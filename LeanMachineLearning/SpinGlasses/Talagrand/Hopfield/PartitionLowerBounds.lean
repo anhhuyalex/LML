@@ -252,8 +252,9 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
       _ ≤ (3 / 2 * a) ^ 2 := pow_le_pow_left₀ (sq_nonneg m) h1 2
       _ = 9 / 4 * a ^ 2 := by ring
   have hbd : β ^ 2 * d ≤ 9 * N * a ^ 2 := by
-    have : β ^ 2 ≤ 4 := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_right this hd0]
+    have : β ^ 2 ≤ 2 ^ 2 := pow_le_pow_left₀ hβ.le hβ2 2
+    linarith [mul_le_mul_of_nonneg_right this hd0,
+      mul_le_mul_of_nonneg_left hm4 (Nat.cast_nonneg (α := ℝ) (Fintype.card ι))]
   have herr : β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * (β * N * a) ^ 2) ≤ 9 / 4 * d := by
     rw [← Finset.sum_div, ← mul_div_assoc, div_le_iff₀ (by positivity)]
     calc β ^ 4 * ∑ i, ‖η i‖ ^ 4 ≤ β ^ 4 * (N * d ^ 2) :=
@@ -306,7 +307,7 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
     have hLp : L ^ (-((finrank ℝ E : ℝ) / 2)) ≤ Real.exp (-(9 / 4 * (finrank ℝ E : ℝ))) := by
       rw [Real.rpow_def_of_pos hL0]
       refine Real.exp_le_exp.2 ?_
-      nlinarith [mul_le_mul_of_nonneg_right hlogL hd0]
+      linarith [mul_le_mul_of_nonneg_right hlogL hd0]
     set X : ℝ := Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) with hX
     calc (L * a) ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp X
         = L ^ (-((finrank ℝ E : ℝ) / 2)) * (a ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp X) := by
@@ -322,7 +323,7 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
     have hLa : 1 ≤ L * a := by
       have h1 : 3 / (2 * m₂ ^ 2) ≤ L := le_max_right _ _
       have h2 : 2 / 3 * m₂ ^ 2 ≤ a := by
-        nlinarith [pow_le_pow_left₀ hm₂.le hm₂m 2]
+        linarith [pow_le_pow_left₀ hm₂.le hm₂m 2]
       calc (1 : ℝ) = 3 / (2 * m₂ ^ 2) * (2 / 3 * m₂ ^ 2) := by field_simp
         _ ≤ L * a := mul_le_mul h1 h2 (by positivity) hL0.le
     have hp : (L * a) ^ (-((finrank ℝ E : ℝ) / 2)) ≤ 1 :=

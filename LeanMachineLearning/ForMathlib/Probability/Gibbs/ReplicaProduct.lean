@@ -1178,13 +1178,10 @@ theorem replicaPairAverage_eq_combination {α R : Type*} [MeasurableSpace α] [F
     [LinearOrder R] (ν : Measure α) (F : (R → α) → ℝ) (U : α → α → ℝ)
     (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
       F (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => ν)) :
-    let T (i j : Option (Option R)) : ℝ := ∫ τ : Option (Option R) → α,
-      F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)
     replicaPairAverage ν F U =
-      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
-        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
-  intro T
+      replicaPairCombination (fun i j => ∫ τ : Option (Option R) → α,
+        F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)) id := by
+  simp only [replicaPairCombination_eq, id]
   rw [replicaPairAverage_eq, ← integral_sum_sub_mul_sum_add_mul
     (fun p hp => hI _ _ (by simpa using (mem_filter.1 hp).2.ne)) (fun r _ => hI _ _ (by simp))
     (hI _ _ (by simp))]
@@ -1210,7 +1207,8 @@ theorem integral_replicaPairAverage_eq_combination
   simp only [replicaPairCombination_eq, id]
   rw [← integral_sum_sub_mul_sum_add_mul (fun p _ => h_out _ _) (fun r _ => h_out _ _) (h_out _ _)]
   exact integral_congr_ae (ae_of_all _ fun ω =>
-    replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω)
+    (replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω).trans
+      (replicaPairCombination_eq _ _))
 
 /-- **Off-diagonal scalar bound for `replicaPairCombination`.** Since every pair occurring in
 `replicaPairCombination` has distinct indices, a bound `|T i j| ≤ b` for `i ≠ j` bounds the whole

@@ -151,6 +151,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticConcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticPerturbation
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuasiconvexDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.SaddleContinuity
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Semiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
@@ -194,6 +196,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylveste
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.IncrementSum
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
@@ -568,6 +571,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedUnits
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.IndependentBlocks
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
@@ -1550,14 +1554,15 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum
 public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
+public import LeanMachineLearning.ForMathlib.Topology.Order.IteratedLimsup
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
-public import LeanMachineLearning.ForMathlib.Topology.Order.RemainderAbsorption
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
+public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
 public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd

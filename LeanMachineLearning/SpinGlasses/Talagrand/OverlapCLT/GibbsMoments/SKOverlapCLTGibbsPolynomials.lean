@@ -124,7 +124,8 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
   set A2 : ℝ := skPairLimitVariance β q qhat
   set B2 : ℝ := skSingleLimitVariance β q qhat
   obtain rfl : bmean = _ := funext fun g => funext fun i => hb g i
-  have hmom := sk_live_T_expansion_exact N β h 0 (fun _ _ => true) S a b γ
+  have hmom := sk_live_T_expansion_exact N β h 0 rfl (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl)
+    (fun _ _ => true) S a b γ
   simp only [Bool.true_or, ite_true, sub_zero] at hmom
   have hint (f : K → M) : Integrable (fun z : (R × R) ⊕ R → ℝ => ∏ j,
       (if S j (f j) then √A2 * z (.inl (a j (f j), b j (f j))) else √B2 * z (.inr (a j (f j)))))
@@ -247,9 +248,9 @@ theorem sk_T_lincomb_gibbs_moments_uniform
   have hB : 0 ≤ B := by positivity
   refine ⟨C₂ + 2 * (B + C₁) * C₁ + C₁, by positivity,
     fun β h q qhat hx hqhat N E hE bmean hb V hV G hG P hP => ?_⟩
-  obtain rfl : bmean = _ := funext₂ hb
-  subst hP
-  have hbound (n : ℕ) := sk_live_T_family_meas_bound n β h 0 (fun _ _ => true) S a b γ
+  obtain ⟨rfl, rfl⟩ : bmean = _ ∧ P = _ := ⟨funext₂ hb, hP⟩
+  have hbound (n : ℕ) := sk_live_T_family_meas_bound n β h 0 rfl (fun _ _ => rfl)
+    (fun _ _ _ _ _ _ => rfl) (fun _ _ => true) S a b γ
   simp only [Bool.true_or, ite_true, sub_zero, abs_zero, add_zero] at hbound
   have h₁ : |(∫ g, V g ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - G| ≤
       C₁ / Real.sqrt ((N : ℝ) + 1) := by

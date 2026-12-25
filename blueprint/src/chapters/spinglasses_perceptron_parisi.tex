@@ -4213,7 +4213,11 @@ The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) b
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$, together with the optimal external field $\lambda$. For this reason the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$, together with the optimal external field $\lambda$.
+
+The bound may be larger than the limit. In Theorem~\ref{thm:pp:teacher-upper-fixed} the field $\lambda$ is chosen before the field path $h$, so the bound contains $\inf_\lambda\sup_h$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. The number $\sup_h\inf_\lambda$ of the same expression is never larger. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$: for a constant path $h=H$ we have $\partial_H\ell_\lambda(H)=-\frac12\mathbb E\tanh^2(\lambda+\sqrt H\,G)$, and this increases in $H$ near $0$ if $\tanh^2\lambda>1/3$, because $(\tanh^2)''=2(1-\tanh^2)(1-3\tanh^2)$. If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two bounds still differ after the infimum over $q$.
+
+For these reasons the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

@@ -317,7 +317,7 @@ theorem exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add
     ring
   · obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
     push_cast at hM hcq hcρ ⊢
-    have h2 := (abs_le.1 (hN₀ n M κ h q₀ ρ₀ (by omega) ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
+    have h2 := (abs_le.1 (hN₀ n M (by omega) rfl ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
       hh hq₀ hqρ hcq hcρ).2).1
     rw [show 2 * Real.exp 1 * π = 2 * π * Real.exp 1 by ring] at h2
     linarith only [h2]

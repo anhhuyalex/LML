@@ -69,8 +69,8 @@ private theorem exists_sampling_tendsto_of_isRowRatioLimitLaw (hα : 0 < α) (h�
   have hm : ∀ᶠ N in atTop, m N = M N :=
     (hM.eventually_ge_atTop 1).mono fun N hN => Nat.sub_add_cancel hN
   have hratio : Tendsto (fun N : ℕ => (m N : ℝ) / N) atTop (𝓝 (1 + α)) :=
-    (tendsto_natFloor_natCast_mul_div h1α.le).congr' (hm.mono fun N hN => by
-      change (M N : ℝ) / N = (m N : ℝ) / N; rw [hN])
+    (tendsto_natFloor_natCast_mul_div h1α.le).congr' (hm.mono fun N hN =>
+      congrArg (fun k : ℕ => (k : ℝ) / N) hN.symm)
   have hmean : Tendsto (fun N => (m N : ℝ)⁻¹ * ∑ l, u (M N - 1) l) atTop (𝓝 (α / (1 + α))) := by
     rw [← hμ_mean]; exact humean.comp hsub
   have hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ

@@ -215,13 +215,6 @@ theorem map_toLp_dotProduct_pi_pi_gaussianReal {ρ A K : Type*} [Fintype ρ] [Fi
   rw [← map_toLp_dotProduct_pi_gaussianReal a]
   exact Measure.pi_map_pi fun _ => hm.aemeasurable
 
-/-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
-Gaussians. -/
-theorem map_dotProduct_pi_gaussianReal (a : K → ℝ) :
-    Measure.map (fun ξ : K → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : K => gaussianReal 0 1) =
-      gaussianReal 0 (a ⬝ᵥ a).toNNReal := by
-  simpa only [dotProduct, ← sq] using map_pi_gaussianReal_sum_mul a
-
 /-- A unit vector paired with i.i.d. standard Gaussians is a standard Gaussian. -/
 theorem map_dotProduct_pi_gaussianReal_of_dotProduct_self {a : K → ℝ} (ha : a ⬝ᵥ a = 1) :
     Measure.map (fun ξ : K → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : K => gaussianReal 0 1) =

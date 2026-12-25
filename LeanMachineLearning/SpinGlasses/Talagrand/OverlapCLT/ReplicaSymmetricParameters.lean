@@ -24,6 +24,8 @@ theorems of Section 1.10 are then proved for every such set.
   `SpinGlasses.skGlobalLimitVariance`: the limiting variances `A²`, `B²` and `C²` of the components
   `√N T₁₂`, `√N T₁` and `√N T` of the overlap.
 * `SpinGlasses.IsUniformlyReplicaSymmetric`: the predicate.
+* `SpinGlasses.IsUniformlyReplicaSymmetric.exists_abs_moment_le`: the absolute moments of
+  `√N (R₁₂ - q)`, of odd and even order.
 * `SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound`: one constant that bounds `β²` and the
   inverse of `1 - β² α`, where `α = 𝔼 (1 - tanh²)²`.
 * `SpinGlasses.isUniformlyReplicaSymmetric_of_sq_le`: Talagrand's range `β² ≤ β₀²` with
@@ -153,6 +155,37 @@ theorem union (hΘ : IsUniformlyReplicaSymmetric Θ) (hQ : IsUniformlyReplicaSym
     rcases hx with hx | hx
     · exact (hKΘ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_right hM.le)
     · exact (hMQ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_left hK.le)
+
+/-- **The absolute moments.** The absolute moments of `√N (R₁₂ - q)` of every order, odd or even,
+are bounded, uniformly on `Θ`. -/
+theorem exists_abs_moment_le (hΘ : IsUniformlyReplicaSymmetric Θ) (n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β h q : ℝ, (β, h, q) ∈ Θ → ∀ (N : ℕ)
+      (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν 2 →
+      ν (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ n) ≤ K / √((N : ℝ) + 1) ^ n := by
+  obtain ⟨K, hK, H⟩ := hΘ.exists_moment_le n
+  refine ⟨1 / 2 + K / 2, by positivity, fun β h q hx N ν hν => ?_⟩
+  obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N 2 β h ν hν
+  have h1 := H β h q hx N
+  rw [← hν] at h1
+  set s := √((N : ℝ) + 1) ^ n
+  have hs0 : 0 < s := by positivity
+  have hss : ((N : ℝ) + 1) ^ n = s * s := by
+    rw [← mul_pow, Real.mul_self_sqrt (by positivity)]
+  clear_value s
+  -- `|x|ⁿ ≤ (s⁻¹ + s x²ⁿ) / 2` for every `s > 0`
+  have h2 (x : ℝ) : |x| ^ n ≤ 1 / 2 / s + s / 2 * x ^ (2 * n) := by
+    have h3 := two_mul_le_add_sq (s * |x| ^ n) 1
+    rw [mul_pow, ← pow_mul, mul_comm n 2, (even_two_mul n).pow_abs] at h3
+    refine le_of_mul_le_mul_left ?_ hs0
+    have h4 : s * (1 / 2 / s + s / 2 * x ^ (2 * n)) = 1 / 2 + s ^ 2 * x ^ (2 * n) / 2 := by
+      field_simp
+    linarith
+  refine (hmono _ _ fun σ => h2 _).trans ?_
+  rw [hadd, hsmul, hconst, add_div]
+  refine add_le_add_right ((mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_) _
+  rw [hss]
+  field_simp
 
 /-- One constant `A ≥ 1` bounds `β²` and `(1 - β² α)⁻¹` on `Θ`, where
 `α = 𝔼 tanh⁴ - 2 q + 1 = 𝔼 (1 - tanh²)²`. -/

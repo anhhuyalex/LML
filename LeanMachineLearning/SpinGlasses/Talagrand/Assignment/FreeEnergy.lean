@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTel
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
 
 /-!
 # Free energy of the assignment problem (Talagrand, Theorem 7.1.4)
@@ -114,7 +115,9 @@ theorem not_tendsto_freeEnergy_of_moment_le (hα : 0 < α) (hβ : 0 < β) (hβα
     norm_num [Finset.sum_range_succ, Nat.factorial] at h1
     exact h1.trans (exp_le_exp.2 (by linarith))
   have herr : m * exp (-(3 * m / 4)) / (m / 2 - 1) ≤ 4 / 13 := by
-    rw [exp_neg, ← div_eq_mul_inv, div_div, mul_comm (exp _), ← div_div]
+    have hdiv : m * exp (-(3 * m / 4)) / (m / 2 - 1) = m / (m / 2 - 1) / exp (3 * m / 4) := by
+      rw [exp_neg]; ring
+    rw [hdiv]
     exact div_le_div₀ (by norm_num) ((div_le_iff₀ (by linarith)).2 (by linarith)) (by norm_num) hexp
   obtain ⟨N, hN1, hN2⟩ := ((eventually_freeEnergy_le_annealed_add hα hβ
     (show (0 : ℝ) < 1 / 8 by norm_num)).and (hlim.eventually (Ioi_mem_nhds (show
@@ -144,20 +147,17 @@ theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < 
     (mul_integral_le_of_isRowRatioLimitLaw hα hβ0 (by linarith) hα₀ hκ hμ_supp hμ_mean hA)
 
 /-- **The printed formula (7.13) is false for a limit pair of Theorem 7.1.2.** Let
-`0 < β ≤ α / 32`. Let `μ` be the limit in `Δ` of the laws of the column ratios `u_{N, M(N)}(j)`, let
-`μ` have the mean `α / (1 + α)`, and let `ν = A(μ)`. Then:
+`0 < β ≤ α / 32`. Let `μ` be the limit in `Δ` of the laws of one column ratio `u_{N, M(N)}(j(N))`,
+let `μ` have the mean `α / (1 + α)`, and let `ν = A(μ)`. Then:
 1. `μ` and `ν` are carried by `(0, ∞)`, and `log x` is integrable for both;
 2. `-(1 + α) ∫ log x dμ - ∫ log x dν` is not the limit of `(1 / N) E log Z_{N, M(N)}`. -/
 theorem not_tendsto_freeEnergy_of_fixedPoint (hβ0 : 0 < β) (hβ : β ≤ α / 32)
     (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν)
-    (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
-      Tendsto (fun N : ℕ =>
-        if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-        else 0) atTop (𝓝 0)) :
+    {j : ∀ n : ℕ, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊}
+    (hlim_u : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => colRatio[a](Finset.univ, Finset.univ, j n)) μ) atTop (𝓝 0)) :
     (∀ᵐ x ∂μ, 0 < x) ∧ Integrable (fun x : ℝ => log x) μ ∧
     (∀ᵐ x ∂ν, 0 < x) ∧ Integrable (fun x : ℝ => log x) ν ∧
     ¬ Tendsto (fun N : ℕ =>
@@ -198,14 +198,17 @@ theorem not_tendsto_freeEnergy_fixedPoint {α : ℝ} (hα : 0 < α) :
   refine ⟨K₁, L₁, L₂, min β₀ (α / 32), lt_min hβ₀ (by positivity), fun β hβ => ?_⟩
   obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, -, hA, hB, huniq, -, -, hu, -⟩ :=
     H β ⟨hβ.1, hβ.2.trans (min_le_left _ _)⟩
+  have hM (n : ℕ) : 0 < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ :=
+    Nat.floor_pos.2 (one_le_mul_of_one_le_of_one_le (mod_cast n.succ_pos) (by linarith))
   exact ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hA, hB, huniq, not_tendsto_freeEnergy_of_fixedPoint hβ.1
-    (hβ.2.trans (min_le_right _ _)) (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA hu⟩
+    (hβ.2.trans (min_le_right _ _)) (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA
+    (hu.apply_of_iSup_bot (tendsto_add_atTop_nat 1) fun n => ⟨0, hM n⟩)⟩
 
 /-! ### The corrected formula -/
 
 
 /-- **The corrected Theorem 7.1.4 from the energy limit.** Let `0 < β ≤ α / 32`, and let `μ` and `ν`
-be the limits in `Δ` of the laws of the column and row ratios (Theorem 7.1.2,
+be the limits in `Δ` of the laws of one column ratio and of the last row ratio (Theorem 7.1.2,
 `existsUnique_assignment_fixedPoint_and_tendsto`). If `β` times the mean total cost tends to `e` at
 the two weight scales `βn` and `β(n+1)`, then
 `(1 / N) E log Z_{N, M(N)} → -(1 + α) ∫ log dμ - ∫ log dν - e`.
@@ -213,20 +216,13 @@ The two logarithmic limits (H1a) and (H1b) are proved from the small-ball bounds
 the energy are proved in `EnergyLimit.lean`. -/
 theorem tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit {e : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 32) {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
-      Tendsto (fun N : ℕ =>
-        if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-        else 0) atTop (𝓝 0))
-    (hlim_w : ∀ (i : ∀ N : ℕ, 0 < N → Fin N),
-      Tendsto (fun N : ℕ =>
-        if hN : 0 < N then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
-        else 0) atTop (𝓝 0))
+    {j : ∀ n : ℕ, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊}
+    (hlim_u : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => colRatio[a](Finset.univ, Finset.univ, j n)) μ) atTop (𝓝 0))
+    (hlim_w : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => rowRatio[a](Finset.univ, Finset.univ, Fin.last n)) ν) atTop (𝓝 0))
     (h₀ : Tendsto (fun n : ℕ => β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * n]) atTop (𝓝 e))
     (h₁ : Tendsto (fun n : ℕ =>
       β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)]) atTop (𝓝 e)) :

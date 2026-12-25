@@ -494,8 +494,12 @@ theorem edist_inv_inv_sq_le_two_mul_add {s s' t a b A : ℝ} (hs : 0 < s) (ht : 
       2 * ENNReal.ofReal (b ^ 2 / (s ^ 2 * t ^ 2)) := by
   have hs' : 0 < s' := ht.trans_le hts
   have haA : a ^ 2 ≤ A ^ 2 := by simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) ha 2
-  rw [Real.edist_sq_eq_ofReal, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
-    ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  have hsum : 2 * ENNReal.ofReal (A ^ 2 / (s ^ 2 * s' ^ 2)) +
+      2 * ENNReal.ofReal (b ^ 2 / (s ^ 2 * t ^ 2)) =
+      ENNReal.ofReal (2 * (A ^ 2 / (s ^ 2 * s' ^ 2)) + 2 * (b ^ 2 / (s ^ 2 * t ^ 2))) := by
+    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul zero_le_two,
+      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  rw [Real.edist_sq_eq_ofReal, hsum]
   refine ENNReal.ofReal_le_ofReal ?_
   calc (s⁻¹ - s'⁻¹) ^ 2 = (a - b) ^ 2 / (s ^ 2 * s' ^ 2) := by
         rw [← h, show s⁻¹ - s'⁻¹ = (s' - s) / (s * s') by field_simp, div_pow, mul_pow]
@@ -570,8 +574,8 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
       exact sum_le_sum fun l _ => mul_le_of_le_one_right (sub_nonneg.2 (hexp l)) (hu1' l)
   refine (lintegral_mono_ae hpt_split).trans ?_
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul 2 (by fun_prop),
-    lintegral_const_mul 2 (by fun_prop), ENNReal.ofReal_add (by positivity) (by positivity),
-    ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    lintegral_const_mul 2 (by fun_prop), ENNReal.ofReal_add (by positivity) (by positivity)]
+  simp only [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   exact add_le_add
     (mul_le_mul_right (lintegral_sq_sum_exp_sub_div_sq_mul_sq_le hγ' hγ'γ hu0 hu1 hu0' hu1' hs hs'
       (by linarith)) 2)
@@ -717,8 +721,8 @@ theorem mean_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ
     (Fintype.card τ : ℝ)⁻¹ * ∑ k, u (e.symm k).1 = (Fintype.card ι : ℝ)⁻¹ * ∑ l, u l := by
   have := Fintype.ofFinite κ
   rw [Fintype.sum_equiv e.symm _ (fun p : ι × κ => u p.1) (fun _ => rfl), Fintype.sum_prod_type,
-    ← Fintype.card_congr e, Fintype.card_prod, Nat.cast_mul]
-  simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
+    ← Fintype.card_congr e]
+  simp only [Fintype.card_prod, Nat.cast_mul, sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
   have : (Fintype.card κ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   field_simp
 
@@ -756,19 +760,19 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
   have hσ_eq : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure v)
       (empiricalFiniteMeasure v') =
         ENNReal.ofReal (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (v k - v' (σ k)) ^ 2) := by
-    rw [hσ, Fintype.card_fin, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM',
-      ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
-    simp only [Real.edist_sq_eq_ofReal]
+    rw [hσ, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM',
+      ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
+    simp only [Fintype.card_fin, ENNReal.ofReal_natCast, Real.edist_sq_eq_ofReal]
   have hsum : ∀ {S : ℝ}, α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * S → α / 4 * (M * M' : ℝ) ≤ S := fun h => by
     have := (le_inv_mul_iff₀ hMM').1 h
     rwa [Nat.cast_mul, mul_comm] at this
   rw [hσ_eq, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
-    (by positivity), ← map_sum_mul_piCongrLeft σ weightLaw[β * N' * M] measurable_inv v',
-    ← hσ_sum]
+    (by positivity)]
   have hmid := fun {γ_hi γ_lo : ℝ} {n_hi m_hi n_lo m_lo : ℕ} {v_hi v_lo : Fin (M * M') → ℝ} =>
     transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le hα hκ hβ0 hβ (K := M * M')
       (γ_hi := γ_hi) (γ_lo := γ_lo) (n_hi := n_hi) (m_hi := m_hi) (n_lo := n_lo) (m_lo := m_lo)
       (v_hi := v_hi) (v_lo := v_lo)
+  rw [← map_sum_mul_piCongrLeft σ weightLaw[β * N' * M] measurable_inv v', ← hσ_sum]
   rcases le_total (β * N' * M) (β * N * M') with hle | hle
   · exact hmid (one_le_mul_of_one_le_of_one_le hN' (Nat.one_le_cast.2 hM)) hle rfl rfl rfl
       hN0 hM0 hN'0 hM'0 (Nat.cast_le.2 hNM) hMκ hM'κ hv0 hv1 (fun k => hv0' (σ k))
@@ -790,8 +794,8 @@ theorem two_mul_ofReal_add_four_mul_add_four_mul_ofReal {a p b c : ℝ} (ha : 0 
       ENNReal.ofReal (2 * a + 4 * p + 4 * c) + ENNReal.ofReal (4 * b) * x := by
   have h4 : (0 : ℝ) ≤ 4 := by norm_num
   rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_add (by positivity)
-    (by positivity), ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul h4, ENNReal.ofReal_mul h4,
-    ENNReal.ofReal_mul h4, ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
+    (by positivity)]
+  simp only [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul h4, ENNReal.ofReal_ofNat]
   ring
 
 /-- **The block-repetition error with the constants of Proposition 7.6.1.** Here `M ≤ κ N` and the

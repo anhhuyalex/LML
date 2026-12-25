@@ -65,8 +65,8 @@ private theorem prod_scaled_components_pow {α R : Type*} [Fintype α] [Fintype 
           m (.inr (.inr ()))) *
         ((∏ a, x a ^ (if h : P a then m (.inl ⟨a, h⟩) else 0)) * (∏ s, y s ^ m (.inr (.inl s))) *
           z ^ m (.inr (.inr ()))) := by
-  rw [prod_dite_exponent (fun a => m (.inl a)) (fun a n => x a ^ n) fun a => pow_zero _, pow_add,
-    pow_add, ← prod_pow_eq_pow_sum, ← prod_pow_eq_pow_sum,
+  simp only [pow_add, ← prod_pow_eq_pow_sum]
+  rw [prod_dite_exponent (fun a => m (.inl a)) (fun a n => x a ^ n) fun a => pow_zero _,
     prod_dite_exponent (fun a => m (.inl a)) (fun _ n => c ^ n) fun a => pow_zero _]
   simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, mul_pow, prod_mul_distrib,
     Fintype.prod_unique, PUnit.default_eq_unit]
@@ -269,8 +269,8 @@ theorem tendsto_integral_sk_overlaps {Θ : Set (ℝ × ℝ × ℝ)}
   refine integral_congr_ae (.of_forall fun g => integral_congr_ae (.of_forall fun σ => ?_))
   refine congrArg f (funext fun p => ?_)
   simp only [ContinuousMap.coe_mk, Sum.elim_inl, Sum.elim_inr, dotProduct, ← mul_add]
-  rw [← add_sub_assoc, ← mul_add, ← sum_add_distrib, ← sum_add_distrib,
-    ← sum_add_distrib]
+  rw [← add_sub_assoc, ← mul_add]
+  simp only [← sum_add_distrib]
   congr 4
   funext i
   ring

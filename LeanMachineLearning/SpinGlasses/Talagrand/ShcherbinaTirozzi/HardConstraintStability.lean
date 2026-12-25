@@ -590,7 +590,7 @@ theorem inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq {κ : ℝ} (hκ : 0 
             (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) =
       shcherbinaTirozziHardFunctional 0 κ h τ q ρ +
         Real.log (2 * Real.exp 1 * Real.pi) / 2 := by
-  obtain ⟨hQ, hQρ, -, hval⟩ := shcherbinaTirozziHardFunctional_zero_load hκ h τ
+  obtain ⟨hQ, hQρ, -, hval⟩ := shcherbinaTirozziHardFunctional_zero_load hκ h τ rfl rfl
   obtain ⟨hQc, hRc⟩ := shcherbinaTirozziHardFunctional_critical_zero_load hκ h τ
   obtain ⟨rfl, rfl⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h
     (α := 0) le_rfl hτ hq hqρ hQ hQρ hcq hcρ hQc hRc

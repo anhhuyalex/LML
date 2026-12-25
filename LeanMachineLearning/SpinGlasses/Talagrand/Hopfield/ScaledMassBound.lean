@@ -22,6 +22,9 @@ Write `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h) - β N ‖z‖² / 2`. The 
 
 * `SpinGlasses.sum_log_cosh_scaledRows_sub_eq`: this formula.
 * `SpinGlasses.setIntegral_exp_scaledRows_le`: the bound of the unnormalized mass of a region.
+* `SpinGlasses.exists_const_measureReal_smoothedGibbs_le_mul_setIntegral`: the smoothed Gibbs mass
+  of a region is at most a constant times its unnormalized mass, by the lower bound of the partition
+  function.
 * `SpinGlasses.exists_const_measureReal_scaledRows_smoothedGibbs_le`: a pointwise upper bound of
   `ψ (S z)` on a set `A` by `N b* - X` minus a quadratic function gives a bound of the smoothed
   Gibbs mass of `A` by `√(s² + (1 - s²) / a) (L D) ^ (d / 2) exp (-X)`, with
@@ -126,14 +129,58 @@ theorem setIntegral_exp_scaledRows_le {ι E : Type*} [Fintype ι] [NormedAddComm
   rw [← Real.exp_add, hqdef, sum_log_cosh_scaledRows_sub_eq he, ← hqdef]
   exact Real.exp_le_exp.2 ((sub_le_sub_right (hpt z hz) _).trans_eq (by ring))
 
-/-- The three factors with the exponent `d` in the mass bound multiply to `(L D / 2) ^ d`. -/
-private theorem rpow_half_mul_eq_mul_rpow_mul_rpow {L D q a d : ℝ} (hL : 0 < L) (hD : 0 < D)
+/-- The two factors with the exponent `d` in the mass bound multiply to `(L D / 2) ^ d`. -/
+private theorem rpow_half_mul_eq_mul_rpow {L D q a d : ℝ} (hL : 0 < L) (hD : 0 < D)
     (hq : 0 < q) (ha : 0 < a) : (L / 2 * D) ^ d =
-      (q / (2 * Real.pi)) ^ d * (L * a) ^ d * (Real.pi / (q * a / D)) ^ d := by
-  rw [← Real.mul_rpow (by positivity) (by positivity),
-    ← Real.mul_rpow (by positivity) (by positivity)]
+      (q / (2 * Real.pi) * (L * a)) ^ d * (Real.pi / (q * a / D)) ^ d := by
+  rw [← Real.mul_rpow (by positivity) (by positivity)]
   congr 1
   field_simp
+
+/-- **The mass of a region from its unnormalized mass.** There is a universal `L > 0` such that the
+following holds. Let `η` be rows with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β > 0`, `h ≥ 0`,
+`m = tanh (β m + h) > 0`, `b* = log cosh (β m + h) - β m² / 2` and `dim E ≤ N m⁴`, and let
+`a ≥ 1 - β (1 - m²)` satisfy the row-norm conditions of (4.71). Then the smoothed Gibbs measure
+satisfies, for every measurable set `A`,
+`Ḡ A ≤ (β N / 2π * (L a)) ^ (dim E / 2) exp (-N b*) ∫_A w`, where
+`w z = exp (∑ i, log cosh (β ⟪η i, z⟫ + h) - β N ‖z‖² / 2)`.
+This is the lower bound (4.71) of the partition function, for the normalized measure. -/
+theorem exists_const_measureReal_smoothedGibbs_le_mul_setIntegral :
+    ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
+      [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+      [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 0 < β → 0 < Fintype.card ι →
+      ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
+      Real.tanh (β * m + h) = m → ∀ {a : ℝ}, 1 - β * (1 - m ^ 2) ≤ a →
+      Fintype.card ι * (1 - a) * (finrank ℝ E : ℝ) ≤ β * (1 - m ^ 2) * ∑ i, ‖η i‖ ^ 2 →
+      ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ E : ℝ) ^ 2 →
+      (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 → ∀ {A : Set E}, MeasurableSet A →
+      (hopfieldSmoothedGibbs β (fun _ => h) η).real A ≤
+        (β * Fintype.card ι / (2 * Real.pi) * (L * a)) ^ ((finrank ℝ E : ℝ) / 2) *
+          Real.exp (-(Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) *
+          ∫ z in A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
+            β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
+  obtain ⟨L, hL0, hL⟩ := exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp.{u, v}
+  refine ⟨L, hL0, ?_⟩
+  intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot a ha hrow2 hrow4 hα A hA
+  classical
+  have ha0 : 0 < a := (lt_of_lt_of_le (by positivity)
+    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot)).trans_le ha
+  have hden := hL η hβ hN hh hm he hηe hroot ha hrow2 hrow4 hα
+  rw [inv_two_pow_mul_sum_exp_eq _ hβ hN (fun _ => h), Real.rpow_neg (by positivity),
+    inv_mul_le_iff₀ (by positivity)] at hden
+  rw [measureReal_hopfield_gibbs_map_conv_gaussian _ hβ hN (fun _ => h) hA, div_le_iff₀
+    (integral_exp_pos (integrable_exp_and_sum_exp_eq_integral η hβ hN fun _ => h).1),
+    Real.mul_rpow (by positivity) (by positivity)]
+  have hexp := Real.exp_add
+    (Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))
+    (-(Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2)))
+  rw [add_neg_cancel, Real.exp_zero] at hexp
+  have hJ := mul_le_mul_of_nonneg_right hden (mul_nonneg (Real.exp_pos (-(Fintype.card ι *
+    (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2)))).le (integral_nonneg
+      (μ := volume.restrict A) fun z => (Real.exp_pos (∑ i, Real.log (Real.cosh
+        (β * ⟪η i, z⟫ + h)) - β * Fintype.card ι * ‖z‖ ^ 2 / 2)).le))
+  rw [← mul_assoc, ← hexp, one_mul] at hJ
+  exact hJ.trans_eq (by ring)
 
 /-- **The mass of a region for rows scaled off the axis.** There is a universal `L > 0` such that
 the following holds. Let `η` be rows with a unit vector `e` with `⟪η i, e⟫ = 1` and with the
@@ -162,11 +209,10 @@ theorem exists_const_measureReal_scaledRows_smoothedGibbs_le :
       (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           (L * D) ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-X) := by
-  obtain ⟨L, hL0, hL⟩ := exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp.{u, v}
+  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_smoothedGibbs_le_mul_setIntegral.{u, v}
   refine ⟨L / 2, by positivity, ?_⟩
   intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hr2 hr4 hα s hs0 hs1 c D X A hA hD hpt
-  classical
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have hq : 0 < β * Fintype.card ι := mul_pos hβ (Nat.cast_pos.2 hN)
   have hm2 : 0 ≤ β * (1 - m ^ 2) := mul_nonneg hβ.le
     (sub_nonneg.2 (pow_le_one₀ hm.le (hroot ▸ (Real.tanh_lt_one _).le)))
   have ha0 : 0 < 1 - β * (1 - m ^ 2) := lt_of_lt_of_le (by positivity)
@@ -183,32 +229,16 @@ theorem exists_const_measureReal_scaledRows_smoothedGibbs_le :
     have h1 : 0 ≤ 1 - a := by linarith only [ha, hm2]
     linarith only [ha', mul_nonneg (sub_nonneg.2 (pow_le_one₀ hs0 hs1 (n := 2))) h1]
   have ha'0 : 0 < a' := ha0.trans_le haa'
-  -- the partition function from below
-  have hden := hL (fun i => (ℝ ∙ e).orthogonalScaling s (η i)) hβ hN hh hm he hηe' hroot
-    (ha ▸ haa') hrow2' hrow4' hα
-  rw [inv_two_pow_mul_sum_exp_eq _ hβ hN (fun _ => h)] at hden
-  have hIpos := integral_exp_pos
-    (integrable_exp_and_sum_exp_eq_integral (fun i => (ℝ ∙ e).orthogonalScaling s (η i)) hβ hN
-      fun _ => h).1
-  rw [measureReal_hopfield_gibbs_map_conv_gaussian _ hβ hN (fun _ => h) hA, div_le_iff₀ hIpos]
-  set I : ℝ := ∫ z, Real.exp (∑ i,
-    Real.log (Real.cosh (β * ⟪(ℝ ∙ e).orthogonalScaling s (η i), z⟫ + h)) -
-    β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI
-  set q : ℝ := β * Fintype.card ι with hq
-  have hq0 : 0 < q := by positivity
-  -- the numerator from above
-  refine (setIntegral_exp_scaledRows_le he (pow_le_one₀ hs0 hs1) η hq0 ha0 hD c hA
+  have hnum := setIntegral_exp_scaledRows_le he (pow_le_one₀ hs0 hs1) η hq ha0 hD c hA
     (T := Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) - X)
-    (by rw [ha]; exact hpt)).trans ?_
-  rw [Real.rpow_neg (by positivity), inv_mul_le_iff₀ (by positivity)] at hden
-  rw [sub_eq_add_neg _ X, Real.exp_add, ← ha', rpow_half_mul_eq_mul_rpow_mul_rpow hL0 hD hq0 ha'0]
-  calc _ = Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2)) *
-        (Real.exp (-X) * √(s ^ 2 + (1 - s ^ 2) / a) *
-          (Real.pi / (q * a' / D)) ^ ((finrank ℝ E : ℝ) / 2)) := by ring
-    _ ≤ (L * a') ^ ((finrank ℝ E : ℝ) / 2) * ((q / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * I) *
-        (Real.exp (-X) * √(s ^ 2 + (1 - s ^ 2) / a) *
-          (Real.pi / (q * a' / D)) ^ ((finrank ℝ E : ℝ) / 2)) :=
-        mul_le_mul_of_nonneg_right hden (by positivity)
-    _ = _ := by ring
+    (by rw [ha]; exact hpt)
+  rw [← ha'] at hnum
+  refine ((hL (fun i => (ℝ ∙ e).orthogonalScaling s (η i)) hβ hN hh hm he hηe' hroot
+    (ha ▸ haa') hrow2' hrow4' hα hA).trans
+      (mul_le_mul_of_nonneg_left hnum (by positivity))).trans_eq ?_
+  rw [rpow_half_mul_eq_mul_rpow hL0 hD hq ha'0]
+  generalize Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) = B
+  rw [sub_eq_add_neg B, Real.exp_add, Real.exp_neg B]
+  field_simp
 
 end SpinGlasses

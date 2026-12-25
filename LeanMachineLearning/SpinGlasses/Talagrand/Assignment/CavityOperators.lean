@@ -115,9 +115,7 @@ def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
 private lemma two_mul_ofReal_add_ofReal_mul_two_mul (a b : ℝ) (x : ℝ≥0∞) :
     2 * (ENNReal.ofReal a + ENNReal.ofReal b * (2 * x)) =
       ENNReal.ofReal (2 * a) + ENNReal.ofReal (4 * b) * x := by
-  have h4 : (4 : ℝ≥0∞) = 2 * 2 := by norm_num
-  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat,
-    ENNReal.ofReal_ofNat, h4]
+  simp only [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat]
   ring
 
 /-- The law of `(1 + S)⁻¹` is carried by `[0, 1]` when `S ≥ 0` almost surely. -/
@@ -248,10 +246,10 @@ private theorem exists_mean_eq_max_and_transportCost_le {n : ℕ} (hn : 0 < n) {
   · linarith [mul_le_of_le_one_left (sub_nonneg.2 (hw i).2) ht1]
   · rw [sum_add_distrib, mul_add, hmean, ht]; ring
   · rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2), ← ht, ← hmean,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hn0, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_sum_of_nonneg fun i _ => mul_nonneg ht0 (sub_nonneg.2 (hw i).2)]
+      ENNReal.ofReal_mul (by positivity)]
     refine (iInf_le _ (Equiv.refl _)).trans ?_
-    rw [Fintype.card_fin]
+    rw [Fintype.card_fin, ENNReal.ofReal_inv_of_pos hn0, ENNReal.ofReal_natCast,
+      ENNReal.ofReal_sum_of_nonneg fun i _ => mul_nonneg ht0 (sub_nonneg.2 (hw i).2)]
     gcongr with i
     have h0 : 0 ≤ t * (1 - w i) := mul_nonneg ht0 (sub_nonneg.2 (hw i).2)
     have h1 : t * (1 - w i) ≤ 1 := by nlinarith [(hw i).1, (hw i).2]
@@ -508,9 +506,8 @@ theorem IsRowRatioLimitLaw.eq {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' :
   have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hκ hβ0 hμs hμm
     (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁') (le_max_left L₂ L₂'))
     (hν'.mono hβ0.le (le_max_right K₁ K₁') (le_max_right L₁ L₁') (le_max_right L₂ L₂'))
-  rw [hΔμ, sub_self, zero_pow two_ne_zero, mul_zero, mul_zero, ENNReal.ofReal_zero, add_zero,
-    nonpos_iff_eq_zero] at hΔ
-  exact eq_of_transportCost_edist_sq_eq_zero hΔ
+  exact eq_of_transportCost_edist_sq_eq_zero (by simpa only [hΔμ, sub_self, zero_pow two_ne_zero,
+    mul_zero, ENNReal.ofReal_zero, add_zero, nonpos_iff_eq_zero] using hΔ)
 
 end RowRatioLimitLaw
 
@@ -654,11 +651,11 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
     (w' := fun k => w' (e'.symm k).1)
     (by positivity)
     (fun _ => hw0 _) (fun _ => hw0' _)
+  have hconst : (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
+      1 / (2 * β) + 1 / β ^ 2 := by field_simp
   rw [empiricalFiniteMeasure_comp_fst_comp_symm e w,
-    empiricalFiniteMeasure_comp_fst_comp_symm e' w', hcard,
-    show (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
-      1 / (2 * β) + 1 / β ^ 2 by field_simp,
-    ← zero_add (ENNReal.ofReal _ * _), ← ENNReal.ofReal_zero] at h2
+    empiricalFiniteMeasure_comp_fst_comp_symm e' w', hcard, hconst] at h2
+  replace h2 := h2.trans_eq ((zero_add _).symm.trans (by rw [← ENNReal.ofReal_zero]))
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
     (mul_le_mul_right h1 2) (mul_le_mul_right h2 4)) (mul_le_mul_right h3 4)).trans_eq ?_)
   have hpos : ∀ {n : ℕ} (v : Fin n → ℝ), 0 ≤ (9 / (4 * β ^ 2 * n) + 4 / (β ^ 4 * (n : ℝ) ^ 2)) *

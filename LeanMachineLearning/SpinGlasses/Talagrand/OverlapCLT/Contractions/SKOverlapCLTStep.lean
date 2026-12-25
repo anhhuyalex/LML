@@ -110,7 +110,8 @@ theorem sk_overlap_step_identity (N n : ℕ) (β h : ℝ)
     (fun t => ((N + 1 : ℝ)⁻¹) ^ t.card) (fun t σ => ξ (fun r => σ r (Fin.last N)) *
       ((∏ i ∈ t, e i σ) * ∏ j ∈ univ \ t, Um j σ))
   beta_reduce at h1 h2
-  rw [hadd, hadd, h1, h2, ← Finset.mul_sum]
+  rw [← Finset.mul_sum] at h1
+  rw [hadd, hadd, h1, h2]
 
 /-- A linear combination of products of two signs is at most the sum of the absolute
 coefficients. -/
@@ -272,7 +273,7 @@ theorem sk_overlap_step_expansion
   obtain ⟨C, hC0, hC⟩ := sk_overlap_step_remainder_le hΘ c Mξ
   refine ⟨C, hC0, fun β h q hx N n a b hab ν hν Uf Um e hUf hUm he ξ hξ => ?_⟩
   have hsplit : ∀ j σ, Uf j σ = Um j σ + (N + 1 : ℝ)⁻¹ * e j σ := fun j σ => by
-    rw [hUf, hUm, he, Finset.mul_sum, ← Finset.sum_add_distrib]
+    simp only [hUf, hUm, he, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     have := sk_overlap_succ_eq_cavity N (σ (a j i)) (σ (b j i))
     rw [this]

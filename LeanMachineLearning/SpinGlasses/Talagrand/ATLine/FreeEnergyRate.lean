@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
 public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyCurve
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
@@ -129,10 +130,11 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
     div_mul_cancel₀ _ (Real.sqrt_pos.2 (hQ0 hp)).ne'
   have hB1 {p : ℝ × ℝ} (hp : p.2 ≠ 0) : ContDiffAt ℝ 1 B p := contDiff_fst.contDiffAt.div
     (hQ1.contDiffAt.sqrt (hQ0 hp).ne') (Real.sqrt_pos.2 (hQ0 hp)).ne'
-  obtain ⟨C, hC, hloc⟩ := exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one
-    (β := B p₀) (q := Q p₀) hh (by rw [hBQ hh, ← hQ]) (by
-      rw [hBQ hh, hB, div_pow, Real.sq_sqrt (hQ0 hh).le, div_mul_eq_mul_div, div_lt_one (hQ0 hh)]
-      exact hAT)
+  obtain ⟨Θ, hΘ, hloc⟩ := exists_isUniformlyReplicaSymmetric_eventually_mem
+    (β := B p₀) (q := Q p₀) hh (by
+      have hB' : B p₀ ^ 2 = p₀.1 ^ 2 / Q p₀ := by rw [hB, div_pow, Real.sq_sqrt (hQ0 hh).le]
+      rwa [hBQ hh, hB', div_mul_eq_mul_div, div_lt_one (hQ0 hh)])
+  obtain ⟨C, hC, hmean⟩ := exists_forall_abs_sk_avg_overlap_sq_sub_le hΘ
   have hcurve : ContinuousAt (fun p => (B p, p.2, Q p)) p₀ :=
     (hB1 hh).continuousAt.prodMk (continuousAt_snd.prodMk hQ1.continuous.continuousAt)
   have hB2 : ContinuousAt (fun p => fderiv ℝ B p) p₀ :=
@@ -155,7 +157,7 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
     obtain ⟨h1, h2, h3, h4⟩ := hball _ (hγb hr)
     have hfix : ∫ z, Real.tanh (B (γ r) * √(Q (γ r)) * z + (γ r).2) ^ 2 ∂gaussianReal 0 1 =
       Q (γ r) := by rw [hBQ h2, ← hQ]
-    obtain ⟨h5, h6⟩ := h1 hfix N _ (fun _ => rfl) _ fun _ => rfl
+    obtain ⟨h5, h6⟩ := hmean (h1 hfix) N _ (fun _ => rfl) _ fun _ => rfl
     obtain ⟨h7, h8⟩ := abs_deriv_rsFunctional_sub_sk_free_energy_le N
       (β := fun r => B (γ r)) (h := fun r => (γ r).2) (q := fun r => Q (γ r))
       ((hB1 h2).comp r hγ1.contDiffAt) (contDiff_snd.comp hγ1).contDiffAt
@@ -165,9 +167,8 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
     have d1 := abs_deriv_comp_line_le ((hB1 h2).differentiableAt one_ne_zero) h3 hpn
     have d2 := abs_deriv_comp_line_le (f := Prod.snd) (x := p₀) (v := p - p₀) (r := r) (M := 1)
       differentiableAt_snd (by rw [fderiv_snd]; exact ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ) hpn
-    rw [one_mul] at d2
     rw [abs_mul, abs_div, abs_two]
-    exact add_le_add (mul_le_mul d1 (by gcongr) (by positivity) (by positivity)) d2
+    exact add_le_add (mul_le_mul d1 (by gcongr) (by positivity) (by positivity)) (one_mul ε ▸ d2)
   have h1 := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_deriv_le
     (fun r hr => (key hr).1) (fun r hr => (key hr).2) (Set.left_mem_Icc.2 zero_le_one)
     (Set.right_mem_Icc.2 zero_le_one)

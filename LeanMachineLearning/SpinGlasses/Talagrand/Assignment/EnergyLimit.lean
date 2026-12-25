@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
 
@@ -324,8 +325,8 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
         · exact pow_le_one₀ zero_le (ENNReal.ofReal_le_one.2 hη1)
         · exact le_rfl
     _ = _ := by
-        rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul zero_le_two,
-          ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+        rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+        simp only [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
         ring
 
 /-- **The mean over the columns, for a fixed vector `u`**: the average over `j` of
@@ -364,7 +365,7 @@ private theorem abs_div_mul_integral_sum_colProb_sub_integral_avg_le {m : ℕ} {
       (hφ.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun x => ?_)
     have h1 := hφ.dist_le_mul (u j * (∑ l, x l * u l)⁻¹) 0
-    rw [Real.dist_eq, Real.dist_eq, sub_zero, NNReal.coe_one, one_mul, abs_mul,
+    simp only [Real.dist_eq, sub_zero, NNReal.coe_one, one_mul, abs_mul,
       abs_of_nonneg (hu0 j)] at h1
     have h2 := h1.trans (mul_le_of_le_one_left (abs_nonneg _) (hu1 j))
     rw [Real.norm_eq_abs, Pi.add_apply, Real.norm_eq_abs]
@@ -373,9 +374,15 @@ private theorem abs_div_mul_integral_sum_colProb_sub_integral_avg_le {m : ℕ} {
   · simp only [Nat.cast_zero, div_zero, zero_mul, inv_zero, integral_zero, sub_zero, abs_zero]
     positivity
   have hm0 : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  rw [integral_const_mul, integral_finsetSum _ fun j _ => hi1 j,
-    integral_finsetSum _ fun j _ => hi2 j, div_eq_inv_mul, mul_assoc, ← mul_sub, Finset.mul_sum,
-    ← Finset.sum_sub_distrib, abs_mul, abs_of_nonneg (by positivity), inv_mul_le_iff₀ hm0]
+  have havg : γ / m * ∫ x, ∑ j, h (x j) * (x j * u j / ∑ l, x l * u l) ∂Q -
+        ∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * (∑ l, x l * u l)⁻¹) ∂Q =
+      (m : ℝ)⁻¹ * ∑ j, (γ * ∫ x, h (x j) * (x j * u j / ∑ l, x l * u l) ∂Q -
+        ∫ x, φ (u j * (∑ l, x l * u l)⁻¹) ∂Q) := by
+    rw [integral_const_mul, integral_finsetSum _ fun j _ => hi1 j,
+      integral_finsetSum _ fun j _ => hi2 j]
+    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum]
+    ring
+  rw [havg, abs_mul, abs_of_nonneg (by positivity), inv_mul_le_iff₀ hm0]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun j _ =>
     abs_mul_integral_colProb_sub_integral_le hγ hh hB hφ hφh hu0 hu1 hs j).trans_eq ?_)
   simp only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -584,9 +591,10 @@ private theorem measure_Icc_eq_one_and_integral_eq_of_tendsto (hα : 0 < α) (h�
   have hm : (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (n.succ_pos.trans_le (hn n)).ne'
   rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass,
-      (colRatio_univ_mem_Icc_and_sum (by linarith [hn n]) (ha n)).2.2,
-    Fintype.card_fin, smul_eq_mul, Nat.cast_sub (by linarith [hn n]), mul_sub, inv_mul_cancel₀ hm,
-    div_eq_inv_mul]
+    (colRatio_univ_mem_Icc_and_sum (by linarith [hn n]) (ha n)).2.2,
+    Nat.cast_sub (by linarith [hn n])]
+  simp only [Fintype.card_fin, smul_eq_mul]
+  field_simp
 
 /-- **The mean over the columns converges.** The squared distance of `E φ(u_j / ∑_l x_l u_l)`,
 averaged over `j`, from `∫ φ(x v) dμ dν` is at most a deterministic error plus a constant
@@ -820,12 +828,14 @@ private theorem abs_mul_integral_weightLaw_sub_integral_le (hkm : Measurable k)
     rw [Set.uIcc_of_le h0, Set.uIcc_of_le zero_le_one]; exact Set.Icc_subset_Icc_right h1)
   have hk₂ : IntervalIntegrable k volume (exp (-γ)) 1 := hki.mono_set (by
     rw [Set.uIcc_of_le h1, Set.uIcc_of_le zero_le_one]; exact Set.Icc_subset_Icc_left h0)
-  rw [integral_map_exp_neg_mul (g := fun t => k t * (t * R / (1 + t * R))) (by fun_prop),
-    integral_comp_exp_neg_mul_div_one_add hγ hR
-      (hkc.mono fun y hy => ⟨(exp_pos _).trans_le hy.1, hy.2⟩), mul_inv_cancel_left₀ hγ.ne',
-    ← intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_mul_div_one_add_mul hk₁ le_rfl h0 hR)
-      (intervalIntegrable_mul_div_one_add_mul hk₂ h0 h1 hR), sub_add_cancel_right, abs_neg]
+  have hsub : γ * ∫ t, k t * (t * R / (1 + t * R)) ∂weightLaw[γ] =
+      ∫ y in exp (-γ)..1, k y * (R / (1 + R * y)) := by
+    rw [integral_map_exp_neg_mul (g := fun t => k t * (t * R / (1 + t * R))) (by fun_prop),
+      integral_comp_exp_neg_mul_div_one_add hγ hR
+        (hkc.mono fun y hy => ⟨(exp_pos _).trans_le hy.1, hy.2⟩), mul_inv_cancel_left₀ hγ.ne']
+  rw [hsub, ← intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_mul_div_one_add_mul hk₁ le_rfl h0 hR)
+    (intervalIntegrable_mul_div_one_add_mul hk₂ h0 h1 hR), sub_add_cancel_right, abs_neg]
   simpa [abs_of_nonneg hR] using
     abs_integral_mul_div_one_add_mul_sub_le_integral_abs hk₁ le_rfl h0 le_rfl hR
 
@@ -1082,8 +1092,11 @@ theorem exists_fixedPoint_tendsto_assignment_freeEnergy {α : ℝ} (hα : 0 < α
   have hβ12 : β ≤ min β₁ β₂ := hβ.trans (min_le_left _ _)
   obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, -, hA, hB, huniq, hμ', -, hu, hw⟩ :=
     H β ⟨hβ0, hβ12.trans (min_le_left _ _)⟩
+  have hM (n : ℕ) : 0 < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ :=
+    Nat.floor_pos.2 (one_le_mul_of_one_le_of_one_le (mod_cast n.succ_pos) (by linarith))
+  have hu₁ := hu.apply_of_iSup_bot (tendsto_add_atTop_nat 1) fun n => ⟨0, hM n⟩
   obtain ⟨hμ_pos, hμ_log, hν_pos, hν_log, -⟩ := not_tendsto_freeEnergy_of_fixedPoint hβ0 hβ32
-    (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA hu
+    (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA hu₁
   have hΔ {r : ℕ} (hr : 1 ≤ r) := tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed
     hα.le hβ0.le (Hemp β ⟨hβ0, hβ12.trans (min_le_right _ _)⟩ _
       (eventually_mul_add_three_le_natFloor_mul_one_add hα)
@@ -1093,6 +1106,7 @@ theorem exists_fixedPoint_tendsto_assignment_freeEnergy {α : ℝ} (hα : 0 < α
   simp only [add_zero] at hE₀
   exact ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hA, hB, huniq, hμ_pos, hμ_log, hν_pos, hν_log,
     integral_log_one_add_mul_eq hβ0 hβ8 hA le_rfl (hΔ le_rfl), hE₀,
-    tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit hβ0 hβ32 hu hw hE₀ (hE 1)⟩
+    tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit hβ0 hβ32 hu₁
+      (hw.apply_of_iSup_bot (tendsto_add_atTop_nat 1) Fin.last) hE₀ (hE 1)⟩
 
 end SpinGlasses

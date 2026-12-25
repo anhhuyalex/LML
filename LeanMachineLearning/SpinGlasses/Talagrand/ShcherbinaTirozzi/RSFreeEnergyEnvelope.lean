@@ -6,12 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
-public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
-public import Mathlib.Analysis.Calculus.Darboux
-public import Mathlib.Analysis.Convex.Deriv
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SaddleContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # The Shcherbina--Tirozzi model: envelope derivative and zero-constraint free energy
@@ -40,23 +39,12 @@ formalizes:
 
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
+  SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
-/-- Continuity of `(x, ρ) ↦ 𝔼 log ℙ (ξ ≥ τ √(1 + x) / √ρ - √x z)` on `[0, ∞) × (0, ∞)`. -/
-theorem continuousOn_integral_log_gaussianTail_ratio (τ : ℝ) :
-    ContinuousOn (fun p : ℝ × ℝ => ∫ z, Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z)))
-      ∂(gaussianReal 0 1)) (Ici (0 : ℝ) ×ˢ Ioi (0 : ℝ)) := by
-  intro p hp
-  have hρ : 0 < p.2 := hp.2
-  have harg : ContinuousAt
-      (fun w : ℝ × ℝ => (τ * Real.sqrt (1 + w.1) / Real.sqrt w.2, -Real.sqrt w.1)) p := by
-    apply ContinuousAt.prodMk
-    · exact ContinuousAt.div (by fun_prop) (by fun_prop) (Real.sqrt_pos.2 hρ).ne'
-    · fun_prop
-  exact ((continuous_integral_log_measureReal_gaussianReal_Ici_affine
-    (memLp_id_gaussianReal 2)).continuousAt.comp harg).continuousWithinAt
+private theorem mul_div_one_add_lt {u v : ℝ} (hu : 0 < u) (hv : 0 < v) : u * v / (1 + u) < v :=
+  (div_lt_iff₀ (add_pos one_pos hu)).2 (by linarith only [hv, mul_comm u v, mul_one_add v u])
 
 /-- **Critical points depend continuously on the load:** if `α₀ ∈ A ⊆ [0, ∞)` and, for `a ∈ A`
 near `α₀`, `(q a, ρ a)` is a critical point of `F (a, ·, ·)` with `0 < q a < ρ a`, then `q` and `ρ`
@@ -75,153 +63,52 @@ theorem continuousWithinAt_shcherbinaTirozziHardFunctional_critical {A : Set ℝ
   set x : ℝ → ℝ := fun a => q a / (ρ a - q a)
   set G : ℝ → ℝ → ℝ → ℝ := fun a u v =>
     shcherbinaTirozziHardFunctional a κ h τ (u * v / (1 + u)) v
-  -- the load enters `G` affinely, with coefficient `T`
-  obtain ⟨T, hT⟩ : ∃ T : ℝ → ℝ → ℝ, T = fun u v => ∫ z, Real.log ((gaussianReal 0 1).real
-      (Ici (τ * Real.sqrt (1 + u) / Real.sqrt v + -Real.sqrt u * z))) ∂(gaussianReal 0 1) :=
-    ⟨_, rfl⟩
-  have hTc : ContinuousOn (fun p : ℝ × ℝ => T p.1 p.2) (Ici 0 ×ˢ Ioi 0) := by
-    rw [hT]; exact continuousOn_integral_log_gaussianTail_ratio τ
-  set B : ℝ → ℝ → ℝ := fun u v =>
-    u / 2 + (Real.log v - Real.log (1 + u)) / 2 - κ * v + h ^ 2 * v / (2 * (1 + u))
-  have hG : ∀ a u v, 0 ≤ u → 0 < v → G a u v = a * T u v + B u v := fun a u v hu hv => by
-    dsimp only [G, B]
-    rw [hT, shcherbinaTirozziHardFunctional_ratio_eq a κ h τ hu hv]
-    ring
+  have hρ_pos : ∀ a ∈ A ∩ U, 0 < ρ a := fun a ha => (hq_pos a ha).trans (hqρ a ha)
   have hcrit : ∀ a ∈ A ∩ U, 0 < x a ∧ q a = x a * ρ a / (1 + x a) ∧
       HasDerivAt (fun u => G a u (ρ a)) 0 (x a) ∧ HasDerivAt (fun v => G a (x a) v) 0 (ρ a) :=
     fun a ha => shcherbinaTirozziHardFunctional_ratio_critical a κ h τ (hq_pos a ha)
       (hqρ a ha) (hcq a ha) (hcρ a ha)
   have ha₀ : α₀ ∈ A ∩ U := ⟨hα₀, mem_of_mem_nhds hU⟩
   obtain ⟨hx0, hqx0, hdx0, hdρ0⟩ := hcrit α₀ ha₀
-  have hρ0 : 0 < ρ α₀ := (hq_pos _ ha₀).trans (hqρ _ ha₀)
-  have hmem : ∀ᶠ a in 𝓝[A] α₀, a ∈ A ∩ U :=
-    inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds hU)
-  have hid : Tendsto (fun a : ℝ => a) (𝓝[A] α₀) (𝓝 α₀) := nhdsWithin_le_nhds
-  -- `G a u (r a)` converges when `r a → ρ α₀`
-  have hGt : ∀ u, 0 < u → ∀ r : ℝ → ℝ, Tendsto r (𝓝[A] α₀) (𝓝 (ρ α₀)) →
-      Tendsto (fun a => G a u (r a)) (𝓝[A] α₀) (𝓝 (G α₀ u (ρ α₀))) := fun u hu r hr => by
-    have hT : ContinuousAt (fun p : ℝ × ℝ => T p.1 p.2) (u, ρ α₀) :=
-      hTc.continuousAt (prod_mem_nhds (Ici_mem_nhds hu) (Ioi_mem_nhds hρ0))
-    have hB : ContinuousAt (B u) (ρ α₀) := by
-      dsimp only [B]
-      fun_prop (disch := exact hρ0.ne')
-    rw [hG α₀ u _ hu.le hρ0]
-    refine ((hid.mul (hT.tendsto.comp (tendsto_const_nhds.prodMk_nhds hr))).add
-      (hB.tendsto.comp hr)).congr' ?_
-    filter_upwards [hr.eventually_const_lt hρ0] with a ha
-    exact (hG a u _ hu.le ha).symm
-  -- no `r₁ ≠ ρ α₀` lies between `ρ α₀` and `ρ a` for `a` near `α₀`
-  have hside : ∀ r₁, 0 < r₁ → r₁ ≠ ρ α₀ → ∀ᶠ a in 𝓝[A] α₀, r₁ ∉ uIcc (ρ α₀) (ρ a) := by
-    intro r₁ hr₁ hne
-    set K : ℝ → ℝ → ℝ := fun a u => 1 - a * (∫ z, mills (τ * Real.sqrt (1 + u) /
-      Real.sqrt (ρ α₀) + -Real.sqrt u * z) ^ 2 ∂(gaussianReal 0 1)) / u -
-      h ^ 2 * ρ α₀ / (u * (1 + u))
-    have hd : ∀ a u, 0 < u → HasDerivAt (fun u => G a u (ρ α₀)) (u / (2 * (1 + u)) * K a u) u :=
-      fun a u hu => hasDerivAt_shcherbinaTirozziHardFunctional_ratio a κ h τ hu hρ0
-    have hK0 : K α₀ (x α₀) = 0 :=
-      (mul_eq_zero.1 ((hd α₀ _ hx0).unique hdx0)).resolve_left
-        (div_pos hx0 (by linarith)).ne'
-    have hmono : StrictMonoOn (K α₀) (Ioi 0) := by
-      refine strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv (hA0 α₀ hα₀) hτ hρ0 ?_
-      by_contra hcon
-      push Not at hcon
-      simp [K, hcon.1, hcon.2] at hK0
-    have hKt : ∀ u, Tendsto (fun a => K a u) (𝓝[A] α₀) (𝓝 (K α₀ u)) := fun u =>
-      (((hid.mul_const _).div_const u).const_sub 1).sub_const _
-    have hl : 0 < x α₀ / 2 := half_pos hx0
-    have hlr : x α₀ / 2 ≤ 3 * x α₀ / 2 := by linarith
-    have hlo : ∀ᶠ a in 𝓝[A] α₀, K a (x α₀ / 2) < 0 := (hKt _).eventually_lt_const
-      ((hmono hl hx0 (half_lt_self hx0)).trans_eq hK0)
-    have hhi : ∀ᶠ a in 𝓝[A] α₀, 0 < K a (3 * x α₀ / 2) := (hKt _).eventually_const_lt
-      (hK0.symm.trans_lt (hmono hx0 (hl.trans_le hlr) (by linarith)))
-    have hTI : ContinuousOn (fun u => T u (ρ α₀)) (Icc (x α₀ / 2) (3 * x α₀ / 2)) :=
-      hTc.comp (f := fun u => (u, ρ α₀)) (by fun_prop)
-        fun u hu => ⟨(hl.trans_le hu.1).le, hρ0⟩
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hTI
-    have hgap : G α₀ (x α₀) r₁ < G α₀ (x α₀) (ρ α₀) :=
-      shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h (hA0 α₀ hα₀) hτ hx0.le hρ0
-        hr₁ hne hdρ0
-    have hnear : ∀ᶠ a in 𝓝[A] α₀,
-        G a (x α₀) r₁ + C * |a - α₀| < G α₀ (x α₀) (ρ α₀) := by
-      have ht : Tendsto (fun a => a * T (x α₀) r₁ + B (x α₀) r₁ + C * |a - α₀|) (𝓝[A] α₀)
-          (𝓝 (α₀ * T (x α₀) r₁ + B (x α₀) r₁ + C * |α₀ - α₀|)) :=
-        ((hid.mul_const _).add_const _).add ((hid.sub_const α₀).abs.const_mul C)
-      rw [sub_self, abs_zero, mul_zero, add_zero, ← hG α₀ _ _ hx0.le hr₁] at ht
-      filter_upwards [ht.eventually_lt_const hgap] with a ha
-      rwa [hG a _ _ hx0.le hr₁]
-    filter_upwards [hmem, hlo, hhi, hnear] with a ha hlo hhi hnear
-    have ha0 : 0 ≤ a := hA0 a ha.1
-    -- a critical point of `G a (·, ρ α₀)` near `x α₀`, by Darboux's theorem
-    obtain ⟨u, hu, hu0⟩ := exists_hasDerivWithinAt_eq_of_gt_of_lt (m := 0) hlr
-      (fun u hu => (hd a u (hl.trans_le hu.1)).hasDerivWithinAt)
-      (mul_neg_of_pos_of_neg (div_pos hl (by linarith)) hlo)
-      (mul_pos (div_pos (hl.trans_le hlr) (by linarith)) hhi)
-    have hupos : 0 < u := hl.trans hu.1
-    have hmin : ∀ u' ∈ Ioi (0 : ℝ), G a u (ρ α₀) ≤ G a u' (ρ α₀) := fun u' hu' =>
-      shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h ha0 hτ hupos hρ0 hu'
-        ((hd a u hupos).congr_deriv hu0)
-    have hlow : G α₀ (x α₀) (ρ α₀) - C * |a - α₀| ≤ G a u (ρ α₀) := by
-      have h0 : G α₀ (x α₀) (ρ α₀) ≤ G α₀ u (ρ α₀) :=
-        shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h (hA0 α₀ hα₀) hτ hx0 hρ0
-          hupos hdx0
-      have h1 : |(a - α₀) * T u (ρ α₀)| ≤ C * |a - α₀| := by
-        rw [abs_mul, mul_comm]
-        exact mul_le_mul_of_nonneg_right (hC u (Ioo_subset_Icc_self hu)) (abs_nonneg _)
-      have h2 : G a u (ρ α₀) = G α₀ u (ρ α₀) + (a - α₀) * T u (ρ α₀) := by
-        rw [hG a u _ hupos.le hρ0, hG α₀ u _ hupos.le hρ0]
-        ring
-      linarith [(abs_le.1 h1).1]
-    obtain ⟨hxa, -, hdxa, hdρa⟩ := hcrit a ha
-    have hρa : 0 < ρ a := (hq_pos a ha).trans (hqρ a ha)
-    -- `G a (x α₀, ·)` is concave
-    have hconc : ConcaveOn ℝ (Ioi 0) fun v => G a (x α₀) v := by
-      refine AntitoneOn.concaveOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun v hv =>
-        hasDerivAt_shcherbinaTirozziHardFunctional_self a κ h τ hx0.le hv) fun v hv w hw hvw => ?_
-      exact div_le_div_of_nonneg_right
-        ((strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv (x := x α₀) κ h ha0 hτ
-          ).antitoneOn hv hw hvw) zero_le_two
-    rw [← segment_eq_uIcc]
-    exact notMem_segment_of_saddle (f := G a) (S := Ioi 0) (x := x a) (x₁ := x α₀)
-      (m := G a u (ρ α₀)) hxa hx0 hconc.quasiconcaveOn hρa hρ0
-      (fun u' hu' => shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h ha0 hτ hxa hρa
-        hu' hdxa)
-      (shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero κ h ha0 hτ hxa.le hρa hρ0 hdρa)
-      hmin (not_le.2 (by linarith))
-  have hρc : Tendsto ρ (𝓝[A] α₀) (𝓝 (ρ α₀)) := by
-    refine tendsto_order.2 ⟨fun l hl => ?_, fun r hr => ?_⟩
-    · rcases le_or_gt l 0 with h0 | h0
-      · filter_upwards [hmem] with a ha
-        exact h0.trans_lt ((hq_pos a ha).trans (hqρ a ha))
-      · filter_upwards [hside l h0 hl.ne] with a ha
-        exact lt_of_not_ge fun hcon => ha (mem_uIcc.2 (Or.inr ⟨hcon, hl.le⟩))
-    · filter_upwards [hside r (hρ0.trans hr) hr.ne'] with a ha
-      exact lt_of_not_ge fun hcon => ha (mem_uIcc.2 (Or.inl ⟨hr.le, hcon⟩))
-  have hxc : Tendsto x (𝓝[A] α₀) (𝓝 (x α₀)) := by
-    -- compare the values at `x α₀` and at the test point `l`
-    have hcmp : ∀ l, 0 < l → l ≠ x α₀ →
-        ∀ᶠ a in 𝓝[A] α₀, a ∈ A ∩ U ∧ G a (x α₀) (ρ a) < G a l (ρ a) := fun l hl hne =>
-      hmem.and ((hGt _ hx0 ρ hρc).eventually_lt (hGt l hl ρ hρc)
-        (shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h (hA0 α₀ hα₀) hτ hx0 hρ0
-          hl hne hdx0))
-    have hmon : ∀ a ∈ A ∩ U, ∀ l, 0 < l → (x a ≤ l ∧ l < x α₀ ∨ x α₀ < l ∧ l ≤ x a) →
-        G a l (ρ a) < G a (x α₀) (ρ a) := fun a ha l _ hbetween =>
-      shcherbinaTirozziHardFunctional_ratio_lt_of_between κ h (hA0 a ha.1) hτ (hcrit a ha).1
-        ((hq_pos a ha).trans (hqρ a ha)) hx0 hbetween (hcrit a ha).2.2.1
-    refine tendsto_order.2 ⟨fun l hl => ?_, fun r hr => ?_⟩
-    · rcases le_or_gt l 0 with h0 | h0
-      · filter_upwards [hmem] with a ha
-        exact h0.trans_lt (hcrit a ha).1
-      · filter_upwards [hcmp l h0 hl.ne] with a ha
-        exact lt_of_not_ge fun hcon => lt_asymm ha.2 (hmon a ha.1 l h0 (Or.inl ⟨hcon, hl⟩))
-    · filter_upwards [hcmp r (hx0.trans hr) hr.ne'] with a ha
-      exact lt_of_not_ge fun hcon =>
-        lt_asymm ha.2 (hmon a ha.1 r (hx0.trans hr) (Or.inr ⟨hr, hcon⟩))
-  refine ⟨?_, hρc⟩
-  have h := (hxc.mul hρc).div (hxc.const_add 1) (by positivity : 1 + x α₀ ≠ 0)
+  have hρ0 := hρ_pos α₀ ha₀
+  have hmem : ∀ᶠ a in 𝓝[A] α₀, a ∈ A ∩ U := inter_mem_nhdsWithin A hU
+  have hG : ContinuousOn (fun p : ℝ × ℝ × ℝ => G p.1 p.2.1 p.2.2) (univ ×ˢ Ioi 0 ×ˢ Ioi 0) := by
+    have h1 (p : ℝ × ℝ × ℝ) (hp : p ∈ univ ×ˢ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) : 1 + p.2.1 ≠ 0 :=
+      (add_pos one_pos hp.2.1).ne'
+    refine ContinuousOn.shcherbinaTirozziHardFunctional (by fun_prop) (by fun_prop) (by fun_prop)
+      (by fun_prop) (by fun_prop (disch := exact h1)) (by fun_prop) fun p hp =>
+      mul_div_one_add_lt hp.2.1 hp.2.2
+  have hGc (b u v : ℝ) (hu : 0 < u) (hv : 0 < v) :
+      ContinuousAt (fun p : ℝ × ℝ × ℝ => G p.1 p.2.1 p.2.2) (b, u, v) :=
+    hG.continuousAt (prod_mem_nhds univ_mem (prod_mem_nhds (Ioi_mem_nhds hu) (Ioi_mem_nhds hv)))
+  have hle (y : ℝ) : 𝓝[A] α₀ ×ˢ 𝓝 y ≤ 𝓝 (α₀, y) := by
+    rw [nhds_prod_eq]; exact prod_mono_left _ nhdsWithin_le_nhds
+  obtain ⟨hxc, hρc⟩ := tendsto_and_tendsto_of_saddle (G := G) (H := G α₀) (S := Ioi 0)
+    (T := Ioi 0) (l := 𝓝[A] α₀) (x := x) (y := ρ) (Ioi_mem_nhds hx0) (Ioi_mem_nhds hρ0)
+    (hmem.mono fun a ha => ⟨(hcrit a ha).1, hρ_pos a ha⟩)
+    (hmem.mono fun a ha => ⟨shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero κ h
+        (hA0 a ha.1) hτ (hcrit a ha).1.le (hρ_pos a ha) hρ0 (hcrit a ha).2.2.2,
+      shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h (hA0 a ha.1) hτ
+        (hcrit a ha).1 (hρ_pos a ha) hx0 (hcrit a ha).2.2.1⟩)
+    (hmem.mono fun a ha =>
+      quasiconvexOn_shcherbinaTirozziHardFunctional_ratio κ h (hA0 a ha.1) hτ hρ0)
+    (hmem.mono fun a ha =>
+      (concaveOn_shcherbinaTirozziHardFunctional_self κ h (hA0 a ha.1) hτ hx0.le).quasiconcaveOn)
+    (fun u hu => ((hGc α₀ u _ hu hρ0).comp (f := fun u => (α₀, u, ρ α₀))
+      (by fun_prop)).continuousWithinAt)
+    (fun v hv => ((hGc α₀ _ v hx0 hv).comp (f := fun v => (α₀, x α₀, v))
+      (by fun_prop)).continuousWithinAt)
+    (fun u hu => ((hGc α₀ u _ hu hρ0).comp (f := fun p : ℝ × ℝ => (p.1, p.2, ρ α₀))
+      (x := (α₀, u)) (by fun_prop)).tendsto.mono_left (hle u))
+    (fun v hv => ((hGc α₀ _ v hx0 hv).comp (f := fun p : ℝ × ℝ => (p.1, x α₀, p.2))
+      (x := (α₀, v)) (by fun_prop)).tendsto.mono_left (hle v))
+    (fun u hu hne => shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero κ h
+      (hA0 α₀ hα₀) hτ hx0 hρ0 hu hne hdx0)
+    fun v hv hne => shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h
+      (hA0 α₀ hα₀) hτ hx0.le hρ0 hv hne hdρ0
   rw [ContinuousWithinAt, hqx0]
-  refine h.congr' ?_
-  filter_upwards [hmem] with a ha
-  exact (hcrit a ha).2.1.symm
+  exact ⟨((hxc.mul hρc).div (hxc.const_add 1) (by positivity : 1 + x α₀ ≠ 0)).congr'
+    (hmem.mono fun a ha => (hcrit a ha).2.1.symm), hρc⟩
 
 /-- **Talagrand, Lemma 3.3.6 (Eq. (3.130)), along a critical branch on a load set `A`:**
 if `A ⊆ [0, ∞)` with `α₀ ∈ A`, and `0 < q a < ρ a` with
@@ -244,73 +131,42 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch {A : Set ℝ} {�
   set x : ℝ → ℝ := fun a => q a / (ρ a - q a)
   set G : ℝ → ℝ → ℝ → ℝ := fun a u v =>
     shcherbinaTirozziHardFunctional a κ h τ (u * v / (1 + u)) v
-  set G' : ℝ → ℝ → ℝ → ℝ := fun _ u v =>
-    ∫ z, Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + u) / Real.sqrt v + -Real.sqrt u * z)))
+  -- the load enters `G` affinely, with coefficient `I`
+  set I : ℝ → ℝ → ℝ := fun u v => ∫ z, Real.log ((gaussianReal 0 1).real
+    (Ici ((τ - Real.sqrt (u * v / (1 + u)) * z) / Real.sqrt (v - u * v / (1 + u)))))
       ∂(gaussianReal 0 1)
-  have ha₀AU : α₀ ∈ A ∩ U := ⟨hα₀, mem_of_mem_nhds hU⟩
-  have hq0 : 0 < q α₀ := hq_pos α₀ ha₀AU
-  have hqρ0 : q α₀ < ρ α₀ := hqρ α₀ ha₀AU
-  have hρ0 : 0 < ρ α₀ := hq0.trans hqρ0
-  have hs0 : 0 < ρ α₀ - q α₀ := sub_pos.2 hqρ0
-  have hx0 : 0 < x α₀ := div_pos hq0 hs0
+  have ha₀ : α₀ ∈ A ∩ U := ⟨hα₀, mem_of_mem_nhds hU⟩
+  have hρ_pos : ∀ a ∈ A ∩ U, 0 < ρ a := fun a ha => (hq_pos a ha).trans (hqρ a ha)
   have hcrit : ∀ a ∈ A ∩ U, 0 < x a ∧ q a = x a * ρ a / (1 + x a) ∧
       HasDerivAt (fun u => G a u (ρ a)) 0 (x a) ∧ HasDerivAt (fun v => G a (x a) v) 0 (ρ a) :=
     fun a ha => shcherbinaTirozziHardFunctional_ratio_critical a κ h τ (hq_pos a ha)
       (hqρ a ha) (hcq a ha) (hcρ a ha)
-  have hqx : ∀ a ∈ A ∩ U, x a * ρ a / (1 + x a) = q a := fun a ha => (hcrit a ha).2.1.symm
+  have hx0 := (hcrit α₀ ha₀).1
+  have hρ0 := hρ_pos α₀ ha₀
   obtain ⟨hq_cont, hρ_cont⟩ := continuousWithinAt_shcherbinaTirozziHardFunctional_critical
     hA0 hα₀ hτ hU hq_pos hqρ hcq hcρ
-  have hx_cont : ContinuousWithinAt x A α₀ :=
-    hq_cont.div (hρ_cont.sub hq_cont) hs0.ne'
-  have hd : ∀ b ∈ U, ∀ u ∈ Ioi (0 : ℝ), ∀ v ∈ Ioi (0 : ℝ),
-      HasDerivAt (fun c => G c u v) (G' b u v) b := by
-    intro b _ u hu v hv
-    have heq : (fun c => G c u v) = fun c => c * G' b u v +
-        (u / 2 + (Real.log v - Real.log (1 + u)) / 2 - κ * v + h ^ 2 * v / (2 * (1 + u))) := by
-      funext c
-      dsimp only [G, G']
-      rw [shcherbinaTirozziHardFunctional_ratio_eq c κ h τ hu.le hv]
-      ring
-    rw [heq]
-    exact (((hasDerivAt_id b).mul_const (G' b u v)).add_const
-      (u / 2 + (Real.log v - Real.log (1 + u)) / 2 - κ * v + h ^ 2 * v / (2 * (1 + u)))).congr_deriv
-      (one_mul _)
-  have hcont : ContinuousAt (fun p : ℝ × ℝ × ℝ => G' p.1 p.2.1 p.2.2) (α₀, x α₀, ρ α₀) := by
-    exact ContinuousAt.comp (x := (α₀, x α₀, ρ α₀)) (f := Prod.snd)
-      ((continuousOn_integral_log_gaussianTail_ratio τ).continuousAt
-        (prod_mem_nhds (Ici_mem_nhds hx0) (Ioi_mem_nhds hρ0))) continuousAt_snd
-  have henv := hasDerivWithinAt_saddle_envelope (S := Ioi 0) (T := Ioi 0)
-    hα₀ hU (Ioi_mem_nhds hx0) (Ioi_mem_nhds hρ0)
-    (fun a ha => ⟨(hcrit a ha).1, (hq_pos a ha).trans (hqρ a ha)⟩)
+  have hd (b : ℝ) (_ : b ∈ U) (u : ℝ) (_ : u ∈ Ioi 0) (v : ℝ) (_ : v ∈ Ioi 0) :
+      HasDerivAt (fun c => G c u v) (I u v) b :=
+    ((((hasDerivAt_mul_const (I u v)).add_const _).add_const _).sub_const _).add_const _
+  have hI : ContinuousOn (fun p : ℝ × ℝ × ℝ => I p.2.1 p.2.2) (univ ×ˢ Ioi 0 ×ˢ Ioi 0) := by
+    have h1 (p : ℝ × ℝ × ℝ) (hp : p ∈ univ ×ˢ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) : 1 + p.2.1 ≠ 0 :=
+      (add_pos one_pos hp.2.1).ne'
+    exact ContinuousOn.integral_log_gaussianTail_overlap (by fun_prop)
+      (by fun_prop (disch := exact h1)) (by fun_prop) fun p hp => mul_div_one_add_lt hp.2.1 hp.2.2
+  have henv := hasDerivWithinAt_saddle_envelope (S := Ioi 0) (T := Ioi 0) (G' := fun _ => I)
+    hα₀ hU (Ioi_mem_nhds hx0) (Ioi_mem_nhds hρ0) (fun a ha => ⟨(hcrit a ha).1, hρ_pos a ha⟩)
     (fun a ha u hu => shcherbinaTirozziHardFunctional_ratio_le_of_hasDerivAt_zero κ h (hA0 a ha.1)
-      hτ (hcrit a ha).1 ((hq_pos a ha).trans (hqρ a ha)) hu (hcrit a ha).2.2.1)
+      hτ (hcrit a ha).1 (hρ_pos a ha) hu (hcrit a ha).2.2.1)
     (fun a ha v hv => shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero κ h (hA0 a ha.1)
-      hτ (hcrit a ha).1.le ((hq_pos a ha).trans (hqρ a ha)) hv (hcrit a ha).2.2.2)
-    hx_cont hρ_cont hd hcont
-  have hcongr : (fun a => shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a)) =ᶠ[𝓝[A] α₀]
-      fun a => G a (x a) (ρ a) := by
-    filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds hU)] with a ha
-    dsimp only [G]
-    rw [hqx a ⟨ha.1, ha.2⟩]
-  have hval : shcherbinaTirozziHardFunctional α₀ κ h τ (q α₀) (ρ α₀) = G α₀ (x α₀) (ρ α₀) := by
-    dsimp only [G]; rw [hqx α₀ ha₀AU]
-  have hderiv_eq : G' α₀ (x α₀) (ρ α₀) = ∫ z, Real.log ((gaussianReal 0 1).real
-      (Ici ((τ - Real.sqrt (q α₀) * z) / Real.sqrt (ρ α₀ - q α₀)))) ∂(gaussianReal 0 1) := by
-    dsimp only [G']
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    have h1x : 0 < 1 + x α₀ := by linarith
-    have hs_eq : ρ α₀ - q α₀ = ρ α₀ / (1 + x α₀) := by
-      have := h1x.ne'; have := hs0.ne'; dsimp only [x]; field_simp; ring
-    have hW : (τ - Real.sqrt (q α₀) * z) / Real.sqrt (ρ α₀ - q α₀) =
-        τ * Real.sqrt (1 + x α₀) / Real.sqrt (ρ α₀) + -Real.sqrt (x α₀) * z := by
-      rw [hs_eq, ← hqx α₀ ha₀AU, Real.sqrt_div' _ h1x.le, Real.sqrt_div' _ h1x.le,
-        Real.sqrt_mul hx0.le]
-      have := (Real.sqrt_pos.2 h1x).ne'; have := (Real.sqrt_pos.2 hρ0).ne'
-      field_simp; ring
-    simp only [hW]
-  rw [← hderiv_eq]
-  exact henv.congr_of_eventuallyEq hcongr hval
+      hτ (hcrit a ha).1.le (hρ_pos a ha) hv (hcrit a ha).2.2.2)
+    (hq_cont.div (hρ_cont.sub hq_cont) (sub_pos.2 (hqρ α₀ ha₀)).ne') hρ_cont hd
+    (hI.continuousAt (prod_mem_nhds univ_mem (prod_mem_nhds (Ioi_mem_nhds hx0) (Ioi_mem_nhds hρ0))))
+  have hGq : ∀ a ∈ A ∩ U, shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a) = G a (x a) (ρ a) :=
+    fun a ha => congrArg (fun y => shcherbinaTirozziHardFunctional a κ h τ y (ρ a))
+      (hcrit a ha).2.1
+  refine (henv.congr_of_eventuallyEq ?_ (hGq α₀ ha₀)).congr_deriv ?_
+  · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds hU)] using hGq
+  · simp only [I, ← (hcrit α₀ ha₀).2.1]
 
 /-- **Talagrand, Lemma 3.3.6 (Eq. (3.130)), two-sided interior form:** if `0 < α₀` and for `a`
 near `α₀` one has `0 < q a < ρ a` and
@@ -340,23 +196,20 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_branch {κ h τ α₀ : ℝ}
 proof of Theorem 3.3.2): at `q₀ = h² / (4 κ²)`, `ρ₀ = (2 κ)⁻¹ + h² / (4 κ²)` (`κ > 0`), one has
 `0 ≤ q₀ < ρ₀`, `F (0, q₀, ρ₀) = log ((2 κ)⁻¹) / 2 - 1 / 2 + h² / (4 κ)`, and
 `F (0, q₀, ρ₀) + log (2 e π) / 2 = log (π / κ) / 2 + h² / (4 κ)`. -/
-theorem shcherbinaTirozziHardFunctional_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) :
-    let q₀ : ℝ := h ^ 2 / (4 * κ ^ 2)
-    let ρ₀ : ℝ := (2 * κ)⁻¹ + h ^ 2 / (4 * κ ^ 2)
+theorem shcherbinaTirozziHardFunctional_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) {q₀ ρ₀ : ℝ}
+    (hq : q₀ = h ^ 2 / (4 * κ ^ 2)) (hρ : ρ₀ = (2 * κ)⁻¹ + h ^ 2 / (4 * κ ^ 2)) :
     0 ≤ q₀ ∧ q₀ < ρ₀ ∧
       shcherbinaTirozziHardFunctional 0 κ h τ q₀ ρ₀ =
         Real.log (2 * κ)⁻¹ / 2 - 1 / 2 + h ^ 2 / (4 * κ) ∧
       shcherbinaTirozziHardFunctional 0 κ h τ q₀ ρ₀ + Real.log (2 * Real.exp 1 * π) / 2 =
         Real.log (π / κ) / 2 + h ^ 2 / (4 * κ) := by
-  intro q₀ ρ₀
-  have hq₀ : 0 ≤ q₀ := by dsimp only [q₀]; positivity
-  have hgap : ρ₀ - q₀ = (2 * κ)⁻¹ := by dsimp only [q₀, ρ₀]; ring
+  have hq₀ : 0 ≤ q₀ := by rw [hq]; positivity
+  have hgap : ρ₀ - q₀ = (2 * κ)⁻¹ := by rw [hq, hρ]; ring
   have hqρ : q₀ < ρ₀ := sub_pos.1 (hgap ▸ inv_pos.2 (by positivity))
   have hval : shcherbinaTirozziHardFunctional 0 κ h τ q₀ ρ₀ =
       Real.log (2 * κ)⁻¹ / 2 - 1 / 2 + h ^ 2 / (4 * κ) := by
-    simp only [shcherbinaTirozziHardFunctional_def]
-    rw [zero_mul, zero_add, hgap]
-    dsimp only [q₀, ρ₀]
+    simp only [shcherbinaTirozziHardFunctional_def, zero_mul, zero_add, hgap]
+    rw [hq, hρ]
     have := hκ.ne'
     field_simp
     ring
@@ -372,63 +225,36 @@ for `κ > 0` and `N ≥ 1`,
 `N⁻¹ 𝔼 log ∫ exp (-H_{N,0}(σ)) dσ = log (π / κ) / 2 + h² / (4 κ)`. -/
 theorem integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero {N : ℕ} (hN : 1 ≤ N)
     {κ : ℝ} (hκ : 0 < κ) (h : ℝ) (u : ℝ → ℝ) :
-    let P : Measure ((Fin 0 → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    Integrable (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) =>
-        Real.log
-        (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))) P ∧
-      (N : ℝ)⁻¹ * (∫ d, Real.log (∫ σ : ℝ^N,
-          Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂P) =
-        Real.log (π / κ) / 2 + h ^ 2 / (4 * κ) := by
-  intro P
+    Integrable (fun d : Dis[N, 0] => logZ[κ, h, fun _ => u, d]) law[N, 0] ∧
+      free[N, 0, κ, h, fun _ => u] = Real.log (π / κ) / 2 + h ^ 2 / (4 * κ) := by
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hpiκ : 0 < π / κ := div_pos Real.pi_pos hκ
   -- evaluate the partition function explicitly for each disorder `d`
-  have hZ : ∀ d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ),
-      Real.log (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) =
-        (N : ℝ) / 2 * Real.log (π / κ) + h ^ 2 / (4 * κ) * ∑ i : Fin N, d.2 i ^ 2 := by
-    intro d
-    set a : ℝ^N := WithLp.toLp 2 (fun i : Fin N => h * d.2 i)
-    have hH : ∀ σ : ℝ^N, -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ =
-        -κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := fun σ => by
+  have hZ (d : Dis[N, 0]) : logZ[κ, h, fun _ => u, d] =
+      (N : ℝ) / 2 * Real.log (π / κ) + h ^ 2 / (4 * κ) * ∑ i, d.2 i ^ 2 := by
+    have hH (σ : ℝ^N) : -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ =
+        -κ * ‖σ‖ ^ 2 + ⟪WithLp.toLp 2 fun i => h * d.2 i, σ⟫ := by
       rw [neg_shcherbinaTirozziHamiltonian_eq, Finset.univ_eq_empty, Finset.sum_empty, zero_sub,
         neg_mul]
-    have ha_norm : ‖a‖ ^ 2 = h ^ 2 * ∑ i : Fin N, d.2 i ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by change (h * d.2 i) ^ 2 = _; ring
-    simp_rw [hH]
-    rw [integral_exp_neg_mul_sq_norm_add_inner hκ a, finrank_euclideanSpace_fin,
+    simp only [hH]
+    rw [integral_exp_neg_mul_sq_norm_add_inner hκ,
       Real.log_mul (Real.rpow_pos_of_pos hpiκ _).ne' (Real.exp_pos _).ne',
-      Real.log_rpow hpiκ, Real.log_exp, ha_norm]
+      Real.log_rpow hpiκ, Real.log_exp]
+    simp only [finrank_euclideanSpace_fin, EuclideanSpace.real_norm_sq_eq, mul_pow,
+      ← Finset.mul_sum]
     ring
-  simp_rw [hZ]
-  set Pg0 : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => gaussianReal 0 1
-  have hmp : ∀ i : Fin N, MeasurePreserving
-      (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) => d.2 i) P (gaussianReal 0 1) := fun i =>
-    (measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i).comp measurePreserving_snd
-  have hsq_i : ∀ i : Fin N, Integrable (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) => d.2 i ^ 2)
-      P := fun i => by
-    have h1 : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq
-    exact (hmp i).integrable_comp_of_integrable h1
-  have hsum_i : Integrable (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) => ∑ i, d.2 i ^ 2) P :=
-    integrable_finsetSum _ fun i _ => hsq_i i
-  have hint : Integrable (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) =>
-      (N : ℝ) / 2 * Real.log (π / κ) + h ^ 2 / (4 * κ) * ∑ i, d.2 i ^ 2) P :=
-    (integrable_const _).add (hsum_i.const_mul _)
-  refine ⟨hint, ?_⟩
-  have hsq_val : ∀ i : Fin N, ∫ d, d.2 i ^ 2 ∂P = 1 := fun i => by
-    have h2 : ∫ d, d.2 i ^ 2 ∂P = ∫ x, x ^ 2 ∂(gaussianReal 0 1) := by
-      rw [← (hmp i).map_eq]
-      exact (integral_map (f := fun x : ℝ => x ^ 2) (hmp i).measurable.aemeasurable
-        (by fun_prop)).symm
-    rw [h2]
-    simpa using integral_pow_add_two_gaussianReal 0
-  rw [integral_add (integrable_const _) (hsum_i.const_mul _),
-    integral_const, probReal_univ, one_smul, integral_const_mul,
-    integral_finsetSum _ fun i _ => hsq_i i]
-  simp only [hsq_val, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  have hi (_ : Fin N) : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  have hs : Integrable (fun d : Dis[N, 0] => ∑ i, d.2 i ^ 2) law[N, 0] :=
+    (integrable_sum_comp_eval hi).comp_snd _
+  have hm : ∫ d : Dis[N, 0], ∑ i, d.2 i ^ 2 ∂law[N, 0] = N := by
+    rw [integral_fun_snd (fun g : Fin N → ℝ => ∑ i, g i ^ 2), probReal_univ, one_smul,
+      integral_sum_comp_eval hi]
+    simp [integral_sq_gaussianReal_zero_one]
+  simp only [hZ]
+  refine ⟨(integrable_const _).add (hs.const_mul _), ?_⟩
+  rw [integral_add (integrable_const _) (hs.const_mul _), integral_const_mul (h ^ 2 / _), hm]
+  simp only [integral_const, probReal_univ, one_smul]
   field_simp
 
 end SpinGlasses

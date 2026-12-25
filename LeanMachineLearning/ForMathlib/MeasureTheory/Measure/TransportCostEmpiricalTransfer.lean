@@ -17,8 +17,6 @@ deterministic law `θ` in the quadratic transport cost `Δ`. The results of this
 
 * `MeasureTheory.tendsto_transportCost_of_empirical_coupling`: the limit of a second sequence of
   laws that is controlled by the distances of `emp ω`.
-* `MeasureTheory.tendsto_transportCost_dite_of_tendsto_mid`: the limit of laws that are defined only
-  where a property holds.
 * `MeasureTheory.enorm_sub_integral_sq_le`: the limit of the integral of a Lipschitz function, when
   this integral is the same for almost every `emp ω`.
 -/
@@ -99,24 +97,6 @@ theorem tendsto_transportCost_of_empirical_coupling {X : Type*} [MeasurableSpace
     exact ha.trans (mul_le_mul_right hcopies C₁)
   · rw [transportCost_edist_sq_comm]
     exact (hT a hG (hm.trans hs1)).trans (add_le_add le_rfl (mul_le_mul_right hm C₂))
-
-/-- **Convergence through a middle law, for a family defined only where `P N` holds**, as for the
-laws of a ratio whose index type is empty for small `N`: if `Δ(μ_N, θ_N) → 0` and
-`Δ(θ_N, η) → 0`, then `Δ(μ_N, η) → 0`. -/
-theorem tendsto_transportCost_dite_of_tendsto_mid {P : ℕ → Prop} [DecidablePred P]
-    {X : Type*} [MeasurableSpace X] [PseudoEMetricSpace X] [BorelSpace X]
-    [SecondCountableTopology X] [StandardBorelSpace X] [Nonempty X] (hP : ∀ᶠ N in atTop, P N)
-    {μ : ∀ N, P N → Measure X} {θ : ℕ → Measure X} {η : Measure X}
-    (hθ : ∀ᶠ N in atTop, IsFiniteMeasure (θ N))
-    (h₁ : Tendsto (fun N => if h : P N then
-      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N h) (θ N) else 0) atTop (𝓝 0))
-    (h₂ : Tendsto (fun N =>
-      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (θ N) η) atTop (𝓝 0)) :
-    Tendsto (fun N => if h : P N then
-      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N h) η else 0) atTop (𝓝 0) :=
-  (tendsto_transportCost_edist_sq_trans (μs := fun N => if h : P N then μ N h else 0) hθ
-    (h₁.congr' (hP.mono fun N h => by simp only [h, dite_eq_left])) h₂).congr'
-    (hP.mono fun N h => by simp only [h, dite_eq_left])
 
 /-- **The integral for a limit of random measures with a fixed integral.** If `∫ g d(emp a) = c`
 for almost every `a`, then `∫ g dμ` differs from `c` by at most the distances `E Δ(emp, θ)` and

@@ -412,11 +412,10 @@ variable [CompleteSpace H]
 /-- The double average of a flagged overlap kernel replaces both fresh observations
 by their common mean. The two fixed vectors are arbitrary; no replica labels are needed. -/
 theorem integral_flagged_inner_eq (μ : Measure X) [IsProbabilityMeasure μ] {v : X → H}
-    (hv : Integrable v μ) {b : H} (hb : ∫ x, v x ∂μ = b) (c q : ℝ) (u w : H) (L S : Bool) :
-    (∫ x, ∫ y, (c * inner ℝ (if L then u - v x else v x) (if S then w - v y else v y)) -
-        (if L || S then 0 else q) ∂μ ∂μ) =
-      c * inner ℝ (if L then u - b else b) (if S then w - b else b) -
-        (if L || S then 0 else q) := by
+    (hv : Integrable v μ) {b : H} (hb : ∫ x, v x ∂μ = b) (c k : ℝ) (u w : H) (L S : Bool) :
+    (∫ x, ∫ y, (c * inner ℝ (if L then u - v x else v x) (if S then w - v y else v y)) - k
+        ∂μ ∂μ) =
+      c * inner ℝ (if L then u - b else b) (if S then w - b else b) - k := by
   have hflag (P : Bool) (z : H) : Integrable (fun x => if P then z - v x else v x) μ ∧
       ∫ x, (if P then z - v x else v x) ∂μ = if P then z - b else b := by
     cases P
@@ -427,7 +426,6 @@ theorem integral_flagged_inner_eq (μ : Measure X) [IsProbabilityMeasure μ] {v 
       simp only [integral_const, probReal_univ, one_smul]
   obtain ⟨hA, hAm⟩ := hflag L u
   obtain ⟨hB, hBm⟩ := hflag S w
-  set k : ℝ := if L || S then 0 else q
   have hy (z : H) : (∫ y, (c * inner ℝ z (if S then w - v y else v y)) - k ∂μ) =
       c * inner ℝ z (if S then w - b else b) - k := by
     rw [integral_sub ((hB.const_inner (𝕜 := ℝ) z).const_mul c) (integrable_const _),
@@ -443,47 +441,51 @@ theorem integral_flagged_inner_eq (μ : Measure X) [IsProbabilityMeasure μ] {v 
 observable with values in a Hilbert space. The fresh replica family stays fixed when factors are
 deleted, which is useful for moment induction on subsets. -/
 theorem integral_finset_prod_flagged_inner_fresh_eq (μ : Measure X) [IsProbabilityMeasure μ]
-    {v : X → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ x, v x ∂μ = b) (c q : ℝ)
-    (a a' : J → R) (L S : J → Bool) (s : Finset J) :
+    {v : X → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ x, v x ∂μ = b) (c : ℝ)
+    (k : J → ℝ) (a a' : J → R) (L S : J → Bool) (s : Finset J) :
     (∫ σ : R ⊕ (J ⊕ J) → X, ∏ j ∈ s,
       (c * inner ℝ
         (if L j then v (σ (.inl (a j))) - v (σ (.inr (.inl j))) else v (σ (.inr (.inl j))))
         (if S j then v (σ (.inl (a' j))) - v (σ (.inr (.inr j))) else v (σ (.inr (.inr j))))
-        - (if L j || S j then 0 else q)) ∂(Measure.pi fun _ => μ)) =
+        - k j) ∂(Measure.pi fun _ => μ)) =
       ∫ ρ : R → X, ∏ j ∈ s,
         (c * inner ℝ (if L j then v (ρ (a j)) - b else b)
-          (if S j then v (ρ (a' j)) - b else b) - (if L j || S j then 0 else q))
+          (if S j then v (ρ (a' j)) - b else b) - k j)
         ∂(Measure.pi fun _ => μ) := by
   let K : J → (R → X) → X → X → ℝ := fun j ρ x y =>
     c * inner ℝ (if L j then v (ρ (a j)) - v x else v x)
-      (if S j then v (ρ (a' j)) - v y else v y) - (if L j || S j then 0 else q)
+      (if S j then v (ρ (a' j)) - v y else v y) - k j
   refine (integral_pi_finset_prod_fresh_pairs_of_integrable μ s K
-    (integrable_finset_prod_flagged_inner μ hv c (fun j => if L j || S j then 0 else q)
-      a a' L S s)).trans (integral_congr_ae (ae_of_all _ fun ρ => ?_))
+    (integrable_finset_prod_flagged_inner μ hv c k a a' L S s)).trans
+      (integral_congr_ae (ae_of_all _ fun ρ => ?_))
   refine Finset.prod_congr rfl fun j _ => ?_
-  exact integral_flagged_inner_eq μ (hv.integrable le_top) hb c q (v (ρ (a j))) (v (ρ (a' j)))
+  exact integral_flagged_inner_eq μ (hv.integrable le_top) hb c (k j) (v (ρ (a j))) (v (ρ (a' j)))
     (L j) (S j)
 
 omit [CompleteSpace H] in
 /-- **Identifying deleted fresh-overlap products in Eq. (1.312),** for an a.e. bounded
 observable with values in a Hilbert space. Matching factor classes and the original labels they
-actually use suffice; unused labels need not match. -/
+actually use suffice; unused labels need not match. The constants `k j` are arbitrary; in (1.312)
+they are `q` for the factors without a flag and `0` otherwise. -/
 theorem integral_fresh_inner_prod_erase_eq [DecidableEq J] (μ : Measure X)
-    [IsProbabilityMeasure μ] {v : X → H} (hv : MemLp v ∞ μ) (c q : ℝ) (a a' : J → R)
-    (L S : J → Bool) (s : Finset J) {u w : J} (hu : u ∈ s) (hw : w ∈ s) (hL : L u = L w)
-    (hS : S u = S w) (ha : L u = true → a u = a w) (ha' : S u = true → a' u = a' w) :
-    let K : J → (R → X) → X → X → ℝ := fun j ρ x y =>
-      c * inner ℝ (if L j then v (ρ (a j)) - v x else v x)
-        (if S j then v (ρ (a' j)) - v y else v y) - (if L j || S j then 0 else q)
-    (∫ σ : R ⊕ (J ⊕ J) → X,
-      ∏ j ∈ s.erase u, K j (fun r => σ (.inl r))
-        (σ (.inr (.inl j))) (σ (.inr (.inr j))) ∂(Measure.pi fun _ => μ)) =
-    ∫ σ : R ⊕ (J ⊕ J) → X,
-      ∏ j ∈ s.erase w, K j (fun r => σ (.inl r))
-        (σ (.inr (.inl j))) (σ (.inr (.inr j))) ∂(Measure.pi fun _ => μ) := by
-  intro K
-  have hi (t : Finset J) := integrable_finset_prod_flagged_inner μ hv c
-    (fun j => if L j || S j then 0 else q) a a' L S t
+    [IsProbabilityMeasure μ] {v : X → H} (hv : MemLp v ∞ μ) (c : ℝ) (k : J → ℝ) (a a' : J → R)
+    (L S : J → Bool) (s : Finset J) {u w : J} (hu : u ∈ s) (hw : w ∈ s) (hk : k u = k w)
+    (hL : L u = L w) (hS : S u = S w) (ha : L u = true → a u = a w)
+    (ha' : S u = true → a' u = a' w) :
+    (∫ σ : R ⊕ (J ⊕ J) → X, ∏ j ∈ s.erase u,
+      (c * inner ℝ
+        (if L j then v (σ (.inl (a j))) - v (σ (.inr (.inl j))) else v (σ (.inr (.inl j))))
+        (if S j then v (σ (.inl (a' j))) - v (σ (.inr (.inr j))) else v (σ (.inr (.inr j))))
+        - k j) ∂(Measure.pi fun _ => μ)) =
+    ∫ σ : R ⊕ (J ⊕ J) → X, ∏ j ∈ s.erase w,
+      (c * inner ℝ
+        (if L j then v (σ (.inl (a j))) - v (σ (.inr (.inl j))) else v (σ (.inr (.inl j))))
+        (if S j then v (σ (.inl (a' j))) - v (σ (.inr (.inr j))) else v (σ (.inr (.inr j))))
+        - k j) ∂(Measure.pi fun _ => μ) := by
+  let K : J → (R → X) → X → X → ℝ := fun j ρ x y =>
+    c * inner ℝ (if L j then v (ρ (a j)) - v x else v x)
+      (if S j then v (ρ (a' j)) - v y else v y) - k j
+  have hi (t : Finset J) := integrable_finset_prod_flagged_inner μ hv c k a a' L S t
   refine integral_pi_prod_fresh_pairs_erase_eq_of_integrable μ s K hu hw (fun ρ => ?_)
     (hi _) (hi _)
   have he (x y : X) : K u ρ x y = K w ρ x y := by
@@ -498,8 +500,7 @@ original labels. -/
 theorem integral_replica_centered_products_inner {P S G : Type*} [Fintype P] [Fintype S]
     [Fintype G] (μ : Measure X) [IsProbabilityMeasure μ] {v : X → H} (hv : MemLp v ∞ μ)
     {b : H} (hb : ∫ x, v x ∂μ = b) (c q : ℝ) (a a' : P → R) (d : S → R) :
-    let J := P ⊕ (S ⊕ G)
-    (∫ σ : R ⊕ (J ⊕ J) → X,
+    (∫ σ : R ⊕ ((P ⊕ (S ⊕ G)) ⊕ (P ⊕ (S ⊕ G))) → X,
       (∏ p : P, c * inner ℝ (v (σ (.inl (a p))) - v (σ (.inr (.inl (.inl p)))))
         (v (σ (.inl (a' p))) - v (σ (.inr (.inr (.inl p)))))) *
       (∏ s : S, c * inner ℝ (v (σ (.inl (d s))) - v (σ (.inr (.inl (.inr (.inl s))))))
@@ -512,7 +513,7 @@ theorem integral_replica_centered_products_inner {P S G : Type*} [Fintype P] [Fi
       (∏ s : S, c * inner ℝ (v (ρ (d s)) - b) b) *
       (∏ _ : G, (c * inner ℝ b b - q))
       ∂(Measure.pi fun _ => μ) := by
-  intro J
+  let J := P ⊕ (S ⊕ G)
   let K : J → (R → X) → X → X → ℝ := fun j ρ x y =>
     Sum.elim
       (fun p => c * inner ℝ (v (ρ (a p)) - v x) (v (ρ (a' p)) - v y))
@@ -541,16 +542,15 @@ theorem integral_replica_centered_products_inner {P S G : Type*} [Fintype P] [Fi
   have hvi : Integrable v μ := hv.integrable le_top
   have hpair (p : P) (ρ : R → X) : (∫ x, ∫ y, K (.inl p) ρ x y ∂μ ∂μ) =
       c * inner ℝ (v (ρ (a p)) - b) (v (ρ (a' p)) - b) := by
-    simpa only [K, Sum.elim_inl, ite_true, Bool.true_or, sub_zero] using
-      integral_flagged_inner_eq μ hvi hb c q (v (ρ (a p))) (v (ρ (a' p))) true true
+    simpa only [K, Sum.elim_inl, ite_true, sub_zero] using
+      integral_flagged_inner_eq μ hvi hb c 0 (v (ρ (a p))) (v (ρ (a' p))) true true
   have hone (s : S) (ρ : R → X) : (∫ x, ∫ y, K (.inr (.inl s)) ρ x y ∂μ ∂μ) =
       c * inner ℝ (v (ρ (d s)) - b) b := by
     simpa only [K, Sum.elim_inr, Sum.elim_inl, Bool.false_eq_true, ite_true, ite_false,
-      Bool.true_or, sub_zero] using
-      integral_flagged_inner_eq μ hvi hb c q (v (ρ (d s))) 0 true false
+      sub_zero] using integral_flagged_inner_eq μ hvi hb c 0 (v (ρ (d s))) 0 true false
   have hglobal (g : G) (ρ : R → X) : (∫ x, ∫ y, K (.inr (.inr g)) ρ x y ∂μ ∂μ) =
       c * inner ℝ b b - q := by
-    simpa only [K, Sum.elim_inr, Bool.false_eq_true, ite_false, Bool.false_or] using
+    simpa only [K, Sum.elim_inr, Bool.false_eq_true, ite_false] using
       integral_flagged_inner_eq μ hvi hb c q 0 0 false false
   have h := integral_pi_prod_fresh_pairs_of_integrable μ K hK
   simp only [J, Fintype.prod_sum_type, hpair, hone, hglobal] at h
@@ -583,7 +583,8 @@ theorem integral_flagged_overlap_eq (μ : Measure X) [IsProbabilityMeasure μ] (
         (if L || S then 0 else q) := by
   simpa only [inner_flagged_toLp_two_eq_sum] using
     integral_flagged_inner_eq μ (v := fun x => WithLp.toLp 2 (v x)) Integrable.of_finite
-      (integral_toLp_two_eq_of_finite μ v hb) c q (WithLp.toLp 2 u) (WithLp.toLp 2 w) L S
+      (integral_toLp_two_eq_of_finite μ v hb) c (if L || S then 0 else q) (WithLp.toLp 2 u)
+      (WithLp.toLp 2 w) L S
 
 /-- **Fresh-mean substitution on any finite subset of flagged factors** of coordinate vectors on
 a finite space. -/
@@ -603,7 +604,7 @@ theorem integral_finset_prod_flagged_fresh_eq (μ : Measure X) [IsProbabilityMea
             (if L j || S j then 0 else q)) ∂(Measure.pi fun _ => μ) := by
   have h := integral_finset_prod_flagged_inner_fresh_eq μ
     (v := fun x => WithLp.toLp 2 (v x)) MemLp.of_discrete
-    (integral_toLp_two_eq_of_finite μ v hb) c q a a' L S s
+    (integral_toLp_two_eq_of_finite μ v hb) c (fun j => if L j || S j then 0 else q) a a' L S s
   have hmean (u : I → ℝ) (P : Bool) :
       (if P then WithLp.toLp 2 u - WithLp.toLp 2 b else WithLp.toLp 2 b) =
         WithLp.toLp 2 fun i => if P then u i - b i else b i := by
@@ -617,28 +618,30 @@ theorem integral_fresh_overlap_prod_erase_eq [DecidableEq J]
     (a b : J → R) (L S : J → Bool) (s : Finset J) {u w : J}
     (hu : u ∈ s) (hw : w ∈ s) (hL : L u = L w) (hS : S u = S w)
     (ha : L u = true → a u = a w) (hb : S u = true → b u = b w) :
-    let K : J → (R → X) → X → X → ℝ := fun j ρ x y =>
-      (c * ∑ i, (if L j then v (ρ (a j)) i - v x i else v x i) *
-        (if S j then v (ρ (b j)) i - v y i else v y i)) -
-        (if L j || S j then 0 else q)
-    (∫ σ : R ⊕ (J ⊕ J) → X,
-      ∏ j ∈ s.erase u, K j (fun r => σ (.inl r))
-        (σ (.inr (.inl j))) (σ (.inr (.inr j))) ∂(Measure.pi fun _ => μ)) =
-    ∫ σ : R ⊕ (J ⊕ J) → X,
-      ∏ j ∈ s.erase w, K j (fun r => σ (.inl r))
-        (σ (.inr (.inl j))) (σ (.inr (.inr j))) ∂(Measure.pi fun _ => μ) := by
-  intro K
+    (∫ σ : R ⊕ (J ⊕ J) → X, ∏ j ∈ s.erase u,
+      ((c * ∑ i,
+        (if L j then v (σ (.inl (a j))) i - v (σ (.inr (.inl j))) i
+          else v (σ (.inr (.inl j))) i) *
+        (if S j then v (σ (.inl (b j))) i - v (σ (.inr (.inr j))) i
+          else v (σ (.inr (.inr j))) i)) - (if L j || S j then 0 else q))
+      ∂(Measure.pi fun _ => μ)) =
+    ∫ σ : R ⊕ (J ⊕ J) → X, ∏ j ∈ s.erase w,
+      ((c * ∑ i,
+        (if L j then v (σ (.inl (a j))) i - v (σ (.inr (.inl j))) i
+          else v (σ (.inr (.inl j))) i) *
+        (if S j then v (σ (.inl (b j))) i - v (σ (.inr (.inr j))) i
+          else v (σ (.inr (.inr j))) i)) - (if L j || S j then 0 else q))
+      ∂(Measure.pi fun _ => μ) := by
   simpa only [inner_flagged_toLp_two_eq_sum] using
     integral_fresh_inner_prod_erase_eq μ (v := fun x => WithLp.toLp 2 (v x)) MemLp.of_discrete
-      c q a b L S s hu hw hL hS ha hb
+      c (fun j => if L j || S j then 0 else q) a b L S s hu hw (by simp only [hL, hS]) hL hS ha hb
 
 /-- **The replica-mean substitution for arbitrary mixed products (Talagrand (1.305))** for
 coordinate vectors on a finite space. -/
 theorem integral_replica_centered_products {P S G : Type*} [Fintype P] [Fintype S] [Fintype G]
     (μ : Measure X) [IsProbabilityMeasure μ] (v : X → I → ℝ) (b : I → ℝ)
     (hb : ∀ i, ∫ x, v x i ∂μ = b i) (c q : ℝ) (a a' : P → R) (d : S → R) :
-    let J := P ⊕ (S ⊕ G)
-    (∫ σ : R ⊕ (J ⊕ J) → X,
+    (∫ σ : R ⊕ ((P ⊕ (S ⊕ G)) ⊕ (P ⊕ (S ⊕ G))) → X,
       (∏ p : P, c * ∑ i, (v (σ (.inl (a p))) i - v (σ (.inr (.inl (.inl p)))) i) *
         (v (σ (.inl (a' p))) i - v (σ (.inr (.inr (.inl p)))) i)) *
       (∏ s : S, c * ∑ i, (v (σ (.inl (d s))) i - v (σ (.inr (.inl (.inr (.inl s))))) i) *
@@ -651,7 +654,6 @@ theorem integral_replica_centered_products {P S G : Type*} [Fintype P] [Fintype 
       (∏ s : S, c * ∑ i, (v (ρ (d s)) i - b i) * b i) *
       (∏ _ : G, ((c * ∑ i, b i * b i) - q))
       ∂(Measure.pi fun _ => μ) := by
-  intro J
   have h := integral_replica_centered_products_inner (G := G) μ
     (v := fun x => WithLp.toLp 2 (v x)) MemLp.of_discrete
     (integral_toLp_two_eq_of_finite μ v hb) c q a a' d

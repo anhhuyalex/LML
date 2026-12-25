@@ -177,15 +177,13 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
   -- The replicas `a, b` have the same joint law as the replicas `0, j` among two.
   obtain ⟨j, hj⟩ : ∃ j : Fin 2, 0 = j ↔ a = b := by
     by_cases hab : a = b
-    · exact ⟨0, by simp [hab]⟩
-    · exact ⟨1, by simp [hab]⟩
+    exacts [⟨0, by simp [hab]⟩, ⟨1, by simp [hab]⟩]
   set c : ℝ := if a = b then ρ else q with hc
   have hcQ : |c| ≤ Q := by
     rw [hc]
     split_ifs
-    · rwa [abs_of_nonneg (hq0.trans hqρ)]
-    · rw [abs_of_nonneg hq0]
-      exact hqρ.trans hρQ
+    exacts [(abs_of_nonneg (hq0.trans hqρ)).trans_le hρQ, (abs_of_nonneg hq0).trans_le
+      (hqρ.trans hρQ)]
   obtain ⟨hi, hle⟩ := hpow N M κ h t v q ρ rBar r u 0 j c hκ hh ht0 ht1 ⟨hv0, hv1⟩ hq0 hqρ hρQ hrr
     hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD hcQ
   have haux (w : AuxDis[N, M]) : ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ j).1⟫ - c) ^ (2 * 1)

@@ -1470,7 +1470,7 @@ Earlier items:
 
 - **Done (23 December).** `sk_overlap_second_moments_remainders` replaces `sk_beyond_at_remainders`. The hypothesis α > 1 is replaced by α ≠ 1 and β²(1 − 4q + 3q̂) ≠ 1, and the leading constant is explicit. So one theorem serves both sides of the line.
 - **Done (23 December).** `cubic_average_le_add_indicator`: the splitting ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2}), extracted from `indicator_lower_bound_of_cubic`. Both sides of the line use it. (Now the case n = 2 of `average_abs_pow_succ_le_add_indicator`.)
-- **Done (23 December).** `Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul`: absorption of a small remainder along any filter, in any ordered field with the order topology.
+- **Done (23 December).** `Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul`: absorption of a small remainder along any filter, in any ordered field with the order topology. (Deleted on 25 December: the second moments now follow from the third moment, `tendsto_mul_sk_overlap_second_moments`.)
 - **Done (23 December).** `map_pi_fin_two_tilted` (`TiltedProd.lean`): two replicas of a Gibbs measure as a pair, for any s-finite reference measure. It uses the existing `Measure.count_prod_count` and `Measure.tilted_prod_tilted` instead of a computation with finite sums.
 - **Done (23 December).** `integral_integral_tilted_le_integral_log_sum_exp_sub`: Jensen’s inequality for the Gibbs average of any reward. The level-set theorem is now a corollary.
 - **Done.** `integral_integral_tilted_comp_le_of_forall_level`: a free energy bound for each level set of any statistic gives a bound for its Gibbs average. It is stated for Gaussian fields on a finite set, not for spins.

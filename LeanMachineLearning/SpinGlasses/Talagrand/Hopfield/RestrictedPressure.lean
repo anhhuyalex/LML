@@ -366,14 +366,13 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
         hA
   refine ⟨m, fun u hu hu1 => (hm u hu).trans ?_⟩
   set N : ℝ := (Fintype.card ι : ℝ) with hN
-  have hN1 : (1 : ℝ) ≤ N := by
-    have h : 1 ≤ Fintype.card ι := hι
-    rw [hN]; exact_mod_cast h
+  have hN0 : 0 ≤ N := Nat.cast_nonneg _
+  have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hι
   set K : ℝ := max 16 C₀ with hK
   have hK16 : 16 ≤ K := le_max_left _ _
   have hKC : C₀ ≤ K := le_max_right _ _
   have hKpos : 0 < K := by linarith
-  have hu2 : u ^ 2 ≤ 1 := by nlinarith
+  have hu2 : u ^ 2 ≤ 1 := pow_le_one₀ hu hu1
   -- the exponentials
   have hexp : Real.exp (-(N * u ^ 2 / C₀)) ≤ Real.exp (-(N * u ^ 2 / K)) := by
     refine Real.exp_le_exp.2 (neg_le_neg ?_)
@@ -381,7 +380,7 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
   have hexp6 : Real.exp (-(6 * N)) ≤ Real.exp (-(N * u ^ 2 / K)) := by
     refine Real.exp_le_exp.2 (neg_le_neg ?_)
     rw [div_le_iff₀ hKpos]
-    nlinarith
+    linarith [mul_le_mul_of_nonneg_left (hu2.trans (by linarith : 1 ≤ 6 * K)) hN0]
   have hden : 1 / 3 ≤ 1 - 4 * Real.exp (-(6 * N)) := by
     linarith [exp_neg_six_mul_le_one_seventh (N := N) (by linarith)]
   have hcoef : 4 / (1 - 4 * Real.exp (-(6 * N))) ≤ 12 := by
@@ -393,6 +392,6 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
     rw [← hC₀]
     calc _ ≤ 12 * Real.exp (-(N * u ^ 2 / C₀)) := mul_le_mul hcoef le_rfl hE0.le (by norm_num)
       _ ≤ 12 * Real.exp (-(N * u ^ 2 / K)) := by gcongr
-  nlinarith [mul_le_mul_of_nonneg_right hK16 hE.le]
+  linarith [mul_le_mul_of_nonneg_right hK16 hE.le]
 
 end SpinGlasses

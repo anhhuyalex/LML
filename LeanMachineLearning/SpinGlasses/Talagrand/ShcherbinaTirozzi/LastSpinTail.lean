@@ -214,7 +214,7 @@ cavity system, `⟨exp (κ (ε - ⟨ε⟩)² / 8)⟩ ≤ 4`. -/
 theorem integral_exp_sq_shcherbinaTirozziCavity_sub_le_four {κ h r rBar t y : ℝ}
     (hκ : 0 < κ)
     (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     ∀ G : Measure (ℝ^(N + 1)),
       G = volume.tilted (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) →
@@ -222,13 +222,11 @@ theorem integral_exp_sq_shcherbinaTirozziCavity_sub_le_four {κ h r rBar t y : �
           ∫ τ, τ (Fin.last N) ∂G) ^ 2)) G ∧
         ∫ σ, Real.exp (κ / 8 * (σ (Fin.last N) - ∫ τ, τ (Fin.last N) ∂G) ^ 2) ∂G ≤ 4 := by
   intro G hG
-  have hum : ∀ k, Measurable (u k) := fun k => (hu k).measurable_of_univ
   have hlip : ∀ x z : ℝ^(N + 1), |x (Fin.last N) - z (Fin.last N)| ≤ 1 * ‖x - z‖ :=
     fun x z => by rw [one_mul, ← Real.norm_eq_abs]; exact PiLp.norm_apply_le (x - z) (Fin.last N)
   have key := integral_exp_sq_sub_integral_le_four (μ₀ := volume) (C := Set.univ)
     (H := fun σ : ℝ^(N + 1) => shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)
-    convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq hum hu0 g g₀))
+    convex_univ
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)
     hκ
     (f := fun σ => σ (Fin.last N)) one_pos (fun x _ z _ => hlip x z)
@@ -417,7 +415,7 @@ private theorem integral_exp_sq_last_le_of_coeff {κ₀ κ h r rBar t y D K W : 
     hu hu0 hud hD g g₀ rfl
   rw [← hW] at h386
   obtain ⟨hi, hle⟩ := integral_exp_sq_shcherbinaTirozziCavity_sub_le_four (h := h) (y := y) hκ0 hq
-    hu hu0 g g₀ _ rfl
+    hu g g₀ _ rfl
   have hκK : 2 ≤ κ / 8 * K := by
     linarith only [hK, mul_le_mul_of_nonneg_right hκ hK0.le]
   refine (integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le hK0 hκK hi hle).trans ?_

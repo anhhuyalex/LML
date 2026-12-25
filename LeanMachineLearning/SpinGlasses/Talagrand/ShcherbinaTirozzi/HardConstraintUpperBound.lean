@@ -183,7 +183,7 @@ theorem exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
   refine hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_
   rw [Nat.cast_lt] at hN
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
-  have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
+  have hmean := (hN₀ n M (by omega) rfl (by
     rw [div_le_iff₀ (by positivity)]
     exact_mod_cast hM) hκ hκ' hh hq₀ hqρ (by exact_mod_cast hcq) (by exact_mod_cast hcρ)).2
   have h1 := hupper (n + 1) M κ h τ' (fun _ => u)

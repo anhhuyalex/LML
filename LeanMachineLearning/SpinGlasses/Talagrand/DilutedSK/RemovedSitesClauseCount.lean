@@ -87,14 +87,14 @@ theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (h�
   exact (Nat.succ.inj h).symm
 
 /-- **(6.75) for the rate of the clauses meeting a removed site in exactly one site.** Removing
-`k ≥ 1` of `N ≥ 2` sites lowers `C(N - 1, q)` to `C(N - k, q)`, and
+`k ≥ 1` of `N` sites lowers `C(N - 1, q)` to `C(N - k, q)`, and
 `N (C(N - 1, q) - C(N - k, q)) ≤ 2 k q C(N - 1, q)`. -/
-theorem mul_choose_pred_sub_choose_le {N q k : ℕ} (hk : 1 ≤ k) (hN : 2 ≤ N) :
+theorem mul_choose_pred_sub_choose_le {N q k : ℕ} (hk : 1 ≤ k) :
     (N : ℝ) * (((N - 1).choose q : ℝ) - ((N - k).choose q : ℝ)) ≤
       2 * k * q * ((N - 1).choose q : ℝ) := by
   rcases q with _ | q
   · simp
-  have h := Nat.mul_sub_le_mul_mul_of_choose (p := q + 2) (k := k - 1) zero_le_one (by omega) hN
+  have h := Nat.mul_sub_le_mul_mul_of_choose (N := N) (p := q + 2) (k := k - 1) (zero_le_one' ℝ)
   simp only [show N - (k - 1) - 1 = N - k by omega, show q + 2 - 1 = q + 1 by omega, one_mul,
     Nat.cast_sub hk] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))

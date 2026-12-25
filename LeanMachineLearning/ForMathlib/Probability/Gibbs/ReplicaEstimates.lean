@@ -122,7 +122,7 @@ theorem abs_replicaPairAverage_le_of_forall_ne {α R : Type*} [MeasurableSpace �
     (hb : ∀ i j, i ≠ j → |∫ τ : Option (Option R) → α, f (fun r => τ (some (some r))) *
       U (τ i) (τ j) ∂(Measure.pi fun _ => G)| ≤ b) :
     |replicaPairAverage G f U| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * b := by
-  rw [replicaPairAverage_eq_combination G f U hi]
+  rw [replicaPairAverage_eq_combination G f U hi, replicaPairCombination_eq]
   exact abs_replicaPairCombination_scalar_le _ hb
 
 /-- Pointwise bound on `|replicaPairAverage G f (fun a b => u a * u b)|` when `|u(x)| ≤ B * |ε(x)|`

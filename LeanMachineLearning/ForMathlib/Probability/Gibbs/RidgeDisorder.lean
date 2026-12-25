@@ -233,7 +233,7 @@ theorem variance_ridge_deriv_le {μ : Measure E} [μ.IsAddHaarMeasure] (hκ : 0 
   have hLi : Integrable (fun x => L x ^ 2) G := hi.mono' (by fun_prop) (.of_forall fun x => by
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact hL x)
-  have h1 := (hc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ) hκ hexp
+  have h1 := (hc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ) hκ
     (f := ridgeDeriv[u, B, T, b, α] ω v) (L := fun p => L p.1) (by fun_prop)
     (fun p => by positivity) (abs_ridgeDeriv_sub_le hδ huδ hul ω v) hLi).2
   have h2 := h1.trans (mul_le_mul_of_nonneg_left (integral_mono hLi hi hL) (by positivity))

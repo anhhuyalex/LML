@@ -114,6 +114,15 @@ theorem exists_integral_exp_mul_selfOverlap_shcherbinaTirozziGibbs_le (κ₀ h�
   field_simp
   ring
 
+/-- The Gibbs average of the overlap of two replicas is a multiple of `∑ i, ⟨σ i⟩²`. -/
+theorem integral_mul_inner_shcherbinaTirozziGibbs {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) (c : ℝ)
+    (d : Dis[N, M]) :
+    ∫ p : ℝ^N × ℝ^N, c * ⟪p.1, p.2⟫ ∂(gibbs[κ, h, u, d].prod gibbs[κ, h, u, d]) =
+      c * ∑ i, (∫ x : ℝ^N, x i ∂gibbs[κ, h, u, d]) ^ 2 :=
+  (integral_const_mul _ _).trans (congrArg (c * ·) (integral_prod_inner_eq_sum_sq_integral_apply
+    ((memLp_id_shcherbinaTirozziGibbs hκ hu hu0 d.1 d.2).integrable one_le_two)))
+
 /-- The mean overlap `q = 𝔼⟨R₁₂⟩` and the mean self-overlap `ρ = 𝔼⟨R₁₁⟩` satisfy `0 ≤ q ≤ ρ`, and
 `ρ` is at most the mean of `exp R₁₁`. -/
 theorem shcherbinaTirozzi_overlap_nonneg_and_le_selfOverlap {N M : ℕ} {κ h C : ℝ} (hκ : 0 < κ)
@@ -134,10 +143,8 @@ theorem shcherbinaTirozzi_overlap_nonneg_and_le_selfOverlap {N M : ℕ} {κ h C 
     memLp_id_shcherbinaTirozziGibbs hκ hu hu0 d.1 d.2
   have hq (d : Dis[N, M]) : ∫ p : ℝ^N × ℝ^N, (N : ℝ)⁻¹ * ⟪p.1, p.2⟫
       ∂(gibbs[κ, h, u, d].prod gibbs[κ, h, u, d]) =
-        (N : ℝ)⁻¹ * ∑ i, (∫ x : ℝ^N, x i ∂gibbs[κ, h, u, d]) ^ 2 := by
-    rw [integral_const_mul]
-    exact congrArg ((N : ℝ)⁻¹ * ·)
-      (integral_prod_inner_eq_sum_sq_integral_apply ((hmem d).integrable one_le_two))
+        (N : ℝ)⁻¹ * ∑ i, (∫ x : ℝ^N, x i ∂gibbs[κ, h, u, d]) ^ 2 :=
+    integral_mul_inner_shcherbinaTirozziGibbs hκ hu hu0 _ d
   have hRe (d : Dis[N, M]) : ∫ σ : ℝ^N, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d] ≤
       ∫ σ : ℝ^N, Real.exp (1 * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2)) ∂gibbs[κ, h, u, d] :=
     integral_mono_of_nonneg (ae_of_all _ fun σ => by positivity) (hexp d) (ae_of_all _ fun σ => by

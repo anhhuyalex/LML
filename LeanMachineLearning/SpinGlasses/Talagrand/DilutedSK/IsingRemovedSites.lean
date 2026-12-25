@@ -294,7 +294,7 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
     (A : Finset ι) (lam γ : ℝ≥0) (hγ : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ)
-    (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
+    (hA : A.card < Fintype.card ι) (d : ℕ × (ℕ → T))
     (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
         edist (z.1 ℓ) (z.2 ℓ))
@@ -323,7 +323,7 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
   have key := transportCost_removedSitesDensity_le_cavityOperator η₀ hem heb (ν.map θ)
     (fun ψ => ⟨fun g s => g (s ∘ ψ), by fun_prop, by
       rw [Measure.map_map (by fun_prop) hθ0]; exact hperm ψ, fun _ _ => rfl⟩)
-    A lam γ hγ hA hq (d.1, θ ∘ d.2) (μ.map spinDensity) hμ'
+    A lam γ hγ hA (d.1, θ ∘ d.2) (μ.map spinDensity) hμ'
   have hbad : dilutedDisorder ι (q + 1) (ν.map θ) lam (removedSitesBad (q + 1) A) =
       dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) A) := by
     rw [← map_dilutedDisorder_comp_marks hθ0 ν lam,

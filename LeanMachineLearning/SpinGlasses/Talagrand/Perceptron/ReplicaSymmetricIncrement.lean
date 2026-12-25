@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRo
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.IncrementSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
@@ -903,18 +904,6 @@ private theorem perceptronRSFunctional_zero_of_fixedPoint {u : ℝ → ℝ} {q r
   obtain rfl : q = 0 := by rw [hq]; simp
   simp [perceptronRSFunctional_eq_log_two_add]
 
-/-- The sum of `M` steps: two sequences with the same first value, whose increments are close to the
-same number `I m`, differ by at most `M` times the error of one step. -/
-private theorem abs_sub_le_mul_of_abs_increment_sub_le {p F I : ℕ → ℝ} {a b : ℝ} {M : ℕ}
-    (h0 : p 0 = F 0) (hp : ∀ m < M, |p (m + 1) - p m - I m| ≤ a)
-    (hF : ∀ m < M, |F (m + 1) - F m - I m| ≤ b) : |p M - F M| ≤ M * (a + b) := by
-  have h := dist_le_range_sum_of_dist_le (f := fun m => p m - F m) (d := fun _ => a + b) M
-    fun {m} hm => by
-      rw [dist_comm, Real.dist_eq, show p (m + 1) - F (m + 1) - (p m - F m) =
-        (p (m + 1) - p m - I m) - (F (m + 1) - F m - I m) by ring]
-      exact (abs_sub _ _).trans (add_le_add (hp m hm) (hF m hm))
-  simpa [h0, dist_comm, Real.dist_eq, mul_add] using h
-
 /-- **Summation step completing the second proof of Theorem 2.4.2 (conditional on the Chapter 9
 centered-overlap hypothesis):**
 Combining Eq. (2.93) (`abs_perceptron_pressure_succ_sub_le_of_centered_overlap`) with the `F''`
@@ -967,7 +956,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
   have hF0 : F 0 = Real.log 2 := by
     have h := hspec M.zero_le; simp only [F, Nat.cast_zero, zero_div] at h ⊢
     exact perceptronRSFunctional_zero_of_fixedPoint h.1 h.2
-  refine (abs_sub_le_mul_of_abs_increment_sub_le (F := F)
+  refine (norm_sub_le_mul_of_norm_increment_sub_le (F := F)
     (p := fun m => p[N, m, u])
     ((perceptron_pressure_no_constraint u N).trans hF0.symm)
     (fun m hm => h_inc N m hd hb (hle (by simp) hm.le) (hspec hm.le).1 (hspec hm.le).2
@@ -975,7 +964,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
     (b := D ^ 4 / 2 * (((N : ℝ) + 1)⁻¹) ^ 2) fun m hm => ?_).trans_eq ?_
   · have h := htay_br _ _ (hα0 m) (hbr hm.le) (hα0 (m + 1)) (hbr hm)
     rw [← sub_div, Nat.cast_add_one, add_sub_cancel_left, one_div] at h
-    simpa only [F, Nat.cast_add_one] using h
+    simpa only [F, Nat.cast_add_one, Real.norm_eq_abs] using h
   · field_simp; ring
 
 end SecondProofIncrement

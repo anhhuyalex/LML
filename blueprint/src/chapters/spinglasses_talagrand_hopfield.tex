@@ -1279,11 +1279,11 @@ In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave
 \end{theorem}
 \begin{proof}
   \leanok
-Strong concavity gives the midpoint gap of $-g$ via \texttt{strongConcaveOn\_iff\_convex}. For a linear contraction $T$ and $0\le t\le\delta$, $\delta\|z\|^2-t\|Tz\|^2\ge0$ is a nonnegative quadratic form, hence convex by the parallelogram identity, so $t\|Tz\|^2-\delta\|z\|^2$ is concave on the whole space; adding it and the affine functional $\langle u,\cdot\rangle$ gives margin $\kappa-\delta$. For the composition, $g(Tz)-t\|z\|^2=(g(Tz)-t\|Tz\|^2)+(t\|Tz\|^2-t\|z\|^2)$ is a sum of two concave functions; for the rows take $g=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,\cdot\rangle+h_i)$, $t=\beta N/2-\kappa$ and $T=A^*$, since $\langle A\eta_i,z\rangle=\langle\eta_i,A^*z\rangle$. If $\|A\|\le1$, $\|e\|=1$ and $Ae=e$, then $\|A^*e-e\|^2=\|A^*e\|^2-2\langle e,Ae\rangle+1\le0$, so $A^*e=e$ and $\|A^*z-ce\|=\|A^*(z-ce)\|\le\|z-ce\|$. Applying Maurey's inequality on $C$ with $\delta=\kappa/2$ bounds the $2k$-moment. For $\beta>1$, $\log\beta=2\log\sqrt\beta\le2(\sqrt\beta-1)$ shrinks the ball of Theorem~\ref{thm:sg-tal:hop-local-concave} to (4.125), where continuity yields integrability on compact balls and $|U_{1,1}(x)-U_{1,1}(y)|\le(\|x\|+\|y\|)\|x-y\|\le4\|x-y\|$. For $0<\beta<1$, $t<\beta/2$ ensures whole-space integrability against a confining Gaussian polynomial bound, and Theorem~\ref{thm:sg-tal:hop-concave-beta-lt-one} supplies concavity on $\mathbb R^M$.
+Strong concavity gives the midpoint gap of $-g$ via \texttt{strongConcaveOn\_iff\_convex}. For a linear contraction $T$ and $0\le t\le\delta$, $\delta\|z\|^2-t\|Tz\|^2\ge0$ is a nonnegative quadratic form, hence convex by the parallelogram identity, so $t\|Tz\|^2-\delta\|z\|^2$ is concave on the whole space; adding it and the affine functional $\langle u,\cdot\rangle$ gives margin $\kappa-\delta$. For the composition, $g(Tz)-t\|z\|^2=(g(Tz)-t\|Tz\|^2)+(t\|Tz\|^2-t\|z\|^2)$ is a sum of two concave functions; for the rows take $g=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,\cdot\rangle+h_i)$, $t=\beta N/2-\kappa$ and $T=A^*$, since $\langle A\eta_i,z\rangle=\langle\eta_i,A^*z\rangle$. If $\|A\|\le1$, $\|e\|=1$ and $Ae=e$, then $\|A^*e-e\|^2=\|A^*e\|^2-2\langle e,Ae\rangle+1\le0$, so $A^*e=e$ and $\|A^*z-ce\|=\|A^*(z-ce)\|\le\|z-ce\|$. Applying Maurey's inequality on $C$ with $\delta=\kappa/2$ bounds the $2k$-moment. For $\beta>1$, $\log\beta=2\log\sqrt\beta\le2(\sqrt\beta-1)$ shrinks the ball of Theorem~\ref{thm:sg-tal:hop-local-concave} to (4.125), where $|U_{1,1}(x)-U_{1,1}(y)|\le(\|x\|+\|y\|)\|x-y\|\le4\|x-y\|$. For $0<\beta<1$, $t<\beta/2$ ensures whole-space integrability against a confining Gaussian polynomial bound, and Theorem~\ref{thm:sg-tal:hop-concave-beta-lt-one} supplies concavity on $\mathbb R^M$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.125), (4.128)--(4.129) and Exercise~4.1.3]\label{rem:sg-tal:hop-curvature-concentration}
-The midpoint gap, contractive-tilt stability, Lipschitz norm-square difference and Maurey bridge are proved for general real inner product spaces, arbitrary finite rows, arbitrary Haar measures $\mu_0$, and arbitrary linear contractions $T$. Restricting Theorem~\ref{thm:sg-tal:hop-local-concave} to the $\sqrt\beta$-ball doubles the universal constant $L$ (with $L\ge2$ so the radius is at most $1$ and $U_{1,1}$ is $4$-Lipschitz). In the high-temperature case $0<\beta<1$, $(1-\beta)^2\le1$ automatically places $0\le t\le\beta(1-\beta)^2/4$ below $\beta/2$, giving global integrability on $\mathbb R^M$ without restricting to a ball.
+The midpoint gap, contractive-tilt stability, Lipschitz norm-square difference and Maurey bridge are proved for general real inner product spaces, arbitrary finite rows, arbitrary Haar measures $\mu_0$, and arbitrary linear contractions $T$. Restricting Theorem~\ref{thm:sg-tal:hop-local-concave} to the $\sqrt\beta$-ball doubles the universal constant $L$ (with $L\ge2$ so the radius is at most $1$ and $U_{1,1}$ is $4$-Lipschitz). In the high-temperature case $0<\beta<1$, $(1-\beta)^2\le1$ automatically places $0\le t\le\beta(1-\beta)^2/4$ below $\beta/2$, giving global integrability on $\mathbb R^M$ without restricting to a ball. The general Maurey bounds in Lean assume neither $\mu_0(C)>0$ nor integrability of the density on $C$. If one of these conditions fails, Mathlib's tilted measure is zero and the bounds hold trivially, so this is not a stronger result.
 \end{remark}
 
 \section{Section 4.3: the Bovier--Gayrard localization theorem (Talagrand Section~4.3)}\label{sec:sg-tal:hop-bovier-gayrard}
@@ -1532,6 +1532,7 @@ The book proves (4.59) by averaging over the rotation group, a Gaussian-ball low
         SpinGlasses.sum_log_cosh_scaledRows_sub_eq,
         SpinGlasses.sqrt_sq_add_div_le,
         SpinGlasses.setIntegral_exp_scaledRows_le,
+        SpinGlasses.exists_const_measureReal_smoothedGibbs_le_mul_setIntegral,
         SpinGlasses.exists_const_measureReal_scaledRows_smoothedGibbs_le}
   \leanok
   \uses{thm:sg-tal:hop-partition-average, thm:sg-tal:hop-hs-density-prob, lem:sg-tal:hop-root-bounds}
@@ -1546,6 +1547,11 @@ Let $e$ be a unit vector of a real inner product space, let $\Pi$ be the orthogo
 \psi(S_sz)\le Nb^*-X-\frac{\beta Na}D\|S_sz-c\|^2+\beta N\Bigl(\frac12-\frac1D\Bigr)(1-s^2)\,r^2(z)\qquad(z\in A).
 \]
 Then the smoothed Gibbs measure $\bar G_s$ for the rows $S_s\eta_i$ satisfies $\bar G_s(A)\le\sqrt{s^2+(1-s^2)/a}\,(LD)^{d/2}e^{-X}$. The factor $\sqrt{s^2+(1-s^2)/a}$ is $1$ for $s=1$, and it is at most $2/m$ for every $s\in[0,1]$.
+\item There is a universal $L_0>0$ such that in the model setting of Theorem~\ref{thm:sg-tal:hop-partition-average}, with $a'\ge a$ as in its last sentence and with the smoothed Gibbs measure $\bar G$ of the rows $\eta_i$,
+\[
+\bar G(A)\le\Bigl(\frac{\beta N}{2\pi}L_0a'\Bigr)^{d/2}e^{-Nb^*}\int_Ae^{\psi}
+\]
+for every measurable set $A$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1556,7 +1562,9 @@ Then the smoothed Gibbs measure $\bar G_s$ for the rows $S_s\eta_i$ satisfies $\
 
 (3) $\langle S_s\eta_i,z\rangle=\langle\eta_i,S_sz\rangle$, and $\|z\|^2-\|S_sz\|^2=(1-s^2)r^2(z)$.
 
-(4) Put $a'=s^2a+(1-s^2)\ge a$. Since $\sum_i\|S_s\eta_i\|^2\ge s^2\sum_i\|\eta_i\|^2\ge s^2Nd$ and $1-a'=s^2\beta(1-m^2)$, the rows $S_s\eta_i$ satisfy the hypothesis of Theorem~\ref{thm:sg-tal:hop-partition-average} with $a'$. So the partition function is at least $(\beta N/2\pi)^{-d/2}(L_0a')^{-d/2}e^{Nb^*}$. By (3) and the hypothesis, on $A$ the log-weight of the rows $S_s\eta_i$ is at most $Nb^*-X-p\|S_sz-c\|^2-q\,r^2(z)$ with $p=\beta Na/D$ and $q=\beta N(1-s^2)/D$. Here $ps^2+q=\beta Na'/D$. By (2) the integral over $A$ is at most $e^{Nb^*-X}\sqrt{a'/a}\,(\pi D/(\beta Na'))^{d/2}$. In the ratio the factors $a'^{d/2}$ cancel, $\sqrt{a'/a}=\sqrt{s^2+(1-s^2)/a}$, and what remains is $(L_0D/2)^{d/2}e^{-X}$. The bound $2/m$ follows from $a\ge\frac23m^2$ and $m\le1$.
+(4) Put $a'=s^2a+(1-s^2)\ge a$. Since $\sum_i\|S_s\eta_i\|^2\ge s^2\sum_i\|\eta_i\|^2\ge s^2Nd$ and $1-a'=s^2\beta(1-m^2)$, the rows $S_s\eta_i$ satisfy the hypothesis of Theorem~\ref{thm:sg-tal:hop-partition-average} with $a'$. So part (5), proved below, applies to them. By (3) and the hypothesis, on $A$ the log-weight of the rows $S_s\eta_i$ is at most $Nb^*-X-p\|S_sz-c\|^2-q\,r^2(z)$ with $p=\beta Na/D$ and $q=\beta N(1-s^2)/D$. Here $ps^2+q=\beta Na'/D$. By (2) the integral over $A$ is at most $e^{Nb^*-X}\sqrt{a'/a}\,(\pi D/(\beta Na'))^{d/2}$. In the ratio the factors $a'^{d/2}$ cancel, $\sqrt{a'/a}=\sqrt{s^2+(1-s^2)/a}$, and what remains is $(L_0D/2)^{d/2}e^{-X}$. The bound $2/m$ follows from $a\ge\frac23m^2$ and $m\le1$.
+
+(5) The measure $\bar G$ has a density proportional to $e^\psi$ (Theorem~\ref{thm:sg-tal:hop-hs-density-prob}), and by (4.71) in Theorem~\ref{thm:sg-tal:hop-partition-average} the integral of $e^\psi$ over $E$ is at least $(\beta N/2\pi)^{-d/2}(L_0a')^{-d/2}e^{Nb^*}$.
 \end{proof}
 \begin{remark}[Why the couplings are different]\label{rem:sg-tal:hop-scaled-rows}
 \litsource{No source found for this form; it extends the setting of Talagrand, Volume~I, (4.55) and (4.71), to a weaker coupling of the other patterns}
@@ -1849,7 +1857,7 @@ The book proves $R_d(z)\ge\xi^2m^{*4}/L$ for $0\le\xi\le1$ and $d=\xi^2m^{*4}$ w
   \leanok
   \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-log-weight-upper, thm:sg-tal:hop-hs-density-prob, thm:sg-tal:hop-partition-average,
         thm:sg-tal:hop-truncated-ball, thm:sg-tal:hop-truncated-away-from-axes,
-        thm:sg-tal:hop-sign-gram-load}
+        thm:sg-tal:hop-sign-gram-load, lem:sg-tal:hop-scaled-rows}
 \talsource{Section~4.3, Proposition~4.3.13, (4.108)}
 Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $a=1-\beta(1-m^2)$, $N=|\iota|$, $M=|\kappa|$.
 (1) (Fixed rows.) There is a universal $L>0$ such that for rows $\eta_i$ in a finite-dimensional inner product space of dimension $d$ with the row conditions of Theorem~\ref{thm:sg-tal:hop-partition-average}, $d\le Nm^4$, and a measurable set $A$ on which $\sum_i\min(1,(\langle\eta_i,z\rangle^2-m^2)^2)\ge T$ and $\exp(\frac\beta2Q)$ is integrable, $Q(z)=\sum_i\langle\eta_i,z\rangle^2-N\|z\|^2$,
@@ -1863,7 +1871,7 @@ Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $a=1-\beta(1-m^2)$, $N=|\iota|
 \end{theorem}
 \begin{proof}
   \leanok
-(1) By Theorem~\ref{thm:sg-tal:hop-log-weight-upper}, $\psi(z)\le Nb^*+\frac\beta2Q(z)-\frac\beta{512}\sum_i\min(1,\cdot)$ and so $\int_Ae^\psi\le e^{Nb^*}e^{-\beta T/512}\int_Ae^{\beta Q/2}$. By Theorem~\ref{thm:sg-tal:hop-hs-density-prob}, $\bar G(A)=\int_Ae^\psi/\int e^\psi$, and by Theorem~\ref{thm:sg-tal:hop-partition-average} (4.71), $\int e^\psi\ge(\frac q{2\pi}La)^{-d/2}e^{Nb^*}$, $q=\beta N$.
+(1) By Theorem~\ref{thm:sg-tal:hop-log-weight-upper}, $\psi(z)\le Nb^*+\frac\beta2Q(z)-\frac\beta{512}\sum_i\min(1,\cdot)$ and so $\int_Ae^\psi\le e^{Nb^*}e^{-\beta T/512}\int_Ae^{\beta Q/2}$. Lemma~\ref{lem:sg-tal:hop-scaled-rows}(5) with $a'=a$ bounds $\bar G(A)$ by $(\frac{\beta N}{2\pi}La)^{d/2}e^{-Nb^*}\int_Ae^\psi$.
 (2) Take $d'=\xi^2m^4\le1$, $\varepsilon=\xi m/3317760$, $r=2m$, $\Lambda=2N$ and $t=N\xi^2m^4/82944$ in Theorem~\ref{thm:sg-tal:hop-truncated-ball}. The Gram bound $\sum_i\langle\eta_i,w\rangle^2\le2N\|w\|^2$ fails with probability at most $4e^{-6N/1280^2}$ by Theorem~\ref{thm:sg-tal:hop-sign-gram-load} with $a=1/1280$, since $M\le Nm^4/L\le N/1280^2$. On the complement of the two bad events every $z\in A$ satisfies, by Theorem~\ref{thm:sg-tal:hop-truncated-away-from-axes} ($R_{d'}(z)\ge\xi^2m^4/10368$), $\sum_i\min(d',\cdot)\ge\frac{N\xi^2m^4}{20736}-M\log(1+\rho/\varepsilon)-\frac{N\xi^2m^4}{82944}-\frac{N\xi^2m^4}{82944}\ge\frac{N\xi^2m^4}L-M\log(1+L\rho/(\xi m))$ because the net error $(8\Lambda+4N)\sqrt{d'}\varepsilon r=40N\xi m^3\varepsilon=N\xi^2m^4/82944$, $\sqrt{d'}=\xi m^2$, and $L\ge3317760$. Apply (1) with $T=N\xi^2m^4/L-M\log(1+L\rho/(\xi m))$, using $\min(1,x)\ge\min(d',x)$ for $d'\le1$.
 \end{proof}
 \begin{remark}[Comparison with the book, Proposition~4.3.13]\label{rem:sg-tal:hop-integral-estimate}

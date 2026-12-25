@@ -101,8 +101,7 @@ theorem sk_rect_nu_eq (N : ℕ) (β h q : ℝ)
   have v4 := cls 1 2 1 3 (by decide) (by decide)
   simp only [hrect, hadd, hsmul]
   simp (config := { decide := true }) only [↓reduceIte] at u1 u2 u3 u4 v1 v2 v3 v4 w1 w2
-  rw [u1, u2, u3, u4, v1, v2, v3, v4, w1, w2]
-  ring
+  linear_combination u1 + u2 + u3 + u4 - 2 * v1 - 2 * v2 - 2 * v3 - 2 * v4 + 2 * w1 + 2 * w2
 
 /-- **Talagrand's Lemma 1.9.4 for the SK model, valid for every `β`** (Eqs. (1.275)--(1.277)).
 Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`, and suppose the denominators

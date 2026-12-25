@@ -44,17 +44,9 @@ The values `r = 1` and `r = 1 / 2` are excluded: there the bias has an additiona
 @[expose] public section
 
 open Set Filter Asymptotics
-open scoped Topology
+open scoped Topology PowerLawSpectrum
 
 namespace Real
-
-/-- The degrees of freedom `∑ s_k / (s_k + ν)` of the spectrum `s_k = (k + 1) ^ (-α)`. -/
-local notation "df₁[" α ", " ν "]" =>
-  ∑' k : ℕ, ((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)
-
-/-- The second degrees of freedom `∑ (s_k / (s_k + ν))²`. -/
-local notation "df₂[" α ", " ν "]" =>
-  ∑' k : ℕ, (((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)) ^ 2
 
 /-- The target sum `ν² ∑ θ_k² / (s_k + ν)²` with `θ_k² = (k + 1) ^ (-(1 + 2 α r))`. -/
 local notation "S[" α ", " r ", " ν "]" =>

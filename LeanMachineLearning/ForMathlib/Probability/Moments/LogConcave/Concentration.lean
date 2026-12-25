@@ -225,16 +225,15 @@ private theorem exp_sq_sub_le_exp_infDist_add {κ A m : ℝ} (hκ : 0 ≤ κ) (h
 
 section Probability
 
-variable (hC : Convex ℝ C) (hC0 : μ₀ C ≠ 0)
-  (hint : IntegrableOn (fun x => Real.exp (-H x)) C μ₀)
+variable (hC : Convex ℝ C)
   (hconv : ∀ x ∈ C, ∀ y ∈ C,
     κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
   [μ₀.IsAddHaarMeasure] in
-include hC0 hint in
 /-- The measure with density proportional to `exp (-H)` on `C` is a probability measure. -/
-theorem isProbabilityMeasure_tilted_restrict :
+theorem isProbabilityMeasure_tilted_restrict (hC0 : μ₀ C ≠ 0)
+    (hint : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) :
     IsProbabilityMeasure ((μ₀.restrict C).tilted fun x => -H x) := by
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   exact isProbabilityMeasure_tilted hint
@@ -374,10 +373,10 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   rw [integral_add' hlo2.1 hhi2.1]
   linarith [hlo2.2, hhi2.2]
 
-include hC0 hint
-
 /-- **Gaussian concentration of Lipschitz functions under a uniformly log-concave measure**
-(Talagrand, Theorem 3.1.4, Eq. (3.16)): `∫ exp (κ (f - ∫ f)² / (8 A²)) dμ ≤ 4`. -/
+(Talagrand, Theorem 3.1.4, Eq. (3.16)): `∫ exp (κ (f - ∫ f)² / (8 A²)) dμ ≤ 4`.
+If `exp (-H)` is not integrable on `C`, or `C` is a null set, the statement holds trivially, because
+Mathlib's tilted measure is then zero. -/
 theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
     {A : ℝ} (hA : 0 < A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) :
     Integrable (fun x => Real.exp (κ / (8 * A ^ 2) *
@@ -386,7 +385,9 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
       ∫ x, Real.exp (κ / (8 * A ^ 2) *
           (f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) ^ 2)
         ∂((μ₀.restrict C).tilted fun x => -H x) ≤ 4 := by
-  classical
+  rcases eq_or_ne ((μ₀.restrict C).tilted fun x => -H x) 0 with h0 | h0
+  · simp [h0]
+  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hlip' : ∀ x ∈ C, ∀ y ∈ C, ‖f x - f y‖ ≤ A * ‖x - y‖ := fun x hx y hy => by
     simpa only [Real.norm_eq_abs] using hlip x hx y hy
@@ -403,23 +404,27 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
 
 /-- **Moments of Lipschitz functions under a uniformly log-concave measure** (Talagrand,
 Theorem 3.1.4, Eq. (3.17)): `∫ (f - ∫ f) ^ (2 k) dμ ≤ 4 (8 k A² / κ) ^ k`, a bound which does not
-depend on the dimension. Integrability is part of the conclusion. -/
+depend on the dimension. Integrability is part of the conclusion.
+If `exp (-H)` is not integrable on `C`, or `C` is a null set, the statement holds trivially, because
+Mathlib's tilted measure is then zero. -/
 theorem integral_sub_integral_pow_le_of_lipschitz (hκ : 0 < κ) {f : E → ℝ}
     {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) (k : ℕ) :
     Integrable (fun x => (f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) ^ (2 * k))
         ((μ₀.restrict C).tilted fun x => -H x) ∧
       ∫ x, (f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) ^ (2 * k)
         ∂((μ₀.restrict C).tilted fun x => -H x) ≤ 4 * (8 * k * A ^ 2 / κ) ^ k := by
+  rcases eq_or_ne ((μ₀.restrict C).tilted fun x => -H x) 0 with h0 | h0
+  · rw [h0]
+    exact ⟨integrable_zero_measure, by rw [integral_zero_measure]; positivity⟩
+  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   set G := (μ₀.restrict C).tilted fun x => -H x with hG
   rcases hA.eq_or_lt with rfl | hA
   · -- a function with Lipschitz constant `0` is constant on `C`
     obtain ⟨x0, hx0⟩ : C.Nonempty := nonempty_of_measure_ne_zero hC0
-    have hconst : ∀ᵐ x ∂G, f x = f x0 := by
-      filter_upwards [ae_mem_of_tilted_restrict (H := H) (hC.nullMeasurableSet μ₀)] with x hx
-      have := hlip x hx x0 hx0
-      rw [zero_mul, abs_nonpos_iff, sub_eq_zero] at this
-      exact this
+    have hconst : ∀ᵐ x ∂G, f x = f x0 :=
+      (ae_mem_of_tilted_restrict (H := H) (hC.nullMeasurableSet μ₀)).mono fun x hx => by
+        simpa only [zero_mul, abs_nonpos_iff, sub_eq_zero] using hlip x hx x0 hx0
     have hmean : ∫ y, f y ∂G = f x0 := by
       rw [integral_congr_ae hconst, integral_const, probReal_univ, one_smul]
     have hz : (fun x => (f x - ∫ y, f y ∂G) ^ (2 * k)) =ᵐ[G] fun _ => (0 : ℝ) ^ (2 * k) := by
@@ -427,14 +432,12 @@ theorem integral_sub_integral_pow_le_of_lipschitz (hκ : 0 < κ) {f : E → ℝ}
       rw [hmean, hx, sub_self]
     refine ⟨(integrable_const _).congr hz.symm, ?_⟩
     rw [integral_congr_ae hz, integral_const, probReal_univ, one_smul]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · norm_num
-    · simp [hk.ne']
+    cases k <;> norm_num
   have hfae : AEStronglyMeasurable f G :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le
       (hC.nullMeasurableSet μ₀) (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := integral_exp_sq_sub_integral_le_four hC hC0 hint hconv hκ hA hlip
+  have h := integral_exp_sq_sub_integral_le_four (μ₀ := μ₀) hC hconv hκ hA hlip
   rw [← hG] at h
   set c : ℝ := κ / (8 * A ^ 2) with hc
   have hc0 : 0 < c := by positivity
@@ -466,12 +469,11 @@ measure; in particular it is square integrable. -/
 theorem memLp_two_of_lipschitz (hκ : 0 < κ) {f : E → ℝ} {A : ℝ}
     (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) :
     MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) := by
-  have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hfae : AEStronglyMeasurable f ((μ₀.restrict C).tilted fun x => -H x) :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le
       (hC.nullMeasurableSet μ₀) (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := (integral_sub_integral_pow_le_of_lipschitz hC hC0 hint hconv hκ hA hlip 1).1
+  have h := (integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hC hconv hκ hA hlip 1).1
   have h2 : MemLp (fun x => f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) 2
       ((μ₀.restrict C).tilted fun x => -H x) :=
     (memLp_two_iff_integrable_sq (hfae.sub aestronglyMeasurable_const)).2 (by simpa using h)
@@ -487,10 +489,10 @@ a uniformly log-concave measure on `C`. -/
 theorem memLp_two_of_norm_sub_le {V : Type*} [NormedAddCommGroup V] (hκ : 0 < κ) {F : E → V}
     {A : ℝ} (hlip : ∀ x ∈ C, ∀ y ∈ C, ‖F x - F y‖ ≤ A * ‖x - y‖) :
     MemLp F 2 ((μ₀.restrict C).tilted fun x => -H x) := by
-  have := isProbabilityMeasure_tilted_restrict hC0 hint
-  obtain ⟨x₀, hx₀⟩ : C.Nonempty := nonempty_of_measure_ne_zero hC0
+  rcases C.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simp
   have hdist : MemLp (fun x => ‖x - x₀‖) 2 ((μ₀.restrict C).tilted fun x => -H x) :=
-    memLp_two_of_lipschitz hC hC0 hint hconv hκ zero_le_one fun x _ y _ => by
+    memLp_two_of_lipschitz hC hconv hκ zero_le_one fun x _ y _ => by
       rw [one_mul]
       refine (abs_norm_sub_norm_le _ _).trans_eq ?_
       rw [sub_sub_sub_cancel_right]
@@ -515,9 +517,8 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
   swap
   · rw [integral_of_not_completeSpace hV, norm_zero]
     positivity
-  have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hF : MemLp F 2 ((μ₀.restrict C).tilted fun x => -H x) :=
-    memLp_two_of_norm_sub_le hC hC0 hint hconv hκ hlip
+    memLp_two_of_norm_sub_le hC hconv hκ hlip
   set G := (μ₀.restrict C).tilted fun x => -H x with hG
   refine (ProbabilityTheory.norm_integral_smul_sub_le_of_integral_dual_sq_le hf
     (hF.sub (memLp_const _)) (C := 32 * A ^ 2 / κ) fun φ => ?_).trans_eq ?_
@@ -528,7 +529,7 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
         refine (φ.le_opNorm _).trans ?_
         refine (mul_le_mul_of_nonneg_left (hlip x hx y hy) (norm_nonneg φ)).trans_eq ?_
         ring
-    have key := (integral_sub_integral_pow_le_of_lipschitz hC hC0 hint hconv hκ
+    have key := (integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hC hconv hκ
       (f := fun x => φ (F x)) (mul_nonneg hA (norm_nonneg φ)) hlipφ 1).2
     rw [← hG, φ.integral_comp_comm (hF.integrable one_le_two)] at key
     simp_rw [← map_sub] at key
@@ -543,8 +544,7 @@ end Probability
 supplies convexity of `C` and the midpoint gap of `-g`. -/
 theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} (hC0 : μ₀ C ≠ 0)
-    {g : E → ℝ} (hint : IntegrableOn (fun x => Real.exp (g x)) C μ₀)
+    {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} {g : E → ℝ}
     {κ : ℝ} (hκ : 0 < κ) (hconc : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
     {f : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖)
     (k : ℕ) :
@@ -553,8 +553,7 @@ theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedA
       ∫ x, (f x - ∫ y, f y ∂(μ₀.restrict C).tilted g) ^ (2 * k)
           ∂(μ₀.restrict C).tilted g ≤
         4 * (8 * k * A ^ 2 / κ) ^ k := by
-  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) C μ₀ := by simpa using hint
-  simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1 hC0
-    hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
+  simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1
+    (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
 
 end MeasureTheory

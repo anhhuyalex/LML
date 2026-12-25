@@ -40,7 +40,7 @@ section CavityGradient
 measure: `‖⟨f (F - ⟨F⟩_t)⟩_t‖ ≤ A √(32 ⟨f²⟩_t / κ)`. -/
 private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
-    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
+    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (G : Measure (ℝ^(N + 1)))
     (hG : G = volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)
@@ -48,13 +48,10 @@ private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
     {F : ℝ^(N + 1) → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ σ τ, ‖F σ - F τ‖ ≤ A * ‖σ - τ‖) {f : ℝ^(N + 1) → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
-    convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq (fun _ => hum)
-      (fun _ => hu0) g g₀))
+    convex_univ
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
       hκ
     (F := F) (f := f) hA (fun x _ z _ => hlip x z)
@@ -258,9 +255,9 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
     (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 _) v
     ((WithLp.toLp 2 fun i => h * Δg₀ i) + (√(1 - t) * Δy) • e_last) hid
     (fun {φ} hφ => (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1
-      hu hu0 g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
+      hu g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
       hφ).trans_eq (one_mul _)) hf hf0
-    (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0 g g₀ G
+    (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu g g₀ G
       hG (by positivity) (fun σ τ => norm_cavity_deriv_field_sub_le ht0 ht1 hD2 g σ τ) hf)
     (X := X) fun σ => by
       simp only [hvi, hX, inner_add_left, EuclideanSpace.inner_toLp_const_mul_eq,
@@ -497,7 +494,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     simpa only [mul_one, pow_one] using h1
   have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
     hκ₀ hκ (ν := (N : ℝ) + 1) (by positivity) hbary (by
-      exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu hu0 g g₀
+      exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu g g₀
         hG (norm_nonneg b)
         (fun x z => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _) 1).2)
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2

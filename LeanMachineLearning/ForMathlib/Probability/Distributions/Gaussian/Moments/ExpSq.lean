@@ -126,17 +126,17 @@ theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l
       exact Real.sqrt_le_sqrt h1
     exact (inv_anti₀ (by norm_num) h2).trans_eq (by norm_num)
 
-/-- A linear combination `∑ i, w i x i` of independent standard Gaussians is
-`𝒩(0, ∑ i, w i²)`. -/
-theorem map_pi_gaussianReal_sum_mul {ι : Type*} [Fintype ι] (w : ι → ℝ) :
-    (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => ∑ i, w i * x i) =
-      gaussianReal 0 (∑ i, w i ^ 2).toNNReal := by
-  refine (TauCeti.Probability.map_dotProduct_pi_gaussianReal w 0 1).trans ?_
-  rw [dotProduct_zero, Real.toNNReal_sum_of_nonneg fun i _ => sq_nonneg _]
+/-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
+Gaussians. Tau Ceti's lemma of the same name has general means and variances. -/
+theorem map_dotProduct_pi_gaussianReal {ι : Type*} [Fintype ι] (a : ι → ℝ) :
+    Measure.map (fun ξ : ι → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : ι => gaussianReal 0 1) =
+      gaussianReal 0 (a ⬝ᵥ a).toNNReal := by
+  refine (TauCeti.Probability.map_dotProduct_pi_gaussianReal a 0 1).trans ?_
+  rw [dotProduct_zero, dotProduct, Real.toNNReal_sum_of_nonneg fun i _ => mul_self_nonneg _]
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
   ext
-  simp [sq_nonneg]
+  simp [sq, mul_self_nonneg]
 
 /-- `𝔼 exp (l (∑ i, w i x i)²) ≤ 2` for independent standard Gaussians `x i` and
 `l ∑ i, w i² ≤ 1 / 4`. -/
@@ -147,9 +147,10 @@ theorem integral_exp_mul_sq_sum_pi_gaussianReal_le_two {ι : Type*} [Fintype ι]
       ∫ x, Real.exp (l * (∑ i, w i * x i) ^ 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)
         ≤ 2 := by
   have hs : 0 ≤ ∑ i, w i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h := integral_exp_mul_sq_gaussianReal_le_two (l := l) (v := (∑ i, w i ^ 2).toNNReal)
-    (by rwa [Real.coe_toNNReal _ hs])
-  rw [← map_pi_gaussianReal_sum_mul] at h
+  have h := integral_exp_mul_sq_gaussianReal_le_two (l := l) (v := (w ⬝ᵥ w).toNNReal)
+    (by simpa only [dotProduct, ← sq, Real.coe_toNNReal _ hs] using hlw)
+  rw [← map_dotProduct_pi_gaussianReal] at h
+  simp only [dotProduct] at h
   have hm : AEMeasurable (fun x : ι → ℝ => ∑ i, w i * x i)
       (Measure.pi fun _ : ι => gaussianReal 0 1) :=
     (Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).aemeasurable

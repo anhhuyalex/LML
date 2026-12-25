@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuasiconvexDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
@@ -63,6 +65,20 @@ theorem shcherbinaTirozziHardFunctional_def (α κ h τ q ρ : ℝ) :
       α * ∫ z, Real.log ((gaussianReal 0 1).real
         (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂(gaussianReal 0 1) +
       q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2 := rfl
+
+/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
+theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
+    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
+    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
+      (q x) (ρ x)) s := by
+  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
+  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
+  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
+  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
+    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
+      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
 
 private theorem sub_ratio_eq {x ρ : ℝ} (hx : 1 + x ≠ 0) :
     ρ - x * ρ / (1 + x) = ρ / (1 + x) := by
@@ -440,6 +456,32 @@ theorem strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv {α τ x : ℝ} 
   have hinv := inv_strictAnti₀ hρ hlt
   simp only [mul_assoc] at hp ⊢
   linarith
+
+/-- **Proposition 3.3.11 (3.150), overlap part, for every load and field:** `x ↦ G (x, ρ)` is
+quasiconvex on `(0, ∞)`. -/
+theorem quasiconvexOn_shcherbinaTirozziHardFunctional_ratio {α τ ρ : ℝ} (κ h : ℝ) (hα : 0 ≤ α)
+    (hτ : 0 ≤ τ) (hρ : 0 < ρ) :
+    QuasiconvexOn ℝ (Ioi 0) fun x =>
+      shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ := by
+  refine MonotoneOn.quasiconvexOn_of_hasDerivAt_mul ?_ (convex_Ioi 0)
+    (fun x (hx : 0 < x) => by positivity)
+    fun x hx => hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hx hρ
+  by_cases hαh : α ≠ 0 ∨ h ≠ 0
+  · exact (strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv hα hτ hρ hαh).monotoneOn
+  · push Not at hαh
+    simp only [hαh.1, hαh.2, zero_mul, zero_div, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, sub_zero]
+    exact monotoneOn_const
+
+/-- **Proposition 3.3.11 (3.150), radius part:** `ρ ↦ G (x, ρ)` is concave on `(0, ∞)`. -/
+theorem concaveOn_shcherbinaTirozziHardFunctional_self {α τ x : ℝ} (κ h : ℝ) (hα : 0 ≤ α)
+    (hτ : 0 ≤ τ) (hx : 0 ≤ x) :
+    ConcaveOn ℝ (Ioi 0) fun ρ =>
+      shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ := by
+  refine AntitoneOn.concaveOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun ρ hρ =>
+    hasDerivAt_shcherbinaTirozziHardFunctional_self α κ h τ hx hρ) fun ρ hρ ρ' hρ' hle => ?_
+  exact div_le_div_of_nonneg_right ((strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv κ h
+    hα hτ).antitoneOn hρ hρ' hle) zero_le_two
 
 /-- The derivative of `F (q, ·)` at `ρ`, expressed in `x = q / (ρ - q)`. -/
 theorem hasDerivAt_shcherbinaTirozziHardFunctional_radius (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x)

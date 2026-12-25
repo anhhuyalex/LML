@@ -111,8 +111,10 @@ theorem exists_isRowRatioLimitLaw_poissonRowOperator (α₀ κ : ℝ) (hα : 0 <
    `poissonRowOperator α β` and `poissonColumnOperator β`.
 2. The pair is unique. A second solution `(μ₂, ν₂)` is compared without any condition on supports or
    moments: these follow from the equations.
-3. The laws of the cavity ratios converge, which is (7.12): `L(u_{N, M(N)}(j)) → μ` for every choice
-   of a column `j = j(N)`, and `L(w_{N, M(N)}(i)) → ν` for every choice of a row `i = i(N)`.
+3. The laws of the cavity ratios converge, which is (7.12): `L(u_{N, M(N)}(j)) → μ` uniformly in
+   the column `j`, and `L(w_{N, M(N)}(i)) → ν` uniformly in the row `i`. The suprema are over
+   finitely many columns (rows), and they are `0` if there are none. The limit for one column, or
+   for any selection `j(N)` of columns, follows with `le_iSup`.
 
 Differences from the book:
 * The book writes `β ≤ β(α)`. The range has to exclude `β ≤ 0`. There the sum in (7.9) is infinite
@@ -123,8 +125,7 @@ Differences from the book:
   convention matters at a solution of (7.11), where both sums are finite and that in (7.9) is
   positive.
 * The convergence is in the quadratic transport cost, which is stronger than the convergence in law
-  of (7.12). The book states it for the last column and the last row. The `if` is needed only
-  for `N = 0`, where there is no row and no column.
+  of (7.12). The book states it for the last column and the last row.
 
 The proof transfers `existsUnique_assignment_fixedPoint_and_tendsto`, where `A` and `B` are given by
 (7.82) and (7.87). For the uniqueness, (7.82) holds for the Poisson operator `A` at `μ₂`. This gives
@@ -136,20 +137,13 @@ theorem existsUnique_poissonOperator_fixedPoint_and_tendsto (hα : 0 < α) :
       ∫ x, x ∂μ = α / (1 + α) ∧ μ = poissonColumnOperator β ν ∧ ν = poissonRowOperator α β μ ∧
       (∀ μ₂ ν₂ : Measure ℝ, IsProbabilityMeasure ν₂ → ∫ x, x ∂μ₂ = α / (1 + α) →
         μ₂ = poissonColumnOperator β ν₂ → ν₂ = poissonRowOperator α β μ₂ → μ₂ = μ ∧ ν₂ = ν) ∧
-      (∀ j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊,
-        Tendsto (fun N : ℕ =>
-          if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-            transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-              (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
-                colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-          else 0) atTop (𝓝 0)) ∧
-      ∀ i : ∀ N : ℕ, 0 < N → Fin N,
-        Tendsto (fun N : ℕ =>
-          if hN : 0 < N then
-            transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-              (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
-                rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
-          else 0) atTop (𝓝 0) := by
+      Tendsto (fun N : ℕ => ⨆ j : Fin ⌊(N : ℝ) * (1 + α)⌋₊,
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
+            colRatio[a](Finset.univ, Finset.univ, j)) μ) atTop (𝓝 0) ∧
+      Tendsto (fun N : ℕ => ⨆ i : Fin N, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
+          rowRatio[a](Finset.univ, Finset.univ, i)) ν) atTop (𝓝 0) := by
   have hα₀ : 0 < min α 1 := lt_min hα one_pos
   have hmean := (min_one_div_four_lt_div_one_add hα).le
   obtain ⟨K₀, L₀, L₀', -, -, -, β₁, hβ₁, hfix⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα

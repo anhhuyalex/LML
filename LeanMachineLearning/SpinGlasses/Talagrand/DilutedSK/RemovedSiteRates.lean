@@ -50,7 +50,7 @@ namespace SpinGlasses
 Lemma 6.4.7 needs it. -/
 theorem cavity_rates_spec {T : Type*} [MeasurableSpace T] {ν : Measure T} {S : T → ℝ}
     (hS0 : ∀ t, 0 ≤ S t) (hU : Integrable (fun t => S t * Real.exp (4 * S t)) ν) {N q k : ℕ}
-    (hN : 2 ≤ N) {lam γ γs : ℝ≥0} {γ₀ : ℝ} (hγ : (lam : ℝ) * (N - 1).choose q = γ)
+    {lam γ γs : ℝ≥0} {γ₀ : ℝ} (hγ : (lam : ℝ) * (N - 1).choose q = γ)
     (hγ₀ : (γ : ℝ) ≤ γ₀) (hγs : (lam : ℝ) * (N - k - 1).choose q = γs)
     (hsmall : 16 * γ₀ * ((q + 1 : ℕ) : ℝ) * ∫ t, S t * Real.exp (4 * S t) ∂ν ≤ 1) :
     γs ≤ γ ∧
@@ -69,6 +69,5 @@ theorem cavity_rates_spec {T : Type*} [MeasurableSpace T] {ν : Measure T} {S : 
     nlinarith [mul_le_mul_of_nonneg_right hγ₀ hq1, mul_nonneg (hγ0.trans hγ₀) hq1]
   · rw [add_tsub_cancel_of_le hγsγ, NNReal.coe_sub hγsγ, ← hγ, ← hγs]
     simpa using Nat.mul_sub_le_mul_mul_of_choose (N := N) (p := q + 1) (k := k) lam.val_nonneg
-        (by omega) hN
 
 end SpinGlasses

@@ -175,9 +175,10 @@ counts `Po(t l)` and site counts `Po((1 - t) γ)` (with `l C(N-1,p-1) = γ`), in
 `x ~ ν`, terms `θ(x)(σ ∘ I)` for the clauses and `u(x)(σ_i)` for the sites, with
 `|θ|, |u| ≤ B` and `B` integrable, and `θ` exchangeable in law (`ν.map θ` invariant under
 permuting the arguments), `φ(s) = E log Z` is differentiable at `t` and `N⁻¹ φ'(t)` differs from
-`(γ / p) (N^{-p} ∑_u H(u) - p N⁻¹ ∑_i Q(i))` by at most `2 γ (∫ B) (p - 1) / N`. Here `H(u)` and
-`Q(i)` are the expected increments of `log Z` when a fresh clause on the sites `u` (a tuple, not
-necessarily injective) or a fresh site term at `i` is added. -/
+`(γ / p) (N^{-p} ∑_v H(v) - p N⁻¹ ∑_i Q(i))` by at most `2 γ (∫ B) (p - 1) / N`. Here
+`H(v) = J (θ(x)(σ ∘ v))` and `Q(i) = J (u(x)(σ_i))`, where `J ψ` is the expected increment of
+`log Z` when a fresh term `ψ(x)(σ)` is added; `v` is a tuple of sites, not necessarily
+injective. -/
 theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S) → ℝ)
     (u : T → S → ℝ) (ν : Measure T) [IsProbabilityMeasure ν] (B : T → ℝ) (hB : Integrable B ν)
     (hθB : ∀ x s, |θ x s| ≤ B x) (huB : ∀ x s, |u x s| ≤ B x)
@@ -186,22 +187,36 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
       ν.map (fun x s => θ x (s ∘ ρ)) = ν.map (fun x s => θ x s))
     {γ l t : ℝ} (hγ : 0 < γ)
     (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) (ht0 : 0 < t) (ht1 : t < 1) :
-    let ε := fun (b : {I : Finset ι // I.card = p} ⊕ ι) (j : ℕ)
-      (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) => dilutedCloudTerm θ u b (τ (b, j))
-    let P := Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν)
-    let pn := fun s : ℝ => Measure.pi fun a : {I : Finset ι // I.card = p} ⊕ ι =>
-      poissonMeasure (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
-        s * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal
-    let H := fun v : Fin p → ι => ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ +
-        θ x (σ ∘ v))) - log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P ∂pn t
-    let Q := fun i : ι => ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + u x (σ i))) -
-        log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P ∂pn t
-    ∃ d : ℝ, HasDerivAt (fun s : ℝ => ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy ε n τ σ)) ∂P ∂pn s)
-        d t ∧
-      |(Fintype.card ι : ℝ)⁻¹ * d - γ / p * (((Fintype.card ι : ℝ) ^ p)⁻¹ * ∑ v, H v -
-        p * ((Fintype.card ι : ℝ)⁻¹ * ∑ i, Q i))| ≤
+    ∃ (d : ℝ) (J : (T → (ι → S) → ℝ) → ℝ),
+      (∀ ψ, J ψ = ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) =>
+            dilutedCloudTerm θ u b (τ (b, j))) n τ σ + ψ x σ)) -
+          log (∑ σ, exp (cloudEnergy
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) =>
+            dilutedCloudTerm θ u b (τ (b, j))) n τ σ))) ∂ν
+        ∂Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν)
+        ∂Measure.pi fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
+          (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
+            t * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal) ∧
+      HasDerivAt (fun s : ℝ => ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) =>
+            dilutedCloudTerm θ u b (τ (b, j))) n τ σ))
+        ∂Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν)
+        ∂Measure.pi fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
+          (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
+            s * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal) d t ∧
+      |(Fintype.card ι : ℝ)⁻¹ * d - γ / p * (((Fintype.card ι : ℝ) ^ p)⁻¹ *
+          ∑ v : Fin p → ι, J (fun x σ => θ x (σ ∘ v)) -
+        p * ((Fintype.card ι : ℝ)⁻¹ * ∑ i, J (fun x σ => u x (σ i))))| ≤
         2 * γ * (∫ x, B x ∂ν) * (p - 1) / Fintype.card ι := by
-  intro ε P pn H Q
+  set ε := fun (b : {I : Finset ι // I.card = p} ⊕ ι) (j : ℕ)
+    (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) => dilutedCloudTerm θ u b (τ (b, j))
+  set P := Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν)
+  set pn := Measure.pi fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
+    (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
+      t * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal
+  let J (ψ : T → (ι → S) → ℝ) : ℝ := ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ +
+    ψ x σ)) - log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P ∂pn
   have hCpos : (0 : ℝ) < ((Fintype.card ι - 1).choose (p - 1) : ℝ) := by
     rcases Nat.eq_zero_or_pos ((Fintype.card ι - 1).choose (p - 1)) with h | h
     · rw [h] at hl; simp at hl; linarith
@@ -215,26 +230,26 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
   have h := hasDerivAt_integral_log_sum_exp_cloudEnergy_marks (fun _ => ν)
     (dilutedCloudTerm θ u) hg hint hM
     (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ)) (Sum.elim (fun _ => l) (fun _ => -γ)) t ht
-  refine ⟨_, h, ?_⟩
-  rw [Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, dilutedCloudTerm]
-  change |(Fintype.card ι : ℝ)⁻¹ * (∑ I : {I : Finset ι // I.card = p},
-      l * H (I.val.orderEmbOfFin I.property) + ∑ i : ι, -γ * Q i) - _| ≤ _
-  have hK : ∀ v : Fin p → ι, |H v| ≤ ∫ x, B x ∂ν := fun v => by
+  refine ⟨∑ I : {I : Finset ι // I.card = p},
+      l * J (fun x σ => θ x (σ ∘ I.val.orderEmbOfFin I.property)) +
+    ∑ i, -γ * J (fun x σ => u x (σ i)), J, fun _ => rfl, h.congr_deriv (Fintype.sum_sum_type _), ?_⟩
+  have hK : ∀ v : Fin p → ι, |J (fun x σ => θ x (σ ∘ v))| ≤ ∫ x, B x ∂ν := fun v => by
     have h2 : ∀ (n : _) (τ : _), |∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
         log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν| ≤ ∫ x, B x ∂ν := fun n τ =>
       abs_integral_log_sum_exp_add_sub_le θ ν B hB hθB _ v
     have h1 : ∀ n : _, |∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
         log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν ∂P| ≤ ∫ x, B x ∂ν := fun n =>
       abs_integral_le_of_forall_abs_le P (h2 n)
-    exact abs_integral_le_of_forall_abs_le (pn t) h1
-  have hH : ∀ (ρ : Equiv.Perm (Fin p)) (v : Fin p → ι), H (v ∘ ρ) = H v := fun ρ v => by
+    exact abs_integral_le_of_forall_abs_le pn h1
+  have hH : ∀ (ρ : Equiv.Perm (Fin p)) (v : Fin p → ι),
+      J (fun x σ => θ x (σ ∘ (v ∘ ρ))) = J (fun x σ => θ x (σ ∘ v)) := fun ρ v => by
     refine integral_congr_ae (ae_of_all _ fun n => integral_congr_ae (ae_of_all _ fun τ => ?_))
     exact integral_log_sum_exp_add_sub_comp_perm θ ν hθm hexch _ v ρ
-  have key := Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le hp H hK hH hγ.le hl
+  have key := Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le hp
+    (fun v => J (fun x σ => θ x (σ ∘ v))) hK hH hγ.le hl
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp.ne'
-  rw [← mul_sum, ← mul_sum] at *
   refine le_of_eq_of_le (congrArg abs ?_) key
+  simp only [← mul_sum]
   field_simp
   ring
 

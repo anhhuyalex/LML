@@ -44,22 +44,6 @@ No measurability or integrability hypothesis is needed: concavity makes `g` cont
 open MeasureTheory ProbabilityTheory
 open scoped NNReal DescendingSlope
 
-namespace MeasureTheory
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ₀.IsAddHaarMeasure] in
-/-- Either `exp g` is integrable or the tilted measure is zero. -/
-private theorem tilted_eq_zero_or_integrable (g : E → ℝ) :
-    μ₀.tilted g = 0 ∨ Integrable (fun x => Real.exp (g x)) μ₀ := by
-  by_cases h : Integrable (fun x => Real.exp (g x)) μ₀
-  · exact Or.inr h
-  · exact Or.inl (tilted_of_not_integrable h)
-
-end MeasureTheory
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
 
@@ -71,25 +55,21 @@ theorem ConcaveOn.memLp_and_variance_tilted_restrict_le {C : Set E} (hκ : 0 < �
     (hf : LipschitzOnWith A f C) :
     MemLp f 2 ((μ₀.restrict C).tilted g) ∧
       Var[f; (μ₀.restrict C).tilted g] ≤ (A : ℝ) ^ 2 / (2 * κ) := by
-  by_cases h0 : (μ₀.restrict C).tilted (fun x => -(-g x)) = 0
-  · simp only [neg_neg] at h0
-    rw [h0]
-    exact ⟨by simp [MemLp], by simp only [variance_zero_measure]; positivity⟩
-  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
-  have hprob := isProbabilityMeasure_tilted_restrict hC0 hint
   obtain ⟨F, hF, hfF⟩ := hf.extend_real
   have heq : f =ᵐ[(μ₀.restrict C).tilted fun x => -(-g x)] F := (ae_mem_of_tilted_restrict
     (H := fun x => -g x) (hconc.1.nullMeasurableSet μ₀)).mono fun x hx => hfF hx
   obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
-    (H := fun x => -g x) hconc.1 hint hC0 (fun x hx y hy => hconc.midpoint_gap_le_neg hx hy) hκ
+    (μ₀ := μ₀) (H := fun x => -g x) hconc.1 (fun x hx y hy => hconc.midpoint_gap_le_neg hx hy) hκ
     (hF.lipschitzOnWith (s := C)) (G := (μ₀.restrict C).tilted g) (by simp only [neg_neg])
-  simp only [neg_neg] at hprob heq
+  simp only [neg_neg] at heq
   refine ⟨hL.ae_eq heq.symm, (variance_congr heq).trans_le (hv.trans ?_)⟩
   have hle := integral_mono hs (integrable_const ((A : ℝ) ^ 2)) fun x =>
     pow_le_pow_left₀ (hF.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)
       (hF.limsup_max_sub_div_norm_le x) 2
   rw [div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left (by simpa using hle) (by positivity)
+  refine mul_le_mul_of_nonneg_left (hle.trans ?_) (by positivity)
+  rw [integral_const, smul_eq_mul]
+  exact mul_le_of_le_one_left (sq_nonneg _) measureReal_le_one
 
 /-- **Brascamp--Lieb (Poincaré) inequality for a strongly log-concave tilt of Haar measure.**
 If `g + κ ‖·‖²` is concave on a finite-dimensional inner product space, `κ > 0`, and `f` is
@@ -112,12 +92,8 @@ theorem ConcaveOn.integral_sub_integral_pow_tilted_le (hκ : 0 < κ)
     Integrable (fun x => (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k)) (μ₀.tilted g) ∧
       ∫ x, (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k) ∂μ₀.tilted g ≤
         4 * (8 * k * (A : ℝ) ^ 2 / κ) ^ k := by
-  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
-  · rw [h0]
-    exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; positivity⟩
-  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
-  have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hC0
-    (by rwa [integrableOn_univ]) hκ hconc A.val_nonneg (fun x _ y _ => by
+  have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hκ hconc A.val_nonneg
+    (fun x _ y _ => by
       simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y) k
   rwa [Measure.restrict_univ] at this
 
@@ -131,13 +107,8 @@ theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four (hκ : 0 < κ)
         (μ₀.tilted g) ∧
       ∫ x, Real.exp (κ / (8 * (A : ℝ) ^ 2) * (f x - ∫ y, f y ∂μ₀.tilted g) ^ 2)
         ∂μ₀.tilted g ≤ 4 := by
-  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
-  · rw [h0]
-    exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; norm_num⟩
-  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
-  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
   have := integral_exp_sq_sub_integral_le_four (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
-    (κ := κ) hconc.1 hC0 hint'
+    (κ := κ) hconc.1
     (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
     (A := (A : ℝ)) (by exact_mod_cast hA) (fun x _ y _ => by
       simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y)

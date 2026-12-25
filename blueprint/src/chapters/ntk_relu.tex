@@ -174,9 +174,7 @@ be the standardized correlation matrix.
 
 \begin{lemma}[Correlation and covariance matrices]\label{lem:ntkr:corr}
   \lean{NTK.corrMatrix2x2_posSemidef, NTK.pearsonRho_mem_Icc,
-        NTK.diagScale2x2_mul_corr_mul_diagScale, NTK.toEuclideanCLM_diagScale_apply,
-        NTK.toEuclideanCLM_adjoint, NTK.toEuclideanCLM_diagScale_adjoint,
-        NTK.cholesky2x2_mul_transpose}
+        NTK.diagScale2x2_mul_corr_mul_diagScale, NTK.cholesky2x2_mul_transpose}
   \leanok
 \litsource{Li, (2.11), and the coupling in the proof of Proposition~2.5}
 \begin{enumerate}
@@ -186,12 +184,10 @@ be the standardized correlation matrix.
         \end{smallmatrix}\right)$
         is positive semidefinite with $\Phi_{\alpha\alpha},\Phi_{\beta\beta}>0$, then
         $\rho=\Phi_{\alpha\beta}/\sqrt{\Phi_{\alpha\alpha}\Phi_{\beta\beta}}\in[-1,1]$ (Pearson correlation).
-  \item With $D=\operatorname{diag}(\sqrt{\Phi_{\alpha\alpha}},\sqrt{\Phi_{\beta\beta}})$ one has $DR_\rho D=\Sigma$,
-        and $D$ acts on $\mathbb R^2$ by $z\mapsto(\sqrt{\Phi_{\alpha\alpha}}z_0,\sqrt{\Phi_{\beta\beta}}z_1)$ and is self-adjoint.
+  \item With $D=\operatorname{diag}(\sqrt{\Phi_{\alpha\alpha}},\sqrt{\Phi_{\beta\beta}})$ one has $DR_\rho D=\Sigma$.
   \item The Cholesky factor $L_\rho=\left(\begin{smallmatrix}
           1&0\\ \rho&\sqrt{1-\rho^2}
         \end{smallmatrix}\right)$ satisfies $L_\rho L_\rho^\top=R_\rho$.
-        The adjoint of the continuous linear map induced by a real $2\times2$ matrix is the map induced by its transpose.
 \end{enumerate}
 \end{lemma}
 

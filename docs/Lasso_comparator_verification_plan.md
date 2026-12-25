@@ -93,7 +93,6 @@ folder is proof plumbing that comparator's kernel check covers for free. Enumera
 | --- | --- | --- |
 | `ProblemData` | [Basic.lean:156](LeanMachineLearning/Optimization/Lasso/Basic.lean#L156) | §1, `M ⪰ 0`, `r ∈ Span M`, `λ ≥ 0` |
 | `lassoObjective` | [Basic.lean:171](LeanMachineLearning/Optimization/Lasso/Basic.lean#L171) | `Lasso(x, μ)` |
-| `positiveLassoObjective` | [Basic.lean:180](LeanMachineLearning/Optimization/Lasso/Basic.lean#L180) | §3 |
 | `IsLassoMinimizer` | [Basic.lean:219](LeanMachineLearning/Optimization/Lasso/Basic.lean#L219) | Thm 2.1 preamble |
 | `IsPositiveLassoMinimizer` | [Basic.lean:225](LeanMachineLearning/Optimization/Lasso/Basic.lean#L225) | Thm 3.1 preamble |
 | `NonzeroCoordinates` | [Basic.lean:71](LeanMachineLearning/Optimization/Lasso/Basic.lean#L71) | §3 initialization |

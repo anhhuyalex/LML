@@ -139,7 +139,8 @@ theorem logMeanExp_pairLogCosh_neg_le (s x y : ℝ) :
   have c2 := logMeanExp_log_cosh_gaussianReal y (-s)
   rw [logMeanExp_one] at c1 c2
   simp only [neg_mul, neg_sq] at c2
-  rw [c1, c2, h1, ← hM, neg_eq_iff_eq_neg.1 h2, ← hM] at key
+  rw [c1, c2, h1, neg_eq_iff_eq_neg.1 h2] at key
+  simp only [← hM] at key
   have hM0 := one_sub_exp_le_exp_mul_integral_tanh_mul_sinh s
   rw [← hM] at hM0
   have hE : 0 ≤ 1 - Real.exp (-(s ^ 2 / 2)) :=
@@ -226,13 +227,11 @@ theorem pairGuerraBound_zero_le (hw : s₁ ^ 2 + s₂ ^ 2 = w ^ 2) (c h q u m v 
         have h1 := pairLogCosh_le_add lam (h + s₁ * y.1 + s₂ * y.2) (h + s₁ * y.1 - s₂ * y.2)
         rw [pairLogCosh_zero] at h1
         linarith
-  rw [integral_add' (((integrable_const _).add i1.1).add i2.1)
+  simp only [integral_add' (((integrable_const _).add i1.1).add i2.1)
       ((i3.const_mul lam).add (integrable_const _)), integral_add' ((integrable_const _).add i1.1)
       i2.1, integral_add' (integrable_const _) i1.1, integral_add' (i3.const_mul lam)
-      (integrable_const _), i1.2, i2.2,
-    integral_const_mul lam fun y : ℝ × ℝ => Real.tanh (h + s₁ * y.1 + s₂ * y.2) *
-      Real.tanh (h + s₁ * y.1 - s₂ * y.2)] at hle
-  simp only [integral_const, probReal_univ, one_smul] at hle
+      (integrable_const _), i1.2, i2.2, integral_const_mul, integral_const, probReal_univ,
+    one_smul] at hle
   rw [pairGuerraBound_def, mul_zero, Real.sqrt_zero]
   linarith
 
@@ -273,10 +272,9 @@ theorem pairGuerraBound_self_le (hc : 0 ≤ c) (hd : 0 ≤ d) (h q w lam : ℝ) 
         have h1 := logMeanExp_pairLogCosh_self_le lam (√(c * d)) (h + w * y.1 + 0 * y.2)
         simp only [zero_mul, sub_zero, add_zero, one_mul, Pi.add_apply] at h1 ⊢
         linarith
-  rw [integral_add' ((i1.1.const_mul 2).add (i2.1.const_mul lam)) (integrable_const _),
-    integral_add' (i1.1.const_mul 2) (i2.1.const_mul lam), integral_const_mul, integral_const_mul,
-    i1.2, i2.2, Real.sq_sqrt (mul_nonneg hc hd)] at hle
-  simp only [integral_const, probReal_univ, one_smul] at hle
+  simp only [integral_add' ((i1.1.const_mul 2).add (i2.1.const_mul lam)) (integrable_const _),
+    integral_add' (i1.1.const_mul 2) (i2.1.const_mul lam), integral_const_mul, i1.2, i2.2,
+    Real.sq_sqrt (mul_nonneg hc hd), integral_const, probReal_univ, one_smul] at hle
   rw [pairGuerraBound_def]
   linarith
 
@@ -287,8 +285,8 @@ theorem pairGuerraBound_neg_le (hc : 0 ≤ c) (hd : 0 ≤ d) (hw : s₁ ^ 2 + s�
       2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + w * z)) ∂gaussianReal 0 1 +
         c / 2 * (1 - q) ^ 2 - (1 - Real.exp (-(c * d / 2))) ^ 2 *
           (∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1) ^ 2 := by
-  set μ := ∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1
-  set M := (1 - Real.exp (-(c * d / 2))) ^ 2
+  set μ := ∫ z, Real.tanh (h + w * z) ∂gaussianReal 0 1 with hμ
+  set M := (1 - Real.exp (-(c * d / 2))) ^ 2 with hM
   have i1 := integrable_and_integral_root (F := fun x => Real.log (Real.cosh x)) (by fun_prop) hw
     (integrable_log_cosh_root h w)
   have i2 := integrable_and_integral_root_sub (F := fun x => Real.log (Real.cosh x)) (by fun_prop)
@@ -305,19 +303,15 @@ theorem pairGuerraBound_neg_le (hc : 0 ≤ c) (hd : 0 ≤ d) (hw : s₁ ^ 2 + s�
           (h + s₁ * y.1 - s₂ * y.2)
         rw [Real.sq_sqrt (mul_nonneg hc hd)] at h1 ⊢
         simp only [neg_one_mul, ← sub_eq_add_neg, Pi.add_apply]
-        have h2 := mul_nonneg (sq_nonneg (1 - Real.exp (-(c * d / 2)))) (sq_nonneg
+        rw [← hM] at h1
+        have h2 := mul_nonneg (sq_nonneg _ : 0 ≤ M) (sq_nonneg
           (Real.tanh (h + s₁ * y.1 + s₂ * y.2) + Real.tanh (h + s₁ * y.1 - s₂ * y.2) - 2 * μ))
-        refine h1.trans ?_
-        change _ - M * _ / 4 ≤ _
-        change 0 ≤ M * _ at h2
         linarith
-  rw [integral_add' ((i1.1.add i2.1).add ((i3.1.add i4.1).const_mul _)) (integrable_const _),
+  simp only [integral_add' ((i1.1.add i2.1).add ((i3.1.add i4.1).const_mul _)) (integrable_const _),
     integral_add' (i1.1.add i2.1) ((i3.1.add i4.1).const_mul _), integral_add' i1.1 i2.1,
-    integral_const_mul, integral_add' i3.1 i4.1, i1.2, i2.2, i3.2, i4.2,
-    Real.sq_sqrt (mul_nonneg hc hd)] at hle
-  simp only [integral_const, probReal_univ, one_smul] at hle
+    integral_const_mul, integral_add' i3.1 i4.1, i1.2, i2.2, i3.2, i4.2, ← hμ,
+    Real.sq_sqrt (mul_nonneg hc hd), integral_const, probReal_univ, one_smul] at hle
   rw [pairGuerraBound_def]
-  change _ ≤ _ + -(M * μ) * (μ + μ) + (_ + M * μ ^ 2) at hle
   linarith
 
 /-! ### Averages over the external field
@@ -358,7 +352,7 @@ private theorem integral_pairGuerraBound_le (hν : Integrable (fun h => h) ν) {
   have hi := (integrable_const (μ := ν) a).add (hL.const_mul 2)
   have hB := (lipschitzWith_pairGuerraBound_field c q u e d s₁ s₂ lam m v).integrable_comp hν
   refine (integral_mono hB (hi.add hF) hle).trans_eq ?_
-  rw [integral_add' hi hF, integral_add' (integrable_const _) (hL.const_mul 2),
+  simp only [integral_add' hi hF, integral_add' (integrable_const _) (hL.const_mul 2),
     integral_const_mul, integral_const, probReal_univ, one_smul]
 
 /-- **The overlap after a step, averaged over the field.** If `w² = k q` with `q = 𝔼 tanh² X > 0`

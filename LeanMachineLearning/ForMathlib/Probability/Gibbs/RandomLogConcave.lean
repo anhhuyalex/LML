@@ -351,7 +351,7 @@ theorem integral_integral_norm_sq_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ
     exact pow_le_pow_left₀ (norm_nonneg _) (hSb _) 2
   · rw [(hmp ω).variance_fun_comp (f := fun x => ‖S x‖ ^ 2)
       (S.continuous.norm.pow 2).measurable.aemeasurable]
-    exact ((hconc ω).memLp_and_variance_norm_sq_tilted_le hκ (hexp ω) S hS (hSi ω)).2
+    exact ((hconc ω).memLp_and_variance_norm_sq_tilted_le hκ S hS (hSi ω)).2
   · refine (hi.const_mul (2 * a ^ 2 / κ)).congr (.of_forall fun ω => ?_)
     simp only [Fintype.card_fin, Nat.cast_one]
     ring
@@ -410,7 +410,7 @@ theorem integral_integral_inner_tilted_sub_sq_le (hκ : 0 < κ) (hκ' : 0 < κ')
     rw [Fin.prod_univ_two]
     ring
   · rw [(hmp ω).variance_fun_comp (f := fun p => ⟪S p.1, S p.2⟫) hc2.measurable.aemeasurable]
-    exact ((hconc ω).memLp_and_variance_inner_tilted_le hκ (hexp ω) S hS (hSi ω)).2
+    exact ((hconc ω).memLp_and_variance_inner_tilted_le hκ S hS (hSi ω)).2
   · refine (hi.const_mul (a ^ 2 / κ)).congr (.of_forall fun ω => ?_)
     simp only [Fintype.card_fin, Nat.cast_ofNat]
     ring

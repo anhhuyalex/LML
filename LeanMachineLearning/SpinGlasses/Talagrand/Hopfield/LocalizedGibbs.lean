@@ -154,7 +154,7 @@ theorem concaveOn_localizedGibbs_exponent_mono {κ : ℝ} {t : Finset ι} (hts :
 
 /-- **Variances of Lipschitz functions.** If the exponent plus `κ ‖z‖²` is concave on `B`, then a
 function that is `A`-Lipschitz on `B` has variance at most `32 / κ * A²`. -/
-theorem variance_localizedGibbs_le (hB : IsCompact B) (hB0 : volume B ≠ 0) {κ : ℝ} (hκ : 0 < κ)
+theorem variance_localizedGibbs_le (hB : IsCompact B) {κ : ℝ} (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ B fun z =>
       ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
     (G : E → ℝ) (A : ℝ) (hA : 0 ≤ A) (hG : ∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) :
@@ -166,8 +166,7 @@ theorem variance_localizedGibbs_le (hB : IsCompact B) (hB0 : volume B ≠ 0) {κ
     exact (hcont.aestronglyMeasurable hB.measurableSet).mono_ac
       (tilted_absolutelyContinuous _ _)
   rw [variance_eq_integral hGm.aemeasurable]
-  have h := (ConcaveOn.integral_sub_integral_pow_le_of_lipschitz hB0
-    (integrableOn_exp_localizedGibbs hB) hκ hconc hA hG 1).2
+  have h := (ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) hκ hconc hA hG 1).2
   simp only [mul_one, Nat.cast_one, pow_one] at h
   exact h.trans_eq (by ring)
 
@@ -289,18 +288,17 @@ theorem integral_sq_variance_cosh_le
     (hm : ∀ e (p : ENNReal), MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) p μ) :
     ∫ e, Var[fun z => Real.cosh (β * ⟪r e, z⟫ + h); μ] ^ 2 ∂ν ≤ rowMomentBound β h R := by
   have := Fintype.ofFinite X
-  have h4 : ∀ e, Integrable (fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 4) μ := fun e => by
-    simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs] using
-      (hm e 4).integrable_norm_pow (by norm_num)
+  have h4 : ∀ e, Integrable (fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 4) μ := fun e =>
+    ((hm e (4 : ℕ)).integrable_norm_pow four_ne_zero).congr
+      (ae_of_all _ fun _ => (by decide : Even 4).pow_abs _)
   have hpt : ∀ e, Var[fun z => Real.cosh (β * ⟪r e, z⟫ + h); μ] ^ 2 ≤
       ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂μ := fun e => by
     have hv := variance_le_expectation_sq (hm e 2).aestronglyMeasurable
-    have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := μ)
-      (f := fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 2) (g := fun _ => 1)
-      ((memLp_two_iff_integrable_sq ((hm e 2).aestronglyMeasurable.pow 2)).2
-        (by simpa only [Pi.pow_apply, ← pow_mul] using h4 e)) (memLp_const _)
-    simp only [mul_one, one_pow, integral_const, probReal_univ, smul_eq_mul, ← pow_mul] at hCS
-    exact (pow_le_pow_left₀ (variance_nonneg _ _) hv 2).trans hCS
+    have h2 := pow_integral_le_integral_pow_of_even (P := μ) even_two
+      (f := fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 2)
+      (by simpa only [← pow_mul, Nat.reduceMul] using h4 e)
+    simp only [← pow_mul, Nat.reduceMul] at h2
+    exact (pow_le_pow_left₀ (variance_nonneg _ _) hv 2).trans h2
   have hz : ∀ᵐ z ∂μ, ∫ e, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂ν ≤ rowMomentBound β h R := by
     filter_upwards [hR] with z hz
     have hn : ‖(4 * β) • z‖ ≤ 4 * |β| * R + 1 := by
@@ -362,7 +360,7 @@ theorem integral_sq_localizedGibbs_sub_erase_le
       (32 * A / κ) ^ 2 * rowMomentBound β h R := by
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
     (x := x) hB hB0
-  have hμ := variance_localizedGibbs_le hB hB0 hκ hconc
+  have hμ := variance_localizedGibbs_le hB hκ hconc
   have hc : (0 : ℝ) ≤ 32 / κ := by positivity
   have hw : ∀ e, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) 2
       (localizedGibbs B β a h (s.erase i) x) := fun e =>
@@ -400,7 +398,7 @@ theorem integral_sq_norm_sq_localizedGibbs_sub_erase_le {H : Type*} [NormedAddCo
       (32 / κ) ^ 2 * (8 * A ^ 2 * D ^ 2 + 2 * A ^ 4) * rowMomentBound β h R := by
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
     (x := x) hB hB0
-  have hμ := variance_localizedGibbs_le hB hB0 hκ hconc
+  have hμ := variance_localizedGibbs_le hB hκ hconc
   have hc : (0 : ℝ) ≤ 32 / κ := by positivity
   have hw : ∀ e p, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) p
       (localizedGibbs B β a h (s.erase i) x) := fun e p =>

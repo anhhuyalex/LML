@@ -279,12 +279,12 @@ end QuenchedMoments
 
 section QuenchedConcentration
 
-/-- **Maurey's inequality for the cavity Gibbs measure:** for concave `u ≤ 0`, `rBar ≤ r`,
+/-- **Maurey's inequality for the cavity Gibbs measure:** for concave `u`, `rBar ≤ r`,
 `t ≤ 1`, and an `A`-Lipschitz function `f` on `ℝ^(N+1)`,
 `⟨(f - ⟨f⟩_t) ^ (2 k)⟩_t ≤ 4 (8 k A² / κ) ^ k`. -/
 theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
-    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
+    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {G : Measure (ℝ^(N + 1))}
     (hG : G = volume.tilted
       fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)
@@ -296,9 +296,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
-    convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq
-      (fun _ => hu.measurable_of_univ) (fun _ => hu0) g g₀))
+    convex_univ
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
     hκ hA (fun x _ z _ => hlip x z) k
   simpa only [Measure.restrict_univ] using key
@@ -331,7 +329,7 @@ private theorem concentration_shcherbinaTirozziCavityGibbs {N M : ℕ}
     have h2 : 0 ≤ ∑ i, g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
     linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2), sq_nonneg y]
   · obtain ⟨h1, h2⟩ := integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le (h := h)
-      (y := y) hκ0 hrr ht1 hu hu0 g g₀ hG hA hf k
+      (y := y) hκ0 hrr ht1 hu g g₀ hG hA hf k
     exact ⟨h1, h2.trans (by gcongr)⟩
 
 /-- **Quenched overlap concentration for `R_{1,2}` along the cavity path (uniform in `t`):**

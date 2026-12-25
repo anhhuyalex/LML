@@ -200,8 +200,9 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
       D * (N : ℝ)⁻¹ := by dsimp only [D]; field_simp; ring
   have hs' : α * (N : ℝ) / 2 + 2 ≤ (((univ : Finset (Fin (M N))).card - 2) -
       ((univ : Finset (Fin N)).card - 1) : ℕ) := by
-    rw [card_univ, card_univ, Fintype.card_fin, Fintype.card_fin,
-      show M N - 2 - (N - 1) = (M N - N) - 1 by omega, Nat.cast_sub (by omega), Nat.cast_one]
+    have hcard : #(univ : Finset (Fin (M N))) - 2 - (#(univ : Finset (Fin N)) - 1) =
+        (M N - N) - 1 := by simp only [card_univ, Fintype.card_fin]; omega
+    rw [hcard, Nat.cast_sub (by omega), Nat.cast_one]
     linarith
   rw [← heq]
   simpa only [Finset.card_univ, Fintype.card_fin] using
@@ -553,8 +554,7 @@ private theorem lintegral_avg_pow_four_cavityW_le_uniformCost {α β : ℝ} (hα
     (fun i => ((measurable_rowRatio _ _ i).pow_const 4).ennreal_ofReal.aemeasurable) fun i =>
       lintegral_ofReal_pow_four_cavityW_le_uniformCost (s := α * N / 2) hγ (mem_univ i) (by
         have hle : (M - N : ℕ) ≤ M - (N - 1) := by omega
-        rw [card_univ, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin,
-          Fintype.card_fin]
+        simp only [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]
         linarith [(Nat.cast_le (α := ℝ)).2 hle])
         (by linarith [twentyfour_mul_natCast_le hα hβ N])
   rw [Fintype.card_fin] at h
@@ -577,9 +577,9 @@ private lemma lintegral_truncation_error_le {α β b : ℝ} (hα : 0 < α) (hβ0
       (2 + 4) * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) := by
     rw [mul_div_assoc, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     norm_num
-  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, h6, add_mul,
-    lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
-  simp only [div_eq_mul_inv _ (ENNReal.ofReal (b ^ 2))]
+  rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, h6,
+    add_mul]
+  simp only [lintegral_const, measure_univ, mul_one, div_eq_mul_inv _ (ENNReal.ofReal (b ^ 2))]
   rw [lintegral_mul_const' _ _ hb2, ENNReal.ofReal_div_of_pos (by positivity), div_eq_mul_inv]
   gcongr
   exact lintegral_avg_pow_four_cavityW_le_uniformCost hα hβ0 hβ hN hγ hs
@@ -595,9 +595,9 @@ private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα :
   rw [ENNReal.ofReal_div_of_pos (by positivity)]
   refine ENNReal.div_le_div_right ((lintegral_congr fun x => ?_).trans_le
     (lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ hγ hs)) _
-  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_four,
-    show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, Real.norm_eq_abs,
-    Even.pow_abs (by decide)]
+  have h4 : ‖x‖ ^ (4 : ℝ) = x ^ 4 := by
+    rw [rpow_ofNat, Real.norm_eq_abs, Even.pow_abs (by decide)]
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_four, h4]
 
 /-- **The chain of Proposition 7.5.10 at a fixed size.** The empirical measure `ν(a)` of the row
 ratios is compared with its truncation at `b`, with the law of the truncated
@@ -787,7 +787,7 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
   have hβ1 : β ≤ 1 := hβ.trans ((min_le_left _ _).trans (min_le_right _ _))
   obtain ⟨hμ, hμμ⟩ := limsup_lintegral_transportCost_empirical_u_le hα hβ0 hβ80 hM
   obtain ⟨hν, hνν⟩ := limsup_lintegral_transportCost_empirical_w_le hα hβ0 hβ80 hM hM'
-  let X := limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+  set X := limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
     colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop
   have hX1 : X ≤ 1 := limsup_le_of_le (by isBoundedDefault)
     (hfloor.eventually_gt_atTop 0 |>.mono fun N hM =>
@@ -800,7 +800,6 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
   rw [hC] at hcontr
   have hX0 : X = 0 := eq_zero_of_le_mul_self (ne_top_of_le_ne_top ENNReal.one_ne_top hX1) hcontr
     ((hμμ.trans (mul_le_mul_right hνν _)).trans_eq (mul_assoc _ _ _).symm)
-  change _ ≤ _ * X at hν hνν
   rw [hX0, mul_zero] at hν hνν
   exact ⟨tendsto_of_le_liminf_of_limsup_le zero_le (hμ.trans ((mul_le_mul_right hνν _).trans_eq
     (mul_zero _))), tendsto_of_le_liminf_of_limsup_le zero_le hν⟩

@@ -159,8 +159,8 @@ theorem tendsto_freeEnergy_of_cavity_limits
       (N : ℝ)⁻¹ * (∑ R ∈ Finset.Icc 1 N, ∑ j ∈ Finset.range
         (⌊(R : ℝ) * (1 + α)⌋₊ - ⌊((R - 1 : ℕ) : ℝ) * (1 + α)⌋₊), u_step R j) +
       (N : ℝ)⁻¹ * (∑ R ∈ Finset.Icc 1 N, D R) := by
-    rw [Finset.eq_sum_Icc_sub_of_eq_zero hA0 N, ← mul_add, ← mul_add, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
+    rw [Finset.eq_sum_Icc_sub_of_eq_zero hA0 N]
+    simp only [← mul_add, ← Finset.sum_add_distrib]
     exact congrArg _ (Finset.sum_congr rfl fun R hR => htel R (Finset.mem_Icc.1 hR).1)
   have h := (hH1a.inv_mul_sum_Icc_one.add
     (tendsto_inv_mul_sum_Icc_sum_range_floor hα hH1b)).add hH2.inv_mul_sum_Icc_one
@@ -427,7 +427,8 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) (γ₀ γ₁ :
     (measurable_embeddingSum Finset.univ Finset.univ).log.stronglyMeasurable
   have hZ := integrable_log_embeddingSum_costs hnm
   have hE := integrable_gibbsAverage_cost n m
-  rw [hlog, hlog, ← integral_sub (hZ γ₁) (hZ γ₀), ← integral_const_mul, ← integral_const_mul]
+  rw [hlog, hlog, ← integral_sub (hZ γ₁) (hZ γ₀)]
+  simp only [← integral_const_mul]
   have key (c : Fin n → Fin m → ℝ) := log_embeddingSum_exp_sub_bounds (by simpa using hnm) c γ₀ γ₁
   exact ⟨integral_mono ((hE γ₀).const_mul _) ((hZ γ₁).sub (hZ γ₀)) fun c => (key c).1,
     integral_mono ((hZ γ₁).sub (hZ γ₀)) ((hE γ₁).const_mul _) fun c => (key c).2⟩

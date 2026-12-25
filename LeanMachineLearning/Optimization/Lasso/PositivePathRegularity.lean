@@ -35,12 +35,12 @@ open Filter Topology MeasureTheory
 open scoped ENNReal
 variable {ι : Type*} [Fintype ι]
 
-/-- The value of `positiveLassoObjective` at the origin is `0`: the quadratic loss vanishes
+/-- The value of `lassoObjective` at the origin is `0`: the quadratic loss vanishes
 (since both `⟨0, M0⟩` and `⟨r,0⟩` are `0`) and so does the `L¹` penalty. Used to bound the
 "junk" branch of `posLassoMin`'s nested infimum by a genuine feasible point. -/
-lemma positiveLassoObjective_zero (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ) :
-    positiveLassoObjective M r lambda μ 0 = 0 := by
-  dsimp [positiveLassoObjective, lassoObjective, quadraticLoss]
+lemma lassoObjective_zero (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ) :
+    lassoObjective M r lambda μ 0 = 0 := by
+  dsimp [lassoObjective, quadraticLoss]
   simp
 
 omit [Fintype ι] in
@@ -68,25 +68,25 @@ lemma lassoMin_eq_of_isLassoMinimizer
 objective there.
 
 Informal proof: `posLassoMin M r lambda μ` unfolds to `⨅ y, g y` where `g y = ⨅ (_h :
-Nonnegative y), positiveLassoObjective M r lambda μ y`. For nonnegative `y`, `g y` collapses to
-`positiveLassoObjective M r lambda μ y` (the index type `Nonnegative y` is a true proposition,
+Nonnegative y), lassoObjective M r lambda μ y`. For nonnegative `y`, `g y` collapses to
+`lassoObjective M r lambda μ y` (the index type `Nonnegative y` is a true proposition,
 hence a one-point type, so the inner infimum is constant, `ciInf_const`); for non-nonnegative
 `y`, the index type is empty, so `g y` is the junk value `Real.iInf_of_isEmpty _ = 0`. The
 selected minimizer `y0` is itself a lower bound for `g` on *every* `y`: on nonnegative `y` this
-is minimality (`hy0min`), and on non-nonnegative `y` it follows because `positiveLassoObjective
-M r lambda μ y0 ≤ positiveLassoObjective M r lambda μ 0 = 0` (`0` is itself a nonnegative
+is minimality (`hy0min`), and on non-nonnegative `y` it follows because `lassoObjective
+M r lambda μ y0 ≤ lassoObjective M r lambda μ 0 = 0` (`0` is itself a nonnegative
 competitor, so `hy0min` applies to it, and the objective vanishes there by
-`positiveLassoObjective_zero`). Hence `y0` minimizes `g` over `Set.univ`, and the
+`lassoObjective_zero`). Hence `y0` minimizes `g` over `Set.univ`, and the
 `ciInf_le`/`le_ciInf` argument of `lassoMin_eq_of_isLassoMinimizer` applies to `g`.
 -/
 lemma posLassoMin_eq_of_isPositiveLassoMinimizer
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (y0 : EuclideanSpace ℝ ι) (hmin : IsPositiveLassoMinimizer M r lambda μ y0) :
-    posLassoMin M r lambda μ = positiveLassoObjective M r lambda μ y0 := by
+    posLassoMin M r lambda μ = lassoObjective M r lambda μ y0 := by
   obtain ⟨hy0nn, hy0min⟩ := hmin
   set g : EuclideanSpace ℝ ι → ℝ :=
-    fun y => ⨅ (_h : Nonnegative y), positiveLassoObjective M r lambda μ y with hg
-  have hg_eq_of_nonneg : ∀ y, Nonnegative y → g y = positiveLassoObjective M r lambda μ y := by
+    fun y => ⨅ (_h : Nonnegative y), lassoObjective M r lambda μ y with hg
+  have hg_eq_of_nonneg : ∀ y, Nonnegative y → g y = lassoObjective M r lambda μ y := by
     intro y hy
     rw [hg]
     have : Nonempty (Nonnegative y) := ⟨hy⟩
@@ -96,10 +96,10 @@ lemma posLassoMin_eq_of_isPositiveLassoMinimizer
     rw [hg]
     have : IsEmpty (Nonnegative y) := ⟨hy⟩
     exact Real.iInf_of_isEmpty _
-  have hg_y0 : g y0 = positiveLassoObjective M r lambda μ y0 := hg_eq_of_nonneg y0 hy0nn
-  have hy0_le_zero : positiveLassoObjective M r lambda μ y0 ≤ 0 := by
+  have hg_y0 : g y0 = lassoObjective M r lambda μ y0 := hg_eq_of_nonneg y0 hy0nn
+  have hy0_le_zero : lassoObjective M r lambda μ y0 ≤ 0 := by
     have h0 := isMinOn_iff.mp hy0min 0 Nonnegative_zero
-    rwa [positiveLassoObjective_zero] at h0
+    rwa [lassoObjective_zero] at h0
   have hmin_g : IsMinOn g Set.univ y0 := by
     rw [isMinOn_iff]
     intro y _

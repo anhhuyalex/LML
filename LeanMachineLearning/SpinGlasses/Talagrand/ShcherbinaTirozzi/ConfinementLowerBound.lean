@@ -151,21 +151,18 @@ private theorem le_log_partition_of_cone (hκ : 0 < κ) (hu : ∀ k, Measurable 
 private theorem integrable_and_integral_sum_sq (k : Fin M) :
     Integrable (fun d : Dis[N, M] => ∑ i, d.1 k i ^ 2) law[N, M] ∧
       ∫ d : Dis[N, M], ∑ i, d.1 k i ^ 2 ∂law[N, M] = N := by
-  have hmp (i : Fin N) : MeasurePreserving (fun d : Dis[N, M] => d.1 k i) law[N, M]
-      (gaussianReal 0 1) :=
-    ((measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i).comp
-      (measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        k)).comp measurePreserving_fst
-  have hi (i : Fin N) : Integrable (fun d : Dis[N, M] => d.1 k i ^ 2) law[N, M] :=
-    (hmp i).integrable_comp_of_integrable (g := fun x : ℝ => x ^ 2)
-      (memLp_id_gaussianReal 2).integrable_sq
-  have h1 (i : Fin N) : ∫ d : Dis[N, M], d.1 k i ^ 2 ∂law[N, M] = 1 := by
-    have h := integral_map (f := fun x : ℝ => x ^ 2) (hmp i).aemeasurable (by fun_prop)
-    rw [(hmp i).map_eq] at h
-    exact h.symm.trans integral_sq_gaussianReal_zero_one
-  refine ⟨integrable_finsetSum _ fun i _ => hi i, ?_⟩
-  rw [integral_finsetSum _ fun i _ => hi i]
-  simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  have hmp : MeasurePreserving (fun d : Dis[N, M] => d.1 k) law[N, M]
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      k).comp measurePreserving_fst
+  have hi (_ : Fin N) : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  refine ⟨hmp.integrable_comp_of_integrable (integrable_sum_comp_eval hi), ?_⟩
+  have h := integral_map (f := fun x : Fin N → ℝ => ∑ i, x i ^ 2) hmp.aemeasurable
+    (Measurable.aestronglyMeasurable (by fun_prop))
+  rw [hmp.map_eq, integral_sum_comp_eval hi] at h
+  simpa only [integral_sq_gaussianReal_zero_one, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, mul_one] using h.symm
 
 /-- The mean of the normalized norm of one constraint on an event `B`. -/
 private theorem integrable_and_integral_indicator_mul_sqrt_le (hκ : 0 < κ) (hN : 0 < N)

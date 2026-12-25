@@ -48,7 +48,7 @@ measurable set on which `T ≤ ∑ i, min d ((⟪η i, z⟫² - m²)²)`. If `ex
 `A`, `Q z = ∑ i, ⟪η i, z⟫² - N ‖z‖²`, then, with `a = 1 - β (1 - m²)`,
 `Ḡ A ≤ (β N / 2π * (L a)) ^ (dim E / 2) exp (-β T / 512) ∫_A exp (β Q z / 2)`. -/
 theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
-    ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
+    ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
@@ -63,56 +63,27 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
         (β * Fintype.card ι / (2 * Real.pi) * (L * (1 - β * (1 - m ^ 2)))) ^
             ((finrank ℝ E : ℝ) / 2) * Real.exp (-(β * T / 512)) *
           ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - Fintype.card ι * ‖z‖ ^ 2)) := by
-  obtain ⟨L, hL0, hL⟩ := exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp.{u, v}
+  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_smoothedGibbs_le_mul_setIntegral.{u, v}
   refine ⟨L, hL0, ?_⟩
-  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα T A hA hint
-    hT
+  intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα T A hA hint hT
+  classical
   have hβ0 : 0 < β := by linarith
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
-  set b : ℝ := Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 with hb
-  have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
+  have ha0 : 0 < 1 - β * (1 - m ^ 2) := lt_of_lt_of_le (by positivity)
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
-  set d₀ : ℝ := (finrank ℝ E : ℝ) with hd₀
-  have hint0 := (integrable_exp_and_sum_exp_eq_integral η hβ0 hN (fun _ => h)).1
-  set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
-    β * N * ‖z‖ ^ 2 / 2) with hI
-  have hIpos : 0 < I := integral_exp_pos hint0
-  -- the numerator, by the pointwise bound (4.80)
-  have hpt : ∀ z ∈ A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
-      β * N * ‖z‖ ^ 2 / 2) ≤ Real.exp (N * b) * Real.exp (-(β * T / 512)) *
-        Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := fun z hz => by
-    have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot z
-    have h2 := hT z hz
-    rw [← Real.exp_add, ← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
-    nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ β / 512)]
-  have hnum : ∫ z in A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
-      β * N * ‖z‖ ^ 2 / 2) ≤ Real.exp (N * b) * Real.exp (-(β * T / 512)) *
-        ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by
-    rw [← integral_const_mul]
-    exact setIntegral_mono_on hint0.integrableOn (hint.const_mul _) hA hpt
-  -- the denominator, by (4.71)
-  have hden := hL η hβ0 hN hh hm he hηe hroot le_rfl (a := a) (by
-    have h1 := mul_le_mul_of_nonneg_left hrow2 (mul_nonneg hβ0.le (sub_nonneg.2
-      (pow_le_one₀ hm.le (hroot ▸ (Real.tanh_lt_one _).le) : m ^ 2 ≤ 1)))
-    rw [ha]
-    linarith) hrow4 hα
-  rw [inv_two_pow_mul_sum_exp_eq η hβ0 hN (fun _ => h)] at hden
-  have hpow : Real.exp (N * b) ≤ ((β * N / (2 * Real.pi)) * (L * a)) ^ (d₀ / 2) * I := by
-    have hq : 0 ≤ β * N / (2 * Real.pi) := by positivity
-    have hc : 0 < (L * a) ^ (d₀ / 2) := Real.rpow_pos_of_pos (by positivity) _
-    rw [Real.rpow_neg (by positivity), inv_mul_le_iff₀ hc] at hden
-    rw [Real.mul_rpow hq (by positivity)]
-    exact hden.trans_eq (by ring)
-  rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ0 hN (fun _ => h) hA,
-    div_le_iff₀ hIpos]
-  calc _ ≤ _ := hnum
-    _ ≤ (((β * N / (2 * Real.pi)) * (L * a)) ^ (d₀ / 2) * I) * Real.exp (-(β * T / 512)) *
-          ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le)
-          (integral_nonneg fun z => (Real.exp_pos _).le)
-    _ = _ := by ring
+  have hm2 : 0 ≤ β * (1 - m ^ 2) := mul_nonneg hβ0.le (sub_nonneg.2
+    (pow_le_one₀ hm.le (hroot ▸ (Real.tanh_lt_one _).le)))
+  refine (hL η hβ0 hN hh hm he hηe hroot le_rfl
+    (by linarith [mul_le_mul_of_nonneg_left hrow2 hm2]) hrow4 hα hA).trans ?_
+  rw [mul_assoc, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [← integral_const_mul, ← integral_const_mul]
+  -- the pointwise bound (4.80)
+  refine setIntegral_mono_on ((integrable_exp_and_sum_exp_eq_integral η hβ0 hN
+    (fun _ => h)).1.integrableOn.const_mul _) (hint.const_mul _) hA fun z hz => ?_
+  rw [← Real.exp_add, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  linarith [sum_log_cosh_sub_le_of_root η hβ hh hm hroot z,
+    mul_le_mul_of_nonneg_left (hT z hz) (by positivity : (0 : ℝ) ≤ β / 512)]
 
 /-- **The truncated penalty is uniformly large on `A` (Proposition 4.3.8 with Lemma 4.3.11).**
 Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀` identically one and the other entries
@@ -241,7 +212,6 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   refine ⟨max L₁ 3317760, le_trans (by norm_num) (le_max_right _ _), ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h m hβ hh hm hroot hN hload ξ ρ z₀ hξ0 hξ1 hρ hr A
     hA hAB hAz
-  classical
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef

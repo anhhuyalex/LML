@@ -140,7 +140,7 @@ private theorem exists_penalty_integral_log_le {κ₀ κ₁ α₀ τ ε : ℝ} (
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
   push_cast at hM hcq hcρ
-  obtain ⟨hint, h1⟩ := hN₀ n M κ 0 q₀ ρ₀ (by omega) ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
+  obtain ⟨hint, h1⟩ := hN₀ n M (h := 0) (by omega) rfl ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
     (by simp) hq₀ hqρ hcq hcρ
   simp only [log_integral_exp_neg_hamiltonian_eq hκ0 hud.continuous hu0] at hint h1
   have hint' := (integrable_const_add_iff.1 hint)
