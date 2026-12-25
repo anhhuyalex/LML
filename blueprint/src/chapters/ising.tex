@@ -209,6 +209,23 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   between the basis operators by bilinearity.
 \end{proof}
 
+\begin{theorem}[A pair of fermion modes] \label{thm:ising_fermion_pair}
+  \lean{FermionPair.hamiltonian_smul}
+  \leanok
+  Let $a, b$ create and $a', b'$ annihilate two fermion modes, elements of an algebra satisfying the
+  canonical anticommutation relations, and let $w$ be a state of a module with
+  $a' w = b' w = 0$. Then $h = x(a a' + b b' - 1) + y(a b + b' a')$ preserves the span of $w$ and
+  $a b w$, and
+  \[
+    h\,(c_0 w + c_1 a b w) = (-x c_0 + y c_1)\, w + (y c_0 + x c_1)\, a b w .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  Move the annihilators to the right: $a a' (abw) = bb'(abw) = abw$, $b'a'(abw) = w$,
+  $ab(abw) = 0$, while $aa'$, $bb'$ and $b'a'$ kill $w$.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and

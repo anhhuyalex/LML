@@ -53,6 +53,10 @@ Port order, one commit per step, each step reusing the library where it can.
    transfer matrix.
    The source layer it replaces: spin and Majorana operators on `Finset (Fin n)` (`TransferMatrices/*`). Check first against
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
+Done for step 3: `FermionPair.hamiltonian_smul` (`ForMathlib/Algebra/FermionPair.lean`), the action
+of one pair Hamiltonian, for abstract modes. Left: the momentum modes, the sum of the bonds as a sum
+of pair Hamiltonians, the number-operator weight on pair states, and the product over pairs.
+
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.
 4. Limits and the angular integral (`Onsager/Analysis`, `Main`). Use Stage 0 for the box limit.
