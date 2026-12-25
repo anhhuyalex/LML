@@ -156,7 +156,11 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   activations (needs higher moments); the square root perturbation
   bound (`InnerProductSpace/SqrtSub`) for bounded self-adjoint operators on Hilbert spaces (the proof
   uses an eigenbasis). Kept: the bounded activation theorem, which needs no definiteness.
-* The higher order terms of Appendix D. (The posterior covariance to first order is
+* The higher order terms of Appendix D. Done: the second order term for a bounded tilt of any
+  probability measure (`Gibbs/TiltedSecondOrder`,
+  `abs_integral_tilted_sub_sub_covariance_sub_le`). To do: tilts that are only bounded above (needs
+  sixth moments of the kernel fluctuation), and the order general in `n` through cumulants.
+  (The posterior covariance to first order is
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
 * The kernel formulas for deep linear networks (§8.4 onwards). The temperature limits (8.6), (8.7),
