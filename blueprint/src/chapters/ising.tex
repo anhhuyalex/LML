@@ -75,6 +75,27 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   infinite range, and the spins may be any bounded real variables.
 \end{remark}
 
+\begin{definition}[Nearest-neighbour coupling]
+  \label{def:ising_nearest_neighbour}
+  \lean{TauCeti.LatticeFieldTheory.nearestNeighbourCoupling}
+  \leanok
+  On $\mathbb Z^\iota$, $J_{xy} = K_i$ if $x - y$ or $y - x$ is the $i$-th unit vector, and $0$
+  otherwise.
+\end{definition}
+
+\begin{corollary}[The pressure of the nearest-neighbour model]
+  \label{cor:ising_nearest_neighbour_pressure}
+  \lean{TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_nearestNeighbourCoupling_div}
+  \leanok
+  \uses{thm:ising_pressure_exists, def:ising_nearest_neighbour}
+  For couplings $K_i$ of either sign and a single-site measure of bounded support, the pressure of
+  the nearest-neighbour model exists.
+\end{corollary}
+\begin{proof}
+  \leanok
+  The coupling is translation invariant and joins the origin to finitely many sites.
+\end{proof}
+
 \section{Transfer matrices}
 
 \begin{lemma}[The transfer-matrix identity]
