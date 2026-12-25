@@ -2,13 +2,13 @@
 
 Dec 24, 2026 · @Alex Nguyen
 
-*This file contains the text of the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u as pulled on 24 December 2026, and additions of the same day that are not yet in the doc. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Zdeborova_plan.md`, `Loureiro_plan.md` and `Loureiro_HDR_plan.md`. The papers are in `literature/`, with a list in its README.*
+*Synced on 24 December 2026 with the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u. The full audit list in section 0 of the to-do list, and a few notes of the team, are only in this file. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Deep_linear_networks_plan.md`, `Zdeborova_plan.md`, `ZavatoneVeth_plan.md`, `Loureiro_plan.md` and `Loureiro_HDR_plan.md`. The papers are in `literature/`, with a list in its README.*
 
 ## Summary
 
 Four headline results are formalized: the Parisi formula with ultrametricity (17 December), the Parisi formula for the Ising perceptron (M14, 22 December), replica symmetry of the SK model exactly up to the AT line (M12 and its converse, 23 December), and the Gardner formula on the sphere (M17, 23 December). The evening of 23 December added the first inference results by adaptive interpolation, dense associative memories, propagation of chaos, and the Hopfield free energy with error K/N.
 
-**Since 24 December the review audits come first:** clean-up, duplicates, long proofs and corrections. New mathematics is paused until that list is short. The main results are now written up in the blueprint. After the audits, the next step is to extend the interpolator theorem to its full range. **The headline target stays the replica formula for generalized linear models (M10),** now with its main tools in place and four steps missing. The to-do list below has the details.
+**Since 24 December the review audits come first:** duplicates, long proofs and corrections. They have already cut `SpinGlasses/` by about 35,000 lines. The main results are written up in the blueprint. After the audits come the interpolator theorem in its full range and **the headline target, the replica formula for generalized linear models (M10).** Its main tools are in place, and the same four steps are missing as on 23 December. The day’s new mathematics went to deep linear networks, ridge regression, and two theses: Loureiro’s and Zavatone-Veth’s.
 
 The blueprint holds all of Panchenko's book, Talagrand Volume I chapters 1–7, and chapters of its own for the perceptron formula and the AT line. The research frontier starts from here: GLMs and capacity (Phase 5), the structure of the Parisi measure (Phase 3b), algorithms built on AMP (Phase 4), and the independent tracks of Phases 6–9.
 
@@ -28,19 +28,19 @@ How Panchenko’s methods apply to Talagrand’s other models, and which of thos
 
 ## To-do list
 
-Ordered by value for effort, after dependencies, as of 23 December 2026. Value means what a result teaches and what it unlocks; the ranking is a judgment, not a score. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). M-numbers are the milestones under “Priorities, milestones and risks”. Two plans have their own detailed lists: [M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and [Volume II](https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23).
+Ordered by value for effort, after dependencies, as of 24 December 2026. The numbers are fixed names, so they need not appear in order. Value means what a result teaches and what it unlocks; the ranking is a judgment, not a score. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). M-numbers are the milestones under “Priorities, milestones and risks”. Two plans have their own detailed lists: [M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and [Volume II](https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23).
 
 ### 0. Now: the review audits (24 December)
 
-The audits read the commits of 23 December (up to `f328888e`) in waves. So far they found no headline theorem that is false or that assumes something its source derives. The list with file names and line numbers is in section 3 of the M14/M12 plan and in the two reviews dated 24 December. In order:
+The audits read the commits of 23 December (up to `f328888e`) in waves, and have reached round 29. So far they found no headline theorem that is false or that assumes something its source derives. The list with file names and line numbers is in section 3 of the M14/M12 plan and in the two reviews dated 24 December. By our count, theorems with a proof over 50 lines fell from 1,211 at `f328888e` to 751 at `10815179` (`SpinGlasses/` 719 to 369, `ForMathlib/` 332 to 272, `Optimization/` 160 to 110). In order:
 
 - [x] **Merge the finished clean-up work.** Done 24 December: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results, shorter proofs for the limits of tilted measures, and no proof over 50 lines in the AT-line folder.
 - [x] **Delete the ten older Hopfield files (4,453 lines).** Done 24 December. They proved the replica-symmetric equations with error N^(−1/4). `ReplicaSymmetricRate.lean` and `NoiseEquationsRate.lean` prove them with error K/N under the same hypotheses, and the blueprint entry now points to these. The last commit that contains the files is `f328888e`.
 - [ ] **Repeated proofs.** Four overlap-row proofs for the SK model (about 220 lines) follow from three general lemmas. Three capacity bounds share one lemma. The criterion for a point mass follows from the first-order condition of the Parisi functional, without continuity of the terminal function.
 - [ ] **Similar proofs in the overlap files (about 790 lines less).** Four merges are written and compile: the concentration of the overlap and of the gradient in the Shcherbina–Tirozzi model, and the moments and the classification in the overlap central limit theorem. The files that import them must still be rebuilt.
 - [ ] **Weaker hypotheses.** Remove the redundant hypotheses in the deterministic equivalents of the resolvent and the countability instance in the Hopfield free-energy limit.
-- [ ] **Sharper statements.** State both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) in one theorem. State the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
-- [ ] **One place for notation and hypotheses.** `ℝ^n` is declared again in 45 files. The three hypotheses on the Hopfield patterns are repeated 123 times in 39 files; try one structure on one file first, before step 14.
+- [ ] **Sharper statements.** *Done: both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) are in one theorem.* Left: state the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
+- [ ] **One place for notation and hypotheses.** *Done: the notation of the disorder and of `ℝ^n` (`DisorderNotation.lean`).* Left: the three hypotheses on the Hopfield patterns are repeated 123 times in 39 files; try one structure on one file first, before step 14.
 - [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines. The longest are in `ReplicaSymmetricIncrement.lean`: eleven proofs, up to 472 lines.
 - [ ] **`Optimization/`.** Remove fifteen exact duplicates. *The false statements in `Depth/` and `Approximation/` are corrected (24 December); `Depth/` has no sorries.*
 - [ ] **Second reader** for random activations and for the theorems of the evening of 23 December.
@@ -52,8 +52,9 @@ The audits read the commits of 23 December (up to `f328888e`) in waves. So far t
   - [x] The AT line is exact for the SK model with independent fields of any common law with finite mean (`sec:at:main-results`). Known before: constant fields (Lopatto) and centred Gaussian fields (Chen). New, as far as we know: general laws, and the inequality for large fields that can be averaged over the law. The method and the inequality for small fields are known (`rem:at:novelty`)
   - [x] Capacity bounds checked by Lean’s kernel (`sec:pp:main-capacity`). Shmalo’s 2026 preprints have sharper values, and the variational bound is known (Fu and Sohn). New, as far as we know: the formal proof and the short certificate (`rem:pp:certified-novelty`)
   - [x] The machine-checked Parisi and Gardner formulas, with the errata (`sec:sg:main-formulas`)
-- [ ] **2. Interpolators from density 1 up to the critical density (S–M).** The hard part is done: the max–min formula for soft constraints holds for all loads below 2, with a different penalty for each constraint. Left: pass to hard constraints and to the sphere, as was done below density 1. It would also settle Gardner’s formula for negative thresholds.
 - [x] **3. Rates of ridge regression under power-law spectra (S).** Done 24 December, for kernel and random-features ridge regression (`RidgeRates.lean`, `RidgeRatesAsymptotic.lean`; Theorems 2.3.1 and 2.3.2 of Loureiro’s notes). The spectrum and the target follow exact power laws. The theorems give the orders of the deterministic bias and variance, not of the random risk. For random features they need 2d₁ ≤ max(n, p), which excludes the interpolation peak; at p = n with ℓ > α the variance is proved to tend to infinity. Left: spectra that are only comparable to a power law, and rates in the logarithmic cases r = 1 and r = 1/2 (r = 1/2 only for random features).
+- [ ] **2. Interpolators from density 1 up to the critical density (S–M).** The hard part is done: the max–min formula for soft constraints holds for all loads below 2, with a different penalty for each constraint. Left: pass to hard constraints and to the sphere, as was done below density 1. It would also settle Gardner’s formula for negative thresholds.
+- [ ] **15. Depth and training time in deep linear networks: the balanced flow (M9, now M).** Moved up. The `DeepLinear/` sorries are gone, and the first step is a clean theorem about ordinary differential equations. It would already show that the exponent of the loss depends on the depth for difficult tasks, as [Watanabe, Karakida and Teramae](https://arxiv.org/abs/2610.35514) claim. We know of no formal proof. See `Deep_linear_networks_plan.md`, direction 5.
 
 ### 2. The headline: the GLM replica formula (M10, now M–L)
 
@@ -67,16 +68,19 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 
 ### 3. Moderate return
 
+- [ ] **18. State evolution for multi-index models (S–M).** Lemma 4.1.1 of Loureiro’s thesis. Rectangular AMP with matrix iterates, self-tuned parameters and the teacher as a column are proved. Left: put in the denoisers of the model, and read off the overlaps. Together with the replica formula (steps 4–8) it would help show when AMP reaches the optimal error.
+- [ ] **19. Convex empirical risk minimization (M).** The convex Gaussian minimax theorem is proved, with the localization of the minimizers. Next: the min–max form of the risk and its scalar reduction, for Theorems 2.5.1 and 2.5.2 of Loureiro’s thesis. It is the usual route to max-margin classifiers and logistic regression.
 - [ ] **9. The Parisi measure of SK, next results (M).** The first-order condition is proved, with first facts about the support. Next: the ground-state formula, and the [October preprint](https://arxiv.org/abs/2610.00127) on the support in a field.
 - [ ] **10. Mean-field limit of two-layer networks (Phase 8b, M).** Propagation of chaos is proved for Lipschitz interactions. A training dynamics that satisfies the hypothesis would link it to the network chapters.
 - [ ] **11. Audit the Ising results in Atlas and contribute them to Tau Ceti (M13, S–M).** No prerequisites.
 
 ### 4. Large or uncertain
 
+- [ ] **20. The Ising perceptron with a teacher (L).** The minimal training loss with random labels is proved, for losses that need not be convex. For labels from a teacher, the free energy is reduced to a fixed overlap with the teacher. Left: the limit at a fixed overlap, where both bounds of M14 have to be redone.
 - [ ] **12. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure, its first-order condition, and AMP for Lipschitz denoisers with memory. Left: the zero-temperature functional, and regularity of the Parisi PDE.
 - [ ] **13. Full replica symmetry breaking (M16, L–XL).** After step 9. It shares the Parisi PDE with step 12.
 - [ ] **14. The larger Hopfield region (L).** Step 12c of the Volume II plan. Only large β is new.
-- [ ] **15. The deep-linear depth theorem, or Paquette et al. (M9, L).** The `DeepLinear/` files are free of sorries since 24 December, so the first can start. The plan for the deep linear networks, with what is known and what may be new, is in `Deep_linear_networks_plan.md`.
+- [ ] **21. The rest of M9 (L).** After step 15: small random initialization in the depth theorem. Or the phase diagram of Paquette et al.
 - [ ] **16. Rigorous DMFT for SGD (M11, XL).**
 - [ ] **17. The exact half-space capacity (XL, uncertain).** The numerical test passed on 23 December, so this route is still open. The constant path beats every path with two values that the test covers, for margins −0.5, 0, 0.5 and 1 up to the predicted capacity. A proof still needs an argument for concave activations, which nobody has.
 
@@ -87,22 +91,28 @@ These are smaller than the steps above, or wait for a user of the result. Each n
 - [ ] **Random fields.** All even moments, the rate and the central limit theorem of the overlap for α < 1; so far they are proved for constant fields (M14/M12 plan).
 - [ ] **Parisi formula with a field.** Guerra’s bound with a field is proved for every N. The lower bound is open (M14/M12 plan, 12.B1).
 - [ ] **AT condition at every solution.** Is it sufficient for the Ising perceptron? Numerically it is not; the proved counterexample is for the best constant path (M14/M12 plan, step 9).
-- [ ] **Perceptron with labels, and overlap gaps** (M14/M12 plan, steps 11 and 12).
+- [ ] **Overlap gaps** of the perceptron (M14/M12 plan, step 12). Labels are step 20 above.
 - [ ] **Two Parisi formulas for spherical spins.** Random activations and large deviations are proved for ±1 spins only (M14/M12 plan, steps 7 and 8).
 - [ ] **Hopfield boundary cases.** The limits of the overlaps at h = 0, and the boundary β(1 + √α) = 1 (Volume II plan, steps 3 and 10).
 - [ ] **Negative thresholds on the sphere** from density 1 up to the critical density (Volume II plan, step 17). It should follow from step 2.
 - [ ] **Rate of the cube formula.** The rate L/N in (9.103), the exponential inequality (9.107), and uniqueness for the equations (9.106) (Volume II plan, step 11).
-- [ ] **One attention step returns every stored pattern.** A short corollary of `norm_attentionUpdate_sub_le`, found by the audit.
+- [ ] **One attention step returns every stored pattern.** A short corollary of `norm_attentionUpdate_sub_le`, found by the audit. Then the converse for signs above α = (log 2)/2 (Volume II plan, step 21).
 - [ ] **Loureiro’s notes.** A likelihood that is not bounded in (D.14) and (D.15) (both Loureiro plans).
 
 ### 6. Upkeep, in slack time
 
-- [ ] Work through the list of duplicates and long proofs in the repository copy of the M14/M12 plan.
+- [ ] Remove the `gibbs-measure/` submodule, which Tau Ceti replaces.
+- [ ] Clear the 34 sorries left in `Optimization/`: 16 in `Renormalization/`, 17 in `Approximation/`, 1 in `NTK/`.
 - [x] Clear the 15 `DeepLinear/` sorries (24 Dec).
 - [x] Refresh the stale remarks `rem:sg-tal:diluted-status` and `rem:inference-zk:status` (24 Dec).
 
 ### Finished since 17 December
 
+- [x] The write-up of the main results in the blueprint (step 1; 24 Dec)
+- [x] Rates of kernel and random-features ridge regression (step 3; 24 Dec)
+- [x] Deep linear networks: exact law of the output, and the limits in width and depth (24 Dec)
+- [x] The convex Gaussian minimax theorem (24 Dec)
+- [x] Talagrand’s Theorem 8.4.1: the constant must depend on ε (24 Dec)
 - [x] The Parisi formula and ultrametricity (M2, M4, M8; 17 Dec), and the formula almost surely (23 Dec)
 - [x] The Ising perceptron formula (M14; 22 Dec), and nine of its twelve extensions (23 Dec)
 - [x] The SK model is replica symmetric exactly up to the AT line, also for random fields (M12, Toninelli’s converse, M15; 23 Dec)
@@ -115,35 +125,33 @@ These are smaller than the steps above, or wait for a user of the result. Each n
 - [x] The random energy model, and dense associative memories (M5; 23 Dec)
 - [x] Propagation of chaos, and clustering of attention from a hemisphere (M6; 23 Dec)
 - [x] The axiom check in CI (23 Dec)
-- [x] Counterexample to a constant that is independent of ε in Talagrand’s Theorem 8.4.1 (24 Dec)
-- [x] The four main results written up in the blueprint, and the cited papers collected in `docs/literature` (24 Dec)
 
-## Where the blueprint stands (23 December 2026)
+## Where the blueprint stands (24 December 2026)
 
-As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass blueprint covers:
+As of commit `10815179` (24 December 2026, 12:34 Vancouver time), the spin-glass blueprint covers:
 
-- Panchenko’s whole book (ch. 1–4 and Appendix A.1), now with the uniqueness and the first-order condition of the Parisi measure;
+- Panchenko’s whole book (ch. 1–4 and Appendix A.1), with the uniqueness and the first-order condition of the Parisi measure;
 - Talagrand Vol I ch. 1–7, with the main results of Volume II ch. 8–10 added to the chapters on the Shcherbina–Tirozzi and Hopfield models;
-- the Ising perceptron, M14 and its extensions (258 statements, all formalized);
+- the Ising perceptron, M14 and its extensions (260 statements, all formalized);
 - the AT line of the SK model, M12 and its converse (48 statements, all formalized);
-- Krzakala–Zdeborová ch. 1–18, in their rigorous parts (315 of 317 statements); heuristic steps are remarked, not formalized;
-- new chapters on interacting particle systems (24 statements), ridge regression equivalents (17), and two sets of notes by Loureiro (17 and 8), all formalized.
+- Krzakala–Zdeborová ch. 1–18, in their rigorous parts (316 of 318 statements); heuristic steps are remarked, not formalized;
+- chapters on interacting particle systems (24 statements), ridge regression equivalents (18), Loureiro’s notes (17) and thesis (41), and a new one on Zavatone-Veth’s thesis (76), all formalized. The statements are the rigorous parts; the open theorems of the theses are listed in remarks.
 
-`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 34 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
+`SpinGlasses/` (990 files, about 275,000 lines) and `ForMathlib/` (1,511 files, about 293,000 lines) contain no sorries. The remaining 34 sorries in `LeanMachineLearning/` (2,768 files, about 661,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
 
 | Blueprint chapter | Content | Source | Status, 23 Dec 2026 |
 | --- | --- | --- | --- |
 | Panchenko | SK and mixed p-spin, Guerra–Toninelli, Aizenman–Sims–Starr, Dovbysh–Sudakov; Poisson–Dirichlet, Ruelle cascades, Parisi recursion, Bolthausen–Sznitman, cascade Ghirlanda–Guerra | Panchenko ch. 1–4 and Appendix A.1 | Done: all 312 statements of the book (335 blueprint statements in all, 330 with Lean; the other five are informal definitions), including the Parisi formula (Thm 3.1) for mixed p-spin models with all p ≥ 1, its differentiability, generic models, universality in the disorder (§3.8) and the structure of spin distributions (ch. 4). The three former gaps (the a\_N → 1 limit, Lemma 1.7 for a random measure, X\_l integrability) are closed, the book-form items (2.59)–(2.60) and Thm 2.11 are in, and §§2.4–2.5 prove positivity, ultrametricity (Thm 2.14), uniqueness (Thm 2.13) and existence (Thm 2.17) for random measures satisfying the Ghirlanda–Guerra identities. Added 17 Dec: the Parisi recursion with weight 0 (`WeightedGaussianRecursion.lean`), its first and terminal variations, comparison in the weights, and the Ghirlanda–Guerra identities at one parameter (`ContactPointPerturbation.lean`) |
-| Talagrand ch. 1 | SK at high temperature, including vector spins, AT line, TAP equation with Onsager term | Talagrand Vol I ch. 1 | Done except unconditional §1.13 moment limits and part of §1.14 (417 of 420 statements). The case h = 0 of §1.9 (M15) was closed on 23 Dec with the Parisi formula: for β² > 1 the overlap stays away from every centre, uniformly in N (`SKZeroFieldOverlap.lean`) |
+| Talagrand ch. 1 | SK at high temperature, including vector spins, AT line, TAP equation with Onsager term | Talagrand Vol I ch. 1 | Done except unconditional §1.13 moment limits and part of §1.14 (416 of 419 statements). The case h = 0 of §1.9 (M15) was closed on 23 Dec with the Parisi formula: for β² > 1 the overlap stays away from every centre, uniformly in N (`SKZeroFieldOverlap.lean`) |
 | Talagrand ch. 2 | Gaussian binary perceptron | Talagrand Vol I ch. 2 | Done |
-| Talagrand ch. 3 | Shcherbina–Tirozzi model | Talagrand Vol I ch. 3 | Done; only Research Problem 3.2.13, open in the book, is left. Added 23 Dec, from Volume II ch. 8: hard constraints, the Gardner formula on the sphere for sub-Gaussian entries, emptiness above the critical density, thresholds of any sign at density below 1, and the max–min formula for soft constraints at every load below 2 (235 statements) |
-| Talagrand ch. 4 | Curie–Weiss, Hubbard–Stratonovich, Bovier–Gayrard localization, replica-symmetric equations | Talagrand Vol I ch. 4 | Done in the replica-symmetric regime (§§4.1–4.6). Added 23 Dec, from Volume II ch. 10: overlaps and free energy with error K/N at small load, and the annealed value at high temperature (189 of 191 statements) |
+| Talagrand ch. 3 | Shcherbina–Tirozzi model | Talagrand Vol I ch. 3 | Done; only Research Problem 3.2.13, open in the book, is left. Added 23 Dec, from Volume II ch. 8: hard constraints, the Gardner formula on the sphere for sub-Gaussian entries, emptiness above the critical density, thresholds of any sign at density below 1, and the max–min formula for soft constraints at every load below 2. Added 24 Dec: the constant in Theorem 8.4.1 must depend on ε (237 statements) |
+| Talagrand ch. 4 | Curie–Weiss, Hubbard–Stratonovich, Bovier–Gayrard localization, replica-symmetric equations | Talagrand Vol I ch. 4 | Done in the replica-symmetric regime (§§4.1–4.6). Added 23 Dec, from Volume II ch. 10: overlaps and free energy with error K/N at small load, and the annealed value at high temperature (172 of 174 statements, after the older route with error N^(−1/4) was deleted) |
 | Talagrand ch. 5 | V-statistics model, on a smart-path engine generalized to any field energy | Talagrand Vol I ch. 5 | Done: all 123 blueprint statements formalized, including the variational formulas added on 12–14 Dec; the nine headline theorems pass an axiom audit. Left: optional exercises (5.3.1, 5.3.4, 5.4.1, 5.5.7, 5.5.9) and Research Problem 5.5.5, open in the book |
 | Talagrand ch. 6 | Diluted SK model | Talagrand Vol I ch. 6 | Nearly done: 199 of 202 statements formalized, §§6.1–6.7 included (functional order parameter, replica-symmetric solution, Franz–Leone bound, continuous spins, concave Hamiltonians). Left: Lemma 6.4.3, Proposition 6.4.4 and the book’s form of the Franz–Leone bound; γ = 0 and p = 1 boundary cases of Thms 6.4.13, 6.7.9, 6.7.13; Exercise 6.5.2 in distributional form; the book's K/N rate in 6.4.8–6.4.9 (proved at N^(−1/2)); K-SAT appears only as a mark-law example |
 | Talagrand ch. 7 | Random assignment problem: cavity ratios, uniform-cost weights, quadratic transportation cost | Talagrand Vol I ch. 7 | Done: all 81 statements, including the main Thm 7.1.2 (also with the Poisson formulas), a machine-checked refutation of the printed (7.13), and a corrected Thm 7.1.4 for small β (see Errata) |
-| Ising perceptron (M14) | Variational formula of the Ising perceptron: step-path recursions, the entropy S, monotone paths, the fresh-pattern limit, synchronization | OpenAI 2026 (Ising perceptron); M14 | Done (22 Dec), with nine of twelve extensions (23 Dec); all 258 statements formalized. The mean free energy converges to the variational value for every measurable f of linear growth and every α ≥ 0. Extensions: random activations, hard constraints with a sharp threshold, no solutions above density 0.8331 for the half-space, large deviations, Gardner’s formula at small density, and a test that decides replica symmetry for convex f. The AT condition does not decide it, even at the best constant path. A second reader found no false statement in the extensions except random activations, which nobody has read yet. Left: concave f |
+| Ising perceptron (M14) | Variational formula of the Ising perceptron: step-path recursions, the entropy S, monotone paths, the fresh-pattern limit, synchronization | OpenAI 2026 (Ising perceptron); M14 | Done (22 Dec), with nine of twelve extensions (23 Dec); all 260 statements formalized. The mean free energy converges to the variational value for every measurable f of linear growth and every α ≥ 0. Extensions: random activations, hard constraints with a sharp threshold, no solutions above density 0.8331 for the half-space, large deviations, Gardner’s formula at small density, and a test that decides replica symmetry for convex f. The AT condition does not decide it, even at the best constant path. A second reader found no false statement in the extensions except random activations, which it did not cover. Added 24 Dec: the minimal training loss with random labels. Left: concave f |
 | AT line (M12) | Replica symmetry of the SK model up to the de Almeida–Thouless line: two-replica Guerra bound, coercivity, exponential concentration and second moments of the overlap | Kusuoka–Nakajima 2026; Lopatto 2026 | Done (23 Dec); all 48 statements formalized. For all real β and h, the free energy tends to the replica-symmetric value exactly when α ≤ 1. The same holds for independent random fields of any law with a finite mean. For constant h ≠ 0 and α < 1 there are also the O(1/N) rate, all even moments, and the central limit theorem of the overlap. Left: Lopatto’s own proof through the Parisi measure |
-| Krzakala–Zdeborová | Statistical physics of inference: Curie–Weiss, random field Ising, random matrices, BP and Bethe free entropy, graph colouring, Bayes-optimal denoising, the spike model, AMP | Krzakala–Zdeborová lecture notes | 261 of 263 statements for ch. 1–9 and all 54 for ch. 10–18 (23 Dec). Newest: the free entropy and mutual information of the spiked Wishart model by adaptive interpolation, AMP for Lipschitz denoisers, matrix-valued AMP, and the first steps towards generalized linear models. Earlier: the random energy model, the spike-Wigner free entropy and overlap, joint and rectangular AMP, I-MMSE |
+| Krzakala–Zdeborová | Statistical physics of inference: Curie–Weiss, random field Ising, random matrices, BP and Bethe free entropy, graph colouring, Bayes-optimal denoising, the spike model, AMP | Krzakala–Zdeborová lecture notes | 262 of 264 statements for ch. 1–9 and all 54 for ch. 10–18 (23 Dec). Newest: the free entropy and mutual information of the spiked Wishart model by adaptive interpolation, AMP for Lipschitz denoisers, matrix-valued AMP, and the first steps towards generalized linear models. Earlier: the random energy model, the spike-Wigner free entropy and overlap, joint and rectangular AMP, I-MMSE |
 | Submodule | Lattice Gibbs specifications (`gibbs-measure`) | — | Added 4–5 Dec; superseded by TauCeti’s Gibbs measures, to be removed |
 
 **Change since 22 December.** 23 commits (`ab56f887` to `dfb33397`, not counting merges) finished two headline targets and one library.
@@ -183,14 +191,20 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - **Learning theory.** Deterministic equivalents of sample covariance resolvents, random-features ridge regression, and a Rademacher generalization bound.
 - **Checks.** An axiom check of the headline theorems in CI, and a second reading that found no false statement. One counterexample proved less than its text said, and is now proved in full.
 
-**On 24 December.**
+**On 24 December** (`f328888e` to `10815179`, about 140 commits).
 
-- **Write-up.** Sections on the main results in the chapters on the perceptron, the AT line and Panchenko’s book.
-- **Volume II.** The constant K in Theorem 8.4.1 must depend on ε. The mean volume is exactly P(z ≥ τ)^M, and the Gardner formula is strictly smaller than α log P(z ≥ τ) (`Gardner/SphereMeanVolume.lean`).
-- **Ridge regression.** The rates of the deterministic bias and variance under power-law spectra (step 3), and the low signal-to-noise expansion of the Gaussian channel (`LowSNR.lean`).
+- **Audits.** Repeated proofs are replaced by general lemmas.
+- **Perceptron.** The minimal training loss of the Ising perceptron with random labels, for losses that need not be convex. Labels from a teacher are reduced to a fixed overlap.
+- **Volume II.** The constant in Theorem 8.4.1 must depend on ε.
+- **Deep linear networks.** The exact law of the output on one input at every width and depth, the log-normal limit when depth and width grow together, and exact moments of the kernels. At fixed width and critical weight variance the moments diverge with the depth, while the output itself collapses to zero.
+- **Ridge regression.** Rates under power-law spectra, and the bias and variance for a general covariance.
+- **Gaussian comparison.** The convex Gaussian minimax theorem, with the localization of the minimizers.
+- **AMP.** Rectangular iterations with matrix iterates, and self-tuned parameters.
+- **Multi-index models.** The weak recovery threshold of state evolution, and the first gradient step.
+- **Zavatone-Veth’s thesis.** A new chapter: exact priors, finite-width corrections, metrics of wide networks, sampling. Several printed formulas needed a correction.
 - **Tau Ceti.** LML is pinned to the daily tag `main-2026-12-23`. Three LML lemmas that Tau Ceti now has are deleted.
-- **Folders.** `Probability/Distributions/Gaussian`, `Probability/Moments` and `MeasureTheory/Integral` in `ForMathlib/` are split into subfolders (330 files). `scripts/folder_split/moves.tsv` lists the old and new module names. A branch with its own new files merges `main` and then runs `python3 scripts/folder_split/apply_moves.py . --names-only`.
 - **`Optimization/`.** Theorem 7.6 and Lemma 7.3 of Telgarsky are proved in full, and two ridge limits have weaker hypotheses.
+- **Folders.** `Probability/Distributions/Gaussian`, `Probability/Moments` and `MeasureTheory/Integral` in `ForMathlib/` are split into subfolders (330 files). `scripts/folder_split/moves.tsv` lists the old and new module names. A branch with its own new files merges `main` and then runs `python3 scripts/folder_split/apply_moves.py . --names-only`.
 - **Literature.** More than 70 papers added to `docs/literature`.
 
 **What these theorems do not cover yet:**
@@ -227,7 +241,7 @@ flowchart TD
   P3["<b>Phase 3: after 2011</b><br/>First-order condition done; next: ground state, FRSB"]
   P4["<b>Phase 4: algorithms</b><br/>Lipschitz AMP done; next: Montanari, overlap gap"]
   P5["<b>Phase 5: neural networks</b><br/>Spiked Wishart done; next: GLM formula, learning"]
-  P6["<b>Phase 6: scaling laws</b><br/>Ridge equivalents and rates done; next: deep linear"]
+  P6["<b>Phase 6: scaling laws</b><br/>Ridge rates done; next: depth theorem for linear networks"]
   P7["<b>Phase 7: generative</b><br/>REM free energy done; next: kernel density, diffusion"]
   P8["<b>Phase 8: mean field</b><br/>Chaos, clustering done; next: two-layer networks, DMFT"]
   P9["<b>Phase 9: classical Ising</b><br/>Curie–Weiss, 1D transfer matrix, Peierls, Onsager, Yang"]
@@ -277,7 +291,7 @@ Goal: a Lean statement and proof of the Parisi formula for mixed p-spin models, 
 
 | Chapter (blueprint ch.) | Status, 16 Dec | What remains | Priority now |
 | --- | --- | --- | --- |
-| 1, SK at high temperature (23) | Done except §1.13 and part of §1.14 (§1.9 at h = 0 was closed on 23 Dec with the Parisi formula, M15) | Unconditional moment limits in §1.13 | Low |
+| 1, SK at high temperature (23) | Done except §1.13 and part of §1.14 (§1.9 at h = 0 was closed on 23 Dec, M15) | Props 1.9.5, 1.9.7 and Thm 1.9.6 at h = 0, where the book's proof fails (see Errata); unconditional moment limits in §1.13 | Low by Volume I methods: at h = 0 the claim needs Parisi theory (Phase 1b or 3b) |
 | 3, Shcherbina–Tirozzi (25) | Done | Research Problem 3.2.13 (open in the book) | — |
 | 4, Hopfield model (26) | Done in the replica-symmetric regime (137 of 139) | A tail bound and a weighted binomial log-sum limit; beyond replica symmetry, see Phase 5b | Low |
 | 5, V-statistics model (27) | Done (117 statements) | Optional exercises; Research Problem 5.5.5 (open in the book) | — |
@@ -360,7 +374,7 @@ Start with the Hamilton–Jacobi track (3a), because its book is self-contained 
 
 Approximate message passing (AMP) now has joint state evolution across iterations, and a version for rectangular matrices. It is reused by Montanari’s algorithm, by sampling, by the Ising-perceptron proofs and by Bayes-optimal learning. Overlap-gap hardness comes second and depends on Phase 1.
 
-**Status (23 Dec).** AMP is proved for the spiked Gaussian matrix at any finite set of times, with memory, side information, blocks and matrix-valued iterates, and for the spiked rectangular matrix. Denoisers only need to be Lipschitz, and tests may grow quadratically. The signal is still bounded. The rest of the phase has not started. For Montanari’s algorithm, state full replica symmetry breaking as a hypothesis.
+**Status (24 Dec).** AMP is proved for the spiked Gaussian matrix at any finite set of times, with memory, side information, blocks and matrix-valued iterates, and for the spiked rectangular matrix, now also with matrix iterates. Denoisers only need to be Lipschitz, tests may grow quadratically, and the parameters of the denoisers may be tuned from the run itself. The signal is still bounded. The rest of the phase has not started. For Montanari’s algorithm, state full replica symmetry breaking as a hypothesis.
 
 **TauCeti (9 Dec).** AMP is not in TauCeti. Its singular-covariance Gaussian tools help with the Gaussian conditioning step, and its Tweedie and denoising results help 4.5 stochastic localization.
 
@@ -400,7 +414,7 @@ The highest-value target here is the adaptive interpolation proof for generalize
 | Symmetric binary perceptron overlap gap | Gamarnik, Kızıldağ, Perkins & Xu, FOCS 2022 | A | L | Phase 4 OGP |
 | Bayes-optimal extensive-width network | Maillard, Troiani, Martin, Krzakala & Zdeborová, NeurIPS 2024 | B | XL | Free probability and rank-extensive matrix denoising |
 
-**Where the capacity stands.** Ding–Sun and Huang prove the Krauth–Mézard value under numerical conditions. A July 2026 preprint verifies those conditions by interval arithmetic, and calls itself a proof claim that has not been reproduced. LML now proves the upper bound 0.8331 by another route, checked by Lean’s kernel. The lower bound in Lean is open: either Ding–Sun’s second moment, or replica symmetry for the half-space up to that density. A necessary condition for the second passed a numerical test on 23 December, but nobody has an argument for the proof.
+**Where the capacity stands.** Ding–Sun and Huang prove the Krauth–Mézard value under numerical conditions. A July 2026 preprint verifies those conditions by interval arithmetic, and calls itself a proof claim that has not been reproduced. LML proves the upper bound 0.8331, checked by Lean’s kernel, by evaluating a known variational bound (Fu and Sohn) at one path. Stojnic obtains 0.8330786 from a related comparison method, under assumptions and by numerical evaluation. The lower bound in Lean is open: either Ding–Sun’s second moment, or replica symmetry for the half-space up to that density. A necessary condition for the second passed a numerical test on 23 December, but nobody has an argument for the proof.
 
 **Learning-theory side** (Tier A, effort S–M). Status on 16 Dec: neither LML nor Mathlib has Rademacher complexity, contraction or McDiarmid. TauCeti has empirical Rademacher complexity with the (signed) contraction lemma, Massart’s lemma, McDiarmid, Talagrand's convex-distance inequality for bounded coordinates, and PAC-Bayes bounds; LML has the convex-distance inequality for finite alphabets. Update of 23 December: symmetrization and the Rademacher generalization bound are in LML, for countable classes. The list as of 16 December, all fitting blueprint ch. 4 (concentration): import TauCeti’s Rademacher and McDiarmid files; port from Atlas, or prove, symmetrization for suprema and the standard generalization bound (risk ≤ empirical risk + 2·Rademacher complexity + a McDiarmid term); add the absolute-value Ledoux–Talagrand form if a later chapter needs it; Bousquet’s inequality for finite classes is now in TauCeti (see the infrastructure table).
 
@@ -439,14 +453,14 @@ These notes now play the role for Phases 4–5 that Panchenko’s book played fo
 
 Most of this literature is Tier C, so the plan is to formalize the rigorous anchors and state the rest as definitions and conjectures. Paquette et al. and the dimension-free deterministic equivalents of Misiakiewicz and coauthors are the main Tier A targets; a deep-linear-network theorem can settle a live 2026 disagreement. This phase depends only on the existing ML chapters, not on Phases 1–5, so it can start any time.
 
-**Status (23 Dec).** The first anchor is in. LML proves the deterministic equivalent of a sample covariance resolvent, for independent samples with general covariance, and its derivative, with explicit error bounds. It also has the ridge and random-features equations with their limits, and the optimal exponents of a bias–variance rate. The orders of the deterministic bias and variance under power-law spectra followed on 24 December. The dimension-free equivalents below are stronger and still open.
+**Status (23 Dec).** The first anchor is in. LML proves the deterministic equivalent of a sample covariance resolvent, for independent samples with general covariance, and its derivative, with explicit error bounds. It also has the ridge and random-features equations with their limits, and the optimal exponents of a bias–variance rate. The orders of the deterministic bias and variance under power-law spectra followed on 24 December, and the equivalents with two resolvents for a general covariance. The dimension-free equivalents below are stronger and still open.
 
 **TauCeti (9 Dec).** LML now proves Wigner’s semicircle law and Marchenko–Pastur universality itself (16 Dec): entries need only bounded fourth moments, not a common law, with L¹ error of order N^(−1/2). Stieltjes inversion, a cavity estimate for resolvents and a Wishart log-determinant are also in. The next random-matrix step is deterministic equivalents for structured covariances, in the dimension-free form of D1 below; TauCeti’s free probability and Dyson Brownian motion remain available.
 
 **Rigorous anchors (Tier A)**
 
 1. **Compute-optimal phase diagram for power-law random features** (Paquette, Paquette, Xiao & Pennington, NeurIPS 2024). The scaling exponents come with mathematical proof. Builds on ch. 19 (random-feature regression). Effort L.
-2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, which are free of sorries since 24 December. Effort M for the balanced flow, L for random initialization. A Lean proof would settle the new theorem in its own setting. It would not refute the earlier paper, because the authors themselves call the two settings not directly comparable. See `Deep_linear_networks_plan.md`, direction 5.
+2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, which are free of sorries since 24 December. Effort M for the balanced flow, L for random initialization. A Lean proof would settle the new theorem in its own setting. It would not refute the earlier paper, because the authors call the two settings not directly comparable.
 3. **Effective dynamics of SGD in high dimension** (Ben Arous, Gheissari & Jagannath, NeurIPS 2022). Rigorous limit theorems for summary statistics; stochastic-approximation tools. Effort L.
 4. **Mean-field limit of two-layer networks** (Mei, Montanari & Nguyen, PNAS 2018). Extends ch. 18. Effort L; needs Wasserstein-space PDE (shared with Phase 3a).
 5. **In-context learning by linear attention** (Lu, Letey, Zavatone-Veth, Maiti & Pehlevan, PNAS 2025). Sharp asymptotics; check which statements are proved before starting. Its 2026 extensions to nonlinear teachers and to classification are listed below the Misiakiewicz items. Effort L; needs random-matrix tools.
@@ -665,9 +679,9 @@ LML depends on Tau Ceti directly, pinned to a tag. Spin-glass theorems, verifica
 
 ## Priorities, milestones and risks
 
-Phase 1, M5–M7, M12, M14, M15 and M17 are done. **Recommended headline: the GLM replica formula (M10).** It is the main step from spin glasses to learning theory, and it has shrunk: adaptive interpolation, its hardest tool, is proved and already used twice. **The alternative is Phase 3b,** where the first-order condition for the Parisi measure puts the ground-state formula in reach. Independent tracks: rates of ridge regression (Phase 6), mean-field limits of two-layer networks (Phase 8b), and Montanari’s algorithm (M18).
+Phase 1, M5–M7, M12, M14, M15 and M17 are done. **Recommended headline: the GLM replica formula (M10).** It is the main step from spin glasses to learning theory. Adaptive interpolation, its hardest tool, is proved and already used twice. **The alternative is Phase 3b,** where the first-order condition for the Parisi measure puts the ground-state formula in reach. Independent tracks: training time of deep linear networks (Phase 6), convex risk minimization, mean-field limits of two-layer networks (Phase 8b), and Montanari’s algorithm (M18).
 
-**One caution.** The review caught up with the afternoon of 23 December and found no false statement, but one theorem proved less than its text said. Another evening of theorems has landed since. Keep the rule: a result is finished when it is on the axiom list and has a recorded reader.
+**One caution.** The headline did not move on 24 December: we found no commit on the four missing steps of the GLM formula, or on interpolators above density 1. The new results of the day are many and mostly known on paper. Stating the GLM theorem in Lean (step 4) is small and would give the tools of the last two days a common target.
 
 **Code conventions apply to every phase.** Work follows `docs/portkey_autoformalization_prompt.md`.
 
@@ -704,7 +718,7 @@ The [M12/M14 plan](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) works thes
 6. **M6. Quantitative propagation of chaos and transformer clustering** (Phase 8a, 8c). **Done 23 Dec** for Lipschitz interactions without noise, and for self-attention started in an open hemisphere. Left: noise, and other starting points.
 7. **M7.** AMP state evolution (Phase 4.1). **Done 23 Dec** for Lipschitz denoisers and bounded signals: joint laws at finitely many times, side information, memory, matrix-valued iterates, rectangular matrices, and the Bayes-optimal case.
 8. **M8. Parisi formula** (Phase 1b.5), with every ledger hypothesis it depends on discharged, its statement reviewed, and a clean CI axiom audit. Keystone. Formula done 17 Dec (Thm 3.1, all p ≥ 1, odd and even); review and audit still to do.
-9. **M9. Paquette et al. phase diagram, or the deep-linear depth theorem** (Phase 6), on LML’s own Marchenko–Pastur and resolvent results. The `DeepLinear/` files are free of sorries since 24 December.
+9. **M9. The deep-linear depth theorem, or the Paquette et al. phase diagram** (Phase 6). **Can start:** the `DeepLinear/` files are free of sorries since 24 December. First the balanced flow (step 15), then small random initialization (step 21).
 10. **M10.** GLM replica formula (Phase 5). **Headline target, under way.** Done 23 Dec: adaptive interpolation, the spiked Wishart model, the output channel, and overlap concentration for a random design. Four steps are missing; see the to-do list. Effort M–L.
 11. **M11.** Rigorous DMFT for SGD (Phase 8d). Built on M7, whose joint law across iterations is now in LML.
 12. **M12.** Lopatto's AT-line theorem. **Done 23 Dec**, for all real β and h with α ≤ 1, by Kusuoka–Nakajima’s route, with the O(1/N) rate and the central limit theorem of the overlap for h ≠ 0 and α < 1. Toninelli’s converse is done too, and the exact line for random fields. Lopatto’s own proof moves to M16.
@@ -729,7 +743,8 @@ Completed since 3 December: Curie–Weiss (old M3, first half), Talagrand ch. 3,
 | Panchenko Theorem A.2 (Appendix A.1) | Cut-norm compactness for functions σ\_N(w, u, v) with a random parameter w | False as printed with a random parameter: a bounded sequence in L² need not have an almost-everywhere convergent subsequence, which the proof assumes before (A.27) | Counterexample formalized; the theorem is proved for functions of two variables, and Aldous–Hoover only by the method of §1.4 |
 | Talagrand Vol. II, Thm 8.4.1 | K depends only on τ and α₀ | K must also depend on ε. For every τ ≥ 0 no constant serves all ε > 0, already for small M/N | Disproof formalized (24 Dec); the theorem is proved with K depending on ε |
 | Panchenko (A.10) and (A.13) | Two forms of the cut norm are equal | They differ by a factor up to 4, and the factor 4 is attained | Formalized: the bound and the example |
-| Loureiro’s notes, Thm 2.3.2 (rates of random-features ridge regression) | The variance has a plateau for q ≥ 1, where p = Θ(n^q) | At p = n and ℓ > α the variance tends to infinity. At r = 1 and r = 1/2 the bias has an extra logarithm | Formalized (24 Dec): the rates away from these cases, and the divergence at p = n |
+| Loureiro’s thesis, Thm 2.3.2 (rates of random-features ridge regression) | The variance has a plateau for q ≥ 1, where p = Θ(n^q) | At p = n and ℓ > α the variance tends to infinity. At r = 1 and r = 1/2 the bias has an extra logarithm | Formalized (24 Dec): the rates away from these cases, and the divergence at p = n |
+| Zavatone-Veth’s thesis, (D.112) | Kernel covariance of convolutional linear networks | False from depth two on: the two factors share their position shifts | Counterexample and the exact recursions formalized (24 Dec) |
 
 Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`. The formula in (D.13)–(D.15) also lacks a factor 1/v in the exponent; the blueprint does not record this yet.
 
