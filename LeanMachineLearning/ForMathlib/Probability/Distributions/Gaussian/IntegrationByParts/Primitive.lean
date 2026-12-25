@@ -6,10 +6,12 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Gaussian.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
@@ -24,8 +26,9 @@ continuous with derivative `g`.
   `∫ g = 0`.
 * `MeasureTheory.mul_eq_add_intervalIntegral_of_primitive`: the product of a primitive and a `C¹`
   function is a primitive.
-* `ProbabilityTheory.integral_id_mul_gaussianReal_of_primitive`: Stein's identity `E [X f X] = v
-  E [g X]` for `X ∼ N(0, v)` (Stein, 1981, Lemma 1).
+* `ProbabilityTheory.integral_id_smul_gaussianReal_of_primitive`,
+  `ProbabilityTheory.integral_id_mul_gaussianReal_of_primitive`: Stein's identity `E [X f X] = v
+  E [g X]` for `X ∼ N(0, v)` (Stein, 1981, Lemma 1), vector-valued and real.
 * `ProbabilityTheory.lintegral_enorm_intervalIntegral_sq_gaussianReal_le`: the Hardy inequality
   `E ‖∫₀^X g‖² ≤ v E ‖g X‖²`.
 
@@ -101,9 +104,7 @@ namespace ProbabilityTheory
 theorem locallyIntegrable_of_integrable_gaussianReal {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {g : ℝ → E} {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0)
     (hg : Integrable g (gaussianReal m v)) : LocallyIntegrable g := by
-  rw [gaussianReal_of_var_ne_zero _ hv, integrable_withDensity_iff_integrable_smul'
-    (measurable_gaussianPDF _ _) (.of_forall fun _ => gaussianPDF_lt_top)] at hg
-  simp only [toReal_gaussianPDF] at hg
+  rw [TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv] at hg
   have hp : Continuous (gaussianPDFReal m v) := by
     rw [gaussianPDFReal_def]
     fun_prop
@@ -114,8 +115,8 @@ theorem locallyIntegrable_of_integrable_gaussianReal {E : Type*} [NormedAddCommG
   refine h.congr (.of_forall fun x => ?_)
   exact inv_smul_smul₀ (gaussianPDFReal_pos m v x hv).ne' _
 
-/-- **Stein's identity for locally absolutely continuous functions**. -/
-theorem integral_id_mul_gaussianReal_of_primitive {f g : ℝ → ℝ} (hg : LocallyIntegrable g)
+private lemma integral_id_mul_gaussianReal_of_primitive_real {f g : ℝ → ℝ} (hg :
+LocallyIntegrable g)
     (hf : ∀ x, f x = f 0 + ∫ t in 0..x, g t) {v : ℝ≥0}
     (hxf : Integrable (fun x => x * f x) (gaussianReal 0 v))
     (hfi : Integrable f (gaussianReal 0 v)) (hgi : Integrable g (gaussianReal 0 v)) :
@@ -123,10 +124,8 @@ theorem integral_id_mul_gaussianReal_of_primitive {f g : ℝ → ℝ} (hg : Loca
   rcases eq_or_ne v 0 with rfl | hv
   · simp [gaussianReal_zero_var, integral_dirac]
   set p := gaussianPDFReal 0 v with hp
-  have hdens {h : ℝ → ℝ} : Integrable h (gaussianReal 0 v) ↔ Integrable (fun x => p x * h x) := by
-    rw [gaussianReal_of_var_ne_zero _ hv, integrable_withDensity_iff_integrable_smul'
-      (measurable_gaussianPDF _ _) (.of_forall fun _ => gaussianPDF_lt_top)]
-    simp only [toReal_gaussianPDF, smul_eq_mul, hp]
+  have hdens {h : ℝ → ℝ} : Integrable h (gaussianReal 0 v) ↔ Integrable (fun x => p x * h x) :=
+    TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv
   have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := hasDerivAt_gaussianPDFReal_zero hv x
   have hpc : Continuous p := by
     rw [hp, gaussianPDFReal_def]
@@ -147,6 +146,35 @@ theorem integral_id_mul_gaussianReal_of_primitive {f g : ℝ → ℝ} (hg : Loca
   simp only [integral_gaussianReal_eq_integral_smul hv, smul_eq_mul, ← hp]
   rw [h, mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hv)]
 
+/-- **Stein's identity for locally absolutely continuous functions**, vector-valued. -/
+theorem integral_id_smul_gaussianReal_of_primitive {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f g : ℝ → E} (hg : LocallyIntegrable g)
+    (hf : ∀ x, f x = f 0 + ∫ t in 0..x, g t) {v : ℝ≥0}
+    (hxf : Integrable (fun x => x • f x) (gaussianReal 0 v))
+    (hfi : Integrable f (gaussianReal 0 v)) (hgi : Integrable g (gaussianReal 0 v)) :
+    ∫ x, x • f x ∂gaussianReal 0 v = (v : ℝ) • ∫ x, g x ∂gaussianReal 0 v := by
+  refine SeparatingDual.eq_iff_forall_dual_eq (R := ℝ) |>.2 fun L => ?_
+  have hLg : LocallyIntegrable fun x => L (g x) :=
+    locallyIntegrable_iff.2 fun k hk => L.integrable_comp (hg.integrableOn_isCompact hk)
+  have hLf (x : ℝ) : L (f x) = L (f 0) + ∫ t in 0..x, L (g t) := by
+    rw [L.intervalIntegral_comp_comm
+      (hg.integrableOn_isCompact isCompact_uIcc).intervalIntegrable, ← map_add, ← hf]
+  have hxL : (fun x => x * L (f x)) = fun x => L (x • f x) := by
+    funext x
+    rw [map_smul, smul_eq_mul]
+  have h := integral_id_mul_gaussianReal_of_primitive_real (v := v) (f := fun x => L (f x)) hLg hLf
+    (hxL ▸ L.integrable_comp hxf) (L.integrable_comp hfi) (L.integrable_comp hgi)
+  rw [hxL, L.integral_comp_comm hxf, L.integral_comp_comm hgi] at h
+  rw [h, map_smul, smul_eq_mul]
+
+/-- **Stein's identity for locally absolutely continuous functions** (Stein, 1981, Lemma 1). -/
+theorem integral_id_mul_gaussianReal_of_primitive {f g : ℝ → ℝ} (hg : LocallyIntegrable g)
+    (hf : ∀ x, f x = f 0 + ∫ t in 0..x, g t) {v : ℝ≥0}
+    (hxf : Integrable (fun x => x * f x) (gaussianReal 0 v))
+    (hfi : Integrable f (gaussianReal 0 v)) (hgi : Integrable g (gaussianReal 0 v)) :
+    ∫ x, x * f x ∂gaussianReal 0 v = v * ∫ x, g x ∂gaussianReal 0 v :=
+  integral_id_mul_gaussianReal_of_primitive_real hg hf hxf hfi hgi
+
 /-- The first moment of a centred Gaussian over a tail is the variance times the density. -/
 private lemma integral_Ioi_id_mul_gaussianPDFReal {v : ℝ≥0} (hv : v ≠ 0) (t : ℝ) :
     IntegrableOn (fun x => x * gaussianPDFReal 0 v x) (Ioi t) ∧
@@ -154,9 +182,8 @@ private lemma integral_Ioi_id_mul_gaussianPDFReal {v : ℝ≥0} (hv : v ≠ 0) (
   have hi : Integrable (fun x => x * gaussianPDFReal 0 v x) := by
     have h : Integrable (fun x : ℝ => x) (gaussianReal 0 v) :=
       (memLp_id_gaussianReal 1).integrable le_rfl
-    rw [gaussianReal_of_var_ne_zero _ hv, integrable_withDensity_iff_integrable_smul'
-      (measurable_gaussianPDF _ _) (.of_forall fun _ => gaussianPDF_lt_top)] at h
-    simpa only [toReal_gaussianPDF, smul_eq_mul, mul_comm] using h
+    rw [TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv] at h
+    simpa only [smul_eq_mul, mul_comm] using h
   have hd (x : ℝ) : HasDerivAt (fun y => -(v * gaussianPDFReal 0 v y))
       (x * gaussianPDFReal 0 v x) x := by
     refine ((hasDerivAt_gaussianPDFReal_zero hv x).const_mul (v : ℝ)).neg.congr_deriv ?_
@@ -280,8 +307,9 @@ theorem lintegral_enorm_intervalIntegral_sq_gaussianReal_le {E : Type*} [NormedA
   ring
 
 /-- The primitive of a square integrable function is square integrable for a centred Gaussian. -/
-theorem memLp_two_add_intervalIntegral_gaussianReal {g : ℝ → ℝ} {v : ℝ≥0} (hv : v ≠ 0)
-    (hg : MemLp g 2 (gaussianReal 0 v)) (c : ℝ) :
+theorem memLp_two_add_intervalIntegral_gaussianReal {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {v : ℝ≥0} (hv : v ≠ 0)
+    (hg : MemLp g 2 (gaussianReal 0 v)) (c : E) :
     MemLp (fun x => c + ∫ t in 0..x, g t) 2 (gaussianReal 0 v) := by
   have hl := locallyIntegrable_of_integrable_gaussianReal hv (hg.integrable one_le_two)
   have hc : Continuous fun x => ∫ t in 0..x, g t :=

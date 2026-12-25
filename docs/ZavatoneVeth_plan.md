@@ -903,3 +903,12 @@ real line) overlap.
 `tendsto_measureReal_hebbianCommittee_margin_joint` (thesis (7.9) with `K ≤ N`). The Portmanteau step shared with
 the fixed-load margin theorem is now `TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw` (any space with
 outer approximation of closed sets, any limit law).
+
+## Duplicate pass after the Sobolev criterion (done)
+
+Reused Tau Ceti's `integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul` (rebuilt three times by hand).
+Stein's identity for primitives and the `L²` bound for primitives are now vector-valued. Not duplicates: the
+Stein identities of Tau Ceti and `GaussianStein` require differentiability everywhere. To do:
+`integral_id_smul_comp_affine_gaussianReal` (`GaussianStein`) is a special case of the primitive version up to
+its weaker integrability hypotheses; deriving it needs `Primitive` to stop importing `GaussianStein` (only for
+`hasDerivAt_gaussianPDFReal_zero`).
