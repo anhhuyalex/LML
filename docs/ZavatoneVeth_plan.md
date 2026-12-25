@@ -178,8 +178,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   `mixedLinearLaw` with spatial shifts as mixing maps (with the (D.112) error recorded); (8.15),
   (8.16) are `integral_mean_pi`, `covariance_mean_pi`. The temperature limits (8.6), (8.7),
   (8.9) are done, including a singular limiting kernel
-  (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Kept: the kernel projector `p` is a
-  hypothesis; its construction for a positive semidefinite matrix is not formalized.
+  (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Done: the projector `p`
+  exists for every normal operator in finite dimensions (`InnerProductSpace/KernelProjection`). Kept:
+  finite dimension (on a Hilbert space one needs closed range).
 * Vector valued observables: apply the scalar statement to each linear functional.
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
   integral used (`multivariateGaussian`) is a matrix statement.
