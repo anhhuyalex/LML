@@ -63,8 +63,8 @@ macro "skEnergy% " N:term:max ppSpace β:term:max ppSpace h:term:max : term =>
       $h * ∑ i : Fin ($N + 1), (a i : ℝ))
 
 /-- `skCavityBase% N β h` is the energy of the first `N` spins (the old couplings `g'`) and the
-field, as a function of a configuration `a : Fin (N + 1) → ℤˣ` (the cavity-path notation of
-Eq. (1.151), the `B` of the statements). -/
+field, as a function of a configuration `a : Fin (N + 1) → ℤˣ`: the part of the interpolating
+Hamiltonian (1.147) that does not depend on the angle. -/
 macro "skCavityBase% " N:term:max ppSpace β:term:max ppSpace h:term:max : term =>
   `(fun g' a =>
       (Real.sqrt ($N + 1))⁻¹ * $β *
@@ -72,10 +72,11 @@ macro "skCavityBase% " N:term:max ppSpace β:term:max ppSpace h:term:max : term 
             g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
         $h * ∑ i : Fin ($N + 1), (a i : ℝ))
 
-/-- `skCavityEnergy% N β q B` is the cavity-path energy `E s g' ω a` of Eq. (1.151): the angle `s`
-interpolates between the new-coupling term (`cos s`, Gaussian `ω.1`) and the field term
-(`sin s`, Gaussian `ω.2`) on top of the base energy `B g' a`
-(usually `B := skCavityBase% N β h`). -/
+/-- `skCavityEnergy% N β q B` is the interpolating Hamiltonian of Eq. (1.147), as a function of
+`s`, `g'`, `ω` and `a`: the angle `s` (`t = cos² s`) interpolates between the new-coupling term
+(`cos s`, Gaussian `ω.1`) and the field term (`sin s`, Gaussian `ω.2`) on top of the base energy
+`B g' a`.  For `B := skCavityBase% N β h` this is the definition `skCavityPathEnergy N β q h`, which
+new statements use. -/
 macro "skCavityEnergy% " N:term:max ppSpace β:term:max ppSpace q:term:max ppSpace
     B:term:max : term =>
   `(fun s g' ω a =>
@@ -84,7 +85,8 @@ macro "skCavityEnergy% " N:term:max ppSpace β:term:max ppSpace q:term:max ppSpa
       Real.sin s * ($β * (a (Fin.last $N) : ℝ) * ω.2 * Real.sqrt $q) + $B g' a)
 
 /-- `skCavityKernel% N β q` is the covariance kernel `K a b` of the cavity path (the `last`-spin
-product times the overlap of the first `N` spins centred at `q`). -/
+product times the overlap of the first `N` spins centred at `q`).  This is the definition
+`skCavityPathKernel N β q`, which new statements use. -/
 macro "skCavityKernel% " N:term:max ppSpace β:term:max ppSpace q:term:max : term =>
   `(fun a b =>
       $β ^ 2 * (a (Fin.last $N) : ℝ) * (b (Fin.last $N) : ℝ) *

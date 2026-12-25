@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -31,13 +31,11 @@ namespace SpinGlasses
 `f⁻` under the `N`-spin Gibbs measure of the old-pair energy. -/
 theorem sk_cavity_decoupled_endpoint (N n : ℕ) (β q h : ℝ) (I : Finset (Fin n))
     (F : (Fin n → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ)
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : Fin n =>
+            Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ I.card ∂(gaussianReal 0 1)) *
@@ -48,7 +46,6 @@ theorem sk_cavity_decoupled_endpoint (N n : ℕ) (β q h : ℝ) (I : Finset (Fin
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
   let e : ((Fin N → ℤˣ) × ℤˣ) ≃ (Fin (N + 1) → ℤˣ) :=
     (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv
   have he (x : (Fin N → ℤˣ) × ℤˣ) : e x = Fin.snoc x.1 x.2 :=
@@ -56,7 +53,8 @@ theorem sk_cavity_decoupled_endpoint (N n : ℕ) (β q h : ℝ) (I : Finset (Fin
   have hpt (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) :
       ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ)
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω)) =
+          ∂(Measure.pi fun _ : Fin n =>
+            Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω)) =
         Real.tanh (β * ω.2 * Real.sqrt q + h) ^ I.card *
           ∫ ρ : Fin n → Fin N → ℤˣ, F ρ
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
@@ -64,16 +62,15 @@ theorem sk_cavity_decoupled_endpoint (N n : ℕ) (β q h : ℝ) (I : Finset (Fin
                 (Real.sqrt (N + 1))⁻¹ * β *
                   (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
                 h * ∑ i : Fin N, (r i : ℝ))) := by
-    rw [integral_pi_count_tilted_equiv (R := Fin n) e (E (π / 2) g' ω)]
-    have hE : (fun x : (Fin N → ℤˣ) × ℤˣ => E (π / 2) g' ω (e x)) =
+    rw [integral_pi_count_tilted_equiv (R := Fin n) e (skCavityPathEnergy N β q h (π / 2) g' ω)]
+    have hE : (fun x : (Fin N → ℤˣ) × ℤˣ =>
+        skCavityPathEnergy N β q h (π / 2) g' ω (e x)) =
         fun x => ((Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs N, g' p * (x.1 p.val.1 : ℝ) * (x.1 p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (x.1 i : ℝ)) +
           ((x.2 : ℤˣ) : ℝ) * (β * ω.2 * Real.sqrt q + h) := by
       funext x
-      simp only [E, B, he, Real.cos_pi_div_two, Real.sin_pi_div_two, Fin.snoc_castSucc,
-        Fin.snoc_last, Fin.sum_univ_castSucc, zero_mul, one_mul, zero_add]
-      ring
+      simp only [skCavityPathEnergy_pi_div_two, he, Fin.snoc_castSucc, Fin.snoc_last]
     rw [hE]
     simp only [he, Fin.snoc_castSucc, Fin.snoc_last]
     exact integral_pi_count_tilted_decoupled_spin

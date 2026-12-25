@@ -19,7 +19,7 @@ dominating function.
 
 ## Main declarations
 
-* `hasDerivAt_integral_of_dominated_loc_of_measurable`: an integrable bound for the derivative on a
+* `hasDerivAt_integral_of_dominated_loc_of_hasDerivAt`: an integrable bound for the derivative on a
   neighbourhood of `x₀`, for any measure.
 * `hasDerivAt_integral_of_norm_deriv_le_const`: if `x ↦ F x a` has derivative `F' x a`
   everywhere and `‖F' x a‖ ≤ M`, then `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀`.
@@ -40,8 +40,9 @@ has the derivative `F' x a` at every `x ∈ s`, with `‖F' x a‖ ≤ bound a` 
 and `F x` is measurable for `x` near `x₀`, then `x ↦ ∫ F x a ∂μ` has the derivative `∫ F' x₀ a ∂μ`
 at `x₀`. In Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` the measurability of
 `F' x₀` is a hypothesis. -/
-theorem hasDerivAt_integral_of_dominated_loc_of_measurable {F F' : 𝕜 → α → E} {x₀ : 𝕜} {s : Set 𝕜}
-    {bound : α → ℝ} (hs : s ∈ 𝓝 x₀) (hF_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (F x) μ)
+theorem hasDerivAt_integral_of_dominated_loc_of_hasDerivAt {F F' : 𝕜 → α → E} {x₀ : 𝕜}
+    {s : Set 𝕜} {bound : α → ℝ} (hs : s ∈ 𝓝 x₀)
+    (hF_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (F x) μ)
     (hF_int : Integrable (F x₀) μ) (h_bound : ∀ᵐ a ∂μ, ∀ x ∈ s, ‖F' x a‖ ≤ bound a)
     (hb : Integrable bound μ) (h_diff : ∀ᵐ a ∂μ, ∀ x ∈ s, HasDerivAt (F · a) (F' x a) x) :
     HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
@@ -58,7 +59,7 @@ theorem hasDerivAt_integral_of_norm_deriv_le_const [IsFiniteMeasure μ]
     (h_bound : ∀ᵐ a ∂μ, ∀ x, ‖F' x a‖ ≤ M)
     (h_diff : ∀ᵐ a ∂μ, ∀ x, HasDerivAt (F · a) (F' x a) x) :
     HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
-  hasDerivAt_integral_of_dominated_loc_of_measurable univ_mem (.of_forall hF_meas) hF_int
+  hasDerivAt_integral_of_dominated_loc_of_hasDerivAt univ_mem (.of_forall hF_meas) hF_int
     (h_bound.mono fun _ h x _ => h x) (integrable_const M) (h_diff.mono fun _ h x _ => h x)
 
 /-- **Differentiation under the integral sign within a set.** If `F x` is integrable for `x ∈ s`

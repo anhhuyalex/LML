@@ -49,7 +49,7 @@ theorem hasDerivAt_integral_of_norm_deriv_le {K : ℝ} {s : Set ℝ} {t : ℝ} (
     (hdiff : ∀ᵐ p ∂P, ∀ r ∈ s, DifferentiableAt ℝ (Φ p) r)
     (hK : ∀ᵐ p ∂P, ∀ r ∈ s, ‖deriv (Φ p) r‖ ≤ K) :
     HasDerivAt (fun r => ∫ p, Φ p r ∂P) (∫ p, deriv (Φ p) t ∂P) t :=
-  hasDerivAt_integral_of_dominated_loc_of_measurable (F := fun r p => Φ p r)
+  hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (F := fun r p => Φ p r)
     (F' := fun r p => deriv (Φ p) r) hs (.of_forall hmeas) hint hK (integrable_const K)
     (hdiff.mono fun _ hp r hr => (hp r hr).hasDerivAt)
 

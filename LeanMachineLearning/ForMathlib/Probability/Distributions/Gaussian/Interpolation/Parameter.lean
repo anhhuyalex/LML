@@ -198,8 +198,7 @@ theorem hasDerivAt_integral_comp_trig_param
       continuous_const
   refine (hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY t
     (fun s => (hFd.continuous.comp (by fun_prop)).measurable)
-    ((continuous_finsetSum _ fun l _ => (by fun_prop : Continuous _).mul (hmeas _)).add
-      (hmeas _)).measurable (fun s v => hasDerivAt_comp_cos_mul_add_sin_mul hFd (hτ s) v)
+    (fun s v => hasDerivAt_comp_cos_mul_add_sin_mul hFd (hτ s) v)
     (C := (∑ l, D l) + Cτ) (c := |c₁| + 1 + |cτ|) (fun s v => ?_)
     (abs_comp_cos_mul_add_sin_mul_le (hF0 (τ t)) t)).congr_deriv ?_
   · have hS : (0 : ℝ) ≤ ∑ p, |v p| := Finset.sum_nonneg fun _ _ => abs_nonneg _

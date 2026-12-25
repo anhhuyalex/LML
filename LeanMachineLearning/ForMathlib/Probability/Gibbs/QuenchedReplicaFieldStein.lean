@@ -564,8 +564,6 @@ private theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field_uncom
       (deriv (ψ i) (S t ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r))))
     (fun t ht => hF.1.comp_snd.mul (measurable_prod_comp_field (hS t ht)
       (fun r => (hψd r).continuous.measurable) _ id).aestronglyMeasurable)
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ => aestronglyMeasurable_velocity_mul_prod hS hS'
-      hψd hF (mem_of_mem_nhds hs) (measurable_deriv _) i)
     (c := fun ω σ => |F σ| * ∏ r, M₀ r)
     (β := fun ω σ => ∑ i, |F σ| * b ω (σ i) * (M₁ i * ∏ r ∈ Finset.univ.erase i, M₀ r))
     (fun t _ ω σ => abs_mul_le_mul_of_abs_le le_rfl (Finset.abs_prod_le_prod _ fun r _ => hM₀ r _))

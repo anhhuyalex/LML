@@ -150,7 +150,7 @@ theorem hasDerivAt_scalarChannelFreeEntropy_aux (hlam : 0 < lam) :
     (G := fun t y => Z[μ, t, y] * log (Z[μ, t, y]))
     (G' := fun t y => (log (Z[μ, t, y]) + 1) *
       (y * (√t)⁻¹ / 2 * Mom[1, μ, t, y] - Mom[2, μ, t, y] / 2))
-    (fun t ht => (hΦ t (by linarith [(hball ht).1])).aestronglyMeasurable) ?_ ?_
+    (fun t ht => (hΦ t (by linarith [(hball ht).1])).aestronglyMeasurable) ?_
     (fun y t ht => hasDerivAt_scalarChannelZ_mul_log_lam hμ (by linarith [(hball ht).1]) y)
     (fun y t ht => hb t (hball ht) y)
   · refine h.congr_of_eventuallyEq ?_
@@ -159,10 +159,6 @@ theorem hasDerivAt_scalarChannelFreeEntropy_aux (hlam : 0 < lam) :
   · obtain ⟨C', c', hC', hc', hb'⟩ := (isExpBdd_Z hμ (u := lam)).mul (isExpBdd_log_Z hμ hlam.le)
     exact integrable_of_le_exp_abs_gaussianReal (hΦ lam hlam.le).aestronglyMeasurable
       fun y => hb' lam ⟨hlam.le, le_rfl⟩ y
-  · exact (((continuous_log_scalarChannelZ hμ hlam.le).add continuous_const).mul
-      ((((continuous_id.mul continuous_const).div_const 2).mul
-        (continuous_scalarChannelMoment_pow hμ 1 lam)).sub
-        ((continuous_scalarChannelMoment_pow hμ 2 lam).div_const 2))).aestronglyMeasurable
 
 
 theorem hasDerivAt_dFreeEntropy_steinFn (hlam : 0 < lam) (y : ℝ) :
@@ -462,11 +458,6 @@ theorem hasDerivAt_scalarChannelOverlap_aux (hlam : 0 < lam) :
       Mom[1, μ, t, y] ^ 2 / Z[μ, t, y] :=
     ((continuous_scalarChannelMoment_pow hμ 1 t).pow 2).div (continuous_scalarChannelZ hμ t)
       fun y => (scalarChannelZ_pos hμ ht y).ne'
-  have c1 := continuous_scalarChannelMoment_pow hμ 1 lam
-  have c2 := continuous_scalarChannelMoment_pow hμ 2 lam
-  have c3 := continuous_scalarChannelMoment_pow hμ 3 lam
-  have cZi : Continuous fun y => (Z[μ, lam, y])⁻¹ :=
-    (continuous_scalarChannelZ hμ lam).inv₀ fun y => (scalarChannelZ_pos hμ hlam.le y).ne'
   have h := hasDerivAt_integral_gaussianReal_of_le_exp_abs (m := 0) (v := 1) (t₀ := lam)
     (δ := lam / 2) (by positivity)
     (G := fun t y => Mom[1, μ, t, y] ^ 2 / Z[μ, t, y])
@@ -476,7 +467,7 @@ theorem hasDerivAt_scalarChannelOverlap_aux (hlam : 0 < lam) :
         Mom[1, μ, t, y] ^ 2 * (y * (√t)⁻¹ / 2 *
           Mom[1, μ, t, y] - Mom[2, μ, t, y] / 2) *
           ((Z[μ, t, y])⁻¹) ^ 2)
-    (fun t ht => (hcont t (by linarith [(hball ht).1])).aestronglyMeasurable) ?_ ?_
+    (fun t ht => (hcont t (by linarith [(hball ht).1])).aestronglyMeasurable) ?_
     (fun y t ht => hasDerivAt_scalarChannelMoment_sq_div_Z_lam hμ
       (by linarith [(hball ht).1]) y)
     (fun y t ht => hb t (hball ht) y)
@@ -486,7 +477,6 @@ theorem hasDerivAt_scalarChannelOverlap_aux (hlam : 0 < lam) :
   · exact integrable_of_le_exp_abs_gaussianReal (C := C') (c := c')
       (hcont lam hlam.le).aestronglyMeasurable fun y => by
         simpa [div_eq_mul_inv] using hb' lam ⟨by linarith, by linarith⟩ y
-  · fun_prop
 
 
 theorem hasDerivAt_dOverlap_steinFn (hlam : 0 < lam) (y : ℝ) :

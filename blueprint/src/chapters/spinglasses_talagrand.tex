@@ -9611,7 +9611,7 @@ E_u(\sigma)=\sqrt u\,\frac{\beta}{\sqrt{N+1}}\,\sigma_N\sum_{i<N}\omega_i\sigma_
 +\sqrt{1-u}\,\beta\sqrt q\,z\,\sigma_N
 +\frac{\beta}{\sqrt{N+1}}\sum_{i<j<N}g'_{ij}\sigma_i\sigma_j+h\sum_{i\le N}\sigma_i .
 \]
-(Here $\sqrt u=\cos s$ and $\sqrt{1-u}=\sin s$ for $s=\arccos\sqrt u$, the trigonometric parameter of Section~1.6.)
+(Here $\sqrt u=\cos s$ and $\sqrt{1-u}=\sin s$ for $s=\arccos\sqrt u$, the trigonometric parameter of Section~1.6. The Lean definition \texttt{skCavityPathEnergy} takes this angle $s$ as its parameter. The book has $N$ spins and random external fields $h_i$; here there are $N+1$ spins and the external field $h$ is constant.)
 For $n$ replicas and a function $f$ of them let $\langle f\rangle_u$ be the Gibbs average for $E_u$ with $n$ independent copies,
 and
 \[

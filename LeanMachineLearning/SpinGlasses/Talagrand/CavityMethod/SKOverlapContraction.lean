@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
@@ -43,13 +44,13 @@ theorem sk_cavity_decoupled_mul_last_pair (N : ℕ) (β q h : ℝ)
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         F (fun r i => σ r i.castSucc) * ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ))
         ∂(Measure.pi fun _ : Fin 2 =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
     q * ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         F (fun r i => σ r i.castSucc)
         ∂(Measure.pi fun _ : Fin 2 =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   have h1 := sk_cavity_decoupled_endpoint N 2 β q h Finset.univ F
@@ -68,14 +69,12 @@ spins, so that only the part of `φ` that is odd about `D` survives. -/
 theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (φ : ℝ → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) - q) *
           φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
     (1 - q ^ 2) * ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
@@ -83,10 +82,10 @@ theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
             fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q + (N + 1 : ℝ)⁻¹) -
           φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q - (N + 1 : ℝ)⁻¹)) / 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
   let D : (Fin 2 → Fin N → ℤˣ) → ℝ := fun ρ =>
     (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q
   let O : (Fin 2 → Fin N → ℤˣ) → ℝ := fun ρ =>
@@ -95,7 +94,7 @@ theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
     (φ (D ρ + (N + 1 : ℝ)⁻¹) + φ (D ρ - (N + 1 : ℝ)⁻¹)) / 2
   let ν₀ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Ψ =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Ψ σ
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
   have hlast (F : (Fin 2 → Fin N → ℤˣ) → ℝ) :
@@ -105,7 +104,7 @@ theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
     sk_cavity_decoupled_mul_last_pair N β q h hfix F
   have hsub (c : ℝ) (F G : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
       ν₀ (fun σ => F σ - c * G σ) = ν₀ F - c * ν₀ G :=
-    integral_nested_gibbs_sub_mul _ _ (E (π / 2)) (fun a => by dsimp [E, B]; fun_prop) c F G
+    integral_nested_gibbs_sub_mul _ _ _ (measurable_skCavityPathEnergy N β q h (π / 2)) c F G
   have hf (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
       ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) - q) *
           φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -165,7 +164,7 @@ theorem sk_last_site_overlap_pow_nu_sub_nu_zero_le (N : ℕ) (β q h : ℝ)
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * k + 1)
         ∂(Measure.pi fun _ : Fin 2 =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
     16 * β ^ 2 * Real.exp (64 * β ^ 2) *
@@ -211,23 +210,19 @@ theorem sk_last_site_overlap_pow_nu_sub_nu_zero_le (N : ℕ) (β q h : ℝ)
 `16 β² exp (64 β²) ν((R - q)^(2k+2))`, which the smallness hypothesis absorbs. -/
 theorem sk_overlap_pow_le_two_nu_zero (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hsmall : 16 * β ^ 2 * Real.exp (64 * β ^ 2) ≤ 1 / 2) (k : ℕ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * k + 2)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
     2 * ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) - q) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * k + 1)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E Esk
   have hsite := sk_overlap_pow_succ_eq_last_site N β q h (2 * k + 1)
   have h165 := (abs_le.1 (sk_last_site_overlap_pow_nu_sub_nu_zero_le N β q h hq k)).2
   have hV0 : 0 ≤ ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
@@ -237,7 +232,7 @@ theorem sk_overlap_pow_le_two_nu_zero (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.I
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
     integral_nonneg fun g => integral_nonneg fun σ => Even.pow_nonneg ⟨k + 1, by ring⟩ _
   have h4 := mul_le_mul_of_nonneg_right hsmall hV0
-  dsimp only [B, E, Esk] at hsite h165 h4 ⊢
+  dsimp only at hsite h165 h4 ⊢
   linarith
 
 /-- **One induction step for the overlap moments.** Combining the absorption step with the
@@ -246,27 +241,22 @@ decoupled endpoint: `ν((R - q)^(2k+2))` is at most `2 (1 - q²)` times the deco
 theorem sk_overlap_pow_le_two_odd_part (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hsmall : 16 * β ^ 2 * Real.exp (64 * β ^ 2) ≤ 1 / 2) (k : ℕ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * k + 2)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
     2 * ((1 - q ^ 2) * ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q + (N + 1 : ℝ)⁻¹) ^ (2 * k + 1) -
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ 1 i.castSucc : ℝ)) - q - (N + 1 : ℝ)⁻¹) ^ (2 * k + 1)) / 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
-  intro B E Esk
   have h1 := sk_overlap_pow_le_two_nu_zero N β q h hq hsmall k
   have h2 := sk_cavity_decoupled_odd_part N β q h hfix (fun a => a ^ (2 * k + 1))
-  dsimp only at h1 h2 ⊢
   rw [h2] at h1
   exact h1
 
@@ -276,13 +266,11 @@ theorem sk_overlap_pow_le_two_odd_part (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.
 theorem sk_overlap_sq_le_two_div (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hsmall : 16 * β ^ 2 * Real.exp (64 * β ^ 2) ≤ 1 / 2) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ 2 / (N + 1 : ℝ) := by
-  intro Esk
   have h1 := sk_overlap_pow_le_two_odd_part N β q h hq hfix hsmall 0
   dsimp only at h1
   have hx : ∀ D x : ℝ, ((D + x) ^ (2 * 0 + 1) - (D - x) ^ (2 * 0 + 1)) / 2 = x := fun D x => by

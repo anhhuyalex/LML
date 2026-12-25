@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -140,16 +140,13 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_combo (N : ℕ) (β q h : ℝ)
     {R ι : Type*} [Fintype R] [DecidableEq R] [Fintype ι] (c : ι → ℝ) {x y : ι → R}
     (hxy : ∀ m, x m ≠ y m) {a b : R} (hab : a ≠ b)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
             ((∑ m, c m * (((σ (x m) (Fin.last N) : ℤˣ) : ℝ) *
                 ((σ (y m) (Fin.last N) : ℤˣ) : ℝ) - q)) *
               (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ)))
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∑ m, c m * skCavityBUnscaled q qhat (skCavityCoincidences (x m) (y m) a b)) *
@@ -160,11 +157,6 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_combo (N : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
-  have hEm (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
-    fun_prop
   let Gm : ι → (R → Fin (N + 1) → ℤˣ) → ℝ := fun m σ =>
     F (fun r i => σ r i.castSucc) *
       ((((σ (x m) (Fin.last N) : ℤˣ) : ℝ) * ((σ (y m) (Fin.last N) : ℤˣ) : ℝ) - q) *
@@ -180,7 +172,8 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_combo (N : ℕ) (β q h : ℝ)
     ring
   simp_rw [hpt]
   rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm
+    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) _
+    (measurable_skCavityPathEnergy N β q h (π / 2))
     Finset.univ c Gm, Finset.sum_mul]
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [mul_assoc]
@@ -199,24 +192,17 @@ theorem sk_cavity_deriv_zero_pair_combo (N n : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {ι : Type*} [Fintype ι] (c : ι → ℝ) {x y : ι → Fin n} (hxy : ∀ m, x m ≠ y m)
     (F : (Fin n → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let so : Fin n → Option (Option (Fin n)) := fun r => some (some r)
-    let f : (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
-      F (fun r i => τ (so r) i.castSucc) *
-        ∑ m, c m * ((((τ (so (x m)) (Fin.last N) : ℤˣ) : ℝ) *
-          ((τ (so (y m)) (Fin.last N) : ℤˣ) : ℝ)) - q)
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f τ *
+          F (fun r i => τ (some (some r)) i.castSucc) *
+            (∑ m, c m * ((((τ (some (some (x m))) (Fin.last N) : ℤˣ) : ℝ) *
+              ((τ (some (some (y m))) (Fin.last N) : ℤˣ) : ℝ)) - q)) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (so p.1)) (τ (so p.2))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (so r)) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
+          (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
       ∑ j : SKCavityReplicaPair n,
@@ -224,7 +210,7 @@ theorem sk_cavity_deriv_zero_pair_combo (N n : ℕ) (β q h : ℝ)
           ((∑ m, c m * skCavityBCoef β q qhat
               (skCavityReplicaPairCoincidences (x m) (y m) j)) *
             ∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-              F (fun r => ρ (so r)) *
+              F (fun r => ρ (some (some r))) *
                 ((N + 1 : ℝ)⁻¹ *
                   ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
                     fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
@@ -234,36 +220,37 @@ theorem sk_cavity_deriv_zero_pair_combo (N n : ℕ) (β q h : ℝ)
                     (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
                   h * ∑ i : Fin N, (r i : ℝ)))
               ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
-  intro B E so f K
-  have hEm (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
-    fun_prop
   -- the kernel `K(a, b)` is `β² ε_a ε_b` times the centred overlap of the old coordinates
   let G : SKCavityReplicaPair n → (Option (Option (Fin n)) → Fin N → ℤˣ) → ℝ := fun j ρ =>
-    F (fun r => ρ (so r)) * ((N + 1 : ℝ)⁻¹ *
+    F (fun r => ρ (some (some r))) * ((N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
         fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
   have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
-      f τ * ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (so p.1)) (τ (so p.2))) -
-          (n : ℝ) * ∑ r : Fin n, K (τ (so r)) (τ (some none)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
+      F (fun r i => τ (some (some r)) i.castSucc) *
+          (∑ m, c m * ((((τ (some (some (x m))) (Fin.last N) : ℤˣ) : ℝ) *
+            ((τ (some (some (y m))) (Fin.last N) : ℤˣ) : ℝ)) - q)) *
+          ((∑ p : Fin n × Fin n with p.1 < p.2,
+              skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+            (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+            (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none)) =
         ∑ j, skCavityReplicaPairWeight n j * β ^ 2 * (G j (fun r i => τ r i.castSucc) *
-          ((∑ m, c m * (((τ (so (x m)) (Fin.last N) : ℤˣ) : ℝ) *
-              ((τ (so (y m)) (Fin.last N) : ℤˣ) : ℝ) - q)) *
+          ((∑ m, c m * (((τ (some (some (x m))) (Fin.last N) : ℤˣ) : ℝ) *
+              ((τ (some (some (y m))) (Fin.last N) : ℤˣ) : ℝ) - q)) *
             (((τ (skCavityReplicaPairMap j).1 (Fin.last N) : ℤˣ) : ℝ) *
               ((τ (skCavityReplicaPairMap j).2 (Fin.last N) : ℤˣ) : ℝ)))) := by
-    rw [← MeasureTheory.replicaPairCombination_fin n K τ, sk_cavity_signed_pair_mul_sum]
+    rw [← MeasureTheory.replicaPairCombination_fin n (skCavityPathKernel N β q) τ,
+      sk_cavity_signed_pair_mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [f, K, G]
+    simp only [G, skCavityPathKernel_def]
     ring
   simp only [hpt]
   rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm]
+    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) _
+    (measurable_skCavityPathEnergy N β q h (π / 2))]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat c
-    (x := fun m => so (x m)) (y := fun m => so (y m)) (fun m => by simpa [so] using hxy m)
-    (skCavityReplicaPair_ne j) (G j)]
+    (x := fun m => some (some (x m))) (y := fun m => some (some (y m)))
+    (fun m => by simpa using hxy m) (skCavityReplicaPair_ne j) (G j)]
   simp only [skCavityBCoef_def, mul_left_comm (c _), ← Finset.mul_sum,
     skCavityReplicaPairCoincidences_def]
   ring
@@ -279,30 +266,24 @@ theorem sk_cavity_deriv_zero_pair (N n : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {x y : Fin n} (hxy : x ≠ y)
     (F : (Fin n → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let so : Fin n → Option (Option (Fin n)) := fun r => some (some r)
-    let f : (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
-      F (fun r i => τ (so r) i.castSucc) *
-        ((((τ (so x) (Fin.last N) : ℤˣ) : ℝ) * ((τ (so y) (Fin.last N) : ℤˣ) : ℝ)) - q)
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f τ *
+          F (fun r i => τ (some (some r)) i.castSucc) *
+            ((((τ (some (some x)) (Fin.last N) : ℤˣ) : ℝ) *
+                ((τ (some (some y)) (Fin.last N) : ℤˣ) : ℝ)) - q) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (so p.1)) (τ (so p.2))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (so r)) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
+          (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
       ∑ j : SKCavityReplicaPair n,
         skCavityReplicaPairWeight n j *
           (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) *
             ∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-              F (fun r => ρ (so r)) *
+              F (fun r => ρ (some (some r))) *
                 ((N + 1 : ℝ)⁻¹ *
                   ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
                     fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
@@ -312,7 +293,6 @@ theorem sk_cavity_deriv_zero_pair (N n : ℕ) (β q h : ℝ)
                     (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
                   h * ∑ i : Fin N, (r i : ℝ)))
               ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
-  intro B E so f K
   have h1 := sk_cavity_deriv_zero_pair_combo N n β q h hfix qhat hqhat (ι := Unit)
     (fun _ => 1) (x := fun _ => x) (y := fun _ => y) (fun _ => hxy) F
   simp only [Finset.univ_unique, Finset.sum_singleton, one_mul] at h1

@@ -96,6 +96,6 @@ theorem sk_cavity_lincomb_old_spin_compare_uniform
   simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
     probReal_univ, one_smul, one_mul] at h0
   simp only [one_mul] at ht
-  rwa [h0] at ht
+  exact (le_of_eq (congrArg (fun x => |_ - x|) h0.symm)).trans ht
 
 end SpinGlasses

@@ -96,7 +96,7 @@ private theorem integral_prod_last_spin_mul_kernel_eq (N n : ℕ) (β q h : ℝ)
             (skCavityKernel% N β q) (τ (skCavityReplicaPairMap j).1)
               (τ (skCavityReplicaPairMap j).2)
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
       T (match j with
@@ -155,13 +155,12 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
     Fintype.card_fin, ← hT] at Z
   let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
   let E : (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ :=
-    (skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2)
+    skCavityPathEnergy N β q h (π / 2)
   let f : (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
     ∏ r : Fin n, ((τ (some (some r)) (Fin.last N) : ℤˣ) : ℝ)
   have hEm (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E x.1 x.2 a) := by
-    dsimp [E]
-    fun_prop
+      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E x.1 x.2 a) :=
+    measurable_skCavityPathEnergy N β q h (π / 2) a
   have hsum : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
       f τ * ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (some (some p.1))) (τ (some (some p.2)))) -
           (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +

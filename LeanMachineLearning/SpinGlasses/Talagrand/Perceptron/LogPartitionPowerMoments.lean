@@ -126,8 +126,6 @@ theorem hasDerivAt_interpolating_fixed_center_pow_raw
       ∂((interpBase N M).tilted (interpEnergy N M (fun S => ∑ k, u (S k)) q r t ω)))
     (Ioo_mem_nhds (by linarith) (by linarith : s < s + δ))
     (fun t ht => (((hlog t (ht0 t ht)).1.const_mul _).sub_const a).aestronglyMeasurable)
-    ((measurable_integral_tilted_dep (measurable_interpEnergy_uncurry N M hVm q r s)
-      (measurable_interpEnergyDeriv_uncurry N M hV'm q r s)).const_mul _).aestronglyMeasurable
     ((hb.add (memLp_const _)).const_mul ((N : ℝ) + 1)⁻¹) hdom
     (ae_of_all _ fun ω t ht => (abs_sub _ _).trans (add_le_add (by
       rw [abs_mul, hN]

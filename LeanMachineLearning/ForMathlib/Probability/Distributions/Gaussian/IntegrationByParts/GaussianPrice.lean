@@ -119,13 +119,10 @@ private theorem hasDerivAt_integral_comp_mulVec_fderiv {F : (κ → ℝ) → ℝ
       (∫ ξ, fderiv ℝ F (A t *ᵥ ξ) (A' t *ᵥ ξ) ∂γⁿ) t := by
   have hXg : HasGaussianLaw (fun ξ : ι → ℝ => fun i => ξ i) γⁿ := IsGaussian.hasGaussianLaw_id
   have hFd : Differentiable ℝ F := hF.differentiable one_ne_zero
-  have hdc : Continuous (fderiv ℝ F) := hF.continuous_fderiv one_ne_zero
   have ht := hA.self_of_nhds
   refine hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds hXg
     (G := fun s y => F (A s *ᵥ y)) (G' := fun s y => fderiv ℝ F (A s *ᵥ y) (A' s *ᵥ y)) hA
     (fun s _ => (hF.continuous.comp (by fun_prop : Continuous fun y => A s *ᵥ y)).measurable)
-    ((hdc.comp (by fun_prop : Continuous fun y => A t *ᵥ y)).clm_apply
-      (by fun_prop : Continuous fun y => A' t *ᵥ y)).measurable
     (fun s hs y => ?_) (C := Fintype.card κ * (C * K))
     (c := max c 0 * (Fintype.card κ * K) + 1) (fun s hs y => ?_)
     (C₀ := C) (c₀ := max c 0 * (Fintype.card κ * K))

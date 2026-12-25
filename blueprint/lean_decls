@@ -13577,3 +13577,4 @@ SpinGlasses.skPairLimitVariance_eq_div
 SpinGlasses.skSingleLimitVariance_eq_div
 SpinGlasses.eventually_mul_add_three_le_natFloor_mul_one_add
 SpinGlasses.map_inv_sum_mul_weightLaw_Ici
+ProbabilityTheory.integrable_deriv_of_convexOn

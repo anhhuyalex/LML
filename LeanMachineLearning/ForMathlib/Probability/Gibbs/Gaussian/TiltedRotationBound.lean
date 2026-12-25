@@ -255,7 +255,7 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
       (Real.sin s * Real.cos s * (covGroups[ω₀, s])) s := hf_mem.mono fun ω₀ hfi s =>
     hasDerivAt_integral_gaussian_tilted_rotation_ibp (μ₀ ω₀) π hπ X_sh Y_sh X_aux Y_aux
       horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi s
-  exact (hasDerivAt_integral_of_dominated_loc_of_measurable (μ := P₀) Filter.univ_mem
+  exact (hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := P₀) Filter.univ_mem
     (.of_forall hGm) ((hf_int.const_mul K).mono' (hGm s₀)
       (hf_mem.mono fun ω₀ hfi => (hK ω₀ hfi s₀).1))
     (hf_mem.mono fun ω₀ hfi s _ => (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le

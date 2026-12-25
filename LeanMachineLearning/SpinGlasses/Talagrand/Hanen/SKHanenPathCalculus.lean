@@ -18,7 +18,6 @@ of linear combinations).
 
 ## Main declarations
 
-* `SpinGlasses.skCavityPathEnergy`: the path energy `E_u(g', ω, a)` written explicitly.
 * `SpinGlasses.skCavityPathMeanLM`: `ν_u` as a linear functional.
 * `SpinGlasses.skCavityPathMean_mono`: monotonicity.
 -/
@@ -30,41 +29,16 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- The cavity-path energy at parameter `u ∈ [0, 1]` (angle `arccos √u`). -/
-noncomputable def skCavityPathEnergy (N : ℕ) (β q h u : ℝ) (g' : FinPairs N → ℝ)
-    (ω : (Fin N → ℝ) × ℝ) (a : Fin (N + 1) → ℤˣ) : ℝ :=
-  Real.cos (Real.arccos (Real.sqrt u)) * ((Real.sqrt (N + 1))⁻¹ * β *
-    (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-  Real.sin (Real.arccos (Real.sqrt u)) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
-  ((Real.sqrt (N + 1))⁻¹ * β *
-    (∑ p : FinPairs N, g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
-    h * ∑ i : Fin (N + 1), (a i : ℝ))
-
-/-- The defining formula of `skCavityPathEnergy`, for rewriting. -/
-theorem skCavityPathEnergy_def (N : ℕ) (β q h u : ℝ) (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ)
-    (a : Fin (N + 1) → ℤˣ) :
-    skCavityPathEnergy N β q h u g' ω a =
-      Real.cos (Real.arccos (Real.sqrt u)) * ((Real.sqrt (N + 1))⁻¹ * β *
-      (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-    Real.sin (Real.arccos (Real.sqrt u)) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
-    ((Real.sqrt (N + 1))⁻¹ * β *
-      (∑ p : FinPairs N, g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
-      h * ∑ i : Fin (N + 1), (a i : ℝ)) := rfl
-
-/-- `skCavityPathMean` is the nested Gibbs average for `skCavityPathEnergy`. -/
+/-- `skCavityPathMean` is the nested Gibbs average for `skCavityPathEnergy` at the angle
+`arccos √u`, that is, for Talagrand's `t = u`. -/
 theorem skCavityPathMean_eq (N n : ℕ) (β q h u : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     skCavityPathMean N n β q h u f =
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityPathEnergy N β q h u g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (Real.arccos √u) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := rfl
-
-theorem measurable_skCavityPathEnergy (N : ℕ) (β q h u : ℝ) (a : Fin (N + 1) → ℤˣ) :
-    Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) =>
-      skCavityPathEnergy N β q h u x.1 x.2 a) := by
-  simp only [skCavityPathEnergy_def]
-  fun_prop
 
 theorem skCavityPathMean_finset_sum (N n : ℕ) (β q h u : ℝ) {ι : Type*} (s : Finset ι)
     (c : ι → ℝ) (G : ι → (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
@@ -73,8 +47,7 @@ theorem skCavityPathMean_finset_sum (N n : ℕ) (β q h u : ℝ) {ι : Type*} (s
   simp only [skCavityPathMean_eq]
   exact integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-    (R := Fin n) (skCavityPathEnergy N β q h u) (measurable_skCavityPathEnergy N β q h u)
-    s c G
+    (R := Fin n) _ (measurable_skCavityPathEnergy N β q h (Real.arccos √u)) s c G
 
 /-- Marginalizing unused replicas preserves the cavity-path average at every path parameter. -/
 theorem skCavityPathMean_comp_injective (N : ℕ) (β q h u : ℝ) {n R : ℕ}
@@ -94,7 +67,7 @@ theorem abs_skCavityPathMean_le (N n : ℕ) (β q h u : ℝ)
   simp only [skCavityPathMean_eq]
   exact abs_integral_nested_gibbs_le (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-    (skCavityPathEnergy N β q h u) (measurable_skCavityPathEnergy N β q h u) hGH
+    _ (measurable_skCavityPathEnergy N β q h (Real.arccos √u)) hGH
 
 /-- The cavity-path average as a linear functional of the observable. -/
 noncomputable def skCavityPathMeanLM (N n : ℕ) (β q h u : ℝ) :
@@ -127,7 +100,8 @@ theorem skCavityPathMean_mono (N n : ℕ) (β q h u : ℝ)
     {f g : (Fin n → Fin (N + 1) → ℤˣ) → ℝ} (hfg : ∀ σ, f σ ≤ g σ) :
     skCavityPathMean N n β q h u f ≤ skCavityPathMean N n β q h u g := by
   simp only [skCavityPathMean_eq]
-  exact integral_nested_gibbs_mono _ _ _ (measurable_skCavityPathEnergy N β q h u) hfg
+  exact integral_nested_gibbs_mono _ _ _
+    (measurable_skCavityPathEnergy N β q h (Real.arccos √u)) hfg
 
 /-- The cavity-path averages of two observables differ by at most the average of the absolute
 difference. -/

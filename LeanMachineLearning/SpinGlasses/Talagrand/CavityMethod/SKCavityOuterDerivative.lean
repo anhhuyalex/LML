@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
@@ -115,15 +116,11 @@ off-diagonal sum. -/
 theorem hasDerivAt_integral_sk_cavity_path_angle (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (t : ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     HasDerivAt (fun s =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (fun a : Fin (N + 1) → ℤˣ =>
-              Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
-                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-              Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B g' a))
+            (skCavityPathEnergy N β q h s g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (∫ g', Real.sin t * Real.cos t *
@@ -154,13 +151,13 @@ theorem hasDerivAt_integral_sk_cavity_path_angle (N n : ℕ) (β q h : ℝ)
                       ((fun i : Fin N => (τ (some none) i.castSucc : ℝ)) ⬝ᵥ
                         fun i : Fin N => (τ none i.castSucc : ℝ)))))
           ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-            (fun a : Fin (N + 1) → ℤˣ =>
-              Real.cos t * ((Real.sqrt (N + 1))⁻¹ * β *
-                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-              Real.sin t * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B g' a))
+            (skCavityPathEnergy N β q h t g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  dsimp
+  have hE (s : ℝ) (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) :
+      skCavityPathEnergy N β q h s g' ω = fun a => _ :=
+    funext fun a => skCavityPathEnergy_def N β q h s g' ω a
+  simp only [hE]
   exact hasDerivAt_integral_cavity_outer _ N n β q hq.1 _
     (fun a => Measurable.aemeasurable (by fun_prop)) f t
 
@@ -169,19 +166,15 @@ remaining symmetric replica pairs indexed only once. This is the clean angle
 form preceding Talagrand's change from the angle to `t = cos² s`. -/
 theorem hasDerivAt_integral_sk_cavity_path_angle_offDiag (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (t : ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        (q - (N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N =>
-            (b i.castSucc : ℝ)))
+    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hU : ∀ a b, U a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      (q - (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))) (t : ℝ) :
     HasDerivAt (fun s =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω))
+          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityPathEnergy N β q h s g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (Real.sin t * Real.cos t * ∫ g',
@@ -194,10 +187,10 @@ theorem hasDerivAt_integral_sk_cavity_path_angle_offDiag (N n : ℕ) (β q h : �
                   U (τ (some (some r))) (τ (some none)) +
                 (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
           ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
-            Measure.count.tilted (E t g' ω))
+            Measure.count.tilted (skCavityPathEnergy N β q h t g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  dsimp
+  obtain rfl : (fun a b => _) = U := (funext₂ hU).symm
   refine (hasDerivAt_integral_sk_cavity_path_angle N n β q h hq f t).congr_deriv ?_
   rw [integral_const_mul]
   apply congrArg (fun x : ℝ => Real.sin t * Real.cos t * x)
@@ -218,32 +211,27 @@ the three integrals, which reverses the covariance kernel `q - R⁻` to the book
 theorem hasDerivAt_integral_sk_cavity_path_square (N n : ℕ) (β q h t : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
     HasDerivAt (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (E (Real.arccos (Real.sqrt u)) g' ω))
+            (skCavityPathEnergy N β q h (Real.arccos √u) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (Real.arccos (Real.sqrt t)) g' ω))
+          (skCavityPathEnergy N β q h (Real.arccos √t) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  dsimp
   refine (HasDerivAt.comp_arccos_sqrt_of_sin_cos ht.1 ht.2
-    (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f
-      (Real.arccos (Real.sqrt t)))).congr_deriv ?_
+    (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f _ (fun _ _ => rfl)
+      (Real.arccos √t))).congr_deriv ?_
   simp only [neg_div, ← integral_div, ← integral_neg]
   refine integral_congr_ae (ae_of_all _ fun g' => ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
@@ -254,7 +242,7 @@ theorem hasDerivAt_integral_sk_cavity_path_square (N n : ℕ) (β q h t : ℝ)
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ))))
     (fun r => τ r)
   simp only [Fintype.card_fin, neg_sk_cavity_covariance] at hneg
-  dsimp only
+  simp only [skCavityPathKernel_def]
   rw [← hneg]
   ring
 
@@ -263,20 +251,16 @@ truncated overlap `R⁻`: the kernel changes by the constant `β² / (N + 1)`, w
 the three replica families have total weight zero. -/
 theorem hasDerivAt_integral_sk_cavity_path_square_full (N n : ℕ) (β q h t : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        ((N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) =>
-            (b i : ℝ)) - q)
+    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hK : ∀ a b, K a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      ((N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (b i : ℝ)) - q)) :
     HasDerivAt (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (E (Real.arccos (Real.sqrt u)) g' ω))
+            (skCavityPathEnergy N β q h (Real.arccos √u) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
@@ -287,17 +271,16 @@ theorem hasDerivAt_integral_sk_cavity_path_square_full (N n : ℕ) (β q h t : �
               (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
               (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (Real.arccos (Real.sqrt t)) g' ω))
+          (skCavityPathEnergy N β q h (Real.arccos √t) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  intro B E K
   refine (hasDerivAt_integral_sk_cavity_path_square N n β q h t hq ht f).congr_deriv ?_
   refine integral_congr_ae (ae_of_all _ fun g' => ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   refine integral_congr_ae (ae_of_all _ fun τ => ?_)
   beta_reduce
   congr 1
-  simp only [K, sk_cavity_kernel_full_eq]
+  simp only [hK, sk_cavity_kernel_full_eq, skCavityPathKernel_def]
   have h := replicaPairCombination_add_const n
     (fun a b : Fin (N + 1) → ℤˣ => β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N =>
@@ -327,20 +310,16 @@ This is `hasDerivAt_integral_sk_cavity_path_square_full` at `n = 2`, with the fa
 out. -/
 theorem hasDerivAt_integral_sk_cavity_path_square_full_two (N : ℕ) (β q h t : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
-    (f : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        ((N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) =>
-            (b i : ℝ)) - q)
+    (f : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ)
+    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hK : ∀ a b, K a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      ((N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (b i : ℝ)) - q)) :
     HasDerivAt (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted
-            (E (Real.arccos (Real.sqrt u)) g' ω))
+            (skCavityPathEnergy N β q h (Real.arccos √u) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
@@ -351,11 +330,10 @@ theorem hasDerivAt_integral_sk_cavity_path_square_full_two (N : ℕ) (β q h t :
               2 * K (τ (some (some 1))) (τ (some none)) +
               3 * K (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin 2)) => Measure.count.tilted
-          (E (Real.arccos (Real.sqrt t)) g' ω))
+          (skCavityPathEnergy N β q h (Real.arccos √t) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  intro B E K
-  refine (hasDerivAt_integral_sk_cavity_path_square_full N 2 β q h t hq ht f).congr_deriv ?_
+  refine (hasDerivAt_integral_sk_cavity_path_square_full N 2 β q h t hq ht f K hK).congr_deriv ?_
   refine integral_congr_ae (ae_of_all _ fun g' => ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   refine integral_congr_ae (ae_of_all _ fun τ => ?_)

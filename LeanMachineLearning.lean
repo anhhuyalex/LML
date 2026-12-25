@@ -2478,6 +2478,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Fixe
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.LargeReplicas
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Limit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stationarity
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FieldReversal
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs

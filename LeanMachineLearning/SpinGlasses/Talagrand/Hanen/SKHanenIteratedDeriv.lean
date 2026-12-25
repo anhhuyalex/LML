@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -46,25 +46,12 @@ namespace SpinGlasses
 to the decoupled endpoint ($s = \pi / 2$). -/
 noncomputable def skCavityPathMean (N n : ℕ) (β q h : ℝ) (u : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) : ℝ :=
-  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-  let s := Real.arccos (Real.sqrt u)
-  let E : (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun g' ω a =>
-    Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
-      (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-    Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B g' a
   ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
     ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g' ω))
+      ∂(Measure.pi fun _ : Fin n =>
+        Measure.count.tilted (skCavityPathEnergy N β q h (Real.arccos √u) g' ω))
     ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
   ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-
-/-- The cavity interaction kernel:
-$K(a, b) = \beta^2 \varepsilon(a) \varepsilon(b) (R^-(a, b) - q)$. -/
-noncomputable def skCavityPathKernel (N : ℕ) (β q : ℝ)
-    (a b : Fin (N + 1) → ℤˣ) : ℝ :=
-  β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-    ((N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)) - q)
 
 /-- The truncated Ising overlap deviation $|R^-(a, b) - q|$. -/
 noncomputable def skCavityTruncDev (N : ℕ) (q : ℝ)
@@ -126,12 +113,8 @@ theorem hasDerivAt_skCavityPathMean (N n : ℕ) (β q h t : ℝ)
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           skCavityPathDerivKernel N n β q f τ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-            fun a : Fin (N + 1) → ℤˣ =>
-              Real.cos (Real.arccos (Real.sqrt t)) * ((Real.sqrt (N + 1))⁻¹ * β *
-                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-              Real.sin (Real.arccos (Real.sqrt t)) *
-                (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + (skCavityBase% N β h) g' a)
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+          Measure.count.tilted (skCavityPathEnergy N β q h (Real.arccos √t) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t :=
   hasDerivAt_integral_sk_cavity_path_square N n β q h t hq ht f
@@ -143,18 +126,12 @@ theorem continuous_skCavityPathMean (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.I
   let Φ : ℝ → ℝ := fun s =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
       ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-          (fun a : Fin (N + 1) → ℤˣ =>
-            Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
-              (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-            Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
-            ((Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs N, g' p * (a p.val.1.castSucc : ℝ) *
-                (a p.val.2.castSucc : ℝ)) + h * ∑ i : Fin (N + 1), (a i : ℝ))))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityPathEnergy N β q h s g' ω))
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
     ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
   have hcont : Continuous Φ := continuous_iff_continuousAt.2 fun s =>
-    (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f s).continuousAt
+    (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f _ (fun _ _ => rfl)
+      s).continuousAt
   exact hcont.comp (Real.continuous_arccos.comp Real.continuous_sqrt)
 
 /-- The explicit reindexing of the `n` old replicas and the two fresh replicas

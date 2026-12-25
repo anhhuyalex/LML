@@ -537,6 +537,7 @@ theorem integral_shcherbinaTirozziAuxCavity_eq_split
   have h := integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
     (integrable_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf) hEm
     _ (fun i => hXm (Sum.inl i)) hum hu₀ hf hfi hg hgB q (sub_nonneg.2 hqρ) hA₀ hA₁ hw.1 hw.2
+    rfl rfl rfl
   refine Eq.trans ?_ h
   have hfield (ω : Fin (N + 1) ⊕ Unit → ℝ) (x : ℝ^(N + 1)) (ξ : ℝ) :
       Real.sqrt (A * w) * (Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *

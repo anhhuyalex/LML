@@ -188,8 +188,9 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
   simp_rw [hpt]
   rw [integral_nested_gibbs_finset_sum _ _ (E (π / 2)) hEm, sum_comm, sum_mul]
   refine sum_congr rfl fun i _ => ?_
-  rw [sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat w hxy (hab i) F,
-    ← mul_assoc, mul_sum]
+  refine (congrArg (c i * ·) (sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat
+    w hxy (hab i) F)).trans ?_
+  rw [← mul_assoc, mul_sum]
   exact congrArg (· * _) (sum_congr rfl fun m _ => by ring)
 
 end SpinGlasses

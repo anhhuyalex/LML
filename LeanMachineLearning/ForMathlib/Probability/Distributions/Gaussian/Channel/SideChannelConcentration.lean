@@ -621,8 +621,7 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le [Stand
     (g' := fun t q => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2)
     (fun q => convexOn_convexLogZ (hw q.1) hv hB (fun k => hWb k q.1) hvb q.2)
     (fun q t ht => hasDerivAt_convexLogZ (hw q.1) hv hB (fun k => hWb k q.1) hvb ht q.2)
-    (fun t _ => memLp_convexLogZ_disorder hW hv hWb hvb t)
-    (fun t ht => (hLp ht).integrable one_le_two) hδ (by linarith) hVt
+    (fun t _ => memLp_convexLogZ_disorder hW hv hWb hvb t) hδ (by linarith) hVt
   have hG {x y : ℝ} (hx : s / 2 ≤ x) (hxy : x ≤ y) := integral_convexLogZDeriv_sub_mem_Icc
     (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb hvb (half_pos hs) hx hxy
   have hM := hG (x := s - δ) (y := 2 * s + δ) (by linarith) (by linarith)

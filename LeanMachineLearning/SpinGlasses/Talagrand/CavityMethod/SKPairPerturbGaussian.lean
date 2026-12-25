@@ -199,21 +199,21 @@ theorem abs_sk_pair_perturb_overlap_sub_le (N : ℕ) (hN : 0 < N) (R ε q : ℝ)
 /-- **Covariance bracket of the pair perturbation (Talagrand Eq. 1.182).**  The bracket
 `([𝔼 Y² - 𝔼 X²]_{aa}) - ([𝔼 Y_a Y_b - 𝔼 X_a X_b])` equals the constant `-(β²/2)(1 - q²)` plus
 `(β²/2) (Z(a, b) - q²)`, `Z(a, b) = ((∑ᵢ aᵢ bᵢ)² - (N+1)) / (N (N+1))`. -/
-theorem sk_pair_perturb_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (a b : Fin (N + 1) → ℤˣ) :
-    let P := (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let X : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun a ω =>
-      β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
-        ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)
-    let Y : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun _ ω =>
-      β * (Real.sqrt 2)⁻¹ * q * ω.2
+theorem sk_pair_perturb_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (a b : Fin (N + 1) → ℤˣ)
+    (P : Measure ((FinPairs (N + 1) → ℝ) × ℝ))
+    (hP : P = (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1))
+    (X Y : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ)
+    (hX : ∀ a ω, X a ω = β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
+      ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ))
+    (hY : ∀ a ω, Y a ω = β * (Real.sqrt 2)⁻¹ * q * ω.2) :
     ((∫ ω', Y a ω' * Y a ω' ∂P - ∫ ω', X a ω' * X a ω' ∂P) -
       (∫ ω', Y a ω' * Y b ω' ∂P - ∫ ω', X a ω' * X b ω' ∂P)) =
     -(β ^ 2 / 2) * (1 - q ^ 2) + β ^ 2 / 2 *
       (((∑ i, (a i : ℝ) * (b i : ℝ)) ^ 2 - (N + 1 : ℝ)) / ((N : ℝ) * (N + 1)) - q ^ 2) := by
-  intro P X Y
   have h1 := sk_pair_perturb_covariance_difference N hN β q a a
   have h2 := sk_pair_perturb_covariance_difference N hN β q a b
-  dsimp only [P, X, Y]
+  subst hP
+  simp only [hX, hY]
   rw [← h1, ← h2]
   have hdiag : (∑ i, (a i : ℝ) * (a i : ℝ)) = (N + 1 : ℝ) := by
     have : ∀ i, (a i : ℝ) * (a i : ℝ) = 1 := fun i => by

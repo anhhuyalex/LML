@@ -1711,8 +1711,7 @@ of $t$ and assume:
 \item for every $\omega$, $a$ and $s\in S$ the function $s\mapsto f(s,\omega,a)$ is differentiable at $s$,
 with derivative $f'(s,\omega,a)$;
 \item $|f'(s,\omega,a)|\le B(\omega)$ for all $s\in S$, with $B$ integrable;
-\item $f(s,\cdot,a)$ and $f'(t,\cdot,a)$ are almost everywhere measurable, and
-$\log\sum_ae^{f(t,\cdot,a)}$ is integrable.
+\item $f(s,\cdot,a)$ is almost everywhere measurable, and $\log\sum_ae^{f(t,\cdot,a)}$ is integrable.
 \end{itemize}
 Let $\langle\cdot\rangle_{f(t)}$ be the Gibbs average for the energy $f(t,\omega,\cdot)$. Then
 \[\frac{d}{ds}\,\mathbb E\Big[\log\sum_ae^{f(s,\omega,a)}\Big]\Big|_{s=t}=\mathbb E\big[\langle
@@ -2013,7 +2012,7 @@ $\|y\|_1=\sum_l|y_l|$ for $y\in\mathbb R^\kappa$.
 integrable.
 
 (ii) Let $U$ be a neighbourhood of $s_0\in\mathbb R$. For $s\in U$ let $G(s,\cdot)$ be measurable, with
-$s\mapsto G(s,y)$ differentiable on $U$ for every $y$, $\partial_sG(s_0,\cdot)$ measurable, and
+$s\mapsto G(s,y)$ differentiable on $U$ for every $y$, and
 $|\partial_sG(s,y)|\le Ce^{c\|y\|_1}$ for all $s\in U$ and all $y$. If also $|G(s_0,y)|\le
 C_0e^{c_0\|y\|_1}$, then
 \[\frac{d}{ds}\,\mathbb E[G(s,X)]\Big|_{s=s_0}=\mathbb E[\partial_sG(s_0,X)].\]

@@ -77,14 +77,14 @@ section Path
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
 /-- **Differentiation of the expected replica average of a moving observable along a path of
-random energies**, by dominated differentiation under the integral. -/
+random energies**, by dominated differentiation under the integral. The derivatives of the energies
+need not be assumed measurable. -/
 theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Fintype R]
     [IsFiniteMeasure μ]
     {Ψ Ψ' : ℝ → (R → α) → ℝ} {M M' : ℝ} {S : Set ℝ} {t : ℝ} (hS : S ∈ 𝓝 t)
     (hΨ : ∀ s ∈ S, ∀ σ, HasDerivAt (fun s => Ψ s σ) (Ψ' s σ) s)
     (hM : ∀ s ∈ S, ∀ σ, |Ψ s σ| ≤ M) (hM' : ∀ s ∈ S, ∀ σ, |Ψ' s σ| ≤ M')
     {f f' : ℝ → Ω → α → ℝ} (hmeas : ∀ s a, AEMeasurable (fun ω => f s ω a) μ)
-    (hmeas' : ∀ a, AEMeasurable (fun ω => f' t ω a) μ)
     (hderiv : ∀ ω, ∀ s ∈ S, ∀ a, HasDerivAt (fun s => f s ω a) (f' s ω a) s)
     {B : Ω → ℝ} (hB : Integrable B μ) (hbound : ∀ ω, ∀ s ∈ S, ∀ a, |f' s ω a| ≤ B ω) :
     HasDerivAt (fun s => ∫ ω, ∫ σ, Ψ s σ
@@ -113,24 +113,13 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
     refine (abs_add_le _ _).trans (add_le_add ?_ (abs_integral_pi_count_tilted_le _ (hM' s hs)))
     exact abs_integral_pi_count_tilted_le _ fun σ => abs_mul_le_mul_of_abs_le (hM s hs σ)
       (Finset.abs_sum_sub_card_mul_le_of_abs_le _ _ _ (fun r => hbound ω s hs _) (hinner ω s hs))
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le hS (Eventually.of_forall hF_meas)
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt hS (Eventually.of_forall hF_meas)
     hF_int (F' := fun s ω => ∫ σ, Ψ s σ * (∑ r, f' s ω (σ r) - Fintype.card R *
         ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω)))
           ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)) +
         ∫ σ, Ψ' s σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)))
-    ?_ (bound := fun ω => M * (2 * Fintype.card R * B ω) + M')
-    (ae_of_all _ fun ω s hs => hF'_bound ω s hs) ?_
-    (ae_of_all _ fun ω s hs => ?_)).2
-  · refine AEStronglyMeasurable.add ?_ ?_
-    · refine aemeasurable_integral_pi_count_tilted (hmeas t) (fun σ => ?_) |>.aestronglyMeasurable
-      refine aemeasurable_const.mul ?_
-      refine (Finset.aemeasurable_fun_sum _ fun r _ => hmeas' (σ r)).sub ?_
-      refine aemeasurable_const.mul ?_
-      simp_rw [integral_count_tilted_smul, smul_eq_mul]
-      exact Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (hmeas t) a).mul
-        (hmeas' a)
-    · exact (aemeasurable_integral_pi_count_tilted (R := R) (hmeas t)
-        (Θ := fun _ σ => Ψ' t σ) fun σ => aemeasurable_const).aestronglyMeasurable
+    (bound := fun ω => M * (2 * Fintype.card R * B ω) + M')
+    (ae_of_all _ fun ω s hs => hF'_bound ω s hs) ?_ (ae_of_all _ fun ω s hs => ?_)
   · exact ((hB.const_mul _).const_mul M).add (integrable_const M')
   · exact hasDerivAt_integral_pi_count_tilted_path_moving (fun s' => Ψ s') (Ψ' s) (fun s => f s ω)
       (f' s ω) s (fun σ => hΨ s hs σ) (fun a => hderiv ω s hs a)
@@ -140,7 +129,6 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
 theorem hasDerivAt_integral_replica_path [Finite α] [Nonempty α] [Fintype R] [IsFiniteMeasure μ]
     {Ψ : (R → α) → ℝ} {M : ℝ} (hΨ : ∀ σ, |Ψ σ| ≤ M) {S : Set ℝ} {t : ℝ} (hS : S ∈ 𝓝 t)
     {f f' : ℝ → Ω → α → ℝ} (hmeas : ∀ s a, AEMeasurable (fun ω => f s ω a) μ)
-    (hmeas' : ∀ a, AEMeasurable (fun ω => f' t ω a) μ)
     (hderiv : ∀ ω, ∀ s ∈ S, ∀ a, HasDerivAt (fun s => f s ω a) (f' s ω a) s)
     {B : Ω → ℝ} (hB : Integrable B μ) (hbound : ∀ ω, ∀ s ∈ S, ∀ a, |f' s ω a| ≤ B ω) :
     HasDerivAt (fun s => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)) ∂μ)
@@ -149,7 +137,7 @@ theorem hasDerivAt_integral_replica_path [Finite α] [Nonempty α] [Fintype R] [
         ∂(Measure.pi fun _ : R => Measure.count.tilted (f t ω)) ∂μ) t := by
   have h := hasDerivAt_integral_replica_path_moving (μ := μ) (Ψ := fun _ => Ψ)
     (Ψ' := fun _ _ => 0) (M := M) (M' := 0) hS (fun s _ σ => hasDerivAt_const s (Ψ σ))
-    (fun _ _ σ => hΨ σ) (fun _ _ _ => by simp) hmeas hmeas' hderiv hB hbound
+    (fun _ _ σ => hΨ σ) (fun _ _ _ => by simp) hmeas hderiv hB hbound
   simpa using h
 
 end Path
@@ -570,7 +558,6 @@ theorem hasDerivAt_integral_replica_trig_moving
     (f := fun s ω a => Real.cos s * X a ω + Real.sin s * Y a ω + h a)
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
     (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
-    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (fun ω s _ a => Real.hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)

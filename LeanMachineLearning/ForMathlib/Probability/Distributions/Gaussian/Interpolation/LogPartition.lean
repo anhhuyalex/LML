@@ -130,7 +130,6 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
     Filter.univ_mem
     (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
-    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (integrable_log_sum_exp fun a =>
       (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
     (fun ω s _ a => Real.hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)

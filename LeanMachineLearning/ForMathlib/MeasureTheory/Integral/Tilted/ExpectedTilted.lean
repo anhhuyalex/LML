@@ -136,7 +136,7 @@ theorem hasDerivAt_integral_integral_tilted_moving_smul_of_dominated
       (fun q hq => (hE q hq).of_uncurry_left) (hE' r (interior_subset hr)).of_uncurry_left h1 hb
       h2 h3 (fun q hq => (hF q hq).of_uncurry_left.aestronglyMeasurable)
       (hF' r (interior_subset hr)).of_uncurry_left.aestronglyMeasurable h4 hb₂ h5 h6
-  refine hasDerivAt_integral_of_dominated_loc_of_measurable
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun r ω => (∫ a, F' r ω a ∂μ.tilted (E r ω)) +
       ((∫ a, E' r ω a • F r ω a ∂μ.tilted (E r ω)) -
         (∫ a, E' r ω a ∂μ.tilted (E r ω)) • ∫ a, F r ω a ∂μ.tilted (E r ω)))

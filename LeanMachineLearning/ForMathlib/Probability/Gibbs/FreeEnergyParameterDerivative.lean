@@ -72,7 +72,7 @@ theorem hasDerivAt_integral_log_sum_exp_sum_mul [Fintype α] [Nonempty α] [IsFi
   have key := hasDerivAt_integral_log_sum_exp_path (μ := μ) (t := t)
     (f := fun r ω a => ∑ k, c r k * X k ω a) (f' := fun r ω a => ∑ k, c' r k * X k ω a)
     (B := fun ω => ∑ a, ∑ k, (|c' t k| + 1) * |X k ω a|) hS (fun r a => (hi _ a).aemeasurable)
-    (fun a => (hi _ a).aemeasurable) (integrable_log_sum_exp (hi _))
+    (integrable_log_sum_exp (hi _))
     (fun ω r hr a => HasDerivAt.fun_sum fun k _ => (hSb r hr k).1.mul_const _)
     (integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun k _ =>
       (hX k a).abs.const_mul _) fun ω r hr a => by

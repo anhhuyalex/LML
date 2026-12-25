@@ -16,7 +16,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperb
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
@@ -552,33 +552,27 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f f' : ℝ → Ω 
 /-- **Derivative of the expected log-partition function along a path of random energies**, by
 dominated differentiation under the integral: if the energies `f s ω a` are differentiable in `s`
 on a neighbourhood `S` of `t` with derivative `f' s ω a` bounded by an integrable `B ω`, then
-`(d/ds) 𝔼 log ∑ₐ exp (f s a) = 𝔼 ⟨f'⟩` at `s = t`.  This is the common core of the temperature
-derivative `hasDerivAt_integral_log_sum_exp` and of Gaussian interpolation. -/
+`(d/ds) 𝔼 log ∑ₐ exp (f s a) = 𝔼 ⟨f'⟩` at `s = t`.  The derivative need not be assumed measurable.
+This is the common core of the temperature derivative `hasDerivAt_integral_log_sum_exp` and of
+Gaussian interpolation. -/
 theorem hasDerivAt_integral_log_sum_exp_path (hS : S ∈ 𝓝 t)
     (hmeas : ∀ s a, AEMeasurable (fun ω => f s ω a) μ)
-    (hmeas' : ∀ a, AEMeasurable (fun ω => f' t ω a) μ)
     (hint : Integrable (fun ω => Real.log (∑ a, Real.exp (f t ω a))) μ)
     (hderiv : ∀ ω, ∀ s ∈ S, ∀ a, HasDerivAt (fun s => f s ω a) (f' s ω a) s)
     (hB : Integrable B μ) (hbound : ∀ ω, ∀ s ∈ S, ∀ a, |f' s ω a| ≤ B ω) :
     HasDerivAt (fun s => ∫ ω, Real.log (∑ a, Real.exp (f s ω a)) ∂μ)
       (∫ ω, ∫ a, f' t ω a ∂(Measure.count.tilted fun a => f t ω a) ∂μ) t := by
-  have hF' : AEMeasurable (fun ω => ∫ a, f' t ω a ∂(Measure.count.tilted fun a => f t ω a)) μ := by
-    simp_rw [integral_count_tilted_smul]
-    exact Finset.aemeasurable_fun_sum _ fun a _ =>
-      (((hmeas t a).exp).div (Finset.aemeasurable_fun_sum _ fun c _ => (hmeas t c).exp)).mul
-        (hmeas' a)
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le hS
+  exact hasDerivAt_integral_of_dominated_loc_of_hasDerivAt hS
     (Eventually.of_forall fun s =>
       (Real.measurable_log.comp_aemeasurable
         (Finset.aemeasurable_fun_sum _ fun a _ => (hmeas s a).exp)).aestronglyMeasurable)
     hint (F' := fun s ω => ∫ a, f' s ω a ∂(Measure.count.tilted fun a => f s ω a))
-    hF'.aestronglyMeasurable
     (bound := B) (ae_of_all _ fun ω s hs => by
       have := norm_integral_le_of_norm_le_const
         (μ := Measure.count.tilted fun a => f s ω a) (f := fun a => f' s ω a) (C := B ω)
         (ae_of_all _ fun a => by simpa [Real.norm_eq_abs] using hbound ω s hs a)
       simpa using this)
-    hB (ae_of_all _ fun ω s hs => hasDerivAt_log_sum_exp_path (hderiv ω s hs))).2
+    hB (ae_of_all _ fun ω s hs => hasDerivAt_log_sum_exp_path (hderiv ω s hs))
 
 end Path
 
@@ -676,7 +670,6 @@ theorem hasDerivAt_integral_log_sum_exp {β : ℝ}
       (∫ ω, ∫ a, H ω a ∂(Measure.count.tilted fun a => β * H ω a) ∂μ) β :=
   hasDerivAt_integral_log_sum_exp_path (f := fun b ω a => b * H ω a) (f' := fun _ ω a => H ω a)
     (S := Set.univ) Filter.univ_mem (fun s a => (hint a).aemeasurable.const_mul s)
-    (fun a => (hint a).aemeasurable)
     (integrable_log_sum_exp fun a => (hint a).const_mul β)
     (fun ω s _ a => (hasDerivAt_id s).mul_const (H ω a) |>.congr_deriv (one_mul _))
     (integrable_finsetSum univ fun a _ => (hint a).abs)

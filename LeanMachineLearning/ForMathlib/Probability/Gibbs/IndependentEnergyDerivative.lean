@@ -105,8 +105,6 @@ theorem hasDerivAt_integral_log_sum_exp_iid [MeasurableSpace S] [MeasurableSingl
     (t := 0) (S := Set.univ) (B := fun _ => ((M + 1 : ℕ) : ℝ) * B) univ_mem
     (fun t s => (Finset.measurable_fun_sum _ fun a _ => ((hu s).comp (measurable_pi_apply a)).add
       (((hw s).comp (measurable_pi_apply a)).const_mul t)).aemeasurable)
-    (fun s => (Finset.measurable_fun_sum _ fun a _ =>
-      (hw s).comp (measurable_pi_apply a)).aemeasurable)
     (integrable_log_sum_exp fun s => by simpa using integrable_sum_comp_eval fun _ => hui s)
     (fun x t _ s => .fun_sum fun a _ => by
       simpa using ((hasDerivAt_id t).mul_const (w s (x a))).const_add (u s (x a)))
