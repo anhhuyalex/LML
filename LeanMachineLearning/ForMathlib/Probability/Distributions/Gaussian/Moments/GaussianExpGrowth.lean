@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Gaussian integrals of functions of exponential growth
@@ -48,15 +48,14 @@ theorem hasDerivAt_integral_gaussianReal_of_le_exp_abs {m : ℝ} {v : ℝ≥0}
     {G G' : ℝ → ℝ → ℝ} {t₀ δ : ℝ} (hδ : 0 < δ)
     (hGm : ∀ t ∈ Metric.ball t₀ δ, AEStronglyMeasurable (G t) (gaussianReal m v))
     (hG₀ : Integrable (G t₀) (gaussianReal m v))
-    (hG'm : AEStronglyMeasurable (G' t₀) (gaussianReal m v))
     (hd : ∀ y, ∀ t ∈ Metric.ball t₀ δ, HasDerivAt (fun s => G s y) (G' t y) t) {C c : ℝ}
     (hb : ∀ y, ∀ t ∈ Metric.ball t₀ δ, |G' t y| ≤ C * Real.exp (c * |y|)) :
     HasDerivAt (fun t => ∫ y, G t y ∂gaussianReal m v) (∫ y, G' t₀ y ∂gaussianReal m v) t₀ :=
-  (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds t₀ hδ)
-    (Filter.mem_of_superset (Metric.ball_mem_nhds t₀ hδ) hGm) hG₀ hG'm
+  hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (Metric.ball_mem_nhds t₀ hδ)
+    (Filter.mem_of_superset (Metric.ball_mem_nhds t₀ hδ) hGm) hG₀
     (Eventually.of_forall fun y t ht => by simpa using hb y t ht)
     ((integrable_exp_mul_abs_gaussianReal (m := m) (v := v) c).const_mul C)
-    (Eventually.of_forall hd)).2
+    (Eventually.of_forall hd)
 
 /-- **Stein's lemma in the form used for derivatives of Gaussian integrals:** if `H` has derivative
 `H'` and `H, H', K` grow at most exponentially, then

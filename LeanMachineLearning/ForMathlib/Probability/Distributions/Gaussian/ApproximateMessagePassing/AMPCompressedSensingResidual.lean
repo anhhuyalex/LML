@@ -24,6 +24,8 @@ convergence.
 
 ## Main results
 
+* `ProbabilityTheory.tendsto_integral_comp_softThreshold`: Gaussian averages of pseudo-Lipschitz
+  functions of the soft thresholded field are continuous in the threshold and the noise level.
 * `ProbabilityTheory.tendsto_onsager_softThreshold`: the limit of the Onsager coefficient.
 * `ProbabilityTheory.eventually_tendsto_measureReal_csAmp_residual_increment`: the residual
   increments of the calibrated lasso iteration vanish.
@@ -193,13 +195,16 @@ private theorem tendsto_sqrt_estimate_increment_softThreshold (hα : 0 < α)
     (sum_nonneg fun _ _ => sq_nonneg _), EuclideanSpace.norm_eq]
   simp only [Real.norm_eq_abs, sq_abs, Pi.sub_apply]
 
-/-- The second moment of the soft thresholded field is continuous in the threshold and in the
-noise level. -/
-private theorem tendsto_integral_softThreshold_sq {μ : Measure ℝ} [IsProbabilityMeasure μ]
+/-- **Gaussian averages of pseudo-Lipschitz test functions of the soft thresholded field** are
+continuous in the threshold and in the noise level. -/
+theorem tendsto_integral_comp_softThreshold {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {R θ σ₀ : ℝ} {lam σ : ℕ → ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam : ∀ t, 0 ≤ lam t)
-    (hlamθ : Tendsto lam atTop (𝓝 θ)) (hσ : Tendsto σ atTop (𝓝 σ₀)) :
-    Tendsto (fun t => ∫ q, softThreshold (lam t) (q.1 + σ t * q.2) ^ 2 ∂μ.prod (gaussianReal 0 1))
-      atTop (𝓝 (∫ q, softThreshold θ (q.1 + σ₀ * q.2) ^ 2 ∂μ.prod (gaussianReal 0 1))) := by
+    (hlamθ : Tendsto lam atTop (𝓝 θ)) (hσ : Tendsto σ atTop (𝓝 σ₀)) {ψ : ℝ × ℝ → ℝ}
+    (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ) (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + x ^ 2))
+    {Lψ : ℝ} (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + |x| + |x'|) * |x - x'|) :
+    Tendsto (fun t => ∫ q, ψ (softThreshold (lam t) (q.1 + σ t * q.2), q.1)
+        ∂μ.prod (gaussianReal 0 1)) atTop
+      (𝓝 (∫ q, ψ (softThreshold θ (q.1 + σ₀ * q.2), q.1) ∂μ.prod (gaussianReal 0 1))) := by
   have hq2 : Integrable (fun q : ℝ × ℝ => ‖q.2‖ ^ 2) (μ.prod (gaussianReal 0 1)) := by
     simpa only [Real.norm_eq_abs, sq_abs, id_eq] using
       (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq.comp_snd μ
@@ -208,11 +213,12 @@ private theorem tendsto_integral_softThreshold_sq {μ : Measure ℝ} [IsProbabil
   have hA : Tendsto (fun t => σ t • ContinuousLinearMap.id ℝ ℝ) atTop
       (𝓝 (σ₀ • ContinuousLinearMap.id ℝ ℝ)) := hσ.smul_const _
   refine tendsto_integral_comp_clm_of_polynomial_growth hA hq2
-    (F := fun t q z => softThreshold (lam t) (q.1 + z) ^ 2)
-    (F₀ := fun q z => softThreshold θ (q.1 + z) ^ 2)
-    (B := fun _ => 2 * R ^ 2) (integrable_const _) (D := 2) ?_ ?_ ?_
-  · exact .of_forall fun t => ((continuous_softThreshold (hlam t)).comp
-      (by fun_prop : Continuous fun q : ℝ × ℝ => q.1 + σ t * q.2)).pow 2 |>.aestronglyMeasurable
+    (F := fun t q z => ψ (softThreshold (lam t) (q.1 + z), q.1))
+    (F₀ := fun q z => ψ (softThreshold θ (q.1 + z), q.1))
+    (B := fun _ => Cψ * (1 + 2 * R ^ 2)) (integrable_const _) (D := 2 * Cψ) ?_ ?_ ?_
+  · exact .of_forall fun t => (hψm.comp ((((continuous_softThreshold (hlam t)).measurable.comp
+      (by fun_prop : Measurable fun q : ℝ × ℝ => q.1 + σ t * q.2))).prodMk
+        measurable_fst)).aestronglyMeasurable
   · refine .of_forall fun t => hq1.mono fun q hq z => ?_
     have h1 : |softThreshold (lam t) (q.1 + z)| ≤ |q.1 + z| := by
       simpa [softThreshold_zero_right (lam t)] using
@@ -220,16 +226,25 @@ private theorem tendsto_integral_softThreshold_sq {μ : Measure ℝ} [IsProbabil
     have h2 : q.1 ^ 2 ≤ R ^ 2 := by
       rw [← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) hq 2
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), Real.norm_eq_abs, sq_abs]
-    refine (sq_le_sq.2 h1).trans (add_sq_le.trans ?_)
-    linarith
-  · refine ae_of_all _ fun q z z₀ hz => Tendsto.pow ?_ 2
-    have h := tendsto_const_nhds (x := q.1) (f := atTop (α := ℕ)) |>.add hz
+    have h3 : softThreshold (lam t) (q.1 + z) ^ 2 ≤ 2 * R ^ 2 + 2 * z ^ 2 :=
+      (sq_le_sq.2 h1).trans (add_sq_le.trans (by linarith))
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs]
+    refine (hψC _ _).trans ((mul_le_mul_of_nonneg_left (add_le_add_right h3 1) hC).trans_eq ?_)
+    ring
+  · refine ae_of_all _ fun q z z₀ hz => ?_
     have hθ : 0 ≤ θ := ge_of_tendsto' hlamθ hlam
-    rw [softThreshold_eq_max_sub_max hθ]
-    exact (((h.sub hlamθ).max tendsto_const_nhds).sub
-      ((h.neg.sub hlamθ).max tendsto_const_nhds)).congr fun t =>
-        (softThreshold_eq_max_sub_max (hlam t) _).symm
+    have hη : Tendsto (fun t => softThreshold (lam t) (q.1 + z t)) atTop
+        (𝓝 (softThreshold θ (q.1 + z₀))) := by
+      have h := tendsto_const_nhds (x := q.1) (f := atTop (α := ℕ)) |>.add hz
+      rw [softThreshold_eq_max_sub_max hθ]
+      exact (((h.sub hlamθ).max tendsto_const_nhds).sub
+        ((h.neg.sub hlamθ).max tendsto_const_nhds)).congr fun t =>
+          (softThreshold_eq_max_sub_max (hlam t) _).symm
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+      (fun t => (Real.norm_eq_abs _).le.trans (hψL _ _ _)) ?_)
+    have h := ((hη.abs.const_add 1).add_const |softThreshold θ (q.1 + z₀)| |>.const_mul Lψ).mul
+      (hη.sub_const (softThreshold θ (q.1 + z₀))).abs
+    rwa [sub_self, abs_zero, mul_zero] at h
 
 /-- The error terms of the recursion for the residual increments vanish. -/
 private theorem tendsto_residual_error {A B b : ℝ} {D bs : ℕ → ℝ} (t₀ : ℕ)
@@ -370,7 +385,13 @@ theorem exists_lasso_limits (hα : 0 < α)
     hlam0 hlamθ hT (lt_of_le_of_lt (mul_le_mul_of_nonneg_left hstrict hα.le) hcontr)
   have hD' := (hD.const_mul α).sqrt
   rw [mul_zero, Real.sqrt_zero] at hD'
-  have hm := ((tendsto_integral_softThreshold_sq hμx hlam0 hlamθ hsT).const_mul α).sqrt
+  have hm := ((tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT
+    (ψ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one (fun x _ => by
+      rw [abs_of_nonneg (sq_nonneg x), one_mul]
+      linarith) (Lψ := 1) fun x x' _ => by
+      rw [sq_sub_sq, abs_mul, one_mul]
+      exact mul_le_mul_of_nonneg_right ((abs_add_le _ _).trans (by linarith))
+        (abs_nonneg _)).const_mul α).sqrt
   exact ⟨_, _, _, _, _, hcontr, Real.sqrt_nonneg _, hbs.const_mul α, hm, hD',
     tendsto_onsager_softThreshold hα hn hmn hμx hμw hw hlam0,
     tendsto_sqrt_estimate_softThreshold hα hn hmn hμx hμw hw hlam0,

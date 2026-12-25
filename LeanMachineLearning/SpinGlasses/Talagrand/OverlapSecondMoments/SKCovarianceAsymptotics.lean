@@ -49,26 +49,22 @@ private theorem integral_add_two_mul_add_of_integrable {Ω : Type*} [MeasurableS
 parameters. There is `K` such that for `(β, h, q) ∈ Θ`, `q̂ = 𝔼 tanh⁴ (β √q z + h)` and every `N`,
 with `M = N + 1`, the averages `U = ν((R₁₂ - q)²)`, `V = ν((R₁₂ - q)(R₁₃ - q))`,
 `W = ν((R₁₂ - q)(R₃₄ - q))` over the replicas of the `(N+1)`-spin system satisfy
-`U = A² + 2B² + C²`, `V = B² + C²`, `W = C²` up to `K / M^{3/2}`, where `c₂ = 1 - 2q + q̂`,
-`d = 1 - 4q + 3q̂`, `D₁ = 1 - β² c₂`, `D₂ = 1 - β² d`, `A² = c₂/(M D₁)`,
-`B² = (q - q̂)/(M D₁ D₂)`, `C² = ((q̂ - q²)/M + β²(q̂ - q²) A² + 2β²(2q + q² - 3q̂) B²)/D₂`
-(Eqs. (1.248), (1.256), (1.262)). -/
+`U = (A² + 2B² + C²) / M`, `V = (B² + C²) / M`, `W = C² / M` up to `K / M^{3/2}`, where `A²`, `B²`,
+`C²` are `skPairLimitVariance`, `skSingleLimitVariance` and `skGlobalLimitVariance` (Eqs. (1.248),
+(1.256), (1.262)). -/
 theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) :
     ∃ K : ℝ, 0 < K ∧ ∀ β h q qhat : ℝ, (β, h, q) ∈ Θ →
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 4 ∂(gaussianReal 0 1) = qhat) →
       ∀ N : ℕ,
-      ∀ c₂ D₁ D₂ A2 B2 C2 : ℝ, c₂ = 1 - 2 * q + qhat → D₁ = 1 - β ^ 2 * c₂ →
-      D₂ = 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) → A2 = c₂ / (((N : ℝ) + 1) * D₁) →
-      B2 = (q - qhat) / (((N : ℝ) + 1) * D₁ * D₂) →
-      C2 = ((qhat - q ^ 2) / ((N : ℝ) + 1) + β ^ 2 * (qhat - q ^ 2) * A2 +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂ →
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - (A2 + 2 * B2 + C2)|
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+          (skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+            skGlobalLimitVariance β q qhat) / ((N : ℝ) + 1)|
         ≤ K / Real.sqrt ((N : ℝ) + 1) ^ 3 ∧
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 3 → Fin (N + 1) → ℤˣ,
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -76,7 +72,8 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)
           ∂(Measure.pi fun _ : Fin 3 => Measure.count.tilted ((skEnergy% N β h) g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - (B2 + C2)|
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+          (skSingleLimitVariance β q qhat + skGlobalLimitVariance β q qhat) / ((N : ℝ) + 1)|
         ≤ K / Real.sqrt ((N : ℝ) + 1) ^ 3 ∧
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -84,12 +81,12 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q)
           ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted ((skEnergy% N β h) g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - C2|
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+          skGlobalLimitVariance β q qhat / ((N : ℝ) + 1)|
         ≤ K / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
   obtain ⟨K, hK, H⟩ := sk_T_basis_second_moments hΘ
-  refine ⟨4 * K, by positivity, fun β h q qhat hx hqhat N c₂ D₁ D₂ A2 B2 C2 h₁ h₂ h₃ h₄ h₅ h₆ => ?_⟩
-  obtain ⟨hA, hB, hC⟩ :=
-    H β h q qhat hx hqhat N _ (fun _ _ => rfl) c₂ D₁ D₂ A2 B2 C2 h₁ h₂ h₃ h₄ h₅ h₆
+  refine ⟨4 * K, by positivity, fun β h q qhat hx hqhat N => ?_⟩
+  obtain ⟨hA, hB, hC⟩ := H β h q qhat hx hqhat N _ fun _ _ => rfl
   let φ : Fin (N + 1) → (Fin (N + 1) → ℤˣ) → ℝ := fun i y => ((y i : ℤˣ) : ℝ)
   let R (y z : Fin (N + 1) → ℤˣ) : ℝ :=
     (N + 1 : ℝ)⁻¹ * ((fun i => (y i : ℝ)) ⬝ᵥ fun i => (z i : ℝ)) - q
@@ -111,7 +108,8 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
   simp only [gA] at hA
   simp only [gB] at hB
   obtain ⟨e₁, e₂⟩ := integral_add_two_mul_add_of_integrable iU iV iW
-  rw [e₁, e₂, mul_div_assoc]
+  rw [e₁, e₂]
+  simp only [add_div, mul_div_assoc]
   obtain ⟨a₁, a₂⟩ := abs_le.1 hA
   obtain ⟨b₁, b₂⟩ := abs_le.1 hB
   obtain ⟨c₁, c₃⟩ := abs_le.1 hC

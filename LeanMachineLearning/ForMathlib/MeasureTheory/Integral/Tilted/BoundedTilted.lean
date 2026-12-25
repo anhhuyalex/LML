@@ -999,16 +999,6 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
     linarith [mul_le_mul_of_nonneg_left h0 (sub_nonneg.2 hr.2.le),
       mul_le_mul_of_nonneg_left h1 hr.1]
 
-/-- Jensen's inequality for a family of square integrable vector-valued observables under a
-tilted probability measure. -/
-theorem sum_sq_norm_integral_tilted_le {α ι V : Type*} [MeasurableSpace α] [Fintype ι]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [NeZero μ] {e : α → ℝ}
-    (he : Integrable (fun a => Real.exp (e a)) μ) (Y : ι → α → V)
-    (hY : ∀ i, MemLp (Y i) 2 (μ.tilted e)) :
-    ∑ i, ‖∫ a, Y i a ∂(μ.tilted e)‖ ^ 2 ≤ ∫ a, ∑ i, ‖Y i a‖ ^ 2 ∂(μ.tilted e) := by
-  have : IsProbabilityMeasure (μ.tilted e) := isProbabilityMeasure_tilted he
-  exact sum_sq_norm_integral_le Y hY
-
 /-- A bounded factor controls the covariance with a vector-valued function on a finite measure:
 `‖∫ F • h - (∫ F) • ∫ h‖ ≤ (1 + μ(univ)) |C| ∫ ‖h‖`. No measurability of the bounded factor is
 required. -/

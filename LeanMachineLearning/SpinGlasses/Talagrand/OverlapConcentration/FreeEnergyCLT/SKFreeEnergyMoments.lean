@@ -17,7 +17,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKP
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 
 /-!
 # Moments of the free-energy fluctuation of the SK model (Talagrand, Lemma 1.4.12)
@@ -405,71 +405,33 @@ theorem integral_pow_abs_smart_path_V_le {N : ℕ} (hN : 0 < N) (β q : ℝ) (μ
       2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) +
         (β ^ 2 / 4 * ((√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2))) ^ k) := by
   have hq_mem : q ∈ Set.Icc (0 : ℝ) 1 := hfix ▸ integral_tanh_sq_mem_Icc _
-  set K1 : ℝ := (√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2) with hK1
-  set P := (Measure.pi fun _ : Fin N => μ).prod
-    ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) with hP
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  obtain ⟨A_s, hA_s⟩ : ∃ A_s : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ,
-      ∀ ω, A_s ω = (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s *
-        ((√N)⁻¹ * β * ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
-            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) := ⟨_, fun _ => rfl⟩
-  obtain ⟨hint_cent, hmom_cent⟩ :=
-    integral_pow_abs_smart_path_free_energy_sub_le_random_field hN β q hq_mem.1 hq_mem.2 s μ k
-  simp only [← hA_s] at hint_cent hmom_cent
+  obtain ⟨K, hK⟩ : ∃ K, K = β ^ 2 / 4 * ((√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2)) := ⟨_, rfl⟩
+  have hK0 : 0 ≤ K := by
+    rw [hK]
+    exact mul_nonneg (by positivity) (div_nonneg (by positivity) (by linarith))
   obtain ⟨φ, A, -, hpi, hderiv, -, hA, hφ⟩ :=
     exists_sk_smart_path_profile_random_field hN β q hq_mem.1 (μ := μ) IsGaussian.integrable_id
   have hsub := sk_smart_path_free_energy_sub_rs_le hN β q hfix hβ hs hpi hderiv (fun t _ => hA t)
-  have hmean_sub : |∫ ω, A_s ω ∂P - skPathRS β μ q s| ≤ β ^ 2 / 4 * K1 / N := by
-    simp only [hA_s]
-    rw [integral_const_mul, ← hφ s]
-    exact hsub
-  simp only [← hA_s]
-  set X := fun ω => A_s ω - ∫ ω', A_s ω' ∂P
-  set c := ∫ ω', A_s ω' ∂P - skPathRS β μ q s
-  have hpoint : ∀ ω, |A_s ω - skPathRS β μ q s| ^ k ≤ 2 ^ (k - 1) * (|X ω| ^ k + |c| ^ k) :=
-    fun ω => by
-    rw [show A_s ω - skPathRS β μ q s = X ω + c by ring]
-    exact abs_add_pow_le (X ω) c k
-  have hint_sum : Integrable (fun ω => 2 ^ (k - 1) * (|X ω| ^ k + |c| ^ k)) P :=
-    (hint_cent.add (integrable_const (|c| ^ k))).const_mul (2 ^ (k - 1))
-  have hmeas : AEStronglyMeasurable (fun ω => |A_s ω - skPathRS β μ q s| ^ k) P := by
-    refine ((Continuous.measurable (by fun_prop : Continuous fun x : ℝ =>
-      |x - skPathRS β μ q s| ^ k)).comp ?_).aestronglyMeasurable
-    rw [show A_s = _ from funext hA_s]
-    exact (Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ =>
-      Real.measurable_exp.comp (by fun_prop))).const_mul _
-  have hint_V : Integrable (fun ω => |A_s ω - skPathRS β μ q s| ^ k) P :=
-    hint_sum.mono' hmeas (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact hpoint ω)
-  refine ⟨hint_V, ?_⟩
-  have h_int_le : ∫ ω, |A_s ω - skPathRS β μ q s| ^ k ∂P ≤
-      2 ^ (k - 1) * (∫ ω, |X ω| ^ k ∂P + |c| ^ k) := by
-    have h1 := integral_mono hint_V hint_sum hpoint
-    rw [integral_const_mul, integral_add hint_cent (integrable_const _), integral_const,
-      probReal_univ, one_smul] at h1
-    exact h1
-  have hc_le : √N * |c| ≤ β ^ 2 / 4 * K1 := by
-    calc √N * |c| ≤ √N * (β ^ 2 / 4 * K1 / N) :=
-          mul_le_mul_of_nonneg_left hmean_sub (Real.sqrt_nonneg _)
-      _ = (β ^ 2 / 4 * K1) * (√N / N) := by ring
-      _ ≤ (β ^ 2 / 4 * K1) * 1 := by
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
-        have hle : √N ≤ N := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
-        exact div_le_one_of_le₀ hle (by positivity)
-      _ = β ^ 2 / 4 * K1 := mul_one _
-  have hpow_c_le : √N ^ k * |c| ^ k ≤ (β ^ 2 / 4 * K1) ^ k := by
+  rw [hφ s, ← integral_const_mul, ← hK] at hsub
+  obtain ⟨hi, hm⟩ :=
+    integral_pow_abs_smart_path_free_energy_sub_le_random_field hN β q hq_mem.1 hq_mem.2 s μ k
+  obtain ⟨h1, h2⟩ := integral_abs_pow_le_of_abs_sub_le (c := K / N) (Y := fun ω : (Fin N → ℝ) ×
+      ((FinPairs N → ℝ) × (Fin N → ℝ)) => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (Real.cos s * ((√N)⁻¹ * β * ∑ p : FinPairs N, ω.2.1 p *
+          ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+            Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+              ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) - skPathRS β μ q s)
+    (Measurable.aestronglyMeasurable (by fun_prop))
+    (ae_of_all _ fun ω => by rwa [sub_sub_sub_cancel_left]) hi
+  refine ⟨h1, (mul_le_mul_of_nonneg_left h2 (by positivity)).trans ?_⟩
+  have hc : √N ^ k * (K / N) ^ k ≤ K ^ k := by
     rw [← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) hc_le k
-  calc √N ^ k * ∫ ω, |A_s ω - skPathRS β μ q s| ^ k ∂P
-      ≤ √N ^ k * (2 ^ (k - 1) * (∫ ω, |X ω| ^ k ∂P + |c| ^ k)) :=
-        mul_le_mul_of_nonneg_left h_int_le (by positivity)
-    _ = 2 ^ (k - 1) * (√N ^ k * ∫ ω, |X ω| ^ k ∂P + √N ^ k * |c| ^ k) := by ring
-    _ ≤ 2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) +
-        (β ^ 2 / 4 * K1) ^ k) :=
-      mul_le_mul_of_nonneg_left (add_le_add hmom_cent hpow_c_le) (by positivity)
+    refine pow_le_pow_left₀ (by positivity) ?_ k
+    have hN1 : √N ≤ N := Real.sqrt_le_iff.2
+      ⟨by positivity, le_self_pow₀ (Nat.one_le_cast.2 hN) two_ne_zero⟩
+    calc √N * (K / N) = K * (√N / N) := by ring
+      _ ≤ K := mul_le_of_le_one_right hK0 (div_le_one_of_le₀ hN1 (by positivity))
+  rw [mul_left_comm, mul_add, ← hK]
+  exact mul_le_mul_of_nonneg_left (add_le_add hm hc) (by positivity)
 
 end SpinGlasses

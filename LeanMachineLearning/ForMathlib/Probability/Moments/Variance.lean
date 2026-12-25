@@ -35,7 +35,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   increase the variance;
 * `ProbabilityTheory.variance_integral_le_integral_variance_of_measurePreserving`: moving an
   independent part of the averaged variable from the mean to the variance;
-* `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
+* `ProbabilityTheory.variance_prod_le_add_integral_variance`,
+  `ProbabilityTheory.variance_prod_le_add_of_ae_variance_le`: subadditivity of variance on a
   product space;
 * `ProbabilityTheory.integral_add_const_sq`: the second moment of a centered variable after a
   translation;
@@ -323,6 +324,38 @@ theorem variance_prod_le_add_integral_variance {α β : Type*} [MeasurableSpace 
       ∫ a, Var[fun b => F (a, b); ν] ∂μ + ∫ b, Var[fun a => F (a, b); μ] ∂ν := by
   rw [variance_prod_eq hF]
   exact add_le_add le_rfl (variance_integral_prod_right_le hF)
+
+/-- **The variance on a product space is at most the sum of the bounds in each variable**: if
+`Var_μ (F (·, y)) ≤ a` for almost every `y` and `Var_ν (F (x, ·)) ≤ b` for almost every `x`, then
+`Var_{μ ⊗ ν} F ≤ a + b`. -/
+theorem variance_prod_le_add_of_ae_variance_le {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) {a b : ℝ}
+    (ha : ∀ᵐ y ∂ν, Var[fun x => F (x, y); μ] ≤ a) (hb : ∀ᵐ x ∂μ, Var[fun y => F (x, y); ν] ≤ b) :
+    Var[F; μ.prod ν] ≤ a + b := by
+  have h₁ := integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _)
+    (integrable_const a) ha
+  have h₂ := integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _)
+    (integrable_const b) hb
+  rw [integral_const, probReal_univ, one_smul] at h₁ h₂
+  linarith [variance_prod_le_add_integral_variance hF]
+
+/-- **Second moment on a product space, bounded one variable at a time**: if
+`‖f (x, y)‖² ≤ g x + h y` almost everywhere with integrable `g` and `h`, then `f` is square
+integrable and `∫ ‖f‖² ≤ ∫ g + ∫ h`. -/
+theorem memLp_two_and_integral_norm_sq_le_of_norm_sq_le_add {α β V : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup V] {μ : Measure α} {ν : Measure β}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {f : α × β → V}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) {g : α → ℝ} {h : β → ℝ} (hg : Integrable g μ)
+    (hh : Integrable h ν) (hle : ∀ᵐ p ∂μ.prod ν, ‖f p‖ ^ 2 ≤ g p.1 + h p.2) :
+    MemLp f 2 (μ.prod ν) ∧ ∫ p, ‖f p‖ ^ 2 ∂μ.prod ν ≤ ∫ x, g x ∂μ + ∫ y, h y ∂ν := by
+  have hi := (hg.comp_fst ν).add (hh.comp_snd μ)
+  refine ⟨(memLp_two_iff_integrable_sq_norm hf).2 (hi.mono' (hf.norm.pow 2)
+    (hle.mono fun p hp => (Real.norm_of_nonneg (sq_nonneg _)).trans_le hp)), ?_⟩
+  refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) hi hle).trans_eq ?_
+  refine (integral_add (hg.comp_fst ν) (hh.comp_snd μ)).trans ?_
+  rw [integral_fun_fst, integral_fun_snd, probReal_univ, probReal_univ]
+  simp only [one_smul]
 
 /-- If the first two moments approximate those of a constant, the mean-square error is small.
 No sign hypotheses on the target or the stated error bounds are needed. -/

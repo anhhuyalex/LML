@@ -472,52 +472,50 @@ theorem integral_sq_cavityL_le_uniformCost [Fintype ι] {γ : ℝ} (hγ : 1 ≤ 
     (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
     hi hj₀ hs (half_inv_scale_mul_slack hγ0 hγs)).trans (uniformCost_reciprocal_bound hγ hγs)
 
-/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant independent
-of `β` and `N`. The proof uses the slack of the original rectangle and the monotonicity
-bounds for the cavity coefficients. -/
+/-- **The size conditions of Theorems 7.4.1 and 7.4.7.** For `n` rows, `m = ⌊n (1 + α)⌋` columns and
+`1 ≤ β n`, `β ≤ α / 80`, the threshold `s = α n / 2` leaves the slack `s + 2 ≤ m - n`, and the
+weight scale `β n` is small compared with it. -/
+private theorem uniformCost_slack {α β : ℝ} {n m : ℕ} (hβ : β ≤ α / 80) (hγ : 1 ≤ β * n)
+    (hm : m = ⌊(n : ℝ) * (1 + α)⌋₊) :
+    24 * (β * n) ≤ α * n / 2 ∧ α * n / 2 + 2 ≤ (m : ℝ) - n ∧
+      α * n / 2 + 2 ≤ ((m - n : ℕ) : ℝ) := by
+  have h1 : β * n ≤ α / 80 * n := mul_le_mul_of_nonneg_right hβ n.cast_nonneg
+  have h2 : (n : ℝ) * (1 + α) < m + 1 := hm ▸ Nat.lt_floor_add_one _
+  have h3 : α * n / 2 + 2 ≤ (m : ℝ) - n := by linarith
+  have h4 : n ≤ m := by exact_mod_cast (by linarith : (n : ℝ) ≤ m)
+  exact ⟨by linarith, h3, by rwa [Nat.cast_sub h4]⟩
+
+/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant `K`
+that can be chosen independent of `β` and `N`. The proof uses the slack of the original rectangle
+and the monotonicity bounds for the cavity coefficients. -/
 theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < α)
     (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ}
     (hγ : 1 ≤ β * S.card) (hT : T.card = ⌊(S.card : ℝ) * (1 + α)⌋₊)
-    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀) :
-    let γ := β * S.card
-    let K := 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α
-    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
-    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀)
+    {K : ℝ} (hK : 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α ≤ K) :
+    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
+    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S, T.erase j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      colRatio[a](S, T.erase j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S.erase i, T, j)) ^ 2 ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      colRatio[a](S.erase i, T, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card ∧
+      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
     ∀ l ∈ S.erase i, (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, γ]) ≤ K / S.card := by
+      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card := by
   let n : ℝ := S.card
   let γ : ℝ := β * n
   let s := α * n / 2
   let C := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-  let K := 2 + 2 * C / α
   have hnNat := card_pos.2 ⟨i, hi⟩
   have hn : 0 < n := by
     change 0 < (S.card : ℝ)
     exact_mod_cast hnNat
   have hγ' : 1 ≤ γ := hγ
-  have hγs0 : γ ≤ α * n / 80 := by
-    have h := mul_le_mul_of_nonneg_right hβ hn.le
-    calc γ ≤ α / 80 * n := h
-      _ = _ := by ring
-  have hγs : 24 * γ ≤ s := by dsimp [s]; linarith
+  obtain ⟨hγs, hgapR, hgap⟩ : 24 * γ ≤ s ∧ s + 2 ≤ (T.card : ℝ) - n ∧
+    s + 2 ≤ ((T.card - S.card : ℕ) : ℝ) := uniformCost_slack hβ hγ hT
   have hs0 : 0 < s := by positivity
-  have hfloor : n * (1 + α) < (T.card : ℝ) + 1 := by
-    rw [hT]
-    exact Nat.lt_floor_add_one _
-  have hnT : n ≤ (T.card : ℝ) - 1 := by nlinarith
-  have hST : S.card ≤ T.card := by
-    have h : (S.card : ℝ) ≤ T.card := by change n ≤ _; linarith
-    exact_mod_cast h
-  have hgap : s + 2 ≤ (T.card - S.card : ℕ) := by
-    rw [Nat.cast_sub hST]
-    dsimp [s]
-    nlinarith
+  have hnT : n ≤ (T.card : ℝ) - 1 := by linarith
   have hgap' : s + 2 ≤ ((T.erase j₀).card - (S.erase i).card : ℕ) := by
     rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
       Nat.sub_sub_sub_cancel_right (by omega : 1 ≤ S.card)]
@@ -525,13 +523,12 @@ theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < 
     hgap.trans (by exact_mod_cast (Nat.sub_le_sub_left (card_le_card (erase_subset i S)) T.card))
   have hK1 : 1 ≤ K := by
     have h : 0 ≤ 2 * C / α := by dsimp [C]; positivity
-    dsimp [K]
     linarith
   have hNle : 1 / n ≤ K / n := div_le_div_of_nonneg_right hK1 hn.le
   have hC : C / s ≤ K / n := by
     calc
       _ = (2 * C / α) / n := by dsimp [s]; field_simp
-      _ ≤ _ := div_le_div_of_nonneg_right (by dsimp [K]; linarith) hn.le
+      _ ≤ _ := div_le_div_of_nonneg_right (by linarith) hn.le
   have hPos := ae_map_exp_neg_mul (show 0 ≤ γ by linarith)
   have htri : (γ / s) ^ 3 ≤ 1 := by
     have h : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)

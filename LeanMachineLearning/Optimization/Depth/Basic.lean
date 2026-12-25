@@ -274,8 +274,12 @@ lemma deltaTentIter_of_mem_Icc {L j : ℕ} (hj : j < 2 ^ L) {x : ℝ}
       rw [hv]
       split_ifs <;> constructor <;> linarith
     rw [deltaTentIter_succ, deltaTent_of_Icc _ h01, hv, pow_succ]
-    rcases h2 with rfl | rfl <;> push_cast at hx ⊢ <;> split_ifs <;>
-      first | linarith | (exfalso; grind)
+    rcases h2 with rfl | rfl
+    · simp only [even_two_mul, ite_true, Nat.cast_mul, Nat.cast_ofNat] at hx ⊢
+      split_ifs <;> linarith
+    · simp only [Nat.not_even_two_mul_add_one, ite_false, Nat.cast_add, Nat.cast_mul,
+        Nat.cast_ofNat, Nat.cast_one] at hx ⊢
+      split_ifs <;> linarith
 
 /-- `Δ^L` vanishes outside `[0, 1]` for `L ≥ 1`. -/
 lemma deltaTentIter_of_notMem_Icc {L : ℕ} (hL : L ≠ 0) {x : ℝ} (hx : x ∉ Set.Icc (0 : ℝ) 1) :

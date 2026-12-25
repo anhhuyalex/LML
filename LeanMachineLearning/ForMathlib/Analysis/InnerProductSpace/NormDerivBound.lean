@@ -18,6 +18,12 @@ Mathlib's `image_norm_le_of_norm_deriv_right_le_deriv_boundary` bounds the whole
 and needs one-sided derivatives at the left end point. Here only the part of the velocity in the
 direction of `e` is bounded, so a dissipative term such as `-A e` with `A ≥ 0` does not contribute,
 and derivatives are needed only inside the interval.
+
+Tau Ceti's `TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le` makes the same assumption
+on the radial part, for a right derivative and any rate `g`, and bounds the growth of the norm by
+the lower Lebesgue integral of `g`. With `g = B'` it implies the theorem here, because the
+nonnegative derivative `B'` is integrable with integral `B t - B a`. The direct proof below is about
+as long as this deduction and uses no integration theory.
 -/
 
 public section

@@ -179,79 +179,62 @@ section OverlapMoments
 open scoped RealInnerProductSpace
 
 /-- Both centered overlap second moments are bounded by the quenched fourth norm moment
-times the square of the overlap scale. The base measure is arbitrary, using the TauCeti
-measurable-tilting argument for the disorder averages. -/
+times the square of the overlap scale, for an arbitrary base measure. -/
 theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
     {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
     (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure E)
-    {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2) (c : ℝ) :
-    let G (d : Ω) := μ.tilted (e d)
-    let R (x : E) := c * ‖x‖ ^ 2
-    let T (p : E × E) := c * ⟪p.1, p.2⟫
-    let ρ := ∫ d, ∫ x, R x ∂(G d) ∂P
-    let q := ∫ d, ∫ p, T p ∂((G d).prod (G d)) ∂P
-    (∀ d, IsProbabilityMeasure (G d)) →
-    (∀ d, Integrable (fun x : E => ‖x‖ ^ 4) (G d)) →
-    Integrable (fun d => ∫ x, ‖x‖ ^ 4 ∂(G d)) P →
-      let A := c ^ 2 * ∫ d, ∫ x, ‖x‖ ^ 4 ∂(G d) ∂P
-      (Integrable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) P ∧
-        ∫ d, ∫ x, (R x - ρ) ^ 2 ∂(G d) ∂P ≤ A) ∧
-      (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
-        ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ A) := by
-  intro G R T ρ q hprob h4d h4i A
-  have hRm : Measurable R := (measurable_norm.pow_const 2).const_mul c
-  have hTm : Measurable T := by dsimp only [T]; fun_prop
-  have hR2 (d : Ω) : ∫ x, R x ^ 2 ∂(G d) = c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) := by
-    simp only [R, mul_pow, ← pow_mul, integral_const_mul, Nat.reduceMul]
-  have hR (d : Ω) : MemLp R 2 (G d) := by
-    refine (memLp_two_iff_integrable_sq hRm.aestronglyMeasurable).2 ?_
-    simpa only [R, mul_pow, ← pow_mul, Nat.reduceMul] using (h4d d).const_mul (c ^ 2)
+    {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2) (c : ℝ)
+    (hprob : ∀ d, IsProbabilityMeasure (μ.tilted (e d)))
+    (h4d : ∀ d, Integrable (fun x : E => ‖x‖ ^ 4) (μ.tilted (e d)))
+    (h4i : Integrable (fun d => ∫ x, ‖x‖ ^ 4 ∂(μ.tilted (e d))) P) {ρ q : ℝ}
+    (hρ : ρ = ∫ d, ∫ x, c * ‖x‖ ^ 2 ∂(μ.tilted (e d)) ∂P)
+    (hq : q = ∫ d, ∫ p : E × E, c * ⟪p.1, p.2⟫ ∂((μ.tilted (e d)).prod (μ.tilted (e d))) ∂P) :
+    (Integrable (fun d => ∫ x, (c * ‖x‖ ^ 2 - ρ) ^ 2 ∂(μ.tilted (e d))) P ∧
+      ∫ d, ∫ x, (c * ‖x‖ ^ 2 - ρ) ^ 2 ∂(μ.tilted (e d)) ∂P ≤
+        c ^ 2 * ∫ d, ∫ x, ‖x‖ ^ 4 ∂(μ.tilted (e d)) ∂P) ∧
+    (Integrable (fun d => ∫ p : E × E, (c * ⟪p.1, p.2⟫ - q) ^ 2
+        ∂((μ.tilted (e d)).prod (μ.tilted (e d)))) P ∧
+      ∫ d, ∫ p : E × E, (c * ⟪p.1, p.2⟫ - q) ^ 2
+        ∂((μ.tilted (e d)).prod (μ.tilted (e d))) ∂P ≤
+        c ^ 2 * ∫ d, ∫ x, ‖x‖ ^ 4 ∂(μ.tilted (e d)) ∂P) := by
+  subst hρ hq
+  have hRm : Measurable fun x : E => c * ‖x‖ ^ 2 := by fun_prop
+  have hTm : Measurable fun p : E × E => c * ⟪p.1, p.2⟫ := by fun_prop
+  have h4P := h4i.const_mul (c ^ 2)
+  have hR2 (x : E) : (c * ‖x‖ ^ 2) ^ 2 = c ^ 2 * ‖x‖ ^ 4 := by ring
   -- the pair observable is dominated by the two fourth moments
-  let V (p : E × E) : ℝ := c ^ 2 * ((‖p.1‖ ^ 4 + ‖p.2‖ ^ 4) / 2)
-  have hTV (p : E × E) : T p ^ 2 ≤ V p := by
+  have hTV (p : E × E) :
+      ‖c * ⟪p.1, p.2⟫‖ ^ 2 ≤ c ^ 2 / 2 * ‖p.1‖ ^ 4 + c ^ 2 / 2 * ‖p.2‖ ^ 4 := by
     have h := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm p.1 p.2) 2
     rw [sq_abs, mul_pow] at h
-    simp only [T, V, mul_pow]
-    refine mul_le_mul_of_nonneg_left (h.trans ?_) (sq_nonneg c)
-    nlinarith [sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2)]
-  have hVi (d : Ω) : Integrable V ((G d).prod (G d)) :=
-    ((((h4d d).comp_fst (G d)).add ((h4d d).comp_snd (G d))).div_const 2).const_mul _
-  have hV (d : Ω) : ∫ p, V p ∂((G d).prod (G d)) = c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) := by
-    simp only [V]
-    rw [integral_const_mul, integral_div,
-      integral_add ((h4d d).comp_fst (G d)) ((h4d d).comp_snd (G d)),
-      integral_fun_fst (fun x : E => ‖x‖ ^ 4), integral_fun_snd (fun x : E => ‖x‖ ^ 4),
-      probReal_univ, one_smul]
-    ring
-  have hT2i (d : Ω) : Integrable (fun p => T p ^ 2) ((G d).prod (G d)) :=
-    (hVi d).mono' (hTm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun p =>
-      (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hTV p))
-  have hT (d : Ω) : MemLp T 2 ((G d).prod (G d)) :=
-    (memLp_two_iff_integrable_sq hTm.aestronglyMeasurable).2 (hT2i d)
-  have hT2le (d : Ω) : ∫ p, T p ^ 2 ∂((G d).prod (G d)) ≤ c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) :=
-    (integral_mono (hT2i d) (hVi d) hTV).trans_eq (hV d)
-  have hT2m : Measurable fun d => ∫ p, T p ^ 2 ∂((G d).prod (G d)) :=
-    measurable_integral_prod_tilted_dep hem ((hTm.pow_const 2).comp measurable_snd) hT2i
-  have hT2P : Integrable (fun d => ∫ p, T p ^ 2 ∂((G d).prod (G d))) P :=
-    (h4i.const_mul (c ^ 2)).mono' hT2m.aestronglyMeasurable (ae_of_all _ fun d =>
-      (Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)).trans_le (hT2le d))
-  have hR2P : Integrable (fun d => ∫ x, R x ^ 2 ∂(G d)) P := by
-    simpa only [hR2] using h4i.const_mul (c ^ 2)
-  have hr := integral_integral_norm_sub_mean_sq_le (G := G) (X := fun _ => R)
-    (ae_of_all P hR) (measurable_integral_tilted hem hRm).aestronglyMeasurable
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hR2P)
-  simp only [Real.norm_eq_abs, sq_abs] at hr
-  have ht := integral_integral_norm_sub_mean_sq_le (G := fun d => (G d).prod (G d))
-    (X := fun _ => T) (ae_of_all P hT)
+    simp only [Real.norm_eq_abs, sq_abs, mul_pow]
+    refine (mul_le_mul_of_nonneg_left h (sq_nonneg c)).trans ?_
+    linarith only [mul_nonneg (sq_nonneg c) (sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2))]
+  have hTT (d : Ω) := memLp_two_and_integral_norm_sq_le_of_norm_sq_le_add (μ := μ.tilted (e d))
+    (ν := μ.tilted (e d)) hTm.aestronglyMeasurable ((h4d d).const_mul (c ^ 2 / 2))
+    ((h4d d).const_mul (c ^ 2 / 2)) (ae_of_all _ hTV)
+  simp only [integral_const_mul, ← add_mul, add_halves, Real.norm_eq_abs, sq_abs] at hTT
+  have hT (d : Ω) := (hTT d).1
+  have hT2P : Integrable (fun d => ∫ p : E × E, (c * ⟪p.1, p.2⟫) ^ 2
+      ∂((μ.tilted (e d)).prod (μ.tilted (e d)))) P :=
+    h4P.mono' (measurable_integral_prod_tilted_dep hem ((hTm.pow_const 2).comp measurable_snd)
+      fun d => (hT d).integrable_sq).aestronglyMeasurable (ae_of_all _ fun d =>
+        (Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)).trans_le (hTT d).2)
+  have hr := integral_integral_norm_sub_mean_sq_le (P := P) (X := fun _ x => c * ‖x‖ ^ 2)
+    (ae_of_all P fun d => (memLp_two_iff_integrable_sq hRm.aestronglyMeasurable).2
+      (by simpa only [hR2] using (h4d d).const_mul (c ^ 2)))
+    (measurable_integral_tilted hem hRm).aestronglyMeasurable
+    (by simpa only [Real.norm_eq_abs, sq_abs, hR2, integral_const_mul] using h4P)
+  have ht := integral_integral_norm_sub_mean_sq_le (P := P)
+    (X := fun _ (p : E × E) => c * ⟪p.1, p.2⟫) (ae_of_all P hT)
     (measurable_integral_prod_tilted_dep hem (hTm.comp measurable_snd)
       fun d => (hT d).integrable one_le_two).aestronglyMeasurable
     (by simpa only [Real.norm_eq_abs, sq_abs] using hT2P)
-  simp only [Real.norm_eq_abs, sq_abs] at ht
+  simp only [Real.norm_eq_abs, sq_abs] at hr ht
   refine ⟨⟨hr.1, hr.2.trans_eq ?_⟩, ⟨ht.1, ht.2.trans ?_⟩⟩
-  · simp only [hR2, integral_const_mul, A]
-  · exact (integral_mono hT2P (h4i.const_mul (c ^ 2)) hT2le).trans_eq
-      (integral_const_mul _ _)
+  · simp only [hR2, integral_const_mul]
+  · exact (integral_mono hT2P h4P fun d => (hTT d).2).trans_eq (integral_const_mul _ _)
 
 /-- A centered, scaled inner product of any two coordinates is polynomially bounded.
 Evaluation of the same coordinate twice is allowed. -/

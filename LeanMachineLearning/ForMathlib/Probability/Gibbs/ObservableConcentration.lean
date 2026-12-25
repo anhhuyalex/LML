@@ -70,8 +70,7 @@ theorem hasDerivAt_integral_log_sum_exp_add_mul_random
     (hX a).add ((hb a).aemeasurable.const_mul t)
   have hi := integrable_log_sum_exp_add_of_integrable hX hZ fun a => (hb a).const_mul t
   exact ⟨hi, MeasureTheory.hasDerivAt_integral_log_sum_exp_path (S := Set.univ)
-    (f := fun t ω a => X ω a + t * b ω a) (f' := fun _ ω a => b ω a) Filter.univ_mem hm
-    (fun a => (hb a).aemeasurable) hi
+    (f := fun t ω a => X ω a + t * b ω a) (f' := fun _ ω a => b ω a) Filter.univ_mem hm hi
     (fun ω s _ a => by simpa using ((hasDerivAt_id s).mul_const (b ω a)).const_add (X ω a))
     hB fun ω _ _ a => hle ω a⟩
 

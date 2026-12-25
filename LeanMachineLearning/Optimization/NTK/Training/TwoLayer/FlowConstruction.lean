@@ -317,8 +317,8 @@ theorem forwardGradientFlow_unique (hact : SmoothActivation φ C₁ C₂) (X : F
   obtain ⟨hφL, hdφL⟩ := activation_locallyLipschitz hact
   have hLL := locallyLipschitz_neg_gradient_mseLoss_netFromParams (n := n) φ hact.differentiable
     hφL hdφL X y
-  exact forwardFlow_unique _ (lipschitz_on_ball_of_locallyLipschitz hLL) hf.continuousOn hf.ode
-    hg.continuousOn hg.ode (hf.init.trans hg.init.symm)
+  exact forwardFlow_unique hLL hf.continuousOn hf.ode hg.continuousOn hg.ode
+    (hf.init.trans hg.init.symm)
 
 /-- **A measurable family of gradient-flow trajectories over the initialization laws.** There is a
 family `θ n p` such that for *every* width `n` and *every* initialization `p`, `θ n p` is a forward

@@ -54,7 +54,7 @@ theorem integral_replicaPairAverage_tilted_finset_sum [IsFiniteMeasure μ] {ι :
 (the Gibbs laws `μ.tilted (E ω)` are zero or probability measures), a measurable bounded
 observable `F` of `R` replicas, a jointly measurable bounded kernel `U` and a finite law `P` of
 the environment, the environment
-average of `replicaPairAverage` is the combination of the pair terms
+average of `replicaPairAverage` is the `replicaPairCombination` of the pair terms
 `T i j = 𝔼 ∫ F (fun r => τ (some (some r))) * U ω (τ i) (τ j)`. -/
 theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
@@ -63,13 +63,10 @@ theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ
     (hFb : ∀ σ, |F σ| ≤ C) {U : Ω → α → α → ℝ}
     (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {K : ℝ}
     (hK : ∀ ω a b, |U ω a b| ≤ K) :
-    let T (i j : Option (Option R)) : ℝ :=
-      ∫ ω, ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) * U ω (τ i) (τ j)
-        ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P
-    (∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P) =
-      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
-        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
+    ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P =
+      replicaPairCombination (fun i j => ∫ ω, ∫ τ : Option (Option R) → α,
+        F (fun r => τ (some (some r))) * U ω (τ i) (τ j)
+          ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P) id := by
   have hmeas (i j : Option (Option R)) :
       Measurable fun p : Ω × (Option (Option R) → α) =>
         F (fun r => p.2 (some (some r))) * U p.1 (p.2 i) (p.2 j) := by
@@ -115,7 +112,7 @@ theorem mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination [IsFiniteM
         (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
   rw [integral_replicaPairAverage_tilted_eq_combination hE hF hFb hU hK,
     integral_replicaPairAverage_tilted_eq_combination hE' hG hGb hV hL]
-  simp only [hT, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  simp only [replicaPairCombination_eq, id, hT, Finset.sum_sub_distrib, ← Finset.mul_sum]
   ring
 
 /-- **Comparison of two pair averages.** If each pair term of the kernel `U` differs from `c` times

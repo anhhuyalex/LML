@@ -867,19 +867,18 @@ Theorem~\ref{thm:ntktl:gapFromIndependence}.
 
 \begin{lemma}[Bad events excluded by good events]\label{lem:ntktl:genericOuter}
   \uses{lem:ntkf:measureAlgebra}
-  \lean{NTK.exists_pos_real_ofReal_le, NTK.measure_le_ofReal_of_measureReal_le,
-        NTK.tendsto_measure_of_eventually_good_events,
-        NTK.tendsto_measure_exists_gt_of_good_events}
+  \lean{MeasureTheory.tendsto_measure_of_eventually_good_events,
+        MeasureTheory.tendsto_measure_exists_gt_of_good_events}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:finiteHorizonLimits}}
-Let $\mu_n$ be finite measures, $\mathrm{Good}_n(p)$ a property holding almost surely, and $B_n$ arbitrary sets. Suppose that for every $c>0$ and all large $n$ there is a set $E$ with $\mu_n(E^c)\le c$ such that no $p\in E$ with $\mathrm{Good}_n(p)$ lies in $B_n$. Then $\mu_n(B_n)\to0$ (outer measure; no set need be measurable).
+Let $\mu_n$ be finite measures on spaces that may change with $n$, $\mathrm{Good}_n(p)$ a property holding almost surely, and $B_n$ arbitrary sets. The index $n$ runs through any set with a filter; in this chapter it is the width. Suppose that for every $c>0$ and eventually in $n$ there is a set $E$ with $\mu_n(E^c)\le c$ such that no $p\in E$ with $\mathrm{Good}_n(p)$ lies in $B_n$. Then $\mu_n(B_n)\to0$ (outer measure; no set need be measurable).
 
 In the drift theorems below, $B_n=\{p:\exists t\in S,\ D_n(p,t)>\varepsilon_0\}$ for some $\varepsilon_0>0$, the measures $\mu_n$ are probability measures, and the good event forces $D_n(p,t)\le\rho(n)$ for all $t\in S$ with a fixed sequence $\rho\to0$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-The bad set is contained in $E^c$ up to a null set, whose measure is at most $c$; since $c>0$ is arbitrary the measures tend to $0$. Any positive extended real dominates $\mathrm{ofReal}(c)$ for some real $c>0$, and bounds on the real-valued measure transfer to the extended-real one.
+The bad set is contained in $E^c$ up to a null set, whose measure is at most $c$; since $c>0$ is arbitrary the measures tend to $0$.
 \end{proof}
 
 \begin{theorem}[Stationarity in probability on a finite horizon (no gap)]\label{thm:ntktl:finiteHorizonLimits}

@@ -54,10 +54,12 @@ theorem hasDerivAt_deriv_iteratedDeriv_div_self {𝕜 : Type*} [NontriviallyNorm
     (h₀ : Differentiable 𝕜 W) (h₁ : Differentiable 𝕜 (deriv W))
     (hj : Differentiable 𝕜 (iteratedDeriv j W))
     (hj₁ : Differentiable 𝕜 (iteratedDeriv (j + 1) W)) (x : 𝕜) :
-    let Q (i : ℕ) (y : 𝕜) := iteratedDeriv i W y / W y
-    HasDerivAt (deriv (Q j))
-      (Q (j + 2) x - 2 * Q (j + 1) x * Q 1 x - Q j x * Q 2 x + 2 * Q j x * Q 1 x ^ 2) x := by
-  intro Q
+    HasDerivAt (deriv fun y => iteratedDeriv j W y / W y)
+      (iteratedDeriv (j + 2) W x / W x -
+        2 * (iteratedDeriv (j + 1) W x / W x) * (iteratedDeriv 1 W x / W x) -
+        (iteratedDeriv j W x / W x) * (iteratedDeriv 2 W x / W x) +
+        2 * (iteratedDeriv j W x / W x) * (iteratedDeriv 1 W x / W x) ^ 2) x := by
+  let Q (i : ℕ) (y : 𝕜) := iteratedDeriv i W y / W y
   have hQ (i : ℕ) (hi : Differentiable 𝕜 (iteratedDeriv i W)) (y : 𝕜) :
       HasDerivAt (Q i) (Q (i + 1) y - Q i y * Q 1 y) y := by
     simpa only [Q, iteratedDeriv_one] using
@@ -75,11 +77,11 @@ theorem differentiable_and_abs_deriv_le_iteratedDeriv_div_self {W : ℝ → ℝ}
     (hj : Differentiable ℝ (iteratedDeriv j W))
     (hj₁ : Differentiable ℝ (iteratedDeriv (j + 1) W)) {K : ℝ} (hK : 1 ≤ K)
     (hbound : ∀ i ≤ j + 2, ∀ x, |iteratedDeriv i W x / W x| ≤ K) :
-    let Q (x : ℝ) := iteratedDeriv j W x / W x
-    Differentiable ℝ Q ∧ Differentiable ℝ (deriv Q) ∧
-      (∀ x, |Q x| ≤ K) ∧ (∀ x, |deriv Q x| ≤ 2 * K ^ 2) ∧
-      ∀ x, |deriv (deriv Q) x| ≤ 6 * K ^ 3 := by
-  intro Q
+    Differentiable ℝ (fun x => iteratedDeriv j W x / W x) ∧
+      Differentiable ℝ (deriv fun x => iteratedDeriv j W x / W x) ∧
+      (∀ x, |iteratedDeriv j W x / W x| ≤ K) ∧
+      (∀ x, |deriv (fun x => iteratedDeriv j W x / W x) x| ≤ 2 * K ^ 2) ∧
+      ∀ x, |deriv (deriv fun x => iteratedDeriv j W x / W x) x| ≤ 6 * K ^ 3 := by
   have hK₀ : 0 ≤ K := zero_le_one.trans hK
   have h₁b (x : ℝ) : |deriv W x / W x| ≤ K := by
     rw [← iteratedDeriv_one]
@@ -131,15 +133,18 @@ theorem deriv_iteratedDeriv_div_self_add_mul_deriv_log {W : ℝ → ℝ} {j : �
     (hW : ∀ x, W x ≠ 0) (h₀ : Differentiable ℝ W) (h₁ : Differentiable ℝ (deriv W))
     (hj : Differentiable ℝ (iteratedDeriv j W))
     (hj₁ : Differentiable ℝ (iteratedDeriv (j + 1) W)) (x : ℝ) :
-    let Q (i : ℕ) (y : ℝ) := iteratedDeriv i W y / W y
-    let v (y : ℝ) := Real.log (W y)
-    deriv (Q j) x + Q j x * deriv v x = Q (j + 1) x ∧
-      deriv (deriv (Q j)) x + 2 * deriv (Q j) x * deriv v x +
-        Q j x * deriv (deriv v) x + Q j x * deriv v x ^ 2 = Q (j + 2) x := by
-  intro Q v
-  have hv (y : ℝ) : deriv v y = Q 1 y := by
+    deriv (fun y => iteratedDeriv j W y / W y) x +
+        iteratedDeriv j W x / W x * deriv (fun y => Real.log (W y)) x =
+      iteratedDeriv (j + 1) W x / W x ∧
+    deriv (deriv fun y => iteratedDeriv j W y / W y) x +
+        2 * deriv (fun y => iteratedDeriv j W y / W y) x * deriv (fun y => Real.log (W y)) x +
+        iteratedDeriv j W x / W x * deriv (deriv fun y => Real.log (W y)) x +
+        iteratedDeriv j W x / W x * deriv (fun y => Real.log (W y)) x ^ 2 =
+      iteratedDeriv (j + 2) W x / W x := by
+  let Q (i : ℕ) (y : ℝ) := iteratedDeriv i W y / W y
+  have hv (y : ℝ) : deriv (fun y => Real.log (W y)) y = Q 1 y := by
     simpa only [Q, iteratedDeriv_one] using ((h₀ y).hasDerivAt.log (hW y)).deriv
-  have hfun : deriv v = Q 1 := funext hv
+  have hfun : deriv (fun y => Real.log (W y)) = Q 1 := funext hv
   have hQ (i : ℕ) (hi : DifferentiableAt ℝ (iteratedDeriv i W) x) :
       deriv (Q i) x = Q (i + 1) x - Q i x * Q 1 x := by
     simpa only [Q, iteratedDeriv_one] using

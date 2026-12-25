@@ -11,6 +11,7 @@ public import LeanMachineLearning.Optimization.Renormalization.Action
 public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
+public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Independence.CharacteristicFunction
@@ -589,37 +590,18 @@ theorem card_pairing_fin_six :
 
 /-- A diagonal multivariate Gaussian is exactly a product of one-dimensional Gaussian laws.
 
-Informal proof: compare characteristic functions.  Both sides have mean zero and characteristic
-function `exp (-1/2 * Σ i, v i * t i^2)`; uniqueness of characteristic functions gives equality.
-Source: equation `eq:gaussian-statistical-independence-day` in `docs/Renormalization.md` and
-Mathlib's Gaussian characteristic-function API.
+This is Tau Ceti's `TauCeti.Probability.multivariateGaussian_diagonal_eq_map_pi` for mean zero, read
+in the coordinate-function space `ι → ℝ`.
+Source: equation `eq:gaussian-statistical-independence-day` in `docs/Renormalization.md`.
 -/
 theorem multivariateGaussian_diagonal_eq_map_pi_gaussianReal
     {ι : Type uI} [Fintype ι] [DecidableEq ι] (v : ι → ℝ≥0) :
     Measure.map (EuclideanSpace.equiv ι ℝ)
         (multivariateGaussian 0 (Matrix.diagonal fun i => (v i : ℝ))) =
       Measure.pi fun i : ι => gaussianReal 0 (v i) := by
-  have hS : (Matrix.diagonal fun i => (v i : ℝ)).PosSemidef :=
-    Matrix.PosSemidef.diagonal fun i => (v i).coe_nonneg
-  refine charFun_eq_pi_iff.mp fun t => ?_
-  have hcomp : (WithLp.toLp 2) ∘ (EuclideanSpace.equiv ι ℝ) = id := by
-    funext x; rfl
-  have hmap : (Measure.map (EuclideanSpace.equiv ι ℝ)
-      (multivariateGaussian 0 (Matrix.diagonal fun i => (v i : ℝ)))).map (WithLp.toLp 2) =
-      multivariateGaussian 0 (Matrix.diagonal fun i => (v i : ℝ)) := by
-    rw [Measure.map_map (by fun_prop) (by fun_prop), hcomp, Measure.map_id]
-  have hquad : (t : EuclideanSpace ℝ ι) ⬝ᵥ (Matrix.diagonal fun i => (v i : ℝ)) *ᵥ t =
-      ∑ i, (v i : ℝ) * (t i) ^ 2 := by
-    simp only [dotProduct_eq_sum]
-    simp only [Matrix.mulVec_diagonal]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [hmap, charFun_multivariateGaussian hS, hquad, inner_zero_right]
-  simp_rw [charFun_gaussianReal]
-  rw [← Complex.exp_sum]
-  congr 1
-  push_cast
-  simp only [zero_mul, mul_zero, zero_sub]
-  rw [Finset.sum_neg_distrib, Finset.sum_div]
+  rw [TauCeti.Probability.multivariateGaussian_diagonal_eq_map_pi,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  exact Measure.map_id
 
 /-- Coordinates of a centered Gaussian with diagonal covariance are mutually independent.
 
@@ -746,14 +728,7 @@ theorem EvenCoupling.eventually_not_indepFun_of_fourPointContraction_ne_zero
     {ι : Type uI} [Fintype ι] [DecidableEq ι]
     (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
-    (hV2two : ∀ r s : Fin 4,
-      Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
-        (multivariateGaussian 0 K))
-    (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
-      (multivariateGaussian 0 K))
     (B : Finset (Fin 4)) (hB : B.Nonempty) (hBc : (Finset.univ \ B).Nonempty)
     (hcontract : A.fourPointContraction K index ≠ 0) :
     ∀ᶠ ε in nhdsWithin 0 (Set.Ioi 0),
@@ -764,7 +739,9 @@ theorem EvenCoupling.eventually_not_indepFun_of_fourPointContraction_ne_zero
   set c : ℝ := A.fourPointContraction K index with hc_def
   set f : ℝ → ℝ := fun ε => jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
     (fun r : Fin 4 => fun z => z (index r)) with hf_def
-  have hcore := A.fourthCumulant_isBigO K hK hA hV2 index hV2two hV2four
+  have hcore := A.fourthCumulant_isBigO K hK hA (A.integrable_potential_sq K) index
+    (fun r s ↦ A.integrable_potential_sq_mul_mul K (index r) (index s))
+    (A.integrable_potential_sq_mul_coordinateMonomial K index)
   have hsq : Asymptotics.IsLittleO l (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
     have h0 : Asymptotics.IsLittleO (𝓝 (0 : ℝ)) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
       simpa using (Asymptotics.isLittleO_pow_id (n := 2) (𝕜 := ℝ) (by norm_num : 1 < (2 : ℕ)))

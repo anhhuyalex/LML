@@ -99,13 +99,8 @@ theorem abs_mul_integral_replicaPairAverage_sub_le [LinearOrder R] {U U' : Ω �
       b * ∫ ω, replicaPairAverage (ν ω) F (U' ω) ∂P| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * c := by
   rw [integral_replicaPairAverage_eq_combination P ν F U hU hUP,
     integral_replicaPairAverage_eq_combination P ν F U' hU' hUP']
-  set T : Option (Option R) → Option (Option R) → ℝ := fun i j => ∫ ω, ∫ τ, F (fun r =>
-    τ (some (some r))) * U ω (τ i) (τ j) ∂(Measure.pi fun _ => ν ω) ∂P
-  set T' : Option (Option R) → Option (Option R) → ℝ := fun i j => ∫ ω, ∫ τ, F (fun r =>
-    τ (some (some r))) * U' ω (τ i) (τ j) ∂(Measure.pi fun _ => ν ω) ∂P
-  -- the difference is the pair combination of the kernel `a T - b T'` on the set of replicas
-  refine (congrArg abs ?_).trans_le (abs_replicaPairCombination_le_of_ne
-    (U := fun i j => a * T i j - b * T' i j) id hc)
+  -- the difference is the pair combination of the differences of the pair terms
+  refine (congrArg abs ?_).trans_le (abs_replicaPairCombination_scalar_le _ hc)
   simp only [replicaPairCombination_eq, id, Finset.sum_sub_distrib, ← Finset.mul_sum]
   ring
 

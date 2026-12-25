@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)
@@ -56,10 +56,9 @@ theorem sk_cavity_dev_even_moment_shift_le
   let D := fun (a b : Fin (N + 1) → ℤˣ) =>
     (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (b i : ℝ)) - q
-  have hpt (σ : R → Fin (N + 1) → ℤˣ) := pow_two_mul_le_of_abs_sub_le (k := k) (s := (N : ℝ) + 1)
-    (L := L + 1) (x := (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-      fun i : Fin N => (σ y i.castSucc : ℝ)) - q') (y := D (σ x) (σ y))
-    (le_add_of_nonneg_left (Nat.cast_nonneg N)) (by
+  have hpt (σ : R → Fin (N + 1) → ℤˣ) := abs_pow_le_of_abs_sub_le (c := (L + 1) / ((N : ℝ) + 1))
+    (y := (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (σ y i.castSucc : ℝ)) - q') (x := D (σ x) (σ y)) (by
       have hl : |(N + 1 : ℝ)⁻¹ * ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ))| =
           1 / ((N : ℝ) + 1) := by
         rw [← mul_assoc, Int.abs_mul_units_cast_mul_units_cast, abs_of_nonneg (by positivity),
@@ -68,18 +67,21 @@ theorem sk_cavity_dev_even_moment_shift_le
       refine (congrArg abs ?_).trans_le ((abs_sub _ _).trans (add_le_add_left hq _))
       dsimp only [D]
       rw [sk_overlap_succ_eq_cavity]
-      ring)
+      ring) (2 * k)
+  simp only [(even_two_mul k).pow_abs] at hpt
   have hm := hK β h q hx N
   rw [← integral_congr_ae (ae_of_all _ fun g =>
     integral_pi_count_tilted_pair hxy (E g) fun a b => D a b ^ (2 * k))] at hm
   have hsum := integral_gibbs_finset_sum (R := R) _ E hE univ
     (fun _ : Bool => (2 : ℝ) ^ (2 * k - 1)) fun b σ =>
-    if b then D (σ x) (σ y) ^ (2 * k) else (L + 1) ^ (2 * k) / ((N : ℝ) + 1) ^ k
+    if b then D (σ x) (σ y) ^ (2 * k) else ((L + 1) / ((N : ℝ) + 1)) ^ (2 * k)
   simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, integral_const,
     probReal_univ, one_smul, ← mul_add] at hsum
   refine (integral_gibbs_mono _ E hE hpt).trans (hsum.trans_le ?_)
-  rw [mul_div_assoc, add_div]
+  rw [mul_div_assoc, div_pow, add_div]
   gcongr
+  · exact le_add_of_nonneg_left (Nat.cast_nonneg N)
+  · omega
 
 /-- The squared product estimate is stable when the common centering shifts by
 at most `L / (N+1)`. Pairs may share indices; only the endpoints in each pair differ. -/

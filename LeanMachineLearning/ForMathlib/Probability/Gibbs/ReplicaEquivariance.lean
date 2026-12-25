@@ -19,7 +19,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 * `isNegInvariant_tilted`: a tilt by an even function preserves negation invariance;
 * `replicaDiff_map_equiv`, `replicaPairAverage_map_equiv`: the replica difference and the
   two-fresh-replica average against `ν.map ψ` are those against `ν` of the observable (and kernel)
-  precomposed with `ψ`.
+  precomposed with `ψ`;
+* `integral_pi_tilted_prod_map_add`: marks that enter through an image `φ b` may be replaced by
+  marks with the law of that image.
 
 Together they transport a replica average along a symmetry of the base measure (the permutation of
 constraints in the exchangeable form of Talagrand's Proposition 2.2.3).
@@ -157,5 +159,30 @@ theorem integral_pi_tilted_comp_of_measurePreserving
       ∫ σ, f σ ∂(Measure.pi fun _ : R => ν.tilted e) := by
   obtain rfl := hT.map_eq
   exact integral_pi_tilted_comp_of_aemeasurable hT.measurable.aemeasurable he hf
+
+/-- **Replacing a mark by its image.** Every replica has a state `x` with law `μ` and a mark `b`
+with law `γ`, and the energy and the observables depend on the mark only through `s x + φ b`. Then
+the replica average is the same for the marks `φ b`, which have the law `γ.map φ`. -/
+theorem integral_pi_tilted_prod_map_add {A B G R F : Type*} [MeasurableSpace A]
+    [MeasurableSpace B] [MeasurableSpace G] [Add G] [MeasurableAdd₂ G] [Fintype R]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure A} [SFinite μ] {γ : Measure B}
+    [SFinite γ] {φ : B → G} (hφ : Measurable φ) {E : A → ℝ} (hE : AEMeasurable E μ)
+    {s : A → G} (hs : Measurable s) {u : G → ℝ} (hu : Measurable u) {f : (R → A) → F}
+    (hf : StronglyMeasurable f) {g : R → G → ℝ} (hg : ∀ r, Measurable (g r)) :
+    (∫ σ : R → A × B, (∏ r, g r (s (σ r).1 + φ (σ r).2)) • f (fun r => (σ r).1)
+      ∂(Measure.pi fun _ : R => (μ.prod γ).tilted fun p => E p.1 + u (s p.1 + φ p.2))) =
+    ∫ σ : R → A × G, (∏ r, g r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
+      ∂(Measure.pi fun _ : R =>
+        (μ.prod (γ.map φ)).tilted fun p => E p.1 + u (s p.1 + p.2)) := by
+  have hθ : Measurable fun p : A × G => s p.1 + p.2 :=
+    (hs.comp measurable_fst).add measurable_snd
+  have hT : MeasurePreserving (fun p : A × B => (p.1, φ p.2)) (μ.prod γ) (μ.prod (γ.map φ)) :=
+    (MeasurePreserving.id μ).prod ⟨hφ, rfl⟩
+  exact integral_pi_tilted_comp_of_measurePreserving hT (e := fun p => E p.1 + u (s p.1 + p.2))
+    (hE.comp_fst.add (hu.comp hθ).aemeasurable)
+    (f := fun σ => (∏ r, g r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1))
+    ((Finset.measurable_prod _ fun r _ => (hg r).comp
+      (hθ.comp (measurable_pi_apply r))).stronglyMeasurable.smul
+        (hf.comp_measurable (by fun_prop))).aestronglyMeasurable
 
 end MeasureTheory

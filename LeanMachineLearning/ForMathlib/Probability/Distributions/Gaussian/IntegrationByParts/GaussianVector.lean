@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
@@ -288,13 +288,12 @@ theorem integrable_comp_of_exp_growth {X : κ → Ω → ℝ}
 omit [DecidableEq κ] in
 /-- **Differentiation under the integral against a Gaussian vector**, locally in the parameter.
 Let `X` be a Gaussian vector (with any mean) and `G s`, for `s` in a neighbourhood `U` of `s₀`, a
-family
-of measurable functions, differentiable in `s` with `|∂ₛ G s y| ≤ C exp (c ‖y‖₁)`, and
+family of measurable functions, differentiable in `s` with `|∂ₛ G s y| ≤ C exp (c ‖y‖₁)`, and
 `|G s₀ y| ≤ C₀ exp (c₀ ‖y‖₁)`.  Then `(d/ds) 𝔼 G s (X) = 𝔼 ∂ₛ G s (X)`. -/
 theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω k => X k ω) P)
     {G G' : ℝ → (κ → ℝ) → ℝ} {s₀ : ℝ} {U : Set ℝ} (hU : U ∈ nhds s₀)
-    (hGm : ∀ s ∈ U, Measurable (G s)) (hG'm : Measurable (G' s₀))
+    (hGm : ∀ s ∈ U, Measurable (G s))
     (hG : ∀ s ∈ U, ∀ y, HasDerivAt (fun s => G s y) (G' s y) s) {C c : ℝ}
     (hG' : ∀ s ∈ U, ∀ y, |G' s y| ≤ C * Real.exp (c * ∑ l, |y l|)) {C₀ c₀ : ℝ}
     (hG₀ : ∀ y, |G s₀ y| ≤ C₀ * Real.exp (c₀ * ∑ l, |y l|)) :
@@ -309,16 +308,16 @@ theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → �
       (Finset.sum_nonneg fun _ _ => abs_nonneg _) le_rfl
   have hint0 : Integrable (fun ω => G s₀ fun k => X k ω) P :=
     integrable_comp_of_exp_growth hX (hGm s₀ (mem_of_mem_nhds hU)) hG₀
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P)
+  exact hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := P)
     (F := fun s ω => G s fun k => X k ω) (F' := fun s ω => G' s fun k => X k ω)
     (bound := fun ω => |C| * Real.exp (|c| * ∑ l, |X l ω|)) (s := U) hU
     (Filter.eventually_of_mem hU fun s hs =>
       ((hGm s hs).comp_aemeasurable hXm).aestronglyMeasurable)
-    hint0 ((hG'm.comp_aemeasurable hXm).aestronglyMeasurable)
+    hint0
     (ae_of_all _ fun ω s hs => by
       rw [Real.norm_eq_abs]
       exact (hG' s hs _).trans (hle _))
-    hbd (ae_of_all _ fun ω s hs => hG s hs _)).2
+    hbd (ae_of_all _ fun ω s hs => hG s hs _)
 
 omit [DecidableEq κ] in
 /-- **Differentiation under the integral against a Gaussian vector**, with hypotheses for all
@@ -328,13 +327,13 @@ functions, differentiable in `s` with `|∂ₛ G s y| ≤ C exp (c ‖y‖₁)` 
 theorem hasDerivAt_integral_comp_of_exp_growth {X : κ → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω k => X k ω) P)
     {G G' : ℝ → (κ → ℝ) → ℝ} (s₀ : ℝ) (hGm : ∀ s, Measurable (G s))
-    (hG'm : Measurable (G' s₀)) (hG : ∀ s y, HasDerivAt (fun s => G s y) (G' s y) s) {C c : ℝ}
+    (hG : ∀ s y, HasDerivAt (fun s => G s y) (G' s y) s) {C c : ℝ}
     (hG' : ∀ s y, |G' s y| ≤ C * Real.exp (c * ∑ l, |y l|)) {C₀ c₀ : ℝ}
     (hG₀ : ∀ y, |G s₀ y| ≤ C₀ * Real.exp (c₀ * ∑ l, |y l|)) :
     HasDerivAt (fun s => ∫ ω, G s (fun k => X k ω) ∂P)
       (∫ ω, G' s₀ (fun k => X k ω) ∂P) s₀ :=
   hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds hX Filter.univ_mem
-    (fun s _ => hGm s) hG'm (fun s _ => hG s) (fun s _ => hG' s) hG₀
+    (fun s _ => hGm s) (fun s _ => hG s) (fun s _ => hG' s) hG₀
 
 /-- Reindexing a finite Gaussian vector and multiplying each new coordinate by a deterministic
 scalar preserves its joint Gaussian law.  The reindexing need not be injective, so this also
@@ -938,6 +937,16 @@ theorem hasGaussianLaw_pi_id [∀ i, IsGaussian (μ i)] :
   iIndepFun.hasGaussianLaw (P := Measure.pi μ) (X := fun i (η : ι → ℝ) => η i)
     (fun i => (measurePreserving_eval μ i).hasLaw.hasGaussianLaw)
     (iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id)
+
+/-- Linear forms of independent Gaussian coordinates form a Gaussian vector. -/
+theorem hasGaussianLaw_sum_mul_pi [∀ i, IsGaussian (μ i)] {α : Type*} [Finite α]
+    (x : α → ι → ℝ) :
+    HasGaussianLaw (fun (η : ι → ℝ) (a : α) => ∑ i, η i * x a i) (Measure.pi μ) := by
+  have := Fintype.ofFinite α
+  exact (hasGaussianLaw_pi_id (μ := μ)).map_fun
+    (ContinuousLinearMap.pi fun a => ∑ i, x a i •
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) |>.congr
+    (ae_of_all _ fun η => funext fun a => by simp [mul_comm])
 
 /-- The variance of a linear form of independent coordinates. -/
 theorem variance_dotProduct_pi [∀ i, IsProbabilityMeasure (μ i)]

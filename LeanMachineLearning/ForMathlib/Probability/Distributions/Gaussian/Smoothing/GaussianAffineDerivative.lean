@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
@@ -63,15 +63,13 @@ theorem hasDerivAt_integral_comp_add_mul_of_dominated {μ : Measure ℝ} {f f' :
     HasDerivAt (fun s => ∫ z, f (m s + σ s * z) ∂μ)
       (∫ z, (m' t + σ' t * z) • f' (m t + σ t * z) ∂μ) t := by
   have hfc : Continuous f := continuous_iff_continuousAt.2 fun y => (hf y).continuousAt
-  have hf'm : StronglyMeasurable f' := stronglyMeasurable_of_forall_hasDerivAt hf
   have haff : ∀ a b : ℝ, Continuous fun z : ℝ => a + b * z := fun a b => by fun_prop
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
+  exact hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := μ)
     (F := fun s z => f (m s + σ s * z))
     (F' := fun s z => (m' s + σ' s * z) • f' (m s + σ s * z)) hS
     (Eventually.of_forall fun s => (hfc.comp (haff _ _)).aestronglyMeasurable) hint
-    ((haff _ _).aestronglyMeasurable.smul
-      (hf'm.comp_measurable (haff _ _).measurable).aestronglyMeasurable) hbound hboundint
-    (ae_of_all _ fun z s hs => (hf _).scomp s ((hm s hs).add ((hσ s hs).mul_const z)))).2
+    hbound hboundint
+    (ae_of_all _ fun z s hs => (hf _).scomp s ((hm s hs).add ((hσ s hs).mul_const z)))
 
 /-- **Derivative in the scale of an affine average, vector-valued:** if `f'` is a bounded
 derivative of `f`, `|z|` is `μ`-integrable and `f(w z + h)` is integrable, then
@@ -375,9 +373,6 @@ private theorem hasDerivAt_integral_comp_sub_smul_of_decay
   have hD : Integrable D :=
     ((integrable_one_add_abs_pow_mul_exp_neg_mul_sq (half_pos hb) k).comp_sub_right s).const_mul L
   have hpm : Measurable p := (continuous_iff_continuousAt.2 fun x => (hp x).continuousAt).measurable
-  have hpm' : Measurable p' := by
-    rw [show p' = deriv p from funext fun x => (hp x).deriv.symm]
-    exact measurable_deriv _
   have hsm (y : ℝ) : AEStronglyMeasurable (fun x => p (x - y) • g x) volume :=
     (hpm.comp (measurable_id.sub_const y)).aestronglyMeasurable.smul hg
   have hF : Integrable (fun x => p (x - s) • g x) := by
@@ -385,11 +380,9 @@ private theorem hasDerivAt_integral_comp_sub_smul_of_decay
     filter_upwards [hB] with x hx
     rw [norm_smul, Real.norm_eq_abs, mul_comm B]
     exact mul_le_mul_of_nonneg_left hx (abs_nonneg _)
-  have hdsm : AEStronglyMeasurable (fun x => (-p' (x - s)) • g x) volume :=
-    (hpm'.neg.comp (measurable_id.sub_const s)).aestronglyMeasurable.smul hg
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Metric.ball s 1)
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (s := Metric.ball s 1)
     (bound := D) (F := fun y x => p (x - y) • g x) (F' := fun y x => (-p' (x - y)) • g x)
-    (Metric.ball_mem_nhds s zero_lt_one) (Eventually.of_forall hsm) hF hdsm ?_ hD ?_).2
+    (Metric.ball_mem_nhds s zero_lt_one) (Eventually.of_forall hsm) hF ?_ hD ?_
   · filter_upwards [hB] with x hx y hy
     rw [norm_smul, Real.norm_eq_abs, abs_neg]
     refine (mul_le_mul (abs_comp_sub_le_of_decay hb hdecay (Metric.mem_ball.1 hy).le x) hx

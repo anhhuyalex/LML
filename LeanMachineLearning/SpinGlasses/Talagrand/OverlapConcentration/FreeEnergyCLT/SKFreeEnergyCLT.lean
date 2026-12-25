@@ -31,6 +31,7 @@ The centering is the replica-symmetric value, as in the book.
 
 ## Main declarations
 
+* `SpinGlasses.exists_abs_integral_pow_avg_log_cosh_sub_le`: Eq. (1.122), the decoupled endpoint.
 * `SpinGlasses.sk_free_energy_clt_random_field`: Theorem 1.4.11, Eq. (1.109), for Gaussian fields.
 * `SpinGlasses.sk_free_energy_clt`: the same for a deterministic field.
 
@@ -45,6 +46,47 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
+
+/-- **The decoupled endpoint** (Talagrand, Eq. (1.122)).  For independent `h ∼ μ` Gaussian and
+`z ∼ 𝒩(0, 1)`, the moments of the average of `N` independent copies of
+`log cosh (a z + h) - 𝔼 log cosh (a z + h)` are, up to `O(N^{-(m+1)/2})`, those of a centered
+Gaussian with the variance `N⁻¹ (𝔼 (log cosh Y)² - (𝔼 log cosh Y)²)`, `Y = a z + h`. -/
+theorem exists_abs_integral_pow_avg_log_cosh_sub_le (a : ℝ) (μ : Measure ℝ) [IsGaussian μ]
+    (m : ℕ) :
+    ∃ C : ℝ, ∀ N : ℕ, 0 < N →
+      |∫ ω : (Fin N → ℝ) × (Fin N → ℝ), ((N : ℝ)⁻¹ * ∑ i,
+          (Real.log (Real.cosh (a * ω.2 i + ω.1 i)) -
+            ∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1)) ∂(μ.prod (gaussianReal 0 1)))) ^ m
+          ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)) -
+        ((√N)⁻¹) ^ m * (∫ x : ℝ, x ^ m ∂(gaussianReal 0 1)) *
+          (∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1)) ^ 2 ∂(μ.prod (gaussianReal 0 1)) -
+            (∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1))
+              ∂(μ.prod (gaussianReal 0 1))) ^ 2) ^ (m / 2)| ≤ C * ((√N)⁻¹) ^ (m + 1) := by
+  obtain ⟨L, hL⟩ : ∃ L : ℝ × ℝ → ℝ, ∀ p, L p = Real.log (Real.cosh (a * p.2 + p.1)) :=
+    ⟨_, fun _ => rfl⟩
+  have hLi (j : ℕ) : Integrable (fun p => L p ^ j) (μ.prod (gaussianReal 0 1)) := by
+    simp only [hL]
+    exact integrable_pow_log_cosh_affine_prod (IsGaussian.memLp_id μ j (by simp)) a
+  have h1 : Integrable L (μ.prod (gaussianReal 0 1)) := by simpa only [pow_one] using hLi 1
+  have hvar : ∫ p, (L p - ∫ y, L y ∂(μ.prod (gaussianReal 0 1))) ^ 2 ∂(μ.prod (gaussianReal 0 1)) =
+      ∫ p, L p ^ 2 ∂(μ.prod (gaussianReal 0 1)) -
+        (∫ p, L p ∂(μ.prod (gaussianReal 0 1))) ^ 2 := by
+    have hL2 := (memLp_two_iff_integrable_sq h1.aestronglyMeasurable).2 (hLi 2)
+    rw [← variance_eq_integral hL2.aemeasurable, variance_eq_sub hL2]
+    simp only [Pi.pow_apply]
+  obtain ⟨C, -, hC⟩ := abs_integral_pow_avg_sub_le (ν := μ.prod (gaussianReal 0 1)) (m := m)
+    (f := fun p => L p - ∫ y, L y ∂(μ.prod (gaussianReal 0 1)))
+    (a := fun k => ∫ x : ℝ, x ^ k ∂(gaussianReal 0 1))
+    (fun j _ => integrable_sub_pow_of_integrable_abs_pow h1.aestronglyMeasurable (c := 0)
+      (by simpa only [sub_zero, abs_pow] using (hLi j).abs) _)
+    (by rw [integral_sub_const_of_isProbabilityMeasure _ _ _ h1, sub_self]) (by simp)
+    (by simp [integral_id_gaussianReal]) integral_pow_add_two_gaussianReal
+  refine ⟨C, fun N hN => ?_⟩
+  have h := hC N hN
+  rw [hvar, ← (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin N) (fun _ => μ)
+    (fun _ => gaussianReal 0 1)).symm.integral_comp'] at h
+  simp only [hL] at h
+  exact h
 
 /-- **Theorem 1.4.11 of Talagrand (Spin Glasses, Vol. I), Eq. (1.109): the central limit theorem
 for the free energy** of the SK model with i.i.d. Gaussian external fields `hᵢ ∼ μ`, independent
@@ -73,75 +115,26 @@ theorem sk_free_energy_clt_random_field (β q : ℝ) (μ : Measure ℝ) [IsGauss
             (∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
               ∂(μ.prod (gaussianReal 0 1))) ^ 2) -
             β ^ 2 * q ^ 2 / 2) ^ (k / 2)| ≤ C * ((√N)⁻¹) ^ (k + 1) := by
-  set ν := μ.prod (gaussianReal 0 1) with hν
-  set L : ℝ × ℝ → ℝ := fun p => Real.log (Real.cosh (β * √q * p.2 + p.1)) with hL
-  have hYm : Measurable fun p : ℝ × ℝ => β * √q * p.2 + p.1 := by fun_prop
-  have hLi : ∀ j, Integrable (fun p => L p ^ j) ν := fun j => by
-    have hY : MemLp (fun p : ℝ × ℝ => β * √q * p.2 + p.1) j ν :=
-      (((memLp_id_gaussianReal (j : NNReal)).comp_measurePreserving
-        (measurePreserving_snd (μ := μ) (ν := gaussianReal 0 1))).const_mul _).add
-        ((IsGaussian.memLp_id μ j (by simp)).comp_measurePreserving
-          (measurePreserving_fst (μ := μ) (ν := gaussianReal 0 1)))
-    exact integrable_pow_log_cosh_of_integrable_abs_pow hYm.aestronglyMeasurable
-      (by simpa only [Real.norm_eq_abs] using hY.integrable_norm_pow')
-  have hLm : Measurable L := (Real.continuous_log_cosh.measurable).comp hYm
-  set c0 : ℝ := ∫ p, L p ∂ν with hc0
-  set V0 : ℝ := ∫ p, L p ^ 2 ∂ν - c0 ^ 2 with hV0
-  set a : ℕ → ℝ := fun k => ∫ x : ℝ, x ^ k ∂(gaussianReal 0 1) with ha_def
-  have ha0 : a 0 = 1 := by simp [ha_def]
-  have ha1 : a 1 = 0 := by simp [ha_def, integral_id_gaussianReal]
-  have ha : ∀ k, a (k + 2) = (k + 1) * a k := fun k => integral_pow_add_two_gaussianReal k
-  -- the centered variable
-  have hint : ∀ j, Integrable (fun p => (L p - c0) ^ j) ν := fun j =>
-    integrable_sub_pow_of_integrable_abs_pow hLm.aestronglyMeasurable (c := 0)
-      (by simpa only [sub_zero, abs_pow] using (hLi j).abs) c0
-  have h1 : Integrable L ν := by simpa using hLi 1
-  have h0 : ∫ p, (L p - c0) ∂ν = 0 := by
-    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ h1, ← hc0, sub_self]
-  have hσ : ∫ p, (L p - c0) ^ 2 ∂ν = V0 := by
-    have hL2 : MemLp L 2 ν := (memLp_two_iff_integrable_sq hLm.aestronglyMeasurable).2 (hLi 2)
-    change (∫ p, (L p - ∫ y, L y ∂ν) ^ 2 ∂ν) = (∫ p, L p ^ 2 ∂ν) - (∫ p, L p ∂ν) ^ 2
-    rw [← variance_eq_integral hL2.aemeasurable, variance_eq_sub hL2]
-    rfl
+  obtain ⟨V, hV⟩ : ∃ V : ℝ, V = ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1)) ^ 2
+      ∂(μ.prod (gaussianReal 0 1)) - (∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+        ∂(μ.prod (gaussianReal 0 1))) ^ 2 := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ := exists_sk_centered_path_ode β q μ hfix hβ
-  have hex : ∀ m : ℕ, 1 ≤ m → ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 0 < N →
-      |∫ y : Fin N → ℝ × ℝ, ((N : ℝ)⁻¹ * ∑ i, (L (y i) - c0)) ^ m
-          ∂(Measure.pi fun _ : Fin N => ν) -
-        ((√N)⁻¹) ^ m * a m * (∫ p, (L p - c0) ^ 2 ∂ν) ^ (m / 2)| ≤
-      C * ((√N)⁻¹) ^ (m + 1) := fun m hm =>
-    abs_integral_pow_avg_sub_le (f := fun p => L p - c0) (fun j _ => hint j) h0 ha0 ha1 ha
-  choose! Cd hCd0 hCd using hex
+  choose Cd hCd using exists_abs_integral_pow_avg_log_cosh_sub_le (β * √q) μ
   obtain ⟨C, hC0, hC⟩ := Real.exists_clt_const (β ^ 2 * q ^ 2) K Cd
   refine ⟨max (C k) 0, le_max_right _ _, fun N hN => ?_⟩
   obtain ⟨ψ, hψ0, hψ_0, hψ_π, hψ_ode⟩ := hK hN
-  have hε : 0 ≤ (√N)⁻¹ := by positivity
-  set b : ℝ → ℝ := fun s => V0 + (-(β ^ 2 * q ^ 2 / 2)) * Real.cos s ^ 2 with hb_def
-  have hb : ∀ s, HasDerivAt b (β ^ 2 * q ^ 2 * Real.sin s * Real.cos s) s := fun s =>
-    (((Real.hasDerivAt_cos_sq s).const_mul (-(β ^ 2 * q ^ 2 / 2))).const_add V0).congr_deriv
+  have hb (s : ℝ) : HasDerivAt (fun s => V + (-(β ^ 2 * q ^ 2 / 2)) * Real.cos s ^ 2)
+      (β ^ 2 * q ^ 2 * Real.sin s * Real.cos s) s :=
+    (((Real.hasDerivAt_cos_sq s).const_mul (-(β ^ 2 * q ^ 2 / 2))).const_add V).congr_deriv
       (by ring)
-  have hπ : ∀ m, ψ m (Real.pi / 2) = ∫ y : Fin N → ℝ × ℝ, ((N : ℝ)⁻¹ * ∑ i, (L (y i) - c0)) ^ m
-      ∂(Measure.pi fun _ : Fin N => ν) := fun m => by
-    rw [hψ_π m, ← (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin N) (fun _ => μ)
-      (fun _ => gaussianReal 0 1)).integral_comp']
-    rfl
-  have hdec : ∀ m, 1 ≤ m → |ψ m (Real.pi / 2) -
-      ((√N)⁻¹) ^ m * a m * b (Real.pi / 2) ^ (m / 2)| ≤
-        Cd m * ((√N)⁻¹) ^ (m + 1) := fun m hm => by
-    have hbpi : b (Real.pi / 2) = ∫ p, (L p - c0) ^ 2 ∂ν := by
-      simp [hb_def, hσ]
-    rw [hbpi, hπ m]
-    exact hCd m hm N hN
-  have key := Real.clt_induction (ε := (√N)⁻¹) (B := β ^ 2 * q ^ 2) hε ha0 ha1 ha hb hψ0
-    (C_rem := K) (C_dec := Cd) (C := C) (by rw [hC0]) (fun m hm => hψ_ode m hm) hdec hC k
-    (s := 0) ⟨le_rfl, by positivity⟩
-  have hRS : skPathRS β μ q 0 = Real.log 2 + ∫ p : ℝ × ℝ,
-      Real.log (Real.cosh (β * √q * p.2 + p.1)) ∂ν + β ^ 2 / 4 * (1 - q) ^ 2 := by
-    simp only [skPathRS, Real.cos_zero, one_pow, mul_one, hν]
-  rw [hψ_0 k, hRS] at key
-  have hb0 : b 0 = (∫ p, L p ^ 2 ∂ν - c0 ^ 2) - β ^ 2 * q ^ 2 / 2 := by
-    simp [hb_def, hV0]
-    ring
-  rw [hb0] at key
+  have key := Real.clt_induction (ε := (√N)⁻¹) (B := β ^ 2 * q ^ 2)
+    (a := fun k => ∫ x : ℝ, x ^ k ∂(gaussianReal 0 1)) (by positivity) (by simp)
+    (by simp [integral_id_gaussianReal]) integral_pow_add_two_gaussianReal hb hψ0
+    (C_rem := K) (C_dec := Cd) (C := C) (by rw [hC0]) (fun m hm => hψ_ode m hm)
+    (fun m _ => by
+      simpa only [hψ_π, Real.cos_pi_div_two, zero_pow two_ne_zero, mul_zero, add_zero, hV]
+        using hCd m N hN) hC k (s := 0) ⟨le_rfl, by positivity⟩
+  simp only [hψ_0, skPathRS, Real.cos_zero, one_pow, mul_one, hV, ← sub_eq_add_neg] at key
   exact key.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
 
 /-- **Theorem 1.4.11 of Talagrand (Spin Glasses, Vol. I), Eq. (1.109): the central limit theorem

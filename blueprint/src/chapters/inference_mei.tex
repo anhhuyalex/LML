@@ -581,12 +581,39 @@ estimates vanish, so the lemma on perturbed contractions applies.
   isometry of order $\lfloor\rho n\rfloor$ then bounds $\|\hat x - x^{t+2}\|/\sqrt n$.
 \end{proof}
 
+\begin{theorem}[The risk of the lasso]\label{thm:mei:lasso-risk}
+  \lean{ProbabilityTheory.tendsto_measureReal_lasso_risk,
+        ProbabilityTheory.tendsto_integral_comp_softThreshold}
+  \leanok
+  \uses{thm:mei:lasso-iterate}
+  [Bayati--Montanari 2012, Theorem 1.5, in a regime of restricted isometry] In the setting of
+  Theorem~\ref{thm:mei:lasso-iterate}, let $\psi : \mathbb R^2 \to \mathbb R$ be measurable with
+  $|\psi(x, v)| \le C(1 + x^2)$ and $|\psi(x, v) - \psi(x', v)| \le L(1 + |x| + |x'|)|x - x'|$, and let
+  \[
+    E = \mathbb E\, \psi\big(\eta_{a\tau}(X + \tau Z), X\big).
+  \]
+  Then for every $\varepsilon > 0$,
+  \[
+    \mathbb P\Big(\text{some lasso solution } \hat x \text{ has }
+      \Big|\tfrac1p \sum_{j \le p} \psi(\hat x_j, x_j) - E\Big| \ge \varepsilon\Big) \longrightarrow 0 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:lasso-iterate}
+  Fix a large time $t$. State evolution gives the average of $\psi$ over $x^{t+2}$ as
+  $E_{t+1} = \mathbb E\,\psi(\eta_{\theta_{t+1}}(X + \tau_{t+1} Z), X)$, and $E_{t+1} \to E$ by dominated
+  convergence. Theorem~\ref{thm:mei:lasso-iterate} makes $\hat x - x^{t+2}$ small in mean square,
+  and pseudo-Lipschitz averages of families close in mean square are close.
+\end{proof}
+
 \begin{remark}[Scope compared with Bayati--Montanari]\label{rem:mei:lasso-iterate}
   \uses{thm:mei:lasso-iterate}
   Theorem 1.8 of the source holds for every $\alpha$ and $\lambda$, because Lemmas 3.2--3.4 bound
   the design from below on the saturated coordinates at every fraction. Here restricted isometry
-  replaces those lemmas, which limits the theorem to a small saturated fraction. The risk formula
-  for $\hat x$ itself then needs the limit of the test functions along $x^t$ and is not yet stated.
+  replaces those lemmas, which limits the theorems to a small saturated fraction. The convergence
+  here is in probability; the source proves it almost surely.
 \end{remark}
 
 \begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}

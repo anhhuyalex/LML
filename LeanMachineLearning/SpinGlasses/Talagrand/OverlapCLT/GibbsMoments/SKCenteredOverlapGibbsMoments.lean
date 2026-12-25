@@ -29,32 +29,30 @@ namespace SpinGlasses
 /-- The explicit SK Gaussian reference in the paragraph after (1.295), including
 the covariance cases, under the strict de Almeida–Thouless condition. The statement is independent
 of the system size. -/
-theorem sk_centered_overlap_gaussian_reference {β h q : ℝ}
+theorem sk_centered_overlap_gaussian_reference {β h q qhat : ℝ}
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hqhat : ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     (hAT : β ^ 2 * ∫ t : ℝ, (1 - Real.tanh (β * Real.sqrt q * t + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
-    {R : Type u} [Fintype R] [LinearOrder R] :
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let A2 : ℝ := α / (1 - β ^ 2 * α)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh))
-    let G := fun (p : R × R) (z : (R × R) ⊕ R → ℝ) =>
-      Real.sqrt A2 * z (.inl p) + Real.sqrt B2 * z (.inr p.1) +
-        Real.sqrt B2 * z (.inr p.2)
-    let P := Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1
+    {R : Type u} [Fintype R] [LinearOrder R] {G : R × R → ((R × R) ⊕ R → ℝ) → ℝ}
+    (hG : ∀ p z, G p z = √(skPairLimitVariance β q qhat) * z (.inl p) +
+      √(skSingleLimitVariance β q qhat) * z (.inr p.1) +
+        √(skSingleLimitVariance β q qhat) * z (.inr p.2))
+    {P : Measure ((R × R) ⊕ R → ℝ)} (hP : P = Measure.pi fun _ => gaussianReal 0 1) :
     HasGaussianLaw (fun z p => G p z) P ∧
-      (∀ p, ∫ z, G p z ∂P = 0) ∧ ∀ p q, p.1 < p.2 → q.1 < q.2 →
-        (∫ z, G p z * G q z ∂P) = if p = q then A2 + 2 * B2 else
-          if (({p.1, p.2} : Finset R) ∩ {q.1, q.2}).Nonempty then B2 else 0 := by
-  intro qh α A2 B2 G P
-  have hα0 : 0 < 1 - β ^ 2 * α := by
-    rw [integral_one_sub_tanh_sq_sq_eq, hfix, ← integral_tanh_pow_mul_z_sqrt_eq] at hAT
-    linarith only [hAT, show α = qh - 2 * q + 1 from rfl, show β ^ 2 * α =
-      β ^ 2 * (1 - 2 * q + qh) by dsimp only [α]; ring]
-  have hbd : (1 - β ^ 2 * α)⁻¹⁻¹ ≤ 1 - β ^ 2 * α := (inv_inv _).le
-  have ha : 0 ≤ A2 := (div_mem_Icc_of_inv_le (inv_pos.2 hα0) hbd
-    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)).1
-  have hb : 0 ≤ B2 :=
-    (sk_single_variance_coefficient_bounds (inv_pos.2 hα0) hfix rfl hbd).2.2.1
+      (∀ p, ∫ z, G p z ∂P = 0) ∧ ∀ p q', p.1 < p.2 → q'.1 < q'.2 →
+        (∫ z, G p z * G q' z ∂P) =
+          if p = q' then skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat else
+          if (({p.1, p.2} : Finset R) ∩ {q'.1, q'.2}).Nonempty then
+            skSingleLimitVariance β q qhat else 0 := by
+  obtain rfl : G = _ := funext₂ hG
+  subst hP
+  have hD : 0 < 1 - β ^ 2 * (qhat - 2 * q + 1) := by
+    rw [integral_one_sub_tanh_sq_sq_eq, hfix, ← integral_tanh_pow_mul_z_sqrt_eq, hqhat] at hAT
+    linarith only [hAT]
+  have hbd := (inv_inv (1 - β ^ 2 * (qhat - 2 * q + 1))).le
+  have ha : 0 ≤ skPairLimitVariance β q qhat := (div_mem_Icc_of_inv_le (inv_pos.2 hD) hbd
+    (hqhat ▸ tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)).1
+  have hb := (sk_single_variance_coefficient_bounds (inv_pos.2 hD) hfix hqhat.symm hbd).2.2.1
   have hg := gaussian_overlap_reference (R := R) ha hb
   exact ⟨hg.1, hg.2.1, fun p q hp hq => gaussian_overlap_covariance_of_lt ha hb p q hp hq⟩
 
@@ -66,28 +64,25 @@ theorem sk_centered_overlap_gibbs_moments_uniform
     {R : Type u} [Fintype R] [LinearOrder R] (r s : R) (hrs : r ≠ s)
     {K : Type v} [Fintype K] (x y : K → R)
     (hxy : ∀ j, x j < y j) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let qbar := fun g => ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      (N + 1 : ℝ)⁻¹ * ∑ i, (ρ r i : ℝ) * (ρ s i : ℝ)
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-    let W := fun g => ((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
-      ∫ ρ : R → Fin (N + 1) → ℤˣ,
-        ∏ j, (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ (x j) i : ℝ) * (ρ (y j) i : ℝ)) - qbar g)
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let A2 : ℝ := α / (1 - β ^ 2 * α)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh))
-    let G : ℝ := ∫ z : (R × R) ⊕ R → ℝ,
-      ∏ j, (Real.sqrt A2 * z (.inl (x j, y j)) +
-        Real.sqrt B2 * z (.inr (x j)) + Real.sqrt B2 * z (.inr (y j)))
-      ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)
-    let P := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
-    MemLp W 2 P ∧ |(∫ g, W g ∂P) - G| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (W g - G) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (W g - ∫ g', W g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ (N : ℕ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
+      ∀ qbar : (FinPairs (N + 1) → ℝ) → ℝ, (∀ g, qbar g = ∫ ρ : R → Fin (N + 1) → ℤˣ,
+        (N + 1 : ℝ)⁻¹ * ∑ i, (ρ r i : ℝ) * (ρ s i : ℝ)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) →
+      ∀ W : (FinPairs (N + 1) → ℝ) → ℝ, (∀ g, W g = ((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
+        ∫ ρ : R → Fin (N + 1) → ℤˣ,
+          ∏ j, (((N + 1 : ℝ)⁻¹ * ∑ i, (ρ (x j) i : ℝ) * (ρ (y j) i : ℝ)) - qbar g)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) →
+      ∀ G : ℝ, G = ∫ z : (R × R) ⊕ R → ℝ,
+        ∏ j, (√(skPairLimitVariance β q qhat) * z (.inl (x j, y j)) +
+          √(skSingleLimitVariance β q qhat) * z (.inr (x j)) +
+            √(skSingleLimitVariance β q qhat) * z (.inr (y j)))
+        ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1) →
+      ∀ P : Measure (FinPairs (N + 1) → ℝ), P = Measure.pi (fun _ => gaussianReal 0 1) →
+      MemLp W 2 P ∧ |(∫ g, W g ∂P) - G| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
+        (∫ g, (W g - G) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
+        (∫ g, (W g - ∫ g', W g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
   let S : K → Option Bool → Bool := fun _ m => m.isNone
   let a : K → Option Bool → R := fun j m =>
     match m with | some true => y j | _ => x j
@@ -102,30 +97,22 @@ theorem sk_centered_overlap_gibbs_moments_uniform
     | none => intro _; exact hxy j
     | some c => cases c <;> simp [S]
   obtain ⟨C, hCpos, hCs⟩ := sk_T_lincomb_gibbs_moments_uniform hΘ S a b (fun _ _ => 1) ho
-  refine ⟨C, hCpos, fun β h q hx N => ?_⟩
-  intro E qbar W qh α A2 B2 G P
-  let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-    ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-  let T := fun j m g (ρ : R → Fin (N + 1) → ℤˣ) =>
-    (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ (a j m) i : ℝ) - bmean g i) *
-      (if S j m then (ρ (b j m) i : ℝ) - bmean g i else bmean g i)
-  let V := fun g => ((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
-    ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j, ∑ m : Option Bool, T j m g ρ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-  let G₀ : ℝ := ∫ z : (R × R) ⊕ R → ℝ,
-    ∏ j, ∑ m : Option Bool,
-      if S j m then Real.sqrt A2 * z (.inl (a j m, b j m))
-        else Real.sqrt B2 * z (.inr (a j m))
-    ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)
-  have hs : MemLp V 2 P ∧ |(∫ g, V g ∂P) - G₀| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (V g - G₀) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (V g - ∫ g', V g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
-    simpa only [one_mul] using hCs β h q hx N
-  have hW : W = V := funext fun g => congrArg (_ * ·) <| integral_congr_ae <| ae_of_all _
-    fun ρ => prod_congr rfl fun j _ => (integral_pi_overlap_centered_decomp
-      (Measure.count.tilted (E g)) (fun (σ : Fin (N + 1) → ℤˣ) i => (σ i : ℝ)) (bmean g)
-      (fun _ => rfl) (N + 1 : ℝ)⁻¹ hrs (x j) (y j) ρ).trans (hsum fun m => T j m g ρ).symm
-  have hG : G₀ = G := integral_congr_ae <| ae_of_all _ fun z => prod_congr rfl fun j _ => hsum _
-  rwa [← hW, hG] at hs
+  refine ⟨C, hCpos, fun β h q qhat hx hqhat N E hE qbar hqbar W hW G hG P hP => ?_⟩
+  refine hCs β h q qhat hx hqhat N E hE
+    (fun g i => ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g)))
+    (fun _ _ => rfl) W (fun g => ?_) G ?_ P hP
+  · rw [hW, hqbar]
+    refine congrArg (_ * ·) (integral_congr_ae (ae_of_all _ fun ρ => prod_congr rfl fun j _ => ?_))
+    refine (integral_pi_overlap_centered_decomp (Measure.count.tilted (E g))
+      (fun (σ : Fin (N + 1) → ℤˣ) i => (σ i : ℝ)) _ (fun _ => rfl) (N + 1 : ℝ)⁻¹ hrs
+      (x j) (y j) ρ).trans ?_
+    simp only [one_mul]
+    rw [hsum]
+    rfl
+  · rw [hG]
+    refine integral_congr_ae (ae_of_all _ fun z => prod_congr rfl fun j _ => ?_)
+    simp only [one_mul]
+    rw [hsum]
+    rfl
 
 end SpinGlasses

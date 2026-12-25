@@ -140,17 +140,16 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
     exact_mod_cast (div_le_iff₀ (by positivity)).1 ((hα_bd k).trans hα₀)
   have hα_nonneg (k : ℕ) : 0 ≤ α k := by positivity
   have hbd (k : ℕ) := hphys (N k) (M k) (κ k) (h k) D' u (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0
-    hgrow hu1 hu2 hD1 hD2
+    hgrow hu1 hu2 hD1 hD2 (ρ := ρ k) (q := q k) (r := r k) (rBar := rBar k) rfl rfl rfl rfl
   have hres (k : ℕ) : 0 < a k ∧
       |ρ k - ((a k)⁻¹ + (r k + h k ^ 2) / a k ^ 2)| ≤ K / √((N k : ℝ) + 1) ∧
       |q k - (r k + h k ^ 2) / a k ^ 2| ≤ K / √((N k : ℝ) + 1) :=
     hacc (N k) (M k) (κ k) (h k) u (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0 hgrow hu1 hu2 hu3 hu4
-      hD1 hD2 hD3 hD4
+      hD1 hD2 hD3 hD4 rfl rfl rfl rfl
   let U : ℝ := 2 * κ₁ + 10 * (2 * D' ^ 2 + D')
   have hU_pos : 0 < U := by positivity
   have ha_bounds (k : ℕ) : 2 * κ₀ ≤ a k ∧ a k ≤ U := by
-    obtain ⟨-, -, -, -, -, hrr, hdiff⟩ : _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ rBar k ≤ r k ∧
-      r k - rBar k ≤ 10 * (2 * D' ^ 2 + D') := hbd k
+    obtain ⟨-, -, -, -, -, hrr, hdiff⟩ := hbd k
     dsimp only [a, U]
     constructor <;> linarith only [(hκ_bd k).1, (hκ_bd k).2, hrr, hdiff]
   -- Extract a converging subsequence in the compact box `[0, α₀] × [κ₀, κ₁] × [-h₀, h₀] × [0, Q]²`

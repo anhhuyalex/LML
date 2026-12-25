@@ -67,7 +67,7 @@ summable series, distribute each finite coordinate sum through the integral, and
 integral of a coordinate monomial with `jointMoment`.  Source: equation
 `eq:observables-and-moments` in `docs/Renormalization.md`; the required interchange theorem is
 documented at
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Integral/Bochner/Basic.html>.
+`Mathlib.MeasureTheory.Integral.Bochner.Basic`.
 -/
 theorem expectation_eq_tsum_jointMoments_of_expansion
     {ι : Type uI} [Fintype ι]

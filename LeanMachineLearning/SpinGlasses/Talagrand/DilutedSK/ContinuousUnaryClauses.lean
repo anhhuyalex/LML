@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAve
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 

@@ -159,6 +159,28 @@ theorem abs_comp_mul_dotProduct_sub_le [NormedAddCommGroup E] [Fintype R] [Finty
     (abs_comp_le_prod_of_injective hf (g := id) (fun _ => le_rfl) he σ)
     (abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow (Y := Y) hX hs a b σ)
 
+/-- An observable of the replicas `R`, multiplied by a centered covariance of two replicas of
+`L ⊇ R` and by one of two replicas of `T ⊇ L`, is measurable and has polynomial growth. These are
+the observables of the second derivative of a replica average. -/
+theorem measurable_and_exists_abs_comp_mul_dotProduct_sub_mul_le [NormedAddCommGroup E]
+    [MeasurableSpace E] {L : Type*} [Fintype R] [Finite L] [Fintype T] {X : E → K → ℝ}
+    (hXm : ∀ k, Measurable fun x => X x k) {A : ℝ} {n : ℕ}
+    (hX : ∀ k x, |X x k| ≤ A * (1 + ‖x‖) ^ n) {f : (R → E) → ℝ} (hf : Measurable f) {C : ℝ}
+    {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ r, (1 + ‖σ r‖) ^ m) {e₁ : R → L}
+    (he₁ : Function.Injective e₁) {e₂ : L → T} (he₂ : Function.Injective e₂) (a b : L) (i j : T)
+    (s₁ s₂ : ℝ) :
+    Measurable (fun σ : T → E => f ((σ ∘ e₂) ∘ e₁) * (X (σ (e₂ a)) ⬝ᵥ X (σ (e₂ b)) - s₁) *
+        (X (σ i) ⬝ᵥ X (σ j) - s₂)) ∧
+      ∃ (C' : ℝ) (m' : ℕ), ∀ σ : T → E, |f ((σ ∘ e₂) ∘ e₁) *
+        (X (σ (e₂ a)) ⬝ᵥ X (σ (e₂ b)) - s₁) * (X (σ i) ⬝ᵥ X (σ j) - s₂)| ≤
+          C' * ∏ l, (1 + ‖σ l‖) ^ m' := by
+  have := Fintype.ofFinite L
+  have h := abs_comp_mul_dotProduct_sub_le (Y := 0) hX (abs_comp_mul_dotProduct_sub_le (Y := 0)
+    hX hfb he₁ (le_refl |s₁|) a b) he₂ (le_refl |s₂|) i j
+  simp only [zero_dotProduct, zero_add] at h
+  exact ⟨measurable_comp_mul_dotProduct_sub hXm (measurable_comp_mul_dotProduct_sub hXm hf e₁ a b
+    s₁) e₂ i j s₂, _, _, h⟩
+
 end PairData
 
 universe u

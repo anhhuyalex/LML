@@ -287,7 +287,7 @@ private theorem tendsto_measure_crossKernel_drift_of_jacobian_drift_event
   set L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := limitingFullNTKMatrix φ
     (Fin.snoc (α := fun _ => Fin d → ℝ) X x : Fin (m + 1) → Fin d → ℝ)
   set G₀ : ℝ := Real.sqrt (|L' (Fin.last m) (Fin.last m)| + 1) with hG₀
-  refine tendsto_measure_of_eventually_good_events _ _ hθ_flow fun c hc => ?_
+  refine tendsto_measure_of_eventually_good_events hθ_flow fun c hc => ?_
   obtain ⟨C, M, jacRate, N, hjr, h⟩ := hev c hc
   have hδ : 0 < min 1 (c / 8) := lt_min one_pos (by positivity)
   have hrate : Filter.Tendsto (fun n : ℕ => jacRate n * G₀ + (M + jacRate n) *

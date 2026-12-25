@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
@@ -76,83 +77,40 @@ theorem exists_sk_smart_path_fields {N : ℕ} (hN : 0 < N) (β q : ℝ) (hq : 0 
         -((N : ℝ) * β ^ 2 / 2) * ((((N : ℝ)⁻¹ *
           ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) - q) ^ 2 -
           (q ^ 2 + (N : ℝ)⁻¹)) := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  obtain ⟨Pg, hPg⟩ : ∃ Pg : Measure (FinPairs N → ℝ),
-      Pg = Measure.pi fun _ : FinPairs N => gaussianReal 0 1 := ⟨_, rfl⟩
-  obtain ⟨Pz, hPz⟩ : ∃ Pz : Measure (Fin N → ℝ),
-      Pz = Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
-  rw [← hPg, ← hPz] at hP
   subst hP
-  have : IsProbabilityMeasure Pg := by rw [hPg]; infer_instance
-  have : IsProbabilityMeasure Pz := by rw [hPz]; infer_instance
-  -- the SK pair field and the cavity field as functions of their own disorder
   obtain ⟨F, hF⟩ : ∃ F : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ, ∀ g σ,
       F g σ = (Real.sqrt N)⁻¹ * β *
         ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) :=
     ⟨_, fun _ _ => rfl⟩
   obtain ⟨G, hG⟩ : ∃ G : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ, ∀ z σ,
       G z σ = β * Real.sqrt q * ∑ i, z i * ((σ i : ℤ) : ℝ) := ⟨_, fun _ _ => rfl⟩
-  have hFm : Measurable F := measurable_pi_iff.2 fun σ => by
-    have e : (fun g => F g σ) = fun g => (Real.sqrt N)⁻¹ * β * ∑ p : FinPairs N, g p *
-        ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) := funext fun g => hF g σ
-    rw [e]; fun_prop
-  have hGm : Measurable G := measurable_pi_iff.2 fun σ => by
-    have e : (fun z => G z σ) = fun z => β * Real.sqrt q * ∑ i, z i * ((σ i : ℤ) : ℝ) :=
-      funext fun z => hG z σ
-    rw [e]; fun_prop
-  have hFG : HasGaussianLaw F Pg := by
-    rw [hPg]
-    convert hasGaussianLaw_const_mul_sum_family ((Real.sqrt N)⁻¹ * β)
-      (fun (σ : Fin N → ℤˣ) (p : FinPairs N) =>
-        ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) using 1
-    ext g σ
-    rw [hF]
-    simp only [mul_assoc]
-  have hGG : HasGaussianLaw G Pz := by
-    rw [hPz]
-    convert hasGaussianLaw_const_mul_sum_family (β * Real.sqrt q)
-      (fun (σ : Fin N → ℤˣ) (i : Fin N) => ((σ i : ℤ) : ℝ)) using 1
-    ext z σ
-    rw [hG]
-  have hF0 : ∀ σ, ∫ g, F g σ ∂Pg = 0 := fun σ => by
-    simp only [hF, sk_pair_sum_eq_dotProduct]
-    rw [hPg, integral_const_mul, integral_dotProduct_pi_gaussianReal, mul_zero]
-  have hG0 : ∀ σ, ∫ z, G z σ ∂Pz = 0 := fun σ => by
-    simp only [hG, sum_mul_comm_eq_dotProduct]
-    rw [hPz, integral_const_mul, integral_dotProduct_pi_gaussianReal, mul_zero]
-  -- Gaussian field on the product of the two disorders
-  have hXG : HasGaussianLaw (fun (ω : (FinPairs N → ℝ) × (Fin N → ℝ)) (s : (Fin N → ℤˣ) ⊕
-      (Fin N → ℤˣ)) => Sum.elim (fun σ => F ω.1 σ) (fun σ => G ω.2 σ) s)
-      (Pg.prod Pz) := HasGaussianLaw.sumElim_prod_of_independent hFG hGG
-  have hXG' : HasGaussianLaw (fun (ω : (FinPairs N → ℝ) × (Fin N → ℝ))
-      (s : (Fin N → ℤˣ) ⊕ (Fin N → ℤˣ)) => Sum.elim (fun σ (ω : (FinPairs N → ℝ) × (Fin N → ℝ)) =>
-        F ω.1 σ) (fun σ ω => G ω.2 σ) s ω) (Pg.prod Pz) := by
-    have e : (fun (ω : (FinPairs N → ℝ) × (Fin N → ℝ)) (s : (Fin N → ℤˣ) ⊕ (Fin N → ℤˣ)) =>
-        Sum.elim (fun σ (ω : (FinPairs N → ℝ) × (Fin N → ℝ)) => F ω.1 σ)
-          (fun σ ω => G ω.2 σ) s ω) = fun ω s =>
-        Sum.elim (fun σ => F ω.1 σ) (fun σ => G ω.2 σ) s := by
-      funext ω s
-      rcases s with σ | σ <;> rfl
-    rw [e]
-    exact hXG
-  have hX0 : ∀ σ, ∫ ω, F ω.1 σ ∂(Pg.prod Pz) = 0 := fun σ => by
-    rw [integral_fun_fst (fun g => F g σ), probReal_univ, one_smul, hF0]
-  have hY0 : ∀ σ, ∫ ω, G ω.2 σ ∂(Pg.prod Pz) = 0 := fun σ => by
-    rw [integral_fun_snd (fun z => G z σ), probReal_univ, one_smul, hG0]
-  have h0 : ∀ σ τ, ∫ ω, F ω.1 σ * G ω.2 τ ∂(Pg.prod Pz) = 0 := fun σ τ => by
-    rw [integral_prod_mul (fun g => F g σ) (fun z => G z τ), hF0, zero_mul]
-  have hCov : ∀ σ τ, (N : ℝ)⁻¹ * ((∫ ω, F ω.1 σ * F ω.1 τ ∂(Pg.prod Pz) -
-      ∫ ω, G ω.2 σ * G ω.2 τ ∂(Pg.prod Pz)) / 2) = β ^ 2 / 4 * ((((N : ℝ)⁻¹ *
-        ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) - q) ^ 2 - q ^ 2 -
-          (N : ℝ)⁻¹) := fun σ τ => by
-    rw [integral_fun_fst (fun g => F g σ * F g τ), integral_fun_snd (fun z => G z σ * G z τ),
+  have eF : F = fun g σ => _ := funext fun g => funext (hF g)
+  have eG : G = fun z σ => _ := funext fun z => funext (hG z)
+  have hFG : HasGaussianLaw F (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
+    rw [eF]
+    exact hasGaussianLaw_sk_pair_field N _
+  have hGG : HasGaussianLaw G (Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
+    rw [eG]
+    exact hasGaussianLaw_const_mul_sum_family _ fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)
+  have hF0 (σ) : ∫ g, F g σ ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) = 0 := by
+    simp only [hF, integral_sk_pair_field_eq_zero]
+  have hG0 (σ) : ∫ z, G z σ ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = 0 := by
+    simp only [hG, sum_mul_comm_eq_dotProduct, integral_const_mul,
+      integral_dotProduct_pi_gaussianReal, mul_zero]
+  refine ⟨F, G, hF, hG, by rw [eF]; fun_prop, by rw [eG]; fun_prop, ?_, fun σ => ?_, fun σ => ?_,
+    fun σ τ => ?_, fun σ τ => ?_⟩
+  · convert HasGaussianLaw.sumElim_prod_of_independent hFG hGG using 1
+    ext ω s
+    rcases s with σ | σ <;> rfl
+  · rw [integral_fun_fst (fun g => F g σ), hF0, smul_zero]
+  · rw [integral_fun_snd (fun z => G z σ), hG0, smul_zero]
+  · rw [integral_prod_mul (fun g => F g σ) (fun z => G z τ), hF0, zero_mul]
+  · rw [integral_fun_fst (fun g => F g σ * F g τ), integral_fun_snd (fun z => G z σ * G z τ),
       probReal_univ, probReal_univ, one_smul, one_smul]
-    simp only [hF, hG, hPg, hPz]
-    exact sk_smart_path_half_covariance_difference_eq hN β q hq σ τ
-  refine ⟨F, G, hF, hG, hFm, hGm, hXG', hX0, hY0, h0, fun σ τ => ?_⟩
-  have hN0 : (N : ℝ) ≠ 0 := by positivity
-  have := hCov σ τ
-  field_simp at this ⊢
-  linarith
+    have h := sk_smart_path_half_covariance_difference_eq hN β q hq σ τ
+    simp only [← hF, ← hG] at h
+    have hN0 : (N : ℝ) ≠ 0 := by positivity
+    field_simp at h ⊢
+    linarith only [h]
 
 end SpinGlasses

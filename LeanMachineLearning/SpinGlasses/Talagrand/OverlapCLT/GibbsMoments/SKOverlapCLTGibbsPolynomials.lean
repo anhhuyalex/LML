@@ -46,10 +46,7 @@ theorem sk_T_normalized_gaussian_moment_uniform
       (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = (skEnergy% N β h) →
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
-      ∀ qh α A2 B2 : ℝ,
-      qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
-      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) →
-      B2 = (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) →
+      ∀ qhat : ℝ, qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
       |((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
           (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
             ∏ j, (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ (a j) i : ℝ) - bmean g i) *
@@ -57,18 +54,19 @@ theorem sk_T_normalized_gaussian_moment_uniform
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
         ∫ z : (R × R) ⊕ R → ℝ, ∏ j,
-          (if S j then Real.sqrt A2 * z (.inl (a j, b j)) else Real.sqrt B2 * z (.inr (a j)))
+          (if S j then √(skPairLimitVariance β q qhat) * z (.inl (a j, b j))
+            else √(skSingleLimitVariance β q qhat) * z (.inr (a j)))
           ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)| ≤
         C / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_uniform hΘ (fun _ => true) S a b univ
     (by simp) fun j _ _ => hord j
   refine ⟨C, hC0, ?_⟩
-  rintro β h q hx N E rfl bmean hb qh α A2 B2 rfl rfl rfl rfl
+  rintro β h q hx N E rfl bmean hb qhat rfl
   obtain rfl : bmean = _ := funext fun g => funext fun i => hb g i
   have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have h := hC β h q _ hx rfl N _ (fun _ _ => rfl) _ _ _ _ rfl rfl rfl rfl
-  set A2 : ℝ := _ / (1 - β ^ 2 * _)
-  set B2 : ℝ := (q - _) * (1 + β ^ 2 * A2) / _
+  have h := hC β h q _ hx rfl N _ fun _ _ => rfl
+  set A2 : ℝ := skPairLimitVariance β q _
+  set B2 : ℝ := skSingleLimitVariance β q _
   let d : K → (R × R) ⊕ R := fun j => if S j then .inl (a j, b j) else .inr (a j)
   let σ : (R × R) ⊕ R → ℝ := Sum.elim (fun _ => √A2) fun _ => √B2
   have hP (κ : R × R) : (univ.filter fun j => S j = true ∧ (a j, b j) = κ) =
@@ -105,10 +103,7 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
       (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = (skEnergy% N β h) →
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
-      ∀ qh α A2 B2 : ℝ,
-      qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
-      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) →
-      B2 = (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) →
+      ∀ qhat : ℝ, qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
       |((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
           (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
             ∏ j, ∑ m, γ j m * ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ (a j m) i : ℝ) - bmean g i) *
@@ -116,8 +111,8 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
         ∫ z : (R × R) ⊕ R → ℝ, ∏ j, ∑ m, γ j m *
-          (if S j m then Real.sqrt A2 * z (.inl (a j m, b j m))
-            else Real.sqrt B2 * z (.inr (a j m)))
+          (if S j m then √(skPairLimitVariance β q qhat) * z (.inl (a j m, b j m))
+            else √(skSingleLimitVariance β q qhat) * z (.inr (a j m)))
           ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)| ≤
         C / Real.sqrt ((N : ℝ) + 1) := by
   classical
@@ -125,7 +120,9 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
     (fun j => S j (f j)) (fun j => a j (f j)) (fun j => b j (f j)) fun j => hord j (f j)
   refine ⟨∑ f, |∏ j, γ j (f j)| * C f + 1, add_pos_of_nonneg_of_pos
     (sum_nonneg fun f _ => mul_nonneg (abs_nonneg _) (hC0 f).le) one_pos, ?_⟩
-  rintro β h q hx N E rfl bmean hb qh α A2 B2 hqh hα hA hB
+  rintro β h q hx N E rfl bmean hb qhat hqhat
+  set A2 : ℝ := skPairLimitVariance β q qhat
+  set B2 : ℝ := skSingleLimitVariance β q qhat
   obtain rfl : bmean = _ := funext fun g => funext fun i => hb g i
   have hmom := sk_live_T_expansion_exact N β h 0 (fun _ _ => true) S a b γ
   simp only [Bool.true_or, ite_true, sub_zero] at hmom
@@ -146,8 +143,8 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun f _ => ?_).trans
     ((sum_div _ _ _).symm.le.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one)))
   rw [mul_left_comm, ← mul_sub, abs_mul, mul_div_assoc]
-  exact mul_le_mul_of_nonneg_left (hC f β h q hx N _ rfl _ (fun _ _ => rfl) qh α A2 B2 hqh
-    hα hA hB) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left (hC f β h q hx N _ rfl _ (fun _ _ => rfl) qhat hqhat)
+    (abs_nonneg _)
 
 /-- **The second moment in Talagrand (1.293).** The square of the conditional moment is the
 conditional moment of two copies of the family of factors on disjoint sets of replicas, so its mean
@@ -162,10 +159,7 @@ theorem sk_T_lincomb_gibbs_second_moment_uniform
       (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = (skEnergy% N β h) →
       ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
       (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
-      ∀ qh α A2 B2 : ℝ,
-      qh = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
-      α = qh - 2 * q + 1 → A2 = α / (1 - β ^ 2 * α) →
-      B2 = (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) →
+      ∀ qhat : ℝ, qhat = ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 →
       ∀ T : K → M → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ,
       (∀ j m g ρ, T j m g ρ = (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ (a j m) i : ℝ) - bmean g i) *
         (if S j m then (ρ (b j m) i : ℝ) - bmean g i else bmean g i)) →
@@ -174,8 +168,8 @@ theorem sk_T_lincomb_gibbs_second_moment_uniform
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) ^ 2
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
         (∫ z : (R × R) ⊕ R → ℝ, ∏ j, ∑ m, γ j m *
-          (if S j m then Real.sqrt A2 * z (.inl (a j m, b j m))
-            else Real.sqrt B2 * z (.inr (a j m)))
+          (if S j m then √(skPairLimitVariance β q qhat) * z (.inl (a j m, b j m))
+            else √(skSingleLimitVariance β q qhat) * z (.inr (a j m)))
           ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)) ^ 2| ≤
         C / Real.sqrt ((N : ℝ) + 1) := by
   -- the embedding of two copies of the Gaussian coordinates
@@ -192,8 +186,10 @@ theorem sk_T_lincomb_gibbs_second_moment_uniform
       rintro (j | j) m hs
       · exact Sum.Lex.inl_lt_inl_iff.2 (hord j m hs)
       · exact Sum.Lex.inr_lt_inr_iff.2 (hord j m hs)
-  refine ⟨C, hC0, fun β h q hx N E hE bmean hb qh α A2 B2 hqh hα hA hB T hT => ?_⟩
-  have h₂ := hC β h q hx N E hE bmean hb qh α A2 B2 hqh hα hA hB
+  refine ⟨C, hC0, fun β h q hx N E hE bmean hb qhat hqhat T hT => ?_⟩
+  have h₂ := hC β h q hx N E hE bmean hb qhat hqhat
+  set A2 : ℝ := skPairLimitVariance β q qhat
+  set B2 : ℝ := skSingleLimitVariance β q qhat
   simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr] at h₂
   -- the Gaussian coordinates of the two copies are independent
   obtain ⟨Φ, hΦ⟩ : ∃ Φ : ((R × R) ⊕ R → ℝ) → ℝ, ∀ z, Φ z = ∏ j, ∑ m, γ j m *
@@ -227,42 +223,42 @@ theorem sk_T_lincomb_gibbs_moments_uniform
     {K : Type v} [Fintype K] {M : Type w} [Fintype M]
     (S : K → M → Bool) (a b : K → M → R) (γ : K → M → ℝ)
     (hord : ∀ j m, S j m = true → a j m < b j m) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T := fun j m g (ρ : R → Fin (N + 1) → ℤˣ) =>
-      (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ (a j m) i : ℝ) - bmean g i) *
-        (if S j m then (ρ (b j m) i : ℝ) - bmean g i else bmean g i)
-    let V := fun g => ((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
-      ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j, ∑ m, γ j m * T j m g ρ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let A2 : ℝ := α / (1 - β ^ 2 * α)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * A2) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh))
-    let G : ℝ := ∫ z : (R × R) ⊕ R → ℝ,
-      ∏ j, ∑ m, γ j m *
-        (if S j m then Real.sqrt A2 * z (.inl (a j m, b j m))
-          else Real.sqrt B2 * z (.inr (a j m)))
-      ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)
-    let P := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
-    MemLp V 2 P ∧ |(∫ g, V g ∂P) - G| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (V g - G) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (V g - ∫ g', V g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat → ∀ (N : ℕ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
+      ∀ V : (FinPairs (N + 1) → ℝ) → ℝ, (∀ g, V g = ((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2) *
+        ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j, ∑ m, γ j m * ((N + 1 : ℝ)⁻¹ * ∑ i,
+          ((ρ (a j m) i : ℝ) - bmean g i) *
+            (if S j m then (ρ (b j m) i : ℝ) - bmean g i else bmean g i))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) →
+      ∀ G : ℝ, G = ∫ z : (R × R) ⊕ R → ℝ, ∏ j, ∑ m, γ j m *
+          (if S j m then √(skPairLimitVariance β q qhat) * z (.inl (a j m, b j m))
+            else √(skSingleLimitVariance β q qhat) * z (.inr (a j m)))
+        ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1) →
+      ∀ P : Measure (FinPairs (N + 1) → ℝ), P = Measure.pi (fun _ => gaussianReal 0 1) →
+      MemLp V 2 P ∧ |(∫ g, V g ∂P) - G| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
+        (∫ g, (V g - G) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
+        (∫ g, (V g - ∫ g', V g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_lincomb_normalized_gaussian_moment_uniform hΘ S a b γ hord
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_lincomb_gibbs_second_moment_uniform hΘ S a b γ hord
   let B : ℝ := ∏ j, ∑ m, |γ j m| * 4
   have hB : 0 ≤ B := by positivity
-  refine ⟨C₂ + 2 * (B + C₁) * C₁ + C₁, by positivity, fun β h q hx N => ?_⟩
-  intro E bmean T V qh α A2 B2 G P
+  refine ⟨C₂ + 2 * (B + C₁) * C₁ + C₁, by positivity,
+    fun β h q qhat hx hqhat N E hE bmean hb V hV G hG P hP => ?_⟩
+  obtain rfl : bmean = _ := funext₂ hb
+  subst hP
   have hbound (n : ℕ) := sk_live_T_family_meas_bound n β h 0 (fun _ _ => true) S a b γ
   simp only [Bool.true_or, ite_true, sub_zero, abs_zero, add_zero] at hbound
-  have h₁ := hC₁ β h q hx N E rfl bmean (fun _ _ => rfl) qh α A2 B2 rfl rfl rfl rfl
-  have h₂ := hC₂ β h q hx N E rfl bmean (fun _ _ => rfl) qh α A2 B2 rfl rfl rfl rfl T
-    fun _ _ _ _ => rfl
-  rw [← integral_const_mul] at h₁
+  have h₁ : |(∫ g, V g ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - G| ≤
+      C₁ / Real.sqrt ((N : ℝ) + 1) := by
+    simp only [hV, hG, integral_const_mul]
+    exact hC₁ β h q hx N E hE _ (fun _ _ => rfl) qhat hqhat.symm
+  have h₂ : |(∫ g, V g ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - G ^ 2| ≤
+      C₂ / Real.sqrt ((N : ℝ) + 1) := by
+    simp only [hV, hG]
+    exact hC₂ β h q hx N E hE _ (fun _ _ => rfl) qhat hqhat.symm _ fun _ _ _ _ => rfl
   -- the reference is bounded, by the estimate of the mean for one spin
   have hB₀ (x : ℝ) (h : |((0 : ℕ) + 1 : ℝ) ^ ((Fintype.card K : ℝ) / 2) * x - G| ≤
       C₁ / √((0 : ℕ) + 1 : ℝ)) (hx : ‖x‖ ≤ B) : |G| ≤ B + C₁ := by
@@ -275,24 +271,25 @@ theorem sk_T_lincomb_gibbs_moments_uniform
         Measure.count.tilted (E₀ g)) (C := B) (ae_of_all _ fun ρ =>
           (Real.norm_eq_abs _).trans_le ((hbound n).2 g ρ))).trans_eq
             (by rw [probReal_univ, mul_one]))
-  have hG : |G| ≤ B + C₁ :=
-    hB₀ _ (hC₁ β h q hx 0 _ rfl _ (fun _ _ => rfl) qh α A2 B2 rfl rfl rfl rfl)
-      ((hX 0 _ rfl).trans_eq (by rw [probReal_univ, mul_one]))
-  have hE (τ) : Measurable fun g => E g τ := by
-    dsimp only [E]
-    fun_prop
-  have hV : MemLp V 2 P := (memLp_integral_pi_count_tilted_of_bound 2 E
-    (fun τ => (hE τ).aemeasurable) (fun g ρ => ∏ j, ∑ m, γ j m * T j m g ρ)
-    (fun ρ => ((hbound N).1 ρ).aemeasurable) B (ae_of_all _ (hbound N).2)).const_mul _
-  have hmse : (∫ g, (V g - G) ^ 2 ∂P) ≤
+  have h₀ := hC₁ β h q hx 0 _ rfl _ (fun _ _ => rfl) qhat hqhat.symm
+  rw [← hG] at h₀
+  have hGB : |G| ≤ B + C₁ := hB₀ _ h₀ ((hX 0 _ rfl).trans_eq (by rw [probReal_univ, mul_one]))
+  have hV₂ : MemLp V 2 (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+    rw [funext hV]
+    refine (memLp_integral_pi_count_tilted_of_bound 2 E (fun τ => ?_) _ (fun ρ => ?_) B
+      (ae_of_all _ fun g => ?_)).const_mul _ <;> subst hE
+    · exact Measurable.aemeasurable (by fun_prop)
+    · exact ((hbound N).1 ρ).aemeasurable
+    · exact (hbound N).2 g
+  have hmse : (∫ g, (V g - G) ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
       (C₂ + 2 * (B + C₁) * C₁ + C₁) / Real.sqrt ((N : ℝ) + 1) := by
-    refine (integral_sub_const_sq_le_of_moment_errors hV h₁ h₂).trans ?_
+    refine (integral_sub_const_sq_le_of_moment_errors hV₂ h₁ h₂).trans ?_
     rw [← mul_div_assoc, ← add_div]
     refine div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _)
     nlinarith
-  refine ⟨hV, h₁.trans ?_, hmse, ?_⟩
+  refine ⟨hV₂, h₁.trans ?_, hmse, ?_⟩
   · exact div_le_div_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (Real.sqrt_nonneg _)
-  · rw [← variance_eq_integral hV.aemeasurable]
-    exact (variance_le_integral_sub_const_sq hV.aestronglyMeasurable G).trans hmse
+  · rw [← variance_eq_integral hV₂.aemeasurable]
+    exact (variance_le_integral_sub_const_sq hV₂.aestronglyMeasurable G).trans hmse
 
 end SpinGlasses

@@ -286,24 +286,12 @@ lemma dln_is_mirror_flow
     apply hasDerivAt_pi.2
     intro i
     have hd_i : HasDerivAt (fun τ => posEffectiveParameter u τ i)
-      (e (positiveEffectiveVectorField M r lambda (posEffectiveParameter u t)) i) t :=
-        hasDerivAt_pi.1 hd_e i
-    have hlog : HasDerivAt Real.log (posEffectiveParameter u t i)⁻¹
-        (posEffectiveParameter u t i) :=
-      Real.hasDerivAt_log (hu_pos t i)
-    have hcomp := HasDerivAt.comp t hlog hd_i
-    have hmul := HasDerivAt.const_mul (1 / 4 : ℝ) hcomp
-    exact hmul.congr_deriv (by
-      dsimp [positiveEffectiveVectorField, euclideanOf, matVec, e, euclideanToPiEquiv,
-        ContinuousLinearEquiv.coe_coe, Equiv.toFun_as_coe,
-        LinearEquiv.coe_toLinearMap, WithLp.linearEquiv, WithLp.equiv, WithLp.toLp]
-      change (1 / 4 : ℝ) * ((posEffectiveParameter u t i)⁻¹ *
         (-4 * posEffectiveParameter u t i *
-          (((M.mulVec (posEffectiveParameter u t)) i) - r i + lambda))) =
-        -(((M.mulVec (posEffectiveParameter u t)) i) - r i + lambda)
-      have hp := hu_pos t i
-      field_simp [hp]
-    )
+          ((M.mulVec (posEffectiveParameter u t)) i - r i + lambda)) t :=
+      hasDerivAt_pi.1 hd_e i
+    have hp := hu_pos t i
+    refine (((Real.hasDerivAt_log hp).comp t hd_i).const_mul (1 / 4 : ℝ)).congr_deriv ?_
+    field_simp
   exact e.symm.hasFDerivAt.comp_hasDerivAt t h_pi
 
 /--
@@ -903,11 +891,6 @@ private lemma entropyBregman_three_point
   apply Finset.sum_congr rfl
   intro i _
   have h := bregmanThreePointTerm (hx i).ne' (hy i).ne' (z := z i)
-  change (1 / 4 : ℝ) * (z i * Real.log (z i / y i) - z i + y i) -
-      (1 / 4 : ℝ) * (x i * Real.log (x i / y i) - x i + y i) -
-      (1 / 4 : ℝ) * (z i * Real.log (z i / x i) - z i + x i) =
-      (1 / 4 : ℝ) * (Real.log (x i) - Real.log (y i)) * (z - x) i
-  rw [show (z - x) i = z i - x i from rfl]
   linear_combination (1 / 4 : ℝ) * h
 
 /--
@@ -962,8 +945,8 @@ theorem bregman_projection_characterization
       inner ℝ (entropyMirrorGradient (posEffectiveParameter u t) -
         entropyMirrorGradient (posEffectiveParameter u 0)) (z - posEffectiveParameter u t) = 0 := by
     intro z hz
-    rw [← hw, ← inner_matVec_comm_of_isSymm M hM w (z - posEffectiveParameter u t), matVec_sub, hz,
-      sub_self]
+    rw [← hw, ← inner_matVec_comm_of_isSymm M hM w (z - posEffectiveParameter u t), matVec_sub]
+    rw [hz, sub_self]
     exact inner_zero_right w
   have hmin : ∀ z : EuclideanSpace ℝ ι, Nonnegative z →
       matVec M z = matVec M (posEffectiveParameter u t) →
@@ -1154,9 +1137,7 @@ private lemma sum_smul_matVecColumn (M : Matrix ι ι ℝ) (u : EuclideanSpace �
   rw [hshape]
   have hpt : ∀ j, (u j • matVecColumn M j) k = M k j * u j := by
     intro j
-    change u j * matVecColumn M j k = M k j * u j
-    rw [matVecColumn_apply]
-    ring
+    rw [PiLp.smul_apply, smul_eq_mul, matVecColumn_apply, mul_comm]
   rw [Finset.sum_congr rfl (fun j _ => hpt j)]
 
 /--

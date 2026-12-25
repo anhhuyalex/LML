@@ -67,33 +67,32 @@ theorem indepFun_layer_history (L n d : ℕ) (ℓ : Fin L) :
 /-! ### Arc-Cosine Kernel Representation (Cho & Saul) -/
 
 /-- **Connection to Arc-Cosine Kernel Geometry (Cho & Saul)**:
-with `θ := arccos ρ ∈ [0, π]`, Proposition 2.5's derivative kernel is exactly half of the
-0-th order arc-cosine kernel `J₀(θ) = (1/π) * (π - θ)`. -/
+with `θ := arccos (Φαβ / √(Φαα Φββ)) ∈ [0, π]`, Proposition 2.5's derivative kernel is exactly half
+of the 0-th order arc-cosine kernel `J₀(θ) = (1/π) * (π - θ)`. -/
 theorem expected_reluDeriv_mul_reluDeriv_bivariate_eq_arcCosineJ0
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
-      (1 / 2) * ((1 / Real.pi) * (Real.pi - Real.arccos ρ)) := by
-  intro ρ
-  rw [expected_reluDeriv_mul_reluDeriv_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
-    ← div_two_pi_pi_sub_arccos_eq_arcsin ρ]
+      (1 / 2) * ((1 / Real.pi) * (Real.pi - Real.arccos (Φαβ / Real.sqrt (Φαα * Φββ)))) := by
+  rw [expected_reluIndicator_mul_reluIndicator_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
+    ← div_two_pi_pi_sub_arccos_eq_arcsin]
   ring
 
 /-- **Connection to Arc-Cosine Kernel Geometry (Cho & Saul)**:
-with `θ := arccos ρ ∈ [0, π]`, Proposition 2.5's activation kernel is exactly
+with `θ := arccos (Φαβ / √(Φαα Φββ)) ∈ [0, π]`, Proposition 2.5's activation kernel is exactly
 `(√(Φαα * Φββ) / 2) * J₁(θ)` for the 1-st order arc-cosine kernel
 `J₁(θ) = (1/π) * (sin θ + (π - θ) * cos θ)`. -/
 theorem expected_relu_mul_relu_bivariate_eq_arcCosineJ1
     (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
-    let ρ := Φαβ / Real.sqrt (Φαα * Φββ)
     ∫ z : EuclideanSpace ℝ (Fin 2), relu (z.ofLp 0) * relu (z.ofLp 1)
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
-      (Real.sqrt (Φαα * Φββ) / 2) * ((1 / Real.pi) * (Real.sin (Real.arccos ρ) +
-        (Real.pi - Real.arccos ρ) * Real.cos (Real.arccos ρ))) := by
-  intro ρ
+      (Real.sqrt (Φαα * Φββ) / 2) * ((1 / Real.pi) *
+        (Real.sin (Real.arccos (Φαβ / Real.sqrt (Φαα * Φββ))) +
+          (Real.pi - Real.arccos (Φαβ / Real.sqrt (Φαα * Φββ))) *
+            Real.cos (Real.arccos (Φαβ / Real.sqrt (Φαα * Φββ))))) := by
+  set ρ := Φαβ / Real.sqrt (Φαα * Φββ)
   have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_relu_mul_relu_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
     Real.cos_arccos hρ.1 hρ.2, Real.sin_arccos]

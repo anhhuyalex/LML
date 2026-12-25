@@ -337,10 +337,8 @@ private lemma volume_half_open_rectangle_eq_prod (l w : Fin d → ℝ) (hw_pos :
     ext x; simp
   have h_meas : MeasurableSet (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) :=
     MeasurableSet.pi Set.countable_univ (fun i _ => measurableSet_Ico)
-  rw [h_eq]
-  change (volume ((@WithLp.ofLp 2 (Fin d → ℝ)) ⁻¹'
-      (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))))).toReal = ∏ j, w j
-  rw [(PiLp.volume_preserving_ofLp (ι := Fin d)).measure_preimage h_meas.nullMeasurableSet]
+  rw [h_eq, measureReal_def,
+    (PiLp.volume_preserving_ofLp (ι := Fin d)).measure_preimage h_meas.nullMeasurableSet]
   have h_le : ∀ j, l j ≤ l j + w j := by
     intro j; linarith [hw_pos j]
   rw [volume_pi_Ico_toReal h_le]
@@ -511,7 +509,6 @@ private lemma div_le_and_lt_iff_floor_eq {n : ℕ} (hn : 0 < n) (k : ℕ) (x : �
 into exactly `n ^ d` rectangles. -/
 lemma exists_unitCube_partition {δ : ℝ} (hδ : 0 < δ) :
     ∃ P : RectanglePartition d (unitCube d) δ, P.rectangles.card = ⌈1 / δ⌉₊ ^ d := by
-  classical
   set n := ⌈1 / δ⌉₊ with hn_def
   have hn : 0 < n := Nat.ceil_pos.2 (by positivity)
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
@@ -528,26 +525,26 @@ lemma exists_unitCube_partition {δ : ℝ} (hδ : 0 < δ) :
   have hinj : Function.Injective rect := fun k l hkl => funext fun j => Fin.ext <|
     (((hmem k _).1 (rect k).left_mem_toSet j).2).symm.trans
       ((hmem l _).1 (hkl ▸ (rect k).left_mem_toSet) j).2
-  refine ⟨⟨Finset.univ.image rect, fun x hx => ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨Finset.univ.map ⟨rect, hinj⟩, fun x hx => ?_, ?_, ?_, ?_⟩, ?_⟩
   · have hlt (j : Fin d) : ⌊n * x j⌋₊ < n :=
       (Nat.floor_lt (mul_nonneg hn'.le (hx j).1)).2 (mul_lt_of_lt_one_right hn' (hx j).2)
-    exact ⟨rect fun j => ⟨_, hlt j⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _),
+    exact ⟨rect fun j => ⟨_, hlt j⟩, Finset.mem_map_of_mem _ (Finset.mem_univ _),
       (hmem _ x).2 fun j => ⟨(hx j).1, rfl⟩⟩
-  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  · simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
     rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ hne
     refine Set.eq_empty_of_forall_notMem fun x hx => hne (congrArg rect ?_)
     exact funext fun j => Fin.ext <|
       (((hmem k x).1 hx.1 j).2).symm.trans ((hmem l x).1 hx.2 j).2
-  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  · simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
     rintro _ ⟨k, rfl⟩ x hx j
     obtain ⟨h₀, hk⟩ := (hmem k x).1 hx j
     refine ⟨h₀, lt_of_mul_lt_mul_left (a := (n : ℝ)) ?_ hn'.le⟩
     rw [mul_one]
     exact Nat.lt_of_floor_lt (hk ▸ (k j).isLt)
-  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  · simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
     rintro _ ⟨k, rfl⟩ j
     exact hmesh
-  · rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fun]
+  · rw [Finset.card_map, Finset.card_univ, Fintype.card_fun]
     simp only [Fintype.card_fin]
 
 /-! ### Representability of rectIndicatorNet as a two-hidden-layer network -/

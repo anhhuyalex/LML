@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -132,8 +133,7 @@ private theorem hasDerivAt_integral_ratio_one_sq_scale (h : IsLogBoundedDerivSeq
 
 /-- The derivative of the mean of `(a 1)²` in the standard deviation of the noise. -/
 private theorem hasDerivAt_integral_ratio_one_sq_std (h : IsLogBoundedDerivSeq 4 f B C)
-    (hE : Continuous fun p : ℝ × ℝ =>
-      2 * a[f, 1] p.1 p.2 * (a[f, 3] p.1 p.2 - a[f, 1] p.1 p.2 * a[f, 2] p.1 p.2)) (s t : ℝ) :
+    (s t : ℝ) :
     HasDerivAt (fun t => ∫ z, a[f, 1] t (s * z) ^ 2 ∂gaussianReal 0 1)
       (t * ∫ z, 2 * a[f, 1] t (s * z) *
         (a[f, 3] t (s * z) - a[f, 1] t (s * z) * a[f, 2] t (s * z)) ∂gaussianReal 0 1) t := by
@@ -143,14 +143,13 @@ private theorem hasDerivAt_integral_ratio_one_sq_std (h : IsLogBoundedDerivSeq 4
     ((h.hasDerivAt_ratio_std (j := 1) (by norm_num) t y).pow 2).congr_deriv (by push_cast; ring)
   have i1 (t : ℝ) := h.integrable_ratio_sq (j := 1) (by norm_num) t s
   rw [← integral_const_mul]
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (bound := fun _ => (|t| + 1) * (100 * (C + C ^ 2 + C ^ 3 + C ^ 4)))
     (F' := fun t z => t * (2 * a[f, 1] t (s * z) *
       (a[f, 3] t (s * z) - a[f, 1] t (s * z) * a[f, 2] t (s * z))))
     (Metric.ball_mem_nhds t one_pos) (.of_forall fun t => (i1 t).aestronglyMeasurable) (i1 t)
-    ((integrable_comp_scale hE bE s t).const_mul t).aestronglyMeasurable
     (ae_of_all _ fun z x hx => ?_) (integrable_const _)
-    (ae_of_all _ fun z x _ => g3 x (s * z))).2
+    (ae_of_all _ fun z x _ => g3 x (s * z))
   refine norm_mul_le_of_le ?_ (bE _ _)
   have h1 := abs_sub_abs_le_abs_sub x t
   rw [Metric.mem_ball, Real.dist_eq] at hx
@@ -181,7 +180,7 @@ theorem hasDerivAt_integral_ratio_one_sq_overlap (h : IsLogBoundedDerivSeq 4 f B
   have hs := Real.sqrt_pos.2 hq
   have ht := Real.sqrt_pos.2 (sub_pos.2 hqρ)
   refine (HasDerivAt.comp_of_continuous_partial h.hasDerivAt_integral_ratio_one_sq_scale
-    (h.hasDerivAt_integral_ratio_one_sq_std cE)
+    h.hasDerivAt_integral_ratio_one_sq_std
     (continuous_fst.mul (continuous_integral_comp_scale cG bG))
     (continuous_snd.mul (continuous_integral_comp_scale cE bE)) (Real.hasDerivAt_sqrt hq.ne')
     (((hasDerivAt_id q).const_sub ρ).sqrt (sub_pos.2 hqρ).ne')).congr_deriv ?_

@@ -84,39 +84,24 @@ theorem abs_tap_coef_le {N : ℕ} {β q qm : ℝ} (hβ4 : 4 * β ^ 2 < 1) (hq : 
     (hshift : |q - qm| ≤ 1 / ((N : ℝ) + 1)) :
     |β ^ 2 * (1 - q) - (β * Real.sqrt ((N : ℝ) / (N + 1))) ^ 2 * (1 - qm)| ≤
       1 / ((N : ℝ) + 1) := by
-  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hsq : (β * Real.sqrt ((N : ℝ) / (N + 1))) ^ 2 = β ^ 2 * ((N : ℝ) / (N + 1)) := by
-    rw [mul_pow, Real.sq_sqrt (by positivity)]
-  have hdiff : β ^ 2 - β ^ 2 * ((N : ℝ) / (N + 1)) = β ^ 2 / ((N : ℝ) + 1) := by
-    field_simp; ring
-  have hsh := abs_le.mp hshift
   set ε : ℝ := 1 / ((N : ℝ) + 1) with hε
-  have hε0 : 0 < ε := by positivity
-  have hb0 : 0 ≤ β ^ 2 / ((N : ℝ) + 1) := by positivity
-  have hb1 : β ^ 2 / ((N : ℝ) + 1) ≤ ε / 4 := by
-    have h14 : β ^ 2 ≤ 1 / 4 := by linarith
-    calc β ^ 2 / ((N : ℝ) + 1) ≤ (1 / 4) / ((N : ℝ) + 1) :=
-          div_le_div_of_nonneg_right h14 hN1.le
-      _ = ε / 4 := by rw [hε]; field_simp
-  have hbm : β ^ 2 * ((N : ℝ) / (N + 1)) ≤ 1 / 4 := by
-    have : (N : ℝ) / (N + 1) ≤ 1 := (div_le_one hN1).mpr (by linarith)
-    nlinarith [sq_nonneg β]
-  have hbm0 : 0 ≤ β ^ 2 * ((N : ℝ) / (N + 1)) := by positivity
-  rw [hsq, abs_le]
-  have e : β ^ 2 * (1 - q) - β ^ 2 * ((N : ℝ) / (N + 1)) * (1 - qm) =
-      (β ^ 2 / ((N : ℝ) + 1)) * (1 - q) + β ^ 2 * ((N : ℝ) / (N + 1)) * (qm - q) := by
-    rw [← hdiff]; ring
-  rw [e]
-  obtain ⟨hq0, hq1⟩ := hq
-  set a := β ^ 2 / ((N : ℝ) + 1) with ha
-  set b := β ^ 2 * ((N : ℝ) / (N + 1)) with hb
-  have h1 : 0 ≤ a * (1 - q) := mul_nonneg hb0 (sub_nonneg.mpr hq1)
-  have h2 : a * (1 - q) ≤ a := by nlinarith [mul_nonneg hb0 hq0]
-  have h3 : b * (qm - q) ≤ b * ε := mul_le_mul_of_nonneg_left (by linarith) hbm0
-  have h4 : -(b * ε) ≤ b * (qm - q) := by
-    have := mul_le_mul_of_nonneg_left (show -ε ≤ qm - q by linarith) hbm0
-    linarith
-  have h5 : b * ε ≤ ε / 4 := by nlinarith
-  constructor <;> linarith
+  have hε0 : 0 ≤ ε := by positivity
+  have hε1 : ε ≤ 1 := by rw [hε, div_le_one (by positivity)]; linarith [Nat.cast_nonneg (α := ℝ) N]
+  have hsq : (β * Real.sqrt ((N : ℝ) / (N + 1))) ^ 2 = β ^ 2 * (1 - ε) := by
+    have hr : (N : ℝ) / (N + 1) = 1 - ε := by
+      rw [hε, one_sub_div (by positivity), add_sub_cancel_right]
+    rw [mul_pow, Real.sq_sqrt (by positivity), hr]
+  have e : β ^ 2 * (1 - q) - β ^ 2 * (1 - ε) * (1 - qm) =
+      β ^ 2 * (ε * (1 - q) + (1 - ε) * (qm - q)) := by ring
+  have h : |ε * (1 - q) + (1 - ε) * (qm - q)| ≤ ε * 1 + 1 * ε := by
+    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [abs_of_nonneg (mul_nonneg hε0 (sub_nonneg.2 hq.2))]
+      exact mul_le_mul_of_nonneg_left (sub_le_self 1 hq.1) hε0
+    · rw [abs_mul, abs_of_nonneg (sub_nonneg.2 hε1), abs_sub_comm]
+      exact mul_le_mul (sub_le_self 1 hε0) hshift (abs_nonneg _) zero_le_one
+  rw [hsq, e, abs_mul, abs_of_nonneg (sq_nonneg β)]
+  calc β ^ 2 * _ ≤ 1 / 4 * (ε * 1 + 1 * ε) :=
+        mul_le_mul (by linarith) h (abs_nonneg _) (by norm_num)
+    _ ≤ ε := by linarith
 
 end SpinGlasses

@@ -161,7 +161,7 @@ The GF bound is sharper than GD by a factor of `β` (no smoothness constant need
 which corresponds to the "arc length units" observation: GD with step `1/β` takes
 `t/β` units of arc length, while GF takes `t`. -/
 theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
-    (hw : ForwardGFTrajectory f w₀ w) (z : E) {t : ℝ} (ht : 0 < t)
+    (hw : ForwardGFTrajectory f w₀ w) (z : E) {t : ℝ} (ht : 0 ≤ t)
     (hf : ∀ s ∈ Set.Icc 0 t, DifferentiableAt ℝ f (w s))
     (hcvx : ∀ s ∈ Set.Ioo 0 t, f (w s) + inner ℝ (gradient f (w s)) (z - w s) ≤ f z) :
     t * f (w t) + (1 / 2) * ‖w t - z‖ ^ 2 ≤ t * f z + (1 / 2) * ‖w 0 - z‖ ^ 2 := by
@@ -185,7 +185,7 @@ theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
       have hc := hcvx s (by rwa [interior_Icc] at hs)
       rw [← neg_sub, inner_neg_right] at hc
       linarith)
-    0 ⟨le_rfl, ht.le⟩ t ⟨ht.le, le_rfl⟩ ht.le
+    0 ⟨le_rfl, ht⟩ t ⟨ht, le_rfl⟩ ht
   linarith
 
 /-- Simplified form: `f(w(t)) - f(z) ≤ ‖w(0) - z‖² / (2t)`. -/
@@ -194,7 +194,7 @@ theorem gf_convex_convergence_simplified {f : E → ℝ} {w₀ : E} {w : ℝ →
     (hf : ∀ s ∈ Set.Icc 0 t, DifferentiableAt ℝ f (w s))
     (hcvx : ∀ s ∈ Set.Ioo 0 t, f (w s) + inner ℝ (gradient f (w s)) (z - w s) ≤ f z) :
     f (w t) - f z ≤ ‖w 0 - z‖ ^ 2 / (2 * t) := by
-  have h := gf_convex_convergence hw z ht hf hcvx
+  have h := gf_convex_convergence hw z ht.le hf hcvx
   rw [le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg ‖w t - z‖]
 

@@ -152,7 +152,6 @@ private theorem hasDerivAt_integral_comp_prodMk_mulVec_fderiv [DecidableEq κ]
       (∫ ξ, fderiv ℝ F (τ t, A t *ᵥ ξ) (τ' t, A' t *ᵥ ξ) ∂γⁿ) t := by
   have hXg : HasGaussianLaw (fun ξ : ι → ℝ => fun i => ξ i) γⁿ := IsGaussian.hasGaussianLaw_id
   have hFd : Differentiable ℝ F := hF.differentiable one_ne_zero
-  have hdc : Continuous (fderiv ℝ F) := hF.continuous_fderiv one_ne_zero
   have hpt (s : ℝ) : Continuous fun y : ι → ℝ => (τ s, A s *ᵥ y) :=
     continuous_const.prodMk (by fun_prop)
   have ht := h.self_of_nhds
@@ -160,8 +159,6 @@ private theorem hasDerivAt_integral_comp_prodMk_mulVec_fderiv [DecidableEq κ]
     (G := fun s y => F (τ s, A s *ᵥ y))
     (G' := fun s y => fderiv ℝ F (τ s, A s *ᵥ y) (τ' s, A' s *ᵥ y)) h
     (fun s _ => (hF.continuous.comp (hpt s)).measurable)
-    ((hdc.comp (hpt t)).clm_apply (continuous_const.prodMk (by fun_prop :
-      Continuous fun y => A' t *ᵥ y))).measurable
     (fun s hs y => ?_) (C := C + Fintype.card κ * (C * K))
     (c := max c 0 * (Fintype.card κ * K) + 1) (fun s hs y => ?_)
     (C₀ := C) (c₀ := max c 0 * (Fintype.card κ * K))

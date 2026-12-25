@@ -151,7 +151,6 @@ theorem kernel_drift_oneStep_le (hn : 0 < n) (hφ : Differentiable ℝ φ) {C₁
   have hLip := outputJacobian_netFromParams_frobenius_sub_le φ n d m hn
     (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ₁ θ₀ C₁ C₂ R hφ_lip hderiv_bound
     hderiv_lip (fun _ _ => hφ.differentiableAt) (fun _ _ => hφ.differentiableAt) ha₁
-  dsimp only at hLip
   have hsqrt : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
   have hM : 0 ≤ M := (norm_nonneg _).trans hJ₀
   have hρ : 0 ≤ ρ := (norm_nonneg _).trans hr

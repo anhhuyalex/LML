@@ -22,6 +22,9 @@ integrated first. For `μ₁.prod (μ₂.prod μ₃)`,
 `MeasureTheory.Integrable.integral_integral_prod_left_comm` exchanges the outer variable with the
 first inner one, and `MeasureTheory.Integrable.integral_integral_prod_eq_integral_integral_integral`
 integrates the last variable last.
+
+`MeasureTheory.integral_prod_prod_fst_fst` and `MeasureTheory.integral_prod_prod_fst_snd` drop a
+variable on which the integrand does not depend; they need no assumption on the integrand.
 -/
 
 @[expose] public section
@@ -58,6 +61,24 @@ theorem measurePreserving_prod_right_comm (μ₁ : Measure α₁) (μ₂ : Measu
   (measurePreserving_prodAssoc μ₁ μ₃ μ₂).symm.comp
     (((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap).comp
       (measurePreserving_prodAssoc μ₁ μ₂ μ₃))
+
+/-- **Dropping the last of three independent variables.** The integrand is arbitrary. -/
+theorem integral_prod_prod_fst_fst {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃) [SFinite μ₁] [SFinite μ₂]
+    [IsProbabilityMeasure μ₃] (f : α₁ × α₂ → E) :
+    ∫ ω, f (ω.1, ω.2.1) ∂(μ₁.prod (μ₂.prod μ₃)) = ∫ ω, f ω ∂(μ₁.prod μ₂) := by
+  rw [← (measurePreserving_prodAssoc μ₁ μ₂ μ₃).integral_comp' fun ω => f (ω.1, ω.2.1)]
+  exact (integral_fun_fst f).trans (by rw [probReal_univ, one_smul])
+
+/-- **Dropping the middle one of three independent variables.** The integrand is arbitrary. -/
+theorem integral_prod_prod_fst_snd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃) [SFinite μ₁] [IsProbabilityMeasure μ₂]
+    [SFinite μ₃] (f : α₁ × α₃ → E) :
+    ∫ ω, f (ω.1, ω.2.2) ∂(μ₁.prod (μ₂.prod μ₃)) = ∫ ω, f ω ∂(μ₁.prod μ₃) :=
+  (MeasurePreserving.integral_comp'
+    (f := (MeasurableEquiv.refl α₁).prodCongr MeasurableEquiv.prodComm)
+    ((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap)
+    fun ω : α₁ × α₃ × α₂ => f (ω.1, ω.2.1)).trans (integral_prod_prod_fst_fst μ₁ μ₃ μ₂ f)
 
 /-- Moving the second of four independent variables, in the grouping `α₁ × ((α₂ × α₃) × α₄)`, to the
 last place preserves the product measure. -/

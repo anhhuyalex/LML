@@ -30,20 +30,19 @@ namespace SpinGlasses
 theorem sk_rect_sq_eq_diag_add_offdiag (N : ℕ) (β h : ℝ)
     (ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
     (hν : skReplicaAverage% N β h ν 4)
-    {i j : Fin (N + 1)} (hij : i ≠ j) :
-    let a : Fin (N + 1) → (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun k σ =>
-      (((σ 0 k : ℤˣ) : ℝ) - ((σ 1 k : ℤˣ) : ℝ)) * (((σ 2 k : ℤˣ) : ℝ) - ((σ 3 k : ℤˣ) : ℝ))
-    let rect : (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))
-    ν (fun σ => rect σ ^ 2) = 1 / ((N : ℝ) + 1) * ν (fun σ => a (Fin.last N) σ ^ 2) +
+    {i j : Fin (N + 1)} (hij : i ≠ j)
+    (a : Fin (N + 1) → (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ)
+    (ha : ∀ k σ, a k σ =
+      (((σ 0 k : ℤˣ) : ℝ) - ((σ 1 k : ℤˣ) : ℝ)) * (((σ 2 k : ℤˣ) : ℝ) - ((σ 3 k : ℤˣ) : ℝ))) :
+    ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) =
+      1 / ((N : ℝ) + 1) * ν (fun σ => a (Fin.last N) σ ^ 2) +
       (((N : ℝ) + 1 - 1) / ((N : ℝ) + 1)) * ν (fun σ => a i σ * a j σ) := by
-  intro a rect
   -- symmetry of the pair averages
   have hperm : ∀ (pm : Equiv.Perm (Fin (N + 1))) (k l : Fin (N + 1)),
       ν (fun σ => a (pm k) σ * a (pm l) σ) = ν (fun σ => a k σ * a l σ) := fun pm k l => by
-    rw [hν, hν]
-    exact sk_replica_site_perm (R := Fin 4) N β h pm fun σ => a k σ * a l σ
+    simpa only [hν, ha] using
+      sk_replica_site_perm (R := Fin 4) N β h pm fun σ => a k σ * a l σ
   have hdiag : ∀ k, ν (fun σ => a k σ * a k σ) = ν (fun σ => a (Fin.last N) σ ^ 2) := fun k => by
     have := hperm (Equiv.swap k (Fin.last N)) k k
     simp only [Equiv.swap_apply_left, ← sq] at this ⊢
@@ -66,19 +65,17 @@ theorem sk_rect_sq_eq_diag_add_offdiag (N : ℕ) (β h : ℝ)
     · subst hkl
       simp [hdiag]
     · simp [hkl, hpair k l hkl]
-  have hrect : ∀ σ, rect σ ^ 2 = ∑ p : Fin (N + 1) × Fin (N + 1),
-      (1 / ((N : ℝ) + 1) ^ 2) * (a p.1 σ * a p.2 σ) := fun σ => by
-    have hr : rect σ = (N + 1 : ℝ)⁻¹ * ∑ k, a k σ := by
-      simp only [rect, a, dotProduct]
-    rw [hr, mul_pow, ← Finset.mul_sum, Fintype.sum_prod_type, sq (∑ k, a k σ),
-      Finset.sum_mul_sum]
-    simp only [inv_pow, one_div]
+  have hrect (σ : Fin 4 → Fin (N + 1) → ℤˣ) :
+      ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2 =
+      ∑ p : Fin (N + 1) × Fin (N + 1), 1 / ((N : ℝ) + 1) ^ 2 * (a p.1 σ * a p.2 σ) := by
+    simp only [dotProduct, ← ha, mul_pow, inv_pow, one_div]
+    rw [← Finset.mul_sum, Fintype.sum_prod_type, sq (∑ k, a k σ), Finset.sum_mul_sum]
   have hsum := sk_replica_avg_finset_sum N 4 β h ν hν
     (Finset.univ : Finset (Fin (N + 1) × Fin (N + 1)))
     (fun _ => 1 / ((N : ℝ) + 1) ^ 2) (fun p σ => a p.1 σ * a p.2 σ)
-  rw [show (fun σ => rect σ ^ 2) = fun σ => ∑ p ∈ (Finset.univ : Finset (Fin (N + 1) ×
-      Fin (N + 1))), (1 / ((N : ℝ) + 1) ^ 2) * (a p.1 σ * a p.2 σ) from funext hrect, hsum,
-    Fintype.sum_prod_type]
+  simp only [hrect]
+  rw [hsum, Fintype.sum_prod_type]
   generalize ν (fun σ => a i σ * a j σ) = Pij at hΞ ⊢
   generalize ν (fun σ => a (Fin.last N) σ ^ 2) = Paa at hΞ ⊢
   simp only [hΞ]
@@ -88,7 +85,6 @@ theorem sk_rect_sq_eq_diag_add_offdiag (N : ℕ) (β h : ℝ)
   push_cast
   field_simp
   ring
-
 
 /-- The elementary estimate behind Corollary 1.8.6: solving
 `X = Pa/M + (M-1)/M · 4V` for the variance `V`. -/
@@ -196,11 +192,12 @@ theorem sk_truncated_pair_variance {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
   have hc₂ := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   rw [integral_tanh_pow_mul_z_sqrt_eq] at hc₂
   have hXb := hX β h q hx N
+  rw [skPairLimitVariance_def, ← mul_div_assoc, div_div, mul_comm (1 - _)] at hXb
   set c₂ : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1)) -
     2 * q + 1 with hc₂def
   obtain ⟨ν, hν⟩ : ∃ ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, skReplicaAverage% N β h ν 4 :=
     ⟨_, fun _ => rfl⟩
-  have hrel := sk_rect_sq_eq_diag_add_offdiag N β h ν hν hij
+  have hrel := sk_rect_sq_eq_diag_add_offdiag N β h ν hν hij _ fun _ _ => rfl
   have hM2 : (2 : ℝ) ≤ (N : ℝ) + 1 := by
     have h1 : 1 < Fintype.card (Fin (N + 1)) := Fintype.one_lt_card_iff.2 ⟨i, j, hij⟩
     rw [Fintype.card_fin] at h1
@@ -209,7 +206,6 @@ theorem sk_truncated_pair_variance {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
   have hPa := (abs_sk_rect_last_site_sq_sub_le N β h q hfix ν hν).trans
     (mul_le_mul (b := 512 * A * Real.exp (144 * A)) (by gcongr) hD1
       (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _) (by positivity))
-  dsimp only at hrel
   rw [sk_nu_a_prod_eq_cov_sq N β h ν hν i j, hν (fun σ => (_ * _) ^ 2),
     one_div_mul_eq_div] at hrel
   have key := abs_variance_sub_div_le_of_rect_approx hM2 (mul_nonneg (sq_nonneg β) hc₂.1) hA0 hAT

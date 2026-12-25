@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
@@ -40,7 +40,7 @@ differentiable in `t` with derivative `f' t ω`, let `|f t| ≤ Y` with `Y ∈ L
 `m 𝔼 (f' s (f s)^(m-1))`. -/
 theorem hasDerivAt_integral_pow_of_dominated {f f' : ℝ → Ω → ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 s)
     {b Y : Ω → ℝ} {m : ℕ} (hf : ∀ t ∈ U, AEStronglyMeasurable (f t) P)
-    (hf' : AEStronglyMeasurable (f' s) P) (hb : MemLp b 2 P) (hY : MemLp Y (2 * m : ℕ) P)
+    (hb : MemLp b 2 P) (hY : MemLp Y (2 * m : ℕ) P)
     (hfY : ∀ᵐ ω ∂P, ∀ t ∈ U, |f t ω| ≤ Y ω) (hf'b : ∀ᵐ ω ∂P, ∀ t ∈ U, |f' t ω| ≤ b ω)
     (hd : ∀ᵐ ω ∂P, ∀ t ∈ U, HasDerivAt (fun t => f t ω) (f' t ω) t) :
     HasDerivAt (fun t => ∫ ω, f t ω ^ m ∂P) (m * ∫ ω, f' s ω * f s ω ^ (m - 1) ∂P) s := by
@@ -50,10 +50,10 @@ theorem hasDerivAt_integral_pow_of_dominated {f f' : ℝ → Ω → ℝ} {U : Se
     ((hY.mono_exponent (by norm_cast; omega)).mono' (hf s hs)
       (hfY.mono fun ω h => h s hs)).integrable_pow
   rw [← integral_const_mul]
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun t ω => m * (f' t ω * f t ω ^ (m - 1))) (bound := fun ω => m * (b ω * Y ω ^ (m - 1)))
     hU (eventually_of_mem hU fun t ht => (hf t ht).pow m) hint
-    ((hf'.mul ((hf s hs).pow _)).const_mul _) ?_ ((hb.integrable_mul_pow _ hYm).const_mul _) ?_).2
+    ?_ ((hb.integrable_mul_pow _ hYm).const_mul _) ?_
   · filter_upwards [hfY, hf'b] with ω h h' t ht
     have hnorm : ‖(m : ℝ) * (f' t ω * f t ω ^ (m - 1))‖ =
         m * (|f' t ω| * |f t ω| ^ (m - 1)) := by simp

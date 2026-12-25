@@ -121,14 +121,7 @@ theorem lemma1_bias
         (1 - Sigma_hat_dagger * Sigma_hat)) *ᵥ β) := by
   set Pi := 1 - Sigma_hat_dagger * Sigma_hat
   have h_diff : (m : p → ℝ) - β = - (Pi *ᵥ β) := by
-    ext i
-    have hm_i : (m : p → ℝ) i = ((Sigma_hat_dagger * Sigma_hat) *ᵥ β) i := congr_fun hm i
-    dsimp [Pi]
-    rw [Matrix.sub_mulVec, Matrix.one_mulVec]
-    change (m : p → ℝ) i - (β : p → ℝ) i =
-      - ((β : p → ℝ) i - ((Sigma_hat_dagger * Sigma_hat) *ᵥ β) i)
-    rw [hm_i]
-    ring
+    simp only [Pi, hm, Matrix.sub_mulVec, Matrix.one_mulVec, neg_sub]
   rw [h_diff, Matrix.mulVec_neg]
   rw [neg_dotProduct, dotProduct_neg, neg_neg]
   rw [dotProduct_comm (Pi *ᵥ β) (Sigma *ᵥ (Pi *ᵥ β))]

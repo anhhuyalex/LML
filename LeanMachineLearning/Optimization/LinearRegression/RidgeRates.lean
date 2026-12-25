@@ -109,30 +109,34 @@ theorem randomFeatures_factors_mem_Icc {ν Υ : ℝ} (hn : 0 < n) (hc : 0 < c) (
   have hx : d₁ / p ≤ 1 := (div_le_one hp0).2 hp.le
   have hdn : d₁ / n ≤ 1 := (div_le_one hn).2 hn₁.le
   have hΥd : Υ ≤ d₁ / n :=
-    h.2.trans (mul_le_of_le_one_right (by positivity) (by nlinarith))
+    h.2.trans (mul_le_of_le_one_right (by positivity)
+      (sub_le_self 1 (mul_nonneg hc.le (sub_nonneg.2 hx))))
   have hgap' : Υ ≤ 1 - c / 2 := by
     rcases le_max_iff.1 hgap with h2 | h2
     · have : d₁ / n ≤ 1 / 2 := by rw [div_le_iff₀ hn]; linarith
       linarith
     · have : d₁ / p ≤ 1 / 2 := by rw [div_le_iff₀ hp0]; linarith
       have hx0 : 0 ≤ d₁ / p := div_nonneg h₁ hp0.le
-      have hy : 0 ≤ 1 - c * (1 - d₁ / p) := by
-        nlinarith
-      exact h.2.trans ((mul_le_of_le_one_left hy hdn).trans (by nlinarith))
+      have hy : c * (1 - d₁ / p) ≤ 1 :=
+        (mul_le_of_le_one_left (sub_nonneg.2 hx) hc1).trans (sub_le_self 1 hx0)
+      have hz := mul_le_mul_of_nonneg_left this hc.le
+      exact h.2.trans ((mul_le_of_le_one_left (sub_nonneg.2 hy) hdn).trans (by linarith))
   have h1 : 0 < 1 - Υ := by linarith
   have hinv : (1 - Υ)⁻¹ ∈ Icc 1 (2 / c) := by
     refine ⟨(one_le_inv₀ h1).2 (by linarith), ?_⟩
     rw [show 2 / c = (c / 2)⁻¹ by rw [inv_div]]
     exact inv_anti₀ (by positivity) (by linarith)
   have h₂ : 0 ≤ d₂ := (mul_nonneg hc.le h₁).trans hl
-  have hd : 0 < p - d₂ := by nlinarith
-  have hcp : c * p ≤ p - d₂ := by nlinarith
+  have hcp : c * p ≤ p - d₂ := by
+    linarith [mul_le_mul_of_nonneg_left hp.le (sub_nonneg.2 hc1)]
+  have hd : 0 < p - d₂ := (mul_pos hc hp0).trans_le hcp
   refine ⟨hinv, ⟨h.1.trans (le_div_self hΥ0 h1 (by linarith)), ?_⟩, ?_, ?_⟩
   · rw [div_eq_inv_mul]
     exact mul_le_mul hinv.2 hΥd hΥ0 (by positivity)
   · calc c * (d₁ / (ν * p)) = c * d₁ / ν / p := by field_simp
       _ ≤ (d₁ - d₂) / ν / (p - d₂) := by
-          refine div_le_div₀ (div_nonneg (by nlinarith) hν.le) ?_ hd (sub_le_self p h₂)
+          refine div_le_div₀ (div_nonneg (by linarith [mul_nonneg hc.le h₁]) hν.le) ?_ hd
+            (sub_le_self p h₂)
           exact div_le_div_of_nonneg_right (by linarith) hν.le
   · calc (d₁ - d₂) / ν / (p - d₂) ≤ d₁ / ν / (c * p) :=
           div_le_div₀ (by positivity) (div_le_div_of_nonneg_right (by linarith) hν.le)
@@ -152,8 +156,8 @@ theorem regularization_mem_Icc {α a b lam ν m : ℝ} (hα : 0 < α) (ha : 0 < 
   have hb : 0 < b := pos_of_mul_pos_left ((mul_pos ha (rpow_pos_of_pos hν _)).trans_le
     (hl.trans hu)) (rpow_nonneg hν.le _)
   have hpow : ∀ k : ℝ, 0 < k → (k * ν ^ (-α⁻¹)) ^ α = k ^ α / ν := fun k hk => by
-    rw [mul_rpow hk.le (rpow_nonneg hν.le _), ← rpow_mul hν.le, neg_mul,
-      inv_mul_cancel₀ hα.ne', rpow_neg_one, div_eq_mul_inv]
+    rw [mul_rpow hk.le (rpow_nonneg hν.le _), ← rpow_mul hν.le, neg_mul]
+    rw [inv_mul_cancel₀ hα.ne', rpow_neg_one, div_eq_mul_inv]
   refine ⟨max_le ((div_le_iff₀ hn).2 hle) ?_, ?_⟩
   · have h := rpow_le_rpow (by positivity) (hl.trans hm.le) hα.le
     rw [hpow a ha, div_le_iff₀ hν] at h
@@ -251,28 +255,35 @@ private theorem degreesOfFreedom_rpow_eq (hα : 1 < α) (hν : 0 < ν) :
   have hα0 : 0 < α := by linarith
   have e1 : ∀ k : ℕ, ((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν) =
       ((k : ℝ) + 1) ^ (-(0 : ℝ)) / (1 + ν * ((k : ℝ) + 1) ^ α) ^ (1 : ℝ) := fun k => by
-    rw [spectrum_div_add hν.le, neg_zero, rpow_zero, rpow_one, one_div]
+    simp only [spectrum_div_add hν.le, neg_zero, rpow_zero, rpow_one, one_div]
   have e2 : ∀ k : ℕ, (((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)) ^ 2 =
       ((k : ℝ) + 1) ^ (-(0 : ℝ)) / (1 + ν * ((k : ℝ) + 1) ^ α) ^ (2 : ℝ) := fun k => by
-    rw [spectrum_div_add hν.le, neg_zero, rpow_zero, rpow_two, inv_pow, one_div]
+    simp only [spectrum_div_add hν.le, neg_zero, rpow_zero, rpow_two, inv_pow, one_div]
   refine ⟨tsum_congr e1, tsum_congr e2, ?_⟩
   have s1 := summable_one_add_mul_rpow hα0 hν (a := 0) (b := 1) (by linarith)
   have s2 := summable_one_add_mul_rpow hα0 hν (a := 0) (b := 2) (by linarith)
   rw [tsum_congr e1, tsum_congr e2, ← s1.tsum_sub s2, ← tsum_mul_left]
   refine tsum_congr fun k => ?_
   have h : 0 < 1 + ν * ((k : ℝ) + 1) ^ α := by positivity
-  rw [neg_zero, rpow_zero, rpow_one, rpow_two, neg_neg]
+  simp only [neg_zero, rpow_zero, rpow_one, rpow_two, neg_neg]
   field_simp
   ring
+
+/-- The degrees of freedom `∑ s_k / (s_k + ν)` of the spectrum `s_k = (k + 1) ^ (-α)`. -/
+local notation "df₁[" α ", " ν "]" =>
+  ∑' k : ℕ, ((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)
+
+/-- The second degrees of freedom `∑ (s_k / (s_k + ν))²`. -/
+local notation "df₂[" α ", " ν "]" =>
+  ∑' k : ℕ, (((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)) ^ 2
 
 /-- **The degrees of freedom of a power-law spectrum.** For `s_k = (k + 1) ^ (-α)` with `α > 1` and
 `0 < ν ≤ 1`, `d₁ = ∑ s_k / (s_k + ν)` is of the order `ν ^ (-1 / α)`, and
 `d₂ = ∑ (s_k / (s_k + ν))²` satisfies `c d₁ ≤ d₂ ≤ (1 - c) d₁`. -/
 theorem exists_degreesOfFreedom_rpow_mem_Icc (hα : 1 < α) :
     ∃ c C : ℝ, 0 < c ∧ c ≤ 1 ∧ 0 < C ∧ ∀ ν ∈ Ioc (0 : ℝ) 1,
-      let d₁ := ∑' k : ℕ, ((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)
-      let d₂ := ∑' k : ℕ, (((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)) ^ 2
-      d₁ ∈ Icc (c * ν ^ (-α⁻¹)) (C * ν ^ (-α⁻¹)) ∧ d₂ ∈ Icc (c * d₁) ((1 - c) * d₁) := by
+      df₁[α, ν] ∈ Icc (c * ν ^ (-α⁻¹)) (C * ν ^ (-α⁻¹)) ∧
+        df₂[α, ν] ∈ Icc (c * df₁[α, ν]) ((1 - c) * df₁[α, ν]) := by
   have hα0 : 0 < α := by linarith
   obtain ⟨a, A, ha, hA, h1⟩ :=
     exists_tsum_rpow_div_mem_Icc_of_lt_one (a := 0) (b := 1) hα0 one_pos (by linarith)
@@ -287,8 +298,9 @@ theorem exists_degreesOfFreedom_rpow_mem_Icc (hα : 1 < α) :
       (min_le_left _ _).trans (min_le_right _ _), (min_le_left _ _).trans (min_le_left _ _),
       (min_le_right _ _).trans (min_le_left _ _), (min_le_right _ _).trans (min_le_right _ _)⟩
   refine ⟨c, A, hc, hc1, hA, fun ν hν => ?_⟩
-  intro d₁ d₂
   obtain ⟨q1, q2, q3⟩ := degreesOfFreedom_rpow_eq hα hν.1
+  set d₁ := df₁[α, ν]
+  set d₂ := df₂[α, ν]
   have hx : 0 ≤ ν ^ (-α⁻¹) := rpow_nonneg hν.1.le _
   have hd₁ : d₁ ∈ Icc (a * ν ^ (-α⁻¹)) (A * ν ^ (-α⁻¹)) := by
     have h := h1 ν hν

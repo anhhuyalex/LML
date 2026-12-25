@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Sums, products and coordinates of locally Lipschitz functions
@@ -25,6 +24,8 @@ real functions and maps into a finite `ℓ^p` product.
   Lipschitz.
 * `lipschitz_on_ball_of_locallyLipschitz`: a locally Lipschitz map on a proper space is Lipschitz on
   every ball.
+* `locallyLipschitz_of_lipschitz_on_ball`: a map that is Lipschitz on every ball is locally
+  Lipschitz.
 -/
 
 public section
@@ -46,12 +47,6 @@ theorem locallyLipschitz_mul_real {α A : Type*} [PseudoEMetricSpace α] [Normed
     LocallyLipschitz fun x => f x * g x :=
   (contDiff_mul (𝕜 := ℝ) (𝔸 := A)).locallyLipschitz.comp (hf.prodMk hg)
 
-/-- The `ℓ²` norm is at most the sum of the norms of the coordinates. It is a case of Tau Ceti's
-`PiLp.norm_le_sum_norm`. -/
-theorem norm_euclidean_le_sum_norm {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] (v : EuclideanSpace 𝕜 ι) :
-    ‖v‖ ≤ ∑ k, ‖v k‖ :=
-  PiLp.norm_le_sum_norm v
-
 /-- A map into a finite `ℓ^p` product is locally Lipschitz if every coordinate is. -/
 theorem locallyLipschitz_euclidean_of_coord {α ι : Type*} [PseudoEMetricSpace α] [Fintype ι]
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {E : ι → Type*} [∀ i, PseudoEMetricSpace (E i)] {g : α → PiLp p E}
@@ -66,7 +61,7 @@ theorem locallyLipschitz_euclidean_of_coord {α ι : Type*} [PseudoEMetricSpace 
   exact (PiLp.lipschitzWith_toLp p E).locallyLipschitz.comp hpi
 
 /-- A locally Lipschitz map on a proper normed space is Lipschitz on every closed ball centered at
-`0`, in the form used by `exists_forward_flow` and `forwardFlow_unique`. -/
+`0`, in the form used by `exists_forward_flow`. -/
 theorem lipschitz_on_ball_of_locallyLipschitz {E F : Type*} [SeminormedAddCommGroup E]
     [ProperSpace E] [SeminormedAddCommGroup F] {V : E → F} (hV : LocallyLipschitz V) (A : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x y : E, ‖x‖ ≤ A → ‖y‖ ≤ A → ‖V x - V y‖ ≤ K * ‖x - y‖ := by
@@ -74,3 +69,14 @@ theorem lipschitz_on_ball_of_locallyLipschitz {E F : Type*} [SeminormedAddCommGr
     ).exists_lipschitzOnWith_of_compact (isCompact_closedBall 0 A)
   exact ⟨K, K.coe_nonneg, fun x y hx hy => by
     simpa only [dist_eq_norm] using hK.dist_le_mul x (by simpa using hx) y (by simpa using hy)⟩
+
+/-- A map that is Lipschitz on every ball centered at `0` is locally Lipschitz. -/
+theorem locallyLipschitz_of_lipschitz_on_ball {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {V : E → F}
+    (hV : ∀ A : ℝ, ∃ K : ℝ, 0 ≤ K ∧ ∀ x y : E, ‖x‖ ≤ A → ‖y‖ ≤ A → ‖V x - V y‖ ≤ K * ‖x - y‖) :
+    LocallyLipschitz V := fun x => by
+  obtain ⟨K, hK, h⟩ := hV (‖x‖ + 1)
+  lift K to ℝ≥0 using hK
+  refine ⟨K, ball 0 (‖x‖ + 1), isOpen_ball.mem_nhds (by simp),
+    LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_⟩
+  simpa only [dist_eq_norm] using h y z (mem_ball_zero_iff.1 hy).le (mem_ball_zero_iff.1 hz).le

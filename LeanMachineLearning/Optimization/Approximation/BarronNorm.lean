@@ -160,8 +160,7 @@ lemma fourierMagnitude_neg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : Eucli
 
 lemma sin_add_arg_star (b : ℝ) (z : ℂ) :
     Real.sin (b + Complex.arg (star z)) = Real.sin (b - Complex.arg z) := by
-  change Real.sin (b + Complex.arg ((starRingEnd ℂ) z)) = Real.sin (b - Complex.arg z)
-  rw [Complex.arg_conj]
+  rw [Complex.star_def, Complex.arg_conj]
   split_ifs with h
   · rw [h]
     rw [Real.sin_add_pi, Real.sin_sub_pi]
@@ -378,22 +377,17 @@ private lemma barron_diff_exp {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → �
         ∫ w : EuclideanSpace ℝ (Fin d),
           Complex.exp (2 * π * Complex.I * (inner ℝ w x : ℝ)) *
             fourierTransform f w := by
-    change VectorFourier.fourierIntegral _ _ _ _ _ = _
-    apply integral_congr_ae
-    filter_upwards [] with w
-    simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, LinearMap.neg_apply,
-      innerₗ_apply_apply, Complex.ofReal_mul,
-      ofReal_ofNat, neg_neg, mul_eq_mul_right_iff]
-    ring_nf; simp
+    rw [Real.fourierInv_eq']
+    refine integral_congr_ae (.of_forall fun w => ?_)
+    dsimp only
+    rw [smul_eq_mul]
+    congr 2
+    push_cast
+    ring
   have h_int_0 :
       FourierTransformInv.fourierInv (fourierTransform f) 0 =
         ∫ w : EuclideanSpace ℝ (Fin d), fourierTransform f w := by
-    change VectorFourier.fourierIntegral _ _ _ _ _ = _
-    apply integral_congr_ae
-    filter_upwards [] with w
-    simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, LinearMap.neg_apply,
-      innerₗ_apply_apply, inner_zero_right, mul_zero, zero_mul, Complex.exp_zero, one_mul,
-      Complex.ofReal_zero, neg_zero]
+    simp [Real.fourierInv_eq']
   rw [h_int_x, h_int_0, ← integral_sub]
   · apply integral_congr_ae
     filter_upwards [] with w

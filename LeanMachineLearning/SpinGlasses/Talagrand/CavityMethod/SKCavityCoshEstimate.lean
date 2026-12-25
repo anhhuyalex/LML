@@ -76,10 +76,14 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
         simp only [E]
         ring
       simp only [hfun]
-      exact integral_integral_sk_cavity_covariance_bracket_eq N hN β h q t hq.1 (A η)
+      have hbracket := integral_integral_sk_cavity_covariance_bracket_eq N hN β h q t hq.1 (A η)
+        P rfl X Y (fun _ _ => rfl) (fun _ _ => rfl)
+        (fun ρ ω => Real.cos t * X ρ ω + Real.sin t * Y ρ ω + h) fun _ _ => rfl
+      exact hbracket
     · rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure P₀ _ _ hJ]
   · rw [add_sub_cancel_left]
     exact abs_integral_integral_sk_cavity_signed_overlap_le P₀ N β h q t hN hq A hA
+      (fun ρ ω => Real.cos t * X ρ ω + Real.sin t * Y ρ ω + h) fun _ _ => rfl
 
 /-- **Talagrand Eq. (1.181): the cavity `cosh` estimate.**  The expected log of the Gibbs
 average of `cosh(N^{-1/2} β ∑ gᵢ ρᵢ + h)` over the cavity couplings and the old couplings is

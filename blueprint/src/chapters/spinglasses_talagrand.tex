@@ -720,7 +720,9 @@ Two elementary facts are used throughout the covariance computations and are sta
 
 \begin{lemma}[Normalized trigonometric smart-path derivative]
   \label{lem:sg-tal:trig-smart-path-derivative}
-  \lean{SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference}
+  \lean{SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference,
+        SpinGlasses.hasDerivAt_normalized_integral_log_sum_exp_trig_of_covariance_difference,
+        SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_random_field}
   \leanok
 \talsource{Eqs.~(1.60), (1.65), in the variable $t=\cos^2 s$}
 Let $X_\sigma$ and $Y_\sigma$ be centered, jointly Gaussian, independent fields on a finite
@@ -736,6 +738,8 @@ derivative
 \frac{\beta^2}{2}\sin s\cos s\,
 \mathbb{E}[\left\langle (r(\sigma^1,\sigma^2)-q)^2-(1-q)^2\right\rangle_s].
 \]
+The same holds for a random field $h$ that is independent of $(X,Y)$ and has integrable values; the
+expectations are then also over $h$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1333,6 +1337,7 @@ In the variable $t=\cos^2 s$ (with $t=1$ the SK end) this is Talagrand's Eq.~(1.
   \lean{MeasureTheory.integral_mul_integral_le_integral_mul,
         MeasureTheory.integral_comp_mul_integral_comp_le,
         MeasureTheory.integral_pi_fin_two,
+        SpinGlasses.replica_decoupling_comb_eq,
         SpinGlasses.replica_decoupling_comb_nonneg}
   \leanok
 \talsource{Lemma~1.4.5, Eq.~(1.98); Corollary~1.4.6, Eq.~(1.100); the $n=2$ derivative is Eq.~(1.97)}
@@ -1563,6 +1568,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcen
         SpinGlasses.exists_sk_smart_path_profile,
         SpinGlasses.sk_free_energy_sub_rs_le,
         SpinGlasses.tendsto_sk_free_energy_of_lt,
+        SpinGlasses.exists_sk_smart_path_profile_field_law,
         SpinGlasses.exists_sk_smart_path_profile_site_field,
         SpinGlasses.exists_sk_smart_path_profile_random_field,
         SpinGlasses.sk_free_energy_sub_rs_le_random_field,
@@ -1612,6 +1618,7 @@ Now average the profile over $\eta$ with law $\mu^{\otimes N}$.
 \item By the symmetry of the sites, the averaged endpoint is $\log2+\mathbb{E}\log\cosh(\beta\sqrt q\,z+h)$ with $h\sim\mu$ independent of $z$; integrability uses $|\log\cosh x|\le|x|$ and the first moment of $\mu$.
 \item The averaged $A(s)$ is still bounded by $K/N$, by the random-field form of Theorem~\ref{thm:sg-tal:overlap-conc}.
 \end{enumerate}
+Item~1 does not use that the fields are independent of each other: \texttt{exists\_sk\_smart\_path\_profile\_field\_law} gives the profile for a random vector $\eta$ with any law with integrable coordinates; fixed fields are the case of a Dirac law and i.i.d.\ fields the case of a product law.
 Steps~3 and~4 then apply unchanged. The constant-field theorem is obtained by taking $\mu=\delta_h$ and rewriting $\delta_h^{\otimes N}=\delta_{(h,\dots,h)}$.
 Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKAizenmanLebowitzRuelle.lean}, with the profile in \texttt{GuerraReplicaSymmetric/SKSmartPathProfile.lean} and the endpoint averages in \texttt{GuerraReplicaSymmetric/SKRandomField.lean}.
 \end{proof}
@@ -1815,6 +1822,9 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/S
 
 \begin{theorem}[The differential equation of the centered moments, Eq.~(1.120)]\label{thm:sg-tal:centered-ode}
   \lean{SpinGlasses.exists_sk_centered_path_ode,
+        SpinGlasses.exists_smart_path_moment_bounds,
+        SpinGlasses.integral_centered_moment_derivative_eq,
+        SpinGlasses.abs_centered_moment_remainder_le,
         ProbabilityTheory.abs_integral_pow_mul_le,
         SpinGlasses.abs_remainder_combination_le,
         SpinGlasses.abs_integral_overlap_sq_le_four,
@@ -1889,6 +1899,7 @@ Formalized in \texttt{ForMathlib/Probability/Moments/IndependentSum/IidSumMoment
 
 \begin{theorem}[Central limit theorem for the SK free energy (Theorem~1.4.11, Eq.~(1.109))]\label{thm:sg-tal:free-energy-clt}
   \lean{SpinGlasses.sk_free_energy_clt_random_field, SpinGlasses.sk_free_energy_clt,
+        SpinGlasses.exists_abs_integral_pow_avg_log_cosh_sub_le,
         ProbabilityTheory.integrable_pow_log_cosh_of_integrable_abs_pow, Real.clt_induction, Real.abs_sub_ref_le_of_ode,
         Real.exists_clt_const, Real.hasDerivAt_clt_ref,
         Nat.eq_zero_of_odd_of_two_step_mul,
@@ -6748,17 +6759,38 @@ Apply Theorem~\ref{thm:sg-tal:row-expansion} with $(x,y)=(1,2)$ and $(a,b)=(1,2)
 \emph{Remark (the uses of the system).} The size of the error is estimated where the system is used: by $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ for every $\beta$ in Theorem~\ref{thm:sg-tal:lemma-194}, and with the weight $\varphi(x)=(x-q)^{2k+1}$, which gives the higher moments of the overlap, in Theorem~\ref{thm:at:even-moments}.  The exact solution of the system is Theorem~\ref{thm:sg-tal:cov-system-solution}.
 \end{proof}
 
+\begin{definition}[The limiting variances $A^2$, $B^2$ and $C^2$]
+\label{def:sg-tal:limit-variances}
+  \lean{SpinGlasses.skPairLimitVariance, SpinGlasses.skSingleLimitVariance,
+        SpinGlasses.skGlobalLimitVariance, SpinGlasses.skPairLimitVariance_eq_div,
+        SpinGlasses.skSingleLimitVariance_eq_div}
+  \leanok
+\talsource{Section~1.8, Eqs.~(1.247)--(1.248), (1.255)--(1.256), (1.260), (1.261)--(1.262)}
+For $\beta,q,\hat q\in\mathbb R$ put $D_1=1-\beta^2(1-2q+\hat q)$, $D_2=1-\beta^2(1-4q+3\hat q)$ and
+\begin{align*}
+A^2&=\frac{1-2q+\hat q}{D_1},\qquad B^2=\frac{(q-\hat q)(1+\beta^2A^2)}{D_2},\\
+C^2&=\frac{(\hat q-q^2)(1+\beta^2A^2)+2\beta^2(2q+q^2-3\hat q)B^2}{D_2}.
+\end{align*}
+If $D_1\ne0$, then $1+\beta^2A^2=1/D_1$, so that
+\[
+B^2=\frac{q-\hat q}{D_1D_2},
+\]
+which is Eq.~(1.256).  The number $\hat q$ is $\mathbb E\tanh^4(\beta\sqrt q\,z+h)$ in all statements below.
+
+\emph{Normalization.}  For $M$ spins these numbers are the limits of $M\nu(T_{1,2}^2)$, $M\nu(T_1^2)$ and $M\nu(T^2)$ (Theorem~\ref{thm:sg-tal:prop-187}).  The quantities $A^2,B^2,C^2$ of the book contain the factor $1/M$, which is left out here.
+\end{definition}
+
 \begin{theorem}[The exact solution of the covariance system]
 \label{thm:sg-tal:cov-system-solution}
-  \uses{thm:sg-tal:at-covariance-equations}
+  \uses{thm:sg-tal:at-covariance-equations, def:sg-tal:limit-variances}
   \lean{SpinGlasses.sk_at_exact_errors,
         Matrix.dotProduct_system_of_transpose_eigenvector}
   \leanok
 \talsource{Section~1.8, Eqs.~(1.231)--(1.236), solved for the quantities of Eqs.~(1.248), (1.256), (1.262)}
-Let $U,V,W$ solve the three equations of Theorem~\ref{thm:sg-tal:at-covariance-equations} with the errors $\mathcal R_0,\mathcal R_1,\mathcal R_2$, and let $D_1=1-\beta^2(1-2q+\hat q)$ and $D_2=1-\beta^2(1-4q+3\hat q)$ be nonzero.  With $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187}, \begin{align*}
-(U-2V+W)-A^2&=\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1},\\
-(V-W)-B^2&=\frac12\Bigl(\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1}-\frac{\mathcal R_0-4\mathcal R_1+3\mathcal R_2}{D_2}\Bigr),\\
-W-C^2&=\frac{\beta^2(\hat q-q^2)\bigl((U-2V+W)-A^2\bigr)+2\beta^2(2q+q^2-3\hat q)\bigl((V-W)-B^2\bigr)+\mathcal R_2}{D_2}.
+Let $U,V,W$ solve the three equations of Theorem~\ref{thm:sg-tal:at-covariance-equations} with the errors $\mathcal R_0,\mathcal R_1,\mathcal R_2$, and let $D_1=1-\beta^2(1-2q+\hat q)$ and $D_2=1-\beta^2(1-4q+3\hat q)$ be nonzero.  With $M=N+1$ and $A^2,B^2,C^2$ as in Definition~\ref{def:sg-tal:limit-variances}, \begin{align*}
+(U-2V+W)-\frac{A^2}M&=\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1},\\
+(V-W)-\frac{B^2}M&=\frac12\Bigl(\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1}-\frac{\mathcal R_0-4\mathcal R_1+3\mathcal R_2}{D_2}\Bigr),\\
+W-\frac{C^2}M&=\frac{\beta^2(\hat q-q^2)\bigl((U-2V+W)-A^2/M\bigr)+2\beta^2(2q+q^2-3\hat q)\bigl((V-W)-B^2/M\bigr)+\mathcal R_2}{D_2}.
 \end{align*}
 \end{theorem}
 \begin{proof}
@@ -6772,33 +6804,33 @@ Divide by $D_2$.
 
 \begin{theorem}[Propositions~1.8.7, 1.8.10 and 1.8.11: the second moments of $T_{1,2}$, $T_1$ and $T$]
 \label{thm:sg-tal:prop-187}
-  \uses{thm:sg-tal:multiindex-normalized, lem:sg-tal:variance-identification, lem:sg-tal:uniformly-rs}
+  \uses{thm:sg-tal:multiindex-normalized, def:sg-tal:limit-variances, lem:sg-tal:uniformly-rs}
   \lean{SpinGlasses.sk_T_basis_second_moments}
   \leanok
 \talsource{Section~1.8, Propositions~1.8.7, 1.8.10 and 1.8.11, Eqs.~(1.247)--(1.248), (1.255)--(1.256), (1.261)--(1.262)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K>0$ such that the following holds for $(\beta,h,q)\in\Theta$ and every $N$.  Let $M=N+1$, let $\mathbf b=\langle\boldsymbol\sigma\rangle$ be the Gibbs mean of the $(N+1)$-spin SK system, $T_{1,2}=(\boldsymbol\sigma^1-\mathbf b)\cdot(\boldsymbol\sigma^2-\mathbf b)/M$, $T_1=(\boldsymbol\sigma^1-\mathbf b)\cdot\mathbf b/M$ and $T=\mathbf b\cdot\mathbf b/M-q$.  With $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, $c=1-2q+\hat q$, $d=1-4q+3\hat q$, $D_1=1-\beta^2c$, $D_2=1-\beta^2d$ and
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K>0$ such that the following holds for $(\beta,h,q)\in\Theta$ and every $N$.  Let $M=N+1$, let $\mathbf b=\langle\boldsymbol\sigma\rangle$ be the Gibbs mean of the $(N+1)$-spin SK system, $T_{1,2}=(\boldsymbol\sigma^1-\mathbf b)\cdot(\boldsymbol\sigma^2-\mathbf b)/M$, $T_1=(\boldsymbol\sigma^1-\mathbf b)\cdot\mathbf b/M$ and $T=\mathbf b\cdot\mathbf b/M-q$.  With $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$ and the limiting variances $A^2,B^2,C^2$ of Definition~\ref{def:sg-tal:limit-variances},
 \[
-A^2=\frac{c}{MD_1},\qquad B^2=\frac{q-\hat q}{MD_1D_2},\qquad
-C^2=\frac1{D_2}\Bigl(\frac{\hat q-q^2}{M}+\beta^2(\hat q-q^2)A^2+2\beta^2(2q+q^2-3\hat q)B^2\Bigr)
+\Bigl|\nu(T_{1,2}^2)-\frac{A^2}M\Bigr|\le\frac K{M^{3/2}},\qquad
+\Bigl|\nu(T_1^2)-\frac{B^2}M\Bigr|\le\frac K{M^{3/2}},\qquad
+\Bigl|\nu(T^2)-\frac{C^2}M\Bigr|\le\frac K{M^{3/2}}.
 \]
-one has $|\nu(T_{1,2}^2)-A^2|\le K/M^{3/2}$, $|\nu(T_1^2)-B^2|\le K/M^{3/2}$ and $|\nu(T^2)-C^2|\le K/M^{3/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~\ref{thm:sg-tal:multiindex-normalized}, with exactly one exponent equal to $2$, for the pair $(1,2)$, for the replica $1$, and for $T$.  The Gaussian moment is then the variance, which is $A^2$, $B^2$ or $C^2$ by Lemma~\ref{lem:sg-tal:variance-identification}, and the error is $K/M^{(2+1)/2}$.
+This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~\ref{thm:sg-tal:multiindex-normalized}, with exactly one exponent equal to $2$, for the pair $(1,2)$, for the replica $1$, and for $T$.  The Gaussian moment is then the variance, which is $A^2/M$, $B^2/M$ or $C^2/M$, and the error is $K/M^{(2+1)/2}$.
 
 \emph{Comparison with the book.} The book proves the three propositions one after the other, by separate cavity expansions with six and more replicas and for $\beta<1/2$, and obtains Theorem~1.10.1 later by induction on the degree.  In the formalization the proof of Theorem~1.10.1 does not use them, so they are corollaries, and they hold on every uniformly replica symmetric set.
 \end{proof}
 
 \begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
 \label{thm:sg-tal:thm-1812}
-  \uses{thm:sg-tal:prop-187, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
+  \uses{thm:sg-tal:prop-187, def:sg-tal:limit-variances, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
   \lean{SpinGlasses.sk_overlap_covariances}
   \leanok
 \talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K$ such that for $(\beta,h,q)\in\Theta$ and all $N$, with $M=N+1$ and $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187},
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K$ such that for $(\beta,h,q)\in\Theta$ and all $N$, with $M=N+1$ and $A^2,B^2,C^2$ as in Definition~\ref{def:sg-tal:limit-variances},
 \[
-\bigl|\nu((R_{12}-q)^2)-(A^2+2B^2+C^2)\bigr|,\quad \bigl|\nu((R_{12}-q)(R_{13}-q))-(B^2+C^2)\bigr|,\quad \bigl|\nu((R_{12}-q)(R_{34}-q))-C^2\bigr|\ \le\ \frac K{M^{3/2}}.
+\Bigl|\nu((R_{12}-q)^2)-\frac{A^2+2B^2+C^2}M\Bigr|,\quad \Bigl|\nu((R_{12}-q)(R_{13}-q))-\frac{B^2+C^2}M\Bigr|,\quad \Bigl|\nu((R_{12}-q)(R_{34}-q))-\frac{C^2}M\Bigr|\ \le\ \frac K{M^{3/2}}.
 \]
 \end{theorem}
 \begin{proof}
@@ -6911,7 +6943,7 @@ $K>0$, $V\in\mathbb R$, and for $M\ge1$ let $S_2,S_3,T\ge0$ be real numbers (dep
 \]
 Then there are $\delta>0$ and $M_0$ such that for all $M\ge M_0$: $\delta S_2\le S_3$ and $S_2\ge\delta/M$; hence
 $S_3\ge\delta S_2\ge\delta^2/M$ (Eq.~(1.269)).  Here $S_2=\nu((R_{1,2}-q)^2)$, $S_3=\nu(|R_{1,2}-q|^3)$, $T$ is the
-rectangular second moment and $V/M=A^2+2B^2+C^2$; beyond the AT line $V$ may be negative.
+rectangular second moment and $V=A^2+2B^2+C^2$ with the numbers of Definition~\ref{def:sg-tal:limit-variances}; beyond the AT line $V$ may be negative.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6970,7 +7002,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 
 \begin{theorem}[Lemma~1.9.4 for the SK model: Eqs.~(1.275)--(1.277)]
 \label{thm:sg-tal:lemma-194}
-  \uses{thm:sg-tal:row-three, thm:sg-tal:lemma-193}
+  \uses{thm:sg-tal:row-three, thm:sg-tal:lemma-193, def:sg-tal:limit-variances}
   \lean{SpinGlasses.sk_overlap_second_moments_approx_of_denominators,
         SpinGlasses.sk_overlap_second_moments_remainders,
         SpinGlasses.sk_rect_nu_eq,
@@ -6987,7 +7019,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 Let $q$ be a fixed point of $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $c_2=1-2q+\hat q$ and assume
 $\beta^2c_2\ne1$ and $\beta^2(1-4q+3\hat q)\ne1$. The second condition holds if $q>0$ (Lemma~1.9.3), so both hold beyond the line, where $\beta^2c_2>1$ (Eq.~(1.266)); they also hold if $\beta^2c_2<1$.  There is $K$, depending only on $\beta$ and $\delta=\min(|1-\beta^2c_2|,\,|1-\beta^2(1-4q+3\hat q)|)>0$, such that for every $N$, with $M=N+1$ and $\Delta=\nu(|R_{1,2}-q|^3)$:
 $\nu\bigl(((\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)/M)^2\bigr)=\frac4M\frac{c_2}{1-\beta^2c_2}+\mathcal R_1$,
-$\nu((R_{1,2}-q)^2)=\frac{V_0}M+\mathcal R_2$ with $V_0/M=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), where $V_0$ does not depend on $M$ and $|V_0|\le K$,
+$\nu((R_{1,2}-q)^2)=\frac{V_0}M+\mathcal R_2$ with $V_0=A^2+2B^2+C^2$ (Definition~\ref{def:sg-tal:limit-variances}) and $|V_0|\le K$,
 and $|\mathcal R_i|\le K(M^{-3/2}+\Delta)$.  No condition $4\beta^2<1$ and no moment bound on $R_{1,2}-q$ is used.
 \end{theorem}
 \begin{proof}
@@ -8559,14 +8591,14 @@ satisfies the recurrence exactly. Apply Theorem~\ref{thm:sg-tal:finite-moment-in
 \label{thm:sg-tal:prop-1104}
 \lean{SpinGlasses.sk_T_pair_gaussian_moment_uniform, SpinGlasses.sk_T_pair_odd_class_moment_uniform, ProbabilityTheory.integral_pow_scaled_gaussianReal_of_odd}
 \leanok
-\uses{thm:sg-tal:gaussian-class-reference, thm:sg-tal:pair-factor-recurrence}
+\uses{thm:sg-tal:gaussian-class-reference, thm:sg-tal:pair-factor-recurrence, def:sg-tal:limit-variances}
 \talsource{Proposition~1.10.4, Eq.~(1.303)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $R$ a finite linearly ordered set of replica labels and $J$ a type of factors
 $j$ carrying flags $L_j,S_j\in\{0,1\}$ and labels $a_j,b_j\in R$, with $a_j<b_j$ when both flags
 are set (pair factor). Let $T_j=\frac1{N+1}\sum_iX_iY_i-q\,[L_j=S_j=0]$ be the $T$-basis variable, where
 $X_i=\sigma^{a_j}_i-b_i$ if $L_j=1$ and $X_i=b_i$ otherwise, $Y_i$ likewise with $S_j$ and $b_j$, and
 $b_i=\langle\sigma_i\rangle$ is the actual Gibbs mean at the sampled disorder. For a finite set $s$ of
-factors there is $C>0$, chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$, every $N$, and $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$,
+factors there is $C>0$, chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$, every $N$, and $A^2$ as in Definition~\ref{def:sg-tal:limit-variances},
 \[
  \Big|\nu\Big(\prod_{j\in s}T_j\Big)-\prod_{(x,y)\in R^2}\mathbb E\Big(\tfrac{A}{\sqrt{N+1}}g\Big)^{m_{xy}(s)}
  \cdot\nu\Big(\prod_{j\in s,\ \text{not a pair factor}}T_j\Big)\Big|\le\frac{C}{(N+1)^{(|s|+1)/2}},
@@ -8703,7 +8735,7 @@ unique has a class of size one, whose Gaussian moment vanishes.
 \label{thm:sg-tal:pair-contraction}
 \lean{SpinGlasses.sk_live_T_pair_only_mul_prod_uniform, SpinGlasses.sk_T_pair_contraction_uniform, SpinGlasses.sk_T_pair_recurrence_unordered_uniform, SpinGlasses.sk_T_pair_recurrence_div_uniform}
 \leanok
-\uses{thm:sg-tal:pair-factor-recurrence, lem:sg-tal:uniformly-rs}
+\uses{thm:sg-tal:pair-factor-recurrence, lem:sg-tal:uniformly-rs, def:sg-tal:limit-variances}
 \talsource{Section~1.10, Eq.~(1.313), read as a contraction rule for sums of $T$-variables}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Let
 $P=\sum_m\gamma^0_mT(1,1;u_m,v_m)$ with $u_m\ne v_m$, and let
@@ -8715,7 +8747,7 @@ chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
  \le\frac{C}{(N+1)^{(|K|+2)/2}},\qquad
  w_k=\sum_{m_0}\ \sum_{m:\,l_{k,m}=s_{k,m}=1,\ \{x_{k,m},y_{k,m}\}=\{u_{m_0},v_{m_0}\}}\gamma^0_{m_0}\gamma_{k,m},
 \]
-where $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$. The pair labels are unordered, and they may
+where $A^2$ is as in Definition~\ref{def:sg-tal:limit-variances}. The pair labels are unordered, and they may
 repeat, within a factor and across factors. In particular, if no pair term of a $S_k$ has the label
 $\{u,v\}$, then $\nu\big(T(1,1;u,v)^2\prod_kS_k\big)=\frac{A^2}{N+1}\nu\big(\prod_kS_k\big)
 +O((N+1)^{-(|K|+3)/2})$: take $P=T(1,1;u,v)$ and add the factor $T(1,1;u,v)$ to the product.
@@ -8742,9 +8774,8 @@ polynomials on live replicas, with $A_{b,i}\ne B_{b,i}$ and $X_{i_1}\ne Y_{i_2}$
 \[
  \nu\Big(\mathrm{Inc}\prod_bU_b\Big)=\frac{A^2}{N+1}\sum_bw_b\,\nu\Big(\prod_{b'\ne b}U_{b'}\Big)
  +O\big((N+1)^{-(|B|+2)/2}\big),
- \quad A^2=\frac{1-2q+\hat q}{1-\beta^2(1-2q+\hat q)},
 \]
-where $w_b$ is the sum of $s_{i_1}s_{i_2}c_{b,i}$ over all $i_1,i_2,i$ with
+where $A^2$ is as in Definition~\ref{def:sg-tal:limit-variances}, $w_b$ is the sum of $s_{i_1}s_{i_2}c_{b,i}$ over all $i_1,i_2,i$ with
 $\{A_{b,i},B_{b,i}\}=\{X_{i_1},Y_{i_2}\}$, and the constant is chosen before $\beta,h,q,N$ (here $\nu$ is the
 average over live replicas). In particular: (i) if no pair label of a term of some $U_b$ with nonzero
 coefficient is a pair label of $\mathrm{Inc}$, the average is $O((N+1)^{-(|B|+2)/2})$. (ii) If a further
@@ -8773,8 +8804,9 @@ be the sum of Theorem~\ref{thm:sg-tal:single-feedback} and $u_0\in\mathrm{cls}\s
 chosen before $\beta,h,q,N$, with
 \[
  \Big|\mathrm{II}-(|\mathrm{cls}|-1)\,\frac{A^2}{N+1}\,\nu\Big(\prod_{j\ne p,u_0}V_j\Big)\Big|
- \le\frac{C}{(N+1)^{(|J|+1)/2}},\qquad A^2=\frac{1-2q+\hat q}{1-\beta^2(1-2q+\hat q)}.
+ \le\frac{C}{(N+1)^{(|J|+1)/2}},
 \]
+where $A^2$ is as in Definition~\ref{def:sg-tal:limit-variances}.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8790,7 +8822,7 @@ by replica symmetry, and are compared with the truncated product once more.
 \label{thm:sg-tal:prop-1105}
 \lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
 \leanok
-\uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference}
+\uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference, def:sg-tal:limit-variances}
 \talsource{Proposition~1.10.5, Eqs.~(1.314), (1.320)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $J$ be a type of factors with flags $(L_j,S_j)$, $S_j=0$ (single if $L_j=1$,
 global otherwise), and replica labels $a_j\in R$. For every finite set $s$ of factors there is $C>0$,
@@ -8800,7 +8832,7 @@ chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
  \nu\Big(\prod_{j\in s,\ \text{global}}T_j\Big)\Big|\le\frac{C}{(N+1)^{(|s|+1)/2}},
 \]
 where $m_k(s)$ is the number of single factors of $s$ with label $k$ and
-$B^2=\dfrac{(q-\hat q)(1+\beta^2A^2)}{1-\beta^2(1-4q+3\hat q)}$, $A^2=\dfrac{1-2q+\hat q}{1-\beta^2(1-2q+\hat q)}$.
+$B^2$ is as in Definition~\ref{def:sg-tal:limit-variances}.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8870,7 +8902,7 @@ Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:un
 $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$,
 $|\nu(T_x^2T^j)-\tfrac{B^2}{N+1}\nu(T^j)|\le C(N+1)^{-(j+3)/2}$,
 $|\nu(T_{xy}^2T^j)-\tfrac{A^2}{N+1}\nu(T^j)|\le C(N+1)^{-(j+3)/2}$ and
-$|\nu(T_{xy}T_xT_yT^j)|\le C(N+1)^{-(j+4)/2}$, where $\nu(T^j)=\mathbb E\,T^j$.
+$|\nu(T_{xy}T_xT_yT^j)|\le C(N+1)^{-(j+4)/2}$, where $\nu(T^j)=\mathbb E\,T^j$ and $A^2,B^2$ are as in Definition~\ref{def:sg-tal:limit-variances}.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8897,6 +8929,7 @@ such that for $(\beta,h,q)\in\Theta$ and all $N$,
 \[
  \Big|\nu\Big((R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big)-\nu(T^{m+1})-\frac{tB^2+eA^2}{N+1}\,\nu(T^{m-1})\Big|\le\frac{C}{(N+1)^{(m+2)/2}}.
 \]
+Here $A^2,B^2$ are as in Definition~\ref{def:sg-tal:limit-variances}.
 The same estimate holds when all overlaps on the left are replaced by
 $R^-_{xy}=\frac1{N+1}\sum_{i\le N}\sigma^x_i\sigma^y_i$, the sum over the first $N$ sites only.
 \end{theorem}
@@ -8941,15 +8974,14 @@ $R_x=R_y=0$.  The last formula is the linear combination of the three sums.
 \label{thm:sg-tal:global-recurrence}
 \lean{SpinGlasses.sk_T_global_recurrence_uniform, SpinGlasses.sk_global_step_uniform, SpinGlasses.sk_global_feedback_eval_uniform, SpinGlasses.sk_global_termI_uniform, SpinGlasses.sk_global_termI_term_uniform, SpinGlasses.sk_global_blocks_moment}
 \leanok
-\uses{thm:sg-tal:last-site-step, thm:sg-tal:blocks-classification, thm:sg-tal:global-counting}
+\uses{def:sg-tal:limit-variances, thm:sg-tal:last-site-step, thm:sg-tal:blocks-classification, thm:sg-tal:global-counting}
 \talsource{Theorem~1.10.1, Eqs.~(1.325)--(1.328)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $k\ge1$. There is $C>0$, chosen before $\beta,h,q,N$, such that for
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $k\ge1$. There is $K>0$, chosen before $\beta,h,q,N$, such that for
 $(\beta,h,q)\in\Theta$ and all $N$, with $\nu_j=\mathbb E\,T^j$,
 \[
- \Big|\big(1-\beta^2(1-4q+3\hat q)\big)\nu_k-\frac{k-1}{N+1}\,E_0\,\nu_{k-2}\Big|\le\frac{C}{(N+1)^{(k+1)/2}},
+ \Big|\nu_k-(k-1)\,\frac{C^2}{N+1}\,\nu_{k-2}\Big|\le\frac{K}{(N+1)^{(k+1)/2}},
 \]
-where $E_0=(\hat q-q^2)(1+\beta^2A^2)+2\beta^2(2q+q^2-3\hat q)B^2$, with $A^2,B^2$ as in
-Propositions~1.10.4 and 1.10.5.
+with $C^2$ as in Definition~\ref{def:sg-tal:limit-variances}.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8958,7 +8990,10 @@ observable $\varepsilon^x\varepsilon^y-q$ gives (1.325). The term I is $(k-1)(\h
 (1.326): each summand contracts $(\varepsilon^x\varepsilon^y-q)\varepsilon^a\varepsilon^b$ over four distinct
 replicas to $\hat q-q^2$. The term II is the sum of Lemma~1.10.2 over the signed pair families; each
 average is converted to full overlaps and classified by Theorem~\ref{thm:sg-tal:blocks-classification},
-and Theorem~\ref{thm:sg-tal:global-counting} sums the three coefficients of (1.328).
+and Theorem~\ref{thm:sg-tal:global-counting} sums the three coefficients of (1.328). This gives the
+recurrence for $(1-\beta^2(1-4q+3\hat q))\nu_k$ with the coefficient
+$(\hat q-q^2)(1+\beta^2A^2)+2\beta^2(2q+q^2-3\hat q)B^2$ in place of $C^2$. Divide by
+$1-\beta^2(1-4q+3\hat q)$, which is bounded below on $\Theta$.
 \end{proof}
 
 \begin{theorem}[The Gaussian law of $T$]
@@ -8970,14 +9005,14 @@ and Theorem~\ref{thm:sg-tal:global-counting} sums the three coefficients of (1.3
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $k\ge0$. There is $K>0$, chosen before $\beta,h,q,N$, such that for
 $(\beta,h,q)\in\Theta$,
 $|\mathbb E\,T^k-\mathbb E(\tfrac{C}{\sqrt{N+1}}g)^k|\le K(N+1)^{-(k+1)/2}$, where
-$C^2=E_0/(1-\beta^2(1-4q+3\hat q))$ is the solution of the relation between $C^2$, $A^2$ and $B^2$.
+$C^2$ is as in Definition~\ref{def:sg-tal:limit-variances}. Moreover $C^2\ge0$ on $\Theta$.
 \end{theorem}
 \begin{proof}
 \leanok
-The recurrence of Theorem~\ref{thm:sg-tal:global-recurrence} divided by $1-\beta^2(1-4q+3\hat q)$
+The recurrence of Theorem~\ref{thm:sg-tal:global-recurrence}
 is the two-factor recurrence of the Gaussian class engine with one class. The variance coefficient
 is bounded on $\Theta$ and is nonnegative: otherwise the recurrence for $k=2$ and $\mathbb E\,T^2\ge0$
-would give $E_0\ge -K/\sqrt{N+1}$ for all $N$.
+would give $C^2\ge -K/\sqrt{N+1}$ for all $N$.
 \end{proof}
 
 \begin{theorem}[Theorem 1.10.1, enumerated form]
@@ -8987,12 +9022,13 @@ would give $E_0\ge -K/\sqrt{N+1}$ for all $N$.
 \uses{thm:sg-tal:prop-1104, thm:sg-tal:prop-1105, thm:sg-tal:global-gaussian}
 \talsource{Theorem~1.10.1, Eq.~(1.290)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $s$ be a finite set of factors of pair, single and global type, with
-replica labels, the single factors normalized as $(L,S)=(1,0)$. There is $C>0$, chosen before
+replica labels, the single factors normalized as $(L,S)=(1,0)$. Let $A^2,B^2,C^2$ be as in
+Definition~\ref{def:sg-tal:limit-variances}. There is $K>0$, chosen before
 $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
 \[
  \Big|\nu\Big(\prod_{j\in s}T_j\Big)-\prod_{\kappa}\mathbb E\Big(\tfrac{A}{\sqrt{N+1}}g\Big)^{m_\kappa}
  \prod_{k}\mathbb E\Big(\tfrac{B}{\sqrt{N+1}}g\Big)^{m_k}\;
- \mathbb E\Big(\tfrac{C}{\sqrt{N+1}}g\Big)^{m_*}\Big|\le\frac{C'}{(N+1)^{(|s|+1)/2}},
+ \mathbb E\Big(\tfrac{C}{\sqrt{N+1}}g\Big)^{m_*}\Big|\le\frac{K}{(N+1)^{(|s|+1)/2}},
 \]
 where $\kappa$ runs over the ordered pairs of replica labels, $k$ over the replica labels,
 and $m_\kappa,m_k,m_*$ are the numbers of pair, single and global factors in the corresponding class.
@@ -9003,43 +9039,8 @@ Peel the pair factors with Proposition~1.10.4, the single factors with Propositi
 remaining factors, and use Theorem~\ref{thm:sg-tal:global-gaussian} for the global ones. The three
 errors are combined with $|\prod_k\mathbb E(\sigma g)^{n_k}|\le\prod_k n_k!\;\sigma^{\sum n_k}$ and
 $\sigma^n\le(\sqrt{12})^n(N+1)^{-n/2}$ for $\sigma^2=c_0/(N+1)$, $0\le c_0\le12$; the exponents add up
-to $(|s|+1)/2$ because $|s|=m_{\rm pair}+m_{\rm single}+m_*$. The normalization-aware identification with the covariance constants of
-Theorem~\ref{thm:sg-tal:prop-187} is proved in Lemma~\ref{lem:sg-tal:variance-identification}.
+to $(|s|+1)/2$ because $|s|=m_{\rm pair}+m_{\rm single}+m_*$.
 \end{proof}
-
-
-\begin{lemma}[Identification with the Section 1.8 covariance constants]
-\label{lem:sg-tal:variance-identification}
-\lean{SpinGlasses.sk_T_pair_variance_eq, SpinGlasses.sk_T_single_variance_eq,
-SpinGlasses.sk_T_global_variance_eq,
-SpinGlasses.sk_T_mixed_gaussian_moment_covariance_uniform}
-\leanok
-\uses{thm:sg-tal:thm-1101, lem:sg-tal:uniformly-rs}
-\talsource{Eqs.~(1.248), (1.256), (1.262), and Theorem~1.10.1}
-Write $m=N+1$, $\alpha=1-2q+\hat q$, $D_1=1-\beta^2\alpha$,
-$D_2=1-\beta^2(1-4q+3\hat q)$ and suppose $D_1\ne0$.
-Set $a=\alpha/D_1$, $b=(q-\hat q)(1+\beta^2a)/D_2$ and
-$c=((\hat q-q^2)(1+\beta^2a)+2\beta^2(2q+q^2-3\hat q)b)/D_2$.
-The size-dependent variances of Section~1.8 satisfy
-\[
- A_N^2=\frac{a}{m},\qquad B_N^2=\frac{b}{m},\qquad C_N^2=\frac{c}{m}.
-\]
-Here $A_N^2=\alpha/(mD_1)$, $B_N^2=(q-\hat q)/(mD_1D_2)$ and
-$C_N^2=((\hat q-q^2)/m+\beta^2(\hat q-q^2)A_N^2
-+2\beta^2(2q+q^2-3\hat q)B_N^2)/D_2$.
-For $(\beta,h,q)$ in a uniformly replica symmetric set $\Theta$,
-the denominators are positive. The enumerated mixed-moment theorem is consequently
-proved with reference variances exactly $A_N^2,B_N^2,C_N^2$, and the same constant
-chosen before $\beta,h,q,N$.
-\end{lemma}
-\begin{proof}
-\leanok
-The pair identity is division by a product. The single identity uses
-$1+\beta^2\alpha/(1-\beta^2\alpha)=1/D_1$. Substitution into the global formula
-proves the third identity. Rewrite the three variances in the existing mixed-moment
-theorem; no additional induction or asymptotic uniqueness argument is needed.
-\end{proof}
-
 
 \begin{theorem}[Multi-index moments and their normalization]
 \label{thm:sg-tal:multiindex-normalized}
@@ -9047,7 +9048,7 @@ theorem; no additional induction or asymptotic uniqueness argument is needed.
 SpinGlasses.sk_T_multiindex_gaussian_moment_normalized_uniform,
 ProbabilityTheory.abs_normalized_moment_sub_le_iff}
 \leanok
-\uses{thm:sg-tal:thm-1101, lem:sg-tal:variance-identification}
+\uses{thm:sg-tal:thm-1101, def:sg-tal:limit-variances}
 \talsource{Theorem~1.10.1, Eqs.~(1.290)--(1.291)}
 Let $R$ be a nonempty finite ordered replica set. Fix exponents
 $k_P:R\times R\to\mathbb N$, $k_S:R\to\mathbb N$, $k_G\in\mathbb N$, with
@@ -9059,8 +9060,8 @@ Use the actual Gibbs-mean factors $T_p,T_r,T$ defined above and put
  M_N=\nu\left(\prod_{p\in R\times R}T_p^{k_P(p)}
                     \prod_{r\in R}T_r^{k_S(r)}T^{k_G}\right),\qquad m=N+1.
 \]
-Let $a,b,c$ be the size-independent variance coefficients in
-Lemma~\ref{lem:sg-tal:variance-identification}. Define
+Let $a=A^2$, $b=B^2$ and $c=C^2$ be the limiting variances of
+Definition~\ref{def:sg-tal:limit-variances}. Define
 \[
  G_m=\prod_p\mathbb E(\sqrt{a/m}\,z)^{k_P(p)}
         \prod_r\mathbb E(\sqrt{b/m}\,z)^{k_S(r)}
@@ -9083,8 +9084,7 @@ part of this theorem.
 Take the factor set to be the disjoint union, over pair, single and global labels,
 of a copy of $\operatorname{Fin}(k_x)$ for each label $x$. Mathlib's sigma-product and
 cardinality identities identify its observable, class counts and total degree.
-Apply the enumerated theorem with the Section~1.8 variances. The variance identities
-then give $G_m=G_*/m^{k/2}$. Multiply the error bound by $m^{k/2}$, using $m>0$.
+Apply the enumerated theorem. By homogeneity $G_m=G_*/m^{k/2}$. Multiply the error bound by $m^{k/2}$, using $m>0$.
 The generic rescaling lemma allows any positive real scale and any real degree parameter.
 \end{proof}
 
@@ -9140,8 +9140,8 @@ with $x_{jm}<y_{jm}$ whenever $S_{jm}$ selects a pair factor. Put
 \]
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and
 $(\beta,h,q)\in\Theta$. Write $m_0=N+1$, and let $(U_{xy})_{x<y},(U_x)_x$ be independent centered
-Gaussians of variances $a,b$, the size-independent pair and single variances of
-Lemma~\ref{lem:sg-tal:variance-identification}.
+Gaussians of variances $a=A^2$ and $b=B^2$, the pair and single variances of
+Definition~\ref{def:sg-tal:limit-variances}.
 Replace the $T$-factors in $F_j$ by these $U$-factors to obtain $H_j$. Set
 \[
  V_N=m_0^{|K|/2}\left\langle\prod_jF_j\right\rangle,\qquad
@@ -9215,7 +9215,7 @@ $\langle v(\rho^x),v(\rho^y)\rangle$ about $b$.
 ProbabilityTheory.gaussian_overlap_covariance_of_lt,
 SpinGlasses.sk_centered_overlap_gaussian_reference}
 \leanok
-\uses{lem:sg-tal:variance-identification}
+\uses{def:sg-tal:limit-variances}
 \talsource{the Gaussian family and covariance description after Eq.~(1.295)}
 For a finite ordered replica set $R$, independent standard Gaussian coordinates
 $z\in\mathbb R^{(R\times R)\sqcup R}$, and $a,b\ge0$, put
@@ -9231,8 +9231,8 @@ This is a jointly Gaussian centered family. For ordered distinct pairs $p,q$,
  \end{cases}
 \]
 For the SK model with parameters in a uniformly replica symmetric set, the theorem
-is also specialized to the actual size-independent coefficients $a=mA_N^2$,
-$b=mB_N^2$. The generic result requires no SK hypothesis; its fuller formula permits
+is also specialized to the coefficients $a=A^2$, $b=B^2$ of
+Definition~\ref{def:sg-tal:limit-variances}. The generic result requires no SK hypothesis; its fuller formula permits
 repeated endpoints and counts each of the four possible endpoint coincidences.
 \end{theorem}
 \begin{proof}
@@ -9293,10 +9293,8 @@ The statements here hold on every uniformly replica symmetric set of parameters,
 The restriction to a deterministic field is a restriction of scope.
 \item \emph{Site count and variance normalization.}
 The source's site count is $m=N+1$ in these statements, including the one-site case
-$N=0$. The quantities $A_N^2,B_N^2,C_N^2$ contain the factor $1/m$, whereas the
-normalized Gaussian variances $a=mA_N^2$, $b=mB_N^2$, $c=mC_N^2$ do not depend on $m$.
-Lemma~\ref{lem:sg-tal:variance-identification} proves these equalities; no covariance
-formula is changed by the renaming. Products of one-dimensional Gaussian moments
+$N=0$. The quantities $A^2,B^2,C^2$ of the book contain the factor $1/m$. The limiting variances
+of Definition~\ref{def:sg-tal:limit-variances}, which are used here, do not contain it and do not depend on $m$. Products of one-dimensional Gaussian moments
 represent independent coordinates, not repeated powers of a single shared Gaussian.
 The source notation $O(k+1)$ means a bound $K m^{-(k+1)/2}$ here; its $O(1)$ in
 (1.291)--(1.294) means $K/\sqrt m$, not a nonvanishing bounded error.
@@ -9359,14 +9357,14 @@ and $b_i=\langle\sigma_i\rangle$ the Gibbs mean, set
 T_{\ell,\ell'}=\tfrac1m\sum_i(\sigma^\ell_i-b_i)(\sigma^{\ell'}_i-b_i),\quad
 T_\ell=\tfrac1m\sum_i(\sigma^\ell_i-b_i)b_i,\quad T=\tfrac1m\sum_ib_i^2-q,
 \]
-and let $A^2,B^2,C^2$ be the quantities of Theorem~\ref{thm:sg-tal:prop-187}.
-With $a(j)=\mathbb E g^j$ ($g$ standard Gaussian), $s_x=A,B,C$ for $x$ of kind pair, single, global:
+and let $A^2,B^2,C^2$ be the limiting variances of Definition~\ref{def:sg-tal:limit-variances}.
+With $a(j)=\mathbb E g^j$ ($g$ standard Gaussian), $s_x=A/\sqrt m,B/\sqrt m,C/\sqrt m$ for $x$ of kind pair, single, global:
 \begin{itemize}
 \item \emph{Proposition 1.10.4 (1.303).} Splitting $V=V_1\sqcup V_2$ into the pair-type factors and the rest,
  there is $K$ independent of $N$ with
- $\big|\nu(\prod_{v\in V}T_{d(v)})-\prod_{x\ \mathrm{pair}}a(k_x)A^{k_x}\,\nu(\prod_{v\in V_2}T_{d(v)})\big|\le K\,m^{-(k+1)/2}$.
+ $\big|\nu(\prod_{v\in V}T_{d(v)})-\prod_{x\ \mathrm{pair}}a(k_x)s_x^{k_x}\,\nu(\prod_{v\in V_2}T_{d(v)})\big|\le K\,m^{-(k+1)/2}$.
 \item \emph{Proposition 1.10.5 (1.314).} If no factor is of pair type, the same with
- $\prod_{x\ \mathrm{single}}a(k_x)B^{k_x}\,\nu(T^{k_*})$.
+ $\prod_{x\ \mathrm{single}}a(k_x)s_x^{k_x}\,\nu(T^{k_*})$.
 \item \emph{Theorem 1.10.1 (1.290).} $\big|\nu(\prod_{v\in V}T_{d(v)})-\prod_{x\in D_n}a(k_x)s_x^{k_x}\big|\le K\,m^{-(k+1)/2}$.
 \end{itemize}
 Here $K$ may depend on $n$, $V$, $d$ and $\Theta$, and is chosen before
@@ -9395,8 +9393,7 @@ Selected-subset fresh identities and the generic finite moment induction are als
 Proposition~1.10.4 is proved in enumerated form
 (Theorem~\ref{thm:sg-tal:prop-1104}) from the Gaussian class-product reference
 (Theorem~\ref{thm:sg-tal:gaussian-class-reference}). Its leading term is stated with the
-variance $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$; the size-dependent covariance is $A^2/(N+1)$ by
-Lemma~\ref{lem:sg-tal:variance-identification}, and the unselected factors
+variance $A^2/(N+1)$ of Definition~\ref{def:sg-tal:limit-variances}, and the unselected factors
 keep their actual moment, as in the book.
 \emph{Proved toward Proposition~1.10.5:} the single-type version of the term I, Eq.~(1.316), including its
 multiplicity count, is the case $S_p=0$ of Theorem~\ref{thm:sg-tal:term-I-multiplicity}. The book treats the pair and the
@@ -9411,8 +9408,7 @@ The global stage is proved: the recurrence (1.325)--(1.328) for $\mathbb E\,T^k$
 (Theorem~\ref{thm:sg-tal:global-recurrence}), the Gaussian law of $T$
 (Theorem~\ref{thm:sg-tal:global-gaussian}), and Theorem~1.10.1 in enumerated form
 (Theorem~\ref{thm:sg-tal:thm-1101}).
-The covariance-constant identification is proved in
-Lemma~\ref{lem:sg-tal:variance-identification}; the centered-overlap identity (1.295)
+The centered-overlap identity (1.295)
 is proved in Lemma~\ref{lem:sg-tal:gibbs-centered-overlap}.
 The multi-index restatement and normalized moment estimate (1.290)--(1.291) are
 proved in Theorem~\ref{thm:sg-tal:multiindex-normalized}. The independent-block and
@@ -9458,11 +9454,11 @@ $\mathbb P(d\omega)\,\kappa_n(\omega)(dx)$.
 \lean{SpinGlasses.tendsto_integral_prod_sk_overlap_components_pow,
 SpinGlasses.tendsto_integral_sk_overlap_components}
 \leanok
-\uses{def:sg-tal:uniformly-rs, thm:sg-tal:multiindex-normalized, lem:sg-tal:method-of-moments}
+\uses{def:sg-tal:uniformly-rs, def:sg-tal:limit-variances, thm:sg-tal:multiindex-normalized, lem:sg-tal:method-of-moments}
 \talsource{Theorem~1.10.1}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), let $(\beta,h,q)\in\Theta$, and let $R$ be a nonempty finite ordered set
 of replicas. With $T_{rs}$, $T_r$, $T$ as in Remark~\ref{rem:sg-tal:overlap-clt-statements} and
-$a,b,c$ as in Lemma~\ref{lem:sg-tal:variance-identification}, the vector
+$a=A^2$, $b=B^2$, $c=C^2$ as in Definition~\ref{def:sg-tal:limit-variances}, the vector
 \[
  \Big((\sqrt m\,T_{rs})_{r<s},\ (\sqrt m\,T_r)_r,\ \sqrt m\,T\Big)
 \]
@@ -9497,12 +9493,12 @@ components.
 \lean{SpinGlasses.sk_overlap_component_variances_add, SpinGlasses.sk_overlap_limit_variance_pos,
 SpinGlasses.integral_one_sub_tanh_sq_sq_pos}
 \leanok
-\uses{lem:sg-tal:variance-identification, lem:sg-tal:uniformly-rs}
+\uses{def:sg-tal:limit-variances, lem:sg-tal:uniformly-rs, thm:sg-tal:global-gaussian}
 \litsource{Talagrand, Volume~I, Section~1.10, the formula $\mathrm E\,g_{\ell,\ell'}^2=N(A^2+2B^2)$ after
 (1.295), with the additional term $NC^2$ for the disorder; $A,B,C$ are given by (1.248), (1.256) and (1.262).
 No source found for the closed form of $v$}
 Put $\alpha=1-2q+\hat q$, $\kappa=1-4q+3\hat q$ and $\zeta=2q+q^2-3\hat q$. If $1-\beta^2\alpha\ne0$ and
-$1-\beta^2\kappa\ne0$, then the numbers $a,b,c$ of Lemma~\ref{lem:sg-tal:variance-identification} satisfy
+$1-\beta^2\kappa\ne0$, then the numbers $a=A^2$, $b=B^2$, $c=C^2$ of Definition~\ref{def:sg-tal:limit-variances} satisfy
 \[
  a+2b+c=v,\qquad v=\frac{3\alpha}{1-\beta^2\alpha}-\frac{2\kappa}{1-\beta^2\kappa}-\frac{\zeta}{(1-\beta^2\kappa)^2}.
 \]
@@ -9600,7 +9596,7 @@ Y=\beta z\sqrt q+h,\qquad \hat q=\mathbb E\operatorname{th}^4 Y,\qquad
 A^2=\frac{\alpha}{1-\beta^2\alpha}.
 \]
 For $4\beta^2<1$ one has $0<\alpha\le1$ and $1-\beta^2\alpha>3/4$, so $A^2$ is well defined.
-\emph{Normalization:} as in Section~\ref{sec:sg-tal:overlap-clt}, $A^2$ is the limit variance, and the size-dependent
+\emph{Normalization:} $A^2$ is the limiting variance of Definition~\ref{def:sg-tal:limit-variances}, and the size-dependent
 variance of an overlap entry is $A^2/(N+1)$. (The book's symbol $A^2$ in Eqs.~(1.341), (1.347) is $A^2/(N+1)$ in this notation.)
 Finally $g$ is a standard Gaussian and $a(k)=\mathbb E g^k$, so $a(k)=0$ for odd $k$ and $a(2p)=(2p)!/(2^pp!)$.
 \emph{Convention for $O(\cdot)$.} In this section ``$X=O(k+1)$'' always means
@@ -9620,7 +9616,7 @@ E_u(\sigma)=\sqrt u\,\frac{\beta}{\sqrt{N+1}}\,\sigma_N\sum_{i<N}\omega_i\sigma_
 +\sqrt{1-u}\,\beta\sqrt q\,z\,\sigma_N
 +\frac{\beta}{\sqrt{N+1}}\sum_{i<j<N}g'_{ij}\sigma_i\sigma_j+h\sum_{i\le N}\sigma_i .
 \]
-(Here $\sqrt u=\cos s$ and $\sqrt{1-u}=\sin s$ for $s=\arccos\sqrt u$, the trigonometric parameter of Section~1.6.)
+(Here $\sqrt u=\cos s$ and $\sqrt{1-u}=\sin s$ for $s=\arccos\sqrt u$, the trigonometric parameter of Section~1.6. The Lean definition \texttt{skCavityPathEnergy} takes this angle $s$ as its parameter. The book has $N$ spins and random external fields $h_i$; here there are $N+1$ spins and the external field $h$ is constant.)
 For $n$ replicas and a function $f$ of them let $\langle f\rangle_u$ be the Gibbs average for $E_u$ with $n$ independent copies,
 and
 \[

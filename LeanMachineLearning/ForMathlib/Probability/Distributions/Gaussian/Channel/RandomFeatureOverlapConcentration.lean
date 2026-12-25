@@ -382,8 +382,6 @@ theorem intervalIntegral_variance_quenchedPosterior_sideOverlap_le
   have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
   have hmX (t : ℝ) : Measurable (m t) ∧ ∀ ω, m t ω ∈ Icc 0 X :=
     measurable_and_quenchedPosterior_sideOverlap_mem hW hv hB hWb hvb t
-  have hmi (t : ℝ) : Integrable (m t) P₀ :=
-    .of_mem_Icc 0 X (hmX t).1.aemeasurable (ae_of_all _ (hmX t).2)
   have hF (t : ℝ) := memLp_and_variance_separableFreeEntropy_le (P₀ := P₀) (ν := ν) (b := b) hW hv
     hWb hvb t
   have h := intervalIntegral_integral_sq_deriv_sub_le (μ := P₀) (δ := δ) (s := s) (V := V)
@@ -391,8 +389,7 @@ theorem intervalIntegral_variance_quenchedPosterior_sideOverlap_le
     (g' := fun t ω => m t ω / 2)
     (fun ω => convexOn_separableFreeEntropy_sumElim_sqrt (hw ω) hv hB (fun k => hWb k ω) hvb hb)
     (fun ω t ht => hasDerivAt_separableFreeEntropy_sumElim_sqrt (hw ω) hv hB (fun k => hWb k ω)
-      hvb ht) (fun t _ => (hF t).1) (fun t _ => (hmi t).div_const 2) hδ hδs fun t ht =>
-        (hF t).2.trans (hV t ht)
+      hvb ht) (fun t _ => (hF t).1) hδ hδs fun t ht => (hF t).2.trans (hV t ht)
   have e (t : ℝ) : ∫ ω, (m t ω / 2 - ∫ ω', m t ω' / 2 ∂P₀) ^ 2 ∂P₀ = Var[m t; P₀] / 4 := by
     rw [variance_eq_integral (hmX t).1.aemeasurable, integral_div,
       eq_div_iff four_ne_zero, ← integral_mul_const]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
@@ -40,6 +41,8 @@ gives to the configuration `s` of a finite set. The free energy is
   at a time, for any bound of the effect of one term.
 * `MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le`: the mean free energy of
   bounded terms is continuous in `L¹`, with a constant that depends only on the bound.
+* `MeasureTheory.integral_log_sum_exp_comp_mem_Icc`: the same for terms `u (φ s x)`, where the law
+  of `φ s x` does not depend on `s`.
 * `MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le`: let the terms be `f (φ s x)`,
   where `φ s x` has a law `ν` that does not depend on `s`. If `f n → f` almost everywhere for `ν`,
   with a dominating function that has exponential moments, then the mean free energies for `f n`
@@ -428,6 +431,25 @@ variable {E : Type*} [MeasurableSpace E] {ν : Measure E} {J : Type*} {S ι X : 
   [∀ j, Fintype (S j)] [∀ j, Nonempty (S j)] [∀ j, Fintype (ι j)] [∀ j, MeasurableSpace (X j)]
   {μ : ∀ j, Measure (X j)} [∀ j, IsProbabilityMeasure (μ j)] {φ : ∀ j, S j → X j → E}
 
+/-- **Bounds for the mean free energy of identically distributed terms.** Let the energy of the
+configuration `s` be `h s + ∑ a, u (φ s (x a))` for independent points `x a`, where `φ s (x a)` has
+a law `ν` that does not depend on `s`. For `n` terms, the mean of `log ∑ s, exp (h s + …)` lies
+between `Z₀ + n ∫ u ∂ν` and `Z₀ + n log ∫ exp u ∂ν`, where `Z₀ = log ∑ s, exp (h s)`. -/
+theorem integral_log_sum_exp_comp_mem_Icc {S ι X : Type*} [Fintype S] [Nonempty S] [Fintype ι]
+    [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {φ : S → X → E}
+    (hφ : ∀ s, MeasurePreserving (φ s) μ ν) {u : E → ℝ} (hu : Integrable u ν)
+    (hue : Integrable (fun x => Real.exp (u x)) ν) (h : S → ℝ) :
+    ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, u (φ s (x a)))) ∂(Measure.pi fun _ : ι => μ) ∈
+      Set.Icc (Real.log (∑ s, Real.exp (h s)) + Fintype.card ι * ∫ x, u x ∂ν)
+        (Real.log (∑ s, Real.exp (h s)) +
+          Fintype.card ι * Real.log (∫ x, Real.exp (u x) ∂ν)) := by
+  have key := integral_log_sum_exp_mem_Icc (μ := fun _ : ι => μ) (g := fun _ s x => u (φ s x))
+    (fun _ s => (hφ s).integrable_comp_of_integrable hu)
+    (fun _ s => (hφ s).integrable_comp_of_integrable hue)
+    (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hu.1)
+    (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hue.1) h
+  simpa only [sum_const, card_univ, nsmul_eq_mul] using key
+
 /-- **The mean free energy depends continuously on the energy function, uniformly in the model.**
 Let the energy of the configuration `s` be `h s + ∑ a, f (φ s (x a))` for independent points `x a`,
 where `φ s (x a)` has a law `ν` that does not depend on `s`. Let `f n → f` almost everywhere for
@@ -456,18 +478,9 @@ theorem eventually_forall_abs_integral_log_sum_exp_sub_le
   let L : J → ℝ := fun j => Real.log (∑ s, Real.exp (h j s))
   have hZ : ∀ j, ∀ u ∈ measurableExpMoments ν, Z j u ∈ Set.Icc
       (L j + Fintype.card (ι j) * ∫ x, u x ∂ν)
-      (L j + Fintype.card (ι j) * Real.log (∫ x, Real.exp (u x) ∂ν)) := fun j u hu => by
-    have := integral_log_sum_exp_mem_Icc (μ := fun _ : ι j => μ j) (g := fun _ s x => u (φ j s x))
-      (fun _ s => (hφ j s).integrable_comp_of_integrable
-        (integrable_of_mem_measurableExpMoments hu))
-      (fun _ s => (hφ j s).integrable_comp_of_integrable
-        (integrable_exp_of_mem_measurableExpMoments hu))
-      (m := fun _ => ∫ x, u x ∂ν) (K := fun _ => ∫ x, Real.exp (u x) ∂ν)
-      (fun _ s => by rw [← (hφ j s).map_eq, integral_map (hφ j s).aemeasurable
-        hu.1.aestronglyMeasurable])
-      (fun _ s => by rw [← (hφ j s).map_eq, integral_map (hφ j s).aemeasurable
-        hu.1.exp.aestronglyMeasurable]) (h j)
-    simpa only [sum_const, card_univ, nsmul_eq_mul] using this
+      (L j + Fintype.card (ι j) * Real.log (∫ x, Real.exp (u x) ∂ν)) := fun j _ hu =>
+    integral_log_sum_exp_comp_mem_Icc (hφ j) (integrable_of_mem_measurableExpMoments hu)
+      (integrable_exp_of_mem_measurableExpMoments hu) (h j)
   have hc : ∀ j, ConvexOn ℝ (measurableExpMoments ν : Set (E → ℝ)) (Z j) := fun j => by
     refine convexOn_integral_log_sum_exp (Submodule.convex _) (fun x s => ?_) fun u hu s => ?_
     · refine ⟨Submodule.convex _, fun u _ v _ a b _ _ hab => le_of_eq ?_⟩

@@ -305,12 +305,11 @@ theorem lintegral_edist_sq_inv_sum_le_uniformCost {κ : Type*} [Fintype κ] [Non
     {s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s)
     {u u' : κ → ℝ} (hu : ∀ l, u l ∈ Set.Icc (0 : ℝ) 1) (hu' : ∀ l, u' l ∈ Set.Icc (0 : ℝ) 1)
     (heq : ∑ l, u l = ∑ l, u' l) (hs : s + 2 ≤ ∑ l, u l) :
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    ∫⁻ a, edist ((∑ l, a l * u l)⁻¹) ((∑ l, a l * u' l)⁻¹) ^ 2 ∂Q ≤
+    ∫⁻ a, edist ((∑ l, a l * u l)⁻¹) ((∑ l, a l * u' l)⁻¹) ^ 2
+        ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤
       ENNReal.ofReal ((2 * (2 * exp 1) ^ 4 * (Fintype.card κ : ℝ) * γ ^ 3 / s ^ 4 +
         80 * (2 * exp 1) ^ 6 * (Fintype.card κ : ℝ) ^ 2 * γ ^ 4 / s ^ 6)) *
         ((Fintype.card κ : ℝ≥0∞)⁻¹ * ∑ l : κ, edist (u l) (u' l) ^ 2) := by
-  intro Q
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   rw [lintegral_edist_sq_eq_ofReal_integral (integrable_sq_inv_sum_sub (T := univ) hγ0.le hs0
@@ -372,13 +371,21 @@ off-diagonal term given by the exchangeability of the columns. -/
 theorem integral_sq_average_colRatio_sub_eq (γ : ℝ) {S : Finset ι} {T : Finset κ} {j₁ j₂ : κ}
     (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hne : j₁ ≠ j₂) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
     (hC : ∀ x, |f x| ≤ C) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let B (a : ι → κ → ℝ) : ℝ := ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹)
-      ∂(Measure.pi fun _ : ι => weightLaw[γ])
-    ∫ a, ((#T : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) - B a) ^ 2 ∂P =
-      (#T : ℝ)⁻¹ * ∫ a, (f (colRatio[a](S, T, j₁)) - B a) ^ 2 ∂P +
-        ((#T : ℝ) - 1) / #T *
-          ∫ a, (f (colRatio[a](S, T, j₁)) - B a) * (f (colRatio[a](S, T, j₂)) - B a) ∂P := by
+    ∫ a, ((#T : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) -
+        ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+          ∂(Measure.pi fun _ : ι => weightLaw[γ])) ^ 2
+        ∂weightMatrixLaw[ι, κ, γ] =
+      (#T : ℝ)⁻¹ * ∫ a, (f (colRatio[a](S, T, j₁)) -
+          ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+            ∂(Measure.pi fun _ : ι => weightLaw[γ])) ^ 2
+          ∂weightMatrixLaw[ι, κ, γ] +
+        ((#T : ℝ) - 1) / #T * ∫ a, (f (colRatio[a](S, T, j₁)) -
+            ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+              ∂(Measure.pi fun _ : ι => weightLaw[γ])) *
+          (f (colRatio[a](S, T, j₂)) -
+            ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+              ∂(Measure.pi fun _ : ι => weightLaw[γ]))
+          ∂weightMatrixLaw[ι, κ, γ] := by
   have hU : ∀ j, Measurable fun a : ι → κ → ℝ => colRatio[a](S, T, j) := measurable_colRatio S T
   have hW : Measurable fun (a : ι → κ → ℝ) k => rowRatio[a](S, T, k) :=
     measurable_pi_iff.2 (measurable_rowRatio S T)
@@ -399,13 +406,19 @@ for the law of `(∑ j ∈ T, r j * u(j))⁻¹` with fresh weights `r`. -/
 theorem integral_sq_average_rowRatio_sub_eq (γ : ℝ) {S : Finset ι} {T : Finset κ} {i₁ i₂ : ι}
     (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hne : i₁ ≠ i₂) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
     (hC : ∀ x, |f x| ≤ C) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let B (a : ι → κ → ℝ) : ℝ := ∫ r, f ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹)
-      ∂(Measure.pi fun _ : κ => weightLaw[γ])
-    ∫ a, ((#S : ℝ)⁻¹ * ∑ i ∈ S, f (rowRatio[a](S, T, i)) - B a) ^ 2 ∂P =
-      (#S : ℝ)⁻¹ * ∫ a, (f (rowRatio[a](S, T, i₁)) - B a) ^ 2 ∂P +
-        ((#S : ℝ) - 1) / #S *
-          ∫ a, (f (rowRatio[a](S, T, i₁)) - B a) * (f (rowRatio[a](S, T, i₂)) - B a) ∂P := by
+    ∫ a, ((#S : ℝ)⁻¹ * ∑ i ∈ S, f (rowRatio[a](S, T, i)) -
+        ∫ r, f (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ ∂(Measure.pi fun _ : κ => weightLaw[γ])) ^ 2
+        ∂weightMatrixLaw[ι, κ, γ] =
+      (#S : ℝ)⁻¹ * ∫ a, (f (rowRatio[a](S, T, i₁)) -
+          ∫ r, f (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹
+            ∂(Measure.pi fun _ : κ => weightLaw[γ])) ^ 2
+          ∂weightMatrixLaw[ι, κ, γ] +
+        ((#S : ℝ) - 1) / #S * ∫ a, (f (rowRatio[a](S, T, i₁)) -
+            ∫ r, f (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹
+              ∂(Measure.pi fun _ : κ => weightLaw[γ])) *
+          (f (rowRatio[a](S, T, i₂)) -
+            ∫ r, f (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ ∂(Measure.pi fun _ : κ => weightLaw[γ]))
+          ∂weightMatrixLaw[ι, κ, γ] := by
   have hU : ∀ i, Measurable fun a : ι → κ → ℝ => rowRatio[a](S, T, i) := measurable_rowRatio S T
   have hW : Measurable fun (a : ι → κ → ℝ) j => colRatio[a](S, T, j) :=
     measurable_pi_iff.2 (measurable_colRatio S T)
@@ -431,12 +444,13 @@ private theorem integral_integral_sq_inv_one_add_sub_le_uniformCost {γ : ℝ} (
     (hnn : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ k ∈ S, 0 ≤ w₁ a k ∧ 0 ≤ w₂ a k)
     {δ : ℝ} (hδ : ∀ k ∈ S, ∫ a, (w₁ a k - w₂ a k) ^ 2 ∂weightMatrixLaw[ι, κ, γ] ≤ δ)
     (hint : ∀ k ∈ S, Integrable (fun a => (w₁ a k - w₂ a k) ^ 2) weightMatrixLaw[ι, κ, γ]) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let D (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2 ∂Q
-    Integrable D P ∧ ∫ a, D a ∂P ≤ (#S / (2 * γ) + (#S / γ) ^ 2) * δ := by
-  intro P Q D
+    Integrable (fun a => ∫ c, ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2
+        ∂(Measure.pi fun _ : ι => weightLaw[γ])) weightMatrixLaw[ι, κ, γ] ∧
+      ∫ a, ∫ c, ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2
+        ∂(Measure.pi fun _ : ι => weightLaw[γ]) ∂weightMatrixLaw[ι, κ, γ] ≤
+        (#S / (2 * γ) + (#S / γ) ^ 2) * δ := by
+  let P := weightMatrixLaw[ι, κ, γ]
+  let Q := Measure.pi fun _ : ι => weightLaw[γ]
   let G : (ι → κ → ℝ) → (ι → ℝ) → ℝ := fun a c =>
     ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2
   have hG : Measurable (Function.uncurry G) := by fun_prop
@@ -494,11 +508,11 @@ private theorem integral_sq_colRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (
     {S : Finset ι} {T : Finset κ}
     (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
     {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂) :
-    let T₂ := (T.erase j₁).erase j₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, (colRatio[a](S, T, j₁) - (1 + ∑ k ∈ S, a k j₁ * rowRatio[a](S, T₂, k))⁻¹) ^ 2
-        ∂weightMatrixLaw[ι, κ, γ] ≤ (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s) := by
-  intro T₂ Cw
+    ∫ a, (colRatio[a](S, T, j₁) -
+        (1 + ∑ k ∈ S, a k j₁ * rowRatio[a](S, (T.erase j₁).erase j₂, k))⁻¹) ^ 2
+          ∂weightMatrixLaw[ι, κ, γ] ≤
+      (#S / (2 * γ) + (#S / γ) ^ 2) * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) := by
+  set T₂ := (T.erase j₁).erase j₂
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   obtain ⟨hT₂, hST₂⟩ := card_le_card_erase_erase (by linarith) hs hj₁ hj₂ hj
   have hST₁ : #S ≤ #(T.erase j₁) := hST₂.trans (card_le_card (erase_subset _ _))
@@ -546,14 +560,13 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
     (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
     {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂)
     {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let T₂ := (T.erase j₁).erase j₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q) -
-          (∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T₂, k))⁻¹) ∂Q)) ^ 2 ∂P ≤
-      (K : ℝ) ^ 2 * (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q T₂ Cw
+    ∫ a, (∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+      ∂(Measure.pi fun _ : ι => weightLaw[γ]) -
+        ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, (T.erase j₁).erase j₂, k))⁻¹
+          ∂(Measure.pi fun _ : ι => weightLaw[γ])) ^ 2 ∂weightMatrixLaw[ι, κ, γ] ≤
+      (K : ℝ) ^ 2 * (4 * (#S / (2 * γ) + (#S / γ) ^ 2) *
+        ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
+  set T₂ := (T.erase j₁).erase j₂
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   obtain ⟨-, hST₂⟩ := card_le_card_erase_erase (by linarith) hs hj₁ hj₂ hj
   have hST : #S ≤ #T := hST₂.trans (card_le_card ((erase_subset _ _).trans (erase_subset _ _)))
@@ -582,15 +595,17 @@ theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     (hs : s + 2 ≤ ((T.card - 2) - (S.card - 1) : ℕ)) (hγs : 24 * γ ≤ s)
     {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂)
     {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    |∫ a, (f (colRatio[a](S, T, j₁)) - B a) * (f (colRatio[a](S, T, j₂)) - B a) ∂P| ≤
-      (2 * K + 2 * K) *
-        Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q B Cw
+    |∫ a, (f (colRatio[a](S, T, j₁)) -
+          ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+            ∂(Measure.pi fun _ : ι => weightLaw[γ])) *
+        (f (colRatio[a](S, T, j₂)) -
+          ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+            ∂(Measure.pi fun _ : ι => weightLaw[γ]))
+        ∂weightMatrixLaw[ι, κ, γ]| ≤
+      (2 * K + 2 * K) * Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) *
+        ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
+  let Q := Measure.pi fun _ : ι => weightLaw[γ]
+  let Cw : ℝ := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   set T₂ := (T.erase j₁).erase j₂ with hT₂
   let F (w c : ι → ℝ) : ℝ := (1 + ∑ k ∈ S, c k * w k)⁻¹
@@ -629,18 +644,15 @@ theorem integral_sq_empirical_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤
     {S : Finset ι} {T : Finset κ} (hT2 : 2 ≤ T.card)
     (hs : s + 2 ≤ ((T.card - 2) - (S.card - 1) : ℕ)) (hγs : 24 * γ ≤ s)
     {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((T.card : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) - B a) ^ 2 ∂P ≤
-      (T.card : ℝ)⁻¹ +
-        (2 * K + 2 * K) * Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q B Cw
+    ∫ a, ((T.card : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) -
+        ∫ c, f (1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹
+          ∂(Measure.pi fun _ : ι => weightLaw[γ])) ^ 2
+        ∂weightMatrixLaw[ι, κ, γ] ≤
+      (T.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) *
+        ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
   obtain ⟨j₁, hj₁, j₂, hj₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < T.card)
   exact le_inv_add_of_average_eq (by exact_mod_cast (by omega : 1 ≤ T.card))
-    (integral_sq_sub_integral_le_one P Q hf01 _ _)
+    (integral_sq_sub_integral_le_one _ _ hf01 _ _)
     (abs_integral_mul_sub_bar_u_le_uniformCost hγ hs hγs hj₁ hj₂ hne hfK hf01)
     (integral_sq_average_colRatio_sub_eq γ hj₁ hj₂ hne hfK.continuous.measurable (C := 1)
       fun x => by rw [abs_of_nonneg (hf01 x).1]; exact (hf01 x).2)
@@ -731,11 +743,13 @@ private theorem integral_sq_inv_sum_colRatio_sub_erase_erase_le_uniformCost {γ 
     {S : Finset ι} {T : Finset κ} (hST : #S ≤ #T) (hs : s + 2 ≤ (#T - #S : ℕ)) (hγs : 24 * γ ≤ s)
     {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂) {a : ι → κ → ℝ}
     (ha : ∀ x y, exp (-γ) ≤ a x y) :
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let D (r : κ → ℝ) : ℝ := ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ -
-      (∑ j ∈ T, r j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
-    Integrable D Q ∧
-      ∫ r, D r ∂Q ≤ 4 * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) := by
+    Integrable (fun r : κ → ℝ => ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ -
+      (∑ j ∈ T, r j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2)
+        (Measure.pi fun _ : κ => weightLaw[γ]) ∧
+      ∫ r, ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ -
+          (∑ j ∈ T, r j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
+          ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤ 4 *
+            ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) := by
   have hγ0 : 0 ≤ γ := by linarith
   have hs0 : 0 < s := by linarith
   have hcard : ∀ {C : Finset ι}, C ⊆ S → #C ≤ #T ∧ s + 2 ≤ (#T - #C : ℕ) := fun hC =>
@@ -768,14 +782,14 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
     (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
     {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂)
     {g : ℝ → ℝ} {K : NNReal} (hgK : LipschitzWith K g) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let S₂ := (S.erase i₁).erase i₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q) -
-          (∫ r, g ((∑ j ∈ T, r j * colRatio[a](S₂, T, j))⁻¹) ∂Q)) ^ 2 ∂P ≤
-      (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
-  intro P Q S₂ Cw
+    ∫ a, (∫ r, g (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ ∂(Measure.pi fun _ : κ => weightLaw[γ]) -
+        ∫ r, g (∑ j ∈ T, r j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹
+          ∂(Measure.pi fun _ : κ => weightLaw[γ])) ^ 2 ∂weightMatrixLaw[ι, κ, γ] ≤
+      (K : ℝ) ^ 2 * (4 * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
+  let P := weightMatrixLaw[ι, κ, γ]
+  let Q := Measure.pi fun _ : κ => weightLaw[γ]
+  let S₂ := (S.erase i₁).erase i₂
+  let Cw : ℝ := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
   have hγ0 : 0 ≤ γ := by linarith
   have hST : S.card ≤ T.card := by
     by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
@@ -801,19 +815,22 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
 private theorem integral_sq_rowRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     {S : Finset ι} {T : Finset κ} (hST : #S ≤ #T) (hs : s + 2 ≤ (#T - #S : ℕ)) (hγs : 24 * γ ≤ s)
     {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let D (a : ι → κ → ℝ) : ℝ := (rowRatio[a](S, T, i₁) -
-      (∑ j ∈ T, a i₁ j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
-    Integrable D P ∧ ∫ a, D a ∂P ≤ (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
-  intro P D
+    Integrable (fun a => (rowRatio[a](S, T, i₁) -
+        (∑ j ∈ T, a i₁ j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2)
+          weightMatrixLaw[ι, κ, γ] ∧
+      ∫ a, (rowRatio[a](S, T, i₁) -
+          (∑ j ∈ T, a i₁ j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
+            ∂weightMatrixLaw[ι, κ, γ] ≤
+        (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
   have hγ0 : 0 ≤ γ := by linarith
   have hST₂ : #(S.erase i₂) ≤ #T := (card_le_card (erase_subset _ _)).trans hST
   have hi₁' : i₁ ∈ S.erase i₂ := mem_erase.2 ⟨hi, hi₁⟩
-  have heq : (fun a => (rowRatio[a](S, T, i₁) - rowRatio[a](S.erase i₂, T, i₁)) ^ 2) =ᵐ[P] D := by
+  have heq : (fun a => (rowRatio[a](S, T, i₁) - rowRatio[a](S.erase i₂, T, i₁)) ^ 2)
+      =ᵐ[weightMatrixLaw[ι, κ, γ]] fun a => (rowRatio[a](S, T, i₁) -
+        (∑ j ∈ T, a i₁ j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2 := by
     filter_upwards [ae_forall_forall_pos_weightMatrixLaw hγ0] with a ha
     have hZ : Z[a]((S.erase i₂).erase i₁, T) ≠ 0 := (embeddingSum_pos (fun x _ y _ => ha x y)
       ((card_le_card (erase_subset _ _)).trans hST₂)).ne'
-    dsimp only [D]
     rw [embeddingSum_erase_row_div_eq_inv _ hi₁' hZ, erase_right_comm]
   refine ⟨(integrable_sq_sub_rowRatio_uniformCost hγ0 hi₁ hi₁' hST hST₂).congr heq, ?_⟩
   rw [← integral_congr_ae heq]
@@ -837,15 +854,17 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂)
     {b : ℝ} {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f)
     (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let g : ℝ → ℝ := fun x => f (min x b)
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    |∫ a, (g (rowRatio[a](S, T, i₁)) - B a) * (g (rowRatio[a](S, T, i₂)) - B a) ∂P| ≤
-      (2 * K + 2 * K) * Real.sqrt (4 * (Cw / s)) := by
-  intro P Q g B Cw
+    |∫ a, (f (min (rowRatio[a](S, T, i₁)) b) -
+          ∫ r, f (min (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ b)
+            ∂(Measure.pi fun _ : κ => weightLaw[γ])) *
+        (f (min (rowRatio[a](S, T, i₂)) b) -
+          ∫ r, f (min (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ b)
+            ∂(Measure.pi fun _ : κ => weightLaw[γ]))
+        ∂weightMatrixLaw[ι, κ, γ]| ≤
+      (2 * K + 2 * K) * Real.sqrt (4 * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
+  let Q := Measure.pi fun _ : κ => weightLaw[γ]
+  let g (x : ℝ) : ℝ := f (min x b)
+  let Cw : ℝ := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
   have hST : S.card ≤ T.card := by
     by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
   have hgK : LipschitzWith K g := lipschitzWith_comp_min hfK b
@@ -885,23 +904,19 @@ theorem integral_sq_empirical_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤
     {S : Finset ι} {T : Finset κ} (hS2 : 2 ≤ S.card)
     (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
     {b : ℝ} {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let g : ℝ → ℝ := fun x => f (min x b)
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((S.card : ℝ)⁻¹ * ∑ i ∈ S, g (rowRatio[a](S, T, i)) - B a) ^ 2 ∂P ≤
-      (S.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (4 * (Cw / s)) := by
-  intro P Q g B Cw
+    ∫ a, ((S.card : ℝ)⁻¹ * ∑ i ∈ S, f (min (rowRatio[a](S, T, i)) b) -
+        ∫ r, f (min (∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ b)
+          ∂(Measure.pi fun _ : κ => weightLaw[γ])) ^ 2
+        ∂weightMatrixLaw[ι, κ, γ] ≤
+      (S.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (4 *
+        ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s)) := by
   obtain ⟨i₁, hi₁, i₂, hi₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < S.card)
-  have hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1 := fun x => hf01 (min x b)
+  have havg := integral_sq_average_rowRatio_sub_eq (T := T) (f := fun x => f (min x b)) γ hi₁ hi₂
+    hne (lipschitzWith_comp_min hfK b).continuous.measurable (C := 1)
+    fun x => by rw [abs_of_nonneg (hf01 _).1]; exact (hf01 _).2
   exact le_inv_add_of_average_eq (by exact_mod_cast (by omega : 1 ≤ S.card))
-    (integral_sq_sub_integral_le_one P Q hg01 _ _)
-    (abs_integral_mul_sub_bar_w_le_uniformCost hγ hs hγs hi₁ hi₂ hne hfK hf01)
-    (integral_sq_average_rowRatio_sub_eq γ hi₁ hi₂ hne
-      (lipschitzWith_comp_min hfK b).continuous.measurable (C := 1)
-      fun x => by rw [abs_of_nonneg (hg01 x).1]; exact (hg01 x).2)
+    (integral_sq_sub_integral_le_one _ _ (f := fun x => f (min x b)) (fun _ => hf01 _) _ _)
+    (abs_integral_mul_sub_bar_w_le_uniformCost hγ hs hγs hi₁ hi₂ hne hfK hf01) havg
 
 end Lemma754Row
 

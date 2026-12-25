@@ -126,7 +126,9 @@ theorem mul_abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_mul_le
   rw [integral_prod _ hHI, integral_prod _ hGI] at hdomAvg
   simpa only [H, G, integral_const_mul, abs_mul, abs_of_nonneg hs] using hdomAvg
 
-private theorem mul_abs_mul_sum_sum_le_of_mul_abs_le
+/-- A double sum with coefficients `c` and a nonnegative factor `z` is at most the sum of the
+absolute coefficients times a common bound of the terms. The weight `s` is carried along. -/
+theorem mul_abs_mul_sum_sum_le_of_mul_abs_le
     {L L' : Type*} [Fintype L] [Fintype L'] (c f : L → L' → ℝ) {s B z : ℝ}
     (hs : 0 ≤ s) (hz : 0 ≤ z) (h : ∀ i j, s * |f i j| ≤ B) :
     s * |z * ∑ i, ∑ j, c i j * f i j| ≤
@@ -145,7 +147,7 @@ private theorem mul_abs_mul_sum_sum_le_of_mul_abs_le
         mul_le_mul_of_nonneg_left (h i j) (abs_nonneg _)
 
 /-- Half the sum of the absolute coefficients is `r (2 r + 1)` for `r` original replicas. -/
-private theorem half_mul_sum_sum_abs_replicaPairCoeff (L : Type*) [Fintype L] :
+theorem half_mul_sum_sum_abs_replicaPairCoeff (L : Type*) [Fintype L] :
     (1 / 2 : ℝ) * (∑ a : Option (Option L), ∑ b, |replicaPairCoeff L a b|) =
       (Fintype.card L : ℝ) * (2 * (Fintype.card L : ℝ) + 1) := by
   rw [sum_sum_abs_replicaPairCoeff]
@@ -218,26 +220,20 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
     simpa only [iteratedDeriv_one] using (hWd₀ y).hasDerivAt.log (hW y).ne'
   have hinj (L : Type u) : Function.Injective fun i : L => (some (some i) : Option (Option L)) :=
     (Option.some_injective (Option L)).comp (Option.some_injective L)
-  have hc {q : Prop} [Decidable q] : |if q then c ^ 2 else 0| ≤ c ^ 2 := by
-    split <;> simp [sq_nonneg]
-  have hGm (a b : Option (Option R)) (i j : Option (Option (Option (Option R)))) :=
-    measurable_comp_mul_dotProduct_sub hXm (measurable_comp_mul_dotProduct_sub hXm hf
-      (fun i => some (some i)) a b (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0))
-      (fun i => some (some i)) i j (Y ⬝ᵥ Y + if i = j then c ^ 2 else 0)
-  have hGb (a b : Option (Option R)) (i j : Option (Option (Option (Option R)))) :=
-    abs_comp_mul_dotProduct_sub_le (Y := Y) hXb (abs_comp_mul_dotProduct_sub_le (Y := Y) hXb hfb
-      (hinj R) (hc (q := a = b)) a b) (hinj (Option (Option R))) (hc (q := i = j)) i j
   have hTerm (a b : Option (Option R)) (i j : Option (Option (Option (Option R))))
       (e : Option (Option (Option (Option R))) → ℕ) (he : ∑ k, e k ≤ n + 2 + 2) :
       s * |J[fun σ => f ((σ ∘ some ∘ some) ∘ some ∘ some) * C[a, b, σ ∘ some ∘ some] *
         C[i, j, σ], e, v₀]| ≤ B_mark * B_cov := by
+    obtain ⟨hGm, _, _, hGb⟩ := measurable_and_exists_abs_comp_mul_dotProduct_sub_mul_le hXm hXb hf
+      hfb (hinj R) (hinj (Option (Option R))) a b i j (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0)
+      (Y ⬝ᵥ Y + if i = j then c ^ 2 else 0)
     refine (mul_abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_mul_le μ P₀ X Y c hκ hB₀
       hmom hE₀m hE₀_conf hE₀_low hXm hXb (fun y => (hlogW y).differentiableAt)
       (fun y => Real.log_nonpos (hW y).le (hW₁ y))
       (fun y => (congrArg abs (hlogW y).deriv).trans_le (hQb 1 (by omega) y))
-      (Ioo_subset_Icc_self hv₀) ((hGm a b i j).comp (measurable_pi_iff.2 fun k =>
+      (Ioo_subset_Icc_self hv₀) (hGm.comp (measurable_pi_iff.2 fun k =>
         measurable_fst.comp (measurable_pi_apply k)))
-      (abs_comp_le_prod_of_injective (hGb a b i j) norm_fst_le Function.injective_id)
+      (abs_comp_le_prod_of_injective hGb norm_fst_le Function.injective_id)
       (measurable_prod_iteratedDeriv_div_sqrt X Y c hXm hWd₀.continuous e v₀) hs
       fun w σ => ?_).trans
       (mul_le_mul_of_nonneg_left (le_of_eq_of_le ?_ (hcov a b i j)) hB_mark)

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Gradient flow: displacement-integral bound and continuous-induction bootstrap
@@ -282,19 +283,10 @@ theorem displacement_integral_bound
   have hintbound : ∫ t in (0:ℝ)..T,
       (m : ℝ)⁻¹ * M * (r₀ * Real.exp (-(lambda_min / (m : ℝ)) * t)) ≤
       (M * r₀) / lambda_min := by
-    rw [show (fun t : ℝ => (m : ℝ)⁻¹ * M * (r₀ * Real.exp (-(lambda_min / (m : ℝ)) * t))) =
-        (fun t : ℝ => ((m : ℝ)⁻¹ * M * r₀) * Real.exp (-(lambda_min / (m : ℝ)) * t)) from
-        funext fun t => by ring]
-    rw [intervalIntegral.integral_const_mul]
-    have hc : 0 < lambda_min / (m : ℝ) := by positivity
-    have hbound := integral_exp_neg_le (lambda_min / (m : ℝ)) T hc
-    have hcoeff_nn : 0 ≤ (m : ℝ)⁻¹ * M * r₀ := by positivity
-    calc
-      ((m : ℝ)⁻¹ * M * r₀) * ∫ t in (0:ℝ)..T, Real.exp (-(lambda_min / (m : ℝ)) * t) ≤
-          ((m : ℝ)⁻¹ * M * r₀) * (lambda_min / (m : ℝ))⁻¹ :=
-        mul_le_mul_of_nonneg_left hbound hcoeff_nn
-      _ = (M * r₀) / lambda_min := by
-        field_simp
+    simp only [← mul_assoc, neg_mul, intervalIntegral.integral_const_mul]
+    refine (mul_le_mul_of_nonneg_left (TauCeti.integral_exp_neg_mul_le
+      (show 0 < lambda_min / (m : ℝ) by positivity) T) (by positivity)).trans_eq ?_
+    field_simp
   calc
     ‖θ_traj T - θ₀‖ ≤ ∫ t in (0:ℝ)..T,
         (m : ℝ)⁻¹ * M * (r₀ * Real.exp (-(lambda_min / (m : ℝ)) * t)) := hmain

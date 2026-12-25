@@ -6,8 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The fundamental theorem of calculus for an averaged family
@@ -50,13 +49,9 @@ theorem hasDerivAt_integral_of_norm_deriv_le {K : ℝ} {s : Set ℝ} {t : ℝ} (
     (hdiff : ∀ᵐ p ∂P, ∀ r ∈ s, DifferentiableAt ℝ (Φ p) r)
     (hK : ∀ᵐ p ∂P, ∀ r ∈ s, ‖deriv (Φ p) r‖ ≤ K) :
     HasDerivAt (fun r => ∫ p, Φ p r ∂P) (∫ p, deriv (Φ p) t ∂P) t :=
-  (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P) (F := fun r p => Φ p r)
-    (F' := fun r p => deriv (Φ p) r) (x₀ := t) (s := s) hs
-    (Eventually.of_forall hmeas) hint
-    (aestronglyMeasurable_of_hasDerivAt_param
-      (hdiff.mono fun _ hp => (hp t (mem_of_mem_nhds hs)).hasDerivAt) hmeas)
-    (bound := fun _ => K) (hK.mono fun _ hp r hr => hp r hr) (integrable_const _)
-    (hdiff.mono fun _ hp r hr => (hp r hr).hasDerivAt)).2
+  hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (F := fun r p => Φ p r)
+    (F' := fun r p => deriv (Φ p) r) hs (.of_forall hmeas) hint hK (integrable_const K)
+    (hdiff.mono fun _ hp r hr => (hp r hr).hasDerivAt)
 
 /-- **Differentiation under the integral with a uniform derivative bound.** If every `Φ p` is
 differentiable on the open interval `(0, 1)`, `deriv (Φ p)` is bounded by `K` there, and each

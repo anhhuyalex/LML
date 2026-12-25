@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -177,7 +178,7 @@ theorem balancedFlow_unique
     (hwc : ContinuousOn w (Ici 0))
     (hw : ∀ t > 0, HasDerivAt w (-(‖w t‖ ^ n • gradient f (‖w t‖ ^ n • w t))) t)
     (h0 : z 0 = w 0) : EqOn z w (Ici 0) :=
-  forwardFlow_unique (fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
-    (exists_balancedField_sub_le hg n) hzc hz hwc hw h0
+  forwardFlow_unique (V := fun x => -(‖x‖ ^ n • gradient f (‖x‖ ^ n • x)))
+    (locallyLipschitz_of_lipschitz_on_ball (exists_balancedField_sub_le hg n)) hzc hz hwc hw h0
 
 end NeuralNetwork

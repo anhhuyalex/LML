@@ -353,8 +353,7 @@ re-exported by this module.
     $$\mathbb{E}_{(h^\alpha, h^\beta)}\left[ \varphi'(h^\alpha) \varphi'(h^\beta) \right] =
       \mathbb{P}\left( h^\alpha > 0, h^\beta > 0 \right) =
       \frac{1}{4} + \frac{1}{2\pi} \arcsin(\rho)$$
-    formalized by `NTK.expected_reluIndicator_mul_reluIndicator_bivariate` and
-    `NTK.expected_reluDeriv_mul_reluDeriv_bivariate`.
+    formalized by `NTK.expected_reluIndicator_mul_reluIndicator_bivariate`.
   * The expected product of ReLU activations (the 0-th order / NNGP kernel) is:
     $$\mathbb{E}_{(h^\alpha, h^\beta)}\left[ \varphi(h^\alpha) \varphi(h^\beta) \right] =
       \frac{\sqrt{\Phi^{\alpha \alpha} \Phi^{\beta \beta}}}{2\pi}
@@ -535,8 +534,6 @@ re-exported by this module.
     arcsine forms.
   * `NTK.expected_reluIndicator_mul_reluIndicator_bivariate` : Proposition 2.5 derivative kernel
     $\frac{1}{4} + \frac{1}{2\pi}\arcsin(\rho)$.
-  * `NTK.expected_reluDeriv_mul_reluDeriv_bivariate` : derivative kernel stated with weak-derivative
-    notation `threshold`.
   * `NTK.expected_relu_mul_relu_bivariate` : Proposition 2.5 0-th order / NNGP kernel
     $\frac{\sqrt{\Phi^{\alpha\alpha}\Phi^{\beta\beta}}}{2\pi}(\sqrt{1-\rho^2} +
       \rho(\frac{\pi}{2}+\arcsin(\rho)))$.

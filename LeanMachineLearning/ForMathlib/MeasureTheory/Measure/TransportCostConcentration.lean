@@ -118,8 +118,10 @@ private lemma sum_range_max_zero_one_sub_abs {n : ℕ} {t : ℝ} (ht0 : 0 ≤ t)
       show t - (i : ℝ) = t + 1 - ((i + 1 : ℕ) : ℝ) by push_cast; ring]
   rw [Finset.sum_congr rfl fun i _ => hstep i, Finset.sum_range_sub']
   push_cast
-  rw [max_eq_right (by linarith : 0 ≤ t + 1 - 0), min_eq_left (by linarith : 1 ≤ t + 1 - 0),
-    max_eq_left (by linarith), min_eq_right zero_le_one, sub_zero]
+  have h1 : min 1 (max 0 (t + 1 - 0)) = 1 := min_eq_left (le_max_of_le_right (by linarith))
+  have h2 : min 1 (max 0 (t + 1 - (n + 1))) = 0 := by
+    rw [max_eq_left (by linarith), min_eq_right zero_le_one]
+  rw [h1, h2, sub_zero]
 
 /-- On `[a, b]`, the `n + 1` tent functions form a partition of unity. -/
 theorem sum_tentFunction_eq_one {a b : ℝ} {n : ℕ} (hab : a < b) (hn : 0 < n) {x : ℝ}
@@ -420,9 +422,11 @@ private lemma tendsto_lintegral_const_mul_const_add_const_mul_sum {κ : Type*} [
   have heq : ∀ N, ∫⁻ ω, c * (d + c * ∑ i, h i N ω) ∂P N = c * (d + c * ∑ i, ∫⁻ ω, h i N ω ∂P N) :=
     fun N => by
       have hs := Finset.measurable_sum Finset.univ fun i _ => hm i N
-      rw [lintegral_const_mul _ ((hs.const_mul c).const_add d),
-        lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-        lintegral_const_mul _ hs, lintegral_finsetSum _ fun i _ => hm i N]
+      calc _ = c * ∫⁻ ω, (d + c * ∑ i, h i N ω) ∂P N :=
+            lintegral_const_mul _ ((hs.const_mul c).const_add d)
+        _ = c * (d + ∫⁻ ω, c * ∑ i, h i N ω ∂P N) := by
+            rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+        _ = _ := by rw [lintegral_const_mul _ hs, lintegral_finsetSum _ fun i _ => hm i N]
   simp_rw [heq]
   have hs : Tendsto (fun N => ∑ i, ∫⁻ ω, h i N ω ∂P N) atTop (𝓝 0) := by
     simpa using tendsto_finsetSum Finset.univ fun i _ => hlim i
@@ -507,45 +511,45 @@ end TentPartition
 
 section PermutationCoupling
 
+variable {Ω ι α β γ : Type*} [MeasurableSpace Ω] [Fintype ι] [MeasurableSpace α]
+  [EMetricSpace β] [MeasurableSpace β] [OpensMeasurableSpace β] [SecondCountableTopology β]
+  [PseudoEMetricSpace γ] [MeasurableSpace γ] [OpensMeasurableSpace γ] [SecondCountableTopology γ]
+
+omit [EMetricSpace β] [OpensMeasurableSpace β] [SecondCountableTopology β] in
 /-- Given a measurable choice of permutation `τ : Ω → Equiv.Perm ι` (with the discrete σ-algebra),
 coupling `F (a ∘ τ ω') x` with `F a (X ω')` under `P ⊗ ρ^ι` bounds
 `Δ(L_a(F(a, x)), L_{ω',a}(F(a, X ω')))` by
 `∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω')⁻¹)) (F a (X ω')) ^ 2 ∂ρ^ι ∂P`. -/
 private theorem transportCost_edist_sq_map_le_of_perm_choice
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
-    (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
-    (X : Ω → ι → ℝ) (hX : Measurable X)
-    (F : (ι → ℝ) → (ι → ℝ) → ℝ) (hF : Measurable (Function.uncurry F))
-    (hperm : ∀ (τ : Equiv.Perm ι) (a x : ι → ℝ), F (a ∘ τ) x = F a (x ∘ τ.symm))
-    (x : ι → ℝ) (τ : Ω → Equiv.Perm ι)
+    (ρ : Measure α) [IsProbabilityMeasure ρ]
+    (X : Ω → ι → β) (hX : Measurable X)
+    (F : (ι → α) → (ι → β) → γ) (hF : Measurable (Function.uncurry F))
+    (hperm : ∀ (τ : Equiv.Perm ι) (a : ι → α) (x : ι → β), F (a ∘ τ) x = F a (x ∘ τ.symm))
+    (x : ι → β) (τ : Ω → Equiv.Perm ι)
     (hτ : ∀ σ : Equiv.Perm ι, MeasurableSet {ω' | τ ω' = σ}) :
-    let Q := Measure.pi fun _ : ι => ρ
-    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map (fun a => F a x)) ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
-      ∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P := by
-  classical
-  intro Q
-  have hmp_perm : ∀ (σ : Equiv.Perm ι), MeasurePreserving (fun a : ι → ℝ => a ∘ σ) Q Q := by
+    transportCost (fun z : γ × γ => edist z.1 z.2 ^ 2)
+        ((Measure.pi fun _ : ι => ρ).map fun a => F a x)
+        ((P.prod (Measure.pi fun _ : ι => ρ)).map fun p => F p.2 (X p.1)) ≤
+      ∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω').symm)) (F a (X ω')) ^ 2
+        ∂(Measure.pi fun _ : ι => ρ) ∂P := by
+  set Q := Measure.pi fun _ : ι => ρ
+  have hmp_perm : ∀ (σ : Equiv.Perm ι), MeasurePreserving (fun a : ι → α => a ∘ σ) Q Q := by
     intro σ
     obtain ⟨c, hc, hmp⟩ := exists_measurePreserving_comp_perm_pi (ι := ι) ρ σ
-    have heq : (fun a : ι → ℝ => c a) = fun a => a ∘ σ := funext fun a => funext fun k => hc a k
+    have heq : (fun a : ι → α => c a) = fun a => a ∘ σ := funext fun a => funext fun k => hc a k
     exact heq ▸ hmp
-  let U : Ω × (ι → ℝ) → ℝ := fun p => F (p.2 ∘ τ p.1) x
-  let V : Ω × (ι → ℝ) → ℝ := fun p => F p.2 (X p.1)
-  have hcomp_meas : Measurable (fun p : Ω × (ι → ℝ) => p.2 ∘ τ p.1) := by
-    refine measurable_pi_iff.2 fun k => ?_
-    have hfun : (fun p : Ω × (ι → ℝ) => (p.2 ∘ τ p.1) k) =
-        fun p => ∑ σ : Equiv.Perm ι, if τ p.1 = σ then p.2 (σ k) else 0 := by
-      ext p
-      simp
-    rw [hfun]
-    refine Finset.measurable_sum _ fun σ _ => ?_
-    exact Measurable.ite (measurable_fst (hτ σ))
-      ((measurable_pi_apply (σ k)).comp measurable_snd) measurable_const
+  let U : Ω × (ι → α) → γ := fun p => F (p.2 ∘ τ p.1) x
+  let V : Ω × (ι → α) → γ := fun p => F p.2 (X p.1)
+  have hcomp_meas : Measurable (fun p : Ω × (ι → α) => p.2 ∘ τ p.1) := by
+    let _ : MeasurableSpace (Equiv.Perm ι) := ⊤
+    have h : Measurable fun q : Equiv.Perm ι × (ι → α) => q.2 ∘ q.1 :=
+      measurable_from_prod_countable_right fun σ =>
+        measurable_pi_iff.2 fun k => measurable_pi_apply (σ k)
+    exact h.comp (((measurable_to_countable' hτ).comp measurable_fst).prodMk measurable_snd)
   have hU_meas : Measurable U := hF.comp (hcomp_meas.prodMk measurable_const)
   have hV_meas : Measurable V := hF.comp (measurable_snd.prodMk (hX.comp measurable_fst))
-  have hF_x : Measurable (fun a : ι → ℝ => F a x) :=
+  have hF_x : Measurable (fun a : ι → α => F a x) :=
     hF.comp (measurable_id.prodMk measurable_const)
   have hU_law : (P.prod Q).map U = Q.map (fun a => F a x) := by
     ext s hs
@@ -553,12 +557,12 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
     have hsec : ∀ ω', Q (Prod.mk ω' ⁻¹' (U ⁻¹' s)) = Q ((fun a => F a x) ⁻¹' s) := by
       intro ω'
       have hpre : Prod.mk ω' ⁻¹' (U ⁻¹' s) =
-          (fun a : ι → ℝ => a ∘ τ ω') ⁻¹' ((fun a => F a x) ⁻¹' s) := rfl
+          (fun a : ι → α => a ∘ τ ω') ⁻¹' ((fun a => F a x) ⁻¹' s) := rfl
       rw [hpre]
       exact (hmp_perm (τ ω')).measure_preimage (hF_x hs).nullMeasurableSet
     simp_rw [hsec]
     rw [lintegral_const, measure_univ, mul_one]
-  have hpair_meas : Measurable (fun p : Ω × (ι → ℝ) => edist (U p) (V p) ^ 2) :=
+  have hpair_meas : Measurable (fun p : Ω × (ι → α) => edist (U p) (V p) ^ 2) :=
     (measurable_edist.comp (hU_meas.prodMk hV_meas)).pow_const 2
   refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P.prod Q) (X := U) (Y := V)
     ⟨hU_meas.aemeasurable, hU_law⟩ ⟨hV_meas.aemeasurable, rfl⟩
@@ -569,12 +573,11 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
 
 /-- Existence of a measurable optimal permutation matching two empirical measures: the first
 minimizer `argmin` of the matching cost over `Equiv.Perm ι` (`measurable_argmin`). -/
-private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
+private theorem exists_measurable_argmin_perm (X : Ω → ι → β) (hX : Measurable X) :
     ∃ τ : Ω → Ω → Equiv.Perm ι,
       (∀ ω σ, MeasurableSet {ω' | τ ω ω' = σ}) ∧
       ∀ ω ω', (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (X ω k) (X ω' (τ ω ω' k)) ^ 2 =
-        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
           (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) := by
   classical
   let _ : MeasurableSpace (Equiv.Perm ι) := ⊤
@@ -587,7 +590,6 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
   refine ⟨fun ω ω' => argmin (cost ω ω'), fun ω σ =>
     show MeasurableSet ((argmin ∘ cost ω) ⁻¹' {σ}) from measurable_argmin.comp (hcost ω) trivial,
     fun ω ω' => ?_⟩
-  change cost ω ω' (argmin (cost ω ω')) = _
   rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2)]
   exact le_antisymm (le_iInf fun σ => (argmin_spec (cost ω ω')).trans_le (Function.min_le _ σ))
     (iInf_le _ _)
@@ -599,50 +601,48 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
 Because the right-hand side is measurable in `ω`, this allows adding bounds in `lintegral` without
 proving measurability of `ω ↦ Δ(μ̄ ω, μ')`. -/
 theorem ae_transportCost_edist_sq_map_le_of_perm_invariant
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
-    (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
-    (X : Ω → ι → ℝ) (hX : Measurable X)
-    (F : (ι → ℝ) → (ι → ℝ) → ℝ) (hF : Measurable (Function.uncurry F))
-    (hperm : ∀ (τ : Equiv.Perm ι) (a x : ι → ℝ), F (a ∘ τ) x = F a (x ∘ τ.symm))
-    {A : Set (ι → ℝ)} (hAperm : ∀ (τ : Equiv.Perm ι) {x : ι → ℝ}, x ∈ A → x ∘ τ ∈ A)
+    (ρ : Measure α) [IsProbabilityMeasure ρ]
+    (X : Ω → ι → β) (hX : Measurable X)
+    (F : (ι → α) → (ι → β) → γ) (hF : Measurable (Function.uncurry F))
+    (hperm : ∀ (τ : Equiv.Perm ι) (a : ι → α) (x : ι → β), F (a ∘ τ) x = F a (x ∘ τ.symm))
+    {A : Set (ι → β)} (hAperm : ∀ (τ : Equiv.Perm ι) {x : ι → β}, x ∈ A → x ∘ τ ∈ A)
     (hXA : ∀ᵐ ω ∂P, X ω ∈ A)
     {C : ℝ≥0∞}
     (hC : ∀ x ∈ A, ∀ y ∈ A,
       ∫⁻ a, edist (F a x) (F a y) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
         C * ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y k) ^ 2)) :
-    let Q := Measure.pi fun _ : ι => ρ
-    ∀ᵐ ω ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map (fun a => F a (X ω)))
-        ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
-      C * ∫⁻ ω', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+    ∀ᵐ ω ∂P, transportCost (fun z : γ × γ => edist z.1 z.2 ^ 2)
+        ((Measure.pi fun _ : ι => ρ).map fun a => F a (X ω))
+        ((P.prod (Measure.pi fun _ : ι => ρ)).map fun p => F p.2 (X p.1)) ≤
+      C * ∫⁻ ω', transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
         (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) ∂P := by
-  intro Q
+  set Q := Measure.pi fun _ : ι => ρ
   obtain ⟨τ, hτ_meas, hτ_opt⟩ := exists_measurable_argmin_perm X hX
   filter_upwards [hXA] with ω hω
   have hinner : ∀ᵐ ω' ∂P, ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ≤
-      C * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      C * transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
         (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) := by
     filter_upwards [hXA] with ω' hω'
     refine (hC (X ω ∘ (τ ω ω').symm) (hAperm (τ ω ω').symm hω) (X ω') hω').trans_eq ?_
     rw [← hτ_opt ω ω']
     congr 2
     exact Fintype.sum_equiv (τ ω ω').symm _ _ fun k => by simp
-  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
       (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) :=
     measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) hX hX
   have hpt := transportCost_edist_sq_map_le_of_perm_choice P ρ X hX F hF hperm (X ω) (τ ω)
     (hτ_meas ω)
   calc _ ≤ ∫⁻ ω', ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P := hpt
-    _ ≤ ∫⁻ ω', C * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+    _ ≤ ∫⁻ ω', C * transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
         (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure
             (X ω')) ∂P := lintegral_mono_ae hinner
     _ = _ := lintegral_const_mul C (hΔ.comp measurable_prodMk_left :)
 
 /-- **Merged permutation coupling (Talagrand, Lemmas 7.5.7 + 7.5.8 and Lemma 7.5.12).**
-Let `X : Ω → ι → ℝ` be a measurable random family on a probability space `(Ω, P)`, and let
-`F : (ι → ℝ) → (ι → ℝ) → ℝ` be a measurable function of an independent product weight `a : ι → ℝ`
-(with law `Q = Measure.pi fun _ => ρ`) and a parameter `x : ι → ℝ` such that:
+Let `X : Ω → ι → β` be a measurable random family on a probability space `(Ω, P)`, and let
+`F : (ι → α) → (ι → β) → γ` be a measurable function of an independent product weight `a : ι → α`
+(with law `Q = Measure.pi fun _ => ρ`) and a parameter `x : ι → β` such that:
 1. For every permutation `τ : Equiv.Perm ι` and every `x`, `F (a ∘ τ) x = F a (x ∘ τ⁻¹)`.
 2. For all `x, y` in a permutation-invariant set `A` carrying `X` a.s.,
    `∫⁻ a, edist (F a x) (F a y) ^ 2 ∂Q ≤ C * (card ι)⁻¹ * ∑ k, edist (x k) (y k) ^ 2`.
@@ -654,26 +654,23 @@ Then, writing `μ̄ ω = Q.map (fun a => F a (X ω))` and
 
 This avoids both Kantorovich duality (A.74) and Jensen's inequality for random measures. -/
 theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
-    (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
-    (X : Ω → ι → ℝ) (hX : Measurable X)
-    (F : (ι → ℝ) → (ι → ℝ) → ℝ) (hF : Measurable (Function.uncurry F))
-    (hperm : ∀ (τ : Equiv.Perm ι) (a x : ι → ℝ), F (a ∘ τ) x = F a (x ∘ τ.symm))
-    {A : Set (ι → ℝ)} (hAperm : ∀ (τ : Equiv.Perm ι) {x : ι → ℝ}, x ∈ A → x ∘ τ ∈ A)
+    (ρ : Measure α) [IsProbabilityMeasure ρ]
+    (X : Ω → ι → β) (hX : Measurable X)
+    (F : (ι → α) → (ι → β) → γ) (hF : Measurable (Function.uncurry F))
+    (hperm : ∀ (τ : Equiv.Perm ι) (a : ι → α) (x : ι → β), F (a ∘ τ) x = F a (x ∘ τ.symm))
+    {A : Set (ι → β)} (hAperm : ∀ (τ : Equiv.Perm ι) {x : ι → β}, x ∈ A → x ∘ τ ∈ A)
     (hXA : ∀ᵐ ω ∂P, X ω ∈ A)
     {C : ℝ≥0∞}
     (hC : ∀ x ∈ A, ∀ y ∈ A,
       ∫⁻ a, edist (F a x) (F a y) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
         C * ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y k) ^ 2)) :
-    let Q := Measure.pi fun _ : ι => ρ
-    ∫⁻ ω, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-        (Q.map (fun a => F a (X ω)))
-        ((P.prod Q).map (fun p => F p.2 (X p.1))) ∂P ≤
-      C * ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+    ∫⁻ ω, transportCost (fun z : γ × γ => edist z.1 z.2 ^ 2)
+        ((Measure.pi fun _ : ι => ρ).map fun a => F a (X ω))
+        ((P.prod (Measure.pi fun _ : ι => ρ)).map fun p => F p.2 (X p.1)) ∂P ≤
+      C * ∫⁻ p, transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
         (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) ∂(P.prod P) := by
-  intro Q
-  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : β × β => edist z.1 z.2 ^ 2)
       (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) :=
     measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) hX hX
   refine (lintegral_mono_ae (ae_transportCost_edist_sq_map_le_of_perm_invariant P ρ X hX F hF hperm

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Differentiating a quenched pressure under the integral sign
@@ -14,8 +14,8 @@ public import Mathlib.Analysis.Calculus.ParametricIntegral
 If the energies `E r ω a` depend on a real parameter `r` and a random environment `ω`, the
 quenched pressure `r ↦ ∫ log ∫ exp (E r ω a) ∂μ ∂P` is differentiated in two stages. The inner
 derivative, a Gibbs average, is `hasDerivAt_log_integral_exp_of_dominated`; this file proves the
-outer stage once: `hasDerivAt_integral_log_integral_exp_of_dominated`. It supplies the measurability
-bookkeeping and the call of Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le`.
+outer stage once: `hasDerivAt_integral_log_integral_exp_of_dominated`. The derivative of the energy
+need not be assumed measurable.
 -/
 
 @[expose] public section
@@ -36,7 +36,6 @@ theorem hasDerivAt_integral_log_integral_exp_of_dominated {Ω α : Type*} [Measu
     [MeasurableSpace α] {P : Measure Ω} {μ : Measure α} [SFinite μ]
     {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     (hE : ∀ r, Measurable fun p : Ω × α => E r p.1 p.2)
-    (hE' : Measurable fun p : Ω × α => E' t p.1 p.2)
     (hlog : Integrable (fun ω => Real.log (∫ a, Real.exp (E t ω a) ∂μ)) P)
     {g : Ω → ℝ} (hg : Integrable g P)
     (hbound : ∀ᵐ ω ∂P, ∀ r ∈ s, |∫ a, E' r ω a ∂μ.tilted (E r ω)| ≤ g ω)
@@ -44,12 +43,11 @@ theorem hasDerivAt_integral_log_integral_exp_of_dominated {Ω α : Type*} [Measu
       (∫ a, E' r ω a ∂μ.tilted (E r ω)) r) :
     HasDerivAt (fun r => ∫ ω, Real.log (∫ a, Real.exp (E r ω a) ∂μ) ∂P)
       (∫ ω, ∫ a, E' t ω a ∂μ.tilted (E t ω) ∂P) t := by
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P) hs
+  exact hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := P) hs
     (Eventually.of_forall fun r => (Real.measurable_log.comp
       (Real.measurable_exp.comp (hE r)).stronglyMeasurable.integral_prod_right'.measurable
       ).aestronglyMeasurable) hlog
-    (measurable_integral_tilted_dep (hE t) hE').aestronglyMeasurable
     (hbound.mono fun ω h r hr => by rw [Real.norm_eq_abs]; exact h r hr) hg
-    (hinner.mono fun ω h r hr => h r hr)).2
+    hinner
 
 end MeasureTheory

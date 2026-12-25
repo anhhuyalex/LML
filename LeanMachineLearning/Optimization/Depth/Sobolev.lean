@@ -783,12 +783,12 @@ theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ)
       have := congrArg (Nat.cast (R := ℝ)) hsum
       rw [hQ]
       push_cast at this ⊢
-      linarith
+      linear_combination this / 2
     calc (N.hiddenWidths.sum : ℝ) ≤ C ^ d * (1 / ε) ^ ((d : ℝ) / r) *
           (10 * d * Real.log (1 / ε) + Q * (C * Real.log (1 / ε))) := by
           rw [hsum']
           refine mul_le_mul h3 (add_le_add ?_ ?_) (by positivity) (by positivity)
-          · nlinarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
+          · linarith [mul_le_mul_of_nonneg_left hL (Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
           · rw [mul_div_assoc]
             exact mul_le_mul_of_nonneg_left (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
               Q.cast_nonneg

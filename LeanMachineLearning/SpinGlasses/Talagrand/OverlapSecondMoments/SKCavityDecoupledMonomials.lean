@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
@@ -32,13 +32,10 @@ namespace SpinGlasses
 /-- **Lemma 1.6.2 for an arbitrary finite set of replicas.** -/
 theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type*} [Fintype R]
     (I : Finset R) (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ I.card ∂(gaussianReal 0 1)) *
@@ -49,7 +46,6 @@ theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
   let e : R ≃ Fin (Fintype.card R) := Fintype.equivFin R
   have key := sk_cavity_decoupled_endpoint N (Fintype.card R) β q h (I.map e.toEmbedding)
     (fun ρ => F fun r => ρ (e r))
@@ -57,13 +53,15 @@ theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type
   have hL : ∀ (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ),
       ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω)) =
+          ∂(Measure.pi fun _ : R =>
+            Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω)) =
         ∫ σ : Fin (Fintype.card R) → Fin (N + 1) → ℤˣ,
           F (fun r i => σ (e r) i.castSucc) *
             ∏ r ∈ I.map e.toEmbedding, ((σ r (Fin.last N) : ℤˣ) : ℝ)
           ∂(Measure.pi fun _ : Fin (Fintype.card R) =>
-            Measure.count.tilted (E (π / 2) g' ω)) := fun g' ω => by
-    rw [integral_pi_comp_equiv (μ := Measure.count.tilted (E (π / 2) g' ω)) e]
+            Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω)) := fun g' ω => by
+    rw [integral_pi_comp_equiv
+      (μ := Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω)) e]
     simp only [Finset.prod_map, Equiv.coe_toEmbedding]
   have hR : ∀ g' : FinPairs N → ℝ,
       ∫ ρ : R → Fin N → ℤˣ, F ρ ∂(Measure.pi fun _ : R => Measure.count.tilted
@@ -87,15 +85,12 @@ coincidences among `x, y, a, b`, times the average of the old-spin observable. -
 theorem sk_cavity_decoupled_endpoint_quartic (N : ℕ) (β q h : ℝ) {R : Type*} [Fintype R]
     [DecidableEq R] {x y a b : R} (hxy : x ≠ y) (hab : a ≠ b)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
             (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) *
               ((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^
@@ -108,7 +103,6 @@ theorem sk_cavity_decoupled_endpoint_quartic (N : ℕ) (β q h : ℝ) {R : Type*
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
   obtain ⟨I, hcard, hprod⟩ := exists_finset_prod_eq_quartic (A := ℝ) hxy hab
   have hpt : ∀ σ : R → Fin (N + 1) → ℤˣ,
       F (fun r i => σ r i.castSucc) *
@@ -211,15 +205,12 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {R : Type*} [Fintype R] [DecidableEq R] {x y a b : R} (hxy : x ≠ y) (hab : a ≠ b)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
             ((((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
               (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ)))
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     skCavityBUnscaled q qhat (skCavityCoincidences x y a b) *
@@ -230,11 +221,6 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
-  have hEm (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
-    fun_prop
   have hpt (σ : R → Fin (N + 1) → ℤˣ) : F (fun r i => σ r i.castSucc) *
       ((((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
         (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))) =
@@ -249,7 +235,8 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
   have h₂ := sk_cavity_decoupled_endpoint_replicas N β q h ({a, b} : Finset R) F
   rw [card_pair hab, integral_tanh_pow_mul_z_sqrt_eq, hfix] at h₂
   simp only [hpt]
-  refine (integral_nested_gibbs_sub_mul _ _ (E (π / 2)) hEm q _ _).trans ?_
+  refine (integral_nested_gibbs_sub_mul _ _ _
+    (measurable_skCavityPathEnergy N β q h (π / 2)) q _ _).trans ?_
   rw [h₁, h₂, ← sk_cavity_b_unscaled_eq β q h hfix qhat hqhat _ (sk_cavity_coincidences_le_two hab),
     skCavityCoincidences_def]
   ring
@@ -260,22 +247,14 @@ theorem sk_cavity_decoupled_pair_zero (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q)
     {R : Type*} [Fintype R] {x y : R} (hxy : x ≠ y)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
             (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) = 0 := by
   classical
-  intro B E
-  have hEm (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
-    dsimp [E, B]
-    fun_prop
   have hpt (σ : R → Fin (N + 1) → ℤˣ) : F (fun r i => σ r i.castSucc) *
       (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) =
       F (fun r i => σ r i.castSucc) * ∏ r ∈ ({x, y} : Finset R), ((σ r (Fin.last N) : ℤˣ) : ℝ) -
@@ -287,7 +266,8 @@ theorem sk_cavity_decoupled_pair_zero (N : ℕ) (β q h : ℝ)
   have h₀ := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) F
   rw [card_pair hxy, hfix] at h₁
   simp only [hpt]
-  refine (integral_nested_gibbs_sub_mul _ _ (E (π / 2)) hEm q _ _).trans ?_
+  refine (integral_nested_gibbs_sub_mul _ _ _
+    (measurable_skCavityPathEnergy N β q h (π / 2)) q _ _).trans ?_
   rw [h₁, h₀]
   simp
 

@@ -16,7 +16,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSy
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 
 /-!
 # The Shcherbina--Tirozzi model: the cavity path and its decoupled endpoint
@@ -46,6 +46,7 @@ symmetry between sites this gives Proposition 3.2.4 of Talagrand, *Spin Glasses*
 
 open MeasureTheory ProbabilityTheory
 open scoped InnerProductSpace NNReal RealInnerProductSpace SpinGlasses.DisorderNotation
+  SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -357,15 +358,13 @@ The disorder law can be arbitrary because the identities hold first at fixed dis
 theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ)
     {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu₀ : ∀ k x, u k x ≤ 0)
     {R : Type*} [Fintype R] (a b : R) [Decidable (a = b)]
-    (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
-    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    let ρ := ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
-    let q := ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
+    {P : Measure Dis[N, M]} {ρ q : ℝ}
+    (hρ : ρ = ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d] ∂P)
+    (hq : q = ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, u, d]) ^ 2 ∂P) :
     (∫ d, ∫ σ, (N : ℝ)⁻¹ * ∑ i, σ a i * σ b i
-      ∂(Measure.pi fun _ : R => G d) ∂P) = if a = b then ρ else q := by
-  intro G ρ q
+      ∂(Measure.pi fun _ : R => gibbs[κ, h, u, d]) ∂P) = if a = b then ρ else q := by
+  let G (d : Dis[N, M]) := gibbs[κ, h, u, d]
+  rw [hρ, hq]
   have hm (i : Fin N) : Measurable fun x : ℝ^N => x i :=
     (PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable
   have hprob (d) : IsProbabilityMeasure (G d) :=
@@ -396,73 +395,51 @@ theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one
     {N M : ℕ} {κ h r rBar : ℝ} (hκ : 0 < κ)
     {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu₀ : ∀ k x, u k x ≤ 0)
     {J : Type*} [Fintype J] (a b : J) [Decidable (a = b)]
-    (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
-    (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
-    let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
+    {P : Measure Dis[N + 1, M]} [SFinite P] (μ : Measure ℝ) [IsProbabilityMeasure μ] {ρ q : ℝ}
+    (hρ : ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d] ∂P)
+    (hq : q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, u, d]) ^ 2 ∂P) :
     (∫ d, ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
       ∂(Measure.pi fun _ : J => (volume : Measure (ℝ^(N + 1))).tilted fun p =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 p) ∂(μ.prod P)) =
       if a = b then ρ else q := by
-  intro G ρ q
   rw [integral_apply_shcherbinaTirozziCavity_one κ h r rBar u μ P
     (fun ν => ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
       ∂(Measure.pi fun _ : J => ν))]
   have he (x y : ℝ^(N + 1)) : ⟪x, y⟫ = ∑ i, x i * y i := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm]
   simp_rw [he]
-  simpa only [Nat.cast_add, Nat.cast_one] using
-    integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs (h := h) hκ hu hu₀ a b P
+  simpa only [Nat.cast_add_one] using
+    integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs (N := N + 1) (h := h) (P := P)
+      (ρ := ρ) (q := q) hκ hu hu₀ a b (by simpa only [Nat.cast_add_one] using hρ)
+      (by simpa only [Nat.cast_add_one] using hq)
 
 /-- The second moment of a Gaussian field built from the two independent sources of the last
 spin: `𝔼 (h g + y)² = r + h²`. -/
-private theorem integral_integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N + 1)) :
-    ∀ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) →
-      ∀ c a : ℝ, ∫ y, ∫ d, (c + ((h * d.2 n + y) / a) ^ 2) ∂P ∂(gaussianReal 0 r) =
-        c + (r + h ^ 2) / a ^ 2 := by
-  intro P hP c a
-  have hPprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  set Q := (gaussianReal 0 r).prod P with hQ
+private theorem integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N + 1)) (c a : ℝ) :
+    ∫ d, (c + ((h * d.2.2 n + d.1) / a) ^ 2) ∂cavLaw[N, M, r] = c + (r + h ^ 2) / a ^ 2 := by
   -- the field `h g + y` is a centred Gaussian of variance `h² + r`
-  have hg : HasLaw (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) => d.2 n)
-      (gaussianReal 0 1) P := by
-    have hmp : MeasurePreserving (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        d.2 n) P (gaussianReal 0 1) := by
-      rw [hP]
-      exact (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) n).comp
-        measurePreserving_snd
-    exact ⟨hmp.measurable.aemeasurable, hmp.map_eq⟩
-  have hsum := gaussianReal_add_gaussianReal_of_indepFun (P := Q)
-    (indepFun_prod (μ := gaussianReal 0 r) (ν := P) (X := id)
+  have hg : MeasurePreserving (fun d : Dis[N + 1, M] => d.2 n) law[N + 1, M] (gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) n).comp
+      measurePreserving_snd
+  have hsum := gaussianReal_add_gaussianReal_of_indepFun (P := cavLaw[N, M, r])
+    (indepFun_prod (μ := gaussianReal 0 r) (ν := law[N + 1, M]) (X := id)
       (Y := fun d => h * d.2 n) measurable_id (by fun_prop)).symm
-    (gaussianReal_const_mul (hg.comp (P := Q)
+    (gaussianReal_const_mul (HasLaw.comp (P := cavLaw[N, M, r])
+      ⟨hg.measurable.aemeasurable, hg.map_eq⟩
       ⟨measurable_snd.aemeasurable, measurePreserving_snd.map_eq⟩) h)
     (X := fun p => h * p.2.2 n) (Y := fun p => p.1)
     ⟨measurable_fst.aemeasurable, measurePreserving_fst.map_eq⟩
   rw [mul_zero, zero_add, mul_one] at hsum
   set v : ℝ≥0 := .mk (h ^ 2) (sq_nonneg h) + r with hv
-  have hmp : MeasurePreserving (fun p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) =>
-      h * p.2.2 n + p.1) Q (gaussianReal 0 v) := ⟨by fun_prop, hsum⟩
+  have hmp : MeasurePreserving (fun p : CavDis[N, M] => h * p.2.2 n + p.1) cavLaw[N, M, r]
+      (gaussianReal 0 v) := ⟨by fun_prop, hsum⟩
   -- its second moment
   have hsq : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 v) :=
     (memLp_id_gaussianReal 2).integrable_sq
   have hmom : ∫ x, x ^ 2 ∂(gaussianReal 0 v) = v := by
     simpa using TauCeti.Probability.integral_sq_gaussianReal 0 v
-  have hf : Integrable (fun x : ℝ => c + (x / a) ^ 2) (gaussianReal 0 v) := by
-    simp only [div_pow]
-    exact (integrable_const c).add (hsq.div_const _)
-  have hcomp : Integrable (fun p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) =>
-      c + ((h * p.2.2 n + p.1) / a) ^ 2) Q := hmp.integrable_comp_of_integrable hf
-  rw [← integral_prod _ hcomp, ← hQ]
-  have hmap := integral_map (μ := Q) hmp.measurable.aemeasurable
-    (f := fun x : ℝ => c + (x / a) ^ 2) (by fun_prop)
-  rw [hmp.map_eq] at hmap
-  rw [← hmap]
+  refine (hmp.integral_comp_of_aestronglyMeasurable (g := fun x : ℝ => c + (x / a) ^ 2)
+    (by fun_prop)).trans ?_
   simp only [div_pow]
   rw [integral_add (integrable_const c) (hsq.div_const _), integral_div, hmom, integral_const,
     probReal_univ, one_smul, hv]
@@ -473,45 +450,27 @@ private theorem integral_integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N +
 theorem integral_integral_shcherbinaTirozziCavityGibbs_zero_sq_last {κ h rBar : ℝ} {r : ℝ≥0}
     (hκ : 0 < κ) (ha : 0 < 2 * κ + r - rBar) {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
     (hu0 : ∀ k x, u k x ≤ 0) :
-    ∀ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) →
-      ∫ y, ∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ) ∂P
-          ∂(gaussianReal 0 r) =
-        (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
-  intro P hP
-  have h1 : ∀ (y : ℝ) (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      ∫ σ, σ (Fin.last N) ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ) =
-        (2 * κ + r - rBar)⁻¹ + ((h * d.2 (Fin.last N) + y) / (2 * κ + r - rBar)) ^ 2 :=
-    fun y d => by
-      rw [integral_shcherbinaTirozziCavityGibbs_zero_last hκ r rBar y hu hu0 d.1 d.2
-        (fun x => x ^ 2)]
-      exact (integral_id_and_sq_volume_tilted_mul_sub_mul_sq ha _).2
-  simp only [h1]
-  exact integral_integral_sq_field h r (Fin.last N) P hP _ _
+    ∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 d.1 u d.2.1 d.2.2 σ) ∂cavLaw[N, M, r] =
+      (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
+  refine (integral_congr_ae (ae_of_all _ fun d => ?_)).trans
+    (integral_sq_field h r (Fin.last N) _ _)
+  exact (integral_shcherbinaTirozziCavityGibbs_zero_last hκ r rBar d.1 hu hu0 d.2.1 d.2.2
+    (fun x => x ^ 2)).trans (integral_id_and_sq_volume_tilted_mul_sub_mul_sq ha _).2
 
 /-- **Eq. (3.79):** at `t = 0`, `ν₀ (ε₁ ε₂) = 𝔼 ⟨ε⟩² = (r + h²) / a²` with
 `a = 2 κ + r - r̄ > 0`. -/
 theorem integral_integral_sq_shcherbinaTirozziCavityGibbs_zero_last {κ h rBar : ℝ} {r : ℝ≥0}
     (hκ : 0 < κ) (ha : 0 < 2 * κ + r - rBar) {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
     (hu0 : ∀ k x, u k x ≤ 0) :
-    ∀ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) →
-      ∫ y, ∫ d, (∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ)) ^ 2 ∂P
-          ∂(gaussianReal 0 r) =
-        (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
-  intro P hP
-  have h1 : ∀ (y : ℝ) (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
-      (∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ)) ^ 2 =
-        0 + ((h * d.2 (Fin.last N) + y) / (2 * κ + r - rBar)) ^ 2 := fun y d => by
-    rw [integral_shcherbinaTirozziCavityGibbs_zero_last hκ r rBar y hu hu0 d.1 d.2 (fun x => x),
-      (integral_id_and_sq_volume_tilted_mul_sub_mul_sq ha _).1, zero_add]
-  simp only [h1]
-  rw [integral_integral_sq_field h r (Fin.last N) P hP, zero_add]
+    ∫ d, (∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 d.1 u d.2.1 d.2.2 σ)) ^ 2
+        ∂cavLaw[N, M, r] =
+      (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
+  have h1 := integral_sq_field (M := M) h r (Fin.last N) 0 (2 * κ + r - rBar)
+  simp only [zero_add] at h1
+  refine (integral_congr_ae (ae_of_all _ fun d => congrArg (· ^ 2) ?_)).trans h1
+  exact (integral_shcherbinaTirozziCavityGibbs_zero_last hκ r rBar d.1 hu hu0 d.2.1 d.2.2
+    (fun x => x)).trans (integral_id_and_sq_volume_tilted_mul_sub_mul_sq ha _).1
 
 end SpinGlasses

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Topology.MetricSpace.Polish
+public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 
 /-!
 # Compactness of measures with a bounded moment for the quadratic transport cost
@@ -22,16 +23,16 @@ specific about the power 4", the book's remark before the lemma).
 
 The book truncates each measure at level `b` on the half-line and glues the limits of the
 truncations ("the pieces fit together"). We use Prokhorov's theorem instead: the moment bound makes
-the sequence tight, so a subsequence converges weakly to some `ν`. The radial truncation
-`x ↦ (b / max b ‖x‖) • x` onto the closed ball of radius `b` is continuous, so the truncated
+the sequence tight, so a subsequence converges weakly to some `ν`. The radial retraction onto the
+closed ball of radius `b` (`TauCeti.radialRetraction b`) is continuous, so the truncated
 measures converge weakly on the compact ball, hence for the transport cost of the distance
 (`MeasureTheory.tendsto_transportCost_edist_of_tendsto`) and for `Δ ≤ 2b W₁`. The truncation itself
 costs at most `C / b ^ (p - 2)`, and the quasi-triangle inequality (7.72) concludes.
 
 ## Main declarations
 
-* `MeasureTheory.transportCost_edist_sq_map_div_max_smul_le`: Talagrand (7.84) for the radial
-  truncation, `Δ(θ, θ_b) ≤ ∫ ‖x‖ᵖ dθ / b ^ (p - 2)`.
+* `MeasureTheory.transportCost_edist_sq_map_radialRetraction_le`: Talagrand (7.84) for the radial
+  retraction, `Δ(θ, θ_b) ≤ ∫ ‖x‖ᵖ dθ / b ^ (p - 2)`.
 * `MeasureTheory.exists_tendsto_transportCost_edist_sq_subseq`: Talagrand, Lemma 7.6.3.
 -/
 
@@ -57,40 +58,21 @@ theorem tendsto_div_ofReal_rpow_atTop {C : ℝ≥0∞} (hC : C ≠ ⊤) {q : ℝ
 
 section Truncation
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The radial truncation `x ↦ (b / max b ‖x‖) • x` lands in the closed ball of radius `b ≥ 0`. -/
-theorem norm_div_max_smul_le {b : ℝ} (hb : 0 ≤ b) (x : E) : ‖(b / max b ‖x‖) • x‖ ≤ b := by
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (div_nonneg hb (le_max_of_le_left hb))]
-  rcases eq_or_lt_of_le hb with rfl | hb
-  · simp
-  rw [div_mul_eq_mul_div, div_le_iff₀ (lt_max_of_lt_left hb)]
-  exact mul_le_mul_of_nonneg_left (le_max_right _ _) hb.le
-
-/-- The radial truncation is continuous for `b > 0`. -/
-theorem continuous_div_max_smul {b : ℝ} (hb : 0 < b) :
-    Continuous fun x : E => (b / max b ‖x‖) • x :=
-  (continuous_const.div (continuous_const.max continuous_norm)
-    fun _ => (lt_max_of_lt_left hb).ne').smul continuous_id
-
-/-- The radial truncation moves `x` by at most `‖x‖ᵖ / b ^ (p - 2)` in squared distance, for
-`b > 0` and `p ≥ 2`. -/
-theorem sq_norm_sub_div_max_smul_le {b : ℝ} (hb : 0 < b) {p : ℝ} (hp : 2 ≤ p) (x : E) :
-    ‖x - (b / max b ‖x‖) • x‖ ^ 2 ≤ ‖x‖ ^ p / b ^ (p - 2) := by
+/-- The radial retraction onto the ball of radius `b > 0` moves `x` by at most
+`‖x‖ᵖ / b ^ (p - 2)` in squared distance, for `p ≥ 2`. -/
+theorem sq_norm_sub_radialRetraction_le {b : ℝ} (hb : 0 < b) {p : ℝ} (hp : 2 ≤ p) (x : E) :
+    ‖x - radialRetraction b x‖ ^ 2 ≤ ‖x‖ ^ p / b ^ (p - 2) := by
+  rw [norm_sub_radialRetraction hb.le]
   rcases le_or_gt ‖x‖ b with hx | hx
-  · rw [max_eq_left hx, div_self hb.ne', one_smul, sub_self, norm_zero]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+  · rw [max_eq_right (sub_nonpos.2 hx), zero_pow two_ne_zero]
     positivity
   have hx0 : 0 < ‖x‖ := hb.trans hx
-  rw [max_eq_right hx.le, le_div_iff₀ (by positivity)]
-  have h1 : ‖x - (b / ‖x‖) • x‖ ≤ ‖x‖ := by
-    rw [show x - (b / ‖x‖) • x = (1 - b / ‖x‖) • x by rw [sub_smul, one_smul], norm_smul,
-      Real.norm_eq_abs,
-      abs_of_nonneg (by rw [sub_nonneg, div_le_one hx0]; exact hx.le)]
-    exact mul_le_of_le_one_left hx0.le (by linarith [div_pos hb hx0])
-  calc ‖x - (b / ‖x‖) • x‖ ^ 2 * b ^ (p - 2) ≤ ‖x‖ ^ (2 : ℝ) * ‖x‖ ^ (p - 2) := by
+  rw [max_eq_left (sub_nonneg.2 hx.le), le_div_iff₀ (by positivity)]
+  calc (‖x‖ - b) ^ 2 * b ^ (p - 2) ≤ ‖x‖ ^ (2 : ℝ) * ‖x‖ ^ (p - 2) := by
         rw [Real.rpow_two]
-        exact mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) h1 2)
+        exact mul_le_mul (pow_le_pow_left₀ (sub_nonneg.2 hx.le) (sub_le_self _ hb.le) 2)
           (Real.rpow_le_rpow hb.le hx.le (by linarith)) (by positivity) (by positivity)
     _ = ‖x‖ ^ p := by rw [← Real.rpow_add hx0]; ring_nf
 
@@ -99,13 +81,13 @@ variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 /-- **Truncation (Talagrand (7.84)), radial form.** Pushing the mass of `θ` outside the ball of
 radius `b > 0` radially onto its sphere costs at most `∫ ‖x‖ᵖ dθ / b ^ (p - 2)` in the quadratic
 transport cost, for every `p ≥ 2`. -/
-theorem transportCost_edist_sq_map_div_max_smul_le (θ : Measure E) {b : ℝ} (hb : 0 < b) {p : ℝ}
+theorem transportCost_edist_sq_map_radialRetraction_le (θ : Measure E) {b : ℝ} (hb : 0 < b) {p : ℝ}
     (hp : 2 ≤ p) :
-    transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ (θ.map fun x => (b / max b ‖x‖) • x) ≤
+    transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ (θ.map (radialRetraction b)) ≤
       (∫⁻ x, ‖x‖ₑ ^ p ∂θ) / ENNReal.ofReal b ^ (p - 2) := by
-  have hm := (continuous_div_max_smul (E := E) hb).measurable
-  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := θ) (X := id) (Y := fun x =>
-      (b / max b ‖x‖) • x)
+  have hm := (lipschitzWith_radialRetraction (E := E) hb.le).continuous.measurable
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := θ) (X := id)
+      (Y := radialRetraction b)
     ⟨measurable_id.aemeasurable, Measure.map_id⟩ ⟨hm.aemeasurable, rfl⟩
     (measurable_edist.pow_const 2)).trans ?_
   rw [div_eq_mul_inv, ← lintegral_mul_const' _ _
@@ -115,7 +97,7 @@ theorem transportCost_edist_sq_map_div_max_smul_le (θ : Measure E) {b : ℝ} (h
     ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith),
     ← ENNReal.ofReal_div_of_pos (by positivity), id, edist_dist, dist_eq_norm,
     ← ENNReal.ofReal_pow (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (sq_norm_sub_div_max_smul_le hb hp x)
+  exact ENNReal.ofReal_le_ofReal (sq_norm_sub_radialRetraction_le hb hp x)
 
 end Truncation
 
@@ -151,33 +133,34 @@ theorem isTightMeasureSet_of_lintegral_enorm_rpow_le {p : ℝ} (hp : 0 < p) {C :
     (measure_compl_closedBall_le_lintegral_div θ hp hR).trans
       ((ENNReal.div_le_div_right (hT θ hθ) _).trans hRε)⟩
 
-/-- If `P k` converges weakly to `ν`, then the radial truncations of `P k` at a level `b > 0`
-converge to the truncation of `ν` in the quadratic transport cost: they live on a compact ball,
-where weak convergence implies convergence of the transport cost. -/
-theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → ProbabilityMeasure E}
-    {ν : ProbabilityMeasure E} (hP : Tendsto P atTop (𝓝 ν)) {b : ℝ} (hb : 0 < b) :
+/-- If `P k` converges weakly to `ν`, then the images of `P k` under the radial retraction
+onto the ball of radius `b ≥ 0` converge to the image of `ν` in the quadratic transport cost: they
+live on a compact ball, where weak convergence implies convergence of the transport cost. -/
+theorem tendsto_transportCost_edist_sq_map_radialRetraction {P : ℕ → ProbabilityMeasure E}
+    {ν : ProbabilityMeasure E} (hP : Tendsto P atTop (𝓝 ν)) {b : ℝ} (hb : 0 ≤ b) :
     Tendsto (fun k => transportCost (fun z : E × E => edist z.1 z.2 ^ 2)
-      ((P k : Measure E).map fun x => (b / max b ‖x‖) • x)
-      ((ν : Measure E).map fun x => (b / max b ‖x‖) • x)) atTop (𝓝 0) := by
+      ((P k : Measure E).map (radialRetraction b)) ((ν : Measure E).map (radialRetraction b)))
+        atTop (𝓝 0) := by
   set K : Set E := closedBall 0 b
   have hK : IsClosed K := isClosed_closedBall
   have : PolishSpace K := hK.polishSpace
   have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall 0 b)
-  have : Nonempty K := ⟨⟨0, mem_closedBall_self hb.le⟩⟩
-  let r : E → K := fun x => ⟨(b / max b ‖x‖) • x, mem_closedBall_zero_iff.2
-    (norm_div_max_smul_le hb.le x)⟩
-  have hr : Continuous r := (continuous_div_max_smul hb).subtype_mk _
+  have : Nonempty K := ⟨⟨0, mem_closedBall_self hb⟩⟩
+  have hr : Continuous (radialRetractionToClosedBall (E := E) hb) :=
+    continuous_radialRetractionToClosedBall hb
   have he : MeasurableEmbedding ((↑) : K → E) := MeasurableEmbedding.subtypeVal hK.measurableSet
-  have hval : ∀ ρ : Measure E, (ρ.map r).map ((↑) : K → E) =
-      ρ.map fun x => (b / max b ‖x‖) • x := fun ρ => by
-    rw [Measure.map_map he.measurable hr.measurable]; rfl
+  have hval : ∀ ρ : Measure E, (ρ.map (radialRetractionToClosedBall hb)).map ((↑) : K → E) =
+      ρ.map (radialRetraction b) := fun ρ => by
+    rw [Measure.map_map he.measurable hr.measurable]
+    exact congrArg ρ.map (funext (coe_radialRetractionToClosedBall hb))
   have hD : ∀ x y : K, edist x y ≤ ENNReal.ofReal (2 * b) := fun x y => by
     rw [edist_dist, Subtype.dist_eq]
     refine ENNReal.ofReal_le_ofReal ((dist_triangle_right (x : E) y 0).trans ?_)
     linarith [mem_closedBall.1 x.property, mem_closedBall.1 y.property]
   have hW := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (2 * b))
-    (tendsto_transportCost_edist_of_tendsto hD ENNReal.ofReal_ne_top (fun k => (P k).map r)
-      (ν.map r)
+    (tendsto_transportCost_edist_of_tendsto hD ENNReal.ofReal_ne_top
+      (fun k => (P k).map (radialRetractionToClosedBall hb))
+      (ν.map (radialRetractionToClosedBall hb))
       (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP hr))
     (Or.inr ENNReal.ofReal_ne_top)
   rw [mul_zero] at hW
@@ -187,7 +170,7 @@ theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → Probability
     (cB := fun z : E × E => edist z.1 z.2 ^ 2) he (fun _ _ => rfl)]
   exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
 
-/-- If the radial truncations of `θ` and `ν` at the level `b` move both measures by at most `δ`, and
+/-- If the images of `θ` and `ν` under a map `f` move both measures by at most `δ`, and
 the truncated measures are at cost at most `δ`, then `θ` and `ν` are at cost at most `12 δ`. -/
 private lemma transportCost_edist_sq_le_of_map_le (θ ν : Measure E) [IsProbabilityMeasure θ]
     [IsProbabilityMeasure ν] {f : E → E} (hf : Measurable f) {δ : ℝ≥0∞}
@@ -248,12 +231,13 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
       (eventually_gt_atTop 0)).exists
   have htr : ∀ ρ : Measure E, ∫⁻ x,
       ‖x‖ₑ ^ p ∂ρ ≤ C → transportCost (fun z : E × E => edist z.1 z.2 ^ 2)
-      ρ (ρ.map fun x => (b / max b ‖x‖) • x) ≤ ε / 12 := fun ρ hρ =>
-    (transportCost_edist_sq_map_div_max_smul_le ρ hb hp.le).trans
+      ρ (ρ.map (radialRetraction b)) ≤ ε / 12 := fun ρ hρ =>
+    (transportCost_edist_sq_map_radialRetraction_le ρ hb hp.le).trans
       ((ENNReal.div_le_div_right hρ _).trans hbδ)
   filter_upwards [(ENNReal.tendsto_nhds_zero.1
-    (tendsto_transportCost_edist_sq_map_div_max_smul hlim hb)) _ hδ] with k hk
-  exact (transportCost_edist_sq_le_of_map_le (θ (φ k)) ν (continuous_div_max_smul hb).measurable
+    (tendsto_transportCost_edist_sq_map_radialRetraction hlim hb.le)) _ hδ] with k hk
+  exact (transportCost_edist_sq_le_of_map_le (θ (φ k)) ν
+    (lipschitzWith_radialRetraction hb.le).continuous.measurable
     (htr _ (hθ _)) (htr _ hνC) hk).trans_eq (ENNReal.mul_div_cancel (by norm_num) (by norm_num))
 
 end Compact

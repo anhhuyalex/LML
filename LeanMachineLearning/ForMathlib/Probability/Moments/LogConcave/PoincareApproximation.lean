@@ -142,7 +142,6 @@ private theorem eventually_cutoff_mul_eq {E : Type*} [NormedAddCommGroup E]
     linarith only [hh, hy, hxn]
   have hφ : cutoff((n : ℝ), y) = 1 := by
     rw [min_eq_left (by linarith), max_eq_right zero_le_one]
-  change cutoff((n : ℝ), y) * g n y = g n y
   rw [hφ, one_mul]
 
 private theorem eventually_truncate_eq {E : Type*} [TopologicalSpace E] {f : E → ℝ} {x : E}
@@ -154,16 +153,15 @@ private theorem eventually_truncate_eq {E : Type*} [TopologicalSpace E] {f : E �
   exact TauCeti.max_neg_min_eq_self_of_abs_le (hy.le.trans hxn)
 
 private theorem tendsto_integral_slope_sq_of_cutoff_mul
-    {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {G : Measure E} [IsFiniteMeasure G]
-    {f g : E → ℝ} (hg : LocallyLipschitz g) {M : ℝ} (hgM : ∀ x, |g x| ≤ M)
+    {E : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {G : Measure E} [IsFiniteMeasure G]
+    {f g : E → ℝ} (hg : LocallyLipschitz g) {M : ℝ≥0} (hgM : ∀ x, |g x| ≤ M)
     (hslope : ∀ x, slope(g, x) ≤ slope(f, x))
     (hs : Integrable (fun x => slope(f, x) ^ 2) G) :
-    let F (n : ℕ) (x : E) := cutoff((n : ℝ), x) * g x
-    (∀ n, LocallyLipschitz (F n)) →
-    (∀ n, AEStronglyMeasurable (fun x => slope(F n, x) ^ 2) G) →
-    Tendsto (fun n => ∫ x, slope(F n, x) ^ 2 ∂G) atTop
+    Tendsto (fun n : ℕ => ∫ x, slope(fun y => cutoff((n : ℝ), y) * g y, x) ^ 2 ∂G) atTop
       (𝓝 (∫ x, slope(g, x) ^ 2 ∂G)) := by
-  intro F hF hFmeas
+  let F (n : ℕ) (x : E) := cutoff((n : ℝ), x) * g x
+  have hF (n : ℕ) : ∃ K, LipschitzWith K (F n) := exists_lipschitzWith_cutoff_mul hg _ hgM
   have heq (x : E) : ∀ᶠ n : ℕ in atTop, F n =ᶠ[𝓝 x] g := eventually_cutoff_mul_eq (fun _ => g) x
   have hφ₀ (n : ℕ) (x : E) : 0 ≤ cutoff((n : ℝ), x) := le_max_left _ _
   have hφ₁ (n : ℕ) (x : E) : cutoff((n : ℝ), x) ≤ 1 := max_le zero_le_one (min_le_left _ _)
@@ -172,16 +170,18 @@ private theorem tendsto_integral_slope_sq_of_cutoff_mul
       hn.limsup_max_sub_div_norm_eq.symm)
   have hSqBound (n : ℕ) (x : E) : ‖slope(F n, x) ^ 2‖ ≤
       2 * slope(f, x) ^ 2 + 2 * M ^ 2 := by
-    have hK := hF n
+    obtain ⟨K, hK⟩ := hF n
     have hb := hg.limsup_max_sub_div_norm_mul_le_add (lipschitzWith_cutoff (E := E) (n : ℝ))
       (hφ₀ n) (hφ₁ n) hgM x
     have hle : slope(F n, x) ≤ slope(f, x) + M := hb.trans (add_le_add (hslope x) le_rfl)
     rw [Real.norm_of_nonneg (sq_nonneg _)]
-    exact (pow_le_pow_left₀ (hK.limsup_max_sub_div_norm_nonneg x) hle 2).trans
+    exact (pow_le_pow_left₀ (hK.locallyLipschitz.limsup_max_sub_div_norm_nonneg x) hle 2).trans
       (by nlinarith [sq_nonneg (slope(f, x) - M)])
   exact tendsto_integral_of_dominated_convergence (μ := G)
     (fun x => 2 * slope(f, x) ^ 2 + 2 * M ^ 2)
-    hFmeas
+    (fun n => by
+      obtain ⟨K, hK⟩ := hF n
+      exact (hK.measurable_limsup_max_sub_div_norm.pow_const 2).aestronglyMeasurable)
     ((hs.const_mul 2).add (integrable_const _))
     (fun n => ae_of_all _ (hSqBound n)) (ae_of_all _ hslopeLim)
 
@@ -204,10 +204,10 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
     (hs : Integrable (fun x => slope(f, x) ^ 2) ((μ₀.restrict C).tilted fun x => -H x))
     (M : ℝ≥0) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    evariance (fun x => truncate((M : ℝ), f, x)) G ≤
-      ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G) := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    evariance (fun x => truncate((M : ℝ), f, x)) ((μ₀.restrict C).tilted fun x => -H x) ≤
+      ENNReal.ofReal ((2 * κ)⁻¹ *
+        ∫ x, slope(f, x) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x)) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   let g : E → ℝ := fun x => truncate((M : ℝ), f, x)
   let F (n : ℕ) (x : E) := cutoff((n : ℝ), x) * g x
@@ -232,9 +232,7 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     exact variance_le_integral_limsup_sq_of_midpoint_gap hC hZ hC0 hmid hκ hK
       (ae_of_all _ (hFM n))
   have hSfin := tendsto_integral_slope_sq_of_cutoff_mul hg hgM
-    (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs (fun n => by
-      obtain ⟨K, hK⟩ := hFn n
-      exact hK.locallyLipschitz) (fun n => (hbound n).1.aestronglyMeasurable)
+    (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs
   have hgl : evariance g G ≤ ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G) :=
     evariance_le_ofReal_of_ae_tendsto (fun n => MemLp.of_bound (hFmeas n).aestronglyMeasurable _
       (ae_of_all _ (hFM n))) (ae_of_all _ hFlim) (fun n => (hbound n).2)
@@ -253,9 +251,10 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
     (hs : Integrable (fun x => slope(f, x) ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) ∧
+      Var[f; (μ₀.restrict C).tilted fun x => -H x] ≤
+        (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   let g (n : ℕ) (x : E) := truncate((n : ℝ), f, x)
   have hgm (n : ℕ) : AEMeasurable (g n) G :=
@@ -323,9 +322,10 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_mid
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
     (hi : Integrable (fun x => ‖fderiv ℝ f x‖ ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+    MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) ∧
+      Var[f; (μ₀.restrict C).tilted fun x => -H x] ≤
+        (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) := by
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have hm : Measurable (fun x => slope(f, x) ^ 2) :=
     (measurable_slope_of_locallyLipschitz hf).pow_const 2
   have hD : ∀ᵐ x ∂G, DifferentiableAt ℝ f x :=
@@ -353,8 +353,9 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_midpoint_gap
     (hκ : 0 < κ) {f : E → ℝ} (hf : Differentiable ℝ f)
     (hbound : ∀ x : E, ∃ K : ℝ≥0, ∀ᶠ y in 𝓝 x, ‖fderiv ℝ f y‖₊ ≤ K)
     (hi : Integrable (fun x => ‖fderiv ℝ f x‖ ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂G :=
+    MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) ∧
+      Var[f; (μ₀.restrict C).tilted fun x => -H x] ≤
+        (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) :=
   memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap hC hZ hC0
     hmid hκ (locallyLipschitz_of_eventually_nnnorm_fderiv_le hf hbound) hi
 
@@ -364,11 +365,12 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_
     (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
-    (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
+    (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C)
+    {G : Measure E} (hG : G = (μ₀.restrict C).tilted fun x => -H x) :
     MemLp f 2 G ∧ Integrable (fun x => slope(f, x) ^ 2) G ∧
       Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G := by
-  let G := (μ₀.restrict C).tilted fun x => -H x
+  subst hG
+  set G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   obtain ⟨g, hg, hfg⟩ := hf.extend_real
   have hac : G ≪ μ₀.restrict C := tilted_absolutelyContinuous _ _
@@ -401,8 +403,9 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_strongConvexOn
     (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
     (hs : Integrable (fun x => slope(f, x) ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
-    let G := (μ₀.restrict C).tilted fun x => -H x
-    MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G :=
+    MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) ∧
+      Var[f; (μ₀.restrict C).tilted fun x => -H x] ≤
+        (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) :=
   memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap hH.1 hZ hC0
     (fun _ hx _ hy => hH.midpoint_gap_le hx hy) hκ hf hs
 

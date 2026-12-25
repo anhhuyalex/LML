@@ -137,13 +137,12 @@ theorem integral_spin_eq_and_integral_spin_mul_spin_eq (x : ι → E) {β : ℝ}
       ∫ z, Real.tanh (β * ⟪x i, z⟫ + h i) *
           Real.tanh (β * ⟪x j, z⟫ + h j)
         ∂hopfieldSmoothedGibbs β h x := by
-  classical
   have hG := fun S : Finset ι => integral_prod_spins_eq_integral_smoothedGibbs x hβ hN h S
   refine ⟨fun i => ?_, fun i j hij => ?_⟩
   · have := hG {i}
     simpa only [Finset.prod_singleton] using this
-  · have := hG {i, j}
-    simpa only [Finset.prod_pair hij] using this
+  · have := hG (.cons i {j} (by simpa using hij))
+    simpa only [Finset.prod_cons, Finset.prod_singleton] using this
 
 /-- **The mean overlap of two replicas** as an average for the smoothed Gibbs measure. -/
 theorem integral_prod_overlap_eq_integral_smoothedGibbs (x : ι → E) {β : ℝ} (hβ : 0 < β)

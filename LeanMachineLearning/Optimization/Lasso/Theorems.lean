@@ -143,7 +143,7 @@ private lemma lassoObjective_averageTrajectory_le
           (posTimeFromRescaled ε s)) := by
   rw [signed_average_eq_split_positive_average w (timeFromRescaled ε s) hw,
     ← posTimeFromRescaled_eq_half_timeFromRescaled]
-  exact lasso_split_objective_le M r lambda s _ (posAverageTrajectory_nonneg _ _) hpenalty
+  exact lasso_split_objective_le M r lambda s _ hpenalty
 
 /--
 Theorem 2.2: an approximate connection to the lasso minimum in the general case.

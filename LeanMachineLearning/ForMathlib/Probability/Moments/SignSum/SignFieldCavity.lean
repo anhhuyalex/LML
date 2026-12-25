@@ -83,13 +83,14 @@ private theorem abs_ratio_sub_le_of_abs_add_abs_le {t p q m δ : ℝ} (ht : |t| 
         rw [← e1]; ring
       rw [e3, abs_div, abs_mul, abs_two, abs_sub_comm 2 D]
       calc _ ≤ δ * (2 * δ) / 2 := by gcongr
-        _ ≤ _ := by nlinarith
+        _ ≤ _ := by linarith [sq_nonneg δ]
     · have := sq_le_sq' (by linarith [(abs_le.1 e2).1]) (abs_le.1 e2).2
       linarith [sq_nonneg δ]
-  · have h5 : 1 / 4 ≤ δ ^ 2 := by nlinarith
+  · have h5 : δ ≤ 2 * δ ^ 2 := by linarith [mul_nonneg hδ0 (sub_nonneg.2 hc.le)]
     constructor
-    · refine abs_le.2 ⟨?_, ?_⟩ <;> nlinarith
-    · nlinarith
+    · exact abs_le.2 ⟨by linarith, by linarith⟩
+    · have := sq_le_sq' (by linarith : -2 ≤ m - t) (by linarith)
+      linarith
 
 /-- **A ratio of two weights close to `1`.** If `t ∈ [-1, 1]` and `p, q` are close to `1`, then
 `m = ((1 + t) p - (1 - t) q) / ((1 + t) p + (1 - t) q)` is close to `t + (1 - t²) (p - q) / 2`, and

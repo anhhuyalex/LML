@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 
 /-!
@@ -148,8 +149,9 @@ theorem not_exists_forall_measureReal_exp_lt_gardnerVolume_le {τ α₀ : ℝ} (
           push_cast
           rw [inv_lt_iff_one_lt_mul₀ hm] at hmα
           nlinarith only [hmα, hj']))
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, sub_le_iff_le_add', Nat.cast_mul,
-      div_mul_cancel_left₀ hj'.ne', ← Real.exp_log (pow_pos hγ0 j), Real.log_pow] at hP
+    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, sub_le_iff_le_add',
+      Nat.cast_mul, div_mul_cancel_left₀ hj'.ne'] at hP
+    rw [← Real.exp_natCast_mul_log hγ0] at hP
     have := mul_le_mul_of_nonneg_right hP (Real.exp_pos (-(j * Real.log γ))).le
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, add_mul, mul_assoc C, ← Real.exp_add,
       ← Real.exp_add] at this

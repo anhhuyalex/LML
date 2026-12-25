@@ -6,13 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Two-layer network: sharp kernel drift from average neuron moments
 
-kernel-drift rate: each neuron's displacement is controlled by its own initial scale, so the kernel
-drift is bounded through the degree-four neuron moment averaged over neurons. This gives the
-`O(n⁻¹ᐟ²)` rate without a logarithm.
+The sharp kernel-drift rate: each neuron's displacement is controlled by its own initial scale, so
+the kernel drift is bounded through the degree-four neuron moment averaged over neurons. This gives
+the `O(n⁻¹ᐟ²)` rate without a logarithm.
 
 ## Main results and proof outline
 
@@ -201,7 +202,6 @@ private lemma neuron_jacobian_block_energy_le_of_displacement (φ : ℝ → ℝ)
     have h0 := neuron_block_energy_le φ hC₁ θ₀ i (X α)
     have hd := grad_single_neuron_sub_le φ n d (X α) θ₀ θ i C₁ C₂ |θ₀
         (paramIndexEquiv n d (Sum.inr i))| hφ_lip hC₁ hderiv_lip le_rfl
-    dsimp only at hd
     rw [neuron_displacement_eq, sq_abs] at hd
     have hW : (∑ j : Fin d, gradW φ n d (X α) θ i j ^ 2) ≤
         2 * (∑ j : Fin d, gradW φ n d (X α) θ₀ i j ^ 2) +
@@ -240,7 +240,6 @@ lemma outputJacobian_sub_norm_sq_le_neuron_sum (φ : ℝ → ℝ) (hφ : Differe
         refine Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun i _ => ?_
         have hd := grad_single_neuron_sub_le φ n d (X α) θ₀ θ i C₁ C₂ |θ₀
             (paramIndexEquiv n d (Sum.inr i))| hφ_lip hC₁ hderiv_lip le_rfl
-        dsimp only at hd
         rwa [neuron_displacement_eq] at hd
     _ = _ := by
       rw [Finset.sum_comm]
@@ -312,16 +311,9 @@ lemma neuron_displacement_le (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C
   have hmain := norm_map_sub_le_integral_of_forwardGF hflow
     (restrictCoords (neuronCoords n d i)) hT hspeed hBi
   refine hmain.trans ?_
-  have hint : (∫ t in (0 : ℝ)..T, (m : ℝ)⁻¹ * b * (R * Real.exp (-ν * t))) =
-      ((m : ℝ)⁻¹ * b * R) * ∫ t in (0 : ℝ)..T, Real.exp (-ν * t) := by
-    rw [← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun t _ => by ring
-  rw [hint]
-  calc ((m : ℝ)⁻¹ * b * R) * ∫ t in (0 : ℝ)..T, Real.exp (-ν * t)
-      ≤ ((m : ℝ)⁻¹ * b * R) * ν⁻¹ :=
-        mul_le_mul_of_nonneg_left (integral_exp_neg_le ν T hν) (by positivity)
-    _ = _ := by ring
-
+  simp only [← mul_assoc, neg_mul, intervalIntegral.integral_const_mul]
+  exact (mul_le_mul_of_nonneg_left (TauCeti.integral_exp_neg_mul_le hν T)
+    (by positivity)).trans_eq (mul_one_div _ _)
 
 /-- **Jacobian variation from per-neuron displacements.** If every neuron `i` moves by at most
 `K √(2 n⁻¹ (Q_i + C² Λ_i²))`, with `Q_i, Λ_i²` the per-neuron scales at `θ₀`, and the empirical

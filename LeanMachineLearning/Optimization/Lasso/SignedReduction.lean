@@ -52,56 +52,37 @@ noncomputable def signedCanonicalSplit (x : EuclideanSpace ℝ ι) :
   (WithLp.equiv 2 _).symm
     (Sum.elim (coordinatePositivePart x) (coordinateNegativePart x))
 
+omit [Fintype ι] in
+lemma signedCanonicalSplit_apply_inl (x : EuclideanSpace ℝ ι) (i : ι) :
+    signedCanonicalSplit x (Sum.inl i) = max (x i) 0 := rfl
+
+omit [Fintype ι] in
+lemma signedCanonicalSplit_apply_inr (x : EuclideanSpace ℝ ι) (i : ι) :
+    signedCanonicalSplit x (Sum.inr i) = max (-x i) 0 := rfl
+
 /-- `signedCanonicalSplit` is `2`-Lipschitz (a coarse constant; `√2` is tight): each of the
 two block coordinates is `1`-Lipschitz in the ambient coordinate (`abs_max_sub_max_le_abs`), so
 `dist (signedCanonicalSplit x) (signedCanonicalSplit y) ^ 2 ≤ 2 * dist x y ^ 2 ≤ (2 * dist x y)^2`
 by `EuclideanSpace.dist_sq_eq` on both sides. -/
 lemma lipschitzWith_signedCanonicalSplit :
     LipschitzWith 2 (signedCanonicalSplit : EuclideanSpace ℝ ι → EuclideanSpace ℝ (ι ⊕ ι)) := by
-  apply LipschitzWith.of_dist_le_mul
-  intro x y
-  have hsq : dist (signedCanonicalSplit x) (signedCanonicalSplit y) ^ 2 ≤
-      ((2 : NNReal) * dist x y) ^ 2 := by
-    rw [EuclideanSpace.dist_sq_eq]
-    have hsplit : (∑ j : ι ⊕ ι, dist (signedCanonicalSplit x j) (signedCanonicalSplit y j) ^ 2) =
-        (∑ i : ι, dist (signedCanonicalSplit x (Sum.inl i))
-          (signedCanonicalSplit y (Sum.inl i)) ^ 2) +
-          ∑ i : ι, dist (signedCanonicalSplit x (Sum.inr i))
-            (signedCanonicalSplit y (Sum.inr i)) ^ 2 :=
-      Fintype.sum_sum_type _
-    rw [hsplit]
-    have hterm_inl : ∀ i : ι,
-        dist (signedCanonicalSplit x (Sum.inl i)) (signedCanonicalSplit y (Sum.inl i)) ^ 2 ≤
-          dist (x i) (y i) ^ 2 := by
-      intro i
-      change dist (max (x i) 0) (max (y i) 0) ^ 2 ≤ dist (x i) (y i) ^ 2
-      simp only [Real.dist_eq]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_max_sub_max_le_abs (x i) (y i) 0) 2
-    have hterm_inr : ∀ i : ι,
-        dist (signedCanonicalSplit x (Sum.inr i)) (signedCanonicalSplit y (Sum.inr i)) ^ 2 ≤
-          dist (x i) (y i) ^ 2 := by
-      intro i
-      change dist (max (-(x i)) 0) (max (-(y i)) 0) ^ 2 ≤ dist (x i) (y i) ^ 2
-      simp only [Real.dist_eq]
-      have h := abs_max_sub_max_le_abs (-(x i)) (-(y i)) 0
-      rw [neg_sub_neg, abs_sub_comm (y i) (x i)] at h
-      exact pow_le_pow_left₀ (abs_nonneg _) h 2
-    have hdxy : (∑ i : ι, dist (x i) (y i) ^ 2) = dist x y ^ 2 :=
-      (EuclideanSpace.dist_sq_eq x y).symm
-    have hstep :
-        (∑ i : ι, dist (signedCanonicalSplit x (Sum.inl i))
-            (signedCanonicalSplit y (Sum.inl i)) ^ 2) +
-          ∑ i : ι, dist (signedCanonicalSplit x (Sum.inr i))
-            (signedCanonicalSplit y (Sum.inr i)) ^ 2
-        ≤ (∑ i : ι, dist (x i) (y i) ^ 2) + ∑ i : ι, dist (x i) (y i) ^ 2 :=
-      add_le_add (Finset.sum_le_sum fun i _ => hterm_inl i)
-        (Finset.sum_le_sum fun i _ => hterm_inr i)
-    rw [hdxy] at hstep
-    have hK : ((2 : NNReal) * dist x y : ℝ) ^ 2 = 4 * dist x y ^ 2 := by push_cast; ring
-    rw [hK]
-    nlinarith [sq_nonneg (dist x y)]
-  have h2 : (0 : ℝ) ≤ (2 : NNReal) * dist x y := by positivity
-  nlinarith [dist_nonneg (x := signedCanonicalSplit x) (y := signedCanonicalSplit y), hsq, h2]
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  refine (pow_le_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 ?_
+  have h1 (i : ι) : dist (signedCanonicalSplit x (Sum.inl i))
+      (signedCanonicalSplit y (Sum.inl i)) ^ 2 ≤ dist (x i) (y i) ^ 2 := by
+    simp only [signedCanonicalSplit_apply_inl, Real.dist_eq]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_max_sub_max_le_abs _ _ _) 2
+  have h2 (i : ι) : dist (signedCanonicalSplit x (Sum.inr i))
+      (signedCanonicalSplit y (Sum.inr i)) ^ 2 ≤ dist (x i) (y i) ^ 2 := by
+    rw [← dist_neg_neg (x i) (y i)]
+    simp only [signedCanonicalSplit_apply_inr, Real.dist_eq]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_max_sub_max_le_abs _ _ _) 2
+  rw [EuclideanSpace.dist_sq_eq, Fintype.sum_sum_type, mul_pow, EuclideanSpace.dist_sq_eq x y]
+  have h := add_le_add (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => h1 i)
+    (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => h2 i)
+  have h0 : 0 ≤ ∑ i, dist (x i) (y i) ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  push_cast
+  linarith
 
 /-- Local absolute continuity is preserved by the canonical positive/negative
 split used in Section 5.
@@ -111,7 +92,7 @@ continuous scalar path is absolutely continuous; finite products preserve the
 property. This is the regularity step in Section 5.2.2 of
 <https://arxiv.org/abs/2509.18766>, cross-checked with Mathlib's absolute
 continuity API
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Function/AbsolutelyContinuous.html>.
+`Mathlib.MeasureTheory.Function.AbsolutelyContinuous`.
 -/
 theorem signedCanonicalSplit_path_regular
     (x : ℝ → EuclideanSpace ℝ ι)
@@ -129,6 +110,10 @@ theorem signedCanonicalSplit_path_regular
 noncomputable def splitDifference (y : EuclideanSpace ℝ (ι ⊕ ι)) :
     EuclideanSpace ℝ ι :=
   euclideanOf (fun i => y (Sum.inl i) - y (Sum.inr i))
+
+omit [Fintype ι] in
+lemma splitDifference_apply (y : EuclideanSpace ℝ (ι ⊕ ι)) (i : ι) :
+    splitDifference y i = y (Sum.inl i) - y (Sum.inr i) := rfl
 
 /-- Coordinatewise complementarity of an arbitrary signed split. -/
 def SplitComplementary (y : EuclideanSpace ℝ (ι ⊕ ι)) : Prop :=
@@ -156,11 +141,12 @@ lemma quadraticLoss_splitDifference_eq
     | inr i => simp [euclideanOf, hb]
   have hsplit_eq : splitDifference y = a - b := by
     ext i
-    change y (Sum.inl i) - y (Sum.inr i) = _
-    simp [euclideanOf, ha, hb]
-  rw [hsplit_eq, hy_eq, quadraticLoss, quadraticLoss, augmentedMatrix_matVec, inner_sumElim,
-    inner_augmentedVector_sumElim, matVec_sub, inner_sub_left, inner_sub_right, inner_sub_right,
-    inner_sub_right, inner_add_right, inner_neg_right]
+    simp [splitDifference_apply, euclideanOf, ha, hb]
+  rw [hsplit_eq, hy_eq, quadraticLoss]
+  rw [quadraticLoss, augmentedMatrix_matVec, inner_sumElim]
+  rw [inner_augmentedVector_sumElim, matVec_sub, inner_sub_left]
+  rw [inner_sub_right, inner_sub_right, inner_sub_right]
+  rw [inner_add_right, inner_neg_right]
   ring
 
 /-- The signed-to-positive augmentation preserves the standing problem-data
@@ -195,45 +181,33 @@ theorem augmented_problem_data
       add_zero, hq]
     rfl
 
-/-- Coordinatewise bound behind Lemma 5.1(1): for a nonnegative pair `(y_pos, y_neg)`,
-`|y_pos - y_neg| ≤ y_pos + y_neg`, with equality iff one of the two vanishes. Extracted since
-both `lasso_split_objective_le` and `lasso_split_objective_eq_iff_complementary` need it. -/
-lemma abs_sub_le_add_of_nonneg {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
-    |p - q| ≤ p + q :=
-  calc |p - q| ≤ |p| + |q| := abs_sub _ _
-    _ = p + q := by rw [abs_of_nonneg hp, abs_of_nonneg hq]
+/-- For nonnegative numbers the triangle inequality `|a - b| ≤ |a| + |b|` is an equality if and only
+if one of the two numbers vanishes. -/
+private lemma norm_sub_eq_norm_add_norm_iff_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    ‖a - b‖ = ‖a‖ + ‖b‖ ↔ a * b = 0 := by
+  rw [Real.norm_of_nonneg ha, Real.norm_of_nonneg hb, Real.norm_eq_abs,
+    ← sq_eq_sq₀ (abs_nonneg _) (add_nonneg ha hb)]
+  rw [sq_abs]
+  exact ⟨fun h => by linear_combination (-1 / 4) * h, fun h => by linear_combination (-4) * h⟩
 
 /--
-Lemma 5.1(1), inequality part: any nonnegative split gives an augmented positive
-objective no smaller than the signed lasso objective of its difference.
+Lemma 5.1(1), inequality part: any split gives an augmented positive objective no smaller than the
+signed lasso objective of its difference. The notes state this for nonnegative splits, but the sign
+is not needed: the penalty of the augmented objective is the `L₁` norm.
 
 Informal proof reference: `docs/Lasso.md`, Section 5.1.1, Lemma 5.1(1).
 -/
 lemma lasso_split_objective_le
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (y : EuclideanSpace ℝ (ι ⊕ ι)) (hy : Nonnegative y)
-    (hpenalty : 0 ≤ lambda + 1 / μ) :
+    (y : EuclideanSpace ℝ (ι ⊕ ι)) (hpenalty : 0 ≤ lambda + 1 / μ) :
     lassoObjective M r lambda μ (splitDifference y) ≤
       positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y := by
-  -- Proof sketch (Section 5.1.1, Lemma 5.1(1)):
-  -- The signed lasso objective evaluates the L1 norm |x|. The augmented positive objective
-  -- evaluates the sum of the positive and negative components (y_pos + y_neg).
-  -- By the triangle inequality, |y_pos - y_neg| <= y_pos + y_neg for any nonnegative components.
-  -- This makes the signed objective always less than or equal to the augmented positive objective.
-  dsimp only [positiveLassoObjective]
-  rw [lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
+  -- Proof sketch (Section 5.1.1, Lemma 5.1(1)): the quadratic parts agree, and the penalties are
+  -- compared by the triangle inequality |y_pos - y_neg| <= |y_pos| + |y_neg| in each coordinate.
+  rw [positiveLassoObjective, lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
   gcongr
-  rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1]
-  change (∑ i, ‖(splitDifference y) i‖) ≤ ∑ j, ‖y j‖
-  have h_sum_rhs :
-      (∑ j : ι ⊕ ι, ‖y j‖) = (∑ i : ι, ‖y (Sum.inl i)‖) + ∑ i : ι, ‖y (Sum.inr i)‖ :=
-    Fintype.sum_sum_type _
-  rw [h_sum_rhs, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ => ?_
-  change |y (Sum.inl i) - y (Sum.inr i)| ≤ ‖y (Sum.inl i)‖ + ‖y (Sum.inr i)‖
-  simp only [Real.norm_eq_abs]
-  rw [abs_of_nonneg (hy (Sum.inl i)), abs_of_nonneg (hy (Sum.inr i))]
-  exact abs_sub_le_add_of_nonneg (hy (Sum.inl i)) (hy (Sum.inr i))
+  rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ => norm_sub_le (y (Sum.inl i)) (y (Sum.inr i))
 
 /--
 Lemma 5.1(1), equality criterion: equality holds exactly for complementary
@@ -252,42 +226,14 @@ lemma lasso_split_objective_eq_iff_complementary
   -- Equality in the triangle inequality |y_pos - y_neg| <= y_pos + y_neg holds if and only if
   -- y_pos and y_neg have disjoint support. Since they are nonnegative, this is equivalent
   -- to the complementarity condition y_pos * y_neg = 0 for all coordinates.
-  dsimp only [positiveLassoObjective]
-  rw [lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq,
-    add_right_inj, mul_right_inj' (ne_of_gt hpenalty)]
-  rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1]
-  change (∑ i, ‖(splitDifference y) i‖) = (∑ j, ‖y j‖) ↔ _
-  have h_sum_rhs :
-      (∑ j : ι ⊕ ι, ‖y j‖) = (∑ i : ι, ‖y (Sum.inl i)‖) + ∑ i : ι, ‖y (Sum.inr i)‖ :=
-    Fintype.sum_sum_type _
-  rw [h_sum_rhs, ← Finset.sum_add_distrib]
-  have hterm_le : ∀ i ∈ (Finset.univ : Finset ι),
-      ‖(splitDifference y) i‖ ≤ ‖y (Sum.inl i)‖ + ‖y (Sum.inr i)‖ := by
-    intro i _
-    change |y (Sum.inl i) - y (Sum.inr i)| ≤ ‖y (Sum.inl i)‖ + ‖y (Sum.inr i)‖
-    simp only [Real.norm_eq_abs]
-    rw [abs_of_nonneg (hy (Sum.inl i)), abs_of_nonneg (hy (Sum.inr i))]
-    exact abs_sub_le_add_of_nonneg (hy (Sum.inl i)) (hy (Sum.inr i))
-  rw [Finset.sum_eq_sum_iff_of_le hterm_le]
-  constructor
-  · intro h i
-    have hi := h i (Finset.mem_univ i)
-    change |y (Sum.inl i) - y (Sum.inr i)| = ‖y (Sum.inl i)‖ + ‖y (Sum.inr i)‖ at hi
-    have hai : 0 ≤ y (Sum.inl i) := hy (Sum.inl i)
-    have hbi : 0 ≤ y (Sum.inr i) := hy (Sum.inr i)
-    simp only [Real.norm_eq_abs, abs_of_nonneg hai, abs_of_nonneg hbi] at hi
-    rcases abs_cases (y (Sum.inl i) - y (Sum.inr i)) with ⟨heq, _⟩ | ⟨heq, _⟩
-    · rw [heq] at hi; nlinarith
-    · rw [heq] at hi; nlinarith
-  · intro hcomp i _
-    have hcompi := hcomp i
-    change |y (Sum.inl i) - y (Sum.inr i)| = ‖y (Sum.inl i)‖ + ‖y (Sum.inr i)‖
-    have hai : 0 ≤ y (Sum.inl i) := hy (Sum.inl i)
-    have hbi : 0 ≤ y (Sum.inr i) := hy (Sum.inr i)
-    simp only [Real.norm_eq_abs, abs_of_nonneg hai, abs_of_nonneg hbi]
-    rcases mul_eq_zero.mp hcompi with h0 | h0
-    · rw [h0, abs_of_nonpos (by linarith)]; ring
-    · rw [h0, abs_of_nonneg (by linarith)]; ring
+  rw [positiveLassoObjective, lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
+  rw [add_right_inj, mul_right_inj' hpenalty.ne']
+  rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  refine (Finset.sum_eq_sum_iff_of_le fun i _ =>
+    norm_sub_le (y (Sum.inl i)) (y (Sum.inr i))).trans ?_
+  exact ⟨fun h i => (norm_sub_eq_norm_add_norm_iff_of_nonneg (hy _) (hy _)).1
+      (h i (Finset.mem_univ i)),
+    fun h i _ => (norm_sub_eq_norm_add_norm_iff_of_nonneg (hy _) (hy _)).2 (h i)⟩
 
 /--
 Canonical objective equality for the split `x = x_+ - x_-`.
@@ -303,40 +249,20 @@ lemma lasso_objective_reduction
           (signedCanonicalSplit x) := by
   constructor
   · -- Nonnegative (signedCanonicalSplit x)
-    intro j
-    cases j <;>
-      simp [signedCanonicalSplit, coordinatePositivePart, coordinateNegativePart, euclideanOf]
+    rintro (i | i)
+    exacts [le_max_right _ _, le_max_right _ _]
   · -- lassoObjective equality
     have h_split : splitDifference (signedCanonicalSplit x) = x := by
       ext i
-      change max (x i) 0 - max (-x i) 0 = x i
-      rcases le_total 0 (x i) with hpos | hneg
-      · rw [max_eq_left hpos, max_eq_right (by linarith)]
-        linarith
-      · rw [max_eq_right hneg, max_eq_left (by linarith)]
-        linarith
+      exact max_zero_sub_max_neg_zero_eq_self (x i)
     have h_norm :
         ‖(WithLp.equiv 1 (ι → ℝ)).symm x‖ =
           ‖(WithLp.equiv 1 (ι ⊕ ι → ℝ)).symm (signedCanonicalSplit x)‖ := by
-      rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1]
-      change (∑ i, ‖x i‖) = ∑ j, ‖signedCanonicalSplit x j‖
-      have h_sum_rhs :
-          (∑ j : ι ⊕ ι, ‖signedCanonicalSplit x j‖) =
-            (∑ i : ι, ‖signedCanonicalSplit x (Sum.inl i)‖) +
-              ∑ i : ι, ‖signedCanonicalSplit x (Sum.inr i)‖ := by
-        exact Fintype.sum_sum_type _
-      rw [h_sum_rhs, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro i _
-      change ‖x i‖ = ‖max (x i) 0‖ + ‖max (-x i) 0‖
-      simp only [Real.norm_eq_abs]
-      rcases le_total 0 (x i) with hpos | hneg
-      · have hm1 : max (x i) 0 = x i := max_eq_left hpos
-        have hm2 : max (-x i) 0 = 0 := max_eq_right (by linarith)
-        rw [hm1, hm2, abs_zero, add_zero]
-      · have hm1 : max (x i) 0 = 0 := max_eq_right hneg
-        have hm2 : max (-x i) 0 = -x i := max_eq_left (by linarith)
-        rw [hm1, hm2, abs_zero, zero_add, abs_neg]
+      have h (a : ℝ) : ‖a‖ = ‖max a 0‖ + ‖max (-a) 0‖ := by
+        rw [Real.norm_of_nonneg (le_max_right a 0), Real.norm_of_nonneg (le_max_right (-a) 0),
+          max_zero_add_max_neg_zero_eq_abs_self, Real.norm_eq_abs]
+      rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ => h (x i)
     have h_quad : quadraticLoss M r x =
         quadraticLoss (augmentedMatrix M) (augmentedVector r) (signedCanonicalSplit x) := by
       /-
@@ -346,7 +272,8 @@ lemma lasso_objective_reduction
       -/
       have h := quadraticLoss_splitDifference_eq M r (signedCanonicalSplit x)
       rwa [h_split] at h
-    rw [positiveLassoObjective, lassoObjective, lassoObjective, h_norm, h_quad]
+    rw [positiveLassoObjective, lassoObjective, lassoObjective]
+    rw [h_norm, h_quad]
 
 /--
 Lemma 5.1(2): a signed lasso minimizer gives an augmented positive-lasso
@@ -367,13 +294,13 @@ lemma lasso_minimizer_to_augmented_positive_minimizer
   -- whose signed objective is ≤ the positive objective of y. Since x is the global minimum,
   -- the canonical split of x must achieve the absolute minimum of the augmented problem.
   obtain ⟨hnonneg, hobj_eq⟩ := lasso_objective_reduction M r lambda μ x
-  refine ⟨hnonneg, isMinOn_iff.mpr (fun y hy => ?_)⟩
+  refine ⟨hnonneg, isMinOn_iff.mpr fun y _ => ?_⟩
   rw [← hobj_eq]
   calc lassoObjective M r lambda μ x
       ≤ lassoObjective M r lambda μ (splitDifference y) :=
         isMinOn_iff.mp hx (splitDifference y) (Set.mem_univ _)
     _ ≤ positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y :=
-        lasso_split_objective_le M r lambda μ y hy hpenalty
+        lasso_split_objective_le M r lambda μ y hpenalty
 
 omit [Fintype ι] in
 /-- `μ x₊ = max (μ x) 0` for `μ ≥ 0`, coordinatewise. -/
@@ -685,7 +612,8 @@ lemma signed_average_eq_split_positive_average
       (1 / ((1 / 2 : ℝ) * t)) * (∫ v in (0 : ℝ)..((1 / 2 : ℝ) * t), A' (2 * v)) -
         (1 / ((1 / 2 : ℝ) * t)) * ∫ v in (0 : ℝ)..((1 / 2 : ℝ) * t), B' (2 * v) := by
     dsimp [splitDifference, euclideanOf, posAverageTrajectory, posEffectiveParameter]
-  rw [hLHS, hint, hchgA, hchgB, hRHS]
+  rw [hLHS, hint, hchgA]
+  rw [hchgB, hRHS]
   have ht2 : (1 : ℝ) / ((1 / 2 : ℝ) * t) = 2 / t := by
     rcases eq_or_ne t 0 with ht0 | ht0
     · simp [ht0]

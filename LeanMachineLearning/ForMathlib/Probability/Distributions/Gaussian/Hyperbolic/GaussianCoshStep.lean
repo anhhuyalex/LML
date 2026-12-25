@@ -276,10 +276,6 @@ theorem hasDerivAt_integral_coshStep {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
     HasDerivAt (fun s => ∫ ω, coshStep φ s (X ω) ∂μ)
       (2 * s * ∫ ω, coshStep (fun y => φ'' y / 2 + Real.tanh y * φ' y) s (X ω) ∂μ) s := by
   have hm0 : Measurable φ := (Differentiable.continuous fun y => (hφ y).differentiableAt).measurable
-  have hm1 : Measurable φ' := (Differentiable.continuous fun y =>
-    (hφ' y).differentiableAt).measurable
-  have hm2 : Measurable φ'' := (show φ'' = deriv φ' from funext fun y => (hφ' y).deriv.symm) ▸
-    measurable_deriv φ'
   have hb (y : ℝ) : |φ'' y / 2 + Real.tanh y * φ' y| ≤ C₂ / 2 + C₁ := by
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_div, abs_two]; exact div_le_div_of_nonneg_right (h2 y) zero_le_two
@@ -287,14 +283,13 @@ theorem hasDerivAt_integral_coshStep {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
       exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one y).le).trans (h1 y)
   have hK : 0 ≤ C₂ / 2 + C₁ := (abs_nonneg _).trans (hb 0)
   rw [← integral_const_mul]
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (bound := fun _ => 2 * (|s| + 1) * (C₂ / 2 + C₁)) (Metric.ball_mem_nhds s one_pos)
     (.of_forall fun r => ((measurable_coshStep hm0 r).comp_aemeasurable hX).aestronglyMeasurable)
     (.of_bound ((measurable_coshStep hm0 s).comp_aemeasurable hX).aestronglyMeasurable C
       (.of_forall fun ω => abs_coshStep_le hC s _))
-    (((measurable_coshStep (by fun_prop) s).comp_aemeasurable hX).const_mul _).aestronglyMeasurable
     (.of_forall fun ω r hr => ?_) (integrable_const _)
-    (.of_forall fun ω r _ => hasDerivAt_coshStep hφ hφ' h1 h2 (X ω) r)).2
+    (.of_forall fun ω r _ => hasDerivAt_coshStep hφ hφ' h1 h2 (X ω) r)
   rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_two]
   have hr' : |r| ≤ |s| + 1 := by
     have := (abs_sub_abs_le_abs_sub r s).trans (Metric.mem_ball.1 hr).le

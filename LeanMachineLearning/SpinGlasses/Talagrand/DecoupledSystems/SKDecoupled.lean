@@ -205,6 +205,39 @@ theorem decoupled_free_energy_eq [DecidableEq ι] [Nonempty ι]
   rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
   rw [← mul_assoc, inv_mul_cancel₀ hN, one_mul]
 
+/-- The free energy of the non-interacting model is integrable for i.i.d. fields `g (y i)`, if
+`log cosh (g y)` is integrable. -/
+theorem integrable_log_decoupled_partition_function_pi [DecidableEq ι] {ρ : Measure ℝ}
+    [IsProbabilityMeasure ρ] {g : ℝ → ℝ} (hg : Integrable (fun z => Real.log (Real.cosh (g z))) ρ) :
+    Integrable (fun y : ι → ℝ =>
+        Real.log (∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * g (y i))))
+      (Measure.pi fun _ : ι => ρ) := by
+  simp_rw [log_decoupled_partition_function_eq fun i => g _]
+  exact (integrable_const _).add (integrable_finsetSum _ fun i _ =>
+    (measurePreserving_eval (fun _ : ι => ρ) i).integrable_comp_of_integrable hg)
+
+/-- **The decoupled expected free energy (Eq. 1.33) for i.i.d. fields** `g (y i)`, where the `y i`
+have the law `ρ`. -/
+theorem decoupled_free_energy_pi_eq [DecidableEq ι] [Nonempty ι] {ρ : Measure ℝ}
+    [IsProbabilityMeasure ρ] {g : ℝ → ℝ} (hg : Integrable (fun z => Real.log (Real.cosh (g z))) ρ) :
+    (Fintype.card ι : ℝ)⁻¹ * ∫ y : ι → ℝ,
+        Real.log (∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * g (y i)))
+          ∂(Measure.pi fun _ : ι => ρ) =
+      Real.log 2 + ∫ z, Real.log (Real.cosh (g z)) ∂ρ := by
+  have hmp (i : ι) := measurePreserving_eval (fun _ : ι => ρ) i
+  have hi (i : ι) : Integrable (fun y : ι → ℝ => Real.log (Real.cosh (g (y i))))
+      (Measure.pi fun _ : ι => ρ) := (hmp i).integrable_comp_of_integrable hg
+  have he (i : ι) : ∫ y : ι → ℝ, Real.log (Real.cosh (g (y i))) ∂(Measure.pi fun _ : ι => ρ) =
+      ∫ z, Real.log (Real.cosh (g z)) ∂ρ :=
+    (hmp i).integral_comp_of_aestronglyMeasurable hg.aestronglyMeasurable
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  simp_rw [log_decoupled_partition_function_eq fun i => g _]
+  rw [integral_add (integrable_const _) (integrable_finsetSum _ fun i _ => hi i),
+    integral_finsetSum _ fun i _ => hi i]
+  simp only [he, integral_const, probReal_univ, one_smul, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
+  field_simp
+
 /-- The cavity field `β √q ∑ᵢ zᵢ σᵢ + h ∑ᵢ σᵢ` as a sum over the sites of the local fields
 `β √q zᵢ + h`. -/
 theorem decoupled_field_eq {N : ℕ} (β h q : ℝ) (z : Fin N → ℝ) (a : Fin N → ℤˣ) :

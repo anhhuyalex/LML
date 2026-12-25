@@ -116,9 +116,8 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     (fun j e => max (rep (u j) e.1) (rep (v j) e.2))
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) ho
   refine ⟨C, hCpos, fun β h q hx N => ?_⟩
-  have hs := hCs β h q hx N
-  simp only [integral_tanh_pow_mul_z_sqrt_eq β q h 4] at hs
-  obtain ⟨-, hdev, -⟩ := hs
+  obtain ⟨-, hdev, -⟩ := hCs β h q _ hx (integral_tanh_pow_mul_z_sqrt_eq β q h 4) N _ rfl _
+    (fun _ _ => rfl) _ (fun _ => rfl) _ rfl _ rfl
   have hexp : (Fintype.card (Fin (m + m)) : ℝ) / 2 = m := by
     rw [Fintype.card_fin]; push_cast; ring
   have hexp' : ((2 * m + 1 : ℕ) : ℝ) / 2 = m + 1 / 2 := by push_cast; ring
@@ -237,9 +236,8 @@ theorem div_one_sub_sq_mul_tanh_fourth_nonneg {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ)
     {β h q : ℝ} (hx : (β, h, q) ∈ Θ) :
     0 ≤ skOverlapVariance% β h q := by
-  simp only [← integral_tanh_pow_mul_z_sqrt_eq β q h 4]
-  exact div_nonneg (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hx)).1
-    (hΘ.one_sub_sq_mul_pos hx).le
+  obtain ⟨A, hA⟩ := hΘ.exists_skPairLimitVariance_mem_Icc
+  simpa only [integral_tanh_pow_mul_z_sqrt_eq] using (hA hx).1
 
 /-- **E3d, same pairing.** The coupled mean of the square of the block product of full
 rectangles is `(4 A² / (N+1))^m` up to `O((N+1)^{-(2m+1)/2})`. -/

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 
@@ -40,11 +41,30 @@ random Gibbs averages).
 
 Conversely, `L^p` membership of `exp (c X)` follows from integrability of `exp (p c X)`, for any
 measure (`ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul`).
+
+By Jensen's inequality, an exponential moment bounds those with a smaller factor: if
+`∫ exp f ≤ exp B` and `0 ≤ s ≤ 1`, then `∫ exp (s f) ≤ exp (s B)`
+(`integral_exp_mul_le_exp_mul_of_integral_exp_le`).
 -/
 
 @[expose] public section
 
 open MeasureTheory
+
+/-- **Jensen's inequality for exponential moments:** if `∫ exp f ≤ exp B` and `0 ≤ s ≤ 1`, then
+`exp (s f)` is integrable and `∫ exp (s f) ≤ exp (s B)`. -/
+lemma integral_exp_mul_le_exp_mul_of_integral_exp_le
+    {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} [IsProbabilityMeasure μ]
+    {f : α → ℝ} {s B : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
+    (hf : Integrable (fun x => Real.exp (f x)) μ) (hB : ∫ x, Real.exp (f x) ∂μ ≤ Real.exp B) :
+    Integrable (fun x => Real.exp (s * f x)) μ ∧
+      ∫ x, Real.exp (s * f x) ∂μ ≤ Real.exp (s * B) := by
+  have h := integral_rpow_le_rpow_integral hs0 hs1
+    (ae_of_all _ fun x => (Real.exp_pos (f x)).le) hf
+  simp only [← Real.exp_mul, mul_comm _ s] at h
+  refine ⟨h.1, h.2.trans ((Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hB
+    hs0).trans_eq ?_)⟩
+  rw [← Real.exp_mul, mul_comm]
 
 /-- `x ^ k ≤ k ^ k * exp x` for `x ≥ 0` (Talagrand, Eq. (3.20)). -/
 theorem Real.pow_le_natCast_pow_mul_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :

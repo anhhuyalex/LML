@@ -253,48 +253,26 @@ lemma augmentedMatrix_matVec
   | inl i => simp [Matrix.mulVec, dotProduct]; ring
   | inr i => simp [Matrix.mulVec, dotProduct]
 
+/-- Inner product splits over Sum.elim. -/
+lemma inner_sumElim (a b c d : EuclideanSpace ℝ ι) :
+    inner ℝ (euclideanOf (Sum.elim a b)) (euclideanOf (Sum.elim c d)) =
+      inner ℝ a c + inner ℝ b d := by
+  simp [euclideanOf, PiLp.inner_apply, Fintype.sum_sum_type]
+
 /-- Inner product with augmented vector. -/
 lemma inner_augmentedVector_sumElim
     (r a b : EuclideanSpace ℝ ι) :
     inner ℝ (augmentedVector r) (euclideanOf (Sum.elim a b)) =
       inner ℝ r a - inner ℝ r b := by
-  dsimp [augmentedVector, euclideanOf]
-  rw [PiLp.inner_apply, PiLp.inner_apply, PiLp.inner_apply]
-  simp_rw [Real.inner_apply]
-  change (∑ j, (Sum.elim r (-r)) j * (Sum.elim a b) j) = _
-  have h_sum := Fintype.sum_sum_type (fun j => (Sum.elim r (-r)) j * (Sum.elim a b) j)
-  rw [h_sum]
-  have hs :
-      (∑ i : ι, (Sum.elim r (-r)) (Sum.inl i) * (Sum.elim a b) (Sum.inl i)) +
-          ∑ i : ι, (Sum.elim r (-r)) (Sum.inr i) * (Sum.elim a b) (Sum.inr i) =
-        ∑ i : ι, (r i * a i + -r i * b i) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rfl
-  rw [hs]
-  have h_split :
-      (∑ i : ι, (r i * a i + -r i * b i)) =
-        (∑ i : ι, r i * a i) + ∑ i : ι, -r i * b i := by
-    rw [Finset.sum_add_distrib]
-  rw [h_split]
-  have h_neg : (∑ i : ι, -r i * b i) = -(∑ i : ι, r i * b i) := by
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [h_neg, sub_eq_add_neg]
+  have h : augmentedVector r = euclideanOf (Sum.elim r (-r : EuclideanSpace ℝ ι)) := rfl
+  rw [h, inner_sumElim, inner_neg_left, sub_eq_add_neg]
 
 omit [Fintype ι] in
 /-- The augmented block matrix is symmetric whenever the base matrix is. -/
 lemma augmentedMatrix_isSymm (M : Matrix ι ι ℝ) (hM : M.IsSymm) :
     (augmentedMatrix M).IsSymm := by
-  change (augmentedMatrix M)ᵀ = augmentedMatrix M
-  simp only [augmentedMatrix_def]
-  rw [Matrix.fromBlocks_transpose, hM]
-  congr 1
-  · ext i j; simp [hM.apply i j]
-  · ext i j; simp [hM.apply i j]
+  rw [augmentedMatrix_def]
+  exact hM.fromBlocks (by rw [Matrix.transpose_neg, hM.eq]) hM
 
 omit [Fintype ι] in
 /-- Coordinatewise components of the augmented vector. -/
@@ -326,20 +304,6 @@ lemma coordinateSquare_half_add_sub_eq_hadamard (u v : EuclideanSpace ℝ ι) :
   ext i
   simp [coordinateSquare, euclideanOf, hadamard, smul_eq_mul]
   ring
-
-/-- Inner product splits over Sum.elim. -/
-lemma inner_sumElim (a b c d : EuclideanSpace ℝ ι) :
-    inner ℝ (euclideanOf (Sum.elim a b)) (euclideanOf (Sum.elim c d)) =
-      inner ℝ a c + inner ℝ b d := by
-  dsimp [euclideanOf]
-  rw [PiLp.inner_apply, PiLp.inner_apply, PiLp.inner_apply]
-  simp_rw [Real.inner_apply]
-  change (∑ j, (Sum.elim a b) j * (Sum.elim c d) j) = _
-  have h_sum := Fintype.sum_sum_type (fun j => (Sum.elim a b) j * (Sum.elim c d) j)
-  rw [h_sum]
-  apply congr_arg₂
-  · apply Finset.sum_congr rfl; intro i _; rfl
-  · apply Finset.sum_congr rfl; intro i _; rfl
 
 /-- Matrix-vector multiplication is additive in the concrete Euclidean wrapper. -/
 lemma matVec_add
@@ -379,32 +343,10 @@ lemma continuous_matVec (M : Matrix ι ι ℝ) : Continuous (matVec M) :=
 lemma inner_matVec_comm_of_isSymm
     (M : Matrix ι ι ℝ) (hM : M.IsSymm) (x y : EuclideanSpace ℝ ι) :
     inner ℝ x (matVec M y) = inner ℝ (matVec M x) y := by
-  dsimp [matVec, euclideanOf]
-  rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
-  dsimp
-  rw [star_trivial, star_trivial]
-  have H0 : (M *ᵥ y.ofLp) ⬝ᵥ x.ofLp = x.ofLp ⬝ᵥ (M *ᵥ y.ofLp) := by
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [H0]
-  have H1 : x.ofLp ⬝ᵥ (M *ᵥ y.ofLp) = (x.ofLp ᵥ* M) ⬝ᵥ y.ofLp :=
-    Matrix.dotProduct_mulVec _ _ _
-  rw [H1]
-  have H2 : y.ofLp ⬝ᵥ (M *ᵥ x.ofLp) = (M *ᵥ x.ofLp) ⬝ᵥ y.ofLp := by
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [H2]
-  congr 1
-  ext i
-  dsimp [Matrix.vecMul, Matrix.mulVec]
-  apply Finset.sum_congr rfl
-  intro j _
-  change x.ofLp j * M j i = M i j * x.ofLp j
-  have hm : M j i = M i j := (hM.apply j i).symm
-  rw [hm]
-  ring
+  simp only [matVec, euclideanOf, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
+    WithLp.equiv_symm_apply]
+  rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hM.eq]
+  exact dotProduct_comm _ _
 
 /-- Completing the square in a quadratic loss when `M y = r`. -/
 lemma quadraticLoss_complete_square
@@ -426,10 +368,22 @@ lemma quadraticLoss_smul
     (M : Matrix ι ι ℝ) (r x : EuclideanSpace ℝ ι) (c : ℝ) :
     quadraticLoss M r (c • x) =
       (1 / 2 : ℝ) * c ^ 2 * inner ℝ x (matVec M x) - c * inner ℝ r x := by
-  rw [quadraticLoss, matVec_smul_eq, inner_smul_left, inner_smul_right,
-    inner_smul_right]
-  simp only [RCLike.conj_to_real]
+  simp only [quadraticLoss, matVec_smul_eq, real_inner_smul_left, real_inner_smul_right]
   ring
+
+/-- Cauchy-Schwarz inequality for the seminorm induced by a positive semidefinite matrix `M`:
+`⟨x, My⟩² ≤ ⟨x, Mx⟩ * ⟨y, My⟩`. -/
+lemma inner_matVec_sq_le_mul
+    (M : Matrix ι ι ℝ) (hM : M.PosSemidef) (x y : EuclideanSpace ℝ ι) :
+    inner ℝ x (matVec M y) ^ 2 ≤ inner ℝ x (matVec M x) * inner ℝ y (matVec M y) := by
+  let B : LinearMap.BilinForm ℝ (EuclideanSpace ℝ ι) :=
+    LinearMap.mk₂ ℝ (fun x y => inner ℝ x (matVec M y)) (fun x y z => inner_add_left x y _)
+      (fun c x y => real_inner_smul_left x _ c)
+      (fun x y z => by rw [matVec_add, inner_add_right])
+      (fun c x y => by rw [matVec_smul_eq, real_inner_smul_right, smul_eq_mul])
+  have hB : LinearMap.IsSymm B := LinearMap.isSymm_def.2 fun v w =>
+    (inner_matVec_comm_of_isSymm M hM.isHermitian.isSymm v w).trans (real_inner_comm _ _)
+  exact LinearMap.BilinForm.apply_sq_le_of_symm B (inner_matVec_self_nonneg hM) hB x y
 
 /--
 The squared norm of `M x` is controlled by the quadratic form of a positive
@@ -440,56 +394,11 @@ lemma matVec_norm_sq_le_trace_mul
     (x : EuclideanSpace ℝ ι) :
     ‖matVec M x‖ ^ 2 ≤ (∑ i, M i i) * inner ℝ x (matVec M x) := by
   classical
-  let B : LinearMap.BilinForm ℝ (ι → ℝ) := Matrix.toLinearMap₂' ℝ M
-  have hB_nonneg : ∀ z, 0 ≤ B z z := by
-    intro z
-    simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-      inner_matVec_self_nonneg hM (euclideanOf z)
-  have hB_symm : LinearMap.IsSymm B := by
-    rw [LinearMap.isSymm_def]
-    intro v w
-    have h := inner_matVec_comm_of_isSymm M hM.isHermitian.isSymm (euclideanOf v) (euclideanOf w)
-    simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
-  rw [EuclideanSpace.real_norm_sq_eq]
-  calc
-    ∑ i, (matVec M x i) ^ 2
-        ≤ ∑ i, M i i * inner ℝ x (matVec M x) := by
-          apply Finset.sum_le_sum
-          intro i _
-          have hi := LinearMap.BilinForm.apply_sq_le_of_symm B hB_nonneg hB_symm
-            (Pi.single i 1) x
-          simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-            EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using hi
-    _ = (∑ i, M i i) * inner ℝ x (matVec M x) := by
-      rw [Finset.sum_mul]
-
-/--
-Cauchy-Schwarz inequality for the seminorm induced by a positive semidefinite matrix `M`:
-`⟨x, My⟩² ≤ ⟨x, Mx⟩ * ⟨y, My⟩`. Same `B := Matrix.toLinearMap₂' ℝ M` construction as
-`matVec_norm_sq_le_trace_mul` above, applied directly at `(x, y)` instead of at a coordinate
-basis vector.
--/
-lemma inner_matVec_sq_le_mul
-    (M : Matrix ι ι ℝ) (hM : M.PosSemidef) (x y : EuclideanSpace ℝ ι) :
-    inner ℝ x (matVec M y) ^ 2 ≤ inner ℝ x (matVec M x) * inner ℝ y (matVec M y) := by
-  classical
-  let B : LinearMap.BilinForm ℝ (ι → ℝ) := Matrix.toLinearMap₂' ℝ M
-  have hB_nonneg : ∀ z, 0 ≤ B z z := by
-    intro z
-    simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-      inner_matVec_self_nonneg hM (euclideanOf z)
-  have hB_symm : LinearMap.IsSymm B := by
-    rw [LinearMap.isSymm_def]
-    intro v w
-    have h := inner_matVec_comm_of_isSymm M hM.isHermitian.isSymm (euclideanOf v) (euclideanOf w)
-    simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
-  have hcs := LinearMap.BilinForm.apply_sq_le_of_symm B hB_nonneg hB_symm x.ofLp y.ofLp
-  simpa [B, Matrix.toLinearMap₂'_apply', matVec, euclideanOf,
-    EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using hcs
+  rw [EuclideanSpace.real_norm_sq_eq, Finset.sum_mul]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h := inner_matVec_sq_le_mul M hM (EuclideanSpace.single i 1) x
+  have hi : matVec M (EuclideanSpace.single i 1) i = M i i := by simp [matVec, euclideanOf]
+  simpa only [EuclideanSpace.inner_single_left, map_one, one_mul, hi] using h
 
 end Lasso
 

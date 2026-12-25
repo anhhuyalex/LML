@@ -49,8 +49,9 @@ theorem prod_add_eq_prod_add_single_add_rest {ι K : Type*} [DecidableEq ι] [Co
     · simp [h1]
     have h2 : 2 ≤ t.card := by omega
     simp [h0, h1, h2]
-  rw [show (∏ i ∈ s, (u i + v i)) = ∑ t ∈ s.powerset, Q t by
-    simpa only [add_comm] using prod_add v u s, hpart, hzero, hone]
+  have he : (∏ i ∈ s, (u i + v i)) = ∑ t ∈ s.powerset, Q t := by
+    simpa only [add_comm] using prod_add v u s
+  rw [he, hpart, hzero, hone]
   simp only [sum_singleton, Q, prod_empty, sdiff_empty, one_mul]
   congr 1
   rw [sum_image (fun i _ j _ hij => singleton_injective hij)]
@@ -90,21 +91,15 @@ choices include pair, single and global factors. Valid over every commutative ri
 theorem sum_centered_pairs_eq_fresh_overlap {R J I X K : Type*} [Fintype I] [CommRing K]
     (v : X → I → K) (σ : R ⊕ (J ⊕ J) → X) (a b : R) (j : J)
     (L S : Bool) (t q : K) :
-    let A : Bool × Bool → R ⊕ (J ⊕ J) := fun i =>
-      if L && i.1 then .inl a else .inr (.inl j)
-    let B : Bool × Bool → R ⊕ (J ⊕ J) := fun i =>
-      if S && i.2 then .inl b else .inr (.inr j)
-    let c : Bool × Bool → K := fun i =>
-      (if L then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
-      (if S then if i.2 then 1 else -1 else if i.2 then 1 else 0)
-    (∑ i : Bool × Bool, c i * (t * ∑ k, v (σ (A i)) k * v (σ (B i)) k - q)) =
+    (∑ i : Bool × Bool, ((if L then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
+        (if S then if i.2 then 1 else -1 else if i.2 then 1 else 0)) *
+      (t * ∑ k, v (σ (if L && i.1 then .inl a else .inr (.inl j))) k *
+        v (σ (if S && i.2 then .inl b else .inr (.inr j))) k - q)) =
       (t * ∑ k, (if L then v (σ (.inl a)) k - v (σ (.inr (.inl j))) k
         else v (σ (.inr (.inl j))) k) *
         (if S then v (σ (.inl b)) k - v (σ (.inr (.inr j))) k
         else v (σ (.inr (.inr j))) k)) - (if L || S then 0 else q) := by
-  intro A B c
   cases L <;> cases S <;>
-    simp [Fintype.sum_prod_type, A, B, c, sub_mul, mul_sub,
-      Finset.sum_sub_distrib] <;> ring
+    simp [Fintype.sum_prod_type, sub_mul, mul_sub, Finset.sum_sub_distrib] <;> ring
 
 end Finset

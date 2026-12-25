@@ -25,6 +25,8 @@ Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and Hölder-type
   `ν ω`, `(𝔼 |∫ A B dν|^k)^{1/k} ≤ (𝔼 ∫ A^{2k} dν)^{1/(2k)} (𝔼 ∫ B^{2k} dν)^{1/(2k)}`.
 * `MeasureTheory.abs_integral_integral_mul_mul_pow_le`: the two bounds together, for bounded `A`
   and `B`.
+* `MeasureTheory.one_le_integral_abs_pow_of_integral_sq_eq_one`: a variable with second moment one
+  has absolute moments of all orders `p ≥ 2` at least one.
 
 These are the Hölder steps of Talagrand, *Spin Glasses* Vol. I, proof of Theorem 2.5.3,
 Eq. (2.109). The first two bounds need only the moments that appear on the right-hand sides, not
@@ -218,5 +220,18 @@ theorem abs_integral_prod_le_sum_integral_pow_div {Ω ι : Type*} [MeasurableSpa
   change |∏ i, F i ω| ≤ (∑ i, |F i ω| ^ Fintype.card ι) / Fintype.card ι
   rw [Finset.abs_prod]
   simpa using prod_abs_le_sum_pow_div_card Finset.univ Finset.univ_nonempty (fun i => F i ω)
+
+/-- If the second moment of a real variable is one, then its absolute moments of the orders `p ≥ 2`
+are at least one, by Lyapunov's inequality. -/
+theorem one_le_integral_abs_pow_of_integral_sq_eq_one {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} {p : ℕ} (hp : 2 ≤ p)
+    (hX : Integrable (fun ω => |X ω| ^ p) P) (h2 : ∫ ω, X ω ^ 2 ∂P = 1) :
+    1 ≤ ∫ ω, |X ω| ^ p ∂P := by
+  have h := (integral_rpow_le_integral_rpow_rpow (f := fun ω => |X ω|) (p := 2) (q := p)
+    zero_le_two (by exact_mod_cast hp) (ae_of_all P fun _ => abs_nonneg _)
+    (by simpa only [Real.rpow_natCast] using hX)).2
+  simp only [Real.rpow_natCast, Real.rpow_ofNat, sq_abs, h2] at h
+  by_contra! hlt
+  exact h.not_gt (Real.rpow_lt_one (integral_nonneg fun _ => by positivity) hlt (by positivity))
 
 end MeasureTheory

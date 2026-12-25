@@ -199,9 +199,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   large `t` every lasso solution is close to the iterate `x^t` under a restricted isometry
   hypothesis of order `ρn` with `ρ` above the limiting saturated fraction, and
   `exists_tendsto_measureReal_lasso_sub_csAmp_gaussian` discharges it for Gaussian designs when `ρ`
-  is small (`exists_tendsto_measureReal_not_hasRIP_gaussian`). Left: the risk formula for the
-  solution (average test functions along `x^t` and pass to `x̂`; their Theorem 1.5), and every
-  saturated fraction (their Lemmas 3.2–3.4).
+  is small (`exists_tendsto_measureReal_not_hasRIP_gaussian`). The risk formula (their Theorem 1.5,
+  in probability) is `tendsto_measureReal_lasso_risk`. Left: every saturated fraction (their
+  Lemmas 3.2–3.4) and almost sure convergence.
 * Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
   linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
   Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any

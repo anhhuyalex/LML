@@ -116,7 +116,7 @@ Informal proof: write `I`, `O`, `S`, and `W` for the input-channel, output-chann
 window cardinalities.  The counts are `O + O*I*W` and `O*S + O*S*I*S`.  From `1 ≤ S` and `W ≤ S`,
 monotonicity of multiplication bounds the bias and weight terms separately.  See the elementary
 ordered-semiring lemmas documented at
-<https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/Order/Ring/Nat.html>.
+`Mathlib.Algebra.Order.Ring.Nat`.
 -/
 theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype P]
     (L : Conv2DLayer ι κ) (k : ℕ) (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
@@ -138,8 +138,7 @@ theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype
       _ ≤ O * I * S * S := hweight₂
       _ = O * S * (I * S) := by ac_rfl
   simp only [Conv2DLayer.paramCount_def, Fintype.card_prod]
-  change O + O * I * W ≤ O * S * (I * S) + O * S
-  omega
+  exact (Nat.add_le_add hbias hweight).trans_eq (Nat.add_comm _ _)
 
 end Conv2DLayer
 
