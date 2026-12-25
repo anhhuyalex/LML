@@ -55,16 +55,23 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   \leanok
   \uses{thm:ising_box_fekete, lem:ising_log_partition_union}
   Let $J$ be a translation-invariant coupling on $\mathbb Z^\iota$ with
-  $\sum_v |J_{0v}|\, |v_i| < \infty$ for every $i$, and $\rho$ finite, nonzero and carried by
+  $\sum_v |J_{0v}| < \infty$, and $\rho$ finite, nonzero and carried by
   $[-R, R]$. Then $|\Lambda_n|^{-1} \log Z_{\Lambda_n}$ converges as all sides of the box
   $\Lambda_n = \prod_i \{0, \dots, n_i - 1\}$ tend to infinity.
 \end{theorem}
 \begin{proof}
   \leanok
+  First suppose that $\sum_v |J_{0v}|\, |v_i| < \infty$ for every $i$.
   Cut a box across the direction $i$. A displacement $v$ joins at most
   $|v_i| \prod_{j \neq i} n_j$ pairs of sites on opposite sides of the cut, so
   Lemma~\ref{lem:ising_log_partition_union} gives the hypothesis of
   Theorem~\ref{thm:ising_box_fekete} with $c_i = R^2 \sum_v |J_{0v}|\, |v_i|$.
+
+  In general let $J^{(r)}$ be $J$ cut off to displacements with $\max_i |v_i| \le r$; it has finite
+  range, so its pressures converge. By Lemma~\ref{lem:ising_log_partition_lipschitz} the pressures of
+  $J$ and $J^{(r)}$ differ in every box by at most
+  $\frac{R^2}{2} \sum_{\max_i |v_i| > r} |J_{0v}|$, which tends to $0$ as $r \to \infty$. Hence the
+  pressures of $J$ form a Cauchy family.
 \end{proof}
 
 \begin{remark}[Comparison with the sources]

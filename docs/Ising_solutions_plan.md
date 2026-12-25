@@ -26,8 +26,9 @@ Tau Ceti's partition function is `2^{-|V|}` times the sum over configurations
 `ForMathlib/Analysis/NearlyAdditive.lean` and
 `ForMathlib/Probability/LatticeFieldTheory/PressureLimit.lean`. This replaces the source's
 `p2N_psi_tendsto`, which goes through Lee–Yang zeros and series (about 4,900 lines outside the
-`Planar` folder), and is more general: any dimension, couplings of either sign with finite first
-moment, any finite single-site measure of bounded support (so also an external field).
+`Planar` folder), and is more general: any dimension, any absolutely summable couplings of either
+sign, any finite single-site measure of bounded support (so also an external field). Finite first
+moment was assumed at first; it is removed by truncating the range.
 
 ## Stage 1: Onsager's formula for `K₁, K₂ ≥ 0`
 
@@ -100,8 +101,7 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
-  special cases. A one-sided multidimensional version (superadditive, bounded above) would cover
-  ferromagnets without the first-moment bound; no caller yet.
+  special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
 - [ ] Unbounded spins (`φ⁴`): needs superstability estimates in place of `|φ| ≤ R`; no caller yet.
 - [ ] Vector-valued spins (`O(n)` models): `TauCeti.LatticeFieldTheory.partitionFunction` is scalar.
 - [ ] Boundary conditions: show periodic and fixed boundary conditions give the same pressure from
