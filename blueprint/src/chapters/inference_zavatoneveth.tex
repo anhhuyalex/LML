@@ -181,6 +181,66 @@ $\|g_1\|^2\sim\chi^2_n$. Substituting $\|g_1\|^2=2s$ gives
 which is the Macdonald integral.
 \end{proof}
 
+\begin{theorem}[The radial density of a scale mixture as a Mellin--Barnes integral]
+\label{thm:zv:scaleMixtureMellin}
+\uses{lem:zv:scaleMixtureDensity}
+\lean{ProbabilityTheory.mellin_scaleMixtureRadialDensity,
+ProbabilityTheory.scaleMixtureRadialDensity_eq_mellinInv,
+ProbabilityTheory.integrable_scaleMixtureKernel}
+\leanok
+\litsource{No source found at this generality}
+Let $V>0$ almost everywhere under a finite measure, $c\ge0$, $\sigma>0$ with
+$\mathbb E\,V^{\sigma-c}<\infty$, and $F(u)=\mathbb E\,(2\pi V)^{-c}e^{-u/2V}$. On
+$\operatorname{Re}s=\sigma$ the Mellin transform of $F$ is
+$\pi^{-c}2^{s-c}\Gamma(s)\,\mathbb E\,V^{s-c}$, and for every $u>0$ the function $F(u)$ is the
+inverse Mellin transform of this along $\operatorname{Re}s=\sigma$.
+\end{theorem}
+\begin{proof}
+\leanok
+Exchange the integrals and use the Gamma integral. Vertical integrability follows from the decay of
+$\Gamma$ on vertical lines, since $|\mathbb E V^{s-c}|\le\mathbb E V^{\sigma-c}$; apply Mellin
+inversion at the continuity points of $F$.
+\end{proof}
+
+\begin{lemma}[Complex moments of gamma and chi-squared laws]
+\label{lem:zv:gammaComplexMoments}
+\lean{ProbabilityTheory.integral_cpow_gammaMeasure,
+ProbabilityTheory.integral_cpow_sum_sq_pi_gaussianReal,
+ProbabilityTheory.ae_sum_sq_pos_pi_gaussianReal,
+ProbabilityTheory.prod_gaussianPDF_eq_ofReal}
+\leanok
+For $X$ gamma distributed with shape $a$ and rate $r$ and $\operatorname{Re}z>-a$,
+$\mathbb E X^z=r^{-z}\Gamma(a+z)/\Gamma(a)$. Hence for $g$ standard Gaussian in $\mathbb R^n$,
+$\mathbb E\|g\|^{2z}=2^z\Gamma(n/2+z)/\Gamma(n/2)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The Gamma integral with a complex exponent.
+\end{proof}
+
+\begin{theorem}[The Meijer $G$ density of a deep linear prior, (2.14)]
+\label{thm:zv:meijer}
+\uses{thm:zv:homogeneous, thm:zv:scaleMixtureMellin, lem:zv:gammaComplexMoments}
+\lean{NeuralNetwork.DeepLinear.map_eval_linear_eq_withDensity_mellinBarnes}
+\leanok
+\litsource{Zavatone-Veth, (2.14), with the Meijer function written out as the integral (2.12)}
+Let a bias-free linear network have $d$ layers, hidden widths $n_1,\dots,n_{d-1}>0$, $m>0$ outputs
+and $\kappa=C_W^d\|x\|^2/(n_0\prod_\ell n_\ell)>0$, where $C_W$ is the weight variance times the
+fan-in. For $\sigma>0$ with $\sigma>(m-n_\ell)/2$ for all $\ell$, the output has density
+\[
+ \frac{(2^d\pi\kappa)^{-m/2}}{\prod_\ell\Gamma(n_\ell/2)}\;\frac1{2\pi i}
+ \int_{\sigma-i\infty}^{\sigma+i\infty}\Big(\frac{\|y\|^2}{2^d\kappa}\Big)^{-s}
+ \Gamma(s)\prod_{\ell=1}^{d-1}\Gamma\Big(\frac{n_\ell-m}2+s\Big)\,ds .
+\]
+The integral with $s$ replaced by $-s$ is $G^{d,0}_{0,d}$ with the parameters
+$0,(n_1-m)/2,\dots,(n_{d-1}-m)/2$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:scaleMixtureMellin} with $c=m/2$ and $V=\kappa\prod_\ell\|g_\ell\|^2$, whose
+moments factorize into those of Lemma~\ref{lem:zv:gammaComplexMoments}.
+\end{proof}
+
 \begin{lemma}[The optimal exponent of a stretched exponential tail]
 \label{lem:zv:weibullExponent}
 \lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}

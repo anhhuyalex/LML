@@ -57,8 +57,12 @@ rate constant inside the exponent.
 Done: the Bessel-`K` density (2.11) (`DeepLinear/BesselDensity`), from Tau Ceti's Macdonald integral
 and the generic density of a Gaussian scale mixture.
 
-**Open in P1:** the density for more than one hidden layer is a Meijer `G`-function (2.14), which
-neither Mathlib nor Tau Ceti has; the scale mixture states the same law without it. The large-width
+Done: the Meijer `G` density (2.14) as the Mellin--Barnes integral that defines it
+(`map_eval_linear_eq_withDensity_mellinBarnes`), from the inversion theorem for any Gaussian scale
+mixture (`ScaleMixtureMellin`) and the complex chi-squared moments (`GammaComplexMoments`). Open:
+(2.13), the same form for the characteristic function. Kept: linear activation in the Meijer form
+(the ReLU prior is the mixture (2.16) over widths); a `G`-function definition has no second caller.
+The large-width
 correction (2.21) is done for the characteristic function, with an `O((Σ 1/n)²)` error uniform in
 depth (`exists_norm_charFun_map_eval_sub_le`). Open: the corresponding expansion of the density.
 

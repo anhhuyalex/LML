@@ -30,6 +30,16 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
+/-- The product of the centred Gaussian densities of variance `v` at the coordinates of `y`. -/
+lemma prod_gaussianPDF_eq_ofReal {ι : Type*} [Fintype ι] {v : ℝ} (hv : 0 < v) (y : ι → ℝ) :
+    ∏ i, gaussianPDF 0 v.toNNReal (y i) = ENNReal.ofReal
+      ((√(2 * Real.pi * v))⁻¹ ^ Fintype.card ι * Real.exp (-(∑ i, y i ^ 2) / (2 * v))) := by
+  simp only [gaussianPDF]
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg _ _ _]
+  simp only [gaussianPDFReal, Real.coe_toNNReal _ hv.le, sub_zero]
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum,
+    ← Finset.sum_div, Finset.sum_neg_distrib]
+
 /-- Integrating a rescaled standard Gaussian vector against its Lebesgue density. -/
 lemma lintegral_comp_sqrt_mul_pi_gaussianReal {ι : Type*} [Fintype ι] {v : ℝ} (hv : 0 < v)
     {F : (ι → ℝ) → ℝ≥0∞} (hF : Measurable F) :
