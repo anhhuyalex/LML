@@ -976,6 +976,10 @@ quadratic forms, `||C||_F^2 <= d ||C||^2`, `||C|| <= c` gives `C <= c`. Kept and
 * Gaussian `G`: the rank statement and `tr (G^T G)^{-1}` use Gaussianity; the deterministic
   equivalent itself holds for any independent entries with a bounded fourth moment.
 * Random target: a fixed target needs the rotation invariance of the law in an isotropic setting.
+Done after this: any invertible feature covariance, by the spectral theorem and rotation invariance.
+The diagonal risk theorem was replaced by the general one.
 To do:
-* Reduce a general invertible feature matrix `M` (spectrum of `M M^T` in `[s0, s1]`) to the diagonal
-  case by the singular value decomposition, to cover `M = R C_0^T` of the deep structured model.
+* Compose with the column space law of the deep structured model (`M = R C_0^T`), to state the
+  second case of (12.23) for a deep network with general covariances in one theorem.
+* `exists_spectral_factor` is a singular value decomposition of a square matrix; move it to
+  `ForMathlib` when a second caller appears.

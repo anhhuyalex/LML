@@ -15,15 +15,19 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Fe
 Features `F = diag(√s) G` in dimension `d`, with `G` a `d × r` standard Gaussian matrix,
 `0 < s₀ ≤ sᵢ ≤ s₁` and `r / d → ρ ∈ (0, 1)`. Let `κ > 0` solve `∑ᵢ sᵢ / (sᵢ + κ) = r`. For any
 `H` with `‖H Hᵀ‖ ≤ h`, the part of `tr (H Hᵀ)` not explained by the span of the features is
-`κ ∑ᵢ (H Hᵀ)ᵢᵢ / (sᵢ + κ)` to leading order. By rotation invariance of `G`, a diagonal feature
-covariance loses no generality.
+`κ ∑ᵢ (H Hᵀ)ᵢᵢ / (sᵢ + κ)` to leading order. By the spectral theorem and the rotation invariance
+of `G`, features `M G` with any `s₀ ≤ M Mᵀ ≤ s₁` follow, with the basis-free limit
+`κ tr (H Hᵀ (M Mᵀ + κ)⁻¹)`.
 
 Combined with the residual theorem, this gives the limiting risk of ridgeless regression on such
 features when the target has covariance `H Hᵀ / d`.
 
 ## Main results
 
-* `LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation`: the distance.
+* `LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation`: the distance, for a
+  diagonal feature covariance.
+* `LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation_of_covariance`: the
+  distance, for any feature covariance.
 * `LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_deviation`: the risk.
 
 ## References
@@ -506,6 +510,177 @@ theorem tendsto_measure_trace_residual_deviation {d r : ℕ → ℕ} {ρ a h s0 
     hh hlam hκm0 hκk (hκ k) (hν k) (hνeq k) hsmall hak hG (by linarith [(abs_lt.1 hbad).2])
     hridge'
 
+section Covariance
+
+variable {d r : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} {s0 s1 : ℝ}
+
+/-- A feature matrix in spectral form: `M = U diag(√s) V` with `U`, `V` orthogonal and `s` the
+spectrum of `M Mᵀ`. -/
+private lemma exists_spectral_factor (hs0 : 0 < s0)
+    (hM0 : (M * Mᵀ - s0 • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef) (hM1 : ‖M * Mᵀ‖ ≤ s1) :
+    ∃ (U V : Matrix (Fin d) (Fin d) ℝ) (s : Fin d → ℝ), Uᵀ * U = 1 ∧ Vᵀ * V = 1 ∧
+      (∀ i, s i ∈ Set.Icc s0 s1) ∧ M * Mᵀ = U * diagonal s * Uᵀ ∧
+      M = U * diagonal (fun i => √(s i)) * V := by
+  have hA : (M * Mᵀ).IsHermitian := by
+    rw [← conjTranspose_eq_transpose_of_trivial]
+    exact isHermitian_mul_conjTranspose_self M
+  set U : Matrix (Fin d) (Fin d) ℝ := (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℝ) with hU
+  set s := hA.eigenvalues
+  have hUU : Uᵀ * U = 1 := by
+    have h := Unitary.coe_star_mul_self hA.eigenvectorUnitary
+    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+  have hUU' : U * Uᵀ = 1 := mul_eq_one_comm.1 hUU
+  have hspec : M * Mᵀ = U * diagonal s * Uᵀ := by
+    have h := hA.spectral_theorem
+    rwa [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
+      conjTranspose_eq_transpose_of_trivial] at h
+  have hdiag : Uᵀ * (M * Mᵀ) * U = diagonal s := by
+    simp only [hspec, Matrix.mul_assoc, hUU, Matrix.mul_one]
+    simp only [← Matrix.mul_assoc, hUU, Matrix.one_mul]
+  have hconj (B : Matrix (Fin d) (Fin d) ℝ) (hB : B.PosSemidef) (i) : 0 ≤ (Uᵀ * B * U) i i := by
+    have h := hB.conjTranspose_mul_mul_same U
+    rw [conjTranspose_eq_transpose_of_trivial] at h
+    exact h.diag_nonneg
+  have hs (i) : s i ∈ Set.Icc s0 s1 := by
+    have h0 := hconj _ hM0 i
+    have h1 := hconj _ (posSemidef_smul_one_sub_of_norm_le hA hM1) i
+    simp only [Matrix.mul_sub, Matrix.sub_mul, hdiag, Matrix.mul_smul, Matrix.mul_one,
+      Matrix.smul_mul, hUU] at h0 h1
+    simp only [Matrix.sub_apply, Matrix.smul_apply, diagonal_apply_eq, one_apply_eq, smul_eq_mul,
+      mul_one, sub_nonneg] at h0 h1
+    exact ⟨h0, h1⟩
+  have hs' (i) : 0 < s i := hs0.trans_le (hs i).1
+  set V := diagonal (fun i => (√(s i))⁻¹) * Uᵀ * M with hV
+  have hVV : V * Vᵀ = 1 := by
+    have e : V * Vᵀ = diagonal (fun i => (√(s i))⁻¹) * (Uᵀ * (M * Mᵀ) * U) *
+        diagonal (fun i => (√(s i))⁻¹) := by
+      simp only [hV, transpose_mul, diagonal_transpose, transpose_transpose, Matrix.mul_assoc]
+    simp only [e, hdiag, diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
+    refine congrArg _ (funext fun i => ?_)
+    have h := Real.sqrt_pos.2 (hs' i)
+    field_simp
+    rw [Real.sq_sqrt (hs' i).le]
+  refine ⟨U, V, s, hUU, mul_eq_one_comm.1 hVV, hs, hspec, ?_⟩
+  have h1 : diagonal (fun i => √(s i)) * diagonal (fun i => (√(s i))⁻¹) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg _ (funext fun i => mul_inv_cancel₀ (Real.sqrt_pos.2 (hs' i)).ne')
+  simp only [hV, Matrix.mul_assoc]
+  simp only [← Matrix.mul_assoc (diagonal _), h1, Matrix.one_mul, ← Matrix.mul_assoc, hUU',
+    Matrix.one_mul]
+
+/-- The trace against the resolvent of `U diag(s) Uᵀ` in the eigenbasis. -/
+private lemma trace_mul_inv_conj {U : Matrix (Fin d) (Fin d) ℝ} {s : Fin d → ℝ} (hU : Uᵀ * U = 1)
+    (hs : ∀ i, 0 ≤ s i) {ν : ℝ} (hν : 0 < ν) (A : Matrix (Fin d) (Fin d) ℝ) :
+    (A * (U * diagonal s * Uᵀ + ν • 1)⁻¹).trace = ∑ i, (Uᵀ * A * U) i i / (s i + ν) := by
+  have hU' : U * Uᵀ = 1 := mul_eq_one_comm.1 hU
+  set D := diagonal s + ν • (1 : Matrix (Fin d) (Fin d) ℝ) with hD
+  have hDu : IsUnit D.det := (Matrix.isUnit_iff_isUnit_det _).1
+    (PosDef.posSemidef_add (PosSemidef.diagonal hs) (PosDef.one.smul hν)).isUnit
+  have e : U * diagonal s * Uᵀ + ν • 1 = U * D * Uᵀ := by
+    simp only [hD, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+      hU']
+  have einv : (U * D * Uᵀ)⁻¹ = U * D⁻¹ * Uᵀ := by
+    refine inv_eq_right_inv ?_
+    simp only [Matrix.mul_assoc]
+    simp only [← Matrix.mul_assoc Uᵀ, hU, Matrix.one_mul, ← Matrix.mul_assoc D,
+      mul_nonsing_inv _ hDu, Matrix.one_mul, hU']
+  rw [e, einv, ← trace_mul_inv_diagonal hs hν, ← hD]
+  simp only [← Matrix.mul_assoc]
+  rw [trace_mul_comm]
+  simp only [← Matrix.mul_assoc]
+
+/-- Rotating the features away: the residual of `M G` is that of `diag(√s) V G` against the
+rotated target. -/
+private lemma trace_residual_rotate {U V : Matrix (Fin d) (Fin d) ℝ} {s : Fin d → ℝ}
+    (hU : Uᵀ * U = 1) (H : Matrix (Fin d) (Fin d) ℝ) (G : Matrix (Fin d) (Fin r) ℝ) :
+    (Hᵀ * (1 - gramProjector (U * diagonal (fun i => √(s i)) * V * G)) * H).trace =
+      ((Uᵀ * H)ᵀ * (1 - gramProjector (diagonal (fun i => √(s i)) * (V * G))) *
+        (Uᵀ * H)).trace := by
+  have hU' : U * Uᵀ = 1 := mul_eq_one_comm.1 hU
+  have e : U * diagonal (fun i => √(s i)) * V * G = U * (diagonal (fun i => √(s i)) * (V * G)) := by
+    simp only [Matrix.mul_assoc]
+  rw [e, gramProjector_orthonormal_mul U hU]
+  set P := gramProjector (diagonal (fun i => √(s i)) * (V * G))
+  have h : Uᵀᵀ * (1 - P) * Uᵀ = 1 - U * P * Uᵀ := by
+    simp only [transpose_transpose, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hU']
+  rw [← h, transpose_mul]
+  simp only [Matrix.mul_assoc]
+
+/-- A feature matrix with `M Mᵀ ≥ s₀ > 0` keeps a Gaussian matrix of full column rank. -/
+private lemma ae_isUnit_det_gram_mul_gaussian (hs0 : 0 < s0)
+    (hM0 : (M * Mᵀ - s0 • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef) (hrd : r ≤ d) :
+    ∀ᵐ G ∂γ[d, r], IsUnit ((M * Matrix.of G)ᵀ * (M * Matrix.of G)).det := by
+  have hpd : (M * Mᵀ).PosDef := by
+    have h := PosDef.posSemidef_add hM0 (PosDef.one.smul (n := Fin d) hs0)
+    rwa [sub_add_cancel] at h
+  have hMu : IsUnit M := by
+    have h := (Matrix.isUnit_iff_isUnit_det _).1 hpd.isUnit
+    rw [det_mul, det_transpose] at h
+    exact (Matrix.isUnit_iff_isUnit_det _).2 (isUnit_of_mul_isUnit_left h)
+  filter_upwards [ae_isUnit_det_gram_gaussianMatrix r d hrd] with G hG
+  rw [isUnit_det_gram_iff_injective] at hG ⊢
+  intro v w hvw
+  simp only [← mulVec_mulVec] at hvw
+  exact hG (mulVec_injective_iff_isUnit.2 hMu hvw)
+
+end Covariance
+
+/-- **The distance to the span of Gaussian features of any covariance.** For features `M G` with
+`s₀ ≤ M Mᵀ ≤ s₁` and `κ` solving `tr (M Mᵀ (M Mᵀ + κ)⁻¹) = r`, the normalised trace
+`tr (Hᵀ (1 - P) H) / d` converges in probability to the limit of
+`κ tr (H Hᵀ (M Mᵀ + κ)⁻¹) / d`. -/
+theorem tendsto_measure_trace_residual_deviation_of_covariance {d r : ℕ → ℕ} {ρ a h s0 s1 : ℝ}
+    (hρ : 0 < ρ) (hρ1 : ρ < 1) (hr0 : ∀ k, 0 < r k) (hrd : ∀ k, r k ≤ d k)
+    (hr : Tendsto r atTop atTop)
+    (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) (hs0 : 0 < s0)
+    (M H : ∀ k, Matrix (Fin (d k)) (Fin (d k)) ℝ)
+    (hM0 : ∀ k, (M k * (M k)ᵀ - s0 • (1 : Matrix (Fin (d k)) (Fin (d k)) ℝ)).PosSemidef)
+    (hM1 : ∀ k, ‖M k * (M k)ᵀ‖ ≤ s1) (hH : ∀ k, ‖H k * (H k)ᵀ‖ ≤ h) (κ : ℕ → ℝ)
+    (hκ0 : ∀ k, 0 < κ k)
+    (hκ : ∀ k, (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace = r k)
+    (ha : Tendsto (fun k => κ k * (H k * (H k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace / d k)
+      atTop (𝓝 a)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => γ[d k, r k] {G | ε ≤
+      |((H k)ᵀ * (1 - gramProjector (M k * Matrix.of G)) * H k).trace / d k - a|})
+      atTop (𝓝 0) := by
+  choose U V s hU hV hs hspec hfac using fun k => exists_spectral_factor hs0 (hM0 k) (hM1 k)
+  have hs' (k i) : 0 ≤ s k i := hs0.le.trans (hs k i).1
+  have hH' (k) : ‖(U k)ᵀ * H k * ((U k)ᵀ * H k)ᵀ‖ ≤ h := by
+    have hUu : (U k)ᵀ ∈ unitaryGroup (Fin (d k)) ℝ := by
+      rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+        transpose_transpose]
+      exact mul_eq_one_comm.1 (hU k)
+    have hUu' : U k ∈ unitaryGroup (Fin (d k)) ℝ := by
+      rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+      exact hU k
+    have e : (U k)ᵀ * H k * ((U k)ᵀ * H k)ᵀ = (U k)ᵀ * (H k * (H k)ᵀ) * U k := by
+      simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+    rw [e, CStarRing.norm_mul_mem_unitary _ hUu', CStarRing.norm_mem_unitary_mul _ hUu]
+    exact hH k
+  have hkappa (k) : ∑ i, s k i / (s k i + κ k) = r k := by
+    have e : (U k)ᵀ * (U k * diagonal (s k) * (U k)ᵀ) * U k = diagonal (s k) := by
+      simp only [Matrix.mul_assoc, hU k, Matrix.mul_one]
+      simp only [← Matrix.mul_assoc, hU k, Matrix.one_mul]
+    rw [← hκ k, hspec k, trace_mul_inv_conj (hU k) (hs' k) (hκ0 k), e]
+    simp only [diagonal_apply_eq]
+  have ha' : Tendsto (fun k => κ k * (∑ i, ((U k)ᵀ * H k * ((U k)ᵀ * H k)ᵀ) i i /
+      (s k i + κ k)) / d k) atTop (𝓝 a) := by
+    refine ha.congr fun k => ?_
+    rw [hspec k, trace_mul_inv_conj (hU k) (hs' k) (hκ0 k)]
+    simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+  have h := tendsto_measure_trace_residual_deviation hρ hρ1 hr0 hrd hr hratio s hs0 hs
+    (fun k => (U k)ᵀ * H k) hH' κ hκ0 hkappa ha' hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
+    fun k => ?_
+  have hm : Measurable fun W : Fin (d k) → Fin (r k) → ℝ => fun i j => (V k * Matrix.of W) i j :=
+    (continuous_const.matrix_mul continuous_id : Continuous fun W : Fin (d k) → Fin (r k) → ℝ =>
+      V k * Matrix.of W).measurable
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin (r k)) (V k) (hV k)
+  refine le_trans (measure_mono fun G hG => ?_) ((Measure.le_map_apply hm.aemeasurable _).trans_eq
+    (by rw [hmap]))
+  simp only [Set.mem_ofPred_eq, Set.preimage_ofPred_eq] at hG ⊢
+  rwa [hfac k, trace_residual_rotate (hU k)] at hG
+
 /-- The residual of the random target `H g / √d` is a quadratic form in `g`. -/
 private lemma residual_eq_quadForm {d r : ℕ} (H : Matrix (Fin d) (Fin d) ℝ)
     (F : Matrix (Fin d) (Fin r) ℝ) (g : Fin d → ℝ) :
@@ -623,55 +798,45 @@ private lemma tendsto_measure_random_residual_deviation {d r : ℕ → ℕ} {a h
     exact hω.not_gt ((abs_sub_le _ _ a).trans_lt (by linarith [hc.1, hc.2]))
   · exact (measurePreserving_snd.measure_preimage_le _)
 
-/-- **Ridgeless regression on anisotropic Gaussian features** (the limit of Zavatone-Veth,
-equations (12.22)–(12.23), second case). The target is `H g / √d` with `g` standard Gaussian, the
-features are `diag(√s) G`, `n = r k` of them, with `mm k` samples. If `n / mm → δ < 1`,
-`n / d → ρ < 1`, `κ` solves `∑ᵢ sᵢ / (sᵢ + κ) = n` and `κ ∑ᵢ (H Hᵀ)ᵢᵢ / (sᵢ + κ) / d → a`, then
-the risk converges in probability to `a / (1 - δ) + σ² δ / (1 - δ)`. -/
+/-- **Ridgeless regression on Gaussian features of any covariance** (the limit of Zavatone-Veth,
+equations (12.22)–(12.23), second case, for a random target). The target is `H g / √d` with `g`
+standard Gaussian, the features are `M G`, `n = r k` of them, with `mm k` samples. If
+`n / mm → δ < 1`, `n / d → ρ < 1`, `κ` solves `tr (M Mᵀ (M Mᵀ + κ)⁻¹) = n` and
+`κ tr (H Hᵀ (M Mᵀ + κ)⁻¹) / d → a`, then the risk converges in probability to
+`a / (1 - δ) + σ² δ / (1 - δ)`. -/
 theorem tendsto_measure_anisotropicRisk_deviation {mm d r : ℕ → ℕ} {δ ρ a h s0 s1 : ℝ}
     (σ_sq : ℝ) (hδ1 : δ < 1) (hnm : ∀ k, r k ≤ mm k)
     (hδ : Tendsto (fun k => (r k : ℝ) / (mm k : ℝ)) atTop (𝓝 δ)) (hρ : 0 < ρ) (hρ1 : ρ < 1)
     (hr0 : ∀ k, 0 < r k) (hrd : ∀ k, r k ≤ d k) (hr : Tendsto r atTop atTop)
-    (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) (s : ∀ k, Fin (d k) → ℝ)
-    (hs0 : 0 < s0) (hs : ∀ k i, s k i ∈ Set.Icc s0 s1)
-    (H : ∀ k, Matrix (Fin (d k)) (Fin (d k)) ℝ) (hH : ∀ k, ‖H k * (H k)ᵀ‖ ≤ h) (κ : ℕ → ℝ)
-    (hκ0 : ∀ k, 0 < κ k) (hκ : ∀ k, ∑ i, s k i / (s k i + κ k) = r k)
-    (ha : Tendsto (fun k => κ k * (∑ i, (H k * (H k)ᵀ) i i / (s k i + κ k)) / d k) atTop (𝓝 a))
-    {ε : ℝ} (hε : 0 < ε) :
+    (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) (hs0 : 0 < s0)
+    (M H : ∀ k, Matrix (Fin (d k)) (Fin (d k)) ℝ)
+    (hM0 : ∀ k, (M k * (M k)ᵀ - s0 • (1 : Matrix (Fin (d k)) (Fin (d k)) ℝ)).PosSemidef)
+    (hM1 : ∀ k, ‖M k * (M k)ᵀ‖ ≤ s1) (hH : ∀ k, ‖H k * (H k)ᵀ‖ ≤ h) (κ : ℕ → ℝ)
+    (hκ0 : ∀ k, 0 < κ k)
+    (hκ : ∀ k, (M k * (M k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace = r k)
+    (ha : Tendsto (fun k => κ k * (H k * (H k)ᵀ * (M k * (M k)ᵀ + κ k • 1)⁻¹).trace / d k)
+      atTop (𝓝 a)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun k => (γ[mm k, d k].prod
         ((Measure.pi fun _ : Fin (d k) => gaussianReal 0 1).prod γ[d k, r k]))
-      {x | ε ≤ |conditionalRisk σ_sq ((√(d k))⁻¹ • H k *ᵥ x.2.1) (Matrix.of x.1) 𝐅[s k, x.2.2] -
-        (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
-  set F : ∀ k, (Fin (d k) → Fin (r k) → ℝ) → Matrix (Fin (d k)) (Fin (r k)) ℝ :=
-    fun k G => 𝐅[s k, G] with hFdef
-  have hF (k) : Measurable (F k) :=
+      {x | ε ≤ |conditionalRisk σ_sq ((√(d k))⁻¹ • H k *ᵥ x.2.1) (Matrix.of x.1)
+          (M k * Matrix.of x.2.2) - (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|}) atTop (𝓝 0) := by
+  have hF (k) : Measurable fun G : Fin (d k) → Fin (r k) → ℝ => M k * Matrix.of G :=
     (continuous_const.matrix_mul continuous_id : Continuous fun G : Fin (d k) → Fin (r k) → ℝ =>
-      diagonal (fun i => √(s k i)) * Matrix.of G).measurable
-  have hFof (k) (G : Fin (d k) → Fin (r k) → ℝ) :
-      Matrix.of (fun i j => √(s k i) * G i j) = F k G := by
-    ext i j
-    change _ = (diagonal (fun i => √(s k i)) * Matrix.of G) i j
-    rw [diagonal_mul]
-    rfl
+      M k * Matrix.of G).measurable
   have hres := fun η (hη : 0 < η) => tendsto_measure_random_residual_deviation
-    (a := a) (fun k => (hr0 k).trans_le (hrd k)) (tendsto_atTop_mono hrd hr) F hF H hH
-    (fun η hη => tendsto_measure_trace_residual_deviation hρ hρ1 hr0 hrd hr hratio s hs0 hs H hH
-      κ hκ0 hκ ha hη) hη
-  have h := tendsto_measure_risk_deviation_of_residual (mm := mm) (nn := r) (n0 := d) σ_sq hδ1 hr0
+    (a := a) (fun k => (hr0 k).trans_le (hrd k)) (tendsto_atTop_mono hrd hr)
+    (fun k G => M k * Matrix.of G) hF H hH
+    (fun η hη => tendsto_measure_trace_residual_deviation_of_covariance hρ hρ1 hr0 hrd hr hratio
+      hs0 M H hM0 hM1 hH κ hκ0 hκ ha hη) hη
+  refine tendsto_measure_risk_deviation_of_residual (mm := mm) (nn := r) (n0 := d) σ_sq hδ1 hr0
     hnm hrd hr hδ
     (fun k => (Measure.pi fun _ : Fin (d k) => gaussianReal 0 1).prod γ[d k, r k])
-    (fun k ω => (√(d k))⁻¹ • H k *ᵥ ω.1) (fun k ω i j => √(s k i) * ω.2 i j)
+    (fun k ω => (√(d k))⁻¹ • H k *ᵥ ω.1) (fun k ω => M k * Matrix.of ω.2)
     (fun k => (by fun_prop : Continuous fun ω : (Fin (d k) → ℝ) × (Fin (d k) → Fin (r k) → ℝ) =>
       (√(d k))⁻¹ • H k *ᵥ ω.1).measurable)
-    (fun k => Measurable.of_eval fun i => Measurable.of_eval fun j => measurable_const.mul
-      ((measurable_pi_apply j).comp ((measurable_pi_apply i).comp measurable_snd)))
-    (fun k => ?_) (fun η hη => by simpa only [hFof] using hres η hη) hε
-  · simpa only [hFof] using h
-  · have hrank : ∀ᵐ G ∂γ[d k, r k], IsUnit ((F k G)ᵀ * F k G).det := by
-      filter_upwards [ae_isUnit_det_gram_gaussianMatrix (r k) (d k) (hrd k)] with G hG
-      exact isUnit_det_gram_scaled (fun i => hs0.trans_le (hs k i).1) hG
-    simp only [hFof]
-    exact (Measure.quasiMeasurePreserving_snd
-      (μ := Measure.pi fun _ : Fin (d k) => gaussianReal 0 1) (ν := γ[d k, r k])).ae hrank
+    (fun k => (hF k).comp measurable_snd) (fun k => ?_) hres hε
+  exact (Measure.quasiMeasurePreserving_snd
+    (μ := Measure.pi fun _ : Fin (d k) => gaussianReal 0 1) (ν := γ[d k, r k])).ae
+    (ae_isUnit_det_gram_mul_gaussian hs0 (hM0 k) (hrd k))
 
 end LinearRegression.DoubleDescent

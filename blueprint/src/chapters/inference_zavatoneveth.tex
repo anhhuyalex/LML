@@ -1886,23 +1886,44 @@ where $\operatorname{tr}(F^\top F)^{-1}\le s_0^{-1}\operatorname{tr}(G^\top G)^{
 probability and $\kappa$ is bounded below because $r/d$ stays away from $1$.
 \end{proof}
 
-\begin{theorem}[Ridgeless regression on anisotropic Gaussian features]
+\begin{theorem}[Distance to the span of Gaussian features of any covariance]
+\label{thm:zv:covarianceDistance}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation_of_covariance}
+\leanok
+\uses{thm:zv:anisotropicDistance}
+\litsource{The thesis states its result for general covariances; the reduction by rotation
+invariance is standard.}
+Let $G$ be $d\times r$ standard Gaussian, $s_0\preceq MM^\top\preceq s_1$ with $s_0>0$,
+$r/d\to\rho\in(0,1)$, $\|HH^\top\|\le h$, and let $\kappa>0$ solve
+$\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=r$. If
+$\frac{\kappa}{d}\operatorname{tr}HH^\top(MM^\top+\kappa)^{-1}\to a$, then
+$\frac1d\operatorname{tr}\bigl(H^\top(1-P_{MG})H\bigr)\to a$ in probability.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:anisotropicDistance}
+Write $MM^\top=U\operatorname{diag}(s)U^\top$ and $M=U\operatorname{diag}(\sqrt s)V$ with $V$
+orthogonal. Then $P_{MG}=U\,P_{\operatorname{diag}(\sqrt s)VG}\,U^\top$ and $VG$ has the law of $G$;
+apply Theorem~\ref{thm:zv:anisotropicDistance} to $U^\top H$.
+\end{proof}
+
+\begin{theorem}[Ridgeless regression on Gaussian features of any covariance]
 \label{thm:zv:anisotropicRisk}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_deviation,
   ProbabilityTheory.measure_abs_quadForm_sub_trace_ge_le_pi}
 \leanok
-\uses{thm:zv:anisotropicDistance, thm:zv:featureResidual}
+\uses{thm:zv:covarianceDistance, thm:zv:featureResidual}
 \litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case. Proved here for one
-feature matrix with a diagonal covariance and a Gaussian random target.}
-In the setting of Theorem~\ref{thm:zv:anisotropicDistance}, take the target $\theta=Hg/\sqrt d$
-with $g$ standard Gaussian, the features $F$ with $n=r$, and $p$ samples with $n/p\to\alpha<1$. The
+feature matrix and a Gaussian random target.}
+In the setting of Theorem~\ref{thm:zv:covarianceDistance}, take the target $\theta=Hg/\sqrt d$
+with $g$ standard Gaussian, the features $MG$ with $n=r$, and $p$ samples with $n/p\to\alpha<1$. The
 risk converges in probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:zv:anisotropicDistance, thm:zv:featureResidual}
-The squared distance is $g^\top Qg/d$ with $Q=H^\top(1-P_F)H$, and $\|Q\|\le h$. By Chebyshev it is
-within $o(1)$ of $\operatorname{tr}Q/d$; apply Theorems~\ref{thm:zv:anisotropicDistance}
+\uses{thm:zv:covarianceDistance, thm:zv:featureResidual}
+The squared distance is $g^\top Qg/d$ with $Q=H^\top(1-P_{MG})H$, and $\|Q\|\le h$. By Chebyshev it
+is within $o(1)$ of $\operatorname{tr}Q/d$; apply Theorems~\ref{thm:zv:covarianceDistance}
 and~\ref{thm:zv:featureResidual}.
 \end{proof}
 
