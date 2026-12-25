@@ -226,6 +226,36 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   $ab(abw) = 0$, while $aa'$, $bb'$ and $b'a'$ kill $w$.
 \end{proof}
 
+\begin{lemma}[Sums over a pair of dual families] \label{lem:ising_dual_families}
+  \lean{LinearMap.sum_apply_single_eq_sum_apply_of_dual}
+  \leanok
+  If $\sum_k u_k(i) v_k(j) = \delta_{ij}$ and $B$ is bilinear, then
+  $\sum_j B(e_j, s_j) = \sum_k B\big(v_k, \sum_i u_k(i)\, s_i\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Expand $v_k$ in the standard basis and use the hypothesis.
+\end{proof}
+
+\begin{theorem}[The antiperiodic nearest-neighbour sum in momentum space]
+  \label{thm:ising_antiperiodic_momenta}
+  \lean{IsPrimitiveRoot.sum_apply_single_antiperiodic,
+    IsPrimitiveRoot.sum_pow_odd_mul_pow_odd_rev, IsPrimitiveRoot.sum_smul_antiperiodic_shift}
+  \leanok
+  \uses{lem:ising_dual_families}
+  Let $z$ be a primitive $2n$-th root of unity in a field, $u_k(j) = z^{(2k+1)j}$ for
+  $0 \le k, j < n$, and $e_n = -e_0$. For every bilinear map $B$ on $K^n$,
+  \[
+    \sum_{j<n} B(e_j, e_{j+1}) = \frac1n \sum_{k<n} z^{-(2k+1)}\, B(u_{n-1-k}, u_k).
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  $\sum_k u_k(i)\, u_{n-1-k}(j) = n\,\delta_{ij}$, a geometric sum, and
+  $\sum_i u_k(i)\, e_{i+1} = z^{-(2k+1)} u_k$ since $z^n = -1$. Apply
+  Lemma~\ref{lem:ising_dual_families}.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
