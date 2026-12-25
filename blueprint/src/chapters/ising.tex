@@ -152,3 +152,17 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   Both sides are nonzero only when $c_i^\dagger$ adds one fermion.
 \end{proof}
 
+\begin{lemma}[A nearest-neighbour bond as a fermion bilinear]
+  \label{lem:ising_bond_bilinear}
+  \lean{Matrix.fermionCreation_sub_mul_add_mulVec_single}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  If $j$ is the mode following $i$, then $(c_i^\dagger - c_i)(c_j^\dagger + c_j)\, e_S =
+  e_{S \triangle \{i, j\}}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Each factor flips one occupation. The sign of $j$ counts the occupied modes below $j$, which are
+  those below $i$ and possibly $i$ itself, and these signs cancel.
+\end{proof}
+
