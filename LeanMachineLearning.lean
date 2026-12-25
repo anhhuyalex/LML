@@ -681,6 +681,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
@@ -1511,6 +1512,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSe
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalentDeriv
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianRIP
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GordonEscape
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
