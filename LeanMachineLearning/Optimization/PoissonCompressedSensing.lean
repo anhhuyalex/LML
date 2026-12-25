@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
+import LeanMachineLearning.Optimization.ConvexOpt.GradientFlowExistence
+import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Variational.FirstVariation
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -25,6 +29,9 @@ sensing in the olfactory bulb* (2023), and Chapter 15 of Zavatone-Veth's thesis.
   least one.
 * `PoissonSensing.exists_tendsto_gradientFlow`: the preconditioned circuit `c = Γ g` converges to
   a maximum a posteriori estimate.
+* `PoissonSensing.exists_gradientFlow_tendsto_isMinOn`: with positive baseline rates, a nonnegative
+  sensing matrix and shapes larger than one, this flow exists for all time and converges to a
+  maximum a posteriori estimate, with no assumption on the trajectory.
 
 Hence a critical point maximizes it, by the variational inequality of Tau Ceti,
 `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`, applied to its negative.
@@ -106,5 +113,160 @@ theorem exists_tendsto_gradientFlow {G : Type*} [Fintype G] (A : Matrix K J ℝ)
   obtain ⟨z', hz', heq, hlim⟩ := hw.exists_tendsto_of_convexOn hconv hCD hC hwC hdiff hz
     fun x hx => hmin (hCD hx)
   exact ⟨z', hz', fun x hx => heq.le.trans (hmin hx), hlim⟩
+
+/-- Positive concentrations lie in a box as soon as the log-posterior is bounded below: the gamma
+priors with shapes larger than one and positive rates form a barrier at zero and at infinity. -/
+private lemma exists_Icc_of_le_logPosterior (s : K → ℝ) (hs : ∀ k, 0 ≤ s k) (α lam : J → ℝ)
+    (hα : ∀ j, 1 < α j) (hlam : ∀ j, 0 < lam j) (B : ℝ) :
+    ∃ δ R : J → ℝ, (∀ j, 0 < δ j) ∧ ∀ (x : K → ℝ) (c : J → ℝ), (∀ k, 0 < x k) → (∀ j, 0 < c j) →
+      B ≤ (∑ k, (s k * log (x k) - x k)) + ∑ j, ((α j - 1) * log (c j) - lam j * c j) →
+      ∀ j, c j ∈ Set.Icc (δ j) (R j) := by
+  set M : K → ℝ := fun k => s k * log (s k) - s k with hM
+  set N : J → ℝ := fun j => (α j - 1) * log ((α j - 1) / lam j) - (α j - 1) with hN
+  set P : J → ℝ := fun j => (α j - 1) * log ((α j - 1) / (lam j / 2)) - (α j - 1) with hP
+  set b : J → ℝ := fun j => B - (∑ k, M k) - ((∑ i, N i) - N j) with hb
+  refine ⟨fun j => exp (b j / (α j - 1)), fun j => 2 * (P j - b j) / lam j,
+    fun j => exp_pos _, fun x c hx hc h j => ?_⟩
+  have ha : ∀ i, 0 < α i - 1 := fun i => sub_pos.2 (hα i)
+  have hk : ∑ k, (s k * log (x k) - x k) ≤ ∑ k, M k := Finset.sum_le_sum fun k _ => by
+    simpa [hM] using mul_log_sub_mul_le (hs k) one_pos (hx k)
+  have hbj : b j ≤ (α j - 1) * log (c j) - lam j * c j := by
+    have hsum := Finset.single_le_sum
+      (f := fun i => N i - ((α i - 1) * log (c i) - lam i * c i)) (s := Finset.univ)
+      (fun i _ => sub_nonneg.2 (mul_log_sub_mul_le (ha i).le (hlam i) (hc i))) (Finset.mem_univ j)
+    rw [Finset.sum_sub_distrib] at hsum
+    simp only [hb]
+    linarith
+  have hhalf := mul_log_sub_mul_le (ha j).le (half_pos (hlam j)) (hc j)
+  refine ⟨?_, ?_⟩
+  · rw [← le_log_iff_exp_le (hc j), div_le_iff₀' (ha j)]
+    linarith [mul_pos (hlam j) (hc j)]
+  · rw [le_div_iff₀ (hlam j)]
+    simp only [hP]
+    linarith
+
+/-- Minus the log-posterior of the preconditioned variables is `C²` where the concentrations and
+the intensities are positive. -/
+private lemma contDiffOn_neg_logPosterior {G : Type*} [Fintype G] (A : Matrix K J ℝ)
+    (r s : K → ℝ) (α lam : J → ℝ) (Γ : Matrix J G ℝ) {L : EuclideanSpace ℝ G → ℝ}
+    (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)))
+    (T : EuclideanSpace ℝ G →L[ℝ] (J → ℝ)) (hT : ∀ g, T g = Γ *ᵥ g.ofLp) :
+    ContDiffOn ℝ 2 L
+      {g | (∀ j, 0 < (Γ *ᵥ g.ofLp) j) ∧ ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ g.ofLp) k} := by
+  have hc : ∀ j, ContDiff ℝ 2 fun g : EuclideanSpace ℝ G => (Γ *ᵥ g.ofLp) j := fun j => by
+    simpa only [hT] using contDiff_pi.1 (T.contDiff (n := 2)) j
+  have hi : ∀ k, ContDiff ℝ 2 fun g : EuclideanSpace ℝ G => r k + (A *ᵥ Γ *ᵥ g.ofLp) k :=
+    fun k => by
+      have h := contDiff_pi.1
+        ((LinearMap.toContinuousLinearMap A.mulVecLin).contDiff.comp (T.contDiff (n := 2))) k
+      simp only [Function.comp_apply, hT] at h
+      exact contDiff_const.add h
+  rw [funext hL]
+  refine (ContDiffOn.add (ContDiffOn.sum fun k _ => ?_) (ContDiffOn.sum fun j _ => ?_)).neg
+  · exact (contDiffOn_const.mul ((hi k).contDiffOn.log fun g hg => (hg.2 k).ne')).sub
+      (hi k).contDiffOn
+  · exact (contDiffOn_const.mul ((hc j).contDiffOn.log fun g hg => (hg.1 j).ne')).sub
+      (contDiffOn_const.mul (hc j).contDiffOn)
+
+/-- The sublevel set of `w₀` in the slice `w₀ + (ker Γ)ᗮ` of positive concentrations is compact. -/
+private lemma isCompact_sublevel_neg_logPosterior {G : Type*} [Fintype G] (A : Matrix K J ℝ)
+    (r s : K → ℝ) (hr : ∀ k, 0 < r k) (hA : ∀ k j, 0 ≤ A k j) (hs : ∀ k, 0 ≤ s k)
+    (α lam : J → ℝ) (hα : ∀ j, 1 < α j) (hlam : ∀ j, 0 < lam j) (Γ : Matrix J G ℝ)
+    {L : EuclideanSpace ℝ G → ℝ}
+    (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)))
+    (T : EuclideanSpace ℝ G →L[ℝ] (J → ℝ)) (hT : ∀ g, T g = Γ *ᵥ g.ofLp)
+    (w₀ : EuclideanSpace ℝ G) :
+    IsCompact {g | T g ∈ {c | ∀ j, 0 < c j} ∧ g - w₀ ∈ T.kerᗮ ∧ L g ≤ L w₀} := by
+  obtain ⟨δ, R, hδ, hbox⟩ := exists_Icc_of_le_logPosterior s hs α lam hα hlam (-L w₀)
+  set C := {g | T g ∈ Set.Icc δ R ∧ g - w₀ ∈ T.kerᗮ} with hC
+  have hCcomp : IsCompact C := T.isCompact_setOf_sub_mem_orthogonal_ker isCompact_Icc w₀
+  have hpos : ∀ g : EuclideanSpace ℝ G, (∀ j, 0 < (Γ *ᵥ g.ofLp) j) →
+      ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ g.ofLp) k :=
+    fun g hg k => add_pos_of_pos_of_nonneg (hr k)
+      (Finset.sum_nonneg fun j _ => mul_nonneg (hA k j) (hg j).le)
+  have hCpos : ∀ g ∈ C, ∀ j, 0 < (Γ *ᵥ g.ofLp) j := fun g hg j =>
+    hT g ▸ (hδ j).trans_le (hg.1.1 j)
+  have hcont : ContinuousOn L C :=
+    (contDiffOn_neg_logPosterior A r s α lam Γ hL T hT).continuousOn.mono fun g hg =>
+      ⟨hCpos g hg, hpos g (hCpos g hg)⟩
+  have hSC : {g | T g ∈ {c | ∀ j, 0 < c j} ∧ g - w₀ ∈ T.kerᗮ ∧ L g ≤ L w₀}
+      = C ∩ L ⁻¹' Set.Iic (L w₀) := by
+    ext g
+    refine ⟨fun hg => ⟨⟨?_, hg.2.1⟩, hg.2.2⟩, fun hg => ⟨?_, hg.1.2, hg.2⟩⟩
+    · have hg1 : ∀ j, 0 < (Γ *ᵥ g.ofLp) j := hT g ▸ hg.1
+      have hle : -L w₀ ≤ -L g := neg_le_neg hg.2.2
+      rw [hL g, neg_neg] at hle
+      have h := hbox _ _ (hpos g hg1) hg1 hle
+      rw [hT]
+      exact ⟨fun j => (h j).1, fun j => (h j).2⟩
+    · rw [hT]
+      exact hCpos g hg.1
+  rw [hSC]
+  exact hCcomp.of_isClosed_subset
+    (hcont.preimage_isClosed_of_isClosed hCcomp.isClosed isClosed_Iic) Set.inter_subset_left
+
+/-- **The preconditioned circuit solves the MAP problem.** Let the baseline rates be positive, the
+sensing matrix nonnegative and the gamma shapes larger than one, and let `L g` be minus the
+log-posterior at the concentrations `Γ g`. From every `w₀` with positive concentrations, the
+gradient flow of `L` exists for all `t ≥ 0`, keeps the concentrations positive, and converges to a
+minimizer of `L`, whose concentrations maximize the posterior. `Γ` may have any number of
+columns. -/
+theorem exists_gradientFlow_tendsto_isMinOn {G : Type*} [Fintype G] (A : Matrix K J ℝ)
+    (r s : K → ℝ) (hr : ∀ k, 0 < r k) (hA : ∀ k j, 0 ≤ A k j) (hs : ∀ k, 0 ≤ s k)
+    (α lam : J → ℝ) (hα : ∀ j, 1 < α j) (hlam : ∀ j, 0 < lam j) (Γ : Matrix J G ℝ)
+    {L : EuclideanSpace ℝ G → ℝ}
+    (hL : ∀ g, L g = -((∑ k, (s k * log (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)
+        - (r k + (A *ᵥ Γ *ᵥ g.ofLp) k)))
+      + ∑ j, ((α j - 1) * log ((Γ *ᵥ g.ofLp) j) - lam j * (Γ *ᵥ g.ofLp) j)))
+    {w₀ : EuclideanSpace ℝ G} (hw₀ : ∀ j, 0 < (Γ *ᵥ w₀.ofLp) j) :
+    ∃ w : ℝ → EuclideanSpace ℝ G, ConvexOpt.ForwardGFTrajectory L w₀ w ∧
+      (∀ t, 0 ≤ t → ∀ j, 0 < (Γ *ᵥ (w t).ofLp) j) ∧
+      ∃ z : EuclideanSpace ℝ G, (∀ j, 0 < (Γ *ᵥ z.ofLp) j) ∧
+        IsMinOn L {g | ∀ j, 0 < (Γ *ᵥ g.ofLp) j} z ∧ Tendsto w atTop (𝓝 z) := by
+  set T : EuclideanSpace ℝ G →L[ℝ] (J → ℝ) := LinearMap.toContinuousLinearMap
+    (Γ.mulVecLin ∘ₗ (WithLp.linearEquiv 2 ℝ (G → ℝ)).toLinearMap)
+  have hT : ∀ g, T g = Γ *ᵥ g.ofLp := fun g => rfl
+  set D : Set (EuclideanSpace ℝ G) :=
+    {g | (∀ j, 0 < (Γ *ᵥ g.ofLp) j) ∧ ∀ k, 0 < r k + (A *ᵥ Γ *ᵥ g.ofLp) k} with hD
+  have hint : ∀ g : EuclideanSpace ℝ G, (∀ j, 0 < (Γ *ᵥ g.ofLp) j) → g ∈ D := fun g hg =>
+    ⟨hg, fun k => add_pos_of_pos_of_nonneg (hr k)
+      (Finset.sum_nonneg fun j _ => mul_nonneg (hA k j) (hg j).le)⟩
+  have hDT : D = T ⁻¹' {c | ∀ j, 0 < c j} := Set.ext fun g => ⟨fun hg => hg.1, hint g⟩
+  have hDo : IsOpen D := by
+    rw [hDT, Set.ofPred_forall]
+    exact (isOpen_iInter_of_finite fun j =>
+      isOpen_lt continuous_const (continuous_apply j)).preimage T.continuous
+  have hsmooth : ContDiffOn ℝ 2 L D := contDiffOn_neg_logPosterior A r s α lam Γ hL T hT
+  have hLip : LocallyLipschitzOn D (gradient L) := fun g hg => by
+    have h1 : ContDiffOn ℝ 1 (gradient L) D := hsmooth.gradient_of_isOpen hDo (by norm_num)
+    obtain ⟨C, t, ht, h⟩ := (h1.contDiffAt (hDo.mem_nhds hg)).exists_lipschitzOnWith
+    exact ⟨C, t, nhdsWithin_le_nhds ht, h⟩
+  have hfac : ∀ g g', T g = T g' → L g = L g' := fun g g' h => by
+    rw [hT, hT] at h
+    rw [hL, hL, h]
+  set S := {g | T g ∈ {c : J → ℝ | ∀ j, 0 < c j} ∧ g - w₀ ∈ T.kerᗮ ∧ L g ≤ L w₀}
+  have hSD : S ⊆ D := fun g hg => hint g hg.1
+  have hScomp : IsCompact S :=
+    isCompact_sublevel_neg_logPosterior A r s hr hA hs α lam hα hlam Γ hL T hT w₀
+  have hSeq : {g | g ∈ D ∧ g - w₀ ∈ T.kerᗮ ∧ L g ≤ L w₀} = S := by
+    rw [hDT]
+    rfl
+  have : IsClosed (T.kerᗮ : Set (EuclideanSpace ℝ G)) := Submodule.isClosed_orthogonal _
+  obtain ⟨w, hw, hwS⟩ := ConvexOpt.exists_forwardGFTrajectory_of_isCompact hDo
+    (fun g hg => (hsmooth.contDiffAt (hDo.mem_nhds hg)).differentiableAt two_ne_zero) hLip
+    T.kerᗮ (fun g _ => gradient_mem_orthogonal_ker T hfac g) (hint w₀ hw₀) (hSeq ▸ hScomp)
+  rw [hSeq] at hwS
+  have hw₀S : w₀ ∈ S := ⟨hw₀, by simp, le_rfl⟩
+  obtain ⟨z, hz, hzmin⟩ := hScomp.exists_isMinOn ⟨w₀, hw₀S⟩ (hsmooth.continuousOn.mono hSD)
+  have hmin : IsMinOn L D z :=
+    hDT ▸ isMinOn_preimage_of_isMinOn_sub_mem_orthogonal_ker T hfac hz.2.2 hzmin
+  obtain ⟨z', hz', hz'min, hlim⟩ := exists_tendsto_gradientFlow A r s hs α lam
+    (fun j => (hα j).le) Γ hL hD hSD hScomp.isClosed hw hwS hz hmin
+  refine ⟨w, hw, fun t ht => (hSD (hwS t ht)).1, z', (hSD hz').1, ?_, hlim⟩
+  exact fun g hg => hz'min (hint g hg)
 
 end PoissonSensing
