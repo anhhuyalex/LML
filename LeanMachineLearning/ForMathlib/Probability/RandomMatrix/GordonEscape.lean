@@ -143,15 +143,6 @@ private theorem integral_inf'_sup'_le [DecidableEq n] [Nonempty ι] [Nonempty κ
     ← Matrix.integral_comp_toEuclideanLin_stdGaussian B (hmeas _)] at hG
   simpa only [hAz, hBz] using hG
 
-/-- The operator norm of a Gaussian matrix is integrable. -/
-private theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
-    Integrable (fun x => ‖toMatrix x‖) (stdGaussian (EuclideanSpace ℝ (m × n))) := by
-  let L : EuclideanSpace ℝ (m × n) →ₗ[ℝ] Matrix m n ℝ :=
-    { toFun := toMatrix
-      map_add' := fun x y => by ext; simp
-      map_smul' := fun c x => by ext; simp }
-  exact ((LinearMap.toContinuousLinearMap L).integrable_comp IsGaussian.integrable_id).norm
-
 /-- A finite min-max of integrable functions is integrable. -/
 private theorem integrable_inf'_sup' {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [Nonempty ι] [Nonempty κ] {f : ι → κ → Ω → ℝ} (hf : ∀ i j, Integrable (f i j) μ) :

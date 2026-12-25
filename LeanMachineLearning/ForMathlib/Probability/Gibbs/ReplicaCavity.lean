@@ -50,17 +50,12 @@ omit [NeZero μ] in
 /-- A product of Gibbs laws with a linear energy is the Gibbs law on the replicas whose features are
 the sums over the replicas. -/
 theorem pi_tilted_linear_sum_elim {ι : Type*} [Fintype ι] {D : α → ℝ} {X : K → α → ℝ}
-    {Xs : Ks → α → ℝ} (hD : Measurable D) (hX : ∀ k, Measurable (X k))
-    (hXs : ∀ j, Measurable (Xs j)) (z : K ⊕ Ks → ℝ) :
+    {Xs : Ks → α → ℝ} (z : K ⊕ Ks → ℝ) :
     (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, D (σ i) + ∑ l, z l *
         Sum.elim (fun k σ => ∑ i, X k (σ i)) (fun j σ => ∑ i, Xs j (σ i)) l σ) =
       Measure.pi fun _ : ι => μ.tilted fun a => D a + ∑ k, z (.inl k) * X k a +
         ∑ j, z (.inr j) * Xs j a := by
-  have hm : Measurable fun a =>
-      D a + ∑ k, z (.inl k) * X k a + ∑ j, z (.inr j) * Xs j a :=
-    (hD.add (Finset.measurable_sum _ fun k _ =>
-    (hX k).const_mul _)).add (Finset.measurable_sum _ fun j _ => (hXs j).const_mul _)
-  rw [Measure.pi_tilted _ fun _ => hm.aemeasurable]
+  rw [Measure.pi_tilted]
   congr 1
   funext σ
   simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.mul_sum,
@@ -419,10 +414,10 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     (fun j σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXsb j (σ i))
     (fun σ => hFb _) (fun k σ => abs_mul_replica_combination_le hFb (hXb k) fun o => σ (some o))
     (fun k z => by
-      rw [pi_tilted_linear_sum_elim hD hX hXs]
+      rw [pi_tilted_linear_sum_elim]
       exact integral_replica_combination_eq_cov _ F (X k) hF hFb (hX k) (hXb k))
     hZ hmean hδ hs hc hsC hcC
-  simp only [pi_tilted_linear_sum_elim hD hX hXs, Sum.elim_inl, Sum.elim_inr] at h
+  simp only [pi_tilted_linear_sum_elim, Sum.elim_inl, Sum.elim_inr] at h
   have hprob (r : ℝ) (ω : Ω) : IsProbabilityMeasure (μ.tilted
       fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) := by
     refine isProbabilityMeasure_tilted ?_
@@ -669,7 +664,6 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
   obtain rfl : E = fun r ω a => (0 : ℝ) + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a := by
     funext r ω a
     rw [hE, zero_add]
-  have hD : Measurable fun _ : α => (0 : ℝ) := measurable_const
   have hcont := continuous_integral_tilted_linear (μ := Measure.pi fun _ : R => μ)
     (D := fun _ => ∑ _ : R, 0) (Eb := 0) (B := Fintype.card R * B)
     (X := Sum.elim (fun k σ => ∑ i, X k (σ i)) fun j σ => ∑ i, Xs j (σ i))
@@ -681,7 +675,7 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
         (hBX k (σ i)).trans (hB (.inl k)),
       fun j σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
         (hBXs j (σ i)).trans (hB (.inr j))⟩) hFb
-  simp only [pi_tilted_linear_sum_elim hD hX hXs] at hcont
+  simp only [pi_tilted_linear_sum_elim (D := fun _ => (0 : ℝ)) (X := X) (Xs := Xs)] at hcont
   obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
   have hz (ω : Ω) : Continuous fun r => Sum.elim (fun k => s k r * Z k ω) fun j => c j r :=
     continuous_pi (Sum.forall.2 ⟨fun k => (hs k).mul continuous_const, hc⟩)

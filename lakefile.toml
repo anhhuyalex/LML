@@ -24,7 +24,7 @@ git = "https://github.com/PatrickMassot/checkdecls.git"
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "main-2026-12-23"
+rev = "main-2026-12-24"
 
 # SubVerso, which the book builds (book/typstverso/ExportLean.lean) import. LML otherwise gets it
 # only through Statlib, whose manifest pins an April 2026 commit without the API the books use
