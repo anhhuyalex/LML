@@ -191,8 +191,11 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
   critical points are maxima by Tau Ceti's
   `ConvexOn.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg`;
   shapes below one give an unbounded density (blueprint remark). Monotonicity of the preconditioned
-  flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Open: convergence of the
-  trajectory to the maximum, and the sampler's invariance (nonlinear drift).
+  flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Done: the trajectory converges to a MAP estimate
+  (`PoissonSensing.exists_tendsto_gradientFlow`, from the general
+  `ForwardGFTrajectory.exists_tendsto_of_convex`; `gf_convex_convergence` now only asks for
+  differentiability along the trajectory and the gradient inequality against `z`). Open: existence
+  of a solution staying inside the domain, and the sampler's invariance (nonlinear drift).
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity

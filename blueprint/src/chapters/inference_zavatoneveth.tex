@@ -1156,8 +1156,27 @@ Write $f$ for the log-posterior and $c=\Gamma g$. The dynamics $\tau\dot g=\Gamm
 are gradient ascent for $h(g)=f(\Gamma g)$, so $\frac d{dt}h(g(t))=\tau^{-1}\|\nabla h(g(t))\|^2\ge0$ while
 $\Gamma g(t)$ stays in the domain (\texttt{ConvexOpt.hasDerivAt\_comp\_of\_neg\_gradient} applied to
 $-h$). If $\Gamma\Gamma^\top$ is positive definite, a stationary $g$ has $\nabla f(\Gamma g)=0$, so
-$\Gamma g$ is a maximum of $f$ by Lemma~\ref{lem:zv:concaveCritical}. That the trajectory converges to
-it is not formalized.
+$\Gamma g$ is a maximum of $f$ by Lemma~\ref{lem:zv:concaveCritical}.
+
+\begin{theorem}[The preconditioned circuit converges to a MAP estimate]
+\label{thm:zv:poissonFlowLimit}
+\lean{PoissonSensing.exists_tendsto_gradientFlow}
+\leanok
+\uses{thm:zv:poissonConcave, thm:gfConvexLimit}
+Let $s_k\ge0$, $\alpha_j\ge1$ and $\tau=1$ (a rescaling of time). Suppose the flow $g(t)$ stays in a
+closed set $C$ of variables with $\Gamma g>0$ and $r+A\Gamma g>0$, and that $C$ contains a maximizer of
+$f(\Gamma\,\cdot\,)$ over all such variables. Then $g(t)$ converges to some $g_\infty\in C$, and
+$\Gamma g_\infty$ maximizes the posterior. No condition on $\Gamma$ and no uniqueness of the maximizer
+is needed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:poissonConcave, thm:gfConvexLimit}
+Apply Theorem~\ref{thm:gfConvexLimit} to $-f(\Gamma\,\cdot\,)$.
+\end{proof}
+
+Existence of a solution, and that it stays away from the boundary of the domain, are assumptions of
+Theorem~\ref{thm:zv:poissonFlowLimit}; neither is formalized.
 
 \begin{remark}[Shapes below one: how serious, and fixes]
 \label{rem:zv:errorPoissonShape}
