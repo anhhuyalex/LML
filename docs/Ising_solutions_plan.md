@@ -55,8 +55,10 @@ Port order, one commit per step, each step reusing the library where it can.
    Tau Ceti `Algebra/TemperleyLieb/EvenClifford` and Mathlib `CliffordAlgebra`.
 Done for step 3: `FermionPair.hamiltonian_smul` (`ForMathlib/Algebra/FermionPair.lean`), the action
 of one pair Hamiltonian, for abstract modes; the momentum modes and the sum of the bonds as a sum of
-pair Hamiltonians (`LinearAlgebra/AntiperiodicMomenta.lean`, `Matrix/FermionRow.lean`). Left: the
-number-operator weight on pair states, and the product over pairs.
+pair Hamiltonians (`LinearAlgebra/AntiperiodicMomenta.lean`, `Matrix/FermionRow.lean`); product
+states of pairs, the number-operator weight and the vacuum component (`Matrix/FermionPairState.lean`).
+Left: assembling these into `D (T D)^m`, which needs the layer weight as an exponential of the chain
+on even states.
 
 3. Free-fermion factorisation over momenta (`Onsager/Fermi*`, `CylAmp`). Check against Tau Ceti
    `LinearAlgebra/Matrix/Pfaffian`.

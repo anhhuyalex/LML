@@ -280,6 +280,24 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   $B(x,y) = (c^\dagger(x) - c(x))(c^\dagger(y) + c(y))$ and collect the momenta $k$ and $n-1-k$.
 \end{proof}
 
+\begin{theorem}[Product states of fermion pairs] \label{thm:ising_pair_states}
+  \lean{Matrix.commute_fermionPairFactor, Matrix.pairwise_commute_fermionPairFactor,
+    Matrix.diagonal_pow_card_mul_fermionPair, Matrix.diagonal_pow_card_mulVec_fermionPairState,
+    Matrix.fermionPairState_apply_empty, Matrix.mulVec_fermionPairState_of_commute}
+  \leanok
+  \uses{thm:ising_clifford_modes}
+  For modes $u_p$, $v_p$ and coefficients $c_p \in R^2$ put
+  $w(c) = \prod_p \big(c_{p0} + c_{p1}\, c^\dagger(u_p) c^\dagger(v_p)\big) e_\emptyset$. The factors
+  commute. The vacuum component of $w(c)$ is $\prod_p c_{p0}$; the weight $t^{|S|}$ sends $w(c)$ to
+  $w(c_{p0}, t^2 c_{p1})$; and an operator that commutes with all factors but the one of $q$ changes
+  only $c_q$, in the way it changes that factor on the vacuum.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Creation operators anticommute, so pairs commute; a creation operator has no vacuum component; and
+  $t^{|S|} c^\dagger(x) = t\, c^\dagger(x)\, t^{|S|}$.
+\end{proof}
+
 \section{Layered systems in the Walsh basis}
 
 Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
