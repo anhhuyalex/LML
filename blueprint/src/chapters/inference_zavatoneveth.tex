@@ -1029,14 +1029,14 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \litsource{No source found for this rate}
 Let $\varphi$ be Lipschitz and $K^{(\ell)}$, $k^{(\ell)}$ as in
 Theorem~\ref{thm:zv:featureKernelConcentration}. The fourth moments of the diagonals
-$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover $C_b+C_wk^{(j)}$ is positive
-definite for every $j<\ell$, there is $C$ with
+$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover every $2\times2$ (or, for
+$a=b$, $1\times1$) principal block of $C_b+C_wk^{(j)}$ is positive definite for $j<\ell$, there is $C$ with
 $\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at least $m$.
 \end{theorem}
 \begin{proof}
 \leanok
 The diagonal bound follows by Jensen's inequality and induction on the depth. For the rate, condition
-on a layer: the next kernel is an average of independent variables with bounded fourth moments
+on a layer, and for the pair $a,b$ keep only the two coordinates of the Gaussian: the next kernel is an average of independent variables with bounded fourth moments
 (Lemma~\ref{lem:zv:averageMoments}), and near a nondegenerate covariance the mean is Lipschitz in the
 covariance, uniformly over all positive semidefinite perturbations
 (Lemma~\ref{lem:zv:covarianceLipschitz}).
@@ -1079,7 +1079,8 @@ small perturbations; for large ones both expectations grow linearly in $\sum_{ij
 \leanok
 \litsource{Zavatone-Veth, thesis, Conjecture 8.3.1; no source found for the rate}
 Let the hidden layers be those of a fully connected network of depth $\ell$ with Lipschitz
-activation, $C_b+C_wk^{(j)}$ positive definite for $j<\ell$, and let the outputs have the Gaussian
+activation, the principal blocks of $C_b+C_wk^{(j)}$ on pairs of inputs positive definite for
+$j<\ell$, and let the outputs have the Gaussian
 prior with covariance $S=C_b+C_wK^{(\ell)}$, with Gaussian likelihood of inverse temperature $\beta$.
 There are $C$ and $m_0$ such that, when all widths are at least $m\ge m_0$, the posterior mean of an
 observable $O$ of the hidden layers with $\operatorname{sd}(O)\le a$ is
