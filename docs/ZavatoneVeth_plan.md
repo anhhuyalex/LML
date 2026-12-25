@@ -316,7 +316,8 @@ To do (no caller yet):
 * G.5: done (`ForMathlib/Probability/RandomMatrix/Ridge/RidgeSelfConsistentLargeLoad.lean`):
   the first terms of the large width expansion of the self consistent equation, with only a
   finite second moment (blueprint `rem:zv:errorWidthFactor` for a typo in (G.176)). (G.180) and
-  (G.181) substitute these into replica formulas. Not done: remainder rates (third moment).
+  (G.181) substitute these into replica formulas. The remainder of (G.174) is bounded with a third moment
+  (`abs_sub_add_div_le_of_ridgeless_selfConsistent`). Not done: a rate for (G.179).
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not

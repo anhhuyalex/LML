@@ -3203,6 +3203,30 @@ where $\int\frac{\xi^2}{\xi+\kappa}\le m_2/\kappa\to0$, and
 $\int\xi^2(\kappa/(\xi+\kappa))^n\to m_2$ by dominated convergence.
 \end{proof}
 
+\begin{theorem}[A remainder bound for the large width expansion]
+\label{thm:zv:largeLoadRemainder}
+\lean{abs_sub_add_div_le_of_ridgeless_selfConsistent}
+\leanok
+\uses{thm:zv:largeLoad}
+\litsource{The thesis posits a Laurent series for $\kappa$ (Appendix G.5); no source was found for
+this bound.}
+If moreover $m_3=\int\xi^3<\infty$, then at every load
+\[
+ \Bigl|\kappa-\alpha m_1+\frac{m_2}{m_1}\Bigr|\le\frac{\alpha\,m_3}{\kappa^2},
+\]
+so that the remainder after the first two terms is $O(1/\alpha)$.
+\end{theorem}
+\begin{proof}
+\leanok
+With $D=\int\frac{\xi^2}{\xi+\kappa}$ and $E=\int\frac{\xi^3}{\xi+\kappa}$ one has
+$\kappa/\alpha=m_1-D$ and $\kappa D=m_2-E$, hence
+\[
+ \kappa-\alpha m_1+\frac{m_2}{m_1}=-\frac{m_2D-m_1E}{m_1(m_1-D)}.
+\]
+Both $m_2D$ and $m_1E$ are nonnegative and at most $m_1m_3/\kappa$, using $D\le m_2/\kappa$,
+$E\le m_3/\kappa$ and $m_2^2\le m_1m_3$.
+\end{proof}
+
 The thesis assumes a Laurent series for $\kappa$ in $1/\alpha$ and solves order by order. The
 limits above need neither that ansatz nor moments beyond the second; an $\mathcal O(\alpha^{-1})$
 remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\kappa_\ell))^2$
