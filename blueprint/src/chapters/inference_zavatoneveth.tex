@@ -1071,6 +1071,29 @@ Couple the two laws as $S^{1/2}g$ and $T^{1/2}g$ and use Lemma~\ref{lem:zv:sqrtP
 small perturbations; for large ones both expectations grow linearly in $\sum_{ij}|S_{ij}-T_{ij}|$.
 \end{proof}
 
+\begin{theorem}[Conjecture 8.3.1 at any depth, with a rate]
+\label{thm:zv:deepReadoutPosterior}
+\uses{thm:zv:featureKernelConcentrationLipschitz}
+\lean{Renormalization.exists_integral_norm_featureKernel_sub_pow_four_le,
+  Renormalization.exists_abs_posteriorMean_deep_sub_le}
+\leanok
+\litsource{Zavatone-Veth, thesis, Conjecture 8.3.1; no source found for the rate}
+Let the hidden layers be those of a fully connected network of depth $\ell$ with Lipschitz
+activation, $C_b+C_wk^{(j)}$ positive definite for $j<\ell$, and let the outputs have the Gaussian
+prior with covariance $S=C_b+C_wK^{(\ell)}$, with Gaussian likelihood of inverse temperature $\beta$.
+There are $C$ and $m_0$ such that, when all widths are at least $m\ge m_0$, the posterior mean of an
+observable $O$ of the hidden layers with $\operatorname{sd}(O)\le a$ is
+$\mathbb E\,O+\operatorname{cov}\big(O,T(S-S_\infty)\big)$ up to $Ca/m$, where $\mathbb E$ is the
+prior expectation, $S_\infty=C_b+C_wk^{(\ell)}$ and $T$ is the derivative of the log evidence at
+$S_\infty$.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} gives
+$\mathbb E\|S-S_\infty\|^4=O(m^{-2})$, which is the hypothesis of the expansion for a general prior
+of the hidden layers.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
 bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
@@ -1079,7 +1102,8 @@ $\mathbb E\|\delta\|^4=O(\mathrm{width}^{-2})$, so $\varepsilon=O(\mathrm{width}
 $a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
 Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer and
 Theorem~\ref{thm:zv:featureKernelConcentration} for any depth with bounded smooth activations, and
-Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} for Lipschitz ones; neither
+Theorem~\ref{thm:zv:featureKernelConcentrationLipschitz} for Lipschitz ones, and
+Theorem~\ref{thm:zv:deepReadoutPosterior} inserts the latter into the expansion; neither
 the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.

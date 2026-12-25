@@ -242,4 +242,18 @@ theorem exists_abs_integral_multivariateGaussian_sub_le {T : Matrix κ κ ℝ} (
     rw [← mul_add, ← hm₁, ← hm₂, hC₂, mul_assoc L]
     exact mul_le_mul_of_nonneg_left (crude_le_linear h hr0 hr2 hm₁0 hm₂0) hL
 
+/-- A Lipschitz function of a coordinate of a Gaussian vector has all moments. -/
+theorem _root_.LipschitzWith.memLp_comp_apply_multivariateGaussian {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {φ : ℝ → ℝ} {L : NNReal} (hφ : LipschitzWith L φ) (S : Matrix ι ι ℝ) (i : ι)
+    {q : ENNReal} (hq : q ≠ ⊤) :
+    MeasureTheory.MemLp (fun h : EuclideanSpace ℝ ι => φ (h i)) q (multivariateGaussian 0 S) := by
+  have h : MeasureTheory.MemLp (fun h : EuclideanSpace ℝ ι => h i) q
+      (multivariateGaussian 0 S) := IsGaussian.memLp_dual _ (EuclideanSpace.proj i) q hq
+  refine ((h.norm.const_mul (L : ℝ)).add (MeasureTheory.memLp_const |φ 0|)).mono'
+    (hφ.continuous.comp_aestronglyMeasurable h.aestronglyMeasurable) (.of_forall fun x => ?_)
+  have hx := hφ.dist_le_mul (x i) 0
+  rw [Real.dist_eq, Real.dist_eq, sub_zero] at hx
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  linarith [abs_sub_abs_le_abs_sub (φ (x i)) (φ 0)]
+
 end ProbabilityTheory
