@@ -1967,11 +1967,33 @@ $\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to a$.
 \begin{remark}[What is left of (12.25)]
 The first case, $\alpha_0,\alpha_{\min}>1$, is proved here only at depth one. At depth $L\ge2$ the
 estimator is the minimum norm solution through several wide layers, whose dependence on the layers
-does not reduce to a column space. It remains a replica prediction. For the second case of (12.23)
-with a general spectrum, what is missing is one geometric limit: Theorem~\ref{thm:zv:structuredDeep}
-reduces it to $\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to\kappa\psi(\kappa)$, an
-anisotropic Marchenko--Pastur statement for a quadratic form.
+does not reduce to a column space. It remains a replica prediction. The second case of (12.23) with a
+general spectrum is Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target. For a
+fixed target one needs in addition that the target is in general position with respect to the
+eigenvectors of $RC_0^\top$, which is not proved here.
 \end{remark}
+
+\begin{theorem}[Structured covariances below the sample size, general spectrum]
+\label{thm:zv:structuredAnisotropic}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_deviation}
+\leanok
+\uses{thm:zv:structuredDeep, thm:zv:anisotropicRisk}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. Proved here rigorously for a Gaussian random target.}
+In the setting of Theorem~\ref{thm:zv:structuredDeep} let $M=RC_0^\top$ with
+$s_0\preceq MM^\top\preceq s_1$, $s_0>0$, the narrowest layer (not the input) of width $n$,
+$n/p\to\alpha<1$, $n/d\to\rho\in(0,1)$, and the target $\theta=Hg/\sqrt d$ with $g$ standard Gaussian
+and $\|RH(RH)^\top\|$ bounded. Let $\kappa>0$ solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=n$
+and $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}\to a$. Then the risk converges in
+probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:structuredDeep, thm:zv:anisotropicRisk}
+Conditionally on $g$ the risk has the law of the risk on the features $MG$, $G$ Gaussian
+(Theorem~\ref{thm:zv:structuredDeep}); integrate over $g$ and apply
+Theorem~\ref{thm:zv:anisotropicRisk}.
+\end{proof}
 
 \section{Kernels of common activation functions (Appendix C.6)}
 

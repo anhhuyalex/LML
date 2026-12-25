@@ -59,7 +59,8 @@ private lemma isUnit_det_gram_mul {a r : ℕ} (C : Matrix (Fin a) (Fin a) ℝ) (
 local notation "⟪" B ", " C ", " Y "⟫" =>
   fun ℓ i j => (B (Fin.val ℓ) * Matrix.of (Y ℓ) * C (Fin.val ℓ)) i j
 
-private lemma measurable_structuredLayers (n : ℕ → ℕ) (L : ℕ)
+/-- The layers `B_ℓ Y_ℓ C_ℓ` multiply to a measurable function of the weights `Y`. -/
+lemma measurable_structuredLayers (n : ℕ → ℕ) (L : ℕ)
     (B : ∀ ℓ, Matrix (Fin (n (ℓ + 1))) (Fin (n (ℓ + 1))) ℝ)
     (C : ∀ ℓ, Matrix (Fin (n ℓ)) (Fin (n ℓ)) ℝ) :
     Measurable fun Y : (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
@@ -152,8 +153,8 @@ private lemma lintegral_risk_mul_eq {m n₀ r : ℕ} (σ_sq : ℝ) (θ : Fin n�
     ⟨by fun_prop, map_gaussianMatrix_transpose (Fin r) (Fin n₀)⟩
   have hm : Measurable fun G : Fin n₀ → Fin r → ℝ =>
       f (conditionalRisk σ_sq θ Z (Matrix.of G)) :=
-    hf.comp (measurable_conditionalRisk_of_feature σ_sq θ h measurable_const
-      measurable_id.matrix_of)
+    hf.comp (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
+      measurable_const measurable_id.matrix_of)
   refine Eq.trans (lintegral_congr fun G => ?_) ((h2.comp h1).lintegral_comp hm)
   have he : (Matrix.of fun i j => ((Matrix.of G)ᵀ * Oᵀ) j i) =
       O * Matrix.of G := by
@@ -180,12 +181,12 @@ theorem measure_structuredDeepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (L : �
       (γ[m, n 0].prod γ[n 0, n (L + 1)])
         {x | conditionalRisk σ_sq θ (Matrix.of x.1) (R * (C 0)ᵀ * Matrix.of x.2) ∈ s} := by
   have h : n (L + 1) ≤ min m (n 0) := le_min hm (hlow 0 (Nat.zero_le _))
-  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
     (measurable_const.matrix_mul
       ((measurable_structuredLayers n (L + 1) B C).comp measurable_snd).matrix_transpose
       (A := fun _ => R)))
-  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
     (measurable_const.matrix_mul
       (measurable_snd.matrix_of (m := Fin (n 0)) (n := Fin (n (L + 1))))
@@ -196,7 +197,7 @@ theorem measure_structuredDeepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (L : �
     fun G => s.indicator 1 (conditionalRisk σ_sq θ (Matrix.of Z) (R * G)) with hφdef
   have hr : Measurable fun G : Fin (n 0) → Fin (n (L + 1)) → ℝ =>
       conditionalRisk σ_sq θ (Matrix.of Z) (R * Matrix.of G) :=
-    measurable_conditionalRisk_of_feature σ_sq θ h measurable_const
+    measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ)) measurable_const
       (measurable_const.matrix_mul measurable_id.matrix_of)
   have hφm : Measurable fun G : Fin (n 0) → Fin (n (L + 1)) → ℝ => φ (Matrix.of G) :=
     (measurable_one.indicator hs).comp hr
@@ -218,11 +219,11 @@ private lemma measure_risk_mul_eq {m n₀ r : ℕ} (σ_sq : ℝ) (θ : Fin n₀ 
         {x | conditionalRisk σ_sq θ (Matrix.of x.1) (K * Matrix.of x.2) ∈ s} =
       (γ[m, n₀].prod γ[n₀, r])
         {x | conditionalRisk σ_sq θ (Matrix.of x.1) (Matrix.of x.2) ∈ s} := by
-  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin n₀))
     (measurable_const.matrix_mul (measurable_snd.matrix_of (m := Fin n₀) (n := Fin r))
       (A := fun _ => K)))
-  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin n₀))
     (measurable_snd.matrix_of (m := Fin n₀) (n := Fin r)))
   refine (Measure.prod_apply h1).trans (Eq.trans ?_ (Measure.prod_apply h2).symm)
@@ -308,8 +309,8 @@ theorem tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual {n : ℕ
   refine h.congr fun k => ?_
   have hs : MeasurableSet {t : ℝ | ε ≤ |t - (a / (1 - δ) + σ_sq * (δ / (1 - δ)))|} :=
     measurableSet_le measurable_const (continuous_id.sub continuous_const).abs.measurable
-  have hmeas := hs.preimage (measurable_conditionalRisk_of_feature σ_sq (R k *ᵥ θ k)
-    (le_min (hm k) (hnn0 k))
+  have hmeas := hs.preimage (measurable_conditionalRisk_of_feature σ_sq
+    (le_min (hm k) (hnn0 k)) (measurable_const (a := R k *ᵥ θ k))
     (measurable_fst.matrix_of (m := Fin (mm k)) (n := Fin (n k 0)))
     (measurable_snd.matrix_of (m := Fin (n k 0)) (n := Fin (n k (l k + 1)))))
   refine Eq.trans ?_ (measure_structuredDeepFeatureRisk_eq (n k) (l k) (hlow k) (hm k) (B k)

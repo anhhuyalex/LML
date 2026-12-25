@@ -337,20 +337,20 @@ theorem ae_mulVec_eq_of_isMinOn_deep (n : ℕ → ℕ) (l u m : ℕ) (hlow : ∀
   exact mulVec_eq_of_isMinOn_leastSquaresLoss_mul _ _ _ (by rwa [transpose_transpose]) hXAx y hβ
 
 /-- The conditional risk in the feature regime is measurable in the data and the features. -/
-lemma measurable_conditionalRisk_of_feature {m n n₀ : ℕ} (σ_sq : ℝ) (θ : Fin n₀ → ℝ)
-    (h : n ≤ min m n₀) {Z : Type*} [MeasurableSpace Z] {X : Z → Matrix (Fin m) (Fin n₀) ℝ}
-    {S : Z → Matrix (Fin n₀) (Fin n) ℝ} (hX : Measurable X) (hS : Measurable S) :
-    Measurable fun z => conditionalRisk σ_sq θ (X z) (S z) := by
+lemma measurable_conditionalRisk_of_feature {m n n₀ : ℕ} (σ_sq : ℝ) (h : n ≤ min m n₀)
+    {Z : Type*} [MeasurableSpace Z] {θ : Z → Fin n₀ → ℝ} {X : Z → Matrix (Fin m) (Fin n₀) ℝ}
+    {S : Z → Matrix (Fin n₀) (Fin n) ℝ} (hθ : Measurable θ) (hX : Measurable X)
+    (hS : Measurable S) : Measurable fun z => conditionalRisk σ_sq (θ z) (X z) (S z) := by
   have hZ := hX.matrix_mul hS
   have hM : Measurable fun z => minNormOperator (X z) (S z) := by
     simp only [minNormOperator_of_feature h]
     exact hS.matrix_mul ((TauCeti.measurable_matrix_inv.comp
       (hZ.matrix_transpose.matrix_mul hZ)).matrix_mul hZ.matrix_transpose)
-  have hb : Measurable fun z => (minNormOperator (X z) (S z) * X z - 1) *ᵥ θ := by
+  have hb : Measurable fun z => (minNormOperator (X z) (S z) * X z - 1) *ᵥ θ z := by
     have h1 : Measurable fun z => minNormOperator (X z) (S z) * X z - 1 :=
       Measurable.of_eval_matrix _ fun i j =>
         ((hM.matrix_mul hX).eval_matrix (i := i) (j := j)).sub_const _
-    exact h1.matrix_mulVec measurable_const
+    exact h1.matrix_mulVec hθ
   simp only [conditionalRisk_def, dotProduct]
   refine (Finset.measurable_sum _ fun i _ => ?_).add
     ((hM.matrix_transpose.matrix_mul hM).matrix_trace.const_mul σ_sq)
@@ -364,10 +364,10 @@ theorem measure_deepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (l : ℕ) (hlow :
       (γ[m, n 0].prod γ[n 0, n l])
         {x | conditionalRisk σ_sq θ (Matrix.of x.1) (Matrix.of x.2) ∈ s} := by
   have h : n l ≤ min m (n 0) := le_min hm (hlow 0 (Nat.zero_le _))
-  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h1 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
     ((measurable_matrixProduct n l).comp measurable_snd).matrix_transpose)
-  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq θ h
+  have h2 := hs.preimage (measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ))
     (measurable_fst.matrix_of (m := Fin m) (n := Fin (n 0)))
     (measurable_snd.matrix_of (m := Fin (n 0)) (n := Fin (n l))))
   refine (Measure.prod_apply h1).trans (Eq.trans ?_ (Measure.prod_apply h2).symm)
@@ -376,7 +376,8 @@ theorem measure_deepFeatureRisk_eq {m : ℕ} (n : ℕ → ℕ) (l : ℕ) (hlow :
     fun G => s.indicator 1 (conditionalRisk σ_sq θ (Matrix.of X) G) with hφdef
   have hr : Measurable fun G : Fin (n 0) → Fin (n l) → ℝ =>
       conditionalRisk σ_sq θ (Matrix.of X) (Matrix.of G) :=
-    measurable_conditionalRisk_of_feature σ_sq θ h measurable_const measurable_id.matrix_of
+    measurable_conditionalRisk_of_feature σ_sq h (measurable_const (a := θ)) measurable_const
+      measurable_id.matrix_of
   have hφm : Measurable fun G : Fin (n 0) → Fin (n l) → ℝ => φ (Matrix.of G) :=
     (measurable_one.indicator hs).comp hr
   have hφ : ∀ Q (M : Matrix (Fin (n l)) (Fin (n l)) ℝ), IsUnit M.det → φ (Q * M) = φ Q :=

@@ -979,7 +979,9 @@ quadratic forms, `||C||_F^2 <= d ||C||^2`, `||C|| <= c` gives `C <= c`. Kept and
 Done after this: any invertible feature covariance, by the spectral theorem and rotation invariance.
 The diagonal risk theorem was replaced by the general one.
 To do:
-* Compose with the column space law of the deep structured model (`M = R C_0^T`), to state the
-  second case of (12.23) for a deep network with general covariances in one theorem.
+* (Done: `StructuredAnisotropic.lean` composes with the column space law of the deep model, giving
+  the second case of (12.23) at any depth with any covariances, for a Gaussian random target.)
+* A fixed target in the second case of (12.23) with a general spectrum is open: it needs a
+  general-position hypothesis on the target against the eigenvectors of `R C_0^T`.
 * `exists_spectral_factor` is a singular value decomposition of a square matrix; move it to
   `ForMathlib` when a second caller appears.
