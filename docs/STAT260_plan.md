@@ -194,9 +194,12 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 52. [ ] Deformed semicircle law for noise of variance `t` (`D + √t W`, Pastur equation with `t`);
     the stability lemma already has `t`. No caller.
 53. [ ] Complex Hermitian noise for the deformed law and for Wigner (the row estimates are real).
-54. [ ] A shared lemma for measurability and integrability of the normalised resolvent trace of a
-    measurable Hermitian family: the argument is repeated in `SemicircleConvergence.lean` and
-    `DeformedSemicircleConvergence.lean`.
+54. [x] Shared `AEMeasurable.normalizedResolventTrace` and
+    `AEMeasurable.integrable_normalizedResolventTrace` (`ResolventTraceIntegrable.lean`), the
+    measurable-family versions of Tau Ceti's continuous ones, now used by the semicircle, deformed
+    semicircle and Marchenko–Pastur convergence files. Also removed `Matrix.measurable_nonsing_inv`
+    (`MatrixInverse.lean`), an exact duplicate of `TauCeti.measurable_matrix_inv`. Kept:
+    `measurable_resolvent_coord_apply`, a single entry of the resolvent.
 55. [ ] Free convolution limit without compact support of `μ` (needs Tau Ceti's free convolution
     for general probability measures).
 

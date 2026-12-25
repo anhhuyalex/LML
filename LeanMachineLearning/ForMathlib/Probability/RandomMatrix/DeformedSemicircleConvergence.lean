@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 public import TauCeti.Probability.FreeProbability.Law.Pastur
 
@@ -91,19 +92,20 @@ private theorem exists_shift_diagonal_add_sub_smul_eq (d : ι → ℝ) {σ : ℝ
     ring
   · simp [h, hc]
 
-/-- The diagonal entries of the resolvent of the deformed matrix are measurable. -/
-private theorem measurable_resolvent_diagonal_add_apply [Nonempty ι] (d : ι → ℝ)
+/-- The normalised resolvent trace of the deformed matrix is a.e. measurable. -/
+private theorem aemeasurable_trace_resolvent_diagonal_add (d : ι → ℝ)
     {G : (Sym2 ι → ℝ) → Matrix ι ι ℂ}
     (hG : ∀ x, G x = (diagonal (fun i => (d i : ℂ)) + Matrix.of (fun i j =>
-      (((√(Fintype.card ι))⁻¹ * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹) (i : ι) :
-    Measurable fun x => G x i i := by
-  have hN : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  obtain ⟨b, -, hb⟩ := exists_shift_diagonal_add_sub_smul_eq d
-    (inv_ne_zero (Real.sqrt_pos.2 hN).ne') i z
-  simp only [hG, hb]
-  exact (measurable_resolvent_coord_apply (fun a b => s(a, b))
-    (fun _ _ => (√(Fintype.card ι))⁻¹) (z - d i) i i).comp
-    (f := fun (x : Sym2 ι → ℝ) e => x e + b e) (by fun_prop)
+      (((√(Fintype.card ι))⁻¹ * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹)
+    (μ : Measure (Sym2 ι → ℝ)) :
+    AEMeasurable (fun x => (Fintype.card ι : ℂ)⁻¹ * (G x).trace) μ := by
+  have hH : Measurable fun x : Sym2 ι → ℝ => diagonal (fun i => (d i : ℂ)) +
+      Matrix.of (fun i j => (((√(Fintype.card ι))⁻¹ * x s(i, j) : ℝ) : ℂ)) := by
+    refine Measurable.of_eval_matrix _ fun i j => ?_
+    simp only [Matrix.add_apply, Matrix.of_apply]
+    fun_prop
+  simpa only [hG, Matrix.normalizedResolventTrace_def] using
+    (hH.aemeasurable (μ := μ)).normalizedResolventTrace z
 
 /-- **A diagonal entry of the resolvent of a deformed Wigner matrix** is close in `L¹` to
 `(d_k - z - S)⁻¹`. -/
@@ -241,8 +243,7 @@ theorem integral_norm_trace_resolvent_diagonal_add_sub_pastur_le [Nonempty ι] (
     exact lt_add_of_pos_left _ (by positivity))
   have hC : 0 ≤ (1 + c / z.im ^ 2) / (1 - c) :=
     div_nonneg (by positivity) (sub_nonneg.2 hc1.le)
-  have hGm : Measurable S := measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-    measurable_resolvent_diagonal_add_apply d hG i)
+  have hGm : AEMeasurable S (Measure.pi ν) := aemeasurable_trace_resolvent_diagonal_add d hG _
   have hrhs (x : Sym2 ι → ℝ) : resolventTransform μ (z + S x) =
       (Fintype.card ι : ℂ)⁻¹ * ∑ i, (d i - z - S x)⁻¹ :=
     by
@@ -250,7 +251,7 @@ theorem integral_norm_trace_resolvent_diagonal_add_sub_pastur_le [Nonempty ι] (
   have hint : Integrable (fun x => ‖S x - resolventTransform μ (z + S x)‖) (Measure.pi ν) := by
     simp only [hrhs]
     refine Integrable.of_bound (C := μ.real Set.univ / z.im + z.im⁻¹)
-      (by exact (by fun_prop : Measurable _).aestronglyMeasurable) (.of_forall fun x => ?_)
+      (by exact (by fun_prop : AEMeasurable _ _).aestronglyMeasurable) (.of_forall fun x => ?_)
     rw [norm_norm]
     refine (norm_sub_le _ _).trans (add_le_add (hSn x) ?_)
     rw [← hrhs]
@@ -284,9 +285,8 @@ private theorem integral_norm_trace_resolvent_diagonal_add_sub_le_of_solution [N
           (√((2 + κ) / Fintype.card ι) + (Fintype.card ι : ℝ)⁻¹) / z.im)) + ‖q - p‖ := by
   have hmain := integral_norm_trace_resolvent_diagonal_add_sub_pastur_le (ν := ν) hz d hq h1 h2 h4
     hκ hmom hdiag hτ hW
-  have hm : Measurable fun x => (Fintype.card ι : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace :=
-    measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-      measurable_resolvent_diagonal_add_apply d hW i)
+  have hm : AEMeasurable (fun x => (Fintype.card ι : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace)
+      (Measure.pi ν) := aemeasurable_trace_resolvent_diagonal_add d hW _
   have hint : Integrable (fun x => ‖(Fintype.card ι : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace - q‖)
       (Measure.pi ν) := by
     refine Integrable.of_bound (C := |z.im|⁻¹ + ‖q‖) (hm.sub_const q).norm.aestronglyMeasurable

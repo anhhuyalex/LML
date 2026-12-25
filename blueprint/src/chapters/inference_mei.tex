@@ -1014,6 +1014,21 @@ $-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification
 diagonal of $Y$ vanishes. The severity is low.
 \end{remark}
 
+\begin{lemma}[Integrability of resolvent traces]\label{lem:mei:resolvent-trace-integrable}
+    \lean{AEMeasurable.normalizedResolventTrace,
+        AEMeasurable.integrable_normalizedResolventTrace}
+    \leanok
+    [Not stated in a source.] Let $H$ be an almost everywhere measurable family of $N \times N$
+    matrices and $z \in \mathbb{C}$. Then $\omega \mapsto N^{-1} \mathrm{tr}\,(H(\omega) - z)^{-1}$
+    is almost everywhere measurable. If moreover every $H(\omega)$ is Hermitian and
+    $\mathrm{Im}\, z \ne 0$, it is integrable against every finite measure.
+\end{lemma}
+\begin{proof}
+    \leanok
+    Matrix inversion is measurable, and the normalised trace of the resolvent has modulus at most
+    $1 / |\mathrm{Im}\, z|$.
+\end{proof}
+
 \begin{theorem}[Stability of the Pastur equation]\label{thm:mei:pastur-stability}
   \lean{TauCeti.Probability.IsPasturSolution.mul_integral_sq_norm_resolvent_le,
         TauCeti.Probability.IsPasturSolution.norm_sub_le,

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 
 /-!
@@ -39,17 +40,17 @@ namespace ProbabilityTheory
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
-/-- The resolvent trace of `X Xᵀ / N` is measurable in the entries of `X`. -/
-private theorem measurable_trace_wishart_resolvent (c z : ℂ) :
-    Measurable fun y : m × n → ℝ =>
+private theorem aemeasurable_trace_wishart_resolvent (c z : ℂ) (μ : Measure (m × n → ℝ)) :
+    AEMeasurable (fun y : m × n → ℝ => (Fintype.card m : ℂ)⁻¹ *
       ((c • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
-        (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace := by
-  refine Finset.measurable_sum _ fun i _ => ?_
-  refine (Matrix.measurable_nonsing_inv.comp
-    (Measurable.of_eval_matrix _ fun a b => ?_)).eval_matrix
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply,
-    Matrix.of_apply]
-  fun_prop
+        (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace) μ := by
+  have h : Measurable fun y : m × n → ℝ => c • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
+      (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) := by
+    refine Measurable.of_eval_matrix _ fun a b => ?_
+    simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+    fun_prop
+  simpa only [Matrix.normalizedResolventTrace_def] using
+    (h.aemeasurable (μ := μ)).normalizedResolventTrace z
 
 omit [Fintype m] [DecidableEq m] [DecidableEq n] in
 /-- `c X Xᵀ` is Hermitian for a real matrix `X` and a real `c`. -/
@@ -83,7 +84,7 @@ private theorem integrable_trace_wishart_resolvent {z : ℂ} (hz : z.im ≠ 0)
       (((Fintype.card n : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
         (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace) μ := by
   refine Integrable.of_bound (C := |z.im|⁻¹)
-    (measurable_const.mul (measurable_trace_wishart_resolvent _ z)).aestronglyMeasurable
+    (aemeasurable_trace_wishart_resolvent _ z μ).aestronglyMeasurable
     (Eventually.of_forall fun y => ?_)
   have hH : ((Fintype.card n : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
       (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ)).IsHermitian := by
@@ -303,10 +304,10 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
     norm_trace_wishart_sub_marchenkoPastur_le (ofReal_inv_sqrt_natCast_sq _) hsB hsA hsD hα hz hw hp
       hpim x
   -- transport to the product over the entries of `X`, and average over the rows
-  have hTm : Measurable fun y => ‖T y - (p / (√α : ℝ) - 1) / z‖ :=
-    ((measurable_const.mul (measurable_trace_wishart_resolvent _ z)).sub measurable_const).norm
+  have hTm (μ) : AEStronglyMeasurable (fun y => ‖T y - (p / (√α : ℝ) - 1) / z‖) μ :=
+    ((aemeasurable_trace_wishart_resolvent _ z μ).sub aemeasurable_const).norm.aestronglyMeasurable
   change ∫ y, ‖T y - (p / (√α : ℝ) - 1) / z‖ ∂(Measure.pi ν) ≤ C * c
-  rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hTm.aestronglyMeasurable]
+  rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable (hTm _)]
   refine (integral_mono_of_nonneg (Eventually.of_forall fun x => norm_nonneg _)
     (((integrable_finsetSum _ fun i _ => hEi i).const_mul _).const_mul _)
     (Eventually.of_forall hpoint)).trans ?_

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ParticipationRatio
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
 
@@ -87,7 +87,7 @@ private lemma measurable_likelihood (Y : Matrix A o ℝ) (c σ2 n : ℝ) :
     have h : Continuous fun t : A → A → ℝ => Matrix.of t := continuous_id
     exact (h.add continuous_const).measurable
   have htr := (((measurable_const (a := Yᵀ)).matrix_mul
-    (measurable_nonsing_inv.comp hM)).matrix_mul (measurable_const (a := Y))).matrix_trace
+    (TauCeti.measurable_matrix_inv.comp hM)).matrix_mul (measurable_const (a := Y))).matrix_trace
   have hdet : Measurable fun t : A → A → ℝ => (Matrix.of t + c • 1).det :=
     (continuous_id.matrix_det.measurable).comp hM
   exact (hdet.pow_const _).mul (Real.measurable_exp.comp (htr.neg.div_const _))

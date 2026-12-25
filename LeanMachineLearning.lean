@@ -604,7 +604,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Count
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -1522,6 +1521,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoP
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceConcentration
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeQuadraticFormHypothesis
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeRandomFeatures

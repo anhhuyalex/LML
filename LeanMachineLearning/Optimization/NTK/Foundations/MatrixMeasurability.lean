@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
