@@ -996,19 +996,25 @@ diagonal of $Y$ vanishes. The severity is low.
 \end{remark}
 
 \begin{theorem}[Stability of the Pastur equation]\label{thm:mei:pastur-stability}
-  \lean{TauCeti.Probability.IsPasturSolution.norm_sub_le}
+  \lean{TauCeti.Probability.IsPasturSolution.mul_integral_sq_norm_resolvent_le,
+        TauCeti.Probability.IsPasturSolution.norm_sub_le,
+        TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto}
   \leanok
 \textbf{[No source for this form; auxiliary for Theorem~\ref{thm:mei:deformed-semicircle}].} Let
 $\nu$ be a finite measure on $\mathbb R$, $m_\nu(w)=\int(x-w)^{-1}\nu(dx)$, $\eta=\Im z>0$, and $p$
 the solution of $p=m_\nu(z+tp)$ in the upper half-plane (L.~Pastur 1972). Put
-$c=\big(t\int|x-z-tp|^{-2}\nu(dx)\big)^{1/2}$, so that $c<1$. If $\Im s\ge0$ and
-$|s|\le\nu(\mathbb R)/\eta$, then
+$M=t\,\nu(\mathbb R)$ and $c=\big(M/(\eta^2+M)\big)^{1/2}<1$. Then
+$t\int|x-z-tp|^{-2}\nu(dx)\le c^2$. If $\Im s\ge0$ and $|s|\le\nu(\mathbb R)/\eta$, then
 \[
-  |s-p|\le\frac{1+c\,t\,\nu(\mathbb R)/\eta^2}{1-c}\,\big|s-m_\nu(z+ts)\big|.
+  |s-p|\le\frac{1+c\,M/\eta^2}{1-c}\,\big|s-m_\nu(z+ts)\big|.
 \]
+The constant depends on $M$ and $\eta$ only. Consequently, if finite measures $\nu_k$ converge
+weakly to $\nu$, the solutions for $\nu_k$ converge to $p$.
 \end{theorem}
 \begin{proof}\leanok
-Let $e=|s-m_\nu(z+ts)|$. Then
+The imaginary part of the equation is $\Im p=(\eta+t\Im p)J$, $J=\int|x-z-tp|^{-2}\nu(dx)$, so
+$tJ=t\Im p/(\eta+t\Im p)$; then use $\Im p\le|p|\le\nu(\mathbb R)/\eta$. Let
+$e=|s-m_\nu(z+ts)|$. Then
 \[
 \begin{aligned}
   |s-p|&\le e+|m_\nu(z+ts)-m_\nu(z+tp)| &&\text{triangle inequality, $p=m_\nu(z+tp)$}\\
@@ -1016,7 +1022,9 @@ Let $e=|s-m_\nu(z+ts)|$. Then
 \end{aligned}
 \]
 The identity $\Im m_\nu(w)=\Im w\int|x-w|^{-2}\nu(dx)$ gives $a^2\le1+te/\eta$, hence
-$a\le1+te/(2\eta)$. Finally $|s-p|\le2\nu(\mathbb R)/\eta$.
+$a\le1+te/(2\eta)$. Finally $|s-p|\le2\nu(\mathbb R)/\eta$. For the limit: the solutions $p_k$ are
+bounded, and a limit point $q$ along an ultrafilter satisfies $q=m_\nu(z+tq)$, since $m_{\nu_k}$ is
+Lipschitz on $\{\Im w\ge\eta\}$ and converges pointwise. Uniqueness gives $q=p$.
 \end{proof}
 
 \begin{theorem}[The deformed semicircle law]\label{thm:mei:deformed-semicircle}
@@ -1035,8 +1043,8 @@ uniformly in $D$,
   \varepsilon_N=\eta^{-2}\Big(\sqrt{\tau/N}+\frac{\sqrt{(2+\kappa)/N}+1/N}{\eta}\Big),
 \]
 and $\mathbb E|S-p|\le C\varepsilon_N$, where $p$ solves the Pastur equation for the empirical
-measure $\mu_D$ of the $d_i$ and $C$ depends on $\mu_D$, $z$, $p$ as in
-Theorem~\ref{thm:mei:pastur-stability}.
+measure $\mu_D$ of the $d_i$ and $C$ depends on $\eta$ only (Theorem~\ref{thm:mei:pastur-stability}
+with $t=\nu(\mathbb R)=1$).
 \end{theorem}
 \begin{proof}\leanok
   \uses{thm:mei:pastur-stability}
@@ -1044,6 +1052,27 @@ For row $k$, write $D+W-z=W'-(z-d_k)$, where $W'=W+D-d_k$. The row $k$ of $W'$ i
 and the other diagonal entries of $W'$ have arbitrary laws, which the estimate of the diagonal
 resolvent entries allows. It gives $\mathbb E|G_{kk}-(d_k-z-S)^{-1}|\le\varepsilon_N$ for
 $G=(D+W-z)^{-1}$. Average over $k$, then apply Theorem~\ref{thm:mei:pastur-stability} with $t=1$.
+\end{proof}
+\begin{theorem}[Free convolution limit]\label{thm:mei:deformed-free-convolution}
+  \lean{ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_freeConv}
+  \leanok
+  \uses{thm:mei:deformed-semicircle, thm:mei:pastur-stability}
+\textbf{[Mei, Lecture 24, ``free convolution of two distributions''; L.~Pastur 1972;
+Anderson--Guionnet--Zeitouni, \S5.4].} In the setting of
+Theorem~\ref{thm:mei:deformed-semicircle}, with $\kappa$, $\tau$ fixed and $N\to\infty$, suppose that
+the empirical measures of the diagonals of $D_N$ converge weakly to a compactly supported
+probability measure $\mu$. Then, for every bounded continuous $f$,
+\[
+  \mathbb E\Big|\int f\,d\mu_{D_N+W_N}-\int f\,d(\mu\boxplus\mathrm{sc})\Big|\to0,
+\]
+where $\mathrm{sc}$ is the standard semicircle law.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:mei:deformed-semicircle, thm:mei:pastur-stability}
+The transform $p$ of $\mu\boxplus\mathrm{sc}$ solves the Pastur equation for $\mu$ (Tau Ceti). The
+solutions $p_N$ for the empirical measures of the diagonals converge to $p$, and
+$\mathbb E|S_N-p_N|\le C\varepsilon_N$. Convergence of the Stieltjes transforms in $L^1$ gives
+convergence of the spectral measures.
 \end{proof}
 \begin{remark}[Comparison with the source]\label{rem:mei:deformed-semicircle}
 The slide states $\mathbb E S=\frac1N\sum_i(d_i-z-\mathbb ES)^{-1}+o(1)$ for Gaussian $W$, as a
@@ -1056,7 +1085,7 @@ The fixed point equation used for the determinant of the Hessian,
 $g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
 free convolution of $\mu_D$ with a semicircle law
 (\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}), and
-Theorem~\ref{thm:mei:deformed-semicircle} shows that $D+W$ follows it. Not formalized:
+Theorem~\ref{thm:mei:deformed-free-convolution} shows that $D+W$ follows it. Not formalized:
 the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
 random features asymptotics of Mei and Montanari.
 \end{remark}

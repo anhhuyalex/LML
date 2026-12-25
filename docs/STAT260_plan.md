@@ -244,6 +244,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   independent entries, and the distance to the Pastur solution
   (`integral_norm_trace_resolvent_diagonal_add_sub_pastur_le`,
   `TauCeti.Probability.IsPasturSolution.norm_sub_le`); the Wigner theorem is now its case `D = 0`.
+  The bound is uniform in `D`, and the spectral measures of `D + W` converge to `μ ⊞ sc`
+  (`tendsto_integral_norm_integral_eigenvalues_sub_freeConv`). Kept: `μ` compactly supported, as in
+  Tau Ceti's free convolution.
   Left for the TAP proof: the determinant `E |det(D + W)|`, which needs control of the smallest
   singular values, and the low rank perturbation.
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
