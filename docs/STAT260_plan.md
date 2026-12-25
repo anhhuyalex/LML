@@ -155,12 +155,19 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
   the risk limit, so it waits for it.
+* Lecture 24, done: TAP and mean field stationarity (`forall_hasDerivAt_spinFreeEnergy_iff`), the
+  linear pencil (`Matrix.hasDerivAt_deriv_log_det_fromBlocks`); the Pastur equation is Tau Ceti's.
+  Kept: `J` symmetric (otherwise `(J + Jᵀ)/2`), the pencil over `ℝ` (Jacobi's formula holds over any
+  normed field; only `log` is real).
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
   only the Kac–Rice upper bound.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
   ridgeless limit that is available is `tendsto_randomFeatures_ridgeless`.
 
 ## Errata found
+
+* Lecture 24 (random features), linear pencil slide: the lower left block must be `−Zᵀ`, not `Zᵀ`.
+* Lecture 24 (TAP), mean field slide: the free energy omits `−(λ/2) Σ Y_ii (1 − m_i²)`.
 
 * Bayati–Montanari (LASSO risk), Proposition 1.4: `λ(α) → −∞` at the left end holds only for
   `δ < 1`; for `δ ≥ 1` the limit is `0`. Minor: every `λ > 0` is still attained.

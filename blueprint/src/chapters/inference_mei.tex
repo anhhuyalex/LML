@@ -599,9 +599,9 @@ by stability of the iteration.
   \uses{thm:mei:lasso-increment}
   They show $\mathbb{E}(Z_t - Z_{t-1})^2 \to 0$ (their Theorem 4.2 and Lemma 5.7) through convexity
   of the two-time map and its derivative at $0$, which is $q$. The inequality above holds for every
-  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. It does
-  not treat variances which only converge to $\tau^2$, and the two-time state evolution of the
-  iterates themselves is not formalized.
+  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. The
+  variances which only converge to $\tau^2$, and the iterates themselves, are treated in
+  Theorem~\ref{thm:mei:cs-amp-increment}.
 \end{remark}
 
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
@@ -611,6 +611,63 @@ by stability of the iteration.
 propagation on forests is \texttt{IsAcyclic.iterate\_normalized\_bpProduct\_eq}. The rates of ISTA
 and FISTA of Lecture~19 (Beck and Teboulle) are in current Tau Ceti, but not yet in the version
 used here. The derivation of message passing from belief propagation (Lecture~21) is heuristic. The
-TAP theorem of Fan, Mei and Montanari and the random features asymptotics of Mei and Montanari
-(Lecture~24) are not formalized.
+exact statements of Lecture~24 which do not need the analysis of the two papers are below.
+\end{remark}
+
+\begin{theorem}[Stationary points of the TAP free energy]\label{thm:mei:tap-stationary}
+  \lean{Real.hasDerivAt_binEntropy_one_add_div_two,
+        Real.hasDerivAt_sum_sub_dotProduct_mulVec_add_comp_update,
+        Real.forall_hasDerivAt_spinFreeEnergy_iff}
+  \leanok
+\textbf{[Mei, Lecture 24; Fan--Mei--Montanari].} Let $h(m)$ be the entropy of a spin of mean $m$,
+$J$ symmetric and $G$ differentiable. The partial derivatives of
+$F(m)=-\sum_ih(m_i)-\tfrac12\langle m,Jm\rangle+G(\|m\|^2)$ vanish at $m\in(-1,1)^n$ if and only if
+\[
+  m_i=\tanh\big((Jm)_i-2G'(\|m\|^2)\,m_i\big).
+\]
+With $J=\lambda Y$ and $G(s)=-\tfrac{n\lambda^2}{4}(1-s/n)^2$ this is the fixed point equation
+$m=\tanh(\lambda Ym-\lambda^2(1-\|m\|^2/n)\,m)$ of approximate message passing for the TAP free
+energy; with $G=0$ it is the mean field equation.
+\end{theorem}
+\begin{proof}\leanok
+$h'(m)=-\operatorname{artanh}m$, so $\partial_iF=\operatorname{artanh}m_i-(Jm)_i+2G'(\|m\|^2)m_i$.
+\end{proof}
+
+\begin{theorem}[The linear pencil]\label{thm:mei:linear-pencil}
+  \lean{Matrix.hasDerivAt_deriv_log_det_add_smul_add_smul,
+        Matrix.hasDerivAt_deriv_log_det_fromBlocks}
+  \leanok
+\textbf{[Mei, Lecture 24; Mei--Montanari].} For invertible $A$,
+$\partial_t\partial_s\log\det(A+sP+tQ)\big|_0=-\operatorname{tr}(A^{-1}QA^{-1}P)$. Consequently,
+with $S=(I+ZZ^\top)^{-1}$,
+\[
+  \operatorname{tr}\big(H\,S\,Z\,Q\,Z^\top S\big)
+  =\partial_t\partial_s\log\det\begin{pmatrix}I+sH&Z\\-Z^\top&I+tQ\end{pmatrix}\Big|_{s=t=0}.
+\]
+\end{theorem}
+\begin{proof}\leanok
+Jacobi's formula gives $\partial_s\log\det=\operatorname{tr}((A+tQ)^{-1}P)$, and the derivative of
+the inverse gives the first identity. For the second, the inverse of the block matrix at $0$ has the
+off-diagonal blocks $-SZ$ and $Z^\top S$.
+\end{proof}
+\begin{remark}[Erratum in the source]\label{rem:mei:pencil-sign}
+The source takes $\begin{pmatrix}sH+I&Z\\Z^\top&tQ+I\end{pmatrix}$, whose Schur complement is
+$I-ZZ^\top$, with the trace of $(ZZ^\top+I)^{-1}$. The lower left block must be $-Z^\top$. The
+severity is low: it is a sign in the slides' illustration of the method. The source also writes an
+expectation on both sides; the identity holds pointwise.
+\end{remark}
+\begin{remark}[The mean field free energy]\label{rem:mei:mean-field-diagonal}
+The source identifies $-\sum_ih(m_i)-\tfrac\lambda2\langle m,Ym\rangle$ with the relative entropy of
+the product measure with means $m$, up to a constant. The relative entropy has in addition
+$-\tfrac\lambda2\sum_iY_{ii}(1-m_i^2)$, which depends on $m$; the identification is exact when the
+diagonal of $Y$ vanishes. The severity is low.
+\end{remark}
+
+\begin{remark}[The rest of Lecture 24]\label{rem:mei:lecture24}
+The fixed point equation used for the determinant of the Hessian,
+$g(z)=\int(x-z-g(z))^{-1}\,\mu_D(dx)$, is the Pastur equation: Tau Ceti proves that it determines the
+free convolution of $\mu_D$ with a semicircle law
+(\texttt{isPasturSolution\_iff\_eq\_resolventTransform\_freeConv\_semicircleReal}). Not formalized:
+the Kac--Rice complexity computation behind the TAP theorem of Fan, Mei and Montanari, and the
+random features asymptotics of Mei and Montanari.
 \end{remark}
