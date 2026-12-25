@@ -792,7 +792,8 @@ private lemma tendsto_measure_random_residual_deviation {d r : ℕ → ℕ} {a h
     simp only [hE, Set.mem_preimage, Set.mem_ofPred_eq, Prod.fst_swap, Prod.snd_swap,
       not_le] at hc hω
     rw [residual_eq_quadForm] at hω
-    exact hω.not_gt ((abs_sub_le _ _ a).trans_lt (by linarith [hc.1, hc.2]))
+    exact hω.not_gt ((abs_sub_le _ _ a).trans_lt
+      ((add_lt_add hc.2 hc.1).trans_eq (add_halves ε)))
   · exact (measurePreserving_snd.measure_preimage_le _)
 
 /-- **Ridgeless regression on Gaussian features of any covariance** (the limit of Zavatone-Veth,
