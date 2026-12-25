@@ -2,7 +2,7 @@
 
 Dec 24, 2026 · @Alex Nguyen
 
-*Synced on 24 December 2026 with the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u. The full audit list in section 0 of the to-do list, and a few notes of the team, are only in this file. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Deep_linear_networks_plan.md`, `Deep_linear_depth_training_time_plan.md`, `STAT260_plan.md`, `Zdeborova_plan.md`, `ZavatoneVeth_plan.md`, `Loureiro_plan.md` and `Loureiro_HDR_plan.md`. The papers are in `literature/`, with a list in its README.*
+*Synced on 25 December 2026 with the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u. The full audit list in section 0 of the to-do list, and a few notes of the team, are only in this file. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Deep_linear_networks_plan.md`, `Deep_linear_depth_training_time_plan.md`, `STAT260_plan.md`, `Zdeborova_plan.md`, `ZavatoneVeth_plan.md`, `Loureiro_plan.md`, `Loureiro_HDR_plan.md` and `Atlas_3D_Ising_reuse_plan.md`. The papers are in `literature/`, with a list in its README.*
 
 ## Summary
 
@@ -74,7 +74,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **19. Convex empirical risk minimization (M).** The convex Gaussian minimax theorem is proved, with the localization of the minimizers. So is Gordon’s escape through a mesh, with E σ\_min ≥ √m − √n. Next: the min–max form of the risk and its scalar reduction, for Theorems 2.5.1 and 2.5.2 of Loureiro’s thesis. It is the usual route to max-margin classifiers and logistic regression.
 - [ ] **9. The Parisi measure of SK, next results (M).** The first-order condition is proved, with first facts about the support. Next: the ground-state formula, and the [October preprint](https://arxiv.org/abs/2610.00127) on the support in a field.
 - [ ] **10. Mean-field limit of two-layer networks (Phase 8b, M).** Propagation of chaos is proved for Lipschitz interactions. A training dynamics that satisfies the hypothesis would link it to the network chapters.
-- [ ] **11. Audit the Ising results in Atlas and contribute them to Tau Ceti (M13, S–M).** No prerequisites.
+- [ ] **11. Audit the Ising results in Atlas and contribute them to Tau Ceti (M13, S–M).** No prerequisites. Start with Lee–Yang: its inputs are now in Tau Ceti, so the target can be started, by us or by others. The Atlas plan (`Atlas_3D_Ising_reuse_plan.md`) has its own to-do list.
 
 ### 4. Large or uncertain
 
@@ -598,9 +598,9 @@ Onsager's 1944 solution is the low-dimensional counterpart of everything else on
 - **Free energy.** `main_free_energy`: for every β ≥ 0, the pressure on the L × L torus converges to Onsager's double integral. It covers equal couplings and zero field only.
 - **Phase transition.** `ising_2d_phase_transition`: the limit exists for every real β and is not analytic at β\_c = ½ log(1 + √2). This has the form of the Lean evaluation problem. The problem’s page showed no solution when we read it.
 - **Also in Atlas.** The 1D transfer matrix, the Peierls bound on ℤ², both Griffiths inequalities, the GHS inequality, the Lee–Yang circle theorem, random currents, and DLR states on ℤ^d.
-- **In an Atlas fork, not in the main library.** [Pull request 470](https://github.com/ChironTheCentaur/atlas-lean/pull/470) states Yang’s magnetization formula for all β ≥ 0, with a strong Szegő theorem for the symbols it needs, and the vanishing of the critical magnetization for d ≥ 3. We read the statements, not the proofs.
+- **In an Atlas fork, not in the main library.** [Pull request 470](https://github.com/ChironTheCentaur/atlas-lean/pull/470) states Yang’s magnetization formula for all β ≥ 0, with a strong Szegő theorem for the symbols it needs, and the vanishing of the critical magnetization for d ≥ 3. The fork has merged it; Atlas had not by 25 December. We read the statements, not the proofs.
 
-**The plan: reuse the existing proofs.** Most of 9.2–9.5 is already proved in Lean, in Atlas or in the 3D Ising repository described below, so we will not prove it again. A separate document, [Plan for reusing Atlas and the 3D Ising Lean code in LML](https://claude.ai/artifact/YGUP5ZXfmbgRAvtzrdCkVt), indexes what each codebase proves, explains how their conventions differ from ours, and sets out the work in stages.
+**The plan: reuse the existing proofs.** Most of 9.2–9.5 is already proved in Lean, in Atlas or in the 3D Ising repository described below, so we will not prove it again. A separate document, [Plan for reusing Atlas and the 3D Ising Lean code in LML](Atlas_3D_Ising_reuse_plan.md), indexes what each codebase proves, explains how their conventions differ from ours, and sets out the work in stages.
 
 **What we decided (22 December):**
 
@@ -613,7 +613,7 @@ Onsager's 1944 solution is the low-dimensional counterpart of everything else on
 
 **What is left to prove.** Non-analyticity across the critical curve for unequal couplings is the recommended first piece of new work. After it come 4D triviality (9.7) and conformal invariance (9.8).
 
-**TauCeti (22 Dec).** The TauCeti version LML already depends on covers what the `gibbs-measure` submodule was added for: specifications, DLR equations, existence, extremal measures and Dobrushin uniqueness. It also has Ising Gibbs measures on ℤ^d: FKG, uniqueness when 2d tanh|β| < 1, and exactly one Gibbs measure in dimension 1. So plan to retire the submodule instead of clearing its 7 sorries; it is not checked out locally, so compare its statements with TauCeti’s before removing it. 9.1 Curie–Weiss is done in LML (the Curie–Weiss and Hopfield chapter, and Krzakala–Zdeborová chapter 1), and LML has its own Griffiths inequalities in Ginibre’s form (`GriffithsInequalities.lean`).
+**TauCeti (22 Dec).** The TauCeti version LML already depends on covers what the `gibbs-measure` submodule was added for: specifications, DLR equations, existence, extremal measures and Dobrushin uniqueness. It also has Ising Gibbs measures on ℤ^d: FKG, uniqueness when 2d tanh|β| < 1, exactly one Gibbs measure in dimension 1, and the plus and minus states. So plan to retire the submodule instead of clearing its 7 sorries; it is not checked out locally, so compare its statements with TauCeti’s before removing it. 9.1 Curie–Weiss is done in LML (the Curie–Weiss and Hopfield chapter, and Krzakala–Zdeborová chapter 1), and LML has its own Griffiths inequalities in Ginibre’s form (`GriffithsInequalities.lean`).
 
 | Target | Reference | Tier | Effort | Links to the roadmap |
 | --- | --- | --- | --- | --- |
