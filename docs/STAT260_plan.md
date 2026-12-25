@@ -70,8 +70,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 19. [ ] The proximal form `Lasso.isLassoMinimizer_iff_eq_softThreshold` (quadratic form `M`) and
     Tau Ceti's lasso are two conventions for the same problem; a bridge lemma would let the
     fixed point theorem follow from either (no caller).
-4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
-   Lecture 19. Do not reprove them in LML.
+4. [ ] Lecture 19: the pinned Tau Ceti (`main-2026-12-23`) has `TauCeti.fista_rate_of_descent`
+   and `TauCeti.apply_prox_add_le`; `main-2026-12-24` adds `TauCeti.proxGradient_rate` and
+   `ConvexOn.fista_rate`. Cite them after the bump; do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
    `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
 20. [x] Calibration of the lasso threshold. New general lemmas:
@@ -102,8 +103,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 30. [x] Duplicate search: a reindexing lemma for `multivariateGaussian` and negation invariance
     are Tau Ceti's `map_comp_multivariateGaussian` and `IsGaussian.map_neg_eq_self`; the copies
     were deleted.
-31. [ ] `Renormalization.instIsNegInvariantMultivariateGaussianZero` and `stdGaussian_map_neg`
-    repeat `IsGaussian.map_neg_eq_self`. Replace them in their callers.
+31. [x] Negation invariance of centered multivariate and standard Gaussian vectors is now two
+    instances in `PiNeg.lean`; callers use Mathlib's `Measure.map_neg_eq_self` and
+    `Measure.measurePreserving_neg`. `stdGaussian_map_neg` is removed. Upstream candidate.
 33. [x] `csStateCovariance_self`, `posSemidef_of_csStateCovariance` asked for smooth denoisers;
     they now ask only for Lipschitz ones.
 32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
