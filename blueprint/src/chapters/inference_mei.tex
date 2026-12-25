@@ -376,6 +376,8 @@ where $r_a(\vartheta)=\mathbb E(\eta_a(\vartheta+Z)-\vartheta)^2$.
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
         ProbabilityTheory.norm_csAmp_succ_sub_le,
+        ProbabilityTheory.exists_forall_norm_csAmp_le_of_norm_le,
+        ProbabilityTheory.exists_forall_norm_csAmp_sub_le,
         ProbabilityTheory.abs_average_observation_sub_le}
   \uses{thm:mei:cs-amp}
   \leanok
@@ -386,7 +388,9 @@ jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)
 bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
 width of $T$. The two iterations may run on different data $y$, $y'$: if
 $\|y-y'\|/\sqrt n\le\varepsilon$, the bound for the residuals gains an additive $\varepsilon$, and the
-bound for the estimates is unchanged.
+bound for the estimates is unchanged. Hence, for denoisers with bounded Lipschitz derivatives and data bounded in root
+mean square, the iterates at a given time depend continuously on the data in root mean square,
+uniformly in the dimensions.
 \end{lemma}
 \begin{proof}\leanok
 The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
