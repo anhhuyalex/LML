@@ -376,8 +376,8 @@ To do (no caller yet):
 * I.4: a modelling variant (Gaussian noise); gradient ascent of a quadratic, nothing to prove.
 * I.5: done (`ForMathlib/Probability/Distributions/SpikeAndSlab.lean`): soft thresholding a Laplace
   variable gives the spike and slab prior, the same for posteriors, and the drift in `u`. (I.93)
-  misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Not done: convergence of the Langevin
-  dynamics to its stationary density. Kept: a common rate and weight for all coordinates.
+  misses `sign u` (blueprint `rem:zv:errorSpikeDrift`). Invariance of the posterior under the corrected
+  sampler is done. Not done: existence of the dynamics and convergence to the posterior. Kept: a common rate and weight for all coordinates.
 * J.2.3-J.2.4: the two dimensional Ricci formula (J.34) is done (with (16.10)), and its specialisation
   (J.35) to three units (`…_shallowMetric_three`, prefactor `2/27` for the thesis's `2/9`),
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
@@ -832,7 +832,8 @@ To do:
 
 Done: `MeasureTheory.integral_exp_mul_langevinGenerator_eq_zero` (weak stationary Fokker-Planck for
 constant diffusion and antisymmetric matrices, after Ma, Chen and Fox 2015) and its instance for the
-Poisson posterior. Tau Ceti `DiffusionTriple` states integration by parts for a given triple, and no
+Poisson posterior. The potential is only locally Lipschitz (Rademacher, and Tau Ceti integration by
+parts against Lipschitz functions), which covers the spike and slab sampler of I.5. Tau Ceti `DiffusionTriple` states integration by parts for a given triple, and no
 triple with a density `exp f` on a domain was found. Not done: existence of the diffusion on the
 positive domain, uniqueness and convergence; the circuit with positive `τ_p`, `τ_z`.
 
