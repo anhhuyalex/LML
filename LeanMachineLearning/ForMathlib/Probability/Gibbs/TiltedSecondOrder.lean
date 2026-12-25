@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -223,19 +224,15 @@ private theorem moment_bounds_of_abs_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x
   have h10 : 0 ≤ m1 := integral_nonneg fun _ => abs_nonneg _
   have h20 : 0 ≤ m2 := integral_nonneg fun _ => sq_nonneg _
   have h12 : m1 * m2 ≤ m3 := by
-    -- integrate `(|A| - m₁) (A² - m₁²) ≥ 0`
-    have h1 : Integrable (fun x => m1 * A x ^ 2 + m1 ^ 2 * |A x|) μ :=
-      (hA2.const_mul _).add (hAi.abs.const_mul _)
-    have h2 : Integrable (fun x => m1 * A x ^ 2 + m1 ^ 2 * |A x| - m1 ^ 3) μ :=
-      h1.sub (integrable_const _)
-    have h := integral_mono h2 hA3 fun x => by
-      have hx := abs_nonneg (A x)
-      rw [← sq_abs (A x)]
-      nlinarith [mul_nonneg (sq_nonneg (|A x| - m1)) (add_nonneg hx h10)]
-    rw [integral_sub h1 (integrable_const _), integral_add (hA2.const_mul _)
-      (hAi.abs.const_mul _), integral_const_mul, integral_const_mul, integral_const,
-      probReal_univ, one_smul, ← hm1, ← hm2, ← hm3] at h
-    linarith [show m1 ^ 2 * m1 = m1 ^ 3 by ring]
+    -- Chebyshev: `|A|` and `A²` are similarly ordered
+    have e (x : α) : |A x| * A x ^ 2 = |A x| ^ 3 := by rw [← sq_abs (A x)]; ring
+    refine (integral_mul_integral_le_integral_mul hAi.abs hA2
+      (hA3.congr (.of_forall fun x => (e x).symm)) fun x y => ?_).trans_eq
+      (integral_congr_ae (.of_forall e))
+    rw [← sq_abs (A x), ← sq_abs (A y)]
+    have h : 0 ≤ (|A x| - |A y|) ^ 2 * (|A x| + |A y|) :=
+      mul_nonneg (sq_nonneg _) (add_nonneg (abs_nonneg _) (abs_nonneg _))
+    linear_combination h
   have h2a : m2 ≤ a * m1 := by
     rw [hm1, hm2, ← integral_const_mul]
     refine integral_mono_ae hA2 (hAi.abs.const_mul _) (hAb.mono fun x hx => ?_)

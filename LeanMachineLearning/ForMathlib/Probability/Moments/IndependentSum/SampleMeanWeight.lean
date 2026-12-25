@@ -27,6 +27,7 @@ and Pehlevan (2021), where it is obtained from a formal perturbative expansion.
 
 ## Main results
 
+* `ProbabilityTheory.integral_mean_pi`, `ProbabilityTheory.covariance_mean_pi`
 * `ProbabilityTheory.exists_abs_integral_mean_mul_comp_mean_sub_le`
 * `ProbabilityTheory.tendsto_mul_integral_mean_mul_comp_mean_div_sub`
 * `ProbabilityTheory.tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub`
@@ -48,7 +49,8 @@ private lemma memLp_mean_pi [NormedSpace ℝ F] {f : Ω → F} {p : ENNReal} (hf
   (memLp_finsetSum _ fun i _ =>
     hf.comp_measurePreserving (measurePreserving_eval (fun _ => ν) i)).const_smul _
 
-private lemma integral_mean_pi [NormedSpace ℝ F] {f : Ω → F}
+/-- The mean of an i.i.d. sample mean is the mean of one sample. -/
+theorem integral_mean_pi [NormedSpace ℝ F] {f : Ω → F}
     (hf : Integrable f ν) {n : ℕ} (hn : 0 < n) :
     ∫ y : Fin n → Ω, (n : ℝ)⁻¹ • ∑ i, f (y i) ∂Measure.pi (fun _ => ν) = ∫ x, f x ∂ν := by
   have h : ∀ i : Fin n, Integrable (fun y : Fin n → Ω => f (y i)) (Measure.pi fun _ => ν) :=
@@ -58,7 +60,8 @@ private lemma integral_mean_pi [NormedSpace ℝ F] {f : Ω → F}
   rw [sum_const, card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀]
   positivity
 
-private lemma covariance_mean_pi {f g : Ω → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) {n : ℕ}
+/-- The covariance of two i.i.d. sample means is that of one sample divided by the sample size. -/
+theorem covariance_mean_pi {f g : Ω → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) {n : ℕ}
     (hn : 0 < n) :
     cov[fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, f (y i),
         fun y => (n : ℝ)⁻¹ * ∑ i, g (y i); Measure.pi fun _ => ν] = cov[f, g; ν] / n := by

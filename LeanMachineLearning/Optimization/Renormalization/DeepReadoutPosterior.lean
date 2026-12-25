@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentrationLipschitz
 public import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The leading finite width correction for a deep Bayesian network with a linear readout
@@ -45,13 +46,8 @@ variable {A κ : Type*} [Fintype A] [DecidableEq A] [Fintype κ] {φ : ℝ → �
 private lemma norm_pow_four_le_card_mul_sum (M : Matrix A A ℝ) :
     ‖M‖ ^ 4 ≤ Fintype.card (A × A) * ∑ q : A × A, M q.1 q.2 ^ 4 := by
   have h2 : ‖M‖ ^ 2 ≤ ∑ q : A × A, M q.1 q.2 ^ 2 := by
-    have h := l2_opNorm_le_frobenius_norm M
-    have e : (open scoped Matrix.Norms.Frobenius in ‖M‖) = √(∑ q : A × A, M q.1 q.2 ^ 2) := by
-      rw [frobenius_norm_def, Real.sqrt_eq_rpow, Fintype.sum_prod_type]
-      simp [sq_abs]
-    rw [e] at h
-    exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans_eq
-      (sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+    refine (Matrix.l2_opNorm_sq_le_sum_sum_norm_sq M).trans_eq ?_
+    simp [Fintype.sum_prod_type, sq_abs]
   have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun q : A × A => M q.1 q.2 ^ 2)
   rw [Finset.card_univ] at h
   simp only [← pow_mul] at h

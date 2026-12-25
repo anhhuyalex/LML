@@ -97,7 +97,11 @@ random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduc
   (`productEquation_of_mem_slitPlane`).
 * Structured factors (§3.2.3): the step theorem takes any population, so row and column
   correlations need only a product with deterministic square roots between the layers.
-* Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
+* Extreme eigenvalues (§3.3), without replicas. Done: the right edge of the limit law is at least
+  `inf (1 + 1/A) ∏ (1 + c A)` (`exists_pos_productEdge_of_measure_Ioi_eq_zero`). Open, upper bound:
+  the limit law has compact support (from the operator norm tail bound); invert the strictly
+  decreasing branch of the edge function; continue it to the upper half plane and apply
+  `MeasureTheory.tendsto_intervalIntegral_im_resolventTransform`. Open: no outliers, lower edge.
 * Non-Gaussian layers: the step theorem only needs four moments for the new layer, but the norm
   bound of the previous product is proved for Gaussian entries.
 * The widths hypothesis `n₀ → ∞`, `n₀/n_ℓ → c_ℓ` matches the thesis.
@@ -163,7 +167,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   (The posterior covariance to first order is
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
-* The kernel formulas for deep linear networks (§8.4 onwards). The temperature limits (8.6), (8.7),
+* Section 8.4 is done: (8.8) is `tendsto_mul_likelihood_kernel_sub`; the convolutional case is
+  `mixedLinearLaw` with spatial shifts as mixing maps (with the (D.112) error recorded); (8.15),
+  (8.16) are `integral_mean_pi`, `covariance_mean_pi`. The temperature limits (8.6), (8.7),
   (8.9) are done, including a singular limiting kernel
   (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Kept: the kernel projector `p` is a
   hypothesis; its construction for a positive semidefinite matrix is not formalized.
@@ -264,9 +270,8 @@ To do:
 * Three `C^{1,1}` Taylor bounds coexist: `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`, Tau Ceti
   `LipschitzOnWith.norm_sub_sub_fderiv_le`, and the one dimensional one in `QuadraticTaylor.lean`.
   The NTK one (not ours) should follow from Tau Ceti's.
-* The private sample mean facts under `Measure.pi` in `SampleMeanWeight.lean` (integrability, mean,
-  covariance `/ n`, membership in a convex set) are model independent; publish them in `ForMathlib`
-  when a second file needs them.
+* Done: the mean and covariance of an i.i.d. sample mean (`SampleMeanWeight.lean`) are public.
+  Kept private: integrability and convex membership (no second caller).
 * `DeepLinear/Moments.lean` is over 1000 lines; its two coordinate integrability lemmas are special
   cases of the `L⁴` marginals used in `KernelMoments.lean`.
 * Generalizations: `B` vector valued in the finite width expansion; general even moments of the
@@ -738,3 +743,19 @@ form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which need
   (not covered by the rate, which needs `φ` bounded). A common law over an activation would serve both.
 * Done: (8.5) for a deep prior with a rate (`Renormalization/DeepReadoutPosterior`).
 * Done: unbounded `φ` (Lipschitz), from moment bounds on the kernel diagonals.
+
+## Duplicate and generalization pass after the deep readout, third order and Section 8.4
+
+* Done: two duplicates removed. The moment inequality `E|A| E A² ≤ E|A|³` is
+  `integral_mul_integral_le_integral_mul` (Chebyshev), and the Frobenius bound on the operator norm
+  is `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq` (Tau Ceti).
+* Searched, no duplicate: the square root perturbation bound (Tau Ceti and Mathlib have the scalar
+  Lipschitz bound, norms of square roots, and smooth families only).
+* To do (no caller): the third order expansion with integrability of `|A|³` and a one sided bound on
+  `A` instead of `|A| ≤ a`; its general order in terms of cumulants.
+* To do (no caller): `norm_pow_four_le_card_mul_sum` for rectangular matrices and any even power.
+* To do (no caller): `posSemidef_infiniteKernel` for any square integrable feature map of a Gaussian,
+  not only a Lipschitz activation applied coordinatewise.
+* Kept: the deep readout theorem is stated for `featureLaw`; its proof uses only the fourth moment
+  bound, and the general prior version already exists
+  (`abs_posteriorMean_sub_sub_covariance_le`).

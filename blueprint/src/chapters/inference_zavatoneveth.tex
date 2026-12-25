@@ -579,6 +579,27 @@ Theorem~\ref{thm:zv:wishartProduct} gives the transforms of the eigenvalue distr
 and $m(\lambda)\le1/\lambda$. Apply Theorem~\ref{thm:zv:stieltjesHalfLine}.
 \end{proof}
 
+\begin{theorem}[Lower bound on the upper spectral edge, (3.47)]
+\label{thm:zv:productEdgeLower}
+\uses{thm:zv:wishartSpectrum, thm:zv:productEquationComplex}
+\lean{ProbabilityTheory.exists_pos_productEdge_of_measure_Ioi_eq_zero}
+\leanok
+\litsource{Zavatone-Veth, (3.47), derived there with replicas; this proof is in no source used here}
+In the setting of Theorem~\ref{thm:zv:wishartSpectrum}, with $c_\ell$ the limits of the width ratios
+($c_\ell=1/\alpha_\ell$), suppose $\rho((x,\infty))=0$ and $y>x\ge0$. Then
+$y=(1+1/A)\prod_\ell(1+c_\ell A)$ for some $A>0$. Consequently the right edge of the support of
+$\rho$ is at least $\inf_{A>0}(1+1/A)\prod_\ell(1+c_\ell A)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $\lambda\to-y$ from the upper half plane in (3.10) and take $A=\int t/(y-t)\,d\rho(t)$, which is
+positive because $A=0$ does not solve the limit equation.
+\end{proof}
+
+\textbf{Comparison.} The thesis obtains (3.47) as the value of the expected extreme eigenvalues. Here
+only one inequality is proved, and for the limit law: that the edge is at most this infimum, that
+the largest eigenvalue has no outliers, and the lower edge are open.
+
 \begin{theorem}[The product equation at complex argument, (3.10)]
 \label{thm:zv:productEquationComplex}
 \uses{thm:zv:wishartSpectrum}
@@ -1111,6 +1132,21 @@ up to $6(1+a)e^{2a}B\,\mathbb E|A|^3$.
 \leanok
 Expand $e^A$ to second order in numerator and partition function, and use
 $\mathbb E|A|\,\mathbb EA^2\le\mathbb E|A|^3$.
+\end{proof}
+
+\begin{lemma}[Kernel of a single nonlinear hidden layer; (8.15), (8.16)]
+\label{lem:zv:oneLayerKernelMoments}
+\lean{ProbabilityTheory.integral_mean_pi, ProbabilityTheory.covariance_mean_pi}
+\leanok
+Let $K=\frac1n\sum_{i\le n}f(w_i)$ and $K'=\frac1n\sum_{i\le n}g(w_i)$ with $w_i$ independent with law
+$\nu$. Then $\mathbb EK=\mathbb E_\nu f$ for integrable $f$, and
+$n\operatorname{cov}(K,K')=\operatorname{cov}_\nu(f,g)$ for $f,g\in L^2(\nu)$. With
+$f=\varphi(h_\mu)\varphi(h_\nu)$ and $g=\varphi(h_\rho)\varphi(h_\lambda)$ these are (8.15) and (8.16),
+for any activation with $f,g$ in these spaces.
+\end{lemma}
+\begin{proof}
+\leanok
+Linearity of the integral, and independence kills the covariances between different neurons.
 \end{proof}
 
 \paragraph{Comparison with the thesis.}
