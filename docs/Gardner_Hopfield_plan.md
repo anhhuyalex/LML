@@ -430,6 +430,16 @@ dot-product form stays, proved from Tau Ceti's version. `pow_two_mul_le_of_abs_s
 purpose: `eq_of_withDensity_ofReal_eq` is the version for classes in `L¹`, and
 `inv_add_integral_le_integral_inv_add` also gives integrability.
 
+**Thirteenth search (rounds 53 and 54).** Seven octo queries and a text search of Tau Ceti on the
+general lemmas new in these rounds. No exact duplicate. Five generalizations are planned: one limit
+`c / √(n + a) → 0` in place of two; quasiconvexity of a function that decreases and then increases,
+in any linearly ordered module, with the derivative criterion as a corollary; the dual of
+`Filter.Tendsto.limsup_curry` for the lower limit; differentiation of the mean of a random convex
+function on any open set in place of `(0, ∞)`; and integrability of polynomials in the coordinates
+under every Gaussian measure. The continuity of saddle points (`tendsto_and_tendsto_of_saddle`) stays
+separate from Tau Ceti's Γ-convergence: there the minimizers must stay in a compact set, and here
+quasiconvexity gives this.
+
 ## Risks
 
 | Risk | Stage | What to do |
