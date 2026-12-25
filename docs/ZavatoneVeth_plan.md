@@ -163,7 +163,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
   (The posterior covariance to first order is
   `abs_covariance_tilted_sub_sub_le`, for bounded-above tilts; its correction is the third joint
   cumulant. Kept: real observables with `D₁D₂ ∈ L²`, needed by the Cauchy--Schwarz remainder.)
-* The kernel formulas for deep linear networks (§8.4 onwards). The temperature limits (8.6), (8.7),
+* Section 8.4 is done: (8.8) is `tendsto_mul_likelihood_kernel_sub`; the convolutional case is
+  `mixedLinearLaw` with spatial shifts as mixing maps (with the (D.112) error recorded); (8.15),
+  (8.16) are `integral_mean_pi`, `covariance_mean_pi`. The temperature limits (8.6), (8.7),
   (8.9) are done, including a singular limiting kernel
   (`ForMathlib/Analysis/Normed/Ring/ShiftedResolvent`). Kept: the kernel projector `p` is a
   hypothesis; its construction for a positive semidefinite matrix is not formalized.
@@ -264,9 +266,8 @@ To do:
 * Three `C^{1,1}` Taylor bounds coexist: `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`, Tau Ceti
   `LipschitzOnWith.norm_sub_sub_fderiv_le`, and the one dimensional one in `QuadraticTaylor.lean`.
   The NTK one (not ours) should follow from Tau Ceti's.
-* The private sample mean facts under `Measure.pi` in `SampleMeanWeight.lean` (integrability, mean,
-  covariance `/ n`, membership in a convex set) are model independent; publish them in `ForMathlib`
-  when a second file needs them.
+* Done: the mean and covariance of an i.i.d. sample mean (`SampleMeanWeight.lean`) are public.
+  Kept private: integrability and convex membership (no second caller).
 * `DeepLinear/Moments.lean` is over 1000 lines; its two coordinate integrability lemmas are special
   cases of the `L⁴` marginals used in `KernelMoments.lean`.
 * Generalizations: `B` vector valued in the finite width expansion; general even moments of the

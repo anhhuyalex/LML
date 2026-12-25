@@ -1113,6 +1113,21 @@ Expand $e^A$ to second order in numerator and partition function, and use
 $\mathbb E|A|\,\mathbb EA^2\le\mathbb E|A|^3$.
 \end{proof}
 
+\begin{lemma}[Kernel of a single nonlinear hidden layer; (8.15), (8.16)]
+\label{lem:zv:oneLayerKernelMoments}
+\lean{ProbabilityTheory.integral_mean_pi, ProbabilityTheory.covariance_mean_pi}
+\leanok
+Let $K=\frac1n\sum_{i\le n}f(w_i)$ and $K'=\frac1n\sum_{i\le n}g(w_i)$ with $w_i$ independent with law
+$\nu$. Then $\mathbb EK=\mathbb E_\nu f$ for integrable $f$, and
+$n\operatorname{cov}(K,K')=\operatorname{cov}_\nu(f,g)$ for $f,g\in L^2(\nu)$. With
+$f=\varphi(h_\mu)\varphi(h_\nu)$ and $g=\varphi(h_\rho)\varphi(h_\lambda)$ these are (8.15) and (8.16),
+for any activation with $f,g$ in these spaces.
+\end{lemma}
+\begin{proof}
+\leanok
+Linearity of the integral, and independence kills the covariances between different neurons.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
 bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
