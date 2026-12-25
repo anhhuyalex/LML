@@ -59,9 +59,7 @@ private lemma norm_pow_four_le_card_mul_sum (M : Matrix A A ℝ) :
 theorem exists_integral_norm_featureKernel_sub_pow_four_le (hφ : LipschitzWith L φ)
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
-        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef) :
+    (hd : ∀ j < ℓ, ∀ a : A, 0 < (p.biasVariance : ℝ) + p.weightVariance * k j a a) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, 0 < m → (∀ j, m ≤ n j) →
         Integrable (fun θ => ‖(Matrix.of fun a b =>
@@ -73,7 +71,7 @@ theorem exists_integral_norm_featureKernel_sub_pow_four_le (hφ : LipschitzWith 
           (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)‖ ^ 4
           ∂featureLaw φ p n D ℓ ≤ (K / m) ^ 2 := by
   obtain ⟨C, hC0, hC⟩ :=
-    exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith p hφ hk ℓ hpd
+    exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith p hφ hk ℓ hd
   set N : ℝ := (Fintype.card (A × A) : ℝ)
   set w : ℝ := (p.weightVariance : ℝ)
   refine ⟨w ^ 2 * N * √C, by positivity, fun n D hD m hm hmn => ?_⟩
@@ -119,9 +117,7 @@ of the output covariance `S θ`, up to `C a / m`. -/
 theorem exists_abs_posteriorMean_deep_sub_le (hφ : LipschitzWith L φ)
     (hk : ∀ ℓ a b, k (ℓ + 1) a b = ∫ h, φ (h a) * φ (h b) ∂multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)) (ℓ : ℕ)
-    (hpd : ∀ j < ℓ, ∀ a b : A, ((Matrix.of fun a b =>
-      (p.biasVariance : ℝ) + p.weightVariance * k j a b).submatrix
-        (Subtype.val : ({a, b} : Finset A) → A) Subtype.val).PosDef)
+    (hd : ∀ j < ℓ, ∀ a : A, 0 < (p.biasVariance : ℝ) + p.weightVariance * k j a a)
     {β : ℝ} (hβ : 0 ≤ β) (Y : Matrix κ A ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ m₀ : ℕ, ∀ (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ), normalizedGram D = k 0 →
       ∀ m : ℕ, m₀ ≤ m → (∀ j, m ≤ n j) → ∀ (O : (A → Fin (n ℓ) → ℝ) → ℝ) (a : ℝ), 0 ≤ a →
@@ -138,7 +134,7 @@ theorem exists_abs_posteriorMean_deep_sub_le (hφ : LipschitzWith L φ)
               β / 2 * trace ((1 + β • S θ)⁻¹ * (Yᵀ * Y))) - ∫ θ, O θ ∂μ -
           (∫ θ, O θ * T (S θ - S₀) ∂μ - (∫ θ, O θ ∂μ) * ∫ θ, T (S θ - S₀) ∂μ)| ≤
           C * a / m := by
-  obtain ⟨K, hK0, hK⟩ := exists_integral_norm_featureKernel_sub_pow_four_le p hφ hk ℓ hpd
+  obtain ⟨K, hK0, hK⟩ := exists_integral_norm_featureKernel_sub_pow_four_le p hφ hk ℓ hd
   set S₀ := Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b with hS₀def
   set T : Matrix A A ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
     (-((Fintype.card κ : ℝ) / 2 * β) • (traceLinearMap A ℝ ℝ ∘ₗ

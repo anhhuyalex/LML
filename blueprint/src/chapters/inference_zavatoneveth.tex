@@ -1188,9 +1188,47 @@ the covariance map of the current kernel (Lemma~\ref{lem:zv:averageMoments}), an
 Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \end{proof}
 
+\begin{lemma}[Correlated Gaussians: Lipschitz dependence on the correlation]
+\label{lem:zv:correlationLipschitz}
+\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le}
+\leanok
+\litsource{Price, \emph{A useful theorem for nonlinear devices having Gaussian inputs}, 1958,
+gives the derivative identity; this Lipschitz form is proved by the Hermite expansion}
+Let $f,g$ be Lipschitz, $z,w$ independent standard Gaussians and
+$I(\rho)=\mathbb E\,f(z)\,g(\rho z+\sqrt{1-\rho^2}\,w)$. For $\rho,\rho'\in[-1,1]$,
+$|I(\rho)-I(\rho')|\le|\rho-\rho'|\,\big(\mathbb E f'(z)^2\big)^{1/2}
+\big(\mathbb E g'(z)^2\big)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+Mehler's formula gives $I(\rho)=\sum_n\rho^n\hat f_n\hat g_n/n!$, and Gaussian integration by parts
+identifies the $(n+1)$-st Hermite coefficient of $f$ with the $n$-th one of $f'$. Bound
+$|\rho^{n+1}-\rho'^{n+1}|\le(n+1)|\rho-\rho'|$ and apply Cauchy--Schwarz.
+\end{proof}
+
+\begin{theorem}[Products of Lipschitz features are Lipschitz in the covariance]
+\label{thm:zv:kernelCovarianceLipschitz}
+\uses{lem:zv:correlationLipschitz}
+\lean{ProbabilityTheory.exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le}
+\leanok
+\litsource{No source found in this form}
+Let $F,G$ be Lipschitz, $T$ a covariance matrix and $a,b$ indices with $T_{aa},T_{bb}>0$. There is
+$C$ such that for every covariance matrix $S$,
+$\big|\mathbb E_{\mathcal N(0,S)}F(h_a)G(h_b)-\mathbb E_{\mathcal N(0,T)}F(h_a)G(h_b)\big|
+\le C\big(|S_{aa}-T_{aa}|+|S_{bb}-T_{bb}|+|S_{ab}-T_{ab}|\big)$.
+The correlation of $h_a$ and $h_b$ may be $\pm1$.
+\end{theorem}
+\begin{proof}
+\leanok
+When $S$ is close to $T$, write $h_a=\sqrt{S_{aa}}\,u$, $h_b=\sqrt{S_{bb}}\,v$ with $u,v$ standard
+Gaussians of correlation $\rho$. Change $\rho$ first, by
+Lemma~\ref{lem:zv:correlationLipschitz}, and then the two standard deviations. When $S$ is far from
+$T$, both expectations grow at most linearly in $S_{aa}+S_{bb}$.
+\end{proof}
+
 \begin{theorem}[Concentration for Lipschitz activations, ReLU included]
 \label{thm:zv:featureKernelConcentrationLipschitz}
-\uses{lem:zv:averageMoments, lem:zv:covarianceLipschitz}
+\uses{lem:zv:averageMoments, thm:zv:kernelCovarianceLipschitz}
 \lean{NeuralNetwork.lintegral_featureLaw_succ,
   NeuralNetwork.exists_lintegral_featureKernel_diag_pow_four_le,
   NeuralNetwork.exists_integral_featureKernel_sub_pow_four_le_of_lipschitzWith}
@@ -1198,17 +1236,17 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \litsource{No source found for this rate}
 Let $\varphi$ be Lipschitz and $K^{(\ell)}$, $k^{(\ell)}$ as in
 Theorem~\ref{thm:zv:featureKernelConcentration}. The fourth moments of the diagonals
-$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover every $2\times2$ (or, for
-$a=b$, $1\times1$) principal block of $C_b+C_wk^{(j)}$ is positive definite for $j<\ell$, there is $C$ with
+$K^{(\ell)}_{aa}$ are bounded uniformly in the widths. If moreover every diagonal entry
+$(C_b+C_wk^{(j)})_{aa}$ is positive for $j<\ell$, there is $C$ with
 $\mathbb E\big(K^{(\ell)}_{ab}-k^{(\ell)}_{ab}\big)^4\le C/m^2$ whenever all widths are at least $m$.
 \end{theorem}
 \begin{proof}
 \leanok
 The diagonal bound follows by Jensen's inequality and induction on the depth. For the rate, condition
-on a layer, and for the pair $a,b$ keep only the two coordinates of the Gaussian: the next kernel is an average of independent variables with bounded fourth moments
-(Lemma~\ref{lem:zv:averageMoments}), and near a nondegenerate covariance the mean is Lipschitz in the
-covariance, uniformly over all positive semidefinite perturbations
-(Lemma~\ref{lem:zv:covarianceLipschitz}).
+on a layer: the next kernel is an average of independent variables with bounded fourth moments
+(Lemma~\ref{lem:zv:averageMoments}), and near a covariance with positive variances the mean is
+Lipschitz in the covariance, uniformly over all positive semidefinite perturbations
+(Theorem~\ref{thm:zv:kernelCovarianceLipschitz}).
 \end{proof}
 
 \begin{lemma}[Square roots near a nondegenerate operator]
@@ -1248,7 +1286,7 @@ small perturbations; for large ones both expectations grow linearly in $\sum_{ij
 \leanok
 \litsource{Zavatone-Veth, thesis, Conjecture 8.3.1; no source found for the rate}
 Let the hidden layers be those of a fully connected network of depth $\ell$ with Lipschitz
-activation, the principal blocks of $C_b+C_wk^{(j)}$ on pairs of inputs positive definite for
+activation, the diagonal entries of $C_b+C_wk^{(j)}$ positive for
 $j<\ell$, and let the outputs have the Gaussian
 prior with covariance $S=C_b+C_wK^{(\ell)}$, with Gaussian likelihood of inverse temperature $\beta$.
 There are $C$ and $m_0$ such that, when all widths are at least $m\ge m_0$, the posterior mean of an
