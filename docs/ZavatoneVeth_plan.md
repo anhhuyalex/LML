@@ -805,5 +805,6 @@ subspace of gradients; over Tau Ceti `odeMaximalSolution`), the `OrthogonalKer` 
 Duplicate check (Octo, grep): `exists_forward_flow` (ForMathlib `ForwardFlow`) is for fields defined
 and Lipschitz on balls of the whole space, not for an open domain; Tau Ceti's `GlobalSolution` needs
 a globally Lipschitz field. Kept: real scalar field `f` (gradient flow); shapes `> 1` (at `1` there is
-no barrier; only the conditional theorem applies). To do: a version of the existence lemma for a
-general vector field with a Lyapunov function (would also serve non-gradient preconditioned flows).
+no barrier; only the conditional theorem applies). Done next:
+the existence lemma for a general locally Lipschitz field on an open domain of a Banach space,
+`exists_forall_nonneg_hasDerivAt_of_isCompact`; the gradient version is derived from it.
