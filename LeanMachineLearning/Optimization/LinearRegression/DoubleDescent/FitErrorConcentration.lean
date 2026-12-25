@@ -59,7 +59,7 @@ theorem map_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) (u : Fin (q + 1) �
     have hW : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
         (Matrix.of W : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
       Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-    exact (Matrix.measurable_nonsing_inv.comp
+    exact (TauCeti.measurable_matrix_inv.comp
       (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)).eval_matrix (i := 0) (j := 0)
   have hrot := Matrix.measurable_array_mul_const (m := Fin p) U
   conv_rhs => rw [← hmp, Measure.map_map hmeas hrot]
@@ -122,7 +122,7 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
   have hH : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
-    Matrix.measurable_nonsing_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
+    TauCeti.measurable_matrix_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   have hF : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       (x.2 ⬝ᵥ x.2) / (x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2)) :=
     (Measurable.dotProduct measurable_snd measurable_snd).div
@@ -144,7 +144,7 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
         (Matrix.of W : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
       Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
     exact Measurable.dotProduct measurable_const (Measurable.matrix_mulVec
-      (Matrix.measurable_nonsing_inv.comp
+      (TauCeti.measurable_matrix_inv.comp
         (Measurable.matrix_mul (Measurable.matrix_transpose hW') hW')) measurable_const)
   have e : (fun W : Fin p → Fin (q + 1) → ℝ => (z ⬝ᵥ z) /
       (z ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ z))) =
@@ -197,7 +197,7 @@ theorem measure_quadForm_inv_gram_deviation_le {p q : ℕ} (hqp : q + 1 ≤ p) {
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
   have hH : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
-    Matrix.measurable_nonsing_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
+    TauCeti.measurable_matrix_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   have hz2 : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) => x.2 ⬝ᵥ x.2 :=
     Measurable.dotProduct measurable_snd measurable_snd
   have hQm : Measurable Q :=
@@ -281,7 +281,7 @@ theorem measure_quadForm_inv_gram_fixed_mem_le {p q : ℕ} (hqp : q + 1 ≤ p)
   have hmq : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
       (s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)) :=
     Measurable.dotProduct measurable_const (Measurable.matrix_mulVec
-      (Matrix.measurable_nonsing_inv.comp
+      (TauCeti.measurable_matrix_inv.comp
         (Measurable.matrix_mul (Measurable.matrix_transpose hW') hW')) measurable_const)
   have hlaw' : (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).map
       (fun W => ((s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)))⁻¹) =
@@ -364,7 +364,7 @@ theorem measurableSet_not_le_le_fitError {m n : Type*} [Fintype m] [Fintype n] [
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
   have hH : Measurable fun x : (m → n → ℝ) × (m → ℝ) =>
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
-    Matrix.measurable_nonsing_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
+    TauCeti.measurable_matrix_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   have hM : Measurable fun x : (m → n → ℝ) × (m → ℝ) =>
       ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) :=
     Measurable.matrix_mulVec (Measurable.matrix_mul hH (Measurable.matrix_transpose hW))
@@ -406,7 +406,7 @@ theorem measure_fitError_deviation_le {m q : ℕ} (hqm : q + 1 ≤ m) {η : ℝ}
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
   have hH : ∀ {β : Type} [MeasurableSpace β], Measurable fun x : (Fin m → Fin (q + 1) → ℝ) × β =>
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ := fun {β} _ =>
-    Matrix.measurable_nonsing_inv.comp
+    TauCeti.measurable_matrix_inv.comp
       (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   set ET : Set ((Fin m → Fin (q + 1) → ℝ) × (Fin m → ℝ)) :=
     {x | ¬ (c1 ≤ ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ⬝ᵥ

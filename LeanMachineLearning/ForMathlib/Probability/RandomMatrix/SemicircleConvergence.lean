@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 
 /-!
@@ -103,8 +104,12 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
     simp only
     rw [← ofReal_natCast, ← ofReal_inv, im_ofReal_mul]
     exact mul_nonneg (by positivity) ((hWh x).im_trace_inv_nonneg hz)
-  have hSm : Measurable S := measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-    measurable_resolvent_coord_apply (fun a b => s(a, b)) (fun _ _ => _) z i i)
+  have hWm : Measurable W := Measurable.of_eval_matrix _ fun i j => by
+    simp only [hW, Matrix.of_apply]
+    fun_prop
+  have hSm : AEMeasurable S (Measure.pi ν) := by
+    simpa only [Matrix.normalizedResolventTrace_def] using
+      (hWm.aemeasurable (μ := Measure.pi ν)).normalizedResolventTrace z
   have hint : Integrable (fun x => ‖S x + (z + S x)⁻¹‖) (Measure.pi ν) := by
     have hzS : ∀ x, z.im ≤ ‖z + S x‖ := fun x => by
       refine le_trans ?_ (abs_im_le_norm _)
@@ -112,7 +117,7 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
       exact le_add_of_nonneg_right (hSim x)
     have hSb : ∀ x, ‖S x‖ ≤ |z.im|⁻¹ := fun x => (hWh x).norm_inv_card_mul_trace_inv_le hz.ne'
     refine Integrable.of_bound (C := |z.im|⁻¹ + z.im⁻¹)
-      (hSm.add (measurable_const.add hSm).inv).norm.aestronglyMeasurable
+      (hSm.add (aemeasurable_const.add hSm).inv).norm.aestronglyMeasurable
       (Eventually.of_forall fun x => ?_)
     rw [norm_norm]
     refine (norm_add_le _ _).trans (add_le_add (hSb x) ?_)
