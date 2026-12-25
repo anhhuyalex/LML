@@ -147,7 +147,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 
 **Open:**
 * `E‖S - S₀‖⁴ = O(width⁻²)` is proved for one hidden layer with any activation
-  (`Moments/IndependentAverageFourthMoment`); deeper priors, whose units are dependent, are open.
+  (`Moments/IndependentAverageFourthMoment`). Done since: deeper priors with `|φ|, |φ'|, |φ''| ≤ B`
+  (`Renormalization/FeatureKernelConcentration`, `exists_integral_featureKernel_sub_pow_four_le`).
+  Open: unbounded activations (ReLU) at depth two and more.
 * Posterior covariance of two observables and the higher order terms of Appendix D.
 * The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
 * Vector valued observables: apply the scalar statement to each linear functional.
@@ -706,3 +708,16 @@ Unification after (2.13): the Gamma--Laplace identity `E Y^{-s} Γ(s) = M[E e^{-
 at a complex exponent (`mellin_integral_exp_neg_mul_eq_Gamma_mul`, `Moments/NegativeMoment`). The real
 form (Talagrand, Exercise 7.4.10) and the variance form used by (2.13) are derived from it; the real
 form now needs only an s-finite measure. Kept: the `ℝ≥0∞` form, which needs no integrability.
+
+## Duplicate and generalization pass after the deep kernel concentration (to do)
+
+* Done: three derivative lemmas for `y ↦ φ(y_p) φ(y_q)` written first duplicated
+  `abs_integral_comp_mul_comp_sub_le` (`Interpolation/Covariance`) and were removed.
+* To do: `abs_integral_dotProduct_sub_le` (LML) and `abs_integral_sub_integral_multivariateGaussian_le`
+  (Tau Ceti, `Gaussian/Interpolation`) are the same interpolation bound in two coordinates; derive
+  the LML one from Tau Ceti's if it keeps its callers' constants.
+* To do: `DeepLinear.mixedLinearLaw` with one feature map is `featureLaw` with the identity activation
+  (not covered by the rate, which needs `φ` bounded). A common law over an activation would serve both.
+* To do (no caller): apply the rate in `LinearReadoutPosterior` to state (8.5) for a deep prior.
+* Kept: bounded `φ`; the fourth moment at depth needs the covariance map Lipschitz on the range of
+  the random kernel, which for unbounded `φ` needs moment bounds on the kernel.
