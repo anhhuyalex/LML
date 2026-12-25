@@ -63,9 +63,8 @@ theorem sk_hanen_odd_spin_product_bound {Θ : Set (ℝ × ℝ × ℝ)}
       ← div_eq_inv_mul]
     exact (div_le_self (abs_nonneg _)
       (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero (p + 1)))).trans hd
-  change |φ 1| ≤ _
   calc
-    _ ≤ |φ 1 - ((p + 1).factorial : ℝ)⁻¹ *
+    |φ 1| ≤ |φ 1 - ((p + 1).factorial : ℝ)⁻¹ *
         iteratedDerivWithin (p + 1) φ (Set.Icc 0 1) 0| +
         |((p + 1).factorial : ℝ)⁻¹ * iteratedDerivWithin (p + 1) φ (Set.Icc 0 1) 0| := by
       simpa only [sub_add_cancel] using abs_add_le

@@ -66,7 +66,8 @@ section Rate
 
 /-- The square after a relative change of the threshold by at most `δ`. -/
 private theorem sq_add_mul_abs_le (δ t : ℝ) : (t + δ * |t|) ^ 2 ≤ (1 + |δ|) ^ 2 * t ^ 2 := by
-  rw [← mul_pow, sq_le_sq, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 1 + |δ|), one_add_mul]
+  rw [← mul_pow, sq_le_sq, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 1 + |δ|)]
+  rw [one_add_mul]
   exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_abs])
 
 variable {ν : Measure ℝ}
@@ -300,10 +301,10 @@ theorem coe_gardnerFormula_eq_thresholdLawHardInf {α : ℝ≥0} {τ : ℝ}
     rw [ENNReal.ofReal_coe_nnreal]; rfl
   have hne : thresholdLawHardInf (α • Measure.dirac τ) 1 ≠ ⊥ := by
     rw [thresholdLawHardInf_ne_bot_iff (integrable_dirac (by simp)).smul_measure_nnreal,
-      integral_smul_nnreal_measure, integral_dirac, NNReal.smul_def, smul_eq_mul]
+      integral_smul_nnreal_measure, integral_dirac]
     rw [gardnerCriticalDensity_def, ← one_div,
       lt_div_iff₀ (integral_max_add_zero_sq_pos τ)] at hα
-    simpa only [Real.sqrt_one, one_mul, add_comm τ] using hα
+    simpa only [NNReal.smul_def, smul_eq_mul, Real.sqrt_one, one_mul, add_comm τ] using hα
   have hform : gardnerFormula α τ =
       sInf ((fun q => thresholdLawHardFunctional (α • Measure.dirac τ) 0 0 q 1) '' Ico 0 1) := by
     simp only [gardnerFormula_eq_sInf α 0 τ, add_zero, ← hmeas,
@@ -372,10 +373,10 @@ private theorem empirical_mass_le_and_support {N M : ℕ} {τ : Fin M → ℝ} {
     refine ENNReal.ofReal_le_ofReal ?_
     rw [NNReal.coe_inv, NNReal.coe_natCast]
     exact (inv_mul_le_iff₀' (Nat.cast_pos.2 hN)).2 hM
-  · rw [smul_apply, FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_zero, smul_zero]
-    intro k _
-    rw [Measure.dirac_apply' _ measurableSet_Icc.compl, indicator_of_notMem]
-    exact fun h => h (abs_le.1 (hτ k))
+  · have h (k : Fin M) : Measure.dirac (τ k) (Icc (-L) L)ᶜ = 0 := by
+      rw [Measure.dirac_apply' _ measurableSet_Icc.compl, indicator_of_notMem]
+      exact fun h => h (abs_le.1 (hτ k))
+    simp only [smul_apply, FunLike.coe_sum, Finset.sum_apply, h, Finset.sum_const_zero, smul_zero]
 
 /-- **Limits of the laws of bounded thresholds.** Along an ultrafilter the empirical measures of
 bounded thresholds have a limit, and the uniform conditions give a finite rate for it. -/
@@ -475,14 +476,13 @@ theorem exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one {τ α₀ ε : 
   have hMN : (M : ℝ) / N ≤ α₀ := (div_le_iff₀ hN).2 hM
   have hlaw : (N : ℝ≥0)⁻¹ • ∑ _k : Fin M, Measure.dirac τ =
       ((M : ℝ≥0) / N) • (Measure.dirac τ : Measure ℝ) := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ≥0,
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ≥0,
       smul_smul, div_eq_inv_mul]
   have hform := coe_gardnerFormula_eq_thresholdLawHardInf (α := (M : ℝ≥0) / N) (τ := τ)
     (by simpa using hMN.trans_lt hα₀c)
   have h1 := h N M (fun _ => τ) hM (fun _ => le_rfl) (by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-      ← div_eq_inv_mul]
-    simp only [add_comm τ]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
+      ← div_eq_inv_mul, add_comm τ]
     exact mul_le_mul_of_nonneg_right hMN hE.le)
   rw [hlaw, ← hform, EReal.toReal_coe] at h1
   refine (measureReal_mono fun g => mt fun hg => ⟨(Real.exp_le_exp.2 ?_).trans hg.1,

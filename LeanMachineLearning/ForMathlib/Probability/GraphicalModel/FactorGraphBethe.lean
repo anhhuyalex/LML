@@ -101,7 +101,7 @@ theorem bpProduct_pairwise_inl (m : ∀ v (_ : ι ⊕ F), State scope Λ v → �
       g i s * ∏ b ∈ B, ∫⁻ y : State scope Λ (.inr b),
         pairwiseEdgeWeight scope Λ (.inl i) (.inr b) s y * m (.inr b) (.inl i) y
           ∂Measure.count := by
-  change pairwiseWeight scope g f (.inl i) s * _ = _
+  refine (SimpleGraph.bpProduct_apply (X := State scope Λ)).trans ?_
   rw [prod_map]
   rfl
 
@@ -114,7 +114,7 @@ theorem bpProduct_pairwise_inr (m : ∀ v (_ : ι ⊕ F), State scope Λ v → �
       f a y * ∏ j ∈ C, ∫⁻ s : State scope Λ (.inl j),
         pairwiseEdgeWeight scope Λ (.inr a) (.inl j) y s * m (.inl j) (.inr a) s
           ∂Measure.count := by
-  change pairwiseWeight scope g f (.inr a) y * _ = _
+  refine (SimpleGraph.bpProduct_apply (X := State scope Λ)).trans ?_
   rw [prod_map]
   rfl
 

@@ -1094,6 +1094,112 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
 (2) Only the variance $h_1$ of the level $0$ changes, and $\zeta_0=0$. Use Theorem~\ref{thm:pp:variance-order}(2).
 \end{proof}
 
+\section{Second moments as functions of the slope}\label{sec:pp:slope-convexity}
+
+Theorem~\ref{thm:pp:moment-order} needs an even convex terminal function, because its proof compares functions in $|x|$. This section has a comparison without
+symmetry: the second moment $\rho_p(x)$ is a convex function of the slope $U_0'(x)$. We want to use it to show that the field functional is concave at a fixed
+magnetization, which would sharpen Theorem~\ref{thm:pp:teacher-upper} (see Remark~\ref{rem:pp:teacher-labels}). That concavity is open here, and no other
+theorem of this chapter uses this section.
+
+Let $f,g:\mathbb R\to\mathbb R$, with $g$ strictly increasing. We say that $f$ is a \emph{convex function of $g$} if
+\begin{equation}\label{eq:pp:convex-function-of}
+ \big(g(c)-g(b)\big)\big(f(b)-f(a)\big)\le\big(g(b)-g(a)\big)\big(f(c)-f(b)\big)\qquad\text{for all }a<b<c .
+\end{equation}
+This means that $f=\Phi\circ g$, where the slopes of $\Phi$ between points of the range of $g$ are nondecreasing. The range need not be an interval, and the inequality does
+not mention the inverse of $g$. Lean has no separate definition for this property; the theorems state the inequality.
+
+\begin{theorem}[Exponential tilts preserve convexity in terms of another function]\label{thm:pp:tilt-slope-convexity}
+  \lean{MeasureTheory.integral_tilted_mul_lt,
+        MeasureTheory.integral_tilted_mul_slope_le}
+  \leanok
+\litsource{No source found for this form; compare Karlin 1968, \emph{Total Positivity}, for
+variation-diminishing kernels}
+Let $\mu$ be a measure on $\mathbb R$. For $Z(x)=\int e^{xy}\,\mu(dy)<\infty$ let $M_xF=Z(x)^{-1}\int F(y)e^{xy}\,\mu(dy)$. Let $g$ be strictly increasing. At each $x$ below
+let $Z(x)<\infty$, and let the functions whose means appear be integrable under the tilted law.
+\begin{enumerate}
+\item If $\mu$ is not concentrated at one point and $x<x'$, then $M_xg<M_{x'}g$.
+\item Let $f$ be a convex function of $g$, and let $x_1<x_2<x_3$. Then
+\[
+ (M_{x_3}g-M_{x_2}g)(M_{x_2}f-M_{x_1}f)\le(M_{x_2}g-M_{x_1}g)(M_{x_3}f-M_{x_2}f).
+\]
+So $x\mapsto M_xf$ is a convex function of $x\mapsto M_xg$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\mu=0$, all means are $0$. If $\mu$ is concentrated at one point, then $M_xF$ does not depend on $x$, and (2) is trivial. Exclude these two cases.
+
+(1) Let $D(y)=e^{x'y}/Z(x')-e^{xy}/Z(x)$. There is one point $b$ with $D(b)=0$; $D<0$ on the left of $b$ and $D>0$ on the right. So $D(y)(g(y)-g(b))>0$ for $y\ne b$. Since
+$\int D\,d\mu=0$, we get $M_{x'}g-M_xg=\int D\,(g-g(b))\,d\mu>0$.
+
+(2) By (1), $p=M_{x_3}g-M_{x_2}g$ and $q=M_{x_2}g-M_{x_1}g$ are positive. Let
+\[
+ K(y)=p\,\frac{e^{x_1y}}{Z(x_1)}+q\,\frac{e^{x_3y}}{Z(x_3)}-(p+q)\,\frac{e^{x_2y}}{Z(x_2)} .
+\]
+Then $\int K\,d\mu=p+q-(p+q)=0$ and $\int Kg\,d\mu=p\,M_{x_1}g+q\,M_{x_3}g-(p+q)M_{x_2}g=0$. The claim is
+$\int Kf\,d\mu\ge0$, because this integral is $q(M_{x_3}f-M_{x_2}f)-p(M_{x_2}f-M_{x_1}f)$.
+
+The function $e^{-x_2y}K(y)$ is a positive combination of $e^{-(x_2-x_1)y}$ and $e^{(x_3-x_2)y}$ minus a constant. It is convex and tends to $\infty$ at $\pm\infty$. So there
+are two cases. Either $K\ge0$ everywhere; then $\int K\,d\mu=0$ gives $K=0$ $\mu$-almost everywhere, and $\int Kf\,d\mu=0$. Or there are $a<b$ with $K\le0$ on $[a,b]$ and
+$K>0$ outside. In this case choose $\alpha,\beta$ with $f=\alpha+\beta g$ at $a$ and at $b$; this is possible because $g(a)<g(b)$. By~\eqref{eq:pp:convex-function-of},
+$f-\alpha-\beta g$ is $\le0$ on $[a,b]$ and $\ge0$ outside. So $K\,(f-\alpha-\beta g)\ge0$ everywhere, and
+$\int Kf\,d\mu=\int K\,(f-\alpha-\beta g)\,d\mu\ge0$.
+\end{proof}
+
+\begin{theorem}[A tilted Gaussian step preserves convexity in terms of another function]\label{thm:pp:step-slope-convexity}
+  \lean{ProbabilityTheory.map_tilted_comp_add_mul_gaussianReal,
+        ProbabilityTheory.strictMono_integral_tilted_comp_add_mul_gaussianReal,
+        ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal_slope_le}
+  \leanok
+  \uses{thm:pp:tilt-slope-convexity}
+\litsource{No source found for this form; (1) is completing the square}
+Let $W$ be measurable and $s\in\mathbb R$, with $\mathbb E\,e^{W(x+sG)}<\infty$ for all $x$, where $G$ is a standard Gaussian. Let $\mathbb E_x$ be the mean when the law of $G$ is tilted
+by $e^{W(x+sG)}$, and let $KF(x)=\mathbb E_xF(x+sG)$.
+\begin{enumerate}
+\item Let $s\ne0$, and let $\nu$ be the law of $sG$ tilted by $e^W$. Then the law of $x+sG$ under $\mathbb E_x$ is $\nu$ tilted by $z\mapsto e^{xz/s^2}$. For this part
+$\mathbb E\,e^{W(sG)}<\infty$ is enough.
+\item Let $g$ be strictly increasing, and let $g(x+sG)$ be integrable under $\mathbb E_x$ for all $x$. Then $Kg$ is strictly increasing.
+\item If also $f$ is a convex function of $g$, and $f(x+sG)$ is integrable under $\mathbb E_x$ for all $x$, then $Kf$ is a convex function of $Kg$.
+\end{enumerate}
+No symmetry of $W$, $f$ or $g$ is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The density of $x+sG$ is a constant times $e^{-(z-x)^2/(2s^2)}$, which is a constant times $e^{-z^2/(2s^2)}e^{xz/s^2}$. The constants do not depend on $z$. Tilt by
+$e^{W(z)}$. (2) and (3) For $s=0$ we have $KF=F$. For $s\ne0$ use (1) and Theorem~\ref{thm:pp:tilt-slope-convexity} for $\mu=\nu$, with the parameters $x/s^2$. The law
+$\nu$ is not concentrated at one point, because the Gaussian law has no atoms.
+\end{proof}
+
+\begin{theorem}[The second moments are convex functions of the slope]\label{thm:pp:recursion-slope-convexity}
+  \lean{SpinGlasses.strictMono_parisiRecursionMean,
+        SpinGlasses.parisiRecursionMean_slope_le,
+        SpinGlasses.strictMono_deriv_parisiRecursion,
+        SpinGlasses.parisiRecursionMean_comp_deriv_slope_le,
+        SpinGlasses.parisiDerivSecondMoment_slope_le}
+  \leanok
+  \uses{def:pp:chain, lem:pp:chain-mean, lem:pp:linear-growth, thm:pp:recursion, thm:pp:recursion-derivatives, thm:pp:step-slope-convexity}
+\litsource{No source found for this form; the operators are those of (3.1) in OpenAI 2026}
+The weights $\zeta_l$ and the standard deviations $\delta_l$ are any real numbers.
+\begin{enumerate}
+\item Let $f$ be measurable with linear growth, let $A$ be bounded and strictly increasing, and let $B$ be bounded and measurable. Then $x\mapsto\mathbf E_xA(Z_r)$ is strictly
+increasing. If $B$ is a convex function of $A$, then $x\mapsto\mathbf E_xB(Z_r)$ is a convex function of $x\mapsto\mathbf E_xA(Z_r)$.
+\item Let $f$ be differentiable with bounded and strictly increasing $f'$. Then $U_0'$ is strictly increasing.
+\item Let $f$ be as in (2), let $\varphi:\mathbb R\to\mathbb R$ be convex, and let $p\le r$. Then $x\mapsto\mathbf E_x\,\varphi(U_p'(Z_p))$ is a convex function of $U_0'$. In
+particular the second moment $\rho_p$ is a convex function of $U_0'$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Induct on the number of levels. The first step is a tilted Gaussian step with $W=\zeta_0U_1$, applied to the means over the later levels. The function $U_1$ has linear growth, so
+the exponential moments are finite, and the means are bounded. Use Theorem~\ref{thm:pp:step-slope-convexity}(2) and (3).
+
+(2) By Theorem~\ref{thm:pp:recursion-derivatives}(1), $U_0'(x)=\mathbf E_xf'(Z_r)$. Use (1) with $A=f'$.
+
+(3) By (2) for the levels $p,\dots,r-1$, the function $U_p'$ is strictly increasing. It is bounded, and $U_0'(x)=\mathbf E_xU_p'(Z_p)$. Since $\varphi$ is convex,
+$\varphi\circ U_p'$ is a convex function of $U_p'$. It is bounded, because $\varphi$ is continuous. Use (1) for the first $p$ levels, with the terminal function $U_p$, with $A=U_p'$ and
+with $B=\varphi\circ U_p'$. For the last statement take $\varphi(y)=y^2$.
+\end{proof}
+
 \section{Concavity of the field functional}\label{sec:pp:concavity}
 
 \begin{theorem}[Translation-submodular functions]\label{thm:pp:translation-submodular}

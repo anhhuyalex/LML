@@ -95,7 +95,7 @@ theorem abs_replica_energy_le (β h : ℝ) (g : FinPairs n → ℝ) (ε : Fin n 
   · rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq (Finset.sum_congr rfl fun p _ => ?_))
-    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
+    simp only [abs_mul, abs_unit_intCast, mul_one]
   · rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
@@ -155,7 +155,6 @@ theorem exists_skReplicaLogPartition_sub_sum_sq_maximizer (β h : ℝ) :
     have hr2 : K - B0 < ‖g‖ := lt_of_le_of_lt (le_max_right _ _) hgn
     have h4 : skReplicaLogPartition n β h g ≤ K * (1 + d * ‖g‖) :=
       (le_abs_self _).trans (h1.trans (mul_le_mul_of_nonneg_left (by linarith) hK0))
-    change skReplicaLogPartition n β h g - (∑ p, g p ^ 2) / 2 ≤ B0
     nlinarith [mul_nonneg hK0 hd0, norm_nonneg g])
   exact ⟨g, hg⟩
 

@@ -42,10 +42,7 @@ namespace SpinGlasses
 parameter `z` and the field `S`. -/
 theorem measurable_interpEff {M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (q s : ℝ) :
     Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) => interpEff[M, V, q, s, p.1] p.2 := by
-  change Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) => Real.log (∫ ξ : Fin M → ℝ,
-    Real.exp (V fun j => Real.sqrt s * p.2 j +
-      Real.sqrt (1 - s) * (Real.sqrt q * p.1 j + Real.sqrt (1 - q) * ξ j))
-    ∂Measure.pi fun _ : Fin M => gaussianReal 0 1)
+  simp only [effectiveFieldEnergy]
   refine Real.measurable_log.comp ?_
   have hm : Measurable fun p : ((Fin M → ℝ) × (Fin M → ℝ)) × (Fin M → ℝ) =>
       Real.exp (V fun j => Real.sqrt s * p.1.2 j +

@@ -86,9 +86,8 @@ theorem pairFieldEnergy_eq_deleted_add (hsymm : ∀ x y, u x y = u y x) (Y : Fin
         (c * ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) +
           c / 2 * ∑ j₁ ∈ J, ∑ j₂ ∈ J.erase j₁, u (Y j₁) (Y j₂)) := by
   have h := pairFieldSum_union_add c hsymm (disjoint_compl_left (a := J)) Y
-  rw [show Jᶜ ∪ J = Finset.univ by rw [Finset.union_comm, Finset.union_compl],
-    show ∑ k₁ ∈ Jᶜ, ∑ k₂ ∈ J, u (Y k₁) (Y k₂) = ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) from
-      Finset.sum_comm] at h
+  have hJ : Jᶜ ∪ J = Finset.univ := (Finset.union_comm _ _).trans (Finset.union_compl J)
+  rw [hJ, Finset.sum_comm (s := Jᶜ) (t := J)] at h
   rw [pairFieldEnergy_def, h]
   ring
 

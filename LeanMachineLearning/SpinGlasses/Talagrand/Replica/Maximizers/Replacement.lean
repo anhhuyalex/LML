@@ -307,7 +307,7 @@ theorem sum_sq_collapse (a b : Fin n) (hab : a ≠ b) (G : Fin n → Fin n → �
     Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => by
       rw [skReplicaCollapse_rest G b a l.val l'.val ⟨l.property.2, l.property.1⟩
         ⟨l'.property.2, l'.property.1⟩]
-  rw [e1, e2, e3, e4, e5, e6, e7, e8, sq_abs]
+  simp only [e1, e2, e3, e4, e5, e6, e7, e8, sq_abs]
   ring
 
 /-- The decomposition (1.407) for a matrix `M` that agrees with `G` outside the rows of `a` and `b`

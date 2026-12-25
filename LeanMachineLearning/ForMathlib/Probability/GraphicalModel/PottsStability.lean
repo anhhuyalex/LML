@@ -50,7 +50,7 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
         ∑ t, ∏ k ∈ T, (1 - θ * (1 / (Fintype.card Λ : ℝ) + if k = k₀ ∧ t = t₀ then y else 0)))
       (-θ * ((if s = t₀ then 1 else 0) - 1 / (Fintype.card Λ : ℝ)) /
         ((Fintype.card Λ : ℝ) - θ)) 0 := by
-  let q : ℝ := Fintype.card Λ
+  set q : ℝ := (Fintype.card Λ : ℝ) with hq'
   have hq0 : 0 < q := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨s⟩)
   let d : ℝ := 1 - θ / q
   have hd : d ≠ 0 := (sub_pos.2 ((div_lt_one hq0).2 hq)).ne'
@@ -72,10 +72,6 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
     simp [v, div_eq_mul_inv, mul_comm]
   rw [hmean] at h
   simp only [hscale, one_mul, TauCeti.normalizeWeights_apply] at h
-  change HasDerivAt (fun y => (∏ k ∈ T, (1 - θ * (1 / q +
-      if k = k₀ ∧ s = t₀ then y else 0))) /
-    ∑ t, ∏ k ∈ T, (1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0)))
-    (-θ * ((if s = t₀ then 1 else 0) - 1 / q) / (q - θ)) 0
   simp only [hfactor]
   refine h.congr_deriv ?_
   have hqd : q - θ ≠ 0 := (sub_pos.2 hq).ne'

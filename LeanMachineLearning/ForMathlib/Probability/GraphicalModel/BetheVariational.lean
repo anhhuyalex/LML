@@ -212,10 +212,11 @@ private theorem eq_mul_prod_iff_log_eq (hβ : ∀ i s, 0 < β i s) (hψ : ∀ i 
   have hlog : log (c * ψ i s * ∏ k ∈ G.neighborFinset i, β i s / η i k s) =
       log c + log (ψ i s) + (G.degree i * log (β i s) -
         ∑ k ∈ G.neighborFinset i, log (η i k s)) := by
+    have hsum : ∑ k ∈ G.neighborFinset i, log (β i s / η i k s) =
+        G.degree i * log (β i s) - ∑ k ∈ G.neighborFinset i, log (η i k s) := by
+      simp [log_div (hβ i s).ne' (hη i _ s).ne']
     rw [log_mul (mul_pos hc (hψ i s)).ne' hpos.ne', log_mul hc.ne' (hψ i s).ne',
-      log_prod fun k _ => (div_pos (hβ _ _) (hη _ _ _)).ne',
-      sum_congr rfl fun k _ => log_div (hβ i s).ne' (hη i k s).ne', sum_sub_distrib,
-      sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
+      log_prod fun k _ => (div_pos (hβ _ _) (hη _ _ _)).ne', hsum]
   rw [prod_congr rfl hM, ← log_injOn_pos.eq_iff (hβ i s) (mul_pos (mul_pos hc (hψ i s)) hpos),
     hlog]
   constructor <;> intro h <;> linear_combination -h

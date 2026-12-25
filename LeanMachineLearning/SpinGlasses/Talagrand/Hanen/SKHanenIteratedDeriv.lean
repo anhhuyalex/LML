@@ -144,6 +144,11 @@ def skCavityReplicaEquiv (n : ℕ) : Option (Option (Fin n)) ≃ Fin (n + 2) :=
     skCavityReplicaEquiv n (some (some r)) = r.succ.succ := by
   rfl
 
+@[simp] theorem skCavityReplicaEquiv_some_none (n : ℕ) :
+    skCavityReplicaEquiv n (some none) = 1 := rfl
+
+@[simp] theorem skCavityReplicaEquiv_none (n : ℕ) : skCavityReplicaEquiv n none = 0 := rfl
+
 /-- The cavity derivative observable `skCavityPathDerivKernel`, with its `n + 2` replicas
 reindexed by `Fin (n + 2)` (`skCavityReplicaEquiv`), so that it can be differentiated again. -/
 noncomputable def skCavityPathStep (N : ℕ) (β q : ℝ) (n : ℕ)

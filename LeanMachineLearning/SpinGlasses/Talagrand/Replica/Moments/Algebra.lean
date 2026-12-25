@@ -58,7 +58,7 @@ theorem sum_finPairs_sq_replicas (n N : ℕ) (s : Fin n → Fin N → ℝ) (hs :
   simp only [hRdiag, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hq : ∑ q : FinPairs n, (R q.val.1 q.val.2 ^ 2 - N) / 2 =
       (∑ q : FinPairs n, R q.val.1 q.val.2 ^ 2) / 2 - (N : ℝ) * (n * (n - 1) / 2) / 2 := by
-    rw [← Finset.sum_div, Finset.sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
+    simp only [← Finset.sum_div, Finset.sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
       cast_card_finPairs]
     ring
   rw [hq]

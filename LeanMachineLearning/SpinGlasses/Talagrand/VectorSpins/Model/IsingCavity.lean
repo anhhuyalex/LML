@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Ising
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
@@ -67,8 +67,8 @@ theorem skVectorCavityEnergy_ising_eq (N : ℕ) (β q h t : ℝ) (ht0 : 0 ≤ t)
     skVectorCavityEnergy ξ₁ N β (fun _ _ => 1) (fun _ _ => q) g' ω.1
         (fun _ => β * Real.sqrt q * ω.2) t σ +
       ∑ i : Fin (N + 1), h * ((σ i : ℤ) : ℝ) =
-    (skCavityEnergy% N β q (skCavityBase% N β h))
-        (Real.arccos (Real.sqrt t)) g' ω σ + (1 - t) * (β ^ 2 / 2 * (1 - q)) := by
+    skCavityPathEnergy N β q h (Real.arccos (Real.sqrt t)) g' ω σ +
+      (1 - t) * (β ^ 2 / 2 * (1 - q)) := by
   have hcos : Real.cos (Real.arccos (Real.sqrt t)) = Real.sqrt t := by
     have h1 : Real.sqrt t ≤ 1 := by
       rw [← Real.sqrt_one]
@@ -78,7 +78,7 @@ theorem skVectorCavityEnergy_ising_eq (N : ℕ) (β q h t : ℝ) (ht0 : 0 ≤ t)
     exact Real.cos_arccos h2 h1
   have hsin : Real.sin (Real.arccos (Real.sqrt t)) = Real.sqrt (1 - t) := by
     rw [Real.sin_arccos, Real.sq_sqrt ht0]
-  simp only [skVectorCavityEnergy_def]
+  simp only [skVectorCavityEnergy_def, skCavityPathEnergy_def]
   simp only [Fin.sum_univ_one]
   rw [hcos, hsin]
   have hsq : ((σ (Fin.last N) : ℤ) : ℝ) * ((σ (Fin.last N) : ℤ) : ℝ) = 1 := by
@@ -110,13 +110,14 @@ theorem skVectorCavityGibbs_ising_eq {R : Type*} [Fintype R] (N : ℕ) (β q h t
           (skVectorCavityEnergy ξ₁ N β (fun _ _ => 1) (fun _ _ => q) g' ω.1
             (fun _ => β * Real.sqrt q * ω.2) t)) =
       ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted
-        ((skCavityEnergy% N β q (skCavityBase% N β h)) (Real.arccos (Real.sqrt t)) g' ω)) := by
+        (skCavityPathEnergy N β q h (Real.arccos (Real.sqrt t)) g' ω)) := by
   have htilt : (Measure.pi fun _ : Fin (N + 1) =>
         Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ))).tilted
           (skVectorCavityEnergy ξ₁ N β (fun _ _ => 1) (fun _ _ => q) g' ω.1
             (fun _ => β * Real.sqrt q * ω.2) t) =
-      Measure.count.tilted (fun σ => (skCavityEnergy% N β q (skCavityBase% N β h))
-        (Real.arccos (Real.sqrt t)) g' ω σ + (1 - t) * (β ^ 2 / 2 * (1 - q))) := by
+      Measure.count.tilted (fun σ =>
+        skCavityPathEnergy N β q h (Real.arccos (Real.sqrt t)) g' ω σ +
+          (1 - t) * (β ^ 2 / 2 * (1 - q))) := by
     rw [tilted_pi_count_tilted]
     congr 1
     funext σ
@@ -252,7 +253,7 @@ theorem skVectorCavityAverage_ising_eq {Ω : Type*} [MeasurableSpace Ω] {P : Me
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            ((skCavityEnergy% N β q (skCavityBase% N β h)) (Real.arccos (Real.sqrt t)) g' ω))
+            (skCavityPathEnergy N β q h (Real.arccos (Real.sqrt t)) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   have hq : 0 ≤ β ^ 2 * q :=
@@ -286,7 +287,7 @@ theorem hasDerivAt_ising_cavity_path_of_vector {Ω : Type*} [MeasurableSpace Ω]
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            ((skCavityEnergy% N β q (skCavityBase% N β h)) (Real.arccos (Real.sqrt u)) g' ω))
+            (skCavityPathEnergy N β q h (Real.arccos (Real.sqrt u)) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (β ^ 2 / 2 * ∑ a : Fin n, ∑ b : Fin n, ∑ u : Fin 1, ∑ v : Fin 1,
@@ -360,9 +361,9 @@ theorem ising_cavity_path_deriv_eq_scalar {Ω : Type*} [MeasurableSpace Ω] {P :
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
-            replicaPairCombination (α := Fin (N + 1) → ℤˣ) (skCavityKernel% N β q) τ
+            replicaPairCombination (skCavityPathKernel N β q) τ
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          ((skCavityEnergy% N β q (skCavityBase% N β h)) (Real.arccos (Real.sqrt t)) g' ω))
+          (skCavityPathEnergy N β q h (Real.arccos (Real.sqrt t)) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   simp only [replicaPairCombination_fin]

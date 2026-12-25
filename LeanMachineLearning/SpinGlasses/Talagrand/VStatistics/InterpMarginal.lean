@@ -436,13 +436,9 @@ theorem integral_pi_tilted_cavityFieldEnergy_marginal {R F : Type*} [Fintype R]
   rw [e]
   exact integral_pi_tilted_add_effectiveFieldEnergy (smartPathBase N M)
     (Measure.pi fun _ : Fin M => gaussianReal 0 1) hD
-    (M₀ := Real.sqrt (1 - t) * |ω.2|) (fun a => by
-      calc ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
-          ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
-        _ = Real.sqrt (1 - t) * |ω.2| := by
-          rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
-            abs_of_nonneg (Real.sqrt_nonneg _)])
-    hVm hB (measurable_cavityShift J q s z) hS₀ hf
+    (M₀ := Real.sqrt (1 - t) * |ω.2|)
+    (fun a => Int.units_cast_mul_mul_le a.1.2 (Real.sqrt_nonneg _) ω.2) hVm hB
+    (measurable_cavityShift J q s z) hS₀ hf
 
 end Cavity
 
@@ -502,10 +498,7 @@ theorem integral_pi_tilted_interpEnergy_marginal {N : ℕ} {R : Type*} [Fintype 
       (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ) := measurable_of_countable _
   obtain ⟨M₀, hM₀⟩ := (Set.finite_range fun σ : Fin (N + 1) → ℤˣ =>
     ∑ i, ((σ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r).bddAbove
-  change (∫ x : R → InterpState N M, f (fun i => (x i).1)
-      ∂(Measure.pi fun _ : R => ((Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted (interpEnergy N M V q r s ω))) = _
-  rw [e]
+  rw [e, interpBase]
   exact integral_pi_tilted_add_effectiveFieldEnergy (Measure.count : Measure (Fin (N + 1) → ℤˣ))
     (Measure.pi fun _ : Fin M => gaussianReal 0 1) hD
     (M₀ := M₀) (fun σ => hM₀ ⟨σ, rfl⟩) hVm hB (measurable_interpShift q s ω.1.2) hS₀

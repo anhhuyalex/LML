@@ -381,8 +381,9 @@ theorem fieldFreeEnergyFunctional_sub_sub_eq [IsProbabilityMeasure μ] [IsProbab
         α * (-Av θ' h + Av θ' (tiltedFieldOperator μ ν θ' α u h) / 2) := by
     rw [fieldFreeEnergyFunctional_def, hAv, hAv]
     ring
-  rw [hG, hG, hU0, ← hAv θ fun t => tiltedFieldOperator μ ν θ α u h t - h t,
-    ← hAv θ₀ fun t => tiltedFieldOperator μ ν θ α u h t - h t, hsub θ hθ, hsub θ₀ hθ₀, hsym]
+  have h₁ := (hAv θ _).symm.trans (hsub θ hθ)
+  have h₀ := (hAv θ₀ _).symm.trans (hsub θ₀ hθ₀)
+  simp only [hG, hU0, h₁, h₀, hsym]
   ring
 
 /-- **The functional at an approximate fixed point.** Let `γ' = U(γ')` be a fixed point in the

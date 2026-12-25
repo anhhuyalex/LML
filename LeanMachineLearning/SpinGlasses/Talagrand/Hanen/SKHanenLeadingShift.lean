@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
@@ -186,9 +185,11 @@ theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
       βm = β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)) → (βm, h, qm) ∈ Θ →
       |q - qm| ≤ L / ((N : ℝ) + 2) →
       |(((N : ℝ) + 1) / ((N : ℝ) + 2)) ^ p *
-          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * ((skOverlapVariance% βm h qm) / ((N : ℝ) + 1)))) ^ p *
+          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * (skPairLimitVariance βm qm
+            (∫ z, Real.tanh (βm * √qm * z + h) ^ 4 ∂gaussianReal 0 1) / ((N : ℝ) + 1)))) ^ p *
           (∫ z : ℝ, (Real.cosh (βm * z * √qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
-        (4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * ((skOverlapVariance% β h q) / ((N : ℝ) + 2)))) ^ p *
+        (4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * (skPairLimitVariance β q
+            (∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) / ((N : ℝ) + 2)))) ^ p *
           (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)| ≤
         K / ((N : ℝ) + 2) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨B, hB1, hB⟩ := hΘ.exists_bound

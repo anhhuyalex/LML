@@ -1010,6 +1010,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatioAsymptotics
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MulOneSubCdf
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepConvexity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedCramerRao
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedEntropy
@@ -1463,6 +1464,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEs
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.AffineTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.ConvexityAlongTilts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
@@ -1905,6 +1907,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedO
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityPrinciple
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionConvexityInSlope
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDominatedConvergence

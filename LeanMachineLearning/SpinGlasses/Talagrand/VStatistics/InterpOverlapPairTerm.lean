@@ -102,8 +102,8 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
                 (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ j) k₂))))
     (Φ := fun p σ => F fun r => (σ r).1.1)
     hΦ (C := C) (fun _ _ => hC _) (B := D ^ 2) (sq_nonneg D) fun p σ => ?_
-  rw [abs_mul, mul_comm, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
-    abs_unit_intCast, one_mul, one_mul, sq]
+  rw [mul_comm]
+  simp only [abs_mul, abs_unit_intCast, one_mul, sq]
   exact mul_le_mul_of_nonneg_right (mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _)
     (abs_nonneg _) hD) (abs_nonneg _)
 

@@ -94,7 +94,8 @@ product of the truncated rectangles of `P` and of `P'`, only `P' = P` contribute
 order. -/
 theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ) (P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n), (∀ j, (pairMap j).1 ≠ (pairMap j).2) →
       (∀ u v : Fin (2 * m), u ≠ v →
@@ -106,7 +107,7 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
             P'.val.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))) -
-        (4 * (skOverlapVariance% β h q) / ((N : ℝ) + 1)) ^ m| ≤
+        (4 * skPairLimitVariance β q qhat / ((N : ℝ) + 1)) ^ m| ≤
       K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K2, hK2, hb2⟩ := sk_hanen_trunc_old_vs_coupled hΘ m n
   obtain ⟨K3, hK3, hb3⟩ := sk_hanen_trunc_vs_full hΘ m n
@@ -115,11 +116,11 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
   classical
   refine ⟨(Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * m)))) + 1) *
     (K2 + K3 + (K4 + K5)), by positivity, ?_⟩
-  intro β h q hx N P pairMap hxy hdisj
+  intro β h q qhat hx hqhat N P pairMap hxy hdisj
   set D := ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) with hDdef
   have hD : 0 < D := by positivity
-  set T := (4 * (skOverlapVariance% β h q) / ((N : ℝ) + 1)) ^ m with hT
-  have h4 := hb4 β h q hx N P pairMap hxy hdisj
+  set T := (4 * skPairLimitVariance β q qhat / ((N : ℝ) + 1)) ^ m with hT
+  have h4 := hb4 β h q qhat hx hqhat N P pairMap hxy hdisj
   rw [← Finset.sum_ite_eq' Finset.univ P (fun _ => T) |>.trans (ite_eq_left (Finset.mem_univ P)),
     ← Finset.sum_sub_distrib]
   have hterm : ∀ e : ℝ, 0 ≤ e → ∀ t : Finpartition.Pairing (univ : Finset (Fin (2 * m))) → ℝ,
@@ -153,7 +154,8 @@ Distinct endpoints, disjoint replica pairs and independence of `fhat` from their
 are implicit in the book's notation and necessary for the nonzero leading term. -/
 theorem sk_hanen_truncated_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ)
       (P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (x y : Fin (2 * m) → Fin n), (∀ j, x j ≠ y j) →
@@ -172,17 +174,17 @@ theorem sk_hanen_truncated_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
               fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
           (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
-        (4 * β ^ 2 * (skOverlapVariance% β h q) / (N + 1 : ℝ)) ^ m| ≤
+        (4 * β ^ 2 * skPairLimitVariance β q qhat / (N + 1 : ℝ)) ^ m| ≤
       K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K1, hK1, hb1⟩ := sk_hanen_rect_leading hΘ m n
   obtain ⟨K2, hK2, hb2⟩ := sk_hanen_truncated_pairings_sum_approx hΘ m n
   obtain ⟨A, hA1, hAb⟩ := hΘ.exists_bound
   have hA0 : 0 ≤ A := zero_le_one.trans hA1
   refine ⟨K1 + A ^ m * K2, by positivity, ?_⟩
-  intro β h q hx N P x y hxy hdisj fhat M hM hfhat
-  set A_sq := skOverlapVariance% β h q
+  intro β h q qhat hx hqhat N P x y hxy hdisj fhat M hM hfhat
+  set A_sq := skPairLimitVariance β q qhat
   have hlead := hb1 β h q hx N P (fun j => (x j, y j)) hxy hdisj fhat M hM hfhat
-  have hsum := hb2 β h q hx N P (fun j => (x j, y j)) hxy hdisj
+  have hsum := hb2 β h q qhat hx hqhat N P (fun j => (x j, y j)) hxy hdisj
   dsimp only at hlead
   have hZ := abs_integral_tilted_mul_inv_cosh_pow_le (μ := gaussianReal 0 1) hM
     (fun z => β * z * Real.sqrt q + h) (4 * m)
@@ -276,7 +278,8 @@ It is Proposition 1.11.10 applied to the sub-pairing of `S` (relabelled by
 `(4 ch^{-4})^{p-|S|}`. -/
 theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (p n : ℕ) :
-    ∃ K : ℕ → ℝ, (∀ k, 0 < K k) ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℕ → ℝ, (∀ k, 0 < K k) ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ)
       (P : Finpartition.Pairing (univ : Finset (Fin (2 * p))))
       (x y : Fin (2 * p) → Fin n), (∀ j, x j ≠ y j) →
@@ -291,11 +294,11 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
             skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
               (fun r i => σ r i.castSucc)) B) -
         4 ^ (p - S.card) * (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹
-          ∂gaussianReal 0 1) * (4 * β ^ 2 * (skOverlapVariance% β h q) / (N + 1 : ℝ)) ^ S.card| ≤
+          ∂gaussianReal 0 1) * (4 * β ^ 2 * skPairLimitVariance β q qhat / (N + 1 : ℝ)) ^ S.card| ≤
       K S.card * 16 ^ (p - S.card) / ((N : ℝ) + 1) ^ (((2 * S.card + 1 : ℕ) : ℝ) / 2) := by
   choose K hKpos hKb using fun k : ℕ => sk_hanen_truncated_rect_eval hΘ k n
   refine ⟨K, hKpos, ?_⟩
-  intro β h q hx N P x y hxy hdisj S hS
+  intro β h q qhat hx hqhat N P x y hxy hdisj S hS
   obtain ⟨w, Q, hwinj, hwS, hobs⟩ := exists_relabel_rect_subset P S hS
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
   have hmp : S.card ≤ p := (Finset.card_le_card hS).trans_eq hparts
@@ -323,8 +326,8 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
       rcases hk with rfl | rfl
       exacts [⟨h1.symm, h2.symm⟩, ⟨h3.symm, h4.symm⟩]
     rw [Function.update_of_ne hx, Function.update_of_ne hy]
-  have hb := hKb S.card β h q hx N Q (fun k => x (w k)) (fun k => y (w k)) (fun k => hxy _)
-    (fun u v huv => hdisj (w u) (w v) (hwinj.ne huv)) _ _ hM hinv
+  have hb := hKb S.card β h q qhat hx hqhat N Q (fun k => x (w k)) (fun k => y (w k))
+    (fun k => hxy _) (fun u v huv => hdisj (w u) (w v) (hwinj.ne huv)) _ _ hM hinv
   have hZ := integral_tilted_prod_spin_sub_sq_mul_inv_cosh (gaussianReal 0 1)
     (fun z => β * z * Real.sqrt q + h) x y hxy hdisj hΛcard S.card
   rw [Nat.sub_add_cancel hmp] at hZ
@@ -353,7 +356,7 @@ theorem prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset {p N n : ℕ} (q : �
   have hη : (∏ v : Fin (2 * p), ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) =
       ∏ B ∈ P.val.parts, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) -
         (σ (y v) (Fin.last N) : ℝ)) :=
-    (P.val.prod_parts fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)).symm
+    (P.val.prod_prod_parts fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)).symm
   have hCsymm (a b : Fin (2 * p)) : C a b = C b a :=
     rect_overlap_comm σ _ (x a, y a) (x b, y b)
   have hblock : ∀ B ∈ P.val.parts, Renormalization.pairWeight C B =
@@ -391,7 +394,8 @@ product for any pairing of the difference labels. The distinct, mutually disjoin
 pairs are implicit in the book's notation; the leading term is independent of the pairing. -/
 theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (p n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ)
       (P : Finpartition.Pairing (univ : Finset (Fin (2 * p))))
       (x y : Fin (2 * p) → Fin n), (∀ j, x j ≠ y j) →
@@ -402,17 +406,17 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
             (σ (y v) (Fin.last N) : ℝ))) *
           P.val.blockProduct (Renormalization.pairWeight fun u v =>
               skRectOverlap% N σ (x u) (y u) (x v) (y v))) -
-        (4 * ((N + 1 : ℝ)⁻¹ + β ^ 2 * ((skOverlapVariance% β h q) / (N + 1 : ℝ)))) ^ p *
+        (4 * ((N + 1 : ℝ)⁻¹ + β ^ 2 * (skPairLimitVariance β q qhat / (N + 1 : ℝ)))) ^ p *
           ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹
             ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hKpos, hKb⟩ := sk_hanen_full_subset_term hΘ p n
   have hK : 0 < ∑ k ∈ range (p + 1), K k := Finset.sum_pos (fun k _ => hKpos k) ⟨0, by simp⟩
   refine ⟨2 ^ p * 16 ^ p * ∑ k ∈ range (p + 1), K k, by positivity, ?_⟩
-  intro β h q hx N P x y hxy hdisj
+  intro β h q qhat hx hqhat N P x y hxy hdisj
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
   have hlead := full_rect_leading_eq_sum_powerset P.val.parts ((N : ℝ) + 1)⁻¹ (β ^ 2)
-    (skOverlapVariance% β h q) ((N : ℝ) + 1)
+    (skPairLimitVariance β q qhat) ((N : ℝ) + 1)
     (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)
   rw [hparts] at hlead
   set D : ℝ := ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) with hDdef
@@ -426,7 +430,7 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     have hKS : K S.card ≤ ∑ k ∈ range (p + 1), K k :=
       Finset.single_le_sum (f := K) (fun k _ => (hKpos k).le) (Finset.mem_range.2 (by omega))
     rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹ ^ (p - S.card))]
-    refine (mul_le_mul_of_nonneg_left (hKb β h q hx N P x y hxy hdisj S hSsub)
+    refine (mul_le_mul_of_nonneg_left (hKb β h q qhat hx hqhat N P x y hxy hdisj S hSsub)
       (by positivity)).trans ?_
     rw [Real.inv_pow_mul_div_rpow_half (by positivity) _ hmS]
     exact div_le_div_of_nonneg_right (mul_le_mul hKS

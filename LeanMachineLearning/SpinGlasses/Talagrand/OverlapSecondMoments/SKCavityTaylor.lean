@@ -179,8 +179,7 @@ decoupled endpoint (angle `π/2`) and `ν₀'(f)` the value there of the first d
 with the truncated overlap `R⁻`).  The constant is `4 n² (n+2)² β⁴ exp (4 (n+4)² β²)`. -/
 theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ}
-    (hpr : p.HolderConjugate r)
-    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) (hK : K = skCavityKernel% N β q) :
+    (hpr : p.HolderConjugate r) :
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
@@ -193,9 +192,9 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
           Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
@@ -216,8 +215,8 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-  have hKU (a b : Fin (N + 1) → ℤˣ) : K a b = -U a b := by
-    simp only [hK, U]
+  have hKU (a b : Fin (N + 1) → ℤˣ) : skCavityPathKernel N β q a b = -U a b := by
+    simp only [skCavityPathKernel_def, U]
     ring
   -- in the angle `s`, the first derivative of the cavity path is `sin s cos s · G s`
   have h2 := Real.abs_sub_sub_half_le_of_second_order
@@ -225,9 +224,10 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     fun s => exists_hasDerivAt_sk_cavity_angle_deriv_le N n β q h hq f hpr s U fun _ _ => rfl
   have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
       f (fun r => τ (some (some r))) *
-        ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (some (some p.1))) (τ (some (some p.2)))) -
-          (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
+        ((∑ p : Fin n × Fin n with p.1 < p.2,
+            skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+          (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+          (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none)) =
       -(1 / 2) * (f (fun r => τ (some (some r))) *
         (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
             U (τ (some (some p.1))) (τ (some (some p.2)))) -
@@ -247,8 +247,7 @@ the case `τ₂ = 1` of Eq. (1.216), which follows from the case `τ₂ > 1` by 
 `|R₁₂ - q| ≤ 2`. -/
 theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {A : ℝ}
-    (hA : ∀ σ, |f σ| ≤ A)
-    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) (hK : K = skCavityKernel% N β q) :
+    (hA : ∀ σ, |f σ| ≤ A) :
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
@@ -261,9 +260,9 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : �
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           f (fun r => τ (some (some r))) *
             ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+                skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, skCavityPathKernel N β q (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * skCavityPathKernel N β q (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
           Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
@@ -276,7 +275,7 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : �
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
   have hA0 : 0 ≤ A := (abs_nonneg _).trans (hA fun _ _ => 1)
   refine le_mul_of_forall_holderConjugate (m := 4) (by norm_num) fun p r hpr => ?_
-  refine (sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f hpr K hK).trans ?_
+  refine (sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f hpr).trans ?_
   rw [mul_assoc _ A]
   have hr := hpr.symm.pos
   have hT (σ : Fin 2 → Fin (N + 1) → ℤˣ) :

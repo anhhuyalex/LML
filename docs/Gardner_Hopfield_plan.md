@@ -442,6 +442,14 @@ under every Gaussian measure. The continuity of saddle points (`tendsto_and_tend
 separate from Tau Ceti's Γ-convergence: there the minimizers must stay in a compact set, and here
 quasiconvexity gives this.
 
+**Fourteenth search (round 55).** Five octo queries and a text search, on exponential tilts, polynomials
+under Gaussian measures, fourth moments of independent sums and restrictions of product measures. No
+exact duplicate. LML has three special cases of "a polynomial in the coordinates is in every `L^p` under
+a Gaussian measure"; one general lemma is planned. That exponential tilts preserve "`f` is a convex
+function of `g`" (`MeasureTheory.integral_tilted_mul_slope_le`) was not found elsewhere. It holds for every
+measure on the line and every strictly increasing `g`. The kernel `exp (x y)` is kept, although the
+argument works for kernels that are totally positive of order three, because no other kernel is used.
+
 ## Risks
 
 | Risk | Stage | What to do |

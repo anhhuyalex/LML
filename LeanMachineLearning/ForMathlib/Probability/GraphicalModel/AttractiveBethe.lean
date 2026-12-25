@@ -113,9 +113,8 @@ with spin `1`. -/
 omit [Fintype V] in
 private theorem sum_powerset_singleton_spin {M : Type*} [AddCommMonoid M] (i : V) (g : ℤˣ → M) :
     ∑ t ∈ ({i} : Finset V).powerset, g (if i ∈ t then 1 else -1) = ∑ s, g s := by
-  rw [← insert_empty_eq, sum_powerset_insert (notMem_empty i), powerset_empty, sum_singleton,
-    sum_singleton, sum_units_int, add_comm]
-  simp
+  rw [← insert_empty_eq, sum_powerset_insert (notMem_empty i), powerset_empty, sum_units_int]
+  simp [add_comm]
 
 omit [Fintype V] in
 private theorem sum_powerset_pair_spin {M : Type*} [AddCommMonoid M] {i j : V} (h : i ≠ j)
@@ -124,9 +123,12 @@ private theorem sum_powerset_pair_spin {M : Type*} [AddCommMonoid M] {i j : V} (
       ∑ s, ∑ s', g s s' := by
   have hsub {t : Finset V} (ht : t ∈ ({j} : Finset V).powerset) : i ∉ t := fun hi =>
     h (mem_singleton.1 (mem_powerset.1 ht hi))
-  rw [sum_powerset_insert (by simpa using h),
-    sum_congr rfl fun t ht => by rw [ite_eq_right (hsub ht)],
-    sum_powerset_singleton_spin j (g (-1)), add_comm, sum_units_int fun s => ∑ s', g s s']
+  have hneg : ∑ t ∈ ({j} : Finset V).powerset,
+      g (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1) = ∑ s', g (-1) s' :=
+    (sum_congr rfl fun t ht => by rw [ite_eq_right (hsub ht)]).trans
+      (sum_powerset_singleton_spin j (g (-1)))
+  rw [sum_powerset_insert (by simpa using h), hneg, add_comm,
+    sum_units_int fun s => ∑ s', g s s']
   refine congrArg (· + _) ?_
   rw [← sum_powerset_singleton_spin j (g 1)]
   refine sum_congr rfl fun t _ => ?_
@@ -154,8 +156,7 @@ omit [Fintype V] in
 private theorem sum_filter_mem_powerset_singleton_spin {M : Type*} [AddCommMonoid M] (v : V)
     (g : ℤˣ → M) :
     ∑ t ∈ ({v} : Finset V).powerset with v ∈ t, g (if v ∈ t then 1 else -1) = g 1 := by
-  rw [← insert_empty_eq, sum_filter, sum_powerset_insert (notMem_empty v), powerset_empty,
-    sum_singleton, sum_singleton]
+  rw [← insert_empty_eq, sum_filter, sum_powerset_insert (notMem_empty v), powerset_empty]
   simp
 
 omit [Fintype V] in
@@ -249,8 +250,7 @@ private theorem sum_edge_factor_terms (Ψ p : V → V → ℤˣ → ℤˣ → �
     exact sum_congr rfl fun s _ => sum_congr rfl fun t _ => by rw [hps i k, hΨs i k]
   have hsum := G.sum_sum_neighborFinset_sym2 (Sym2.lift ⟨D, hDs⟩)
   simp only [Sym2.lift_mk] at hsum
-  rw [hsum, nsmul_eq_mul, Nat.cast_two, mul_div_cancel_left₀ _ two_ne_zero,
-    ← sum_coe_sort G.edgeFinset]
+  rw [hsum, two_nsmul, add_self_div_two, ← sum_coe_sort G.edgeFinset]
   refine sum_congr rfl fun e _ => ?_
   obtain ⟨e, he⟩ := e
   induction e with
@@ -447,10 +447,13 @@ private theorem log_add_degree_sub_one_mul_log_belief
     mul_ne_zero (hc k hk).1 (hc k hk).2.1
   have hlog := congrArg (fun x : ℝ≥0∞ => log x.toReal) hprod
   simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_prod] at hlog
+  have hsum : log (∏ k ∈ G.neighborFinset i, (c i k).toReal * (η i k s).toReal) =
+      ∑ k ∈ G.neighborFinset i, (log (η i k s).toReal - log (z s(i, k)).toReal) +
+        G.degree i * log Z.toReal := by
+    rw [log_prod hcη, sum_congr rfl fun k hk => (hc k hk).2.2, sum_add_distrib]
+    simp
   rw [log_mul (pow_ne_zero _ hb') (ENNReal.toReal_pos (hψ0 i s).1 (hψ0 i s).2).ne',
-    log_mul (prod_ne_zero_iff.2 hcη) hb', log_pow, log_prod hcη,
-    sum_congr rfl fun k hk => (hc k hk).2.2, sum_add_distrib, sum_const,
-    card_neighborFinset_eq_degree, nsmul_eq_mul] at hlog
+    log_mul (prod_ne_zero_iff.2 hcη) hb', log_pow, hsum] at hlog
   rw [ENNReal.toReal_div, log_div hb' hZ']
   linear_combination hlog
 
@@ -466,11 +469,11 @@ private theorem prod_le_ofReal_mul_prod_of_sum_log_le {Z : V → ℝ≥0∞} {z 
   have hzr : ∀ e ∈ G.edgeFinset, 0 < (z e).toReal := fun e he =>
     ENNReal.toReal_pos (hz e he).1 (hz e he).2
   have hsum : (∑ i, ∑ k ∈ G.neighborFinset i, log (z s(i, k)).toReal) / 2 =
-      ∑ e ∈ G.edgeFinset, log (z e).toReal := by
-    rw [G.sum_sum_neighborFinset_sym2 fun e => log (z e).toReal, nsmul_eq_mul, Nat.cast_two,
-      mul_div_cancel_left₀ _ two_ne_zero]
-  rw [hsum, ← log_prod fun i _ => (hZr i).ne', ← log_prod fun e he => (hzr e he).ne',
-    sub_le_iff_le_add, ← log_mul hS.ne' (prod_pos hzr).ne'] at h
+      log (∏ e ∈ G.edgeFinset, (z e).toReal) := by
+    rw [G.sum_sum_neighborFinset_sym2 fun e => log (z e).toReal, two_nsmul, add_self_div_two,
+      log_prod fun e he => (hzr e he).ne']
+  rw [hsum, ← log_prod fun i _ => (hZr i).ne', sub_le_iff_le_add,
+    ← log_mul hS.ne' (prod_pos hzr).ne'] at h
   have hreal := (log_le_log_iff (prod_pos fun i _ => hZr i) (mul_pos hS (prod_pos hzr))).1 h
   have h' := ENNReal.ofReal_le_ofReal hreal
   rwa [ENNReal.ofReal_mul hS.le, ENNReal.ofReal_prod_of_nonneg fun i _ => (hZr i).le,

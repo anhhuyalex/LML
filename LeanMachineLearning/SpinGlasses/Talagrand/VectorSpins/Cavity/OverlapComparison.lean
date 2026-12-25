@@ -86,7 +86,7 @@ theorem skVectorCavityAverage_two_le_exp_mul_endpoint {d N : ℕ} {Ω : Type*} [
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q : Fin d → Fin d → ℝ) (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
@@ -96,6 +96,7 @@ theorem skVectorCavityAverage_two_le_exp_mul_endpoint {d N : ℕ} {Ω : Type*} [
       Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ : Option (Option (Fin 2)) →
           Fin (N + 1) → α => F fun c => σ (some (some c))) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   refine (skVectorCavityAverage_le_exp_mul_endpoint μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hFb hF0
     hn ht0
     ht1).trans ?_
@@ -147,7 +148,7 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q : Fin d → Fin d → ℝ) (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (F W : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) (hW : Measurable W)
@@ -167,6 +168,7 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
           Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ => ∑ u, ∑ v,
             (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2)))) (σ (some (some (1 : Fin 2))))
               u v - q u v) ^ 2))) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   set φ : ℝ → ℝ := fun s => ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : Fin 2 =>
       (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
         (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P with hφ

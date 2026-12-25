@@ -584,17 +584,14 @@ theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
 
 /-- First-order two-point function with a quadratic right-hand remainder.
 
-The hypotheses state the exact second-moment integrability needed for the observable `z_i z_j`;
-normalizability is automatic for a nonnegative coupling.
+Normalizability is automatic for a nonnegative coupling, and the second moments that the remainder
+needs are finite because the potential is a polynomial.
 
 Informal proof: apply `integral_deform_sub_linear_isBigO` to `O(z)=z_i z_j`.  Substitute
 `integral_coord_mul_potential` and `integral_potential`; the disconnected `K i j` term cancels in
 the covariance, leaving the twelve-element pairing orbit and hence the coefficient `1 / 2`. -/
 theorem twoPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) (i j : ι)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
-    (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z i * z j))
-      (multivariateGaussian 0 K)) :
+    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) (i j : ι) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ (∫ z, z i * z j ∂deform (multivariateGaussian 0 K) A.potential ε) -
         (K i j - (ε / 2) * A.twoPointContraction K i j))
@@ -609,15 +606,15 @@ theorem twoPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
       integral_mul_eval_multivariateGaussian hK]
     ring
   refine (integral_deform_sub_linear_isBigO (O := fun z : EuclideanSpace ℝ ι ↦ z i * z j) hA
-    A.continuous_potential.aestronglyMeasurable hO hV2 hV2O).congr_left fun ε ↦ ?_
+    A.continuous_potential.aestronglyMeasurable hO (A.integrable_potential_sq K)
+    (A.integrable_potential_sq_mul_mul K i j)).congr_left fun ε ↦ ?_
   rw [hcov, integral_mul_eval_multivariateGaussian hK, smul_eq_mul]
   ring
 
 /-- First-order connected four-point function with a quadratic right-hand remainder.
 
 Nonnegativity of the coupling makes every right-hand deformation a probability measure.  The
-hypotheses `hV2`, `hV2two`, and `hV2four` explicitly state the second-moment bounds needed for the
-partition, all two-point subtractions, and the four-point observable.
+second moments that the remainder needs are finite because the potential is a polynomial.
 
 Informal proof: expand the centered fourth cumulant with the generic low-order theorem, apply the
 quadratic response theorem to the four-point and each two-point observable, and rewrite all Gaussian
@@ -626,14 +623,7 @@ finite-sum equivalences.  The remaining orbit bijects the four external legs wit
 legs; its cardinality is `4!`, cancelling the potential's symmetry factor. -/
 theorem fourthCumulant_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
-    (index : Fin 4 → ι)
-    (hV2two : ∀ r s : Fin 4,
-      Integrable (fun z ↦ A.potential z ^ 2 * (z (index r) * z (index s)))
-        (multivariateGaussian 0 K))
-    (hV2four : Integrable
-      (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
-      (multivariateGaussian 0 K)) :
+    (index : Fin 4 → ι) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
         (fun r : Fin 4 ↦ fun z ↦ z (index r)) + ε * A.fourPointContraction K index)
@@ -644,14 +634,14 @@ theorem fourthCumulant_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     integrable_finset_prod_gaussian_coordinate (μ := multivariateGaussian 0 K) (s := Finset.univ)
       (coord := index)
   have hfour := integral_deform_sub_linear_isBigO hA A.continuous_potential.aestronglyMeasurable
-    hO hV2 hV2four
+    hO (A.integrable_potential_sq K) (A.integrable_potential_sq_mul_coordinateMonomial K index)
   have hpair (r s : Fin 4) : Asymptotics.IsBigO (𝓝[Set.Ici 0] 0)
       (fun ε ↦ (∫ z, z (index r) * z (index s)
           ∂deform (multivariateGaussian 0 K) A.potential ε) -
         (K (index r) (index s) +
           ε * (-(1 / 2 : ℝ) * A.twoPointContraction K (index r) (index s))))
       (fun ε : ℝ ↦ ε ^ 2) :=
-    (A.twoPoint_isBigO K hK hA (index r) (index s) hV2 (hV2two r s)).congr_left fun ε ↦ by ring
+    (A.twoPoint_isBigO K hK hA (index r) (index s)).congr_left fun ε ↦ by ring
   refine (((hfour.sub (mul_sub_linear_isBigO hl (hpair 0 1) (hpair 2 3))).sub
     (mul_sub_linear_isBigO hl (hpair 0 2) (hpair 1 3))).sub
     (mul_sub_linear_isBigO hl (hpair 0 3) (hpair 1 2))).congr_left fun ε ↦ ?_
@@ -690,9 +680,7 @@ theorem fullFourPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
             twoPoint(A, K, ε, index 1, index 2) -
           ε * A.fourPointContraction K index))
       (fun ε : ℝ ↦ ε ^ 2) := by
-  have hconnected := A.fourthCumulant_isBigO K hK hA (A.integrable_potential_sq K) index
-    (fun r s ↦ A.integrable_potential_sq_mul_mul K (index r) (index s))
-    (A.integrable_potential_sq_mul_coordinateMonomial K index)
+  have hconnected := A.fourthCumulant_isBigO K hK hA index
   refine hconnected.congr_left ?_
   intro ε
   have hcenter : ∀ r : Fin 4,
@@ -721,8 +709,7 @@ theorem oneDimensional_selfInteraction_isBigO
       (fun ε ↦ ∫ z, z 0 * z 0 ∂deform (multivariateGaussian 0 K) A.potential ε -
         (K 0 0 - (ε / 2) * A.twoPointContraction K 0 0))
       (fun ε : ℝ ↦ ε ^ 2) :=
-  A.twoPoint_isBigO K hK hA 0 0 (A.integrable_potential_sq K)
-    (A.integrable_potential_sq_mul_mul K 0 0)
+  A.twoPoint_isBigO K hK hA 0 0
 
 end EvenCoupling
 

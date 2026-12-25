@@ -82,6 +82,14 @@ theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
     (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le ψ z x fun t => hu t x))
 
+/-- The difference of two values of `U`, for any two maps `θ₁`, `θ₂` and any two tilts, is `α` times
+the difference of the two-stage averages. -/
+theorem abs_tiltedFieldOperator_sub_eq (hα : 0 ≤ α) (θ₁ θ₂ : Z × Ξ → T) (ψ₁ ψ₂ : T → ℝ) (x : T) :
+    |tiltedFieldOperator μ ν θ₁ α u ψ₁ x - tiltedFieldOperator μ ν θ₂ α u ψ₂ x| =
+      α * |(∫ z, ∫ ξ, u (θ₁ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₁ (θ₁ (z, ξ))) ∂μ) -
+        ∫ z, ∫ ξ, u (θ₂ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₂ (θ₂ (z, ξ))) ∂μ| := by
+  simp only [tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
+
 /-- Changing the constraint density while keeping the tilt fixed changes the operator by at
 most the density difference times the kernel bound. -/
 theorem abs_tiltedFieldOperator_sub_density_le [IsProbabilityMeasure μ]
@@ -111,8 +119,7 @@ theorem integral_integral_sub_tiltedFieldOperator_eq_zero [IsProbabilityMeasure 
     ∫ z, ∫ ξ, (α * u (θ (z, ξ)) x - tiltedFieldOperator μ ν θ α u ψ x)
       ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ = 0 := by
   let a (z : Z) := ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))
-  let U := tiltedFieldOperator μ ν θ α u ψ x
-  have hinner (z : Z) :
+  have hinner (z : Z) (U : ℝ) :
       (∫ ξ, (α * u (θ (z, ξ)) x - U) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) = α * a z - U := by
     have ht : Measurable fun ξ => θ (z, ξ) := hθ.comp (measurable_const.prodMk measurable_id)
     have : IsProbabilityMeasure (ν.tilted fun ξ => ψ (θ (z, ξ))) :=
@@ -120,15 +127,12 @@ theorem integral_integral_sub_tiltedFieldOperator_eq_zero [IsProbabilityMeasure 
         (ae_of_all ν fun ξ => hψB (θ (z, ξ)))
     have hi : Integrable (fun ξ => u (θ (z, ξ)) x) (ν.tilted fun ξ => ψ (θ (z, ξ))) :=
       integrable_of_measurable_bound (hum.comp ht) fun ξ => hu (θ (z, ξ))
-    rw [integral_sub (hi.const_mul α)
-      (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ (hi.const_mul α), integral_const_mul]
   have ha : Integrable a μ := integrable_of_measurable_bound
     (measurable_integral_tilted_dep (hψ.comp hθ) (hum.comp hθ)) fun z =>
       abs_integral_tilted_kernel_le ψ z x hu
-  change (∫ z, ∫ ξ, (α * u (θ (z, ξ)) x - U) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ) = 0
   simp_rw [hinner]
-  rw [integral_sub (ha.const_mul α) (integrable_const _), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _ (ha.const_mul α), integral_const_mul]
   exact sub_self _
 
 /-- **Perturbation of `U`.**  If `|ψ₁ - ψ₂| ≤ δ` then
@@ -139,7 +143,7 @@ theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityM
     {δ : ℝ} (hψ : ∀ t, |ψ₁ t - ψ₂ t| ≤ δ) (x : T) :
     |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤
       α * (D * (Real.exp (2 * δ) - 1)) := by
-  rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
+  rw [abs_tiltedFieldOperator_sub_eq hα]
   exact mul_le_mul_of_nonneg_left (abs_integral_integral_tilted_sub_le (hψ₁.comp hθ)
     (hψ₂.comp hθ) ((hum x).comp hθ) (fun z ξ => hψ₂B _) (fun z ξ => hψ _)
     (fun z ξ => hu _ x)) hα

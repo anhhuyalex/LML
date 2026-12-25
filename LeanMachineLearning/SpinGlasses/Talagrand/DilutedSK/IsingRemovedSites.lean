@@ -57,9 +57,11 @@ theorem integral_units_mul_marginalDensity_cavityDensity (hθ : ∀ t x, |θ t x
     (t : {I : Finset ι // I.card = p} → ℕ → T) (μ : Measure ({j // j ∉ A} → ℤˣ))
     [IsProbabilityMeasure μ] (ℓ : {j // ¬ j ∉ A}) :
     ∫ s : ℤˣ, ((s : ℤ) : ℝ) * marginalDensity η₀ (cavityDensity p θ A η₀ r t μ) ℓ s ∂η₀ =
-      cavityRatio p θ A (not_not.1 ℓ.property) r t μ :=
-  (integral_mul_marginalDensity (integrable_cavityDensity (fun _ => measurable_of_finite _) hθ A
-    η₀ r t μ) (measurable_of_finite _) (M := 1) (fun _ => Int.abs_units_cast_le_one _) ℓ).trans
+      cavityRatio p θ A (not_not.1 ℓ.property) r t μ := by
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
+  exact (integral_mul_marginalDensity (integrable_cavityDensity (fun _ => measurable_of_finite _)
+    hθ' A η₀ r t μ) (measurable_of_finite _) (M := 1)
+    (fun _ => Int.abs_units_cast_le_one _) ℓ).trans
     (cavityRatio_eq_integral_mul_cavityDensity p hθ A _ r t μ).symm
 
 /-- The density of the mean `x` clamped to `[-1, 1]` is a probability density. -/

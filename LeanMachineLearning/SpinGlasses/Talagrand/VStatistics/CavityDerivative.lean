@@ -143,7 +143,7 @@ theorem abs_smartPathField_le (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartP
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun i _ => ?_)) (by positivity)
     rw [abs_mul, abs_unit_intCast, mul_one]
-  · rw [abs_mul, abs_mul, abs_unit_intCast, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
+  · simp only [abs_mul, abs_unit_intCast, mul_one, abs_of_nonneg (Real.sqrt_nonneg _), le_refl]
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- **Envelope of one field speed:** a disorder part plus an auxiliary part. -/

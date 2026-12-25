@@ -115,7 +115,6 @@ theorem ProductAssumptions.of_averages (Qb : Measure ℝ) (Q : Measure W) (f : W
       (fun z : ℝ × (Fin p → W) => log (1 + z.1 * ∏ j, f (z.2 j) (s j)))
       (Qb.prod (Measure.pi fun _ : Fin p => Q))) :
     ProductAssumptions Qb Q f (fun w => ∑ s, ν w s * f w s) j₀ F := by
-  classical
   set Pz := Qb.prod (Measure.pi fun _ : Fin p => Q) with hPz
   have hmm : Measurable fun w => ∑ s, ν w s * f w s :=
     Finset.measurable_sum _ fun s _ => (hνm s).mul (hfm s)

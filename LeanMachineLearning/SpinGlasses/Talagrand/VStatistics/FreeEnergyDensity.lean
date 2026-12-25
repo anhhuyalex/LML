@@ -92,18 +92,16 @@ theorem abs_sub_Wfun_sub_mul_le (hu : ∀ t x, |u t x| ≤ D)
     (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) {A α β : ℝ}
     (hAD : 4 * Real.exp 4 * A * D ≤ 1) (hα : 0 ≤ α) (hαβ : α ≤ β) (hβ : β ≤ A) (q : ℝ) :
     |Wfun[u, β, q] - Wfun[u, α, q] - (β - α) * Epress[u, α, q]| ≤ 2 * D * (β - α) ^ 2 := by
-  let L (x : ℝ) := Epress[u, x, q]
-  have hc : ContinuousOn L (Icc 0 A) := continuousOn_log_fieldFixedPoint_partition hu hum huc hAD q
-  have hi₀ : IntervalIntegrable L volume 0 α :=
-    (hc.mono (Icc_subset_Icc_right (hαβ.trans hβ))).intervalIntegrable_of_Icc hα
-  have hi₁ : IntervalIntegrable L volume α β :=
-    (hc.mono (Icc_subset_Icc hα hβ)).intervalIntegrable_of_Icc hαβ
-  have Δ : (∫ x in (0 : ℝ)..β, L x) - (∫ x in (0 : ℝ)..α, L x) = ∫ x in α..β, L x := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals hi₀ hi₁, add_sub_cancel_left]
-  change |((∫ x in (0 : ℝ)..β, L x) - ∫ x in (0 : ℝ)..α, L x) -
-    (β - α) * L α| ≤ _
-  rw [Δ, ← smul_eq_mul, ← intervalIntegral.integral_const, ← intervalIntegral.integral_sub hi₁
-    intervalIntegrable_const, ← Real.norm_eq_abs]
+  have hc := continuousOn_log_fieldFixedPoint_partition hu hum huc hAD q
+  have hi₀ := (hc.mono (Icc_subset_Icc_right (hαβ.trans hβ))).intervalIntegrable_of_Icc
+    (μ := volume) hα
+  have hi₁ := (hc.mono (Icc_subset_Icc hα hβ)).intervalIntegrable_of_Icc (μ := volume) hαβ
+  have hdiff : Wfun[u, β, q] - Wfun[u, α, q] - (β - α) * Epress[u, α, q] =
+      ∫ x in α..β, (Epress[u, x, q] - Epress[u, α, q]) := by
+    rw [intervalIntegral.integral_sub hi₁ intervalIntegrable_const, intervalIntegral.integral_const,
+      smul_eq_mul]
+    linear_combination -intervalIntegral.integral_add_adjacent_intervals hi₀ hi₁
+  rw [hdiff, ← Real.norm_eq_abs]
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   have hsmall {x : ℝ} (hx : x ≤ A) : 4 * Real.exp 4 * x * D ≤ 1 :=
     (show 4 * Real.exp 4 * x * D ≤ 4 * Real.exp 4 * A * D by gcongr).trans hAD

@@ -275,8 +275,8 @@ private theorem integral_mills_affine_le {C a : ℝ} (hC : ∀ v, mills v ≤ C 
     have h1 := abs_add_le a (-Real.sqrt x * z)
     rw [abs_mul, abs_neg, abs_of_nonneg ha, abs_of_nonneg (Real.sqrt_nonneg x)] at h1
     linarith only [h1]
-  · rw [integral_add (integrable_const _) (hzi.const_mul _), integral_const_mul, integral_const,
-      probReal_univ, one_smul]
+  · simp only [integral_add (integrable_const _) (hzi.const_mul _), integral_const_mul,
+      integral_const, probReal_univ, one_smul]
 
 /-- The positive solution of `α 𝔼 A² = x` increases with the load. -/
 private theorem le_of_mul_integral_sq_eq {α β τ ρ x y : ℝ} (hα : 0 < α) (hτ : 0 ≤ τ) (hρ : 0 < ρ)

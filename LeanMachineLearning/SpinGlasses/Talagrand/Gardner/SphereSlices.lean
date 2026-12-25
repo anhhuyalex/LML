@@ -55,14 +55,11 @@ theorem volume_constraints_shell_eq_lintegral {e : E} (he : ‖e‖ = 1) (c : ι
     ← lintegral_indicator hJ]
   refine lintegral_congr fun x => ?_
   have hin (y : (ℝ ∙ e)ᗮ) : ⟪e, x • e + (y : E)⟫ = x := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he,
+    simp [inner_add_right, real_inner_smul_right, he,
       Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property]
-    ring
   have hno (y : (ℝ ∙ e)ᗮ) : ‖x • e + (y : E)‖ ^ 2 = x ^ 2 + ‖y‖ ^ 2 := by
-    rw [norm_add_sq_real, real_inner_smul_left,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property, norm_smul, he, mul_one,
-      Real.norm_eq_abs, sq_abs, Submodule.norm_coe]
-    ring
+    simp [norm_add_sq_real, real_inner_smul_left, norm_smul, he,
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property]
   by_cases hx : x ∈ J
   · rw [indicator_of_mem hx]
     congr 1

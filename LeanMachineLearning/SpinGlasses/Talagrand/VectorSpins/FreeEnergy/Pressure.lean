@@ -60,11 +60,12 @@ theorem measurable_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
 theorem skVectorGaussianFreeEnergy_eq_canonical {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (ρ q : Fin d → Fin d → ℝ) {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : Fin d → Ω → ℝ} (hX : HasGaussianLaw (fun ω u => X u ω) P)
+    {X : Fin d → Ω → ℝ} (hX : HasGaussianLaw (fun ω u => X u ω) P)
     (hXm : ∀ u, Measurable (X u)) (hX0 : ∀ u, ∫ ω, X u ω ∂P = 0)
     (hXc : ∀ u v, ∫ ω, X u ω * X v ω ∂P = q u v) (β : ℝ) :
     skVectorGaussianFreeEnergy μ ξ ρ q P X β =
       skVectorGaussianFreeEnergy μ ξ ρ q (skVectorGaussianLaw 1 q) (fun u y => y u) β := by
+  have := hX.isProbabilityMeasure
   have hlaw : P.map (fun ω u => X u ω) = skVectorGaussianLaw 1 q :=
     map_eq_skVectorGaussianLaw 1 q hX hX0 (fun u v => by simpa using hXc u v)
   have hXv : Measurable fun ω u => X u ω := measurable_pi_iff.2 hXm
@@ -208,9 +209,8 @@ theorem integral_skVectorGaussianPairField_combination {d : ℕ} (q' q : Fin d �
   have hint : ∀ k : Fin d ⊕ Fin d, Integrable (skVectorGaussianPairField k)
     (skVectorGaussianPairLaw 1 q' q) :=
     fun k => (hZ.eval k).integrable
-  rw [integral_add ((hint _).const_mul c₁) ((hint _).const_mul c₀), integral_const_mul,
-    integral_const_mul, integral_skVectorGaussianPairField, integral_skVectorGaussianPairField]
-  simp
+  rw [integral_add ((hint _).const_mul c₁) ((hint _).const_mul c₀)]
+  simp only [integral_const_mul, integral_skVectorGaussianPairField, mul_zero, add_zero]
 
 /-- Covariance of the combination `c₁ Z¹ + c₀ Z²` of the two independent fields. -/
 theorem integral_skVectorGaussianPairField_combination_mul {d : ℕ} (q' q : Fin d → Fin d → ℝ)

@@ -11,14 +11,19 @@ public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 /-!
 # The four-point vertex and the nearly-Gaussian action match
 
-This file formalizes `docs/Renormalization.md`'s `eq:vertex-in-terms-of-metric-fluctuation` (the
-four-point vertex, as the variance of the metric fluctuation) and
-`eq:second-layer-quadratic-coupling`/`eq:second-layer-quartic-coupling` (the identification of a
-layer's marginal law with the law of an `EvenAction` of half-degree two). Both the vertex and the
-matching theorem are built directly on top of the *already proved*
-`Renormalization.jointCumulant` and `Renormalization.EvenCoupling` machinery in
-`Cumulant.lean`/`Quartic.lean`: no Wick-pairing enumeration or quartic-response calculation is
-redone here.
+The equation numbers refer to Roberts--Yaida, arXiv 2106.10165v2.
+
+* `RGFlow.fourPointVertex`: the width times the covariance of two entries of the stochastic metric.
+* `RGFlow.integral_mul_nextLayerLaw`: the two-point correlator of one output neuron is the mean
+  metric, (4.73) for equal neurons.
+* `RGFlow.jointCumulant_four_nextLayerLaw`: the connected four-point correlator of one output neuron
+  is the sum of the vertex over the three pairings of the samples, divided by the width, (4.77) for
+  equal neurons.
+* `RGFlow.QuarticCouplingOfLayer`: the even coupling with these correlators as coefficients, and the
+  response formulas of `Quartic.lean` for the Gaussian law that is deformed by it.
+
+The two correlator formulas are exact at every width. The response formulas are about a deformed
+Gaussian law and do not describe the law of the layer.
 
 See `LML/blueprint/src/chapters/renormalization.tex`, Chapter "RG flow of preactivations",
 Section "The four-point vertex and the nearly-Gaussian action match".
@@ -53,107 +58,272 @@ def fourPointVertex (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperpa
     ![fun z => stochasticMetric p σ z a₁ a₂, fun z => stochasticMetric p σ z a₃ a₄]
 
 omit [Fintype A] [DecidableEq A] in
-/-- The four-point vertex is manifestly symmetric under swapping the first pair, the second pair,
-or the two pairs as a whole (the eight-element dihedral symmetry visible from its definition).
-Full symmetry under all of `Equiv.Perm (Fin 4)` — needed to package it as a
-`Renormalization.EvenCoupling` — is the strictly stronger content of
-`fourPointVertex_coeff_perm` below, and is not definitional. -/
+/-- The four-point vertex is symmetric in its first pair of samples. -/
 theorem fourPointVertex_swap_left (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
     (σ : ℝ → ℝ) (a₁ a₂ a₃ a₄ : A) :
     fourPointVertex ν n p σ a₂ a₁ a₃ a₄ = fourPointVertex ν n p σ a₁ a₂ a₃ a₄ := by
   simp [fourPointVertex, mul_comm]
 
 omit [Fintype A] [DecidableEq A] in
-/-- **The four-point vertex is fully permutation-symmetric in its four sample legs.**
+/-- The four-point vertex is symmetric in its second pair of samples. -/
+theorem fourPointVertex_swap_right (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
+    (σ : ℝ → ℝ) (a₁ a₂ a₃ a₄ : A) :
+    fourPointVertex ν n p σ a₁ a₂ a₄ a₃ = fourPointVertex ν n p σ a₁ a₂ a₃ a₄ := by
+  simp [fourPointVertex, mul_comm]
 
-This is the genuinely new nonnegativity/symmetry fact the chapter needs: the vertex, defined via
-the covariance of *two paired* metric entries, agrees with the fully symmetric connected
-four-point function of the four separate legs `z_{a₁}, z_{a₂}, z_{a₃}, z_{a₄}` (any of the three
-ways of pairing four legs into two gives the same connected correlator, once expanded through the
-moment-cumulant relation). Consequently `fourPointVertex` is invariant under every permutation of
-`(a₁, a₂, a₃, a₄)`, not just the eight-element dihedral subgroup visible from
-`fourPointVertex_swap_left`.
+omit [Fintype A] [DecidableEq A] in
+/-- The four-point vertex is symmetric under the exchange of its two pairs of samples. -/
+theorem fourPointVertex_swap_pairs (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
+    (σ : ℝ → ℝ) (a₁ a₂ a₃ a₄ : A) :
+    fourPointVertex ν n p σ a₃ a₄ a₁ a₂ = fourPointVertex ν n p σ a₁ a₂ a₃ a₄ := by
+  simp [fourPointVertex, jointCumulant_two, mul_comm]
 
-Informal proof: expand both sides via `eq:second-layer-metric-fluctuation-two-point-function`'s
-derivation, i.e. write `Cov[ΔG_{a₁a₂}, ΔG_{a₃a₄}]` as a sum over coincident/distinct-neuron terms
-(as in the source's `eq:activation-four-point-same-neurons` and
-`eq:activation-four-point-different-neurons`) and recognize the coincident-neuron term as exactly
-the connected four-point Gaussian bracket `⟨σ_{a₁}σ_{a₂}σ_{a₃}σ_{a₄}⟩_c`, which is symmetric in all
-four legs because Gaussian (and more generally joint) cumulants are symmetric in their arguments
-(`Renormalization.jointCumulant_perm`).
-Source: `eq:second-layer-metric-fluctuation-two-point-function` together with the general
-even-moment formula `eq:general-even-moment`. -/
-theorem fourPointVertex_perm (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ)
-    (e : Equiv.Perm (Fin 4)) (a : Fin 4 → A) :
-    fourPointVertex ν n p σ (a (e 0)) (a (e 1)) (a (e 2)) (a (e 3)) =
-      fourPointVertex ν n p σ (a 0) (a 1) (a 2) (a 3) := by
-  sorry
+/-- **The four-point vertex is not symmetric under all permutations of its samples.** For one
+neuron with the identity as activation, the weight variance `1` and no bias, let the batch of two
+samples be `(1, 0)` or `(0, 1)` with probability `1 / 2`. Then `V_(00)(11) = -1 / 4` and
+`V_(01)(01) = 0`. -/
+theorem exists_fourPointVertex_perm_ne :
+    ∃ (ν : Measure (Fin 2 → Unit → ℝ)) (p : InitHyperparams), IsProbabilityMeasure ν ∧
+      fourPointVertex ν 1 p id 0 0 1 1 ≠ fourPointVertex ν 1 p id 0 1 0 1 := by
+  let x : Fin 2 → Fin 2 → Unit → ℝ := fun k a _ => if a = k then 1 else 0
+  let ν : Measure (Fin 2 → Unit → ℝ) :=
+    (2⁻¹ : ℝ≥0∞) • Measure.dirac (x 0) + (2⁻¹ : ℝ≥0∞) • Measure.dirac (x 1)
+  have hν (f : (Fin 2 → Unit → ℝ) → ℝ) : ∫ z, f z ∂ν = 2⁻¹ * f (x 0) + 2⁻¹ * f (x 1) := by
+    rw [integral_add_measure ((integrable_dirac eNorm_lt_top).smul_measure (by simp))
+      ((integrable_dirac eNorm_lt_top).smul_measure (by simp))]
+    simp only [integral_smul_measure, integral_dirac]
+    simp
+  refine ⟨ν, ⟨0, 1⟩, ⟨by simp [ν, ENNReal.inv_two_add_inv_two]⟩, ?_⟩
+  simp [fourPointVertex, jointCumulant_two, hν, x, scaledWeightVariance]
 
-/-- Package `fourPointVertex / n` (the quartic coupling `v^{(ℓ+1)}` of
-`eq:four-point-match-general`, *not* the vertex `V^{(ℓ+1)}` itself) as a
-`Renormalization.EvenCoupling A 2`, using `fourPointVertex_perm` for the required total
-symmetry. -/
+omit [Fintype A] [DecidableEq A] in
+/-- An entry of the stochastic metric is at most the sum of the two diagonal entries. -/
+theorem abs_stochasticMetric_le (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) (a b : A) :
+    |stochasticMetric p σ z a b| ≤ stochasticMetric p σ z a a + stochasticMetric p σ z b b := by
+  have hc : (0 : ℝ) ≤ scaledWeightVariance p ι := NNReal.coe_nonneg _
+  have hb : (0 : ℝ) ≤ p.biasVariance := NNReal.coe_nonneg _
+  simp only [stochasticMetric_apply]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · have h : 0 ≤ ∑ i, (σ (z a i) * σ (z b i) + (σ (z a i) * σ (z a i) + σ (z b i) * σ (z b i))) :=
+      Finset.sum_nonneg fun i _ => by nlinarith [sq_nonneg (σ (z a i) + σ (z b i))]
+    simp only [Finset.sum_add_distrib] at h
+    nlinarith [mul_nonneg hc h]
+  · have h : 0 ≤ ∑ i, ((σ (z a i) * σ (z a i) + σ (z b i) * σ (z b i)) - σ (z a i) * σ (z b i)) :=
+      Finset.sum_nonneg fun i _ => by nlinarith [sq_nonneg (σ (z a i) - σ (z b i))]
+    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib] at h
+    nlinarith [mul_nonneg hc h]
+
+omit [Fintype A] [DecidableEq A] in
+/-- If two diagonal entries of the stochastic metric are square integrable, then so is the entry of
+the two samples. -/
+theorem memLp_two_stochasticMetric {ν : Measure (A → ι → ℝ)} {p : InitHyperparams} {σ : ℝ → ℝ}
+    (hσ : Measurable σ) {a b : A} (ha : MemLp (fun z => stochasticMetric p σ z a a) 2 ν)
+    (hb : MemLp (fun z => stochasticMetric p σ z b b) 2 ν) :
+    MemLp (fun z => stochasticMetric p σ z a b) 2 ν :=
+  (ha.add hb).mono (measurable_stochasticMetric p hσ).eval_matrix.aestronglyMeasurable
+    (ae_of_all _ fun z => (abs_stochasticMetric_le p σ z a b).trans (le_abs_self _))
+
+omit [Fintype A] [DecidableEq A] in
+/-- If two diagonal entries of the stochastic metric are square integrable, then so is the product
+of their square roots. -/
+theorem memLp_two_sqrt_stochasticMetric_mul {ν : Measure (A → ι → ℝ)} {p : InitHyperparams}
+    {σ : ℝ → ℝ} (hσ : Measurable σ) {a b : A}
+    (ha : MemLp (fun z => stochasticMetric p σ z a a) 2 ν)
+    (hb : MemLp (fun z => stochasticMetric p σ z b b) 2 ν) :
+    MemLp (fun z => √(stochasticMetric p σ z a a) * √(stochasticMetric p σ z b b)) 2 ν := by
+  refine (ha.add hb).mono ((measurable_stochasticMetric p hσ).eval_matrix.sqrt.mul
+    (measurable_stochasticMetric p hσ).eval_matrix.sqrt).aestronglyMeasurable
+    (ae_of_all _ fun z => ?_)
+  have h1 := (stochasticMetric_posSemidef p σ z).diag_nonneg (i := a)
+  have h2 := (stochasticMetric_posSemidef p σ z).diag_nonneg (i := b)
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine le_trans ?_ (le_abs_self _)
+  simp only [Pi.add_apply]
+  nlinarith [Real.sq_sqrt h1, Real.sq_sqrt h2,
+    sq_nonneg (√(stochasticMetric p σ z a a) - √(stochasticMetric p σ z b b))]
+
+omit [Fintype A] [DecidableEq A] in
+/-- The preactivations of one neuron of the next layer are centered. No integrability is needed,
+because the law of the neuron is symmetric. -/
+theorem integral_eval_nextLayerLaw_eq_zero (ν : Measure (A → ι → ℝ)) (p : InitHyperparams)
+    {σ : ℝ → ℝ} (hσ : Measurable σ) {κ : Type*} [Fintype κ] (j₀ : κ) (a : A) :
+    ∫ w, w.ofLp a ∂(nextLayerLaw ν p σ κ).map (fun w => w j₀) = 0 := by
+  -- it is enough to consider the batch of the sample `a` alone
+  have key (ν : Measure (Unit → ι → ℝ)) :
+      ∫ w, w.ofLp () ∂(nextLayerLaw ν p σ κ).map (fun w => w j₀) = 0 := by
+    rw [map_eval_nextLayerLaw ν p hσ]
+    have hN := measurable_multivariateGaussian_stochasticMetric (A := Unit) (ι := ι) p hσ
+    have : (ν.bind fun z => multivariateGaussian 0 (stochasticMetric p σ z)).IsNegInvariant := by
+      refine ⟨?_⟩
+      rw [Measure.neg, Measure.map_bind hN.aemeasurable measurable_neg.aemeasurable]
+      exact congrArg (Measure.bind ν) (funext fun z => Measure.map_neg_eq_self _)
+    exact integral_eq_zero_of_odd (ae_of_all _ fun w => by simp)
+  have h := key (ν.map fun z _ => z a)
+  rw [← map_reindex_map_eval_nextLayerLaw ν p hσ j₀ fun _ : Unit => a,
+    integral_map (measurable_toLp_reindex _).aemeasurable (by fun_prop)] at h
+  exact h
+
+omit [Fintype A] [DecidableEq A] in
+/-- **The two-point correlator of one output neuron is the mean metric**, exactly at every width.
+Source: Roberts--Yaida, arXiv 2106.10165v2, (4.73) for equal neurons. -/
+theorem integral_mul_nextLayerLaw (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) {σ : ℝ → ℝ}
+    (hσ : Measurable σ) {κ : Type*} [Fintype κ] (j₀ : κ) (a b : A)
+    (hint : Integrable
+      (fun z => √(stochasticMetric p σ z a a) * √(stochasticMetric p σ z b b)) ν) :
+    ∫ w, w.ofLp a * w.ofLp b ∂(nextLayerLaw ν p σ κ).map (fun w => w j₀) =
+      meanMetric ν p σ a b := by
+  have h := integral_coordinateMonomial_eq_wick_stochasticMetric ν p hσ j₀ ![a, b]
+    (by simpa [Fin.prod_univ_two] using hint)
+  have hw (z : A → ι → ℝ) := wick_pair (fun r q : Fin 2 =>
+    stochasticMetric p σ z (![a, b] r) (![a, b] q))
+    (fun r q => (stochasticMetric_posSemidef p σ z).isHermitian.apply _ _)
+    (show (0 : Fin 2) ≠ 1 by decide)
+  rw [show ({0, 1} : Finset (Fin 2)) = Finset.univ by decide] at hw
+  simp only [jointMoment_def, blockMoment_def, Fin.prod_univ_two, hw, Matrix.cons_val_zero,
+    Matrix.cons_val_one] at h
+  exact h
+
+omit [Fintype A] [DecidableEq A] in
+/-- **The connected four-point correlator of one output neuron**, exactly at every width: it is the
+sum of the vertex over the three ways to form two pairs of samples, divided by the width.
+
+Source: Roberts--Yaida, arXiv 2106.10165v2, (4.77) for four equal neurons. -/
+theorem jointCumulant_four_nextLayerLaw (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν]
+    {n : ℕ} (hn : n ≠ 0) (p : InitHyperparams) {σ : ℝ → ℝ} (hσ : Measurable σ) {κ : Type*}
+    [Fintype κ] (j₀ : κ) (index : Fin 4 → A)
+    (h2 : ∀ r, MemLp (fun z => stochasticMetric p σ z (index r) (index r)) 2 ν) :
+    jointCumulant ((nextLayerLaw ν p σ κ).map fun w => w j₀) (fun r w => w.ofLp (index r)) =
+      (fourPointVertex ν n p σ (index 0) (index 1) (index 2) (index 3) +
+        fourPointVertex ν n p σ (index 0) (index 2) (index 1) (index 3) +
+        fourPointVertex ν n p σ (index 0) (index 3) (index 1) (index 2)) / n := by
+  have hs (r q : Fin 4) := memLp_two_sqrt_stochasticMetric_mul hσ (h2 r) (h2 q)
+  have hG (r q : Fin 4) := memLp_two_stochasticMetric hσ (h2 r) (h2 q)
+  have hi (r q s t : Fin 4) : Integrable (fun z => stochasticMetric p σ z (index r) (index q) *
+      stochasticMetric p σ z (index s) (index t)) ν := (hG r q).integrable_mul (hG s t)
+  have h4 := integral_coordinateMonomial_eq_wick_stochasticMetric ν p hσ j₀ index
+    (((hs 0 1).integrable_mul (hs 2 3)).congr (ae_of_all _ fun z => by
+      simp only [Pi.mul_apply, Fin.prod_univ_four, mul_assoc]))
+  have hw (z : A → ι → ℝ) := wick_four (fun r q : Fin 4 =>
+    stochasticMetric p σ z (index r) (index q))
+    (fun r q => (stochasticMetric_posSemidef p σ z).isHermitian.apply _ _)
+    (show (0 : Fin 4) ≠ 1 by decide) (show (0 : Fin 4) ≠ 2 by decide)
+    (show (0 : Fin 4) ≠ 3 by decide) (show (1 : Fin 4) ≠ 2 by decide)
+    (show (1 : Fin 4) ≠ 3 by decide) (show (2 : Fin 4) ≠ 3 by decide)
+  rw [show ({0, 1, 2, 3} : Finset (Fin 4)) = Finset.univ by decide] at hw
+  simp only [jointMoment_def, blockMoment_def, Fin.prod_univ_four, hw] at h4
+  have h5 := integral_add ((hi 0 1 2 3).add (hi 0 2 1 3)) (hi 0 3 1 2)
+  simp only [Pi.add_apply] at h5
+  rw [integral_add (hi 0 1 2 3) (hi 0 2 1 3)] at h5
+  have hm (r q : Fin 4) := integral_mul_nextLayerLaw ν p hσ j₀ (index r) (index q)
+    ((hs r q).integrable one_le_two)
+  rw [jointCumulant_four_of_centered _ fun r =>
+    integral_eval_nextLayerLaw_eq_zero ν p hσ j₀ (index r), h4, h5]
+  simp only [hm, fourPointVertex, jointCumulant_two, meanMetric, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  field_simp
+  ring
+
+/-- **The quartic coupling of a layer.** Its coefficient is the vertex, summed over the three ways
+to form two pairs of four samples and divided by the width `n`. This is the connected four-point
+correlator of one output neuron, see `coeff_quarticCouplingOfLayer_eq_jointCumulant`. The
+sum over the pairings is needed: the vertex alone is not symmetric, see
+`exists_fourPointVertex_perm_ne`. -/
 def QuarticCouplingOfLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ) :
     EvenCoupling A 2 where
-  coeff q := fourPointVertex ν n p σ (q 0) (q 1) (q 2) (q 3) / n
+  coeff q := (fourPointVertex ν n p σ (q 0) (q 1) (q 2) (q 3) +
+    fourPointVertex ν n p σ (q 0) (q 2) (q 1) (q 3) +
+    fourPointVertex ν n p σ (q 0) (q 3) (q 1) (q 2)) / n
   coeff_perm e q := by
-    have h := fourPointVertex_perm ν n p σ e q
-    simp only [Function.comp_apply] at h ⊢
-    rw [h]
+    have h1 := fourPointVertex_swap_left ν n p σ
+    have h2 := fourPointVertex_swap_right ν n p σ
+    have h3 := fourPointVertex_swap_pairs ν n p σ
+    refine congrArg (· / (n : ℝ)) ?_
+    induction e using Equiv.Perm.swap_induction_on generalizing q with
+    | one => rfl
+    | swap_mul f x y _ ih =>
+      rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih]
+      fin_cases x <;> fin_cases y <;> simp [Equiv.swap_apply_def] <;> grind
 
-/-- **Second-layer marginal law matches an even action to relative order `1/n_ℓ`: two-point part.**
+omit [Fintype A] [DecidableEq A] in
+/-- The defining formula of the coefficients of `QuarticCouplingOfLayer`, for rewriting. -/
+theorem QuarticCouplingOfLayer_coeff (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
+    (σ : ℝ → ℝ) (q : Fin 4 → A) :
+    (QuarticCouplingOfLayer ν n p σ).coeff q =
+      (fourPointVertex ν n p σ (q 0) (q 1) (q 2) (q 3) +
+        fourPointVertex ν n p σ (q 0) (q 2) (q 1) (q 3) +
+        fourPointVertex ν n p σ (q 0) (q 3) (q 1) (q 2)) / n := rfl
 
-Provided the mean metric is positive semidefinite, the packaged quartic coupling is nonnegative
-(as a potential), and the layer's own integrability side conditions hold, the
-two-point function of the `QuarticCouplingOfLayer`-deformed Gaussian law matches the mean metric up
-to the displayed `O(ε²)` correction — this is *exactly*
-`Renormalization.EvenCoupling.twoPoint_isBigO`, instantiated at `K := meanMetric ν p σ` and
-`A := QuarticCouplingOfLayer ν n p σ`; no new Wick computation is needed.
+omit [Fintype A] [DecidableEq A] in
+/-- **The coupling is the connected four-point correlator of one output neuron.** -/
+theorem coeff_quarticCouplingOfLayer_eq_jointCumulant (ν : Measure (A → ι → ℝ))
+    [IsProbabilityMeasure ν] {n : ℕ} (hn : n ≠ 0) (p : InitHyperparams) {σ : ℝ → ℝ}
+    (hσ : Measurable σ) {κ : Type*} [Fintype κ] (j₀ : κ) (index : Fin 4 → A)
+    (h2 : ∀ r, MemLp (fun z => stochasticMetric p σ z (index r) (index r)) 2 ν) :
+    (QuarticCouplingOfLayer ν n p σ).coeff index =
+      jointCumulant ((nextLayerLaw ν p σ κ).map fun w => w j₀) (fun r w => w.ofLp (index r)) := by
+  rw [jointCumulant_four_nextLayerLaw ν hn p hσ j₀ index h2, QuarticCouplingOfLayer_coeff]
 
-Source: `eq:second-layer-quadratic-coupling`, general-layer restatement
-`eq:two-point-match-general`. -/
+omit [DecidableEq A] in
+/-- **The potential of the coupling of a layer** is `1 / (8 n)` times the contraction of the vertex
+itself, because the three pairings give the same sum. The factor `1 / 8` is the one of the source,
+Roberts--Yaida, arXiv 2106.10165v2, (4.44). -/
+theorem potential_quarticCouplingOfLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
+    (σ : ℝ → ℝ) (z : EuclideanSpace ℝ A) :
+    (QuarticCouplingOfLayer ν n p σ).potential z =
+      (∑ q : Fin 4 → A, fourPointVertex ν n p σ (q 0) (q 1) (q 2) (q 3) * ∏ r, z (q r)) /
+        (8 * n) := by
+  have h (e : Equiv.Perm (Fin 4)) : ∑ q : Fin 4 → A,
+      fourPointVertex ν n p σ (q (e 0)) (q (e 1)) (q (e 2)) (q (e 3)) * ∏ r, z (q r) =
+        ∑ q : Fin 4 → A, fourPointVertex ν n p σ (q 0) (q 1) (q 2) (q 3) * ∏ r, z (q r) :=
+    Fintype.sum_equiv (e.symm.arrowCongr (Equiv.refl A)) _ _ fun q => by
+      rw [← Equiv.prod_comp e fun r => z (q r)]
+      rfl
+  have h2 := h (Equiv.swap 1 2)
+  have h3 := h (Equiv.swap 1 2 * Equiv.swap 1 3)
+  simp only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, show Equiv.swap (1 : Fin 4) 2 0 = 0 by decide,
+    show Equiv.swap (1 : Fin 4) 2 3 = 3 by decide, show Equiv.swap (1 : Fin 4) 3 0 = 0 by decide,
+    show Equiv.swap (1 : Fin 4) 3 2 = 2 by decide] at h2 h3
+  simp only [EvenCoupling.potential_two, QuarticCouplingOfLayer_coeff, div_mul_eq_mul_div, add_mul,
+    ← Finset.sum_div, Finset.sum_add_distrib, h2, h3]
+  norm_num [Nat.factorial]
+  ring
+
+/-- **Response formula for the two-point function under the coupling of a layer.** The centered
+Gaussian law with the mean metric as covariance is deformed by the potential of
+`QuarticCouplingOfLayer`, with the factor `exp (-ε V)`. This is
+`Renormalization.EvenCoupling.twoPoint_isBigO` for this coupling.
+
+This is not the law of the layer. The action of the source, Roberts--Yaida, arXiv 2106.10165v2,
+(4.44), has the quartic term with a minus sign, and the indices of the vertex are raised by the
+inverse metric. The law of the layer has exactly the two-point function `meanMetric`, see
+`integral_mul_nextLayerLaw`. -/
 theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
-    (σ : ℝ → ℝ)
-    (hK : (meanMetric ν p σ).PosSemidef)
-    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z)
-    (hint2 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2)
-      (multivariateGaussian 0 (meanMetric ν p σ)))
-    (a₁ a₂ : A)
-    (hint4 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2 *
-      (z.ofLp a₁ * z.ofLp a₂)) (multivariateGaussian 0 (meanMetric ν p σ))) :
+    (σ : ℝ → ℝ) (hK : (meanMetric ν p σ).PosSemidef)
+    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z) (a₁ a₂ : A) :
     (fun ε => ∫ z, z.ofLp a₁ * z.ofLp a₂
         ∂deform (multivariateGaussian 0 (meanMetric ν p σ))
           (QuarticCouplingOfLayer ν n p σ).potential ε -
       (meanMetric ν p σ a₁ a₂ -
         ε / 2 * (QuarticCouplingOfLayer ν n p σ).twoPointContraction (meanMetric ν p σ) a₁ a₂)) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
-  EvenCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    hK hNonneg a₁ a₂ hint2 hint4
+  EvenCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ) hK hNonneg a₁ a₂
 
-/-- **Second-layer marginal law matches an even action to relative order `1/n_ℓ`: connected
-four-point part.** The connected four-point moment (joint cumulant) of the deformed law matches
-`-ε · (fourth-order contraction)` up to `O(ε²)`, again a direct instance of
-`Renormalization.EvenCoupling.fourthCumulant_isBigO`.
+/-- **Response formula for the connected four-point function under the coupling of a layer.** It is
+`Renormalization.EvenCoupling.fourthCumulant_isBigO` for the coupling `QuarticCouplingOfLayer`.
 
-Source: `eq:second-layer-quartic-coupling`, general-layer restatement
-`eq:four-point-match-general`. -/
+As in `twoPoint_ofLayer_isBigO`, the deformed Gaussian law is not the law of the layer: its
+connected four-point function starts with a minus sign, whereas the one of the layer is
+`+ (QuarticCouplingOfLayer ν n p σ).coeff`, see `coeff_quarticCouplingOfLayer_eq_jointCumulant`. -/
 theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
-    (σ : ℝ → ℝ)
-    (hK : (meanMetric ν p σ).PosSemidef)
-    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z)
-    (hint2 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2)
-      (multivariateGaussian 0 (meanMetric ν p σ)))
-    (index : Fin 4 → A)
-    (hint2' : ∀ r s, Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2 *
-      (z.ofLp (index r) * z.ofLp (index s))) (multivariateGaussian 0 (meanMetric ν p σ)))
-    (hint4 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2 *
-      coordinateMonomial index z) (multivariateGaussian 0 (meanMetric ν p σ))) :
+    (σ : ℝ → ℝ) (hK : (meanMetric ν p σ).PosSemidef)
+    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z) (index : Fin 4 → A) :
     (fun ε => (jointCumulant
           (deform (multivariateGaussian 0 (meanMetric ν p σ))
             (QuarticCouplingOfLayer ν n p σ).potential ε) fun r z => z.ofLp (index r)) +
         ε * (QuarticCouplingOfLayer ν n p σ).fourPointContraction (meanMetric ν p σ) index) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
-  EvenCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    hK hNonneg hint2 index hint2' hint4
+  EvenCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ) hK hNonneg
+    index
 
 end RGFlow

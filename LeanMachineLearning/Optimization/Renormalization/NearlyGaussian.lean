@@ -360,32 +360,6 @@ theorem jointMoment_coordinates_eq_zero_of_odd
   let : Fintype ι := Fintype.ofFinite ι
   jointMoment_eq_zero_of_odd ν (fun r z => by simp) (by simpa using hn)
 
-/-- An odd-cardinality finset has no partition all of whose blocks are even: the block cardinalities
-would sum to an even number, contradicting `P.sum_card_parts`. -/
-private lemma exists_odd_block_of_odd_card {α : Type*} [DecidableEq α]
-    {n : Finset α} (P : Finpartition n) (hn : Odd n.card) : ∃ B ∈ P.parts, Odd B.card := by
-  by_contra h
-  push Not at h
-  have hall_even : ∀ B ∈ P.parts, Even B.card := by
-    intro B hBmem
-    exact h B hBmem
-  have hsum_even : Even (∑ B ∈ P.parts, B.card) := by
-    refine ⟨∑ B ∈ P.parts, B.card / 2, ?_⟩
-    symm
-    calc
-      (∑ B ∈ P.parts, B.card / 2) + (∑ B ∈ P.parts, B.card / 2)
-          = ∑ B ∈ P.parts, (B.card / 2 + B.card / 2) := by
-            rw [Finset.sum_add_distrib]
-      _ = ∑ B ∈ P.parts, B.card := by
-            apply Finset.sum_congr rfl
-            intro B hBmem
-            rcases hall_even B hBmem with ⟨k, hk⟩
-            rw [hk]
-            omega
-  have hsum_odd : Odd (∑ B ∈ P.parts, B.card) := by
-    simpa [P.sum_card_parts] using hn
-  exact (Nat.not_even_iff_odd.mpr hsum_odd) hsum_even
-
 /-- A joint cumulant of an odd number of odd observables vanishes under a negation-invariant law.
 No moment hypothesis is needed.
 
@@ -396,18 +370,9 @@ theorem jointCumulant_eq_zero_of_odd {ι : Type*} [Fintype ι] [DecidableEq ι]
     {E : Type*} [MeasurableSpace E] [InvolutiveNeg E] [MeasurableNeg E]
     (ν : Measure E) [ν.IsNegInvariant] {X : ι → E → ℝ}
     (hX : ∀ i, Function.Odd (X i)) (hι : Odd (Fintype.card ι)) :
-    jointCumulant ν X = 0 := by
-  dsimp [jointCumulant, blockCumulant]
-  rw [Finpartition.cumulantTransform]
-  by_cases hempty : (Finset.univ : Finset ι) = ∅
-  · simp [hempty]
-  · rw [ite_eq_right hempty]
-    apply Finset.sum_eq_zero
-    intro P _
-    rcases exists_odd_block_of_odd_card P (by simpa using hι) with ⟨B, hBmem, hBodd⟩
-    rw [Finpartition.blockProduct,
-      Finset.prod_eq_zero hBmem (blockMoment_eq_zero_of_odd ν hX hBodd)]
-    simp
+    jointCumulant ν X = 0 :=
+  Finpartition.cumulantTransform_eq_zero_of_odd
+    (fun _ hB => blockMoment_eq_zero_of_odd ν hX hB) (by simpa using hι)
 
 /-- Every odd connected coordinate correlator vanishes under parity symmetry; no moment hypothesis
 is needed.
@@ -517,21 +482,83 @@ theorem jointMoment_six_eq_connected_decomposition
   (partitionTransform_cumulantTransform_univ (blockMoment μ X) (blockMoment_empty X)).symm.trans
     (sum_blockProduct_fin_six (blockCumulant μ X) hodd)
 
+/-- Every `(4,2)` partition of six positions consists of a block with two elements and of its
+complement. -/
+private lemma exists_parts_eq_pair_of_mem_fourTwoPartitions
+    {P : Finpartition (Finset.univ : Finset (Fin 6))} (hP : P ∈ fourTwoPartitions) :
+    ∃ B, B.card = 2 ∧ P.parts = {B, Finset.univ \ B} := by
+  rw [mem_fourTwoPartitions] at hP
+  obtain ⟨B, C, hBC, hparts⟩ := Finset.card_eq_two.1 hP.1
+  have hB : B ∈ P.parts := by simp [hparts]
+  have hC : C ∈ P.parts := by simp [hparts]
+  have hdisj : Disjoint B C := P.disjoint hB hC hBC
+  have hunion : B ∪ C = Finset.univ := by simp [← P.sup_parts, hparts]
+  have hsum := P.sum_card_parts
+  rw [hparts, Finset.sum_pair hBC, Finset.card_univ, Fintype.card_fin] at hsum
+  rcases hP.2 B hB with h | h
+  · exact ⟨B, h, by rw [hparts, ← hunion, Finset.union_sdiff_cancel_left hdisj]⟩
+  · refine ⟨C, by omega, ?_⟩
+    rw [hparts, ← hunion, Finset.union_sdiff_cancel_right hdisj, Finset.pair_comm]
+
+/-- **The sum over the `(4,2)` partitions** is the sum over the two-element blocks, each multiplied
+by the weight of its complement. -/
+theorem sum_fourTwoPartitions_blockProduct {R : Type*} [CommSemiring R]
+    (f : Finset (Fin 6) → R) :
+    ∑ P ∈ fourTwoPartitions, P.blockProduct f =
+      ∑ B ∈ Finset.univ.powersetCard 2, f B * f (Finset.univ \ B) := by
+  have hcompl {B : Finset (Fin 6)} (hB : B.card = 2) : (Finset.univ \ B).card = 4 := by
+    simp [Finset.card_sdiff, hB]
+  have hne {B : Finset (Fin 6)} (hB : B.card = 2) : B ≠ Finset.univ \ B := fun h => by
+    have := hcompl hB
+    rw [← h] at this
+    omega
+  symm
+  refine Finset.sum_bij (fun B hB => (Finpartition.indiscrete (a := Finset.univ \ B)
+    fun h => by simpa [h] using hcompl (Finset.mem_powersetCard.1 hB).2).extend (b := B)
+      (fun h => by simpa [h] using (Finset.mem_powersetCard.1 hB).2)
+      Finset.sdiff_disjoint (Finset.sdiff_union_of_subset (Finset.subset_univ B))) ?_ ?_ ?_ ?_
+  · intro B hB
+    have h2 := (Finset.mem_powersetCard.1 hB).2
+    simp [mem_fourTwoPartitions, Finset.card_pair (hne h2), h2, hcompl h2]
+  · intro B hB C hC h
+    have hBC : B ∈ ({C, Finset.univ \ C} : Finset (Finset (Fin 6))) := by
+      have := congrArg Finpartition.parts h
+      simp only [Finpartition.extend_parts, Finpartition.indiscrete_parts] at this
+      simp [← this]
+    rcases Finset.mem_insert.1 hBC with h | h
+    · exact h
+    · have := hcompl (Finset.mem_powersetCard.1 hC).2
+      rw [← Finset.mem_singleton.1 h, (Finset.mem_powersetCard.1 hB).2] at this
+      omega
+  · intro P hP
+    obtain ⟨B, hB, hparts⟩ := exists_parts_eq_pair_of_mem_fourTwoPartitions hP
+    refine ⟨B, Finset.mem_powersetCard.2 ⟨Finset.subset_univ B, hB⟩, Finpartition.ext ?_⟩
+    simp [hparts]
+  · intro B hB
+    rw [Finpartition.blockProduct_extend, Finpartition.blockProduct_def]
+    simp
+
+/-- If the moments of odd order vanish, then the cumulants of odd order vanish. -/
 private lemma blockCumulant_eq_zero_of_odd
     {Ω : Type uΩ} [MeasurableSpace Ω] (μ : Measure Ω)
     (X : Fin 6 → Ω → ℝ)
     (hodd : ∀ C : Finset (Fin 6), Odd C.card → blockMoment μ X C = 0)
     (B : Finset (Fin 6)) (hB : Odd B.card) :
-    blockCumulant μ X B = 0 := by
-  sorry
+    blockCumulant μ X B = 0 :=
+  Finpartition.cumulantTransform_eq_zero_of_odd hodd hB
 
+/-- If the first moments vanish, then the second cumulants are the second moments. -/
 private lemma blockCumulant_eq_blockMoment_of_card_two
     {Ω : Type uΩ} [MeasurableSpace Ω] (μ : Measure Ω)
     (X : Fin 6 → Ω → ℝ) (B : Finset (Fin 6)) (hB : B.card = 2)
     (hodd : ∀ C : Finset (Fin 6), Odd C.card → blockMoment μ X C = 0) :
     blockCumulant μ X B = blockMoment μ X B := by
-  sorry
+  obtain ⟨a, b, -, rfl⟩ := Finset.card_eq_two.1 hB
+  exact cumulantTransform_pair_of_singleton_vanish (fun i => hodd {i} (by simp)) a b
 
+/-- The `(4,2)` part of the sixth moment in terms of the moments. The fourth cumulant is the fourth
+moment minus a sum over three pairings, and in this way every pairing of the six positions is
+subtracted three times, once for each of its blocks. -/
 private lemma sum_fourTwoPartitions_blockCumulant_eq
     {Ω : Type uΩ} [MeasurableSpace Ω] (μ : Measure Ω)
     (X : Fin 6 → Ω → ℝ)
@@ -539,7 +566,17 @@ private lemma sum_fourTwoPartitions_blockCumulant_eq
     ∑ P ∈ fourTwoPartitions, P.blockProduct (blockCumulant μ X) =
       ∑ P ∈ fourTwoPartitions, P.blockProduct (blockMoment μ X) -
         3 * Finpartition.pairingSum (blockMoment μ X) Finset.univ := by
-  sorry
+  have h3 := Finpartition.sum_powersetCard_two_mul_pairingSum (blockMoment μ X)
+    (s := (Finset.univ : Finset (Fin 6))) (m := 3) (by simp)
+  rw [Nat.cast_ofNat] at h3
+  rw [sum_fourTwoPartitions_blockProduct, sum_fourTwoPartitions_blockProduct, ← h3,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun B hB => ?_
+  have h2 := (Finset.mem_powersetCard.1 hB).2
+  have h4 : blockCumulant μ X (Finset.univ \ B) = _ :=
+    Finpartition.cumulantTransform_of_card_eq_four (fun i => hodd {i} (by simp))
+      (by simp [Finset.card_sdiff, h2])
+  rw [blockCumulant_eq_blockMoment_of_card_two μ X B h2 hodd, h4, mul_sub]
 
 /-- Explicit sixth-cumulant formula for a parity-symmetric law.
 
@@ -583,8 +620,7 @@ theorem card_pairing_fin_six :
   norm_num
 
 -- `card_fourTwoPartition_fin_six` (there are fifteen `(4,2)` partitions of six labelled
--- positions) has moved to `SixPointCounting.lean`: its `native_decide` proof is expensive to
--- compile, and nothing here depends on it, so it's kept out of this file's build.
+-- positions) is in `SixPointCounting.lean`; nothing here depends on it.
 
 /-! ## Gaussian diagonalization and interaction versus independence -/
 
@@ -739,9 +775,7 @@ theorem EvenCoupling.eventually_not_indepFun_of_fourPointContraction_ne_zero
   set c : ℝ := A.fourPointContraction K index with hc_def
   set f : ℝ → ℝ := fun ε => jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
     (fun r : Fin 4 => fun z => z (index r)) with hf_def
-  have hcore := A.fourthCumulant_isBigO K hK hA (A.integrable_potential_sq K) index
-    (fun r s ↦ A.integrable_potential_sq_mul_mul K (index r) (index s))
-    (A.integrable_potential_sq_mul_coordinateMonomial K index)
+  have hcore := A.fourthCumulant_isBigO K hK hA index
   have hsq : Asymptotics.IsLittleO l (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
     have h0 : Asymptotics.IsLittleO (𝓝 (0 : ℝ)) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
       simpa using (Asymptotics.isLittleO_pow_id (n := 2) (𝕜 := ℝ) (by norm_num : 1 < (2 : ℕ)))

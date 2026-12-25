@@ -32,12 +32,13 @@ theorem continuous_skVectorCavityAverage {d N : ℕ} {Ω R : Type*} [MeasurableS
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q : Fin d → Fin d → ℝ) (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
-    (hFb : ∀ σ, |F σ| ≤ M) {P : Measure Ω} [IsProbabilityMeasure P]
+    (hFb : ∀ σ, |F σ| ≤ M) {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) :
     Continuous (fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   refine continuous_integral_gibbs_replica_path (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (X := skVectorCavityFeature ξ N β) (Xs := fun _ : Unit => skVectorCavityCompensation ξ N β ρ q)
     (measurable_skVectorCavityFeature hξ N β)
@@ -66,7 +67,7 @@ theorem exists_hasDerivAt_skVectorCavityAverage_abs_le_mul_self {d N : ℕ} {Ω 
     (ρ q : Fin d → Fin d → ℝ) (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
-    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω} [IsProbabilityMeasure P]
+    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
     ∃ D, HasDerivAt (fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
@@ -76,6 +77,7 @@ theorem exists_hasDerivAt_skVectorCavityAverage_abs_le_mul_self {d N : ℕ} {Ω 
         ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   classical
   have hd := hasDerivAt_skVectorCavityAverage μ ξ hξ hbound N β ρ q hq F hF hFb hn hs.1 hs.2
   refine ⟨_, hd.differentiableAt.hasDerivAt, (abs_deriv_skVectorCavityAverage_le μ ξ hξ hbound β ρ
@@ -90,7 +92,7 @@ theorem skVectorCavityAverage_le_exp_mul_endpoint {d N : ℕ} {Ω R : Type*} [Me
     (ρ q : Fin d → Fin d → ℝ) (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
-    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω} [IsProbabilityMeasure P]
+    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t
@@ -98,6 +100,7 @@ theorem skVectorCavityAverage_le_exp_mul_endpoint {d N : ℕ} {Ω R : Type*} [Me
       Real.exp (2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 * (1 - t)) *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y 1
           (fun σ : Option (Option R) → Fin (N + 1) → α => F fun c => σ (some (some c))) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   set c : ℝ := 2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 with hc
   set φ : ℝ → ℝ := fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
@@ -121,7 +124,7 @@ theorem skVectorCavityAverage_one_le_zero_add {d N : ℕ} {Ω R : Type*} [Measur
     (ρ q : Fin d → Fin d → ℝ) (hq : ∀ u v, q u v = q v u)
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
-    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω} [IsProbabilityMeasure P]
+    (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y 1
@@ -132,6 +135,7 @@ theorem skVectorCavityAverage_one_le_zero_add {d N : ℕ} {Ω R : Type*} [Measur
         Real.exp (2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2) *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y 1
           (fun σ : Option (Option R) → Fin (N + 1) → α => F fun c => σ (some (some c))) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   set c : ℝ := 2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 with hc
   have hc0 : 0 ≤ c := by positivity
   set φ : ℝ → ℝ := fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>

@@ -10,22 +10,21 @@ public import LeanMachineLearning.Optimization.Renormalization.RGFlow.FourPointV
 /-!
 # Depth induction: the kernel and vertex recursions
 
-This file formalizes `docs/Renormalization.md`'s `eq:G-recursion-tree`/`eq:V-recursion-tree` (the
-one-step recursion for the mean metric and the four-point vertex from layer `ℓ` to layer `ℓ+1`)
-and the induction, sketched in the paragraph following `eq:wide-regime`, that every finite layer
-has "order-one statistics" once the first layer does.
+This file states the recursions of the mean metric and of the four-point vertex from one layer to
+the next, Roberts--Yaida, arXiv 2106.10165v2, (4.86) and (4.90), as bounds along a family of layers
+whose width tends to infinity.
 
-**Scope note.** The blueprint's Definition `def:ngp:orderOneLayer` reads "$G^{(\ell)}=O(1)$ and
-$V^{(\ell)}=O(1)$ as $n_{\ell-1}\to\infty$", a genuinely asymptotic statement that needs an actual
-*family* of layers indexed by width. Threading such a family (widths, hyperparameters, and laws
-for every depth) is deferred; the definition below is instead the static regularity condition on
-one layer that is actually needed to invoke
-`Renormalization.EvenAction.connectedCorrelatorHierarchy`, namely positive-definiteness of the
-mean metric and nonnegativity of the packaged quartic coupling. Every theorem in this file is
-honest about depending on this simplification.
+The family is given by the law `ν t` of the batch of preactivations of the layer below, of width
+`n t`, along an arbitrary filter. The layer in the middle has width `m t`, the stochastic metric
+`stochasticMetric p σ` of the batch as conditional covariance, and hence the mean metric
+`meanMetric (ν t) p σ`. The hypotheses bound the moments of the fluctuation of the stochastic metric
+by powers of `1 / n t`. They hold for the averages over the neurons of a wide network, and for the
+layers above by the induction of the source.
 
-See `LML/blueprint/src/chapters/renormalization.tex`, Chapter "RG flow of preactivations",
-Section "Depth induction: the kernel and vertex recursions".
+`OrderOneLayer` is a condition on one layer of fixed width: the mean metric is positive definite and
+the quartic potential is nonnegative. It is the hypothesis of
+`Renormalization.EvenAction.connectedCorrelatorHierarchy` and does not say that quantities are
+bounded for large width.
 -/
 
 @[expose] public section
@@ -33,7 +32,7 @@ Section "Depth induction: the kernel and vertex recursions".
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter NeuralNetwork Renormalization
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace RGFlow
 
@@ -41,77 +40,124 @@ universe uA uI
 
 variable {A : Type uA} {ι : Type uI} [Fintype ι] [Fintype A]
 
-/-- **Order-one layer statistics** (static regularity form; see the module docstring). A layer's
-mean metric is positive definite and its packaged quartic coupling is nonnegative — exactly the
-hypotheses of `Renormalization.EvenAction.connectedCorrelatorHierarchy`.
-
-Source: the inductive assumption stated at `eq:wide-regime` and the paragraph immediately
-following. -/
+/-- **Regularity of one layer.** The mean metric is positive definite and the potential of the
+quartic coupling is nonnegative. These are the hypotheses of
+`Renormalization.EvenAction.connectedCorrelatorHierarchy`. -/
 def OrderOneLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ) : Prop :=
   (meanMetric ν p σ).PosDef ∧ ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z
 
-/-- An order-one layer's marginal law is hierarchically nearly Gaussian at cutoff `2`, i.e. its
-connected correlators above degree two obey the linked-cluster scaling of
-`Renormalization.EvenAction.connectedCorrelatorHierarchy`.
+/-- The even action with the inverse of the mean metric as precision matrix and with the coupling
+`QuarticCouplingOfLayer` is hierarchically nearly Gaussian. This is a case of
+`Renormalization.EvenAction.connectedCorrelatorHierarchy`, whose proof is not complete.
 
-The even action attached to the layer has the mean metric `G^{(ℓ+1)}` as precision matrix and
-`fourPointVertex / n_ℓ` as quartic coupling, the pair identified in
-`eq:second-layer-quadratic-coupling` and `eq:second-layer-quartic-coupling`. -/
-theorem hierarchicallyNearlyGaussian_of_orderOneLayer
+The precision matrix of a Gaussian law is the inverse of its covariance, so the mean metric itself
+would be wrong here. As in `fourthCumulant_ofLayer_isBigO`, the law of this action is not the law of
+the layer, because the quartic term has the opposite sign. -/
+theorem hierarchicallyNearlyGaussian_of_orderOneLayer [DecidableEq A]
     (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ)
     (h : OrderOneLayer ν n p σ) :
     HierarchicallyNearlyGaussian
-      (EvenAction.ofQuartic (meanMetric ν p σ) (QuarticCouplingOfLayer ν n p σ)).measure
+      (EvenAction.ofQuartic (meanMetric ν p σ)⁻¹ (QuarticCouplingOfLayer ν n p σ)).measure
       (fun a z => z.ofLp a)
       (nhdsWithin 0 (Set.Ici 0)) := by
+  refine EvenAction.connectedCorrelatorHierarchy _ h.1.inv fun m hm z => ?_
+  obtain rfl : m = 2 := by simpa [EvenAction.ofQuartic] using hm
+  exact h.2 z
+
+section Recursion
+
+variable [DecidableEq A]
+
+/-- The expectation under the centered Gaussian law with covariance `K`. -/
+local notation "⟪" f "⟫[" K "]" => ∫ z, f z ∂multivariateGaussian 0 K
+
+variable {τ : Type*} {l : Filter τ} {n m : τ → ℕ} {ν : ∀ t, Measure (A → Fin (n t) → ℝ)}
+  {p p' : InitHyperparams} {σ : ℝ → ℝ} {K : Matrix A A ℝ}
+
+/-- **Recursion of the mean metric.** Let the mean metrics `G t` of a family of layers converge to a
+positive definite matrix, and let all moments of order at least two of the fluctuation of the
+stochastic metric be of order `1 / n t`. Then the mean metric of the next layer is
+`C_b + C_W ⟨σ_a σ_b⟩_{G t}` up to an error of order `1 / n t`.
+
+Informal proof: the next mean metric is `C_b + C_W E[f(Ĝ)]` with `f(S) = ⟨σ_a σ_b⟩_S`. The function
+`f` is smooth near a positive definite matrix and grows at most polynomially. In the expansion of
+`f` at `G t` the linear term has expectation zero, and the rest is of the order of the second moment
+of the fluctuation. The proof is not formalized.
+
+Source: Roberts--Yaida, arXiv 2106.10165v2, (4.86). -/
+theorem meanMetric_sub_gaussianExpectation_isBigO
+    [∀ t, IsProbabilityMeasure (ν t)] (hσ : Measurable σ)
+    (hgrow : ∃ (C : ℝ) (k : ℕ), ∀ x, |σ x| ≤ C * (1 + |x|) ^ k)
+    (hn : Tendsto n l atTop) (hm : ∀ t, m t ≠ 0) (hK : K.PosDef)
+    (hG : ∀ a b, Tendsto (fun t => meanMetric (ν t) p σ a b) l (𝓝 (K a b)))
+    (hint : ∀ a b, ∀ q : ℕ, ∀ t, Integrable (fun z => |stochasticMetric p σ z a b| ^ q) (ν t))
+    (hmom : ∀ a b, ∀ q : ℕ, 2 ≤ q →
+      (fun t => ∫ z, |stochasticMetric p σ z a b - meanMetric (ν t) p σ a b| ^ q ∂ν t) =O[l]
+        fun t => (n t : ℝ)⁻¹)
+    (a b : A) :
+    (fun t => meanMetric ((nextLayerLaw (ν t) p σ (Fin (m t))).map fun w a j => (w j).ofLp a)
+        p' σ a b -
+      (p'.biasVariance + p'.weightVariance *
+        ⟪fun z => σ (z a) * σ (z b)⟫[meanMetric (ν t) p σ])) =O[l] fun t => (n t : ℝ)⁻¹ := by
   sorry
 
-/-- **Kernel and leading vertex recursion.**
+/-- **Recursion of the four-point vertex.** Under the hypotheses of the source on the width, the
+vertex of the next layer has two leading terms. The first comes from one neuron, and the second,
+with the factor `m t / n t`, from pairs of different neurons.
 
-If layer `ℓ` has order-one statistics, then layer `ℓ+1`'s mean metric and four-point vertex are
-given, to leading order in `1/n_{ℓ-1}`, by Gaussian expectations under layer `ℓ`'s law:
-```
-G^{(ℓ+1)}_{a₁a₂} = C_b + C_W ⟨σ_{a₁} σ_{a₂}⟩_{G^{(ℓ)}} + O(1/n_{ℓ-1}),
-V^{(ℓ+1)}_{(a₁a₂)(a₃a₄)} = C_W² [⟨σ_{a₁}σ_{a₂}σ_{a₃}σ_{a₄}⟩_{G^{(ℓ)}}
-    - ⟨σ_{a₁}σ_{a₂}⟩_{G^{(ℓ)}} ⟨σ_{a₃}σ_{a₄}⟩_{G^{(ℓ)}}] + O(1/n_{ℓ-1}).
-```
-The leading terms are recorded exactly (no `O(1/n)` bookkeeping); the two-point identity is a
-direct instance of `map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric`'s mean, and
-the four-point identity's leading part is the coincident-neuron term of
-`integral_coordinateMonomial_eq_wick_stochasticMetric`, discarding the sub-leading distinct-neuron
-term identified in the source's `eq:activation-four-point-different-neurons`. The full `O(1/n)`
-remainder bookkeeping is deferred together with the asymptotic-family gap noted in the module
-docstring.
+The hypotheses are bounds for the fluctuation of the stochastic metric: the moments of order at
+least four are of order `(n t)⁻²`, and so are the mixed third moments. For averages of `n`
+independent variables they hold, since a centered moment of order `q` has the order `n ^ (-q / 2)`
+and a mixed third moment has the order `n ^ (-2)`. The widths are comparable, as in (4.84).
 
-Source: `eq:G-recursion-tree`, `eq:V-recursion-tree`. -/
-theorem meanMetric_eq_gaussianExpectation_add [DecidableEq A]
-    (ν : Measure (A → ι → ℝ)) (n : ℕ) (p p' : InitHyperparams) (σ : ℝ → ℝ)
-    (h : OrderOneLayer ν n p σ) (a₁ a₂ : A) :
-    ∃ err : ℝ, meanMetric ν p' σ a₁ a₂ =
-      p'.biasVariance +
-        scaledWeightVariance p' A *
-          (∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (meanMetric ν p σ)) +
-            err := by
+With `u = G⁻¹ z`, the factor `u_{b₁} u_{b₂} - (G⁻¹)_{b₁ b₂}` is the one of the source with the
+indices raised by the inverse metric.
+
+Informal proof: the preactivations of different neurons are independent given `Ĝ`. Hence the vertex
+is `C_W² (E[f₁₂₃₄(Ĝ)] - E[f₁₂(Ĝ)] E[f₃₄(Ĝ)] + (m - 1) Cov(f₁₂(Ĝ), f₃₄(Ĝ)))` with the Gaussian
+expectations `f` as functions of the covariance. Expand them at `G t` as in
+`meanMetric_sub_gaussianExpectation_isBigO`. The proof is not formalized.
+
+Source: Roberts--Yaida, arXiv 2106.10165v2, (4.90), multiplied by the width of the layer. -/
+theorem fourPointVertex_sub_gaussianExpectation_isBigO
+    [∀ t, IsProbabilityMeasure (ν t)] (hσ : Measurable σ)
+    (hgrow : ∃ (C : ℝ) (k : ℕ), ∀ x, |σ x| ≤ C * (1 + |x|) ^ k)
+    (hn : Tendsto n l atTop) (hm : ∀ t, m t ≠ 0)
+    (hmn : (fun t => (m t : ℝ)) =O[l] fun t => (n t : ℝ)) (hK : K.PosDef)
+    (hG : ∀ a b, Tendsto (fun t => meanMetric (ν t) p σ a b) l (𝓝 (K a b)))
+    (hint : ∀ a b, ∀ q : ℕ, ∀ t, Integrable (fun z => |stochasticMetric p σ z a b| ^ q) (ν t))
+    (hmom : ∀ a b, ∀ q : ℕ, 4 ≤ q →
+      (fun t => ∫ z, |stochasticMetric p σ z a b - meanMetric (ν t) p σ a b| ^ q ∂ν t) =O[l]
+        fun t => (n t : ℝ)⁻¹ ^ 2)
+    (hthird : ∀ a b : Fin 3 → A,
+      (fun t => ∫ z, ∏ r, (stochasticMetric p σ z (a r) (b r) - meanMetric (ν t) p σ (a r) (b r))
+        ∂ν t) =O[l] fun t => (n t : ℝ)⁻¹ ^ 2)
+    (a₁ a₂ a₃ a₄ : A) :
+    (fun t => fourPointVertex ((nextLayerLaw (ν t) p σ (Fin (m t))).map fun w a j => (w j).ofLp a)
+        (m t) p' σ a₁ a₂ a₃ a₄ -
+      (p'.weightVariance : ℝ) ^ 2 *
+        (⟪fun z => σ (z a₁) * σ (z a₂) * (σ (z a₃) * σ (z a₄))⟫[meanMetric (ν t) p σ] -
+          ⟪fun z => σ (z a₁) * σ (z a₂)⟫[meanMetric (ν t) p σ] *
+            ⟪fun z => σ (z a₃) * σ (z a₄)⟫[meanMetric (ν t) p σ] +
+          (m t : ℝ) / (4 * n t) * ∑ b₁, ∑ b₂, ∑ b₃, ∑ b₄,
+            fourPointVertex (ν t) (n t) p σ b₁ b₂ b₃ b₄ *
+            ⟪fun z => σ (z a₁) * σ (z a₂) *
+              (((meanMetric (ν t) p σ)⁻¹.mulVec z.ofLp b₁) *
+                ((meanMetric (ν t) p σ)⁻¹.mulVec z.ofLp b₂) -
+                (meanMetric (ν t) p σ)⁻¹ b₁ b₂)⟫[meanMetric (ν t) p σ] *
+            ⟪fun z => σ (z a₃) * σ (z a₄) *
+              (((meanMetric (ν t) p σ)⁻¹.mulVec z.ofLp b₃) *
+                ((meanMetric (ν t) p σ)⁻¹.mulVec z.ofLp b₄) -
+                (meanMetric (ν t) p σ)⁻¹ b₃ b₄)⟫[meanMetric (ν t) p σ])) =O[l]
+      fun t => (n t : ℝ)⁻¹ := by
   sorry
 
-/-- The four-point-vertex half of the recursion; see `meanMetric_eq_gaussianExpectation_add`. -/
-theorem fourPointVertex_eq_gaussianExpectation_add [DecidableEq A]
-    (ν : Measure (A → ι → ℝ)) (n n' : ℕ) (p p' : InitHyperparams) (σ : ℝ → ℝ)
-    (h : OrderOneLayer ν n p σ) (a₁ a₂ a₃ a₄ : A) :
-    ∃ err : ℝ, fourPointVertex ν n' p' σ a₁ a₂ a₃ a₄ =
-      (scaledWeightVariance p' A : ℝ) ^ 2 *
-        ((∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) * σ (z.ofLp a₃) * σ (z.ofLp a₄)
-            ∂multivariateGaussian 0 (meanMetric ν p σ)) -
-          (∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (meanMetric ν p σ)) *
-            ∫ z, σ (z.ofLp a₃) * σ (z.ofLp a₄) ∂multivariateGaussian 0 (meanMetric ν p σ)) +
-        err := by
-  sorry
+end Recursion
 
 /-- **Order-one statistics propagate to every finite depth.**
 
-Given a sequence of layers whose consecutive metrics/vertices are related by
-`meanMetric_eq_gaussianExpectation_add`/`fourPointVertex_eq_gaussianExpectation_add` (recorded here
-as the hypothesis `hstep`) and whose first layer is order-one (true unconditionally there, since
+Given a sequence of layers in which `OrderOneLayer` passes from each layer to the next, the
+hypothesis `hstep`, and whose first layer is order-one (true unconditionally there, since
 the vertex vanishes and the metric is the fixed-dataset covariance), every layer is order-one, by
 ordinary `Nat` induction reusing the single inductive step `hstep` at every depth — not a separate
 argument at each depth (Rule 7/Rule 9 of `lessons_learned.md`; see `sec:ngp:compliance`).

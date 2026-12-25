@@ -276,7 +276,7 @@ theorem jointCumulant_two_eq_covariance [IsProbabilityMeasure μ] (X : Fin 2 →
   rfl
 
 /-- If a block weight vanishes on singletons, its cumulant transform on a pair is its value. -/
-private lemma cumulantTransform_pair_of_singleton_vanish {R : Type*} [CommRing R]
+lemma cumulantTransform_pair_of_singleton_vanish {R : Type*} [CommRing R]
     [DecidableEq ι] {f : Finset ι → R} (hsingle : ∀ i, f {i} = 0) (a b : ι) :
     Finpartition.cumulantTransform f {a, b} = f {a, b} := by
   rw [← Finpartition.cumulantTransform_add_sum_powerset f {a, b} a (by simp),
