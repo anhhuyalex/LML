@@ -103,7 +103,8 @@ Third search, for the lemmas of audit round 18 and of the deep linear networks. 
 
 - [ ] `SpinGlasses.cosh_pow_le_exp_bound` should follow from the new `Real.cosh_pow_le_cosh_nat_mul`, since `cosh y ^ n ≤ cosh (n y)`. (`hopfield`)
 - [ ] `MeasureTheory.hasDerivAt_integral_inner_prod_self` is stated on `EuclideanSpace ℝ ι` with derivatives of the coordinates. The natural form is on a Hilbert space, with the derivative of the barycenter as the hypothesis. The coordinate form is then a corollary. (`sphere`)
-- [ ] `pi_gaussianReal_eq_map_sqrt_mul` (deep linear networks) and `ProbabilityTheory.map_toLp_pi_gaussianReal` say the same thing on `κ → ℝ` and on `EuclideanSpace ℝ κ`. Prove one from the other and keep both next to each other in `ForMathlib/`. (`chaos`)
+- [x] `pi_gaussianReal_eq_map_sqrt_mul` was Tau Ceti's `pi_gaussianReal_zero_eq_map_smul` and is deleted;
+  `ProbabilityTheory.map_toLp_pi_gaussianReal` is now derived from the Tau Ceti lemma.
 - [ ] `tendsto_prod_one_add_div_of_tendsto_sum_inv` is stated for numbers `c / n`. The general statement: if the largest `|a|` tends to `0`, the sums of `|a|` stay bounded and the sums of `a` tend to `r`, then `∏ (1 + a)` tends to `exp r`. Mathlib has no such statement for finite families that change with the index. (`chaos`)
 
 Checked and kept: `isProbabilityMeasure_ofReal_smul_add` (Mathlib's instance is for coefficients of the form `p` and `1 - p` in the unit interval, not for two real numbers).
