@@ -871,4 +871,10 @@ results in `Gaussian/IntegrationByParts` and `Gibbs/` are for specific densities
 `Optimization/StorageCapacity/HebbianCommitteeJointLimit.lean` disproves "all limits with `K = O(N)`
 coincide" (blueprint rem:zv:errorJointLimits). The central binomial asymptotic comes from Tau Ceti's
 de Moivre–Laplace theorem. Kept concrete: `K = N = P`, Heaviside `g`, label `1` (a counterexample).
-Open: the positive joint limit for smooth `g` (Lindeberg), and `N / K → 0` slower regimes.
+The positive joint limit of the mean for `g ∈ C⁴` and every `r ≥ 1` is done
+(`ForMathlib/.../RademacherSmoothShift.lean`, on Tau Ceti's `abs_integral_pi_sub_integral_pi_le`).
+Open: joint limit of the variance (7.27) and of the law of the margin (needs a triangular-array CLT,
+Tau Ceti `tendstoInDistribution_sum_of_lindeberg`); less smooth `g`. Kept: `C⁴` (the rate `1 / n`
+needs the fourth-order remainder), real-valued `g`, Rademacher inputs (the thesis' model). To do:
+`LindebergReplacement.lean` (normed spaces, order 2) and Tau Ceti (real line, any order) overlap;
+a normed-space version of any order would subsume both.

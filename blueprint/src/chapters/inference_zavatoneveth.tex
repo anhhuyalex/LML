@@ -981,6 +981,53 @@ The signal is $\Delta_0=a\,\mathbb E[Zg(Z)]$, which equals $a\,\mathbb Eg'(Z)$ w
 Lipschitz; no differentiability is used, so the sign activation is included. The internal field is
 centred by $\mathbb Eg$, which is the thesis' choice of threshold $\vartheta=\eta_0$.
 
+\begin{theorem}[Smooth functions of shifted Rademacher sums]
+\label{thm:zv:smoothRademacherShift}
+\lean{ProbabilityTheory.map_sum_div_sqrt_pi_gaussianReal,
+  ProbabilityTheory.integral_pow_rademacherMeasure_eq_gaussianReal,
+  ProbabilityTheory.abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le,
+  ProbabilityTheory.tendsto_mul_comp_add_sub,
+  ProbabilityTheory.tendsto_mul_integral_comp_add_gaussianReal_sub,
+  ProbabilityTheory.tendsto_mul_integral_comp_sum_rademacher_sub}
+\leanok
+Let $S_n$ be a sum of $n$ independent signs and $Z$ a standard Gaussian. If $g\in C^4$ has
+polynomial growth and $|g^{(4)}|\le M$, then
+\[
+ \Bigl|\mathbb E\,g\bigl(cS_n/\sqrt n+d\bigr)-\mathbb E\,g(cZ+d)\Bigr|\le\frac{Mc^4}{6n}.
+\]
+If moreover $g'$ has polynomial growth, $c\to1$, $d\to0$, $kd\to b$, $k(c-1)\to0$ and $k/n\to0$,
+then $k\bigl(\mathbb E\,g(cS_n/\sqrt n+d)-\mathbb E\,g(Z)\bigr)\to b\,\mathbb E\,g'(Z)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The signs and the Gaussians have the same moments up to order three, so Lindeberg's replacement
+method with a fourth order remainder gives the bound. For the limit, expand $g(cZ+d)-g(Z)$ to
+first order and use dominated convergence.
+\end{proof}
+
+\begin{theorem}[The joint limit of the Hebbian committee for smooth activations]
+\label{thm:zv:hebbianJointSmooth}
+\lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_joint,
+  ProbabilityTheory.tendsto_hebbianCommittee_signal_joint_readout}
+\leanok
+\uses{thm:zv:smoothRademacherShift}
+Let $g\in C^4$ with $|g^{(4)}|$ bounded and $g'$ of polynomial growth. Let $K\to\infty$, with
+$r=N/K\ge1$ inputs per branch, arbitrary otherwise, and $P/(Kr)\to\alpha>0$. Then
+\[
+ \sqrt K\,\Bigl(\mathbb E\,g\Bigl(\tfrac{S_{(P-1)r}}{\sqrt{Pr}}+y\sqrt{r/P}\Bigr)
+   -\mathbb E\,g(Z)\Bigr)\longrightarrow\frac{y}{\sqrt\alpha}\,\mathbb E\,g'(Z),
+\]
+and for bounded readouts the mean internal field satisfies (7.23),
+$\mathbb E\,m-m_0=y\,\|v\|_1\,\mathbb E\,g'(Z)/(K\sqrt\alpha)+o(1)$. This makes the thesis'
+statement on joint limits rigorous at the level of the mean.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:smoothRademacherShift}
+Theorem~\ref{thm:zv:smoothRademacherShift} with $k=\sqrt K$, $n=(P-1)r$, $c=\sqrt{(P-1)/P}$ and
+$d=y\sqrt{r/P}$; here $k/n\to0$ because $P$ is of order at least $K$.
+\end{proof}
+
 \begin{theorem}[Joint width--load limits of the Hebbian committee need not exist]
 \label{thm:zv:hebbianJointLimit}
 \lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul,
@@ -1015,9 +1062,9 @@ holds for exactly Gaussian crosstalks, and the odd-$P$ value agrees with it.
 $\operatorname{sign}$ with $\operatorname{sign}0=0$ the two parities agree, so the failure depends on
 the value of $g$ on the lattice.
 
-\emph{Possible fixes (not proved here):} assume $g$ smooth with bounded derivatives and compare
-each branch with its Gaussian limit by Lindeberg's replacement method; or require the number of
-inputs per branch $N/K$ to grow fast enough relative to $K$.
+\emph{Fix:} assume $g\in C^4$ with bounded fourth derivative; then the mean has the predicted limit
+for every $K\le N$ (Theorem~\ref{thm:zv:hebbianJointSmooth}). Not proved here: the joint limit of
+the variance and of the law of the margin, and weaker smoothness or a fast growth of $N/K$.
 \end{remark}
 
 \section{Finite width corrections to the posterior (Chapter 8)}
