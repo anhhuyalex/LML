@@ -1667,8 +1667,10 @@ $S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
 Lemma~\ref{lem:zv:chainRegroup} gives
 \[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
-Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized in general; see
-Theorem~\ref{thm:zv:unstructuredCurves} for a rigorous special case.
+Propositions 12.3.1 and 12.3.2 are replica computations. Rigorous parts are
+Theorem~\ref{thm:zv:unstructuredCurves}, Theorem~\ref{thm:zv:lowRankLayers} and
+Theorem~\ref{thm:zv:structuredAnisotropic}; the ridge case $\lambda>0$ of Proposition 12.3.1 is not
+formalized in general.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -2131,6 +2133,86 @@ attains the minimum, because the lower bound on the spectrum fails to follow fro
 two layers are asymptotically equally narrow. The second case of (12.23) with a general spectrum is
 Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
 Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
+\end{remark}
+
+\begin{theorem}[Posterior of a Gaussian linear model]
+\label{thm:zv:gaussianPosterior}
+\lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
+  ProbabilityTheory.integral_sq_mulVec_sub_multivariateGaussian,
+  ProbabilityTheory.integral_sq_sub_mulVec_multivariateGaussian}
+\leanok
+\litsource{Classical Gaussian conditioning.}
+For a standard Gaussian prior on $u$, the Gibbs measure with weight
+$\exp(-\tfrac\beta2|y-Au|^2)$ is Gaussian with covariance $\Sigma=(1+\beta A^\top A)^{-1}$ and mean
+$m=\beta\Sigma A^\top y$, and
+$\mathbb E|\theta-Mu|^2=|\theta-Mm|^2+\operatorname{tr}(M\Sigma M^\top)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Complete the square.
+\end{proof}
+
+\begin{theorem}[The Gibbs estimator at zero temperature]
+\label{thm:zv:thermalZeroTemp}
+\lean{Matrix.inv_one_add_smul_transpose_mul_self,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_tilted_linearModel,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_error_tilted_linearModel,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_tilted_linearModel_zero,
+  LinearRegression.DoubleDescent.ae_tendsto_integral_sq_tilted_linearModel_zero}
+\leanok
+\uses{thm:zv:gaussianPosterior, thm:zv:lowRankReduction}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1 and Appendix G.1, derived there
+with the replica method. The finite-size statements here are elementary.}
+Let $A=G^\top M$ and $K=MM^\top$. If $G^\top KG$ is invertible, then as $\beta\to\infty$ the mean
+error $\mathbb E|\theta-Mu|^2$ of a posterior sample tends to
+\[
+ \bigl|\theta-MA^\top(AA^\top)^{-1}y\bigr|^2
+ +\operatorname{tr}\bigl(K-KG(G^\top KG)^{-1}G^\top K\bigr),
+\]
+the error of the minimum norm interpolator plus the \emph{thermal variance}. If $K$ has rank $r$ at
+most the number $p$ of samples, the thermal variance tends to zero for almost every Gaussian
+design; this is the second case of (12.34).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior, thm:zv:lowRankReduction}
+The push-through identity $(1+\beta A^\top A)^{-1}=1-A^\top(\beta^{-1}+AA^\top)^{-1}A$ and continuity
+of the inverse.
+\end{proof}
+
+\begin{theorem}[The thermal variance in the proportional regime]
+\label{thm:zv:thermalLimit}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_thermalVariance_sub,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_thermalVariance_layers}
+\leanok
+\uses{thm:zv:thermalZeroTemp, thm:zv:anisotropicDistance, thm:zv:lowRankReduction,
+  thm:zv:lowRankLayers, lem:zv:anisotropicTrace}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, first case of (12.34), derived
+there with the replica method. Proved here rigorously, before the limit of $\kappa$ is evaluated.}
+Let $K$ have rank $r$, spectrum on its range in $[s_0,s_1]$, $p/r\to\rho\in(0,1)$, and let
+$\operatorname{tr}K(K+\kappa)^{-1}=p$. Then the thermal variance divided by $p$ is $\kappa+o(1)$ in
+probability over the Gaussian design. For independent Gaussian layers in the regime of
+Theorem~\ref{thm:zv:lowRankLayers} this holds uniformly over sets of layers of probability tending
+to one.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:thermalZeroTemp, thm:zv:anisotropicDistance, thm:zv:lowRankReduction,
+  thm:zv:lowRankLayers, lem:zv:anisotropicTrace}
+Writing $K=U\operatorname{diag}(s)U^\top$, the thermal variance is the squared distance of
+$\operatorname{diag}(\sqrt s)$ to the span of the Gaussian features
+$\operatorname{diag}(\sqrt s)\,U^\top G$, to which Theorem~\ref{thm:zv:anisotropicDistance}
+applies; $\kappa p/r\le s_1$, so convergence along subsequences suffices.
+\end{proof}
+
+\begin{remark}[What differs from Proposition 12.6.1]
+Theorem~\ref{thm:zv:thermalLimit} takes $\beta\to\infty$ at finite size and then the proportional
+limit; the thesis evaluates the replica free energy in the opposite order, and we do not show that
+the limits commute. With the thesis normalisation the thermal term is the thermal variance divided
+by $n_0$, hence $(p/n_0)\kappa+o(1)=\kappa/\alpha_0+o(1)$. To obtain the product
+$\prod_\ell\kappa_\ell/\alpha_\ell$ of (12.34) it remains to evaluate the limit of $\kappa$ for a
+product of Gaussian layers. As in Theorem~\ref{thm:zv:lowRankLayers}, only one level may attain the
+minimal width.
 \end{remark}
 
 \begin{theorem}[Structured covariances below the sample size, general spectrum]

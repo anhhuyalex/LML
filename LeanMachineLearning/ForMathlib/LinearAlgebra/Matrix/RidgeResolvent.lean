@@ -43,6 +43,7 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
   equation.
 * `Matrix.PosSemidef.existsUnique_ridge_selfConsistent`: for `n, λ > 0` there is exactly one
   `ν > 0` with `ν - λ = ν tr (M (M + ν)⁻¹) / n`.
+* `Matrix.inv_one_add_smul_transpose_mul_self`: `(1 + β Aᵀ A)⁻¹` through `A Aᵀ`.
 * `Matrix.inv_smul_inv_add_transpose_mul_self_mul_transpose`: anisotropic ridge is isotropic ridge
   after whitening.
 -/
@@ -213,6 +214,29 @@ theorem inv_smul_inv_add_transpose_mul_self_mul_transpose {R n p : Type*} [CommR
   rw [h, mul_inv_rev, mul_inv_rev, nonsing_inv_nonsing_inv C hC,
     nonsing_inv_nonsing_inv _ hCt, transpose_mul]
   simp only [Matrix.mul_assoc]
+
+/-- **The push-through form of a ridge resolvent**:
+`(1 + β Aᵀ A)⁻¹ = 1 - Aᵀ (β⁻¹ + A Aᵀ)⁻¹ A`. -/
+theorem inv_one_add_smul_transpose_mul_self {n p : Type*} [Fintype n] [DecidableEq n]
+    [Fintype p] [DecidableEq p] (A : Matrix p n ℝ) {β : ℝ} (hβ : 0 < β) :
+    (1 + β • (A.transpose * A))⁻¹ =
+      1 - A.transpose * (β⁻¹ • 1 + A * A.transpose)⁻¹ * A := by
+  set W := (β⁻¹ • 1 + A * A.transpose)⁻¹ with hW
+  have hpd : (β⁻¹ • 1 + A * A.transpose : Matrix p p ℝ).PosDef :=
+    (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
+      (by simpa using posSemidef_self_mul_conjTranspose A)
+  have h : (β⁻¹ • 1 + A * A.transpose) * W = 1 :=
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hpd.isUnit)
+  have h' : β • (A * A.transpose * W) = β • 1 - W := by
+    rw [← h, Matrix.add_mul, smul_add, Matrix.smul_mul, Matrix.one_mul, smul_inv_smul₀ hβ.ne',
+      add_sub_cancel_left]
+  refine inv_eq_right_inv ?_
+  have e : β • (A.transpose * A) * (A.transpose * W * A) =
+      A.transpose * (β • (A * A.transpose * W)) * A := by
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
+  rw [Matrix.add_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, e, h', Matrix.mul_sub,
+    Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+  abel
 
 namespace PosSemidef
 

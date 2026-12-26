@@ -1097,3 +1097,22 @@ To do:
   rectangular diagonal, and extracting the thin frame is not shorter.
 * To do: `exists_frame_diagonal_of_le` over `RCLike`; `exists_width_bounds` and the two ratio lemmas
   of `LowRankRandomLayers` under `ForMathlib` when a second caller appears.
+
+## Proposition 12.6.1 (thermal variance of the Gibbs estimator)
+
+Done: the exact posterior (`GaussianPosterior.lean`), the zero-temperature decomposition, the case
+`rank K ≤ p`, the proportional limit `thermal / p = κ + o(1)` for deterministic `K` and for random
+layers (`GibbsThermalVariance.lean`).
+
+Open:
+* evaluate `lim κ` for products of Gaussian layers, giving `∏ κ_ℓ / α_ℓ`;
+* exchange of the limits `β → ∞` and `p → ∞`;
+* Lemma 12.6.1 (scaling in `τ_ℓ`), which follows from `κ (c K) = c κ (K)` once stated;
+* `ρ = 0` in `tendsto_measure_thermalVariance_sub`: kept `ρ > 0` because the distance-to-span
+  theorem controls the trace only to precision `o(r)`, not `o(p)`;
+* random layers in the case `rank < p`: needs almost sure full rank of `Uᵀ G` for the random `U`.
+
+Reuse pass: `tilted_stdGaussian_sq_residual_eq_multivariateGaussian` is stated for any finite index
+types. Kept: the standard prior (a covariance is absorbed into `M` and `A`) and real matrices (no
+`RCLike` caller). `continuousAt_inv_smul_one_add` is private; move it to ForMathlib when a second
+file needs it.
