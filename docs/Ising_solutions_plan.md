@@ -168,3 +168,198 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `tendsto_sum_smul_intervalIntegral` (`RiemannSumMonotone.lean`: left endpoints, variation
   dominated by a monotone function) have different hypotheses; neither implies the other.
   Riemann integrability through `BoxIntegral` would cover both.
+
+## Stage 2 result: the high-field series in every dimension (2026-12-26)
+
+`Ising.exists_highField_series` proves the statement of the source's `pressure_in_magnetic_field`
+for every translation-invariant summable ferromagnetic coupling on `ℤ^ι`. The route replaces the
+source's cluster-expansion closure by: the Lee–Yang zero representation at finite volume,
+existence of the pressure, magnetisation at most one (which bounds the tail of the series), and
+compactness of the moments with uniqueness of power-series coefficients.
+
+For nearest-neighbour couplings the coefficients are explicit (section below). For general
+couplings they are limits of finite-volume moments.
+
+Against the statements of the 3D repository:
+
+| Source declaration | In LML |
+| --- | --- |
+| `pressure_in_magnetic_field` (series, error bound) | `Ising.explicit_highField_series_nearestNeighbour`; the bound `w^(N+1)/√N` gives uniform and absolute convergence |
+| `magnetization_formula` | `Ising.hasDerivAt_highField_pressure` |
+| `exists_leeYang_measure` | `Ising.exists_leeYang_measure` (any dimension and summable ferromagnetic coupling) |
+| `p2U_onsager` | `Ising.tendsto_log_partitionFunction_square_div` |
+
+### The ten target theorems of Paper II
+
+The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.02396).
+
+| Target | Content | Status in LML |
+| --- | --- | --- |
+| C8 (Thm 4.4) | `C_n = (1-y)^n B_n`, `B_n ∈ ℤ[y]`, degree `≤ 2n` | Done: `Ising.exists_intPolynomial_highField_coefficient` |
+| C13 (Thm 6.1) | pressure series in a field, error bound | Done |
+| C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Done: one large cube gives every coefficient, and the root average of `a_{n,k}` is `Polynomial.sum_pow_mul_eval_pow_mul` with `q = 2n+1` (the field-trace phrasing is not restated) |
+| C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
+| C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
+| C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
+| C67 (§8.2) | error of second differences of the pressure | To do (needs C65) |
+| C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
+| C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
+| C69 (Thm 6.6) | differential transcendence, block supports | To do |
+
+- [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
+- [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
+  sequences and pure powers because the caller needs `ρ = 1/2`.
+- [ ] Tauberian: weaken `0 ≤ a k` to `-C k^(ρ-1) ≤ a k` (Landau's one-sided condition).
+- [ ] `TauCeti.isCompletelyMonotoneSeq_sum_pow_div` overlaps
+  `TauCeti.Represents.isCompletelyMonotoneSeq` for empirical measures; the short direct proof is kept.
+- [x] The integrality lemmas hold over any commutative ring, field family or injective ring map.
+- [x] C18, in every dimension and for every summable ferromagnetic coupling:
+  `Ising.exists_spontaneous_magnetization`.
+- [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
+  (`IsingLowTemperature.lean`).
+- [x] Calculus core of C110: the exponent from second differences
+  (`SecondDifferenceExponent.lean`). Applying it to the pressure needs the roots `y_N` of C65 and
+  the error bound C67.
+- [ ] Second differences only: higher differences `Δⁿ` follow the same way from
+  `TauCeti.exists_dividedDifference_eq_iteratedDeriv`; no caller.
+- [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`
+  (`IsingCriticalBeta.lean`), positive by Tau Ceti.
+- [x] Uniqueness for `β < β_c`, positive magnetization for `β > β_c`, and the uniqueness
+  criterion at any field (`IsingUniqueness.lean`).
+- [ ] Open there: the behaviour at `β = β_c`; uniqueness for `h ≠ 0` (needs equality of the plus
+  and minus magnetizations, by Lee–Yang or GHS); identifying `⟨σ_0⟩₊` with the right derivative
+  of the pressure in `IsingSpontaneousMagnetization.lean`.
+- [x] The translated-cube Hamiltonian computation in `IsingCriticalBeta.lean` duplicated the
+  plus-boundary identification; both now use one theorem (`IsingPlusBoundary.lean`) and the
+  general graph lemma `exists_sum_piFinset_exp_isingEnergy_eq`.
+- [ ] Two ordered measures on `I → Bool` with the same one-site marginals are equal
+  (`eq_of_real_plusOn_singleton_eq` proves it for Gibbs states): state it for any countable `I` in
+  `ForMathlib`; one caller.
+- [ ] The weighted Jensen bound `exp_mul_sum_le_sum_exp` in `IsingLowTemperature.lean` is
+  general; one caller.
+- [ ] `integral_gibbsDistribution_isingPotential_bot` is for `ℤ^d` and plus boundary; the same
+  holds for any nearest-neighbour Ising potential on a locally finite graph and any boundary
+  condition (fields `h + β ∑ ω_w`).
+- [ ] Critical temperature: compare `½ log (512 d²)` with the sharp asymptotics; only finiteness
+  is claimed.
+- [ ] C18 extra: `m ≤ 1`.
+- [ ] The edge set `{e | ¬(Sym2.map f e).IsDiag}` is a local notation in three files
+  (`EdgeBoundaryConnected`, `Peierls`, `BoxContours`); a shared `SimpleGraph.edgeBoundary` upstream
+  would replace them.
+- [ ] Peierls: edge-dependent couplings `β e` (same flip argument); no caller.
+- [ ] `TauCeti.latticeGraph` is over `Fin d`; an arbitrary finite index type would remove the
+  restriction in `BoxContours.lean`. Rectangular boxes work the same way as cubes.
+- [ ] Box connectivity is a case of connectivity of a product of path graphs; replace
+  `reachable_update` if a `Π` box product reaches Mathlib.
+- [ ] `exists_eq_boundary_of_even_plaquettes` is the vanishing of `H¹` of the cubical complex of a
+  box over `ZMod 2`; compare with a cubical homology library when there is one.
+- [ ] The constants `8 d` (degree of the plaquette graph) and `512 d²` are not sharp.
+- [ ] `tendsto_sqrt_mul_tsum_nat_add` is the case `3/2`; tails of order `n^(-α)`, `α > 1`, by the
+  same comparison, when a caller appears.
+- [x] C16: analyticity on the unit disc and recovery (`PowerSeriesZero.lean`, `MomentSeries.lean`).
+- [ ] `eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one` is over `RCLike`; over a general
+  complete field only accumulation at `0` is available (no connectedness).
+- [x] The plus-state magnetization is the right derivative of the pressure, and the Gibbs measure
+  is unique exactly where the pressure is differentiable (`IsingPressureDerivative.lean`).
+  Hence uniqueness for every `h ≠ 0` and a kink at `h = 0` above `β_c`
+  (`IsingUniquenessField.lean`). This also shows that the threshold of C65, defined by the right
+  derivative of the pressure, is Tau Ceti's `isingCriticalBeta` (to do: state it for the cubic
+  lattice with C65's definition).
+- [ ] Generalize the derivative theorem from `latticeGraph d` to amenable transitive graphs: it uses
+  translation covariance and a Følner family only. Kept on `ℤ^d`: Tau Ceti's plus state is defined
+  there.
+- [x] C9: the root-average form (`RootsOfUnityFilter.lean`).
+- [ ] C65, C67, C106, C110: critical temperature and specific heat. The source proof of C65 uses
+  two consequences of Duminil-Copin–Tassion sharpness (their Theorem 2.1): finite susceptibility
+  below `β_c`, and `M(β)² ≥ 1 - (β_c/β)²` above it. Steps:
+  - [x] Random currents and the switching lemma, for any characters (`RandomCurrent.lean`).
+  - [x] A sub-current with sources `{u, v}` exists iff `u`, `v` are connected
+    (`OddDegreeReachable.lean`; any vertex type).
+  - [ ] Generalize: the current representation from a finite group to a compact abelian group with
+    Haar measure and `±1` characters (no caller yet); replace the bounded observable in
+    `tsum_switching` by a summability hypothesis (no caller needs it). Octo and LeanExplore found
+    no duplicate of the switching lemma or of the parity lemma.
+  - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
+  - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
+  - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
+- [ ] C69, and Paper I (differential transcendence).
+
+To do:
+- [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
+- [ ] Spins with a general Lee–Yang single-site law (Griffiths–Simon approximation), e.g. `φ⁴`.
+- [ ] Non-uniform fields `h_x ≥ 0` in the zero representation.
+- [ ] Uniform convergence of the finite-volume pressures in `h`.
+- [ ] Higher-order interactions and other graphs are covered by
+  `exists_highField_series_of_tendsto` only when they are pair bonds with convergent pressure.
+
+## The phase transition (2026-12-26)
+
+`Ising.not_contDiffAt_two_of_tendsto_pressure`: for `K₀, K₁ > 0` the free energy along
+`β ↦ βK` is not `C²` where `sinh 2βK₀ sinh 2βK₁ = 1`. The proof does not use the closed form of
+the inner integral: `MeasureTheory.not_contDiffAt_two_integral_log` shows that the second
+derivative tends to `+∞`, for any `C²` coefficients. No proof for unequal couplings was found in
+the sources consulted.
+
+To do:
+- [ ] Analyticity of the free energy away from the critical point.
+- [ ] The rate `p'' ~ c log (1 / |β - β₀|)`; only the divergence is proved.
+- [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
+  the order of the singularity changes; no caller.
+- [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.
+
+## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
+
+`Ising.explicit_highField_series_nearestNeighbour`: on `ℤ^ι`, couplings `K i ≥ 0`,
+`μ n = 4⁻ⁿ (C(2n,n) - 2 ∑_{m=1}^n C(2n,n+m) c m)`, `c m` an explicit sum over subsets of
+`[-(m-1), m-1]^ι`. For `ι = 3`, isotropic, this is the source's `2 C_n(y) / 4ⁿ` with `G m = -c m`;
+`Ising.coeff_logDeriv_cayley_eq` is its theorem `C3` (independence of the side).
+
+* Generic part: `Combinatorics/ClusterDecomposition.lean` (any weight on finite sets).
+* Kept general: any dimension, anisotropic couplings, any finite abelian group with generators.
+* Kept special: nearest neighbours. For another finite-range coupling the cube
+  `[-(m-1), m-1]^ι` and the relation radius `2m` grow with the range; no caller yet.
+* `Ising.exists_polynomial_highField_coefficient`: `μ n = (1 - y)ⁿ Q(y)`, the source's theorem
+  `C8` (`B_n` is a polynomial), by the high-temperature expansion and Newton's recursion. Every
+  dimension, isotropic couplings only.
+
+## Duplicates and generalisations (audit of 2026-12-26)
+
+- [ ] Tau Ceti upstream (newer than the pinned `4cab2744`) has `TauCeti.LatticeFieldTheory.leeYang`
+  (any complex fields) and a general Asano contraction. When the pin is bumped, delete the private
+  contraction in `LeeYang.lean` and derive the circle theorem and
+  `sum_exp_ne_zero_of_re_field_pos` from it; keep the zero representation. Bumping needs approval.
+- [x] The parabola bound of `LogSingularity.lean` now uses
+  `exists_pos_forall_abs_sub_lt_le_neg_mul_sq`.
+- [ ] `sq_deriv_le_of_nonpos_of_neg_le_deriv_deriv` (global) and the local `t'² ≤ K t` of
+  `LogSingularity.lean` are two forms of one inequality; a local version of the former would cover
+  both.
+- [ ] Differentiation under the integral has several LML and Tau Ceti variants
+  (`hasDerivAt_integral_of_continuousOn_of_ae_mem`, Tau Ceti's interval and compact support
+  versions, `hasDerivAt_integral_of_norm_deriv_le`); unify on Tau Ceti's.
+- [ ] `not_contDiffAt_two_integral_log` is two-dimensional. For `[-r, r]^d` the second derivative
+  diverges only for `d ≤ 2`; state `d = 1` (rate `t^(-1/2)`) when a caller appears. `u x` and `u y`
+  could be two different functions; no caller.
+- [ ] `log (t + B u(x) + C u(y))` could be a general `t + Q(x, y)` with `Q` comparable to
+  `x² + y²`; no caller.
+- [ ] `exists_highField_series_of_tendsto` assumes finite graphs; higher-order interactions need a
+  Lee–Yang theorem for them.
+- [x] Explicit coefficients use Tau Ceti's `Finset.sum_subset_eq_iff` (Möbius inversion). Newton's
+  identities (`Multiset.mul_esymm_eq_sum`) were not needed: the logarithmic derivative gives the
+  power sums directly.
+* Lee–Yang zeros of weights on `Sym2` bonds only: a version for an indexed family of bonds would
+  remove the injectivity-of-bonds argument in `IsingExplicitSeries.lean`.
+- [x] High-temperature expansion stated with site-dependent fields
+  (`Ising.exists_sum_exp_eq_high_temperature`).
+- [x] Root multiplicity under composition with any polynomial having a simple zero
+  (`Polynomial.rootMultiplicity_comp_of_rootMultiplicity_eq_one`); Mathlib has the linear and the
+  `expand` cases only.
+- [x] The polynomial and recursion steps of the divisibility proof are model independent and live
+  in `Analysis/Polynomial/NewtonRecursion.lean`.
+- [ ] Divisibility for anisotropic couplings: it becomes a statement on total degree in several
+  variables `y_i`; no caller, and the source is isotropic.
+- [ ] Cluster theorem and divisibility are nearest-neighbour; finite range would enlarge the cube
+  and the relation radius.
+- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) computes spin parity characters; compare
+  with the Walsh basis of `SignSum` and merge if one is added for general finite sets.
+- [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
+  `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.
