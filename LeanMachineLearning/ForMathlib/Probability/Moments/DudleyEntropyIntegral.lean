@@ -93,9 +93,11 @@ private lemma sqrt_two_pow_le_log_rpow {N : ℕ∞} {n : ℕ} (h : ((2 ^ 2 ^ n :
     norm_num
   have hlog2 : (4 / 5 : ℝ) ≤ √(Real.log 2) :=
     Real.le_sqrt_of_sq_le (by linarith only [Real.log_two_gt_d9])
-  rw [hsqrt, h54, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
-    ← ENNReal.ofReal_mul (by norm_num), ← one_div, ← Real.sqrt_eq_rpow,
-    Real.sqrt_mul (by positivity)]
+  have hrpow : ENNReal.ofReal (2 ^ n * Real.log 2) ^ (2⁻¹ : ℝ) =
+      ENNReal.ofReal (√(2 ^ n) * √(Real.log 2)) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← one_div,
+      ← Real.sqrt_eq_rpow, Real.sqrt_mul (by positivity)]
+  rw [hsqrt, h54, hrpow, ← ENNReal.ofReal_mul (by norm_num)]
   refine ENNReal.ofReal_le_ofReal ?_
   calc √(2 ^ n) = 5 / 4 * (√(2 ^ n) * (4 / 5)) := by ring
     _ ≤ 5 / 4 * (√(2 ^ n) * √(Real.log 2)) := by gcongr
@@ -115,7 +117,8 @@ private lemma tsum_sqrt_two_pow_mul_le_lintegral {σ : ℕ → ℝ≥0∞}
     · simp [h]
     have heq : {ε : ℝ | ENNReal.ofReal ε < σ n} ∩ Ioi 0 = Ioo 0 (σ n).toReal := by
       ext ε
-      rw [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo, and_comm]
+      rw [mem_inter_iff, mem_ofPred_eq, mem_Ioi]
+      rw [mem_Ioo, and_comm]
       exact and_congr_right fun hε => ENNReal.ofReal_lt_iff_lt_toReal hε.le h
     rw [heq, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal h]
   have hmain := tsum_mul_measure_le_mul_lintegral (μ := volume.restrict (Ioi (0 : ℝ)))
@@ -208,15 +211,15 @@ private lemma tsum_sqrt_two_pow_mul_radius_le {σ : ℕ → ℝ≥0∞} {r : ℕ
   have herr (n : ℕ) : (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (η * 4⁻¹ ^ n) ≤ η * 2⁻¹ ^ n := by
     have h24 : (2 : ℝ≥0∞) * 4⁻¹ = 2⁻¹ := by
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num,
-        ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc,
-        ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+        ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc]
+      rw [ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
     rw [mul_left_comm, ← h24, mul_pow]
     exact mul_le_mul_right (mul_le_mul_left (hw n) _) _
   have hsum : ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * r n ≤
       2 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * σ n + 2 * η := by
     have hgeo : ∑' n : ℕ, η * 2⁻¹ ^ n = 2 * η := by
-      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv,
-        mul_comm]
+      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two]
+      rw [inv_inv, mul_comm]
     rw [← hgeo, ← ENNReal.tsum_mul_left, ← tsum_add]
     refine tsum_le_tsum fun n => (mul_le_mul_right (hr n) _).trans ?_
     rw [mul_add, mul_left_comm]
