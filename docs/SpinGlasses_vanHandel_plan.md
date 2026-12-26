@@ -82,6 +82,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Wasserstein law of large numbers on the line with rate `n ^ (-1/2)`, for pairwise independent variables of any law (Examples 5.15 and 5.28) | `MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le`, `…_le_of_Icc` | `ForMathlib/MeasureTheory/Measure/WassersteinEmpiricalRate.lean` |
 | Variance of the maximum of `n` Gaussian variables from below, `1 / (100 log (4n))` (Example 8.20) | `ProbabilityTheory.inv_log_le_variance_iSup_stdGaussian` | `ForMathlib/Probability/Distributions/Gaussian/MaximumVarianceLowerBound.lean` |
 | VC dimension `2 d` of the boxes in a product of `d` linear orders (Example 7.14); shattering by convex classes (Problem 7.13(a), (b)); combinatorial dimension of a linear space of functions (Example 7.28), of the functions of bounded variation on a linear order (Example 7.29), of the indicators of points (Example 7.41) and of the Lipschitz functions on a metric space (Example 7.42) | `Set.vcDimSet_range_Icc_pi`, `FunctionClass.shatters_iff_of_convex`, `FunctionClass.shatters_lipschitzWith_Icc_iff`, `FunctionClass.Shatters.card_le_finrank`, `FunctionClass.shatters_eVariationOn_le_iff` | `ForMathlib/Combinatorics/VCDimBoxes.lean`, `ForMathlib/Combinatorics/FatShatteringExamples.lean` |
+| Bakry–Émery criterion, gradient bound and local Poincaré inequality are equivalent, for every real curvature (Problems 2.12, 2.13, Theorem 2.35); Poincaré inequality for finite chains | `tfae_bakryEmery`, `mul_self_sub_le_of_bakryEmery`, `ProbabilityTheory.Kernel.variance_le_of_bakryEmery` | `ForMathlib/Analysis/Semigroups/BakryEmery.lean`, `ForMathlib/Probability/MarkovChain/BakryEmery.lean` |
 
 ## Available already (not redone)
 
@@ -247,6 +248,11 @@ LML: the mean form with the empirical Rademacher complexity
 * Hölder form of the modulus: the variance proxy is `dist ^ (2 α)` without a factor; divide the
   process by a constant for the general case. The constant `√2` in the upper half
   of Lévy's theorem is open.
+* Bakry–Émery criterion: the generator is bounded, because the proof differentiates `Γ(P_s f, P_s f)`
+  in `s`. The setting is an ordered commutative Banach algebra, which contains finite chains and
+  bounded continuous functions. Neither reversibility nor `L 1 = 0` is assumed.
+* `le_of_hasDerivAt_nonneg` (monotonicity for values in an ordered Banach space) assumes a continuous
+  derivative, because it integrates. A proof with functionals would not need this; no caller does.
 
 ## To do
 

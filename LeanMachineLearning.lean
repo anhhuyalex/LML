@@ -236,6 +236,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradi
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
@@ -1450,6 +1451,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.BakryEmery
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
@@ -1684,6 +1686,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCas
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
+public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedOrder
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
 public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants

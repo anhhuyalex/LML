@@ -1511,6 +1511,90 @@ the domain of the generator. The extension to all $x$, where the integrand is de
 formalized.
 \end{remark}
 
+\section{Local Poincar\'e inequalities (van Handel, Theorem~2.35)}\label{sec:vanhandel:bakry-emery}
+
+Let $A$ be a commutative real Banach algebra with a closed order, for example the bounded continuous functions on a space or all functions on
+a finite set. Let $L$ be a bounded operator on $A$ such that $P_t=e^{tL}$ is positive for $t\ge0$. Put
+\[
+\Gamma(f,g)=\tfrac12\{L(fg)-fLg-gLf\},\qquad \Gamma_2(f,g)=\tfrac12\{L\Gamma(f,g)-\Gamma(f,Lg)-\Gamma(Lf,g)\}.
+\]
+We do not assume $L1=0$.
+
+\begin{definition}[Carr\'e du champ]\label{def:vanhandel:carre-du-champ}
+  \lean{carreDuChamp, iteratedCarreDuChamp}
+  \leanok
+\litsource{van Handel, Problem~2.7 and Theorem~2.35}
+The forms $\Gamma$ and $\Gamma_2$ above, for any map $L$ of a real algebra to itself.
+\end{definition}
+
+\begin{lemma}[Positive semigroups]\label{lem:vanhandel:positive-semigroup}
+  \lean{exp_smul_apply_nonneg_of_nonneg_add_smul}
+  \leanok
+\litsource{Not a statement of van Handel; it verifies the positivity assumed there for Markov semigroups}
+If $Lf+cf\ge0$ for all $f\ge0$ and some real $c$, then $e^{tL}f\ge0$ for all $f\ge0$ and $t\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$e^{tL}=e^{-ct}e^{t(L+c)}$, and all terms of the exponential series of $t(L+c)$ are positive operators.
+\end{proof}
+
+\begin{theorem}[Variance identity]\label{thm:vanhandel:local-variance}
+  \lean{exp_smul_mul_self_sub_eq_integral, exp_smul_mul_self_sub_le_of_carreDuChamp_le}
+  \leanok
+  \uses{def:vanhandel:carre-du-champ}
+\litsource{van Handel, Problem~2.12(a), (b)}
+For all $f\in A$ and $t\in\mathbb R$, $P_t(f^2)-(P_tf)^2=2\int_0^tP_{t-s}\Gamma(P_sf,P_sf)\,ds$. If $\Gamma(P_sf,P_sf)\le\alpha(s)P_s\Gamma(f,f)$ for
+$0\le s\le t$, with $\alpha$ integrable, then $P_t(f^2)-(P_tf)^2\le2\int_0^t\alpha(s)\,ds\;P_t\Gamma(f,f)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $s\mapsto P_{t-s}((P_sf)^2)$ is $P_{t-s}\{2P_sf\,LP_sf-L((P_sf)^2)\}=-2P_{t-s}\Gamma(P_sf,P_sf)$. Integrate over $[0,t]$. For the second
+statement use that $P_{t-s}$ is positive and $P_{t-s}P_s=P_t$.
+\end{proof}
+
+\begin{theorem}[Bakry--\'Emery criterion]\label{thm:vanhandel:bakry-emery}
+  \lean{tfae_bakryEmery, tfae_bakryEmery_of_pos, mul_self_sub_le_of_bakryEmery}
+  \leanok
+  \uses{thm:vanhandel:local-variance}
+\litsource{van Handel, Theorem~2.35 ($\kappa=1/c>0$) and Problem~2.13(a)--(c), for every real $\kappa$}
+Let $\kappa\in\mathbb R$. The following are equivalent.
+\begin{enumerate}
+\item $\kappa\,\Gamma(f,f)\le\Gamma_2(f,f)$ for all $f$.
+\item $\Gamma(P_tf,P_tf)\le e^{-2\kappa t}P_t\Gamma(f,f)$ for all $f$ and $t\ge0$.
+\item $P_t(f^2)-(P_tf)^2\le2\int_0^te^{-2\kappa s}ds\;P_t\Gamma(f,f)$ for all $f$ and $t\ge0$.
+\end{enumerate}
+For $\kappa=1/c>0$ the constant in the third statement is $c(1-e^{-2t/c})$. If these hold with $\kappa>0$ and $P_tf\to m(f)$ as $t\to\infty$ for all $f$,
+then $m(f^2)-m(f)^2\le\kappa^{-1}m(\Gamma(f,f))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$1\Rightarrow2$: the derivative of $s\mapsto e^{2\kappa s}P_{t-s}\Gamma(P_sf,P_sf)$ is $-2e^{2\kappa s}P_{t-s}\{\Gamma_2-\kappa\Gamma\}(P_sf,P_sf)\le0$.
+$2\Rightarrow3$ is Theorem~\ref{thm:vanhandel:local-variance}. $3\Rightarrow1$: let $F(t)$ be the left side minus the right side of 3. Then $F\le0$ on
+$[0,\infty)$ and $F(0)=F'(0)=0$, so $F''(0)\le0$. A computation gives $F''(0)=4\{\kappa\Gamma(f,f)-\Gamma_2(f,f)\}$. For the last statement let $t\to\infty$ in 3.
+\end{proof}
+
+\begin{corollary}[Finite chains]\label{cor:vanhandel:bakry-emery-chain}
+  \lean{ProbabilityTheory.Kernel.exp_smul_toLin'_apply, ProbabilityTheory.Kernel.tfae_bakryEmery_heatSemigroup,
+    ProbabilityTheory.Kernel.variance_le_of_bakryEmery}
+  \leanok
+  \uses{thm:vanhandel:bakry-emery}
+\litsource{van Handel, Theorem~2.35 and the discussion after it, for a finite chain}
+Let $P$ be the transition matrix of a Markov kernel on a finite set and $L=P-1$. The three statements of Theorem~\ref{thm:vanhandel:bakry-emery} are
+equivalent for $P_t=e^{t(P-1)}$. If they hold with $\kappa>0$ and $P_tf\to\int f\,d\pi$ for all $f$, then
+$\mathrm{Var}_\pi f\le\kappa^{-1}\int\Gamma(f,f)\,d\pi$. The chain need not be reversible.
+\end{corollary}
+\begin{proof}
+  \leanok
+The matrix exponential acts on functions as the exponential of the operator $f\mapsto Pf-f$, because both solve $u'=Pu-u$. Its entries are nonnegative.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:bakry-emery-scope}
+The notes state Theorem~2.35 for a general Markov semigroup and do not name the domain of the functions $f$. The proof differentiates $\Gamma(P_sf,P_sf)$ in $s$,
+which needs $L$ to be continuous on the class of functions used. We therefore assume that $L$ is bounded. This includes jump processes with bounded rates, but
+not diffusions. For the log-concave measures of Problem~2.13(d) the library has a stronger inequality with a different proof: the Brascamp--Lieb bound
+\texttt{memLp\_and\_variance\_le\_integral\_limsup\_sq\_of\_strongConvexOn}.
+\end{remark}
+
 \section{Generic chaining (van Handel, Theorem~6.24)}
 
 A real variable $Y$ is $\sigma^2$-subgaussian if $\mathbf Ee^{\lambda Y}\le e^{\lambda^2\sigma^2/2}$ for every
