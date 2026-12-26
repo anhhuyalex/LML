@@ -9801,7 +9801,10 @@ For a model with the covariance function $\xi$ one takes $\psi=\xi'$ and $\theta
 \begin{lemma}[Properties of the recursion]\label{lem:sg:parisi-recursion-properties}
   \lean{SpinGlasses.lipschitzWith_parisiRecursion, SpinGlasses.parisiRecursion_id,
         ProbabilityTheory.logMeanExp_comp_add_linear_gaussianReal,
-        SpinGlasses.parisiRecursion_add_mul}
+        ProbabilityTheory.integral_tilted_add_linear_gaussianReal,
+        SpinGlasses.parisiRecursion_add_affine,
+        SpinGlasses.parisiRecursionMean_terminal_add_affine,
+        SpinGlasses.parisiRecursionMean_sq_parisiRecursionMean_add_affine}
   \leanok
   \uses{def:sg:parisi-functional}
 \pansource{proof of Lemma~3.1, for (1) and (2)}
@@ -9810,10 +9813,11 @@ Let $\zeta_0,\dots,\zeta_{r-1}$ be real numbers.
 \begin{enumerate}
 \item If $f$ is Lipschitz with the constant $K$, then $\mathcal P_{\zeta,\delta}f$ is Lipschitz with the constant $K$.
 \item If $f(x)=x$, then $\mathcal P_{\zeta,\delta}f(x)=x+\frac12\sum_{p<r}\zeta_p\delta_p^2$.
-\item Let $f$ be measurable with $|f(x)|\le C(1+|x|)$, let $a\in\mathbb R$, and put $f_a(x)=f(x)+ax$ and $S=\sum_{p<r}\zeta_p\delta_p^2$. Then
+\item Let $f$ be measurable with $|f(x)|\le C(1+|x|)$, let $a\in\mathbb R$, and let $c\in\mathbb R$, and put $f_a(x)=f(x)+ax+c$ and $S=\sum_{p<r}\zeta_p\delta_p^2$. Then
 \[
- \mathcal P_{\zeta,\delta}f_a(x)=\mathcal P_{\zeta,\delta}f(x+aS)+ax+\tfrac12a^2S .
+ \mathcal P_{\zeta,\delta}f_a(x)=\mathcal P_{\zeta,\delta}f(x+aS)+ax+\tfrac12a^2S+c .
 \]
+Let $X_0=x,X_1,\dots,X_r$ be the Markov chain of the recursion: its step at the level $l$ is the Gaussian step, tilted by $\zeta_l$ times the function at the level $l+1$. Replacing $f$ by $f_a$ also only shifts the starting point of the chain in the mean of $A(X_r)$, from $x$ to $x+aS$, for every function $A$. The same holds for the mean of the square of the conditional mean of $A(X_r)$ given the first $p$ steps.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -9827,7 +9831,7 @@ $f_l(x)\le f_l(y)+K|x-y|$; for $\zeta_l<0$ the exponential inequality and the di
 \]
 if $\zeta_l\ne0$, and $f_l(x)=x+c$ if $\zeta_l=0$.
 
-(3) By induction on the number of levels. For a standard Gaussian variable $\eta$ and $t\in\mathbb R$ one has $\mathbb E\,e^{t\eta}G(\eta)=e^{t^2/2}\,\mathbb E\,G(\eta+t)$. With $t=\zeta_la\delta_l$, the linear term $a\delta_l\eta$ in the step at the level $l$ shifts the starting point by $a\zeta_l\delta_l^2$ and adds $\frac12a^2\zeta_l\delta_l^2$. For $\zeta_l=0$ it has the mean $0$. Item (2) is the case $f=0$, $a=1$; the formal proof of (2) uses this.
+(3) By induction on the number of levels. For a standard Gaussian variable $\eta$ and $t\in\mathbb R$ one has $\mathbb E\,e^{t\eta}G(\eta)=e^{t^2/2}\,\mathbb E\,G(\eta+t)$. With $t=\zeta_la\delta_l$, the linear term $a\delta_l\eta$ in the step at the level $l$ shifts the starting point by $a\zeta_l\delta_l^2$ and adds $\frac12a^2\zeta_l\delta_l^2$. For $\zeta_l=0$ it has the mean $0$. The formula for $G$ also gives the tilted means at each step. Item (2) is the case $f=0$, $a=1$; the formal proof of (2) uses this.
 \end{proof}
 
 \begin{theorem}[The recursion as a free energy of the cascade]\label{thm:sg:parisi-recursion-cascade}

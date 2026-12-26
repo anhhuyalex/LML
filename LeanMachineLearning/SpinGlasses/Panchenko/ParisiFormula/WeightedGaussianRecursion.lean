@@ -43,7 +43,7 @@ contains the bounded measurable functions and the Lipschitz functions.
   block of levels with one common weight depends on the total variance only.
 * `SpinGlasses.parisiRecursion_eq_of_forall_sum_eq`: the recursion depends only on the measure
   `∑ p, δ p ^ 2 • dirac (ζ p)`.
-* `SpinGlasses.parisiRecursion_add_mul`: a linear term in `f` shifts the starting point.
+* `SpinGlasses.parisiRecursion_add_affine`: an affine term in `f` shifts the starting point.
 * `SpinGlasses.parisiRecursion_id`: its value for the identity function.
 -/
 
@@ -230,22 +230,23 @@ theorem lipschitzWith_parisiRecursion {K : ℝ≥0} (hf : LipschitzWith K f) :
   | r + 1, ζ, δ => (lipschitzWith_parisiRecursion hf r (fun p => ζ (p + 1))
       fun p => δ (p + 1)).logMeanExp_comp_add_mul_gaussianReal (ζ 0) (δ 0)
 
-/-- **A linear term in the terminal function shifts the starting point** of the recursion by
-`a ∑ p, ζ p * δ p ^ 2`, and adds a linear function. -/
-theorem parisiRecursion_add_mul (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (a : ℝ) :
-    ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ), parisiRecursion (fun x => f x + a * x) r ζ δ x =
-      parisiRecursion f r ζ δ (x + a * ∑ p ∈ Finset.range r, ζ p * δ p ^ 2) +
-        (a * x + a ^ 2 * (∑ p ∈ Finset.range r, ζ p * δ p ^ 2) / 2)
+/-- **An affine term in the terminal function shifts the starting point** of the recursion by
+`a ∑ p, ζ p * δ p ^ 2`, and adds an affine function. -/
+theorem parisiRecursion_add_affine (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (a c : ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
+      parisiRecursion (fun x => f x + (a * x + c)) r ζ δ x =
+        parisiRecursion f r ζ δ (x + a * ∑ p ∈ Finset.range r, ζ p * δ p ^ 2) +
+          (a * x + (a ^ 2 * (∑ p ∈ Finset.range r, ζ p * δ p ^ 2) / 2 + c))
   | 0, _, _, _ => by simp [parisiRecursion_zero]
   | r + 1, ζ, δ, x => by
     have hm := measurable_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)
     have hO' := isBigO_parisiRecursion hf hO r (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    simp only [parisiRecursion_succ, parisiRecursion_add_mul hf hO a r, Finset.sum_range_succ']
+    simp only [parisiRecursion_succ, parisiRecursion_add_affine hf hO a c r, Finset.sum_range_succ']
     set S := ∑ p ∈ Finset.range r, ζ (p + 1) * δ (p + 1) ^ 2
     have h := logMeanExp_comp_add_linear_gaussianReal hm hO' (ζ 0) (x + a * S) (δ 0) (a * δ 0)
-      (a * x + a ^ 2 * S / 2)
-    have h1 (y : ℝ) : a * (x + δ 0 * y) + a ^ 2 * S / 2 =
-        a * δ 0 * y + (a * x + a ^ 2 * S / 2) := by ring
+      (a * x + (a ^ 2 * S / 2 + c))
+    have h1 (y : ℝ) : a * (x + δ 0 * y) + (a ^ 2 * S / 2 + c) =
+        a * δ 0 * y + (a * x + (a ^ 2 * S / 2 + c)) := by ring
     simp only [h1, add_right_comm x _ (a * S), h]
     ring_nf
 
@@ -253,8 +254,9 @@ theorem parisiRecursion_add_mul (hf : Measurable f) (hO : f =O[⊤] fun x => 1 +
 This gives the second term of the Parisi functional. -/
 theorem parisiRecursion_id (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
     parisiRecursion id r ζ δ x = x + (∑ p ∈ Finset.range r, ζ p * δ p ^ 2) / 2 := by
-  have h := parisiRecursion_add_mul (f := fun _ => 0) measurable_const (isBigO_zero _ _) 1 r ζ δ x
-  simp only [zero_add, one_mul, one_pow, parisiRecursion_const] at h
+  have h := parisiRecursion_add_affine (f := fun _ => 0) measurable_const (isBigO_zero _ _) 1 0 r
+    ζ δ x
+  simp only [zero_add, add_zero, one_mul, one_pow, parisiRecursion_const] at h
   exact h
 
 /-- A level with the variance `0` has no effect. -/

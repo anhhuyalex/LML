@@ -3581,22 +3581,24 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
         SpinGlasses.fieldDerivSecondMomentWithField_cascade,
         SpinGlasses.integral_stepPath_mul_stepPathVariation_cascade,
         SpinGlasses.integral_cascade_overlap_eq_integral_stepPath,
+        SpinGlasses.sum_mul_sq_sqrt_sub_eq_sub_integral_stepPath,
+        SpinGlasses.isingFieldFunctionalWithField_cascade,
         SpinGlasses.integral_cascade_tilt_cosh_pair_eq,
         SpinGlasses.integral_cascade_tilt_gaussian_mean_eq,
         SpinGlasses.integral_cascade_tilt_cosh_mean_eq}
   \leanok
-  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path, thm:pp:magnetization-functional}
-\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18), for $e=0$; no source found for $e\ne0$}
-\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$, let $e\in\mathbb R$, and tilt the weights by $\prod_i\cosh(e+g_i(\alpha))$. Let $\rho_{h}^e$ be the step path with the values $\rho_{i+1}(h,e)$ of Theorem~\ref{thm:pp:magnetization-functional}. For two different replicas and every function $D$,
+  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path, thm:pp:magnetization-functional, lem:sg:parisi-recursion-properties}
+\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18), for $e=b=0$; no source found for the general case}
+\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$, let $e,b\in\mathbb R$, and tilt the weights by $\prod_i\cosh(e+g_i(\alpha))\,e^{bg_i(\alpha)}$. Put $s=h_r-\int_0^1h$ and $e'=e+bs$. Let $\rho_{h}^e$ be the step path with the values $\rho_{i+1}(h,e)$ of Theorem~\ref{thm:pp:magnetization-functional}. For two different replicas and every function $D$,
 \[
- \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh(e+g_i(\alpha))\tanh(e+g_i(\beta))\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho^e_h(u)\,du ,\qquad
- \mathbb E\big\langle\tanh(e+g_i(\alpha))\big\rangle_{\text{tilted}}=(U_0^h)'(e).
+ \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh(e+g_i(\alpha))\tanh(e+g_i(\beta))\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho^{e'}_h(u)\,du ,\qquad
+ \mathbb E\big\langle\tanh(e+g_i(\alpha))\big\rangle_{\text{tilted}}=(U_0^h)'(e').
 \]
-Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$. For $e=0$ the path $\rho_h^e$ is the overlap path $\rho_h$.
+Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$. For $e=0$ the path $\rho_h^e$ is the overlap path $\rho_h$. So the factor $e^{bg_i}$ acts only as an additional external field $bs$.
 \end{theorem}
 \begin{proof}
   \leanok
-Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$, $A=f'=\tanh$ and $x_i=e$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h^e$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1). For one replica the same change of density gives the mean of $\tanh$ over all levels of the recursion, which is the derivative at the level $0$.
+Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$, $A=f'=\tanh$ and $x_i=e$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h^e$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1). For one replica the same change of density gives the mean of $\tanh$ over all levels of the recursion, which is the derivative at the level $0$. For $b\ne0$ take $f(x)=\log\cosh x+bx$. By Lemma~\ref{lem:sg:parisi-recursion-properties}(3) the linear term shifts the starting point by $b\sum_p\zeta_p(h_{p+1}-h_p)$, and summation by parts shows that this sum is $s$.
 \end{proof}
 
 \begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
@@ -3692,39 +3694,40 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.exists_continuousMap_integral_exp_tilt,
         SpinGlasses.exists_continuousMap_integral_exp_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
+        SpinGlasses.tendsto_sub_integral_stepPath_of_ae_tendsto,
         SpinGlasses.IsStepPath.comp,
         SpinGlasses.ae_tendsto_stepPath_comp,
         SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin_dotProduct,
         SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:magnetization-partitions, thm:pp:fresh-pattern}
-\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16), for $e=m=0$; no source found for $e\ne0$}
-\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $e\in\mathbb R$ be an external field on the new spin. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
+\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16), for $e=b=m=0$; no source found for the general case}
+\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $e\in\mathbb R$ be an external field on the new spin, let $b\in[-1,1]$, and let $w_n=\cosh(e+g_n)\,e^{bg_n}$ be the weight of the new spin. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
 \begin{enumerate}
 \item the law of $(R,B)$ converges, and in the limit $R$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$;
 \item in the limit $B_{kl}=a(R_{kl})$ for $k\ne l$ and $B_{kk}=a(1)$, where $a$ is nondecreasing and $a(0)\ge0$;
-\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $\cosh(e+g_n)$,
+\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $w_n$,
 \[
  \mathbb E\big\langle D(R_{12})\tanh(e+g_n(\sigma^1))\tanh(e+g_n(\sigma^2))\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12};
 \]
-\item the mean of the new spin, $\mathbb E\,\langle\sinh(e+g_n)\rangle/\langle\cosh(e+g_n)\rangle$, converges to a number $m$.
+\item the mean of the new spin, $\mathbb E\,\langle\tanh(e+g_n)\,w_n\rangle/\langle w_n\rangle$, converges to a number $m$.
 \end{enumerate}
-Then $\mathbb E\log\langle\cosh(e+g_n)\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
+Then $\mathbb E\log\langle w_n\rangle$ converges to a number $L$. Put $s=a(1)-\mathbb E\,a(R_{12})$. The quantile path $p$ of $R_{12}$ satisfies
 \[
- S^m(p)=L-em+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big),
+ S^m(p)=L-\tfrac12b^2s-(e+bs)m+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big),
 \]
-where $S^m$ is the conjugate of $G_m$ (Theorem~\ref{thm:pp:magnetization-partitions}). Here $|m|<1$ is not a hypothesis; the proof shows it. In particular $S^m(p)$ is finite. For $e=0$
+where $S^m$ is the conjugate of $G_m$ (Theorem~\ref{thm:pp:magnetization-partitions}). Here $|m|<1$ is not a hypothesis; the proof shows it. In particular $S^m(p)$ is finite. For $e=b=0$
 the law of $g_n$ is symmetric, so (4) holds with $m=0$, and $S^0=S$ is the Ising entropy.
 
 The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
 
-For every Lipschitz function $f$, the number $\mathbb E\log\langle e^{f(g_n)}\rangle$ is a continuous function of the law of $(R,B)$, and at a cascade it is the Parisi recursion of $f$ along the step path of the covariances. If $f$ is also bounded below, the averages of bounded continuous functions over replicas with the density proportional to $e^{f(g_n)}$ are continuous functions of the law of $(R,B)$. At a cascade, such a density does not change the law of the overlaps. The spin above is the case $f(x)=\log\cosh(e+x)$. With a teacher one needs $f(x)=\log\cosh(e+x)-mx$ with $|m|\le1$.
+For every Lipschitz function $f$, the number $\mathbb E\log\langle e^{f(g_n)}\rangle$ is a continuous function of the law of $(R,B)$, and at a cascade it is the Parisi recursion of $f$ along the step path of the covariances. If $f$ is also bounded below, the averages of bounded continuous functions over replicas with the density proportional to $e^{f(g_n)}$ are continuous functions of the law of $(R,B)$. At a cascade, such a density does not change the law of the overlaps. The spin above is the case $f(x)=\log\cosh(e+x)+bx$, which is bounded below for $|b|\le1$. In a model with a teacher the new spin $z$ enters the linear energy as $(z-m)g_n$, where $m$ is the overlap with the teacher. This is the case $b=-m$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh(e+g_n)\rangle$, the averages in (3) and the mean in (4) are continuous functions $\Phi$, $\Psi_D$ and $\Psi$ of the law of $(R,B)$. So the limits exist, and at the limit law $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ and $\Psi=m$. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of the array $S$ by cascades with step paths $s_n$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_n=\theta_1(s_n)\to p$ and $h_n=\theta_2(s_n)\to a(p)$. At the cascade, $\Phi=\ell_e(h_n)+h_n(1)/2$ with $h_n(1)=a(1)$, and by Theorem~\ref{thm:pp:cascade-field-overlap} $\Psi_D=\int_0^1D(q_n)\rho^e_{h_n}$ and $\Psi=(U_0^{h_n})'(e)=:m_n$. Hence $\ell_e(h_n)\to L-a(1)/2$, $\int D(q_n)\rho^e_{h_n}\to\int D(p)p$ and $m_n\to m$. By Theorem~\ref{thm:pp:magnetization-partitions}(4), $|m|<1$.
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle w_n\rangle$, the averages in (3) and the mean in (4) are continuous functions $\Phi$, $\Psi_D$ and $\Psi$ of the law of $(R,B)$. So the limits exist, and at the limit law $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ and $\Psi=m$. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of the array $S$ by cascades with step paths $s_n$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_n=\theta_1(s_n)\to p$ and $h_n=\theta_2(s_n)\to a(p)$. Put $s_n'=h_n(1)-\int_0^1h_n$ and $e_n=e+bs_n'$. The paths $h_n$ are bounded, so $s_n'\to s$ and $e_n\to e'=e+bs$. At the cascade, $\Phi=\ell_{e_n}(h_n)+\frac12(h_n(1)+b^2s_n')$ with $h_n(1)=a(1)$, and by Theorem~\ref{thm:pp:cascade-field-overlap} $\Psi_D=\int_0^1D(q_n)\rho^{e_n}_{h_n}$ and $\Psi=(U_0^{h_n})'(e_n)=:m_n$. Hence $\ell_{e_n}(h_n)\to L-\frac12(a(1)+b^2s)$, $\int D(q_n)\rho^{e_n}_{h_n}\to\int D(p)p$ and $m_n\to m$. By Theorem~\ref{thm:pp:magnetization-partitions}(4), $|m|<1$.
 
-The field of $h_n$ with the magnetization $m_n$ is $e$. So $G_{m_n}(h_n)=\ell_e(h_n)-em_n\to c$ with $c=L-a(1)/2-em$, and $\rho^e_{h_n}$ is the path $\rho_{h_n}$ of the functional $G_{m_n}$. By Theorem~\ref{thm:pp:magnetization-partitions}(1), $S^{m_n}(\rho^e_{h_n})=G_{m_n}(h_n)+\frac12\int h_n\rho^e_{h_n}$. The limit of $\int D(q_n)\rho^e_{h_n}$ gives $\int h_n\rho^e_{h_n}\to\int a(p)p$: a subsequence of $\rho^e_{h_n}$ converges to a path whose conditional mean given $p$ is $p$. So $S^{m_n}(\rho^e_{h_n})\to c+\frac12\int a(p)p$. By Theorem~\ref{thm:pp:magnetization-partitions}(3), $G_{m_n}(h)\to G_m(h)$ for every step path $h$, and Theorem~\ref{thm:pp:entropy-semicontinuity}(4) gives $S^m(p)\le c+\frac12\int a(p)p$. Conversely, $S^m(p)\ge G_m(h_n)+\frac12\int h_np$ for every $n$. The paths $h_n$ are bounded and converge to $a(p)$ almost everywhere, and $G_m(h_n)-G_{m_n}(h_n)\to0$ by Theorem~\ref{thm:pp:magnetization-partitions}(3), so the right-hand side has the same limit.
+The field of $h_n$ with the magnetization $m_n$ is $e_n$. So $G_{m_n}(h_n)=\ell_{e_n}(h_n)-e_nm_n\to c$ with $c=L-\frac12(a(1)+b^2s)-e'm$, and $\rho^{e_n}_{h_n}$ is the path $\rho_{h_n}$ of the functional $G_{m_n}$. By Theorem~\ref{thm:pp:magnetization-partitions}(1), $S^{m_n}(\rho^{e_n}_{h_n})=G_{m_n}(h_n)+\frac12\int h_n\rho^{e_n}_{h_n}$. The limit of $\int D(q_n)\rho^{e_n}_{h_n}$ gives $\int h_n\rho^{e_n}_{h_n}\to\int a(p)p$: a subsequence of $\rho^{e_n}_{h_n}$ converges to a path whose conditional mean given $p$ is $p$. So $S^{m_n}(\rho^{e_n}_{h_n})\to c+\frac12\int a(p)p$. By Theorem~\ref{thm:pp:magnetization-partitions}(3), $G_{m_n}(h)\to G_m(h)$ for every step path $h$, and Theorem~\ref{thm:pp:entropy-semicontinuity}(4) gives $S^m(p)\le c+\frac12\int a(p)p$. Conversely, $S^m(p)\ge G_m(h_n)+\frac12\int h_np$ for every $n$. The paths $h_n$ are bounded and converge to $a(p)$ almost everywhere, and $G_m(h_n)-G_{m_n}(h_n)\to0$ by Theorem~\ref{thm:pp:magnetization-partitions}(3), so the right-hand side has the same limit.
 \end{proof}
 
 \section{The lower bound}\label{sec:pp:lower-bound}

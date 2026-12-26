@@ -155,30 +155,30 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
   have hsq (i : ι) (c c' : Fin (M i) → ℝ) : ((√(N i : ℝ))⁻¹ • c) ⬝ᵥ ((√(N i : ℝ))⁻¹ • c') =
       (N i : ℝ)⁻¹ * ∑ b, c b * c' b := by
     rw [smul_dotProduct, dotProduct_smul, smul_smul]
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    rfl
+    exact congrArg (· * _) (by rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
   -- without external field the mean of the new spin is zero by symmetry
   have hodd (i : ι) (z : disorder[M i, N i]) :
-      ∫ t, (∫ σ, Real.sinh (0 + ((√(N i : ℝ))⁻¹ • fun b =>
+      ∫ t, (∫ σ, Real.sinh (((√(N i : ℝ))⁻¹ • fun b =>
           deriv (f (τ i b)) patternField[N i, σ, z.1 b]) ⬝ᵥ t) ∂(Measure.count.tilted
             fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])) /
-        ∫ σ, Real.cosh (0 + ((√(N i : ℝ))⁻¹ • fun b =>
+        ∫ σ, Real.cosh (((√(N i : ℝ))⁻¹ • fun b =>
           deriv (f (τ i b)) patternField[N i, σ, z.1 b]) ⬝ᵥ t) ∂(Measure.count.tilted
             fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
-        ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1) = 0 := by
-    refine integral_eq_zero_of_odd (.of_forall fun t => ?_)
-    simp only [zero_add, dotProduct_neg, Real.sinh_neg, Real.cosh_neg, integral_neg, neg_div]
+        ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1) = 0 :=
+    integral_eq_zero_of_odd (.of_forall fun t => by
+      simp only [dotProduct_neg, Real.sinh_neg, Real.cosh_neg, integral_neg, neg_div])
   have fresh := exists_tendsto_stepPathConjugate_eq_of_fresh_spin_dotProduct (l := l)
-    (e := 0) (m := 0)
+    (e := 0) (b := 0) (m := 0) (hb := by simp)
     (A := fun i => disorder[M i, N i]) (μ := fun i => patternLaw[M i, N i].prod tensorField[N i])
     (R := fun i _ σ σ' => overlap[N i, σ, σ']) (fun i => by fun_prop)
     (v := fun i z σ => (√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, σ, z.1 b])
     (fun i => by simp only [uncurry_def]; fun_prop) (V := (r * (D₁ * D₁)).toNNReal)
     (fun i z σ => ?_) hGm (Λ := fun i => (Λ i).map Prod.fst) (fun i => ?_) (Λ' := Λ'.map Prod.fst)
     (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim continuous_fst) hΓ ?_ ha ha0
-    ?_ (by simp only [hodd, integral_zero, tendsto_const_nhds]) (fun D E hE => ?_) hp
+    ?_ (by simp only [zero_add, zero_mul, Real.exp_zero, mul_one, hodd]; simp) (fun D E hE => ?_) hp
   · simpa only [stepPathConjugate_magnetizationFieldFunctional_zero, zero_add, zero_mul, sub_zero,
-      smul_dotProduct, smul_eq_mul] using fresh
+      smul_dotProduct, smul_eq_mul, Real.exp_zero, mul_one, zero_pow two_ne_zero, zero_div]
+      using fresh
   · -- the variance of the cavity field
     rw [hsq]
     refine (le_abs_self _).trans ((Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i)
@@ -196,7 +196,7 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
     rfl
   · exact (ae_map_iff measurable_fst.aemeasurable
       (measurableSet_setOf_snd_eq_comp_fst ha.measurable (a 1))).2 haΛ
-  · simpa only [zero_add, smul_dotProduct, smul_eq_mul] using
+  · simpa only [zero_add, smul_dotProduct, smul_eq_mul, zero_mul, Real.exp_zero, mul_one] using
       tendsto_integral_cosh_tilt_fresh_spin_sub hN hfm hδ hexch D E hE
 
 /-- **The increment of the free energy in the number of spins converges to the Ising entropy**

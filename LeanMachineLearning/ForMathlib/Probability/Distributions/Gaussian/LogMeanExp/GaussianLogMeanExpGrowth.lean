@@ -130,6 +130,23 @@ theorem logMeanExp_comp_add_linear_gaussianReal (hU : Measurable U)
     field_simp
     ring
 
+/-- **A linear term in the density of a tilted Gaussian mean** shifts the variable. This is the
+change of the mean of a Gaussian variable under an exponential tilt. No measurability is needed. -/
+theorem integral_tilted_add_linear_gaussianReal {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (U : ℝ → ℝ) (Y : ℝ → F) (b c : ℝ) :
+    ∫ y, Y y ∂(gaussianReal 0 1).tilted (fun y => U y + (b * y + c)) =
+      ∫ y, Y (y + b) ∂(gaussianReal 0 1).tilted fun y => U (y + b) := by
+  have h1 := integral_gaussianReal_add_const_eq_smul (fun u => Real.exp (U u) • Y u) b
+  have h2 := integral_gaussianReal_add_const_eq (fun u => Real.exp (U u)) b
+  have h3 (y : ℝ) : Real.exp (U y + (b * y + c)) =
+      Real.exp (c + b ^ 2 / 2) * (Real.exp (U y) * Real.exp (b * y - b ^ 2 / 2)) := by
+    simp only [← Real.exp_add]
+    ring_nf
+  rw [integral_tilted_eq_inv_smul, integral_tilted_eq_inv_smul, h1, h2]
+  simp only [h3, mul_smul, integral_const_mul, integral_smul, mul_inv]
+  rw [smul_comm (∫ y, _ ∂_)⁻¹, inv_smul_smul₀ (Real.exp_pos _).ne']
+  simp only [smul_comm (Real.exp (U _))]
+
 /-- **The vector space of measurable functions of linear growth** on the line. It contains the
 bounded measurable functions and the Lipschitz functions. -/
 def measurableLinearGrowth : Submodule ℝ (ℝ → ℝ) where

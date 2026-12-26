@@ -92,6 +92,12 @@ theorem lipschitzWith_of_abs_partial_le {ι : Type*} [Fintype ι] {g : (ι → �
   refine (Finset.sum_le_sum fun a _ => h a).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
 
+/-- A Lipschitz function on the line plus an affine function is Lipschitz. -/
+theorem LipschitzWith.add_affine {f : ℝ → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f) (a c : ℝ) :
+    LipschitzWith (K + ‖a‖₊) fun x => f x + (a * x + c) :=
+  hf.add (.of_dist_le_mul fun x y => by
+    simp [Real.dist_eq])
+
 /-- The product of two bounded Lipschitz maps into a normed ring is Lipschitz. -/
 theorem LipschitzWith.mul_of_norm_le {α R : Type*} [PseudoMetricSpace α]
     [NonUnitalSeminormedRing R] {g h : α → R} {Lg Lh Bg Bh : ℝ≥0} (hg : LipschitzWith Lg g)

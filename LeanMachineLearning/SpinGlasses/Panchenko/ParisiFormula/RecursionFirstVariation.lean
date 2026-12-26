@@ -437,4 +437,33 @@ theorem parisiDerivSecondMoment_comp_add_const (f : ℝ → ℝ) (e : ℝ) (r : 
   simp only [parisiDerivSecondMoment_def, parisiRecursion_comp_add_const, deriv_comp_add_const]
   exact congrFun (parisiRecursionMean_comp_add_const _ (fun z => deriv _ z ^ 2) e p ζ δ) x
 
+/-- **An affine term in the terminal function shifts the second moments.** Let `M` be the mean of
+`A(Z r)` over the last `r - p` levels, for the terminal function `f x + (a x + c)`. The mean of
+`M ^ 2` over the first `p` levels is the one for `f` with the starting point
+`x + a ∑ q < r, ζ q * δ q ^ 2`. -/
+theorem parisiRecursionMean_sq_parisiRecursionMean_add_affine {f : ℝ → ℝ} (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (A : ℝ → ℝ) (a c : ℝ) {r p : ℕ} (hp : p ≤ r) (ζ δ : ℕ → ℝ)
+    (x : ℝ) :
+    parisiRecursionMean U((fun x => f x + (a * x + c)), r, ζ, δ; p)
+        (fun z => parisiRecursionMean (fun x => f x + (a * x + c)) A (r - p) (fun q => ζ (p + q))
+          (fun q => δ (p + q)) z ^ 2) p ζ δ x =
+      parisiRecursionMean U(f, r, ζ, δ; p) (fun z => parisiRecursionMean f A (r - p)
+        (fun q => ζ (p + q)) (fun q => δ (p + q)) z ^ 2) p ζ δ
+          (x + a * ∑ q ∈ Finset.range r, ζ q * δ q ^ 2) := by
+  have hS := Finset.sum_range_add (fun q => ζ q * δ q ^ 2) p (r - p)
+  rw [Nat.add_sub_cancel' hp] at hS
+  simp only [parisiRecursionMean_terminal_add_affine hf hO]
+  set S := ∑ q ∈ Finset.range (r - p), ζ (p + q) * δ (p + q) ^ 2
+  have h1 : U((fun x => f x + (a * x + c)), r, ζ, δ; p) = fun z =>
+      U(f, r, ζ, δ; p) (z + a * S) + (a * (z + a * S) + (c - a ^ 2 * S / 2)) := funext fun z => by
+    rw [parisiRecursion_add_affine hf hO]
+    ring
+  rw [h1, parisiRecursionMean_comp_add_const
+    (fun z => U(f, r, ζ, δ; p) z + (a * z + (c - a ^ 2 * S / 2)))
+    (fun z => parisiRecursionMean f A (r - p) (fun q => ζ (p + q)) (fun q => δ (p + q)) z ^ 2)]
+  beta_reduce
+  rw [parisiRecursionMean_terminal_add_affine (measurable_parisiRecursion hf _ _ _)
+    (isBigO_parisiRecursion hf hO _ _ _), hS]
+  ring_nf
+
 end SpinGlasses

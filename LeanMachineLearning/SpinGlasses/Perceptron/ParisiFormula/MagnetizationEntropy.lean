@@ -196,40 +196,43 @@ theorem sq_deriv_parisiRecursion_log_cosh_le {C : ℝ} (hh : IsStepPath k ζ h) 
     (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (Real.abs_tanh_lt_one e).le))) 1)
 
 /-- **The conjugate at a limiting spin overlap, with an external field.** Let `h n` be step paths,
-let `e` be a field, and let `q n` be the paths of the second moments of `h n` with the field `e`.
-Let `p' n → p` almost everywhere with `∫ D(p' n) q n → ∫ D(p) p` for every bounded continuous `D`,
-and let `h n → a(p)` almost everywhere, boundedly. If the magnetizations of `h n` with the field `e`
-converge to `m`, and the values `ℓ e (h n)` of the field functional converge to `c`, then
-the conjugate at the magnetization `m` is `c - e m + ½ ∫ a(p) p` at `p`. -/
-theorem stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto {T' C c : ℝ} {k : ℕ → ℕ}
-    {ζ h : ℕ → ℕ → ℝ} {p' : ℕ → ℝ → ℝ} {p a : ℝ → ℝ}
+let `e n → e'` be fields, and let `q n` be the paths of the second moments of `h n` with the field
+`e n`. Let `p' n → p` almost everywhere with `∫ D(p' n) q n → ∫ D(p) p` for every bounded
+continuous `D`, and let `h n → a(p)` almost everywhere, boundedly. If the magnetizations of `h n`
+with the field `e n` converge to `m`, and the values of the field functional with the field `e n`
+converge to `c`, then the conjugate at the magnetization `m` is `c - e' m + ½ ∫ a(p) p` at `p`. -/
+theorem stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto {T' C c e' : ℝ} {k : ℕ → ℕ}
+    {e : ℕ → ℝ} (he : Tendsto e atTop (𝓝 e')) {ζ h : ℕ → ℕ → ℝ} {p' : ℕ → ℝ → ℝ} {p a : ℝ → ℝ}
     (hh : ∀ n, IsStepPath (k n) (ζ n) (h n)) (hC : ∀ n, h n (k n) ≤ C) (hp : IsMonotonePath T' p)
     (hpm : ∀ n, AEMeasurable (p' n) (volume.restrict (Ioo 0 1)))
     (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => p' n u) atTop (𝓝 (p u)))
     (hD : ∀ D : ℝ →ᵇ ℝ, Tendsto (fun n => ∫ u in (0 : ℝ)..1, D (p' n u) *
-      stepPathVariation (fieldDerivSecondMomentWithField e) (k n) (ζ n) (h n) u) atTop
+      stepPathVariation (fieldDerivSecondMomentWithField (e n)) (k n) (ζ n) (h n) u) atTop
         (𝓝 (∫ u in (0 : ℝ)..1, D (p u) * p u))) (ha : Measurable a)
     (hH : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun n => stepPath (k n) (ζ n) (h n) u) atTop (𝓝 (a (p u))))
-    (hslope : Tendsto (fun n => deriv U[k n, ζ n, h n] e) atTop (𝓝 m))
-    (hc : Tendsto (fun n => isingFieldFunctionalWithField (k n) (ζ n) (h n) e) atTop (𝓝 c)) :
+    (hslope : Tendsto (fun n => deriv U[k n, ζ n, h n] (e n)) atTop (𝓝 m))
+    (hc : Tendsto (fun n => isingFieldFunctionalWithField (k n) (ζ n) (h n) (e n)) atTop (𝓝 c)) :
     stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h m) p =
-      ((c - e * m + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
-  set mn : ℕ → ℝ := fun n => deriv U[k n, ζ n, h n] e with hmn_def
+      ((c - e' * m + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
+  set mn : ℕ → ℝ := fun n => deriv U[k n, ζ n, h n] (e n) with hmn_def
   have hmn (n : ℕ) : mn n ∈ Ioo (-1) 1 := by
     rw [← range_deriv_parisiRecursion_log_cosh (k n) (ζ n) fun p => √(h n (p + 1) - h n p)]
-    exact mem_range_self e
+    exact mem_range_self (e n)
   have hm : m ∈ Ioo (-1) 1 := by
-    refine abs_lt.1 ((sq_lt_one_iff_abs_lt_one m).1 ((le_of_tendsto' (hslope.pow 2) fun n =>
-      sq_deriv_parisiRecursion_log_cosh_le (hh n) (hC n) e).trans_lt (sub_lt_self 1 ?_)))
+    have h1 := ((((Real.continuous_tanh.tendsto e').comp he).pow 2).const_sub 1).const_mul
+      (Real.exp (-C)) |>.const_sub 1
+    refine abs_lt.1 ((sq_lt_one_iff_abs_lt_one m).1 ((le_of_tendsto_of_tendsto' (hslope.pow 2) h1
+      fun n => sq_deriv_parisiRecursion_log_cosh_le (hh n) (hC n) (e n)).trans_lt
+        (sub_lt_self 1 ?_)))
     exact mul_pos (Real.exp_pos _)
-      (sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (Real.abs_tanh_lt_one e)))
-  have he (n : ℕ) : magnetizationField (k n) (ζ n) (h n) (mn n) = e :=
-    magnetizationField_deriv _ _ _ e
+      (sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (Real.abs_tanh_lt_one e')))
+  have he' (n : ℕ) : magnetizationField (k n) (ζ n) (h n) (mn n) = e n :=
+    magnetizationField_deriv _ _ _ (e n)
   have hc1 : Tendsto (fun n => magnetizationFieldFunctional (k n) (ζ n) (h n) (mn n)) atTop
-      (𝓝 (c - e * m)) := by
-    simp only [magnetizationFieldFunctional_eq _ _ _ (hmn _), he]
-    exact hc.sub (hslope.const_mul e)
+      (𝓝 (c - e' * m)) := by
+    simp only [magnetizationFieldFunctional_eq _ _ _ (hmn _), he']
+    exact hc.sub (he.mul hslope)
   obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2
   refine stepPathConjugate_eq_of_tendsto (T := 1 ^ 2)
@@ -238,7 +241,7 @@ theorem stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto {T' C c : �
     (fun D => (hD D).congr fun n => ?_) ha hH hc1 ?_
   · exact tendsto_sub_nhds_zero_iff.1 (tendsto_magnetizationFieldFunctional_sub (fun _ => hg)
       (fun _ => le_rfl) hm hmn hslope)
-  · simp only [stepPathVariation_def, he]
+  · simp only [stepPathVariation_def, he']
   · simpa using hc1.sub (tendsto_magnetizationFieldFunctional_sub hh hC hm hmn hslope)
 
 end SpinGlasses
