@@ -1098,7 +1098,7 @@ $\sigma \in \{-1, 1\}^\iota$.
     TauCeti.differentiableAt_isingPressure_iff_existsUnique}
   \leanok
   Let $\beta\ge0$ and let $p(h)=\lim_\Lambda|\Lambda|^{-1}\log Z_\Lambda(h)$ be the free-boundary
-  pressure of the nearest-neighbour Ising model along a F{\o}lner family of volumes of $\Z^d$. Let
+  pressure of the nearest-neighbour Ising model along a F{\o}lner family of volumes of $\mathbb{Z}^d$. Let
   $m_\pm(h)$ be the expectation of $\sigma_0$ in the plus and minus states. Then
   $m_+(h)(h'-h)\le p(h')-p(h)$ for all $h,h'$, the right derivative of $p$ at $h$ is $m_+(h)$, the
   left derivative is $m_-(h)$, and $p$ is differentiable at $h$ if and only if there is exactly one
@@ -1116,7 +1116,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   for all $h,h'$. For $h'\ge h$ use $\langle\sigma_x\rangle^+_{\Lambda,h}\ge m_+(h)$. For $h'<h$
   use $\langle\sigma_x\rangle^+_{\Lambda,h}\le\langle\sigma_0\rangle^+_{B,h}$ when $x+B\subset\Lambda$
   (monotonicity in the volume and translation covariance), divide by $|\Lambda|$, and let
-  $\Lambda\to\infty$ and then $B\to\Z^d$. The inequality makes $m_+$ nondecreasing, and $m_+$ is
+  $\Lambda\to\infty$ and then $B\to\mathbb{Z}^d$. The inequality makes $m_+$ nondecreasing, and $m_+$ is
   right continuous as a decreasing limit of continuous functions. Spin flip gives the left
   derivative, and the two derivatives agree exactly when $m_+=m_-$.
 \end{proof}
@@ -1127,7 +1127,7 @@ $\sigma \in \{-1, 1\}^\iota$.
     TauCeti.existsUnique_isIsingGibbs_of_ne_zero,
     TauCeti.not_differentiableAt_isingPressure_of_criticalBeta_lt}
   \leanok
-  For $\beta\ge0$ and $h\ne0$ the nearest-neighbour Ising model on $\Z^d$ has exactly one Gibbs
+  For $\beta\ge0$ and $h\ne0$ the nearest-neighbour Ising model on $\mathbb{Z}^d$ has exactly one Gibbs
   measure (Lebowitz--Martin-L\"of; Preston). The pressure along the cubes exists, and at $h=0$ it is
   not differentiable when $\beta>\beta_c(d)$.
 \end{theorem}
