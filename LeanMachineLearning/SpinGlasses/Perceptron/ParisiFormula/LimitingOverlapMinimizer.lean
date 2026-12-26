@@ -294,7 +294,7 @@ theorem eventually_measureReal_le_typedIncrement_le {ι : Type*} {l : Filter ι}
   refine (mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω => ?_) ht.le).trans (h3.trans ?_)
   · have h4 := min_le_right typedIncrement[N i, M i, ν, f, α, s i, s' i, ω]
       (randomPerceptronParisiValue ν f α + t)
-    simp only [mem_ofPred_eq, Pi.sub_apply]
+    simp only [mem_ofPred_eq]
     linarith [mem_ofPred_eq ▸ hω]
   · exact (integral_sub h1 h2).trans_le ((sub_le_sub (hle i) hi).trans_eq (by ring))
 

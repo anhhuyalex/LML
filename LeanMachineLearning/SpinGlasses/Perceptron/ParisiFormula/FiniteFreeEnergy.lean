@@ -168,15 +168,10 @@ theorem integral_perceptronFreeEnergy_mem_Icc (hN : N ≠ 0) (hf : Integrable f 
     ∫ x, perceptronFreeEnergy f x ∂patternLaw[M, N] ∈
       Set.Icc (M * ∫ y, f y ∂gaussianReal 0 1)
         (M * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1)) := by
-  have h := integral_log_sum_exp_mem_Icc (S := Fin N → ℤˣ)
-    (μ := fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (g := fun _ σ x => f patternField[N, σ, x])
-    (fun _ => integrable_comp_patternField hN hf)
-    (fun _ => integrable_comp_patternField hN hfe)
-    (fun _ => integral_comp_patternField hN hf.aestronglyMeasurable)
-    (fun _ => integral_comp_patternField hN hfe.aestronglyMeasurable) fun _ => -Real.log (2 ^ N)
-  simp only [← perceptronFreeEnergy_eq_log_sum_exp, log_sum_exp_neg_log_two_pow, zero_add] at h
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
+  have h := integral_log_sum_exp_comp_mem_Icc (ι := Fin M) (measurePreserving_patternField hN) hf
+    hfe fun _ => -Real.log (2 ^ N)
+  simpa only [← perceptronFreeEnergy_eq_log_sum_exp, log_sum_exp_neg_log_two_pow, zero_add,
+    Fintype.card_fin] using h
 
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]

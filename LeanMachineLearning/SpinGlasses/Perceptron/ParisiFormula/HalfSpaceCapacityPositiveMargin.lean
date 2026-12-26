@@ -37,7 +37,7 @@ private theorem integral_log_cdf_gaussianReal_one_div_twenty_le :
     ∫ z, Real.log (cdf (gaussianReal 0 1) (1593 / 1376 * z - 1 / 20 * (2105 / 1376)))
       ∂gaussianReal 0 1 ≤ -(5041994068 / 2 ^ 32) := by
   have h := integral_log_cdf_le_of_logGaussianCDFBound invSqrtTwoPiExplicit_mem 31860 (-2105)
-    (q := 27520) (by norm_num) 4 50 (-64) 112 (k := 32) (u := -5041994068) (by decide +kernel)
+    27520 4 50 (-64) 112 (k := 32) (u := -5041994068) (by decide +kernel)
   convert h using 1
   · refine integral_congr_ae (.of_forall fun z => ?_)
     ring_nf

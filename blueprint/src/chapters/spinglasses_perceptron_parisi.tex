@@ -2932,7 +2932,7 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
 \begin{proposition}[Deterministic covariance and cavity correction]\label{prop:pp:restored-covariance}
   \lean{SpinGlasses.tendsto_integral_integral_mul_mean_patterns,
         SpinGlasses.tendsto_integral_integral_mean_patterns_sq,
-        SpinGlasses.abs_inv_mul_sum_le_of_div_le,
+        Finset.abs_inv_mul_sum_le_of_div_le,
         SpinGlasses.tendsto_integral_of_tendsto_patternArray,
         SpinGlasses.map_overlap_patternArray_eq,
         SpinGlasses.moments_of_tendsto_patternArray,
@@ -4862,7 +4862,7 @@ These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{
         Real.log_one_add_exp_neg_two_mul,
         ProbabilityTheory.integral_log_two_mul_cosh_mul_gaussianReal,
         Real.hasDerivAt_log_one_add_exp_neg_mul,
-        Real.hasDerivAt_exp_neg_mul_div_one_add,
+        Real.hasDerivAt_neg_mul_sigmoid_neg_mul,
         Inclusion.IntervalDyadicReal.logTwoMulCoshAverage,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem_Icc,

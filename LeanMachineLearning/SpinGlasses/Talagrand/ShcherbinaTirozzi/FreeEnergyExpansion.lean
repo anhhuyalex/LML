@@ -214,17 +214,6 @@ private theorem one_div_two_mul_le_sub_of_rs_equations {κ κ₁ h ρ q X Y K' :
   rw [div_le_iff₀ (by positivity)]
   linarith only [e1, (abs_le.1 E₁).1, (abs_le.1 E₂).2]
 
-/-- The normalized sum over at most `10 N` constraints of terms of size `K`. -/
-private theorem abs_inv_mul_sum_le {N M : ℕ} (hN : 0 < N) (hM : M ≤ 10 * N) {F : Fin M → ℝ} {K : ℝ}
-    (hK : 0 ≤ K) (hF : ∀ k, |F k| ≤ K) : |(N : ℝ)⁻¹ * ∑ k, F k| ≤ 10 * K := by
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  rw [abs_mul, abs_of_nonneg (inv_nonneg.2 hN0.le), inv_mul_le_iff₀ hN0]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k _ => hF k).trans ?_)
-  rw [Fin.sum_const, nsmul_eq_mul, ← mul_assoc]
-  refine mul_le_mul_of_nonneg_right ?_ hK
-  rw [mul_comm]
-  exact_mod_cast hM
-
 /-- **The gradient of the functional is small at the mean overlaps.** Also, the difference
 `𝔼⟨R₁₁⟩ - 𝔼⟨R₁₂⟩` is bounded below by a positive constant. -/
 theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
@@ -250,6 +239,7 @@ theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0
   have hNp : 0 < N := hN₁.trans_le hNa
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hNp
   obtain ⟨hq0, hqρ, hρQ, -⟩ := h1 N M κ h u hNa hκ hh hM hu ρ q hρ hq
+  have hMN : (M : ℝ) / N ≤ 10 := (div_le_iff₀ hN0).2 (by exact_mod_cast hM)
   have hv0 : 0 ≤ ρ - q := sub_nonneg.2 hqρ
   let r (k : Fin M) : ℝ := rowR[u k, q, (ρ - q)]
   let rB (k : Fin M) : ℝ := rowRBar[u k, q, (ρ - q)]
@@ -272,8 +262,9 @@ theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0
     rw [div_le_iff₀ hsN]
     linarith only [h4]
   have hcv : c ≤ ρ - q := one_div_two_mul_le_sub_of_rs_equations hv0 hK' hκ'
-    (abs_inv_mul_sum_le hNp hM hK' fun k => (hbd k).1)
-    (abs_inv_mul_sum_le hNp hM hK' fun k => (hbd k).2) (E1.trans hε4) (E2.trans hε4)
+    (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hK' fun k _ => (hbd k).1)
+    (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hK' fun k _ => (hbd k).2)
+    (E1.trans hε4) (E2.trans hε4)
   obtain ⟨g1, g2⟩ := abs_gradient_le_of_rs_equations hc hcv hq0 (hqρ.trans hρQ) E1 E2
   have m1 : (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2 = (Y - X) / 2 := by
     rw [← Finset.sum_div, Finset.sum_sub_distrib, hX, hY]
@@ -313,8 +304,9 @@ private theorem abs_functional_sub_le {N M : ℕ} {κ h c Q K' ε δ : ℝ} (hN 
   set A := fun k : Fin M => rowFree[u k, q, v]
   set r := fun k : Fin M => rowR[u k, q, v]
   set rB := fun k : Fin M => rowRBar[u k, q, v]
-  have hS := abs_inv_mul_sum_le hN hM (by positivity) fun k =>
-    (hexp k).trans (mul_le_mul_of_nonneg_left hsq hK')
+  have hMN : (M : ℝ) / N ≤ 10 := (div_le_iff₀ (Nat.cast_pos.2 hN)).2 (by exact_mod_cast hM)
+  have hS := Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN (by positivity)
+    fun k _ => (hexp k).trans (mul_le_mul_of_nonneg_left hsq hK')
   have eS : (N : ℝ)⁻¹ * ∑ k, (A' k - A k - ((v' - v) / 2 * rB k + (q' - q) / 2 * (rB k - r k))) =
       (N : ℝ)⁻¹ * ∑ k, A' k - (N : ℝ)⁻¹ * ∑ k, A k - ((v' - v) * ((N : ℝ)⁻¹ * ∑ k, rB k / 2) +
         (q' - q) * ((N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)) := by

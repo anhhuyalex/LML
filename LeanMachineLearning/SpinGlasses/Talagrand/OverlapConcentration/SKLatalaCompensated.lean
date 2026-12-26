@@ -136,7 +136,8 @@ theorem exists_abs_exp_sub_mul_cos_sq_mul_le {ι : Type*} [Finite ι] (u κ : �
     exact mul_le_mul_of_nonneg_right hu (abs_nonneg _)
   have hsc : |Real.sin s * Real.cos s| ≤ 1 := by
     rw [abs_mul]
-    exact mul_le_one₀ (Real.abs_sin_le_one s) (abs_nonneg _) (Real.abs_cos_le_one s)
+    exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one s)).trans
+      (Real.abs_cos_le_one s)
   have h8 : 0 ≤ 8 * |κ| * |a i| := by positivity
   have hMi := hM ⟨i, rfl⟩
   dsimp only at hMi
