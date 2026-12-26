@@ -14,6 +14,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
 | Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
+| Theorem 6.24, generic chaining, constant 5, any index set, no metric; and the underlying bound over arbitrary finite sets of sub-Gaussian links with arbitrary levels | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`, `…lintegral_iSup_ofReal_sum_le` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
 | Corollary 8.6 (Bollobás–Thomason), constant `((1-ε)/ε)² - 1` | `IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq` | same |
@@ -81,10 +82,18 @@ LML: the mean form with the empirical Rademacher complexity
    two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
    every `x`, not only in the domain.
 2. Section 8.2–8.3: biased hypercontractivity, then Friedgut–Kalai (Cor. 8.25).
-3. Chapter 6.3–6.4: generic chaining, majorizing measures, partitioning schemes (missing).
+3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
+   nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
 4. Section 7.3–7.4: combinatorial dimension and iteration (missing).
 
 ## Duplicates and generalizations still open
+
+* From the link bound: Dudley's entropy bound for sub-Gaussian processes (choose nets from
+  covering numbers; Tau Ceti's
+  `ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF` takes the metric from a
+  second-order field), the labelled-net form through Lemma 6.25, and a tail bound from the tail of
+  the excess variable.
+* Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
 
 * Symmetrization with an integrable envelope instead of a uniform bound
   (`integrable_iSup_of_abs_le` already allows it).

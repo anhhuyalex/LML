@@ -73,8 +73,7 @@ private lemma lintegral_posPart_iSup_sum_sub_integral_le [Countable T] [Nonempty
       ∫⁻ p, ENNReal.ofReal (max (2 * (⨆ t, ∑ i, labelSign (p.1 i) * f t i (p.2 i)) - K) 0 ^ 2 - s)
         ∂(uniformOn (univ : Set (ι → Bool))).prod (Measure.pi μ) := by
   classical
-  have hpos (x : ℝ) : ENNReal.ofReal (x - s) = ENNReal.ofReal (max (x - s) 0) := by
-    rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le]
+  have hpos (x : ℝ) : ENNReal.ofReal (x - s) = ENNReal.ofReal (max (x - s) 0) := by simp
   simp only [hpos]
   have hXi : Integrable (fun z : ι → Z =>
       max (max ((⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) - K) 0 ^ 2 - s) 0)
