@@ -305,14 +305,15 @@ theorem Invariant.two_div_mul_dirichletForm_rpow_le [IsFiniteMeasure π] (hπ : 
     have hsym : ∑ x, (κ.transitionMatrix *ᵥ u) x * u x * π.real {x} =
         ∑ x, u x * (κ.transitionMatrix *ᵥ u) x * π.real {x} :=
       sum_congr rfl fun x _ => by ring
-    rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym,
-      add_self_div_two, ← sum_sub_distrib]
+    rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym]
+    rw [add_self_div_two, ← sum_sub_distrib]
     exact sum_congr rfl fun x _ => by ring
   rw [hE, mul_sum]
   refine sum_le_sum fun x _ => ?_
   have h : 2 / q * (u x * (u x - (κ.transitionMatrix *ᵥ u) x)) ≤
       g x ^ (q - 1) * (g x - (κ.transitionMatrix *ᵥ g) x) := by
-    rw [hP u, hP g, mul_sum, mul_sum, mul_sum]
+    rw [hP u, hP g, mul_sum]
+    rw [mul_sum, mul_sum]
     refine sum_le_sum fun y _ => ?_
     have h := mul_le_mul_of_nonneg_left (two_div_mul_rpow_mul_sub_le (hg x) (hg y) hq)
       (measureReal_nonneg : 0 ≤ (κ x).real {y})
@@ -466,8 +467,8 @@ theorem Invariant.mul_entropy_sq_le_dirichletForm_of_lpNorm_le [IsProbabilityMea
       sum_congr rfl fun x _ => by ring
     have hsum : ∑ x, π.real {x} * f x ^ (2 - 1 : ℝ) * ((κ.transitionMatrix *ᵥ f) x - f x) =
         -κ.dirichletForm π f := by
-      rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym,
-        add_self_div_two, ← sum_sub_distrib, ← sum_neg_distrib]
+      rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym]
+      rw [add_self_div_two, ← sum_sub_distrib, ← sum_neg_distrib]
       refine sum_congr rfl fun x _ => ?_
       norm_num
       ring
