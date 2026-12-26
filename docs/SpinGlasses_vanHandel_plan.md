@@ -119,8 +119,8 @@ LML: the mean form with the empirical Rademacher complexity
 
 * The McDiarmid bound in `RademacherGeneralization.lean` keeps a uniform bound, which its
   bounded differences need. Its expected gap bound could use envelopes; no caller.
-* The converse of Gross's theorem assumes reversibility, because Tau Ceti's derivative of
-  `‖g_t‖_{q(t)}` at `q = 2` does; invariance may be enough.
+* Hypercontractivity without reversibility is proved for `p ≥ 2`. For `1 < p < 2` it needs the
+  time reversed chain and duality; no caller.
 * The fluctuation moments are stated on `Bool` coordinates; the same identity holds for any law
   with two atoms.
 * The variance decay for finite chains and `DissipativeDecay.lean` (operator semigroups) are the

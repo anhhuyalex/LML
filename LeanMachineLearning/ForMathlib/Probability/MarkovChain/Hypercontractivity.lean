@@ -24,8 +24,10 @@ For a Markov kernel `κ` on a finite state space with invariant probability meas
 studies the continuous time semigroup `H_t = exp (t (P - 1))`. A Poincaré inequality with
 constant `λ` makes the variance of `H_t f` decay like `exp (-2 λ t)` and gives the identity
 `Var f = 2 ∫₀^∞ E (H_t f) dt`. For a reversible chain, the logarithmic Sobolev inequality
-`c Ent (g²) ≤ E g` is equivalent to the hypercontractive bounds
-`‖H_t f‖_{1 + (p - 1) exp (4 c t)} ≤ ‖f‖_p` (Gross).
+`c Ent (g²) ≤ E g` gives the hypercontractive bounds
+`‖H_t f‖_{1 + (p - 1) exp (4 c t)} ≤ ‖f‖_p` (Gross). Without reversibility it gives
+`‖H_t f‖_{p exp (2 c t)} ≤ ‖f‖_p` for `p ≥ 2`, and either bound at `p = 2` gives the logarithmic
+Sobolev inequality back.
 
 ## Main results
 
@@ -36,7 +38,11 @@ constant `λ` makes the variance of `H_t f` decay like `exp (-2 λ t)` and gives
   zero function with a hypercontractive gain.
 * `ProbabilityTheory.Kernel.IsReversible.lpNorm_heatSemigroup_mulVec_le`: Gross's theorem, from
   the logarithmic Sobolev inequality to hypercontractivity.
-* `ProbabilityTheory.Kernel.IsReversible.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le`:
+* `ProbabilityTheory.Kernel.Invariant.two_div_mul_dirichletForm_rpow_le`: the Stroock-Varopoulos
+  inequality without reversibility.
+* `ProbabilityTheory.Kernel.Invariant.lpNorm_heatSemigroup_mulVec_le`: hypercontractivity without
+  reversibility.
+* `ProbabilityTheory.Kernel.Invariant.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le`:
   the converse, from hypercontractivity at `p = 2` to the logarithmic Sobolev inequality.
 * `ProbabilityTheory.Kernel.four_mul_mul_entropy_le_dirichletBilinForm_log`: the logarithmic
   Sobolev inequality implies the modified logarithmic Sobolev inequality.
@@ -45,6 +51,8 @@ constant `λ` makes the variance of `H_t f` decay like `exp (-2 λ t)` and gives
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Theorem 2.18,
   Corollary 2.30, Theorem 8.9 and Lemma 8.12.
+* P. Diaconis and L. Saloff-Coste, *Logarithmic Sobolev inequalities for finite Markov chains*,
+  Annals of Applied Probability 6 (1996), Theorem 3.5.
 * L. Gross, *Logarithmic Sobolev inequalities*, American Journal of Mathematics 97 (1975),
   1061–1083.
 -/
@@ -134,6 +142,15 @@ theorem Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec [IsProbabi
   · simp only [neg_mul, integral_neg, neg_inj] at heq
     exact heq
 
+/-- The semigroup preserves strict positivity. -/
+private lemma heatSemigroup_mulVec_pos {f : S → ℝ} {m : ℝ} (hm : 0 < m) (hf : ∀ x, m ≤ f x)
+    {s : ℝ} (hs : 0 ≤ s) (x : S) : 0 < (κ.heatSemigroup s *ᵥ f) x := by
+  have h : (κ.heatSemigroup s *ᵥ fun _ => m) x ≤ (κ.heatSemigroup s *ᵥ f) x :=
+    sum_le_sum fun y _ =>
+      mul_le_mul_of_nonneg_left (hf y) (κ.heatSemigroup_apply_nonneg hs x y)
+  rw [κ.heatSemigroup_mulVec_const] at h
+  exact hm.trans_le h
+
 /-- Gross's theorem for a function bounded below by a positive constant. -/
 private theorem IsReversible.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilityMeasure π]
     (hrev : κ.IsReversible π) {c p t : ℝ} (hc : c ≤ κ.logSobolevConstant π) (hp : 1 ≤ p)
@@ -144,12 +161,7 @@ private theorem IsReversible.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilit
   set g : ℝ → S → ℝ := fun s => κ.heatSemigroup s *ᵥ f with hg
   have hq1 (s : ℝ) : 1 ≤ q s :=
     le_add_of_nonneg_right (mul_nonneg (sub_nonneg.2 hp) (exp_pos _).le)
-  have hgpos (s : ℝ) (hs : 0 ≤ s) (x : S) : 0 < g s x := by
-    have h : (κ.heatSemigroup s *ᵥ fun _ => m) x ≤ g s x :=
-      sum_le_sum fun y _ =>
-        mul_le_mul_of_nonneg_left (hf y) (κ.heatSemigroup_apply_nonneg hs x y)
-    rw [κ.heatSemigroup_mulVec_const] at h
-    exact hm.trans_le h
+  have hgpos (s : ℝ) (hs : 0 ≤ s) (x : S) : 0 < g s x := heatSemigroup_mulVec_pos hm hf hs x
   have hderiv (s : ℝ) (hs : 0 ≤ s) : ∃ d ≤ 0,
       HasDerivAt (fun r => lpNorm (g r) (ENNReal.ofReal (q r)) π) d s := by
     refine hrev.exists_hasDerivAt_lpNorm_ofReal_nonpos hc (q' := 4 * c * (q s - 1)) (g := g)
@@ -189,6 +201,28 @@ private theorem Invariant.lpNorm_heatSemigroup_mulVec_of_compl_singleton_null
     rw [one_rpow, mul_one]
   rw [hconst _ hq, hconst _ hp, hHa]
 
+omit [IsMarkovKernel κ] in
+/-- A bound `‖H_t F‖_q ≤ ‖F‖_p` for functions `F` bounded below by a positive constant holds for
+all functions. -/
+private theorem lpNorm_heatSemigroup_mulVec_le_of_forall_pos [IsProbabilityMeasure π]
+    [IsMarkovKernel κ] {p q : ℝ≥0∞} (hp : 1 ≤ p) {t : ℝ} (ht : 0 ≤ t)
+    (h : ∀ (F : S → ℝ) (m : ℝ), 0 < m → (∀ x, m ≤ F x) →
+      lpNorm (κ.heatSemigroup t *ᵥ F) q π ≤ lpNorm F p π) (f : S → ℝ) :
+    lpNorm (κ.heatSemigroup t *ᵥ f) q π ≤ lpNorm f p π := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  set F : S → ℝ := (fun x => ‖f x‖) + fun _ => ε with hF
+  have hFε (x : S) : ε ≤ F x := le_add_of_nonneg_left (norm_nonneg (f x))
+  have hbound (x : S) : ‖(κ.heatSemigroup t *ᵥ f) x‖ ≤ (κ.heatSemigroup t *ᵥ F) x := by
+    refine (κ.abs_heatSemigroup_mulVec_le ht f x).trans (sum_le_sum fun y _ => ?_)
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hε.le)
+      (κ.heatSemigroup_apply_nonneg ht x y)
+  refine (lpNorm_mono_real MemLp.of_discrete hbound).trans ((h F ε hε hFε).trans ?_)
+  refine (lpNorm_add_le MemLp.of_discrete hp).trans (add_le_add ?_ ?_)
+  · exact (lpNorm_norm MeasureTheory.AEStronglyMeasurable.of_discrete _).le
+  · rw [lpNorm_const (one_pos.trans_le hp).ne' (IsProbabilityMeasure.ne_zero π), probReal_univ,
+      one_rpow]
+    rw [mul_one, Real.norm_of_nonneg hε.le]
+
 /-- **Gross's theorem** (van Handel, Theorem 8.9): for a reversible chain satisfying the
 logarithmic Sobolev inequality `c Ent (g²) ≤ E g`,
 `‖H_t f‖_{1 + (p - 1) exp (4 c t)} ≤ ‖f‖_p` for all `f`, `p ≥ 1` and `t ≥ 0`. -/
@@ -224,20 +258,142 @@ theorem IsReversible.lpNorm_heatSemigroup_mulVec_le [IsProbabilityMeasure π]
   have hp1 : 1 ≤ ENNReal.ofReal p := by
     rw [← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal hp
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set F : S → ℝ := (fun x => ‖f x‖) + fun _ => ε with hF
-  have hFε (x : S) : ε ≤ F x := le_add_of_nonneg_left (norm_nonneg (f x))
-  have hbound (x : S) : ‖(κ.heatSemigroup t *ᵥ f) x‖ ≤ (κ.heatSemigroup t *ᵥ F) x := by
-    refine (κ.abs_heatSemigroup_mulVec_le ht f x).trans (sum_le_sum fun y _ => ?_)
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hε.le)
-      (κ.heatSemigroup_apply_nonneg ht x y)
-  refine (lpNorm_mono_real MemLp.of_discrete hbound).trans ?_
-  refine (hrev.lpNorm_heatSemigroup_mulVec_le_of_pos hcα hp ht hε hFε).trans ?_
-  refine (lpNorm_add_le MemLp.of_discrete hp1).trans (add_le_add ?_ ?_)
-  · exact (lpNorm_norm MeasureTheory.AEStronglyMeasurable.of_discrete _).le
-  · rw [lpNorm_const (one_pos.trans_le hp1).ne' (IsProbabilityMeasure.ne_zero π), probReal_univ,
-      one_rpow]
-    rw [mul_one, Real.norm_of_nonneg hε.le]
+  exact lpNorm_heatSemigroup_mulVec_le_of_forall_pos hp1 ht
+    (fun _ _ hm hF => hrev.lpNorm_heatSemigroup_mulVec_le_of_pos hcα hp ht hm hF) f
+
+/-- `(2 / q) a^{q/2} (a^{q/2} - b^{q/2}) ≤ a^{q-1} (a - b)` for `a, b ≥ 0` and `q ≥ 2`. -/
+private lemma two_div_mul_rpow_mul_sub_le {a b q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hq : 2 ≤ q) :
+    2 / q * (a ^ (q / 2) * (a ^ (q / 2) - b ^ (q / 2))) ≤ a ^ (q - 1) * (a - b) := by
+  have hq0 : 0 < q := two_pos.trans_le hq
+  rcases ha.eq_or_lt with rfl | ha
+  · rw [Real.zero_rpow (by positivity), Real.zero_rpow (by linarith)]
+    simp
+  set r := b / a with hr
+  have hr0 : 0 ≤ r := div_nonneg hb ha.le
+  have hbr : b = a * r := by rw [hr, mul_div_cancel₀ _ ha.ne']
+  have hB := one_add_mul_self_le_rpow_one_add (s := r - 1) (by linarith) (p := q / 2)
+    (by linarith)
+  rw [add_sub_cancel] at hB
+  have h1 : a ^ (q / 2) * a ^ (q / 2) = a ^ q := by rw [← Real.rpow_add ha, add_halves]
+  have h2 : a ^ (q - 1) * a = a ^ q := by
+    rw [← Real.rpow_add_one ha.ne', sub_add_cancel]
+  have e1 : a ^ (q / 2) * (a ^ (q / 2) - b ^ (q / 2)) = a ^ q * (1 - r ^ (q / 2)) := by
+    rw [hbr, Real.mul_rpow ha.le hr0]
+    linear_combination (1 - r ^ (q / 2)) * h1
+  have e2 : a ^ (q - 1) * (a - b) = a ^ q * (1 - r) := by
+    rw [hbr]
+    linear_combination (1 - r) * h2
+  rw [e1, e2, div_mul_eq_mul_div, div_le_iff₀ hq0]
+  have h3 := mul_le_mul_of_nonneg_left (a := a ^ q)
+    (show 2 * (1 - r ^ (q / 2)) ≤ (1 - r) * q by linear_combination 2 * hB) (by positivity)
+  linear_combination h3
+
+omit [DecidableEq S] in
+/-- **The Stroock-Varopoulos inequality without reversibility**: for an invariant measure,
+`g ≥ 0` and `q ≥ 2`, `(2 / q) E (g^{q/2}) ≤ ⟨g^{q-1}, g - P g⟩_π`. -/
+theorem Invariant.two_div_mul_dirichletForm_rpow_le [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    {g : S → ℝ} (hg : ∀ x, 0 ≤ g x) {q : ℝ} (hq : 2 ≤ q) :
+    2 / q * κ.dirichletForm π (fun x => g x ^ (q / 2)) ≤
+      ∑ x, π.real {x} * g x ^ (q - 1) * (g x - (κ.transitionMatrix *ᵥ g) x) := by
+  set u : S → ℝ := fun x => g x ^ (q / 2) with hu
+  have hP (v : S → ℝ) (x : S) :
+      v x - (κ.transitionMatrix *ᵥ v) x = ∑ y, (κ x).real {y} * (v x - v y) := by
+    simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, mul_sub, sum_sub_distrib,
+      ← sum_mul, sum_measureReal_singleton, coe_univ, probReal_univ, one_mul]
+  have hE : κ.dirichletForm π u =
+      ∑ x, π.real {x} * u x * (u x - (κ.transitionMatrix *ᵥ u) x) := by
+    have hsym : ∑ x, (κ.transitionMatrix *ᵥ u) x * u x * π.real {x} =
+        ∑ x, u x * (κ.transitionMatrix *ᵥ u) x * π.real {x} :=
+      sum_congr rfl fun x _ => by ring
+    rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym,
+      add_self_div_two, ← sum_sub_distrib]
+    exact sum_congr rfl fun x _ => by ring
+  rw [hE, mul_sum]
+  refine sum_le_sum fun x _ => ?_
+  have h : 2 / q * (u x * (u x - (κ.transitionMatrix *ᵥ u) x)) ≤
+      g x ^ (q - 1) * (g x - (κ.transitionMatrix *ᵥ g) x) := by
+    rw [hP u, hP g, mul_sum, mul_sum, mul_sum]
+    refine sum_le_sum fun y _ => ?_
+    have h := mul_le_mul_of_nonneg_left (two_div_mul_rpow_mul_sub_le (hg x) (hg y) hq)
+      (measureReal_nonneg : 0 ≤ (κ x).real {y})
+    simp only [hu]
+    linear_combination h
+  have h' := mul_le_mul_of_nonneg_left h (measureReal_nonneg : 0 ≤ π.real {x})
+  linear_combination h'
+
+/-- The `q s`-norm of `H_s f` has a nonpositive derivative for the exponents `q s = p e^{2cs}`,
+without reversibility. -/
+private theorem Invariant.exists_hasDerivAt_lpNorm_heatSemigroup_nonpos [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) {c p s : ℝ} (hc0 : 0 ≤ c)
+    (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g) (hp : 2 ≤ p)
+    (hs : 0 ≤ s) {f : S → ℝ} (hpos : ∀ x, 0 < (κ.heatSemigroup s *ᵥ f) x) :
+    ∃ d ≤ 0, HasDerivAt (fun r => lpNorm (κ.heatSemigroup r *ᵥ f)
+      (ENNReal.ofReal (p * exp (2 * c * r))) π) d s := by
+  set q : ℝ → ℝ := fun r => p * exp (2 * c * r) with hq
+  have hq2 : 2 ≤ q s :=
+    hp.trans (le_mul_of_one_le_right (two_pos.le.trans hp) (Real.one_le_exp (by positivity)))
+  have hq0 : 0 < q s := two_pos.trans_le hq2
+  have hqd : HasDerivAt q (2 * c * q s) s := by
+    have he : HasDerivAt (fun r => exp (2 * c * r)) (exp (2 * c * s) * (2 * c)) s := by
+      simpa using ((hasDerivAt_id s).const_mul (2 * c)).exp
+    refine (he.const_mul p).congr_deriv ?_
+    simp only [hq]
+    ring
+  refine ⟨_, ?_, MeasureTheory.hasDerivAt_lpNorm_ofReal (μ := π)
+    (g := fun r => κ.heatSemigroup r *ᵥ f)
+    (fun x => hasDerivAt_pi.1 (κ.hasDerivAt_heatSemigroup_mulVec f s) x) hqd hpos hq0⟩
+  refine mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg lpNorm_nonneg _) ?_
+  set v : S → ℝ := κ.heatSemigroup s *ᵥ f with hv
+  have hsv := hπ.two_div_mul_dirichletForm_rpow_le (fun x => (hpos x).le) hq2
+  have hsq : (fun x => (v x ^ (q s / 2)) ^ 2) = fun x => v x ^ q s := by
+    funext x
+    rw [← Real.rpow_mul_natCast (hpos x).le]
+    norm_num
+  have hls := hc fun x => v x ^ (q s / 2)
+  rw [hsq] at hls
+  have hsum : ∑ x, π.real {x} * v x ^ (q s - 1) * (κ.transitionMatrix *ᵥ v - v) x =
+      -∑ x, π.real {x} * v x ^ (q s - 1) * (v x - (κ.transitionMatrix *ᵥ v) x) := by
+    rw [← sum_neg_distrib]
+    exact sum_congr rfl fun x _ => by rw [Pi.sub_apply]; ring
+  have he : 2 * c * q s / q s ^ 2 = 2 / q s * c := by field_simp
+  have hmul := mul_le_mul_of_nonneg_left hls (div_nonneg two_pos.le hq0.le)
+  rw [hsum, he, mul_assoc]
+  linarith only [hsv, hmul]
+
+/-- Hypercontractivity without reversibility for a function bounded below by a positive
+constant. -/
+private theorem Invariant.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) {c p t : ℝ} (hc0 : 0 ≤ c)
+    (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g) (hp : 2 ≤ p)
+    (ht : 0 ≤ t) {f : S → ℝ} {m : ℝ} (hm : 0 < m) (hf : ∀ x, m ≤ f x) :
+    lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (p * exp (2 * c * t))) π ≤
+      lpNorm f (ENNReal.ofReal p) π := by
+  choose! d hd0 hd using fun s (hs : (0 : ℝ) ≤ s) =>
+    hπ.exists_hasDerivAt_lpNorm_heatSemigroup_nonpos hc0 hc hp hs
+      (heatSemigroup_mulVec_pos hm hf hs)
+  have hanti : AntitoneOn (fun r => lpNorm (κ.heatSemigroup r *ᵥ f)
+      (ENNReal.ofReal (p * exp (2 * c * r))) π) (Ici 0) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := d) (convex_Ici 0)
+      (fun s hs => (hd s hs).continuousAt.continuousWithinAt) (fun s hs => ?_) fun s hs => ?_
+    · exact (hd s (interior_subset hs)).hasDerivWithinAt
+    · exact hd0 s (interior_subset hs)
+  have h := hanti self_mem_Ici ht ht
+  simpa using h
+
+/-- **Hypercontractivity without reversibility**: for a chain with invariant measure satisfying the
+logarithmic Sobolev inequality `c Ent (g²) ≤ E g` with `c ≥ 0`,
+`‖H_t f‖_{p exp (2 c t)} ≤ ‖f‖_p` for all `f`, `p ≥ 2` and `t ≥ 0`. -/
+theorem Invariant.lpNorm_heatSemigroup_mulVec_le [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    {c p t : ℝ} (hc0 : 0 ≤ c)
+    (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g) (hp : 2 ≤ p)
+    (ht : 0 ≤ t) (f : S → ℝ) :
+    lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (p * exp (2 * c * t))) π ≤
+      lpNorm f (ENNReal.ofReal p) π := by
+  have hp1 : 1 ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (one_le_two.trans hp)
+  exact lpNorm_heatSemigroup_mulVec_le_of_forall_pos hp1 ht
+    (fun _ _ hm hF => hπ.lpNorm_heatSemigroup_mulVec_le_of_pos hc0 hc hp ht hm hF) f
 
 /-- **Decay of the `L²` norm** of a mean zero function under a Poincaré inequality. -/
 theorem Invariant.sq_lpNorm_two_heatSemigroup_mulVec_le [IsProbabilityMeasure π]
@@ -288,28 +444,39 @@ theorem continuous_sq_lpNorm_two_heatSemigroup_mulVec [IsFiniteMeasure π] (f : 
   refine continuous_norm.comp (continuous_iff_continuousAt.2 fun t => ?_)
   exact (hasDerivAt_pi.1 (κ.hasDerivAt_heatSemigroup_mulVec f t) x).continuousAt
 
-/-- **The converse of Gross's theorem** (van Handel, Theorem 8.9): if
-`‖H_t f‖_{1 + exp (4 c t)} ≤ ‖f‖₂` for every `t ≥ 0`, then `c Ent (f²) ≤ E f`, here for a
-positive `f`. -/
-theorem IsReversible.mul_entropy_sq_le_dirichletForm_of_lpNorm_le [IsProbabilityMeasure π]
-    (hrev : κ.IsReversible π) {c : ℝ} {f : S → ℝ} (hf : ∀ x, 0 < f x)
-    (h : ∀ t, 0 ≤ t →
-      lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (1 + exp (4 * c * t))) π ≤ lpNorm f 2 π) :
+/-- **The converse of Gross's theorem** (van Handel, Theorem 8.9): let `q` be a path of exponents
+with `q 0 = 2` and `q' 0 = 4 c`, and `π` invariant (reversibility is not needed). If
+`‖H_t f‖_{q t} ≤ ‖f‖₂` for all small `t > 0`, then `c Ent (f²) ≤ E f`, here for a positive `f`. -/
+theorem Invariant.mul_entropy_sq_le_dirichletForm_of_lpNorm_le [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) {c : ℝ} {q : ℝ → ℝ} (hq0 : q 0 = 2) (hqd : HasDerivAt q (4 * c) 0)
+    {f : S → ℝ} (hf : ∀ x, 0 < f x)
+    (h : ∀ᶠ t in 𝓝[>] 0, lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (q t)) π ≤
+      lpNorm f 2 π) :
     c * π.entropy (fun x => f x ^ 2) ≤ κ.dirichletForm π f := by
   set g : ℝ → S → ℝ := fun s => κ.heatSemigroup s *ᵥ f with hg
-  set q : ℝ → ℝ := fun s => 1 + exp (4 * c * s) with hq
   set N : ℝ → ℝ := fun s => lpNorm (g s) (ENNReal.ofReal (q s)) π with hN
   have hg0 : g 0 = f := by simp [hg]
-  have hq0 : q 0 = 2 := by
-    simp only [hq, mul_zero, exp_zero]
-    norm_num
-  have hqd : HasDerivAt q (4 * c) 0 := by
-    have he : HasDerivAt (fun r => exp (4 * c * r)) (4 * c) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (4 * c)).exp
-    exact he.const_add 1
-  have hd := hrev.hasDerivAt_lpNorm_ofReal_of_eq_two (g := g) (q := q) (t := 0)
-    (fun x => hasDerivAt_pi.1 (κ.hasDerivAt_heatSemigroup_mulVec f 0) x) hqd (hg0 ▸ hf) hq0
-  rw [hg0, mul_div_cancel_left₀ c four_ne_zero] at hd
+  have hd : HasDerivAt N ((lpNorm f 2 π)⁻¹ *
+      (c * π.entropy (fun x => f x ^ 2) - κ.dirichletForm π f)) 0 := by
+    refine (MeasureTheory.hasDerivAt_lpNorm_ofReal (μ := π) (g := g) (q := q) (t := 0)
+      (fun x => hasDerivAt_pi.1 (κ.hasDerivAt_heatSemigroup_mulVec f 0) x) hqd (hg0 ▸ hf)
+      (hq0 ▸ two_pos)).congr_deriv ?_
+    have hsym : ∑ x, (κ.transitionMatrix *ᵥ f) x * f x * π.real {x} =
+        ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} :=
+      sum_congr rfl fun x _ => by ring
+    have hsum : ∑ x, π.real {x} * f x ^ (2 - 1 : ℝ) * ((κ.transitionMatrix *ᵥ f) x - f x) =
+        -κ.dirichletForm π f := by
+      rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec, hsym,
+        add_self_div_two, ← sum_sub_distrib, ← sum_neg_distrib]
+      refine sum_congr rfl fun x _ => ?_
+      norm_num
+      ring
+    rw [heatSemigroup_zero, one_mulVec, hg0, hq0]
+    simp only [Pi.sub_apply]
+    rw [hsum, ENNReal.ofReal_ofNat]
+    rw [show (1 : ℝ) - 2 = -1 by norm_num, Real.rpow_neg_one]
+    simp only [Real.rpow_two]
+    ring
   have hN0 : N 0 = lpNorm f 2 π := by
     simp only [hN, hg0, hq0, ENNReal.ofReal_ofNat]
   have hNpos : 0 < lpNorm f 2 π := by
@@ -321,25 +488,26 @@ theorem IsReversible.mul_entropy_sq_le_dirichletForm_of_lpNorm_le [IsProbability
       (c * π.entropy (fun x => f x ^ 2) - κ.dirichletForm π f) ≤ 0 := by
     refine le_of_tendsto (hd.tendsto_slope.mono_left
       (nhdsWithin_mono 0 fun x (hx : x ∈ Ioi (0 : ℝ)) => ne_of_gt hx)) ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
+    filter_upwards [self_mem_nhdsWithin, h] with s (hs : 0 < s) hle
     change slope N 0 s ≤ 0
     rw [slope_def_field, sub_zero, hN0]
-    exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (h s hs.le)) hs.le
+    exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hle) hs.le
   exact sub_nonpos.1 (nonpos_of_mul_nonpos_right hslope (inv_pos.2 hNpos))
 
-/-- **The converse of Gross's theorem** for all functions: if `‖H_t f‖_{1 + exp (4 c t)} ≤ ‖f‖₂`
-for every positive `f` and every `t ≥ 0`, then `c Ent (g²) ≤ E g` for every `g`. -/
-theorem IsReversible.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le [IsProbabilityMeasure π]
-    (hrev : κ.IsReversible π) {c : ℝ}
-    (h : ∀ f : S → ℝ, (∀ x, 0 < f x) → ∀ t, 0 ≤ t →
-      lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (1 + exp (4 * c * t))) π ≤ lpNorm f 2 π)
+/-- **The converse of Gross's theorem** for all functions: if `‖H_t f‖_{q t} ≤ ‖f‖₂` for every
+positive `f` and all small `t > 0`, where `q 0 = 2` and `q' 0 = 4 c`, then `c Ent (g²) ≤ E g` for
+every `g`. -/
+theorem Invariant.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) {c : ℝ} {q : ℝ → ℝ} (hq0 : q 0 = 2) (hqd : HasDerivAt q (4 * c) 0)
+    (h : ∀ f : S → ℝ, (∀ x, 0 < f x) → ∀ᶠ t in 𝓝[>] 0,
+      lpNorm (κ.heatSemigroup t *ᵥ f) (ENNReal.ofReal (q t)) π ≤ lpNorm f 2 π)
     (g : S → ℝ) : c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g := by
   -- Apply the positive case to `|g| + ε`.
   have key (ε : ℝ) (hε : 0 < ε) :
       c * π.entropy (fun x => (|g x| + ε) ^ 2) ≤ κ.dirichletForm π g := by
     have hpos (x : S) : 0 < |g x| + ε := add_pos_of_nonneg_of_pos (abs_nonneg _) hε
-    refine (hrev.mul_entropy_sq_le_dirichletForm_of_lpNorm_le (f := fun x => |g x| + ε) hpos
-      (h _ hpos)).trans ?_
+    refine (hπ.mul_entropy_sq_le_dirichletForm_of_lpNorm_le hq0 hqd (f := fun x => |g x| + ε)
+      hpos (h _ hpos)).trans ?_
     rw [dirichletForm_def, dirichletForm_def]
     refine div_le_div_of_nonneg_right (sum_le_sum fun x _ => sum_le_sum fun y _ => ?_)
       zero_le_two

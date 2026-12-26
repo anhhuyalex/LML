@@ -282,31 +282,78 @@ Differentiate the variance and apply Gr\"onwall's lemma. The variance tends to $
 \end{proof}
 
 \begin{theorem}[Gross]\label{thm:vanhandel:gross}
-  \lean{ProbabilityTheory.Kernel.IsReversible.lpNorm_heatSemigroup_mulVec_le,
-        ProbabilityTheory.Kernel.IsReversible.mul_entropy_sq_le_dirichletForm_of_lpNorm_le,
-        ProbabilityTheory.Kernel.IsReversible.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le}
+  \lean{ProbabilityTheory.Kernel.IsReversible.lpNorm_heatSemigroup_mulVec_le}
   \leanok
-\litsource{van Handel, Theorem~8.9}
-For a reversible chain and $c\in\mathbf R$ the following are equivalent:
-\begin{enumerate}
-\item $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$;
-\item $\|H_tf\|_{1+(p-1)e^{4ct}}\le\|f\|_p$ for all $f$, $p\ge1$ and $t\ge0$.
-\end{enumerate}
-For $2\Rightarrow1$ it suffices to take $p=2$ and positive $f$; for one positive $f$ the bound along that $f$
-gives the inequality for that $f$.
+\litsource{van Handel, Theorem~8.9, $1\Rightarrow2$}
+Let the chain be reversible and $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$. Then
+$\|H_tf\|_{1+(p-1)e^{4ct}}\le\|f\|_p$ for all $f$, $p\ge1$ and $t\ge0$.
 \end{theorem}
 \begin{proof}
   \leanok
-$1\Rightarrow2$: for $f$ bounded below the norm $t\mapsto\|H_tf\|_{q(t)}$ is nonincreasing by
+For $f$ bounded below the norm $t\mapsto\|H_tf\|_{q(t)}$ is nonincreasing by
 \texttt{IsReversible.exists\_hasDerivAt\_lpNorm\_ofReal\_nonpos} of Tau~Ceti (Lemmas~8.8 and~8.11); apply this
 to $|f|+\varepsilon$. If every $g^2$ has entropy zero, $\pi$ is a point mass and both sides are equal.
-$2\Rightarrow1$: the right derivative at $t=0$ of the norm is at most $0$. For an arbitrary $g$ apply this to
-$|g|+\varepsilon$, use $\mathcal E(|g|+\varepsilon)\le\mathcal E(g)$ and let $\varepsilon\to0$.
+\end{proof}
+
+\begin{lemma}[Stroock--Varopoulos inequality without reversibility]\label{lem:vanhandel:stroock-varopoulos}
+  \lean{ProbabilityTheory.Kernel.Invariant.two_div_mul_dirichletForm_rpow_le}
+  \leanok
+\litsource{After P.~Diaconis and L.~Saloff-Coste, Ann.\ Appl.\ Probab.\ 6 (1996); not checked against the paper}
+For $g\ge0$ and $q\ge2$,
+\[
+\frac2q\,\mathcal E(g^{q/2})\le\langle g^{q-1},(1-P)g\rangle_\pi .
+\]
+Only invariance of $\pi$ is assumed.
+\end{lemma}
+\begin{proof}
+  \leanok
+Bernoulli's inequality gives $\frac2q\,a^{q/2}(a^{q/2}-b^{q/2})\le a^{q-1}(a-b)$ for $a,b\ge0$. Take $a=g(x)$,
+$b=g(y)$ and average over $\pi(x)\kappa(x,y)$. By invariance the left side averages to
+$\frac2q\,\mathcal E(g^{q/2})$.
+\end{proof}
+
+\begin{theorem}[Hypercontractivity without reversibility]\label{thm:vanhandel:gross-invariant}
+  \lean{ProbabilityTheory.Kernel.Invariant.lpNorm_heatSemigroup_mulVec_le}
+  \leanok
+  \uses{lem:vanhandel:stroock-varopoulos}
+\litsource{After P.~Diaconis and L.~Saloff-Coste (1996), Theorem~3.5; not checked against the paper}
+Let $\pi$ be invariant, $c\ge0$ and $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$. Then
+$\|H_tf\|_{pe^{2ct}}\le\|f\|_p$ for all $f$, $p\ge2$ and $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:stroock-varopoulos}
+Let $f$ be bounded below, $g=H_tf$ and $q(t)=pe^{2ct}$. The derivative of $\log\|g\|_{q(t)}$ is a positive
+multiple of $\frac{q'}{q^2}\mathrm{Ent}_\pi(g^q)-\langle g^{q-1},(1-P)g\rangle_\pi$. Since $q'/q^2=2c/q$,
+Lemma~\ref{lem:vanhandel:stroock-varopoulos} and the logarithmic Sobolev inequality for $g^{q/2}$ make it
+nonpositive. Apply this to $|f|+\varepsilon$.
+\end{proof}
+
+\begin{theorem}[Converse of Gross's theorem]\label{thm:vanhandel:gross-converse}
+  \lean{ProbabilityTheory.Kernel.Invariant.mul_entropy_sq_le_dirichletForm_of_lpNorm_le,
+        ProbabilityTheory.Kernel.Invariant.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le}
+  \leanok
+\litsource{van Handel, Theorem~8.9, $2\Rightarrow1$}
+Let $\pi$ be invariant, $c\in\mathbf R$, and $q$ a function with $q(0)=2$ and $q'(0)=4c$. If
+$\|H_tf\|_{q(t)}\le\|f\|_2$ for every positive $f$ and all small $t>0$, then
+$c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$. For one positive $f$ the bound along that $f$ gives the
+inequality for that $f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+At $t=0$ the derivative of $\|H_tf\|_{q(t)}$ is
+$\|f\|_2^{-1}\big(c\,\mathrm{Ent}_\pi(f^2)-\mathcal E(f)\big)$, which uses only invariance; it is at most $0$. For
+an arbitrary $g$ apply this to $|g|+\varepsilon$, use $\mathcal E(|g|+\varepsilon)\le\mathcal E(g)$ and let
+$\varepsilon\to0$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:gross}
 The notes write the inequality as $\mathrm{Ent}_\mu(f^2)\le2c'\,\mathcal E(f,f)$ and the exponent as
-$1+(p-1)e^{2t/c'}$, so $c=1/(2c')$. The theorem is stated for finite chains, not for general Markov semigroups.
+$1+(p-1)e^{2t/c'}$, so $c=1/(2c')$. The theorems are stated for finite chains, not for general Markov semigroups.
+The notes state the equivalence for reversible semigroups. Both $1+e^{4ct}$ and $2e^{2ct}$ start at $2$ with
+derivative $4c$, so Theorem~\ref{thm:vanhandel:gross-converse} closes the equivalence in both cases: for a
+reversible chain the inequality is equivalent to $\|H_tf\|_{1+e^{4ct}}\le\|f\|_2$, and for an invariant measure
+and $c\ge0$ to $\|H_tf\|_{2e^{2ct}}\le\|f\|_2$, for all $f$ and $t\ge0$.
 \end{remark}
 
 \begin{lemma}[Modified logarithmic Sobolev inequality]\label{lem:vanhandel:mlsi}
