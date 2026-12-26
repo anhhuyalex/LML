@@ -2085,13 +2085,50 @@ If $K=U\operatorname{diag}(s)U^\top$ with $U^\top U=1$, the push-through identit
 $\kappa(K+\kappa)^{-1}=1-U\operatorname{diag}(s/(s+\kappa))U^\top$.
 \end{proof}
 
+\begin{theorem}[First case of (12.23) for deep Gaussian layers]
+\label{thm:zv:lowRankLayers}
+\lean{Matrix.exists_frame_diagonal_of_le, Matrix.exists_frame_diagonal_mul_of_le,
+  ENNReal.tendsto_biSup_of_forall_tendsto,
+  ProbabilityTheory.exists_tendsto_measureReal_opNorm_matrixProduct,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_forall_le_matrixProduct_mulVec,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_forall_le_matrixProduct_transpose_mulVec,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_frame_layers,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_lowRankRisk_layers}
+\leanok
+\uses{thm:zv:lowRankResolvent, thm:zv:productExpansion}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, first case of (12.23), derived
+there with the replica method. Proved here rigorously, in the form before the limits of the
+spectral quantities are evaluated.}
+Let the layers be independent standard Gaussian with widths $n_0,\dots,n_L$, let $p\to\infty$,
+$n_j/p\to\alpha_j$, and let $\alpha_l=\min_j\alpha_j$ be attained only at $j=l$, with $\alpha_l>1$.
+Let $M$ be the transpose of the normalised product of the layers, $K=MM^\top$, and
+$|\theta|^2\le h$. Then there are $0<s_0\le s_1$ such that with probability tending to one
+$K=U\operatorname{diag}(s)U^\top$ with $U^\top U=1_{n_l}$ and $s_i\in[s_0,s_1]$. Moreover there are
+sets $G$ of layers, of probability tending to one, such that for every $\varepsilon>0$ the
+probability over the data that the risk differs by $\varepsilon$ or more from
+\[
+ \frac{p}{p-S}\,\bigl|\kappa(K+\kappa)^{-1}\theta\bigr|^2+\sigma^2\frac{S}{p-S}
+\]
+tends to zero uniformly over $G$, where $\operatorname{tr}K(K+\kappa)^{-1}=p$ and
+$S=\operatorname{tr}\bigl(K(K+\kappa)^{-1}\bigr)^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:lowRankResolvent, thm:zv:productExpansion}
+Split the product at the narrowest width. Theorem~\ref{thm:zv:productExpansion} and the norm bound
+for Gaussian products show that both halves have singular values bounded above and below on the
+$n_l$-dimensional middle space, which gives the decomposition of $K$. For layers in this good set
+Theorem~\ref{thm:zv:lowRankResolvent} applies along every sequence, so the convergence is uniform
+over the set.
+\end{proof}
+
 \begin{remark}[What is left of (12.23) and (12.25)]
-Theorem~\ref{thm:zv:lowRankRisk} applies at every depth $L$, since conditionally on the layers the
-features are linear: $M$ is their product. What remains for the first case of (12.23) at $L\ge2$ is
-to apply it to random layers: lower bounds for the nonzero spectrum $s$ are
-Theorem~\ref{thm:zv:productExpansion}; it remains to combine them with the norm bound and to
-compute the limits of $\kappa$, $S/p$ and the two sums, which involve products of Wishart matrices
-(Theorem~\ref{thm:zv:wishartProduct}). The second case of (12.23) with a general spectrum is
+For the first case of (12.23) it remains to evaluate the limits of $\kappa$, $S/p$ and
+$|\kappa(K+\kappa)^{-1}\theta|^2$ for the product of Gaussian layers, which involve products of
+Wishart matrices (Theorem~\ref{thm:zv:wishartProduct}). The thesis states no hypothesis separating
+the narrowest width from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level
+attains the minimum, because the lower bound on the spectrum fails to follow from this argument when
+two layers are asymptotically equally narrow. The second case of (12.23) with a general spectrum is
 Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
 Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
 \end{remark}

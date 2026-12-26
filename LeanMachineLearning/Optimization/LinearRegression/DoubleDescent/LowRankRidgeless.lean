@@ -856,7 +856,7 @@ theorem tendsto_measure_lowRankRisk_sub_equivalent {p n m r : ℕ → ℕ} {ρ h
 
 /-- For `K = U diag(s) Uᵀ` with `Uᵀ U = 1`, `s > 0` and `T = K (K + κ)⁻¹`: the traces of `T` and
 `T²` and the squared norm of `κ (K + κ)⁻¹ θ` in terms of `s` and `a = Uᵀ θ`. -/
-private lemma lowRank_resolvent_statistics {n r : ℕ} {U : Matrix (Fin n) (Fin r) ℝ}
+theorem lowRank_resolvent_statistics {n r : ℕ} {U : Matrix (Fin n) (Fin r) ℝ}
     (hU : Uᵀ * U = 1) {s : Fin r → ℝ} (hs : ∀ i, 0 < s i) {κ : ℝ} (hκ : 0 < κ)
     {K : Matrix (Fin n) (Fin n) ℝ} (hK : K = U * diagonal s * Uᵀ) (θ : Fin n → ℝ) :
     (K * (K + κ • 1)⁻¹).trace = ∑ i, s i / (s i + κ) ∧

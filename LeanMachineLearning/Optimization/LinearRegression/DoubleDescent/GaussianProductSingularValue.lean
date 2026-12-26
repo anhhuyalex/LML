@@ -27,6 +27,10 @@ The proof peels one layer at a time: conditionally on the other layers, a layer 
   `measure_not_forall_le_transpose_mulVec_gaussian`: one layer, for a fixed frame.
 * `measure_not_forall_le_matrixProduct_mulVec`: the product, acting from the input side.
 * `measure_not_forall_le_matrixProduct_transpose_mulVec`: the transpose of the product.
+* `exists_tendsto_measure_not_forall_le_matrixProduct_mulVec`,
+  `exists_tendsto_measure_not_forall_le_matrixProduct_transpose_mulVec`: along a sequence whose
+  layers are wider than the rank by a fixed factor, the constant stays positive and the failure
+  probability tends to zero.
 
 ## References
 
@@ -37,8 +41,8 @@ The proof peels one layer at a time: conditionally on the other layers, a layer 
 
 public section
 
-open MeasureTheory Matrix ProbabilityTheory
-open scoped ENNReal Matrix.Norms.L2Operator
+open Filter MeasureTheory Matrix ProbabilityTheory
+open scoped ENNReal Topology Matrix.Norms.L2Operator
 
 namespace LinearRegression.DoubleDescent
 
@@ -382,5 +386,138 @@ theorem measure_not_forall_le_matrixProduct_transpose_mulVec (n : ℕ → ℕ) {
     refine (measure_union_le _ _).trans (add_le_add ?_ hBle)
     rw [Measure.prod_prod, measure_univ, mul_one]
     exact hGle
+
+/-- For `r ≤ ρ w` with `ρ < 1` there is a `β ∈ (0, 1]` for which the failure probability of one
+layer is at most `2 exp (-r)`, uniformly in `r` and `w`. -/
+private lemma exists_layer_failure_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
+    ∃ β : ℝ, 0 < β ∧ β ≤ 1 ∧ ∀ r w : ℕ, (r : ℝ) ≤ ρ * w →
+      r ≤ w ∧ (1 - ρ) * w ≤ ((w - r + 1 : ℕ) : ℝ) ∧ ε[β, w, r] ≤ 2 * Real.exp (-(r : ℝ)) := by
+  set δ := (1 - ρ) / ρ with hδ
+  have hδ0 : 0 < δ := div_pos (sub_pos.2 hρ1) hρ0
+  set A := 2 * (Real.log 25 + 1) / δ with hA
+  have hA0 : 0 ≤ A := by
+    have h25 : (0 : ℝ) ≤ Real.log 25 := Real.log_nonneg (by norm_num)
+    positivity
+  set β := Real.exp (-(A + 1)) with hβ
+  refine ⟨β, Real.exp_pos _, Real.exp_le_one_iff.2 (by linarith), fun r w hrw => ?_⟩
+  have hw : r ≤ w := by
+    exact_mod_cast hrw.trans (mul_le_of_le_one_left (Nat.cast_nonneg w) hρ1.le)
+  have hm : (1 - ρ) * w ≤ ((w - r + 1 : ℕ) : ℝ) := by
+    push_cast [Nat.cast_sub hw]
+    linarith
+  refine ⟨hw, hm, ?_⟩
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ zero_le_two
+  have hδr : δ * r ≤ ((w - r + 1 : ℕ) : ℝ) := by
+    refine le_trans ?_ hm
+    have h := mul_le_mul_of_nonneg_left hrw hδ0.le
+    have e : δ * (ρ * w) = (1 - ρ) * w := by
+      rw [hδ]
+      field_simp
+    exact h.trans_eq e
+  have hf : A ≤ β - 1 - Real.log β := by
+    have h := Real.exp_pos (-(A + 1))
+    rw [hβ, Real.log_exp]
+    linarith
+  have h25 : (25 : ℝ) ^ r = Real.exp (r * Real.log 25) := by
+    rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
+  rw [h25, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  have h1 : δ * r * A ≤ ((w - r + 1 : ℕ) : ℝ) * (β - 1 - Real.log β) :=
+    mul_le_mul hδr hf hA0 (Nat.cast_nonneg _)
+  have e : δ * r * A = 2 * (r * Real.log 25) + 2 * r := by
+    rw [hA]
+    field_simp
+  linarith
+
+/-- Finitely many layer failure probabilities, each at most `2 exp (-r)`, tend to zero. -/
+private lemma tendsto_of_le_sum_exp_neg {P : ℕ → ℝ≥0∞} {r : ℕ → ℕ} (hr : Tendsto r atTop atTop)
+    (L : ℕ) (h : ∀ᶠ k in atTop, P k ≤ L * ENNReal.ofReal (2 * Real.exp (-(r k : ℝ)))) :
+    Tendsto P atTop (𝓝 0) := by
+  have h1 : Tendsto (fun k => 2 * Real.exp (-(r k : ℝ))) atTop (𝓝 (2 * 0)) :=
+    (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_natCast_atTop_atTop.comp hr)).const_mul 2
+  rw [mul_zero] at h1
+  have h2 := ENNReal.Tendsto.const_mul (a := (L : ℝ≥0∞)) (ENNReal.tendsto_ofReal h1)
+    (Or.inr (ENNReal.natCast_ne_top L))
+  rw [ENNReal.ofReal_zero, mul_zero] at h2
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h2
+    (.of_forall fun _ => zero_le) h
+
+/-- **Asymptotic form, input side.** If `r → ∞` and every layer has `r ≤ ρ n_{j+1}` with `ρ < 1`,
+then `|M V x|² ≥ c |V x|²` for all `x` with probability tending to one, for some `c > 0`. -/
+theorem exists_tendsto_measure_not_forall_le_matrixProduct_mulVec (n : ℕ → ℕ → ℕ) (L : ℕ)
+    {r : ℕ → ℕ} {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hr : Tendsto r atTop atTop)
+    (V : ∀ k, Matrix (Fin (n k 0)) (Fin (r k)) ℝ) (hV : ∀ k, IsUnit ((V k)ᵀ * V k).det)
+    (hn : ∀ᶠ k in atTop, ∀ j < L, (r k : ℝ) ≤ ρ * n k (j + 1)) :
+    ∃ c : ℝ, 0 < c ∧ Tendsto (fun k => Γ[n k, L] {Y | ¬ ∀ x,
+      c * ((V k *ᵥ x) ⬝ᵥ (V k *ᵥ x)) ≤
+        (matrixProduct (n k) L Y *ᵥ (V k *ᵥ x)) ⬝ᵥ
+          (matrixProduct (n k) L Y *ᵥ (V k *ᵥ x))}) atTop (𝓝 0) := by
+  obtain ⟨β, hβ0, hβ1, hlayer⟩ := exists_layer_failure_le hρ0 hρ1
+  set c := (β * (1 - ρ) / 8) ^ L with hc
+  have hc0 : 0 < c := pow_pos (div_pos (mul_pos hβ0 (sub_pos.2 hρ1)) (by norm_num)) L
+  refine ⟨c, hc0, tendsto_of_le_sum_exp_neg hr L ?_⟩
+  filter_upwards [hn, hr.eventually_gt_atTop 0] with k hk hr0
+  have hw (j : ℕ) (hj : j < L) := hlayer (r k) (n k (j + 1)) (hk j hj)
+  have hcle : c ≤ ∏ j ∈ Finset.range L,
+      β * ((n k (j + 1) - r k + 1 : ℕ) : ℝ) / (8 * n k (j + 1)) := by
+    rw [hc, ← Finset.card_range L, ← Finset.prod_const, Finset.card_range]
+    refine Finset.prod_le_prod₀ (fun _ _ => ?_) fun j hj => ?_
+    · exact (div_pos (mul_pos hβ0 (sub_pos.2 hρ1)) (by norm_num)).le
+    have h := hw j (Finset.mem_range.1 hj)
+    have hn0 : (0 : ℝ) < n k (j + 1) := Nat.cast_pos.2 (hr0.trans_le h.1)
+    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+    have h2 := mul_le_mul_of_nonneg_left h.2.1 hβ0.le
+    nlinarith [h2]
+  refine le_trans (measure_mono fun Y hY => ?_) ((measure_not_forall_le_matrixProduct_mulVec
+    (n k) hr0 (V k) (hV k) hβ0 hβ1 L fun j hj => (hw j hj).1).trans ?_)
+  · refine fun h => hY fun x => ?_
+    refine le_trans (mul_le_mul_of_nonneg_right hcle ?_) (h x)
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  · rw [← nsmul_eq_mul]
+    refine (Finset.sum_le_card_nsmul _ _ _ fun j hj => ?_).trans_eq (by rw [Finset.card_range])
+    exact ENNReal.ofReal_le_ofReal (hw j (Finset.mem_range.1 hj)).2.2
+
+/-- **Asymptotic form, output side.** As above for `Mᵀ`, when every layer has `r ≤ ρ n_j` and the
+widths grow by at most a factor `A`. -/
+theorem exists_tendsto_measure_not_forall_le_matrixProduct_transpose_mulVec (n : ℕ → ℕ → ℕ)
+    (L : ℕ) {r : ℕ → ℕ} {ρ A : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hA : 0 < A)
+    (hr : Tendsto r atTop atTop)
+    (V : ∀ k, Matrix (Fin (n k L)) (Fin (r k)) ℝ) (hV : ∀ k, IsUnit ((V k)ᵀ * V k).det)
+    (hn : ∀ᶠ k in atTop, ∀ j < L, (r k : ℝ) ≤ ρ * n k j)
+    (hgrow : ∀ᶠ k in atTop, ∀ j < L, 0 < n k (j + 1) ∧ (n k (j + 1) : ℝ) ≤ A * n k j) :
+    ∃ c : ℝ, 0 < c ∧ Tendsto (fun k => Γ[n k, L] {Y | ¬ ∀ x,
+      c * ((V k *ᵥ x) ⬝ᵥ (V k *ᵥ x)) ≤
+        ((matrixProduct (n k) L Y)ᵀ *ᵥ (V k *ᵥ x)) ⬝ᵥ
+          ((matrixProduct (n k) L Y)ᵀ *ᵥ (V k *ᵥ x))}) atTop (𝓝 0) := by
+  obtain ⟨β, hβ0, hβ1, hlayer⟩ := exists_layer_failure_le hρ0 hρ1
+  set b := β * (1 - ρ) / (8 * A) with hb
+  have hb0 : 0 < b := div_pos (mul_pos hβ0 (sub_pos.2 hρ1)) (by positivity)
+  refine ⟨b ^ L, pow_pos hb0 L, tendsto_of_le_sum_exp_neg hr L ?_⟩
+  filter_upwards [hn, hgrow, hr.eventually_gt_atTop 0] with k hk hg hr0
+  have hw (j : ℕ) (hj : j < L) := hlayer (r k) (n k j) (hk j hj)
+  have hcle : b ^ L ≤ ∏ j ∈ Finset.range L,
+      β * ((n k j - r k + 1 : ℕ) : ℝ) / (8 * n k (j + 1)) := by
+    rw [← Finset.card_range L, ← Finset.prod_const, Finset.card_range]
+    refine Finset.prod_le_prod₀ (fun _ _ => hb0.le) fun j hj => ?_
+    have h := hw j (Finset.mem_range.1 hj)
+    have hg' := hg j (Finset.mem_range.1 hj)
+    have hn1 : (0 : ℝ) < n k (j + 1) := Nat.cast_pos.2 hg'.1
+    rw [hb, div_le_div_iff₀ (by positivity) (by positivity)]
+    have h1 := mul_le_mul_of_nonneg_left hg'.2 (sub_pos.2 hρ1).le
+    have h2 := mul_le_mul_of_nonneg_left h.2.1 hA.le
+    have h3 := mul_le_mul_of_nonneg_left (h1.trans_eq (by ring) |>.trans h2)
+      (show 0 ≤ 8 * β by positivity)
+    nlinarith [h3]
+  refine le_trans (measure_mono fun Y hY => ?_)
+    ((measure_not_forall_le_matrixProduct_transpose_mulVec (n k) hr0 hβ0 hβ1 L
+      (fun j hj => (hw j hj).1) (fun j hj => (hg j hj).1) (V k) (hV k)).trans ?_)
+  · refine fun h => hY fun x => ?_
+    refine le_trans (mul_le_mul_of_nonneg_right hcle ?_) (h x)
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  · rw [← nsmul_eq_mul]
+    refine (Finset.sum_le_card_nsmul _ _ _ fun j hj => ?_).trans_eq (by rw [Finset.card_range])
+    exact ENNReal.ofReal_le_ofReal (hw j (Finset.mem_range.1 hj)).2.2
 
 end LinearRegression.DoubleDescent

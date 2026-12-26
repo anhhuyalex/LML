@@ -234,8 +234,9 @@ private lemma exists_tendsto_measureReal_opNorm_layer (n : ℕ → ℕ → ℕ) 
   rw [div_lt_iff₀ hm] at h2
   linarith
 
-/-- The norm of the product is bounded with high probability. -/
-private lemma exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ) (L : ℕ)
+/-- **The norm of a product of Gaussian layers is bounded with high probability** in the
+proportional regime. -/
+theorem exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ) (L : ℕ)
     {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
     (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
     ∃ C : ℝ, 0 ≤ C ∧ Tendsto (fun k => (Γ[n k, L]).real

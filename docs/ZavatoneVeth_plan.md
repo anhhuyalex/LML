@@ -1080,11 +1080,20 @@ To do:
   lemmas. Possible later: finite size forms of the depth limits and of `RidgeProportional`
   (spectral measure convergence; that file is shared with the other session).
 
-**Next step for the first case of (12.23) with random layers:**
-* Done (`tendsto_measure_lowRankRisk_sub_resolvent`): state it without `U`, `s`: with `K = MMᵀ`,
-  `T = K (K + κ)⁻¹`, `tr T = p` and `S = tr T²`, the equivalent is
-  `p / (p - S) · |κ (K + κ)⁻¹ θ|² + σ² S / (p - S)`. This is what a random `M` needs.
-* Transfer: reuse `IndepFun.measureReal_preimage_le_add` (Tau Ceti) or
-  `NTK.tendsto_of_lintegral_section_bound` (model-independent; move it to `ForMathlib` when reused).
-* Spectrum of `K`: lower bounds from `GaussianProductSingularValue`, upper bound from the norm
-  estimate in `ForMathlib/Probability/RandomMatrix/GaussianProduct.lean`.
+**First case of (12.23) with random layers** (`DoubleDescent/LowRankRandomLayers.lean`, blueprint
+`thm:zv:lowRankLayers`): proved up to the evaluation of the spectral quantities. Open:
+* the limits of `κ`, `S/p` and `|κ (K + κ)⁻¹ θ|²` for Gaussian products (Chapter 3 results on
+  products of Wishart matrices);
+* the case of several asymptotically narrowest layers (`hmin` assumes one);
+* the joint (annealed) statement needs a measurable choice of `κ`.
+
+**Reuse and generalization pass after the random layer case:**
+* A private operator norm bound duplicated Tau Ceti's `Matrix.mulVec_dotProduct_mulVec_self_le`;
+  removed.
+* To do: `Matrix.transpose_mulVec_dotProduct_self_le` (GramProjectorRow) is the dot product form of
+  Tau Ceti's `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose`; replace at its two callers.
+* Kept: `Matrix.exists_frame_diagonal_of_le` (thin frame). Tau Ceti's
+  `exists_unitary_conjTranspose_mul_eq_singularValueDiagonal` gives square unitaries with a
+  rectangular diagonal, and extracting the thin frame is not shorter.
+* To do: `exists_frame_diagonal_of_le` over `RCLike`; `exists_width_bounds` and the two ratio lemmas
+  of `LowRankRandomLayers` under `ForMathlib` when a second caller appears.

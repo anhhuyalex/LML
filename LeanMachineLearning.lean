@@ -384,6 +384,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FrameDecomposition
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
@@ -771,6 +772,7 @@ public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
+public import LeanMachineLearning.ForMathlib.Order.TendstoBiSup
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
@@ -1694,6 +1696,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Ga
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramSmallestSingularValue
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.LowRankRandomLayers
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.LowRankRidgeless
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.MinimumNormRisk
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
