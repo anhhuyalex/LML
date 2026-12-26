@@ -19,6 +19,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Chaining tail inequality (Theorem 5.29), along nets and in entropy integral form | `ProbabilityTheory.measure_exists_lt_sub_le_of_admissible`, `measure_exists_lintegral_coveringNumber_lt_sub_le` | `ForMathlib/Probability/Moments/ChainingTail.lean`, `DudleyEntropyIntegral.lean` |
 | Small deviations around the median (Lemmas 7.37, 7.51) | `MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le` | `ForMathlib/Probability/Moments/MedianSmallDeviation.lean` |
 | Separated classes shatter many `ε`-cubes (Theorems 7.32, 7.50, Corollary 7.33) | `FunctionClass.exists_finset_shattersCube_of_separated`, `card_rpow_le_sum_choose_of_separated` | `ForMathlib/Combinatorics/FatShattering.lean` |
+| Extraction (Lemma 7.17), any finite family bounded in `[c, d]` | `MeasureTheory.exists_forall_mul_lt_sum_of_le_integral` | `ForMathlib/Probability/Moments/SampleExtraction.lean` |
+| Packing and covering numbers from the combinatorial dimension, `L^p`, `p ≥ 2` (Theorem 7.30, bounded case of 7.45) | `FunctionClass.log_card_le_of_separated`, `exists_finset_cover_of_shatters_card_le` | `ForMathlib/Combinatorics/FatShatteringCovering.lean` |
+| Lower bound (Lemma 7.40) and Dudley's theorem for VC classes (Theorem 7.16) | `FunctionClass.exists_finset_separated_of_shatters`, `Set.exists_finset_cover_of_vcDimSet_le` | same |
 | Theorem 6.24, generic chaining, constant 5, any index set, no metric; and the underlying bound over arbitrary finite sets of sub-Gaussian links with arbitrary levels | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`, `…lintegral_iSup_ofReal_sum_le` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
@@ -110,9 +113,9 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
-4. Section 7.3: the extraction lemma (7.17), the covering number bound (Theorem 7.30) and the
-   lower bound (Lemma 7.40). The combinatorial part (Theorems 7.32, 7.50, Corollary 7.33) is done.
-5. Section 7.4: Theorem 7.45, Corollaries 7.47–7.49 (missing).
+4. Section 7.3 consequences: the uniform law of large numbers for VC classes at rate
+   `sqrt (vc / n)` (symmetrization, Theorem 7.16 and the entropy integral).
+5. Section 7.4: Theorem 7.45 under an `L^{2p}` bound, Corollaries 7.47–7.49 (missing).
 
 ## Duplicates and generalizations still open
 
@@ -128,6 +131,11 @@ LML: the mean form with the empirical Rademacher complexity
   levels. The counting principle itself holds for any "lower/upper" sets with disjointness; no
   caller. Corollary 7.52 (`L¹` bounded classes) would generalize the bound of Corollary 7.33.
 * The separation constant `17` is what the constant `3` of the small deviation lemma gives.
+* Covering bounds (done) take functions bounded by `1`; a bound `a` is the same statement for
+  `F / a`, and an `L^{2p}` bound is Theorem 7.45. `p ≥ 2`: smaller `p` is bounded by the `p = 2`
+  case. The constants `15` and `34` are not optimized.
+* The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes
+  `e^{n/8}`.
 
 * The McDiarmid bound in `RademacherGeneralization.lean` keeps a uniform bound, which its
   bounded differences need. Its expected gap bound could use envelopes; no caller.

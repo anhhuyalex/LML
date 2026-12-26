@@ -1136,8 +1136,97 @@ $\varepsilon$-shattered.
 \begin{remark}
 The notes prove Theorems~7.32 and~7.50 with an unspecified constant in place of $17$, through $\varepsilon$-
 splitting trees; the induction of Theorem~\ref{thm:vanhandel:pajor-split} replaces the trees. No measurability
-of the functions is needed. The extraction argument (Lemma~7.17) and the covering number bounds
-(Theorems~7.30 and~7.45) are not yet formalized.
+of the functions is needed.
+\end{remark}
+
+\begin{lemma}[Extraction]\label{lem:vanhandel:extraction}
+  \lean{MeasureTheory.exists_forall_mul_lt_sum_of_le_integral}
+  \leanok
+\litsource{van Handel, Lemma~7.17}
+Let $\mu$ be a probability measure, $(\varphi_a)_{a\in A}$ a finite family of measurable functions with values
+in $[c,d]$ and $\int\varphi_a\,d\mu\ge\delta$, and $t\le\delta$. If
+$|A|\exp(-2r(\delta-t)^2/(d-c)^2)<1$, there are points $x_1,\dots,x_r$ with $\sum_k\varphi_a(x_k)>tr$ for every
+$a\in A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For independent points of law $\mu$, Hoeffding's inequality bounds
+$\mathbf P[\sum_k\varphi_a(x_k)\le tr]$ by $\exp(-2r(\delta-t)^2/(d-c)^2)$; take the union over $a\in A$.
+\end{proof}
+
+\begin{theorem}[Packing numbers and combinatorial dimension]\label{thm:vanhandel:packing-entropy}
+  \lean{FunctionClass.log_card_le_of_separated}
+  \leanok
+\litsource{van Handel, Theorem~7.30 and the bounded case of Theorem~7.45}
+Let $\mu$ be a probability measure, $p\ge2$, $0<\varepsilon\le2$, and $G$ a finite class of measurable functions
+with $|f|\le1$ and $\int|f-g|^p\,d\mu\ge\varepsilon^p$ for distinct $f,g$. If every $\varepsilon/34$-shattered set
+has at most $d$ points, then
+\[
+\log|G|\le15p^2d\log(4/\varepsilon).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:extraction, thm:vanhandel:sauer-shelah-cubes}
+Let $L=\log|G|>0$ and $r=\max(d,\lfloor2(2/\varepsilon)^{2p}L\rfloor+1)$.
+Lemma~\ref{lem:vanhandel:extraction}, applied to $|f-g|^p$ with $\delta=\varepsilon^p$ and
+$t=(\varepsilon/2)^p$, gives $r$ points on which the functions are $\varepsilon/2$-separated in $L^p$ of the
+uniform measure. A set of sample points which is shattered has distinct values in $X$ and is shattered there, so
+Theorem~\ref{thm:vanhandel:sauer-shelah-cubes} on the sample, with $\varepsilon/34$, gives
+$L\le pd\log(68er/(\varepsilon d))$. If $r=d$ this is at once the claim. Otherwise
+$r\le4(2/\varepsilon)^{2p}L$; with $u=L/d$ and $\log u\le u/(2p)-1+\log(2p)$ one solves for $u$.
+\end{proof}
+
+\begin{theorem}[Covering numbers and combinatorial dimension]\label{thm:vanhandel:covering-combinatorial}
+  \lean{FunctionClass.exists_finset_cover_of_shatters_card_le}
+  \leanok
+\litsource{van Handel, Theorem~7.30 (Mendelson--Vershynin)}
+Let $F$ be a class of measurable functions with $|f|\le1$, and $\mu$, $p$, $\varepsilon$, $d$ as in
+Theorem~\ref{thm:vanhandel:packing-entropy}. There is a finite $G\subseteq F$ with
+$\log|G|\le15p^2d\log(4/\varepsilon)$ such that every $f\in F$ has $g\in G$ with
+$\int|f-g|^p\,d\mu<\varepsilon^p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:packing-entropy}
+By Theorem~\ref{thm:vanhandel:packing-entropy} the $\varepsilon$-separated subsets of $F$ have bounded size; one
+of largest size is an $\varepsilon$-net.
+\end{proof}
+
+\begin{theorem}[Lower bound]\label{thm:vanhandel:combinatorial-lower}
+  \lean{FunctionClass.exists_finset_separated_of_shatters}
+  \leanok
+\litsource{van Handel, Lemma~7.40}
+Let $F$ $\varepsilon$-shatter the finite set $I$, $\varepsilon>0$, and $p\ge0$. There is $G\subseteq F$ with
+$|G|\ge2^{|I|/8}$ and $|I|\varepsilon^p\le8\sum_{x\in I}|f(x)-g(x)|^p$ for distinct $f,g\in G$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $J\subseteq I$ take $f_J\in F$ with $f_J\le h$ on $J$ and $f_J\ge h+\varepsilon$ on $I\setminus J$; then
+$|f_J-f_{J'}|\ge\varepsilon$ on $J\triangle J'$. Choose $2^{|I|/8}$ sets $J$ with $8|J\triangle J'|\ge|I|$
+pairwise: the Varshamov--Gilbert bound (Tau~Ceti) for $|I|\ge8$, and $\emptyset$, $I$ below.
+\end{proof}
+
+\begin{theorem}[Covering numbers of VC classes]\label{thm:vanhandel:vc-covering}
+  \lean{Set.exists_finset_cover_of_vcDimSet_le}
+  \leanok
+\litsource{van Handel, Theorem~7.16 (Dudley)}
+Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure and
+$0<\varepsilon\le2$. There is a finite $G\subseteq C$ with $\log|G|\le60d\log(4/\varepsilon)$ such that every
+$s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:covering-combinatorial}
+If the indicators of $C$ shatter $I$ at a positive scale, then $C$ shatters $I$. Apply
+Theorem~\ref{thm:vanhandel:covering-combinatorial} with $p=2$ to the indicators.
+\end{proof}
+
+\begin{remark}
+The notes state Theorems~7.16 and~7.30 with an unspecified constant $K$, and Theorem~7.30 for $L^2(\mu)$ and all
+$\varepsilon>0$; for $\varepsilon>2$ one function covers the class. In Lemma~7.40 the notes have $e^{|I|/8}$
+functions, from their Lemma~7.24, where $2^{|I|/8}$ is obtained here. Theorem~7.45 under an $L^{2p}(\mu)$
+bound, and Corollaries~7.47--7.49, are not yet formalized.
 \end{remark}
 
 \section{Statements of the notes formalized elsewhere}

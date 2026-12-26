@@ -25,6 +25,7 @@ cubes of size at most the combinatorial dimension.
 ## Main definitions
 
 * `FunctionClass.ShattersCube`: shattering of an `ε`-cube.
+* `FunctionClass.Shatters`: `ε`-shattering of a set of points.
 
 ## Main results
 
@@ -78,7 +79,6 @@ theorem ShattersCube.exists_le_and_le (h : ShattersCube F ε s) {q : X × ℤ} (
 /-- A shattered cube has only one level at each point. -/
 theorem ShattersCube.injOn_fst (h : ShattersCube F ε s) (hε : 0 < ε) :
     Set.InjOn Prod.fst (s : Set (X × ℤ)) := by
-  classical
   have key (a b : X × ℤ) (ha : a ∈ s) (hb : b ∈ s) (hab : a.1 = b.1) : b.2 ≤ a.2 := by
     by_contra hlt
     obtain ⟨f, -, hlow, hup⟩ := h {a} (singleton_subset_iff.2 ha)
@@ -95,6 +95,93 @@ theorem ShattersCube.injOn_fst (h : ShattersCube F ε s) (hε : 0 < ε) :
     linarith only [h1, h2, h4, h5]
   intro a ha b hb hab
   exact Prod.ext hab (le_antisymm (key b a hb ha hab.symm) (key a b ha hb hab))
+
+/-- The class `F` **`ε`-shatters** the finite set `I` ([van Handel], Definition 7.25): there are
+levels `h` such that for every `J ⊆ I` some `f ∈ F` lies below `h` on `J` and at least `ε` above
+`h` on the rest of `I`. -/
+def Shatters (F : Set (X → ℝ)) (ε : ℝ) (I : Finset X) : Prop :=
+  ∃ h : X → ℝ, ∀ J ⊆ I, ∃ f ∈ F, (∀ x ∈ J, f x ≤ h x) ∧ ∀ x ∈ I, x ∉ J → h x + ε ≤ f x
+
+theorem shatters_iff {I : Finset X} :
+    Shatters F ε I ↔ ∃ h : X → ℝ, ∀ J ⊆ I, ∃ f ∈ F,
+      (∀ x ∈ J, f x ≤ h x) ∧ ∀ x ∈ I, x ∉ J → h x + ε ≤ f x :=
+  Iff.rfl
+
+theorem Shatters.mono {I : Finset X} (h : Shatters F ε I) (hF : F ⊆ F') : Shatters F' ε I :=
+  h.imp fun _ h J hJ => (h J hJ).imp fun _ hf => ⟨hF hf.1, hf.2⟩
+
+/-- Two functions of the class which differ by at least `ε` at `x` shatter `{x}`. -/
+theorem shatters_singleton_of_add_le {f g : X → ℝ} {x : X} (hf : f ∈ F) (hg : g ∈ F)
+    (h : f x + ε ≤ g x) : Shatters F ε {x} := by
+  refine ⟨f, fun J hJ => ?_⟩
+  rcases subset_singleton_iff.1 hJ with rfl | rfl
+  · refine ⟨g, hg, by simp, fun z hz _ => ?_⟩
+    rwa [mem_singleton.1 hz]
+  exact ⟨f, hf, fun _ _ => le_rfl, fun z hz hzJ => absurd hz hzJ⟩
+
+/-- If the indicators of a class of sets shatter `I` at some positive scale, then the class of
+sets shatters `I`: every subset of `I` is the trace on `I` of a member. -/
+theorem Shatters.exists_mem_iff_of_indicator {C : Set (Set X)} {I : Finset X}
+    (hI : Shatters ((fun s => s.indicator (1 : X → ℝ)) '' C) ε I) (hε : 0 < ε) :
+    ∀ u ⊆ I, ∃ A ∈ C, ∀ x ∈ I, x ∈ A ↔ x ∈ u := by
+  classical
+  obtain ⟨h, hh⟩ := hI
+  have key (J : Finset X) (hJ : J ⊆ I) : ∃ A ∈ C, (∀ x ∈ J, A.indicator 1 x ≤ h x) ∧
+      ∀ x ∈ I, x ∉ J → h x + ε ≤ A.indicator 1 x := by
+    obtain ⟨_, ⟨A, hA, rfl⟩, h1, h2⟩ := hh J hJ
+    exact ⟨A, hA, h1, h2⟩
+  have hlevel (x) (hx : x ∈ I) : 0 ≤ h x ∧ h x + ε ≤ 1 := by
+    obtain ⟨A, -, hlow, -⟩ := key I Subset.rfl
+    obtain ⟨B, -, -, hup⟩ := key ∅ (empty_subset I)
+    exact ⟨(Set.indicator_nonneg (fun _ _ => zero_le_one) x).trans (hlow x hx),
+      (hup x hx (notMem_empty x)).trans
+        (Set.indicator_le_self' (fun _ _ => zero_le_one) x)⟩
+  intro u hu
+  obtain ⟨A, hA, hlow, hup⟩ := key (I \ u) sdiff_subset
+  refine ⟨A, hA, fun x hx => ⟨fun hxA => ?_, fun hxu => ?_⟩⟩
+  · by_contra hxu
+    have h1 := hlow x (mem_sdiff.2 ⟨hx, hxu⟩)
+    rw [Set.indicator_of_mem hxA, Pi.one_apply] at h1
+    linarith only [h1, (hlevel x hx).2, hε]
+  by_contra hxA
+  have h1 := hup x hx fun h => (mem_sdiff.1 h).2 hxu
+  rw [Set.indicator_of_notMem hxA] at h1
+  linarith only [h1, (hlevel x hx).1, hε]
+
+/-- A class of functions composed with a map `x` shatters no more than the class itself: a set
+shattered by `f ∘ x`, `f ∈ F`, is mapped injectively onto a set shattered by `F`. -/
+theorem Shatters.exists_of_comp {Y : Type*} {x : Y → X} {G : Set (Y → ℝ)} {I : Finset Y}
+    (hI : Shatters G ε I) (hε : 0 < ε) (hG : ∀ g ∈ G, ∃ f ∈ F, f ∘ x = g) :
+    ∃ I' : Finset X, I'.card = I.card ∧ Shatters F ε I' := by
+  classical
+  obtain ⟨h, hh⟩ := hI
+  have hinj : Set.InjOn x I := fun a ha b hb hab => by
+    by_contra hne
+    obtain ⟨g, hg, hlow, hup⟩ := hh {a} (singleton_subset_iff.2 ha)
+    obtain ⟨g', hg', hlow', hup'⟩ := hh {b} (singleton_subset_iff.2 hb)
+    obtain ⟨f, -, rfl⟩ := hG g hg
+    obtain ⟨f', -, rfl⟩ := hG g' hg'
+    have h1 := hlow a (mem_singleton_self a)
+    have h2 := hup b hb (by simpa using Ne.symm hne)
+    have h3 := hlow' b (mem_singleton_self b)
+    have h4 := hup' a ha (by simpa using hne)
+    simp only [Function.comp_apply, hab] at h1 h2 h3 h4
+    linarith only [h1, h2, h3, h4, hε]
+  let level (z : X) : ℝ := if hz : ∃ i ∈ I, x i = z then h hz.choose else 0
+  have hlevel (i) (hi : i ∈ I) : level (x i) = h i := by
+    have hz : ∃ j ∈ I, x j = x i := ⟨i, hi, rfl⟩
+    have heq : hz.choose = i := hinj hz.choose_spec.1 hi hz.choose_spec.2
+    rw [show level (x i) = h hz.choose from dite_eq_left hz, heq]
+  refine ⟨I.image x, card_image_of_injOn hinj, level, fun J hJ => ?_⟩
+  obtain ⟨g, hg, hlow, hup⟩ := hh (I.filter fun i => x i ∈ J) (filter_subset _ _)
+  obtain ⟨f, hf, rfl⟩ := hG g hg
+  refine ⟨f, hf, fun z hz => ?_, fun z hz hzJ => ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := mem_image.1 (hJ hz)
+    rw [hlevel i hi]
+    exact hlow i (mem_filter.2 ⟨hi, hz⟩)
+  obtain ⟨i, hi, rfl⟩ := mem_image.1 hz
+  rw [hlevel i hi]
+  exact hup i hi fun h => hzJ (mem_filter.1 h).2
 
 /-- If the lower and upper parts of a split shatter the families `SL` and `SU` of cubes, then the
 class shatters at least `#SL + #SU` cubes: a cube shattered by both parts extends by the point and
@@ -156,7 +243,6 @@ private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA
       (#(A.filter fun i => (k + 1) * ε ≤ v i) : ℝ) ^ p⁻¹ ≤ (#A : ℝ) ^ p⁻¹) :
     ∃ M : ℝ, ∑ i ∈ A, ENNReal.ofReal (|v i - M| ^ p) ≤
       #A * ENNReal.ofReal ((6 * ε) ^ p) := by
-  classical
   have hn : (#A : ℝ≥0∞) ≠ 0 := by simpa using hA.ne_empty
   have hnR : (0 : ℝ) < #A := by exact_mod_cast hA.card_pos
   set ν : Measure ℝ := (#A : ℝ≥0∞)⁻¹ • ∑ i ∈ A, Measure.dirac (v i) with hν
@@ -278,7 +364,6 @@ theorem exists_finset_shattersCube_of_split {G : Finset (X → ℝ)} {w : ℕ �
           w #(H.filter fun f => (k + 1) * ε ≤ f x)) :
     ∃ S : Finset (Finset (X × ℤ)), (∀ s ∈ S, ShattersCube (G : Set (X → ℝ)) ε s) ∧
       w #G ≤ #S := by
-  classical
   induction G using Finset.strongInduction with
   | H G ih =>
     rcases lt_or_ge #G 2 with hG | hG
@@ -350,7 +435,6 @@ theorem exists_finset_shattersCube_of_separated {mX : MeasurableSpace X} {μ : M
       ENNReal.ofReal ((17 * ε) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ) :
     ∃ S : Finset (Finset (X × ℤ)), (∀ s ∈ S, ShattersCube (G : Set (X → ℝ)) ε s) ∧
       (#G : ℝ) ^ p⁻¹ ≤ #S := by
-  classical
   have hp0 : p⁻¹ ≠ 0 := inv_ne_zero (by linarith)
   refine exists_finset_shattersCube_of_split (w := fun n => (n : ℝ) ^ p⁻¹) hε
     (by simp [Real.zero_rpow hp0]) (by simp) fun H hH hcard => ?_
@@ -387,10 +471,8 @@ private lemma mem_Ico_floor_of_le_of_le {a b : ℝ} {k : ℤ} (hε : 0 < ε) (h1
   exact Finset.mem_Ico.2 ⟨by omega, by omega⟩
 
 /-- The points of a shattered cube form an `ε`-shattered set, with the levels of the cube. -/
-private lemma exists_level_of_shattersCube [DecidableEq X] (h : ShattersCube F ε s) (hε : 0 < ε) :
-    ∃ level : X → ℝ, ∀ J ⊆ s.image Prod.fst, ∃ f ∈ F,
-      (∀ x ∈ J, f x ≤ level x) ∧ ∀ x ∈ s.image Prod.fst, x ∉ J → level x + ε ≤ f x := by
-  classical
+private lemma shatters_image_fst [DecidableEq X] (h : ShattersCube F ε s) (hε : 0 < ε) :
+    Shatters F ε (s.image Prod.fst) := by
   have hinj := h.injOn_fst hε
   let level (x : X) : ℝ := if hx : ∃ q ∈ s, q.1 = x then hx.choose.2 * ε else 0
   have hlevel (q) (hq : q ∈ s) : level q.1 = q.2 * ε := by
@@ -454,8 +536,7 @@ theorem card_rpow_le_sum_choose_of_separated [Fintype X] {mX : MeasurableSpace X
     (hε : 0 < ε) (hbound : ∀ f ∈ G, ∀ x, |f x| ≤ 1)
     (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
       ENNReal.ofReal ((17 * ε) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ)
-    (hd : ∀ I : Finset X, (∃ h : X → ℝ, ∀ J ⊆ I, ∃ f ∈ G,
-      (∀ x ∈ J, f x ≤ h x) ∧ ∀ x ∈ I, x ∉ J → h x + ε ≤ f x) → #I ≤ d) :
+    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) ε I → #I ≤ d) :
     (#G : ℝ) ^ p⁻¹ ≤ ∑ j ∈ range (d + 1), ((Fintype.card X).choose j : ℝ) * (2 / ε) ^ j := by
   classical
   obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated hp hε hsep
@@ -467,7 +548,7 @@ theorem card_rpow_le_sum_choose_of_separated [Fintype X] {mX : MeasurableSpace X
   have hsize (s) (hs : s ∈ S) : #s ≤ d := by
     have hinj := (hS s hs).injOn_fst hε
     rw [← card_image_of_injOn hinj]
-    exact hd _ (exists_level_of_shattersCube (hS s hs) hε)
+    exact hd _ (shatters_image_fst (hS s hs) hε)
   have hcount := card_le_sum_choose_mul_pow (K := K) (fun s hs => (hS s hs).injOn_fst hε)
     hlevels hsize
   have hKcard : (#K : ℝ) ≤ 2 / ε := by
@@ -489,8 +570,7 @@ theorem card_rpow_le_exp_pow_of_separated [Fintype X] {mX : MeasurableSpace X}
     (hε : 0 < ε) (hε2 : ε ≤ 2) (hdX : d ≤ Fintype.card X) (hbound : ∀ f ∈ G, ∀ x, |f x| ≤ 1)
     (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
       ENNReal.ofReal ((17 * ε) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ)
-    (hd : ∀ I : Finset X, (∃ h : X → ℝ, ∀ J ⊆ I, ∃ f ∈ G,
-      (∀ x ∈ J, f x ≤ h x) ∧ ∀ x ∈ I, x ∉ J → h x + ε ≤ f x) → #I ≤ d) :
+    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) ε I → #I ≤ d) :
     (#G : ℝ) ^ p⁻¹ ≤ (2 * Real.exp 1 * Fintype.card X / (ε * d)) ^ d := by
   have h2 : (1 : ℝ) ≤ 2 / ε := (one_le_div hε).2 hε2
   refine (card_rpow_le_sum_choose_of_separated hp hε hbound hsep hd).trans ?_
