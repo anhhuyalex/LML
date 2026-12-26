@@ -1222,6 +1222,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt

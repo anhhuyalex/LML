@@ -30,6 +30,8 @@ Gaussian field with an independent random type.
 * `SpinGlasses.tendsto_residual_covariance_sub`: the covariance is asymptotically a function of the
   overlap, if the overlap with the teacher converges in probability.
 * `SpinGlasses.sqrt_mul_residualField_snoc`: one more spin rotates the field `g`.
+* `SpinGlasses.residualField_snoc`: the angle of this rotation, as a function of the overlap with
+  the teacher and of the new spin.
 
 ## References
 
@@ -176,5 +178,91 @@ theorem sqrt_mul_residualField_snoc (hN : N ≠ 0) {τ σ : Fin N → ℤˣ} (z�
   field_simp
   rw [h5]
   linear_combination -(w * (N + 1) ^ 2 * e) * hz - w * (N + 1) * (e * e₀ ^ 2 - s * e₀) * h4
+
+/-- The variance of the field that is orthogonal to the teacher, after one more spin. Here `s` is
+the old overlap with the teacher, `s'` is the new one, and `e = ±1` is the product of the new
+spins. -/
+theorem one_sub_sq_overlap_snoc {n s s' e : ℝ} (hn : 0 < n) (hs : s ^ 2 < 1) (he : e ^ 2 = 1)
+    (hss : (n + 1) * s' = n * s + e) :
+    1 - s' ^ 2 = n / (n + 1) * (1 - s ^ 2) *
+      (1 + ((1 - e * s) / (√(n + 1) * √(1 - s ^ 2))) ^ 2) := by
+  have h1 : 0 < 1 - s ^ 2 := by linarith
+  have h2 : 0 < n + 1 := by linarith
+  have hs1 : s' = (n * s + e) / (n + 1) := by rw [← hss]; field_simp
+  simp only [div_pow, mul_pow, Real.sq_sqrt h2.le, Real.sq_sqrt h1.le, hs1]
+  field_simp
+  linear_combination (-(n + 1) - n * s ^ 2 + n) * he
+
+/-- **The residual field after one more spin is a rotation** by the angle `arctan w` with
+`w = (1 - e s) / √((N + 1) (1 - s²))`. Here `s` is the overlap of `σ` with the teacher `τ`, and
+`e = z z₀` is the product of the new spins. The angle depends on `σ` and on `z`, and it is positive.
+The new Gaussian variable is the one of `sqrt_mul_residualField_snoc`, multiplied by `e`. -/
+theorem residualField_snoc (hN : N ≠ 0) {τ σ : Fin N → ℤˣ} (z₀ z : ℤˣ) {s s' w : ℝ}
+    (hs : s ^ 2 < 1) (hss : (N + 1) * s' = N * s + ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ))
+    (hw : w = (1 - ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) * s) / (√(N + 1) * √(1 - s ^ 2)))
+    (x : Fin (N + 1) → ℝ) :
+    residualField[N + 1, (Fin.snoc (α := fun _ => ℤˣ) τ z₀), s',
+        (Fin.snoc (α := fun _ => ℤˣ) σ z), x] =
+      Real.cos (Real.arctan w) * residualField[N, τ, s, σ, fun i => x i.castSucc] +
+        Real.sin (Real.arctan w) * (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) *
+          (√(N / (N + 1)) * ((z₀ : ℤ) : ℝ) * x (Fin.last N) -
+            (√(N + 1))⁻¹ * patternField[N, τ, fun i => x i.castSucc])) := by
+  have hn : (0 : ℝ) < N := by positivity
+  have hsq (z : ℤˣ) : ((z : ℤ) : ℝ) ^ 2 = 1 := by
+    rcases Int.units_eq_one_or z with h | h <;> simp [h]
+  have he : (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ)) ^ 2 = 1 := by rw [mul_pow, hsq, hsq, one_mul]
+  have hd : 0 < √(1 - s ^ 2) := Real.sqrt_pos.2 (by linarith)
+  have hk : 0 < √((N : ℝ) / (N + 1)) := by positivity
+  have hv := one_sub_sq_overlap_snoc hn hs he hss
+  rw [← hw] at hv
+  have h1 : 0 < √(1 + w ^ 2) := by positivity
+  have hs' : s' ^ 2 < 1 := by
+    have : 0 < (N : ℝ) / (N + 1) * (1 - s ^ 2) * (1 + w ^ 2) :=
+      mul_pos (mul_pos (by positivity) (by linarith)) (by positivity)
+    linarith
+  have hr : √(1 - s' ^ 2) = √((N : ℝ) / (N + 1)) * √(1 - s ^ 2) * √(1 + w ^ 2) := by
+    rw [hv, Real.sqrt_mul (mul_nonneg (by positivity) (by linarith)),
+      Real.sqrt_mul (by positivity)]
+  have hwd : (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) - s) / √(N + 1) =
+      √(1 - s ^ 2) * (w * (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ))) := by
+    rw [hw]
+    field_simp
+    linear_combination s * he
+  have key := sqrt_mul_residualField_snoc hN (τ := τ) (σ := σ) z₀ z hs hs' hss x
+  rw [hwd] at key
+  refine mul_left_cancel₀ (Real.sqrt_pos.2 (sub_pos.2 hs')).ne' (key.trans ?_)
+  rw [hr, Real.cos_arctan, Real.sin_arctan]
+  field_simp
+
+/-- **The distance of the overlap to `±1` in units of spins does not decrease** when a spin is
+added. So the sets `{σ | κ ≤ N (1 - |R(σ)|)}`, for a fixed number `κ`, contain with `σ` every
+configuration that has one more spin. -/
+theorem mul_one_sub_abs_overlap_le_snoc {n s s' e : ℝ} (hn : 0 ≤ n) (he : e ^ 2 = 1)
+    (hss : (n + 1) * s' = n * s + e) : n * (1 - |s|) ≤ (n + 1) * (1 - |s'|) := by
+  have h1 : |e| = 1 := by rw [← sq_eq_sq₀ (abs_nonneg e) one_pos.le, sq_abs, he, one_pow]
+  have h2 : (n + 1) * |s'| ≤ n * |s| + 1 := by
+    rw [← abs_of_nonneg (by linarith : 0 ≤ n + 1), ← abs_mul, hss, ← h1]
+    exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_nonneg hn])
+  linarith
+
+/-- The angles of the rotation in `residualField_snoc` are of the order `N^{-1/2}`, uniformly for
+the overlaps with `|s| ≤ ρ < 1`. -/
+theorem sq_rotation_slope_le {n s e ρ : ℝ} (hn : 0 < n) (he : e ^ 2 = 1) (hs : |s| ≤ ρ)
+    (hρ : ρ < 1) : ((1 - e * s) / (√(n + 1) * √(1 - s ^ 2))) ^ 2 ≤ 2 / ((1 - ρ) * n) := by
+  have h1 : |e| = 1 := by rw [← sq_eq_sq₀ (abs_nonneg e) one_pos.le, sq_abs, he, one_pow]
+  have h2 : |e * s| = |s| := by rw [abs_mul, h1, one_mul]
+  have h3 := abs_le.1 h2.le
+  have h4 : 1 - s ^ 2 = (1 - e * s) * (1 + e * s) := by linear_combination s ^ 2 * he
+  have h5 : 0 < 1 - e * s := by linarith
+  have h6 : 1 - ρ ≤ 1 + e * s := by linarith
+  have h7 : 0 < 1 - ρ := by linarith
+  have h8 : 0 < 1 + e * s := h7.trans_le h6
+  rw [div_pow, mul_pow, Real.sq_sqrt (by linarith)]
+  rw [h4, Real.sq_sqrt (by positivity)]
+  rw [show (1 - e * s) ^ 2 / ((n + 1) * ((1 - e * s) * (1 + e * s))) =
+    (1 - e * s) / ((n + 1) * (1 + e * s)) by field_simp]
+  refine div_le_div₀ (by norm_num) (by linarith) (by positivity) ?_
+  rw [mul_comm (1 - ρ)]
+  exact mul_le_mul (by linarith) h6 h7.le (by linarith)
 
 end SpinGlasses

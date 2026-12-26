@@ -239,8 +239,7 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment {R D : ℝ} {ι : T
     obtain ⟨i⟩ := l.nonempty_of_neBot
     exact (by positivity : (0 : ℝ) ≤ M i / N i).trans (hr i)
   -- the error of the comparison with a linear cavity field
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD (r := max r |c|)
-    (hr0.trans (le_max_left _ _))
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD (max r |c|)
   obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   -- the cavity correction is close to `c` in mean square
@@ -278,7 +277,7 @@ theorem exists_forall_neg_le_family_spin_increment {R D : ℝ} (hf : ∀ θ, Con
               ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
             ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, τ, s, y, σ, z])
               ∂(patternLaw[M, N].prod tensorField[N]) := by
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD hr
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD r
   obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   refine ⟨C * (√((r * D) ^ 2 + 1) + (1 + 1)), fun N M hN hMN τ s s' hs hs' hss hsN y hy => ?_⟩

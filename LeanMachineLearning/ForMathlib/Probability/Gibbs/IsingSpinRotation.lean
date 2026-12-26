@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -42,8 +43,8 @@ normalized by a function of the configuration, for example by the overlap with a
   the linear energy, for any probability measure on a finite set, any signs and any angles.
 * `ProbabilityTheory.exists_forall_rotation_energy_le`: the comparison of the mean free energies and
   of the replica averages, if the angle depends on the configuration.
-* `ProbabilityTheory.exists_forall_ising_spin_rotation_le`: the comparison of the mean free energies
-  and of the replica averages.
+* `ProbabilityTheory.exists_forall_arctan_rotation_energy_le`: the same for the angles `arctan w`,
+  with a simpler error.
 
 ## References
 
@@ -289,101 +290,77 @@ theorem exists_forall_rotation_energy_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     gcongr
     linarith
 
-private theorem one_le_integral_cosh_count_tilted {S : Type*} [Finite S] [Nonempty S]
+/-- **Rotations by the angles `arctan (w x)`.** In `exists_forall_rotation_energy_le`, the error is
+the root mean square of `w ^ 2 * ∑ a, (f'' - x f') (b a) - c` for the Gibbs measure of `H`, plus a
+term of the order `√δ`, where `δ` is a bound of `w ^ 2`. -/
+theorem exists_forall_arctan_rotation_energy_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (r : ℝ) : ∃ C, 0 ≤ C ∧
+      ∀ (X ι : Type*) [Finite X] [Nonempty X] [MeasurableSpace X] [MeasurableSingletonClass X]
+        [Fintype ι] (H : X → ℝ) (τ : ι → Θ) (b : X → ι → ℝ) (z w c : X → ℝ) (δ κ : ℝ),
+      (∀ x, z x ^ 2 = 1) → (∀ x, w x ∈ Icc (0 : ℝ) 1) → (∀ x, w x ^ 2 ≤ δ) →
+      (∀ x, Fintype.card ι * w x ^ 2 ≤ r) → (∀ x, |c x| ≤ r) → ∀ A B : X → (ι → ℝ) → ℝ,
+        (∀ x t, A x t = ∑ a, (f (τ a) (Real.cos (Real.arctan (w x)) * b x a +
+          Real.sin (Real.arctan (w x)) * (z x * t a)) - f (τ a) (b x a))) →
+        (∀ x t, B x t = z x * (w x * ((fun a => deriv (f (τ a)) (b x a)) ⬝ᵥ t)) + c x / 2) →
+      0 < κ → (∀ t, κ ≤ ∫ x, Real.exp (B x t) ∂Measure.count.tilted H) → ∀ e, e = √(∫ x,
+        (w x ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b x a) - b x a * deriv (f (τ a)) (b x a)) -
+          c x) ^ 2 ∂Measure.count.tilted H + δ) →
+      |∫ t, Real.log (∫ x, Real.exp (B x t) ∂(Measure.count.tilted H))
+            ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
+          ∫ t, Real.log (∫ x, Real.exp (A x t) ∂(Measure.count.tilted H))
+            ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤ κ⁻¹ * (C * e) ∧
+      ∀ (R : Type*) [Fintype R] (F : (R → X) → ℝ) (K : ℝ), (∀ σ, |F σ| ≤ K) →
+        |∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x => H x + A x t)
+              ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
+          ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x => H x + B x t)
+              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
+                K * (Fintype.card R * (4 * (κ⁻¹ * (C * e)))) := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_rotation_energy_le hf hR hD r
+  obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  set K := 2 + C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2 with hK
+  refine ⟨C₁ * √K, by positivity, fun X ι _ _ _ _ _ H τ b z w c δ κ hz hw hwδ hwr hcr A B hA hB hκ
+    hBκ e he => ?_⟩
+  obtain ⟨x₀⟩ := ‹Nonempty X›
+  have hr : 0 ≤ r := (abs_nonneg _).trans (hcr x₀)
+  have hδ : 0 ≤ δ := (sq_nonneg _).trans (hwδ x₀)
+  have hK0 : 0 ≤ K := by positivity
+  have hG : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
+  set m := ∫ x, (w x ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b x a) - b x a * deriv (f (τ a))
+    (b x a)) - c x) ^ 2 ∂Measure.count.tilted H with hm
+  have hm0 : 0 ≤ m := integral_nonneg fun x => sq_nonneg _
+  have hle (x) : Real.arctan (w x) ≤ w x := Real.arctan_le_self (hw x).1
+  have h0 (x) : 0 ≤ Real.arctan (w x) := Real.arctan_nonneg.2 (hw x).1
+  have hw1 (x) : |w x| ≤ 1 := by rw [abs_of_nonneg (hw x).1]; exact (hw x).2
+  simp only [mul_assoc C₁]
+  refine h₁ X ι H τ b z (fun x => Real.arctan (w x)) w c hz
+    (fun x => ⟨h0 x, (hle x).trans (hw x).2⟩)
+    (fun x => (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (h0 x) (hle x) 2)
+      (Nat.cast_nonneg _)).trans (hwr x)) hwr hcr A B hA hB _ κ
+    (mul_nonneg (Real.sqrt_nonneg _) (he ▸ Real.sqrt_nonneg _)) hκ hBκ ?_
+  rw [mul_pow, Real.sq_sqrt hK0, he, Real.sq_sqrt (by positivity)]
+  have hq (x : X) := add_le_add
+    (mul_le_mul_of_nonneg_left (Real.mul_arctan_pow_add_le (Nat.cast_nonneg _) (hw1 x) (hwr x)) hC₁)
+    (Real.sq_arctan_sq_mul_sub_le (hw1 x) (hwr x) hD0
+      (Finset.abs_sum_le_card_mul_of_abs_le (fun a => deriv (deriv (f (τ a))) (b x a) -
+        b x a * deriv (f (τ a)) (b x a)) fun a => hD (τ a) (b x a)) (c x))
+  refine (integral_mono (g := fun x => 2 * (w x ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b x a) -
+      b x a * deriv (f (τ a)) (b x a)) - c x) ^ 2 + (C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2) * δ)
+    .of_finite .of_finite fun x => (hq x).trans ?_).trans ?_
+  · have h5 : 0 ≤ C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2 := by positivity
+    linarith [mul_le_mul_of_nonneg_left (hwδ x) h5]
+  · rw [integral_add .of_finite (integrable_const _), integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
+    have h5 : 0 ≤ C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2 := by positivity
+    linarith [mul_nonneg h5 hm0]
+
+/-- The Gibbs average of a hyperbolic cosine is at least `1`. -/
+theorem one_le_integral_cosh_count_tilted {S : Type*} [Finite S] [Nonempty S]
     [MeasurableSpace S] [MeasurableSingletonClass S] (H g : S → ℝ) :
     1 ≤ ∫ σ, Real.cosh (g σ) ∂Measure.count.tilted H := by
   have : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
   exact (by simp : (1 : ℝ) = ∫ _, (1 : ℝ) ∂Measure.count.tilted H).le.trans
     (integral_mono .of_finite .of_finite fun σ => Real.one_le_cosh _)
-
-/-- The free energy of an Ising spin in a Gaussian field that depends on the configuration is
-integrable. -/
-private theorem integrable_log_integral_cosh_mul_dotProduct {S ι : Type*} [Finite S] [Nonempty S]
-    [MeasurableSpace S] [MeasurableSingletonClass S] [Fintype ι] (H : S → ℝ) (v : S → ι → ℝ)
-    (w : ℝ) : Integrable (fun t => Real.log (∫ σ, Real.cosh (w * (v σ ⬝ᵥ t))
-      ∂Measure.count.tilted H)) (Measure.pi fun _ : ι => gaussianReal 0 1) := by
-  have := Fintype.ofFinite S
-  have hE (x : S × ℤˣ) := (memLp_two_exp_dotProduct_and_integral_sq_eq
-    ((((x.2 : ℤ) : ℝ) * w) • v x.1)).1
-  simp only [smul_dotProduct, smul_eq_mul, mul_assoc] at hE
-  have : IsProbabilityMeasure (Measure.count.tilted fun x : S × ℤˣ => H x.1) :=
-    isProbabilityMeasure_tilted .of_finite
-  have hch (t : ι → ℝ) := integral_exp_mul_count_tilted_prod_units H fun σ => w * (v σ ⬝ᵥ t)
-  simpa only [hch] using
-    integrable_log_integral_exp_of_ae_le (G := Measure.count.tilted fun x : S × ℤˣ => H x.1)
-      (B := fun x t => ((x.2 : ℤ) : ℝ) * (w * (v x.1 ⬝ᵥ t))) one_pos
-      ((memLp_prod_of_forall_section hE).integrable (by norm_num)) (ae_of_all _ fun t =>
-        (one_le_integral_cosh_count_tilted H _).trans_eq (hch t).symm)
-
-/-- **An added Ising spin that rotates the fields by a small angle** has, up to an error `C ε`, the
-effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part compares the
-mean free energies. The second part compares the mean averages of an observable `|F| ≤ A` of
-finitely many replicas. The constant `C` depends only on the family `f` and on the bound `r` for
-`card ι * θ ^ 2`, `card ι * w ^ 2` and `|c|`. -/
-theorem exists_forall_ising_spin_rotation_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
-    (r : ℝ) : ∃ C, 0 ≤ C ∧
-      ∀ (S ι : Type*) [Fintype S] [Nonempty S] [MeasurableSpace S] [MeasurableSingletonClass S]
-        [Fintype ι] (τ : ι → Θ) (H : S → ℝ) (b : S → ι → ℝ), ∀ θ ∈ Icc (0 : ℝ) 1, ∀ w c : ℝ,
-      Fintype.card ι * θ ^ 2 ≤ r → Fintype.card ι * w ^ 2 ≤ r → |c| ≤ r → ∀ ε, 0 ≤ ε →
-      C * (Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 + Fintype.card ι * (θ - w) ^ 2) +
-        ∫ σ, (θ ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b σ a) - b σ a * deriv (f (τ a)) (b σ a)) - c)
-          ^ 2 ∂(Measure.count.tilted H) ≤ ε ^ 2 →
-      |c / 2 + ∫ t, Real.log (∫ σ, Real.cosh (w * ((fun a => deriv (f (τ a)) (b σ a)) ⬝ᵥ t))
-            ∂(Measure.count.tilted H)) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
-          ∫ t, Real.log (∫ x : S × ℤˣ, Real.exp (∑ a, (f (τ a) (Real.cos θ * b x.1 a +
-            Real.sin θ * (((x.2 : ℤ) : ℝ) * t a)) - f (τ a) (b x.1 a)))
-              ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1))
-              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤ C * ε ∧
-      ∀ (R : Type*) [Fintype R] (F : (R → S × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
-        |∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
-            ∑ a, (f (τ a) (Real.cos θ * b x.1 a + Real.sin θ * (((x.2 : ℤ) : ℝ) * t a)) - f (τ a)
-              (b x.1 a))) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
-          ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
-            ((x.2 : ℤ) : ℝ) * (w * ((fun a => deriv (f (τ a)) (b x.1 a)) ⬝ᵥ t)))
-              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
-                A * (Fintype.card R * (4 * (C * ε))) := by
-  obtain ⟨C, hC, h₀⟩ := exists_forall_rotation_energy_le hf hR hD r
-  refine ⟨max C (Real.exp (r / 2) * C), by positivity, fun S ι _ _ _ _ _ τ H b θ hθ w c hθr hwr hcr
-    ε hε h => ?_⟩
-  let v : S → ι → ℝ := fun σ a => deriv (f (τ a)) (b σ a)
-  have hz (z : ℤˣ) : ((z : ℤ) : ℝ) ^ 2 = 1 := by
-    rcases Int.units_eq_one_or z with rfl | rfl <;> norm_num
-  have hP : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
-  have hcosh (t : ι → ℝ) : ∫ x : S × ℤˣ, Real.exp (((x.2 : ℤ) : ℝ) * (w * (v x.1 ⬝ᵥ t)) + c / 2)
-      ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1) =
-      Real.exp (c / 2) * ∫ σ, Real.cosh (w * (v σ ⬝ᵥ t)) ∂Measure.count.tilted H := by
-    simp only [add_comm _ (c / 2), Real.exp_add]
-    rw [integral_const_mul, ← integral_exp_mul_count_tilted_prod_units]
-  have h1 (t : ι → ℝ) := one_le_integral_cosh_count_tilted H fun σ => w * (v σ ⬝ᵥ t)
-  have hi := integrable_log_integral_cosh_mul_dotProduct H v w
-  have hκ : (Real.exp (c / 2))⁻¹ * (C * ε) ≤ max C (Real.exp (r / 2) * C) * ε := by
-    rw [← mul_assoc, ← Real.exp_neg]
-    gcongr
-    refine le_trans ?_ (le_max_right _ _)
-    gcongr
-    linarith [neg_abs_le c]
-  obtain ⟨key₁, key₂⟩ := h₀ (S × ℤˣ) ι (fun x => H x.1) τ (fun x => b x.1)
-    (fun x => ((x.2 : ℤ) : ℝ)) (fun _ => θ) (fun _ => w) (fun _ => c) (fun x => hz x.2)
-    (fun _ => hθ) (fun _ => hθr) (fun _ => hwr) (fun _ => hcr) _ _ (fun _ _ => rfl)
-    (fun _ _ => rfl) ε _ hε (Real.exp_pos (c / 2)) (fun t => by
-      rw [hcosh]
-      exact le_mul_of_one_le_right (Real.exp_pos _).le (h1 t)) (le_trans (by
-        rw [integral_count_tilted_prod_units]
-        simp only [add_self_div_two]
-        rw [integral_add (integrable_const _) .of_finite, integral_const, probReal_univ, one_smul]
-        gcongr
-        exact le_max_left _ _) h)
-  refine ⟨(le_of_eq_of_le (congrArg _ (congrArg (· - _) ?_)) key₁).trans hκ, fun R _ F A hF => ?_⟩
-  · have h2 (t : ι → ℝ) : Real.log (∫ x : S × ℤˣ, Real.exp (((x.2 : ℤ) : ℝ) *
-        (w * (v x.1 ⬝ᵥ t)) + c / 2) ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1)) =
-        c / 2 + Real.log (∫ σ, Real.cosh (w * (v σ ⬝ᵥ t)) ∂Measure.count.tilted H) := by
-      rw [hcosh, Real.log_mul (Real.exp_pos _).ne' (zero_lt_one.trans_le (h1 t)).ne', Real.log_exp]
-    simp only [v] at h2
-    simp only [h2]
-    rw [integral_add (integrable_const _) hi, integral_const, probReal_univ, one_smul]
-  · have hA : 0 ≤ A := (abs_nonneg _).trans (hF fun _ => Classical.arbitrary _)
-    refine le_trans (le_of_eq ?_) ((key₂ R F A hF).trans (by gcongr))
-    simp only [← add_assoc, Measure.tilted_add_const]
 
 end ProbabilityTheory

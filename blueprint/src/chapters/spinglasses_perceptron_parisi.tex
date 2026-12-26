@@ -3758,34 +3758,36 @@ Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathb
         ProbabilityTheory.memLp_two_exp_dotProduct_and_integral_sq_eq,
         ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le,
         ProbabilityTheory.exists_forall_rotation_energy_le,
-        ProbabilityTheory.exists_forall_ising_spin_rotation_le}
+        ProbabilityTheory.exists_forall_arctan_rotation_energy_le,
+        ProbabilityTheory.one_le_integral_cosh_count_tilted,
+        MeasureTheory.integrable_dotProduct_prod_pi_gaussianReal,
+        MeasureTheory.abs_integral_log_sum_exp_add_sub_le,
+        ProbabilityTheory.exists_forall_integral_rotation_energy_le}
   \leanok
   \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
 \litsource{OpenAI 2026, Lemma~7.1, (7.7), here for one new spin}
-Let $H$ be an energy on a finite set $S$, and let every $\sigma\in S$ carry real fields $b_a(\sigma)$, $a\in I$. Add a spin $z\in\{-1,1\}$ and independent standard Gaussian variables $t_a$, and let
-\[
- A(\sigma,z)=\sum_a\big(f(\cos\theta\,b_a(\sigma)+\sin\theta\,z\,t_a)-f(b_a(\sigma))\big),\qquad 0\le\theta\le1 .
-\]
-For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the following property. Suppose that $|I|\theta^2$, $|I|w^2$ and $|c|$ are at most $r$, and that
-\[
- C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big\langle\Big(\theta^2\sum_a(f''-xf')(b_a(\sigma))-c\Big)^2\Big\rangle_H\le\varepsilon^2 .
-\]
-Then the mean of $\log\langle e^A\rangle$ differs from $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H$ by at most $C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
-
-The angle need not be the same for all configurations. Let $X$ be a finite set with an energy $H$, fields $b_a(x)$, signs $z(x)$, angles $0\le\theta(x)\le1$, and numbers $w(x)$, $c(x)$ with the same bounds. Let
+Let $X$ be a finite set with an energy $H$, fields $b_a(x)$, $a\in I$, signs $z(x)=\pm1$, angles $0\le\theta(x)\le1$, and numbers $w(x)$, $c(x)$. Let $t_a$ be independent standard Gaussian variables, and let
 \[
  A(x)=\sum_a\big(f(\cos\theta(x)\,b_a(x)+\sin\theta(x)\,z(x)\,t_a)-f(b_a(x))\big),\qquad
  B(x)=z(x)w(x)\sum_af'(b_a(x))t_a+\tfrac12c(x) .
 \]
-Suppose that the average for $H$ of
+For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the following properties. Suppose that $|I|\theta^2$, $|I|w^2$ and $|c|$ are at most $r$, and that $\langle e^B\rangle_H\ge\kappa>0$ for all values of the $t_a$.
+\begin{enumerate}
+\item Suppose that the average for $H$ of
 \[
  C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big(\theta^2\sum_a(f''-xf')(b_a)-c\Big)^2
 \]
-is at most $\varepsilon^2$, and that $\langle e^B\rangle_H\ge\kappa>0$ for all values of the $t_a$. Then the means of $\log\langle e^A\rangle_H$ and $\log\langle e^B\rangle_H$ differ by at most $C\varepsilon/\kappa$, and the mean averages of $F$ for $H+A$ and $H+B$ differ by at most $4nKC\varepsilon/\kappa$.
+is at most $\varepsilon^2$. Then the means of $\log\langle e^A\rangle_H$ and $\log\langle e^B\rangle_H$ differ by at most $C\varepsilon/\kappa$. The mean averages of an observable $|F|\le K$ of $n$ replicas for the energies $H+A$ and $H+B$ differ by at most $4nKC\varepsilon/\kappa$.
+\item Let $\theta(x)=\arctan w(x)$ with $0\le w(x)\le1$ and $w(x)^2\le\delta$. Let $H$, the fields $b_a$ and the functions $f=f_a$ also be random, independently of the $t_a$, where $H$ is integrable. Then the same bounds hold for the means over all the randomness, with
+\[
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(w^2\sum_a(f_a''-xf_a')(b_a)-c\Big)^2\Big\rangle_H+\delta\Big)^{1/2} .
+\]
+\end{enumerate}
+The paper has the case of a product $X=S\times\{-1,1\}$, where $z$ is the new spin and $\theta$, $w$, $c$ are constant. There $\langle e^B\rangle_H=e^{c/2}\langle\cosh(w\sum_af'(b_a)t_a)\rangle\ge e^{-r/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives the general statement. The first statement is the case of a product with a uniform sign and constant $\theta$, $w$, $c$. There the partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$, and the additive constant $c/2$ does not change the Gibbs averages.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
@@ -3797,7 +3799,6 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         SpinGlasses.exists_forall_abs_integral_perturbation_snoc_sub_le,
         SpinGlasses.abs_integral_energy_snoc_sub_le,
         MeasureTheory.integral_log_sum_exp_prod_add,
-        SpinGlasses.exists_forall_spin_rotation_sub_le,
         MeasureTheory.abs_integral_log_sum_exp_prod_add_sub_le,
         MeasureTheory.integral_exp_mul_count_tilted_prod_units,
         SpinGlasses.exists_forall_integral_spin_rotation_sub_le,
@@ -3821,7 +3822,7 @@ The step that adds the last spin does not use the form of the energy. Let $H$ an
 \end{theorem}
 \begin{proof}
   \leanok
-The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_a$ with $\theta=\arctan(N^{-1/2})$ and with the new Gaussian entry $t_a$ of the pattern. The covariances of the two perturbations differ by at most a constant times $|s'^2-s^2|+s^2/(N+1)$, because one more spin changes the overlap by at most $2/(N+1)$. The free energy and the mean Gibbs averages are Lipschitz functions of the covariance of a Gaussian field. So the perturbation of the larger system may be replaced by the one of the smaller system. Apply Theorem~\ref{thm:pp:ising-rotation} for fixed patterns and perturbation, with $w=N^{-1/2}$, and take the mean with the Cauchy--Schwarz inequality. The last statement is part (1) for $c=0$, since $\cosh\ge1$ and the mean square in $\varepsilon$ is bounded.
+The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_a$ with $\theta=\arctan(N^{-1/2})$ and with the new Gaussian entry $t_a$ of the pattern. The covariances of the two perturbations differ by at most a constant times $|s'^2-s^2|+s^2/(N+1)$, because one more spin changes the overlap by at most $2/(N+1)$. The free energy and the mean Gibbs averages are Lipschitz functions of the covariance of a Gaussian field. So the perturbation of the larger system may be replaced by the one of the smaller system. Apply Theorem~\ref{thm:pp:ising-rotation}(2) with $w=N^{-1/2}$ and a constant $c$. The sum over the last spin gives the hyperbolic cosine, and the additive constant $c/2$ does not change the Gibbs averages. The last statement is part (1) for $c=0$, since $\cosh\ge1$ and the mean square in $\varepsilon$ is bounded.
 \end{proof}
 
 \begin{theorem}[The last spin and the overlap]\label{thm:pp:last-spin}
@@ -4737,7 +4738,11 @@ where $r$ runs over the values of $R$.
         SpinGlasses.isTypedGaussianField_residualField,
         SpinGlasses.residual_covariance_self,
         SpinGlasses.tendsto_residual_covariance_sub,
-        SpinGlasses.sqrt_mul_residualField_snoc}
+        SpinGlasses.sqrt_mul_residualField_snoc,
+        SpinGlasses.one_sub_sq_overlap_snoc,
+        SpinGlasses.residualField_snoc,
+        SpinGlasses.mul_one_sub_abs_overlap_le_snoc,
+        SpinGlasses.sq_rotation_slope_le}
   \leanok
   \uses{thm:pp:teacher-reduction, def:pp:typed-field}
 \litsource{No source found for this form; it prepares the lower bound for labels from a teacher}
@@ -4763,6 +4768,13 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
  \sqrt{1-R'^2}\,g'(\sigma,\varepsilon)=\sqrt{\tfrac N{N+1}}\Big(\sqrt{1-R^2}\,g(\sigma)+\frac{\varepsilon\varepsilon_0-R}{\sqrt{N+1}}\,\xi\Big),\qquad
  \xi=\sqrt{\tfrac N{N+1}}\,\varepsilon_0x_{N+1}-\frac{N^{-1/2}\tau\cdot x}{\sqrt{N+1}} .
 \]
+
+(4) So the new field is a rotation of the old one. Put $e=\varepsilon\varepsilon_0$ and
+\[
+ w=\frac{1-eR}{\sqrt{N+1}\sqrt{1-R^2}}>0,\qquad\text{then}\qquad
+ g'(\sigma,\varepsilon)=\cos(\arctan w)\,g(\sigma)+\sin(\arctan w)\,e\,\xi .
+\]
+If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not decrease when a spin is added.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4771,6 +4783,8 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
 (2) The difference is $r\,(A-A_0)-(B-B_0)$ with $A=(1-a^2)^{-1/2}(1-b^2)^{-1/2}\to A_0=(1-m^2)^{-1}$ and $B=abA\to B_0=m^2A_0$, and $r$ is bounded.
 
 (3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
+
+(4) Since $(N+1)R'=NR+e$ and $e^2=1$, one has $1-R'^2=\frac N{N+1}(1-R^2)(1+w^2)$. In particular $|R'|<1$. Divide (3) by $\sqrt{1-R'^2}$, and use $e-R=e(1-eR)$, $\cos(\arctan w)=(1+w^2)^{-1/2}$ and $\sin(\arctan w)=w(1+w^2)^{-1/2}$. For the bound, $1-R^2=(1-eR)(1+eR)$ gives $w^2=(1-eR)/((N+1)(1+eR))$. The last statement is $(N+1)|R'|\le N|R|+1$.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}

@@ -6,14 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductLogPartition
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.IntegrableFiniteFunctional
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 
@@ -33,7 +33,6 @@ difference `|s'² - s²| + s² / (N + 1)` between the covariances of the two per
 
 * `SpinGlasses.patternField_snoc`: the last spin rotates the pattern fields.
 * `SpinGlasses.abs_integral_energy_snoc_sub_le`: transfer of a functional of the energies.
-* `SpinGlasses.exists_forall_spin_rotation_sub_le`: the expansion for one value of the disorder.
 * `SpinGlasses.exists_forall_integral_spin_rotation_sub_le`: the mean of the expansion over a
   disorder on any probability space.
 * `SpinGlasses.exists_forall_spin_increment_le`: the expansion of the increment of the free energy
@@ -171,95 +170,6 @@ theorem abs_integral_energy_snoc_sub_le {N M : ℕ} (hN : N ≠ 0)
   refine (norm_integral_sub_integral_le_of_norm_sub_le hI₁.integral_prod_left hI₀.integral_prod_left
     (integrable_const η) (ae_of_all _ fun p => hη (h p))).trans_eq (by simp)
 
-/-- The error of the expansion of the system with one more spin, for `M ≤ r N` patterns. -/
-theorem rotation_error_le {D r : ℝ} (hD0 : 0 ≤ D)
-    (hD : ∀ θ x, |deriv (deriv (f θ)) x - x * deriv (f θ) x| ≤ D) {N M : ℕ} (hN : N ≠ 0)
-    (hM : (M : ℝ) / N ≤ r) (τ : Fin M → Θ) (b : Fin M → ℝ) (c : ℝ) :
-    (M : ℝ) * Real.arctan (√(N : ℝ))⁻¹ ^ 4 + M ^ 2 * Real.arctan (√(N : ℝ))⁻¹ ^ 6 +
-        M * (Real.arctan (√(N : ℝ))⁻¹ - (√(N : ℝ))⁻¹) ^ 2 ≤ (2 * r + r ^ 2) / N ∧
-      (Real.arctan (√(N : ℝ))⁻¹ ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b a) - b a * deriv (f (τ a))
-        (b a)) - c) ^ 2 ≤
-        2 * ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b a) - b a * deriv (f (τ a)) (b a)) - c) ^ 2
-          + 8 * (r * D) ^ 2 / N := by
-  have hw2 : (√(N : ℝ))⁻¹ ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
-  have hw1 : |(√(N : ℝ))⁻¹| ≤ 1 := by
-    rw [abs_of_nonneg (by positivity)]
-    exact inv_le_one_of_one_le₀
-      (Real.one_le_sqrt.2 (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN)))
-  have hMr : (M : ℝ) * (√(N : ℝ))⁻¹ ^ 2 ≤ r := by rwa [hw2, ← div_eq_mul_inv]
-  have hS := Finset.abs_sum_le_card_mul_of_abs_le (fun a => deriv (deriv (f (τ a))) (b a) -
-    b a * deriv (f (τ a)) (b a)) fun a => hD (τ a) (b a)
-  rw [Fintype.card_fin] at hS
-  simp only [div_eq_mul_inv, ← hw2]
-  exact ⟨Real.mul_arctan_pow_add_le M.cast_nonneg hw1 hMr,
-    Real.sq_arctan_sq_mul_sub_le hw1 hMr hD0 hS c⟩
-
-/-- **The expansion of the system with one more spin for one value of the disorder.** The set `S` of
-configurations, the energy `H` and the fields `b` are arbitrary, and there are `M ≤ r N` patterns.
-The error is the root mean square of `N⁻¹ ∑ a, (f'' - x f') (b a) - c` for the Gibbs measure of `H`,
-plus a term of the order `N^{-1/2}`. -/
-theorem exists_forall_spin_rotation_sub_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
-    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
-      ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
-        [MeasurableSpace S] [MeasurableSingletonClass S] (τ : Fin M → Θ) (H : S → ℝ)
-          (b : S → Fin M → ℝ), ∀ c, |c| ≤ r → ∀ e, e = √(∫ σ,
-            ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b σ a) -
-            b σ a * deriv (f (τ a)) (b σ a)) - c) ^ 2 ∂(Measure.count.tilted H) + (N : ℝ)⁻¹) →
-      |c / 2 + ∫ t, Real.log (∫ σ, Real.cosh ((√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b σ a)) ⬝ᵥ
-            t)) ∂(Measure.count.tilted H)) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) -
-          ∫ t, Real.log (∫ x : S × ℤˣ, Real.exp (∑ a, (f (τ a)
-            (Real.cos (Real.arctan (√(N : ℝ))⁻¹) *
-            b x.1 a + Real.sin (Real.arctan (√(N : ℝ))⁻¹) * (((x.2 : ℤ) : ℝ) * t a)) -
-              f (τ a) (b x.1 a))) ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1))
-              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)| ≤ C * e ∧
-      ∀ (R : Type*) [Fintype R] (F : (R → S × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
-        |∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
-            ∑ a, (f (τ a) (Real.cos (Real.arctan (√(N : ℝ))⁻¹) * b x.1 a +
-              Real.sin (Real.arctan (√(N : ℝ))⁻¹) * (((x.2 : ℤ) : ℝ) * t a)) - f (τ a) (b x.1 a)))
-              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) -
-          ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
-            ((x.2 : ℤ) : ℝ) * ((√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b x.1 a)) ⬝ᵥ t)))
-              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)| ≤
-                A * (Fintype.card R * (4 * (C * e))) := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_ising_spin_rotation_le hf hR hD r
-  obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
-    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
-  set K := 2 + C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2 with hK
-  have hK0 : 0 ≤ K := by positivity
-  refine ⟨C₁ * √K, by positivity, fun N M hN hMN S _ _ _ _ τ H b c hc e he => ?_⟩
-  have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN)
-  have hθ1 : Real.arctan (√(N : ℝ))⁻¹ ∈ Icc (0 : ℝ) 1 := ⟨Real.arctan_nonneg.2 (by positivity),
-    (Real.arctan_le_self (by positivity)).trans
-      (inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 hN1))⟩
-  have hMw : (Fintype.card (Fin M) : ℝ) * (√(N : ℝ))⁻¹ ^ 2 ≤ r := by
-    rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N), Fintype.card_fin, ← div_eq_mul_inv]
-    exact hMN
-  have hMθ : (Fintype.card (Fin M) : ℝ) * Real.arctan (√(N : ℝ))⁻¹ ^ 2 ≤ r := by
-    refine le_trans ?_ hMw
-    gcongr
-    exact Real.arctan_le_self (by positivity)
-  set κ := ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b σ a) - b σ a * deriv (f (τ a))
-    (b σ a)) - c) ^ 2 ∂(Measure.count.tilted H) with hκ
-  have hκ0 : 0 ≤ κ := integral_nonneg fun σ => sq_nonneg _
-  have hG : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
-  have he0 : 0 ≤ √K * e := mul_nonneg (Real.sqrt_nonneg _) (he ▸ Real.sqrt_nonneg _)
-  simp only [mul_assoc C₁]
-  refine h₁ S (Fin M) τ H b _ hθ1 _ c hMθ hMw hc _ he0 ?_
-  have hq := fun σ : S => rotation_error_le hD0 hD hN hMN τ (b σ) c
-  rw [mul_pow, Real.sq_sqrt hK0, he, Real.sq_sqrt (by positivity)]
-  have h2 := integral_mono (μ := Measure.count.tilted H) .of_finite .of_finite fun σ => (hq σ).2
-  rw [integral_add .of_finite .of_finite, integral_const_mul, ← hκ] at h2
-  simp only [integral_const, probReal_univ, one_smul] at h2
-  have h3 := mul_le_mul_of_nonneg_left (hq (Classical.arbitrary S)).1 hC₁
-  rw [Fintype.card_fin]
-  refine (add_le_add h3 h2).trans ?_
-  have h5 : 0 ≤ C₁ * (2 * r + r ^ 2) := by positivity
-  have h6 : 0 ≤ (r * D) ^ 2 := by positivity
-  have h7 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
-  rw [div_eq_mul_inv, div_eq_mul_inv, hK]
-  nlinarith [mul_nonneg h5 hκ0, mul_nonneg h6 hκ0, h7]
-
 /-- A sum over the tuples of `n + 1` entries is a sum over the pairs of the first `n` entries and
 the last one. -/
 theorem sum_snoc {n : ℕ} {X V : Type*} [Fintype X] [AddCommMonoid V] (g : (Fin (n + 1) → X) → V) :
@@ -278,19 +188,6 @@ theorem integrable_perturbedPerceptron_energy {N : ℕ} (hN : N ≠ 0) {M : ℕ}
     (by fun_prop)).aestronglyMeasurable B
     (ae_of_all _ fun z => hB _ _)) ((integrable_perturbation hN hs hy σ).comp_snd _)
 
-/-- The product of a bounded random vector and an independent standard Gaussian vector is
-integrable. -/
-theorem integrable_dotProduct_prod_pi_gaussianReal {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω]
-    {P : Measure Ω} [IsFiniteMeasure P] {v : Ω → ι → ℝ} (hv : Measurable v) {D : ℝ}
-    (hD : ∀ z b, |v z b| ≤ D) :
-    Integrable (fun p : Ω × (ι → ℝ) => v p.1 ⬝ᵥ p.2)
-      (P.prod (Measure.pi fun _ : ι => gaussianReal 0 1)) :=
-  integrable_finsetSum _ fun b _ => .bdd_mul (c := D)
-    (Integrable.comp_snd (integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1)
-      (i := b) (f := fun x : ℝ => x) IsGaussian.integrable_id) P)
-    ((measurable_pi_iff.1 hv b).comp measurable_fst).aestronglyMeasurable
-    (ae_of_all _ fun _ => hD _ _)
-
 /-- **The mean over the disorder of the expansion of the system with one more spin.** The disorder
 is a random variable on any probability space, the set `S` of configurations is finite, and the
 energy `H` and the fields `b` are arbitrary random functions on `S`. The error is the root mean
@@ -298,11 +195,11 @@ square of `N⁻¹ ∑ a, (f'' - x f') (b a) - c` for the Gibbs measure of `H` an
 term of the order `N^{-1/2}`. -/
 theorem exists_forall_integral_spin_rotation_sub_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
-    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
+    (r : ℝ) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
         [MeasurableSpace S] [MeasurableSingletonClass S] {Ω : Type*} [MeasurableSpace Ω]
           (P : Measure Ω) [IsProbabilityMeasure P] (τ : Fin M → Θ) (H : Ω → S → ℝ)
-          (b : Ω → S → Fin M → ℝ), (∀ σ, Measurable fun z => H z σ) →
+          (b : Ω → S → Fin M → ℝ),
           (∀ σ, Integrable (fun z => H z σ) P) → (∀ σ, Measurable fun z => b z σ) →
           ∀ c, |c| ≤ r → ∀ e, e = √(∫ z, ∫ σ,
             ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b z σ a) -
@@ -326,63 +223,56 @@ theorem exists_forall_integral_spin_rotation_sub_le {R D : ℝ} (hf : ∀ θ, Co
               ((fun a => deriv (f (τ a)) (b z x.1 a)) ⬝ᵥ t)))
                 ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P| ≤
                   A * (Fintype.card R * (4 * (C * e))) := by
-  have hf1 (θ : Θ) : Continuous (deriv (f θ)) := (hf θ).continuous_deriv (by norm_num)
-  have hf2 (θ : Θ) := (contDiff_succ_iff_deriv (n := 2).1 (hf θ)).2.2.continuous_deriv (by norm_num)
-  obtain ⟨C, hC, h⟩ := exists_forall_spin_rotation_sub_le hf hR hD hr
-  obtain ⟨B, D₁, D, hB, hD₁, hD0, hD⟩ :=
+  obtain ⟨C, hC, h⟩ := exists_forall_integral_rotation_energy_le hf hR hD r
+  obtain ⟨-, D₁, -, -, hD₁, -⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
-  refine ⟨C, hC, fun N M hN hMN S _ _ _ _ Ω _ P _ τ H b hHm hHi hbm c hc _ he => ?_⟩
-  -- the mean square of the correction
-  have hκi : Integrable (fun z => ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b z σ a) -
-      b z σ a * deriv (f (τ a)) (b z σ a)) - c) ^ 2 ∂(Measure.count.tilted (H z))) P :=
-    integrable_integral_count_tilted_of_integrable (fun σ => (hHm σ).aemeasurable) fun σ =>
-      .of_bound (by have := hbm σ; fun_prop) ((r * D + r) ^ 2) (ae_of_all _ fun z =>
-        (norm_pow _ 2).trans_le <| pow_le_pow_left₀ (norm_nonneg _) ((abs_sub _ _).trans
-          (add_le_add (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hD0
-            fun a _ => hD _ _) hc)) 2)
-  obtain ⟨hei, hem⟩ := integrable_sqrt_add_const_and_integral_le hκi
-    (ae_of_all _ fun z => integral_nonneg fun σ => sq_nonneg _)
-    (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹)
-  replace hem := mul_le_mul_of_nonneg_left (hem.trans_eq he.symm) hC
+  refine ⟨(Real.exp (-(r / 2)))⁻¹ * C, by positivity, fun N M hN hMN S _ _ _ _ Ω _ P _ τ H b hHi hbm
+    c hc e he => ?_⟩
+  have hw2 : (√(N : ℝ))⁻¹ ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
+  have hw1 : (√(N : ℝ))⁻¹ ≤ 1 := inv_le_one_of_one_le₀
+    (Real.one_le_sqrt.2 (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN)))
   set γ := Measure.pi fun _ : Fin M => gaussianReal 0 1
-  -- the two energies of the new spin are integrable
-  have hfi (a : Fin M) {u : Ω × (Fin M → ℝ) → ℝ} (hu : Measurable u) :
-      Integrable (fun p => f (τ a) (u p)) (P.prod γ) :=
-    .of_bound ((hf _).continuous.measurable.comp hu).aestronglyMeasurable B
-      (ae_of_all _ fun _ => hB _ _)
-  have hEA (x : S × ℤˣ) : Integrable (fun p : Ω × (Fin M → ℝ) => H p.1 x.1 + ∑ a, (f (τ a)
-      (Real.cos (Real.arctan (√(N : ℝ))⁻¹) * b p.1 x.1 a +
-        Real.sin (Real.arctan (√(N : ℝ))⁻¹) * (((x.2 : ℤ) : ℝ) * p.2 a)) -
-          f (τ a) (b p.1 x.1 a))) (P.prod γ) :=
-    .add ((hHi x.1).comp_fst γ) (integrable_finsetSum _ fun a _ =>
-      (hfi a (by have := hbm x.1; fun_prop)).sub (hfi a (by have := hbm x.1; fun_prop)))
-  have hEB (x : S × ℤˣ) : Integrable (fun p : Ω × (Fin M → ℝ) => H p.1 x.1 + ((x.2 : ℤ) : ℝ) *
-      ((√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b p.1 x.1 a)) ⬝ᵥ p.2))) (P.prod γ) :=
+  set B₀ : Ω × (Fin M → ℝ) → S × ℤˣ → ℝ := fun p x => ((x.2 : ℤ) : ℝ) * ((√(N : ℝ))⁻¹ *
+    ((fun a => deriv (f (τ a)) (b p.1 x.1 a)) ⬝ᵥ p.2)) with hB₀
+  have hcosh (ω : Ω) (t : Fin M → ℝ) := integral_exp_mul_count_tilted_prod_units (H ω) fun σ =>
+    (√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b ω σ a)) ⬝ᵥ t)
+  have hf1 (θ : Θ) : Continuous (deriv (f θ)) := (hf θ).continuous_deriv (by norm_num)
+  have hEB (x : S × ℤˣ) : Integrable (fun p => H p.1 x.1 + B₀ p x) (P.prod γ) :=
     .add ((hHi x.1).comp_fst γ) (((integrable_dotProduct_prod_pi_gaussianReal
       (v := fun z a => deriv (f (τ a)) (b z x.1 a)) (by have := hbm x.1; fun_prop)
         fun _ _ => hD₁ _ _).const_mul _).const_mul _)
+  obtain ⟨key₁, key₂⟩ := h (S × ℤˣ) (Fin M) P (fun ω x => H ω x.1) (fun _ => τ) (fun ω x => b ω x.1)
+    (fun x => ((x.2 : ℤ) : ℝ)) (fun _ => (√(N : ℝ))⁻¹) (fun _ => c) (N : ℝ)⁻¹ (Real.exp (-(r / 2)))
+    (fun x => hHi x.1) (fun a => (hf (τ a)).continuous.measurable.comp measurable_snd)
+    (fun x => hbm x.1) (fun x => by rcases Int.units_eq_one_or x.2 with h | h <;> simp [h])
+    (fun _ => ⟨by positivity, hw1⟩) (fun _ => hw2.le)
+    (fun _ => by rwa [hw2, Fintype.card_fin, ← div_eq_mul_inv]) (fun _ => hc) _ _
+    (fun _ _ => rfl) (fun _ _ => rfl) (Real.exp_pos _) (fun p => by
+      simp only [Real.exp_add]
+      rw [integral_mul_const, hcosh]
+      refine (Real.exp_le_exp.2 ?_).trans
+        (le_mul_of_one_le_left (Real.exp_pos _).le (one_le_integral_cosh_count_tilted _ _))
+      linarith [neg_abs_le c]) e (by
+      simp only [he, hw2, integral_count_tilted_prod_units, add_self_div_two])
   refine ⟨?_, fun R _ F A hF => ?_⟩
-  · have hcosh (z : Ω) (t : Fin M → ℝ) := integral_exp_mul_count_tilted_prod_units (H z) fun σ =>
-      (√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b z σ a)) ⬝ᵥ t)
-    have h1 := abs_integral_log_sum_exp_prod_add_sub_le hHi hEA hEB (hei.const_mul C) (k := c / 2)
-      fun z => by simp only [hcosh]; exact (h N M hN hMN S τ (H z) (b z) c hc _ rfl).1
-    simp only [hcosh, integral_const_mul, Fintype.card_units_int, Nat.cast_ofNat] at h1
-    exact h1.trans hem
-  · have hA : 0 ≤ A := (abs_nonneg _).trans (hF fun _ => (Classical.arbitrary S, 1))
-    have h1 := norm_integral_integral_sub_le_of_forall_norm_sub_le
-      (integrable_integral_pi_count_tilted_det (R := R) (fun a => (hEA a).aemeasurable) F)
-      (integrable_integral_pi_count_tilted_det (R := R) (fun a => (hEB a).aemeasurable) F)
-      ((((hei.const_mul C).const_mul 4).const_mul (Fintype.card R : ℝ)).const_mul A)
-      fun z => (h N M hN hMN S τ (H z) (b z) c hc _ rfl).2 R F A hF
-    simp only [integral_const_mul] at h1
-    exact h1.trans (by gcongr)
+  · refine le_of_eq_of_le (congrArg _ ?_)
+      ((abs_sub_comm _ _).trans_le (key₁.trans_eq (mul_assoc _ _ _).symm))
+    refine (sub_sub _ _ _).trans (congrArg (_ - ·) ?_)
+    simp only [← add_assoc, Finset.log_sum_exp_add_const _ Finset.univ_nonempty]
+    rw [integral_integral_add (integrable_log_sum_exp hEB) (integrable_const _),
+      integral_log_sum_exp_prod_add hHi hEB]
+    simp only [hB₀, hcosh, integral_const, probReal_univ, one_smul, Fintype.card_units_int,
+      Nat.cast_ofNat]
+    ring
+  · simp only [← add_assoc, Measure.tilted_add_const] at key₂
+    simpa only [mul_assoc] using key₂ R F A hF
 
 /-- **One more spin in the perturbed perceptron.** The constant is uniform in the types `τ` of the
 patterns. The family `f` can be infinite, if its functions vanish outside a common ball and their
 third derivatives have a common bound. -/
 theorem exists_forall_spin_increment_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
-    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
+    (r : ℝ) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (τ : Fin M → Θ) (s s' : ℝ), 0 ≤ s → 0 ≤ s' → ∀ y : ℕ
         → ℝ, (∀ q, |y q| ≤ 2) → ∀ c, |c| ≤ r → ∀ ε,
       √(∫ z, ∫ σ : Fin N → ℤˣ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) patternField[N, σ, z.1 a]
@@ -411,7 +301,7 @@ theorem exists_forall_spin_increment_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   obtain ⟨B, -, -, hB, -⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_spin_rotation_sub_le hf hR hD hr
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_spin_rotation_sub_le hf hR hD r
   obtain ⟨L, hL, hcov⟩ := exists_forall_abs_integral_perturbation_snoc_sub_le
   refine ⟨8 * C₁ + 10 * L, by positivity, fun N M hN hMN τ s s' hs hs' y hy c hc ε hε => ?_⟩
   obtain ⟨g₁, g₁0, -⟩ := hasGaussianLaw_perturbation N.succ_ne_zero hs' hy
@@ -420,7 +310,6 @@ theorem exists_forall_spin_increment_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3
   have hcov' := hcov N hN s s' hs hs' y hy
   obtain ⟨k₁, k₂⟩ := h₁ N M hN hMN (Fin N → ℤˣ) (patternLaw[M, N].prod tensorField[N]) τ
     (fun z σ => energy[N, f, τ, s, y, σ, z]) (fun z σ a => patternField[N, σ, z.1 a])
-    (measurable_perturbedPerceptron_energy (fun a => hfm (τ a)) s y)
     (integrable_perturbedPerceptron_energy hN hfm τ hB hs hy) (fun σ => by fun_prop) c hc _ rfl
   -- the two parts of the error
   have hη0 : 0 ≤ |s' ^ 2 - s ^ 2| + s ^ 2 / ((N : ℝ) + 1) := by positivity
