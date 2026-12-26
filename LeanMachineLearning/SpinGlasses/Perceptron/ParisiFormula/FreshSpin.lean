@@ -29,6 +29,8 @@ the terms of the variance. Without external field the conjugate is the Ising ent
 
 ## Main results
 
+* `SpinGlasses.exists_continuousMap_integral_log_integral_exp`: `𝔼 log ⟨exp (f g)⟩` is a continuous
+  function of the law of the arrays (overlap, covariance of `g`), for any Lipschitz function `f`.
 * `SpinGlasses.exists_continuousMap_integral_log_integral_cosh`: `𝔼 log ⟨cosh (e + g)⟩` is a
   continuous function of the law of the arrays (overlap, covariance of `g`). Its value at a Ruelle
   cascade is the field functional of the covariance path with the external field `e`.
@@ -65,6 +67,78 @@ open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace SpinGlasses
 
+/-- **The mean free energy of a Gaussian field as a functional of the overlap arrays.** Let `f` be a
+Lipschitz function. There is a continuous function `Φ` on the laws of arrays of pairs with two
+properties.
+
+* Let `G` be a random probability measure on a space `S`, and let `g` be a centered Gaussian process
+  on `S`, independent of `G`, whose covariance is the second component of `q` and whose variance is
+  at most `v`. Then `𝔼 log ∫ exp (f (g s)) dG(s)` is the value of `Φ` at the law of the array
+  `q (σ l) (σ l')`, where `σ` is a sample from `G`.
+* If the second component is the overlap `h` of a Ruelle cascade, then the value is the Parisi
+  recursion of `f` along the step path of `h`. -/
+theorem exists_continuousMap_integral_log_integral_exp (v : ℝ≥0) {f : ℝ → ℝ} {L : ℝ≥0}
+    (hf : LipschitzWith L f) :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ), Measurable (uncurry q) →
+        (∀ s, (q s s).2 ≤ v) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ s, ∫ ω, g s ω ∂P = 0) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = (q s t).2) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Φ Λ = ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P ∂μ) ∧
+      ∀ {r : ℕ} {ζ h q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
+        StrictMonoOn ζ (Iio r) → MonotoneOn h (Iic r) → h 0 = 0 → h r ≤ v →
+        ∀ {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
+          [∀ u, IsProbabilityMeasure (G u)], Measurable G →
+        (∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ p, leafLabel u α p) /
+          ∑' β : Fin r → ℕ, ∏ p, leafLabel u β p) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) =
+            ((cascadeLaw(ζ)).bind fun u => Measure.infinitePi fun _ : ℕ => G u).map
+              (fun σ k k' => (q (Fin.prefixOverlap (σ k) (σ k')),
+                h (Fin.prefixOverlap (σ k) (σ k')))) →
+        Φ Λ = stepPathRecursion f (h r) (r + 1) cascadePartition[r, ζ] fun i => h (i - 1) := by
+  have hexp (x y : ℝ) (hy : |y| ≤ |f x|) :
+      Real.exp y ≤ Real.exp |f 0| * Real.exp (L * |x|) := by
+    have h := (Real.norm_eq_abs _).symm.trans_le (hf.norm_sub_le x 0)
+    rw [sub_zero, Real.norm_eq_abs] at h
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith [le_abs_self y, abs_sub_abs_le_abs_sub (f x) (f 0)])
+  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (X := ℝ × ℝ) continuous_snd v (φ := fun x => Real.exp (f x))
+    (Real.continuous_exp.comp hf.continuous) (fun _ => Real.exp_pos _) (fun x => hexp x _ le_rfl)
+    fun x => by rw [← Real.exp_neg]; exact hexp x _ (abs_neg _).le
+  have hΦ' := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ) (hqm : Measurable (uncurry q))
+      (hq1 : ∀ s, (q s s).2 ≤ v) (A : Type) [MeasurableSpace A] (μ : Measure A)
+      [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
+      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ) (hgm : Measurable (uncurry g))
+      (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+      (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = (q s t).2) =>
+    (hΦ S q hqm A μ G hG Ω P g hgm hg hg0 (fun s => by simpa [sq, hgq] using hq1 s) hgq).2
+  refine ⟨Φ, hΦ', fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv G _ hGm hG Λ hΛ => ?_⟩
+  have hinc : ∀ p < r, h p ≤ h (p + 1) := fun p hp => hh hp.le hp p.le_succ
+  rw [hΦ' _
+    (fun α β : Fin r → ℕ => (q (Fin.prefixOverlap α β), h (Fin.prefixOverlap α β)))
+    (measurable_of_countable _) (fun α => by
+      simpa only [Fin.prefixOverlap_self, Fin.val_last] using hhv) _ cascadeLaw(ζ) G hGm _
+    labelLaw(fun _ => gaussianReal 0 1) _ (measurable_from_prod_countable_right fun α => by
+      simp only [leafLabel_def, uncurry]; fun_prop)
+    (isGaussianProcess_leafField fun p => √(h (p + 1) - h p))
+    (integral_leafField fun p => √(h (p + 1) - h p)) (fun α β => by
+      simpa [hh0] using integral_sqrt_mul_leafField_mul (q := h) (ψ := id) zero_le_one hinc α β)
+    Λ hΛ]
+  exact integral_integral_log_integral_exp_cascade hζ0 hζ1 hmono hh hh0 hf hG
+
+/-- The logarithm of the weight of a fresh spin in the external field `e` is Lipschitz. -/
+private theorem lipschitzWith_log_cosh_const_add (e : ℝ) :
+    LipschitzWith 1 fun x => Real.log (Real.cosh (e + x)) :=
+  .of_dist_le_mul fun x y => by simpa using Real.lipschitzWith_log_cosh.dist_le_mul (e + x) (e + y)
+
 /-- **The mean free energy of a fresh spin as a functional of the overlap arrays.** There is a
 continuous function `Φ` on the laws of arrays of pairs with two properties.
 
@@ -99,43 +173,17 @@ theorem exists_continuousMap_integral_log_integral_cosh (v : ℝ≥0) (e : ℝ) 
                 h (Fin.prefixOverlap (σ k) (σ k')))) →
         Φ Λ = isingFieldFunctionalWithField (r + 1) cascadePartition[r, ζ] (fun i => h (i - 1)) e +
           h r / 2 := by
-  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
-    (X := ℝ × ℝ) continuous_snd v (φ := fun x => Real.cosh (e + x)) (K := Real.exp |e|)
-    (K' := 1) (by fun_prop) (fun _ => Real.cosh_pos _) (fun x => by
-      rw [← Real.exp_add]
-      exact (Real.cosh_le_exp_abs _).trans (Real.exp_le_exp.2 (abs_add_le e x)))
-    fun x => by
-      rw [one_mul]
-      exact (inv_le_one_of_one_le₀ (Real.one_le_cosh _)).trans (Real.one_le_exp (abs_nonneg x))
-  have hΦ' := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ) (hqm : Measurable (uncurry q))
-      (hq1 : ∀ s, (q s s).2 ≤ v) (A : Type) [MeasurableSpace A] (μ : Measure A)
-      [IsProbabilityMeasure μ]
-      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
-      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ) (hgm : Measurable (uncurry g))
-      (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
-      (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = (q s t).2) =>
-    (hΦ S q hqm A μ G hG Ω P g hgm hg hg0 (fun s => by simpa [sq, hgq] using hq1 s) hgq).2
-  refine ⟨Φ, hΦ', fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv G _ hGm hG Λ hΛ => ?_⟩
-  have hinc : ∀ p < r, h p ≤ h (p + 1) := fun p hp => hh hp.le hp p.le_succ
-  rw [hΦ' _
-    (fun α β : Fin r → ℕ => (q (Fin.prefixOverlap α β), h (Fin.prefixOverlap α β)))
-    (measurable_of_countable _) (fun α => by
-      simpa only [Fin.prefixOverlap_self, Fin.val_last] using hhv) _ cascadeLaw(ζ) G hGm _
-    labelLaw(fun _ => gaussianReal 0 1) _ (measurable_from_prod_countable_right fun α => by
-      simp only [leafLabel_def, uncurry]; fun_prop)
-    (isGaussianProcess_leafField fun p => √(h (p + 1) - h p))
-    (integral_leafField fun p => √(h (p + 1) - h p)) (fun α β => by
-      simpa [hh0] using integral_sqrt_mul_leafField_mul (q := h) (ψ := id) zero_le_one hinc α β)
-    Λ hΛ]
-  have hL : LipschitzWith 1 fun x => Real.log (Real.cosh (x + e)) :=
-    .of_dist_le_mul fun x y => by
-      simpa using Real.lipschitzWith_log_cosh.dist_le_mul (x + e) (y + e)
+  obtain ⟨Φ, hΦ, hΦc⟩ :=
+    exists_continuousMap_integral_log_integral_exp v (lipschitzWith_log_cosh_const_add e)
+  simp only [Real.exp_log (Real.cosh_pos _)] at hΦ
+  refine ⟨Φ, hΦ, fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv G _ hGm hG Λ hΛ => ?_⟩
+  have hL : LipschitzWith 1 fun x => Real.log (Real.cosh (x + e)) := by
+    simpa only [add_comm e] using lipschitzWith_log_cosh_const_add e
   have hc : LipschitzWith 1 fun x => Real.log (Real.cosh (x + e)) - h r / 2 :=
     .of_dist_le_mul fun x y => by simpa using hL.dist_le_mul x y
-  have h1 := integral_integral_log_integral_exp_cascade hζ0 hζ1 hmono hh hh0 hL hG
-  simp only [Real.exp_log (Real.cosh_pos _)] at h1
+  refine (hΦc hζ0 hζ1 hmono hh hh0 hhv hGm hG Λ hΛ).trans ?_
   simp only [add_comm e]
-  rw [h1, stepPathRecursion_cascade hL.continuous.measurable hL.isBigO_one_add_abs hζ0 hζ1 hmono hh
+  rw [stepPathRecursion_cascade hL.continuous.measurable hL.isBigO_one_add_abs hζ0 hζ1 hmono hh
     hh0, isingFieldFunctionalWithField_eq_stepPathRecursion (T := h r)
       (isStepPath_cascade hζ0 hζ1 hmono hh hh0) (by simp),
     stepPathRecursion_cascade hc.continuous.measurable hc.isBigO_one_add_abs hζ0 hζ1 hmono hh hh0]
@@ -229,11 +277,6 @@ theorem exists_continuousMap_integral_exp_tilt (v : ℝ≥0) {f : ℝ → ℝ} {
       (integral_leafField_pi fun p => √(h (p + 1) - h p))
       (fun α β i j => by simpa using integral_sqrt_leafField_pi_mul hh hh0 α β i j) Λ hΛ]
     simp
-
-/-- The logarithm of the weight of a fresh spin in the external field `e` is Lipschitz. -/
-private theorem lipschitzWith_log_cosh_const_add (e : ℝ) :
-    LipschitzWith 1 fun x => Real.log (Real.cosh (e + x)) :=
-  .of_dist_le_mul fun x y => by simpa using Real.lipschitzWith_log_cosh.dist_le_mul (e + x) (e + y)
 
 /-- **The product of two fresh spins as a functional of the overlap arrays.** Let `D` be a bounded
 continuous function. There is a continuous function `Ψ` on the laws of arrays of pairs with two

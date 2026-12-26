@@ -117,11 +117,14 @@ theorem exists_continuousMap_eq_integral_log_cosh_sub_log_exp {Cz Cy : ℝ → �
   have hI : (-1 : ℝ) ≤ 1 := by norm_num
   obtain ⟨Φ₁, h₁⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
     (hCz.domRestrict.comp (continuous_projIcc (h := hI))) (Cz 1).toNNReal
-    (φ := fun x => 2 * Real.cosh x) (by fun_prop) (fun x => by positivity)
-    Real.two_cosh_le_exp_abs_mul Real.inv_two_cosh_le_exp_abs_mul
+    (φ := fun x => 2 * Real.cosh x) (K' := 1) (c := 1) (by fun_prop) (fun x => by positivity)
+    (by simpa only [one_mul] using Real.two_cosh_le_exp_abs_mul)
+    (by simpa only [one_mul] using Real.inv_two_cosh_le_exp_abs_mul)
   obtain ⟨Φ₂, h₂⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
     (hCy.domRestrict.comp (continuous_projIcc (h := hI))) (Cy 1).toNNReal
-    Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+    (K := 1) (K' := 1) (c := 1) Real.continuous_exp Real.exp_pos
+    (by simpa only [one_mul] using exp_le_exp_abs_mul)
+    (by simpa only [one_mul] using inv_exp_le_exp_abs_mul)
   refine ⟨Φ₁ - Φ₂, fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hqm : Measurable (uncurry q))
       (hq : ∀ s t, q s t ∈ Icc (-1 : ℝ) 1) (hq1 : ∀ s, q s s = 1)
       (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]

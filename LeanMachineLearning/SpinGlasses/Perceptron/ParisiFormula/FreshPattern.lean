@@ -238,9 +238,8 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
       ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
         IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
         ∀ p, IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p → Φ Γ = monotonePathRecursion f 1 p := by
-  have hexp : ∀ x y : ℝ, |y| ≤ B → Real.exp y ≤ Real.exp B * Real.exp |x| := fun x y hy => by
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.2 (by linarith [le_of_abs_le hy, abs_nonneg x])
+  have hexp : ∀ x y : ℝ, |y| ≤ B → Real.exp y ≤ Real.exp B * Real.exp (0 * |x|) :=
+    fun x y hy => by simpa using le_of_abs_le hy
   obtain ⟨Φ, hΦ⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
     (X := ℝ) continuous_id 1 (φ := fun x => Real.exp (f x)) (Real.continuous_exp.comp hf.continuous)
     (fun x => Real.exp_pos _) (K := Real.exp B) (K' := Real.exp B) (fun x => hexp x _ (hB x))
