@@ -3802,6 +3802,26 @@ The paper has the case of a product $X=S\times\{-1,1\}$, where $z$ is the new sp
 By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality. For (3), the square in (2) is $(nw^2)^2\le k^2$ times the square in (3), and $w^2\le k/n$. Gibbs averages of nonnegative functions for $H$ are at most $e^{2r}$ times those for $H_0$.
 \end{proof}
 
+\begin{theorem}[Linear Gaussian energies depend continuously on the coefficients]\label{thm:pp:linear-energy-coefficients}
+  \lean{ProbabilityTheory.integral_sq_add_dotProduct_gaussianReal,
+        ProbabilityTheory.memLp_two_prod_and_integral_sq_le,
+        ProbabilityTheory.abs_linear_gaussian_energy_sub_le,
+        ProbabilityTheory.abs_integral_linear_gaussian_energy_sub_le}
+  \leanok
+  \uses{lem:pp:mean-square-energies}
+\litsource{OpenAI 2026, Section~7, used after Lemma~7.1; the general statement is ours}
+Let $X$ be a finite set with a random integrable energy $H$. Let $a(x),a'(x)$ be random numbers and $u(x),u'(x)$ random vectors with $|a|,|a'|,\|u\|^2,\|u'\|^2\le r$, and let $t$ be a standard Gaussian vector that is independent of all of them. Put
+\[
+ B(x)=a(x)+u(x)\cdot t,\qquad B'(x)=a'(x)+u'(x)\cdot t,\qquad
+ e^2=\mathbb E\big\langle(a-a')^2+\|u-u'\|^2\big\rangle_H .
+\]
+Suppose that $\langle e^{B'}\rangle_H\ge\kappa>0$ for all values of the randomness. Then the means of $\log\sum_xe^{H+B}$ and $\log\sum_xe^{H+B'}$ differ by at most $2e^{2r}e/\kappa$. The mean averages of an observable $|F|\le K$ of $n$ replicas for the energies $H+B$ and $H+B'$ differ by at most $4nKe^{2r}e/\kappa$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For fixed $x$ the second moment of $B(x)-B'(x)$ over $t$ is $(a-a')^2+\|u-u'\|^2$, and that of $e^{B(x)}$ is $e^{2a+2\|u\|^2}\le e^{4r}$. Lemma~\ref{lem:pp:mean-square-energies} gives both bounds for fixed $H$ and fixed coefficients. Take the mean over them with the Cauchy--Schwarz inequality.
+\end{proof}
+
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
   \lean{SpinGlasses.patternField_snoc,
         SpinGlasses.hasGaussianLaw_perturbation,

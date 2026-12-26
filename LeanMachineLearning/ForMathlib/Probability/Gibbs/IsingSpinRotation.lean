@@ -77,7 +77,7 @@ theorem memLp_two_exp_dotProduct_and_integral_sq_eq {ι : Type*} [Fintype ι] (u
 
 /-- On a product with a finite probability space, bounds for the second moments of the sections
 give a bound for the second moment on the product. -/
-private theorem memLp_two_prod_and_integral_sq_le {X T : Type*} [Finite X] [MeasurableSpace X]
+theorem memLp_two_prod_and_integral_sq_le {X T : Type*} [Finite X] [MeasurableSpace X]
     [MeasurableSingletonClass X] [MeasurableSpace T] {G : Measure X} [IsProbabilityMeasure G]
     {γ : Measure T} [SFinite γ] {F : X → T → ℝ} {k : X → ℝ}
     (h : ∀ x, MemLp (F x) 2 γ ∧ ∫ t, F x t ^ 2 ∂γ ≤ k x) :
@@ -89,7 +89,7 @@ private theorem memLp_two_prod_and_integral_sq_le {X T : Type*} [Finite X] [Meas
 
 /-- **Replica averages of two close random energies** `A` and `B` that are added to an energy `H` on
 a finite set. -/
-private theorem abs_integral_integral_pi_tilted_add_sub_le {X T R : Type*} [Finite X] [Nonempty X]
+theorem abs_integral_integral_pi_tilted_add_sub_le {X T R : Type*} [Finite X] [Nonempty X]
     [MeasurableSpace X] [MeasurableSingletonClass X] [MeasurableSpace T] [Fintype R] {H : X → ℝ}
     {γ : Measure T} [IsProbabilityMeasure γ] {A B : X → T → ℝ} {K ε κ : ℝ} (hK : 0 ≤ K)
     (hε : 0 ≤ ε) (hκ : 0 < κ) (hAm : ∀ x, Measurable (A x)) (hBm : ∀ x, Measurable (B x))

@@ -1209,6 +1209,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCoordinateMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
