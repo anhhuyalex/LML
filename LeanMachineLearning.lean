@@ -1428,6 +1428,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoo
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
 public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
+public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
@@ -1671,6 +1672,7 @@ public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawLintegral
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
+public import LeanMachineLearning.ForMathlib.Probability.TransportPoincare
 public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac

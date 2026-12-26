@@ -1045,6 +1045,119 @@ Where the notes use the Wasserstein law of large numbers in expectation (Lemma~4
 almost sure convergence is used here: concentration gives the convergence of the means.
 \end{remark}
 
+\section{Inf-convolution inequalities (van Handel, Problem~4.14)}
+
+\begin{theorem}[Transport-entropy inequalities in dual form]\label{thm:vanhandel:transport-entropy-dual}
+  \lean{TauCeti.lintegral_exp_le_of_forall_transportCost_le_klDiv,
+    TauCeti.forall_transportCost_le_klDiv_iff}
+  \leanok
+\litsource{van Handel, Problem~4.14(b) and proof of Theorem~4.8, for two spaces and a general cost}
+Let $\mu$ be a probability measure on $X$, $\rho$ a measure on $Y$ and $c:X\times Y\to[0,\infty]$, and write
+$\mathcal T_c$ for the transport cost.
+\begin{enumerate}
+\item If $\mathcal T_c(\nu,\rho)\le D(\nu\|\mu)$ for every probability measure $\nu$ on $X$, then
+\[
+  \int e^{\varphi}\,d\mu\le\exp\Bigl(-\int\psi\,d\rho\Bigr)
+\]
+for all measurable $\varphi$ and all $\rho$-integrable $\psi$ with $\varphi(x)+\psi(y)\le c(x,y)$.
+\item If $X$ and $Y$ are Polish, $\rho$ is a probability measure and $c$ is lower semicontinuous, then the converse
+holds, and it is enough to know the exponential inequality for bounded continuous $\varphi$ and $\psi$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Suppose first that $\varphi$ is bounded above, and let $d\nu=e^{\varphi}d\mu/\int e^{\varphi}d\mu$. Then $\varphi$ is
+$\nu$-integrable, because $te^t$ is bounded on $(-\infty,M]$, and $D(\nu\|\mu)=\int\varphi\,d\nu-\log\int e^{\varphi}d\mu$. For every
+coupling $\pi$ of $\nu$ and $\rho$ we have $\int\varphi\,d\nu+\int\psi\,d\rho\le\int c\,d\pi$, so
+$\int\varphi\,d\nu+\int\psi\,d\rho\le D(\nu\|\mu)$, which is the claim. In general apply this to $\min(\varphi,n)$ and let
+$n\to\infty$ by monotone convergence.
+
+(2) By the Gibbs variational inequality and the assumption,
+$\int\varphi\,d\nu+\int\psi\,d\rho\le\int\varphi\,d\nu-\log\int e^{\varphi}d\mu\le D(\nu\|\mu)$. The supremum of the left side over bounded
+continuous pairs with $\varphi(x)+\psi(y)\le c(x,y)$ is $\mathcal T_c(\nu,\rho)$ by Kantorovich duality
+(\texttt{TauCeti.isLUB\_ofReal\_kantorovichDualValue\_boundedContinuous\_of\_lowerSemicontinuous}).
+\end{proof}
+
+\begin{theorem}[Transport inequalities and inf-convolution inequalities]\label{thm:vanhandel:inf-convolution}
+  \lean{TauCeti.lintegral_exp_iInf_le_of_forall_transportCost_le_klDiv,
+    TauCeti.forall_transportCost_le_klDiv_iff_iInf,
+    TauCeti.lintegral_exp_iInf_le_of_forall_wassersteinEDist_rpow_le,
+    TauCeti.forall_wassersteinEDist_rpow_le_iff_iInf}
+  \leanok
+  \uses{thm:vanhandel:transport-entropy-dual}
+\litsource{van Handel, Problem~4.14(b), which is $p=2$ and $\kappa=2\sigma^2$}
+Let $\mu$ be a probability measure on a Polish pseudometric space, $0<p<\infty$ and $\kappa>0$, and put
+$Qf(x)=\inf_y\{f(y)+d(x,y)^p/\kappa\}$. Then
+\[
+  W_p(\nu,\mu)^p\le\kappa\,D(\nu\|\mu)\ \text{ for all }\nu
+  \qquad\Longleftrightarrow\qquad
+  \int e^{Q(f-\int f\,d\mu)}\,d\mu\le1\ \text{ for all bounded continuous }f.
+\]
+If the left side holds, then $\int e^{Qf}\,d\mu\le e^{\int f\,d\mu}$ for every $\mu$-integrable $f$ for which $Qf$ is finite.
+The same equivalence holds for two measures $\mu,\rho$ on different Polish spaces and every continuous cost
+$c\ge0$ in place of $d^p/\kappa$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:transport-entropy-dual}
+The function $\varphi=Qf$ is the largest one with $\varphi(x)-f(y)\le c(x,y)$, so both directions are
+Theorem~\ref{thm:vanhandel:transport-entropy-dual} with $\psi=-f$. As an infimum of continuous functions of $x$, $Qf$ is upper
+semicontinuous, hence measurable, for every $f$. Finally $Q(f-a)=Qf-a$ for constants $a$.
+\end{proof}
+
+\begin{remark}
+The notes state the equivalence on a separable metric space and ``for all $f$''. Here the space is Polish, because this is the
+setting of the duality theorem which is used, and the class of functions is made precise in each direction. Part~(a) of the
+problem, the duality for $W_2^2$, is the duality theorem of Tau Ceti for the cost $d^2$. Part~(c), that
+$v(t,x)=\inf_y\{f(y)+\|x-y\|^2/2t\}$ solves $\partial_tv+\frac12\|\nabla v\|^2=0$, is also there: for a Lipschitz $f$ the equation holds
+at every point with $t>0$ at which $v$ is differentiable, and these are almost all points
+(\texttt{LipschitzWith.deriv\_hopfLax\_legendreTransformToReal\_add\_eq\_zero} and
+\texttt{LipschitzWith.ae\_deriv\_hopfLax\_legendreTransformToReal\_add\_eq\_zero}). Part~(d) below does not use it.
+\end{remark}
+
+\begin{theorem}[$T_2$ implies a Poincar\'e inequality]\label{thm:vanhandel:t2-poincare}
+  \lean{TauCeti.evariance_le_of_forall_sq_wassersteinEDist_two_le,
+    TauCeti.poincareInequality_of_forall_sq_wassersteinEDist_two_le}
+  \leanok
+  \uses{thm:vanhandel:inf-convolution, lem:vanhandel:transport-moment}
+\litsource{van Handel, Problem~4.14(d); the version on metric spaces is not in the notes}
+\begin{enumerate}
+\item Let $\mu$ be a probability measure on a separable pseudometric space which is standard Borel and whose open sets
+are measurable, with $W_2(\nu,\mu)^2\le\kappa\,D(\nu\|\mu)$ for every probability measure $\nu$, where $\kappa\ge0$. Let $f$ be
+Lipschitz, and let $g$ be any function such that for almost every $x$ and every $\varepsilon>0$ the inequality
+$f(x)-f(y)\le(g(x)+\varepsilon)\,d(x,y)$ holds for all $y$ near $x$. Then
+\[
+  \operatorname{Var}_\mu f\le\frac\kappa2\int g^2\,d\mu .
+\]
+\item If $\mu$ is a probability measure on a finite-dimensional normed space with
+$W_2(\nu,\mu)^2\le2\sigma^2D(\nu\|\mu)$ for every $\nu$, then $\operatorname{Var}_\mu f\le\sigma^2\int\|\nabla f\|^2\,d\mu$ for
+every smooth $f$ such that $f$ and $\|\nabla f\|$ are square integrable.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:inf-convolution, lem:vanhandel:transport-moment}
+(1) By Lemma~\ref{lem:vanhandel:transport-moment} $f$ is integrable, and we may assume $\int f\,d\mu=0$. Let $\kappa>0$, let $K$ be the
+Lipschitz constant, and let $q_t(x)=\inf_y\{tf(y)+d(x,y)^2/\kappa\}$. Since $tGd\le d^2/\kappa+\kappa t^2G^2/4$ for all $d$ and $G$,
+\[
+  tf(x)-\tfrac\kappa4K^2t^2\le q_t(x)\le tf(x),
+  \qquad q_t(x)\ge tf(x)-\tfrac\kappa4(g(x)+\varepsilon)^2t^2\ \text{ for small }t,
+\]
+where the last bound uses that points $y$ with $d(x,y)\ge\kappa Kt$ do not lower the infimum below $tf(x)$. By
+Theorem~\ref{thm:vanhandel:inf-convolution}, $\int e^{q_t}\,d\mu\le1$, so the functions
+\[
+  w_t=\frac{e^{q_t}-1}{t^2}-\frac ft+\frac\kappa4K^2
+     =\frac{e^{q_t}-1-q_t}{t^2}+\Bigl(\frac\kappa4K^2-\frac{tf-q_t}{t^2}\Bigr)\ge0
+\]
+satisfy $\int w_t\,d\mu\le\frac\kappa4K^2$. As $q_t/t\to f$, the first term tends to $f^2/2$, and hence
+$\liminf_{t\to0}w_t\ge\frac12f^2+\frac\kappa4K^2-\frac\kappa4g^2$. Fatou's lemma gives $\frac12\int f^2\,d\mu\le\frac\kappa4\int g^2\,d\mu$.
+For $\kappa=0$ let $\kappa\downarrow0$ with $g=K$.
+
+(2) It is enough to consider smooth $f$ with compact support
+(\texttt{MeasureTheory.Measure.poincareInequality\_iff\_forall\_hasCompactSupport} in Tau Ceti). These are Lipschitz, and
+$g=\|\nabla f\|$ is admissible in (1).
+\end{proof}
+
 \section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
 
 \begin{lemma}[Norms between $L^1$ and $L^2$]\label{lem:vanhandel:interpolation}

@@ -87,6 +87,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Fluctuations of first passage times for a family of paths with symmetries, and the circumference of a random torus in every dimension (Example 8.21) | `ProbabilityTheory.variance_firstPassageTime_le`, `…variance_torus_circumference_le_div_log` | `ForMathlib/Probability/Combinatorics/FirstPassagePercolation.lean` |
 | Maxima under any cumulant bound `ψ` (Lemmas 5.1 and 5.2) | `ProbabilityTheory.integral_sup'_le_of_log_card_lt`, `…measureReal_exists_ge_le_of_log_card_add_lt` | `ForMathlib/Probability/Moments/CumulantMaximum.lean` |
 | Bounded differences for blocks, vertex exposure and the chromatic number (Problem 3.10) | `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_of_block_differences`, `SimpleGraph.measureReal_abs_chromaticNumber_sub_integral_ge_le` | `ForMathlib/Probability/Moments/BlockDifferences.lean`, `ForMathlib/Probability/Combinatorics/VertexExposure.lean` |
+| Transport-entropy inequalities in dual form and as inf-convolution inequalities, for two measures and a general cost (Problem 4.14(b)) | `TauCeti.forall_transportCost_le_klDiv_iff`, `…_iff_iInf`, `TauCeti.forall_wassersteinEDist_rpow_le_iff_iInf` | `ForMathlib/Probability/InfConvolutionInequality.lean` |
+| `T₂` implies a Poincaré inequality, on metric spaces with any bound for the descending slope (Problem 4.14(d)) | `TauCeti.evariance_le_of_forall_sq_wassersteinEDist_two_le`, `TauCeti.poincareInequality_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/TransportPoincare.lean` |
 
 ## Available already (not redone)
 
@@ -264,6 +266,10 @@ LML: the mean form with the empirical Rademacher complexity
   one for the cube. `variance_pi_le_sum_lpNorm_sq_div_log` would give any law on a finite set; no caller.
 * Vertex exposure uses `|V|` blocks; `|V| - 1` are enough (order the vertices), which improves `exp (-2 t²)`
   only by a factor `|V| / (|V| - 1)` in the exponent.
+* Problem 4.14(b): Polish spaces, because Tau Ceti's duality theorem for lower semicontinuous costs needs them; the
+  implication from the transport inequality holds on any measurable space. Parts (a) and (c) are in Tau Ceti.
+* Problem 4.14(d): `f` is Lipschitz in the metric version. For locally Lipschitz `f` one needs cutoffs, hence a
+  proper space; the smooth case on `ℝ^d` is covered by Tau Ceti's `PoincareInequality`.
 
 ## To do
 
