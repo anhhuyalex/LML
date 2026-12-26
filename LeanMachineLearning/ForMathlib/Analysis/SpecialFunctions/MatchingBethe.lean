@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecificLimits.Basic
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 
 /-!
 # The Bethe entropy of matchings on a `d`-regular graph
@@ -81,18 +82,9 @@ theorem tendsto_iterate_two_mul_inv_one_add {c x y : ℝ} (hc : 0 ≤ c) (hx : 0
   have hT0 (y : ℝ) (hy : 0 ≤ y) : 0 ≤ T y := by
     rw [hTa]
     positivity
-  have hiter (n : ℕ) : 0 ≤ T^[2 * n] y ∧ |T^[2 * n] y - z| ≤ q ^ n * |y - z| := by
-    induction n with
-    | zero => simpa using hy
-    | succ n ih =>
-      have h : T^[2 * (n + 1)] y = T (T (T^[2 * n] y)) := by
-        rw [Nat.mul_succ, add_comm, Function.iterate_add_apply]
-        rfl
-      rw [h, pow_succ', mul_assoc]
-      exact ⟨hT0 _ (hT0 _ ih.1), (htwo _ ih.1).trans (mul_le_mul_of_nonneg_left ih.2 hq0)⟩
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun n => (hiter n).2) ?_)
-  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const |y - z|
+  simpa only [Function.iterate_mul] using
+    Set.MapsTo.tendsto_iterate_of_dist_le_mul (f := T^[2]) (s := Set.Ici 0)
+      (fun y hy => hT0 _ (hT0 y hy)) hq0 hq1 htwo hy
 
 /-- **The density of matched edges is the logarithmic derivative of the Bethe free entropy.** For
 `d ≥ 1` and `x > 0`, `φ' (x) = m (x) λ' (x) / λ (x)` with `φ (x) = (d / 2) log (1 + (d - 1) x)

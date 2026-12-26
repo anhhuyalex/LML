@@ -30,8 +30,6 @@ on a finite-dimensional space.
 
 ## Main results
 
-* `MeasureTheory.hasDerivAt_integral_tilted_moving_of_ae_envelope`: the derivative of a Gibbs
-  average, where the observable depends on the parameter and need not be bounded.
 * `ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_tilted_of_envelope`: Gaussian
   integration by parts for a Gibbs average of the derivative of the energy.
 * `ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord`: the derivative of the
@@ -41,65 +39,6 @@ on a finite-dimensional space.
 @[expose] public section
 
 open MeasureTheory Filter Topology Function
-
-namespace MeasureTheory
-
-/-- **Derivative of a moving, unbounded observable under a varying tilt.** If
-`(1 + ‖F r‖) (1 + |∂_r e|) exp (e r)` and `‖∂_r F‖ exp (e r)` are bounded by an integrable function
-for all `r` near `t`, then `r ↦ ⟨F r⟩_{e r}` has the derivative
-`⟨∂_t F⟩ + ⟨∂_t e • F⟩ - ⟨∂_t e⟩ • ⟨F⟩` at `t`. -/
-theorem hasDerivAt_integral_tilted_moving_of_ae_envelope {α V : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [NeZero μ]
-    {e e' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (he : ∀ r ∈ s, AEStronglyMeasurable (e r) μ) {F F' : ℝ → α → V}
-    (hF : ∀ r ∈ s, AEStronglyMeasurable (F r) μ) {b : α → ℝ} (hb : Integrable b μ)
-    (hbd : ∀ᵐ a ∂μ, ∀ r ∈ s, (1 + ‖F r a‖) * (1 + |e' r a|) * Real.exp (e r a) ≤ b a)
-    (hbd' : ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F' r a‖ * Real.exp (e r a) ≤ b a)
-    (hd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => e q a) (e' r a) r)
-    (hFd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => F q a) (F' r a) r) :
-    HasDerivAt (fun r => ∫ a, F r a ∂μ.tilted (e r))
-      ((∫ a, F' t a ∂μ.tilted (e t)) + ((∫ a, e' t a • F t a ∂μ.tilted (e t)) -
-        (∫ a, e' t a ∂μ.tilted (e t)) • ∫ a, F t a ∂μ.tilted (e t))) t := by
-  have ht : t ∈ s := mem_of_mem_nhds hs
-  have he' : AEStronglyMeasurable (e' t) μ :=
-    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a r => e r a)
-      (hd.mono fun _ h => h t ht) (eventually_of_mem hs he)
-  have hF' : AEStronglyMeasurable (F' t) μ :=
-    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a r => F r a)
-      (hFd.mono fun _ h => h t ht) (eventually_of_mem hs hF)
-  have key : ∀ᵐ a ∂μ, ∀ r ∈ s, Real.exp (e r a) ≤ b a ∧ |e' r a| * Real.exp (e r a) ≤ b a ∧
-      ‖F r a‖ * Real.exp (e r a) ≤ b a ∧ ‖e' r a • F r a‖ * Real.exp (e r a) ≤ b a := by
-    filter_upwards [hbd] with a h r hr
-    have h0 := h r hr
-    have h1 := mul_nonneg (norm_nonneg (F r a)) (Real.exp_pos (e r a)).le
-    have h2 := mul_nonneg (abs_nonneg (e' r a)) (Real.exp_pos (e r a)).le
-    have h3 := mul_nonneg (norm_nonneg (F r a)) h2
-    have h4 := Real.exp_pos (e r a)
-    rw [norm_smul, Real.norm_eq_abs]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
-  have hexp (r) (hr : r ∈ s) : AEStronglyMeasurable (fun a => Real.exp (e r a)) μ :=
-    Real.continuous_exp.comp_aestronglyMeasurable (he r hr)
-  have hi {g : α → V} (hg : AEStronglyMeasurable g μ)
-      (h : ∀ᵐ a ∂μ, ‖g a‖ * Real.exp (e t a) ≤ b a) :
-      Integrable (fun a => Real.exp (e t a) • g a) μ :=
-    hb.mono' ((hexp t ht).smul hg) (h.mono fun a ha => by
-      rwa [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm])
-  have hZ : Integrable (fun a => Real.exp (e t a)) μ := hb.mono' (hexp t ht)
-    (key.mono fun a h => by simpa using (h t ht).1)
-  have h1 := hi hF' (hbd'.mono fun a h => h t ht)
-  have h2 := hi (he'.smul (hF t ht)) (key.mono fun a h => (h t ht).2.2.2)
-  refine (hasDerivAt_integral_tilted_moving_of_dominated hs (eventually_of_mem hs hexp) hZ
-    hb (key.mono fun a h r hr => by simpa [abs_mul] using (h r hr).2.1) hd
-    (eventually_of_mem hs fun r hr => (hexp r hr).smul (hF r hr))
-    (hi (hF t ht) (key.mono fun a h => (h t ht).2.2.1))
-    (hb.add hb) ?_ hFd).congr_deriv ?_
-  · filter_upwards [key, hbd'] with a h h' r hr
-    exact (mul_le_mul_of_nonneg_right (norm_add_le _ _) (Real.exp_pos _).le).trans
-      ((add_mul _ _ _).trans_le (add_le_add (h' r hr) (h r hr).2.2.2))
-  · exact (congrArg (· - _) (integral_add ((integrable_tilted_iff hZ _).2 h1)
-      ((integrable_tilted_iff hZ _).2 h2))).trans (add_sub_assoc _ _ _)
-
-end MeasureTheory
 
 namespace ProbabilityTheory
 

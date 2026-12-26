@@ -27,21 +27,11 @@ variable {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMono
 `TauCeti.convexOn_sum`: the action on the codomain is a `DistribMulAction`, not a `Module`. -/
 theorem ConvexOn.sum (hs : Convex 𝕜 s) {f : ι → E → β} (t : Finset ι)
     (hf : ∀ i ∈ t, ConvexOn 𝕜 s (f i)) : ConvexOn 𝕜 s fun x => ∑ i ∈ t, f i x := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => exact ⟨hs, fun _ _ _ _ _ _ _ _ _ => by simp⟩
-  | insert j t hj ih =>
-    simp only [Finset.sum_insert hj]
-    exact (hf j (Finset.mem_insert_self _ _)).add
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+  have h := Finset.sum_induction f (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
+    ⟨hs, fun _ _ _ _ _ _ _ _ _ => by simp⟩ hf
+  rwa [Finset.sum_fn] at h
 
 /-- A finite sum of concave functions on a convex set is concave. -/
 theorem ConcaveOn.sum (hs : Convex 𝕜 s) {f : ι → E → β} (t : Finset ι)
-    (hf : ∀ i ∈ t, ConcaveOn 𝕜 s (f i)) : ConcaveOn 𝕜 s fun x => ∑ i ∈ t, f i x := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => exact ⟨hs, fun _ _ _ _ _ _ _ _ _ => by simp⟩
-  | insert j t hj ih =>
-    simp only [Finset.sum_insert hj]
-    exact (hf j (Finset.mem_insert_self _ _)).add
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+    (hf : ∀ i ∈ t, ConcaveOn 𝕜 s (f i)) : ConcaveOn 𝕜 s fun x => ∑ i ∈ t, f i x :=
+  ConvexOn.sum (β := βᵒᵈ) hs t hf

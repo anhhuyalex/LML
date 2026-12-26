@@ -29,6 +29,17 @@ lemma tendsto_ofReal_div_mul_sq {α : Type*} {ι : Filter α} {u : α → ℝ} (
   simp_rw [← div_div]
   simpa using ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := C / c)).div_atTop h1)
 
+/-- If `u → ∞` and `a / u` converges, then `a * (C / (c * u ^ 2)) → 0`, as extended nonnegative
+reals. -/
+lemma tendsto_ofReal_mul_div_mul_sq {α : Type*} {ι : Filter α} {a u : α → ℝ} {l : ℝ}
+    (hu : Tendsto u ι atTop) (h : Tendsto (fun k => a k / u k) ι (𝓝 l)) (C c : ℝ) :
+    Tendsto (fun k => ENNReal.ofReal (a k * (C / (c * u k ^ 2)))) ι (𝓝 0) := by
+  have h0 := h.mul ((tendsto_const_nhds (x := C / c)).div_atTop hu)
+  rw [mul_zero] at h0
+  refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal h0).congr fun k => ?_
+  congr 1
+  ring
+
 /-- Subadditivity of `limsup` in `ℝ≥0∞` along **any** filter. Mathlib's `ENNReal.limsup_add_le`
 assumes a `CountableInterFilter`, which excludes `atTop` on `ℕ`. -/
 theorem limsup_add_le' {α : Type*} {f : Filter α} (u v : α → ℝ≥0∞) :

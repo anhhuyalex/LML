@@ -267,7 +267,7 @@ inner product space $V$ of dimension $k$, $\int_Ve^{-b\|v\|^2+c\langle w,v\rangl
 
 \begin{theorem}[Density of the standard Gaussian]\label{thm:ntkf:gaussianDensity}
   \uses{lem:ntkf:mathlibGaussian, lem:ntkf:mathlibGamma}
-  \lean{ProbabilityTheory.stdGaussian_eq_withDensity}
+  \lean{TauCeti.Probability.stdGaussian_eq_withDensity_norm}
   \leanok
 \litsource{No source found for this form; the standard density formula, auxiliary for Theorem~\ref{thm:ntkf:radialMoments}}
 On a real inner product space $E$ of dimension $k$, $\gamma_E$ has Lebesgue density $x\mapsto(2\pi)^{-k/2}e^{-\|x\|^2/2}$.
@@ -275,7 +275,10 @@ On a real inner product space $E$ of dimension $k$, $\gamma_E$ has Lebesgue dens
 
 \begin{proof}
   \leanok
-Both sides are finite measures, so it suffices to compare characteristic functions. That of $\gamma_E$ is $t\mapsto e^{-\|t\|^2/2}$.
+This is a theorem of Tau Ceti. On $\mathbb R^k$ the density of a product of standard normal laws is the product of the
+densities, and an orthonormal basis of $E$ gives an isometry with $\mathbb R^k$ that preserves the volume and the norm.
+
+A second proof compares characteristic functions, since both sides are finite measures. That of $\gamma_E$ is $t\mapsto e^{-\|t\|^2/2}$.
 That of the density measure is the Gaussian Fourier integral
 $\int e^{i\langle t,x\rangle}(2\pi)^{-k/2}e^{-\|x\|^2/2}\,dx=e^{-\|t\|^2/2}$, a case of Mathlib's
 \texttt{integral\_cexp\_neg\_mul\_sq\_norm\_add} with $b=1/2$.

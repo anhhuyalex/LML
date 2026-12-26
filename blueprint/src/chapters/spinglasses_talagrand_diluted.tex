@@ -5789,14 +5789,13 @@ Let $\theta_t$ be concave on $\mathbb R^p$ (for all $t$), $w>0$, $f_1,\dots,f_n:
 \end{remark}
 
 \begin{theorem}[Model-free: the Efron--Stein inequality for independent coordinates]\label{thm:sg-tal:convex-efron-stein}
-  \lean{ProbabilityTheory.Indep.condExp_sup_eq,
-    MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq,
-    MeasureTheory.integral_sq_sub_integral_le_sum_pi}
+  \lean{TauCeti.Probability.variance_pi_le_sum_integral_variance,
+    MeasureTheory.integral_sq_sub_integral_le_sum_of_update_eq}
   \leanok
 \litsource{The Efron--Stein inequality, a classical fact; the original papers were not available. Its use
 follows the martingale differences $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi$ in Talagrand, Volume~I,
 Section~6.7, around (6.187)--(6.188)}
-Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi\in L^2(\bigotimes_i\mu_i)$, and for each $i$ let $\psi_i\in L^2$ be a function that does not depend on the coordinate $\omega_i$ (it is measurable for the $\sigma$-algebra of the other coordinates). Then
+Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi\in L^2(\bigotimes_i\mu_i)$, and for each $i$ let $\psi_i\in L^2$ be a function that does not depend on the coordinate $\omega_i$. Then
 \[
   \operatorname{Var}\varphi\le\sum_{i\in\iota}\mathrm E(\varphi-\psi_i)^2 .
 \]
@@ -5804,14 +5803,26 @@ Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi
 
 \begin{proof}
   \leanok
-\emph{Step 1 (martingale form).} Order the coordinates and let $\mathcal F_m$ be the $\sigma$-algebra of the first $m$ ones, $\mathcal F_0=\bot$. By Pythagoras for nested conditional expectations, $\operatorname{Var}\varphi=\sum_{m<n}\mathrm E(\mathrm E_{m+1}\varphi-\mathrm E_m\varphi)^2$ (telescoping $\mathrm E[\mathrm E_m\varphi^2]$).
-\emph{Step 2 (independent coordinate).} If $\psi$ is measurable for a $\sigma$-algebra $H$ independent of $\sigma(\omega_{m})$ and $\mathcal F_m\le H$, then $\mathrm E[\psi\mid\mathcal F_m\vee\sigma(\omega_m)]=\mathrm E[\psi\mid\mathcal F_m]$: check the defining identity on the $\pi$-system $\{c\cap b\}$ with $c\in\sigma(\omega_m)$, $b\in\mathcal F_m$, where $\int_{c\cap b}f=\mu(c)\int_bf$ by independence.
-\emph{Step 3.} With $\psi=\psi_{e(m)}$ the difference $\mathrm E_{m+1}\psi-\mathrm E_m\psi$ vanishes, so $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi=\mathrm E_{m+1}g-\mathrm E_mg$ with $g=\varphi-\psi$, and again by Pythagoras $\mathrm E(\mathrm E_{m+1}g-\mathrm E_mg)^2\le\mathrm E(\mathrm E_{m+1}g)^2\le\mathrm Eg^2$.
+The Efron--Stein inequality of the Tau Ceti library states that $\operatorname{Var}\varphi$ is at most the sum over $i$ of the mean of $\operatorname{Var}_i\varphi$, the variance in the coordinate $\omega_i$ with the other coordinates fixed. (Its proof is an induction on the number of coordinates: the variance on a product of two spaces is the mean of the variance in one coordinate plus the variance of the mean over it.) With the other coordinates fixed, $\psi_i$ is a constant, and a variance is at most the mean square distance to any constant, so $\operatorname{Var}_i\varphi\le\mathrm E_i(\varphi-\psi_i)^2$. Integrate over the other coordinates and use Fubini's theorem.
+\end{proof}
+
+\begin{theorem}[Model-free: the Efron--Stein inequality for a filtration]\label{thm:sg-tal:convex-efron-stein-martingale}
+  \lean{MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq}
+  \leanok
+\litsource{The martingale differences $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi$ are those of Talagrand,
+Volume~I, Section~6.7, around (6.187)--(6.188)}
+Let $\mathcal F_0\subseteq\mathcal F_1\subseteq\dots$ be $\sigma$-algebras on a probability space, with $\mathcal F_0$ trivial, and let $\varphi\in L^2$ be $\mathcal F_n$-measurable. For $m<n$ let $\psi_m\in L^2$ satisfy $\mathrm E[\psi_m\mid\mathcal F_{m+1}]=\mathrm E[\psi_m\mid\mathcal F_m]$. Then $\operatorname{Var}\varphi\le\sum_{m<n}\mathrm E(\varphi-\psi_m)^2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+\emph{Step 1.} Write $\mathrm E_m$ for the conditional expectation given $\mathcal F_m$. By Pythagoras for nested conditional expectations, $\operatorname{Var}\varphi=\sum_{m<n}\mathrm E(\mathrm E_{m+1}\varphi-\mathrm E_m\varphi)^2$ (telescoping $\mathrm E[(\mathrm E_m\varphi)^2]$).
+\emph{Step 2.} The difference $\mathrm E_{m+1}\psi_m-\mathrm E_m\psi_m$ vanishes, so $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi=\mathrm E_{m+1}g-\mathrm E_mg$ with $g=\varphi-\psi_m$, and again by Pythagoras $\mathrm E(\mathrm E_{m+1}g-\mathrm E_mg)^2\le\mathrm E(\mathrm E_{m+1}g)^2\le\mathrm Eg^2$.
 \end{proof}
 
 \begin{remark}[Comparison with the book: the martingale step of Lemma 6.7.7 and (6.188)]\label{rem:sg-tal:convex-comparison-efron-stein}
 (1) The book decomposes $\mathrm E(\varphi-\mathrm E\varphi)^2=\sum_{m<N}\mathrm E(\mathrm E_{m+1}\varphi-\mathrm E_m\varphi)^2$ along the independent site variables $H'_j$ (source lines 15357--15361) and bounds each term by $4\,\mathrm E(\varphi-\varphi^\sim)^2$ with $\varphi^\sim$ not depending on $H'_{m+1}$ (source lines 15383--15388).
-(2) Lean proves the Efron--Stein inequality with constant $1$ instead of $4$, for arbitrary independent coordinates (here the clauses of the diluted model, so no grouping of the clauses by their last site $j$ is needed) and for any family $\psi_i$ not depending on the coordinate $i$; no boundedness is assumed, only square integrability. The constant $4$ in the book arises from the inequality $(a-b)^2\le2a^2+2b^2$ applied to $\mathrm E_{m+1}(\varphi-\varphi^\sim)-\mathrm E_m(\varphi-\varphi^\sim)$, which is unnecessary since the conditional expectation difference is an orthogonal projection of $\varphi-\varphi^\sim$.
+(2) Lean proves the Efron--Stein inequality with constant $1$ instead of $4$, for arbitrary independent coordinates (here the clauses of the diluted model, so no grouping of the clauses by their last site $j$ is needed) and for any family $\psi_i$ not depending on the coordinate $i$; no boundedness is assumed, only square integrability. The constant $4$ in the book arises from the inequality $(a-b)^2\le2a^2+2b^2$ applied to $\mathrm E_{m+1}(\varphi-\varphi^\sim)-\mathrm E_m(\varphi-\varphi^\sim)$, which is unnecessary since the conditional expectation difference is an orthogonal projection of $\varphi-\varphi^\sim$. The book's route is Theorem~\ref{thm:sg-tal:convex-efron-stein-martingale}: for independent coordinates let $\mathcal F_m$ be generated by the first $m$ of them. If $\psi_m$ does not depend on the coordinate $m+1$, its conditional expectations given $\mathcal F_{m+1}$ and $\mathcal F_m$ agree.
 (3) Not yet formalized: the use of this inequality for $\varphi(\lambda)=N^{-1}\log\int\exp(\cdots+\lambda NR)$ in (6.188)--(6.191), i.e.\ the remaining half of Lemma~6.7.7.
 \end{remark}
 

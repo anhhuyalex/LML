@@ -223,15 +223,13 @@ theorem integral_sq_log_sum_exp_sub_le (hg : ∀ a s, Measurable (g a s))
     simp only [funext hφ]
     exact memLp_two_log_sum_exp fun s =>
       (memLp_const _).add (memLp_finsetSum _ fun a _ => hL2 a s)
-  refine ⟨hφ2, (integral_sq_sub_integral_le_sum_pi μ hφ2
-    (ψ := fun a x => Real.log (∑ s, Real.exp (u a x s))) (fun a => ?_) fun a =>
-      memLp_two_log_sum_exp fun s =>
-        (memLp_const _).add (memLp_finsetSum _ fun b _ => hL2 b s)).trans
-          (sum_le_sum fun a _ => ?_)⟩
-  · refine (Real.measurable_log.comp (Finset.measurable_fun_sum _ fun s _ =>
-      Real.measurable_exp.comp (measurable_const.add (Finset.measurable_fun_sum _ fun b hb =>
-        (hg b s).comp ?_)))).stronglyMeasurable
-    exact measurable_iff_comap_le.2 (le_iSup₂_of_le b (ne_of_mem_erase hb) le_rfl)
+  refine ⟨hφ2, (integral_sq_sub_integral_le_sum_of_update_eq μ hφ2
+    (ψ := fun a x => Real.log (∑ s, Real.exp (u a x s))) (fun a => memLp_two_log_sum_exp fun s =>
+      (memLp_const _).add (memLp_finsetSum _ fun b _ => hL2 b s)) fun a x t => ?_).trans
+        (sum_le_sum fun a _ => ?_)⟩
+  · have h1 s : u a (Function.update x a t) s = u a x s := congrArg (h s + ·) <|
+      sum_congr rfl fun b hb => by rw [Function.update_of_ne (ne_of_mem_erase hb)]
+    simp only [h1]
   obtain ⟨hint, hle⟩ := integrable_and_integral_sum_gibbsWeight_erase_mul_le (μ := μ) hg h a
     (fun s t => (Real.exp_pos |g a s t|).le) (hgi a) (hC a)
   refine (integral_mono_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint

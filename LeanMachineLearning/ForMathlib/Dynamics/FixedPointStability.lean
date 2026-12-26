@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.SpecificLimits.Basic
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 
 /-!
 # Linear stability of fixed points of discrete dynamical systems
@@ -54,22 +55,14 @@ theorem eventually_tendsto_iterate (hf : HasFDerivWithinAt f f' s x) (hs : Set.M
         norm_add_le_of_le hy (f'.le_opNorm _)
       _ = c * ‖y - x‖ := by ring
   obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1 hstep
+  have hcontr : ∀ y ∈ ball x δ ∩ s, dist (f y) x ≤ c * dist y x := fun y hy => by
+    rw [dist_eq_norm, dist_eq_norm]
+    exact hball hy
+  have hmaps : Set.MapsTo f (ball x δ ∩ s) (ball x δ ∩ s) := fun y hy =>
+    ⟨(hcontr y hy).trans_lt ((mul_le_of_le_one_left dist_nonneg hc1.le).trans_lt hy.1), hs hy.2⟩
   filter_upwards [inter_mem (nhdsWithin_le_nhds (ball_mem_nhds x hδ)) self_mem_nhdsWithin]
     with y hy
-  have hiter (n : ℕ) : f^[n] y ∈ s ∧ ‖f^[n] y - x‖ ≤ c ^ n * ‖y - x‖ := by
-    induction n with
-    | zero => simpa using hy.2
-    | succ n ih =>
-      have hmem : f^[n] y ∈ ball x δ := by
-        have h0 := mem_ball_iff_norm.1 hy.1
-        exact mem_ball_iff_norm.2 ((ih.2.trans (mul_le_of_le_one_left (norm_nonneg _)
-          (pow_le_one₀ hc0 hc1.le))).trans_lt h0)
-      rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
-      exact ⟨hs ih.1, (hball ⟨hmem, ih.1⟩).trans (mul_le_mul_of_nonneg_left ih.2 hc0)⟩
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const ‖y - x‖
-  rw [zero_mul] at hlim
-  exact tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero (fun _ => norm_nonneg _) (fun n => (hiter n).2) hlim)
+  exact hmaps.tendsto_iterate_of_dist_le_mul hc0 hc1 hcontr hy
 
 /-- Near the fixed point, one step of `f` preserves the region where the component in the range of
 `π` dominates, and multiplies that component by at least `d`. -/

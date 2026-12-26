@@ -359,6 +359,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
 public import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
 public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.Flow
@@ -1510,7 +1511,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Log
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment

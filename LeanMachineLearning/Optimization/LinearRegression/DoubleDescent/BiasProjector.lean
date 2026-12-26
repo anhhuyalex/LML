@@ -157,6 +157,24 @@ private lemma resid_dev_smul (c t a : ℝ) (ha : a ≠ 0) (S : Fin n₀ → Fin 
     mul_lt_mul_iff_right₀ (by positivity)]
 
 
+/-- The probability of the deviation event is the same for all nonzero vectors: rescale and use
+`measure_resid_dev_eq`. -/
+private lemma measure_resid_dev_eq_of_ne_zero (c t : ℝ) {g θ : Fin n₀ → ℝ} (hg : g ⬝ᵥ g ≠ 0)
+    (hθ : θ ⬝ᵥ θ ≠ 0) :
+    (Measure.pi fun _ : Fin n₀ => Measure.pi fun _ : Fin n => gaussianReal 0 1)
+        {S | t * (g ⬝ᵥ g) < |resid(S, g) - c * (g ⬝ᵥ g)|} =
+      (Measure.pi fun _ : Fin n₀ => Measure.pi fun _ : Fin n => gaussianReal 0 1)
+        {S | t * (θ ⬝ᵥ θ) < |resid(S, θ) - c * (θ ⬝ᵥ θ)|} := by
+  have hpos {x : Fin n₀ → ℝ} (hx : x ⬝ᵥ x ≠ 0) : 0 < x ⬝ᵥ x :=
+    lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg (x i)) hx.symm
+  have hd := div_pos (hpos hθ) (hpos hg)
+  set a : ℝ := √((θ ⬝ᵥ θ) / (g ⬝ᵥ g)) with ha
+  have hay : (a • g) ⬝ᵥ (a • g) = θ ⬝ᵥ θ := by
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul]
+    rw [← mul_assoc, ha, Real.mul_self_sqrt hd.le, div_mul_cancel₀ _ hg]
+  simp only [← resid_dev_smul c t a (Real.sqrt_pos.2 hd).ne' _ g]
+  exact measure_resid_dev_eq c t hay
+
 /-- For a full-column-rank `S`, the deviation event for a single vector `g` forces `‖P_S g‖²` or
 `‖g‖²` to deviate from its mean `n`, resp. `n₀`, by the relative amount `ε`. -/
 private lemma resid_dev_subset {S : Fin n₀ → Fin n → ℝ} (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ}
@@ -211,52 +229,19 @@ theorem measure_resid_deviation_le (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ} (h
   set G := Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hG
   set c : ℝ := 1 - (n : ℝ) / n₀ with hc
   have hn₀ : 0 < n₀ := lt_of_lt_of_le hn hnn
-  by_cases hθ : θ = 0
-  · subst hθ
-    have : {S : Fin n₀ → Fin n → ℝ | 4 * ε * ((0 : Fin n₀ → ℝ) ⬝ᵥ 0) <
-        |resid(S, (0 : Fin n₀ → ℝ)) - c * ((0 : Fin n₀ → ℝ) ⬝ᵥ 0)|} = ∅ := by
-      ext S; simp
-    rw [this, measure_empty]; exact bot_le
-  have hθpos : 0 < θ ⬝ᵥ θ := lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg (θ i))
-    (fun h => hθ (dotProduct_self_eq_zero.mp h.symm))
+  rcases eq_or_ne θ 0 with rfl | hθ
+  · simp
   have hD : MeasurableSet {z : (Fin n₀ → Fin n → ℝ) × (Fin n₀ → ℝ) |
       4 * ε * (z.2 ⬝ᵥ z.2) < |resid(z.1, z.2) - c * (z.2 ⬝ᵥ z.2)|} :=
     measurableSet_lt (by fun_prop) (continuous_abs.measurable.comp
       (measurable_resid.sub
         (measurable_const.mul (Measurable.dotProduct measurable_snd measurable_snd))))
-  -- a Gaussian vector is a.e. nonzero
-  have hg0 : ∀ᵐ g ∂G, g ≠ 0 := by
-    have hbot : (⊥ : Submodule ℝ (Fin n₀ → ℝ)) ≠ ⊤ := by
-      intro h
-      have : Nontrivial (Fin n₀ → ℝ) := by
-        have : NeZero n₀ := ⟨hn₀.ne'⟩
-        infer_instance
-      obtain ⟨x, hx⟩ := exists_ne (0 : Fin n₀ → ℝ)
-      have : x ∈ (⊥ : Submodule ℝ (Fin n₀ → ℝ)) := h ▸ Submodule.mem_top
-      exact hx (Submodule.mem_bot ℝ |>.mp this)
-    have := pi_gaussianReal_submodule_eq_zero (⊥ : Submodule ℝ (Fin n₀ → ℝ)) hbot
-    rw [ae_iff]
-    have hset : {g : Fin n₀ → ℝ | ¬ g ≠ 0} =
-        ((⊥ : Submodule ℝ (Fin n₀ → ℝ)) : Set (Fin n₀ → ℝ)) := by
-      ext g; simp
-    rw [hset]
-    exact this
-  -- the failure probability is the same for every nonzero vector
+  -- a Gaussian vector is almost surely nonzero, so the failure probability is the same for it
   have hconst : ∀ᵐ g ∂G, μ {S | 4 * ε * (g ⬝ᵥ g) < |resid(S, g) - c * (g ⬝ᵥ g)|} =
       μ {S | 4 * ε * (θ ⬝ᵥ θ) < |resid(S, θ) - c * (θ ⬝ᵥ θ)|} := by
-    filter_upwards [hg0] with g hg
-    have hgpos : 0 < g ⬝ᵥ g := lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg (g i))
-      (fun h => hg (dotProduct_self_eq_zero.mp h.symm))
-    set a : ℝ := Real.sqrt ((θ ⬝ᵥ θ) / (g ⬝ᵥ g)) with ha
-    have ha0 : a ≠ 0 := (Real.sqrt_pos.mpr (div_pos hθpos hgpos)).ne'
-    have hay : (a • g) ⬝ᵥ (a • g) = θ ⬝ᵥ θ := by
-      rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, ← sq, ha,
-        Real.sq_sqrt (div_pos hθpos hgpos).le, div_mul_cancel₀ _ hgpos.ne']
-    have h1 : {S : Fin n₀ → Fin n → ℝ | 4 * ε * (g ⬝ᵥ g) < |resid(S, g) - c * (g ⬝ᵥ g)|} =
-        {S | 4 * ε * ((a • g) ⬝ᵥ (a • g)) < |resid(S, a • g) - c * ((a • g) ⬝ᵥ (a • g))|} := by
-      ext S; exact (resid_dev_smul c (4 * ε) a ha0 S g).symm
-    rw [h1]
-    exact measure_resid_dev_eq c (4 * ε) hay
+    have : Nonempty (Fin n₀) := ⟨⟨0, hn₀⟩⟩
+    filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal one_ne_zero] with g hg
+    exact measure_resid_dev_eq_of_ne_zero c (4 * ε) hg (mt dotProduct_self_eq_zero.1 hθ)
   -- Fubini: average over an independent Gaussian vector
   have hfub : μ {S | 4 * ε * (θ ⬝ᵥ θ) < |resid(S, θ) - c * (θ ⬝ᵥ θ)|} =
       (μ.prod G) {z : (Fin n₀ → Fin n → ℝ) × (Fin n₀ → ℝ) |

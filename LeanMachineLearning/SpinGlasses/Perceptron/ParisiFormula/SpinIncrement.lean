@@ -324,7 +324,6 @@ theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, Co
               ((fun a => deriv (f (τ a)) (b z x.1 a)) ⬝ᵥ t)))
                 ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P| ≤
                   A * (Fintype.card R * (4 * (C * e))) := by
-  have hf0 (θ : Θ) := (hf θ).continuous
   have hf1 (θ : Θ) : Continuous (deriv (f θ)) := (hf θ).continuous_deriv (by norm_num)
   have hf2 (θ : Θ) := (contDiff_succ_iff_deriv (n := 2).1 (hf θ)).2.2.continuous_deriv (by norm_num)
   obtain ⟨B, D₁, D, hB, hD₁, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
@@ -347,14 +346,14 @@ theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, Co
   -- the two energies of the new spin are integrable
   have hfi (a : Fin M) {u : Ω × (Fin M → ℝ) → ℝ} (hu : Measurable u) :
       Integrable (fun p => f (τ a) (u p)) (P.prod γ) :=
-    .of_bound ((hf0 _).measurable.comp hu).aestronglyMeasurable B (ae_of_all _ fun _ => hB _ _)
+    .of_bound ((hf _).continuous.measurable.comp hu).aestronglyMeasurable B
+      (ae_of_all _ fun _ => hB _ _)
   have hEA (x : S × ℤˣ) : Integrable (fun p : Ω × (Fin M → ℝ) => H p.1 x.1 + ∑ a, (f (τ a)
       (Real.cos (Real.arctan (√(N : ℝ))⁻¹) * b p.1 x.1 a +
         Real.sin (Real.arctan (√(N : ℝ))⁻¹) * (((x.2 : ℤ) : ℝ) * p.2 a)) -
-          f (τ a) (b p.1 x.1 a))) (P.prod γ) := by
-    have hbx := hbm x.1
-    exact .add ((hHi x.1).comp_fst γ) (integrable_finsetSum _ fun a _ =>
-      (hfi a (by fun_prop)).sub (hfi a (by fun_prop)))
+          f (τ a) (b p.1 x.1 a))) (P.prod γ) :=
+    .add ((hHi x.1).comp_fst γ) (integrable_finsetSum _ fun a _ =>
+      (hfi a (by have := hbm x.1; fun_prop)).sub (hfi a (by have := hbm x.1; fun_prop)))
   have hEB (x : S × ℤˣ) : Integrable (fun p : Ω × (Fin M → ℝ) => H p.1 x.1 + ((x.2 : ℤ) : ℝ) *
       ((√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b p.1 x.1 a)) ⬝ᵥ p.2))) (P.prod γ) :=
     .add ((hHi x.1).comp_fst γ) (((integrable_dotProduct_prod_pi_gaussianReal

@@ -21,6 +21,10 @@ into convergence of the risk.
 The statements hold for statistics valued in a seminormed module over a seminormed ring with
 bounded scalar action (`measureReal_norm_sub_ge_le`, `measure_add_smul_deviation_le`,
 `tendsto_measure_add_smul_deviation`). Real statistics use `Real.norm_eq_abs` and `smul_eq_mul`.
+
+A statistic which lies between two convergent bounds with probability tending to one converges in
+probability up to the distance of the limits of the bounds
+(`tendsto_measure_abs_sub_ge_of_sandwich`).
 -/
 
 @[expose] public section
@@ -87,6 +91,28 @@ theorem tendsto_measure_add_smul_deviation {ι : Type*} {l : Filter ι} {α : ι
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
   have h := measure_add_smul_deviation_le (μ k) (A k) (B k) σ a₀ b₀ ε
   simpa only [hR] using h
+
+/-- **From a two-sided bound to convergence in probability.** Let the statistic `R k` lie between
+`lo k` and `hi k` except on an event of measure at most `b k → 0`. If `lo k` and `hi k` converge to
+limits in `(L - ε, L + ε)`, the measure of the event that `R k` differs from `L` by at least `ε`
+tends to `0`. The spaces may change with `k`. -/
+theorem tendsto_measure_abs_sub_ge_of_sandwich {ι β : Type*} {l : Filter ι} [AddCommGroup β]
+    [LinearOrder β] [IsOrderedAddMonoid β] [TopologicalSpace β] [OrderTopology β] {α : ι → Type*}
+    [∀ k, MeasurableSpace (α k)] (μ : ∀ k, Measure (α k)) {R : ∀ k, α k → β} {lo hi : ι → β}
+    {b : ι → ENNReal} {L ε lo' hi' : β} (hlo : Tendsto lo l (𝓝 lo'))
+    (hhi : Tendsto hi l (𝓝 hi')) (h₁ : L - ε < lo') (h₂ : hi' < L + ε) (hb : Tendsto b l (𝓝 0))
+    (h : ∀ᶠ k in l, μ k {x | ¬ (lo k ≤ R k x ∧ R k x ≤ hi k)} ≤ b k) :
+    Tendsto (fun k => μ k {x | ε ≤ |R k x - L|}) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+    (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [h, hlo.eventually (lt_mem_nhds h₁), hhi.eventually (gt_mem_nhds h₂)]
+    with k hk h1 h2
+  refine (measure_mono fun x hx => ?_).trans hk
+  simp only [Set.mem_ofPred_eq] at hx ⊢
+  intro hR
+  exact hx.not_gt (abs_sub_lt_iff.2
+    ⟨sub_lt_iff_lt_add'.2 (hR.2.trans_lt h2), sub_lt_comm.1 (h1.trans_le hR.1)⟩)
+
 
 section SymmDiffTails
 

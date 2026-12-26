@@ -76,13 +76,6 @@ theorem integrable_of_integrable_id_mul {μ : Measure ℝ} [IsLocallyFiniteMeasu
     hF.continuousOn
   exact integrable_of_integrable_id_smul hF.aestronglyMeasurable hC h
 
-/-- The derivative of the centered Gaussian density: `p'(x) = -(x / v) p(x)`. This is the case
-`μ = 0` of `TauCeti.Probability.hasDerivAt_gaussianPDFReal`, which does not need `v ≠ 0`. -/
-theorem hasDerivAt_gaussianPDFReal_zero {v : ℝ≥0} :
-    v ≠ 0 → ∀ x : ℝ, HasDerivAt (gaussianPDFReal 0 v) (-(x / v) * gaussianPDFReal 0 v x) x := by
-  intro _ x
-  simpa only [sub_zero, neg_div] using TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x
-
 /-- **Stein's lemma for vector-valued functions:** for `g ~ 𝒩(0, v)` and `F` with values in a
 real normed space, differentiable with `g • F(g)` and `F'(g)` integrable,
 `𝔼[g • F(g)] = v • 𝔼[F'(g)]`.  The case `v = 0` is trivial, and for `v ≠ 0` it is integration by
