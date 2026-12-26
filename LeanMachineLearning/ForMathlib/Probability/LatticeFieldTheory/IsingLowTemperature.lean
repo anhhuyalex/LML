@@ -22,6 +22,7 @@ condition changes the pressure by a surface term only.
 
 ## Main results
 
+* `Ising.sum_minus_le_div_four`: under plus boundary condition, `P(σ_x = -1) ≤ 1/4`.
 * `Ising.log_partition_sub_ge`: the finite-volume bound, with its surface error.
 * `Ising.exists_spontaneous_magnetization_ge_half`: `m ≥ 1/2` in every dimension `d ≥ 2`.
 
@@ -72,18 +73,26 @@ private lemma mem_plus {σ : Λ → ℤˣ} : σ ∈ Ω⁺ ↔ ∀ b ∈ 𝔅, σ
   · rw [piecewise_eq_of_notMem _ _ _ h]
     exact iff_of_true (Finset.mem_univ _) fun h' ↦ absurd h' h
 
-/-- With plus boundary condition at low temperature, every spin has mean at least `1/2`. -/
-private lemma half_le_sum_spin (hn : 0 < n) (hd : 2 ≤ d) {β : ℝ}
+/-- **Peierls.** With plus boundary condition at low temperature, each spin is `-1` with
+probability at most `1/4`. -/
+theorem sum_minus_le_div_four (hn : 0 < n) (hd : 2 ≤ d) {β : ℝ}
     (hβ : 64 * (d : ℝ) ^ 2 * exp (-(2 * β)) ≤ 1 / 8) (x : Λ) :
-    (∑ σ ∈ Ω⁺, exp (-(2 * β) * N[σ])) / 2 ≤
-      ∑ σ ∈ Ω⁺, ((σ x : ℤ) : ℝ) * exp (-(2 * β) * N[σ]) := by
+    ∑ σ ∈ Ω⁺ with σ x = -1, exp (-(2 * β) * N[σ]) ≤
+      1 / 4 * ∑ σ ∈ Ω⁺, exp (-(2 * β) * N[σ]) := by
   classical
   have h0 : (0 : Fin d → ℤ) ∈ Λ := Fintype.mem_piFinset.2 fun _ ↦ by simpa using hn
   have hne : (𝔅).Nonempty :=
     ⟨⟨0, h0⟩, mem_filter.2 ⟨mem_univ _, ⟨0, by omega⟩, .inl rfl⟩⟩
   have hP := (𝔾).sum_minus_le_sum_contour_mul 𝔅 (preconnected_box hn)
     (preconnected_boxBoundary hn hd) hne β x
-  have hC := sum_contour_exp_le hn hd hβ x
+  exact hP.trans (mul_le_mul_of_nonneg_right (sum_contour_exp_le hn hd hβ x)
+    (sum_nonneg fun _ _ ↦ (exp_pos _).le))
+
+/-- With plus boundary condition at low temperature, every spin has mean at least `1/2`. -/
+private lemma half_le_sum_spin (hn : 0 < n) (hd : 2 ≤ d) {β : ℝ}
+    (hβ : 64 * (d : ℝ) ^ 2 * exp (-(2 * β)) ≤ 1 / 8) (x : Λ) :
+    (∑ σ ∈ Ω⁺, exp (-(2 * β) * N[σ])) / 2 ≤
+      ∑ σ ∈ Ω⁺, ((σ x : ℤ) : ℝ) * exp (-(2 * β) * N[σ]) := by
   have hsplit : ∑ σ ∈ Ω⁺, ((σ x : ℤ) : ℝ) * exp (-(2 * β) * N[σ]) =
       ∑ σ ∈ Ω⁺, exp (-(2 * β) * N[σ]) -
         2 * ∑ σ ∈ Ω⁺ with σ x = -1, exp (-(2 * β) * N[σ]) := by
@@ -94,8 +103,7 @@ private lemma half_le_sum_spin (hn : 0 < n) (hd : 2 ≤ d) {β : ℝ}
       simp
     · rw [h, ite_eq_left rfl, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
       ring
-  have hZ : 0 ≤ ∑ σ ∈ Ω⁺, exp (-(2 * β) * N[σ]) := sum_nonneg fun _ _ ↦ (exp_pos _).le
-  have := hP.trans (mul_le_mul_of_nonneg_right hC hZ)
+  have := sum_minus_le_div_four hn hd hβ x
   rw [hsplit]
   linarith
 

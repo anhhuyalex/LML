@@ -14336,3 +14336,8 @@ TauCeti.preconnected_boxBoundary
 TauCeti.sum_contour_exp_le
 Ising.log_partition_sub_ge
 Ising.exists_spontaneous_magnetization_ge_half
+Ising.sum_minus_le_div_four
+TauCeti.gibbsDistribution_isingPotential_minus_le
+TauCeti.not_existsUnique_isIsingGibbs_of_le
+TauCeti.isingCriticalBeta_le_log
+TauCeti.isingCriticalBeta_lt_top

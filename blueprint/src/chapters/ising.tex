@@ -993,6 +993,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   only a surface term.
 \end{proof}
 
+\begin{theorem}[The Ising phase transition in dimension $d \ge 2$]
+  \label{thm:ising_critical_beta_finite}
+  \lean{Ising.sum_minus_le_div_four, TauCeti.gibbsDistribution_isingPotential_minus_le,
+    TauCeti.not_existsUnique_isIsingGibbs_of_le, TauCeti.isingCriticalBeta_le_log,
+    TauCeti.isingCriticalBeta_lt_top}
+  \leanok
+  \uses{thm:box_contour_sum, thm:peierls_finite_graph}
+  Let $\beta_c(d)$ be the supremum of the $\beta \ge 0$ at which the zero-field Ising model on
+  $\mathbb{Z}^d$ has a unique Gibbs measure (Tau Ceti's \texttt{isingCriticalBeta}, which Tau Ceti
+  shows to be positive). For $d \ge 2$, $\beta_c(d) \le \tfrac12 \log (512 d^2) < \infty$.
+  (Peierls; Dobrushin.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  In every finite volume with plus boundary condition $P(\sigma_0 = -1) \le 1/4$: on a large cube
+  this is Peierls's estimate, and the probability increases with the volume. Hence the plus state
+  and its image under the spin flip are different Gibbs measures.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

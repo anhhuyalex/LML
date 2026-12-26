@@ -217,6 +217,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   `Ising.exists_spontaneous_magnetization`.
 - [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
   (`IsingLowTemperature.lean`).
+- [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`
+  (`IsingCriticalBeta.lean`), positive by Tau Ceti.
+- [ ] Uniqueness at every `β < β_c` and `m(β) > 0` above it need monotonicity of the spontaneous
+  magnetization in `β` (LML's Griffiths inequality gives it in finite volume) and the
+  Lebowitz–Martin-Löf criterion. Tau Ceti records both as not proved.
+- [ ] Critical temperature: compare `½ log (512 d²)` with the sharp asymptotics; only finiteness
+  is claimed.
 - [ ] C18 extra: `m ≤ 1`.
 - [ ] The edge set `{e | ¬(Sym2.map f e).IsDiag}` is a local notation in three files
   (`EdgeBoundaryConnected`, `Peierls`, `BoxContours`); a shared `SimpleGraph.edgeBoundary` upstream
