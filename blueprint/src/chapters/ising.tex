@@ -1043,7 +1043,9 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:ising_uniqueness_criterion}
   \lean{TauCeti.existsUnique_isIsingGibbs_iff,
     TauCeti.existsUnique_isIsingGibbs_iff_integral_spin_eq_zero,
-    TauCeti.IsPlusState.integral_spin_mono, TauCeti.IsPlusState.integral_spin_nonneg}
+    TauCeti.IsPlusState.integral_spin_mono, TauCeti.IsPlusState.integral_spin_nonneg,
+    TauCeti.spin_eq_indicator_plusOn, TauCeti.integral_spin_eq_two_mul_sub_one,
+    TauCeti.IsPlusState.tendsto_integral_spin}
   \leanok
   \uses{lem:plus_boundary_graph}
   For $\beta \ge 0$ there is exactly one Gibbs measure if and only if the plus and minus states
@@ -1085,6 +1087,57 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Compare $g$ with a multiple of a function with second derivative $x^{-\alpha}$, by the mean value
   theorem for second differences.
+\end{proof}
+
+\begin{theorem}[Magnetization and the derivative of the pressure]
+  \label{thm:ising-pressure-derivative}
+  \lean{TauCeti.IsPlusState.mul_integral_spin_le_pressure_sub,
+    TauCeti.IsPlusState.hasDerivWithinAt_pressure_Ioi,
+    TauCeti.isingPressure_neg,
+    TauCeti.IsMinusState.hasDerivWithinAt_pressure_Iio,
+    TauCeti.differentiableAt_isingPressure_iff_existsUnique}
+  \leanok
+  Let $\beta\ge0$ and let $p(h)=\lim_\Lambda|\Lambda|^{-1}\log Z_\Lambda(h)$ be the free-boundary
+  pressure of the nearest-neighbour Ising model along a F{\o}lner family of volumes of $\Z^d$. Let
+  $m_\pm(h)$ be the expectation of $\sigma_0$ in the plus and minus states. Then
+  $m_+(h)(h'-h)\le p(h')-p(h)$ for all $h,h'$, the right derivative of $p$ at $h$ is $m_+(h)$, the
+  left derivative is $m_-(h)$, and $p$ is differentiable at $h$ if and only if there is exactly one
+  Gibbs measure (Lebowitz--Martin-L\"of; Friedli--Velenik, Proposition~3.29 and Theorem~3.34).
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:ising_uniqueness_criterion}
+  The free and plus boundary conditions have the same pressure. Jensen's inequality gives, with plus
+  boundary condition in $\Lambda$,
+  \begin{align*}
+    (h'-h)\sum_{x\in\Lambda}\langle\sigma_x\rangle^+_{\Lambda,h}
+      &\le\log Z^+_\Lambda(h')-\log Z^+_\Lambda(h)
+  \end{align*}
+  for all $h,h'$. For $h'\ge h$ use $\langle\sigma_x\rangle^+_{\Lambda,h}\ge m_+(h)$. For $h'<h$
+  use $\langle\sigma_x\rangle^+_{\Lambda,h}\le\langle\sigma_0\rangle^+_{B,h}$ when $x+B\subset\Lambda$
+  (monotonicity in the volume and translation covariance), divide by $|\Lambda|$, and let
+  $\Lambda\to\infty$ and then $B\to\Z^d$. The inequality makes $m_+$ nondecreasing, and $m_+$ is
+  right continuous as a decreasing limit of continuous functions. Spin flip gives the left
+  derivative, and the two derivatives agree exactly when $m_+=m_-$.
+\end{proof}
+
+\begin{theorem}[Uniqueness in a nonzero field]
+  \label{thm:ising-unique-field}
+  \lean{TauCeti.exists_isingPressure_and_differentiableAt_iff,
+    TauCeti.existsUnique_isIsingGibbs_of_ne_zero,
+    TauCeti.not_differentiableAt_isingPressure_of_criticalBeta_lt}
+  \leanok
+  For $\beta\ge0$ and $h\ne0$ the nearest-neighbour Ising model on $\Z^d$ has exactly one Gibbs
+  measure (Lebowitz--Martin-L\"of; Preston). The pressure along the cubes exists, and at $h=0$ it is
+  not differentiable when $\beta>\beta_c(d)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:ising-pressure-derivative, thm:ising_two_sides}
+  By the Lee--Yang theorem the pressure along the cubes is a convergent series away from $h=0$, and
+  the series can be differentiated term by term. Apply
+  Theorem~\ref{thm:ising-pressure-derivative}. Above $\beta_c(d)$ the plus state has positive
+  magnetization, so the Gibbs measure is not unique.
 \end{proof}
 
 \section{The phase transition of the square lattice}

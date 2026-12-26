@@ -259,6 +259,15 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [x] C16: analyticity on the unit disc and recovery (`PowerSeriesZero.lean`, `MomentSeries.lean`).
 - [ ] `eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one` is over `RCLike`; over a general
   complete field only accumulation at `0` is available (no connectedness).
+- [x] The plus-state magnetization is the right derivative of the pressure, and the Gibbs measure
+  is unique exactly where the pressure is differentiable (`IsingPressureDerivative.lean`).
+  Hence uniqueness for every `h ≠ 0` and a kink at `h = 0` above `β_c`
+  (`IsingUniquenessField.lean`). This also shows that the threshold of C65, defined by the right
+  derivative of the pressure, is Tau Ceti's `isingCriticalBeta` (to do: state it for the cubic
+  lattice with C65's definition).
+- [ ] Generalize the derivative theorem from `latticeGraph d` to amenable transitive graphs: it uses
+  translation covariance and a Følner family only. Kept on `ℤ^d`: Tau Ceti's plus state is defined
+  there.
 - [ ] C9: the root-average form.
 - [ ] C65, C67, C106, C110: critical temperature and specific heat.
 - [ ] C69, and Paper I (differential transcendence).

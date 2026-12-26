@@ -80,44 +80,48 @@ private lemma abs_integral_spin_gibbsDistribution_le {β₁ β₂ h₁ h₂ : �
   rw [abs_of_nonneg (add_nonneg hh (mul_nonneg hβ (Nat.cast_nonneg _)))]
   exact add_le_add hhh (mul_le_mul_of_nonneg_right hββ (Nat.cast_nonneg _))
 
-private lemma spin_zero_eq_indicator (ω : IsingConfig d) :
-    spin ω.val 0 = 2 * (plusOn {0}).indicator 1 ω - 1 := by
+/-- The spin at a site in terms of the indicator of the event that it is `+1`. -/
+theorem spin_eq_indicator_plusOn (ω : IsingConfig d) (i : Site d) :
+    spin ω.val i = 2 * (plusOn {i}).indicator 1 ω - 1 := by
   rw [spin_def]
-  by_cases h : ω ∈ plusOn ({0} : Finset (Site d))
-  · rw [Set.indicator_of_mem h, mem_plusOn.1 h 0 (mem_singleton_self _)]
+  by_cases h : ω ∈ plusOn ({i} : Finset (Site d))
+  · rw [Set.indicator_of_mem h, mem_plusOn.1 h i (mem_singleton_self _)]
     norm_num
-  · have h' : ω.val 0 = true := by
+  · have h' : ω.val i = true := by
       rw [mem_plusOn] at h
       simpa using h
     rw [Set.indicator_of_notMem h, h']
     norm_num
 
-private lemma integral_spin_zero_eq (μ : Measure (IsingConfig d)) [IsProbabilityMeasure μ] :
-    ∫ ω, spin ω.val 0 ∂μ = 2 * μ.real (plusOn {0}) - 1 := by
-  simp_rw [spin_zero_eq_indicator]
+/-- The expectation of the spin at a site is `2 P(σ_i = +1) - 1`. -/
+theorem integral_spin_eq_two_mul_sub_one (μ : Measure (IsingConfig d)) [IsProbabilityMeasure μ]
+    (i : Site d) : ∫ ω, spin ω.val i ∂μ = 2 * μ.real (plusOn {i}) - 1 := by
+  simp_rw [spin_eq_indicator_plusOn _ i]
   rw [integral_sub (((integrable_const _).indicator (measurableSet_plusOn _)).const_mul 2)
     (integrable_const _), integral_const_mul, integral_indicator_one (measurableSet_plusOn _),
     integral_const, probReal_univ, one_smul]
 
-/-- The magnetization of the plus state is the limit of the finite-volume magnetizations. -/
-private lemma IsPlusState.tendsto_integral_spin {μ : Measure (IsingConfig d)}
-    (hμ : IsPlusState d β h μ) {Δ : ℕ → Finset (Site d)} (hΔ : Tendsto Δ atTop atTop) :
-    Tendsto (fun n ↦ ∫ x, spin x 0 ∂(isingPotential d β h).gibbsDistribution (Δ n) ⊥) atTop
-      (𝓝 (∫ ω, spin ω.val 0 ∂μ)) := by
+/-- The finite-volume magnetizations with plus boundary condition converge to those of the plus
+state. -/
+theorem IsPlusState.tendsto_integral_spin {μ : Measure (IsingConfig d)}
+    (hμ : IsPlusState d β h μ) {Δ : ℕ → Finset (Site d)}
+    (hΔ : Tendsto Δ atTop atTop) (i : Site d) :
+    Tendsto (fun n ↦ ∫ x, spin x i ∂(isingPotential d β h).gibbsDistribution (Δ n) ⊥) atTop
+      (𝓝 (∫ ω, spin ω.val i ∂μ)) := by
   have := hμ.isProbabilityMeasure
-  have hA : plusOn ({0} : Finset (Site d)) =
-      Subtype.val ⁻¹' (cylinder (α := fun _ : Site d ↦ Bool) {0} {fun _ ↦ false}) := by
+  have hA : plusOn ({i} : Finset (Site d)) =
+      Subtype.val ⁻¹' (cylinder (α := fun _ : Site d ↦ Bool) {i} {fun _ ↦ false}) := by
     ext ω
     simp [mem_plusOn, funext_iff]
   have hlim := (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp ((isPlusState_def.1 hμ).2 Δ hΔ _
-    (cylinder_mem_measurableCylinders (α := fun _ : Site d ↦ Bool) {0} {fun _ ↦ false}
+    (cylinder_mem_measurableCylinders (α := fun _ : Site d ↦ Bool) {i} {fun _ ↦ false}
       (Set.toFinite _).measurableSet))
   rw [← hA] at hlim
-  rw [integral_spin_zero_eq]
+  rw [integral_spin_eq_two_mul_sub_one]
   refine ((hlim.const_mul 2).sub_const 1).congr fun n ↦ ?_
   have h1 := integral_isingKernel (β := β) (h := h) (Δ n) (plusConfig d)
-    (fun ω ↦ spin ω.val 0)
-  rw [plusConfig_val, integral_spin_zero_eq] at h1
+    (fun ω ↦ spin ω.val i)
+  rw [plusConfig_val, integral_spin_eq_two_mul_sub_one] at h1
   exact h1
 
 /-- **The magnetization of the plus state is nondecreasing in `β` and in the field.** -/
@@ -126,7 +130,8 @@ theorem IsPlusState.integral_spin_mono {β₁ β₂ h₁ h₂ : ℝ} (hβ : 0 �
     (hμ₁ : IsPlusState d β₁ h₁ μ₁) (hμ₂ : IsPlusState d β₂ h₂ μ₂) :
     ∫ ω, spin ω.val 0 ∂μ₁ ≤ ∫ ω, spin ω.val 0 ∂μ₂ := by
   obtain ⟨Δ, hΔ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
-  refine le_of_tendsto_of_tendsto (hμ₁.tendsto_integral_spin hΔ) (hμ₂.tendsto_integral_spin hΔ) ?_
+  refine le_of_tendsto_of_tendsto (hμ₁.tendsto_integral_spin hΔ 0)
+    (hμ₂.tendsto_integral_spin hΔ 0) ?_
   filter_upwards [hΔ.eventually_ge_atTop {0}] with n hn
   exact (le_abs_self _).trans
     (abs_integral_spin_gibbsDistribution_le hβ hββ hh hhh (singleton_subset_iff.1 hn))
@@ -136,7 +141,7 @@ theorem IsPlusState.integral_spin_nonneg (hβ : 0 ≤ β) (hh : 0 ≤ h)
     {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) :
     0 ≤ ∫ ω, spin ω.val 0 ∂μ := by
   obtain ⟨Δ, hΔ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
-  refine ge_of_tendsto (hμ.tendsto_integral_spin hΔ) ?_
+  refine ge_of_tendsto (hμ.tendsto_integral_spin hΔ 0) ?_
   filter_upwards [hΔ.eventually_ge_atTop {0}] with n hn
   exact (abs_nonneg _).trans (abs_integral_spin_gibbsDistribution_le hβ le_rfl hh le_rfl
     (singleton_subset_iff.1 hn))
@@ -252,7 +257,7 @@ theorem existsUnique_isIsingGibbs_iff_integral_spin_eq_zero (hβ : 0 ≤ β)
     congr 1
     ext ω
     simp [mem_plusOn, spinFlip_apply]
-  rw [existsUnique_isIsingGibbs_iff hβ hμ hm, hflip, integral_spin_zero_eq]
+  rw [existsUnique_isIsingGibbs_iff hβ hμ hm, hflip, integral_spin_eq_two_mul_sub_one]
   constructor <;> intro h <;> linarith
 
 /-- **Uniqueness below the critical temperature.** -/
