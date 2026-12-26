@@ -167,7 +167,8 @@ theorem measureReal_exists_feasible_configuration_le_exp {N M : ℕ} (hN : 0 < N
 
 /-- **No feasible configuration above the first-moment threshold** (the paragraph after (2.2)):
 if `M(N) / N → α > 1`, the probability that some spin satisfies all `M(N)` constraints tends to
-zero.  Each probability is taken under its own finite-dimensional disorder law. -/
+zero.  Each probability is taken under its own finite-dimensional disorder law.  This is the book's
+short first-moment proof; `HalfSpaceCapacity.lean` has the stronger bound `α > 0.8331`. -/
 theorem tendsto_measureReal_exists_feasible_configuration_zero {M : ℕ → ℕ} {α : ℝ} (hα : 1 < α)
     (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N => (Measure.pi fun _ : Fin (M N) =>

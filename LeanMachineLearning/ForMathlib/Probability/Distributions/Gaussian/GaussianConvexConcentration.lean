@@ -50,7 +50,7 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
   set γ := stdGaussian E with hγ
   have hCvol : volume C ≠ 0 := fun h0 => by
     have hac : γ ≪ volume := by
-      rw [hγ, stdGaussian_eq_withDensity]
+      rw [hγ, TauCeti.Probability.stdGaussian_eq_withDensity_norm]
       exact withDensity_absolutelyContinuous _ _
     rw [measureReal_def, hac h0] at hCpos
     simp at hCpos

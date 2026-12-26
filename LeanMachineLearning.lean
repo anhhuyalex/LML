@@ -1501,7 +1501,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Log
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment

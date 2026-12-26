@@ -126,9 +126,9 @@ private theorem integral_sq_sqrt_abs_pow_three_sub_le {H : (∀ i, Ω i) → ℝ
   have hF := memLp_two_sqrt_abs_pow_three hH3
   have hsm : Measurable fun ω => √|H ω| := (continuous_abs.measurable.comp hHm).sqrt
   have hFm : Measurable fun ω => √|H ω| ^ 3 := hsm.pow_const 3
-  refine (integral_sq_sub_integral_le_sum_pi μ hF (ψ := fun i ω => √|H (update ω i (c i))| ^ 3)
-    (fun i => (hFm.comp (measurable_update_const i (c i))).stronglyMeasurable)
-    fun i => memLp_two_sqrt_abs_pow_three (hR i)).trans ?_
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hF
+    (ψ := fun i ω => √|H (update ω i (c i))| ^ 3) (fun i => memLp_two_sqrt_abs_pow_three (hR i))
+    fun i ω t => by rw [update_idem]).trans ?_
   rw [show 8 * ((∑ i, ∫ t, D i t ^ 2 ∂μ i) * S) = ∑ i, 4 * ((∫ t, D i t ^ 2 ∂μ i) * (2 * S)) by
     rw [← Finset.mul_sum, ← Finset.sum_mul]; ring, Finset.mul_sum,
     ← Finset.sum_add_distrib]

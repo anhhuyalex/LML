@@ -209,7 +209,7 @@ theorem integral_pow_four_integral_localizedGibbs_le [Nonempty ι]
       (by gcongr)
   have h2 : ∫ ω, φ ω ^ 2 ∂Measure.pi (fun _ : ι => ν) ≤ V := by
     have h := integral_sq_sub_integral_le_sum_of_update_eq (fun _ : ι => ν) (φ := φ) (ψ := ψ)
-      .of_discrete (fun _ => .of_discrete) (fun _ => .of_discrete) hψi
+      .of_discrete (fun _ => .of_discrete) hψi
     simp only [φ, hmean, sub_zero] at h
     refine h.trans ((Finset.sum_le_sum fun i _ => h1 i).trans ?_)
     rwa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -220,7 +220,7 @@ theorem integral_pow_four_integral_localizedGibbs_le [Nonempty ι]
     rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul]
     linarith [h1 i]
   refine (integral_pow_four_le_of_update_eq (fun _ : ι => ν) (φ := φ) (ψ := ψ) .of_discrete
-    (fun _ => .of_discrete) (fun _ => .of_discrete) hψi).trans ?_
+    (fun _ => .of_discrete) hψi).trans ?_
   have h4 : (∫ ω, φ ω ^ 2 ∂Measure.pi (fun _ : ι => ν)) ^ 2 ≤ V ^ 2 :=
     pow_le_pow_left₀ (integral_nonneg fun ω => sq_nonneg _) h2 2
   have h5 : ∀ i, _ := fun i =>

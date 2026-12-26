@@ -76,7 +76,7 @@ Let $Q$ be an orthogonal projection matrix on $\mathbb R^p$, $A\in\mathbb R^{p\t
 \end{proof}
 
 \begin{lemma}[Elementary inequalities and identities]\label{lem:ntkcond:elementary}
-  \lean{NTK.dotProduct_sq_le_mul_self, NTK.sum_mul_transpose_le_frobSq, NTK.sum_prod_prod_mul,
+  \lean{Finset.sum_mul_sq_le_sq_mul_sq, NTK.sum_mul_transpose_le_frobSq, NTK.sum_prod_prod_mul,
         NTK.quadForm_mul_mul_transpose}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:sandwichVariance}}
@@ -281,7 +281,7 @@ In the deep NTK this yields $\hat\Sigma_n^{-1}\to(\Sigma^{\ell+1})^{-1}$ for the
 Throughout this section $W\in\mathbb R^{n\times p}$ has i.i.d.\ $\mathcal N(0,1)$ entries. This complements the Gaussian vector algebra of Section~\ref{sec:ntkdeep:gaussianAlgebra}.
 
 \begin{lemma}[Coordinate moments]\label{lem:ntkcond:coordMoments}
-  \lean{ProbabilityTheory.integral_gaussianInit_entry, ProbabilityTheory.integral_gaussianInit_entry_sq, ProbabilityTheory.memLp_entry,
+  \lean{ProbabilityTheory.integral_gaussianInit_entry, ProbabilityTheory.memLp_entry,
         ProbabilityTheory.integrable_entry_mul_entry, ProbabilityTheory.integral_gaussianInit_entry_mul_entry}
   \leanok
 \litsource{No source found for this form; standard, auxiliary for Lemma~\ref{lem:ntkcond:transposeMoments}}

@@ -67,20 +67,16 @@ theorem integral_add_mul_sq_gaussianReal (b c m : ℝ) (v : ℝ≥0) :
     (memLp_id_gaussianReal 1).integrable le_rfl
   have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal m v) :=
     (memLp_id_gaussianReal 2).integrable_sq
-  have hvar : ∫ z, z ^ 2 ∂(gaussianReal m v) = v + m ^ 2 := by
-    have h := variance_eq_sub (memLp_id_gaussianReal (μ := m) (v := v) 2)
-    rw [variance_id_gaussianReal] at h
-    simp only [id, Pi.pow_apply, integral_id_gaussianReal] at h
-    linarith
   have h1 : Integrable (fun z : ℝ => b ^ 2 + 2 * b * c * z) (gaussianReal m v) :=
     (integrable_const _).add (hz.const_mul _)
   have h2 : Integrable (fun z : ℝ => c ^ 2 * z ^ 2) (gaussianReal m v) := hz2.const_mul _
   have h3 : Integrable (fun z : ℝ => 2 * b * c * z) (gaussianReal m v) := hz.const_mul _
   have e : (fun z : ℝ => (b + c * z) ^ 2) = fun z => b ^ 2 + 2 * b * c * z + c ^ 2 * z ^ 2 := by
     funext z; ring
-  rw [e, integral_add h1 h2, integral_add (integrable_const _) h3, integral_const_mul,
-    integral_const_mul, integral_const, integral_id_gaussianReal, hvar]
-  simp only [probReal_univ, one_smul]
+  rw [e, integral_add h1 h2, integral_add (integrable_const _) h3,
+    integral_const_mul (2 * b * c)]
+  simp only [integral_const_mul, integral_const, integral_id_gaussianReal, probReal_univ, one_smul,
+    TauCeti.Probability.integral_sq_gaussianReal]
   ring
 
 section Inner

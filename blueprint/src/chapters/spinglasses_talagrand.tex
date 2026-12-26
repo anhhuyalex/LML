@@ -1221,7 +1221,6 @@ Every statement below is proved in Lean, but several proofs differ from Talagran
 
 \begin{lemma}[General replica derivative under Gaussian interpolation]\label{lem:sg-tal:replica-deriv}
   \lean{Real.abs_neg_sin_mul_add_cos_mul_le_sum,
-        ProbabilityTheory.hasDerivAt_integral_pi_count_tilted_path,
         ProbabilityTheory.hasDerivAt_integral_pi_count_tilted_path_moving,
         MeasureTheory.aemeasurable_gibbsWeight,
         MeasureTheory.aemeasurable_integral_pi_count_tilted,
@@ -11148,7 +11147,7 @@ Write $\mathcal Z(t)=\int e^{tX}d\mu$ and $\mathcal N(t)=\int Ye^{tX}d\mu$, so t
 \end{proof}
 
 \begin{lemma}[Tilted averages of vector-valued observables]\label{lem:sg-tal:vector-tilt}
-\lean{MeasureTheory.integral_tilted_eq_inv_smul, MeasureTheory.hasFDerivAt_integral_tilted_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_smul, MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_of_ae_envelope, MeasureTheory.hasDerivAt_integral_tilted_of_ae_integrable_moving, MeasureTheory.hasDerivAt_integral_exp_mul_smul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le, MeasureTheory.hasFDerivAt_log_integral_exp_of_dominated, MeasureTheory.norm_integral_smul_sub_smul_integral_le}
+\lean{MeasureTheory.integral_tilted_eq_inv_smul, MeasureTheory.hasFDerivAt_integral_tilted_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_smul, MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_of_ae_envelope, MeasureTheory.hasDerivAt_integral_tilted_of_ae_integrable_moving, MeasureTheory.hasDerivAt_integral_exp_mul_smul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le, MeasureTheory.hasFDerivAt_log_integral_exp_of_dominated, MeasureTheory.norm_integral_smul_sub_smul_integral_le}
 \leanok
 \litsource{Standard calculus for Gibbs averages; auxiliary for Talagrand, Volume~I, (1.363) and (1.377)}
 Let $V$ be a real normed space, $\mu\ne0$ a measure, $e_r$ energies with $\partial_re_r=e'_r$ for $r$ in a
@@ -11169,8 +11168,8 @@ $\mu_p=\mu.\mathrm{tilted}(E_p)$, then
 D\Bigl(\int F_p\,d\mu_p\Bigr)=\int(DF_p+DE_p\otimes F_p)\,d\mu_p
  -\Bigl(\int DE_p\,d\mu_p\Bigr)\otimes\int F_p\,d\mu_p .
 \]
-For a fixed unbounded observable $F$ the covariance formula holds if
-$(1+\|F\|)(1+|e'_r|)e^{e_r}\le b\in L^1(\mu)$. On a finite measure it suffices that $e_r\le A$,
+For unbounded observables the formula also holds if
+$(1+\|F_r\|)(1+|e'_r|)e^{e_r}\le b$ and $\|F'_r\|e^{e_r}\le b$ with $b\in L^1(\mu)$. On a finite measure it suffices that $e_r\le A$,
 $|e'_r|\le b\in L^1(\mu)$, $\|F_r\|\le C$ and $\|F'_r\|\le b_2\in L^1(\mu)$. For energies $E_p$ depending on a
 parameter $p$ in a normed space, with $\|e^{E_p}DE_p\|$ dominated near $p_0$,
 $D\bigl(\log\int e^{E_p}d\mu\bigr)(p_0)=\int DE_{p_0}\,d\mu_{p_0}$. Finally, for a finite measure, $|F|\le C$
@@ -11203,7 +11202,7 @@ No disorder-averaged differentiation or pressure limit is claimed here.
 \end{lemma}
 
 \begin{lemma}[Gaussian integration by parts for a Gibbs average with a linear Gaussian energy]\label{lem:sg-tal:gibbs-ibp-linear}
-\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_tilted_linear_path, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path}
+\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path}
 \leanok
 \uses{lem:sg-tal:bounded-tilt}
 \talsource{Eqs.~(1.376)--(1.377); the Gaussian integration by parts inside the proof of Proposition~1.12.4}

@@ -190,33 +190,6 @@ theorem hasDerivAt_integral_integral_tilted_smul_of_dominated
       (integrable_zero _ _ _) (ae_of_all _ fun _ => ae_of_all _ fun _ _ _ => by simp)
       (ae_of_all _ fun _ => ae_of_all _ fun a r _ => hasDerivAt_const r (F a)) houter
 
-/-- Differentiate an average over random exponential tilts. On a common open neighborhood,
-`|E r ω a| ≤ A ω` and `|E' r ω a| ≤ B ω * b a`. Integrability of `b` on the finite base and
-`exp (2 A) * B` on the finite environment justifies both differentiation steps. The derivative
-is the environment average of the covariance with the energy derivative. -/
-theorem hasDerivAt_integral_integral_tilted_of_dominated
-    {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
-    {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : IsOpen s) (ht : t ∈ s)
-    (hE : ∀ r ∈ s, Measurable fun p : Ω × α => E r p.1 p.2)
-    {A B : Ω → ℝ} {b : α → ℝ}
-    (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω)
-    (hb : Integrable b μ)
-    (hdb : ∀ r ∈ s, ∀ ω a, |E' r ω a| ≤ B ω * b a)
-    (houter : Integrable (fun ω => Real.exp (2 * A ω) * B ω) P)
-    (hd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => E q ω a) (E' r ω a) r)
-    {F : α → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ a, |F a| ≤ C) :
-    HasDerivAt (fun r => ∫ ω, ∫ a, F a ∂μ.tilted (E r ω) ∂P)
-      (∫ ω, (∫ a, F a * E' t ω a ∂μ.tilted (E t ω)) -
-        (∫ a, F a ∂μ.tilted (E t ω)) * (∫ a, E' t ω a ∂μ.tilted (E t ω)) ∂P) t := by
-  have h := hasDerivAt_integral_integral_tilted_smul_of_dominated (P := P) (μ := μ)
-    (hs.mem_nhds ht) hE
-    (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hEb r hr ω a) hb
-    (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hdb r hr ω a) houter
-    (ae_of_all _ fun ω => ae_of_all _ (hd ω)) hF.stronglyMeasurable (C := C)
-    (ae_of_all _ fun a => by simpa only [Real.norm_eq_abs] using hFb a)
-  simpa only [smul_eq_mul, mul_comm] using h
-
 /-- **Differentiating an environment average of a moving Gibbs average.** On a neighbourhood
 `s` of `t`, the energy satisfies `|E r ω a| ≤ A ω` and `|E' r ω a| ≤ B ω * b a`, the observable is
 bounded by `C`, and its parameter derivative satisfies `|F' r ω a| ≤ B ω * b₂ a`, with `b`, `b₂`
@@ -290,7 +263,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
     houter
   simpa only [← pi_tilted_eq_tilted_pi] using hres
 
-/-- Replica version of `hasDerivAt_integral_integral_tilted_of_dominated`: only single-replica
+/-- Replica version of `hasDerivAt_integral_integral_tilted_smul_of_dominated`: only single-replica
 envelopes are assumed. -/
 theorem hasDerivAt_integral_integral_pi_tilted_of_dominated
     {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R]
