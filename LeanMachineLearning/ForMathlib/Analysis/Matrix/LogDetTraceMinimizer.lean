@@ -37,6 +37,8 @@ this exponent concentrate at the solution.
 * `Matrix.trace_sub_log_det_lt_of_quadratic_eq`: the solution of `b L² - a L = C` is the unique
   minimizer.
 * `Matrix.tendsto_integral_tilted_trace_sub_log_det`: concentration at the minimizer.
+* `Matrix.integrable_exp_neg_trace_sub_log_det_smul`: integrability of observables of linear
+  growth in `tr M + tr M⁻¹`.
 * `Matrix.tendsto_integral_tilted_trace_sub_log_det_of_tendsto`: the same with converging
   parameters.
 
@@ -485,6 +487,40 @@ private lemma abs_trace_sub_log_det_sub_le {M : Matrix d d ℝ} (hM : M.PosDef)
       (b' - b) * M.trace + ((C' - C) * M⁻¹).trace - (a' - a) * log M.det by
     rw [Matrix.sub_mul, trace_sub]; ring, add_mul, add_mul]
   exact (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2)) h3)
+
+/-- **Observables of linear growth in `tr M + tr M⁻¹` are integrable** against the Boltzmann
+weight at twice the inverse temperature at which the weight is. -/
+theorem integrable_exp_neg_trace_sub_log_det_smul {μ : Measure (Matrix d d ℝ)}
+    (hμ : ∀ᵐ M ∂μ, M.PosDef) (hb : 0 < b) (hC : C.PosDef) (a : ℝ) {β : ℝ} (hβ : 0 < β)
+    (h1 : Integrable (fun M => exp (-(β * (b * M.trace + (C * M⁻¹).trace - a * log M.det)))) μ)
+    (h2 : Integrable
+      (fun M => exp (-(2 * β * (b * M.trace + (C * M⁻¹).trace - a * log M.det)))) μ)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : Matrix d d ℝ → E}
+    (hg : AEStronglyMeasurable g μ) {B : ℝ}
+    (hgB : ∀ᵐ M ∂μ, ‖g M‖ ≤ B * (1 + M.trace + (M⁻¹).trace)) :
+    Integrable
+      (fun M => exp (-(2 * β * (b * M.trace + (C * M⁻¹).trace - a * log M.det))) • g M) μ := by
+  obtain ⟨K, m, hK, htr⟩ := exists_trace_add_trace_inv_le hb hC a
+  refine ((h2.const_mul |B|).add (h1.const_mul (|B| * K / β * exp (-(β * m))))).mono'
+    (h2.aestronglyMeasurable.smul hg) ?_
+  filter_upwards [hμ, hgB] with M hM hgM
+  set f := b * M.trace + (C * M⁻¹).trace - a * log M.det with hf
+  have htr0 := add_nonneg hM.posSemidef.trace_nonneg hM.inv.posSemidef.trace_nonneg
+  have hg' : ‖g M‖ ≤ |B| * (1 + K * (f - m)) := by
+    refine hgM.trans ((mul_le_mul_of_nonneg_right (le_abs_self B) (by linarith)).trans
+      (mul_le_mul_of_nonneg_left ?_ (abs_nonneg B)))
+    linarith [htr M hM]
+  have hlin : f - m ≤ exp (β * (f - m)) / β := by
+    rw [le_div_iff₀' hβ]
+    linarith [add_one_le_exp (β * (f - m))]
+  have he : exp (-(2 * β * f)) * exp (β * (f - m)) = exp (-(β * m)) * exp (-(β * f)) := by
+    rw [← exp_add, ← exp_add]
+    ring_nf
+  rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le, Pi.add_apply]
+  refine (mul_le_mul_of_nonneg_left (hg'.trans (mul_le_mul_of_nonneg_left
+    (add_le_add_right (mul_le_mul_of_nonneg_left hlin hK) 1) (abs_nonneg B)))
+    (exp_pos _).le).trans_eq ?_
+  linear_combination (|B| * K / β) * he
 
 /-- **Concentration at the mode with converging parameters**: as
 `Matrix.tendsto_integral_tilted_trace_sub_log_det`, for `b > 0` and `C` positive definite, when

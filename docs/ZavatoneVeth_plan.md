@@ -1340,6 +1340,6 @@ To do:
 
 To do:
 - Converging parameters with `b = 0` or `C = 0` (no caller; the trace bound needs another argument).
-- Unbounded observables at finite width, e.g. `L` and `L^{-1}` (the general theorem covers them
-  given integrability); needed for `E L^{-1}` in (10.39).
+- (Done: observables of linear growth in `tr L + tr L^{-1}` at finite width, through
+  `integrable_exp_neg_trace_sub_log_det_smul`.) Still open: the average of (10.39) itself.
 

@@ -222,28 +222,23 @@ private theorem integral_tilted_trace_sub_log_det_eq {n : ℝ} (hn0 : 0 < n) (hn
     (tilted_congr (.of_forall he))
 
 /-- The exponent `-β₀ (tr M + tr (C M⁻¹) - a log det M)` of the matrix generalized inverse
-Gaussian density is integrable on the positive definite cone for some `β₀`. -/
-private theorem exists_integrable_exp_neg_trace_sub_log_det {C : Matrix (Fin d) (Fin d) ℝ}
-    (hC : C.PosSemidef) (a : ℝ) :
-    ∃ β₀ : ℝ, Integrable (fun L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) =>
+Gaussian density is integrable on the positive definite cone when `-1 < β₀ a`. -/
+private theorem integrable_exp_neg_trace_sub_log_det {C : Matrix (Fin d) (Fin d) ℝ}
+    (hC : C.PosSemidef) {a β₀ : ℝ} (hβ0 : 0 < β₀) (hβa : -1 < β₀ * a) :
+    Integrable (fun L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) =>
       Real.exp (-(β₀ * (1 * (L : Matrix (Fin d) (Fin d) ℝ).trace +
         (C * (L : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace -
           a * log (L : Matrix (Fin d) (Fin d) ℝ).det))))
       ((symmetricLebesgue d).restrict {L | (L : Matrix (Fin d) (Fin d) ℝ).PosDef}) := by
-  set β₀ : ℝ := (2 * (|a| + 1))⁻¹ with hβ₀
-  have hβ0 : 0 < β₀ := by positivity
-  have hβa : |β₀ * a| < 1 := by
-    rw [abs_mul, abs_of_pos hβ0, hβ₀, inv_mul_lt_iff₀ (by positivity)]
-    linarith only [abs_nonneg a]
   have hS : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ)).PosDef :=
     PosDef.one.smul (by positivity)
   have hSi : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = (2 * β₀) • 1 := by
     refine inv_eq_right_inv ?_
     rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
     rw [smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
-  have hn : (d : ℝ) - 1 < 2 * (β₀ * a) + d + 1 := by linarith only [(abs_lt.1 hβa).1]
+  have hn : (d : ℝ) - 1 < 2 * (β₀ * a) + d + 1 := by linarith only [hβa]
   have h := (nonsingularWishartMeasure_eq_tilted hS hn).2
-  refine ⟨β₀, h.mono' ?_ ?_⟩
+  refine h.mono' ?_ ?_
   · have hc : Measurable fun L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) =>
         (L : Matrix (Fin d) (Fin d) ℝ) := measurable_subtypeVal
     exact
@@ -280,8 +275,9 @@ private theorem mem_support_map_symmetricLebesgue {L : Matrix (Fin d) (Fin d) �
 
 /-- **The output coupling of a wide two layer linear network concentrates** (Zavatone-Veth,
 Section 10.5): at widths `n → ∞`, with `p` training inputs such that `p / n → α` and
-`Yᵀ G⁻¹ Y / n → C` positive definite, the zero temperature posterior averages of a bounded
-observable tend to its value at the positive definite solution of `L² - (1 - α) L = C`. -/
+`Yᵀ G⁻¹ Y / n → C` positive definite, the zero temperature posterior averages of an observable of
+linear growth in `tr L + tr L⁻¹`, such as `L` and `L⁻¹`, tend to its value at the positive
+  definite solution of `L² - (1 - α) L = C`. -/
 theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} {l : Filter ι}
     {w p : ι → ℕ} {α : ℝ} {G : ∀ q, Matrix (Fin (p q)) (Fin (p q)) ℝ}
     {Y : ∀ q, Matrix (Fin (p q)) (Fin d) ℝ} {C L : Matrix (Fin d) (Fin d) ℝ}
@@ -291,7 +287,8 @@ theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} 
     (hC : C.PosDef) (hL : L.PosDef) (hLC : L * L - (1 - α) • L = C)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {g : Matrix (Fin d) (Fin d) ℝ → E} (hg : ContinuousAt g L) (hgm : StronglyMeasurable g)
-    {B : ℝ} (hgB : ∀ M, ‖g M‖ ≤ B) :
+    {B : ℝ} (hgB : ∀ M : Matrix (Fin d) (Fin d) ℝ, M.PosDef →
+      ‖g M‖ ≤ B * (1 + M.trace + (M⁻¹).trace)) :
     Tendsto (fun q => ∫ A, g (A : Matrix (Fin d) (Fin d) ℝ) ∂(nonsingularWishartMeasure (w q)
       ((w q : ℝ)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))).tilted
       (fun A => log ((√(G q ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ)).det)⁻¹ *
@@ -309,11 +306,19 @@ theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} 
   have hμ : ∀ᵐ M ∂μ, M.PosDef := by
     rw [hμdef, hval.ae_map_iff]
     exact ae_restrict_mem (measurableSet_posDefMatrix d)
-  obtain ⟨β₀, hβ₀⟩ := exists_integrable_exp_neg_trace_sub_log_det (d := d) hC.posSemidef (1 - α)
-  have hint : Integrable (fun M => exp (-(β₀ * (1 * M.trace + (C * M⁻¹).trace -
-      (1 - α) * log M.det)))) μ := by
+  set β₀ : ℝ := (4 * (|1 - α| + 1))⁻¹ with hβ₀
+  have hβ0 : 0 < β₀ := by positivity
+  have hβa : |β₀ * (1 - α)| < 1 / 2 := by
+    rw [abs_mul, abs_of_pos hβ0, hβ₀, inv_mul_lt_iff₀ (by positivity)]
+    linarith only [abs_nonneg (1 - α)]
+  have hi (β : ℝ) (hβ : 0 < β) (hβ' : -1 < β * (1 - α)) : Integrable (fun M =>
+      Real.exp (-(β * (1 * M.trace + (C * M⁻¹).trace - (1 - α) * log M.det)))) μ := by
     rw [hμdef, hval.integrable_map_iff]
-    exact hβ₀
+    exact integrable_exp_neg_trace_sub_log_det hC.posSemidef hβ hβ'
+  have h2 := hi (2 * β₀) (by positivity) (by linarith only [(abs_lt.1 hβa).1])
+  have hg2 := integrable_exp_neg_trace_sub_log_det_smul hμ one_pos hC (1 - α) hβ0
+    (hi β₀ hβ0 (by linarith only [(abs_lt.1 hβa).1])) h2 hgm.aestronglyMeasurable
+    (hμ.mono hgB)
   have haq : Tendsto (fun q => ((w q : ℝ) - p q - d - 1) / w q) l (𝓝 (1 - α)) := by
     have hinv : Tendsto (fun q => (w q : ℝ)⁻¹) l (𝓝 0) := tendsto_inv_atTop_zero.comp hw
     have h := (hp.const_sub 1).sub (hinv.const_mul ((d : ℝ) + 1))
@@ -324,8 +329,7 @@ theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} 
     ring
   have h := tendsto_integral_tilted_trace_sub_log_det_of_tendsto (μ := μ) (C := C) (b := 1)
     (a := 1 - α) hμ one_pos hC hL (by rwa [one_smul]) (mem_support_map_symmetricLebesgue hL)
-    (bq := fun _ => 1) tendsto_const_nhds hGY haq (hw.atTop_div_const two_pos) hg hint
-    (hint.smul_of_top_left (memLp_top_of_bound hgm.aestronglyMeasurable B (.of_forall hgB)))
+    (bq := fun _ => 1) tendsto_const_nhds hGY haq (hw.atTop_div_const two_pos) hg h2 hg2
   refine h.congr' ?_
   filter_upwards [hw.eventually_gt_atTop (d : ℝ), hw.eventually_gt_atTop 0] with q hqd hq0
   exact integral_tilted_trace_sub_log_det_eq hq0 hqd (hG q) (Y q) g

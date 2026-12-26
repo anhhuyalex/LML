@@ -3042,7 +3042,8 @@ neighbourhood of $L_*$, and the Laplace concentration theorem applies.
 \lean{Matrix.exists_pos_forall_add_le_trace_sub_log_det,
 Matrix.measurable_trace_sub_log_det,
 Matrix.tendsto_integral_tilted_trace_sub_log_det_of_tendsto,
-Matrix.PosSemidef.abs_trace_mul_le_sum_abs_mul_trace}
+Matrix.PosSemidef.abs_trace_mul_le_sum_abs_mul_trace,
+Matrix.integrable_exp_neg_trace_sub_log_det_smul}
 \leanok
 \uses{thm:zv:modeConcentration,thm:inference-zk:zero-temperature-converging}
 \litsource{No source found for this form}
@@ -3069,8 +3070,9 @@ Theorem~\ref{thm:inference-zk:zero-temperature-converging} applies.
 \litsource{Zavatone-Veth thesis, Section 10.5}
 Let the widths $n_q\to\infty$, with $p_q$ training inputs, positive definite $G_q$ and outputs
 $Y_q$, such that $p_q/n_q\to\alpha$ and $Y_q^\top G_q^{-1}Y_q/n_q\to C$ positive definite. Let $L_*$
-be the positive definite solution of $L^2-(1-\alpha)L=C$, and let $g$ be bounded, measurable and
-continuous at $L_*$. Then the zero temperature posterior average of $g(L)$, for the Wishart prior
+be the positive definite solution of $L^2-(1-\alpha)L=C$, and let $g$ be measurable, continuous at
+$L_*$, with $\|g(L)\|\le B(1+\operatorname{tr}L+\operatorname{tr}L^{-1})$, as for the entries of $L$
+and of $L^{-1}$. Then the zero temperature posterior average of $g(L)$, for the Wishart prior
 of degree $n_q$ and scale $I/n_q$, tends to $g(L_*)$.
 \end{theorem}
 
@@ -3079,8 +3081,9 @@ of degree $n_q$ and scale $I/n_q$, tends to $g(L_*)$.
 \uses{thm:zv:matrixGIG,thm:zv:modeConcentrationConverging}
 By Theorem~\ref{thm:zv:matrixGIG} the posterior is the Boltzmann measure at inverse temperature
 $n_q/2$ with $b=1$, $C_q=Y_q^\top G_q^{-1}Y_q/n_q$ and $a_q=(n_q-p_q-n_d-1)/n_q\to1-\alpha$. Lebesgue
-measure on the cone charges every neighbourhood of $L_*$, and integrability at a small inverse
-temperature follows from the Wishart tilt.
+measure on the cone charges every neighbourhood of $L_*$, integrability of the weight at a small
+inverse temperature follows from the Wishart tilt, and
+$\operatorname{tr}L+\operatorname{tr}L^{-1}\le K(F(L)-m)$ gives integrability of $g$.
 \end{proof}
 
 \begin{remark}
@@ -3091,7 +3094,7 @@ and $(1,1-\alpha,C)$ for (10.43), where Theorem~\ref{thm:zv:wideConcentration} g
 finite widths with full rank $C$. \emph{Severity:} the thesis states these as saddle point
 approximations without proof. Converging parameters are covered for $b>0$ and $C$ positive definite,
 so not for (10.40) or (10.41), where they are proved only for constant parameters. The
-$O(\gamma^{-2})$ error term of (10.40) and unbounded observables at finite width are not proved.
+$O(\gamma^{-2})$ error term of (10.40) is not proved.
 \end{remark}
 
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
