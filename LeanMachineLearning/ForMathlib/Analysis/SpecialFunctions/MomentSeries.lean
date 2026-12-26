@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecificLimits.Basic
@@ -315,5 +316,29 @@ theorem exists_tendsto_of_tendsto_sub_tsum_moments [l.NeBot]
   cases k with
   | zero => rw [hzero y U' hU' hU'y, hzero μ U hU hUμ]
   | succ k => exact hsucc k
+
+/-- The series differentiates term by term inside `(-1, 1)`. -/
+theorem hasDerivAt_moment_series {a : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1) {w : ℝ}
+    (hw : w ∈ Set.Ioo (-1 : ℝ) 1) :
+    HasDerivAt (fun w ↦ ∑' k : ℕ, a (k + 1) * w ^ (k + 1) / (2 * (k + 1)))
+      (∑' k : ℕ, a (k + 1) * w ^ k / 2) w := by
+  obtain ⟨r, hwr, hr1⟩ := exists_between (abs_lt.2 hw)
+  have hr0 : 0 < r := (abs_nonneg w).trans_lt hwr
+  refine hasDerivAt_tsum_of_isPreconnected (t := Set.Ioo (-r) r) (y₀ := 0)
+    (g := fun k y ↦ a (k + 1) * y ^ (k + 1) / (2 * ((k : ℝ) + 1)))
+    (g' := fun k y ↦ a (k + 1) * y ^ k / 2) (u := fun k ↦ r ^ k)
+    (summable_geometric_of_lt_one hr0.le hr1) isOpen_Ioo
+    isPreconnected_Ioo (fun k y _ ↦ ?_) (fun k y hy ↦ ?_) ⟨neg_lt_zero.2 hr0, hr0⟩
+    ?_ (abs_lt.1 hwr)
+  · refine (((hasDerivAt_pow (k + 1) y).const_mul (a (k + 1))).div_const _).congr_deriv ?_
+    have : (k : ℝ) + 1 ≠ 0 := by positivity
+    rw [Nat.add_sub_cancel]
+    push_cast
+    field_simp
+  · rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_of_nonneg (ha _).1, abs_two]
+    refine (div_le_self (mul_nonneg (ha _).1 (pow_nonneg (abs_nonneg _) _)) one_le_two).trans ?_
+    exact (mul_le_of_le_one_left (pow_nonneg (abs_nonneg _) _) (ha _).2).trans
+      (pow_le_pow_left₀ (abs_nonneg _) (abs_lt.2 hy).le _)
+  · exact summable_zero.congr fun k ↦ by simp
 
 end MomentSeries

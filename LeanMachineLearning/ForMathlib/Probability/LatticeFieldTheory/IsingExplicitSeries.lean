@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
+public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
@@ -26,6 +28,8 @@ equals this number.
 
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
 * `Ising.explicit_highField_series_nearestNeighbour`: the series with explicit coefficients.
+* `Ising.exists_polynomial_highField_coefficient`: for isotropic coupling the `n`-th coefficient is
+  `(1 - y)ⁿ` times a polynomial in `y = exp (-4 K)`.
 
 ## References
 
@@ -606,6 +610,171 @@ theorem explicit_highField_series_nearestNeighbour (hK : ∀ i, 0 ≤ K i) :
     | succ n => exact eq_of_forall_tsum_moment_series_eq hμ hM hS n
   subst hμM
   exact ⟨hM, hanti, hbox, htail⟩
+
+omit [DecidableEq ι] in
+/-- The number of bonds cut in one direction is even, so the cut weight with `a = exp (-2 K)` is a
+power of `exp (-4 K)`. -/
+private lemma prod_ite_eq_exp_pow {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
+    (g : ι → V) (K : ℝ) (S : Finset V) :
+    ∏ i, ∏ x : V, ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (Real.exp (-2 * K)) =
+      Real.exp (-4 * K) ^ ∑ i, #{x | x ∈ S ∧ x + g i ∉ S} := by
+  rw [← prod_pow_eq_pow_sum]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [prod_ite, prod_const_one, one_mul, prod_const,
+    show Real.exp (-4 * K) = Real.exp (-2 * K) ^ 2 by rw [← Real.exp_natCast_mul]; ring_nf,
+    ← pow_mul]
+  congr 1
+  have h1 : #{x | x ∈ S} = #{x | x + g i ∈ S} :=
+    card_bij' (fun x _ ↦ x - g i) (fun x _ ↦ x + g i) (by simp) (by simp) (by simp) (by simp)
+  set L : Finset V := {x | x ∈ S} with hL
+  set R : Finset V := {x | x + g i ∈ S} with hR
+  have h3 : #{x | ¬(x ∈ S ↔ x + g i ∈ S)} = #(L \ R) + #(R \ L) := by
+    rw [← card_union_of_disjoint disjoint_sdiff_sdiff]
+    congr 1
+    ext x
+    simp [hL, hR]
+    tauto
+  have h4 : #{x | x ∈ S ∧ x + g i ∉ S} = #(L \ R) := by
+    congr 1
+    ext x
+    simp [hL, hR]
+  rw [h3, h4, ← card_sdiff_comm h1]
+  ring
+
+/-- **The explicit coefficient is a polynomial in `exp (-4 K)`** for isotropic couplings. -/
+private lemma exists_polynomial_eq_coefficient (n : ℕ) :
+    ∃ P : Polynomial ℝ, ∀ K : ℝ, M[fun _ : ι ↦ K, n] = P.eval (Real.exp (-4 * K)) := by
+  set w : Finset (𝕋 (2 * n)) → Polynomial ℝ := fun S ↦
+    Polynomial.X ^ ∑ i, #{x | x ∈ S ∧ x + e[2 * n] i ∉ S} with hwdef
+  have hw : w ∅ = 1 := by simp [hwdef]
+  choose P hP using fun m ↦ exists_polynomial_coeff_logDeriv w hw univ m
+  refine ⟨Polynomial.C ((4 ^ n : ℝ)⁻¹) * (Polynomial.C (Nat.choose (2 * n) n : ℝ) -
+    2 * ∑ m ∈ Finset.Icc 1 n, Polynomial.C ((Nat.choose (2 * n) (n + m) : ℝ) /
+      Fintype.card (𝕋 (2 * n))) * P m), fun K ↦ ?_⟩
+  have hV : (Fintype.card (𝕋 (2 * n)) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
+    Polynomial.eval_finsetSum, Polynomial.eval_ofNat]
+  rw [div_eq_inv_mul]
+  congr 3
+  refine sum_congr rfl fun m hm ↦ ?_
+  obtain ⟨hm1, hmn⟩ := mem_Icc.1 hm
+  have h1 := coeff_logDeriv_cayley_eq e[2 * n] (fun _ ↦ Real.exp (-2 * K)) hm1
+    (relation_periodic (k := 2 * n) (n := m) (by omega))
+  have h2 := hP m (Real.exp (-4 * K))
+  simp only [hwdef, Polynomial.eval_pow, Polynomial.eval_X, ← prod_ite_eq_exp_pow] at h2
+  rw [← h2, h1]
+  field_simp
+
+/-- The partition function at the field `artanh √(1 - w)` through the high-temperature
+polynomial in `w = 1 / cosh² h`. -/
+private lemma log_partition_high_temperature {V : Type*} [Fintype V] [DecidableEq V]
+    (E : Finset (Sym2 V)) : ∃ j : Finset (Sym2 V) → ℕ, (∀ A, j A ≤ #A) ∧ ∀ K : ℝ, 0 ≤ K →
+      ∀ J : Sym2 V → ℝ, (∀ e ∈ E, J e = K) → ∀ w ∈ Set.Ioo (0 : ℝ) 1,
+        log (Z[E, J, artanh (√(1 - w))]) = #E * log (cosh K) +
+          Fintype.card V * log (2 * cosh (artanh (√(1 - w)))) +
+          log ((∑ A ∈ E.powerset,
+            Polynomial.C (tanh K ^ #A) * (1 - Polynomial.X) ^ j A).eval w) := by
+  obtain ⟨bd, hB, hHT⟩ := exists_sum_exp_eq_high_temperature E
+  refine ⟨fun A ↦ #(bd A) / 2, fun A ↦ by have := (hB A).2; lia, fun K hK J hJ w hw ↦ ?_⟩
+  have ht0 : 0 ≤ tanh K := by
+    rw [tanh_eq_sinh_div_cosh]
+    exact div_nonneg (sinh_nonneg_iff.2 hK) (cosh_pos K).le
+  have h2 := one_div_cosh_artanh_sq (Set.Ioo_subset_Ioc_self hw)
+  set h := artanh (√(1 - w))
+  have htanh : tanh h ^ 2 = 1 - w := by
+    rw [← h2, tanh_eq_sinh_div_cosh, div_pow, sinh_sq]
+    field_simp [(cosh_pos h).ne']
+  have hZ := hHT J fun _ ↦ h
+  have hBj (A) : tanh h ^ #(bd A) = (tanh h ^ 2) ^ (#(bd A) / 2) := by
+    rw [← pow_mul, Nat.two_mul_div_two_of_even (hB A).1]
+  simp only [prod_const, hBj, ← mul_sum] at hZ
+  have hsum : ∑ A ∈ E.powerset, (∏ e ∈ A, tanh (J e)) * (tanh h ^ 2) ^ (#(bd A) / 2) =
+      (∑ A ∈ E.powerset,
+        Polynomial.C (tanh K ^ #A) * (1 - Polynomial.X) ^ (#(bd A) / 2)).eval w := by
+    rw [Polynomial.eval_finsetSum]
+    refine sum_congr rfl fun A hA ↦ ?_
+    rw [prod_congr rfl fun e he ↦ by rw [hJ e (mem_powerset.1 hA he)], prod_const, htanh]
+    simp
+  rw [prod_congr rfl fun e he ↦ by rw [hJ e he], prod_const, card_univ, hsum] at hZ
+  have hcosh : cosh K ^ #E ≠ 0 := pow_ne_zero _ (cosh_pos K).ne'
+  have hfield : (2 * cosh h) ^ Fintype.card V ≠ 0 :=
+    pow_ne_zero _ (mul_ne_zero two_ne_zero (cosh_pos h).ne')
+  rw [hZ, log_mul (mul_ne_zero hcosh hfield)
+    (Polynomial.eval_sum_C_pow_mul_one_sub_X_pow_pos E _ ht0 w hw).ne', log_mul hcosh hfield,
+    log_pow, log_pow]
+
+/-- **The high-temperature expansion bounds the order of the coefficient**: on a large periodic
+lattice `(1 + t)^(n |E|)` times the `n`-th coefficient is `tⁿ` times a polynomial in
+`t = tanh K`. -/
+private lemma exists_polynomial_high_temperature {n : ℕ} (hn : 0 < n) :
+    ∃ (q : Polynomial ℝ) (N : ℕ), ∀ K : ℝ, 0 ≤ K →
+      (1 + tanh K) ^ (N * n) * (-(Fintype.card (𝕋 (2 * n)) * M[fun _ : ι ↦ K, n] / 2)) =
+        tanh K ^ n * q.eval (tanh K) := by
+  have hrel : ∀ m ≤ n, ∀ v : ι → ℤ, (∀ i, |v i| ≤ 2 * m) → ∑ i, v i • e[2 * n] i = 0 → v = 0 :=
+    fun m hm ↦ relation_periodic (by omega)
+  have hinj := injective_bond e[2 * n] (hrel 1 hn)
+  set E := 𝔈 (2 * n) with hE
+  obtain ⟨j, hj, hZ⟩ := log_partition_high_temperature E
+  set V := Fintype.card (𝕋 (2 * n)) with hV
+  set f : ℕ → Polynomial ℝ := fun i ↦ ∑ A ∈ E.powerset,
+    Polynomial.C ((-1) ^ i * ((j A).choose i : ℝ)) * Polynomial.X ^ (#A - i) with hf
+  obtain ⟨q, hq⟩ := Polynomial.exists_eval_eq_pow_mul_of_recursion ((1 + Polynomial.X) ^ #E) f n
+  refine ⟨q, #E, fun K hK ↦ ?_⟩
+  obtain ⟨m, hm, -, hexp, hid⟩ := exists_cayley_moments e[2 * n] (fun _ ↦ K) (fun _ ↦ hK)
+    (hrel 1 hn)
+  set t := tanh K with ht
+  have ht0 : 0 ≤ t := by
+    rw [ht, tanh_eq_sinh_div_cosh]
+    exact div_nonneg (sinh_nonneg_iff.2 hK) (cosh_pos K).le
+  set F : Polynomial ℝ := ∑ A ∈ E.powerset,
+    Polynomial.C (t ^ #A) * (1 - Polynomial.X) ^ j A with hF
+  have hrec := Polynomial.natCast_mul_coeff_eq_sum_of_log_eval (F := F) hm (N := V)
+    (c := V * ∑ _i : ι, K - #E * log (cosh K)) (Nat.cast_nonneg _)
+    (Polynomial.eval_sum_C_pow_mul_one_sub_X_pow_pos E j ht0) (fun w hw ↦ by
+      set J : Sym2 (𝕋 (2 * n)) → ℝ := Function.extend
+        (fun p : 𝕋 (2 * n) × ι ↦ s(p.1, p.1 + e[2 * n] p.2)) (fun _ ↦ K) 0 with hJ
+      have h1 := hZ K hK J (fun e he ↦ by
+        obtain ⟨p, -, rfl⟩ := mem_image.1 he
+        rw [hJ, hinj.extend_apply]) w hw
+      have h2 := one_div_cosh_artanh_sq (Set.Ioo_subset_Ioc_self hw)
+      have h3 := hid (artanh (√(1 - w)))
+      simp only [hJ, hE] at h1 hF ⊢
+      rw [h1, h2, div_eq_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), ← hV, ← hE, ← ht,
+        ← hF] at h3
+      linear_combination h3)
+  set g : ℕ → ℝ := fun k ↦ if k = 0 then 0 else -(V * m k / 2) with hg
+  have h := hq t g (by simp [hg]) fun k ↦ by
+    have hk : (k : ℝ) * F.coeff k = ∑ p ∈ antidiagonal k, F.coeff p.1 * g p.2 := hrec k
+    simp only [hF] at hk
+    exact Polynomial.eval_one_add_X_pow_mul_of_recursion E j hj t g k hk
+  simpa only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_one, Polynomial.eval_X,
+    ← pow_mul, hg, hn.ne', ite_false, hexp n (hrel n le_rfl)] using h
+
+/-- **The coefficient polynomials are divisible by `(1 - y)ⁿ`.** For isotropic coupling `K ≥ 0`
+and `y = exp (-4 K)` the `n`-th coefficient of the high-field series is `(1 - y)ⁿ` times a
+polynomial in `y`: the high-field series is an expansion in `(1 - y) w`. -/
+theorem exists_polynomial_highField_coefficient (n : ℕ) :
+    ∃ Q : Polynomial ℝ, ∀ K : ℝ, 0 ≤ K →
+      M[fun _ : ι ↦ K, n] = (1 - Real.exp (-4 * K)) ^ n * Q.eval (Real.exp (-4 * K)) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · exact ⟨1, fun K _ ↦ by simp⟩
+  obtain ⟨P, hP⟩ := exists_polynomial_eq_coefficient (ι := ι) n
+  obtain ⟨q, N, hq⟩ := exists_polynomial_high_temperature (ι := ι) hn
+  have hV : (Fintype.card (𝕋 (2 * n)) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have hdvd := Polynomial.X_sub_one_pow_dvd_of_dvd_comp_X_sq (n := n) (P := P)
+    (Polynomial.X_sub_one_pow_dvd_comp_X_sq_of_tanh_identity (q := q) (N := N) hV fun K hK ↦ by
+      have h := hq K hK
+      rw [hP] at h
+      rwa [show Real.exp (-2 * K) ^ 2 = Real.exp (-4 * K) by
+        rw [← Real.exp_natCast_mul]; ring_nf])
+  obtain ⟨Q, hQ⟩ := hdvd
+  refine ⟨Polynomial.C ((-1) ^ n) * Q, fun K _ ↦ ?_⟩
+  rw [hP, hQ]
+  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X,
+    Polynomial.eval_C]
+  rw [← mul_assoc, ← mul_pow]
+  congr 2
+  ring
 
 end Lattice
 

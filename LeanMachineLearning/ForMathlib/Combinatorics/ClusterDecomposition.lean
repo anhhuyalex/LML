@@ -197,6 +197,40 @@ theorem coeff_logDeriv_union {w : Finset V → R} (hw0 : w ∅ = 1) {H : Finset 
   rw [← hH, partition_union hAB hw, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
   linear_combination E[w, A] * hH B + E[w, B] * hH A
 
+/-- **Coefficients of the logarithmic derivative are polynomial** in a parameter of the weight,
+if the weights are. -/
+theorem exists_polynomial_coeff_logDeriv {V K : Type*} [Field K]
+    (w : Finset V → Polynomial K) (hw : w ∅ = 1) (W : Finset V) (m : ℕ) :
+    ∃ P : Polynomial K, ∀ y : K, coeff m (X *
+      d⁄dX (∑ S ∈ W.powerset, monomial #S ((w S).eval y)) *
+        (∑ S ∈ W.powerset, monomial #S ((w S).eval y))⁻¹) = P.eval y := by
+  set F : (Polynomial K)⟦X⟧ := ∑ S ∈ W.powerset, monomial #S (w S) with hF
+  have h1 : constantCoeff F = ((1 : (Polynomial K)ˣ) : Polynomial K) := by
+    rw [← coeff_zero_eq_constantCoeff_apply, hF, map_sum, sum_eq_single ∅]
+    · simp [hw]
+    · intro S _ hS
+      rw [coeff_monomial, ite_eq_right]
+      simpa [eq_comm] using hS
+    · simp
+  refine ⟨coeff m (X * d⁄dX F * invOfUnit F 1), fun y ↦ ?_⟩
+  set φ := Polynomial.evalRingHom y
+  have hmap : PowerSeries.map φ F = ∑ S ∈ W.powerset, monomial #S ((w S).eval y) := by
+    rw [hF, map_sum]
+    refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun k ↦ ?_
+    simp [coeff_monomial, apply_ite φ, φ]
+  have hd : PowerSeries.map φ (d⁄dX F) = d⁄dX (PowerSeries.map φ F) := by
+    ext k
+    simp [coeff_derivative]
+  have h0 : constantCoeff (PowerSeries.map φ F) ≠ 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, h1]
+    simp
+  have hinv : PowerSeries.map φ (invOfUnit F 1) = (PowerSeries.map φ F)⁻¹ := by
+    rw [PowerSeries.eq_inv_iff_mul_eq_one h0, mul_comm, ← map_mul, mul_invOfUnit F 1 h1, map_one]
+  change _ = φ (coeff m (X * d⁄dX F * invOfUnit F 1))
+  rw [← coeff_map]
+  congr 1
+  rw [map_mul, map_mul, PowerSeries.map_X, hd, hinv, hmap]
+
 /-- **A set function additive over two pieces** has vanishing Möbius transform on their union. -/
 theorem moebius_eq_zero_of_union {f : Finset V → R} {A B : Finset V} (hAB : Disjoint A B)
     (hA : A.Nonempty) (hB : B.Nonempty)

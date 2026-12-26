@@ -215,8 +215,9 @@ To do:
 * Kept general: any dimension, anisotropic couplings, any finite abelian group with generators.
 * Kept special: nearest neighbours. For another finite-range coupling the cube
   `[-(m-1), m-1]^ι` and the relation radius `2m` grow with the range; no caller yet.
-* Not formalized from the source: that `C_n(y)` is divisible by `(1 - y)^n` (the source's
-  `B_n = C_n / (1 - y)^n` being a polynomial, its theorem `C8`). The series uses `C_n` only.
+* `Ising.exists_polynomial_highField_coefficient`: `μ n = (1 - y)ⁿ Q(y)`, the source's theorem
+  `C8` (`B_n` is a polynomial), by the high-temperature expansion and Newton's recursion. Every
+  dimension, isotropic couplings only.
 
 ## Duplicates and generalisations (audit of 2026-12-26)
 
@@ -239,7 +240,23 @@ To do:
   `x² + y²`; no caller.
 - [ ] `exists_highField_series_of_tendsto` assumes finite graphs; higher-order interactions need a
   Lee–Yang theorem for them.
-- [ ] Explicit coefficients: use `Finset.sum_subset_eq_iff` (Möbius inversion) and
-  `Multiset.mul_esymm_eq_sum` (Newton), both of Tau Ceti.
+- [x] Explicit coefficients use Tau Ceti's `Finset.sum_subset_eq_iff` (Möbius inversion). Newton's
+  identities (`Multiset.mul_esymm_eq_sum`) were not needed: the logarithmic derivative gives the
+  power sums directly.
 * Lee–Yang zeros of weights on `Sym2` bonds only: a version for an indexed family of bonds would
   remove the injectivity-of-bonds argument in `IsingExplicitSeries.lean`.
+- [x] High-temperature expansion stated with site-dependent fields
+  (`Ising.exists_sum_exp_eq_high_temperature`).
+- [x] Root multiplicity under composition with any polynomial having a simple zero
+  (`Polynomial.rootMultiplicity_comp_of_rootMultiplicity_eq_one`); Mathlib has the linear and the
+  `expand` cases only.
+- [x] The polynomial and recursion steps of the divisibility proof are model independent and live
+  in `Analysis/Polynomial/NewtonRecursion.lean`.
+- [ ] Divisibility for anisotropic couplings: it becomes a statement on total degree in several
+  variables `y_i`; no caller, and the source is isotropic.
+- [ ] Cluster theorem and divisibility are nearest-neighbour; finite range would enlarge the cube
+  and the relation radius.
+- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) computes spin parity characters; compare
+  with the Walsh basis of `SignSum` and merge if one is added for general finite sets.
+- [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
+  `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.

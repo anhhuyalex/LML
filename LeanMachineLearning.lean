@@ -48,6 +48,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.Order.SingleSignChange
+public import LeanMachineLearning.ForMathlib.Algebra.Polynomial.RootMultiplicityComp
 public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
@@ -227,6 +228,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.ODE.ForwardExistenceOfComp
 public import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradient
+public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
@@ -1409,6 +1411,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
