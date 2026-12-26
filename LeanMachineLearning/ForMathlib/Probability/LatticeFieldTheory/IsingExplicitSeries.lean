@@ -853,6 +853,7 @@ theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
     simp only [Polynomial.eval₂_natCast]
     ring
   obtain ⟨D, hDd, hD⟩ := Polynomial.exists_eq_one_sub_X_pow_mul (P := P) (n := n)
+    (φ := Int.castRingHom ℝ) Int.cast_injective
     (by
       obtain ⟨Q, hQ⟩ := exists_polynomial_highField_coefficient (ι := ι) n
       refine ⟨Polynomial.C (4 ^ n / 2 : ℝ) * Q, Polynomial.eq_of_infinite_eval_eq _ _

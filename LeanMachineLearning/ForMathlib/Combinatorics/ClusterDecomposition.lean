@@ -270,7 +270,8 @@ theorem moebius_eq_zero_of_union {f : Finset V → R} {A B : Finset V} (hAB : Di
 
 /-- If `G F = X F'` with `F 0 = 1` and the `k`-th coefficient of `F` has degree at most `d k`,
 so has that of `G`. -/
-theorem natDegree_coeff_le_of_mul_eq {F G : PowerSeries (Polynomial ℤ)} {d : ℕ}
+theorem natDegree_coeff_le_of_mul_eq {R : Type*} [CommRing R] {F G : PowerSeries (Polynomial R)}
+    {d : ℕ}
     (hF0 : constantCoeff F = 1) (h : G * F = X * d⁄dX F)
     (hF : ∀ k, (coeff k F).natDegree ≤ d * k) (m : ℕ) : (coeff m G).natDegree ≤ d * m := by
   induction m using Nat.strong_induction_on with
@@ -284,8 +285,8 @@ theorem natDegree_coeff_le_of_mul_eq {F G : PowerSeries (Polynomial ℤ)} {d : �
       | succ k =>
         rw [coeff_succ_X_mul, coeff_derivative]
         refine Polynomial.natDegree_mul_le.trans ?_
-        have : (k + 1 : Polynomial ℤ).natDegree = 0 := by
-          exact_mod_cast Polynomial.natDegree_natCast (R := ℤ) (k + 1)
+        have : (k + 1 : Polynomial R).natDegree = 0 := by
+          exact_mod_cast Polynomial.natDegree_natCast (R := R) (k + 1)
         rw [this, add_zero]
         exact hF _
     rw [eq_sub_of_add_eq' h1]
@@ -300,7 +301,7 @@ with `e S ≤ d * #S`, the `m`-th coefficient of the logarithmic derivative of t
 polynomial is one integer polynomial in `y`, of degree at most `d * m`, over every field. -/
 theorem exists_intPolynomial_coeff_logDeriv {V : Type*} (e : Finset V → ℕ) {d : ℕ} (h0 : e ∅ = 0)
     (he : ∀ S, e S ≤ d * #S) (W : Finset V) (m : ℕ) :
-    ∃ P : Polynomial ℤ, P.natDegree ≤ d * m ∧ ∀ (K : Type) [Field K] (y : K),
+    ∃ P : Polynomial ℤ, P.natDegree ≤ d * m ∧ ∀ (K : Type*) [Field K] (y : K),
       coeff m (X * d⁄dX (∑ S ∈ W.powerset, monomial #S (y ^ e S)) *
         (∑ S ∈ W.powerset, monomial #S (y ^ e S) : PowerSeries K)⁻¹) =
           P.eval₂ (Int.castRingHom K) y := by

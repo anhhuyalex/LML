@@ -326,28 +326,32 @@ theorem natCast_mul_coeff_eq_sum_of_log_eval {F : Polynomial ℝ} {m : ℕ → �
   have := congrFun h0 n
   exact sub_eq_zero.1 this
 
-/-- An integer polynomial that is divisible by `(1 - X)ⁿ` over `ℝ` is so over `ℤ`, and the
+/-- If `(1 - X)ⁿ` divides `P` after an injective ring homomorphism, it divides `P`, and the
 degree of the quotient drops by `n`. -/
-theorem exists_eq_one_sub_X_pow_mul {P : Polynomial ℤ} {n : ℕ}
-    (h : ∃ Q : Polynomial ℝ, P.map (Int.castRingHom ℝ) = (1 - X) ^ n * Q) :
-    ∃ B : Polynomial ℤ, B.natDegree ≤ P.natDegree - n ∧ P = (1 - X) ^ n * B := by
-  have hmonic : ((X - C 1 : Polynomial ℤ) ^ n).Monic := (monic_X_sub_C 1).pow n
-  have hneg (R : Type) [CommRing R] : (1 - X : Polynomial R) ^ n = (-1) ^ n * (X - C 1) ^ n := by
+theorem exists_eq_one_sub_X_pow_mul {R S : Type*} [CommRing R] [Nontrivial R] [CommRing S]
+    {φ : R →+* S} (hφ : Function.Injective φ) {P : Polynomial R} {n : ℕ}
+    (h : ∃ Q : Polynomial S, P.map φ = (1 - X) ^ n * Q) :
+    ∃ B : Polynomial R, B.natDegree ≤ P.natDegree - n ∧ P = (1 - X) ^ n * B := by
+  have hmonic : ((X - C 1 : Polynomial R) ^ n).Monic := (monic_X_sub_C 1).pow n
+  have hR : (1 - X : Polynomial R) ^ n = (-1) ^ n * (X - C 1) ^ n := by
+    rw [C_1, ← neg_pow, neg_sub]
+  have hS : (1 - X : Polynomial S) ^ n = (-1) ^ n * (X - C 1) ^ n := by
     rw [C_1, ← neg_pow, neg_sub]
   have hdvd : (X - C 1) ^ n ∣ P := by
-    refine (map_dvd_map (Int.castRingHom ℝ) Int.cast_injective hmonic).1 ?_
+    refine (map_dvd_map φ hφ hmonic).1 ?_
     obtain ⟨Q, hQ⟩ := h
-    rw [hQ, hneg, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, map_one]
+    rw [hQ, hS, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, map_one]
     exact (dvd_mul_left _ _).mul_right _
   obtain ⟨D, hD⟩ := hdvd
   refine ⟨(-1) ^ n * D, ?_, ?_⟩
-  · have h1 : ((-1 : Polynomial ℤ) ^ n * D).natDegree = D.natDegree := by
-      rcases neg_one_pow_eq_or (Polynomial ℤ) n with h | h <;> simp [h]
+  · have h1 : ((-1 : Polynomial R) ^ n * D).natDegree = D.natDegree := by
+      rcases neg_one_pow_eq_or (Polynomial R) n with h | h <;> simp [h]
     rcases eq_or_ne D 0 with rfl | hD0
     · simp
-    rw [h1, hD, hmonic.natDegree_mul' hD0, natDegree_pow, natDegree_X_sub_C]
+    rw [h1, hD, hmonic.natDegree_mul' hD0, (monic_X_sub_C (1 : R)).natDegree_pow,
+      natDegree_X_sub_C]
     omega
-  · rw [hneg, hD]
-    rcases neg_one_pow_eq_or (Polynomial ℤ) n with h | h <;> simp [h]
+  · rw [hR, hD]
+    rcases neg_one_pow_eq_or (Polynomial R) n with h | h <;> simp [h]
 
 end Polynomial

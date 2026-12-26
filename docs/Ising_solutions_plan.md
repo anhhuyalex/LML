@@ -206,6 +206,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
 | C69 (Thm 6.6) | differential transcendence, block supports | To do |
 
+- [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
+- [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
+  sequences and pure powers because the caller needs `ρ = 1/2`.
+- [ ] Tauberian: weaken `0 ≤ a k` to `-C k^(ρ-1) ≤ a k` (Landau's one-sided condition).
+- [ ] `TauCeti.isCompletelyMonotoneSeq_sum_pow_div` overlaps
+  `TauCeti.Represents.isCompletelyMonotoneSeq` for empirical measures; the short direct proof is kept.
+- [x] The integrality lemmas hold over any commutative ring, field family or injective ring map.
 - [ ] C18: the right limit of the magnetization at `h = 0` and the two asymptotics, by a Tauberian
   theorem for antitone coefficients.
 - [ ] C16: analyticity of the series on the unit disc and uniqueness of the germ.

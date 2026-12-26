@@ -835,6 +835,36 @@ $\sigma \in \{-1, 1\}^\iota$.
   and division by the monic $(y - 1)^n$ keeps integrality.
 \end{proof}
 
+\begin{theorem}[Hardy--Littlewood--Karamata Tauberian theorem]
+  \label{thm:power_series_tauberian}
+  \lean{Real.tendsto_sum_range_div_rpow_of_tendsto_one_sub_rpow_mul_tsum}
+  \leanok
+  Let $a_k \ge 0$, $\rho > 0$, let $\sum_k a_k w^k$ converge for $0 \le w < 1$, and let
+  $(1 - w)^\rho \sum_k a_k w^k \to A$ as $w \uparrow 1$. Then
+  \[
+    \frac{1}{n^\rho} \sum_{k < n} a_k \to \frac{A}{\Gamma(\rho + 1)} .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  (Karamata.) The statement holds with the series tested against $f(w^k)$ for monomials $f$, hence
+  for polynomials, hence by the Weierstrass theorem for continuous $f$. Squeeze
+  $y \mapsto y^{-1} 1_{y \ge e^{-1}}$ between continuous functions.
+\end{proof}
+
+\begin{theorem}[Monotone density theorem]
+  \label{thm:monotone_density}
+  \lean{Real.tendsto_rpow_mul_of_antitone}
+  \leanok
+  Let $a$ be non-increasing, $\rho > 0$ and $n^{-\rho} \sum_{k < n} a_k \to B$. Then
+  $n^{1 - \rho} a_n \to \rho B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Monotonicity bounds $a_n$ on both sides by the slopes of the partial sums over
+  $[n, \lambda n]$ and $[\mu n, n]$. Let $\lambda \downarrow 1$ and $\mu \uparrow 1$.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]
