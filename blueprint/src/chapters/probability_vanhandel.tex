@@ -1044,6 +1044,102 @@ $x\ge1$ and in terms of the radius $D$ around $t_0$; with $x=u/(15D)$ it is the 
 notes for $u\ge15D$.
 \end{remark}
 
+\section{Combinatorial dimension}
+
+A class $F$ of real functions on a set $X$ \emph{shatters the $\varepsilon$-cube} $s$, a finite set of pairs
+$(x,k)\in X\times\mathbb Z$, if for every $J\subseteq s$ there is $f\in F$ with $f(x)\le k\varepsilon$ for
+$(x,k)\in J$ and $f(x)\ge(k+1)\varepsilon$ for $(x,k)\in s\setminus J$. A set $I\subseteq X$ is
+\emph{$\varepsilon$-shattered} if there is $h:X\to\mathbb R$ such that for every $J\subseteq I$ some $f\in F$ has
+$f\le h$ on $J$ and $f\ge h+\varepsilon$ on $I\setminus J$.
+
+\begin{lemma}[Small deviations around the median]\label{lem:vanhandel:small-deviation}
+  \lean{MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le, MeasureTheory.Measure.IsMedian.measureReal_setOf_lt_abs_sub_le}
+  \leanok
+\litsource{van Handel, Lemmas~7.37 and~7.51}
+Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $p\ge2$, $\varepsilon>0$, and suppose that
+$\nu(-\infty,b]^{1/p}+\nu[b+\varepsilon,\infty)^{1/p}\le1$ for all $b$. Then
+$\nu\{|x-M|>k\varepsilon\}\le2\cdot2^{-p^k}$ for all $k$ and $\int|x-M|^p\,d\nu\le(3\varepsilon)^p$.
+\end{lemma}
+\begin{proof}
+  \leanok
+With $q=\nu(M+k\varepsilon,\infty)$, the assumption at $b=M+k\varepsilon$ gives
+$\nu[b+\varepsilon,\infty)^{1/p}\le1-(1-q)^{1/p}\le q$, so $q$ is replaced by $q^p$ after a step of
+$\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. Then sum
+$|x-M|^p\le\varepsilon^p+\sum_{k\ge0}((k+2)\varepsilon)^p1_{|x-M|>(k+1)\varepsilon}$.
+\end{proof}
+
+\begin{theorem}[Counting principle for function classes]\label{thm:vanhandel:pajor-split}
+  \lean{FunctionClass.exists_finset_shattersCube_of_split}
+  \leanok
+\litsource{van Handel, Lemma~7.35 (and Pajor's Theorem~7.19)}
+Let $G$ be a finite class and $w:\mathbb N\to\mathbb R$ with $w(0)\le0$, $w(1)\le1$. Suppose every $H\subseteq G$
+with $|H|\ge2$ has $x\in X$, $k\in\mathbb Z$ such that the parts $H_-=\{f(x)\le k\varepsilon\}$ and
+$H_+=\{f(x)\ge(k+1)\varepsilon\}$ are proper and $w(|H|)\le w(|H_-|)+w(|H_+|)$. Then $G$ shatters at least
+$w(|G|)$ $\varepsilon$-cubes.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction on $|G|$. The cubes shattered by $G_-$ or by $G_+$ are shattered by $G$; one shattered by both does
+not contain $(x,k)$, and adding $(x,k)$ to it gives a further cube shattered by $G$. So the number of cubes
+shattered by $G$ is at least the sum of the numbers for $G_-$ and $G_+$.
+\end{proof}
+
+\begin{theorem}[Controlled splitting]\label{thm:vanhandel:controlled-splitting}
+  \lean{FunctionClass.exists_split_of_separated}
+  \leanok
+\litsource{van Handel, Proposition~7.36 and proof of Theorem~7.50}
+Let $\mu$ be a probability measure on $X$, $p\ge2$, $\varepsilon>0$, and $G$ a finite class with $|G|\ge2$ and
+$\int|f-g|^p\,d\mu\ge(17\varepsilon)^p$ for distinct $f,g\in G$. Then there are $x$, $k$ with
+$|G|^{1/p}<|G_-|^{1/p}+|G_+|^{1/p}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:small-deviation}
+Otherwise, for each $x$ the law of $f(x)$ for $f$ uniform in $G$ satisfies the hypothesis of
+Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that $\mathbf E|f(x)-M_x|^p\le(6\varepsilon)^p$
+and $\mathbf E|f(x)-g(x)|^p\le(12\varepsilon)^p$ for independent $f,g$. Integrating over $x$ contradicts the
+separation, since $f\ne g$ with probability at least $\frac12$ and $17^p>2\cdot12^p$.
+\end{proof}
+
+\begin{theorem}[A separated class shatters many cubes]\label{thm:vanhandel:separated-cubes}
+  \lean{FunctionClass.exists_finset_shattersCube_of_separated}
+  \leanok
+\litsource{van Handel, Theorems~7.32 and~7.50}
+Under the assumptions of Theorem~\ref{thm:vanhandel:controlled-splitting}, $G$ shatters at least $|G|^{1/p}$
+$\varepsilon$-cubes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:pajor-split, thm:vanhandel:controlled-splitting}
+Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/p}$.
+\end{proof}
+
+\begin{theorem}[Sauer--Shelah analogue]\label{thm:vanhandel:sauer-shelah-cubes}
+  \lean{FunctionClass.card_rpow_le_sum_choose_of_separated, FunctionClass.card_rpow_le_exp_pow_of_separated}
+  \leanok
+\litsource{van Handel, Corollary~7.33}
+In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting}, let $X$ be finite, $|f|\le1$ for $f\in G$,
+and suppose every $\varepsilon$-shattered set has at most $d$ points. Then
+\[
+|G|^{1/p}\le\sum_{j=0}^d\binom{|X|}{j}\Big(\frac2\varepsilon\Big)^j,
+\]
+and $|G|^{1/p}\le(2e|X|/(\varepsilon d))^d$ if moreover $\varepsilon\le2$ and $d\le|X|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:separated-cubes}
+The levels of a shattered cube satisfy $-1\le k\varepsilon$ and $(k+1)\varepsilon\le1$, which leaves at most
+$2/\varepsilon$ values of $k$; a shattered cube has one level at each point, and its points are
+$\varepsilon$-shattered.
+\end{proof}
+
+\begin{remark}
+The notes prove Theorems~7.32 and~7.50 with an unspecified constant in place of $17$, through $\varepsilon$-
+splitting trees; the induction of Theorem~\ref{thm:vanhandel:pajor-split} replaces the trees. No measurability
+of the functions is needed. The extraction argument (Lemma~7.17) and the covering number bounds
+(Theorems~7.30 and~7.45) are not yet formalized.
+\end{remark}
+
 \section{Statements of the notes formalized elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.

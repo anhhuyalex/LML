@@ -17,6 +17,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Entropy number form of Dudley's bound on any pseudometric space (§6.4) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Dudley's entropy integral on any pseudometric space, constant 100 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/DudleyEntropyIntegral.lean` |
 | Chaining tail inequality (Theorem 5.29), along nets and in entropy integral form | `ProbabilityTheory.measure_exists_lt_sub_le_of_admissible`, `measure_exists_lintegral_coveringNumber_lt_sub_le` | `ForMathlib/Probability/Moments/ChainingTail.lean`, `DudleyEntropyIntegral.lean` |
+| Small deviations around the median (Lemmas 7.37, 7.51) | `MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le` | `ForMathlib/Probability/Moments/MedianSmallDeviation.lean` |
+| Separated classes shatter many `ε`-cubes (Theorems 7.32, 7.50, Corollary 7.33) | `FunctionClass.exists_finset_shattersCube_of_separated`, `card_rpow_le_sum_choose_of_separated` | `ForMathlib/Combinatorics/FatShattering.lean` |
 | Theorem 6.24, generic chaining, constant 5, any index set, no metric; and the underlying bound over arbitrary finite sets of sub-Gaussian links with arbitrary levels | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`, `…lintegral_iSup_ofReal_sum_le` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
@@ -108,7 +110,9 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
-4. Section 7.3–7.4: combinatorial dimension and iteration (missing).
+4. Section 7.3: the extraction lemma (7.17), the covering number bound (Theorem 7.30) and the
+   lower bound (Lemma 7.40). The combinatorial part (Theorems 7.32, 7.50, Corollary 7.33) is done.
+5. Section 7.4: Theorem 7.45, Corollaries 7.47–7.49 (missing).
 
 ## Duplicates and generalizations still open
 
@@ -120,6 +124,10 @@ LML: the mean form with the empirical Rademacher complexity
   of `T` for separable or continuous processes is not done (no caller). The index could be a
   pseudo-emetric space; no caller.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
+* Cubes have levels in `ε ℤ`, as in Definition 7.31: the counting bound needs finitely many
+  levels. The counting principle itself holds for any "lower/upper" sets with disjointness; no
+  caller. Corollary 7.52 (`L¹` bounded classes) would generalize the bound of Corollary 7.33.
+* The separation constant `17` is what the constant `3` of the small deviation lemma gives.
 
 * The McDiarmid bound in `RademacherGeneralization.lean` keeps a uniform bound, which its
   bounded differences need. Its expected gap bound could use envelopes; no caller.
