@@ -7,9 +7,13 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.IntegrableFiniteFunctional
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
 
 /-!
@@ -29,6 +33,8 @@ below by the free energy of a linear energy on the configurations with `|m σ| �
   the linear energy (`exists_forall_integral_teacher_spin_rotation_le`).
 * `SpinGlasses.exists_forall_residualField_spin_increment_ge`: the bound for the perceptron with a
   teacher. The additional energy may depend on the number of spins.
+* `SpinGlasses.exists_forall_abs_integral_residualField_replicas_sub_le`: the averages over replicas
+  of the system with one more spin are close to those of the linear energy.
 * `SpinGlasses.exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le`: the condition of
   this bound for the additional energy that the proof of the lower bound needs. It is a small
   perturbation plus `N ψ(R)` for the overlap `R` with the teacher.
@@ -49,15 +55,6 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {Θ : Type*} {f : Θ → ℝ → ℝ}
-
-/-- The Gibbs weight of a set is integrable in the disorder. -/
-private theorem integrable_real_count_tilted {S Ω : Type*} [Finite S] [Nonempty S]
-    [MeasurableSpace S] [MeasurableSingletonClass S] [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {H : Ω → S → ℝ} (hH : ∀ σ, AEMeasurable (fun z => H z σ) P) (s : Set S) :
-    Integrable (fun z => (Measure.count.tilted (H z)).real s) P := by
-  cases nonempty_fintype S
-  simpa only [← real_count_tilted_finset, Set.Finite.coe_toFinset] using
-    integrable_gibbs_mass H hH s.toFinite.toFinset
 
 /-- The increments of the energies of the patterns are integrable over the product of the disorder
 and the new Gaussian variables. -/
@@ -211,12 +208,78 @@ private theorem abs_overlap_snoc_lt_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N →
   have h1 : 0 < N * (1 - |overlap[N, τ, σ]|) := mul_pos hN' (sub_pos.2 hσ)
   exact sub_pos.1 (pos_of_mul_pos_right (h1.trans_le h) (by positivity))
 
-/-- **The change of variables for one more spin with a teacher.** The mean free energy of the system
-with `N + 1` spins is at least the mean free energy of the rotated fields of the system with `N`
-spins, if the additional energy `U'` is replaced by the additional energy `U` of the smaller system
-and an energy `q` of the new spin. The error `η` bounds the effect of this replacement for every
-energy `h` that is independent of `U` and `U'`. The new spin of a configuration is `ε z₀`, where
-`z₀` is the new spin of the teacher. -/
+/-- **The change of variables for one more spin with a teacher.** Let `Ψ` be a functional of the
+energies of the configurations `(σ x, ε x z₀)`, `x ∈ X`, of the system with `N + 1` spins, where
+`z₀` is the new spin of the teacher. The mean of `Ψ` for this system is at least the mean of `Ψ` for
+the rotated fields of the system with `N` spins, if the additional energy `U'` is replaced by `U`.
+The error `η` bounds the effect of this replacement for every energy `h` that is independent of `U`
+and `U'`. The functional grows at most linearly. -/
+private theorem integral_comp_rotation_le_integral_comp_residualEnergy [MeasurableSpace Θ]
+    (hf : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
+    (τ : Fin N → ℤˣ) (z₀ : ℤˣ) (ν : Measure Θ) [IsProbabilityMeasure ν]
+    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {Q' : Measure Ω'} [IsProbabilityMeasure Q'] {X : Type*} [Fintype X] {σ : X → Fin N → ℤˣ}
+    (hσ : ∀ x, |overlap[N, τ, σ x]| < 1) (ε : X → ℤˣ) {U : Ω → X → ℝ} {U' : Ω' → X → ℝ}
+    (hU : ∀ x, Integrable (fun z => U z x) Q) (hU' : ∀ x, Integrable (fun z => U' z x) Q')
+    {Ψ : (X → ℝ) → ℝ} (hΨ : Measurable Ψ) {c : ℝ} (hΨc : ∀ h, |Ψ h| ≤ c + ∑ x, |h x|) {η : ℝ}
+    (hη : ∀ h : X → ℝ, ∫ z, Ψ (fun x => U z x + h x) ∂Q ≤ ∫ z, Ψ (fun x => U' z x + h x) ∂Q' + η)
+    {w : X → ℝ} (hw : ∀ x, w x = (1 - ((ε x : ℤ) : ℝ) * overlap[N, τ, σ x]) /
+      (√(N + 1) * √(1 - overlap[N, τ, σ x] ^ 2))) :
+    ∫ z, ∫ t, Ψ (fun x => U z.2 x + ∑ a, f (z.1 a).1 (Real.cos (Real.arctan (w x)) *
+          residualField[N, τ, overlap[N, τ, σ x], σ x, (z.1 a).2] +
+            Real.sin (Real.arctan (w x)) * (((ε x : ℤ) : ℝ) * t a)))
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
+        ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]).prod Q) - η ≤
+      ∫ z, Ψ (fun x => residualEnergy[N + 1, f, addSpin[τ, z₀], z.1, addSpin[σ x, ε x * z₀]] +
+        U' z.2 x) ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') := by
+  set γ := Measure.pi fun _ : Fin M => gaussianReal 0 1
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_typed_residualField_snoc hN τ z₀ ν M
+  -- the energy of the rotated fields
+  set k : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) → X → ℝ := fun p x =>
+    ∑ a, f (p.1 a).1 (Real.cos (Real.arctan (w x)) *
+      residualField[N, τ, overlap[N, τ, σ x], σ x, (p.1 a).2] +
+        Real.sin (Real.arctan (w x)) * (((ε x : ℤ) : ℝ) * p.2 a)) with hk
+  have hki (x : X) : Integrable (fun p => k p x)
+      ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ) :=
+    integrable_rotatedEnergy hf hK ν M τ (σ x) _ _
+  have hE (x : X) (p) :
+      residualEnergy[N + 1, f, addSpin[τ, z₀], T p, addSpin[σ x, ε x * z₀]] = k p x := by
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [(hTr p a).1, (hTr p a).2 (σ x) (ε x * z₀) _ _ (w x) rfl
+      ((sq_lt_one_iff_abs_lt_one _).2 (hσ x)) (succ_mul_overlap_addSpin _ _ _ _)
+      (by rw [cast_units_mul_mul_self, hw]), cast_units_mul_mul_self]
+  have hI := integrable_comp_of_norm_le_add_sum_norm hΨ.stronglyMeasurable hΨc fun x =>
+    integrable_residualEnergy_add hf hK ν M addSpin[τ, z₀] addSpin[σ x, ε x * z₀] (hU' x)
+  have h1 : Integrable (fun p : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) × Ω =>
+      Ψ fun x => U p.2 x + k p.1 x) (((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ).prod Q) :=
+    integrable_comp_of_norm_le_add_sum_norm hΨ.stronglyMeasurable hΨc fun x =>
+    ((hU x).comp_snd ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ)).add
+      ((hki x).comp_fst Q)
+  have h2 : Integrable (fun p : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) × Ω' =>
+      Ψ fun x => U' p.2 x + k p.1 x)
+      (((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ).prod Q') :=
+    integrable_comp_of_norm_le_add_sum_norm hΨ.stronglyMeasurable hΨc fun x =>
+    ((hU' x).comp_snd ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ)).add
+      ((hki x).comp_fst Q')
+  -- the system with one more spin, in the new variables
+  have h3 : ∫ z, Ψ (fun x => residualEnergy[N + 1, f, addSpin[τ, z₀], z.1,
+        addSpin[σ x, ε x * z₀]] + U' z.2 x)
+          ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') =
+      ∫ p, ∫ z, Ψ (fun x => U' z x + k p x) ∂Q'
+        ∂((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ) := by
+    rw [integral_prod _ hI, ← hT.map_eq, integral_map hT.aemeasurable
+      (by rw [hT.map_eq]; exact hI.integral_prod_left.aestronglyMeasurable)]
+    simp only [hE, add_comm (k _ _)]
+    rfl
+  have h4 := integral_mono h1.integral_prod_left
+    (h2.integral_prod_left.add (integrable_const η)) fun p => hη (k p)
+  rw [← integral_prod _ h1, h1.integral_prod_prod_right_comm,
+    integral_add' h2.integral_prod_left (integrable_const η)] at h4
+  simp only [integral_const, probReal_univ, one_smul] at h4
+  exact sub_le_iff_le_add.2 (h4.trans_eq (by rw [← h3]))
+
+/-- The change of variables for the mean free energy: the system with `N + 1` spins has at least
+the mean free energy of the configurations `(σ, ε z₀)`. -/
 private theorem integral_rotation_le_integral_log_sum_exp_residualEnergy [MeasurableSpace Θ]
     (hf : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
     (τ : Fin N → ℤˣ) (z₀ : ℤˣ) [Nonempty nonTeacher[N, τ]] (ν : Measure Θ) [IsProbabilityMeasure ν]
@@ -239,56 +302,25 @@ private theorem integral_rotation_le_integral_log_sum_exp_residualEnergy [Measur
       ∫ z, Real.log (∑ σ : nonTeacher[N + 1, addSpin[τ, z₀]],
         Real.exp (residualEnergy[N + 1, f, addSpin[τ, z₀], z.1, σ.val] + U' z.2 σ))
           ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') := by
-  set γ := Measure.pi fun _ : Fin M => gaussianReal 0 1
-  set τ' : Fin (N + 1) → ℤˣ := addSpin[τ, z₀]
-  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_typed_residualField_snoc hN τ z₀ ν M
-  -- the energy of the rotated fields
-  set k : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) → nonTeacher[N, τ] × ℤˣ → ℝ := fun p x =>
-    ∑ a, f (p.1 a).1 (Real.cos (Real.arctan (w x)) *
-      residualField[N, τ, overlap[N, τ, x.1.val], x.1.val, (p.1 a).2] +
-        Real.sin (Real.arctan (w x)) * (((x.2 : ℤ) : ℝ) * p.2 a)) with hk
-  have hki (x : nonTeacher[N, τ] × ℤˣ) :
-      Integrable (fun p => k p x) ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ) :=
-    integrable_rotatedEnergy hf hK ν M τ x.1.val _ _
-  set ι : nonTeacher[N, τ] × ℤˣ → nonTeacher[N + 1, τ'] := fun x =>
+  -- the configurations `(σ, ε z₀)` of the system with one more spin
+  let ι : nonTeacher[N, τ] × ℤˣ → nonTeacher[N + 1, addSpin[τ, z₀]] := fun x =>
     ⟨addSpin[x.1.val, x.2 * z₀], abs_overlap_snoc_lt_one hN τ z₀ x.2 x.1.property⟩
   have hι : Injective ι := fun x y h => by
     have h1 := Fin.snoc_injective2 (α := fun _ => ℤˣ) (Subtype.ext_iff.1 h)
     exact Prod.ext (Subtype.ext h1.1) (mul_right_cancel h1.2)
-  have hE (x : nonTeacher[N, τ] × ℤˣ) (p) :
-      residualEnergy[N + 1, f, τ', T p, (ι x).val] = k p x := by
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [(hTr p a).1, (hTr p a).2 x.1.val (x.2 * z₀) _ _ (w x) rfl
-      ((sq_lt_one_iff_abs_lt_one _).2 x.1.property)
-      (succ_mul_overlap_addSpin _ _ _ _)
-      (by rw [cast_units_mul_mul_self, hw]), cast_units_mul_mul_self]
-  have hI' (σ : nonTeacher[N + 1, τ']) := integrable_residualEnergy_add hf hK ν M τ' σ.val (hU' σ)
-  have hIι := integrable_log_sum_exp fun x => hI' (ι x)
+  have hI' (σ : nonTeacher[N + 1, addSpin[τ, z₀]]) :=
+    integrable_residualEnergy_add hf hK ν M addSpin[τ, z₀] σ.val (hU' σ.val)
   have h0 := integral_log_sum_exp_comp_le_of_injective (ι := ι) hI' hι
-  have h1 : Integrable (fun p : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) × Ω =>
-      Real.log (∑ x : nonTeacher[N, τ] × ℤˣ, Real.exp (U p.2 x.1 + q x + k p.1 x)))
-      (((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ).prod Q) :=
-    integrable_log_sum_exp fun x =>
-      (((hU x.1).add (integrable_const _)).comp_snd _).add ((hki x).comp_fst _)
-  have h2 : Integrable (fun p : ((Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ)) × Ω' =>
-      Real.log (∑ x : nonTeacher[N, τ] × ℤˣ, Real.exp (U' p.2 (ι x).val + k p.1 x)))
-      (((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ).prod Q') :=
-    integrable_log_sum_exp fun x => ((hU' (ι x).val).comp_snd _).add ((hki x).comp_fst _)
-  -- the system with one more spin, in the new variables
-  have h3 : ∫ z, Real.log (∑ x, Real.exp (residualEnergy[N + 1, f, τ', z.1, (ι x).val] +
-      U' z.2 (ι x).val)) ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') =
-      ∫ p, ∫ z, Real.log (∑ x, Real.exp (U' z (ι x).val + k p x)) ∂Q'
-        ∂((Measure.pi fun _ => typedPatternLaw[ν, N]).prod γ) := by
-    rw [integral_prod _ hIι, ← hT.map_eq, integral_map hT.aemeasurable
-      (by rw [hT.map_eq]; exact hIι.integral_prod_left.aestronglyMeasurable)]
-    simp only [hE, add_comm (k _ _)]
-    rfl
-  have h4 := integral_mono h1.integral_prod_left
-    (h2.integral_prod_left.add (integrable_const η)) fun p => hη (k p)
-  rw [← integral_prod _ h1, h1.integral_prod_prod_right_comm,
-    integral_add' h2.integral_prod_left (integrable_const η)] at h4
-  simp only [integral_const, probReal_univ, one_smul] at h4
-  exact (sub_le_iff_le_add.2 (h4.trans_eq (by rw [← h3]))).trans h0
+  have hΨ : Measurable fun h : nonTeacher[N, τ] × ℤˣ → ℝ => Real.log (∑ x, Real.exp (h x)) := by
+    fun_prop
+  have hΨc (h : nonTeacher[N, τ] × ℤˣ → ℝ) := abs_log_sum_exp_le_of_forall h fun x =>
+    Finset.single_le_sum (f := fun x => |h x|) (fun _ _ => abs_nonneg _) (Finset.mem_univ x)
+  have hq (x : nonTeacher[N, τ] × ℤˣ) : Integrable (fun z => U z x.1.val + q x) Q :=
+    (hU x.1.val).add (integrable_const _)
+  have h1 := integral_comp_rotation_le_integral_comp_residualEnergy hf hK hN M τ z₀ ν
+    (σ := fun x : nonTeacher[N, τ] × ℤˣ => x.1.val) (fun x => x.1.property) (fun x => x.2)
+    (U' := fun z x => U' z addSpin[x.1.val, x.2 * z₀]) hq (fun x => hU' _) hΨ hΨc hη hw
+  exact h1.trans h0
 
 /-- **A lower bound for one more spin in the perceptron with a teacher.** The energy of the system
 with `N` spins is `H (x, z) = ∑ a, f (t a) (g a) + U z`, where `t a` are the types and `g a` the
@@ -368,13 +400,185 @@ theorem exists_forall_residualField_spin_increment_ge [MeasurableSpace Θ] {R D 
   simp only [hg] at h2
   linarith
 
+/-- The configurations `(σ, ε z₀)` with `|m σ| ≤ ρ` in the system with one more spin: they are all
+configurations whose first `N` spins have an overlap of at most `ρ`. -/
+private theorem exists_injective_addSpin {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ) {ρ : ℝ}
+    (hρ : ρ < 1) : ∃ ι : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ →
+        nonTeacher[N + 1, addSpin[τ, z₀]], Injective ι ∧
+      (∀ x, (ι x).val = addSpin[x.1.val.val, x.2 * z₀]) ∧
+      (Set.range ι)ᶜ = {σ | ¬ |overlap[N, τ, fun i => σ.val i.castSucc]| ≤ ρ} := by
+  refine ⟨fun x => ⟨addSpin[x.1.val.val, x.2 * z₀],
+    abs_overlap_snoc_lt_one hN τ z₀ x.2 x.1.val.property⟩, fun x y h => ?_, fun _ => rfl, ?_⟩
+  · have h1 := Fin.snoc_injective2 (α := fun _ => ℤˣ) (Subtype.ext_iff.1 h)
+    exact Prod.ext (Subtype.ext (Subtype.ext h1.1)) (mul_right_cancel h1.2)
+  · refine Set.ext fun σ => not_congr ⟨?_, fun h => ?_⟩
+    · rintro ⟨x, rfl⟩
+      simpa only [Fin.snoc_castSucc] using x.1.property
+    · refine ⟨(⟨⟨fun i => σ.val i.castSucc, h.trans_lt hρ⟩, h⟩, σ.val (Fin.last N) * z₀),
+        Subtype.ext ?_⟩
+      simp only [mul_assoc, Int.units_mul_self, mul_one]
+      exact Fin.snoc_init_self σ.val
+
+/-- The change of variables for the averages of an observable of replicas. -/
+private theorem abs_integral_replicas_residualEnergy_sub_rotation_le [MeasurableSpace Θ]
+    (hf : Measurable (uncurry f)) {K₀ : ℝ} (hK₀ : ∀ θ x, |f θ x| ≤ K₀) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
+    (τ : Fin N → ℤˣ) (z₀ : ℤˣ) (ν : Measure Θ) [IsProbabilityMeasure ν]
+    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {Q' : Measure Ω'} [IsProbabilityMeasure Q'] {X : Type*} [Finite X] [Nonempty X]
+    [MeasurableSpace X] [MeasurableSingletonClass X] {σ : X → Fin N → ℤˣ}
+    (hσ : ∀ x, |overlap[N, τ, σ x]| < 1) (ε : X → ℤˣ) {U : Ω → X → ℝ} {U' : Ω' → X → ℝ}
+    (hU : ∀ x, Integrable (fun z => U z x) Q) (hU' : ∀ x, Integrable (fun z => U' z x) Q')
+    {K : Type*} [Fintype K] {F : (K → X) → ℝ} {A : ℝ} (hF : ∀ σ, |F σ| ≤ A) {η : ℝ}
+    (hη : ∀ h : X → ℝ,
+      |∫ z, ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted fun x => U z x + h x) ∂Q -
+        ∫ z, ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted fun x => U' z x + h x) ∂Q'| ≤
+          η)
+    {w : X → ℝ} (hw : ∀ x, w x = (1 - ((ε x : ℤ) : ℝ) * overlap[N, τ, σ x]) /
+      (√(N + 1) * √(1 - overlap[N, τ, σ x] ^ 2))) :
+    |∫ z, ∫ σ', F σ' ∂(Measure.pi fun _ : K => Measure.count.tilted fun x =>
+          residualEnergy[N + 1, f, addSpin[τ, z₀], z.1, addSpin[σ x, ε x * z₀]] + U' z.2 x)
+          ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') -
+      ∫ z, ∫ t, ∫ σ', F σ' ∂(Measure.pi fun _ : K => Measure.count.tilted fun x =>
+          U z.2 x + ∑ a, f (z.1 a).1 (Real.cos (Real.arctan (w x)) *
+            residualField[N, τ, overlap[N, τ, σ x], σ x, (z.1 a).2] +
+              Real.sin (Real.arctan (w x)) * (((ε x : ℤ) : ℝ) * t a)))
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
+        ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]).prod Q)| ≤ η := by
+  have := Fintype.ofFinite X
+  have hm : Measurable fun h : X → ℝ =>
+      ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted h) :=
+    measurable_integral_pi_count_tilted (fun x => measurable_pi_apply x) fun _ => measurable_const
+  -- the change of variables for the average and for its negative
+  have key (s : ℝ) (hs : |s| ≤ 1) := integral_comp_rotation_le_integral_comp_residualEnergy hf hK₀
+    hN M τ z₀ ν hσ ε hU hU'
+    (Ψ := fun h => s * ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted h))
+    (hm.const_mul s) (c := A)
+    (fun h => by
+      rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) hs).trans
+        ((abs_integral_pi_count_tilted_le _ hF).trans
+          (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => abs_nonneg _))))
+    (η := η) (fun h => by
+      rw [integral_const_mul, integral_const_mul, ← sub_le_iff_le_add', ← mul_sub]
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) hs).trans (hη h)) hw
+  have h1 := key 1 (by simp)
+  have h2 := key (-1) (by simp)
+  simp only [one_mul, neg_mul, integral_neg] at h1 h2
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **Replicas of the system with one more spin and a teacher.** Consider the mean average of an
+observable `|F| ≤ A` of finitely many replicas of the system with `N + 1` spins, with the notation
+of `exists_forall_residualField_spin_increment_ge`. It is close to the average for the energy
+`H + q + B` of the configurations `(σ, ε z₀)` with `|m σ| ≤ ρ`. The error has three parts:
+* `e` is the root mean square of `N⁻¹ ∑ a, (f'' - x f') (g a) - c`, plus a term of the order
+  `N^{-1/2}`;
+* the mean Gibbs weight, in the system with `N + 1` spins, of the configurations whose first `N`
+  spins have an overlap with `ρ < |m σ|`;
+* `η` is the effect of replacing `U'` by `U + q` in the mean average of `F`. -/
+theorem exists_forall_abs_integral_residualField_replicas_sub_le [MeasurableSpace Θ] {R D : ℝ}
+    (hfm : Measurable (uncurry f)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (r : ℝ) {ρ : ℝ} (hρ : ρ < 1) : ∃ C, 0 ≤ C ∧
+      ∀ (N M : ℕ), 2 ≤ (1 - ρ) * N → (M : ℝ) / N ≤ r → ∀ (τ : Fin N → ℤˣ) (z₀ : ℤˣ)
+        [Nonempty {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ}] (ν : Measure Θ)
+        [IsProbabilityMeasure ν] {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+        (Q : Measure Ω) [IsProbabilityMeasure Q] (Q' : Measure Ω') [IsProbabilityMeasure Q']
+        (U : Ω → (Fin N → ℤˣ) → ℝ) (U' : Ω' → (Fin (N + 1) → ℤˣ) → ℝ),
+        (∀ σ, Integrable (fun z => U z σ) Q) → (∀ σ, Integrable (fun z => U' z σ) Q') →
+        ∀ q : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ → ℝ, (∀ x, |q x| ≤ r) →
+        ∀ (K : Type*) [Fintype K] (F : (K → Fin (N + 1) → ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
+        ∀ η, (∀ h : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ → ℝ,
+          |∫ z, ∫ σ, F (fun k => addSpin[(σ k).1.val.val, (σ k).2 * z₀])
+              ∂(Measure.pi fun _ : K => Measure.count.tilted fun x =>
+                U z x.1.val + q x + h x) ∂Q -
+            ∫ z, ∫ σ, F (fun k => addSpin[(σ k).1.val.val, (σ k).2 * z₀])
+              ∂(Measure.pi fun _ : K => Measure.count.tilted fun x =>
+                U' z addSpin[x.1.val.val, x.2 * z₀] + h x) ∂Q'| ≤ η) →
+        ∀ c, |c| ≤ r → ∀ w : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ → ℝ,
+          (∀ x, w x = (1 - ((x.2 : ℤ) : ℝ) * overlap[N, τ, x.1.val.val]) /
+            (√(N + 1) * √(1 - overlap[N, τ, x.1.val.val] ^ 2))) →
+        ∀ H : (Fin M → Θ × (Fin N → ℝ)) × Ω →
+            {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} → ℝ,
+          (∀ z σ, H z σ = residualEnergy[N, f, τ, z.1, σ.val.val] + U z.2 σ.val) →
+        ∀ H' : (Fin M → Θ × (Fin (N + 1) → ℝ)) × Ω' → nonTeacher[N + 1, addSpin[τ, z₀]] → ℝ,
+          (∀ z σ, H' z σ = residualEnergy[N + 1, f, addSpin[τ, z₀], z.1, σ.val] + U' z.2 σ) →
+        ∀ g : (Fin M → Θ × (Fin N → ℝ)) →
+            {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} → Fin M → ℝ,
+          (∀ x σ a, g x σ a =
+            residualField[N, τ, overlap[N, τ, σ.val.val], σ.val.val, (x a).2]) →
+        ∀ B : ((Fin M → Θ × (Fin N → ℝ)) × Ω) × (Fin M → ℝ) →
+            {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ → ℝ,
+          (∀ p x, B p x = (((x.2 : ℤ) : ℝ) - overlap[N, τ, x.1.val.val]) /
+            (√(N + 1) * √(1 - overlap[N, τ, x.1.val.val] ^ 2)) *
+              ((fun a => deriv (f (p.1.1 a).1) (g p.1.1 x.1 a)) ⬝ᵥ p.2) + N * w x ^ 2 * c / 2) →
+        ∀ e, e = √(∫ z, ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (z.1 a).1)) (g z.1 σ a) -
+              g z.1 σ a * deriv (f (z.1 a).1) (g z.1 σ a)) - c) ^ 2
+                ∂(Measure.count.tilted (H z))
+                  ∂((Measure.pi fun _ => typedPatternLaw[ν, N]).prod Q) + (N : ℝ)⁻¹) →
+      |∫ z, ∫ σ, F (fun k => (σ k).val) ∂(Measure.pi fun _ : K => Measure.count.tilted (H' z))
+            ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') -
+          ∫ z, ∫ t, ∫ σ, F (fun k => addSpin[(σ k).1.val.val, (σ k).2 * z₀])
+            ∂(Measure.pi fun _ : K => Measure.count.tilted fun x => H z x.1 + q x + B (z, t) x)
+              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
+              ∂((Measure.pi fun _ => typedPatternLaw[ν, N]).prod Q)| ≤
+        2 * A * (Fintype.card K * ∫ z, (Measure.count.tilted (H' z)).real
+            {σ | ¬ |overlap[N, τ, fun i => σ.val i.castSucc]| ≤ ρ}
+              ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q')) + η +
+          A * (Fintype.card K * (4 * (C * e))) := by
+  obtain ⟨C, hC, h⟩ := exists_forall_integral_teacher_spin_rotation_le hf hR hD r hρ
+  obtain ⟨K₀, -, -, hK₀, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  refine ⟨C, hC, fun N M hN hMN τ z₀ _ ν _ Ω Ω' _ _ Q _ Q' _ U U' hU hU' q hq K _ F A hF η hη c hc w
+    hw H hH H' hH' g hg B hB e he => ?_⟩
+  have hN0 : N ≠ 0 := by rintro rfl; norm_num at hN
+  obtain ⟨ι, hι, hιv, hιr⟩ := exists_injective_addSpin hN0 τ z₀ hρ
+  have hS : Nonempty nonTeacher[N + 1, addSpin[τ, z₀]] := (inferInstance : Nonempty
+    ({σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ)).map ι
+  -- the restriction to the configurations with `|m σ| ≤ ρ`
+  have k₁ := abs_integral_integral_pi_count_tilted_comp_sub_le (R := K) (H := H')
+    (P := (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') (fun σ => by
+      simpa only [hH'] using (integrable_residualEnergy_add hfm hK₀ ν M addSpin[τ, z₀] σ.val
+        (hU' σ.val)).aemeasurable) hι (F := fun σ => F fun k => (σ k).val) (fun σ => hF _)
+  -- the change of variables
+  have k₂ := abs_integral_replicas_residualEnergy_sub_rotation_le hfm hK₀ hN0 M τ z₀ ν (Q := Q)
+    (Q' := Q') (fun x : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ =>
+      x.1.val.property) (fun x => x.2) (U := fun z x => U z x.1.val + q x)
+    (U' := fun z x => U' z addSpin[x.1.val.val, x.2 * z₀])
+    (fun x => (hU x.1.val.val).add (integrable_const _)) (fun x => hU' _)
+    (F := fun σ => F fun k => addSpin[(σ k).1.val.val, (σ k).2 * z₀]) (fun σ => hF _) hη hw
+  -- the linear energy
+  have k₃ := (h N M hN hMN {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ}
+    ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod Q) (fun z a => (z.1 a).1) H q
+    (fun z => g z.1) (fun σ => overlap[N, τ, σ.val.val]) hq (fun σ => σ.property)
+    (fun σ => by
+      simpa only [hH] using integrable_residualEnergy_add hfm hK₀ ν M τ σ.val.val (hU σ.val))
+    (fun a => hfm.comp (g := uncurry f) (by fun_prop : Measurable
+      fun p : ((Fin M → Θ × (Fin N → ℝ)) × Ω) × ℝ => ((p.1.1 a).1, p.2)))
+    (fun σ => measurable_pi_iff.2 fun a => by simp only [hg]; fun_prop) c hc w hw _ B
+    (fun _ _ => rfl) hB e he).2 K (fun σ => F fun k => addSpin[(σ k).1.val.val, (σ k).2 * z₀]) A
+      fun σ => hF _
+  have hsum (z : (Fin M → Θ × (Fin N → ℝ)) × Ω)
+      (x : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ) (S : ℝ) (k : Fin M → ℝ) :
+      H z x.1 + S + ∑ a, (k a - f (z.1 a).1 (g z.1 x.1 a)) = U z.2 x.1.val + S + ∑ a, k a := by
+    rw [hH, Finset.sum_sub_distrib]
+    simp only [hg]
+    ring
+  simp only [hsum] at k₃
+  simp only [hg] at k₃
+  simp only [hιr, Function.comp_def, hH', hιv] at k₁
+  rw [abs_sub_comm] at k₁
+  exact (abs_sub_le _ _ _).trans (add_le_add ((abs_sub_le _ _ _).trans (add_le_add k₁ k₂)) k₃)
+
 /-- **The condition on the additional energies holds for a perturbation and a function of the
 overlap with the teacher.** Let the additional energy of the system with `N` spins be the
 perturbation of the size `s` plus `N ψ(R)`, where `R` is the overlap with the teacher `τ`, and
 similarly for `N + 1` spins and the size `s'`. If `ψ` has a first-order expansion with the error
 `L (y - x)²`, one more spin `ε z₀` changes the energy `N ψ(R)` by `ψ R + ψ' R (ε - R)`, up to
 `4 L / (N + 1)`. The perturbation changes the mean of `log ∑ exp` by at most a constant times
-`|s'² - s²| + s² / (N + 1)`. The index set `A` of the configurations is any finite set. -/
+`|s'² - s²| + s² / (N + 1)`. The mean averages of an observable of finitely many replicas are close
+in the same way. The index set `A` of the configurations is any finite set. -/
 theorem exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le : ∃ K, 0 ≤ K ∧
     ∀ (N : ℕ), N ≠ 0 → ∀ (s s' : ℝ), 0 ≤ s → 0 ≤ s' → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
       ∀ (ψ ψ' : ℝ → ℝ) (L : ℝ), (∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1,
@@ -387,15 +591,34 @@ theorem exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le : ∃ K,
           ∫ ω, Real.log (∑ a, Real.exp (perturbation[N, s, y, σ a, ω] + N * ψ overlap[N, τ, σ a] +
             (ψ overlap[N, τ, σ a] + ψ' overlap[N, τ, σ a] *
               (((ε a : ℤ) : ℝ) - overlap[N, τ, σ a])) + h a)) ∂tensorField[N]| ≤
-        K * (|s' ^ 2 - s ^ 2| + s ^ 2 / (N + 1)) + 4 * L / (N + 1) := by
+        K * (|s' ^ 2 - s ^ 2| + s ^ 2 / (N + 1)) + 4 * L / (N + 1) ∧
+      ∀ [MeasurableSpace A] [MeasurableSingletonClass A] (R : Type*) [Fintype R]
+        (F : (R → A) → ℝ) (B : ℝ), (∀ x, |F x| ≤ B) →
+        |∫ ω, ∫ x, F x ∂(Measure.pi fun _ : R => Measure.count.tilted fun a =>
+              perturbation[N + 1, s', y, addSpin[σ a, ε a * z₀], ω] +
+                (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ a, ε a * z₀]] + h a)
+              ∂tensorField[N + 1] -
+            ∫ ω, ∫ x, F x ∂(Measure.pi fun _ : R => Measure.count.tilted fun a =>
+              perturbation[N, s, y, σ a, ω] + N * ψ overlap[N, τ, σ a] +
+                (ψ overlap[N, τ, σ a] + ψ' overlap[N, τ, σ a] *
+                  (((ε a : ℤ) : ℝ) - overlap[N, τ, σ a])) + h a) ∂tensorField[N]| ≤
+          Fintype.card R * (2 * Fintype.card R + 1) * B *
+              (K * (|s' ^ 2 - s ^ 2| + s ^ 2 / (N + 1))) +
+            2 * B * (Real.exp (2 * Fintype.card R * (4 * L / (N + 1))) - 1) := by
   obtain ⟨K, hK, hcov⟩ := exists_forall_abs_integral_perturbation_snoc_sub_le
   refine ⟨K, hK, fun N hN s s' hs hs' y hy ψ ψ' L hψ τ z₀ A _ _ σ ε h => ?_⟩
   obtain ⟨g₁, g₁0, -⟩ := hasGaussianLaw_perturbation N.succ_ne_zero hs' hy
     fun a => addSpin[σ a, ε a * z₀]
   obtain ⟨g₂, g₂0, -⟩ := hasGaussianLaw_perturbation hN hs hy σ
+  have hc (a b : A) := hcov N hN s s' hs hs' y hy (σ a, ε a * z₀) (σ b, ε b * z₀)
   simp only [add_assoc]
-  refine abs_integral_log_sum_exp_sub_le_of_covariance_of_bias g₂ g₁ g₂0 g₁0
-    (fun a b => hcov N hN s s' hs hs' y hy (σ a, ε a * z₀) (σ b, ε b * z₀)) fun a => ?_
+  suffices hb : ∀ a, |(N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ a, ε a * z₀]] + h a -
+      (N * ψ overlap[N, τ, σ a] + (ψ overlap[N, τ, σ a] + (ψ' overlap[N, τ, σ a] *
+        (((ε a : ℤ) : ℝ) - overlap[N, τ, σ a]) + h a)))| ≤ 4 * L / (N + 1) from
+    ⟨abs_integral_log_sum_exp_sub_le_of_covariance_of_bias g₂ g₁ g₂0 g₁0 hc hb,
+      fun R _ F B hF => abs_integral_pi_count_tilted_sub_le_of_covariance_of_bias g₂ g₁ g₂0 g₁0
+        hc hb hF⟩
+  intro a
   have hN1 : (0 : ℝ) < N + 1 := by positivity
   have hR := succ_mul_overlap_addSpin τ (σ a) z₀ (ε a * z₀)
   rw [cast_units_mul_mul_self] at hR

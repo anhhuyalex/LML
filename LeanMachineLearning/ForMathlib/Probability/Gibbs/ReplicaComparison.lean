@@ -17,6 +17,8 @@ cavity in `M` (Section 2.3, Lemma 2.3.4) the perturbation is the new constraint'
 bounded by `2 D` by (2.7), which gives (2.61).
 
 * `MeasureTheory.integral_pi_tilted_le_exp_mul_of_abs_sub_le`.
+* `MeasureTheory.abs_integral_pi_tilted_sub_le_exp_sub_one`: the averages of an observable with
+  values in `[-A, A]` differ by at most `2 A (exp (2 |ι| C) - 1)`.
 -/
 
 @[expose] public section
@@ -59,6 +61,41 @@ theorem integral_pi_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : α 
     _ ≤ Real.exp (2 * (Fintype.card ι * C)) * ∫ σ, |Y σ| ∂ν := this
     _ = Real.exp (2 * Fintype.card ι * C) * ∫ σ, Y σ ∂ν := by
         rw [← mul_assoc, integral_congr_ae (ae_of_all _ fun σ => abs_of_nonneg (hY0 σ))]
+
+omit [IsFiniteMeasure μ] in
+/-- **Averages of a bounded observable for two close energies.** If `|E₁ - E₀| ≤ C` pointwise, the
+averages of a measurable observable `|F| ≤ A` of `n` replicas for the two energies differ by at most
+`2 A (e^{2 n C} - 1)`. -/
+theorem abs_integral_pi_tilted_sub_le_exp_sub_one [NeZero μ] {E₀ E₁ : α → ℝ}
+    (h0 : Integrable (fun a => Real.exp (E₀ a)) μ) (h1 : Integrable (fun a => Real.exp (E₁ a)) μ)
+    (hm : Measurable fun a => E₁ a - E₀ a) {C : ℝ} (hC : ∀ a, |E₁ a - E₀ a| ≤ C)
+    {F : (ι → α) → ℝ} (hF : Measurable F) {A : ℝ} (hA : ∀ σ, |F σ| ≤ A) :
+    |∫ σ, F σ ∂(Measure.pi fun _ : ι => μ.tilted E₁) -
+        ∫ σ, F σ ∂(Measure.pi fun _ : ι => μ.tilted E₀)| ≤
+      2 * A * (Real.exp (2 * Fintype.card ι * C) - 1) := by
+  have : IsProbabilityMeasure (μ.tilted E₀) := isProbabilityMeasure_tilted h0
+  have : IsProbabilityMeasure (μ.tilted E₁) := isProbabilityMeasure_tilted h1
+  have hi (ν : Measure (ι → α)) [IsProbabilityMeasure ν] : Integrable F ν :=
+    .of_bound hF.aestronglyMeasurable A (ae_of_all _ hA)
+  have hadd (ν : Measure (ι → α)) [IsProbabilityMeasure ν] :
+      ∫ σ, (F σ + A) ∂ν = ∫ σ, F σ ∂ν + A := by
+    simp [integral_add (hi ν) (integrable_const A)]
+  have hle (ν : Measure (ι → α)) [IsProbabilityMeasure ν] : ∫ σ, F σ ∂ν ≤ A := by
+    simpa using integral_mono (hi ν) (integrable_const A) fun σ => (abs_le.1 (hA σ)).2
+  have hY0 (σ : ι → α) : 0 ≤ F σ + A := by linarith [(abs_le.1 (hA σ)).1]
+  have k₁ := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := ι) h0 hm hC hY0
+    ((hi _).add (integrable_const A))
+  have k₀ := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := ι) h1 (E₁ := E₀)
+    (by simpa only [Pi.neg_def, neg_sub] using hm.neg)
+    (fun a => by rw [abs_sub_comm]; exact hC a) hY0
+    ((hi _).add (integrable_const A))
+  rw [hadd, hadd] at k₀ k₁
+  obtain ⟨a⟩ := (μ.tilted E₀).nonempty_of_neZero
+  have he : 0 ≤ Real.exp (2 * Fintype.card ι * C) - 1 :=
+    sub_nonneg.2 (Real.one_le_exp (mul_nonneg (by positivity) ((abs_nonneg _).trans (hC a))))
+  have l₀ := mul_le_mul_of_nonneg_right (hle (Measure.pi fun _ : ι => μ.tilted E₀)) he
+  have l₁ := mul_le_mul_of_nonneg_right (hle (Measure.pi fun _ : ι => μ.tilted E₁)) he
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 section Environment
 
