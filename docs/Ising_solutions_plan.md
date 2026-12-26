@@ -197,7 +197,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | --- | --- | --- |
 | C8 (Thm 4.4) | `C_n = (1-y)^n B_n`, `B_n ∈ ℤ[y]`, degree `≤ 2n` | Done: `Ising.exists_intPolynomial_highField_coefficient` |
 | C13 (Thm 6.1) | pressure series in a field, error bound | Done |
-| C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Partial: one large cube gives every coefficient; the root-average form of `a_{n,k}` is not stated |
+| C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Done: one large cube gives every coefficient, and the root average of `a_{n,k}` is `Polynomial.sum_pow_mul_eval_pow_mul` with `q = 2n+1` (the field-trace phrasing is not restated) |
 | C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
 | C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
@@ -268,7 +268,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [ ] Generalize the derivative theorem from `latticeGraph d` to amenable transitive graphs: it uses
   translation covariance and a Følner family only. Kept on `ℤ^d`: Tau Ceti's plus state is defined
   there.
-- [ ] C9: the root-average form.
+- [x] C9: the root-average form (`RootsOfUnityFilter.lean`).
 - [ ] C65, C67, C106, C110: critical temperature and specific heat.
 - [ ] C69, and Paper I (differential transcendence).
 

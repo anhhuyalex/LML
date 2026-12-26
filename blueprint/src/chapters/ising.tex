@@ -1140,6 +1140,29 @@ $\sigma \in \{-1, 1\}^\iota$.
   magnetization, so the Gibbs measure is not unique.
 \end{proof}
 
+\begin{lemma}[Roots-of-unity filter]
+  \label{lem:roots_of_unity_filter}
+  \lean{Polynomial.sum_pow_mul_eval_pow_mul}
+  \leanok
+  Let $\zeta$ be a primitive $q$-th root of unity in an integral domain, and let $P$ be a polynomial
+  of degree less than $q$. Then for $k<q$
+  \[
+    \sum_{j<q}\zeta^{-jk}P(\zeta^jy)=q\,[y^k]P\cdot y^k .
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Expand $P$ and use that $\sum_{j<q}\zeta^{j(m-k)}$ vanishes for $m\ne k$, $m<q$.
+\end{proof}
+
+\begin{remark}
+  The coefficient rows $B_n$ of the high-field series have degree at most $2n$, so
+  Lemma~\ref{lem:roots_of_unity_filter} with $q=2n+1$ recovers each coefficient $[y^k]B_n$ from the
+  values of $B_n$ at the rotations $\zeta^jy$. This is the root-average form of the coefficients in
+  Theorem~4.5 and equation~(1.6) of \emph{An exact solution} (arXiv 2612.02396), where the average is
+  written as a field trace; the trace form is not restated.
+\end{remark}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]
