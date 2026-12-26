@@ -83,9 +83,10 @@ theorem at_error_bound_add_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B
 
 /-- The two coefficients of the last equation of the covariance system are at most `β²` and
 `6 β²`. -/
-theorem abs_at_coefficients_le (β : ℝ) {q qhat : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat)
+theorem abs_at_coefficients_le (β : ℝ) {q qhat : ℝ} (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat)
     (hqhq : qhat ≤ q) : |β ^ 2 * (qhat - q ^ 2)| ≤ β ^ 2 ∧
       |2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat)| ≤ 6 * β ^ 2 := by
+  have hq0 : 0 ≤ q := by linarith
   have h₁ : |qhat - q ^ 2| ≤ 1 := by
     rw [abs_le]; constructor <;> nlinarith only [hq0, hq1, hqh0, hqhq]
   have h₂ : |2 * q + q ^ 2 - 3 * qhat| ≤ 3 := by
@@ -133,7 +134,7 @@ theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 <
 theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ V₀ : ℝ} (hM : 0 < M)
     (hδ : 0 < δ) (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
+    (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
     (hR₀ : |R₀| ≤ E) (hR₁ : |R₁| ≤ E) (hR₂ : |R₂| ≤ E)
     (h₀ : U = (1 - q ^ 2) / M + (β ^ 2 * (1 - q ^ 2) * U - 4 * (β ^ 2 * (q - q ^ 2)) * V +
       3 * (β ^ 2 * (qhat - q ^ 2)) * W) + R₀)
@@ -149,10 +150,11 @@ theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ V₀
     |(U - 2 * V + W) - skPairLimitVariance β q qhat / M| ≤
         4 * E / δ ∧
       |U - V₀ / M| ≤ (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
+  have hq0 : 0 ≤ q := by linarith
   obtain ⟨hA, hB, hC⟩ := sk_at_exact_errors (β := β) (q := q) (qhat := qhat) (M := M)
     hM.ne' rfl rfl rfl rfl (abs_pos.1 (hδ.trans_le hD₁)) (abs_pos.1 (hδ.trans_le hD₂)) rfl rfl rfl
     h₀ h₁ h₂
-  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
+  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq1 hqh0 hqhq
   refine ⟨?_, ?_⟩
   · rw [skPairLimitVariance_eq_div, div_div, mul_comm _ M]
     exact (at_error_bound_of_abs hδ hD₁ hD₂ hR₀ hR₁ hR₂ hb₀ hg hA hB hC).1
@@ -172,13 +174,14 @@ with `δ ≤ |D₁|`, `δ ≤ |D₂|` the bound for `V₀ = (A² + 2B² + C²) M
 theorem abs_at_leading_le {β q qhat δ V₀ : ℝ} (hδ : 0 < δ)
     (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
+    (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
     (hV₀ : V₀ = skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
       skGlobalLimitVariance β q qhat) :
     |V₀| ≤ 16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ := by
+  have hq0 : 0 ≤ q := by linarith
   have hD₁0 := abs_pos.1 (hδ.trans_le hD₁)
   have hD₂0 := abs_pos.1 (hδ.trans_le hD₂)
-  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq0 hq1 hqh0 hqhq
+  obtain ⟨hb₀, hg⟩ := abs_at_coefficients_le β hq1 hqh0 hqhq
   have h := at_error_bound_add_of_abs (R₀ := 1 - q ^ 2) (R₁ := q - q ^ 2) (R₂ := qhat - q ^ 2)
     (E := 1) hδ hD₁ hD₂ (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1])
     (by rw [abs_le]; constructor <;> nlinarith only [hq0, hq1])

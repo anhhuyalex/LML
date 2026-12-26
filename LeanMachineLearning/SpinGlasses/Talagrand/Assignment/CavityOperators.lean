@@ -193,13 +193,14 @@ theorem map_inv_sum_mul_weightLaw_Ici {ι : Type*} [Fintype ι] {γ : ℝ} (hγ 
 `λ = (weightLaw[β * N]^M).map (fun a => (∑ l, a l * u l)⁻¹)` satisfies
 `∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂λ ≤ ENNReal.ofReal (2 * (16 * e / α * β) ^ 4)`. -/
 theorem lintegral_enorm_pow_four_map_inv_sum_le
-    {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
+    {α β : ℝ} (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {N M : ℕ} (hN : 1 ≤ β * N) (hNM : N ≤ M)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l) :
     ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ)
         ∂((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun a => (∑ l, a l * u l)⁻¹) ≤
       ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
+  have hα : 0 < α := by linarith
   have hN0 : 0 < (N : ℝ) :=
     (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hMpos : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
@@ -412,7 +413,7 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
     gcongr
   obtain ⟨N_s, M_s, u_s, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio, hu_box, hu_mean, hu_Δ, hu_m⟩ :=
     exists_empirical_approx_rowRatio_seq hα hκ hβ0 hμ_supp hμ_mean
-  have hθ_mom := fun k => lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ
+  have hθ_mom := fun k => lintegral_enorm_pow_four_map_inv_sum_le hβ0 hβ
     (hNs_β k) (hNsM k) (fun l => (hu_box k l).1) (fun l => (hu_box k l).2) (hu_mean k)
   let θ : ℕ → Measure ℝ := fun k =>
     (Measure.pi fun _ : Fin (M_s k) => weightLaw[β * N_s k]).map
@@ -448,17 +449,18 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
 (7.82) for a probability measure `μ` on `[0, 1]`, then `∫ x² dν < ∞`: compare `ν` with the law of
 `(∑ₗ a(ℓ))⁻¹`, the case `u = 1`, whose fourth moment is finite. -/
 theorem lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
-    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα₀ : 0 < α₀) (hα₀4 : α₀ ≤ 4) (hκ : 1 ≤ κ) (hβ0 : 0 < β)
+    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα₀4 : α₀ ≤ 4) (hκ : 1 ≤ κ) (hβ0 : 0 < β)
     (hβ : β ≤ α₀ / 160) {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Icc (0 : ℝ) 1) = 1) (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
     ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ := by
+  have hα₀ : 0 < α₀ := by linarith
   obtain ⟨N, hN⟩ := exists_nat_ge (1 / β)
   have hN1 : 1 ≤ β * N := (div_le_iff₀' hβ0).1 hN
   have hN0 : (0 : ℝ) < N := (by positivity : 0 < 1 / β).trans_le hN
   have : Nonempty (Fin N) := ⟨⟨0, Nat.cast_pos.1 hN0⟩⟩
   have hmean : α₀ / 4 ≤ (N : ℝ)⁻¹ * ∑ l : Fin N, (1 : Fin N → ℝ) l := by
     simp [hN0.ne']; linarith
-  have hlaw4 := lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ hN1 le_rfl
+  have hlaw4 := lintegral_enorm_pow_four_map_inv_sum_le hβ0 hβ hN1 le_rfl
     (u := 1) zero_le_one le_rfl hmean
   have hνlaw := hA hN1 le_rfl (by nlinarith) (u := (1 : Fin N → ℝ)) zero_le_one le_rfl hmean
   set law : Measure ℝ := (Measure.pi fun _ : Fin N => weightLaw[β * N]).map

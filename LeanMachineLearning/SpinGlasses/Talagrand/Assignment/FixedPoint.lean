@@ -616,7 +616,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     exists_subseq_fixedPoint_of_strictMono hα hβ0 hβ_80 hOpA_ex
       (exists_isColumnRatioLimitLaw hβ0).1 h751_u h751_w hψ
   obtain ⟨_, μ, ν, -, hμp, hμs, hμm, hνp, hνs, -, hA, hB, -, -⟩ := hsubseq id strictMono_id
-  have hν2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw (lt_min hα one_pos)
+  have hν2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
     ((min_le_right α 1).trans (by norm_num)) (by linarith) hβ0 hβ_160 hμs hA
   -- The fixed point is unique, so all these subsequences have the same limit.
   have huniq : ∀ {μ₂ ν₂ : Measure ℝ}, IsProbabilityMeasure μ₂ → μ₂ (Icc (0 : ℝ) 1) = 1 →

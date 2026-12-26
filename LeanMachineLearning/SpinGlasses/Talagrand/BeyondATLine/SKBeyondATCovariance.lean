@@ -179,7 +179,7 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))
-  obtain ⟨k₁, k₂⟩ := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂ hq.1
+  obtain ⟨k₁, k₂⟩ := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂
     hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring) hV₀
   refine ⟨?_, k₂⟩
   rw [hrect]
@@ -231,7 +231,7 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
   have m1 : Kr (β ^ 2) ≤ Kr B' := by dsimp only [Kr]; gcongr
   have m2 : K₂ (β ^ 2) ≤ K₂ B' := by dsimp only [K₂]; gcongr
   have hq := fixedPoint_mem_Icc hfix
-  have hVK : |V| ≤ K₂ (β ^ 2) := abs_at_leading_le hδ hD₁ hD₂ hq.1 hq.2
+  have hVK : |V| ≤ K₂ (β ^ 2) := abs_at_leading_le hδ hD₁ hD₂ hq.2
     (hqhat ▸ integral_nonneg fun x => by positivity)
     (qhat_le_of_fixedPoint β q h qhat hfix hqhat) hV
   refine ⟨by linarith, fun N ν₂ hν₂ ν₄ hν₄ => ?_⟩

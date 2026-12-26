@@ -108,7 +108,7 @@ theorem sk_count_blocks {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ
 and `s` the indicator of the pairs `{r, pt r}`, both zero on the two extra replicas. For
 `b(c) = β² b_unscaled(c)`, the signed sum of `b(c) (X + ((t + t') B + s A) Y)` is
 `β² (1 - 4 q + 3 q̂) X + (k - 1) (β² (q̂ - q²) A + 2 β² (2 q + q² - 3 q̂) B) Y`. -/
-theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) (hk : 0 < k) {x y : Fin n} (hxy : x ≠ y)
+theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) {x y : Fin n} (hxy : x ≠ y)
     (β q qhat : ℝ) (pt : Fin n → Fin n)
     (hpt : ∀ r, r ≠ x → r ≠ y → pt r ≠ r ∧ pt r ≠ x ∧ pt r ≠ y ∧ pt (pt r) = r)
     (t : Option (Option (Fin n)) → ℝ)
@@ -124,6 +124,7 @@ theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) (hk : 0 < k) {x y : Fin n
           s (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A) * Y)) =
       β ^ 2 * (1 - 4 * q + 3 * qhat) * X + ((k - 1 : ℕ) : ℝ) * (β ^ 2 * (qhat - q ^ 2) * A +
         2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B) * Y := by
+  have hk : 0 < k := by have := x.isLt; omega
   let b : ℕ → ℝ := skCavityBCoef β q qhat
   calc
     _ = X * (∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
