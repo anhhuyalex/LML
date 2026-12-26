@@ -2979,8 +2979,49 @@ $(2S-(1-\alpha))^2=(1-\alpha)^2+4\gamma G^{-1}G_{yy}$ with $G_{yy}=YY^\top/n_d$.
 $\tfrac12G\bigl[(1+\alpha-2\gamma)I+((1-\alpha)^2I+4\gamma G^{-1}G_{yy})^{1/2}\bigr]$. The thesis
 (10.43) has $(1+\alpha)$ in place of $(1+\alpha-2\gamma)$. \emph{Severity:} none for the stated
 regime, where $n_d$ is fixed, so $\gamma\to0$ outside the square root; the term $\gamma G^{-1}G_{yy}$
-inside is of order one because $G_{yy}$ has eigenvalues of order $p/n_d$. The saddle point
-approximation itself, that the posterior of $L$ concentrates at its mode, is not proved here.
+inside is of order one because $G_{yy}$ has eigenvalues of order $p/n_d$. That the posterior of
+$L$ concentrates at its mode, when $C$ and $\alpha$ are fixed, is
+Theorem~\ref{thm:zv:modeConcentration}.
+\end{remark}
+
+\begin{theorem}[Concentration at the mode; the saddle points of (10.40), (10.41), (10.43)]
+\label{thm:zv:modeConcentration}
+\lean{Matrix.isCompact_setOf_posDef_and_trace_sub_log_det_le,
+Matrix.trace_sub_log_det_lt_of_quadratic_eq,
+Matrix.tendsto_integral_tilted_trace_sub_log_det}
+\leanok
+\uses{thm:zv:modeEquation}
+\litsource{Zavatone-Veth thesis, Section 10.5}
+Let $F(L)=b\operatorname{tr}L+\operatorname{tr}(CL^{-1})-a\log\det L$ on positive definite
+matrices, with $b\ge0$, with $b>0$ or $a<0$, and with $C$ positive definite, or $C=0$ and $a>0$.
+\begin{enumerate}
+\item The sublevel sets of $F$ are compact.
+\item A positive definite $L_*$ with $bL_*^2-aL_*=C$ is the unique minimizer of $F$.
+\item Let $\mu$ be a measure on the positive definite cone whose support contains $L_*$, let $g$ be
+continuous at $L_*$, and let $e^{-\beta_0F}$ and $e^{-\beta_0F}g$ be $\mu$-integrable for some
+$\beta_0$. Then $\int g\,d\mu_\beta\to g(L_*)$ as $\beta\to\infty$, where
+$d\mu_\beta\propto e^{-\beta F}d\mu$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeEquation}
+$F$ is at least the sum of $bt+c/t-a\log t$ over the eigenvalues $t$ of $L$, where $C\ge cI$, and
+this scalar function is coercive. So $F$ has a minimizer. A minimizer is stationary in every
+symmetric direction, which is the quadratic equation, and that equation has one positive definite
+solution. Compactness of the sublevel sets then separates $F(L_*)$ from the values of $F$ outside a
+neighbourhood of $L_*$, and the Laplace concentration theorem applies.
+\end{proof}
+
+\begin{remark}
+The three regimes of Section 10.5 are cases of Theorem~\ref{thm:zv:modeConcentration} with
+$\beta=n_1/2$ or $p/2$ and the remaining factors of the density (10.32) absorbed into $\mu$ and $g$:
+$(b,a,C)=(1,1,0)$ with mode $I$ for (10.40); $(0,-1,C)$ with mode $C=Y^\top G^{-1}Y/p$ for (10.41);
+and $(1,1-\alpha,C)$ for (10.43). \emph{Severity:} the thesis states these as saddle point
+approximations without proof. The theorem gives the limits when $C$ and $\alpha$ do not vary with
+the large parameter; the case of parameters that only converge, and the $O(\gamma^{-2})$ error term
+of (10.40), are not proved.
 \end{remark}
 
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}

@@ -1303,3 +1303,13 @@ density (10.32)-(10.33). Searched Octo, LeanExplore and Tau Ceti (discrete Ricca
 (10.39) is `tendsto_kernelCorrection_kronecker` in `DesignMixtureZeroTemperature.lean`. It is the
 almost sure limit at fixed `L`; averaging it over the posterior of `L` needs `E L⁻¹`, which is open.
 
+## Chapter 10: concentration at the mode (Section 10.5, done for fixed parameters)
+
+`Analysis/Matrix/LogDetTraceMinimizer.lean`: coercivity of `b tr L + tr (C L⁻¹) - a log det L`,
+uniqueness of the minimizer and Laplace concentration, over the general
+`tendsto_integral_tilted_mul_atTop`. Open: parameters `C_n, a_n` that only converge; the error term
+of (10.40); the average output kernel limits as statements about the network posterior, which need
+the law of `L` as a measure on matrices (Tau Ceti `nonsingularWishartPDF`).
+Kept: real matrices (the Frobenius pairing and `log det` are used as real numbers). Searched Octo,
+LeanExplore and Tau Ceti: only scalar and fixed-exponent Laplace results.
+
