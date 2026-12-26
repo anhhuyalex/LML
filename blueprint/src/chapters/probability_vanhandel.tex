@@ -1229,6 +1229,105 @@ functions, from their Lemma~7.24, where $2^{|I|/8}$ is obtained here. Theorem~7.
 bound, and Corollaries~7.47--7.49, are not yet formalized.
 \end{remark}
 
+\begin{lemma}[Entropy integral for Rademacher sums]\label{lem:vanhandel:rademacher-dudley}
+  \lean{ProbabilityTheory.sum_iSup_labelSign_le_lintegral_coveringNumber}
+  \leanok
+\litsource{van Handel, Corollary~5.25, as used in the proof of Corollary~7.18}
+Let $S\subseteq\mathbb R^n$ be countable, $v_0\in S$ and $\sigma$ a uniform sign vector. Then
+\[
+\mathbf E\sup_{v\in S}\langle\sigma,v-v_0\rangle\le100\int_0^\infty\sqrt{\log N(S,\varepsilon)}\,d\varepsilon,
+\]
+where $N(S,\varepsilon)$ is the external covering number for the Euclidean distance.
+\end{lemma}
+\begin{proof}
+  \leanok
+$\langle\sigma,a\rangle$ is a sum of independent centred variables with values in $[-|a_i|,|a_i|]$, hence
+sub-Gaussian with variance proxy $\|a\|^2$. Apply the entropy integral on the metric space $\mathbb R^n$.
+\end{proof}
+
+\begin{theorem}[Uniform law from the combinatorial dimension]\label{thm:vanhandel:uniform-law-dimension}
+  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters,
+    ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_two_mul}
+  \leanok
+\litsource{van Handel, Corollary~7.7 and Theorem~7.30}
+Let $(f_t)_{t\in T}$ be a countable family of measurable functions with $|f_t|\le1$, $X_1,\dots,X_n$ independent
+of law $\mu$, and suppose that every $\varepsilon/34$-shattered set has at most $d(\varepsilon)$ points,
+$0<\varepsilon<1$. Then
+\[
+\mathbf E\sup_t\Big|\sum_{i\le n}(f_t(X_i)-\mu f_t)\Big|
+\le200\sqrt n\int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:rademacher-dudley, thm:vanhandel:covering-combinatorial}
+By symmetrization the left side is at most $2\,\mathbf E\sup_t|\sum_i\sigma_if_t(X_i)|$. Fix the sample and let
+$v_t=(f_t(X_i)/\sqrt n)_i$, whose Euclidean distances are those of $L^2$ of the empirical measure, and
+$S=\{0\}\cup\{\pm v_t\}$. Theorem~\ref{thm:vanhandel:covering-combinatorial} under the empirical measure gives
+$\log N(S,\varepsilon)\le\log3+60d(\varepsilon)\log(4/\varepsilon)$ for $\varepsilon<1$, and $N(S,\varepsilon)=1$
+for $\varepsilon\ge1$. Apply Lemma~\ref{lem:vanhandel:rademacher-dudley} with $v_0=0$.
+\end{proof}
+
+\begin{theorem}[Rademacher complexity and combinatorial dimension]\label{thm:vanhandel:rademacher-complexity}
+  \lean{ProbabilityTheory.empiricalRademacherComplexity_le_of_shatters,
+    ProbabilityTheory.empiricalRademacherComplexity_indicator_le}
+  \leanok
+\litsource{van Handel, proof of Corollary~7.18}
+Let $\mathcal F$ be any non-empty class of functions with $|f|\le1$ and $d$ as in
+Theorem~\ref{thm:vanhandel:uniform-law-dimension}. For all $x_1,\dots,x_n$, $n\ge1$, the empirical Rademacher
+complexity satisfies
+\[
+\widehat{\mathfrak R}_x(\mathcal F)\le\frac{100}{\sqrt n}
+\int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
+\]
+For the indicators of any non-empty class of sets of VC dimension at most $d$,
+$\widehat{\mathfrak R}_x\le1200\sqrt{(d+1)/n}$. No measurability or countability is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:rademacher-dudley, thm:vanhandel:covering-combinatorial}
+The vectors $(f(x_i))_i$ of a countable subclass are dense in those of $\mathcal F$, so both suprema over the
+signs are unchanged. Then argue on the sample as in the proof of
+Theorem~\ref{thm:vanhandel:uniform-law-dimension}, with every set measurable.
+\end{proof}
+
+\begin{theorem}[Uniform law of large numbers for VC classes]\label{thm:vanhandel:vc-uniform-law}
+  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le}
+  \leanok
+\litsource{van Handel, Corollary~7.18}
+Let $C$ be a countable non-empty class of measurable sets of VC dimension at most $d$, $\mu_n$ the empirical
+measure of $n\ge1$ independent points of law $\mu$. Then
+\[
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le2400\sqrt{\frac{d+1}n}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:uniform-law-dimension, thm:vanhandel:vc-covering}
+A set shattered by the indicators at a positive scale is shattered by $C$, so $d(\varepsilon)=d$ in
+Theorem~\ref{thm:vanhandel:uniform-law-dimension}. Finally $\sqrt a\le(a/c+c)/2$ with $c=12\sqrt{d+1}$ and
+$\int_0^1\log(4/\varepsilon)\,d\varepsilon=\log4+1$ bound the integral by $c$.
+\end{proof}
+
+\begin{theorem}[The dimension cannot be $\mathrm{vc}(C)$ alone]\label{thm:vanhandel:vc-zero}
+  \lean{ProbabilityTheory.vcDimSet_singleton_and_integral_abs_sub}
+  \leanok
+\litsource{van Handel, Corollary~7.18}
+The class $C=\{\{1\}\}$ on $\{0,1\}$ has VC dimension $0$, while for one uniform point
+$\mathbf E|\mu_1\{1\}-\tfrac12|=\tfrac12$.
+\end{theorem}
+\begin{proof}
+  \leanok
+No point is shattered by a single set, and $|1_{x=1}-\frac12|=\frac12$ for both $x$.
+\end{proof}
+
+\begin{remark}
+Corollary~7.18 of the notes states the bound $L\sqrt{\mathrm{vc}(C)/n}$, which fails for
+$\mathrm{vc}(C)=0$ by Theorem~\ref{thm:vanhandel:vc-zero}; with $\mathrm{vc}(C)+1$, or for
+$\mathrm{vc}(C)\ge1$, it holds. The notes leave the class arbitrary; here it is countable, so that the supremum
+is measurable.
+\end{remark}
+
 \section{Statements of the notes formalized elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.
@@ -1278,3 +1377,10 @@ minoration (\texttt{ProbabilityTheory.IsGaussianProcess.sudakov\_minoration}, Th
 Sauer--Shelah (\texttt{Finset.card\_le\_card\_shatterer}, \texttt{Finset.card\_shatterer\_le\_sum\_vcDim},
 Theorem~7.19 and Lemma~7.12), and a second-order Poincar\'e inequality
 (\texttt{ContDiff.tvDist\_map\_stdGaussian\_le}, Theorem~9.20).
+
+\section{Errata of the source}\label{sec:vanhandel:errata}
+
+\begin{itemize}
+\item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single
+  set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
+\end{itemize}

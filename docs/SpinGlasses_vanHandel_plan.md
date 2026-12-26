@@ -22,6 +22,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Extraction (Lemma 7.17), any finite family bounded in `[c, d]` | `MeasureTheory.exists_forall_mul_lt_sum_of_le_integral` | `ForMathlib/Probability/Moments/SampleExtraction.lean` |
 | Packing and covering numbers from the combinatorial dimension, `L^p`, `p ≥ 2` (Theorem 7.30, bounded case of 7.45) | `FunctionClass.log_card_le_of_separated`, `exists_finset_cover_of_shatters_card_le` | `ForMathlib/Combinatorics/FatShatteringCovering.lean` |
 | Lower bound (Lemma 7.40) and Dudley's theorem for VC classes (Theorem 7.16) | `FunctionClass.exists_finset_separated_of_shatters`, `Set.exists_finset_cover_of_vcDimSet_le` | same |
+| Entropy integral for Rademacher sums over any countable set of vectors; symmetrization of absolute deviations | `ProbabilityTheory.sum_iSup_labelSign_le_lintegral_coveringNumber`, `lintegral_iSup_abs_sum_sub_integral_le_two_mul` | `ForMathlib/Probability/Moments/RademacherChaining.lean`, `CombinatorialUniformLaw.lean` |
+| Uniform law and empirical Rademacher complexity (any class) from the combinatorial dimension, and Corollary 7.18 with `vc + 1` (the rate `sqrt (vc / n)` is false for `vc = 0`) | `…lintegral_iSup_abs_sum_sub_integral_le_of_shatters`, `integral_iSup_abs_average_indicator_sub_le` | `CombinatorialUniformLaw.lean` |
 | Theorem 6.24, generic chaining, constant 5, any index set, no metric; and the underlying bound over arbitrary finite sets of sub-Gaussian links with arbitrary levels | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`, `…lintegral_iSup_ofReal_sum_le` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
@@ -66,6 +68,12 @@ LML: the mean form with the empirical Rademacher complexity
 * Private copies of sum bounds in the symmetrization files now use
   `ForMathlib/Data/Finset/SumBound.lean`, and the sign invariance of symmetric product laws uses
   `MeasureTheory.measurePreserving_units_zsmul_pi`.
+* The private Hoeffding lemma of `SampleExtraction.lean` was a copy of
+  `hasSubgaussianMGF_sum_comp_pi`; it is deleted, and that lemma now asks only for an
+  a.e.-measurable function.
+* Two hand-built empirical measures are Tau Ceti's `empiricalFiniteMeasure`.
+* Countably many bounded functions attain their suprema on a countable subset of the index set
+  (`exists_countable_forall_ciSup_eq`, `ForMathlib/Topology/Order/CountableSubfamilySup.lean`).
 
 ## Kept, with reasons
 
@@ -113,9 +121,7 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
-4. Section 7.3 consequences: the uniform law of large numbers for VC classes at rate
-   `sqrt (vc / n)` (symmetrization, Theorem 7.16 and the entropy integral).
-5. Section 7.4: Theorem 7.45 under an `L^{2p}` bound, Corollaries 7.47–7.49 (missing).
+4. Section 7.4: Theorem 7.45 under an `L^{2p}` bound, Corollaries 7.47–7.49 (missing).
 
 ## Duplicates and generalizations still open
 
@@ -134,6 +140,8 @@ LML: the mean form with the empirical Rademacher complexity
 * Covering bounds (done) take functions bounded by `1`; a bound `a` is the same statement for
   `F / a`, and an `L^{2p}` bound is Theorem 7.45. `p ≥ 2`: smaller `p` is bounded by the `p = 2`
   case. The constants `15` and `34` are not optimized.
+* Uniform law (done): the class is countable (measurability of the supremum) and bounded by `1`;
+  the constant `2400` comes from `100` in the entropy integral and is not optimized.
 * The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes
   `e^{n/8}`.
 
@@ -147,5 +155,7 @@ LML: the mean form with the empirical Rademacher complexity
   same theorem in two settings; a statement on `L²(π)` would give both.
 * Interpolation between `L¹` and `L²` for `p₁ = ∞` and general endpoints of
   `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
+* Symmetrization of absolute deviations takes functions bounded by `1` and one law for all
+  coordinates; the one-sided lemma already allows envelopes and separate laws. No caller.
 * `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
   seminormed group would cover both.

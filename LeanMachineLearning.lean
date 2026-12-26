@@ -1417,6 +1417,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
@@ -1491,6 +1492,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanE
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
@@ -1628,6 +1630,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
 public import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum
 public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
+public import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
 public import LeanMachineLearning.ForMathlib.Topology.Order.IteratedLimsup

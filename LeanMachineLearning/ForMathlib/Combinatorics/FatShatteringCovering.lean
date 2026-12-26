@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 public import TauCeti.InformationTheory.Hamming.VarshamovGilbert
 
@@ -41,7 +41,7 @@ separated functions.
 
 public section
 
-open Finset MeasureTheory Real
+open Finset MeasureTheory Real TauCeti.Probability
 open scoped ENNReal
 
 namespace FunctionClass
@@ -250,18 +250,10 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
     rw [show f (x k) = g (x k) from congrFun hfg k, sub_self, abs_zero, zero_rpow hp0.ne']
   have hcard : #G' = #G := card_image_of_injOn hinj
   have : Nonempty (Fin r) := ⟨⟨0, hr0⟩⟩
-  set ν : Measure (Fin r) := Measure.uniformOfFinset univ with hν
+  set ν : Measure (Fin r) := (empiricalFiniteMeasure (id : Fin r → Fin r) : Measure (Fin r))
   have hint (φ : Fin r → ℝ≥0∞) : ∫⁻ k, φ k ∂ν = (r : ℝ≥0∞)⁻¹ * ∑ k, φ k := by
-    rw [hν, Measure.uniformOfFinset, lintegral_finsetSum_measure, mul_sum]
-    exact sum_congr rfl fun k _ => by
-      rw [lintegral_smul_measure, lintegral_dirac, card_univ]
-      rw [Fintype.card_fin, smul_eq_mul]
-  have : IsProbabilityMeasure ν := ⟨by
-    have h := hint 1
-    simp only [Pi.one_apply, lintegral_const, one_mul, sum_const, card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_one] at h
-    rw [h]
-    exact ENNReal.inv_mul_cancel (by exact_mod_cast hr0.ne') (ENNReal.natCast_ne_top _)⟩
+    rw [lintegral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin]
+    rfl
   have hsep' : ∀ f ∈ G', ∀ g ∈ G', f ≠ g →
       ENNReal.ofReal ((17 * (ε / 34)) ^ p) ≤ ∫⁻ k, ENNReal.ofReal (|f k - g k| ^ p) ∂ν := by
     simp only [hG', mem_image]

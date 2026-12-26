@@ -36,6 +36,8 @@ supremum.
   integrable.
 * `ProbabilityTheory.integrable_comp_iSup_sum_sub_integral`: the left-hand side is integrable.
 * `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le`: symmetrization.
+* `ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_two_mul`: symmetrization of the
+  largest absolute deviation of a class of functions bounded by `1`.
 
 ## References
 
@@ -259,7 +261,6 @@ theorem integrable_comp_iSup_sum_sub_integral (hfm : ∀ t i, Measurable (f t i)
     (hΦi : ∀ σ : ι → Bool, Integrable
       (fun z => Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i))) (Measure.pi μ)) :
     Integrable (fun z => Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))) (Measure.pi μ) := by
-  classical
   exact (integral_comp_iSup_sum_sub_integral_le_ghost μ hfm hF hf hΦc hΦm
     (integral_comp_iSup_ghost_le μ hfm hF hf hΦc hΦm hΦi fun _ => true).1).1
 
@@ -290,5 +291,114 @@ theorem integral_comp_iSup_sum_sub_integral_le [DecidableEq ι] (hfm : ∀ t i, 
   rw [hsum, hconst] at h2
   rw [← div_eq_inv_mul, le_div_iff₀' (by positivity)]
   exact (mul_le_mul_of_nonneg_left h1 (by positivity)).trans h2
+
+section AbsoluteValue
+
+open Finset
+open scoped ENNReal
+
+variable {X : Type*} {f : T → X → ℝ}
+
+omit [Countable T] in
+/-- The largest absolute value of a countable family is the supremum over both signs. -/
+private lemma iSup_labelSign_mul_eq_iSup_abs {S : T → ℝ}
+    (hS : BddAbove (Set.range fun t => |S t|)) :
+    ⨆ p : T × Bool, labelSign p.2 * S p.1 = ⨆ t, |S t| := by
+  have hle (p : T × Bool) : labelSign p.2 * S p.1 ≤ |S p.1| :=
+    (le_abs_self _).trans_eq (by rw [abs_mul, abs_labelSign, one_mul])
+  have hbdd : BddAbove (Set.range fun p : T × Bool => labelSign p.2 * S p.1) := by
+    obtain ⟨B, hB⟩ := hS
+    exact ⟨B, Set.forall_mem_range.2 fun p => (hle p).trans (hB ⟨p.1, rfl⟩)⟩
+  refine le_antisymm (ciSup_le fun p => (hle p).trans (le_ciSup hS p.1)) (ciSup_le fun t => ?_)
+  rcases abs_cases (S t) with ⟨h, -⟩ | ⟨h, -⟩
+  · exact le_trans (by simp [h, labelSign_true]) (le_ciSup hbdd (t, true))
+  exact le_trans (by simp [h, labelSign_false]) (le_ciSup hbdd (t, false))
+
+omit [Nonempty T] in
+private lemma integrable_iSup_abs_sum {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsFiniteMeasure P] {g : T → ι → Ω → ℝ} (hg : ∀ t i, Measurable (g t i))
+    {B : ℝ} (hB : ∀ t i ω, |g t i ω| ≤ B) :
+    Integrable (fun ω => ⨆ t, |∑ i, g t i ω|) P := by
+  refine integrable_iSup_of_abs_le (B := fun _ => Fintype.card ι * B)
+    (fun t => (by have := hg t; fun_prop : Measurable fun ω => |∑ i, g t i ω|).aemeasurable)
+    (integrable_const _) (ae_of_all _ fun ω t => ?_)
+  rw [abs_abs]
+  exact (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun i _ => hB t i ω).trans_eq (by simp))
+
+/-- Twice the average over the signs of the integrals, as a lower integral of the average. -/
+private lemma ofReal_average_two_mul_integral [DecidableEq ι] {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {h : (ι → Bool) → Ω → ℝ} (hi : ∀ σ, Integrable (h σ) P)
+    (h0 : ∀ σ ω, 0 ≤ h σ ω) :
+    ENNReal.ofReal (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ, 2 * ∫ ω, h σ ω ∂P) =
+      2 * ∫⁻ ω, ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ * ∑ σ, ENNReal.ofReal (h σ ω) ∂P := by
+  have hsum : Integrable (fun ω => ∑ σ, h σ ω) P := integrable_finsetSum _ fun σ _ => hi σ
+  have h2 : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ, 2 * ∫ ω, h σ ω ∂P =
+      2 * ∫ ω, ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ, h σ ω ∂P := by
+    rw [integral_const_mul, integral_finsetSum _ fun σ _ => hi σ, ← mul_sum]
+    ring
+  rw [h2, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
+    ofReal_integral_eq_lintegral_ofReal (hsum.const_mul _)
+      (ae_of_all _ fun ω => mul_nonneg (by positivity) (sum_nonneg fun σ _ => h0 σ ω))]
+  refine congrArg _ (lintegral_congr fun ω => ?_)
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
+    ENNReal.ofReal_sum_of_nonneg fun σ _ => h0 σ ω]
+
+/-- **Symmetrization of the largest absolute deviation** of a countable class of functions bounded
+by `1`. -/
+theorem lintegral_iSup_abs_sum_sub_integral_le_two_mul [DecidableEq ι]
+    {mX : MeasurableSpace X} (μ : Measure X) [IsProbabilityMeasure μ]
+    (hm : ∀ t, Measurable (f t)) (hb : ∀ t x, |f t x| ≤ 1) :
+    ∫⁻ z, ENNReal.ofReal (⨆ t, |∑ i : ι, (f t (z i) - ∫ x, f t x ∂μ)|)
+        ∂Measure.pi (fun _ : ι => μ) ≤
+      2 * ∫⁻ z, ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
+        ∑ σ : ι → Bool, ENNReal.ofReal (⨆ t, |∑ i, labelSign (σ i) * f t (z i)|)
+          ∂Measure.pi (fun _ : ι => μ) := by
+  set P := Measure.pi fun _ : ι => μ
+  set g : T × Bool → ι → X → ℝ := fun p _ x => labelSign p.2 * f p.1 x with hg
+  have hgm (p : T × Bool) (i : ι) : Measurable (g p i) := measurable_const.mul (hm p.1)
+  have hg1 (i : ι) : ∀ᵐ x ∂μ, ∀ p, |g p i x| ≤ 1 :=
+    ae_of_all _ fun x p => by simpa [hg, abs_mul] using hb p.1 x
+  have hsym := integral_comp_iSup_sum_sub_integral_le (fun _ : ι => μ) (f := g)
+    (F := fun _ _ => 1) hgm (fun _ => integrable_const _) hg1 (Φ := fun x => x)
+    (convexOn_id convex_univ) monotone_id fun σ =>
+      (integrable_iSup_sum_labelSign_mul (fun _ : ι => μ) (f := g) (F := fun _ _ => 1) hgm
+        (fun _ => integrable_const _) hg1 σ).const_mul 2
+  have hbdd {S : T → ℝ} {B : ℝ} (h : ∀ t, |S t| ≤ B) : BddAbove (Set.range fun t => |S t|) :=
+    ⟨B, Set.forall_mem_range.2 h⟩
+  have hmean (t : T) : |∫ x, f t x ∂μ| ≤ 1 := by
+    simpa using norm_integral_le_of_norm_le_const (C := 1) (μ := μ) (f := f t)
+      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hb t x))
+  have hcent (t : T) (x : X) : |f t x - ∫ x, f t x ∂μ| ≤ 2 :=
+    (abs_sub _ _).trans ((add_le_add (hb t x) (hmean t)).trans_eq one_add_one_eq_two)
+  have hL (z : ι → X) : ⨆ p, ∑ i, (g p i (z i) - ∫ x, g p i x ∂μ) =
+      ⨆ t, |∑ i, (f t (z i) - ∫ x, f t x ∂μ)| := by
+    rw [← iSup_labelSign_mul_eq_iSup_abs (hbdd fun t => (abs_sum_le_sum_abs _ _).trans
+      (sum_le_sum fun i _ => hcent t (z i)))]
+    exact iSup_congr fun p => by simp only [hg, integral_const_mul, ← mul_sub, ← mul_sum]
+  have hR (σ : ι → Bool) (z : ι → X) : ⨆ p, ∑ i, labelSign (σ i) * g p i (z i) =
+      ⨆ t, |∑ i, labelSign (σ i) * f t (z i)| := by
+    rw [← iSup_labelSign_mul_eq_iSup_abs (hbdd fun t => (abs_sum_le_sum_abs _ _).trans
+      (sum_le_sum fun i _ => show |labelSign (σ i) * f t (z i)| ≤ 1 by
+        simpa [abs_mul] using hb t (z i)))]
+    exact iSup_congr fun p => by
+      simp only [hg, mul_sum]
+      exact sum_congr rfl fun i _ => mul_left_comm _ _ _
+  simp only [hL, hR, integral_const_mul] at hsym
+  have hiL : Integrable (fun z : ι → X => ⨆ t, |∑ i, (f t (z i) - ∫ x, f t x ∂μ)|) P :=
+    integrable_iSup_abs_sum (B := 2) (fun t i => ((hm t).comp (measurable_pi_apply i)).sub_const _)
+      fun t i z => hcent t (z i)
+  have hiR (σ : ι → Bool) :
+      Integrable (fun z : ι → X => ⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) P :=
+    integrable_iSup_abs_sum (B := 1) (fun t i => ((hm t).comp (measurable_pi_apply i)).const_mul _)
+      fun t i z => by simpa [abs_mul] using hb t (z i)
+  have h0 (σ : ι → Bool) (z : ι → X) : 0 ≤ ⨆ t, |∑ i, labelSign (σ i) * f t (z i)| :=
+    Real.iSup_nonneg fun t => abs_nonneg _
+  rw [← ofReal_integral_eq_lintegral_ofReal hiL
+    (ae_of_all _ fun z => Real.iSup_nonneg fun t => abs_nonneg _)]
+  refine (ENNReal.ofReal_le_ofReal hsym).trans_eq ?_
+  exact ofReal_average_two_mul_integral hiR h0
+
+end AbsoluteValue
 
 end ProbabilityTheory

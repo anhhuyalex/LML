@@ -40,20 +40,22 @@ namespace ProbabilityTheory
 
 /-- **Sums of independent bounded coordinates are sub-Gaussian (Hoeffding).** -/
 theorem hasSubgaussianMGF_sum_comp_pi {ι X : Type*} [Fintype ι] [MeasurableSpace X] (μ : Measure X)
-    [IsProbabilityMeasure μ] {ψ : X → ℝ} (hψ : Measurable ψ) {lo hi : ℝ}
+    [IsProbabilityMeasure μ] {ψ : X → ℝ} (hψ : AEMeasurable ψ μ) {lo hi : ℝ}
     (hb : ∀ᵐ x ∂μ, ψ x ∈ Icc lo hi) :
     HasSubgaussianMGF (fun x : ι → X => ∑ i, ψ (x i) - Fintype.card ι * ∫ y, ψ y ∂μ)
       (Fintype.card ι * (‖hi - lo‖₊ / 2) ^ 2) (Measure.pi fun _ : ι => μ) := by
   set m := ∫ y, ψ y ∂μ with hm
-  have hind := (iIndepFun_pi (μ := fun _ : ι => μ) (X := fun _ => ψ)
-    (fun _ => hψ.aemeasurable)).comp (fun _ y => y - m) fun _ => by fun_prop
+  have hind := (iIndepFun_pi (μ := fun _ : ι => μ) (X := fun _ => ψ) (fun _ => hψ)).comp
+    (fun _ y => y - m) fun _ => by fun_prop
   have hmean (i : ι) : ∫ x, ψ (x i) ∂Measure.pi (fun _ : ι => μ) = m :=
     (measurePreserving_eval (fun _ : ι => μ) i).integral_comp_of_aestronglyMeasurable
       (g := ψ) hψ.aestronglyMeasurable
   have hsub (i : ι) : HasSubgaussianMGF (fun x : ι → X => ψ (x i) - m)
       ((‖hi - lo‖₊ / 2) ^ 2) (Measure.pi fun _ : ι => μ) := by
     have h := hasSubgaussianMGF_of_mem_Icc (μ := Measure.pi fun _ : ι => μ)
-      (X := fun x : ι → X => ψ (x i)) (hψ.comp (measurable_pi_apply i)).aemeasurable
+      (X := fun x : ι → X => ψ (x i))
+      (hψ.comp_quasiMeasurePreserving
+        (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving)
       ((measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae hb)
     simpa only [hmean i] using h
   have := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ) hind
@@ -87,7 +89,8 @@ theorem integral_log_sum_exp_sum_comp_le {ι κ X : Type*} [Fintype ι] [Fintype
     simp
   refine integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral
     (Y := fun (b : κ) (x : ι → X) => ∑ i, ψ b (x i) + d b) (fun b => ?_) (fun b => ?_) ht0 ht1
-  · refine (hasSubgaussianMGF_sum_comp_pi μ (hψ b) (hb b)).congr (ae_of_all _ fun x => ?_)
+  · refine
+      (hasSubgaussianMGF_sum_comp_pi μ (hψ b).aemeasurable (hb b)).congr (ae_of_all _ fun x => ?_)
     simp only [hmean b]
     ring
   · rw [hmean b]

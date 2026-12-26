@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 
 /-!
 # Probabilistic extraction
@@ -28,7 +28,6 @@ whose size is logarithmic in their number.
 public section
 
 open ProbabilityTheory Finset
-open scoped NNReal
 
 namespace MeasureTheory
 
@@ -42,36 +41,19 @@ private lemma measureReal_pi_sum_le_mul_le {φ : X → ℝ} {c d δ t : ℝ} {r 
     (htδ : t ≤ δ) :
     (Measure.pi fun _ : Fin r => μ).real {x | ∑ k, φ (x k) ≤ t * r} ≤
       Real.exp (-2 * r * (δ - t) ^ 2 / (d - c) ^ 2) := by
-  set ν := Measure.pi fun _ : Fin r => μ with hν
-  have hsub : HasSubgaussianMGF (fun x => ∫ y, φ y ∂μ - φ x) ((‖d - c‖₊ / 2) ^ 2) μ :=
-    (hasSubgaussianMGF_of_mem_Icc hm hφ).neg.congr (ae_of_all _ fun x => neg_sub _ _)
-  have hk (k : Fin r) :
-      HasSubgaussianMGF (fun x : Fin r → X => ∫ y, φ y ∂μ - φ (x k)) ((‖d - c‖₊ / 2) ^ 2) ν := by
-    refine HasSubgaussianMGF.of_map (X := fun y => ∫ z, φ z ∂μ - φ y)
-      (Y := fun x : Fin r → X => x k)
-      (measurable_pi_apply k).aemeasurable ?_
-    rwa [hν, (measurePreserving_eval (fun _ : Fin r => μ) k).map_eq]
-  have hind : iIndepFun (fun (k : Fin r) (x : Fin r → X) => ∫ y, φ y ∂μ - φ (x k)) ν :=
-    iIndepFun_pi (X := fun _ x => ∫ y, φ y ∂μ - φ x) fun _ => hm.const_sub _
-  have h := HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun hind (s := univ) (fun k _ => hk k)
-    (ε := r * (δ - t)) (mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.2 htδ))
+  have h := (hasSubgaussianMGF_sum_comp_pi (ι := Fin r) μ hm hφ).neg.measure_ge_le
+    (mul_nonneg (Nat.cast_nonneg r) (sub_nonneg.2 htδ))
   refine (measureReal_mono fun x hx => ?_).trans (h.trans_eq (congrArg Real.exp ?_))
   · change ∑ k, φ (x k) ≤ t * r at hx
-    change r * (δ - t) ≤ ∑ k, (∫ y, φ y ∂μ - φ (x k))
-    rw [sum_sub_distrib, sum_const, card_univ]
-    rw [Fintype.card_fin, nsmul_eq_mul]
+    change r * (δ - t) ≤ -(∑ k, φ (x k) - Fintype.card (Fin r) * ∫ y, φ y ∂μ)
+    rw [Fintype.card_fin]
     have hmul := mul_le_mul_of_nonneg_left hint (Nat.cast_nonneg (α := ℝ) r)
     linarith only [hmul, hx]
-  have hsum : ((∑ _k : Fin r, (‖d - c‖₊ / 2) ^ 2 : ℝ≥0) : ℝ) = r * (d - c) ^ 2 / 4 := by
-    rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    rw [div_pow, Real.norm_eq_abs, sq_abs]
-    ring
-  rw [hsum]
+  push_cast
+  rw [Fintype.card_fin, div_pow, Real.norm_eq_abs, sq_abs]
   rcases eq_or_ne (r : ℝ) 0 with hr | hr
   · simp [hr]
   field_simp
-  ring
 
 /-- **Probabilistic extraction** ([van Handel], Lemma 7.17): let the functions `φ a`, `a ∈ A`, take
 values in `[c, d]` and have means at least `δ`. If `#A exp (-2 r (δ - t)² / (d - c)²) < 1` with
