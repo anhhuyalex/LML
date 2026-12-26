@@ -1098,26 +1098,28 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
 
 Theorem~\ref{thm:pp:moment-order} needs an even convex terminal function, because its proof compares functions in $|x|$. This section has a comparison without
 symmetry: the second moment $\rho_p(x)$ is a convex function of the slope $U_0'(x)$. We want to use it to show that the field functional is concave at a fixed
-magnetization, which would sharpen Theorem~\ref{thm:pp:teacher-upper} (see Remark~\ref{rem:pp:teacher-labels}). That concavity is open here, and no other
+magnetization, which would sharpen Theorem~\ref{thm:pp:teacher-upper} (see Remark~\ref{rem:pp:teacher-labels}). Theorems~\ref{thm:pp:first-levels-slope}
+and~\ref{thm:pp:variance-shift-slope} are the versions of Theorem~\ref{thm:pp:variance-order} at a fixed slope that this needs. The concavity is open here, and no other
 theorem of this chapter uses this section.
 
-Let $f,g:\mathbb R\to\mathbb R$, with $g$ strictly increasing. We say that $f$ is a \emph{convex function of $g$} if
+Let $f,g:\mathbb R\to\mathbb R$, with $g$ nondecreasing. We say that $f$ is a \emph{convex function of $g$} if
 \begin{equation}\label{eq:pp:convex-function-of}
  \big(g(c)-g(b)\big)\big(f(b)-f(a)\big)\le\big(g(b)-g(a)\big)\big(f(c)-f(b)\big)\qquad\text{for all }a<b<c .
 \end{equation}
-This means that $f=\Phi\circ g$, where the slopes of $\Phi$ between points of the range of $g$ are nondecreasing. The range need not be an interval, and the inequality does
-not mention the inverse of $g$. Lean has no separate definition for this property; the theorems state the inequality.
+If $g$ is strictly increasing, this means that $f=\Phi\circ g$, where the slopes of $\Phi$ between points of the range of $g$ are nondecreasing. The range need not be an interval,
+and the inequality does not mention the inverse of $g$. Lean has no separate definition for this property; the theorems state the inequality.
 
 \begin{theorem}[Exponential tilts preserve convexity in terms of another function]\label{thm:pp:tilt-slope-convexity}
   \lean{MeasureTheory.integral_tilted_mul_lt,
+        MeasureTheory.integral_tilted_mul_le,
         MeasureTheory.integral_tilted_mul_slope_le}
   \leanok
 \litsource{No source found for this form; compare Karlin 1968, \emph{Total Positivity}, for
 variation-diminishing kernels}
-Let $\mu$ be a measure on $\mathbb R$. For $Z(x)=\int e^{xy}\,\mu(dy)<\infty$ let $M_xF=Z(x)^{-1}\int F(y)e^{xy}\,\mu(dy)$. Let $g$ be strictly increasing. At each $x$ below
+Let $\mu$ be a measure on $\mathbb R$. For $Z(x)=\int e^{xy}\,\mu(dy)<\infty$ let $M_xF=Z(x)^{-1}\int F(y)e^{xy}\,\mu(dy)$. Let $g$ be nondecreasing. At each $x$ below
 let $Z(x)<\infty$, and let the functions whose means appear be integrable under the tilted law.
 \begin{enumerate}
-\item If $\mu$ is not concentrated at one point and $x<x'$, then $M_xg<M_{x'}g$.
+\item If $x\le x'$, then $M_xg\le M_{x'}g$. If $x<x'$ and $g$ is not constant $\mu$-almost everywhere, then $M_xg<M_{x'}g$.
 \item Let $f$ be a convex function of $g$, and let $x_1<x_2<x_3$. Then
 \[
  (M_{x_3}g-M_{x_2}g)(M_{x_2}f-M_{x_1}f)\le(M_{x_2}g-M_{x_1}g)(M_{x_3}f-M_{x_2}f).
@@ -1127,10 +1129,10 @@ So $x\mapsto M_xf$ is a convex function of $x\mapsto M_xg$.
 \end{theorem}
 \begin{proof}
   \leanok
-If $\mu=0$, all means are $0$. If $\mu$ is concentrated at one point, then $M_xF$ does not depend on $x$, and (2) is trivial. Exclude these two cases.
+If $\mu=0$, all means are $0$. If $g$ is constant $\mu$-almost everywhere, then $M_xg$ does not depend on $x$, and both sides of (2) are $0$. Exclude these two cases.
 
-(1) Let $D(y)=e^{x'y}/Z(x')-e^{xy}/Z(x)$. There is one point $b$ with $D(b)=0$; $D<0$ on the left of $b$ and $D>0$ on the right. So $D(y)(g(y)-g(b))>0$ for $y\ne b$. Since
-$\int D\,d\mu=0$, we get $M_{x'}g-M_xg=\int D\,(g-g(b))\,d\mu>0$.
+(1) Let $D(y)=e^{x'y}/Z(x')-e^{xy}/Z(x)$. There is one point $b$ with $D(b)=0$; $D<0$ on the left of $b$ and $D>0$ on the right. So $D(y)(g(y)-g(b))\ge0$, with equality only if
+$g(y)=g(b)$. Since $\int D\,d\mu=0$, we get $M_{x'}g-M_xg=\int D\,(g-g(b))\,d\mu>0$, because $g$ is not equal to $g(b)$ almost everywhere.
 
 (2) By (1), $p=M_{x_3}g-M_{x_2}g$ and $q=M_{x_2}g-M_{x_1}g$ are positive. Let
 \[
@@ -1141,14 +1143,20 @@ $\int Kf\,d\mu\ge0$, because this integral is $q(M_{x_3}f-M_{x_2}f)-p(M_{x_2}f-M
 
 The function $e^{-x_2y}K(y)$ is a positive combination of $e^{-(x_2-x_1)y}$ and $e^{(x_3-x_2)y}$ minus a constant. It is convex and tends to $\infty$ at $\pm\infty$. So there
 are two cases. Either $K\ge0$ everywhere; then $\int K\,d\mu=0$ gives $K=0$ $\mu$-almost everywhere, and $\int Kf\,d\mu=0$. Or there are $a<b$ with $K\le0$ on $[a,b]$ and
-$K>0$ outside. In this case choose $\alpha,\beta$ with $f=\alpha+\beta g$ at $a$ and at $b$; this is possible because $g(a)<g(b)$. By~\eqref{eq:pp:convex-function-of},
-$f-\alpha-\beta g$ is $\le0$ on $[a,b]$ and $\ge0$ outside. So $K\,(f-\alpha-\beta g)\ge0$ everywhere, and
+$K>0$ outside. In this case we find $\alpha,\beta$ such that $f-\alpha-\beta g$ is $\le0$ on $[a,b]$ and $\ge0$ outside. Then $K\,(f-\alpha-\beta g)\ge0$ everywhere, and
 $\int Kf\,d\mu=\int K\,(f-\alpha-\beta g)\,d\mu\ge0$.
+
+If $g(a)<g(b)$, take $\alpha,\beta$ with $f=\alpha+\beta g$ at $a$ and at $b$, and use~\eqref{eq:pp:convex-function-of}. Let $g(a)=g(b)$. Then $\int K\,(g-g(a))\,d\mu=0$, and
+$K\,(g-g(a))$ is $0$ on $[a,b]$, $\le0$ on the left and $\ge0$ on the right. Since $g$ is not equal to $g(a)$ almost everywhere, there are $u$ and $v$ with $g(u)<g(a)<g(v)$. Let $y<z$ with
+$g(y)=g(z)=g(a)$. The inequality~\eqref{eq:pp:convex-function-of} for $u<y<z$ gives $f(y)\le f(z)$, and for $y<z<v$ it gives $f(z)\le f(y)$. So $f=f(a)$ wherever $g=g(a)$. By the same
+inequality for $u'<a<v'$, each slope $\frac{f(a)-f(u')}{g(a)-g(u')}$ with $g(u')<g(a)$ is at most each slope $\frac{f(v')-f(a)}{g(v')-g(a)}$ with $g(v')>g(a)$. Let $\beta$ be the
+supremum of the first slopes, and $\alpha=f(a)-\beta g(a)$. Then $f-\alpha-\beta g$ is $0$ where $g=g(a)$, and it is $\ge0$ elsewhere.
 \end{proof}
 
 \begin{theorem}[A tilted Gaussian step preserves convexity in terms of another function]\label{thm:pp:step-slope-convexity}
   \lean{ProbabilityTheory.map_tilted_comp_add_mul_gaussianReal,
         ProbabilityTheory.strictMono_integral_tilted_comp_add_mul_gaussianReal,
+        ProbabilityTheory.monotone_integral_tilted_comp_add_mul_gaussianReal,
         ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal_slope_le}
   \leanok
   \uses{thm:pp:tilt-slope-convexity}
@@ -1158,8 +1166,8 @@ by $e^{W(x+sG)}$, and let $KF(x)=\mathbb E_xF(x+sG)$.
 \begin{enumerate}
 \item Let $s\ne0$, and let $\nu$ be the law of $sG$ tilted by $e^W$. Then the law of $x+sG$ under $\mathbb E_x$ is $\nu$ tilted by $z\mapsto e^{xz/s^2}$. For this part
 $\mathbb E\,e^{W(sG)}<\infty$ is enough.
-\item Let $g$ be strictly increasing, and let $g(x+sG)$ be integrable under $\mathbb E_x$ for all $x$. Then $Kg$ is strictly increasing.
-\item If also $f$ is a convex function of $g$, and $f(x+sG)$ is integrable under $\mathbb E_x$ for all $x$, then $Kf$ is a convex function of $Kg$.
+\item Let $g$ be nondecreasing, and let $g(x+sG)$ be integrable under $\mathbb E_x$ for all $x$. Then $Kg$ is nondecreasing. If $g$ is strictly increasing, then so is $Kg$.
+\item If $g$ is as in (2), $f$ is a convex function of $g$, and $f(x+sG)$ is integrable under $\mathbb E_x$ for all $x$, then $Kf$ is a convex function of $Kg$.
 \end{enumerate}
 No symmetry of $W$, $f$ or $g$ is needed.
 \end{theorem}
@@ -1167,13 +1175,15 @@ No symmetry of $W$, $f$ or $g$ is needed.
   \leanok
 (1) The density of $x+sG$ is a constant times $e^{-(z-x)^2/(2s^2)}$, which is a constant times $e^{-z^2/(2s^2)}e^{xz/s^2}$. The constants do not depend on $z$. Tilt by
 $e^{W(z)}$. (2) and (3) For $s=0$ we have $KF=F$. For $s\ne0$ use (1) and Theorem~\ref{thm:pp:tilt-slope-convexity} for $\mu=\nu$, with the parameters $x/s^2$. The law
-$\nu$ is not concentrated at one point, because the Gaussian law has no atoms.
+$\nu$ has no atoms, so a strictly increasing $g$ is not constant $\nu$-almost everywhere.
 \end{proof}
 
 \begin{theorem}[The second moments are convex functions of the slope]\label{thm:pp:recursion-slope-convexity}
   \lean{SpinGlasses.strictMono_parisiRecursionMean,
+        SpinGlasses.monotone_parisiRecursionMean,
         SpinGlasses.parisiRecursionMean_slope_le,
         SpinGlasses.strictMono_deriv_parisiRecursion,
+        SpinGlasses.monotone_deriv_parisiRecursion,
         SpinGlasses.parisiRecursionMean_comp_deriv_slope_le,
         SpinGlasses.parisiDerivSecondMoment_slope_le}
   \leanok
@@ -1181,9 +1191,9 @@ $\nu$ is not concentrated at one point, because the Gaussian law has no atoms.
 \litsource{No source found for this form; the operators are those of (3.1) in OpenAI 2026}
 The weights $\zeta_l$ and the standard deviations $\delta_l$ are any real numbers.
 \begin{enumerate}
-\item Let $f$ be measurable with linear growth, let $A$ be bounded and strictly increasing, and let $B$ be bounded and measurable. Then $x\mapsto\mathbf E_xA(Z_r)$ is strictly
-increasing. If $B$ is a convex function of $A$, then $x\mapsto\mathbf E_xB(Z_r)$ is a convex function of $x\mapsto\mathbf E_xA(Z_r)$.
-\item Let $f$ be differentiable with bounded and strictly increasing $f'$. Then $U_0'$ is strictly increasing.
+\item Let $f$ be measurable with linear growth, let $A$ be bounded and nondecreasing, and let $B$ be bounded and measurable. Then $x\mapsto\mathbf E_xA(Z_r)$ is
+nondecreasing, and strictly increasing if $A$ is. If $B$ is a convex function of $A$, then $x\mapsto\mathbf E_xB(Z_r)$ is a convex function of $x\mapsto\mathbf E_xA(Z_r)$.
+\item Let $f$ be differentiable and convex with bounded $f'$. Then $U_0'$ is nondecreasing. It is strictly increasing if $f'$ is.
 \item Let $f$ be as in (2), let $\varphi:\mathbb R\to\mathbb R$ be convex, and let $p\le r$. Then $x\mapsto\mathbf E_x\,\varphi(U_p'(Z_p))$ is a convex function of $U_0'$. In
 particular the second moment $\rho_p$ is a convex function of $U_0'$.
 \end{enumerate}
@@ -1195,9 +1205,221 @@ the exponential moments are finite, and the means are bounded. Use Theorem~\ref{
 
 (2) By Theorem~\ref{thm:pp:recursion-derivatives}(1), $U_0'(x)=\mathbf E_xf'(Z_r)$. Use (1) with $A=f'$.
 
-(3) By (2) for the levels $p,\dots,r-1$, the function $U_p'$ is strictly increasing. It is bounded, and $U_0'(x)=\mathbf E_xU_p'(Z_p)$. Since $\varphi$ is convex,
+(3) By (2) for the levels $p,\dots,r-1$, the function $U_p'$ is nondecreasing. It is bounded, and $U_0'(x)=\mathbf E_xU_p'(Z_p)$. Since $\varphi$ is convex,
 $\varphi\circ U_p'$ is a convex function of $U_p'$. It is bounded, because $\varphi$ is continuous. Use (1) for the first $p$ levels, with the terminal function $U_p$, with $A=U_p'$ and
 with $B=\varphi\circ U_p'$. For the last statement take $\varphi(y)=y^2$.
+\end{proof}
+
+\begin{theorem}[New first levels at a fixed slope]\label{thm:pp:first-levels-slope}
+  \lean{exists_supporting_slope_of_slope_le,
+        SpinGlasses.le_parisiRecursionMean_of_slope_le,
+        SpinGlasses.parisiRecursionMean_one_le_of_sq_le,
+        SpinGlasses.parisiRecursionMean_comp_deriv_le_add_of_deriv_eq,
+        SpinGlasses.parisiRecursionMean_comp_deriv_le_of_first_variance,
+        SpinGlasses.parisiDerivSecondMoment_le_of_first_variance_of_deriv_eq}
+  \leanok
+  \uses{def:pp:chain, lem:pp:chain-mean, thm:pp:recursion-derivatives, thm:pp:recursion-slope-convexity}
+\litsource{No source found for this form; compare Theorem~\ref{thm:pp:variance-order}, where the starting point is fixed}
+Let $f$ be differentiable with bounded and strictly increasing $f'$, and let $\varphi:\mathbb R\to\mathbb R$ be convex. The weights are any real numbers.
+\begin{enumerate}
+\item Take the recursion with $m+r$ levels, and the recursion that has only its last $r$ levels, with the function $V_0$ at its first level. Let $x$ and $y$ be starting points with $U_0'(y)=V_0'(x)$. For $p\le r$, the mean of $\varphi(U_{m+p}'(Z_{m+p}))$ for the long
+recursion from $y$ is at least the mean of $\varphi(V_p'(Z_p))$ for the short recursion from $x$.
+\item Let two recursions differ only in the variance of the first level, and let the starting points have the same slope. Then for every $p\ge1$ the mean of $\varphi(U_p'(Z_p))$ is at least as large for the recursion with the larger first variance. In
+particular this holds for the second moment $\rho_p$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $B$ be a convex function of a strictly increasing function $A$. For every $x$ there is a number $\beta$ with $B(z)-B(x)\ge\beta\,(A(z)-A(x))$ for all $z$: take the supremum of the slopes $\frac{B(x)-B(u)}{A(x)-A(u)}$ for $u<x$. They are at most
+the slopes on the right of $x$ by~\eqref{eq:pp:convex-function-of}. So if a probability measure gives $A$ the mean $A(x)$, then it gives $B$ at least the mean $B(x)$.
+
+(1) Let $A=V_0'$, and let $B(z)$ be the mean of $\varphi(V_p'(Z_p))$ for the short recursion from $z$. By Theorem~\ref{thm:pp:recursion-slope-convexity}, $A$ is strictly increasing and $B$ is a convex function of $A$. By the Markov property, the slope and the mean
+for the long recursion from $y$ are the means of $A$ and $B$ under one probability measure, the law of $Z_m$.
+
+(2) Two consecutive levels with equal weights are one level with the sum of the variances. So the larger first variance is the smaller one after a new first level with the same weight. Use the inequality for $A$ and $B$ as in (1), where now $A$ and $B$ belong to
+the recursion with the smaller first variance.
+\end{proof}
+
+\begin{theorem}[The recursion does not change the set of slopes]\label{thm:pp:slope-range}
+  \lean{MeasureTheory.norm_integral_tilted_sub_le,
+        MeasureTheory.tendsto_integral_tilted_of_tendsto_const,
+        SpinGlasses.tendsto_parisiRecursionMean,
+        SpinGlasses.range_deriv_parisiRecursion}
+  \leanok
+  \uses{def:pp:chain, thm:pp:recursion-derivatives, thm:pp:recursion-slope-convexity}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:variance-shift-slope}}
+The weights and the standard deviations are any real numbers.
+\begin{enumerate}
+\item Let $\mu\ne0$ be a measure. Let $Y_q$ and $V_q$ be measurable functions with $\|Y_q\|\le C$ and $|V_q-c_q|\le k$ for constants $c_q$, where $\int e^k\,d\mu<\infty$. If
+$Y_q\to a$ almost everywhere, with a constant $a$, then the means of $Y_q$ under the tilts of $\mu$ by $e^{V_q}$ tend to $a$. The functions $V_q$ need not converge.
+\item Let $f$ be Lipschitz, and let $A$ be bounded and measurable. If $A(x)\to a$ as $x\to\infty$, then $\mathbf E_xA(Z_r)\to a$ as $x\to\infty$. The same is true at $-\infty$.
+\item Let $f$ be differentiable with bounded $f'$, and let $f'$ be continuous and strictly increasing. Then $U_0'$ and $f'$ have the same set of values.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The tilt does not change if we subtract $c_q$ from $V_q$. Then $e^{-k}\le e^{V_q-c_q}\le e^k$, and the distance of the mean from $a$ is at most
+$\big(\int e^{-k}\,d\mu\big)^{-1}\int e^k\,\|Y_q-a\|\,d\mu$. This tends to $0$ by dominated convergence with the majorant $(C+\|a\|)e^k$.
+
+(2) Induct on the number of levels. The first step has the tilt $V_x(y)=\zeta_0U_1(x+\delta_0y)$. The function $U_1$ has the Lipschitz constant $K$ of $f$, so
+$|V_x(y)-\zeta_0U_1(x)|\le|\zeta_0|K|\delta_0||y|$, and the exponential of this bound is integrable for the Gaussian measure. For every $y$ the mean over the later levels, at
+$x+\delta_0y$, tends to $a$ by induction. Use (1).
+
+(3) The bounded nondecreasing function $f'$ has limits $m_\pm$ at $\pm\infty$. By Theorem~\ref{thm:pp:recursion-derivatives}(1), $U_0'(x)=\mathbf E_xf'(Z_r)$, so $U_0'$ has the same limits by (2).
+Both functions are continuous and strictly increasing, by Theorem~\ref{thm:pp:recursion-slope-convexity}(2) for $U_0'$. So both have the set of values $(m_-,m_+)$.
+\end{proof}
+
+\begin{theorem}[Two convex functions of the slope are associated in one step]\label{thm:pp:step-slope-association}
+  \lean{MeasureTheory.integral_mul_mul_integral_mul_le_integral_mul_integral_mul_mul,
+        MeasureTheory.integral_add_covariance_mul_le,
+        TauCeti.Probability.gaussianReal_map_const_add_const_mul,
+        ProbabilityTheory.exists_density_tilted_comp_add_mul_gaussianReal,
+        ProbabilityTheory.integral_tilted_add_covariance_mul_le}
+  \leanok
+\litsource{No source found for this form; the last step is Chebyshev's association inequality}
+Let $U$ be differentiable with bounded $U'$, and let $U'$ be differentiable with $0<U''\le D_2$. Let $t\ge0$ and $s,x\in\mathbb R$, and let $\mathbb E$ be the mean when the law of
+a standard Gaussian $G$ is tilted by $e^{tU(x+sG)}$. Let $z=x+sG$. Let $F$ and $H$ be bounded with $F'=aU''$ and $H'=bU''$, where $a$ and $b$ are bounded and nondecreasing, and $b$ is
+continuous. For functions $A$ and $B$ with bounded $A'/U''$ and $B'/U''$ let
+\[
+ Q(A,B)=\mathbb E\,\frac{A'(z)B'(z)}{U''(z)}+t\,\operatorname{Cov}\big(A(z),B(z)\big).
+\]
+Then $Q(F,U')\,Q(U',H)\le Q(U',U')\,Q(F,H)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s=0$. Then $z=x$, the covariances are $0$, and both sides are $a(x)b(x)U''(x)^2$. Let $s\ne0$, let $m=U'$, and let $\kappa=1/s^2$. The law of $z$ has a density $\rho>0$ with
+$\rho'=(tm-\kappa z+c)\rho$ for a constant $c$. For a function $A$ let $S_A(u)=\int_u^\infty(A-\mathbb EA)\rho\,dz$.
+
+\emph{Step 1.} Since $S_A'=-(A-\mathbb EA)\rho$, integration by parts gives $\operatorname{Cov}(F,A)=\int F'S_A\,du$. So $Q(F,H)=\int F'n\,du$ with $n=b\rho+tS_H$, and $Q(F,m)=\int F'N\,du$ with
+$N=\rho+tS_m$. The same formulas hold with $m$ in place of $F$.
+
+\emph{Step 2.} The integral of $\rho'$ over $\mathbb R$ is $0$, so $t\,\mathbb Em-\kappa\,\mathbb Ez+c=0$ and $\rho'=\big(t(m-\mathbb Em)-\kappa(z-\mathbb Ez)\big)\rho$. The integral over $(u,\infty)$ gives
+$-\rho(u)=tS_m(u)-\kappa S_z(u)$, where $S_z$ is $S_A$ for $A(z)=z$. So $N=\kappa S_z>0$ and $N'(u)=-\kappa(u-\mathbb Ez)\rho(u)$.
+
+\emph{Step 3.} We show that $R=n/N$ is nondecreasing. Fix $u$ and let $A=b(u)m-H$, with the fixed number $b(u)$. For $v>u$ we have $b(v)\ge b(u)$, so
+$n(v)\ge b(u)N(v)-tS_A(v)$, with equality for $v=u$. So the lower right derivative of $R$ at $u$ is at least $-t(S_A/N)'(u)$. By Step 2,
+\[
+ -\Big(\frac{S_A}{N}\Big)'(u)=\frac{\kappa\rho(u)}{N(u)^2}\Big[\big(A(u)-\mathbb EA\big)S_z(u)-(u-\mathbb Ez)S_A(u)\Big].
+\]
+Since $A'=(b(u)-b)U''$, the function $A$ has its maximum at $u$. Let $g=A(u)-A\ge0$. The bracket is
+\[
+ \mathbb E\,g\;\mathbb E(z-u)^++(u-\mathbb Ez)\,\mathbb E\,g\,\mathbf 1_{\{z>u\}} .
+\]
+It is $\ge0$ for $u\ge\mathbb Ez$. For $u<\mathbb Ez$ use $\mathbb Ez-u\le\mathbb E(z-u)^+$ and $\mathbb E\,g\,\mathbf 1_{\{z>u\}}\le\mathbb E\,g$. So the lower right derivative of the continuous function $R$ is
+nonnegative everywhere, and $R$ is nondecreasing.
+
+\emph{Step 4.} The functions $a$ and $R$ are nondecreasing, and $U''N\ge0$. Chebyshev's association inequality with the weight $U''N$ is
+\[
+ \int a\,U''N\,du\;\int R\,U''N\,du\le\int U''N\,du\;\int aR\,U''N\,du .
+\]
+By Step 1 the four integrals are $Q(F,m)$, $Q(m,H)$, $Q(m,m)$ and $Q(F,H)$.
+\end{proof}
+
+\begin{theorem}[Monotonicity along a level curve]\label{thm:pp:level-curve}
+  \lean{le_of_level_curve,
+        continuousOn_level_curve,
+        monotone_of_forall_exists_hasDerivAt_le,
+        HasDerivAt.mul_of_continuousAt_of_eq_zero}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:variance-shift-slope}}
+For $\theta\in[u,v]$ let $S_\theta:\mathbb R\to\mathbb R$ be strictly increasing, and let $S_\theta(X_\theta)=m$, with $m$ independent of $\theta$. Let $S_\theta(x)$ be continuous in $\theta$, and let $B_\theta(x)$ be jointly
+continuous. For $\theta\in(u,v)$ and all $x,y$ let both functions be differentiable in $\theta$, let $a_\theta(x)$ be continuous in $\theta$, and let
+\[
+ a_\theta(x)\big(S_\theta(y)-S_\theta(x)\big)\le B_\theta(y)-B_\theta(x),\qquad a_\theta(x)\,\partial_\theta S_\theta(x)\le\partial_\theta B_\theta(x).
+\]
+Then $B_u(X_u)\le B_v(X_v)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $\theta\mapsto X_\theta$ is continuous: if $y<X_\theta$, then $S_\theta(y)<m$, so $S_\eta(y)<m$ and $y<X_\eta$ for $\eta$ near $\theta$, and the same argument works for $y>X_\theta$. So
+$\theta\mapsto B_\theta(X_\theta)$ is continuous. Fix $\theta_0\in(u,v)$ and let $x=X_{\theta_0}$. The first inequality with $y=X_\theta$ gives
+\[
+ B_\theta(X_\theta)\ge B_\theta(x)+a_\theta(x)\big(m-S_\theta(x)\big),
+\]
+with equality for $\theta=\theta_0$. The factor $m-S_\theta(x)$ is $0$ at $\theta_0$, so the right side has the derivative
+$\partial_\theta B_{\theta_0}(x)-a_{\theta_0}(x)\partial_\theta S_{\theta_0}(x)\ge0$ at $\theta_0$, although $a$ is only continuous. So the lower right derivative of $\theta\mapsto B_\theta(X_\theta)$ is
+nonnegative in $(u,v)$, and the function is nondecreasing.
+\end{proof}
+
+\begin{theorem}[Moving variance to an earlier level at a fixed slope]\label{thm:pp:variance-shift-slope}
+  \lean{hasDerivAt_of_continuousAt_mixed,
+        deriv_mul_sub_le_of_slope_le,
+        monotone_deriv_div_of_slope_le,
+        SpinGlasses.hasDerivAt_parisiRecursion_two_levels,
+        SpinGlasses.parisiRecursionMean_comp_deriv_le_of_deriv_eq,
+        SpinGlasses.parisiDerivSecondMoment_le_of_deriv_eq}
+  \leanok
+  \uses{def:pp:chain, thm:pp:recursion-variation, thm:pp:recursion-slope-convexity, thm:pp:slope-range, thm:pp:step-slope-association, thm:pp:level-curve}
+\litsource{No source found for this form; compare Theorem~\ref{thm:pp:moment-order}, where the starting point is fixed}
+Let $f$ be twice continuously differentiable with bounded $f'$ and $0<f''\le D_2$. Take $r+2$ levels with the weights $\zeta_0,\dots,\zeta_r\ge0$ and $\zeta_{r+1}\ge\zeta_r$. Let $\delta$ and $\delta'$ be
+standard deviations with
+\[
+ \delta_l=\delta_l'\ (l<r),\qquad \delta_r^2\le(\delta_r')^2,\qquad \delta_r^2+\delta_{r+1}^2=(\delta_r')^2+(\delta_{r+1}')^2 .
+\]
+Let $U_p$ and $Z_p$ belong to $\delta$, and $\widetilde U_p$ and $\widetilde Z_p$ to $\delta'$. Let $x,y$ be starting points with the same slope, $U_0'(x)=\widetilde U_0'(y)$. Then for $p\le r$ and every convex $\varphi$ of class
+$C^1$
+\[
+ \mathbf E_y\,\varphi\big(\widetilde U_p'(\widetilde Z_p)\big)\le\mathbf E_x\,\varphi\big(U_p'(Z_p)\big).
+\]
+In particular the second moments satisfy $\widetilde\rho_p(y)\le\rho_p(x)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $b=\delta_r^2+\delta_{r+1}^2$, and let the levels $r$ and $r+1$ have the variances $-\theta$ and $b+\theta$, for $\theta\in[-(\delta_r')^2,-\delta_r^2]$. The endpoints belong to $\delta'$ and $\delta$. In the interior
+both variances are positive. All functions below depend on $\theta$, and $'$ is the derivative in the starting point.
+
+\emph{Step 1 (the direction).} By Theorem~\ref{thm:pp:recursion-variation}, $\partial_\theta U_r=H_r$, where $H_r$ is $\frac12(\zeta_{r+1}-\zeta_r)\ge0$ times the second moment of the derivative at the level $r+1$, for the chain that
+starts at level $r$. For $l<r$ let $H_l$ be the mean of $H_r$ for the chain that starts at level $l$. Differentiating the recursion gives $\partial_\theta U_l=H_l$. By
+Theorem~\ref{thm:pp:recursion-slope-convexity}, $H_l$ is a convex function of $U_l'$ for all $l\le r$.
+
+\emph{Step 2 (the observable).} Let $A_p=\varphi(U_p')$, and let $A_l$ be its mean for the chain that starts at level $l\le p$. By the same theorem $A_l$ is a convex function of $U_l'$. We show by induction, from $l=p$ down to $l=0$, that
+\begin{equation}\label{eq:pp:increase-at-fixed-slope}
+ A_l'\,H_l'\le U_l''\,\partial_\theta A_l .
+\end{equation}
+For $l=p$ we have $A_p'=\varphi'(U_p')U_p''$ and $\partial_\theta A_p=\varphi'(U_p')H_p'$, so both sides are equal. Here $\partial_\theta U_p'=H_p'$: the derivatives in $\theta$ and in the starting point can be exchanged, because
+$H_p'$ is jointly continuous.
+
+Let~\eqref{eq:pp:increase-at-fixed-slope} hold for $l+1$. Let $a=A_{l+1}'/U_{l+1}''$ and $b=H_{l+1}'/U_{l+1}''$. They are nondecreasing, because $A_{l+1}$ and $H_{l+1}$ are convex functions of $U_{l+1}'$, and they are bounded. Let $Q$ be the bilinear
+form of Theorem~\ref{thm:pp:step-slope-association} for the step from level $l$, with $U=U_{l+1}$ and $t=\zeta_l$. Differentiating the step in the starting point and in $\theta$ gives
+\[
+ A_l'=Q(A_{l+1},U_{l+1}'),\qquad H_l'=Q(U_{l+1}',H_{l+1}),\qquad U_l''=Q(U_{l+1}',U_{l+1}'),
+\]
+\[
+ \partial_\theta A_l=\mathbb E\,\partial_\theta A_{l+1}+\zeta_l\operatorname{Cov}(A_{l+1},H_{l+1}).
+\]
+By induction $\partial_\theta A_{l+1}\ge ab\,U_{l+1}''$, so $\partial_\theta A_l\ge Q(A_{l+1},H_{l+1})$. Theorem~\ref{thm:pp:step-slope-association} gives~\eqref{eq:pp:increase-at-fixed-slope} for $l$.
+
+\emph{Step 3 (the level curve).} By Theorem~\ref{thm:pp:slope-range} the set of slopes does not depend on $\theta$. So for every $\theta$ there is a point $X_\theta$ where the slope $U_0'$ is equal to $U_0'(x)$. It is unique, so it is $y$ and $x$ at
+the endpoints. Use Theorem~\ref{thm:pp:level-curve} with $S_\theta=U_0'$, $B_\theta=A_0$ and $a_\theta=A_0'/U_0''$. The first inequality there holds because $A_0$ is a convex function of $U_0'$ and lies above its tangents. The second one
+is~\eqref{eq:pp:increase-at-fixed-slope} for $l=0$, since $\partial_\theta U_0'=H_0'$. The functions are continuous up to the endpoints, also if a variance is $0$ there.
+
+For the second moments take $\varphi(z)=z^2$.
+\end{proof}
+
+\begin{remark}[Levels after the moved variance]\label{rem:pp:variance-shift-later-levels}
+Theorem~\ref{thm:pp:variance-shift-slope} also covers recursions with more levels after the level $r+1$. These levels are part of the terminal function: the function $U_{r+2}$ satisfies the conditions on $f$ if the terminal function does and the weights
+are nonnegative.
+\end{remark}
+
+\begin{theorem}[Raising a later value at a fixed slope]\label{thm:pp:later-value-slope}
+  \lean{SpinGlasses.deriv_deriv_parisiRecursion_pos,
+        SpinGlasses.parisiDerivSecondMoment_le_of_eq_off_of_deriv_eq}
+  \leanok
+  \uses{def:pp:chain, thm:pp:variance-shift-slope, def:pp:step-path}
+\litsource{No source found for this form; compare Theorem~\ref{thm:pp:moment-order}(1), where the starting point
+is $0$ and the terminal function is even}
+Let $f$ be twice continuously differentiable with bounded $f'$, and let $f''$ be bounded and positive. Let $q,q'$
+be step paths with the same partition and values at most $T$, which differ only at the index $j$, where
+$q_j\le q'_j$. Let $U_p$, $\rho_p$ belong to $q$ and $\widetilde U_p$, $\widetilde\rho_p$ to $q'$, and let
+$x,y$ be starting points with $U_0'(x)=\widetilde U_0'(y)$. Then $\widetilde\rho_p(y)\le\rho_p(x)$ for $p<j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The change of $q_j$ moves variance from the level $j$ to the level $j-1$ and does not change the sum of the two
+variances. The weights satisfy $\zeta_{j-1}\le\zeta_j$. The levels after the level $j$ form a terminal function
+$g$, which is the same for both paths. A positive second derivative stays positive through one level with a
+weight $\zeta\ge0$, because the second derivative of the new function is at least a tilted mean of the old one.
+So $g''>0$, and Theorem~\ref{thm:pp:variance-shift-slope} applies.
 \end{proof}
 
 \section{Concavity of the field functional}\label{sec:pp:concavity}
@@ -1206,7 +1428,7 @@ with $B=\varphi\circ U_p'$. For the last statement take $\varphi(y)=y^2$.
   \lean{two_mul_midpoint_le_of_translationSubmodular,
         hasDerivWithinAt_le_sub_of_two_mul_midpoint_le}
   \leanok
-\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:concavity}; compare the matrix
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ordered-variation}; compare the matrix
 criterion in OpenAI 2026, (3.17), and Chen, Issa and Mourrat 2026, arXiv:2606.16636, Lemma~2.12}
 For vectors $p,q\in\mathbb R^I$ and $a\in\mathbb R$ write $\max(p-a,q)$ and $\min(p,q+a)$ for the vectors with the coordinates $\max(p_i-a,q_i)$ and
 $\min(p_i,q_i+a)$. The index set $I$ may be infinite; $\mathbb R^I$ has the product topology.
@@ -1229,24 +1451,43 @@ $|p^{(n)}_i-q^{(n)}_i|\le2^{-n}M$ and with $F(p^{(n)})+F(q^{(n)})\le F(p)+F(q)$.
 (2) By induction, $g(2^{-n})-g(0)\le2^{-n}(g(1)-g(0))$. Multiply by $2^n$ and let $n\to\infty$.
 \end{proof}
 
-\begin{theorem}[The field functional is supermodular]\label{thm:pp:supermodular}
-  \lean{SpinGlasses.isingFieldFunctional_add_le_add_max_min,
+\begin{theorem}[Functionals with an ordered first variation]\label{thm:pp:ordered-variation}
+  \lean{SpinGlasses.IsOrderedStepPathVariation,
+        SpinGlasses.IsOrderedStepPathVariation.exists_abs_sub_le,
+        SpinGlasses.IsOrderedStepPathVariation.congr,
+        SpinGlasses.IsOrderedStepPathVariation.continuousOn,
+        SpinGlasses.IsOrderedStepPathVariation.add_le_add_max_min,
+        SpinGlasses.IsOrderedStepPathVariation.le_sub_sum,
+        SpinGlasses.IsOrderedStepPathVariation.concave_segment,
         SpinGlasses.IsStepPath.max,
-        SpinGlasses.IsStepPath.min,
-        SpinGlasses.isingFieldFunctional_eq_parisiRecursion_sub,
-        SpinGlasses.isingFieldFunctional_congr}
+        SpinGlasses.IsStepPath.min}
   \leanok
-  \uses{thm:pp:moment-order, thm:pp:field-variation}
-\litsource{No source found for this form; the derivative form is OpenAI 2026, (3.13), and Chen, Issa and
-Mourrat 2026, arXiv:2606.16636, Lemma~2.10}
-For two step paths with the same partition, $\ell(P)+\ell(Q)\le\ell(\max(P,Q))+\ell(\min(P,Q))$.
+  \uses{thm:pp:translation-submodular, def:pp:step-path}
+\litsource{No source found for this form; it isolates the properties used in OpenAI 2026, Theorem~3.5}
+Fix a partition. Let $L$ be a function of the values of the step paths with this partition, and let $\rho_p(h)$
+be numbers with the following properties.
+\begin{enumerate}
+\item Along the segment between two step paths $h,h'$ the derivative of $L$ is
+$-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}$, with $\rho$ taken at the point of the segment.
+\item The numbers $\rho_{p+1}(h)$, $p<k$, are bounded.
+\item If $h'$ is $h$ with a larger value at $j$, then $\rho_p(h')\le\rho_p(h)$ for $1\le p<j$.
+\item If $h'_p=h_p+a$ for $1\le p\le k$, where $a\ge0$, then $\rho_p(h)\le\rho_p(h')$ for $1\le p\le k$.
+\end{enumerate}
+Then $L$ depends only on $h_0,\dots,h_k$, it is Lipschitz, $L(P)+L(Q)\le L(\max(P,Q))+L(\min(P,Q))$, and
+\[
+ L(h')\le L(h)-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h).
+\]
+Consequently $(1-a)L(h)+a\,L(h')\le L((1-a)h+ah')$ for $a\in[0,1]$.
 \end{theorem}
 \begin{proof}
   \leanok
+The first two properties and the mean value inequality give the Lipschitz bound, and so $L$ depends only on the
+values $h_0,\dots,h_k$.
+
 \emph{Step 1 (two values).} Let $i<j$. Let $x$ be a step path; let $x'$ be $x$ with a larger value at $i$, let $y$ be $x$ with a larger value at $j$, and let $y'$ have both
-larger values. All four are step paths. We show $\ell(x')-\ell(x)\le\ell(y')-\ell(y)$. By Theorem~\ref{thm:pp:field-variation}(2) the two sides are the integrals over
+larger values. All four are step paths. We show $L(x')-L(x)\le L(y')-L(y)$. By (1) the two sides are the integrals over
 $s\in[0,1]$ of $-\frac12(\zeta_i-\zeta_{i-1})(x'_i-x_i)\rho_i$ at the paths $x+s(x'-x)$ and $y+s(y'-y)$. The second path differs from the first one by a larger value at $j>i$, so its $\rho_i$ is
-not larger, by Theorem~\ref{thm:pp:moment-order}(1).
+not larger, by (3).
 
 \emph{Step 2 (a grid).} For $1\le a,b\le k+1$ let $R^{a,b}$ be the path with the values
 \[
@@ -1254,13 +1495,46 @@ not larger, by Theorem~\ref{thm:pp:moment-order}(1).
 \]
 It is a step path. We show for $a,b\le k$ that
 \[
- \ell(R^{a+1,b})+\ell(R^{a,b+1})\le\ell(R^{a+1,b+1})+\ell(R^{a,b}).
+ L(R^{a+1,b})+L(R^{a,b+1})\le L(R^{a+1,b+1})+L(R^{a,b}).
 \]
 For $a<b$ this is Step~1 with $i=a$, $j=b$, $x=R^{a+1,b+1}$, $x'=R^{a,b+1}$, $y=R^{a+1,b}$ and $y'=R^{a,b}$. For $a>b$ exchange $P$ and $Q$. For $a=b$ the four paths differ only at $p=a$. If $P_a\le Q_a$, then
 $R^{a+1,a}=R^{a,a}$ and $R^{a,a+1}=R^{a+1,a+1}$, and the two sides are equal; the case $Q_a\le P_a$ is the same with $P$ and $Q$ exchanged.
 
 \emph{Step 3.} Add the inequalities of Step~2 over $1\le a,b\le k$. All terms except the four corners cancel, and
-$\ell(R^{k+1,1})+\ell(R^{1,k+1})\le\ell(R^{k+1,k+1})+\ell(R^{1,1})$. These paths are $Q$, $P$, $\min(P,Q)$ and $\max(P,Q)$.
+$L(R^{k+1,1})+L(R^{1,k+1})\le L(R^{k+1,k+1})+L(R^{1,1})$. These paths are $Q$, $P$, $\min(P,Q)$ and $\max(P,Q)$.
+
+\emph{Step 4 ($-L$ is translation submodular).} Let $P,Q$ be step paths and $a\ge0$. Let $Z_0=0$ and $Z_p=Q_p+a$ for $p\ge1$. By Step~3,
+$L(P)+L(Z)\le L(\max(P,Z))+L(\min(P,Z))$. The path $\max(P-a,Q)$ is $\max(P,Z)-a$ at the indices $p\ge1$. So the segment from $Z$ to $\max(P,Z)$ is the segment from
+$Q$ to $\max(P-a,Q)$, with $a$ added to all values $p\ge1$. By (4) and (1), $L(\max(P,Z))-L(Z)\le L(\max(P-a,Q))-L(Q)$. Add the two inequalities. Since $\min(P,Z)=\min(P,Q+a)$,
+\[
+ L(P)+L(Q)\le L(\max(P-a,Q))+L(\min(P,Q+a)).
+\]
+
+\emph{Step 5 (midpoints).} $L$ is continuous. Theorem~\ref{thm:pp:translation-submodular}(1) for $F=-L$ and the set of step
+paths with the given partition gives $L(h)+L(h')\le2L(\frac12(h+h'))$.
+
+\emph{Step 6 (supporting inequality).} Use Theorem~\ref{thm:pp:translation-submodular}(2) for $g(a)=-L(h+a(h'-h))$. Its right derivative at $0$ is given by (1).
+
+\emph{Step 7 (concavity).} Let $h^a=(1-a)h+ah'$. Use the supporting inequality at $h^a$ for the paths $h$ and $h'$, with the factors $1-a$ and $a$, and add. The sums cancel, because
+$(1-a)(h-h^a)+a(h'-h^a)=0$.
+\end{proof}
+
+\begin{theorem}[The field functional is supermodular]\label{thm:pp:supermodular}
+  \lean{SpinGlasses.isingFieldFunctional_add_le_add_max_min,
+        SpinGlasses.isOrderedStepPathVariation_isingFieldFunctional,
+        SpinGlasses.isingFieldFunctional_eq_parisiRecursion_sub,
+        SpinGlasses.isingFieldFunctional_congr}
+  \leanok
+  \uses{thm:pp:ordered-variation, thm:pp:moment-order, thm:pp:field-variation}
+\litsource{No source found for this form; the derivative form is OpenAI 2026, (3.13), and Chen, Issa and
+Mourrat 2026, arXiv:2606.16636, Lemma~2.10}
+For two step paths with the same partition, $\ell(P)+\ell(Q)\le\ell(\max(P,Q))+\ell(\min(P,Q))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The numbers $\rho_p$ of a field path give the first variation of $\ell$ by Theorem~\ref{thm:pp:field-variation}(2),
+they lie in $[0,1]$, and they satisfy (3) and (4) of Theorem~\ref{thm:pp:ordered-variation} by
+Theorem~\ref{thm:pp:moment-order}. Apply that theorem.
 \end{proof}
 
 \begin{theorem}[Concavity and the supporting inequality]\label{thm:pp:concavity}
@@ -1268,7 +1542,7 @@ $\ell(R^{k+1,1})+\ell(R^{1,k+1})\le\ell(R^{k+1,k+1})+\ell(R^{1,1})$. These paths
         SpinGlasses.isingFieldFunctional_le_sub_sum,
         SpinGlasses.isingFieldFunctional_concave_segment}
   \leanok
-  \uses{thm:pp:supermodular, thm:pp:translation-submodular, thm:pp:moment-order, thm:pp:field-variation, lem:pp:continuity}
+  \uses{thm:pp:supermodular, thm:pp:ordered-variation}
 \litsource{OpenAI 2026, Theorem~3.5, (3.12); Chen, Issa and Mourrat 2026, arXiv:2606.16636, Propositions~2.2
 and~2.4; Ho 2026, arXiv:2606.15432, Theorem~1.8}
 \textbf{[Theorem~3.5, common partition]} Let $h,h'$ be step paths with the same partition. Then
@@ -1279,23 +1553,83 @@ and $(1-a)\ell(h)+a\,\ell(h')\le\ell((1-a)h+ah')$ for $a\in[0,1]$. Equal values,
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 ($-\ell$ is translation submodular).} Let $P,Q$ be step paths and $a\ge0$. Let $Z_0=0$ and $Z_p=Q_p+a$ for $p\ge1$. By Theorem~\ref{thm:pp:supermodular},
-$\ell(P)+\ell(Z)\le\ell(\max(P,Z))+\ell(\min(P,Z))$. The path $\max(P-a,Q)$ is $\max(P,Z)-a$ at the indices $p\ge1$. So the segment from $Z$ to $\max(P,Z)$ is the segment from
-$Q$ to $\max(P-a,Q)$, with $a$ added to all values $p\ge1$. By Theorem~\ref{thm:pp:moment-order}(2) and Theorem~\ref{thm:pp:field-variation}(2),
-$\ell(\max(P,Z))-\ell(Z)\le\ell(\max(P-a,Q))-\ell(Q)$. Add the two inequalities. Since $\min(P,Z)=\min(P,Q+a)$,
-\[
- \ell(P)+\ell(Q)\le\ell(\max(P-a,Q))+\ell(\min(P,Q+a)).
-\]
-
-\emph{Step 2 (midpoints).} $\ell$ is continuous in the values of the path, by Lemma~\ref{lem:pp:continuity}. Theorem~\ref{thm:pp:translation-submodular}(1) for $F=-\ell$ and the set of step
-paths with the given partition gives $\ell(h)+\ell(h')\le2\ell(\frac12(h+h'))$.
-
-\emph{Step 3 (supporting inequality).} Use Theorem~\ref{thm:pp:translation-submodular}(2) for $g(a)=-\ell(h+a(h'-h))$. Its right derivative at $0$ is given by
-Theorem~\ref{thm:pp:field-variation}(2).
-
-\emph{Step 4 (concavity).} Let $h^a=(1-a)h+ah'$. Use the supporting inequality at $h^a$ for the paths $h$ and $h'$, with the factors $1-a$ and $a$, and add. The sums cancel, because
-$(1-a)(h-h^a)+a(h'-h^a)=0$.
+This is Theorem~\ref{thm:pp:ordered-variation} for $L=\ell$, with the properties checked in the proof of
+Theorem~\ref{thm:pp:supermodular}.
 \end{proof}
+
+\begin{theorem}[The field functional at a fixed magnetization]\label{thm:pp:magnetization-functional}
+  \lean{SpinGlasses.parisiRecursion_comp_add_const,
+        SpinGlasses.parisiRecursionMean_comp_add_const,
+        SpinGlasses.parisiDerivSecondMoment_comp_add_const,
+        SpinGlasses.isingFieldFunctionalWithField,
+        SpinGlasses.isingFieldFunctionalWithField_zero,
+        SpinGlasses.isingFieldFunctionalWithField_eq_stepPathRecursion,
+        SpinGlasses.stepPathDerivSecondMoment_log_cosh_add_sub,
+        SpinGlasses.hasDerivWithinAt_isingFieldFunctionalWithField_segment,
+        SpinGlasses.magnetizationField,
+        SpinGlasses.strictMono_deriv_parisiRecursion_log_cosh,
+        SpinGlasses.range_deriv_parisiRecursion_log_cosh,
+        SpinGlasses.deriv_parisiRecursion_magnetizationField,
+        SpinGlasses.magnetizationField_deriv,
+        SpinGlasses.magnetizationField_zero,
+        SpinGlasses.continuous_magnetizationField_segment,
+        SpinGlasses.magnetizationFieldFunctional,
+        SpinGlasses.isingFieldFunctionalWithField_magnetizationField_le,
+        SpinGlasses.magnetizationFieldFunctional_eq,
+        SpinGlasses.magnetizationFieldFunctional_le,
+        SpinGlasses.magnetizationFieldFunctional_zero,
+        SpinGlasses.hasDerivWithinAt_magnetizationFieldFunctional_segment}
+  \leanok
+  \uses{thm:pp:field-variation, thm:pp:slope-range, thm:pp:level-curve, thm:pp:concavity}
+\litsource{No source found for this form; for $m=0$ it is the field functional of OpenAI 2026, Section~3}
+For a step path $h$ and $e\in\mathbb R$ let $U_0^h$ be the function at the level $0$ of the recursion of
+$\log\cosh$ along $h$, and let $\ell_e(h)=U_0^h(e)-h_k/2$. For $m\in(-1,1)$ put
+\[
+ G_m(h)=\inf_{e\in\mathbb R}\big(\ell_e(h)-em\big).
+\]
+There is exactly one $e_m(h)$ with $(U_0^h)'(e_m(h))=m$, the infimum is attained there, $e_0(h)=0$ and
+$G_0=\ell$. Along the segment between two step paths the derivative of $G_m$ is
+$-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h,e_m(h))$, where $\rho_p(h,e)$ is the second moment of
+$U_p'$ for the chain started at $e$, and $h$ is the point of the segment.
+\end{theorem}
+\begin{proof}
+  \leanok
+The slope $(U_0^h)'$ is strictly increasing with the range $(-1,1)$, by Theorem~\ref{thm:pp:slope-range}. So
+$e_m(h)$ exists and is unique, and it minimizes the convex function $e\mapsto\ell_e(h)-em$. The function
+$U_0^h$ is even, so $e_0(h)=0$. A starting point $e$ is the same as the terminal function
+$x\mapsto\log\cosh(x+e)$, so Theorem~\ref{thm:pp:field-variation} gives the derivative of $\ell_e$ along a
+segment. The slope depends continuously on the path, so $e_m$ is continuous along the segment
+(Theorem~\ref{thm:pp:level-curve}). For the derivative at an interior point $a$ compare $G_m$ at the points
+$a$ and $b$ with $\ell_e-em$ at the fields $e_m$ of both points, and use the mean value theorem. The
+derivative is continuous up to the end points.
+\end{proof}
+
+\begin{theorem}[Concavity at a fixed magnetization]\label{thm:pp:magnetization-concavity}
+  \lean{SpinGlasses.magnetizationField_secondMoment_le_of_eq_off,
+        SpinGlasses.magnetizationField_secondMoment_le_of_add_const,
+        SpinGlasses.isOrderedStepPathVariation_magnetizationFieldFunctional,
+        SpinGlasses.magnetizationFieldFunctional_concave_segment,
+        SpinGlasses.magnetizationFieldFunctional_le_sub_sum}
+  \leanok
+  \uses{thm:pp:magnetization-functional, thm:pp:ordered-variation, thm:pp:later-value-slope, thm:pp:first-levels-slope}
+\litsource{No source found for this form; for $m=0$ it is OpenAI 2026, Theorem~3.5}
+For every $m\in(-1,1)$ the function $G_m$ is concave along the segment between two step paths with the same
+partition, and it lies below its tangent with the coefficients $\rho_{p+1}(h,e_m(h))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+We check (3) and (4) of Theorem~\ref{thm:pp:ordered-variation} for the numbers $\rho_p(h,e_m(h))$. The two
+starting points $e_m(h)$ and $e_m(h')$ have the same slope $m$. Property (3) is
+Theorem~\ref{thm:pp:later-value-slope}. If all values $h_p$, $p\ge1$, increase by $a\ge0$, then only the
+variance of the first level increases, and (4) is Theorem~\ref{thm:pp:first-levels-slope}.
+\end{proof}
+
+\begin{remark}[The field must not be fixed]\label{rem:pp:fixed-field-not-concave}
+At a fixed field $e$ the function $\ell_e$ need not be concave (this remark is not formalized). On the paths with
+the one value $H$ it is $\ell_e=\mathbb E\log\cosh(e+\sqrt Hg)-H/2$ for a standard Gaussian $g$. Its derivative in
+$H$ is $-\frac12\mathbb E\tanh^2(e+\sqrt Hg)$, and its second derivative at $H=0$ is
+$\frac12(3\tanh^2e-1)(1-\tanh^2e)$. This is positive for $\tanh^2e>1/3$.
+\end{remark}
 
 \section{The overlap path of a field}\label{sec:pp:overlap-path}
 

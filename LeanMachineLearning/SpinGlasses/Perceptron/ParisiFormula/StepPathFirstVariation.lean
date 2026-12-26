@@ -174,7 +174,8 @@ theorem continuous_stepPathDerivSecondMoment_segment (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Continuous (deriv f)) (T : ℝ) (k : ℕ) (ζ q q' : ℕ → ℝ)
     (p : ℕ) : Continuous fun a : ℝ =>
       stepPathDerivSecondMoment f T k ζ (fun p => q p + a * (q' p - q p)) p :=
-  continuous_parisiDerivSecondMoment hf hD hf' (k + 1) ζ (continuous_segment_sqrt T k q q') p 0
+  continuous_parisiDerivSecondMoment hf hD hf' (k + 1) ζ (continuous_segment_sqrt T k q q') p
+    continuous_const
 
 /-- **The first variation of the recursion of a step path** (Lemma 3.1 of the perceptron paper).
 Let `q` and `q'` be step paths with the same partition and with values at most `T`. The derivative

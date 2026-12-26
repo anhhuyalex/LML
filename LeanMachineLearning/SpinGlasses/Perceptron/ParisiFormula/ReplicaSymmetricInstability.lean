@@ -61,7 +61,7 @@ private theorem continuous_fieldDerivSecondMoment_two_values (i : ℕ) : Continu
     | _ + 2 => continuous_snd
   exact continuous_parisiDerivSecondMoment h1 h2 h3.continuous 2 halves
     (δ := fun (z : ℝ × ℝ) p => √(twoValues z.1 z.2 (p + 1) - twoValues z.1 z.2 p))
-    (continuous_pi fun p => ((hc (p + 1)).sub (hc p)).sqrt) i 0
+    (continuous_pi fun p => ((hc (p + 1)).sub (hc p)).sqrt) i continuous_const
 
 /-- For equal values, the overlap path is the constant path `𝔼 tanh² (z √r)`. -/
 private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ} (hi : i < 2) :
