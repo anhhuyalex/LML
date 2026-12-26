@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPatternImageOverlap
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 
 /-!
 # The free energy of a fresh pattern at a fixed overlap with a teacher
@@ -24,7 +24,8 @@ small Gibbs mass, and `s` depends on `N`.
 
 ## Main results
 
-* `SpinGlasses.residualField_dotProduct`: the covariance of `g`.
+* `SpinGlasses.tendsto_overlap_sub_sq_div_sub`: the covariance of `g` is asymptotically a function
+  of the overlap.
 * `SpinGlasses.tendsto_integral_log_integral_exp_residualField`: the limit for a given field `z`.
 * `SpinGlasses.tendsto_integral_log_integral_exp_teacherField`: the limit for a random field `z`.
 -/
@@ -38,49 +39,10 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-/-- The part of the field of `σ` that is orthogonal to the field of the teacher `τ`, with the
-variance `1`, if the overlap of `σ` and `τ` is `s`. -/
-local notation "residualField[" N ", " τ ", " s ", " σ ", " y "]" =>
-  ((√(1 - s ^ 2))⁻¹ • ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) -
-    s • fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ))) ⬝ᵥ y
-
-/-- The covariance of the residual fields. -/
-theorem residualField_dotProduct {N : ℕ} (hN : N ≠ 0) {τ σ σ' : Fin N → ℤˣ} {s : ℝ}
-    (hs : s ^ 2 < 1) (hσ : overlap[N, τ, σ] = s) (hσ' : overlap[N, τ, σ'] = s) :
-    residualField[N, τ, s, σ, (√(1 - s ^ 2))⁻¹ • ((fun i : Fin N => (√(N : ℝ))⁻¹ *
-      ((σ' i : ℤ) : ℝ)) - s • fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ))] =
-      (overlap[N, σ, σ'] - s ^ 2) / (1 - s ^ 2) := by
-  have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
-  have h1 : overlap[N, σ, τ] = s := by rw [dotProduct_comm, hσ]
-  have h2 : (√(1 - s ^ 2))⁻¹ * (√(1 - s ^ 2))⁻¹ = (1 - s ^ 2)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (by linarith)]
-  simp only [smul_dotProduct, dotProduct_smul, sub_dotProduct, dotProduct_sub,
-    patternField_inv_sqrt_mul, h1, hσ', hself, smul_eq_mul]
-  rw [div_eq_mul_inv, ← h2]
-  ring
-
 variable {ι : Type*} {l : Filter ι} {N : ι → ℕ} {s : ι → ℝ} {s₀ : ℝ} {S : ι → Type} {A : ι → Type*}
   [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)}
   [∀ i, IsProbabilityMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
   [∀ i a, IsProbabilityMeasure (G i a)] {spin spin' : ∀ i, S i → Fin (N i) → ℤˣ}
-
-/-- The maps `r ↦ (r - a) / (1 - a)` are close on `[-1, 1]` for close `a`. -/
-private theorem abs_sub_div_sub_sub_div_le {R : ℝ} (hR : |R| ≤ 1) (a b : ℝ) :
-    |(R - a) / (1 - a) - (R - b) / (1 - b)| ≤
-      |(1 - a)⁻¹ - (1 - b)⁻¹| + |a / (1 - a) - b / (1 - b)| := by
-  have h : (R - a) / (1 - a) - (R - b) / (1 - b) =
-      R * ((1 - a)⁻¹ - (1 - b)⁻¹) - (a / (1 - a) - b / (1 - b)) := by ring
-  rw [h]
-  refine (abs_sub _ _).trans (add_le_add_left ?_ _)
-  rw [abs_mul]
-  exact mul_le_of_le_one_left (abs_nonneg _) hR
-
-private theorem tendsto_abs_inv_add_abs_div_sub {a : ι → ℝ} {b : ℝ} (ha : Tendsto a l (𝓝 b))
-    (hb : b ≠ 1) : Tendsto (fun i => |(1 - a i)⁻¹ - (1 - b)⁻¹| +
-      |a i / (1 - a i) - b / (1 - b)|) l (𝓝 0) := by
-  have hd : 1 - b ≠ 0 := sub_ne_zero.2 hb.symm
-  have h := ha.const_sub 1
-  simpa using ((h.inv₀ hd).sub_const (1 - b)⁻¹).abs.add ((ha.div h hd).sub_const (b / (1 - b))).abs
 
 /-- **The covariance of the residual fields is asymptotically a function of the overlap.** Here the
 spins `spin' i x` are equal to `spin i x` except on a set whose mean mass tends to zero. -/
@@ -93,13 +55,15 @@ theorem tendsto_overlap_sub_sq_div_sub (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s
       (asymptoticallyLikely l fun i => (μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a)
       (𝓝 0) := by
   have hev := eventually_asymptoticallyLikely_eval_notMem hG hm hmass (T := ℕ)
-  have hb := (tendsto_abs_inv_add_abs_div_sub (hlims.pow 2) hs₀.ne).comp
-    (tendsto_fst_asymptoticallyLikely
-      (P := fun i => (μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a))
-  refine squeeze_zero_norm' ?_ hb
-  filter_upwards [hev k, hev k'] with x h1 h2
-  rw [not_not.1 h1, not_not.1 h2]
-  exact abs_sub_div_sub_sub_div_le (abs_inv_mul_units_dotProduct_le_one (by simp) _ _) _ _
+  have hs := hlims.comp (tendsto_fst_asymptoticallyLikely
+    (P := fun i => (μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a))
+  refine (tendsto_residual_covariance_sub hs₀ (r := fun x : Σ i, ℕ → S i =>
+    overlap[N x.1, spin x.1 (x.2 k), spin x.1 (x.2 k')]) (C := 1) (.of_forall fun x =>
+      abs_inv_mul_units_dotProduct_le_one (by simp) _ _) hs hs).congr' ?_
+  filter_upwards [hev k, hev k', hs.eventually ((continuous_pow 2).tendsto s₀ |>.eventually
+    (gt_mem_nhds hs₀))] with x h1 h2 h3
+  rw [not_not.1 h1, not_not.1 h2, Real.mul_self_sqrt (sub_nonneg.2 (le_of_lt h3)), ← sq]
+  rfl
 
 variable [l.IsCountablyGenerated] [∀ i, Finite (S i)] [∀ i, MeasurableSingletonClass (S i)]
   {τ : ∀ i, Fin (N i) → ℤˣ} {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
@@ -134,7 +98,8 @@ theorem tendsto_integral_log_integral_exp_residualField (hN : ∀ i, N i ≠ 0) 
       s i • fun j => (√(N i : ℝ))⁻¹ * ((τ i j : ℤ) : ℝ))
   have hw (i : ι) (x x' : S i) : w i x ⬝ᵥ w i x' =
       (overlap[N i, spin' i x, spin' i x'] - s i ^ 2) / (1 - s i ^ 2) :=
-    residualField_dotProduct (hN i) (hs i) (hspin' i x) (hspin' i x')
+    (residualField_dotProduct (hN i) (hspin' i x) (hspin' i x')).trans (by
+      rw [Real.mul_self_sqrt (by linarith [hs i]), sq])
   have hq1 (i : ι) (x : S i) :
       (overlap[N i, spin' i x, spin' i x] - s i ^ 2) / (1 - s i ^ 2) = 1 := by
     rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)),
@@ -162,8 +127,7 @@ theorem tendsto_integral_log_integral_exp_residualField (hN : ∀ i, N i ≠ 0) 
     (tendsto_integral_abs_comp_add_mul_sub_gaussianReal (hlims.mul_const z)
       (tendsto_const_nhds.sub (hlims.pow 2)).sqrt (Real.sqrt_pos.2 hd₀).ne' hh hC) hbase).congr
     fun i => ?_
-  have hne : √(1 - s i ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by linarith [hs i])).ne'
-  simp only [w, smul_dotProduct, sub_dotProduct, smul_eq_mul, mul_inv_cancel_left₀ hne]
+  simp only [w, sqrt_mul_residualField (hs i)]
 
 /-- **A fresh pattern at a fixed overlap with the teacher** (the mean over the type `θ` and the
 field `z` of the teacher). In the situation of `tendsto_integral_log_integral_exp_residualField`,

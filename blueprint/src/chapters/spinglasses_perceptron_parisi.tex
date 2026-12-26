@@ -3757,6 +3757,7 @@ Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathb
         ProbabilityTheory.exists_forall_integral_sq_sum_rotation_sub_le,
         ProbabilityTheory.memLp_two_exp_dotProduct_and_integral_sq_eq,
         ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le,
+        ProbabilityTheory.exists_forall_rotation_energy_le,
         ProbabilityTheory.exists_forall_ising_spin_rotation_le}
   \leanok
   \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
@@ -3770,10 +3771,21 @@ For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the f
  C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big\langle\Big(\theta^2\sum_a(f''-xf')(b_a(\sigma))-c\Big)^2\Big\rangle_H\le\varepsilon^2 .
 \]
 Then the mean of $\log\langle e^A\rangle$ differs from $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H$ by at most $C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
+
+The angle need not be the same for all configurations. Let $X$ be a finite set with an energy $H$, fields $b_a(x)$, signs $z(x)$, angles $0\le\theta(x)\le1$, and numbers $w(x)$, $c(x)$ with the same bounds. Let
+\[
+ A(x)=\sum_a\big(f(\cos\theta(x)\,b_a(x)+\sin\theta(x)\,z(x)\,t_a)-f(b_a(x))\big),\qquad
+ B(x)=z(x)w(x)\sum_af'(b_a(x))t_a+\tfrac12c(x) .
+\]
+Suppose that the average for $H$ of
+\[
+ C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big(\theta^2\sum_a(f''-xf')(b_a)-c\Big)^2
+\]
+is at most $\varepsilon^2$, and that $\langle e^B\rangle_H\ge\kappa>0$ for all values of the $t_a$. Then the means of $\log\langle e^A\rangle_H$ and $\log\langle e^B\rangle_H$ differ by at most $C\varepsilon/\kappa$, and the mean averages of $F$ for $H+A$ and $H+B$ differ by at most $4nKC\varepsilon/\kappa$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. The partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$. Apply Lemma~\ref{lem:pp:mean-square-energies}. The additive constant $c/2$ does not change the Gibbs averages.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives the general statement. The first statement is the case of a product with a uniform sign and constant $\theta$, $w$, $c$. There the partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$, and the additive constant $c/2$ does not change the Gibbs averages.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
@@ -4699,10 +4711,51 @@ where $r$ runs over the values of $R$.
 (3) The sum over $\sigma$ is the sum over the values $r$ of the sums over $\{R=r\}$, and $R$ has at most $N+1$ values. A sum of at most $N+1$ positive terms is at least its largest term and at most $N+1$ times this term.
 \end{proof}
 
-\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+\begin{theorem}[The part of the fields that is independent of the teacher]\label{thm:pp:teacher-residual}
   \lean{SpinGlasses.patternField_inv_sqrt_mul,
         SpinGlasses.residualField_dotProduct,
-        SpinGlasses.tendsto_overlap_sub_sq_div_sub,
+        SpinGlasses.sqrt_mul_residualField,
+        SpinGlasses.isTypedGaussianField_residualField,
+        SpinGlasses.residual_covariance_self,
+        SpinGlasses.tendsto_residual_covariance_sub,
+        SpinGlasses.sqrt_mul_residualField_snoc}
+  \leanok
+  \uses{thm:pp:teacher-reduction, def:pp:typed-field}
+\litsource{No source found for this form; it prepares the lower bound for labels from a teacher}
+Let $N\ge1$, let $\tau\in\{-1,1\}^N$ be the teacher and $x$ a standard Gaussian vector in $\mathbb R^N$. For $\sigma\in\{-1,1\}^N$ let $R(\sigma)=N^{-1}\sigma\cdot\tau$ and, if $|R(\sigma)|<1$,
+\[
+ g(\sigma)=\frac{N^{-1/2}(\sigma-R(\sigma)\tau)\cdot x}{\sqrt{1-R(\sigma)^2}} .
+\]
+
+(1) The $g(\sigma)$ are a centered Gaussian field with the variance $1$ and the covariance
+\[
+ \mathbb E\,g(\sigma)g(\sigma')=\frac{N^{-1}\sigma\cdot\sigma'-R(\sigma)R(\sigma')}{\sqrt{1-R(\sigma)^2}\sqrt{1-R(\sigma')^2}} .
+\]
+Together with any independent type they satisfy Definition~\ref{def:pp:typed-field}. For the energies in Theorem~\ref{thm:pp:teacher-reduction}(2) the type is $(\theta,z)$, and the field of $\sigma$ is $R(\sigma)z+\sqrt{1-R(\sigma)^2}\,g(\sigma)$.
+
+(2) Let $r$ be bounded, and let $a,b\to m$ with $|m|<1$ along a filter. Then
+\[
+ \frac{r-ab}{\sqrt{1-a^2}\sqrt{1-b^2}}-\frac{r-m^2}{1-m^2}\longrightarrow0 .
+\]
+So if the overlap with the teacher converges to $m$ in probability, the covariance of $g$ is asymptotically the function $(r-m^2)/(1-m^2)$ of the overlap $r$.
+
+(3) Add a spin $\varepsilon_0$ to $\tau$, a spin $\varepsilon$ to $\sigma$ and an entry $x_{N+1}$ to $x$. Let $R=R(\sigma)$, let $R'=(NR+\varepsilon\varepsilon_0)/(N+1)$ be the new overlap and $g'$ the new field, and suppose $|R|,|R'|<1$. Then
+\[
+ \sqrt{1-R'^2}\,g'(\sigma,\varepsilon)=\sqrt{\tfrac N{N+1}}\Big(\sqrt{1-R^2}\,g(\sigma)+\frac{\varepsilon\varepsilon_0-R}{\sqrt{N+1}}\,\xi\Big),\qquad
+ \xi=\sqrt{\tfrac N{N+1}}\,\varepsilon_0x_{N+1}-\frac{N^{-1/2}\tau\cdot x}{\sqrt{N+1}} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The vectors $N^{-1/2}\sigma$ and $N^{-1/2}\tau$ are unit vectors with the scalar product $R(\sigma)$, and linear forms of a standard Gaussian vector are a Gaussian process whose covariance is the scalar product. Expand the scalar product of $\sigma-R(\sigma)\tau$ and $\sigma'-R(\sigma')\tau$.
+
+(2) The difference is $r\,(A-A_0)-(B-B_0)$ with $A=(1-a^2)^{-1/2}(1-b^2)^{-1/2}\to A_0=(1-m^2)^{-1}$ and $B=abA\to B_0=m^2A_0$, and $r$ is bounded.
+
+(3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
+\end{proof}
+
+\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+  \lean{SpinGlasses.tendsto_overlap_sub_sq_div_sub,
         SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
@@ -4717,7 +4770,7 @@ where $r$ runs over the values of $R$.
         ProbabilityTheory.tendsto_integral_comp_add_mul_gaussianReal,
         ProbabilityTheory.tendsto_integral_abs_comp_add_mul_sub_gaussianReal}
   \leanok
-  \uses{thm:pp:fresh-pattern, thm:pp:teacher-reduction, thm:pp:path-order, def:pp:quantile-path}
+  \uses{thm:pp:fresh-pattern, thm:pp:teacher-reduction, thm:pp:teacher-residual, thm:pp:path-order, def:pp:quantile-path}
 \litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
 Let $G_i$ be random probability measures on $\{-1,1\}^{N_i}$, $N_i\ge1$. Let $s_i\to s$ with $s_i^2<1$ and $s^2<1$. Let $\pi_i$ map every configuration to one with the overlap $s_i$ with $\tau$, and suppose that the mean mass under $G_i$ of the $\sigma$ with $\pi_i(\sigma)\ne\sigma$ tends to $0$. Suppose that the laws of the overlap arrays of independent samples from $G_i$ converge to a law with the Ghirlanda--Guerra identities, and let $p$ be the quantile path of its overlap. Let $f$ be bounded and jointly measurable. For independent $\theta$ with the law $\nu$, a standard Gaussian variable $z$ and a standard Gaussian vector $x$,
 \[
@@ -4729,7 +4782,7 @@ Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at th
 \end{theorem}
 \begin{proof}
   \leanok
-The field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-s^2)/(1-s^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-s^2)^+/(1-s^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
+By Theorem~\ref{thm:pp:teacher-residual}, the field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-s^2)/(1-s^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-s^2)^+/(1-s^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
 \end{proof}
 
 \begin{theorem}[The upper bound at a fixed overlap with the teacher]\label{thm:pp:teacher-upper-fixed}
