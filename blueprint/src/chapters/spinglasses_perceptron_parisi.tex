@@ -4773,11 +4773,29 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
 (3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
 \end{proof}
 
-\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
-  \lean{SpinGlasses.tendsto_overlap_sub_sq_div_sub,
-        SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
-        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
+\begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
+  \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
+        SpinGlasses.tendsto_integral_log_integral_exp_typedResidualField,
+        SpinGlasses.tendsto_integral_log_sum_exp_succ_residualField_sub,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist}
+  \leanok
+  \uses{thm:pp:fresh-pattern, thm:pp:teacher-residual, thm:pp:path-order, def:pp:quantile-path}
+\litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
+Let $S_i$ be finite sets of configurations of $N_i\ge1$ spins with $|R(\sigma)|<1$, where $R(\sigma)$ is the overlap with the teacher $\tau$. Let $g_a(\sigma)$ be the residual fields of independent patterns (Theorem~\ref{thm:pp:teacher-residual}), let $t_a$ be independent types with the law $\nu$, and let $u$ be bounded and jointly measurable. Let $H_i$ be a random energy that is independent of the patterns. Consider the Gibbs measure on $S_i$ with the energy $\sum_{a\le M_i}u_{t_a}(g_a(\sigma))+H_i(\sigma)$. Suppose that $R(\sigma)$ converges in probability to $m$ with $m^2<1$, and that the laws of the overlap arrays of independent samples converge to a law with the Ghirlanda--Guerra identities. Let $p$ be the quantile path of its overlap. Then the increment of $\mathbb E\log\sum_{\sigma\in S_i}\exp(\cdot)$ from $M_i$ to $M_i+1$ patterns converges to
+\[
+ \mathbb E_t\,V_{u_t}\Big(\frac{(p-m^2)^+}{1-m^2}\Big).
+\]
+Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at the path $q$. No bound for $M_i$ is needed. The convergence of $R$ in probability follows from $\mathbb E\langle|R-m|\rangle\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The increment is the mean of $\log\langle\exp u_t(g(\sigma))\rangle$ for a fresh pattern. By Theorem~\ref{thm:pp:teacher-residual} the residual field has the variance $1$, and its covariance differs from $(R_{12}-m^2)/(1-m^2)$ by a quantity that tends to $0$ in probability. So the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-m^2)/(1-m^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-m^2)^+/(1-m^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed type $t$. Take the mean over $t$ by dominated convergence.
+\end{proof}
+
+\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+  \lean{SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
+        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_teacherField,
         SpinGlasses.IsMonotonePath.max_sub_div,
         SpinGlasses.integral_stepPath_le_integral_max_sub_div,
@@ -4789,7 +4807,7 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
         ProbabilityTheory.tendsto_integral_comp_add_mul_gaussianReal,
         ProbabilityTheory.tendsto_integral_abs_comp_add_mul_sub_gaussianReal}
   \leanok
-  \uses{thm:pp:fresh-pattern, thm:pp:teacher-reduction, thm:pp:teacher-residual, thm:pp:path-order, def:pp:quantile-path}
+  \uses{thm:pp:teacher-pattern-increment, thm:pp:teacher-reduction, thm:pp:teacher-residual}
 \litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
 Let $G_i$ be random probability measures on $\{-1,1\}^{N_i}$, $N_i\ge1$. Let $s_i\to s$ with $s_i^2<1$ and $s^2<1$. Let $\pi_i$ map every configuration to one with the overlap $s_i$ with $\tau$, and suppose that the mean mass under $G_i$ of the $\sigma$ with $\pi_i(\sigma)\ne\sigma$ tends to $0$. Suppose that the laws of the overlap arrays of independent samples from $G_i$ converge to a law with the Ghirlanda--Guerra identities, and let $p$ be the quantile path of its overlap. Let $f$ be bounded and jointly measurable. For independent $\theta$ with the law $\nu$, a standard Gaussian variable $z$ and a standard Gaussian vector $x$,
 \[
@@ -4801,7 +4819,7 @@ Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at th
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:teacher-residual}, the field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-s^2)/(1-s^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-s^2)^+/(1-s^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
+By Theorem~\ref{thm:pp:teacher-residual}, the field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the argument of Theorem~\ref{thm:pp:teacher-pattern-increment} applies and gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
 \end{proof}
 
 \begin{theorem}[The upper bound at a fixed overlap with the teacher]\label{thm:pp:teacher-upper-fixed}

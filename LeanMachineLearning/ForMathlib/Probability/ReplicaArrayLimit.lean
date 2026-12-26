@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Limits of the laws of arrays of a sample from a random measure
@@ -35,6 +36,8 @@ many replicas converge to the average of the observable in the limit.
   values in a compact set converge along every ultrafilter.
 * `ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem`: if the mean mass of random sets
   tends to zero, then a replica is asymptotically not in these sets.
+* `ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist`: an observable that
+  concentrates at a point converges to this point along the samples.
 -/
 
 @[expose] public section
@@ -244,5 +247,33 @@ theorem _root_.ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem {ι
   refine lintegral_congr fun a => ?_
   rw [ofReal_measureReal, ← Measure.map_apply (by fun_prop) (hB i),
     (measurePreserving_eval_infinitePi (fun _ : T => G i a) k).map_eq]
+
+/-- **An observable that concentrates converges along the samples.** If the mean distance of the
+bounded observable `D i` to `c` tends to zero, first under the random measure `G i a` and then in
+`a`, then the values of `D i` at the points of a sample converge to `c` in probability. -/
+theorem _root_.ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist
+    {ι E : Type*} {l : Filter ι} {S A : ι → Type*} [∀ i, MeasurableSpace (S i)]
+    [∀ i, MeasurableSpace (A i)] [PseudoMetricSpace E] {μ : ∀ i, Measure (A i)}
+    [∀ i, IsFiniteMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
+    [∀ i a, IsProbabilityMeasure (G i a)] (hG : ∀ i, Measurable (G i)) {D : ∀ i, S i → E} {c : E}
+    (hD : ∀ i, Measurable fun s => dist (D i s) c) {K : ℝ} (hK : ∀ i s, dist (D i s) c ≤ K)
+    (h : Tendsto (fun i => ∫ a, ∫ s, dist (D i s) c ∂G i a ∂μ i) l (𝓝 0)) {T : Type*} (k : T) :
+    Tendsto (fun x : Σ i, T → S i => D x.1 (x.2 k)) (asymptoticallyLikely l fun i =>
+      (μ i).bind fun a => Measure.infinitePi fun _ : T => G i a) (𝓝 c) := by
+  have (i : ι) : IsFiniteMeasure ((μ i).bind (G i)) :=
+    ⟨by rw [Measure.bind_apply .univ (hG i).aemeasurable]; simp⟩
+  have hint (i : ι) : Integrable (fun s => dist (D i s) c) ((μ i).bind (G i)) :=
+    .of_bound (hD i).aestronglyMeasurable K (ae_of_all _ fun s => by simpa using hK i s)
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  have hB (i : ι) : MeasurableSet {s | ε ≤ dist (D i s) c} :=
+    measurableSet_le measurable_const (hD i)
+  have h1 := tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall hint)
+    (by simpa only [abs_dist, Measure.integral_bind (hG _).aemeasurable (hint _)] using h) hε
+  refine (eventually_asymptoticallyLikely_eval_notMem hG hB (h1.congr fun i => ?_) k).mono
+    fun x hx => not_le.1 fun hle => hx (Set.mem_setOf_eq ▸ hle)
+  have h2 : Integrable ({s | ε ≤ dist (D i s) c}.indicator (1 : S i → ℝ)) ((μ i).bind (G i)) :=
+    (integrable_const (1 : ℝ)).indicator (hB i)
+  simpa only [integral_indicator_one (hB i), abs_dist] using
+    Measure.integral_bind (hG i).aemeasurable h2
 
 end MeasureTheory.Measure
