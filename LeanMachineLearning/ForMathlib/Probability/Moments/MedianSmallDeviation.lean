@@ -184,8 +184,8 @@ theorem lintegral_abs_sub_rpow_le (hM : ν.IsMedian M) (hp : 2 ≤ p) (hε : 0 <
       (2 * ε ^ p)
     rwa [show (1 - 9 / 16 : ℝ)⁻¹ = 16 / 7 by norm_num] at h
   refine (lintegral_mono hpt).trans ?_
-  rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-    lintegral_tsum fun k => (measurable_const.indicator (hSm k)).aemeasurable]
+  rw [lintegral_add_left measurable_const, lintegral_const, measure_univ]
+  rw [mul_one, lintegral_tsum fun k => (measurable_const.indicator (hSm k)).aemeasurable]
   simp only [lintegral_indicator_const (hSm _)]
   refine (add_le_add le_rfl (tsum_le_tsum hterm)).trans ?_
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hgeo.summable, hgeo.tsum_eq,

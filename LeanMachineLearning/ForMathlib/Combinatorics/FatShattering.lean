@@ -163,11 +163,12 @@ private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA
   have hreal (T : Set ℝ) [DecidablePred (· ∈ T)] (hT : MeasurableSet T) :
       ν.real T = #(A.filter fun i => v i ∈ T) / #A := by
     have h : ν T = (#A : ℝ≥0∞)⁻¹ * #(A.filter fun i => v i ∈ T) := by
-      rw [hν, smul_apply, sum_apply, smul_eq_mul, ← sum_boole]
+      rw [hν, smul_apply, sum_apply]
+      rw [smul_eq_mul, ← sum_boole]
       exact congrArg _ (sum_congr rfl fun i _ => by
         rw [Measure.dirac_apply' _ hT, Set.indicator_apply, Pi.one_apply])
-    rw [measureReal_def, h, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
-      ENNReal.toReal_natCast, inv_mul_eq_div]
+    rw [measureReal_def, h, ENNReal.toReal_mul, ENNReal.toReal_inv]
+    rw [ENNReal.toReal_natCast, ENNReal.toReal_natCast, inv_mul_eq_div]
   have : IsProbabilityMeasure ν := ⟨by
     rw [hν, smul_apply, sum_apply, smul_eq_mul]
     simp only [measure_univ, sum_const, nsmul_eq_mul, mul_one]
@@ -179,8 +180,9 @@ private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA
       rw [add_mul, div_mul_cancel₀ b hε.ne', one_mul] at h
       linarith only [h]
     rw [hreal _ measurableSet_Iic, hreal _ measurableSet_Ici,
-      Real.div_rpow (Nat.cast_nonneg _) hnR.le, Real.div_rpow (Nat.cast_nonneg _) hnR.le,
-      ← add_div, div_le_one (Real.rpow_pos_of_pos hnR _)]
+      Real.div_rpow (Nat.cast_nonneg _) hnR.le]
+    rw [Real.div_rpow (Nat.cast_nonneg _) hnR.le, ← add_div,
+      div_le_one (Real.rpow_pos_of_pos hnR _)]
     refine le_trans (add_le_add ?_ ?_) (hcon ⌈b / ε⌉)
     · refine Real.rpow_le_rpow (Nat.cast_nonneg _) ?_ (inv_nonneg.2 (by linarith))
       exact Nat.cast_le.2 (card_le_card (monotone_filter_right _ fun i _ hi => hi.trans hb))
@@ -188,8 +190,8 @@ private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA
     exact Nat.cast_le.2 (card_le_card (monotone_filter_right _ fun i _ hi => hb'.trans hi))
   refine ⟨ν.quantile 2⁻¹, ?_⟩
   have h := (ν.isMedian_quantile_half).lintegral_abs_sub_rpow_le hp (mul_pos two_pos hε) hgap
-  rw [show 3 * (2 * ε) = 6 * ε by ring, hν, lintegral_smul_measure,
-    lintegral_finsetSum_measure, smul_eq_mul] at h
+  rw [show 3 * (2 * ε) = 6 * ε by ring, hν, lintegral_smul_measure] at h
+  rw [lintegral_finsetSum_measure, smul_eq_mul] at h
   simp only [lintegral_dirac] at h
   rwa [ENNReal.inv_mul_le_iff hn (ENNReal.natCast_ne_top _), ← hν] at h
 
@@ -217,8 +219,8 @@ private lemma sum_sum_le_of_forall_not_split {G : Finset (X → ℝ)} {p : ℝ} 
     rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, sub_add_cancel]
   have h12 : (2 : ℝ≥0∞) ^ p * ENNReal.ofReal ((6 * ε) ^ p) = ENNReal.ofReal ((12 * ε) ^ p) := by
     rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_nonneg two_pos.le hp0,
-      ← ENNReal.ofReal_mul (by positivity), ← Real.mul_rpow two_pos.le (by positivity),
-      ← mul_assoc]
+      ← ENNReal.ofReal_mul (by positivity)]
+    rw [← Real.mul_rpow two_pos.le (by positivity), ← mul_assoc]
     norm_num
   refine (sum_le_sum fun f _ => sum_le_sum fun g _ => hpair f g).trans ?_
   have hsum : ∑ f ∈ G, ∑ g ∈ G, 2 ^ (p - 1) * (a f + a g) =
@@ -240,10 +242,11 @@ private lemma false_of_separated_pairs [DecidableEq (X → ℝ)] {G : Finset (X 
         ∑ _f ∈ G, ((#G - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal ((17 * ε) ^ p) :=
       sum_congr rfl fun f hf => by rw [sum_const, card_erase_of_mem hf, nsmul_eq_mul]
     have h1 : ((#G - 1 : ℕ) : ℝ) = #G - 1 := by rw [Nat.cast_sub (by omega), Nat.cast_one]
-    rw [hcard, sum_const, nsmul_eq_mul, ← h1, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-      ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-  rw [hsum, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (Nat.cast_nonneg _),
-    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+    rw [hcard, sum_const, nsmul_eq_mul, ← h1]
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_mul (Nat.cast_nonneg _),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+  rw [hsum, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (Nat.cast_nonneg _)] at h
+  rw [← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
   have hratio : (289 / 144 : ℝ) * (12 * ε) ^ p ≤ (17 * ε) ^ p := by
     have h17 : (17 * ε) ^ p = (17 / 12) ^ p * (12 * ε) ^ p := by
       rw [← Real.mul_rpow (by norm_num) (by positivity)]
@@ -359,7 +362,8 @@ theorem exists_finset_shattersCube_of_separated {mX : MeasurableSpace X} {μ : M
     refine (card_filter_le _ _).lt_of_ne fun heq => hlt.ne ?_
     have hall := card_filter_eq_iff.1 heq
     have hQ : H.filter Q = ∅ := filter_eq_empty_iff.2 fun f hf => hPQ f (hall f hf)
-    rw [heq, hQ, card_empty, Nat.cast_zero, Real.zero_rpow hp0, add_zero]
+    rw [heq, hQ, card_empty]
+    rw [Nat.cast_zero, Real.zero_rpow hp0, add_zero]
   have hdisj (f : X → ℝ) (h1 : f x ≤ k * ε) (h2 : (k + 1) * ε ≤ f x) : False := by
     linarith only [h1, h2, hε]
   refine ⟨x, k, hproper _ _ (fun f h1 h2 => hdisj f h1 h2) h,
