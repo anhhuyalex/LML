@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
@@ -16,20 +18,24 @@ public import TauCeti.Statistics.Learning.Rademacher.Basic
 # Symmetrization of the supremum of an empirical process
 
 Let `z i`, `i : ι`, be finitely many independent samples with laws `μ i`, and let
-`f t i : Z → ℝ`, `t : T`, be a countable uniformly bounded family of measurable functions; the
-functions may depend on the coordinate `i`. For convex increasing `Φ`,
+`f t i : Z → ℝ`, `t : T`, be a countable family of measurable functions with `|f t i| ≤ F i` for
+integrable envelopes `F i`; the functions may depend on the coordinate `i`. For convex increasing
+`Φ`,
 
 `𝔼 Φ(⨆ t, ∑ i, (f t i (z i) - 𝔼 f t i (z i))) ≤ 𝔼 Φ(2 ⨆ t, ∑ i, σ i f t i (z i))`,
 
 where `σ` are independent uniform signs, independent of `z`. The normalized average is the case
-`f t i / card ι`.
+`f t i / card ι`. The only further assumption is that the right-hand side is finite.
 
 Tau Ceti's `ConvexOn.symmetrization_inequality` is the inequality for a single sum, without a
 supremum.
 
 ## Main results
 
-* `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le`
+* `ProbabilityTheory.integrable_iSup_sum_labelSign_mul`: the supremum of the signed sums is
+  integrable.
+* `ProbabilityTheory.integrable_comp_iSup_sum_sub_integral`: the left-hand side is integrable.
+* `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le`: symmetrization.
 
 ## References
 
@@ -44,7 +50,7 @@ open MeasureTheory TauCeti
 
 namespace ProbabilityTheory
 
-variable {T ι Z : Type*} [Fintype ι] {f : T → ι → Z → ℝ} {C : ℝ}
+variable {T ι Z : Type*} [Fintype ι] {f : T → ι → Z → ℝ} {F : ι → Z → ℝ}
 
 /-- A convex function of a sum is at most the average of its values at twice the terms. -/
 private lemma _root_.ConvexOn.map_add_le_map_two_mul_div_add {Φ : ℝ → ℝ}
@@ -55,17 +61,19 @@ private lemma _root_.ConvexOn.map_add_le_map_two_mul_div_add {Φ : ℝ → ℝ}
   rw [show a + b = 1 / 2 * (2 * a) + 1 / 2 * (2 * b) by ring]
   exact h.trans_eq (by ring)
 
-/-- The sum of the differences between two samples of a class bounded by `C`. -/
-private lemma abs_sum_sub_le (hf : ∀ t i z, |f t i z| ≤ C) (t : T) (z w : ι → Z) :
-    |∑ i, (f t i (z i) - f t i (w i))| ≤ Fintype.card ι * (C + C) :=
-  Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
-    (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+/-- The sum of the differences between two samples, bounded by the envelopes. -/
+private lemma abs_sum_sub_le {z w : ι → Z} (hz : ∀ i t, |f t i (z i)| ≤ F i (z i))
+    (hw : ∀ i t, |f t i (w i)| ≤ F i (w i)) (t : T) :
+    |∑ i, (f t i (z i) - f t i (w i))| ≤ (∑ i, F i (z i)) + ∑ i, F i (w i) := by
+  rw [← Finset.sum_add_distrib]
+  exact Finset.univ.abs_sum_le_sum_of_abs_le fun i _ =>
+    (abs_sub _ _).trans (add_le_add (hz i t) (hw i t))
 
-/-- A sum with signs of a class bounded by `C`. -/
-private lemma abs_sum_labelSign_mul_le (hf : ∀ t i z, |f t i z| ≤ C) (σ : ι → Bool) (t : T)
-    (z : ι → Z) : |∑ i, labelSign (σ i) * f t i (z i)| ≤ Fintype.card ι * C :=
-  Finset.abs_sum_le_card_mul_of_abs_le _ fun i => by
-    rw [abs_mul, abs_labelSign, one_mul]; exact hf t i (z i)
+/-- A sum with signs, bounded by the envelopes. -/
+private lemma abs_sum_labelSign_mul_le {z : ι → Z} (hz : ∀ i t, |f t i (z i)| ≤ F i (z i))
+    (σ : ι → Bool) (t : T) : |∑ i, labelSign (σ i) * f t i (z i)| ≤ ∑ i, F i (z i) :=
+  Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => by
+    rw [abs_mul, abs_labelSign, one_mul]; exact hz i t
 
 /-- Changing the signs of all the `σ i` permutes the choices of signs. -/
 private lemma sum_comp_not [DecidableEq ι] (F : (ι → Bool) → ℝ) :
@@ -75,68 +83,99 @@ private lemma sum_comp_not [DecidableEq ι] (F : (ι → Bool) → ℝ) :
 
 /-- After exchanging the two samples where `σ` is `false`, the supremum of the differences is at
 most the sum of the suprema of the signed sums for `σ` and for `-σ`. -/
-private lemma iSup_swapCoords_sub_le [Nonempty T] (hf : ∀ t i z, |f t i z| ≤ C) (σ : ι → Bool)
-    (p : (ι → Z) × (ι → Z)) :
+private lemma iSup_swapCoords_sub_le [Nonempty T] {p : (ι → Z) × (ι → Z)}
+    (h1 : ∀ i t, |f t i (p.1 i)| ≤ F i (p.1 i)) (h2 : ∀ i t, |f t i (p.2 i)| ≤ F i (p.2 i))
+    (σ : ι → Bool) :
     (⨆ t, ∑ i, (f t i ((swapCoords σ p).1 i) - f t i ((swapCoords σ p).2 i))) ≤
       (⨆ t, ∑ i, labelSign (σ i) * f t i (p.1 i)) +
         ⨆ t, ∑ i, labelSign (!σ i) * f t i (p.2 i) := by
   refine ciSup_le fun t => ?_
-  have h1 := le_ciSup (bddAbove_range_of_abs_le fun t => abs_sum_labelSign_mul_le hf σ t p.1) t
-  have h2 := le_ciSup (bddAbove_range_of_abs_le
-    fun t => abs_sum_labelSign_mul_le hf (fun i => !σ i) t p.2) t
-  refine le_of_eq_of_le ?_ (add_le_add h1 h2)
+  have h3 := le_ciSup (bddAbove_range_of_abs_le (abs_sum_labelSign_mul_le h1 σ)) t
+  have h4 := le_ciSup (bddAbove_range_of_abs_le (abs_sum_labelSign_mul_le h2 fun i => !σ i)) t
+  refine le_of_eq_of_le ?_ (add_le_add h3 h4)
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   rcases Bool.eq_false_or_eq_true (σ i) with h | h <;>
     simp [h, labelSign_true, labelSign_false] <;> ring
 
-variable [MeasurableSpace Z] [Countable T] [Nonempty T] (μ : ι → Measure Z)
-  [∀ i, IsProbabilityMeasure (μ i)]
+variable [MeasurableSpace Z] (μ : ι → Measure Z) [∀ i, IsProbabilityMeasure (μ i)]
 
-private lemma integrable_comp_iSup_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
-    [IsFiniteMeasure ρ] {Φ : ℝ → ℝ} (hΦ : Continuous Φ) {u : T → Ω → ℝ}
-    (hu : ∀ t, Measurable (u t)) {B : ℝ} (h : ∀ t ω, |u t ω| ≤ B) :
-    Integrable (fun ω => Φ (⨆ t, u t ω)) ρ := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := -B) (b := B)).exists_bound_of_continuousOn
-    hΦ.continuousOn
-  exact .of_bound (hΦ.measurable.comp (.iSup hu)).aestronglyMeasurable M
-    (ae_of_all _ fun ω => hM _ (abs_le.1 (abs_iSup_le (h · ω))))
+/-- Almost surely every function of the class is bounded by its envelope at every sample. -/
+private lemma ae_forall_abs_le (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
+    ∀ᵐ z ∂Measure.pi μ, ∀ i t, |f t i (z i)| ≤ F i (z i) :=
+  Filter.eventually_all.2 fun i => (Measure.tendsto_eval_ae_ae (i := i)).eventually (hf i)
+
+private lemma integrable_sum_envelope (hF : ∀ i, Integrable (F i) (μ i)) :
+    Integrable (fun z : ι → Z => ∑ i, F i (z i)) (Measure.pi μ) :=
+  integrable_finsetSum _ fun i _ => integrable_comp_eval (hF i)
+
+variable [Countable T]
+
+/-- The supremum of the signed sums of a class with integrable envelopes is integrable. -/
+theorem integrable_iSup_sum_labelSign_mul (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    (σ : ι → Bool) :
+    Integrable (fun z : ι → Z => ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) (Measure.pi μ) :=
+  integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+    (integrable_sum_envelope μ hF)
+    ((ae_forall_abs_le μ hf).mono fun _ hz t => abs_sum_labelSign_mul_le hz σ t)
+
+/-- The supremum of the differences between two independent samples is integrable. -/
+private lemma integrable_iSup_ghost (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
+    Integrable (fun p : (ι → Z) × (ι → Z) => ⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
+      ((Measure.pi μ).prod (Measure.pi μ)) := by
+  have h := ae_forall_abs_le μ hf
+  refine integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+    (((integrable_sum_envelope μ hF).comp_fst _).add ((integrable_sum_envelope μ hF).comp_snd _)) ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
+    Measure.quasiMeasurePreserving_snd.ae h] with p h1 h2 t
+  exact abs_sum_sub_le h1 h2 t
+
+variable [Nonempty T]
 
 /-- **The ghost sample inequality after random signs.** For each choice of signs `σ` and each
-convex increasing `Φ`, the mean of `Φ` of the supremum of the differences between two independent
-samples is at most the average of the means of `Φ` of twice the suprema of the signed sums for `σ`
-and for `-σ`. -/
+convex increasing `Φ`, `Φ` of the supremum of the differences between two independent samples is
+integrable, and its mean is at most the average of the means of `Φ` of twice the suprema of the
+signed sums for `σ` and for `-σ`. -/
 private lemma integral_comp_iSup_ghost_le (hfm : ∀ t i, Measurable (f t i))
-    (hf : ∀ t i z, |f t i z| ≤ C) {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hΦi : ∀ σ : ι → Bool, Integrable
+      (fun z => Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i))) (Measure.pi μ))
     (σ : ι → Bool) :
-    ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i))) ∂(Measure.pi μ).prod (Measure.pi μ) ≤
-      (∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ) / 2 +
-        (∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (!σ i) * f t i (z i)) ∂Measure.pi μ) / 2 := by
+    Integrable (fun p : (ι → Z) × (ι → Z) => Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i))))
+        ((Measure.pi μ).prod (Measure.pi μ)) ∧
+      ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i))) ∂(Measure.pi μ).prod (Measure.pi μ) ≤
+        (∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ) / 2 +
+          (∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (!σ i) * f t i (z i)) ∂Measure.pi μ) / 2 := by
   have hΦ : Continuous Φ := continuousOn_univ.1 (hΦc.continuousOn isOpen_univ)
   set S : (ι → Bool) → (ι → Z) → ℝ :=
     fun τ z => ⨆ t, ∑ i, labelSign (τ i) * f t i (z i) with hS
-  set D : (ι → Z) × (ι → Z) → ℝ :=
-    fun p => Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i))) with hD
-  have hSint (τ : ι → Bool) : Integrable (fun z => Φ (2 * S τ z) / 2) (Measure.pi μ) :=
-    (integrable_comp_iSup_of_abs_le (Φ := fun x => Φ (2 * x)) (by fun_prop)
-      (u := fun t (z : ι → Z) => ∑ i, labelSign (τ i) * f t i (z i))
-      (fun t => by have := hfm t; fun_prop) (abs_sum_labelSign_mul_le hf τ)).div_const 2
-  have hDint : Integrable D ((Measure.pi μ).prod (Measure.pi μ)) :=
-    integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) fun t p =>
-      abs_sum_sub_le hf t p.1 p.2
+  set g : (ι → Z) × (ι → Z) → ℝ :=
+    fun p => ⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)) with hg
   have hswap := measurePreserving_swapCoordsEquiv μ σ
-  have h1 := (hSint σ).comp_fst (Measure.pi μ)
-  have h2 := (hSint fun i => !σ i).comp_snd (Measure.pi μ)
-  have hle (p : (ι → Z) × (ι → Z)) : D (swapCoordsEquiv σ p) ≤
+  have h1 := ((hΦi σ).div_const 2).comp_fst (Measure.pi μ)
+  have h2 := ((hΦi fun i => !σ i).div_const 2).comp_snd (Measure.pi μ)
+  have h := ae_forall_abs_le μ hf
+  have hle : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), Φ (g (swapCoordsEquiv σ p)) ≤
       Φ (2 * S σ p.1) / 2 + Φ (2 * S (fun i => !σ i) p.2) / 2 := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
+      Measure.quasiMeasurePreserving_snd.ae h] with p hp1 hp2
     rw [coe_swapCoordsEquiv]
-    exact (hΦm (iSup_swapCoords_sub_le hf σ p)).trans (hΦc.map_add_le_map_two_mul_div_add _ _)
-  calc ∫ p, D p ∂(Measure.pi μ).prod (Measure.pi μ)
-      = ∫ p, D (swapCoordsEquiv σ p) ∂(Measure.pi μ).prod (Measure.pi μ) :=
-        (hswap.integral_comp' D).symm
+    exact (hΦm (iSup_swapCoords_sub_le hp1 hp2 σ)).trans (hΦc.map_add_le_map_two_mul_div_add _ _)
+  have hswapint : Integrable (fun p => Φ (g (swapCoordsEquiv σ p)))
+      ((Measure.pi μ).prod (Measure.pi μ)) :=
+    hΦc.integrable_comp_of_le hΦ
+      (hswap.integrable_comp_of_integrable (integrable_iSup_ghost μ hfm hF hf)) (h1.add h2) hle
+  have hint : Integrable (fun p => Φ (g p)) ((Measure.pi μ).prod (Measure.pi μ)) :=
+    (hswap.integrable_comp_emb (swapCoordsEquiv σ).measurableEmbedding).1 hswapint
+  refine ⟨hint, ?_⟩
+  calc ∫ p, Φ (g p) ∂(Measure.pi μ).prod (Measure.pi μ)
+      = ∫ p, Φ (g (swapCoordsEquiv σ p)) ∂(Measure.pi μ).prod (Measure.pi μ) :=
+        (hswap.integral_comp' fun p => Φ (g p)).symm
     _ ≤ ∫ p, (Φ (2 * S σ p.1) / 2 + Φ (2 * S (fun i => !σ i) p.2) / 2)
-          ∂(Measure.pi μ).prod (Measure.pi μ) :=
-        integral_mono (hswap.integrable_comp_of_integrable hDint) (h1.add h2) hle
+          ∂(Measure.pi μ).prod (Measure.pi μ) := integral_mono_ae hswapint (h1.add h2) hle
     _ = _ := by
         rw [integral_add h1 h2, integral_fun_fst fun z => Φ (2 * S σ z) / 2,
           integral_fun_snd fun z => Φ (2 * S (fun i => !σ i) z) / 2]
@@ -144,68 +183,106 @@ private lemma integral_comp_iSup_ghost_le (hfm : ∀ t i, Measurable (f t i))
 
 /-- **The supremum of the centered sums is bounded by the expectation over a ghost sample.** -/
 private lemma iSup_sum_sub_integral_le_integral_ghost (hfm : ∀ t i, Measurable (f t i))
-    (hf : ∀ t i z, |f t i z| ≤ C) (z : ι → Z) :
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {z : ι → Z} (hz : ∀ i t, |f t i (z i)| ≤ F i (z i)) :
     (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ≤
       ∫ w, (⨆ t, ∑ i, (f t i (z i) - f t i (w i))) ∂Measure.pi μ := by
-  have hbd (t : T) (w : ι → Z) := abs_sum_sub_le hf t z w
+  have h := ae_forall_abs_le μ hf
+  have hint (t : T) (i : ι) : Integrable (fun w : ι → Z => f t i (w i)) (Measure.pi μ) :=
+    integrable_comp_eval (μ := μ) (i := i) (f := f t i) <|
+      (hF i).mono' (hfm t i).aestronglyMeasurable
+      ((hf i).mono fun _ hx => (Real.norm_eq_abs _).le.trans (hx t))
+  have hsup : Integrable (fun w : ι → Z => ⨆ t, ∑ i, (f t i (z i) - f t i (w i)))
+      (Measure.pi μ) :=
+    integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+      ((integrable_const _).add (integrable_sum_envelope μ hF))
+      (h.mono fun _ hw t => abs_sum_sub_le hz hw t)
   refine ciSup_le fun t => ?_
-  have hint (i : ι) : Integrable (fun w : ι → Z => f t i (w i)) (Measure.pi μ) :=
-    Integrable.of_bound ((hfm t i).comp (measurable_pi_apply i)).aestronglyMeasurable C
-      (ae_of_all _ fun w => hf t i (w i))
   have hsub (i : ι) : Integrable (fun w : ι → Z => f t i (z i) - f t i (w i)) (Measure.pi μ) :=
-    (integrable_const _).sub (hint i)
+    (integrable_const _).sub (hint t i)
   have heq : ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i) =
       ∫ w, ∑ i, (f t i (z i) - f t i (w i)) ∂Measure.pi μ := by
     rw [integral_finsetSum _ fun i _ => hsub i]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_sub (integrable_const _) (hint i),
+    rw [integral_sub (integrable_const _) (hint t i),
       integral_comp_eval (μ := μ) (hfm t i).aestronglyMeasurable]
     simp
-  have hm : Measurable fun w : ι → Z => ⨆ t, ∑ i, (f t i (z i) - f t i (w i)) :=
-    Measurable.iSup fun s => by have := hfm s; fun_prop
   rw [heq]
-  refine integral_mono (integrable_finsetSum _ fun i _ => hsub i)
-    (Integrable.of_bound hm.aestronglyMeasurable (Fintype.card ι * (C + C))
-      (ae_of_all _ fun w => abs_iSup_le (hbd · w))) fun w => ?_
-  exact le_ciSup (bddAbove_range_of_abs_le fun t => hbd t w) t
+  refine integral_mono_ae (integrable_finsetSum _ fun i _ => hsub i) hsup ?_
+  filter_upwards [h] with w hw
+  exact le_ciSup (bddAbove_range_of_abs_le (abs_sum_sub_le hz hw)) t
 
-/-- **Symmetrization** for a convex increasing function `Φ`: for a countable uniformly bounded
-family and independent samples, the mean of `Φ` of the supremum of the centered sums is at most
-the mean of `Φ` of twice the supremum of the sums with independent uniform signs. -/
-theorem integral_comp_iSup_sum_sub_integral_le [DecidableEq ι]
-    (hfm : ∀ t i, Measurable (f t i)) (hf : ∀ t i z, |f t i z| ≤ C) {Φ : ℝ → ℝ}
-    (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ) :
+/-- `Φ` of the supremum of the centered sums is integrable, and its mean is at most the mean of
+`Φ` of the supremum of the differences with an independent ghost sample. -/
+private lemma integral_comp_iSup_sum_sub_integral_le_ghost (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hD : Integrable (fun p : (ι → Z) × (ι → Z) =>
+      Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))) ((Measure.pi μ).prod (Measure.pi μ))) :
+    Integrable (fun z => Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))) (Measure.pi μ) ∧
+      ∫ z, Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ∂Measure.pi μ ≤
+        ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
+          ∂(Measure.pi μ).prod (Measure.pi μ) := by
+  have hΦ : Continuous Φ := continuousOn_univ.1 (hΦc.continuousOn isOpen_univ)
+  have h := ae_forall_abs_le μ hf
+  have hX : Integrable (fun z : ι → Z => ⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))
+      (Measure.pi μ) := by
+    refine integrable_iSup_of_abs_le
+      (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+      ((integrable_sum_envelope μ hF).add (integrable_const (∑ i, ∫ x, F i x ∂μ i))) ?_
+    filter_upwards [h] with z hz t
+    rw [Pi.add_apply, ← Finset.sum_add_distrib]
+    exact Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => (abs_sub _ _).trans
+      (add_le_add (hz i t) (norm_integral_le_of_norm_le (f := f t i) (hF i)
+        ((hf i).mono fun _ hx => (Real.norm_eq_abs _).le.trans (hx t))))
+  have hle : ∀ᵐ z ∂Measure.pi μ, Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ≤
+      ∫ w, Φ (⨆ t, ∑ i, (f t i (z i) - f t i (w i))) ∂Measure.pi μ := by
+    filter_upwards [h, hD.prod_right_ae] with z hz hzD
+    have hsup : Integrable (fun w : ι → Z => ⨆ t, ∑ i, (f t i (z i) - f t i (w i)))
+        (Measure.pi μ) :=
+      integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+        ((integrable_const _).add (integrable_sum_envelope μ hF))
+        (h.mono fun _ hw t => abs_sum_sub_le hz hw t)
+    exact (hΦm (iSup_sum_sub_integral_le_integral_ghost μ hfm hF hf hz)).trans
+      (hΦc.map_integral_le hΦ.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
+        hsup hzD)
+  have hXΦ := hΦc.integrable_comp_of_le hΦ hX hD.integral_prod_left hle
+  refine ⟨hXΦ, ?_⟩
+  rw [integral_prod _ hD]
+  exact integral_mono_ae hXΦ hD.integral_prod_left hle
+
+/-- `Φ` of the supremum of the centered sums is integrable as soon as `Φ` of twice the suprema of
+the signed sums is. -/
+theorem integrable_comp_iSup_sum_sub_integral (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hΦi : ∀ σ : ι → Bool, Integrable
+      (fun z => Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i))) (Measure.pi μ)) :
+    Integrable (fun z => Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))) (Measure.pi μ) := by
+  classical
+  exact (integral_comp_iSup_sum_sub_integral_le_ghost μ hfm hF hf hΦc hΦm
+    (integral_comp_iSup_ghost_le μ hfm hF hf hΦc hΦm hΦi fun _ => true).1).1
+
+/-- **Symmetrization** for a convex increasing function `Φ`: for a countable family with
+integrable envelopes and independent samples, the mean of `Φ` of the supremum of the centered sums
+is at most the mean of `Φ` of twice the supremum of the sums with independent uniform signs. -/
+theorem integral_comp_iSup_sum_sub_integral_le [DecidableEq ι] (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hΦi : ∀ σ : ι → Bool, Integrable
+      (fun z => Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i))) (Measure.pi μ)) :
     ∫ z, Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ∂Measure.pi μ ≤
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
         ∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ := by
-  have hΦ : Continuous Φ := continuousOn_univ.1 (hΦc.continuousOn isOpen_univ)
-  have hDint : Integrable (fun p : (ι → Z) × (ι → Z) =>
-      Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))) ((Measure.pi μ).prod (Measure.pi μ)) :=
-    integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) fun t p =>
-      abs_sum_sub_le hf t p.1 p.2
-  have h1 : ∫ z, Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ∂Measure.pi μ ≤
-      ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
-        ∂(Measure.pi μ).prod (Measure.pi μ) := by
-    have hgap (t : T) (z : ι → Z) :
-        |∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)| ≤ Fintype.card ι * (C + C) := by
-      refine Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
-        (abs_sub _ _).trans (add_le_add (hf t i _) ?_)
-      simpa using norm_integral_le_of_norm_le_const (μ := μ i)
-        (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (hf t i x))
-    rw [integral_prod _ hDint]
-    refine integral_mono (integrable_comp_iSup_of_abs_le hΦ
-      (fun t => by have := hfm t; fun_prop) hgap) hDint.integral_prod_left fun z => ?_
-    have hbd (t : T) (w : ι → Z) := abs_sum_sub_le hf t z w
-    refine (hΦm (iSup_sum_sub_integral_le_integral_ghost μ hfm hf z)).trans
-      (hΦc.map_integral_le hΦ.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
-        ?_ (integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) hbd))
-    exact integrable_comp_iSup_of_abs_le continuous_id (fun t => by have := hfm t; fun_prop) hbd
+  have hghost := integral_comp_iSup_ghost_le μ hfm hF hf hΦc hΦm hΦi
+  have h1 := (integral_comp_iSup_sum_sub_integral_le_ghost μ hfm hF hf hΦc hΦm
+    (hghost fun _ => true).1).2
   set A : (ι → Bool) → ℝ :=
     fun σ => ∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ with hA
   set D : ℝ := ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
     ∂(Measure.pi μ).prod (Measure.pi μ) with hD
   have h2 : ∑ _σ : ι → Bool, D ≤ ∑ σ : ι → Bool, (A σ / 2 + A (fun i => !σ i) / 2) :=
-    Finset.sum_le_sum fun σ _ => integral_comp_iSup_ghost_le μ hfm hf hΦc hΦm σ
+    Finset.sum_le_sum fun σ _ => (hghost σ).2
   have hsum : ∑ σ : ι → Bool, (A σ / 2 + A (fun i => !σ i) / 2) = ∑ σ, A σ := by
     simp only [Finset.sum_add_distrib, ← Finset.sum_div]
     rw [sum_comp_not A, add_halves]

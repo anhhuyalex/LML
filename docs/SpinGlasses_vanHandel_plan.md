@@ -62,8 +62,9 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## Kept, with reasons
 
-* Symmetrization: the class is countable and uniformly bounded (measurability and integrability
-  of the suprema). An integrable envelope instead of the bound is possible; no caller.
+* Symmetrization: the class is countable (measurability of the suprema). The functions have
+  integrable envelopes, and `Φ` of the signed suprema must be integrable for the right-hand side to
+  be meaningful.
 * Symmetrization: all coordinates take values in one type `Z` (as Tau Ceti's swap lemma does).
   Coordinates of different types are covered by `Z := Σ i, Z i`; not stated, no caller.
 * Symmetrization: finitely many coordinates and uniform signs.
@@ -116,8 +117,8 @@ LML: the mean form with the empirical Rademacher complexity
   the excess variable.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
 
-* Symmetrization with an integrable envelope instead of a uniform bound
-  (`integrable_iSup_of_abs_le` already allows it).
+* The McDiarmid bound in `RademacherGeneralization.lean` keeps a uniform bound, which its
+  bounded differences need. Its expected gap bound could use envelopes; no caller.
 * The converse of Gross's theorem assumes reversibility, because Tau Ceti's derivative of
   `‖g_t‖_{q(t)}` at `q = 2` does; invariance may be enough.
 * The fluctuation moments are stated on `Bool` coordinates; the same identity holds for any law

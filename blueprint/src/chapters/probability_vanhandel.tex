@@ -544,15 +544,34 @@ for $\alpha\ge1$ this implies the stop-loss hypothesis used here.
 \section{Symmetrization (van Handel, Lemma~7.4 and Corollary~7.7)}
 
 Let $I$ be a finite set, let $z_i$, $i\in I$, be independent random variables in $Z$ with laws $\mu_i$, let
-$f_{t,i}:Z\to\mathbb R$, $t\in T$, $i\in I$, be measurable with $|f_{t,i}|\le C$, where $T$ is nonempty and
-countable, and let $\sigma_i$ be independent uniform signs, independent of $z$. The notes consider one function
-$f_t$ for all coordinates.
+$f_{t,i}:Z\to\mathbb R$, $t\in T$, $i\in I$, be measurable, where $T$ is nonempty and countable, and let
+$\sigma_i$ be independent uniform signs, independent of $z$. Assume that there are envelopes
+$F_i\in L^1(\mu_i)$ with $\sup_t|f_{t,i}|\le F_i$ almost everywhere. The notes consider one function $f_t$ for all
+coordinates.
+
+\begin{lemma}[Integrability of a convex function]\label{lem:vanhandel:convex-integrable}
+  \lean{ConvexOn.integrable_comp_of_le}
+  \leanok
+\litsource{A standard fact, not stated in the sources}
+Let $\mu$ be a finite measure, $E$ a normed space, $\Phi:E\to\mathbb R$ convex and continuous, $X:\Omega\to E$
+integrable and $Y$ integrable with $\Phi(X)\le Y$ almost everywhere. Then $\Phi(X)$ is integrable.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the Hahn--Banach theorem $\Phi$ lies above a continuous affine function $\ell+c$. Hence
+$\ell(X)+c\le\Phi(X)\le Y$ with both bounds integrable.
+\end{proof}
 
 \begin{theorem}[Symmetrization under a convex function]\label{thm:vanhandel:symmetrization-convex}
-  \lean{ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le}
+  \lean{ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le,
+    ProbabilityTheory.integrable_iSup_sum_labelSign_mul,
+    ProbabilityTheory.integrable_comp_iSup_sum_sub_integral}
   \leanok
+  \uses{lem:vanhandel:convex-integrable}
 \litsource{M.~Ledoux and M.~Talagrand, Lemma~6.3; van Handel, Lemma~7.4 and the proof of Corollary~7.7}
-For every convex nondecreasing $\Phi:\mathbb R\to\mathbb R$,
+Let $\Phi:\mathbb R\to\mathbb R$ be convex and nondecreasing, and suppose that
+$\Phi\big(2\sup_t\sum_is_if_{t,i}(z_i)\big)$ is integrable for all signs $s\in\{-1,1\}^I$. Then
+$\sup_t\sum_is_if_{t,i}(z_i)$ is integrable, the variable on the left below is integrable, and
 \[
 \mathbf E\,\Phi\Big(\sup_t\sum_{i\in I}\Big(f_{t,i}(z_i)-\int f_{t,i}\,d\mu_i\Big)\Big)\le
 \mathbf E\,\Phi\Big(2\sup_t\sum_{i\in I}\sigma_if_{t,i}(z_i)\Big).
@@ -560,11 +579,14 @@ For every convex nondecreasing $\Phi:\mathbb R\to\mathbb R$,
 \end{theorem}
 \begin{proof}
   \leanok
-Let $z'$ be an independent copy of $z$. Jensen's inequality bounds the left side by
-$\mathbf E\,\Phi\big(\sup_t\sum_i(f_{t,i}(z_i)-f_{t,i}(z'_i))\big)$. Exchanging $z_i$ and $z'_i$ for the
-coordinates with $\sigma_i=-1$ preserves the law of $(z,z')$. After the exchange the supremum is at most the sum
-of the suprema of the signed sums over $z$ for $\sigma$ and over $z'$ for $-\sigma$, and
-$\Phi(a+b)\le\frac12\Phi(2a)+\frac12\Phi(2b)$. Average over $\sigma$.
+  \uses{lem:vanhandel:convex-integrable}
+The suprema are dominated by sums of envelopes, hence integrable. Let $z'$ be an independent copy of $z$.
+Exchanging $z_i$ and $z'_i$ for the coordinates with $\sigma_i=-1$ preserves the law of $(z,z')$. After the
+exchange $\sup_t\sum_i(f_{t,i}(z_i)-f_{t,i}(z'_i))$ is at most the sum of the suprema of the signed sums over $z$
+for $\sigma$ and over $z'$ for $-\sigma$, and $\Phi(a+b)\le\frac12\Phi(2a)+\frac12\Phi(2b)$. By
+Lemma~\ref{lem:vanhandel:convex-integrable}, $\Phi$ of the difference is integrable. Jensen's inequality bounds
+$\Phi$ of the centred supremum by its conditional expectation given $z$, and a second use of the lemma gives its
+integrability. Average over $\sigma$.
 \end{proof}
 
 \begin{theorem}[Symmetrization tail bound]\label{thm:vanhandel:symmetrization-tail}
@@ -585,15 +607,17 @@ $u\ge0$
 For $s\ge0$ the function $x\mapsto\big((x-K)_+^2-s\big)_+$ is convex and nondecreasing. Apply
 Theorem~\ref{thm:vanhandel:symmetrization-convex} with this function, and then
 Theorem~\ref{thm:vanhandel:panchenko-tail} with $\alpha=2$ to the positive parts of the two suprema minus $K$.
-For $c_2=0$ the bound exceeds $1$.
+If the right-hand side of the comparison is infinite, there is nothing to prove; otherwise the integrability
+hypothesis of Theorem~\ref{thm:vanhandel:symmetrization-convex} holds. For $c_2=0$ the bound exceeds $1$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:symmetrization}
 The case $\Phi(x)=x$ of Theorem~\ref{thm:vanhandel:symmetrization-convex} is the first inequality of Lemma~7.4;
 Theorem~\ref{thm:hdr:symmetrization} is its form for the empirical Rademacher complexity. The notes take
 independent identically distributed samples; equal laws are not needed. They state the tail bound with
-$3c_1e^{-c_2u^2}$ and $K\ge0$; since $e<3$, the bound above implies it. The class is assumed countable and
-uniformly bounded so that the suprema are measurable and integrable; the notes do not discuss this.
+$3c_1e^{-c_2u^2}$ and $K\ge0$; since $e<3$, the bound above implies it. The class is assumed countable so that
+the suprema are measurable, and the envelopes make them integrable; the notes do not discuss this. A uniformly
+bounded class is the case of constant envelopes.
 \end{remark}
 
 \begin{lemma}[Random signs are dominated by symmetric variables]\label{lem:vanhandel:signs-le-symmetric}

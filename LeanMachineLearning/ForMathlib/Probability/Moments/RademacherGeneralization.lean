@@ -123,11 +123,6 @@ theorem integral_iSup_gap_le_two_mul_integral_empiricalRademacherComplexity
         (abs_nonneg C) fun i _ => by
           rw [abs_mul, abs_labelSign, one_mul]; exact (hf t (z i)).trans (le_abs_self C)
   have hn1 : |(n : ℝ)⁻¹| ≤ 1 := by rw [abs_inv, Nat.abs_cast]; exact Nat.cast_inv_le_one n
-  have h := integral_comp_iSup_sum_sub_integral_le (f := fun t _ x => -((n : ℝ)⁻¹ * f t x))
-    (C := |C|) μ (fun t _ => ((hfm t).const_mul _).neg) (fun t _ x => by
-      rw [abs_neg, abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) hn1).trans ((hf t x).trans (le_abs_self C)))
-    (convexOn_id convex_univ) monotone_id
   have hX (t : T) (z : Fin n → Z) :
       ∑ i, (-((n : ℝ)⁻¹ * f t (z i)) - ∫ x, -((n : ℝ)⁻¹ * f t x) ∂μ i) =
         (n : ℝ)⁻¹ * ∑ i, ((∫ x, f t x ∂μ i) - f t (z i)) := by
@@ -141,6 +136,15 @@ theorem integral_iSup_gap_le_two_mul_integral_empiricalRademacherComplexity
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     cases σ i <;> simp [labelSign_true, labelSign_false]
+  have hbound (t : T) (x : Z) : |-((n : ℝ)⁻¹ * f t x)| ≤ |C| := by
+    rw [abs_neg, abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) hn1).trans ((hf t x).trans (le_abs_self C))
+  have h := integral_comp_iSup_sum_sub_integral_le (f := fun t _ x => -((n : ℝ)⁻¹ * f t x))
+    (F := fun _ _ => |C|) μ (fun t _ => ((hfm t).const_mul _).neg) (fun _ => integrable_const _)
+    (fun _ => ae_of_all _ fun x t => hbound t x) (convexOn_id convex_univ) monotone_id
+    fun σ => by
+      simp only [id_eq, hY]
+      exact (hsign fun i => !σ i).const_mul 2
   have hflip : ∑ σ : Fin n → Bool,
         ∫ z, 2 * (⨆ t, (n : ℝ)⁻¹ * ∑ i, labelSign (!σ i) * f t (z i)) ∂Measure.pi μ =
       ∑ σ : Fin n → Bool,
