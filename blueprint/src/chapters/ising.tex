@@ -1012,6 +1012,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   and its image under the spin flip are different Gibbs measures.
 \end{proof}
 
+\begin{lemma}[Recovering an exponent from second differences]
+  \label{lem:second_difference_exponent}
+  \lean{Real.tendsto_rpow_mul_secondDifference, Real.tendsto_logb_secondDifference_ratio}
+  \leanok
+  Let $x^\alpha g''(x) \to A$ as $x \to 0^+$ and put
+  $H(d) = (g(d) - 2 g(2d) + g(3d))/d^2$. Then $d^\alpha H(d) \to A c$ for a constant $c > 0$
+  depending on $\alpha$, and if $A \ne 0$ then $\log_2 (H(d) / H(2d)) \to \alpha$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Compare $g$ with a multiple of a function with second derivative $x^{-\alpha}$, by the mean value
+  theorem for second differences.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

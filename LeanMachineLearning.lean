@@ -55,6 +55,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.PowerSeriesTauberian
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.ProdOneAdd
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
+public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.SecondDifferenceExponent
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail

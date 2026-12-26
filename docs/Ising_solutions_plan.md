@@ -217,6 +217,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   `Ising.exists_spontaneous_magnetization`.
 - [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
   (`IsingLowTemperature.lean`).
+- [x] Calculus core of C110: the exponent from second differences
+  (`SecondDifferenceExponent.lean`). Applying it to the pressure needs the roots `y_N` of C65 and
+  the error bound C67.
+- [ ] Second differences only: higher differences `Δⁿ` follow the same way from
+  `TauCeti.exists_dividedDifference_eq_iteratedDeriv`; no caller.
 - [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`
   (`IsingCriticalBeta.lean`), positive by Tau Ceti.
 - [ ] Uniqueness at every `β < β_c` and `m(β) > 0` above it need monotonicity of the spontaneous

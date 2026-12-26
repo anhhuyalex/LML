@@ -14341,3 +14341,5 @@ TauCeti.gibbsDistribution_isingPotential_minus_le
 TauCeti.not_existsUnique_isIsingGibbs_of_le
 TauCeti.isingCriticalBeta_le_log
 TauCeti.isingCriticalBeta_lt_top
+Real.tendsto_rpow_mul_secondDifference
+Real.tendsto_logb_secondDifference_ratio
