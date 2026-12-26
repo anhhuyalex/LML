@@ -1208,8 +1208,8 @@ scale mixture prior. Error found in (13.113): the factor `1 - 1/α₀` needs an 
 covariance (blueprint remark).
 
 Kept, and why:
-* `A Aᵀ` positive definite (the case `p < n₀`); the case `p > n₀` (13.110)–(13.111) has no caller
-  yet and needs `Aᵀ A` invertible instead;
+* `A Aᵀ` positive definite for `p < n₀`, and `Aᵀ A` positive definite for `p > n₀`
+  (13.110)–(13.111), both done;
 * `y ≠ 0`: at `y = 0` the weights are `s ^ (-p / 2)`, which need not be integrable;
 * real matrices: the Gaussian API used is real.
 
@@ -1254,3 +1254,13 @@ a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsist
 Done: bound on every solution and non-existence for a thin upper edge
 (`RidgeSelfConsistentExpansion.lean`). Kept: existence of solutions under an infinite edge
 integral; the thermal bias-variance identity (13.73), a property of any posterior.
+
+## Duplicate pass after Sections 13.2, 13.3 and (13.110)
+
+To do (generalize):
+* `integrable_pow_of_le` (private, `RidgeSelfConsistentExpansion.lean`): powers of a bounded
+  nonnegative integrable function are integrable on any measure; Tau Ceti's
+  `integrable_pow_of_ae_norm_le` needs a finite measure. Move to `IntegrableOfBound.lean` on a
+  second use.
+* `tendsto_integral_mul_div_integral` (now in `IntegralRatio.lean`) could be derived from Tau Ceti's
+  `tendsto_integral_smul_of_tendsto_ae`; a candidate to upstream there.

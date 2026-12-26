@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Ratios of integrals
@@ -21,6 +22,8 @@ Elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, state
   is bounded by any bound of `‖f‖`.
 * `MeasureTheory.norm_inv_integral_smul_integral_sub_le`: the distance of two ratios of integrals
   is at most the two ratios of the differences of the numerators and of the denominators.
+* `MeasureTheory.tendsto_integral_mul_div_integral`: a weighted average converges when the weights
+  and the functions converge and are dominated.
 * `MeasureTheory.integral_norm_smul_integral_smul_sum_le`: the mean norm of a scalar multiple of an
   integral is subadditive in the integrand.
 -/
@@ -28,6 +31,9 @@ Elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, state
 @[expose] public section
 
 namespace MeasureTheory
+
+open Filter
+open scoped Topology
 
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
@@ -94,5 +100,48 @@ theorem integral_norm_smul_integral_smul_sum_le {Ω ι : Type*} [MeasurableSpace
     exact integral_congr_ae (.of_forall fun x => by simp only [Finset.smul_sum, smul_comm c])
   simp only [h, smul_comm (a ω) c, norm_smul c, Real.norm_eq_abs c, Finset.smul_sum (r := a ω)]
   exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (abs_nonneg c)
+
+/-- **Dominated convergence for a weighted average.** If bounded weights `w i ≥ 0` converge to
+`w' > 0` and the functions `F i`, dominated by an integrable `g`, converge to `F'`, then
+`∫ w i F i / ∫ w i → ∫ w' F' / ∫ w'`. -/
+theorem tendsto_integral_mul_div_integral {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    [IsFiniteMeasure μ] (hμ : μ ≠ 0) {w F : ι → α → ℝ} {w' F' g : α → ℝ} {C : ℝ}
+    (hg : Integrable g μ) (hwm : ∀ i, AEStronglyMeasurable (w i) μ)
+    (hFm : ∀ i, AEStronglyMeasurable (F i) μ)
+    (hw : ∀ᶠ i in l, ∀ᵐ x ∂μ, 0 ≤ w i x ∧ w i x ≤ C)
+    (hF : ∀ᶠ i in l, ∀ᵐ x ∂μ, |F i x| ≤ g x)
+    (hwl : ∀ᵐ x ∂μ, Tendsto (fun i => w i x) l (𝓝 (w' x)))
+    (hFl : ∀ᵐ x ∂μ, Tendsto (fun i => F i x) l (𝓝 (F' x))) (hw' : ∀ᵐ x ∂μ, 0 < w' x) :
+    Tendsto (fun i => (∫ x, w i x * F i x ∂μ) / ∫ x, w i x ∂μ) l
+      (𝓝 ((∫ x, w' x * F' x ∂μ) / ∫ x, w' x ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hbound : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖w i x‖ ≤ C := hw.mono fun i hi => hi.mono fun x hx => by
+    rw [Real.norm_of_nonneg hx.1]
+    exact hx.2
+  have hnum : Tendsto (fun i => ∫ x, w i x * F i x ∂μ) l (𝓝 (∫ x, w' x * F' x ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun x => C * g x)
+      (.of_forall fun i => (hwm i).mul (hFm i)) ?_ (hg.const_mul C) ?_
+    · filter_upwards [hw, hF] with i hi hFi
+      filter_upwards [hi, hFi] with x h1 h2
+      rw [norm_mul, Real.norm_of_nonneg h1.1]
+      exact mul_le_mul h1.2 h2 (norm_nonneg _) (h1.1.trans h1.2)
+    · filter_upwards [hwl, hFl] with x h1 h2 using h1.mul h2
+  have hden : Tendsto (fun i => ∫ x, w i x ∂μ) l (𝓝 (∫ x, w' x ∂μ)) :=
+    tendsto_integral_filter_of_dominated_convergence (fun _ => C) (.of_forall hwm) hbound
+      (integrable_const C) hwl
+  refine hnum.div hden ?_
+  have hi : Integrable w' μ := by
+    refine Integrable.of_bound (aestronglyMeasurable_of_tendsto_ae l hwm hwl) C ?_
+    obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+    have hae : ∀ᵐ x ∂μ, ∀ n, (∀ᵐ y ∂μ, ‖w (u n) y‖ ≤ C) → ‖w (u n) x‖ ≤ C :=
+      ae_all_iff.2 fun n => eventually_imp_distrib_left.2 id
+    filter_upwards [hwl, hae] with x hx hn
+    exact le_of_tendsto (hx.comp hu).norm ((hu.eventually hbound).mono hn)
+  refine (integral_pos_iff_support_of_nonneg_ae (hw'.mono fun x hx => hx.le) hi).2
+    (pos_iff_ne_zero.2 fun h0 => hμ ?_) |>.ne'
+  refine Measure.measure_univ_eq_zero.1 (measure_mono_null_ae ?_ h0)
+  filter_upwards [hw'] with x hx _
+  exact hx.ne'
 
 end MeasureTheory

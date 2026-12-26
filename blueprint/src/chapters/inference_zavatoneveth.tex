@@ -2811,6 +2811,35 @@ $\operatorname{tr}\tilde\Sigma_0(\tilde\Sigma_0+\kappa_0)^{-1}=p$. This agrees w
 $\kappa_0$ in the self-consistent equation (13.2).
 \end{remark}
 
+\begin{theorem}[Zero-temperature posterior with more observations than weights, (13.110)--(13.111)]
+\label{thm:zv:mixtureZeroTemperatureOver}
+\lean{ProbabilityTheory.tendsto_posteriorMean_of_posDef_transpose_mul,
+ProbabilityTheory.tendsto_posteriorSqError_of_posDef_transpose_mul,
+MeasureTheory.tendsto_integral_mul_div_integral}
+\leanok
+\uses{thm:zv:mixtureEvidence, thm:zv:mixtureZeroTemperature}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.4, (13.110)--(13.111), where they are
+deduced from the unstructured case. The statement for an arbitrary law of the variance is ours.}
+Let $w=\sqrt su$ with $u$ standard Gaussian and $s>0$ of finite nonzero law $\nu$, and let
+$y=Aw+\text{noise}$ with noise variance $1/\beta$. If $A^\top A$ is positive definite and
+$A^\top y\neq0$, then as $\beta\to\infty$ the posterior mean of every linear functional of $w$
+tends to its value at $w_{\rm LS}=(A^\top A)^{-1}A^\top y$, and the posterior mean of
+$\|\theta-Mw\|^2$ tends to $\|\theta-Mw_{\rm LS}\|^2$. Hence the posterior variance of $Mw$
+tends to $0$. No moment of $\nu$ is assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+In an eigenbasis of $A^\top A$ with eigenvalues $\lambda_i$, the evidence at variance $s$ is
+$e^{-\beta\,\mathrm{RSS}/2}\beta^{-d/2}$ times the rescaled evidence with eigenvalues $\lambda_i$
+and coordinates $z_i/\sqrt{\lambda_i}$, where $z$ is $A^\top y$ in that basis and
+$\mathrm{RSS}$ is the residual of least squares. The first factor does not depend on $s$ and
+cancels in every posterior expectation. Given $s$, the conditional mean of $w$ is
+$(A^\top A+(\beta s)^{-1})^{-1}A^\top y\to w_{\rm LS}$ and its covariance is
+$\beta^{-1}(A^\top A+(\beta s)^{-1})^{-1}\to0$. Dominated convergence of the weighted average
+over $s$ concludes.
+\end{proof}
+
 \section{Kernels of common activation functions (Appendix C.6)}
 
 \begin{lemma}[Arcsine law]
