@@ -3058,10 +3058,11 @@ The proof of the lower bound (Sections~6 and~7 of the paper) restores one patter
 \]
 for a continuous $\Psi$. With $\varphi(z)=z^{-|R|}$ this is the mean Gibbs average of $F$ under $G$ reweighted by $A$; with $R=\emptyset$, $F=1$ and $\varphi=\log$ it is $\mathbb E\log\int A\,dG$.
 \end{enumerate}
+The functions $F$ and $A$ can also depend on an independent random parameter $t$ with a law $\tau$, such as the random types of the fields. Then $F_t$ and $A_t$ are continuous for every $t$, jointly measurable, and bounded by constants that do not depend on $t$; the means include the mean over $t$. The paper has no parameter.
 \end{theorem}
 \begin{proof}
   \leanok
-For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous. The uniformity is a general fact: if $Z$ takes values in $[c,C]$, $\|W\|\le B$ ($W$ with values in any real normed space) and $|p-\varphi|\le\varepsilon$ on $[c,C]$, then $\|\mathbb E\,\varphi(Z)W-\sum_kp_k\,\mathbb E\,Z^kW\|\le\varepsilon B$.
+For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous. With a random parameter $t$, the bounded continuous function of the finite array is constructed for the mean over $t$ of the Gaussian integrals; the mean is continuous by dominated convergence, so continuity in $t$ is not needed. The uniformity is a general fact: if $Z$ takes values in $[c,C]$, $\|W\|\le B$ ($W$ with values in any real normed space) and $|p-\varphi|\le\varepsilon$ on $[c,C]$, then $\|\mathbb E\,\varphi(Z)W-\sum_kp_k\,\mathbb E\,Z^kW\|\le\varepsilon B$.
 \end{proof}
 
 \begin{lemma}[Helly's selection theorem]\label{lem:pp:helly}
@@ -3108,41 +3109,73 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
 For (3), the closed embedding of overlap laws into their two-replica marginals lifts the convergence in (2).
 \end{proof}
 
+\begin{definition}[Gaussian fields with an independent random type]\label{def:pp:typed-field}
+  \lean{ProbabilityTheory.IsTypedGaussianField,
+        ProbabilityTheory.IsGaussianProcess.comp_measurePreserving,
+        ProbabilityTheory.IsGaussianProcess.comp_eval_pi,
+        ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure,
+        ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure_type,
+        ProbabilityTheory.IsTypedGaussianField.abs_covariance_le_one,
+        ProbabilityTheory.IsTypedGaussianField.comp_right,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_eq_zero,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_mul_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_eq_integral_integral,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_pi_eq_integral_prod,
+        ProbabilityTheory.isTypedGaussianField_prod,
+        ProbabilityTheory.isTypedGaussianField_const,
+        SpinGlasses.isTypedGaussianField_patternField}
+  \leanok
+\litsource{No source found for this form; it is the common setting for the patterns of OpenAI 2026, Section~6, and for patterns with random labels}
+Let $S$ be a set, $q:S\times S\to\mathbb R$, and let $\nu$ be a probability measure on a measurable space $\Theta$. A \emph{Gaussian field with the type law $\nu$ and the covariance $q$} is a random point $x$ together with a measurable type $\theta(x)\in\Theta$ of law $\nu$ and random variables $g_s(x)$, $s\in S$, such that
+\begin{enumerate}
+\item $(g_s(x))_{s\in S}$ is a centred Gaussian process with $\mathbb E\,g_s(x)g_{s'}(x)=q(s,s')$;
+\item the type $\theta(x)$ is independent of the process $(g_s(x))_{s\in S}$.
+\end{enumerate}
+We call $x$ a \emph{pattern} and $s$ a \emph{configuration}. For independent copies $x_1,\dots,x_M$ of the pattern, a measurable family of functions $u_t:\mathbb R\to\mathbb R$, $t\in\Theta$, and an independent random function $H$ on $S$, the energy of $s$ is
+\[
+ \sum_{b\le M}u_{\theta(x_b)}\big(g_s(x_b)\big)+H(s).
+\]
+The fields of different copies are independent of each other and of all the types. In particular they have mean $0$, and $\mathbb E\,g_s(x_a)g_{s'}(x_b)=\mathbf 1_{a=b}\,q(s,s')$. If $q(s,s)=1$ for all $s$, then $|q|\le1$.
+
+The perceptron with one activation is the case $S=\{-1,1\}^N$, $x$ standard Gaussian in $\mathbb R^N$, $g_\sigma(x)=N^{-1/2}\sigma\cdot x$ and a constant type; then $q(\sigma,\sigma')=N^{-1}\sigma\cdot\sigma'$ is the overlap. Labels that are independent of the field of the pattern are an example of a random type.
+\end{definition}
+
 \begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
         SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian,
         SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
         SpinGlasses.IsRestoredMean,
         SpinGlasses.isRestoredMean_def,
-        SpinGlasses.integral_integral_patterns_add_eq,
+        SpinGlasses.IsRestoredMean.eq_integral_integral_pi,
+        SpinGlasses.measurable_typedGibbs,
         SpinGlasses.tendsto_integral_integral_patterns_add,
         SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
         SpinGlasses.eq_of_tendsto_overlapArray_patterns_add}
   \leanok
-  \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+  \uses{def:pp:typed-field, thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
 \litsource{OpenAI 2026, proof of Proposition~6.2 (restoration preserves the overlap law)}
-Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
+Let $\nu$ be a probability measure on a measurable space $\Theta$, and let $(f_t)_{t\in\Theta}$ be functions on $\mathbb R$ that are bounded and Lipschitz with constants that do not depend on $t$, and jointly measurable. No continuity in $t$ is assumed. The paper has one function $f$. Let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
 \begin{enumerate}
-\item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
+\item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $t_i$, $i\in\iota$, be i.i.d.\ types with the law $\nu$, independent of $G$ and of the processes. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
 \[
- \Psi(\Lambda)=\mathbb E\,\frac{\big\langle F\big((q(\sigma^k,\sigma^{k'}))_{k,k'<n}\big)\prod_{k<n}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,n}} .
+ \Psi(\Lambda)=\mathbb E\,\frac{\big\langle F\big((q(\sigma^k,\sigma^{k'}))_{k,k'<n}\big)\prod_{k<n}e^{\sum_{i\in\iota}f_{t_i}(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f_{t_i}(g_i)}\big\rangle_G^{\,n}} .
 \]
 \item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
 \end{enumerate}
-In the perceptron with $M+m$ patterns, take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
-For a bounded continuous test of both the overlap matrix and the restored fields, part (1)
-still defines a continuous function of the array law. On each finite cascade its value is the
+Consider systems with $M+m$ patterns in the sense of Definition~\ref{def:pp:typed-field}, with a finite set of configurations; the perceptron is an example. Take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
+For a bounded test of the overlap matrix, the restored fields and their types, which is
+continuous in the overlaps and in the fields and measurable in the types, part (1) still defines a continuous function of the array law. On each finite cascade its value is the
 replica mean with the transformed fields from Theorem~\ref{thm:sg:gaussian-density}. The same
 transformation works simultaneously for any family of these tests, including the first- and
 second-moment tests used in Proposition~6.2. If such a $\Psi$ computes the restored mean of a
-bounded test $F$ of the overlaps and of the fields of the last $m$ patterns, and the overlap laws of
+bounded test $F$ of the overlaps and of the types and the fields of the last $m$ patterns, and the overlap laws of
 the systems with $M_i$ patterns converge to $\Gamma$, then the averages of $F$ in the systems with
 $M_i+m$ patterns converge to $\Psi(\Gamma)$.
 \end{theorem}
 \begin{proof}
   \leanok
-Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$ and the factor $A(y)=e^{\sum_if(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
-For the perceptron, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of each fresh row is $R$, and distinct rows have zero cross-covariance. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
+Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$, the random parameter $(t_i)$ and the factor $A(t,y)=e^{\sum_if_{t_i}(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f_t|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. Fix the types. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
+For the systems of patterns, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of the field of each fresh pattern is $q$, the fields of distinct patterns have zero cross-covariance, and the types are independent of the fields. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
 \end{proof}
 
 \begin{theorem}[Restored pair moments at a Ghirlanda--Guerra overlap law]\label{thm:pp:restored-pair-moment}
@@ -3150,6 +3183,8 @@ For the perceptron, split the independent pattern law into its first $M$ and las
         MeasureTheory.integral_prod_integral_eq_integral_integral_integral,
         SpinGlasses.integral_integral_prod_labelLaw_pi_pair_eq,
         SpinGlasses.integral_integral_prod_labelLaw_pi_visit_eq,
+        SpinGlasses.integral_integral_integral_prod_labelLaw_pi_pair_eq,
+        SpinGlasses.integral_integral_integral_prod_labelLaw_pi_visit_eq,
         SpinGlasses.exists_monotone_integral_prod_labelLaw_pi_pair_eq,
         SpinGlasses.floor_div_grid_one,
         SpinGlasses.tendsto_floor_div_grid,
@@ -3159,31 +3194,32 @@ For the perceptron, split the independent pattern law into its first $M$ and las
   \leanok
   \uses{thm:pp:restoration-overlap-law, thm:pp:prefix-second-moment, thm:pp:rounded-cascade, lem:pp:helly}
 \litsource{OpenAI 2026, proof of Proposition~6.2 (first and second moments of the restored marks)}
-Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bounded and continuous. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
+Let $\nu$ and $(f_t)_{t\in\Theta}$ be as in Theorem~\ref{thm:pp:restoration-overlap-law}, let $\iota$ be a finite set, and let $(h_t)_{t\in\Theta}$ be a jointly measurable family of continuous functions with $|h_t|\le C$. In the paper there is one type, $f_t=f$ and $h_t=h$. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
 \begin{enumerate}
 \item In the setting of Theorem~\ref{thm:pp:restoration-overlap-law}(1) with two replicas $\sigma^0,\sigma^1$,
 \[
- \Psi_{s,D,b}(\Lambda)=\mathbb E\,\frac{\big\langle D(q(\sigma^0,\sigma^b))\prod_{i\in s}h(g_i(\sigma^0))h(g_i(\sigma^b))\,\prod_{k=0,1}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,2}} .
+ \Psi_{s,D,b}(\Lambda)=\mathbb E\,\frac{\big\langle D(q(\sigma^0,\sigma^b))\prod_{i\in s}h_{t_i}(g_i(\sigma^0))h_{t_i}(g_i(\sigma^b))\,\prod_{k=0,1}e^{\sum_{i\in\iota}f_{t_i}(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f_{t_i}(g_i)}\big\rangle_G^{\,2}} .
 \]
-\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, there is one nondecreasing $a:\mathbb R\to[0,\|h\|_\infty^2]$, the same for all $s$ and $D$, with
+\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, there is one nondecreasing $a:\mathbb R\to[0,C^2]$, the same for all $s$ and $D$, with
 \[
  \Psi_{s,D,1}(\Gamma)=\int D(x)\,a(x)^{|s|}\,d\Gamma_{12}(x),\qquad \Psi_{s,D,0}(\Gamma)=D(1)\,a(1)^{|s|},
 \]
 where $\Gamma_{12}$ is the law of $R_{12}$ under $\Gamma$.
-\item For one replica and a bounded continuous $k$, the tilted mean of $\prod_{i\in s}k(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-\|k\|_\infty,\|k\|_\infty]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
+\item For one replica and a jointly measurable family of continuous functions $k_t$ with $|k_t|\le C$, the tilted mean of $\prod_{i\in s}k_{t_i}(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-C,C]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
 \end{enumerate}
 Two general facts are used. A nondecreasing function $d$ on a finite chain extends along a strictly increasing map $q$ to a nondecreasing step function $\varphi$ on the whole order with $\varphi(q_k)=d_k$ and values among those of $d$. If $\mu$ is carried by $[0,1]$, the functions $\varphi_m$ are nondecreasing with values in $[c,B]$, and the integrals of jointly continuous tests $\Phi_j(x,\varphi_m(x))$, bounded for second arguments in $[c,B]$, against the rounded measures $\mu_m$ of Theorem~\ref{thm:pp:rounded-cascade} converge to $v_j$, then $v_j=\int\Phi_j(x,a(x))\,d\mu(x)$ for one nondecreasing $a$ with values in $[c,B]$.
 In Proposition~6.2, $h=f'$ and $\iota$ indexes the two restored patterns; the sets $s=\{i\}$ and $s=\{i,i'\}$ give the first and second moments of the restored covariance ($b=1$) and of its diagonal ($b=0$), with $a_d=a(1)\ge a$ on $[0,1]$. The rounding lemma also returns the subsequence along which $\varphi_m\circ\rho_m\to a$ pointwise.
 \end{theorem}
 \begin{proof}
   \leanok
-Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the product over $s$ by $d(\alpha^1\wedge\alpha^2)^{|s|}$, where $d$ is the prefix second moment of $h\circ g'$; it is nondecreasing with values in $[0,\|h\|_\infty^2]$. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $(\int k\circ g'\,d\tau^r)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-\|k\|_\infty,\|k\|_\infty]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
+Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'_{t_i}$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the factor $i\in s$ by $d_{t_i}(\alpha^1\wedge\alpha^2)$, where $d_t$ is the prefix second moment of $h_t\circ g'_t$. The types are i.i.d.\ and independent of the replicas, so the mean over the types replaces the product by $d(\alpha^1\wedge\alpha^2)^{|s|}$ with $d=\int d_t\,\nu(dt)$. The function $d$ is nondecreasing with values in $[0,C^2]$, because every $d_t$ is. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $\big(\iint k_t\circ g'_t\,d\tau^r\,\nu(dt)\big)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-C,C]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
   \lean{SpinGlasses.joinPrefixSuffix,
         SpinGlasses.prefixCondMean,
         SpinGlasses.prefixSecondMoment,
+        SpinGlasses.measurable_prefixSecondMoment,
         SpinGlasses.prefixSecondMoment_nonneg,
         SpinGlasses.prefixSecondMoment_le,
         SpinGlasses.prefixSecondMoment_last,
@@ -3251,8 +3287,8 @@ In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of
         MeasureTheory.integral_integral_pi_tilted_comp_injective,
         MeasureTheory.sum_integral_integral_pi_tilted_eq_card_smul,
         MeasureTheory.sum_sum_integral_integral_pi_tilted_eq,
-        SpinGlasses.integral_sum_pattern_eq_card_mul,
-        SpinGlasses.integral_sum_sum_pattern_eq}
+        MeasureTheory.integral_integral_sum_pi_count_tilted_eq_card_mul,
+        MeasureTheory.integral_integral_sum_sum_pi_count_tilted_eq}
   \leanok
 \litsource{OpenAI 2026, proof of Proposition~6.2 (identification of the empirical observables)}
 \begin{enumerate}
@@ -3262,7 +3298,7 @@ In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of
  \sum_{a,b\in I}\mathbb E\langle G(y_a,y_b,q)\rangle=|I|(|I|-1)\,\mathbb E\langle G(y_{a_0},y_{a_1},q)\rangle+|I|\,\mathbb E\langle G(y_{a_0},y_{a_0},q)\rangle
 \]
 for $a_0\ne a_1$.
-\item For the perceptron energy $\sum_{b\le M}u(b_b(\sigma))+H(q,\sigma)$ and bounded observables $\Phi,\Psi$, measurable in the patterns,
+\item Let $x_1,\dots,x_M$ be i.i.d.\ points of any probability space. For an energy $\sum_{b\le M}u(\sigma,x_b)+H(q,\sigma)$ on a finite set of configurations and bounded observables $\Phi,\Psi$, measurable in the points,
 $\mathbb E\langle\sum_a\Phi(\tau,x_a)\rangle=M\,\mathbb E\langle\Phi(\tau,x_{a_0})\rangle$ and
 $\mathbb E\langle\sum_{a,b}\Psi(\tau,x_a,x_b)\rangle=M(M-1)\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_1})\rangle+M\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_0})\rangle$.
 \end{enumerate}
@@ -3270,13 +3306,15 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Permuting the i.i.d.\ coordinates preserves the law of the disorder and leaves the energy unchanged, so it transports the expected replica average. Two injections $f,g$ of a finite set differ by a permutation $\pi$ with $\pi\circ f=g$. For the sums, every term with $a=b$ equals the one with $a=b=a_0$, and every term with $a\ne b$ equals the one with $(a_0,a_1)$. (2) The perceptron energy is symmetric in the patterns; take the sums out of the finite averages, which is allowed for bounded observables, and apply (1).
+(1) Permuting the i.i.d.\ coordinates preserves the law of the disorder and leaves the energy unchanged, so it transports the expected replica average. Two injections $f,g$ of a finite set differ by a permutation $\pi$ with $\pi\circ f=g$. For the sums, every term with $a=b$ equals the one with $a=b=a_0$, and every term with $a\ne b$ equals the one with $(a_0,a_1)$. (2) The energy is symmetric in the points; take the sums out of the finite averages, which is allowed for bounded observables, and apply (1).
 \end{proof}
 
 \begin{lemma}[Gaussian integration by parts in the patterns]\label{lem:pp:pattern-ibp}
   \lean{hasDerivAt_dotProduct_update,
         ProbabilityTheory.integral_integral_tilted_field_mul_deriv_eq,
-        SpinGlasses.integral_patternField_mul_deriv_eq,
+        ProbabilityTheory.HasGaussianLaw.integral_integral_count_tilted_mul_deriv_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_mul_deriv_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_pi_mul_deriv_eq,
         ProbabilityTheory.integral_sum_mul_mul_eq_sum_mul_integral,
         ProbabilityTheory.integrable_integral_tilted_field_mul,
         SpinGlasses.integral_patternCorrection_add_patternCovariance_eq,
@@ -3284,37 +3322,41 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
         MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry,
         MeasureTheory.Measure.ae_bind_map_iff,
         MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub,
+        SpinGlasses.measurable_typedArray,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq_of_tendsto}
   \leanok
+  \uses{def:pp:typed-field}
 \litsource{OpenAI 2026, proof of Proposition~6.2, the identity before (6.14)}
 \begin{enumerate}
 \item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ is bounded and has a bounded derivative $u''$, and the partition function is finite. Then
 \[
  \mathbb E\langle S\,u'(S)\rangle=\mathbb E\Big[\Big\langle\textstyle\sum_iw_i^2\,\big(u''(S)+u'(S)^2\big)\Big\rangle-\sum_i\langle w_i\,u'(S)\rangle^2\Big].
 \]
-\item For the perceptron, let $x_1,\dots,x_M\in\mathbb R^N$ be independent standard Gaussian patterns, $b_k(\sigma)=N^{-1/2}\sigma\cdot x_k$, and let the energy of $\sigma\in\{\pm1\}^N$ be $\sum_{k\le M}u(b_k(\sigma))+H(q,\sigma)$ with $q$ independent of the patterns. If $u',u''$ are bounded, then for every pattern $k$
+\item Let $x_1,\dots,x_M$ be independent patterns with random types and the covariance $q$ (Definition~\ref{def:pp:typed-field}) on a finite set of configurations, and write $t_k=\theta(x_k)$ and $b_k(\sigma)=g_\sigma(x_k)$. Let the energy of $\sigma$ be $\sum_{k\le M}u_{t_k}(b_k(\sigma))+H(\sigma)$ with $H$ random and independent of the patterns. If $u'_t$ and $u''_t$ are bounded, uniformly in $t$, then for every pattern $k$
 \[
- \mathbb E\langle b_k\,u'(b_k)\rangle=\mathbb E\langle u''(b_k)+u'(b_k)^2\rangle-\mathbb E\big\langle R_{12}\,u'(b_k(\sigma^1))\,u'(b_k(\sigma^2))\big\rangle .
+ \mathbb E\langle b_k\,u'_{t_k}(b_k)\rangle=\mathbb E\big\langle q(\sigma,\sigma)\big(u''_{t_k}(b_k)+u'_{t_k}(b_k)^2\big)\big\rangle-\mathbb E\big\langle q(\sigma^1,\sigma^2)\,u'_{t_k}(b_k(\sigma^1))\,u'_{t_k}(b_k(\sigma^2))\big\rangle .
 \]
-\item With $B_N(\sigma,\sigma')=N^{-1}\sum_{k\le M}u'(b_k(\sigma))u'(b_k(\sigma'))$ and $C_N(\sigma)=N^{-1}\sum_{k\le M}\big(u''(b_k(\sigma))-b_k(\sigma)u'(b_k(\sigma))\big)$, the paper's (6.4) and (6.5) with $u=f$, under the hypotheses of (2),
+For the perceptron $q(\sigma,\sigma)=1$ and $q(\sigma^1,\sigma^2)=R_{12}$.
+\item Let $q(\sigma,\sigma)=1$ for all $\sigma$, and write $R_{12}=q(\sigma^1,\sigma^2)$. With $B_N(\sigma,\sigma')=N^{-1}\sum_{k\le M}u'_{t_k}(b_k(\sigma))u'_{t_k}(b_k(\sigma'))$ and $C_N(\sigma)=N^{-1}\sum_{k\le M}\big(u''_{t_k}(b_k(\sigma))-b_k(\sigma)u'_{t_k}(b_k(\sigma))\big)$, which are the paper's (6.4) and (6.5) for one type and $u=f$, under the hypotheses of (2),
 \[
  \mathbb E\langle C_N(\sigma^1)+B_N(\sigma^1,\sigma^1)\rangle=\mathbb E\langle R_{12}\,B_N(\sigma^1,\sigma^2)\rangle .
 \]
-\item \emph{(On the arrays.)} Let $\Lambda_N$ be the law of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ for infinitely many replicas, and assume in addition that $x\,u'(x)$ is bounded (true when $u'$ has compact support). Then (3) reads $\mathbb E_{\Lambda_N}[C_1+B_{11}]=\mathbb E_{\Lambda_N}[R_{12}B_{12}]$. If $M_N/N$ is eventually bounded and $\Lambda_N\to\Lambda$ weakly along a filter, then $\mathbb E_\Lambda[C_1+B_{11}]=\mathbb E_\Lambda[R_{12}B_{12}]$.
+\item \emph{(On the arrays.)} Let $\Lambda_N$ be the law of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ for infinitely many replicas, and assume in addition that $x\,u'_t(x)$ is bounded, uniformly in $t$ (true when there is one $u$ and $u'$ has compact support). Then (3) reads $\mathbb E_{\Lambda_N}[C_1+B_{11}]=\mathbb E_{\Lambda_N}[R_{12}B_{12}]$. If $M_N/N$ is eventually bounded and $\Lambda_N\to\Lambda$ weakly along a filter, then $\mathbb E_\Lambda[C_1+B_{11}]=\mathbb E_\Lambda[R_{12}B_{12}]$.
 \end{enumerate}
 The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exact finite-size identity in the proof of Proposition~6.2, which gives (6.14) in the limit; (4) is that limit, the hypothesis on $C+B_d$ of Lemma~\ref{lem:pp:conditional-mean}~(4). Two general facts are used for (4): the average of an observable of a random sample that also depends on the randomness reduces to finitely many replicas when the observable does, and an identity between integrals of continuous functions that are almost surely bounded, with an error tending to $0$, passes to weak limits.
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$; moving $x_{k,i}$ changes only the term $u(b_k)$ of the energy, with slope $w_i\,u'(b_k)$. Then $\sum_iw_i^2=1$, and $\sum_i\langle w_iu'(b_k)\rangle^2$ is the two-replica average of $\sum_iw_i(\sigma^1)w_i(\sigma^2)\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))=R_{12}\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))$. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable: $\langle u''(b_k)+u'(b_k)^2\rangle$ and $\langle R_{12}u'(b_k(\sigma^1))u'(b_k(\sigma^2))\rangle$ are bounded, and $\langle b_k u'(b_k)\rangle=\sum_i x_{k,i}\langle w_iu'(b_k)\rangle$ is a finite sum of integrable coordinates times bounded averages.
+(1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Fix the type $t_k$, the other patterns and $H$; the field $b_k$ is independent of them. The vector $(b_k(\sigma))_\sigma$ is centred Gaussian and finite dimensional, so it has the law of $\big(\sum_ic_iw_i(\sigma)\big)_\sigma$ for independent standard Gaussian $c_i$ and a square root $w$ of the matrix $q$. Moving $c_i$ changes only the term $u_{t_k}(b_k)$ of the energy, with slope $w_i\,u'_{t_k}(b_k)$. Then $\sum_iw_i(\sigma)^2=q(\sigma,\sigma)$, and $\sum_i\langle w_iu'_{t_k}(b_k)\rangle^2$ is the two-replica average of $q(\sigma^1,\sigma^2)\,u'_{t_k}(b_k(\sigma^1))u'_{t_k}(b_k(\sigma^2))$. Integrate over the type, the other patterns and $H$. For the perceptron one can take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$, as in the paper. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable. The two terms on the right side of (2) are bounded, and $|\langle b_ku'_{t_k}(b_k)\rangle|\le\sup|u'|\sum_\sigma|b_k(\sigma)|$ is integrable.
 \end{proof}
 
 \begin{lemma}[Subsequential limits of the sampled arrays]\label{lem:pp:array-compactness}
   \lean{SpinGlasses.exists_tendsto_subseq_patternArray}
   \leanok
+  \uses{def:pp:typed-field}
 \litsource{OpenAI 2026, Proposition~6.2, the start of the proof}
-Consider a sequence of perceptrons with $N_i$ spins and $M_i\le A N_i$ patterns, and add to the energy any random term that is independent of the patterns. Suppose that $u'$ and $u''(x)-x\,u'(x)$ are bounded. Then the laws of the arrays
+Consider a sequence of systems with patterns as in Definition~\ref{def:pp:typed-field}, with finite sets of configurations and covariances $|q_i|\le1$. Let $M_i\le A N_i$ be the numbers of patterns, for example in perceptrons with $N_i$ spins, and add to the energy any random term that is independent of the patterns. Suppose that $u'_t$ and $u''_t(x)-x\,u'_t(x)$ are bounded, uniformly in $t$. The type laws can depend on $i$. Then the laws of the arrays
 \[
  \Big(\big(R_{lm},\,B_N(\sigma^l,\sigma^m)\big)_{l,m\ge1},\ \big(C_N(\sigma^l)\big)_{l\ge1}\Big)
 \]
@@ -3322,7 +3364,7 @@ of a sample $\sigma^1,\sigma^2,\dots$ from the Gibbs measure converge weakly alo
 \end{lemma}
 \begin{proof}
   \leanok
-The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'\|_\infty^2$ and $|C_N|\le A\sup_x|u''(x)-x\,u'(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
+The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\sup_{t,x}|u'_t(x)|^2$ and $|C_N|\le A\sup_{t,x}|u''_t(x)-x\,u'_t(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
 \end{proof}
 
 \begin{lemma}[With one spin the empirical covariance stays random]\label{lem:pp:one-spin}
@@ -3366,9 +3408,10 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
         SpinGlasses.exists_ae_empirical_covariance_eq,
         SpinGlasses.exists_ae_empirical_correction_eq,
         SpinGlasses.ae_restored_covariance_of_tendsto,
+        SpinGlasses.ae_restored_covariance_of_contDiff,
         SpinGlasses.exists_good_parameters_forall_restored_covariance}
   \leanok
-  \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
+  \uses{def:pp:typed-field, thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
 \litsource{OpenAI 2026, Proposition~6.2, (6.13) and (6.14)}
 Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
 
@@ -3381,13 +3424,13 @@ Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m)
 \]
 Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
 
-The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded. The two identifications need only a bounded Lipschitz function $f$, and no relation between $f$ and the functions that are averaged: for every bounded continuous $h$ the limits of the empirical covariances $N^{-1}\sum_ah(b_a(\sigma^l))h(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded continuous $w$ the limits of the empirical means $N^{-1}\sum_aw(b_a(\sigma^l))$ are one constant.
+The conclusion holds more generally for patterns with random types and any covariance with $q(\sigma,\sigma)=1$ (Definition~\ref{def:pp:typed-field}), and for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activations $f_t$ are then bounded and twice continuously differentiable, with $f_t$, $f_t'$, $f_t''$ and $x f_t'(x)$ bounded uniformly in the type $t$, and they are only measurable in $t$. The two identifications need only bounded Lipschitz functions $f_t$, and no relation between $f_t$ and the functions that are averaged: for every bounded family of continuous functions $h_t$ the limits of the empirical covariances $N^{-1}\sum_ah_{t_a}(b_a(\sigma^l))h_{t_a}(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded family of continuous functions $w_t$ the limits of the empirical means $N^{-1}\sum_aw_{t_a}(b_a(\sigma^l))$ are one constant.
 \end{proposition}
 \begin{proof}
   \leanok
 The sets $S_i$ are those of Theorem~\ref{thm:pp:finite-gg} for the systems with $M_i$ patterns, so $\Gamma$ is a Ghirlanda--Guerra overlap law. By Theorem~\ref{thm:pp:restoration-overlap-law} with $m=2$, the overlaps of the full systems have the same limit law $\Gamma$.
 
-\emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
+The computation is the same for random types; we write it for one type. \emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
 \[
  \mathbb E\langle D(R_{12})\,\bar A\rangle=\frac{P}{N}\,\mathbb E\langle D(R_{12})\,A_{P}\rangle,\qquad
  \mathbb E\langle\bar A^2\rangle=\frac{P(P-1)}{N^2}\,\mathbb E\langle A_{P-1}A_{P}\rangle+\frac{P}{N^2}\,\mathbb E\langle A_P^2\rangle .

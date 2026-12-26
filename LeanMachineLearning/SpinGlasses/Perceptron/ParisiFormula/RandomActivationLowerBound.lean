@@ -306,10 +306,7 @@ theorem exists_averaged_free_energy (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     abs_integral_typedMeanLogZ_succ_sub_le (ν := ν) hfu hB hn m (hs0 n)
   have heq {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
     integral_typed_increments_eq (ν := ν) hfm hB hn m (hs0 n) (hs0 (n + 1)) α
-  have hcast (n m : ℕ) (y : ℕ → ℝ) :
-      U (n + 1) m y = typedMeanLogZ[n + 1, m, ν, f, s (n + 1), y] := by
-    simpa only [Nat.cast_add, Nat.cast_one] using hU (n + 1) m y
-  simp only [← hU, ← hcast] at hUi hUp heq
+  simp only [← hU] at hUi hUp heq
   have hΔ {n : ℕ} (hn : n ≠ 0) (m : ℕ) := (integral_sub_add_mul_integral_sub_eq (hUi hn m).1
     (hUi n.succ_ne_zero m).1 (hUi hn (m + 1)).1 α (Real.log 2) n).trans (heq hn m)
   refine ⟨fun n m => if n = 0 then 0 else ∫ y, U n m y ∂uniformParameters[ℕ] - n * Real.log 2, B,

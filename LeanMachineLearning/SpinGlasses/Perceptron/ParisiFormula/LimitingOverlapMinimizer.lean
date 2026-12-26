@@ -80,11 +80,13 @@ theorem eq_of_tendsto_familyOverlapLaw_succ [Finite Θ] (hf : ∀ θ, ∃ L, Lip
   obtain ⟨L, hL⟩ := hf t
   have hfm (θ : Θ) : Measurable (f θ) := (hf θ).choose_spec.continuous.measurable
   have hp (i : ι) := measurable_perturbation (N := N i) (s i) (y i)
-  refine eq_of_tendsto_overlapArray_patterns_add (M := fun _ => 0) 1 hL (hB t)
-    (Q := fun i => patternLaw[M i, N i].prod tensorField[N i])
+  refine eq_of_tendsto_overlapArray_patterns_add (M := fun _ => 0) (m := 1) (f := fun _ => f t)
+    (fun i => isTypedGaussianField_patternField (N i)) ((hfm t).comp measurable_snd)
+    (fun _ => hL) (fun _ => hB t) (Q := fun i => patternLaw[M i, N i].prod tensorField[N i])
     (H := fun i q σ => ∑ b : Fin (M i), f (τ i b) patternField[N i, σ, q.1 b] +
       perturbation[N i, s i, y i, σ, q.2])
-    (fun i σ => by have := hp i σ; have := fun b => hfm (τ i b); fun_prop) hlim' hlim hΓ ?_ ?_
+    (fun i σ => by have := hp i σ; have := fun b => hfm (τ i b); fun_prop)
+    hlim' hlim hΓ ?_ ?_
   · filter_upwards [hΛ', ht] with i hi hit
     rw [hi, ← map_overlap_patterns_sum_eq ((Equiv.sumComm (Fin (0 + 1)) (Fin (M i))).trans
       finSumFinEquiv) (hp i) (h := fun b => f (τ i b)) fun b => hfm _]

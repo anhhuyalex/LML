@@ -73,7 +73,7 @@ theorem patternField_snoc {N : ℕ} (hN : N ≠ 0) (σ : Fin N → ℤˣ) (z : �
     congr 1; field_simp
   have h2 : √(N : ℝ) ≠ 0 := by positivity
   have h3 : √((N : ℝ) + 1) ≠ 0 := by positivity
-  rw [Real.cos_arctan, Real.sin_arctan, h1]
+  rw [Real.cos_arctan, Real.sin_arctan, h1, Nat.cast_add_one]
   simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Finset.mul_sum]
   congr 1
   · refine Finset.sum_congr rfl fun i _ => ?_

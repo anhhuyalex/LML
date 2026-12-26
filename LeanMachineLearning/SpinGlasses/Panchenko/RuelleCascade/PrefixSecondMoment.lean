@@ -82,6 +82,20 @@ private lemma sq_prefixCondMean_le {r : ℕ} {h : (Fin r → E) → ℝ} {M : �
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   exact sq_le_sq.2 ((abs_prefixCondMean_le τ hM i u).trans (le_abs_self M))
 
+/-- The prefix second moments of a family of functions are measurable in the parameter. -/
+theorem measurable_prefixSecondMoment {T : Type*} [MeasurableSpace T] {r : ℕ}
+    {h : T → (Fin r → E) → ℝ} (hh : Measurable (uncurry h)) (i : Fin (r + 1)) :
+    Measurable fun t => prefixSecondMoment τ r (h t) i := by
+  have hcm : Measurable fun p : T × (Fin i.val → E) => prefixCondMean τ r (h p.1) i p.2 :=
+    (StronglyMeasurable.integral_prod_right
+      (f := fun (p : T × (Fin i.val → E)) (v : Fin (r - i.val) → E) =>
+        h p.1 (joinPrefixSuffix r i p.2 v))
+      (hh.comp (measurable_fst.fst.prodMk ((measurable_joinPrefixSuffix r i).comp
+        (measurable_fst.snd.prodMk measurable_snd)))).stronglyMeasurable).measurable
+  exact (StronglyMeasurable.integral_prod_right
+    (f := fun t u => (prefixCondMean τ r (h t) i u) ^ 2)
+    (hcm.pow_const 2).stronglyMeasurable).measurable
+
 omit [IsProbabilityMeasure τ] in
 theorem prefixSecondMoment_nonneg (r : ℕ) (h : (Fin r → E) → ℝ) (i : Fin (r + 1)) :
     0 ≤ prefixSecondMoment τ r h i :=
@@ -257,21 +271,6 @@ private lemma prefixCondMean_cons {r : ℕ} (h : (Fin (r + 1) → E) → ℝ) (k
     · rw [dite_eq_right hj, dite_eq_right (by omega)]
       exact congrArg v (Fin.ext (Nat.add_sub_add_right _ _ _).symm)
 
-private lemma measurable_prefixSecondMoment_cons {r : ℕ} {h : (Fin (r + 1) → E) → ℝ}
-    (hh : Measurable h) (k : Fin (r + 1)) :
-    Measurable fun t : E => prefixSecondMoment τ r (fun v => h (Fin.cons t v)) k := by
-  have hcm : Measurable fun p : E × (Fin k.val → E) =>
-      prefixCondMean τ r (fun v => h (Fin.cons p.1 v)) k p.2 :=
-    (StronglyMeasurable.integral_prod_right
-      (f := fun (p : E × (Fin k.val → E)) (v : Fin (r - k.val) → E) =>
-        h (Fin.cons p.1 (joinPrefixSuffix r k p.2 v)))
-      (hh.comp ((measurable_fin_cons_pair (α := fun _ => E)).comp (measurable_fst.fst.prodMk
-        ((measurable_joinPrefixSuffix r k).comp
-          (measurable_fst.snd.prodMk measurable_snd))))).stronglyMeasurable).measurable
-  exact (StronglyMeasurable.integral_prod_right
-    (f := fun t u => (prefixCondMean τ r (fun v => h (Fin.cons t v)) k u) ^ 2)
-    (hcm.pow_const 2).stronglyMeasurable).measurable
-
 /-- **Averaging over a root coordinate raises the prefix level by one**:
 `∫ m_k(h(t, ·)) dτ(t) = m_{k+1}(h)`. -/
 private lemma integral_prefixSecondMoment_cons {r : ℕ} {h : (Fin (r + 1) → E) → ℝ}
@@ -432,7 +431,8 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
       rw [(measurePreserving_eval_infinitePi (fun _ : ℕ => τ)
           n).integral_comp_of_aestronglyMeasurable
         (g := fun t => prefixSecondMoment τ r (fun v => h (Fin.cons t v)) (Fin.prefixOverlap α' β'))
-        (measurable_prefixSecondMoment_cons τ hh _).aestronglyMeasurable]
+        (measurable_prefixSecondMoment τ (h := fun t v => h (Fin.cons t v))
+          (hh.comp measurable_fin_cons_pair) _).aestronglyMeasurable]
       exact integral_prefixSecondMoment_cons τ hh hM _
     · -- different children: the two factors are independent
       simp only [hnm, ↓reduceIte]

@@ -12189,21 +12189,21 @@ The second product is the probability of the signs $e$ for independent signs wit
   \leanok
   \uses{thm:sg:density-replica-averages}
 \pansource{(4.36), (4.56)--(4.60)}
-Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\delta_0,\dots,\delta_{r-1}$ be real, and let $f$ be a Lipschitz function on $\mathbb R$. There is a measurable function $g'$ on $\mathbb R\times[0,1]^r$ with the following property. Let $y_1,\dots,y_n$ be random variables, and
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\delta_0,\dots,\delta_{r-1}$ be real, and let $(f_t)_{t\in\Theta}$ be a jointly measurable family of functions on $\mathbb R$ with a common Lipschitz constant. In the book there is one function $f$. There is a measurable function $g'$ on $\Theta\times\mathbb R\times[0,1]^r$ with the following property. Let $t_1,\dots,t_n$ be points of $\Theta$, let $y_1,\dots,y_n$ be random variables, and
 \[
  g_i(\alpha)=y_i+\sum_{p<r}\delta_p\,\eta^i_{\alpha,p},\qquad i\le n,
 \]
 with standard Gaussian labels $\eta^i$. Let $\eta'^i$ be labels that are uniform on $[0,1]$. Let all the labels be independent of each other, of the cascade and of $(y_i)$. Let $\langle\cdot\rangle$ be the average for replicas $\alpha^1,\dots,\alpha^m$ from the weights $v$ of the cascade. For every bounded measurable function $h$ of the numbers $\alpha^k\wedge\alpha^l$ and
 of the fields at the $m$ leaves
 \[
- \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
+ \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f_{t_i}(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f_{t_i}(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(t_i,y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
 \]
-The function $g'$ does not depend on $n$, $m$ and $h$. In particular, if $h$ depends only on the numbers $\alpha^k\wedge\alpha^l$, the left side is $\mathbb E\langle h\rangle$: a change of density by independent Gaussian fields of this form does not change the law of the overlaps of the cascade.
+The function $g'$ does not depend on $n$, $m$, $h$ and the $t_i$. In particular, if $h$ depends only on the numbers $\alpha^k\wedge\alpha^l$, the left side is $\mathbb E\langle h\rangle$: a change of density by independent Gaussian fields of this form does not change the law of the overlaps of the cascade.
 \end{theorem}
 \begin{proof}
   \leanok
-For fixed $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameter $x$ in a measurable
-way. The field is a function of the marks on the path, so after the change it is a function $g'(x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$. For fixed root terms, take the root law to be a point mass and express each sum over replicas as an integral against the product of normalized cascade measures. This gives the same formula for mark-dependent tests in the product-measure form used in the perceptron chapter.
+For fixed $t_i=t$ and $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f_t(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f_t$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameters $(t,x)$ in a measurable
+way. The field is a function of the marks on the path, so after the change it is a function $g'(t,x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$. For fixed root terms, take the root law to be a point mass and express each sum over replicas as an integral against the product of normalized cascade measures. This gives the same formula for mark-dependent tests in the product-measure form used in the perceptron chapter.
 \end{proof}
 
 \begin{theorem}[The cavity coordinates of a cascade]\label{thm:sg:cascade-cavity}

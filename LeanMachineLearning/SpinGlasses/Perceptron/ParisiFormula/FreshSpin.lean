@@ -364,8 +364,10 @@ theorem exists_continuousMap_integral_cosh_tilt_overlap (v : ℝ≥0) (e : ℝ) 
   have hL : LipschitzWith 1 fun x => Real.log (Real.cosh (e + x)) :=
     .of_dist_le_mul fun x y => by
       simpa using Real.lipschitzWith_log_cosh.dist_le_mul (e + x) (e + y)
-  have key := integral_cascade_tilt_gaussian_overlap_eq hζ0 hζ1 hL
-    (fun p => √(h (p + 1) - h p)) (ι := Unit) hmono hG (K := Fin 2) (F := fun Q => D (q (Q 0 1)))
+  have key := integral_cascade_tilt_gaussian_overlap_eq hζ0 hζ1 (fun p => √(h (p + 1) - h p))
+    (f := fun _ : Unit => fun x => Real.log (Real.cosh (e + x)))
+    (hL.continuous.measurable.comp measurable_snd) (fun _ => hL) hmono (fun _ : Unit => ()) hG
+    (K := Fin 2) (F := fun Q => D (q (Q 0 1)))
     (C := ‖D‖) fun Q => D.norm_coe_le_norm _
   simp only [Real.exp_sum, Real.exp_log (Real.cosh_pos _)] at key
   rw [Fintype.card_fin]

@@ -147,14 +147,15 @@ theorem exists_measurable_integral_cascade_signs (hζ0 : ∀ p < r, 0 < ζ p) (h
   have hf : LipschitzWith 1 fun x : ℝ => log (cosh x) := by
     have h := Real.lipschitzWith_log_two_mul_cosh.sub (LipschitzWith.const (log 2))
     simpa [log_mul, (cosh_pos _).ne'] using h
-  obtain ⟨g', hg', -, key⟩ := exists_measurable_integral_cascade_tilt_gaussian hζ0 hζ1 hf
-    (fun p => √(ψ (q (p + 1)) - ψ (q p))) hmono
-  refine ⟨fun x θ => g' (√(ψ (q 0)) * x) θ, by fun_prop, fun {R _ _ n} Ψ {G} _ hG => ?_⟩
+  obtain ⟨g', hg', -, key⟩ := exists_measurable_integral_cascade_tilt_gaussian hζ0 hζ1
+    (fun p => √(ψ (q (p + 1)) - ψ (q p))) (f := fun _ : Unit => fun x => log (cosh x))
+    (hf.continuous.measurable.comp measurable_snd) (fun _ => hf) hmono
+  refine ⟨fun x θ => g' ((), √(ψ (q 0)) * x) θ, by fun_prop, fun {R _ _ n} Ψ {G} _ hG => ?_⟩
   have hb (m : R → Fin n → ℝ) : |signMean[Ψ; fun k i => tanh (m k i)]| ≤ ∑ e, |Ψ e| := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun e _ => ?_)
     rw [abs_mul]
     exact mul_le_of_le_one_left (abs_nonneg _) (abs_prod_one_add_units_mul_tanh_le_one e m)
-  rw [← key (K := R) (Λ := γ[Fin n]) (y := fun x i => √(ψ (q 0)) * x i) (by fun_prop)
+  rw [← key (K := R) (Λ := γ[Fin n]) (y := fun x i => ((), √(ψ (q 0)) * x i)) (by fun_prop)
     (H := fun _ m => signMean[Ψ; fun k i => tanh (m k i)])
     (fun _ => by have := continuous_tanh.measurable; fun_prop) (fun _ m => hb m)]
   refine integral_congr_ae (hG.mono fun u hu => integral_congr_ae ?_)

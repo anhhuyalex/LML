@@ -1061,6 +1061,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedQuadraticShift
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VarianceDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WassersteinCommute
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LogProductGaussianLimit
@@ -1170,6 +1171,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Halfspac
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceStepPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsCountable
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsNonlinearEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomBias
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
@@ -2116,7 +2118,6 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality

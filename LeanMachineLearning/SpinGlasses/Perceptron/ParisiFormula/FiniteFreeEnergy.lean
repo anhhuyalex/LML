@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
@@ -65,7 +66,7 @@ scoped notation "patternLaw[" M ", " N "]" =>
 
 /-- The field `N^{-1/2} σ · x` of a pattern `x` at the configuration `σ`. -/
 scoped notation "patternField[" N ", " σ ", " x "]" =>
-  (fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x
+  (fun i : Fin N => (√((N : ℕ) : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x
 
 /-- **The free energy of `N` Ising spins with independent terms**: the patterns `x a` are points of
 any space `𝒳`, a pattern `y` contributes the energy `U σ y` to the configuration `σ`, and the free
@@ -140,6 +141,20 @@ theorem measurePreserving_patternField (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
       rw [mul_mul_mul_comm, h1, mul_one]
       rw [← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
   simp [dotProduct, h, hN]
+
+/-- The fields of all configurations in one standard Gaussian pattern are a Gaussian process. -/
+theorem isGaussianProcess_patternField (N : ℕ) :
+    IsGaussianProcess (fun (σ : Fin N → ℤˣ) (x : Fin N → ℝ) => patternField[N, σ, x])
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+  isGaussianProcess_dotProduct_pi_gaussianReal _
+
+/-- The covariance of the fields of two configurations in one pattern is their overlap. -/
+theorem integral_patternField_mul_patternField (σ σ' : Fin N → ℤˣ) :
+    ∫ x, patternField[N, σ, x] * patternField[N, σ', x]
+      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = overlap[N, σ, σ'] := by
+  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, dotProduct, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← Real.sqrt_inv, mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
 /-- The mean of a function of the field of a standard Gaussian pattern. -/
 theorem integral_comp_patternField (hN : N ≠ 0) {F : ℝ → ℝ}
