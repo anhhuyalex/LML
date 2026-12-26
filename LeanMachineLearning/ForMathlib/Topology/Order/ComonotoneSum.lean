@@ -55,7 +55,7 @@ theorem MonovaryOn.exists_monotone_comp_add_eq {ι : Type*} {X Y : ι → ℝ} {
     .of_dist_le_mul fun t ht u hu => by
       have := key _ (hes t ht) _ (hes u hu)
       simp only at he
-      rwa [he t ht, he u hu, ← Real.dist_eq, ← Real.dist_eq, ← one_mul (dist t u)] at this
+      simpa only [he t ht, he u hu, ← Real.dist_eq, NNReal.coe_one, one_mul] using this
   obtain ⟨g, hgl, hgs⟩ := hg.extend_real
   have hgd (a b : ℝ) (hab : a ≤ b) : |g b - g a| ≤ b - a := by
     simpa [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hab)] using hgl.dist_le_mul b a

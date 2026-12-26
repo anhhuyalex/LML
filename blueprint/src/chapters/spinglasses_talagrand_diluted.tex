@@ -2294,7 +2294,7 @@ Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} gives the statement for that 
 \end{remark}
 
 \begin{theorem}[Theorem~6.5.1 for the repository's diluted model]\label{thm:sg-tal:diluted-franz-leone-model}
-  \lean{MeasureTheory.Measure.map_pi_prod_infinitePi_curry,
+  \lean{MeasureTheory.Measure.measurePreserving_pi_prod_infinitePi_curry,
     MeasureTheory.integral_abs_log_sum_exp_cloudEnergy_le,
     MeasureTheory.integrable_log_sum_exp_cloudEnergy_prod, SpinGlasses.map_cloud_clauses_eq,
     MeasureTheory.Measure.map_pi_prod_infinitePi_curry_of_injective,
@@ -5702,7 +5702,7 @@ Induction on $s$. For $s\cup\{j\}$ ($s\ne\emptyset$; for $s=\emptyset$ the two s
 \end{proof}
 
 \begin{lemma}[Lipschitz constant of $R$, (6.183)]\label{lem:sg-tal:convex-overlap-lipschitz}
-  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, PiLp.sum_norm_le_sqrt_card_mul_norm, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
+  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, PiLp.sum_norm_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
   \leanok
   \uses{lem:sg-tal:convex-product-perturbation}
 \talsource{Section~6.7, Lemma~6.7.6, proof, (6.180), (6.183)}

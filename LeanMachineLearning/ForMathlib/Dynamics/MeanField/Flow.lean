@@ -85,7 +85,8 @@ theorem meanFieldField_compMeasurePreserving {S' : Type*} [MeasurableSpace S'] {
     Lp.coeFn_compMeasurePreserving X hf,
     Lp.coeFn_compMeasurePreserving (meanFieldField b hb π X) hf,
     hf.quasiMeasurePreserving.ae_eq_comp (coeFn_meanFieldField hb X)] with s h1 h2 h3 h4
-  rw [h1, h3, h4, h2, Lp.law_compMeasurePreserving hf]
+  refine h1.trans ?_
+  rw [h3, h4, h2, Lp.law_compMeasurePreserving hf]
   rfl
 
 variable [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)]
@@ -104,7 +105,7 @@ theorem lipschitzWith_meanFieldField (hb₁ : ∀ μ, LipschitzWith L₁ fun x =
       (by simp [measureUnivNNReal])
     filter_upwards [Lp.coeFn_sub (meanFieldField b hb₁ π X) Z, coeFn_meanFieldField hb₁ X, hZc]
       with s hs h1 h2
-    rw [hs, Pi.sub_apply, h1, h2, ← dist_eq_norm]
+    simp only [hs, Pi.sub_apply, h1, h2, ← dist_eq_norm]
     refine ((hb₂ _).dist_le_mul _ _).trans ?_
     gcongr
     simpa using Lp.lipschitzWith_law.dist_le_mul X Y
@@ -113,7 +114,7 @@ theorem lipschitzWith_meanFieldField (hb₁ : ∀ μ, LipschitzWith L₁ fun x =
     refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
     filter_upwards [Lp.coeFn_sub Z (meanFieldField b hb₁ π Y), coeFn_meanFieldField hb₁ Y, hZc,
       Lp.coeFn_sub X Y] with s hs h1 h2 h3
-    rw [hs, h3, Pi.sub_apply, Pi.sub_apply, h1, h2, ← dist_eq_norm, ← dist_eq_norm]
+    simp only [hs, h3, Pi.sub_apply, h1, h2, ← dist_eq_norm]
     exact (hb₁ _).dist_le_mul _ _
   calc _ ≤ _ := dist_triangle _ Z _
     _ ≤ L₂ * dist X Y + L₁ * dist X Y := add_le_add h1 h2
@@ -174,10 +175,11 @@ theorem lipschitzWith_meanFieldFlow (t : ℝ) :
     simpa using Real.exp_pos _
   rw [mul_comm, ← ENNReal.div_le_iff hK ENNReal.coe_ne_top]
   refine WassersteinSpace.le_edist fun π _ X Y hX hY => ?_
-  rw [ENNReal.div_le_iff hK ENNReal.coe_ne_top, ← hX, ← hY,
-    ← law_globalSolution_meanFieldField hb₁ hb₂, ← law_globalSolution_meanFieldField hb₁ hb₂]
+  subst hX hY
+  rw [ENNReal.div_le_iff hK ENNReal.coe_ne_top, ← law_globalSolution_meanFieldField hb₁ hb₂,
+    ← law_globalSolution_meanFieldField hb₁ hb₂]
   refine (Lp.lipschitzWith_law _ _).trans ?_
-  rw [ENNReal.coe_one, one_mul, edist_dist, edist_dist, ENNReal.ofNNReal_toNNReal,
+  simp only [ENNReal.coe_one, one_mul, edist_dist, ENNReal.ofNNReal_toNNReal,
     ← ENNReal.ofReal_mul dist_nonneg]
   refine ENNReal.ofReal_le_ofReal ((dist_globalSolution_le _ _ _ _ _).trans_eq ?_)
   push_cast

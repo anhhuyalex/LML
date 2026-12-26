@@ -54,8 +54,8 @@ theorem infinitePi_prod_map_zip {X Y : ι → Type*} [∀ i, MeasurableSpace (X 
       (s : Set ι).pi (fun i => u i ×ˢ v i) = (s : Set ι).pi u ×ˢ (s : Set ι).pi v := by
     ext p
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_prod, ← forall_and]
-  rw [h1, map_apply (by fun_prop) (.pi s.countable_toSet fun i hi => (hu i hi).prod (hv i hi)), h2,
-    prod_prod, infinitePi_pi _ hu, infinitePi_pi _ hv, ← Finset.prod_mul_distrib]
+  rw [h1, map_apply (by fun_prop) (.pi s.countable_toSet fun i hi => (hu i hi).prod (hv i hi))]
+  simp only [h2, prod_prod, infinitePi_pi _ hu, infinitePi_pi _ hv, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i hi => by rw [← ht i hi, prod_prod]
 
 /-- **Unzipping.** Splitting the coordinates of an infinite product of product measures gives the
@@ -80,7 +80,6 @@ theorem measurePreserving_optionRec_prod_infinitePi {X : Option ι → Type*}
     refine measurable_pi_iff.2 fun k => ?_
     cases k <;> dsimp only <;> fun_prop
   refine ⟨hm, eq_infinitePi μ fun s t ht => ?_⟩
-  classical
   rw [map_apply hm (.pi s.countable_toSet ht)]
   -- the coordinate `none` is constrained only if it belongs to `s`
   have hpre : (fun (p : X none × ∀ i, X (some i)) (k : Option ι) =>

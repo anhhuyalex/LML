@@ -112,7 +112,6 @@ theorem measureReal_exists_forall_inner_pos_eq {n : ℕ} {μ : Measure (Fin (n +
       (aestronglyMeasurable_const.indicator hSm)
   have hcount : ∀ᵐ x ∂μ, ∑ ε : Fin (n + 1) → ℤˣ, F (fun i => ε i • x i) =
       (2 * ∑ k ∈ Finset.range (finrank ℝ E), n.choose k : ℕ) := by
-    classical
     filter_upwards [hgen] with x hx
     rw [← ncard_exists_forall_inner_pos hx, ncard_eq_toFinset_card']
     simp only [F, indicator_apply]
@@ -140,7 +139,6 @@ small family. -/
 private theorem ae_pi_linearIndepOn_finset (μ : ι → Measure E) [∀ i, IsProbabilityMeasure (μ i)]
     (hμ : ∀ i (W : Submodule ℝ E), W ≠ ⊤ → μ i W = 0) (s : Finset ι)
     (hs : s.card ≤ finrank ℝ E) : ∀ᵐ x ∂Measure.pi μ, LinearIndepOn ℝ x s := by
-  classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
@@ -209,15 +207,18 @@ theorem sum_range_choose_div_two_pow_le {n N : ℕ} (h : 2 * N ≤ n) :
     refine (Finset.sum_le_sum fun k hk => ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
       (Finset.range_subset_range.2 (by omega : N ≤ n + 1)) fun k _ _ => by positivity)
     have hk' : (k : ℝ) ≤ N := by exact_mod_cast (Finset.mem_range.1 hk).le
-    rw [one_pow, mul_one, ← Real.exp_natCast_mul, ← mul_assoc, ← Real.exp_add]
+    simp only [one_pow, mul_one, ← Real.exp_natCast_mul, ← mul_assoc, ← Real.exp_add]
     refine le_mul_of_one_le_left (Nat.cast_nonneg _) (Real.one_le_exp ?_)
     linarith [mul_le_mul_of_nonneg_left hk' hl0]
   have h2 : Real.exp (-l) + 1 ≤ 2 * Real.exp (-(l / 2) + l ^ 2 / 8) := by
     have h3 := Real.cosh_le_exp_half_sq (l / 2)
     have h4 : Real.exp (-l) + 1 = 2 * (Real.exp (-(l / 2)) * Real.cosh (l / 2)) := by
-      rw [Real.cosh_eq, mul_div_assoc', mul_add, ← Real.exp_add, ← Real.exp_add]
-      ring_nf
-      simp [add_comm]
+      have h5 : Real.exp (-(l / 2)) * Real.exp (l / 2) = 1 := by
+        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+      have h6 : Real.exp (-l) = Real.exp (-(l / 2)) * Real.exp (-(l / 2)) := by
+        rw [← Real.exp_add, ← neg_add, add_halves]
+      rw [Real.cosh_eq, h6]
+      linear_combination -h5
     rw [h4, Real.exp_add]
     refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (h3.trans_eq ?_)
       (Real.exp_pos _).le) zero_le_two
@@ -225,7 +226,9 @@ theorem sum_range_choose_div_two_pow_le {n N : ℕ} (h : 2 * N ≤ n) :
   rw [div_le_iff₀ (by positivity)]
   refine h1.trans ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 n)
     (Real.exp_pos _).le).trans_eq ?_)
-  rw [mul_pow, ← Real.exp_natCast_mul, mul_left_comm, ← Real.exp_add, mul_comm]
+  have h3 (x y : ℝ) : Real.exp x * (2 * Real.exp y) ^ n = Real.exp (x + n * y) * 2 ^ n := by
+    rw [mul_pow, Real.exp_add, Real.exp_nat_mul, mul_assoc, mul_comm (_ ^ n)]
+  rw [h3]
   congr 2
   rw [hl]
   field_simp

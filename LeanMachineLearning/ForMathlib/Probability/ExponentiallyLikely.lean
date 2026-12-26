@@ -104,12 +104,6 @@ theorem mem_exponentiallyLikely_iff {A : Set (Σ i, Ω i)} :
       P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} ≤ ENNReal.ofReal (K * Real.exp (-n i / K)) :=
   Iff.rfl
 
-/-- Membership in the filter of exponentially likely events, for a predicate. -/
-theorem eventually_exponentiallyLikely_iff {p : (Σ i, Ω i) → Prop} :
-    (∀ᶠ x in exponentiallyLikely l n P, p x) ↔ ∃ K : ℝ, 0 < K ∧ ∀ᶠ i in l,
-      P i {ω | ¬p ⟨i, ω⟩} ≤ ENNReal.ofReal (K * Real.exp (-n i / K)) :=
-  Iff.rfl
-
 /-- A real bound gives an exponentially likely event, for finite measures. -/
 theorem eventually_exponentiallyLikely_of_measureReal_le [∀ i, IsFiniteMeasure (P i)]
     {p : (Σ i, Ω i) → Prop} {K : ℝ} (hK : 0 < K)
@@ -153,13 +147,9 @@ theorem mem_exponentiallyLikely_of_forall_ultrafilter {A : Set (Σ i, Ω i)}
   -- the indices for which the bound with the constant `j + 1` fails
   set B : ℕ → Set ι := fun j => {i | ¬P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} ≤
     ENNReal.ofReal ((j + 1) * Real.exp (-n i / (j + 1)))}
-  have hbound {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (i : ι) :
-      a * Real.exp (-n i / a) ≤ b * Real.exp (-n i / b) := by
-    have hb := ha.le.trans hab
-    rw [neg_div, neg_div]
-    gcongr
   have hB : Antitone B := fun j k hjk i hi h1 => hi (h1.trans (ENNReal.ofReal_le_ofReal
-    (hbound (by positivity) (by gcongr) i)))
+    
+    (Real.mul_exp_neg_div_le_mul_exp_neg_div (by positivity) (by gcongr) (Nat.cast_nonneg _))))
   have hne : (⨅ j, l ⊓ 𝓟 (B j)).NeBot := by
     refine iInf_neBot_of_directed' (directed_of_isDirected_le fun j k hjk =>
       inf_le_inf_left _ (principal_mono.2 (hB hjk))) fun j => ?_
@@ -173,7 +163,8 @@ theorem mem_exponentiallyLikely_of_forall_ultrafilter {A : Set (Σ i, Ω i)}
     Ultrafilter.of_le _ (iInf_le (fun j => l ⊓ 𝓟 (B j)) j (mem_inf_of_right (mem_principal_self _)))
   obtain ⟨i, hi, hi'⟩ := (hU.and h1).exists
   exact hi' (hi.trans (ENNReal.ofReal_le_ofReal
-    (hbound hK (hj.trans (le_add_of_nonneg_right zero_le_one)) i)))
+    (Real.mul_exp_neg_div_le_mul_exp_neg_div hK
+    (hj.trans (le_add_of_nonneg_right zero_le_one)) (Nat.cast_nonneg _))))
 
 /-- An event that depends on the index only is exponentially likely if it holds along `l`. -/
 theorem tendsto_fst_exponentiallyLikely : Tendsto Sigma.fst (exponentiallyLikely l n P) l := by
@@ -187,18 +178,20 @@ theorem tendsto_fst_asymptoticallyLikely : Tendsto Sigma.fst (asymptoticallyLike
   refine tendsto_const_nhds.congr' (mem_of_superset hs fun i hi => ?_)
   simp [show i ∈ s from hi]
 
+/-- The bounds for exponentially likely events tend to zero, if the size tends to infinity. -/
+private theorem tendsto_ofReal_mul_exp_neg_div (hn : Tendsto n l atTop) {K : ℝ} (hK : 0 < K) :
+    Tendsto (fun i => ENNReal.ofReal (K * Real.exp (-n i / K))) l (𝓝 0) := by
+  have h2 : Tendsto (fun i => (n i : ℝ) / K) l atTop :=
+    (tendsto_natCast_atTop_atTop.comp hn).atTop_div_const hK
+  simpa only [neg_div, mul_zero, Function.comp_def, ENNReal.ofReal_zero] using
+    ENNReal.tendsto_ofReal ((Real.tendsto_exp_neg_atTop_nhds_zero.comp h2).const_mul K)
+
 /-- **Exponentially likely events are asymptotically likely**, if the size tends to infinity. -/
 theorem asymptoticallyLikely_le_exponentiallyLikely (hn : Tendsto n l atTop) :
     asymptoticallyLikely l P ≤ exponentiallyLikely l n P := by
   rintro A ⟨K, hK, hA⟩
-  have h1 : Tendsto (fun i => K * Real.exp (-n i / K)) l (𝓝 0) := by
-    have h2 : Tendsto (fun i => (n i : ℝ) / K) l atTop :=
-      (tendsto_natCast_atTop_atTop.comp hn).atTop_div_const hK
-    simpa only [neg_div, mul_zero, Function.comp_def] using
-      (Real.tendsto_exp_neg_atTop_nhds_zero.comp h2).const_mul K
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
-    (Eventually.of_forall fun _ => zero_le) hA
-  simpa using ENNReal.tendsto_ofReal h1
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_ofReal_mul_exp_neg_div hn hK) (Eventually.of_forall fun _ => zero_le) hA
 
 /-! ### Images and nontriviality -/
 
@@ -287,7 +280,7 @@ theorem mem_exponentiallyLikely_atTop_iff {Ω : ℕ → Type*} [∀ N, Measurabl
   calc (P N).real {ω | (⟨N, ω⟩ : Σ N, Ω N) ∉ A}
       ≤ (P N).real univ := measureReal_mono (subset_univ _)
     _ = (P N).real univ * Real.exp 1 * Real.exp (-1) := by
-        rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+        rw [Real.exp_neg, mul_inv_cancel_right₀ (Real.exp_ne_zero _)]
     _ ≤ L * Real.exp (-n N / L) := mul_le_mul
         ((le_add_of_nonneg_right (Nat.cast_nonneg _)).trans hBL) h1 (Real.exp_pos _).le hL.le
 
@@ -348,12 +341,7 @@ theorem eventually_asymptoticallyLikely_prod (hn : Tendsto n l atTop)
       (asymptoticallyLikely l P) (fun x => n x.1) fun x => Q x.1, p z.1.1 z.1.2 z.2) :
     ∀ᶠ z in asymptoticallyLikely l fun i => (P i).prod (Q i), p z.1 z.2.1 z.2.2 := by
   obtain ⟨K, hK, h⟩ := h
-  have h1 : Tendsto (fun i => ENNReal.ofReal (K * Real.exp (-n i / K))) l (𝓝 0) := by
-    have h2 : Tendsto (fun i => (n i : ℝ) / K) l atTop :=
-      (tendsto_natCast_atTop_atTop.comp hn).atTop_div_const hK
-    simpa only [neg_div, mul_zero, Function.comp_def, ENNReal.ofReal_zero] using
-      ENNReal.tendsto_ofReal ((Real.tendsto_exp_neg_atTop_nhds_zero.comp h2).const_mul K)
-  have h2 := Tendsto.add h h1
+  have h2 := Tendsto.add h (tendsto_ofReal_mul_exp_neg_div hn hK)
   rw [add_zero] at h2
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h2 (fun _ => zero_le)
     fun i => ?_

@@ -229,7 +229,8 @@ theorem tendsto_integral_sk_overlap_components {Θ : Set (ℝ × ℝ × ℝ)}
       Measurable fun p : (FinPairs (N + 1) → ℝ) × (R → Fin (N + 1) → ℤˣ) => b N p.1 i :=
     (hbm N i).comp measurable_fst
   refine tendsto_integral_integral_of_tendsto_integral_prod_pow
-    (fun N => Measure.measurable_pi_const (measurable_count_tilted _ fun a => by fun_prop))
+    (fun N => Measure.measurable_pi_family fun _ =>
+      measurable_count_tilted _ fun a => by fun_prop)
     (fun N => measurable_pi_iff.2 ?_) (C := fun N => √(N + 1) * (4 + |q|))
     (fun N g σ => abs_scaled_components_le q (hb1 N g) σ)
     (measurable_pi_iff.2 fun k => (measurable_pi_apply k).const_mul _).aemeasurable (fun t => ?_)

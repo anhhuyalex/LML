@@ -25,13 +25,7 @@ open scoped ENNReal in
 theorem card_smul_uniformOn_univ {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     [MeasurableSpace Ω] :
     (Fintype.card Ω : ℝ≥0∞) • uniformOn (Set.univ : Set Ω) = ∑ c, Measure.dirac c := by
-  ext s hs
-  rw [smul_apply, uniformOn_univ, smul_eq_mul, ENNReal.mul_div_cancel (by simp) (by simp),
-    Measure.count_apply_finite' s.toFinite hs]
-  simp only [FunLike.coe_sum, Finset.sum_apply, Measure.dirac_apply' _ hs]
-  simp only [Set.indicator, Pi.one_apply, Finset.sum_boole]
-  congr 2
-  ext
-  simp
+  rw [uniformOn, cond, Measure.restrict_univ, smul_smul, Measure.count_univ]
+  simp [Measure.count, ENNReal.mul_inv_cancel]
 
 end ProbabilityTheory

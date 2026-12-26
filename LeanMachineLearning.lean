@@ -1586,7 +1586,6 @@ public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation

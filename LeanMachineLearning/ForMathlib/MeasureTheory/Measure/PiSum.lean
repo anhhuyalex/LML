@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Finite products of sums of measures, and of random measures
@@ -52,7 +52,7 @@ theorem Measure.pi_sum {ι : J → Type*} (μ : ∀ j, ι j → Measure (S j))
   refine Measure.pi_eq fun s hs => ?_
   simp_rw [Measure.sum_apply _ (MeasurableSet.univ_pi hs), Measure.sum_apply _ (hs _),
     Measure.pi_pi]
-  exact ENNReal.tsum_pi_prod fun j i => μ j i (s j)
+  exact (ENNReal.prod_tsum fun j i => μ j i (s j)).symm
 
 /-- **Products of purely atomic measures.** The product over `j ∈ J` of the measures
 `∑ᵢ c j i • δ_{X j i}` is `∑_q (∏ⱼ c j (q j)) • δ_{(X j (q j))ⱼ}`, where `q` runs over the choices

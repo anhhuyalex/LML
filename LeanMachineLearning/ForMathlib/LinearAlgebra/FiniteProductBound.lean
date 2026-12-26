@@ -70,8 +70,7 @@ theorem sq_apply_le_apply_sq {Ω : Type*} (L : (Ω → R) →ₗ[R] R)
     funext x
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  rw [hc 0, zero_mul, he, map_add, map_add, map_smul, hc] at hp
-  change 0 ≤ L (fun x => f x ^ 2) + (-2 * L f) * L f + (L f) ^ 2 * L (fun _ => 1) at hp
+  simp only [hc 0, zero_mul, he, map_add, map_smul, hc ((L f) ^ 2), smul_eq_mul] at hp
   nlinarith only [hp, mul_le_mul_of_nonneg_left h1 (sq_nonneg (L f))]
 
 /-- **Cauchy-Schwarz for a positive linear functional:** `L(f g)² ≤ L(f²) L(g²)`, over any
@@ -89,8 +88,7 @@ theorem apply_mul_sq_le {Ω K : Type*} [Field K] [LinearOrder K] [IsStrictOrdere
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
     have h0 : L (fun _ : Ω => (0 : K)) = 0 := L.map_zero
-    rw [h0, he, map_add, map_add, map_smul, map_smul] at hp
-    simp only [smul_eq_mul] at hp
+    simp only [h0, he, map_add, map_smul, smul_eq_mul] at hp
     linarith only [hp]
   have hd := discrim_le_zero hnn
   simp only [discrim] at hd
@@ -110,8 +108,8 @@ theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → R) →ₗ[R] R)
         _ = L (2 • (fun ω => f i ω * f j ω)) := (L.map_smul 2 _).symm
         _ ≤ L ((fun ω => f i ω ^ 2) + (fun ω => f j ω ^ 2)) :=
           hmono _ _ fun ω => by
-            change 2 * (f i ω * f j ω) ≤ f i ω ^ 2 + f j ω ^ 2
-            simpa only [mul_assoc] using two_mul_le_add_sq (f i ω) (f j ω)
+            simpa only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, mul_assoc] using
+              two_mul_le_add_sq (f i ω) (f j ω)
         _ = _ := L.map_add _ _
     have hn : -2 * L (fun ω => f i ω * f j ω) ≤
         L (fun ω => f i ω ^ 2) + L (fun ω => f j ω ^ 2) := by
@@ -119,9 +117,8 @@ theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → R) →ₗ[R] R)
         _ = L ((-2 : R) • (fun ω => f i ω * f j ω)) := (L.map_smul (-2) _).symm
         _ ≤ L ((fun ω => f i ω ^ 2) + (fun ω => f j ω ^ 2)) :=
           hmono _ _ fun ω => by
-            change -2 * (f i ω * f j ω) ≤ f i ω ^ 2 + f j ω ^ 2
-            simpa only [neg_mul, mul_neg, neg_sq, mul_assoc] using
-              two_mul_le_add_sq (-f i ω) (f j ω)
+            simpa only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, neg_mul, mul_neg, neg_sq,
+              mul_assoc] using two_mul_le_add_sq (-f i ω) (f j ω)
         _ = _ := L.map_add _ _
     exact abs_le.mpr ⟨by linarith [h i, h j], by linarith [h i, h j]⟩
   have he : (fun ω => (∑ i, c i * f i ω) ^ 2) =
@@ -149,7 +146,6 @@ theorem apply_sq_prod_sum_le {Ω J : Type*} [Fintype J]
     (h : ∀ t : ∀ j, ι j, L (fun ω => (∏ j, f j (t j) ω) ^ 2) ≤ E) :
     L (fun ω => (∏ j, ∑ i, c j i * f j i ω) ^ 2) ≤
       (∏ j, ∑ i, |c j i|) ^ 2 * E := by
-  classical
   have he (ω : Ω) : (∏ j, ∑ i, c j i * f j i ω) =
       ∑ t : ∀ j, ι j, (∏ j, c j (t j)) * ∏ j, f j (t j) ω := by
     simp only [Fintype.prod_sum, Finset.prod_mul_distrib]

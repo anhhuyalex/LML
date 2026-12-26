@@ -39,36 +39,18 @@ theorem identDistrib_prod_comp_of_ae_map_eq {P : Measure Ω}
       (P.prod γ) (P.prod γ) := by
   have hFR : Measurable fun z : Ω × Ξ => F (R z.1, z.2) :=
     hF.comp ((hR.comp measurable_fst).prodMk measurable_snd)
-  have hg : ∀ {S : Set Z}, MeasurableSet S → Measurable fun a : Y => γ {ξ | F (a, ξ) ∈ S} :=
-    fun hS => measurable_measure_prodMk_left (hF hS)
-  have hρF : Measurable fun z : Ω × Ξ => ρ (F (R z.1, z.2)) := hρ.comp hFR
-  refine ⟨hρF.aemeasurable, hFR.aemeasurable, ?_⟩
+  refine ⟨(hρ.comp hFR).aemeasurable, hFR.aemeasurable, ?_⟩
   ext S hS
-  rw [Measure.map_apply hρF hS, Measure.map_apply hFR hS]
-  have e1 : (P.prod γ) ((fun z : Ω × Ξ => ρ (F (R z.1, z.2))) ⁻¹' S) =
-      ∫⁻ ω, γ {ξ | ρ (F (R ω, ξ)) ∈ S} ∂P := by
-    rw [Measure.prod_apply (hρF hS)]; rfl
-  have e2 : (P.prod γ) ((fun z : Ω × Ξ => F (R z.1, z.2)) ⁻¹' S) =
-      ∫⁻ ω, γ {ξ | F (R ω, ξ) ∈ S} ∂P := by
-    rw [Measure.prod_apply (hFR hS)]; rfl
-  rw [e1, e2]
-  have e3 : ∫⁻ ω, γ {ξ | ρ (F (R ω, ξ)) ∈ S} ∂P = ∫⁻ ω, γ {ξ | F (φ (R ω), ξ) ∈ S} ∂P := by
-    refine lintegral_congr_ae (h1.mono fun ω hω => ?_)
-    have hm1 : Measurable fun ξ => ρ (F (R ω, ξ)) :=
-      hρ.comp (hF.comp (measurable_const.prodMk measurable_id))
-    have hm2 : Measurable fun ξ => F (φ (R ω), ξ) :=
-      hF.comp (measurable_const.prodMk measurable_id)
-    calc γ {ξ | ρ (F (R ω, ξ)) ∈ S} = γ.map (fun ξ => ρ (F (R ω, ξ))) S :=
-          (Measure.map_apply hm1 hS).symm
-      _ = γ.map (fun ξ => F (φ (R ω), ξ)) S := by rw [hω]
-      _ = γ {ξ | F (φ (R ω), ξ) ∈ S} := Measure.map_apply hm2 hS
-  rw [e3]
-  have e4 : ∫⁻ ω, γ {ξ | F (φ (R ω), ξ) ∈ S} ∂P = ∫⁻ ω, γ {ξ | F (R ω, ξ) ∈ S} ∂P := by
-    have h := h2.map_eq
-    have h3 := lintegral_map (hg hS) (hφ.comp hR) (μ := P)
-    have h4 := lintegral_map (hg hS) hR (μ := P)
-    rw [h] at h3
-    exact h3.symm.trans h4
-  exact e4
+  -- the law of a function of the pair is the mixture of its laws for a fixed first variable
+  have key {K : Ω × Ξ → Z} (hK : Measurable K) :
+      (P.prod γ).map K S = ∫⁻ ω, γ.map (fun ξ => K (ω, ξ)) S ∂P := by
+    rw [Measure.map_apply hK hS, Measure.prod_apply (hK hS)]
+    exact lintegral_congr fun ω => (Measure.map_apply (hK.comp measurable_prodMk_left) hS).symm
+  have hg : Measurable fun a : Y => γ.map (fun ξ => F (a, ξ)) S := by
+    refine (measurable_measure_prodMk_left (ν := γ) (hF hS)).congr (funext fun a => ?_)
+    exact (Measure.map_apply (hF.comp measurable_prodMk_left) hS).symm
+  rw [key (hρ.comp hFR), key hFR]
+  exact (lintegral_congr_ae (h1.mono fun ω hω => congrArg (· S) hω)).trans
+    (h2.comp hg).lintegral_eq
 
 end ProbabilityTheory

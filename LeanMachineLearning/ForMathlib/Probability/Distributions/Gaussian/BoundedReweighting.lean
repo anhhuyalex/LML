@@ -373,7 +373,7 @@ theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype
     (hG.comp measurable_fst) (f := fun (p : D × Ω) (s : S) => A (fun i => g (s, i) p.2))
     (hAg.comp (measurable_snd.prodMk measurable_fst.snd)).stronglyMeasurable,
     StronglyMeasurable.integral_of_measurable (m := fun p : D × Ω => Measure.pi fun _ : R => G p.1)
-    ((Measure.measurable_pi_const hG).comp measurable_fst) ?_⟩
+    ((Measure.measurable_pi_family fun _ => hG).comp measurable_fst) ?_⟩
   refine Measurable.stronglyMeasurable (f := fun x : (D × Ω) × (R → S) =>
     F (fun r r' => obs (q (x.2 r) (x.2 r')), fun r i => g (x.2 r, i) x.1.2) *
       ∏ r : R, A (fun i => g (x.2 r, i) x.1.2)) ?_

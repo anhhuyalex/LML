@@ -3165,7 +3165,7 @@ Formalized in \texttt{ForMathlib/Probability/ExchangeableMixture.lean},
 \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/}.
 
 \begin{lemma}[A mixture of i.i.d.\ sequences is exchangeable]\label{lem:sg:mixture}
-  \lean{MeasureTheory.Measure.measurable_pi_const, MeasureTheory.Measure.measurable_infinitePi_const,
+  \lean{MeasureTheory.Measure.measurable_infinitePi_const,
         ProbabilityTheory.exists_kernel_infinitePi,
         TauCeti.measurePreserving_infinitePi_comp_of_injective,
         MeasureTheory.Measure.measurePreserving_restrict_infinitePi,
@@ -3742,7 +3742,6 @@ everywhere. If $|f|\le C$, the squares are bounded by $C^2$, and dominated conve
         MeasureTheory.Measure.measurable_pi_family,
         TauCeti.MeasureTheory.measurable_infinitePi,
         MeasureTheory.Measure.map_bind,
-        MeasureTheory.Measure.measurable_pi_curry,
         MeasureTheory.Measure.measurable_map_curry,
         MeasureTheory.Measure.map_prod_infinitePi_eq_compProd,
         MeasureTheory.Measure.map_prod_infinitePi_eq_bind}
@@ -9521,7 +9520,7 @@ converges absolutely. The second claim holds for bounded functions $\Phi$ with v
   \lean{tsum_pi_subtype_eq_tsum_ite,
         summable_subtype_guard_iff,
         summable_of_tsum_ofReal_lt_top,
-        tsum_div_tsum_eq_one,
+        tsum_div_tsum_eq_one_of_ne_zero,
         tsum_prod_option_some,
         tsum_prod_pi_mul_eval,
         prod_ite_mul_eval,

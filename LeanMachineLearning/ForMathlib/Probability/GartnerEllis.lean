@@ -107,8 +107,7 @@ theorem eventually_measure_isCompact_le_exp_of_cgf [TopologicalSpace X]
     obtain ⟨c, hbc, hc⟩ := exists_between hj
     obtain ⟨r, hr, hrx⟩ : ∃ r, Λ j < r ∧ r < f j x - c := exists_between (by linarith)
     refine ⟨{y | c + r < f j y}, c, (hf j).isOpen_preimage (c + r) |>.mem_nhds ?_, hbc, ?_⟩
-    · change c + r < f j x
-      linarith
+    · exact lt_sub_iff_add_lt'.1 hrx
     · exact eventually_measure_le_exp_of_le_cgf ha (hint j) (hcgf j r hr)
         (fun _ hy => (show c + r ≤ _ from le_of_lt hy))
   choose! U c hU hc hbound using hlocal
@@ -201,13 +200,13 @@ private theorem exists_isCompact_common_sublevel_of_mem_nhds_zero
   have he : {x : X | ∀ j : J × Bool, (s j • u j) x ≤ r j} = e.symm '' K := by
     have htrue (x : X) (j : J) :
         (s (j, true) • u (j, true)) x ≤ r (j, true) ↔ e x j ≤ r (j, true) / s (j, true) := by
-      change s (j, true) * e x j ≤ r (j, true) ↔ _
-      rw [le_div_iff₀ (hs _), mul_comm]
+      have h : (s (j, true) • u (j, true)) x = s (j, true) * e x j := by simp [u, g]
+      rw [h, le_div_iff₀' (hs _)]
     have hfalse (x : X) (j : J) :
         (s (j, false) • u (j, false)) x ≤ r (j, false) ↔
           -(r (j, false) / s (j, false)) ≤ e x j := by
-      change s (j, false) * -(e x j) ≤ r (j, false) ↔ _
-      rw [neg_le, le_div_iff₀ (hs _), mul_comm]
+      have h : (s (j, false) • u (j, false)) x = s (j, false) * -e x j := by simp [u, g]
+      rw [h, neg_le, le_div_iff₀' (hs _)]
     ext x
     rw [ContinuousLinearEquiv.image_symm_eq_preimage]
     constructor
@@ -461,17 +460,16 @@ private theorem eventually_tilted_measure_ge_half_of_mem_nhds [FiniteDimensional
     push Not at hno
     have hz : δ⁻¹ • (y - x) ∈ {z | ∀ j, f j z ≤ 1} := by
       intro j
-      rw [map_smul, map_sub, smul_eq_mul, ← div_eq_inv_mul, div_le_iff₀ hδ, one_mul]
+      rw [map_smul, map_sub, smul_eq_mul, inv_mul_le_iff₀ hδ]
       have hj := hno j
       simp only [U, mem_ofPred_eq, not_le] at hj
       linarith
     have hnorm := hR _ hz
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hδ), ← div_eq_inv_mul,
-      div_le_iff₀ hδ] at hnorm
-    have hsmall : R * δ < r := by
+    rw [norm_smul_of_nonneg (inv_pos.2 hδ).le, inv_mul_le_iff₀ hδ] at hnorm
+    have hsmall : δ * R < r := by
       dsimp only [δ]
-      rw [← mul_div_assoc, div_lt_iff₀ hden]
-      linarith [mul_le_mul_of_nonneg_right (le_abs_self R) hr.le]
+      rw [div_mul_eq_mul_div, div_lt_iff₀ hden]
+      linarith [mul_le_mul_of_nonneg_left (le_abs_self R) hr.le]
     exact hy (hball (by simpa only [Metric.mem_ball, dist_eq_norm] using hnorm.trans_lt hsmall))
   choose c hc hU using fun j : J =>
     exists_pos_eventually_tilted_measure_le_exp ha hne hint hΛ hd (f j) hδ
@@ -612,8 +610,9 @@ private theorem exists_hasFDerivAt_innerSL_of_forall_lt
     rw [real_inner_comm k x] at hmin
     linarith [hb k hkfin]
   refine ⟨k, y, hki, hball ?_, hdy, ?_⟩
-  · rw [Metric.mem_ball, dist_eq_norm, show y - x = -((2 * ε) • k) by simp [y],
-      norm_neg, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  · have hyx : ‖y - x‖ = 2 * ε * ‖k‖ := by
+      rw [show y - x = -((2 * ε) • k) by simp [y], norm_neg, norm_smul_of_nonneg (by positivity)]
+    rw [Metric.mem_ball, dist_eq_norm, hyx]
     apply (sq_lt_sq₀ (by positivity) hδ.le).1
     calc
       (2 * ε * ‖k‖) ^ 2 = (4 * ε) * (ε * ‖k‖ ^ 2) := by ring
@@ -684,17 +683,14 @@ private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dua
       exact (hq.comp p.symm.differentiable) (p t)
     refine hminInterior ht hg fun u hu => ?_
     have h := isMinOn_iff.1 hm (p.symm u) (by simpa using hu)
-    change g (p t) + (L (p t)).toReal ≤ g u + (L u).toReal
-    simpa only [g, ContinuousLinearEquiv.symm_apply_apply,
+    simpa only [Pi.add_apply, g, ContinuousLinearEquiv.symm_apply_apply,
       add_comm ((L u).toReal), add_comm ((L (p t)).toReal),
       ContinuousLinearEquiv.apply_symm_apply] using h
   obtain ⟨t, y, ht, hy, hty, hgap⟩ :=
     exists_hasFDerivAt_innerSL_of_forall_lt (L := L ∘ p) (hlsc.comp p.continuous)
       (fun u => hbot (p u)) (by simpa using interior_subset h0) hdH
       (fun u hu => hb (p u) hu) (fun ε _ u => hminH ε u) hS
-  have hti : p t ∈ interior {t | L t ≠ ⊤} := by
-    change t ∈ p ⁻¹' interior {t | L t ≠ ⊤}
-    rwa [hI]
+  have hti : p t ∈ interior {t | L t ≠ ⊤} := mem_preimage.1 (hI.symm ▸ ht)
   have htn := isOpen_interior.mem_nhds hti
   have htd := hasFDerivAt_apply_symm_of_comp_equiv_dual e hp (F := fun u => (L u).toReal) hty
   have hfin : ∀ᶠ i in l, IsFiniteMeasure (μ i) := (hint 0 h0).mono fun i hi =>
@@ -839,8 +835,7 @@ theorem eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf (ha : Tendsto a l atT
     have he : ContinuousLinearMap.toSpanSingleton ℝ x ∘L ev =
         ContinuousLinearMap.apply ℝ ℝ x := by
       ext f
-      change f 1 * x = f x
-      exact (congrFun (coe_continuousLinearMap_real_eq_mul f) x).symm
+      simpa [ev] using (congrFun (coe_continuousLinearMap_real_eq_mul f) x).symm
     rw [he] at h
     exact h
   refine eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual ha

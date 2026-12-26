@@ -44,7 +44,6 @@ theorem card_le_of_pairwise_two_mul_le_norm_sub (V : Type*) [NormedAddCommGroup 
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) (A : Finset V)
     (hA : ∀ a ∈ A, ‖a‖ ≤ ρ) (hsep : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖) :
     (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V := by
-  classical
   let : MeasurableSpace V := borel V
   have : BorelSpace V := ⟨rfl⟩
   let μ : Measure V := Measure.addHaar
@@ -70,8 +69,8 @@ theorem card_le_of_pairwise_two_mul_le_norm_sub (V : Type*) [NormedAddCommGroup 
   have hμ0 : 0 < (μ (Metric.ball (0 : V) 1)).toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
   have h4 : (A.card : ℝ) * ε ^ finrank ℝ V ≤ (ρ + ε) ^ finrank ℝ V := by
     have h5 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin.ne) h2
-    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal
-      (by positivity), ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_natCast] at h5
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofReal
+      (pow_nonneg hε.le _), ENNReal.toReal_ofReal (pow_nonneg (add_nonneg hρ hε.le) _)] at h5
     nlinarith [h5]
   rw [show 1 + ρ / ε = (ρ + ε) / ε by field_simp; ring, div_pow, le_div_iff₀ (by positivity)]
   exact h4
@@ -82,7 +81,6 @@ theorem exists_finset_closedBall_net (V : Type*) [NormedAddCommGroup V] [NormedS
     [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) :
     ∃ A : Finset V, (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V ∧
       ∀ x : V, ‖x‖ ≤ ρ → ∃ a ∈ A, ‖x - a‖ ≤ 2 * ε := by
-  classical
   let sep : Finset V → Prop := fun A =>
     (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖
   have hcard : ∀ A, sep A → A.card ≤ ⌊(1 + ρ / ε) ^ finrank ℝ V⌋₊ := fun A hA =>
@@ -147,11 +145,11 @@ theorem ContinuousLinearMap.opNorm_le_four_mul_of_net {V W : Type*} [NormedAddCo
     have hn : 0 < ‖T a‖ := norm_pos_iff.2 h0
     set u : W := ‖T a‖⁻¹ • T a with hu
     have hun : ‖u‖ ≤ 1 := by
-      rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn.ne']
+      rw [hu, norm_smul_of_nonneg (inv_pos.2 hn).le, inv_mul_cancel₀ hn.ne']
     obtain ⟨b, hb, hub⟩ := hB u hun
     have hval : ⟪u, T a⟫ = ‖T a‖ := by
-      rw [hu, real_inner_smul_left, real_inner_self_eq_norm_sq, sq, ← mul_assoc,
-        inv_mul_cancel₀ hn.ne', one_mul]
+      rw [hu, real_inner_smul_left, real_inner_self_eq_norm_mul_norm,
+        inv_mul_cancel_left₀ hn.ne']
     have hsplit : ⟪u, T a⟫ = ⟪b, T a⟫ + ⟪u - b, T a⟫ := by
       rw [inner_sub_left]; ring
     have hrest : ⟪u - b, T a⟫ ≤ 1 / 2 * ‖T a‖ :=
@@ -227,7 +225,6 @@ theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symme
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
     ∃ S : Finset E, S.card ≤ 2 * 25 ^ finrank ℝ E ∧ (∀ x ∈ S, ‖x‖ ≤ 1) ∧
       ∀ T : E →L[ℝ] E, (∀ x y : E, ⟪x, T y⟫ = ⟪T x, y⟫) → ∃ x ∈ S, ‖T‖ ≤ 8 * |⟪x, T x⟫| := by
-  classical
   obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
   obtain ⟨a₀, ha₀, -⟩ := hAn 0 (by simp)
   set S := (A ×ˢ A).image (fun p => (1 / 2 : ℝ) • (p.1 + p.2)) ∪

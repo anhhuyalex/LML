@@ -38,7 +38,6 @@ theorem one_sub_le_measureReal_pi_forall_and_pairwise {B : Set T} {D : Set (T ×
     (hDη : 1 - η ≤ (G.prod G).real D) :
     1 - (Fintype.card ι : ℝ) ^ 2 * η ≤ (Measure.pi fun _ : ι => G).real
       {t | (∀ a, t a ∈ B) ∧ ∀ a a', a ≠ a' → (t a, t a') ∈ D} := by
-  classical
   let E : ι × ι → Set (ι → T) := fun q =>
     if q.1 = q.2 then (fun t => t q.1) ⁻¹' Bᶜ else (fun t => (t q.1, t q.2)) ⁻¹' Dᶜ
   have hE (q : ι × ι) : (Measure.pi fun _ : ι => G).real (E q) ≤ η := by
@@ -153,7 +152,7 @@ theorem measureReal_measureReal_le_le_of_sample [Nonempty ι] {A : Set (T × Ω)
       (le_total _ _).imp (fun h => ⟨ht, h⟩) fun h => h
     have h3 := (measureReal_mono (μ := μ) h2).trans (measureReal_union_le _ _)
     refine ENNReal.ofReal_le_of_le_toReal ?_
-    change 1 / 4 ≤ μ.real _
+    rw [← measureReal_def]
     linarith
   have h4 := (mul_meas_ge_le_lintegral₀ (μ := P)
     (measurable_measure_prodMk_right hS).aemeasurable (ENNReal.ofReal (1 / 4))).trans hSp

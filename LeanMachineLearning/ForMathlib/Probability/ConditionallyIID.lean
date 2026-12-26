@@ -55,7 +55,6 @@ private theorem measureReal_prodMk_preimage_prod_pi {Y : ι → Ω → E} (hX : 
     {u : ι → Set E} (hu : ∀ i, MeasurableSet (u i)) :
     P.real ((fun ω => (X ω, fun i => Y i ω)) ⁻¹' (A ×ˢ (t : Set ι).pi u)) =
       ∫ ω in X ⁻¹' A, ∏ i ∈ t, (u i).indicator (1 : E → ℝ) (Y i ω) ∂P := by
-  classical
   have hXY : Measurable fun ω => (X ω, fun i => Y i ω) := hX.prodMk (measurable_pi_iff.2 hY)
   rw [← integral_indicator (hX hA), ← integral_indicator_one
     (hXY (hA.prod (.pi t.countable_toSet fun i _ => hu i)))]

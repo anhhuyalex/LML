@@ -22,7 +22,6 @@ its own pseudo-metric space `β (i, l)` and is measured by its own constants `B 
   pseudo-metric spaces;
 * `norm_overlap_sub_le_mul_dist`: the `ℓ²` estimate for the `L²` product metric `PiLp 2 β`, by
   Cauchy–Schwarz.
-* `sum_abs_le_sqrt_card_mul_norm`: `‖x‖₁ ≤ √card ‖x‖₂` on `EuclideanSpace`.
 
 Talagrand's setting (Section 6.7, (6.180), (6.183)) is the special case `β = ℝ`, `w_i = N⁻¹`,
 `B = L = D`: `R` is `D ^ n √(n / N)`-Lipschitz for the Euclidean norm on `ℝ^{N × n}`
@@ -85,7 +84,6 @@ theorem abs_overlap_sub_le (f : κ → ℝ → ℝ) {D : ℝ}
     |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (x (i, l)) -
         (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (y (i, l))| ≤
       (Fintype.card ι : ℝ)⁻¹ * D ^ Fintype.card κ * ∑ z, |x z - y z| := by
-  classical
   have h := norm_overlap_sub_le_sum_mul_dist (β := fun _ => ℝ) (fun z t => f z.2 t)
     (fun _ => (Fintype.card ι : ℝ)⁻¹) (B := fun _ => D) (L := fun _ => D)
     (fun z t => by simpa only [Real.norm_eq_abs] using hb z.2 t)
@@ -102,11 +100,6 @@ theorem abs_overlap_sub_le (f : κ → ℝ → ℝ) {D : ℝ}
   rw [← hp]
   ring
 
-/-- The `ℓ¹` norm is at most `√(card)` times the Euclidean norm. -/
-theorem sum_abs_le_sqrt_card_mul_norm {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ ι) :
-    ∑ z, |x z| ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
-  simpa only [Real.norm_eq_abs] using PiLp.sum_norm_le_sqrt_card_mul_norm x
-
 omit [DecidableEq κ] in
 /-- **Lipschitz constant of an overlap-type average for the Euclidean norm** (Talagrand (6.183)):
 `R x = N⁻¹ ∑_i ∏_l f_l (x i l)` with `|f_l| ≤ D` and `f_l` `D`-Lipschitz is
@@ -117,7 +110,6 @@ theorem abs_overlap_sub_le_mul_norm (f : κ → ℝ → ℝ) {D : ℝ}
     |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (x (i, l)) -
         (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (y (i, l))| ≤
       D ^ Fintype.card κ * Real.sqrt ((Fintype.card κ : ℝ) / Fintype.card ι) * ‖x - y‖ := by
-  classical
   have h := norm_overlap_sub_le_mul_dist (β := fun _ => ℝ) (fun z t => f z.2 t)
     (fun _ => (Fintype.card ι : ℝ)⁻¹) (B := fun _ => D) (L := fun _ => D)
     (fun z t => by simpa only [Real.norm_eq_abs] using hb z.2 t)
@@ -133,10 +125,9 @@ theorem abs_overlap_sub_le_mul_norm (f : κ → ℝ → ℝ) {D : ℝ}
   have hc : ∀ z : ι × κ, |(Fintype.card ι : ℝ)⁻¹| * (∏ m ∈ univ.erase z.2, D) * D =
       (Fintype.card ι : ℝ)⁻¹ * D ^ Fintype.card κ := fun z => by
     have hpos : 0 < Fintype.card κ := Fintype.card_pos_iff.2 ⟨z.2⟩
-    rw [prod_const, card_erase_of_mem (mem_univ _), card_univ, abs_of_pos (inv_pos.2 hN),
+    simp only [prod_const, card_erase_of_mem (mem_univ _), card_univ, abs_of_pos (inv_pos.2 hN),
       mul_assoc, ← pow_succ, Nat.sub_add_cancel hpos]
-  rw [sum_congr rfl fun z _ => by rw [hc z], sum_const, card_univ, Fintype.card_prod,
-    nsmul_eq_mul, Nat.cast_mul]
+  simp only [hc, sum_const, card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
   congr 1
   have e : (Fintype.card ι : ℝ) * Fintype.card κ *
       ((Fintype.card ι : ℝ)⁻¹ * D ^ Fintype.card κ) ^ 2 =

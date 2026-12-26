@@ -97,8 +97,8 @@ theorem integrable_log_sum_exp_dilutedEnergy (ν : Measure T) [IsProbabilityMeas
       θ (τ (I, j)) (σ ∘ I.val.orderEmbOfFin I.property)) hmeas
     (Measure.infinitePi fun _ : {I : Finset ι // I.card = p} × ℕ => ν) hint' hM'
     (fun _ => m)
-  have hmap := Measure.map_pi_prod_infinitePi_curry (I := {I : Finset ι // I.card = p})
-    (poissonMeasure m) ν
+  have hmap := (Measure.measurePreserving_pi_prod_infinitePi_curry
+    (I := {I : Finset ι // I.card = p}) (K := ℕ) (poissonMeasure m) ν).map_eq
   have hΨ : Measurable fun (z : ({I : Finset ι // I.card = p} → ℕ) ×
       ({I : Finset ι // I.card = p} × ℕ → T)) (I : {I : Finset ι // I.card = p}) =>
       (z.1 I, fun j : ℕ => z.2 (I, j)) := by fun_prop

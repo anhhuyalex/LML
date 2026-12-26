@@ -135,7 +135,6 @@ theorem eventually_exp_le_measure_setOf_mem_of_tendsto_log_lintegral_exp {J : Ty
     (hb : ⨆ t : J → ℝ, ((∑ j, t j * z j - Λ (∑ j, t j • u j) : ℝ) : EReal) < b) :
     ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-((ε i : ℝ)⁻¹ * b))) ≤
       μ i {x | (fun j => φ (u j) x) ∈ U} := by
-  classical
   rcases l.eq_or_neBot with rfl | hl
   · simp
   -- the linear map from the dual of `ℝ^J` to the test functions
@@ -239,7 +238,7 @@ theorem hasWeakLDP_iSup_ofReal_sub [OpensMeasurableSpace X] (hε : Tendsto ε l 
     have hi' : (ε i : ℝ) ≠ 0 := (NNReal.coe_pos.2 hi).ne'
     calc -(b : EReal) = ((ε i : ℝ) : EReal) *
           ENNReal.log (ENNReal.ofReal (Real.exp (-((ε i : ℝ)⁻¹ * b)))) := by
-          rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
+          simp only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
             ← EReal.coe_neg, mul_neg, mul_inv_cancel_left₀ hi']
       _ ≤ _ := mul_le_mul_of_nonneg_left (ENNReal.log_le_log_iff.2 h)
           (EReal.coe_nonneg.2 (ε i).coe_nonneg)
@@ -285,7 +284,6 @@ theorem hasLDP_map_iSup_ofReal_sub [OpensMeasurableSpace X] {J : Type*} [Fintype
     (hd : ∀ v w, DifferentiableAt ℝ (fun t : ℝ => Λ (v + t • w)) 0) (u : J → V) :
     HasLDP l ε (fun i => (μ i).map fun x j => φ (u j) x) fun z : J → ℝ =>
       ⨆ t : J → ℝ, ENNReal.ofReal (∑ j, t j * z j - Λ (∑ j, t j • u j)) := by
-  classical
   let ψ : (J → ℝ) →ₗ[ℝ] (J → ℝ) → ℝ :=
     { toFun t z := ∑ j, t j * z j
       map_add' _ _ := by ext; simp [add_mul, Finset.sum_add_distrib]

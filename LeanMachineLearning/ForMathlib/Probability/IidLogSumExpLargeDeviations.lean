@@ -87,10 +87,9 @@ theorem measureReal_pi_le_log_sum_exp_le {ι : Type*} [Fintype ι] [Nonempty ι]
     (integrable_finsetSum univ fun i _ => hint' i) (exp (r / s * b))
   rw [hmgf] at h
   refine (measureReal_mono hsub).trans ?_
-  rw [exp_sub, exp_add, exp_log (Nat.cast_pos.2 Fintype.card_pos),
-    show exp (cgf id μ r) = mgf id μ r from exp_cgf hint,
-    le_div_iff₀ (exp_pos _), mul_comm]
-  exact h
+  have hcgf : exp (cgf id μ r) = mgf id μ r := exp_cgf hint
+  rw [exp_sub, exp_add, exp_log (Nat.cast_pos.2 Fintype.card_pos), hcgf]
+  exact (le_div_iff₀' (exp_pos _)).2 h
 
 /-- **The lower bound on an exponential sum of i.i.d. variables**: with `p = μ [v, ∞)`, the sum
 `∑ i, exp (a x i)` is at least `(|ι| p / 4) exp (a v)` up to probability `exp (-|ι| p / 4)`. -/
@@ -210,7 +209,7 @@ theorem tendsto_measureReal_log_sum_exp_lt (ha : Tendsto a l atTop)
         log (Fintype.card (κ n)) + -(a n * r) - log 4 := by
       field_simp
       ring
-    rw [h, exp_sub, exp_add, exp_log hcard, exp_log four_pos]
+    simp only [h, exp_sub, exp_add, exp_log hcard, exp_log four_pos]
     gcongr
   refine (measureReal_mono fun y hy => ?_).trans ((measureReal_pi_log_sum_exp_lt_le (ν n)
     (v := v) (mul_nonneg hn.le hlam) hp0.ne').trans (exp_le_exp.2 (neg_le_neg hcount)))

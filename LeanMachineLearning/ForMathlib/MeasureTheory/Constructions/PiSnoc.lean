@@ -78,11 +78,11 @@ theorem MeasureTheory.integral_pi_pi_finSuccProd {ι X V : Type*} [Fintype ι] [
       ∫ p, G p ∂((Measure.pi fun i => Measure.pi fun _ : Fin n => μ i).prod (Measure.pi μ)) := by
   rw [← (measurePreserving_pi_finSuccProd μ n).integral_comp' G]
   refine integral_congr_ae (ae_of_all _ fun g => congrArg G ?_)
-  refine Prod.ext (funext fun i => funext fun j => ?_) (funext fun i => ?_)
-  · change g i j.castSucc = (MeasurableEquiv.finSuccProd X n (g i)).1 j
+  have h (i : ι) : MeasurableEquiv.finSuccProd X n (g i) =
+      (fun j => g i j.castSucc, g i (Fin.last n)) := by
     rw [MeasurableEquiv.finSuccProd_apply]
-  · change g i (Fin.last n) = (MeasurableEquiv.finSuccProd X n (g i)).2
-    rw [MeasurableEquiv.finSuccProd_apply]
+  exact Prod.ext (funext fun i => (congrArg Prod.fst (h i)).symm)
+    (funext fun i => (congrArg Prod.snd (h i)).symm)
 
 /-- **Splitting off the last row of an `(M + 1)`-row i.i.d. array and an auxiliary `(M + 1)`-vector
 while keeping an independent extra coordinate:** under product laws, mapping `((g, z), y)` to

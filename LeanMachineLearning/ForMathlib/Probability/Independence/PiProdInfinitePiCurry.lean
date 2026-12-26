@@ -18,8 +18,8 @@ An i.i.d. family indexed by a finite set `I` of pairs `(n_i, y_i)`, with `n_i ~ 
 i.i.d. family of law `ν` indexed by an arbitrary type `K` (for the diluted model `K = ℕ`), can be
 presented as an `I`-indexed product of the laws `μ ⊗ ν^{⊗K}`, or as the independent pair of the
 count vector `(n_i)` and the i.i.d. array `(τ_{(i, j)})_{(i, j) ∈ I × K}`.
-`map_pi_prod_infinitePi_curry_general` identifies the two, and `map_pi_prod_infinitePi_curry` is the
-case `K = ℕ` of the diluted model (with `integral_integral_infinitePi_curry`).
+`measurePreserving_pi_prod_infinitePi_curry` identifies the two, and
+`integral_integral_infinitePi_curry` is the identity for integrals.
 `map_pi_prod_infinitePi_curry_of_injective` is the general form: the counts may have different laws,
 and only the pairs at the places `e i` are kept, for an injective map `e`.
 
@@ -64,21 +64,12 @@ theorem map_pi_prod_infinitePi_curry_of_injective {Λ : Type*} [Fintype Λ] (μ 
 /-- **Counts and marks.** The pair of the i.i.d. counts `(n_i)_{i ∈ I}` of law `μ` and the i.i.d.
 array of marks `(τ_{(i,j)})` of law `ν`, regrouped as the family of pairs `(n_i, (τ_{(i,j)})_j)`,
 has the law `⊗_i (μ ⊗ ν^{⊗K})`. -/
-theorem map_pi_prod_infinitePi_curry_general (μ : Measure A) [IsProbabilityMeasure μ]
-    (ν : Measure T) [IsProbabilityMeasure ν] :
-    ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν)).map
-        (fun z (i : I) => (z.1 i, fun j : K => z.2 (i, j))) =
-      Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν) :=
-  map_pi_prod_infinitePi_curry_of_injective (fun _ => μ) ν Function.injective_id
-
-/-- **Counts and marks, as a measure preserving map.** This is
-`map_pi_prod_infinitePi_curry_general` together with the measurability of the regrouping. -/
 theorem measurePreserving_pi_prod_infinitePi_curry (μ : Measure A) [IsProbabilityMeasure μ]
     (ν : Measure T) [IsProbabilityMeasure ν] :
     MeasurePreserving (fun (z : (I → A) × (I × K → T)) (i : I) => (z.1 i, fun j : K => z.2 (i, j)))
       ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν))
       (Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν)) :=
-  ⟨by fun_prop, map_pi_prod_infinitePi_curry_general μ ν⟩
+  ⟨by fun_prop, map_pi_prod_infinitePi_curry_of_injective (fun _ => μ) ν Function.injective_id⟩
 
 /-- **Finite prefixes.** The first `r` terms of an i.i.d. sequence and the first `r` rows and `q`
 columns of an independent i.i.d. array have the finite product laws. -/
@@ -127,7 +118,7 @@ theorem pi_map_prod_eq_map_prod_pi {B Z : Type*} [MeasurableSpace B] [Measurable
 /-- **Iterated integral over counts and marks.** An integral against the family of pairs
 `(n_i, (τ_{(i,j)})_j)` of law `⊗_i (μ ⊗ ν^{⊗K})`, valued in any real normed space, is the iterated
 integral over the independent count vector `n` and the i.i.d. array `τ`. -/
-theorem integral_integral_infinitePi_curry_general {E : Type*} [NormedAddCommGroup E]
+theorem integral_integral_infinitePi_curry {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure T)
     [IsProbabilityMeasure ν]
     (F : (I → A × (K → T)) → E)
@@ -135,36 +126,9 @@ theorem integral_integral_infinitePi_curry_general {E : Type*} [NormedAddCommGro
     ∫ n, ∫ τ, F (fun i => (n i, fun j : K => τ (i, j))) ∂infinitePi (fun _ : I × K => ν)
         ∂Measure.pi (fun _ : I => μ) =
       ∫ ω, F ω ∂Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν) := by
-  have hΨ : Measurable fun (z : (I → A) × (I × K → T)) (i : I) =>
-      (z.1 i, fun j : K => z.2 (i, j)) := by fun_prop
-  have hmap := map_pi_prod_infinitePi_curry_general (I := I) (K := K) μ ν
-  have hint : Integrable
-      (fun z : (I → A) × (I × K → T) => F fun i => (z.1 i, fun j : K => z.2 (i, j)))
-      ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν)) := by
-    rw [← hmap] at hF
-    exact (integrable_map_measure hF.aestronglyMeasurable hΨ.aemeasurable).1 hF
-  rw [← integral_prod _ hint, ← hmap]
-  exact (integral_map hΨ.aemeasurable (hmap ▸ hF.aestronglyMeasurable)).symm
-
-/-- **Counts and marks, for a sequence of marks.** The case `K = ℕ` of
-`map_pi_prod_infinitePi_curry_general`. -/
-theorem map_pi_prod_infinitePi_curry (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure T)
-    [IsProbabilityMeasure ν] :
-    ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × ℕ => ν)).map
-        (fun z (i : I) => (z.1 i, fun j : ℕ => z.2 (i, j))) =
-      Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν) :=
-  map_pi_prod_infinitePi_curry_general μ ν
-
-/-- **Iterated integral over counts and marks, for a sequence of marks.** The case `K = ℕ` of
-`integral_integral_infinitePi_curry_general`. -/
-theorem integral_integral_infinitePi_curry {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure T) [IsProbabilityMeasure ν]
-    (F : (I → A × (ℕ → T)) → E)
-    (hF : Integrable F (Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν))) :
-    ∫ n, ∫ τ, F (fun i => (n i, fun j : ℕ => τ (i, j))) ∂infinitePi (fun _ : I × ℕ => ν)
-        ∂Measure.pi (fun _ : I => μ) =
-      ∫ ω, F ω ∂Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν) :=
-  integral_integral_infinitePi_curry_general μ ν F hF
+  have h := measurePreserving_pi_prod_infinitePi_curry (I := I) (K := K) μ ν
+  exact (integral_prod _ (h.integrable_comp_of_integrable hF)).symm.trans
+    (h.hasLaw.integral_comp hF.aestronglyMeasurable)
 
 /-- **Finitely many entries of two independent i.i.d. arrays, regrouped.** Let `τ` be an i.i.d.
 array with the law `ν` and `Y` one with the law `μ`. For injections `ϕ` and `β`, the pairs of

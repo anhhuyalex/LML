@@ -38,7 +38,7 @@ annealed law `𝔼 G^{⊗∞}`.
   infinite product with equal factors. For different factors see
   `TauCeti.MeasureTheory.measurable_infinitePi`; finite products are in `Measure/PiSum.lean`.
 * `MeasureTheory.Measure.measurable_prod_const`, `MeasureTheory.Measure.bind_prod`: the product of
-  a measurable family of probability measures, or of its mixture, with a fixed measure.
+  a measurable family of measures, or of its mixture, with a fixed measure.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
   probability measures, as a Markov kernel.
 * `MeasureTheory.Measure.map_infinitePi_pair_of_disjoint`: the joint law of two restrictions of an
@@ -64,8 +64,7 @@ annealed law `𝔼 G^{⊗∞}`.
   sample of a random measure does not depend on the names of the points.
 * `MeasureTheory.Measure.ae_bind_infinitePi_forall_mem`: almost sure properties of one term hold for
   all terms of the sample.
-* `MeasureTheory.Measure.measurable_pi_curry`, `MeasureTheory.Measure.measurable_map_curry`:
-  measurability of the coded sequence `(g (a, c i))_i` and of the law of `g (a, ·)` in `a`.
+* `MeasureTheory.Measure.measurable_map_curry`: measurability of the law of `g (a, ·)` in `a`.
 * `MeasureTheory.Measure.map_prod_infinitePi_eq_bind`: a sequence `(g (a, c_i))_i` coded by a
   parameter `a ~ μ` and i.i.d. noise `c_i ~ ν` is a mixture of i.i.d. sequences (the form of the
   de Finetti representation).
@@ -79,32 +78,22 @@ namespace MeasureTheory.Measure
 
 variable {ι Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
 
-/-- The finite product of a constant factor is measurable in the parameter. -/
-theorem measurable_pi_const [Fintype ι] {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]
-    (hν : Measurable ν) : Measurable fun ω => Measure.pi fun _ : ι => ν ω :=
-  measurable_pi_family fun _ => hν
-
-/-- The product of a measurable family of probability measures with a fixed measure is
-measurable. -/
-theorem measurable_prod_const {A S Y : Type*} [MeasurableSpace A]
-    [MeasurableSpace S] [MeasurableSpace Y] {G : A → Measure S} [∀ a, IsProbabilityMeasure (G a)]
-    (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] : Measurable fun a => (G a).prod ρ := by
-  let κ : Kernel A S := ⟨G, hG⟩
-  have : IsMarkovKernel κ := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (G a))⟩
-  have h : ⇑(κ ×ₖ Kernel.const A ρ) = fun a => (G a).prod ρ := funext fun a => by
-    rw [Kernel.prod_apply, Kernel.const_apply]
-    rfl
-  exact h ▸ (κ ×ₖ Kernel.const A ρ).measurable
+/-- The product of a measurable family of measures with a fixed measure is measurable. -/
+theorem measurable_prod_const {A S Y : Type*} [MeasurableSpace A] [MeasurableSpace S]
+    [MeasurableSpace Y] {G : A → Measure S} (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] :
+    Measurable fun a => (G a).prod ρ := by
+  refine measurable_of_measurable_coe _ fun s hs => ?_
+  simp only [Measure.prod_apply hs]
+  exact (measurable_lintegral (measurable_measure_prodMk_left hs)).comp hG
 
 /-- Attaching an independent variable to a mixture of measures. -/
-theorem bind_prod {A S Y : Type*} [MeasurableSpace A]
-    [MeasurableSpace S] [MeasurableSpace Y] (μ : Measure A) {G : A → Measure S}
-    [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] :
+theorem bind_prod {A S Y : Type*} [MeasurableSpace A] [MeasurableSpace S] [MeasurableSpace Y]
+    (μ : Measure A) {G : A → Measure S} (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] :
     (μ.bind G).prod ρ = μ.bind fun a => (G a).prod ρ := by
-  have hp : Measurable fun a => (G a).prod ρ := measurable_prod_const hG ρ
   ext s hs
   rw [Measure.prod_apply hs, Measure.lintegral_bind hG.aemeasurable
-    (measurable_measure_prodMk_left hs).aemeasurable, Measure.bind_apply hs hp.aemeasurable]
+    (measurable_measure_prodMk_left hs).aemeasurable,
+    Measure.bind_apply hs (measurable_prod_const hG ρ).aemeasurable]
   exact lintegral_congr fun a => (Measure.prod_apply hs).symm
 
 /-- The infinite product of a constant factor is measurable in the parameter. -/
@@ -202,10 +191,9 @@ theorem map_bind_map_eq_map_of_ae {Z Y W : Type*} [MeasurableSpace Z]
   rw [map_bind (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable
     hp.aemeasurable, ← bind_dirac_eq_map P hg]
   refine bind_congr_right (h.mono fun ω hω => ?_)
-  have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
-  beta_reduce
-  rw [map_map hp hΦω, map_congr (f := p ∘ Φ ω) (g := fun _ => g ω) hω, map_const, measure_univ,
-    one_smul]
+  refine (map_map hp (hΦ.comp measurable_prodMk_left)).trans
+    ((map_congr (g := fun _ => g ω) hω).trans ?_)
+  rw [map_const, measure_univ, one_smul]
 
 /-- **Averages of observables of a random sample that also depend on the randomness.** Let
 `(σ i)` be a sample from a random probability measure `G ω`, and let `Φ ω σ` be an observable of the
@@ -275,16 +263,14 @@ theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
     [∀ ω, IsProbabilityMeasure (ν' ω)] (h : ProbabilityTheory.IdentDistrib ν ν' P P') :
     (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω) =
       P'.bind fun ω => Measure.infinitePi fun _ : ι => ν' ω := by
-  classical
-  let s : Set (Measure X) := {μ | μ Set.univ = 1}
-  have hs (μ : s) : IsProbabilityMeasure μ.val := ⟨μ.property⟩
-  let J : Measure X → Measure (ι → X) := fun μ =>
-    if hμ : μ ∈ s then have := hs ⟨μ, hμ⟩; infinitePi fun _ => μ else 0
-  have hJm : Measurable J := Measurable.dite (f := fun μ : s => infinitePi fun _ => μ.val)
-    (measurable_infinitePi_const measurable_subtypeVal) measurable_const
-    (measurable_coe .univ (measurableSet_singleton 1))
+  -- the infinite product, as a measurable function on all measures
+  have hs (μ : {μ : Measure X | μ Set.univ = 1}) : IsProbabilityMeasure μ.val := ⟨μ.property⟩
+  obtain ⟨J, hJm, hJ'⟩ := (MeasurableEmbedding.subtypeVal
+    (measurable_coe .univ (measurableSet_singleton 1))).exists_measurable_extend
+    (measurable_infinitePi_const (ι := ι) (ν := fun μ : {μ : Measure X | μ Set.univ = 1} => μ.val)
+      measurable_subtypeVal) fun _ => ⟨0⟩
   have hJ (μ : Measure X) [IsProbabilityMeasure μ] : J μ = infinitePi fun _ => μ :=
-    dite_eq_left (show μ ∈ s from measure_univ)
+    congrFun hJ' ⟨μ, measure_univ⟩
   simp only [← hJ, Measure.bind]
   exact congrArg join (h.comp hJm).map_eq
 
@@ -297,7 +283,7 @@ theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [S
     P.map D ⊗ₘ K = P.bind fun ω => (κ ω).map (Prod.mk (D ω)) := by
   have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P := by
     refine ((Kernel.id ×ₖ K).measurable.comp_aemeasurable hD).congr (hκ.mono fun ω hω => ?_)
-    rw [Function.comp_apply, Kernel.prod_apply, Kernel.id_apply, Measure.dirac_prod, hω]
+    simp only [Function.comp_apply, Kernel.prod_apply, Kernel.id_apply, Measure.dirac_prod, hω]
   ext A hA
   rw [Measure.compProd_apply hA, Measure.bind_apply hA hm,
     lintegral_map' (Kernel.measurable_kernel_prodMk_left hA).aemeasurable hD]
@@ -308,21 +294,14 @@ theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [S
 marginal of the joint law of the point and any random variable `D ω`. -/
 theorem snd_bind_map_prodMk {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} {D : Ω → X}
     (hD : AEMeasurable D P) {κ : Ω → Measure Y} (hκ : Measurable κ)
-    [∀ ω, IsProbabilityMeasure (κ ω)] :
+    [∀ ω, IsFiniteMeasure (κ ω)] :
     (P.bind fun ω => (κ ω).map (Prod.mk (D ω))).map Prod.snd = P.bind κ := by
-  let K : Kernel Ω Y := ⟨κ, hκ⟩
-  have : IsMarkovKernel K := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (κ ω))⟩
-  have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P := by
-    refine ⟨_, (Kernel.deterministic hD.mk hD.measurable_mk ×ₖ K).measurable,
-      hD.ae_eq_mk.mono fun ω hω => ?_⟩
-    simp only [Kernel.prod_apply, Kernel.deterministic_apply, Measure.dirac_prod, hω]
-    rfl
-  ext A hA
-  rw [Measure.map_apply measurable_snd hA, Measure.bind_apply (measurable_snd hA) hm,
-    Measure.bind_apply hA hκ.aemeasurable]
-  refine lintegral_congr fun ω => ?_
-  rw [Measure.map_apply measurable_prodMk_left (measurable_snd hA)]
-  rfl
+  have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P :=
+    ⟨_, measurable_map_of_measurable_of_measurable_uncurry hκ
+      ((hD.measurable_mk.comp measurable_fst).prodMk measurable_snd),
+      hD.ae_eq_mk.mono fun ω hω => by simp only [hω, Function.comp_apply]⟩
+  rw [map_bind hm measurable_snd.aemeasurable]
+  exact congrArg _ (funext fun ω => (map_map measurable_snd measurable_prodMk_left).trans map_id)
 
 /-- For a measurable kernel `K`, the array `(K (σ l) (σ l'))` is a measurable function of the family
 `σ`. -/
@@ -386,13 +365,6 @@ theorem ae_bind_infinitePi_forall_mem [Countable ι] {P : Measure Ω} {ν : Ω �
   · simp_rw [Set.ofPred_forall]
     exact MeasurableSet.iInter fun i => measurable_pi_apply i hA
   · exact ae_forall_infinitePi fun _ => hω
-
-/-- The sequence `(g (a, c i))_i` is a measurable function of the parameter `a` and the noise
-sequence `c`. -/
-theorem measurable_pi_curry {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
-    {g : α × γ → X} (hg : Measurable g) :
-    Measurable fun (p : α × (ι → γ)) i => g (p.1, p.2 i) := by
-  fun_prop
 
 /-- The law of `c ↦ g (a, c)` under `ν` depends measurably on the parameter `a`. -/
 theorem measurable_map_curry {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
