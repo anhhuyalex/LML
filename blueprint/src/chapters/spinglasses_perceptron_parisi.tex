@@ -3688,7 +3688,8 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_mean,
-        SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
+        SpinGlasses.exists_continuousMap_integral_exp_tilt,
+        SpinGlasses.exists_continuousMap_integral_exp_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
         SpinGlasses.IsStepPath.comp,
         SpinGlasses.ae_tendsto_stepPath_comp,
@@ -3715,6 +3716,8 @@ where $S^m$ is the conjugate of $G_m$ (Theorem~\ref{thm:pp:magnetization-partiti
 the law of $g_n$ is symmetric, so (4) holds with $m=0$, and $S^0=S$ is the Ising entropy.
 
 The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
+
+The averages of bounded continuous functions over replicas are continuous functions of the law of $(R,B)$ for every density proportional to $e^{f(g_n)}$, where $f$ is Lipschitz and bounded below. At a cascade, such a density does not change the law of the overlaps. The spin above is the case $f(x)=\log\cosh(e+x)$. With a teacher one needs $f(x)=\log\cosh(e+x)-mx$ with $|m|\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
