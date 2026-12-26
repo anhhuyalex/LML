@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2026 LeanMachineLearning contributors. All rights reserved.
+Copyright (c) 2026 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralCompact
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
@@ -66,91 +67,35 @@ private lemma eventually_hasDerivAt_two {f : ℝ → ℝ} {β₀ : ℝ} (hf : Co
     ((h'.differentiableOn one_ne_zero).differentiableAt (hWo.mem_nhds hβ)).hasDerivAt,
     h''.continuousOn.continuousAt (hWo.mem_nhds hβ)⟩
 
-/-- A function with `t β₀ = t' β₀ = 0` and `t'' ≥ m` on a convex set lies above the parabola. -/
-private lemma mul_sq_div_two_le_of_le_deriv_deriv {t t' t'' : ℝ → ℝ} {m β₀ β : ℝ} {s : Set ℝ}
-    (hs : Convex ℝ s) (hβ₀ : β₀ ∈ s) (hβ : β ∈ s) (hd1 : ∀ x ∈ s, HasDerivAt t (t' x) x)
-    (hd2 : ∀ x ∈ s, HasDerivAt t' (t'' x) x) (hm : ∀ x ∈ s, m ≤ t'' x) (h0 : t β₀ = 0)
-    (h1 : t' β₀ = 0) : m * (β - β₀) ^ 2 / 2 ≤ t β := by
-  -- `t - m (β - β₀)² / 2` has a nondecreasing derivative vanishing at `β₀`.
-  set g : ℝ → ℝ := fun x ↦ t x - m * (x - β₀) ^ 2 / 2 with hg
-  set g' : ℝ → ℝ := fun x ↦ t' x - m * (x - β₀) with hg'
-  have hdg (x) (hx : x ∈ s) : HasDerivAt g (g' x) x := by
-    refine ((hd1 x hx).sub (((((hasDerivAt_id x).sub_const β₀).pow 2).const_mul m).div_const
-      2)).congr_deriv ?_
-    simp only [hg', id_eq]
-    ring
-  have hmono : MonotoneOn g' s := by
-    have hdg' (x) (hx : x ∈ s) : HasDerivAt g' (t'' x - m) x := by
-      refine ((hd2 x hx).sub (((hasDerivAt_id x).sub_const β₀).const_mul m)).congr_deriv ?_
-      rw [mul_one]
-    refine monotoneOn_of_hasDerivWithinAt_nonneg hs
-      (fun x hx ↦ (hdg' x hx).continuousAt.continuousWithinAt)
-      (fun x hx ↦ (hdg' x (interior_subset hx)).hasDerivWithinAt)
-      fun x hx ↦ sub_nonneg.2 (hm x (interior_subset hx))
-  have hg'0 : g' β₀ = 0 := by simp [hg', h1]
-  have hsub : [[β₀, β]] ⊆ s := by
-    rw [← segment_eq_uIcc]
-    exact hs.segment_subset hβ₀ hβ
-  have hgle : g β₀ ≤ g β := by
-    have hcg : ContinuousOn g [[β₀, β]] := fun x hx ↦
-      (hdg x (hsub hx)).continuousAt.continuousWithinAt
-    rcases le_total β₀ β with h | h
-    · rw [uIcc_of_le h] at hcg hsub
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _) hcg
-        (fun x hx ↦ (hdg x (hsub (interior_subset hx))).hasDerivWithinAt) (fun x hx ↦ ?_)
-        (left_mem_Icc.2 h) (right_mem_Icc.2 h) h
-      rw [← hg'0]
-      exact hmono hβ₀ (hsub (interior_subset hx)) (interior_subset hx).1
-    · rw [uIcc_of_ge h] at hcg hsub
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc _ _) hcg
-        (fun x hx ↦ (hdg x (hsub (interior_subset hx))).hasDerivWithinAt) (fun x hx ↦ ?_)
-        (left_mem_Icc.2 h) (right_mem_Icc.2 h) h
-      rw [← hg'0]
-      exact hmono (hsub (interior_subset hx)) hβ₀ (interior_subset hx).2
-  simpa [hg, h0] using hgle
-
-/-- A nonnegative function with a nondegenerate minimum value `0` satisfies `t'² ≤ K t` nearby,
-and it is positive away from the minimum. -/
+/-- A function with a nondegenerate minimum value `0` satisfies `t'² ≤ K t` nearby, and it is
+positive away from the minimum. -/
 private lemma eventually_sq_deriv_le {t : ℝ → ℝ} {β₀ : ℝ} (ht : ContDiffAt ℝ 2 t β₀)
     (h0 : t β₀ = 0) (h1 : deriv t β₀ = 0) (h2 : 0 < deriv (deriv t) β₀) :
     ∃ K, ∀ᶠ β in 𝓝[≠] β₀, 0 < t β ∧ deriv t β ^ 2 ≤ K * t β := by
-  set m := deriv (deriv t) β₀ / 2 with hm
-  set M := deriv (deriv t) β₀ * 2 with hM
-  have hm0 : 0 < m := half_pos h2
-  have hcont : ContinuousAt (deriv (deriv t)) β₀ :=
-    (eventually_hasDerivAt_two ht).self_of_nhds.2.2
-  have hev : ∀ᶠ β in 𝓝 β₀, (HasDerivAt t (deriv t β) β ∧
-      HasDerivAt (deriv t) (deriv (deriv t) β) β) ∧ deriv (deriv t) β ∈ Icc m M :=
-    ((eventually_hasDerivAt_two ht).mono fun β h ↦ ⟨h.1, h.2.1⟩).and (hcont.preimage_mem_nhds
-      (Icc_mem_nhds (by linarith) (by linarith)))
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  refine ⟨2 * M ^ 2 / m, ?_⟩
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds β₀ hε)]
-    with β hne hβ
-  have hsub : [[β₀, β]] ⊆ Metric.ball β₀ ε := by
-    rw [← segment_eq_uIcc]
-    exact (convex_ball _ _).segment_subset (Metric.mem_ball_self hε) hβ
-  have hd1 (x) (hx : x ∈ Metric.ball β₀ ε) : HasDerivAt t (deriv t x) x := (hball x hx).1.1
-  have hd2 (x) (hx : x ∈ Metric.ball β₀ ε) : HasDerivAt (deriv t) (deriv (deriv t) x) x :=
-    (hball x hx).1.2
-  have hlow : m * (β - β₀) ^ 2 / 2 ≤ t β :=
-    mul_sq_div_two_le_of_le_deriv_deriv (convex_ball _ _) (Metric.mem_ball_self hε) hβ hd1 hd2
-      (fun x hx ↦ (hball x hx).2.1) h0 h1
+  have hev := eventually_hasDerivAt_two ht
+  have hdd := hev.self_of_nhds.2.1
+  obtain ⟨c, hc, δ, hδ, hlow⟩ := exists_pos_forall_abs_sub_lt_le_neg_mul_sq (ψ := fun x ↦ -t x)
+    (ψ' := fun x ↦ -deriv t x) (hev.mono fun x h ↦ h.1.fun_neg) (by simp [h1]) hdd.fun_neg
+    (neg_neg_of_pos h2)
+  obtain ⟨M, hM⟩ := hdd.isBigO_sub.bound
+  refine ⟨M ^ 2 / c, ?_⟩
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hM,
+    mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds β₀ hδ)] with β hne hMβ hβ
+  have hlow' : c * (β - β₀) ^ 2 ≤ t β := by
+    have := hlow β (by simpa [Real.dist_eq] using hβ)
+    rw [h0] at this
+    linarith
   have hpos : 0 < (β - β₀) ^ 2 := by
     have : β - β₀ ≠ 0 := sub_ne_zero.2 hne
     positivity
-  have hlip : |deriv t β| ≤ M * |β - β₀| := by
-    have := (convex_ball β₀ ε).norm_image_sub_le_of_norm_hasDerivWithin_le (C := M)
-      (fun x hx ↦ (hd2 x hx).hasDerivWithinAt) (fun x hx ↦ by
-        rw [norm_eq_abs, abs_of_nonneg (hm0.le.trans (hball x hx).2.1)]
-        exact (hball x hx).2.2) (Metric.mem_ball_self hε) hβ
-    simpa [h1] using this
-  refine ⟨lt_of_lt_of_le (by positivity) hlow, ?_⟩
-  calc deriv t β ^ 2 ≤ (M * |β - β₀|) ^ 2 := sq_le_sq' (abs_le.1 hlip).1 (abs_le.1 hlip).2
-    _ = 2 * M ^ 2 / m * (m * (β - β₀) ^ 2 / 2) := by
+  rw [h1, sub_zero, norm_eq_abs, norm_eq_abs] at hMβ
+  refine ⟨(mul_pos hc hpos).trans_le hlow', ?_⟩
+  calc deriv t β ^ 2 ≤ (M * |β - β₀|) ^ 2 :=
+        sq_le_sq' (abs_le.1 hMβ).1 (abs_le.1 hMβ).2
+    _ = M ^ 2 / c * (c * (β - β₀) ^ 2) := by
       rw [mul_pow, sq_abs]
       field_simp
-    _ ≤ 2 * M ^ 2 / m * t β := mul_le_mul_of_nonneg_left hlow (by positivity)
+    _ ≤ M ^ 2 / c * t β := mul_le_mul_of_nonneg_left hlow' (by positivity)
 
 section Square
 

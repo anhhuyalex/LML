@@ -218,3 +218,27 @@ Goal: identify `μ n` with the source's `2 · 4⁻ⁿ (½ C(2n,n) + ∑_{m ≤ n
 3. The torus pressures have the same limit as the box pressures
    (`abs_log_partitionFunction_sub_le`), so `exists_tendsto_of_tendsto_sub_tsum_moments` along the
    tori gives the same `μ`.
+
+## Duplicates and generalisations (audit of 2026-12-26)
+
+- [ ] Tau Ceti upstream (newer than the pinned `4cab2744`) has `TauCeti.LatticeFieldTheory.leeYang`
+  (any complex fields) and a general Asano contraction. When the pin is bumped, delete the private
+  contraction in `LeeYang.lean` and derive the circle theorem and
+  `sum_exp_ne_zero_of_re_field_pos` from it; keep the zero representation. Bumping needs approval.
+- [x] The parabola bound of `LogSingularity.lean` now uses
+  `exists_pos_forall_abs_sub_lt_le_neg_mul_sq`.
+- [ ] `sq_deriv_le_of_nonpos_of_neg_le_deriv_deriv` (global) and the local `t'² ≤ K t` of
+  `LogSingularity.lean` are two forms of one inequality; a local version of the former would cover
+  both.
+- [ ] Differentiation under the integral has several LML and Tau Ceti variants
+  (`hasDerivAt_integral_of_continuousOn_of_ae_mem`, Tau Ceti's interval and compact support
+  versions, `hasDerivAt_integral_of_norm_deriv_le`); unify on Tau Ceti's.
+- [ ] `not_contDiffAt_two_integral_log` is two-dimensional. For `[-r, r]^d` the second derivative
+  diverges only for `d ≤ 2`; state `d = 1` (rate `t^(-1/2)`) when a caller appears. `u x` and `u y`
+  could be two different functions; no caller.
+- [ ] `log (t + B u(x) + C u(y))` could be a general `t + Q(x, y)` with `Q` comparable to
+  `x² + y²`; no caller.
+- [ ] `exists_highField_series_of_tendsto` assumes finite graphs; higher-order interactions need a
+  Lee–Yang theorem for them.
+- [ ] Explicit coefficients: use `Finset.sum_subset_eq_iff` (Möbius inversion) and
+  `Multiset.mul_esymm_eq_sum` (Newton), both of Tau Ceti.
