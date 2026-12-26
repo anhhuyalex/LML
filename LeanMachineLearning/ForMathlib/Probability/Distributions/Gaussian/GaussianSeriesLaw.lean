@@ -106,7 +106,7 @@ theorem map_tsum_dotProduct_eq_gaussianReal {a : ∀ p, ρ p → ℝ}
       gaussianReal 0 (∑' p, a p ⬝ᵥ a p).toNNReal := by
   have hG := (hasGaussianLaw_tsum_dotProduct (a := fun _ : Unit => a) fun _ => ha).eval ()
   have h0 := integral_tsum_dotProduct_eq_zero ha
-  have h := (hasGaussianLaw_hasLaw hG).map_eq
+  have h := hG.map_eq_gaussianReal
   rw [h0, variance_of_integral_eq_zero hG.aemeasurable h0] at h
   simpa only [sq, integral_tsum_dotProduct_mul_tsum_dotProduct ha ha] using h
 

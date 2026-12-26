@@ -48,6 +48,7 @@ theorem dotProduct_prod_mul_prod_mul {ι : Type*} [Fintype ι] (c d : R) (σ τ 
       (c * d * (σ ⬝ᵥ τ)) ^ Fintype.card κ := by
   refine (dotProduct_prod_prod_eq_pow (c • σ) (d • τ)).trans ?_
   simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, mul_assoc]
+  rw [mul_left_comm]
 
 /-- The dot product of the tensor powers of `n^{-1/2} σ` and `n^{-1/2} τ` is a power of the
 normalized dot product `n⁻¹ σ ⬝ᵥ τ`. For `n = |ι|` this is a power of the overlap. -/

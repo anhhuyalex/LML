@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Moments.IntegrableExpMul
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment

@@ -263,6 +263,7 @@ theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
     [∀ ω, IsProbabilityMeasure (ν' ω)] (h : ProbabilityTheory.IdentDistrib ν ν' P P') :
     (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω) =
       P'.bind fun ω => Measure.infinitePi fun _ : ι => ν' ω := by
+  classical
   -- the infinite product, as a measurable function on all measures
   have hs (μ : {μ : Measure X | μ Set.univ = 1}) : IsProbabilityMeasure μ.val := ⟨μ.property⟩
   obtain ⟨J, hJm, hJ'⟩ := (MeasurableEmbedding.subtypeVal
@@ -283,7 +284,8 @@ theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [S
     P.map D ⊗ₘ K = P.bind fun ω => (κ ω).map (Prod.mk (D ω)) := by
   have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P := by
     refine ((Kernel.id ×ₖ K).measurable.comp_aemeasurable hD).congr (hκ.mono fun ω hω => ?_)
-    simp only [Function.comp_apply, Kernel.prod_apply, Kernel.id_apply, Measure.dirac_prod, hω]
+    simp only [Function.comp_apply, Kernel.prod_apply, Kernel.id_apply]
+    rw [Measure.dirac_prod, hω]
   ext A hA
   rw [Measure.compProd_apply hA, Measure.bind_apply hA hm,
     lintegral_map' (Kernel.measurable_kernel_prodMk_left hA).aemeasurable hD]
@@ -298,7 +300,7 @@ theorem snd_bind_map_prodMk {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} {D 
     (P.bind fun ω => (κ ω).map (Prod.mk (D ω))).map Prod.snd = P.bind κ := by
   have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P :=
     ⟨_, measurable_map_of_measurable_of_measurable_uncurry hκ
-      ((hD.measurable_mk.comp measurable_fst).prodMk measurable_snd),
+      (Φ := fun ω y => (hD.mk D ω, y)) ((hD.measurable_mk.comp measurable_fst).prodMk measurable_snd),
       hD.ae_eq_mk.mono fun ω hω => by simp only [hω, Function.comp_apply]⟩
   rw [map_bind hm measurable_snd.aemeasurable]
   exact congrArg _ (funext fun ω => (map_map measurable_snd measurable_prodMk_left).trans map_id)

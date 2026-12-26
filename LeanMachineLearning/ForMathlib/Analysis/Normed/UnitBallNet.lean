@@ -44,6 +44,7 @@ theorem card_le_of_pairwise_two_mul_le_norm_sub (V : Type*) [NormedAddCommGroup 
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) (A : Finset V)
     (hA : ∀ a ∈ A, ‖a‖ ≤ ρ) (hsep : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖) :
     (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V := by
+  classical
   let : MeasurableSpace V := borel V
   have : BorelSpace V := ⟨rfl⟩
   let μ : Measure V := Measure.addHaar
@@ -81,6 +82,7 @@ theorem exists_finset_closedBall_net (V : Type*) [NormedAddCommGroup V] [NormedS
     [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) :
     ∃ A : Finset V, (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V ∧
       ∀ x : V, ‖x‖ ≤ ρ → ∃ a ∈ A, ‖x - a‖ ≤ 2 * ε := by
+  classical
   let sep : Finset V → Prop := fun A =>
     (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖
   have hcard : ∀ A, sep A → A.card ≤ ⌊(1 + ρ / ε) ^ finrank ℝ V⌋₊ := fun A hA =>
@@ -225,6 +227,7 @@ theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symme
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
     ∃ S : Finset E, S.card ≤ 2 * 25 ^ finrank ℝ E ∧ (∀ x ∈ S, ‖x‖ ≤ 1) ∧
       ∀ T : E →L[ℝ] E, (∀ x y : E, ⟪x, T y⟫ = ⟪T x, y⟫) → ∃ x ∈ S, ‖T‖ ≤ 8 * |⟪x, T x⟫| := by
+  classical
   obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
   obtain ⟨a₀, ha₀, -⟩ := hAn 0 (by simp)
   set S := (A ×ˢ A).image (fun p => (1 / 2 : ℝ) • (p.1 + p.2)) ∪

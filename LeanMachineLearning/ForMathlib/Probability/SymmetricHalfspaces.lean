@@ -112,6 +112,7 @@ theorem measureReal_exists_forall_inner_pos_eq {n : ℕ} {μ : Measure (Fin (n +
       (aestronglyMeasurable_const.indicator hSm)
   have hcount : ∀ᵐ x ∂μ, ∑ ε : Fin (n + 1) → ℤˣ, F (fun i => ε i • x i) =
       (2 * ∑ k ∈ Finset.range (finrank ℝ E), n.choose k : ℕ) := by
+    classical
     filter_upwards [hgen] with x hx
     rw [← ncard_exists_forall_inner_pos hx, ncard_eq_toFinset_card']
     simp only [F, indicator_apply]
@@ -139,6 +140,7 @@ small family. -/
 private theorem ae_pi_linearIndepOn_finset (μ : ι → Measure E) [∀ i, IsProbabilityMeasure (μ i)]
     (hμ : ∀ i (W : Submodule ℝ E), W ≠ ⊤ → μ i W = 0) (s : Finset ι)
     (hs : s.card ≤ finrank ℝ E) : ∀ᵐ x ∂Measure.pi μ, LinearIndepOn ℝ x s := by
+  classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>

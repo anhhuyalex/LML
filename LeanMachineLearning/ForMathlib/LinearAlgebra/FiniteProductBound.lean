@@ -146,6 +146,7 @@ theorem apply_sq_prod_sum_le {Ω J : Type*} [Fintype J]
     (h : ∀ t : ∀ j, ι j, L (fun ω => (∏ j, f j (t j) ω) ^ 2) ≤ E) :
     L (fun ω => (∏ j, ∑ i, c j i * f j i ω) ^ 2) ≤
       (∏ j, ∑ i, |c j i|) ^ 2 * E := by
+  classical
   have he (ω : Ω) : (∏ j, ∑ i, c j i * f j i ω) =
       ∑ t : ∀ j, ι j, (∏ j, c j (t j)) * ∏ j, f j (t j) ω := by
     simp only [Fintype.prod_sum, Finset.prod_mul_distrib]

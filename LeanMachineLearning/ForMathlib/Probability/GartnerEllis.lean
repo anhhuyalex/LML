@@ -683,7 +683,7 @@ private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dua
       exact (hq.comp p.symm.differentiable) (p t)
     refine hminInterior ht hg fun u hu => ?_
     have h := isMinOn_iff.1 hm (p.symm u) (by simpa using hu)
-    simpa only [Pi.add_apply, g, ContinuousLinearEquiv.symm_apply_apply,
+    simpa only [Set.mem_ofPred_eq, Pi.add_apply, g, ContinuousLinearEquiv.symm_apply_apply,
       add_comm ((L u).toReal), add_comm ((L (p t)).toReal),
       ContinuousLinearEquiv.apply_symm_apply] using h
   obtain ⟨t, y, ht, hy, hty, hgap⟩ :=

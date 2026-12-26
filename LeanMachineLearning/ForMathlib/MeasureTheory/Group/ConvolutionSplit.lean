@@ -191,6 +191,7 @@ theorem integrable_comp_of_continuousOn_of_isCompact {α : Type*} [MeasurableSpa
     {μ : Measure α} [IsFiniteMeasure μ] {f : α → G} {J : G → ℝ} (hf : Measurable f)
     (hK : IsCompact K) (hfK : ∀ x, f x ∈ K) (hJ : ContinuousOn J K) :
     Integrable (fun x => J (f x)) μ := by
+  classical
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hJ
   have hm : Measurable (K.piecewise J 0) :=
     hJ.measurable_piecewise continuousOn_const hK.measurableSet

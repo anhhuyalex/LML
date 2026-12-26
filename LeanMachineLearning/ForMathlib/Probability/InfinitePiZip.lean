@@ -80,6 +80,7 @@ theorem measurePreserving_optionRec_prod_infinitePi {X : Option ι → Type*}
     refine measurable_pi_iff.2 fun k => ?_
     cases k <;> dsimp only <;> fun_prop
   refine ⟨hm, eq_infinitePi μ fun s t ht => ?_⟩
+  classical
   rw [map_apply hm (.pi s.countable_toSet ht)]
   -- the coordinate `none` is constrained only if it belongs to `s`
   have hpre : (fun (p : X none × ∀ i, X (some i)) (k : Option ι) =>

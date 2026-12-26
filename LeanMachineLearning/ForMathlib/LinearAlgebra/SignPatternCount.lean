@@ -134,8 +134,8 @@ theorem ncard_signPatterns_cons {n : ℕ} {g : Dual K V} (hg : g ≠ 0) (f : Fin
     refine Set.disjoint_left.2 ?_
     rintro _ ⟨a, -, rfl⟩ ⟨b, -, h⟩
     exact absurd (congrFun h 0) (by simp [c])
-  simp only [hsplit, Set.ncard_union_eq hdisj, Set.ncard_image_of_injective _ (hinj _), hU, hI,
-    Set.ncard_union_add_ncard_inter]
+  simp only [hsplit, Set.ncard_union_eq hdisj, Set.ncard_image_of_injective _ (hinj _), hU, hI]
+  exact (Set.ncard_union_add_ncard_inter A B).symm
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- General position passes to the hyperplane of the first functional. -/

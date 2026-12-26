@@ -86,6 +86,7 @@ theorem iIndepFun.integral_finset_prod_fiber {𝕜 Ω ι κ β : Type*} [RCLike 
     (hm : ∀ i, AEMeasurable (X i) μ) (b : ι → κ) (F : (j : κ) → ({i // b i = j} → β) → 𝕜)
     (hF : ∀ j, Measurable (F j)) (s : Finset κ) :
     ∫ ω, ∏ j ∈ s, F j (fun i => X i ω) ∂μ = ∏ j ∈ s, ∫ ω, F j (fun i => X i ω) ∂μ := by
+  classical
   have := hX.isProbabilityMeasure
   induction s using Finset.induction_on with
   | empty => simp

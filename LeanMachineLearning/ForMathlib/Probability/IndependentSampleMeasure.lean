@@ -38,6 +38,7 @@ theorem one_sub_le_measureReal_pi_forall_and_pairwise {B : Set T} {D : Set (T ×
     (hDη : 1 - η ≤ (G.prod G).real D) :
     1 - (Fintype.card ι : ℝ) ^ 2 * η ≤ (Measure.pi fun _ : ι => G).real
       {t | (∀ a, t a ∈ B) ∧ ∀ a a', a ≠ a' → (t a, t a') ∈ D} := by
+  classical
   let E : ι × ι → Set (ι → T) := fun q =>
     if q.1 = q.2 then (fun t => t q.1) ⁻¹' Bᶜ else (fun t => (t q.1, t q.2)) ⁻¹' Dᶜ
   have hE (q : ι × ι) : (Measure.pi fun _ : ι => G).real (E q) ≤ η := by

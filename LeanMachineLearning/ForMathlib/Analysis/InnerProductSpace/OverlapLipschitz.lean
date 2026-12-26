@@ -84,6 +84,7 @@ theorem abs_overlap_sub_le (f : κ → ℝ → ℝ) {D : ℝ}
     |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (x (i, l)) -
         (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (y (i, l))| ≤
       (Fintype.card ι : ℝ)⁻¹ * D ^ Fintype.card κ * ∑ z, |x z - y z| := by
+  classical
   have h := norm_overlap_sub_le_sum_mul_dist (β := fun _ => ℝ) (fun z t => f z.2 t)
     (fun _ => (Fintype.card ι : ℝ)⁻¹) (B := fun _ => D) (L := fun _ => D)
     (fun z t => by simpa only [Real.norm_eq_abs] using hb z.2 t)
@@ -110,6 +111,7 @@ theorem abs_overlap_sub_le_mul_norm (f : κ → ℝ → ℝ) {D : ℝ}
     |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (x (i, l)) -
         (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (y (i, l))| ≤
       D ^ Fintype.card κ * Real.sqrt ((Fintype.card κ : ℝ) / Fintype.card ι) * ‖x - y‖ := by
+  classical
   have h := norm_overlap_sub_le_mul_dist (β := fun _ => ℝ) (fun z t => f z.2 t)
     (fun _ => (Fintype.card ι : ℝ)⁻¹) (B := fun _ => D) (L := fun _ => D)
     (fun z t => by simpa only [Real.norm_eq_abs] using hb z.2 t)

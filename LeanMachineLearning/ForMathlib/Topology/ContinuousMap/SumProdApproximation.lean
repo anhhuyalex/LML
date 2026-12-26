@@ -75,7 +75,7 @@ theorem abs_sub_prod_cutoff_mul_eval_le {U : (S → ℝ) → ℝ} {R : ℝ}
   · push Not at h1
     obtain ⟨s, hs⟩ := h1
     have hU0 : U x = 0 := hR x ⟨s, by linarith [le_abs_self R]⟩
-    simp only [hU0, zero_sub, abs_neg, abs_mul, abs_of_nonneg hprod0]
+    rw [hU0, zero_sub, abs_neg, abs_mul, abs_of_nonneg hprod0]
     by_cases hxK : ∀ s, |x s| < |R| + 2
     · have := hP x (by
         intro s _
@@ -109,6 +109,7 @@ theorem exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le {J : Type*} [Finit
     (K := Set.pi Set.univ fun _ : S => Set.Icc (-(|R| + 2)) (|R| + 2))
     (isCompact_univ_pi fun _ => isCompact_Icc) hε
   choose P hP using hP
+  classical
   have := Fintype.ofFinite J
   let F : Finset (S →₀ ℕ) := Finset.univ.biUnion fun j => (P j).support
   refine ⟨{μ // μ ∈ F}, inferInstance, fun j μ => (P j).coeff μ.val,

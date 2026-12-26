@@ -76,7 +76,8 @@ theorem integral_sign_add_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] {m : �
     · simp [show 0 < h + m by linarith, h2]
   have hi : Integrable ((Iic (-m)).indicator (1 : ℝ → ℝ)) μ :=
     (integrable_const (1 : ℝ)).indicator measurableSet_Iic
-  rw [integral_congr_ae h1, integral_const_sub_of_isProbabilityMeasure _ (hi.const_mul 2),
+  rw [integral_congr_ae h1, integral_const_sub_of_isProbabilityMeasure μ 1
+      (fun h => 2 * (Iic (-m)).indicator (1 : ℝ → ℝ) h) (hi.const_mul 2),
     integral_const_mul, integral_indicator_one measurableSet_Iic, cdf_eq_real]
 
 end ProbabilityTheory

@@ -34,6 +34,7 @@ theorem integral_embeddingSum_pi_rows {ι κ 𝕜 : Type*} [Fintype ι] [RCLike 
     (μ : ι → Measure (κ → 𝕜)) [∀ i, IsProbabilityMeasure (μ i)] (S : Finset ι) (T : Finset κ)
     (hμ : ∀ i ∈ S, ∀ j ∈ T, Integrable (fun r => r j) (μ i)) :
     ∫ a, Z[a](S, T) ∂(Measure.pi μ) = Z[fun i j => ∫ r, r j ∂μ i](S, T) := by
+  classical
   let f (σ : S ↪ T) (i : ι) (r : κ → 𝕜) : 𝕜 := if h : i ∈ S then r (σ ⟨i, h⟩) else 1
   have hf_int (σ : S ↪ T) (i : ι) : Integrable (f σ i) (μ i) := by
     by_cases hi : i ∈ S

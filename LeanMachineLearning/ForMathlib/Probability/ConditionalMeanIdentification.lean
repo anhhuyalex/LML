@@ -119,6 +119,7 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasura
   have hzero : ∫ ω, (B ω - a (R ω)) ^ 2 ∂P = 0 := by
     have h1 := integral_sub hB.integrable_sq (haB.const_mul 2)
     have h2 := integral_add (hB.integrable_sq.sub (haB.const_mul 2)) ha2
+    simp only [Pi.sub_apply] at h1 h2
     calc ∫ ω, (B ω - a (R ω)) ^ 2 ∂P
         = ∫ ω, (B ω ^ 2 - 2 * (a (R ω) * B ω)) + a (R ω) * a (R ω) ∂P :=
           integral_congr_ae (ae_of_all _ fun ω => by ring)
@@ -171,7 +172,7 @@ theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : AEMe
   calc c + ad = ∫ ω, (C ω + Bd ω) ∂P := by
         rw [integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hc, hd]
     _ = ∫ ω, ρ (R ω) * a (R ω) ∂P :=
-        hexact.trans (integral_congr_ae (hBa.mono fun ω h => by rw [h]))
+        hexact.trans (integral_congr_ae (hBa.mono fun ω h => by simp only [h]))
     _ = ∫ x, ρ x * a x ∂P.map R :=
         (integral_map (f := fun x => ρ x * a x) hR (hρ.mul ha).aestronglyMeasurable).symm
 

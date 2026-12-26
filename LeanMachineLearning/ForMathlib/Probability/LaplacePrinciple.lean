@@ -166,7 +166,8 @@ theorem integrable_exp_laplace (A : (ι → ℝ) → ℝ) (hAm : Measurable A) (
   have hm : Measurable (fun x : ι → ℝ => Real.exp (N * A (fun i => x i / Real.sqrt N))) := by
     have : Measurable fun x : ι → ℝ => (fun i => x i / Real.sqrt N) := by fun_prop
     exact (measurable_const.mul (hAm.comp this)).exp
-  refine Integrable.mono' ((integrable_prod_exp_mul_sq_add_mul_abs one_half_lt_one _).const_mul _)
+  refine Integrable.mono' ((integrable_prod_exp_mul_sq_add_mul_abs (ι := ι) one_half_lt_one
+    (Real.sqrt N * ((1 - 1 / 2) * K))).const_mul (Real.exp (N * (1 / 2 * B + (1 - 1 / 2) * K))))
     hm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
   rw [Real.norm_of_nonneg (Real.exp_pos _).le]
   exact exp_laplace_le A K hA B hB one_half_pos one_half_lt_one hN x

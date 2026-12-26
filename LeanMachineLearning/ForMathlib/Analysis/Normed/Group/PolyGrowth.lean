@@ -43,6 +43,7 @@ theorem one_add_norm_pow_le_prod (σ : R → E) (n : ℕ) (i : R) :
     (1 + ‖σ i‖) ^ n ≤ ∏ j, (1 + ‖σ j‖) ^ n := by
   have h1le : ∀ j, (1 : ℝ) ≤ (1 + ‖σ j‖) ^ n := fun j =>
     one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
+  classical
   rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
   exact le_mul_of_one_le_right (zero_le_one.trans (h1le i))
     (Finset.one_le_prod₀ (s := Finset.univ.erase i) fun j _ => h1le j)
@@ -174,6 +175,7 @@ theorem norm_comp_le_prod_of_injective {E' R' : Type*} [SeminormedAddCommGroup E
     {F : (R → E) → G} {C : ℝ} {m : ℕ} (hF : ∀ σ, ‖F σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     {g : E' → E} (hg : ∀ y, ‖g y‖ ≤ ‖y‖) {e : R → R'} (he : Function.Injective e) (σ : R' → E') :
     ‖F fun i => g (σ (e i))‖ ≤ |C| * ∏ j, (1 + ‖σ j‖) ^ m := by
+  classical
   refine (hF _).trans (mul_le_mul (le_abs_self C) ?_
     (Finset.prod_nonneg fun _ _ => by positivity) (abs_nonneg C))
   exact Finset.prod_le_prod_of_injOn₀ e he.injOn (Finset.subset_univ _)

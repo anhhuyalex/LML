@@ -60,13 +60,13 @@ theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [Topological
 is absolutely summable. -/
 theorem summable_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     Summable fun σ : J → α => ∏ j, f j (σ j) :=
-  (TauCeti.summable_norm_prod_of_summable_norm fun j => (hf j).norm).of_norm
+  (TauCeti.summable_norm_prod_of_summable_norm fun j => (hf j).abs).of_norm
 
 /-- A countable product of summable real series over a finite coordinate set (no sign condition).
 This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
 theorem tsum_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
-  (TauCeti.prod_tsum_of_summable_norm fun j => (hf j).norm).symm
+  (TauCeti.prod_tsum_of_summable_norm fun j => (hf j).abs).symm
 
 /-- Every positive power of a summable real family is summable (no sign condition): the terms
 are bounded by `∑' |w|`, so `|w a| ^ (k + 1) ≤ |w a| * (∑' b, |w b|) ^ k`. -/
@@ -103,7 +103,9 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
   have hguard : (∑' σ : I → α, (∏ i, w (σ i)) *
       (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)) =
       ∑' σ : {σ : I → α // ∀ i j, b i = b j → σ i = σ j}, ∏ i, w (σ.val i) :=
-    (tsum_congr fun σ => by rw [mul_ite, mul_one, mul_zero]; rfl).trans
+    (tsum_congr fun σ => by
+      rw [mul_ite, mul_one, mul_zero, Set.indicator_apply]
+      exact if_congr Iff.rfl rfl rfl).trans
       (tsum_subtype {σ : I → α | ∀ i j, b i = b j → σ i = σ j} fun σ => ∏ i, w (σ i)).symm
   rw [hguard, ← e.tsum_eq (fun σ : {σ : I → α // ∀ i j,
     b i = b j → σ i = σ j} => ∏ i, w (σ.val i))]
@@ -165,6 +167,7 @@ theorem tsum_prod_pi_mul_eval {w χ : α → ℝ}
     (hws : Summable w) (hw : ∑' a, w a = 1)
     (hχ : Summable fun a => w a * χ a) (j₀ : J) :
     (∑' σ : J → α, (∏ j, w (σ j)) * χ (σ j₀)) = ∑' a, w a * χ a := by
+  classical
   have hprod := tsum_prod_pi (J := J)
     (f := fun j a => if j = j₀ then w a * χ a else w a)
   have hf : ∀ j, Summable (fun a => if j = j₀ then w a * χ a else w a) := by
@@ -234,6 +237,7 @@ theorem summable_prod_pi_mul_abs_eval {B χ : α → ℝ}
     (hB0 : ∀ a, 0 ≤ B a) (hB : Summable B) (hχ : Summable fun a => B a * |χ a|) (j₀ : J)
     {Φ : (J → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     Summable fun σ : J → α => (∏ j, B (σ j)) * |Φ σ * χ (σ j₀)| := by
+  classical
   have h := summable_prod_pi (J := J) (f := fun j a => if j = j₀ then B a * |χ a| else B a)
     (fun j => by split_ifs <;> assumption)
   refine (h.mul_left M).of_nonneg_of_le (fun σ => ?_) fun σ => ?_

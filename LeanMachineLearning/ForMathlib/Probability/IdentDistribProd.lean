@@ -47,9 +47,11 @@ theorem identDistrib_prod_comp_of_ae_map_eq {P : Measure Ω}
     rw [Measure.map_apply hK hS, Measure.prod_apply (hK hS)]
     exact lintegral_congr fun ω => (Measure.map_apply (hK.comp measurable_prodMk_left) hS).symm
   have hg : Measurable fun a : Y => γ.map (fun ξ => F (a, ξ)) S := by
-    refine (measurable_measure_prodMk_left (ν := γ) (hF hS)).congr (funext fun a => ?_)
-    exact (Measure.map_apply (hF.comp measurable_prodMk_left) hS).symm
-  rw [key (hρ.comp hFR), key hFR]
+    have h : Measurable fun a : Y => γ (Prod.mk a ⁻¹' (F ⁻¹' S)) :=
+      measurable_measure_prodMk_left (hF hS)
+    convert h using 1
+    exact funext fun a => Measure.map_apply (hF.comp measurable_prodMk_left) hS
+  rw [key (K := fun z => ρ (F (R z.1, z.2))) (hρ.comp hFR), key hFR]
   exact (lintegral_congr_ae (h1.mono fun ω hω => congrArg (· S) hω)).trans
     (h2.comp hg).lintegral_eq
 

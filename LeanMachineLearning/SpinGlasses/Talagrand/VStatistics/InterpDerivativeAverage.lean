@@ -228,9 +228,12 @@ theorem abs_integral_le_sqrt_interpAvg_of_forall_extSpin {R₁ R₂ : Type*} [Fi
   simp only [integral_interpEff_prod_eq_integral_integral hV.measurable] at hG hle₁ hle₂
   rw [interpAvg_eq_integral_fiber hV.measurable s q r t v g₁,
     interpAvg_eq_integral_fiber hV.measurable s q r t v g₂]
-  have hm₁ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₁
-  have hm₂ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₂
-  exact abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt hA hA'
+  have hm₁ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v
+    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) g₁
+  have hm₂ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v
+    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) g₂
+  exact abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt
+    (μ := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) hA hA'
     (.of_mem_Icc 0 _ hm₁.aemeasurable (ae_of_all _ fun z' => ⟨integral_nonneg fun _ =>
       integral_nonneg fun _ => integral_nonneg fun _ => h₁ _, hle₁ z'⟩))
     (.of_mem_Icc 0 _ hm₂.aemeasurable (ae_of_all _ fun z' => ⟨integral_nonneg fun _ =>
