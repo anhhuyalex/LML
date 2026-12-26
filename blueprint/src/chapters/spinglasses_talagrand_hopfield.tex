@@ -1411,7 +1411,7 @@ The book asserts a fourth-derivative bound $4$ and a remainder $\frac{\beta^4}6R
         ProbabilityTheory.integrable_inner_pow_stdGaussian,
         ProbabilityTheory.integral_inner_pow_stdGaussian,
         ProbabilityTheory.integral_map_inv_sqrt_smul_stdGaussian,
-        ProbabilityTheory.integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul,
+        ProbabilityTheory.integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul,
         ProbabilityTheory.integral_inner_pow_map_inv_sqrt_smul_stdGaussian,
         ProbabilityTheory.integrable_inner_pow_map_inv_sqrt_smul_stdGaussian,
         ProbabilityTheory.integral_norm_sq_map_inv_sqrt_smul_stdGaussian,
@@ -4449,7 +4449,7 @@ Lemma~\ref{lem:sg-tal:hop-envelope} with $x=(h,b)$ and $y=(\mu,t,q)$.
 \end{proof}
 
 \begin{lemma}[The solutions as a function of the field]\label{lem:sg-tal:hop-rs-free-energy-deriv}
-  \lean{SpinGlasses.tendsto_hopfieldRSFreeEnergy_sub_atTop, SpinGlasses.exists_const_hopfieldRS_field_curve, Real.root_le_root_of_field_le, Real.root_lt_root_of_field_lt, Real.tendsto_root_field}
+  \lean{SpinGlasses.tendsto_hopfieldRSFreeEnergy_sub_atTop, SpinGlasses.exists_const_hopfieldRS_field_curve, Real.le_of_tanh_root_of_le, Real.root_lt_root_of_field_lt, Real.tendsto_root_field}
   \leanok
   \uses{def:sg-tal:hop-rs-free-energy, lem:sg-tal:hop-rs-free-energy-curve, lem:sg-tal:hop-rs-contraction, thm:sg-tal:hop-rs-solution, lem:sg-tal:gaussian-tanh-averages}
 \talsource{Volume II, Lemma~10.8.3}

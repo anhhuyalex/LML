@@ -49,8 +49,7 @@ theorem strictAntiOn_deriv_tanh_mul_add_sub_self {β h : ℝ} (hβ : 0 < β) (hh
   have h0 : 0 ≤ Real.tanh (β * x + h) := by
     simpa using tanh_strictMono.monotone hx0
   have h2 : Real.tanh (β * x + h) ^ 2 < Real.tanh (β * y + h) ^ 2 := by nlinarith
-  change β * (1 - Real.tanh (β * y + h) ^ 2) - 1 < β * (1 - Real.tanh (β * x + h) ^ 2) - 1
-  nlinarith [mul_pos hβ (sub_pos.2 h2)]
+  exact sub_lt_sub_right (mul_lt_mul_of_pos_left (sub_lt_sub_left h2 1) hβ) 1
 
 /-- The residual `t ↦ tanh (β t + h) - t` is strictly concave on `[0, ∞)`. -/
 theorem strictConcaveOn_tanh_mul_add_sub_self {β h : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) :
@@ -116,7 +115,7 @@ theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hh : 0 ≤ h) (hm : 0 < m)
       (hasDerivAt_tanh_mul_add_sub_self β h t).continuousAt).continuousOn
     fun t _ => hasDerivAt_tanh_mul_add_sub_self β h t
   have hle : β * (1 - Real.tanh (β * c + h) ^ 2) - 1 ≤ 0 := by
-    rw [hcd, hroot, mul_zero, zero_add, sub_self, sub_zero]
+    rw [hcd, hroot, mul_zero, zero_add]
     exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
   have := strictAntiOn_deriv_tanh_mul_add_sub_self hβ hh (mem_Ici.2 hc.1.le)
     (mem_Ici.2 hm.le) hc.2
@@ -131,19 +130,6 @@ theorem one_lt_of_root_of_eq_zero (hm : 0 < m)
     (congrArg Real.artanh hroot.symm).trans (Real.artanh_tanh _)
   have hlt := Real.self_lt_artanh hm hm1
   exact (mul_lt_mul_iff_right₀ hm).1 (by linarith [hlt, hinv])
-
-/-- With `h = 0`, the positive root of `m = tanh (β m)` is unique via strict monotonicity of
-`x ↦ artanh x / x` on `(0, 1)`. Adapted from TauCeti's Curie--Weiss mean-field argument. -/
-theorem eq_of_tanh_mul_eq_self_of_pos {m m' : ℝ} (hm : 0 < m)
-    (hroot : Real.tanh (β * m) = m) (hm' : 0 < m')
-    (hroot' : Real.tanh (β * m') = m') : m' = m := by
-  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one (β * m)
-  have hm'1 : m' < 1 := hroot' ▸ Real.tanh_lt_one (β * m')
-  have hdiv : Real.artanh m / m = β := by
-    rw [div_eq_iff hm.ne', (congrArg Real.artanh hroot.symm).trans (Real.artanh_tanh _)]
-  have hdiv' : Real.artanh m' / m' = β := by
-    rw [div_eq_iff hm'.ne', (congrArg Real.artanh hroot'.symm).trans (Real.artanh_tanh _)]
-  exact Real.strictMonoOn_artanh_div.injOn ⟨hm', hm'1⟩ ⟨hm, hm1⟩ (hdiv'.trans hdiv.symm)
 
 /-- Existence of a positive root of `m = tanh (β m + h)` when `h > 0`, or `h = 0` and `β > 1`. -/
 theorem exists_pos_tanh_mul_add_eq_self (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) :
@@ -337,7 +323,7 @@ theorem exists_ne_zero_tanh_mul_artanh_iff {n a : ℝ} (hn : 0 ≤ n) (ha : |a| 
   rintro ⟨m, hm0, hm⟩
   rcases hm0.lt_or_gt with hneg | hpos
   · refine one_lt_mul_of_tanh_mul_artanh_eq hn ha (neg_pos.2 hneg) ?_
-    rw [neg_mul, artanh_neg_eq_neg_artanh, mul_neg, tanh_neg, hm]
+    simp [artanh_neg_eq_neg_artanh, hm]
   · exact one_lt_mul_of_tanh_mul_artanh_eq hn ha hpos hm
 
 /-- **The belief propagation critical temperature**: for `n > 1`, `1 < n tanh β` exactly when

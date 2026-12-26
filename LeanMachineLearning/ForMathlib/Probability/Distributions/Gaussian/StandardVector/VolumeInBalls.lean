@@ -49,22 +49,33 @@ theorem setLIntegral_exp_neg_mul_sq_norm {κ : ℝ} (hκ : 0 < κ) {B : Set E} (
   rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity (by positivity), withDensity_apply _ hB,
     ← lintegral_const_mul _ (by fun_prop)]
   refine lintegral_congr fun x => ?_
+  have h : π / κ * (2 * κ / (2 * π)) = 1 := by field_simp
   rw [← ENNReal.ofReal_mul (by positivity), ← mul_assoc,
-    ← Real.mul_rpow (by positivity) (by positivity),
-    show π / κ * (2 * κ / (2 * π)) = 1 by field_simp, Real.one_rpow, one_mul]
+    ← Real.mul_rpow (by positivity) (by positivity)]
+  simp only [h, Real.one_rpow, one_mul]
   congr 2
   ring
+
+private theorem setLIntegral_exp_neg_mul_sq_norm_eq_ofReal {κ : ℝ} (hκ : 0 < κ) {B : Set E}
+    (hB : MeasurableSet B) :
+    ∫⁻ x in B, ENNReal.ofReal (Real.exp (-κ * ‖x‖ ^ 2)) =
+      ENNReal.ofReal ((π / κ) ^ ((finrank ℝ E : ℝ) / 2) *
+        ((stdGaussian E).map fun x => (√(2 * κ))⁻¹ • x).real B) := by
+  rw [setLIntegral_exp_neg_mul_sq_norm hκ hB, ← ofReal_measureReal,
+    ← ENNReal.ofReal_mul (by positivity)]
 
 /-- The normalizations of Lebesgue measure and of the Gaussian measure on the exponential scale. -/
 theorem rpow_mul_exp_mul_add_log {κ : ℝ} (hκ : 0 < κ) (n p : ℝ) :
     (π / κ) ^ (n / 2) * Real.exp (n * (p + (1 + Real.log (2 * κ)) / 2)) =
       Real.exp (n * (p + Real.log (2 * π * Real.exp 1) / 2)) := by
-  rw [Real.rpow_def_of_pos (by positivity), ← Real.exp_add,
-    Real.log_div Real.pi_ne_zero hκ.ne', Real.log_mul two_ne_zero hκ.ne',
-    Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_mul two_ne_zero Real.pi_ne_zero,
-    Real.log_exp]
+  have h1 := Real.log_div Real.pi_ne_zero hκ.ne'
+  have h2 := Real.log_mul two_ne_zero hκ.ne'
+  have h3 : Real.log (2 * π * Real.exp 1) = Real.log 2 + Real.log π + 1 := by
+    rw [Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp,
+      Real.log_mul two_ne_zero Real.pi_ne_zero]
+  rw [Real.rpow_def_of_pos (by positivity), ← Real.exp_add]
   congr 1
-  ring
+  linear_combination n / 2 * (h1 + h2 - h3)
 
 /-- The dimension as a real number. -/
 local notation "dim" => (finrank ℝ E : ℝ)
@@ -87,8 +98,7 @@ theorem volume_real_inter_sq_norm_le_le_exp {κ p : ℝ} (hκ : 0 < κ) {C : Set
     measurableSet_le (by fun_prop) measurable_const
   have h1 := measure_le_le_exp_mul_lintegral_exp_neg (μ := volume.restrict C)
     (f := fun x : E => ‖x‖ ^ 2) (by fun_prop) hκ.le (r * dim)
-  rw [Measure.restrict_apply hm, inter_comm, setLIntegral_exp_neg_mul_sq_norm hκ hC,
-    ← ofReal_measureReal (μ := Measure.map _ _), ← ENNReal.ofReal_mul (by positivity),
+  rw [Measure.restrict_apply hm, inter_comm, setLIntegral_exp_neg_mul_sq_norm_eq_ofReal hκ hC,
     ← ENNReal.ofReal_mul (by positivity)] at h1
   have h2 := ENNReal.toReal_le_of_le_ofReal (by positivity) h1
   refine h2.trans ((mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h (by positivity))
@@ -114,9 +124,9 @@ theorem exists_exp_lt_volume_real_inter_sq_norm_le {κ κ' p e : ℝ} (hd : 0 < 
     (C := ENNReal.ofReal (Real.exp (dim * (p - e + c)))) fun r hr => by
       have h2 := hcon (r / dim) (by positivity)
       rw [div_mul_cancel₀ _ hd0.ne'] at h2
-      rw [Measure.restrict_apply (measurableSet_le (by fun_prop) measurable_const), inter_comm]
-      change _ * volume {x : E | x ∈ C ∧ ‖x‖ ^ 2 ≤ r} ≤ _
-      rw [← ofReal_measureReal (volume_inter_sq_norm_le_ne_top C r),
+      have h3 : {x : E | ‖x‖ ^ 2 ≤ r} ∩ C = {x | x ∈ C ∧ ‖x‖ ^ 2 ≤ r} := inter_comm _ _
+      rw [Measure.restrict_apply (measurableSet_le (by fun_prop) measurable_const), h3,
+        ← ofReal_measureReal (volume_inter_sq_norm_le_ne_top C r),
         ← ENNReal.ofReal_mul (Real.exp_pos _).le]
       refine ENNReal.ofReal_le_ofReal
         ((mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le).trans_eq ?_)
@@ -124,9 +134,9 @@ theorem exists_exp_lt_volume_real_inter_sq_norm_le {κ κ' p e : ℝ} (hd : 0 < 
       congr 1
       field_simp
       ring
-  rw [setLIntegral_exp_neg_mul_sq_norm hκ hC, ← ofReal_measureReal,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (div_pos hκ (sub_pos.2 hκκ)).le,
-    ENNReal.ofReal_le_ofReal_iff (mul_pos (div_pos hκ (sub_pos.2 hκκ)) (Real.exp_pos _)).le] at h1
+  have hκ' := div_pos hκ (sub_pos.2 hκκ)
+  rw [setLIntegral_exp_neg_mul_sq_norm_eq_ofReal hκ hC, ← ENNReal.ofReal_mul hκ'.le,
+    ENNReal.ofReal_le_ofReal_iff (mul_pos hκ' (Real.exp_pos _)).le] at h1
   refine lt_irrefl (Real.exp (dim * (p + c))) ?_
   calc Real.exp (dim * (p + c)) ≤ _ := (rpow_mul_exp_mul_add_log hκ dim p).symm.trans_le
         (mul_le_mul_of_nonneg_left h (by positivity))

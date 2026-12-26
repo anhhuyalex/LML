@@ -161,7 +161,7 @@ theorem integrable_and_neg_mul_le_integral_log_integral_exp {u : ℝ → ℝ} {L
   have h1 (z : ℝ) : -(D * (1 + |a| * |z| + |b|)) ≤
       Real.log (∫ ξ, Real.exp (u (a * z + b * ξ)) ∂gaussianReal 0 1) := by
     refine neg_mul_le_log_integral_exp_comp_add_mul hL hD fun ξ => le_trans ?_ (huD _)
-    rw [neg_mul, neg_mul, neg_le_neg_iff, ← abs_mul, ← abs_mul]
+    simp only [neg_mul, neg_le_neg_iff, ← abs_mul]
     exact mul_le_mul_of_nonneg_left (by linarith only [abs_add_le (a * z) (b * ξ)]) hD
   have h2 (z : ℝ) := log_integral_exp_nonpos (μ := gaussianReal 0 1)
     (f := fun ξ => u (a * z + b * ξ)) (ae_of_all _ fun ξ => hu0 _)

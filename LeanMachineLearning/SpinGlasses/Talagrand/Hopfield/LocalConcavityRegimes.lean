@@ -90,7 +90,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     rw [ha2, div_lt_one (by positivity)]
     linarith
   have hmm₂ : m₂ ≤ m := Real.le_of_tanh_root_of_le (β := 2) (β' := β) (h := 0) (h' := h)
-    hβ2 le_rfl hh hm₂ hm hroot₂ hroot
+    hβ2 le_rfl hh hm hroot₂ hroot
   have hbr : 100 * Real.sqrt (Real.log (2 / a)) * r ≤ m / 2 := by
     refine (mul_le_mul_of_nonneg_left hr (by positivity)).trans ?_
     rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
@@ -195,7 +195,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
           Real.exp (-((Fintype.card ι : ℝ) * (m ^ 2 / (12 * β₀)) ^ 2 / 204800)) +
         4 * Real.exp (-(Fintype.card ι * a ^ 2)) := by
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le le_rfl le_rfl hh hm₀ hm hroot₀ hroot
+  have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le le_rfl le_rfl hh hm hroot₀ hroot
   have hρ0 : 0 < m ^ 2 / (12 * β₀) := by positivity
   have hρ1 : m ^ 2 / (12 * β₀) ≤ 1 := by
     rw [div_le_one (by positivity)]

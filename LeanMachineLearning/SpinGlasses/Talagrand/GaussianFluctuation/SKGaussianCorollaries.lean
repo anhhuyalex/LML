@@ -208,8 +208,10 @@ theorem integrable_and_integral_pow_exp_dotProduct_ising_le {N : ℕ} {β β₀ 
       ∫ y, Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) ^ n
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ Real.exp ((n : ℝ) ^ 2 * β₀ ^ 2 / 2) := by
   simp only [pow_exp_dotProduct_ising]
+  have h := integral_exp_sum_ising_moment_le ((n : ℝ) * (ε * β)) m hm
+  rw [Fintype.card_fin] at h
   refine ⟨integrable_exp_const_mul_dotProduct_gaussianReal _ _,
-    (integral_exp_sum_ising_moment_le _ m hm).trans (Real.exp_le_exp.2 ?_)⟩
+    h.trans (Real.exp_le_exp.2 ?_)⟩
   rw [mul_pow, mul_pow, hε, one_mul]
   gcongr
 
