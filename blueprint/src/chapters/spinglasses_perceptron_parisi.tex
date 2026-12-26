@@ -448,6 +448,8 @@ by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
 \begin{definition}[The functionals]\label{def:pp:functionals}
   \lean{SpinGlasses.isingFieldFunctional,
         SpinGlasses.isingFieldFunctional_def,
+        SpinGlasses.stepPathConjugate,
+        SpinGlasses.stepPathConjugate_def,
         SpinGlasses.isingEntropy,
         SpinGlasses.perceptronParisiValue}
   \leanok
@@ -458,7 +460,8 @@ by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
 \item The \emph{pattern functional} is $V_f(q)=\mathcal V_{f,1}(q)$, for step paths $q$ with $q_k\le1$.
 \item The \emph{field functional} is $\ell(h)=\mathcal V_{\lambda,h_k}(h)$ with $\lambda(x)=\log\cosh x-h_k/2$, for step paths $h$.
 \item The \emph{Ising entropy} of a function $q:[0,1]\to\mathbb R$ is
-$S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, over all step paths $h$.
+$S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, over all step paths $h$. For any real functional $L$ of step paths, the same
+supremum with $L$ in place of $\ell$ is called the \emph{conjugate} of $L$.
 \item The \emph{variational value} is $\mathscr P_f(\alpha)=\inf_q\big(\alpha V_f(q)+S(q)\big)$, over all step paths $q$ with $q_k\le1$.
 \end{enumerate}
 \end{definition}
@@ -493,7 +496,10 @@ Theorem~\ref{thm:pp:step-values}(2). (4) By Theorem~\ref{thm:pp:step-values}(3),
 \end{proof}
 
 \begin{theorem}[The entropy]\label{thm:pp:entropy}
-  \lean{SpinGlasses.le_isingEntropy,
+  \lean{SpinGlasses.le_stepPathConjugate,
+        SpinGlasses.stepPathConjugate_congr_ae,
+        SpinGlasses.stepPathConjugate_mono,
+        SpinGlasses.le_isingEntropy,
         SpinGlasses.isingEntropy_congr_ae,
         SpinGlasses.isingEntropy_nonneg,
         SpinGlasses.IsStepPath.intervalIntegrable_mul,
@@ -1687,12 +1693,48 @@ terminal function and $A=(U_{i+1}')^2$.
 (3) This is (2) for the field functional.
 \end{proof}
 
+\begin{theorem}[Functionals with ordered coefficients, for arbitrary partitions]\label{thm:pp:partition-invariant-variation}
+  \lean{SpinGlasses.IsStepPathVariation,
+        SpinGlasses.IsStepPath.of_le_succ,
+        SpinGlasses.stepPathVariation,
+        SpinGlasses.stepPathVariation_def,
+        SpinGlasses.IsStepPathVariation.isStepPath,
+        SpinGlasses.IsStepPathVariation.stepPathVariation_of_mem_Ico,
+        SpinGlasses.IsStepPathVariation.stepPathVariation_eq_of_ae_eq,
+        SpinGlasses.IsStepPathVariation.le_sub_integral,
+        SpinGlasses.IsStepPathVariation.intervalIntegrable_mul,
+        SpinGlasses.IsStepPathVariation.concave,
+        SpinGlasses.IsStepPathVariation.stepPathConjugate_eq}
+  \leanok
+  \uses{thm:pp:ordered-variation, lem:pp:refinement, def:pp:functionals}
+\litsource{No source found for this form; for the field functional it is OpenAI 2026, Theorem~3.5, (3.12), and
+the entropy identity after its proof}
+Let $L$ be a functional of step paths. Suppose that for every partition it satisfies the hypotheses of
+Theorem~\ref{thm:pp:ordered-variation} with coefficients $\rho_p(h)$, which are nonnegative and nondecreasing in
+$p$. Suppose also that $L(h)$ and the coefficients on the intervals of the partition depend only on $h$ as a function
+almost everywhere, and not on the partition. Let $\rho_h$ be the step path with the value $\rho_{i+1}(h)$ on
+$[\zeta_i,\zeta_{i+1})$. For step paths $h,h'$ with any two partitions:
+\begin{enumerate}
+\item $L(h')\le L(h)-\frac12\int_0^1(h'(u)-h(u))\,\rho_h(u)\,du$.
+\item If $g$ is a step path with $g=(1-a)h+ah'$ on $[0,1)$ and $a\in[0,1]$, then $(1-a)L(h)+a\,L(h')\le L(g)$.
+\item The conjugate of $L$ at $\rho_h$ is $L(h)+\frac12\int_0^1h(u)\rho_h(u)\,du$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take a common refinement (Lemma~\ref{lem:pp:refinement}). None of the terms changes, and the integral is the sum
+in the supporting inequality of Theorem~\ref{thm:pp:ordered-variation}. (2) Use (1) at $g$ for the paths $h$ and $h'$,
+with the factors $1-a$ and $a$, and add. (3) By (1), $L(h')+\frac12\int h'\rho_h\le L(h)+\frac12\int h\rho_h$ for
+every $h'$, with equality for $h'=h$.
+\end{proof}
+
 \begin{theorem}[Concavity and entropy for arbitrary partitions]\label{thm:pp:overlap-entropy}
-  \lean{SpinGlasses.isingFieldFunctional_le_sub_integral,
+  \lean{SpinGlasses.isStepPathVariation_isingFieldFunctional,
+        SpinGlasses.isingFieldFunctional_le_sub_integral,
         SpinGlasses.isingFieldFunctional_concave,
         SpinGlasses.isingEntropy_fieldOverlapPath}
   \leanok
-  \uses{thm:pp:concavity, thm:pp:overlap-partition, lem:pp:refinement, def:pp:functionals}
+  \uses{thm:pp:supermodular, thm:pp:overlap-partition, thm:pp:field-functional, thm:pp:partition-invariant-variation, def:pp:functionals}
 \litsource{OpenAI 2026, Theorem~3.5, (3.12), and the entropy identity after its proof}
 \textbf{[Theorem~3.5, (3.12), and the entropy identity after it]} Let $h,h'$ be step paths, with any two partitions.
 \begin{enumerate}
@@ -1703,9 +1745,48 @@ terminal function and $A=(U_{i+1}')^2$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Take a common refinement. None of the terms changes, by Theorem~\ref{thm:pp:field-functional}(2) and Theorem~\ref{thm:pp:overlap-partition}(3), and the integral is the sum in
-Theorem~\ref{thm:pp:concavity}. (2) As in Step~4 of the proof of Theorem~\ref{thm:pp:concavity}, use (1) at $g$. (3) By (1), $\ell(h')+\frac12\int h'\rho_h\le\ell(h)+\frac12\int h\rho_h$ for
-every $h'$, with equality for $h'=h$.
+The coefficients of $\ell$ satisfy the hypotheses of Theorem~\ref{thm:pp:ordered-variation} for every partition, as in the
+proof of Theorem~\ref{thm:pp:supermodular}. By Theorem~\ref{thm:pp:field-functional}(2) and
+Theorem~\ref{thm:pp:overlap-partition}, $\ell$ and $\rho_h$ do not depend on the partition. So
+Theorem~\ref{thm:pp:partition-invariant-variation} applies.
+\end{proof}
+
+\begin{theorem}[A fixed magnetization, for arbitrary partitions]\label{thm:pp:magnetization-partitions}
+  \lean{SpinGlasses.fieldDerivSecondMomentWithField,
+        SpinGlasses.fieldDerivSecondMomentWithField_def,
+        SpinGlasses.isingFieldFunctionalWithField_eq_of_ae_eq,
+        SpinGlasses.magnetizationField_eq_of_ae_eq,
+        SpinGlasses.magnetizationFieldFunctional_eq_of_ae_eq,
+        SpinGlasses.isStepPathVariation_magnetizationFieldFunctional,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_zero,
+        SpinGlasses.magnetizationFieldFunctional_sub_le,
+        SpinGlasses.tendsto_magnetizationFieldFunctional_sub,
+        SpinGlasses.sq_deriv_parisiRecursion_log_cosh_le}
+  \leanok
+  \uses{thm:pp:magnetization-functional, thm:pp:magnetization-concavity, thm:pp:overlap-partition, thm:pp:partition-invariant-variation}
+\litsource{No source found for this form; for $m=0$ parts (1) and (2) are in OpenAI 2026, Lemma~3.1 and
+Theorem~3.5}
+Let $m\in(-1,1)$, and let $S^m$ be the conjugate of $G_m$, that is,
+$S^m(q)=\sup_h\big(G_m(h)+\frac12\int_0^1hq\big)$.
+\begin{enumerate}
+\item The numbers $\ell_e(h)$, $e_m(h)$ and $G_m(h)$ and the path $\rho_{h,m}$ with the values
+$\rho_{i+1}(h,e_m(h))$ depend only on $h$ as a function almost everywhere. So the three statements of
+Theorem~\ref{thm:pp:partition-invariant-variation} hold for $L=G_m$ and $\rho_h=\rho_{h,m}$, and $S^m$ is its conjugate.
+\item $S^0=S$.
+\item $G_m(h)-G_{m'}(h)\le|e_{m'}(h)|\,|m'-m|$ for $m,m'\in(-1,1)$. So if $m_n\to m$ in $(-1,1)$ and the paths $h_n$ are
+uniformly bounded, then $G_{m_n}(h_n)-G_m(h_n)\to0$.
+\item If $h_k\le C$, then $\big((U_0^h)'(e)\big)^2\le1-e^{-C}(1-\tanh^2e)$ for every $e$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $\ell_e$ use the terminal function $x\mapsto\log\cosh(x+e)-T/2$ in the proof of
+Theorem~\ref{thm:pp:field-functional}(2). So for two equal paths the functions $U_0^h$ differ by a constant and have the same
+slope, and $e_m$ is the same. The coefficients are equal by Theorem~\ref{thm:pp:overlap-partition}(2) for this terminal
+function. (2) $G_0=\ell$. (3) Insert the field $e_{m'}(h)$ in the infimum that defines $G_m(h)$. The fields are bounded by
+Theorem~\ref{thm:pp:magnetization-functional}. (4) By Jensen's inequality the square of the slope is at most the second
+moment of $\tanh$ at the last level. This is at most $1-e^{-h_k}(1-\tanh^2e)$, because Gaussian smoothing with the total
+variance $h_k$ multiplies the mean of $1-\tanh^2$ by at least $e^{-h_k}$ (\texttt{parisiDerivSecondMoment\_log\_cosh\_le} in Lean).
 \end{proof}
 
 \section{Monotone paths}\label{sec:pp:monotone-paths}
@@ -3433,26 +3514,29 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
 (1) The probability that two replicas have exactly $p$ common vertices is $\zeta_p-\zeta_{p-1}$. (2) After the change of density the marks on a path form a Markov chain. The step at the level $p$ is Gaussian, tilted by $\zeta_p$ times the function at the next level of the recursion. The law of the tree of the overlaps does not change. By Theorem~\ref{thm:pp:prefix-second-moment} the pair average at the overlap $p$ is the second moment of the conditional mean of $A$ given the first $p$ steps, and this conditional mean is the mean over the last $r-p$ levels of the recursion.
 \end{proof}
 
-\begin{theorem}[The overlap path of a cascade field is a spin average]\label{thm:pp:cascade-field-overlap}
+\begin{theorem}[The second moments of a cascade field are a spin average]\label{thm:pp:cascade-field-overlap}
   \lean{SpinGlasses.parisiRecursionMean_succ_of_eq_zero,
         SpinGlasses.parisiDerivSecondMoment_succ_of_eq_zero,
         SpinGlasses.parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment,
-        SpinGlasses.fieldDerivSecondMoment_cascade,
-        SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade,
+        SpinGlasses.fieldDerivSecondMomentWithField_cascade,
+        SpinGlasses.integral_stepPath_mul_stepPathVariation_cascade,
         SpinGlasses.integral_cascade_overlap_eq_integral_stepPath,
-        SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath}
+        SpinGlasses.integral_cascade_tilt_cosh_pair_eq,
+        SpinGlasses.integral_cascade_tilt_gaussian_mean_eq,
+        SpinGlasses.integral_cascade_tilt_cosh_mean_eq}
   \leanok
-  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path}
-\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18)}
-\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$ and tilt the weights by $\prod_i\cosh g_i(\alpha)$. For two different replicas and every function $D$,
+  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path, thm:pp:magnetization-functional}
+\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18), for $e=0$; no source found for $e\ne0$}
+\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$, let $e\in\mathbb R$, and tilt the weights by $\prod_i\cosh(e+g_i(\alpha))$. Let $\rho_{h}^e$ be the step path with the values $\rho_{i+1}(h,e)$ of Theorem~\ref{thm:pp:magnetization-functional}. For two different replicas and every function $D$,
 \[
- \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh g_i(\alpha)\tanh g_i(\beta)\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho_h(u)\,du .
+ \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh(e+g_i(\alpha))\tanh(e+g_i(\beta))\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho^e_h(u)\,du ,\qquad
+ \mathbb E\big\langle\tanh(e+g_i(\alpha))\big\rangle_{\text{tilted}}=(U_0^h)'(e).
 \]
-Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$.
+Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$. For $e=0$ the path $\rho_h^e$ is the overlap path $\rho_h$.
 \end{theorem}
 \begin{proof}
   \leanok
-Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$ and $A=f'=\tanh$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1).
+Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$, $A=f'=\tanh$ and $x_i=e$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h^e$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1). For one replica the same change of density gives the mean of $\tanh$ over all levels of the recursion, which is the derivative at the level $0$.
 \end{proof}
 
 \begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
@@ -3487,25 +3571,29 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
 (1) The identities, applied to test functions of the form $\psi\circ\theta$, are the identities for $\theta(R)$. (2) Put $S=(R+B)/(1+a(1))$. This array is positive semidefinite, and it is a function of $R$, so (1) applies. Let $\varphi$ be the function of Lemma~\ref{lem:pp:comonotone} for the identity and $a$ on $[0,\infty)$, and put $\kappa=1+a(1)$, $\theta_1(t)=\varphi(\kappa t)$ and $\theta_2(t)=\kappa t-\varphi(\kappa t)$.
 \end{proof}
 
-\begin{theorem}[The entropy of a conditional mean]\label{thm:pp:entropy-semicontinuity}
+\begin{theorem}[The conjugate at a conditional mean]\label{thm:pp:entropy-semicontinuity}
   \lean{MeasureTheory.setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq,
         SpinGlasses.IsStepPath.integral_mul_eq_sum_tail,
-        SpinGlasses.isingEntropy_le_of_forall_integral_le,
+        SpinGlasses.stepPathConjugate_le_of_forall_integral_le,
         SpinGlasses.exists_subseq_isMonotonePath_tendsto,
-        SpinGlasses.isingEntropy_le_of_tendsto_comp}
+        SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
+        SpinGlasses.stepPathConjugate_le_of_tendsto_comp}
   \leanok
   \uses{def:pp:functionals, def:pp:monotone-path}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare OpenAI 2026,
 proof of Proposition~7.2}
+Let $L$ and $L_n$ be functionals of step paths with $L_n(h)\to L(h)$ for every step path $h$, and let $S$ and $S_n$ be
+their conjugates. A useful case is $L_n=L=\ell$, where $S_n=S$ is the Ising entropy.
 \begin{enumerate}
 \item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
 \item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
-\item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S(\rho_n)\to L$, then $S(p)\le L$.
+\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$.
+\item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S_n(\rho_n)\to c$, then $S(p)\le c$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$. As a supremum of continuous functions $S$ is lower semicontinuous, so $S(\rho)\le L$.
+(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
@@ -3535,38 +3623,44 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.tendsto_integral_mul_of_isMonotonePath,
         SpinGlasses.exists_subseq_tendsto_conditionalMean,
         SpinGlasses.tendsto_integral_mul_of_conditionalMean,
-        SpinGlasses.isingEntropy_eq_of_tendsto_isingFieldFunctional,
+        SpinGlasses.stepPathConjugate_eq_of_tendsto,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto,
         SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
+        SpinGlasses.exists_continuousMap_integral_cosh_tilt_mean,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
         SpinGlasses.IsStepPath.comp,
         SpinGlasses.ae_tendsto_stepPath_comp,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin_dotProduct,
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin}
   \leanok
-  \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
-\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16)}
-\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
+  \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:magnetization-partitions, thm:pp:fresh-pattern}
+\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16), for $e=m=0$; no source found for $e\ne0$}
+\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $e\in\mathbb R$ be an external field on the new spin. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
 \begin{enumerate}
 \item the law of $(R,B)$ converges, and in the limit $R$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$;
 \item in the limit $B_{kl}=a(R_{kl})$ for $k\ne l$ and $B_{kk}=a(1)$, where $a$ is nondecreasing and $a(0)\ge0$;
-\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $\cosh g_n$,
+\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $\cosh(e+g_n)$,
 \[
- \mathbb E\big\langle D(R_{12})\tanh g_n(\sigma^1)\tanh g_n(\sigma^2)\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12}.
+ \mathbb E\big\langle D(R_{12})\tanh(e+g_n(\sigma^1))\tanh(e+g_n(\sigma^2))\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12};
 \]
+\item the mean of the new spin, $\mathbb E\,\langle\sinh(e+g_n)\rangle/\langle\cosh(e+g_n)\rangle$, converges to a number $m$.
 \end{enumerate}
-Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
+Then $\mathbb E\log\langle\cosh(e+g_n)\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
 \[
- S(p)=L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
+ S^m(p)=L-em+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big),
 \]
-In particular $S(p)$ is finite.
+where $S^m$ is the conjugate of $G_m$ (Theorem~\ref{thm:pp:magnetization-partitions}). Here $|m|<1$ is not a hypothesis; the proof shows it. In particular $S^m(p)$ is finite. For $e=0$
+the law of $g_n$ is symmetric, so (4) holds with $m=0$, and $S^0=S$ is the Ising entropy.
 
 The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit $L+\frac12(\int a(p)p-a(1))$. Conversely, $S(p)$ is a supremum over step paths, so $S(p)\ge\ell(h_m)+\frac12\int h_mp$ for every $m$. The fields $h_m$ are bounded and converge to $a(p)$ almost everywhere, so the right-hand side has the same limit.
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh(e+g_n)\rangle$, the averages in (3) and the mean in (4) are continuous functions $\Phi$, $\Psi_D$ and $\Psi$ of the law of $(R,B)$. So the limits exist, and at the limit law $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ and $\Psi=m$. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of the array $S$ by cascades with step paths $s_n$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_n=\theta_1(s_n)\to p$ and $h_n=\theta_2(s_n)\to a(p)$. At the cascade, $\Phi=\ell_e(h_n)+h_n(1)/2$ with $h_n(1)=a(1)$, and by Theorem~\ref{thm:pp:cascade-field-overlap} $\Psi_D=\int_0^1D(q_n)\rho^e_{h_n}$ and $\Psi=(U_0^{h_n})'(e)=:m_n$. Hence $\ell_e(h_n)\to L-a(1)/2$, $\int D(q_n)\rho^e_{h_n}\to\int D(p)p$ and $m_n\to m$. By Theorem~\ref{thm:pp:magnetization-partitions}(4), $|m|<1$.
+
+The field of $h_n$ with the magnetization $m_n$ is $e$. So $G_{m_n}(h_n)=\ell_e(h_n)-em_n\to c$ with $c=L-a(1)/2-em$, and $\rho^e_{h_n}$ is the path $\rho_{h_n}$ of the functional $G_{m_n}$. By Theorem~\ref{thm:pp:magnetization-partitions}(1), $S^{m_n}(\rho^e_{h_n})=G_{m_n}(h_n)+\frac12\int h_n\rho^e_{h_n}$. The limit of $\int D(q_n)\rho^e_{h_n}$ gives $\int h_n\rho^e_{h_n}\to\int a(p)p$: a subsequence of $\rho^e_{h_n}$ converges to a path whose conditional mean given $p$ is $p$. So $S^{m_n}(\rho^e_{h_n})\to c+\frac12\int a(p)p$. By Theorem~\ref{thm:pp:magnetization-partitions}(3), $G_{m_n}(h)\to G_m(h)$ for every step path $h$, and Theorem~\ref{thm:pp:entropy-semicontinuity}(4) gives $S^m(p)\le c+\frac12\int a(p)p$. Conversely, $S^m(p)\ge G_m(h_n)+\frac12\int h_np$ for every $n$. The paths $h_n$ are bounded and converge to $a(p)$ almost everywhere, and $G_m(h_n)-G_{m_n}(h_n)\to0$ by Theorem~\ref{thm:pp:magnetization-partitions}(3), so the right-hand side has the same limit.
 \end{proof}
 
 \section{The lower bound}\label{sec:pp:lower-bound}
@@ -3691,7 +3785,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
 \end{theorem}
 \begin{proof}
   \leanok
-The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds, so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds without external field ($e=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
 \end{proof}
 
 \begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
@@ -3785,7 +3879,7 @@ The limit theorem gives the value of the infimum over the paths $p$. This sectio
 so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-formula}. For a set $A$ of natural numbers let $\#_N(A)$ be the number of its elements below $N$. The set $A$ has \emph{density zero} if $\#_N(A)/N\to0$.
 
 \begin{theorem}[Lower semicontinuity and existence of a minimizer]\label{thm:pp:minimizer-exists}
-  \lean{SpinGlasses.isingEntropy_le_of_ae_tendsto,
+  \lean{SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
         SpinGlasses.tendsto_integral_abs_sub_of_ae_tendsto,
         SpinGlasses.IsPathContinuous,
         SpinGlasses.isPathContinuous_monotonePathRecursion,
@@ -4669,7 +4763,7 @@ The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) b
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The concentration of the overlap with the teacher is another. It is Theorem~\ref{thm:sg:observable-near-derivative} for the observable $NR$; this application is not written out in Lean yet.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher is the third. It is Theorem~\ref{thm:sg:observable-near-derivative} for the observable $NR$; this application is not written out in Lean yet. Still missing are the covariances of the new spin for patterns whose activation depends on the teacher, and the semicontinuity of the bound in the overlap $s$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 

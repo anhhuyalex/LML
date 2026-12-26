@@ -101,6 +101,20 @@ private lemma lintegral_exp_node_snoc_rpow {p : ℕ} (hp : p < r) (x : ℝ) (θ 
     ((parisiRecursion_path f ζ δ x hp θ).trans (logMeanExp_of_ne_zero (hζ0 p hp).ne' _ _)),
     ENNReal.rpow_inv_rpow (hζ0 p hp).ne']
 
+include hζ0 hf in
+/-- The law of a label with the density of the weights `exp X` is a tilted Gaussian measure. -/
+private lemma withDensity_exp_node_eq_tilted {p : ℕ} (hp : p < r) (x : ℝ) (θ : Fin p → ℝ) :
+    ((gaussianReal 0 1).withDensity fun t =>
+      (ENNReal.ofReal (Real.exp node(p + 1, x, (Fin.snoc θ t : Fin (p + 1) → ℝ))) /
+        ENNReal.ofReal (Real.exp node(p, x, θ))) ^ ζ p) =
+      (gaussianReal 0 1).tilted fun y => ζ p * parisiRecursion f (r - (p + 1))
+        (fun q => ζ (p + 1 + q)) (fun q => δ (p + 1 + q))
+          (x + ∑ i : Fin p, δ i * θ i + δ p * y) := by
+  rw [withDensity_ofReal_exp_div_rpow_eq_tilted (hζ0 p hp)
+    (integrable_exp_mul_node_snoc hf δ p x θ) (parisiRecursion_path f ζ δ x hp θ)]
+  simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
+    Fin.val_last, add_assoc]
+
 include hζ0 hζ1 hf
 
 /-- **The new marks for a Gaussian field with fixed root terms.** There is one measurable function
@@ -113,8 +127,10 @@ describe two replicas whose paths separate at the level `p`, are computed by the
 `f`. -/
 theorem exists_measurable_integral_densityWeight_gaussian :
     ∃ g' : ℝ → (Fin r → unitInterval) → ℝ, Measurable (uncurry g') ∧
-      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x (p : Fin (r + 1)),
-        prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x,
+        (∀ p : Fin (r + 1),
+          prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+        ∫ θ, A (g' x θ) ∂(Measure.pi fun _ : Fin r => volume) = parisiRecursionMean f A r ζ δ x) ∧
       ∀ {K ι : Type*} [Fintype K] [Fintype ι] (x : ι → ℝ)
         {H : (K → K → Fin (r + 1)) → (K → ι → ℝ) → ℝ}, (∀ Q, Measurable (H Q)) →
         ∀ {C : ℝ}, (∀ Q y, |H Q y| ≤ C) →
@@ -136,20 +152,18 @@ theorem exists_measurable_integral_densityWeight_gaussian :
     (fun p _ x θ => by simp [Y, Real.exp_pos]) (fun p _ x θ => ENNReal.ofReal_ne_top)
     fun p hp => lintegral_exp_node_snoc_rpow hζ0 hf δ hp
   obtain ⟨Θ, hΘ, hΘs, hΘ'⟩ := exists_measurable_pathMark_eq.{0, 0, 0, 0} hF'
-  refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ r x θ p, ?_, fun {A} hA {C} hC x p => ?_,
+  refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ r x θ p, ?_, fun {A} hA {C} hC x => ?_,
     fun {K ι} _ _ x H hH C hC => ?_⟩
-  · have h (p : Fin r) : Measurable fun q : ℝ × (Fin r → unitInterval) => Θ r q.1 q.2 p :=
-      (hΘ r).eval
-    simp only [uncurry_def]
-    fun_prop
-  · refine prefixSecondMoment_comp_chain_eq_parisiRecursionMean hf (F' := fun p => F' p x)
-      (Θ := fun p => Θ p x) (fun p => (hF' p).comp measurable_prodMk_left)
-      (fun p => (hΘ p).comp measurable_prodMk_left) (fun p θ t => hΘs p x θ t) x
-      (fun p hp θ => ?_) hA hC p
-    rw [← hτ p hp x θ, Measure.map_id', withDensity_ofReal_exp_div_rpow_eq_tilted (hζ0 p hp)
-      (integrable_exp_mul_node_snoc hf δ p x θ) (parisiRecursion_path f ζ δ x hp θ)]
-    simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
-      Fin.val_last, add_assoc]
+  · exact measurable_fst.add (Finset.measurable_fun_sum _ fun p _ => (hΘ r).eval.const_mul _)
+  · have hF'x (p : ℕ) := (hF' p).comp (measurable_prodMk_left (x := x))
+    have hΘx (p : ℕ) := (hΘ p).comp (measurable_prodMk_left (x := x))
+    have hτx := fun p hp θ => (hτ p hp x θ).symm.trans
+      (Measure.map_id'.trans (withDensity_exp_node_eq_tilted hζ0 hf δ hp x θ))
+    refine ⟨prefixSecondMoment_comp_chain_eq_parisiRecursionMean hf (F' := fun p => F' p x)
+      (Θ := fun p => Θ p x) hF'x hΘx (fun p θ t => hΘs p x θ t) x hτx hA hC, ?_⟩
+    simpa only [Nat.sub_self, parisiRecursion_zero] using
+      integral_comp_chain_eq_parisiRecursionMean hf (F' := fun p => F' p x) (Θ := fun p => Θ p x)
+        hF'x hΘx (fun p θ t => hΘs p x θ t) x hτx r le_rfl hA hC
   have key := (integral_cascade_densityWeight_pi r (P := cascadeLaw(ζ).prod labelLaw(fun _ =>
       Measure.pi fun _ : ι => gaussianReal 0 1)) hζ0 hζ1 (F := fun _ _ _ t => t)
     (F' := fun i p => F' p (x i)) (fun _ _ => measurable_snd)
@@ -185,8 +199,10 @@ replica average of `H ∏ k, exp (∑ i, f (g i (σ k)))` and of the power of th
 `g' (y i) (labels i)`. On the left side the mean over the cascade is taken last. -/
 theorem exists_measurable_integral_cascade_tilt_gaussian (hmono : StrictMonoOn ζ (Set.Iio r)) :
     ∃ g' : ℝ → (Fin r → unitInterval) → ℝ, Measurable (uncurry g') ∧
-      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x (p : Fin (r + 1)),
-        prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x,
+        (∀ p : Fin (r + 1),
+          prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+        ∫ θ, A (g' x θ) ∂(Measure.pi fun _ : Fin r => volume) = parisiRecursionMean f A r ζ δ x) ∧
       ∀ {K ι T : Type*} [Fintype K] [Fintype ι] [MeasurableSpace T] {Λ : Measure T}
         [IsProbabilityMeasure Λ] {y : T → ι → ℝ}, Measurable y →
         ∀ {H : (K → K → Fin (r + 1)) → (K → ι → ℝ) → ℝ}, (∀ Q, Measurable (H Q)) →
@@ -254,8 +270,10 @@ test of the overlaps and marks. -/
 theorem exists_measurable_integral_pi_cascade_tilt_gaussian
     (hmono : StrictMonoOn ζ (Set.Iio r)) :
     ∃ g' : ℝ → (Fin r → unitInterval) → ℝ, Measurable (uncurry g') ∧
-      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x (p : Fin (r + 1)),
-        prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+      (∀ {A : ℝ → ℝ}, Measurable A → ∀ {C : ℝ}, (∀ y, |A y| ≤ C) → ∀ x,
+        (∀ p : Fin (r + 1),
+          prefixSecondMoment volume r (fun θ => A (g' x θ)) p = moment(A, p, x)) ∧
+        ∫ θ, A (g' x θ) ∂(Measure.pi fun _ : Fin r => volume) = parisiRecursionMean f A r ζ δ x) ∧
       ∀ {K ι : Type*} [Fintype K] [Fintype ι] (x : ι → ℝ)
         {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
         [∀ u, IsProbabilityMeasure (G u)],
