@@ -87,8 +87,10 @@ theorem norm_apply_le_norm_mul_exp (hS : ∀ a b x, S (a + b) x = S a (S b x))
     rw [div_mul_eq_mul_div]
     gcongr
     refine (mul_le_mul_of_nonneg_right (h _) (exp_nonneg _)).trans_eq ?_
-    rw [map_nsmul, nsmul_eq_mul, mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
-  rwa [div_mul_eq_mul_div, div_le_one hx, ← le_div_iff₀ (exp_pos _), div_eq_mul_inv, ← exp_neg]
-    at hr
+    have hcancel : exp (-φ (2 ^ m • t)) * exp (((2 ^ m : ℕ) : ℝ) * φ t) = 1 := by
+      simp [← exp_add]
+    rw [mul_assoc, hcancel, mul_one]
+  rw [div_mul_eq_mul_div, div_le_one hx, ← le_div_iff₀ (exp_pos _)] at hr
+  simpa [div_eq_mul_inv, exp_neg] using hr
 
 end LinearMap

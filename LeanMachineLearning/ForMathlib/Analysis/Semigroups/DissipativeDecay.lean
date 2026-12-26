@@ -74,8 +74,9 @@ theorem norm_apply_le_exp_iff_isDissipative (T : StronglyContinuousSemigroup X) 
       IsDissipative (LinearPMap.subScalar T.generator (-α)) := by
   rw [← generator_expShift, ← norm_apply_le_one_iff_isDissipative]
   refine forall_congr' fun t => ?_
-  rw [expShift_apply, norm_smul, Real.norm_eq_abs, abs_exp, neg_mul, neg_neg, exp_neg,
-    ← one_div, le_div_iff₀' (exp_pos _)]
+  have hn : ‖T.expShift (-α) t‖ = exp (α * t) * ‖T t‖ := by simp [norm_smul]
+  rw [hn, neg_mul, exp_neg]
+  simpa using (le_inv_mul_iff₀ (exp_pos (α * t)) (a := ‖T t‖) (b := 1))
 
 end Banach
 
@@ -91,8 +92,9 @@ theorem norm_apply_le_exp_iff_inner_generator_le (T : StronglyContinuousSemigrou
       (hx : (x : X) ∈ T.generator.domain) :
       ⟪LinearPMap.subScalar T.generator (-α) x, (x : X)⟫ =
         ⟪T.generator ⟨x, hx⟩, (x : X)⟫ + α * ‖(x : X)‖ ^ 2 := by
-    rw [LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add, inner_add_left,
-      real_inner_smul_left, real_inner_self_eq_norm_sq]
+    have hv : LinearPMap.subScalar T.generator (-α) x = T.generator ⟨x, hx⟩ + α • (x : X) := by
+      rw [LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add]
+    rw [hv, inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
   have hdom := LinearPMap.subScalar_domain T.generator (-α)
   rw [norm_apply_le_exp_iff_isDissipative, isDissipative_iff_real_inner_nonpos]
   refine ⟨fun h x => ?_, fun h x => ?_⟩

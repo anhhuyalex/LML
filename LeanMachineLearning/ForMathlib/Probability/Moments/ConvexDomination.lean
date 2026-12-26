@@ -76,10 +76,12 @@ theorem lintegral_ofReal_sub_le_of_exponential_tail (hc₂ : 0 < c₂)
         rw [mul_assoc, ← Real.exp_add, ← mul_add]
         exact (measure_mono h).trans (htail u hu)
     _ = ENNReal.ofReal (c₁ * exp (-c₂ * s) / c₂) := by
+        have hval : ∫ u in Ioi 0, c₁ * exp (-c₂ * s) * exp (-c₂ * u) =
+            c₁ * exp (-c₂ * s) / c₂ := by
+          rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hc₂)]
+          simp [div_eq_mul_inv]
         rw [← ofReal_integral_eq_lintegral_ofReal hint
-          (ae_of_all _ fun u => mul_nonneg (mul_nonneg hc₁ (exp_nonneg _)) (exp_nonneg _)),
-          integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hc₂), mul_zero, exp_zero,
-          neg_div_neg_eq, mul_one_div]
+          (ae_of_all _ fun u => mul_nonneg (mul_nonneg hc₁ (exp_nonneg _)) (exp_nonneg _)), hval]
 
 /-- **A tail bound from stop-loss domination**: if `𝔼 (X - t)₊ ≤ 𝔼 (Y - t)₊` for all `t ≥ 0` and
 `ℙ(Y > u) ≤ c₁ e^{-c₂ u}` with `c₁ ≥ 1`, then `ℙ(X ≥ s) ≤ c₁ e^{1 - c₂ s}`. -/

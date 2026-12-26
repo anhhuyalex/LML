@@ -156,8 +156,8 @@ theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian [DecidableEq
   have h := hconv.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi
     (fun _ => gaussianReal 0 1) (fun _ => (memLp_id_gaussianReal 1).integrable le_rfl) hint
   have hone : √(π / 2) * √(2 / π) = 1 := by
-    rw [← sqrt_mul (by positivity), div_mul_div_comm, mul_comm π, div_self (by positivity),
-      sqrt_one]
+    have h1 : π / 2 * (2 / π) = 1 := by field_simp
+    rw [← sqrt_mul (by positivity), h1, sqrt_one]
   have hsig (σ : ι → Bool) : F (fun i => labelSign (σ i) * ∫ x, |x| ∂gaussianReal 0 1) =
       ⨆ t, ∑ i, labelSign (σ i) * a t i := by
     have hm : ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) := by
@@ -206,12 +206,19 @@ theorem integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian {Z : T
       sqrt_sq two_pos.le]
   simp only [id_eq, integral_const_mul] at h
   refine h.trans ?_
-  rw [← Finset.mul_sum, mul_left_comm, ← integral_finsetSum _ fun σ _ => hS σ,
-    ← integral_const_mul, ← hsqrt, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ two_pos.le
-  rw [← integral_const_mul]
-  refine integral_mono ((integrable_finsetSum _ fun σ _ => hS σ).const_mul _)
-    (hprod.integral_prod_left.const_mul _) fun z => ?_
-  exact inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian fun t i => hf t i (z i)
+  have hsum : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        2 * ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ =
+      2 * ∫ z, ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ := by
+    rw [integral_const_mul, integral_finsetSum _ fun σ _ => hS σ, ← Finset.mul_sum]
+    ring
+  calc _ = _ := hsum
+    _ ≤ 2 * ∫ z, √(π / 2) * ∫ g, (⨆ t, ∑ i, g i * f t i (z i)) ∂γ ∂Measure.pi μ :=
+        mul_le_mul_of_nonneg_left
+          (integral_mono ((integrable_finsetSum _ fun σ _ => hS σ).const_mul _)
+            (hprod.integral_prod_left.const_mul _) fun z =>
+              inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian fun t i => hf t i (z i))
+          two_pos.le
+    _ = _ := by rw [integral_const_mul, ← mul_assoc, hsqrt]
 
 end ProbabilityTheory

@@ -200,13 +200,17 @@ theorem integral_comp_iSup_sum_sub_integral_le [DecidableEq ι]
       (hΦc.map_integral_le hΦ.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
         ?_ (integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) hbd))
     exact integrable_comp_iSup_of_abs_le continuous_id (fun t => by have := hfm t; fun_prop) hbd
-  have h2 := Finset.sum_le_sum fun σ (_ : σ ∈ Finset.univ) =>
-    integral_comp_iSup_ghost_le μ hfm hf hΦc hΦm σ
-  rw [Finset.sum_const, Finset.sum_add_distrib, ← Finset.sum_div, ← Finset.sum_div,
-    sum_comp_not fun σ =>
-      ∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ,
-    add_halves, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul] at h2
-  push_cast at h2
+  set A : (ι → Bool) → ℝ :=
+    fun σ => ∫ z, Φ (2 * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ with hA
+  set D : ℝ := ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
+    ∂(Measure.pi μ).prod (Measure.pi μ) with hD
+  have h2 : ∑ _σ : ι → Bool, D ≤ ∑ σ : ι → Bool, (A σ / 2 + A (fun i => !σ i) / 2) :=
+    Finset.sum_le_sum fun σ _ => integral_comp_iSup_ghost_le μ hfm hf hΦc hΦm σ
+  have hsum : ∑ σ : ι → Bool, (A σ / 2 + A (fun i => !σ i) / 2) = ∑ σ, A σ := by
+    simp only [Finset.sum_add_distrib, ← Finset.sum_div]
+    rw [sum_comp_not A, add_halves]
+  have hconst : ∑ _σ : ι → Bool, D = 2 ^ Fintype.card ι * D := by simp
+  rw [hsum, hconst] at h2
   rw [← div_eq_inv_mul, le_div_iff₀' (by positivity)]
   exact (mul_le_mul_of_nonneg_left h1 (by positivity)).trans h2
 

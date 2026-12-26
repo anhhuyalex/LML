@@ -120,7 +120,16 @@ theorem multilinearExtension_comp_update (c : (ι → Bool) → E) (p : ι → R
     (mul_prod_erase univ (fun j => if q j then p j else 1 - p j) (mem_univ i)).symm
   rw [multilinearExtension_def, multilinearExtension_def, hsplit, hsplit]
   refine sum_congr rfl fun r _ => ?_
-  rw [hupd, hupd, hp, hp, prod_ite_update, prod_ite_update, hi, hi, hW true, ← add_smul]
+  set W := ∏ j ∈ univ.erase i, if e.symm (false, r) j then p j else 1 - p j with hWdef
+  have hl (a : Bool) :
+      (∏ j, if e.symm (a, r) j then p j else 1 - p j) • c (update (e.symm (a, r)) i b) =
+        ((if a then p i else 1 - p i) * W) • c (e.symm (b, r)) := by
+    rw [hupd, hp, hi, hW a]
+  have hr (a : Bool) (t : R) :
+      (∏ j, if e.symm (a, r) j then update p i t j else 1 - update p i t j) • c (e.symm (a, r)) =
+        ((if a then t else 1 - t) * W) • c (e.symm (a, r)) := by
+    rw [prod_ite_update, hi, hW a]
+  simp only [hl, hr, ← add_smul]
   cases b <;> simp [← add_mul]
 
 /-- A factor `q i` in front of a function that does not depend on the coordinate `i` comes out of
@@ -136,7 +145,10 @@ theorem multilinearExtension_ite_of_update_eq (d : (ι → Bool) → E) (i : ι)
   simp only [update_self, Bool.false_eq_true, ↓reduceIte, hd] at h0 h1
   have hz : multilinearExtension (fun _ : ι → Bool => (0 : E)) p = 0 := by
     simp [multilinearExtension_def]
-  rw [h, ← h0, ← h1, hz, smul_zero, zero_add]
+  replace h0 := h0.symm.trans hz
+  calc multilinearExtension (fun q => if q i then d q else 0) p
+      = (1 - p i) • (0 : E) + p i • multilinearExtension d p := by rw [h, h0, ← h1]
+    _ = p i • multilinearExtension d p := by simp
 
 end CommRing
 

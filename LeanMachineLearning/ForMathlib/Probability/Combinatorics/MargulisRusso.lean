@@ -115,8 +115,8 @@ private theorem setBernoulli_real_singleton_image [Countable ι] (p : I) (q : u 
     rw [card_univ, Fintype.card_coe] at h
     rw [ncard_sdiff' hsub u.finite_toSet, ncard_coe_finset, h1]
     omega
-  rw [setBernoulli_real_singleton p hsub u.finite_toSet, h1, h2, prod_ite, prod_const,
-    prod_const]
+  rw [setBernoulli_real_singleton p hsub u.finite_toSet, h1, h2]
+  simp only [prod_ite, prod_const]
 
 end Cube
 
@@ -147,9 +147,8 @@ theorem setBernoulli_real_eq_multilinearExtension [DecidableEq ι] (u : Finset �
   have hterm (q : u → Bool) : setBer((u : Set ι), p).real ({img q} ∩ S) =
       (∏ i, if q i then (p : ℝ) else 1 - p) • S.indicator 1 (img q) := by
     by_cases h : img q ∈ S
-    · rw [inter_eq_left.2 (singleton_subset_iff.2 h), indicator_of_mem h, Pi.one_apply,
-        smul_eq_mul, mul_one]
-      exact setBernoulli_real_singleton_image p q
+    · rw [inter_eq_left.2 (singleton_subset_iff.2 h), indicator_of_mem h]
+      simpa using setBernoulli_real_singleton_image p q
     · rw [singleton_inter_eq_empty.2 h, measureReal_empty, indicator_of_notMem h, smul_zero]
   have h : setBer((u : Set ι), p).real S =
       setBer((u : Set ι), p).real {s ∈ S | s ⊆ (u : Set ι)} :=
@@ -198,9 +197,12 @@ theorem hasDerivWithinAt_setBernoulli_real (u : Finset ι) (S : Set (Set ι)) (p
     funext q
     simp only [hc, image_val_update_false]
     rfl
-  rw [one_smul, setBernoulli_real_eq_multilinearExtension,
-    setBernoulli_real_eq_multilinearExtension, ← h1, ← h0, multilinearExtension_comp_update,
-    multilinearExtension_comp_update]
+  have hsec (T : Set (Set ι)) (b : Bool) (hT : (fun q => c (update q i b)) =
+        fun q : u → Bool => T.indicator 1 (Subtype.val '' {j | q j = true})) :
+      setBer((u : Set ι), p).real T =
+        multilinearExtension c (update (fun _ => (p : ℝ)) i (if b then 1 else 0)) := by
+    rw [setBernoulli_real_eq_multilinearExtension u T p, ← hT, multilinearExtension_comp_update]
+  rw [one_smul, hsec _ true h1, hsec _ false h0]
   rfl
 
 /-- **The Margulis–Russo formula** ([van Handel], Lemma 8.5): for an increasing family `S`, the
@@ -286,7 +288,8 @@ theorem setBernoulli_real_mul_one_sub_le_sum_pivotalSet (u : Finset ι) (S : Set
 private theorem setBernoulli_real_eq_zero {S : Set (Set ι)} (hS : IsUpperSet S) {u : Set ι}
     (hu : u ∉ S) (p : I) : setBer(u, p).real S = 0 := by
   have h : {s ∈ S | s ⊆ u} = ∅ := eq_empty_of_forall_notMem fun s hs => hu (hS hs.2 hs.1)
-  rw [measureReal_def, setBernoulli_apply_eq_apply_subsets, h, measure_empty, ENNReal.toReal_zero]
+  rw [measureReal_def, setBernoulli_apply_eq_apply_subsets, h]
+  simp
 
 /-- A nontrivial event has probability strictly between `0` and `1` for `p` in `(0, 1)`. -/
 private theorem setBernoulli_real_mem_Ioo {S : Set (Set ι)} {u : Finset ι}
@@ -294,9 +297,8 @@ private theorem setBernoulli_real_mem_Ioo {S : Set (Set ι)} {u : Finset ι}
     setBer((u : Set ι), p).real S ∈ Ioo (0 : ℝ) 1 := by
   constructor
   · refine lt_of_lt_of_le ?_ (measureReal_mono (singleton_subset_iff.2 hu))
-    rw [setBernoulli_real_singleton p subset_rfl u.finite_toSet, Set.sdiff_self, ncard_empty,
-      pow_zero, mul_one]
-    exact pow_pos hp.1 _
+    rw [setBernoulli_real_singleton p subset_rfl u.finite_toSet]
+    simpa using pow_pos hp.1 _
   · have h : (0 : ℝ) < setBer((u : Set ι), p).real Sᶜ := by
       refine lt_of_lt_of_le ?_ (measureReal_mono (singleton_subset_iff.2 (mem_compl h0)))
       rw [setBernoulli_real_singleton p (Set.empty_subset _) u.finite_toSet, ncard_empty, pow_zero,
@@ -429,10 +431,11 @@ theorem _root_.IsUpperSet.setBernoulli_real_odds_le {S : Set (Set ι)} (hS : IsU
   have hq1' : (0 : ℝ) < 1 - q := sub_pos.2 hq.2
   refine (Real.log_le_log_iff (mul_pos (mul_pos hPp.1 hb1) (mul_pos hq.1 hp1))
     (mul_pos (mul_pos hPq.1 ha1) (mul_pos hp.1 hq1'))).1 ?_
-  rw [Real.log_mul (mul_pos hPp.1 hb1).ne' (mul_pos hq.1 hp1).ne',
-    Real.log_mul (mul_pos hPq.1 ha1).ne' (mul_pos hp.1 hq1').ne',
-    Real.log_mul hPp.1.ne' hb1.ne', Real.log_mul hPq.1.ne' ha1.ne',
-    Real.log_mul hq.1.ne' hp1.ne', Real.log_mul hp.1.ne' hq1'.ne']
+  have hlog {x y z w : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) (hw : 0 < w) :
+      Real.log (x * y * (z * w)) = Real.log x + Real.log y + (Real.log z + Real.log w) := by
+    rw [Real.log_mul (mul_pos hx hy).ne' (mul_pos hz hw).ne', Real.log_mul hx.ne' hy.ne',
+      Real.log_mul hz.ne' hw.ne']
+  rw [hlog hPp.1 hb1 hq.1 hp1, hlog hPq.1 ha1 hp.1 hq1']
   linarith only [h]
 
 /-- **The Bollobás–Thomason bound** on the width of the critical window of an increasing event:

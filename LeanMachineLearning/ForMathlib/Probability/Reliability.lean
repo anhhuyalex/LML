@@ -77,7 +77,7 @@ theorem setBernoulli_real_image_coe_eq_reliability (W : Finset (Finset ι)) (p :
     sum_image coe_injective.injOn, reliability_def]
   refine sum_congr rfl fun s _ => ?_
   have h : (univ : Set ι) \ s = (sᶜ : Finset ι) := by rw [coe_compl, compl_eq_univ_sdiff]
-  rw [setBernoulli_real_singleton p (subset_univ _) finite_univ, h, ncard_coe_finset,
-    ncard_coe_finset, prod_const, prod_const]
+  rw [setBernoulli_real_singleton p (subset_univ _) finite_univ, h]
+  simp only [ncard_coe_finset, prod_const]
 
 end TauCeti.Reliability

@@ -100,8 +100,8 @@ private lemma lintegral_posPart_iSup_sum_sub_integral_le [Countable T] [Nonempty
   obtain ⟨hc, hm⟩ := convexOn_and_monotone_posPart_sq_sub K s
   refine ENNReal.ofReal_le_ofReal
     ((integral_comp_iSup_sum_sub_integral_le μ hfm hf hc hm).trans_eq ?_)
-  rw [integral_prod _ hYi, TauCeti.Probability.integral_uniformOn_univ, smul_eq_mul,
-    Fintype.card_fun, Fintype.card_bool, Nat.cast_pow, Nat.cast_ofNat]
+  have hcard : (Fintype.card (ι → Bool) : ℝ) = 2 ^ Fintype.card ι := by simp
+  rw [integral_prod _ hYi, TauCeti.Probability.integral_uniformOn_univ, smul_eq_mul, hcard]
 
 /-- **Symmetrization tail bound** ([van Handel], Corollary 7.7): if
 `ℙ(2 ⨆ t, ∑ i, σ i f t i (z i) ≥ K + u) ≤ c₁ e^{-c₂ u²}` for all `u > 0`, with `σ` uniform signs
