@@ -2745,6 +2745,102 @@ Here $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}
 =\frac\kappa d\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=\kappa n/d$.
 \end{proof}
 
+\section{Depth induces scale-averaging in linear Bayesian networks (Chapter 10)}
+
+Conditionally on the layers after the first, the outputs of a deep linear network are linear in the
+first layer $u$, say $f=A_\theta u$ on the training inputs and $\hat f=B_\theta u$ on further
+inputs, where $\theta$ collects the later layers. For the network of Chapter 10 with first layer
+$W_1$ and product $M$ of the later weights, $A_\theta=X\otimes M^\top$, so
+$A_\theta A_\theta^\top=G_{xx}\otimes L$ with $L=M^\top M$. The statements below hold for any
+measurable designs $A_\theta,B_\theta$ and any finite law $\nu$ of $\theta$. In particular the
+joint train--test Gram matrix is not assumed invertible, as it is in the thesis (below (10.12)).
+Write $W_\theta=(\beta^{-1}+A_\theta A_\theta^\top)^{-1}$ and
+\[
+  \mu_\theta=B_\theta A_\theta^\top W_\theta y,\qquad
+  \Sigma_\theta=B_\theta B_\theta^\top-B_\theta A_\theta^\top W_\theta A_\theta B_\theta^\top .
+\]
+
+\begin{theorem}[Posterior of a Gaussian linear model in dual form]
+\label{thm:zv:dualPosterior}
+\lean{ProbabilityTheory.smul_inv_one_add_mulVec_transpose_mulVec,
+ProbabilityTheory.posSemidef_mul_transpose_sub_dual,
+ProbabilityTheory.map_mulVec_tilted_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_mul_mulVec_tilted_stdGaussian_sq_residual,
+ProbabilityTheory.integral_exp_inner_mul_I_tilted_stdGaussian_sq_residual}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equations (10.14)--(10.15), at a fixed scale.}
+For a fixed design the posterior law of $\hat f$ is $\mathcal N(\mu_\theta,\Sigma_\theta)$, and
+\[
+  \mathbb E\,\hat f_a\hat f_b=\big(B B^\top+BA^\top(Wyy^\top W-W)AB^\top\big)_{ab}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+The posterior of $u$ has mean $\beta(1+\beta A^\top A)^{-1}A^\top y=A^\top Wy$ and covariance
+$(1+\beta A^\top A)^{-1}=1-A^\top WA$. Apply $B$.
+\end{proof}
+
+\begin{theorem}[The posterior predictive is a scale mixture, (10.16)--(10.19)]
+\label{thm:zv:scaleAverage}
+\lean{MeasureTheory.integral_tilted_prod,
+ProbabilityTheory.integrable_exp_neg_sq_residual_prod,
+ProbabilityTheory.integral_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_mul_mulVec_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_exp_inner_mul_I_tilted_prod_stdGaussian_sq_residual}
+\leanok
+\uses{thm:zv:dualPosterior, thm:zv:mixtureEvidence}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 10.3.2 and Section 10.4.}
+Let $\rho$ be $\nu$ reweighted by the evidence
+$\det(1+\beta A_\theta A_\theta^\top)^{-1/2}
+e^{-\frac\beta2y^\top(1+\beta A_\theta A_\theta^\top)^{-1}y}$. Under the posterior of $(\theta,u)$
+the marginal law of $\theta$ is $\rho$ and $u$ given $\theta$ is Gaussian. Hence
+\[
+  \mathbb E\,e^{i\langle j,\hat f\rangle}
+  =\mathbb E_\rho\, e^{i\langle\mu_\theta,j\rangle-\frac12j^\top\Sigma_\theta j},
+\]
+and, when $(B_\theta B_\theta^\top)_{aa}$ is $\nu$-integrable,
+$\mathbb E\hat f_a=\mathbb E_\rho\mu_{\theta,a}$ and
+$\mathbb E\hat f_a\hat f_b
+=\mathbb E_\rho(\Sigma_\theta+\mu_\theta\mu_\theta^\top)_{ab}$.
+Taking $B_\theta$ to be the first layer features gives the average kernel (10.37).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:dualPosterior, thm:zv:mixtureEvidence}
+Disintegrate the tilted product measure: the tilt of each fibre is the Gaussian posterior and the
+fibre normalizer is the evidence. The likelihood is at most $1$, so it is integrable.
+\end{proof}
+
+\begin{theorem}[A depth-three linear network has no moment generating function]
+\label{thm:zv:productNoMGF}
+\lean{ProbabilityTheory.not_integrable_exp_mul_mul_mul_gaussianReal}
+\leanok
+\litsource{Ours; it shows the gap in (10.9).}
+For independent standard Gaussians $w_1,w_2,w_3$ and every $t\neq0$,
+$\mathbb E\,e^{t\,w_1w_2w_3}=\infty$.
+\end{theorem}
+\begin{proof}
+\leanok
+Integrating over $w_1$ gives $\mathbb E e^{t^2w_2^2w_3^2/2}$. Given $w_2$ this is finite only if
+$|tw_2|<1$, which fails with positive probability.
+\end{proof}
+
+\begin{remark}[Error: the generating function (10.9) need not exist]
+\label{rem:zv:errorScaleMGF}
+The thesis defines $Z(\beta,J)=\mathbb E\,e^{\operatorname{tr}J^\top\hat F}$ and writes it as the
+scale average (10.17), (10.24). By Theorem~\ref{thm:zv:productNoMGF} this expectation is infinite
+for a depth-three, width-one network with no data, which is the case $p=0$. \emph{Severity:} the
+identity (10.17) holds in $[0,\infty]$, but for depth at least three the two sides are typically
+$+\infty$ for test directions not spanned by the training inputs, so $Z$ is not a generating
+function there and cannot be differentiated at $J=0$. The formulas for the mean and covariance,
+(10.18), (10.19), (10.25) and (10.26), are correct, since all polynomial moments are finite.
+\emph{Fix:} use the characteristic function, as in Theorem~\ref{thm:zv:scaleAverage}, which always
+exists; or restrict $J$ to directions on which $\Sigma_L$ stays bounded in $L$.
+\end{remark}
+
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
 
 Conditionally on the layers after the first, the end-to-end weight of a deep linear network with

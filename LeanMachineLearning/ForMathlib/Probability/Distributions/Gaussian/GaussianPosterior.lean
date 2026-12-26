@@ -5,6 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MultivariateGaussianTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -20,6 +22,10 @@ A standard Gaussian prior on `u` and observations `y = A u + noise`, the noise h
 
 ## Main results
 
+* `ProbabilityTheory.map_mulVec_tilted_stdGaussian_sq_residual`: the predictive law of further
+  linear outputs, in the dual form indexed by the observations.
+* `ProbabilityTheory.integral_mulVec_mul_mulVec_tilted_stdGaussian_sq_residual`: their posterior
+  second moments.
 * `ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian`: the posterior.
 * `ProbabilityTheory.integral_sq_mulVec_sub_multivariateGaussian`: the posterior variance of a
   linear image, `E |M (u - m)|² = tr (M Σ Mᵀ)`.
@@ -108,6 +114,138 @@ theorem tilted_stdGaussian_sq_residual_eq_multivariateGaussian (A : Matrix κ ι
       (h.trans (tilted_of_not_integrable hni))
   have := isProbabilityMeasure_tilted hfint
   rw [hsum, ← tilted_tilted hfint, tilted_const]
+
+/-! ### The posterior in the dual form
+
+With `W = (β⁻¹ + A Aᵀ)⁻¹`, indexed by the observations, the posterior mean is `Aᵀ W y` and the
+posterior covariance is `1 - Aᵀ W A`. -/
+
+/-- **The posterior mean in the dual form**: `β (1 + β Aᵀ A)⁻¹ Aᵀ y = Aᵀ (β⁻¹ + A Aᵀ)⁻¹ y`. -/
+theorem smul_inv_one_add_mulVec_transpose_mulVec [DecidableEq κ] (A : Matrix κ ι ℝ) (y : κ → ℝ)
+    {β : ℝ} (hβ : 0 < β) :
+    β • ((1 + β • (Aᵀ * A))⁻¹ *ᵥ (Aᵀ *ᵥ y)) = Aᵀ *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y) := by
+  set N := β⁻¹ • 1 + A * Aᵀ with hN
+  have hpd : N.PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
+    (by simpa using posSemidef_self_mul_conjTranspose A)
+  have hN' : IsUnit N.det := N.isUnit_iff_isUnit_det.1 hpd.isUnit
+  have h : (1 + β • (Aᵀ * A))⁻¹ * Aᵀ = β⁻¹ • (Aᵀ * N⁻¹) := by
+    rw [inv_one_add_smul_transpose_mul_self A hβ, ← hN, Matrix.sub_mul, Matrix.one_mul]
+    have : Aᵀ * N⁻¹ * A * Aᵀ = Aᵀ - β⁻¹ • (Aᵀ * N⁻¹) := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc N⁻¹]
+      have e : N⁻¹ * A * Aᵀ = 1 - β⁻¹ • N⁻¹ := by
+        rw [Matrix.mul_assoc]
+        have h1 : N⁻¹ * (β⁻¹ • 1 + A * Aᵀ) = 1 := nonsing_inv_mul _ hN'
+        rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] at h1
+        exact eq_sub_of_add_eq' h1
+      rw [e, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul]
+    rw [this, sub_sub_cancel]
+  rw [mulVec_mulVec, h, smul_mulVec]
+  rw [smul_inv_smul₀ hβ.ne', mulVec_mulVec]
+
+omit [DecidableEq ι] in
+/-- The predictive covariance `B Bᵀ - (B Aᵀ) (β⁻¹ + A Aᵀ)⁻¹ (A Bᵀ)` is positive semidefinite. -/
+theorem posSemidef_mul_transpose_sub_dual [DecidableEq κ] {α : Type*} [Finite α]
+    (A : Matrix κ ι ℝ) (B : Matrix α ι ℝ) {β : ℝ} (hβ : 0 < β) :
+    (B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)).PosSemidef := by
+  classical
+  have := Fintype.ofFinite α
+  have hpd : (1 + β • (Aᵀ * A)).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
+    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)
+  have e : B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ) =
+      B * (1 + β • (Aᵀ * A))⁻¹ * Bᵀ := by
+    rw [inv_one_add_smul_transpose_mul_self A hβ, Matrix.mul_sub, Matrix.sub_mul,
+      Matrix.mul_one]
+    simp only [Matrix.mul_assoc]
+  rw [e]
+  simpa using hpd.inv.posSemidef.mul_mul_conjTranspose_same B
+
+omit [DecidableEq ι] in
+/-- **The predictive law of a Gaussian linear model.** Under the posterior, the outputs `B u` on
+further inputs are Gaussian with mean `B Aᵀ W y` and covariance `B Bᵀ - (B Aᵀ) W (A Bᵀ)`. No
+condition on the joint design is needed. -/
+theorem map_mulVec_tilted_stdGaussian_sq_residual [DecidableEq κ] {α : Type*} [Fintype α]
+    [DecidableEq α] (A : Matrix κ ι ℝ) (B : Matrix α ι ℝ) (y : κ → ℝ) {β : ℝ} (hβ : 0 < β) :
+    ((stdGaussian (EuclideanSpace ℝ ι)).tilted fun u =>
+        -(β / 2) * ((y - A *ᵥ u.ofLp) ⬝ᵥ (y - A *ᵥ u.ofLp))).map
+          (fun u => WithLp.toLp 2 (B *ᵥ u.ofLp)) =
+      multivariateGaussian (WithLp.toLp 2 ((B * Aᵀ) *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y)))
+        (B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)) := by
+  classical
+  have hpd : (1 + β • (Aᵀ * A)).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
+    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)
+  rw [tilted_stdGaussian_sq_residual_eq_multivariateGaussian A y hβ.le,
+    map_mulVec_multivariateGaussian _ _ hpd.inv.posSemidef,
+    smul_inv_one_add_mulVec_transpose_mulVec A y hβ]
+  rw [WithLp.ofLp_toLp, mulVec_mulVec _ B Aᵀ, inv_one_add_smul_transpose_mul_self A hβ]
+  congr 1
+  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one]
+  simp only [Matrix.mul_assoc]
+
+omit [DecidableEq ι] in
+/-- **The posterior second moments of the outputs**:
+`E (B u)ₐ (B u)_b = (B Bᵀ + (B Aᵀ) (W y yᵀ W - W) (A Bᵀ))ₐ_b`. -/
+theorem integral_mulVec_mul_mulVec_tilted_stdGaussian_sq_residual [DecidableEq κ] {α : Type*}
+    [Finite α] (A : Matrix κ ι ℝ) (B : Matrix α ι ℝ) (y : κ → ℝ) {β : ℝ}
+    (hβ : 0 < β) (a b : α) :
+    ∫ u, (B *ᵥ u.ofLp) a * (B *ᵥ u.ofLp) b
+        ∂((stdGaussian (EuclideanSpace ℝ ι)).tilted fun u =>
+          -(β / 2) * ((y - A *ᵥ u.ofLp) ⬝ᵥ (y - A *ᵥ u.ofLp))) =
+      (B * Bᵀ + B * Aᵀ *
+        (vecMulVec ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y) ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y) -
+          (β⁻¹ • 1 + A * Aᵀ)⁻¹) * (A * Bᵀ) : Matrix α α ℝ) a b := by
+  classical
+  have := Fintype.ofFinite α
+  set W := (β⁻¹ • 1 + A * Aᵀ)⁻¹ with hW
+  set m := (B * Aᵀ) *ᵥ (W *ᵥ y) with hm
+  set C := B * Bᵀ - B * Aᵀ * W * (A * Bᵀ) with hC
+  have hmap := map_mulVec_tilted_stdGaussian_sq_residual A B y hβ
+  rw [← hW, ← hm, ← hC] at hmap
+  have hCpsd : C.PosSemidef := posSemidef_mul_transpose_sub_dual A B hβ
+  have hWT : Wᵀ = W := by
+    rw [hW, transpose_nonsing_inv, transpose_add, transpose_smul]
+    rw [transpose_one, transpose_mul, transpose_transpose]
+  have hmT : vecMulVec m m = B * Aᵀ * vecMulVec (W *ᵥ y) (W *ᵥ y) * (A * Bᵀ) := by
+    rw [mul_vecMulVec, vecMulVec_mul, ← hm, ← mulVec_transpose]
+    rw [transpose_mul, transpose_transpose, ← hm]
+  have key : ∫ v, v a * v b ∂multivariateGaussian (WithLp.toLp 2 m) C = C a b + m a * m b := by
+    have hL (i : α) : MemLp (fun v : EuclideanSpace ℝ α => v i) 2
+        (multivariateGaussian (WithLp.toLp 2 m) C) :=
+      (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp'
+        (IsGaussian.memLp_two_id (μ := multivariateGaussian (WithLp.toLp 2 m) C))
+    have hmean (i : α) : ∫ v, v i ∂multivariateGaussian (WithLp.toLp 2 m) C = m i := by
+      have h := (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_id_comm
+        (IsGaussian.integrable_id (μ := multivariateGaussian (WithLp.toLp 2 m) C))
+      rw [integral_id_multivariateGaussian] at h
+      simp
+    have h := covariance_eq_sub (hL a) (hL b)
+    rw [covariance_eval_multivariateGaussian hCpsd, hmean, hmean] at h
+    simp only [Pi.mul_apply] at h
+    linarith
+  calc _ = ∫ v, v a * v b ∂multivariateGaussian (WithLp.toLp 2 m) C := by
+        rw [← hmap, integral_map (by fun_prop) (by fun_prop)]
+    _ = _ := by
+        rw [key, Matrix.mul_sub, Matrix.sub_mul, ← hmT]
+        simp only [hC, Matrix.add_apply, Matrix.sub_apply, vecMulVec_apply]
+        ring
+
+omit [DecidableEq ι] in
+/-- **The predictive characteristic function** of a Gaussian linear model. -/
+theorem integral_exp_inner_mul_I_tilted_stdGaussian_sq_residual [DecidableEq κ] {α : Type*}
+    [Fintype α] (A : Matrix κ ι ℝ) (B : Matrix α ι ℝ) (y : κ → ℝ) {β : ℝ} (hβ : 0 < β)
+    (j : EuclideanSpace ℝ α) :
+    ∫ u, Complex.exp (⟪WithLp.toLp 2 (B *ᵥ u.ofLp), j⟫_ℝ * Complex.I)
+        ∂((stdGaussian (EuclideanSpace ℝ ι)).tilted fun u =>
+          -(β / 2) * ((y - A *ᵥ u.ofLp) ⬝ᵥ (y - A *ᵥ u.ofLp))) =
+      Complex.exp
+        (⟪WithLp.toLp 2 ((B * Aᵀ) *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y)), j⟫_ℝ * Complex.I -
+          j.ofLp ⬝ᵥ (B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)) *ᵥ j.ofLp / 2) := by
+  classical
+  have h := charFun_multivariateGaussian
+    (μ := WithLp.toLp 2 ((B * Aᵀ) *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y)))
+    (posSemidef_mul_transpose_sub_dual A B hβ) j
+  rw [← map_mulVec_tilted_stdGaussian_sq_residual A B y hβ, charFun_apply,
+    integral_map (by fun_prop) (by fun_prop), real_inner_comm _ j] at h
+  exact h
 
 /-- **The variance of a linear image of a Gaussian vector**: `E |M (u - m)|² = tr (M Σ Mᵀ)`. -/
 theorem integral_sq_mulVec_sub_multivariateGaussian {α : Type*} [Fintype α] (M : Matrix α ι ℝ)

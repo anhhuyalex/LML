@@ -49,6 +49,40 @@ theorem tilted_prod_comp_fst {α β : Type*} [MeasurableSpace α] [MeasurableSpa
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
   {μ : Measure A} {ν : Measure B} [SFinite μ] [SFinite ν] [NeZero ν]
 
+/-- **Disintegration of a tilted product measure.** Integrate over the second variable against the
+tilt of its fibre, then over the first against its marginal, tilted by the logarithm of the fibre
+partition function. -/
+theorem integral_tilted_prod {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {E : A × B → ℝ} {f : A × B → F}
+    (hi : Integrable (fun x => Real.exp (E x)) (μ.prod ν))
+    (hfi : Integrable (fun x => Real.exp (E x) • f x) (μ.prod ν)) :
+    (∫ x, f x ∂((μ.prod ν).tilted E)) =
+      ∫ a, ∫ b, f (a, b) ∂(ν.tilted fun b => E (a, b))
+        ∂(μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  have he : (fun a => Real.exp (Real.log (∫ b, Real.exp (E (a, b)) ∂ν))) =ᵐ[μ]
+      (fun a => ∫ b, Real.exp (E (a, b)) ∂ν) := by
+    filter_upwards [hi.prod_right_ae] with a ha
+    exact Real.exp_log (integral_exp_pos ha)
+  have hZ : ∫ a, Real.exp (Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) ∂μ =
+      ∫ x, Real.exp (E x) ∂(μ.prod ν) := by
+    rw [integral_congr_ae he, integral_prod _ hi]
+  have hsm : ∀ (c : ℝ) (x : A × B), (Real.exp (E x) / c) • f x =
+      c⁻¹ • (Real.exp (E x) • f x) := fun c x => by rw [smul_smul, div_eq_inv_mul]
+  rw [integral_tilted, integral_tilted, hZ]
+  simp only [hsm]
+  rw [integral_smul, integral_prod _ hfi, ← integral_smul]
+  refine integral_congr_ae ?_
+  filter_upwards [he, hi.prod_right_ae] with a ha hfib
+  have hpos := integral_exp_pos hfib
+  simp only [ha]
+  rw [integral_tilted]
+  simp only [div_eq_inv_mul _ (∫ b, Real.exp (E (a, b)) ∂ν), ← smul_smul]
+  rw [integral_smul, smul_smul]
+  rw [div_mul_eq_mul_div, mul_inv_cancel₀ hpos.ne', one_div]
+
 /-- A vector-valued first-coordinate observable under a tilted product measure has the same
 integral under the first base measure tilted by the logarithm of the fiber partition function. -/
 theorem integral_tilted_prod_fst_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -60,23 +94,11 @@ theorem integral_tilted_prod_fst_smul {F : Type*} [NormedAddCommGroup F] [Normed
   by_cases hF : CompleteSpace F
   swap
   · simp [integral_of_not_completeSpace hF]
-  have he : (fun a => Real.exp (Real.log (∫ b, Real.exp (E (a, b)) ∂ν))) =ᵐ[μ]
-      (fun a => ∫ b, Real.exp (E (a, b)) ∂ν) := by
-    filter_upwards [hi.prod_right_ae] with a ha
-    exact Real.exp_log (integral_exp_pos ha)
-  have hZ : ∫ a, Real.exp (Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) ∂μ =
-      ∫ x, Real.exp (E x) ∂(μ.prod ν) := by
-    rw [integral_congr_ae he, integral_prod _ hi]
-  have hsm : ∀ (c : ℝ) (x : A × B), (Real.exp (E x) / c) • f x.1 =
-      c⁻¹ • (Real.exp (E x) • f x.1) := fun c x => by rw [smul_smul, div_eq_inv_mul]
-  rw [integral_tilted, integral_tilted, hZ]
-  simp only [hsm]
-  rw [integral_smul, integral_prod _ hfi]
-  simp only [integral_smul_const]
-  rw [← integral_smul]
-  refine integral_congr_ae (he.mono fun a ha => ?_)
-  simp only [ha]
-  rw [smul_smul, div_eq_inv_mul]
+  rw [integral_tilted_prod (f := fun x : A × B => f x.1) hi hfi]
+  refine integral_congr_ae ((tilted_absolutelyContinuous _ _).ae_le ?_)
+  filter_upwards [hi.prod_right_ae] with a ha
+  have := isProbabilityMeasure_tilted ha
+  rw [integral_const, probReal_univ, one_smul]
 
 /-- A first-coordinate observable under a tilted product measure has the same integral under
 the first base measure tilted by the logarithm of the fiber partition function. -/

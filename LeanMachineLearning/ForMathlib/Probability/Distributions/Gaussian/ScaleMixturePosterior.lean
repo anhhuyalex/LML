@@ -142,31 +142,22 @@ private lemma sqrt_smul_posteriorMean (A : Matrix κ ι ℝ) (y : κ → ℝ) {�
     (hs : 0 < s) :
     √s • (β • ((1 + β • ((√s • A)ᵀ * (√s • A)))⁻¹ *ᵥ ((√s • A)ᵀ *ᵥ y))) =
       Aᵀ *ᵥ ((A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ *ᵥ y) := by
-  have hβs : 0 < β * s := mul_pos hβ hs
-  have hsq : β • ((√s • A)ᵀ * (√s • A)) = (β * s) • (Aᵀ * A) := by
+  have hsq : √s * √s = s := mul_self_sqrt hs.le
+  have hpd : (A * Aᵀ + (β * s)⁻¹ • 1).PosDef := (PosDef.posSemidef_add
+    (by simpa using posSemidef_self_mul_conjTranspose A)
+    (PosDef.one.smul (inv_pos.2 (mul_pos hβ hs))))
+  have hgram : β⁻¹ • 1 + (√s • A) * (√s • A)ᵀ = s • (A * Aᵀ + (β * s)⁻¹ • 1) := by
     rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    rw [smul_smul, mul_assoc, mul_self_sqrt hs.le]
-  have hpush : (β * s) • ((1 + (β * s) • (Aᵀ * A))⁻¹ * Aᵀ) =
-      Aᵀ * (A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ := by
-    have hpsd := posSemidef_conjTranspose_mul_self A
-    have hPu : IsUnit (1 + (β * s) • (Aᵀ * A)).det := (PosDef.one.add_posSemidef
-      (PosSemidef.smul (by simpa using hpsd) hβs.le)).det_pos.ne'.isUnit
-    have hQu : IsUnit (A * Aᵀ - (-(β * s)⁻¹) • 1).det := by
-      rw [neg_smul, sub_neg_eq_add, add_comm]
-      exact ((PosDef.one.smul (inv_pos.2 hβs)).add_posSemidef
-        (by simpa using posSemidef_self_mul_conjTranspose A)).det_pos.ne'.isUnit
-    have e : (Aᵀ * A - (-(β * s)⁻¹) • 1)⁻¹ = (β * s) • (1 + (β * s) • (Aᵀ * A))⁻¹ := by
-      refine inv_eq_right_inv ?_
-      rw [neg_smul, sub_neg_eq_add, Matrix.mul_smul]
-      rw [← Matrix.smul_mul, smul_add, smul_smul]
-      rw [mul_inv_cancel₀ hβs.ne', one_smul, add_comm]
-      exact mul_nonsing_inv _ hPu
-    rw [← Matrix.smul_mul, ← e, inv_mul_sub_smul_one_mul (neg_ne_zero.2 (inv_ne_zero hβs.ne')) hQu]
-    rw [neg_smul, sub_neg_eq_add]
-  rw [hsq, transpose_smul, smul_mulVec, mulVec_smul]
-  rw [smul_comm β, smul_smul, mul_self_sqrt hs.le, smul_comm s]
-  rw [smul_smul, mulVec_mulVec, mulVec_mulVec, ← hpush]
-  rw [smul_mulVec]
+    rw [hsq, smul_add, smul_smul]
+    rw [add_comm, _root_.mul_inv_rev, mul_inv_cancel_left₀ hs.ne']
+  have hinv : (s • (A * Aᵀ + (β * s)⁻¹ • 1))⁻¹ = s⁻¹ • (A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ := by
+    refine inv_eq_right_inv ?_
+    rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    rw [mul_inv_cancel₀ hs.ne', one_smul]
+    exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hpd.isUnit)
+  rw [smul_inv_one_add_mulVec_transpose_mulVec _ _ hβ, hgram, hinv, transpose_smul]
+  rw [smul_mulVec, smul_mulVec, mulVec_smul, smul_smul]
+  rw [smul_smul, hsq, mul_inv_cancel₀ hs.ne', one_smul]
 
 /-- `x ^ (p / 2) * exp (-c x)` is bounded on the positive half line. -/
 private lemma exists_sqrt_pow_mul_exp_neg_le (p : ℕ) {c : ℝ} (hc : 0 < c) :
@@ -672,7 +663,8 @@ private lemma evidence_eq_exp_mul_mixtureWeight (A : Matrix κ ι ℝ) (y : κ �
       ← mulVec_mulVec, smul_eq_mul] at h
     rw [dotProduct_mulVec y A, ← mulVec_transpose, hco, mulVec_smul] at h
     rw [dotProduct_smul, hN,
-      Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2         fun i => (mul_pos hβ (hpos i)).ne',
+      Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2
+        fun i => (mul_pos hβ (hpos i)).ne',
       Matrix.dotProduct_mul_diagonal_mul_transpose_mulVec] at h
     rw [← hz, smul_eq_mul, ← mul_assoc (√s), mul_self_sqrt hs.le] at h
     rw [← mul_assoc β] at h

@@ -1265,3 +1265,15 @@ To do (generalize):
   second use.
 * `tendsto_integral_mul_div_integral` (now in `IntegralRatio.lean`) could be derived from Tau Ceti's
   `tendsto_integral_smul_of_tendsto_ae`; a candidate to upstream there.
+
+## Chapter 10: scale-averaging (10.13)-(10.19), (10.37) (done)
+
+Done: `Gaussian/DesignMixturePosterior`, over the general disintegration
+`MeasureTheory.integral_tilted_prod` (now `integral_tilted_prod_fst_smul` is a corollary) and the
+dual-form lemmas in `GaussianPosterior`; `sqrt_smul_posteriorMean` is derived from them. The thesis
+assumes the joint train-test Gram matrix invertible; not needed. Error: (10.9) is infinite for
+depth three (`not_integrable_exp_mul_mul_mul_gaussianReal`, blueprint `rem:zv:errorScaleMGF`).
+Searched: Tau Ceti `tilted_compProd_eq_fst_compProd` needs a fibre tilt independent of the outer
+variable, so it does not apply.
+Kept: finite index types (matrices); Gaussian first layer.
+Open: zero temperature (10.27)-(10.33), large width (10.40), (10.43).
