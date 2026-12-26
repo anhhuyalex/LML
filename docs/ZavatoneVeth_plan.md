@@ -1044,8 +1044,9 @@ To do:
   `MeasureTheory.tendsto_measure_le_abs_sub_of_tendsto_integral_sq`.)
   Kept: a uniform column bound; an average bound `tr (H H^T) / m <= h` would need uniform
   integrability, with no caller.
-* `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec` (`RidgeResolvent`) is a special case of
-  `Matrix.inv_add_vecMulVec_mulVec`; derive it from the latter.
+* (Done: `Matrix.inv_add_vecMulVec_mulVec` is now stated for any invertible matrix over a
+  commutative ring (`ShermanMorrison.lean`), and `PosSemidef.inv_add_smul_vecMulVec_mulVec` is
+  derived from it.)
 * The matched-teacher corollary for a fixed isotropic target.
 
 ## Bias and variance of anisotropic minimum norm interpolation (done, with to-dos)
@@ -1065,8 +1066,6 @@ To do:
   of the layers.
 * Derive `dotProduct_one_sub_gramProjector_mulVec_le` from `Submodule.starProjection_minimal` if
   the bridge is short.
-* Derive `Matrix.PosSemidef.inv_add_smul_vecMulVec_mulVec` (`RidgeResolvent`) from
-  `Matrix.inv_add_vecMulVec_mulVec`.
 * Matched-teacher corollary for a fixed isotropic target.
 * The isotropic `tendsto_measure_trace_inv_gram_deviation` (`InverseGramTrace`, with `p := d`,
   `m := r`) is the case `s = 1` of `tendsto_measure_trace_inv_anisotropicGram_deviation`, where

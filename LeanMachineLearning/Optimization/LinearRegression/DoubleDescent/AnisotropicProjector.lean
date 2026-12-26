@@ -98,13 +98,13 @@ private lemma projector_row (i : Fin (d + 1)) (hN : (𝐍[s, 𝐆[G, i], i]).Pos
     𝐐[s, G] i i = (1 + 𝐅[s, G] i ⬝ᵥ ((𝐍[s, 𝐆[G, i], i])⁻¹ *ᵥ 𝐅[s, G] i))⁻¹ ∧
       ∀ k : Fin d, 𝐐[s, G] i (i.succAbove k) = -(𝐐[s, G] i i *
         (𝐅[s, G] (i.succAbove k) ⬝ᵥ ((𝐍[s, 𝐆[G, i], i])⁻¹ *ᵥ 𝐅[s, G] i))) := by
-  have hsm := inv_add_vecMulVec_mulVec hN (𝐅[s, G] i)
-  rw [← gram_eq_add_row] at hsm
   set τ := 𝐅[s, G] i ⬝ᵥ ((𝐍[s, 𝐆[G, i], i])⁻¹ *ᵥ 𝐅[s, G] i) with hτ
   have hτ0 : 0 ≤ τ := by
     have h := hN.inv.posSemidef.dotProduct_mulVec_nonneg (𝐅[s, G] i)
     rwa [star_trivial] at h
   have h1 : 1 + τ ≠ 0 := (add_pos_of_pos_of_nonneg one_pos hτ0).ne'
+  have hsm := inv_add_vecMulVec_mulVec hN.isUnit (isUnit_iff_ne_zero.2 h1)
+  rw [← gram_eq_add_row, Ring.inverse_eq_inv', ← hτ] at hsm
   have hii : 𝐐[s, G] i i = (1 + τ)⁻¹ := by
     rw [Matrix.sub_apply, one_apply_eq, gramProjector_apply_eq, hsm]
     rw [dotProduct_smul, ← hτ, smul_eq_mul]

@@ -417,6 +417,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetr
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ShermanMorrison
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix

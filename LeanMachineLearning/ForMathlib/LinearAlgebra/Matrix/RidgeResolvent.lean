@@ -15,6 +15,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ShermanMorrison
 
 /-!
 # The ridge resolvent of a positive semidefinite matrix
@@ -320,17 +321,11 @@ theorem inv_add_smul_vecMulVec_mulVec (hM : M.PosSemidef) (hlam : 0 < lam) (hc :
     (x : d → ℝ) :
     (M + c • vecMulVec x x + lam • 1)⁻¹ *ᵥ x =
       (1 + c * (x ⬝ᵥ ((M + lam • 1)⁻¹ *ᵥ x)))⁻¹ • ((M + lam • 1)⁻¹ *ᵥ x) := by
-  set q := x ⬝ᵥ ((M + lam • 1)⁻¹ *ᵥ x) with hqdef
-  have hq : 0 < 1 + c * q := by
-    have := mul_nonneg hc (hM.dotProduct_inv_mulVec_nonneg hlam x)
-    linarith
-  rw [hM.inv_add_smul_vecMulVec hlam hc, sub_mulVec, smul_mulVec, vecMulVec_mulVec]
-  rw [op_smul_eq_smul, smul_smul, dotProduct_comm ((M + lam • 1)⁻¹ *ᵥ x), ← hqdef]
-  nth_rewrite 1 [← one_smul ℝ ((M + lam • 1)⁻¹ *ᵥ x)]
-  rw [← sub_smul]
-  congr 1
-  field_simp
-  ring
+  have hq : 0 < 1 + c * (x ⬝ᵥ ((M + lam • 1)⁻¹ *ᵥ x)) :=
+    add_pos_of_pos_of_nonneg one_pos (mul_nonneg hc (hM.dotProduct_inv_mulVec_nonneg hlam x))
+  have h := Matrix.inv_add_vecMulVec_mulVec (hM.isUnit_add_smul_one hlam) (u := x) (v := c • x)
+    (isUnit_iff_ne_zero.2 (by simpa [smul_dotProduct] using hq.ne'))
+  rwa [vecMulVec_smul, smul_dotProduct, smul_eq_mul, Ring.inverse_eq_inv', add_right_comm] at h
 
 /-- **A rank-one perturbation moves `tr (C (M + λ)⁻¹)` by at most `‖C‖ / λ`.** -/
 theorem abs_trace_mul_inv_sub_le (hM : M.PosSemidef) (hlam : 0 < lam) (hc : 0 ≤ c)

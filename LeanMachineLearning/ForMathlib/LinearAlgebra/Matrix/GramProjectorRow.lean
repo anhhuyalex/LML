@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ShermanMorrison
 
 /-!
 # One row of a least squares projector
@@ -18,7 +19,6 @@ row of `F` through the leave-one-out matrix `N⁻¹`, and bound `N⁻¹` when `N
 ## Main results
 
 * `IsStarProjection.apply_self_mem_and_sum_sq`: diagonal entries of a real orthogonal projection.
-* `Matrix.inv_add_vecMulVec_mulVec`: `(N + f fᵀ)⁻¹ f = N⁻¹ f / (1 + fᵀ N⁻¹ f)`.
 * `Matrix.trace_inv_sub_trace_inv_add_vecMulVec_mem_Icc`: a row lowers `tr N⁻¹` by at most `1 / c`.
 * `Matrix.inv_mulVec_dotProduct_self_le`: the bounds on `N⁻¹` for `c ≤ N`.
 -/
@@ -96,23 +96,6 @@ private theorem inv_sub_inv_add_vecMulVec (hN : N.PosDef) (f : r → ℝ) :
   rw [inv_add_vecMulVec N hN.isUnit f f hd, sub_sub_cancel, Ring.inverse_eq_inv', ←
     mulVec_transpose]
   rw [hsymm]
-
-/-- **Sherman-Morrison on the added vector:**
-`(N + f fᵀ)⁻¹ f = N⁻¹ f / (1 + fᵀ N⁻¹ f)`. -/
-theorem inv_add_vecMulVec_mulVec (hN : N.PosDef) (f : r → ℝ) :
-    (N + vecMulVec f f)⁻¹ *ᵥ f = (1 + f ⬝ᵥ (N⁻¹ *ᵥ f))⁻¹ • (N⁻¹ *ᵥ f) := by
-  have hτ : 0 ≤ f ⬝ᵥ (N⁻¹ *ᵥ f) := by
-    simpa using hN.inv.posSemidef.dotProduct_mulVec_nonneg f
-  have h1 : 1 + f ⬝ᵥ (N⁻¹ *ᵥ f) ≠ 0 := (add_pos_of_pos_of_nonneg one_pos hτ).ne'
-  have h := congrArg (· *ᵥ f) (inv_sub_inv_add_vecMulVec hN f)
-  simp only [sub_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, smul_smul] at h
-  rw [sub_eq_iff_eq_add, ← sub_eq_iff_eq_add', dotProduct_comm (N⁻¹ *ᵥ f)] at h
-  rw [← h]
-  nth_rw 1 [← one_smul ℝ (N⁻¹ *ᵥ f)]
-  rw [← sub_smul]
-  congr 1
-  field_simp
-  ring
 
 /-- Adding `f fᵀ` to `N ≥ c` lowers the trace of the inverse by at most `1 / c`. -/
 theorem trace_inv_sub_trace_inv_add_vecMulVec_mem_Icc (hN : N.PosDef) (hc : 0 < c)
