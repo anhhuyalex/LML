@@ -205,7 +205,7 @@ omit [IsMarkovKernel κ] in
 /-- A bound `‖H_t F‖_q ≤ ‖F‖_p` for functions `F` bounded below by a positive constant holds for
 all functions. -/
 private theorem lpNorm_heatSemigroup_mulVec_le_of_forall_pos [IsProbabilityMeasure π]
-    [IsMarkovKernel κ] {p q : ℝ≥0∞} (hp : 1 ≤ p) {t : ℝ} (ht : 0 ≤ t)
+    {p q : ℝ≥0∞} (hp : 1 ≤ p) {t : ℝ} (ht : 0 ≤ t)
     (h : ∀ (F : S → ℝ) (m : ℝ), 0 < m → (∀ x, m ≤ F x) →
       lpNorm (κ.heatSemigroup t *ᵥ F) q π ≤ lpNorm F p π) (f : S → ℝ) :
     lpNorm (κ.heatSemigroup t *ᵥ f) q π ≤ lpNorm f p π := by
