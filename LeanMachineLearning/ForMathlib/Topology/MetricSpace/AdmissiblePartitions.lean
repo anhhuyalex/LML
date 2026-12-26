@@ -137,7 +137,8 @@ private lemma card_le_of_prod_lt {N : ℕ} (hN : 1 < N) (E : Finset (Σ k : ℕ,
       (Finset.mem_insert_self _ _)
   have h2 : v e₀ = 1 := by simp [hv, he₀]
   have h3 := (hsum.sum_le_tsum (insert e₀ E) fun e _ => hv0 e).trans htot
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, mul_one, h2] at h1
+  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, mul_one,
+    h2] at h1
   have h4 : (E.card : ℝ) ≤ (insert e₀ E).card := by
     exact_mod_cast Finset.card_le_card (Finset.subset_insert _ _)
   have h5 : (N : ℝ) * ∑ e ∈ insert e₀ E, v e ≤ N * (8 / 7) := by gcongr
@@ -212,8 +213,9 @@ private lemma sqrt_two_pow_le_sum (x : ℕ → ℕ) (n : ℕ) :
     · rw [Nat.cast_pow, Real.log_pow]
       push_cast
       ring
-    · rw [Nat.cast_mul, Real.log_mul (by positivity) (by positivity), Nat.cast_pow, Real.log_pow,
-        show ((16 : ℕ) : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]
+    · rw [Nat.cast_mul, Real.log_mul (by positivity) (by positivity),
+        show ((16 : ℕ) : ℝ) = 2 ^ 4 by norm_num]
+      simp only [Nat.cast_pow, Real.log_pow]
       push_cast
       ring
   have hw (m : ℕ) : 0 ≤ 1 + √(Real.log ((x m + 1 : ℕ) : ℝ)) := by positivity
@@ -422,8 +424,8 @@ private lemma ofReal_sqrt_log_label_le {n i : ℕ} (hn : 0 < n) (hi : i < 2 ^ 2 
     ENNReal.ofReal √(Real.log ((2 ^ 2 ^ n + i + 1 : ℕ) : ℝ)) ≤
       4 * (NNReal.sqrt (2 ^ (n - 1)) : ℝ≥0∞) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rw [Nat.succ_eq_add_one, Nat.add_sub_cancel, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel]
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
   refine ENNReal.ofReal_le_ofReal ?_
   have h1 : √(Real.log ((2 ^ 2 ^ (m + 1) + i + 1 : ℕ) : ℝ)) ≤ 3 / 2 * √(2 ^ (m + 1)) :=
     (Real.sqrt_le_sqrt (Real.log_le_log (by positivity) (Nat.cast_le.2 (Nat.le_succ _)))).trans
@@ -448,8 +450,8 @@ private lemma label_term_le (hα0 : 0 < α) {M : ℝ≥0} {k m n i : ℕ} (hi : 
   refine (mul_le_mul_right (ofReal_sqrt_log_label_le hpos hi) _).trans_eq ?_
   have h1 : ENNReal.ofReal (2 / α) * ((2 * (M * α ^ (k + 1)) : ℝ≥0) : ℝ≥0∞) =
       ((M * α ^ k : ℝ≥0) : ℝ≥0∞) * 4 := by
-    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat 4,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    simp only [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat 4]
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     push_cast
     field_simp
@@ -496,11 +498,11 @@ theorem chainingFunctional_le_of_admissible_partitions (hα0 : 0 < α) (hα : α
       (hN n t)
   refine (tsum_le_tsum fun k =>
     label_term_le hα0 (hp (N (k + 1) t) t) ((hNmono t) k.le_succ)).trans ?_
-  rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
-    ENNReal.ofReal_add (by positivity) (by positivity), add_mul]
+  simp only [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+  rw [ENNReal.ofReal_add (by positivity) (by positivity), add_mul]
   refine add_le_add (le_of_eq ?_) (mul_le_mul_right ?_ _)
-  · rw [mul_comm, one_div, ENNReal.ofReal_inv_of_pos hα', ENNReal.ofReal_sub _ α.coe_nonneg,
-      ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
+  · rw [mul_comm, one_div, ENNReal.ofReal_inv_of_pos hα', ENNReal.ofReal_sub _ α.coe_nonneg]
+    simp only [ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
   · exact (tsum_mul_sqrt_two_pow_le (hNmono t) (hNlt · t)).trans (hpM t)
 
 end Metric

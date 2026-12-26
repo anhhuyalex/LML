@@ -174,8 +174,8 @@ theorem canonicalDist_inner_stdGaussian (s t : E) :
   have h1 : ∫ g : E, (⟪s, g⟫ - ⟪t, g⟫) ^ 2 ∂stdGaussian E = ‖s - t‖ ^ 2 := by
     have h2 := TauCeti.Probability.covariance_inner_stdGaussian (s - t) (s - t)
     rw [covariance_eq_sub (by exact IsGaussian.memLp_two_id.const_inner _)
-      (by exact IsGaussian.memLp_two_id.const_inner _), h, mul_zero, sub_zero,
-      real_inner_self_eq_norm_sq] at h2
+      (by exact IsGaussian.memLp_two_id.const_inner _), h, real_inner_self_eq_norm_sq] at h2
+    simp only [mul_zero, sub_zero] at h2
     rw [← h2]
     exact integral_congr_ae (.of_forall fun g => by simp [inner_sub_left, sq])
   rw [TauCeti.canonicalDist_def, h1, Real.sqrt_sq (norm_nonneg _), dist_eq_norm]

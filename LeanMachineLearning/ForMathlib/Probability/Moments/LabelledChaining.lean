@@ -87,9 +87,9 @@ private lemma tsum_exp_label_le {a : (Σ n : ℕ, Fin (n + 1) → ℕ) → ℝ�
         exp (-2 * (1 + log ((e.2 m + 1 : ℕ) : ℝ))) := by
       have h1 : (0 : ℝ) < (e.2 m : ℝ) + 1 := by positivity
       push_cast
-      rw [mul_add, Real.exp_add, mul_one, neg_mul, Real.exp_neg (2 * _), mul_comm 2 (log _),
-        Real.exp_mul, Real.exp_log h1]
-      norm_num
+      have h2 : exp (2 * log ((e.2 m : ℝ) + 1)) = ((e.2 m : ℝ) + 1) ^ 2 := by
+        rw [mul_comm, Real.exp_mul, Real.exp_log h1, Real.rpow_two]
+      rw [mul_add, mul_one, Real.exp_add, neg_mul 2 (log _), Real.exp_neg (2 * _), h2]
     simp only [hw]
     rw [← Real.exp_sum, Real.exp_le_exp, ha, ← Finset.mul_sum]
     have h1 : ∑ m, (1 + log ((e.2 m + 1 : ℕ) : ℝ)) ≤

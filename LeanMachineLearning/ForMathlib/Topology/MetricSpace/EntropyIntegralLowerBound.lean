@@ -117,9 +117,10 @@ private lemma sqrtLog_mul_le (x y : ℝ≥0∞) : sqrtLog(x * y) ≤ sqrtLog(x) 
 private lemma sqrtLog_natCast {n : ℕ} (hn : 0 < n) :
     sqrtLog((n : ℝ≥0∞)) = ENNReal.ofReal √(Real.log n) := by
   have h : (0 : ℝ) ≤ Real.log n := Real.log_natCast_nonneg n
-  rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hn),
-    EReal.real_coe_toENNReal, Real.sqrt_eq_rpow, one_div,
-    ENNReal.ofReal_rpow_of_nonneg h (by norm_num)]
+  have hlog : ENNReal.log (n : ℝ≥0∞) = (Real.log n : ℝ) := by
+    rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hn)]
+  rw [hlog, EReal.real_coe_toENNReal, ENNReal.ofReal_rpow_of_nonneg h (by norm_num),
+    Real.sqrt_eq_rpow, one_div]
 
 variable {T : Type*} [PseudoMetricSpace T] {F : Set T → ℝ≥0∞} {c : ℝ} {α : ℝ≥0}
 
@@ -270,8 +271,8 @@ theorem tsum_mul_sqrt_log_externalCoveringNumber_le (hF : Monotone F) (hc : 0 < 
     have hc' : ENNReal.ofReal c ≠ 0 := (ENNReal.ofReal_pos.2 hc).ne'
     rw [← ENNReal.mul_le_mul_iff_right hc' ENNReal.ofReal_ne_top]
     refine (key N).trans_eq ?_
-    rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul hc.le, ← ENNReal.ofReal_ofNat 4,
-      ← ENNReal.ofReal_mul (by positivity)]
+    simp only [← mul_assoc, ← ENNReal.ofReal_ofNat 4]
+    rw [← ENNReal.ofReal_mul hc.le, ← ENNReal.ofReal_mul (by positivity)]
     congr 2
     field_simp
   · rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul α.coe_nonneg, ← ENNReal.ofReal_one,
@@ -320,8 +321,8 @@ private lemma setLIntegral_Ioc_le_tsum {g : ℝ≥0 → ℝ≥0∞} (hg : Antito
             rw [← ENNReal.coe_mul]
             congr 1
             ring
-          rw [h1, ← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel (by simpa using hα.ne')
-            ENNReal.coe_ne_top, one_mul, mul_comm]
+          simp only [h1, ← mul_assoc]
+          rw [ENNReal.inv_mul_cancel (by simpa using hα.ne') ENNReal.coe_ne_top, one_mul, mul_comm]
   refine (tsum_le_tsum hterm).trans ?_
   exact tsum_comp_le_tsum_of_injective (add_left_injective 1)
     fun n => (α : ℝ≥0∞)⁻¹ * (((r * α ^ n : ℝ≥0) : ℝ≥0∞) * g (r * α ^ n))
