@@ -5004,6 +5004,40 @@ for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:p
 (1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
 \end{proof}
 
+\begin{theorem}[The free energy of a new spin with a teacher]\label{thm:pp:teacher-added-spin}
+  \lean{SpinGlasses.teacher_spin_energy_eq,
+        SpinGlasses.exists_forall_abs_teacher_spin_increment_sub_le,
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_teacher_spin}
+  \leanok
+  \uses{thm:pp:teacher-linear-energy, thm:pp:added-spin}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Proposition~7.2}
+(1) For $\varepsilon=\pm1$ and $m^2<1$ the energy $B_0$ of Theorem~\ref{thm:pp:teacher-linear-energy} is
+\[
+ B_0=\psi(m)-m\psi'(m)+\frac{(1+m^2)c}{2(1-m^2)}-m\,v\cdot t+\varepsilon(e+v\cdot t),\qquad
+ v=\frac{y}{\sqrt{n(1-m^2)}},\quad e=\psi'(m)-\frac{mc}{1-m^2}.
+\]
+
+(2) Let $\rho<1$ and $|m|\le\rho$. Consider finite systems with integrable random energies $H_i$, with overlaps $u_i(\sigma)\in[-\rho,\rho]$ with the teacher, and with random vectors $y_i(\sigma)$ with $\|y_i(\sigma)\|^2\le rn_i$, where $n_i\to\infty$. Let $\psi$ and $\psi'$ be bounded on $[-\rho,\rho]$ and Lipschitz at $m$. Give the pair $(\sigma,\varepsilon)$ the energy $H_i+B$ with the energy $B$ of Theorem~\ref{thm:pp:teacher-linear-energy} for $R=u_i$. Suppose the following.
+\begin{enumerate}
+\item[(a)] $\mathbb E\langle(u_i-m)^2\rangle_{H_i}\to0$.
+\item[(b)] The arrays of the overlaps $R_{kl}$ of independent samples and of the products $v_i(\sigma^k)\cdot v_i(\sigma^l)$ satisfy the conditions (1) and (2) of Theorem~\ref{thm:pp:fresh-spin}, with the nondecreasing function $a$.
+\item[(c)] $c=\mathbb E R_{12}a(R_{12})-a(1)+m^2\big(a(1)-\mathbb E a(R_{12})\big)$.
+\item[(d)] In the system with the energy $H_i+B$ the mean of $\varepsilon$ converges to $m$, and $\mathbb E\langle D(R_{12})\varepsilon_1\varepsilon_2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle\to0$ for every bounded continuous $D$.
+\end{enumerate}
+Let $p$ be the quantile path of $R_{12}$, and let $S^m(p)$ be the conjugate of the field functional at the magnetization $m$. Then $S^m(p)$ is finite and
+\[
+ \mathbb E\log\sum_{\sigma,\varepsilon}e^{H_i+B}-\mathbb E\log\sum_\sigma e^{H_i}\longrightarrow\log2+S^m(p)+\psi(m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Use $\varepsilon^2=1$. (2) By (a) and Theorem~\ref{thm:pp:teacher-linear-energy} the energy $B$ can be replaced by $B_0$ in the free energy and in the averages in (d). The constant in (1) does not change the averages. So Theorem~\ref{thm:pp:added-spin}(2) applies with $b=-m$, and the limit is $\log2+C_0+L$, where $C_0$ is the constant in (1) and
+\[
+ L=S^m(p)+\tfrac{m^2}2A+(e-mA)m+\tfrac12\big(a(1)-\mathbb E R_{12}a(R_{12})\big),\qquad A=a(1)-\mathbb E a(R_{12}).
+\]
+Here $C_0+em=\psi(m)+\frac c2$. By (c) the other terms cancel.
+\end{proof}
+
 \begin{theorem}[Exchangeability of the spins in the presence of a teacher]\label{thm:pp:teacher-exchangeability}
   \lean{SpinGlasses.map_replicas_with_teacher_comp_perm,
         SpinGlasses.identDistrib_residualEnergy_comp_perm,

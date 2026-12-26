@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 
 /-!
@@ -136,8 +137,7 @@ theorem tendsto_integral_last_spin_teacher_sub (hN : Tendsto N l atTop)
     refine integral_congr_ae (.of_forall fun ω => ?_)
     have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure (Subtype (p i))))
       (f := H i ω) .of_finite
-    exact integral_comp_eval (μ := fun _ : Unit => Measure.count.tilted (H i ω)) (i := ())
-      (StronglyMeasurable.of_discrete (f := g)).aestronglyMeasurable
+    exact integral_pi_eval _ () g StronglyMeasurable.of_discrete.aestronglyMeasurable
   refine congrArg₂ (· - ·) ((key fun σ => 1 * (((τ i (Fin.last (N i)) : ℤ) : ℝ) *
     ((σ.val (Fin.last (N i)) : ℤ) : ℝ))).trans (by simp only [one_mul])) ((key fun σ =>
       E overlap[N i, fun j : Fin (N i) => τ i j.castSucc,
