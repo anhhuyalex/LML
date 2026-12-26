@@ -1277,3 +1277,19 @@ Searched: Tau Ceti `tilted_compProd_eq_fst_compProd` needs a fibre tilt independ
 variable, so it does not apply.
 Kept: finite index types (matrices); Gaussian first layer.
 Open: zero temperature (10.27)-(10.33), large width (10.40), (10.43).
+
+## Chapter 10: zero temperature, (10.27)-(10.31) (done)
+
+`Gaussian/DesignMixtureZeroTemperature.lean`: uniform bound on the rescaled evidence, the limit of
+any evidence-weighted scale average, and the limits of the predictive mean and second moments. The
+thesis only expects the interchange of limit and average; here it needs `Y` of full column rank and
+`L` with integrable diagonal. Open: the case `n_d > p`, where the bound near `L = 0` fails for this
+argument.
+
+Duplicate and generalization pass (Octo and grep): the hand-written measurability of `det` and the
+inverse duplicated Tau Ceti and Mathlib and was replaced; hypotheses are now `Measurable A`. The lower
+bound for a positive definite form is Tau Ceti's `exists_pos_mul_sum_sq_le_dotProduct_mulVec`
+(a copy written here was deleted). Moved to `RidgeResolvent`: `PosSemidef.abs_apply_le_add_div_two`
+(now from Tau Ceti's `normSq_le`), `PosSemidef.abs_smul_inv_add_smul_one_mulVec_apply_le`. Kept private: the dual mean and covariance
+bounds, stated for arbitrary matrices with `B Aᵀ = R (A Aᵀ)` (one caller file).
+

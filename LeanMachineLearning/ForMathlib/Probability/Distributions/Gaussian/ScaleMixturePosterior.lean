@@ -160,7 +160,7 @@ private lemma sqrt_smul_posteriorMean (A : Matrix κ ι ℝ) (y : κ → ℝ) {�
   rw [smul_smul, hsq, mul_inv_cancel₀ hs.ne', one_smul]
 
 /-- `x ^ (p / 2) * exp (-c x)` is bounded on the positive half line. -/
-private lemma exists_sqrt_pow_mul_exp_neg_le (p : ℕ) {c : ℝ} (hc : 0 < c) :
+lemma exists_sqrt_pow_mul_exp_neg_le (p : ℕ) {c : ℝ} (hc : 0 < c) :
     ∃ C, ∀ x : ℝ, 0 ≤ x → √x ^ p * exp (-(c * x)) ≤ C := by
   refine ⟨1 + p.factorial / c ^ p, fun x hx => ?_⟩
   have hsq : √x ^ p ≤ 1 + x ^ p := by

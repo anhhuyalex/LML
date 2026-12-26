@@ -6,6 +6,8 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
 public import
@@ -49,21 +51,22 @@ namespace ProbabilityTheory
 variable {Θ ι κ α : Type*} [MeasurableSpace Θ] [Fintype ι] [Fintype κ] [DecidableEq κ]
   {ν : Measure Θ} {A : Θ → Matrix κ ι ℝ} {B : Θ → Matrix α ι ℝ} {y : κ → ℝ} {β : ℝ}
 
+/-- The outputs are measurable in the parameter and the first layer. -/
+private lemma measurable_mulVec_prod {δ : Type*} {B : Θ → Matrix δ ι ℝ} (hB : Measurable B) :
+    Measurable fun p : Θ × EuclideanSpace ℝ ι => B p.1 *ᵥ p.2.ofLp :=
+  (hB.comp measurable_fst).matrix_mulVec (by fun_prop)
+
 omit [DecidableEq κ] in
 /-- The likelihood is integrable: it is measurable and at most `1`. -/
 lemma integrable_exp_neg_sq_residual_prod [IsFiniteMeasure ν]
-    (hA : ∀ i j, Measurable fun θ => A θ i j) (y : κ → ℝ) (hβ : 0 ≤ β) :
+    (hA : Measurable A) (y : κ → ℝ) (hβ : 0 ≤ β) :
     Integrable (fun p : Θ × EuclideanSpace ℝ ι =>
         Real.exp (-(β / 2) * ((y - A p.1 *ᵥ p.2.ofLp) ⬝ᵥ (y - A p.1 *ᵥ p.2.ofLp))))
       (ν.prod (stdGaussian (EuclideanSpace ℝ ι))) := by
   refine .of_bound ?_ 1 (.of_forall fun p => ?_)
-  · have hm (i : κ) : Measurable fun p : Θ × EuclideanSpace ℝ ι => (A p.1 *ᵥ p.2.ofLp) i := by
-      simp only [mulVec, dotProduct]
-      exact Finset.measurable_sum _ fun j _ => ((hA i j).comp measurable_fst).mul (by fun_prop)
-    simp only [dotProduct, Pi.sub_apply]
-    exact (Real.measurable_exp.comp ((Finset.measurable_sum _ fun i _ =>
-      (measurable_const.sub (hm i)).mul (measurable_const.sub (hm i))).const_mul
-        _)).aestronglyMeasurable
+  · have hm : Measurable fun p : Θ × EuclideanSpace ℝ ι => y - A p.1 *ᵥ p.2.ofLp :=
+      measurable_const.sub (measurable_mulVec_prod hA)
+    exact (Real.measurable_exp.comp ((hm.dotProduct hm).const_mul _)).aestronglyMeasurable
   · rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff, neg_mul, neg_nonpos]
     exact mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ => mul_self_nonneg _)
 
@@ -71,7 +74,7 @@ lemma integrable_exp_neg_sq_residual_prod [IsFiniteMeasure ν]
 has the law `ν` reweighted by the evidence, and given the parameter the vector is Gaussian. -/
 theorem integral_tilted_prod_stdGaussian_sq_residual [DecidableEq ι] [IsFiniteMeasure ν]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (hA : ∀ i j, Measurable fun θ => A θ i j) (y : κ → ℝ) (hβ : 0 < β)
+    (hA : Measurable A) (y : κ → ℝ) (hβ : 0 < β)
     {f : Θ × EuclideanSpace ℝ ι → F}
     (hf : Integrable f (ν.prod (stdGaussian (EuclideanSpace ℝ ι)))) :
     ∫ p, f p ∂(ν.prod (stdGaussian (EuclideanSpace ℝ ι))).tilted (fun p =>
@@ -117,15 +120,14 @@ private lemma integral_mulVec_sq_stdGaussian [Finite α] (M : Matrix α ι ℝ) 
 
 /-- A product of two outputs is integrable when both `B Bᵀ` diagonal entries are. -/
 private lemma integrable_mulVec_mul_mulVec_prod [Finite α]
-    (hB : ∀ i j, Measurable fun θ => B θ i j) {a b : α}
+    (hB : Measurable B) {a b : α}
     (ha : Integrable (fun θ => (B θ * (B θ)ᵀ) a a) ν)
     (hb : Integrable (fun θ => (B θ * (B θ)ᵀ) b b) ν) :
     Integrable (fun p : Θ × EuclideanSpace ℝ ι =>
       (B p.1 *ᵥ p.2.ofLp) a * (B p.1 *ᵥ p.2.ofLp) b)
       (ν.prod (stdGaussian (EuclideanSpace ℝ ι))) := by
-  have hm (i : α) : Measurable fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) i := by
-    simp only [mulVec, dotProduct]
-    exact Finset.measurable_sum _ fun j _ => ((hB i j).comp measurable_fst).mul (by fun_prop)
+  have hm (i : α) : Measurable fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) i :=
+    (measurable_mulVec_prod hB).eval
   have hsq (i : α) (hi : Integrable (fun θ => (B θ * (B θ)ᵀ) i i) ν) :
       MemLp (fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) i) 2
         (ν.prod (stdGaussian (EuclideanSpace ℝ ι))) := by
@@ -140,7 +142,7 @@ private lemma integrable_mulVec_mul_mulVec_prod [Finite α]
 /-- **The predictive mean** (Zavatone-Veth, (10.15) and (10.18)): the mixture of the conditional
 means `B Aᵀ (β⁻¹ + A Aᵀ)⁻¹ y`. -/
 theorem integral_mulVec_tilted_prod_stdGaussian_sq_residual [Finite α] [IsFiniteMeasure ν]
-    (hA : ∀ i j, Measurable fun θ => A θ i j) (hB : ∀ i j, Measurable fun θ => B θ i j)
+    (hA : Measurable A) (hB : Measurable B)
     (y : κ → ℝ) (hβ : 0 < β) {a : α} (ha : Integrable (fun θ => (B θ * (B θ)ᵀ) a a) ν) :
     ∫ p, (B p.1 *ᵥ p.2.ofLp) a ∂(ν.prod (stdGaussian (EuclideanSpace ℝ ι))).tilted (fun p =>
         -(β / 2) * ((y - A p.1 *ᵥ p.2.ofLp) ⬝ᵥ (y - A p.1 *ᵥ p.2.ofLp))) =
@@ -148,9 +150,8 @@ theorem integral_mulVec_tilted_prod_stdGaussian_sq_residual [Finite α] [IsFinit
         ∂ν.tilted fun θ => Real.log ((√(1 + β • (A θ * (A θ)ᵀ)).det)⁻¹ *
           Real.exp (-(β / 2) * (y ⬝ᵥ ((1 + β • (A θ * (A θ)ᵀ))⁻¹ *ᵥ y)))) := by
   classical
-  have hm : Measurable fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) a := by
-    simp only [mulVec, dotProduct]
-    exact Finset.measurable_sum _ fun j _ => ((hB a j).comp measurable_fst).mul (by fun_prop)
+  have hm : Measurable fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) a :=
+    (measurable_mulVec_prod hB).eval
   have hf : Integrable (fun p : Θ × EuclideanSpace ℝ ι => (B p.1 *ᵥ p.2.ofLp) a)
       (ν.prod (stdGaussian (EuclideanSpace ℝ ι))) := by
     refine ((integrable_const (1 : ℝ)).add
@@ -178,8 +179,8 @@ second moments. So the predictive covariance is the average of the conditional c
 covariance of the conditional mean. The same identity with `B` the training inputs of the first
 layer gives the average feature kernel (10.37). -/
 theorem integral_mulVec_mul_mulVec_tilted_prod_stdGaussian_sq_residual [Finite α]
-    [IsFiniteMeasure ν] (hA : ∀ i j, Measurable fun θ => A θ i j)
-    (hB : ∀ i j, Measurable fun θ => B θ i j) (y : κ → ℝ) (hβ : 0 < β) {a b : α}
+    [IsFiniteMeasure ν] (hA : Measurable A)
+    (hB : Measurable B) (y : κ → ℝ) (hβ : 0 < β) {a b : α}
     (ha : Integrable (fun θ => (B θ * (B θ)ᵀ) a a) ν)
     (hb : Integrable (fun θ => (B θ * (B θ)ᵀ) b b) ν) :
     ∫ p, (B p.1 *ᵥ p.2.ofLp) a * (B p.1 *ᵥ p.2.ofLp) b
@@ -202,8 +203,8 @@ theorem integral_mulVec_mul_mulVec_tilted_prod_stdGaussian_sq_residual [Finite �
 /-- **The predictive characteristic function** (Zavatone-Veth, (10.17) with an imaginary source):
 a mixture of Gaussian characteristic functions. -/
 theorem integral_exp_inner_mul_I_tilted_prod_stdGaussian_sq_residual [Fintype α]
-    [IsFiniteMeasure ν] (hA : ∀ i j, Measurable fun θ => A θ i j)
-    (hB : ∀ i j, Measurable fun θ => B θ i j) (y : κ → ℝ) (hβ : 0 < β)
+    [IsFiniteMeasure ν] (hA : Measurable A)
+    (hB : Measurable B) (y : κ → ℝ) (hβ : 0 < β)
     (j : EuclideanSpace ℝ α) :
     ∫ p, cexp (⟪toLp 2 (B p.1 *ᵥ p.2.ofLp), j⟫_ℝ * I)
         ∂(ν.prod (stdGaussian (EuclideanSpace ℝ ι))).tilted (fun p =>
@@ -218,10 +219,8 @@ theorem integral_exp_inner_mul_I_tilted_prod_stdGaussian_sq_residual [Fintype α
       cexp (⟪toLp 2 (B p.1 *ᵥ p.2.ofLp), j⟫_ℝ * I))
       (ν.prod (stdGaussian (EuclideanSpace ℝ ι))) := by
     have hin : Measurable fun p : Θ × EuclideanSpace ℝ ι => ⟪toLp 2 (B p.1 *ᵥ p.2.ofLp), j⟫_ℝ := by
-      simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-      refine Finset.measurable_sum _ fun i _ => measurable_const.mul ?_
-      simp only [mulVec, dotProduct]
-      exact Finset.measurable_sum _ fun k _ => ((hB i k).comp measurable_fst).mul (by fun_prop)
+      simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+      exact measurable_const.dotProduct (measurable_mulVec_prod hB)
     have hcexp : Measurable fun x : ℝ => cexp (x * I) := by fun_prop
     refine .of_bound (hcexp.comp hin).aestronglyMeasurable 1 (.of_forall fun p => ?_)
     exact (norm_exp_ofReal_mul_I _).le

@@ -2841,6 +2841,83 @@ function there and cannot be differentiated at $J=0$. The formulas for the mean 
 exists; or restrict $J$ to directions on which $\Sigma_L$ stays bounded in $L$.
 \end{remark}
 
+\begin{theorem}[Uniform bound on the rescaled evidence]
+\label{thm:zv:evidenceBound}
+\lean{ProbabilityTheory.exists_evidence_kronecker_le}
+\leanok
+Let $G$ be positive definite on the training indices and let $Y$ have full column rank. There is
+$C$ with $\det(b+G\otimes L)^{-1/2}\exp\bigl(-\tfrac12 y^\top(b+G\otimes L)^{-1}y\bigr)\le C$ for
+every $b>0$ and every positive semidefinite $L$, where $y=\operatorname{vec}Y$. This is not in the
+thesis.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Diagonalizing $G$ and $L$, the expression factorizes over the eigendirections of $L$. In each
+direction the eigenvalues $b+g_al$ are all comparable to $t=b+l$, and the full column rank of $Y$
+bounds the projected labels away from zero, so the factor is at most $C't^{-p/2}e^{-c/t}$.
+\end{proof}
+
+\begin{theorem}[Zero temperature limit of a scale average; (10.31)]
+\label{thm:zv:zeroTemperatureAverage}
+\lean{ProbabilityTheory.tendsto_integral_tilted_evidence}
+\leanok
+\uses{thm:zv:scaleAverage}
+\litsource{Zavatone-Veth thesis, Section 10.3.3}
+Let $A(\theta)$ be a random design with $A A^\top$ invertible almost surely, and assume the bound of
+Theorem~\ref{thm:zv:evidenceBound} on the evidence rescaled by $\beta^{p/2}$. If $h_\beta$ is
+dominated by an integrable function and $h_\beta\to h$ almost surely, the averages of $h_\beta$
+under the posterior law of $\theta$ converge as $\beta\to\infty$ to the average of $h$ under the
+density proportional to
+$\det(AA^\top)^{-1/2}\exp\bigl(-\tfrac12 y^\top(AA^\top)^{-1}y\bigr)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The posterior density is the rescaled evidence up to a factor independent of $\theta$. It is
+bounded and converges, so dominated convergence applies to the numerator and the denominator,
+whose limit is positive.
+\end{proof}
+
+\begin{theorem}[The deep linear predictor at zero temperature; (10.29), (10.30)]
+\label{thm:zv:zeroTemperaturePredictor}
+\lean{ProbabilityTheory.tendsto_posteriorMean_kroneckerDesign,
+ProbabilityTheory.tendsto_posteriorSecondMoment_kroneckerDesign,
+Matrix.PosSemidef.abs_apply_le_add_div_two,
+Matrix.PosSemidef.abs_smul_inv_add_smul_one_mulVec_apply_le}
+\leanok
+\uses{thm:zv:evidenceBound, thm:zv:zeroTemperatureAverage, thm:zv:dualPosterior}
+\litsource{Zavatone-Veth thesis, Section 10.3.3, (10.29)--(10.31)}
+Let the design be $X\otimes M^\top$, with $M$ the random product of the layers after the first and
+$L=M^\top M$ almost surely positive definite with integrable diagonal. Let $XX^\top$ be positive
+definite and $Y$ have full column rank. As $\beta\to\infty$,
+\[ \langle\hat F\rangle\to\hat XX^\top(XX^\top)^{-1}Y, \]
+and the second moments tend to the squared limit of the mean plus
+\[ \bigl(\hat X\hat X^\top-\hat XX^\top(XX^\top)^{-1}X\hat X^\top\bigr)\otimes\mathbb E_\rho L, \]
+where $d\rho/d\nu\propto\det(L)^{-p/2}
+\exp\bigl(-\tfrac12\operatorname{tr}(Y^\top(XX^\top)^{-1}YL^{-1})\bigr)$ and $\nu$ is the prior law.
+No moment of $L^{-1}$ is assumed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:evidenceBound, thm:zv:zeroTemperatureAverage, thm:zv:dualPosterior}
+Conditionally on $M$ the dual formulas of Theorem~\ref{thm:zv:dualPosterior} apply. The conditional
+mean factors through $AA^\top$, so it is bounded uniformly in $\beta$ and $M$; the conditional
+covariance is dominated by the prior one. Apply
+Theorem~\ref{thm:zv:zeroTemperatureAverage}.
+\end{proof}
+
+\begin{remark}
+The thesis \emph{expects} that the limit in $\beta$ can be taken inside the expectation over $L$,
+assuming only that the training data are linearly interpolatable and $XX^\top$ is invertible.
+Theorem~\ref{thm:zv:zeroTemperaturePredictor} proves the interchange under two explicit conditions:
+$Y$ has full column rank (which requires $n_d\le p$) and the diagonal of $L$ is integrable. The
+rank condition is what makes the evidence bounded near $L=0$. \emph{Severity:} the formulas are
+correct under these conditions; without the rank condition the argument here does not apply, and no
+counterexample is claimed.
+\end{remark}
+
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
 
 Conditionally on the layers after the first, the end-to-end weight of a deep linear network with

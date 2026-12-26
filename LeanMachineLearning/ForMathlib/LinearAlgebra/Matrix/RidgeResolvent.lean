@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
@@ -695,6 +696,44 @@ theorem abs_trace_mul_inv_sub_div_mul_trace_le (hM : M.PosSemidef) (hlam : 0 < l
     hM.abs_sub_le_of_selfConsistent hlam hn hν hνeq hδ he key hδs0 hνlam
   rw [hTs]
   exact hM.abs_trace_mul_inv_sub_le_of_abs_sub_le hlam hδ hδs0 hdist A
+
+/-- The ridge residual `λ (Q + λ)⁻¹ y` is no larger than `y` in any coordinate. -/
+theorem abs_smul_inv_add_smul_one_mulVec_apply_le (hM : M.PosSemidef) (hlam : 0 < lam)
+    (y : d → ℝ) (i : d) : |(lam • ((M + lam • 1)⁻¹ *ᵥ y)) i| ≤ √(y ⬝ᵥ y) := by
+  set r := (M + lam • 1)⁻¹ *ᵥ y with hr
+  have h : lam * (r ⬝ᵥ r) ≤ y ⬝ᵥ r := hM.mul_dotProduct_inv_mulVec_le hlam y
+  have hsq : 0 ≤ (y - lam • r) ⬝ᵥ (y - lam • r) :=
+    Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  have e : (y - lam • r) ⬝ᵥ (y - lam • r) =
+      y ⬝ᵥ y - 2 * lam * (y ⬝ᵥ r) + lam ^ 2 * (r ⬝ᵥ r) := by
+    simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+      dotProduct_comm r y]
+    ring
+  have h2 : lam ^ 2 * (r ⬝ᵥ r) ≤ y ⬝ᵥ y := by
+    nlinarith [mul_le_mul_of_nonneg_left h hlam.le]
+  have h3 : (lam • r) i ^ 2 ≤ y ⬝ᵥ y := by
+    refine le_trans ?_ h2
+    rw [Pi.smul_apply, smul_eq_mul, mul_pow]
+    refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+    rw [sq]
+    exact Finset.single_le_sum (f := fun k => r k * r k) (fun _ _ => mul_self_nonneg _)
+      (Finset.mem_univ i)
+  have h0 : 0 ≤ y ⬝ᵥ y := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+  refine (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).1 ?_
+  rw [sq_abs, Real.sq_sqrt h0]
+  exact h3
+
+omit [Fintype d] [DecidableEq d] in
+/-- An off-diagonal entry of a positive semidefinite matrix is at most the mean of the two
+diagonal ones. -/
+theorem abs_apply_le_add_div_two [Finite d] (hM : M.PosSemidef) (a b : d) :
+    |M a b| ≤ (M a a + M b b) / 2 := by
+  classical
+  have := Fintype.ofFinite d
+  have h : M a b * M a b ≤ M a a * M b b := by
+    simpa [RCLike.normSq_apply] using Matrix.PosSemidef.normSq_le hM a b
+  refine abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (M a a - M b b)]) ?_
+  exact div_nonneg (add_nonneg hM.diag_nonneg hM.diag_nonneg) two_pos.le
 
 end PosSemidef
 
