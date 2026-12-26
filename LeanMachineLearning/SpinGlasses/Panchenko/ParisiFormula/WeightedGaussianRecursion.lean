@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
+public import Mathlib.Analysis.Convex.Continuous
+public import Mathlib.Analysis.Convex.Integral
 
 /-!
 # The Parisi recursion
@@ -29,6 +31,8 @@ contains the bounded measurable functions and the Lipschitz functions.
 * `SpinGlasses.parisiRecursion`: the recursion.
 * `SpinGlasses.measurable_uncurry_parisiRecursion`: it is measurable in a parameter of `f`.
 * `SpinGlasses.parisiRecursion_le_parisiRecursion`: it is nondecreasing in `f` and in the weights.
+* `SpinGlasses.le_parisiRecursion_of_convexOn`: a convex `f` is a lower bound of its recursion with
+  nonnegative weights.
 * `SpinGlasses.parisiRecursion_add_const`, `SpinGlasses.abs_parisiRecursion_sub_le`: constants, and
   the contraction in the supremum norm.
 * `SpinGlasses.convexOn_parisiRecursion_left`: it is convex in `f` for nonnegative weights.
@@ -135,6 +139,31 @@ theorem parisiRecursion_le_parisiRecursion (hf : Measurable f) (hfO : f =O[⊤] 
       (integrable_exp_mul_comp_gaussianReal_of_isBigO hm' hO' _ x _) (ae_of_all _ fun y =>
         parisiRecursion_le_parisiRecursion hf hfO hg hgO hfg _
           (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _)
+
+/-- **A convex function is a lower bound of its recursion** with nonnegative weights. -/
+theorem le_parisiRecursion_of_convexOn (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hc : ConvexOn ℝ Set.univ f) : ∀ {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ), (∀ p < r, 0 ≤ ζ p) →
+      ∀ x, f x ≤ parisiRecursion f r ζ δ x
+  | 0, _, _, _, _ => le_rfl
+  | r + 1, ζ, δ, hζ, x => by
+    have hm := measurable_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)
+    have hO' := isBigO_parisiRecursion hf hO r (fun p => ζ (p + 1)) fun p => δ (p + 1)
+    have hi := integrable_exp_mul_comp_gaussianReal_of_isBigO hm hO'
+    have h0 := integrable_comp_gaussianReal_of_isBigO hm hO' x (δ 0)
+    have hf0 := integrable_comp_gaussianReal_of_isBigO hf hO x (δ 0)
+    have hid : Integrable (fun y => x + δ 0 * y) (gaussianReal 0 1) :=
+      (integrable_const x).add (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul (δ 0))
+    have hmean : ∫ y, x + δ 0 * y ∂gaussianReal 0 1 = x := by
+      rw [integral_add (integrable_const x), integral_const_mul, integral_id_gaussianReal]
+      · simp
+      · exact ((memLp_id_gaussianReal 1).integrable le_rfl).const_mul (δ 0)
+    have hJ := hc.map_integral_le (hc.continuousOn isOpen_univ) isClosed_univ
+      (ae_of_all (gaussianReal 0 1) fun y => Set.mem_univ (x + δ 0 * y)) hid hf0
+    rw [hmean] at hJ
+    refine hJ.trans ((integral_mono hf0 h0 fun y => le_parisiRecursion_of_convexOn hf hO hc
+      _ (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _).trans ?_)
+    exact (logMeanExp_zero _ _).symm.trans_le
+      (monotoneOn_logMeanExp h0 (hi _ x _) (hi _ x _) (hζ 0 r.succ_pos))
 
 /-- A constant that is added to the function is added to the recursion. -/
 theorem parisiRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (c : ℝ) :

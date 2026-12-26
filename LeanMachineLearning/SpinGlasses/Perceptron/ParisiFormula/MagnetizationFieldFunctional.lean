@@ -279,6 +279,31 @@ theorem magnetizationFieldFunctional_zero (hh : IsStepPath k ζ h) :
     isingFieldFunctionalWithField_zero hh]
   simp
 
+/-- The field functional with the field `e` is at least `|e| - log 2 - h k / 2`. -/
+theorem abs_sub_le_isingFieldFunctionalWithField (hh : IsStepPath k ζ h) (e : ℝ) :
+    |e| - Real.log 2 - h k / 2 ≤ isingFieldFunctionalWithField k ζ h e := by
+  have hL := Real.lipschitzWith_log_cosh
+  have hc : ConvexOn ℝ univ fun x : ℝ => Real.log (Real.cosh x) :=
+    log_cosh_bounds.2.2.2.2.2.2.monotone.convexOn_univ_of_deriv log_cosh_bounds.1
+  have h1 := le_parisiRecursion_of_convexOn hL.continuous.measurable hL.isBigO_one_add_abs hc
+    (r := k) (ζ := ζ) dev[h] (fun p hp => hh.weight_nonneg hp.le) e
+  have h2 := Real.abs_le_log_two_mul_cosh e
+  rw [Real.log_mul two_ne_zero (Real.cosh_pos e).ne'] at h2
+  rw [isingFieldFunctionalWithField_def]
+  linarith
+
+/-- **The field with a given magnetization is bounded** if the last value of the path is bounded. -/
+theorem abs_magnetizationField_le (hh : IsStepPath k ζ h) (hm : m ∈ Ioo (-1) 1) :
+    |magnetizationField k ζ h m| ≤ (Real.log 2 + h k / 2) / (1 - |m|) := by
+  have hm1 : 0 < 1 - |m| := sub_pos.2 (abs_lt.2 hm)
+  have h1 := isingFieldFunctionalWithField_magnetizationField_le k ζ h hm 0
+  rw [isingFieldFunctionalWithField_zero hh, zero_mul, sub_zero] at h1
+  have h2 := abs_sub_le_isingFieldFunctionalWithField hh (magnetizationField k ζ h m)
+  have h3 : magnetizationField k ζ h m * m ≤ |magnetizationField k ζ h m| * |m| :=
+    (le_abs_self _).trans_eq (abs_mul _ _)
+  rw [le_div_iff₀ hm1]
+  linarith [isingFieldFunctional_nonpos hh]
+
 /-- **The first variation of the field functional at a given magnetization** is the one of the field
 functional with the field that gives this magnetization. -/
 theorem hasDerivWithinAt_magnetizationFieldFunctional_segment (hh : IsStepPath k ζ h)

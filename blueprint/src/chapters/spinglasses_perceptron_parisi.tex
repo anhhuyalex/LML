@@ -293,6 +293,7 @@ Lemma~\ref{lem:pp:log-mean-exp-order} we get $|\Lambda_t(f(x+\delta G))|\le C|x|
   \lean{SpinGlasses.parisiRecursion_congr,
         SpinGlasses.parisiRecursion_add_levels,
         SpinGlasses.parisiRecursion_le_parisiRecursion,
+        SpinGlasses.le_parisiRecursion_of_convexOn,
         SpinGlasses.parisiRecursion_add_const,
         SpinGlasses.abs_parisiRecursion_sub_le,
         SpinGlasses.convexOn_parisiRecursion_left,
@@ -314,6 +315,7 @@ $|f|\le C$, then $|\mathcal P_{\zeta,\delta}f|\le C$.
 $\delta_p=0$ has no effect, and the sign of $\delta_p$ has no effect.
 \item If all weights are equal to $t$, then $\mathcal P_{\zeta,\delta}f(x)=\Lambda_t\big(f(x+\sqrt{\textstyle\sum_p\delta_p^2}\,G)\big)$.
 \item If all weights are nonnegative, then $f\mapsto\mathcal P_{\zeta,\delta}f(x)$ is convex on the space of measurable functions of linear growth, for every $x$.
+\item If $f$ is convex and all weights are nonnegative, then $f\le\mathcal P_{\zeta,\delta}f$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -322,7 +324,8 @@ $\delta_p=0$ has no effect, and the sign of $\delta_p$ has no effect.
 Lemma~\ref{lem:pp:log-mean-exp-weight}(1). (2) The first claim is an induction with Lemma~\ref{lem:pp:log-mean-exp-order}(1). The second follows from
 (1) and $f\le g+C$, $g\le f+C$, and the third is the case $g=0$. (3) is the definition, with $\Lambda_t(c)=c$. For the sign, use the semigroup
 property with $b=0$. (4) is an induction with the semigroup property, Theorem~\ref{thm:pp:gaussian-step}(1). (5) is an induction with
-Lemma~\ref{lem:pp:log-mean-exp-product}(2).
+Lemma~\ref{lem:pp:log-mean-exp-product}(2). (6) Induct on the levels. By Jensen's inequality $f(x)\le\mathbb Ef(x+\delta_0G)$, and the mean is at most
+$\Lambda_t$ for $t\ge0$.
 \end{proof}
 
 \begin{theorem}[The recursion depends on a measure]\label{thm:pp:recursion-measure}
@@ -1097,10 +1100,9 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
 \section{Second moments as functions of the slope}\label{sec:pp:slope-convexity}
 
 Theorem~\ref{thm:pp:moment-order} needs an even convex terminal function, because its proof compares functions in $|x|$. This section has a comparison without
-symmetry: the second moment $\rho_p(x)$ is a convex function of the slope $U_0'(x)$. We want to use it to show that the field functional is concave at a fixed
-magnetization, which would sharpen Theorem~\ref{thm:pp:teacher-upper} (see Remark~\ref{rem:pp:teacher-labels}). Theorems~\ref{thm:pp:first-levels-slope}
-and~\ref{thm:pp:variance-shift-slope} are the versions of Theorem~\ref{thm:pp:variance-order} at a fixed slope that this needs. The concavity is open here, and no other
-theorem of this chapter uses this section.
+symmetry: the second moment $\rho_p(x)$ is a convex function of the slope $U_0'(x)$. Theorem~\ref{thm:pp:magnetization-concavity} uses it to show that the field
+functional is concave at a fixed magnetization. Theorems~\ref{thm:pp:first-levels-slope}
+and~\ref{thm:pp:variance-shift-slope} are the versions of Theorem~\ref{thm:pp:variance-order} at a fixed slope that this needs.
 
 Let $f,g:\mathbb R\to\mathbb R$, with $g$ nondecreasing. We say that $f$ is a \emph{convex function of $g$} if
 \begin{equation}\label{eq:pp:convex-function-of}
@@ -1578,9 +1580,11 @@ Theorem~\ref{thm:pp:supermodular}.
         SpinGlasses.magnetizationFieldFunctional_eq,
         SpinGlasses.magnetizationFieldFunctional_le,
         SpinGlasses.magnetizationFieldFunctional_zero,
-        SpinGlasses.hasDerivWithinAt_magnetizationFieldFunctional_segment}
+        SpinGlasses.hasDerivWithinAt_magnetizationFieldFunctional_segment,
+        SpinGlasses.abs_sub_le_isingFieldFunctionalWithField,
+        SpinGlasses.abs_magnetizationField_le}
   \leanok
-  \uses{thm:pp:field-variation, thm:pp:slope-range, thm:pp:level-curve, thm:pp:concavity}
+  \uses{thm:pp:field-variation, thm:pp:slope-range, thm:pp:level-curve, thm:pp:concavity, thm:pp:recursion, thm:pp:field-functional}
 \litsource{No source found for this form; for $m=0$ it is the field functional of OpenAI 2026, Section~3}
 For a step path $h$ and $e\in\mathbb R$ let $U_0^h$ be the function at the level $0$ of the recursion of
 $\log\cosh$ along $h$, and let $\ell_e(h)=U_0^h(e)-h_k/2$. For $m\in(-1,1)$ put
@@ -1590,7 +1594,10 @@ $\log\cosh$ along $h$, and let $\ell_e(h)=U_0^h(e)-h_k/2$. For $m\in(-1,1)$ put
 There is exactly one $e_m(h)$ with $(U_0^h)'(e_m(h))=m$, the infimum is attained there, $e_0(h)=0$ and
 $G_0=\ell$. Along the segment between two step paths the derivative of $G_m$ is
 $-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h,e_m(h))$, where $\rho_p(h,e)$ is the second moment of
-$U_p'$ for the chain started at $e$, and $h$ is the point of the segment.
+$U_p'$ for the chain started at $e$, and $h$ is the point of the segment. Moreover $\ell_e(h)\ge|e|-\log2-h_k/2$, and
+\[
+ |e_m(h)|\le\frac{\log2+h_k/2}{1-|m|}.
+\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1601,7 +1608,9 @@ $x\mapsto\log\cosh(x+e)$, so Theorem~\ref{thm:pp:field-variation} gives the deri
 segment. The slope depends continuously on the path, so $e_m$ is continuous along the segment
 (Theorem~\ref{thm:pp:level-curve}). For the derivative at an interior point $a$ compare $G_m$ at the points
 $a$ and $b$ with $\ell_e-em$ at the fields $e_m$ of both points, and use the mean value theorem. The
-derivative is continuous up to the end points.
+derivative is continuous up to the end points. Since $\log\cosh$ is convex,
+Theorem~\ref{thm:pp:recursion}(6) gives $U_0^h(e)\ge\log\cosh e\ge|e|-\log2$. Finally
+$\ell_{e_m}(h)-e_mm=G_m(h)\le\ell_0(h)=\ell(h)\le0$.
 \end{proof}
 
 \begin{theorem}[Concavity at a fixed magnetization]\label{thm:pp:magnetization-concavity}
@@ -4584,18 +4593,23 @@ The field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a
         SpinGlasses.integral_log_sum_overlap_one_le,
         SpinGlasses.eventually_integral_log_sum_mul_exp_sliceEnergy_le,
         SpinGlasses.cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one,
+        SpinGlasses.isingFieldFunctional_add_le_sqrt_mul_add_sub,
+        SpinGlasses.exists_forall_isingFieldFunctional_add_le,
+        SpinGlasses.exists_abs_le_isingFieldFunctionalWithField_add_le,
+        SpinGlasses.eventually_cascadeTruncatedMeanLogPartition_zero_le_of_overlap_one,
         SpinGlasses.eventually_integral_log_sum_overlap_one_le_cascade_stepPath}
   \leanok
-  \uses{thm:pp:teacher-fresh-pattern, prop:pp:upper-bound, thm:pp:cascade-enriched, thm:pp:enriched-ingredients}
+  \uses{thm:pp:teacher-fresh-pattern, prop:pp:upper-bound, thm:pp:cascade-enriched, thm:pp:enriched-ingredients, thm:pp:magnetization-functional, thm:pp:field-growth}
 \litsource{No source found for this form; the comparison argument is the one of OpenAI 2026, Proposition~5.1}
-Let $f$ be jointly measurable with $|f|\le C$, let $\alpha>0$ and $M_N/N\to\alpha$. Let $s_N\to s$ with $s^2<1$, such that $R(\sigma)=s_N$ for some $\sigma$, for all large $N$. Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, $\zeta_{-1}=0$, $\zeta_r=1$, and let $q_0\le\dots\le q_r<1$ be a step path with $q_0\ge s^2$ and the steps $[\zeta_{i-1},\zeta_i)$. For $\lambda\in\mathbb R$ let $\ell_\lambda(h)$ be the recursion of Theorem~\ref{thm:pp:enriched-ingredients}(2) with the terminal function $x\mapsto\log\cosh(x+\lambda)-h_r/2$, and let
+Let $f$ be jointly measurable with $|f|\le C$, let $\alpha>0$ and $M_N/N\to\alpha$. Let $s_N\to s$ with $s^2<1$, such that $R(\sigma)=s_N$ for some $\sigma$, for all large $N$. Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, $\zeta_{-1}=0$, $\zeta_r=1$, and let $q_0\le\dots\le q_r<1$ be a step path with $q_0\ge s^2$ and the steps $[\zeta_{i-1},\zeta_i)$. Let $G_s(h)=\inf_{\lambda}\big(\ell_\lambda(h)-\lambda s\big)$ be the field functional at the magnetization $s$
+(Theorem~\ref{thm:pp:magnetization-functional}), and let
 \[
- S_\lambda(q)=\sup_{0\le h_0\le\dots\le h_r}\Big(\ell_\lambda(h)+\frac12\sum_{i=0}^r(\zeta_i-\zeta_{i-1})\,q_ih_i\Big).
+ S^s(q)=\sup_{0\le h_0\le\dots\le h_r}\Big(G_s(h)+\frac12\sum_{i=0}^r(\zeta_i-\zeta_{i-1})\,q_ih_i\Big).
 \]
-If $S_\lambda(q)<\infty$, then for every $\eta>0$ and all large $N$,
+If $S^s(q)<\infty$, then for every $\eta>0$ and all large $N$,
 \[
  \frac1N\,\mathbb E\log\Big(2^{-N}\sum_{\sigma:\,R(\sigma)=s_N}\exp\sum_{a\le M_N}f\big(\theta_a,z_a,s_Nz_a+N^{-1/2}(\sigma-s_N\tau)\cdot x_a\big)\Big)
- \le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S_\lambda(q)-\lambda s+\eta .
+ \le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S^s(q)+\eta .
 \]
 \end{theorem}
 \begin{proof}
@@ -4604,7 +4618,9 @@ Since the law does not depend on the teacher, take $\tau=(1,\dots,1)$. The proof
 
 All mean log-partition functions of the enriched model are $O(N)$. So by Jensen's inequality for the change of the weights, the mean Gibbs mass of $\{R\ne s_N\}$ is $O(1/N)$. By Theorem~\ref{thm:pp:teacher-fresh-pattern}, the free energy of one more pattern converges to the value at $(p-s^2)^+/(1-s^2)$, where $p$ is the quantile path of the limiting overlap. The first-order conditions at the minimizers compare the tail integrals of $p$ and $q$. If $\int_u^1q\le\int_u^1p$ for all $u$, then the same holds for $(q-s^2)/(1-s^2)$ and $(p-s^2)^+/(1-s^2)$, so Theorem~\ref{thm:pp:path-order} applies as before.
 
-For the model without patterns, a weight that is at most $n^{-1}$ on the $n$ configurations with $R=s_N$ is at most $\exp(-\log n-N\lambda s_N+\lambda\sum_i\sigma_i)$ there. For large $N$ this also holds at the other configurations, because their weights are at most $e^{-N^2}$. So the external field $\lambda$ gives the bound $N(\ell_\lambda(h)+\log2-\lambda s_N)-\log n$. The number $n$ also enters through the almost uniform weights, and the two terms $\log n$ cancel.
+For the model without patterns, a weight that is at most $n^{-1}$ on the $n$ configurations with $R=s_N$ is at most $\exp(-\log n-N\lambda s_N+\lambda\sum_i\sigma_i)$ there. For large $N$ this also holds at the other configurations, because their weights are at most $e^{-N^2}$. So an external field $\lambda$ gives the bound $N(\ell_\lambda(h)+\log2-\lambda s_N)-\log n$. The number $n$ also enters through the almost uniform weights, and the two terms $\log n$ cancel.
+
+The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambda(s-s_N)\to0$ uniformly. We take $\lambda=e_s(h)$, the field with the magnetization $s$, if $h_r\le H$, and $\lambda=0$ if $h_r>H$. In the first case $|\lambda|\le(\log2+H/2)/(1-|s|)$ and $\ell_\lambda(h)-\lambda s=G_s(h)$. For the second case choose $H$ so large that $\ell(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i\le S^s(q)$ whenever $h_r\ge H$. Such an $H$ exists because $q_r<1$: by Theorem~\ref{thm:pp:field-growth} the left-hand side is at most $\sqrt{h_r}\,\mathbb E|g|-\frac12(1-q_r)(1-\zeta_{r-1})h_r$ plus a constant.
 \end{proof}
 
 \begin{theorem}[The upper bound for labels given by a teacher]\label{thm:pp:teacher-upper}
@@ -4633,9 +4649,9 @@ For the model without patterns, a weight that is at most $n^{-1}$ on the $n$ con
 weights}
 Let $f$, $\alpha>0$ and $M_N$ be as in Theorem~\ref{thm:pp:teacher-upper-fixed}, and let $B$ be a real number with these properties.
 \begin{enumerate}
-\item For every $s\in(-1,1)$, the infimum over all step paths $q$ with $q\ge s^2$ and $q_r<1$ and all $\lambda\in\mathbb R$ satisfies
+\item For every $s\in(-1,1)$, the infimum over all step paths $q$ with $q\ge s^2$ and $q_r<1$ satisfies
 \[
- \inf_{q,\lambda}\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S_\lambda(q)-\lambda s\Big)\le B .
+ \inf_{q}\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S^s(q)\Big)\le B .
 \]
 \item $\alpha\,\mathbb E f(\theta,z,z)-\log2\le B$ and $\alpha\,\mathbb E f(\theta,z,-z)-\log2\le B$.
 \end{enumerate}
@@ -4653,11 +4669,11 @@ The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) b
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$, together with the optimal external field $\lambda$.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it.
 
-The bound may be larger than the limit. In Theorem~\ref{thm:pp:teacher-upper-fixed} the field $\lambda$ is chosen before the field path $h$, so the bound contains $\inf_\lambda\sup_h$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. The number $\sup_h\inf_\lambda$ of the same expression is never larger. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$: for a constant path $h=H$ we have $\partial_H\ell_\lambda(H)=-\frac12\mathbb E\tanh^2(\lambda+\sqrt H\,G)$, and this increases in $H$ near $0$ if $\tanh^2\lambda>1/3$, because $(\tanh^2)''=2(1-\tanh^2)(1-3\tanh^2)$. If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two bounds still differ after the infimum over $q$.
+The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-For these reasons the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
+Without the lower bound the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
