@@ -921,6 +921,78 @@ $\sigma \in \{-1, 1\}^\iota$.
   coefficients are then zero.
 \end{proof}
 
+\begin{lemma}[Counting connected sets]
+  \label{lem:connected_subsets_count}
+  \lean{SimpleGraph.exists_walk_support_toFinset_eq, SimpleGraph.card_le_pow_of_forall_preconnected}
+  \leanok
+  In a graph of maximum degree $\Delta$ at most $\Delta^{2 (n-1)}$ connected sets of $n$ vertices
+  contain a given vertex.
+\end{lemma}
+\begin{proof}
+  \leanok
+  A connected set is visited by a closed walk of length $2(n-1)$, built by adding one detour for
+  each new vertex.
+\end{proof}
+
+\begin{lemma}[Minimal cuts are connected]
+  \label{lem:minimal_cut_connected}
+  \lean{SimpleGraph.eq_edgeBoundary_of_subset, SimpleGraph.eq_of_closed_subset_edgeBoundary}
+  \leanok
+  Suppose a family $B$ of cycles generates the cycle space of a graph, and $S$ and its complement
+  are connected. Then the edge boundary of $S$ is connected for the relation of lying on a common
+  member of $B$. (Tim\'ar.)
+\end{lemma}
+\begin{proof}
+  \leanok
+  A part of the boundary closed under the relation meets every member of $B$ evenly, hence is an
+  edge boundary, and a nonempty edge boundary inside that of $S$ equals it.
+\end{proof}
+
+\begin{theorem}[Peierls estimate]
+  \label{thm:peierls_finite_graph}
+  \lean{SimpleGraph.IsContour, SimpleGraph.sum_minus_le_sum_contour_mul,
+    SimpleGraph.injOn_edgeBoundary_contour}
+  \leanok
+  On a connected finite graph with plus spins on a connected set $B$, the probability that the spin
+  at $x$ is $-1$ is at most $\sum_\gamma e^{-2 \beta |\partial \gamma|}$ over the connected sets
+  $\gamma \ni x$ with connected complement containing $B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Take for $\gamma$ the complement of the region reached from $B$ without entering the minus
+  cluster of $x$, and flip the spins inside it.
+\end{proof}
+
+\begin{theorem}[Contours in a cube]
+  \label{thm:box_contour_sum}
+  \lean{TauCeti.preconnected_box, TauCeti.preconnected_boxBoundary, TauCeti.sum_contour_exp_le}
+  \leanok
+  \uses{lem:connected_subsets_count, lem:minimal_cut_connected, thm:peierls_finite_graph}
+  In a cube of $\mathbb{Z}^d$, $d \ge 2$, if $64 d^2 e^{-2 \beta} \le 1/8$, the contours around any
+  site have total weight at most $1/4$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The plaquettes generate the cycles of the cube, so a contour boundary is plaquette-connected; it
+  has an edge on a ray from $x$ at distance smaller than its size.
+\end{proof}
+
+\begin{theorem}[Spontaneous magnetization at low temperature]
+  \label{thm:ising_low_temperature}
+  \lean{Ising.log_partition_sub_ge, Ising.exists_spontaneous_magnetization_ge_half}
+  \leanok
+  \uses{thm:box_contour_sum, thm:ising_spontaneous_magnetization}
+  For the nearest-neighbour ferromagnet on $\mathbb{Z}^d$, $d \ge 2$, with
+  $512 d^2 e^{-2 \beta} \le 1$, the pressure has a right derivative $m \ge 1/2$ at $h = 0$. Hence
+  $\sqrt n\,\mu_n \to m / \sqrt\pi > 0$. (Peierls; Griffiths.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  With plus boundary every spin has mean at least $1/2$, so by convexity the field raises the
+  logarithm of the partition function by at least $h n^d / 2$, and the boundary condition costs
+  only a surface term.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

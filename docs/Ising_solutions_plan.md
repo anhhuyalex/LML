@@ -215,7 +215,20 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [x] The integrality lemmas hold over any commutative ring, field family or injective ring map.
 - [x] C18, in every dimension and for every summable ferromagnetic coupling:
   `Ising.exists_spontaneous_magnetization`.
-- [ ] C18 extras: `m ≤ 1` and positivity of `m` at low temperature (needs a Peierls argument).
+- [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
+  (`IsingLowTemperature.lean`).
+- [ ] C18 extra: `m ≤ 1`.
+- [ ] The edge set `{e | ¬(Sym2.map f e).IsDiag}` is a local notation in three files
+  (`EdgeBoundaryConnected`, `Peierls`, `BoxContours`); a shared `SimpleGraph.edgeBoundary` upstream
+  would replace them.
+- [ ] Peierls: edge-dependent couplings `β e` (same flip argument); no caller.
+- [ ] `TauCeti.latticeGraph` is over `Fin d`; an arbitrary finite index type would remove the
+  restriction in `BoxContours.lean`. Rectangular boxes work the same way as cubes.
+- [ ] Box connectivity is a case of connectivity of a product of path graphs; replace
+  `reachable_update` if a `Π` box product reaches Mathlib.
+- [ ] `exists_eq_boundary_of_even_plaquettes` is the vanishing of `H¹` of the cubical complex of a
+  box over `ZMod 2`; compare with a cubical homology library when there is one.
+- [ ] The constants `8 d` (degree of the plaquette graph) and `512 d²` are not sharp.
 - [ ] `tendsto_sqrt_mul_tsum_nat_add` is the case `3/2`; tails of order `n^(-α)`, `α > 1`, by the
   same comparison, when a caller appears.
 - [x] C16: analyticity on the unit disc and recovery (`PowerSeriesZero.lean`, `MomentSeries.lean`).
