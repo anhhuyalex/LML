@@ -37,6 +37,13 @@ open scoped NNReal
 
 namespace SpinGlasses
 
+namespace PathLaw
+
+/-- The law of the path `q` at a uniform point of `(0, 1)`. -/
+scoped notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))
+
+end PathLaw
+
 variable {f q : ℝ → ℝ} {K : ℝ≥0} {T : ℝ} {r : ℕ} {ζ ζ' τ : ℕ → ℝ}
 
 /-- The path with the jumps `τ (p + 1) - τ p` at the points `ζ p` is a monotone path. -/

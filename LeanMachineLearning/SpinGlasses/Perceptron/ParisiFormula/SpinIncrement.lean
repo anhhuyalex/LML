@@ -52,13 +52,24 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type*} {f : Θ → ℝ → ℝ}
+namespace PerturbedPerceptron
 
-local notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
+/-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
+scoped notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
   ∑ a, f (τ a) patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
 
-/-- The configuration with the spins `σ` and one more spin `z` at the end. -/
-local notation "snoc[" x "]" => Fin.snoc (α := fun _ => ℤˣ) (Prod.fst x) (Prod.snd x)
+/-- The configuration with the spins `x.1` and one more spin `x.2` at the end. -/
+scoped notation "snoc[" x "]" => Fin.snoc (α := fun _ => ℤˣ) (Prod.fst x) (Prod.snd x)
+
+/-- The cavity field `N^{-1/2} ∑ a, f'(field a) t a` of the last spin. -/
+scoped notation "cavity[" N ", " f ", " τ ", " σ ", " z ", " t "]" =>
+  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv (f (τ b)) patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
+
+end PerturbedPerceptron
+
+open scoped PerturbedPerceptron
+
+variable {Θ : Type*} {f : Θ → ℝ → ℝ}
 
 /-- **The field after one more spin** is a rotation of the field and of the new Gaussian entry of
 the pattern by the angle `arctan (1 / √N)`. -/

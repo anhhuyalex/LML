@@ -38,24 +38,13 @@ open scoped Matrix BoundedContinuousFunction
 
 namespace SpinGlasses
 
-open scoped IsingPerturbation
+open scoped IsingPerturbation PerturbedPerceptron
 
 variable {Θ : Type*} {f : Θ → ℝ → ℝ}
 
 /-- The disorder of the perceptron: the patterns and the tensors of the perturbation. -/
 scoped macro "disorder[" M:term ", " N:term "]" : term =>
   `((Fin $M → Fin $N → ℝ) × (∀ q : ℕ, (Fin (q + 1) → Fin $N) → ℝ))
-
-/-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
-local notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
-  ∑ a, f (τ a) patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
-
-/-- The configuration with the spins `x.1` and one more spin `x.2` at the end. -/
-local notation "snoc[" x "]" => Fin.snoc (α := fun _ => ℤˣ) (Prod.fst x) (Prod.snd x)
-
-/-- The cavity field `N^{-1/2} ∑ a, f'(field a) t a` of the last spin. -/
-local notation "cavity[" N ", " f ", " τ ", " σ ", " z ", " t "]" =>
-  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv (f (τ b)) patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
 
 /-- **Two replicas of the perturbed perceptron, with the last spin written separately.** -/
 theorem integral_replicas_perturbedPerceptron_snoc {N M : ℕ} (hf : ∀ θ, Measurable (f θ))

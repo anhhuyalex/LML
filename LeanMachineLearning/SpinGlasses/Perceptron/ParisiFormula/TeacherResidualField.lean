@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The part of the pattern fields that is independent of the teacher
@@ -258,34 +259,33 @@ theorem exists_measurePreserving_residualField_snoc (hN : N ≠ 0) (τ : Fin N �
   have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
   set e : Fin N → ℝ := fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ) with he
   have he1 : e ⬝ᵥ e = 1 := (patternField_inv_sqrt_mul τ τ).trans hself
-  -- the angle of the rotation of the field of the teacher
-  set θ := Real.arctan (√(N : ℝ))⁻¹ with hθ
-  have h1 : √(1 + (√(N : ℝ))⁻¹ ^ 2) = √(N + 1) / √N := by
-    rw [inv_pow, Real.sq_sqrt hn.le, ← Real.sqrt_div (by positivity)]
-    congr 1
+  -- the rotation of the field of the teacher
+  set c := √((N : ℝ) / (N + 1))
+  set d := (√((N : ℝ) + 1))⁻¹
+  have hcd : c ^ 2 + (-d) ^ 2 = 1 := by
+    rw [neg_sq, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
     field_simp
-  have hcos : Real.cos θ = √(N / (N + 1)) := by
-    rw [hθ, Real.cos_arctan, h1, one_div_div]
-    exact (Real.sqrt_div hn.le _).symm
-  have hsin : Real.sin θ = (√(N + 1))⁻¹ := by
-    rw [hθ, Real.sin_arctan, h1]
-    field_simp
+  have hs : MeasurePreserving (((z₀ : ℤ) : ℝ) * ·) (gaussianReal 0 1) (gaussianReal 0 1) := by
+    rcases Int.units_eq_one_or z₀ with h | h
+    · simp only [h, Units.val_one, Int.cast_one, one_mul]
+      exact .id _
+    · simpa [h] using Measure.measurePreserving_neg (gaussianReal 0 1)
   refine ⟨_, (measurePreserving_finSuccProd (gaussianReal 0 1) N).symm.comp
-    (measurePreserving_add_smul_prod he1 (measurePreserving_mul_sub_mul_prod_gaussianReal θ hz)),
-    fun p σ z s s' w hσ hs hss hw => ?_⟩
+    (measurePreserving_add_smul_prod he1 (((MeasurePreserving.id _).prod hs).comp
+      (IsGaussian.measurePreserving_rotation (μ := gaussianReal 0 1) (by simp) hcd))),
+    fun p σ z s s' w hσ hs1 hss hw => ?_⟩
   have hσe : (fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ e = s := by
     rw [he, patternField_inv_sqrt_mul, dotProduct_comm, hσ]
-  rw [residualField_snoc hN z₀ z hs hss hw]
-  simp only [Function.comp_apply, MeasurableEquiv.finSuccProd_symm_apply, Fin.snoc_castSucc,
-    Fin.snoc_last, ← he]
+  rw [residualField_snoc hN z₀ z hs1 hss hw]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, MeasurableEquiv.finSuccProd_symm_apply,
+    Fin.snoc_castSucc, Fin.snoc_last, ← he]
   congr 2
   · simp only [smul_dotProduct, sub_dotProduct, dotProduct_add, dotProduct_smul, hσe, he1,
       smul_eq_mul]
     ring
   · congr 1
-    simp only [dotProduct_add, dotProduct_smul, he1, smul_eq_mul, ← hcos, ← hsin]
-    linear_combination (Real.cos θ * (Real.sin θ * (e ⬝ᵥ p.1) + Real.cos θ * p.2)) * hz +
-      p.2 * Real.sin_sq_add_cos_sq θ
+    simp only [dotProduct_add, dotProduct_smul, he1, smul_eq_mul]
+    linear_combination (c * (d * (e ⬝ᵥ p.1) + c * p.2)) * hz + p.2 * hcd
 
 /-- **The residual fields of all patterns after one more spin.** The patterns have independent types
 with the law `ν`. The types do not change, and the new Gaussian variables `t` are independent of the

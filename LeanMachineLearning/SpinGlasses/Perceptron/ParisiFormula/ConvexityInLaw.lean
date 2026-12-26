@@ -45,8 +45,7 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-- The law of the path `q` at a uniform point of `(0, 1)`. -/
-local notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))
+open scoped PathLaw
 
 variable {ι : Type*} {s : Finset ι} {c : ι → ℝ} {Q : ι → ℝ → ℝ} {f q h : ℝ → ℝ} {K : ℝ≥0}
   {T T' α : ℝ}

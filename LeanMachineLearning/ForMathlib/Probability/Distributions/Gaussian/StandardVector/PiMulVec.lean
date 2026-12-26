@@ -21,7 +21,6 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
   variable.
 * `ProbabilityTheory.measurePreserving_add_smul_prod`: a map that preserves the law of this
   component and of an independent variable can be applied to the two, and the other components stay.
-* `ProbabilityTheory.measurePreserving_mul_sub_mul_prod_gaussianReal`: rotations of the plane.
 -/
 
 public section
@@ -101,24 +100,5 @@ theorem measurePreserving_add_smul_prod {κ β β' : Type*} [Fintype κ] [Measur
   refine Prod.ext ?_ rfl
   simp only [Prod.map_fst, Prod.map_snd, id_eq]
   module
-
-/-- **Rotations of the plane,** with an optional reflection `c = -1`, preserve the law of two
-independent standard Gaussian variables. -/
-theorem measurePreserving_mul_sub_mul_prod_gaussianReal (θ : ℝ) {c : ℝ} (hc : c ^ 2 = 1) :
-    MeasurePreserving (fun p : ℝ × ℝ => (Real.cos θ * p.1 - Real.sin θ * p.2,
-        c * (Real.sin θ * p.1 + Real.cos θ * p.2)))
-      ((gaussianReal 0 1).prod (gaussianReal 0 1))
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  have h1 : MeasurePreserving (ContinuousLinearMap.rotation (E := ℝ) (-θ))
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    ⟨by fun_prop, IsGaussian.map_rotation_eq_self (by simp) _⟩
-  have h2 : MeasurePreserving (c * ·) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨by fun_prop, by
-      rw [gaussianReal_map_const_mul]
-      congr 1
-      · simp
-      · exact NNReal.eq (by simp [hc])⟩
-  convert ((MeasurePreserving.id (gaussianReal 0 1)).prod h2).comp h1 using 2 with p
-  simp [ContinuousLinearMap.rotation_apply, sub_eq_add_neg]
 
 end ProbabilityTheory

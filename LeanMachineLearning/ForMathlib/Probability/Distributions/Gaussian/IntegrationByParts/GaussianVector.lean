@@ -701,24 +701,32 @@ theorem IsGaussian.integral_id_map_sub_integral_id {E : Type*} [NormedAddCommGro
   rw [integral_sub (f := fun x => x) (IsGaussian.integrable_id (μ := ρ)) (integrable_const _)]
   simp
 
+/-- **A rotation of two independent copies** of a centered Gaussian measure, for coefficients with
+`ρ² + σ² = 1` in place of an angle: `(x, y) ↦ (ρ x + σ y, -σ x + ρ y)` preserves the law. -/
+theorem IsGaussian.measurePreserving_rotation {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ}
+    (h : ρ ^ 2 + σ ^ 2 = 1) :
+    MeasurePreserving (fun p : E × E => (ρ • p.1 + σ • p.2, -σ • p.1 + ρ • p.2)) (μ.prod μ)
+      (μ.prod μ) := by
+  have hn : ‖(⟨ρ, σ⟩ : ℂ)‖ = 1 := by
+    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, h, Real.sqrt_one]
+  have hz : (⟨ρ, σ⟩ : ℂ) ≠ 0 := norm_ne_zero_iff.1 (hn ▸ one_ne_zero)
+  have hc : Real.cos (Complex.arg ⟨ρ, σ⟩) = ρ := by rw [Complex.cos_arg hz, hn, div_one]
+  have hs : Real.sin (Complex.arg ⟨ρ, σ⟩) = σ := by rw [Complex.sin_arg, hn, div_one]
+  have hr : (fun p : E × E => (ρ • p.1 + σ • p.2, -σ • p.1 + ρ • p.2)) =
+      ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) :=
+    funext fun p => by rw [ContinuousLinearMap.rotation_apply, hc, hs]
+  exact ⟨by fun_prop, hr ▸ IsGaussian.map_rotation_eq_self hμ _⟩
+
 /-- **An orthogonal combination of two independent copies** of a centred Gaussian measure has
 the same law: `(x, y) ↦ ρ x + σ y` with `ρ² + σ² = 1` preserves the measure. -/
 theorem IsGaussian.measurePreserving_smul_add_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
     [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ}
     (h : ρ ^ 2 + σ ^ 2 = 1) :
-    MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ := by
-  have hn : ‖(⟨ρ, σ⟩ : ℂ)‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, h, Real.sqrt_one]
-  have hz : (⟨ρ, σ⟩ : ℂ) ≠ 0 := norm_ne_zero_iff.1 (hn ▸ one_ne_zero)
-  have hc : Real.cos (Complex.arg ⟨ρ, σ⟩) = ρ := by rw [Complex.cos_arg hz, hn, div_one]
-  have hs : Real.sin (Complex.arg ⟨ρ, σ⟩) = σ := by rw [Complex.sin_arg, hn, div_one]
-  refine ⟨by fun_prop, ?_⟩
-  rw [show (fun p : E × E => ρ • p.1 + σ • p.2) =
-      Prod.fst ∘ ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) from
-    funext fun p => by simp [ContinuousLinearMap.rotation_apply, hc, hs],
-    ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
-    IsGaussian.map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+    MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ :=
+  measurePreserving_fst.comp (IsGaussian.measurePreserving_rotation hμ h)
 
 /-- **Rotating two independent copies of a centered Gaussian measure.**  For a Gaussian measure
 `ρ` on a separable Banach space with mean `m = ρ[id]` and centered version `ρ₀ = ρ.map (· - m)`,

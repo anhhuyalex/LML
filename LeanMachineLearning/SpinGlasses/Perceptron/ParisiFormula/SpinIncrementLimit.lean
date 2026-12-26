@@ -49,17 +49,9 @@ open scoped Matrix NNReal
 
 namespace SpinGlasses
 
-open scoped IsingPerturbation
+open scoped IsingPerturbation PerturbedPerceptron
 
 variable {Θ : Type*} {f : Θ → ℝ → ℝ}
-
-/-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
-local notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
-  ∑ a, f (τ a) patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
-
-/-- The cavity field `N^{-1/2} ∑ a, f'(field a) t a` of the last spin. -/
-local notation "cavity[" N ", " f ", " τ ", " σ ", " z ", " t "]" =>
-  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv (f (τ b)) patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
 
 /-- The sampled arrays of the patterns `x` and of the replicas `σ`, if the pattern `b` has the
 activation `f (τ b)`: the array of the overlaps and of the empirical covariances

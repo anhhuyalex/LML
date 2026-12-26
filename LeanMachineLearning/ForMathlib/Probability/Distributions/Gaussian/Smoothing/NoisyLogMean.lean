@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Cauch
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
-public import Mathlib.Probability.Distributions.Gaussian.Fernique
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The mean logarithm of a partial Gaussian average
@@ -44,20 +44,10 @@ theorem integral_mul_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measurabl
     (hK : ∀ x, |g x| ≤ K) :
     ∫ z, z * ∫ ξ, g (a * z + b * ξ) ∂gaussianReal 0 1 ∂gaussianReal 0 1 =
       a * ∫ x, x * g x ∂gaussianReal 0 1 := by
-  obtain ⟨θ, rfl, rfl⟩ : ∃ θ, a = Real.cos θ ∧ b = Real.sin θ := by
-    have h : ‖(⟨a, b⟩ : ℂ)‖ = 1 := by
-      simp only [Complex.norm_def, Complex.normSq_mk, ← sq, hab, Real.sqrt_one]
-    exact ⟨(⟨a, b⟩ : ℂ).arg, by
-      rw [Complex.cos_arg (norm_ne_zero_iff.1 (h ▸ one_ne_zero)), h, div_one], by
-      rw [Complex.sin_arg, h, div_one]⟩
   have hid : Integrable (fun z : ℝ => z) (gaussianReal 0 1) :=
     (memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl
-  have hrot := IsGaussian.map_rotation_eq_self_of_forall_strongDual_eq_zero (μ := gaussianReal 0 1)
-    (fun L => by
-      have h (x : ℝ) : L x = x * L 1 := by simpa using L.map_smul x 1
-      rw [integral_congr_ae (ae_of_all _ h), integral_mul_const]
-      simp) θ
-  have hF : Integrable (fun p : ℝ × ℝ => p.1 * g (Real.cos θ * p.1 + Real.sin θ * p.2))
+  have hrot := IsGaussian.measurePreserving_rotation (μ := gaussianReal 0 1) (by simp) hab
+  have hF : Integrable (fun p : ℝ × ℝ => p.1 * g (a * p.1 + b * p.2))
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
     (hid.comp_fst _).mul_bdd (c := K) (hg.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun p => hK _)
@@ -69,20 +59,19 @@ theorem integral_mul_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measurabl
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
     (hid.comp_snd _).bdd_mul (c := K) (hg.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun p => hK _)
-  calc ∫ z, z * ∫ ξ, g (Real.cos θ * z + Real.sin θ * ξ) ∂gaussianReal 0 1 ∂gaussianReal 0 1
-      = ∫ p : ℝ × ℝ, p.1 * g (Real.cos θ * p.1 + Real.sin θ * p.2)
+  calc ∫ z, z * ∫ ξ, g (a * z + b * ξ) ∂gaussianReal 0 1 ∂gaussianReal 0 1
+      = ∫ p : ℝ × ℝ, p.1 * g (a * p.1 + b * p.2)
           ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
         rw [integral_prod _ hF]
         simp only [integral_const_mul]
-    _ = ∫ p : ℝ × ℝ, (Real.cos θ * (p.1 * g p.1) - Real.sin θ * (g p.1 * p.2))
+    _ = ∫ p : ℝ × ℝ, (a * (p.1 * g p.1) - b * (g p.1 * p.2))
           ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-        nth_rewrite 2 [← hrot]
+        nth_rewrite 2 [← hrot.map_eq]
         rw [integral_map (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop))]
         refine integral_congr_ae (ae_of_all _ fun p => ?_)
-        simp only [ContinuousLinearMap.rotation_apply, smul_eq_mul]
-        linear_combination (-(p.1 * g (Real.cos θ * p.1 + Real.sin θ * p.2))) *
-          Real.sin_sq_add_cos_sq θ
-    _ = Real.cos θ * ∫ x, x * g x ∂gaussianReal 0 1 := by
+        simp only [smul_eq_mul]
+        linear_combination (-(p.1 * g (a * p.1 + b * p.2))) * hab
+    _ = a * ∫ x, x * g x ∂gaussianReal 0 1 := by
         have h3 := integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) fun x => x * g x
         have h4 := integral_prod_mul (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) g fun x => x
         rw [integral_sub (h1.const_mul _) (h2.const_mul _), integral_const_mul, integral_const_mul]
