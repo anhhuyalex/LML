@@ -76,8 +76,8 @@ theorem Invariant.hasDerivAt_entropy_heatSemigroup_mulVec [IsFiniteMeasure π] (
   have hinv : ∑ x, π.real {x} * Ph x = ∑ x, π.real {x} * h x := by
     change (fun x => π.real {x}) ⬝ᵥ (κ.transitionMatrix *ᵥ h) = (fun x => π.real {x}) ⬝ᵥ h
     rw [dotProduct_mulVec, hπ.vecMul_transitionMatrix]
-  rw [integral_fintype Integrable.of_finite, ← sub_eq_zero, sub_neg_eq_add, ← sum_add_distrib,
-    ← sub_eq_zero.2 hinv, ← sum_sub_distrib]
+  rw [integral_fintype Integrable.of_finite, ← sub_eq_zero, sub_neg_eq_add, ← sum_add_distrib]
+  rw [← sub_eq_zero.2 hinv, ← sum_sub_distrib]
   exact sum_congr rfl fun x _ => by
     rw [smul_eq_mul]
     ring
@@ -154,7 +154,7 @@ theorem Invariant.half_mul_variance_le_dirichletForm_of_mul_entropy_le [IsProbab
   rw [integral_fintype Integrable.of_finite] at h2
   rw [← mul_div_assoc, div_le_iff₀ (by positivity), sum_mul]
   refine h2.trans_eq (sum_congr rfl fun x _ => ?_)
-  rw [smul_eq_mul, slope_def_field, congrFun h1 x, sub_self, sub_zero, sub_zero]
+  simp only [smul_eq_mul, slope_def_field, congrFun h1 x, sub_self, sub_zero]
   simp only [he, Real.log_exp]
   field_simp
 

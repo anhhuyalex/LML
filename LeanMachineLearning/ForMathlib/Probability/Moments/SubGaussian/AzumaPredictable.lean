@@ -106,7 +106,7 @@ theorem condExp_exp_mul_le_of_mem_Icc_add [IsFiniteMeasure μ] (hm : m ≤ mΩ) 
   rw [condExp_const hm] at h2
   filter_upwards [h1, h2, h3, hmean] with ω h1 h2 h3 h4
   refine h1.trans (h2.trans ?_).le
-  rw [Pi.add_apply, h3, Pi.mul_apply, h4, Pi.zero_apply, mul_zero, add_zero]
+  simp only [Pi.add_apply, h3, Pi.mul_apply, h4, Pi.zero_apply, mul_zero, add_zero]
 
 end MeasureTheory
 

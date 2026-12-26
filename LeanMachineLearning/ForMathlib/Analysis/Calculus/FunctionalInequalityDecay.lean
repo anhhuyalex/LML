@@ -68,7 +68,7 @@ theorem mul_le_of_apply_flow_le_exp_mul (hT0 : T 0 x = x)
   have hslope := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 hg
   refine sub_nonneg.1 (ge_of_tendsto hslope ?_)
   filter_upwards [h, self_mem_nhdsWithin] with u hu hu0
-  rw [slope_def_field, mul_zero, neg_zero, exp_zero, one_mul, hT0, sub_self, sub_zero, sub_zero]
+  simp only [slope_def_field, mul_zero, neg_zero, exp_zero, one_mul, hT0, sub_self, sub_zero]
   exact div_nonneg (sub_nonneg.2 hu) (mem_Ioi.1 hu0).le
 
 /-- **Functional inequality and exponential decay.** Let the maps `T t`, `t ≥ 0`, preserve `s`,
