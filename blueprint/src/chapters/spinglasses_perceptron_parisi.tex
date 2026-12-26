@@ -3769,7 +3769,8 @@ Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathb
         ProbabilityTheory.one_le_integral_cosh_count_tilted,
         MeasureTheory.integrable_dotProduct_prod_pi_gaussianReal,
         MeasureTheory.abs_integral_log_sum_exp_add_sub_le,
-        ProbabilityTheory.exists_forall_integral_rotation_energy_le}
+        ProbabilityTheory.exists_forall_integral_rotation_energy_le,
+        ProbabilityTheory.exists_forall_integral_rotation_energy_proportional_le}
   \leanok
   \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
 \litsource{OpenAI 2026, Lemma~7.1, (7.7), here for one new spin}
@@ -3789,12 +3790,16 @@ is at most $\varepsilon^2$. Then the means of $\log\langle e^A\rangle_H$ and $\l
 \[
  \varepsilon=\Big(\mathbb E\Big\langle\Big(w^2\sum_a(f_a''-xf_a')(b_a)-c\Big)^2\Big\rangle_H+\delta\Big)^{1/2} .
 \]
+\item In (2) let $n>0$ and $k\ge0$ be numbers with $nw(x)^2\le k$ and $|I|\le rn$, and let $c(x)=nw(x)^2c_0$ with $|c_0|\le r$. Then the same bounds hold with a constant that depends on $f$, $r$ and $k$ only, and with
+\[
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1n\sum_a(f_a''-xf_a')(b_a)-c_0\Big)^2\Big\rangle_H+\frac1n\Big)^{1/2} .
+\]
 \end{enumerate}
 The paper has the case of a product $X=S\times\{-1,1\}$, where $z$ is the new spin and $\theta$, $w$, $c$ are constant. There $\langle e^B\rangle_H=e^{c/2}\langle\cosh(w\sum_af'(b_a)t_a)\rangle\ge e^{-r/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality. For (3), the square in (2) is $(nw^2)^2\le k^2$ times the square in (3), and $w^2\le k/n$.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
@@ -4792,6 +4797,30 @@ If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not 
 (3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
 
 (4) Since $(N+1)R'=NR+e$ and $e^2=1$, one has $1-R'^2=\frac N{N+1}(1-R^2)(1+w^2)$. In particular $|R'|<1$. Divide (3) by $\sqrt{1-R'^2}$, and use $e-R=e(1-eR)$, $\cos(\arctan w)=(1+w^2)^{-1/2}$ and $\sin(\arctan w)=w(1+w^2)^{-1/2}$. For the bound, $1-R^2=(1-eR)(1+eR)$ gives $w^2=(1-eR)/((N+1)(1+eR))$. The last statement is $(N+1)|R'|\le N|R|+1$.
+\end{proof}
+
+\begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}
+  \lean{SpinGlasses.exists_forall_integral_teacher_spin_rotation_le}
+  \leanok
+  \uses{thm:pp:ising-rotation, thm:pp:teacher-residual}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
+Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
+\[
+ w=\frac{1-\varepsilon m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}},\qquad
+ A(\sigma,\varepsilon)=\sum_a\big(f_{\tau_a}(\cos(\arctan w)\,b_a+\sin(\arctan w)\,\varepsilon t_a)-f_{\tau_a}(b_a)\big),
+\]
+\[
+ B(\sigma,\varepsilon)=\frac{\varepsilon-m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}}\sum_af_{\tau_a}'(b_a)\,t_a+\tfrac12Nw^2c .
+\]
+There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$ the mean free energies for $H+A$ and $H+B$ differ by at most $Ce$, where
+\[
+ e=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f_{\tau_a}''-xf_{\tau_a}')(b_a)-c\Big)^2\Big\rangle_H+\frac1N\Big)^{1/2} .
+\]
+The mean averages of an observable $|F|\le Q$ of $n$ replicas differ by at most $4nQCe$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle\ge e^{-kr/2}/2$.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}

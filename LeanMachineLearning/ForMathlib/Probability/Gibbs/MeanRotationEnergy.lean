@@ -35,6 +35,8 @@ the overlap with the teacher and on the new spin.
   independent Gaussian vector is integrable.
 * `MeasureTheory.abs_integral_log_sum_exp_add_sub_le`: two perturbations of a random energy.
 * `ProbabilityTheory.exists_forall_integral_rotation_energy_le`: the comparison.
+* `ProbabilityTheory.exists_forall_integral_rotation_energy_proportional_le`: the comparison if
+  `c x` is a constant multiple of `(w x) ^ 2`, with an error that does not contain the angles.
 
 ## References
 
@@ -209,5 +211,80 @@ theorem exists_forall_integral_rotation_energy_le (hf : ∀ θ, ContDiff ℝ 3 (
       fun ω => (key ω).2 R F K hF).trans ?_
     simp only [integral_const_mul]
     gcongr
+
+/-- **Small rotations with a constant that is proportional to the square of the slope.** Let
+`c x = n (w x) ^ 2 c₀` with constants `c₀` and `n`, and let `n (w x) ^ 2 ≤ k`. Then the error in
+`exists_forall_integral_rotation_energy_le` is governed by the mean square of
+`n⁻¹ ∑ a, (f'' - x f') (b a) - c₀`, which does not contain the angles, and by `n⁻¹`. -/
+theorem exists_forall_integral_rotation_energy_proportional_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (r : ℝ) {k : ℝ} (hk : 0 ≤ k) : ∃ C, 0 ≤ C ∧
+      ∀ (X ι : Type*) [Fintype X] [Nonempty X] [MeasurableSpace X] [MeasurableSingletonClass X]
+        [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+        (H : Ω → X → ℝ) (τ : Ω → ι → Θ) (b : Ω → X → ι → ℝ) (z w : X → ℝ) (n c₀ κ : ℝ),
+      (∀ x, Integrable (fun ω => H ω x) P) →
+      (∀ a, Measurable fun p : Ω × ℝ => f (τ p.1 a) p.2) → (∀ x, Measurable fun ω => b ω x) →
+      (∀ x, z x ^ 2 = 1) → (∀ x, w x ∈ Icc (0 : ℝ) 1) → 0 < n → (∀ x, n * w x ^ 2 ≤ k) →
+      Fintype.card ι ≤ r * n → |c₀| ≤ r → ∀ A B : Ω × (ι → ℝ) → X → ℝ,
+        (∀ p x, A p x = ∑ a, (f (τ p.1 a) (Real.cos (Real.arctan (w x)) * b p.1 x a +
+          Real.sin (Real.arctan (w x)) * (z x * p.2 a)) - f (τ p.1 a) (b p.1 x a))) →
+        (∀ p x, B p x = z x * (w x * ((fun a => deriv (f (τ p.1 a)) (b p.1 x a)) ⬝ᵥ p.2)) +
+          n * w x ^ 2 * c₀ / 2) →
+      0 < κ → (∀ p, κ ≤ ∫ x, Real.exp (B p x) ∂Measure.count.tilted (H p.1)) →
+      ∀ e, e = √(∫ ω, ∫ x, (n⁻¹ * ∑ a, (deriv (deriv (f (τ ω a))) (b ω x a) -
+        b ω x a * deriv (f (τ ω a)) (b ω x a)) - c₀) ^ 2 ∂Measure.count.tilted (H ω) ∂P + n⁻¹) →
+      |∫ ω, ∫ t, Real.log (∑ x, Real.exp (H ω x + B (ω, t) x))
+            ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ∂P -
+          ∫ ω, ∫ t, Real.log (∑ x, Real.exp (H ω x + A (ω, t) x))
+            ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ∂P| ≤ κ⁻¹ * (C * e) ∧
+      ∀ (R : Type*) [Fintype R] (F : (R → X) → ℝ) (K : ℝ), (∀ σ, |F σ| ≤ K) →
+        |∫ ω, ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x =>
+              H ω x + A (ω, t) x) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ∂P -
+          ∫ ω, ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x =>
+              H ω x + B (ω, t) x) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ∂P| ≤
+                K * (Fintype.card R * (4 * (κ⁻¹ * (C * e)))) := by
+  obtain ⟨C, hC, h⟩ := exists_forall_integral_rotation_energy_le hf hR hD (r * k)
+  obtain ⟨M, D₁, D, hM, hD₁, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  refine ⟨C * (k + 1), by positivity, fun X ι _ _ _ _ _ Ω _ P _ H τ b z w n c₀ κ hH hτ hb hz hw hn
+    hwk hr hc A B hA hB hκ hBκ e he => ?_⟩
+  have hr0 : 0 ≤ r := (abs_nonneg _).trans hc
+  have hu (x : X) (a : ι) := measurable_deriv_comp_and_deriv_deriv_comp (g := fun ω => f (τ ω a))
+    (hτ a) (fun _ => (hf _).of_le (by norm_num)) (measurable_pi_iff.1 (hb x) a)
+  obtain ⟨h1, h2⟩ := h X ι P H τ b z w (fun x => n * w x ^ 2 * c₀) (k * n⁻¹) κ hH hτ hb hz hw
+    (fun x => by rw [← div_eq_mul_inv, le_div_iff₀' hn]; exact hwk x)
+    (fun x => (mul_le_mul_of_nonneg_right hr (sq_nonneg _)).trans (by
+      rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hwk x) hr0))
+    (fun x => by
+      rw [abs_mul, abs_of_nonneg (by positivity), mul_comm]
+      exact mul_le_mul hc (hwk x) (by positivity) hr0) A B hA hB hκ hBκ _ rfl
+  -- the error with the angles is at most `k + 1` times the error without them
+  have hle : √(∫ ω, ∫ x, (w x ^ 2 * ∑ a, (deriv (deriv (f (τ ω a))) (b ω x a) -
+      b ω x a * deriv (f (τ ω a)) (b ω x a)) - n * w x ^ 2 * c₀) ^ 2
+        ∂Measure.count.tilted (H ω) ∂P + k * n⁻¹) ≤ (k + 1) * e := by
+    have hs : √n⁻¹ ^ 2 = n⁻¹ := Real.sq_sqrt (by positivity)
+    have hmi := integrable_integral_sq_rotation_correction (w := fun _ : X => √n⁻¹)
+      (c := fun _ => c₀) (fun x => (hH x).aemeasurable) hb (fun x a => (hu x a).1)
+      (fun x a => (hu x a).2) (fun _ _ _ => hD _ _) hD0
+      (fun _ => by rw [hs, ← div_eq_mul_inv]; exact (div_le_iff₀ hn).2 hr) fun _ => hc
+    simp only [hs] at hmi
+    rw [he, ← Real.sqrt_sq (by positivity : 0 ≤ k + 1), ← Real.sqrt_mul (sq_nonneg _)]
+    rw [mul_add, ← integral_const_mul]
+    refine Real.sqrt_le_sqrt (add_le_add (integral_mono_of_nonneg (ae_of_all _ fun ω =>
+      integral_nonneg fun x => sq_nonneg _) (hmi.const_mul _) (ae_of_all _ fun ω => ?_))
+        (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)))
+    have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure X)) (f := H ω) .of_finite
+    simp only [← integral_const_mul]
+    refine integral_mono .of_finite .of_finite fun x => ?_
+    beta_reduce
+    rw [show ∀ S : ℝ, w x ^ 2 * S - n * w x ^ 2 * c₀ = n * w x ^ 2 * (n⁻¹ * S - c₀) from
+      fun S => by field_simp, mul_pow]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity)
+      ((hwk x).trans (by linarith)) 2) (sq_nonneg _)
+  have hle' := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle hC) (inv_nonneg.2 hκ.le)
+  rw [← mul_assoc C] at hle'
+  refine ⟨h1.trans hle', fun R _ F K hF => (h2 R F K hF).trans ?_⟩
+  have hK : 0 ≤ K := (abs_nonneg _).trans (hF fun _ => Classical.arbitrary X)
+  gcongr
 
 end ProbabilityTheory
