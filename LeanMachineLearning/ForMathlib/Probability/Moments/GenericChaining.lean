@@ -28,6 +28,7 @@ nets of given radii the entropy number bound.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sum_le`: the chaining bound for sets of links.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius`: the entropy number form of
   Dudley's bound on a pseudometric space.
+* `ProbabilityTheory.exists_admissible_net_of_cover`: admissible nets from coverings.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`,
   `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_forall_exists_eq`: **generic chaining** along
   admissible nets.
@@ -284,6 +285,35 @@ theorem lintegral_iSup_ofReal_sub_le_of_forall_exists_eq {T ι : Type*} {X : T �
 
 variable {T : Type*} [PseudoMetricSpace T] {X : T → Ω → ℝ} {C : ℕ → Finset T} {r : ℕ → ℝ≥0} {t₀ : T}
 
+/-- **Admissible nets from coverings**: let the finite sets `C n`, of at most `2 ^ 2 ^ n` points and
+with `C 0 = {t₀}`, cover the finite set `F` within distance `r n`. Then there are admissible nets
+on `F`, starting at `t₀`, which stay within `r n` of each point and reach it at level `#F`. -/
+theorem exists_admissible_net_of_cover (F : Finset T) (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n)
+    (h0 : C 0 = {t₀}) (hcov : ∀ n, ∀ t ∈ F, ∃ c ∈ C n, nnDist t c ≤ r n) :
+    ∃ net : ℕ → F → T, (∀ n, (range (net n)).Finite) ∧ (∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n) ∧
+      (∀ i, net 0 i = t₀) ∧ (∀ i, net F.card i = i) ∧
+      ∀ n (i : F), nnDist (i : T) (net n i) ≤ r n := by
+  classical
+  choose c hcC hcr using fun (n : ℕ) (i : F) => hcov n i i.property
+  let net (n : ℕ) (i : F) : T := if n < F.card then c n i else i
+  have hsub (n : ℕ) : range (net n) ⊆ if n < F.card then (C n : Set T) else F := by
+    refine range_subset_iff.2 fun i => ?_
+    by_cases hn : n < F.card <;> simp [net, hn, hcC]
+  refine ⟨net, fun n => ?_, fun n => ?_, fun i => ?_, fun i => by simp [net], fun n i => ?_⟩
+  · refine Finite.subset ?_ (hsub n)
+    split_ifs <;> exact Finset.finite_toSet _
+  · by_cases hn : n < F.card
+    · refine (ncard_le_ncard (hsub n) ?_).trans ?_ <;> simp [hn, hcard]
+    refine (ncard_le_ncard (hsub n) ?_).trans ?_
+    · simp [hn]
+    rw [ite_eq_right hn, ncard_coe_finset]
+    exact (le_of_not_gt hn).trans (Nat.lt_two_pow_self.le.trans Nat.lt_two_pow_self.le)
+  · have hF : 0 < F.card := Finset.card_pos.2 ⟨i, i.property⟩
+    have hmem : c 0 i ∈ C 0 := hcC 0 i
+    rw [h0, Finset.mem_singleton] at hmem
+    simpa [net, hF] using hmem
+  · by_cases hn : n < F.card <;> simp [net, hn, hcr]
+
 /-- The entropy number bound over a finite set of points. -/
 private lemma lintegral_iSup_mem_finset_le_tsum_radius (F : Finset T)
     (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
@@ -291,29 +321,7 @@ private lemma lintegral_iSup_mem_finset_le_tsum_radius (F : Finset T)
     (hcov : ∀ n, ∀ t ∈ F, ∃ c ∈ C n, nnDist t c ≤ r n) :
     ∫⁻ ω, ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
       5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) := by
-  choose c hcC hcr using fun (n : ℕ) (i : F) => hcov n i i.property
-  let net (n : ℕ) (i : F) : T := if n < F.card then c n i else i
-  have hsub (n : ℕ) : range (net n) ⊆ if n < F.card then (C n : Set T) else F := by
-    refine range_subset_iff.2 fun i => ?_
-    by_cases hn : n < F.card <;> simp [net, hn, hcC]
-  have hfin (n : ℕ) : (range (net n)).Finite := by
-    refine Finite.subset ?_ (hsub n)
-    split_ifs <;> exact Finset.finite_toSet _
-  have hncard (n : ℕ) : (range (net n)).ncard ≤ 2 ^ 2 ^ n := by
-    by_cases hn : n < F.card
-    · refine (ncard_le_ncard (hsub n) ?_).trans ?_ <;> simp [hn, hcard]
-    refine (ncard_le_ncard (hsub n) ?_).trans ?_
-    · simp [hn]
-    rw [ite_eq_right hn, ncard_coe_finset]
-    exact (le_of_not_gt hn).trans (Nat.lt_two_pow_self.le.trans Nat.lt_two_pow_self.le)
-  have hnet0 (i : F) : net 0 i = t₀ := by
-    have hF : 0 < F.card := Finset.card_pos.2 ⟨i, i.property⟩
-    have hmem : c 0 i ∈ C 0 := hcC 0 i
-    rw [h0, Finset.mem_singleton] at hmem
-    simpa [net, hF] using hmem
-  have hex (i : F) : net F.card i = i := by simp [net]
-  have hdist (n : ℕ) (i : F) : nnDist (i : T) (net n i) ≤ r n := by
-    by_cases hn : n < F.card <;> simp [net, hn, hcr]
+  obtain ⟨net, hfin, hncard, hnet0, hex, hdist⟩ := exists_admissible_net_of_cover F hcard h0 hcov
   have hsup (ω : Ω) : ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) =
       ⨆ i : F, ENNReal.ofReal (X i ω - X t₀ ω) :=
     (iSup_subtype' (p := (· ∈ F)) (f := fun t _ => ENNReal.ofReal (X t ω - X t₀ ω)))

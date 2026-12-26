@@ -1414,6 +1414,7 @@ public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequal
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance

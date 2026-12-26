@@ -921,7 +921,7 @@ distance $r_n$ of $C_n$. Then
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:generic-chaining-sup}
+  \uses{thm:vanhandel:generic-chaining-sup, lem:vanhandel:nets-of-cover}
 By monotone convergence it suffices to treat a finite set $F\subseteq S$. For $i\in F$ let $\pi_ni$ be a point
 of $C_n$ within distance $r_n$ of $i$ if $n<|F|$, and $\pi_ni=i$ otherwise. Each $\pi_n$ takes at most
 $2^{2^n}$ values, $d(\pi_{n+1}i,\pi_ni)\le r_{n+1}+r_n$ and $\pi_{|F|}i=i$; apply
@@ -967,13 +967,81 @@ $r_n\le2\sigma_n+\eta4^{-n}$, and then
 $5\sum_n2^{n/2}(r_{n+1}+r_n)\le10\sum_n2^{n/2}r_n\le20\sum_n2^{n/2}\sigma_n+20\eta$.
 \end{proof}
 
+\begin{lemma}[Admissible nets from coverings]\label{lem:vanhandel:nets-of-cover}
+  \lean{ProbabilityTheory.exists_admissible_net_of_cover}
+  \leanok
+\litsource{van Handel, Section~6.4}
+In the setting of Theorem~\ref{thm:vanhandel:entropy-numbers}, for finite $F\subseteq S$ there are maps
+$\pi_n:F\to T$ taking at most $2^{2^n}$ values with $\pi_0\equiv t_0$, $\pi_{|F|}i=i$ and $d(i,\pi_ni)\le r_n$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\pi_ni$ be a point of $C_n$ within distance $r_n$ of $i$ if $n<|F|$, and $\pi_ni=i$ otherwise.
+\end{proof}
+
+\begin{lemma}[Union bound for subgaussian links]\label{lem:vanhandel:links-union}
+  \lean{ProbabilityTheory.measure_exists_mul_lt_le}
+  \leanok
+\litsource{van Handel, proof of Theorem~5.29}
+Let $E$ be countable and $Y_e$ be $\sigma_e^2$-subgaussian. Then for all $a_e\ge0$
+\[
+\mathbf P[\exists e:\ Y_e>\sigma_ea_e]\le\sum_{e\in E}e^{-a_e^2/2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The Chernoff bound for each $e$; if $\sigma_e=0$ then $Y_e=0$ almost surely.
+\end{proof}
+
+\begin{theorem}[Chaining tail inequality along admissible nets]\label{thm:vanhandel:chaining-tail-nets}
+  \lean{ProbabilityTheory.measure_exists_lt_sub_le_of_admissible}
+  \leanok
+\litsource{van Handel, Theorem~5.29; Talagrand, Theorem~2.2.27}
+In the setting of Theorem~\ref{thm:vanhandel:generic-chaining}, suppose that $d(\pi_ni,t_0)\le D$ for all $n,i$
+and $\sum_{n\ge0}2^{n/2}d(\pi_{n+1}i,\pi_ni)\le S$ for all $i$. Then for $x\ge1$
+\[
+\mathbf P\big[\exists i,N:\ X_{\pi_Ni}-X_{t_0}>3S+5xD\big]\le e^{-x^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:links-union}
+Choose $m$ with $x^2\le2^m\le2x^2$. Follow each chain by one direct link from $t_0$ to $\pi_{\min(N,m)}i$ and then
+by the links of the levels $m,\dots,N-1$, all at level $a=3\cdot2^{n/2}$, with $n=m$ for the direct links.
+If no link exceeds $\sigma a$, the direct link is at most $3\cdot2^{m/2}D\le5xD$ and the others sum to at most
+$3S$. The direct links have total weight at most $e^{-2\cdot2^m}$ and the others at most
+$\frac43e^{-2\cdot2^m}$; apply Lemma~\ref{lem:vanhandel:links-union}.
+\end{proof}
+
+\begin{theorem}[Chaining tail inequality]\label{thm:vanhandel:chaining-tail}
+  \lean{ProbabilityTheory.measure_exists_lintegral_coveringNumber_lt_sub_le}
+  \leanok
+\litsource{van Handel, Theorem~5.29}
+In the setting of Theorem~\ref{thm:vanhandel:entropy-integral}, suppose that $d(t,t_0)\le D$ for $t\in S$. Then
+for $x\ge1$
+\[
+\mathbf P\Big[\exists t\in S:\ X_t-X_{t_0}>60\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon+15xD\Big]
+\le e^{-x^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:chaining-tail-nets, lem:vanhandel:nets-of-cover, thm:vanhandel:entropy-integral}
+For a finite $F\subseteq S$ take the nets of Lemma~\ref{lem:vanhandel:nets-of-cover} with the radii of the proof
+of Theorem~\ref{thm:vanhandel:entropy-integral}. Then $r_n\le2D+\eta$ for $n\ge1$, so that
+$d(\pi_ni,t_0)\le3D+\eta$, and $S\le20\int_0^\infty\sqrt{\log N}+4\eta$. Apply
+Theorem~\ref{thm:vanhandel:chaining-tail-nets}, let $\eta\to0$ and let $F$ increase to $S$.
+\end{proof}
+
 \begin{remark}
 The notes state Theorem~6.24 with labelled nets and an unspecified constant, for separable processes. The
 version above is the admissible-net form of Definition~6.29, with representatives $\pi_nt\in A_n(t)$ and
 $d(\pi_{n+1}t,\pi_nt)\le\mathrm{diam}(A_n(t))$. The equivalence with labelled nets (Theorem~6.30) and the
 passage to separable processes are not formalized. Corollary~5.25 of the notes has the constant $12$, for
 separable processes; Theorem~\ref{thm:vanhandel:entropy-integral} has the weaker constant $100$, for suprema
-over countable sets and on any pseudometric space.
+over countable sets and on any pseudometric space. Theorem~\ref{thm:vanhandel:chaining-tail} is stated for
+$x\ge1$ and in terms of the radius $D$ around $t_0$; with $x=u/(15D)$ it is the bound of Theorem~5.29 of the
+notes for $u\ge15D$.
 \end{remark}
 
 \section{Statements of the notes formalized elsewhere}
