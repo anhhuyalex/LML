@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Near
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Real.Sqrt
+public import TauCeti.LinearAlgebra.Matrix.Hankel.Hausdorff
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
@@ -40,6 +41,9 @@ ferromagnetic graphs.
 * `Ising.exists_highField_series`: the lattice case, where the pressure exists.
 * `Ising.exists_highField_series_nearestNeighbour`: nearest neighbours, where the constant is
   `∑ i, K i`.
+* `Ising.exists_leeYang_measure`: the limiting Lee–Yang measure, with the pressure as an average
+  of logarithms (Tau Ceti's Hausdorff moment theorem).
+* `Ising.hasDerivAt_highField_pressure`: the magnetization series.
 
 ## References
 
@@ -106,7 +110,7 @@ theorem hasSum_moments_series {lam : V → ℝ} (h0 : ∀ x, 0 ≤ lam x) {w : �
 coefficients the moments of the Lee–Yang zeros. -/
 theorem exists_moments_of_ferromagnet (E : Finset (Sym2 V)) (J : Sym2 V → ℝ) (hJ : ∀ e ∈ E, 0 ≤ J
     e) :
-    ∃ m : ℕ → ℝ, (∀ k, m k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone m ∧
+    ∃ m : ℕ → ℝ, (∀ k, m k ∈ Set.Icc (0 : ℝ) 1) ∧ TauCeti.IsCompletelyMonotoneSeq m ∧
       (0 < Fintype.card V → m 0 = 1 ∧ ∀ h,
         log Z[E, J, h] / Fintype.card V =
           (∑ e ∈ E, J e) / Fintype.card V + log (2 * cosh h) - S[m, 1 / cosh h ^ 2]) ∧
@@ -117,10 +121,9 @@ theorem exists_moments_of_ferromagnet (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
     rw [sum_const, card_univ, nsmul_eq_mul, mul_one]
   have h0 (k : ℕ) : 0 ≤ ∑ x, lam x ^ k := sum_nonneg fun x _ ↦ pow_nonneg (hlam x).1 _
   refine ⟨fun k ↦ (∑ x, lam x ^ k) / Fintype.card V, fun k ↦ ⟨div_nonneg (h0 k)
-    (Nat.cast_nonneg _), div_le_one_of_le₀ (hle k) (Nat.cast_nonneg _)⟩, fun a b hab ↦ ?_,
+    (Nat.cast_nonneg _), div_le_one_of_le₀ (hle k) (Nat.cast_nonneg _)⟩,
+    TauCeti.isCompletelyMonotoneSeq_sum_pow_div hlam (Nat.cast_nonneg _),
     fun hpos ↦ ?_, fun u hu M ↦ ?_⟩
-  · exact div_le_div_of_nonneg_right
-      (sum_le_sum fun x _ ↦ pow_le_pow_of_le_one (hlam x).1 (hlam x).2 hab) (Nat.cast_nonneg _)
   · have hV0 : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hpos.ne'
     refine ⟨by simp [hV0], fun h ↦ ?_⟩
     have hser := hasSum_moments_series (w := 1 / cosh h ^ 2) (fun x ↦ (hlam x).1)
@@ -150,6 +153,36 @@ theorem exists_moments_of_ferromagnet (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
     refine div_le_one_of_le₀ ?_ (Nat.cast_nonneg _)
     exact (mul_le_mul_of_nonneg_left (sum_le_sum fun x _ ↦ hgeom x) hu.1.le).trans (Hinv u hu)
 
+/-- **The magnetization of the high-field series**: for `h ≠ 0`, with `w = 1 / cosh² h`, the
+derivative of `c + log (2 cosh h) - ∑ₖ aₖ wᵏ / (2 k)` is `tanh h (1 + ∑ₖ aₖ wᵏ)`. -/
+theorem hasDerivAt_highField_pressure {a : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1) (c : ℝ)
+    {h : ℝ} (hh : h ≠ 0) :
+    HasDerivAt (fun h ↦ c + log (2 * cosh h) - S[a, 1 / cosh h ^ 2])
+      (tanh h * (1 + ∑' k : ℕ, a (k + 1) * (1 / cosh h ^ 2) ^ (k + 1))) h := by
+  have hc := (cosh_pos h).ne'
+  have hw : 1 / cosh h ^ 2 ∈ Set.Ioo (-1 : ℝ) 1 :=
+    ⟨lt_of_lt_of_le (by norm_num : (-1 : ℝ) < 0) (by positivity), (div_lt_one (pow_pos (cosh_pos
+        h) 2)).2
+      (one_lt_pow₀ (one_lt_cosh.2 hh) two_ne_zero)⟩
+  have hdw : HasDerivAt (fun h ↦ 1 / cosh h ^ 2) (-(2 * tanh h * (1 / cosh h ^ 2))) h := by
+    simp only [one_div]
+    refine (((hasDerivAt_cosh h).pow 2).inv (pow_ne_zero 2 hc)).congr_deriv ?_
+    rw [tanh_eq_sinh_div_cosh]
+    field_simp
+    simp only [Pi.pow_apply]
+    ring
+  have hlog : HasDerivAt (fun h ↦ log (2 * cosh h)) (tanh h) h := by
+    refine (((hasDerivAt_cosh h).const_mul 2).log (mul_ne_zero two_ne_zero hc)).congr_deriv ?_
+    rw [tanh_eq_sinh_div_cosh, mul_div_mul_left _ _ two_ne_zero]
+  refine ((hlog.const_add c).sub
+    ((hasDerivAt_moment_series ha hw).comp h hdw)).congr_deriv ?_
+  have hsum : ∑' k : ℕ, a (k + 1) * (1 / cosh h ^ 2) ^ (k + 1) =
+      (∑' k : ℕ, a (k + 1) * (1 / cosh h ^ 2) ^ k / 2) * (2 * (1 / cosh h ^ 2)) := by
+    rw [← tsum_mul_right]
+    exact tsum_congr fun k ↦ by ring
+  rw [hsum]
+  ring
+
 end Finite
 
 /-- **The high-field series of a convergent sequence of ferromagnets.** Let finite graphs with
@@ -161,7 +194,8 @@ theorem exists_highField_series_of_tendsto {α : Type*} {l : Filter α} [l.NeBot
     (E : ∀ n, Finset (Sym2 (V n))) (J : ∀ n, Sym2 (V n) → ℝ) (hJ : ∀ n, ∀ e ∈ E n, 0 ≤ J n e)
     (hV : ∀ᶠ n in l, 0 < Fintype.card (V n)) {p : ℝ → ℝ}
     (hp : ∀ h, Tendsto (fun n ↦ log Z[E n, J n, h] / Fintype.card (V n)) l (𝓝 (p h))) :
-    ∃ (c : ℝ) (μ : ℕ → ℝ), μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone μ ∧
+    ∃ (c : ℝ) (μ : ℕ → ℝ), μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧
+        TauCeti.IsCompletelyMonotoneSeq μ ∧
       Tendsto (fun n ↦ (∑ e ∈ E n, J n e) / Fintype.card (V n)) l (𝓝 c) ∧
       (∀ h, p h = c + log (2 * cosh h) - S[μ, 1 / cosh h ^ 2]) ∧
       (∀ w ∈ Set.Icc (0 : ℝ) 1, Summable fun k : ℕ ↦ μ (k + 1) * w ^ (k + 1) / (2 * (k + 1))) ∧
@@ -171,7 +205,7 @@ theorem exists_highField_series_of_tendsto {α : Type*} {l : Filter α} [l.NeBot
   choose m hm hanti hbox hinv using fun n ↦ exists_moments_of_ferromagnet (E n) (J n) (hJ n)
   have htail (n : α) (N : ℕ) (hN : 0 < N) (M : ℕ) :
       ∑ k ∈ range M, m n (N + 1 + k) / (N + 1 + k : ℕ) ≤ √(π / N) :=
-    sum_div_le_sqrt_pi_div (fun k ↦ (hm n k).1) (hanti n) (hinv n) hN M
+    sum_div_le_sqrt_pi_div (fun k ↦ (hm n k).1) ((hanti n).antitone) (hinv n) hN M
   set q : ℝ → ℝ := fun w ↦
     p (artanh (√(1 - w))) - log (2 * cosh (artanh (√(1 - w)))) with hq
   obtain ⟨c, μ, hc, hμ, H⟩ := exists_tendsto_of_tendsto_sub_tsum_moments (l := l)
@@ -188,8 +222,7 @@ theorem exists_highField_series_of_tendsto {α : Type*} {l : Filter α} [l.NeBot
       (tendsto_pi_nhds.1 hμ (N + 1 + k)).div_const _) fun n ↦ htail n N hN M
   have hμ0 : μ 0 = 1 := tendsto_nhds_unique (tendsto_pi_nhds.1 hμ 0)
     (tendsto_const_nhds.congr' (hV.mono fun n hn ↦ ((hbox n hn).1).symm))
-  refine ⟨c, μ, hμ0, hμm, fun a b hab ↦ le_of_tendsto_of_tendsto' (tendsto_pi_nhds.1 hμ b)
-    (tendsto_pi_nhds.1 hμ a) fun n ↦ hanti n hab, hc, fun h ↦ ?_,
+  refine ⟨c, μ, hμ0, hμm, .of_tendsto hanti (tendsto_pi_nhds.1 hμ), hc, fun h ↦ ?_,
     fun w hw ↦ summable_moment_series hμm hμt hw,
     fun w hw N hN ↦ tsum_moment_tail_le hμm hμt hw hN⟩
   -- The pressure is even in `h`, so it only depends on `w`.
@@ -280,7 +313,8 @@ order `> N` add up to at most `w ^ (N + 1) / √N`. -/
 theorem exists_highField_series
     (hJinv : ∀ (v : ι → ℤ) (e : Sym2 (ι → ℤ)), J (e.map (· + v)) = J e)
     (hsum : Summable fun v : ι → ℤ ↦ J s(0, v)) (hJ0 : ∀ e, 0 ≤ J e) :
-    ∃ (c : ℝ) (μ : ℕ → ℝ), μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone μ ∧
+    ∃ (c : ℝ) (μ : ℕ → ℝ), μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧
+        TauCeti.IsCompletelyMonotoneSeq μ ∧
       Tendsto (fun n : ι → ℕ ↦ (∑ e ∈ E[n], J[n] e) / Fintype.card (Λ n)) atTop (𝓝 c) ∧
       (∀ h, Tendsto (fun n : ι → ℕ ↦ log Z[E[n], J[n], h] / Fintype.card (Λ n)) atTop
         (𝓝 (c + log (2 * cosh h) - S[μ, 1 / cosh h ^ 2]))) ∧
@@ -296,6 +330,30 @@ theorem exists_highField_series
   obtain ⟨c, μ, h0, hmem, hanti, hc, hpS, hsumm, htail⟩ := exists_highField_series_of_tendsto
     (V := fun n : ι → ℕ ↦ Λ n) (fun n ↦ E[n]) (fun n ↦ J[n]) (fun _ _ _ ↦ hJ0 _) hne hp
   exact ⟨c, μ, h0, hmem, hanti, hc, fun h ↦ hpS h ▸ hp h, hsumm, htail⟩
+
+/-- **The Lee–Yang measure of the infinite-volume pressure**, in every dimension: a probability
+measure `ν` on `[0, 1]`, the law of `cos² (θ / 2)` over the limiting zeros `exp (i θ)`, with
+pressure `c + log (2 cosh h) + (∫ t, log (1 - t / cosh² h) ∂ν) / 2` in every field `h ≠ 0`. -/
+theorem exists_leeYang_measure
+    (hJinv : ∀ (v : ι → ℤ) (e : Sym2 (ι → ℤ)), J (e.map (· + v)) = J e)
+    (hsum : Summable fun v : ι → ℤ ↦ J s(0, v)) (hJ0 : ∀ e, 0 ≤ J e) :
+    ∃ (c : ℝ) (ν : Measure ℝ), IsProbabilityMeasure ν ∧ (∀ᵐ t ∂ν, t ∈ Set.Icc (0 : ℝ) 1) ∧
+      ∀ h ≠ 0, Tendsto (fun n : ι → ℕ ↦ log Z[E[n], J[n], h] / Fintype.card (Λ n)) atTop
+        (𝓝 (c + log (2 * cosh h) + (∫ t, log (1 - t / cosh h ^ 2) ∂ν) / 2)) := by
+  obtain ⟨c, μ, h0, -, hcm, -, hp, -⟩ := exists_highField_series J hJinv hsum hJ0
+  obtain ⟨ν, hrep, hν⟩ := hcm.exists_represents
+  have : IsProbabilityMeasure ν := by
+    have h1 := hrep.integral_pow 0
+    simp only [pow_zero, integral_const, smul_eq_mul, mul_one, h0] at h1
+    exact ⟨(ENNReal.toReal_eq_one_iff _).1 h1⟩
+  refine ⟨c, ν, this, hν, fun h hh ↦ ?_⟩
+  have hw : 1 / cosh h ^ 2 ∈ Set.Ico (0 : ℝ) 1 :=
+    ⟨by positivity, (div_lt_one (pow_pos (cosh_pos h) 2)).2
+      (one_lt_pow₀ (one_lt_cosh.2 hh) two_ne_zero)⟩
+  have hS := tsum_integral_pow_series_eq_neg_integral_log hν hw
+  simp only [hrep.integral_pow, one_div_mul_eq_div] at hS
+  have h2 := hp h
+  rwa [hS, neg_div, sub_neg_eq_add] at h2
 
 end Lattice
 
@@ -375,7 +433,7 @@ theorem tendsto_sum_nearestNeighbourCoupling_div_card :
 /-- **The high-field series of the nearest neighbour ferromagnet** on `ℤ^ι`, with coupling
 `K i ≥ 0` in the direction `i`: the pressure is `∑ i, K i + log (2 cosh h)` minus the series. -/
 theorem exists_highField_series_nearestNeighbour (hK : ∀ i, 0 ≤ K i) :
-    ∃ μ : ℕ → ℝ, μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone μ ∧
+    ∃ μ : ℕ → ℝ, μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧ TauCeti.IsCompletelyMonotoneSeq μ ∧
       (∀ h, Tendsto (fun n : ι → ℕ ↦
         log Z[univ.filter (fun e : Sym2 (Λ n) ↦ ¬e.IsDiag), J[n], h] / Fintype.card (Λ n)) atTop
           (𝓝 (∑ i, K i + log (2 * cosh h) - S[μ, 1 / cosh h ^ 2]))) ∧

@@ -758,6 +758,44 @@ $\sigma \in \{-1, 1\}^\iota$.
   Lemma~\ref{lem:ising_newton_divisibility}, and the $n$-th moment there equals $\mu_n$.
 \end{proof}
 
+\begin{theorem}[The Lee--Yang measure of the infinite-volume pressure]
+  \label{thm:ising_lee_yang_measure}
+  \lean{TauCeti.isCompletelyMonotoneSeq_sum_pow_div, TauCeti.IsCompletelyMonotoneSeq.of_tendsto,
+    tsum_integral_pow_series_eq_neg_integral_log, Ising.exists_leeYang_measure}
+  \leanok
+  \uses{thm:ising_high_field}
+  For every summable translation-invariant ferromagnetic coupling on $\mathbb{Z}^\iota$ the
+  coefficients $\mu_k$ are completely monotone, hence the moments of a probability measure $\nu$ on
+  $[0, 1]$, and for all $h \ne 0$, with $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = c + \log (2 \cosh h) + \frac12 \int_0^1 \log (1 - w t) \, d\nu(t) .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  In finite volume $\mu_k$ is the average of $\lambda_x^k$ with $\lambda_x \in [0, 1]$, so
+  $\sum_j (-1)^j \binom{n}{j} \mu_{k + j}$ is the average of $\lambda_x^k (1 - \lambda_x)^n \ge 0$.
+  These inequalities pass to the limit, Hausdorff's theorem gives $\nu$, and the series of the
+  logarithm is integrated term by term.
+\end{proof}
+
+\begin{theorem}[Magnetization series]
+  \label{thm:ising_magnetization}
+  \lean{Ising.hasDerivAt_highField_pressure}
+  \leanok
+  \uses{thm:ising_high_field}
+  For $\mu_k \in [0, 1]$ and $h \ne 0$,
+  \[
+    \frac{d}{dh} \Big( c + \log (2 \cosh h) - \sum_{k \ge 1} \frac{\mu_k}{2k} w^k \Big)
+      = \tanh h \Big( 1 + \sum_{k \ge 1} \mu_k w^k \Big), \qquad w = \cosh^{-2} h .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  Differentiate term by term inside the unit disc and use $w' = -2 w \tanh h$.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

@@ -41,3 +41,4 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `Ising.coeff_logDeriv_cayley_eq` | ForMathlib/Probability/LatticeFieldTheory/CayleyCluster.lean | None found | Volume independence of the cluster coefficients on Cayley graphs of finite abelian groups. |
 | `Ising.exists_sum_exp_eq_high_temperature` | ForMathlib/Probability/LatticeFieldTheory/IsingHighTemperature.lean | None found | High-temperature expansion on any finite graph with bond couplings and site fields. |
 | `Polynomial.rootMultiplicity_comp_of_rootMultiplicity_eq_one` | ForMathlib/Algebra/Polynomial/RootMultiplicityComp.lean | None found | Root multiplicity of `p.comp q` at a simple point of `q`; a Mathlib candidate. |
+| `TauCeti.IsCompletelyMonotoneSeq.of_tendsto`, `TauCeti.isCompletelyMonotoneSeq_sum_pow_div` | ForMathlib/Analysis/SpecialFunctions/MomentSeries.lean | None found | Closure under limits and the moments of finite families; belong next to `IsCompletelyMonotoneSeq`. |

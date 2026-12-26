@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.SmoothSeries
+public import TauCeti.LinearAlgebra.Matrix.Hankel.Hausdorff
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecificLimits.Basic
@@ -26,6 +28,8 @@ every `w ∈ (0, 1]` forces the constants `c n` and the moments `m n` to converg
 
 * `sum_div_le_sqrt_pi_div`: if `a ≥ 0` is antitone and `∑ₖ aₖ wᵏ ≤ (1 - w)^(-1/2)`, then
   `∑_{k > N} aₖ / k ≤ √(π / N)`.
+* `tsum_integral_pow_series_eq_neg_integral_log`: the series of the moments of a measure on
+  `[0, 1]` is `-(∫ t, log (1 - w t)) / 2`.
 * `exists_tendsto_of_tendsto_sub_tsum_moments`: the limits of the constants and of the moments.
 -/
 
@@ -342,3 +346,55 @@ theorem hasDerivAt_moment_series {a : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc 
   · exact summable_zero.congr fun k ↦ by simp
 
 end MomentSeries
+
+open MeasureTheory Finset Filter in
+/-- The averages of the powers of numbers in `[0, 1]` are completely monotone. -/
+theorem TauCeti.isCompletelyMonotoneSeq_sum_pow_div {ι : Type*} [Fintype ι] {x : ι → ℝ}
+    (hx : ∀ i, x i ∈ Set.Icc (0 : ℝ) 1) {c : ℝ} (hc : 0 ≤ c) :
+    TauCeti.IsCompletelyMonotoneSeq fun k ↦ (∑ i, x i ^ k) / c := by
+  refine TauCeti.isCompletelyMonotoneSeq_iff.2 fun n k ↦ ?_
+  have h : ∑ j ∈ range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) * ((∑ i, x i ^ (k + j)) / c) =
+      (∑ i, x i ^ k * (1 - x i) ^ n) / c := by
+    simp only [sub_eq_neg_add (1 : ℝ), add_pow, one_pow, mul_one, mul_sum, mul_div_assoc', sum_div]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    rw [neg_pow, pow_add]
+    ring
+  rw [h]
+  exact div_nonneg (sum_nonneg fun i _ ↦
+    mul_nonneg (pow_nonneg (hx i).1 _) (pow_nonneg (sub_nonneg.2 (hx i).2) _)) hc
+
+open Finset Filter Topology in
+/-- Pointwise limits of completely monotone sequences are completely monotone. -/
+theorem TauCeti.IsCompletelyMonotoneSeq.of_tendsto {α : Type*} {l : Filter α} [l.NeBot]
+    {m : α → ℕ → ℝ} {μ : ℕ → ℝ} (hm : ∀ a, TauCeti.IsCompletelyMonotoneSeq (m a))
+    (h : ∀ k, Tendsto (fun a ↦ m a k) l (𝓝 (μ k))) : TauCeti.IsCompletelyMonotoneSeq μ :=
+  TauCeti.isCompletelyMonotoneSeq_iff.2 fun n k ↦
+    ge_of_tendsto' (tendsto_finsetSum _ fun j _ ↦ (h (k + j)).const_mul _)
+      fun a ↦ TauCeti.isCompletelyMonotoneSeq_iff.1 (hm a) n k
+
+open MeasureTheory Real in
+/-- The moment series of a finite measure on `[0, 1]` is an average of logarithms. -/
+theorem tsum_integral_pow_series_eq_neg_integral_log {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (hν : ∀ᵐ t ∂ν, t ∈ Set.Icc (0 : ℝ) 1) {w : ℝ} (hw : w ∈ Set.Ico (0 : ℝ) 1) :
+    ∑' k : ℕ, (∫ t, t ^ (k + 1) ∂ν) * w ^ (k + 1) / (2 * (k + 1)) =
+      -(∫ t, log (1 - w * t) ∂ν) / 2 := by
+  have h : HasSum (fun k : ℕ ↦ ∫ t, (w * t) ^ (k + 1) / (k + 1) ∂ν)
+      (∫ t, -log (1 - w * t) ∂ν) := by
+    refine hasSum_integral_of_dominated_convergence (fun k _ ↦ w ^ (k + 1))
+      (fun k ↦ (by fun_prop : Measurable fun t : ℝ ↦ (w * t) ^ (k + 1) / (k + 1))
+        |>.aestronglyMeasurable) (fun k ↦ hν.mono fun t ht ↦ ?_)
+      (ae_of_all _ fun _ ↦ (summable_nat_add_iff 1).2
+        (summable_geometric_of_lt_one hw.1 hw.2)) (integrable_const _) (hν.mono fun t ht ↦ ?_)
+    · have h0 : 0 ≤ w * t := mul_nonneg hw.1 ht.1
+      rw [Real.norm_of_nonneg (by positivity)]
+      refine (div_le_self (pow_nonneg h0 _) (le_add_of_nonneg_left (Nat.cast_nonneg k))).trans ?_
+      exact pow_le_pow_left₀ h0 (mul_le_of_le_one_right hw.1 ht.2) _
+    · refine hasSum_pow_div_log_of_abs_lt_one ?_
+      rw [abs_of_nonneg (mul_nonneg hw.1 ht.1)]
+      exact (mul_le_of_le_one_right hw.1 ht.2).trans_lt hw.2
+  rw [← integral_neg, ← (h.div_const 2).tsum_eq]
+  refine tsum_congr fun k ↦ ?_
+  simp only [mul_pow, integral_div, integral_const_mul]
+  field_simp
+

@@ -421,7 +421,7 @@ private lemma exists_cayley_moments (hK : ∀ i, 0 ≤ K i)
     cases k with
     | zero => simp [hm0, hm', hV0]
     | succ k => exact eq_of_forall_tsum_moment_series_eq hm hm'1 hS k
-  refine ⟨m, hm, fun N hN M ↦ sum_div_le_sqrt_pi_div (fun k ↦ (hm k).1) hanti hinv hN M,
+  refine ⟨m, hm, fun N hN M ↦ sum_div_le_sqrt_pi_div (fun k ↦ (hm k).1) hanti.antitone hinv hN M,
     fun n hn ↦ ?_, hmm ▸ hid'⟩
   have h := sum_pow_zeros_cayley g K hr1 (fun t ↦ (sum_congr rfl fun S _ ↦ by
     rw [prod_bond g K hinj]).symm.trans (hr t)) hn
@@ -568,7 +568,8 @@ private lemma abs_pressure_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (h : ℝ) :
 subsets of the cube of side `2 m - 1`. The `μ n` lie in `[0, 1]`, decrease, and the terms of order
 `> N` add up to at most `w ^ (N + 1) / √N`. -/
 theorem explicit_highField_series_nearestNeighbour (hK : ∀ i, 0 ≤ K i) :
-    (∀ n, M[K, n] ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone (fun n ↦ M[K, n]) ∧
+    (∀ n, M[K, n] ∈ Set.Icc (0 : ℝ) 1) ∧
+      TauCeti.IsCompletelyMonotoneSeq (fun n ↦ M[K, n]) ∧
       (∀ h, Tendsto (fun k : ℕ ↦ log Z[E□ k, J□ k, h] / Fintype.card (Λ k)) atTop
         (𝓝 (∑ i, K i + log (2 * cosh h) - S[fun n ↦ M[K, n], 1 / cosh h ^ 2]))) ∧
       ∀ w ∈ Set.Icc (0 : ℝ) 1, ∀ N : ℕ, 0 < N →

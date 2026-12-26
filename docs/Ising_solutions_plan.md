@@ -177,12 +177,25 @@ source's cluster-expansion closure by: the Lee–Yang zero representation at fin
 existence of the pressure, magnetisation at most one (which bounds the tail of the series), and
 compactness of the moments with uniqueness of power-series coefficients.
 
-What is not proved: the coefficients are limits of finite-volume moments, not the source's explicit
-polynomials.
+For nearest-neighbour couplings the coefficients are explicit (section below). For general
+couplings they are limits of finite-volume moments.
+
+Against the statements of the 3D repository:
+
+| Source declaration | In LML |
+| --- | --- |
+| `pressure_in_magnetic_field` (series, error bound) | `Ising.explicit_highField_series_nearestNeighbour`; the bound `w^(N+1)/√N` gives uniform and absolute convergence |
+| `magnetization_formula` | `Ising.hasDerivAt_highField_pressure` |
+| `exists_leeYang_measure` | `Ising.exists_leeYang_measure` (any dimension and summable ferromagnetic coupling) |
+| `p2U_onsager` | `Ising.tendsto_log_partitionFunction_square_div` |
+
+Not re-created, and outside this target: the repository's results on critical phenomena (computable
+bounds on `K_c`, vanishing of the critical magnetization on `ℤ³`, the ratio and continued-fraction
+methods), the arithmetic of the coefficients beyond divisibility by `(1 - y)^n`, and paper I's
+theorem that no linear ODE with polynomial coefficients exists.
 
 To do:
-- [ ] Locality: show the `k`-th moment on a torus is independent of the side once it exceeds `2k`,
-  and identify it with the source's polynomials. No caller yet.
+- [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
 - [ ] Spins with a general Lee–Yang single-site law (Griffiths–Simon approximation), e.g. `φ⁴`.
 - [ ] Non-uniform fields `h_x ≥ 0` in the zero representation.
 - [ ] Uniform convergence of the finite-volume pressures in `h`.
