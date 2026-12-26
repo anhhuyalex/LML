@@ -5242,7 +5242,7 @@ Lemma~\ref{lem:sg-tal:double-dominated} with $F=(AB)^{2k}\ge0$ (an even power) a
         SpinGlasses.sk_gaussian_fluctuation_id_mul_exp}
   \leanok
 \talsource{Corollary~1.7.13, Eqs.~(1.206) and (1.207)}
-Let $0\le\beta_0$ with $4\beta_0^2<1$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0$ and $k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every $h$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, every $\varepsilon=\pm1$ and every $N\ge1$, writing $\langle\cdot\rangle$ for the SK Gibbs measure and $\dot S=N^{-1/2}\sum_iy_i\dot\sigma_i$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0$ and $k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every $h$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, every $\varepsilon=\pm1$ and every $N\ge1$, writing $\langle\cdot\rangle$ for the SK Gibbs measure and $\dot S=N^{-1/2}\sum_iy_i\dot\sigma_i$,
 \begin{align*}
 &\mathbb E\Bigl(\Bigl\langle e^{\varepsilon\beta N^{-1/2}\sum_iy_i\sigma_i}\Bigr\rangle-e^{\beta^2(1-q)/2}\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\langle\sigma_i\rangle}\Bigr)^{2k}\le\frac K{N^k},\tag{1.206}\\
 &\mathbb E\Bigl(\Bigl\langle\dot S\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\sigma_i}\Bigr\rangle-\varepsilon\beta(1-q)\,e^{\beta^2(1-q)/2}\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\langle\sigma_i\rangle}\Bigr)^{2k}\le\frac K{N^k}.\tag{1.207}
@@ -5355,7 +5355,7 @@ and $|t|\le1$ together with Lemma~\ref{lem:sg-tal:hyperbolic}(3) gives the bound
   \lean{SpinGlasses.sk_cavity_field_tanh_approx}
   \leanok
 \talsource{Corollary~1.7.15, Eq.~(1.209)}
-Let $0\le\beta_0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0,h,k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0,h,k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$,
 \[
 \mathbb E\Bigl(\frac{\langle\sinh(X+h)\rangle}{\langle\cosh(X+h)\rangle}-\tanh\Bigl(\frac\beta{\sqrt N}\sum_{i\le N}y_i\langle\sigma_i\rangle+h\Bigr)\Bigr)^{2k}\le\frac K{N^k},\qquad X=\frac\beta{\sqrt N}\sum_{i\le N}y_i\sigma_i .
 \]
@@ -5517,7 +5517,7 @@ Rewrite the energy by Lemma~\ref{lem:sg-tal:energy-cavity} and apply the finite 
         SpinGlasses.sk_last_spin_tanh_approx}
   \leanok
 \talsource{Lemma~1.7.4, Eq.~(1.185) (Eq.~(1.212) in its proof), for the system of $N+1$ spins; the $L^{2k}$ form is the one Theorem~1.7.7 needs}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$ such that for all $|\beta|\le\beta_0$ and $N\ge1$, with $\beta_-=\beta\sqrt{N/(N+1)}$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$ such that for all $|\beta|\le\beta_0$ and $N\ge1$, with $\beta_-=\beta\sqrt{N/(N+1)}$,
 \[
 \mathbb E\Bigl(\langle\sigma_{N+1}\rangle-\tanh\Bigl(\frac{\beta}{\sqrt{N+1}}\sum_{i\le N}g_{i,N+1}\langle\sigma_i\rangle_-+h\Bigr)\Bigr)^{2k}\le\frac K{(N+1)^k},
 \]
@@ -5936,7 +5936,7 @@ $|s-\tanh(c\sum y_if_i+h-\beta^2(1-q)s)|\le|s-\tanh(c\sum y_im_i+h)|+|b|\,|X|+|\
   \lean{SpinGlasses.sk_reaction_approx_succ}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.7: Eq.~(1.210) for the $N$-spin system at $\beta_-$}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that the following holds for all $\beta$ and $N\ge1$ with $|\beta_-|\le\beta_0$, where $\beta_-=\beta\sqrt{N/(N+1)}$, and every fixed point $q_-$ at $\beta_-$.  Let $g_i$ be the couplings of the last spin, $\langle\cdot\rangle$ the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.  Then
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that the following holds for all $\beta$ and $N\ge1$ with $|\beta_-|\le\beta_0$, where $\beta_-=\beta\sqrt{N/(N+1)}$, and every fixed point $q_-$ at $\beta_-$.  Let $g_i$ be the couplings of the last spin, $\langle\cdot\rangle$ the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.  Then
 \[
 \mathbb E\Bigl(\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle-\beta_-(1-q_-)\langle\sigma_{N+1}\rangle-\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle_-\Bigr)^{2k}\le\frac K{(N+1)^k}.
 \]

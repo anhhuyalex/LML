@@ -52,9 +52,9 @@ theorem abs_integral_sk_pair_field_mul_sub_le {N : ℕ} (hN : 0 < N) (β β' : �
   have hN1 : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Nat.one_le_cast.2 hN)
   have hN2 : 0 ≤ (N : ℝ)⁻¹ := by positivity
   have h1 : |r ^ 2 - (N : ℝ)⁻¹| ≤ 1 := abs_le.2 ⟨by linarith [sq_nonneg r], by linarith⟩
-  rw [show N * β ^ 2 / 2 * (r ^ 2 - (N : ℝ)⁻¹) - N * β' ^ 2 / 2 * (r ^ 2 - (N : ℝ)⁻¹) =
-    N * ((β ^ 2 - β' ^ 2) / 2) * (r ^ 2 - (N : ℝ)⁻¹) by ring, abs_mul, abs_mul,
-    abs_of_pos hNR, abs_div, abs_two]
+  have h2 : N * β ^ 2 / 2 * (r ^ 2 - (N : ℝ)⁻¹) - N * β' ^ 2 / 2 * (r ^ 2 - (N : ℝ)⁻¹) =
+      N * ((β ^ 2 - β' ^ 2) / 2) * (r ^ 2 - (N : ℝ)⁻¹) := by ring
+  simp only [h2, abs_mul, abs_div, abs_two, abs_of_pos hNR]
   exact mul_le_of_le_one_right (by positivity) h1
 
 /-- **The free energy of `n` interacting replicas of the SK model is Lipschitz in `β²` and in the

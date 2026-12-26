@@ -191,8 +191,7 @@ theorem monotoneOn_compensated_functional
     ⟨by linarith [ht.1, Real.pi_pos], ht.2.le⟩
   have hu0 : 0 ≤ u₀ - 4 * κ * Real.cos t ^ 2 := by nlinarith [Real.cos_sq_le_one t]
   rw [← integral_const_mul, ← integral_add]
-  · refine integral_nonneg fun ω => ?_
-    change (0 : ℝ) ≤ _
+  · refine integral_nonneg fun ω => (?_ : (0 : ℝ) ≤ _)
     have hcomb := replica_decoupling_comb_nonneg
       (fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) A
       (fun a b => ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) κ c a₀

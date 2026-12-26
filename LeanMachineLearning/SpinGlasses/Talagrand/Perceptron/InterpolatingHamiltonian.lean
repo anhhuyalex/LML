@@ -178,7 +178,7 @@ lemma interpEnergy_le {L M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ x, u x �
     M * B + ∑ i : Fin L, |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
   refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
     (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
+  simp only [abs_mul, abs_unit_intCast, one_mul, le_refl]
 
 /-- The Gibbs measure of the `s`-interpolating energy is a probability measure when `u` is
 measurable and bounded above. -/
@@ -582,7 +582,8 @@ theorem stein_tilted_unit_replica_deriv
     dsimp only
     simp only [↓reduceIte, hcov_diag (π (σ ()).1)]
     ring
-  rw [hdiag_zero, zero_sub, Fintype.card_unique, Nat.cast_one, one_mul]
+  have hcard : (Fintype.card Unit : ℝ) = 1 := by simp
+  rw [hdiag_zero, zero_sub, hcard, one_mul]
   symm
   rw [neg_mul, ← integral_const_mul, neg_inj]
   refine integral_congr_ae (ae_of_all _ fun w => ?_)

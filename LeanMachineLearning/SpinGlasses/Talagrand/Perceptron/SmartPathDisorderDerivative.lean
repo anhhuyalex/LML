@@ -234,30 +234,6 @@ theorem integrable_spin_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fintype
   exact Integrable.of_bound (measurable_spin_only G).aestronglyMeasurable |C|
     (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact (hC _).trans (le_abs_self _))
 
-/-- **Spin-only derivative of the quenched replica average.** A spin-only observable
-requires no separate measurability or boundedness hypothesis. -/
-theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_spin_only {N M : ℕ}
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
-    {R : Type*} [Fintype R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1)
-    {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV : ∀ S, HasFDerivAt V
-      (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S)
-    {B D : ℝ} (hB : ∀ S, |V S| ≤ B) (hD : ∀ k S, |V' k S| ≤ D)
-    (v : NNReal)
-    {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
-    (f : (R → PerceptronSpin N) → ℝ) :
-    HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
-        ∂smartPathDisorder Pold v)
-      (∫ ω, replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
-        (fun σ => f (fun r => (σ r).1))
-        (fun x => smartPathFieldEnergyDerivA V' t ω x + smartPathFieldEnergyDerivXi V' t ω x +
-          smartPathEnergyDerivY t ω x) ∂smartPathDisorder Pold v) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  exact hasDerivAt_integral_integral_pi_smartPathFieldEnergy
-    (fun k => integrable_abs_snd_smartPathBase k) ht hV hB hD v
-    (fun σ => f (fun r => (σ r).1)) (measurable_spin_only f) fun x => hC _
-
 /-- **Spin-only three-term expansion of the quenched replica derivative.** -/
 theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only {N M : ℕ}
     {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]

@@ -319,7 +319,7 @@ theorem sk_last_spin_gaussian_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
           (∫ σ, ((σ (Fin.last N) : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
             Real.tanh (β * Real.sqrt q * z g + h)) ^ 2
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
-  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx |β₀| (abs_nonneg _) (by rwa [sq_abs]) h
+  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx β₀ hβ₀' h
   obtain ⟨K₂, hK₂0, hK₂⟩ := sk_cavity_tanh_gaussian_sub_le β₀ hβ₀' h
   refine ⟨2 * K₁ + 2 * K₂, by positivity, fun β hβ q hq N hN => ?_⟩
   obtain ⟨z, hz, hlaw, hind, hle⟩ := hK₂ β hβ q hq N hN
@@ -338,6 +338,6 @@ theorem sk_last_spin_gaussian_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
       fun _ => (Real.abs_tanh_lt_one _).le)).trans ?_⟩
   rw [add_div, mul_div_assoc, mul_div_assoc]
   gcongr
-  exact hK₁ β (hβ.trans (le_abs_self _)) N hN
+  exact hK₁ β hβ N hN
 
 end SpinGlasses

@@ -36,8 +36,8 @@ is the Dirac case, `Var h = 0`.  The same holds along the smart path
 
 * `SpinGlasses.integral_pow_abs_free_energy_sub_le_random_field`: Lemma 1.4.12 for Gaussian
   fields; `SpinGlasses.integral_pow_abs_free_energy_sub_le` is the constant-field case.
-* `SpinGlasses.integral_pow_abs_smart_path_free_energy_sub_le_random_field` and its constant-field
-  case `SpinGlasses.integral_pow_abs_smart_path_free_energy_sub_le`: the same along the path.
+* `SpinGlasses.integral_pow_abs_smart_path_free_energy_sub_le_random_field`: the same along the
+  path; a constant field `h` is the case `μ = Measure.dirac h`.
 * `SpinGlasses.integral_pow_abs_smart_path_V_le`: moments of the path free energy around the
   replica-symmetric value.
 
@@ -132,8 +132,8 @@ theorem integral_pow_abs_free_energy_sub_le (β h : ℝ) (k : ℕ) {N : ℕ} (hN
       2 * Nat.factorial k * Real.exp (β ^ 2 / 2) := by
   have := integral_pow_abs_free_energy_sub_le_random_field β (Measure.dirac h) k hN
   rw [Measure.pi_dirac (fun _ : Fin N => h), integrable_dirac_prod_iff, integral_dirac_prod,
-    integral_dirac_prod, variance_dirac, add_zero] at this
-  simpa only [skGibbsEnergy_def, ← Finset.mul_sum] using this
+    integral_dirac_prod] at this
+  simpa only [variance_dirac, add_zero, skGibbsEnergy_def, ← Finset.mul_sum] using this
 
 /-- **Variance bound for the smart path field of a fixed configuration.**
 `𝔼 (cos s F_σ + sin s G_σ)² ≤ β² N` uniformly in `s`, for the independent jointly Gaussian
@@ -202,7 +202,7 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
         have : 0 ≤ β ^ 2 * N := by positivity
         linarith
     _ = β ^ 2 * N := by
-        rw [← add_mul, ← sq, ← sq, add_comm, Real.sin_sq_add_cos_sq, one_mul]
+        linear_combination β ^ 2 * N * Real.sin_sq_add_cos_sq s
 
 /-- **Lemma 1.4.12 along the smart path, for Gaussian random fields.**  For i.i.d. site fields
 with a Gaussian law `μ`, independent of the couplings `ω.2.1` and of the cavity field `ω.2.2`,
@@ -267,31 +267,6 @@ theorem integral_pow_abs_smart_path_free_energy_sub_le_random_field {N : ℕ} (h
   rw [mul_div_cancel_right₀ _ (Nat.cast_pos.2 hN).ne'] at hkey
   simp only [integral_const_mul]
   exact hkey
-
-/-- **Lemma 1.4.12 along the smart path (Talagrand, Eq. (1.113) along the path).**
-The free energy `A_N(s) = N⁻¹ log Z_N(s)` along the smart path has moments of every order `k`
-concentrated at scale `N^{-1/2}` uniformly in `s ∈ ℝ`:
-`(√N)^k 𝔼 |A_N(s) - 𝔼 A_N(s)|^k ≤ 2 k! exp ((3/2) β²)`, and `|A_N(s) - 𝔼 A_N(s)|^k` is integrable.
-The constant is independent of `s`, `h`, `q` and `N`. -/
-theorem integral_pow_abs_smart_path_free_energy_sub_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
-    (hq : 0 ≤ q) (hq1 : q ≤ 1) (s : ℝ) (k : ℕ) :
-    let P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-             (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    let energy : ((FinPairs N → ℝ) × (Fin N → ℝ)) → (Fin N → ℤˣ) → ℝ := fun ω σ =>
-      Real.cos s * ((Real.sqrt N)⁻¹ * β *
-        ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-      Real.sin s * (β * Real.sqrt q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
-      h * ∑ i, ((σ i : ℤ) : ℝ)
-    let A_s : ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ := fun ω =>
-      (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (energy ω σ))
-    Integrable (fun ω => |A_s ω - ∫ ω', A_s ω' ∂P| ^ k) P ∧
-    Real.sqrt N ^ k * ∫ ω, |A_s ω - ∫ ω', A_s ω' ∂P| ^ k ∂P ≤
-      2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2) := by
-  have := integral_pow_abs_smart_path_free_energy_sub_le_random_field hN β q hq hq1 s
-    (Measure.dirac h) k
-  rw [Measure.pi_dirac (fun _ : Fin N => h), integrable_dirac_prod_iff, integral_dirac_prod,
-    integral_dirac_prod, variance_dirac, add_zero] at this
-  simpa only [← Finset.mul_sum] using this
 
 /-- **Replica-symmetric free energy along the smart path.**  For a law `μ` of the external field,
 `skPathRS β μ q s = log 2 + 𝔼 log cosh (β √q z + h) + (β² / 4) (1 - q)² cos² s` with `h ∼ μ` and

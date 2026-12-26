@@ -11,8 +11,8 @@ public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.StrongLaw
 
 /-!
 # The retrieval threshold of a dense associative memory
@@ -265,33 +265,17 @@ variable {κ : ℕ → Type*} [∀ n, Fintype (κ n)] [∀ n, Nonempty (κ n)] {
   [IsProbabilityMeasure ρ] {x s : E → ℝ} {α lam : ℝ}
 
 /-- The strong law of large numbers for the coordinates of a sequence with a product law. -/
-private theorem ae_tendsto_inv_mul_sum_fin {f : E → ℝ} (hf : Measurable f)
-    (hint : Integrable f ρ) :
+private theorem ae_tendsto_inv_mul_sum_fin {f : E → ℝ} (hint : Integrable f ρ) :
     ∀ᵐ z ∂(Measure.infinitePi fun _ : ℕ => ρ), Tendsto
       (fun n : ℕ => (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, f (z j)) atTop
         (𝓝 (∫ p, f p ∂ρ)) := by
-  have hev := measurePreserving_eval_infinitePi (fun _ : ℕ => ρ) 0
-  have h := strong_law_ae_real (μ := Measure.infinitePi fun _ : ℕ => ρ) (fun j z => f (z j))
-    (hev.integrable_comp_of_integrable hint)
-    (fun i j hij => (iIndepFun_infinitePi (P := fun _ : ℕ => ρ) (X := fun _ => f)
-      fun _ => hf).indepFun hij)
-    fun j => identDistrib_comp_eval_infinitePi ρ hf j 0
-  have hmean : ∫ z, f (z 0) ∂(Measure.infinitePi fun _ : ℕ => ρ) = ∫ p, f p ∂ρ := by
-    have h1 := integral_map (μ := Measure.infinitePi fun _ : ℕ => ρ) hev.measurable.aemeasurable
-      (f := f) hf.aestronglyMeasurable
-    rw [hev.map_eq] at h1
-    exact h1.symm
-  filter_upwards [h] with z hz
-  rw [hmean] at hz
+  filter_upwards [strong_law_ae_infinitePi ρ hint] with z hz
   refine hz.congr fun n => ?_
-  rw [Fintype.card_fin, Fin.sum_univ_eq_sum_range (fun j => f (z j)), div_eq_inv_mul]
+  rw [Fintype.card_fin, Fin.sum_univ_eq_sum_range (fun j => f (z j)), smul_eq_mul]
 
-omit [IsProbabilityMeasure η] in
 private theorem continuous_cgf_id (hη : ∀ t, Integrable (fun y => exp (t * y)) η) :
-    Continuous (cgf id η) := by
-  have h := TauCeti.convexOn_cgf (μ := η) (X := id)
-  rw [show integrableExpSet id η = Set.univ from Set.eq_univ_of_forall hη] at h
-  exact continuousOn_univ.1 (h.continuousOn isOpen_univ)
+    Continuous (cgf id η) :=
+  (continuous_mgf hη).log fun t => (mgf_pos (hη t)).ne'
 
 private theorem cgf_id_gaussianReal_mul (θ y : ℝ) :
     cgf id (gaussianReal 0 1) (θ * y) = θ ^ 2 / 2 * y ^ 2 := by
@@ -316,8 +300,8 @@ theorem tendsto_measureReal_softmaxWeight_le_of_iid (hx : Measurable x) (hs : Me
   refine tendsto_measureReal_pi_prod_of_ae_infinitePi ρ
     (fun n => measurableSet_le (by fun_prop) (by fun_prop)) ?_
   have hcm := (continuous_cgf_id hη).measurable
-  filter_upwards [ae_tendsto_inv_mul_sum_fin (by fun_prop) hρ,
-    ae_tendsto_inv_mul_sum_fin (by fun_prop) hθρ] with z hm hΛ
+  filter_upwards [ae_tendsto_inv_mul_sum_fin hρ,
+    ae_tendsto_inv_mul_sum_fin hθρ] with z hm hΛ
   have h := tendsto_measureReal_softmaxWeight_le (ι := fun n => Fin n) (l := atTop)
     (Λ := fun θ => ∫ p, cgf id η (θ * s p) ∂ρ) (x := fun n j => x (z j)) (σ := fun n j => s (z j))
     (by simpa only [Fintype.card_fin] using! tendsto_id)
@@ -355,8 +339,8 @@ theorem exists_tendsto_measureReal_le_softmaxWeight_of_iid (hx : Measurable x)
       (fun n : ℕ => (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * s (z j))) atTop
         (𝓝 (∫ p, cgf id η (θ * s p) ∂ρ)) :=
     (ae_ball_iff (hSc.mono Set.inter_subset_right)).2 fun θ hθ =>
-      ae_tendsto_inv_mul_sum_fin (by fun_prop) (hΛρ θ hθ.1)
-  filter_upwards [ae_tendsto_inv_mul_sum_fin (by fun_prop) hρ, hae] with z hm hΛ
+      ae_tendsto_inv_mul_sum_fin (hΛρ θ hθ.1)
+  filter_upwards [ae_tendsto_inv_mul_sum_fin hρ, hae] with z hm hΛ
   have hconv (n : ℕ) : ConvexOn ℝ D fun θ =>
       (Fintype.card (Fin n) : ℝ)⁻¹ * ∑ j : Fin n, cgf id η (θ * s (z j)) :=
     convexOn_inv_card_mul_sum_cgf hη hDc _

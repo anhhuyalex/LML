@@ -287,8 +287,9 @@ theorem exists_sk_centered_path_ode (β q : ℝ) (μ : Measure ℝ) [IsGaussian 
     fun m hm s => ?_⟩
   · simp only [pow_zero, integral_const, probReal_univ, one_smul]
   · simpa only [hF] using (hcen k).1
-  · rw [skPathRS_pi_div_two, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul]
+  · rw [skPathRS_pi_div_two]
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
     field_simp
     ring
   · have hVm := (measurable_smart_path_free_energy β q hF hG hA s).sub_const (skPathRS β μ q s)

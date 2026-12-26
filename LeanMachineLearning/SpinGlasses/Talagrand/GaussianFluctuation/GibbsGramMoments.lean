@@ -225,9 +225,7 @@ theorem gram_centered_eq (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (f : α �
             ((ξ i (σ ℓ) - mu i) * (ξ i (σ ℓ') - mu i)) := by ring
         _ = _ := by rw [this]; ring
     rw [dotProduct]
-    simp_rw [e]
-    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-      ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
+    simp only [e, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
   rw [hdot, hA, hA, hB]
   by_cases h : ℓ = ℓ'
   · subst h

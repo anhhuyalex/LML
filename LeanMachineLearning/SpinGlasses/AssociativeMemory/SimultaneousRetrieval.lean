@@ -147,8 +147,8 @@ theorem measureReal_pi_softmax_le {f : Z → Z → ℝ} (hf : Measurable (uncurr
     rw [update_self, sum_congr rfl fun μ hμ => by rw [update_of_ne (ne_of_mem_erase hμ)]] at h1
     exact h1
   · rw [integral_add' ((hIθ.const_mul _).add (integrable_const _)) (hIr.const_mul _),
-      integral_add' (hIθ.const_mul _) (integrable_const _), integral_const_mul,
-      integral_const_mul, integral_const, probReal_univ, one_smul]
+      integral_add' (hIθ.const_mul _) (integrable_const _)]
+    simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
 
 end Rows
 
@@ -169,11 +169,13 @@ private theorem exp_neg_mul_mgf_overlap (t : ℝ) (z : ι → E) :
     exp (-(t * ∑ j, x (z j) * s (z j))) *
         mgf (fun y : ι → E => ∑ j, x (y j) * s (z j)) (Measure.pi fun _ => ρ) t =
       ∏ j, exp (-(t * (x (z j) * s (z j)))) * mgf x ρ (t * s (z j)) := by
-  rw [mgf]
-  simp only [exp_mul_sum_eq_prod]
-  rw [integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := fun _ : ι => ρ)
-    (fun j y => exp (t * s (z j) * x y)), prod_mul_distrib, ← exp_sum, sum_neg_distrib, mul_sum]
-  rfl
+  have h1 : exp (-(t * ∑ j, x (z j) * s (z j))) = ∏ j, exp (-(t * (x (z j) * s (z j)))) := by
+    rw [← exp_sum, sum_neg_distrib, mul_sum]
+  have h2 : mgf (fun y : ι → E => ∑ j, x (y j) * s (z j)) (Measure.pi fun _ => ρ) t =
+      ∏ j, mgf x ρ (t * s (z j)) := by
+    simp only [mgf, exp_mul_sum_eq_prod]
+    exact integral_fintype_prod_eq_prod (𝕜 := ℝ) fun j y => exp (t * s (z j) * x y)
+  rw [h1, h2, prod_mul_distrib]
 
 /-- **Many patterns at the same time, finite size.** The rows `ξ ν` have independent coordinates
 with the law `ρ`. The pattern `ν` is `x (ξ ν j)`, and its query is `s (ξ ν j)`. The bound is a union
@@ -300,7 +302,7 @@ theorem exists_tendsto_measureReal_pi_exists_softmax_le {β E : Type*} {l : Filt
     (e * Fintype.card (ι n)) _).trans_eq ?_
   have hpow {I : ℝ} (hI : 0 < I) (n : β) :
       exp (-(-log I * Fintype.card (ι n))) = I ^ Fintype.card (ι n) := by
-    rw [neg_mul, neg_neg, mul_comm, exp_natCast_mul, exp_log hI]
+    rw [← rpow_natCast, rpow_def_of_pos hI, neg_mul, neg_neg]
   simp only [comp_apply]
   rw [hpow (hpos (hφ θ) hIθ), hpow (hpos (fun z => rpow_pos_of_pos (hφ r z) p) hIr)]
 
@@ -467,8 +469,8 @@ theorem exists_tendsto_measureReal_pi_exists_softmax_le_gaussian {β : Type*} {l
     norm_num
     linarith
   · simp only [id, hpow]
-    rw [integral_exp_mul_sq_gaussianReal hneg, log_inv, hpC, log_sqrt (by positivity),
-      ← inv_div a C, log_inv]
+    have h1 : log (C / a) = -log (a / C) := by rw [← inv_div a C, log_inv]
+    rw [integral_exp_mul_sq_gaussianReal hneg, log_inv, hpC, log_sqrt (by positivity)]
     have : p * a = (1 - a / C) / 2 := by rw [hp]; field_simp
     linarith
 

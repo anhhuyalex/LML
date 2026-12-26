@@ -226,8 +226,7 @@ theorem exists_fixedPoint_isMinOn_rsFunctional (β h : ℝ) :
     ⟨0, left_mem_Icc.2 (by linarith)⟩ (continuousOn_rsFunctional β h R)
   have hq0 : 0 ≤ q := hqmem.1
   have hglob : IsMinOn (rsFunctional β h) (Ici 0) q := by
-    intro y hy
-    change rsFunctional β h q ≤ rsFunctional β h y
+    refine isMinOn_iff.2 fun y hy => ?_
     by_cases hyR : y ≤ R
     · exact hqmin (show y ∈ Icc 0 R from ⟨hy, hyR⟩)
     · push Not at hyR
@@ -259,9 +258,8 @@ theorem deriv_fixedPointMap_sqrt_le (β h x : ℝ) :
       (ae_of_all _ fun z => by
         rw [Real.norm_eq_abs]
         exact Real.abs_tanh_sq_second_deriv_le _)
-    rw [integral_two_mul_tanh_sq_second_deriv, probReal_univ, mul_one, Real.norm_eq_abs,
-      abs_le] at hb
-    linarith [hb.2]
+    rw [integral_two_mul_tanh_sq_second_deriv, probReal_univ, mul_one] at hb
+    linarith [(Real.le_norm_self _).trans hb]
   nlinarith [sq_nonneg β]
 
 end SpinGlasses
