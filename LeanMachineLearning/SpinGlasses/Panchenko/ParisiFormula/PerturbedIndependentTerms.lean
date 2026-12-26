@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 
 /-!
 # The Ghirlanda–Guerra identities for energies with independent terms
@@ -23,11 +26,10 @@ Ising perceptron with a measurable activation function has this form; the `x a` 
 * `ProbabilityTheory.integral_abs_log_sum_exp_independent_terms_perturbation_sub_le`: the mean
   absolute deviation of the free energy of such an energy with the perturbation.
 * `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms`: sets of
-  parameters of almost full measure such that every weak limit of the overlap arrays satisfies the
-  Ghirlanda–Guerra identities (OpenAI, Lemma 6.1).
+  parameters of almost full measure such that every weak limit of the overlap arrays is a
+  Ghirlanda–Guerra overlap law (OpenAI, Lemma 6.1).
 * `ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_independent_terms`: a choice of the
-  parameters such that every weak limit of the overlap arrays satisfies the Ghirlanda–Guerra
-  identities.
+  parameters such that every weak limit of the overlap arrays is a Ghirlanda–Guerra overlap law.
 
 ## References
 
@@ -127,15 +129,9 @@ private theorem tendsto_root_independent_terms {S : ι → ℝ} {s : ι → ℝ}
   simp only [comp_apply]
   rw [e1, e3, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hs.le]
 
-/-- **Uniform good parameter sets for energies with independent terms** (OpenAI Lemma 6.1,
-independent-terms form). This is `exists_good_parameters_forall_ghirlandaGuerra` for the random
-energies `h i a + ∑ k, g i k a (x k)` with independent points `x k`, where
-`𝔼 exp |g i k a (x k)| ≤ C i k` for all configurations `a`, and for the coefficients
-`2^{-(p + 1)} s i` of the perturbation. If `s i → ∞` and `(∑ k, C i k) / (s i)⁴ → 0`, there exist
-measurable sets `S i ⊆ [1, 2]^ℕ` with product uniform measure tending to `1` such that for *every*
-sequence `x i` eventually lying in `S i`, every weak limit of the overlap arrays satisfies the
-Ghirlanda–Guerra identities. -/
-theorem exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms
+/-- `exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms` if the bounds hold for all
+indices, and with the identities only. -/
+private theorem exists_good_parameters_of_forall
     (hg : ∀ i k a, Measurable (g i k a))
     (hgi : ∀ i k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) {C : ∀ i, κ i → ℝ}
     (hC : ∀ i k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) (h : ∀ i, α i → ℝ) {s : ι → ℝ}
@@ -176,11 +172,93 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms
     rwa [(hasSum_sq_mul_half_pow_succ (s i)).tsum_eq] at this
   · simpa only [div_mul_eq_div_div, zero_div] using hroot.div_const ((1 / 2 : ℝ) ^ (p + 1))
 
+/-- The law of the overlap array of an energy with independent terms and the perturbation is
+invariant under permutations and carried by the positive semidefinite arrays with unit diagonal. -/
+private theorem gram_array_of_independent_terms {i : ι} (hg : ∀ k a, Measurable (g i k a))
+    (h : α i → ℝ) {b : ℕ → ℝ} (hc : ∀ a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1))
+    (hK : ∀ a, K i a a = 1) {G : ((∀ k, X i k) × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ ω, G ω = Measure.count.tilted fun a => h a + ∑ k, g i k a (ω.1 k) +
+      ∑' q, (b q • c i a q) ⬝ᵥ ω.2 q) {Λ : Measure (ℕ → ℕ → ℝ)}
+    (hΛ : Λ = (((Measure.pi (μ i)).prod gaussianField[ρ i]).bind fun ω =>
+      Measure.infinitePi fun _ : ℕ => G ω).map fun σ k k' => K i (σ k) (σ k')) :
+    (∀ᵐ R ∂Λ, (Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) ∧ ∀ e : ℕ → ℕ, Injective e →
+      Λ.map (fun R k k' => R (e k) (e k')) = Λ := by
+  have hGm : Measurable G := by
+    rw [funext hG]
+    exact measurable_count_tilted _ fun a => (measurable_const.add
+      (Finset.measurable_fun_sum _ fun k _ => (hg k a).comp (by fun_prop))).add
+        ((measurable_tsum_dotProduct _).comp measurable_snd)
+  have hGp (ω) : IsProbabilityMeasure (G ω) := hG ω ▸ isProbabilityMeasure_tilted .of_finite
+  have hpsd : (Matrix.of (K i)).PosSemidef := by
+    simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c i a 0) zero_le_one
+  exact (annealed_gram_array hGm (measurable_of_finite _) hpsd (measurableSet_singleton 1) hK hΛ).2
+
+/-- **Uniform good parameter sets for energies with independent terms** (OpenAI Lemma 6.1,
+independent-terms form). This is `exists_good_parameters_forall_ghirlandaGuerra` for the random
+energies `h i a + ∑ k, g i k a (x k)` with independent points `x k`, where
+`𝔼 exp |g i k a (x k)| ≤ C i k` for all configurations `a`, and for the coefficients
+`2^{-(p + 1)} s i` of the perturbation. The points `x k` are in any probability spaces. If
+`s i → ∞` and `(∑ k, C i k) / (s i)⁴ → 0`, there exist measurable sets `S i ⊆ [1, 2]^ℕ` with product
+uniform measure tending to `1` such that for *every* sequence `x i` eventually lying in `S i`, every
+weak limit of the overlap arrays is a Ghirlanda–Guerra overlap law. The bounds and the unit
+diagonal of `K i` are needed only for the indices `i` in a set of the filter. -/
+theorem exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms
+    (hg : ∀ i k a, Measurable (g i k a))
+    (hgi : ∀ᶠ i in l, ∀ k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) {C : ∀ i, κ i → ℝ}
+    (hC : ∀ᶠ i in l, ∀ k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) (h : ∀ i, α i → ℝ) {s : ι → ℝ}
+    (hst : Tendsto s l atTop) (hCs : Tendsto (fun i => (∑ k, C i k) / s i ^ 4) l (𝓝 0))
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ᶠ i in l, ∀ a, K i a a = 1)
+    {G : ∀ i, (ℕ → ℝ) → ((∀ k, X i k) × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a => h i a + ∑ k, g i k a (ω.1 k) +
+      ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q) :
+    ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
+      (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
+      Tendsto (fun i => uniformParameters[ℕ].real (S i)) l (𝓝 1) ∧
+      ∀ (x : ι → ℕ → ℝ), (∀ᶠ i in l, x i ∈ S i) →
+        ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+          {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+          (∀ i, (Λ i).toMeasure = (((Measure.pi (μ i)).prod gaussianField[ρ i]).bind fun ω =>
+            Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+          IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  classical
+  -- the indices for which all bounds hold; they are eventually all indices
+  let p (i : ι) : Prop := ((∀ k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) ∧
+    ∀ k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) ∧ 0 < s i ∧ ∀ a, K i a a = 1
+  have hev : {i | p i} ∈ l := (hgi.and hC).and ((hst.eventually_gt_atTop 0).and hK)
+  have hco : Tendsto ((↑) : {i // p i} → ι) (comap (↑) l) l := tendsto_comap
+  obtain ⟨S, hS, hbox, hS1, hGG⟩ := exists_good_parameters_of_forall (ι := {i // p i})
+    (g := fun i => g i) (K := fun i => K i) (fun i => hg i) (fun i => i.property.1.1)
+    (fun i => i.property.1.2) (fun i => h i) (fun i => i.property.2.1) (hst.comp hco) (hCs.comp hco)
+    (fun i => hc i)
+    (fun i => i.property.2.2) (G := fun i => G i) fun i => hG i
+  refine ⟨fun i => if h : p i then S ⟨i, h⟩ else Set.univ.pi fun _ => Set.Icc 1 2,
+    fun i => ?_, fun i y hy q => ?_, ?_, fun y hy {l' _ Λ Λ'} hl hlim hΛ => ?_⟩
+  · dsimp only
+    split_ifs with h
+    · exact hS _
+    · exact .univ_pi fun _ => measurableSet_Icc
+  · dsimp only at hy
+    split_ifs at hy with h
+    · exact hbox _ y hy q
+    · exact hy q (Set.mem_univ q)
+  · refine tendsto_def.2 fun A hA => ?_
+    obtain ⟨B, hB, hBA⟩ := mem_comap.1 (hS1 hA)
+    filter_upwards [hB, hev] with i hi h
+    simpa only [Set.mem_preimage, dite_eq_left h] using hBA (show (⟨i, h⟩ : {i // p i}) ∈ _ from hi)
+  · have : (comap ((↑) : {i // p i} → ι) l').NeBot :=
+      comap_coe_neBot_of_le_principal (le_principal_iff.2 (hl hev))
+    refine (hGG (fun i => y i) ?_ (comap_mono hl) (hlim.comp tendsto_comap) fun i =>
+      hΛ i).isGhirlandaGuerraOverlapLaw_of_tendsto hlim ?_
+    · filter_upwards [hco.eventually hy] with i hi
+      simpa only [dite_eq_left i.property] using hi
+    · exact (hK.filter_mono hl).mono fun i hi => (gram_array_of_independent_terms (hg i) (h i)
+        (hc i) hi (hG i (y i)) (hΛ i)).imp_right fun h e _ => h e e.injective
+
 /-- **The Ghirlanda–Guerra identities for energies with independent terms.** Under the assumptions
 of `exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms` there are parameters `x i`
 in `[1, 2]` such that `A i (x i)` is at most the mean of `A i` plus `δ i → 0`, and such that every
-weak limit of the overlap arrays of the Gibbs measures with the parameters `x i` satisfies the
-Ghirlanda–Guerra identities. The parameters are chosen in the good sets, by
+weak limit of the overlap arrays of the Gibbs measures with the parameters `x i` is a
+Ghirlanda–Guerra overlap law. The parameters are chosen in the good sets, by
 `exists_eventually_mem_of_tendsto_measureReal_one`.
 
 For the perceptron with `M = O(N)` patterns the sum of the `C i k` is of the order `N`, so `s = N^γ`
@@ -188,11 +266,10 @@ with `γ > 1/4` is allowed. The perturbation changes the mean free energy by a m
 which is small compared with `N` if `γ < 1/2`. -/
 theorem exists_parameters_forall_ghirlandaGuerra_of_independent_terms
     (hg : ∀ i k a, Measurable (g i k a))
-    (hgi : ∀ i k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) {C : ∀ i, κ i → ℝ}
-    (hC : ∀ i k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) (h : ∀ i, α i → ℝ) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
-    (hCs : Tendsto (fun i => (∑ k, C i k) / s i ^ 4) l (𝓝 0))
-    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
+    (hgi : ∀ᶠ i in l, ∀ k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) {C : ∀ i, κ i → ℝ}
+    (hC : ∀ᶠ i in l, ∀ k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) (h : ∀ i, α i → ℝ) {s : ι → ℝ}
+    (hst : Tendsto s l atTop) (hCs : Tendsto (fun i => (∑ k, C i k) / s i ^ 4) l (𝓝 0))
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ᶠ i in l, ∀ a, K i a a = 1)
     {G : ∀ i, (ℕ → ℝ) → ((∀ k, X i k) × ∀ p, ρ i p → ℝ) → Measure (α i)}
     (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a => h i a + ∑ k, g i k a (ω.1 k) +
       ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q)
@@ -207,10 +284,9 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_independent_terms
         {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
         (∀ i, (Λ i).toMeasure = (((Measure.pi (μ i)).prod gaussianField[ρ i]).bind fun ω =>
           Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
-        GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+        IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
   obtain ⟨S, hSm, -, hSlim, hGG⟩ :=
-    exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms hg hgi hC h hs0 hst hCs hc hK
-      hG
+    exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms hg hgi hC h hst hCs hc hK hG
   obtain ⟨x, δ, hδ, hx, hxS⟩ := exists_eventually_mem_of_tendsto_measureReal_one hA hm hM hSm hSlim
     (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun i =>
       Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc

@@ -22,6 +22,8 @@ that the image consists of all laws on `[0, q]`.
 ## Main declarations
 
 * `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw`: the laws in `𝒢`.
+* `ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_of_tendsto`: a weak limit of laws
+  of exchangeable Gram arrays is in `𝒢` if it satisfies the identities.
 * `ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_map`: the law of `κ(R)` is in `𝒢`
   for an array `R` with entries in any measurable space, if `κ(R)` is almost surely positive
   semidefinite with constant diagonal.
@@ -66,6 +68,22 @@ structure IsGhirlandaGuerraOverlapLaw (q : ℝ) (μ : Measure (ℕ → ℕ → �
   map_perm : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ
   ae_posSemidef : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef
   ae_diag_eq : ∀ᵐ R ∂μ, ∀ l, R l l = q
+
+/-- **Limits of laws of Gram arrays.** Let the laws `Λ i` of exchangeable positive semidefinite
+arrays with the diagonal `q` converge weakly. If the limit satisfies the Ghirlanda–Guerra
+identities, then it is the law of an overlap array with these identities: the other properties pass
+to the limit, because they define a compact set of laws. -/
+theorem GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (h : GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ))) (hlim : Tendsto Λ l (𝓝 Λ')) {q : ℝ}
+    (hΛ : ∀ᶠ i in l,
+      (∀ᵐ R ∂(Λ i : Measure (ℕ → ℕ → ℝ)), (Matrix.of R).PosSemidef ∧ ∀ k, R k k = q) ∧
+      ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+        (Λ i : Measure (ℕ → ℕ → ℝ)).map (fun R k k' => R (e k) (e k')) = Λ i) :
+    IsGhirlandaGuerraOverlapLaw q (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  obtain ⟨h1, h2⟩ := exchangeable_array_of_tendsto (Matrix.isCompact_setOf_posSemidef_diag_mem
+    (𝕜 := ℝ) (B := fun _ : ℕ => {q}) fun _ => isCompact_singleton) hlim hΛ
+  exact ⟨h, fun e _ => h2 e e.injective, h1.mono fun _ hR => hR.1, h1.mono fun _ hR => hR.2⟩
 
 /-- **A real function of the entries.** Let an array with entries in any measurable space satisfy
 the Ghirlanda–Guerra identities, and let its law be invariant under the permutations of finitely

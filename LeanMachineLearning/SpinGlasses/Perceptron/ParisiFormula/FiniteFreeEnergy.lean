@@ -444,40 +444,6 @@ scoped notation "perturbedPerceptronOverlapLaw[" N ", " M ", " f ", " s ", " y "
       Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
         ∑ a, f patternField[N, σ, (Prod.fst z) a] + perturbation[N, s, y, σ, Prod.snd z]))
 
-/-- Shared Gram-array and exchangeability upgrade from `GhirlandaGuerra` to
-`IsGhirlandaGuerraOverlapLaw 1` for the perturbed perceptron. -/
-private theorem isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron {ι : Type*}
-    {l' : Filter ι} [l'.NeBot] {N : ι → ℕ} (hN : ∀ i, N i ≠ 0) {κ : ι → Type*}
-    [∀ i, Fintype (κ i)] {f : ∀ i, κ i → ℝ → ℝ} (hf : ∀ i a, Measurable (f i a))
-    {s : ι → ℝ} {y : ι → ℕ → ℝ} {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l' (𝓝 Λ'))
-    (hΛ : ∀ i, (Λ i).toMeasure =
-      (Measure.map (fun σ k k' => overlap[N i, σ k, σ k'])
-      (((Measure.pi fun _ : κ i => Measure.pi fun _ : Fin (N i) => gaussianReal 0 1).prod
-        tensorField[N i]).bind fun z =>
-          Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-            ∑ a, f i a patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2])))
-    (hGG : GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ))) :
-    IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  have hK : ∀ i (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
-    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ
-  have hgram := fun i => annealed_gram_array (P :=
-    (Measure.pi fun _ : κ i => Measure.pi fun _ : Fin (N i) => gaussianReal 0 1).prod
-      tensorField[N i])
-    (measurable_count_tilted _ (measurable_perturbedPerceptron_energy (hf i) (s i) (y i)))
-    (c := fun σ τ => overlap[N i, σ, τ])
-    (measurable_of_finite _)
-    (Matrix.posSemidef_of_const_mul_dotProduct _ (by positivity)) (measurableSet_singleton 1)
-    (hK i) (hΛ i)
-  have hD := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
-    fun _ => isCompact_singleton
-  have hmem := (isCompact_setOf_exchangeable_arrays hD).isClosed.mem_of_tendsto hlim
-    (.of_forall fun i => ⟨(hgram i).2.1, fun e he =>
-      ProbabilityMeasure.toMeasure_injective ((hgram i).2.2 e he)⟩)
-  exact ⟨hGG, fun e _ => congrArg ProbabilityMeasure.toMeasure
-      (hmem.2 e e.injective),
-    hmem.1.mono fun _ h => h.1, hmem.1.mono fun _ h => h.2⟩
-
 /-- **Overlap identities on uniform good parameter sets, with one activation for each pattern**
 (OpenAI Lemma 6.1). Consider perceptrons with `N i` spins, the finite set `κ i` of patterns and a
 perturbation of scale `s i`, with `s i → ∞` and `card (κ i) / (s i)⁴ → 0`. The pattern `a` has the
@@ -504,50 +470,20 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_patterns {ι : Type*}
                 Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
                   ∑ a, f i a patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]))) →
           IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  -- the indices with `N i ≠ 0` and `0 < s i`; they are eventually all indices
-  let J := {i // N i ≠ 0 ∧ 0 < s i}
-  have hev : {i | N i ≠ 0 ∧ 0 < s i} ∈ l := hN.and (hst.eventually_gt_atTop 0)
-  have hc : Tendsto ((↑) : J → ι) (comap (↑) l) l := tendsto_comap
-  have hK : ∀ (i : J) (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
-    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 i.property.1) σ
-  obtain ⟨S, hS, hbox, hS1, hGG⟩ :=
-    exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms (ι := J)
-      (α := fun i => Fin (N i) → ℤˣ) (κ := fun i => κ i) (X := fun i _ => Fin (N i) → ℝ)
-      (μ := fun i _ => Measure.pi fun _ => gaussianReal 0 1)
-      (g := fun i a σ x => f i a patternField[N i, σ, x]) (fun i a σ => (hf i a).comp (by fun_prop))
-      (fun i a => integrable_comp_patternField i.property.1 (hfe i a)) (C := fun _ _ => C)
-      (fun i a σ => (integral_comp_patternField i.property.1
-        (hfe i a).aestronglyMeasurable σ).trans_le (hC i a))
-      (fun _ _ => 0) (fun i => i.property.2) (hst.comp hc) (by
-        simpa [mul_div_right_comm] using
-          (hMs.comp hc).mul_const C)
-      (fun i => tensor_dotProduct_tensor) hK
-      (G := fun i y z => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-        ∑ a, f i a patternField[N i, σ, z.1 a] + perturbation[N i, s i, y, σ, z.2])
-      (fun i y z => by simp only [zero_add])
-  refine ⟨fun i => if h : N i ≠ 0 ∧ 0 < s i then S ⟨i, h⟩ else Set.univ.pi fun _ => Set.Icc 1 2,
-    fun i => ?_, fun i y hy p => ?_, ?_, fun y hy {l' _ Λ Λ'} hl hlim hΛ => ?_⟩
-  · dsimp only
-    split_ifs with h
-    · exact hS _
-    · exact .univ_pi fun _ => measurableSet_Icc
-  · dsimp only at hy
-    split_ifs at hy with h
-    · exact hbox _ y hy p
-    · exact hy p (Set.mem_univ p)
-  · refine tendsto_def.2 fun A hA => ?_
-    obtain ⟨B, hB, hBA⟩ := mem_comap.1 (hS1 hA)
-    filter_upwards [hB, hev] with i hi h
-    have := hBA (show (⟨i, h⟩ : J) ∈ _ from hi)
-    simpa only [Set.mem_preimage, dite_eq_left h] using this
-  · have : (comap ((↑) : J → ι) l').NeBot :=
-      comap_coe_neBot_of_le_principal (le_principal_iff.2 (hl hev))
-    have hc' : Tendsto ((↑) : J → ι) (comap (↑) l') l' := tendsto_comap
-    refine isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron (fun i : J => i.property.1)
-      (fun i : J => hf i) (hlim.comp hc') (fun i => hΛ i) (hGG (fun i => y i) ?_ (comap_mono hl)
-        (hlim.comp hc') fun i => hΛ i)
-    filter_upwards [hc.eventually hy] with i hi
-    exact (by simpa only [dite_eq_left i.property] using hi : y i ∈ S i)
+  have hK : ∀ᶠ i in l, ∀ σ : Fin (N i) → ℤˣ, overlap[N i, σ, σ] = 1 := hN.mono fun i hi σ =>
+    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hi) σ
+  have h := exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms (l := l)
+    (α := fun i => Fin (N i) → ℤˣ) (κ := κ) (X := fun i _ => Fin (N i) → ℝ)
+    (μ := fun i _ => Measure.pi fun _ => gaussianReal 0 1)
+    (g := fun i a σ x => f i a patternField[N i, σ, x]) (fun i a σ => (hf i a).comp (by fun_prop))
+    (hN.mono fun i hi a => integrable_comp_patternField hi (hfe i a)) (C := fun _ _ => C)
+    (hN.mono fun i hi a σ => (integral_comp_patternField hi
+      (hfe i a).aestronglyMeasurable σ).trans_le (hC i a)) (fun _ _ => 0) hst
+    (by simpa [mul_div_right_comm] using hMs.mul_const C) (fun i => tensor_dotProduct_tensor) hK
+    (G := fun i y z => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+      ∑ a, f i a patternField[N i, σ, z.1 a] + perturbation[N i, s i, y, σ, z.2])
+    (fun i y z => by simp only [zero_add])
+  exact h
 
 /-- **Overlap identities on uniform good parameter sets for the perturbed perceptron** (OpenAI Lemma
 6.1). For perceptrons with `N i` spins, `M i` patterns, and perturbation scale `s i` with `s i → ∞`
