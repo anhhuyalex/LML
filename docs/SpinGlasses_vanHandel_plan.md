@@ -11,11 +11,13 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Russo's formula for products of convex combinations | `MeasureTheory.hasDerivWithinAt_integral_pi_convexCombination` | `ForMathlib/Probability/RussoFormula.lean` |
 | Birnbaum's formula for reliability functions | `TauCeti.Reliability.hasDerivWithinAt_reliability` | `ForMathlib/Probability/Reliability.lean` |
 | Poincaré inequality on the biased cube (Cor. 2.4) | `multilinearExtension_sq_sub_sq_le` | `ForMathlib/Probability/Moments/BiasedCubePoincare.lean` |
+| Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
 | Corollary 8.6 (Bollobás–Thomason), constant `((1-ε)/ε)² - 1` | `IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq` | same |
 | Lemma 7.6 (Panchenko) | `MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le` | `ForMathlib/Probability/Moments/ConvexDomination.lean` |
 | Lemma 7.4, Rademacher half, under any convex increasing `Φ` | `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le` | `ForMathlib/Probability/Moments/Symmetrization.lean` |
+| Lemma 7.4, Gaussian half | `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian` | `ForMathlib/Probability/Moments/RademacherGaussian.lean` |
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
 
 ## Available already (not redone)
@@ -66,11 +68,9 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## To do
 
-1. Lemma 7.4, second inequality: Gaussian symmetrization (factor `√(2π)`). Uses the convex form
-   and `𝔼 |g| = √(2/π)`.
-2. Chapter 2, semigroups: log-convexity `‖S_{(s+t)/2} x‖² ≤ ‖S_s x‖ ‖S_t x‖` for self-adjoint
-   semigroups (Lemma 2.32), exponential decay without the constant (Theorem 2.18), Cor. 2.30.
-   Tau Ceti has `StronglyContinuousSemigroup` but none of these.
-3. Section 8.2–8.3: biased hypercontractivity, then Friedgut–Kalai (Cor. 8.25).
-4. Chapter 6.3–6.4: generic chaining, majorizing measures, partitioning schemes (missing).
-5. Section 7.3–7.4: combinatorial dimension and iteration (missing).
+1. Chapter 2, semigroups: Theorem 2.18, 1 ⇔ 2 (Poincaré inequality and decay), through the
+   generator of Tau Ceti's `StronglyContinuousSemigroup`, and Corollary 2.30 (integral
+   representation of the variance).
+2. Section 8.2–8.3: biased hypercontractivity, then Friedgut–Kalai (Cor. 8.25).
+3. Chapter 6.3–6.4: generic chaining, majorizing measures, partitioning schemes (missing).
+4. Section 7.3–7.4: combinatorial dimension and iteration (missing).

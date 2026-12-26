@@ -193,6 +193,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOneG
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricSemigroup
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
@@ -1464,6 +1465,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanE
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean

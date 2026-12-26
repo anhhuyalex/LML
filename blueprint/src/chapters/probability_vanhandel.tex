@@ -2,8 +2,8 @@
 \label{chap:vanhandel}
 
 This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
-December~21, 2016. It contains Section~8.1 (sharp transitions), Lemma~7.6, Corollary~7.7 and the Rademacher half of
-Lemma~7.4, and lists where other statements of the notes are already formalized.
+December~21, 2016. It contains Section~8.1 (sharp transitions), Lemma~7.4, Lemma~7.6, Corollary~7.7 and Lemma~2.32 with the
+decay statements of Theorem~2.18, and lists where other statements of the notes are already formalized.
 
 \section{Multilinear extensions and Russo's formula}
 
@@ -323,8 +323,97 @@ The case $\Phi(x)=x$ of Theorem~\ref{thm:vanhandel:symmetrization-convex} is the
 Theorem~\ref{thm:hdr:symmetrization} is its form for the empirical Rademacher complexity. The notes take
 independent identically distributed samples; equal laws are not needed. They state the tail bound with
 $3c_1e^{-c_2u^2}$ and $K\ge0$; since $e<3$, the bound above implies it. The class is assumed countable and
-uniformly bounded so that the suprema are measurable and integrable; the notes do not discuss this. The second
-inequality of Lemma~7.4, comparing Rademacher with Gaussian signs, is not yet formalized.
+uniformly bounded so that the suprema are measurable and integrable; the notes do not discuss this.
+\end{remark}
+
+\begin{lemma}[Random signs are dominated by symmetric variables]\label{lem:vanhandel:signs-le-symmetric}
+  \lean{ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi}
+  \leanok
+\litsource{M.~Ledoux and M.~Talagrand, Lemma~4.5}
+Let $g_i$, $i\in I$, be independent integrable random variables with symmetric laws, let $\sigma_i$ be
+independent uniform signs, and let $F:\mathbb R^I\to\mathbb R$ be convex with $F(g)$ integrable. Then
+\[
+\mathbf E\,F\big((\sigma_i\,\mathbf E|g_i|)_{i\in I}\big)\le\mathbf E\,F(g).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Flipping signs preserves the law of $g$, so $\mathbf E\,F(g)$ is the average over $\sigma$ of
+$\mathbf E\,F((\sigma_i|g_i|)_i)$. Apply Jensen's inequality for each fixed $\sigma$.
+\end{proof}
+
+\begin{theorem}[Rademacher and Gaussian averages]\label{thm:vanhandel:rademacher-gaussian}
+  \lean{ProbabilityTheory.inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian}
+  \leanok
+  \uses{lem:vanhandel:signs-le-symmetric}
+\litsource{van Handel, proof of Lemma~7.4}
+For a nonempty countable set $T$ and bounded vectors $a_t\in\mathbb R^I$, with $g_i$ independent standard
+Gaussians,
+\[
+\mathbf E\sup_t\sum_i\sigma_ia_{t,i}\le\sqrt{\frac\pi2}\;\mathbf E\sup_t\sum_ig_ia_{t,i}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:signs-le-symmetric}
+Apply Lemma~\ref{lem:vanhandel:signs-le-symmetric} to $F(u)=\sqrt{\pi/2}\,\sup_t\sum_iu_ia_{t,i}$, using
+$\mathbf E|g_i|=\sqrt{2/\pi}$.
+\end{proof}
+
+\begin{theorem}[Gaussian symmetrization]\label{thm:vanhandel:gaussian-symmetrization}
+  \lean{ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian}
+  \leanok
+  \uses{thm:vanhandel:symmetrization-convex, thm:vanhandel:rademacher-gaussian}
+\litsource{van Handel, Lemma~7.4}
+In the setting above, with $g_i$ independent standard Gaussians independent of $z$,
+\[
+\mathbf E\sup_t\sum_{i\in I}\Big(f_{t,i}(z_i)-\int f_{t,i}\,d\mu_i\Big)\le
+\sqrt{2\pi}\;\mathbf E\sup_t\sum_{i\in I}g_if_{t,i}(z_i).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:symmetrization-convex, thm:vanhandel:rademacher-gaussian}
+Take $\Phi(x)=x$ in Theorem~\ref{thm:vanhandel:symmetrization-convex} and apply
+Theorem~\ref{thm:vanhandel:rademacher-gaussian} conditionally on $z$.
+\end{proof}
+
+\section{Decay of symmetric semigroups (van Handel, Section~2.4)}
+
+Let $M$ be a commutative monoid, written additively, let $H$ be a real or complex vector space with a
+positive semidefinite inner product, and let $(S_a)_{a\in M}$ be linear maps on $H$ with $S_{a+b}=S_aS_b$ such
+that every $S_a$ is symmetric. A reversible Markov semigroup is an example, both on $L^2(\mu)$ and for its
+Dirichlet form $\mathcal E(f,g)$.
+
+\begin{lemma}[Log-convexity of orbit norms]\label{lem:vanhandel:semigroup-log-convex}
+  \lean{LinearMap.norm_sq_apply_add_le}
+  \leanok
+\litsource{van Handel, Lemma~2.32}
+$\|S_{a+b}x\|^2\le\|S_{2a}x\|\,\|S_{2b}x\|$ for all $a,b\in M$ and $x\in H$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$\langle S_{a+b}x,S_{a+b}x\rangle=\langle S_{2b}x,S_{2a}x\rangle$ by symmetry and the semigroup law; apply the
+Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[Exponential decay without a constant]\label{thm:vanhandel:semigroup-decay}
+  \lean{LinearMap.norm_apply_le_norm_mul_exp}
+  \leanok
+\litsource{van Handel, Theorem~2.18, $4\Rightarrow2$ and $5\Rightarrow3$; Lemma~2.33}
+Let $\varphi:M\to\mathbb R$ be additive and $K\in\mathbb R$. If $\|S_tx\|\le Ke^{-\varphi(t)}$ for all $t\in M$,
+then $\|S_tx\|\le\|x\|\,e^{-\varphi(t)}$ for all $t\in M$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Symmetry gives $\|S_ux\|^2\le\|x\|\,\|S_{2u}x\|$. By induction
+$(\|S_tx\|/\|x\|)^{2^n}\le\|S_{2^nt}x\|/\|x\|$, so the powers of $e^{\varphi(t)}\|S_tx\|/\|x\|$ stay bounded.
+Hence this number is at most $1$.
+\end{proof}
+
+\begin{remark}
+The notes assume reversibility, ergodicity and a time parameter in $[0,\infty)$, and obtain these statements
+through the convexity of $t\mapsto\log\|S_tx\|$. No continuity, generator or ergodicity is used here.
 \end{remark}
 
 \section{Statements of the notes formalized elsewhere}
