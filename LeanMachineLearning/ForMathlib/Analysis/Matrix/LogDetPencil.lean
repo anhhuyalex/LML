@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 
 /-!
 # The linear pencil method
@@ -64,13 +65,8 @@ theorem hasDerivAt_deriv_log_det_add_smul_add_smul (A P Q : Matrix n n ℝ) (hA 
     simp only [add_right_comm A _ (t • Q)]
     exact h.deriv.symm
   refine HasDerivAt.congr_of_eventuallyEq ?_ hs.symm
-  have hu : IsUnit A := (isUnit_iff_isUnit_det A).2 hA
   have hinv : HasDerivAt (fun t : ℝ => (A + t • Q)⁻¹) (-(A⁻¹ * Q * A⁻¹)) 0 := by
-    have h := (hasFDerivAt_ringInverse (𝕜 := ℝ) hu.unit)
-    have h2 := h.comp_hasDerivAt_of_eq 0 (hline A Q) (by simp)
-    refine (h2.congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)).congr_deriv ?_
-    · exact nonsing_inv_eq_ringInverse _
-    · simp [ContinuousLinearMap.mulLeftRight_apply, coe_units_inv]
+    simpa using (hline A Q).matrix_inv (by simpa using hA)
   have htr := (LinearMap.toContinuousLinearMap
     (traceLinearMap n ℝ ℝ ∘ₗ LinearMap.mulRight ℝ P)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hinv
   refine htr.congr_deriv ?_
@@ -124,8 +120,8 @@ theorem hasDerivAt_deriv_log_det_fromBlocks (H : Matrix n n ℝ) (Z : Matrix n m
     trace, diag, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₂₂, Matrix.zero_apply,
     Finset.sum_const_zero]
   change -(-(S * Z) * Q * (Zᵀ * S) * H).trace = (H * S * Z * Q * Zᵀ * S).trace
-  rw [Matrix.neg_mul, Matrix.neg_mul, Matrix.neg_mul, trace_neg, neg_neg,
-    trace_mul_comm _ H]
+  rw [Matrix.neg_mul, Matrix.neg_mul, Matrix.neg_mul]
+  rw [trace_neg, neg_neg, trace_mul_comm _ H]
   simp only [Matrix.mul_assoc]
 
 end Matrix

@@ -9,6 +9,7 @@ public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixturePosterior
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
@@ -507,19 +508,6 @@ private lemma measurable_dualCov [Finite τ] (hA : Measurable A) (hB : Measurabl
 
 end Dual
 
-/-- The quadratic form of `e_μ e_νᵀ ⊗ A` at the vectorized labels is `(Y A Yᵀ) μ ν`. -/
-private lemma dotProduct_single_kronecker_mulVec {p q : Type*} [Fintype p] [DecidableEq p]
-    [Fintype q] (A : Matrix q q ℝ) (Y : Matrix p q ℝ) (μ ν : p) :
-    (fun k : p × q => Y k.1 k.2) ⬝ᵥ (Matrix.single μ ν 1 ⊗ₖ A) *ᵥ (fun k : p × q => Y k.1 k.2) =
-      (Y * A * Yᵀ) μ ν := by
-  simp only [dotProduct, mulVec, Fintype.sum_prod_type, kroneckerMap_apply, single_apply,
-    ite_and, ite_mul, one_mul, zero_mul, Finset.mul_sum, mul_ite, mul_zero,
-    Matrix.mul_apply, Finset.sum_mul, transpose_apply]
-  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-
 section KernelCorrection
 
 variable {p : Type*} [Fintype p] [DecidableEq p]
@@ -551,9 +539,14 @@ theorem tendsto_kernelCorrection_kronecker {G : Matrix p p ℝ} {L : Matrix d d 
     rw [← mul_kronecker_mul, mul_nonsing_inv_cancel_right _ _ hGu, Matrix.one_mul]
   have hlim : y ⬝ᵥ (Q⁻¹ * N * Q⁻¹) *ᵥ y - (Q⁻¹ * N).trace =
       (Y * L⁻¹ * Yᵀ) μ ν - Fintype.card d * G ν μ := by
-    rw [hQNQ, hQN, trace_kronecker, trace_one]
-    rw [hχ, trace_single_mul, hy, dotProduct_single_kronecker_mulVec]
-    ring
+    have e : y = vec Yᵀ := rfl
+    have hχT : χᵀ = Matrix.single ν μ 1 := by rw [hχ, transpose_single]
+    rw [hQNQ, hQN, trace_kronecker]
+    rw [trace_one, e]
+    rw [kronecker_mulVec_vec, vec_dotProduct_vec, transpose_transpose, hχT]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_single]
+    rw [hχ, trace_single_mul]
+    simp [mul_comm]
   have hform : Continuous fun K : Matrix (p × d) (p × d) ℝ =>
       y ⬝ᵥ (K * N * K) *ᵥ y - (K * N).trace :=
     (continuous_const.dotProduct (((continuous_id.matrix_mul continuous_const).matrix_mul

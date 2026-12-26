@@ -16,6 +16,8 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.MeasurableSpace
+public import TauCeti.Analysis.Calculus.Deriv.Matrix
+public import TauCeti.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
@@ -158,17 +160,6 @@ private lemma exists_eigenvalue_bounds (hb : 0 ≤ b) (hc : 0 ≤ c) (h0 : 0 < c
   change φ (l i) ≤ _
   linarith
 
-/-- `L - lo` is positive semidefinite when all eigenvalues of `L` are at least `lo`. -/
-private lemma posSemidef_sub_smul_one_of_le_eigenvalues (hL : L.IsHermitian) {lo : ℝ}
-    (h : ∀ i, lo ≤ hL.eigenvalues i) : (L - lo • 1).PosSemidef := by
-  obtain ⟨U, -, hU2, hLU⟩ := hL.exists_orthogonal_mul_diagonal
-  have e : L - lo • 1 = U * diagonal (fun i => hL.eigenvalues i - lo) * Uᵀ := by
-    have h := orthogonal_mul_diagonal_mul_transpose_add_smul_one hU2 hL.eigenvalues (-lo)
-    rw [← hLU] at h
-    simpa [sub_eq_add_neg] using h
-  rw [e]
-  simpa using (PosSemidef.diagonal fun i => sub_nonneg.2 (h i)).mul_mul_conjTranspose_same U
-
 /-- The exponent is continuous at a matrix with positive determinant. -/
 private lemma continuousAt_trace_sub_log_det (hL : L.PosDef) (C : Matrix d d ℝ) (a b : ℝ) :
     ContinuousAt (fun L : Matrix d d ℝ => b * L.trace + (C * L⁻¹).trace - a * log L.det) L := by
@@ -201,7 +192,12 @@ theorem isCompact_setOf_posDef_and_trace_sub_log_det_le (hb : 0 ≤ b) (hc : 0 �
       {L | (L - lo • 1).PosSemidef} ∩ f ⁻¹' Set.Iic M := by
     ext L
     refine ⟨fun ⟨hL, hM⟩ => ⟨?_, hM⟩, fun ⟨hL, hM⟩ => ⟨hPD hL, hM⟩⟩
-    exact posSemidef_sub_smul_one_of_le_eigenvalues hL.isHermitian fun i => (h L hL hM i).1
+    have hle : algebraMap ℝ (Matrix d d ℝ) lo ≤ L := by
+      refine (algebraMap_le_iff_le_spectrum (a := L) (ha := hL.isHermitian.isSelfAdjoint)).2 ?_
+      rw [hL.isHermitian.spectrum_real_eq_range_eigenvalues]
+      rintro _ ⟨i, rfl⟩
+      exact (h L hL hM i).1
+    simpa [Matrix.le_iff, Algebra.algebraMap_eq_smul_one] using hle
   have hclosed : IsClosed {L : Matrix d d ℝ | L.PosDef ∧ f L ≤ M} := by
     rw [e]
     refine ContinuousOn.preimage_isClosed_of_isClosed (fun L hL => ?_) hP isClosed_Iic
@@ -222,25 +218,19 @@ theorem isCompact_setOf_posDef_and_trace_sub_log_det_le (hb : 0 ≤ b) (hc : 0 �
       (Finset.mem_univ k)).trans htr
   exact abs_le.1 (Matrix.PosSemidef.norm_le_of_norm_apply_self_le hL.posSemidef hdiag i j)
 
-open scoped Matrix.Norms.L2Operator in
+open scoped Matrix.Norms.Operator in
 /-- The derivative of `b tr L + tr (C L⁻¹) - a log det L` in the direction `H`. -/
 private lemma hasDerivAt_trace_sub_log_det (hL : IsUnit L.det) (C H : Matrix d d ℝ) (a b : ℝ) :
     HasDerivAt (fun t : ℝ => b * (L + t • H).trace + (C * (L + t • H)⁻¹).trace -
         a * log (L + t • H).det)
       (((b • 1 - L⁻¹ * C * L⁻¹ - a • L⁻¹) * H).trace) 0 := by
   have hline : HasDerivAt (fun s : ℝ => L + s • H) H 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const H).const_add L
-  have hu : IsUnit L := (isUnit_iff_isUnit_det L).2 hL
-  have hinv : HasDerivAt (fun t : ℝ => (L + t • H)⁻¹) (-(L⁻¹ * H * L⁻¹)) 0 := by
-    have h := (hasFDerivAt_ringInverse (𝕜 := ℝ) hu.unit)
-    have h2 := h.comp_hasDerivAt_of_eq 0 hline (by simp)
-    refine (h2.congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)).congr_deriv ?_
-    · exact nonsing_inv_eq_ringInverse _
-    · simp [ContinuousLinearMap.mulLeftRight_apply, coe_units_inv]
-  have htr := (LinearMap.toContinuousLinearMap
-    (traceLinearMap d ℝ ℝ)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hline
-  have htrC := (LinearMap.toContinuousLinearMap
-    (traceLinearMap d ℝ ℝ ∘ₗ LinearMap.mulLeft ℝ C)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hinv
+    exact (((hasDerivAt_id (0 : ℝ)).smul_const H).const_add L).congr_deriv (one_smul ℝ H)
+  have hu0' : IsUnit (L + (0 : ℝ) • H).det := by simpa using hL
+  have hinv := hline.matrix_inv hu0'
+  have htr := hline.matrix_trace
+  have htrC := (hinv.const_mul C).matrix_trace
+  simp only [zero_smul, add_zero] at hinv htrC
   have hu0 : IsUnit (L + (0 : ℝ) • H).det := by simpa using hL
   have hlog := (hline.matrix_det hu0).log hu0.ne_zero
   rw [mul_div_cancel_left₀ _ hu0.ne_zero, zero_smul, add_zero] at hlog
@@ -249,53 +239,9 @@ private lemma hasDerivAt_trace_sub_log_det (hL : IsUnit L.det) (C H : Matrix d d
     simp only [← Matrix.mul_assoc]
     rw [trace_mul_comm]
     simp only [← Matrix.mul_assoc]
-  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, traceLinearMap_apply,
-    LinearMap.mulLeft_apply, Matrix.mul_neg, trace_neg, e]
+  simp only [Matrix.mul_neg, trace_neg, e]
   simp only [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, trace_sub, trace_smul, smul_eq_mul]
   ring
-
-omit [DecidableEq d] [Fintype d] in
-/-- A positive definite matrix stays positive definite under a small symmetric perturbation. -/
-private lemma eventually_posDef_add_smul [Finite d] (hL : L.PosDef) {H : Matrix d d ℝ} (hH :
-      H.IsHermitian) :
-    ∀ᶠ t : ℝ in 𝓝 0, (L + t • H).PosDef := by
-  have := Fintype.ofFinite d
-  obtain ⟨c, hc, hLc⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec (S := L)
-    fun x hx => by simpa using hL.dotProduct_mulVec_pos hx
-  set K : ℝ := ∑ i, ∑ j, |H i j| with hK
-  have hHx (x : d → ℝ) : |x ⬝ᵥ H *ᵥ x| ≤ K * ∑ i, x i ^ 2 := by
-    have hx (i j : d) : |x i * (H i j * x j)| ≤ |H i j| * ∑ k, x k ^ 2 := by
-      have h1 (k : d) : x k ^ 2 ≤ ∑ k, x k ^ 2 :=
-        Finset.single_le_sum (f := fun k => x k ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)
-      have h2 : |x i| * |x j| ≤ ∑ k, x k ^ 2 := by
-        nlinarith [h1 i, h1 j, sq_nonneg (|x i| - |x j|), sq_abs (x i), sq_abs (x j)]
-      calc |x i * (H i j * x j)| = |H i j| * (|x i| * |x j|) := by
-            simp only [abs_mul]
-            ring
-        _ ≤ |H i j| * ∑ k, x k ^ 2 := mul_le_mul_of_nonneg_left h2 (abs_nonneg _)
-    have e : K * ∑ k, x k ^ 2 = ∑ i, ∑ j, |H i j| * ∑ k, x k ^ 2 := by
-      simp only [hK, Finset.sum_mul]
-    rw [e]
-    simp only [dotProduct, mulVec]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [Finset.mul_sum]
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => hx i j)
-  have ht : ∀ᶠ t : ℝ in 𝓝 0, |t| * K < c := by
-    have h : Tendsto (fun t : ℝ => |t| * K) (𝓝 0) (𝓝 0) := by
-      simpa using ((continuous_abs.tendsto (0 : ℝ)).mul_const K)
-    exact h.eventually (gt_mem_nhds hc)
-  filter_upwards [ht] with t ht
-  refine .of_dotProduct_mulVec_pos (hL.isHermitian.add (hH.smul (IsSelfAdjoint.all t)))
-    fun x hx => ?_
-  have hx0 : 0 < ∑ i, x i ^ 2 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
-    exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ _, pow_two_pos_of_ne_zero hi⟩
-  have h1 : |t * (x ⬝ᵥ H *ᵥ x)| ≤ |t| * K * ∑ i, x i ^ 2 := by
-    rw [abs_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hHx x) (abs_nonneg _)
-  rw [star_trivial, add_mulVec, smul_mulVec]
-  rw [dotProduct_add, dotProduct_smul, smul_eq_mul]
-  linarith [hLc x, neg_abs_le (t * (x ⬝ᵥ H *ᵥ x)), mul_lt_mul_of_pos_right ht hx0]
 
 /-- A minimizer over the positive definite cone solves `b L² - a L = C`. -/
 private lemma quadratic_eq_of_isMinOn (hC : C.IsHermitian) (hL : L.PosDef)
@@ -312,7 +258,8 @@ private lemma quadratic_eq_of_isMinOn (hC : C.IsHermitian) (hL : L.PosDef)
       (hL.inv.isHermitian.smul (IsSelfAdjoint.all a))
   have hmin0 : IsLocalMin (fun t : ℝ => b * (L + t • G).trace + (C * (L + t • G)⁻¹).trace -
       a * log (L + t • G).det) 0 := by
-    filter_upwards [eventually_posDef_add_smul hL hGh] with t ht
+    have hopen := (isOpen_setOf_posDef_add_smul L G hGh).mem_nhds (x := 0) (by simpa using hL)
+    filter_upwards [hopen] with t ht
     simpa using hmin _ ht
   have h0 := hmin0.hasDerivAt_eq_zero (hasDerivAt_trace_sub_log_det hLu C G a b)
   have hG0 : G = 0 := by

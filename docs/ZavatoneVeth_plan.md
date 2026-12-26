@@ -1313,3 +1313,24 @@ the law of `L` as a measure on matrices (Tau Ceti `nonsingularWishartPDF`).
 Kept: real matrices (the Frobenius pairing and `log det` are used as real numbers). Searched Octo,
 LeanExplore and Tau Ceti: only scalar and fixed-exponent Laplace results.
 
+## Chapter 10: the matrix GIG density (10.32)-(10.33) (done)
+
+`Gaussian/MatrixGIG.lean`: the Wishart law is a tilt of Lebesgue measure on the cone, and tilting
+by the zero temperature evidence gives the density (10.32). The thesis's MGIG moment generating
+function in matrix Bessel functions is not formalized.
+
+## Duplicate and generalization pass after Section 10.5 and (10.32) (Octo, LeanExplore, grep)
+
+Done: three duplicates removed. The derivative of the inverse is Tau Ceti's
+`HasDerivAt.matrix_inv` (also now used in `LogDetPencil`, which had its own copy of the proof);
+openness of positive definiteness along a line is `isOpen_setOf_posDef_add_smul`; the eigenvalue
+lower bound is Mathlib's `algebraMap_le_iff_le_spectrum`. The Kronecker quadratic form, proved by
+hand twice, is now `kronecker_mulVec_vec` with `vec_dotProduct_vec` at both sites.
+
+To do:
+- `MatrixGIG` is indexed by `Fin d` because Tau Ceti's Wishart law is; generalize when it is.
+- `LogDetTraceMinimizer` is over `ℝ`; a Hermitian version needs `re tr` throughout (no caller).
+- `tendsto_integral_tilted_trace_sub_log_det`: allow `C_n, a_n` converging (needs a Laplace
+  theorem with a uniformly convergent exponent; the scalar one has a fixed exponent).
+- `nonsingularWishartMeasure_eq_tilted` is a candidate for Tau Ceti.
+

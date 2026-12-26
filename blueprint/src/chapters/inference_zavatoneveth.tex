@@ -2918,6 +2918,29 @@ correct under these conditions; without the rank condition the argument here doe
 counterexample is claimed.
 \end{remark}
 
+\begin{theorem}[The zero temperature law of the output coupling; (10.32), (10.33)]
+\label{thm:zv:matrixGIG}
+\lean{TauCeti.Probability.nonsingularWishartMeasure_eq_tilted,
+ProbabilityTheory.tilted_nonsingularWishartMeasure_evidence}
+\leanok
+\uses{thm:zv:zeroTemperatureAverage}
+\litsource{Zavatone-Veth thesis, Section 10.3.3, (10.32)--(10.33)}
+Let $L$ have the Wishart law of degree $n>n_d-1$ and positive definite scale $S$, and let $G$ be
+positive definite on $p$ training indices. Tilting this law by
+$\det(G\otimes L)^{-1/2}\exp\bigl(-\tfrac12y^\top(G\otimes L)^{-1}y\bigr)$, the density of
+(10.31), gives the law on the positive definite cone with density proportional to
+\[ \det(L)^{(n-p-n_d-1)/2}\exp\Bigl(-\tfrac12\operatorname{tr}\bigl(S^{-1}L
++Y^\top G^{-1}Y\,L^{-1}\bigr)\Bigr). \]
+The thesis has $S=I/n_1$ and $n=n_1$, which gives (10.32).
+\end{theorem}
+
+\begin{proof}
+\leanok
+A Wishart law is an exponential tilt of Lebesgue measure on the cone, and two tilts compose. The
+Kronecker determinant and quadratic form reduce to $\det L^{p}$ and
+$\operatorname{tr}(Y^\top G^{-1}YL^{-1})$.
+\end{proof}
+
 \begin{theorem}[The kernel correction at zero temperature; (10.39)]
 \label{thm:zv:kernelCorrection}
 \lean{ProbabilityTheory.tendsto_kernelCorrection_kronecker}
