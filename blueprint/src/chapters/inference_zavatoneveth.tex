@@ -2305,6 +2305,34 @@ The trace is $n_0-2p+\operatorname{tr}(K(K+\lambda)^{-1})^2$ up to an error cont
 $|\kappa-\lambda|$.
 \end{proof}
 
+\begin{theorem}[Equation (12.25) at every depth, unstructured weights]
+\label{thm:zv:deepRidgelessLimit}
+\lean{LinearRegression.DoubleDescent.exists_ridgeParameter_layers,
+LinearRegression.DoubleDescent.exists_tendsto_measure_lowRankRisk_sub_limit,
+MeasureTheory.MeasurePreserving.tendsto_measure_preimage_zero}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:ridgeBias}
+J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.2, equation (12.25), derived there with the
+replica method. Take deep linear features through widths $n_0,\dots,n_L$ with independent
+standard Gaussian layers and $p$ samples, with $n_j/p\to\alpha_j>1$ and one ratio $\alpha_l$
+strictly smallest. Then for vectors $\theta$ of bounded norm and noise variance $\sigma^2$, the
+risk of minimum norm least squares is
+\[
+  |\theta|^2\Big(1-\frac1{\alpha_0}\Big)\Big(1+\sum_{j=1}^L\frac1{\alpha_j-1}\Big)
+  +\sigma^2\sum_{j=0}^L\frac1{\alpha_j-1}+o_{\mathbb P}(1),
+\]
+in probability over the data, outside a set of layers of vanishing probability.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:ridgeBias}
+The risk is close to $\frac{p}{p-S}|\kappa(K+\kappa)^{-1}\theta|^2+\sigma^2\frac{S}{p-S}$ with
+$S=\operatorname{tr}(K(K+\kappa)^{-1})^2$. With $D=\sum_{j=0}^L(\alpha_j-1)^{-1}$,
+Theorem~\ref{thm:zv:secondTrace} gives $S/p\to D/(1+D)$, and Theorem~\ref{thm:zv:ridgeBias} gives
+the limit of the squared bias. Both are transferred to the two groups of layers on either side of
+the narrowest width by a measure-preserving map.
+\end{proof}
+
 \begin{theorem}[A fixed vector under an orthogonally invariant matrix]
 \label{thm:zv:orthogonalInvariance}
 \lean{ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi,

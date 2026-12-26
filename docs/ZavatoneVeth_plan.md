@@ -1175,3 +1175,17 @@ To do (generalize):
   should take `f` as an argument.
 * `BiasProjector.lean` and `map_frame_gaussianMatrix` (`LowRankRidgeless.lean`) argue rotation
   invariance separately; try to derive them from the two general lemmas.
+
+## Equation (12.25) proved at every depth (unstructured weights)
+
+`exists_tendsto_measure_lowRankRisk_sub_limit` (`LowRankRandomLayersLimit.lean`).
+`exists_ridgeParameter_layers` moved there from `GibbsThermalVariance.lean`; the pull-back of a
+vanishing event is now `MeasurePreserving.tendsto_measure_preimage_zero`.
+
+Kept, and why:
+* unique strictly narrowest width: the frame decomposition of `K` needs a gap between `r = n_l` and
+  the other widths. The thesis only assumes `α_min > 1`; ties are open.
+* isotropic layers and features: structured covariances are the next item.
+
+To do: the second clause of `ResidualConcentration.tendsto_measure_preimage_of_le_lintegral_min_one`
+looks related to the pull-back lemma; compare.
