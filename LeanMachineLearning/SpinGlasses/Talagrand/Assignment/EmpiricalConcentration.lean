@@ -596,7 +596,7 @@ private lemma lintegral_truncation_error_le {α β b : ℝ} (hα : 0 < α) (hβ0
   exact lintegral_avg_pow_four_cavityW_le_uniformCost hα hβ0 hβ hN hγ hs
 
 /-- Truncation error bound for the auxiliary row-ratio law `ν'_N` (Talagrand (7.80)). -/
-private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) nuPrime[Fin N, Fin M, β * N]
@@ -614,7 +614,7 @@ private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα :
 ratios is compared with its truncation at `b`, with the law of the truncated
 `(∑ j, r j * u(j))⁻¹` for a fresh row `r` (this step has the bound `g a`), with the mean of this
 law, and with the law `ν'` without truncation. -/
-private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} (hα : 0 < α)
+private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ}
     (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hN : 0 < N)
     (hM : (M : ℝ) ≤ (1 + α) * N) (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) {g : (Fin N → Fin M → ℝ) → ℝ≥0∞} :
@@ -637,7 +637,7 @@ private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} 
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hmin : Measurable fun x : ℝ => min x b := measurable_id.min measurable_const
   have hlast := (transportCost_edist_sq_comm _ _).trans_le
-    (transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hβ hb hγ hs)
+    (transportCost_edist_sq_nuPrime_map_min_le hβ0 hβ hb hγ hs)
   filter_upwards [hg, ae_transportCost_edist_sq_nuBar_nuPrime_le hβ0 hβ hM hγ hs] with a hga hha
   have hfirst := transportCost_edist_sq_map_min_le rowRatioEmpirical[a] hb
   rw [map_coe_empiricalFiniteMeasure _ hmin,
@@ -684,7 +684,7 @@ private theorem limsup_lintegral_transportCost_empirical_w_le_add {α β b : ℝ
   obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hβ0 hβ hb hM
   have hsizes := (eventually_sizes_of_le hα hβ0 hM).and hM'
   have hle := hsizes.mp (hgle.mono fun N hgN ⟨⟨hγ, hN2, _, hs⟩, hM⟩ =>
-    ae_transportCost_edist_sq_empirical_rowRatio_le hα hβ0 hβ hb (by omega) hM hγ (by linarith) hgN)
+    ae_transportCost_edist_sq_empirical_rowRatio_le hβ0 hβ hb (by omega) hM hγ (by linarith) hgN)
   have hA : ∀ N, Measurable fun a : Fin N → Fin (M N) → ℝ => 2 * (((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
       ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) / ENNReal.ofReal (b ^ 2)) +
       4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) := fun N => by fun_prop
