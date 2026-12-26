@@ -1089,8 +1089,8 @@ To do:
 **Reuse and generalization pass after the random layer case:**
 * A private operator norm bound duplicated Tau Ceti's `Matrix.mulVec_dotProduct_mulVec_self_le`;
   removed.
-* To do: `Matrix.transpose_mulVec_dotProduct_self_le` (GramProjectorRow) is the dot product form of
-  Tau Ceti's `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose`; replace at its two callers.
+* (Done: `Matrix.transpose_mulVec_dotProduct_self_le` removed; its callers use Tau Ceti's
+  `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose`.)
 * Kept: `Matrix.exists_frame_diagonal_of_le` (thin frame). Tau Ceti's
   `exists_unitary_conjTranspose_mul_eq_singularValueDiagonal` gives square unitaries with a
   rectangular diagonal, and extracting the thin frame is not shorter.

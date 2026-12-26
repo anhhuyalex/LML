@@ -204,29 +204,6 @@ theorem PosDef.dotProduct_self_le_of_inv_le {r : Type*} [Fintype r] [DecidableEq
     linarith
   exact (inv_mul_le_iff₀ hc).1 h2
 
-/-- **A bound `‖B x‖² ≤ c ‖x‖²` passes to the transpose.** -/
-theorem transpose_mulVec_dotProduct_self_le {m n : Type*} [Fintype m] [Fintype n]
-    {B : Matrix m n ℝ} {c : ℝ} (hc : 0 ≤ c) (h : ∀ x, (B *ᵥ x) ⬝ᵥ (B *ᵥ x) ≤ c * (x ⬝ᵥ x))
-    (z : m → ℝ) : (Bᵀ *ᵥ z) ⬝ᵥ (Bᵀ *ᵥ z) ≤ c * (z ⬝ᵥ z) := by
-  set w := Bᵀ *ᵥ z with hw
-  have hww : w ⬝ᵥ w = z ⬝ᵥ (B *ᵥ w) := by
-    nth_rewrite 1 [hw]
-    rw [mulVec_transpose, ← dotProduct_mulVec]
-  have h0 (v : m → ℝ) : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
-  have h0w : 0 ≤ w ⬝ᵥ w := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
-  have hcs : (z ⬝ᵥ (B *ᵥ w)) ^ 2 ≤ (z ⬝ᵥ z) * ((B *ᵥ w) ⬝ᵥ (B *ᵥ w)) := by
-    simpa only [dotProduct, sq] using
-      Finset.sum_mul_sq_le_sq_mul_sq Finset.univ z (B *ᵥ w)
-  have h2 : (w ⬝ᵥ w) * (w ⬝ᵥ w) ≤ (c * (z ⬝ᵥ z)) * (w ⬝ᵥ w) := by
-    rw [← sq, hww]
-    refine hcs.trans ((mul_le_mul_of_nonneg_left (h w) (h0 z)).trans_eq ?_)
-    rw [← hww]
-    ring
-  rcases h0w.eq_or_lt with h3 | h3
-  · rw [← h3]
-    exact mul_nonneg hc (h0 z)
-  · exact le_of_mul_le_mul_right h2 h3
-
 end Matrix
 
 /-- The sum over the off-diagonal pairs of `Fin (n + 1)`, row by row. -/

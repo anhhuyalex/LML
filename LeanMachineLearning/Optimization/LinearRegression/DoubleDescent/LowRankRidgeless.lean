@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
+import TauCeti.Analysis.Matrix.L2OpNorm
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicRidgeless
@@ -368,8 +369,11 @@ private lemma measure_noise_le {p r : ℕ} (B : Matrix (Fin r) (Fin p) ℝ) (b :
     (fun _ => memLp_id_gaussianReal' 4 (by simp)) le_rfl
     (fun _ => by rw [integral_pow_four_gaussianReal_zero_one, add_zero]) (τ • w) (τ ^ 2 • A) hη
   refine h.trans (ENNReal.ofReal_le_ofReal ?_)
-  have hwb : w ⬝ᵥ w ≤ c * c' :=
-    (transpose_mulVec_dotProduct_self_le hc hB b).trans (mul_le_mul_of_nonneg_left hb hc)
+  have hT (z : Fin r → ℝ) : (Bᵀ *ᵥ z) ⬝ᵥ (Bᵀ *ᵥ z) ≤ c * (z ⬝ᵥ z) := by
+    have h := (forall_sum_norm_sq_mulVec_le_iff_conjTranspose B hc).1
+      (fun a => by simpa [dotProduct, sq] using hB a) z
+    simpa [dotProduct, sq, conjTranspose_eq_transpose_of_trivial] using h
+  have hwb : w ⬝ᵥ w ≤ c * c' := (hT b).trans (mul_le_mul_of_nonneg_left hb hc)
   have hcol (j : Fin p) : ∑ i, A i j ^ 2 ≤ c ^ 2 := by
     have h1 : (fun i => A i j) = Bᵀ *ᵥ (B *ᵥ Pi.single j 1) := by
       rw [mulVec_mulVec, ← hA, mulVec_single_one]
@@ -377,8 +381,7 @@ private lemma measure_noise_le {p r : ℕ} (B : Matrix (Fin r) (Fin p) ℝ) (b :
     have h2 : (B *ᵥ Pi.single j 1) ⬝ᵥ (B *ᵥ Pi.single j 1) ≤ c := by
       refine (hB _).trans_eq ?_
       simp
-    have h3 := (transpose_mulVec_dotProduct_self_le hc hB (B *ᵥ Pi.single j 1)).trans
-      (mul_le_mul_of_nonneg_left h2 hc)
+    have h3 := (hT (B *ᵥ Pi.single j 1)).trans (mul_le_mul_of_nonneg_left h2 hc)
     rw [← h1, ← sq] at h3
     simpa only [dotProduct, ← sq] using h3
   have hfrob : ∑ i, ∑ j, A i j ^ 2 ≤ p * c ^ 2 := by
