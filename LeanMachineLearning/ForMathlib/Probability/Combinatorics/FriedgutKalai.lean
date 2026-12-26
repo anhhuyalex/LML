@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisR
 public import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogOdds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
@@ -33,6 +34,8 @@ influence of `i`. Talagrand's `L¹`-`L²` inequality gives, with explicit consta
   fluctuation of a function in one coordinate of the biased cube.
 * `ProbabilityTheory.variance_pi_bernoulli_le_sum_div_log`: the `L¹`-`L²` inequality for every
   function on the biased cube.
+* `ProbabilityTheory.variance_pi_bernoulli_le_sum_div_one_add_log`: the same for functions which
+  depend on each coordinate with a small probability only.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_div_log`: the case of the indicator of a
   family, in terms of influences.
 * `ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le`: there is a point of large
@@ -213,7 +216,6 @@ or `1`. -/
 private theorem setBernoulli_real_mul_one_sub_eq_zero (u : Set ι) (S : Set (Set ι)) {p : I}
     (hp : (p : ℝ) ∉ Ioo (0 : ℝ) 1) :
     setBer(u, p).real S * (1 - setBer(u, p).real S) = 0 := by
-  classical
   have h : p = 0 ∨ p = 1 := by
     rcases p.property.1.eq_or_lt with h0 | h0
     · exact .inl (Subtype.ext h0.symm)
@@ -235,6 +237,64 @@ private theorem mul_one_sub_div_twoPointConstant_le {p : ℝ} (hp0 : 0 < p) (hp1
     (Real.sqrt_nonneg _) hc.le
   rw [Real.mul_self_sqrt hpq] at h3
   linarith
+
+/-- **The `L¹`-`L²` inequality for small influences**: if `f` depends on each coordinate with
+probability at most `q ≤ 1`, then `Var f ≤ ∑ E (Dᵢ f)² / (1 + log (1 / q) / 2)`. The Poincaré
+inequality has no logarithm. -/
+theorem variance_pi_bernoulli_le_sum_div_one_add_log {κ : Type*} [Fintype κ] [DecidableEq κ] {p : I}
+    (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) (f : (κ → Bool) → ℝ) {q : ℝ} (hq : 0 < q) (hq1 : q ≤ 1)
+    (h : ∀ i, (Measure.pi fun _ : κ => Ber(true, false, p)).real
+      {x | f (update x i true) ≠ f (update x i false)} ≤ q) :
+    Var[f; Measure.pi fun _ => Ber(true, false, p)] ≤
+      (∑ i, ∫ x, |f (update x i true) - f (update x i false)| ^ 2
+        ∂Measure.pi fun _ => Ber(true, false, p)) / (1 + Real.log (1 / q) / 2) := by
+  set μ : Measure (κ → Bool) := Measure.pi fun _ => Ber(true, false, p)
+  have hc := Real.twoPointConstant_pos hp.1 hp.2
+  have hpq : 0 < (p : ℝ) * (1 - p) := mul_pos hp.1 (sub_pos.2 hp.2)
+  have hlog : 0 ≤ Real.log (1 / q) := Real.log_nonneg (by rwa [le_div_iff₀ hq, one_mul])
+  refine (variance_pi_bernoulli_le_sum_div_log hp f).trans ?_
+  rw [mul_sum, sum_div]
+  refine sum_le_sum fun i _ => ?_
+  set A : Set (κ → Bool) := {x | f (update x i true) ≠ f (update x i false)}
+  set S := ∫ x, |f (update x i true) - f (update x i false)| ^ 2 ∂μ
+  set T := ∫ x, |f (update x i true) - f (update x i false)| ∂μ with hT
+  have hS : 0 ≤ S := integral_nonneg fun x => sq_nonneg _
+  have hT0 : 0 ≤ T := integral_nonneg fun x => abs_nonneg _
+  rcases hS.eq_or_lt with hS0 | hS0
+  · simp [← hS0]
+  -- the Cauchy-Schwarz inequality on the event that `f` depends on the coordinate `i`
+  have hTS : T ^ 2 ≤ S * q := by
+    have hTA : ∫ x in A, |f (update x i true) - f (update x i false)| ∂μ = T :=
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
+        rw [not_not.1 hx, sub_self, abs_zero]
+    have h1 := norm_setIntegral_le_mul_of_integral_sq_le (μ := μ) (Set.toFinite A).measurableSet
+      (measure_ne_top _ _) (X := fun x => |f (update x i true) - f (update x i false)|)
+      .of_discrete (Real.sqrt_nonneg q) (Real.sqrt_nonneg S) (by rw [Real.sq_sqrt hq.le]; exact h i)
+      (by simp only [Real.norm_eq_abs, abs_abs, Real.sq_sqrt hS]; exact le_rfl)
+    rw [hTA, Real.norm_of_nonneg hT0] at h1
+    refine (pow_le_pow_left₀ hT0 h1 2).trans_eq ?_
+    rw [mul_pow, Real.sq_sqrt hS, Real.sq_sqrt hq.le, mul_comm]
+  have hT1 : 4 * p * (1 - p) * T ^ 2 ≤ S * q := by
+    refine le_trans (mul_le_of_le_one_left (sq_nonneg T) ?_) hTS
+    nlinarith only [sq_nonneg (2 * (p : ℝ) - 1)]
+  have hT2 : 0 < T := by
+    refine hT0.lt_of_ne fun h0 => hS0.ne' ?_
+    have h1 := (integral_eq_zero_iff_of_nonneg (fun x => abs_nonneg _) .of_finite).1 h0.symm
+    refine integral_eq_zero_of_ae (h1.mono fun x hx => ?_)
+    simpa using hx
+  have hlog' : Real.log (1 / q) ≤ Real.log (S / (4 * p * (1 - p) * T ^ 2)) := by
+    refine Real.log_le_log (by positivity) ?_
+    rw [div_le_div_iff₀ hq (by nlinarith only [mul_pos hpq (pow_pos hT2 2)]), one_mul]
+    exact hT1
+  have h2 := mul_one_sub_div_twoPointConstant_le hp.1 hp.2
+  calc 2 / Real.twoPointConstant p *
+        (p * (1 - p) * S / (1 + Real.log (S / (4 * p * (1 - p) * T ^ 2)) / 2))
+      = 2 * (p * (1 - p) / Real.twoPointConstant p) *
+          (S / (1 + Real.log (S / (4 * p * (1 - p) * T ^ 2)) / 2)) := by ring
+    _ ≤ 1 * (S / (1 + Real.log (1 / q) / 2)) :=
+        mul_le_mul (by linarith) (div_le_div_of_nonneg_left hS (by linarith) (by linarith))
+          (div_nonneg hS (by linarith)) zero_le_one
+    _ = _ := one_mul _
 
 /-- A small influence has a large logarithm: `n M < log n` forces `log n / 2 ≤ -log M`. -/
 private theorem half_log_le_neg_log_of_mul_lt_log {n M : ℝ} (hn : 1 ≤ n) (hM : 0 < M)

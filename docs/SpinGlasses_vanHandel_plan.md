@@ -83,6 +83,10 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Variance of the maximum of `n` Gaussian variables from below, `1 / (100 log (4n))` (Example 8.20) | `ProbabilityTheory.inv_log_le_variance_iSup_stdGaussian` | `ForMathlib/Probability/Distributions/Gaussian/MaximumVarianceLowerBound.lean` |
 | VC dimension `2 d` of the boxes in a product of `d` linear orders (Example 7.14); shattering by convex classes (Problem 7.13(a), (b)); combinatorial dimension of a linear space of functions (Example 7.28), of the functions of bounded variation on a linear order (Example 7.29), of the indicators of points (Example 7.41) and of the Lipschitz functions on a metric space (Example 7.42) | `Set.vcDimSet_range_Icc_pi`, `FunctionClass.shatters_iff_of_convex`, `FunctionClass.shatters_lipschitzWith_Icc_iff`, `FunctionClass.Shatters.card_le_finrank`, `FunctionClass.shatters_eVariationOn_le_iff` | `ForMathlib/Combinatorics/VCDimBoxes.lean`, `ForMathlib/Combinatorics/FatShatteringExamples.lean` |
 | Bakry–Émery criterion, gradient bound and local Poincaré inequality are equivalent, for every real curvature (Problems 2.12, 2.13, Theorem 2.35); Poincaré inequality for finite chains | `tfae_bakryEmery`, `mul_self_sub_le_of_bakryEmery`, `ProbabilityTheory.Kernel.variance_le_of_bakryEmery` | `ForMathlib/Analysis/Semigroups/BakryEmery.lean`, `ForMathlib/Probability/MarkovChain/BakryEmery.lean` |
+| Entropy of the Lipschitz functions (Lemma 5.16) for metric spaces with a linked net, and the exponential lower bound (Remark 5.17) from shattering | `BoundedContinuousFunction.coveringNumber_lipschitzWith_le`, `…two_pow_card_le_packingNumber_of_shatters` | `ForMathlib/Topology/MetricSpace/LipschitzEntropy.lean` |
+| Fluctuations of first passage times for a family of paths with symmetries, and the circumference of a random torus in every dimension (Example 8.21) | `ProbabilityTheory.variance_firstPassageTime_le`, `…variance_torus_circumference_le_div_log` | `ForMathlib/Probability/Combinatorics/FirstPassagePercolation.lean` |
+| Maxima under any cumulant bound `ψ` (Lemmas 5.1 and 5.2) | `ProbabilityTheory.integral_sup'_le_of_log_card_lt`, `…measureReal_exists_ge_le_of_log_card_add_lt` | `ForMathlib/Probability/Moments/CumulantMaximum.lean` |
+| Bounded differences for blocks, vertex exposure and the chromatic number (Problem 3.10) | `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_of_block_differences`, `SimpleGraph.measureReal_abs_chromaticNumber_sub_integral_ge_le` | `ForMathlib/Probability/Moments/BlockDifferences.lean`, `ForMathlib/Probability/Combinatorics/VertexExposure.lean` |
 
 ## Available already (not redone)
 
@@ -241,10 +245,11 @@ LML: the mean form with the empirical Rademacher complexity
 * `tendsto_measureReal_forall_lt_gaussian` (random energy model) is now a corollary of the bound with
   a rate, without its hypothesis `0 < s`.
 * Wasserstein law of large numbers: through the distribution functions, not through the entropy of the
-  Lipschitz functions, so Lemma 5.16 is not needed (it is not formalized). The mean deviation bound in
+  Lipschitz functions, so Lemma 5.16 is not used there; it is proved in
+  `LipschitzEntropy.lean` for its own sake. The mean deviation bound in
   `TransportCostEmpiricalLLN.lean` now follows from the exact variance of the empirical mass.
-* Lemma 5.1 is stated for sub-Gaussian variables. Tau Ceti has the sub-gamma case; a general `ψ`
-  has no caller.
+* Lemma 5.1 for a general `ψ` is stated with the dual function, not with its inverse, so `ψ` need not be
+  convex.
 * Hölder form of the modulus: the variance proxy is `dist ^ (2 α)` without a factor; divide the
   process by a constant for the general case. The constant `√2` in the upper half
   of Lévy's theorem is open.
@@ -253,6 +258,12 @@ LML: the mean form with the empirical Rademacher complexity
   bounded continuous functions. Neither reversibility nor `L 1 = 0` is assumed.
 * `le_of_hasDerivAt_nonneg` (monotonicity for values in an ordered Banach space) assumes a continuous
   derivative, because it integrates. A proof with functionals would not need this; no caller does.
+* Lemma 5.16: the constant `8` in `exp (8 / ε)` is not optimized, and the net is linked with steps `ε / (4 L)`,
+  so that the centres lie in the class. The notes use steps `ε / 2` and centres outside the class.
+* First passage percolation: two values `a`, `b` for the weights, because the `L¹`-`L²` inequality used is the
+  one for the cube. `variance_pi_le_sum_lpNorm_sq_div_log` would give any law on a finite set; no caller.
+* Vertex exposure uses `|V|` blocks; `|V| - 1` are enough (order the vertices), which improves `exp (-2 t²)`
+  only by a factor `|V| / (|V| - 1)` in the exponent.
 
 ## To do
 
@@ -260,7 +271,8 @@ LML: the mean form with the empirical Rademacher complexity
    two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
    every `x`, not only in the domain.
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
-   law, and the lower bound of Example 8.20. First passage percolation (Example 8.21) is open.
+   law, and the lower bound of Example 8.20. Example 8.21 (first passage
+   percolation) is done too.
 3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
    Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its

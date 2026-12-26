@@ -1210,6 +1210,73 @@ By the Margulis--Russo formula and the last theorem,
 $\frac d{dp}\log\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}\ge\frac14\log n$.
 \end{proof}
 
+\begin{corollary}[Small influences]\label{cor:vanhandel:l1l2-small}
+  \lean{ProbabilityTheory.variance_pi_bernoulli_le_sum_div_one_add_log}
+  \leanok
+  \uses{thm:vanhandel:l1l2-cube}
+\litsource{van Handel, the estimate used in Example~8.21}
+Let $p\in(0,1)$ and $0<q\le1$. If $\mathbf P_p[D_if\ne0]\le q$ for all $i$, then
+\[
+\mathrm{Var}_pf\le\frac{\sum_i\mathbf E_p(D_if)^2}{1+\frac12\log(1/q)}.
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality $(\mathbf E_p|D_if|)^2\le q\,\mathbf E_p(D_if)^2$. Use this in Theorem~\ref{thm:vanhandel:l1l2-cube}, with
+$4p(1-p)\le1$ and $p(1-p)/c(p)\le\frac12$.
+\end{proof}
+
+\begin{theorem}[Fluctuations of first passage times]\label{thm:vanhandel:first-passage}
+  \lean{ProbabilityTheory.variance_firstPassageTime_le,
+    ProbabilityTheory.variance_firstPassageTime_torus_le}
+  \leanok
+  \uses{cor:vanhandel:l1l2-small}
+\litsource{van Handel, Example~8.21, for any family of paths with symmetries}
+Let $\Gamma$ be a nonempty family of subsets of a finite set $E$ of edges, and let the edges have independent weights $X_e$, with
+$X_e=b$ with probability $p\in(0,1)$ and $X_e=a$ otherwise, $0<a\le b$. Put $Z=\min_{\gamma\in\Gamma}\sum_{e\in\gamma}X_e$. Suppose that some
+$\gamma\in\Gamma$ has at most $\ell\ge1$ edges, and that every edge has at least $k$ images under permutations of $E$ which map $\Gamma$ into itself. If
+$L=\dfrac{b\,\ell}{a(1-p)}\le k$, then
+\[
+\mathrm{Var}\,Z\le\frac{(b-a)^2L}{1+\frac12\log(k/L)} .
+\]
+For the edges of the torus $(\mathbf Z/m)^d$ and a family invariant under translations this holds with $k=m^d$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $A_e$ be the event that $Z$ changes when $X_e$ changes from $a$ to $b$; this event does not depend on $X_e$. Then
+$0\le D_eZ\le(b-a)1_{A_e}$. If $A_e$ occurs and $X_e=a$, then $e$ belongs to every $\gamma$ of minimal weight, because the weight of a set
+without $e$ does not change. Such a $\gamma$ has at most $Z/a\le b\ell/a$ edges. So
+$(1-p)\sum_e\mathbf P[A_e]=\mathbf E\,|\{e:A_e,X_e=a\}|\le b\ell/a$, which is $\sum_e\mathbf P[A_e]\le L$. By symmetry $k\,\mathbf P[A_e]\le L$ for each $e$. Apply
+Corollary~\ref{cor:vanhandel:l1l2-small} with $q=L/k$.
+\end{proof}
+
+\begin{corollary}[Circumference of a random torus]\label{cor:vanhandel:torus-circumference}
+  \lean{ProbabilityTheory.torusWindingCycles,
+    ProbabilityTheory.mem_torusWindingCycles,
+    ProbabilityTheory.map_mem_torusWindingCycles,
+    ProbabilityTheory.exists_mem_torusWindingCycles_card_le,
+    ProbabilityTheory.variance_torus_circumference_le,
+    ProbabilityTheory.variance_torus_circumference_le_div_log}
+  \leanok
+  \uses{thm:vanhandel:first-passage}
+\litsource{van Handel, Example~8.21, in every dimension $d\ge2$, for any $p$ and with explicit constants}
+Let $Z$ be the minimal weight of a closed walk which winds around $(\mathbf Z/m)^d$ in a given coordinate direction, $d\ge2$, and let
+$C=\dfrac b{a(1-p)}$. If $m>1$ and $m\ge C^2$, then $\mathrm{Var}\,Z\le4(b-a)^2\,C\,\dfrac m{\log m}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The closed walks which wind around the torus are invariant under translations, and the straight one has $m$ edges. So
+Theorem~\ref{thm:vanhandel:first-passage} applies with $\ell=m$, $L=Cm$ and $k=m^d\ge m^2$, and $\log(k/L)\ge\log(m/C)\ge\frac12\log m$.
+\end{proof}
+
+\begin{remark}
+The notes choose a path $\gamma^*$ of minimal weight, uniformly at random if there are several, so that the law of $\gamma^*$ is invariant under
+translations. The proof above does not choose a path: it uses the event that the weight of an edge matters, whose probability is
+invariant because $Z$ is. In the Lean definition a winding path is given by its lift to $\mathbf Z^d$, whose end differs from its start by
+$m$ times an integer vector with a nonzero coordinate in the given direction. The walk may visit an edge more than once, and then its
+weight counts the edge once. This does not change $Z$, since every such walk contains a cycle without repetitions which also winds around the torus.
+\end{remark}
+
 \section{Passing tail bounds through symmetrization (van Handel, Lemma~7.6)}
 
 \begin{lemma}[Stop-loss of a variable with exponential tail]\label{lem:vanhandel:stop-loss}
@@ -2160,6 +2227,36 @@ For a finite $F\subseteq A$, $\max_FX-\max_PX\le D$ almost surely, and the diffe
 integrable, take expectations. Otherwise $\max_FX$ is not integrable either, and its integral is $0$ by convention.
 \end{proof}
 
+\begin{theorem}[Maxima under a cumulant bound]\label{thm:vanhandel:cumulant-maximum}
+  \lean{ProbabilityTheory.integral_sup'_le_of_mgf_le,
+    ProbabilityTheory.measureReal_exists_ge_le_of_mgf_le,
+    ProbabilityTheory.integral_sup'_le_of_log_card_lt,
+    ProbabilityTheory.measureReal_exists_ge_le_of_log_card_add_lt}
+  \leanok
+\litsource{van Handel, Lemmas~5.1 and~5.2, for any function $\psi$}
+Let $Z_i$, $i\in s$, be finitely many random variables, $s\ne\emptyset$, with $\log\mathbf E\,e^{\lambda Z_i}\le\psi(\lambda)<\infty$ for all
+$\lambda>0$, and let $\psi^*(z)=\sup_{\lambda>0}(\lambda z-\psi(\lambda))$.
+\begin{enumerate}
+\item If the $Z_i$ are integrable, then $\mathbf E\max_iZ_i\le(\log|s|+\psi(\lambda))/\lambda$ for every $\lambda>0$, and
+$\mathbf E\max_iZ_i\le z$ for every $z$ with $\log|s|<\psi^*(z)$.
+\item $\mathbf P[\max_iZ_i\ge z]\le|s|\,e^{\psi(\lambda)-\lambda z}$ for every $\lambda>0$, and $\mathbf P[\max_iZ_i\ge z]\le e^{-u}$ for every
+$z$ with $\log|s|+u<\psi^*(z)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1), Jensen's inequality gives $e^{\lambda\mathbf E\max Z}\le\mathbf E\,e^{\lambda\max Z}\le\sum_i\mathbf E\,e^{\lambda Z_i}\le|s|e^{\psi(\lambda)}$. If
+$\log|s|<\psi^*(z)$, then $\log|s|<\lambda z-\psi(\lambda)$ for some $\lambda>0$, so the bound is at most $z$. For (2) use the union bound and the
+Chernoff bound, and choose $\lambda$ in the same way.
+\end{proof}
+
+\begin{remark}
+The notes assume that $\psi$ is convex with $\psi(0)=\psi'(0)=0$, so that $\psi^*$ has an inverse on $[0,\infty)$, and state the bounds
+with $z=\psi^{*-1}(\log|T|)$ and $z=\psi^{*-1}(\log|T|+u)$. Under this assumption every larger $z$ satisfies the condition above, so (1)
+gives the bound of the notes, and (2) gives it by the continuity of the measure along $z\downarrow\psi^{*-1}(\log|T|+u)$, with $>$ in place of
+$\ge$ in the event.
+\end{remark}
+
 \begin{theorem}[Maximal inequality and Lipschitz maximal inequality]\label{thm:vanhandel:lipschitz-maximal}
   \lean{ProbabilityTheory.expectedSup_le_sqrt_log_of_encard_le,
     ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log}
@@ -2463,8 +2560,60 @@ Lemma~\ref{lem:vanhandel:empirical-variance} to $s=(-\infty,t]$. On $[a,b]$ use 
 The notes write $W_1(\mu_n,\mu)$ as the supremum of $\mu_nf-\mu f$ over Lipschitz functions. Lemma~5.7 then gives the rate $n^{-1/3}$
 (Example~5.15), and Dudley's bound with the entropy of the Lipschitz functions (Lemma~5.16) gives $n^{-1/2}$ (Example~5.28), for
 independent variables in $[0,1]$ and with an unspecified constant. The proof above uses only pairwise independence and gives
-the constant $\frac12$, but it works only in dimension one. Lemma~5.16 is not formalized.
+the constant $\frac12$, but it works only in dimension one. The entropy bound itself is
+Theorem~\ref{thm:vanhandel:lipschitz-entropy}.
 \end{remark}
+
+\begin{theorem}[Metric entropy of the Lipschitz functions]\label{thm:vanhandel:lipschitz-entropy}
+  \lean{Metric.coveringNumber_le_card_of_forall_mem,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_le,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_Icc_le,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_unitInterval_le_exp,
+    BoundedContinuousFunction.externalCoveringNumber_lipschitzWith_eq_one}
+  \leanok
+\litsource{van Handel, Lemma~5.16, for any metric space with a linked net, and with an explicit constant}
+Let $\mathcal F$ be the class of the $L$-Lipschitz functions from a metric space $X$ to $[0,M]$, with the supremum distance, and let
+$\varepsilon>0$.
+\begin{enumerate}
+\item Let $p_0,\dots,p_n\in X$ be such that $4L\,d(p_{i+1},p_{q(i)})\le\varepsilon$ for some $q(i)\le i$, for all $i<n$, and such that
+every $x\in X$ has $4L\,d(x,p_i)\le\varepsilon$ for some $i\le n$. Then
+$N(\mathcal F,\varepsilon)\le(\lfloor 2M/\varepsilon\rfloor+1)\,3^n$, even with centres in $\mathcal F$.
+\item For $X=[a,b]$ this holds with $n=\lceil 4L(b-a)/\varepsilon\rceil$.
+\item For $X=[0,1]$, $L=M=1$ and $\varepsilon<\frac12$, $N(\mathcal F,\varepsilon)\le e^{8/\varepsilon}$.
+\item If $M\ge0$ and $\varepsilon\ge M/2$, then $N(\mathcal F,\varepsilon)=1$, for centres that need not lie in $\mathcal F$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1), put $r_i(f)=\lfloor 2f(p_i)/\varepsilon\rfloor$. The Lipschitz property gives
+$|f(p_{i+1})-f(p_{q(i)})|\le\varepsilon/4$, so $r_{i+1}(f)-r_{q(i)}(f)\in\{-1,0,1\}$. Hence $r_0(f)$ and these $n$ differences take at
+most $(\lfloor 2M/\varepsilon\rfloor+1)3^n$ values together, and by induction they determine all $r_i(f)$. If $r_i(f)=r_i(g)$ for all $i$, then
+$|f(p_i)-g(p_i)|\le\varepsilon/2$, and $|f(x)-g(x)|\le\varepsilon/4+\varepsilon/2+\varepsilon/4=\varepsilon$ for $p_i$ close to $x$. So one
+function for each value of the code gives a net.
+
+For (2) take an equally spaced grid. For (3) use $1+2/\varepsilon\le e^{2/\varepsilon}$, $3\le e^{4/3}$ and
+$\lceil4/\varepsilon\rceil\le\frac4\varepsilon+1\le\frac{9}{2\varepsilon}$. For (4) the constant $M/2$ is a centre.
+\end{proof}
+
+\begin{theorem}[Lower bound for the entropy]\label{thm:vanhandel:lipschitz-entropy-lower}
+  \lean{BoundedContinuousFunction.two_pow_card_le_packingNumber_of_shatters,
+    BoundedContinuousFunction.image_coe_lipschitzWith,
+    BoundedContinuousFunction.two_pow_card_le_packingNumber_lipschitzWith,
+    BoundedContinuousFunction.two_pow_le_packingNumber_lipschitzWith_Icc}
+  \leanok
+\litsource{the exponential growth stated in van Handel, Remark~5.17, which gives no proof}
+Let $0\le\delta<\varepsilon$. If a class of bounded continuous functions $\varepsilon$-shatters a set of $m$ points, then it contains $2^m$
+functions with distances more than $\delta$. So if $\varepsilon\le M$ and $X$ has $m$ points with distances at least $\varepsilon/L$,
+then $\mathcal F$ contains $2^m$ functions with distances more than $\delta$. For $X=[a,b]$ there are $2^{n+1}$ such functions whenever
+$n\varepsilon\le L(b-a)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $h$ be the level function of the shattered set $I$. For $J\subseteq I$ choose $f_J$ in the class which is on the upper side of $h$
+on $J$ and on the lower side on $I\setminus J$, with gap $\varepsilon$. If $J\ne K$, then $f_J$ and $f_K$ differ by at least $\varepsilon$ at a
+point which belongs to exactly one of $J$ and $K$. The Lipschitz functions shatter every set of points with distances at least
+$\varepsilon/L$ (van Handel, Example~7.42).
+\end{proof}
 
 \section{Stationary Gaussian processes (van Handel, Theorem~6.16)}
 
@@ -3893,6 +4042,43 @@ sub-Gaussian with variance proxy $\frac14\sum_ic_i^2$.
 See Tau~Ceti.
 \end{proof}
 
+\begin{theorem}[Bounded differences for blocks]\label{thm:vanhandel:mcdiarmid-blocks}
+  \lean{ProbabilityTheory.iIndepFun.fiber,
+    ProbabilityTheory.iIndepFun.hasSubgaussianMGF_of_block_differences}
+  \leanok
+  \uses{thm:vanhandel:mcdiarmid}
+\litsource{auxiliary; the step behind van Handel, Problem~3.10}
+Let $X_i$, $i\in I$, be independent variables, where $I$ may be infinite, and let $r:I\to K$ be a map to a finite set. If $f(x)$ changes by at most
+$c_k$ when the coordinates $x_i$ with $r(i)=k$ change, then $f(X)$ is sub-Gaussian about its mean with variance proxy $\frac14\sum_kc_k^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The families $(X_i)_{r(i)=k}$, $k\in K$, are independent. Apply Theorem~\ref{thm:vanhandel:mcdiarmid} to them.
+\end{proof}
+
+\begin{theorem}[Chromatic number of a random graph]\label{thm:vanhandel:chromatic-number}
+  \lean{SimpleGraph.Colorable.succ_of_forall_ne,
+    SimpleGraph.abs_chromaticNumber_sub_le_one,
+    SimpleGraph.hasSubgaussianMGF_of_vertex_differences,
+    SimpleGraph.measureReal_abs_chromaticNumber_sub_integral_ge_le,
+    SimpleGraph.binomialRandom_real_abs_chromaticNumber_sub_integral_ge_le}
+  \leanok
+  \uses{thm:vanhandel:mcdiarmid-blocks}
+\litsource{van Handel, Problem~3.10, with $e^{-2t^2}$ in place of $e^{-t^2}$ and for unequal edge probabilities}
+Let $G$ be a random graph on a finite nonempty vertex set $V$ with independent edges, for example $G(n,p)$.
+\begin{enumerate}
+\item If $F(G)$ changes by at most $c_v$ when the edges at the vertex $v$ change, then $F(G)$ is sub-Gaussian about its mean with
+variance proxy $\frac14\sum_vc_v^2$.
+\item The chromatic number satisfies $\mathbf P\big[|\chi-\mathbf E\chi|\ge t\sqrt{|V|}\big]\le2e^{-2t^2}$ for all $t\ge0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Assign each pair of vertices to one of its two vertices. This divides the pairs into $|V|$ blocks, and a change of the block of $v$ changes
+only edges at $v$. So Theorem~\ref{thm:vanhandel:mcdiarmid-blocks} gives (1). If the edges at $v$ change, a colouring of the old graph becomes a
+colouring of the new graph after $v$ gets a new colour, so $\chi$ changes by at most $1$. This gives (2).
+\end{proof}
+
 \begin{theorem}[Subadditivity of entropy]\label{thm:vanhandel:entropy-tensorization}
   \lean{TauCeti.entropy_pi_le_sum_integral, TauCeti.entropy_pi_le}
   \leanok
@@ -3947,7 +4133,7 @@ the decrease of the variance in Lemma~2.9), the semigroup property and the invar
 Gaussian Poincar\'e inequality in one dimension (\texttt{TauCeti.Probability.poincareInequality\_gaussianReal\_zero\_one},
 Theorem~2.25), and the lower semicontinuity of the Wasserstein distances
 (\texttt{TauCeti.lowerSemicontinuous\_wassersteinEDist}, Lemma~4.35). From Chapters~5--7: the union bound for the maximum of
-subgaussian variables (\texttt{ProbabilityTheory.HasSubgaussianMGF.measureReal\_exists\_ge\_le}, compare Lemma~5.2), the duality
+subgaussian variables (\texttt{ProbabilityTheory.HasSubgaussianMGF.measureReal\_exists\_ge\_le}, compare Theorem~\ref{thm:vanhandel:cumulant-maximum}), the duality
 between covering and packing numbers (\texttt{Metric.packingNumber\_two\_mul\_le\_externalCoveringNumber},
 \texttt{Metric.coveringNumber\_le\_packingNumber}, Lemma~5.12),
 the lower bound $(r/\varepsilon)^n$ for the covering numbers of a ball in any norm
