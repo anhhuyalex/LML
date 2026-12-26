@@ -153,8 +153,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
       ring
     rw [hfac, abs_mul, abs_of_nonneg hα0]
     exact (mul_le_mul_of_nonneg_left hpair hα0).trans_eq (by ring)
-  · rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
-      abs_unit_intCast, one_mul, one_mul]
+  · simp only [smartPathPotentialKernel_eq, abs_mul, abs_unit_intCast, one_mul]
     exact (abs_mul _ _).symm.trans_le
       (abs_mul_le_mul_of_abs_le (hu.abs_deriv_le _) (hu.abs_deriv_le _))
   · simpa only [smartPathPotentialKernel_eq, lastSpinKernel_eq, mul_assoc] using hterm i j hij

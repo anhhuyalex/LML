@@ -45,13 +45,11 @@ theorem integral_mul_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measurabl
     ∫ z, z * ∫ ξ, g (a * z + b * ξ) ∂gaussianReal 0 1 ∂gaussianReal 0 1 =
       a * ∫ x, x * g x ∂gaussianReal 0 1 := by
   obtain ⟨θ, rfl, rfl⟩ : ∃ θ, a = Real.cos θ ∧ b = Real.sin θ := by
-    refine ⟨(⟨a, b⟩ : ℂ).arg, ?_, ?_⟩
-    · have h : ‖(⟨a, b⟩ : ℂ)‖ = 1 := by
-        rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, hab, Real.sqrt_one]
-      rw [Complex.cos_arg (norm_ne_zero_iff.1 (h ▸ one_ne_zero)), h, div_one]
-    · have h : ‖(⟨a, b⟩ : ℂ)‖ = 1 := by
-        rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, hab, Real.sqrt_one]
-      rw [Complex.sin_arg, h, div_one]
+    have h : ‖(⟨a, b⟩ : ℂ)‖ = 1 := by
+      simp only [Complex.norm_def, Complex.normSq_mk, ← sq, hab, Real.sqrt_one]
+    exact ⟨(⟨a, b⟩ : ℂ).arg, by
+      rw [Complex.cos_arg (norm_ne_zero_iff.1 (h ▸ one_ne_zero)), h, div_one], by
+      rw [Complex.sin_arg, h, div_one]⟩
   have hid : Integrable (fun z : ℝ => z) (gaussianReal 0 1) :=
     (memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl
   have hrot := IsGaussian.map_rotation_eq_self_of_forall_strongDual_eq_zero (μ := gaussianReal 0 1)
@@ -85,11 +83,10 @@ theorem integral_mul_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measurabl
         linear_combination (-(p.1 * g (Real.cos θ * p.1 + Real.sin θ * p.2))) *
           Real.sin_sq_add_cos_sq θ
     _ = Real.cos θ * ∫ x, x * g x ∂gaussianReal 0 1 := by
-        rw [integral_sub (h1.const_mul _) (h2.const_mul _), integral_const_mul,
-          integral_const_mul, integral_prod_mul (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) g
-            fun x => x, integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-            fun x => x * g x]
-        simp
+        have h3 := integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) fun x => x * g x
+        have h4 := integral_prod_mul (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) g fun x => x
+        rw [integral_sub (h1.const_mul _) (h2.const_mul _), integral_const_mul, integral_const_mul]
+        simp [h3, h4]
 
 /-- The logarithm of a partial Gaussian average is integrable if `log g` is. -/
 theorem integrable_log_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measurable g)

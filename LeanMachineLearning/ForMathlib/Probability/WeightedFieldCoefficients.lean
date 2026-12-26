@@ -52,8 +52,8 @@ theorem exists_weighted_field_coefficients {ι : Type*} [Fintype ι] (s : ι →
   · cases k with
     | inl i =>
       have h : |x i| ≤ ‖x‖ := by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x i
-      change |s i * x i| ≤ _
-      exact abs_mul_le_mul_of_abs_le (hs i) (h.trans (le_add_of_nonneg_left zero_le_one))
+      simpa only [Sum.elim_inl] using
+        abs_mul_le_mul_of_abs_le (hs i) (h.trans (le_add_of_nonneg_left zero_le_one))
     | inr _ =>
       simp only [Sum.elim_inr, Pi.zero_apply, abs_zero]
       positivity

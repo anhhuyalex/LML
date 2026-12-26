@@ -253,8 +253,8 @@ theorem abs_integral_prod_sub_prod_integral_le {m : ℕ} [Nonempty κ] [IsProbab
     (ae_of_all _ fun ω => by
       rw [norm_prod]
       exact (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun j _ => haC j ω).trans_eq
-        (by simp))) (integrable_const _), integral_const, probReal_univ, one_smul,
-    Fintype.card_fin] at h2
+        (by simp))) (integrable_const _)] at h2
+  simp only [integral_const, probReal_univ, one_smul, Fintype.card_fin] at h2
   linarith [abs_sub_le (∫ ω, ∏ j, h j (Y (e j) ω) ∂P) (∫ ω, ∏ j, a j ω ∂P)
     (∏ j, ∫ x, h j x ∂ν)]
 
@@ -506,8 +506,8 @@ theorem abs_integral_comp_sub_integral_comp_le {Ω J X : Type*} [Fintype J] [Mea
   have hPA : P.real A ≤ Fintype.card J * ε := by
     refine ENNReal.toReal_le_of_le_ofReal (by positivity) ((measure_iUnion_fintype_le P _).trans ?_)
     refine (Finset.sum_le_sum fun j _ => h j).trans_eq ?_
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast]
+    rw [ENNReal.ofReal_mul (by positivity)]
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ENNReal.ofReal_natCast]
   have hpt : ∀ ω, ‖g (W ω) - g (Z ω)‖ ≤ K * ε + A.indicator (fun _ => 2 * ‖g‖) ω := fun ω => by
     by_cases hω : ω ∈ A
     · rw [Set.indicator_of_mem hω, two_mul]

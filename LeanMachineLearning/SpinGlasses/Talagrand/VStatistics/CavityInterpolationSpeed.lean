@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The second moment of the energy speed in Proposition 5.5.1
@@ -197,9 +198,9 @@ theorem isProbabilityMeasure_tilted_cavityFieldEnergyBg_add_tilt {V : (Fin M →
       (ae_of_all _ fun b => (Finset.sum_le_card_nsmul _ _ B fun i _ =>
         (le_abs_self _).trans (hγb _)).trans (by simp))
   have h1 := isProbabilityMeasure_tilted_cavityFieldEnergyBg (ρ := ρ) hVm hB₀ ∅ t q φ φ p.1
-  rw [← Measure.tilted_prod_tilted (f := fun a : SmartPathState N M × (Fin M → ℝ) =>
+  rw [← Measure.prod_tilted _ _ (fun a : SmartPathState N M × (Fin M → ℝ) =>
     cavityFieldEnergyBg V ∅ t q φ φ p.1.1 p.1.2 a)
-    (g := fun b : Fin M → ℝ => ∑ i ∈ J, γ (√q * p.2 i + √(1 - q) * b i))]
+    (fun b : Fin M → ℝ => ∑ i ∈ J, γ (√q * p.2 i + √(1 - q) * b i))]
   infer_instance
 
 /-- **One removed field has a bounded second moment, with background angle** (the model part of

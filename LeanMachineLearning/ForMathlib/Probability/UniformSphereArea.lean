@@ -44,16 +44,18 @@ theorem euclideanHausdorffMeasure_sphere_inter {r : ℝ} (hr : 0 < r) {A : Set E
     simp [h]
   have h1 : μHE[finrank ℝ E - 1] (sphere (0 : E) r ∩ A) = ENNReal.ofReal r ^ (finrank ℝ E - 1) *
       (volume : Measure E).toSphere {u : sphere (0 : E) 1 | r • (u : E) ∈ A} := by
-    rw [inter_comm, ← restrict_apply hA,
-      euclideanHausdorffMeasure_restrict_sphere_eq_smul_map _ _ hr,
-      euclideanHausdorffMeasure_restrict_sphere, map_map (by fun_prop) (by fun_prop),
-      smul_apply, map_apply (by fun_prop) hA, smul_eq_mul]
+    have h2 := euclideanHausdorffMeasure_restrict_sphere_eq_smul_map (E := E) (finrank ℝ E - 1) 0 hr
+    rw [euclideanHausdorffMeasure_restrict_sphere, map_map (by fun_prop) (by fun_prop)] at h2
+    rw [inter_comm, ← restrict_apply hA, h2, smul_apply, map_apply (by fun_prop) hA]
     simp [preimage]
   have h0 : (volume : Measure E).toSphere univ ≠ 0 := by
     rw [toSphere_apply_univ]
     exact mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') (measure_ball_pos _ _ one_pos).ne'
-  rw [h1, euclideanHausdorffMeasure_sphere _ hr, ← toSphere_apply_univ, uniformSphereMeasure_def,
-    smul_apply, smul_eq_mul, mul_right_comm, ← mul_assoc,
-    ENNReal.mul_inv_cancel h0 (measure_ne_top _ _), one_mul, mul_comm]
+  have h2 (T : Set (sphere (0 : E) 1)) : (volume : Measure E).toSphere T =
+      (volume : Measure E).toSphere univ * uniformSphereMeasure E T := by
+    rw [uniformSphereMeasure_def, smul_apply, smul_eq_mul,
+      ENNReal.mul_inv_cancel_left h0 (measure_ne_top _ _)]
+  rw [h1, h2, euclideanHausdorffMeasure_sphere _ hr, ← toSphere_apply_univ]
+  ring
 
 end TauCeti.Probability

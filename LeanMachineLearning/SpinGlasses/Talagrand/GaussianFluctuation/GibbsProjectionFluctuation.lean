@@ -135,11 +135,12 @@ omit [Fintype α] [Nonempty α] in
 /-- At s = 0, the Gibbs average of the path functional vanishes for any `r < m`, by parity
 vanishing and Gaussian vanishing. -/
 theorem integral_projSum_centered_zero_eq_zero [Finite α] {m r : ℕ} (V : ℝ → ℝ) (hV : ExpTame V)
-    (hm : 0 < m) (hr : r < m) (f : α → ℝ)
+    (hr : r < m) (f : α → ℝ)
     (hu : ∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) (v : ℝ)
     (hV0 : ∫ t, V (v * t) ∂(gaussianReal 0 1) = 0) :
     ∫ σ : Fin m → α, projSum V (fun l => u (σ l)) v r 0
       ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) = 0 := by
+  have hm : 0 < m := by omega
   have := Fintype.ofFinite α
   have hterm : ∀ σ : Fin m → α, projSum V (fun l => u (σ l)) v r 0 =
       ∑ p : Fin r → Fin m × Fin m,

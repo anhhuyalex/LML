@@ -55,25 +55,29 @@ theorem inv_mul_sub_smul_one (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
   set R := (V * U - z • 1)⁻¹
   have hR : V * (U * R) = 1 + z • R := mul_mul_inv_sub_smul_one h
   have hRV : V * (U * (R * V)) = V + z • (R * V) := by
-    rw [← Matrix.mul_assoc U, ← Matrix.mul_assoc V, hR, Matrix.add_mul, Matrix.one_mul,
-      Matrix.smul_mul]
+    calc _ = V * (U * R) * V := by simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hR, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul]
   have hUV : U * V * (U * R * V) = U * V + z • (U * R * V) := by
     simp only [Matrix.mul_assoc]
     rw [hRV, Matrix.mul_add, Matrix.mul_smul]
-  rw [Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hUV, Matrix.mul_one,
-    Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.one_mul]
-  rw [show U * V + z • (U * R * V) - U * V - (z • (U * R * V) - z • 1) = z • (1 : Matrix m m K)
-    by abel, inv_smul_smul₀ hz]
+  have hz1 : (U * V - z • 1) * (U * R * V - 1) = z • (1 : Matrix m m K) := by
+    simp only [Matrix.sub_mul, Matrix.mul_sub, hUV, Matrix.mul_one, Matrix.smul_mul, Matrix.one_mul]
+    abel
+  rw [Matrix.mul_smul, hz1, inv_smul_smul₀ hz]
 
 /-- **The push-through identity.** -/
 theorem inv_mul_sub_smul_one_mul (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
     (U * V - z • 1)⁻¹ * U = U * (V * U - z • 1)⁻¹ := by
-  rw [inv_mul_sub_smul_one hz h, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul,
-    Matrix.mul_assoc _ V, Matrix.mul_assoc U]
   have hRVU : (V * U - z • 1)⁻¹ * (V * U) = 1 + z • (V * U - z • 1)⁻¹ := by
     have := nonsing_inv_mul _ h
     rwa [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, sub_eq_iff_eq_add] at this
-  rw [hRVU, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, add_sub_cancel_left, inv_smul_smul₀ hz]
+  calc
+    _ = z⁻¹ • (U * ((V * U - z • 1)⁻¹ * (V * U)) - U) := by
+      simp only [inv_mul_sub_smul_one hz h, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc]
+    _ = _ := by
+      simp only [hRVU, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, add_sub_cancel_left,
+        inv_smul_smul₀ hz]
 
 /-- **Woodbury**: `V (U V - z)⁻¹ U = 1 + z (V U - z)⁻¹`. -/
 theorem mul_inv_mul_sub_smul_one_mul (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
@@ -85,18 +89,23 @@ theorem mul_inv_mul_sub_smul_one_sq_mul (hz : z ≠ 0) (h : IsUnit (V * U - z �
     V * ((U * V - z • 1)⁻¹ * (U * V - z • 1)⁻¹) * U =
       (V * U - z • 1)⁻¹ + z • ((V * U - z • 1)⁻¹ * (V * U - z • 1)⁻¹) := by
   have hp := inv_mul_sub_smul_one_mul hz h
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, hp, ← Matrix.mul_assoc _ U, hp,
-    Matrix.mul_assoc U, ← Matrix.mul_assoc V U, Matrix.mul_assoc V, ← Matrix.mul_assoc U,
-    ← Matrix.mul_assoc V, mul_mul_inv_sub_smul_one h, Matrix.add_mul, Matrix.one_mul,
-    Matrix.smul_mul]
+  set R := (V * U - z • 1)⁻¹
+  set S := (U * V - z • 1)⁻¹
+  calc V * (S * S) * U = V * (S * (S * U)) := by simp only [Matrix.mul_assoc]
+    _ = V * (S * U * R) := by rw [Matrix.mul_assoc S U, hp]
+    _ = V * (U * R) * R := by rw [hp, Matrix.mul_assoc V]
+    _ = R + z • (R * R) := by
+      rw [mul_mul_inv_sub_smul_one h, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul]
 
 /-- **The traces of the resolvent and co-resolvent** (B.1). -/
 theorem trace_inv_mul_sub_smul_one (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
     trace (U * V - z • 1)⁻¹ =
       trace (V * U - z • 1)⁻¹ - ((Fintype.card m : K) - Fintype.card n) / z := by
-  rw [inv_mul_sub_smul_one hz h, trace_smul, trace_sub, trace_mul_cycle, trace_mul_comm (V * U),
-    trace_mul_comm ((V * U - z • 1)⁻¹), Matrix.mul_assoc, mul_mul_inv_sub_smul_one h, trace_add,
-    trace_smul, trace_one, trace_one, smul_eq_mul, smul_eq_mul]
+  have hR : trace (U * (V * U - z • 1)⁻¹ * V) =
+      Fintype.card n + z * trace (V * U - z • 1)⁻¹ := by
+    rw [trace_mul_comm, mul_mul_inv_sub_smul_one h]
+    simp only [trace_add, trace_one, trace_smul, smul_eq_mul]
+  simp only [inv_mul_sub_smul_one hz h, trace_smul, trace_sub, hR, trace_one, smul_eq_mul]
   field_simp
   ring
 
@@ -110,12 +119,16 @@ theorem trace_inv_mul_sub_smul_one_sq (hz : z ≠ 0) (h : IsUnit (V * U - z • 
   have hmul : (U * V - z • 1)⁻¹ * (U * V - z • 1)⁻¹ =
       z⁻¹ • (U * (R * R) * V - (U * V - z • 1)⁻¹) := by
     nth_rw 2 [hS]
-    rw [Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      inv_mul_sub_smul_one_mul hz h, Matrix.mul_assoc U R R]
+    simp only [Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc,
+      inv_mul_sub_smul_one_mul hz h, R]
   have htr : trace (U * (R * R) * V) = trace R + z * trace (R * R) := by
-    rw [trace_mul_cycle, ← Matrix.mul_assoc, Matrix.mul_assoc V, mul_mul_inv_sub_smul_one h,
-      Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, trace_add, trace_smul, smul_eq_mul]
-  rw [hmul, trace_smul, trace_sub, htr, trace_inv_mul_sub_smul_one hz h, smul_eq_mul]
+    calc _ = trace (V * (U * R) * R) := by
+          rw [trace_mul_comm]
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+          simp only [R, mul_mul_inv_sub_smul_one h, Matrix.add_mul, Matrix.one_mul,
+            Matrix.smul_mul, trace_add, trace_smul, smul_eq_mul]
+  simp only [hmul, trace_smul, trace_sub, htr, trace_inv_mul_sub_smul_one hz h, smul_eq_mul]
   field_simp
   ring
 
@@ -129,14 +142,13 @@ theorem inv_transpose_mul_self_add_mul_transpose_of_svd {r : Type*} [Fintype r] 
     ((U * diagonal σ * Vᵀ)ᵀ * (U * diagonal σ * Vᵀ) + c • 1)⁻¹ * (U * diagonal σ * Vᵀ)ᵀ =
       V * diagonal (fun j => σ j / (σ j ^ 2 + c)) * Uᵀ := by
   have hT : (U * diagonal σ * Vᵀ)ᵀ = V * diagonal σ * Uᵀ := by
-    rw [transpose_mul, transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
+    simp only [transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
   have hG : (U * diagonal σ * Vᵀ)ᵀ * (U * diagonal σ * Vᵀ) =
       V * diagonal (fun j => σ j ^ 2) * Vᵀ := by
-    rw [hT]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Uᵀ U, hU, Matrix.one_mul, ← Matrix.mul_assoc (diagonal σ),
-      diagonal_mul_diagonal]
-    simp only [← sq]
+    calc _ = V * (diagonal σ * (Uᵀ * U) * diagonal σ) * Vᵀ := by
+          rw [hT]
+          simp only [Matrix.mul_assoc]
+      _ = _ := by simp only [hU, Matrix.mul_one, diagonal_mul_diagonal, sq]
   have hX : ((U * diagonal σ * Vᵀ)ᵀ * (U * diagonal σ * Vᵀ) + c • 1) *
       (V * diagonal (fun j => σ j / (σ j ^ 2 + c)) * Uᵀ) = (U * diagonal σ * Vᵀ)ᵀ := by
     have hD : diagonal (fun j => σ j ^ 2) * diagonal (fun j => σ j / (σ j ^ 2 + c)) +

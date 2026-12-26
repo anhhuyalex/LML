@@ -35,28 +35,29 @@ theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
     1 - Real.tanh y ^ 2 ≤ 4 * Real.exp (-(2 * y)) :=
   (one_sub_tanh_sq_le y).trans (by gcongr; exact le_abs_self y)
 
-/-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m` and `m'` are positive roots
-of `m = tanh (β m + h)` and `m' = tanh (β' m' + h')` with `β ≤ β'` and `0 ≤ h ≤ h'`, then
-`m ≤ m'` (no sign condition on `β`). -/
+/-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m' > 0` is a root
+of `m' = tanh (β' m' + h')`, and `m` is a root of `m = tanh (β m + h)` with `β ≤ β'` and
+`0 ≤ h ≤ h'`, then `m ≤ m'` (no sign condition on `β` or `m`). -/
 theorem le_of_tanh_root_of_le {β β' h h' m m' : ℝ} (hββ' : β ≤ β') (hh : 0 ≤ h)
-    (hhh' : h ≤ h') (hm : 0 < m) (hm' : 0 < m') (hroot : Real.tanh (β * m + h) = m)
+    (hhh' : h ≤ h') (hm' : 0 < m') (hroot : Real.tanh (β * m + h) = m)
     (hroot' : Real.tanh (β' * m' + h') = m') : m ≤ m' := by
   by_contra hlt
   rw [not_le] at hlt
   have hneg := tanh_mul_add_sub_self_neg_of_root_lt (hh.trans hhh') hm' hroot' hlt
   have hmono : Real.tanh (β * m + h) ≤ Real.tanh (β' * m + h') :=
-    Real.tanh_strictMono.monotone (by nlinarith)
+    Real.tanh_strictMono.monotone
+      (add_le_add (mul_le_mul_of_nonneg_right hββ' (hm'.trans hlt).le) hhh')
   linarith
 
-/-- **(4.37), first form.** For `β ≥ 2`, `h ≥ 0`, and a positive root `m₂` of `m = tanh (2 m)`,
+/-- **(4.37), first form.** For `β ≥ 2`, `h ≥ 0`, and a root `m₂` of `m = tanh (2 m)`,
 every positive root `m` of `m = tanh (β m + h)` satisfies
 `β (1 - m²) ≤ 4 β exp (-2 β m₂)`. -/
 theorem mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root {β h m m₂ : ℝ} (hβ : 2 ≤ β) (hh : 0 ≤ h)
-    (hm₂ : 0 < m₂) (hroot₂ : Real.tanh (2 * m₂ + 0) = m₂) (hm : 0 < m)
+    (hroot₂ : Real.tanh (2 * m₂ + 0) = m₂) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) :
     β * (1 - m ^ 2) ≤ 4 * β * Real.exp (-(2 * β * m₂)) := by
   have hβ0 : 0 < β := by linarith
-  have hge : m₂ ≤ m := le_of_tanh_root_of_le hβ le_rfl hh hm₂ hm hroot₂ hroot
+  have hge : m₂ ≤ m := le_of_tanh_root_of_le hβ le_rfl hh hm hroot₂ hroot
   have hb := one_sub_tanh_sq_le_four_mul_exp_neg (β * m + h)
   rw [hroot] at hb
   have hexp : Real.exp (-(2 * (β * m + h))) ≤ Real.exp (-(2 * β * m₂)) :=
@@ -71,7 +72,7 @@ theorem mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root {β h m m₂ : ℝ} (hβ 
 theorem mul_one_sub_sq_le_of_root {β h m m₂ : ℝ} (hβ : 2 ≤ β) (hh : 0 ≤ h) (hm₂ : 0 < m₂)
     (hroot₂ : Real.tanh (2 * m₂ + 0) = m₂) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) :
     β * (1 - m ^ 2) ≤ 4 / (Real.exp 1 * m₂) * Real.exp (-(β * m₂)) := by
-  refine (mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root hβ hh hm₂ hroot₂ hm hroot).trans ?_
+  refine (mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root hβ hh hroot₂ hm hroot).trans ?_
   set x := β * m₂ with hx
   have hxe : x * Real.exp (-x) ≤ Real.exp (-1) :=
     Real.mul_exp_neg_le_exp_neg_one x

@@ -343,8 +343,9 @@ theorem exists_Wfun_eq_Wfun_one_add :
         Wfun[u, α, x] = Wfun[u, α, 1] + 1 / 2 * ∫ t in x..1, rAQ[u, α, t] := by
   obtain ⟨c₀, hc₀, H⟩ := exists_Wfun_eq
   refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm hD1 {α} hα hc x hx => ?_⟩
-  rw [H hu hsymm hD1 hα hc x hx, H hu hsymm hD1 hα hc 1 ⟨zero_le_one, le_rfl⟩,
-    intervalIntegral.integral_same, mul_zero, add_zero]
+  have h1 := H hu hsymm hD1 hα hc 1 ⟨zero_le_one, le_rfl⟩
+  rw [intervalIntegral.integral_same, mul_zero, add_zero] at h1
+  rw [H hu hsymm hD1 hα hc x hx, h1]
 
 /-- **Talagrand (5.93).**  There is a universal `c₀ ≥ 4 e⁴` such that for every symmetric
 `PairPotentialTwo` with `D ≥ 1`, every `α ≥ 0` with `c₀ α D ≤ 1` and `q ∈ (0, 1)`,

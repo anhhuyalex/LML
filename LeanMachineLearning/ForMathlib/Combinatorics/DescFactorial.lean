@@ -23,8 +23,7 @@ all tuples:
 * `Nat.pow_le_pow_mul_descFactorial`: `n ^ p ≤ p ^ p * n.descFactorial p` for `p ≤ n`.
 * `Fintype.descFactorial_mul_le_sum`: a nonnegative function of `ι`-tuples of sites in a finite
   type `α` (valued in any ordered semiring) that is invariant under relabelling the sites satisfies
-  `(card α).descFactorial (card ι) * T u ≤ ∑ T` for an injective tuple `u`;
-  `Fin.descFactorial_mul_le_sum` is the case `ι = Fin p`, `α = Fin N`.
+  `(card α).descFactorial (card ι) * T u ≤ ∑ T` for an injective tuple `u`.
 -/
 
 @[expose] public section
@@ -80,15 +79,3 @@ theorem descFactorial_mul_le_sum {ι α R : Type*} [Fintype ι] [Fintype α] [De
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun u _ _ => hT0 u
 
 end Fintype
-
-namespace Fin
-
-/-- `Fintype.descFactorial_mul_le_sum` for `p`-tuples of sites in `Fin N`:
-`N^{\underline p} T(u) ≤ ∑ T` for an injective tuple `u`. -/
-theorem descFactorial_mul_le_sum {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
-    {N p : ℕ} {T : (Fin p → Fin N) → R} (hT0 : ∀ u, 0 ≤ T u)
-    (hT : ∀ (π : Equiv.Perm (Fin N)) u, T (π ∘ u) = T u) {u : Fin p → Fin N}
-    (hu : Function.Injective u) : (N.descFactorial p : R) * T u ≤ ∑ u', T u' := by
-  simpa using Fintype.descFactorial_mul_le_sum hT0 hT hu
-
-end Fin

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
@@ -20,7 +21,6 @@ measures `κ ω_s`.
 
 ## Main declarations
 
-* `MeasureTheory.measurableSet_isProbabilityMeasure`: probability measures form a measurable set.
 * `MeasureTheory.aestronglyMeasurable_integral_measure_pi`: `X ↦ ∫ f d(⊗_s X s)` is a.e. strongly
   measurable.
 * `MeasureTheory.aemeasurable_comp_integral_measure_pi`: the same after composing finitely many of
@@ -35,15 +35,6 @@ namespace MeasureTheory
 
 variable {α S J : Type*} [MeasurableSpace α] [Fintype S]
 
-/-- The probability measures form a measurable subset of the space of measures. -/
-theorem measurableSet_isProbabilityMeasure :
-    MeasurableSet {m : Measure α | IsProbabilityMeasure m} := by
-  have : {m : Measure α | IsProbabilityMeasure m} =
-      (fun m : Measure α => m Set.univ) ⁻¹' {1} := by
-    ext m; simp [isProbabilityMeasure_iff]
-  rw [this]
-  exact (Measure.measurable_coe MeasurableSet.univ) (measurableSet_singleton 1)
-
 /-- **Integrals against a product of random probability measures are measurable.** If almost
 every tuple `X` of measures consists of probability measures, then `X ↦ ∫ f d(⊗_s X s)` is almost
 everywhere strongly measurable. -/
@@ -54,7 +45,8 @@ theorem aestronglyMeasurable_integral_measure_pi [Nonempty α] {μ₀ : Measure 
   let fix : Measure α → Measure α := fun m =>
     if IsProbabilityMeasure m then m else Measure.dirac (Classical.arbitrary α)
   have hfix : Measurable fix :=
-    Measurable.ite measurableSet_isProbabilityMeasure measurable_id measurable_const
+    Measurable.ite ProbabilityMeasure.measurableSet_isProbabilityMeasure measurable_id
+      measurable_const
   have hfixp : ∀ m, IsProbabilityMeasure (fix m) := fun m => by
     by_cases h : IsProbabilityMeasure m
     · simp only [fix, h, ite_true]
@@ -69,8 +61,7 @@ theorem aestronglyMeasurable_integral_measure_pi [Nonempty α] {μ₀ : Measure 
   refine hsm.aestronglyMeasurable.congr ?_
   filter_upwards [hμ₀] with X hX
   have : (fun s => fix (X s)) = X := funext fun s => by simp [fix, hX s]
-  change ∫ y, f y ∂Measure.pi (fun s => fix (X s)) = ∫ y, f y ∂Measure.pi X
-  rw [this]
+  exact congrArg (fun Y => ∫ y, f y ∂Measure.pi Y) this
 
 /-- A measurable function of finitely many integrals against `⊗_s X s` is a.e. measurable in the
 tuple `X` of random probability measures. -/

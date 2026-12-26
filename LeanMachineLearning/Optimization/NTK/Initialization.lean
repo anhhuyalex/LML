@@ -249,26 +249,8 @@ re-exported by this module.
       \xrightarrow{d} \mathcal{N}\left( 0, \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u} \right)$$
     formalized by `NTK.map_projection_tendsto_gaussianReal` and
     `NTK.tendstoInDistribution_projection`.
-  * Step 1: Linear combination of readout weights:
-    $S_n(\mathbf{u}) = \sum_{i=1}^n a_i \psi_i(\mathbf{u})$.
-  * Step 2: Exact conditional distribution:
-    $S_n(\mathbf{u}) \mid \mathcal{F} \sim
-      \mathcal{N}(0, \mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u})$.
-  * Step 3: Almost sure convergence of conditional variance:
-    $\mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u} \xrightarrow{\text{a.s.}}
-      \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u}$
-    (`NTK.conditionalVariance_tendsto_limitingVariance_ae`).
-  * Step 4: Unconditional characteristic function:
-    $\psi_n(t) =
-      \mathbb{E}_{\mathbf{W}}[\exp(-\frac{t^2}{2}
-        \mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u})]$
-    (`NTK.charFun_map_projection`).
-  * Step 5: Passing the limit via Dominated Convergence Theorem:
-    $\lim_{n \to \infty} \psi_n(t) =
-      \exp(-\frac{t^2}{2} \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u})$
-    (`NTK.tendsto_charFun_map_projection`, `NTK.tendsto_charFun_map_projection_eq_gaussianReal`).
-  * Step 6: Weak convergence conclusion via 1D Lévy Continuity Theorem:
-    $S_n(\mathbf{u}) \xrightarrow{d} \mathcal{N}(0, \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u})$.
+  * The combination is a continuous linear function of the vector of outputs, so this follows from
+    the limit of that vector by the continuous mapping theorem.
 
 * **Theorem (Multilayer Sequential NNGP: Conditional Normality, SLLN Recurrence, and Limit)**:
   * In deep networks, the layer-to-layer preactivation vector evaluated at $m$ inputs satisfies:
@@ -453,13 +435,7 @@ re-exported by this module.
     $\mu_{\mathbf{f}_m}^{(n)} \rightharpoonup \mathcal{N}(\mathbf{0}, \boldsymbol{\Phi})$.
   * `NTK.tendstoInDistribution_evalVector` : Theorem 2.3 / Theorem 3 convergence in distribution
     $\mathbf{f}_m \xrightarrow{d} \mathcal{N}(\mathbf{0}, \boldsymbol{\Phi})$.
-  * `NTK.conditionalVariance_tendsto_limitingVariance_ae` : Step 3 almost sure convergence of
-    conditional variance
-    $\mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u} \xrightarrow{\text{a.s.}}
-      \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u}$.
-  * `NTK.charFun_map_projection` : Step 4 unconditional characteristic function of 1D projections.
-  * `NTK.tendsto_charFun_map_projection` : Step 5 DCT limit of projection characteristic function.
-  * `NTK.map_projection_tendsto_gaussianReal` : Step 6 weak convergence of linear combinations.
+  * `NTK.map_projection_tendsto_gaussianReal` : weak convergence of linear combinations.
   * `NTK.tendstoInDistribution_projection` : Theorem (Gaussianity of Linear Combinations
     $S_n(\mathbf{u}) \xrightarrow{d} \mathcal{N}(0, \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u})$).
 

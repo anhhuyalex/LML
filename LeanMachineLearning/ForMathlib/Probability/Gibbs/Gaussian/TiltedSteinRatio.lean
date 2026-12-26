@@ -52,7 +52,7 @@ private theorem hasDerivAt_of_mul_exp {ψ u : ℝ → ℝ} {x a u' : ℝ}
     (hu : HasDerivAt u u' x) : HasDerivAt ψ (a - ψ x * u') x := by
   have h1 := h.mul hu.neg.exp
   have h2 (y : ℝ) (z : ℝ) : z * Real.exp (u y) * Real.exp (-u y) = z := by
-    rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+    rw [Real.exp_neg, mul_inv_cancel_right₀ (Real.exp_ne_zero _)]
   refine (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => ?_)).congr_deriv ?_
   · exact (h2 y _).symm
   · simp only [Pi.neg_apply]
@@ -70,7 +70,7 @@ private theorem factor_properties {R : Type*} {u : ℝ → ℝ} (hu : Differenti
   have hψ r x : HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x :=
     hasDerivAt_of_mul_exp ((hψd r x).hasDerivAt.congr_deriv (hψ' r x)) (hu x).hasDerivAt
   have hψ'e r x : ψ' r x = deriv (fun x => ψ r x * Real.exp (u x)) x * Real.exp (-u x) := by
-    rw [hψ' r x, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+    rw [hψ' r x, Real.exp_neg, mul_inv_cancel_right₀ (Real.exp_ne_zero _)]
   refine ⟨hψ, fun r => (show Differentiable ℝ (ψ r) from fun x =>
     (hψ r x).differentiableAt).continuous.measurable, fun r => ?_, fun r x => ?_⟩
   · rw [show ψ' r = _ from funext (hψ'e r)]
@@ -387,7 +387,7 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation :
     (μ := μ₀.prod γ[K_aux]) (S := fun s w q => S[s, w, q]) (S' := fun s w q => V[s, w, q])
     Filter.univ_mem (F := fun σ => f fun r => (σ r).1)
     (b := fun w q => bw w + bη q.2) (fun s _ => (hXm.const_mul _).add (hYm.const_mul _))
-    (fun s _ => (hXm.const_mul _).add (hYm.const_mul _)) (fun w q s _ =>
+    (fun w q s _ =>
       ((Real.hasDerivAt_cos s).mul_const _).add ((Real.hasDerivAt_sin s).mul_const _))
     (fun w => (integrable_const _).add (hbη.comp_snd μ₀))
     (fun s _ w q => abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s (π q.1) w q.2)
@@ -404,8 +404,7 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation :
   · refine ((hbw.add (integrable_const (∫ q, bη q.2 ∂(μ₀.prod γ[K_aux])))).mul_prod hfμ).congr
       (ae_of_all _ fun p => ?_)
     simp only [Pi.add_apply]
-    rw [integral_add (integrable_const _) (hbη.comp_snd μ₀), integral_const, probReal_univ,
-      one_smul, mul_comm]
+    rw [integral_const_add_of_isProbabilityMeasure _ _ _ (hbη.comp_snd μ₀), mul_comm]
 
 include hπ horth_sh horth_aux hvar hu hB hD₁ hfi in
 /-- **Integration by parts for the velocity of a Gaussian rotation.** The field is

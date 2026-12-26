@@ -46,7 +46,7 @@ theorem exp_integral_le_mul_integral_exp_of_le_add_sq_norm {s : ℝ} (hs : 0 < s
       Real.exp (ψ (z₀ + z)) := fun z => by
     rw [← Real.exp_add]; congr 1; ring
   have hJ := exp_neg_integral_le_integral_exp (B := fun v => -P v) hP.neg
-    (integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul hs
+    (integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul hs
       ((hψ.comp_add_left z₀).congr (ae_of_all _ fun z => (he z).symm)))
     fun v => by simpa using hle v
   rw [integral_neg, neg_neg] at hJ

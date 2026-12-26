@@ -253,8 +253,10 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
         (∑ r ∈ univ.erase r₀, C i (σ (some r₀)) (σ (some r)) -
           Fintype.card R * C i (σ (some r₀)) (σ none))
     simp only [add_zero] at e1 e2 e3
-    rw [e1, e2, e3, mul_comm t, mul_assoc, ← le_div_iff₀' hs, ← le_div_iff₀' ht] at hdef
-    exact hdef
+    rw [e1, e2, e3] at hdef
+    refine (le_div_iff₀' ht).2 ((le_div_iff₀' hs).2 (le_of_eq_of_le ?_ hdef))
+    rw [← mul_assoc, mul_comm t]
+    rfl
   · refine (hp x).congr' ?_
     filter_upwards [hn.eventually_gt_atTop 0] with i hi
     rw [integral_log_sum_exp_multivariateGaussian_add_smul (hD i) (hC i) x hi.le]

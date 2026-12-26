@@ -11,8 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 # The integral of a function of an indicator
 
 The function `A.indicator (fun _ => t)` has the two values `0` and `t`. So the integral of
-`g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`. The integral of the function that is `t`
-at one point and `0` elsewhere is the mass of the point times `t`.
+`g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`.
 -/
 
 @[expose] public section
@@ -30,11 +29,5 @@ theorem integral_comp_indicator_const {X Y E : Type*} [MeasurableSpace X] [Zero 
   simp only [h]
   rw [integral_add ((integrable_const _).indicator hA.compl) ((integrable_const _).indicator hA),
     integral_indicator_const _ hA.compl, integral_indicator_const _ hA]
-
-/-- The integral of a function with the value `t` at one point and `0` elsewhere. -/
-theorem integral_ite_eq_smul {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
-    [DecidableEq X] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (μ : Measure X)
-    (c : X) (t : E) : ∫ x, (if x = c then t else 0) ∂μ = μ.real {c} • t := by
-  simpa [Set.indicator_apply] using integral_indicator_const (μ := μ) t (measurableSet_singleton c)
 
 end MeasureTheory

@@ -151,7 +151,7 @@ theorem exists_continuous_variance_tilted_gaussianReal_eq
     exact (hWb z y).trans (mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp |y|])
       ((abs_nonneg _).trans (hD z.1 0)))
   have h2 : ∀ z y, |W z y ^ 2| ≤ D ^ 2 * Real.exp (2 * |y|) := fun z y => by
-    rw [abs_pow, two_mul, Real.exp_add, ← sq, ← mul_pow]
+    rw [abs_pow, ← Nat.cast_ofNat (R := ℝ), Real.exp_natCast_mul, ← mul_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (by simpa only [one_mul] using h1 z y) 2
   have hc2 : Continuous (Function.uncurry fun z y => W z y ^ 2) := hWc.pow 2
   obtain ⟨C₁, hC₁⟩ : ∃ C₁, ∀ z, |∫ y, W z y

@@ -409,9 +409,9 @@ decomposition \texttt{eq:cumu}.
 \label{lem:renorm:lowCumulants}
 \uses{def:renorm:jointCumulant}
 \lean{Renormalization.jointCumulant_one, Renormalization.jointCumulant_two,
-Renormalization.jointCumulant_four_of_centered}
+Renormalization.jointCumulant_two_eq_covariance, Renormalization.jointCumulant_four_of_centered}
 \litsource{Roberts--Yaida, (1.52), (1.53), and (1.54) with (1.59)}
-Assuming the displayed products are integrable,
+Let $\mu$ be a probability measure and let the displayed variables be square integrable.  Then
 \begin{align*}
  \kappa_\mu(X)&=\mathbb E_\mu[X],\\
  \kappa_\mu(X,Y)&=\mathbb E_\mu[XY]-\mathbb E_\mu[X]\mathbb E_\mu[Y]
@@ -482,7 +482,8 @@ the source partition functions \texttt{eq:partition-function-single-variable-def
 \uses{def:renorm:jointCumulant, def:renorm:scalarCumulant}
 \lean{Renormalization.cumulant_eq_jointCumulant}
 \litsource{No source found for this form in Roberts--Yaida, which defines cumulants by (1.56) only; compare (1.49)}
-If $0$ lies in the interior of \texttt{integrableExpSet X}~$\mu$, then
+Let $\mu$ be a probability measure.  If $0$ lies in the interior of
+\texttt{integrableExpSet X}~$\mu$, then
 \[
   \operatorname{cumulant}_\mu(X,n)
   =\kappa_\mu(\underbrace{X,\ldots,X}_{n\text{ copies}}).
@@ -510,7 +511,8 @@ formula may be added later, but no core theorem should depend on it.
 
 \begin{definition}[Pair partition]
 \label{def:renorm:pairing}
-\lean{Finpartition.Pairing}
+\lean{Finpartition.Pairing, Renormalization.wick, Renormalization.pairWeight,
+Renormalization.pairWeight_pair}
 \litsource{Roberts--Yaida, (1.45), the sum over all pairings}
 A pairing of a finite set $s$ is a partition $P$ of $s$ all of whose blocks have cardinality $2$.
 For $s=\operatorname{univ}:\operatorname{Finset}(\operatorname{Fin}(n))$, define the Wick sum of a
@@ -519,8 +521,9 @@ symmetric covariance kernel $C$ by
   \operatorname{Wick}_C(i_1,\ldots,i_n)
   :=\sum_{P\text{ pairing}}\prod_{\{a,b\}\in P}C(i_a,i_b).
 \]
-Internally, the two elements of a block may be selected by \texttt{min'} and \texttt{max'}; prove
-once that the result is independent of orientation because $C$ is symmetric.
+In Lean the weight of a block $B$ is $\frac12\sum_{a\ne b\in B}C(i_a,i_b)$, the sum over the ordered pairs
+in $B$.  It does not depend on an orientation of the block, and for a symmetric $C$ and
+$B=\{a,b\}$ it is $C(i_a,i_b)$.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), especially
@@ -531,7 +534,8 @@ Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), es
 \begin{lemma}[Pairing API]
 \label{lem:renorm:pairingAPI}
 \uses{def:renorm:pairing}
-\lean{Finpartition.Pairing.isEmpty_of_odd_card}
+\lean{Finpartition.Pairing.isEmpty_of_odd_card, Finpartition.Pairing.eraseEquiv,
+Renormalization.wick_erase}
 \litsource{Compare Roberts--Yaida, (1.43)--(1.45); the recurrence is not stated there, auxiliary for Theorem~\ref{thm:renorm:wick}}
 There is no pairing of an odd-cardinality set.  A pairing of a set containing a distinguished
 element is obtained uniquely by choosing its partner and pairing the remaining set.  Consequently,
@@ -685,8 +689,8 @@ In Lean the expectation is the integral and $H_n$ is this sum; neither has a sep
 \uses{def:renorm:expectation}
 \lean{Renormalization.expectation_eq_tsum_jointMoments_of_expansion}
 \litsource{Roberts--Yaida, (1.48), with the convergence hypotheses added}
-If $O(z)=\sum'_{n\geq0}H_n(z)$ pointwise, every $H_n$ is strongly measurable almost everywhere,
-and $\sum_n\int\lVert H_n\rVert\,d\mu<\infty$, then
+If $O(z)=\sum'_{n\geq0}H_n(z)$ pointwise, all coordinate monomials are integrable, and
+$\sum_n\int\lVert H_n\rVert\,d\mu<\infty$, then
 \[
  \mathbb E_\mu[O]
  =\sum'_{n\geq0}\sum_{a:\operatorname{Fin}(n)\to\iota}
@@ -808,7 +812,7 @@ calculations.
 \uses{def:renorm:deform, def:renorm:covarianceWith, lem:renorm:deformIntegral}
 \lean{Renormalization.hasDerivWithinAt_integral_deform_zero}
 \litsource{Compare Roberts--Yaida, (1.73)--(1.75), which are the case of the quartic potential}
-Assume $\mu$ is a probability measure, $V\geq0$ almost everywhere, and $V$, $O$, and $V\,O$ are
+Assume $\mu$ is a probability measure, $V(x)\geq0$ for all $x$, and $V$, $O$, and $V\,O$ are
 integrable.  Then
 \[
  \operatorname{HasDerivWithinAt}\left(
@@ -999,6 +1003,10 @@ each external coordinate to one leg of the quartic coupling.  Symmetry of $A$ tu
 equivalent terms into the displayed contraction and cancels the $1/4!$ in $V_A$.
 \end{proof}
 
+\begin{remark}[The sign of the potential]\label{rem:renorm:potential-sign}
+  The hypothesis $V_A\ge0$ in Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint} cannot be omitted. In one dimension let $K=1$ and $V_A(z)=-z^4/4!$. Then $e^{-\epsilon V_A}$ is not integrable against the Gaussian law for any $\epsilon>0$, and the deformed law does not exist. In Lean the deformed measure is then zero by convention, the second moment is $0$ and not $1+O(\epsilon)$, and both formulas are false.
+\end{remark}
+
 \begin{theorem}[Full four-point linear response]
 \label{thm:renorm:quarticFullFourPoint}
 \uses{thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
@@ -1017,7 +1025,7 @@ intermediate result \texttt{eq:full-four-point-intro}, rather than only its conn
 \begin{corollary}[One-dimensional quartic self-interaction]
 \label{cor:renorm:oneDimensionalSelfInteraction}
 \uses{thm:renorm:quarticTwoPoint}
-\lean{Renormalization.EvenCoupling.oneDimensional_selfInteraction_isBigO}
+\lean{Renormalization.EvenCoupling.twoPoint_isBigO}
 \litsource{Roberts--Yaida, (1.74), the case $N=1$}
 For $\iota=\operatorname{Fin}(1)$, the same two-point expansion holds at the unique coordinate.
 Thus the quartic interaction has a nontrivial self-interaction correction even though there are no
@@ -1028,15 +1036,14 @@ distinct coordinates whose statistical dependence could be tested.
 
 \begin{theorem}[Parity consequences]
 \label{thm:renorm:parityConsequences}
-\lean{Renormalization.jointMoment_coordinates_eq_zero_of_odd,
-Renormalization.jointCumulant_coordinates_eq_zero_of_odd,
+\lean{Renormalization.jointMoment_eq_zero_of_odd,
 Renormalization.jointCumulant_eq_zero_of_odd}
 \litsource{Roberts--Yaida, Section~1.2, the text before (1.54) for moments and before (1.59) for cumulants}
-If a law on Euclidean space is invariant under $z\mapsto-z$, then every odd coordinate
-moment vanishes, and every odd joint cumulant vanishes as well.  In Lean no integrability or
-finite-moment hypothesis is needed (non-integrable moments are zero by convention), and the
-cumulant statement holds for any odd number of odd observables on a space with a measurable
-involution $x\mapsto-x$.  The second result is not merely a restatement of the first: its
+Let a law on a space with a measurable involution $x\mapsto-x$ be invariant under this involution.  Then the
+joint moment and the joint cumulant of an odd number of odd observables vanish.  In particular, for a law on
+Euclidean space that is invariant under $z\mapsto-z$, all odd moments and all odd joint cumulants of the
+coordinates vanish.  In Lean no integrability or
+finite-moment hypothesis is needed (non-integrable moments are zero by convention).  The second result is not merely a restatement of the first: its
 proof partitions an odd set of positions and observes that every partition has an odd block.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -1048,6 +1055,9 @@ The parity statement at lines 457--459 and the even-action discussion.
 \uses{thm:renorm:parityConsequences, thm:renorm:momentCumulant}
 \lean{Renormalization.fourTwoPartitions, Renormalization.mem_fourTwoPartitions,
 Finpartition.pairingSum,
+Finpartition.cumulantTransform_eq_zero_of_odd, Finpartition.cumulantTransform_of_card_eq_four,
+Finpartition.sum_powersetCard_two_mul_pairingSum,
+Renormalization.sum_fourTwoPartitions_blockProduct,
 Renormalization.jointMoment_six_eq_connected_decomposition,
 Renormalization.jointCumulant_six_eq_moments,
 Renormalization.card_pairing_fin_six,
@@ -1069,9 +1079,23 @@ can contribute.
 Equations \texttt{eq:six-point-moment-in-terms-of-connected} and \texttt{eq:C6}.
 \end{theorem}
 
-\begin{remark}[The Lean proof of the sixth cumulant formula]\label{rem:renorm:six-point-lean}
-  The first formula, \texttt{jointMoment\_six\_eq\_connected\_decomposition}, is proved in Lean. The second, \texttt{jointCumulant\_six\_eq\_moments}, uses three private lemmas whose proofs are \texttt{sorry}: the vanishing of odd block cumulants, the equality of block cumulants and block moments for two elements, and $\sum_{(4,2)}C_4C_2=\sum_{(4,2)}M_4M_2-3\sum_{(2,2,2)}M_2M_2M_2$. The three lemmas are correct. In the last one, $C_4$ is $M_4$ minus three products, and each pairing of six points is obtained from three partitions of type $(4,2)$.
-\end{remark}
+\begin{proof}
+The first formula is the moment--cumulant relation of Theorem~\ref{thm:renorm:momentCumulant}.  A partition
+of six points without a block of odd size has the type $(6)$, $(4,2)$ or $(2,2,2)$, and the other
+partitions contribute zero.
+
+For the second formula, let the odd moments vanish.  A set of odd size has a block of odd size in each of
+its partitions, so its cumulant vanishes.  For two points $C_2=M_2$, and for four points $C_4$ is $M_4$ minus
+the sum over the three pairings.  A partition of type $(4,2)$ is determined by its block $B$ with two
+elements, so
+\[
+ \sum_{(4,2)}C_4C_2=\sum_{|B|=2}M_2(B)\Bigl(M_4(B^c)-\sum_{\pi\text{ pairing of }B^c}\prod_{D\in\pi}M_2(D)\Bigr)
+ =\sum_{(4,2)}M_4M_2-3\sum_{(2,2,2)}M_2M_2M_2 .
+\]
+The factor $3$ counts the choices of $B$ among the three blocks of a pairing of six points.  More generally, a
+pairing of $2m$ points is counted $m$ times if one first chooses a block and then a pairing of the rest.
+The second formula follows from the first one by substitution.
+\end{proof}
 
 \begin{proposition}[Independent coordinates have no mixed connected correlator]
 \label{prop:renorm:independentCumulant}
@@ -1355,13 +1379,14 @@ uses the shared definitions directly; only \texttt{Approximation.Sigmoidal} rema
 
 \begin{lemma}[Taylor expansion of the exponential]
 \label{lem:renorm:expTaylor}
-\lean{NeuralNetwork.exp_eq_tsum_div_factorial}
+\lean{NormedSpace.exp_eq_tsum_div}
 \litsource{Roberts--Yaida, (2.1)}
 For every $x\in\mathbb R$,
 \[
   e^x=\sum_{k=0}^{\infty}\frac{x^k}{k!}.
 \]
-Here the right-hand side is Lean's convergent infinite sum, not merely a formal power series.
+Here the right-hand side is Lean's convergent infinite sum, not merely a formal power series.  The Lean
+name is Mathlib's theorem for a general Banach algebra; the real exponential function is a case of it.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', Section ``Function Approximation'' (\texttt{sec:MLP\_intro}),
@@ -1716,7 +1741,7 @@ indexed simultaneously by neuron $i$ and sample $\alpha$.
 \label{lem:renorm:identicalNeurons}
 \uses{def:renorm:denseLayer}
 \lean{NeuralNetwork.DenseLayer.preactivation_eq_of_row_eq,
-NeuralNetwork.DenseLayer.preactivation_zero_eq}
+NeuralNetwork.DenseLayer.identicalNeurons_zero}
 \litsource{Compare Roberts--Yaida, Section~2.3, the paragraph on the initialization $b_i=W_{ij}=0$}
 If two output neurons have equal weight rows and equal biases, their preactivations agree on every
 input.  In particular, all output coordinates of a zero-initialized layer agree.  This is the exact
@@ -1811,8 +1836,7 @@ needed to turn that source notation into a measure pushforward.
 NeuralNetwork.ParamModel.measurable_evalBatch,
 NeuralNetwork.ParamModel.outputLaw,
 NeuralNetwork.ParamModel.instIsProbabilityMeasureOutputLaw,
-NeuralNetwork.MLPShape.outputLaw_eq_map_eval,
-NeuralNetwork.MLPShape.outputLaw_gaussianInit_eq_map}
+NeuralNetwork.MLPShape.outputLaw_eq_map_eval}
 \litsource{Roberts--Yaida, (2.24) with (2.35)}
 For finite $A$, dataset $D:A\to X$, and parameter measure $\mu$, define
 \[
@@ -2480,9 +2504,9 @@ NeuralNetwork.IIDScalarInitialization.tendstoInDistribution_weightedPreactivatio
 \litsource{Roberts--Yaida, footnote~9 of Section~2.3, the reference to the central limit theorem; the case of general coefficients is added here}
 $Z_n$ converges in distribution to $\mathcal N(0,1)$.  Gaussianity of the individual weights is not
 a hypothesis.  Consequently two i.i.d. initializations with matching centered unit second moments
-have the same wide-width limit.  For deterministic width-dependent coefficients, variance
-normalization together with vanishing third-power coefficient mass gives the same limit by the
-Lyapunov triangular-array theorem.  The equal-coefficient theorem is proved from Mathlib's
+have the same wide-width limit.  Now let $\mathbb E|X_0|^3<\infty$ and let $a_{n,i}$ be
+deterministic coefficients with $\sum_{i<n}a_{n,i}^2\to1$ and $\sum_{i<n}|a_{n,i}|^3\to0$.  Then
+$\sum_{i<n}a_{n,i}X_i$ has the same limit by the Lyapunov triangular-array theorem.  The equal-coefficient theorem is proved from Mathlib's
 \texttt{tendstoInDistribution\_inv\_sqrt\_mul\_sum}; it claims no rate.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -2497,8 +2521,9 @@ to compare Gaussian and non-Gaussian initialization.
 NeuralNetwork.IIDScalarInitialization.fourthMoment_normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.fourthMoment_difference_eq_div_width}
 \litsource{Compare Roberts--Yaida, footnote~9 of Section~2.3, the rate $1/\text{width}$; the Berry--Esseen bound is a classical theorem and is not in this source}
-If $\rho=\mathbb E|X_0|^3<\infty$, the Kolmogorov/CDF error obeys a Berry--Esseen bound
-$C\rho/\sqrt n$.  If $X_0\in L^4$, then
+Let $n\ge1$.  If $\rho=\mathbb E|X_0|^3<\infty$, the Kolmogorov/CDF error obeys a Berry--Esseen bound
+$C\rho/\sqrt n$.  In the Lean statement the constant $C$ does not depend on $n$, but it may depend on
+the law of $X_0$; the classical theorem has a universal constant.  If $X_0\in L^4$, then
 \[
   \mathbb E Z_n^4=3+\frac{\mathbb E X_0^4-3}{n}.
 \]
@@ -2508,13 +2533,19 @@ $O(1/n)$ distributional reading; the second makes the source's heuristic rigorou
 moment under the necessary stronger assumption.
 \end{theorem}
 
+\begin{proof}
+This is the proof for the fourth moment.  In the expansion of $\mathbb E(X_1+\dots+X_n)^4$ all terms with an
+index that occurs once vanish.  The $n$ fourth powers give $n\,\mathbb EX_0^4$, and the products
+$X_i^2X_j^2$ give $3n(n-1)$, because $\mathbb EX_0^2=1$.  Division by $n^2$ gives the formula.
+The Berry--Esseen bound is not proved in Lean.
+\end{proof}
+
 \begin{remark}[Lean status of this chapter]\label{rem:renorm:lean-status}
   A text search shows \texttt{sorry} in two Lean files of this chapter. All statements in this list appear to be correct.
   \begin{itemize}
     \item \texttt{EvenAction.connectedCorrelatorHierarchy} and \texttt{EvenAction.nearlyGaussian} (Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}) are open. The first uses a private lemma, the linked cluster bound, whose proof is \texttt{sorry}.
-    \item The formula for the sixth cumulant is open, see Remark~\ref{rem:renorm:six-point-lean}.
     \item \texttt{tendstoInDistribution\_weightedPreactivation} (Theorem~\ref{thm:renorm:initUniversality}) is open. The case of equal coefficients is proved.
-    \item \texttt{berryEsseen\_normalizedPreactivation} and \texttt{fourthMoment\_normalizedPreactivation} (Theorem~\ref{thm:renorm:initUniversalityRates}) are open.
+    \item \texttt{berryEsseen\_normalizedPreactivation} (Theorem~\ref{thm:renorm:initUniversalityRates}) is open. The formula for the fourth moment in the same theorem is proved.
   \end{itemize}
 \end{remark}
 
@@ -2594,11 +2625,11 @@ non-homogeneity, direct ReLU and leaky-ReLU kink corollaries, origin-passing and
 predicates, and mathematically neutral saturation statements for logistic and tanh.
 
 All eleven chapter modules are exported by both umbrellas.  The original seven direct modules are
-proof-complete.  The new code has exactly three documented deferred probability proofs: the
-weighted Lyapunov CLT, Berry--Esseen, and the fourth-moment expansion.  Global convolution
+proof-complete.  The new code has exactly two documented deferred probability proofs: the
+weighted Lyapunov CLT and Berry--Esseen.  Global convolution
 correctness and its parameter-count comparison are proved.  Every deferred theorem has explicit
 hypotheses, an informal proof, and a source URL in its Lean docstring.  Therefore statement
-completeness has been reached, while the three affected proof-completion phases remain open under
+completeness has been reached, while the affected proof-completion phases remain open under
 the acceptance rule above.
 
 \subsubsection*{Source-equation coverage}
@@ -3322,7 +3353,8 @@ $V_0r_1$.
 \label{thm:dln:gramDependence}
 \uses{thm:dln:conditionalLayerLaw}
 \lean{NeuralNetwork.MLPShape.map_eval_linear_congr_normalizedGram,
-NeuralNetwork.MLPShape.map_eval_linear_hidden_congr_normalizedGram}
+NeuralNetwork.MLPShape.map_eval_linear_hidden_congr_normalizedGram,
+NeuralNetwork.map_preactivation_congr_normalizedGram}
 \litsource{No source found for this form; compare Roberts--Yaida, (3.10), for one layer}
 Let $x:A\to\mathbb R^m$ and $x':A\to\mathbb R^{m'}$ be two finite batches with
 $\operatorname{gram}(x)=\operatorname{gram}(x')$.  Two networks that differ only in the input dimension
@@ -3370,8 +3402,8 @@ $(2m-1)!!$.
 NeuralNetwork.MLPShape.integral_eval_linear_eq_zero_of_odd,
 NeuralNetwork.MLPShape.map_neg_eval_linear_gaussianInit}
 \litsource{Roberts--Yaida, Section~3.1, (3.6) for the mean and the text on odd-point correlators}
-The joint law of the outputs on a batch is invariant under $z\mapsto-z$.  Hence every odd function of
-these outputs has mean zero, in particular every odd joint moment.  This holds also with biases.
+The joint law of the outputs on a batch is invariant under $z\mapsto-z$.  Hence every strongly measurable
+odd function of these outputs has mean zero, in particular every odd joint moment.  This holds also with biases.
 
 \begin{proof}
 Changing the sign of the weights and biases of the last layer does not change the law of the
@@ -3480,7 +3512,8 @@ formula contains $w$, and let $G_2=\big(\prod_iC_W^{(i)}\big)Q(x)$.
 \begin{corollary}[Exact four-point amplitude]
 \label{cor:dln:fourPoint}
 \uses{thm:dln:evenMoments, lem:dln:smallFactors}
-\lean{NeuralNetwork.MLPShape.integral_mul_mul_mul_eval_linear}
+\lean{NeuralNetwork.MLPShape.integral_mul_mul_mul_eval_linear,
+NeuralNetwork.integral_layerVariance_pow, NeuralNetwork.integral_layerVariance_succ_pow}
 \litsource{Roberts--Yaida, (3.24)--(3.26)}
 The four-point correlator is $\Delta(a)\,\mathbb EV^2$, and without biases
 \[
@@ -3981,8 +4014,9 @@ Let the biases be zero.
   \item Let all hidden widths be equal to $n\ge1$, let $C_W$ be the same for all layers, and let $V_h$ be the
     random variance of Theorem~\ref{thm:dln:scaleMixture}.  As $h\to\infty$, $V_h\to0$ almost surely if
     $C_We^{\lambda_n}<1$, and $V_h\to\infty$ almost surely if $C_We^{\lambda_n}>1$ and $Q(x)>0$.
-  \item If all weight variances are at most $1$ and all hidden widths lie between $1$ and $N$, then the output
-    on every input tends to zero in distribution when the depth tends to infinity.
+  \item Let $C_W^{(0)},C_W^{(1)},\dots$ be weight variances of at most $1$ and $n_1,n_2,\dots$ hidden widths between
+    $1$ and $N$.  Take networks with a fixed output dimension whose layers have the first terms of these two
+    sequences.  Then the output on every input tends to zero in distribution when the depth tends to infinity.
   \item Let $C_W=1$, let all hidden widths be equal to $n\ge1$, and let $Q(x)>0$.  As the depth tends to
     infinity, the output tends to zero in distribution, and for every $m\ge2$ the moment of order $2m$ of each
     output coordinate tends to infinity.
@@ -4519,11 +4553,11 @@ merely positive-semidefinite covariances.
 \begin{remark}[``$n\to\infty$'' is always a fixed-order $O(1/n)$ or $O(1/n^2)$ statement]
 Every claim in this chapter of the form ``vanishes as the network gets wide'' or ``is exact in the
 infinite-width limit'' is formalized as an \texttt{IsBigO} statement along an explicit filter at \emph{fixed} moment order $m$ and \emph{fixed} depth $\ell$, exactly as
-Definition~\ref{def:renorm:hierarchical} already requires. No theorem below quantifies a limit over
-an actual sequence of distinct probability spaces indexed by $n\to\infty$; each width lives in its
-own finite-dimensional Euclidean space, and there is no single ambient space in which such a limit
-of measures could even be stated without extra machinery (weak convergence, projective limits)
-that is out of scope here. This is the same discipline Chapter~\ref{chap:deep-linear-renormalization}
+Definition~\ref{def:renorm:hierarchical} already requires, or as a limit of numbers. Each width has its own
+law on its own finite-dimensional Euclidean space. Theorems~\ref{thm:ngp:depthRecursion}
+and~\ref{thm:ngp:nloMetricRecursion} therefore speak about a family of such laws, and compare moments of these
+laws as the width grows. No theorem below states a limit of the measures themselves, which would need extra
+machinery (weak convergence, projective limits) that is out of scope here. This is the same discipline Chapter~\ref{chap:deep-linear-renormalization}
 already adopted.
 \end{remark}
 
@@ -4543,12 +4577,35 @@ The subsubsection ``Running couplings with partial marginalizations'' (book line
 introduces a family of couplings $g_{(\ell),m_\ell}$ indexed by how many neurons are kept. Formally
 introducing a coupling-valued function of a sub-width would duplicate
 \texttt{Renormalization.EvenCoupling}/\texttt{EvenAction}, whose index type $\iota$ is already
-an arbitrary \texttt{Fintype}. The content of this subsubsection is exactly
-Theorem~\ref{thm:ngp:fourPointVertexMatch} applied twice, once with $\iota$ the full neuron set and
+an arbitrary \texttt{Fintype}. The content of this subsubsection is the
+matching of couplings applied twice, once with $\iota$ the full neuron set and
 once with $\iota$ a sub-\texttt{Finset} coerced to a subtype, plus the marginalization rule of
 \S\ref{sec:ngp:marginalization} that identifies the two resulting laws' marginal on the shared
 neurons. Recording $g_{(\ell),m_\ell}$ itself as a first-class Lean object is unnecessary generality
 and is not planned.
+\end{remark}
+
+\begin{remark}[Errors of earlier versions of this chapter]\label{rem:ngp:own-errors}
+Earlier versions of the Lean files and of this chapter contained the following errors.  They were made here
+and are not in the source.  Equation numbers refer to Roberts--Yaida, arXiv:2106.10165v2 (24 August 2021).
+\begin{enumerate}
+  \item The four-point vertex was asserted to be symmetric under all permutations of its samples.  This is
+    false, see Remark~\ref{rem:ngp:vertex-symmetry} and \texttt{RGFlow.exists\_fourPointVertex\_perm\_ne}.
+  \item The Wick formula for a layer had no moment hypothesis.  Without one it is false, see
+    Remark~\ref{rem:ngp:even-moment-lean} and
+    \texttt{RGFlow.exists\_jointMoment\_ne\_integral\_wick\_stochasticMetric}.
+  \item The recursion of the next-to-leading-order metric was asserted for arbitrary matrices.  This is false,
+    see Remark~\ref{rem:ngp:nlo-lean} and \texttt{RGFlow.exists\_nloMetric\_succ\_ne}.
+  \item The recursions of the mean metric and of the vertex had an error term without a bound, so they said
+    nothing.  The recursion of the vertex had only the first of the two terms of (4.90), see
+    Remarks~\ref{rem:ngp:vertex-recursion} and~\ref{rem:ngp:recursion-lean}.
+  \item The kernel was defined with the factor $C_W/|A|$, where $|A|$ is the number of samples.  The factor
+    in (4.114) is $C_W$, see Remark~\ref{rem:ngp:kernel-factor}.
+  \item The action of a layer had the metric as precision matrix.  The precision matrix is the inverse of the
+    metric, see Remark~\ref{rem:ngp:match}.
+  \item The law of a layer was asserted to agree with an action that has the quartic term $+V$.  The signs do
+    not agree, see Remark~\ref{rem:ngp:match}.
+\end{enumerate}
 \end{remark}
 
 \section{Modules and dependency order}
@@ -4588,11 +4645,11 @@ same discipline as \texttt{DeepLinear.lean}. File responsibilities:
     $z^{(\ell+1)}$ specialized from \texttt{Renormalization.Gaussian}'s coordinate Wick theorem.
   \item[\texttt{RGFlow/FourPointVertex.lean}] the four-point vertex $V^{(\ell+1)}$ as the joint
     fourth cumulant of $\widehat G^{(\ell+1)}$'s entries (equivalently, as
-    \texttt{covariance} of two entries of $\widehat G^{(\ell+1)}$); the packaging of
-    $(G^{(\ell+1)},V^{(\ell+1)}/n_\ell)$ as an \texttt{EvenAction} of half-degree two; and the
-    matching theorem identifying the layer's marginal law with that action's law to $O(1/n_\ell)$.
+    \texttt{covariance} of two entries of $\widehat G^{(\ell+1)}$); the exact two-point and connected
+    four-point correlators of one output neuron; the coupling whose coefficient is this four-point
+    correlator; and the response formulas for the Gaussian law deformed by this coupling.
   \item[\texttt{RGFlow/Marginalization.lean}] the sample- and neuron-restriction corollaries of
-    \texttt{sec:sum-rule}, each stated as an instance of the four-point-vertex matching theorem with
+    \texttt{sec:sum-rule}, each stated with
     $\iota$ or $A$ specialized to a sub-\texttt{Finset} coerced to a subtype, plus the identity
     relating an expectation on the full index type to the same expectation on the restriction.
   \item[\texttt{RGFlow/DepthInduction.lean}] the induction transporting
@@ -4621,27 +4678,27 @@ The module skeleton described above is implemented and typechecked under
 statement-complete milestone in the sense of Chapter~\ref{chap:deep-linear-renormalization}: every
 definition and theorem below compiles, but the following are recorded with \texttt{sorry} and a
 cited informal proof rather than a completed proof term, exactly as licensed for reusable API by
-the task instructions and by Rule~9 of \texttt{lessons\_learned.md}: the even-moment Wick formula
-\texttt{RGFlow.integral\_coordinateMonomial\_eq\_wick\_stochasticMetric} (needs the kernel-conditional
-integration lemma of item~1 below); the full $S_4$-symmetry of the vertex,
-\texttt{RGFlow.fourPointVertex\_perm}, which is false (Remark~\ref{rem:ngp:vertex-symmetry}); the propagation of hierarchical near-Gaussianity,
-\texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer}; the two halves of the depth
-recursion, \texttt{RGFlow.meanMetric\_eq\_gaussianExpectation\_add} and
-\texttt{RGFlow.fourPointVertex\_eq\_gaussianExpectation\_add}; the sample/neuron marginalization
-theorem \texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} and its corollary
-\texttt{RGFlow.fourPointVertex\_eq\_of\_mem}; and the entire lowest-priority Phase~NGP6,
-\texttt{RGFlow.nloMetric\_succ\_eq}. Some of these statements are false or say nothing; see
-Remarks~\ref{rem:ngp:even-moment-lean}, \ref{rem:ngp:recursion-lean} and~\ref{rem:ngp:nlo-lean}. Two structural theorems are fully proved: the finite-depth
+the task instructions and by Rule~9 of \texttt{lessons\_learned.md}: the two halves of the depth
+recursion, \texttt{RGFlow.meanMetric\_sub\_gaussianExpectation\_isBigO} and
+\texttt{RGFlow.fourPointVertex\_sub\_gaussianExpectation\_isBigO}; and the recursion of the
+next-to-leading-order metric, \texttt{RGFlow.tendsto\_nloMetric\_succ}.  These are three \texttt{sorry}s.  The theorem
+\texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer} is conditional: its proof uses
+\texttt{EvenAction.connectedCorrelatorHierarchy}, which has a \texttt{sorry}.  Several statements were wrong in
+earlier versions, see Remark~\ref{rem:ngp:own-errors}. Two structural theorems are fully proved: the finite-depth
 induction \texttt{RGFlow.orderOneLayer\_of\_le} (an ordinary \texttt{Nat} induction reusing one
 named step hypothesis, per Rule~7/Rule~9) and the marginal/relevant-coupling monotonicity fact
 \texttt{RGFlow.vertexNormSq\_const\_of\_relevant\_of\_irrelevant} in \texttt{RGFlow/Flow.lean}.
-Several purely algebraic lemmas are also fully proved without \texttt{sorry}: coordinate unfolding
+The Wick formula for one neuron and the exact correlators of
+Theorem~\ref{thm:ngp:fourPointVertexMatch} are proved without \texttt{sorry}, and so are several algebraic
+lemmas: coordinate unfolding
 and positive-semidefiniteness of the stochastic metric, centeredness of the fluctuation
 (Lemma~\ref{lem:ngp:fluctuationMeanZero}), the conditional-law corollary
 (the non-Wick half of Theorem~\ref{thm:ngp:generalEvenMoment}), the mixture-law identity
-\texttt{RGFlow.nextLayerLaw\_eq\_bind\_pi\_multivariateGaussian}, the dihedral symmetry
-\texttt{RGFlow.fourPointVertex\_swap\_left}, and the metric-restriction identity
-\texttt{RGFlow.stochasticMetric\_eq\_of\_mem}.
+\texttt{RGFlow.nextLayerLaw\_eq\_bind\_pi\_multivariateGaussian}, the symmetries
+\texttt{RGFlow.fourPointVertex\_swap\_left}, \texttt{RGFlow.fourPointVertex\_swap\_right} and
+\texttt{RGFlow.fourPointVertex\_swap\_pairs}, the metric-restriction identity
+\texttt{RGFlow.stochasticMetric\_eq\_of\_mem}, and the marginalization rules
+\texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} and \texttt{RGFlow.fourPointVertex\_eq\_of\_mem}.
 
 Verifying every declaration cited an exact scratch-file signature check before it was written
 (Rule~1/Rule~8) surfaced two corrections to this chapter's original plan, both now reflected in the
@@ -4656,20 +4713,18 @@ Verifying every declaration cited an exact scratch-file signature check before i
     intervening \texttt{Action} or \texttt{Perturbation} namespace despite the file names
     \texttt{Action.lean}/\texttt{Perturbation.lean}.
   \item The originally planned single declaration \texttt{RGFlow.EvenAction.ofLayer} is
-    replaced by the coupling \texttt{RGFlow.QuarticCouplingOfLayer} (packaging
-    \texttt{fourPointVertex}$/n$ as a \texttt{Renormalization.EvenCoupling} of half-degree $2$, which needs its own
-    permutation-invariance proof, \texttt{RGFlow.fourPointVertex\_perm}); the action is
-    \texttt{EvenAction.ofQuartic} applied to the mean metric and that coupling, because the total-$S_4$-symmetry proof obligation is more naturally attached
-    to the coupling than to the action.
+    replaced by the coupling \texttt{RGFlow.QuarticCouplingOfLayer}, a
+    \texttt{Renormalization.EvenCoupling} of half-degree $2$ whose coefficient is the sum of
+    \texttt{fourPointVertex} over the three pairings, divided by $n$.  The sum is needed because the vertex
+    alone is not symmetric.  The action is \texttt{EvenAction.ofQuartic} applied to the \emph{inverse} of the
+    mean metric and that coupling.
 \end{enumerate}
 A third scope decision, not a correction: \texttt{RGFlow.OrderOneLayer} is defined as the
-\emph{static} regularity pair (mean metric positive definite, packaged coupling nonnegative)
-needed to invoke \texttt{Renormalization.EvenAction.connectedCorrelatorHierarchy}, rather than the
+\emph{static} regularity pair (mean metric positive definite, entries of the stochastic metric square
+integrable) needed to invoke \texttt{Renormalization.EvenAction.connectedCorrelatorHierarchy}, rather than the
 literal asymptotic reading "$O(1)$ as $n_{\ell-1}\to\infty$" of
-Definition~\ref{def:ngp:orderOneLayer}. The literal asymptotic reading needs an explicit family of
-layers indexed by width, which is not yet threaded through this file; every declaration that
-depends on this simplification says so in its own docstring, so the gap is local and cannot be
-mistaken for a completed proof of the stronger statement.
+Definition~\ref{def:ngp:orderOneLayer}. The recursions of Theorem~\ref{thm:ngp:depthRecursion} are
+stated for an explicit family of layers indexed by width and do not use this condition.
 
 \section{The stochastic metric at an arbitrary layer}
 \label{sec:ngp:metric}
@@ -4728,17 +4783,22 @@ batch). Consequently, for any pairing-indexed even correlator, Wick's theorem
 \[
   \mathbb E\big[z^{(\ell+1)}_{i_1;\alpha_1}\cdots z^{(\ell+1)}_{i_{2m};\alpha_{2m}}\big]
   =\sum_{\text{pairings }P}\ \mathbb E\Big[\textstyle\prod_{(k_1,k_2)\in P}
-    \delta_{i_{k_1}i_{k_2}}\widehat G^{(\ell+1)}_{\alpha_{k_1}\alpha_{k_2}}\Big].
+    \delta_{i_{k_1}i_{k_2}}\widehat G^{(\ell+1)}_{\alpha_{k_1}\alpha_{k_2}}\Big],
+\]
+if the products of the preactivations are integrable.  The Lean theorem is the case of one neuron,
+$i_1=\dots=i_{2m}$, for a measurable $\sigma$ and under the hypothesis
+\[
+  \mathbb E\Big[\textstyle\prod_{k=1}^{2m}\bigl(\widehat G^{(\ell+1)}_{\alpha_k\alpha_k}\bigr)^{1/2}\Big]<\infty .
 \]
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 \texttt{eq:general-layer-conditional} and \texttt{eq:general-even-moment}.
 \end{theorem}
 
-\begin{remark}[The Lean moment formula needs integrability]\label{rem:ngp:even-moment-lean}
-  The Lean theorem \texttt{RGFlow.integral\_coordinateMonomial\_eq\_wick\_stochasticMetric} has an arbitrary measure $\nu$ for the previous layer and no integrability hypothesis. It is false in this generality. Take two samples, two neurons in the previous layer, $\sigma=\mathrm{id}$, $C_b=0$ and $C_W=2$, so that each weight has variance $1$. Let $\nu$ be the law of $z_1=(t,1)$, $z_2=(0,1)$, where $t$ has the Cauchy law. Then $\widehat G_{12}=t\cdot0+1\cdot1=1$, and the right side for $m=1$ and the samples $(1,2)$ is $1$.
+\begin{remark}[The moment formula needs a moment hypothesis]\label{rem:ngp:even-moment-lean}
+  An earlier version of the Lean theorem \texttt{RGFlow.integral\_coordinateMonomial\_eq\_wick\_stochasticMetric} had no moment hypothesis. It was false.  This was our error; the source assumes tacitly that its moments exist. The counterexample is the Lean theorem \texttt{RGFlow.exists\_jointMoment\_ne\_integral\_wick\_stochasticMetric}: take two samples, two neurons in the previous layer, $\sigma=\mathrm{id}$, $C_b=0$ and $C_W=2$, so that each weight has variance $1$. Let $z_1=(t,1)$ and $z_2=(0,1)$ with $t=1/u$ and $u$ uniform on $(0,1]$. Then $\widehat G_{12}=t\cdot0+1\cdot1=1$, and the right side for $m=1$ and the samples $(1,2)$ is $1$.
   On the left side the two outputs are $w_1=tg+h$ and $w_2=h$ with independent standard Gaussians $g,h$ that are independent of $t$. Since $\mathbb E|w_1w_2|\ge\mathbb E|t|\,\mathbb E|g|\,\mathbb E|h|-\mathbb E h^2=\infty$, the product is not integrable, and its Lean integral is $0$.
-  The corrected statement assumes that $\nu$ is a probability measure, that $\sigma$ is measurable, and that $(\widehat G_{\alpha\alpha})^m$ is $\nu$-integrable for each sample $\alpha$ that occurs. The Lean proof is \texttt{sorry}.
+  The hypothesis of the corrected theorem is sufficient, since $\mathbb E\prod_k|w_k|\le c_m\,\mathbb E\prod_k(\widehat G_{\alpha_k\alpha_k})^{1/2}$. No condition on the law of the previous layer is needed. The Lean theorem is proved for one neuron; the formula with several neurons is not formalized.
 \end{remark}
 
 \begin{proof}
@@ -4747,12 +4807,10 @@ does not need $\sigma^{(\ell)}$ to be independent of anything, only that, condit
 $z^{(\ell)}$, the next layer's parameters are freshly and independently Gaussian, which is exactly
 what \texttt{randomLayerKernel} (Definition~\ref{def:renorm:randomLayerKernel}) already encodes.
 The even-moment formula follows by applying Wick's theorem inside the conditional expectation and
-then using \texttt{MeasureTheory.integral\_integral} (tower property) to remove the conditioning; a
-formal \texttt{Kernel}-level statement of ``apply a theorem about a fixed covariance to a
-random covariance and then integrate'' is the one genuinely new proof-engineering pattern this
-file introduces, and it should be extracted as a named lemma
-(\texttt{RGFlow.integral\_kernel\_lemma\_of\_conditional}, tracked in
-\S\ref{sec:ngp:refactors}) rather than inlined at each use site.
+then integrating over $z^{(\ell)}$.  The second step needs the integrability of the product: conditionally on
+$z^{(\ell)}$ its absolute moment is at most $c_m\prod_k(\widehat G_{\alpha_k\alpha_k})^{1/2}$, by H\"older's
+inequality and the scaling of a one-dimensional Gaussian law, and the hypothesis bounds the integral of this
+product.
 \end{proof}
 
 \section{The four-point vertex and the nearly-Gaussian action match}
@@ -4783,76 +4841,115 @@ $V^{(2)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}$.
 \end{definition}
 
 \begin{remark}[The vertex is not symmetric under all permutations]\label{rem:ngp:vertex-symmetry}
-  The vertex is symmetric under $\alpha_1\leftrightarrow\alpha_2$, under $\alpha_3\leftrightarrow\alpha_4$ and under the exchange of the two pairs. The Lean theorem \texttt{RGFlow.fourPointVertex\_perm} asserts symmetry under all permutations of the four samples. This is false. Take one neuron, $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, $n=1$, and two samples with $z_1,z_2$ independent $N(0,1)$. Then
+  The vertex is symmetric under $\alpha_1\leftrightarrow\alpha_2$, under $\alpha_3\leftrightarrow\alpha_4$ and under the exchange of the two pairs. These are the Lean theorems \texttt{RGFlow.fourPointVertex\_swap\_left}, \texttt{RGFlow.fourPointVertex\_swap\_right} and \texttt{RGFlow.fourPointVertex\_swap\_pairs}. An earlier version of the Lean files asserted symmetry under all permutations of the four samples, with a \texttt{sorry} as proof. This was our error; Roberts--Yaida state only the smaller symmetry, after (4.44). The counterexample is the Lean theorem \texttt{RGFlow.exists\_fourPointVertex\_perm\_ne}: take one neuron, $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, $n=1$, and let $(z_1,z_2)$ be $(1,0)$ or $(0,1)$ with probability $\frac12$. Then
   \[
-    V_{(11)(22)}=\operatorname{Cov}(z_1^2,z_2^2)=0,\qquad V_{(12)(12)}=\operatorname{Var}(z_1z_2)=1 .
+    V_{(11)(22)}=\operatorname{Cov}(z_1^2,z_2^2)=-\tfrac14,\qquad V_{(12)(12)}=\operatorname{Var}(z_1z_2)=0 .
   \]
-  Roberts--Yaida state only the smaller symmetry, after (4.44). The tensor with full symmetry is the fourth cumulant of one output neuron, which by their (4.77) is $\frac1{n_\ell}$ times
-  \[
-    V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}+V_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}+V_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)} .
-  \]
-  The Lean proof is \texttt{sorry}. The definition \texttt{QuarticCouplingOfLayer} uses the false theorem, and so does every statement about it. The corrected statement is the invariance under the three exchanges above, and the coupling must be built from the symmetrized sum.
+  The tensor with full symmetry is the sum over the three pairings in Theorem~\ref{thm:ngp:fourPointVertexMatch}. The definition \texttt{RGFlow.QuarticCouplingOfLayer} uses this sum.
 \end{remark}
 
-\begin{theorem}[Second-layer marginal law matches an even action to relative order $1/n_1$]
+\begin{theorem}[Exact correlators of one output neuron]
 \label{thm:ngp:fourPointVertexMatch}
-\uses{def:ngp:fourPointVertex, thm:ngp:generalEvenMoment, def:renorm:evenAction,
-thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
-\lean{RGFlow.QuarticCouplingOfLayer, RGFlow.twoPoint_ofLayer_isBigO,
-RGFlow.fourthCumulant_ofLayer_isBigO, RGFlow.fourPointVertex_perm}
-\litsource{Compare Roberts--Yaida, (4.44)--(4.52) and (4.80)--(4.83), which have another sign and other indices; see Remark~\ref{rem:ngp:match}}
-Let $A:=\texttt{EvenAction.ofQuartic}\ G^{(\ell+1)}\ (\texttt{EvenCoupling.ofVertex}\
-V^{(\ell+1)})$, an \texttt{EvenAction} on $A$ (the sample type) with precision $G^{(\ell+1)}$ and
-quartic coupling $V^{(\ell+1)}/n_\ell$. Then, as $n_\ell\to\infty$ along any sequence realizing the
-scaling $V^{(\ell+1)}=O(1)$,
+\uses{def:ngp:fourPointVertex, thm:ngp:generalEvenMoment, def:renorm:jointCumulant}
+\lean{RGFlow.integral_mul_nextLayerLaw, RGFlow.integral_eval_nextLayerLaw_eq_zero,
+RGFlow.jointCumulant_four_nextLayerLaw}
+\litsource{Roberts--Yaida, (4.73) and (4.77) for equal neurons}
+Let $z^{(\ell)}$ have any law for which the entries $\widehat G^{(\ell+1)}_{\alpha\alpha}$ of the samples that
+occur are square integrable, let $\sigma$ be measurable, and let $w=z^{(\ell+1)}_{i}$ be the preactivations of
+one neuron of layer $\ell+1$.  Then $\mathbb E[w_\alpha]=0$,
 \[
-  \mathbb E[z^{(\ell+1)}_{i_1;\alpha_1}z^{(\ell+1)}_{i_2;\alpha_2}]
-    = \delta_{i_1i_2}\big(A.\texttt{measure}(1/n_\ell)\text{'s two-point moment}\big)+O(1/n_\ell^2),
+  \mathbb E[w_{\alpha_1}w_{\alpha_2}]=G^{(\ell+1)}_{\alpha_1\alpha_2},
 \]
-and the connected four-point correlator of $z^{(\ell+1)}$ equals $A$'s connected four-point moment
-up to $O(1/n_\ell^2)$, both by direct instantiation of
-Theorems~\ref{thm:renorm:quarticTwoPoint}/\ref{thm:renorm:quarticFourPoint} at
-$\epsilon=1/n_\ell$.
+and the connected four-point correlator is
+\[
+  \kappa(w_{\alpha_1},w_{\alpha_2},w_{\alpha_3},w_{\alpha_4})
+  =\tfrac1{n_\ell}\bigl(V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
+   +V^{(\ell+1)}_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}
+   +V^{(\ell+1)}_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)}\bigr).
+\]
+Both equations hold exactly, at every width.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
-\texttt{eq:second-layer-quadratic-coupling}, \texttt{eq:second-layer-quartic-coupling}, and their
-general-layer restatement \texttt{eq:two-point-match-general}/\texttt{eq:four-point-match-general},
-which the source derives twice (\S\S ``Wick this way''/``Schwinger-Dyson this way'') from
-\texttt{eq:second-moment-from-action}/\texttt{eq:fourth-cumulant-from-action}.
+\texttt{eq:two-point-match-general} and \texttt{eq:four-point-match-general}.
 \end{theorem}
 
-\begin{remark}[The action in the matching theorem is not the one of the source]\label{rem:ngp:match}
-  Theorem~\ref{thm:ngp:fourPointVertexMatch} is false as stated. In Roberts--Yaida, (4.44) and (4.49)--(4.52), the action of the layer has the quadratic coupling $g^{\alpha\beta}$, which is the \emph{inverse} of the metric up to $O(1/n)$, and the quartic term $-\frac18\sum v^{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}zzzz$ with a \emph{minus} sign, where $v$ is $\frac1{n_\ell}V$ with the indices raised by the inverse metric. The statement above differs in the following points.
+\begin{proof}
+Conditionally on $z^{(\ell)}$, the vector $w$ is a centered Gaussian vector with covariance
+$\widehat G=\widehat G^{(\ell+1)}$.  By Theorem~\ref{thm:ngp:generalEvenMoment} for two factors,
+$\mathbb E[w_{\alpha_1}w_{\alpha_2}]=\mathbb E[\widehat G_{\alpha_1\alpha_2}]$, and for four factors
+\[
+  \mathbb E[w_{\alpha_1}w_{\alpha_2}w_{\alpha_3}w_{\alpha_4}]
+  =\mathbb E\bigl[\widehat G_{\alpha_1\alpha_2}\widehat G_{\alpha_3\alpha_4}
+   +\widehat G_{\alpha_1\alpha_3}\widehat G_{\alpha_2\alpha_4}
+   +\widehat G_{\alpha_1\alpha_4}\widehat G_{\alpha_2\alpha_3}\bigr].
+\]
+The moment hypotheses of that theorem hold because
+$2(\widehat G_{\alpha\alpha}\widehat G_{\beta\beta})^{1/2}\le\widehat G_{\alpha\alpha}+\widehat G_{\beta\beta}$.
+Since $w$ is centered, the connected correlator is the fourth moment minus the three products of second
+moments.  Each difference
+$\mathbb E[\widehat G_{\alpha\beta}\widehat G_{\gamma\delta}]-\mathbb E[\widehat G_{\alpha\beta}]\mathbb E[\widehat G_{\gamma\delta}]$
+is $\frac1{n_\ell}V_{(\alpha\beta)(\gamma\delta)}$ by Definition~\ref{def:ngp:fourPointVertex}.
+\end{proof}
+
+\begin{definition}[The quartic coupling of a layer]
+\label{def:ngp:quarticCouplingOfLayer}
+\uses{def:ngp:fourPointVertex, def:renorm:evenAction}
+\lean{RGFlow.QuarticCouplingOfLayer, RGFlow.QuarticCouplingOfLayer_coeff,
+RGFlow.coeff_quarticCouplingOfLayer_eq_jointCumulant, RGFlow.potential_quarticCouplingOfLayer,
+RGFlow.potential_quarticCouplingOfLayer_eq_variance, RGFlow.potential_quarticCouplingOfLayer_nonneg}
+\litsource{The coefficient is the right side of Roberts--Yaida, (4.77), for equal neurons; the factor $\frac18$ is the one of (4.44); no source was found for the formula as a variance}
+The coupling of layer $\ell+1$ has the coefficient
+\[
+  A(\alpha_1,\alpha_2,\alpha_3,\alpha_4)=\tfrac1{n_\ell}\bigl(V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
+   +V_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}+V_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)}\bigr),
+  \qquad V=V^{(\ell+1)} .
+\]
+It is symmetric under all permutations, and by Theorem~\ref{thm:ngp:fourPointVertexMatch} it is the connected
+four-point correlator of one output neuron.  Its potential is
+\[
+  V_A(z)=\frac1{4!}\sum A(\alpha_1,\dots,\alpha_4)z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}
+  =\frac1{8n_\ell}\sum V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4},
+\]
+because the three pairings give the same sum and $3/4!=1/8$.  If $n_\ell\ge1$ and
+all entries of the stochastic metric $\widehat G=\widehat G^{(\ell+1)}$ are square integrable, then
+\[
+  V_A(z)=\tfrac18\operatorname{Var}\bigl(z^\top\widehat G\,z\bigr)\ \ge\ 0 ,
+\]
+because $V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}$ is $n_\ell$ times the covariance of
+$\widehat G_{\alpha_1\alpha_2}$ and $\widehat G_{\alpha_3\alpha_4}$.
+\end{definition}
+
+\begin{corollary}[Response formulas for the coupling of a layer]
+\label{cor:ngp:layerResponse}
+\uses{def:ngp:quarticCouplingOfLayer, thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
+\lean{RGFlow.twoPoint_ofLayer_isBigO, RGFlow.fourthCumulant_ofLayer_isBigO,
+RGFlow.posSemidef_meanMetric}
+\litsource{Roberts--Yaida, (1.74) and (1.78), for the general formulas; the application to this coupling is not taken from the source}
+Let the entries of the stochastic metric
+$\widehat G^{(\ell+1)}$ be square integrable under the law of layer $\ell$.  For a measurable activation it is
+enough that the diagonal entries are square integrable (\texttt{RGFlow.memLp\_two\_stochasticMetric}).  Then
+Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint} hold for $K=G^{(\ell+1)}$ and
+the coupling $A$ of Definition~\ref{def:ngp:quarticCouplingOfLayer}.  Their hypothesis $V_A\ge0$ holds because
+$V_A$ is a variance, and $K$ is positive semidefinite as a mean of positive semidefinite matrices.  They describe the Gaussian
+law with covariance $G^{(\ell+1)}$ deformed by the factor $e^{-\epsilon V_A}$ as $\epsilon\to0^+$.  They do
+\emph{not} describe the law of layer $\ell+1$, see Remark~\ref{rem:ngp:match}.
+\end{corollary}
+
+\begin{remark}[The deformed law is not the law of the layer]\label{rem:ngp:match}
+  An earlier version of this section claimed that the law of the layer agrees with the action that has the precision matrix $G^{(\ell+1)}$ and the quartic term $+V^{(\ell+1)}/n_\ell$. This was our error. In Roberts--Yaida, (4.44) and (4.49)--(4.52), the action of the layer has the quadratic coupling $g^{\alpha\beta}$, which is the \emph{inverse} of the metric up to $O(1/n)$, and the quartic term $-\frac18\sum v^{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}zzzz$ with a \emph{minus} sign, where $v$ is $\frac1{n_\ell}V$ with the indices raised by the inverse metric. The claim differed in the following points.
   \begin{itemize}
-    \item \emph{Precision.} The precision of an \texttt{EvenAction} is the matrix $P$ in $\frac12z^\top Pz$, so it must be $(G^{(\ell+1)})^{-1}$. With $P=G^{(\ell+1)}$, one sample, $G=4$ and no quartic term the variance is $\frac14$ and not $4$. The action in the Lean theorem \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer} has the same error. The Lean theorems \texttt{twoPoint\_ofLayer\_isBigO} and \texttt{fourthCumulant\_ofLayer\_isBigO} use the Gaussian law with covariance $G$, which is the correct one.
-    \item \emph{Sign.} Let $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample and one output neuron, and let the previous layer have $n$ independent $N(0,1)$ neurons. Then $G=1$, $V=n\operatorname{Var}\bigl(\frac1n\sum_jz_j^2\bigr)=2$, and the fourth cumulant of the output is $3\operatorname{Var}(\widehat G)=6/n$. By Theorem~\ref{thm:renorm:quarticFourPoint} the action with the coupling $V/n$ has the fourth cumulant $-V/n+O(1/n^2)=-2/n+O(1/n^2)$.
-    \item \emph{Two-point function.} The two-point function of the layer is exactly $\delta_{i_1i_2}G^{(\ell+1)}$, by (4.73). In the same example the action has the second moment $1-\frac12\cdot\frac2n+O(1/n^2)$ by Theorem~\ref{thm:renorm:quarticTwoPoint}, so the difference is of order $1/n$ and not $1/n^2$. The source removes it by the correction of order $1/n$ in (4.49).
-    \item \emph{Powers of $n$.} The text has the coupling $V/n_\ell$ and in addition the parameter $\epsilon=1/n_\ell$. The factor $1/n_\ell$ may occur only once.
+    \item \emph{Precision.} The precision of an \texttt{EvenAction} is the matrix $P$ in $\frac12z^\top Pz$, so it must be $(G^{(\ell+1)})^{-1}$. With $P=G^{(\ell+1)}$, one sample, $G=4$ and no quartic term the variance is $\frac14$ and not $4$. The Lean theorem \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer} had the same error and now has the inverse.
+    \item \emph{Sign.} Let $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample and one output neuron, and let the previous layer have $n$ independent $N(0,1)$ neurons. Then $G=1$, $V=n\operatorname{Var}\bigl(\frac1n\sum_jz_j^2\bigr)=2$, and the fourth cumulant of the output is $3V/n=6/n$, by Theorem~\ref{thm:ngp:fourPointVertexMatch}. By Theorem~\ref{thm:renorm:quarticFourPoint} the law deformed by $e^{-\epsilon V_A}$ has the fourth cumulant $-6\epsilon/n+O(\epsilon^2)$ for fixed $n$.
+    \item \emph{Two-point function.} The two-point function of the layer is exactly $G^{(\ell+1)}$. The deformation changes it by a term of first order in $\epsilon$, by Theorem~\ref{thm:renorm:quarticTwoPoint}. The source removes this term by the correction of order $1/n$ in (4.49).
   \end{itemize}
-  With the sign of the source the quartic part of the action is negative in this example, so $e^{-S}$ is not integrable and the action defines no probability measure. The matching in the source is an identity of formal series in $1/n$. The Lean statements assume a nonnegative potential. With the correct sign this holds only if the potential is zero, because $\sum V^{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}$ is $n_\ell$ times the variance of $z^\top G^{-1}\widehat G\,G^{-1}z$.
-  A corrected statement without an action is (4.73) together with (4.77): the two-point function is $\delta_{i_1i_2}G^{(\ell+1)}_{\alpha_1\alpha_2}$, and the connected four-point correlator is
+  With the sign of the source the quartic part of the action is negative in this example, so $e^{-S}$ is not integrable and the action defines no probability measure. The matching in the source is an identity of formal series in $1/n$. With the correct sign the potential would be nonnegative only if it is zero, because $\sum V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}$ is $n_\ell$ times the variance of $z^\top\widehat G\,z$. Theorem~\ref{thm:ngp:fourPointVertexMatch} therefore does not use an action.
+
+  For neurons $i_1,\dots,i_4$ that may be different, (4.77) reads
   \[
     \tfrac1{n_\ell}\bigl(\delta_{i_1i_2}\delta_{i_3i_4}V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}+\delta_{i_1i_3}\delta_{i_2i_4}V_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}+\delta_{i_1i_4}\delta_{i_2i_3}V_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)}\bigr).
   \]
-  Both equations are exact, and follow from Theorem~\ref{thm:ngp:generalEvenMoment} for $m=1,2$.
+  This general form is not formalized.
 \end{remark}
-
-\begin{proof}
-Do not re-derive \texttt{eq:second-moment-from-action}/\texttt{eq:fourth-cumulant-from-action}:
-these are exactly Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint},
-already proved in the ``Quartic Gaussian deformation'' section of
-Chapter~\ref{chap:renormalization} for a completely generic quadratic/quartic pair. The
-only new work is (i) checking that $(G^{(\ell+1)},V^{(\ell+1)})$ as defined in
-\S\ref{sec:ngp:vertex} literally instantiate the hypotheses ($V^{(\ell+1)}\geq0$ needs a
-positive-semidefiniteness argument specific to a variance, not assumed for free — this is the one
-genuinely new nonnegativity lemma the module must supply, since a covariance-of-covariances is
-automatically a variance and hence nonnegative diagonal, but the tensor $V^{(\ell+1)}$'s associated
-quartic potential being pointwise nonnegative needs the Cauchy--Schwarz-type argument sketched at
-\texttt{eq:midpoint-vertex-recursion}'s ``two types of contributions'' discussion) and (ii)
-converting the source's schematic ``$O(1/n_1)$'' into the explicit
-\texttt{IsBigO} statement, following
-Remark~2 of \S\ref{sec:ngp:corrections}.
-\end{proof}
 
 \section{Depth induction: the kernel and vertex recursions}
 \label{sec:ngp:induction}
@@ -4862,35 +4959,45 @@ Remark~2 of \S\ref{sec:ngp:corrections}.
 \uses{def:ngp:stochasticMetric, def:ngp:fourPointVertex}
 \litsource{Roberts--Yaida, Section~4.3, the inductive assumption after (4.84)}
 A layer $\ell$ has \emph{order-one statistics} if $G^{(\ell)}=O(1)$ and $V^{(\ell)}=O(1)$
-(as $n_{\ell-1}\to\infty$, in the sense of \texttt{IsBigO} with the comparison function $1$). By
-Theorem~\ref{thm:ngp:fourPointVertexMatch}, this is exactly the hypothesis under which layer
-$\ell$'s marginal law is \texttt{HierarchicallyNearlyGaussian}
-(Definition~\ref{def:renorm:hierarchical}) at half-degree cutoff $2$.
+(as $n_{\ell-1}\to\infty$, in the sense of \texttt{IsBigO} with the comparison function $1$).  The Lean definition
+\texttt{RGFlow.OrderOneLayer} is a different condition, on one layer of fixed width, see
+Remark~\ref{rem:ngp:recursion-lean}.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 The inductive assumption stated at \texttt{eq:wide-regime} and the paragraph immediately following.
 \end{definition}
 
-\begin{theorem}[Kernel and leading vertex recursion]
+\begin{theorem}[Recursion of the mean metric and of the vertex]
 \label{thm:ngp:depthRecursion}
-\uses{def:ngp:orderOneLayer, thm:ngp:generalEvenMoment, thm:renorm:connectedCorrelatorHierarchy}
-\lean{RGFlow.OrderOneLayer, RGFlow.hierarchicallyNearlyGaussian_of_orderOneLayer,
-RGFlow.meanMetric_eq_gaussianExpectation_add, RGFlow.fourPointVertex_eq_gaussianExpectation_add}
-\litsource{Compare Roberts--Yaida, (4.86) and (4.90); a term of (4.90) is missing here, see Remark~\ref{rem:ngp:vertex-recursion}}
-If layer $\ell$ has order-one statistics, then layer $\ell+1$ does too, and
-\[
-  G^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_W\,
-    \langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_{G^{(\ell)}} + O(1/n_{\ell-1}),
-\]
-\[
-  V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
-  = C_W^2\Big[\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle_{G^{(\ell)}}
-   -\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_{G^{(\ell)}}
-    \langle\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle_{G^{(\ell)}}\Big] + O(1/n_{\ell-1}),
-\]
-where $\langle\cdot\rangle_{G^{(\ell)}}$ is the expectation under the centered Gaussian law
-with covariance $G^{(\ell)}$. In particular $V^{(\ell+1)}/n_\ell=O(1/n_\ell)$, closing the
-induction.
+\uses{def:ngp:orderOneLayer, def:ngp:stochasticMetric, def:ngp:fourPointVertex, thm:ngp:generalEvenMoment}
+\lean{RGFlow.meanMetric_sub_gaussianExpectation_isBigO,
+RGFlow.fourPointVertex_sub_gaussianExpectation_isBigO}
+\litsource{Roberts--Yaida, (4.86) and (4.90); the regime of the widths is (4.84). The source does not state the moment hypotheses}
+Consider a family of networks in which the width $n_{\ell-1}$ tends to infinity.  Write $\widehat G$, $G$ and
+$V$ for the stochastic metric, the mean metric and the vertex of layer $\ell$, and
+$\langle\cdot\rangle_G$ for the expectation under the centered Gaussian law with covariance $G$.  Suppose that
+$\sigma$ is measurable and grows at most polynomially, that all moments of $\widehat G$ are finite, and that $G$
+converges to a positive definite matrix $K$.
+\begin{enumerate}
+  \item If $\mathbb E|\widehat G_{\alpha\beta}-G_{\alpha\beta}|^q=O(1/n_{\ell-1})$ for all integers $q\ge2$, then
+  \[
+    G^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_W\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_G+O(1/n_{\ell-1}).
+  \]
+  \item If $\mathbb E|\widehat G_{\alpha\beta}-G_{\alpha\beta}|^q=O(1/n_{\ell-1}^2)$ for all integers $q\ge4$, if
+  all mixed third central moments of $\widehat G$ are $O(1/n_{\ell-1}^2)$, and if $n_\ell=O(n_{\ell-1})$, then
+  \begin{align*}
+    V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
+    ={}&C_W^2\bigl[\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle_G
+      -\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_G\langle\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle_G\bigr]\\
+    &+\frac{C_W^2n_\ell}{4n_{\ell-1}}\sum_{\beta_1,\dots,\beta_4}V_{(\beta_1\beta_2)(\beta_3\beta_4)}
+      \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(u_{\beta_1}u_{\beta_2}-G^{-1}_{\beta_1\beta_2})\rangle_G
+      \langle\sigma_{\alpha_3}\sigma_{\alpha_4}(u_{\beta_3}u_{\beta_4}-G^{-1}_{\beta_3\beta_4})\rangle_G\\
+    &+O(1/n_{\ell-1}),
+  \end{align*}
+  where $u=G^{-1}z$.
+\end{enumerate}
+The source writes the second formula for $\frac1{n_\ell}V^{(\ell+1)}$, with the factor $\frac1{4n_{\ell-1}}$ in the
+second term.  Here both sides are multiplied by $n_\ell$, so $V$ has the factor $n_\ell/n_{\ell-1}$.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 \texttt{eq:G-recursion-tree}, \texttt{eq:V-recursion-tree}, and their clean restatement at the
@@ -4900,45 +5007,78 @@ $G^{(\ell)}$ replaced by its leading part, the kernel $K^{(\ell)}$; see
 \end{theorem}
 
 \begin{proof}
-Apply Theorem~\ref{thm:ngp:generalEvenMoment}'s two- and four-point instances to
-$\mathbb E[\sigma^{(\ell)}_{j;\alpha_1}\sigma^{(\ell)}_{j;\alpha_2}]$ and the connected four-point
-activation correlator, using that layer $\ell$'s marginal law is
-\texttt{HierarchicallyNearlyGaussian} by the inductive hypothesis
-(Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}) to discard cumulants of order $\geq3$ at
-relative order $O(1/n_{\ell-1})$. Two cases split the sum defining $V^{(\ell+1)}$ in
-Definition~\ref{def:ngp:fourPointVertex}: coincident-neuron terms, which survive at leading order
-and give the displayed Gaussian-bracket difference, and distinct-neuron terms, which are already
-suppressed by an extra $1/n_{\ell-1}$ because they route through the previous layer's
-\emph{connected} four-point vertex $V^{(\ell)}$. This proof must not enumerate the disconnected
-pairings by hand; it should call
-\texttt{Renormalization.EvenCoupling.covarianceWith\_coordinateMonomial\_potential} (or its
-generalization proposed in \S\ref{sec:ngp:refactors}) exactly as
-that section's proofs do.
+This informal proof is \emph{not formalized}; the proofs of the two Lean theorems are \texttt{sorry}.  The missing
+ingredient is the second-order expansion of $\langle f\rangle_G$ in $G$, uniform near a positive definite matrix
+$K$, for $f$ of polynomial growth.
+
+Put $f_{12}(S)=\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_S$ for a positive semidefinite matrix $S$, and
+define $f_{34}$ and $f_{1234}$ in the same way.  Conditionally on layer $\ell-1$, the neurons of layer $\ell$ are
+independent with the law $N(0,\widehat G)$.  Hence
+$G^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_W\,\mathbb E f_{12}(\widehat G)$, and by the law of total covariance
+\[
+  V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}=C_W^2\bigl(
+   \mathbb E\bigl[f_{1234}(\widehat G)-f_{12}(\widehat G)f_{34}(\widehat G)\bigr]
+   +n_\ell\operatorname{Cov}(f_{12}(\widehat G),f_{34}(\widehat G))\bigr).
+\]
+Let $\delta=\widehat G-G$, so $\mathbb E\delta=0$.  The first derivative is
+\[
+  \partial f_{12}(G)[\delta]=\tfrac12\sum_{\beta_1,\beta_2}\delta_{\beta_1\beta_2}
+   \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(u_{\beta_1}u_{\beta_2}-G^{-1}_{\beta_1\beta_2})\rangle_G .
+\]
+Near $K$ the functions $f$ are smooth; far from $K$ they are bounded by a power of $1+|S|$, and the moments of high
+order of $\delta$ control this part.  Hence $\mathbb Ef(\widehat G)=f(G)+O(\mathbb E|\delta|^2)=f(G)+O(1/n_{\ell-1})$.  This gives the first
+formula and the first term of the second.  In the covariance, the product of the two first derivatives gives
+the second term, with the factor $\frac12\cdot\frac12=\frac14$, because
+$n_{\ell-1}\mathbb E[\delta_{\beta_1\beta_2}\delta_{\beta_3\beta_4}]=V_{(\beta_1\beta_2)(\beta_3\beta_4)}$.  The
+products of a first and a second derivative contain third central moments, and the other terms contain moments
+of order at least four.  Multiplied by $n_\ell=O(n_{\ell-1})$, all of them are $O(1/n_{\ell-1})$.
 \end{proof}
 
-\begin{remark}[A missing term in the vertex recursion]\label{rem:ngp:vertex-recursion}
-  The second formula of Theorem~\ref{thm:ngp:depthRecursion} is false if the widths are comparable. Roberts--Yaida, (4.90), has a second term, from pairs of different neurons:
-  \begin{align*}
-    \tfrac1{n_\ell}V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
-    ={}&\tfrac{C_W^2}{n_\ell}\bigl[\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle-\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle\langle\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle\bigr]\\
-    &+\tfrac{C_W^2}{4n_{\ell-1}}\sum_{\beta_1,\dots,\beta_4}V_{(\ell)}^{(\beta_1\beta_2)(\beta_3\beta_4)}
-      \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(z_{\beta_1}z_{\beta_2}-G_{\beta_1\beta_2})\rangle
-      \langle\sigma_{\alpha_3}\sigma_{\alpha_4}(z_{\beta_3}z_{\beta_4}-G_{\beta_3\beta_4})\rangle
-      +O(1/n^2),
-  \end{align*}
-  where all brackets and the inverse metric that raises the indices of $V$ are those of layer $\ell$. After multiplication by $n_\ell$ the second term has the factor $n_\ell/n_{\ell-1}$, which is of order one.
+\begin{remark}[Two terms in the vertex recursion]\label{rem:ngp:vertex-recursion}
+  An earlier version of Theorem~\ref{thm:ngp:depthRecursion} had only the first term of the vertex recursion. This was our error; Roberts--Yaida, (4.90), has both terms. With $n_\ell$ and $n_{\ell-1}$ of the same order, the second term is of order one.
 
-  For a counterexample take $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample with normalized energy $1$, and equal widths $n$. By Corollary~\ref{cor:dln:equalWidthVariance}, $V^{(\ell+1)}=n\bigl[(1+\frac2n)^\ell-1\bigr]$, so $V^{(2)}=2$ and $V^{(3)}\to4$. The formula of the theorem gives $\langle z^4\rangle-\langle z^2\rangle^2=2$ for $V^{(3)}$. The missing term is $\frac14\cdot2\cdot\langle z^2(z^2-1)\rangle^2=\frac14\cdot2\cdot4=2$, and the sum is $4$.
-  The formula of the theorem is correct if $n_\ell/n_{\ell-1}\to0$, and for $\ell=1$, where $V^{(1)}=0$.
+  For a counterexample to the formula with one term take $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample with normalized energy $1$, and equal widths $n$. By Corollary~\ref{cor:dln:equalWidthVariance}, $V^{(\ell+1)}=n\bigl[(1+\frac2n)^\ell-1\bigr]$, so $V^{(2)}=2$ and $V^{(3)}\to4$. The first term is $\langle z^4\rangle-\langle z^2\rangle^2=2$. The second is $\frac14\cdot2\cdot\langle z^2(z^2-1)\rangle^2=\frac14\cdot2\cdot4=2$, and the sum is $4$.
+  The formula with one term is correct if $n_\ell/n_{\ell-1}\to0$, and for $\ell=1$, where $V^{(1)}=0$.
 \end{remark}
+
+\begin{remark}[Consistency checks]\label{rem:ngp:recursion-checks}
+  The hypotheses of Theorems~\ref{thm:ngp:depthRecursion} and~\ref{thm:ngp:nloMetricRecursion} can be satisfied, and the formulas are correct in two simple cases. These checks were done on paper and not in Lean.
+  \begin{itemize}
+    \item \emph{Deterministic batch.} If the previous layer is deterministic and $\widehat G=K$, then all central moments vanish, $V=0$ and $\Sigma=0$. The formulas reduce to the exact Gaussian expectations, up to the stated error.
+    \item \emph{Linear activation, one sample.} Let the previous layer have $n$ independent $N(0,1)$ neurons, and let $C_b=0$ and $C_W=1$ in layer $\ell$. Then $\widehat G$ has the law of $\frac1n\chi^2_n$. Its central moments of order $q$ are $O(n^{-q/2})$, its third central moment is $8/n^2$, and $V=2$. With $m$ neurons in the middle layer the formulas give the limit $C_W\Sigma$ in Theorem~\ref{thm:ngp:nloMetricRecursion} and $V'=C_W^2\bigl(2G^2+\frac mnV\bigr)+O(1/n)$ in Theorem~\ref{thm:ngp:depthRecursion}, which agrees with the direct computation.
+  \end{itemize}
+  In addition, the formulas for the first derivative and for the second-order term in the covariance were compared numerically with finite differences, for $\tanh$, a cubic polynomial and the identity, with two samples. Both sides agree to about $10^{-7}$. This tests only the derivative formulas, not the size of the errors for a random metric.
+\end{remark}
+
+\begin{theorem}[An action for one regular layer]
+\label{thm:ngp:orderOneHierarchy}
+\uses{def:ngp:quarticCouplingOfLayer, thm:renorm:connectedCorrelatorHierarchy}
+\lean{RGFlow.OrderOneLayer, RGFlow.orderOneLayer_def,
+RGFlow.hierarchicallyNearlyGaussian_of_orderOneLayer, RGFlow.memLp_two_stochasticMetric_of_abs_le}
+\litsource{No equation of Roberts--Yaida was found for this statement; it is a case of Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}}
+Let the mean metric $G$ of a layer be positive definite, and let the entries of its stochastic metric
+$\widehat G$ be square integrable under the law of the previous layer, a probability measure.  Then the potential $V_A$ of
+Definition~\ref{def:ngp:quarticCouplingOfLayer} is nonnegative, because it is a variance, and the law with the action
+$\frac12z^\top G^{-1}z+\epsilon V_A(z)$ is hierarchically nearly Gaussian as $\epsilon\to0^+$
+(Definition~\ref{def:renorm:hierarchical}).  This law is not the law of the layer, see Remark~\ref{rem:ngp:match}.
+
+The second-moment condition is ours.  Section~4.3 of the source defines the vertex in (4.76) as a covariance of
+two entries and does not state a moment condition.  The condition holds if the activation $\sigma$ is
+measurable with $|\sigma(x)|\le C(1+|x|)^k$ and the preactivations of the previous layer have finite moments of
+all orders, for example because each of them is Gaussian.
+\end{theorem}
+
+\begin{proof}
+The inverse of a positive definite matrix is positive definite, and $V_A\ge0$ by
+Definition~\ref{def:ngp:quarticCouplingOfLayer}, so
+Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy} applies.  In Lean this result is \emph{conditional}: it
+depends on \texttt{EvenAction.connectedCorrelatorHierarchy}, whose proof has a \texttt{sorry}.
+\end{proof}
 
 \begin{remark}[The Lean statements of the recursion]\label{rem:ngp:recursion-lean}
   \begin{itemize}
-    \item \texttt{RGFlow.meanMetric\_eq\_gaussianExpectation\_add} and \texttt{RGFlow.fourPointVertex\_eq\_gaussianExpectation\_add} have the form ``there is a real number $e$ with $a=b+e$''. Every $a$ and $b$ satisfy this, so the statements say nothing. A correct statement needs a family of widths and a bound for $e$.
-    \item Both use \texttt{scaledWeightVariance p' A}, which is $C_W/|A|$ with the number $|A|$ of samples. The recursion has $C_W$; for two samples the Lean factor is $C_W/2$. The definition \texttt{RGFlow.kernel} has the same error.
-    \item Both also use one law $\nu$ for the metric of layer $\ell$ and for that of layer $\ell+1$.
-    \item \texttt{RGFlow.OrderOneLayer} is a condition on one fixed layer: the mean metric is positive definite and the quartic potential is nonnegative. It does not say that quantities are bounded for large width. It depends on the false theorem of Remark~\ref{rem:ngp:vertex-symmetry}.
-    \item \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer} is a case of Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}. Its proof is \texttt{sorry}, and no error was found apart from the definitions used.
+    \item In earlier versions the two recursions had the form ``there is a real number $e$ with $a=b+e$''. Every $a$ and $b$ satisfy this, so the statements said nothing. They also had the factor $C_W/|A|$ with the number $|A|$ of samples, and one law for two different layers. These were our errors. The present statements have a family of widths and a bound for the error.
+    \item \texttt{RGFlow.OrderOneLayer} is a condition on one fixed layer: the mean metric is positive definite and the entries of the stochastic metric are square integrable. The quartic potential is then nonnegative, because it is a variance. In earlier versions the sign of the potential was assumed. It does not say that quantities are bounded for large width.
     \item \texttt{RGFlow.orderOneLayer\_of\_le} assumes the induction step as a hypothesis, so it contains only the induction on $\ell$ and not Corollary~\ref{cor:ngp:everyLayerOrderOne}.
   \end{itemize}
 \end{remark}
@@ -4981,34 +5121,34 @@ $I$-indexed model.
 \end{theorem}
 
 \begin{remark}[Lean status of the marginalization rules]\label{rem:ngp:marginalization-lean}
-  The Lean theorem \texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} is the rule for the conditional law, with the previous layer fixed. The statement for the marginal law follows by integration over the previous layer and is not formalized. Its proof is \texttt{sorry}, as is that of \texttt{RGFlow.fourPointVertex\_eq\_of\_mem}, which has no measurability hypothesis on $\sigma$. No error was found in the two statements.
+  The Lean theorem \texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} is the rule for the conditional law, with the previous layer fixed, and it is proved. The statement for the marginal law follows by integration over the previous layer and is not formalized.
 \end{remark}
 
 \begin{proof}
-This is the general fact that a pushforward measure's expectation of a function of finitely many
-coordinates depends only on the pushforward under projection to those coordinates: use
-\texttt{MeasureTheory.integral\_map} composed with the coordinate-projection measurability already
-proved for \texttt{batchPreactivation}, plus the observation that
-\texttt{layerCovariance}$(p,s)$ restricted to $B\times B$ literally equals
-\texttt{layerCovariance} applied to $s$ restricted to $B$, since its defining sum is over $\iota$
-(the input coordinates), not over $A$ (the sample coordinates); the analogous statement for the
-neuron restriction $I$ is that \texttt{multivariateGaussian} laws on a finite product
-(Theorem~\ref{thm:renorm:gaussianLayerLaw}) restrict to their sub-product via
-\texttt{MeasureTheory.Measure.pi} projection lemmas. The exact Mathlib names for the
-finite-product projection step must be verified in a scratch file (Rule~1/Rule~8) before
-implementation; they are not yet checked in this library.
+Fix the previous layer.  The neurons of layer $\ell$ are then independent, and each of them is a centered
+Gaussian vector indexed by the samples in $A$, whose covariance is the stochastic metric
+(Theorem~\ref{thm:renorm:gaussianLayerLaw}).  The marginal of a product measure on the factors in $I$ is the
+product of these factors.  The coordinates in $B$ of a centered Gaussian vector are a centered Gaussian
+vector, whose covariance is the submatrix for $B\times B$.  This submatrix is the stochastic metric of the
+data set restricted to $B$, because the sum that defines the metric is over the neurons of the previous
+layer and not over the samples.  The rule for the marginal law follows by integration over the previous
+layer.
 \end{proof}
 
 \begin{corollary}[Vertex and kernel recursions need only finitely many samples]
 \label{cor:ngp:finiteSampleRecursion}
 \uses{thm:ngp:marginalizationRule, thm:ngp:depthRecursion, def:ngp:fourPointVertex}
+\lean{RGFlow.fourPointVertex_eq_of_mem}
 \litsource{Roberts--Yaida, Section~4.4, ``Marginalization over samples''}
 The right-hand sides of Theorem~\ref{thm:ngp:depthRecursion}, evaluated at a fixed finite tuple of
 samples $\alpha_1,\ldots,\alpha_4$, depend on $G^{(\ell)}$ and $V^{(\ell)}$ only through their
 restriction to $\{\alpha_1,\ldots,\alpha_4\}\times\{\alpha_1,\ldots,\alpha_4\}$ (and, for the
 inverse-metric contraction of \texttt{eq:vertex-UUUU-dddd}, only through that restricted
 submatrix's inverse). This is an immediate corollary of
-Theorem~\ref{thm:ngp:marginalizationRule}, not a new proof.
+Theorem~\ref{thm:ngp:marginalizationRule}, not a new proof.  The Lean theorem is the statement for the
+vertex: for a measurable activation, the vertex at four samples of a finite set $B$ is computed from the
+law of the previous layer restricted to $B$.  The measurability is used in the proof, and we do not know
+whether it is needed.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 The subsubsection ``Marginalization over samples,'' book lines 3023--3036.
@@ -5017,7 +5157,7 @@ The subsubsection ``Marginalization over samples,'' book lines 3023--3036.
 The neuron-marginalization content of book lines 3039--3121 (the naive $O(n)$ vs.\ $O(1)$
 scale-counting resolution and the $m_\ell$-vs-$n_\ell$ running coupling) is, per
 Remark~5 of \S\ref{sec:ngp:corrections}, an application of
-Theorem~\ref{thm:ngp:marginalizationRule} and Theorem~\ref{thm:ngp:fourPointVertexMatch} at two
+Theorem~\ref{thm:ngp:marginalizationRule} and of the matching of couplings at two
 different neuron-index Fintypes; it needs no further Lean declaration beyond the two already
 listed, and is recorded here only as a worked example to include in module documentation.
 
@@ -5038,44 +5178,62 @@ $K^{(\ell+1)}_{\alpha_1\alpha_2}:=C_b+C_W\langle\sigma_{\alpha_1}\sigma_{\alpha_
 \texttt{eq:definition-of-kernel-first} and \texttt{eq:K-recursion}.
 \end{definition}
 
+\begin{remark}[The factor in the kernel]\label{rem:ngp:kernel-factor}
+  An earlier version of the Lean definition \texttt{RGFlow.kernel} had the factor $C_W/|A|$ with the number $|A|$ of samples. This was our error; the factor in Roberts--Yaida, (4.114), is $C_W$. The mean metric contains the factor $C_W/n_\ell$ and a sum over the $n_\ell$ neurons, which all have the same law, so the width cancels and no number of samples occurs. For two samples, $C_b=0$, $C_W=1$ and $\sigma=\mathrm{id}$ the correct recursion is $K^{(\ell+1)}=K^{(\ell)}$, whereas the earlier definition gave $\frac12K^{(\ell)}$.
+\end{remark}
+
 \begin{theorem}[NLO metric recursion]
 \label{thm:ngp:nloMetricRecursion}
-\uses{def:ngp:kernel, thm:ngp:fourPointVertexMatch, thm:ngp:depthRecursion}
-\lean{RGFlow.nloMetric_succ_eq}
-\litsource{Roberts--Yaida, (4.104)--(4.115), the recursion (4.115); see Remark~\ref{rem:ngp:nlo-lean}}
-Writing $G^{(\ell)}=K^{(\ell)}+\tfrac1{n_{\ell-1}}\Sigma^{(\ell)}+O(1/n_{\ell-1}^2)$, the NLO metric
-$\Sigma^{(\ell)}$ satisfies the recursion displayed at \texttt{eq:NLO-metric-recursion}, expressing
-$\Sigma^{(\ell+1)}/n_\ell$ as an explicit bilinear expression in $\Sigma^{(\ell)}$, $V^{(\ell)}$,
-and Gaussian brackets $\langle\cdot\rangle_{K^{(\ell)}}$.
+\uses{def:ngp:kernel, def:ngp:fourPointVertex, thm:ngp:generalEvenMoment}
+\lean{RGFlow.tendsto_nloMetric_succ}
+\litsource{Roberts--Yaida, (4.115), with another normalization, see the end of the statement; the source does not state the moment hypotheses}
+Consider a family of networks in which $n_{\ell-1}$ tends to infinity.  Suppose that $\sigma$ is measurable and
+grows at most polynomially, that all moments of the stochastic metric $\widehat G$ of layer $\ell$ are finite,
+that $K=K^{(\ell)}$ is positive definite, that layer $\ell$ satisfies
+\[
+  n_{\ell-1}\bigl(G^{(\ell)}-K^{(\ell)}\bigr)\to\Sigma,\qquad V^{(\ell)}\to V,
+\]
+and that $\mathbb E|\widehat G_{\alpha\beta}-G^{(\ell)}_{\alpha\beta}|^q=o(1/n_{\ell-1})$ for all integers
+$q\ge3$.  Let $u=K^{-1}z$, and let $\langle\cdot\rangle$ be the expectation under $N(0,K)$.  Then
+\begin{align*}
+  &n_{\ell-1}\bigl(G^{(\ell+1)}_{\alpha_1\alpha_2}-K^{(\ell+1)}_{\alpha_1\alpha_2}\bigr)\\
+  &\quad\to C_W\Bigl[\tfrac12\sum_{\beta_1,\beta_2}\Sigma_{\beta_1\beta_2}
+    \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(u_{\beta_1}u_{\beta_2}-K^{-1}_{\beta_1\beta_2})\rangle\\
+  &\qquad+\tfrac18\sum_{\beta_1,\dots,\beta_4}V_{(\beta_1\beta_2)(\beta_3\beta_4)}
+    \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(u_{\beta_1}u_{\beta_2}-K^{-1}_{\beta_1\beta_2})
+      (u_{\beta_3}u_{\beta_4}-K^{-1}_{\beta_3\beta_4})\rangle\\
+  &\qquad+\tfrac14\sum_{\beta_1,\dots,\beta_4}V_{(\beta_1\beta_3)(\beta_2\beta_4)}K^{-1}_{\beta_3\beta_4}
+    \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(-2u_{\beta_1}u_{\beta_2}+K^{-1}_{\beta_1\beta_2})\rangle\Bigr].
+\end{align*}
+The limit $\Sigma$ is a hypothesis on the layer below, not a conclusion.  The source writes
+$G^{(\ell+1)}=K^{(\ell+1)}+\frac1{n_\ell}\Sigma^{(\ell+1)}+\dots$ with the width $n_\ell$ of the middle layer, so its
+$\Sigma^{(\ell+1)}$ is the limit above times $n_\ell/n_{\ell-1}$.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 \texttt{eq:self-energy-decomposition} through \texttt{eq:NLO-metric-recursion}, book
 lines~3130--3211.
 \end{theorem}
 
-\begin{remark}[The Lean statement of the NLO recursion is false]\label{rem:ngp:nlo-lean}
-  In the Lean theorem \texttt{RGFlow.nloMetric\_succ\_eq} the matrices $\Sigma^{(\ell)}$ and the vertices $V^{(\ell)}$ are arbitrary, and the recursion is asserted for all of them. Take $V=0$, $\Sigma^{(\ell)}=0$ and $\Sigma^{(\ell+1)}_{\alpha\beta}=1$ for all samples. The right side is $0$ and the left side is $1$.
-  The corrected statement defines $\Sigma^{(\ell)}$ as the coefficient of $1/n_{\ell-1}$ in $G^{(\ell)}$ and has an error term for large width. Two further points in the formula must be changed to agree with Roberts--Yaida, (4.115): the brackets there contain $\sigma_{\alpha_1}\sigma_{\alpha_2}$, and not $z_{\alpha_1}z_{\alpha_2}$ as in Lean, and the prefactor of $\Sigma^{(\ell+1)}$ is $C_W\,n_\ell/n_{\ell-1}$ and not $C_W/(|A|\,n_{\ell-1})$, where $|A|$ is the number of samples. The Lean proof is \texttt{sorry}.
+\begin{remark}[The recursion is false for arbitrary matrices]\label{rem:ngp:nlo-lean}
+  In an earlier version of the Lean statement the matrices $\Sigma^{(\ell)}$ and the vertices $V^{(\ell)}$ were arbitrary, and the recursion was asserted for all of them. This was our error. The counterexample is the Lean theorem \texttt{RGFlow.exists\_nloMetric\_succ\_ne}: take $V=0$, $\Sigma^{(\ell)}=0$ and $\Sigma^{(\ell+1)}_{\alpha\beta}=1$ for all samples. The right side is $0$ and the left side is $1$.
+  The earlier formula also had $z_{\alpha_1}z_{\alpha_2}$ in place of $\sigma_{\alpha_1}\sigma_{\alpha_2}$ in the brackets, and the prefactor $C_W/(|A|\,n_{\ell-1})$, where $|A|$ is the number of samples.
 \end{remark}
 
-\begin{proof}[Proof status]
-\textbf{This theorem is deferred and will initially be recorded as \texttt{sorry} with the
-informal proof below cited in its docstring, per the project convention for reusable API whose
-full proof is out of scope for the present phase.} Informally: substitute the
-$1/n_{\ell-1}$-expansions~\texttt{eq:self-energy-decomposition}/\texttt{eq:vertex-decomposition}
-into the exact two-point matching identity
-\texttt{eq:second-moment-from-action-reprinted} (an instance of
-Theorem~\ref{thm:renorm:quarticTwoPoint} at one further order), invert to isolate
-$g^{(\ell)}-K^{(\ell)}$ (\texttt{eq:inverse-difference}), substitute the quartic-coupling
-correction into the leading two-activation Gaussian bracket via a first-order tilted-measure
-expansion (\texttt{eq:subleading-sigma-sigma}, an instance of
-\texttt{Renormalization.Perturbation.hasDerivWithinAt\_integral\_deform\_zero}), and collect terms
-order by order in $1/n_{\ell-1}$. Source: \cite{Yaida2019} as cited by the book at this chapter's
-introduction, and book lines 3147--3211 for the full manual computation. This is by a wide margin
-the most algebraically intricate derivation in the chapter, touches no new mathematical concept
-beyond what Theorem~\ref{thm:ngp:fourPointVertexMatch} already introduces, and is therefore
-Phase~NGP6 (\S\ref{sec:ngp:phases}): lowest priority, attempted only after Phases NGP0--NGP5 are
-complete and compiling.
+\begin{proof}
+This informal proof is \emph{not formalized}; the proof of the Lean theorem is \texttt{sorry}.  The missing
+ingredient is the one of Theorem~\ref{thm:ngp:depthRecursion}: the second-order expansion of
+$\langle f\rangle_G$ in $G$, uniform near a positive definite matrix $K$, for $f$ of polynomial growth.
+
+We have $G^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_W\,\mathbb Ef(\widehat G)$ with
+$f(S)=\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle_S$, and $K^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_Wf(K)$.  Expand $f$
+at $K$ to second order.  With $\delta=\widehat G-K$ we have $n_{\ell-1}\mathbb E\delta\to\Sigma$ and
+$n_{\ell-1}\mathbb E[\delta_{\beta_1\beta_2}\delta_{\beta_3\beta_4}]\to V_{(\beta_1\beta_2)(\beta_3\beta_4)}$, because
+products of two entries of $\mathbb E\delta$ are $O(1/n_{\ell-1}^2)$.  Hence the limit is the first derivative of $f$ in the
+direction $\Sigma$ plus half of the second derivative contracted with $V$.  The density $p_S$ of $N(0,S)$ satisfies
+$\partial p_S[\delta]=\frac12\sum\delta_{\beta_1\beta_2}(u_{\beta_1}u_{\beta_2}-S^{-1}_{\beta_1\beta_2})\,p_S$ with
+$u=S^{-1}z$.  This gives the term with $\Sigma$, and after a second derivative the first term with $V$; the
+derivative of the factor $u_{\beta_1}u_{\beta_2}-S^{-1}_{\beta_1\beta_2}$ gives the second term with $V$.  The remainder is
+bounded by moments of order at least three, which are $o(1/n_{\ell-1})$.
 \end{proof}
 
 \section{RG flow: vocabulary}
@@ -5128,7 +5286,8 @@ chapter's own scope.
 \label{sec:ngp:refactors}
 
 \begin{enumerate}
-  \item \textbf{Kernel-conditional integration lemma.} Theorem~\ref{thm:ngp:generalEvenMoment}'s
+  \item \textbf{Kernel-conditional integration lemma.} \emph{Done} for the Wick formula, in
+    \texttt{RGFlow/Metric.lean} (\texttt{RGFlow.integrable\_prod\_bind\_multivariateGaussian}). Theorem~\ref{thm:ngp:generalEvenMoment}'s
     proof needs one genuinely new, reusable pattern: ``apply a theorem about a Gaussian law with a
     fixed covariance matrix to a covariance matrix that is itself a random variable, then integrate
     out the randomness.'' This is not specific to neural networks. Propose adding
@@ -5167,7 +5326,8 @@ chapter's own scope.
     on it is not zero, since a random linear map of a Gaussian vector is a mixture of Gaussians: for one
     sample of energy $1$ and $C_W=1$ we have $V^{(2)}=2$, see Remark~\ref{rem:ngp:vertex-recursion}. An
     earlier version of this item claimed $V^{(\ell)}\equiv0$. The exact recursion is therefore a test for
-    the corrected recursion with both terms, and it excludes the one of Theorem~\ref{thm:ngp:depthRecursion}.
+    the recursion of Theorem~\ref{thm:ngp:depthRecursion} with both terms, and it excludes the recursion with
+    one term.
     Its proof should not be replaced by a corollary of a theorem that is not proved.
 \end{enumerate}
 
@@ -5190,16 +5350,12 @@ Implement \texttt{RGFlow/Metric.lean}: Definition~\ref{def:ngp:stochasticMetric}
 Lemma~\ref{lem:ngp:fluctuationMeanZero}, and the conditional-law half of
 Theorem~\ref{thm:ngp:generalEvenMoment}. Acceptance: \texttt{lake env lean} succeeds on the file;
 the conditional law statement type-checks against \texttt{multivariateGaussian} with no
-\texttt{sorry} in its statement (the even-moment formula's proof may still be \texttt{sorry} at
-this phase, since it depends on the not-yet-extracted kernel-conditional integration lemma of
-\S\ref{sec:ngp:refactors}).
+\texttt{sorry} in its statement.  Status: complete; the even-moment formula is proved for one neuron.
 
 \subsection*{Phase NGP2: the four-point vertex and the action match}
 Implement \texttt{RGFlow/FourPointVertex.lean}: Definition~\ref{def:ngp:fourPointVertex} and
-Theorem~\ref{thm:ngp:fourPointVertexMatch}, including the nonnegativity lemma flagged in its proof
-sketch. Acceptance: the \texttt{EvenAction} instance's precision and coupling literally unify
-(up to \texttt{rfl} or a one-line \texttt{simp}) with $G^{(\ell+1)}$ and $V^{(\ell+1)}/n_\ell$ as
-displayed; no proof enumerates Wick pairings by hand (Rule~19).
+Theorem~\ref{thm:ngp:fourPointVertexMatch}.  Status: complete for one output neuron.  The planned match with an
+action was abandoned, see Remark~\ref{rem:ngp:match}.
 
 \subsection*{Phase NGP3: depth induction}
 Implement \texttt{RGFlow/DepthInduction.lean}: Definition~\ref{def:ngp:orderOneLayer},
@@ -5284,8 +5440,7 @@ generic worry:
     \texttt{EvenAction} abstraction:} a plan that gave the second layer its own bespoke
     ``second-layer action'' structure, separate from the general-layer one used for
     \S\ref{sec:ngp:induction}, would duplicate proof obligations at every depth instead of proving
-    Theorem~\ref{thm:ngp:fourPointVertexMatch} once and reusing it inside
-    Theorem~\ref{thm:ngp:depthRecursion}'s induction step. This is exactly the API-extraction
+    Theorem~\ref{thm:ngp:fourPointVertexMatch} once for every layer. This is exactly the API-extraction
     discipline of Rule~19 applied across, not just within, a single theorem.
   \item \textbf{Section~1.4 (Measure Theory Typeclasses) and the positive-definiteness remark:}
     treating \texttt{layerCovariance}'s positive-\emph{semi}definiteness

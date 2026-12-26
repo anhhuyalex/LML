@@ -58,19 +58,15 @@ theorem ofIntWithPrec_mem (n : ℤ) (e : ℕ) :
 
 /-- An upper bound for the elements of an interval, from its upper endpoint. -/
 theorem le_toReal_of_mem {x : ℝ} {I : Interval Dyadic} {d : Dyadic} (hx : x ∈ I)
-    (h : I.ub ≤ (d : WithTop Dyadic)) : x ≤ d.toReal := by
-  rcases I with ⟨l, _ | u⟩
-  · exact absurd (top_le_iff.1 h) (WithTop.coe_ne_top)
-  · exact (((Interval.mem_map_iff _).1 (mem_iff_mem_map.1 hx)).2 u rfl).trans
-      (Dyadic.toReal_le_toReal.2 (WithTop.coe_le_coe.1 h))
+    (h : I.ub ≤ (d : WithTop Dyadic)) : x ≤ d.toReal :=
+  WithTop.coe_le_coe.1 ((mem_iff_mem_map.1 hx).2.trans
+    ((WithTop.map_le_map_iff _ Dyadic.toReal_le_toReal).2 h))
 
 /-- A lower bound for the elements of an interval, from its lower endpoint. -/
 theorem toReal_le_of_mem {x : ℝ} {I : Interval Dyadic} {d : Dyadic} (hx : x ∈ I)
-    (h : (d : WithBot Dyadic) ≤ I.lb) : d.toReal ≤ x := by
-  rcases I with ⟨_ | l, u⟩
-  · exact absurd (le_bot_iff.1 h) (WithBot.coe_ne_bot)
-  · exact (Dyadic.toReal_le_toReal.2 (WithBot.coe_le_coe.1 h)).trans
-      (((Interval.mem_map_iff _).1 (mem_iff_mem_map.1 hx)).1 l rfl)
+    (h : (d : WithBot Dyadic) ≤ I.lb) : d.toReal ≤ x :=
+  WithBot.coe_le_coe.1 (((WithBot.map_le_map_iff _ Dyadic.toReal_le_toReal).2 h).trans
+    (mem_iff_mem_map.1 hx).1)
 
 /-- An enclosure of an interval that contains `x` contains `x`. It replaces a computed interval by
 one with explicit endpoints. -/
@@ -118,7 +114,8 @@ theorem gaussianPDF_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C) (a
       (√(2 * π))⁻¹ * rexp ((mkRat (-a ^ 2) (2 * b ^ 2) : ℚ) : ℝ) := by
     rw [gaussianPDFReal_def, Rat.mkRat_eq_div]
     push_cast
-    rw [mul_one, mul_one, sub_zero, div_pow, neg_div, neg_div, div_div, mul_comm (_ ^ 2) (2 : ℝ)]
+    simp only [mul_one, sub_zero, div_pow, neg_div, div_div]
+    rw [mul_comm (_ ^ 2) (2 : ℝ)]
   rw [e, gaussianPDF_def]
   exact roundOut_mem (mul_mem hC (exp_mem (ratCast_mem _ prec) prec)) prec
 
@@ -175,7 +172,7 @@ theorem gaussianCDF_mem {P : Interval Dyadic} {a : ℤ} {b : ℕ}
   refine roundOut_mem (add_mem (ofIntWithPrec_mem 1 1) (mul_mem hP (ratBall_mem ?_ prec))) prec
   rw [div_sub' hφ.ne', abs_div, abs_of_pos hφ, div_le_iff₀ hφ]
   push_cast
-  rw [abs_div, abs_mul, abs_div (a : ℝ), Nat.abs_cast, Nat.abs_cast] at key
+  simp only [abs_div, abs_mul, Nat.abs_cast] at key
   rw [abs_mul]
   convert key using 1
   · congr 1

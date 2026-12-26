@@ -180,8 +180,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
 /-- The norm of the projection to the line of a unit vector. -/
 theorem norm_sq_starProjection_unit_singleton (he : ‖e‖ = 1) (z : E) :
     ‖(ℝ ∙ e).starProjection z‖ ^ 2 = ⟪e, z⟫_ℝ ^ 2 := by
-  rw [Submodule.starProjection_unit_singleton ℝ he, norm_smul, he, mul_one, Real.norm_eq_abs,
-    sq_abs]
+  simp only [Submodule.starProjection_unit_singleton ℝ he, norm_smul, he, mul_one,
+    Real.norm_eq_abs, sq_abs]
 
 /-- The square of the component along a unit vector is at most the square of the norm. -/
 theorem sq_inner_le_norm_sq_of_norm_eq_one (he : ‖e‖ = 1) (z : E) : ⟪e, z⟫_ℝ ^ 2 ≤ ‖z‖ ^ 2 := by

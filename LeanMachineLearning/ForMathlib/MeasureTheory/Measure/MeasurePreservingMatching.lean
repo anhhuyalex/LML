@@ -133,8 +133,7 @@ theorem exists_coupling_measure_ne_lt {P Q : Measure F} [IsProbabilityMeasure P]
     (by rw [sum_measure_singleton, sum_measure_singleton]; simp) (D := 1) fun x y => by
       rw [hd]
       split_ifs <;> simp
-  rw [← Measure.sum_fintype, ← Measure.sum_fintype, Measure.sum_smul_dirac, Measure.sum_smul_dirac,
-    one_mul] at h1
+  simp only [← Measure.sum_fintype, Measure.sum_smul_dirac, one_mul] at h1
   obtain ⟨γ, ⟨hγ₁, hγ₂⟩, h2⟩ := transportCost_lt_iff.1 (h1.trans_lt h)
   refine ⟨γ, hγ₁, hγ₂, lt_of_le_of_lt ?_ h2⟩
   rw [← lintegral_indicator_one (Set.toFinite _).measurableSet]

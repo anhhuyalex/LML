@@ -159,8 +159,8 @@ theorem lintegral_transportCost_empirical_colRatio_le_of_embedding [Nonempty κ'
         calc _ ≤ 2 * E + _ + _ := by gcongr
           _ = _ := by ring
     _ = _ := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_const_mul' _ _ (by norm_num)]
+        rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ (by norm_num)]
+        simp only [lintegral_const, measure_univ, mul_one]
         ring
 
 end Empirical

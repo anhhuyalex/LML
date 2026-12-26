@@ -159,7 +159,7 @@ theorem exp_parisiRecursion_sub_le_of_integrable (hf : Measurable f) (hg : Measu
     simp only [parisiRecursion_zero, Finset.range_zero, Finset.sum_empty, Real.sqrt_zero, zero_mul,
       add_zero, integral_const, probReal_univ, one_smul]
     have h1 : Real.exp (f x - g x) = 1 + Real.exp (-g x) * (Real.exp (f x) - Real.exp (g x)) := by
-      rw [mul_sub, ← Real.exp_add, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
+      simp only [mul_sub, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
       ring_nf
     rw [h1]
     have h2 := sub_nonneg.2 (Real.exp_le_exp.2 (hgf x))

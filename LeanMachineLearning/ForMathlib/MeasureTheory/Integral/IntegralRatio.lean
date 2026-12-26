@@ -17,10 +17,8 @@ Elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, state
 
 * `MeasureTheory.norm_inv_integral_smul_integral_le`: if `‖u‖ ≤ Q v` with `u` valued in any real
   normed space, `v` real, and `Q ≥ 0`, then `‖(∫ v)⁻¹ • ∫ u‖ ≤ Q` (no integrability needed).
-  `MeasureTheory.abs_integral_div_integral_le` is its real form `|∫ u / ∫ v| ≤ Q`.
 * `MeasureTheory.norm_inv_integral_smul_integral_smul_le`: the average of `f` with a weight `w ≥ 0`
-  is bounded by any bound of `‖f‖`;
-  `MeasureTheory.abs_integral_mul_div_integral_le` is its real form.
+  is bounded by any bound of `‖f‖`.
 * `MeasureTheory.norm_inv_integral_smul_integral_sub_le`: the distance of two ratios of integrals
   is at most the two ratios of the differences of the numerators and of the denominators.
 * `MeasureTheory.integral_norm_smul_integral_smul_sum_le`: the mean norm of a scalar multiple of an
@@ -52,13 +50,6 @@ theorem norm_inv_integral_smul_integral_le {u : α → E} {v : α → ℝ} {Q : 
   · rw [inv_mul_le_iff₀ h0, mul_comm]
     exact h.trans (mul_le_mul_of_nonneg_left (le_abs_self _) hQ)
 
-/-- The real form of `norm_inv_integral_smul_integral_le`: if `|u| ≤ Q v` almost everywhere and
-`Q ≥ 0`, then `|∫ u / ∫ v| ≤ Q`. -/
-theorem abs_integral_div_integral_le {u v : α → ℝ} {Q : ℝ} (hQ : 0 ≤ Q)
-    (huv : ∀ᵐ x ∂μ, |u x| ≤ Q * v x) : |(∫ x, u x ∂μ) / ∫ x, v x ∂μ| ≤ Q := by
-  have h := norm_inv_integral_smul_integral_le (μ := μ) (u := u) hQ huv
-  rwa [smul_eq_mul, Real.norm_eq_abs, inv_mul_eq_div] at h
-
 /-- **A weighted average is bounded by any bound of the function.** For a weight `w ≥ 0` and a
 function `f` with `‖f‖ ≤ C`, valued in a real normed space, `‖(∫ w)⁻¹ • ∫ w • f‖ ≤ C`. If `w` is not
 integrable, the average is `0`. -/
@@ -69,13 +60,6 @@ theorem norm_inv_integral_smul_integral_smul_le {w : α → ℝ} (hw : 0 ≤ᵐ[
   filter_upwards [hw, hf] with x h1 h2
   rw [norm_smul, Real.norm_of_nonneg h1, mul_comm]
   exact mul_le_mul_of_nonneg_right h2 h1
-
-/-- The real form of `norm_inv_integral_smul_integral_smul_le`, as a quotient: if `w ≥ 0` and
-`|f| ≤ C`, then `|∫ f w / ∫ w| ≤ C`. -/
-theorem abs_integral_mul_div_integral_le {w f : α → ℝ} (hw : 0 ≤ᵐ[μ] w) {C : ℝ} (hC : 0 ≤ C)
-    (hf : ∀ᵐ x ∂μ, |f x| ≤ C) : |(∫ x, f x * w x ∂μ) / ∫ x, w x ∂μ| ≤ C := by
-  simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm (w _), inv_mul_eq_div] using
-    norm_inv_integral_smul_integral_smul_le (f := f) hw hC hf
 
 /-- **Comparison of two ratios of integrals.** For integrable `f, g ≥ 0`, `‖g'‖ ≤ g` and `g ≤ Q f`,
 the ratios `∫ f' / ∫ f` and `∫ g' / ∫ g` are at distance at most

@@ -240,8 +240,8 @@ theorem integral_integral_overlap_parameters_le [Finite κ] (k₀ : κ) {ζ : ι
       |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
         ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P| ≤ 1 := by
   have := Fintype.ofFinite κ
-  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le (G fun p => ζ p ω) s
-    fun k σ => hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k
+  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le_of_memLp (G fun p => ζ p ω) s
+    (fun k σ => hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k) fun _ _ => .of_discrete
   refine ⟨integral_nonneg fun ω => (hb ω).1, integral_mono
     (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ x, ∑ k ∈ s,
       hopfieldMagnetization (fun l k => a (l, k)) x.1 k *

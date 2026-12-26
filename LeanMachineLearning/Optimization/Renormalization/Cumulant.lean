@@ -171,7 +171,7 @@ private lemma singleton_parts_eq {α : Type*} [DecidableEq α] {x : α}
 
 /-- The sum over partitions of a singleton evaluates to the value at `⊤`.
 Informal proof: There is only one partition of a singleton, which is `⊤`. -/
-lemma sum_Finpartition_singleton {α : Type*} [DecidableEq α] (x : α)
+lemma sum_finpartition_singleton {α : Type*} [DecidableEq α] (x : α)
     {R : Type*} [AddCommMonoid R]
     (f : Finpartition ({x} : Finset α) → R) :
     ∑ P, f P = f ⊤ := by
@@ -199,7 +199,7 @@ theorem jointCumulant_one [Fintype ι] [Unique ι] [DecidableEq ι] (X : ι → 
     jointCumulant μ X = ∫ ω, X default ω ∂μ := by
   dsimp [jointCumulant, blockCumulant, Finpartition.cumulantTransform]
   rw [Finset.univ_unique]
-  rw [sum_Finpartition_singleton default]
+  rw [sum_finpartition_singleton default]
   rw [cumulantCoefficient_top (Finset.singleton_nonempty default)]
   rw [Finpartition.blockProduct_top (Finset.singleton_nonempty default)]
   dsimp [blockMoment]
@@ -210,7 +210,7 @@ theorem jointCumulant_one [Fintype ι] [Unique ι] [DecidableEq ι] (X : ι → 
 
 Informal proof: There are exactly two partitions of a two-element set: the discrete partition `⊥`
 and the indiscrete partition `⊤`. -/
-lemma sum_Finpartition_pair {α : Type*} [DecidableEq α] (x y : α) (hxy : x ≠ y)
+lemma sum_finpartition_pair {α : Type*} [DecidableEq α] (x y : α) (hxy : x ≠ y)
     {R : Type*} [AddCommMonoid R]
     (f : Finpartition ({x, y} : Finset α) → R) :
     ∑ P, f P = f ⊤ + f ⊥ := by
@@ -257,7 +257,7 @@ theorem jointCumulant_two (X : Fin 2 → Ω → ℝ) :
   dsimp [jointCumulant, blockCumulant, Finpartition.cumulantTransform]
   have h_univ : (Finset.univ : Finset (Fin 2)) = {0, 1} := rfl
   rw [h_univ]
-  rw [sum_Finpartition_pair 0 1 (by decide)]
+  rw [sum_finpartition_pair 0 1 (by decide)]
   have h_ne : ({0, 1} : Finset (Fin 2)).Nonempty := by simp
   rw [cumulantCoefficient_top h_ne, Finpartition.blockProduct_top h_ne]
   rw [cumulantCoefficient_bot_pair 0 1 (by decide)]
@@ -276,7 +276,7 @@ theorem jointCumulant_two_eq_covariance [IsProbabilityMeasure μ] (X : Fin 2 →
   rfl
 
 /-- If a block weight vanishes on singletons, its cumulant transform on a pair is its value. -/
-private lemma cumulantTransform_pair_of_singleton_vanish {R : Type*} [CommRing R]
+lemma cumulantTransform_pair_of_singleton_vanish {R : Type*} [CommRing R]
     [DecidableEq ι] {f : Finset ι → R} (hsingle : ∀ i, f {i} = 0) (a b : ι) :
     Finpartition.cumulantTransform f {a, b} = f {a, b} := by
   rw [← Finpartition.cumulantTransform_add_sum_powerset f {a, b} a (by simp),
@@ -460,7 +460,7 @@ lemma blockMoment_eq_integral_mul_prod_erase [DecidableEq ι]
   ext ω
   exact (Finset.mul_prod_erase s (fun j => X j ω) hi).symm
 
-lemma blockMoment_update_not_mem [DecidableEq ι]
+lemma blockMoment_update_notMem [DecidableEq ι]
     (X : ι → Ω → ℝ) (i : ι) (Y : Ω → ℝ)
     (s : Finset ι) (hi : i ∉ s) :
     blockMoment μ (Function.update X i Y) s = blockMoment μ X s := by
@@ -491,7 +491,7 @@ lemma blockMoment_add_update [DecidableEq ι]
     rw [blockMoment, blockMoment, blockMoment, ← integral_add (hX s) (hY s)]
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)
     simp only [hupd, Pi.add_apply, add_mul, ← Finset.mul_prod_erase s (fun j => X j ω) hi]
-  · exact blockMoment_update_not_mem X i _ s hi
+  · exact blockMoment_update_notMem X i _ s hi
 
 /-- Joint cumulants are additive in one argument when all needed moments are integrable.
 
@@ -509,7 +509,7 @@ theorem jointCumulant_add [Fintype ι] [DecidableEq ι]
   · intro s
     exact blockMoment_add_update X i Y hX hY s
   · intro s hs
-    exact blockMoment_update_not_mem X i Y s hs
+    exact blockMoment_update_notMem X i Y s hs
 
 lemma blockProduct_smul [Fintype ι] [DecidableEq ι] {R : Type*} [CommMonoid R]
     (P : Finpartition (Finset.univ : Finset ι)) (f : Finset ι → R) (c : R) (i : ι) :
@@ -584,7 +584,7 @@ lemma blockMoment_smul_update [DecidableEq ι]
             ext ω
             simp [smul_eq_mul, mul_assoc]
   · rw [ite_eq_right hi]
-    exact blockMoment_update_not_mem X i (c • X i) s hi
+    exact blockMoment_update_notMem X i (c • X i) s hi
 
 /-- Joint cumulants are homogeneous in one argument.
 
@@ -1003,13 +1003,6 @@ lemma blockMoment_const_eq_integral_pow
   ext ω
   rw [Finset.prod_const]
 
-/-- The $k$-th derivative of the MGF at zero is the $k$-th moment.
-Informal proof: Differentiate under the integral sign $k$ times and evaluate at $t=0$. -/
-lemma iteratedDeriv_mgf_zero_eq_moment (X : Ω → ℝ) (k : ℕ)
-    (hmgf : 0 ∈ interior (integrableExpSet X μ)) :
-    iteratedDeriv k (mgf X μ) 0 = ∫ ω, X ω ^ k ∂μ := by
-  simpa using ProbabilityTheory.iteratedDeriv_mgf_zero hmgf k
-
 /-- The `(k + 1)`-st derivative of `Real.log` at `1` equals `(-1)^k * k!`.
 
 This is the classical `deriv^[k] (1/x)` computation: `deriv log = Inv.inv`, and
@@ -1342,7 +1335,7 @@ theorem cumulant_eq_jointCumulant [IsProbabilityMeasure μ] (X : Ω → ℝ) (n 
       rw [h_empty] at hmem
       simp at hmem
     simp [Finpartition.cumulantTransform, Finpartition.blockProduct, h_univ_ne,
-      blockMoment_const_eq_integral_pow, iteratedDeriv_mgf_zero_eq_moment, hmgf]
+      blockMoment_const_eq_integral_pow, iteratedDeriv_mgf_zero hmgf]
 
 end Renormalization
 

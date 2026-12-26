@@ -105,8 +105,8 @@ theorem exists_sk_smart_path_fields {N : ℕ} (hN : 0 < N) (β q : ℝ) (hq : 0 
   · rw [integral_fun_fst (fun g => F g σ), hF0, smul_zero]
   · rw [integral_fun_snd (fun z => G z σ), hG0, smul_zero]
   · rw [integral_prod_mul (fun g => F g σ) (fun z => G z τ), hF0, zero_mul]
-  · rw [integral_fun_fst (fun g => F g σ * F g τ), integral_fun_snd (fun z => G z σ * G z τ),
-      probReal_univ, probReal_univ, one_smul, one_smul]
+  · rw [integral_fun_fst (fun g => F g σ * F g τ), integral_fun_snd (fun z => G z σ * G z τ)]
+    simp only [probReal_univ, one_smul]
     have h := sk_smart_path_half_covariance_difference_eq hN β q hq σ τ
     simp only [← hF, ← hG] at h
     have hN0 : (N : ℝ) ≠ 0 := by positivity

@@ -92,9 +92,10 @@ theorem norm_sub_le_of_norm_deriv_le_bracket {E : Type*} [NormedAddCommGroup E]
     (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
     (h1 : ∀ s ∈ Set.Icc a₀ (π / 2), X₁ s ≤ exp (4 * p) * a)
     (h2 : ∀ s ∈ Set.Icc a₀ (π / 2), X₂ s ≤ exp (8 * p) * r)
-    (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp1 : p ≤ 1)
     (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
     ‖ψ (π / 2) - ψ a₀‖ ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) := by
+  have hp0 : 0 ≤ p := by linarith
   have hbd : ∀ s ∈ Set.Icc a₀ (π / 2), ‖deriv ψ s‖ ≤
       24 * exp 6 * p * (√a * √r + c * (2 * p)) := by
     intro s hs

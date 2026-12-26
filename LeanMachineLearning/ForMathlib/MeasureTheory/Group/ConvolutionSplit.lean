@@ -112,11 +112,14 @@ theorem integral_mul_log_add_integral_mul_log_le (μ : Measure α) (ν : Measure
     rw [Real.log_div (mul_pos hU0 hV0).ne' hc0.ne', Real.log_mul hU0.ne' hV0.ne'] at h
     dsimp only
     linarith
-  rw [integral_sub hFi (h4.div_const c), integral_div, integral_prod_mul U V, hcU, hcV, ← hc,
-    mul_self_div_self, sub_self, integral_add h5 (hFi.mul_const _),
-    integral_sub h6 h3, integral_sub h1 h2, integral_mul_const, ← hc,
-    integral_prod _ h2, integral_prod_symm _ h3] at key
-  simp only [integral_mul_const] at key
+  have h7 : ∫ p, U p.1 * V p.2 / c ∂μ.prod ν = c := by
+    rw [integral_div, integral_prod_mul U V, hcU, hcV, mul_self_div_self]
+  have h8 : ∫ p, F p * Real.log (U p.1) ∂μ.prod ν =
+      ∫ x, ∫ y, F (x, y) * Real.log (U x) ∂ν ∂μ := integral_prod _ h2
+  have h9 : ∫ p, F p * Real.log (V p.2) ∂μ.prod ν =
+      ∫ y, ∫ x, F (x, y) * Real.log (V y) ∂μ ∂ν := integral_prod_symm _ h3
+  simp only [integral_sub hFi (h4.div_const c), h7, integral_add h5 (hFi.mul_const _),
+    integral_sub h6 h3, integral_sub h1 h2, h8, h9, integral_mul_const, ← hc, sub_self] at key
   linarith
 
 /-- The entropy `E η(f) - η(E f)`, `η x = x log x`, is at most `E (f - a) ^ 2 / m` for a function
@@ -143,9 +146,11 @@ theorem integral_mul_log_sub_le_integral_sq_div {μ : Measure α} [IsProbability
   have hi' : Integrable (fun x => (f x - c) + (f x - c) ^ 2 / c) μ := hi.add ((hsq c).div_const c)
   have h : _ ≤ ∫ x, (f x * Real.log c + ((f x - c) + (f x - c) ^ 2 / c)) ∂μ :=
     integral_mono hlog ((hfi.mul_const (Real.log c)).add hi') hpt
-  rw [integral_add (hfi.mul_const _) hi', integral_add hi ((hsq c).div_const c),
-    integral_mul_const, integral_sub hfi (integrable_const c), integral_const, probReal_univ,
-    one_smul, ← hc, sub_self, zero_add, integral_div] at h
+  have h0 : ∫ x, (f x - c) ∂μ = 0 := by
+    rw [integral_sub hfi (integrable_const c), ← hc]
+    simp
+  simp only [integral_add (hfi.mul_const _) hi', integral_add hi ((hsq c).div_const c), h0,
+    integral_mul_const, integral_div, zero_add, ← hc] at h
   have h1 : (∫ x, (f x - c) ^ 2 ∂μ) / c ≤ (∫ x, (f x - a) ^ 2 ∂μ) / m :=
     div_le_div₀ (integral_nonneg fun _ => sq_nonneg _) hvar hm hcb.1
   linarith
@@ -298,9 +303,8 @@ theorem splitIntegral_mul_log_add_le (hF : Measurable F) (hm : 0 < m)
     integrable_integral_comp_add_add (κ := κ) (δ := α) (ρ := β) hF hK hKc hb hJ
   have hd := integrable_comp_of_continuousOn_of_isCompact (μ := κ)
     (measurable_integral_comp_add (ρ := (δ ∗ δ') ∗ ρ) hF) hK (integral_comp_add_mem hF hK hKc hb) hJ
-  rw [splitIntegral_conv_left hF hK hKc hb hJ, splitIntegral_conv_left hF hK hKc hb hJ,
-    splitIntegral_conv_left hF hK hKc hb hJ, splitIntegral_def, ← integral_add hi hi,
-    ← integral_add hi hd]
+  simp only [splitIntegral_conv_left hF hK hKc hb hJ]
+  rw [splitIntegral_def, ← integral_add hi hi, ← integral_add hi hd]
   exact integral_mono (hi.add hi) (hi.add hd) (integral_mul_log_add_le_of_known hF hm hb)
 
 end SplitEntropy

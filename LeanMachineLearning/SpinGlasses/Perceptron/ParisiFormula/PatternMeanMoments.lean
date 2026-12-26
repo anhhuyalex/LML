@@ -137,7 +137,8 @@ theorem tendsto_integral_integral_mean_patterns_sq (hu : Continuous u) (hN : Ten
         Measure.count.tilted fun σ => ∑ a, u patternField[N i, σ, b.1 a] + H i b.2 σ)
       ∂(patternLaw[M i + m, N i].prod (Q i)) := by
     simp_rw [mul_pow, integral_const_mul, sq (∑ _, _), Finset.sum_mul_sum]
-  rw [hsq, hs, Nat.cast_mul, Nat.cast_sub hP, Nat.cast_one]
+  rw [hsq, hs]
+  rw [Nat.cast_mul, Nat.cast_sub hP, Nat.cast_one]
   ring
 
 end SpinGlasses

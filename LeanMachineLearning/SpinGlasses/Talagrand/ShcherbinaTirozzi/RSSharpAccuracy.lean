@@ -565,7 +565,7 @@ theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div
   -- from the rescaled increment to the original one
   have hfinal {A B A' B' : ℝ} (hA : A' = κ * A) (hB : B' = κ * B)
       (h : |A' - B'| ≤ K / ((N : ℝ) + 1)) : |A - B| ≤ K / κ₀ / ((N : ℝ) + 1) := by
-    rw [hA, hB, ← mul_sub, abs_mul, abs_of_pos hκpos] at h
+    simp only [hA, hB, ← mul_sub, abs_mul, abs_of_pos hκpos] at h
     rw [div_right_comm, le_div_iff₀ hκ₀, mul_comm]
     exact (mul_le_mul_of_nonneg_right hκ (abs_nonneg _)).trans h
   exact hfinal (hscale 1) (hscale 0) hinc

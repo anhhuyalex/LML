@@ -135,37 +135,14 @@ theorem measureReal_abs_log_skCoupledPartition_ratio_sub_freeEnergy_ge_le (N : �
       {g | y ≤ |(N : ℝ)⁻¹ * (Real.log (skCoupledPartition N β h lam g) -
         Real.log (skCoupledPartition N β h 0 g)) - skCoupledFreeEnergy N β h lam|} ≤
       4 * Real.exp (-((N : ℝ) * y / 2) ^ 2 / (4 * (2 * β ^ 2 * N))) := by
-  let P : Measure (FinPairs N → ℝ) := Measure.pi fun _ => gaussianReal 0 1
-  let A : (FinPairs N → ℝ) → ℝ := fun g => Real.log (skCoupledPartition N β h lam g)
-  let B : (FinPairs N → ℝ) → ℝ := fun g => Real.log (skCoupledPartition N β h 0 g)
-  let a : ℝ := ∫ g, A g ∂P
-  let b : ℝ := ∫ g, B g ∂P
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hhalf : 0 ≤ (N : ℝ) * y / 2 := by positivity
-  have hA := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le N β h lam hhalf
-  have hB := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le N β h 0 hhalf
-  have hset :
-      {g | y ≤ |(N : ℝ)⁻¹ * (A g - B g) - (N : ℝ)⁻¹ * (a - b)|} =
-        {g | (N : ℝ) * y ≤ |(A g - a) - (B g - b)|} := by
-    ext g
-    simp only [Set.mem_ofPred_eq, ← mul_sub, abs_mul,
-      abs_of_pos (inv_pos.mpr hNpos)]
-    have heq : (A g - B g) - (a - b) = (A g - a) - (B g - b) := by ring
-    rw [heq, inv_mul_eq_div, le_div_iff₀ hNpos]
-    simp only [mul_comm]
-  have htail := measureReal_norm_sub_ge_le P (fun g => A g - a) (fun g => B g - b)
-    ((N : ℝ) * y)
-  simp only [Real.norm_eq_abs] at htail
-  calc
-    _ = P.real {g | (N : ℝ) * y ≤ |(A g - a) - (B g - b)|} := by
-      change P.real {g | y ≤ |(N : ℝ)⁻¹ * (A g - B g) -
-        (N : ℝ)⁻¹ * (a - b)|} = _
-      exact congrArg P.real hset
-    _ ≤ P.real {g | (N : ℝ) * y / 2 ≤ |A g - a|} +
-        P.real {g | (N : ℝ) * y / 2 ≤ |B g - b|} := htail
-    _ ≤ _ := by
-      change P.real {g | (N : ℝ) * y / 2 ≤ |A g - a|} ≤ _ at hA
-      change P.real {g | (N : ℝ) * y / 2 ≤ |B g - b|} ≤ _ at hB
-      linarith
+  have htail (l : ℝ) := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le N β h l
+    (show 0 ≤ (N : ℝ) * y / 2 by positivity)
+  simp only [← Real.norm_eq_abs] at htail
+  refine (congrArg _ (Set.ext fun g => ?_)).trans_le ((measureReal_norm_sub_ge_le _ _ _
+    ((N : ℝ) * y)).trans ((add_le_add (htail lam) (htail 0)).trans_eq (by ring)))
+  simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, skCoupledFreeEnergy_def, inv_mul_eq_div,
+    ← sub_div, abs_div, abs_of_pos hNpos, le_div_iff₀ hNpos, mul_comm y]
+  rw [sub_sub_sub_comm]
 
 end SpinGlasses

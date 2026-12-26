@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 Many limits `n → ∞` are obtained by writing the term as `g (1 / n)` for a function `g` continuous
 at `0` (a rational function of `n` divided through by its leading power). In particular `a n → 0`
 if `n * a n` converges (`tendsto_zero_of_tendsto_natCast_mul`), and then `k * a (k + K)` has the
-same limit (`tendsto_natCast_mul_comp_add`).
+same limit (`tendsto_natCast_mul_comp_add`). The error terms `K / √(n + b)` of many finite-size
+bounds tend to zero (`tendsto_const_div_sqrt_natCast_add`).
 -/
 
 public section
@@ -51,3 +53,9 @@ theorem tendsto_natCast_mul_comp_add {𝕜 : Type*} [DivisionRing 𝕜] [CharZer
   rw [sub_zero] at h1
   refine h1.congr fun k => ?_
   simp only [Function.comp_apply, Nat.cast_add, add_mul, add_sub_cancel_right]
+
+/-- The error terms `K / √(n + b)` tend to zero. -/
+theorem tendsto_const_div_sqrt_natCast_add (K b : ℝ) :
+    Tendsto (fun n : ℕ => K / √((n : ℝ) + b)) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop
+    (Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))

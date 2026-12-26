@@ -68,7 +68,7 @@ theorem map_update_prod_pi (ν : Measure (X j)) [SigmaFinite ν] :
     rw [Finset.prod_apply_update (Finset.mem_univ j) (fun i => μ i), measure_univ, one_mul]
   have h2 : ∏ i, update μ j ν i (s i) = ν (s j) * ∏ i ∈ Finset.univ.erase j, μ i (s i) :=
     Finset.prod_apply_update (Finset.mem_univ j) (fun i (ρ : Measure (X i)) => ρ (s i)) μ ν
-  rw [hpre, Measure.prod_prod, Measure.pi_pi, h1, h2, mul_comm]
+  simp only [hpre, Measure.prod_prod, Measure.pi_pi, h1, h2, mul_comm]
 
 /-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
 `μ j`-distributed value does not change the law.  Only the resampled factor `μ j` has to be

@@ -6,13 +6,13 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
-
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Ring.InfiniteSum
 
 /-!
 # Series over a finite power of a countable set
@@ -24,9 +24,9 @@ Tannery's theorem this gives dominated convergence for averages of an observable
 function (`tendsto_tsum_prod_pi`).  This is how a Gibbs average over `J` replicas of a countable
 configuration space is approximated by finite truncations.
 
-The product formula `tsum_prod_pi_of_summable` holds in any Hausdorff topological commutative
-semiring once the product family is summable; `norm_tsum_prod_pi_smul_le` is the bound for
-observables valued in a normed space and weights `w` of any sign with `∑ ‖w a‖ ≤ 1`.
+For the product formula in a normed ring see `TauCeti.hasSum_prod_of_summable_norm`;
+`norm_tsum_prod_pi_smul_le` is the bound for observables valued in a normed space and weights `w` of
+any sign with `∑ ‖w a‖ ≤ 1`.
 -/
 
 @[expose] public section
@@ -42,11 +42,6 @@ theorem tsum_div_tsum_eq_one_of_ne_zero {β K : Type*} [DivisionRing K] [Topolog
     ∑' a, v a / ∑' b, v b = 1 := by
   rw [tsum_div_const, div_self hV]
 
-/-- Normalizing a family by its (positive) total gives a family with total `1`. -/
-theorem tsum_div_tsum_eq_one {β : Type*} {v : β → ℝ} (hV : 0 < ∑' a, v a) :
-    ∑' a, v a / ∑' b, v b = 1 :=
-  tsum_div_tsum_eq_one_of_ne_zero hV.ne'
-
 /-- Summability of a function over the subtype cut out by a predicate is summability of the
 guarded function `if p x then f x else 0` over the ambient type (for values in any topological
 additive monoid). -/
@@ -60,74 +55,18 @@ theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [Topological
   rw [← heq]
   exact summable_subtype_iff_indicator (s := {x | p x}) (f := f)
 
-/-- Summability of the product family `σ ↦ ∏ⱼ f j (σ j)` in a complete normed commutative ring,
-from summability of the norms of the factors. -/
-theorem summable_prod_pi_of_summable_norm {R : Type*} [NormedCommRing R] [NormOneClass R]
-    [CompleteSpace R] {f : J → α → R} (hf : ∀ j, Summable fun a => ‖f j a‖) :
-    Summable fun σ : J → α => ∏ j, f j (σ j) := by
-  classical
-  have h : Summable fun σ : J → α => ∏ j, ‖f j (σ j)‖ := by
-    refine summable_of_sum_le (c := ∏ j, ∑' a, ‖f j a‖)
-      (fun σ => Finset.prod_nonneg fun j _ => norm_nonneg _) fun T => ?_
-    have hT : T ⊆ Fintype.piFinset fun j => T.image fun σ => σ j := by
-      intro σ hσ
-      rw [Fintype.mem_piFinset]
-      exact fun j => Finset.mem_image_of_mem _ hσ
-    calc ∑ σ ∈ T, ∏ j, ‖f j (σ j)‖
-        ≤ ∑ σ ∈ Fintype.piFinset fun j => T.image fun σ => σ j, ∏ j, ‖f j (σ j)‖ :=
-          Finset.sum_le_sum_of_subset_of_nonneg hT fun σ _ _ =>
-            Finset.prod_nonneg fun j _ => norm_nonneg _
-      _ = ∏ j, ∑ a ∈ T.image fun σ => σ j, ‖f j a‖ :=
-          (Finset.prod_univ_sum _ fun j a => ‖f j a‖).symm
-      _ ≤ ∏ j, ∑' a, ‖f j a‖ :=
-          Finset.prod_le_prod₀ (fun j _ => Finset.sum_nonneg fun a _ => norm_nonneg _)
-            (fun j _ => (hf j).sum_le_tsum _ fun a _ => norm_nonneg _)
-  exact Summable.of_norm_bounded h fun σ => Finset.norm_prod_le _ _
-
 /-- A finite product of summable real functions is summable over the product space:
 `∑_{σ : J → α} ∏ⱼ f j (σ j)` converges. No sign condition is needed, since a summable real family
 is absolutely summable. -/
 theorem summable_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     Summable fun σ : J → α => ∏ j, f j (σ j) :=
-  summable_prod_pi_of_summable_norm fun j => by simpa only [Real.norm_eq_abs] using (hf j).abs
-
-/-- A countable product of summable series over a finite coordinate set, in any Hausdorff
-topological commutative semiring with continuous multiplication, provided the product family is
-summable (automatic for real factors, `summable_prod_pi`, and for absolutely summable
-factors in a complete normed ring, `summable_prod_pi_of_summable_norm`). This is the
-infinite-series counterpart of `Finset.prod_univ_sum`. -/
-theorem tsum_prod_pi_of_summable {R : Type*} [CommSemiring R] [TopologicalSpace R]
-    [ContinuousMul R] [T2Space R] {f : J → α → R}
-    (hs : Summable fun σ : J → α => ∏ j, f j (σ j)) (hf : ∀ j, Summable (f j)) :
-    (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a := by
-  classical
-  have hnet : Tendsto
-      (fun s : Finset α => ∑ σ ∈ Fintype.piFinset (fun _ : J => s), ∏ j, f j (σ j))
-      atTop (𝓝 (∑' σ : J → α, ∏ j, f j (σ j))) := by
-    apply hs.hasSum.comp
-    apply tendsto_atTop.2
-    intro T
-    refine Filter.eventually_atTop.2 ⟨Finset.univ.biUnion (fun j : J => T.image (· j)), ?_⟩
-    intro s hs
-    have hs' : Finset.univ.biUnion (fun j : J => T.image (· j)) ⊆ s := hs
-    intro σ hσ
-    apply Fintype.mem_piFinset.mpr
-    intro j
-    exact hs' (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j,
-      Finset.mem_image.mpr ⟨σ, hσ, rfl⟩⟩)
-  have hright : Tendsto (fun s : Finset α => ∏ j, ∑ a ∈ s, f j a)
-      atTop (𝓝 (∏ j, ∑' a, f j a)) :=
-    tendsto_finsetProd _ fun j _ => (hf j).hasSum
-  apply tendsto_nhds_unique hnet
-  convert hright using 1
-  ext s
-  exact (Finset.prod_univ_sum (fun _ : J => s) (fun j a => f j a)).symm
+  (TauCeti.summable_norm_prod_of_summable_norm fun j => (hf j).abs).of_norm
 
 /-- A countable product of summable real series over a finite coordinate set (no sign condition).
 This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
 theorem tsum_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
-  tsum_prod_pi_of_summable (summable_prod_pi hf) hf
+  (TauCeti.prod_tsum_of_summable_norm fun j => (hf j).abs).symm
 
 /-- Every positive power of a summable real family is summable (no sign condition): the terms
 are bounded by `∑' |w|`, so `|w a| ^ (k + 1) ≤ |w a| * (∑' b, |w b|) ^ k`. -/
@@ -163,24 +102,11 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
           (Classical.choose_spec (hb (b i))).symm).symm }
   have hguard : (∑' σ : I → α, (∏ i, w (σ i)) *
       (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)) =
-      ∑' σ : {σ : I → α // ∀ i j, b i = b j → σ i = σ j},
-        ∏ i, w (σ.val i) := by
-    let F : (I → α) → ℝ := fun σ => (∏ i, w (σ i)) *
-      (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)
-    calc
-      (∑' σ : I → α, F σ) = ∑' σ : {σ : I → α // ∀ i j,
-          b i = b j → σ i = σ j}, F σ.val := by
-        symm
-        apply tsum_subtype_eq_of_support_subset (f := F)
-          (s := {σ : I → α | ∀ i j, b i = b j → σ i = σ j})
-        intro σ hσ
-        by_contra hn
-        have h : ¬ ∀ i j, b i = b j → σ i = σ j := hn
-        exact hσ (by simp [F, h])
-      _ = _ := tsum_congr fun σ => by
-        change (∏ i, w (σ.val i)) *
-          (if ∀ i j, b i = b j → σ.val i = σ.val j then 1 else 0) = _
-        rw [ite_eq_left σ.property, mul_one]
+      ∑' σ : {σ : I → α // ∀ i j, b i = b j → σ i = σ j}, ∏ i, w (σ.val i) :=
+    (tsum_congr fun σ => by
+      rw [mul_ite, mul_one, mul_zero, Set.indicator_apply]
+      exact if_congr Iff.rfl rfl rfl).trans
+      (tsum_subtype {σ : I → α | ∀ i j, b i = b j → σ i = σ j} fun σ => ∏ i, w (σ i)).symm
   rw [hguard, ← e.tsum_eq (fun σ : {σ : I → α // ∀ i j,
     b i = b j → σ i = σ j} => ∏ i, w (σ.val i))]
   have hf (m : K) : Summable (fun a => w a ^ Fintype.card {i : I // b i = m}) :=
@@ -188,14 +114,9 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
       (Fintype.card_pos_iff.mpr (let ⟨i, hi⟩ := hb m; ⟨⟨i, hi⟩⟩))
   calc
     (∑' τ : K → α, ∏ i, w ((e τ).val i)) =
-        ∑' τ : K → α, ∏ m, w (τ m) ^ Fintype.card {i : I // b i = m} := by
-      apply tsum_congr
-      intro τ
-      change (∏ i, w (τ (b i))) = _
-      rw [← Fintype.prod_fiberwise' b (fun m => w (τ m))]
-      congr 1
-      funext m
-      simp only [Finset.prod_const, Finset.card_univ]
+        ∑' τ : K → α, ∏ m, w (τ m) ^ Fintype.card {i : I // b i = m} :=
+      tsum_congr fun τ => (Fintype.prod_fiberwise' b fun m => w (τ m)).symm.trans
+        (Finset.prod_congr rfl fun m _ => by rw [Finset.prod_const, Finset.card_univ])
     _ = _ := tsum_prod_pi hf
 
 /-- For a nonempty finite replica block, imposing equality of all sampled

@@ -62,7 +62,8 @@ theorem memLp_two_exp_dotProduct_and_integral_sq_eq {ι : Type*} [Fintype ι] (u
     rw [← Real.exp_nsmul, smul_dotProduct]
     simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
   refine ⟨(memLp_two_iff_integrable_sq (by fun_prop)).2 ?_, ?_⟩
-  · simpa only [h] using integrable_exp_dotProduct_gaussianReal ((2 : ℝ) • u)
+  · simp only [h]
+    exact integrable_exp_sum_mul_gaussianReal ((2 : ℝ) • u)
   · simp only [h]
     refine (integral_exp_sum_mul_gaussianReal ((2 : ℝ) • u)).trans (congrArg Real.exp ?_)
     rw [dotProduct, Finset.mul_sum]

@@ -194,7 +194,6 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
             ∂(Measure.pi fun _ : R_rep => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
               ∂cavLaw[N, M + 1, r]) +
           Real.exp (-((N : ℝ) + 1)) * A) := by
-  classical
   obtain ⟨K₀, hK₀_pos, h3105⟩ :=
     exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp (R_rep := R_rep)
       κ₀ h₀ D Q R R_diff hκ₀

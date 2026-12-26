@@ -45,7 +45,7 @@ by `ProbabilityTheory.integral_tilted_mul_self`.
 * `MeasureTheory.tendsto_integral_count_tilted_max`: the Gibbs average of `H` tends to `max H`.
 * `MeasureTheory.sum_exp_div_sum_exp`, `MeasureTheory.sum_exp_div_sum_exp_mem_Icc`: the Gibbs
   weights `e^{E a} / ∑_b e^{E b}` sum to one, and the Gibbs mass of any set lies in `[0, 1]`
-  (`sum_gibbsWeight`, `gibbsWeight_mem_Icc` are the external-field forms `E = w + h`).
+  (`gibbsWeight_mem_Icc` is the case of one point and `E = w + h`).
 * `MeasureTheory.measurable_gibbs_mass`, `MeasureTheory.integrable_gibbs_mass`: the Gibbs mass of a
   set for a random energy is measurable, and integrable against any finite measure.
 
@@ -220,13 +220,13 @@ theorem integral_prod_count_tilted_units_mul_mul [Finite α] [Nonempty α] (A L 
           ((ψ 1 * Real.exp (L b) + ψ (-1) * Real.exp (-L b)) / 2)) := by
     simp only [Fintype.sum_prod_type, Finset.mul_sum, ← h]
     exact Finset.sum_congr rfl fun a _ => Finset.sum_comm
-  rw [integral_prod_count_tilted_eq_double_sum (fun x : α × ℤˣ => A x.1 + (x.2 : ℝ) * L x.1)
-      fun x y => φ x.2 * ψ y.2 * g x.1 y.1, hN,
-    integral_prod_count_tilted_eq_double_sum A fun a b =>
-      g a b * ((φ 1 * Real.exp (L a) + φ (-1) * Real.exp (-L a)) / 2) *
-        ((ψ 1 * Real.exp (L b) + ψ (-1) * Real.exp (-L b)) / 2),
-    sum_exp_prod_units, ← mul_integral_count_tilted A fun a => Real.cosh (L a),
-    div_eq_mul_inv]
+  have h1 := integral_prod_count_tilted_eq_double_sum
+    (fun x : α × ℤˣ => A x.1 + (x.2 : ℝ) * L x.1) fun x y => φ x.2 * ψ y.2 * g x.1 y.1
+  rw [hN, sum_exp_prod_units, ← mul_integral_count_tilted A fun a => Real.cosh (L a)] at h1
+  have h2 := integral_prod_count_tilted_eq_double_sum A fun a b =>
+    g a b * ((φ 1 * Real.exp (L a) + φ (-1) * Real.exp (-L a)) / 2) *
+      ((ψ 1 * Real.exp (L b) + ψ (-1) * Real.exp (-L b)) / 2)
+  rw [h1, h2]
   ring
 
 omit [Fintype α] in
@@ -450,7 +450,6 @@ theorem integrable_integral_log_integral_cosh_count_tilted
   let _ := Fintype.ofFinite α
   let F : Ω₀ → Ω → ℝ := fun η ω =>
     Real.log (∫ a, Real.cosh (L ω a) ∂Measure.count.tilted (A η))
-  change Integrable (fun η => ∫ ω, F η ω ∂P) P₀
   let B : Ω → ℝ := fun ω => ∑ a, |L ω a|
   have hB : Integrable B P := integrable_finsetSum _ fun a _ => (hLint a).abs
   have hFm (η : Ω₀) : AEMeasurable (F η) P :=
@@ -519,7 +518,7 @@ theorem tendsto_integral_count_tilted_max (H : α → ℝ) :
       · rw [Measure.count_singleton]; exact one_pos
       · rw [Set.mem_singleton_iff] at hx
         subst hx
-        change -H x < -H.max + ε
+        simp only [Set.mem_ofPred_eq]
         rw [← hb]; linarith)
   simpa [integral_neg] using h.neg
 
@@ -620,11 +619,6 @@ theorem gibbsWeight_mem_Icc (w h : α → ℝ) (b : α) :
     Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) ∈ Set.Icc (0 : ℝ) 1 := by
   simpa using sum_exp_div_sum_exp_mem_Icc (fun a => w a + h a) {b}
 
-/-- Gibbs weights with an external field sum to one. -/
-theorem sum_gibbsWeight (w h : α → ℝ) :
-    ∑ b, Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) = 1 :=
-  sum_exp_div_sum_exp fun a => w a + h a
-
 /-- A Gibbs average of a bounded function over two independent Gibbs measures is bounded:
 `∑ₓ ∑ᵧ pₓ qᵧ C(x, y) ≤ a` when `C ≤ a` and `|∑ₓ ∑ᵧ pₓ qᵧ C(x, y)| ≤ ∑ₓ ∑ᵧ |C(x, y)|`. -/
 theorem sum_sum_gibbsWeight_mul_le (w v h : α → ℝ) {C : α → α → ℝ} {a : ℝ}
@@ -637,7 +631,7 @@ theorem sum_sum_gibbsWeight_mul_le (w v h : α → ℝ) {C : α → α → ℝ} 
           (ha x y) (mul_nonneg (gibbsWeight_mem_Icc w h x).1 (gibbsWeight_mem_Icc v h y).1)
     _ = a := by
         simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
-        simp only [sum_gibbsWeight v h, mul_one, sum_gibbsWeight w h, one_mul]
+        simp only [sum_exp_div_sum_exp, mul_one, one_mul]
 
 /-- The `ℓ¹` bound on a Gibbs average over two independent Gibbs measures:
 `|∑ₓ ∑ᵧ pₓ qᵧ C(x, y)| ≤ ∑ₓ ∑ᵧ |C(x, y)|`. -/

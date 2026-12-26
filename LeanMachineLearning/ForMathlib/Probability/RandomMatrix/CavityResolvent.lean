@@ -154,9 +154,11 @@ theorem integral_norm_cavity_resolvent_sub_le_of_abs_le (hA : A.IsHermitian) (hz
     rw [Finset.sum_comm]
     exact mul_le_mul_of_nonneg_left (hA.sum_norm_sq_inv_le hz.ne') (sq_nonneg _)
   refine (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hfrob (by linarith))).trans_eq ?_
-  rw [show (2 + κ) * ((s ^ 2) ^ 2 * (Fintype.card ι * (z.im⁻¹) ^ 2)) =
-      (s ^ 2 * z.im⁻¹) ^ 2 * ((2 + κ) * Fintype.card ι) by ring, Real.sqrt_mul (sq_nonneg _),
-    Real.sqrt_sq (mul_nonneg (sq_nonneg _) (inv_nonneg.2 hz.le)), mul_assoc, inv_mul_eq_div]
+  have hsq : (2 + κ) * ((s ^ 2) ^ 2 * (Fintype.card ι * (z.im⁻¹) ^ 2)) =
+      (s ^ 2 * z.im⁻¹) ^ 2 * ((2 + κ) * Fintype.card ι) := by ring
+  rw [hsq, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (mul_nonneg (sq_nonneg _) (inv_nonneg.2 hz.le))]
+  ring
 
 /-- **The cavity estimate at Wigner scaling** `σ² = 1/N`: the error is at most
 `η⁻² (|d| + √((2 + κ)/N) / η)`, uniformly in the Hermitian matrix `A`. -/

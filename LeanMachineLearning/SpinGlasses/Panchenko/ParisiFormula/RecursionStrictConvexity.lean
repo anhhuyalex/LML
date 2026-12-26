@@ -141,8 +141,8 @@ theorem affine_sub_le_parisiRecursion_of_level (hf : Differentiable ℝ f)
     have hu := (parisiRecursion_derivative_bounds hf hD hf' hD₂ (r + 1) ζ₀ δ).2.1 y
     have hshift : |(ζ 0 - ζ₀ 0) * δ 0 ^ 2 * deriv (parisiRecursion f (r + 1) ζ₀ δ) y| ≤
         D * (δ 0 ^ 2 * |ζ 0 - ζ₀ 0|) := by
-      rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (δ 0)), mul_comm D, mul_comm (δ 0 ^ 2)]
-      exact mul_le_mul_of_nonneg_left hu (by positivity)
+      rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (δ 0))]
+      exact (mul_le_mul_of_nonneg_left hu (by positivity)).trans_eq (by ring)
     rw [Finset.sum_range_succ', mul_add] at hxy
     have hstep := affine_sub_cosh_le_parisiRecursion_succ hf hD hf' hD₂ hL le_rfl
       (hζ 0 r.succ_pos) hζ₀ δ

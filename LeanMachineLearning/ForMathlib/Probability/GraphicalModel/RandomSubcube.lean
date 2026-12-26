@@ -60,8 +60,8 @@ theorem measureReal_univ_pi {N : ℕ} (hν : ∀ i, ν.real (B N i) = q) :
 `exp (N (log (2 q) - α log 2))`. -/
 private theorem two_rpow_mul_pow (hq : 0 < q) (N : ℕ) :
     (2 : ℝ) ^ ((1 - α) * N) * q ^ N = exp ((log (2 * q) - α * log 2) * N) := by
-  rw [rpow_def_of_pos two_pos, ← exp_log (pow_pos hq N), log_pow, ← exp_add,
-    log_mul two_ne_zero hq.ne']
+  have hpow : q ^ N = exp (N * log q) := by rw [exp_natCast_mul, exp_log hq]
+  rw [rpow_def_of_pos two_pos, hpow, ← exp_add, log_mul two_ne_zero hq.ne']
   ring_nf
 
 /-- `log ⌊2 ^ (c N)⌋ / N → c log 2` for `c > 0`. -/
@@ -139,8 +139,8 @@ private theorem tendsto_log_binomial_prob (hr0 : 0 < r) (hr1 : r < 1) (hk : ∀ 
   filter_upwards [eventually_ne_atTop 0] with N hN
   have hc : (N.choose (k N) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (hk N)).ne'
   have h1 : (1 - r) ≠ 0 := (sub_pos.2 hr1).ne'
-  rw [log_mul (mul_ne_zero hc (pow_ne_zero _ hr0.ne')) (pow_ne_zero _ h1),
-    log_mul hc (pow_ne_zero _ hr0.ne'), log_pow, log_pow, Nat.cast_sub (hk N)]
+  simp only [log_mul (mul_ne_zero hc (pow_ne_zero _ hr0.ne')) (pow_ne_zero _ h1),
+    log_mul hc (pow_ne_zero _ hr0.ne'), log_pow, Nat.cast_sub (hk N)]
   field_simp
 
 /-- **No cluster of this size**: if `σ(s) < 0`, then with high probability no subcube has
@@ -168,8 +168,11 @@ theorem tendsto_measureReal_exists_cluster (hF : MeasurableSet F) (hνF : ν.rea
   filter_upwards [eventually_ne_atTop 0] with N hN
   refine (mul_le_mul_of_nonneg_right (Nat.floor_le (rpow_nonneg zero_le_two _)) (hq N).le).trans_eq
     ?_
-  rw [Function.comp_apply, mul_add, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hN), exp_add,
-    exp_log (hq N), rpow_def_of_pos two_pos]
+  have hsplit (a b : ℝ) : (N : ℝ) * (a + b / N) = N * a + b := by
+    have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+    field_simp
+  rw [Function.comp_apply, hsplit, exp_add, exp_log (hq N)]
+  refine congrArg (· * _) ((rpow_def_of_pos two_pos _).trans ?_)
   ring_nf
 
 /-- **The complexity** (Krzakala–Zdeborová, Exercise 14.1(c)): if `σ(s) > 0`, the number of

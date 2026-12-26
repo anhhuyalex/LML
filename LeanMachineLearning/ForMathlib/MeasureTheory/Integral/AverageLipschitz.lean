@@ -85,16 +85,6 @@ theorem integrable_prod_and_integral_le_of_integral_le {Ω Λ : Type*} [Measurab
   have h := (integrable_prod_iff hH).2 ⟨hi, by simpa only [Real.norm_of_nonneg (h0 _)] using h1⟩
   exact ⟨h, (integral_prod _ h).trans_le h2⟩
 
-/-- If `0 ≤ G ω c ≤ C` almost surely, then the integral of `G ω` over an independent `c` is an
-integrable function of `ω`. -/
-theorem integrable_integral_of_ae_ae_le {Ω Λ : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Λ] {P : Measure Ω} [IsFiniteMeasure P] {Q : Measure Λ} [IsProbabilityMeasure Q]
-    {G : Ω → Λ → ℝ} (hG : Measurable (Function.uncurry G)) (h0 : ∀ ω c, 0 ≤ G ω c) {C : ℝ}
-    (hC : ∀ᵐ ω ∂P, ∀ᵐ c ∂Q, G ω c ≤ C) : Integrable (fun ω => ∫ c, G ω c ∂Q) P :=
-  (integrable_and_integral_integral_le hG.aestronglyMeasurable h0 (integrable_const C)
-    (hC.mono fun ω hω => by simpa using
-      integral_mono_of_nonneg (ae_of_all Q (h0 ω)) (integrable_const C) hω)).1
-
 /-- The mean square of a difference is at most twice the sum of the mean squares of two steps. The
 integrability of `(X - Z)²` is not needed, because the integral of a function which is not
 integrable is `0`. -/

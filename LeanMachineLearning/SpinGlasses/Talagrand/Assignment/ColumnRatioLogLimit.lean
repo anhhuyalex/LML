@@ -49,7 +49,6 @@ theorem map_colRatio_eq {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq �
     {S : Finset ι} {T : Finset κ} {j j' : κ} (hj : j ∈ T) (hj' : j' ∈ T) :
     weightMatrixLaw[ι, κ, γ].map (fun a => colRatio[a](S, T, j)) =
       weightMatrixLaw[ι, κ, γ].map (fun a => colRatio[a](S, T, j')) := by
-  classical
   exact (bind_empiricalMeasure_cavityU_eq_map weightLaw[γ] (φ := fun x : ℝ => x) measurable_id
     ⟨j, hj⟩).symm.trans (bind_empiricalMeasure_cavityU_eq_map weightLaw[γ] (φ := fun x : ℝ => x)
       measurable_id ⟨j', hj'⟩)
@@ -137,13 +136,10 @@ private lemma transportCost_map_colRatio_step_le (hα : 0 ≤ α) {γ : ℝ} (h�
 /-- **Convergence of the laws of the column ratios of the systems between the sizes `n` and
 `n + 1`**, along pairs `(n, j)` with `n → ∞` and `j < M(n + 1) - M(n)`. -/
 private lemma tendsto_transportCost_map_colRatio_steps (hα : 0 ≤ α) (hβ0 : 0 ≤ β) {μ : Measure ℝ}
-    (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
-      Tendsto (fun N : ℕ =>
-        if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-        else 0) atTop (𝓝 0)) :
+    {j : ∀ n : ℕ, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊}
+    (hlim_u : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => colRatio[a](Finset.univ, Finset.univ, j n)) μ) atTop (𝓝 0)) :
     Tendsto (fun p : ℕ × ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (weightMatrixLaw[Fin p.1, Fin (⌊(p.1 : ℝ) * (1 + α)⌋₊ + p.2 + 1),
           β * ((p.1 + 1 : ℕ) : ℝ)].map
@@ -154,31 +150,24 @@ private lemma tendsto_transportCost_map_colRatio_steps (hα : 0 ≤ α) (hβ0 : 
       (𝓝 0) := ENNReal.Tendsto.const_div (ENNReal.tendsto_nat_nhds_top.comp
         (tendsto_natFloor_natCast_mul_atTop (by positivity))) (Or.inr (ENNReal.natCast_ne_top _))
     |>.trans (by simp)
-  have h2 := (hlim_u fun N hM => ⟨0, hM⟩).comp (tendsto_add_atTop_nat 1)
-  have h3 := ENNReal.Tendsto.const_mul (h1.add h2) (a := 2) (Or.inr ENNReal.ofNat_ne_top)
+  have h3 := ENNReal.Tendsto.const_mul (h1.add hlim_u) (a := 2) (Or.inr ENNReal.ofNat_ne_top)
   rw [add_zero, mul_zero] at h3
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     ((h3.comp tendsto_comap).mono_left inf_le_left) (Eventually.of_forall fun _ => zero_le) ?_
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with p hp
-  have hM : 0 < ⌊((p.1 + 1 : ℕ) : ℝ) * (1 + α)⌋₊ := by have := Set.mem_ofPred.1 hp; omega
-  refine (transportCost_edist_sq_le_two_mul_add _ _ _).trans (mul_le_mul_right (add_le_add
-    (transportCost_map_colRatio_step_le hα (by positivity) hp ⟨0, hM⟩) ?_) 2)
-  simp only [Function.comp_apply, hM, dite_eq_left]
-  rfl
+  exact (transportCost_edist_sq_le_two_mul_add _ _ _).trans (mul_le_mul_right (add_le_add
+    (transportCost_map_colRatio_step_le hα (by positivity) hp (j p.1)) le_rfl) 2)
 
 /-- **(H1b) from Theorem 7.1.2:** along `M(n) = ⌊n(1 + α)⌋` and for `0 < β ≤ α / 32`, if
-`Δ(L(u_{N, M(N)}(j)), μ) → 0` for every column selection `j` (as proved by Theorem 7.1.2), then
+`Δ(L(u_{N, M(N)}(j)), μ) → 0` for one column `j = j(N)` (part of Theorem 7.1.2), then
 uniformly over the column steps `j < M(n + 1) - M(n)` at weight scale `β (n + 1)`,
 `-E log u_{n, M(n) + j + 1}(last) → -∫ log x dμ`. -/
 theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost (hβ0 : 0 < β)
     (hβ : β ≤ α / 32) {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
-      Tendsto (fun N : ℕ =>
-        if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-        else 0) atTop (𝓝 0)) :
+    {j : ∀ n : ℕ, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊}
+    (hlim_u : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => colRatio[a](Finset.univ, Finset.univ, j n)) μ) atTop (𝓝 0)) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop,
       ∀ j < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - ⌊(n : ℝ) * (1 + α)⌋₊,
         |(-∫ a : Fin n → Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1) → ℝ,

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Parity
 
 /-!
 # The Latała–Guerra lemma (Talagrand, Appendix A.14, Proposition A.14.1)
@@ -133,15 +134,6 @@ section Deterministic
 
 variable {φ : ℝ → ℝ}
 
-/-- The derivative of an odd function is even. -/
-theorem deriv_neg_eq_of_odd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
-    (hodd : ∀ y, f (-y) = -f y) (y : ℝ) : deriv f (-y) = deriv f y := by
-  have h : deriv f y = deriv (fun x => -f (-x)) y := by
-    congr 1; funext x; rw [hodd, neg_neg]
-  rw [h]
-  change deriv f (-y) = deriv (-(fun x => f (-x))) y
-  rw [deriv.neg, deriv_comp_neg, neg_neg]
-
 /-- **From the book's hypothesis to the one used here:** if `φ'` has a derivative `φ₂ y < 0` at
 every `y > 0`, then `φ'` is strictly decreasing on `[0, ∞)`.  The rest of the file only assumes
 the conclusion (strict concavity of `φ` on `[0, ∞)`), which needs no second derivative. -/
@@ -180,7 +172,7 @@ theorem monotone_of_abs_le (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -�
   monotone_of_deriv_nonneg (hc1.differentiable one_ne_zero) fun y => by
     rcases le_total 0 y with hy | hy
     · exact deriv_nonneg_of_abs_le hc1 hconc hB hy
-    · rw [← deriv_neg_eq_of_odd hodd y]
+    · rw [← TauCeti.deriv_neg_eq_of_eventually_odd (.of_forall hodd)]
       exact deriv_nonneg_of_abs_le hc1 hconc hB (neg_nonneg.2 hy)
 
 /-- `φ' > 0` on `[0, ∞)` for an increasing `φ` whose derivative is strictly decreasing on
@@ -200,7 +192,7 @@ theorem deriv_mem_Icc (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y) 
   refine ⟨((hc1.differentiable one_ne_zero) y).hasDerivAt.nonneg_of_monotone hm, ?_⟩
   rcases le_total 0 y with hy | hy
   · exact hconc.antitoneOn self_mem_Ici (show y ∈ Ici (0 : ℝ) from hy) hy
-  · rw [← deriv_neg_eq_of_odd hodd y]
+  · rw [← TauCeti.deriv_neg_eq_of_eventually_odd (.of_forall hodd)]
     exact hconc.antitoneOn self_mem_Ici
       (show -y ∈ Ici (0 : ℝ) from by simp only [mem_Ici]; linarith) (by linarith)
 
@@ -248,7 +240,7 @@ theorem mul_mul_deriv_sub_self_neg (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (
   · have h1 := apply_pos_of_pos hc1 hodd hm hconc (neg_pos.2 h)
     have h2 := mul_deriv_sub_self_neg hc1 h0 hconc (neg_pos.2 h)
     rw [hodd] at h1
-    rw [hodd, deriv_neg_eq_of_odd hodd] at h2
+    rw [hodd, TauCeti.deriv_neg_eq_of_eventually_odd (.of_forall hodd)] at h2
     nlinarith only [h1, h2]
   · exact mul_neg_of_pos_of_neg (apply_pos_of_pos hc1 hodd hm hconc h)
       (mul_deriv_sub_self_neg hc1 h0 hconc h)
@@ -271,7 +263,7 @@ theorem mul_integral_mul_deriv_comp_affine_nonneg (hc1 : ContDiff ℝ 1 φ) (hod
   · have h1 := deriv_mem_Icc hc1 hodd hm hconc y
     rw [abs_mul, abs_of_nonneg h1.1]
     exact mul_le_mul (hB y) h1.2 h1.1 ((abs_nonneg _).trans (hB y))
-  · simp only [hodd, deriv_neg_eq_of_odd hodd]; ring
+  · simp only [hodd, TauCeti.deriv_neg_eq_of_eventually_odd (.of_forall hodd)]; ring
   · have h0 : 0 ≤ φ y := by
       have := hm hy
       rwa [Function.Odd.map_zero hodd] at this
@@ -359,8 +351,8 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
     rw [← integral_const_mul, ← integral_sub (hIa.const_mul w) hIsq, ← integral_const_mul,
       ← integral_sub hIf (hIg.const_mul h)]
     exact integral_congr_ae (.of_forall fun z => by simp only [hg]; ring)
-  change w * ∫ z : ℝ, g (w * z + h) * z ∂(gaussianReal 0 1) < _
-  linarith
+  calc _ = w * ∫ z : ℝ, g (w * z + h) * z ∂(gaussianReal 0 1) := rfl
+    _ < _ := by linarith
 
 /-- **Parameter derivative of the mean of `φ²`** (differentiation under the integral, dominated by
 `2 B D |z|`): for a `C¹` function with `|φ| ≤ B`, `|φ'| ≤ D`, and any finite measure `μ` on `ℝ`

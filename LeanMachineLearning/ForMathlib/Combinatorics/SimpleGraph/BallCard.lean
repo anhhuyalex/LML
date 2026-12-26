@@ -32,8 +32,9 @@ theorem encard_setOf_edist_le_le {d : ℕ} (hd : ∀ v, (G.neighborSet v).encard
   | zero =>
     have : {v | G.edist c v ≤ (0 : ℕ)} = {c} := by
       ext v
-      rw [Set.mem_ofPred, Nat.cast_zero, nonpos_iff_eq_zero, edist_eq_zero_iff,
-        Set.mem_singleton_iff, eq_comm]
+      simp only [Set.mem_ofPred, Nat.cast_zero, nonpos_iff_eq_zero, edist_eq_zero_iff,
+        Set.mem_singleton_iff]
+      exact eq_comm
     rw [this]
     simp
   | succ L ih =>

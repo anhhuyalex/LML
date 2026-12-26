@@ -217,7 +217,7 @@ theorem integral_cascade_array_eq_tsum [IsFiniteMeasure P] {m : ℕ}
     ∫ R, F (fun l l' => R l l') ∂Λ = ∫ ω, ∑' σ : Fin m → Fin r → ℕ,
       (∏ l, cascadeWeight(r, u ω; σ l)) * F (fun l l' => prefixOverlap (σ l) (σ l')) ∂P := by
   obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖F x‖
-  rw [integral_map_bind_infinitePi_eq_tsum hGm (measurable_of_countable _) hΛ
+  rw [integral_map_bind_infinitePi_eq_tsum hGm hΛ
     (measurable_of_countable F).stronglyMeasurable fun _ => hC _]
   exact integral_congr_ae (hG.mono fun ω hω => by simp only [Measure.real, hω, smul_eq_mul])
 
@@ -368,7 +368,7 @@ theorem ghirlandaGuerra_cascade : GhirlandaGuerra Λ := by
   have hexp (a b : ℕ) := integral_mul_apply_eq (Λ := Λ) hfm (fun R => hC _) a b ψ
   have hcard : ((Finset.univ.erase k₀).card : ℝ) = n - 1 := by
     rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
-      Nat.cast_sub (Fin.pos k₀), Nat.cast_one]
+      Nat.cast_pred (Fin.pos k₀)]
   have hid (j : Fin r) := integral_cascade_lt_overlap r hGm hG hΛ hζ0 hζ1 hmono hu j
     (fun R => f fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => R p.val.1 p.val.2) k₀
   rw [hexp, integral_cascade_overlap r hGm hG hΛ hζ0 hζ1 hmono hu,

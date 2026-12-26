@@ -97,8 +97,8 @@ theorem exists_perm_identDistrib_cascade_tilt :
   convert (hπ.trans ((h.identDistrib HasLaw.id).comp hz).symm).comp hG using 1
   · funext ω α
     simp only [Function.comp_apply, Finset.prod_mul_distrib, Prod.mk.injEq, and_true, div_one]
-    rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => (Real.exp_pos _).le, ← Real.exp_sum,
-      Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => (Real.exp_pos _).le, ← Real.exp_sum]
+    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine congrArg₂ (· * ·) rfl (congrArg (fun x => ENNReal.ofReal (Real.exp x)) ?_)
     exact Finset.sum_congr rfl fun i _ => by ring
   · rfl
@@ -192,7 +192,8 @@ theorem hasLaw_leafField (hη : HasLaw η labelLaw(fun _ => gaussianReal 0 1) P)
     HasLaw (fun ω => ∑ i : Fin r, δ i * leafLabel (η ω) α i)
       (gaussianReal 0 (∑ i : Fin r, δ i ^ 2).toNNReal) P :=
   HasLaw.comp (Y := fun x : Fin r → ℝ => ∑ i : Fin r, δ i * x i)
-    ⟨(by fun_prop : Measurable _).aemeasurable, map_pi_gaussianReal_sum_mul fun i : Fin r => δ i⟩
+    ⟨(by fun_prop : Measurable _).aemeasurable, by
+      simpa only [dotProduct, ← sq] using map_dotProduct_pi_gaussianReal fun i : Fin r => δ i⟩
     (hasLaw_leafLabel (τ := fun _ => gaussianReal 0 1) hη α)
 
 /-- The mixed moments of the field `g` are bounded, uniformly in the leaves. -/

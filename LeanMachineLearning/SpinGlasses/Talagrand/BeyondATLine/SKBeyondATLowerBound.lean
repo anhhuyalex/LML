@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # Beyond the AT line: the deduction of Proposition 1.9.2 from Lemma 1.9.4 (Talagrand, Section 1.9)
@@ -106,10 +107,8 @@ theorem exists_cubic_lower_bounds {β a K V : ℝ} (ha : 0 < a) (hβa : 1 < β ^
   obtain ⟨c, hc⟩ : ∃ c, c = 4 * a / (β ^ 2 * a - 1) := ⟨_, rfl⟩
   have hc0 : 0 < c := hc ▸ by positivity
   obtain ⟨N₀, hN₀⟩ : ∃ N₀ : ℕ, ∀ N ≥ N₀, K * (Real.sqrt ((N : ℝ) + 1))⁻¹ ≤ c / 2 := by
-    have h : Tendsto (fun N : ℕ => K * (Real.sqrt ((N : ℝ) + 1))⁻¹) atTop (𝓝 (K * 0)) :=
-      ((Real.tendsto_sqrt_atTop.comp (tendsto_atTop_add_const_right _ 1
-        tendsto_natCast_atTop_atTop)).inv_tendsto_atTop).const_mul K
-    exact eventually_atTop.1 (h.eventually_le_const (by linarith))
+    simpa only [div_eq_mul_inv] using eventually_atTop.1
+      ((tendsto_const_div_sqrt_natCast_add K 1).eventually_le_const (half_pos hc0))
   obtain ⟨D, hD⟩ : ∃ D, D = 2 * K * |V| / c + 2 * K := ⟨_, rfl⟩
   have hD0 : 0 < D := hD ▸ by positivity
   refine ⟨min D⁻¹ (c / (4 * K)), by positivity, N₀, fun N hN => ?_⟩

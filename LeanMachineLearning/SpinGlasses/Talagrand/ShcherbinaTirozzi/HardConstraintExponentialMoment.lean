@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 import TauCeti.Probability.Distributions.Chi.Gaussian
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
@@ -107,10 +108,8 @@ private theorem half_mul_le_measureReal_row (he : ‖e‖ = 1) {N : ℕ}
   have hF : Module.finrank ℝ (ℝ ∙ e)ᗮ = N := by
     have : Fact (Module.finrank ℝ E = N + 1) := ⟨hE⟩
     exact Submodule.finrank_orthogonal_span_singleton (norm_ne_zero_iff.1 (he ▸ one_ne_zero))
-  have hin (p : ℝ × (ℝ ∙ e)ᗮ) : ⟪e, p.1 • e + (p.2 : E)⟫ = p.1 := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.1 p.2.property]
-    ring
+  have hin (p : ℝ × (ℝ ∙ e)ᗮ) : ⟪e, p.1 • e + (p.2 : E)⟫ = p.1 :=
+    inner_smul_self_add_coe_orthogonal he p.1 p.2
   have hset : (fun p : ℝ × (ℝ ∙ e)ᗮ => p.1 • e + (p.2 : E)) ⁻¹'
       {g | ⟪e, g⟫ ≤ -(3 / x₀ * √N) ∧ ‖g - ⟪e, g⟫ • e‖ ≤ 2 * √N} =
         Iic (-(3 / x₀ * √N)) ×ˢ {g | ‖g‖ ≤ 2 * √N} := by

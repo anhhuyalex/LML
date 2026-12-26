@@ -52,8 +52,8 @@ theorem replicaSymmetric_potential_wishart {n : ℕ} (α lam q qh : ℝ) :
   have hdet : (1 + α • Matrix.diagonal fun _ : Fin n => q).det = (1 + α * q) ^ n := by
     rw [← Matrix.diagonal_smul, ← Matrix.diagonal_one, Matrix.diagonal_add, Matrix.det_diagonal]
     simp
-  rw [sum_filter_le_diagonal_mul_diagonal, sum_diagonal_apply_self, hdet, log_pow,
-    Fintype.card_fin]
+  rw [sum_filter_le_diagonal_mul_diagonal, sum_diagonal_apply_self, hdet, log_pow]
+  simp only [Fintype.card_fin]
   ring
 
 /-- **The saddle point equations** are the self-consistency equation
@@ -69,7 +69,7 @@ theorem replicaSymmetric_wishart_stationary_iff (hqh : qh ≠ 0) (h : 1 + α * q
   have : α * lam * q ^ 2 + (lam + α - 1) * q + 1 =
       -(q * (1 + α * q)) * ((1 + α * q)⁻¹ - (q⁻¹ + lam)) := by
     linear_combination q * mul_inv_cancel₀ h - (1 + α * q) * mul_inv_cancel₀ hq
-  rw [this, mul_eq_zero, neg_eq_zero, or_iff_right (mul_ne_zero hq h), sub_eq_zero]
+  rw [this, mul_eq_zero_iff_left (neg_ne_zero.2 (mul_ne_zero hq h)), sub_eq_zero]
 
 /-- **The envelope theorem at either root**
 `q (λ) = (1 - α - λ ± √((λ - α - 1)² - 4 α)) / (2 α λ)` of the self-consistency equation: the root
@@ -77,17 +77,16 @@ is minus the derivative of the extremal value of the replica symmetric functiona
 the Stieltjes transform of the Marchenko–Pastur law is the root with `σ = -1`
 (`resolventTransform_marchenkoPastur_of_neg`). -/
 theorem hasDerivAt_extremum_marchenkoPastur_root {σ : ℝ} (hα : α ≠ 0) (hlam : lam ≠ 0)
-    (hD : 0 < (lam - α - 1) ^ 2 - 4 * α) (hσ : σ ^ 2 = 1) :
-    let q : ℝ → ℝ := fun l =>
-      (1 - α - l + σ * √((l - α - 1) ^ 2 - 4 * α)) / (2 * α * l)
+    (hD : 0 < (lam - α - 1) ^ 2 - 4 * α) (hσ : σ ^ 2 = 1)
+    {q : ℝ → ℝ} (hq : ∀ l, q l =
+      (1 - α - l + σ * √((l - α - 1) ^ 2 - 4 * α)) / (2 * α * l)) :
     HasDerivAt (fun l => log (q l)⁻¹ - q l * (q l)⁻¹ - l * q l + α⁻¹ * log (1 + α * q l))
       (-q lam) lam := by
-  intro q
   have hden : 2 * α * lam ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero hα) hlam
   have hquad : α * lam * q lam ^ 2 + (lam + α - 1) * q lam + 1 = 0 := by
     set r : ℝ := √((lam - α - 1) ^ 2 - 4 * α) with hr
     have hr2 : r ^ 2 = (lam - α - 1) ^ 2 - 4 * α := Real.sq_sqrt hD.le
-    simp only [q, ← hr]
+    simp only [hq, ← hr]
     field_simp
     linear_combination σ ^ 2 * hr2 + ((lam - α - 1) ^ 2 - 4 * α) * hσ
   have hq0 : q lam ≠ 0 := fun h => by simp [h] at hquad
@@ -98,7 +97,7 @@ theorem hasDerivAt_extremum_marchenkoPastur_root {σ : ℝ} (hα : α ≠ 0) (hl
   have hs : DifferentiableAt ℝ (fun l : ℝ => √((l - α - 1) ^ 2 - 4 * α)) lam :=
     DifferentiableAt.sqrt (by fun_prop) hD.ne'
   have hdiff : DifferentiableAt ℝ q lam := by
-    simp only [q]
+    rw [funext hq]
     fun_prop (disch := exact hden)
   refine Real.hasDerivAt_log_inv_sub_mul_add_of_stationary (V := fun x => α⁻¹ * log (1 + α * x))
     hdiff.hasDerivAt hq0 ?_

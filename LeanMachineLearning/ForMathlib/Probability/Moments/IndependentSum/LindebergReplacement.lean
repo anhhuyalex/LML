@@ -92,7 +92,8 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
       fun x => by module
     simp only [e]
     rw [integral_add I1 (by exact (i1.smul_const _).add (i2.smul_const _)),
-      integral_add (i1.smul_const _) (i2.smul_const _), integral_smul_const, integral_smul_const,
+      integral_add (i1.smul_const _) (i2.smul_const _), integral_smul_const]
+    rw [integral_smul_const,
       h0, zero_smul, zero_add]
   have e2 : ∫ x, (F' x - F' 0) ∂μ = (∫ x, F' x ∂μ) - F' 0 := by simp [integral_sub iF']
   have hcheb : (∫ x, x ^ 2 ∂μ) * ∫ x, |x| ∂μ ≤ ∫ x, |x| ^ 3 ∂μ := by
@@ -142,10 +143,11 @@ theorem norm_integral_sub_integral_le_of_norm_sub_quadratic_le {μ ν : Measure 
     have i2 : Integrable (fun x => B x x) ρ :=
       ((hn 2 (by norm_num)).const_mul ‖B‖).mono' (by fun_prop)
         (ae_of_all _ fun x => (B.le_opNorm₂ x x).trans_eq (by ring))
-    rw [← integral_const_mul, show c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ =
-      ∫ x, (c + ℓ x + B x x) ∂ρ by
-        rw [integral_add (by exact (integrable_const c).add i1) i2,
-          integral_add (integrable_const c) i1]; simp,
+    have hsum : c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ = ∫ x, (c + ℓ x + B x x) ∂ρ := by
+      rw [integral_add (by exact (integrable_const c).add i1) i2,
+        integral_add (integrable_const c) i1]
+      simp
+    rw [← integral_const_mul, hsum,
       ← integral_sub ig (by exact ((integrable_const c).add i1).add i2)]
     exact norm_integral_le_of_norm_le (hρ.const_mul _) (ae_of_all _ hg)
   have kμ := key μ inferInstance hμ hgμ
@@ -168,12 +170,13 @@ theorem integral_clm_eq_and_integral_clm_apply_self_eq {μ ν : Measure ℝ}
   · simp [integral_of_not_completeSpace hE]
   refine ⟨fun ℓ => ?_, fun B => ?_⟩
   · have e : ∀ x, ℓ x = x • ℓ 1 := fun x => by rw [← map_smul, smul_eq_mul, mul_one]
-    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const,
-      integral_smul_const, h1]
+    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const]
+    rw [integral_smul_const, h1]
   · have e : ∀ x, B x x = x ^ 2 • B 1 1 := fun x => by
-      rw [sq, ← smul_smul, ← map_smul, ← smul_apply, ← map_smul, smul_eq_mul, mul_one]
-    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const,
-      integral_smul_const, h2]
+      rw [sq, ← smul_smul, ← map_smul, ← smul_apply]
+      rw [← map_smul, smul_eq_mul, mul_one]
+    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const]
+    rw [integral_smul_const, h2]
 
 /-- A quadratic polynomial of a real variable as the sum of a constant, a continuous linear and a
 continuous quadratic function, in the form that the Lindeberg replacement theorem uses. -/

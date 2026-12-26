@@ -70,8 +70,8 @@ theorem parisiRecursionMean_add_levels (f A : ℝ → ℝ) (n : ℕ) : ∀ (m : 
   | 0, ζ, δ => by simp only [zero_add, parisiRecursionMean_zero]
   | m + 1, ζ, δ => funext fun x => by
     rw [show m + 1 + n = m + n + 1 by omega, parisiRecursionMean_succ, parisiRecursionMean_succ,
-      parisiRecursionMean_add_levels f A n m, parisiRecursion_add_levels f n m]
-    simp only [show ∀ p, m + p + 1 = m + 1 + p by omega]
+      parisiRecursionMean_add_levels f A n m]
+    simp only [parisiRecursion_add_levels f n m, show ∀ p, m + p + 1 = m + 1 + p by omega]
 
 /-- The tilted mean depends only on the first `r` weights and standard deviations. -/
 theorem parisiRecursionMean_congr (f A : ℝ → ℝ) : ∀ {r : ℕ} {ζ ζ' δ δ' : ℕ → ℝ},
@@ -81,7 +81,7 @@ theorem parisiRecursionMean_congr (f A : ℝ → ℝ) : ∀ {r : ℕ} {ζ ζ' δ
   | r + 1, ζ, ζ', δ, δ', hζ, hδ => funext fun x => by
     have hζ' : ∀ p < r, ζ (p + 1) = ζ' (p + 1) := fun p hp => hζ _ (Nat.succ_lt_succ hp)
     have hδ' : ∀ p < r, δ (p + 1) = δ' (p + 1) := fun p hp => hδ _ (Nat.succ_lt_succ hp)
-    rw [parisiRecursionMean_succ, parisiRecursionMean_succ, hζ 0 r.succ_pos, hδ 0 r.succ_pos,
+    simp only [parisiRecursionMean_succ, hζ 0 r.succ_pos, hδ 0 r.succ_pos,
       parisiRecursion_congr f hζ' hδ', parisiRecursionMean_congr f A hζ' hδ']
 
 /-- A constant in the terminal function does not change the tilted mean. -/

@@ -65,8 +65,8 @@ theorem ConvexOn.logConcave_measure_sublevel_prodMk
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have hL : Measurable L := by
-    change Measurable fun z : (E × ℝ) × F => ((z.1.1, z.2), z.1.2)
-    fun_prop
+    have : Measurable fun z : (E × ℝ) × F => ((z.1.1, z.2), z.1.2) := by fun_prop
+    exact this
   have hm : MeasurableSet {q : (E × F) × ℝ | q.1 ∈ C ∧ f q.1 ≤ q.2} :=
     (measurable_fst hC).inter (measurableSet_le (hfm.comp measurable_fst) measurable_snd)
   exact (hf.convex_epigraph.linear_preimage L).logConcave_measure_preimage_prodMk hν (hL hm)
@@ -85,9 +85,7 @@ theorem ConvexOn.concaveOn_log_measureReal_sublevel
   have hset : {r | 0 < ν.real {y | y ∈ C ∧ f y ≤ r}} =
       Function.support fun r => ν {y | y ∈ C ∧ f y ≤ r} := by
     ext r
-    rw [mem_ofPred_eq, measureReal_def, ENNReal.toReal_pos_iff, Function.mem_support,
-      pos_iff_ne_zero, lt_top_iff_ne_top]
-    exact and_iff_left (hfin r)
+    simp [measureReal_def, ENNReal.toReal_pos_iff, pos_iff_ne_zero, lt_top_iff_ne_top, hfin r]
   rw [hset]
   exact h2.concaveOn_log_toReal h2.convex_support (fun _ h => h) fun r _ => hfin r
 

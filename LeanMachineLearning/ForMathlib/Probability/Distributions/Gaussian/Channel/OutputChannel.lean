@@ -104,9 +104,9 @@ theorem outputFreeEntropy_sub_le {L : Y → ℝ≥0} (hf : ∀ y, LipschitzWith 
   have h := splitIntegral_mul_log_conv_sub_le (κ := gaussianReal 0 x.toNNReal)
     (δ := gaussianReal 0 (y - x).toNNReal) (ρ := gaussianReal 0 (c - y).toNNReal) (hf z) (hm z)
     (hb z) (by simpa using hsq.integrable_sq)
-  rw [gaussianReal_zero_conv, gaussianReal_zero_conv, hvar,
-    ← toNNReal_add (sub_nonneg.2 hxy) (sub_nonneg.2 hy.2), ← toNNReal_add hx.1 (sub_nonneg.2 hxy)]
-    at h
+  simp only [gaussianReal_zero_conv] at h
+  rw [hvar, ← toNNReal_add (sub_nonneg.2 hxy) (sub_nonneg.2 hy.2),
+    ← toNNReal_add hx.1 (sub_nonneg.2 hxy)] at h
   simpa using h
 
 /-! ### The channel `Y = φ (S, A) + Z` -/
@@ -158,8 +158,10 @@ theorem lipschitzWith_nonlinearKernel {L : ℝ≥0} (hφ : Measurable (Function.
     (hB : ∀ s a, |φ s a| ≤ B) (hL : ∀ a, LipschitzWith L fun s => φ s a) (y : ℝ) :
     LipschitzWith (exp (B * |y|) * (L * (|y| + |B|))).toNNReal (nonlinearKernel P φ y) := by
   refine LipschitzWith.of_dist_le_mul fun s t => ?_
-  rw [coe_toNNReal _ (by positivity), dist_eq_norm, nonlinearKernel_def, nonlinearKernel_def,
-    ← integral_sub (integrable_nonlinearKernel hφ hB y s) (integrable_nonlinearKernel hφ hB y t)]
+  have h := integral_sub (integrable_nonlinearKernel (P := P) hφ hB y s)
+    (integrable_nonlinearKernel hφ hB y t)
+  rw [coe_toNNReal _ (by positivity), dist_eq_norm]
+  simp only [nonlinearKernel_def, ← h]
   refine (norm_integral_le_of_norm_le_const (C := exp (B * |y|) * (L * (|y| + |B|)) * dist s t)
     (.of_forall fun a => ?_)).trans_eq (by simp)
   refine (abs_exp_sub_exp_le (exponent_mem_Icc (hB s a)).2 (exponent_mem_Icc (hB t a)).2).trans ?_
@@ -240,8 +242,12 @@ theorem exists_outputFreeEntropy_nonlinearKernel_bounds {L : ℝ≥0}
       gcongr
       nlinarith [abs_nonneg y, abs_nonneg B, mul_nonneg (abs_nonneg y) (abs_nonneg B)]
     · dsimp only
-      rw [coe_toNNReal _ (by positivity), exp_neg, div_inv_eq_mul, smul_eq_mul, exp_add,
-        show 3 * B * |y| = B * |y| + B * |y| + B * |y| by ring, exp_add, exp_add]
+      have h3 : exp (3 * B * |y|) = exp (B * |y|) ^ 3 := by
+        rw [← exp_natCast_mul]
+        push_cast
+        ring_nf
+      rw [coe_toNNReal _ (by positivity), exp_neg, div_inv_eq_mul, smul_eq_mul]
+      simp only [h3, exp_add]
       ring
   refine ⟨∫ y, ((exp (B * |y|) * (L * (|y| + |B|))).toNNReal : ℝ) ^ 2 /
     exp (-(B * |y| + B ^ 2 / 2)) ∂gaussianReal 0 1,

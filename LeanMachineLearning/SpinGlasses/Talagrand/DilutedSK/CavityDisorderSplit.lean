@@ -37,8 +37,6 @@ theorem measurePreserving_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*} [Me
       ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
       (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ) := by
-  set e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => B)
-    (fun I => Disjoint I.val A)
   have h₁ := measurePreserving_piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => μ)
     (fun I => Disjoint I.val A)
   set e₂ := MeasurableEquiv.piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
@@ -56,12 +54,11 @@ theorem measurePreserving_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*} [Me
   convert h4 using 1
   funext z
   simp only [Function.comp_apply]
-  change glueDisorder p A z.2 z.1 = e₁.symm (e₂ z.2, z.1)
   funext I
   by_cases h : Disjoint I.val A
-  · simp [e₁, e₂, glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd,
+  · simp [e₂, glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd,
       Equiv.piEquivPiSubtypeProd, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
-  · simp [e₁, glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd]
+  · simp [glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd]
 
 /-- **A fibrewise bound integrates.** If `Φ` is measure preserving from the product `P₁ ⊗ P₀` to
 `P`, `h` is integrable for `P`, and for `P₁`-almost every `x` the integral of `h ∘ Φ (x, ·)`

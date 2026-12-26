@@ -33,12 +33,12 @@ replica difference of `∂_r h` plus `replicaDiffWith` of the covariance with th
 theorem hasDerivAt_replicaDiff_tilted_moving {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    {h h' : ℝ → α → ℝ} (hh : ∀ r ∈ s, Measurable (h r)) (hh' : Measurable (h' t))
+    {h h' : ℝ → α → ℝ} (hh : ∀ r ∈ s, Measurable (h r))
     {H H' : ℝ} (hhb : ∀ r ∈ s, ∀ a, |h r a| ≤ H) (hh'b : ∀ r ∈ s, ∀ a, |h' r a| ≤ H')
     (hhd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => h q a) (h' r a) r) :
     HasDerivAt (fun r => replicaDiff (μ.tilted (E r)) F (h r))
@@ -50,11 +50,11 @@ theorem hasDerivAt_replicaDiff_tilted_moving {α R : Type*} [MeasurableSpace α]
               ∂(Measure.pi fun _ : Option R => μ.tilted (E t))) F (h t)) t := by
   have hFo : Measurable fun σ : Option R → α => F (fun j => σ (some j)) :=
     hF.comp (by fun_prop)
-  have hG (i : Option R) := hasDerivAt_integral_pi_tilted_moving (R := Option R) hs hE hE' hEb hb
+  have hG (i : Option R) := hasDerivAt_integral_pi_tilted_moving (R := Option R) hs hE hEb hb
     hdb hd (Ψ := fun r σ => F (fun j => σ (some j)) * h r (σ i))
     (Ψ' := fun r σ => F (fun j => σ (some j)) * h' r (σ i))
     (fun r hr => hFo.mul ((hh r hr).comp (measurable_pi_apply i)))
-    (hFo.mul (hh'.comp (measurable_pi_apply i))) (C := C * H) (C' := C * H')
+    (C := C * H) (C' := C * H')
     (fun r hr σ =>
       abs_mul_le_mul_of_abs_le (hFb _) (hhb r hr _))
     (fun r hr σ =>
@@ -70,7 +70,7 @@ theorem hasDerivAt_replicaDiff_tilted_moving {α R : Type*} [MeasurableSpace α]
 theorem hasDerivAt_replicaDiff_tilted {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
@@ -82,8 +82,8 @@ theorem hasDerivAt_replicaDiff_tilted {α R : Type*} [MeasurableSpace α] [Finty
         (∫ σ : Option R → α, G σ ∂(Measure.pi fun _ : Option R => μ.tilted (E t))) *
           ∫ σ : Option R → α, (∑ k, E' t (σ k))
             ∂(Measure.pi fun _ : Option R => μ.tilted (E t))) F h) t := by
-  have := hasDerivAt_replicaDiff_tilted_moving hs hE hE' hEb hb hdb hd hF hFb (h := fun _ => h)
-    (h' := fun _ _ => 0) (fun _ _ => hh) measurable_const (H := H) (H' := 0)
+  have := hasDerivAt_replicaDiff_tilted_moving hs hE hEb hb hdb hd hF hFb (h := fun _ => h)
+    (h' := fun _ _ => 0) (fun _ _ => hh) (H := H) (H' := 0)
     (fun _ _ a => hhb a) (fun _ _ _ => by simp) (fun a r _ => hasDerivAt_const r (h a))
   refine this.congr_deriv ?_
   rw [show (fun _ : α => (0 : ℝ)) = 0 from rfl, replicaDiff_zero, zero_add]
@@ -116,26 +116,29 @@ theorem replicaDiffWith_cov_eq_replicaDiffWith {α R : Type*} [MeasurableSpace �
   rw [Finset.sum_congr rfl fun i _ => hL (some i), hL none]
 
 /-- **The derivative of a replica difference is a replica difference of replica differences.**
-When `E' t` is integrable against `μ.tilted (E t)`, the covariance functional of
+The covariance functional of
 `hasDerivAt_replicaDiff_tilted` is `replicaDiff` for the `Option R` replicas. That `μ.tilted (E t)`
 is a probability measure follows from the bound `E t ≤ B`. -/
 theorem hasDerivAt_replicaDiff_tilted_replicaDiff {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    {h : α → ℝ} (hh : Measurable h) {H : ℝ} (hhb : ∀ a, |h a| ≤ H)
-    (hI : Integrable (E' t) (μ.tilted (E t))) :
+    {h : α → ℝ} (hh : Measurable h) {H : ℝ} (hhb : ∀ a, |h a| ≤ H) :
     HasDerivAt (fun r => replicaDiff (μ.tilted (E r)) F h)
       (replicaDiffWith (fun G => replicaDiff (μ.tilted (E t)) G (E' t)) F h) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
   have : IsProbabilityMeasure (μ.tilted (E t)) :=
     isProbabilityMeasure_tilted_of_ae_le (hE t ht).aemeasurable (ae_of_all _ (hEb t ht))
+  have hI : Integrable (E' t) (μ.tilted (E t)) :=
+    integrable_tilted_of_hasDerivAt (Filter.eventually_of_mem hs fun r hr =>
+      (hE r hr).aestronglyMeasurable) (ae_of_all _ (hEb t ht)) hb (ae_of_all _ (hdb t ht))
+      (ae_of_all _ fun a => hd a t ht)
   rw [← replicaDiffWith_cov_eq_replicaDiffWith (μ.tilted (E t)) hI hF hFb hh hhb]
-  exact hasDerivAt_replicaDiff_tilted hs hE hE' hEb hb hdb hd hF hFb hh hhb
+  exact hasDerivAt_replicaDiff_tilted hs hE hEb hb hdb hd hF hFb hh hhb
 
 /-- **Moving observable, covariance as a replica difference.** Both the energy and the one-spin
 observable move; the derivative is `replicaDiff` of `∂_r h` plus `replicaDiffWith` of the
@@ -143,22 +146,25 @@ replica difference against the energy derivative. -/
 theorem hasDerivAt_replicaDiff_tilted_moving_replicaDiff {α R : Type*} [MeasurableSpace α]
     [Fintype R] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    {h h' : ℝ → α → ℝ} (hh : ∀ r ∈ s, Measurable (h r)) (hh' : Measurable (h' t))
+    {h h' : ℝ → α → ℝ} (hh : ∀ r ∈ s, Measurable (h r))
     {H H' : ℝ} (hhb : ∀ r ∈ s, ∀ a, |h r a| ≤ H) (hh'b : ∀ r ∈ s, ∀ a, |h' r a| ≤ H')
-    (hhd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => h q a) (h' r a) r)
-    (hI : Integrable (E' t) (μ.tilted (E t))) :
+    (hhd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => h q a) (h' r a) r) :
     HasDerivAt (fun r => replicaDiff (μ.tilted (E r)) F (h r))
       (replicaDiff (μ.tilted (E t)) F (h' t) +
         replicaDiffWith (fun G => replicaDiff (μ.tilted (E t)) G (E' t)) F (h t)) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
   have : IsProbabilityMeasure (μ.tilted (E t)) :=
     isProbabilityMeasure_tilted_of_ae_le (hE t ht).aemeasurable (ae_of_all _ (hEb t ht))
+  have hI : Integrable (E' t) (μ.tilted (E t)) :=
+    integrable_tilted_of_hasDerivAt (Filter.eventually_of_mem hs fun r hr =>
+      (hE r hr).aestronglyMeasurable) (ae_of_all _ (hEb t ht)) hb (ae_of_all _ (hdb t ht))
+      (ae_of_all _ fun a => hd a t ht)
   rw [← replicaDiffWith_cov_eq_replicaDiffWith (μ.tilted (E t)) hI hF hFb (hh t ht) (hhb t ht)]
-  exact hasDerivAt_replicaDiff_tilted_moving hs hE hE' hEb hb hdb hd hF hFb hh hh' hhb hh'b hhd
+  exact hasDerivAt_replicaDiff_tilted_moving hs hE hEb hb hdb hd hF hFb hh hhb hh'b hhd
 
 end MeasureTheory

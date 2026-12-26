@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 

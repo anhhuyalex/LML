@@ -43,10 +43,4 @@ everywhere in that variable, is jointly measurable. -/
 theorem measurable_uncurry_of_hasDerivAt {α : Type*} [MeasurableSpace α] {G G' : α → ℝ → ℝ}
     (hG : Measurable (Function.uncurry G)) (h : ∀ a x, HasDerivAt (G a) (G' a x) x) :
     Measurable (Function.uncurry G') :=
-  (MeasureTheory.stronglyMeasurable_of_hasDerivAt_param
-    (G := fun (p : α × ℝ) (s : ℝ) => G p.1 (p.2 + s)) (x := 0)
-    (fun p => HasDerivAt.comp_const_add p.2 0
-      (show HasDerivAt (G p.1) (Function.uncurry G' p) (p.2 + 0) by
-        rw [add_zero]; exact h p.1 p.2))
-    fun s => (hG.comp (f := fun p : α × ℝ => (p.1, p.2 + s))
-      (by fun_prop)).stronglyMeasurable).measurable
+  (MeasureTheory.stronglyMeasurable_uncurry_of_hasDerivAt hG.stronglyMeasurable h).measurable

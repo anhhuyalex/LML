@@ -8,9 +8,9 @@ The central question is: which functions can be well-approximated by neural netw
 We establish two families of results.
 The first (Section~\ref{sec:folklore}) gives constructive proofs of approximation in the ``classical'' regime, where the cost is measured in terms of the number of nodes and the ambient dimension enters exponentially (the \emph{curse of dimension}).
 The second (Section~\ref{sec:universal}) gives the celebrated universal approximation theorem: every continuous function on a compact set can be approximated to arbitrary accuracy by a single-hidden-layer network with a sigmoidal activation.
+Section~\ref{sec:approx:lecture-notes} keeps the argument of the lecture notes for this theorem.
 
-All results are over $\mathbb{R}^d$ with the standard topology.
-Compact sets are taken to be closed bounded subsets of $\mathbb{R}^d$.
+The constructions of Section~\ref{sec:folklore} are over $\mathbb{R}^d$ with the standard topology. The network classes and the universal approximation theorems are stated for an arbitrary real inner product space $E$, which may have infinite dimension. The notes have $E=\mathbb R^d$.
 We write $\|f\|_\infty = \sup_x |f(x)|$ for the sup-norm and $\|f\|_1 = \int |f(x)| \, dx$ for the $L^1$-norm.
 
 The notes are M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d \cite{telgarsky2021notes}, cited below as Telgarsky.
@@ -21,22 +21,23 @@ Each statement begins with a bold tag that names the statement of the notes from
 \subsection{Single hidden layer networks}
 
 \begin{definition}[Single-hidden-layer network class]\label{def:oneHiddenLayerClass}
-  \lean{Approximation.OneHiddenLayer.FunctionClass}
-\litsource{Telgarsky, Section~2.2, the definition of $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$ after Remark~2.4}
-Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $d \in \mathbb{N}$ an input dimension, and $m \in \mathbb{N}$ a width.
-The \emph{single-hidden-layer network class} $\mathcal{F}_{\sigma,d,m}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
+  \lean{Approximation.OneHiddenLayer.FunctionClass, Approximation.OneHiddenLayer.UnboundedClass}
+\litsource{Telgarsky, Section~2.2, the definition of $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$ after Remark~2.4, for $E=\mathbb R^d$}
+Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $E$ a real inner product space, and $m \in \mathbb{N}$ a width.
+The \emph{single-hidden-layer network class} $\mathcal{F}_{\sigma,E,m}$ is the set of functions $f : E \to \mathbb{R}$ of the form
 \[
-  f(x) = \sum_{i=1}^{m} a_i \, \sigma(w_i^\top x + b_i)
+  f(x) = \sum_{i=1}^{m} a_i \, \sigma(\langle w_i,x\rangle + b_i)
   \: ,
 \]
-where $a \in \mathbb{R}^m$, $W \in \mathbb{R}^{m \times d}$ (with rows $w_i$), and $b \in \mathbb{R}^m$.
+where $a, b \in \mathbb{R}^m$ and $w_1,\dots,w_m\in E$.
 
-The \emph{unbounded-width class} is $\mathcal{F}_{\sigma,d} := \bigcup_{m \ge 0} \mathcal{F}_{\sigma,d,m}$.
+The \emph{unbounded-width class} is $\mathcal{F}_{\sigma,E} := \bigcup_{m \ge 0} \mathcal{F}_{\sigma,E,m}$.
+For $E=\mathbb R^d$ we write $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$.
 \end{definition}
 
 \begin{remark}
-  $\mathcal{F}_{\sigma,d}$ is the linear span (in function space) of the single-node functions $x \mapsto \sigma(w^\top x + b)$.
-  It is a vector subspace of all functions $\mathbb{R}^d \to \mathbb{R}$.
+  $\mathcal{F}_{\sigma,E}$ is the linear span (in function space) of the single-node functions $x \mapsto \sigma(\langle w,x\rangle + b)$.
+  It is a vector subspace of all functions $E \to \mathbb{R}$.
 \end{remark}
 
 \begin{definition}[Threshold activation]\label{def:thresholdActivation}
@@ -74,13 +75,13 @@ A function $\sigma : \mathbb{R} \to \mathbb{R}$ is \emph{sigmoidal} if it is con
 \begin{definition}[Two-hidden-layer network class]\label{def:twoHiddenLayerClass}
   \lean{Approximation.TwoHiddenLayer.FunctionClass}
 \litsource{Telgarsky, Section~2.1, the 3-layer networks of Theorem~2.1; the notation is not in the source}
-Let $\sigma : \mathbb{R} \to \mathbb{R}$, $d \in \mathbb{N}$, and let $m_1, m_2 \in \mathbb{N}$ be widths.
-The \emph{two-hidden-layer network class} $\mathcal{G}_{\sigma,d,m_1,m_2}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
+Let $\sigma : \mathbb{R} \to \mathbb{R}$, let $E$ be a real inner product space, and let $m_1, m_2 \in \mathbb{N}$ be widths.
+The \emph{two-hidden-layer network class} $\mathcal{G}_{\sigma,E,m_1,m_2}$ is the set of functions $f : E \to \mathbb{R}$ of the form
 \[
-  f(x) = \sum_{j=1}^{m_2} c_j \, \sigma\!\left(\sum_{i=1}^{m_1} v_{ji} \, \sigma(w_i^\top x + b_i) + \beta_j\right)
+  f(x) = \sum_{j=1}^{m_2} c_j \, \sigma\!\left(\sum_{i=1}^{m_1} v_{ji} \, \sigma(\langle w_i,x\rangle + b_i) + \beta_j\right)
   \: ,
 \]
-with parameters $c \in \mathbb{R}^{m_2}$, $V \in \mathbb{R}^{m_2 \times m_1}$, $\beta \in \mathbb{R}^{m_2}$, $W \in \mathbb{R}^{m_1 \times d}$, $b \in \mathbb{R}^{m_1}$.
+with parameters $c \in \mathbb{R}^{m_2}$, $V \in \mathbb{R}^{m_2 \times m_1}$, $\beta \in \mathbb{R}^{m_2}$, $w_1,\dots,w_{m_1}\in E$, $b \in \mathbb{R}^{m_1}$. For $E=\mathbb R^d$ we write $\mathcal{G}_{\sigma,d,m_1,m_2}$.
 \end{definition}
 
 
@@ -131,10 +132,10 @@ For a $\rho$-Lipschitz function $g$, the difference $|g(x) - g(b_k)|$ is bounded
 
 \begin{proposition}[Univariate folklore approximation]\label{prop:univariateFolklore}
   \uses{def:lipschitz, def:stepApprox, def:thresholdActivation, def:oneHiddenLayerClass, lem:stepApproxCollapse, lem:absGBreakpointSubLe}
-  \lean{Approximation.Univariate.stepApprox_error}
+  \lean{Approximation.Univariate.stepApprox_error, Approximation.Univariate.stepApprox_mem_FunctionClass}
 \litsource{Telgarsky, Proposition~2.1}
 Suppose $g : \mathbb{R} \to \mathbb{R}$ is $\rho$-Lipschitz.
-For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\mathcal{F}_{\sigma_\theta, 1, \lceil \rho/\epsilon \rceil}$ and satisfies
+For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\mathcal{F}_{\sigma_\theta, \mathbb R, \lceil \rho/\epsilon \rceil}$ and satisfies
 \[
   \sup_{x \in [0,1]} |f_\epsilon(x) - g(x)| \le \epsilon
   \: .
@@ -203,7 +204,7 @@ and define the \emph{rectangle indicator network} as
 \end{definition}
 
 \begin{lemma}[Soft step properties]\label{lem:softStepProps}
-  \lean{Approximation.Multivariate.softStep_eq_one, Approximation.Multivariate.softStep_eq_zero, Approximation.Multivariate.softStep_le_one}
+  \lean{Approximation.Multivariate.softStep_eq_one_iff, Approximation.Multivariate.softStep_eq_zero, Approximation.Multivariate.softStep_le_one, Approximation.Multivariate.softStep_nonneg}
 \litsource{Telgarsky, Theorem~2.1, the values of $g_{\gamma,j}$ in the proof}
 The soft step function $g_{\gamma,j}(z)$ acts as a relaxed indicator: it equals $1$ exactly on $[a_j, b_j]$, equals $0$ outside $[a_j - \gamma, b_j + \gamma]$, and is globally bounded between $0$ and $1$.
 \end{lemma}
@@ -277,40 +278,20 @@ If $g$ is not measurable, the integral is the lower Lebesgue integral.
 
 \section{Universal approximation}\label{sec:universal}
 
-\subsection{The cosine function class is an algebra}
+The formal proofs of this section are those of the library Tau Ceti. They follow Section~3 of A.~Pinkus, \emph{Approximation theory of the MLP model in neural networks} \cite{pinkus1999mlp}, cited below as Pinkus, who amalgamates the arguments of Leshno, Lin, Pinkus and Schocken \cite{leshno1993multilayer} and of Schwartz (1944).
+The lecture notes give a different argument, which starts from the product formula of the cosine. It is described in Section~\ref{sec:approx:lecture-notes}.
 
-\begin{lemma}[Cosine class closed under multiplication]\label{lem:cosClosedMult}
-  \uses{def:oneHiddenLayerClass, def:cosActivation}
-  \lean{Approximation.Universal.cos_mul_mem}
-\litsource{Telgarsky, Section~2.2, the product formula before Theorem~2.2; Hornik, Stinchcombe and White 1989}
-$\mathcal{F}_{\cos,d}$ is closed under pointwise multiplication: if $f, g \in \mathcal{F}_{\cos,d}$, then $fg \in \mathcal{F}_{\cos,d}$.
-\end{lemma}
+\subsection{Density on compact sets}
 
-\begin{proof}
-  By the product-to-sum identity $2\cos(y)\cos(z) = \cos(y+z) + \cos(y-z)$, for
-  $f = \sum_i a_i \cos(w_i^\top x + b_i)$ and $g = \sum_j c_j \cos(u_j^\top x + v_j)$,
-  \[
-    2 f(x) g(x) = \sum_{i,j} a_i c_j \bigl(\cos((w_i+u_j)^\top x + (b_i+v_j)) + \cos((w_i-u_j)^\top x + (b_i-v_j))\bigr)
-    \: ,
-  \]
-  which lies in $\mathcal{F}_{\cos,d}$.
-\end{proof}
-
-\begin{lemma}[Exponential class closed under multiplication]\label{lem:expClosedMult}
-  \uses{def:oneHiddenLayerClass}
-  \lean{Approximation.Universal.exp_mul_mem}
-\litsource{Telgarsky, Lemma~2.3, step~4 of the proof}
-$\mathcal{F}_{\exp,d}$ (the function class with activation $\sigma = \exp$) is closed under pointwise multiplication.
-\end{lemma}
-
-\begin{proof}
-  For $f = \sum_i r_i \exp(a_i^\top x)$ and $g = \sum_j s_j \exp(b_j^\top x)$,
-  \[
-    f(x)g(x) = \sum_{i,j} r_i s_j \exp((a_i + b_j)^\top x) \in \mathcal{F}_{\exp,d}.
-  \]
-\end{proof}
-
-\subsection{Stone-Weierstrass and universal approximation}
+\begin{definition}[Universal approximator]\label{def:universalApprox}
+  \lean{Approximation.Universal.IsUniversal}
+\litsource{Telgarsky, Definition~2.1, for $X=\mathbb R^d$, here for all compact sets at once}
+Let $X$ be a topological space. A class $\mathcal{F}$ of functions $X\to\mathbb R$ is a \emph{universal approximator over compact sets} if for every compact $S \subseteq X$, every continuous $g : S \to \mathbb{R}$, and every $\epsilon > 0$, there exists $f \in \mathcal{F}$ with
+\[
+  \sup_{x \in S} |f(x) - g(x)| \le \epsilon
+  \: .
+\]
+\end{definition}
 
 \begin{theorem}[Stone-Weierstrass]\label{thm:stoneWeierstrass}
   \lean{ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints}
@@ -319,122 +300,315 @@ Let $S$ be a compact Hausdorff space and $\mathcal{F}$ a subalgebra of $C(S, \ma
 Then $\mathcal{F}$ is dense in $C(S, \mathbb{R})$ in the sup-norm topology.
 \end{theorem}
 
-\begin{remark}
-  Theorem~\ref{thm:stoneWeierstrass} is available in Mathlib as \texttt{ContinuousMap.subalgebra\_topologicalClosure\_eq\_top\_of\_separatesPoints}.
-  Our task is to show that $\mathcal{F}_{\cos,d}$ (and then $\mathcal{F}_{\sigma,d}$) satisfies the hypotheses.
-\end{remark}
+This theorem is in Mathlib.
 
-\begin{definition}[Universal approximator]\label{def:universalApprox}
-  \lean{Approximation.Universal.IsUniversal}
-\litsource{Telgarsky, Definition~2.1, here for all compact sets at once}
-A function class $\mathcal{F}$ is a \emph{universal approximator over compact sets} if for every compact $S \subseteq \mathbb{R}^d$, every continuous $g : S \to \mathbb{R}$, and every $\epsilon > 0$, there exists $f \in \mathcal{F}$ with
-\[
-  \sup_{x \in S} |f(x) - g(x)| \le \epsilon
-  \: .
-\]
+\begin{definition}[Closure and density on compact sets]\label{def:approx:compact-closure}
+  \lean{TauCeti.closureOnCompacts, TauCeti.DenseOnCompacts}
+\litsource{Tau Ceti; this is the topology of uniform convergence on compacta in Pinkus, Theorem~3.1}
+Let $X$ be a topological space and let $\mathcal F$ be a set of functions $X\to\mathbb R$.
+\begin{enumerate}
+  \item The \emph{closure of $\mathcal F$ on compact sets}, written $\overline{\mathcal F}$, is the set of all $f:X\to\mathbb R$ such that for every compact $K\subseteq X$ and every $\epsilon>0$ there is $g\in\mathcal F$ with $|f(x)-g(x)|<\epsilon$ for all $x\in K$.
+  \item $\mathcal F$ is \emph{dense on compact sets} if for every compact $K\subseteq X$, every $f:X\to\mathbb R$ whose restriction to $K$ is continuous, and every $\epsilon>0$ there is $g\in\mathcal F$ with $|f(x)-g(x)|<\epsilon$ for all $x\in K$.
+\end{enumerate}
+In Lean the functions have values in any pseudometric space.
 \end{definition}
 
-\begin{lemma}[Cosine class separates points]\label{lem:cosSeparatesPoints}
-  \lean{Approximation.Universal.cos_separates_points, Approximation.Universal.cos_nonvanishing, Approximation.Universal.cos_one_mem}
-\litsource{Telgarsky, Lemma~2.2, steps~2 and~3 of the proof}
-The cosine class $\mathcal{F}_{\cos,d}$ contains the constant $1$, is nowhere vanishing, and strongly separates points: for any $x \ne x'$, there exists $f \in \mathcal{F}_{\cos,d}$ such that $f(x) \ne f(x')$.
+\begin{lemma}[Rules for the closure on compact sets]\label{lem:approx:closure-rules}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.closureOnCompacts_closureOnCompacts, TauCeti.mem_closureOnCompacts_of_tendstoUniformlyOn, TauCeti.comp_mem_closureOnCompacts, TauCeti.DenseOnCompacts.of_approx, TauCeti.DenseOnCompacts.mem_closureOnCompacts, Submodule.closureOnCompacts}
+\litsource{Tau Ceti; standard facts, used without proof in Pinkus, Section~3}
+Let $X$ and $X'$ be topological spaces and let $\mathcal F$ and $\mathcal T$ be sets of functions $X\to\mathbb R$.
+\begin{enumerate}
+  \item $\overline{\overline{\mathcal F}}=\overline{\mathcal F}$. If functions $f_n\in\overline{\mathcal F}$ converge to $f$ uniformly on every compact set, then $f\in\overline{\mathcal F}$.
+  \item If $\mathcal F$ is a vector space, so is $\overline{\mathcal F}$.
+  \item Let $e:X'\to X$ be continuous and let $\mathcal F'$ be a set of functions $X'\to\mathbb R$ which contains $g\circ e$ for every $g\in\mathcal F$. Then $f\circ e\in\overline{\mathcal F'}$ for every $f\in\overline{\mathcal F}$.
+  \item If $\mathcal T$ is dense on compact sets and $\mathcal T\subseteq\overline{\mathcal F}$, then $\mathcal F$ is dense on compact sets.
+  \item If $\mathcal F$ is dense on compact sets, then $\overline{\mathcal F}$ contains every continuous function.
+\end{enumerate}
 \end{lemma}
+
+\begin{proof}
+  The set $\overline{\mathcal F}$ is the closure of $\mathcal F$ in the topology of uniform convergence on compact sets. This gives (1), and (2) because addition and multiplication by a fixed scalar are continuous in this topology.
+  For (3), the set $e(K)$ is compact for every compact $K\subseteq X'$, so the map $g\mapsto g\circ e$ is continuous for the two topologies.
+  For (4), approximate $f$ on $K$ by some $g\in\mathcal T$ up to $\epsilon/2$, and $g$ by an element of $\mathcal F$ up to $\epsilon/2$. Part (5) is immediate from the definitions.
+\end{proof}
+
+\begin{lemma}[Networks with an output bias]\label{lem:approx:output-bias}
+  \uses{def:oneHiddenLayerClass}
+  \lean{Approximation.Universal.unboundedClass_eq_shallowNetFunctions, Approximation.Universal.unboundedClass_subset_shallowNetFunctions}
+\litsource{not in the lecture notes; it compares $\mathcal F_{\sigma,E}$ with the class \texttt{shallowNetFunctions} of Tau Ceti}
+Let $E$ be a real inner product space and let $\mathcal F'_{\sigma,E}$ be the class of all functions $f+c$ with $f\in\mathcal F_{\sigma,E}$ and $c\in\mathbb R$. Then $\mathcal F_{\sigma,E}\subseteq\mathcal F'_{\sigma,E}$. If $\sigma(b)\ne0$ for some $b\in\mathbb R$, the two classes are equal.
+\end{lemma}
+
+\begin{proof}
+  The inclusion is the case $c=0$. The constant $c$ is the neuron $\frac{c}{\sigma(b)}\,\sigma(\langle0,x\rangle+b)$, and $\mathcal F_{\sigma,E}$ is closed under addition.
+\end{proof}
+
+\begin{lemma}[Universality is density on compact sets]\label{lem:approx:universal-iff-dense}
+  \uses{def:universalApprox, def:approx:compact-closure}
+  \lean{Approximation.Universal.isUniversal_iff_denseOnCompacts}
+\litsource{not in the lecture notes; it compares the definition of the notes with the one of Tau Ceti}
+Let $X$ be a topological space. A set $\mathcal F$ of functions $X\to\mathbb R$ is a universal approximator over compact sets if and only if it is dense on compact sets.
+\end{lemma}
+
+\begin{proof}
+  The two definitions differ only in the inequalities $\le\epsilon$ and $<\epsilon$. For one direction use the definition with $\epsilon/2$.
+\end{proof}
+
+\subsection{Reduction to one variable}
+
+In this subsection and the next one $E$ is a real inner product space. It may have infinite dimension. For $\sigma:\mathbb R\to\mathbb R$ let $\mathcal F'_{\sigma,E}$ be the class of the functions
+\[
+  x\mapsto\sum_{i=1}^{m}a_i\,\sigma(\langle w_i,x\rangle+b_i)+c ,
+  \qquad m\ge0,\ w_i\in E,\ a_i,b_i,c\in\mathbb R .
+\]
+This class is a vector space. It is the class $\mathcal F'_{\sigma,E}$ of Lemma~\ref{lem:approx:output-bias}.
+
+\begin{lemma}[Exponentials of linear functions are dense]\label{lem:approx:exp-ridge}
+  \uses{def:approx:compact-closure, thm:stoneWeierstrass}
+  \lean{TauCeti.denseOnCompacts_span_exp_inner}
+\litsource{Pinkus, p.~154, where it is stated without proof for $E=\mathbb R^n$}
+The linear span of the functions $x\mapsto e^{\langle a,x\rangle}$ with $a\in E$ is dense on compact sets of $E$.
+\end{lemma}
+
+\begin{proof}
+  Let $K\subseteq E$ be compact, and let $A$ be the span of the restrictions of these functions to $K$.
+  Since $e^{\langle a,x\rangle}e^{\langle b,x\rangle}=e^{\langle a+b,x\rangle}$, and $a=0$ gives the constant $1$, the set $A$ is a subalgebra of $C(K,\mathbb R)$ which contains the constants.
+  It separates points: for $x\ne y$ in $K$ let $a=x-y$. Then $\langle a,x\rangle-\langle a,y\rangle=\|x-y\|^2>0$, so $e^{\langle a,x\rangle}>e^{\langle a,y\rangle}$.
+  By Theorem~\ref{thm:stoneWeierstrass} the algebra $A$ is dense in $C(K,\mathbb R)$.
+\end{proof}
+
+\begin{lemma}[Ridge functions are dense]\label{lem:approx:ridge}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_span_ridge}
+\litsource{Pinkus, Theorem~3.2, the case in which all directions are allowed; attributed there to Vostrecov and Kreines 1961}
+The linear span of the functions $x\mapsto h(\langle a,x\rangle)$, with $a\in E$ and $h:\mathbb R\to\mathbb R$ continuous, is dense on compact sets of $E$.
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:approx:exp-ridge}
+  The span contains the functions of Lemma~\ref{lem:approx:exp-ridge}, which are the case $h=\exp$.
+\end{proof}
+
+\begin{lemma}[One variable is enough]\label{lem:approx:one-variable}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_shallowNetFunctions_of_real}
+\litsource{Pinkus, Proposition~3.3, the case in which all weights, directions and thresholds are allowed}
+Let $\sigma:\mathbb R\to\mathbb R$ be any function. If $\mathcal F'_{\sigma,\mathbb R}$ is dense on compact sets of $\mathbb R$, then $\mathcal F'_{\sigma,E}$ is dense on compact sets of $E$.
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:approx:ridge, lem:approx:closure-rules}
+  Let $a\in E$ and let $h:\mathbb R\to\mathbb R$ be continuous. Then $h\in\overline{\mathcal F'_{\sigma,\mathbb R}}$.
+  If $N\in\mathcal F'_{\sigma,\mathbb R}$, then $x\mapsto N(\langle a,x\rangle)$ is in $\mathcal F'_{\sigma,E}$, because $w\langle a,x\rangle+b=\langle wa,x\rangle+b$.
+  By part (3) of Lemma~\ref{lem:approx:closure-rules} the function $x\mapsto h(\langle a,x\rangle)$ is in $\overline{\mathcal F'_{\sigma,E}}$, which is a vector space by part (2). So $\overline{\mathcal F'_{\sigma,E}}$ contains the span of Lemma~\ref{lem:approx:ridge}, and part (4) gives the claim.
+\end{proof}
+
+\subsection{Activations that are not polynomials}
+
+\begin{lemma}[Convolutions with the activation]\label{lem:approx:convolution}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.convolution_mem_closureOnCompacts_shallowNetFunctions, TauCeti.compAffine_mem_closureOnCompacts_shallowNetFunctions}
+\litsource{Pinkus, proof of Proposition~3.7, where $\varphi$ is smooth}
+Let $\sigma:\mathbb R\to\mathbb R$ be continuous, and let $\varphi:\mathbb R\to\mathbb R$ be integrable with compact support. Then the function
+\[
+  (\varphi*\sigma)(t)=\int_{\mathbb R}\varphi(y)\,\sigma(t-y)\,dy
+\]
+is in $\overline{\mathcal F'_{\sigma,\mathbb R}}$. If $f\in\overline{\mathcal F'_{\sigma,E}}$, $a\in\mathbb R$ and $v\in E$, then $x\mapsto f(ax+v)$ is in $\overline{\mathcal F'_{\sigma,E}}$ as well.
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:approx:closure-rules}
+  Let $K\subseteq\mathbb R$ be compact, let $S$ be the support of $\varphi$, let $I=\int|\varphi|$ and let $\epsilon>0$.
+  The function $\sigma$ is uniformly continuous on the compact set $K-S$. Choose $\delta>0$ such that $|\sigma(u)-\sigma(u')|\le\epsilon/(I+1)$ for $u,u'\in K-S$ with $|u-u'|\le\delta$.
+  Divide $S$ into finitely many disjoint measurable sets $S_1,\dots,S_N$ of diameter less than $\delta$, choose $\zeta_i\in S_i$ and let $c_i=\int_{S_i}\varphi$. For every $t\in K$
+  \[
+    \Bigl|(\varphi*\sigma)(t)-\sum_{i=1}^{N}c_i\,\sigma(t-\zeta_i)\Bigr|
+    \le\sum_{i=1}^{N}\int_{S_i}|\varphi(y)|\,|\sigma(t-y)-\sigma(t-\zeta_i)|\,dy\le\frac{\epsilon I}{I+1}<\epsilon .
+  \]
+  The sum over $i$ is a network with all weights equal to $1$.
+  The second claim is part (3) of Lemma~\ref{lem:approx:closure-rules} with $e(x)=ax+v$, since $\langle w,ax+v\rangle+b=\langle aw,x\rangle+(\langle w,v\rangle+b)$.
+\end{proof}
+
+\begin{lemma}[Monomials from derivatives]\label{lem:approx:monomials}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.pow_mul_iteratedDeriv_compAffine_mem_closureOnCompacts, TauCeti.pow_mul_iteratedDeriv_mem_closureOnCompacts}
+\litsource{Pinkus, proof of Proposition~3.4}
+Let $M$ be a vector space of functions $\mathbb R\to\mathbb R$, let $k\ge0$ and let $\psi\in C^k(\mathbb R)$. Suppose that $t\mapsto\psi(at+\theta)$ is in $\overline M$ for all $a,\theta\in\mathbb R$.
+Then $t\mapsto t^k\,\psi^{(k)}(at+\theta)$ is in $\overline M$ for all $a,\theta\in\mathbb R$. In particular $t\mapsto t^k\,\psi^{(k)}(\theta)$ is in $\overline M$ for every $\theta$.
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:approx:closure-rules}
+  Induction on $k$. The case $k=0$ is the hypothesis. Suppose that the claim holds for $k$ and that $\psi\in C^{k+1}(\mathbb R)$. For $h\ne0$ the function
+  \[
+    t\mapsto\frac{t^k\,\psi^{(k)}((a+h)t+\theta)-t^k\,\psi^{(k)}(at+\theta)}{h}
+  \]
+  is in the vector space $\overline M$. The derivative of $s\mapsto t^k\psi^{(k)}((a+s)t+\theta)$ is $t^{k+1}\psi^{(k+1)}((a+s)t+\theta)$, which is continuous in $(s,t)$.
+  So the difference quotients converge, as $h\to0$, to $t^{k+1}\psi^{(k+1)}(at+\theta)$ uniformly for $t$ in a compact set. By part (1) of Lemma~\ref{lem:approx:closure-rules} the limit is in $\overline M$. The last claim is the case $a=0$.
+\end{proof}
+
+\begin{lemma}[Polynomials on compact sets]\label{lem:approx:polynomials}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_polynomial_eval, TauCeti.closureOnCompacts_eval_degreeLT, TauCeti.exists_mem_degreeLT_of_iteratedDeriv_eq_zero}
+\litsource{Weierstrass' theorem and two standard facts, used in Pinkus, proofs of Propositions~3.4 and~3.7}
+\begin{enumerate}
+  \item The polynomials are dense on compact sets of $\mathbb R$.
+  \item Let $k\ge0$ and let $P_k$ be the set of the polynomial functions $\mathbb R\to\mathbb R$ of degree less than $k$. Then $\overline{P_k}=P_k$.
+  \item Let $f:\mathbb R\to\mathbb R$ be such that $f,f',\dots,f^{(k-1)}$ are differentiable and $f^{(k)}=0$ everywhere. Then $f\in P_k$.
+\end{enumerate}
+In Lean the second and the third part hold for $\mathbb C$ as well.
+\end{lemma}
+
+\begin{proof}
+  \uses{thm:stoneWeierstrass}
+  (1) On a compact set the polynomials form an algebra that contains the constants, and the polynomial $x$ separates points. Apply Theorem~\ref{thm:stoneWeierstrass}.
+
+  (2) Let $f\in\overline{P_k}$ and $R\ge1$. The restrictions of $P_k$ to $[-R,R]$ form a subspace of $C([-R,R])$ of finite dimension, which is therefore closed. So there is $p_R\in P_k$ with $f=p_R$ on $[-R,R]$. The polynomials $p_R$ and $p_1$ agree on $[-1,1]$, hence $p_R=p_1$ for every $R\ge1$, and $f=p_1$.
+
+  (3) Induction on $k$. For $k=0$ the hypothesis is $f=0$. For the step, $f'\in P_k$ by the induction hypothesis. Let $p\in P_{k+1}$ be the polynomial with $p'=f'$ and $p(0)=f(0)$. The difference $f-p$ has derivative $0$ and vanishes at $0$, so $f=p$.
+\end{proof}
+
+\begin{theorem}[Density in one variable]\label{thm:approx:density-real}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_shallowNetFunctions_real}
+\litsource{Pinkus, Proposition~3.7}
+Let $\sigma:\mathbb R\to\mathbb R$ be continuous and not a polynomial. Then $\mathcal F'_{\sigma,\mathbb R}$ is dense on compact sets of $\mathbb R$.
+\end{theorem}
+
+\begin{proof}
+  \uses{lem:approx:closure-rules, lem:approx:convolution, lem:approx:monomials, lem:approx:polynomials}
+  Write $\overline{\mathcal F'}$ for $\overline{\mathcal F'_{\sigma,\mathbb R}}$. This is a vector space.
+
+  Suppose first that $\overline{\mathcal F'}$ contains $t\mapsto t^k$ for every $k\ge0$. Then it contains every polynomial, and the claim follows from part (1) of Lemma~\ref{lem:approx:polynomials} and part (4) of Lemma~\ref{lem:approx:closure-rules}.
+
+  Suppose now that $t\mapsto t^k$ is not in $\overline{\mathcal F'}$ for some $k$. Let $\varphi$ be a smooth function with compact support and let $\psi=\varphi*\sigma$, which is smooth.
+  By Lemma~\ref{lem:approx:convolution} the functions $t\mapsto\psi(at+\theta)$ are in $\overline{\mathcal F'}$, so by Lemma~\ref{lem:approx:monomials} the function $t\mapsto t^k\,\psi^{(k)}(\theta)$ is in $\overline{\mathcal F'}$ for every $\theta$.
+  If $\psi^{(k)}(\theta)\ne0$, then $t\mapsto t^k$ would be in $\overline{\mathcal F'}$. Hence $\psi^{(k)}=0$, and $\varphi*\sigma$ is a polynomial of degree less than $k$ by part (3) of Lemma~\ref{lem:approx:polynomials}.
+
+  Take for $\varphi$ a sequence $\varphi_n\ge0$ of smooth functions with integral $1$ and with support in intervals around $0$ whose lengths tend to $0$. Since $\sigma$ is uniformly continuous on compact sets, $\varphi_n*\sigma\to\sigma$ uniformly on every compact set.
+  So $\sigma\in\overline{P_k}=P_k$ by part (2) of Lemma~\ref{lem:approx:polynomials}. This contradicts the hypothesis that $\sigma$ is not a polynomial.
+\end{proof}
+
+\begin{lemma}[A polynomial activation is not enough]\label{lem:approx:polynomial-activation}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.not_denseOnCompacts_shallowNetFunctions_of_polynomial, TauCeti.exists_pos_forall_exists_le_abs_sub_shallowNetFunctions_smul}
+\litsource{Pinkus, the paragraph after Theorem~3.1}
+Let $E\ne\{0\}$ and let $\sigma$ be a polynomial. Then $\mathcal F'_{\sigma,E}$ is not dense on compact sets.
+\end{lemma}
+
+\begin{proof}
+  Let $n$ be the degree of $\sigma$, or $n=0$ if $\sigma=0$, and let $v\in E$ with $\|v\|=1$. For $g\in\mathcal F'_{\sigma,E}$ the function $t\mapsto g(tv)$ is a polynomial of degree at most $n$.
+  The polynomials of degree at most $n$ form a closed subspace of $C([0,1])$, because their dimension is finite, and $t^{n+1}$ is not in this subspace. So there is $\epsilon>0$ such that for every $g\in\mathcal F'_{\sigma,E}$ there is $t\in[0,1]$ with $|t^{n+1}-g(tv)|\ge\epsilon$.
+  Hence no $g\in\mathcal F'_{\sigma,E}$ is $\epsilon$-close to the continuous function $x\mapsto\langle v,x\rangle^{n+1}$ on the compact set $\{tv:t\in[0,1]\}$.
+\end{proof}
+
+\begin{theorem}[The theorem of Leshno, Lin, Pinkus and Schocken]\label{thm:approx:leshno-inner}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_shallowNetFunctions_iff}
+\litsource{Pinkus, Theorem~3.1, for $E=\mathbb R^n$; attributed there to Leshno, Lin, Pinkus and Schocken 1993, whose text was not checked}
+Let $E\ne\{0\}$ be a real inner product space and let $\sigma:\mathbb R\to\mathbb R$ be continuous. Then $\mathcal F'_{\sigma,E}$ is dense on compact sets of $E$ if and only if $\sigma$ is not a polynomial.
+\end{theorem}
+
+\begin{proof}
+  \uses{thm:approx:density-real, lem:approx:one-variable, lem:approx:polynomial-activation}
+  If $\sigma$ is not a polynomial, the class is dense for $E=\mathbb R$ by Theorem~\ref{thm:approx:density-real}, and for every $E$ by Lemma~\ref{lem:approx:one-variable}. The converse is Lemma~\ref{lem:approx:polynomial-activation}.
+\end{proof}
+
+\begin{corollary}[Bounded activations]\label{cor:approx:bounded}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_shallowNetFunctions_of_bounded, TauCeti.denseOnCompacts_shallowNetFunctions_of_subsingleton}
+\litsource{Hornik 1991, as quoted in Pinkus, pp.~152--153; the text of Hornik was not checked}
+Let $E$ be a real inner product space and let $\sigma:\mathbb R\to\mathbb R$ be continuous, bounded and not constant. Then $\mathcal F'_{\sigma,E}$ is dense on compact sets of $E$.
+\end{corollary}
+
+\begin{proof}
+  \uses{thm:approx:leshno-inner}
+  If $E=\{0\}$, the output bias $c$ gives every function on $E$. Otherwise apply Theorem~\ref{thm:approx:leshno-inner}: a bounded polynomial is constant, so $\sigma$ is not a polynomial.
+\end{proof}
+
+\begin{corollary}[Activations with two different limits]\label{cor:approx:two-limits}
+  \uses{def:approx:compact-closure}
+  \lean{TauCeti.denseOnCompacts_shallowNetFunctions_of_tendsto}
+\litsource{Cybenko 1989, as quoted in Pinkus, p.~152, for the limits $0$ and $1$; the text of Cybenko was not checked}
+Let $E$ be a real inner product space and let $\sigma:\mathbb R\to\mathbb R$ be continuous with $\sigma(t)\to a$ as $t\to-\infty$ and $\sigma(t)\to b$ as $t\to+\infty$, where $a,b\in\mathbb R$ and $a\ne b$. Then $\mathcal F'_{\sigma,E}$ is dense on compact sets of $E$.
+\end{corollary}
+
+\begin{proof}
+  \uses{cor:approx:bounded}
+  A continuous function with finite limits at $\pm\infty$ is bounded, and $\sigma$ is not constant because $a\ne b$. Apply Corollary~\ref{cor:approx:bounded}.
+\end{proof}
+
+\subsection{Universality for given activations}
+
+In this subsection $E$ is a real inner product space, of any dimension.
 
 \begin{lemma}[Cosine class is universal]\label{lem:cosUniversal}
-  \uses{def:oneHiddenLayerClass, def:cosActivation, def:universalApprox, lem:cosClosedMult, thm:stoneWeierstrass, lem:cosSeparatesPoints}
+  \uses{def:oneHiddenLayerClass, def:cosActivation, def:universalApprox}
   \lean{Approximation.Universal.cos_isUniversal}
-\litsource{Telgarsky, Lemma~2.2; Hornik, Stinchcombe and White 1989}
-$\mathcal{F}_{\cos,d}$ is a universal approximator over compact sets.
+\litsource{Telgarsky, Lemma~2.2, for $E=\mathbb R^d$; Hornik, Stinchcombe and White 1989}
+$\mathcal{F}_{\cos,E}$ is a universal approximator over compact sets.
 \end{lemma}
 
 \begin{proof}
-  \uses{lem:cosClosedMult, thm:stoneWeierstrass, lem:cosSeparatesPoints}
-  We verify the Stone-Weierstrass conditions for $\mathcal{F}_{\cos,d}$ restricted to any compact $S$:
-  \begin{enumerate}
-    \item Each $f \in \mathcal{F}_{\cos,d}$ is continuous (finite sum of continuous functions).
-    \item By Lemma~\ref{lem:cosSeparatesPoints}, the class separates points and contains the non-vanishing constant 1.
-    \item $\mathcal{F}_{\cos,d}$ is a vector space and closed under products by Lemma~\ref{lem:cosClosedMult}.
-  \end{enumerate}
+  \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, cor:approx:bounded}
+  The cosine is continuous, bounded and not constant, so $\mathcal F'_{\cos,E}$ is dense on compact sets by Corollary~\ref{cor:approx:bounded}.
+  Since $\cos0\ne0$, this class is $\mathcal F_{\cos,E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
-
-\begin{lemma}[Exponential class separates points]\label{lem:expSeparatesPoints}
-  \lean{Approximation.Universal.exp_separates_points, Approximation.Universal.exp_one_mem}
-\litsource{Telgarsky, Lemma~2.3, steps~2 and~3 of the proof}
-Similarly, the exponential class $\mathcal{F}_{\exp,d}$ contains the constant $1$ and strongly separates points.
-\end{lemma}
 
 \begin{lemma}[Exponential class is universal]\label{lem:expUniversal}
-  \uses{def:oneHiddenLayerClass, def:universalApprox, lem:expClosedMult, thm:stoneWeierstrass, lem:expSeparatesPoints}
-  \lean{Approximation.Universal.exp_isUniversal}
-\litsource{Telgarsky, Lemma~2.3}
-$\mathcal{F}_{\exp,d}$ is a universal approximator over compact sets.
-\end{lemma}
-
-\begin{proof}
-  \uses{lem:expClosedMult, thm:stoneWeierstrass, lem:expSeparatesPoints}
-  Analogous to the cosine case: closure under products follows from Lemma~\ref{lem:expClosedMult} and separation properties from Lemma~\ref{lem:expSeparatesPoints}.
-\end{proof}
-
-\begin{lemma}[A sigmoidal function approximates on an interval]\label{lem:approx:sigmoidal-interval}
-  \uses{def:sigmoidalActivation}
-  \lean{Approximation.Sigmoidal.exists_sum_sub_le}
-\litsource{Telgarsky, Theorem~2.3, the last step of the proof sketch; the details are left there as homework}
-Let $\sigma$ be sigmoidal, let $a<b$, let $g:[a,b]\to\mathbb R$ be continuous and let $\epsilon>0$. There are $n\in\mathbb N$ and real numbers $c_0,\dots,c_n$, $t_1,\dots,t_n$ and $K$ such that
-\[
-  \Bigl|c_0\,\sigma(K)+\sum_{i=1}^{n}c_i\,\sigma\bigl(K(x-t_i)\bigr)-g(x)\Bigr|\le\epsilon
-  \qquad\text{for all }x\in[a,b] .
-\]
-\end{lemma}
-
-\begin{proof}
-  The function $\sigma$ is continuous and has finite limits, so $|\sigma|\le M$ for some $M$. Let $\eta=\epsilon/(2M+5)$.
-  Divide $[a,b]$ into $n$ intervals of equal length $h$ by the points $t_1=a,t_2,\dots,t_{n+1}=b$, with $n$ so large that $g$ changes by at most $\eta$ on each interval.
-  Let $c_0=g(a)$ and $c_i=g(t_{i+1})-g(t_i)$, so $|c_i|\le\eta$.
-  Choose $K$ so large that $|c_0|\,|\sigma(K)-1|\le\eta$, and that $\sigma(Ky)$ differs by at most $1/n$ from $1$ for $y\ge h$ and from $0$ for $y\le-h$.
-
-  Let $x\in[t_j,t_{j+1}]$. If every $\sigma(K(x-t_i))$ is replaced by $1$ for $i<j$ and by $0$ for $i\ge j$, the sum telescopes to $g(t_j)-g(a)$.
-  The replacement costs at most $\eta/n$ for every $i\notin\{j,j+1\}$ and at most $\eta(M+1)$ for each of the two remaining indices, together at most $\eta(2M+3)$.
-  The term with $c_0$ costs $\eta$, and $|g(t_j)-g(x)|\le\eta$. The total is $\eta(2M+5)=\epsilon$.
-\end{proof}
-
-\begin{lemma}[Change of the activation]\label{lem:approx:change-activation}
   \uses{def:oneHiddenLayerClass, def:universalApprox}
-  \lean{Approximation.Universal.isUniversal_of_forall_neuron}
-\litsource{Telgarsky, Theorem~2.3, the proof sketch, where it is used for $\tau=\cos$}
-Let $\sigma,\tau:\mathbb R\to\mathbb R$. Suppose that $\mathcal F_{\tau,d}$ is a universal approximator, and that on every compact set each function $x\mapsto\tau(w^\top x+b)$ is a uniform limit of elements of $\mathcal F_{\sigma,d}$. Then $\mathcal F_{\sigma,d}$ is a universal approximator.
+  \lean{Approximation.Universal.exp_isUniversal}
+\litsource{Telgarsky, Lemma~2.3, for $E=\mathbb R^d$}
+$\mathcal{F}_{\exp,E}$ is a universal approximator over compact sets.
 \end{lemma}
 
 \begin{proof}
-  Let $g$ be continuous on a compact set $S$ and let $\epsilon>0$. Choose $h=\sum_{i=1}^ma_i\,\tau(w_i^\top x+b_i)$ with $|h-g|\le\epsilon/2$ on $S$, and let $C=\sum_i|a_i|$.
-  Replace every neuron of $h$ by an element of $\mathcal F_{\sigma,d}$ which differs from it by at most $\epsilon/(2(C+1))$ on $S$. This changes $h$ by at most $\epsilon/2$, and $\mathcal F_{\sigma,d}$ is a vector space.
+  \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, lem:approx:exp-ridge, lem:approx:closure-rules}
+  The functions $x\mapsto e^{\langle a,x\rangle}$ are networks with one neuron, and $\mathcal F'_{\exp,E}$ is a vector space. So it contains the span of Lemma~\ref{lem:approx:exp-ridge} and is dense on compact sets.
+  Since $e^0\ne0$, it is $\mathcal F_{\exp,E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{theorem}[Universal approximation for sigmoidal activations]\label{thm:universalSigmoidal}
   \uses{def:sigmoidalActivation, def:universalApprox}
   \lean{Approximation.Universal.sigmoidal_isUniversal}
-\litsource{Telgarsky, Theorem~2.3; attributed there to Hornik, Stinchcombe and White 1989}
+\litsource{Telgarsky, Theorem~2.3, for $E=\mathbb R^d$; attributed there to Hornik, Stinchcombe and White 1989}
 Let $\sigma$ be a sigmoidal activation.
-Then $\mathcal{F}_{\sigma,d}$ is a universal approximator over compact sets.
+Then $\mathcal{F}_{\sigma,E}$ is a universal approximator over compact sets.
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:cosUniversal, lem:approx:sigmoidal-interval, lem:approx:change-activation}
-  By Lemma~\ref{lem:cosUniversal} and Lemma~\ref{lem:approx:change-activation} it suffices to approximate $\cos(w^\top x+b)$ uniformly on a compact set $S$.
-  The numbers $w^\top x+b$ with $x\in S$ lie in a compact interval. On this interval Lemma~\ref{lem:approx:sigmoidal-interval} approximates $\cos$ by a combination of functions $z\mapsto\sigma(K(z-t))$ and the constant $\sigma(K)$.
-  With $z=w^\top x+b$ the first are neurons with the weight $Kw$ and the bias $K(b-t)$, and the constant is the neuron with the weight $0$ and the bias $K$.
+  \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, cor:approx:two-limits}
+  The function $\sigma$ is continuous with the limits $0$ and $1$, so $\mathcal F'_{\sigma,E}$ is dense on compact sets by Corollary~\ref{cor:approx:two-limits}.
+  Since $\sigma(t)\to1$ as $t\to\infty$, there is $b$ with $\sigma(b)\ne0$. So the class is $\mathcal F_{\sigma,E}$ by Lemma~\ref{lem:approx:output-bias}, and Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{corollary}[ReLU universal approximation]\label{cor:reluUniversal}
   \uses{def:reluActivation, def:universalApprox}
-  \lean{Approximation.Universal.relu_isUniversal, Approximation.Universal.sigmoidal_relu_sub_relu}
-\litsource{Telgarsky, Remark~2.6, first item}
-The function $z\mapsto\sigma_\mathrm{ReLU}(z)-\sigma_\mathrm{ReLU}(z-1)$ is sigmoidal, and $\mathcal{F}_{\sigma_\mathrm{ReLU},d}$ is a universal approximator over compact sets.
+  \lean{Approximation.Universal.relu_isUniversal}
+\litsource{Telgarsky, Remark~2.6, first item, for $E=\mathbb R^d$}
+$\mathcal{F}_{\sigma_\mathrm{ReLU},E}$ is a universal approximator over compact sets.
 \end{corollary}
 
 \begin{proof}
-  \uses{thm:universalSigmoidal, lem:approx:change-activation}
-  The function $\tau(z)=\sigma_\mathrm{ReLU}(z)-\sigma_\mathrm{ReLU}(z-1)$ is continuous, equal to $0$ for $z\le0$ and equal to $1$ for $z\ge1$. So it is sigmoidal, and $\mathcal F_{\tau,d}$ is universal by Theorem~\ref{thm:universalSigmoidal}.
-  Each neuron $\tau(w^\top x+b)$ is the difference of the two ReLU neurons with the weight $w$ and the biases $b$ and $b-1$, so Lemma~\ref{lem:approx:change-activation} applies.
+  \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, thm:approx:leshno-inner, cor:approx:bounded}
+  The function $\sigma_\mathrm{ReLU}$ is continuous. It is not a polynomial, because it vanishes on $(-\infty,0]$, where a nonzero polynomial has only finitely many zeros, and $\sigma_\mathrm{ReLU}(1)=1$.
+  By Theorem~\ref{thm:approx:leshno-inner} the class $\mathcal F'_{\sigma_\mathrm{ReLU},E}$ is dense on compact sets if $E\ne\{0\}$. If $E=\{0\}$, this holds because the output bias gives every function on $E$.
+  Since $\sigma_\mathrm{ReLU}(1)\ne0$, the class is $\mathcal F_{\sigma_\mathrm{ReLU},E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
+\end{proof}
+
+\begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
+  \uses{def:oneHiddenLayerClass, def:universalApprox}
+  \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
+\litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7, for $E=\mathbb R^d$ with $d\ge1$; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
+Let $E\ne\{0\}$ be a real inner product space and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,E}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
+\end{corollary}
+
+\begin{proof}
+  \uses{lem:approx:output-bias, lem:approx:universal-iff-dense, thm:approx:leshno-inner}
+  By Theorem~\ref{thm:approx:leshno-inner} and Lemma~\ref{lem:approx:universal-iff-dense} the class $\mathcal F'_{\sigma,E}$ is universal if and only if $\sigma$ is not a polynomial.
+  If $\mathcal F_{\sigma,E}$ is universal, so is the larger class $\mathcal F'_{\sigma,E}$, and $\sigma$ is not a polynomial.
+  If $\sigma$ is not a polynomial, then $\mathcal F'_{\sigma,E}$ is universal and $\sigma$ is not the zero function, so $\mathcal F_{\sigma,E}=\mathcal F'_{\sigma,E}$ by Lemma~\ref{lem:approx:output-bias}.
 \end{proof}
 
 \begin{lemma}[Uniqueness of measures for sigmoidal functions]\label{cor:cybenkoDuality}
@@ -456,37 +630,141 @@ In Lean the statement is for two finite measures on a complete separable real in
   So for each $w$ the images of $\mu$ and $\nu$ under $x\mapsto w^\top x$ are equal. Hence the characteristic functions of $\mu$ and $\nu$ are equal, and $\mu=\nu$.
 \end{proof}
 
-\begin{lemma}[Networks with an output bias]\label{lem:approx:output-bias}
-  \uses{def:oneHiddenLayerClass}
-  \lean{Approximation.Universal.unboundedClass_eq_shallowNetFunctions, Approximation.Universal.unboundedClass_subset_shallowNetFunctions}
-\litsource{not in the lecture notes; it compares $\mathcal F_{\sigma,d}$ with the class \texttt{shallowNetFunctions} of Tau Ceti}
-Let $\mathcal F'_{\sigma,d}$ be the class of all functions $f+c$ with $f\in\mathcal F_{\sigma,d}$ and $c\in\mathbb R$. Then $\mathcal F_{\sigma,d}\subseteq\mathcal F'_{\sigma,d}$. If $\sigma(b)\ne0$ for some $b\in\mathbb R$, the two classes are equal.
+\begin{remark}[The statements of Cybenko and Leshno]\label{rem:approx:cybenko}
+  Lemma~\ref{cor:cybenkoDuality} is the step of the proof of Cybenko that concerns the activation. The other step is not formalized: by the theorems of Hahn and Banach and of Riesz, if $\mathcal F_{\sigma,d}$ is not dense in the continuous functions on a compact set $S$, there is a finite signed measure $\mu\ne0$ on $S$ for which all the integrals of the lemma vanish.
+  Together the two steps give another proof of Theorem~\ref{thm:universalSigmoidal}. The Lean proof of that theorem goes through Theorem~\ref{thm:approx:leshno-inner}.
+
+  Corollary~\ref{cor:leshnoUniversal} is false for $E=\{0\}$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal.
+  Lemma~\ref{lem:approx:output-bias} is needed because the networks of Tau Ceti have an output bias.
+\end{remark}
+
+\section{The argument of the lecture notes}\label{sec:approx:lecture-notes}
+
+The lecture notes prove that the cosine, exponential, sigmoidal and ReLU networks are universal by a different argument, due to Hornik, Stinchcombe and White. First, the networks with the activation $\cos$ or $\exp$ form an algebra, and the Stone-Weierstrass theorem applies. Second, a sigmoidal activation approximates the cosine on an interval.
+This argument was formalized in this library up to commit \texttt{d7bcaffb}. The formal proofs were then replaced by those of Section~\ref{sec:universal}. The former Lean statements are listed, as comments, in the file \texttt{LeanMachineLearning/Optimization/Approximation/LectureNotesUniversalApproximation.lean}.
+
+\subsection{The cosine and the exponential networks form algebras}
+
+\begin{lemma}[Cosine class closed under multiplication]\label{lem:cosClosedMult}
+  \uses{def:oneHiddenLayerClass, def:cosActivation}
+\litsource{Telgarsky, Section~2.2, the product formula before Theorem~2.2; Hornik, Stinchcombe and White 1989}
+$\mathcal{F}_{\cos,d}$ is closed under pointwise multiplication: if $f, g \in \mathcal{F}_{\cos,d}$, then $fg \in \mathcal{F}_{\cos,d}$.
+The formal proof has been removed; the former Lean statement \texttt{cos\_mul\_mem} is listed in \texttt{LectureNotesUniversalApproximation.lean}.
 \end{lemma}
 
 \begin{proof}
-  The inclusion is the case $c=0$. The constant $c$ is the neuron $\frac{c}{\sigma(b)}\,\sigma(0^\top x+b)$, and $\mathcal F_{\sigma,d}$ is closed under addition.
+  By the product-to-sum identity $2\cos(y)\cos(z) = \cos(y+z) + \cos(y-z)$, for
+  $f = \sum_i a_i \cos(w_i^\top x + b_i)$ and $g = \sum_j c_j \cos(u_j^\top x + v_j)$,
+  \[
+    2 f(x) g(x) = \sum_{i,j} a_i c_j \bigl(\cos((w_i+u_j)^\top x + (b_i+v_j)) + \cos((w_i-u_j)^\top x + (b_i-v_j))\bigr)
+    \: ,
+  \]
+  which lies in $\mathcal{F}_{\cos,d}$.
 \end{proof}
 
-\begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
-  \uses{def:oneHiddenLayerClass, def:universalApprox}
-  \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
-\litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
-Let $d\ge1$ and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,d}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
-\end{corollary}
+\begin{lemma}[Exponential class closed under multiplication]\label{lem:expClosedMult}
+  \uses{def:oneHiddenLayerClass}
+\litsource{Telgarsky, Lemma~2.3, step~4 of the proof}
+$\mathcal{F}_{\exp,d}$ (the function class with activation $\sigma = \exp$) is closed under pointwise multiplication.
+The formal proof has been removed; the former Lean statement \texttt{exp\_mul\_mem} is listed in \texttt{LectureNotesUniversalApproximation.lean}.
+\end{lemma}
 
 \begin{proof}
-  \uses{lem:approx:output-bias}
-  Tau Ceti proves this theorem for the networks with an output bias on every nontrivial real inner product space, as \texttt{TauCeti.denseOnCompacts\_shallowNetFunctions\_iff}. Let $\mathcal F'_{\sigma,d}$ be the class of these networks on $\mathbb R^d$.
-  If $\mathcal F_{\sigma,d}$ is universal, so is the larger class $\mathcal F'_{\sigma,d}$, and $\sigma$ is not a polynomial.
-  If $\sigma$ is not a polynomial, then $\mathcal F'_{\sigma,d}$ is universal and $\sigma$ is not the zero function, so $\mathcal F_{\sigma,d}=\mathcal F'_{\sigma,d}$ by Lemma~\ref{lem:approx:output-bias}.
+  For $f = \sum_i r_i \exp(a_i^\top x)$ and $g = \sum_j s_j \exp(b_j^\top x)$,
+  \[
+    f(x)g(x) = \sum_{i,j} r_i s_j \exp((a_i + b_j)^\top x) \in \mathcal{F}_{\exp,d}.
+  \]
 \end{proof}
 
-\begin{remark}[The statements of Cybenko and Leshno]\label{rem:approx:cybenko}
-  Lemma~\ref{cor:cybenkoDuality} is the step of the proof of Cybenko that concerns the activation. The other step is not formalized: by the theorems of Hahn and Banach and of Riesz, if $\mathcal F_{\sigma,d}$ is not dense in the continuous functions on a compact set $S$, there is a finite signed measure $\mu\ne0$ on $S$ for which all the integrals of the lemma vanish.
-  Together the two steps give a second proof of Theorem~\ref{thm:universalSigmoidal}. The Lean proof of that theorem is the one through the cosine networks.
+\begin{lemma}[Cosine class separates points]\label{lem:cosSeparatesPoints}
+  \uses{def:oneHiddenLayerClass, def:cosActivation}
+\litsource{Telgarsky, Lemma~2.2, steps~2 and~3 of the proof}
+The cosine class $\mathcal{F}_{\cos,d}$ contains the constant $1$, is nowhere vanishing, and strongly separates points: for any $x \ne x'$, there exists $f \in \mathcal{F}_{\cos,d}$ such that $f(x) \ne f(x')$.
+The formal proof has been removed; the former Lean statements \texttt{cos\_separates\_points}, \texttt{cos\_nonvanishing}, \texttt{cos\_one\_mem} are listed in \texttt{LectureNotesUniversalApproximation.lean}.
+\end{lemma}
 
-  Corollary~\ref{cor:leshnoUniversal} is false for $d=0$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal.
-  The Lean proof of the corollary takes the theorem from Tau Ceti. Lemma~\ref{lem:approx:output-bias} is needed because the networks of Tau Ceti have an output bias.
+\begin{proof}
+  The neuron with weight $0$ and bias $0$ is the constant $\cos0=1$. For $x\ne x'$ let $f(z)=\cos\bigl((z-x')^\top(x-x')/\|x-x'\|^2\bigr)$. This is a neuron, $f(x)=\cos1<1$ and $f(x')=\cos0=1$.
+\end{proof}
+
+\begin{lemma}[Exponential class separates points]\label{lem:expSeparatesPoints}
+  \uses{def:oneHiddenLayerClass}
+\litsource{Telgarsky, Lemma~2.3, steps~2 and~3 of the proof}
+Similarly, the exponential class $\mathcal{F}_{\exp,d}$ contains the constant $1$ and strongly separates points.
+The formal proof has been removed; the former Lean statements \texttt{exp\_separates\_points}, \texttt{exp\_one\_mem} are listed in \texttt{LectureNotesUniversalApproximation.lean}.
+\end{lemma}
+
+\begin{proof}
+  The same as for the cosine, with $f(z)=\exp\bigl((z-x')^\top(x-x')/\|x-x'\|^2\bigr)$, so that $f(x)=e$ and $f(x')=1$.
+\end{proof}
+
+\begin{remark}[The Stone-Weierstrass argument for the cosine]\label{rem:approx:notes-cosine}
+  \litsource{Telgarsky, Lemma~2.2; Hornik, Stinchcombe and White 1989}
+  This is the proof of Lemma~\ref{lem:cosUniversal} in the lecture notes. It is not formalized any more.
+  The former Lean statement \texttt{isUniversal\_of\_separatesPoints} is the general form of the argument, for a continuous activation whose networks are closed under products, contain the constant $1$ and separate points. It used the definition \texttt{networkSubalgebra} and is listed in \texttt{LectureNotesUniversalApproximation.lean}.
+  We verify the Stone-Weierstrass conditions for $\mathcal{F}_{\cos,d}$ restricted to any compact $S$:
+  \begin{enumerate}
+    \item Each $f \in \mathcal{F}_{\cos,d}$ is continuous (finite sum of continuous functions).
+    \item By Lemma~\ref{lem:cosSeparatesPoints}, the class separates points and contains the non-vanishing constant 1.
+    \item $\mathcal{F}_{\cos,d}$ is a vector space and closed under products by Lemma~\ref{lem:cosClosedMult}.
+  \end{enumerate}
+\end{remark}
+
+\begin{remark}[The Stone-Weierstrass argument for the exponential]\label{rem:approx:notes-exponential}
+  \litsource{Telgarsky, Lemma~2.3}
+  This is the proof of Lemma~\ref{lem:expUniversal} in the lecture notes. It is not formalized any more.
+  Analogous to the cosine case: closure under products follows from Lemma~\ref{lem:expClosedMult} and separation properties from Lemma~\ref{lem:expSeparatesPoints}.
+\end{remark}
+
+\subsection{From the cosine to sigmoidal functions and ReLU}
+
+\begin{lemma}[A sigmoidal function approximates on an interval]\label{lem:approx:sigmoidal-interval}
+  \uses{def:sigmoidalActivation}
+\litsource{Telgarsky, Theorem~2.3, the last step of the proof sketch; the details are left there as homework}
+Let $\sigma$ be sigmoidal, let $a<b$, let $g:[a,b]\to\mathbb R$ be continuous and let $\epsilon>0$. There are $n\in\mathbb N$ and real numbers $c_0,\dots,c_n$, $t_1,\dots,t_n$ and $K$ such that
+\[
+  \Bigl|c_0\,\sigma(K)+\sum_{i=1}^{n}c_i\,\sigma\bigl(K(x-t_i)\bigr)-g(x)\Bigr|\le\epsilon
+  \qquad\text{for all }x\in[a,b] .
+\]
+The formal proof has been removed; the former Lean statement \texttt{Sigmoidal.exists\_sum\_sub\_le} is listed in \texttt{LectureNotesUniversalApproximation.lean}.
+\end{lemma}
+
+\begin{proof}
+  The function $\sigma$ is continuous and has finite limits, so $|\sigma|\le M$ for some $M$. Let $\eta=\epsilon/(2M+5)$.
+  Divide $[a,b]$ into $n$ intervals of equal length $h$ by the points $t_1=a,t_2,\dots,t_{n+1}=b$, with $n$ so large that $g$ changes by at most $\eta$ on each interval.
+  Let $c_0=g(a)$ and $c_i=g(t_{i+1})-g(t_i)$, so $|c_i|\le\eta$.
+  Choose $K$ so large that $|c_0|\,|\sigma(K)-1|\le\eta$, and that $\sigma(Ky)$ differs by at most $1/n$ from $1$ for $y\ge h$ and from $0$ for $y\le-h$.
+
+  Let $x\in[t_j,t_{j+1}]$. If every $\sigma(K(x-t_i))$ is replaced by $1$ for $i<j$ and by $0$ for $i\ge j$, the sum telescopes to $g(t_j)-g(a)$.
+  The replacement costs at most $\eta/n$ for every $i\notin\{j,j+1\}$ and at most $\eta(M+1)$ for each of the two remaining indices, together at most $\eta(2M+3)$.
+  The term with $c_0$ costs $\eta$, and $|g(t_j)-g(x)|\le\eta$. The total is $\eta(2M+5)=\epsilon$.
+\end{proof}
+
+\begin{lemma}[Change of the activation]\label{lem:approx:change-activation}
+  \uses{def:oneHiddenLayerClass, def:universalApprox}
+\litsource{Telgarsky, Theorem~2.3, the proof sketch, where it is used for $\tau=\cos$}
+Let $\sigma,\tau:\mathbb R\to\mathbb R$. Suppose that $\mathcal F_{\tau,d}$ is a universal approximator, and that on every compact set each function $x\mapsto\tau(w^\top x+b)$ is a uniform limit of elements of $\mathcal F_{\sigma,d}$. Then $\mathcal F_{\sigma,d}$ is a universal approximator.
+The formal proof has been removed; the former Lean statement \texttt{isUniversal\_of\_forall\_neuron} is listed in \texttt{LectureNotesUniversalApproximation.lean}.
+\end{lemma}
+
+\begin{proof}
+  Let $g$ be continuous on a compact set $S$ and let $\epsilon>0$. Choose $h=\sum_{i=1}^ma_i\,\tau(w_i^\top x+b_i)$ with $|h-g|\le\epsilon/2$ on $S$, and let $C=\sum_i|a_i|$.
+  Replace every neuron of $h$ by an element of $\mathcal F_{\sigma,d}$ which differs from it by at most $\epsilon/(2(C+1))$ on $S$. This changes $h$ by at most $\epsilon/2$, and $\mathcal F_{\sigma,d}$ is a vector space.
+\end{proof}
+
+\begin{remark}[The argument of the notes for sigmoidal functions]\label{rem:approx:notes-sigmoidal}
+  \litsource{Telgarsky, Theorem~2.3, the proof sketch}
+  This is the proof of Theorem~\ref{thm:universalSigmoidal} in the lecture notes. It is not formalized any more.
+  By Lemma~\ref{lem:cosUniversal} and Lemma~\ref{lem:approx:change-activation} it suffices to approximate $\cos(w^\top x+b)$ uniformly on a compact set $S$.
+  The numbers $w^\top x+b$ with $x\in S$ lie in a compact interval. On this interval Lemma~\ref{lem:approx:sigmoidal-interval} approximates $\cos$ by a combination of functions $z\mapsto\sigma(K(z-t))$ and the constant $\sigma(K)$.
+  With $z=w^\top x+b$ the first are neurons with the weight $Kw$ and the bias $K(b-t)$, and the constant is the neuron with the weight $0$ and the bias $K$.
+\end{remark}
+
+\begin{remark}[The argument of the notes for ReLU]\label{rem:approx:notes-relu}
+  \litsource{Telgarsky, Remark~2.6, first item}
+  This is a proof of Corollary~\ref{cor:reluUniversal} from Theorem~\ref{thm:universalSigmoidal}. It is not formalized any more; the former Lean statement \texttt{sigmoidal\_relu\_sub\_relu} says that the function $\tau$ below is sigmoidal.
+  The function $\tau(z)=\sigma_\mathrm{ReLU}(z)-\sigma_\mathrm{ReLU}(z-1)$ is continuous, equal to $0$ for $z\le0$ and equal to $1$ for $z\ge1$. So it is sigmoidal, and $\mathcal F_{\tau,d}$ is universal by Theorem~\ref{thm:universalSigmoidal}.
+  Each neuron $\tau(w^\top x+b)$ is the difference of the two ReLU neurons with the weight $w$ and the biases $b$ and $b-1$, so Lemma~\ref{lem:approx:change-activation} applies.
 \end{remark}
 
 \section{Integral representations (Infinite-width limits)}\label{sec:infiniteWidth}

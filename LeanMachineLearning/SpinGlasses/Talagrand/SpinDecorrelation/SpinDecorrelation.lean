@@ -456,7 +456,7 @@ theorem integral_sq_centered_le (hN : 0 < N) (hξ : ∀ i a, |ξ i a| ≤ 1)
     fun π u => by
       simp only [hΦ]
       exact integral_sq_centered_perm hwm act hact hsym π u
-  have hdesc := Fin.descFactorial_mul_le_sum hT0 hTperm hu
+  have hdesc := Fintype.descFactorial_mul_le_sum hT0 hTperm hu
   have hdet : ∀ ω, ∑ u', Φ u' ω ≤ 4 * k * (N : ℝ) ^ (k + 1) * Aw ω := fun ω => by
     simp only [hΦ, hAw]
     exact sum_sq_avg_centered_monomial_le hN ξ hξ (hw0 ω) (hw1 ω) hq k
@@ -479,7 +479,7 @@ theorem integral_sq_centered_le (hN : 0 < N) (hξ : ∀ i a, |ξ i a| ≤ 1)
   rw [e1, e2]
   refine le_of_mul_le_mul_left ?_ hdpos
   calc (N.descFactorial (k + 1) : ℝ) * ∫ ω, Φ u ω ∂P ≤ 4 * k * (N : ℝ) ^ (k + 1) * _ :=
-        hdesc.trans hsum
+        by simpa only [Fintype.card_fin] using hdesc.trans hsum
     _ ≤ 4 * k * (((k + 1 : ℕ) : ℝ) ^ (k + 1) * (N.descFactorial (k + 1) : ℝ)) * _ := by
         gcongr
     _ = _ := by push_cast; ring

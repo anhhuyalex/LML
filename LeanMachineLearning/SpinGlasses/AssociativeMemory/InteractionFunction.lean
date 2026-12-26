@@ -167,8 +167,8 @@ private theorem measureReal_abs_interaction_gt {F : ℝ → ℝ} (hF : Measurabl
     (measurable_one.indicator hS) fun y => by simp [Set.indicator]
   have e (f : (ι → ℝ) → ℝ) : (fun x => {y : ℝ | B < |y|}.indicator (1 : ℝ → ℝ) (f x)) =
       {x | B < |f x|}.indicator 1 := rfl
-  rwa [e, e, integral_indicator_one (by measurability), integral_indicator_one (by measurability)]
-    at h
+  rwa [e, e, integral_indicator_one (measurableSet_lt measurable_const (by fun_prop)),
+    integral_indicator_one (measurableSet_lt measurable_const (by fun_prop))] at h
 
 /-- If the neuron `i` is updated to a wrong value, then the noise of the patterns different from
 `ν` is at least the signal. -/
@@ -189,7 +189,8 @@ private theorem le_sum_interaction_of_mul_interactionField_nonpos [DecidableEq �
     sum_congr rfl fun μ hμ => by rw [update_of_ne (ne_of_mem_erase hμ)]
   have h1 : ∑ j ∈ univ.erase i, x j * (d j * x j) = ∑ j ∈ univ.erase i, d j :=
     sum_congr rfl fun j _ => by rw [mul_left_comm, hsq, mul_one]
-  rw [h1, sub_eq_mul_of_eq_one_or_eq_neg_one F _ (hx i), ← mul_assoc, hsq, one_mul, h2] at hξ
+  have h3 (a : ℝ) : x i * (x i * a) = a := by rw [← mul_assoc, hsq, one_mul]
+  rw [h1, sub_eq_mul_of_eq_one_or_eq_neg_one F _ (hx i), h3, h2] at hξ
   rw [← mul_sum, neg_mul]
   linarith
 

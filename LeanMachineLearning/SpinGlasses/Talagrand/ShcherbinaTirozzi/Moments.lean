@@ -116,7 +116,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le (κ₀ h₀ D : �
   obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
     (ae_of_all _ fun σ : ℝ^N => sq_nonneg ‖σ‖) (by linarith)
     (integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 g g₀).1
-  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ (by positivity) h1
+  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ h1
     (h2.trans (h317 N M κ h u g g₀ hκ hh hM hu hu0 hD)) ?_
   have h3 : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
   linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2)]
@@ -197,10 +197,8 @@ theorem integral_shcherbinaTirozzi_radius_pow_le_of_load_le (hM : M ≤ 10 * N) 
   · simp [hP]
   have e : ∀ d, B d ^ k = 4 ^ k * (B d / 4) ^ k := fun d => by
     rw [← mul_pow, mul_div_cancel₀ _ (by norm_num : (4 : ℝ) ≠ 0)]
-  change Integrable (fun d => B d ^ k) P ∧ ∫ d, B d ^ k ∂P ≤ (8 * (k + 4 * N)) ^ k
-  simp_rw [e]
-  refine ⟨hmom.1.const_mul _, ?_⟩
-  rw [integral_const_mul]
+  refine ⟨(hmom.1.const_mul (4 ^ k)).congr (ae_of_all _ fun d => (e d).symm), ?_⟩
+  rw [integral_congr_ae (ae_of_all _ e), integral_const_mul]
   refine (mul_le_mul_of_nonneg_left hmom.2 (by positivity)).trans ?_
   calc (4 : ℝ) ^ k * (2 ^ k * ((k : ℝ) ^ k + (4 * N) ^ k))
       ≤ 4 ^ k * (2 ^ k * ((k : ℝ) + 4 * N) ^ k) := by

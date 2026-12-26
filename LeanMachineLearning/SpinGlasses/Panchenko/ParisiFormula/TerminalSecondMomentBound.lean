@@ -91,8 +91,8 @@ theorem neg_sub_sum_le_parisiRecursion_neg : ∀ {r : ℕ} {ζ : ℕ → ℝ} (�
     have h4 := integral_mono (h1.neg.sub (integrable_const (κ * ∑ p ∈ Finset.range r,
       δ (p + 1) ^ 2))) h2 fun y => neg_sub_sum_le_parisiRecursion_neg (fun p => δ (p + 1))
         (fun p hp => hζ _ (Nat.succ_lt_succ hp)) (x + δ 0 * y)
-    rw [integral_sub' h1.neg (integrable_const _), integral_neg', integral_const, probReal_univ,
-      one_smul] at h4
+    rw [integral_sub' h1.neg (integrable_const _), integral_neg'] at h4
+    simp only [integral_const, probReal_univ, one_smul] at h4
     rw [parisiRecursion_succ, Finset.sum_range_succ']
     refine le_trans ?_ (integral_le_logMeanExp h2 hi (hζ 0 r.succ_pos))
     linarith
@@ -165,8 +165,9 @@ theorem parisiDerivSecondMoment_log_cosh_le (h : ℝ) {r : ℕ} {ζ : ℕ → �
   have h0 (x : ℝ) : 0 ≤ f x := Real.log_nonneg (by linarith [Real.one_le_cosh (x + h)])
   have hexp (x : ℝ) : Real.exp (-(2 * f x)) = (1 - Real.tanh (x + h) ^ 2) / 4 := by
     have hc := Real.cosh_pos (x + h)
-    rw [Real.exp_neg, two_mul, Real.exp_add, hfd, Real.exp_log (by positivity),
-      Real.one_sub_tanh_sq]
+    have hexpf : Real.exp (f x) = 2 * Real.cosh (x + h) := Real.exp_log (by positivity)
+    rw [Real.exp_neg, two_mul, Real.exp_add]
+    rw [hexpf, Real.one_sub_tanh_sq]
     field_simp
     norm_num
   have hE (x d : ℝ) : ∫ y, Real.exp (f (x + d * y)) ∂gaussianReal 0 1 ≤
@@ -195,8 +196,9 @@ theorem parisiDerivSecondMoment_log_cosh_le (h : ℝ) {r : ℕ} {ζ : ℕ → �
   simp only [Nat.sub_self, parisiRecursion_zero]
   rw [e, parisiRecursionMean_add_const_mul hm hO measurable_const hone (by fun_prop) hsq,
     parisiRecursionMean_const hm hO]
-  rw [show -(2 * f x) - 2 * (1 / 2) * ∑ p ∈ Finset.range r, δ p ^ 2 =
-    -∑ p ∈ Finset.range r, δ p ^ 2 + -(2 * f x) by ring, Real.exp_add, hexp] at key
+  have hexponent : -(2 * f x) - 2 * (1 / 2) * ∑ p ∈ Finset.range r, δ p ^ 2 =
+    -∑ p ∈ Finset.range r, δ p ^ 2 + -(2 * f x) := by ring
+  rw [hexponent, Real.exp_add, hexp] at key
   linarith
 
 /-- **The second moment of `tanh` at the final time is bounded away from `1`,** uniformly in the
@@ -215,8 +217,10 @@ theorem parisiDerivSecondMomentOfWeight_log_cosh_le (h : ℝ) (hT : 0 < T)
   have h1 := parisiDerivSecondMoment_log_cosh_le h (r := N) (ζ := fun p => w (p * (T / N)))
     (fun _ => √(T / N)) (fun p hp => hw01 ⟨by positivity, (mul_le_mul_of_nonneg_right
       (Nat.cast_le.2 hp.le) (by positivity)).trans_eq (mul_div_cancel₀ T hN'.ne')⟩) 0
-  rw [Finset.sum_const, Finset.card_range, Real.sq_sqrt (by positivity), nsmul_eq_mul,
-    mul_div_cancel₀ T hN'.ne', zero_add] at h1
+  have hvar : ∑ _p ∈ Finset.range N, √(T / N) ^ 2 = T := by
+    rw [Finset.sum_const, Finset.card_range, Real.sq_sqrt (by positivity), nsmul_eq_mul]
+    exact mul_div_cancel₀ T hN'.ne'
+  rw [hvar, zero_add] at h1
   rwa [show T / (T / N) = N by field_simp, Nat.floor_natCast]
 
 end SpinGlasses

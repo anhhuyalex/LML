@@ -244,9 +244,11 @@ private theorem variance_le_integral_descentSup_sq
 For the probability measure with density proportional to `exp (-H)` on a convex set,
 an essentially bounded Lipschitz function has variance at most `(2 * κ)⁻¹` times the
 integral of its squared descending slope. The midpoint gap of `H` on the set is
-at least `κ * ‖(x - y) / 2‖ ^ 2`. -/
+at least `κ * ‖(x - y) / 2‖ ^ 2`.
+If `exp (-H)` is not integrable on `C`, or `C` is a null set, the statement holds trivially, because
+Mathlib's tilted measure is then zero. -/
 theorem variance_le_integral_limsup_sq_of_midpoint_gap
-    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith A g)
@@ -255,7 +257,6 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
       Var[g; (μ₀.restrict C).tilted fun x => -H x] ≤
         (2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x) := by
   set G := (μ₀.restrict C).tilted fun x => -H x
-  have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   have hm (n : ℕ) : Measurable (fun x => descentSup(E, g, x, radius(n)) ^ 2) :=
     (hg.measurable_iSup_max_sub_div_norm _).pow_const 2
   have hlim (x : E) : Tendsto (fun n : ℕ => descentSup(E, g, x, radius(n)) ^ 2) atTop
@@ -266,6 +267,9 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
     exact pow_le_pow_left₀ (hg.iSup_max_sub_div_norm_nonneg x (by positivity))
       (hg.iSup_max_sub_div_norm_le x (by positivity)) 2
   refine ⟨hg.integrable_limsup_max_sub_div_norm_sq, ?_⟩
+  rcases eq_or_ne G 0 with h0 | h0
+  · simp [h0]
+  obtain ⟨hC0, hZ⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
   have hi := tendsto_integral_of_dominated_convergence (μ := G) (fun _ => (A : ℝ) ^ 2)
     (fun n => (hm n).aestronglyMeasurable) (integrable_const _)
     (fun n => ae_of_all _ (hb n)) (ae_of_all _ hlim)

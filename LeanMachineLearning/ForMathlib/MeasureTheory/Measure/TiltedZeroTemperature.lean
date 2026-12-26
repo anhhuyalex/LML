@@ -444,7 +444,6 @@ theorem hasDerivAt_log_integral_exp_neg_mul [NeZero μ] (hEm : Measurable E)
     (E := fun r x => -(r * E x)) (E' := fun _ x => -E x) (t := β) hs
     (Filter.Eventually.of_forall fun r => (hEm.const_mul r).neg.exp.aestronglyMeasurable)
     (integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ.le)
-    ((hEm.neg.mul (hEm.const_mul β).neg.exp).aestronglyMeasurable)
     (b := fun x => K * Real.exp (-(β₀ * E x))) (hint.const_mul K) ?_ ?_
   · simpa [integral_neg] using key
   · filter_upwards [hE] with x hx r hr

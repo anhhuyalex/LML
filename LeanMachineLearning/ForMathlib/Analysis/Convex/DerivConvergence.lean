@@ -22,7 +22,6 @@ corner.
 
 * `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`: the statement at any point `x` of an open
   interval, for any filter `l` and scalar derivative values `d i`.
-* `tendsto_deriv_of_convexOn_tendsto`: the case of a symmetric interval and `x = 0`.
 * `ConvexOn.abs_deriv_sub_deriv_le`: the quantitative form for two convex functions.
 -/
 
@@ -70,17 +69,6 @@ theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
       exact ((hlim y hy).sub (hlim x hx)).div_const _
     filter_upwards [hT.eventually (Iio_mem_nhds hyc), hconv, hderiv] with i hi hci hdi
     exact (hci.le_slope_of_hasDerivAt hx hy hxy hdi).trans_lt hi
-
-/-- The case `x = 0` on a symmetric interval `(-r, r)` of
-`tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`. -/
-theorem tendsto_deriv_of_convexOn_tendsto
-    {ι : Type*} {l : Filter ι} {f f' : ι → ℝ → ℝ} {g : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
-    (hconv : ∀ᶠ i in l, ConvexOn ℝ (Ioo (-r) r) (f i))
-    (hderiv : ∀ᶠ i in l, HasDerivAt (f i) (f' i 0) 0)
-    (hlim : ∀ x ∈ Ioo (-r) r, Tendsto (fun i => f i x) l (𝓝 (g x)))
-    (hg : DifferentiableAt ℝ g 0) :
-    Tendsto (fun i => f' i 0) l (𝓝 (deriv g 0)) :=
-  tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo ⟨by linarith, hr⟩ hconv hderiv hlim hg
 
 /-- **Two close convex functions have close derivatives** (Panchenko, *The Sherrington–Kirkpatrick
 Model*, Lemma 3.2).  Let `f` and `g` be convex on `S`, with derivatives `f'` and `g'` at `x`, and

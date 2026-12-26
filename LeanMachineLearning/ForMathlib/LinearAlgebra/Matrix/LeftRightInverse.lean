@@ -51,9 +51,10 @@ theorem leftInverse_mul_self {m n : Type*} [Fintype m] [Fintype n] [DecidableEq 
 theorem leftInverse_mul_transpose {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
     (Z : Matrix m n R) (h : IsUnit (Zᵀ * Z).det) :
     ((Zᵀ * Z)⁻¹ * Zᵀ) * ((Zᵀ * Z)⁻¹ * Zᵀ)ᵀ = (Zᵀ * Z)⁻¹ := by
-  rw [Matrix.transpose_mul, Matrix.transpose_nonsing_inv, Matrix.transpose_mul,
-    Matrix.transpose_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc Zᵀ, Matrix.mul_nonsing_inv _ h,
-    Matrix.mul_one]
+  calc _ = (Zᵀ * Z)⁻¹ * ((Zᵀ * Z) * (Zᵀ * Z)⁻¹) := by
+        simp only [Matrix.transpose_mul, Matrix.transpose_nonsing_inv, Matrix.transpose_transpose,
+          Matrix.mul_assoc]
+    _ = _ := by rw [Matrix.mul_nonsing_inv _ h, Matrix.mul_one]
 
 /-- **Right inverse.** If `Z Zᵀ` is invertible (full row rank, `m ≤ n`), then `Zᵀ (Z Zᵀ)⁻¹` is a
 right inverse of `Z`. -/
@@ -95,12 +96,10 @@ theorem rightInverse_norm_sq_decomp {m n : Type*} [Fintype m] [Fintype n] [Decid
   have hd : Z *ᵥ (η - ηh).ofLp = 0 := by
     simp [hηh, Matrix.mulVec_sub, h, rightInverse_interpolates Z hZ]
   have horth : ⟪ηh, η - ηh⟫ = 0 := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    simp only [star_trivial]
-    rw [hηh, WithLp.ofLp_toLp, dotProduct_comm, Matrix.dotProduct_mulVec,
-      ← Matrix.mulVec_transpose, Matrix.transpose_mul, Matrix.transpose_nonsing_inv,
-      Matrix.transpose_mul, Matrix.transpose_transpose, ← Matrix.mulVec_mulVec, hd,
-      Matrix.mulVec_zero, zero_dotProduct]
+    have he : ηh.ofLp = Zᵀ *ᵥ ((Z * Zᵀ)⁻¹ *ᵥ y) := by
+      rw [hηh, WithLp.ofLp_toLp, Matrix.mulVec_mulVec]
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, he]
+    exact (dotProduct_transpose_mulVec _ _ _).trans (by rw [hd, dotProduct_zero])
   have hsplit : η = ηh + (η - ηh) := by abel
   conv_lhs => rw [hsplit]
   rw [norm_add_sq_real, horth]

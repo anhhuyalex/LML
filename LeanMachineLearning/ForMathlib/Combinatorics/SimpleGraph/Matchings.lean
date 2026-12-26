@@ -149,9 +149,10 @@ theorem matchingPartition_eq_add [DecidableRel G.Adj] {R : Type*} [CommSemiring 
       s(v, u) ∉ M := fun h => ((mem_matchingsAvoiding.1 hM).1 _ h).2 v (Sym2.mem_mk_left _ _)
     (mem_insert_of_mem (mem_insert_self _ _))
   simp only [matchingPartition]
-  rw [← sum_filter_add_sum_filter_not (G.matchingsAvoiding A) (fun M => ∀ e ∈ M, v ∉ e),
-    ← matchingsAvoiding_insert, filter_not_forall_notMem_matchingsAvoiding hv, sum_biUnion,
-    mul_sum]
+  have hsplit := sum_filter_add_sum_filter_not (G.matchingsAvoiding A)
+    (fun M => ∀ e ∈ M, v ∉ e) fun M => x ^ #M
+  rw [← matchingsAvoiding_insert, filter_not_forall_notMem_matchingsAvoiding hv] at hsplit
+  rw [← hsplit, sum_biUnion, mul_sum]
   · refine congrArg _ (sum_congr rfl fun u _ => ?_)
     rw [sum_image fun M hM N hN h => ?_, mul_sum]
     · exact sum_congr rfl fun M hM => by rw [card_insert_of_notMem (hnotMem u hM), pow_succ']
@@ -174,10 +175,11 @@ theorem two_mul_sum_card_mul_pow {R : Type*} [CommRing R] (A : Finset V) (x : R)
       ∑ v ∈ Aᶜ, (G.matchingPartition A x - G.matchingPartition (insert v A) x) := by
   have h (v : V) : G.matchingPartition A x - G.matchingPartition (insert v A) x =
       ∑ M ∈ G.matchingsAvoiding A, if ∃ e ∈ M, v ∈ e then x ^ #M else 0 := by
-    rw [matchingPartition, matchingPartition, matchingsAvoiding_insert, ← sum_filter,
-      sub_eq_iff_eq_add', ← sum_filter_add_sum_filter_not (G.matchingsAvoiding A)
-        (fun M => ∀ e ∈ M, v ∉ e)]
-    simp only [not_forall, not_not, exists_prop]
+    have hsplit := sum_filter_add_sum_filter_not (G.matchingsAvoiding A)
+      (fun M => ∀ e ∈ M, v ∉ e) fun M => x ^ #M
+    simp only [← matchingsAvoiding_insert, not_forall, not_not, exists_prop] at hsplit
+    rw [← sum_filter, sub_eq_iff_eq_add']
+    exact hsplit.symm
   simp only [h]
   rw [sum_comm, mul_sum]
   refine sum_congr rfl fun M hM => ?_
@@ -191,10 +193,10 @@ theorem two_mul_sum_card_mul_pow {R : Type*} [CommRing R] (A : Finset V) (x : R)
     intro v hve hvf
     exact hef (hM.2 e he f hf v (Sym2.mem_toFinset.1 hve) (Sym2.mem_toFinset.1 hvf))
   have hcard : #({v ∈ Aᶜ | ∃ e ∈ M, v ∈ e} : Finset V) = 2 * #M := by
-    rw [hcov, card_biUnion hdisj,
-      sum_congr rfl fun e he => Sym2.card_toFinset_of_not_isDiag _
-        (G.not_isDiag_of_mem_edgeSet (hM.1 e he).1), sum_const, smul_eq_mul, mul_comm]
-  rw [← sum_filter, sum_const, nsmul_eq_mul, hcard, Nat.cast_mul, Nat.cast_two, mul_assoc]
+    rw [hcov, card_biUnion hdisj, mul_comm]
+    exact sum_const_nat fun e he => Sym2.card_toFinset_of_not_isDiag _
+      (G.not_isDiag_of_mem_edgeSet (hM.1 e he).1)
+  simp only [← sum_filter, sum_const, nsmul_eq_mul, hcard, Nat.cast_mul, Nat.cast_two, mul_assoc]
 
 omit [DecidableEq V] in
 /-- With edge weight `0` only the empty matching counts. -/
@@ -245,7 +247,8 @@ theorem matchingPartition_insert_div [DecidableRel G.Adj] {A : Finset V} {v : V}
         G.matchingPartition (insert u (insert v A)) x /
           G.matchingPartition (insert v A) x)⁻¹ := by
   have h := (matchingPartition_pos (G := G) (insert v A) hx).ne'
-  rw [matchingPartition_eq_add hv, ← sum_div, mul_div_assoc', one_add_div h, inv_div]
+  simp only [← sum_div, mul_div_assoc', one_add_div h, inv_div]
+  rw [matchingPartition_eq_add hv]
 
 /-- The probability that `v` is covered is at most `x` times its degree. -/
 theorem one_sub_matchingPartition_insert_div_le [DecidableRel G.Adj] {A : Finset V} {v : V}

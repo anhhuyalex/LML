@@ -53,9 +53,10 @@ known.** Let `0 ≤ u ≤ x ≤ y ≤ 1` and `y ≤ x + ε`, and let `V = -log (
 `Z y` and `Z x`, truncated at `b`, differ by at most `ε exp L` if `V < L`, and by at most `V` in any
 case. -/
 theorem Real.log_max_mul_sub_log_max_mul_le_indicator {b Z u x y ε L : ℝ} (hb : 0 < b) (hb1 : b ≤ 1)
-    (hZ : 0 < Z) (hZ1 : Z ≤ 1) (hux : u ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) (hε : 0 ≤ ε)
+    (hZ : 0 < Z) (hZ1 : Z ≤ 1) (hux : u ≤ x) (hxy : x ≤ y) (hy : y ≤ 1)
     (hyx : y ≤ x + ε) : Real.log (max b (Z * y)) - Real.log (max b (Z * x)) ≤
       ε * Real.exp L + if L ≤ -Real.log (max b u) then -Real.log (max b u) else 0 := by
+  have hε : 0 ≤ ε := by linarith
   have hu0 : 0 < max b u := hb.trans_le (le_max_left _ _)
   have hux' : max b u ≤ max b x := max_le_max le_rfl hux
   split_ifs with h
@@ -136,7 +137,7 @@ theorem integral_log_max_sub_log_max_le_of_tail_le (hum : Measurable fun z : T �
   · have hωm {S : Set ℝ} (hS : MeasurableSet S) : MeasurableSet {t | u t ω ∈ S} :=
       (hum.comp measurable_prodMk_right) hS
     refine Real.log_max_mul_sub_log_max_mul_le_indicator hb hb1 hZ hZ1 ?_ (hB ω).2.1 (hB ω).2.2.1
-      hε ?_
+      ?_
     · rw [← integral_indicator_one
         (show MeasurableSet {t | τ ≤ u t ω} from hωm measurableSet_Ici)]
       refine integral_mono_of_nonneg
@@ -195,7 +196,7 @@ private theorem exists_forall_integral_log_max_sub_log_max_le_of_tail {K r η : 
     rw [Function.comp_apply, show 1 - r = -r + 1 by ring, Real.rpow_add_one hA0.ne']
     field_simp
   have h4 : η / 3 * Real.exp (-L) * Real.exp L = η / 3 := by
-    rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    rw [Real.exp_neg, inv_mul_cancel_right₀ (Real.exp_ne_zero _)]
   rw [← mul_assoc K] at *
   linarith
 

@@ -21,14 +21,12 @@ Ceti's theorem for conditionally i.i.d. processes,
 
 As a deterministic consequence, if the empirical measures of a sequence converge weakly to `ν`,
 then every point of the support of `ν` is a cluster point of the sequence
-(`MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`, a local form of Tau Ceti's
-`TauCeti.Probability.denseRange_of_tendsto_empiricalMeasure`); hence an i.i.d. sample is almost
+(Tau Ceti's `Filter.Tendsto.mapClusterPt_of_empiricalMeasure`); hence an i.i.d. sample is almost
 surely dense in the support of its law (`ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support`).
 
 ## Main declarations
 
 * `ProbabilityTheory.ae_tendsto_empiricalMeasure`: Varadarajan's theorem for i.i.d. coordinates.
-* `MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`: support points are cluster points.
 * `ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support`: the almost sure form.
 -/
 
@@ -42,46 +40,6 @@ open scoped Topology ENNReal
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 
 namespace MeasureTheory
-
-/-- If the empirical measures `(n + 1)⁻¹ ∑_{i ≤ n} δ_{x i}` of a sequence converge weakly to `ν`,
-then every point of the support of `ν` is a cluster point of the sequence. -/
-theorem mapClusterPt_of_tendsto_empiricalMeasure [OpensMeasurableSpace X] [HasOuterApproxClosed X]
-    {x : ℕ → X} {ν : Measure X} [IsProbabilityMeasure ν]
-    (hx : Tendsto (TauCeti.Probability.empiricalMeasure x) atTop (𝓝 ν.toProbabilityMeasure))
-    {p : X} (hp : p ∈ ν.support) : MapClusterPt p atTop x := by
-  rw [mapClusterPt_iff_frequently]
-  intro U hU
-  by_contra hfreq
-  rw [not_frequently] at hfreq
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hfreq
-  have hpos : 0 < ν (interior U) :=
-    (ν.mem_support_iff_forall p).1 hp _ (interior_mem_nhds.2 hU)
-  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hx (isOpen_interior (s := U))
-  have hmeas : MeasurableSet (interior U) := isOpen_interior.measurableSet
-  have hbound : ∀ n : ℕ, (TauCeti.Probability.empiricalMeasure x n : Measure X) (interior U) ≤
-      (N : ℝ≥0∞) * ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    intro n
-    rw [empiricalMeasure_apply hmeas, mul_comm]
-    refine mul_le_mul_left ?_ _
-    calc ∑ i ∈ range (n + 1), (interior U).indicator (1 : X → ℝ≥0∞) (x i)
-        ≤ ∑ i ∈ range N, (interior U).indicator (1 : X → ℝ≥0∞) (x i) :=
-          sum_le_sum_of_ne_zero fun i _ hi => by
-            rw [Finset.mem_range]
-            by_contra hiN
-            exact hi (indicator_of_notMem (fun hmem => hN i (not_lt.1 hiN)
-              (interior_subset hmem)) _)
-      _ ≤ ∑ i ∈ range N, (1 : ℝ≥0∞) := sum_le_sum fun i _ => by
-          by_cases h : x i ∈ interior U <;> simp [h]
-      _ = N := by simp
-  have hzero : Tendsto (fun n : ℕ =>
-      (TauCeti.Probability.empiricalMeasure x n : Measure X) (interior U)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun n => zero_le)
-      hbound
-    have h0 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-      ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-    simpa using ENNReal.Tendsto.const_mul h0 (Or.inr (ENNReal.natCast_ne_top N))
-  rw [hzero.liminf_eq] at hle
-  exact hpos.ne' (le_antisymm hle zero_le)
 
 end MeasureTheory
 
@@ -111,6 +69,6 @@ theorem ae_forall_mapClusterPt_of_mem_support [OpensMeasurableSpace X] [HasOuter
     [SecondCountableTopology X] (ν : Measure X) [IsProbabilityMeasure ν] :
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => ν), ∀ p ∈ ν.support, MapClusterPt p atTop x := by
   filter_upwards [ae_tendsto_empiricalMeasure ν] with x hx p hp
-  exact mapClusterPt_of_tendsto_empiricalMeasure hx hp
+  exact hx.mapClusterPt_of_empiricalMeasure hp
 
 end ProbabilityTheory

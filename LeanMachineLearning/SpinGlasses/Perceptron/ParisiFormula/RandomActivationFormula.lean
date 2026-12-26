@@ -234,8 +234,8 @@ theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
     simp only [Pi.add_apply]
     linarith
   · rw [integral_add' ((hΨ.const_mul _).add hD) (integrable_const _),
-      integral_add' (hΨ.const_mul _) hD, integral_const_mul, integral_const, probReal_univ,
-      one_smul]
+      integral_add' (hΨ.const_mul _) hD, integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
     linarith
 
 /-- A bounded measurable function on the line is a limit in `L¹` of a standard Gaussian variable of

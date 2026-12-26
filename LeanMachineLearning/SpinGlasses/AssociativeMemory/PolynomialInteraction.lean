@@ -164,8 +164,9 @@ theorem measureReal_exists_sign_interactionField_polynomial_le {F : ℝ → ℝ}
     have hN1 : N = (u ^ 4)⁻¹ := eq_inv_of_mul_eq_one_right huN
     have hB : u * N + 1 = (u + u ^ 4) * N := by linear_combination -huN
     have hu2 : (1 + 1 / u) ^ (2 * k) = (u + u ^ 2) ^ (2 * k) * N ^ k := by
-      rw [hu1, div_pow, ← pow_mul, show 2 * (2 * k) = 4 * k by ring, pow_mul u 4 k, hN1, inv_pow,
-        div_eq_mul_inv]
+      have hu3 : (u ^ 2) ^ (2 * k) = (u ^ 4) ^ k := by ring
+      rw [hu1, div_pow, hu3, hN1]
+      simp only [inv_pow, div_eq_mul_inv]
     congr 4
     rw [hB, hu2, neg_div, neg_inj]
     simp only [mul_pow]

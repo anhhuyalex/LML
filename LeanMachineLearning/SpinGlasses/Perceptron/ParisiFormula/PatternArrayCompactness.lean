@@ -31,15 +31,6 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-/-- If `M / N ≤ A`, a sum of `M` terms of absolute value at most `C`, divided by `N`, is at most
-`A C` in absolute value. -/
-theorem abs_inv_mul_sum_le_of_div_le {M N : ℕ} {A : ℝ} (hMN : (M : ℝ) / N ≤ A) {C : ℝ}
-    {g : Fin M → ℝ} (hg : ∀ a, |g a| ≤ C) (hC : 0 ≤ C) : |(N : ℝ)⁻¹ * ∑ a, g a| ≤ A * C := by
-  refine (Finset.abs_mul_sum_le_mul_card_mul_of_abs_le (by positivity) Finset.univ g
-    fun a _ => hg a).trans ?_
-  rw [Finset.card_univ, Fintype.card_fin, inv_mul_eq_div]
-  exact mul_le_mul_of_nonneg_right hMN hC
-
 /-- **The laws of the sampled arrays have a convergent subsequence.** Consider perceptrons with
 `N i` spins, `M i ≤ A N i` patterns and any independent additional energy `H i`. If `u'` and
 `u'' - x u'` are bounded, the laws of the arrays of overlaps, empirical covariances and corrections
@@ -58,6 +49,9 @@ theorem exists_tendsto_subseq_patternArray {N M : ℕ → ℕ} {A : ℝ}
             patternArray[N i, u', u'', ω.1, σ]) :
     ∃ (θ : ℕ → ℕ) (Λ' : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), StrictMono θ ∧
       Tendsto (Λ ∘ θ) atTop (𝓝 Λ') := by
+  have hsum (i : ℕ) {C : ℝ} (hC : 0 ≤ C) {g : Fin (M i) → ℝ} (hg : ∀ a, |g a| ≤ C) :
+      |(N i : ℝ)⁻¹ * ∑ a, g a| ≤ A * C :=
+    Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hMN i) hC fun a _ => hg a
   -- every sampled array lies in a fixed product of compact intervals
   obtain ⟨K, hK, hmem⟩ : ∃ K : Set ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)), IsCompact K ∧
       ∀ i (ω : (Fin (M i) → Fin (N i) → ℝ) × Ω i) (σ : ℕ → Fin (N i) → ℤˣ),
@@ -68,9 +62,8 @@ theorem exists_tendsto_subseq_patternArray {N M : ℕ → ℕ} {A : ℝ}
       (isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc.prod isCompact_Icc).prod
         (isCompact_univ_pi fun _ => isCompact_Icc), fun i ω σ =>
       ⟨fun k _ k' _ => ⟨abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) _ _),
-        abs_le.1 (abs_inv_mul_sum_le_of_div_le (hMN i) (fun a => ?_) (mul_self_nonneg _))⟩,
-      fun k _ => abs_le.1 (abs_inv_mul_sum_le_of_div_le (hMN i) (fun a => hgb _)
-        ((abs_nonneg _).trans (hgb 0)))⟩⟩
+        abs_le.1 (hsum i (mul_self_nonneg D₁) fun a => ?_)⟩,
+      fun k _ => abs_le.1 (hsum i ((abs_nonneg _).trans (hgb 0)) fun a => hgb _)⟩⟩
     rw [abs_mul]
     exact mul_le_mul (hu'b _) (hu'b _) (abs_nonneg _) ((abs_nonneg _).trans (hu'b 0))
   obtain ⟨θ, Λ', hθ, -, hlim⟩ := ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK Λ

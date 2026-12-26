@@ -234,9 +234,8 @@ theorem tendsto_measureReal_exp_le_ncard_patternField_mem {M : ℕ → ℕ} (hf 
 theorem exists_patternField_mem_iff {N M : ℕ} (x : Fin M → Fin N → ℝ) (C : Set ℝ) :
     (∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C) ↔ Real.exp (N * 0) ≤
       ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ) := by
-  rw [mul_zero, Real.exp_zero, Nat.one_le_cast, Nat.one_le_iff_ne_zero, Ne,
-    Set.ncard_eq_zero (Set.toFinite _), ← Ne, Set.ne_empty_iff_nonempty]
-  rfl
+  rw [mul_zero, Real.exp_zero, Nat.one_le_cast]
+  exact (Set.ncard_pos (s := {σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C})).symm
 
 /-- **No solution if the variational value is less than `-log 2`.** Let `f` be bounded, measurable
 and nonnegative on `C`. If `𝒫_f(α) < -log 2`, then the probability that `M ≥ α N` Gaussian patterns

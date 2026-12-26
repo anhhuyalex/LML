@@ -168,11 +168,14 @@ theorem abs_integral_sub_integral_pi_spinLaw_le {Ω κ : Type*} [MeasurableSpace
       rcases Int.units_eq_one_or (Y j ω) with h | h <;> simp [h]
   rw [← integral_map (φ := fun ω j => Y j ω) hZ.aemeasurable
     (Measurable.of_discrete (f := F)).aestronglyMeasurable, integral_fintype .of_finite,
-    integral_pi_spinLaw hm, ← Finset.sum_sub_distrib, Finset.mul_sum]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun η _ => ?_)
-  have hη : (fun ω j => Y j ω) ⁻¹' {η} = {ω | ∀ j, Y j ω = η j} := by ext ω; simp [funext_iff]
-  rw [map_measureReal_apply hZ (measurableSet_singleton _), hη, smul_eq_mul, ← sub_mul, abs_mul,
-    mul_comm]
+    integral_pi_spinLaw hm, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_sum fun η _ => ?_).trans_eq (Finset.mul_sum _ _ _).symm)
+  have hη : (μ.map fun ω j => Y j ω).real {η} = μ.real {ω | ∀ j, Y j ω = η j} := by
+    rw [map_measureReal_apply hZ (measurableSet_singleton _)]
+    exact congrArg _ (by ext ω; simp [funext_iff])
+  rw [hη, smul_eq_mul, ← sub_mul, abs_mul]
+  refine (mul_comm _ _).trans_le ?_
   simp only [mul_comm (∫ ω, _ ∂μ)]
   gcongr
   exact hF η

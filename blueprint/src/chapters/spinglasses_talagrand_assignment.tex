@@ -456,7 +456,7 @@ The moments are model-independent and live in
 $\gamma=\beta N$ and $\rho_\gamma$ for the law of $a=e^{-\gamma X}$ with $X$ uniform on $[0,1]$.
 
 \begin{lemma}[Moments of one weight]\label{lem:sg-tal:assign-weight-moments}
-  \lean{ProbabilityTheory.integral_exp_neg_mul, ProbabilityTheory.integral_exp_neg_mul_le,
+  \lean{ProbabilityTheory.integral_exp_neg_mul, TauCeti.integral_exp_neg_mul_le,
     ProbabilityTheory.integral_rpow_map_exp_neg_mul,
     ProbabilityTheory.integral_rpow_map_exp_neg_mul_le,
     ProbabilityTheory.isProbabilityMeasure_map_exp_neg_mul,
@@ -924,16 +924,26 @@ Lemma~\ref{lem:sg-tal:assign-lemma-7-5-11} and negative correlation.
   SpinGlasses.integral_sq_cavityL_le_uniformCost, SpinGlasses.integral_sq_sub_cavityU_erase_le,
   SpinGlasses.integral_sq_sub_cavityU_erase_row_le, SpinGlasses.integral_sq_sub_cavityW_erase_row_update_le,
   SpinGlasses.integral_sq_sub_cavityW_erase_row_le,
-  SpinGlasses.integral_sq_sub_cavityW_erase_row_le_uniformCost, SpinGlasses.assignment_decoupling_uniformCost}
+  SpinGlasses.integral_sq_sub_cavityW_erase_row_le_uniformCost,
+  SpinGlasses.uniformCost_slack, SpinGlasses.integral_sq_cavityL_le_div_card,
+  SpinGlasses.integral_sq_sub_cavityW_erase_le_div_card,
+  SpinGlasses.integral_sq_sub_cavityW_erase_row_le_div_card}
 \leanok
 \uses{thm:sg-tal:assign-exchangeability, lem:sg-tal:assign-cavity-monotonicity,
   thm:sg-tal:assign-row-ratio-remove-column}
 \talsource{Theorems~7.4.1 and~7.4.7}
-Assume $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$, and
+Assume $\alpha>0$, $M\ge\lfloor N(1+\alpha)\rfloor$, and
 $\beta N\ge1$ with $\beta\le\alpha/80$. Then
 each of the two cross-ratios and each change of cavity ratio has expected square
-at most $K(\alpha)/N$. This constant is uniform in $\beta$ and $N$. The separate
-bound on $L$ gives order $\beta^3/N$.
+at most $K(\alpha)/N$, with $K(\alpha)$ independent of $\beta$ and $N$. In detail, put
+$C_w=6(2e)^4+80(2e)^6$:
+\begin{itemize}
+\item (7.37): $\mathrm E L(i)^2\le 16C_w\alpha^{-4}\beta^3/N$.
+\item (7.48) and (7.49): the expected square of the change of a row ratio is at most
+  $2C_w\alpha^{-1}/N$, if one column or one other row is removed.
+\item (7.38), (7.46), (7.47): the bounds are $1/(16(M-1))$, $1/(M-1)$ and $1/M$, for every law of
+  positive weights and every $M$. They are at most $1/N$, because $N<M$ here.
+\end{itemize}
 \end{theorem}
 
 \begin{proof}
@@ -949,9 +959,9 @@ Lemma~\ref{lem:sg-tal:assign-lemma-7-5-11} to the two row-deleted coefficient ve
 difference is nonnegative and sums to $1$ by Lemma~\ref{lem:sg-tal:assign-cavity-monotonicity}.
 Finally $L=u(j_0)(w'-w)$ with $0\le u(j_0)\le 1$, so the squared difference of
 Theorem~\ref{thm:sg-tal:assign-row-ratio-remove-column} controls $L$ and keeps the factor
-$(\gamma/s)^3$ before bounding $\gamma/s\le 1$. Under $M=\lfloor N(1+\alpha)\rfloor$, $\beta N\ge 1$
-and $\beta\le\alpha/80$, the choice $s=\alpha N/2$ satisfies $s+2\le M-N$ and $24\beta N\le s$,
-giving all six bounds with one constant $K(\alpha)=2+2(6(2e)^4+80(2e)^6)/\alpha$.
+$(\gamma/s)^3$ before bounding $\gamma/s\le 1$. Under $M\ge\lfloor N(1+\alpha)\rfloor$, $\beta N\ge 1$
+and $\beta\le\alpha/80$, the choice $s=\alpha N/2$ satisfies $s+2\le M-N$ and $24\beta N\le s$.
+Then $C_w/s=2C_w/(\alpha N)$ and $(\gamma/s)^3=(2\beta/\alpha)^3$ give the stated constants.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-decoupling-comparison}
@@ -959,8 +969,8 @@ giving all six bounds with one constant $K(\alpha)=2+2(6(2e)^4+80(2e)^6)/\alpha$
 (1) \emph{Hypotheses the book assumes.} Theorems~7.4.1 and~7.4.7 assume $\alpha>0$,
 $M=\lfloor N(1+\alpha)\rfloor$, $\beta N\ge 1$ and $\beta\le\beta(\alpha)$ (plus ``without loss of
 generality $\alpha\le 1$'' inside the proof).
-(2) \emph{Needed and weakenable?} Lean's packaged theorem \texttt{assignment\_decoupling\_uniformCost}
-uses the exact book hypotheses with $\beta(\alpha)=\alpha/80$ and drops $\alpha\le 1$. The
+(2) \emph{Needed and weakenable?} Lean uses the book hypotheses
+with $\beta(\alpha)=\alpha/80$, allows more columns, and drops $\alpha\le 1$. The
 individual bounds (7.38), (7.46) and (7.47) need no temperature or aspect-ratio assumptions at all
 (only nonnegative/positive i.i.d.\ weights), and (7.37), (7.48) and (7.49) hold for any rectangle
 satisfying the slack condition $24\gamma\le s$ and $s+2\le\text{slack}$.
@@ -2092,9 +2102,8 @@ Let $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$ and $0<\beta\le\alpha/80$.
   subsequence, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and $A$ satisfies (7.82) for $\mu$, then
   $\Delta(\nu'_{N_k},A)\to0$. The same holds for $\nu'$, $\nu$ and an operator $B$ satisfying
   (7.87) for $\nu$ with finite second moment, when $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
-\item For every choice of columns $j_N$,
-  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu'_N)\to0$; for every choice of rows $i_N$,
-  $\Delta(\mathcal L(w_{N,M}(i_N)),\nu'_N)\to0$.
+\item $\Delta(\mathcal L(u_{N,M}(j)),\mu'_N)\to0$ uniformly in the column $j\le M$, and
+  $\Delta(\mathcal L(w_{N,M}(i)),\nu'_N)\to0$ uniformly in the row $i\le N$.
 \end{enumerate}
 Item~2 holds for every sequence $M(N)$ with $M(N)\ge(1+\alpha/2)N+3$ for large $N$, and the statement
 about $B$ in item~1 holds for every sequence $M(N)$.
@@ -2130,9 +2139,11 @@ $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the following holds.
   $\alpha/(1+\alpha)$, and let $\nu_2$ be a probability measure with $\nu_2=A(\mu_2)$ and
   $\mu_2=B(\nu_2)$, where (7.82) may hold with any constants. Then $\mu_2=\mu$ and $\nu_2=\nu$.
 \item \emph{Convergence.} $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$,
-  and for every choice of columns $j_N$ and rows $i_N$,
-  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$.
+  $\Delta(\mathcal L(u_{N,M}(j)),\mu)\to0$ uniformly in the column $j\le M$, and
+  $\Delta(\mathcal L(w_{N,M}(i)),\nu)\to0$ uniformly in the row $i\le N$.
 \end{enumerate}
+By exchangeability all columns have the same law, and so do all rows. So the limits in item~3 hold
+uniformly in the column (row) as soon as they hold for one column (row) of each system.
 \end{theorem}
 
 \begin{proof}
@@ -2279,9 +2290,9 @@ $M=\lfloor N(1+\alpha)\rfloor$.
   \]
 \item This pair is unique. If $\mu_2$ is a measure with mean $\alpha/(1+\alpha)$ and $\nu_2$ is a
   probability measure with $\mu_2=B(\nu_2)$ and $\nu_2=A(\mu_2)$, then $\mu_2=\mu$ and $\nu_2=\nu$.
-\item For every choice of columns $j_N$ and rows $i_N$,
-  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$. With
-  $j_N=M$ and $i_N=N$ this gives (7.12).
+\item $\Delta(\mathcal L(u_{N,M}(j)),\mu)\to0$ uniformly in the column $j\le M$, and
+  $\Delta(\mathcal L(w_{N,M}(i)),\nu)\to0$ uniformly in the row $i\le N$. The last column and the
+  last row give (7.12).
 \end{enumerate}
 \end{theorem}
 
@@ -2328,8 +2339,8 @@ $\nu=A(\mu)$ has a finite second moment.
 $1/\infty=0$. The book admits every law $\eta$ on $[0,\infty)$, for which the sum in (7.10) may be
 infinite. It does not define $A(\delta_0)$, where the sum is $0$; Lean sets $A(\delta_0)=\delta_0$. At a
 solution of (7.11) the sums are finite, and the sum in (7.9) is positive, so these conventions play no
-role. The limits hold in $\Delta$, which is stronger than the convergence in law of (7.12), and for every
-choice of a column and of a row.
+role. The limits hold in $\Delta$, which is stronger than the convergence in law of (7.12), and
+uniformly in the column and in the row.
 \end{remark}
 
 \begin{lemma}[Continuity of the operators $A$ and $B$]\label{lem:sg-tal:assign-operators-continuous}
@@ -2518,8 +2529,8 @@ product law).
   proof constructs has fourth moment at most $2(4e\beta/\alpha)^4$, as in the book's proof
   ($\nu\in D(L)$).
 \item \emph{Stronger conclusions.} The limits (7.12) hold in $\Delta$ (which implies weak convergence
-  and convergence of second moments), for every choice of column $j_N$ and row $i_N$ rather than only
-  $j=M$ and $i=N$, and the auxiliary laws converge: $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$.
+  and convergence of second moments), uniformly in the column $j$ and in the row $i$ rather than only
+  for $j=M$ and $i=N$, and the auxiliary laws converge: $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$.
 \end{itemize}
 (3) \emph{Shorter or supplied steps.} See Remark~\ref{rem:sg-tal:assign-operators-comparison}.
 (4) \emph{Differences recorded} in Section~\ref{sec:sg-tal:assign-errata}.
@@ -2864,11 +2875,15 @@ Let $\alpha>0$ and $0<\beta\le\alpha/32$.
   arbitrary slack $s\ge 16\gamma$ and scale $\gamma\ge 1$) and
   $\mathbb P(w_{N,M}(i)<t)\le\frac{1+\alpha}{\beta}t$ uniformly in $j,i$ (Markov's inequality via
   (7.27)--(7.28)).
-\item For any pair $(\mu,\nu)$ satisfying the conclusions of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2},
-  the small-ball bounds pass to $\mu$ and $\nu$, implying $\mu,\nu$ are supported on $(0,\infty)$
+\item Let $(\mu,\nu)$ satisfy $\nu=A(\mu)$ and $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and let
+  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ for one column $j_N$ of each system, as in
+  Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Then the small-ball bounds pass to $\mu$ and
+  $\nu$, implying $\mu,\nu$ are supported on $(0,\infty)$
   with integrable $x$ and $\log x$, and refuting the printed formula (7.13) with no regularity
   hypothesis.
-\item Moreover, both cavity-log limits (H1a) and (H1b) hold with $I_\nu=\int\log x\,\mathrm d\nu$
+\item If the laws of the last row ratio $w_{N,M}(N)$ tend to $\nu$ in $\Delta$, then (H1a) holds; if
+  the laws of one column ratio $u_{N,M}(j_N)$ of each system tend to $\mu$, then (H1b) holds, with
+  $I_\nu=\int\log x\,\mathrm d\nu$
   and $I_\mu=\int\log x\,\mathrm d\mu$:
   $-\mathbb E_{\rho_{\beta(n+1)}}\log w_{n+1,M(n+1)}(\mathrm{last})\to-\int\log x\,\mathrm d\nu$
   and $-\mathbb E_{\rho_{\beta(n+1)}}\log u_{n,M(n)+j+1}(\mathrm{last})\to-\int\log x\,\mathrm d\mu$
@@ -2932,8 +2947,8 @@ only hypothesis left is $\alpha>0$.
   prop:sg-tal:assign-corrected-free-energy-model}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
 Let $\alpha>0$, $0<\beta\le\alpha/32$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
-the column ratios and of the row ratios (Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}). Assume that
-$\beta\,\mathcal E(n,\beta n)\to e$ and $\beta\,\mathcal E(n,\beta(n+1))\to e$, in the notation of
+one column ratio and of the last row ratio of each system (Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}).
+Assume that $\beta\,\mathcal E(n,\beta n)\to e$ and $\beta\,\mathcal E(n,\beta(n+1))\to e$, in the notation of
 Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy}. Then
 \[
 \frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}

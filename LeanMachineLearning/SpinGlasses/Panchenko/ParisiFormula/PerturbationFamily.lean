@@ -70,7 +70,7 @@ theorem summable_sqrt_smul_dotProduct (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (hc : ∀ a p, c a p ⬝ᵥ c a p = 1) {x : τ → ℝ} {K : ℝ} (hx : ∀ p, |x p| ≤ K) (a : α) :
     Summable fun p => √(((b p * x p) • c a p) ⬝ᵥ ((b p * x p) • c a p)) := by
   have e : ∀ p, √(((b p * x p) • c a p) ⬝ᵥ ((b p * x p) • c a p)) = b p * |x p| := fun p => by
-    rw [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, smul_eq_mul, mul_one, ← sq,
+    simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, mul_one, ← sq,
       Real.sqrt_sq_eq_abs, abs_mul, abs_of_nonneg (hb0 p)]
   simp only [e]
   exact Summable.of_nonneg_of_le (fun p => mul_nonneg (hb0 p) (abs_nonneg _))
@@ -83,7 +83,7 @@ theorem hasSum_sq_mul_half_pow_succ (s : ℝ) :
     (s ^ 2 / 4)
   convert this using 1
   · funext p
-    rw [mul_pow, ← pow_mul, mul_comm (p + 1) 2, pow_mul, pow_succ]
+    rw [mul_pow, pow_right_comm, pow_succ]
     norm_num
     ring
   · ring

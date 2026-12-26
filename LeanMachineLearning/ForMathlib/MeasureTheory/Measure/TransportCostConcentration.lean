@@ -192,12 +192,15 @@ private lemma transportCost_edist_withDensity_dirac_le [PseudoEMetricSpace Y]
       setLIntegral_eq_zero_iff' hT.compl hf.ennreal_ofReal.aemeasurable]
     filter_upwards [ae_iff.2 hμS] with x hx hmem
     rw [by_contra fun hne => hmem ⟨hx, hne⟩, ENNReal.ofReal_zero]
-  have h := transportCost_edist_le_mul_of_mass_eq (μ.withDensity fun x => ENNReal.ofReal (f x))
-    ((∫⁻ x, ENNReal.ofReal (f x) ∂μ) • Measure.dirac c)
-    (by simp [withDensity_apply _ MeasurableSet.univ, smul_apply])
-    (S := S ∩ {x | f x ≠ 0}) (T := {c}) hnull
-    (by simp [smul_apply, Measure.dirac_apply' _ (measurableSet_singleton _).compl])
-    (δ := δ) (fun x hx y hy => by rw [mem_singleton_iff.1 hy]; exact hsupp x hx.1 hx.2)
+  have h := TauCeti.transportCost_le_mul_of_ae_mem
+    (c := fun z => edist z.1 z.2) (μ := μ.withDensity fun x => ENNReal.ofReal (f x))
+    (ν := (∫⁻ x, ENNReal.ofReal (f x) ∂μ) • Measure.dirac c)
+    (A := S ∩ {x | f x ≠ 0}) (B := {c}) (η := δ)
+    (fun x hx y hy => by rw [mem_singleton_iff.1 hy]; exact hsupp x hx.1 hx.2)
+    (mem_ae_iff.2 hnull)
+    (mem_ae_iff.2 (by simp [smul_apply, Measure.dirac_apply' _ (measurableSet_singleton _).compl]))
+    ⟨_, TauCeti.isCoupling_inv_smul_prod
+      (by simp [withDensity_apply _ MeasurableSet.univ, smul_apply])⟩
   simpa [withDensity_apply _ MeasurableSet.univ] using h
 
 end PartitionOfUnity
@@ -290,28 +293,6 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
         gcongr with i
         exact hdiff i
 
-/-- If `μ` is carried by `A`, `ν` by `B`, and `c ≤ c'` on `A × B`, then the transport cost of `μ`
-and `ν` for `c` is at most the one for `c'`. -/
-theorem transportCost_mono_of_ae_mem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {c c' : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {A : Set α} {B : Set β}
-    (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ c' (x, y)) :
-    transportCost c μ ν ≤ transportCost c' μ ν := by
-  refine le_transportCost fun π hπ =>
-    (transportCost_le_lintegral hπ _).trans (lintegral_mono_ae ?_)
-  rw [← hπ.fst_eq] at hA
-  rw [← hπ.snd_eq] at hB
-  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hA,
-    ae_of_ae_map measurable_snd.aemeasurable hB] with p h1 h2 using h _ h1 _ h2
-
-/-- If `μ` is carried by `A`, `ν` by `B`, and the cost is at most `C` on `A × B`, then the transport
-cost of `μ` and `ν` is at most `C`. -/
-theorem transportCost_le_of_ae_mem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {c : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {A : Set α} {B : Set β} (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B)
-    {C : ℝ≥0∞} (hC : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ C) : transportCost c μ ν ≤ C :=
-  (transportCost_mono_of_ae_mem (c' := fun _ => C) hA hB hC).trans
-    ((transportCost_le_lintegral (isCoupling_prod μ ν) _).trans_eq (by simp))
-
 /-- The centers of the tent functions on `[a, b]` lie in `[a, b]`. -/
 private lemma tentFunction_center_mem_Icc {a b : ℝ} (hab : a ≤ b) (n : ℕ) (i : Fin (n + 1)) :
     a + (i : ℝ) * (b - a) / n ∈ Icc a b := by
@@ -338,7 +319,7 @@ theorem transportCost_edist_sq_le_sum_tentFunction {a b : ℝ} (hab : a < b) {n 
       exact ENNReal.ofReal_le_ofReal (abs_sub_le_of_le_of_le hx.1 hx.2 hy.1 hy.2)
   calc transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν
       ≤ transportCost (fun z : ℝ × ℝ => ENNReal.ofReal (b - a) * edist z.1 z.2) μ ν :=
-        transportCost_mono_of_ae_mem (ae_iff.2 hμ) (ae_iff.2 hν) fun x hx y hy => by
+        TauCeti.transportCost_mono_of_ae_mem (ae_iff.2 hμ) (ae_iff.2 hν) fun x hx y hy => by
           dsimp only; rw [sq]; exact mul_le_mul_left (hedist x hx y hy) _
     _ = ENNReal.ofReal (b - a) * transportCost (fun z : ℝ × ℝ => edist z.1 z.2) μ ν :=
         transportCost_const_mul (ENNReal.ofReal_pos.2 hba).ne' ENNReal.ofReal_ne_top

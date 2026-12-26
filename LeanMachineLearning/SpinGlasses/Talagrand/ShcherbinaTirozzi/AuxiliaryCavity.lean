@@ -190,10 +190,8 @@ private theorem integral_comp_castSucc_disorder (r : ℝ≥0)
   have hint := h'.integral_comp hemb fun q => G q.2
   rw [integral_fun_snd, probReal_univ, one_smul] at hint
   refine Eq.trans (integral_congr_ae (ae_of_all _ fun d => ?_)) hint
-  have hrows : (e d.2.1).2 = fun j => d.2.1 j.castSucc := by
-    funext j
-    change d.2.1 ((Fin.last M).succAbove j) = _
-    rw [Fin.succAbove_last]
+  have hrows : (e d.2.1).2 = fun j => d.2.1 j.castSucc :=
+    funext fun j => congrArg d.2.1 (Fin.succAbove_last_apply j)
   simp only [hrows]
 
 /-- Splitting the cavity Hamiltonian with `M + 1` constraints into the `M` old constraints

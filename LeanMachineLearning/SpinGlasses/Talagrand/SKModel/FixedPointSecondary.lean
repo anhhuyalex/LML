@@ -82,8 +82,8 @@ theorem integral_tanh_sq_second_deriv_eq {w h a b : ℝ}
   have hi1 : Integrable (fun z : ℝ => 2 - 8 * Real.tanh (w * z + h) ^ 2) (gaussianReal 0 1) :=
     (integrable_const (2 : ℝ)).sub (h2.const_mul 8)
   rw [integral_add hi1 (h4.const_mul 6), integral_sub (integrable_const (2 : ℝ))
-    (h2.const_mul 8), integral_const_mul, integral_const_mul, ha, hb]
-  simp
+    (h2.const_mul 8)]
+  simp [integral_const_mul, ha, hb]
 
 /-- **Lemma 1.9.3 (Talagrand), the fixed-point form.**  If `q > 0` is a solution of
 `q = 𝔼 tanh²(β √q z + h)` and `q̂ = 𝔼 tanh⁴(β √q z + h)`, then `β² (1 - 4 q + 3 q̂) < 1`.

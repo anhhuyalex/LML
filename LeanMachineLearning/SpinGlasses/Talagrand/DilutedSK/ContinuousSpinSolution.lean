@@ -92,8 +92,8 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ h610
   exact hK hθm hSm hθ ν hU η h610
-    (fun {ι} _ _ A lam γ hγ _ hA hq' d {μs} _ hμ =>
-      transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA hq' d
+    (fun {ι} _ _ A lam γ hγ _ hA _ d {μs} _ hμ =>
+      transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA d
         μs hμ)
 
 /-- **Theorem 6.6.8 (6.165).** Under the hypotheses of
@@ -147,8 +147,8 @@ theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (γ₀ : �
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ h610
   exact hK hθm hSm hθ ν hU η h610
-    (fun {ι} _ _ A lam γ hγ _ hA hq' d {μs} _ hμ =>
-      transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA hq' d
+    (fun {ι} _ _ A lam γ hγ _ hA _ d {μs} _ hμ =>
+      transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA d
         μs hμ)
 
 end SpinGlasses

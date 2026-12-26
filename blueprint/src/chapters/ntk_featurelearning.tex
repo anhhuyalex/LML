@@ -97,7 +97,7 @@ by reindexing the sum, and $|\kappa|=|\iota|$.
 \end{proof}
 
 \begin{lemma}[Scaling the output of a predictor]\label{lem:ntkfl:constMul}
-  \lean{gradient_const_mul, NTK.tangentFeature_const_mul, NTK.outputJacobian_const_mul,
+  \lean{TauCeti.gradient_const_mul, NTK.tangentFeature_const_mul, NTK.outputJacobian_const_mul,
         NTK.empiricalNTKMatrix_const_mul}
   \leanok
 \litsource{Li, the sentence after (4.12), the raw gradient Gram matrix $\gamma_n^{-2}K^{(n)}$}
@@ -109,7 +109,7 @@ $c^2K_f$.
 \begin{proof}
   \uses{def:ntkgf:jacobian}
   \leanok
-The gradient is linear (Mathlib only has the \texttt{fderiv} version, hence the new lemma \texttt{gradient\_const\_mul}).
+The gradient is linear (Mathlib only has the \texttt{fderiv} version; Tau Ceti states it for the gradient, as \texttt{TauCeti.gradient\_const\_mul}).
 The Jacobian rows are the tangent features, and $K=JJ^\top$ gives $K_{cf}=(cJ)(cJ)^\top=c^2K_f$.
 \end{proof}
 

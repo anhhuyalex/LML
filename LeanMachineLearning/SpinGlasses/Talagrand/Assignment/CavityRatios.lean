@@ -96,8 +96,8 @@ omit [DecidableEq ι] in
 `card T - card S`. -/
 theorem sum_embeddingSum_erase_div (hZ : Z[a](S, T) ≠ 0) :
     ∑ j ∈ T, Z[a](S, T.erase j) / Z[a](S, T) = ((#T - #S : ℕ) : R) := by
-  rw [← Finset.sum_div, Finset.sum_embeddingSum_erase, nsmul_eq_mul, mul_div_assoc, div_self hZ,
-    mul_one]
+  rw [← Finset.sum_div, Finset.sum_embeddingSum_erase, nsmul_eq_mul,
+    mul_div_cancel_right₀ _ hZ]
 
 /-- **Talagrand (7.29).** Expanding along the column `j₀`:
 `Z(S, T) = Z(S, T - j₀) (1 + ∑_{k ∈ S} a k j₀ w'(k))` with `w'` the row ratios of `(S, T - j₀)`. -/
@@ -165,7 +165,7 @@ theorem cavityL_eq_neg_div (hi : i ∈ S) (hj : j₀ ∈ T) (hP : Z[a](S.erase i
   have hR : ∑ l ∈ T.erase j₀, a i l * R[a](S.erase i, T, j₀, l) =
       (Z[a](S.erase i, T) * Z[a](S, T.erase j₀) - Z[a](S.erase i, T.erase j₀) *
         ∑ l ∈ T.erase j₀, a i l * Z[a](S.erase i, T.erase l)) / Z[a](S.erase i, T) ^ 2 := by
-    rw [hZ', mul_sum, mul_sum, ← sum_sub_distrib, Finset.sum_div]
+    simp only [hZ', mul_sum, ← sum_sub_distrib, Finset.sum_div]
     refine sum_congr rfl fun l _ => by ring
   have hU : ∑ l ∈ T, a i l * (Z[a](S.erase i, T.erase l) / Z[a](S.erase i, T)) =
       Z[a](S, T) / Z[a](S.erase i, T) := by
@@ -220,8 +220,9 @@ theorem sum_cavityR (hj₀ : j₀ ∈ T) :
   have h₁ := Finset.sum_embeddingSum_erase a (S := S) (T := T.erase j₀)
   have h₂ := Finset.sum_embeddingSum_erase a (S := S) (T := T)
   rw [← Finset.add_sum_erase _ _ hj₀] at h₂
-  rw [← Finset.sum_div, sum_sub_distrib, ← mul_sum, ← Finset.sum_mul, h₁,
-    eq_sub_of_add_eq' h₂, card_erase_of_mem hj₀]
+  rw [card_erase_of_mem hj₀] at h₁
+  simp only [← Finset.sum_div, sum_sub_distrib, ← mul_sum, ← Finset.sum_mul, h₁,
+    eq_sub_of_add_eq' h₂]
   rcases lt_or_ge #S #T with h | h
   · rw [nsmul_eq_mul, nsmul_eq_mul, Nat.sub_right_comm,
       Nat.cast_sub (Nat.le_sub_of_add_le' (by omega))]

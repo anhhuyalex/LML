@@ -379,7 +379,7 @@ theorem transportCost_removedSitesDensity_le_cavityOperator
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ∃ e : T → T, Measurable e ∧ ν.map e = ν ∧
       ∀ t s, θ (e t) s = θ t (s ∘ ψ))
     (A : Finset ι) (lam γ : ℝ≥0) (hγ : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ)
-    (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
+    (hA : A.card < Fintype.card ι) (d : ℕ × (ℕ → T))
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
@@ -394,7 +394,7 @@ theorem transportCost_removedSitesDensity_le_cavityOperator
           (removedSitesBad (q + 1) A) := by
   have hcardL : Fintype.card {j // ¬ j ∉ A} = A.card := by
     simp [Fintype.card_subtype]
-  exact transportCost_le_pi_of_rate_removed_sites q A lam γ hγ hA hq
+  exact transportCost_le_pi_of_rate_removed_sites q A lam γ hγ hA
     (Op := fun γ => continuousSpinOperator η θ ν γ μ)
     (fun γ' hγ' => by
       simpa only [hcardL] using transportCost_removedSitesDensity_le_pi_operator η hθm hθ ν hperm

@@ -446,10 +446,12 @@ lemma measureReal_transport_network_ge (ν : Measure H) [IsProbabilityMeasure ν
   set P := Measure.pi fun _ : Fin m => ν
   have hV : 0 ≤ V := (norm_nonneg _).trans (hv 0)
   have hsq : 0 < √(m : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hm)
-  have hmeas (y : H) : MeasurableSet {w : H | |⟪w, y⟫| ≤ η * (1 + ‖w‖)} := by measurability
+  have hmeas (y : H) : MeasurableSet {w : H | |⟪w, y⟫| ≤ η * (1 + ‖w‖)} :=
+    measurableSet_le (by fun_prop) (by fun_prop)
   have h1 := measureReal_exists_average_ge_le ν hm t (F := fun y w => threshold ⟪w, y⟫ * ⟪v w, y⟫)
     (measurable_threshold_mul_inner hvm) (C := V + 1) (fun y hy w =>
-      (abs_threshold_mul_inner_le (hv w) y).trans (by nlinarith [hD1 y (htD hy)])) hε
+      (abs_threshold_mul_inner_le (hv w) y).trans (by
+        linarith [mul_le_of_le_one_right hV (hD1 y (htD hy))])) hε
   have h2 := measureReal_exists_average_ge_le ν hm t
     (F := fun y => {w | |⟪w, y⟫| ≤ η * (1 + ‖w‖)}.indicator 1)
     (fun y => measurable_one.indicator (hmeas y)) (C := V + 1) (fun y _ w => by
@@ -479,7 +481,7 @@ lemma measureReal_transport_network_ge (ν : Measure H) [IsProbabilityMeasure ν
     · have h0x := le_of_not_gt fun h => h0 ⟨x, hD1 x hx, h⟩
       simp only [mul_assoc, ← mul_sum]
       rw [abs_mul, abs_mul, abs_of_pos hκ, abs_of_pos (inv_pos.2 hsq), inv_mul_le_iff₀ hsq]
-      nlinarith [mul_le_mul_of_nonneg_left h0x hκ.le]
+      linarith [mul_le_mul_of_nonneg_left h0x hκ.le, mul_le_mul_of_nonneg_right hκK hsq.le]
     · linarith [(abs_lt.1 h2y).2, hp y (htD hy)]
   have hone : 1 ≤ P.real (G ∪ (B0 ∪ (B1 ∪ B2))) := by
     rw [← probReal_univ (μ := P)]

@@ -225,7 +225,6 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   subst hdef
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
   set rB : ℝ := m / (L * Real.sqrt β)
-  have hrpos : 0 < rB := by positivity
   set N : ℝ := (Fintype.card ι : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.2 hN
   set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
@@ -247,15 +246,8 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
     simp only [hg, Pi.add_apply, Fin.sum_univ_two, Finset.sum_add_distrib, h2]
     ring
   -- Maurey's inequality on `B × B`
-  have hRc : closedBall c rB ⊆ closedBall 0 (|m| + rB) :=
-    closedBall_smul_single_subset_closedBall_zero k₀ m rB
-  have hB₂cl : IsClosed B₂ := isClosed_setOf_forall_replicaProj_mem isClosed_closedBall
-  have hB₂cpt : IsCompact B₂ := (isCompact_closedBall _ _).of_isClosed_subset hB₂cl
-    (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hRc)
-  have hgc : Continuous g := by fun_prop
   have key := hconc.integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume)
-    (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero c hrpos)
-    (hgc.rexp.continuousOn.integrableOn_compact hB₂cpt) (by positivity) hA hlip k
+    (by positivity) hA hlip k
   refine ⟨key.1, key.2.trans_eq ?_⟩
   congr 2
   field_simp

@@ -340,7 +340,7 @@ theorem integral_decoupledPairProduct (hu : PairPotential u w w₁ D) (N M : ℕ
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [integral_pi_mul_of_ne (ν := (Measure.pi fun _ : Fin M => γ).tilted fun ξ =>
     pairFieldEnergy c u (fun j => √q * z j + √(1 - q) * ξ j)) (i := (0 : Fin 2)) (j := 1)
-    (by decide) (hPm k) (hPm k), sq]
+    (by decide) (hPm k).aestronglyMeasurable (hPm k).aestronglyMeasurable, sq]
 
 /-- **(5.101)** The `q`-derivative of the pressure `p*_{N,M}(q)` is
 `-(1/2) 𝔼⟨(1/(N+1))³ ∑_{k₁} ∑_{k₂≠k₁} ∑_{k₃≠k₁} w(θ¹_{k₁},θ¹_{k₂}) w(θ²_{k₁},θ²_{k₃})⟩`, the

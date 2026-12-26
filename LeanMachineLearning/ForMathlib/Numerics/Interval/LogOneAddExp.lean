@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshHalfLine
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Probability.Cdf
 
 /-!
@@ -28,27 +30,19 @@ Gaussian law. On the right tail the function lies between `0` and `exp (-a z)`. 
 
 open MeasureTheory ProbabilityTheory Real Set
 
-private theorem Real.hasDerivAt_exp_neg_mul (a z : ℝ) :
-    HasDerivAt (fun z => exp (-(a * z))) (-(a * exp (-(a * z)))) z :=
-  (((hasDerivAt_id' z).const_mul a).fun_neg.exp).congr_deriv (by ring)
-
-/-- The derivative of `z ↦ log (1 + exp (-a z))`. -/
+/-- The derivative of `z ↦ log (1 + exp (-a z))` is `-a σ(-a z)` for the sigmoid function `σ`. -/
 theorem Real.hasDerivAt_log_one_add_exp_neg_mul (a z : ℝ) :
-    HasDerivAt (fun z => log (1 + exp (-(a * z))))
-      (-(a * (exp (-(a * z)) / (1 + exp (-(a * z)))))) z :=
-  (((hasDerivAt_exp_neg_mul a z).const_add 1).log (by positivity)).congr_deriv (by ring)
+    HasDerivAt (fun z => log (1 + exp (-(a * z)))) (-(a * sigmoid (-(a * z)))) z :=
+  ((hasDerivAt_log_one_add_exp _).comp z ((hasDerivAt_id' z).const_mul a).fun_neg).congr_deriv
+    (by ring)
 
-/-- The derivative of `z ↦ -a exp (-a z) / (1 + exp (-a z))` is `a² F (1 - F)` for
-`F = exp (-a z) / (1 + exp (-a z))`. -/
-theorem Real.hasDerivAt_exp_neg_mul_div_one_add (a z : ℝ) :
-    HasDerivAt (fun z => -(a * (exp (-(a * z)) / (1 + exp (-(a * z))))))
-      (a * a * (exp (-(a * z)) / (1 + exp (-(a * z))) *
-        (1 - exp (-(a * z)) / (1 + exp (-(a * z)))))) z := by
-  have h1 := hasDerivAt_exp_neg_mul a z
-  have hp : (1 + exp (-(a * z)) : ℝ) ≠ 0 := by positivity
-  refine (((h1.fun_div (h1.const_add 1) hp).const_mul a).fun_neg).congr_deriv ?_
-  field_simp
-  ring
+/-- The derivative of `z ↦ -a σ(-a z)` is `a² F (1 - F)` for `F = σ(-a z)`, where `σ` is the
+sigmoid function. -/
+theorem Real.hasDerivAt_neg_mul_sigmoid_neg_mul (a z : ℝ) :
+    HasDerivAt (fun z => -(a * sigmoid (-(a * z))))
+      (a * a * (sigmoid (-(a * z)) * (1 - sigmoid (-(a * z))))) z :=
+  ((((hasDerivAt_sigmoid _).comp z ((hasDerivAt_id' z).const_mul a).fun_neg).const_mul
+    a).fun_neg).congr_deriv (by ring)
 
 namespace Inclusion.IntervalDyadicReal
 open Inclusion.IntervalDyadicReal
@@ -97,14 +91,16 @@ private theorem one_mem : (1 : ℝ) ∈ Interval.singleton (Dyadic.ofIntWithPrec
 theorem logOneAddExpCell_mem {p : ℤ} (hp : 0 ≤ p) (q e prec : ℕ) (j : ℤ) :
     Real.log (1 + rexp (-(p / q * ((2 * j + 1) / 2 ^ (e + 1))))) ∈
       (logOneAddExpCell p q e prec j).1 ∧
-    -(p / q * (rexp (-(p / q * ((2 * j + 1) / 2 ^ (e + 1)))) /
-      (1 + rexp (-(p / q * ((2 * j + 1) / 2 ^ (e + 1))))))) ∈
+    -(p / q * sigmoid (-(p / q * ((2 * j + 1) / 2 ^ (e + 1))))) ∈
       (logOneAddExpCell p q e prec j).2.1 ∧
     ∀ z ∈ Icc (j / 2 ^ e : ℝ) ((j + 1) / 2 ^ e),
-      p / q * (p / q) * (rexp (-(p / q * z)) / (1 + rexp (-(p / q * z))) *
-        (1 - rexp (-(p / q * z)) / (1 + rexp (-(p / q * z))))) ∈
+      p / q * (p / q) * (sigmoid (-(p / q * z)) * (1 - sigmoid (-(p / q * z)))) ∈
         (logOneAddExpCell p q e prec j).2.2 := by
   have ha : (0 : ℝ) ≤ p / q := div_nonneg (by exact_mod_cast hp) (Nat.cast_nonneg q)
+  have hs (x : ℝ) : sigmoid x = rexp x / (1 + rexp x) := by
+    rw [sigmoid_def, Real.exp_neg]
+    field
+  simp only [hs]
   have hA := mkRat_mem p q prec
   have hE := expNegRat_mem (p * (2 * j + 1)) (q * 2 ^ (e + 1)) prec
   have hE1 := expNegRat_mem (p * (j + 1)) (q * 2 ^ e) prec
@@ -151,7 +147,7 @@ theorem setIntegral_Ioi_log_one_add_exp_mem {C : Interval Dyadic} (hC : (√(2 *
     integrable_log_one_add_exp_neg_mul_gaussianReal _
   have hQ := setIntegral_mem_gaussianQuadrature hC e prec 0 n hi
     (fun z _ => hasDerivAt_log_one_add_exp_neg_mul _ z)
-    (fun z _ => hasDerivAt_exp_neg_mul_div_one_add _ z)
+    (fun z _ => hasDerivAt_neg_mul_sigmoid_neg_mul _ z)
     (fun j _ _ => (logOneAddExpCell_mem hp q e prec j).1)
     (fun j _ _ => (logOneAddExpCell_mem hp q e prec j).2.1)
     fun j _ _ => (logOneAddExpCell_mem hp q e prec j).2.2

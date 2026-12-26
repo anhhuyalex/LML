@@ -26,7 +26,7 @@ notes (Telgarsky 2021), following Yarotsky (2016) and Schmidt-Hieber (2017).
 * `MultiIndex d r` : multi-indices α ∈ ℕᵈ with |α| ≤ r
 * `monoApprox k d r` : the approximate monomials mono_{k,r}
 * `univariateBump s` : the piecewise-linear bump h(a) = (1+sa)₊ − 2(sa)₊ + (sa−1)₊
-* `partitionOfUnity k d s` : the approximate partition of unity part_{k,s}
+* `multivariateBump k d s v` : the function part_{k,s}(·)_v of the approximate partition of unity
 * `SobolevBall d r M` : the functions of class C^r whose partial derivatives of order ≤ r are
   bounded by M
 
@@ -242,24 +242,19 @@ lemma uniformGrid_def (d s : ℕ) : uniformGrid d s = Fintype.piFinset fun _ : F
     (range (s + 1)).image fun k : ℕ => (k : ℝ) / s := (rfl)
 
 /-- The multivariate bump function for grid point v:
-  f_v(x) = prod_{k,d}(h(x₁ − v₁), …, h(xd − vd)). -/
+  f_v(x) = prod_{k,d}(h(x₁ − v₁), …, h(xd − vd)).
+The family over `v ∈ uniformGrid d s` is the approximate partition of unity `part_{k,s}(x)_v` of
+the notes. -/
 noncomputable def multivariateBump (k d s : ℕ) (v x : Fin d → ℝ) : ℝ :=
   approxProdL k d (fun i => univariateBump s (x i - v i))
 
 lemma multivariateBump_def (k d s : ℕ) (v x : Fin d → ℝ) :
     multivariateBump k d s v x = approxProdL k d fun i => univariateBump s (x i - v i) := (rfl)
 
-/-- The approximate partition of unity: part_{k,s}(x)_v = f_v(x). -/
-noncomputable def partitionOfUnity (k d s : ℕ) (x : Fin d → ℝ) (v : Fin d → ℝ) : ℝ :=
-  multivariateBump k d s v x
-
-lemma partitionOfUnity_def (k d s : ℕ) (x v : Fin d → ℝ) :
-    partitionOfUnity k d s x v = multivariateBump k d s v x := (rfl)
-
 /-- Lemma 5.5(1): Local support — part_{k,s}(x)_v = 0 for x ∉ ∏ⱼ [vⱼ − 1/s, vⱼ + 1/s]. -/
 theorem partitionOfUnity_support (k d s : ℕ) (hs : 0 < s) (v x : Fin d → ℝ)
     (hx : ∃ j, x j ∉ Set.Icc (v j - 1 / s) (v j + 1 / s)) :
-    partitionOfUnity k d s x v = 0 := by
+    multivariateBump k d s v x = 0 := by
   obtain ⟨j, hj⟩ := hx
   refine approxProdL_zero_of_zero k d _ (fun i => univariateBump_mem_Icc s _) j
     (univariateBump_support s hs _ (not_le.1 fun h => hj ?_))
@@ -331,13 +326,13 @@ lemma sum_prod_univariateBump {d s : ℕ} (hs : 0 < s) {x : Fin d → ℝ}
 x ∈ [0, 1]ᵈ. -/
 theorem partitionOfUnity_approx (k d s : ℕ) (hs : 0 < s) (x : Fin d → ℝ)
     (hx : ∀ j, x j ∈ Set.Icc (0 : ℝ) 1) :
-    |∑ v ∈ uniformGrid d s, partitionOfUnity k d s x v - 1| ≤ d * 2^d * 4^(-(k : ℤ)) := by
+    |∑ v ∈ uniformGrid d s, multivariateBump k d s v x - 1| ≤ d * 2^d * 4^(-(k : ℤ)) := by
   obtain ⟨hone, U, hU, hcardU, hout⟩ := sum_prod_univariateBump hs hx
   rw [← hone, ← Finset.sum_sub_distrib, ← Finset.sum_subset hU fun v hv hvU => by
     obtain ⟨j, hj⟩ := hout v hv hvU
     rw [Finset.prod_eq_zero (Finset.mem_univ j) hj, sub_zero]
     exact approxProdL_zero_of_zero k d _ (fun i => univariateBump_mem_Icc s _) j hj]
-  calc |∑ v ∈ U, (partitionOfUnity k d s x v - ∏ j, univariateBump s (x j - v j))|
+  calc |∑ v ∈ U, (multivariateBump k d s v x - ∏ j, univariateBump s (x j - v j))|
       ≤ ∑ _v ∈ U, d * (4 : ℝ) ^ (-(k : ℤ)) := (Finset.abs_sum_le_sum_abs _ _).trans
         (Finset.sum_le_sum fun v _ => approxProdL_eval k d _ fun i => univariateBump_mem_Icc s _)
     _ = #U * (d * (4 : ℝ) ^ (-(k : ℤ))) := by rw [sum_const, nsmul_eq_mul]
@@ -363,7 +358,7 @@ theorem partitionOfUnity_network_size (k d s : ℕ) (hs : 0 < s) :
     ∃ (ws : List ℕ) (F : (Fin d → ℝ) → uniformGrid d s → ℝ), IsReLUNetwork ws F ∧
       ws.length = (k + 1) * (d - 1) + 1 ∧
       2 * ws.sum = (s + 1) ^ d * (6 * d + (k + 1) * (d - 1) * (d + 16)) ∧
-      ∀ x v, F x v = partitionOfUnity k d s x v := by
+      ∀ x v, F x v = multivariateBump k d s v x := by
   obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL k d
   obtain ⟨P, hP, hPx⟩ := h d le_rfl
   have hA (v : Fin d → ℝ) (p : Fin d × Fin 3) : IsAffineFunctional fun x : Fin d → ℝ =>

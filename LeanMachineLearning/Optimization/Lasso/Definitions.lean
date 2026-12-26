@@ -33,10 +33,10 @@ noncomputable def lassoMin (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι)
     (lambda μ : ℝ) : ℝ :=
   ⨅ x, lassoObjective M r lambda μ x
 
-/-- The minimum value of the positive lasso objective for a given `μ`. -/
+/-- The minimum value of the positive lasso, over the nonnegative vectors, for a given `μ`. -/
 noncomputable def posLassoMin (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι)
     (lambda μ : ℝ) : ℝ :=
-  ⨅ (x : EuclideanSpace ℝ ι) (_hx : Nonnegative x), positiveLassoObjective M r lambda μ x
+  ⨅ (x : EuclideanSpace ℝ ι) (_hx : Nonnegative x), lassoObjective M r lambda μ x
 
 /-- The seminorm squared induced by `M`, written as `<x, Mx>`. -/
 noncomputable def matrixSeminormSq (M : Matrix ι ι ℝ)

@@ -150,6 +150,7 @@ private lemma exists_linear_clt_const (B_max : ℝ) (hBmax0 : 0 ≤ B_max)
   let u (m : ℕ) : ℝ := C_dec m + C_rem m
   let w (m : ℕ) : ℝ := (m : ℝ) * ((m : ℝ) - 1) / 2 * B_max
   let C : ℕ → ℝ := Nat.twoStepInduction 0 (u 1) (fun k a _ => u (k + 2) + w (k + 2) * a)
+  have hC (k : ℕ) : C (k + 2) = u (k + 2) + w (k + 2) * C k := rfl
   have hu0 (m : ℕ) : 0 ≤ u m := add_nonneg (hdec0 m) (hrem0 m)
   have hw0 (m : ℕ) (hm : 1 ≤ m) : 0 ≤ w m := by
     have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm
@@ -161,7 +162,7 @@ private lemma exists_linear_clt_const (B_max : ℝ) (hBmax0 : 0 ≤ B_max)
       rcases m with _ | _ | k
       · simp [C, Nat.twoStepInduction]
       · exact hu0 1
-      · change 0 ≤ u (k + 2) + w (k + 2) * C k
+      · rw [hC]
         exact add_nonneg (hu0 _) (mul_nonneg (hw0 (k + 2) (by omega)) (ih k (by omega)))
   refine ⟨C, rfl, hC_nonneg, fun m hm => ?_⟩
   rcases m with _ | _ | k

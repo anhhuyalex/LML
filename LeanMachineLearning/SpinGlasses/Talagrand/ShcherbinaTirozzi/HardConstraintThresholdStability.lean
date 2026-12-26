@@ -105,8 +105,9 @@ private theorem le_thresholdLawHardFunctional_neg_one {a : ℝ} (ha0 : 0 ≤ a) 
     have h1 : ∫ z, max (-1 + √ρ * z) 0 ^ 2 ∂γ ≤ ρ / 2 := by
       have h2 : ∫ z, max (0 + √ρ * z) 0 ^ 2 ∂γ = ρ / 2 := by
         have (z : ℝ) : max (0 + √ρ * z) 0 ^ 2 = ρ * max z 0 ^ 2 := by
-          rw [zero_add, ← mul_zero √ρ, ← mul_max_of_nonneg _ _ (Real.sqrt_nonneg ρ), mul_zero,
-            mul_pow, Real.sq_sqrt hρ.le]
+          have h3 := mul_max_of_nonneg z 0 (Real.sqrt_nonneg ρ)
+          rw [mul_zero] at h3
+          rw [zero_add, ← h3, mul_pow, Real.sq_sqrt hρ.le]
         simp only [this, integral_const_mul, integral_max_sq_gaussianReal]
         ring
       rw [← h2]

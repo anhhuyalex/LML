@@ -59,13 +59,14 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- **The Bethe free entropy at the paramagnetic fixed point.** With `q = |Λ|` and the uniform
 messages, `∑ᵢ log Z⁽ⁱ⁾ - ∑_{ij} log Z⁽ⁱʲ⁾ = N log q + |E| log (1 - θ/q)`. -/
-theorem potts_paramagnet_bethe (β : ℝ) (hq : 1 ≤ (Fintype.card Λ : ℝ)) :
+theorem potts_paramagnet_bethe (β : ℝ) :
     ∑ i, Real.log (∑ _s : Λ, ∏ _k ∈ G.neighborFinset i,
         (1 - (1 - Real.exp (-β)) * (1 / (Fintype.card Λ : ℝ)))) -
       ∑ _e ∈ G.edgeFinset, Real.log (1 - (1 - Real.exp (-β)) *
         ∑ _s : Λ, (1 / (Fintype.card Λ : ℝ)) * (1 / (Fintype.card Λ : ℝ))) =
     Fintype.card V * Real.log (Fintype.card Λ) +
       G.edgeFinset.card * Real.log (1 - (1 - Real.exp (-β)) / Fintype.card Λ) := by
+  have hq : 1 ≤ (Fintype.card Λ : ℝ) := Nat.one_le_cast.2 Fintype.card_pos
   have hq0 : (0 : ℝ) < Fintype.card Λ := by linarith
   have hpos := Potts.one_sub_div_pos β hq
   have hθ : 1 - (1 - Real.exp (-β)) * (1 / (Fintype.card Λ : ℝ)) =

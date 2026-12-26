@@ -86,7 +86,8 @@ theorem exists_pos_eventually_sk_site_field_pair_free_energy_gap_le {K δ q₀ �
         (B[η; Prod.fst p] + B[η; Prod.snd p]) +
           N * (κ * (O[N; Prod.fst p; Prod.snd p] - q) ^ 2)))),
     integral_fun_fst (fun g : FinPairs N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
-      Real.exp (H[N; β; g; σ] + B[η; σ]))), probReal_univ, one_smul, one_smul] at h1
+      Real.exp (H[N; β; g; σ] + B[η; σ])))] at h1
+  simp only [probReal_univ, one_smul] at h1
   have h2 := abs_integral_log_sum_exp_sk_replicas_site_field_sub_le hN β' β η' η
     (fun (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) => ![p.1, p.2])
     fun p => N * (κ * (O[N; Prod.fst p; Prod.snd p] - q) ^ 2)
@@ -174,8 +175,7 @@ theorem exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one {β h q :
     simpa using h1.tendsto (β, h)
   refine ⟨c, hc, C, hC, (hcont.eventually_le_const hr).mono fun p hp N ν hν => ?_⟩
   have havg (a : ℝ) : ((N + 1 : ℕ) : ℝ)⁻¹ * ∑ _i : Fin (N + 1), a = a := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 N.succ_ne_zero)]
+    simp [Nat.cast_add_one_ne_zero N]
   have h1 := htail (η := fun _ => h) N.succ_pos le_rfl le_rfl (by rwa [havg])
     (by rw [havg, sub_sub_cancel]) (by rw [havg]) (β' := p.1) (η' := fun _ => p.2)
     (by rwa [havg])

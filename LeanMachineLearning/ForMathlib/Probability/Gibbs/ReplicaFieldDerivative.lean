@@ -47,9 +47,8 @@ with the speed `S'_r`, which vanishes off `J` and is dominated by `B(ω) b₁(a)
 theorem hasDerivAt_integral_integral_pi_tilted_comp_field [Fintype K]
     {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → Ω → α → ℝ} {S S' : ℝ → Ω → α → K → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (uncurry (E r))) (hE' : ∀ r ∈ s, Measurable (uncurry (E' r)))
+    (hE : ∀ r ∈ s, Measurable (uncurry (E r)))
     (hS : ∀ r ∈ s, Measurable (uncurry (S r))) (J : Finset K)
-    (hS' : ∀ r ∈ s, ∀ k ∈ J, Measurable (uncurry fun ω a => S' r ω a k))
     {A B : Ω → ℝ} {b b₁ : α → ℝ} (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω)
     (hb : Integrable b μ) (hb₁ : Integrable b₁ μ)
     (hE'b : ∀ r ∈ s, ∀ ω a, |E' r ω a| ≤ B ω * b a)
@@ -58,8 +57,8 @@ theorem hasDerivAt_integral_integral_pi_tilted_comp_field [Fintype K]
     (hEd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => E q ω a) (E' r ω a) r)
     (hSd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => S q ω a) (S' r ω a) r)
     {Φ : (R → α) → (R → K → ℝ) → ℝ} {Φ' : K → R → (R → α) → (R → K → ℝ) → ℝ}
-    (hΦ : Measurable (uncurry Φ)) (hΦ' : ∀ k ∈ J, ∀ r, Measurable (uncurry (Φ' k r))) {C C' : ℝ}
-    (hΦb : ∀ σ Y, |Φ σ Y| ≤ C) (hΦ'b : ∀ k ∈ J, ∀ r σ Y, |Φ' k r σ Y| ≤ C')
+    (hΦ : Measurable (uncurry Φ)) {C C' : ℝ} (hΦb : ∀ σ Y, |Φ σ Y| ≤ C)
+    (hΦ'b : ∀ k ∈ J, ∀ r σ Y, |Φ' k r σ Y| ≤ C')
     (hΦd : ∀ σ Y, HasFDerivAt (Φ σ) (∑ r, ∑ k, Φ' k r σ Y •
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : K => ℝ) k).comp
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => K → ℝ) r)) Y)
@@ -84,13 +83,10 @@ theorem hasDerivAt_integral_integral_pi_tilted_comp_field [Fintype K]
         (hS'b r hr k hk ω (σ i))
     · rw [nsmul_eq_mul]
       ring
-  have h := hasDerivAt_integral_integral_pi_tilted_moving_of_dominated (P := P) (μ := μ) hs hE hE'
+  have h := hasDerivAt_integral_integral_pi_tilted_moving_of_dominated (P := P) (μ := μ) hs hE
     hEb hb hE'b hEd (Ψ := fun r ω σ => Φ σ fun i => S r ω (σ i))
     (Ψ' := fun r ω σ => ∑ i, ∑ k ∈ J, Φ' k i σ (fun i => S r ω (σ i)) * S' r ω (σ i) k)
     (fun r hr => hΦ.comp (hSm r hr))
-    (fun r hr => measurable_sum _ fun i _ => measurable_sum _ fun k hk =>
-      ((hΦ' k hk i).comp (hSm r hr)).mul ((hS' r hr k hk).comp
-        (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))))
     (fun r _ ω σ => hΦb _ _)
     (integrable_sum_comp_eval fun _ => (hb₁.const_mul |C'|).const_mul (#J : ℝ)) hterm
     (fun ω σ r hr => by
@@ -101,12 +97,11 @@ theorem hasDerivAt_integral_integral_pi_tilted_comp_field [Fintype K]
       exact sum_congr rfl fun i _ => (sum_subset (subset_univ J) fun k _ hk => by
         rw [hS'0 r hr k hk, mul_zero]).symm) houter
   refine h.congr_deriv (integral_congr_ae (ae_of_all _ fun ω => congrArg₂ (· + ·) rfl ?_))
-  have hEω : Measurable (E t ω) := (hE t ht).of_uncurry_left
   have hE'ω : Integrable (E' t ω) (μ.tilted (E t ω)) :=
-    integrable_tilted_of_ae_le hEω.aemeasurable
-      (ae_of_all _ fun a => (le_abs_self _).trans (hEb t ht ω a))
-      ((hb.const_mul (B ω)).mono' (hE' t ht).of_uncurry_left.aestronglyMeasurable
-        (ae_of_all _ (hE'b t ht ω)))
+    integrable_tilted_of_hasDerivAt (E := fun q => E q ω)
+      (Filter.eventually_of_mem hs fun r hr => (hE r hr).of_uncurry_left.aestronglyMeasurable)
+      (ae_of_all _ fun a => (le_abs_self _).trans (hEb t ht ω a)) (hb.const_mul (B ω))
+      (ae_of_all _ (hE'b t ht ω)) (ae_of_all _ fun a => hEd ω a t ht)
   exact integral_pi_cov_sum_eq_sum_sub_fresh (μ.tilted (E t ω))
     (fun σ => Φ σ fun i => S t ω (σ i))
     ((hΦ.comp (hSm t ht)).comp measurable_prodMk_left).aestronglyMeasurable (fun _ => hΦb _ _)

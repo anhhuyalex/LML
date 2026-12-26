@@ -59,8 +59,6 @@ theorem exists_skCavityOldChoices_of_old (m n : ℕ) (c : SKCavityDerivativeChoi
     ∃ p, skCavityOldChoices m n p = c := by
   induction m generalizing n with
   | zero =>
-    change Unit at c
-    cases c
     exact ⟨Fin.elim0, rfl⟩
   | succ m ih =>
     rcases c with ⟨j, c⟩
@@ -69,29 +67,21 @@ theorem exists_skCavityOldChoices_of_old (m n : ℕ) (c : SKCavityDerivativeChoi
         2 * m ≤ (skCavityChoiceEndpoints m (n + 2) c r).1.val ∧
         2 * m ≤ (skCavityChoiceEndpoints m (n + 2) c r).2.val := by
       have hs := hsupport r.succ
-      change 2 * (m + 1) ≤ (skCavityChoiceEndpoints m (n + 2) c r).1.val ∧
-        2 * (m + 1) ≤ (skCavityChoiceEndpoints m (n + 2) c r).2.val at hs
+      simp only [skCavityChoiceEndpoints, Fin.cons_succ] at hs
       omega
     obtain ⟨p, rfl⟩ := ih (n + 2) c htail
     have hp (r : Fin m) : 2 ≤ (p r).val.1.val ∧ 2 ≤ (p r).val.2.val := by
       have hs := hsupport r.succ
-      change 2 * (m + 1) ≤
-          (skCavityChoiceEndpoints m (n + 2) (skCavityOldChoices m (n + 2) p) r).1.val ∧
-        2 * (m + 1) ≤
-          (skCavityChoiceEndpoints m (n + 2) (skCavityOldChoices m (n + 2) p) r).2.val at hs
-      simp only [skCavityChoiceEndpoints_old, skCavityIterOldEmbedding_val] at hs
+      simp only [skCavityChoiceEndpoints, Fin.cons_succ, skCavityChoiceEndpoints_old,
+        skCavityIterOldEmbedding_val] at hs
       omega
     let q : Fin m → FinPairs n := fun r =>
       ⟨(⟨(p r).val.1.val - 2, by have := (p r).val.1.isLt; omega⟩,
-        ⟨(p r).val.2.val - 2, by have := (p r).val.2.isLt; omega⟩), by
-          have := (p r).property
-          have := hp r
-          change (p r).val.1.val - 2 < (p r).val.2.val - 2
-          omega⟩
+        ⟨(p r).val.2.val - 2, by have := (p r).val.2.isLt; omega⟩),
+        Fin.mk_lt_mk.2 (Nat.sub_lt_sub_right (hp r).1 (p r).property)⟩
     refine ⟨Fin.cons j q, ?_⟩
-    change (Sum.inl j, skCavityOldChoices m (n + 2) _) = _
-    congr 2
-    funext r
+    refine congrArg (Prod.mk (Sum.inl j))
+      (congrArg (skCavityOldChoices m (n + 2)) (funext fun r => ?_))
     apply Subtype.ext
     apply Prod.ext <;> apply Fin.ext <;>
       simp only [Fin.cons_succ, Fin.val_succ] <;> dsimp only [q] <;>

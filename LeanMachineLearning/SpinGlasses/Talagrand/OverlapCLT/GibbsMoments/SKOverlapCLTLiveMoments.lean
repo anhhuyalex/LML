@@ -82,39 +82,39 @@ theorem exists_continuous_eq_prod_T {R K : Type*} (N : ℕ) (q : ℝ)
 integrand `∏_k ∑_m γ k m T(l,s;x,y)` is measurable in the disorder and uniformly bounded. -/
 theorem sk_live_T_family_meas_bound (N : ℕ) (β h q : ℝ)
     {R : Type*} {K M : Type*} [Fintype K] [Fintype M]
+    {E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ} (hE : E = skEnergy% N β h)
+    {bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
+    (hb : ∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g)))
+    {Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ}
+    (hT : ∀ l s x y g ρ, Tp l s x y g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i,
+      (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
+      (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q))
     (l s : K → M → Bool) (x y : K → M → R) (γ : K → M → ℝ) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) →
-        (R → Fin (N + 1) → ℤˣ) → ℝ := fun l s x y g ρ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
-        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)
     (∀ ρ : R → Fin (N + 1) → ℤˣ, Measurable fun g : FinPairs (N + 1) → ℝ =>
       ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ) ∧
     ∀ g (ρ : R → Fin (N + 1) → ℤˣ),
       |∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ| ≤
         ∏ k, ∑ m, |γ k m| * (4 + |q|) := by
-  intro E bmean Tp
   have hmeasE : ∀ σ, Measurable fun g : FinPairs (N + 1) → ℝ => E g σ := fun σ => by
-    dsimp only [E]
+    subst hE
     fun_prop
-  have hbm : ∀ i, Measurable fun g : FinPairs (N + 1) → ℝ => bmean g i := fun i =>
-    measurable_integral_count_tilted (fun g σ => E g σ) hmeasE (fun σ => (σ i : ℝ))
+  have hbm : ∀ i, Measurable fun g : FinPairs (N + 1) → ℝ => bmean g i := fun i => by
+    simp only [hb]
+    exact measurable_integral_count_tilted E hmeasE fun σ => (σ i : ℝ)
   have hTp_meas : ∀ l s x y (ρ : R → Fin (N + 1) → ℤˣ),
-      Measurable fun g : FinPairs (N + 1) → ℝ => Tp l s x y g ρ := fun l s x y ρ =>
-    (continuous_flagged_overlap l s x y (N + 1 : ℝ)⁻¹ (if l || s then 0 else q) ρ).measurable.comp
-      (measurable_pi_iff.2 hbm)
+      Measurable fun g : FinPairs (N + 1) → ℝ => Tp l s x y g ρ := fun l s x y ρ => by
+    simp only [hT]
+    exact (continuous_flagged_overlap l s x y _ _ ρ).measurable.comp (measurable_pi_iff.2 hbm)
   have hside : ∀ (c : Bool) (z : R) g (ρ : R → Fin (N + 1) → ℤˣ) i,
       |(if c then (ρ z i : ℝ) - bmean g i else bmean g i)| ≤ 2 := fun c z g ρ i => by
-    have hb1 : |bmean g i| ≤ 1 := abs_integral_spin_le_one (E g) i
+    have hb1 : |bmean g i| ≤ 1 := hb g i ▸ abs_integral_spin_le_one (E g) i
     cases c
     · exact hb1.trans one_le_two
     · exact (abs_sub _ _).trans ((add_le_add (Int.abs_units_cast_le_one _) hb1).trans_eq
         one_add_one_eq_two)
   have hTp_bound : ∀ l s x y g (ρ : R → Fin (N + 1) → ℤˣ), |Tp l s x y g ρ| ≤ 4 + |q| :=
     fun l s x y g ρ => by
+    rw [hT]
     refine (abs_sub _ _).trans (add_le_add (LE.le.trans_eq ?_ (by norm_num : (2 * 2 : ℝ) = 4))
       (by split_ifs <;> simp))
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹)]
@@ -133,15 +133,14 @@ live replica labels is the sum over monomials `f : K → M` of `∏ γ` times th
 disorder- and replica-averaged product. No hypothesis on the parameters is needed. -/
 theorem sk_live_T_expansion_exact (N : ℕ) (β h q : ℝ)
     {R : Type*} [Fintype R] {K M : Type*} [Fintype K] [DecidableEq K] [Fintype M]
+    {E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ} (hE : E = skEnergy% N β h)
+    {bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
+    (hb : ∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g)))
+    {Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ}
+    (hT : ∀ l s x y g ρ, Tp l s x y g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i,
+      (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
+      (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q))
     (l s : K → M → Bool) (x y : K → M → R) (γ : K → M → ℝ) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) →
-        (R → Fin (N + 1) → ℤˣ) → ℝ := fun l s x y g ρ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
-        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)
     (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
@@ -150,12 +149,11 @@ theorem sk_live_T_expansion_exact (N : ℕ) (β h q : ℝ)
         ∏ k, Tp (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k)) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro E bmean Tp
-  have h := integral_sk_replica_sum_mul_comp_mean (R := R) N β h (E := E) rfl (bmean := bmean)
-    (fun _ _ => rfl) (univ : Finset (K → M)) (fun f => ∏ k, γ k (f k))
+  have h := integral_sk_replica_sum_mul_comp_mean (R := R) N β h hE hb
+    (univ : Finset (K → M)) (fun f => ∏ k, γ k (f k))
     (fun f g ρ => ∏ k, Tp (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k)) g ρ) fun f ρ =>
-      exists_continuous_eq_prod_T N q (T := Tp) (fun _ _ _ _ _ _ => rfl) (fun k => l k (f k))
-        (fun k => s k (f k)) (fun k => x k (f k)) (fun k => y k (f k)) univ ρ
+      exists_continuous_eq_prod_T N q hT (fun k => l k (f k)) (fun k => s k (f k))
+        (fun k => x k (f k)) (fun k => y k (f k)) univ ρ
   rw [← h]
   simp only [prod_sum_mul_eq_sum_prod_mul_prod]
 
@@ -219,7 +217,8 @@ theorem sk_live_T_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
   obtain rfl : bmean = _ := funext₂ hb
   obtain rfl : Tp = _ := by funext l s x y g ρ; exact hT l s x y g ρ
   subst hE hqhat
-  rw [sk_live_T_expansion_exact N β h q l s x y γ, ← Finset.sum_sub_distrib]
+  rw [sk_live_T_expansion_exact N β h q rfl (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl) l s x y γ,
+    ← Finset.sum_sub_distrib]
   simp only [← mul_sub]
   refine (abs_sum_mul_le_div univ _ _ C fun f _ => ?_).trans
     (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
@@ -243,15 +242,15 @@ theorem sk_live_T_drop_pair_terms_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
       (min (x k m) (y k m), max (x k m) (y k m)) ≠
         (min (x k' m') (y k' m'), max (x k' m') (y k' m'))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) →
-        (R → Fin (N + 1) → ℤˣ) → ℝ := fun l s x y g ρ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i,
+      (β, h, q) ∈ Θ → ∀ (N : ℕ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ)
+      (bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ)
+      (Tp : Bool → Bool → R → R → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ),
+      E = skEnergy% N β h →
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) →
+      (∀ l s x y g ρ, Tp l s x y g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i,
         (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
-        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)
+        (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)) →
     |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
@@ -264,10 +263,9 @@ theorem sk_live_T_drop_pair_terms_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
   classical
   obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform hΘ l s x y hxy γ
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro E bmean Tp
-  have h1 := hC β h q hx N _ _ _ _ rfl (fun _ _ => rfl) (fun _ _ _ _ _ _ => rfl) rfl
-  rw [sk_live_T_expansion_exact N β h q l s x y
+  refine ⟨C, hC0, fun β h q hx N E bmean Tp hE hb hT => ?_⟩
+  have h1 := hC β h q hx N E bmean Tp _ hE hb hT rfl
+  rw [sk_live_T_expansion_exact N β h q hE hb hT l s x y
     (fun k m => if l k m = true ∧ s k m = true then 0 else γ k m)]
   convert h1 using 3
   refine Finset.sum_congr rfl fun f _ => ?_
@@ -404,6 +402,13 @@ theorem sk_live_T_pair_only_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     · ring
     · rfl
 
+/-- The four products of the splitting `u = (u - b) + b` of two real vectors `u`, `v`. -/
+private theorem mul_sum_mul_eq_sum_centered {ι : Type*} [Fintype ι] (κ : ℝ) (b u v : ι → ℝ) :
+    κ * ∑ i, u i * v i = κ * ∑ i, (u i - b i) * (v i - b i) + κ * ∑ i, (u i - b i) * b i +
+      (κ * ∑ i, b i * (v i - b i) + κ * ∑ i, b i * b i) := by
+  simp only [← mul_add, ← Finset.sum_add_distrib]
+  exact congrArg (κ * ·) (Finset.sum_congr rfl fun i _ => by ring)
+
 /-- **Pointwise T-expansion of an overlap.** For every real vector `b` (the Gibbs mean in the
 applications) the centered overlap of two replicas is the sum of the four `T`-factors with all
 flag choices (Talagrand, Eq. (1.246)). -/
@@ -415,19 +420,8 @@ theorem sum_flag_T_factor_eq_overlap {R : Type*} (N : ℕ) (q : ℝ) (b : Fin (N
       (N + 1 : ℝ)⁻¹ * ∑ i, (ρ x i : ℝ) * (ρ y i : ℝ) - q := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false,
     Bool.true_or, Bool.false_or, Bool.or_self, sub_zero]
-  have : ∀ i : Fin (N + 1), ((ρ x i : ℝ) - b i) * ((ρ y i : ℝ) - b i) +
-      ((ρ x i : ℝ) - b i) * b i + (b i * ((ρ y i : ℝ) - b i) + b i * b i) =
-      (ρ x i : ℝ) * (ρ y i : ℝ) := fun i => by ring
-  have hsum : (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - b i) * ((ρ y i : ℝ) - b i) +
-      (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - b i) * b i +
-      ((N + 1 : ℝ)⁻¹ * ∑ i, b i * ((ρ y i : ℝ) - b i) + (N + 1 : ℝ)⁻¹ * ∑ i, b i * b i) =
-      (N + 1 : ℝ)⁻¹ * ∑ i, (ρ x i : ℝ) * (ρ y i : ℝ) := by
-    rw [← mul_add, ← mul_add, ← mul_add, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
-    congr 2
-    funext i
-    exact this i
-  linarith only [hsum]
+  linarith only [mul_sum_mul_eq_sum_centered (N + 1 : ℝ)⁻¹ b (fun i => (ρ x i : ℝ))
+    fun i => (ρ y i : ℝ)]
 
 /-- **The increment in pair form.** For signs `sg₁(i₁) sg₂(i₂)` with `∑ sg = 0` on each factor,
 the combination of centered overlaps `∑ sg₁ sg₂ (R_{X i₁,Y i₂} - q)` equals the corresponding
@@ -439,20 +433,8 @@ theorem sum_sign_overlap_eq_pair_T {R : Type*} (N : ℕ) (q : ℝ) (b : Fin (N +
     ∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
       (((N + 1 : ℝ)⁻¹ * ∑ v, ((ρ (X i.1) v : ℝ) - b v) * ((ρ (Y i.2) v : ℝ) - b v))) := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
-  have hv : ∀ v : Fin (N + 1), ∀ x y : R, (ρ x v : ℝ) * (ρ y v : ℝ) =
-      ((ρ x v : ℝ) - b v) * ((ρ y v : ℝ) - b v) + ((ρ x v : ℝ) - b v) * b v +
-        (b v * ((ρ y v : ℝ) - b v) + b v * b v) := fun v x y => by ring
-  have hsum : ∀ x y : R, (N + 1 : ℝ)⁻¹ * ∑ v, (ρ x v : ℝ) * (ρ y v : ℝ) =
-      (N + 1 : ℝ)⁻¹ * ∑ v, ((ρ x v : ℝ) - b v) * ((ρ y v : ℝ) - b v) +
-      (N + 1 : ℝ)⁻¹ * ∑ v, ((ρ x v : ℝ) - b v) * b v +
-      ((N + 1 : ℝ)⁻¹ * ∑ v, b v * ((ρ y v : ℝ) - b v) + (N + 1 : ℝ)⁻¹ * ∑ v, b v * b v) :=
-    fun x y => by
-    rw [← mul_add, ← mul_add, ← mul_add, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
-    congr 2
-    funext v
-    exact hv v x y
-  simp only [hsum]
+  simp only [fun x y : R => mul_sum_mul_eq_sum_centered (N + 1 : ℝ)⁻¹ b
+    (fun i => (ρ x i : ℝ)) fun i => (ρ y i : ℝ)]
   ring
 
 /-- **A centered overlap polynomial as a sum of `T`-terms.** For every real vector `b`,

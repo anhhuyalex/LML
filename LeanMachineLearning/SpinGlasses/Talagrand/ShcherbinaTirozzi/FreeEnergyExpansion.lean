@@ -185,8 +185,10 @@ private theorem abs_gradient_le_of_rs_equations {κ h ρ q X Y ε c Q : ℝ} (hc
     rw [abs_div, abs_of_pos (by positivity : 0 < 2 * (ρ - q))]
     exact div_le_div₀ hε0 E₂ (by positivity) (by linarith only [hcv])
   have w3 : |q * (e₁ - e₂) / (2 * (ρ - q) ^ 2)| ≤ Q * ε / c ^ 2 := by
-    rw [abs_div, abs_mul, abs_of_nonneg hq, abs_of_pos (by positivity : 0 < 2 * (ρ - q) ^ 2),
-      show Q * ε / c ^ 2 = Q * (2 * ε) / (2 * c ^ 2) by field_simp]
+    have e : Q * ε / c ^ 2 = Q * (2 * ε) / (2 * c ^ 2) := by field_simp
+    have e' : |q * (e₁ - e₂) / (2 * (ρ - q) ^ 2)| = q * |e₁ - e₂| / (2 * (ρ - q) ^ 2) := by
+      rw [abs_div, abs_mul, abs_of_nonneg hq, abs_of_pos (by positivity : 0 < 2 * (ρ - q) ^ 2)]
+    rw [e, e']
     exact div_le_div₀ (by positivity) (mul_le_mul hQ w0 (abs_nonneg _) hQ0)
       (by positivity) (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hc.le hcv 2) two_pos.le)
   have p2 : 0 ≤ ε / (2 * c) := by positivity
@@ -211,17 +213,6 @@ private theorem one_div_two_mul_le_sub_of_rs_equations {κ κ₁ h ρ q X Y K' :
       2 * κ - (Y - X) ≤ 2 * |κ₁| + 20 * K' + 1) hv
   rw [div_le_iff₀ (by positivity)]
   linarith only [e1, (abs_le.1 E₁).1, (abs_le.1 E₂).2]
-
-/-- The normalized sum over at most `10 N` constraints of terms of size `K`. -/
-private theorem abs_inv_mul_sum_le {N M : ℕ} (hN : 0 < N) (hM : M ≤ 10 * N) {F : Fin M → ℝ} {K : ℝ}
-    (hK : 0 ≤ K) (hF : ∀ k, |F k| ≤ K) : |(N : ℝ)⁻¹ * ∑ k, F k| ≤ 10 * K := by
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  rw [abs_mul, abs_of_nonneg (inv_nonneg.2 hN0.le), inv_mul_le_iff₀ hN0]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k _ => hF k).trans ?_)
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc]
-  refine mul_le_mul_of_nonneg_right ?_ hK
-  rw [mul_comm]
-  exact_mod_cast hM
 
 /-- **The gradient of the functional is small at the mean overlaps.** Also, the difference
 `𝔼⟨R₁₁⟩ - 𝔼⟨R₁₂⟩` is bounded below by a positive constant. -/
@@ -248,6 +239,7 @@ theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0
   have hNp : 0 < N := hN₁.trans_le hNa
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hNp
   obtain ⟨hq0, hqρ, hρQ, -⟩ := h1 N M κ h u hNa hκ hh hM hu ρ q hρ hq
+  have hMN : (M : ℝ) / N ≤ 10 := (div_le_iff₀ hN0).2 (by exact_mod_cast hM)
   have hv0 : 0 ≤ ρ - q := sub_nonneg.2 hqρ
   let r (k : Fin M) : ℝ := rowR[u k, q, (ρ - q)]
   let rB (k : Fin M) : ℝ := rowRBar[u k, q, (ρ - q)]
@@ -256,12 +248,11 @@ theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0
   set X : ℝ := (N : ℝ)⁻¹ * ∑ k, r k with hX
   set Y : ℝ := (N : ℝ)⁻¹ * ∑ k, rB k with hY
   have s1 : (N : ℝ)⁻¹ * ∑ k, (ρ * rB k - q * r k) = ρ * Y - q * X := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hX, hY]
+    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, hX, hY]
     ring
   have s2 : (N : ℝ)⁻¹ * ∑ k, (q * rB k + ρ * r k - 2 * (q * r k)) =
       q * Y + ρ * X - 2 * (q * X) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      ← Finset.mul_sum, ← Finset.mul_sum, hX, hY]
+    simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hX, hY]
     ring
   rw [s1] at E1
   rw [s2] at E2
@@ -271,8 +262,9 @@ theorem exists_abs_gradient_functional_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0
     rw [div_le_iff₀ hsN]
     linarith only [h4]
   have hcv : c ≤ ρ - q := one_div_two_mul_le_sub_of_rs_equations hv0 hK' hκ'
-    (abs_inv_mul_sum_le hNp hM hK' fun k => (hbd k).1)
-    (abs_inv_mul_sum_le hNp hM hK' fun k => (hbd k).2) (E1.trans hε4) (E2.trans hε4)
+    (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hK' fun k _ => (hbd k).1)
+    (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hK' fun k _ => (hbd k).2)
+    (E1.trans hε4) (E2.trans hε4)
   obtain ⟨g1, g2⟩ := abs_gradient_le_of_rs_equations hc hcv hq0 (hqρ.trans hρQ) E1 E2
   have m1 : (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2 = (Y - X) / 2 := by
     rw [← Finset.sum_div, Finset.sum_sub_distrib, hX, hY]
@@ -308,17 +300,13 @@ private theorem abs_functional_sub_le {N M : ℕ} {κ h c Q K' ε δ : ℝ} (hN 
   set v' := ρ' - q'
   have hsq : (|q' - q| + |v' - v|) ^ 2 ≤ (2 * δ) ^ 2 :=
     pow_le_pow_left₀ (by positivity) (by linarith only [hδ₁, hδ₂]) 2
-  let A' (k : Fin M) := rowFree[u k, q', v']
-  let A (k : Fin M) := rowFree[u k, q, v]
-  let r (k : Fin M) := rowR[u k, q, v]
-  let rB (k : Fin M) := rowRBar[u k, q, v]
-  change ∀ k, |A' k - A k - ((v' - v) / 2 * rB k + (q' - q) / 2 * (rB k - r k))| ≤ _ at hexp
-  change |1 / (2 * v) - κ + (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2| ≤ ε at hG₂
-  change |1 / (2 * v) - q / (2 * v ^ 2) - κ + h ^ 2 / 2 + (N : ℝ)⁻¹ * ∑ k, rB k / 2| ≤ ε at hG₁
-  change |(N : ℝ)⁻¹ * ∑ k, A' k + q' / (2 * v') + Real.log v' / 2 - κ * ρ' + h ^ 2 * v' / 2 -
-    ((N : ℝ)⁻¹ * ∑ k, A k + q / (2 * v) + Real.log v / 2 - κ * ρ + h ^ 2 * v / 2)| ≤ _
-  have hS := abs_inv_mul_sum_le hN hM (by positivity) fun k =>
-    (hexp k).trans (mul_le_mul_of_nonneg_left hsq hK')
+  set A' := fun k : Fin M => rowFree[u k, q', v']
+  set A := fun k : Fin M => rowFree[u k, q, v]
+  set r := fun k : Fin M => rowR[u k, q, v]
+  set rB := fun k : Fin M => rowRBar[u k, q, v]
+  have hMN : (M : ℝ) / N ≤ 10 := (div_le_iff₀ (Nat.cast_pos.2 hN)).2 (by exact_mod_cast hM)
+  have hS := Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN (by positivity)
+    fun k _ => (hexp k).trans (mul_le_mul_of_nonneg_left hsq hK')
   have eS : (N : ℝ)⁻¹ * ∑ k, (A' k - A k - ((v' - v) / 2 * rB k + (q' - q) / 2 * (rB k - r k))) =
       (N : ℝ)⁻¹ * ∑ k, A' k - (N : ℝ)⁻¹ * ∑ k, A k - ((v' - v) * ((N : ℝ)⁻¹ * ∑ k, rB k / 2) +
         (q' - q) * ((N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)) := by
@@ -364,9 +352,12 @@ private theorem free_energy_zero_eq {N : ℕ} (hN : 0 < N) {κ h ρ q : ℝ} (h�
     field_simp
     linarith only [hρ, hq]
   rw [hv] at hρ hq
-  rw [h1, hv, Finset.univ_eq_empty, Finset.sum_empty, mul_zero, zero_add,
-    Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp, one_div, Real.log_inv,
-    Real.log_mul two_ne_zero Real.pi_ne_zero, Real.log_mul two_ne_zero hκ.ne',
+  have e₁ : Real.log (2 * π * Real.exp 1) = Real.log 2 + Real.log π + 1 := by
+    rw [Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp,
+      Real.log_mul two_ne_zero Real.pi_ne_zero]
+  have e₂ : Real.log (1 / (2 * κ)) = -(Real.log 2 + Real.log κ) := by
+    rw [one_div, Real.log_inv, Real.log_mul two_ne_zero hκ.ne']
+  simp only [h1, hv, Finset.univ_eq_empty, Finset.sum_empty, mul_zero, zero_add, e₁, e₂,
     Real.log_div Real.pi_ne_zero hκ.ne']
   field_simp at hρ hq ⊢
   linarith only [hρ, hq]
@@ -486,7 +477,7 @@ theorem exists_abs_free_energy_sub_rsFunctional_le (κ₀ κ₁ h₀ D : ℝ) (h
     have e1 := two_mul_mean_overlap_shcherbinaTirozzi_eq hNp hκ0 hu hρ hq hVi hVd 1
     simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_zero, add_zero, ite_true, one_ne_zero,
       ite_false, zero_add] at e0 e1
-    rw [free_energy_zero_eq hNp hκ0 e0 e1, sub_self, abs_zero, Nat.cast_zero, zero_mul]
+    simp [free_energy_zero_eq hNp hκ0 e0 e1]
   | succ M ih =>
     let w (j : Fin M) := u ((Fin.last M).succAbove j)
     have IH := ih w (by omega) (fun j => hu _) _ _ rfl rfl

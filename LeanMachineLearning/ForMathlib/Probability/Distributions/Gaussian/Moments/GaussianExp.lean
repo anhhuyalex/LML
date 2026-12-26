@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Exponential moments of Gaussian random variables
@@ -34,35 +36,17 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- A Gaussian variable has the corresponding Gaussian law. -/
-theorem hasGaussianLaw_hasLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) :
-    HasLaw Z (gaussianReal P[Z] Var[Z; P].toNNReal) P :=
-  ⟨hZ.aemeasurable, hZ.map_eq_gaussianReal⟩
-
 /-- **Exponential moments of a Gaussian variable:** `𝔼 exp (t Z) = exp (t 𝔼 Z + t² Var Z / 2)`. -/
 theorem integral_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (t : ℝ) :
     ∫ ω, Real.exp (t * Z ω) ∂P = Real.exp (t * P[Z] + Var[Z; P] * t ^ 2 / 2) := by
-  have h := mgf_gaussianReal (hasGaussianLaw_hasLaw hZ) t
-  have hv : ((Var[Z; P].toNNReal : ℝ≥0) : ℝ) = Var[Z; P] :=
-    Real.coe_toNNReal _ (variance_nonneg _ _)
-  rw [hv] at h
-  rw [mul_comm t]
-  exact h
-
-/-- `exp (t Z)` is integrable for a Gaussian variable `Z`. -/
-theorem integrable_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (t : ℝ) :
-    Integrable (fun ω => Real.exp (t * Z ω)) P := by
-  have := integrable_exp_mul_gaussianReal (μ := P[Z]) (v := Var[Z; P].toNNReal) t
-  rw [← hZ.map_eq_gaussianReal] at this
-  exact (integrable_map_measure (by fun_prop) hZ.aemeasurable).1 this
+  have h := mgf_gaussianReal hZ.hasLaw_gaussianReal t
+  rwa [Real.coe_toNNReal _ (variance_nonneg _ _), mul_comm _ t] at h
 
 /-- The mean of a square-integrable variable is at most `√v` if its second moment is at most `v`. -/
 theorem integral_le_sqrt_of_integral_sq_le [IsProbabilityMeasure P] {Z : Ω → ℝ}
-    (hZ : MemLp Z 2 P) {v : ℝ} (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) : P[Z] ≤ √v := by
-  refine Real.le_sqrt_of_sq_le (le_trans ?_ hv)
-  have h0 := variance_nonneg Z P
-  rw [variance_eq_sub hZ] at h0
-  simpa using h0
+    (hZ : MemLp Z 2 P) {v : ℝ} (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) : P[Z] ≤ √v :=
+  (le_of_abs_le (hZ.integrable_sq.abs_integral_le_sqrt_integral_sq prob_le_one)).trans
+    (Real.sqrt_le_sqrt hv)
 
 /-- `𝔼 exp Z ≤ exp (√v + v / 2)` for a Gaussian `Z`, not necessarily centered, with `𝔼 Z² ≤ v`. -/
 theorem HasGaussianLaw.integral_exp_le {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) {v : ℝ}
@@ -89,8 +73,9 @@ theorem HasGaussianLaw.hasSubgaussianMGF_sub_integral_of_integral_sq_le {Z : Ω 
     ring_nf
   refine ⟨fun t => ?_, fun t => ?_⟩
   · rw [hexp]
-    exact (integrable_exp_mul_of_hasGaussianLaw hZ t).const_mul _
-  · rw [mgf, hexp, integral_const_mul, integral_exp_mul_of_hasGaussianLaw hZ, ← Real.exp_add]
+    exact (hZ.integrable_exp_mul_gaussianReal t).const_mul _
+  · simp only [mgf, hexp, integral_const_mul, integral_exp_mul_of_hasGaussianLaw hZ]
+    rw [← Real.exp_add]
     have hvar : Var[Z; P] ≤ v.toNNReal :=
       (variance_le_expectation_sq hZ.aemeasurable.aestronglyMeasurable).trans
         (hv.trans (Real.le_coe_toNNReal v))
@@ -144,7 +129,7 @@ theorem eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF {E : Type*} [NormedAddCommG
   have h := eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF hZ hX.norm ha
   refine le_trans (eLpNorm_mono ((Real.measurable_exp.comp_aemeasurable
     hZ.aemeasurable).aestronglyMeasurable.smul hX.aestronglyMeasurable) fun ω => le_of_eq ?_) h
-  rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_norm, mul_comm]
+  simp only [norm_smul, Real.norm_eq_abs, abs_mul, abs_norm, mul_comm]
 
 /-- **Cauchy–Schwarz bound for a variable times the exponential of a Gaussian:**
 if `Z` is a centered Gaussian with `𝔼 Z² ≤ v` and `𝔼 X² ≤ a`, then

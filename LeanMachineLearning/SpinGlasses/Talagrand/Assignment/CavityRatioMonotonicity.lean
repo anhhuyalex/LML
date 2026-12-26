@@ -152,8 +152,8 @@ theorem sum_sub_embeddingSum_erase_erase_div (ha : ∀ x ∈ S, ∀ y ∈ T, 0 �
   have h₁ := sum_embeddingSum_erase_div a hZ
   have h₂ := sum_embeddingSum_erase_div a hZ'
   rw [← add_sum_erase _ _ hj₀] at h₁
-  rw [sum_sub_distrib, h₂, eq_sub_of_add_eq' h₁, card_erase_of_mem hj₀,
-    show #T - #S = (#T - 1 - #S) + 1 by omega]
+  have hsub : #T - #S = (#(T.erase j₀) - #S) + 1 := by rw [card_erase_of_mem hj₀]; omega
+  rw [sum_sub_distrib, h₂, eq_sub_of_add_eq' h₁, hsub]
   push_cast
   ring
 
@@ -167,9 +167,10 @@ theorem sum_sub_embeddingSum_erase_row_div (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤
   have hcard : #S ≤ #T := by
     by_contra h
     exact hZ (Finset.embeddingSum_eq_zero_of_card_lt a (by omega))
-  have hS := card_pos.2 ⟨i, hi⟩
-  rw [sum_sub_distrib, sum_embeddingSum_erase_div a hP, sum_embeddingSum_erase_div a hZ,
-    card_erase_of_mem hi, show #T - (#S - 1) = (#T - #S) + 1 by omega]
+  have hsub : #T - #(S.erase i) = (#T - #S) + 1 := by
+    have hS := card_pos.2 ⟨i, hi⟩
+    rw [card_erase_of_mem hi]; omega
+  rw [sum_sub_distrib, sum_embeddingSum_erase_div a hP, sum_embeddingSum_erase_div a hZ, hsub]
   push_cast
   ring
 
@@ -232,8 +233,8 @@ theorem sum_sq_sub_colRatio_le_of_subset (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a
           sum_le_sum_of_subset_of_nonneg hT fun j _ _ =>
             sub_nonneg.2 (colRatio_le_colRatio_of_subset_rows ha hS j)
       _ = _ := by
-          rw [sum_sub_distrib, sum_embeddingSum_erase_div a hZm, sum_embeddingSum_erase_div a hZ,
-            Nat.cast_sub (hcS.trans hST), Nat.cast_sub hST]
+          rw [sum_sub_distrib, sum_embeddingSum_erase_div a hZm, sum_embeddingSum_erase_div a hZ]
+          push_cast [Nat.cast_sub (hcS.trans hST), Nat.cast_sub hST]
           ring
   have hcol : ∑ j ∈ T', (colRatio[a](S', T, j) - colRatio[a](S', T', j)) ≤ (#T : R) - #T' := by
     calc _ ≤ ∑ j ∈ T, colRatio[a](S', T, j) - ∑ j ∈ T', colRatio[a](S', T', j) := by
@@ -287,8 +288,10 @@ theorem sum_sq_sub_embeddingSum_erase_row_div_le (ha : ∀ x ∈ S, ∀ y ∈ T,
         Z[a](S, T.erase j) / Z[a](S, T)) ^ 2 ≤ 1 := by
   have h := sum_sq_sub_colRatio_le_of_subset ha (erase_subset i S) subset_rfl hZ
     fun h => hZ (embeddingSum_eq_zero_of_erase_row ha h)
-  rw [card_erase_of_mem hi, Nat.sub_self, add_zero,
-    Nat.sub_sub_self (card_pos.2 ⟨i, hi⟩), Nat.cast_one] at h
+  have hcard : #S - #(S.erase i) + (#T - #T) = 1 := by
+    have hS := card_pos.2 ⟨i, hi⟩
+    rw [card_erase_of_mem hi]; omega
+  rw [hcard, Nat.cast_one] at h
   exact (sum_congr rfl fun j _ => sub_sq_comm _ _).trans_le h
 
 end SpinGlasses

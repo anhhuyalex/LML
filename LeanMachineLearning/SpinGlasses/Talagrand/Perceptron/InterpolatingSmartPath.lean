@@ -90,7 +90,7 @@ private lemma abs_integral_replicaPairAverage_interpSP_sub_le
   refine abs_integral_replicaPairAverage_tilted_sub_const_mul_le
     (measurable_interpSPEnergy hu.measurable s t q r) hF (fun _ => hC _) (K := D * D) hU
     (fun ω a b => ?_) (L := 1) hV (fun _ a b => ?_) c fun i j hij => ?_
-  · rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul, one_mul]
+  · simp only [abs_mul, abs_unit_intCast, one_mul]
     exact (abs_mul _ _).symm.trans_le
       (abs_mul_le_mul_of_abs_le (hu.abs_deriv_le _) (hu.abs_deriv_le _))
   · rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
@@ -134,8 +134,8 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
         (hterm i j hij)
   have hsα (x y c rhat : ℝ) (h : |x - rhat * y| ≤ c) :
       |α * s * x - s * (α * rhat) * y| ≤ α * c := by
-    rw [show α * s * x - s * (α * rhat) * y = s * (α * (x - rhat * y)) by ring, abs_mul, abs_mul,
-      abs_of_nonneg hs.1, abs_of_nonneg hα0]
+    have h1 : α * s * x - s * (α * rhat) * y = s * (α * (x - rhat * y)) := by ring
+    simp only [h1, abs_mul, abs_of_nonneg hs.1, abs_of_nonneg hα0]
     exact (mul_le_of_le_one_left (mul_nonneg hα0 (abs_nonneg _)) hs.2).trans
       (mul_le_mul_of_nonneg_left h hα0)
   rw [hv]

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.IdentDistrib
+public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The law of a Gaussian family depends only on its Gram matrix
@@ -69,8 +70,8 @@ theorem map_eq_of_integral_mul_eq {X : A → Ω → ℝ} {Y : A → Ω' → ℝ}
     (hX0 : ∀ a, ∫ ω, X a ω ∂P = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂Q = 0)
     (hcov : ∀ a b, ∫ ω, X a ω * X b ω ∂P = ∫ ω, Y a ω * Y b ω ∂Q) :
     P.map (fun ω a => X a ω) = Q.map (fun ω a => Y a ω) := by
-  have := Fintype.ofFinite A
   classical
+  have := Fintype.ofFinite A
   have hP := hX.isProbabilityMeasure
   have hQ := hY.isProbabilityMeasure
   rw [map_eq_map_multivariateGaussian hX hX0, map_eq_map_multivariateGaussian hY hY0]
@@ -104,7 +105,8 @@ theorem integral_comp_comp_eq_integral_multivariateGaussian [Fintype κ] [Decida
       Matrix.of fun l l' => ∫ ω, X (j l) ω * X (j l') ω ∂P := by
     ext l l'
     simp only [Matrix.of_apply]
-    rw [covariance_eq_sub (hmem l) (hmem l'), h0, h0, mul_zero, sub_zero]
+    rw [covariance_eq_sub (hmem l) (hmem l'), h0]
+    rw [h0, mul_zero, sub_zero]
     rfl
   have h := map_eq_map_multivariateGaussian hY fun l => h0 (j l)
   rw [hS] at h
@@ -169,34 +171,8 @@ theorem map_mulVec_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableE
     Measure.map (fun x : EuclideanSpace ℝ ι => WithLp.toLp 2 (A *ᵥ x.ofLp))
         (multivariateGaussian μ S) =
       multivariateGaussian (WithLp.toLp 2 (A *ᵥ μ.ofLp)) (A * S * Aᵀ) := by
-  have hAST : (A * S * Aᵀ).PosSemidef := by simpa using hS.mul_mul_conjTranspose_same A
-  set F := fun x : EuclideanSpace ℝ ι => WithLp.toLp 2 (A *ᵥ x.ofLp) with hF_def
-  have hF_cont : Continuous F :=
-    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun k => continuous_finsetSum _ fun j _ =>
-      continuous_const.mul (PiLp.continuous_apply 2 _ j))
-  apply Measure.ext_of_charFun
-  ext t
-  rw [charFun_apply, integral_map hF_cont.measurable.aemeasurable (by fun_prop)]
-  have h_inner : ∀ x : EuclideanSpace ℝ ι, ⟪F x, t⟫ = x.ofLp ⬝ᵥ (Aᵀ *ᵥ t.ofLp) := by
-    intro x
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.dotProduct_mulVec,
-      ← Matrix.mulVec_transpose, dotProduct_comm]
-  simp_rw [h_inner]
-  have h_as_charFun : (∫ x : EuclideanSpace ℝ ι,
-      Complex.exp ((x.ofLp ⬝ᵥ (Aᵀ *ᵥ t.ofLp) : ℝ) * Complex.I) ∂(multivariateGaussian μ S)) =
-      charFun (multivariateGaussian μ S) (WithLp.toLp 2 (Aᵀ *ᵥ t.ofLp)) := by
-    rw [charFun_apply]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-  rw [h_as_charFun, charFun_multivariateGaussian hS, charFun_multivariateGaussian hAST]
-  have h_mean : ⟪(WithLp.toLp 2 (Aᵀ *ᵥ t.ofLp) : EuclideanSpace ℝ ι), μ⟫ =
-      ⟪t, (WithLp.toLp 2 (A *ᵥ μ.ofLp) : EuclideanSpace ℝ κ)⟫ := by
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
-    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-  have h_quad : (Aᵀ *ᵥ t.ofLp) ⬝ᵥ S *ᵥ (Aᵀ *ᵥ t.ofLp) = t.ofLp ⬝ᵥ (A * S * Aᵀ) *ᵥ t.ofLp := by
-    conv_rhs => rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-      ← Matrix.mulVec_transpose]
-  rw [h_mean, h_quad]
+  simpa [Matrix.toLpLin_apply] using
+    TauCeti.Probability.map_affine_multivariateGaussian μ hS A 0
 
 /-- **A matrix with i.i.d. standard Gaussian entries applied to a family of vectors:** the rows
 `i ↦ (r ↦ a r ⬝ᵥ W i)` are i.i.d. Gaussian vectors with the Gram matrix of `a`. -/
@@ -214,13 +190,6 @@ theorem map_toLp_dotProduct_pi_pi_gaussianReal {ρ A K : Type*} [Fintype ρ] [Fi
     ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
   rw [← map_toLp_dotProduct_pi_gaussianReal a]
   exact Measure.pi_map_pi fun _ => hm.aemeasurable
-
-/-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
-Gaussians. -/
-theorem map_dotProduct_pi_gaussianReal (a : K → ℝ) :
-    Measure.map (fun ξ : K → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : K => gaussianReal 0 1) =
-      gaussianReal 0 (a ⬝ᵥ a).toNNReal := by
-  simpa only [dotProduct, ← sq] using map_pi_gaussianReal_sum_mul a
 
 /-- A unit vector paired with i.i.d. standard Gaussians is a standard Gaussian. -/
 theorem map_dotProduct_pi_gaussianReal_of_dotProduct_self {a : K → ℝ} (ha : a ⬝ᵥ a = 1) :
@@ -330,8 +299,8 @@ theorem map_prod_add_gaussianReal {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] 
     h₁.aemeasurable.comp_fst.prodMk h₂.aemeasurable.comp_snd
   have he : (fun ω : Ω₁ × Ω₂ => X₁ ω.1 + X₂ ω.2) =
       (fun p : ℝ × ℝ => p.1 + p.2) ∘ Prod.map X₁ X₂ := rfl
-  rw [he, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hf,
-    ← Measure.map_prod_map_of_aemeasurable μ₁ μ₂ h₁.aemeasurable h₂.aemeasurable, h₁.map_eq,
+  rw [he, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hf]
+  rw [← Measure.map_prod_map_of_aemeasurable μ₁ μ₂ h₁.aemeasurable h₂.aemeasurable, h₁.map_eq,
     h₂.map_eq]
   exact gaussianReal_conv_gaussianReal
 
@@ -363,34 +332,20 @@ theorem map_pi_gaussianReal_scale_eq_prod_linear_combo
       ((Measure.pi fun _ : ι => gaussianReal 0 1).prod
         (Measure.pi fun _ : ι => gaussianReal 0 1)).map
           (fun q i => a * q.1 i + b * q.2 i) := by
-  classical
-  let δ : ι → ι → ℝ := fun i j => if i = j then 1 else 0
-  let X : ι → (ι → ℝ) → ℝ := fun i ξ => (fun j => c * δ i j) ⬝ᵥ ξ
-  have hX : HasGaussianLaw (fun ξ i => X i ξ)
-      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    hasGaussianLaw_dotProduct_family (fun i j => c * δ i j)
-  have hX0 : ∀ i, ∫ ξ, X i ξ ∂(Measure.pi fun _ : ι => gaussianReal 0 1) = 0 := by
-    intro i
-    exact integral_dotProduct_pi_gaussianReal _
-  have hdot (d : ℝ) (i : ι) (x : ι → ℝ) :
-      (fun k => d * δ i k) ⬝ᵥ x = d * x i := by
-    simp [δ, dotProduct]
-  have hcov : ∀ i j, ∫ ξ, X i ξ * X j ξ ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
-      (fun k => a * δ i k) ⬝ᵥ (fun k => a * δ j k) +
-        (fun k => b * δ i k) ⬝ᵥ (fun k => b * δ j k) := by
-    intro i j
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-    change (fun k => c * δ i k) ⬝ᵥ (fun k => c * δ j k) = _
-    rw [hdot c i, hdot a i, hdot b i]
-    by_cases hij : i = j
-    · subst j
-      simp [δ]
-      simpa [pow_two] using h
-    · have hji : j ≠ i := Ne.symm hij
-      simp [δ, hji]
-  have hmap := (identDistrib_dotProduct_prod (fun i k => a * δ i k) (fun i k => b * δ i k)
-    hX hX0 hcov).map_eq
-  simpa only [X, hdot] using hmap
+  have hγ : (gaussianReal 0 1).map (c * ·) =
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)).map fun p => a * p.1 + b * p.2 := by
+    have hlaw (t : ℝ) := (⟨by fun_prop, gaussianReal_map_const_mul t⟩ :
+      HasLaw (t * ·) (gaussianReal (t * 0) (.mk (t ^ 2) (sq_nonneg t) * 1)) (gaussianReal 0 1))
+    rw [map_prod_add_gaussianReal (hlaw a) (hlaw b), (hlaw c).map_eq]
+    congr 1
+    · simp
+    · exact NNReal.eq (by simpa using h)
+  rw [Measure.pi_map_pi (f := fun _ : ι => (c * ·)) fun _ => by fun_prop, hγ]
+  rw [← Measure.pi_map_pi (f := fun (_ : ι) (p : ℝ × ℝ) => a * p.1 + b * p.2) fun _ => by fun_prop,
+    ← (measurePreserving_arrowProdEquivProdArrow ℝ ℝ ι (fun _ => gaussianReal 0 1)
+      fun _ => gaussianReal 0 1).map_eq,
+    Measure.map_map (by fun_prop) (MeasurableEquiv.measurable _)]
+  rfl
 
 /-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable, valued in
 any real Banach space, of a scaled standard Gaussian vector has the same expectation after

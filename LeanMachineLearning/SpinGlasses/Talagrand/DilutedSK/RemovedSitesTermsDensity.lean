@@ -180,7 +180,6 @@ theorem map_removedSitesDensity_fibre_eq (hθm : Measurable (Function.uncurry θ
             I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I) →
             T × (Fin q → Lp ℝ 1 η) =>
           termsDensityField η θ (fun j => (d j).1) fun i => (d i.1).2 i.2) := by
-  classical
   have hθ' (t : T) (x : Fin (q + 1) → α) : θ t x ≤ Sθ t := le_of_abs_le (hθ t x)
   choose e he1 he2 he3 using hperm
   obtain ⟨lab, β, σ, hβ, hlab, hform⟩ :=

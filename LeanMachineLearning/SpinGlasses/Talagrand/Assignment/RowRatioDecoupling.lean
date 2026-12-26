@@ -118,12 +118,9 @@ theorem integral_sq_sub_cavityW_erase_update_le {ρ : Measure ℝ} [IsProbabilit
         Z[Function.update a i b](A, B) / Z[Function.update a i b](S, B)) ^ 2 =
       (1 / ∑ j, u j * b j - 1 / ∑ j, v j * b j) ^ 2 := by
     rw [embeddingSum_erase_row_div_update_eq hi hZT, embeddingSum_erase_row_div_update_eq hi hZB]
-  change (∫ b, (Z[Function.update a i b](A, T) / Z[Function.update a i b](S, T) -
-        Z[Function.update a i b](A, B) / Z[Function.update a i b](S, B)) ^ 2
-      ∂(Measure.pi fun _ : κ => ρ)) ≤ _
-  simp_rw [hEq]
-  exact integral_sq_inv_sub_inv_le_of_sum_sub_eq_one h01 hm₁ hm₂ hθ hL
-    (colRatios_mem_Icc ha0) (colRatios_mem_Icc hb0) hvu hδ (hv ▸ hs) hθs
+  exact (integral_congr_ae (ae_of_all _ hEq)).trans_le
+    (integral_sq_inv_sub_inv_le_of_sum_sub_eq_one h01 hm₁ hm₂ hθ hL
+      (colRatios_mem_Icc ha0) (colRatios_mem_Icc hb0) hvu hδ (hv ▸ hs) hθs)
 
 omit [DecidableEq κ] in
 /-- Conditional estimate for (7.49). Remove a second row while resampling the chosen row.
@@ -171,22 +168,15 @@ theorem integral_sq_sub_cavityW_erase_row_update_le {ρ : Measure ℝ} [IsProbab
     exact sum_sub_embeddingSum_erase_row_div ha0 hl hZA
   have hEq (b : κ → ℝ) :
       (Z[Function.update a i b](A, T) / Z[Function.update a i b](S, T) -
-        Z[Function.update a i b](A', T) / Z[Function.update a i b](S.erase l, T)) ^ 2 =
+        Z[Function.update a i b]((S.erase l).erase i, T) /
+          Z[Function.update a i b](S.erase l, T)) ^ 2 =
       (1 / ∑ j, v j * b j - 1 / ∑ j, u j * b j) ^ 2 := by
-    have hZ' : Z[a]((S.erase l).erase i, T) ≠ 0 := by rwa [hA']
-    have hW := embeddingSum_erase_row_div_update_eq hi' hZ' b
-    rw [hA'] at hW
-    rw [embeddingSum_erase_row_div_update_eq hi hZA, hW]
-    change (1 / ∑ j, u j * b j - 1 / ∑ j, v j * b j) ^ 2 = _
-    ring
-  refine (integral_congr_ae (ae_of_all _ fun b => ?_)).trans_le
+    rw [embeddingSum_erase_row_div_update_eq hi hZA,
+      embeddingSum_erase_row_div_update_eq hi' (by rwa [hA']), hA']
+    exact sub_sq_comm _ _
+  exact (integral_congr_ae (ae_of_all _ hEq)).trans_le
     (integral_sq_inv_sub_inv_le_of_sum_sub_eq_one h01 hm₁ hm₂ hθ hL
       (colRatios_mem_Icc ha0') (colRatios_mem_Icc ha0) huv hδ (hu ▸ hs) hθs)
-  change (Z[Function.update a i b](A, T) / Z[Function.update a i b](S, T) -
-      Z[Function.update a i b]((S.erase l).erase i, T) /
-        Z[Function.update a i b](S.erase l, T)) ^ 2 = _
-  rw [hA']
-  exact hEq b
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- A uniform lower bound on the weights in a row bounds its cavity ratio. The weights in
@@ -255,9 +245,7 @@ private theorem integral_sq_sub_cavityW_le_of_update [Fintype ι] {ρ : Measure 
   let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   have hiF : Integrable F P := integrable_sq_sub_cavityW hc hlower hi hi' hST hST'
   have hae := ae_forall_forall_pi_pi (ι := ι) (κ := κ) hlower
-  change (∫ a, F a ∂P) ≤ _
-  rw [show (∫ a, F a ∂P) = ∫ a, ∫ b, F (Function.update a i b)
-    ∂(Measure.pi fun _ : κ => ρ) ∂P from integral_pi_eq_integral_update _ i hiF]
+  refine (integral_pi_eq_integral_update _ i hiF).trans_le ?_
   calc
     _ ≤ ∫ _ : ι → κ → ℝ, C ∂P :=
       integral_mono_ae (integrable_update_pi _ i hiF).integral_prod_left
@@ -353,9 +341,7 @@ theorem integral_sq_cavityL_le [Fintype ι] {ρ : Measure ℝ} [IsProbabilityMea
     have ha0 : ∀ x ∈ S, ∀ j ∈ T, 0 ≤ a x j := fun x _ j _ => (hc.trans_le (ha x j)).le
     have hu0 := embeddingSum_erase_div_nonneg (j := j₀) ha0
     have hu1 := embeddingSum_erase_div_le_one (j := j₀) ha0
-    change (L[a](S, T, j₀, i)) ^ 2 ≤
-      (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
-    rw [cavityL_eq_mul_sub (i := i) a hZ, mul_pow]
+    simp only [cavityL_eq_mul_sub (i := i) a hZ, mul_pow]
     refine (mul_le_of_le_one_left (sq_nonneg _) ?_).trans_eq ?_
     · simpa using pow_le_pow_left₀ hu0 hu1 2
     · ring
@@ -472,79 +458,69 @@ theorem integral_sq_cavityL_le_uniformCost [Fintype ι] {γ : ℝ} (hγ : 1 ≤ 
     (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
     hi hj₀ hs (half_inv_scale_mul_slack hγ0 hγs)).trans (uniformCost_reciprocal_bound hγ hγs)
 
-/-- **The size conditions of Theorems 7.4.1 and 7.4.7.** For `n` rows, `m = ⌊n (1 + α)⌋` columns and
-`1 ≤ β n`, `β ≤ α / 80`, the threshold `s = α n / 2` leaves the slack `s + 2 ≤ m - n`, and the
-weight scale `β n` is small compared with it. -/
-private theorem uniformCost_slack {α β : ℝ} {n m : ℕ} (hβ : β ≤ α / 80) (hγ : 1 ≤ β * n)
-    (hm : m = ⌊(n : ℝ) * (1 + α)⌋₊) :
-    24 * (β * n) ≤ α * n / 2 ∧ α * n / 2 + 2 ≤ (m : ℝ) - n ∧
-      α * n / 2 + 2 ≤ ((m - n : ℕ) : ℝ) := by
+/-- **The size conditions of Theorems 7.4.1 and 7.4.7.** For `n` rows, `m ≥ ⌊n (1 + α)⌋` columns
+and `1 ≤ β n`, `β ≤ α / 80`, the threshold `s = α n / 2` satisfies `s + 2 ≤ m - n` and
+`24 β n ≤ s`. In particular `n < m`, so the bounds `1 / (16 (m - 1))` of `integral_sq_cavityR_le`,
+`1 / (m - 1)` of `integral_sq_sub_cavityU_erase_le` and `1 / m` of
+`integral_sq_sub_cavityU_erase_row_le` are at most `1 / n`. -/
+theorem uniformCost_slack {α β : ℝ} {n m : ℕ} (hβ : β ≤ α / 80) (hγ : 1 ≤ β * n)
+    (hm : ⌊(n : ℝ) * (1 + α)⌋₊ ≤ m) :
+    24 * (β * n) ≤ α * n / 2 ∧ α * n / 2 + 2 ≤ ((m - n : ℕ) : ℝ) := by
   have h1 : β * n ≤ α / 80 * n := mul_le_mul_of_nonneg_right hβ n.cast_nonneg
-  have h2 : (n : ℝ) * (1 + α) < m + 1 := hm ▸ Nat.lt_floor_add_one _
-  have h3 : α * n / 2 + 2 ≤ (m : ℝ) - n := by linarith
-  have h4 : n ≤ m := by exact_mod_cast (by linarith : (n : ℝ) ≤ m)
-  exact ⟨by linarith, h3, by rwa [Nat.cast_sub h4]⟩
+  have h2 : (n : ℝ) * (1 + α) < m + 1 :=
+    (Nat.lt_floor_add_one _).trans_le (by exact_mod_cast Nat.succ_le_succ hm)
+  have h3 : n ≤ m := by exact_mod_cast (by linarith : (n : ℝ) ≤ m)
+  refine ⟨by linarith, ?_⟩
+  rw [Nat.cast_sub h3]
+  linarith
 
-/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant `K`
-that can be chosen independent of `β` and `N`. The proof uses the slack of the original rectangle
-and the monotonicity bounds for the cavity coefficients. -/
-theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < α)
-    (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ}
-    (hγ : 1 ≤ β * S.card) (hT : T.card = ⌊(S.card : ℝ) * (1 + α)⌋₊)
-    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀)
-    {K : ℝ} (hK : 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α ≤ K) :
-    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
-    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
-    (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S, T.erase j₀, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
-    (∫ a, (colRatio[a](S, T, j) -
-      colRatio[a](S.erase i, T, j)) ^ 2 ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
-    (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card ∧
-    ∀ l ∈ S.erase i, (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2
-      ∂weightMatrixLaw[ι, κ, β * S.card]) ≤ K / S.card := by
-  let n : ℝ := S.card
-  let γ : ℝ := β * n
-  let s := α * n / 2
-  let C := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-  have hnNat := card_pos.2 ⟨i, hi⟩
-  have hn : 0 < n := by
-    change 0 < (S.card : ℝ)
-    exact_mod_cast hnNat
-  have hγ' : 1 ≤ γ := hγ
-  obtain ⟨hγs, hgapR, hgap⟩ : 24 * γ ≤ s ∧ s + 2 ≤ (T.card : ℝ) - n ∧
-    s + 2 ≤ ((T.card - S.card : ℕ) : ℝ) := uniformCost_slack hβ hγ hT
-  have hs0 : 0 < s := by positivity
-  have hnT : n ≤ (T.card : ℝ) - 1 := by linarith
-  have hgap' : s + 2 ≤ ((T.erase j₀).card - (S.erase i).card : ℕ) := by
-    rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
-      Nat.sub_sub_sub_cancel_right (by omega : 1 ≤ S.card)]
-  have hgap'' : s + 2 ≤ (T.card - (S.erase i).card : ℕ) :=
-    hgap.trans (by exact_mod_cast (Nat.sub_le_sub_left (card_le_card (erase_subset i S)) T.card))
-  have hK1 : 1 ≤ K := by
-    have h : 0 ≤ 2 * C / α := by dsimp [C]; positivity
-    linarith
-  have hNle : 1 / n ≤ K / n := div_le_div_of_nonneg_right hK1 hn.le
-  have hC : C / s ≤ K / n := by
-    calc
-      _ = (2 * C / α) / n := by dsimp [s]; field_simp
-      _ ≤ _ := div_le_div_of_nonneg_right (by linarith) hn.le
-  have hPos := ae_map_exp_neg_mul (show 0 ≤ γ by linarith)
-  have htri : (γ / s) ^ 3 ≤ 1 := by
-    have h : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)
-    simpa using pow_le_pow_left₀ (by positivity : 0 ≤ γ / s) h 3
-  change (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧
-    (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧ _
-  refine ⟨(integral_sq_cavityL_le_uniformCost hγ' hi hj₀ hgap' hγs).trans
-      ((mul_le_of_le_one_right (by positivity) htri).trans hC),
-    ?_, ?_, ?_,
-    (integral_sq_sub_cavityW_erase_le_uniformCost hγ' hi hj₀ hgap' hγs).trans hC,
-    fun l hl => (integral_sq_sub_cavityW_erase_row_le_uniformCost hγ' hi hl hgap'' hγs).trans hC⟩
-  · exact (integral_sq_cavityR_le (hPos.mono fun _ ht => ht.1.le) hj₀ hj).trans
-      ((one_div_le_one_div_of_le hn (by linarith)).trans hNle)
-  · exact (integral_sq_sub_cavityU_erase_le (hPos.mono fun _ ht => ht.1) hj₀ hj).trans
-      ((one_div_le_one_div_of_le hn hnT).trans hNle)
-  · exact (integral_sq_sub_cavityU_erase_row_le (hPos.mono fun _ ht => ht.1) hi
-      (mem_of_mem_erase hj)).trans ((one_div_le_one_div_of_le hn (by linarith)).trans hNle)
+/-- **Talagrand, Theorem 7.4.1, (7.37), in the normalization of the book.** For `n` rows, at least
+`⌊n (1 + α)⌋` columns, `β n ≥ 1` and `β ≤ α / 80`, the cross-ratio `L` satisfies
+`E L² ≤ (16 C_w / α⁴) β³ / n` with `C_w = 6 (2e)⁴ + 80 (2e)⁶`. -/
+theorem integral_sq_cavityL_le_div_card [Fintype ι] {α β : ℝ} (hα : 0 < α)
+    (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ} (hγ : 1 ≤ β * #S)
+    (hT : ⌊(#S : ℝ) * (1 + α)⌋₊ ≤ #T)
+    {i : ι} {j₀ : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) :
+    ∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[ι, κ, β * #S] ≤
+      16 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α ^ 4 * β ^ 3 / #S := by
+  obtain ⟨hγs, hs⟩ := uniformCost_slack hβ hγ hT
+  have hn : (0 : ℝ) < #S := Nat.cast_pos.2 (card_pos.2 ⟨i, hi⟩)
+  refine (integral_sq_cavityL_le_uniformCost hγ hi hj₀ ?_ hγs).trans_eq (by field_simp; ring)
+  rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
+    Nat.sub_sub_sub_cancel_right (card_pos.2 ⟨i, hi⟩)]
+
+/-- **Talagrand, Theorem 7.4.7, (7.48), in the normalization of the book.** Removing a column
+changes a row ratio by `E (w_{S,T}(i) - w_{S,T-j₀}(i))² ≤ (2 C_w / α) / n`, with
+`C_w = 6 (2e)⁴ + 80 (2e)⁶`. -/
+theorem integral_sq_sub_cavityW_erase_le_div_card [Fintype ι] {α β : ℝ} (hα : 0 < α)
+    (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ} (hγ : 1 ≤ β * #S)
+    (hT : ⌊(#S : ℝ) * (1 + α)⌋₊ ≤ #T)
+    {i : ι} {j₀ : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) :
+    ∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
+        ∂weightMatrixLaw[ι, κ, β * #S] ≤
+      2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α / #S := by
+  obtain ⟨hγs, hs⟩ := uniformCost_slack hβ hγ hT
+  have hn : (0 : ℝ) < #S := Nat.cast_pos.2 (card_pos.2 ⟨i, hi⟩)
+  refine (integral_sq_sub_cavityW_erase_le_uniformCost hγ hi hj₀ ?_ hγs).trans_eq
+    (by field_simp)
+  rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
+    Nat.sub_sub_sub_cancel_right (card_pos.2 ⟨i, hi⟩)]
+
+omit [DecidableEq κ] in
+/-- **Talagrand, Theorem 7.4.7, (7.49), in the normalization of the book.** Removing another row
+changes a row ratio by `E (w_{S,T}(i) - w_{S-l,T}(i))² ≤ (2 C_w / α) / n`, with
+`C_w = 6 (2e)⁴ + 80 (2e)⁶`. -/
+theorem integral_sq_sub_cavityW_erase_row_le_div_card [Fintype ι] {α β : ℝ} (hα : 0 < α)
+    (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ} (hγ : 1 ≤ β * #S)
+    (hT : ⌊(#S : ℝ) * (1 + α)⌋₊ ≤ #T)
+    {i l : ι} (hi : i ∈ S) (hl : l ∈ S.erase i) :
+    ∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2
+        ∂weightMatrixLaw[ι, κ, β * #S] ≤
+      2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α / #S := by
+  obtain ⟨hγs, hs⟩ := uniformCost_slack hβ hγ hT
+  have hn : (0 : ℝ) < #S := Nat.cast_pos.2 (card_pos.2 ⟨i, hi⟩)
+  refine (integral_sq_sub_cavityW_erase_row_le_uniformCost hγ hi hl (hs.trans ?_) hγs).trans_eq
+    (by field_simp)
+  exact Nat.cast_le.2 (Nat.sub_le_sub_left (card_le_card (erase_subset i S)) _)
 
 end SpinGlasses

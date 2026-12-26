@@ -61,10 +61,13 @@ theorem compProd_graphKernel_apply_singleton (p : Sym2 Λ → I) (ν : Measure �
     [IsProbabilityMeasure ν] (s : V → Λ) (G : SimpleGraph V) :
     ((Measure.pi (fun _ : V => ν)) ⊗ₘ graphKernel p) {(s, G)} =
       (∏ i, ν {s i}) * ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p (e.map s)) {e ∈ G.edgeSet} := by
+  have hG : graphKernel p s {G} =
+      ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p (e.map s)) {e ∈ G.edgeSet} := by
+    rw [graphKernel_apply, SimpleGraph.independentEdgeMeasure_singleton]
+    rfl
   rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod (measurableSet_singleton _)
-    (measurableSet_singleton _), lintegral_singleton, Measure.pi_singleton, graphKernel_apply,
-    SimpleGraph.independentEdgeMeasure_singleton, mul_comm]
-  rfl
+    (measurableSet_singleton _), lintegral_singleton, mul_comm]
+  exact congrArg₂ _ (Measure.pi_singleton _ _) hG
 
 open Finset
 

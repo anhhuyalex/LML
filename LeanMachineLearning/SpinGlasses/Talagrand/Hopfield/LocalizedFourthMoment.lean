@@ -78,7 +78,7 @@ theorem integral_pow_four_localizedGibbs_sub_erase_le [DecidableEq ι] {s : Fins
       (32 * A / κ) ^ 4 * (24 * β ^ 2 * rowMomentBound β h R) := by
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
     (x := x) hB hB0
-  have hμ := variance_localizedGibbs_le hB hB0 hκ hconc
+  have hμ := variance_localizedGibbs_le hB hκ hconc
   have hc : (0 : ℝ) ≤ 32 / κ := by positivity
   have hQ : 0 ≤ 24 * β ^ 2 * rowMomentBound β h R :=
     mul_nonneg (by positivity) (rowMomentBound_pos β h R).le
@@ -89,7 +89,7 @@ theorem integral_pow_four_localizedGibbs_sub_erase_le [DecidableEq ι] {s : Fins
     fun e => by
       simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e).integrable (by norm_num))
         fun z => Real.one_le_cosh _
-  have key := integral_pow_four_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+  have key := integral_pow_four_reweighted_mean_sub_le (ν := ν) hconc.1 hμ
     (memLp_localizedGibbs hB hB0 hF 2) hw (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
     hQ (fun z hz => integral_inner_sinh_smul_pow_four_le hr (hBR z hz)) one_pos hw1
   simp only [integral_localizedGibbs_update_eq_div hB hi]
@@ -104,14 +104,14 @@ theorem integral_pow_four_localizedGibbs_sub_erase_le [DecidableEq ι] {s : Fins
 /-- **Fourth moments inside the Gibbs measure.** If the exponent plus `κ ‖z‖²` is concave on `B`, a
 function that is `A`-Lipschitz on `B` satisfies `⟨(F - ⟨F⟩)⁴⟩ ≤ 4 (16 A² / κ)²`. -/
 theorem integral_sub_integral_pow_four_localizedGibbs_le [Fintype ι] {x : ι → E}
-    (hB : IsCompact B) (hB0 : volume B ≠ 0) (hκ : 0 < κ) (hconc : ConcaveOn ℝ B fun z =>
+    (hκ : 0 < κ) (hconc : ConcaveOn ℝ B fun z =>
       ∑ j, Real.log (Real.cosh (β * ⟪x j, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
     {F : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ y ∈ B, ∀ z ∈ B, |F y - F z| ≤ A * ‖y - z‖) :
     ∫ z, (F z - ∫ y, F y ∂localizedGibbs B β a h Finset.univ x) ^ 4
         ∂localizedGibbs B β a h Finset.univ x ≤ 4 * (16 * A ^ 2 / κ) ^ 2 := by
-  have key := (integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hB0
+  have key := (integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume)
     x (fun _ => h) (LinearMap.id) (fun _ => le_rfl) 0 le_rfl le_rfl hκ hconc
-    (by simpa using integrableOn_exp_localizedGibbs hB) hA hlip 2).2
+    hA hlip 2).2
   simp only [zero_mul, inner_zero_left, add_zero, sub_zero] at key
   rw [localizedGibbs_def]
   norm_num at key ⊢
@@ -275,7 +275,7 @@ theorem integral_integral_pow_four_sub_mean_localizedGibbs_le [Nonempty ι]
         hF.aestronglyMeasurable ((ae_mem_localizedGibbs hB).mono fun z hz => abs_le.1 (hD z hz))
           2).trans_eq (by ring))
     · rw [Set.indicator_of_notMem hω, add_zero]
-      exact integral_sub_integral_pow_four_localizedGibbs_le hB hB0 hκ (not_not.1 hω) hA hlip
+      exact integral_sub_integral_pow_four_localizedGibbs_le hκ (not_not.1 hω) hA hlip
   have hsplit : ∀ ω : ι → X, ∫ z, (F z - c) ^ 4 ∂localizedGibbs B β a h Finset.univ
       (fun j => r (ω j)) ≤ 8 * (4 * (16 * A ^ 2 / κ) ^ 2 + S.indicator (fun _ => (2 * D) ^ 4) ω) +
         8 * (∫ z, (F z - c) ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j))) ^ 4 :=

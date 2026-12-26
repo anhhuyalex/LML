@@ -137,7 +137,8 @@ theorem measurePreserving_patternField (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
     fun i => by
       have h1 : ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 := by
         rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-      rw [mul_mul_mul_comm, h1, mul_one, ← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
+      rw [mul_mul_mul_comm, h1, mul_one]
+      rw [← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
   simp [dotProduct, h, hN]
 
 /-- The mean of a function of the field of a standard Gaussian pattern. -/
@@ -167,15 +168,10 @@ theorem integral_perceptronFreeEnergy_mem_Icc (hN : N ≠ 0) (hf : Integrable f 
     ∫ x, perceptronFreeEnergy f x ∂patternLaw[M, N] ∈
       Set.Icc (M * ∫ y, f y ∂gaussianReal 0 1)
         (M * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1)) := by
-  have h := integral_log_sum_exp_mem_Icc (S := Fin N → ℤˣ)
-    (μ := fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (g := fun _ σ x => f patternField[N, σ, x])
-    (fun _ => integrable_comp_patternField hN hf)
-    (fun _ => integrable_comp_patternField hN hfe)
-    (fun _ => integral_comp_patternField hN hf.aestronglyMeasurable)
-    (fun _ => integral_comp_patternField hN hfe.aestronglyMeasurable) fun _ => -Real.log (2 ^ N)
-  simp only [← perceptronFreeEnergy_eq_log_sum_exp, log_sum_exp_neg_log_two_pow, zero_add] at h
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
+  have h := integral_log_sum_exp_comp_mem_Icc (ι := Fin M) (measurePreserving_patternField hN) hf
+    hfe fun _ => -Real.log (2 ^ N)
+  simpa only [← perceptronFreeEnergy_eq_log_sum_exp, log_sum_exp_neg_log_two_pow, zero_add,
+    Fintype.card_fin] using h
 
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]
@@ -340,9 +336,9 @@ theorem abs_inv_mul_integral_poissonMeasure_log_sum_mul_exp_sub_le (hN : N ≠ 0
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hcp := abs_integral_poissonMeasure_log_sum_mul_exp_sub_le P hm₀ hU hC hx
     ((N : ℝ) * α).toNNReal M
-  rw [Real.coe_toNNReal _ (by positivity), abs_sub_comm,
-    show (N : ℝ) * α - M = N * (α - M / N) by field_simp, abs_mul, abs_of_pos hNpos,
-    Real.sqrt_mul hNpos.le] at hcp
+  have hsub : (N : ℝ) * α - M = N * (α - M / N) := by field_simp
+  rw [Real.coe_toNNReal _ (by positivity), abs_sub_comm, hsub] at hcp
+  rw [abs_mul, abs_of_pos hNpos, Real.sqrt_mul hNpos.le] at hcp
   have hinv : (N : ℝ)⁻¹ * √N = (√N)⁻¹ := eq_inv_of_mul_eq_one_left (by
     rw [mul_assoc, Real.mul_self_sqrt hNpos.le, inv_mul_cancel₀ hNpos.ne'])
   rw [abs_mul, abs_of_pos (inv_pos.2 hNpos)]

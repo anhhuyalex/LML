@@ -220,9 +220,9 @@ theorem volume_norm_preimage_Icc {r R : ℝ} (hr : 0 ≤ r) (hrR : r ≤ R) :
     ext x
     simp [and_comm]
   rw [h, measure_sdiff (ball_subset_closedBall.trans (closedBall_subset_closedBall hrR))
-    measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne,
-    Measure.addHaar_closedBall _ _ (hr.trans hrR), Measure.addHaar_ball _ _ hr,
-    ENNReal.ofReal_sub _ (by positivity), ENNReal.sub_mul fun _ _ => measure_ball_lt_top.ne]
+    measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne]
+  simp only [Measure.addHaar_closedBall _ _ (hr.trans hrR), Measure.addHaar_ball _ _ hr,
+    ENNReal.ofReal_sub _ (pow_nonneg hr _), ENNReal.sub_mul fun _ _ => measure_ball_lt_top.ne]
 
 /-- The volume of the shell between the radii `1 - δ` and `1` is at least the fraction `δ` of the
 volume of the unit ball. -/

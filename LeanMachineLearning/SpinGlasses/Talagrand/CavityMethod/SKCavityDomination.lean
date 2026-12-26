@@ -173,8 +173,7 @@ theorem sk_cavity_path_square_le_exp_mul (N n : ℕ) (β q h : ℝ)
       -(4 * (n : ℝ) ^ 2 * β ^ 2 * Φ (Real.arccos √u)) ≤ d := fun u hu =>
     ⟨_, hasDerivAt_integral_sk_cavity_path_square N n β q h u hq hu f,
       (neg_le_neg_iff.2 (abs_cavity_outer_pair_sum_le
-        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) N n β q hq
-        (skCavityBase% N β h)
+        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) N n β q hq _
         (fun a => by fun_prop) f hf (Real.arccos √u))).trans (neg_abs_le _)⟩
   have hmain := le_exp_mul_endpoint_of_exists_hasDerivAt hcontOn hkey ht
   rw [Real.sqrt_one, Real.arccos_one, show Φ 0 = _ from hzero] at hmain

@@ -131,9 +131,8 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
     have hd (t : ℝ) : HasDerivAt (fun t => u t x - u t y) (w t x - w t y) t :=
       (hu.hasDerivAt_fst t x).sub (hu.hasDerivAt_fst t y)
     refine lipschitzWith_of_nnNorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
-    rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, coe_nnDist,
-      ← dist_eq_norm]
-    exact (hw t).dist_le_mul x y
+    rw [(hd t).deriv, ← nnDist_eq_nnNorm_sub]
+    exact (hw t).nnDist_le x y
   -- the comparison function `G_q(h) - α A(q) + α A(q')`
   set h := fieldFixedPoint u α q with hh
   set c := fieldFreeEnergyFunctional γ γ (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u h -

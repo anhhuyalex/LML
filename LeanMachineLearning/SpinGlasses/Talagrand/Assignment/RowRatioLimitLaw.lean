@@ -69,8 +69,8 @@ private theorem exists_sampling_tendsto_of_isRowRatioLimitLaw (hα : 0 < α) (h�
   have hm : ∀ᶠ N in atTop, m N = M N :=
     (hM.eventually_ge_atTop 1).mono fun N hN => Nat.sub_add_cancel hN
   have hratio : Tendsto (fun N : ℕ => (m N : ℝ) / N) atTop (𝓝 (1 + α)) :=
-    (tendsto_natFloor_natCast_mul_div h1α.le).congr' (hm.mono fun N hN => by
-      change (M N : ℝ) / N = (m N : ℝ) / N; rw [hN])
+    (tendsto_natFloor_natCast_mul_div h1α.le).congr' (hm.mono fun N hN =>
+      congrArg (fun k : ℕ => (k : ℝ) / N) hN.symm)
   have hmean : Tendsto (fun N => (m N : ℝ)⁻¹ * ∑ l, u (M N - 1) l) atTop (𝓝 (α / (1 + α))) := by
     rw [← hμ_mean]; exact humean.comp hsub
   have hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
@@ -125,11 +125,12 @@ private lemma lintegral_ofReal_sum_mul_le {κ : Type*} [Fintype κ] {γ : ℝ} (
 /-- **`ν = A(μ)` is carried by `(0, ∞)`, and `x` and `log x` are integrable for `ν`**, if
 `0 < β < α / 2` and `μ` is a probability measure on `[0, 1]` with mean `α / (1 + α)`. The small-ball
 bound is `ν (Iic t) ≤ (α / β + 1) t`. -/
-theorem ae_pos_and_integrable_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < β) (hβα : β < α / 2)
+theorem ae_pos_and_integrable_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβα : β < α / 2)
     (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ_supp : μ (Set.Icc (0 : ℝ) 1) = 1) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
     (∀ᵐ x ∂ν, 0 < x) ∧ Integrable (fun x : ℝ => x) ν ∧ Integrable (fun x : ℝ => log x) ν := by
+  have hα : 0 < α := by linarith
   obtain ⟨m, u, hu, hratio, hΔ⟩ :=
     exists_sampling_tendsto_of_isRowRatioLimitLaw hα hβ0 hα₀ hκ hμ_supp hμ_mean hA
   let f (N : ℕ) (a : Fin (m N) → ℝ) : ℝ := (∑ l, a l * u N l)⁻¹
@@ -174,7 +175,7 @@ private lemma mul_integral_le_of_isRowRatioLimitLaw_of_lt (hα : 0 < α) (hβ0 :
     c * ∫ x, x ∂ν ≤ 4 / (3 - 4 * δ) + c * exp (-(3 / 4 - δ) * c) / (c / 2 - 1) + c * δ := by
   obtain ⟨m, u, hu, hratio, hΔ⟩ :=
     exists_sampling_tendsto_of_isRowRatioLimitLaw hα hβ0 hα₀ hκ hμ_supp hμ_mean hA
-  have hν := (ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0
+  have hν := (ae_pos_and_integrable_of_isRowRatioLimitLaw hβ0
     (by rw [lt_div_iff₀ two_pos, mul_comm]; exact (lt_div_iff₀ hβ0).1 (hc2.trans hcm))
     hα₀ hκ hμ_supp hμ_mean hA).2.1
   have hγ : Tendsto (fun N : ℕ => β * (N : ℝ) / 2) atTop atTop :=
@@ -208,12 +209,13 @@ If `α > 0`, `0 < β < α / 2` (so `m = α / β > 2`), `μ` is a probability mea
 mean `α / (1 + α)`, and `ν` satisfies `IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν` (with
 `α₀ / 4 < α / (1 + α)` and `1 + α ≤ κ`), then
 `(α / β) * ∫ x, x ∂ν ≤ 4 / 3 + (α / β) * exp (-(3 * (α / β) / 4)) / ((α / β) / 2 - 1)`. -/
-theorem mul_integral_le_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < β) (hβα : β < α / 2)
+theorem mul_integral_le_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβα : β < α / 2)
     (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ_supp : μ (Set.Icc (0 : ℝ) 1) = 1) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
     (α / β) * (∫ x, x ∂ν) ≤
       4 / 3 + (α / β) * exp (-(3 * (α / β) / 4)) / ((α / β) / 2 - 1) := by
+  have hα : 0 < α := by linarith
   set m := α / β with hm
   have hm2 : 2 < m := by rw [hm, lt_div_iff₀ hβ0]; linarith
   have hle : ∀ᶠ δ in 𝓝[>] (0 : ℝ), (m - δ) * ∫ x, x ∂ν ≤ 4 / (3 - 4 * δ) +

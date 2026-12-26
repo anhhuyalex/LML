@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 
@@ -34,15 +35,17 @@ in `(α, κ, h)`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Topology
+open scoped Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
+
+open scoped ConstraintOverlaps
 
 /-- For every tolerance `1 / (n + 1)` there are a smooth cutoff potential and a soft
 replica-symmetric solution for it. -/
 private theorem exists_shcherbinaTirozzi_cutoff_soft_solution {α κ : ℝ} (h τ : ℝ) (hα0 : 0 ≤ α)
     (hα10 : α ≤ 10) (hκ : 0 < κ) (n : ℕ) :
-    ∃ (u : ℝ → ℝ) (D₀ q ρ : ℝ),
+    ∃ (u : ℝ → ℝ) (D₀ q ρ r rBar : ℝ),
       0 ≤ D₀ ∧ ConcaveOn ℝ univ u ∧ (∀ x, u x ≤ 0) ∧ (∀ x, τ ≤ x → u x = 0) ∧
       Differentiable ℝ u ∧ Differentiable ℝ (deriv u) ∧
       Differentiable ℝ (deriv (deriv u)) ∧ Differentiable ℝ (deriv (deriv (deriv u))) ∧
@@ -52,41 +55,23 @@ private theorem exists_shcherbinaTirozzi_cutoff_soft_solution {α κ : ℝ} (h �
       (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D₀ * (1 + |τ|)) ∧
       Real.exp (u (τ - ((n : ℝ) + 1)⁻¹)) ≤ ((n : ℝ) + 1)⁻¹ ∧
       0 ≤ q ∧ q < ρ ∧
-      let r : ℝ := shcherbinaTirozziR u α q (Real.sqrt (ρ - q))
-      let rBar : ℝ := shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q))
+      r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) ∧
+      rBar = shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q)) ∧
       0 < 2 * κ + r - rBar ∧
-        ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
-        q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
+      ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
+      q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
   obtain ⟨u, D₀, hcd, huc, hu0, huτ, huε, hD₀0, hder⟩ :=
     exists_contDiff_concaveOn_nonpos_eq_zero_of_ge τ (ε := ((n : ℝ) + 1)⁻¹) (by positivity) 4
-  have hτ1 : 1 ≤ 1 + |τ| := le_add_of_nonneg_right (abs_nonneg τ)
-  have hid_le : ∀ j, 1 ≤ j → j ≤ 4 → ∀ x, |iteratedDeriv j u x| ≤ D₀ * (1 + |τ|) :=
-    fun j hj1 hj4 x => (hder j hj1 hj4 x).trans (le_mul_of_one_le_right hD₀0 hτ1)
-  have h4 : ContDiff ℝ 4 u := contDiff_infty.1 hcd 4
   have hdiff (m : ℕ) (hm : m < 4) : Differentiable ℝ (iteratedDeriv m u) :=
-    h4.differentiable_iteratedDeriv m (by exact_mod_cast hm)
-  have hu1 : Differentiable ℝ u := by
-    simpa only [iteratedDeriv_zero] using hdiff 0 (by norm_num)
-  have hu2 : Differentiable ℝ (deriv u) := by
-    simpa only [iteratedDeriv_one] using hdiff 1 (by norm_num)
-  have hu3 : Differentiable ℝ (deriv (deriv u)) := by
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hdiff 2 (by norm_num)
-  have hu4 : Differentiable ℝ (deriv (deriv (deriv u))) := by
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hdiff 3 (by norm_num)
-  have hD1 : ∀ x, |deriv u x| ≤ D₀ * (1 + |τ|) := fun x => by
-    simpa only [iteratedDeriv_one] using hid_le 1 le_rfl (by norm_num) x
-  have hD2 : ∀ x, |deriv (deriv u) x| ≤ D₀ * (1 + |τ|) := fun x => by
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
-      hid_le 2 (by norm_num) (by norm_num) x
-  have hD3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D₀ * (1 + |τ|) := fun x => by
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
-      hid_le 3 (by norm_num) (by norm_num) x
-  have hD4 : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D₀ * (1 + |τ|) := fun x => by
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hid_le 4 (by norm_num) le_rfl x
-  obtain ⟨q, ρ, hq0, hqρ, ha, hρ, hq⟩ := exists_shcherbinaTirozzi_rsEquations_solution
+    (contDiff_infty.1 hcd 4).differentiable_iteratedDeriv m (by exact_mod_cast hm)
+  obtain ⟨⟨hu1, hu2, hu3, hu4⟩, hD1, hD2, hD3, hD4⟩ :=
+    differentiable_and_norm_deriv_le_of_iteratedDeriv_four hdiff fun j hj1 hj4 x =>
+      (hder j hj1 hj4 x).trans
+        (le_mul_of_one_le_right hD₀0 (le_add_of_nonneg_right (abs_nonneg τ)))
+  obtain ⟨q, ρ, r, rBar, hsol⟩ := exists_shcherbinaTirozzi_rsEquations_solution
     hα0 hα10 hκ huc hu0 hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
-  exact ⟨u, D₀, q, ρ, hD₀0, huc, hu0, huτ, hu1, hu2, hu3, hu4, hD1, hD2, hD3, hD4,
-    huε, hq0, hqρ, ha, hρ, hq⟩
+  exact ⟨u, D₀, q, ρ, r, rBar, hD₀0, huc, hu0, huτ, hu1, hu2, hu3, hu4, hD1, hD2, hD3, hD4,
+    huε, hsol⟩
 
 /-- **Existence in Talagrand, Theorem 3.3.1:** for `0 ≤ α < 2`, `κ > 0`, `τ ≥ 0`, and `h : ℝ`,
 there exists `(q₀, ρ₀)` with `0 ≤ q₀ < ρ₀` that is a critical point of the hard-constraint
@@ -100,10 +85,8 @@ theorem exists_shcherbinaTirozziHardFunctional_critical {α κ h τ : ℝ} (hα0
   have hα10 : α ≤ 10 := hα2.le.trans (by norm_num)
   have hseq (n : ℕ) :=
     exists_shcherbinaTirozzi_cutoff_soft_solution h τ hα0 hα10 hκ n
-  choose u D₀ q ρ hD₀0 huc hu0 huτ hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 huε hq0 hqρ
-    ha hρ_eq hq_eq using hseq
-  let r : ℕ → ℝ := fun n => shcherbinaTirozziR (u n) α (q n) (Real.sqrt (ρ n - q n))
-  let rBar : ℕ → ℝ := fun n => shcherbinaTirozziRBar (u n) α (q n) (Real.sqrt (ρ n - q n))
+  choose u D₀ q ρ r rBar hD₀0 huc hu0 huτ hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 huε hq0 hqρ
+    hr hrBar ha hρ_eq hq_eq using hseq
   -- Uniform bounds independent of `n` from Proposition 3.3.3
   obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations
     κ κ α |h| τ hκ hα2 hτ
@@ -111,7 +94,7 @@ theorem exists_shcherbinaTirozziHardFunctional_critical {α κ h τ : ℝ} (hα0
   have hmem : ∀ n, (q n, ρ n) ∈ T := fun n => by
     obtain ⟨_, _, hqC, hρC, hgapC⟩ := hC α κ h (q n) (ρ n) (r n) (rBar n) (u n)
       (D₀ n * (1 + |τ|)) (D₀ n * (1 + |τ|)) hα0 le_rfl le_rfl le_rfl (huc n)
-      (huτ n) (hu1 n) (hu2 n) (hD1 n) (hD2 n) rfl rfl (hρ_eq n) (hq_eq n)
+      (huτ n) (hu1 n) (hu2 n) (hD1 n) (hD2 n) (hr n) (hrBar n) (hρ_eq n) (hq_eq n)
     exact hTmem _ _ (hq0 n) (hqρ n) hqC hρC (hgapC le_rfl)
   -- Extract a converging subsequence of `(q n, ρ n)`
   obtain ⟨p, hp, φ, hφ_mono, hφ_lim⟩ := hT.tendsto_subseq hmem
@@ -123,7 +106,7 @@ theorem exists_shcherbinaTirozziHardFunctional_critical {α κ h τ : ℝ} (hα0
     (fun k => hu1 (φ k)) (fun k => hu2 (φ k)) (fun k => hD1 (φ k)) (fun k => hD2 (φ k))
     (fun k => huε (φ k)) hε_l tendsto_const_nhds tendsto_const_nhds tendsto_const_nhds
     hφ_lim.fst_nhds hφ_lim.snd_nhds
-    (fun _ => rfl) (fun _ => rfl) (fun k => hρ_eq (φ k)) (fun k => hq_eq (φ k))
+    (fun k => hr (φ k)) (fun k => hrBar (φ k)) (fun k => hρ_eq (φ k)) (fun k => hq_eq (φ k))
   exact ⟨p.1, p.2, (hTlt p hp).1, (hTlt p hp).2, hcq, hcρ⟩
 
 /-- **Talagrand, Theorem 3.3.1 (full existence and uniqueness):** for `0 ≤ α < 2`, `κ > 0`,
@@ -217,18 +200,13 @@ theorem exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
       (∀ x, |deriv (deriv (deriv u)) x| ≤ D) →
       (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) →
-      ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), N₀ ≤ N →
-        let α := (M : ℝ) / ((N : ℝ) + 1)
+      ∃ N₀ : ℕ, ∀ (N M : ℕ) {α κ h q₀ ρ₀ q ρ : ℝ}, N₀ ≤ N → α = (M : ℝ) / ((N : ℝ) + 1) →
         α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
         HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
         HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
-        let γ := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P := (Measure.pi fun _ : Fin M => γ).prod γ
-        let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-          (volume : Measure (EuclideanSpace ℝ (Fin (N + 1)))).tilted
-            fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-        let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
-        let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
+        ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M] →
+        q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+          ∂law[N + 1, M] →
         |q - q₀| ≤ ε ∧ |ρ - ρ₀| ≤ ε := by
   have hε' : 0 < ε / 3 := by positivity
   obtain ⟨δ, hδ, hstab⟩ := exists_soft_rs_close_to_hard_unconditional κ₀ κ₁ α₀ h₀ τ _
@@ -241,13 +219,14 @@ theorem exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large
   obtain ⟨N₀, hnear⟩ := exists_shcherbinaTirozzi_rsEquations_near_of_large (κ₁ := κ₁) (h₀ := h₀)
     hκ₀ (hα₀.le.trans (by norm_num)) (lt_min hη hε') hconc hu0 hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
   refine ⟨N₀, ?_⟩
-  intro N M κ h q₀ ρ₀ hN α ha hk0 hk1 hh hq0 hqρ hcq hcρ γ P G q ρ
-  have ha0 : 0 ≤ α := by dsimp only [α]; positivity
-  obtain ⟨a', k', h', q', ρ', ha'0, ha'1, hk'0, hk'1, hh', -, -, ⟨-, hρ', hq'⟩,
-    da, dk, dh, dq, dρ⟩ := hnear N M κ h hN ha hk0 hk1 hh
+  intro N M α κ h q₀ ρ₀ q ρ hN hα ha hk0 hk1 hh hq0 hqρ hcq hcρ hρd hqd
+  have ha0 : 0 ≤ α := hα ▸ by positivity
+  obtain ⟨a', k', h', q', ρ', r, rBar, ha'0, ha'1, hk'0, hk'1, hh', -, -, ⟨hr, hrBar, -, hρ', hq'⟩,
+    da, dk, dh, dq, dρ⟩ := hnear N M κ h hN (hα ▸ ha) hk0 hk1 hh hρd hqd
+  rw [← hα] at da
   obtain ⟨q₁, ρ₁, hq₁, hqρ₁, hcq₁, hcρ₁, hq₁', hρ₁'⟩ :=
     hstab a' k' h' q' ρ' _ _ u D D ha'0 ha'1 hk'0 hk'1 hh' hconc hut hu1 hu2 hD1 hD2 hcut
-      rfl rfl hρ' hq'
+      hr hrBar hρ' hq'
   obtain ⟨hq01, hρ01⟩ := huc α a' κ k' h h' q₀ ρ₀ q₁ ρ₁ ha0 ha ha'0 ha'1 hk0 hk1 hk'0 hk'1 hh hh'
     (da.trans (min_le_left _ _)) (dk.trans (min_le_left _ _)) (dh.trans (min_le_left _ _))
     hq0 hqρ hcq hcρ hq₁ hqρ₁ hcq₁ hcρ₁
@@ -289,6 +268,21 @@ theorem continuousOn_shcherbinaTirozziHardFunctional_critical_branch {X : Type*}
     qy qρy cqy cρy qx qρx cqx cρx
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
   exact (max_le h1 h2).trans_lt (half_lt_self he)
+
+/-- For `α₀ < 2` the hard critical points form a continuous branch over the loads `[0, α₀]`. -/
+theorem exists_continuousOn_shcherbinaTirozziHardFunctional_critical_branch {α₀ κ τ : ℝ} (h : ℝ)
+    (hα₀ : α₀ < 2) (hκ : 0 < κ) (hτ : 0 ≤ τ) :
+    ∃ q ρ : ℝ → ℝ, ContinuousOn (fun a => (q a, ρ a)) (Icc 0 α₀) ∧
+      ∀ a ∈ Icc 0 α₀, 0 ≤ q a ∧ q a < ρ a ∧
+        HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional a κ h τ q' (ρ a))
+          0 (Ici 0) (q a) ∧
+        HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional a κ h τ (q a) ρ') 0 (ρ a) := by
+  have hbranch (a : ℝ) (ha : a ∈ Icc 0 α₀) := exists_shcherbinaTirozziHardFunctional_critical
+    (h := h) ha.1 (ha.2.trans_lt hα₀) hκ hτ
+  choose! q ρ hcrit using hbranch
+  exact ⟨q, ρ, continuousOn_shcherbinaTirozziHardFunctional_critical_branch hκ hα₀ hτ
+    continuousOn_id continuousOn_const continuousOn_const
+    (fun _ ha => ⟨ha.1, ha.2, le_rfl, le_rfl, le_rfl⟩) hcrit, hcrit⟩
 
 /-- Any function continuous on `q < ρ` varies uniformly little around the hard critical points
 of a parameter box. Nearby overlaps also keep a uniform gap and a uniform upper bound. -/

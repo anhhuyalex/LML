@@ -333,7 +333,6 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
           ∂dilutedDisorder ι p ν lam) ^ 2
         ∂dilutedDisorder ι p ν lam ≤
         K / Fintype.card ι := by
-  classical
   obtain ⟨K₀, hK0, hK⟩ := exists_integral_sq_replica_tilted_le.{u1, u2, v} hw A
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' (t) : Measurable (θ t) := hθm.of_uncurry_left

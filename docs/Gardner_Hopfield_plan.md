@@ -443,6 +443,16 @@ under every Gaussian measure. The continuity of saddle points (`tendsto_and_tend
 separate from Tau Ceti's Γ-convergence: there the minimizers must stay in a compact set, and here
 quasiconvexity gives this.
 
+**Fourteenth search (round 55).** Five octo queries and a text search, on exponential tilts, polynomials
+under Gaussian measures, fourth moments of independent sums and restrictions of product measures. No
+exact duplicate. LML has three special cases of "a polynomial in the coordinates is in every `L^p` under
+a Gaussian measure"; one general lemma is planned. That exponential tilts preserve "`f` is a convex
+function of `g`" (`MeasureTheory.integral_tilted_mul_slope_le`) was not found elsewhere. It holds for every
+measure on the line and every strictly increasing `g`. The kernel `exp (x y)` is kept, although the
+argument works for kernels that are totally positive of order three, because no other kernel is used.
+
+**Fifteenth search (25 December 2026).** Five octo queries and a text search on the lemmas of rounds 55 to 57 (quasiconvexity from monotone pieces, derivatives in a parameter, sums over graphs, pairings, universality of networks). No duplicate in Mathlib was found; Tau Ceti is not indexed by octo and was searched only by the agents. Three points inside LML to settle are listed as JJ1, JJ2 and JJ4 in the audit list: the joint measurability of a derivative is stated for real values only, two special lemmas on measurable derivatives may be cases of the general one, and the networks in `Approximation/Basic.lean` may be possible on any real inner product space.
+
 ## Risks
 
 | Risk | Stage | What to do |

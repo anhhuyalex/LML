@@ -107,10 +107,10 @@ private theorem exists_pos_forall_parisiRecursion_add_le (hf : Differentiable �
   have hu : 0 < T / N := div_pos hT0 hN0
   have hsq := Real.sq_sqrt hu.le
   have hsum : ∑ _ ∈ Finset.range N, √(T / N) ^ 2 = T := by
-    rw [hsq, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_div_cancel₀ _ hN0.ne']
+    simp only [hsq, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_div_cancel₀ _ hN0.ne']
   have hsumI (m n : ℕ) (hmn : m ≤ n) : ∑ _ ∈ Finset.Ico m n, √(T / N) ^ 2 =
       n * (T / N) - m * (T / N) := by
-    rw [hsq, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub hmn, sub_mul]
+    simp only [hsq, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub hmn, sub_mul]
   have hpos' {ξ : ℕ → ℝ} (hξ : ∀ p < N, ξ p ∈ Icc e 1) (p : ℕ) (hp : p < N) : ξ p ∈ Ioc 0 1 :=
     ⟨he.trans_le (hξ p hp).1, (hξ p hp).2⟩
   obtain ⟨i₀, i₁, i₂, i₃, i₄, h01, h12, h23, h34, h4, h0, g1, g2, g3, g4⟩ :=
@@ -128,7 +128,7 @@ private theorem exists_pos_forall_parisiRecursion_add_le (hf : Differentiable �
         (fun _ => √(T / N)) hp (fun q hq => (convex_Icc (0 : ℝ) 1)
           (Ioc_subset_Icc_self (hpos' hζ q hq)) (Ioc_subset_Icc_self (hpos' hζ' q hq)) ha.le hb.le
             hab) 0
-      rw [hsum, mul_zero, Real.cosh_zero, inv_one, mul_one] at h1
+      simp only [hsum, mul_zero, Real.cosh_zero, inv_one, mul_one] at h1
       rwa [hη, mul_comm]) h01 h12 h23 h34 h4N (fun p hp => mul_le_mul_of_nonneg_right (hdiff p
         ⟨h0.trans (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Finset.mem_Ico.1 hp).1) hu.le),
           (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Finset.mem_Ico.1 hp).2.le) hu.le).trans_lt

@@ -70,7 +70,8 @@ theorem IsStepPath.integral_quadratic (h : IsStepPath k ζ q) (a b d : ℝ) :
       a * (∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) + b * (∫ u in (0 : ℝ)..1, stepPath k ζ q u) +
         d := by
   rw [h.integral_comp_eq_sum fun x => a * x ^ 2 + b * x + d, h.integral_comp_eq_sum fun x => x ^ 2,
-    h.integral_comp_eq_sum fun x => x, Finset.mul_sum, Finset.mul_sum]
+    h.integral_comp_eq_sum fun x => x]
+  rw [Finset.mul_sum, Finset.mul_sum]
   conv_rhs => rw [← mul_one d, ← h.sum_weight_sub, Finset.mul_sum]
   rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun p _ => by ring
@@ -127,8 +128,8 @@ theorem IsStepPath.stepPath_add_const (h : IsStepPath k ζ q) (a : ℝ) {u : ℝ
     rcases eq_or_ne p 0 with rfl | hp
     · simp [h.weight_zero, hu, h.value_zero]
     · simp [hp]
-  rw [stepPath_def, stepPath_def, Finset.sum_congr rfl fun p _ => e p, Finset.sum_add_distrib,
-    Finset.sum_ite_eq_of_mem' _ _ _ (Finset.mem_range.2 h.one_le)]
+  rw [stepPath_def, stepPath_def, Finset.sum_congr rfl fun p _ => e p, Finset.sum_add_distrib]
+  rw [Finset.sum_ite_eq_of_mem' _ _ _ (Finset.mem_range.2 h.one_le)]
 
 /-- The image of a step path under a function `H` that is nondecreasing on the range of the path,
 with `0 ≤ H 0`, is a step path. -/

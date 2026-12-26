@@ -115,9 +115,7 @@ def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
 private lemma two_mul_ofReal_add_ofReal_mul_two_mul (a b : ℝ) (x : ℝ≥0∞) :
     2 * (ENNReal.ofReal a + ENNReal.ofReal b * (2 * x)) =
       ENNReal.ofReal (2 * a) + ENNReal.ofReal (4 * b) * x := by
-  have h4 : (4 : ℝ≥0∞) = 2 * 2 := by norm_num
-  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat,
-    ENNReal.ofReal_ofNat, h4]
+  simp only [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat]
   ring
 
 /-- The law of `(1 + S)⁻¹` is carried by `[0, 1]` when `S ≥ 0` almost surely. -/
@@ -195,13 +193,14 @@ theorem map_inv_sum_mul_weightLaw_Ici {ι : Type*} [Fintype ι] {γ : ℝ} (hγ 
 `λ = (weightLaw[β * N]^M).map (fun a => (∑ l, a l * u l)⁻¹)` satisfies
 `∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂λ ≤ ENNReal.ofReal (2 * (16 * e / α * β) ^ 4)`. -/
 theorem lintegral_enorm_pow_four_map_inv_sum_le
-    {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
+    {α β : ℝ} (hβ0 : 0 < β) (hβ : β ≤ α / 160)
     {N M : ℕ} (hN : 1 ≤ β * N) (hNM : N ≤ M)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l) :
     ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ)
         ∂((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun a => (∑ l, a l * u l)⁻¹) ≤
       ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
+  have hα : 0 < α := by linarith
   have hN0 : 0 < (N : ℝ) :=
     (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hMpos : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
@@ -248,10 +247,10 @@ private theorem exists_mean_eq_max_and_transportCost_le {n : ℕ} (hn : 0 < n) {
   · linarith [mul_le_of_le_one_left (sub_nonneg.2 (hw i).2) ht1]
   · rw [sum_add_distrib, mul_add, hmean, ht]; ring
   · rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2), ← ht, ← hmean,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hn0, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_sum_of_nonneg fun i _ => mul_nonneg ht0 (sub_nonneg.2 (hw i).2)]
+      ENNReal.ofReal_mul (by positivity)]
     refine (iInf_le _ (Equiv.refl _)).trans ?_
-    rw [Fintype.card_fin]
+    rw [Fintype.card_fin, ENNReal.ofReal_inv_of_pos hn0, ENNReal.ofReal_natCast,
+      ENNReal.ofReal_sum_of_nonneg fun i _ => mul_nonneg ht0 (sub_nonneg.2 (hw i).2)]
     gcongr with i
     have h0 : 0 ≤ t * (1 - w i) := mul_nonneg ht0 (sub_nonneg.2 (hw i).2)
     have h1 : t * (1 - w i) ≤ 1 := by nlinarith [(hw i).1, (hw i).2]
@@ -414,7 +413,7 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
     gcongr
   obtain ⟨N_s, M_s, u_s, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio, hu_box, hu_mean, hu_Δ, hu_m⟩ :=
     exists_empirical_approx_rowRatio_seq hα hκ hβ0 hμ_supp hμ_mean
-  have hθ_mom := fun k => lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ
+  have hθ_mom := fun k => lintegral_enorm_pow_four_map_inv_sum_le hβ0 hβ
     (hNs_β k) (hNsM k) (fun l => (hu_box k l).1) (fun l => (hu_box k l).2) (hu_mean k)
   let θ : ℕ → Measure ℝ := fun k =>
     (Measure.pi fun _ : Fin (M_s k) => weightLaw[β * N_s k]).map
@@ -450,17 +449,18 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
 (7.82) for a probability measure `μ` on `[0, 1]`, then `∫ x² dν < ∞`: compare `ν` with the law of
 `(∑ₗ a(ℓ))⁻¹`, the case `u = 1`, whose fourth moment is finite. -/
 theorem lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
-    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα₀ : 0 < α₀) (hα₀4 : α₀ ≤ 4) (hκ : 1 ≤ κ) (hβ0 : 0 < β)
+    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα₀4 : α₀ ≤ 4) (hκ : 1 ≤ κ) (hβ0 : 0 < β)
     (hβ : β ≤ α₀ / 160) {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Icc (0 : ℝ) 1) = 1) (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
     ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ := by
+  have hα₀ : 0 < α₀ := by linarith
   obtain ⟨N, hN⟩ := exists_nat_ge (1 / β)
   have hN1 : 1 ≤ β * N := (div_le_iff₀' hβ0).1 hN
   have hN0 : (0 : ℝ) < N := (by positivity : 0 < 1 / β).trans_le hN
   have : Nonempty (Fin N) := ⟨⟨0, Nat.cast_pos.1 hN0⟩⟩
   have hmean : α₀ / 4 ≤ (N : ℝ)⁻¹ * ∑ l : Fin N, (1 : Fin N → ℝ) l := by
     simp [hN0.ne']; linarith
-  have hlaw4 := lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ hN1 le_rfl
+  have hlaw4 := lintegral_enorm_pow_four_map_inv_sum_le hβ0 hβ hN1 le_rfl
     (u := 1) zero_le_one le_rfl hmean
   have hνlaw := hA hN1 le_rfl (by nlinarith) (u := (1 : Fin N → ℝ)) zero_le_one le_rfl hmean
   set law : Measure ℝ := (Measure.pi fun _ : Fin N => weightLaw[β * N]).map
@@ -508,9 +508,8 @@ theorem IsRowRatioLimitLaw.eq {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' :
   have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hκ hβ0 hμs hμm
     (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁') (le_max_left L₂ L₂'))
     (hν'.mono hβ0.le (le_max_right K₁ K₁') (le_max_right L₁ L₁') (le_max_right L₂ L₂'))
-  rw [hΔμ, sub_self, zero_pow two_ne_zero, mul_zero, mul_zero, ENNReal.ofReal_zero, add_zero,
-    nonpos_iff_eq_zero] at hΔ
-  exact eq_of_transportCost_edist_sq_eq_zero hΔ
+  exact eq_of_transportCost_edist_sq_eq_zero (by simpa only [hΔμ, sub_self, zero_pow two_ne_zero,
+    mul_zero, ENNReal.ofReal_zero, add_zero, nonpos_iff_eq_zero] using hΔ)
 
 end RowRatioLimitLaw
 
@@ -654,11 +653,11 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
     (w' := fun k => w' (e'.symm k).1)
     (by positivity)
     (fun _ => hw0 _) (fun _ => hw0' _)
+  have hconst : (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
+      1 / (2 * β) + 1 / β ^ 2 := by field_simp
   rw [empiricalFiniteMeasure_comp_fst_comp_symm e w,
-    empiricalFiniteMeasure_comp_fst_comp_symm e' w', hcard,
-    show (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
-      1 / (2 * β) + 1 / β ^ 2 by field_simp,
-    ← zero_add (ENNReal.ofReal _ * _), ← ENNReal.ofReal_zero] at h2
+    empiricalFiniteMeasure_comp_fst_comp_symm e' w', hcard, hconst] at h2
+  replace h2 := h2.trans_eq ((zero_add _).symm.trans (by rw [← ENNReal.ofReal_zero]))
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
     (mul_le_mul_right h1 2) (mul_le_mul_right h2 4)) (mul_le_mul_right h3 4)).trans_eq ?_)
   have hpos : ∀ {n : ℕ} (v : Fin n → ℝ), 0 ≤ (9 / (4 * β ^ 2 * n) + 4 / (β ^ 4 * (n : ℝ) ^ 2)) *

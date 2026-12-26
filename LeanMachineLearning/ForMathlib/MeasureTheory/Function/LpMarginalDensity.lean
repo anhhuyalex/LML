@@ -27,7 +27,6 @@ transport costs of Talagrand's Section 6.6 are measured.
 * `MeasureTheory.integral_mul_marginalDensity`: the integral of a test function against it.
 * `MeasureTheory.marginalDensity_eq_of_forall_integral_eq`: it is determined by these integrals.
 * `MeasureTheory.norm_marginalDensity_sub_eq`: the `L¹` distance of two marginal densities.
-* `MeasureTheory.norm_marginalDensity_sub_le`: marginalizing is a contraction of `L¹`.
 * `MeasureTheory.measurable_marginalDensity`: measurability in a parameter.
 -/
 
@@ -157,16 +156,6 @@ theorem norm_marginalDensity_sub_eq {f f' : (L → α) → ℝ}
   refine integral_congr_ae ?_
   filter_upwards [coeFn_marginalDensity hf ℓ, coeFn_marginalDensity hf' ℓ] with y h1 h2
   rw [h1, h2]
-
-/-- **The marginal density is `1`-Lipschitz in `L¹`.** -/
-theorem norm_marginalDensity_sub_le {f f' : (L → α) → ℝ}
-    (hf : Integrable f (Measure.pi fun _ : L => η))
-    (hf' : Integrable f' (Measure.pi fun _ : L => η))
-    (ℓ : L) :
-    ‖marginalDensity η f ℓ - marginalDensity η f' ℓ‖ ≤
-      ∫ ε, |f ε - f' ε| ∂Measure.pi fun _ : L => η :=
-  (norm_marginalDensity_sub_eq hf hf' ℓ).trans_le
-    (integral_abs_integral_update_sub_le (fun _ : L => η) ℓ hf hf')
 
 section Param
 

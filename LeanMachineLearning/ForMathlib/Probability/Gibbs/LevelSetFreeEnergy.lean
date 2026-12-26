@@ -78,7 +78,6 @@ theorem integral_log_sum_exp_add_comp_le_of_forall_level [DecidableEq κ]
     (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
     ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s + b (f s))) ∂P ≤
       B + Real.log (Fintype.card κ) / θ + v * θ := by
-  classical
   have hP := hg.isProbabilityMeasure
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary S))
   have hne (k : Set.range f) : Nonempty {s // f s = k} := by
@@ -197,9 +196,9 @@ theorem integral_tilted_real_setOf_le_le_exp [MeasurableSpace S] [MeasurableSing
       simp only [Real.exp_le_exp] at h2
       have h3 : ∫ s, Real.exp (b s) ∂Measure.count.tilted (fun s => g s ω + d s) =
           Real.exp (F ω - G ω) := by
-        rw [integral_exp_tilted, integral_count, integral_count, Real.exp_sub,
-          Real.exp_log (by positivity), Real.exp_log (by positivity)]
-        simp only [Pi.add_apply, add_assoc]
+        rw [Real.exp_sub, Real.exp_log (by positivity), Real.exp_log (by positivity),
+          integral_exp_tilted]
+        simp only [integral_count, Pi.add_apply, add_assoc]
       rw [h3] at h2
       rw [Real.exp_sub _ x, le_div_iff₀' (Real.exp_pos _)]
       exact h2

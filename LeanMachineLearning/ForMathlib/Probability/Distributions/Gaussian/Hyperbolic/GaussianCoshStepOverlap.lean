@@ -173,8 +173,8 @@ theorem integral_coshStep_nonpos (hf : Measurable f) (hfe : f.Even) (hC : ∀ y,
   have e2 (x : ℝ) : gaussianPDFReal 0 v x • (Real.cosh (h / w ^ 2 * x) * coshStep f s x) =
       (√(2 * Real.pi * v))⁻¹ * Real.exp (-(s ^ 2 / 2)) *
         (b x * ∫ z, f (x + s * z) * Real.cosh (x + s * z) ∂gaussianReal 0 1) := by
-    rw [hT, smul_eq_mul, gaussianPDFReal, hv, sub_zero, hbdef,
-      show -x ^ 2 / (2 * w ^ 2) = -(1 / w ^ 2 * x ^ 2 / 2) by field_simp]
+    have he : -x ^ 2 / (2 * w ^ 2) = -(1 / w ^ 2 * x ^ 2 / 2) := by field_simp
+    simp only [hT, smul_eq_mul, gaussianPDFReal, hv, sub_zero, hbdef, he]
     ring
   simp only [e2]
   rw [integral_const_mul]
@@ -413,9 +413,9 @@ theorem sq_mul_integral_coshStep_one_sub_tanh_sq_sq_le (h w : ℝ) (hs : 0 ≤ s
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, Real.exp_zero,
     one_mul] at hanti
   have h2 := mul_le_mul_of_nonneg_left hanti (Real.exp_pos (-(s ^ 2 / 2))).le
-  rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at h2
-  change w ^ 2 * F s ≤ _
-  linarith
+  rw [← mul_assoc, Real.exp_neg, inv_mul_cancel₀ (Real.exp_pos _).ne', one_mul] at h2
+  calc _ = w ^ 2 * F s := rfl
+    _ ≤ _ := by rw [Real.exp_neg]; linarith
 
 /-- **The mean of `tanh²` after a step** from a Gaussian point with mean `h` and variance `w²`. The
 bound is linear in the law of `h`, and the coefficients are nonnegative with the sum `s²`. -/

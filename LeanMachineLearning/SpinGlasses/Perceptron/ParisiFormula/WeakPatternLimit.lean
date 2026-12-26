@@ -85,7 +85,8 @@ private theorem tendsto_of_tendsto_rescaled_deriv {ι : Type*} {l : Filter ι} {
   have h2 : Tendsto (fun i => (D i - (c + ε i * X i)) / ε i) l (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (by simpa using hε.abs.const_mul C)
     filter_upwards [hX, hε0] with i h h0
-    rw [Real.norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.2 h0), mul_assoc, abs_mul_abs_self, ← sq]
+    rw [Real.norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.2 h0)]
+    rw [mul_assoc, abs_mul_abs_self, ← sq]
     exact h
   refine (sub_zero ℓ ▸ h1.sub h2).congr' ?_
   filter_upwards [hε0, hr.eventually_ne hα] with i h0 h0'
@@ -320,7 +321,8 @@ theorem tendsto_integral_overlap_weak_patterns_of_forall_eq
   have h1 := tendsto_integral_overlap_weak_patterns (ν := ν) (s := s) hf hfu hu hB
     (fun θ => by rcases hs1 θ with h | h <;> simp [h]) hKc hK hα hM hp₀ hmin fun y _ p hp hpP => by
       rw [hsq y fun θ => ∫ r in (0 : ℝ)..1, K θ (p r),
-        hsq y fun θ => ∫ r in (0 : ℝ)..1, K θ (p₀ r), h p hp hpP, h p₀ hp₀ hmin]
+        hsq y fun θ => ∫ r in (0 : ℝ)..1, K θ (p₀ r)]
+      rw [h p hp hpP, h p₀ hp₀ hmin]
       exact add_le_add_left (hmax p hp hpP) _
   simp only [hs fun θ => K θ _, hs fun θ => ∫ r in (0 : ℝ)..1, K θ (p₀ r), integral_const_mul,
     h p₀ hp₀ hmin] at h1

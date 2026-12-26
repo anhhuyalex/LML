@@ -101,7 +101,7 @@ theorem abs_integral_integral_integral_le {X Y Z : Type*} [MeasurableSpace X] [M
 
 /-- A nonnegative combination of iterated averages, each bounded by `X`, is bounded by the sum of
 the coefficients times `X`. Only the terms of the sum need to be integrable. -/
-theorem integral_integral_finset_sum_le_of_mem {Ω Z ι : Type*} [MeasurableSpace Ω]
+theorem integral_integral_finset_sum_le {Ω Z ι : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Z] (μ : Measure Ω) (κ : Ω → Measure Z) (s : Finset ι) (c : ι → ℝ)
     (G : ι → Z → ℝ) (X : ℝ) (hG : ∀ j ∈ s, ∀ g, Integrable (G j) (κ g))
     (hint : ∀ j ∈ s, Integrable (fun g => ∫ z, G j z ∂κ g) μ)
@@ -116,17 +116,6 @@ theorem integral_integral_finset_sum_le_of_mem {Ω Z ι : Type*} [MeasurableSpac
   refine Finset.sum_le_sum fun j hj => ?_
   rw [integral_const_mul]
   exact mul_le_mul_of_nonneg_left (hX j hj) (hc j hj)
-
-/-- A nonnegative combination of iterated averages, each bounded by `X`, is bounded by the sum of
-the coefficients times `X`. The inner integrals are over finite measures and the outer integrand of
-each term is integrable. -/
-theorem integral_integral_finset_sum_le {Ω Z ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Z]
-    (μ : Measure Ω) (κ : Ω → Measure Z) (s : Finset ι) (c : ι → ℝ) (G : ι → Z → ℝ) (X : ℝ)
-    (hG : ∀ j g, Integrable (G j) (κ g))
-    (hint : ∀ j, Integrable (fun g => ∫ z, G j z ∂κ g) μ)
-    (hc : ∀ j ∈ s, 0 ≤ c j) (hX : ∀ j ∈ s, ∫ g, ∫ z, G j z ∂κ g ∂μ ≤ X) :
-    ∫ g, ∫ z, ∑ j ∈ s, c j * G j z ∂κ g ∂μ ≤ (∑ j ∈ s, c j) * X :=
-  integral_integral_finset_sum_le_of_mem μ κ s c G X (fun j _ => hG j) (fun j _ => hint j) hc hX
 
 /-- Integrating a function of the first coordinate over a product with a probability measure. -/
 theorem integral_prod_fun_fst_of_isProbabilityMeasure {X Y E : Type*} [MeasurableSpace X]
@@ -181,7 +170,7 @@ theorem abs_integral_integral_le_of_forall_le {X Y : Type*} [MeasurableSpace X]
 
 /-- An integrand `F ≥ 0` (a.e.) dominated by `Upper`, whose partial integrals are bounded by an
 integrable `Bnd` with `∫ Bnd ≤ C`, has iterated integral at most `C`. -/
-theorem double_integral_le_of_ae_dominated {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+theorem double_integral_le_of_dominated {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure α) (ν : Measure β) {F Upper : α → β → ℝ} {Bnd : α → ℝ} {C : ℝ}
     (hF : ∀ᵐ x ∂μ, F x ≤ᵐ[ν] Upper x) (hF0 : ∀ᵐ x ∂μ, 0 ≤ᵐ[ν] F x)
     (hU : ∀ᵐ x ∂μ, Integrable (Upper x) ν) (hUB : ∀ᵐ x ∂μ, ∫ y, Upper x y ∂ν ≤ Bnd x)
@@ -192,17 +181,6 @@ theorem double_integral_le_of_ae_dominated {α β : Type*} [MeasurableSpace α] 
       (integral_mono_of_nonneg h2 h3 h1).trans h4
   exact (integral_mono_of_nonneg (hF0.mono fun x h => integral_nonneg_of_ae h) hB
     h_inner).trans hBC
-
-/-- A nonnegative integrand `F` dominated pointwise by `Upper`, whose partial integrals are
-bounded by an integrable `Bnd` with `∫ Bnd ≤ C`, has iterated integral at most `C`. -/
-theorem double_integral_le_of_dominated {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (μ : Measure α) (ν : Measure β) {F Upper : α → β → ℝ} {Bnd : α → ℝ} {C : ℝ}
-    (hF : ∀ x y, F x y ≤ Upper x y) (hF0 : ∀ x y, 0 ≤ F x y)
-    (hU : ∀ x, Integrable (Upper x) ν) (hUB : ∀ x, ∫ y, Upper x y ∂ν ≤ Bnd x)
-    (hB : Integrable Bnd μ) (hBC : ∫ x, Bnd x ∂μ ≤ C) :
-    ∫ x, ∫ y, F x y ∂ν ∂μ ≤ C :=
-  double_integral_le_of_ae_dominated μ ν (ae_of_all _ fun x => ae_of_all _ (hF x))
-    (ae_of_all _ fun x => ae_of_all _ (hF0 x)) (ae_of_all _ hU) (ae_of_all _ hUB) hB hBC
 
 /-- **Even moments of an iterated integral under a finite domination.** If `|F| ≤ c ∑ i, |X i|`
 and every power `(X i) ^ (2 k)` satisfies the hypotheses of `double_integral_le_of_dominated` with
@@ -227,8 +205,10 @@ theorem double_integral_pow_two_mul_le_of_abs_le_sum {α β ι : Type*} [Measura
     gcongr with i
     exact (heven.pow_abs _).trans_le (hX i x y)
   refine double_integral_le_of_dominated μ ν (Upper := fun x y => a * ∑ i, Upper i x y)
-    (Bnd := fun x => a * ∑ i, Bnd i x) (fun x y => ?_) (fun x y => heven.pow_nonneg _)
-    (fun x => (integrable_finsetSum _ fun i _ => hU i x).const_mul a) (fun x => ?_)
+    (Bnd := fun x => a * ∑ i, Bnd i x) (ae_of_all _ fun x => ae_of_all _ fun y => ?_)
+    (ae_of_all _ fun x => ae_of_all _ fun y => heven.pow_nonneg _)
+    (ae_of_all _ fun x => (integrable_finsetSum _ fun i _ => hU i x).const_mul a)
+    (ae_of_all _ fun x => ?_)
     ((integrable_finsetSum _ fun i _ => hB i).const_mul a) ?_
   · calc F x y ^ (2 * k) = |F x y| ^ (2 * k) := (heven.pow_abs _).symm
       _ ≤ (c * ∑ i, |X i x y|) ^ (2 * k) := pow_le_pow_left₀ (abs_nonneg _) (hF x y) _

@@ -370,14 +370,9 @@ theorem measurable_skVectorCavityFeature (N : ℕ) (β : ℝ) (k : (FinPairs N �
   have hξm : ∀ (i : Fin (N + 1)) u, Measurable fun a : Fin (N + 1) → α => ξ (a i) u :=
     fun i u => (hξ u).comp (measurable_pi_apply i)
   rcases k with (p | i) | u
-  · change Measurable fun a : Fin (N + 1) → α => (Real.sqrt (N + 1))⁻¹ * β *
-      ∑ u, ξ (a p.val.1.castSucc) u * ξ (a p.val.2.castSucc) u
-    exact measurable_const.mul (Finset.measurable_sum _ fun u _ => (hξm _ u).mul (hξm _ u))
-  · change Measurable fun a : Fin (N + 1) → α => (Real.sqrt (N + 1))⁻¹ * β *
-      ∑ u, ξ (a (Fin.last N)) u * ξ (a i.castSucc) u
-    exact measurable_const.mul (Finset.measurable_sum _ fun u _ => (hξm _ u).mul (hξm _ u))
-  · change Measurable fun a : Fin (N + 1) → α => ξ (a (Fin.last N)) u
-    exact hξm _ u
+  · exact measurable_const.mul (Finset.measurable_sum _ fun u _ => (hξm _ u).mul (hξm _ u))
+  · exact measurable_const.mul (Finset.measurable_sum _ fun u _ => (hξm _ u).mul (hξm _ u))
+  · exact hξm _ u
 
 theorem measurable_skVectorCavityCompensation (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) :
     Measurable (skVectorCavityCompensation ξ N β ρ q) := by
@@ -638,7 +633,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     (hq : ∀ u v, q u v = q v u)
     (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : D → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y)
     {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
@@ -666,6 +661,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
             F (fun c => σ (some (some c))) * ξ (σ (some none) (Fin.last N)) u *
               ξ (σ none (Fin.last N)) v *
               (skVectorCavityOverlap ξ N (σ (some none)) (σ none) u v - q u v))) t := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
     ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
   have hK := measurable_skVectorCavityKernel hξ N β

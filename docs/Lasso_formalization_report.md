@@ -186,7 +186,7 @@ own `h_tendsto_log_inv` pattern), and a `δ_E, δ_D`-controllable remainder (abs
 `δ_D := (sδ/(4(1+sλ)C_E))² / (2C_D)`, each worked out to contribute exactly `s²δ/4`). What remains
 is: (1) build `AbsolutelyContinuousOnInterval` for the energy numerator
 `F(σ) = (1/(1+σλ))·(⟨w σ, zε σ - z σ⟩ + Δᵋ(σ))` (coordinatewise, mirroring `pathDelta_ac`'s
-existing decomposition, using `hdual.absolutely_continuous` for `w`'s piece); (2) transcribe the
+existing decomposition, using `hdual.locally_lipschitz.absolutelyContinuous` for `w`'s piece); (2) transcribe the
 above algebra into `bound_of_deriv_bound` + `linarith`/`nlinarith` calls. Both `Bounds/Energy.lean`
 and `Bounds/Delta.lean` are 0-sorry (excluding the two pre-existing, unrelated gaps in §4); the
 *entire* Lasso directory builds successfully (`lake build`) with this one `sorry` remaining in

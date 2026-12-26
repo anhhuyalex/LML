@@ -60,8 +60,7 @@ theorem exp_pairLogCosh_eq_mul (lam x y : ℝ) :
       (Real.cosh lam + Real.tanh x * Real.tanh y * Real.sinh lam) := by
   have hx := (Real.cosh_pos x).ne'
   have hy := (Real.cosh_pos y).ne'
-  rw [exp_pairLogCosh, exp_pairLogCosh, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh,
-    Real.cosh_zero, Real.sinh_zero]
+  simp only [exp_pairLogCosh, Real.tanh_eq_sinh_div_cosh, Real.cosh_zero, Real.sinh_zero]
   field_simp
   ring
 
@@ -70,8 +69,8 @@ theorem pairLogCosh_zero (x y : ℝ) :
     pairLogCosh 0 x y = 2 * Real.log 2 + Real.log (Real.cosh x) + Real.log (Real.cosh y) := by
   have hx := (Real.cosh_pos x).ne'
   have hy := (Real.cosh_pos y).ne'
-  rw [pairLogCosh_def, Real.cosh_zero, Real.sinh_zero, mul_one, mul_zero, add_zero,
-    Real.log_mul (by norm_num) (mul_ne_zero hx hy), Real.log_mul hx hy,
+  simp only [pairLogCosh_def, Real.cosh_zero, Real.sinh_zero, mul_one, mul_zero, add_zero]
+  rw [Real.log_mul (by norm_num) (mul_ne_zero hx hy), Real.log_mul hx hy,
     show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
   push_cast
   ring
@@ -98,9 +97,8 @@ theorem abs_pairLogCosh_sub_le (lam x y x' y' : ℝ) :
     |pairLogCosh lam x y - pairLogCosh lam x' y'| ≤ |x - x'| + |y - y'| := by
   have key (x y x' y' : ℝ) :
       pairLogCosh lam x y ≤ |x - x'| + |y - y'| + pairLogCosh lam x' y' := by
-    rw [← Real.exp_le_exp, Real.exp_add, exp_pairLogCosh, exp_pairLogCosh, four_mul_eq, four_mul_eq,
-      mul_add, mul_add, mul_add]
-    simp only [← Real.exp_add]
+    rw [← Real.exp_le_exp, Real.exp_add]
+    simp only [exp_pairLogCosh, four_mul_eq, mul_add (Real.exp _), ← Real.exp_add]
     have hx := abs_le.1 (le_refl |x - x'|)
     have hy := abs_le.1 (le_refl |y - y'|)
     refine add_le_add (add_le_add (add_le_add ?_ ?_) ?_) ?_ <;>

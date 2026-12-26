@@ -52,7 +52,7 @@ theorem sk_global_variance_coefficient_bounds {β h q qhat A : ℝ} (hA : 1 ≤ 
     exact mul_le_mul (mul_le_mul hβ hqq (abs_nonneg _) hA0.le) hA2.2 hA2.1 (by positivity)
   have t2 : |2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * skSingleLimitVariance β q qhat| ≤
       2 * A * 3 * A ^ 2 := by
-    rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hB0, abs_of_nonneg (sq_nonneg β), abs_two]
+    simp only [abs_mul, abs_of_nonneg hB0, abs_of_nonneg (sq_nonneg β), abs_two]
     gcongr
   have hE0 : |(qhat - q ^ 2) + β ^ 2 * (qhat - q ^ 2) * skPairLimitVariance β q qhat +
       2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * skSingleLimitVariance β q qhat| ≤ 14 * A ^ 3 := by

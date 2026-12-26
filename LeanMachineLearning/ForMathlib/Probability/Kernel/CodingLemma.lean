@@ -108,18 +108,8 @@ theorem exists_coding_identDistrib [Nonempty Ω₂] [StandardBorelSpace Ω₂] [
         P (P.prod volume) := by
   obtain ⟨f, hf, h⟩ := exists_coding_function hX hY
   have hfst : HasLaw (fun p : Ω × I => X p.1) (P.map X) (P.prod volume) :=
-    ⟨hX.comp_fst, by
-      change Measure.map (X ∘ Prod.fst) _ = _
-      have h1 : (P.prod (volume : Measure I)).map Prod.fst = P := by simp
-      rw [← AEMeasurable.map_map_of_aemeasurable (f := Prod.fst) (by rwa [h1])
-        measurable_fst.aemeasurable, h1]⟩
-  refine ⟨f, hf, identDistrib_coding hf h hX hY hfst measurePreserving_snd.hasLaw ?_⟩
-  have h0 : IndepFun Prod.fst Prod.snd (P.prod (volume : Measure I)) := by
-    rw [indepFun_iff_map_prod_eq_prod_map_map measurable_fst.aemeasurable
-      measurable_snd.aemeasurable]
-    simp
-  have h1 : (P.prod (volume : Measure I)).map Prod.fst = P := by simp
-  exact h0.comp₀ measurable_fst.aemeasurable measurable_snd.aemeasurable (by rwa [h1])
-    measurable_id.aemeasurable
+    HasLaw.fun_comp ⟨hX, rfl⟩ measurePreserving_fst.hasLaw
+  exact ⟨f, hf, identDistrib_coding hf h hX hY hfst measurePreserving_snd.hasLaw
+    (indepFun_prod₀ hX aemeasurable_id)⟩
 
 end ProbabilityTheory

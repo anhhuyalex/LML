@@ -105,8 +105,10 @@ theorem six_mul_sq_mul_exp_le_pow (n : ℕ) :
       Real.exp_le_exp.2 (by nlinarith [(by exact_mod_cast hn : (1 : ℝ) ≤ n)])
     have e1 : Real.exp (6 * n + 12) = Real.exp (6 * n) * Real.exp 12 := Real.exp_add _ _
     have e2 : (24 * Real.exp 18) ^ n = 6 ^ n * 4 ^ n * Real.exp (6 * n) * Real.exp (12 * n) := by
-      rw [mul_pow, ← Real.exp_natCast_mul, show (24 : ℝ) = 6 * 4 by norm_num, mul_pow,
-        show ((n : ℝ) * 18) = 6 * n + 12 * n by ring, Real.exp_add]
+      have h18 : Real.exp 18 ^ n = Real.exp (6 * n) * Real.exp (12 * n) := by
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
+        ring_nf
+      rw [mul_pow, h18, show (24 : ℝ) = 6 * 4 by norm_num, mul_pow]
       ring
     rw [e1, e2]
     calc 6 * (n : ℝ) ^ 2 * (Real.exp (6 * n) * Real.exp 12)

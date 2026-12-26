@@ -210,8 +210,8 @@ theorem integral_integral_pi_overlap_tail_and_pow_le_of_exp_moment {Ω α R F : 
     (hEi : Integrable (fun ω => ∫ x, Real.exp (s x) ∂(ν ω)) P)
     {L n : ℝ} (hL : 0 ≤ L) (hn : 1 ≤ n)
     (hE : ∫ ω, ∫ x, Real.exp (s x) ∂(ν ω) ∂P ≤ Real.exp (L * n))
-    (a b : R) {m Q : ℝ} (hm : |m| ≤ Q) :
-    let D : (R → α) → ℝ := fun σ => |n⁻¹ * ⟪X (σ a), X (σ b)⟫ - m|
+    (a b : R) {m Q : ℝ} (hm : |m| ≤ Q) {D : (R → α) → ℝ}
+    (hD : D = fun σ => |n⁻¹ * ⟪X (σ a), X (σ b)⟫ - m|) :
     (∀ K : ℝ, c * (L + 5) + Q < K →
       Integrable (fun ω => ∫ σ, {τ | K ≤ D τ}.indicator (fun _ => (1 : ℝ)) σ
           ∂(Measure.pi fun _ : R => ν ω)) P ∧
@@ -223,9 +223,9 @@ theorem integral_integral_pi_overlap_tail_and_pow_le_of_exp_moment {Ω α R F : 
       Integrable (fun ω => ∫ σ, D σ ^ 8 ∂(Measure.pi fun _ : R => ν ω)) P ∧
         ∫ ω, ∫ σ, D σ ^ 8 ∂(Measure.pi fun _ : R => ν ω) ∂P ≤
           2 ^ 7 * (2 ^ 7 * c ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8) := by
-  intro D
+  subst hD
   have hn0 : 0 < n := one_pos.trans_le hn
-  have hDm : Measurable D :=
+  have hDm : Measurable fun σ : R → α => |n⁻¹ * ⟪X (σ a), X (σ b)⟫ - m| :=
     continuous_abs.measurable.comp
       ((((hX.comp (measurable_pi_apply a)).inner
         (hX.comp (measurable_pi_apply b))).const_mul _).sub_const _)

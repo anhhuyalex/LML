@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Gordon
 public import TauCeti.Probability.Distributions.Gaussian.Width
+public import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
 public import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
 
 /-!
@@ -142,15 +143,6 @@ private theorem integral_inf'_sup'_le [DecidableEq n] [Nonempty ι] [Nonempty κ
   rw [← Matrix.integral_comp_toEuclideanLin_stdGaussian A (hmeas _),
     ← Matrix.integral_comp_toEuclideanLin_stdGaussian B (hmeas _)] at hG
   simpa only [hAz, hBz] using hG
-
-/-- The operator norm of a Gaussian matrix is integrable. -/
-private theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
-    Integrable (fun x => ‖toMatrix x‖) (stdGaussian (EuclideanSpace ℝ (m × n))) := by
-  let L : EuclideanSpace ℝ (m × n) →ₗ[ℝ] Matrix m n ℝ :=
-    { toFun := toMatrix
-      map_add' := fun x y => by ext; simp
-      map_smul' := fun c x => by ext; simp }
-  exact ((LinearMap.toContinuousLinearMap L).integrable_comp IsGaussian.integrable_id).norm
 
 /-- A finite min-max of integrable functions is integrable. -/
 private theorem integrable_inf'_sup' {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -384,36 +376,11 @@ private theorem one_sub_mul_integral_norm_sub_le [DecidableEq n] [Nonempty m]
       (fun j => j.val) hNs (fun j => mem_sphere_zero_iff_norm.1 (hPs j.property))).trans
       (integral_inf'_sup'_le_integral_iInf_norm hK hKne hKs hN hNK hPs hNne hPne))
 
-/-- **Gordon's escape through a mesh.**  For an `m × n` matrix `G` with independent standard
-Gaussian entries and a nonempty compact set `K` of unit vectors,
-`𝔼 ‖h‖ - w(K) ≤ 𝔼 min_{u ∈ K} ‖G u‖`, where `h` is a standard Gaussian vector of `ℝᵐ` and `w(K)`
-is the Gaussian width. -/
-theorem integral_norm_sub_gaussianWidth_le_integral_iInf_norm [DecidableEq n] [Nonempty m]
-    {K : Set (EuclideanSpace ℝ n)} (hK : IsCompact K) (hKne : K.Nonempty)
-    (hKs : K ⊆ sphere 0 1) :
-    (∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m)) - K.gaussianWidth ≤
-      ∫ x, (⨅ u : K, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace ℝ n)‖)
-        ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
-  set a := ∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m)
-  set s := ∫ x, (⨅ u : K, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace ℝ n)‖)
-    ∂stdGaussian (EuclideanSpace ℝ (m × n))
-  set o := ∫ x, ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
-  have ha : 0 ≤ a := integral_nonneg fun _ => norm_nonneg _
-  have ho : 0 ≤ o := integral_nonneg fun _ => norm_nonneg _
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  have hη : 0 < ε / (a + o + 1) := by positivity
-  have h := one_sub_mul_integral_norm_sub_le (m := m) hK hKne hKs (η := ⟨_, hη.le⟩) hη
-  have hsmall : ε / (a + o + 1) * (a + o) ≤ ε := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    nlinarith
-  change (1 - ε / (a + o + 1)) * a - K.gaussianWidth ≤ s + ε / (a + o + 1) * o at h
-  linarith
-
 /-- **The expected smallest singular value of a Gaussian matrix**, sharper form:
 `𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`, where `h` and `g` are standard Gaussian vectors of `ℝᵐ` and
 `ℝⁿ`.  This is Gordon's escape through a mesh with `K` the whole unit sphere. -/
 theorem integral_norm_sub_integral_norm_le_integral_minimalStretch [DecidableEq n]
-    [Nonempty m] [Nonempty n] :
+    [Nonempty n] :
     (∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m)) -
         ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ n) ≤
       ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
@@ -421,8 +388,7 @@ theorem integral_norm_sub_integral_norm_le_integral_minimalStretch [DecidableEq 
   set S : Set (EuclideanSpace ℝ n) := sphere 0 1
   have hSne : S.Nonempty := ⟨EuclideanSpace.single (Classical.arbitrary n) 1, by simp [S]⟩
   have : Nonempty S := hSne.to_subtype
-  have h := integral_norm_sub_gaussianWidth_le_integral_iInf_norm (m := m) (isCompact_sphere _ _)
-    hSne le_rfl
+  have h := integral_norm_sub_gaussianWidth_le_integral_iInf (m := m) hSne le_rfl
   have hmin (x : EuclideanSpace ℝ (m × n)) :
       (⨅ u : S, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace ℝ n)‖) =
         (toMatrix x).toEuclideanLin.minimalStretch := by
@@ -446,7 +412,6 @@ theorem sqrt_card_sub_sqrt_card_le_integral_minimalStretch [DecidableEq n] [None
       ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
         ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
   classical
-  have : Nonempty m := Fintype.card_pos_iff.1 (Fintype.card_pos.trans_le hnm)
   have h := sqrt_finrank_sub_sqrt_finrank_le_integral_norm_stdGaussian_sub
     (E := EuclideanSpace ℝ m) (F := EuclideanSpace ℝ n)
     (by rw [finrank_euclideanSpace]; exact Fintype.card_pos)

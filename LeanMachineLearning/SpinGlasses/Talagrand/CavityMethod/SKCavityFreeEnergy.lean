@@ -223,11 +223,7 @@ theorem integral_log_partition_sk_pair_perturb (N : ℕ) (a b h : ℝ) :
     integrable_log_partition_sk_pair N a b h
   have hP : Integrable P (μ.prod μ) := by
     refine (hC.sub (hF.comp_fst μ)).congr (ae_of_all _ fun q => ?_)
-    apply sub_eq_iff_eq_add.mpr
-    change _ = P q + F q.1
-    calc
-      _ = F q.1 + P q := log_partition_sk_pair_perturb N a b h q.1 q.2
-      _ = _ := add_comm _ _
+    exact sub_eq_iff_eq_add'.mpr (log_partition_sk_pair_perturb N a b h q.1 q.2)
   calc
     _ = ∫ q, F q.1 + P q ∂(μ.prod μ) := integral_congr_ae (ae_of_all _ fun q => by
       dsimp only [F, P]

@@ -86,9 +86,7 @@ theorem integral_ite_eq_count_tilted [DecidableEq α] [MeasurableSpace α]
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted y) =
       K * (1 - ∑ a, (Real.exp (y a) / ∑ b, Real.exp (y b)) ^ 2) := by
   rw [integral_pi_fin_two_count_tilted y fun a a' => if a = a' then 0 else K]
-  have h1 : ∑ a, Real.exp (y a) / ∑ b, Real.exp (y b) = 1 := by
-    rw [← Finset.sum_div, div_self (Finset.sum_pos (fun _ _ => Real.exp_pos _)
-      Finset.univ_nonempty).ne']
+  have h1 := sum_exp_div_sum_exp y
   set w := fun a => Real.exp (y a) / ∑ b, Real.exp (y b)
   have h2 (a : α) : ∑ a', w a * (w a' * if a = a' then 0 else K) = K * (w a - w a ^ 2) := by
     have h3 (a' : α) : w a * (w a' * if a = a' then 0 else K) =
@@ -98,8 +96,8 @@ theorem integral_ite_eq_count_tilted [DecidableEq α] [MeasurableSpace α]
       ite_true]
     rw [show ∑ i, w i = 1 from h1]
     ring
-  change ∑ a, ∑ a', w a * w a' * (if a = a' then 0 else K) = _
-  simp only [mul_assoc, h2]
+  have hw (a : α) : Real.exp (y a) / ∑ b, Real.exp (y b) = w a := rfl
+  simp only [hw, mul_assoc, h2]
   rw [← Finset.mul_sum, Finset.sum_sub_distrib, show ∑ i, w i = 1 from h1]
 
 /-- If the centered Gaussian field `X` on `n` points has variances at most `d`, then the mean sum of
@@ -116,18 +114,18 @@ theorem integral_sum_sq_exp_div_sum_exp_le {X : α → Ω → ℝ}
   have he (a b : α) (ω : Ω) : Real.exp (2 * (r * X a ω - r * X b ω)) =
       Real.exp (2 * r * (X a ω - X b ω)) := by ring_nf
   have hi (a b : α) : Integrable (fun ω => Real.exp (2 * (r * X a ω - r * X b ω))) P := by
-    simpa only [he] using integrable_exp_mul_of_hasGaussianLaw (hG a b) (2 * r)
+    simpa only [he] using (hG a b).integrable_exp_mul_gaussianReal (2 * r)
   have hab (a b : α) : ∫ ω, Real.exp (2 * (r * X a ω - r * X b ω)) ∂P ≤ Real.exp (8 * d) := by
     simp only [he]
     rw [integral_exp_mul_of_hasGaussianLaw (hG a b), integral_sub ((hm a).integrable one_le_two)
       ((hm b).integrable one_le_two), hX0, hX0]
     have h1 : Var[fun ω => X a ω - X b ω; P] ≤ 4 * d := by
       refine (variance_le_expectation_sq ((hm a).sub (hm b)).aestronglyMeasurable).trans ?_
-      have h2 : ∫ ω, (X a ω - X b ω) ^ 2 ∂P ≤ ∫ ω, (2 * X a ω ^ 2 + 2 * X b ω ^ 2) ∂P := by
-        refine integral_mono ((hm a).sub (hm b)).integrable_sq
-          (((hm a).integrable_sq.const_mul 2).add ((hm b).integrable_sq.const_mul 2)) fun ω => ?_
-        change (X a ω - X b ω) ^ 2 ≤ 2 * X a ω ^ 2 + 2 * X b ω ^ 2
+      have hpt (ω : Ω) : (X a ω - X b ω) ^ 2 ≤ 2 * X a ω ^ 2 + 2 * X b ω ^ 2 := by
         linarith [sq_nonneg (X a ω + X b ω)]
+      have h2 : ∫ ω, (X a ω - X b ω) ^ 2 ∂P ≤ ∫ ω, (2 * X a ω ^ 2 + 2 * X b ω ^ 2) ∂P :=
+        integral_mono ((hm a).sub (hm b)).integrable_sq
+          (((hm a).integrable_sq.const_mul 2).add ((hm b).integrable_sq.const_mul 2)) hpt
       rw [integral_add ((hm a).integrable_sq.const_mul 2) ((hm b).integrable_sq.const_mul 2),
         integral_const_mul, integral_const_mul] at h2
       exact h2.trans (by linarith [hd a, hd b])
@@ -194,11 +192,11 @@ theorem log_card_add_le_integral_log_sum_exp {X : α → Ω → ℝ}
           Real.cos s * X a x.2.1 + Real.sin s * 0 + 0) = -(b - c) * (1 - S x.2.1 (Real.cos s)) := by
       simp only [mul_zero, add_zero]
       exact integral_ite_eq_count_tilted _ _
+    have h0 := integral_const_sub_of_isProbabilityMeasure P 1 _ (hS (Real.cos s))
     simp only [hrep]
     rw [integral_const_mul, integral_fun_snd (ν := P.prod (Measure.dirac ()))
-      fun z : Ω × Unit => 1 - S z.1 (Real.cos s), integral_fun_fst fun ω => 1 - S ω (Real.cos s),
-      probReal_univ, one_smul, one_smul,
-      integral_sub (integrable_const _) (hS _), integral_const, probReal_univ, one_smul]
+      fun z : Ω × Unit => 1 - S z.1 (Real.cos s), integral_fun_fst fun ω => 1 - S ω (Real.cos s)]
+    simp only [probReal_univ, one_smul, h0]
     have h1 := integral_sum_sq_exp_div_sum_exp_le hX hX0 hd (Real.cos_sq_le_one s)
     exact mul_le_mul_of_nonpos_left (sub_le_sub_left h1 1) (by linarith)
 
@@ -282,7 +280,7 @@ theorem measureReal_le_sum_exp_two_mul_le {X : α → Ω → ℝ}
       Real.exp (-d) := by
   have := hX.isProbabilityMeasure
   have hn : 0 < (Fintype.card α : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  have hi (a : α) := integrable_exp_mul_of_hasGaussianLaw (hX.eval a) 2
+  have hi (a : α) := (hX.eval a).integrable_exp_mul_gaussianReal 2
   have h1 : ∫ ω, ∑ a, Real.exp (2 * X a ω) ∂P ≤ Fintype.card α * Real.exp (2 * d) := by
     rw [integral_finsetSum _ fun a _ => hi a]
     refine (Finset.sum_le_card_nsmul _ _ (Real.exp (2 * d)) fun a _ => ?_).trans_eq (by simp)

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The perceptron smart path: the named objects
@@ -305,15 +306,6 @@ theorem measurable_smartPathFieldEnergy_slice {V : (Fin M → ℝ) → ℝ} (hV 
     (ω : SmartPathDisorder N M) :
     Measurable (smartPathFieldEnergy V s ω) := by fun_prop
 
-/-- The energy derivative `E'_a + E'_ξ + E'_Y` is jointly measurable in the disorder and the
-configuration. -/
-theorem measurable_smartPathEnergyDeriv (u : ℝ → ℝ) (s : ℝ) :
-    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      smartPathEnergyDerivA u s p.1 p.2 + smartPathEnergyDerivXi u s p.1 p.2 +
-        smartPathEnergyDerivY s p.1 p.2 :=
-  ((measurable_smartPathEnergyDerivA u s).add (measurable_smartPathEnergyDerivXi u s)).add
-    (measurable_smartPathEnergyDerivY s)
-
 @[fun_prop]
 theorem measurable_smartPathEnergyDerivA_slice (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
     Measurable (smartPathEnergyDerivA u s ω) :=
@@ -330,14 +322,6 @@ theorem measurable_smartPathEnergyDerivY_slice (s : ℝ) (ω : SmartPathDisorder
     Measurable (smartPathEnergyDerivY s ω) :=
   Measurable.of_uncurry_left (f := smartPathEnergyDerivY s) (measurable_smartPathEnergyDerivY s)
 
-/-- The energy derivative for a fixed disorder is measurable in the configuration. -/
-theorem measurable_smartPathEnergyDeriv_slice (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
-    Measurable fun x : SmartPathState N M => smartPathEnergyDerivA u s ω x +
-      smartPathEnergyDerivXi u s ω x + smartPathEnergyDerivY s ω x :=
-  ((measurable_smartPathEnergyDerivA_slice u s ω).add
-    (measurable_smartPathEnergyDerivXi_slice u s ω)).add
-    (measurable_smartPathEnergyDerivY_slice s ω)
-
 /-- The energy derivative `E'_a + E'_ξ + E'_Y` of a field energy with measurable partials, for a
 fixed disorder, is measurable in the configuration. -/
 theorem measurable_smartPathFieldEnergyDeriv_slice {V' : Fin M → (Fin M → ℝ) → ℝ}
@@ -349,14 +333,6 @@ theorem measurable_smartPathFieldEnergyDeriv_slice {V' : Fin M → (Fin M → �
     (Measurable.of_uncurry_left (f := smartPathFieldEnergyDerivXi V' s)
       (measurable_smartPathFieldEnergyDerivXi hV' s))).add
     (measurable_smartPathEnergyDerivY_slice s ω)
-
-theorem measurable_smartPathFieldEnergyDeriv {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV' : ∀ k, Measurable (V' k)) (s : ℝ) :
-    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      smartPathFieldEnergyDerivA V' s p.1 p.2 + smartPathFieldEnergyDerivXi V' s p.1 p.2 +
-        smartPathEnergyDerivY s p.1 p.2 :=
-  ((measurable_smartPathFieldEnergyDerivA hV' s).add
-    (measurable_smartPathFieldEnergyDerivXi hV' s)).add (measurable_smartPathEnergyDerivY s)
 
 end Measurability
 
@@ -411,7 +387,7 @@ theorem prod_spin_gaussian_eq_smul :
 theorem prod_spin_gaussian_tilted_eq (E : SmartPathState N M → ℝ) :
     (ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E =
       (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E := by
-  rw [prod_spin_gaussian_eq_smul ρ, tilted_smul _ _ (by simpa using NeZero.ne ρ)
+  rw [prod_spin_gaussian_eq_smul ρ, Measure.tilted_smul_measure _ _ (by simpa using NeZero.ne ρ)
     (measure_ne_top _ _)]
 
 end SpinLaw
@@ -454,8 +430,6 @@ theorem continuous (h : SmartPathPotential u B D) : Continuous u := h.differenti
 theorem measurable (h : SmartPathPotential u B D) : Measurable u := h.continuous.measurable
 
 theorem le (h : SmartPathPotential u B D) (z : ℝ) : u z ≤ B := le_of_abs_le (h.abs_le z)
-
-theorem B_nonneg (h : SmartPathPotential u B D) : 0 ≤ B := (abs_nonneg _).trans (h.abs_le 0)
 
 theorem D_nonneg (h : SmartPathPotential u B D) : 0 ≤ D :=
   (abs_nonneg _).trans (h.abs_deriv_le 0)
@@ -691,20 +665,6 @@ theorem smartPathFieldEnergyDerivA_eq_sum (V' : Fin M → (Fin M → ℝ) → �
         (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField s ω x)) := by
   funext x
   exact Finset.sum_congr rfl fun k _ => by ring
-
-/-- The `a`-part of the energy derivative as a sum over constraints of `ε u'(S_k)`. -/
-theorem smartPathEnergyDerivA_eq_sum (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
-    smartPathEnergyDerivA u s ω = fun x => ∑ k : Fin M,
-      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt s)) *
-        (((x.1.2 : ℤ) : ℝ) * deriv u (smartPathField s ω x k)) :=
-  smartPathFieldEnergyDerivA_eq_sum (fun k S => deriv u (S k)) s ω
-
-/-- The `ξ`-part of the energy derivative as a sum over constraints of `ξ_k u'(S_k)`. -/
-theorem smartPathEnergyDerivXi_eq_sum (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
-    smartPathEnergyDerivXi u s ω = fun x => ∑ k : Fin M,
-      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (-(1 / Real.sqrt (1 - s)))) *
-        (x.2 k * deriv u (smartPathField s ω x k)) :=
-  smartPathFieldEnergyDerivXi_eq_sum (fun k S => deriv u (S k)) s ω
 
 /-- The `y`-part of the energy derivative is a multiple of the last spin. -/
 theorem smartPathEnergyDerivY_eq_mul (s : ℝ) (ω : SmartPathDisorder N M) :

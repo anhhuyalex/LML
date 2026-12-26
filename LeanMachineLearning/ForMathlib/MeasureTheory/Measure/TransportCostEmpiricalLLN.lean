@@ -95,7 +95,7 @@ theorem integral_sq_measureReal_empiricalMeasure_sub_le [Nonempty κ] (μ : Meas
       n⁻¹ * ε k x := fun x => by
     rw [measureReal_def, empiricalFiniteMeasure_apply_toReal x hs, ← Finset.mul_sum, hε]
     simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    rw [mul_sub, ← hn, ← mul_assoc, inv_mul_cancel₀ hn0.ne', one_mul]
+    simp only [mul_sub, ← hn, ← mul_assoc, inv_mul_cancel₀ hn0.ne', one_mul]
   simp_rw [hrw]
   refine key.trans (le_of_eq ?_)
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hn]

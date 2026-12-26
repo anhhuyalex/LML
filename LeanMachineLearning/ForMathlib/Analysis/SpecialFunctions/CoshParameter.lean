@@ -121,8 +121,7 @@ theorem exp_neg_mul_cosh_div_cosh_le {c θ : ℝ} (hc : 0 ≤ c) (hθ : θ ^ 2 �
   -- reduce to `θ ≥ 1` and `0 ≤ x ≤ y`
   have e (z : ℝ) : exp (-(c * z ^ 2 / 2)) * (cosh (θ * z) / cosh z) =
       exp (log (cosh (|θ| * |z|)) - log (cosh |z|) - c * |z| ^ 2 / 2) := by
-    rw [exp_sub, exp_sub, exp_log (cosh_pos _), exp_log (cosh_pos _), ← abs_mul, cosh_abs,
-      cosh_abs, sq_abs, exp_neg]
+    simp only [exp_sub, exp_log (cosh_pos _), ← abs_mul, cosh_abs, sq_abs, exp_neg]
     ring
   rw [e, e, exp_le_exp]
   have hd (z : ℝ) : HasDerivAt (fun z => log (cosh (|θ| * z)) - log (cosh z) - c * z ^ 2 / 2)
@@ -170,7 +169,7 @@ theorem inv_cosh_le (x : ℝ) : (cosh x)⁻¹ ≤ (1 + exp (-x ^ 2)) / 2 := by
     linarith
   have h3 : 1 - v ≤ (1 + v) * exp (-x ^ 2) := by
     have h := mul_le_mul_of_nonneg_right h2 (exp_pos (-v)).le
-    rw [mul_assoc, ← exp_add, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one] at h
+    simp only [mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one] at h
     rwa [show -x ^ 2 = -v + -v by rw [hv]; ring]
   rw [inv_le_iff_one_le_mul₀ (by linarith)]
   linarith
@@ -185,7 +184,7 @@ theorem cosh_mul_div_cosh_sq_le {θ : ℝ} (h1 : 1 ≤ θ ^ 2) (h2 : θ ^ 2 ≤ 
     (by ring)
   have e4 : √(4 : ℝ) = 2 := by rw [show (4 : ℝ) = 2 ^ 2 by norm_num]; exact sqrt_sq zero_le_two
   have eθ : cosh (√(θ ^ 2) * x) = cosh (θ * x) := by
-    rw [sqrt_sq_eq_abs, ← cosh_abs, abs_mul, abs_abs, ← abs_mul, cosh_abs]
+    rcases abs_choice θ with h | h <;> simp [sqrt_sq_eq_abs, h]
   simp only [smul_eq_mul, sqrt_one, one_mul, e4] at hconv
   rw [show (4 - θ ^ 2) / 3 * 1 + (θ ^ 2 - 1) / 3 * 4 = θ ^ 2 by ring, eθ, cosh_two_mul,
     sinh_sq] at hconv

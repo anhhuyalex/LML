@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 public import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Frobenius norm of a 2-positive map is attained on positive semidefinite matrices
@@ -42,22 +43,17 @@ variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [RCLike 𝕜]
 
 /-- The square of the Frobenius norm is the trace of `Aᴴ A`. -/
 private lemma norm_sq_eq_re_trace (A : Matrix m n 𝕜) : ‖A‖ ^ 2 = RCLike.re (Aᴴ * A).trace := by
-  have h : ‖A‖ ^ 2 = ∑ i, ∑ j, ‖A i j‖ ^ 2 := by
-    rw [frobenius_norm_def, ← Real.sqrt_eq_rpow]
-    simp only [Real.rpow_two]
-    exact Real.sq_sqrt (by positivity)
-  rw [h, Finset.sum_comm]
-  simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, map_sum, RCLike.star_def,
-    RCLike.conj_mul]
+  have h := congrArg RCLike.re (frobenius_norm_sq_eq_trace Aᴴ)
+  rw [conjTranspose_conjTranspose, frobenius_norm_conjTranspose] at h
+  rw [← h]
   norm_cast
 
 open scoped Classical in
 /-- `|M|` has the Frobenius norm of `M`. -/
 private lemma norm_abs_eq (M : Matrix m m 𝕜) : ‖CFC.abs M‖ = ‖M‖ := by
-  classical
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
   have h : (CFC.abs M)ᴴ = CFC.abs M := (nonneg_iff_posSemidef.1 (CFC.abs_nonneg M)).isHermitian
-  rw [norm_sq_eq_re_trace, norm_sq_eq_re_trace, h, CFC.abs_mul_abs, star_eq_conjTranspose]
+  simp only [norm_sq_eq_re_trace, h, CFC.abs_mul_abs, star_eq_conjTranspose]
 
 open scoped Classical in
 /-- **The block matrices `[|Mᴴ|, ±M; ±Mᴴ, |M|]` are positive semidefinite**: they are
@@ -65,28 +61,17 @@ open scoped Classical in
 private lemma posSemidef_fromBlocks_abs (M : Matrix m m 𝕜) :
     (fromBlocks (CFC.abs Mᴴ) M Mᴴ (CFC.abs M)).PosSemidef ∧
       (fromBlocks (CFC.abs Mᴴ) (-M) (-Mᴴ) (CFC.abs M)).PosSemidef := by
-  classical
   set W : Matrix (m ⊕ m) (m ⊕ m) 𝕜 := fromBlocks 0 M Mᴴ 0 with hW
   have hWh : Wᴴ = W := by
     simp [hW, fromBlocks_conjTranspose]
   have hWsa : IsSelfAdjoint W := hWh
   set D : Matrix (m ⊕ m) (m ⊕ m) 𝕜 := fromBlocks (CFC.abs Mᴴ) 0 0 (CFC.abs M) with hD
-  have hD0 : 0 ≤ D := by
-    set F : Matrix (m ⊕ m) (m ⊕ m) 𝕜 :=
-      fromBlocks (CFC.sqrt (CFC.abs Mᴴ)) 0 0 (CFC.sqrt (CFC.abs M)) with hF
-    have hsq (N : Matrix m m 𝕜) :
-        (CFC.sqrt (CFC.abs N))ᴴ * CFC.sqrt (CFC.abs N) = CFC.abs N := by
-      have h : (CFC.sqrt (CFC.abs N))ᴴ = CFC.sqrt (CFC.abs N) :=
-        (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg _)).isHermitian
-      rw [h, CFC.sqrt_mul_sqrt_self _ (CFC.abs_nonneg N)]
-    have hDF : D = Fᴴ * F := by
-      simp [hF, hD, fromBlocks_conjTranspose, fromBlocks_multiply, hsq]
-    rw [hDF]
-    exact nonneg_iff_posSemidef.2 (posSemidef_conjTranspose_mul_self F)
+  have hD0 : 0 ≤ D := nonneg_iff_posSemidef.2 (posSemidef_fromBlocks_zero₁₂_zero₂₁_iff.2
+    ⟨nonneg_iff_posSemidef.1 (CFC.abs_nonneg _), nonneg_iff_posSemidef.1 (CFC.abs_nonneg _)⟩)
   have habs : CFC.abs W = D := by
     refine CFC.sqrt_unique ?_ hD0
-    rw [star_eq_conjTranspose, hWh, hD, hW, fromBlocks_multiply, fromBlocks_multiply]
-    simp [CFC.abs_mul_abs, star_eq_conjTranspose]
+    simp [star_eq_conjTranspose, hD, hW, fromBlocks_conjTranspose, fromBlocks_multiply,
+      CFC.abs_mul_abs]
   have hadd (V : Matrix (m ⊕ m) (m ⊕ m) 𝕜) (hV : IsSelfAdjoint V) :
       (CFC.abs V + V).PosSemidef := by
     rw [CFC.abs_add_self V hV]
@@ -107,7 +92,6 @@ theorem norm_sq_apply_le_of_twoPositive
     (hT : ∀ A B C D, (fromBlocks A B C D).PosSemidef →
       (fromBlocks (T A) (T B) (T C) (T D)).PosSemidef) (M : Matrix m m 𝕜) :
     ‖T M‖ ^ 2 ≤ (‖T (CFC.abs Mᴴ)‖ ^ 2 + ‖T (CFC.abs M)‖ ^ 2) / 2 := by
-  classical
   have hP := hT _ _ _ _ (posSemidef_fromBlocks_abs M).1
   have hQ := hT _ _ _ _ (posSemidef_fromBlocks_abs M).2
   have hher := isHermitian_fromBlocks_iff.1 hP.isHermitian
@@ -119,9 +103,8 @@ theorem norm_sq_apply_le_of_twoPositive
     rw [norm_sq_eq_re_trace, hY]
   have hX : RCLike.re (T M * (T M)ᴴ).trace = ‖T M‖ ^ 2 := by
     rw [trace_mul_comm, norm_sq_eq_re_trace]
-  rw [fromBlocks_multiply, trace_fromBlocks, Matrix.mul_neg, Matrix.mul_neg, trace_add,
-    trace_add, trace_neg, trace_neg, map_add, map_add, map_add, map_neg, map_neg, hsq h1, hsq h4,
-    hX, ← norm_sq_eq_re_trace] at htr
+  simp only [fromBlocks_multiply, trace_fromBlocks, Matrix.mul_neg, trace_add, trace_neg, map_add,
+    map_neg, hsq h1, hsq h4, hX, ← norm_sq_eq_re_trace] at htr
   linarith
 
 open scoped Classical in
@@ -131,7 +114,6 @@ theorem exists_posSemidef_norm_one_forall_norm_apply_le [Nonempty m]
     (hT : ∀ A B C D, (fromBlocks A B C D).PosSemidef →
       (fromBlocks (T A) (T B) (T C) (T D)).PosSemidef) :
     ∃ P : Matrix m m 𝕜, P.PosSemidef ∧ ‖P‖ = 1 ∧ ∀ M, ‖T M‖ ≤ ‖T P‖ * ‖M‖ := by
-  classical
   have : ProperSpace (Matrix m m 𝕜) := FiniteDimensional.proper ℝ _
   set K := {P : Matrix m m 𝕜 | P.PosSemidef} ∩ Metric.sphere 0 1 with hK
   have hKc : IsCompact K :=
@@ -139,8 +121,7 @@ theorem exists_posSemidef_norm_one_forall_norm_apply_le [Nonempty m]
   -- every nonzero matrix gives a member of `K` after normalizing its absolute value
   have hnormalize (N : Matrix m m 𝕜) (hN : ‖N‖ ≠ 0) : ‖N‖⁻¹ • CFC.abs N ∈ K := by
     refine ⟨nonneg_iff_posSemidef.1 (smul_nonneg (by positivity) (CFC.abs_nonneg N)), ?_⟩
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, norm_abs_eq,
-      inv_mul_cancel₀ hN]
+    simp [norm_smul, norm_abs_eq, inv_mul_cancel₀ hN]
   have hne : K.Nonempty := by
     obtain ⟨i⟩ := ‹Nonempty m›
     have h1 : ‖(1 : Matrix m m 𝕜)‖ ≠ 0 := norm_ne_zero_iff.2 one_ne_zero
@@ -150,7 +131,7 @@ theorem exists_posSemidef_norm_one_forall_norm_apply_le [Nonempty m]
   refine ⟨P, hP.1, mem_sphere_zero_iff_norm.1 hP.2, fun M => ?_⟩
   have habs (N : Matrix m m 𝕜) : ‖T (CFC.abs N)‖ ≤ ‖T P‖ * ‖N‖ := by
     rcases eq_or_ne ‖N‖ 0 with h0 | h0
-    · rw [norm_eq_zero.1 h0, CFC.abs_zero, map_zero, norm_zero, norm_zero, mul_zero]
+    · simp [norm_eq_zero.1 h0]
     have h : ‖T (‖N‖⁻¹ • CFC.abs N)‖ ≤ ‖T P‖ := hmax (hnormalize N h0)
     rwa [map_smul, norm_smul, norm_inv, norm_norm, inv_mul_le_iff₀
       (lt_of_le_of_ne (norm_nonneg _) h0.symm), mul_comm] at h

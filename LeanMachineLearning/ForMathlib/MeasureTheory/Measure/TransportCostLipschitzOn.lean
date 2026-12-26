@@ -47,12 +47,9 @@ theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} 
   rw [ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm]
   obtain ⟨h₁, h₂⟩ := hπ
   subst h₁ h₂
-  have i₁ : Integrable (fun p : α × α => g p.1) π := hgμ.comp_measurable measurable_fst
-  have i₂ : Integrable (fun p : α × α => g p.2) π := hgν.comp_measurable measurable_snd
   have a₁ : ∀ᵐ p ∂π, p.1 ∈ s := ae_of_ae_map measurable_fst.aemeasurable hμ
   have a₂ : ∀ᵐ p ∂π, p.2 ∈ s := ae_of_ae_map measurable_snd.aemeasurable hν
-  rw [Measure.fst, Measure.snd, integral_map measurable_fst.aemeasurable hgμ.aestronglyMeasurable,
-    integral_map measurable_snd.aemeasurable hgν.aestronglyMeasurable, ← integral_sub i₁ i₂,
+  rw [integral_sub_integral_eq_of_coupling hgμ hgν ⟨rfl, rfl⟩,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
   filter_upwards [a₁, a₂] with p hp₁ hp₂

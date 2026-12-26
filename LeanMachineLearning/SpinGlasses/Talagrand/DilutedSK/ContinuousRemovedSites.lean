@@ -147,7 +147,8 @@ theorem marginalDensity_cavityDensity_pi_eq (hθm : ∀ t, Measurable (θ t))
   have hWm : Measurable fun z : ({j // j ∉ A} → α) × α => removedSiteWeight p θ A η r t ℓ z.1 z.2 :=
     measurable_removedSiteWeight η r t A ℓ hθm
   refine Lp.ext ?_
-  filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm hθ A η r t
+  filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm
+      (fun _ _ => le_of_abs_le (hθ _ _)) A η r t
       (Measure.pi fun k : {j // j ∉ A} => η.withDensity fun y => ENNReal.ofReal (X k y))) ℓ,
     coeFn_normalizedProductAverage (η := η) hWm (fun ρ y => lt_of_lt_of_le (exp_pos _)
       (hWb ρ y).1) (fun ρ y => (hWb ρ y).2) hX0 hX1] with y h1 h2
@@ -377,8 +378,8 @@ theorem coeFn_marginalDensity_cavityDensity_labelled [Nonempty α] (hθm : ∀ t
       ((Measure.pi m).prod η) :=
     Integrable.of_bound (hWm ℓ).aestronglyMeasurable _ (ae_of_all _ fun z =>
       (abs_of_pos ((exp_pos _).trans_le (hWb ℓ z.1 z.2).1)).trans_le (hWb ℓ z.1 z.2).2)
-  filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm hθ A η r t (Measure.pi m)) ℓ]
-    with y hy
+  filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm
+    (fun _ _ => le_of_abs_le (hθ _ _)) A η r t (Measure.pi m)) ℓ] with y hy
   rw [hy, ← integral_integral_swap hint]
   exact (integral_congr_ae (ae_of_all _ fun ε =>
     cavityDensity_pi_eq_prod p A η hθm r t lab hlab hdisj m (Function.update ε ℓ y))).trans
@@ -404,7 +405,7 @@ theorem removedSitesDensity_eq_labelled [Nonempty α] (hθm : ∀ t, Measurable 
       normalizedProductAverage η (labelledSiteWeight A r t lab θ ℓ) x := by
   have hx' : ∀ k, clipDensity η (x k) = x k := fun k => clipDensity_of_mem ⟨hx0 k, hx1 k⟩
   have hmp : ∀ k, IsProbabilityMeasure (η.withDensity fun y => ENNReal.ofReal (x k y)) :=
-    fun k => isProbabilityMeasure_withDensity_ofReal_lp (hx0 k) (hx1 k)
+    fun k => TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (hx0 k) (hx1 k)
   have hWb := labelledSiteWeight_bounds A r t lab hθ ℓ
   simp only [removedSitesDensity, hx']
   rw [← hr, ← ht]

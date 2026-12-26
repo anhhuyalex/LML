@@ -54,16 +54,6 @@ theorem integral_le_measureReal_lt_add {Ω : Type*} [MeasurableSpace Ω] {P : Me
     hgg.mono fun ω h => Iff.of_eq (congrArg (δ < ·) h)
   rwa [integral_congr_ae hgg, measureReal_congr hset]
 
-/-- **Mean from tail for a function of a finite-valued random element.** If `ζ : Ω → γ` is
-a.e.-measurable with `γ` finite and `G : γ → ℝ` takes values in `[0, 1]`, then `G ∘ ζ` is
-automatically a.e.-measurable, so `∫ G (ζ ω) ≤ P {δ < G (ζ ω)} + δ` for every `δ ≥ 0`. -/
-theorem integral_comp_le_measureReal_lt_add {Ω γ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] [MeasurableSpace γ] [Finite γ] [MeasurableSingletonClass γ]
-    {ζ : Ω → γ} (hζ : AEMeasurable ζ P) {G : γ → ℝ} (hG : ∀ a, 0 ≤ G a ∧ G a ≤ 1) {δ : ℝ}
-    (hδ : 0 ≤ δ) : ∫ ω, G (ζ ω) ∂P ≤ P.real {ω | δ < G (ζ ω)} + δ :=
-  integral_le_measureReal_lt_add ((measurable_of_finite G).comp_aemeasurable hζ)
-    (ae_of_all _ fun ω => hG (ζ ω)) hδ
-
 /-- **Good event and bad event, for an integrable variable.** If `X`, `Y` are integrable,
 `X ≤ Y + c` off a set `B`, `X ≤ M` on `B` and `Y + c ≥ 0` on `B`, then
 `∫ X ≤ ∫ Y + c + M P(B)` for a probability measure `P`. The set `B` need not be measurable: the

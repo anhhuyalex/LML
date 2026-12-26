@@ -124,4 +124,22 @@ theorem exists_integral_log_integral_exp_sub_log_gaussianTail_le {Ω : Type*}
   exact H (Real.measurable_exp.comp hu) (fun _ => (Real.exp_pos _).le)
     (fun x => Real.exp_le_one_iff.2 (hu0 x)) (fun x hx => by simp [hut x hx]) hul hY hYX hc
 
+/-- The estimate of `exists_integral_log_integral_exp_sub_log_gaussianTail_le` for the two
+independent parts `√q z` and `√(ρ - q) ξ` of a Gaussian variable of variance `ρ`, uniformly for
+`q ≤ Q` and `ρ - q ≥ g`. -/
+theorem exists_abs_integral_log_integral_exp_overlap_sub_log_gaussianTail_le (τ Q : ℝ) {g ε : ℝ}
+    (hg : 0 < g) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ {u : ℝ → ℝ}, Measurable u → (∀ x, u x ≤ 0) → (∀ x, τ ≤ x → u x = 0) →
+      (∀ x, x ≤ τ - δ → Real.exp (u x) ≤ δ) → ∀ {q ρ : ℝ}, q ≤ Q → g ≤ ρ - q →
+      |(∫ z, Real.log (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ)) ∂γ) ∂γ) -
+        ∫ z, Real.log (tail((τ - Real.sqrt q * z) / Real.sqrt (ρ - q))) ∂γ| ≤ ε := by
+  obtain ⟨δ, hδ, H⟩ := exists_integral_log_integral_exp_sub_log_gaussianTail_le
+    ((memLp_id_gaussianReal (μ := 0) (v := 1) 2).const_mul (Real.sqrt Q)) τ (Real.sqrt_pos.2 hg) hε
+  refine ⟨δ, hδ, fun {u} hu hu0 hut hδu {q ρ} hq hgap => ?_⟩
+  obtain ⟨-, -, h0, h1⟩ := H hu hu0 hut hδu (measurable_id.const_mul (Real.sqrt q))
+    (ae_of_all _ fun z => by
+      simp only [id_eq, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      gcongr) (Real.sqrt_le_sqrt hgap)
+  exact (abs_of_nonneg h0).trans_le h1
+
 end ProbabilityTheory

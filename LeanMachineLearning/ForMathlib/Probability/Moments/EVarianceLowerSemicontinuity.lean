@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
@@ -33,16 +34,10 @@ theorem integral_prod_sq_sub_eq_two_mul_variance
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {g : Ω → ℝ} (hg : MemLp g 2 μ) :
     (∫ z : Ω × Ω, (g z.1 - g z.2) ^ 2 ∂μ.prod μ) = 2 * Var[g; μ] := by
-  have hd : MemLp (fun z : Ω × Ω => g z.1 - g z.2) 2 (μ.prod μ) :=
-    (hg.comp_fst μ).sub (hg.comp_snd μ)
-  have hmean : (∫ z : Ω × Ω, g z.1 - g z.2 ∂μ.prod μ) = 0 := by
-    have hi := hg.integrable one_le_two
-    rw [integral_sub (hi.comp_fst μ) (hi.comp_snd μ), integral_fun_fst g, integral_fun_snd g,
-      sub_self]
-  have hv := variance_add_prod hg hg.neg
-  simp only [Pi.neg_apply, ← sub_eq_add_neg, variance_neg, ← two_mul] at hv
-  rw [variance_eq_sub hd, hmean, zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero] at hv
-  simpa only [Pi.pow_apply] using hv
+  have h := TauCeti.integral_norm_sub_sq_prod hg
+  simp only [Real.norm_eq_abs, sq_abs, probReal_univ, one_mul] at h
+  rw [h, variance_eq_sub hg]
+  simp only [Pi.pow_apply]
 
 /-- Twice the extended variance equals the integral of the squared difference of independent
 copies. This includes the case of a random variable with infinite second moment. -/
@@ -162,8 +157,8 @@ theorem evariance_withDensity_le_lintegral_of_lintegral_lintegral_le
   have h2 : 2 * eVar[f; ν.withDensity fun x => c⁻¹ * Q x] = c⁻¹ * c⁻¹ *
       ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ∂ν ∂ν := by
     rw [← lintegral_prod_sq_sub_eq_two_mul_evariance
-      (hf.mono_ac (withDensity_absolutelyContinuous _ _)), prod_withDensity₀ hρ hρ,
-      lintegral_withDensity_eq_lintegral_mul₀ hρρ hD,
+      (hf.mono_ac (withDensity_absolutelyContinuous _ _)), prod_withDensity₀ hρ hρ]
+    rw [lintegral_withDensity_eq_lintegral_mul₀ hρρ hD,
       ← lintegral_prod _ hJ, ← lintegral_const_mul'' _ hJ]
     exact lintegral_congr fun z => by simp only [Pi.mul_apply]; ring
   have h3 : 2 * eVar[f; ν.withDensity fun x => c⁻¹ * Q x] ≤

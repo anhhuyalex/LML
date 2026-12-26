@@ -147,9 +147,9 @@ private theorem mul_sq_le_parisiDerivSecondMoment_one_sub_zero (hf : Differentia
   have h1 := sq_mul_sq_integral_deriv_deriv_le e1 e2 e3 e4 (fun x => le_trans (by
     have := (Real.cosh_pos (k * x)).le
     positivity) (hlow x)) (hζ 0 r.succ_pos).1 x (δ 0)
-  rw [parisiDerivSecondMoment_succ_eq_integral f r.zero_le, parisiDerivSecondMoment_zero,
-    (deriv_parisiRecursion hf hD _ _ _).2.2, parisiRecursionMean_succ,
-    ← (deriv_parisiRecursion hf hD _ _ _).2.2]
+  have hderiv := congrFun (deriv_parisiRecursion hf hD (r + 1) ζ δ).2.2 x
+  rw [parisiRecursionMean_succ, ← (deriv_parisiRecursion hf hD _ _ _).2.2] at hderiv
+  rw [parisiDerivSecondMoment_succ_eq_integral f r.zero_le, parisiDerivSecondMoment_zero, hderiv]
   simp only [parisiDerivSecondMoment_zero]
   refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ?_ ?_ 2) (sq_nonneg _)).trans h1
   · have := (Real.cosh_pos (k * x)).le

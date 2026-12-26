@@ -39,8 +39,9 @@ theorem map_eval_withDensity_pi [IsProbabilityMeasure (μ j)] {Φ : (∀ i, X i)
   have hu : Measurable fun p : (∀ i, X i) × X j => update p.1 j p.2 := measurable_update'
   ext S hS
   have hev : MeasurableSet ((fun σ : ∀ i, X i => σ j) ⁻¹' S) := (measurable_pi_apply j) hS
-  rw [Measure.map_apply (measurable_pi_apply j) hS, withDensity_apply _ hev,
-    withDensity_apply _ hS, ← lintegral_indicator hev, ← lintegral_indicator hS]
+  rw [Measure.map_apply (measurable_pi_apply j) hS]
+  simp only [withDensity_apply _ hev, withDensity_apply _ hS, ← lintegral_indicator hev,
+    ← lintegral_indicator hS]
   have h1 : ((fun σ : ∀ i, X i => σ j) ⁻¹' S).indicator Φ =
       fun σ => (Set.indicator S (fun _ => (1 : ℝ≥0∞)) (σ j)) * Φ σ := by
     funext σ

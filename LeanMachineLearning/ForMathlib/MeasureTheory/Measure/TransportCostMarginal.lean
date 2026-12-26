@@ -81,10 +81,8 @@ theorem exists_coupling_lift_fst [MeasurableEq α'] [StandardBorelSpace β] [Non
   have hae : ∀ᵐ p ∂G, f p.1.1 = p.1.2 := hmp.quasiMeasurePreserving.ae hgraph
   refine ⟨G.map (fun p => (p.1.1, p.2)), ?_, ?_⟩
   · rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop)]
-    change G.map (Prod.fst ∘ Prod.fst) = μ
-    rw [← Measure.map_map measurable_fst measurable_fst]
-    change G.fst.fst = μ
-    rw [hG1, hP1]
+    exact (Measure.map_map measurable_fst measurable_fst).symm.trans
+      ((congrArg Measure.fst hG1).trans hP1)
   · rw [Measure.map_map (by fun_prop) (by fun_prop), ← hG2]
     exact Measure.map_congr <| hae.mono fun p hp => Prod.ext hp rfl
 

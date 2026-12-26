@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Growth of the logarithm of the exponential integral of a random linear form
@@ -65,6 +66,7 @@ theorem mul_integral_le_integral_mul_of_mul_sq_sub_le {κ : Measure ℝ} [IsProb
     C / 2 * (∫ x, x ^ 2 ∂κ) * ∫ x, V x ∂κ ≤ ∫ x, x * φ x ∂κ := by
   have h1 : Integrable (fun x => x) κ := hκ.integrable one_le_two
   have h2 : Integrable (fun x => x ^ 2) κ := hκ.integrable_sq
+  have e1 (c : ℝ) : ∫ y, c * y ∂κ = 0 := by rw [integral_const_mul, h0, mul_zero]
   have hx : ∀ᵐ x ∂κ, C * (∫ y, y ^ 2 ∂κ) * V x ≤
       x * φ x - x * (∫ y, φ y ∂κ) + ∫ y, y * φ y ∂κ := by
     filter_upwards [h] with x hx
@@ -73,22 +75,23 @@ theorem mul_integral_le_integral_mul_of_mul_sq_sub_le {κ : Measure ℝ} [IsProb
     have j2 : Integrable (fun y => x * φ x - x * φ y) κ :=
       (integrable_const _).sub (hφ.const_mul _)
     have j3 : Integrable (fun y => x * φ x - x * φ y - φ x * y) κ := j2.sub (h1.const_mul _)
-    have h3 := integral_mono_ae ((j1.add h2).const_mul (C * V x)) (j3.add hφ') (hx.mono fun y hy =>
-      by
-        simp only [Pi.add_apply]
-        linear_combination hy)
-    rw [integral_const_mul, integral_add' j1 h2, integral_sub (integrable_const _)
-      (h1.const_mul _), integral_add' j3 hφ', integral_sub j2 (h1.const_mul _),
-      integral_sub (integrable_const _) (hφ.const_mul _)] at h3
-    have e1 (c : ℝ) : ∫ y, c * y ∂κ = 0 := by rw [integral_const_mul, h0, mul_zero]
-    simp only [e1, integral_const_mul x φ, integral_const, probReal_univ, one_smul,
-      sub_zero] at h3
+    have e2 : ∫ y, (x ^ 2 - 2 * x * y + y ^ 2) ∂κ = x ^ 2 + ∫ y, y ^ 2 ∂κ := by
+      rw [integral_add j1 h2, integral_const_sub_of_isProbabilityMeasure _ _ _ (h1.const_mul _),
+        e1, sub_zero]
+    have e3 : ∫ y, (x * φ x - x * φ y) ∂κ = x * φ x - x * ∫ y, φ y ∂κ := by
+      rw [integral_const_sub_of_isProbabilityMeasure _ _ _ (hφ.const_mul _), integral_const_mul]
+    have h3 := integral_mono_ae ((j1.fun_add h2).const_mul (C * V x)) (j3.fun_add hφ')
+      (hx.mono fun y hy => by linear_combination hy)
+    rw [integral_const_mul, e2, integral_add j3 hφ', integral_sub j2 (h1.const_mul _)] at h3
+    simp only [e1, e3, sub_zero] at h3
     have h4 := mul_nonneg (mul_nonneg hC (hV0 x)) (sq_nonneg x)
     linear_combination h3 + h4
   have j4 : Integrable (fun x => x * φ x - x * ∫ y, φ y ∂κ) κ := hφ'.sub (h1.mul_const _)
-  have h5 := integral_mono_ae (hV.const_mul _) (j4.add (integrable_const _)) hx
-  rw [integral_const_mul, integral_add' j4 (integrable_const _), integral_sub hφ' (h1.mul_const _),
-    integral_mul_const, h0, integral_const, probReal_univ, one_smul, zero_mul, sub_zero] at h5
+  have e4 : ∫ x, (x * φ x - x * ∫ y, φ y ∂κ) ∂κ = ∫ x, x * φ x ∂κ := by
+    rw [integral_sub hφ' (h1.mul_const _), integral_mul_const, h0]
+    ring
+  have h5 := integral_mono_ae (hV.const_mul _) (j4.fun_add (integrable_const _)) hx
+  rw [integral_const_mul, integral_add_const_of_isProbabilityMeasure _ _ _ j4, e4] at h5
   linear_combination h5 / 2
 
 /-! ### The tilted measure of a linear form -/
@@ -336,10 +339,10 @@ theorem div_four_le_sum_variance_tilted {e : T → ℝ} (he : Measurable e) {M :
       ((he.comp measurable_fst).add (he.comp measurable_snd)).aemeasurable
       (.of_forall fun q => (abs_add_le _ _).trans (by linarith [heM q.1, heM q.2]))
       ((integrable_const 1).indicator hm)
-    rw [← Measure.tilted_prod_tilted, ← hPdef, integral_indicator_one hm, probReal_univ,
-      div_one, abs_of_nonneg measureReal_nonneg] at h
-    simp only [abs_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one (α := ℝ)) _),
-      Pi.one_def, integral_indicator_const (1 : ℝ) hm, smul_eq_mul, mul_one] at h
+    rw [← Measure.prod_tilted, ← hPdef, integral_indicator_one hm] at h
+    simp only [probReal_univ, div_one, abs_of_nonneg measureReal_nonneg,
+      abs_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one (α := ℝ)) _), Pi.one_def,
+      integral_indicator_const (1 : ℝ) hm, smul_eq_mul, mul_one] at h
     refine (h.trans (mul_le_mul_of_nonneg_left hG (Real.exp_pos _).le)).trans ?_
     rwa [show 2 * (2 * M) = 4 * M by ring]
   have h3 := mul_meas_ge_le_integral_of_nonneg (μ := P.prod P) (f := S)
@@ -476,8 +479,9 @@ theorem mul_sq_le_integral_log_integral_exp_dotProduct (ha : Measurable a)
   simp only [zero_mul, tilted_const] at i2
   have h4 := integral_mono ((i1.const_mul u).add (i2.const_mul u))
     (integrable_log_integral_exp_mul_dotProduct ha had hκB s) h1
-  rw [integral_add' (i1.const_mul u) (i2.const_mul u), integral_const_mul, integral_const_mul,
-    integral_integral_dotProduct_eq_zero ha had hκB hκ0, mul_zero, add_zero] at h4
+  rw [integral_add' (i1.const_mul u) (i2.const_mul u)] at h4
+  simp only [integral_const_mul, integral_integral_dotProduct_eq_zero ha had hκB hκ0, mul_zero,
+    add_zero] at h4
   refine le_trans ?_ h4
   have h5 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ u * v / 6)
   have h6 := mul_le_mul_of_nonneg_left (h5.trans h3) hu0.le

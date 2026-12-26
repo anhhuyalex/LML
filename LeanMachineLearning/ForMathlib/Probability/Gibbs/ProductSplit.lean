@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # A Gibbs measure whose energy splits over the last site is a product
@@ -16,7 +17,7 @@ the Gibbs measure is the product of the Gibbs measures of the two parts.  This i
 the last spin at `t = 0` in Talagrand's cavity path (Eq. (1.375)).
 
 The statements hold for any σ-finite site law and any energies (no measurability, boundedness or
-integrability): they follow from `Measure.tilted_prod_tilted`, which needs none of these.
+integrability): they follow from `Measure.prod_tilted`, which needs none of these.
 
 * `MeasureTheory.map_tilted_pi_succ_last`: the measure statement.
 * `MeasureTheory.integral_tilted_pi_succ_last`: the iterated-integral form, for an observable
@@ -63,7 +64,7 @@ theorem map_tilted_pi_succ_last (μ : Measure α) [SigmaFinite μ]
     simp only [Function.comp_apply]
     rw [add_comm, h1, h2]
   rw [he, map_tilted_measurableEquiv e (measurePreserving_piFinSuccAbove _ _), hE,
-    Measure.tilted_prod_tilted]
+    Measure.prod_tilted]
 
 /-- **The Gibbs measure of an energy that splits over the last site is a product.** A function of
 the first `N` sites and the last site, valued in any real normed space and integrable for the
@@ -134,7 +135,6 @@ theorem integral_pi_tilted_split_smul {ι : Type*} [Fintype ι] (μ : Measure α
     funext fun i => congrArg Prod.snd (piFinSuccAbove_last_apply (x i))
   have h2 : (G x).2 = fun i => x i (Fin.last N) :=
     funext fun i => congrArg Prod.fst (piFinSuccAbove_last_apply (x i))
-  change _ = Ψ₁ (G x).1 • Ψ₂ (G x).2
-  rw [h1, h2]
+  exact (congrArg₂ (fun a b => Ψ₁ a • Ψ₂ b) h1 h2).symm
 
 end MeasureTheory

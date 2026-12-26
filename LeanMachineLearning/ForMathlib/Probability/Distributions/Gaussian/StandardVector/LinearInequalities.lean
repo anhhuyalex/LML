@@ -121,7 +121,7 @@ theorem _root_.LipschitzWith.measureReal_prod_stdGaussian_le {f : E → ℝ} {f'
     by_contra! hcon
     linarith [hcon.1, hcon.2]
   refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
-  rw [measureReal_prod_prod, measureReal_prod_prod, probReal_univ, probReal_univ, one_mul, mul_one]
+  simp only [measureReal_prod_prod, probReal_univ, one_mul, mul_one]
   exact (add_le_add h1 h2).trans_eq (two_mul _).symm
 
 end Concentration
@@ -135,7 +135,8 @@ theorem _root_.EuclideanSpace.lipschitzWith_sqrt_sum_max_sq :
       ‖(WithLp.toLp 2 fun k => max (x k) 0 : EuclideanSpace ℝ κ)‖ := by
     simp [EuclideanSpace.norm_eq]
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  rw [NNReal.coe_one, one_mul, hn, hn, Real.dist_eq, dist_eq_norm]
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
+  simp only [hn]
   refine (abs_norm_sub_norm_le _ _).trans ?_
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
   refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun k _ => ?_)
@@ -251,16 +252,16 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le
     linarith
   · rintro ⟨g, h⟩ ⟨u, ⟨hu1, hu0⟩, hu⟩
     have hu1 : ‖u‖ = 1 := by simpa using hu1
-    change R * ‖g‖ ≤ s + _
+    simp only [Set.mem_ofPred_eq]
     rcases eq_or_ne g 0 with rfl | hg
     · rw [norm_zero, mul_zero]
       positivity
     have h1 : R * ‖g‖ + R * ⟪u, h⟫ ≤ ⟪u, b'⟫ + s := by
       have hg' : ‖g‖ ≠ 0 := norm_ne_zero_iff.2 hg
       have hn : ‖(R * ‖g‖⁻¹) • g‖ = R := by
-        rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_assoc, inv_mul_cancel₀ hg', mul_one]
+        rw [norm_smul, Real.norm_of_nonneg (by positivity), inv_mul_cancel_right₀ hg']
       have := hu ((R * ‖g‖⁻¹) • g) (by simp [hn])
-      rw [hn, hu1, one_mul, real_inner_smul_left, real_inner_self_eq_norm_sq] at this
+      simp only [hn, hu1, one_mul, real_inner_smul_left, real_inner_self_eq_norm_sq] at this
       convert this using 2
       field_simp
     have h2 := EuclideanSpace.inner_le_norm_mul_sqrt_sum_max_sq hu0 (b' + (-R) • h)
@@ -281,9 +282,7 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp
     P.real {ω | ¬∀ v : EuclideanSpace ℝ κ, ‖v‖ ≤ s → ∃ y, ‖y‖ ≤ R ∧ ∀ k, b k + v k ≤ A ω y k} ≤
       4 * Real.exp (-Δ ^ 2 / (2 * Real.pi ^ 2 * R ^ 2)) := by
   have hf : LipschitzWith ‖R‖₊ fun x : E => R * ‖x‖ := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    rw [Real.dist_eq, ← mul_sub, abs_mul, coe_nnNorm, Real.norm_eq_abs, dist_eq_norm]
-    exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le _ _) (abs_nonneg _)
+    simpa [Function.comp_def] using (lipschitzWith_smul R).comp (lipschitzWith_one_norm (E := E))
   have hf0 := EuclideanSpace.lipschitzWith_sqrt_sum_max_add_mul_sq b (-R)
   have hf' : LipschitzWith ‖R‖₊ fun x : EuclideanSpace ℝ κ =>
       s + √(∑ k, max (b k + -R * x k) 0 ^ 2) := by
@@ -292,7 +291,8 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp
   have hmean : ∫ x : EuclideanSpace ℝ κ, (s + √(∑ k, max (b k + -R * x k) 0 ^ 2))
       ∂stdGaussian (EuclideanSpace ℝ κ) + Δ ≤ ∫ x : E, R * ‖x‖ ∂stdGaussian E := by
     rw [integral_add (integrable_const _) (IsGaussian.integrable_of_lipschitzWith hf0),
-      integral_const_mul, integral_const, probReal_univ, one_smul]
+      integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
     have h1 := (integral_sqrt_sum_max_sq_stdGaussian b (-R)).1
     simp only [integral_max_add_neg_mul_sq_gaussianReal] at h1
     have h2 := mul_le_mul_of_nonneg_left (integral_norm_stdGaussian_bounds (E := E)).2 hR.le
@@ -367,9 +367,9 @@ theorem IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le
       (mul_le_mul_of_nonneg_left (measureReal_mono ?_) zero_le_two))
   · obtain ⟨y, hy, h⟩ := hω
     refine ⟨y, by simpa using hy, fun u hu => ?_⟩
-    change ⟪y, -(A ω).adjoint u⟫ ≤ _
-    rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      real_inner_comm, neg_le_neg_iff, PiLp.inner_apply, PiLp.inner_apply]
+    simp only [neg_apply, inner_neg_right,
+      ContinuousLinearMap.adjoint_inner_right]
+    rw [real_inner_comm, neg_le_neg_iff, PiLp.inner_apply, PiLp.inner_apply]
     refine Finset.sum_le_sum fun k _ => ?_
     simpa [b', mul_comm] using mul_le_mul_of_nonneg_left (h k) (hu k)
   · rintro ⟨g, h⟩ ⟨y, hy, hu⟩
@@ -382,8 +382,7 @@ theorem IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le
       refine Finset.sum_congr rfl fun k _ => ?_
       rcases le_total (b k + g k) 0 with hk | hk <;> simp [u, b', hk]
     have h3 := (abs_le.1 (abs_real_inner_le_norm y h)).1
-    change √(∑ k, max (b k + 1 * g k) 0 ^ 2) ≤ ‖h‖
-    rw [← hun]
+    simp only [Set.mem_ofPred_eq, ← hun]
     rcases (norm_nonneg u).eq_or_lt with h0 | h0
     · rw [← h0]; exact norm_nonneg h
     · rw [hy, one_mul] at h1 h3

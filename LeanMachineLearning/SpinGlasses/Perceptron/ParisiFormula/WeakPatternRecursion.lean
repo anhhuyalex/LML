@@ -187,11 +187,8 @@ theorem abs_monotonePathRecursion_const_mul_sub_le (hu : Measurable u) (hB : ∀
   have hlim := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hΓ' (g := fun R => K (R 0 1))
     (hKc.comp (by fun_prop)) (K := C) (.of_forall fun n =>
       (h n).1.ae_apply_zero_one_mem_Icc.mono fun R hR => hC _ hR)).2
-  have hK' : ∫ R, K (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) = ∫ s in (0 : ℝ)..1, K (p s) := by
-    rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-      ← integral_map (φ := fun R : ℕ → ℕ → ℝ => R 0 1) (Measurable.aemeasurable (by fun_prop))
-        hKc.aestronglyMeasurable, ← hΓp.map_eq, integral_map hΓp.isMonotonePath.aemeasurable
-        hKc.aestronglyMeasurable]
+  have hK' : ∫ R, K (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) = ∫ s in (0 : ℝ)..1, K (p s) :=
+    (hΓp.integral_comp hKc.stronglyMeasurable).symm
   rw [← hΦ' Γ hΓ p hΓp, ← hK']
   refine le_of_tendsto (((Φ.continuous.tendsto Γ).comp hΓ').sub ((hlim.const_sub _).const_mul _
     |>.const_add _)).abs (.of_forall fun n => ?_)
