@@ -1214,8 +1214,9 @@ Kept, and why:
 * real matrices: the Gaussian API used is real.
 
 To do (generalize):
-* that the deep linear network prior is this mixture (`ScaleMixture.lean` gives the law of the
-  output; the statement for the end-to-end weight vector is not yet stated);
+* done: the end-to-end weight `U f` is this mixture (`map_prod_gaussianMatrix_mulVec` in
+  `PiMulVec.lean`); layer normalizations and prior covariances enter by a linear change of
+  variables of `A`, not stated;
 * the thermodynamic limit in (13.113), i.e. concentration of `s̄`;
 * done: the diagonal-form lemmas are public in `OrthogonalDiagonalization.lean`, reusing
   `inv_transpose_mul_mul_orthogonal`; Tau Ceti has `PosDef.exists_unitary_mul_diagonal_mul_conjTranspose`

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
@@ -17,6 +18,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 * `ProbabilityTheory.map_pi_gaussianReal_mulVec`: matrices with orthonormal rows.
 * `ProbabilityTheory.map_gaussianMatrix_mul_orthonormal`: orthogonal invariance of a Gaussian
   matrix.
+* `ProbabilityTheory.map_prod_gaussianMatrix_mulVec`: a Gaussian matrix applied to an independent
+  vector `f` is a Gaussian scale mixture with variance `‖f‖²`.
 * `ProbabilityTheory.measurePreserving_smul_add_sub_smul`: the component of a standard Gaussian
   vector in the direction of a unit vector can be replaced by an independent standard Gaussian
   variable.
@@ -81,5 +84,56 @@ theorem measurePreserving_smul_add_sub_smul {κ : Type*} [Fintype κ] {e : κ �
   rw [← h1.map_eq, Measure.map_map (by fun_prop) h1.measurable, ← h.map_eq]
   refine congrArg (Measure.map · _) (funext fun p => ?_)
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- A Gaussian matrix applied to a fixed vector `f` is a standard Gaussian vector scaled by the
+norm of `f`. -/
+theorem map_gaussianMatrix_mulVec {ρ ι : Type*} [Fintype ρ] [Fintype ι] (f : ι → ℝ) :
+    (Measure.pi fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1).map
+        (fun W : ρ → ι → ℝ => fun i => W i ⬝ᵥ f) =
+      (Measure.pi fun _ : ρ => gaussianReal 0 1).map fun u => √(f ⬝ᵥ f) • u := by
+  have hf : 0 ≤ f ⬝ᵥ f := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hrow : (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun w => w ⬝ᵥ f) =
+      (gaussianReal 0 1).map (√(f ⬝ᵥ f) * ·) := by
+    simp only [dotProduct_comm _ f]
+    rw [map_dotProduct_pi_gaussianReal, gaussianReal_map_const_mul, mul_zero, mul_one]
+    congr 1
+    ext
+    simp [Real.sq_sqrt hf, Real.coe_toNNReal _ hf]
+  have hdot : Measurable fun w : ι → ℝ => w ⬝ᵥ f := by
+    unfold dotProduct
+    fun_prop
+  have h1 := Measure.pi_map_pi (μ := fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1)
+    (f := fun _ w => w ⬝ᵥ f) fun _ => hdot.aemeasurable
+  have h2 := Measure.pi_map_pi (μ := fun _ : ρ => gaussianReal 0 1)
+    (f := fun _ => (√(f ⬝ᵥ f) * ·)) fun _ => by fun_prop
+  simp only [hrow] at h1
+  exact h1.trans h2.symm
+
+/-- **A Gaussian matrix applied to an independent vector is a Gaussian scale mixture**: `W f` has
+the law of `√s u` where `s` has the law of `‖f‖²` and `u` is an independent standard Gaussian
+vector. -/
+theorem map_prod_gaussianMatrix_mulVec {ρ ι : Type*} [Fintype ρ] [Fintype ι]
+    (ν : Measure (ι → ℝ)) [SFinite ν] :
+    ((Measure.pi fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1).prod ν).map
+        (fun p => fun i => p.1 i ⬝ᵥ p.2) =
+      ((ν.map fun f => f ⬝ᵥ f).prod (Measure.pi fun _ : ρ => gaussianReal 0 1)).map
+        fun q => √q.1 • q.2 := by
+  have hm : Measurable fun p : (ρ → ι → ℝ) × (ι → ℝ) => fun i => p.1 i ⬝ᵥ p.2 := by
+    unfold dotProduct
+    fun_prop
+  have hq : Measurable fun f : ι → ℝ => f ⬝ᵥ f := by
+    unfold dotProduct
+    fun_prop
+  have hr : Measurable fun q : ℝ × (ρ → ℝ) => √q.1 • q.2 := by fun_prop
+  refine Measure.ext fun t ht => ?_
+  rw [Measure.map_apply hm ht, Measure.map_apply hr ht, Measure.prod_apply_symm (hm ht),
+    Measure.prod_apply (hr ht), lintegral_map (measurable_measure_prodMk_left (hr ht)) hq]
+  refine lintegral_congr fun f => ?_
+  have hW : Measurable fun W : ρ → ι → ℝ => fun i => W i ⬝ᵥ f := by
+    unfold dotProduct
+    fun_prop
+  have h := congrArg (fun m => m t) (map_gaussianMatrix_mulVec (ρ := ρ) f)
+  rw [Measure.map_apply hW ht, Measure.map_apply (measurable_const_smul _) ht] at h
+  exact h
 
 end ProbabilityTheory

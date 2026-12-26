@@ -2752,6 +2752,24 @@ Gaussian priors is Gaussian with a random variance. So the statements are made f
 $w=\sqrt s\,u$, with $u$ standard Gaussian and $s>0$ of any finite law $\nu\ne0$ with a first
 moment.
 
+\begin{theorem}[The end-to-end weight is a Gaussian scale mixture; (13.102)]
+\label{thm:zv:endToEndMixture}
+\lean{ProbabilityTheory.map_gaussianMatrix_mulVec,
+ProbabilityTheory.map_prod_gaussianMatrix_mulVec}
+\leanok
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.4.}
+Let $U$ be a matrix with independent standard Gaussian entries, independent of a random vector $f$
+of any law, and let $u$ be a standard Gaussian vector independent of $s=\|f\|^2$. Then $Uf$ has the
+law of $\sqrt s\,u$. Hence in a deep linear network, whose end-to-end weight is the first layer
+applied to the product $f$ of the later ones, the weight is a Gaussian scale mixture with $\nu$ the
+law of $\|f\|^2$, up to the normalization and covariance of the first layer.
+\end{theorem}
+\begin{proof}
+\leanok
+For fixed $f$ the rows of $U$ are independent and each $\langle U_i,f\rangle$ is a centred Gaussian
+of variance $\|f\|^2$. Integrate over the law of $f$.
+\end{proof}
+
 \begin{theorem}[Evidence of a Gaussian linear model]
 \label{thm:zv:mixtureEvidence}
 \lean{ProbabilityTheory.integral_exp_sq_residual_stdGaussian,
