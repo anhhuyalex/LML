@@ -300,7 +300,8 @@ theorem snd_bind_map_prodMk {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} {D 
     (P.bind fun ω => (κ ω).map (Prod.mk (D ω))).map Prod.snd = P.bind κ := by
   have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P :=
     ⟨_, measurable_map_of_measurable_of_measurable_uncurry hκ
-      (Φ := fun ω y => (hD.mk D ω, y)) ((hD.measurable_mk.comp measurable_fst).prodMk measurable_snd),
+      (Φ := fun ω y => (hD.mk D ω, y))
+      ((hD.measurable_mk.comp measurable_fst).prodMk measurable_snd),
       hD.ae_eq_mk.mono fun ω hω => by simp only [hω, Function.comp_apply]⟩
   rw [map_bind hm measurable_snd.aemeasurable]
   exact congrArg _ (funext fun ω => (map_map measurable_snd measurable_prodMk_left).trans map_id)
