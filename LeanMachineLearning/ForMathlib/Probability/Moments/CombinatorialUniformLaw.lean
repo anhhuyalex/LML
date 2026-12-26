@@ -431,7 +431,8 @@ theorem empiricalRademacherComplexity_le_of_shatters [Nonempty T] (hb : ∀ t x,
     exact one_div _
   have hc : ENNReal.ofReal (n : ℝ)⁻¹ * ENNReal.ofReal √n * 100 = ENNReal.ofReal (100 / √n) := by
     rw [← ENNReal.ofReal_mul (by positivity), hs, div_eq_inv_mul,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat]
+      ENNReal.ofReal_mul (by positivity)]
+    simp
   rw [← hc]
   ring
 
