@@ -1191,6 +1191,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   fixed subset of product $\psi_2$ maps the subsets of product $\psi_2$ onto those of product $1$.
 \end{proof}
 
+\begin{lemma}[Sources and connectivity]
+  \label{lem:odd_degree_reachable}
+  \lean{SimpleGraph.exists_subset_odd_card_filter_iff_reachable}
+  \leanok
+  A finite set $F$ of edges has a subset whose vertices of odd degree are exactly $u\ne v$ if and
+  only if $u$ and $v$ are joined by edges of $F$ (Schrijver, \emph{$T$-joins}; Aizenman).
+\end{lemma}
+\begin{proof}
+  \leanok
+  Take the edges of a path. Conversely, if $u$ and $v$ were not joined, the edges of the component of
+  $u$ would have exactly one vertex of odd degree, contradicting double counting.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

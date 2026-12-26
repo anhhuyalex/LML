@@ -273,6 +273,12 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   two consequences of Duminil-Copin–Tassion sharpness (their Theorem 2.1): finite susceptibility
   below `β_c`, and `M(β)² ≥ 1 - (β_c/β)²` above it. Steps:
   - [x] Random currents and the switching lemma, for any characters (`RandomCurrent.lean`).
+  - [x] A sub-current with sources `{u, v}` exists iff `u`, `v` are connected
+    (`OddDegreeReachable.lean`; any vertex type).
+  - [ ] Generalize: the current representation from a finite group to a compact abelian group with
+    Haar measure and `±1` characters (no caller yet); replace the bounded observable in
+    `tsum_switching` by a summability hypothesis (no caller needs it). Octo and LeanExplore found
+    no duplicate of the switching lemma or of the parity lemma.
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.

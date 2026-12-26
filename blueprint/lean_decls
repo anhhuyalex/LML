@@ -14368,3 +14368,4 @@ Polynomial.sum_pow_mul_eval_pow_mul
 MeasureTheory.Current.hasSum_current
 MeasureTheory.Current.card_prod_eq
 MeasureTheory.Current.tsum_switching
+SimpleGraph.exists_subset_odd_card_filter_iff_reachable
