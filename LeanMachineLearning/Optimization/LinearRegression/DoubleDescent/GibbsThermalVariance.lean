@@ -580,4 +580,43 @@ theorem exists_tendsto_measure_thermalVariance_div_layers {n : ℕ → ℕ → �
   rw [← e]
   exact abs_div_sub_mul_inv_lt hpR ((one_lt_div hpR).1 hlt).le hsmallZ hκy h3
 
+/-- **Proposition 12.6.1 for unstructured weights** (Zavatone-Veth, (12.34) with identity
+covariances, all depths). The error of the Gibbs estimator at zero temperature, which is the
+minimum norm risk plus the thermal variance per input direction, is within `ε` of the ridgeless
+limit (12.25) plus `∏_(j ≤ l + u) (1 - 1 / α_j)`, in probability over the layers and the data. -/
+theorem exists_tendsto_measure_gibbsRisk_sub_limit {n : ℕ → ℕ → ℕ} {p : ℕ → ℕ}
+    {α : ℕ → ℝ} {l u : ℕ} {h : ℝ} (σ_sq : ℝ) (hp : Tendsto p atTop atTop)
+    (hα : ∀ j ≤ l + u, 1 < α j) (hmin : ∀ j ≤ l + u, j ≠ l → α l < α j)
+    (hratio : ∀ j ≤ l + u, Tendsto (fun k => (n k j : ℝ) / p k) atTop (𝓝 (α j)))
+    (θ : ∀ k, Fin (n k 0) → ℝ) (hθ : ∀ k, θ k ⬝ᵥ θ k ≤ h) {ε : ℝ} (hε : 0 < ε) :
+    ∃ G : ∀ k, Set ((∀ ℓ : Fin l, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) ×
+        (∀ ℓ : Fin u, Fin (n k (l + (ℓ + 1))) → Fin (n k (l + ℓ)) → ℝ)),
+      Tendsto (fun k => ν[n k, l, u] (G k)ᶜ) atTop (𝓝 0) ∧
+      Tendsto (fun k => ⨆ y ∈ G k, γ[p k, n k 0] {Z | ε ≤
+        |conditionalRisk σ_sq (θ k) (Matrix.of Z) 𝐌[n k, l, u, y] +
+            𝐕[𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ, (Matrix.of Z)ᵀ] / n k 0 -
+          (θ k ⬝ᵥ θ k * ((1 - (α 0)⁻¹) *
+              (1 + ∑ j ∈ Finset.range (l + u), (α (j + 1) - 1)⁻¹)) +
+            σ_sq * ∑ j ∈ Finset.range (l + u + 1), (α j - 1)⁻¹ +
+            ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹))|}) atTop (𝓝 0) := by
+  obtain ⟨G, hG, hrisk⟩ := exists_tendsto_measure_lowRankRisk_sub_limit (l := l) (u := u) σ_sq hp
+    hα hmin hratio θ hθ (half_pos hε)
+  obtain ⟨F, hF, hvar⟩ := exists_tendsto_measure_thermalVariance_div_layers (l := l) (u := u) hp
+    hα hmin hratio (half_pos hε)
+  refine ⟨fun k => G k ∩ F k, ?_, ?_⟩
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hG.add hF) (fun _ => zero_le) fun k => ?_
+    rw [Set.compl_inter]
+    exact measure_union_le _ _
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [add_zero] using hrisk.add hvar) (fun _ => zero_le)
+    fun k => iSup₂_le fun y hy => ?_
+  refine le_trans ?_ (add_le_add (le_iSup₂_of_le y hy.1 le_rfl) (le_iSup₂_of_le y hy.2 le_rfl))
+  refine (measure_mono fun Z hZ => ?_).trans (measure_union_le _ _)
+  rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq]
+  rw [Set.mem_ofPred_eq, add_sub_add_comm] at hZ
+  have split (a b : ℝ) (hab : ε ≤ |a + b|) : ε / 2 ≤ |a| ∨ ε / 2 ≤ |b| :=
+    (le_or_gt _ _).imp_right fun h1 => by linarith [hab.trans (abs_add_le a b)]
+  exact split _ _ hZ
+
 end LinearRegression.DoubleDescent

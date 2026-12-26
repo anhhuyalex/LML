@@ -2244,6 +2244,27 @@ and the data.
 Combine $\text{thermal}/p=\kappa+o(1)$ with the limit of $\kappa$ and $p/n_0\to1/\alpha_0$.
 \end{proof}
 
+\begin{theorem}[Proposition 12.6.1 for unstructured weights]
+\label{thm:zv:gibbsProduct}
+\lean{LinearRegression.DoubleDescent.exists_tendsto_measure_gibbsRisk_sub_limit}
+\leanok
+\uses{thm:zv:deepRidgelessLimit, thm:zv:thermalProduct}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, equation (12.34) with identity
+weight covariances, derived there with replicas. Proved here rigorously.}
+In the setting of Theorem~\ref{thm:zv:deepRidgelessLimit}, the risk of minimum norm least squares
+plus the thermal variance divided by $n_0$ is
+\[
+  |\theta|^2\Big(1-\frac1{\alpha_0}\Big)\Big(1+\sum_{j=1}^L\frac1{\alpha_j-1}\Big)
+  +\sigma^2\sum_{j=0}^L\frac1{\alpha_j-1}+\prod_{j=0}^{L}\Big(1-\frac1{\alpha_j}\Big)
+  +o_{\mathbb P}(1).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepRidgelessLimit, thm:zv:thermalProduct}
+Add the two limits on the intersection of the two sets of layers.
+\end{proof}
+
 \begin{remark}[What differs from Proposition 12.6.1]
 Theorem~\ref{thm:zv:thermalLimit} takes $\beta\to\infty$ at finite size and then the proportional
 limit; the thesis evaluates the replica free energy in the opposite order, and we do not show that
