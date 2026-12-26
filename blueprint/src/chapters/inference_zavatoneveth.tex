@@ -2205,14 +2205,53 @@ $\operatorname{diag}(\sqrt s)\,U^\top G$, to which Theorem~\ref{thm:zv:anisotrop
 applies; $\kappa p/r\le s_1$, so convergence along subsequences suffices.
 \end{proof}
 
+\begin{theorem}[The ridge parameter of a product of Gaussian matrices]
+\label{thm:zv:productRidgeParameter}
+\lean{ProbabilityTheory.exists_measurePreserving_join_matrixProduct,
+  ProbabilityTheory.tendsto_measureReal_ridgeParameter_gaussianProduct}
+\leanok
+\uses{thm:zv:wishartProduct}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equation (12.20) with unstructured weights, derived
+there with replicas.}
+Let $Y$ be the normalised product of Gaussian layers of widths $n_0,\dots,n_L$, let $p\to\infty$
+with $n_j/p\to\alpha_j>1$, and $K=Y^\top Y$. Every $t>0$ with
+$\operatorname{tr}K(K+t)^{-1}=p$ converges in probability to
+$\alpha_0\prod_{j=0}^L(1-\alpha_j^{-1})$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:wishartProduct}
+In the limit, $m=\lim\operatorname{tr}K(K+\lambda)^{-1}/n_0$ solves
+$\lambda m=(1-m)\prod_{\ell=1}^{L}(1-c_\ell m)$ with $c_\ell=\alpha_0/\alpha_\ell$. At $m=1/\alpha_0$
+this gives $\lambda$ explicitly, and monotonicity of the trace in $\lambda$ traps the finite-size
+solutions.
+\end{proof}
+
+\begin{theorem}[The thermal term of (12.34) for unstructured weights]
+\label{thm:zv:thermalProduct}
+\lean{LinearRegression.DoubleDescent.exists_tendsto_measure_thermalVariance_div_layers}
+\leanok
+\uses{thm:zv:thermalLimit, thm:zv:productRidgeParameter, thm:zv:lowRankLayers}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, first case of (12.34) with
+identity weight covariances, derived there with replicas. Proved here rigorously.}
+Under the assumptions of Theorem~\ref{thm:zv:lowRankLayers}, with all $\alpha_j>1$, the thermal
+variance divided by $n_0$ tends to $\prod_{j=0}^{L}(1-\alpha_j^{-1})$ in probability over the layers
+and the data.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:thermalLimit, thm:zv:productRidgeParameter, thm:zv:lowRankLayers}
+Combine $\text{thermal}/p=\kappa+o(1)$ with the limit of $\kappa$ and $p/n_0\to1/\alpha_0$.
+\end{proof}
+
 \begin{remark}[What differs from Proposition 12.6.1]
 Theorem~\ref{thm:zv:thermalLimit} takes $\beta\to\infty$ at finite size and then the proportional
 limit; the thesis evaluates the replica free energy in the opposite order, and we do not show that
 the limits commute. With the thesis normalisation the thermal term is the thermal variance divided
-by $n_0$, hence $(p/n_0)\kappa+o(1)=\kappa/\alpha_0+o(1)$. To obtain the product
-$\prod_\ell\kappa_\ell/\alpha_\ell$ of (12.34) it remains to evaluate the limit of $\kappa$ for a
-product of Gaussian layers. As in Theorem~\ref{thm:zv:lowRankLayers}, only one level may attain the
-minimal width.
+by $n_0$, and for identity weight covariances $\kappa_\ell=\alpha_\ell-1$, so
+$\prod_\ell\kappa_\ell/\alpha_\ell$ of (12.34) is the limit of
+Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covariances, and several
+levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
 \end{remark}
 
 \begin{theorem}[Structured covariances below the sample size, general spectrum]

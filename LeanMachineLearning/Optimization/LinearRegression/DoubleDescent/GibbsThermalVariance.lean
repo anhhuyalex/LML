@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicResidual
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.LowRankRandomLayers
 
@@ -30,6 +31,8 @@ this posterior is the error of the posterior mean plus the posterior variance
 * `tendsto_measure_thermalVariance_sub`: the proportional regime, `K` deterministic.
 * `ae_tendsto_integral_sq_tilted_linearModel_zero`: the same for a Gaussian design.
 * `exists_tendsto_measure_thermalVariance_layers`: deep random Gaussian layers.
+* `exists_tendsto_measure_thermalVariance_div_layers`: the thermal term of (12.34),
+  `∏ (1 - 1 / α_ℓ)`.
 
 ## References
 
@@ -501,5 +504,141 @@ theorem exists_tendsto_measure_thermalVariance_layers {n : ℕ → ℕ → ℕ} 
       rw [Fintype.card_fin]
       exact_mod_cast (div_lt_one (Nat.cast_pos.2 hn0)).1 hlt)
   exact hκ k (y k) ⟨t, ht, (lowRank_resolvent_statistics hU hpos ht hM 0).1.trans hsum⟩
+
+/-- Outside a set of layers of vanishing probability, the ridge parameter with `p` degrees of
+freedom exists and is within `η` of `α₀ ∏ (1 - 1 / α_j)`. -/
+private lemma exists_ridgeParameter_layers {n : ℕ → ℕ → ℕ} {p : ℕ → ℕ} {α : ℕ → ℝ} {l u : ℕ}
+    (hp : Tendsto p atTop atTop) (hα : ∀ j ≤ l + u, 1 < α j)
+    (hmin : ∀ j ≤ l + u, j ≠ l → α l < α j)
+    (hratio : ∀ j ≤ l + u, Tendsto (fun k => (n k j : ℝ) / p k) atTop (𝓝 (α j))) {η : ℝ}
+    (hη : 0 < η) :
+    ∃ F : ∀ k, Set ((∀ ℓ : Fin l, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) ×
+        (∀ ℓ : Fin u, Fin (n k (l + (ℓ + 1))) → Fin (n k (l + ℓ)) → ℝ)),
+      Tendsto (fun k => ν[n k, l, u] (F k)ᶜ) atTop (𝓝 0) ∧
+      ∀ᶠ k in atTop, ∀ y ∈ F k, (∃ t : ℝ, 0 < t ∧ (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ *
+          (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + t • 1)⁻¹).trace = (p k : ℝ)) ∧
+        ∀ t : ℝ, 0 < t → (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ *
+            (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + t • 1)⁻¹).trace = (p k : ℝ) →
+          |t - α 0 * ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹)| < η := by
+  have hl : l ≤ l + u := Nat.le_add_right l u
+  have hα0 (j : ℕ) (hj : j ≤ l + u) : 0 < α j := one_pos.trans (hα j hj)
+  obtain ⟨s0, s1, hs0, hframe⟩ := exists_tendsto_measure_not_frame_layers (l := l) (u := u) hp hα0
+    hmin hratio
+  choose g hg hprod using fun k => exists_measurePreserving_join_matrixProduct (n k) l u
+  have hfar := tendsto_measureReal_ridgeParameter_gaussianProduct (L := l + u) hp hα hratio hη
+  set T := α 0 * ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹)
+  set B : ∀ k, Set (∀ ℓ : Fin (l + u), Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) := fun k =>
+    {X | ∃ t : ℝ, 0 < t ∧ ((matrixProduct (n k) (l + u) X)ᵀ * matrixProduct (n k) (l + u) X *
+      ((matrixProduct (n k) (l + u) X)ᵀ * matrixProduct (n k) (l + u) X + t • 1)⁻¹).trace =
+        (p k : ℝ) ∧ η ≤ |t - T|}
+  have hM (k y) : 𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ =
+      (matrixProduct (n k) (l + u) (g k y))ᵀ * matrixProduct (n k) (l + u) (g k y) := by
+    rw [hprod, ← transpose_mul, transpose_transpose]
+  have hB : Tendsto (fun k => ν[n k, l, u] (g k ⁻¹' B k)) atTop (𝓝 0) := by
+    have h := ENNReal.tendsto_ofReal hfar
+    rw [ENNReal.ofReal_zero] at h
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
+      fun k => ?_
+    refine (Measure.le_map_apply (hg k).aemeasurable _).trans_eq ?_
+    rw [(hg k).map_eq, ofReal_measureReal]
+  set E : ∀ k, Set ((∀ ℓ : Fin l, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) ×
+      (∀ ℓ : Fin u, Fin (n k (l + (ℓ + 1))) → Fin (n k (l + ℓ)) → ℝ)) := fun k => {y |
+    ∃ (U : Matrix (Fin (n k 0)) (Fin (n k l)) ℝ) (s : Fin (n k l) → ℝ), Uᵀ * U = 1 ∧
+      (∀ i, s i ∈ Set.Icc s0 s1) ∧ 𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ = U * diagonal s * Uᵀ}
+  have hE : Tendsto (fun k => ν[n k, l, u] (E k)ᶜ) atTop (𝓝 0) := hframe
+  refine ⟨fun k => E k ∩ (g k ⁻¹' B k)ᶜ, ?_, ?_⟩
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hE.add hB) (fun _ => zero_le) fun k => ?_
+    rw [Set.compl_inter, compl_compl]
+    exact measure_union_le _ _
+  filter_upwards [hp.eventually_gt_atTop 0,
+    (hratio l hl).eventually_const_lt (hα l hl)] with k hp0 hlt y ⟨⟨U, s, hU, hs, hUs⟩, hyB⟩
+  have hpos (i : Fin (n k l)) : 0 < s i := hs0.trans_le (hs i).1
+  have hpR : (0 : ℝ) < p k := Nat.cast_pos.2 hp0
+  obtain ⟨t, ⟨ht, hsum⟩, -⟩ := existsUnique_sum_div_add_eq (n := (p k : ℝ)) hpos hpR (by
+    rw [Fintype.card_fin]
+    exact (one_lt_div hpR).1 hlt)
+  refine ⟨⟨t, ht, (lowRank_resolvent_statistics hU hpos ht hUs 0).1.trans hsum⟩,
+    fun t' ht' htr => lt_of_not_ge fun hge => hyB ⟨t', ht', ?_, hge⟩⟩
+  rw [← hM]
+  exact htr
+
+/-- From `t / p ≈ κ ≈ T` and `p / n ≈ a⁻¹` to `t / n ≈ T a⁻¹`. -/
+private lemma abs_div_sub_mul_inv_lt {t p n κ T a ε : ℝ} (hp : 0 < p) (hpn : p ≤ n)
+    (h1 : |t / p - κ| < ε / 3) (h2 : |κ - T| < ε / 3) (h3 : |p / n - a⁻¹| * |T| < ε / 3) :
+    |t / n - T * a⁻¹| < ε := by
+  have hn : 0 < n := hp.trans_le hpn
+  have hq : |p / n| ≤ 1 := by
+    rw [abs_of_pos (div_pos hp hn)]
+    exact (div_le_one hn).2 hpn
+  have e : t / n - T * a⁻¹ = p / n * (t / p - κ) + p / n * (κ - T) + (p / n - a⁻¹) * T := by
+    field_simp
+    ring
+  rw [e]
+  refine (abs_add_three _ _ _).trans_lt ?_
+  rw [abs_mul, abs_mul, abs_mul]
+  have b1 := mul_le_of_le_one_left (abs_nonneg (t / p - κ)) hq
+  have b2 := mul_le_of_le_one_left (abs_nonneg (κ - T)) hq
+  linarith
+
+/-- **The thermal term of the Gibbs estimator for deep linear random features** (Zavatone-Veth,
+(12.34) with unstructured weights). Under the assumptions of
+`exists_tendsto_measure_thermalVariance_layers`, the thermal variance per input direction tends to
+`∏_(j ≤ l + u) (1 - 1 / α_j)`, in probability over the layers and the data. -/
+theorem exists_tendsto_measure_thermalVariance_div_layers {n : ℕ → ℕ → ℕ} {p : ℕ → ℕ}
+    {α : ℕ → ℝ} {l u : ℕ} (hp : Tendsto p atTop atTop) (hα : ∀ j ≤ l + u, 1 < α j)
+    (hmin : ∀ j ≤ l + u, j ≠ l → α l < α j)
+    (hratio : ∀ j ≤ l + u, Tendsto (fun k => (n k j : ℝ) / p k) atTop (𝓝 (α j))) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ G : ∀ k, Set ((∀ ℓ : Fin l, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) ×
+        (∀ ℓ : Fin u, Fin (n k (l + (ℓ + 1))) → Fin (n k (l + ℓ)) → ℝ)),
+      Tendsto (fun k => ν[n k, l, u] (G k)ᶜ) atTop (𝓝 0) ∧
+      Tendsto (fun k => ⨆ y ∈ G k, γ[p k, n k 0] {Z | ε ≤
+        |𝐕[𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ, (Matrix.of Z)ᵀ] / n k 0 -
+          ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹)|}) atTop (𝓝 0) := by
+  set T := α 0 * ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹) with hT
+  have hα0 (j : ℕ) (hj : j ≤ l + u) : 0 < α j := one_pos.trans (hα j hj)
+  set κ : ∀ k, (∀ ℓ : Fin l, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) ×
+      (∀ ℓ : Fin u, Fin (n k (l + (ℓ + 1))) → Fin (n k (l + ℓ)) → ℝ) → ℝ := fun k y =>
+    Classical.epsilon fun t => 0 < t ∧ (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ *
+      (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + t • 1)⁻¹).trace = (p k : ℝ) with hκdef
+  have hκ k y (h : ∃ t : ℝ, 0 < t ∧ (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ *
+        (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + t • 1)⁻¹).trace = (p k : ℝ)) :
+      0 < κ k y ∧ (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ *
+        (𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + κ k y • 1)⁻¹).trace = (p k : ℝ) :=
+    Classical.epsilon_spec h
+  obtain ⟨G, hG, hsup⟩ := exists_tendsto_measure_thermalVariance_layers (l := l) (u := u) hp hα0
+    (hα l (Nat.le_add_right l u)) hmin hratio κ hκ
+  obtain ⟨F, hF, hFκ⟩ := exists_ridgeParameter_layers (l := l) (u := u) hp hα hmin hratio
+    (div_pos hε three_pos)
+  refine ⟨fun k => G k ∩ F k, ?_, ?_⟩
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hG.add hF) (fun _ => zero_le) fun k => ?_
+    rw [Set.compl_inter]
+    exact measure_union_le _ _
+  have h0 : 0 ≤ (α 0)⁻¹ := inv_nonneg.2 (hα0 0 (Nat.zero_le _)).le
+  have hstar : Tendsto (fun k => (p k : ℝ) / n k 0) atTop (𝓝 (α 0)⁻¹) := by
+    simpa only [inv_div] using (hratio 0 (Nat.zero_le _)).inv₀ (hα0 0 (Nat.zero_le _)).ne'
+  have hsmall : ∀ᶠ k in atTop, |(p k : ℝ) / n k 0 - (α 0)⁻¹| * |T| < ε / 3 := by
+    refine Tendsto.eventually_lt_const (div_pos hε three_pos) ?_
+    simpa using (hstar.sub_const (α 0)⁻¹).abs.mul_const |T|
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (hsup _ (div_pos hε three_pos)) (.of_forall fun _ => zero_le) ?_
+  filter_upwards [hFκ, hsmall, hp.eventually_gt_atTop 0,
+    (hratio 0 (Nat.zero_le _)).eventually_const_lt (hα 0 (Nat.zero_le _))] with k hk h3 hp0 hlt
+  refine iSup₂_le fun y hy => le_iSup₂_of_le y hy.1 (measure_mono fun Z hZ => ?_)
+  obtain ⟨⟨t, ht, htr⟩, hclose⟩ := hk y hy.2
+  have hκy := hclose _ (hκ k y ⟨t, ht, htr⟩).1 (hκ k y ⟨t, ht, htr⟩).2
+  rw [Set.mem_ofPred_eq] at hZ ⊢
+  refine le_of_not_gt fun hsmallZ => hZ.not_gt ?_
+  have hpR : (0 : ℝ) < p k := Nat.cast_pos.2 hp0
+  have hn : (0 : ℝ) < n k 0 := by
+    refine Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h => ?_)
+    rw [h, Nat.cast_zero, zero_div] at hlt
+    exact lt_asymm hlt one_pos
+  have e : T * (α 0)⁻¹ = ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹) := by
+    rw [hT, mul_comm (α 0), mul_inv_cancel_right₀ (hα0 0 (Nat.zero_le _)).ne']
+  rw [← e]
+  exact abs_div_sub_mul_inv_lt hpR ((one_lt_div hpR).1 hlt).le hsmallZ hκy h3
 
 end LinearRegression.DoubleDescent

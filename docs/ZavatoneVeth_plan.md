@@ -1105,7 +1105,12 @@ Done: the exact posterior (`GaussianPosterior.lean`), the zero-temperature decom
 layers (`GibbsThermalVariance.lean`).
 
 Open:
-* evaluate `lim κ` for products of Gaussian layers, giving `∏ κ_ℓ / α_ℓ`;
+* (done) `lim κ` for unstructured Gaussian products (`GaussianProductRidge.lean`), giving
+  `∏ (1 - 1/α_ℓ)`; structured weight covariances remain;
+* the same limit of `κ` gives `S / p` and `|κ (K + κ)⁻¹ θ|²` in (12.23) by differentiating the
+  product equation: next;
+* `exists_ridgeParameter_layers` and the frame-to-sup transfer are used by two theorems here and one
+  in `LowRankRandomLayers.lean`; unify when a fourth use appears;
 * exchange of the limits `β → ∞` and `p → ∞`;
 * Lemma 12.6.1 (scaling in `τ_ℓ`), which follows from `κ (c K) = c κ (K)` once stated;
 * `ρ = 0` in `tendsto_measure_thermalVariance_sub`: kept `ρ > 0` because the distance-to-span
