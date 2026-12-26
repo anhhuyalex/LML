@@ -14309,3 +14309,4 @@ TauCeti.IsCompletelyMonotoneSeq.of_tendsto
 tsum_integral_pow_series_eq_neg_integral_log
 Ising.exists_leeYang_measure
 Ising.hasDerivAt_highField_pressure
+Ising.tendsto_log_sum_exp_square_div_isotropic

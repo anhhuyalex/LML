@@ -26,7 +26,7 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
 - [ ] **1. Claim Lee–Yang (S).** Check on the TauCetiRoadmap issue page that nobody holds `leeYang`, then open an Intention for it. We could not read the issue page, so its status is unknown. Do this first: the target is on Tau Ceti’s own list of next steps.
 - [ ] **2. Audit Atlas’s Lee–Yang theorem (S).** Stage 1 for `finiteGraph_hasLeeYangCircle` and `asanoContract_stable`.
 - [ ] **3. Contribute Lee–Yang (S–M).** Stage 2: the polynomial part, then the theorem with one complex field per site. It also measures what a port costs.
-- [ ] **4. Cross-check Onsager’s formula (S).** At K₀ = K₁ = β, LML’s integral must equal the one in Atlas’s `main_free_energy`, up to log 2 for the normalization of the spins.
+- [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
 - [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
 - [ ] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.

@@ -542,6 +542,26 @@ $\sigma \in \{-1, 1\}^\iota$.
   $|K_1| / n_1$. Then apply Lemma~\ref{lem:ising_momentum_limit}.
 \end{proof}
 
+\begin{theorem}[Onsager's formula, equal couplings]
+  \label{thm:ising_onsager_isotropic}
+  \lean{Ising.tendsto_log_sum_exp_square_div_isotropic}
+  \leanok
+  \uses{thm:ising_onsager}
+  For every real $\beta$, on free boxes,
+  \[
+    \frac{1}{|\Lambda|} \log \sum_{\sigma} e^{\beta \sum_{\langle x y \rangle} \sigma_x \sigma_y}
+      \to \log 2 + \frac{1}{8 \pi^2} \int_{-\pi}^{\pi} \!\! \int_{-\pi}^{\pi}
+      \log \big( \cosh^2 2\beta - \sinh 2\beta (\cos k_1 + \cos k_2) \big) \, dk_2 \, dk_1 .
+  \]
+  This is the right-hand side of \texttt{main\_free\_energy} in Atlas (commit \texttt{59c15124}),
+  which treats periodic boundary conditions and $\beta \ge 0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Put $K_0 = K_1 = \beta$ in Theorem~\ref{thm:ising_onsager}, count configurations instead of
+  averaging over them, and shift the integrals by periodicity.
+\end{proof}
+
 \section{The high-field series in every dimension}
 
 \begin{theorem}[Lee--Yang circle theorem]
