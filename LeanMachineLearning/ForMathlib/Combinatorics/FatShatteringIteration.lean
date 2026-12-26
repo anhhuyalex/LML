@@ -178,7 +178,7 @@ private lemma exists_sample_of_moment_le [IsProbabilityMeasure μ] (hp : 2 ≤ p
     have hrR : (0 : ℝ) < r := by exact_mod_cast hr0
     have hmean := rpow_arith_mean_le_arith_mean_rpow univ (fun _ : Fin r => (r : ℝ)⁻¹)
       (fun k => |g.val (x k)|) (fun _ _ => by positivity)
-      (by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_inv_cancel₀ hrR.ne'])
+      (by simp [hrR.ne'])
       (fun _ _ => abs_nonneg _) (p := 2 * p) (by linarith)
     rw [← mul_sum, ← mul_sum] at hmean
     have h1 : (r : ℝ)⁻¹ * ∑ k, |g.val (x k)| ^ (2 * p) ≤ (2 * a) ^ (2 * p) := by
@@ -270,8 +270,8 @@ private lemma log_sample_const_le {a ε : ℝ} (hε : 0 < ε) (ha : 0 < a)
   set Λ := log (2 * a / ε) with hΛ'
   have h1 : log (1224 * exp 1 ^ 2 * a / ε) = log 1224 + 2 + (Λ - log 2) := by
     have e : 1224 * exp 1 ^ 2 * a / ε = 1224 * exp 1 ^ 2 * ((2 * a / ε) / 2) := by ring
-    rw [e, log_mul (by positivity) (by positivity), log_mul (by norm_num) (by positivity),
-      log_pow, log_exp, log_div (by positivity) two_ne_zero]
+    rw [e, log_mul (by positivity) (by positivity), log_mul (by norm_num) (by positivity)]
+    rw [log_pow, log_exp, log_div (by positivity) two_ne_zero]
     push_cast
     ring
   have h3 : log 1224 ≤ 10 * log 2 + 0.2 := by
@@ -462,7 +462,8 @@ theorem log_card_le_of_separated_iterate [IsProbabilityMeasure μ] {α : ℝ} (h
       refine h.trans_eq ?_
       rw [sum_eq_sum_Ico_succ_bot (show k < n by omega)]
       have e : ((2 : ℝ) ^ (k + 1)) ^ 2 = 4 * 4 ^ k := by
-        rw [← pow_mul, mul_comm, pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num, pow_succ']
+        rw [← pow_mul, mul_comm, pow_mul]
+        rw [show (2 : ℝ) ^ 2 = 4 by norm_num, pow_succ']
       rw [e]
       ring
   rw [range_eq_Ico]
@@ -606,8 +607,8 @@ theorem lintegral_sqrt_log_card_le (hm : ∀ f ∈ F, Measurable f) {d : ℝ →
         ENNReal.ofReal (153 * (1 / 2) ^ k) * I := by
     simp only [ENNReal.ofReal_mul (show (0 : ℝ) ≤ 2 ^ k by positivity)]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      setLIntegral_Ioi_comp_mul (fun t => ENNReal.ofReal (√(d t))) (by positivity), ← hI,
-      ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      setLIntegral_Ioi_comp_mul (fun t => ENNReal.ofReal (√(d t))) (by positivity), ← hI]
+    rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
     congr 2
     rw [inv_div, div_pow, one_pow, show (4 : ℝ) ^ k = 2 ^ k * 2 ^ k by rw [← mul_pow]; norm_num]
     field_simp
@@ -622,8 +623,8 @@ theorem lintegral_sqrt_log_card_le (hm : ∀ f ∈ F, Measurable f) {d : ℝ →
     norm_num
   refine (lintegral_mono_ae hpt).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_tsum fun k => (hmeas k).aemeasurable, tsum_congr hterm, ENNReal.tsum_mul_right, hsum,
-    ← mul_assoc]
+    lintegral_tsum fun k => (hmeas k).aemeasurable, tsum_congr hterm]
+  rw [ENNReal.tsum_mul_right, hsum, ← mul_assoc]
   refine mul_le_mul_left ?_ _
   have hC42 : C ≤ 42 := by
     rw [hC, sqrt_le_left (by norm_num), show (8 : ℝ) = 2 ^ 3 by norm_num, log_pow]
@@ -655,8 +656,8 @@ private lemma ofReal_sqrt_le_packingEntropy (hm : ∀ f ∈ F, Measurable f) (h�
     have h := hsep f hf g hg hfg
     rw [hμ, lintegral_empiricalFiniteMeasure (by fun_prop), Fintype.card_coe]
     rw [sum_coe_sort J fun x => ENNReal.ofReal (|f x - g x| ^ (2 : ℝ)),
-      ← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_inv_of_pos hJR, ← ENNReal.ofReal_mul (by positivity)]
+      ← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity, ← ENNReal.ofReal_natCast]
+    rw [← ENNReal.ofReal_inv_of_pos hJR, ← ENNReal.ofReal_mul (by positivity)]
     have hε2 : 0 < ε ^ (2 : ℝ) := rpow_pos_of_pos hε _
     refine (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hε2.le).2 ((lt_inv_mul_iff₀ hJR).2 ?_)
     rw [mul_rpow (by norm_num) hε.le, show (4 : ℝ) ^ (2 : ℝ) = 16 by norm_num] at h
@@ -701,7 +702,8 @@ theorem lintegral_sqrt_dim_le (hm : ∀ f ∈ F, Measurable f) {d : ℝ → ℕ}
     rw [← ENNReal.ofReal_mul (by norm_num)]
     norm_num
   have h' := mul_le_mul_right h (ENNReal.ofReal 4)
-  rw [← mul_assoc, ← mul_assoc, h4, one_mul, ← ENNReal.ofReal_mul (by norm_num)] at h'
+  rw [← mul_assoc, ← mul_assoc, h4] at h'
+  rw [one_mul, ← ENNReal.ofReal_mul (by norm_num)] at h'
   refine h'.trans (mul_le_mul_left ?_ _)
   have hC' : C ≤ 3.5 := by
     rw [hC, sqrt_le_left (by norm_num), div_le_iff₀ (by positivity)]

@@ -53,7 +53,8 @@ theorem card_le_two_pow_mul_choose_of_sum_natAbs_le {S : Finset (ι → ℤ)}
   have hmaps : Set.MapsTo split S T := fun h hh =>
     mem_product.2 ⟨mem_univ _, mem_image_of_mem _ hh⟩
   refine (card_le_card_of_injOn split hmaps hinj).trans ?_
-  rw [hT, card_product, card_univ, Fintype.card_fun, Fintype.card_bool]
+  rw [hT, card_product, card_univ]
+  rw [Fintype.card_fun, Fintype.card_bool]
   refine Nat.mul_le_mul_left _ (card_le_choose_of_sum_le fun m hm => ?_)
   obtain ⟨h, hh, rfl⟩ := mem_image.1 hm
   exact hS h hh

@@ -541,7 +541,8 @@ private lemma card_le_sum_choose_mul_pow [Fintype X] {κ : Type*} {S : Finset (F
     (sum_le_sum fun j _ => le_of_eq ?_)
   have hI (I : Finset X) (hI : I ∈ univ.powersetCard j) : #(I.pi fun _ => K) = #K ^ j := by
     rw [card_pi, prod_const, (mem_powersetCard.1 hI).2]
-  rw [sum_congr rfl hI, sum_const, card_powersetCard, card_univ, smul_eq_mul]
+  rw [sum_congr rfl hI, sum_const, card_powersetCard]
+  rw [card_univ, smul_eq_mul]
 
 /-- **The Sauer–Shelah analogue** ([van Handel], Corollary 7.33): let `X` be finite, let the
 functions of `G` take values in `[-1, 1]` and be `17 ε`-separated in `L^p(μ)`, `p ≥ 2`, and let

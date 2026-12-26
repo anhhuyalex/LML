@@ -74,8 +74,8 @@ private lemma exists_level_lt_measureReal [IsProbabilityMeasure μ] (hu : ∀ x,
       rw [hs]
       field_simp
     have h3 : (q ^ 3 * ε ^ s) ^ (p / s) = q ^ 2 * ε ^ p := by
-      rw [h2, mul_rpow (by positivity) (by positivity), ← rpow_natCast q 3,
-        ← rpow_mul hq0.le, ← rpow_mul hε.le]
+      rw [h2, mul_rpow (by positivity) (by positivity), ← rpow_natCast q 3]
+      rw [← rpow_mul hq0.le, ← rpow_mul hε.le]
       congr 1
       · rw [← rpow_natCast q 2]
         norm_num
@@ -83,8 +83,8 @@ private lemma exists_level_lt_measureReal [IsProbabilityMeasure μ] (hu : ∀ x,
       rw [hs]
       ring
     have h4 : q ^ 2 = 3⁻¹ := by rw [hq, inv_pow, sq_sqrt (by norm_num)]
-    rw [ENNReal.ofReal_rpow_of_pos (by positivity), h1, h3, h4,
-      ← ENNReal.ofReal_mul (by norm_num), mul_inv_cancel_left₀ three_ne_zero]
+    rw [ENNReal.ofReal_rpow_of_pos (by positivity), h1, h3]
+    rw [h4, ← ENNReal.ofReal_mul (by norm_num), mul_inv_cancel_left₀ three_ne_zero]
   rw [measure_univ, ENNReal.one_rpow, mul_one, hval] at hK
   refine h.not_ge (le_of_eq_of_le (lintegral_congr fun x => ?_) hK)
   rw [ENNReal.ofReal_rpow_of_nonneg (hu x) hp.le]
@@ -152,8 +152,9 @@ private lemma lintegral_norm_sub_rpow_le (hp : 1 ≤ p) (ha : 0 ≤ a) {g h : X 
   refine (lintegral_mono hpt).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left' hmg]
   refine (mul_le_mul_right (add_le_add hgb hhb) _).trans_eq ?_
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← two_mul, ← mul_assoc, mul_rpow two_pos.le ha]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← two_mul]
+  rw [← mul_assoc, mul_rpow two_pos.le ha]
   nth_rw 2 [← rpow_one (2 : ℝ)]
   rw [← rpow_add two_pos, sub_add_cancel]
 
@@ -184,8 +185,8 @@ private lemma measureReal_pi_lt_sum_norm_rpow_le [IsProbabilityMeasure μ] (hp :
       refine lintegral_map' ?_ hmp.measurable.aemeasurable
       rw [hmp.map_eq]
       exact ENNReal.measurable_ofReal.comp_aemeasurable (hg.norm.aemeasurable.pow_const _)
-    rw [card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast]
+    rw [card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [mul_comm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
   have hsub : {x : Fin r → X | c < ∑ k, ‖g (x k)‖ ^ (2 * p)} ⊆
       {x | ENNReal.ofReal c ≤ ∑ k, ENNReal.ofReal (‖g (x k)‖ ^ (2 * p))} := fun x hx => by
     change ENNReal.ofReal c ≤ _
@@ -194,7 +195,8 @@ private lemma measureReal_pi_lt_sum_norm_rpow_le [IsProbabilityMeasure μ] (hp :
   have h := (mul_le_mul_right (measure_mono hsub) _).trans
     ((mul_meas_ge_le_lintegral₀ (Finset.aemeasurable_fun_sum _ fun k _ => hm k) _).trans hint)
   rw [← ofReal_measureReal, ← ENNReal.ofReal_mul hc0.le,
-    ENNReal.ofReal_le_ofReal_iff (by positivity), hc, mul_right_comm] at h
+    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+  rw [hc, mul_right_comm] at h
   have h' : (2 * a) ^ (2 * p) * ν.real {x | c < ∑ k, ‖g (x k)‖ ^ (2 * p)} ≤ a ^ (2 * p) :=
     le_of_mul_le_mul_right h hrR
   have h4 : 4 * a ^ (2 * p) ≤ (2 * a) ^ (2 * p) := by
@@ -324,10 +326,11 @@ private lemma card_mul_exp_lt_half {m r : ℕ} {N : ℕ} (hm : 2 ≤ m) (hN : N 
     exact_mod_cast hN
   have hγ2 : γ ^ 2 = (3 ^ 15)⁻¹ * ((2 * a / ε) ^ (12 * p))⁻¹ := by
     have h1 : ((√3)⁻¹ ^ 15) ^ 2 = ((3 : ℝ) ^ 15)⁻¹ := by
-      rw [← pow_mul, mul_comm, pow_mul, inv_pow, sq_sqrt (by norm_num), inv_pow]
+      rw [← pow_mul, mul_comm, pow_mul]
+      rw [inv_pow, sq_sqrt (by norm_num), inv_pow]
     have h2 : (((ε / (2 * a)) ^ (2 * p)) ^ 3) ^ 2 = ((2 * a / ε) ^ (12 * p))⁻¹ := by
-      rw [← pow_mul, ← rpow_natCast, ← rpow_mul (by positivity), ← inv_rpow (by positivity),
-        inv_div]
+      rw [← pow_mul, ← rpow_natCast, ← rpow_mul (by positivity)]
+      rw [← inv_rpow (by positivity), inv_div]
       congr 1
       push_cast
       ring
@@ -342,8 +345,8 @@ private lemma card_mul_exp_lt_half {m r : ℕ} {N : ℕ} (hm : 2 ≤ m) (hN : N 
     rw [sub_zero, one_pow, div_one]
     linarith only [h]
   refine lt_of_le_of_lt (mul_le_mul hcard (exp_le_exp.2 hexp) (exp_pos _).le (exp_pos _).le) ?_
-  rw [← exp_add, show 2 * log m + -(4 * log m) = -(2 * log m) by ring, exp_neg, two_mul, exp_add,
-    exp_log (by positivity), one_div]
+  rw [← exp_add, show 2 * log m + -(4 * log m) = -(2 * log m) by ring, exp_neg, two_mul]
+  rw [exp_add, exp_log (by positivity), one_div]
   exact inv_strictAnti₀ two_pos (by nlinarith only [hm2])
 
 /-- With probability more than `1 / 2`, a large enough sample keeps the separation of a finite
@@ -462,8 +465,8 @@ theorem exists_lintegral_gt_and_tail_le_of_mass_gt_one :
   have : IsFiniteMeasure ((8 : ℝ≥0∞) • Measure.dirac ()) :=
     Measure.smul_finite _ (by norm_num)
   refine ⟨(8 : ℝ≥0∞) • Measure.dirac (), fun _ => 1 / 6, this, ?_, fun t ht => ?_⟩
-  · rw [lintegral_const, smul_apply, measure_univ, smul_eq_mul, mul_one,
-      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 6), ← ENNReal.ofReal_ofNat 8,
+  · simp only [lintegral_const, smul_apply, measure_univ, smul_eq_mul, mul_one]
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 6), ← ENNReal.ofReal_ofNat 8,
       ← ENNReal.ofReal_mul (by norm_num), ENNReal.one_lt_ofReal]
     norm_num
   dsimp only
