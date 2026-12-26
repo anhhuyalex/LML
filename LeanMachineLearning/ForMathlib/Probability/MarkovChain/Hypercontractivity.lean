@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Probability.MarkovChain.HeatSemigroup
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 public import TauCeti.Probability.MarkovChain.LogSobolev.Hypercontractivity
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FunctionalInequalityDecay
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSubLogMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -23,7 +23,8 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 For a Markov kernel `κ` on a finite state space with invariant probability measure `π`, this file
 studies the continuous time semigroup `H_t = exp (t (P - 1))`. A Poincaré inequality with
 constant `λ` makes the variance of `H_t f` decay like `exp (-2 λ t)` and gives the identity
-`Var f = 2 ∫₀^∞ E (H_t f) dt`. For a reversible chain, the logarithmic Sobolev inequality
+`Var f = 2 ∫₀^∞ E (H_t f) dt`; the decay conversely gives the Poincaré inequality.
+For a reversible chain, the logarithmic Sobolev inequality
 `c Ent (g²) ≤ E g` gives the hypercontractive bounds
 `‖H_t f‖_{1 + (p - 1) exp (4 c t)} ≤ ‖f‖_p` (Gross). Without reversibility it gives
 `‖H_t f‖_{p exp (2 c t)} ≤ ‖f‖_p` for `p ≥ 2`, and either bound at `p = 2` gives the logarithmic
@@ -32,6 +33,8 @@ Sobolev inequality back.
 ## Main results
 
 * `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le`: decay of the variance.
+* `ProbabilityTheory.Kernel.Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le`:
+  the Poincaré inequality is equivalent to the decay of the variance.
 * `ProbabilityTheory.Kernel.Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec`: the
   variance is the time integral of twice the Dirichlet form.
 * `ProbabilityTheory.Kernel.IsReversible.sq_lpNorm_two_heatSemigroup_mulVec_le`: decay of a mean
@@ -99,20 +102,43 @@ theorem Invariant.hasDerivAt_variance_heatSemigroup_mulVec [IsProbabilityMeasure
   simp only [h]
   exact (hπ.hasDerivAt_sum_measureReal_mul_heatSemigroup_mulVec_sq f t).sub_const _
 
+/-- For `t ≥ 0` the semigroup preserves positivity. -/
+theorem heatSemigroup_mulVec_pos {t : ℝ} (ht : 0 ≤ t) {g : S → ℝ} (hg : ∀ x, 0 < g x) (x : S) :
+    0 < (κ.heatSemigroup t *ᵥ g) x := by
+  obtain ⟨y, -, hy⟩ := exists_ne_zero_of_sum_ne_zero (s := univ) (f := κ.heatSemigroup t x)
+    (by
+      rw [κ.sum_heatSemigroup_apply]
+      exact one_ne_zero)
+  exact sum_pos' (fun z _ => mul_nonneg (κ.heatSemigroup_apply_nonneg ht x z) (hg z).le)
+    ⟨y, mem_univ y, mul_pos ((κ.heatSemigroup_apply_nonneg ht x y).lt_of_ne' hy) (hg y)⟩
+
 /-- **Exponential decay of the variance** (van Handel, Theorem 2.18): a Poincaré inequality with
 constant `lam` gives `Var (H_t f) ≤ exp (-2 lam t) Var f`. -/
 theorem Invariant.variance_heatSemigroup_mulVec_le [IsProbabilityMeasure π] (hπ : κ.Invariant π)
     {lam : ℝ} (h : ∀ g : S → ℝ, lam * Var[g; π] ≤ κ.dirichletForm π g) (f : S → ℝ) {t : ℝ}
     (ht : 0 ≤ t) :
-    Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(2 * lam * t)) * Var[f; π] := by
-  have h' := gronwall_exponential_decay_Icc (E := fun s => Var[κ.heatSemigroup s *ᵥ f; π])
-    (c := 2 * lam) (a := 0) (b := t)
-    (fun s _ => (hπ.hasDerivAt_variance_heatSemigroup_mulVec f
-      s).continuousAt.continuousWithinAt)
-    (fun s _ => hπ.hasDerivAt_variance_heatSemigroup_mulVec f s)
-    (fun s _ => by linear_combination 2 * h (κ.heatSemigroup s *ᵥ f)) (right_mem_Icc.2 ht)
-  simp only [heatSemigroup_zero, one_mulVec, sub_zero, neg_mul] at h'
-  rwa [mul_comm] at h'
+    Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(2 * lam * t)) * Var[f; π] :=
+  apply_flow_le_exp_mul_of_mul_le (T := fun s g => κ.heatSemigroup s *ᵥ g) (x := f)
+    (Φ := fun g => Var[g; π]) (I := fun g => 2 * κ.dirichletForm π g)
+    (by simp only [heatSemigroup_zero, one_mulVec])
+    (fun u _ => (hπ.hasDerivAt_variance_heatSemigroup_mulVec f u).hasDerivWithinAt.congr_deriv
+      (neg_mul _ _))
+    (fun u _ => by linear_combination 2 * h (κ.heatSemigroup u *ᵥ f)) ht
+
+/-- **Poincaré inequality and decay of the variance** (van Handel, Theorem 2.18):
+`a Var f ≤ 2 E f` for all `f` if and only if `Var (H_t f) ≤ exp (-a t) Var f` for all `f` and
+`t ≥ 0`. Reversibility is not needed. -/
+theorem Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {a : ℝ} :
+    (∀ f : S → ℝ, a * Var[f; π] ≤ 2 * κ.dirichletForm π f) ↔
+      ∀ f : S → ℝ, ∀ t, 0 ≤ t → Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(a * t)) * Var[f; π] := by
+  have h := forall_mul_le_iff_forall_apply_flow_le_exp_mul
+    (T := fun t f => κ.heatSemigroup t *ᵥ f) (s := univ) (Φ := fun f => Var[f; π])
+    (I := fun f => 2 * κ.dirichletForm π f) (a := a) (fun _ _ => mapsTo_univ _ _)
+    (fun f _ => by simp only [heatSemigroup_zero, one_mulVec])
+    (fun f _ t _ =>
+      (hπ.hasDerivAt_variance_heatSemigroup_mulVec f t).hasDerivWithinAt.congr_deriv (neg_mul _ _))
+  simpa only [mem_univ, forall_const] using h
 
 /-- **The variance as a time integral** (van Handel, Corollary 2.30): under a Poincaré inequality
 with a positive constant, `Var f = ∫₀^∞ 2 E (H_t f) dt`. -/
@@ -142,15 +168,6 @@ theorem Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec [IsProbabi
   · simp only [neg_mul, integral_neg, neg_inj] at heq
     exact heq
 
-/-- The semigroup preserves strict positivity. -/
-private lemma heatSemigroup_mulVec_pos {f : S → ℝ} {m : ℝ} (hm : 0 < m) (hf : ∀ x, m ≤ f x)
-    {s : ℝ} (hs : 0 ≤ s) (x : S) : 0 < (κ.heatSemigroup s *ᵥ f) x := by
-  have h : (κ.heatSemigroup s *ᵥ fun _ => m) x ≤ (κ.heatSemigroup s *ᵥ f) x :=
-    sum_le_sum fun y _ =>
-      mul_le_mul_of_nonneg_left (hf y) (κ.heatSemigroup_apply_nonneg hs x y)
-  rw [κ.heatSemigroup_mulVec_const] at h
-  exact hm.trans_le h
-
 /-- Gross's theorem for a function bounded below by a positive constant. -/
 private theorem IsReversible.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilityMeasure π]
     (hrev : κ.IsReversible π) {c p t : ℝ} (hc : c ≤ κ.logSobolevConstant π) (hp : 1 ≤ p)
@@ -161,7 +178,8 @@ private theorem IsReversible.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilit
   set g : ℝ → S → ℝ := fun s => κ.heatSemigroup s *ᵥ f with hg
   have hq1 (s : ℝ) : 1 ≤ q s :=
     le_add_of_nonneg_right (mul_nonneg (sub_nonneg.2 hp) (exp_pos _).le)
-  have hgpos (s : ℝ) (hs : 0 ≤ s) (x : S) : 0 < g s x := heatSemigroup_mulVec_pos hm hf hs x
+  have hgpos (s : ℝ) (hs : 0 ≤ s) (x : S) : 0 < g s x :=
+    heatSemigroup_mulVec_pos hs (fun y => hm.trans_le (hf y)) x
   have hderiv (s : ℝ) (hs : 0 ≤ s) : ∃ d ≤ 0,
       HasDerivAt (fun r => lpNorm (g r) (ENNReal.ofReal (q r)) π) d s := by
     refine hrev.exists_hasDerivAt_lpNorm_ofReal_nonpos hc (q' := 4 * c * (q s - 1)) (g := g)
@@ -371,7 +389,7 @@ private theorem Invariant.lpNorm_heatSemigroup_mulVec_le_of_pos [IsProbabilityMe
       lpNorm f (ENNReal.ofReal p) π := by
   choose! d hd0 hd using fun s (hs : (0 : ℝ) ≤ s) =>
     hπ.exists_hasDerivAt_lpNorm_heatSemigroup_nonpos hc0 hc hp hs
-      (heatSemigroup_mulVec_pos hm hf hs)
+      (heatSemigroup_mulVec_pos hs fun y => hm.trans_le (hf y))
   have hanti : AntitoneOn (fun r => lpNorm (κ.heatSemigroup r *ᵥ f)
       (ENNReal.ofReal (p * exp (2 * c * r))) π) (Ici 0) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := d) (convex_Ici 0)

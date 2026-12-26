@@ -2,8 +2,10 @@
 \label{chap:vanhandel}
 
 This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
-December~21, 2016. It contains Section~8.1 (sharp transitions), Lemma~7.4, Lemma~7.6, Corollary~7.7 and Lemma~2.32 with the
-decay statements of Theorem~2.18, and lists where other statements of the notes are already formalized.
+December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
+Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, symmetrization, chaining and combinatorial
+dimension from Chapters~5--7 and the sharp transitions of Chapter~8, and lists where other statements of the
+notes are already formalized.
 
 \section{Multilinear extensions and Russo's formula}
 
@@ -263,10 +265,12 @@ $\mathcal E(f)=\frac12\sum_{x,y}\pi(x)\,\kappa(x,y)\,(f(x)-f(y))^2$.
         ProbabilityTheory.Kernel.Invariant.hasDerivAt_variance_heatSemigroup_mulVec,
         ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le,
         ProbabilityTheory.Kernel.Invariant.sq_lpNorm_two_heatSemigroup_mulVec_le,
-        ProbabilityTheory.Kernel.Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec}
+        ProbabilityTheory.Kernel.Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec,
+        ProbabilityTheory.Kernel.Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.heatSemigroup_mulVec_pos}
   \leanok
-  \uses{lem:vanhandel:interpolation}
-\litsource{van Handel, Theorem~2.18 and Corollary~2.30}
+  \uses{lem:vanhandel:interpolation, thm:vanhandel:flow-decay}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, and Corollary~2.30}
 $\int H_tf\,d\pi=\int f\,d\pi$ and $\frac d{dt}\mathrm{Var}_\pi(H_tf)=-2\,\mathcal E(H_tf)$. If
 $\lambda\,\mathrm{Var}_\pi g\le\mathcal E(g)$ for all $g$, then
 $\mathrm{Var}_\pi(H_tf)\le e^{-2\lambda t}\,\mathrm{Var}_\pi f$ for $t\ge0$, hence
@@ -274,11 +278,15 @@ $\|H_tf\|_2^2\le e^{-2\lambda t}\|f\|_2^2$ for $\int f\,d\pi=0$; and if $\lambda
 \[
 \mathrm{Var}_\pi f=\int_0^\infty2\,\mathcal E(H_tf)\,dt .
 \]
-Reversibility is not needed.
+For every $a\in\mathbf R$, the inequality $a\,\mathrm{Var}_\pi g\le2\,\mathcal E(g)$ holds for all $g$ if and
+only if $\mathrm{Var}_\pi(H_tf)\le e^{-at}\,\mathrm{Var}_\pi f$ for all $f$ and $t\ge0$. For $t\ge0$ the
+function $H_tg$ is positive if $g$ is. Reversibility is not needed.
 \end{theorem}
 \begin{proof}
   \leanok
-Differentiate the variance and apply Gr\"onwall's lemma. The variance tends to $0$, which gives the integral.
+  \uses{lem:vanhandel:interpolation, thm:vanhandel:flow-decay}
+Differentiate the variance and apply Theorem~\ref{thm:vanhandel:flow-decay}. The variance tends to $0$, which
+gives the integral.
 \end{proof}
 
 \begin{theorem}[Gross]\label{thm:vanhandel:gross}
@@ -385,6 +393,96 @@ $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$. If $\int f\,d\pi=0$ and $t\ge0$, the
   \leanok
 The spectral gap gains $e^{-\lambda t}$ from time $t/2$ to $t$, and hypercontractivity gives
 $\|H_{t/2}f\|_2\le\|f\|_{1+e^{-2ct}}$.
+\end{proof}
+
+\section{Modified logarithmic Sobolev inequalities (van Handel, Sections~3.2--3.4)}
+
+The chain is as in the previous section.
+
+\begin{theorem}[Entropy decay]\label{thm:vanhandel:entropy-decay}
+  \lean{ProbabilityTheory.Kernel.Invariant.hasDerivAt_entropy_heatSemigroup_mulVec,
+        ProbabilityTheory.Kernel.Invariant.forall_mul_entropy_le_iff_entropy_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.Invariant.mul_entropy_le_of_entropyProduction_heatSemigroup_mulVec_le}
+  \leanok
+  \uses{thm:vanhandel:flow-decay, thm:vanhandel:chain-variance}
+\litsource{van Handel, Theorem~3.20}
+Let $\pi$ be invariant, $g>0$ and $I(g)=\int(g-Pg)\log g\,d\pi$. Then
+$\frac d{dt}\mathrm{Ent}_\pi(H_tg)=-I(H_tg)$ for $t\ge0$. For every $a\in\mathbf R$, the modified logarithmic
+Sobolev inequality $a\,\mathrm{Ent}_\pi g\le I(g)$ holds for all positive $g$ if and only if
+$\mathrm{Ent}_\pi(H_tg)\le e^{-at}\,\mathrm{Ent}_\pi g$ for all positive $g$ and $t\ge0$. If $a>0$,
+$I(H_tg)\le e^{-at}I(g)$ and $\mathrm{Ent}_\pi(H_tg)\to0$ for one $g$, then $a\,\mathrm{Ent}_\pi g\le I(g)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:flow-decay, thm:vanhandel:chain-variance}
+Differentiate $\sum_x\pi(x)\,H_tg(x)\log H_tg(x)$ and use the invariance of $\pi$, then apply
+Theorem~\ref{thm:vanhandel:flow-decay}.
+\end{proof}
+
+\begin{lemma}[Second order expansion of the entropy]\label{lem:vanhandel:entropy-exp}
+  \lean{ProbabilityTheory.tendsto_entropy_exp_mul_div_sq}
+  \leanok
+\litsource{van Handel, proof of Lemma~3.28}
+If $X$ has exponential moments in a neighbourhood of $0$ under a probability measure $\mu$, then
+$\mathrm{Ent}_\mu(e^{tX})/t^2\to\mathrm{Var}_\mu X/2$ as $t\to0$, $t\ne0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+With $\psi$ the cumulant generating function, $\mathrm{Ent}_\mu(e^{tX})=(t\psi'(t)-\psi(t))\,\mu(e^{tX})$. Apply
+L'H\^opital's rule and $\psi''(0)=\mathrm{Var}_\mu X$.
+\end{proof}
+
+\begin{theorem}[Modified logarithmic Sobolev implies Poincar\'e]\label{thm:vanhandel:mlsi-poincare}
+  \lean{ProbabilityTheory.Kernel.Invariant.half_mul_variance_le_dirichletForm_of_mul_entropy_le}
+  \leanok
+  \uses{lem:vanhandel:entropy-exp}
+\litsource{van Handel, Lemma~3.28}
+Let $\pi$ be invariant and $a\,\mathrm{Ent}_\pi g\le I(g)$ for all positive $g$. Then
+$\frac a2\,\mathrm{Var}_\pi f\le\mathcal E(f)$ for all $f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:entropy-exp}
+Apply the inequality to $g=e^{sf}$, divide by $s^2$ and let $s\to0$.
+\end{proof}
+
+\begin{theorem}[Entropy decay from the logarithmic Sobolev inequality]\label{thm:vanhandel:lsi-entropy}
+  \lean{ProbabilityTheory.Kernel.IsReversible.entropy_heatSemigroup_mulVec_le_of_logSobolev}
+  \leanok
+  \uses{thm:vanhandel:entropy-decay, lem:vanhandel:mlsi}
+\litsource{van Handel, Theorem~3.20 with Lemma~8.12}
+Let the chain be reversible and $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$. Then
+$\mathrm{Ent}_\pi(H_tg)\le e^{-4ct}\,\mathrm{Ent}_\pi g$ for $g>0$ and $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:entropy-decay, lem:vanhandel:mlsi}
+By Lemma~\ref{lem:vanhandel:mlsi}, $4c\,\mathrm{Ent}_\pi g\le\mathcal E(g,\log g)$, which equals $I(g)$ for a
+reversible chain.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:mlsi}
+The notes write the inequality as $\mathrm{Ent}_\mu f\le c\,\mathcal E(\log f,f)$, so $a=1/c$ and
+Lemma~3.28 reads $\mathrm{Var}_\mu f\le2c\,\mathcal E(f,f)$. Theorem~3.20 is stated for general Markov
+semigroups; here the state space is finite.
+\end{remark}
+
+\begin{theorem}[Azuma--Hoeffding with predictable bounds]\label{thm:vanhandel:azuma}
+  \lean{MeasureTheory.ae_mem_Icc_neg_zero_of_mem_Icc_add_of_condExp_eq_zero,
+        MeasureTheory.condExp_exp_mul_le_of_mem_Icc_add,
+        ProbabilityTheory.hasSubgaussianMGF_add_of_predictable_mem_Icc,
+        ProbabilityTheory.hasSubgaussianMGF_sum_range_of_predictable_mem_Icc}
+  \leanok
+\litsource{van Handel, Corollary~3.9}
+Let $\Delta_k$ be integrable and $\mathcal F_{k+1}$-measurable with $\mathbf E[\Delta_k\mid\mathcal F_k]=0$, and
+let $A_k\le\Delta_k\le A_k+c_k$ with $A_k$ an $\mathcal F_k$-measurable function and $c_k$ a constant, for
+$k<n$. Then $\sum_{k<n}\Delta_k$ is sub-Gaussian with variance proxy $\frac14\sum_{k<n}c_k^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Conditionally on $\mathcal F_k$, bound $e^{t\Delta_k}$ by the chord of the exponential on $[A_k,A_k+c_k]$; the
+mean zero leaves the value of the chord at $0$, which is Hoeffding's lemma. Induct on $n$. No regular
+conditional distributions are used.
 \end{proof}
 
 \section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
@@ -758,6 +856,22 @@ through the convexity of $t\mapsto\log\|S_tx\|$. No continuity, generator or erg
 \end{remark}
 
 \section{Poincar\'e inequalities and decay (van Handel, Theorem~2.18 and Corollary~2.30)}
+
+\begin{theorem}[A functional inequality and exponential decay]\label{thm:vanhandel:flow-decay}
+  \lean{apply_flow_le_exp_mul_of_mul_le, mul_le_of_apply_flow_le_exp_mul,
+        forall_mul_le_iff_forall_apply_flow_le_exp_mul, mul_sub_le_of_dissipation_flow_le_exp_mul}
+  \leanok
+\litsource{The argument of van Handel, Theorems~2.18 and~3.20, for an arbitrary family of maps}
+Let $T_t$, $t\ge0$, be maps of a set $X$ to itself with $T_0=\mathrm{id}$, let $\Phi,I:X\to\mathbf R$ and
+suppose $\frac d{dt}\Phi(T_tx)=-I(T_tx)$ for all $x$ and $t\ge0$. For every $a\in\mathbf R$, $a\,\Phi\le I$ on
+$X$ if and only if $\Phi(T_tx)\le e^{-at}\Phi(x)$ for all $x$ and $t\ge0$. If $a>0$,
+$I(T_tx)\le e^{-at}I(x)$ and $\Phi(T_tx)\to L$, then $a\,(\Phi(x)-L)\le I(x)$. No semigroup law is used.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first direction is Gr\"onwall's lemma. For the converse compare the derivatives of both sides at $t=0$. For
+the last statement, $a\,(\Phi(T_tx)-L)-e^{-at}I(x)$ is nondecreasing in $t$ and tends to $0$.
+\end{proof}
 
 Let $X$ be a real Banach space and $(S_t)_{t\ge0}$ a strongly continuous semigroup of bounded operators on
 $X$: $S_0=1$, $S_{s+t}=S_sS_t$, and $t\mapsto S_tx$ is continuous for every $x$. Its generator is
@@ -1496,7 +1610,53 @@ $\mathbf E\max_iX_i\le\mathbf E\max_iY_i$.
 See Tau~Ceti.
 \end{proof}
 
-Also available, outside the import closure of this library: the Gaussian Poincar\'e inequality
+\begin{theorem}[Chernoff, Hoeffding and Azuma]\label{thm:vanhandel:chernoff-hoeffding}
+  \lean{ProbabilityTheory.measure_ge_le_exp_mul_mgf,
+        ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero,
+        ProbabilityTheory.measure_sum_ge_le_of_hasCondSubgaussianMGF,
+        TauCeti.Probability.hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero}
+  \leanok
+\litsource{van Handel, Lemmas~3.1, 3.6 and~3.7}
+The Chernoff bound, Hoeffding's lemma, and the tail bound for sums of conditionally sub-Gaussian martingale
+differences, with the conditional Hoeffding lemma.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Mathlib and Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Bounded differences]\label{thm:vanhandel:mcdiarmid}
+  \lean{ProbabilityTheory.iIndepFun.hasSubgaussianMGF_of_bounded_differences,
+        ProbabilityTheory.iIndepFun.measureReal_sub_integral_ge_le_of_bounded_differences}
+  \leanok
+\litsource{van Handel, Theorem~3.11}
+A function of independent variables which changes by at most $c_i$ when the $i$-th variable changes is
+sub-Gaussian with variance proxy $\frac14\sum_ic_i^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Subadditivity of entropy]\label{thm:vanhandel:entropy-tensorization}
+  \lean{TauCeti.entropy_pi_le_sum_integral, TauCeti.entropy_pi_le}
+  \leanok
+\litsource{van Handel, Theorem~3.14}
+The entropy under a product measure is at most the sum of the expected entropies in one coordinate.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+Also available, outside the import closure of this library: the Herbst argument
+(\texttt{TauCeti.cgf\_le\_of\_entropy\_le}, Lemma~3.13), the variational formula for the entropy
+(\texttt{MeasureTheory.Measure.isLUB\_entropy}, Lemma~3.15), the discrete modified logarithmic Sobolev
+inequality and the bounded difference inequalities which follow from it
+(\texttt{TauCeti.entropy\_exp\_le\_sum\_lintegral}, \texttt{TauCeti.entropy\_exp\_le\_of\_sum\_sq\_le},
+\texttt{TauCeti.hasSubgammaMGF\_of\_sum\_sq\_le}, Lemma~3.16 and Theorem~3.18), Gaussian concentration of
+Lipschitz functions
+(\texttt{MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF\_of\_lipschitzWith}, Theorem~3.25), the Gaussian Poincar\'e inequality
 (\texttt{TauCeti.Probability.poincareInequality\_stdGaussian}, Corollary~2.27), Bobkov--G\"otze
 (\texttt{TauCeti.satisfiesT1\_iff}, Theorem~4.8), Marton's inequality
 (\texttt{MeasureTheory.Measure.marton}), Slepian's inequality (\texttt{TauCeti.Probability.slepian}), Sudakov's

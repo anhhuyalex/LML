@@ -174,3 +174,22 @@ LML: the mean form with the empirical Rademacher complexity
   coordinates; the one-sided lemma already allows envelopes and separate laws. No caller.
 * `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
   seminormed group would cover both.
+* Corollary 7.52 (`card_rpow_le_of_separated_of_sum_abs_le`) is for the uniform counting measure
+  on a finite `X`; a general probability on a finite `X` is the same argument, no caller.
+* Theorem 7.45 and its corollaries are for real-valued functions: shattering uses the order.
+* Searched on 2026-12-26 (Octo on LML and Mathlib): the helpers of Sections 7.3 and 7.4 have no
+  public duplicate. `sum_sqrt_le` of `BayesRegretTS.lean` is Cauchy-Schwarz, the reverse of the
+  subadditivity bound in `FatShatteringIteration.lean`. `ConvexOpt.azuma_hoeffding` is already a
+  corollary of Tau Ceti's inequality. The two union-bound steps of the sample extraction files
+  have different numeric forms; their common part is three lines.
+
+* Exponential decay along a flow (`FunctionalInequalityDecay.lean`, done): the variance and entropy
+  statements for finite chains use it. Gradient flow has the Polyak-Lojasiewicz form
+  (`gf_obj_convergence_of_mul_sub_le_norm_gradient_sq`); the converse (decay implies PL) is the
+  flow theorem applied to a global flow map, which no caller has. `DissipativeDecay.lean` gets
+  its equivalence from Lumer-Phillips and is not rewired.
+* The modified logarithmic Sobolev results (Theorem 3.20, Lemma 3.28) are for finite state spaces.
+  A general Markov semigroup needs a core of the generator on which the entropy can be
+  differentiated; no caller.
+* Azuma-Hoeffding with predictable bounds (Corollary 3.9, done) is indexed by the natural
+  numbers; another index order needs no new idea and has no caller.

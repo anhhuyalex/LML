@@ -78,6 +78,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasura
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FunctionalInequalityDecay
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
@@ -1414,6 +1415,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
 public import LeanMachineLearning.ForMathlib.Probability.Median
@@ -1431,6 +1433,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDominatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
@@ -1523,6 +1526,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialI
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AzumaPredictable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
