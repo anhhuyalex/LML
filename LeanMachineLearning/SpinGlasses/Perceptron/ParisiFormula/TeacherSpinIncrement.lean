@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 
 /-!
@@ -94,14 +95,16 @@ private theorem arctan_mem_Icc_and_sq_le {v : ℝ} (h0 : 0 ≤ v) (h1 : v ^ 2 �
 /-- **The expansion of the system with one more spin, with a teacher.** The set `S` of the
 configurations is finite, and the overlaps `m σ` with the teacher satisfy `|m σ| ≤ ρ < 1`. The
 energy `H`, the fields `b` and the types `τ` are arbitrary random functions, and `ε` is the new
-spin. The constant depends only on `f`, `r` and `ρ`. -/
+spin. The new spin may have an energy `q (σ, ε)` with `|q| ≤ r`. The constant depends only on `f`,
+`r` and `ρ`. -/
 theorem exists_forall_integral_teacher_spin_rotation_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
     (r : ℝ) {ρ : ℝ} (hρ : ρ < 1) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), 2 ≤ (1 - ρ) * N → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
         [MeasurableSpace S] [MeasurableSingletonClass S] {Ω : Type*} [MeasurableSpace Ω]
           (P : Measure Ω) [IsProbabilityMeasure P] (τ : Ω → Fin M → Θ) (H : Ω → S → ℝ)
-          (b : Ω → S → Fin M → ℝ) (m : S → ℝ), (∀ σ, |m σ| ≤ ρ) →
+          (q : S × ℤˣ → ℝ) (b : Ω → S → Fin M → ℝ) (m : S → ℝ), (∀ x, |q x| ≤ r) →
+          (∀ σ, |m σ| ≤ ρ) →
           (∀ σ, Integrable (fun z => H z σ) P) →
           (∀ a, Measurable fun p : Ω × ℝ => f (τ p.1 a) p.2) → (∀ σ, Measurable fun z => b z σ) →
           ∀ c, |c| ≤ r → ∀ w : S × ℤˣ → ℝ, (∀ x, w x =
@@ -115,22 +118,23 @@ theorem exists_forall_integral_teacher_spin_rotation_le {R D : ℝ} (hf : ∀ θ
           ∀ e, e = √(∫ z, ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ z a))) (b z σ a) -
             b z σ a * deriv (f (τ z a)) (b z σ a)) - c) ^ 2 ∂(Measure.count.tilted (H z)) ∂P +
               (N : ℝ)⁻¹) →
-      |∫ z, ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H z x.1 + B (z, t) x))
+      |∫ z, ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H z x.1 + q x + B (z, t) x))
             ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P -
-          ∫ z, ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H z x.1 + A (z, t) x))
+          ∫ z, ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H z x.1 + q x + A (z, t) x))
             ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P| ≤ C * e ∧
       ∀ (K : Type*) [Fintype K] (F : (K → S × ℤˣ) → ℝ) (Q : ℝ), (∀ σ, |F σ| ≤ Q) →
         |∫ z, ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted fun x : S × ℤˣ =>
-              H z x.1 + A (z, t) x) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P -
+              H z x.1 + q x + A (z, t) x) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P -
           ∫ z, ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : K => Measure.count.tilted fun x : S × ℤˣ =>
-              H z x.1 + B (z, t) x) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P| ≤
+              H z x.1 + q x + B (z, t) x) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ∂P| ≤
                 Q * (Fintype.card K * (4 * (C * e))) := by
   set k := 2 / (1 - ρ) with hk_def
   have hρ' : 0 < 1 - ρ := sub_pos.2 hρ
   obtain ⟨C, hC, h⟩ := exists_forall_integral_rotation_energy_proportional_le hf hR hD r
     (by positivity : 0 ≤ k)
-  refine ⟨(Real.exp (-(k * r / 2)) / 2)⁻¹ * C, by positivity, fun N M hN hMN S _ _ _ _ Ω _ P _ τ H b
-    m hm hHi hτ hbm c hc w hw A B hA hB e he => ?_⟩
+  set κ := (Real.exp (2 * r))⁻¹ * (Real.exp (-(k * r / 2)) / 2) with hκ_def
+  refine ⟨κ⁻¹ * C, by positivity, fun N M hN hMN S _ _ _ _ Ω _ P _ τ H q b m hq hm hHi hτ hbm c hc
+    w hw A B hA hB e he => ?_⟩
   have hN0 : (0 : ℝ) < N := by nlinarith
   have hsq (z : ℤˣ) : ((z : ℤ) : ℝ) ^ 2 = 1 := by
     rcases Int.units_eq_one_or z with h | h <;> simp [h]
@@ -150,8 +154,12 @@ theorem exists_forall_integral_teacher_spin_rotation_le {R D : ℝ} (hf : ∀ θ
     congr 1
     linear_combination m x.1 * hsq x.2
   -- the lower bound of the partition function of the linear energy
-  have hκ (p : Ω × (Fin M → ℝ)) : Real.exp (-(k * r / 2)) / 2 ≤
-      ∫ x, Real.exp (B p x) ∂Measure.count.tilted fun x : S × ℤˣ => H p.1 x.1 := by
+  have hκ (p : Ω × (Fin M → ℝ)) : κ ≤
+      ∫ x, Real.exp (B p x) ∂Measure.count.tilted fun x : S × ℤˣ => H p.1 x.1 + q x := by
+    rw [hκ_def, inv_mul_le_iff₀ (Real.exp_pos _)]
+    refine le_trans ?_ (integral_tilted_le_exp_mul_of_abs_sub_le (μ := Measure.count)
+      (E₁ := fun x : S × ℤˣ => H p.1 x.1) .of_finite .of_discrete
+        (fun x => by simpa using hq x) (fun x => (Real.exp_pos _).le) .of_finite)
     simp only [hB, div_mul_eq_mul_div, mul_div_assoc _ _ (√(N + 1) * _)]
     refine half_exp_neg_le_integral_exp_sub_mul_count_tilted (H p.1) (fun σ =>
       ((fun a => deriv (f (τ p.1 a)) (b p.1 σ a)) ⬝ᵥ p.2) / (√(N + 1) * √(1 - m σ ^ 2)))
@@ -160,8 +168,10 @@ theorem exists_forall_integral_teacher_spin_rotation_le {R D : ℝ} (hf : ∀ θ
     rw [abs_of_nonneg (by positivity : 0 ≤ N * w x ^ 2)] at h3
     have h4 := mul_le_mul (hwk x) hc (abs_nonneg c) (by positivity)
     linarith [neg_abs_le (N * w x ^ 2 * c)]
-  obtain ⟨h1, h2⟩ := h (S × ℤˣ) (Fin M) P (fun z x => H z x.1) τ (fun z x => b z x.1)
-    (fun x => ((x.2 : ℤ) : ℝ)) w N c (Real.exp (-(k * r / 2)) / 2) (fun x => hHi x.1) hτ
+  obtain ⟨h1, h2⟩ := h (S × ℤˣ) (Fin M) P (fun z x => H z x.1 + q x) (fun z x => H z x.1) τ
+    (fun z x => b z x.1) (fun x => ((x.2 : ℤ) : ℝ)) w N c κ
+    (fun x => (hHi x.1).add (integrable_const _)) (fun x => (hHi x.1).aemeasurable)
+    (fun z x => by simpa using hq x) hτ
     (fun x => hbm x.1) (fun x => hsq x.2) (fun x => ⟨hw0 x, hw1 x⟩) hN0 hwk
     (by rw [Fintype.card_fin]; exact (div_le_iff₀ hN0).1 hMN) hc A B hA hB' (by positivity)
     hκ e (by simp only [he, integral_count_tilted_prod_units, add_self_div_two])
@@ -187,25 +197,44 @@ theorem exists_units_rotation_slope_sq_le {n m : ℝ} (hn : 0 ≤ n) (hm : |m| <
   rw [inv_mul_cancel_left₀ (by positivity)]
   nlinarith [abs_nonneg m]
 
+/-- The sum of the increments of bounded functions under a rotation, and its exponential, are
+integrable. -/
+private theorem integrable_and_integrable_exp_sum_rotation_sub {M : ℕ} (hf : ∀ θ, Continuous (f θ))
+    {B : ℝ} (hB : ∀ θ x, |f θ x| ≤ B) (τ : Fin M → Θ) (b : Fin M → ℝ) (θ z : ℝ) :
+    Integrable (fun t : Fin M → ℝ => ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) -
+        f (τ a) (b a))) (Measure.pi fun _ => gaussianReal 0 1) ∧
+      Integrable (fun t : Fin M → ℝ => Real.exp (∑ a, (f (τ a) (Real.cos θ * b a +
+        Real.sin θ * (z * t a)) - f (τ a) (b a)))) (Measure.pi fun _ => gaussianReal 0 1) := by
+  have hc (a : Fin M) := hf (τ a)
+  refine ⟨(memLp_sum_rotation_sub (fun a => hf (τ a)) (fun a => hB (τ a)) θ z b 1).integrable
+      le_rfl,
+    .of_bound (Continuous.aestronglyMeasurable (by fun_prop)) (Real.exp (∑ _ : Fin M, (B + B)))
+      (.of_forall fun t => ?_)⟩
+  rw [Real.norm_eq_abs, Real.abs_exp]
+  exact Real.exp_le_exp.2 (Finset.sum_le_sum fun a _ => (le_abs_self _).trans
+    ((abs_sub _ _).trans (add_le_add (hB _ _) (hB _ _))))
+
 /-- **The configurations with an overlap close to `±1` can be left out,** up to a constant times
 their Gibbs weight. The increment of the free energy for all configurations is at least the
 increment for the configurations with `|m σ| ≤ ρ`. The constant depends only on `f`, `r` and `ρ`,
-and the energy `H` and the fields `b` are arbitrary. -/
+the energy `H` and the fields `b` are arbitrary, and the new spin may have an energy `q` with
+`|q| ≤ r`. -/
 theorem exists_forall_teacher_spin_increment_subtype_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
     {r ρ : ℝ} (hr : 0 ≤ r) (hρ : ρ < 1) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), 2 ≤ (1 - ρ) * N → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
         [MeasurableSpace S] [MeasurableSingletonClass S] (τ : Fin M → Θ) (H : S → ℝ)
-          (b : S → Fin M → ℝ) (m : S → ℝ), (∀ σ, |m σ| < 1) → ∀ w : S × ℤˣ → ℝ, (∀ x, w x =
+          (q : S × ℤˣ → ℝ) (b : S → Fin M → ℝ) (m : S → ℝ), (∀ x, |q x| ≤ r) →
+          (∀ σ, |m σ| < 1) → ∀ w : S × ℤˣ → ℝ, (∀ x, w x =
             (1 - ((x.2 : ℤ) : ℝ) * m x.1) / (√(N + 1) * √(1 - m x.1 ^ 2))) →
           ∀ A : (Fin M → ℝ) → S × ℤˣ → ℝ,
             (∀ t x, A t x = ∑ a, (f (τ a) (Real.cos (Real.arctan (w x)) * b x.1 a +
               Real.sin (Real.arctan (w x)) * (((x.2 : ℤ) : ℝ) * t a)) - f (τ a) (b x.1 a))) →
-      ∫ t, Real.log (∑ x : {σ // |m σ| ≤ ρ} × ℤˣ, Real.exp (H x.1 + A t (x.1, x.2)))
+      ∫ t, Real.log (∑ x : {σ // |m σ| ≤ ρ} × ℤˣ, Real.exp (H x.1 + q (x.1, x.2) + A t (x.1, x.2)))
             ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) -
           Real.log (∑ σ : {σ // |m σ| ≤ ρ}, Real.exp (H σ)) -
             C * (Measure.count.tilted H).real {σ | ¬ |m σ| ≤ ρ} ≤
-        ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H x.1 + A t x))
+        ∫ t, Real.log (∑ x : S × ℤˣ, Real.exp (H x.1 + q x + A t x))
             ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) -
           Real.log (∑ σ, Real.exp (H σ)) := by
   obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_abs_integral_sum_rotation_sub_le hf hR hD
@@ -213,29 +242,28 @@ theorem exists_forall_teacher_spin_increment_subtype_le {R D : ℝ} (hf : ∀ θ
   obtain ⟨B, -, -, hB, -⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   have hρ' : 0 < 1 - ρ := sub_pos.2 hρ
-  refine ⟨2 * (1 + C₁ * r + Real.log (Fintype.card ℤˣ) + C₂ * (2 / (1 - ρ) * r)), by positivity,
-    fun N M hN hMN S _ _ _ _ τ H b m hm w hw A hA => ?_⟩
+  refine ⟨2 * (1 + (C₁ * r + r) + Real.log (Fintype.card ℤˣ) + (r + C₂ * (2 / (1 - ρ) * r))),
+    by positivity, fun N M hN hMN S _ _ _ _ τ H q b m hq hm w hw A hA => ?_⟩
   have hN0 : (0 : ℝ) < N := by nlinarith
   have hMN' : (M : ℝ) ≤ r * N := (div_le_iff₀ hN0).1 hMN
   have hsq (z : ℤˣ) : ((z : ℤ) : ℝ) ^ 2 = 1 := by
     rcases Int.units_eq_one_or z with h | h <;> simp [h]
-  have hfc (θ : Θ) : Continuous (f θ) := (hf θ).continuous
-  have hAm (x : S × ℤˣ) : Continuous fun t => A t x := by
-    simp only [hA]
-    fun_prop
-  have hAb (t : Fin M → ℝ) (x : S × ℤˣ) : |A t x| ≤ M * (B + B) := by
-    rw [hA]
-    refine (Finset.abs_sum_le_card_mul_of_abs_le _ fun a =>
-      (abs_sub _ _).trans (add_le_add (hB _ _) (hB _ _))).trans_eq (by simp)
-  refine integral_log_sum_exp_subtype_sub_le (Q := A) (by positivity) (by positivity)
-    (fun x => .of_bound (hAm x).aestronglyMeasurable _ (.of_forall fun t => hAb t x))
-    (fun σ => ?_) (fun σ _ u => .of_bound (hAm _).rexp.aestronglyMeasurable
-      (Real.exp (M * (B + B))) (.of_forall fun t => ?_)) fun σ hσ u => ?_
+  have hAi (x : S × ℤˣ) := integrable_and_integrable_exp_sum_rotation_sub
+    (fun θ => (hf θ).continuous) hB τ (b x.1) (Real.arctan (w x)) ((x.2 : ℤ) : ℝ)
+  simp only [← hA] at hAi
+  simp only [add_assoc (H _)]
+  refine integral_log_sum_exp_subtype_sub_le (p := fun σ => |m σ| ≤ ρ)
+    (Q := fun t x => q x + A t x) (H := H) (C := C₁ * r + r) (by positivity) (by positivity)
+    (fun x => (integrable_const _).add (hAi x).1) (fun σ => ?_)
+    (fun σ _ u => by simpa only [Real.exp_add] using (hAi _).2.const_mul _) fun σ hσ u => ?_
   · obtain ⟨e, he0, he⟩ := exists_units_rotation_slope_sq_le hN0.le (hm σ)
     rw [← hw (σ, e)] at he0 he
     obtain ⟨h3, h4⟩ := arctan_mem_Icc_and_sq_le he0
       (he.trans (inv_le_one_of_one_le₀ (by linarith)))
-    refine ⟨e, neg_le_of_abs_le ?_⟩
+    refine ⟨e, ?_⟩
+    rw [integral_add (integrable_const _) (hAi _).1, integral_const, probReal_univ, one_smul]
+    suffices h : |∫ t, A t (σ, e) ∂Measure.pi fun _ => gaussianReal 0 1| ≤ C₁ * r by
+      linarith [neg_le_of_abs_le h, neg_le_of_abs_le (hq (σ, e))]
     simp only [hA]
     refine (h₁ _ h3 (Fin M) τ (b σ) ((e : ℤ) : ℝ) (hsq e)).trans ?_
     calc C₁ * Fintype.card (Fin M) * Real.arctan (w (σ, e)) ^ 2 ≤ C₁ * (r * N) * (N : ℝ)⁻¹ := by
@@ -243,8 +271,6 @@ theorem exists_forall_teacher_spin_increment_subtype_le {R D : ℝ} (hf : ∀ θ
           gcongr
           exact h4.trans (he.trans (inv_anti₀ hN0 (by linarith)))
       _ = C₁ * r := by field_simp
-  · rw [Real.norm_eq_abs, Real.abs_exp]
-    exact Real.exp_le_exp.2 ((le_abs_self _).trans (hAb _ _))
   · have h0 : 0 ≤ w (σ, u) := hw (σ, u) ▸ rotation_slope_nonneg _ (hm σ).le u
     have h1 : w (σ, u) ^ 2 ≤ 2 / ((1 - ρ) * N) :=
       hw (σ, u) ▸ sq_rotation_slope_le hN0 (hsq u) hσ hρ
@@ -252,6 +278,9 @@ theorem exists_forall_teacher_spin_increment_subtype_le {R D : ℝ} (hf : ∀ θ
       (h1.trans (div_le_one_of_le₀ hN (by positivity)))
     have h5 := h₂ _ h3 (Fin M) τ (b σ) ((u : ℤ) : ℝ) (hsq u)
     simp only [one_mul, Fintype.card_fin] at h5
+    simp only [Real.exp_add, integral_const_mul]
+    refine mul_le_mul (Real.exp_le_exp.2 ((le_abs_self _).trans (hq _))) ?_
+      (integral_nonneg fun _ => (Real.exp_pos _).le) (Real.exp_pos _).le
     simp only [hA]
     refine h5.trans (Real.exp_le_exp.2 ?_)
     calc C₂ * M * Real.arctan (w (σ, u)) ^ 2 ≤ C₂ * (r * N) * (2 / ((1 - ρ) * N)) := by

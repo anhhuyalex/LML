@@ -33,7 +33,8 @@ Gaussian field with an independent random type.
 * `SpinGlasses.residualField_snoc`: the angle of this rotation, as a function of the overlap with
   the teacher and of the new spin.
 * `SpinGlasses.exists_measurePreserving_residualField_snoc`: the new Gaussian variable in the
-  rotation is independent of the old fields.
+  rotation is independent of the old fields. The version for all patterns with their types is
+  `SpinGlasses.exists_measurePreserving_typed_residualField_snoc`.
 
 ## References
 
@@ -285,6 +286,31 @@ theorem exists_measurePreserving_residualField_snoc (hN : N ≠ 0) (τ : Fin N �
     simp only [dotProduct_add, dotProduct_smul, he1, smul_eq_mul, ← hcos, ← hsin]
     linear_combination (Real.cos θ * (Real.sin θ * (e ⬝ᵥ p.1) + Real.cos θ * p.2)) * hz +
       p.2 * Real.sin_sq_add_cos_sq θ
+
+/-- **The residual fields of all patterns after one more spin.** The patterns have independent types
+with the law `ν`. The types do not change, and the new Gaussian variables `t` are independent of the
+types and of the old patterns. -/
+theorem exists_measurePreserving_typed_residualField_snoc (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ)
+    (ν : Measure Θ) [IsProbabilityMeasure ν] (M : ℕ) :
+    ∃ T : (Fin M → Θ × (Fin N → ℝ)) × (Fin M → ℝ) → Fin M → Θ × (Fin (N + 1) → ℝ),
+      MeasurePreserving T ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod
+        (Measure.pi fun _ => gaussianReal 0 1)) (Measure.pi fun _ => typedPatternLaw[ν, N + 1]) ∧
+      ∀ p a, (T p a).1 = (p.1 a).1 ∧
+        ∀ (σ : Fin N → ℤˣ) (z : ℤˣ) (s s' w : ℝ), overlap[N, τ, σ] = s → s ^ 2 < 1 →
+          (N + 1) * s' = N * s + ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) →
+          w = (1 - ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) * s) / (√(N + 1) * √(1 - s ^ 2)) →
+          residualField[N + 1, (Fin.snoc (α := fun _ => ℤˣ) τ z₀), s',
+              (Fin.snoc (α := fun _ => ℤˣ) σ z), (T p a).2] =
+            Real.cos (Real.arctan w) * residualField[N, τ, s, σ, (p.1 a).2] +
+              Real.sin (Real.arctan w) * (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) * p.2 a) := by
+  obtain ⟨T, hT, h⟩ := exists_measurePreserving_residualField_snoc hN τ z₀
+  have h1 := (measurePreserving_pi (fun _ : Fin M => typedPatternLaw[ν, N].prod (gaussianReal 0 1))
+    (fun _ : Fin M => typedPatternLaw[ν, N + 1]) fun _ =>
+      ((MeasurePreserving.id ν).prod hT).comp (measurePreserving_prodAssoc _ _ _)).comp
+        (measurePreserving_arrowProdEquivProdArrow (Θ × (Fin N → ℝ)) ℝ (Fin M)
+          (fun _ => typedPatternLaw[ν, N]) fun _ => gaussianReal 0 1).symm
+  exact ⟨_, h1, fun p a => ⟨rfl, fun σ z s s' w hσ hs hss hw =>
+    h ((p.1 a).2, p.2 a) σ z s s' w hσ hs hss hw⟩⟩
 
 /-- **The distance of the overlap to `±1` in units of spins does not decrease** when a spin is
 added. So the sets `{σ | κ ≤ N (1 - |R(σ)|)}`, for a fixed number `κ`, contain with `σ` every

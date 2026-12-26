@@ -3790,16 +3790,16 @@ is at most $\varepsilon^2$. Then the means of $\log\langle e^A\rangle_H$ and $\l
 \[
  \varepsilon=\Big(\mathbb E\Big\langle\Big(w^2\sum_a(f_a''-xf_a')(b_a)-c\Big)^2\Big\rangle_H+\delta\Big)^{1/2} .
 \]
-\item In (2) let $n>0$ and $k\ge0$ be numbers with $nw(x)^2\le k$ and $|I|\le rn$, and let $c(x)=nw(x)^2c_0$ with $|c_0|\le r$. Then the same bounds hold with a constant that depends on $f$, $r$ and $k$ only, and with
+\item In (2) let $n>0$ and $k\ge0$ be numbers with $nw(x)^2\le k$ and $|I|\le rn$, and let $c(x)=nw(x)^2c_0$ with $|c_0|\le r$. Let $H_0$ be another random energy with $|H-H_0|\le r$. Then the same bounds hold with a constant that depends on $f$, $r$ and $k$ only, and with
 \[
- \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1n\sum_a(f_a''-xf_a')(b_a)-c_0\Big)^2\Big\rangle_H+\frac1n\Big)^{1/2} .
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1n\sum_a(f_a''-xf_a')(b_a)-c_0\Big)^2\Big\rangle_{H_0}+\frac1n\Big)^{1/2} .
 \]
 \end{enumerate}
 The paper has the case of a product $X=S\times\{-1,1\}$, where $z$ is the new spin and $\theta$, $w$, $c$ are constant. There $\langle e^B\rangle_H=e^{c/2}\langle\cosh(w\sum_af'(b_a)t_a)\rangle\ge e^{-r/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality. For (3), the square in (2) is $(nw^2)^2\le k^2$ times the square in (3), and $w^2\le k/n$.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality. For (3), the square in (2) is $(nw^2)^2\le k^2$ times the square in (3), and $w^2\le k/n$. Gibbs averages of nonnegative functions for $H$ are at most $e^{2r}$ times those for $H_0$.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
@@ -4754,6 +4754,7 @@ where $r$ runs over the values of $R$.
         SpinGlasses.one_sub_sq_overlap_snoc,
         SpinGlasses.residualField_snoc,
         SpinGlasses.exists_measurePreserving_residualField_snoc,
+        SpinGlasses.exists_measurePreserving_typed_residualField_snoc,
         ProbabilityTheory.measurePreserving_add_smul_prod,
         ProbabilityTheory.measurePreserving_mul_sub_mul_prod_gaussianReal,
         SpinGlasses.mul_one_sub_abs_overlap_le_snoc,
@@ -4791,7 +4792,7 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
 \]
 If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not decrease when a spin is added.
 
-(5) The variable $\xi$ is standard Gaussian and independent of all the fields $g(\sigma)$. More precisely, for a standard Gaussian vector $x$ in $\mathbb R^N$ and an independent standard Gaussian variable $t$ there is a measure preserving map $T$ such that $T(x,t)$ is a standard Gaussian vector in $\mathbb R^{N+1}$, the fields $g(\sigma)$ of its first $N$ entries are those of $x$, and its variable $\xi$ is $t$.
+(5) The variable $\xi$ is standard Gaussian and independent of all the fields $g(\sigma)$. More precisely, for a standard Gaussian vector $x$ in $\mathbb R^N$ and an independent standard Gaussian variable $t$ there is a measure preserving map $T$ such that $T(x,t)$ is a standard Gaussian vector in $\mathbb R^{N+1}$, the fields $g(\sigma)$ of its first $N$ entries are those of $x$, and its variable $\xi$ is $t$. The same holds for $M$ independent patterns with independent types: the types do not change, and the $M$ variables $\xi$ are independent of the types and of the old patterns.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4834,7 +4835,7 @@ Keep one good $u=u(\sigma)$ for every $\sigma$. Jensen's inequality for the Gibb
   \leanok
   \uses{thm:pp:ising-rotation, thm:pp:teacher-residual, thm:pp:restricted-increment}
 \litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
-(1) Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
+(1) Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $q(\sigma,\varepsilon)$ be numbers with $|q|\le r$, an additional energy of the new spin. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
 \[
  w=\frac{1-\varepsilon m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}},\qquad
  A(\sigma,\varepsilon)=\sum_a\big(f_{\tau_a}(\cos(\arctan w)\,b_a+\sin(\arctan w)\,\varepsilon t_a)-f_{\tau_a}(b_a)\big),
@@ -4842,21 +4843,21 @@ Keep one good $u=u(\sigma)$ for every $\sigma$. Jensen's inequality for the Gibb
 \[
  B(\sigma,\varepsilon)=\frac{\varepsilon-m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}}\sum_af_{\tau_a}'(b_a)\,t_a+\tfrac12Nw^2c .
 \]
-There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$ the mean free energies for $H+A$ and $H+B$ differ by at most $Ce$, where
+There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$ the mean free energies for $H+q+A$ and $H+q+B$ differ by at most $Ce$, where
 \[
  e=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f_{\tau_a}''-xf_{\tau_a}')(b_a)-c\Big)^2\Big\rangle_H+\frac1N\Big)^{1/2} .
 \]
 The mean averages of an observable $|F|\le Q$ of $n$ replicas differ by at most $4nQCe$.
 
-(2) Suppose only that $|m(\sigma)|<1$, and let $H$, $b$ and $\tau$ be fixed. Let $S'=\{|m|\le\rho\}$. In the notation of Theorem~\ref{thm:pp:restricted-increment}, with $Q=A$, one has $L(S)\ge L(S')-C\,\langle1_{\{|m|>\rho\}}\rangle_H$ for $2\le(1-\rho)N$ and $M\le rN$. The constant depends only on the functions $f_\theta$, on $r$ and on $\rho$.
+(2) Suppose only that $|m(\sigma)|<1$, and let $H$, $b$ and $\tau$ be fixed. Let $S'=\{|m|\le\rho\}$. In the notation of Theorem~\ref{thm:pp:restricted-increment}, with $Q=q+A$, one has $L(S)\ge L(S')-C\,\langle1_{\{|m|>\rho\}}\rangle_H$ for $2\le(1-\rho)N$ and $M\le rN$. The constant depends only on the functions $f_\theta$, on $r$ and on $\rho$.
 
 Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the teacher is not stable when a spin is added. The set $\{|R|<1\}$ is.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle\ge e^{-kr/2}/2$.
+(1) Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle_H\ge e^{-kr/2}/2$, and $\langle e^B\rangle_{H+q}\ge e^{-2r}\langle e^B\rangle_H$. In Theorem~\ref{thm:pp:ising-rotation}(3) the energy is $H+q$, and $H_0=H$.
 
-(2) Let $\varepsilon$ be the sign of $m(\sigma)$. Then $w^2=(1-|m|)/((N+1)(1+|m|))\le1/(N+1)$, so the mean of $A(\sigma,\varepsilon)$ is at least $-CMw^2\ge-Cr$: the first-order terms are centered. For $|m(\sigma)|\le\rho$ one has $w^2\le2/((1-\rho)N)$ for both spins, and the exponential moment of $A$ is at most $e^{CMw^2}$. Apply Theorem~\ref{thm:pp:restricted-increment}.
+(2) Let $\varepsilon$ be the sign of $m(\sigma)$. Then $w^2=(1-|m|)/((N+1)(1+|m|))\le1/(N+1)$, so the mean of $A(\sigma,\varepsilon)$ is at least $-CMw^2\ge-Cr$: the first-order terms are centered. For $|m(\sigma)|\le\rho$ one has $w^2\le2/((1-\rho)N)$ for both spins, and the exponential moment of $A$ is at most $e^{CMw^2}$. The energy $q$ changes these bounds by at most $r$. Apply Theorem~\ref{thm:pp:restricted-increment}.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}

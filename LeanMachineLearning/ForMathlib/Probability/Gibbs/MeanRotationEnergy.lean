@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasur
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 
 /-!
 # Small rotations of random fields in a random Gibbs measure
@@ -212,17 +213,41 @@ theorem exists_forall_integral_rotation_energy_le (hf : ∀ θ, ContDiff ℝ 3 (
     simp only [integral_const_mul]
     gcongr
 
+/-- The mean square of the correction with the angles and of the one without them, for the Gibbs
+measures of two energies that differ by at most `r`. -/
+private theorem integral_sq_rotation_correction_tilted_le {X : Type*} [Finite X] [Nonempty X]
+    [MeasurableSpace X] [MeasurableSingletonClass X] {H H₀ w : X → ℝ} {n k r : ℝ}
+    (hH : ∀ x, |H x - H₀ x| ≤ r) (hn : 0 < n) (hwk : ∀ x, n * w x ^ 2 ≤ k) (S : X → ℝ) (c₀ : ℝ) :
+    ∫ x, (w x ^ 2 * S x - n * w x ^ 2 * c₀) ^ 2 ∂Measure.count.tilted H ≤
+      ((k + 1) * Real.exp r) ^ 2 * ∫ x, (n⁻¹ * S x - c₀) ^ 2 ∂Measure.count.tilted H₀ := by
+  have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure X)) (f := H) .of_finite
+  have h := integral_tilted_le_exp_mul_of_abs_sub_le (μ := Measure.count) (E₀ := H₀) (E₁ := H)
+    .of_finite .of_discrete hH (f := fun x => (n⁻¹ * S x - c₀) ^ 2) (fun x => sq_nonneg _)
+    .of_finite
+  refine le_trans ?_ ((mul_le_mul_of_nonneg_left h (sq_nonneg (k + 1))).trans_eq ?_)
+  · rw [← integral_const_mul]
+    refine integral_mono .of_finite .of_finite fun x => ?_
+    beta_reduce
+    rw [show w x ^ 2 * S x - n * w x ^ 2 * c₀ = n * w x ^ 2 * (n⁻¹ * S x - c₀) by field_simp,
+      mul_pow]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity)
+      ((hwk x).trans (by linarith)) 2) (sq_nonneg _)
+  · rw [mul_pow, ← mul_assoc, ← Real.exp_natCast_mul]
+    norm_cast
+
 /-- **Small rotations with a constant that is proportional to the square of the slope.** Let
 `c x = n (w x) ^ 2 c₀` with constants `c₀` and `n`, and let `n (w x) ^ 2 ≤ k`. Then the error in
 `exists_forall_integral_rotation_energy_le` is governed by the mean square of
-`n⁻¹ ∑ a, (f'' - x f') (b a) - c₀`, which does not contain the angles, and by `n⁻¹`. -/
+`n⁻¹ ∑ a, (f'' - x f') (b a) - c₀`, which does not contain the angles, and by `n⁻¹`. This mean
+square can be taken for the Gibbs measure of any energy `H₀` with `|H - H₀| ≤ r`. -/
 theorem exists_forall_integral_rotation_energy_proportional_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
     (r : ℝ) {k : ℝ} (hk : 0 ≤ k) : ∃ C, 0 ≤ C ∧
       ∀ (X ι : Type*) [Fintype X] [Nonempty X] [MeasurableSpace X] [MeasurableSingletonClass X]
         [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-        (H : Ω → X → ℝ) (τ : Ω → ι → Θ) (b : Ω → X → ι → ℝ) (z w : X → ℝ) (n c₀ κ : ℝ),
-      (∀ x, Integrable (fun ω => H ω x) P) →
+        (H H₀ : Ω → X → ℝ) (τ : Ω → ι → Θ) (b : Ω → X → ι → ℝ) (z w : X → ℝ) (n c₀ κ : ℝ),
+      (∀ x, Integrable (fun ω => H ω x) P) → (∀ x, AEMeasurable (fun ω => H₀ ω x) P) →
+      (∀ ω x, |H ω x - H₀ ω x| ≤ r) →
       (∀ a, Measurable fun p : Ω × ℝ => f (τ p.1 a) p.2) → (∀ x, Measurable fun ω => b ω x) →
       (∀ x, z x ^ 2 = 1) → (∀ x, w x ∈ Icc (0 : ℝ) 1) → 0 < n → (∀ x, n * w x ^ 2 ≤ k) →
       Fintype.card ι ≤ r * n → |c₀| ≤ r → ∀ A B : Ω × (ι → ℝ) → X → ℝ,
@@ -232,7 +257,7 @@ theorem exists_forall_integral_rotation_energy_proportional_le (hf : ∀ θ, Con
           n * w x ^ 2 * c₀ / 2) →
       0 < κ → (∀ p, κ ≤ ∫ x, Real.exp (B p x) ∂Measure.count.tilted (H p.1)) →
       ∀ e, e = √(∫ ω, ∫ x, (n⁻¹ * ∑ a, (deriv (deriv (f (τ ω a))) (b ω x a) -
-        b ω x a * deriv (f (τ ω a)) (b ω x a)) - c₀) ^ 2 ∂Measure.count.tilted (H ω) ∂P + n⁻¹) →
+        b ω x a * deriv (f (τ ω a)) (b ω x a)) - c₀) ^ 2 ∂Measure.count.tilted (H₀ ω) ∂P + n⁻¹) →
       |∫ ω, ∫ t, Real.log (∑ x, Real.exp (H ω x + B (ω, t) x))
             ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ∂P -
           ∫ ω, ∫ t, Real.log (∑ x, Real.exp (H ω x + A (ω, t) x))
@@ -246,8 +271,8 @@ theorem exists_forall_integral_rotation_energy_proportional_le (hf : ∀ θ, Con
   obtain ⟨C, hC, h⟩ := exists_forall_integral_rotation_energy_le hf hR hD (r * k)
   obtain ⟨M, D₁, D, hM, hD₁, hD0, hD⟩ :=
     exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
-  refine ⟨C * (k + 1), by positivity, fun X ι _ _ _ _ _ Ω _ P _ H τ b z w n c₀ κ hH hτ hb hz hw hn
-    hwk hr hc A B hA hB hκ hBκ e he => ?_⟩
+  refine ⟨C * ((k + 1) * Real.exp r), by positivity, fun X ι _ _ _ _ _ Ω _ P _ H H₀ τ b z w n c₀ κ
+    hH hH₀ hHr hτ hb hz hw hn hwk hr hc A B hA hB hκ hBκ e he => ?_⟩
   have hr0 : 0 ≤ r := (abs_nonneg _).trans hc
   have hu (x : X) (a : ι) := measurable_deriv_comp_and_deriv_deriv_comp (g := fun ω => f (τ ω a))
     (hτ a) (fun _ => (hf _).of_le (by norm_num)) (measurable_pi_iff.1 (hb x) a)
@@ -258,29 +283,25 @@ theorem exists_forall_integral_rotation_energy_proportional_le (hf : ∀ θ, Con
     (fun x => by
       rw [abs_mul, abs_of_nonneg (by positivity), mul_comm]
       exact mul_le_mul hc (hwk x) (by positivity) hr0) A B hA hB hκ hBκ _ rfl
-  -- the error with the angles is at most `k + 1` times the error without them
+  -- the error with the angles is at most a constant times the error without them
   have hle : √(∫ ω, ∫ x, (w x ^ 2 * ∑ a, (deriv (deriv (f (τ ω a))) (b ω x a) -
       b ω x a * deriv (f (τ ω a)) (b ω x a)) - n * w x ^ 2 * c₀) ^ 2
-        ∂Measure.count.tilted (H ω) ∂P + k * n⁻¹) ≤ (k + 1) * e := by
+        ∂Measure.count.tilted (H ω) ∂P + k * n⁻¹) ≤ (k + 1) * Real.exp r * e := by
     have hs : √n⁻¹ ^ 2 = n⁻¹ := Real.sq_sqrt (by positivity)
     have hmi := integrable_integral_sq_rotation_correction (w := fun _ : X => √n⁻¹)
-      (c := fun _ => c₀) (fun x => (hH x).aemeasurable) hb (fun x a => (hu x a).1)
+      (c := fun _ => c₀) hH₀ hb (fun x a => (hu x a).1)
       (fun x a => (hu x a).2) (fun _ _ _ => hD _ _) hD0
       (fun _ => by rw [hs, ← div_eq_mul_inv]; exact (div_le_iff₀ hn).2 hr) fun _ => hc
     simp only [hs] at hmi
-    rw [he, ← Real.sqrt_sq (by positivity : 0 ≤ k + 1), ← Real.sqrt_mul (sq_nonneg _)]
-    rw [mul_add, ← integral_const_mul]
+    rw [he, ← Real.sqrt_sq (by positivity : 0 ≤ (k + 1) * Real.exp r)]
+    rw [← Real.sqrt_mul (sq_nonneg _), mul_add, ← integral_const_mul]
     refine Real.sqrt_le_sqrt (add_le_add (integral_mono_of_nonneg (ae_of_all _ fun ω =>
       integral_nonneg fun x => sq_nonneg _) (hmi.const_mul _) (ae_of_all _ fun ω => ?_))
-        (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)))
-    have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure X)) (f := H ω) .of_finite
-    simp only [← integral_const_mul]
-    refine integral_mono .of_finite .of_finite fun x => ?_
-    beta_reduce
-    rw [show ∀ S : ℝ, w x ^ 2 * S - n * w x ^ 2 * c₀ = n * w x ^ 2 * (n⁻¹ * S - c₀) from
-      fun S => by field_simp, mul_pow]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity)
-      ((hwk x).trans (by linarith)) 2) (sq_nonneg _)
+        (mul_le_mul_of_nonneg_right ?_ (by positivity)))
+    swap
+    · have h3 : 1 ≤ Real.exp r := Real.one_le_exp hr0
+      nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : 0 ≤ k + 1)]
+    exact integral_sq_rotation_correction_tilted_le (hHr ω) hn hwk _ c₀
   have hle' := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle hC) (inv_nonneg.2 hκ.le)
   rw [← mul_assoc C] at hle'
   refine ⟨h1.trans hle', fun R _ F K hF => (h2 R F K hF).trans ?_⟩
