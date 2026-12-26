@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDeviation
 public import Mathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 
 /-!
 # Fat shattering and the Pajor bound for function classes
@@ -490,23 +491,29 @@ private lemma shatters_image_fst [DecidableEq X] (h : ShattersCube F ε s) (hε 
   rw [hlevel q hq]
   linarith only [h]
 
-/-- The number of partial functions from a finite type to `K'` with domain of at most `d` points,
-seen as sets of pairs. -/
-private lemma card_le_sum_choose_mul_pow [Fintype X] {κ : Type*} {S : Finset (Finset (X × κ))}
-    {K : Finset κ} {d : ℕ} (hinj : ∀ s ∈ S, Set.InjOn Prod.fst (s : Set (X × κ)))
-    (hK : ∀ s ∈ S, ∀ q ∈ s, q.2 ∈ K) (hd : ∀ s ∈ S, #s ≤ d) :
-    #S ≤ ∑ j ∈ range (d + 1), (Fintype.card X).choose j * #K ^ j := by
+/-- A family of partial functions on a finite type with domains of at most `d` points, seen as
+sets of pairs, is counted by the possible functions on each domain: if on the domain `I` of `s` the
+function of `s` belongs to `T I`, then there are at most `∑ #I ≤ d, #(T I)` of them. -/
+theorem card_le_sum_card_of_forall_mem [Fintype X] {κ : Type*} {S : Finset (Finset (X × κ))}
+    (T : ∀ I : Finset X, Finset (∀ x ∈ I, κ)) {d : ℕ}
+    (hinj : ∀ s ∈ S, Set.InjOn Prod.fst (s : Set (X × κ))) (hd : ∀ s ∈ S, #s ≤ d)
+    (hT : ∀ s ∈ S, ∀ I : Finset X, (∀ x, x ∈ I ↔ ∃ q ∈ s, q.1 = x) →
+      ∀ φ : ∀ x ∈ I, κ, (∀ x hx, (x, φ x hx) ∈ s) → φ ∈ T I) :
+    #S ≤ ∑ j ∈ range (d + 1), ∑ I ∈ univ.powersetCard j, #(T I) := by
   classical
   let graph (I : Finset X) (φ : ∀ x ∈ I, κ) : Finset (X × κ) :=
     I.attach.image fun x => (x.val, φ x.val x.property)
   have hsub : S ⊆ (range (d + 1)).biUnion fun j =>
-      (univ.powersetCard j).biUnion fun I => (I.pi fun _ => K).image (graph I) := by
+      (univ.powersetCard j).biUnion fun I => (T I).image (graph I) := by
     intro s hs
     have hex (x) (hx : x ∈ s.image Prod.fst) : ∃ q ∈ s, q.1 = x := mem_image.1 hx
     refine mem_biUnion.2 ⟨#s, mem_range.2 (Nat.lt_succ_of_le (hd s hs)), mem_biUnion.2
       ⟨s.image Prod.fst, mem_powersetCard.2 ⟨subset_univ _, card_image_of_injOn (hinj s hs)⟩,
-        mem_image.2 ⟨fun x hx => (hex x hx).choose.2, mem_pi.2 fun x hx => ?_, ?_⟩⟩⟩
-    · exact hK s hs _ (hex x hx).choose_spec.1
+        mem_image.2 ⟨fun x hx => (hex x hx).choose.2, ?_, ?_⟩⟩⟩
+    · refine hT s hs _ (fun x => mem_image) _ fun x hx => ?_
+      have h := (hex x hx).choose_spec
+      rw [show (x, (hex x hx).choose.2) = (hex x hx).choose from Prod.ext h.2.symm rfl]
+      exact h.1
     ext q
     constructor
     · intro hq
@@ -519,13 +526,22 @@ private lemma card_le_sum_choose_mul_pow [Fintype X] {κ : Type*} {S : Finset (F
     have heq : (hex q.1 hx).choose = q :=
       hinj s hs (hex q.1 hx).choose_spec.1 hq (hex q.1 hx).choose_spec.2
     exact mem_image.2 ⟨⟨q.1, hx⟩, mem_attach _ _, by simp [heq]⟩
-  refine (card_le_card hsub).trans (card_biUnion_le.trans (sum_le_sum fun j _ => ?_))
-  refine card_biUnion_le.trans ?_
-  have hI (I) (hI : I ∈ univ.powersetCard j) : #((I.pi fun _ => K).image (graph I)) ≤ #K ^ j := by
-    refine card_image_le.trans_eq ?_
+  exact (card_le_card hsub).trans (card_biUnion_le.trans
+    (sum_le_sum fun j _ => card_biUnion_le.trans (sum_le_sum fun I _ => card_image_le)))
+
+/-- The number of partial functions from a finite type to `K` with domain of at most `d` points,
+seen as sets of pairs. -/
+private lemma card_le_sum_choose_mul_pow [Fintype X] {κ : Type*} {S : Finset (Finset (X × κ))}
+    {K : Finset κ} {d : ℕ} (hinj : ∀ s ∈ S, Set.InjOn Prod.fst (s : Set (X × κ)))
+    (hK : ∀ s ∈ S, ∀ q ∈ s, q.2 ∈ K) (hd : ∀ s ∈ S, #s ≤ d) :
+    #S ≤ ∑ j ∈ range (d + 1), (Fintype.card X).choose j * #K ^ j := by
+  classical
+  refine (card_le_sum_card_of_forall_mem (fun I => I.pi fun _ => K) hinj hd
+    fun s hs I _ φ hφ => mem_pi.2 fun x hx => hK s hs _ (hφ x hx)).trans
+    (sum_le_sum fun j _ => le_of_eq ?_)
+  have hI (I : Finset X) (hI : I ∈ univ.powersetCard j) : #(I.pi fun _ => K) = #K ^ j := by
     rw [card_pi, prod_const, (mem_powersetCard.1 hI).2]
-  refine (sum_le_sum hI).trans_eq ?_
-  rw [sum_const, card_powersetCard, card_univ, smul_eq_mul]
+  rw [sum_congr rfl hI, sum_const, card_powersetCard, card_univ, smul_eq_mul]
 
 /-- **The Sauer–Shelah analogue** ([van Handel], Corollary 7.33): let `X` be finite, let the
 functions of `G` take values in `[-1, 1]` and be `17 ε`-separated in `L^p(μ)`, `p ≥ 2`, and let
@@ -583,5 +599,222 @@ theorem card_rpow_le_exp_pow_of_separated [Fintype X] {mX : MeasurableSpace X}
   refine (mul_le_mul_of_nonneg_right (Real.sum_choose_le_exp_pow hdX) (by positivity)).trans_eq ?_
   rw [← mul_pow]
   ring
+
+/-- `(A / j) ^ j` increases with `j` as long as `j ≤ A / e`. -/
+private lemma div_pow_le_div_pow {A : ℝ} {j d : ℕ} (hjd : j ≤ d) (hA : Real.exp 1 * d ≤ A) :
+    (A / j) ^ j ≤ (A / d) ^ d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [Nat.le_zero.1 hjd]
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have he : Real.exp 1 ≤ A / d := (le_div_iff₀ hdR).2 hA
+  have hAd : 1 ≤ A / d := (Real.one_le_exp zero_le_one).trans he
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · simpa using one_le_pow₀ (n := d) hAd
+  have hjR : (0 : ℝ) < j := by exact_mod_cast hj
+  have hsplit : (A / j) ^ j = (A / d) ^ j * ((d : ℝ) / j) ^ j := by
+    rw [← mul_pow, div_mul_div_cancel₀ hdR.ne']
+  have hratio : ((d : ℝ) / j) ^ j ≤ (A / d) ^ (d - j) := by
+    have h1 : (d : ℝ) / j ≤ Real.exp ((d : ℝ) / j - 1) := by
+      simpa using Real.add_one_le_exp ((d : ℝ) / j - 1)
+    refine (pow_le_pow_left₀ (by positivity) h1 j).trans ?_
+    refine le_of_eq_of_le ?_ (pow_le_pow_left₀ (Real.exp_pos 1).le he (d - j))
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, Nat.cast_sub hjd]
+    congr 1
+    field_simp
+  rw [hsplit]
+  refine (mul_le_mul_of_nonneg_left hratio (by positivity)).trans_eq ?_
+  rw [← pow_add, Nat.add_sub_cancel' hjd]
+
+/-- The levels of a cube shattered by functions with `∑ |f| ≤ B` are integers with
+`∑ |k| ≤ B / ε`. -/
+private lemma sum_natAbs_le_of_shattersCube [Fintype X] {B : ℝ} (h : ShattersCube F ε s)
+    (hε : 0 < ε) (hF : ∀ f ∈ F, ∑ x, |f x| ≤ B) : ∑ q ∈ s, q.2.natAbs ≤ ⌊B / ε⌋₊ := by
+  classical
+  obtain ⟨f, hf, hlow, hup⟩ := h (s.filter fun q => q.2 < 0) (filter_subset _ _)
+  refine Nat.le_floor ((le_div_iff₀ hε).2 ?_)
+  have hpt (q) (hq : q ∈ s) : (q.2.natAbs : ℝ) * ε ≤ |f q.1| := by
+    have habs : ((q.2.natAbs : ℕ) : ℝ) = |(q.2 : ℝ)| := by
+      rw [Nat.cast_natAbs, Int.cast_abs]
+    rw [habs]
+    rcases lt_or_ge q.2 0 with hneg | hpos
+    · have h1 := hlow q (mem_filter.2 ⟨hq, hneg⟩)
+      rw [abs_of_neg (by exact_mod_cast hneg)]
+      exact le_trans (by linarith only [h1]) (neg_le_abs _)
+    have h1 := hup q hq fun h => hpos.not_gt (mem_filter.1 h).2
+    rw [abs_of_nonneg (by exact_mod_cast hpos)]
+    exact le_trans (by linarith only [h1, hε]) (le_abs_self _)
+  push_cast
+  rw [sum_mul]
+  refine (sum_le_sum fun q hq => by simpa using hpt q hq).trans ?_
+  have hinj := h.injOn_fst hε
+  rw [← sum_image (f := fun x => |f x|) hinj]
+  exact (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun x _ _ => abs_nonneg _).trans
+    (hF f hf)
+
+/-- The number of integer functions on `I` with `∑ |φ| ≤ N`. -/
+private lemma card_filter_pi_sum_natAbs_le [DecidableEq X] (I : Finset X) (N : ℕ) :
+    #((I.pi fun _ => Finset.Icc (-(N : ℤ)) N).filter fun φ =>
+      ∑ x ∈ I.attach, (φ x.val x.property).natAbs ≤ N) ≤ 2 ^ #I * (N + #I).choose #I := by
+  set T := (I.pi fun _ => Finset.Icc (-(N : ℤ)) N).filter fun φ =>
+    ∑ x ∈ I.attach, (φ x.val x.property).natAbs ≤ N with hT
+  let flat (φ : ∀ x ∈ I, ℤ) (x : I) : ℤ := φ x.val x.property
+  have hflat : Set.InjOn flat T := fun φ _ ψ _ h => by
+    funext x hx
+    exact congrFun h ⟨x, hx⟩
+  rw [← card_image_of_injOn hflat, ← Fintype.card_coe I]
+  refine card_le_two_pow_mul_choose_of_sum_natAbs_le fun h hh => ?_
+  obtain ⟨φ, hφ, rfl⟩ := mem_image.1 hh
+  rw [univ_eq_attach]
+  exact (mem_filter.1 hφ).2
+
+/-- The signs and compositions on `j ≤ d` points number at most `(4 e a n / (ε d)) ^ d`. -/
+private lemma two_pow_mul_choose_le {a ε : ℝ} {n d j : ℕ} (hε : 0 < ε) (hεa : ε ≤ a)
+    (hdn : d ≤ n) (hj : j ≤ d) :
+    ((2 ^ j * (⌊a * n / ε⌋₊ + j).choose j : ℕ) : ℝ) ≤ (4 * Real.exp 1 * a * n / ε / d) ^ d := by
+  set N := ⌊a * n / ε⌋₊ with hN
+  set A : ℝ := 4 * Real.exp 1 * a * n / ε with hA
+  have ha : 0 < a := hε.trans_le hεa
+  have hAd : Real.exp 1 * d ≤ A := by
+    have h1 : (d : ℝ) ≤ n := by exact_mod_cast hdn
+    have h2 : (1 : ℝ) ≤ a / ε := (one_le_div hε).2 hεa
+    have h3 : (n : ℝ) ≤ 4 * (a / ε) * n :=
+      le_mul_of_one_le_left (Nat.cast_nonneg n) (by linarith only [h2])
+    refine (mul_le_mul_of_nonneg_left (h1.trans h3) (Real.exp_pos 1).le).trans_eq ?_
+    rw [hA]
+    ring
+  refine le_trans ?_ (div_pow_le_div_pow hj hAd)
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · simp
+  have hjR : (0 : ℝ) < j := by exact_mod_cast hj0
+  have hchoose : (((N + j).choose j : ℕ) : ℝ) ≤ (Real.exp 1 * (N + j : ℕ) / j) ^ j := by
+    refine le_trans ?_ ((Real.sum_choose_le_exp_pow (Nat.le_add_left j N)).trans_eq
+      (congrArg (· ^ j) (by ring)))
+    exact single_le_sum (f := fun i => (((N + j).choose i : ℕ) : ℝ))
+      (fun _ _ => Nat.cast_nonneg _) (self_mem_range_succ j)
+  have hNj : ((N + j : ℕ) : ℝ) ≤ 2 * a * n / ε := by
+    have h1 : (N : ℝ) ≤ a * n / ε := Nat.floor_le (by positivity)
+    have h2 : (j : ℝ) ≤ a * n / ε := by
+      refine le_trans (by exact_mod_cast hj.trans hdn : (j : ℝ) ≤ n) ?_
+      rw [le_div_iff₀ hε, mul_comm]
+      exact mul_le_mul_of_nonneg_right hεa (Nat.cast_nonneg n)
+    push_cast
+    exact (add_le_add h1 h2).trans_eq (by ring)
+  push_cast at hchoose hNj ⊢
+  refine (mul_le_mul_of_nonneg_left hchoose (by positivity)).trans ?_
+  rw [← mul_pow]
+  refine pow_le_pow_left₀ (by positivity) ?_ j
+  rw [← mul_div_assoc]
+  refine div_le_div_of_nonneg_right ?_ hjR.le
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hNj (Real.exp_pos 1).le)
+    zero_le_two).trans_eq ?_
+  rw [hA]
+  ring
+
+/-- `(A / d) ^ d (e n / d) ^ d ≤ (e A / d) ^ (2 d)` for `A = 4 e a n / ε`. -/
+private lemma div_pow_mul_div_pow_le {a ε : ℝ} {n d : ℕ} (hε : 0 < ε) (hεa : ε ≤ a) :
+    (4 * Real.exp 1 * a * n / ε / d) ^ d * (Real.exp 1 * n / d) ^ d ≤
+      (4 * Real.exp 1 ^ 2 * a * n / (ε * d)) ^ (2 * d) := by
+  have ha : 0 < a := hε.trans_le hεa
+  rcases Nat.eq_zero_or_pos d with hd0 | hd0
+  · simp [hd0]
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd0
+  have he1 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  set A : ℝ := 4 * Real.exp 1 * a * n / ε with hA
+  set B : ℝ := 4 * Real.exp 1 ^ 2 * a * n / (ε * d) with hB
+  have hBA : B = Real.exp 1 * A / d := by
+    rw [hB, hA]
+    field_simp
+  have h1 : A / d ≤ B := by
+    rw [hBA]
+    exact div_le_div_of_nonneg_right (le_mul_of_one_le_left (by positivity) he1) hdR.le
+  have h2 : Real.exp 1 * n / d ≤ B := by
+    rw [hBA]
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos 1).le) hdR.le
+    have h3 : (1 : ℝ) ≤ a / ε := (one_le_div hε).2 hεa
+    have h4 : (1 : ℝ) ≤ 4 * Real.exp 1 * (a / ε) := by
+      have h5 : (1 : ℝ) ≤ 4 * Real.exp 1 := by linarith only [he1]
+      exact le_trans h5 (le_mul_of_one_le_right (by positivity) h3)
+    refine (le_mul_of_one_le_left (Nat.cast_nonneg n) h4).trans_eq ?_
+    rw [hA]
+    ring
+  rw [two_mul, pow_add]
+  exact mul_le_mul (pow_le_pow_left₀ (by positivity) h1 d) (pow_le_pow_left₀ (by positivity) h2 d)
+    (by positivity) (by positivity)
+
+/-- The number of cubes with at most `d` points whose integer levels satisfy `∑ |k| ≤ N`, where
+`N ≤ a #X / ε` and `ε ≤ a`. -/
+private lemma card_le_of_sum_natAbs_le [Fintype X] {S : Finset (Finset (X × ℤ))} {a ε : ℝ}
+    {d : ℕ} (hε : 0 < ε) (hεa : ε ≤ a) (hdX : d ≤ Fintype.card X)
+    (hinj : ∀ s ∈ S, Set.InjOn Prod.fst (s : Set (X × ℤ))) (hd : ∀ s ∈ S, #s ≤ d)
+    (hsum : ∀ s ∈ S, ∑ q ∈ s, q.2.natAbs ≤ ⌊a * Fintype.card X / ε⌋₊) :
+    (#S : ℝ) ≤ (4 * Real.exp 1 ^ 2 * a * Fintype.card X / (ε * d)) ^ (2 * d) := by
+  classical
+  set n := Fintype.card X with hn
+  set N := ⌊a * n / ε⌋₊ with hN
+  have ha : 0 < a := hε.trans_le hεa
+  set T : ∀ I : Finset X, Finset (∀ x ∈ I, ℤ) := fun I =>
+    (I.pi fun _ => Finset.Icc (-(N : ℤ)) N).filter fun φ =>
+      ∑ x ∈ I.attach, (φ x.val x.property).natAbs ≤ N
+  have hcount : #S ≤ ∑ j ∈ range (d + 1), ∑ I ∈ univ.powersetCard j, #(T I) := by
+    refine card_le_sum_card_of_forall_mem T hinj hd fun s hs I hI φ hφ => ?_
+    have hle : ∑ x ∈ I.attach, (φ x.val x.property).natAbs ≤ N := by
+      refine le_trans ?_ (hsum s hs)
+      have hmap : ∀ x ∈ I.attach, (x.val, φ x.val x.property) ∈ s := fun x _ => hφ x.val x.property
+      refine le_of_eq_of_le (sum_image (s := I.attach) (g := fun x => (x.val, φ x.val x.property))
+        (f := fun q : X × ℤ => q.2.natAbs) fun x _ y _ h =>
+          Subtype.ext (congrArg Prod.fst h)).symm (sum_le_sum_of_subset (image_subset_iff.2 hmap))
+    refine mem_filter.2 ⟨mem_pi.2 fun x hx => ?_, hle⟩
+    have h1 := (single_le_sum (f := fun y : I => (φ y.val y.property).natAbs)
+      (fun _ _ => Nat.zero_le _) (mem_attach I ⟨x, hx⟩)).trans hle
+    have h2 : (φ x hx).natAbs ≤ N := h1
+    exact Finset.mem_Icc.2 (by omega)
+  have h1 : (#S : ℝ) ≤
+      ∑ j ∈ range (d + 1), (n.choose j : ℝ) * (4 * Real.exp 1 * a * n / ε / d) ^ d := by
+    refine (Nat.cast_le.2 hcount).trans ?_
+    push_cast
+    refine sum_le_sum fun j hj => ?_
+    have hjd : j ≤ d := Nat.le_of_lt_succ (mem_range.1 hj)
+    refine (sum_le_card_nsmul _ _ ((4 * Real.exp 1 * a * n / ε / d) ^ d) fun I hI => ?_).trans_eq ?_
+    · have hcard := card_filter_pi_sum_natAbs_le I N
+      rw [(mem_powersetCard.1 hI).2] at hcard
+      exact (Nat.cast_le.2 hcard).trans (two_pow_mul_choose_le hε hεa hdX hjd)
+    rw [card_powersetCard, card_univ, ← hn, nsmul_eq_mul]
+  refine h1.trans (le_trans ?_ (div_pow_mul_div_pow_le hε hεa))
+  rw [← sum_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left ((Real.sum_choose_le_exp_pow hdX).trans_eq
+    (congrArg (· ^ d) (by ring))) (by positivity)
+
+/-- **The count for a class bounded in `L¹`** ([van Handel], Corollary 7.52): let `X` be finite,
+let the functions of `G` have `∑ |f| ≤ a #X` and be `17 ε`-separated in `L^p(μ)`, `p ≥ 2`, with
+`ε ≤ a`, and let every `ε`-shattered set have at most `d ≤ #X` points. Then
+`#G ^ (1 / p) ≤ (4 e² a #X / (ε d)) ^ (2 d)`. -/
+theorem card_rpow_le_of_separated_of_sum_abs_le [Fintype X] {mX : MeasurableSpace X}
+    {μ : Measure X} [IsProbabilityMeasure μ] {G : Finset (X → ℝ)} {p a : ℝ} {d : ℕ} (hp : 2 ≤ p)
+    (hε : 0 < ε) (hεa : ε ≤ a) (hdX : d ≤ Fintype.card X)
+    (hbound : ∀ f ∈ G, ∑ x, |f x| ≤ a * Fintype.card X)
+    (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
+      ENNReal.ofReal ((17 * ε) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ)
+    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) ε I → #I ≤ d) :
+    (#G : ℝ) ^ p⁻¹ ≤ (4 * Real.exp 1 ^ 2 * a * Fintype.card X / (ε * d)) ^ (2 * d) := by
+  classical
+  obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated hp hε hsep
+  refine hcard.trans (card_le_of_sum_natAbs_le hε hεa hdX (fun s hs => (hS s hs).injOn_fst hε)
+    (fun s hs => ?_) fun s hs => sum_natAbs_le_of_shattersCube (hS s hs) hε hbound)
+  rw [← card_image_of_injOn ((hS s hs).injOn_fst hε)]
+  exact hd _ (shatters_image_fst (hS s hs) hε)
+
+/-- Shattering does not see a translation of the class. -/
+theorem Shatters.of_image_sub {I : Finset X} {g : X → ℝ}
+    (hI : Shatters ((fun f => f - g) '' F) ε I) : Shatters F ε I := by
+  obtain ⟨h, hh⟩ := hI
+  refine ⟨h + g, fun J hJ => ?_⟩
+  obtain ⟨_, ⟨f, hf, rfl⟩, hlow, hup⟩ := hh J hJ
+  refine ⟨f, hf, fun x hx => ?_, fun x hx hxJ => ?_⟩
+  · have h1 := hlow x hx
+    simp only [Pi.sub_apply, Pi.add_apply] at h1 ⊢
+    linarith only [h1]
+  have h1 := hup x hx hxJ
+  simp only [Pi.sub_apply, Pi.add_apply] at h1 ⊢
+  linarith only [h1]
 
 end FunctionClass

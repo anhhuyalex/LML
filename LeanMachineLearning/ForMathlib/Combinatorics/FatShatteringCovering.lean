@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
 public import Mathlib.Analysis.Complex.ExponentialBounds
@@ -156,6 +157,34 @@ private lemma le_of_sample_le_log {L r : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) (hε
   rw [hu, div_le_iff₀ hd0] at hsolve
   linarith only [hsolve]
 
+private lemma half_rpow_le {ε p : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) : (ε / 2) ^ p ≤ ε ^ p / 4 := by
+  rw [div_rpow hε.le two_pos.le]
+  refine div_le_div_of_nonneg_left (by positivity) four_pos ?_
+  exact le_trans (by norm_num) (rpow_le_rpow_of_exponent_le one_le_two hp)
+
+/-- The union bound over at most `exp (2 L)` pairs of functions sampled at `r` points. -/
+private lemma mul_exp_lt_one_of_le_exp {m r : ℕ} {L ε p : ℝ} (hp : 2 ≤ p) (hε : 0 < ε)
+    (hm : (m : ℝ) ≤ exp (2 * L)) (hr : 2 * L < r * (ε / 2) ^ (2 * p)) :
+    m * exp (-2 * r * (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p - 0) ^ 2) < 1 := by
+  have hexp : -2 * r * (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p - 0) ^ 2 < -(2 * L) := by
+    have hsq : (ε / 2) ^ (2 * p) = (ε ^ p) ^ 2 / (2 ^ p) ^ 2 := by
+      rw [two_mul, rpow_add (div_pos hε two_pos), div_rpow hε.le two_pos.le]
+      ring
+    have h34 : 3 / 4 * ε ^ p ≤ ε ^ p - (ε / 2) ^ p := by
+      linarith only [half_rpow_le hp hε]
+    have h2 := pow_le_pow_left₀ (by positivity) h34 2
+    have h3 : 9 / 16 * (ε / 2) ^ (2 * p) ≤ (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p) ^ 2 := by
+      rw [hsq, ← mul_div_assoc]
+      refine div_le_div_of_nonneg_right (le_of_eq_of_le ?_ h2) (by positivity)
+      ring
+    rw [sub_zero, mul_div_assoc]
+    have h4 := mul_le_mul_of_nonneg_left h3 (Nat.cast_nonneg (α := ℝ) r)
+    have h5 : (0 : ℝ) ≤ r * (ε / 2) ^ (2 * p) := by positivity
+    linarith only [h4, h5, hr]
+  refine lt_of_le_of_lt (mul_le_mul_of_nonneg_right hm (exp_pos _).le) ?_
+  rw [← exp_add, exp_lt_one_iff]
+  linarith only [hexp]
+
 /-- **A separated family survives sampling**: for functions bounded by `1` which are
 `ε`-separated in `L^p(μ)`, `r` points can be chosen on which they are `ε / 2`-separated on
 average, as soon as `2 log #G < r (ε / 2) ^ (2 p)`. -/
@@ -187,34 +216,15 @@ private lemma exists_sample_separated {mX : MeasurableSpace X} {μ : Measure X}
     have h := hsep _ ha.1 _ ha.2.1 ha.2.2
     rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun x => by positivity)] at h
     exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun x => by positivity)).1 h
-  have hhalf : (ε / 2) ^ p ≤ ε ^ p / 4 := by
-    rw [div_rpow hε.le two_pos.le]
-    refine div_le_div_of_nonneg_left (by positivity) four_pos ?_
-    refine le_trans (by norm_num) (rpow_le_rpow_of_exponent_le one_le_two hp)
-  have hsmall : #G.offDiag * exp (-2 * r * (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p - 0) ^ 2) < 1 := by
-    have hcard : (#G.offDiag : ℝ) ≤ exp (2 * log #G) := by
-      rw [two_mul, exp_add, exp_log (by exact_mod_cast hG)]
-      exact_mod_cast (offDiag_card G).trans_le (Nat.sub_le _ _)
-    have hexp : -2 * r * (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p - 0) ^ 2 < -(2 * log #G) := by
-      have hsq : (ε / 2) ^ (2 * p) = (ε ^ p) ^ 2 / (2 ^ p) ^ 2 := by
-        rw [two_mul, rpow_add (div_pos hε two_pos), div_rpow hε.le two_pos.le]
-        ring
-      have h34 : 3 / 4 * ε ^ p ≤ ε ^ p - (ε / 2) ^ p := by linarith only [hhalf]
-      have h2 := pow_le_pow_left₀ (by positivity) h34 2
-      have h3 : 9 / 16 * (ε / 2) ^ (2 * p) ≤ (ε ^ p - (ε / 2) ^ p) ^ 2 / (2 ^ p) ^ 2 := by
-        rw [hsq, ← mul_div_assoc]
-        refine div_le_div_of_nonneg_right (le_of_eq_of_le ?_ h2) (by positivity)
-        ring
-      rw [sub_zero, mul_div_assoc]
-      have h4 := mul_le_mul_of_nonneg_left h3 (Nat.cast_nonneg (α := ℝ) r)
-      have h5 : (0 : ℝ) ≤ r * (ε / 2) ^ (2 * p) := by positivity
-      linarith only [h4, h5, hr]
-    refine lt_of_le_of_lt (mul_le_mul_of_nonneg_right hcard (exp_pos _).le) ?_
-    rw [← exp_add, exp_lt_one_iff]
-    linarith only [hexp]
-  obtain ⟨x, hx⟩ := exists_forall_mul_lt_sum_of_le_integral (μ := μ) (r := r) hmeas
-    (fun a ha => ae_of_all _ (hφ a ha)) hint (hhalf.trans (by
-      linarith only [(rpow_pos_of_pos hε p).le])) hsmall
+  have hhalf := half_rpow_le hp hε
+  have hsmall := mul_exp_lt_one_of_le_exp (m := #G.offDiag) (L := log #G) hp hε (by
+    rw [two_mul, exp_add, exp_log (by exact_mod_cast hG)]
+    exact_mod_cast (offDiag_card G).trans_le (Nat.sub_le _ _)) hr
+  obtain ⟨x, hx⟩ := exists_forall_mul_lt_sum_of_le_integral (μ := μ) (r := r)
+    (t := fun _ => (ε / 2) ^ p) (γ := ε ^ p - (ε / 2) ^ p) hmeas
+    (fun a ha => ae_of_all _ (hφ a ha))
+    (by linarith only [hhalf, (rpow_pos_of_pos hε p).le])
+    (fun a ha => (add_sub_cancel _ _).trans_le (hint a ha)) hsmall
   exact ⟨x, fun f hf g hg hfg => hx (f, g) (mem_offDiag.2 ⟨hf, hg, hfg⟩)⟩
 
 /-- Two functions which are `ε / 2`-separated on a sample differ by more than `ε / 34` at some
@@ -354,40 +364,17 @@ theorem exists_finset_cover_of_shatters_card_le {mX : MeasurableSpace X} {μ : M
     (hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ d) :
     ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧ log #G ≤ 15 * p ^ 2 * d * log (4 / ε) ∧
       ∀ f ∈ F, ∃ g ∈ G, ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ < ENNReal.ofReal (ε ^ p) := by
-  classical
-  set B := 15 * p ^ 2 * d * log (4 / ε) with hB
-  let Sep (G : Finset (X → ℝ)) : Prop := (G : Set (X → ℝ)) ⊆ F ∧ ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
-    ENNReal.ofReal (ε ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ
-  have hlog (G) (hG : Sep G) : log #G ≤ B :=
-    log_card_le_of_separated hp hε hε2 (fun f hf => hm f (hG.1 hf))
-      (fun f hf => hbound f (hG.1 hf)) hG.2 fun I hI => hd I (hI.mono hG.1)
-  have hcard (G) (hG : Sep G) : #G ≤ ⌊exp B⌋₊ := by
-    refine Nat.le_floor ?_
-    rcases Nat.eq_zero_or_pos #G with h0 | h0
-    · simp [h0, (exp_pos B).le]
-    exact (log_le_iff_le_exp (by exact_mod_cast h0)).1 (hlog G hG)
-  let P (n : ℕ) : Prop := ∃ G, Sep G ∧ #G = n
-  have hP0 : P 0 := ⟨∅, ⟨by simp, by simp⟩, card_empty⟩
-  obtain ⟨G, hG, hmax⟩ : P (Nat.findGreatest P ⌊exp B⌋₊) :=
-    Nat.findGreatest_spec (Nat.zero_le _) hP0
-  refine ⟨G, hG.1, hlog G hG, fun f hf => ?_⟩
-  by_contra! hcon
-  have hfG : f ∉ G := fun h => by
-    have hle := hcon f h
-    simp only [sub_self, abs_zero, zero_rpow (by linarith : p ≠ 0), ENNReal.ofReal_zero,
-      lintegral_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hle
-    exact absurd hle (rpow_pos_of_pos hε p).not_ge
-  have hins : Sep (insert f G) := by
-    refine ⟨by rw [coe_insert]; exact Set.insert_subset hf hG.1, fun a ha b hb hab => ?_⟩
-    rcases mem_insert.1 ha with rfl | haG <;> rcases mem_insert.1 hb with rfl | hbG
-    · exact absurd rfl hab
-    · exact hcon b hbG
-    · simp only [abs_sub_comm (a _)]
-      exact hcon a haG
-    exact hG.2 a haG b hbG hab
-  have h := Nat.le_findGreatest (P := P) (hcard _ hins) ⟨_, hins, rfl⟩
-  rw [card_insert_of_notMem hfG] at h
-  omega
+  set R : (X → ℝ) → (X → ℝ) → Prop := fun f g =>
+    ENNReal.ofReal (ε ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ with hR
+  have hsymm (f g) (h : R f g) : R g f := by simpa only [hR, abs_sub_comm] using h
+  have hirr (f) : ¬ R f f := by
+    simp [hR, zero_rpow (by linarith : p ≠ 0), rpow_pos_of_pos hε p]
+  obtain ⟨G, hGF, hcard, hcov⟩ := exists_finset_cover_of_log_card_le (F := F) (R := R)
+    (B := 15 * p ^ 2 * d * log (4 / ε)) hsymm hirr fun G hGF hG =>
+      log_card_le_of_separated hp hε hε2 (fun f hf => hm f (hGF hf))
+        (fun f hf => hbound f (hGF hf)) (fun f hf g hg h => hG hf hg h)
+        fun I hI => hd I (hI.mono hGF)
+  exact ⟨G, hGF, hcard, fun f hf => (hcov f hf).imp fun g hg => ⟨hg.1, not_le.1 hg.2⟩⟩
 
 /-- **A binary code of every length**: there are `2 ^ (n / 8)` words of length `n` which differ
 pairwise in an eighth of the letters (Varshamov–Gilbert for `n ≥ 8`, two words below). -/

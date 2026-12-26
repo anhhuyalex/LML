@@ -3,7 +3,7 @@
 Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 2016). Blueprint:
 `blueprint/src/chapters/probability_vanhandel.tex`. Branch `vanhandel`.
 
-## Done (2026-12-25)
+## Done (2026-12-25 and 26)
 
 | Statement | Lean | File |
 | --- | --- | --- |
@@ -36,6 +36,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lemma 7.4, Rademacher half, under any convex increasing `Φ` | `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le` | `ForMathlib/Probability/Moments/Symmetrization.lean` |
 | Lemma 7.4, Gaussian half | `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian` | `ForMathlib/Probability/Moments/RademacherGaussian.lean` |
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
+| Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
+| Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
+| Covering numbers under an `L^{2p}` bound and the iteration method (Theorem 7.45, Corollaries 7.47 to 7.49) | `FunctionClass.log_card_le_of_separated_of_moment_le`, `…log_card_le_of_separated_iterate`, `…log_card_le_of_separated_of_decay`, `…lintegral_sqrt_log_card_le`, `…lintegral_sqrt_dim_le` | `ForMathlib/Combinatorics/FatShatteringIteration.lean` |
 
 ## Available already (not redone)
 
@@ -74,6 +77,13 @@ LML: the mean form with the empirical Rademacher complexity
 * Two hand-built empirical measures are Tau Ceti's `empiricalFiniteMeasure`.
 * Countably many bounded functions attain their suprema on a countable subset of the index set
   (`exists_countable_forall_ciSup_eq`, `ForMathlib/Topology/Order/CountableSubfamilySup.lean`).
+* The passage from a bound on separated finite sets to a finite cover is one lemma for any
+  symmetric irreflexive relation (`exists_finset_cover_of_log_card_le`,
+  `ForMathlib/Data/Finset/MaximalPairwise.lean`), used for the bounded covering numbers and for the
+  iteration.
+* The number of multi-indices of degree at most `m` is proved once
+  (`Finset.card_biUnion_range_succ_piAntidiag`), used by the depth chapter and by the count of
+  lattice points of the `ℓ¹` ball.
 
 ## Kept, with reasons
 
@@ -121,7 +131,6 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
-4. Section 7.4: Theorem 7.45 under an `L^{2p}` bound, Corollaries 7.47–7.49 (missing).
 
 ## Duplicates and generalizations still open
 
@@ -133,13 +142,19 @@ LML: the mean form with the empirical Rademacher complexity
   of `T` for separable or continuous processes is not done (no caller). The index could be a
   pseudo-emetric space; no caller.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
+* Section 7.4: the constants `205`, `820`, `1640`, `13000`, `14` and the shattering scale `ε / 153`
+  are not optimized. Weak extraction takes `ε ≤ 2 a` (beyond that no two functions are separated).
+  Theorem 7.45 is stated for a finite separated set; the lower half of Corollary 7.49 needs, at each
+  scale, a shattered set of the size `d` which is integrated. Examples 7.41, 7.42 and 7.44 are not
+  formalized (7.44 shows that an `L^2` bound does not suffice in Theorem 7.45).
+* The covering bounds for functions bounded by `1` are kept beside Theorem 7.45: their constants
+  `15` and `34` are far better than `205` and `153`.
 * Cubes have levels in `ε ℤ`, as in Definition 7.31: the counting bound needs finitely many
   levels. The counting principle itself holds for any "lower/upper" sets with disjointness; no
-  caller. Corollary 7.52 (`L¹` bounded classes) would generalize the bound of Corollary 7.33.
+  caller.
 * The separation constant `17` is what the constant `3` of the small deviation lemma gives.
-* Covering bounds (done) take functions bounded by `1`; a bound `a` is the same statement for
-  `F / a`, and an `L^{2p}` bound is Theorem 7.45. `p ≥ 2`: smaller `p` is bounded by the `p = 2`
-  case. The constants `15` and `34` are not optimized.
+* Covering bounds for bounded functions take the bound `1`; a bound `a` is the same statement for
+  `F / a`. `p ≥ 2`: smaller `p` is bounded by the `p = 2` case.
 * Uniform law (done): the class is countable (measurability of the supremum) and bounded by `1`;
   the constant `2400` comes from `100` in the entropy integral and is not optimized.
 * The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes

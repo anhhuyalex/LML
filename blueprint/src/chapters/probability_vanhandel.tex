@@ -1140,18 +1140,22 @@ of the functions is needed.
 \end{remark}
 
 \begin{lemma}[Extraction]\label{lem:vanhandel:extraction}
-  \lean{MeasureTheory.exists_forall_mul_lt_sum_of_le_integral}
+  \lean{MeasureTheory.exists_forall_mul_lt_sum_of_le_integral,
+    MeasureTheory.measureReal_pi_exists_sum_le_mul_le}
   \leanok
 \litsource{van Handel, Lemma~7.17}
 Let $\mu$ be a probability measure, $(\varphi_a)_{a\in A}$ a finite family of measurable functions with values
-in $[c,d]$ and $\int\varphi_a\,d\mu\ge\delta$, and $t\le\delta$. If
-$|A|\exp(-2r(\delta-t)^2/(d-c)^2)<1$, there are points $x_1,\dots,x_r$ with $\sum_k\varphi_a(x_k)>tr$ for every
-$a\in A$.
+in $[c,d]$, $\gamma\ge0$ and $t_a+\gamma\le\int\varphi_a\,d\mu$. For $r$ independent points of law $\mu$,
+\[\mathbf P\Big[\exists a\in A:\ \textstyle\sum_k\varphi_a(x_k)\le t_ar\Big]
+  \le|A|\exp\big(-2r\gamma^2/(d-c)^2\big),\]
+so if the right side is less than $1$, there are points $x_1,\dots,x_r$ with $\sum_k\varphi_a(x_k)>t_ar$ for
+every $a\in A$. The notes take one level $t_a=t$ and $\gamma=\delta-t$, where $\delta$ is a common lower bound
+of the means.
 \end{lemma}
 \begin{proof}
   \leanok
-For independent points of law $\mu$, Hoeffding's inequality bounds
-$\mathbf P[\sum_k\varphi_a(x_k)\le tr]$ by $\exp(-2r(\delta-t)^2/(d-c)^2)$; take the union over $a\in A$.
+For each $a$, Hoeffding's inequality bounds $\mathbf P[\sum_k\varphi_a(x_k)\le t_ar]$ by
+$\exp(-2r\gamma^2/(d-c)^2)$; take the union over $a\in A$.
 \end{proof}
 
 \begin{theorem}[Packing numbers and combinatorial dimension]\label{thm:vanhandel:packing-entropy}
@@ -1226,7 +1230,7 @@ Theorem~\ref{thm:vanhandel:covering-combinatorial} with $p=2$ to the indicators.
 The notes state Theorems~7.16 and~7.30 with an unspecified constant $K$, and Theorem~7.30 for $L^2(\mu)$ and all
 $\varepsilon>0$; for $\varepsilon>2$ one function covers the class. In Lemma~7.40 the notes have $e^{|I|/8}$
 functions, from their Lemma~7.24, where $2^{|I|/8}$ is obtained here. Theorem~7.45 under an $L^{2p}(\mu)$
-bound, and Corollaries~7.47--7.49, are not yet formalized.
+bound, and Corollaries~7.47--7.49, are in the next section.
 \end{remark}
 
 \begin{lemma}[Entropy integral for Rademacher sums]\label{lem:vanhandel:rademacher-dudley}
@@ -1328,6 +1332,131 @@ $\mathrm{vc}(C)\ge1$, it holds. The notes leave the class arbitrary; here it is 
 is measurable.
 \end{remark}
 
+\section{The iteration method}
+
+\begin{lemma}[A level at which a separation is visible]\label{lem:vanhandel:tail-level}
+  \lean{TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow,
+    MeasureTheory.exists_lintegral_gt_and_tail_le_of_mass_gt_one}
+  \leanok
+\litsource{van Handel, Lemma~7.53}
+If $\mu\{u>t\}\le t^{-q}W$ for all $t>0$ and $0\le p<q$, then
+$\int u^p\,d\mu\le\frac{q}{q-p}W^{p/q}\mu(X)^{1-p/q}$ (Kolmogorov's inequality). So for a probability measure
+with $\int u^p\,d\mu>\varepsilon^p$ and $\alpha>1$ there is $t>0$ with
+$t^{\alpha p}\mu\{u>t\}>((\alpha-1)/\alpha)^\alpha\varepsilon^{\alpha p}$. The notes state the latter for any
+measure space; it fails for a measure of mass $8$ on one point, $u=1/6$, $p=1$, $\alpha=2$,
+$\varepsilon=1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Kolmogorov's inequality is in Tau~Ceti; apply it with $q=\alpha p$ and
+$W=((\alpha-1)/\alpha)^\alpha\varepsilon^{\alpha p}$ and take the contrapositive.
+\end{proof}
+
+\begin{theorem}[Weak extraction]\label{thm:vanhandel:weak-extraction}
+  \lean{MeasureTheory.exists_sample_lp_separated}
+  \leanok
+\litsource{van Handel, Proposition~7.54}
+Let $\mu$ be a probability measure, $p\ge1$, $0<\varepsilon\le2a$, and $f_1,\dots,f_m$, $m\ge2$, functions with
+values in a seminormed group with $\|f_i\|_{L^{2p}(\mu)}\le a$ and $\|f_i-f_j\|_{L^p(\mu)}>\varepsilon$ for
+$i\ne j$. There are points $x_1,\dots,x_r$ with $r\le3^{16}(2a/\varepsilon)^{12p}\log m$ and a set $J$ of at
+least $m/2$ indices such that, for the uniform measure $\mu^x$ on the points,
+$\|f_i\|_{L^{2p}(\mu^x)}\le2a$ and $\|f_i-f_j\|_{L^{3p/2}(\mu^x)}>\varepsilon/9$ for distinct $i,j\in J$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:tail-level, lem:vanhandel:extraction}
+Markov's inequality shows that with probability at least $1/2$ at least half of the functions keep the
+$L^{2p}$ bound. For each pair, Lemma~\ref{lem:vanhandel:tail-level} with $\alpha=3/2$ gives a level $t$ with
+$\mu\{\|f_i-f_j\|>t\}>3^{-3/2}(\varepsilon/t)^{3p/2}$, and Chebyshev's inequality with
+$\|f_i-f_j\|_{L^{2p}}\le2a$ bounds $t$. Apply Lemma~\ref{lem:vanhandel:extraction} to the indicators of these
+events: with probability more than $1/2$ the proportion of sample points above the level exceeds
+$3^{-2}(\varepsilon/t)^{3p/2}$ for every pair.
+\end{proof}
+
+\begin{theorem}[Count for a class bounded in $L^1$]\label{thm:vanhandel:count-l1}
+  \lean{FunctionClass.card_rpow_le_of_separated_of_sum_abs_le,
+    Finset.card_le_two_pow_mul_choose_of_sum_natAbs_le, Finset.card_biUnion_range_succ_piAntidiag,
+    FunctionClass.card_le_sum_card_of_forall_mem}
+  \leanok
+\litsource{van Handel, Corollary~7.52}
+Let $X$ be finite, $p\ge2$, $0<\varepsilon\le a$, and $G$ a finite class with $\sum_x|f(x)|\le a|X|$ whose
+elements are pairwise at least $17\varepsilon$ apart in $L^p(\mu)$. If the sets $\varepsilon$-shattered by $G$
+have at most $d\le|X|$ points, then $|G|^{1/p}\le(4e^2a|X|/(\varepsilon d))^{2d}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:separated-cubes}
+A shattered cube $(I,h)$ has $\sum_{x\in I}|h(x)|\le a|X|$. There are at most $2^k\binom{N+k}{k}$ integer
+vectors of length $k$ with $\ell^1$ norm at most $N$. Count the cubes over $I$ and apply
+Theorem~\ref{thm:vanhandel:separated-cubes}.
+\end{proof}
+
+\begin{theorem}[Covering numbers under an $L^{2p}$ bound]\label{thm:vanhandel:packing-moment}
+  \lean{FunctionClass.log_card_le_of_separated_of_moment_le}
+  \leanok
+\litsource{van Handel, Theorem~7.45 (Rudelson--Vershynin)}
+Let $p\ge2$, $0<\varepsilon\le a$, and $G$ a finite class with $\|f\|_{L^{2p}(\mu)}\le a$ whose elements are
+pairwise more than $\varepsilon$ apart in $L^p(\mu)$. If the sets $\varepsilon/153$-shattered by $G$ have at
+most $d$ points, then $\log|G|\le205\,p^2d\log(2a/\varepsilon)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:weak-extraction, thm:vanhandel:count-l1}
+Extract a sample by Theorem~\ref{thm:vanhandel:weak-extraction}, apply Theorem~\ref{thm:vanhandel:count-l1} on
+it with exponent $3p/2$, and solve the resulting inequality for $\log|G|$.
+\end{proof}
+
+\begin{theorem}[Iteration]\label{thm:vanhandel:iteration}
+  \lean{FunctionClass.log_card_le_of_separated_iterate, exists_finset_cover_of_log_card_le,
+    exists_finset_pairwise_forall_not}
+  \leanok
+\litsource{van Handel, Corollary~7.47}
+Let $\alpha\ge1$, $\varepsilon>0$, let $d_k$ bound the sets which $F$ shatters at scale
+$\alpha^k\varepsilon/153$ for $k\le n$, with $d_n=0$, and let $G\subseteq F$ be finite with elements pairwise
+more than $\varepsilon$ apart in $L^2(\mu)$. Then $\log|G|\le820\log(2\alpha)\sum_{k<n}4^kd_k$. No bound on the
+functions is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:packing-moment}
+Take $p=2^{k+1}$ and induct on $n-k$. A maximal subset of $G$ separated in $L^{2p}$ at scale $\alpha^{k+1}\varepsilon$
+covers $G$, and each of its balls, translated to the origin, is bounded in $L^{2p}$, so
+Theorem~\ref{thm:vanhandel:packing-moment} bounds it. At $k=n$ there is at most one function.
+\end{proof}
+
+\begin{theorem}[Fast decaying dimension]\label{thm:vanhandel:decay}
+  \lean{FunctionClass.log_card_le_of_separated_of_decay}
+  \leanok
+\litsource{van Handel, Corollary~7.48}
+Let $\xi\ge0$ bound the sizes of the sets shattered at each scale, with $\xi(\alpha\delta)\le\xi(\delta)/8$ for
+some $\alpha\ge1$. Then finite $G\subseteq F$ separated as above have
+$\log|G|\le1640\log(2\alpha)\,\xi(\varepsilon/153)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:iteration}
+$\sum_k4^k\xi(\alpha^k\delta)\le2\xi(\delta)$.
+\end{proof}
+
+\begin{theorem}[Entropy integral and combinatorial dimension]\label{thm:vanhandel:entropy-dimension}
+  \lean{FunctionClass.lintegral_sqrt_log_card_le, FunctionClass.lintegral_sqrt_dim_le}
+  \leanok
+\litsource{van Handel, Corollary~7.49}
+Let $F$ be a class of measurable functions and $N(\varepsilon)$ the supremum of $|G|$ over probability measures
+$\mu$ and finite $G\subseteq F$ separated at $\varepsilon$ in $L^2(\mu)$. If $d$ is antitone and bounds the sizes
+of the shattered sets, then $\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon
+\le13000\int_0^\infty\sqrt{d(\varepsilon)}\,d\varepsilon$. If there is at every scale $\delta$ a shattered set
+with at least $d(\delta)$ points, then $\int_0^\infty\sqrt d\le14\int_0^\infty\sqrt{\log N}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:iteration, thm:vanhandel:combinatorial-lower}
+Take $\alpha=4$ in Theorem~\ref{thm:vanhandel:iteration}, so
+$\sqrt{\log N(\varepsilon)}\le\sqrt{820\log8}\sum_k2^k\sqrt{d(4^k\varepsilon/153)}$, and integrate; if the
+integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower bound is
+Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
+\end{proof}
+
 \section{Statements of the notes formalized elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.
@@ -1383,4 +1512,6 @@ Theorem~7.19 and Lemma~7.12), and a second-order Poincar\'e inequality
 \begin{itemize}
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single
   set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
+\item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
+  at most $1$ is needed; see Lemma~\ref{lem:vanhandel:tail-level}.
 \end{itemize}

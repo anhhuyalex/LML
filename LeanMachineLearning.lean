@@ -328,7 +328,9 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringIteration
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
@@ -343,6 +345,7 @@ public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
+public import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
@@ -1480,6 +1483,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogM
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LpSampleExtraction
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MethodOfMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail

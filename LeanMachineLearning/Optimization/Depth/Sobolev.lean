@@ -11,7 +11,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Data.Sym.Card
+import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -68,36 +68,18 @@ noncomputable def numMultiIndices (d r : ℕ) : ℕ :=
 lemma numMultiIndices_def (d r : ℕ) : numMultiIndices d r = #{α ∈ Fintype.piFinset
     fun _ : Fin d => range (r + 1) | ∑ i, α i ≤ r} := (rfl)
 
-/-- The multi-indices of degree at most `r` in `d` variables correspond to those of degree exactly
-`r` in `d + 1` variables: the remaining degree `r - ∑ α i` is the exponent of the additional
-variable. -/
-lemma numMultiIndices_eq_card_piAntidiag (d r : ℕ) :
-    numMultiIndices d r = #(piAntidiag (univ : Finset (Fin (d + 1))) r) := by
-  refine Finset.card_nbij' (fun α => Fin.cons (r - ∑ i, α i) α) Fin.tail (fun α hα => ?_)
-    (fun β hβ => ?_) (fun α _ => Fin.tail_cons _ _) fun β hβ => ?_
-  · have hα := (Finset.mem_filter.1 hα).2
-    simp only [mem_coe, mem_piAntidiag, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    exact ⟨Nat.sub_add_cancel hα, by simp⟩
-  · have hβ := (mem_piAntidiag.1 hβ).1
-    rw [Fin.sum_univ_succ] at hβ
-    have hle (i : Fin d) : β i.succ ≤ ∑ i : Fin d, β i.succ :=
-      Finset.single_le_sum (f := fun i : Fin d => β i.succ) (fun _ _ => Nat.zero_le _)
-        (mem_univ i)
-    simp only [mem_coe, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, Fin.tail]
-    exact ⟨fun i => by have := hle i; omega, by omega⟩
-  · have hβ := (mem_piAntidiag.1 hβ).1
-    rw [Fin.sum_univ_succ] at hβ
-    have h0 : r - ∑ i, Fin.tail β i = β 0 := by simp only [Fin.tail]; omega
-    simp only [h0, Fin.cons_self_tail]
-
 /-- There are `C(d + r, r)` monomials of degree at most `r` in `d` variables. -/
 theorem numMultiIndices_eq_choose (d r : ℕ) : numMultiIndices d r = (d + r).choose r := by
-  have h : numMultiIndices d r = Fintype.card (Sym (Fin (d + 1)) r) := by
-    rw [numMultiIndices_eq_card_piAntidiag, ← map_sym_eq_piAntidiag, card_map, sym_univ]
-    exact card_univ
-  rw [h, Sym.card_sym_eq_choose, Fintype.card_fin]
-  congr 1
-  omega
+  have h : numMultiIndices d r
+      = #((range (r + 1)).biUnion (piAntidiag (univ : Finset (Fin d)))) := by
+    rw [numMultiIndices_def]
+    refine congrArg card (Finset.ext fun α => ?_)
+    simp only [Finset.mem_filter, Fintype.mem_piFinset, mem_biUnion, Finset.mem_range,
+      mem_piAntidiag, mem_univ, implies_true, and_true]
+    refine ⟨fun h => ⟨_, Nat.lt_succ_of_le h.2, rfl⟩, fun ⟨k, hk, hα⟩ => ?_⟩
+    refine ⟨fun i => ?_, hα ▸ Nat.le_of_lt_succ hk⟩
+    exact ((single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)).trans_eq hα).trans_lt hk
+  rw [h, card_biUnion_range_succ_piAntidiag, Fintype.card_fin]
 
 /-- The bound for the number of monomials that replaces the `d ^ r` in the proof of Lemma 5.4. -/
 theorem numMultiIndices_le (d r : ℕ) : numMultiIndices d r ≤ (d + 1) ^ r := by
