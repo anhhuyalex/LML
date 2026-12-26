@@ -203,3 +203,18 @@ To do:
 - [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
   the order of the singularity changes; no caller.
 - [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.
+
+## Next: explicit coefficients for the nearest-neighbour series
+
+Goal: identify `μ n` with the source's `2 · 4⁻ⁿ (½ C(2n,n) + ∑_{m ≤ n} C(2n,n+m) G_m(y))`, where
+`G_m` is the `m`-th power sum per site of the Lee–Yang zeros on a torus of side `> 2m`.
+
+1. Locality, for any finite graph. The `m`-th power sum `h_m(W)` of the zeros on `W ⊆ V` satisfies
+   Newton's identity with the coefficients `e_k(W)`, which are sums over subsets of size `k`. So
+   the Möbius transform of `h_m` vanishes on sets of more than `m` sites (products add degrees),
+   and on disconnected sets (`h_m` is additive over unions without bonds).
+2. On tori of side `> 2m` the connected sets of at most `m` sites are translates of those of `ℤ^d`,
+   so `h_m / L^d` does not depend on `L`.
+3. The torus pressures have the same limit as the box pressures
+   (`abs_log_partitionFunction_sub_le`), so `exists_tendsto_of_tendsto_sub_tsum_moments` along the
+   tori gives the same `μ`.
