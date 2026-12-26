@@ -14350,3 +14350,6 @@ TauCeti.IsPlusState.integral_spin_mono
 TauCeti.IsPlusState.integral_spin_nonneg
 TauCeti.existsUnique_isIsingGibbs_of_lt_criticalBeta
 TauCeti.IsPlusState.integral_spin_pos_of_criticalBeta_lt
+SimpleGraph.exists_sum_piFinset_exp_isingEnergy_eq
+SimpleGraph.isingEnergy_eq_induce
+SimpleGraph.isingEnergy_iso

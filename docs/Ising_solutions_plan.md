@@ -229,6 +229,14 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [ ] Open there: the behaviour at `β = β_c`; uniqueness for `h ≠ 0` (needs equality of the plus
   and minus magnetizations, by Lee–Yang or GHS); identifying `⟨σ_0⟩₊` with the right derivative
   of the pressure in `IsingSpontaneousMagnetization.lean`.
+- [x] The translated-cube Hamiltonian computation in `IsingCriticalBeta.lean` duplicated the
+  plus-boundary identification; both now use one theorem (`IsingPlusBoundary.lean`) and the
+  general graph lemma `exists_sum_piFinset_exp_isingEnergy_eq`.
+- [ ] Two ordered measures on `I → Bool` with the same one-site marginals are equal
+  (`eq_of_real_plusOn_singleton_eq` proves it for Gibbs states): state it for any countable `I` in
+  `ForMathlib`; one caller.
+- [ ] The weighted Jensen bound `exp_mul_sum_le_sum_exp` in `IsingLowTemperature.lean` is
+  general; one caller.
 - [ ] `integral_gibbsDistribution_isingPotential_bot` is for `ℤ^d` and plus boundary; the same
   holds for any nearest-neighbour Ising potential on a locally finite graph and any boundary
   condition (fields `h + β ∑ ω_w`).

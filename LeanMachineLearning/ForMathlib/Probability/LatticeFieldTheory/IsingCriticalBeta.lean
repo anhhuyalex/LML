@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingLowTemperature
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
 public import TauCeti.Probability.Gibbs.Ising.PlusState
 
@@ -93,105 +94,6 @@ private lemma mem_cube_of_adj {v a b : Fin d → ℤ} (ha : a ∈ I[v])
     omega
   exact ⟨x, ⟨_, hy⟩, rfl, sub_add_cancel _ _, hadj⟩
 
-/-- The finite set of sites of an edge of the translated cube. -/
-local notation "F[" v "]" => (fun e : Sym2 Λ ↦
-  Sym2.toFinset (Sym2.map (fun x : Λ ↦ (x : Fin d → ℤ) + v) e))
-
-private lemma injective_toFinset_map (v : Fin d → ℤ) : Injective F[v] := by
-  intro e e' h
-  refine Sym2.map.injective (f := fun x : Λ ↦ (x : Fin d → ℤ) + v)
-    (fun x y hxy ↦ Subtype.ext (add_right_cancel hxy)) (Sym2.ext fun a ↦ ?_)
-  simpa only [Sym2.mem_toFinset] using Finset.ext_iff.1 h a
-
-/-- At zero field the Hamiltonian of the interior is the sum over the edges of the cube which
-meet the interior. -/
-private lemma hamiltonian_eq_sum (v : Fin d → ℤ) (ω : Site d → Bool) :
-    (isingPotential d β 0).hamiltonian I[v] ω =
-      ∑ e ∈ (SimpleGraph.edgeFinset 𝔾).filter (fun e ↦ ¬Disjoint (F[v] e) I[v]),
-        isingPotential d β 0 (F[v] e) ω := by
-  classical
-  rw [Potential.hamiltonian_def,
-    tsum_subtype {B : Finset (Site d) | ¬Disjoint B I[v]} fun B ↦ isingPotential d β 0 B ω,
-    tsum_eq_sum (s := ((SimpleGraph.edgeFinset 𝔾).filter
-      (fun e ↦ ¬Disjoint (F[v] e) I[v])).image F[v]) fun B hB ↦ ?_]
-  · rw [sum_image (injective_toFinset_map v).injOn]
-    exact sum_congr rfl fun e he ↦ indicator_of_mem (s := {B | ¬Disjoint B I[v]})
-      (mem_filter.1 he).2 _
-  refine indicator_apply_eq_zero.2 fun hmeet ↦ ?_
-  rcases exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero d β 0 B with
-    ⟨a, b, rfl, hab⟩ | ⟨a, rfl⟩ | h0
-  · refine absurd (mem_image.2 ?_) hB
-    obtain ⟨c, hc, hcI⟩ := not_disjoint_iff.1 hmeet
-    obtain ⟨c', hcc', hpair⟩ : ∃ c', (latticeGraph d).Adj c c' ∧
-        ({a, b} : Finset (Site d)) = {c, c'} := by
-      rcases mem_insert.1 hc with rfl | h
-      · exact ⟨b, hab, rfl⟩
-      · obtain rfl := mem_singleton.1 h
-        exact ⟨a, hab.symm, pair_comm _ _⟩
-    obtain ⟨x, y, hx, hy, hxy⟩ := mem_cube_of_adj hcI hcc'
-    have hF : F[v] s(x, y) = {a, b} := by
-      rw [hpair]
-      simp only [Sym2.map_mk, Sym2.toFinset_mk_eq, hx, hy]
-    exact ⟨s(x, y), mem_filter.2 ⟨mem_edgeFinset.2 hxy, hF ▸ hmeet⟩, hF⟩
-  · rw [isingPotential_singleton, neg_zero, zero_mul]
-  · exact congrFun h0 ω
-
-/-- The configuration of the lattice equal to `-1` where `σ` is `-1` in the translated cube. -/
-local notation "X[" v ", " σ "]" => (fun a : Site d ↦
-  decide (∃ x : Λ, (x : Fin d → ℤ) + v = a ∧ σ x = -1))
-
-private lemma cube_apply (v : Fin d → ℤ) (σ : Λ → ℤˣ) (x : Λ) :
-    decide (∃ y : Λ, (y : Fin d → ℤ) + v = (x : Fin d → ℤ) + v ∧ σ y = -1) =
-      decide (σ x = -1) := by
-  refine decide_eq_decide.2 ⟨fun ⟨y, hy, h⟩ ↦ ?_, fun h ↦ ⟨x, rfl, h⟩⟩
-  rwa [← Subtype.ext (add_right_cancel hy : (y : Fin d → ℤ) = x)]
-
-/-- The Boltzmann weight of the interior of the cube with plus boundary condition is a constant
-times `exp (-2β #{disagreeing edges})`. -/
-private lemma exists_exp_neg_hamiltonian (v : Fin d → ℤ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ σ ∈ Ω⁺, exp (-(isingPotential d β 0).hamiltonian I[v] X[v, σ]) =
-      C * exp (-(2 * β) * N[σ]) := by
-  classical
-  set E := SimpleGraph.edgeFinset 𝔾 with hE
-  set P : Sym2 Λ → Prop := fun e ↦ ¬Disjoint (F[v] e) I[v] with hP
-  refine ⟨exp (β * E.card - β * (E.filter fun e ↦ ¬P e).card), exp_pos _, fun σ hσ ↦ ?_⟩
-  have hplus (x : Λ) (hx : x ∈ 𝔅) : σ x = 1 := by
-    have := Fintype.mem_piFinset.1 hσ x
-    rwa [Finset.piecewise_eq_of_mem _ _ _ hx, Finset.mem_singleton] at this
-  have hterm (e) (he : e ∈ E) : isingPotential d β 0 (F[v] e) X[v, σ] =
-      -β + 2 * β * (if (e.map σ).IsDiag then 0 else 1) := by
-    induction e using Sym2.ind with
-    | _ x y =>
-      have hxy : (latticeGraph d).Adj (x.val + v) (y.val + v) := by
-        have h : (latticeGraph d).Adj x.val y.val := comap_adj.1 (mem_edgeFinset.1 he)
-        rw [latticeGraph_adj] at h ⊢
-        simpa only [Pi.add_apply, add_sub_add_right_eq_sub] using h
-      simp only [Sym2.map_mk, Sym2.toFinset_mk_eq, Sym2.mk_isDiag_iff]
-      rw [isingPotential_pair hxy, spin_def, spin_def, cube_apply, cube_apply]
-      rcases Int.units_eq_one_or (σ x) with hx | hx <;>
-        rcases Int.units_eq_one_or (σ y) with hy | hy <;>
-        simp [hx, hy, show (1 : ℤˣ) ≠ -1 by decide,
-          show (-1 : ℤˣ) ≠ 1 by decide] <;> ring
-  have hout (e) (he : e ∈ E) (h : ¬P e) : (e.map σ).IsDiag := by
-    induction e using Sym2.ind with
-    | _ x y =>
-      have key (z : Λ) (hz : z ∈ s(x, y)) : z ∈ 𝔅 := by
-        by_contra hz'
-        refine h (not_disjoint_iff.2 ⟨z.val + v, Sym2.mem_toFinset.2 (Sym2.mem_map.2 ⟨z, hz, rfl⟩),
-          mem_image.2 ⟨z, mem_sdiff.2 ⟨mem_univ _, hz'⟩, rfl⟩⟩)
-      rw [Sym2.map_mk, Sym2.mk_isDiag_iff, hplus x (key x (Sym2.mem_mk_left _ _)),
-        hplus y (key y (Sym2.mem_mk_right _ _))]
-  have hcount : (N[σ] : ℝ) = ∑ e ∈ E with P e, if (e.map σ).IsDiag then (0 : ℝ) else 1 := by
-    rw [← hE, sum_filter_of_ne fun e he h ↦ by_contra fun hP' ↦ h (ite_eq_left (hout e he hP')),
-      card_filter, Nat.cast_sum]
-    exact sum_congr rfl fun e _ ↦ by split_ifs <;> simp_all
-  have hcard : ((E.filter P).card : ℝ) + (E.filter fun e ↦ ¬P e).card = E.card := by
-    exact_mod_cast card_filter_add_card_filter_not _
-  rw [← exp_add, exp_eq_exp, hamiltonian_eq_sum, ← hE,
-    sum_congr rfl fun e he ↦ hterm e (mem_filter.1 he).1, sum_add_distrib, sum_const,
-    nsmul_eq_mul, ← mul_sum, ← hcount, ← hcard]
-  ring
-
 /-- A site of the translated cube is interior if and only if it is off the boundary. -/
 private lemma add_mem_interior_iff (v : Fin d → ℤ) (x : Λ) :
     (x : Fin d → ℤ) + v ∈ I[v] ↔ x ∉ 𝔅 := by
@@ -199,122 +101,157 @@ private lemma add_mem_interior_iff (v : Fin d → ℤ) (x : Λ) :
     fun a b h ↦ Subtype.ext (add_right_cancel h)).mem_finset_image]
   simp
 
-/-- With plus spins on the boundary, the configuration of the lattice is plus off the
-interior. -/
-private lemma updateFinset_config (v : Fin d → ℤ) {σ : Λ → ℤˣ} (hσ : σ ∈ Ω⁺) :
-    updateFinset (⊥ : Site d → Bool) I[v] (fun a ↦ X[v, σ] a) = X[v, σ] := by
-  funext a
-  by_cases ha : a ∈ I[v]
-  · simp only [updateFinset_def, dite_eq_left ha]
-  have : X[v, σ] a = false := by
-    refine decide_eq_false fun ⟨x, hx, h⟩ ↦
-      ha (hx ▸ (add_mem_interior_iff v x).2 fun hb ↦ ?_)
-    have h1 := Fintype.mem_piFinset.1 hσ x
-    rw [Finset.piecewise_eq_of_mem _ _ _ hb, Finset.mem_singleton] at h1
-    rw [h1] at h
-    exact absurd h (by decide)
-  rw [updateFinset_def]
-  exact (dite_eq_right ha).trans this.symm
-
-/-- A sum over the spins in the interior is the sum over the configurations of the cube with plus
-spins on the boundary. -/
-private lemma sum_updateFinset_eq (v : Fin d → ℤ) (g : (Site d → Bool) → ℝ) :
-    ∑ ζ : I[v] → Bool, g (updateFinset ⊥ I[v] ζ) = ∑ σ ∈ Ω⁺, g X[v, σ] := by
+/-- The interior of the cube is isomorphic, as a graph, to its translate in the lattice. -/
+private lemma exists_iso_interior (v : Fin d → ℤ) :
+    ∃ φ : (𝔾).induce (↑(Finset.univ \ 𝔅) : Set Λ) ≃g
+        SimpleGraph.comap (Subtype.val : I[v] → Fin d → ℤ) (latticeGraph d),
+      ∀ a, (φ a : Fin d → ℤ) = a.val.val + v := by
   classical
-  have hI := add_mem_interior_iff (d := d) (n := n) v
-  have hplus {σ : Λ → ℤˣ} (hσ : σ ∈ Ω⁺) (x : Λ) (hx : x ∈ 𝔅) : σ x = 1 := by
-    have := Fintype.mem_piFinset.1 hσ x
-    rwa [Finset.piecewise_eq_of_mem _ _ _ hx, Finset.mem_singleton] at this
-  obtain ⟨X, hXdef⟩ : ∃ X : (Λ → ℤˣ) → Site d → Bool, X = fun σ ↦ X[v, σ] := ⟨_, rfl⟩
-  have happ (σ : Λ → ℤˣ) (x : Λ) : X σ (x.val + v) = decide (σ x = -1) := by
-    rw [hXdef]; exact cube_apply v σ x
-  have hX {σ : Λ → ℤˣ} (hσ : σ ∈ Ω⁺) : updateFinset ⊥ I[v] (fun a ↦ X σ a) = X σ := by
-    rw [hXdef]; exact updateFinset_config v hσ
-  rw [show (∑ σ ∈ Ω⁺, g X[v, σ]) = ∑ σ ∈ Ω⁺, g (X σ) by rw [hXdef]]
-  symm
-  refine sum_bij (fun σ _ a ↦ X σ a) (fun _ _ ↦ mem_univ _) (fun σ hσ τ hτ h ↦ ?_)
-    (fun ζ _ ↦ ?_) fun σ hσ ↦ by rw [hX hσ]
-  · funext x
-    by_cases hx : x ∈ 𝔅
-    · rw [hplus hσ x hx, hplus hτ x hx]
-    have := congrFun h ⟨_, (hI x).2 hx⟩
-    simp only [happ, decide_eq_decide] at this
-    rcases Int.units_eq_one_or (σ x) with h1 | h1 <;>
-      rcases Int.units_eq_one_or (τ x) with h2 | h2
-    · rw [h1, h2]
-    · exact absurd (h1.symm.trans (this.2 h2)) (by decide)
-    · exact absurd (h2.symm.trans (this.1 h1)) (by decide)
-    · rw [h1, h2]
-  obtain ⟨σ, hσdef⟩ : ∃ σ : Λ → ℤˣ,
-      σ = fun x ↦ if updateFinset (⊥ : Site d → Bool) I[v] ζ (x.val + v) then -1 else 1 :=
-    ⟨_, rfl⟩
-  have hσ : σ ∈ Ω⁺ := Fintype.mem_piFinset.2 fun x ↦ by
-    by_cases hx : x ∈ 𝔅
-    · rw [Finset.piecewise_eq_of_mem _ _ _ hx, Finset.mem_singleton]
-      have h' : x.val + v ∉ I[v] := fun h ↦ (hI x).1 h hx
-      simp only [hσdef, updateFinset_def, dite_eq_right h', Pi.bot_apply]
-      rfl
-    · rw [Finset.piecewise_eq_of_notMem _ _ _ hx]
-      exact Finset.mem_univ _
-  refine ⟨σ, hσ, funext fun a ↦ ?_⟩
-  obtain ⟨x, hx, hxa⟩ := mem_image.1 a.property
-  have ha : updateFinset (⊥ : Site d → Bool) I[v] ζ (x.val + v) = ζ a := by
-    rw [hxa, updateFinset_def]
-    exact dite_eq_left a.property
-  change X σ a.val = ζ a
-  rw [← hxa, happ, ← ha]
-  simp only [hσdef]
-  cases updateFinset (⊥ : Site d → Bool) I[v] ζ (x.val + v) <;> decide
+  have hmem (a : (↑(Finset.univ \ 𝔅) : Set Λ)) : (a.val : Fin d → ℤ) + v ∈ I[v] :=
+    mem_image_of_mem (fun x : Λ ↦ (x : Fin d → ℤ) + v) a.property
+  set e : (↑(Finset.univ \ 𝔅) : Set Λ) → I[v] := fun a ↦ ⟨_, hmem a⟩ with he
+  have hbij : Bijective e := by
+    refine ⟨fun a b h ↦ Subtype.ext (Subtype.ext (add_right_cancel (congrArg Subtype.val h))),
+      fun b ↦ ?_⟩
+    obtain ⟨x, hx, hxb⟩ := mem_image.1 b.property
+    exact ⟨⟨x, hx⟩, Subtype.ext hxb⟩
+  refine ⟨⟨Equiv.ofBijective e hbij, fun {a b} ↦ ?_⟩, fun a ↦ rfl⟩
+  change (latticeGraph d).Adj (a.val.val + v) (b.val.val + v) ↔
+    (latticeGraph d).Adj a.val.val b.val.val
+  simp only [latticeGraph_adj, Pi.add_apply, add_sub_add_right_eq_sub]
+
+/-- A boundary neighbour in the cube is the same as a lattice neighbour outside the interior. -/
+private lemma card_neighbors_boundary (v : Fin d → ℤ) {x : Λ} (hx : x ∉ 𝔅) :
+    ((𝔾).neighborFinset x |>.filter fun k ↦ k ∉ Finset.univ \ 𝔅).card =
+      ((latticeGraph d).neighborFinset (x.val + v) \ I[v]).card := by
+  refine card_bij (fun k _ ↦ k.val + v) (fun k hk ↦ ?_)
+    (fun a _ b _ h ↦ Subtype.ext (add_right_cancel h)) fun b hb ↦ ?_
+  · rw [mem_filter, mem_neighborFinset] at hk
+    have hkB : k ∈ 𝔅 := by
+      by_contra h
+      exact hk.2 (mem_sdiff.2 ⟨mem_univ _, h⟩)
+    refine mem_sdiff.2 ⟨(mem_neighborFinset _ _ _).2 ?_,
+      fun h ↦ (add_mem_interior_iff v k).1 h hkB⟩
+    have h : (latticeGraph d).Adj x.val k.val := comap_adj.1 hk.1
+    rw [latticeGraph_adj] at h ⊢
+    simpa only [Pi.add_apply, add_sub_add_right_eq_sub] using h
+  · obtain ⟨hb1, hb2⟩ := mem_sdiff.1 hb
+    obtain ⟨x', y, hx', hy, hxy⟩ := mem_cube_of_adj
+      ((add_mem_interior_iff v x).2 hx) ((mem_neighborFinset _ _ _).1 hb1)
+    obtain rfl : x' = x := Subtype.ext (add_right_cancel hx')
+    refine ⟨y, mem_filter.2 ⟨(mem_neighborFinset _ _ _).2 hxy, fun h ↦ ?_⟩, hy⟩
+    exact hb2 (hy ▸ (add_mem_interior_iff v y).2 (Finset.mem_sdiff.1 h).2)
+
+/-- With coupling `β` and no field, the energy counts the disagreeing edges. -/
+private lemma isingEnergy_zero_const (β : ℝ) (σ : Λ → ℤˣ) :
+    (𝔾).isingEnergy (fun _ ↦ 0) (fun _ ↦ β) σ =
+      β * (SimpleGraph.edgeFinset 𝔾).card + -(2 * β) * N[σ] := by
+  have hterm (e : Sym2 Λ) : β * (e.map fun v ↦ ((σ v : ℤ) : ℝ)).mul =
+      β + -(2 * β) * if (e.map σ).IsDiag then 0 else 1 := by
+    induction e using Sym2.ind with
+    | _ x y =>
+      simp only [Sym2.map_mk, Sym2.mul_mk, Sym2.mk_isDiag_iff]
+      rcases Int.units_eq_one_or (σ x) with hx | hx <;>
+        rcases Int.units_eq_one_or (σ y) with hy | hy <;>
+        simp [hx, hy, show (1 : ℤˣ) ≠ -1 by decide, show (-1 : ℤˣ) ≠ 1 by decide] <;> ring
+  rw [isingEnergy_apply]
+  simp only [zero_mul, sum_const_zero, zero_add, hterm, sum_add_distrib, sum_const, nsmul_eq_mul,
+    ← mul_sum, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_not]
+  ring
+
+/-- **Peierls's estimate** in the interior of the cube, as a model on the induced graph. -/
+private lemma sum_interior_le (hn : 0 < n) (hd : 2 ≤ d)
+    (hβ : 64 * (d : ℝ) ^ 2 * exp (-(2 * β)) ≤ 1 / 8) (x : Λ)
+    (hx : x ∈ (↑(Finset.univ \ 𝔅) : Set Λ)) :
+    let E := ((𝔾).induce (↑(Finset.univ \ 𝔅) : Set Λ)).isingEnergy
+      (fun i ↦ β * ((𝔾).neighborFinset i.val |>.filter fun k ↦ k ∉ Finset.univ \ 𝔅).card)
+      fun _ ↦ β
+    ∑ y, (if y ⟨x, hx⟩ = -1 then (1 : ℝ) else 0) * exp (E y) ≤ 1 / 4 * ∑ y, exp (E y) := by
+  classical
+  intro E
+  obtain ⟨C, hC, h⟩ := (𝔾).exists_sum_piFinset_exp_isingEnergy_eq (Finset.univ \ 𝔅)
+    (fun _ ↦ 0) (fun _ ↦ β) fun _ ↦ 1
+  have hΩ : Fintype.piFinset (fun i ↦ if i ∈ Finset.univ \ 𝔅 then Finset.univ else {1}) = Ω⁺ := by
+    refine congrArg _ (funext fun i ↦ ?_)
+    by_cases hi : i ∈ 𝔅
+    · rw [Finset.piecewise_eq_of_mem _ _ _ hi, ite_eq_right fun h ↦ (Finset.mem_sdiff.1 h).2 hi]
+    · rw [Finset.piecewise_eq_of_notMem _ _ _ hi, ite_eq_left (mem_sdiff.2 ⟨mem_univ _, hi⟩)]
+  have hE (f : ((↑(Finset.univ \ 𝔅) : Set Λ) → ℤˣ) → ℝ) :
+      ∑ y, f y * exp (E y) = C⁻¹ * (exp (β * (SimpleGraph.edgeFinset 𝔾).card) *
+        ∑ σ ∈ Ω⁺, f (fun i ↦ σ i) * exp (-(2 * β) * N[σ])) := by
+    have h1 := h f
+    rw [hΩ] at h1
+    have hfield : (fun i : (↑(Finset.univ \ 𝔅) : Set Λ) ↦ (0 : ℝ) +
+        ∑ k ∈ (𝔾).neighborFinset i.val with k ∉ Finset.univ \ 𝔅, β * (((1 : ℤˣ) : ℤ) : ℝ)) =
+        fun i ↦ β * ((𝔾).neighborFinset i.val |>.filter fun k ↦ k ∉ Finset.univ \ 𝔅).card :=
+      funext fun i ↦ by
+        rw [zero_add, sum_const, nsmul_eq_mul, Units.val_one, Int.cast_one, mul_one, mul_comm]
+    rw [hfield] at h1
+    rw [eq_inv_mul_iff_mul_eq₀ hC.ne', ← h1, mul_sum]
+    refine sum_congr rfl fun σ _ ↦ ?_
+    rw [isingEnergy_zero_const, exp_add]
+    ring
+  have h1 := hE fun _ ↦ 1
+  simp only [one_mul] at h1
+  rw [hE, h1]
+  simp only [ite_mul, one_mul, zero_mul, ← sum_filter]
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+    (Ising.sum_minus_le_div_four hn hd hβ x) (exp_pos _).le) (inv_pos.2 hC).le).trans_eq ?_
+  ring
 
 /-- **Peierls's estimate** in the interior of a translated cube. -/
 private lemma gibbsDistribution_cube_le (hn : 0 < n) (hd : 2 ≤ d)
-    (hβ : 64 * (d : ℝ) ^ 2 * exp (-(2 * β)) ≤ 1 / 8) (v : Fin d → ℤ) (x : Λ) :
+    (hβ : 64 * (d : ℝ) ^ 2 * exp (-(2 * β)) ≤ 1 / 8) (v : Fin d → ℤ) (x : Λ) (hx : x ∉ 𝔅) :
     ((isingPotential d β 0).gibbsDistribution I[v] ⊥).real {η | η (x.val + v) = true} ≤
       1 / 4 := by
-  set Φ := isingPotential d β 0
-  set w : (Site d → Bool) → ℝ := fun η ↦ exp (-Φ.hamiltonian I[v] η) with hw
-  have hZ := Φ.partitionFunction_pos I[v] ⊥
-  have hmass : (Φ.gibbsDistribution I[v] ⊥).real {η | η (x.val + v) = true} =
-      (∑ ζ : I[v] → Bool, {η : Site d → Bool | η (x.val + v) = true}.indicator w
-        (updateFinset ⊥ I[v] ζ)) / Φ.partitionFunction I[v] ⊥ := by
-    have hterm (ζ : I[v] → Bool) : {η : Site d → Bool | η (x.val + v) = true}.indicator
-        (fun y ↦ ENNReal.ofReal (exp (-Φ.hamiltonian I[v] y) / Φ.partitionFunction I[v] y))
-          (updateFinset ⊥ I[v] ζ) = ENNReal.ofReal
-        ({η : Site d → Bool | η (x.val + v) = true}.indicator w (updateFinset ⊥ I[v] ζ) /
-          Φ.partitionFunction I[v] ⊥) := by
-      have hc : Φ.partitionFunction I[v] (updateFinset ⊥ I[v] ζ) =
-          Φ.partitionFunction I[v] ⊥ :=
-        Φ.partitionFunction_congr fun _ hi ↦ updateFinset_apply_of_notMem hi
-      simp only [Set.indicator_apply, hc, hw]
-      split_ifs <;> simp
-    rw [measureReal_def, Φ.gibbsDistribution_apply_eq_sum_updateFinset, sum_congr rfl
-      fun ζ _ ↦ hterm ζ, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ div_nonneg
-        (indicator_nonneg (fun _ _ ↦ (exp_pos _).le) _) hZ.le, ← sum_div,
-      ENNReal.toReal_ofReal (div_nonneg (sum_nonneg fun _ _ ↦
-        indicator_nonneg (fun _ _ ↦ (exp_pos _).le) _) hZ.le)]
-  rw [hmass, div_le_iff₀ hZ, Φ.partitionFunction_eq_sum_updateFinset,
-    sum_updateFinset_eq v w, sum_updateFinset_eq v
-      ({η : Site d → Bool | η (x.val + v) = true}.indicator w)]
-  obtain ⟨C, hC, hH⟩ := exists_exp_neg_hamiltonian (d := d) (n := n) (β := β) v
-  have hmem (σ : Λ → ℤˣ) : X[v, σ] ∈ {η : Site d → Bool | η (x.val + v) = true} ↔
-      σ x = -1 := by
-    rw [Set.mem_ofPred_eq]
-    beta_reduce
-    rw [cube_apply, decide_eq_true_eq]
-  have hind : ∀ σ ∈ Ω⁺, {η : Site d → Bool | η (x.val + v) = true}.indicator w X[v, σ] =
-      if σ x = -1 then C * exp (-(2 * β) * N[σ]) else 0 := fun σ hσ ↦ by
-    by_cases h : σ x = -1
-    · rw [indicator_of_mem ((hmem σ).2 h), ite_eq_left h, ← hH σ hσ]
-    · rw [indicator_of_notMem (mt (hmem σ).1 h), ite_eq_right h]
-  rw [sum_congr rfl fun σ hσ ↦ hH σ hσ, sum_congr rfl hind, ← sum_filter, ← mul_sum, ← mul_sum,
-    mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (Ising.sum_minus_le_div_four hn hd hβ x) hC.le
+  classical
+  have hxS : x ∈ (↑(Finset.univ \ 𝔅) : Set Λ) := mem_sdiff.2 ⟨mem_univ _, hx⟩
+  obtain ⟨φ, hφ⟩ := exists_iso_interior (d := d) (n := n) v
+  have hv : x.val + v ∈ I[v] := (add_mem_interior_iff v x).2 hx
+  have hS : MeasurableSet {η : Site d → Bool | η (x.val + v) = true} :=
+    measurableSet_eq_fun (measurable_pi_apply (x.val + v : Site d)) measurable_const
+  have hind (σ : I[v] → ℤˣ) : {η : Site d → Bool | η (x.val + v) = true}.indicator
+      (1 : (Site d → Bool) → ℝ) (updateFinset ⊥ I[v] fun a ↦ decide (σ a = -1)) =
+      if σ (φ ⟨x, hxS⟩) = -1 then 1 else 0 := by
+    have h1 : φ ⟨x, hxS⟩ = ⟨x.val + v, hv⟩ := Subtype.ext (hφ _)
+    have h2 : updateFinset (⊥ : Site d → Bool) I[v] (fun a ↦ decide (σ a = -1)) (x.val + v) =
+        decide (σ ⟨x.val + v, hv⟩ = -1) := by
+      rw [updateFinset_def]
+      exact dite_eq_left hv
+    rw [Set.indicator_apply, h1]
+    refine if_congr ?_ rfl rfl
+    rw [Set.mem_ofPred_eq, h2, decide_eq_true_eq]
+  rw [← integral_indicator_one hS, integral_gibbsDistribution_isingPotential_bot,
+    integral_congr_ae (.of_forall hind),
+    integral_count_tilted_equiv (Equiv.arrowCongr φ.toEquiv (Equiv.refl ℤˣ))]
+  have hcomp (y : (↑(Finset.univ \ 𝔅) : Set Λ) → ℤˣ) (a) :
+      (Equiv.arrowCongr φ.toEquiv (Equiv.refl ℤˣ)) y (φ a) = y a :=
+    congrArg y (φ.toEquiv.symm_apply_apply a)
+  have henergy (y : (↑(Finset.univ \ 𝔅) : Set Λ) → ℤˣ) :
+      (SimpleGraph.comap (Subtype.val : I[v] → Fin d → ℤ) (latticeGraph d)).isingEnergy
+        (fun a ↦ 0 + β * ((latticeGraph d).neighborFinset a.val \ I[v]).card) (fun _ ↦ β)
+        ((Equiv.arrowCongr φ.toEquiv (Equiv.refl ℤˣ)) y) =
+      ((𝔾).induce (↑(Finset.univ \ 𝔅) : Set Λ)).isingEnergy
+        (fun i ↦ β * ((𝔾).neighborFinset i.val |>.filter fun k ↦ k ∉ Finset.univ \ 𝔅).card)
+        (fun _ ↦ β) y := by
+    rw [isingEnergy_iso _ φ]
+    congr 1
+    · funext a
+      rw [zero_add, hφ, card_neighbors_boundary v (Finset.mem_sdiff.1 a.property).2]
+    · exact funext fun a ↦ hcomp y a
+  simp only [henergy, hcomp]
+  rw [integral_tilted, integral_count]
+  simp only [integral_count, smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
+  rw [div_le_iff₀ (sum_pos (fun _ _ ↦ exp_pos _) univ_nonempty)]
+  refine (sum_congr rfl fun y _ ↦ mul_comm _ _).trans_le ?_
+  exact sum_interior_le hn hd hβ x hxS
 
 /-- A cube translated so that its centre is near the origin contains a given finite set of
 sites in its interior. -/
 private lemma subset_interior {m : ℕ} (hn : n = 2 * m + 3) (Δ : Finset (Site d))
     (hΔ : ∀ a ∈ Δ, ∀ i, (a i).natAbs ≤ m) :
-    Δ ⊆ I[fun _ ↦ -((m : ℤ) + 1)] ∧ ∃ x : Λ, (x : Fin d → ℤ) + (fun _ ↦ -((m : ℤ) + 1)) = 0 := by
+    Δ ⊆ I[fun _ ↦ -((m : ℤ) + 1)] ∧
+      ∃ x : Λ, x ∉ 𝔅 ∧ (x : Fin d → ℤ) + (fun _ ↦ -((m : ℤ) + 1)) = 0 := by
   have hmem (a : Site d) (ha : ∀ i, (a i).natAbs ≤ m) : ∃ x : Λ, x ∈ Finset.univ \ 𝔅 ∧
       (x : Fin d → ℤ) + (fun _ ↦ -((m : ℤ) + 1)) = a := by
     have hx : (a - fun _ ↦ -((m : ℤ) + 1)) ∈ Λ := Fintype.mem_piFinset.2 fun i ↦ by
@@ -329,8 +266,8 @@ private lemma subset_interior {m : ℕ} (hn : n = 2 * m + 3) (Δ : Finset (Site 
   refine ⟨fun a ha ↦ ?_, ?_⟩
   · obtain ⟨x, hx, rfl⟩ := hmem a (hΔ a ha)
     exact mem_image_of_mem (fun x : Λ ↦ (x : Fin d → ℤ) + fun _ ↦ -((m : ℤ) + 1)) hx
-  · obtain ⟨x, -, hx0⟩ := hmem 0 fun _ ↦ by simp
-    exact ⟨x, hx0⟩
+  · obtain ⟨x, hx, hx0⟩ := hmem 0 fun _ ↦ by simp
+    exact ⟨x, (Finset.mem_sdiff.1 hx).2, hx0⟩
 
 /-- **Peierls's estimate.** For `d ≥ 2` at low temperature, in every finite volume with plus
 boundary condition the spin at the origin is `-1` with probability at most `1/4`. -/
@@ -342,7 +279,7 @@ theorem gibbsDistribution_isingPotential_minus_le (hd : 2 ≤ d)
     ⟨Δ.sup fun a ↦ Finset.univ.sup fun i ↦ (a i).natAbs, fun a ha i ↦
       (le_sup (f := fun i ↦ (a i).natAbs) (mem_univ i)).trans
         (le_sup (f := fun a : Site d ↦ Finset.univ.sup fun i ↦ (a i).natAbs) ha)⟩
-  obtain ⟨hΔ, x, hx0⟩ := subset_interior (d := d) (n := 2 * m + 3) rfl Δ hm
+  obtain ⟨hΔ, x, hxB, hx0⟩ := subset_interior (d := d) (n := 2 * m + 3) rfl Δ hm
   have hf : Monotone ({η : Site d → Bool | η 0 = true}.indicator (1 : (Site d → Bool) → ℝ)) := by
     intro η η' h
     refine indicator_apply_le' (fun hη ↦ ?_) fun _ ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) _
@@ -355,7 +292,7 @@ theorem gibbsDistribution_isingPotential_minus_le (hd : 2 ≤ d)
     measurableSet_eq_fun (measurable_pi_apply (0 : Site d)) measurable_const
   rw [integral_indicator_one hS, integral_indicator_one hS] at hmono
   refine hmono.trans ?_
-  have := gibbsDistribution_cube_le (n := 2 * m + 3) (by omega) hd hβ (fun _ ↦ -((m : ℤ) + 1)) x
+  have := gibbsDistribution_cube_le (n := 2 * m + 3) (by omega) hd hβ (fun _ ↦ -((m : ℤ) + 1)) x hxB
   rwa [hx0] at this
 
 /-- **Non-uniqueness at low temperature.** For `d ≥ 2`, the zero-field Ising model on `ℤ^d` has

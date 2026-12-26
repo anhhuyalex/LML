@@ -1012,6 +1012,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   and its image under the spin flip are different Gibbs measures.
 \end{proof}
 
+\begin{lemma}[Boundary conditions are boundary fields]
+  \label{lem:ising_boundary_fields}
+  \lean{SimpleGraph.exists_sum_piFinset_exp_isingEnergy_eq, SimpleGraph.isingEnergy_eq_induce,
+    SimpleGraph.isingEnergy_iso}
+  \leanok
+  On a finite graph, fixing the spins outside $S$ to $z$ gives, up to a constant factor, the Ising
+  model on the graph induced on $S$, whose field at $i$ is increased by
+  $\sum_{k \notin S, k \sim i} J_{ik} z_k$. The energy is invariant under graph isomorphisms.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The edges lie inside $S$, cross it, or lie outside, and the last contribute a constant.
+\end{proof}
+
 \begin{lemma}[Plus boundary condition as a graph model]
   \label{lem:plus_boundary_graph}
   \lean{TauCeti.integral_gibbsDistribution_isingPotential_bot}
