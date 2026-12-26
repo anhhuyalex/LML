@@ -164,13 +164,14 @@ Proof: `u_{N, M}(j) = (1 + ∑_k a(k, j) w_{N, M-1}(k))⁻¹`, while `μ'_N` is 
 `(1 + ∑_k c(k) w_{N, M}(k))⁻¹` with `c` independent of `a`. Couple `c` with column `j` of `a`,
 apply Lemma 7.5.3 (`lintegral_edist_sq_inv_one_add_uniformCost_le`), and bound
 `E (w_{N, M}(k) - w_{N, M-1}(k))² ≤ K / N` by Theorem 7.4.7 (7.48). -/
-theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hβ0 : 0 < β)
     (hβ80 : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     Tendsto (fun N : ℕ => ⨆ j : Fin (M N), transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       (weightMatrixLaw[Fin N, Fin (M N), β * N].map fun a =>
         colRatio[a](Finset.univ, Finset.univ, j)) muPrime[Fin N, Fin (M N), β * N])
       atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   let C : ℝ := (1 / (2 * β) + 1 / β ^ 2) *
     ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2))
   refine tendsto_zero_of_eventually_le_ofReal_div (C := C) ?_
@@ -190,13 +191,14 @@ its law equals the law of `(∑_l r(l) u_{N-1, M}(l))⁻¹` with `r` independent
 `(P N).prod (Qw N)` with `ν'_N = L((∑_l r(l) u_{N, M}(l))⁻¹)` and applying Proposition 7.4.5
 (`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`, since `u_{N-1, M} ≥ u_{N, M}` and
 `∑ (u_{N-1, M} - u_{N, M}) = 1`) gives `Δ(L(w_{N, M}(i)), ν'_N) ≤ C / (α N / 2) → 0`. -/
-theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hβ0 : 0 < β)
     (hβ80 : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     Tendsto (fun N : ℕ => ⨆ i : Fin N, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       (weightMatrixLaw[Fin N, Fin (M N), β * N].map fun a =>
         rowRatio[a](Finset.univ, Finset.univ, i)) nuPrime[Fin N, Fin (M N), β * N])
       atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   refine tendsto_zero_of_eventually_le_ofReal_div
     (C := (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2)) ?_
   filter_upwards [eventually_sizes_of_le hα hβ0 hM] with N ⟨hγ, hN2, _, hgap⟩
@@ -230,7 +232,7 @@ along any subsequence `(ψ k)` along which `μ' (ψ k) → μ` in `Δ` and
 `E Δ(μ_emp (ψ k), μ' (ψ k)) → 0`, if `Aμ` satisfies (7.82) for `μ` (with
 `∫ x dμ = α / (1 + α)`), then `Δ(ν' (ψ k), Aμ) → 0`. -/
 theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
-    {α β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
+    {α β K₁ L₁ L₂ : ℝ} (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
     {μ Aμ : Measure ℝ}
     (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hAμ : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ Aμ)
@@ -247,6 +249,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
       transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         nuPrime[Fin (ψ k), Fin ⌊(ψ k : ℝ) * (1 + α)⌋₊, β * (ψ k : ℕ)] Aμ)
       atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
   let νbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
     (Measure.pi fun _ : Fin (M N) => weightLaw[β * N]).map fun r =>
@@ -261,7 +264,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
     (h751_u.comp hψ.tendsto_atTop) hμ_lim
     (hsizes.mono fun k ⟨hγ, _, _, hMle, hs, _⟩ =>
       (ae_forall_forall_pos_weightMatrixLaw (by linarith)).and
-        (ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hβ80 hMle hγ (by linarith)))
+        (ae_transportCost_edist_sq_nuBar_nuPrime_le hβ0 hβ80 hMle hγ (by linarith)))
     (hsizes.mono fun k ⟨hγ, _, hMN, hMle, _, hmean_lb⟩ a ha_pos _ => ?_)
   have hmean_eq := inv_mul_sum_colRatio_eq ((Nat.le_add_right _ 2).trans hMN) ha_pos
   have h782 := hAμ hγ ((Nat.le_add_right _ 2).trans hMN) hMle
@@ -444,7 +447,7 @@ private lemma exists_subseq_tendsto_muPrime_nuPrime {α β : ℝ} (hα : 0 < α)
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' N) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
     (eventually_natFloor_mul_one_add_sizes hα hβ0).mono fun N ⟨hγ, _, _, _, hs, _⟩ =>
       ⟨inferInstance, nuPrime_Ici (by linarith),
-        lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ80 hγ (by linarith)⟩
+        lintegral_enorm_pow_four_nuPrime_natCast_le hβ0 hβ80 hγ (by linarith)⟩
   obtain ⟨k₀, hk₀'⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually hν'_props)
   let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
   have hk₀ : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) ∧ (ν' (ψ' k)) (Ici (0 : ℝ)) = 1 ∧
@@ -511,7 +514,7 @@ private lemma exists_subseq_fixedPoint_of_strictMono
     integral_eq_div_one_add_of_tendsto_muPrime hα hβ0 hμs (hψ.comp hφ) h751_u hμ_lim'
   have hIsA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν := by
     obtain ⟨Aμ, hAμp, _, _, hAμ⟩ := hOpA_ex hμs (hμ_mean ▸ hα₀_mean.le)
-    have hν'_Aμ := tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq hα hβ0 hβ80
+    have hν'_Aμ := tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq hβ0 hβ80
       hμ_mean hAμ (hψ.comp hφ) h751_u hμ_lim'
     rw [eq_of_tendsto_transportCost_edist_sq hν_lim' hν'_Aμ]
     intro N m hN hNm hm u hu0 hu1 hmean
@@ -630,9 +633,9 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       exact ⟨φ, hφ, h.1.prodMk_nhds h.2⟩
   refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, ?_, hlim.fst_nhds, hlim.snd_nhds,
     tendsto_iSup_transportCost_edist_sq_trans (Eventually.of_forall fun _ => inferInstance)
-      (tendsto_transportCost_law_u_muPrime hα hβ0 hβ_80 hM) hlim.fst_nhds,
+      (tendsto_transportCost_law_u_muPrime hβ0 hβ_80 hM) hlim.fst_nhds,
     tendsto_iSup_transportCost_edist_sq_trans (Eventually.of_forall fun _ => inferInstance)
-      (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 hM) hlim.snd_nhds⟩
+      (tendsto_transportCost_law_w_nuPrime hβ0 hβ_80 hM) hlim.snd_nhds⟩
   intro K L L' μ₂ ν₂ hμ₂p hμ₂s hμ₂m hν₂p hA₂ hB₂
   -- The relation `ν₂ = A(μ₂)` does not depend on the constants.
   obtain ⟨ρ, hρp, -, -, hρ⟩ := hOpA_ex hμ₂s (hμ₂m ▸ hα₀_mean)

@@ -94,11 +94,12 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurable
 
 omit [OpensMeasurableSpace E] in
 /-- Moments of the norm from one Gaussian exponential moment. -/
-theorem integral_norm_pow_two_mul_le_of_integral_exp_le (hκ : 0 < κ) (hK : 0 ≤ K) (hB : 0 ≤ B)
+theorem integral_norm_pow_two_mul_le_of_integral_exp_le (hκ : 0 < κ) (hK : 0 ≤ K)
     (hexp : Integrable (fun x : E => Real.exp (κ / 2 * ‖x‖ ^ 2)) G)
     (hle : ∫ x, Real.exp (κ / 2 * ‖x‖ ^ 2) ∂G ≤ Real.exp (K * B)) {k : ℕ} (hk : k ≤ 4 * B) :
     Integrable (fun x : E => ‖x‖ ^ (2 * k)) G ∧
       ∫ x, ‖x‖ ^ (2 * k) ∂G ≤ (4 / κ * (4 + K) * B) ^ k := by
+  have hB : 0 ≤ B := by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hmom := integral_pow_le_of_integral_exp_le
@@ -209,10 +210,10 @@ theorem integral_norm_sq_sub_integral_pow_le (hκ : 0 < κ) (hK : 0 ≤ K) {k : 
   have hR0 : 0 ≤ R := by positivity
   set a := √(2 * (K + 2) * B / κ)
   have ha2 : a ^ 2 = 2 * (K + 2) * B / κ := Real.sq_sqrt (by positivity)
-  have h4 := integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hB.le hexp hle (k := 4 * k)
+  have h4 := integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hexp hle (k := 4 * k)
     (by push_cast; linarith)
   have hsq : Integrable (fun x : E => ‖x‖ ^ 2) G := by
-    simpa using (integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hB.le hexp hle (k := 1)
+    simpa using (integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hexp hle (k := 1)
       (by push_cast; linarith)).1
   obtain ⟨h1, h2⟩ := integral_norm_sq_sub_min_pow_le hk0 hR0 hB (Real.sqrt_nonneg _) h4.1 h4.2
     (measureReal_sqrt_le_norm_le hκ hK hB.le hexp hle)
@@ -268,7 +269,7 @@ theorem integral_inner_sub_integral_pow_le (hκ : 0 < κ) (hK : 0 ≤ K) {k : �
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk0
   have hB : 0 < B := by linarith
   have hmom {j : ℕ} (hj : j ≤ 4 * B) :=
-    integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hB.le hexp hle hj
+    integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hexp hle hj
   have hid : Integrable (fun x : E => x) G := by
     refine ((memLp_two_iff_integrable_sq_norm (by fun_prop)).2 ?_).integrable one_le_two
     simpa using (hmom (j := 1) (by push_cast; linarith)).1

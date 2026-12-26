@@ -270,7 +270,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   obtain ⟨h1, h2⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD rfl
   obtain ⟨h3, h4⟩ := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
     (ae_of_all _ fun σ : ℝ^(N + 1) => sq_nonneg ‖σ‖) (by linarith) h1
-  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ (by positivity) h3
+  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ h3
     (h4.trans h2) ?_
   have h5 : (k : ℝ) ≤ 4 * (N + 1) := by exact_mod_cast hk
   have h6 : 0 ≤ ∑ i : Fin (N + 1), g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _

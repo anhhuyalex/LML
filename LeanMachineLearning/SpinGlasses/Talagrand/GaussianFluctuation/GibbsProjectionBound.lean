@@ -81,11 +81,11 @@ theorem hasDerivAt_gibbsProjSum (hV : ExpTame V) (f : α → ℝ) (v : ℝ) (r :
   exact Finset.sum_congr rfl fun σ _ => by ring
 
 omit [Nonempty α] in
-theorem gibbsProjSum_zero_eq_zero (hV : ExpTame V) (hm : 0 < m) {r : ℕ} (hr : r < m)
+theorem gibbsProjSum_zero_eq_zero (hV : ExpTame V) {r : ℕ} (hr : r < m)
     (f : α → ℝ) (hu : ∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) (v : ℝ)
     (hV0 : ∫ t, V (v * t) ∂(gaussianReal 0 1) = 0) :
     gibbsProjSum (m := m) u V f v r 0 = 0 :=
-  integral_projSum_centered_zero_eq_zero u V hV hm hr f hu v hV0
+  integral_projSum_centered_zero_eq_zero u V hV hr f hu v hV0
 
 /-- Coordinates of the centered data are at most `2 / √N` in absolute value, so `u a ⬝ u a ≤ 4`. -/
 theorem dotProduct_centered_le (ξ : Fin N → α → ℝ) (hξ : ∀ i a, |ξ i a| ≤ 1) (f : α → ℝ)
@@ -207,7 +207,7 @@ theorem abs_gibbs_fluctuation_le {m : ℕ} (hm : 0 < m) {M : ℝ} {V : ℝ → �
       |∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)|
         ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f))
     (fun r s => hasDerivAt_gibbsProjSum u hV f v r s)
-    (fun r hr => gibbsProjSum_zero_eq_zero u hV hm hr f hu0 v hV0)
+    (fun r hr => gibbsProjSum_zero_eq_zero u hV hr f hu0 v hV0)
     (fun s _ => abs_gibbsProjSum_le_of_bound u
       (fun N' w v' s' hw hv' => abs_projSum_le hm m hM w v' s' hw hv') hu4 f v hv s)
   refine hchain.trans (le_of_eq ?_)

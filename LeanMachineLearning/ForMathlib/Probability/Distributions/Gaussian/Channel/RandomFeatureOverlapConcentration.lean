@@ -383,7 +383,7 @@ of the bounds of the conditional variance and of the variance of the conditional
 theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
     (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
     (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ}
-    (hs : 0 < s) (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hδ : 0 < δ) (hδs : δ ≤ s / 2)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
         separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
@@ -396,12 +396,13 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
         36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * V * s / δ ^ 2) := by
+  have hs : 0 < s := by linarith
   obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb
     hvb hs (fun _ _ => rfl) fun _ _ => rfl
   obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
   have hsum := add_le_add
     (intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le (P₀ := P₀) (ν := ν) (b := b)
-      hW hv hB hWb hvb hs hδ hδs hV)
+      hW hv hB hWb hvb hδ hδs hV)
     (intervalIntegral_variance_quenchedPosterior_sideOverlap_le (P₀ := P₀) (ν := ν) (b := b) hW hv
       hB hWb hvb hb hδ (by linarith) hV)
   rw [← intervalIntegral.integral_add hA hD] at hsum

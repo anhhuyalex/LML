@@ -309,7 +309,7 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : �
           β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
   classical
   rw [hopfieldSmoothedGibbs_def, hopfieldMagnetizationGibbs_def]
-  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
+  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac]
   obtain ⟨-, hZ⟩ := integrable_exp_and_sum_exp_eq_integral η hβ hN h
   set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
     β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI

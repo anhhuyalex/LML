@@ -162,7 +162,7 @@ private lemma ae_min_ratios_mem_Icc (N M : ℕ) {γ b : ℝ} (hγ : 0 ≤ γ) (h
 For `α > 0` and `0 < β ≤ α / 80`, if `M(N) ≥ (1 + α / 2) N + 3` for large `N`, and
 `γ(N) = β N`,
 there exist measurable functions `g_N ≥ Δ(μ_N, μ̄_N)` a.e. (eventually) with `∫⁻ g_N ∂P_N → 0`. -/
-theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
@@ -172,6 +172,7 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
           ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
             (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹) ≤ g N a) ∧
       Tendsto (fun N => ∫⁻ a, g N a ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
   let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
   have hfloor := tendsto_atTop_of_eventually_le hα hM
@@ -214,14 +215,15 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
 For `α > 0` and `0 < β ≤ α / 80`, if `M(N) ≥ (1 + α / 2) N + 3` for large `N`, and
 `γ(N) = β N`,
 `∫⁻ a, Δ(μ_N a, μ̄_N a) ∂P_N → 0` as `N → ∞`. -/
-theorem tendsto_lintegral_transportCost_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem tendsto_lintegral_transportCost_empirical_u_bar {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     Tendsto (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
         ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
           (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
       ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
-  obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ hM
+  have hα : 0 < α := by linarith
+  obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hβ0 hβ hM
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
     (Eventually.of_forall fun _ => zero_le) (hgle.mono fun N hN => lintegral_mono_ae hN)
 
@@ -230,7 +232,7 @@ For `α > 0`, `0 < β ≤ α / 80`, `b > 0`, if `M(N) ≥ (1 + α / 2) N + 3` fo
 `γ(N) = β N`,
 there exist measurable functions `g_N ≥ Δ(ν_{N,b}, ν̄_{N,b})` a.e. (eventually) with
 `∫⁻ g_N ∂P_N → 0`. -/
-theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α)
+theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ}
     (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
@@ -241,6 +243,7 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
           ((Measure.pi fun _ : Fin (M N) => weightLaw[β * N]).map fun r =>
             min (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹ b) ≤ g N a) ∧
       Tendsto (fun N => ∫⁻ a, g N a ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
   let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
   have hae := fun N : ℕ => ae_min_ratios_mem_Icc N (M N) (γ := β * N) (by positivity) hb.le
@@ -275,7 +278,7 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
 For `α > 0`, `0 < β ≤ α / 80`, `b > 0`, if `M(N) ≥ (1 + α / 2) N + 3` for large `N`, and
 `γ(N) = β N`,
 `∫⁻ a, Δ(ν_{N,b} a, ν̄_{N,b} a) ∂P_N → 0` as `N → ∞`. -/
-theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α)
+theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ}
     (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     Tendsto (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
@@ -283,7 +286,8 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
         ((Measure.pi fun _ : Fin (M N) => weightLaw[β * N]).map fun r =>
           min (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹ b)
       ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
-  obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb hM
+  have hα : 0 < α := by linarith
+  obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hβ0 hβ hb hM
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
     (Eventually.of_forall fun _ => zero_le) (hgle.mono fun N hN => lintegral_mono_ae hN)
 
@@ -305,13 +309,14 @@ private lemma measurable_inv_one_add_sum_mul {ι : Type*} [Fintype ι] (w : ι �
 `β N`, let `μ_N` be the
 empirical measure of the column ratios and `μ̄_N` the law of `(1 + ∑ k, c k * w(k))⁻¹` for fresh
 weights `c`. Then `E (∫ f dμ_N - ∫ f dμ̄_N)² → 0` for every `f` continuous on `[0, 1]`. -/
-theorem tendsto_integral_sq_integral_empirical_u_sub_bar_u (hα : 0 < α) (hβ0 : 0 < β)
+theorem tendsto_integral_sq_integral_empirical_u_sub_bar_u (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N)
     {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc 0 1)) :
     Tendsto (fun N => ∫ a, (∫ x, f x ∂colRatioEmpirical[a] -
         ∫ x, f x ∂((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
           (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)) ^ 2
       ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   have hae := fun N : ℕ => ae_ratios_mem_Icc N (M N) (γ := β * N) (by positivity)
   exact tendsto_integral_sq_integral_sub_of_continuousOn
     (P := fun N => weightMatrixLaw[Fin N, Fin (M N), β * N])
@@ -319,13 +324,13 @@ theorem tendsto_integral_sq_integral_empirical_u_sub_bar_u (hα : 0 < α) (hβ0 
     (tendsto_atTop_of_eventually_le hα hM) (fun _ _ => measurable_inv_one_add_sum_mul _)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.1)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.2)
-    (tendsto_lintegral_transportCost_empirical_u_bar hα hβ0 hβ hM) hf
+    (tendsto_lintegral_transportCost_empirical_u_bar hβ0 hβ hM) hf
 
 /-- **Talagrand, Lemma 7.5.4 (7.66), for continuous test functions.** In the setting of
 `tendsto_integral_sq_integral_empirical_u_sub_bar_u`, the covariance
 `E (f(u(j₁)) - ∫ f dμ̄_N) (f(u(j₂)) - ∫ f dμ̄_N)` tends to `0`, uniformly over the pairs of
 different columns `j₁`, `j₂`. The book takes the last two columns. -/
-theorem eventually_abs_integral_mul_sub_bar_u_le (hα : 0 < α) (hβ0 : 0 < β)
+theorem eventually_abs_integral_mul_sub_bar_u_le (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N)
     {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc 0 1)) {ε : ℝ}
     (hε : 0 < ε) :
@@ -337,6 +342,7 @@ theorem eventually_abs_integral_mul_sub_bar_u_le (hα : 0 < α) (hβ0 : 0 < β)
             ∫ x, f x ∂((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
               (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹))
         ∂weightMatrixLaw[Fin N, Fin (M N), β * N]| ≤ ε := by
+  have hα : 0 < α := by linarith
   have hae := fun N : ℕ => ae_ratios_mem_Icc N (M N) (γ := β * N) (by positivity)
   refine eventually_abs_integral_mul_sub_le_of_continuousOn
     (P := fun N => weightMatrixLaw[Fin N, Fin (M N), β * N])
@@ -345,7 +351,7 @@ theorem eventually_abs_integral_mul_sub_bar_u_le (hα : 0 < α) (hβ0 : 0 < β)
     (tendsto_atTop_of_eventually_le hα hM) zero_le_one (fun _ _ => measurable_inv_one_add_sum_mul _)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.1)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.2)
-    (tendsto_lintegral_transportCost_empirical_u_bar hα hβ0 hβ hM)
+    (tendsto_lintegral_transportCost_empirical_u_bar hβ0 hβ hM)
     (fun g hg C hC N j₁ j₂ hj => ?_) hf hε
   have h := integral_sq_average_colRatio_sub_eq (ι := Fin N) (β * N) (S := univ) (T := univ)
     (mem_univ j₁) (mem_univ j₂) hj hg hC
@@ -365,7 +371,7 @@ private lemma measurable_min_inv_sum_mul {κ : Type*} [Fintype κ] (u : κ → �
 `0 < β ≤ α / 80` and a truncation level `b > 0`, let `ν_{N,b}` be the empirical measure of the
 values `min (w(i)) b` and `ν̄_{N,b}` the law of `min ((∑ j, r j * u(j))⁻¹) b` for fresh weights `r`.
 Then `E (∫ f dν_{N,b} - ∫ f dν̄_{N,b})² → 0` for every `f` continuous on `[0, b]`. -/
-theorem tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc (hα : 0 < α) (hβ0 : 0 < β)
+theorem tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hb : 0 < b)
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc 0 b)) :
@@ -375,6 +381,7 @@ theorem tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc (hα : 0 < α) 
           ∫ x, f x ∂((Measure.pi fun _ : Fin (M N) => weightLaw[β * N]).map fun r =>
             min (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹ b)) ^ 2
       ∂weightMatrixLaw[Fin N, Fin (M N), β * N]) atTop (𝓝 0) := by
+  have hα : 0 < α := by linarith
   have hae := fun N : ℕ => ae_min_ratios_mem_Icc N (M N) (γ := β * N) (by positivity) hb.le
   exact tendsto_integral_sq_integral_sub_of_continuousOn
     (P := fun N => weightMatrixLaw[Fin N, Fin (M N), β * N])
@@ -382,13 +389,13 @@ theorem tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc (hα : 0 < α) 
     (fun _ _ => measurable_min_inv_sum_mul _ b)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.1)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.2)
-    (tendsto_lintegral_transportCost_empirical_w_bar_trunc hα hβ0 hβ hb hM) hf
+    (tendsto_lintegral_transportCost_empirical_w_bar_trunc hβ0 hβ hb hM) hf
 
 /-- **Lemma 7.5.4 for the truncated row ratios and continuous test functions.** In the setting of
 `tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc`, the covariance
 `E (f(min (w(i₁)) b) - ∫ f dν̄_{N,b}) (f(min (w(i₂)) b) - ∫ f dν̄_{N,b})` tends to `0`, uniformly
 over the pairs of different rows `i₁`, `i₂`. -/
-theorem eventually_abs_integral_mul_sub_bar_w_trunc_le (hα : 0 < α) (hβ0 : 0 < β)
+theorem eventually_abs_integral_mul_sub_bar_w_trunc_le (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hb : 0 < b)
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc 0 b)) {ε : ℝ} (hε : 0 < ε) :
@@ -400,6 +407,7 @@ theorem eventually_abs_integral_mul_sub_bar_w_trunc_le (hα : 0 < α) (hβ0 : 0 
             ∫ x, f x ∂((Measure.pi fun _ : Fin (M N) => weightLaw[β * N]).map fun r =>
               min (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹ b))
         ∂weightMatrixLaw[Fin N, Fin (M N), β * N]| ≤ ε := by
+  have hα : 0 < α := by linarith
   have hae := fun N : ℕ => ae_min_ratios_mem_Icc N (M N) (γ := β * N) (by positivity) hb.le
   refine eventually_abs_integral_mul_sub_le_of_continuousOn (K := id)
     (P := fun N => weightMatrixLaw[Fin N, Fin (M N), β * N])
@@ -408,7 +416,7 @@ theorem eventually_abs_integral_mul_sub_bar_w_trunc_le (hα : 0 < α) (hβ0 : 0 
     (fun _ _ => measurable_min_inv_sum_mul _ b)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.1)
     (Eventually.of_forall fun N => (hae N).mono fun _ h => h.2)
-    (tendsto_lintegral_transportCost_empirical_w_bar_trunc hα hβ0 hβ hb hM)
+    (tendsto_lintegral_transportCost_empirical_w_bar_trunc hβ0 hβ hb hM)
     (fun g hg C hC N i₁ i₂ hi => ?_) hf hε
   have h := integral_sq_average_rowRatio_sub_eq (ι := Fin N) (κ := Fin (M N)) (β * N)
     (S := univ) (T := univ) (mem_univ i₁) (mem_univ i₂) hi
@@ -445,7 +453,7 @@ theorem ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < β) {N
 /-- **Lemma 7.5.12 at the scale `γ = β N`.** Let `M ≤ N (1 + α)` and `M - N ≥ α N / 2 + 2`. For
 almost every matrix `a`, the law `ν̄(a)` is close to its mean law `ν'_N`, with a constant of order
 `β³`. -/
-theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {N M : ℕ} (hM : (M : ℝ) ≤ (1 + α) * N) (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
     ∀ᵐ a ∂weightMatrixLaw[Fin N, Fin M, β * N],
@@ -456,6 +464,7 @@ theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 < α) 
           80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6) *
         ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
           colRatioEmpirical[a'] ∂weightMatrixLaw[Fin N, Fin M, β * N] := by
+  have hα : 0 < α := by linarith
   have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
   refine (ae_transportCost_edist_sq_map_inv_sum_nuPrime_le (ι := Fin N) (κ := Fin M) hγ
     (twentyfour_mul_natCast_le hα hβ N)
@@ -469,11 +478,12 @@ theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 < α) 
     _ = _ := by field_simp
 
 /-- The fourth moment of the law `ν'_N` is at most a constant that depends only on `β / α`. -/
-theorem lintegral_enorm_pow_four_nuPrime_natCast_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem lintegral_enorm_pow_four_nuPrime_natCast_le {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
     ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂nuPrime[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
+  have hα : 0 < α := by linarith
   have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
   refine (lintegral_enorm_rpow_nuPrime_le (ι := Fin N) (κ := Fin M) (s := α * N / 2) hγ four_pos
     (by linarith [twentyfour_mul_natCast_le hα hβ N])
@@ -487,7 +497,7 @@ theorem lintegral_enorm_pow_four_nuPrime_natCast_le {α β : ℝ} (hα : 0 < α)
 2. `limsup_N E Δ(μ_N, μ_N~) ≤ 8 (1 / (2β) + 1 / β²) * limsup_N E Δ(ν_N, ν_N~)`.
 
 The book has `L / β²`, which is the same for bounded `β`. -/
-theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N) :
     limsup (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
@@ -506,11 +516,12 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
           rowRatioEmpirical[p.1] rowRatioEmpirical[p.2]
             ∂((weightMatrixLaw[Fin N, Fin (M N), β * N]).prod
               weightMatrixLaw[Fin N, Fin (M N), β * N])) atTop := by
+  have hα : 0 < α := by linarith
   let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
   let C := ENNReal.ofReal (1 / (2 * β) + 1 / β ^ 2)
   have hX : ∀ N, Measurable fun (a : Fin N → Fin (M N) → ℝ) i => rowRatio[a](univ, univ, i) :=
     fun N => measurable_pi_iff.2 (measurable_rowRatio univ univ)
-  obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ hM
+  obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hβ0 hβ hM
   have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       colRatioEmpirical[a] muPrime[Fin N, Fin (M N), β * N] ≤ 0 + 2 * (g N a + C *
         ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
@@ -594,7 +605,7 @@ private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα :
   refine (transportCost_edist_sq_map_min_le _ hb).trans ?_
   rw [ENNReal.ofReal_div_of_pos (by positivity)]
   refine ENNReal.div_le_div_right ((lintegral_congr fun x => ?_).trans_le
-    (lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ hγ hs)) _
+    (lintegral_enorm_pow_four_nuPrime_natCast_le hβ0 hβ hγ hs)) _
   have h4 : ‖x‖ ^ (4 : ℝ) = x ^ 4 := by
     rw [rpow_ofNat, Real.norm_eq_abs, Even.pow_abs (by decide)]
   rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_four, h4]
@@ -627,7 +638,7 @@ private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} 
   have hmin : Measurable fun x : ℝ => min x b := measurable_id.min measurable_const
   have hlast := (transportCost_edist_sq_comm _ _).trans_le
     (transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hβ hb hγ hs)
-  filter_upwards [hg, ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hβ hM hγ hs] with a hga hha
+  filter_upwards [hg, ae_transportCost_edist_sq_nuBar_nuPrime_le hβ0 hβ hM hγ hs] with a hga hha
   have hfirst := transportCost_edist_sq_map_min_le rowRatioEmpirical[a] hb
   rw [map_coe_empiricalFiniteMeasure _ hmin,
       lintegral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin] at hfirst
@@ -670,7 +681,7 @@ private theorem limsup_lintegral_transportCost_empirical_w_le_add {α β b : ℝ
           80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
   have hX : ∀ N, Measurable fun (a : Fin N → Fin (M N) → ℝ) j => colRatio[a](univ, univ, j) :=
     fun N => measurable_pi_iff.2 (measurable_colRatio univ univ)
-  obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb hM
+  obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hβ0 hβ hb hM
   have hsizes := (eventually_sizes_of_le hα hβ0 hM).and hM'
   have hle := hsizes.mp (hgle.mono fun N hgN ⟨⟨hγ, hN2, _, hs⟩, hM⟩ =>
     ae_transportCost_edist_sq_empirical_rowRatio_le hα hβ0 hβ hb (by omega) hM hγ (by linarith) hgN)
@@ -702,7 +713,7 @@ private theorem limsup_lintegral_transportCost_empirical_w_le_add {α β b : ℝ
 2. `limsup_N E Δ(ν_N, ν_N~) ≤ 32 * C_ν(α, β) * limsup_N E Δ(μ_N, μ_N~)`.
 Crucially, `C_ν(α, β) = O_α(β³)`, so `8 (1 / (2β) + 1 / β²) * 32 * C_ν(α, β) = O_α(β) < 1` for
 small `β`. -/
-theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) {M : ℕ → ℕ}
     (hM : ∀ᶠ N : ℕ in atTop, (1 + α / 2) * N + 3 ≤ M N)
     (hM' : ∀ᶠ N : ℕ in atTop, (M N : ℝ) ≤ (1 + α) * N) :
@@ -724,6 +735,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
           colRatioEmpirical[p.1] colRatioEmpirical[p.2]
             ∂((weightMatrixLaw[Fin N, Fin (M N), β * N]).prod
               weightMatrixLaw[Fin N, Fin (M N), β * N])) atTop :=
+  have hα : 0 < α := by linarith
   ⟨le_of_forall_pos_le_add_ofReal_div_sq fun _ hb =>
       (limsup_lintegral_transportCost_empirical_w_le_add hα hβ0 hβ hb hM hM').1,
     le_of_forall_pos_le_add_ofReal_div_sq fun _ hb =>
@@ -787,8 +799,8 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
   have hfloor := tendsto_atTop_of_eventually_le hα hM
   have hβ80 : β ≤ α / 80 := hβ.trans ((min_le_left _ _).trans (min_le_left _ _))
   have hβ1 : β ≤ 1 := hβ.trans ((min_le_left _ _).trans (min_le_right _ _))
-  obtain ⟨hμ, hμμ⟩ := limsup_lintegral_transportCost_empirical_u_le hα hβ0 hβ80 hM
-  obtain ⟨hν, hνν⟩ := limsup_lintegral_transportCost_empirical_w_le hα hβ0 hβ80 hM hM'
+  obtain ⟨hμ, hμμ⟩ := limsup_lintegral_transportCost_empirical_u_le hβ0 hβ80 hM
+  obtain ⟨hν, hνν⟩ := limsup_lintegral_transportCost_empirical_w_le hβ0 hβ80 hM hM'
   set X := limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
     colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop
   have hX1 : X ≤ 1 := limsup_le_of_le (by isBoundedDefault)

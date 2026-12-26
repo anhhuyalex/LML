@@ -592,7 +592,7 @@ overlap `∑_j v_j(ξ) v_j(x)` given `ω`, averaged over `ω` and `t ∈ [s, 2 s
 theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelSpace α]
     [Nonempty α] (hW : ∀ k, Measurable (Function.uncurry (W k)))
     (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hWb : ∀ k ω x, |W k ω x| ≤ B)
-    (hvb : ∀ j x, |v j x| ≤ B) {s δ V : ℝ} (hs : 0 < s) (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hvb : ∀ j x, |v j x| ≤ B) {s δ V : ℝ} (hδ : 0 < δ) (hδs : δ ≤ s / 2)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
         separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
@@ -604,6 +604,7 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le [Stand
         8 * δ * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2))) ^ 2 +
         36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) := by
+  have hs : 0 < s := by linarith
   set P := P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) with hP
   have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
   have hLp {t : ℝ} (ht : 0 < t) := memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b)
@@ -642,7 +643,7 @@ base observations are deterministic. -/
 theorem intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelSpace α]
     [Nonempty α] (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hwb : ∀ k x, |w k x| ≤ B)
-    (hvb : ∀ j x, |v j x| ≤ B) {s δ V : ℝ} (hs : 0 < s) (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hvb : ∀ j x, |v j x| ≤ B) {s δ V : ℝ} (hδ : 0 < δ) (hδs : δ ≤ s / 2)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ),
       Var[fun p => separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim w v) p.1 p.2;
         ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤ V) :
@@ -653,12 +654,13 @@ theorem intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelS
         8 * δ * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2))) ^ 2 +
         36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) := by
+  have hs : 0 < s := by linarith
   have hu (k : K ⊕ ι) : Measurable (Sum.elim w v k) := by
     rcases k with k | j
     exacts [hw k, hv j]
   have h := intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le (ν := ν) (b := b)
     (P₀ := Measure.dirac ()) (W := fun k _ => w k) (fun k => (hw k).comp measurable_snd) hv hB
-    (fun k _ => hwb k) hvb hs hδ hδs fun t ht => by
+    (fun k _ => hwb k) hvb hδ hδs fun t ht => by
       rw [measurePreserving_snd.variance_fun_comp (measurable_separableLogZ hu _).aemeasurable]
       exact hV t ht
   simpa only [integral_dirac] using h

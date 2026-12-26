@@ -75,7 +75,7 @@ theorem log_cosh_sub_sq_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
       refine strictMonoOn_of_deriv_pos (convex_Icc 0 m) hcont.continuousOn fun t ht => ?_
       rw [interior_Icc] at ht
       rw [(hd t).deriv]
-      have := Real.tanh_mul_add_sub_self_pos_of_lt_of_root hh hm hroot ht.1 ht.2
+      have := Real.tanh_mul_add_sub_self_pos_of_lt_of_root hh hroot ht.1 ht.2
       exact mul_pos hβ this
     exact hmono (mem_Icc.2 ⟨hz, hzm.le⟩) (mem_Icc.2 ⟨hm.le, le_rfl⟩) hzm
   · have hanti : StrictAntiOn (fun z => Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2)

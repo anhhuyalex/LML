@@ -93,7 +93,7 @@ theorem add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log
 `(α / β) ∫ x dν ≤ 4/3 + (α / β) e^{-3α/(4β)} / (α/(2β) - 1)`. Then the printed right-hand side
 exceeds the annealed upper bound by more than `1/4`, so it is not the limit of
 `(1 / N) E log Z_{N, M(N)}`. -/
-theorem not_tendsto_freeEnergy_of_moment_le (hα : 0 < α) (hβ : 0 < β) (hβα : β ≤ α / 4)
+theorem not_tendsto_freeEnergy_of_moment_le (hβ : 0 < β) (hβα : β ≤ α / 4)
     (hμ_pos : ∀ᵐ x ∂μ, 0 < x) (hμ_int : Integrable (fun x : ℝ => x) μ)
     (hμ_log : Integrable (fun x : ℝ => log x) μ) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hν_pos : ∀ᵐ x ∂ν, 0 < x) (hν_int : Integrable (fun x : ℝ => x) ν)
@@ -105,6 +105,7 @@ theorem not_tendsto_freeEnergy_of_moment_le (hα : 0 < α) (hβ : 0 < β) (hβα
           log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
       atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
+  have hα : 0 < α := by linarith
   intro hlim
   have hlb := add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log hα hβ hμ_pos
     hμ_int hμ_log hμ_mean hν_pos hν_int hν_log
@@ -130,7 +131,7 @@ theorem not_tendsto_freeEnergy_of_moment_le (hα : 0 < α) (hβ : 0 < β) (hβα
 `log x` is integrable, and let `ν = A(μ)` (`IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν`). Then
 `-(1 + α) ∫ log x dμ - ∫ log x dν` is not the limit of `(1 / N) E log Z_{N, M(N)}`. Nothing is
 assumed about `ν`: its positivity and integrability follow from `ν = A(μ)`. -/
-theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < β) (hβα : β ≤ α / 4)
+theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβα : β ≤ α / 4)
     (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ)
     (hμ_supp : μ (Set.Icc (0 : ℝ) 1) = 1) (hμ_pos : ∀ᵐ x ∂μ, 0 < x)
     (hμ_log : Integrable (fun x : ℝ => log x) μ) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
@@ -140,11 +141,12 @@ theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < 
           log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
       atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
-  obtain ⟨hν_pos, hν_int, hν_log⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0
+  have hα : 0 < α := by linarith
+  obtain ⟨hν_pos, hν_int, hν_log⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hβ0
     (by linarith) hα₀ hκ hμ_supp hμ_mean hA
-  exact not_tendsto_freeEnergy_of_moment_le hα hβ0 hβα hμ_pos (integrable_id_of_measure_Icc hμ_supp)
+  exact not_tendsto_freeEnergy_of_moment_le hβ0 hβα hμ_pos (integrable_id_of_measure_Icc hμ_supp)
     hμ_log hμ_mean hν_pos hν_int hν_log
-    (mul_integral_le_of_isRowRatioLimitLaw hα hβ0 (by linarith) hα₀ hκ hμ_supp hμ_mean hA)
+    (mul_integral_le_of_isRowRatioLimitLaw hβ0 (by linarith) hα₀ hκ hμ_supp hμ_mean hA)
 
 /-- **The printed formula (7.13) is false for a limit pair of Theorem 7.1.2.** Let
 `0 < β ≤ α / 32`. Let `μ` be the limit in `Δ` of the laws of one column ratio `u_{N, M(N)}(j(N))`,
@@ -168,9 +170,9 @@ theorem not_tendsto_freeEnergy_of_fixedPoint (hβ0 : 0 < β) (hβ : β ≤ α / 
   have hα : 0 < α := by linarith
   obtain ⟨hμ_supp, hμ_pos, hμ_log⟩ :=
     measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio hβ0 hβ hlim_u
-  obtain ⟨hν_pos, -, hν_log⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0 (by linarith)
+  obtain ⟨hν_pos, -, hν_log⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hβ0 (by linarith)
     hα₀ hκ hμ_supp hμ_mean hA
-  exact ⟨hμ_pos, hμ_log, hν_pos, hν_log, not_tendsto_freeEnergy_of_isRowRatioLimitLaw hα hβ0
+  exact ⟨hμ_pos, hμ_log, hν_pos, hν_log, not_tendsto_freeEnergy_of_isRowRatioLimitLaw hβ0
     (by linarith) hα₀ hκ hμ_supp hμ_pos hμ_log hμ_mean hA⟩
 
 /-- **The printed free-energy formula (7.13) of Talagrand, Theorem 7.1.4, is false.** For every

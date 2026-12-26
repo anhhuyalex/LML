@@ -116,7 +116,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le (κ₀ h₀ D : �
   obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
     (ae_of_all _ fun σ : ℝ^N => sq_nonneg ‖σ‖) (by linarith)
     (integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 g g₀).1
-  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ (by positivity) h1
+  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ h1
     (h2.trans (h317 N M κ h u g g₀ hκ hh hM hu hu0 hD)) ?_
   have h3 : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
   linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2)]
