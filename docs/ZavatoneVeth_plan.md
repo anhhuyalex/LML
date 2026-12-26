@@ -1330,7 +1330,17 @@ hand twice, is now `kronecker_mulVec_vec` with `vec_dotProduct_vec` at both site
 To do:
 - `MatrixGIG` is indexed by `Fin d` because Tau Ceti's Wishart law is; generalize when it is.
 - `LogDetTraceMinimizer` is over `ℝ`; a Hermitian version needs `re tr` throughout (no caller).
-- `tendsto_integral_tilted_trace_sub_log_det`: allow `C_n, a_n` converging (needs a Laplace
-  theorem with a uniformly convergent exponent; the scalar one has a fixed exponent).
 - `nonsingularWishartMeasure_eq_tilted` is a candidate for Tau Ceti.
+
+## Chapter 10: concentration with converging parameters (done)
+
+`tendsto_integral_tilted_neg_mul_of_abs_sub_le` is the zero temperature limit for costs with
+`|E_q - E| <= eta_q (1 + E - e0)`; the fixed cost theorem is now its instance. From it,
+`tendsto_integral_tilted_trace_sub_log_det_of_tendsto` and the finite width statement
+`tendsto_integral_tilted_nonsingularWishartMeasure_evidence`.
+
+To do:
+- Converging parameters with `b = 0` or `C = 0` (no caller; the trace bound needs another argument).
+- Unbounded observables at finite width, e.g. `L` and `L^{-1}` (the general theorem covers them
+  given integrability); needed for `E L^{-1}` in (10.39).
 

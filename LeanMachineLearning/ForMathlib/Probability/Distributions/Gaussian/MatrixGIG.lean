@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Wishart.Congruence
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Wishart.Agreement
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetTraceMinimizer
+import TauCeti.MeasureTheory.Measure.SymmetricMatrix.PosDef
 
 /-!
 # The matrix generalized inverse Gaussian law as a tilted Wishart law
@@ -24,6 +26,8 @@ linear model at zero noise, gives the matrix generalized inverse Gaussian densit
 * `TauCeti.Probability.nonsingularWishartMeasure_eq_tilted`: the Wishart law as a tilt.
 * `ProbabilityTheory.tilted_nonsingularWishartMeasure_evidence`: the zero temperature law of the
   output coupling of a two layer linear network.
+* `ProbabilityTheory.tendsto_integral_tilted_nonsingularWishartMeasure_evidence`: that law
+  concentrates as the width grows.
 
 ## References
 
@@ -33,7 +37,7 @@ linear model at zero noise, gives the matrix generalized inverse Gaussian densit
 
 public section
 
-open MeasureTheory Matrix Real TauCeti TauCeti.Probability
+open Filter Topology MeasureTheory Matrix Real TauCeti TauCeti.Probability
 open scoped Kronecker
 
 namespace TauCeti.Probability
@@ -64,7 +68,6 @@ theorem nonsingularWishartMeasure_eq_tilted (hS : S.PosDef) (hn : (p : ℝ) - 1 
     by_contra h
     exact hA (nonsingularWishartPDF_of_not_posDef n S h)
   have hPm : MeasurableSet P := by
-    have h := nonsingularWishartMeasure_compl_posDef n S
     have e : P = (nonsingularWishartPDF n S).support := by
       refine Set.Subset.antisymm (fun A hA => ?_) hsupp
       exact ((nonsingularWishartPDF_pos_iff hS hn).2 hA).ne'
@@ -170,5 +173,161 @@ theorem tilted_nonsingularWishartMeasure_evidence (hS : S.PosDef) (hn : (d : ℝ
   refine tilted_congr (.of_forall fun L => ?_)
   simp only [Pi.add_apply, he]
   ring
+
+/-- The finite width law of `tilted_nonsingularWishartMeasure_evidence`, with scale `n⁻¹`,
+written as a Boltzmann measure at inverse temperature `n / 2`. -/
+private theorem integral_tilted_trace_sub_log_det_eq {n : ℝ} (hn0 : 0 < n) (hn : (d : ℝ) < n)
+    {p : ℕ} {G : Matrix (Fin p) (Fin p) ℝ} (hG : G.PosDef) (Y : Matrix (Fin p) (Fin d) ℝ)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : Matrix (Fin d) (Fin d) ℝ → E) :
+    ∫ M, g M ∂(((symmetricLebesgue d).restrict
+        {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef}).map Subtype.val).tilted
+          (fun M => -(n / 2 * (1 * M.trace + (n⁻¹ • (Yᵀ * G⁻¹ * Y) * M⁻¹).trace -
+            (n - p - d - 1) / n * log M.det))) =
+      ∫ A, g (A : Matrix (Fin d) (Fin d) ℝ) ∂(nonsingularWishartMeasure n
+        (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))).tilted
+        (fun A => log ((√(G ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ)).det)⁻¹ *
+          exp (-((fun k : Fin p × Fin d => Y k.1 k.2) ⬝ᵥ
+            (G ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ))⁻¹ *ᵥ fun k => Y k.1 k.2) / 2))) := by
+  have hS : (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ)).PosDef := PosDef.one.smul (inv_pos.2 hn0)
+  have hSi : (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = n • 1 := by
+    refine inv_eq_right_inv ?_
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
+    rw [smul_smul, inv_mul_cancel₀ hn0.ne', one_smul]
+  have hs : MeasurableSet (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) :
+      Set (Matrix (Fin d) (Fin d) ℝ)) :=
+    (Submodule.isClosed_of_finiteDimensional _).measurableSet
+  have he (A : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ)) :
+      -(n / 2 * (1 * (A : Matrix (Fin d) (Fin d) ℝ).trace +
+        (n⁻¹ • (Yᵀ * G⁻¹ * Y) * (A : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace -
+          (n - p - d - 1) / n * log (A : Matrix (Fin d) (Fin d) ℝ).det)) =
+      (n - Fintype.card (Fin p) - d - 1) / 2 * log (A : Matrix (Fin d) (Fin d) ℝ).det -
+        (((n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ * (A : Matrix (Fin d) (Fin d) ℝ)).trace +
+          (Yᵀ * G⁻¹ * Y * (A : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace) / 2 := by
+    rw [hSi, Fintype.card_fin]
+    simp only [Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul]
+    field_simp
+    ring
+  have hm : Measurable fun M : Matrix (Fin d) (Fin d) ℝ => -(n / 2 * (1 * M.trace +
+      (n⁻¹ • (Yᵀ * G⁻¹ * Y) * M⁻¹).trace - (n - p - d - 1) / n * log M.det)) :=
+    ((measurable_trace_sub_log_det _ _ _).const_mul (n / 2)).neg
+  have hval : MeasurableEmbedding (Subtype.val :
+      selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) → Matrix (Fin d) (Fin d) ℝ) :=
+    MeasurableEmbedding.subtypeVal hs
+  rw [tilted_nonsingularWishartMeasure_evidence hS (by linarith) hG Y,
+    ← MeasureTheory.Measure.map_tilted _ measurable_subtypeVal hm]
+  refine (hval.integral_map g).trans ?_
+  exact congrArg (fun ρ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ)) =>
+    ∫ A, g (A : Matrix (Fin d) (Fin d) ℝ) ∂ρ)
+    (tilted_congr (.of_forall he))
+
+/-- The exponent `-β₀ (tr M + tr (C M⁻¹) - a log det M)` of the matrix generalized inverse
+Gaussian density is integrable on the positive definite cone for some `β₀`. -/
+private theorem exists_integrable_exp_neg_trace_sub_log_det {C : Matrix (Fin d) (Fin d) ℝ}
+    (hC : C.PosSemidef) (a : ℝ) :
+    ∃ β₀ : ℝ, Integrable (fun L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) =>
+      Real.exp (-(β₀ * (1 * (L : Matrix (Fin d) (Fin d) ℝ).trace +
+        (C * (L : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace -
+          a * log (L : Matrix (Fin d) (Fin d) ℝ).det))))
+      ((symmetricLebesgue d).restrict {L | (L : Matrix (Fin d) (Fin d) ℝ).PosDef}) := by
+  set β₀ : ℝ := (2 * (|a| + 1))⁻¹ with hβ₀
+  have hβ0 : 0 < β₀ := by positivity
+  have hβa : |β₀ * a| < 1 := by
+    rw [abs_mul, abs_of_pos hβ0, hβ₀, inv_mul_lt_iff₀ (by positivity)]
+    linarith only [abs_nonneg a]
+  have hS : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ)).PosDef :=
+    PosDef.one.smul (by positivity)
+  have hSi : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = (2 * β₀) • 1 := by
+    refine inv_eq_right_inv ?_
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
+    rw [smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+  have hn : (d : ℝ) - 1 < 2 * (β₀ * a) + d + 1 := by linarith only [(abs_lt.1 hβa).1]
+  have h := (nonsingularWishartMeasure_eq_tilted hS hn).2
+  refine ⟨β₀, h.mono' ?_ ?_⟩
+  · have hc : Measurable fun L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) =>
+        (L : Matrix (Fin d) (Fin d) ℝ) := measurable_subtypeVal
+    exact
+      ((measurable_trace_sub_log_det C a 1).comp hc |>.const_mul β₀).neg.exp.aestronglyMeasurable
+  have hPm : MeasurableSet {L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) |
+      (L : Matrix (Fin d) (Fin d) ℝ).PosDef} := measurableSet_posDefMatrix d
+  refine (ae_restrict_iff' hPm).2 (.of_forall fun L hL => ?_)
+  rw [Real.norm_of_nonneg (exp_pos _).le, hSi]
+  refine exp_le_exp.2 ?_
+  have htr : 0 ≤ (C * (L : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace :=
+    hC.trace_mul_nonneg (PosDef.inv hL).posSemidef
+  rw [Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul]
+  have := mul_nonneg hβ0.le htr
+  linear_combination this
+
+/-- The Lebesgue measure of the positive definite cone, seen in all matrices, has every positive
+definite matrix in its support. -/
+private theorem mem_support_map_symmetricLebesgue {L : Matrix (Fin d) (Fin d) ℝ} (hL : L.PosDef) :
+    L ∈ (((symmetricLebesgue d).restrict
+      {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef}).map Subtype.val).support := by
+  refine (Measure.mem_support_iff_forall L).2 fun U hU => ?_
+  obtain ⟨V, hVU, hVo, hLV⟩ := mem_nhds_iff.1 hU
+  set P : Set (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ)) :=
+    {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef} with hP
+  have ho : IsOpen (Subtype.val ⁻¹' V ∩ P) :=
+    (hVo.preimage continuous_subtypeVal).inter (isOpen_posDefMatrix d)
+  have hL' : L ∈ selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) := hL.isHermitian
+  have hpos := ho.measure_pos (symmetricLebesgue d) ⟨⟨L, hL'⟩, hLV, hL⟩
+  refine hpos.trans_le ?_
+  rw [← Measure.restrict_eq_self _ (Set.inter_subset_right (s := Subtype.val ⁻¹' V) (t := P))]
+  exact (measure_mono (t := Subtype.val ⁻¹' U)
+    (fun A (hA : A ∈ Subtype.val ⁻¹' V ∩ P) => hVU hA.1)).trans
+    (Measure.le_map_apply measurable_subtypeVal.aemeasurable U)
+
+/-- **The output coupling of a wide two layer linear network concentrates** (Zavatone-Veth,
+Section 10.5): at widths `n → ∞`, with `p` training inputs such that `p / n → α` and
+`Yᵀ G⁻¹ Y / n → C` positive definite, the zero temperature posterior averages of a bounded
+observable tend to its value at the positive definite solution of `L² - (1 - α) L = C`. -/
+theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} {l : Filter ι}
+    {w p : ι → ℕ} {α : ℝ} {G : ∀ q, Matrix (Fin (p q)) (Fin (p q)) ℝ}
+    {Y : ∀ q, Matrix (Fin (p q)) (Fin d) ℝ} {C L : Matrix (Fin d) (Fin d) ℝ}
+    (hw : Tendsto (fun q => (w q : ℝ)) l atTop)
+    (hp : Tendsto (fun q => (p q : ℝ) / w q) l (𝓝 α)) (hG : ∀ q, (G q).PosDef)
+    (hGY : Tendsto (fun q => (w q : ℝ)⁻¹ • ((Y q)ᵀ * (G q)⁻¹ * Y q)) l (𝓝 C))
+    (hC : C.PosDef) (hL : L.PosDef) (hLC : L * L - (1 - α) • L = C)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {g : Matrix (Fin d) (Fin d) ℝ → E} (hg : ContinuousAt g L) (hgm : StronglyMeasurable g)
+    {B : ℝ} (hgB : ∀ M, ‖g M‖ ≤ B) :
+    Tendsto (fun q => ∫ A, g (A : Matrix (Fin d) (Fin d) ℝ) ∂(nonsingularWishartMeasure (w q)
+      ((w q : ℝ)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))).tilted
+      (fun A => log ((√(G q ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ)).det)⁻¹ *
+        exp (-((fun k : Fin (p q) × Fin d => Y q k.1 k.2) ⬝ᵥ
+          (G q ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ))⁻¹ *ᵥ fun k => Y q k.1 k.2) / 2))))
+      l (𝓝 (g L)) := by
+  set ν := (symmetricLebesgue d).restrict {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef} with hν
+  set μ := ν.map Subtype.val with hμdef
+  have hs : MeasurableSet (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) :
+      Set (Matrix (Fin d) (Fin d) ℝ)) :=
+    (Submodule.isClosed_of_finiteDimensional _).measurableSet
+  have hval : MeasurableEmbedding (Subtype.val :
+      selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) → Matrix (Fin d) (Fin d) ℝ) :=
+    MeasurableEmbedding.subtypeVal hs
+  have hμ : ∀ᵐ M ∂μ, M.PosDef := by
+    rw [hμdef, hval.ae_map_iff]
+    exact ae_restrict_mem (measurableSet_posDefMatrix d)
+  obtain ⟨β₀, hβ₀⟩ := exists_integrable_exp_neg_trace_sub_log_det (d := d) hC.posSemidef (1 - α)
+  have hint : Integrable (fun M => exp (-(β₀ * (1 * M.trace + (C * M⁻¹).trace -
+      (1 - α) * log M.det)))) μ := by
+    rw [hμdef, hval.integrable_map_iff]
+    exact hβ₀
+  have haq : Tendsto (fun q => ((w q : ℝ) - p q - d - 1) / w q) l (𝓝 (1 - α)) := by
+    have hinv : Tendsto (fun q => (w q : ℝ)⁻¹) l (𝓝 0) := tendsto_inv_atTop_zero.comp hw
+    have h := (hp.const_sub 1).sub (hinv.const_mul ((d : ℝ) + 1))
+    rw [mul_zero, sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [hw.eventually_gt_atTop 0] with q hq
+    field_simp
+    ring
+  have h := tendsto_integral_tilted_trace_sub_log_det_of_tendsto (μ := μ) (C := C) (b := 1)
+    (a := 1 - α) hμ one_pos hC hL (by rwa [one_smul]) (mem_support_map_symmetricLebesgue hL)
+    (bq := fun _ => 1) tendsto_const_nhds hGY haq (hw.atTop_div_const two_pos) hg hint
+    (hint.smul_of_top_left (memLp_top_of_bound hgm.aestronglyMeasurable B (.of_forall hgB)))
+  refine h.congr' ?_
+  filter_upwards [hw.eventually_gt_atTop (d : ℝ), hw.eventually_gt_atTop 0] with q hqd hq0
+  exact integral_tilted_trace_sub_log_det_eq hq0 hqd (hG q) (Y q) g
 
 end ProbabilityTheory

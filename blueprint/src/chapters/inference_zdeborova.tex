@@ -217,6 +217,29 @@ The last term tends to $0$ by (1), and $\varepsilon$ is arbitrary.
 Formalized in \texttt{ForMathlib/MeasureTheory/Measure/TiltedZeroTemperature.lean}.
 \end{proof}
 
+\begin{theorem}[Zero-temperature limit for a converging cost]
+\label{thm:inference-zk:zero-temperature-converging}
+\lean{MeasureTheory.norm_integral_tilted_neg_mul_sub_le,
+MeasureTheory.tendsto_integral_tilted_neg_mul_of_abs_sub_le,
+MeasureTheory.integrable_exp_neg_mul_of_abs_sub_le,
+MeasureTheory.measureReal_mul_exp_le_integral_exp_neg_mul_of_abs_sub_le}
+\leanok
+\litsource{No source found for this form}
+In the setting of Theorem~\ref{thm:inference-zk:zero-temperature-observable}(2), let the costs
+$E_q$ satisfy $|E_q-E|\le\eta_q(1+E-e_0)$ almost everywhere with $\eta_q\to0$, and let
+$\beta_q\to\infty$. Then the averages of $g$ under $d\mu_q\propto e^{-\beta_qE_q}d\mu$ tend to $c$.
+The product $\beta_q\eta_q$ need not tend to zero.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With $d=E-e_0$, the weight where $d\ge\delta$ is at most
+$e^{\beta\eta}e^{-(\beta(1-\eta)-\beta_0)\delta}e^{-\beta_0d}$, while the partition function is at
+least $\mu\{d<\delta/4\}e^{-\beta((1+\eta)\delta/4+\eta)}$. For small $\eta$ the ratio decays like
+$e^{-\beta\delta/4}$. Theorem~\ref{thm:inference-zk:zero-temperature-observable}(2) is the case
+$E_q=E$.
+\end{proof}
+
 \begin{theorem}[Zero-temperature limit of the mean energy]\label{thm:inference-zk:zero-temperature}
   \lean{MeasureTheory.mul_exp_neg_mul_le,
         MeasureTheory.integrable_exp_neg_mul_of_le,

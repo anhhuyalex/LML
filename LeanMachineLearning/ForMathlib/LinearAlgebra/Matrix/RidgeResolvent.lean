@@ -735,6 +735,21 @@ theorem abs_apply_le_add_div_two [Finite d] (hM : M.PosSemidef) (a b : d) :
   refine abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (M a a - M b b)]) ?_
   exact div_nonneg (add_nonneg hM.diag_nonneg hM.diag_nonneg) two_pos.le
 
+omit [DecidableEq d] in
+/-- The trace against a positive semidefinite matrix is at most the trace of that matrix times
+the sum of the absolute values of the entries of the other. -/
+theorem abs_trace_mul_le_sum_abs_mul_trace (hM : M.PosSemidef) (A : Matrix d d ℝ) :
+    |(A * M).trace| ≤ (∑ i, ∑ j, |A i j|) * M.trace := by
+  have hdiag (i : d) : M i i ≤ M.trace :=
+    Finset.single_le_sum (f := fun k => M k k) (fun _ _ => hM.diag_nonneg) (Finset.mem_univ i)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  linarith only [hM.abs_apply_le_add_div_two j i, hdiag i, hdiag j]
+
 end PosSemidef
 
 end Matrix

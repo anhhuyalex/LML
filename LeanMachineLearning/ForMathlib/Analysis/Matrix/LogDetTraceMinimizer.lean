@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiag
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.QuadraticEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -35,6 +37,8 @@ this exponent concentrate at the solution.
 * `Matrix.trace_sub_log_det_lt_of_quadratic_eq`: the solution of `b L² - a L = C` is the unique
   minimizer.
 * `Matrix.tendsto_integral_tilted_trace_sub_log_det`: concentration at the minimizer.
+* `Matrix.tendsto_integral_tilted_trace_sub_log_det_of_tendsto`: the same with converging
+  parameters.
 
 ## References
 
@@ -342,6 +346,47 @@ theorem trace_sub_log_det_lt_of_quadratic_eq (hb : 0 ≤ b) (h1 : 0 < b ∨ a < 
     h.symm.le.trans (hNL ▸ hglob P hP)
   exact eq_of_quadratic_eq hb h1 hCpd hM hL (quadratic_eq_of_isMinOn hCh hM hMmin) hLC
 
+/-- **The minimizer is well separated**: outside every neighbourhood `U` of the solution of
+`b L² - a L = C`, the exponent exceeds its value there by a positive amount. -/
+theorem exists_pos_forall_add_le_trace_sub_log_det (hb : 0 ≤ b) (h1 : 0 < b ∨ a < 0)
+    (hC : C.PosDef ∨ C = 0 ∧ 0 < a) (hL : L.PosDef) (hLC : b • (L * L) - a • L = C)
+    {U : Set (Matrix d d ℝ)} (hU : U ∈ 𝓝 L) :
+    ∃ δ > 0, ∀ M : Matrix d d ℝ, M.PosDef → M ∉ U →
+      b * L.trace + (C * L⁻¹).trace - a * log L.det + δ ≤
+        b * M.trace + (C * M⁻¹).trace - a * log M.det := by
+  set f : Matrix d d ℝ → ℝ := fun L => b * L.trace + (C * L⁻¹).trace - a * log L.det with hf
+  obtain ⟨c, hc, h0, hCc⟩ := exists_posSemidef_sub_smul_one hC
+  have hK := (isCompact_setOf_posDef_and_trace_sub_log_det_le hb hc h0 h1 hCc (f L + 1)).diff
+    (isOpen_interior (s := U))
+  rcases Set.eq_empty_or_nonempty
+    ({N : Matrix d d ℝ | N.PosDef ∧ f N ≤ f L + 1} \ interior U) with hE | hE
+  · refine ⟨1, one_pos, fun M hM hMU => ?_⟩
+    by_contra h
+    have : M ∈ ({N : Matrix d d ℝ | N.PosDef ∧ f N ≤ f L + 1} \ interior U) :=
+      ⟨⟨hM, (not_le.1 h).le⟩, fun hi => hMU (interior_subset hi)⟩
+    rw [hE] at this
+    exact this
+  · obtain ⟨N, hN, hmin⟩ := hK.exists_isMinOn hE fun N hN =>
+      (continuousAt_trace_sub_log_det hN.1.1 C a b).continuousWithinAt
+    have hNL : N ≠ L := fun h => hN.2 (h ▸ mem_interior_iff_mem_nhds.2 hU)
+    have hlt : f L < f N := trace_sub_log_det_lt_of_quadratic_eq hb h1 hC hL hLC hN.1.1 hNL
+    refine ⟨min 1 (f N - f L), lt_min one_pos (sub_pos.2 hlt), fun M hM hMU => ?_⟩
+    change f L + min 1 (f N - f L) ≤ f M
+    rcases le_or_gt (f M) (f L + 1) with h | h
+    · have : f N ≤ f M := hmin ⟨⟨hM, h⟩, fun hi => hMU (interior_subset hi)⟩
+      linarith [min_le_right 1 (f N - f L)]
+    · linarith [min_le_left 1 (f N - f L)]
+
+/-- The exponent is measurable. -/
+lemma measurable_trace_sub_log_det (C : Matrix d d ℝ) (a b : ℝ) :
+    Measurable fun M : Matrix d d ℝ => b * M.trace + (C * M⁻¹).trace - a * log M.det := by
+  have hinv : Measurable fun M : Matrix d d ℝ => M⁻¹ := measurable_inv
+  have h1 : Measurable fun M : Matrix d d ℝ => M.trace := continuous_id.matrix_trace.measurable
+  have h2 : Measurable fun M : Matrix d d ℝ => (C * M⁻¹).trace :=
+    (continuous_const.matrix_mul continuous_id).matrix_trace.measurable.comp hinv
+  have h3 : Measurable fun M : Matrix d d ℝ => M.det := continuous_id.matrix_det.measurable
+  exact ((measurable_const.mul h1).add h2).sub (measurable_const.mul h3.log)
+
 /-- **Concentration at the mode** (matrix generalized inverse Gaussian exponent): for a base
 measure on the positive definite cone whose support contains the solution `L` of
 `b L² - a L = C`, the Gibbs averages with exponent `-β (b tr + tr (C ·⁻¹) - a log det)` tend to
@@ -356,39 +401,144 @@ theorem tendsto_integral_tilted_trace_sub_log_det {μ : Measure (Matrix d d ℝ)
       (fun M => exp (β₀ * -(b * M.trace + (C * M⁻¹).trace - a * log M.det)) • g M) μ) :
     Tendsto (fun β : ℝ => ∫ M, g M ∂μ.tilted fun M =>
         β * -(b * M.trace + (C * M⁻¹).trace - a * log M.det)) atTop (𝓝 (g L)) := by
-  set f : Matrix d d ℝ → ℝ := fun L => b * L.trace + (C * L⁻¹).trace - a * log L.det with hf
-  have hfm : Measurable fun M => -f M := by
-    have hinv : Measurable fun M : Matrix d d ℝ => M⁻¹ := measurable_inv
-    have h1 : Measurable fun M : Matrix d d ℝ => M.trace :=
-      continuous_id.matrix_trace.measurable
-    have h2 : Measurable fun M : Matrix d d ℝ => (C * M⁻¹).trace :=
-      (continuous_const.matrix_mul continuous_id).matrix_trace.measurable.comp hinv
-    have h3 : Measurable fun M : Matrix d d ℝ => M.det := continuous_id.matrix_det.measurable
-    exact ((measurable_const.mul h1).add h2 |>.sub (measurable_const.mul h3.log)).neg
-  refine tendsto_integral_tilted_mul_atTop hfm (continuousAt_trace_sub_log_det hL C a b).neg hg
-    hsupp (fun U hU => ?_) hint hintg
-  obtain ⟨c, hc, h0, hCc⟩ := exists_posSemidef_sub_smul_one hC
-  have hK := (isCompact_setOf_posDef_and_trace_sub_log_det_le hb hc h0 h1 hCc (f L + 1)).diff
-    (isOpen_interior (s := U))
-  rcases Set.eq_empty_or_nonempty
-    ({N : Matrix d d ℝ | N.PosDef ∧ f N ≤ f L + 1} \ interior U) with hE | hE
-  · refine ⟨1, one_pos, hμ.mono fun M hM hMU => ?_⟩
-    by_contra h
-    have : M ∈ ({N : Matrix d d ℝ | N.PosDef ∧ f N ≤ f L + 1} \ interior U) :=
-      ⟨⟨hM, by linarith [not_le.1 h]⟩, fun hi => hMU (interior_subset hi)⟩
-    rw [hE] at this
-    exact this
-  · obtain ⟨N, hN, hmin⟩ := hK.exists_isMinOn hE fun N hN =>
-      (continuousAt_trace_sub_log_det hN.1.1 C a b).continuousWithinAt
-    have hNL : N ≠ L := fun h => hN.2 (h ▸ mem_interior_iff_mem_nhds.2 hU)
-    have hlt : f L < f N := trace_sub_log_det_lt_of_quadratic_eq hb h1 hC hL hLC hN.1.1 hNL
-    refine ⟨min 1 (f N - f L), lt_min one_pos (sub_pos.2 hlt), hμ.mono fun M hM hMU => ?_⟩
-    have h2 : f L + min 1 (f N - f L) ≤ f M := by
-      rcases le_or_gt (f M) (f L + 1) with h | h
-      · have : f N ≤ f M := hmin ⟨⟨hM, h⟩, fun hi => hMU (interior_subset hi)⟩
-        linarith [min_le_right 1 (f N - f L)]
-      · linarith [min_le_left 1 (f N - f L)]
-    change -f M ≤ -f L - _
+  refine tendsto_integral_tilted_mul_atTop (measurable_trace_sub_log_det C a b).neg
+    (continuousAt_trace_sub_log_det hL C a b).neg hg hsupp (fun U hU => ?_) hint hintg
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_add_le_trace_sub_log_det hb h1 hC hL hLC hU
+  exact ⟨δ, hδ, hμ.mono fun M hM hMU => by linarith [h M hM hMU]⟩
+
+/-- The log-determinant of a positive definite matrix is controlled by the traces of the matrix
+and of its inverse. -/
+private lemma abs_log_det_le_trace_add_trace_inv (hL : L.PosDef) :
+    |log L.det| ≤ L.trace + (L⁻¹).trace := by
+  have h (a : ℝ) (ha : |a| = 1) : 0 ≤ L.trace + (L⁻¹).trace - a * log L.det := by
+    have h := sum_eigenvalues_le_trace_sub_log_det (C := (1 : Matrix d d ℝ)) (c := 1) (b := 1)
+      (a := a) (by simpa using PosSemidef.zero) hL
+    rw [one_mul, Matrix.one_mul] at h
+    refine le_trans (Finset.sum_nonneg fun i _ => ?_) h
+    set t := hL.isHermitian.eigenvalues i
+    have ht : 0 < t := hL.eigenvalues_pos i
+    have h1 := log_le_sub_one_of_pos ht
+    have h2 := log_le_sub_one_of_pos (inv_pos.2 ht)
+    rw [log_inv] at h2
+    have h3 : a * log t ≤ |log t| := (le_abs_self _).trans (by rw [abs_mul, ha, one_mul])
+    have h4 : |log t| ≤ t + t⁻¹ :=
+      abs_le.2 ⟨by linarith, by linarith [(inv_pos.2 ht).le]⟩
+    rw [one_mul, one_div]
     linarith
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [h (-1) (by simp)]
+  · linarith [h 1 abs_one]
+
+/-- For `b > 0` and `C` positive definite the exponent controls the traces of `M` and `M⁻¹`. -/
+private lemma exists_trace_add_trace_inv_le (hb : 0 < b) (hC : C.PosDef) (a : ℝ) :
+    ∃ K m : ℝ, 0 ≤ K ∧ ∀ M : Matrix d d ℝ, M.PosDef →
+      M.trace + (M⁻¹).trace ≤ K * (b * M.trace + (C * M⁻¹).trace - a * log M.det - m) := by
+  obtain ⟨c, -, h0, hCc⟩ := exists_posSemidef_sub_smul_one (C := C) (a := 0) (.inl hC)
+  have hc : 0 < c := h0.resolve_right (lt_irrefl 0)
+  have hC2 : ((2 : ℝ)⁻¹ • C).PosDef := hC.smul (by norm_num)
+  obtain ⟨L, ⟨hL, hLC⟩, -⟩ := (hC.smul (inv_pos.2 hb)).existsUnique_posDef_mul_self_sub_smul_eq
+    (2 * a / b)
+  have hLC' : (b / 2) • (L * L) - a • L = (2 : ℝ)⁻¹ • C := by
+    have h := congrArg (fun N => (b / 2) • N) hLC
+    simp only [smul_sub, smul_smul] at h
+    rwa [show b / 2 * (2 * a / b) = a by field_simp,
+      show b / 2 * b⁻¹ = (2 : ℝ)⁻¹ by field_simp] at h
+  set m := b / 2 * L.trace + ((2 : ℝ)⁻¹ • C * L⁻¹).trace - a * log L.det
+  refine ⟨2 / min b c, m, div_nonneg two_pos.le (lt_min hb hc).le, fun M hM => ?_⟩
+  have hm : m ≤ b / 2 * M.trace + ((2 : ℝ)⁻¹ • C * M⁻¹).trace - a * log M.det := by
+    rcases eq_or_ne M L with rfl | hne
+    · exact le_rfl
+    · exact (trace_sub_log_det_lt_of_quadratic_eq (half_pos hb).le (.inl (half_pos hb))
+        (.inl hC2) hL hLC' hM hne).le
+  have htr : c * (M⁻¹).trace ≤ (C * M⁻¹).trace := by
+    have h := hCc.trace_mul_nonneg hM.inv.posSemidef
+    rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul] at h
+    rw [trace_sub, trace_smul, smul_eq_mul] at h
+    linarith
+  rw [Matrix.smul_mul, trace_smul, smul_eq_mul] at hm
+  rw [div_mul_eq_mul_div, le_div_iff₀ (lt_min hb hc)]
+  have h1 := mul_le_mul_of_nonneg_left (min_le_left b c) hM.posSemidef.trace_nonneg
+  have h2 := mul_le_mul_of_nonneg_left (min_le_right b c) hM.inv.posSemidef.trace_nonneg
+  linarith
+
+/-- Changing the parameters of the exponent changes it by at most the size of the change times
+`tr M + tr M⁻¹`. -/
+private lemma abs_trace_sub_log_det_sub_le {M : Matrix d d ℝ} (hM : M.PosDef)
+    (C C' : Matrix d d ℝ) (a a' b b' : ℝ) :
+    |(b' * M.trace + (C' * M⁻¹).trace - a' * log M.det) -
+        (b * M.trace + (C * M⁻¹).trace - a * log M.det)| ≤
+      (|b' - b| + ∑ i, ∑ j, |(C' - C) i j| + |a' - a|) * (M.trace + (M⁻¹).trace) := by
+  have htr := hM.posSemidef.trace_nonneg
+  have hinv := hM.inv.posSemidef.trace_nonneg
+  have h1 : |(b' - b) * M.trace| ≤ |b' - b| * (M.trace + (M⁻¹).trace) := by
+    rw [abs_mul, abs_of_nonneg htr]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hinv) (abs_nonneg _)
+  have h2 : |((C' - C) * M⁻¹).trace| ≤ (∑ i, ∑ j, |(C' - C) i j|) * (M.trace + (M⁻¹).trace) :=
+    (hM.inv.posSemidef.abs_trace_mul_le_sum_abs_mul_trace _).trans (mul_le_mul_of_nonneg_left
+      (le_add_of_nonneg_left htr)
+      (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _))
+  have h3 : |(a' - a) * log M.det| ≤ |a' - a| * (M.trace + (M⁻¹).trace) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (abs_log_det_le_trace_add_trace_inv hM) (abs_nonneg _)
+  rw [show (b' * M.trace + (C' * M⁻¹).trace - a' * log M.det) -
+      (b * M.trace + (C * M⁻¹).trace - a * log M.det) =
+      (b' - b) * M.trace + ((C' - C) * M⁻¹).trace - (a' - a) * log M.det by
+    rw [Matrix.sub_mul, trace_sub]; ring, add_mul, add_mul]
+  exact (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2)) h3)
+
+/-- **Concentration at the mode with converging parameters**: as
+`Matrix.tendsto_integral_tilted_trace_sub_log_det`, for `b > 0` and `C` positive definite, when
+the exponent has parameters `bq → b`, `Cq → C`, `aq → a` at inverse temperatures `βq → ∞`. -/
+theorem tendsto_integral_tilted_trace_sub_log_det_of_tendsto {ι : Type*} {l : Filter ι}
+    {μ : Measure (Matrix d d ℝ)} (hμ : ∀ᵐ M ∂μ, M.PosDef) (hb : 0 < b) (hC : C.PosDef)
+    (hL : L.PosDef) (hLC : b • (L * L) - a • L = C) (hsupp : L ∈ μ.support)
+    {bq aq β : ι → ℝ} {Cq : ι → Matrix d d ℝ} (hbq : Tendsto bq l (𝓝 b))
+    (hCq : Tendsto Cq l (𝓝 C)) (haq : Tendsto aq l (𝓝 a)) (hβ : Tendsto β l atTop)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {g : Matrix d d ℝ → E} (hg : ContinuousAt g L) {β₀ : ℝ}
+    (hint : Integrable (fun M => exp (-(β₀ * (b * M.trace + (C * M⁻¹).trace - a * log M.det)))) μ)
+    (hintg : Integrable
+      (fun M => exp (-(β₀ * (b * M.trace + (C * M⁻¹).trace - a * log M.det))) • g M) μ) :
+    Tendsto (fun q => ∫ M, g M ∂μ.tilted fun M =>
+        -(β q * (bq q * M.trace + (Cq q * M⁻¹).trace - aq q * log M.det))) l (𝓝 (g L)) := by
+  set f : Matrix d d ℝ → ℝ := fun M => b * M.trace + (C * M⁻¹).trace - a * log M.det with hf
+  obtain ⟨K, m, hK, htr⟩ := exists_trace_add_trace_inv_le hb hC a
+  set r : ι → ℝ := fun q => |bq q - b| + ∑ i, ∑ j, |(Cq q - C) i j| + |aq q - a| with hr
+  have hr0 (q : ι) : 0 ≤ r q := add_nonneg (add_nonneg (abs_nonneg _)
+    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)) (abs_nonneg _)
+  have hrt : Tendsto r l (𝓝 0) := by
+    have h0 {x : ι → ℝ} {y : ℝ} (h : Tendsto x l (𝓝 y)) : Tendsto (fun q => |x q - y|) l (𝓝 0) := by
+      simpa using (h.sub_const y).abs
+    have hC' : Tendsto (fun q => ∑ i, ∑ j, |(Cq q - C) i j|) l
+        (𝓝 (∑ _i : d, ∑ _j : d, (0 : ℝ))) :=
+      tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
+        h0 ((hCq.apply_nhds i).apply_nhds j)
+    simpa [hr] using ((h0 hbq).add hC').add (h0 haq)
+  set A := K * max 1 (f L - m) with hA
+  have hmin : ∀ᵐ M ∂μ, f L ≤ f M := hμ.mono fun M hM => by
+    rcases eq_or_ne M L with rfl | hne
+    · exact le_rfl
+    · exact (trace_sub_log_det_lt_of_quadratic_eq hb.le (.inl hb) (.inl hC) hL hLC hM hne).le
+  refine tendsto_integral_tilted_neg_mul_of_abs_sub_le (E := f) (e₀ := f L) (η := fun q => r q * A)
+    (measurable_trace_sub_log_det C a b) hmin hint (fun ε hε => ?_) hintg (fun ε hε => ?_)
+    (.of_forall fun q => (measurable_trace_sub_log_det (Cq q) (aq q) (bq q)).aemeasurable)
+    (.of_forall fun q => ?_)
+    (.of_forall fun q => mul_nonneg (hr0 q) (mul_nonneg hK (zero_le_one.trans (le_max_left _ _))))
+    hβ (by simpa using hrt.mul_const A)
+  · exact (Measure.mem_support_iff_forall L).1 hsupp _ ((continuousAt_trace_sub_log_det hL C a
+      b).eventually (gt_mem_nhds (lt_add_of_pos_right (f L) hε)))
+  · obtain ⟨δ, hδ, h⟩ := exists_pos_forall_add_le_trace_sub_log_det hb.le (.inl hb) (.inl hC)
+      hL hLC (hg.eventually (Metric.closedBall_mem_nhds (g L) hε))
+    refine ⟨δ, hδ, hμ.mono fun M hM hMδ => ?_⟩
+    by_contra hc
+    exact (h M hM fun hm => hc (mem_closedBall_iff_norm.1 hm)).not_gt hMδ
+  · filter_upwards [hμ, hmin] with M hM hMin
+    refine (abs_trace_sub_log_det_sub_le hM C (Cq q) a (aq q) b (bq q)).trans ?_
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((htr M hM).trans ?_) (hr0 q)
+    rw [hA, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ hK
+    change f M - m ≤ max 1 (f L - m) * (1 + (f M - f L))
+    nlinarith [le_max_left 1 (f L - m), le_max_right 1 (f L - m), sub_nonneg.2 hMin]
 
 end Matrix

@@ -3037,14 +3037,61 @@ solution. Compactness of the sublevel sets then separates $F(L_*)$ from the valu
 neighbourhood of $L_*$, and the Laplace concentration theorem applies.
 \end{proof}
 
+\begin{theorem}[Concentration with converging parameters]
+\label{thm:zv:modeConcentrationConverging}
+\lean{Matrix.exists_pos_forall_add_le_trace_sub_log_det,
+Matrix.measurable_trace_sub_log_det,
+Matrix.tendsto_integral_tilted_trace_sub_log_det_of_tendsto,
+Matrix.PosSemidef.abs_trace_mul_le_sum_abs_mul_trace}
+\leanok
+\uses{thm:zv:modeConcentration,thm:inference-zk:zero-temperature-converging}
+\litsource{No source found for this form}
+In Theorem~\ref{thm:zv:modeConcentration}(3), let $b>0$ and $C$ be positive definite, and let the
+exponent have parameters $b_q\to b$, $C_q\to C$, $a_q\to a$ at inverse temperatures
+$\beta_q\to\infty$. Then the averages still tend to $g(L_*)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeConcentration,thm:inference-zk:zero-temperature-converging}
+Comparing $F$ with the exponent for $(b/2,C/2,a)$, which is bounded below, shows that
+$\operatorname{tr}L+\operatorname{tr}L^{-1}\le K(F(L)-m)$. Also
+$|\log\det L|\le\operatorname{tr}L+\operatorname{tr}L^{-1}$. Hence the perturbed exponent differs
+from $F$ by at most $\eta_q(1+F-F(L_*))$ with $\eta_q\to0$, and
+Theorem~\ref{thm:inference-zk:zero-temperature-converging} applies.
+\end{proof}
+
+\begin{theorem}[The output coupling of a wide network concentrates]
+\label{thm:zv:wideConcentration}
+\lean{ProbabilityTheory.tendsto_integral_tilted_nonsingularWishartMeasure_evidence}
+\leanok
+\uses{thm:zv:matrixGIG,thm:zv:modeConcentrationConverging}
+\litsource{Zavatone-Veth thesis, Section 10.5}
+Let the widths $n_q\to\infty$, with $p_q$ training inputs, positive definite $G_q$ and outputs
+$Y_q$, such that $p_q/n_q\to\alpha$ and $Y_q^\top G_q^{-1}Y_q/n_q\to C$ positive definite. Let $L_*$
+be the positive definite solution of $L^2-(1-\alpha)L=C$, and let $g$ be bounded, measurable and
+continuous at $L_*$. Then the zero temperature posterior average of $g(L)$, for the Wishart prior
+of degree $n_q$ and scale $I/n_q$, tends to $g(L_*)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:matrixGIG,thm:zv:modeConcentrationConverging}
+By Theorem~\ref{thm:zv:matrixGIG} the posterior is the Boltzmann measure at inverse temperature
+$n_q/2$ with $b=1$, $C_q=Y_q^\top G_q^{-1}Y_q/n_q$ and $a_q=(n_q-p_q-n_d-1)/n_q\to1-\alpha$. Lebesgue
+measure on the cone charges every neighbourhood of $L_*$, and integrability at a small inverse
+temperature follows from the Wishart tilt.
+\end{proof}
+
 \begin{remark}
 The three regimes of Section 10.5 are cases of Theorem~\ref{thm:zv:modeConcentration} with
 $\beta=n_1/2$ or $p/2$ and the remaining factors of the density (10.32) absorbed into $\mu$ and $g$:
 $(b,a,C)=(1,1,0)$ with mode $I$ for (10.40); $(0,-1,C)$ with mode $C=Y^\top G^{-1}Y/p$ for (10.41);
-and $(1,1-\alpha,C)$ for (10.43). \emph{Severity:} the thesis states these as saddle point
-approximations without proof. The theorem gives the limits when $C$ and $\alpha$ do not vary with
-the large parameter; the case of parameters that only converge, and the $O(\gamma^{-2})$ error term
-of (10.40), are not proved.
+and $(1,1-\alpha,C)$ for (10.43), where Theorem~\ref{thm:zv:wideConcentration} gives the limit at
+finite widths with full rank $C$. \emph{Severity:} the thesis states these as saddle point
+approximations without proof. Converging parameters are covered for $b>0$ and $C$ positive definite,
+so not for (10.40) or (10.41), where they are proved only for constant parameters. The
+$O(\gamma^{-2})$ error term of (10.40) and unbounded observables at finite width are not proved.
 \end{remark}
 
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
