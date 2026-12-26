@@ -2281,6 +2281,30 @@ $\Phi(m)=(1-m)\prod_{\ell}(1-\alpha_0m/\alpha_\ell)/m$, and
 $\Phi'(1/\alpha_0)=-\kappa\,\alpha_0(1+D)$.
 \end{proof}
 
+\begin{theorem}[The shrunk signal at the ridge parameter]
+\label{thm:zv:ridgeBias}
+\lean{ProbabilityTheory.exists_measurePreserving_matrixProduct_mul_orthogonal,
+ProbabilityTheory.tendsto_measureReal_ridgeBias_gaussianProduct}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:orthogonalInvariance}
+This statement is in no source; it is the bias term of equation (12.25) of J.~Zavatone-Veth, PhD
+thesis (2024), at every depth. In the setting of Theorem~\ref{thm:zv:secondTrace}, for vectors
+$\theta$ of bounded norm,
+\[
+  \big|\kappa(K+\kappa)^{-1}\theta\big|^2
+  =|\theta|^2\Big(1-\frac{2+D}{\alpha_0(1+D)}\Big)+o_{\mathbb P}(1).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:orthogonalInvariance}
+Rotating the first layer shows that the law of $K$ is invariant under orthogonal conjugation. So the
+quadratic form of $(\lambda(K+\lambda)^{-1})^2$ at $\theta$ is close to $|\theta|^2$ times its
+normalised trace, at the limit $\lambda$ of $\kappa$; no measurability of $\kappa$ in $K$ is needed.
+The trace is $n_0-2p+\operatorname{tr}(K(K+\lambda)^{-1})^2$ up to an error controlled by
+$|\kappa-\lambda|$.
+\end{proof}
+
 \begin{theorem}[A fixed vector under an orthogonally invariant matrix]
 \label{thm:zv:orthogonalInvariance}
 \lean{ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi,

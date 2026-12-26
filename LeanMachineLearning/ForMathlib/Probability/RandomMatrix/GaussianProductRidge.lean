@@ -200,7 +200,7 @@ private lemma productEquation_solution {L : ℕ} {α : ℕ → ℝ} {m : ℝ} (h
   exact sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))
 
 /-- The width ratios that enter the product equation, from the widths per unit of `p`. -/
-private lemma tendsto_width_ratios {n : ℕ → ℕ → ℕ} {L : ℕ} {p : ℕ → ℕ} {α : ℕ → ℝ}
+theorem tendsto_width_ratios {n : ℕ → ℕ → ℕ} {L : ℕ} {p : ℕ → ℕ} {α : ℕ → ℝ}
     (hp : Tendsto p atTop atTop) (hα : ∀ j ≤ L, 1 < α j)
     (hratio : ∀ j ≤ L, Tendsto (fun k => (n k j : ℝ) / p k) atTop (𝓝 (α j))) :
     Tendsto (fun k => n k 0) atTop atTop ∧

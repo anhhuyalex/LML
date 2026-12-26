@@ -1157,3 +1157,21 @@ of `K` under orthogonal conjugation.
 
 Kept: the four-point bracket is stated for positive semidefinite matrices rather than for a general
 measure of eigenvalues (no caller for the latter).
+
+## Equation (12.25): the bias term, and reuse notes
+
+Proved: `|κ (K + κ)⁻¹ θ|² = |θ|² (1 - (2 + D) / (α₀ (1 + D))) + o(1)`
+(`tendsto_measureReal_ridgeBias_gaussianProduct`). Next: combine with
+`exists_tendsto_measure_lowRankRisk_layers` for (12.25) itself.
+
+Done for reuse: the shrinkage facts are matrix lemmas in `RidgeResolvent.lean`
+(`smul_inv_add_smul_one_facts`, `norm_smul_inv_add_smul_one_sq_sub_le`);
+`map_gaussianMatrix_mul_orthonormal` moved to `ForMathlib` (`PiMulVec.lean`).
+
+To do (generalize):
+* `map_conj_shrink_sq` holds for any matrix function `f` of `K`: state conjugation invariance of
+  the law of `f K` once, from `exists_measurePreserving_matrixProduct_mul_orthogonal`.
+* The bias concentration uses only the second trace of `f(K) = (λ (K + λ)⁻¹)²`; a second caller
+  should take `f` as an argument.
+* `BiasProjector.lean` and `map_frame_gaussianMatrix` (`LowRankRidgeless.lean`) argue rotation
+  invariance separately; try to derive them from the two general lemmas.

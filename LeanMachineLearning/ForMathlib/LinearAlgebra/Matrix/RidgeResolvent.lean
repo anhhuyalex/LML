@@ -385,6 +385,62 @@ theorem monotoneOn_mul_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
     (add_pos_of_nonneg_of_pos h hb)]
   nlinarith [mul_le_mul_of_nonneg_left hab (mul_nonneg h h)]
 
+/-- For `M ≥ 0` the part `t (M + t)⁻¹` of the identity that ridge shrinkage misses is
+`1 - M (M + t)⁻¹`, a symmetric contraction. -/
+theorem smul_inv_add_smul_one_facts (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    t • (M + t • 1)⁻¹ = 1 - M * (M + t • 1)⁻¹ ∧ (t • (M + t • 1)⁻¹)ᵀ = t • (M + t • 1)⁻¹ ∧
+      ‖t • (M + t • 1)⁻¹‖ ≤ 1 := by
+  refine ⟨?_, ?_, ?_⟩
+  · have h : (M + t • 1) * (M + t • 1)⁻¹ = 1 := mul_nonsing_inv _
+      ((isUnit_iff_isUnit_det _).1 (hM.isUnit_add_smul_one ht))
+    rw [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul] at h
+    exact eq_sub_of_add_eq' h
+  · rw [transpose_smul, hM.transpose_inv_add_smul_one ht]
+  · rw [norm_smul, Real.norm_of_nonneg ht.le]
+    refine (mul_le_mul_of_nonneg_left (hM.l2_opNorm_inv_add_smul_one_le ht) ht.le).trans_eq ?_
+    exact mul_inv_cancel₀ ht.ne'
+
+/-- The squares of the shrinkage matrices `t (M + t)⁻¹` at two penalties are close. -/
+theorem norm_smul_inv_add_smul_one_sq_sub_le (hM : M.PosSemidef) {t s : ℝ} (ht : 0 < t)
+    (hs : 0 < s) :
+    ‖(t • (M + t • 1)⁻¹) ^ 2 - (s • (M + s • 1)⁻¹) ^ 2‖ ≤ 4 * |t - s| / s := by
+  obtain ⟨et, -, nt⟩ := hM.smul_inv_add_smul_one_facts ht
+  obtain ⟨es, -, ns⟩ := hM.smul_inv_add_smul_one_facts hs
+  set R := t • (M + t • 1)⁻¹ with hR
+  set R' := s • (M + s • 1)⁻¹ with hR'
+  have hinv : (M + s • 1)⁻¹ - (M + t • 1)⁻¹ =
+      (t - s) • ((M + t • 1)⁻¹ * (M + s • 1)⁻¹) := by
+    have h := Matrix.inv_sub_inv (A := M + t • 1) (B := M + s • 1)
+      (iff_of_true (hM.isUnit_add_smul_one ht) (hM.isUnit_add_smul_one hs))
+    rw [← neg_sub, h, add_sub_add_left_eq_sub, ← sub_smul]
+    rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+    rw [← neg_smul, neg_sub]
+  have hdiff : R - R' = ((t - s) / s) • ((1 - R) * R') := by
+    have h1R : 1 - R = M * (M + t • 1)⁻¹ := by rw [et, sub_sub_cancel]
+    rw [h1R, hR', Matrix.mul_smul, smul_smul]
+    rw [div_mul_cancel₀ _ hs.ne', ← hR', et, es]
+    rw [sub_sub_sub_cancel_left, Matrix.mul_assoc, ← Matrix.mul_smul, ← hinv]
+    rw [Matrix.mul_sub]
+  have h1 : ‖1 - R‖ ≤ 2 := (norm_sub_le _ _).trans (by
+    rcases isEmpty_or_nonempty d with h | h
+    · simp [Subsingleton.elim (1 : Matrix d d ℝ) 0, Subsingleton.elim R 0]
+    · rw [norm_one]; linarith)
+  have h2 : ‖R - R'‖ ≤ 2 * |t - s| / s := by
+    rw [hdiff, norm_smul, Real.norm_eq_abs]
+    rw [abs_div, abs_of_pos hs]
+    refine (mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans
+      (mul_le_mul h1 ns (norm_nonneg _) zero_le_two)) (by positivity)).trans_eq ?_
+    ring
+  have e : R ^ 2 - R' ^ 2 = R * (R - R') + (R - R') * R' := by
+    rw [sq, sq, Matrix.mul_sub]
+    rw [Matrix.sub_mul, sub_add_sub_cancel]
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  have b1 := (norm_mul_le R (R - R')).trans (mul_le_of_le_one_left (norm_nonneg _) nt)
+  have b2 := (norm_mul_le (R - R') R').trans (mul_le_of_le_one_right (norm_nonneg _) ns)
+  refine (add_le_add (b1.trans h2) (b2.trans h2)).trans_eq ?_
+  ring
+
 /-- **The second trace between two difference quotients of the first.** For `M ≥ 0` and
 `F ν = tr (M (M + ν)⁻¹)`, the trace of `(M (M + t)⁻¹) ^ 2` equals `F t + t F' t`; it lies between
 the expressions obtained from difference quotients of `F` on either side of `t`. -/
