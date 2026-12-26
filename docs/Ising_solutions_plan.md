@@ -71,6 +71,13 @@ with the free box, and the angular integral.
 4. Limits and the angular integral (`Onsager/Analysis`, `Main`). Use Stage 0 for the box limit.
 5. Statement: `lim (1/|Λ|) log ∑_s exp (-H) = log 2 + (1/8π²) ∬ log A`.
 
+**Stage 1 is done (2026-12-26), for couplings of either sign.**
+`Ising.tendsto_log_partitionFunction_square_div`
+(`ForMathlib/Probability/LatticeFieldTheory/IsingOnsager.lean`) gives the pressure of free boxes with
+Rademacher spins, `(1/8π²)∫∫ log(cosh 2K₀ cosh 2K₁ − sinh 2K₁ cos θ − sinh 2K₀ cos φ)`.
+The boundary comparison is needed only for even row lengths, because the existence of the pressure
+identifies the limit from a subsequence of box shapes.
+
 ## Stage 2: the cubic-lattice field series
 
 Source: `PaperII/Results/Pressure/FieldSeriesAndRemainder.lean`, `pressure_in_magnetic_field`
@@ -79,6 +86,18 @@ really uses (as was done for Stage 1, where the file closure of 298,000 lines sh
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
 ## To do: duplicates and generalisations
+
+- Power method (`Matrix.PosSemidef.tendsto_log_dotProduct_pow_mulVec_div`): now for every vector not
+  orthogonal to a top eigenvector. Kept for real matrices: a self-adjoint positive operator on a
+  Hilbert space would give the same statement (no second caller, and the Loewner bound would need a
+  norm argument in place of the matrix functional calculus).
+- `Real.integral_log_sub_mul_cos`: translation invariance should give
+  `log (a - b cos θ - c sin θ)` with `b² + c² ≤ a²` (no caller).
+- `tendsto_sum_smul_tagged_intervalIntegral`: multidimensional boxes, or Riemann integrable
+  integrands, through Mathlib's `BoxIntegral` (no caller). `RiemannSumMonotone` is not a special case:
+  it allows discontinuous integrands of bounded variation at left endpoints.
+- `commute_mul_mul_of_anticommute`: Mathlib has it only for Clifford generators
+  (`CliffordAlgebra.mul_ι_mul_ι_mul_comm_of_isOrtho`); the ring statement is the general one.
 
 - Two Walsh developments: LML `ProbabilityTheory.walsh` on `ι → ℤˣ` (used here) and Tau Ceti
   `walsh` on `ι → ZMod 2` (`Analysis/Fourier/BooleanCube`). Relate them by the sign map, and see which
@@ -143,3 +162,9 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `abs_log_partitionFunction_sub_le`. Stage 1 may need the cylinder case.
 - [ ] Identify the Curie–Weiss and lattice limits' common interface
   (`TauCeti.CurieWeiss.tendsto_log_partitionFunction_div`).
+- [ ] `boxEquiv` and the bond sums in `IsingOnsager.lean` are for two dimensions; a comparison of
+  periodic and free boundary conditions in every dimension would replace `abs_cylinder_sub_box_le`.
+- [ ] `tendsto_sum_smul_tagged_intervalIntegral` (continuous integrand, any tags) and
+  `tendsto_sum_smul_intervalIntegral` (`RiemannSumMonotone.lean`: left endpoints, variation
+  dominated by a monotone function) have different hypotheses; neither implies the other.
+  Riemann integrability through `BoxIntegral` would cover both.

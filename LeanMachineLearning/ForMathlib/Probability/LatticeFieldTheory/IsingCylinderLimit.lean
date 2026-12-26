@@ -44,11 +44,10 @@ namespace Ising
 symmetric matrix. -/
 private lemma mul_pow_mul_eq_pow {M : Type*} [Monoid M] (D d : M) (m : ℕ) :
     D * (d * (D * D * d) ^ m) * D = (D * d * D) ^ (m + 1) := by
-  induction m with
-  | zero => simp only [pow_zero, mul_one, zero_add, pow_one, mul_assoc]
-  | succ m ih =>
-    rw [pow_succ (D * d * D), ← ih, pow_succ]
-    simp only [mul_assoc]
+  calc D * (d * (D * D * d) ^ m) * D = D * d * ((D * (D * d)) ^ m * D) := by
+        simp only [mul_assoc]
+    _ = D * d * (D * (D * d * D) ^ m) := by rw [mul_pow_mul]
+    _ = (D * d * D) ^ (m + 1) := by simp only [pow_succ', mul_assoc]
 
 /-- The `2 × 2` matrix of one momentum, after absorbing a square root of the interlayer weight,
 meets the hypotheses of the power method. -/

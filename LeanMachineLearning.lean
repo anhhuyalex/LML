@@ -256,6 +256,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianP
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralLogSubCos
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralSqrtSubSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
@@ -596,6 +597,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Repl
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumTagged
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TangentKernelMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
@@ -1391,6 +1393,8 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw

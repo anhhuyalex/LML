@@ -417,21 +417,24 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Growth of a diagonal entry of matrix powers]
   \label{lem:ising_pow_diag_growth}
-  \lean{Matrix.PosSemidef.pow_apply_le, Matrix.PosSemidef.le_pow_apply,
+  \lean{Matrix.PosSemidef.posSemidef_pow_smul_one_sub_pow,
+    Matrix.PosSemidef.dotProduct_pow_mulVec_le, Matrix.PosSemidef.le_dotProduct_pow_mulVec,
+    Matrix.PosSemidef.tendsto_log_dotProduct_pow_mulVec_div,
     Matrix.PosSemidef.tendsto_log_pow_apply_div, Matrix.posSemidef_fin_two,
     Matrix.pow_fin_two_apply_pos, Matrix.tendsto_log_pow_fin_two_apply_div}
   \leanok
-  [Power method, without a spectral gap] Let $0 \preceq A \preceq r$ with $r > 0$, and let
-  $A v = r v$ with $v_j \ne 0$. Then $\frac1m \log (A^m)_{jj} \to \log r$. For
+  [Power method, without a spectral gap] Let $0 \preceq A \preceq r$ with $r > 0$, let $A v = r v$
+  and $v^{\top} x \ne 0$. Then $\frac1m \log (x^{\top} A^m x) \to \log r$; in particular
+  $\frac1m \log (A^m)_{jj} \to \log r$ if $v_j \ne 0$. For
   $A = \begin{pmatrix} a & b \\ b & c \end{pmatrix}$ with $a > 0$, $c \ge 0$, $b^2 \le ac$, and
   $c < a$ if $b = 0$, the limit at $j = 0$ is
   $\log \frac12 \big(a + c + \sqrt{(a-c)^2 + 4 b^2}\big)$.
 \end{lemma}
 \begin{proof}
   \leanok
-  Write $e_j = \alpha v + w$ with $w \perp v$. The cross terms in $e_j^{\top} A^m e_j$ vanish, so
-  $\frac{v_j^2}{\lVert v \rVert^2} r^m \le (A^m)_{jj}$, and $A \preceq r$ gives
-  $(A^m)_{jj} \le r^m$.
+  Write $x = \alpha v + w$ with $w \perp v$. The cross terms in $x^{\top} A^m x$ vanish, so
+  $\frac{(v^{\top} x)^2}{\lVert v \rVert^2} r^m \le x^{\top} A^m x$, and $A \preceq r$ gives
+  $x^{\top} A^m x \le r^m \lVert x \rVert^2$.
 \end{proof}
 
 \begin{theorem}[Free energy of the infinitely long cylinder]
@@ -458,3 +461,83 @@ $\sigma \in \{-1, 1\}^\iota$.
   Lemma~\ref{lem:ising_pow_diag_growth} to each momentum.
 \end{proof}
 
+\begin{lemma}[The angular integral]
+  \label{lem:ising_integral_log_sub_cos}
+  \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}
+  \leanok
+  For $|b| \le a$,
+  \[
+    \int_0^{2\pi} \log (a - b \cos\theta) \, d\theta = 2\pi \log \frac{a + \sqrt{a^2 - b^2}}{2}.
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $a - b \cos\theta$ as a multiple of $|1 - r e^{i\theta}|^2$ with $|r| \le 1$ and use
+  $\int_0^{2\pi} \log |1 - r e^{i\theta}| \, d\theta = 0$.
+\end{proof}
+
+\begin{lemma}[Riemann sums with arbitrary tags]
+  \label{lem:ising_tagged_riemann_sums}
+  \lean{norm_smul_sub_intervalIntegral_le, tendsto_sum_smul_tagged_intervalIntegral,
+    tendsto_sum_smul_midpoint_intervalIntegral}
+  \leanok
+  Let $h$ be continuous on $[0, T]$ with values in a Banach space and let $\xi_{N,p}$ lie in the
+  $p$-th of the $N$ equal parts of $[0,T]$. Then
+  $\sum_{p < N} \frac{T}{N} h(\xi_{N,p}) \to \int_0^T h$; in particular for the midpoints.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Uniform continuity bounds the error on each part.
+\end{proof}
+
+\begin{lemma}[Momentum sums converge to Onsager's integral]
+  \label{lem:ising_momentum_limit}
+  \lean{Ising.abs_sinh_le_cosh_mul_cosh_sub, Ising.tendsto_momentum_sum_onsager}
+  \leanok
+  \uses{lem:ising_integral_log_sub_cos, lem:ising_tagged_riemann_sums}
+  With the notation of Theorem~\ref{thm:ising_cylinder_long} and $n = 2q$,
+  \[
+    \log (2 \cosh K_2) + \frac1n \sum_{p=0}^{q-1} \log \lambda(\theta_p) \to \log 2 + \frac{1}{8\pi^2}
+    \int_0^{2\pi} \!\! \int_0^{2\pi} \log \big( \cosh 2K_1 \cosh 2K_2 - \sinh 2K_1 \cos\theta
+    - \sinh 2K_2 \cos\varphi \big) \, d\varphi \, d\theta.
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Lemma~\ref{lem:ising_integral_log_sub_cos} writes $\log\lambda(\theta)$ as an integral over
+  $\varphi$, and the $\theta_p$ are the midpoints of the $q$ equal parts of $[0,\pi]$.
+\end{proof}
+
+\begin{lemma}[Energy of the nearest-neighbour model]
+  \label{lem:ising_bond_energy}
+  \lean{TauCeti.LatticeFieldTheory.hamiltonian_nearestNeighbourCoupling}
+  \leanok
+  On a finite set $\Lambda \subset \mathbb{Z}^\iota$ of sites, with couplings $K_i$,
+  $-H(\varphi) = \sum_i K_i \sum_{x, x + e_i \in \Lambda} \varphi_x \varphi_{x+e_i}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Each unordered pair of nearest neighbours appears twice in the sum over ordered pairs.
+\end{proof}
+
+\begin{theorem}[Onsager's formula for free boxes]
+  \label{thm:ising_onsager}
+  \lean{Ising.tendsto_log_partitionFunction_square_div}
+  \leanok
+  \uses{thm:ising_cylinder_long, lem:ising_momentum_limit, lem:ising_bond_energy}
+  [Onsager 1944] Let $K_0, K_1 \in \mathbb{R}$, let the spins have the Rademacher law, and let
+  $Z_\Lambda$ be the partition function of the nearest-neighbour model on the box
+  $\Lambda = [0, n_0) \times [0, n_1)$ with free boundary conditions. As $n_0, n_1 \to \infty$,
+  \[
+    \frac{\log Z_\Lambda}{n_0 n_1} \to \frac{1}{8\pi^2} \int_0^{2\pi} \!\! \int_0^{2\pi}
+    \log \big( \cosh 2K_0 \cosh 2K_1 - \sinh 2K_1 \cos\theta - \sinh 2K_0 \cos\varphi \big)
+    \, d\varphi \, d\theta.
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  The limit exists by the subadditivity argument for translation-invariant couplings. For even
+  $n_1$, joining the two ends of each row changes $\log Z_\Lambda$ by at most $n_0 |K_1|$, so as
+  $n_0 \to \infty$ the cylinder of Theorem~\ref{thm:ising_cylinder_long} gives the pressure up to
+  $|K_1| / n_1$. Then apply Lemma~\ref{lem:ising_momentum_limit}.
+\end{proof}
