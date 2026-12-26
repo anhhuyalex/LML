@@ -3862,7 +3862,8 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
         MeasureTheory.integral_pi_count_tilted_units,
         SpinGlasses.integral_replicas_perturbedPerceptron_snoc,
         SpinGlasses.abs_integral_last_spin_mul_sub_le,
-        SpinGlasses.tendsto_integral_cosh_tilt_fresh_spin_sub}
+        SpinGlasses.tendsto_integral_last_spin_mul_sub,
+        SpinGlasses.tendsto_integral_cavity_spin_mul_sub}
   \leanok
   \uses{thm:pp:spin-exchangeability, thm:pp:spin-increment}
 \litsource{OpenAI 2026, (7.17) and (7.18)}
@@ -3873,7 +3874,7 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
 \end{theorem}
 \begin{proof}
   \leanok
-In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
+The statement in the limit holds for any random configurations of $N+1$ spins whose joint law is invariant under permutations of the sites. In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
 \end{proof}
 
 \begin{lemma}[Observables that are constant in the limit]\label{lem:pp:constant-observable}
@@ -3900,7 +3901,7 @@ Let $G_i$ be random probability measures, and let $\Phi_i$ be an array computed 
         SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field,
         SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment}
   \leanok
-  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin, lem:pp:constant-observable}
+  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:added-spin, thm:pp:spin-increment, thm:pp:last-spin, lem:pp:constant-observable}
 \litsource{OpenAI 2026, (7.15) and Proposition~7.2}
 \textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
 \[
@@ -3909,7 +3910,7 @@ Let $G_i$ be random probability measures, and let $\Phi_i$ be an array computed 
 \end{theorem}
 \begin{proof}
   \leanok
-The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$ by Lemma~\ref{lem:pp:constant-observable}(1), and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds without external field ($e=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$ by Lemma~\ref{lem:pp:constant-observable}(1), and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, the condition on the new spin in Theorem~\ref{thm:pp:added-spin}(2) holds without external field ($e=b=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
 \end{proof}
 
 \begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
@@ -4969,6 +4970,8 @@ Both energies are linear in $t$. The slope $x\mapsto(\varepsilon-x)/\sqrt{1-x^2}
 
 \begin{theorem}[The free energy when a spin is added]\label{thm:pp:added-spin}
   \lean{SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_added_spin,
+        SpinGlasses.integral_log_sum_exp_added_spin_sub,
+        SpinGlasses.integral_added_spin_eq_zero,
         MeasureTheory.log_sum_exp_add_ising_spin,
         MeasureTheory.integral_ising_spin_count_tilted_add,
         MeasureTheory.integral_pi_count_tilted_add_ising_spin_mul,
@@ -4991,7 +4994,7 @@ for every bounded continuous $D$. Then
 \[
  \mathbb E\log\sum_{\sigma,\varepsilon}e^{W_n}-\mathbb E\log\sum_\sigma e^{H_n}\longrightarrow\log2+L
 \]
-for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:pp:fresh-spin}. A model with a teacher has $b=-m$.
+for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:pp:fresh-spin}. A model with a teacher has $b=-m$. If $e=b=0$, then the mean of $\varepsilon$ is $0$ by symmetry.
 \end{theorem}
 \begin{proof}
   \leanok
