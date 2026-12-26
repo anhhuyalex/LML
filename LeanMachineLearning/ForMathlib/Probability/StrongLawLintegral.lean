@@ -45,7 +45,8 @@ private lemma strong_law_ae_lintegral_of_ne_top (Q : Measure α) [IsProbabilityM
   rw [ENNReal.ofReal_toReal hfin] at h
   refine h.congr' ((eventually_gt_atTop 0).mono fun n hn => ?_)
   rw [smul_eq_mul, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 hn)]
+  rw [ENNReal.ofReal_natCast,
     ENNReal.ofReal_sum_of_nonneg fun _ _ => ENNReal.toReal_nonneg]
   simp only [ENNReal.ofReal_toReal (hxfin _).ne]
 

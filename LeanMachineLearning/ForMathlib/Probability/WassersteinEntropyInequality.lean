@@ -52,8 +52,8 @@ theorem hasFiniteMoment_of_forall_wassersteinEDist_ne_top {X : Type*} [PseudoMet
   have hν := cond_isProbabilityMeasure hn
   have hle : μ[|Metric.closedBall x₀ n] ≤ (μ (Metric.closedBall x₀ n))⁻¹.toNNReal • μ := by
     refine Measure.le_iff'.2 fun s => ?_
-    rw [ProbabilityTheory.cond, smul_apply, smul_apply, ENNReal.smul_def,
-      ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 hn)]
+    rw [ProbabilityTheory.cond, smul_apply, smul_apply]
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 hn)]
     exact mul_le_mul_right (Measure.restrict_le_self s) _
   have hmom : HasFiniteMoment p (μ[|Metric.closedBall x₀ n]) :=
     hasFiniteMoment_of_ae_mem_of_isBounded x₀ Metric.isBounded_closedBall

@@ -185,7 +185,8 @@ theorem neg_iInf_klDiv_le_liminf_log_pi_empiricalMeasure {O : Set (ProbabilityMe
       have hz' : z < -D := EReal.coe_lt_coe_iff.1 hz
       simpa using hbound (-D - z) (sub_pos.2 hz')
     rw [← ENNReal.ofReal_toReal htop, EReal.coe_ennreal_ofReal,
-      max_eq_left ENNReal.toReal_nonneg, ← hD, EReal.neg_le, ← EReal.coe_neg]
+      max_eq_left ENNReal.toReal_nonneg]
+    rw [← hD, EReal.neg_le, ← EReal.coe_neg]
     exact hDL
   have h : (-L).toENNReal ≤ ⨅ ν ∈ O, klDiv (ν : Measure X) μ :=
     le_iInf₂ fun ν hν => by simpa using EReal.toENNReal_le_toENNReal (key ν hν)

@@ -140,13 +140,13 @@ theorem wassersteinEDist_empiricalMeasureOfFintype_le {κ : Type*} [Fintype κ] 
     have hc : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
     simp only [π, empiricalMeasureOfFintype_toMeasure, lintegral_finsetSum_measure,
       lintegral_smul_measure, lintegral_dirac' _ hm, smul_eq_mul, ← mul_sum]
-    rw [div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.2 hc.le), ENNReal.ofReal_inv_of_pos hc,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _]
+    rw [div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.2 hc.le), ENNReal.ofReal_inv_of_pos hc]
+    rw [ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _]
     refine congrArg _ (sum_congr rfl fun i _ => ?_)
     rw [eNorm_eq_self, edist_dist, ENNReal.rpow_two, ENNReal.ofReal_pow dist_nonneg]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      measurable_edist.aestronglyMeasurable, ENNReal.toReal_ofNat, hsum,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow]
+      measurable_edist.aestronglyMeasurable, ENNReal.toReal_ofNat, hsum]
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow]
 
 /-- On a Polish space the measures at Wasserstein distance greater than `t` from a given one form a
 weakly open set. -/
@@ -168,8 +168,8 @@ private lemma wassersteinEDist_empiricalMeasureOfFintype_ne_top {μ : Measure X}
     wassersteinEDist 2 (empiricalMeasureOfFintype x : Measure X) μ ≠ ∞ := by
   obtain ⟨x₀, hx₀⟩ := TauCeti.hasFiniteMoment_def.1 hμ
   have hdirac : (empiricalMeasureOfFintype (fun _ : κ => x₀) : Measure X) = Measure.dirac x₀ := by
-    rw [TauCeti.Probability.empiricalMeasureOfFintype_toMeasure, sum_const, card_univ,
-      ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul,
+    rw [TauCeti.Probability.empiricalMeasureOfFintype_toMeasure, sum_const, card_univ]
+    rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul,
       ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
         (ENNReal.natCast_ne_top _), one_smul]
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨?_, ?_⟩)
@@ -405,7 +405,7 @@ theorem sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le (μ ν : Measu
   have haW : ENNReal.ofReal a < wassersteinEDist 2 ν μ := by
     refine (ENNReal.pow_lt_pow_left_iff two_ne_zero).1 ?_
     rwa [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity),
-      ENNReal.ofReal_mul (by positivity), hDdef, ENNReal.ofReal_toReal hD]
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hD]
   obtain ⟨b, hab, hbW⟩ := exists_between haW
   have hbtop : b ≠ ∞ := ne_top_of_lt hbW
   have hat : a < b.toReal := (ENNReal.ofReal_lt_iff_lt_toReal (Real.sqrt_nonneg _) hbtop).1 hab
@@ -466,8 +466,8 @@ theorem tfae_quadratic_transport_dimension_free_concentration (μ : Measure X)
   tfae_have 3 → 1 := fun ⟨C, h⟩ ν _ => by
     refine (sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le μ ν (σ := (σ : ℝ))
       (NNReal.coe_pos.2 hσ) h).trans_eq ?_
-    rw [ENNReal.ofReal_mul zero_le_two, ← NNReal.coe_pow, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_ofNat, ENNReal.coe_pow]
+    rw [ENNReal.ofReal_mul zero_le_two, ← NNReal.coe_pow, ENNReal.ofReal_coe_nnreal]
+    rw [ENNReal.ofReal_ofNat, ENNReal.coe_pow]
   tfae_finish
 
 end ProbabilityTheory

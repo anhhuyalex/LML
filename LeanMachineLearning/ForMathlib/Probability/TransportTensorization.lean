@@ -85,8 +85,8 @@ private lemma exists_kernel_comp_lintegral_le (hφ : ConvexOn ℝ≥0 univ φ)
   refine ⟨ξ, hξ, hsel.mono fun _ hx => hx.1, ?_⟩
   refine (hφ.map_lintegral_le hlsc hw.lintegral_kernel.aemeasurable).trans ?_
   refine (lintegral_mono_ae (hsel.mono fun _ hx => hx.2)).trans_eq ?_
-  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-    lintegral_const_mul c hk]
+  rw [lintegral_add_right _ measurable_const, lintegral_const_mul c hk]
+  rw [lintegral_const, measure_univ, mul_one]
 
 /-- Extend a coupling of the first marginals, keeping it unchanged on the old coordinates. -/
 private lemma exists_isCoupling_prod_comp_lintegral_le (hφ : ConvexOn ℝ≥0 univ φ)
