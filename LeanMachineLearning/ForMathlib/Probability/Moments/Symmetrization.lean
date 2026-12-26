@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
@@ -54,11 +55,17 @@ private lemma _root_.ConvexOn.map_add_le_map_two_mul_div_add {Φ : ℝ → ℝ}
   rw [show a + b = 1 / 2 * (2 * a) + 1 / 2 * (2 * b) by ring]
   exact h.trans_eq (by ring)
 
-/-- A sum of `card ι` numbers of absolute value at most `B` has absolute value at most
-`card ι * B`. -/
-private lemma abs_sum_le_card_mul {w : ι → ℝ} {B : ℝ} (hw : ∀ i, |w i| ≤ B) :
-    |∑ i, w i| ≤ Fintype.card ι * B :=
-  (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => hw i).trans_eq (by simp))
+/-- The sum of the differences between two samples of a class bounded by `C`. -/
+private lemma abs_sum_sub_le (hf : ∀ t i z, |f t i z| ≤ C) (t : T) (z w : ι → Z) :
+    |∑ i, (f t i (z i) - f t i (w i))| ≤ Fintype.card ι * (C + C) :=
+  Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
+    (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+
+/-- A sum with signs of a class bounded by `C`. -/
+private lemma abs_sum_labelSign_mul_le (hf : ∀ t i z, |f t i z| ≤ C) (σ : ι → Bool) (t : T)
+    (z : ι → Z) : |∑ i, labelSign (σ i) * f t i (z i)| ≤ Fintype.card ι * C :=
+  Finset.abs_sum_le_card_mul_of_abs_le _ fun i => by
+    rw [abs_mul, abs_labelSign, one_mul]; exact hf t i (z i)
 
 /-- Changing the signs of all the `σ i` permutes the choices of signs. -/
 private lemma sum_comp_not [DecidableEq ι] (F : (ι → Bool) → ℝ) :
@@ -73,12 +80,10 @@ private lemma iSup_swapCoords_sub_le [Nonempty T] (hf : ∀ t i z, |f t i z| ≤
     (⨆ t, ∑ i, (f t i ((swapCoords σ p).1 i) - f t i ((swapCoords σ p).2 i))) ≤
       (⨆ t, ∑ i, labelSign (σ i) * f t i (p.1 i)) +
         ⨆ t, ∑ i, labelSign (!σ i) * f t i (p.2 i) := by
-  have hterm (τ : ι → Bool) (t : T) (z : ι → Z) :
-      |∑ i, labelSign (τ i) * f t i (z i)| ≤ Fintype.card ι * C :=
-    abs_sum_le_card_mul fun i => by rw [abs_mul, abs_labelSign, one_mul]; exact hf t i (z i)
   refine ciSup_le fun t => ?_
-  have h1 := le_ciSup (bddAbove_range_of_abs_le fun t => hterm σ t p.1) t
-  have h2 := le_ciSup (bddAbove_range_of_abs_le fun t => hterm (fun i => !σ i) t p.2) t
+  have h1 := le_ciSup (bddAbove_range_of_abs_le fun t => abs_sum_labelSign_mul_le hf σ t p.1) t
+  have h2 := le_ciSup (bddAbove_range_of_abs_le
+    fun t => abs_sum_labelSign_mul_le hf (fun i => !σ i) t p.2) t
   refine le_of_eq_of_le ?_ (add_le_add h1 h2)
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -115,11 +120,10 @@ private lemma integral_comp_iSup_ghost_le (hfm : ∀ t i, Measurable (f t i))
   have hSint (τ : ι → Bool) : Integrable (fun z => Φ (2 * S τ z) / 2) (Measure.pi μ) :=
     (integrable_comp_iSup_of_abs_le (Φ := fun x => Φ (2 * x)) (by fun_prop)
       (u := fun t (z : ι → Z) => ∑ i, labelSign (τ i) * f t i (z i))
-      (fun t => by have := hfm t; fun_prop) fun t z => abs_sum_le_card_mul fun i => by
-        rw [abs_mul, abs_labelSign, one_mul]; exact hf t i (z i)).div_const 2
+      (fun t => by have := hfm t; fun_prop) (abs_sum_labelSign_mul_le hf τ)).div_const 2
   have hDint : Integrable D ((Measure.pi μ).prod (Measure.pi μ)) :=
     integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) fun t p =>
-      abs_sum_le_card_mul fun i => (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+      abs_sum_sub_le hf t p.1 p.2
   have hswap := measurePreserving_swapCoordsEquiv μ σ
   have h1 := (hSint σ).comp_fst (Measure.pi μ)
   have h2 := (hSint fun i => !σ i).comp_snd (Measure.pi μ)
@@ -143,9 +147,7 @@ private lemma iSup_sum_sub_integral_le_integral_ghost (hfm : ∀ t i, Measurable
     (hf : ∀ t i z, |f t i z| ≤ C) (z : ι → Z) :
     (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ≤
       ∫ w, (⨆ t, ∑ i, (f t i (z i) - f t i (w i))) ∂Measure.pi μ := by
-  have hbd (t : T) (w : ι → Z) :
-      |∑ i, (f t i (z i) - f t i (w i))| ≤ Fintype.card ι * (C + C) :=
-    abs_sum_le_card_mul fun i => (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+  have hbd (t : T) (w : ι → Z) := abs_sum_sub_le hf t z w
   refine ciSup_le fun t => ?_
   have hint (i : ι) : Integrable (fun w : ι → Z => f t i (w i)) (Measure.pi μ) :=
     Integrable.of_bound ((hfm t i).comp (measurable_pi_apply i)).aestronglyMeasurable C
@@ -180,22 +182,20 @@ theorem integral_comp_iSup_sum_sub_integral_le [DecidableEq ι]
   have hDint : Integrable (fun p : (ι → Z) × (ι → Z) =>
       Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))) ((Measure.pi μ).prod (Measure.pi μ)) :=
     integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) fun t p =>
-      abs_sum_le_card_mul fun i => (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+      abs_sum_sub_le hf t p.1 p.2
   have h1 : ∫ z, Φ (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ∂Measure.pi μ ≤
       ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
         ∂(Measure.pi μ).prod (Measure.pi μ) := by
     have hgap (t : T) (z : ι → Z) :
         |∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)| ≤ Fintype.card ι * (C + C) := by
-      refine abs_sum_le_card_mul fun i =>
+      refine Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
         (abs_sub _ _).trans (add_le_add (hf t i _) ?_)
       simpa using norm_integral_le_of_norm_le_const (μ := μ i)
         (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (hf t i x))
     rw [integral_prod _ hDint]
     refine integral_mono (integrable_comp_iSup_of_abs_le hΦ
       (fun t => by have := hfm t; fun_prop) hgap) hDint.integral_prod_left fun z => ?_
-    have hbd (t : T) (w : ι → Z) :
-        |∑ i, (f t i (z i) - f t i (w i))| ≤ Fintype.card ι * (C + C) :=
-      abs_sum_le_card_mul fun i => (abs_sub _ _).trans (add_le_add (hf t i _) (hf t i _))
+    have hbd (t : T) (w : ι → Z) := abs_sum_sub_le hf t z w
     refine (hΦm (iSup_sum_sub_integral_le_integral_ghost μ hfm hf z)).trans
       (hΦc.map_integral_le hΦ.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
         ?_ (integrable_comp_iSup_of_abs_le hΦ (fun t => by have := hfm t; fun_prop) hbd))

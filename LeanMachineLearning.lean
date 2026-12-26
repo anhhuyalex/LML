@@ -228,6 +228,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradi
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
@@ -491,6 +492,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HomogeneousFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IntegralSplitExceptional

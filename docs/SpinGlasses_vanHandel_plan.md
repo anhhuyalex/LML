@@ -12,6 +12,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Birnbaum's formula for reliability functions | `TauCeti.Reliability.hasDerivWithinAt_reliability` | `ForMathlib/Probability/Reliability.lean` |
 | Poincaré inequality on the biased cube (Cor. 2.4) | `multilinearExtension_sq_sub_sq_le` | `ForMathlib/Probability/Moments/BiasedCubePoincare.lean` |
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
+| Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
+| Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
 | Corollary 8.6 (Bollobás–Thomason), constant `((1-ε)/ε)² - 1` | `IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq` | same |
@@ -45,6 +47,13 @@ LML: the mean form with the empirical Rademacher complexity
 * `abs_iSup_le`, `abs_iSup_sub_iSup_le` and `bddAbove_range_of_abs_le` are in
   `ForMathlib/Order/ConditionallyCompleteLattice/RealSupBounds.lean`, replacing private copies.
 
+* Three proofs that the supremum of a countable dominated family is integrable are now one lemma,
+  `MeasureTheory.integrable_iSup_of_abs_le`, with an integrable envelope
+  (`ForMathlib/MeasureTheory/Integral/IntegrableISup.lean`).
+* Private copies of sum bounds in the symmetrization files now use
+  `ForMathlib/Data/Finset/SumBound.lean`, and the sign invariance of symmetric product laws uses
+  `MeasureTheory.measurePreserving_units_zsmul_pi`.
+
 ## Kept, with reasons
 
 * Symmetrization: the class is countable and uniformly bounded (measurability and integrability
@@ -68,9 +77,16 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## To do
 
-1. Chapter 2, semigroups: Theorem 2.18, 1 ⇔ 2 (Poincaré inequality and decay), through the
-   generator of Tau Ceti's `StronglyContinuousSemigroup`, and Corollary 2.30 (integral
-   representation of the variance).
+1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
+   two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
+   every `x`, not only in the domain.
 2. Section 8.2–8.3: biased hypercontractivity, then Friedgut–Kalai (Cor. 8.25).
 3. Chapter 6.3–6.4: generic chaining, majorizing measures, partitioning schemes (missing).
 4. Section 7.3–7.4: combinatorial dimension and iteration (missing).
+
+## Duplicates and generalizations still open
+
+* Symmetrization with an integrable envelope instead of a uniform bound
+  (`integrable_iSup_of_abs_le` already allows it).
+* `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
+  seminormed group would cover both.

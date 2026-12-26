@@ -416,6 +416,86 @@ The notes assume reversibility, ergodicity and a time parameter in $[0,\infty)$,
 through the convexity of $t\mapsto\log\|S_tx\|$. No continuity, generator or ergodicity is used here.
 \end{remark}
 
+\section{Poincar\'e inequalities and decay (van Handel, Theorem~2.18 and Corollary~2.30)}
+
+Let $X$ be a real Banach space and $(S_t)_{t\ge0}$ a strongly continuous semigroup of bounded operators on
+$X$: $S_0=1$, $S_{s+t}=S_sS_t$, and $t\mapsto S_tx$ is continuous for every $x$. Its generator is
+$Ax=\lim_{t\downarrow0}(S_tx-x)/t$, defined on the set $D(A)$ of the $x$ for which the limit exists. An
+operator $A$ is \emph{dissipative} if $\lambda\|x\|\le\|\lambda x-Ax\|$ for all $\lambda>0$ and $x\in D(A)$.
+In this section no reversibility is assumed.
+
+\begin{lemma}[Contractions and dissipative generators]\label{lem:vanhandel:contraction-iff-dissipative}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_one_iff_isDissipative}
+  \leanok
+$\|S_t\|\le1$ for all $t\ge0$ if and only if $A$ is dissipative.
+\end{lemma}
+\begin{proof}
+  \leanok
+The generator of a contraction semigroup is dissipative. Conversely, $\lambda-A$ is surjective when $\lambda$ is
+larger than the growth bound of $S$, so a dissipative $A$ is m-dissipative, and it is densely defined. By the
+Lumer--Phillips theorem it generates a contraction semigroup. A strongly continuous semigroup is determined by
+its generator, so this contraction semigroup is $S$.
+\end{proof}
+
+\begin{theorem}[Decay with constant one]\label{thm:vanhandel:decay-dissipative}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_exp_iff_isDissipative}
+  \leanok
+Let $\alpha\in\mathbb R$. Then $\|S_t\|\le e^{-\alpha t}$ for all $t\ge0$ if and only if $A+\alpha$ is
+dissipative.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:contraction-iff-dissipative}
+Apply Lemma~\ref{lem:vanhandel:contraction-iff-dissipative} to the semigroup $e^{\alpha t}S_t$, whose generator
+is $A+\alpha$.
+\end{proof}
+
+\begin{theorem}[Poincar\'e inequality and exponential decay]\label{thm:vanhandel:poincare-decay}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_exp_iff_inner_generator_le}
+  \leanok
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$}
+Let $X$ be a real Hilbert space and $\alpha\in\mathbb R$. Then $\|S_t\|\le e^{-\alpha t}$ for all $t\ge0$ if
+and only if $\langle Ax,x\rangle\le-\alpha\|x\|^2$ for all $x\in D(A)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:decay-dissipative}
+On a Hilbert space an operator $B$ is dissipative if and only if $\langle Bx,x\rangle\le0$ on its domain. Apply
+this to $B=A+\alpha$ in Theorem~\ref{thm:vanhandel:decay-dissipative}.
+\end{proof}
+
+\begin{remark}
+The notes take a reversible ergodic Markov semigroup with stationary measure $\mu$. Their statement is the case
+where $X$ is the space of functions in $L^2(\mu)$ with mean zero and $\alpha=1/c$: then $\|x\|^2$ is the
+variance and $-\langle Ax,x\rangle$ is the Dirichlet form $\mathcal E(x,x)$. The construction of this
+restricted semigroup from a Markov semigroup is not formalized here.
+\end{remark}
+
+\begin{theorem}[Integral representation of the variance]\label{thm:vanhandel:energy-identity}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_neg_two_mul_inner_generator}
+  \leanok
+\litsource{van Handel, Corollary~2.30}
+Let $X$ be a real Hilbert space, $A$ dissipative, $x\in D(A)$ and suppose $\|S_tx\|^2\to L$ as
+$t\to\infty$. Then $t\mapsto-2\langle S_tAx,S_tx\rangle$ is integrable on $(0,\infty)$ and
+\[
+\int_0^\infty-2\langle S_tAx,S_tx\rangle\,dt=\|x\|^2-L.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $t\mapsto\|S_tx\|^2$ is $2\langle AS_tx,S_tx\rangle=2\langle S_tAx,S_tx\rangle$, which is
+not positive because $A$ is dissipative. Apply the fundamental theorem of calculus on $(0,\infty)$; the sign of
+the derivative gives integrability.
+\end{proof}
+
+\begin{remark}
+For an ergodic Markov semigroup and $x=f-\mu f$ one has $L=0$, and the identity reads
+$\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt$. The notes state it for every $f$; here $x$ is in
+the domain of the generator. The extension to all $x$, where the integrand is defined only for $t>0$, is not
+formalized.
+\end{remark}
+
 \section{Statements of the notes formalized elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.

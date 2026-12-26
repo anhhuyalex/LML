@@ -81,8 +81,8 @@ private lemma lintegral_posPart_iSup_sum_sub_integral_le [Countable T] [Nonempty
       (Measure.pi μ) := by
     refine integrable_posPart_sq_sub (B := Fintype.card ι * (C + C))
       (.iSup fun t => by have := hfm t; fun_prop) hs fun z => abs_iSup_le fun t =>
-      ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul _ _ (C + C) fun i _ =>
-        (abs_sub _ _).trans (add_le_add (hf t i _) ?_))).trans_eq (nsmul_eq_mul _ _)
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
+        (abs_sub _ _).trans (add_le_add (hf t i _) ?_)
     simpa using norm_integral_le_of_norm_le_const (μ := μ i)
       (ae_of_all _ fun x => (norm_eq_abs _).le.trans (hf t i x))
   have hYi : Integrable (fun p : (ι → Bool) × (ι → Z) =>
@@ -91,9 +91,8 @@ private lemma lintegral_posPart_iSup_sum_sub_integral_le [Countable T] [Nonempty
     refine integrable_posPart_sq_sub (B := 2 * (Fintype.card ι * C))
       (measurable_two_mul_iSup_labelSign hfm) hs fun p => ?_
     rw [abs_mul, abs_two]
-    refine mul_le_mul_of_nonneg_left (abs_iSup_le fun t =>
-      ((Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_card_nsmul _ _ C fun i _ => ?_)).trans_eq (nsmul_eq_mul _ _)) two_pos.le
+    refine mul_le_mul_of_nonneg_left
+      (abs_iSup_le fun t => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => ?_) two_pos.le
     rw [abs_mul, abs_labelSign, one_mul]
     exact hf t i _
   rw [← ofReal_integral_eq_lintegral_ofReal hXi (ae_of_all _ fun _ => le_max_right _ _),

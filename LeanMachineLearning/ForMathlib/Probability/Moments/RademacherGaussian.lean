@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.SpecificCodomains.Pi
@@ -44,14 +46,11 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Multiplying the coordinates by signs preserves a product of symmetric laws. -/
 private lemma measurePreserving_labelSign_mul (ν : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ν i)]
-    (hsymm : ∀ i, (ν i).map Neg.neg = ν i) (σ : ι → Bool) :
+    [∀ i, (ν i).IsNegInvariant] (σ : ι → Bool) :
     MeasurePreserving (fun g i => labelSign (σ i) * g i) (Measure.pi ν) (Measure.pi ν) := by
-  refine measurePreserving_pi ν ν (f := fun i x => labelSign (σ i) * x)
-    fun i => ⟨by fun_prop, ?_⟩
-  cases σ i
-  · simp only [labelSign_false, neg_one_mul]
-    exact hsymm i
-  · simp [labelSign_true]
+  convert measurePreserving_units_zsmul_pi ν (fun i => bif σ i then 1 else -1) using 1
+  funext g i
+  cases σ i <;> simp [labelSign_true, labelSign_false]
 
 /-- Summed over all signs, `F` of the signed absolute values is `F` of the signed values. -/
 private lemma sum_comp_labelSign_mul_abs [DecidableEq ι] (F : (ι → ℝ) → ℝ) (g : ι → ℝ) :
@@ -70,13 +69,13 @@ variables `g i` with symmetric laws `ν i` and convex `F`, the mean of `F` at th
 absolute values `σ i 𝔼|g i|` over uniform signs `σ` is at most `𝔼 F(g)`. -/
 theorem ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi [DecidableEq ι]
     {F : (ι → ℝ) → ℝ} (hF : ConvexOn ℝ univ F) (ν : ι → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (ν i)] (hsymm : ∀ i, (ν i).map Neg.neg = ν i)
+    [∀ i, IsProbabilityMeasure (ν i)] [∀ i, (ν i).IsNegInvariant]
     (hν : ∀ i, Integrable (fun x => x) (ν i)) (hint : Integrable F (Measure.pi ν)) :
     ((2 : ℝ) ^ Fintype.card ι)⁻¹ *
         ∑ σ : ι → Bool, F (fun i => labelSign (σ i) * ∫ x, |x| ∂ν i) ≤
       ∫ g, F g ∂Measure.pi ν := by
   have hFc : Continuous F := continuousOn_univ.1 (hF.continuousOn isOpen_univ)
-  have hmp (σ : ι → Bool) := measurePreserving_labelSign_mul ν hsymm σ
+  have hmp (σ : ι → Bool) := measurePreserving_labelSign_mul ν σ
   have hint' (σ : ι → Bool) :
       Integrable (fun g => F (fun i => labelSign (σ i) * g i)) (Measure.pi ν) :=
     (hmp σ).integrable_comp_of_integrable hint
@@ -116,17 +115,16 @@ namespace ProbabilityTheory
 
 variable {T : Type*} [Countable T] [Nonempty T]
 
+omit [Nonempty T] in
 /-- The supremum of the sums with coefficients `g i` over a bounded countable class is integrable
 under a product of integrable probability laws of the `g i`. -/
 private lemma integrable_iSup_sum_mul {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
     {a : T → ι → Ω → ℝ} {g : ι → Ω → ℝ} {C : ℝ} (ham : ∀ t i, Measurable (a t i))
     (ha : ∀ t i ω, |a t i ω| ≤ C) (hgm : ∀ i, Measurable (g i)) (hg : ∀ i, Integrable (g i) ρ) :
     Integrable (fun ω => ⨆ t, ∑ i, g i ω * a t i ω) ρ := by
-  have hm : Measurable fun ω => ⨆ t, ∑ i, g i ω * a t i ω :=
-    Measurable.iSup fun t => by have := ham t; fun_prop
-  refine (integrable_finsetSum Finset.univ fun i _ => (hg i).abs.mul_const C).mono'
-    hm.aestronglyMeasurable (ae_of_all _ fun ω => abs_iSup_le fun t => ?_)
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  refine integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := ham t; fun_prop))
+    (integrable_finsetSum Finset.univ fun i _ => (hg i).abs.mul_const C)
+    (ae_of_all _ fun ω t => Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => ?_)
   rw [abs_mul]
   exact mul_le_mul_of_nonneg_left (ha t i ω) (abs_nonneg _)
 
@@ -145,8 +143,8 @@ theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian [DecidableEq
   set F : (ι → ℝ) → ℝ := fun u => √(π / 2) * ⨆ t, ∑ i, u i * a t i with hF
   have hbdd (u : ι → ℝ) : BddAbove (range fun t => ∑ i, u i * a t i) :=
     bddAbove_range_of_abs_le (C := ∑ i, |u i| * C) fun t =>
-      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (ha t i) (abs_nonneg _))
+      Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => by
+        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (ha t i) (abs_nonneg _)
   have hconv : ConvexOn ℝ univ F := by
     refine (convexOn_ciSup (fun t => ?_) fun u _ => hbdd u).smul (sqrt_nonneg _)
     exact ((∑ i, a t i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).convexOn convex_univ).congr
@@ -155,11 +153,8 @@ theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian [DecidableEq
     (integrable_iSup_sum_mul (a := fun t i _ => a t i) (g := fun i (u : ι → ℝ) => u i) (C := C)
       (fun _ _ => measurable_const)
       (fun t i _ => ha t i) measurable_pi_apply integrable_eval_pi_gaussianReal).const_mul _
-  have hsymm : (gaussianReal 0 1).map Neg.neg = gaussianReal 0 1 := by
-    simpa using gaussianReal_map_neg (μ := 0) (v := 1)
   have h := hconv.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi
-    (fun _ => gaussianReal 0 1) (fun _ => hsymm)
-    (fun _ => (memLp_id_gaussianReal 1).integrable le_rfl) hint
+    (fun _ => gaussianReal 0 1) (fun _ => (memLp_id_gaussianReal 1).integrable le_rfl) hint
   have hone : √(π / 2) * √(2 / π) = 1 := by
     rw [← sqrt_mul (by positivity), div_mul_div_comm, mul_comm π, div_self (by positivity),
       sqrt_one]
@@ -190,9 +185,10 @@ theorem integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian {Z : T
   have h := integral_comp_iSup_sum_sub_integral_le μ hfm hf (convexOn_id convex_univ) monotone_id
   have hS (σ : ι → Bool) : Integrable
       (fun z : ι → Z => ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) (Measure.pi μ) := by
-    refine .of_bound (Measurable.iSup fun t => by have := hfm t; fun_prop).aestronglyMeasurable
-      (∑ _i : ι, C) (ae_of_all _ fun z => abs_iSup_le fun t =>
-        (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_))
+    refine integrable_iSup_of_abs_le
+      (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
+      (integrable_const (Fintype.card ι * C))
+      (ae_of_all _ fun z t => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => ?_)
     rw [abs_mul, abs_labelSign, one_mul]
     exact hf t i (z i)
   set γ : Measure (ι → ℝ) := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ

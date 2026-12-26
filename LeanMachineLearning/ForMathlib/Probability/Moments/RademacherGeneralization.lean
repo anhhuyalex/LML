@@ -5,6 +5,8 @@ Authors: LeanMachineLearning contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import TauCeti.Probability.McDiarmid.Independent
 public import TauCeti.Statistics.Learning.Rademacher.Basic
@@ -43,29 +45,6 @@ namespace ProbabilityTheory
 
 variable {T Z : Type*} [MeasurableSpace Z] {n : ℕ} {f : T → Z → ℝ} {a b C : ℝ}
 
-/-- An average of `n` numbers of absolute value at most `C` has absolute value at most `C`. -/
-private lemma abs_inv_mul_sum_le {g : Fin n → ℝ} (hC : 0 ≤ C) (hg : ∀ i, |g i| ≤ C) :
-    |(n : ℝ)⁻¹ * ∑ i, g i| ≤ C := by
-  rw [abs_mul, abs_inv, Nat.abs_cast]
-  have h : |∑ i, g i| ≤ n * C := (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_sum fun i _ => hg i).trans_eq (by simp))
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa using hC
-  · rw [inv_mul_le_iff₀ (by exact_mod_cast hn)]
-    exact h
-
-/-- The supremum over a countable family of uniformly bounded measurable functions is
-integrable. -/
-private lemma integrable_iSup_of_abs_le [Countable T] [Nonempty T] {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {g : T → Ω → ℝ}
-    (hg : ∀ t, Measurable (g t)) (hC : ∀ t ω, |g t ω| ≤ C) :
-    Integrable (fun ω => ⨆ t, g t ω) P := by
-  refine Integrable.of_bound (Measurable.iSup hg).aestronglyMeasurable C (ae_of_all _ fun ω => ?_)
-  have hbdd := bddAbove_range_of_abs_le fun t => hC t ω
-  obtain ⟨t₀⟩ := ‹Nonempty T›
-  exact abs_le.2 ⟨(neg_le_of_abs_le (hC t₀ ω)).trans (le_ciSup hbdd t₀),
-    ciSup_le fun t => (le_abs_self _).trans (hC t ω)⟩
-
 omit [MeasurableSpace Z] in
 /-- For a nonempty uniformly bounded class the empirical Rademacher complexity is the finite
 average of real suprema. -/
@@ -75,7 +54,8 @@ theorem toReal_empiricalRademacherComplexity [Nonempty T] (hf : ∀ t z, |f t z|
       ∑ σ : Fin n → Bool, ⨆ t, (n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) := by
   have hbdd (σ : Fin n → Bool) :
       BddAbove (Set.range fun t => (n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i)) :=
-    bddAbove_range_of_abs_le fun t => abs_inv_mul_sum_le (abs_nonneg C) fun i => by
+    bddAbove_range_of_abs_le
+      fun t => Finset.abs_inv_natCast_mul_sum_le (Finset.card_fin n).le (abs_nonneg C) fun i _ => by
       rw [abs_mul, abs_labelSign, one_mul]; exact (hf t (z i)).trans (le_abs_self C)
   have hcoe (σ : Fin n → Bool) :
       (⨆ t, (((n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal)) =
@@ -137,9 +117,11 @@ theorem integral_iSup_gap_le_two_mul_integral_empiricalRademacherComplexity
   have hsign (σ : Fin n → Bool) : Integrable
       (fun z : Fin n → Z => ⨆ t, (n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i))
       (Measure.pi μ) :=
-    integrable_iSup_of_abs_le (C := |C|) (fun t => by have := hfm t; fun_prop) fun t z =>
-      abs_inv_mul_sum_le (abs_nonneg C) fun i => by
-        rw [abs_mul, abs_labelSign, one_mul]; exact (hf t (z i)).trans (le_abs_self C)
+    integrable_iSup_of_abs_le
+      (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop)) (integrable_const |C|) <|
+      ae_of_all _ fun z t => Finset.abs_inv_natCast_mul_sum_le (Finset.card_fin n).le
+        (abs_nonneg C) fun i _ => by
+          rw [abs_mul, abs_labelSign, one_mul]; exact (hf t (z i)).trans (le_abs_self C)
   have hn1 : |(n : ℝ)⁻¹| ≤ 1 := by rw [abs_inv, Nat.abs_cast]; exact Nat.cast_inv_le_one n
   have h := integral_comp_iSup_sum_sub_integral_le (f := fun t _ x => -((n : ℝ)⁻¹ * f t x))
     (C := |C|) μ (fun t _ => ((hfm t).const_mul _).neg) (fun t _ x => by
@@ -183,7 +165,7 @@ private lemma measurable_integrable_toReal_empiricalRademacherComplexity
         (Measure.pi μ) := by
   have hsign (σ : Fin n → Bool) (t : T) (z : Fin n → Z) :
       |(n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i)| ≤ |C| :=
-    abs_inv_mul_sum_le (abs_nonneg C) fun i => by
+    Finset.abs_inv_natCast_mul_sum_le (Finset.card_fin n).le (abs_nonneg C) fun i _ => by
       rw [abs_mul, abs_labelSign, one_mul]; exact (hf t (z i)).trans (le_abs_self C)
   have hm (σ : Fin n → Bool) : Measurable fun z : Fin n → Z =>
       ⨆ t, (n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) :=
@@ -191,7 +173,9 @@ private lemma measurable_integrable_toReal_empiricalRademacherComplexity
   simp_rw [toReal_empiricalRademacherComplexity hf]
   exact ⟨(Finset.measurable_sum _ fun σ _ => hm σ).const_mul _,
     (integrable_finsetSum _ fun σ _ =>
-      integrable_iSup_of_abs_le (fun t => by have := hfm t; fun_prop) (hsign σ)).const_mul _⟩
+      integrable_iSup_of_abs_le
+        (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop)) (integrable_const _) <|
+        ae_of_all _ fun z t => hsign σ t z).const_mul _⟩
 
 /-- McDiarmid's exponent at the deviation `3 w √(log (1 / δ) / (2 n))` when every one of the `n`
 differences is `3 w / n`. -/
@@ -228,11 +212,13 @@ theorem measureReal_not_forall_gap_le_le (hfm : ∀ t, Measurable (f t))
       (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (hC t x))
   have hgap (t : T) (z : Fin n → Z) :
       |(n : ℝ)⁻¹ * ∑ i, ((∫ x, f t x ∂μ i) - f t (z i))| ≤ max |a| |b| + max |a| |b| :=
-    abs_inv_mul_sum_le (by positivity) fun i =>
+    Finset.abs_inv_natCast_mul_sum_le (Finset.card_fin n).le (by positivity) fun i _ =>
       (abs_sub _ _).trans (add_le_add (hmean t i) (hC t _))
   have hΦm : Measurable Φ := Measurable.iSup fun t => by have := hfm t; fun_prop
   have hΦi : Integrable Φ (Measure.pi μ) :=
-    integrable_iSup_of_abs_le (fun t => by have := hfm t; fun_prop) hgap
+    integrable_iSup_of_abs_le
+      (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop)) (integrable_const _)
+      (ae_of_all _ fun z t => hgap t z)
   obtain ⟨hRm, hRi⟩ : Measurable R ∧ Integrable R (Measure.pi μ) :=
     measurable_integrable_toReal_empiricalRademacherComplexity μ hfm hC
   have hbd := bounded_differences_gap_sub_two_mul_rademacher μ hf hn
