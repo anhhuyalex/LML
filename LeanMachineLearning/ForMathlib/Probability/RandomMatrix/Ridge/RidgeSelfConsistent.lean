@@ -44,6 +44,11 @@ place of the solution.
   bounds in terms of the mean of a probability spectrum.
 * `MeasureTheory.inv_sub_one_le_of_integral_div_add_eq_inv`: structure in the weight spectrum
   cannot lower the learning curve (Zavatone-Veth thesis, Lemma 12.4.1).
+* `MeasureTheory.eq_const_mul_of_integral_div_add_map_eq`: the ridgeless solution is homogeneous
+  in the spectrum.
+* `MeasureTheory.tendsto_add_prod_ridgeless_div_prod_scale`,
+  `MeasureTheory.ridgeless_div_le_one_sub_inv_mul_mean`: large weight scales (Zavatone-Veth thesis,
+  Lemma 12.6.1).
 * `MeasureTheory.ridge_selfConsistent_dirac_one_iff`: the isotropic case.
 
 ## References
@@ -340,6 +345,78 @@ theorem inv_sub_one_le_of_integral_div_add_eq_inv [IsProbabilityMeasure μ]
     have := mul_le_mul_of_nonneg_left h2 hα0.le
     rwa [mul_inv_cancel₀ hα0.ne'] at this
   linarith
+
+/-- Rescaling the spectrum and the regularisation together leaves every functional of the filter
+factor `s / (s + ν)` unchanged. -/
+theorem integral_comp_div_add_map_const_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {c : ℝ} (hc : c ≠ 0) (f : ℝ → E) (μ : Measure ℝ) (ν : ℝ) :
+    ∫ s, f (s / (s + c * ν)) ∂μ.map (c * ·) = ∫ s, f (s / (s + ν)) ∂μ := by
+  have h : MeasurableEmbedding fun s : ℝ => c * s :=
+    (Homeomorph.mulLeft₀ c hc).measurableEmbedding
+  rw [h.integral_map]
+  refine integral_congr_ae (.of_forall fun s => ?_)
+  simp only [← mul_add, mul_div_mul_left _ _ hc]
+
+/-- **The ridgeless regularisation is homogeneous in the spectrum**: rescaling the spectrum by
+`c > 0` multiplies the solution of `∫ s / (s + ν) ∂μ = p` by `c`. -/
+theorem eq_const_mul_of_integral_div_add_map_eq [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    {c ν' p : ℝ} (hc : 0 < c) (hν : 0 < ν) (hν' : 0 < ν') (hp : p ≠ 0)
+    (he : ∫ s, s / (s + ν) ∂μ = p) (he' : ∫ s, s / (s + ν') ∂μ.map (c * ·) = p) :
+    ν' = c * ν := by
+  have hmap : ∀ᵐ s ∂μ.map (c * ·), 0 ≤ s :=
+    (ae_map_iff (measurable_const_mul c).aemeasurable measurableSet_Ici).2
+      (hμ.mono fun s hs => mul_nonneg hc.le hs)
+  have h : ∫ s, s / (s + c * ν) ∂μ.map (c * ·) = p :=
+    (integral_comp_div_add_map_const_mul hc.ne' id μ ν).trans he
+  exact (strictAntiOn_integral_div_add hmap (integrable_div_add_one hmap)
+    (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hmap (h ▸ hp))).injOn hν' (mul_pos hc hν)
+    (he'.trans h.symm)
+
+/-- **Lemma 12.6.1 of the Zavatone-Veth thesis**: rescale the weight spectra `μ i` by `τ i`. The
+ridgeless regularisations `κ i`, solving `∫ s / (s + κ i) ∂μ i = 1 / α i`, scale with `τ i`, so
+the error `ε₀ + a ∏ i, κ i / α i`, divided by `∏ i, τ i`, tends to `a ∏ i, κ i / α i` as all
+`τ i → ∞`. -/
+theorem tendsto_add_prod_ridgeless_div_prod_scale {ι : Type*} [Fintype ι] [Nonempty ι]
+    {μ : ι → Measure ℝ} [∀ i, IsFiniteMeasure (μ i)] (hμ : ∀ i, ∀ᵐ s ∂μ i, 0 ≤ s)
+    {α κ : ι → ℝ} (hα : ∀ i, 0 < α i) (hκ : ∀ i, 0 < κ i)
+    (he : ∀ i, ∫ s, s / (s + κ i) ∂μ i = (α i)⁻¹) {κτ : ι → ℝ → ℝ}
+    (hτ : ∀ i t, 0 < t → 0 < κτ i t ∧ ∫ s, s / (s + κτ i t) ∂(μ i).map (t * ·) = (α i)⁻¹)
+    (ε₀ a : ℝ) :
+    Tendsto (fun τ : ι → ℝ => (ε₀ + a * ∏ i, κτ i (τ i) / α i) / ∏ i, τ i) atTop
+      (𝓝 (a * ∏ i, κ i / α i)) := by
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have hbig : ∀ᶠ τ : ι → ℝ in atTop, ∀ i, 1 ≤ τ i := eventually_ge_atTop (fun _ => (1 : ℝ))
+  have hprod : Tendsto (fun τ : ι → ℝ => ∏ i, τ i) atTop atTop := by
+    classical
+    refine tendsto_atTop_mono' atTop ?_ ((Function.monotone_eval i₀).tendsto_atTop_atTop
+      fun b => ⟨fun _ => b, le_rfl⟩)
+    filter_upwards [hbig] with τ hτ1
+    rw [Function.eval, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i₀)]
+    exact le_mul_of_one_le_right (zero_le_one.trans (hτ1 i₀))
+      (Finset.one_le_prod₀ fun i _ => hτ1 i)
+  have hlim := (hprod.inv_tendsto_atTop.const_mul ε₀).add_const (a * ∏ i, κ i / α i)
+  rw [mul_zero, zero_add] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hbig] with τ hτ1
+  have hpos (i : ι) : 0 < τ i := one_pos.trans_le (hτ1 i)
+  have h (i : ι) : κτ i (τ i) = τ i * κ i := by
+    obtain ⟨h1, h2⟩ := hτ i (τ i) (hpos i)
+    exact eq_const_mul_of_integral_div_add_map_eq (hμ i) (hpos i) (hκ i) h1
+      (inv_ne_zero (hα i).ne') (he i) h2
+  have hne : ∏ i, τ i ≠ 0 := (Finset.prod_pos fun i _ => hpos i).ne'
+  simp only [h, mul_div_assoc, Finset.prod_mul_distrib, Pi.inv_apply]
+  field_simp
+
+/-- **The bound of Lemma 12.6.1**: each factor `κ / α` is at most `(1 - 1 / α)` times the mean of
+the spectrum. -/
+theorem ridgeless_div_le_one_sub_inv_mul_mean [IsProbabilityMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    (hi : Integrable id μ) (hν : 0 < ν) (hα : 0 < α) (he : ∫ s, s / (s + ν) ∂μ = α⁻¹) :
+    ν / α ≤ (1 - α⁻¹) * ∫ s, s ∂μ := by
+  have h := le_one_sub_div_mul_mean hμ hi hν (inv_pos.2 hα) he
+  rw [div_le_iff₀ hα]
+  refine h.trans_eq ?_
+  rw [div_inv_eq_mul]
+  ring
 
 /-- **The isotropic case**: for `μ = δ₁` the solution is the positive root of
 `α ν² + (α - λ - 1) ν - λ = 0`. -/

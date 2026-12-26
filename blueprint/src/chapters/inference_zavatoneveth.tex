@@ -2275,6 +2275,41 @@ Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covari
 levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
 \end{remark}
 
+\begin{lemma}[Lemma 12.6.1: large weight scales]
+\label{lem:zv:largeWeightScale}
+\lean{MeasureTheory.integral_comp_div_add_map_const_mul,
+MeasureTheory.eq_const_mul_of_integral_div_add_map_eq,
+MeasureTheory.tendsto_add_prod_ridgeless_div_prod_scale,
+MeasureTheory.ridgeless_div_le_one_sub_inv_mul_mean}
+\leanok
+\uses{lem:zv:spectrumInequalities}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Lemma 12.6.1, with the bound on $\kappa_\ell$ from
+Appendix G.2.}
+Let $\kappa_\ell>0$ solve $\mathbb E\frac{\sigma_\ell}{\sigma_\ell+\kappa_\ell}=1/\alpha_\ell$. If
+the spectrum $\sigma_\ell$ is multiplied by $\tau_\ell$, then $\kappa_\ell$ is multiplied by
+$\tau_\ell$. Hence, for all constants $\varepsilon_0$ and $a$, as all $\tau_\ell\to\infty$,
+\[
+ \frac{\varepsilon_0+a\prod_\ell\kappa_\ell(\tau_\ell)/\alpha_\ell}{\prod_\ell\tau_\ell}
+ \to a\prod_\ell\frac{\kappa_\ell}{\alpha_\ell},
+\]
+and each factor satisfies $\kappa_\ell/\alpha_\ell\le(1-\alpha_\ell^{-1})\,\mathbb E\sigma_\ell$
+when the mean is finite and $\sigma_\ell$ is a probability spectrum.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:spectrumInequalities}
+The filter factor $\sigma/(\sigma+\kappa)$ is unchanged when both are scaled, and the solution is
+unique because the effective dimension decreases strictly. The bound is
+Lemma~\ref{lem:zv:spectrumInequalities}.
+\end{proof}
+
+\begin{remark}[Scope of Lemma~\ref{lem:zv:largeWeightScale}]
+The lemma is about the formula (12.34) of the thesis, with $\varepsilon_0$ the ridgeless error,
+which does not depend on the scales, and $a=\kappa_0/\alpha_0$. That (12.34) is the error of the
+Gibbs estimator is proved only for identity weight covariances
+(Theorem~\ref{thm:zv:gibbsProduct}).
+\end{remark}
+
 \begin{theorem}[The second trace at the ridge parameter]
 \label{thm:zv:secondTrace}
 \lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,

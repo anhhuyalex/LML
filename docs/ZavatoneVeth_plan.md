@@ -1189,3 +1189,13 @@ Kept, and why:
 
 To do: the second clause of `ResidualConcentration.tendsto_measure_preimage_of_le_lintegral_min_one`
 looks related to the pull-back lemma; compare.
+
+## Proposition 12.6.1 (unstructured) and Lemma 12.6.1
+
+Done: `exists_tendsto_measure_gibbsRisk_sub_limit` and, in `RidgeSelfConsistent.lean`,
+`tendsto_add_prod_ridgeless_div_prod_scale` with the homogeneity
+`eq_const_mul_of_integral_div_add_map_eq`. The homogeneity is for the ridgeless equation; the
+ridge equation with penalty scales as `(λ, ν, spectrum) ↦ (cλ, cν, c·spectrum)`: add it when a
+caller appears.
+
+Open for Lemma 12.6.1: (12.34) itself for structured weight covariances.
