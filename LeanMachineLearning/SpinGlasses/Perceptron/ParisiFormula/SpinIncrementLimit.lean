@@ -33,7 +33,7 @@ evaluated in `FreshSpin.lean`.
 * `SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field`: the limit of the free energy of the
   last spin in its cavity field, for every activation with a bounded derivative.
 * `SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment`: the limit of the increment,
-  for a finite family of activations.
+  for a family of activations with uniform bounds.
 * `SpinGlasses.exists_forall_neg_le_family_spin_increment`: a lower bound that is uniform in all
   parameters.
 
@@ -217,11 +217,14 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
 
 /-- **The increment of the free energy in the number of spins converges to the Ising entropy**
 of the quantile path `p` of the overlap, plus `log 2`, if the pattern `b` has the activation
-`f (τ i b)` of a finite family. In particular the entropy of `p` is finite. -/
-theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : Type*} {l : Filter ι}
+`f (τ i b)`. The family `f` can be infinite: the functions are of class `C ^ 3`, they vanish outside
+a common ball, and their third derivatives have a common bound. In particular the entropy of `p` is
+finite. -/
+theorem exists_tendsto_isingEntropy_eq_family_spin_increment {R D : ℝ} {ι : Type*} {l : Filter ι}
     [l.NeBot] {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {r : ℝ}
     (hr : ∀ i, (M i : ℝ) / N i ≤ r) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {τ : ∀ i, Fin (M i) → Θ} {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {τ : ∀ i, Fin (M i) → Θ} {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
       (hs' : ∀ i, 0 ≤ s' i)
     (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
     (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0))
@@ -248,17 +251,17 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
           ∫ z, Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, f, τ i, s i, y i, σ, z])
             ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2) l (𝓝 S) := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
   have hr0 : 0 ≤ r := by
     obtain ⟨i⟩ := l.nonempty_of_neBot
     exact (by positivity : (0 : ℝ) ≤ M i / N i).trans (hr i)
+  -- the error of the comparison with a linear cavity field
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD (r := max r |c|)
+    (hr0.trans (le_max_left _ _))
+  obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   -- the cavity correction is close to `c` in mean square
   have hms := tendsto_integral_sq_cavity_correction_sub hr hfm hD hΛ hlim
     (haΛ.mono fun X hX => (hX 0).2.2)
-  -- the error of the comparison with a linear cavity field
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc (r := max r |c|)
-    (hr0.trans (le_max_left _ _))
   have key := fun i => hC (N i) (M i) (hN0 i) ((hr i).trans (le_max_left _ _)) (τ i) (s i) (s' i)
     (hs i) (hs' i) (y i) (hy i) c (le_max_right _ _) _ le_rfl
   have hδ := ((hms.add (tendsto_inv_atTop_nhds_zero_nat.comp hN)).sqrt.add
@@ -279,18 +282,21 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
   ring
 
 /-- One more spin decreases the mean of `log ∑ exp` by at most a constant that does not depend on
-the activations `f (τ b)` of the patterns, for a finite family `f`. -/
-theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {r : ℝ} (hr : 0 ≤ r) : ∃ C, ∀ (N M : ℕ), N ≠ 0 →
+the activations `f (τ b)` of the patterns, for a family `f`
+of functions of class `C ^ 3` that vanish outside a common ball and have a common bound for their
+third derivatives. -/
+theorem exists_forall_neg_le_family_spin_increment {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r : ℝ} (hr : 0 ≤ r) : ∃ C, ∀ (N M : ℕ), N ≠ 0 →
       (M : ℝ) / N ≤ r → ∀ (τ : Fin M → Θ) (s s' : ℝ), 0 ≤ s → 0 ≤ s' → |s' ^ 2 - s ^ 2| ≤ 1 →
         s ^ 2 / (N + 1) ≤ 1 → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
           -C ≤ ∫ z, Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp energy[N + 1, f, τ, s', y, σ, z])
               ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
             ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, τ, s, y, σ, z])
               ∂(patternLaw[M, N].prod tensorField[N]) := by
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc hr
-  obtain ⟨-, -, D, -, -, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD hr
+  obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   refine ⟨C * (√((r * D) ^ 2 + 1) + (1 + 1)), fun N M hN hMN τ s s' hs hs' hss hsN y hy => ?_⟩
   have h := (abs_le.1 (hC N M hN hMN τ s s' hs hs' y hy 0 (by simpa using hr)
     (√((r * D) ^ 2 + 1) + (1 + 1)) ?_).1).1

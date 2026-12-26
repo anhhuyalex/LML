@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Support
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.Calculus.Deriv.Second
@@ -22,6 +24,13 @@ For `n = 3` these are the regularity assumptions in Talagrand's perceptron hypot
 Compactly supported `C^j` functions have bounded `j`-th derivatives
 (`HasCompactSupport.exists_norm_iteratedDeriv_le`), and subtracting a constant changes only the
 derivative of order zero (`iterate_deriv_sub_const`, `abs_iterate_deriv_sub_const_le_add`).
+
+For functions that vanish outside a ball of radius `R`, a bound for the `n`-th derivative bounds all
+derivatives of lower order, with a constant that depends only on `R` and on the orders
+(`norm_iteratedDeriv_le_of_forall_lt_norm`). So a common `R` and a common bound for the `n`-th
+derivatives are enough for uniform estimates in a family of functions. A finite family of `C^n`
+functions with compact support has them
+(`HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le`).
 -/
 
 @[expose] public section
@@ -162,6 +171,68 @@ theorem HasCompactSupport.exists_norm_iteratedDeriv_le {𝕜 F : Type*}
     | zero => simpa only [iteratedDeriv_zero] using hc
     | succ n ih => simpa only [iteratedDeriv_succ] using ih.deriv
   exact (hcs j).exists_bound_of_continuous (hf.continuous_iteratedDeriv j le_rfl)
+
+section Vanishing
+
+variable {𝕜 F Θ : Type*} [NormedAddCommGroup F]
+
+/-- The derivatives of a function vanish outside a closed ball if the function does. -/
+theorem iteratedDeriv_eq_zero_of_forall_lt_norm [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    {f : 𝕜 → F} {R : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0) (j : ℕ) {x : 𝕜} (hx : R < ‖x‖) :
+    iteratedDeriv j f x = 0 := by
+  have h : f =ᶠ[nhds x] fun _ => 0 :=
+    (continuous_norm.continuousAt.eventually_const_lt hx).mono hR
+  rw [h.iteratedDeriv_eq j, iteratedDeriv_const, ite_self]
+
+/-- A differentiable function that vanishes outside the closed ball of radius `R` and has a
+derivative bounded by `D` is bounded by `D * (2 * |R| + 1)`. -/
+theorem norm_le_mul_of_forall_lt_norm_of_norm_deriv_le [RCLike 𝕜] [NormedSpace 𝕜 F] {g : 𝕜 → F}
+    {R D : ℝ} (hg : Differentiable 𝕜 g) (hR : ∀ x, R < ‖x‖ → g x = 0) (hD : ∀ x, ‖deriv g x‖ ≤ D)
+    (x : 𝕜) : ‖g x‖ ≤ D * (2 * |R| + 1) := by
+  have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+  by_cases hx : R < ‖x‖
+  · rw [hR x hx, norm_zero]; positivity
+  have hy : ‖((|R| + 1 : ℝ) : 𝕜)‖ = |R| + 1 := RCLike.norm_of_nonneg (by positivity)
+  have h0 := hR ((|R| + 1 : ℝ) : 𝕜) (by rw [hy]; linarith [le_abs_self R])
+  have h := norm_sub_le_mul_norm_sub_of_norm_deriv_le hg hD x ((|R| + 1 : ℝ) : 𝕜)
+  rw [h0, sub_zero] at h
+  refine h.trans (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) hD0)
+  rw [hy]
+  linarith [le_abs_self R, not_lt.1 hx]
+
+/-- For a function of class `C ^ n` that vanishes outside the closed ball of radius `R`, a bound
+for the `n`-th derivative gives a bound for every derivative of lower order. The bound depends only
+on `R`, on the orders and on the bound for the `n`-th derivative. -/
+theorem norm_iteratedDeriv_le_of_forall_lt_norm [RCLike 𝕜] [NormedSpace 𝕜 F] {f : 𝕜 → F}
+    {R D : ℝ} {n : ℕ} (hf : ContDiff 𝕜 n f) (hR : ∀ x, R < ‖x‖ → f x = 0)
+    (hD : ∀ x, ‖iteratedDeriv n f x‖ ≤ D) {j : ℕ} (hj : j ≤ n) (x : 𝕜) :
+    ‖iteratedDeriv j f x‖ ≤ D * (2 * |R| + 1) ^ (n - j) := by
+  induction hj using Nat.decreasingInduction generalizing x with
+  | self => simpa using hD x
+  | of_succ k hk ih =>
+    have h := norm_le_mul_of_forall_lt_norm_of_norm_deriv_le
+      (hf.differentiable_iteratedDeriv k (mod_cast hk))
+      (fun x hx => iteratedDeriv_eq_zero_of_forall_lt_norm hR k hx)
+      (fun x => by rw [← iteratedDeriv_succ]; exact ih x) x
+    rwa [mul_assoc, ← pow_succ, show n - (k + 1) + 1 = n - k by omega] at h
+
+/-- Finitely many functions of class `C ^ n` with compact support vanish outside a common ball, and
+their `n`-th derivatives have a common bound. -/
+theorem HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le [Finite Θ]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] {f : Θ → 𝕜 → F} {n : ℕ}
+    (hfc : ∀ θ, HasCompactSupport (f θ)) (hf : ∀ θ, ContDiff 𝕜 n (f θ)) :
+    ∃ R D : ℝ, (∀ θ x, R < ‖x‖ → f θ x = 0) ∧ ∀ θ x, ‖iteratedDeriv n (f θ) x‖ ≤ D := by
+  obtain ⟨R, -, hR⟩ := Finite.exists_ge_forall_of_monotone (c := (0 : ℝ))
+    (Q := fun θ R => ∀ x, R < ‖x‖ → f θ x = 0) (fun θ R R' h hR x hx => hR x (h.trans_lt hx))
+      fun θ => by
+        obtain ⟨R, hR⟩ := (hfc θ).isCompact.isBounded.subset_closedBall (0 : 𝕜)
+        exact ⟨R, fun x hx => image_eq_zero_of_notMem_tsupport fun h =>
+          hx.not_ge (mem_closedBall_zero_iff.1 (hR h))⟩
+  obtain ⟨D, hD⟩ := Finite.exists_forall_forall_le fun θ =>
+    (hfc θ).exists_norm_iteratedDeriv_le (hf θ)
+  exact ⟨R, D, hR, hD⟩
+
+end Vanishing
 
 /-- Subtracting a constant does not change the derivatives of positive order. -/
 theorem iterate_deriv_sub_const {𝕜 F : Type*} [NontriviallyNormedField 𝕜]

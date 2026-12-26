@@ -166,9 +166,8 @@ private theorem smul_dotProduct_smul_self_le {ι : Type*} [Fintype ι] {u : ι �
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (sq_le_sq' (abs_le.1 (hu a)).1 (abs_le.1 (hu a)).2) (sq_nonneg c)
 
-variable {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
+variable {Θ : Type*} {f : Θ → ℝ → ℝ} {R D : ℝ}
 
-omit [Finite Θ] in
 /-- A sum of increments of functions bounded by `M` is at most `card ι * (M + M)`. -/
 private theorem abs_sum_sub_le_card_mul {ι : Type*} [Fintype ι] {M : ℝ} (hM : ∀ ϑ x, ‖f ϑ x‖ ≤ M)
     (τ : ι → Θ) (u v : ι → ℝ) :
@@ -180,9 +179,11 @@ private theorem abs_sum_sub_le_card_mul {ι : Type*} [Fintype ι] {M : ℝ} (hM 
 measure on a finite set, with fields `b x` and signs `z x`. Let `A` be the energy of the rotated
 fields minus `c / 2`, and let `B` be the linear energy `z * w * ∑ a, f' (b a) * t a`. The second
 moments of `exp A` and `exp B` are bounded, and `A - B` is small in mean square. The constants
-depend only on `f` and on the bound `r` for `card ι * θ ^ 2`, `card ι * w ^ 2` and `|c|`. -/
+depend only on the family `f` and on the bound `r` for `card ι * θ ^ 2`, `card ι * w ^ 2` and
+`|c|`. -/
 theorem exists_forall_rotation_energy_sub_linear_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) (r : ℝ) : ∃ C K, 0 ≤ C ∧ 0 ≤ K ∧
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (r : ℝ) : ∃ C K, 0 ≤ C ∧ 0 ≤ K ∧
       ∀ (X ι : Type*) [Finite X] [MeasurableSpace X] [MeasurableSingletonClass X] [Fintype ι]
         (G : Measure X) [IsProbabilityMeasure G] (τ : ι → Θ) (b : X → ι → ℝ)
         (z : X → ℝ), (∀ x, z x ^ 2 = 1) →
@@ -208,11 +209,10 @@ theorem exists_forall_rotation_energy_sub_linear_le (hf : ∀ θ, ContDiff ℝ 3
           (G.prod (Measure.pi fun _ => gaussianReal 0 1)) ∧
         ∫ p : X × (ι → ℝ), Real.exp (B p.1 p.2) ^ 2
           ∂(G.prod (Measure.pi fun _ => gaussianReal 0 1)) ≤ K ^ 2) := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hfc 2
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hfc
-  obtain ⟨M, hM⟩ := HasCompactSupport.exists_forall_norm_le hfc fun ϑ => (hf ϑ).continuous
-  obtain ⟨D, hD⟩ := HasCompactSupport.exists_forall_norm_le (fun ϑ => (hfc ϑ).deriv)
-    fun ϑ => (hf ϑ).continuous_deriv (by norm_num)
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hR hD 2
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hR hD
+  obtain ⟨M, D, -, hM, hD, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   set K := Real.exp ((C₁ * r + r + 4 * (r * D ^ 2)) / 2) with hK
   refine ⟨C₂, K, hC₂, (Real.exp_pos _).le, fun X ι _ _ _ _ G _ τ b z hz θ hθ w c hθr hwr hcr A B hA'
     hB' => ?_⟩
@@ -262,10 +262,11 @@ theorem exists_forall_rotation_energy_sub_linear_le (hf : ∀ θ, ContDiff ℝ 3
 /-- **An added Ising spin that rotates the fields by a small angle** has, up to an error `C ε`, the
 effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part compares the
 mean free energies. The second part compares the mean averages of an observable `|F| ≤ A` of
-finitely many replicas. The constant `C` depends only on `f` and on the bound `r` for
+finitely many replicas. The constant `C` depends only on the family `f` and on the bound `r` for
 `card ι * θ ^ 2`, `card ι * w ^ 2` and `|c|`. -/
 theorem exists_forall_ising_spin_rotation_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) (r : ℝ) : ∃ C, 0 ≤ C ∧
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (r : ℝ) : ∃ C, 0 ≤ C ∧
       ∀ (S ι : Type*) [Fintype S] [Nonempty S] [MeasurableSpace S] [MeasurableSingletonClass S]
         [Fintype ι] (τ : ι → Θ) (H : S → ℝ) (b : S → ι → ℝ), ∀ θ ∈ Icc (0 : ℝ) 1, ∀ w c : ℝ,
       Fintype.card ι * θ ^ 2 ≤ r → Fintype.card ι * w ^ 2 ≤ r → |c| ≤ r → ∀ ε, 0 ≤ ε →
@@ -286,8 +287,9 @@ theorem exists_forall_ising_spin_rotation_le (hf : ∀ θ, ContDiff ℝ 3 (f θ)
             ((x.2 : ℤ) : ℝ) * (w * ((fun a => deriv (f (τ a)) (b x.1 a)) ⬝ᵥ t)))
               ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
                 A * (Fintype.card R * (4 * (C * ε))) := by
-  obtain ⟨C, K, hC, hK0, h₀⟩ := exists_forall_rotation_energy_sub_linear_le hf hfc r
-  obtain ⟨M, hM⟩ := HasCompactSupport.exists_forall_norm_le hfc fun ϑ => (hf ϑ).continuous
+  obtain ⟨C, K, hC, hK0, h₀⟩ := exists_forall_rotation_energy_sub_linear_le hf hR hD r
+  obtain ⟨M, -, -, hM, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   refine ⟨C + 2 * K, by positivity, fun S ι _ _ _ _ _ τ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
   set G := Measure.count.tilted fun x : S × ℤˣ => H x.1 with hG
   have hGp : IsProbabilityMeasure G := isProbabilityMeasure_tilted .of_finite

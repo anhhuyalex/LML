@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FamilyRestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 
 /-!
 # The increments of the free energy and the limiting overlap
@@ -172,7 +174,9 @@ theorem exists_forall_neg_le_familyIncrement (hf : ∀ θ, ContDiff ℝ 3 (f θ)
       |s' ^ 2 - s ^ 2| ≤ 1 → s ^ 2 / (N + 1) ≤ 1 → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
         -C ≤ familyIncrement[N, M, ν, f, τ, α, s, s', y] := by
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  obtain ⟨C, hC⟩ := exists_forall_neg_le_family_spin_increment hf hfc hr
+  obtain ⟨R, D, hR, hD⟩ :=
+    HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le hfc hf
+  obtain ⟨C, hC⟩ := exists_forall_neg_le_family_spin_increment hf hR hD hr
   refine ⟨C + Real.log 2 + α * B, fun N M hN hMN τ s s' hs hs' h1 h2 y hy => ?_⟩
   have h3 := mul_le_mul_of_nonneg_left
     (neg_le_of_abs_le (abs_freshPatternMean_le (ν := ν) (N := N) hB τ s y)) hα
@@ -212,8 +216,10 @@ private theorem exists_tendsto_familyIncrement_of_forall {ι : Type*} {U : Ultra
   have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
   have hG (i : ι) := measurable_count_tilted _
     (measurable_perturbedPerceptron_energy (N := N i) (fun b => hfm (τ i b)) (s i) (y i))
-  obtain ⟨S₀, hS₀, h1⟩ := exists_tendsto_isingEntropy_eq_family_spin_increment hN0 hN hr hf hfc hs
-    hs' hss hsN hy hΛa hlim hΓ hΛΓ ha (ha0 0) hac haΛ hp
+  obtain ⟨R, D, hR, hD⟩ :=
+    HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le hfc hf
+  obtain ⟨S₀, hS₀, h1⟩ := exists_tendsto_isingEntropy_eq_family_spin_increment hN0 hN hr hf hR hD
+    hs hs' hss hsN hy hΛa hlim hΓ hΛΓ ha (ha0 0) hac haΛ hp
   have hΓ' : Λ'.map (fun X k k' => (X.1 k k').1) = Γ := ProbabilityMeasure.toMeasure_injective <| by
     rw [ProbabilityMeasure.toMeasure_map, hΛΓ]
   have h2 := tendsto_integral_log_integral_exp_typedField_comp_of_finite (ν := ν) hN0 hfm hB hG

@@ -198,8 +198,9 @@ theorem rotation_error_le {D r : ℝ} (hD0 : 0 ≤ D)
 configurations, the energy `H` and the fields `b` are arbitrary, and there are `M ≤ r N` patterns.
 The error is the root mean square of `N⁻¹ ∑ a, (f'' - x f') (b a) - c` for the Gibbs measure of `H`,
 plus a term of the order `N^{-1/2}`. -/
-theorem exists_forall_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
+theorem exists_forall_spin_rotation_sub_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
         [MeasurableSpace S] [MeasurableSingletonClass S] (τ : Fin M → Θ) (H : S → ℝ)
           (b : S → Fin M → ℝ), ∀ c, |c| ≤ r → ∀ e, e = √(∫ σ,
@@ -221,9 +222,9 @@ theorem exists_forall_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, ContDiff �
             ((x.2 : ℤ) : ℝ) * ((√(N : ℝ))⁻¹ * ((fun a => deriv (f (τ a)) (b x.1 a)) ⬝ᵥ t)))
               ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)| ≤
                 A * (Fintype.card R * (4 * (C * e))) := by
-  obtain ⟨-, -, D, -, -, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_ising_spin_rotation_le hf hfc r
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_ising_spin_rotation_le hf hR hD r
+  obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   set K := 2 + C₁ * (2 * r + r ^ 2) + 8 * (r * D) ^ 2 with hK
   have hK0 : 0 ≤ K := by positivity
   refine ⟨C₁ * √K, by positivity, fun N M hN hMN S _ _ _ _ τ H b c hc e he => ?_⟩
@@ -295,8 +296,9 @@ is a random variable on any probability space, the set `S` of configurations is 
 energy `H` and the fields `b` are arbitrary random functions on `S`. The error is the root mean
 square of `N⁻¹ ∑ a, (f'' - x f') (b a) - c` for the Gibbs measure of `H` and the disorder, plus a
 term of the order `N^{-1/2}`. -/
-theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
+theorem exists_forall_integral_spin_rotation_sub_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (S : Type*) [Fintype S] [Nonempty S]
         [MeasurableSpace S] [MeasurableSingletonClass S] {Ω : Type*} [MeasurableSpace Ω]
           (P : Measure Ω) [IsProbabilityMeasure P] (τ : Fin M → Θ) (H : Ω → S → ℝ)
@@ -326,9 +328,9 @@ theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, Co
                   A * (Fintype.card R * (4 * (C * e))) := by
   have hf1 (θ : Θ) : Continuous (deriv (f θ)) := (hf θ).continuous_deriv (by norm_num)
   have hf2 (θ : Θ) := (contDiff_succ_iff_deriv (n := 2).1 (hf θ)).2.2.continuous_deriv (by norm_num)
-  obtain ⟨B, D₁, D, hB, hD₁, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
-  obtain ⟨C, hC, h⟩ := exists_forall_spin_rotation_sub_le hf hfc hr
+  obtain ⟨C, hC, h⟩ := exists_forall_spin_rotation_sub_le hf hR hD hr
+  obtain ⟨B, D₁, D, hB, hD₁, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   refine ⟨C, hC, fun N M hN hMN S _ _ _ _ Ω _ P _ τ H b hHm hHi hbm c hc _ he => ?_⟩
   -- the mean square of the correction
   have hκi : Integrable (fun z => ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b z σ a) -
@@ -375,9 +377,12 @@ theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, Co
     simp only [integral_const_mul] at h1
     exact h1.trans (by gcongr)
 
-/-- **One more spin in the perturbed perceptron.** -/
-theorem exists_forall_spin_increment_le [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
+/-- **One more spin in the perturbed perceptron.** The constant is uniform in the types `τ` of the
+patterns. The family `f` can be infinite, if its functions vanish outside a common ball and their
+third derivatives have a common bound. -/
+theorem exists_forall_spin_increment_le {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r : ℝ} (hr : 0 ≤ r) : ∃ C, 0 ≤ C ∧
       ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (τ : Fin M → Θ) (s s' : ℝ), 0 ≤ s → 0 ≤ s' → ∀ y : ℕ
         → ℝ, (∀ q, |y q| ≤ 2) → ∀ c, |c| ≤ r → ∀ ε,
       √(∫ z, ∫ σ : Fin N → ℤˣ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) patternField[N, σ, z.1 a]
@@ -404,9 +409,9 @@ theorem exists_forall_spin_increment_le [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3
                 ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
                   ∂(patternLaw[M, N].prod tensorField[N])| ≤ A * (C * ε) := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨B, -, -, hB, -⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_spin_rotation_sub_le hf hfc hr
+  obtain ⟨B, -, -, hB, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_spin_rotation_sub_le hf hR hD hr
   obtain ⟨L, hL, hcov⟩ := exists_forall_abs_integral_perturbation_snoc_sub_le
   refine ⟨8 * C₁ + 10 * L, by positivity, fun N M hN hMN τ s s' hs hs' y hy c hc ε hε => ?_⟩
   obtain ⟨g₁, g₁0, -⟩ := hasGaussianLaw_perturbation N.succ_ne_zero hs' hy

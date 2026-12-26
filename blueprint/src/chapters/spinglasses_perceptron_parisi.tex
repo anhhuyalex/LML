@@ -3456,20 +3456,36 @@ and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vani
 
 The lower bound of the paper (Section~7) adds new spins to the system and computes the increment of $\mathbb E\log Z$. We add one spin at a time. The results of this section are the parts of that computation; Section~\ref{sec:pp:lower-bound} puts them together.
 
+\begin{lemma}[Uniform bounds for lower derivatives]\label{lem:pp:lower-derivatives}
+  \lean{iteratedDeriv_eq_zero_of_forall_lt_norm,
+        norm_le_mul_of_forall_lt_norm_of_norm_deriv_le,
+        norm_iteratedDeriv_le_of_forall_lt_norm,
+        HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le,
+        ProbabilityTheory.exists_forall_abs_le_of_norm_iteratedDeriv_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:pp:rotation}}
+Let $f$ be a function of class $C^n$ on $\mathbb R$ or $\mathbb C$ with values in a normed space. Suppose that $f(x)=0$ for $|x|>R$ and $\|f^{(n)}\|\le D$. Then $\|f^{(j)}\|\le D(2|R|+1)^{n-j}$ for all $j\le n$. For a finite family of $C^n$ functions with compact support there are a common $R$ and a common $D$. If a family of real functions on $\mathbb R$ has such $R$, $D$ and $n\ge2$, then the functions $f$, $f'$ and $f''-xf'$ have bounds that are uniform in the family.
+\end{lemma}
+\begin{proof}
+  \leanok
+All derivatives vanish for $|x|>R$. If $g$ vanishes there and $\|g'\|\le D$, compare $g(x)$ for $|x|\le R$ with $g(|R|+1)=0$: the distance of the two points is at most $2|R|+1$. Use this $n-j$ times. For a finite family take the largest constants. For $f''-xf'$ use that $f'(x)=0$ for $|x|>R$.
+\end{proof}
+
 \begin{lemma}[Expansion along a rotation]\label{lem:pp:rotation}
   \lean{norm_third_deriv_comp_rotation_le,
         exists_forall_abs_comp_rotation_sub_le}
   \leanok
+  \uses{lem:pp:lower-derivatives}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ising-rotation}; compare the
 Taylor expansion in the proof of Lemma~7.1 of OpenAI 2026}
-Let $f\in C^3(\mathbb R)$ have compact support. There is $C\ge0$ such that for all $\theta\in[0,1]$ and all real $s,w$
+Let $(f_\vartheta)$ be a family of functions in $C^3(\mathbb R)$ that vanish outside a common interval $[-R,R]$ and satisfy $|f_\vartheta'''|\le D$ for all $\vartheta$. The family can be infinite. There is $C\ge0$ such that for all $f=f_\vartheta$, all $\theta\in[0,1]$ and all real $s,w$
 \[
  \Big|f(\cos\theta\,s+\sin\theta\,w)-f(s)-\theta\,w f'(s)-\tfrac{\theta^2}2\big(w^2f''(s)-sf'(s)\big)\Big|\le C\theta^3(1+|w|^3).
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivative of $f(u(t))$ is $f'''(u)v^3-3f''(u)uv-f'(u)v$. It vanishes for $|u|>R$, where $[-R,R]$, $R\ge1$, contains the support of $f$. If $|u|\le R$, then $\cos t\,v=w-\sin t\,u$ and $\cos t\ge\frac12$ give $|v|\le2R(1+|w|)$. So the third derivative is at most a constant times $1+|w|^3$ for all $s$. Use Taylor's formula at $t=0$.
+Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivative of $f(u(t))$ is $f'''(u)v^3-3f''(u)uv-f'(u)v$. It vanishes for $|u|>R$, where we may assume $R\ge1$. By Lemma~\ref{lem:pp:lower-derivatives} the first three derivatives have bounds that do not depend on $\vartheta$. If $|u|\le R$, then $\cos t\,v=w-\sin t\,u$ and $\cos t\ge\frac12$ give $|v|\le2R(1+|w|)$. So the third derivative is at most a constant times $1+|w|^3$ for all $s$. Use Taylor's formula at $t=0$.
 \end{proof}
 
 \noindent With $\sin\theta=(N+1)^{-1/2}$ the field of a pattern with $N+1$ coordinates is $\cos\theta\,b_a+\sin\theta\,zy_a$, where $z$ is the new spin and $y_a$ is the new coordinate of the pattern. The expansion replaces the separate Taylor expansions in the scale and in the translation in the proof of Lemma~7.1.
@@ -3708,7 +3724,7 @@ The field of $h_n$ with the magnetization $m_n$ is $e$. So $G_{m_n}(h_n)=\ell_e(
 
 \section{The lower bound}\label{sec:pp:lower-bound}
 
-Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ patterns with the perturbation of Theorem~\ref{thm:pp:finite-gg}, with the scale $s$ and the parameters $y$, and $U_{N,M}=\mathbb E\log\sum_\sigma e^{E_{N,M}(\sigma)}$. The function $f$ is three times continuously differentiable with compact support.
+Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ patterns with the perturbation of Theorem~\ref{thm:pp:finite-gg}, with the scale $s$ and the parameters $y$, and $U_{N,M}=\mathbb E\log\sum_\sigma e^{E_{N,M}(\sigma)}$. The function $f$ is three times continuously differentiable with compact support. The results on the increment for one more spin also hold if the pattern $a$ has its own function $f_{\tau_a}$ from a family of $C^3$ functions that vanish outside a common interval and whose third derivatives have a common bound. The family can be infinite, and the constants depend only on it, not on the choice of the types $\tau_a$. We write $f$ for $f_{\tau_a}$ in the sums over $a$.
 
 \begin{lemma}[Two random energies that are close in mean square]\label{lem:pp:mean-square-energies}
   \lean{Real.abs_exp_sub_exp_le_abs_sub_mul_add,
@@ -3756,7 +3772,7 @@ Then the mean of $\log\langle e^A\rangle$ differs from $\frac c2+\mathbb E\log\b
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. So by Hoeffding's lemma the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. The partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$. Apply Lemma~\ref{lem:pp:mean-square-energies}. The additive constant $c/2$ does not change the Gibbs averages.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. The partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$. Apply Lemma~\ref{lem:pp:mean-square-energies}. The additive constant $c/2$ does not change the Gibbs averages.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
