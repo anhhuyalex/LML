@@ -87,8 +87,9 @@ private theorem eventually_card_le (hn : Tendsto n l atTop) (hν1 : ν.real univ
   filter_upwards [hn.eventually (eventually_gt_atTop 0),
     h1.eventually (gt_mem_nhds (by linarith only [hν1] : ν.real univ < (1 + ν.real univ) / 2))]
     with i hi hi'
-  rw [measureReal_univ_smul_sum_dirac, NNReal.coe_inv, NNReal.coe_natCast, Fintype.card_fin,
-    inv_mul_lt_iff₀ (Nat.cast_pos.2 hi)] at hi'
+  simp only [measureReal_univ_smul_sum_dirac, NNReal.coe_inv, NNReal.coe_natCast,
+    Fintype.card_fin] at hi'
+  rw [inv_mul_lt_iff₀ (Nat.cast_pos.2 hi)] at hi'
   exact ⟨hi, by linarith only [hi']⟩
 
 /-- **Bounded thresholds and a finite limit**: the two-sided estimate. -/
@@ -393,11 +394,18 @@ private theorem ofReal_sqrt_pow_mul_volume_eq {F : Type*} [NormedAddCommGroup F]
     simp only [mem_preimage, mem_ofPred_eq, h1, norm_smul, b.repr.norm_map, mul_pow,
       Real.norm_of_nonneg hn'.le, Real.sq_sqrt (Nat.cast_nonneg n), mul_comm (n : ℝ),
       mul_le_mul_iff_left₀ (Nat.cast_pos.2 hn : (0 : ℝ) < n)]
-  rw [e, show volume (b.repr ⁻¹' _) = _ from
-      b.measurePreserving_measurableEquiv.measure_preimage_equiv _,
-    Measure.addHaar_preimage_smul _ hn'.ne', finrank_euclideanSpace_fin, ← mul_assoc,
-    abs_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
+  have h2 (x : ENNReal) :
+      ENNReal.ofReal (√(n : ℝ) ^ n) * (ENNReal.ofReal |((√(n : ℝ)) ^ n)⁻¹| * x) = x := by
+    have h3 : ENNReal.ofReal (√(n : ℝ) ^ n) * ENNReal.ofReal |((√(n : ℝ)) ^ n)⁻¹| = 1 := by
+      rw [abs_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity),
+        mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one]
+    rw [← mul_assoc, h3, one_mul]
+  calc _ = ENNReal.ofReal (√(n : ℝ) ^ n) *
+        volume ((fun σ => √(n : ℝ) • σ) ⁻¹' sol[n, (fun k i => b.repr (G k) i), τ, ρ]) := by
+        rw [e]
+        exact congrArg _ (b.measurePreserving_measurableEquiv.measure_preimage_equiv _)
+    _ = _ := by
+        rw [Measure.addHaar_preimage_smul _ hn'.ne', finrank_euclideanSpace_fin, h2]
 
 /-- **The exponential rate of the volume of the solutions of hard constraints in general spaces.**
 The space `F i` has the dimension `n i`, the vectors `G k` are independent standard Gaussian vectors

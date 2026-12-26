@@ -167,8 +167,8 @@ theorem integral_typed_increments_eq (hf : ∀ θ, Measurable (f θ)) (hB : ∀ 
         ∫ τ, b τ ∂(Measure.pi fun _ : Fin M => ν) - Real.log 2 +
           α * ∫ τ, d τ ∂(Measure.pi fun _ : Fin M => ν) := by
     rw [integral_add .of_finite .of_finite, integral_sub .of_finite .of_finite,
-      integral_sub .of_finite .of_finite, integral_const_mul, integral_const, probReal_univ,
-      one_smul]
+      integral_sub .of_finite .of_finite, integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
   have hm := measurable_familyIncrement (ν := ν) hf N M α s s'
   rw [(measurePreserving_prefix_prod_uniformParameters M).integral_comp_of_aestronglyMeasurable
       (g := fun ω : (Fin M → Θ) × (ℕ → ℝ) => familyIncrement[N, M, ν, f, ω.1, α, s, s', ω.2])
@@ -252,7 +252,8 @@ private theorem integral_sub_add_mul_integral_sub_eq {Ω : Type*} [MeasurableSpa
       α * ((∫ y, w y ∂μ - n * c) - (∫ y, u y ∂μ - n * c)) =
         ∫ y, (v y - u y - c + α * (w y - u y)) ∂μ := by
   rw [integral_add (by fun_prop) (by fun_prop), integral_sub (by fun_prop) (by fun_prop),
-    integral_sub hv hu, integral_const_mul, integral_sub hw hu]
+    integral_sub hv hu]
+  rw [integral_const_mul, integral_sub hw hu]
   simp only [integral_const, probReal_univ, one_smul]
   push_cast
   ring

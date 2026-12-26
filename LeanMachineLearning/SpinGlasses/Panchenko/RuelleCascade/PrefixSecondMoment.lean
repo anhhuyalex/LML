@@ -101,10 +101,7 @@ theorem prefixCondMean_last (r : ℕ) (h : (Fin r → E) → ℝ)
     (u : Fin r → E) : prefixCondMean τ r h (Fin.last r) u = h u := by
   have heq : ∀ v : Fin (r - r) → E, joinPrefixSuffix r (Fin.last r) u v = u := fun v =>
     funext fun j => by simp [joinPrefixSuffix, j.isLt]
-  change ∫ v : Fin (r - r) → E, h (joinPrefixSuffix r (Fin.last r) u v)
-    ∂(Measure.pi fun _ => τ) = _
-  simp_rw [heq]
-  simp
+  exact (integral_congr_ae (ae_of_all _ fun v => congrArg h (heq v))).trans (by simp)
 
 theorem prefixSecondMoment_last (r : ℕ) (h : (Fin r → E) → ℝ) :
     prefixSecondMoment τ r h (Fin.last r) =
@@ -149,8 +146,8 @@ theorem prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (h
       joinPrefixSuffix r ⟨k + 1, by omega⟩ (Fin.snoc u t) v :=
     (congrArg (joinPrefixSuffix r ⟨k, by omega⟩ u) (funext fun i =>
       congrFun (Fin.insertNth_zero' (β := E) t v) _)).trans (joinPrefixSuffix_cons hk u t v)
-  change ∫ v, h (joinPrefixSuffix r ⟨k, by omega⟩ u v) ∂(Measure.pi fun _ => τ) = _
-  rw [← hmp.integral_comp' (g := fun v => h (joinPrefixSuffix r ⟨k, by omega⟩ u v))]
+  refine (hmp.integral_comp' (g := fun v =>
+    h (joinPrefixSuffix r ⟨k, by omega⟩ u v))).symm.trans ?_
   simp_rw [hjoin]
   have hint : Integrable (fun p : E × (Fin (r - (k + 1)) → E) =>
       h (joinPrefixSuffix r ⟨k + 1, by omega⟩ (Fin.snoc u p.1) p.2))
@@ -258,8 +255,7 @@ private lemma prefixCondMean_cons {r : ℕ} (h : (Fin (r + 1) → E) → ℝ) (k
     · rw [dite_eq_left hj, dite_eq_left (by omega)]
       exact (Fin.cons_succ (α := fun _ => E) t u ⟨j'.val, hj⟩).symm
     · rw [dite_eq_right hj, dite_eq_right (by omega)]
-      exact congrArg v (Fin.ext (by
-        change j'.val - k.val = j'.val + 1 - (k.val + 1); omega))
+      exact congrArg v (Fin.ext (Nat.add_sub_add_right _ _ _).symm)
 
 private lemma measurable_prefixSecondMoment_cons {r : ℕ} {h : (Fin (r + 1) → E) → ℝ}
     (hh : Measurable h) (k : Fin (r + 1)) :
@@ -299,11 +295,13 @@ private lemma sq_integral_integral_cons_eq_prefixSecondMoment_zero {r : ℕ}
     {h : (Fin (r + 1) → E) → ℝ} (hh : Measurable h) {M : ℝ} (hM : ∀ x, |h x| ≤ M) :
     (∫ t, ∫ v : Fin r → E, h (Fin.cons t v) ∂(Measure.pi fun _ => τ) ∂τ) ^ 2 =
       prefixSecondMoment τ (r + 1) h 0 := by
-  change _ = ∫ u : Fin 0 → E, (prefixCondMean τ (r + 1) h 0 u) ^ 2 ∂(Measure.pi fun _ => τ)
-  rw [show (fun u : Fin 0 → E => (prefixCondMean τ (r + 1) h 0 u) ^ 2) =
-      fun _ => (prefixCondMean τ (r + 1) h 0 Fin.elim0) ^ 2 from
-    funext fun u => by rw [Subsingleton.elim u Fin.elim0], integral_const, probReal_univ,
-    one_smul]
+  have hc (c : ℝ) : ∫ _ : Fin 0 → E, c ∂(Measure.pi fun _ => τ) = c := by simp
+  have hconst : prefixSecondMoment τ (r + 1) h 0 =
+      (prefixCondMean τ (r + 1) h 0 Fin.elim0) ^ 2 :=
+    (integral_congr_ae (ae_of_all _ fun u => congrArg
+      (fun u => (prefixCondMean τ (r + 1) h 0 u) ^ 2) (Subsingleton.elim u Fin.elim0))).trans
+        (hc _)
+  rw [hconst]
   congr 1
   have hint : Integrable (fun p : E × (Fin r → E) => h (Fin.cons p.1 p.2))
       (τ.prod (Measure.pi fun _ : Fin r => τ)) :=

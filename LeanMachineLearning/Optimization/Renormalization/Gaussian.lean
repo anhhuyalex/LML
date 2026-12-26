@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -333,7 +334,7 @@ private lemma blockMoment_update_const {Ω : Type*} [MeasurableSpace Ω] {μ : M
     rw [← Finset.mul_prod_erase s _ hi, Function.update_self]
     exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
-  · exact blockMoment_update_not_mem Y i _ s hi
+  · exact blockMoment_update_notMem Y i _ s hi
 
 -- Replacing one coordinate by a constant preserves finite joint moments: on blocks containing
 -- the coordinate the product acquires a constant factor, and elsewhere it is unchanged.
@@ -452,8 +453,9 @@ theorem integrable_finset_prod_gaussian_coordinate
     [ProbabilityTheory.IsGaussian μ] {α : Type*} (s : Finset α) (coord : α → ι) :
     Integrable (fun z : EuclideanSpace ℝ ι ↦ ∏ a ∈ s, z (coord a)) μ := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  simpa using IsGaussian.integrable_prod_clm μ s
-    (fun a ↦ (EuclideanSpace.proj (coord a) : StrongDual ℝ (EuclideanSpace ℝ ι))) 0
+  simpa [memLp_one_iff_integrable] using IsGaussian.memLp_eval_mvPolynomial μ
+    (fun i ↦ (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)))
+    (∏ a ∈ s, MvPolynomial.X (coord a)) ENNReal.one_ne_top
 
 /-- Wick theorem for repeated coordinates of a multivariate Gaussian, with positions indexed by any
 finite type `α`.  This is the coordinate-free theorem

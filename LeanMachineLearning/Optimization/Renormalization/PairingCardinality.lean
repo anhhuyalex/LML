@@ -14,6 +14,9 @@ public import Mathlib.Tactic.Positivity
 
 The weighted pairing recursion gives the count for any finite set of even cardinality.
 No order, probability, or choice of enumeration is needed.
+
+`Finpartition.sum_powersetCard_two_mul_pairingSum` computes a weighted pairing sum by the choice of
+one block and of a pairing of its complement.
 -/
 
 @[expose] public section
@@ -43,6 +46,26 @@ variable {α : Type*} [DecidableEq α]
     P.val.parts_eq_empty_iff.mpr rfl
   simp only [pairingSum, blockProduct, hp, prod_empty,
     sum_const, card_univ, Pairing.card_empty, one_nsmul]
+
+/-- A pairing sum is the partition transform of the block weight that is set to zero on the blocks
+whose cardinality is not two. -/
+theorem partitionTransform_ite_card_eq_two {R : Type*} [CommSemiring R] (w : Finset α → R)
+    (s : Finset α) :
+    partitionTransform (fun B => if B.card = 2 then w B else 0) s = pairingSum w s := by
+  rw [partitionTransform, pairingSum_eq_sum_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun P _ => ?_
+  split_ifs with hP
+  · exact Finset.prod_congr rfl fun B hB => ite_eq_left (hP B hB)
+  · push Not at hP
+    obtain ⟨B, hB, hcard⟩ := hP
+    exact Finset.prod_eq_zero hB (ite_eq_right hcard)
+
+/-- A pairing sum over the image of an injective map is the pairing sum of the pulled-back block
+weight. -/
+theorem pairingSum_map {β R : Type*} [DecidableEq β] [CommSemiring R] (e : α ↪ β)
+    (w : Finset β → R) (s : Finset α) :
+    pairingSum w (s.map e) = pairingSum (fun B => w (B.map e)) s := by
+  simp only [← partitionTransform_ite_card_eq_two, partitionTransform_map, card_map]
 
 /-- Count pairings by choosing the partner of a distinguished element.
 This is the constant-weight instance of the existing weighted pairing recursion. -/
@@ -361,5 +384,54 @@ theorem Pairing.prod_equiv_eq_blockProduct {α R ι : Type*} [DecidableEq α] [C
   calc
     _ = ∏ B : P.val.parts, w B.val := e.prod_comp (fun B : P.val.parts => w B.val)
     _ = _ := Finset.prod_coe_sort P.val.parts w
+
+/-- The pairings that contain a given block `B` contribute the weight of `B` times the pairing sum
+of the complement of `B`. -/
+theorem sum_blockProduct_filter_mem_parts {R : Type*} [CommSemiring R] (f : Finset α → R)
+    {s B : Finset α} (hBs : B ⊆ s) (hB : B.card = 2) :
+    ∑ P : Finpartition s with (∀ C ∈ P.parts, C.card = 2) ∧ B ∈ P.parts, P.blockProduct f =
+      f B * pairingSum f (s \ B) := by
+  have hne : B ≠ ∅ := fun h => by simp [h] at hB
+  rw [pairingSum_eq_sum_filter, mul_sum]
+  refine sum_bij' (fun P _ => P.avoid B)
+    (fun Q _ => Q.extend hne sdiff_disjoint (sdiff_union_of_subset hBs)) ?_ ?_ ?_ ?_ ?_
+  · intro P hP
+    obtain ⟨hP2, hBP⟩ := (mem_filter.1 hP).2
+    simp only [mem_filter, mem_univ, true_and, P.parts_avoid_of_mem hBP]
+    exact fun C hC => hP2 C (mem_of_mem_erase hC)
+  · intro Q hQ
+    have hQ2 := (mem_filter.1 hQ).2
+    simp only [mem_filter, mem_univ, true_and, extend_parts, mem_insert, true_or, and_true]
+    rintro C (rfl | hC)
+    exacts [hB, hQ2 C hC]
+  · intro P hP
+    refine Finpartition.ext ?_
+    have hBP := (mem_filter.1 hP).2.2
+    rw [extend_parts, P.parts_avoid_of_mem hBP, insert_erase hBP]
+  · intro Q _
+    refine Finpartition.ext ?_
+    rw [parts_avoid_of_mem _ (by simp), extend_parts,
+      erase_insert (Q.notMem_parts_of_disjoint hne sdiff_disjoint)]
+  · intro P hP
+    exact P.blockProduct_eq_mul_blockProduct_avoid (mem_filter.1 hP).2.2 f
+
+/-- **A pairing sum by the choice of one block.** Every pairing of a set with `2 m` elements has `m`
+blocks, so it is counted `m` times if one first chooses a block and then a pairing of the rest. -/
+theorem sum_powersetCard_two_mul_pairingSum {R : Type*} [CommSemiring R] (f : Finset α → R)
+    {s : Finset α} {m : ℕ} (hs : s.card = 2 * m) :
+    ∑ B ∈ powersetCard 2 s, f B * pairingSum f (s \ B) = m * pairingSum f s := by
+  have h (B) (hB : B ∈ powersetCard 2 s) : f B * pairingSum f (s \ B) =
+      ∑ P : Finpartition s with ∀ C ∈ P.parts, C.card = 2,
+        if B ∈ P.parts then P.blockProduct f else 0 := by
+    obtain ⟨hBs, hB2⟩ := mem_powersetCard.1 hB
+    rw [← sum_blockProduct_filter_mem_parts f hBs hB2, ← filter_filter, sum_filter]
+  rw [sum_congr rfl h, sum_comm, pairingSum_eq_sum_filter, mul_sum]
+  refine sum_congr rfl fun P hP => ?_
+  have hP2 := (mem_filter.1 hP).2
+  have hsub : P.parts ⊆ powersetCard 2 s := fun B hB =>
+    mem_powersetCard.2 ⟨P.subset hB, hP2 B hB⟩
+  have hcard : P.parts.card = m := Pairing.card_parts_of_card_eq ⟨P, hP2⟩ hs
+  rw [sum_ite_mem, inter_eq_right.2 hsub, sum_const]
+  rw [hcard, nsmul_eq_mul]
 
 end Finpartition

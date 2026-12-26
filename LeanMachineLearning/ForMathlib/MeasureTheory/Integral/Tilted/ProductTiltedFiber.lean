@@ -140,7 +140,7 @@ theorem replicaPairAverage_congr_of_forall_ne {α β R : Type*} [MeasurableSpace
     h (some (some p.1)) (some (some p.2)) (by simpa using (Finset.mem_filter.1 hp).2.ne)
   have hnew (r : R) := h (some (some r)) (some none) (by simp)
   simp only [replicaPairAverage_eq_combination _ _ _ hi,
-    replicaPairAverage_eq_combination _ _ _ hi']
+    replicaPairAverage_eq_combination _ _ _ hi', replicaPairCombination_eq, id]
   rw [Finset.sum_congr rfl hlt, Finset.sum_congr rfl fun r _ => hnew r,
     h (some none) none (by simp)]
 

@@ -82,8 +82,7 @@ theorem integrable_replicaPairAverage_interpKernel {R : Type*} [Fintype R] [Line
         V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
         (((Y.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)))
     hU (K := D ^ 2) (fun p X Y => by
-      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul,
-        one_mul, sq]
+      simp only [abs_mul, abs_unit_intCast, one_mul, sq]
       exact mul_le_mul (hV.abs_partial_le _ _) (hV.abs_partial_le _ _) (abs_nonneg _) hD)
     (F := fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1) hFm (C := C)
     (fun σ => hC _)

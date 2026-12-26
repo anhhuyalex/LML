@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 
 /-!
 # Gradient flow: function-space dynamics and risk dissipation
@@ -238,21 +239,9 @@ private lemma hasDerivAt_squaredLoss_generalizedResidual
 /-- Concrete Example (Binary Logistic / Cross-Entropy Loss): for `ℓ(f,y) = log(1 + exp(-y f))`,
 the generalized residual is `∂_f ℓ(f,y) = -y σ(-y f)`, where `σ` is the sigmoid function. -/
 theorem hasDerivAt_logisticLoss (f y : ℝ) :
-    HasDerivAt (fun f' => Real.log (1 + Real.exp (-y * f'))) (-y * Real.sigmoid (-y * f)) f := by
-  have h1 : HasDerivAt (fun f' : ℝ => -y * f') (-y) f := by
-    simpa using (hasDerivAt_id f).const_mul (-y)
-  have h2 := h1.exp
-  have h3 := h2.const_add (1 : ℝ)
-  have hpos : (1 : ℝ) + Real.exp (-y * f) ≠ 0 := by positivity
-  have h4 := h3.log hpos
-  convert h4 using 1
-  rw [Real.sigmoid_def, Real.exp_neg (-y * f)]
-  have hexp_pos : (0 : ℝ) < Real.exp (-y * f) := Real.exp_pos _
-  have hexp_ne : Real.exp (-y * f) ≠ 0 := hexp_pos.ne'
-  have h1e_ne : (1 : ℝ) + Real.exp (-y * f) ≠ 0 := by positivity
-  have h1einv_ne : (1 : ℝ) + (Real.exp (-y * f))⁻¹ ≠ 0 := by positivity
-  field_simp
-  ring
+    HasDerivAt (fun f' => Real.log (1 + Real.exp (-y * f'))) (-y * Real.sigmoid (-y * f)) f :=
+  ((Real.hasDerivAt_log_one_add_exp _).comp f ((hasDerivAt_id' f).const_mul (-y))).congr_deriv
+    (by ring)
 
 /-- Concrete Example (Exponential Loss): for `ℓ(f,y) = exp(-y f)`, the generalized residual is
 `∂_f ℓ(f,y) = -y exp(-y f)`. -/

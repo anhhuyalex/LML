@@ -263,17 +263,6 @@ theorem gd_strongly_convex_ref {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu
     rw [pow_succ' ((β - mu) / (β + mu)) t, mul_assoc]
     exact mul_le_mul_of_nonneg_left ih (div_nonneg (sub_nonneg.2 hle) (by linarith))
 
-/-- The contraction ratio `(β - mu)/(β + mu)` is strictly less than 1 when `mu > 0`. -/
-lemma contraction_ratio_lt_one {β mu : ℝ} (hβ : 0 < β) (hmu : 0 < mu) :
-    (β - mu) / (β + mu) < 1 := by
-  rw [div_lt_one (by linarith)]
-  linarith
-
-/-- The condition number `κ = β/mu` satisfies `κ ≥ 1` when `β ≥ mu > 0`. -/
-lemma condition_number_ge_one {β mu : ℝ} (hmu : 0 < mu) (hβmu : mu ≤ β) :
-    1 ≤ β / mu := by
-  exact ((one_le_div hmu).mpr hβmu)
-
 end ConvexOpt
 
 end

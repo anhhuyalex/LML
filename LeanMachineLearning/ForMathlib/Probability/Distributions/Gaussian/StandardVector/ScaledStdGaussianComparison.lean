@@ -45,9 +45,9 @@ theorem measureReal_map_inv_sqrt_smul_stdGaussian_le_mul {a b R : ℝ} (ha : 0 <
   have key : ((stdGaussian E).map fun x => (Real.sqrt a)⁻¹ • x) B ≤
       ENNReal.ofReal ((a / b) ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-(R / 2))) *
         ((stdGaussian E).map fun x => (Real.sqrt b)⁻¹ • x) B := by
-    rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity ha,
-      map_inv_sqrt_smul_stdGaussian_eq_withDensity hb, withDensity_apply _ hB,
-      withDensity_apply _ hB, ← lintegral_const_mul _ (by fun_prop)]
+    simp only [map_inv_sqrt_smul_stdGaussian_eq_withDensity ha,
+      map_inv_sqrt_smul_stdGaussian_eq_withDensity hb, withDensity_apply _ hB]
+    rw [← lintegral_const_mul _ (by fun_prop)]
     refine setLIntegral_mono' hB fun z hz => ?_
     rw [← ENNReal.ofReal_mul hc]
     refine ENNReal.ofReal_le_ofReal ?_

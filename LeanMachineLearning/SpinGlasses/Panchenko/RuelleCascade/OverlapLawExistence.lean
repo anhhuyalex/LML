@@ -133,15 +133,15 @@ theorem isGhirlandaGuerraOverlapLaw_cascade {r : ℕ} {ζ : ℕ → ℝ} (hζ0 :
       (measurable_of_countable _) hΓ e.injective
   · have h01 : Measurable fun R : ℕ → ℕ → Fin (r + 1) => R 0 1 := by fun_prop
     have hq' := measurable_of_countable q
-    rw [hΓΛ, Measure.map_map (g := fun R : ℕ → ℕ → ℝ => R 0 1) (by fun_prop) hqm,
-      show (fun R : ℕ → ℕ → ℝ => R 0 1) ∘ (fun (R : ℕ → ℕ → Fin (r + 1)) l l' => q (R l l')) =
-        q ∘ fun R => R 0 1 from rfl, ← Measure.map_map hq' h01,
-      ← Measure.sum_smul_dirac (Λ.map fun R => R 0 1), Measure.map_sum hq'.aemeasurable]
-    refine congrArg _ (funext fun p => ?_)
-    rw [Measure.map_smul, Measure.map_dirac' hq', ← hlaw p,
-      Measure.map_apply h01 (measurableSet_singleton p), ofReal_measureReal]
-    · rfl
-    · exact hq'.aemeasurable
+    have hcomp : (Λ.map fun R l l' => q (R l l')).map (fun R : ℕ → ℕ → ℝ => R 0 1) =
+        (Λ.map fun R => R 0 1).map q :=
+      (Measure.map_map (by fun_prop) hqm).trans (Measure.map_map hq' h01).symm
+    rw [hΓΛ, hcomp, ← Measure.sum_smul_dirac (Λ.map fun R => R 0 1),
+      Measure.map_sum hq'.aemeasurable]
+    refine congrArg _ (funext fun p => (Measure.map_smul _ hq'.aemeasurable).trans ?_)
+    rw [Measure.map_dirac' hq', ← hlaw p, Measure.map_apply h01 (measurableSet_singleton p),
+      ofReal_measureReal]
+    rfl
 
 /-- A Ghirlanda–Guerra overlap law whose two-replica marginal has the weights of a finite
 cascade is the law of overlaps sampled from its normalized cascade kernel. -/

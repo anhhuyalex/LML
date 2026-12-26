@@ -144,19 +144,14 @@ theorem integral_integral_sq_empiricalFieldBg_eq (hu : PairPotential u w w₁ D)
         (measurePreserving_smartPathDisorderPerm v π (hPold π hπ)).prod hczm,
         hbase.prod hczm, ?_, ?_⟩
       · intro p a
-        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
-        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
-        change cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
-          (smartPathStatePerm π a.1, cz a.2) = _
-        rw [hz, ha]
-        exact cavityFieldEnergyBg_perm π (fun S => pairFieldSum_comp_perm c u π hπ S) t q φ
-          p.1 p.2 a.1 a.2
+        refine Eq.trans ?_ (cavityFieldEnergyBg_perm π
+          (fun S => pairFieldSum_comp_perm c u π hπ S) t q φ p.1 p.2 a.1 a.2)
+        rw [← funext (hcz p.2), ← funext (hcz a.2)]
+        rfl
       · intro j _ p a
-        have hz : cz p.2 = fun l => p.2 (π l) := funext (hcz p.2)
-        have ha : cz a.2 = fun l => a.2 (π l) := funext (hcz a.2)
-        change u (cavityFieldVecBg ∅ t q φ φ (smartPathDisorderPerm π p.1) (cz p.2)
-          (smartPathStatePerm π a.1, cz a.2) j) y = _
-        rw [hz, ha, cavityFieldVecBg_perm t q φ π p.1 p.2 a.1 a.2 j])
+        refine Eq.trans ?_ (congrArg (u · y) (cavityFieldVecBg_perm t q φ π p.1 p.2 a.1 a.2 j))
+        rw [← funext (hcz p.2), ← funext (hcz a.2)]
+        rfl)
 
 /-- **(5.53), the symmetry step.** For the extended deleted system (energy `V_K`, fields at the
 background angle `φ`, spin law `ρ`),

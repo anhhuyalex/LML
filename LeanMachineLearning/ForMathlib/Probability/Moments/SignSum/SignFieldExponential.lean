@@ -245,16 +245,16 @@ theorem abs_integral_pi_sign_mul_integral_exp_sub_le {φ : ℝ → ℝ} (hφ : C
       (hV2.sub (integrable_const c)).div_const 2
     have i3 : Integrable (fun ω => A ω + (∑ k, V ω k ^ 2 - c) / 2) γ := i1.add i2
     have h1 : ∫ ω, (1 + (A ω + (∑ k, V ω k ^ 2 - c) / 2)) ∂γ = 1 := by
-      rw [integral_add (integrable_const 1) i3, integral_add i1 i2, integral_div, integral_sub hV2
-          (integrable_const c), hA0, hc']
-      simp
+      rw [integral_add (integrable_const 1) i3, integral_add i1 i2, integral_div]
+      simp [integral_sub hV2 (integrable_const c), hA0, hc']
     have h2 : ∫ ω, ∑ k, b k * V ω k ∂γ = 0 := by
       simp [integral_finsetSum _ fun k _ => (hVk k).const_mul (b k), integral_const_mul, hV0]
     rw [integral_add (hI (f := fun p => (1 + (p.1 + (∑ k, p.2 k ^ 2 - c) / 2)) * Φ) (by fun_prop))
-      (hI (f := fun p => (∑ k, b k * p.2 k) * Φ') (by fun_prop)), integral_mul_const,
-      integral_mul_const, h1, h2]
+      (hI (f := fun p => (∑ k, b k * p.2 k) * Φ') (by fun_prop)), integral_mul_const]
+    rw [integral_mul_const, h1, h2]
     ring
-  rw [e1, ← e2, ← integral_sub, ← integral_const_mul, ← Real.norm_eq_abs]
+  rw [← Real.norm_eq_abs, e1, ← e2]
+  rw [← integral_sub, ← integral_const_mul]
   · exact norm_integral_le_of_norm_le (hI (f := fun p => K * (Real.exp (R + R ^ 2) *
       (4 + R ^ 2 + R ^ 4)) * ((p.1 + (∑ k, p.2 k ^ 2 - c) / 2) ^ 2 + (∑ k, b k * p.2 k) ^ 2 +
         ∑ k, (b k ^ 4 + p.2 k ^ 4))) (by fun_prop)) (.of_forall fun ω =>
@@ -297,8 +297,8 @@ private theorem integral_prod_sum_add_sq_eq (hVk : ∀ k, Integrable (fun ω => 
   simp_rw [h]
   have i4 : Integrable (fun p : 𝓧 × 𝓧 => ∑ k, V p.1 k ^ 2 + ∑ k, V p.2 k ^ 2) (γ.prod γ) :=
     i1.add i2
-  rw [integral_add i4 i3, integral_add i1 i2,
-    integral_fun_fst (f := fun ω => ∑ k, V ω k ^ 2),
+  rw [integral_add i4 i3, integral_add i1 i2]
+  rw [integral_fun_fst (f := fun ω => ∑ k, V ω k ^ 2),
     integral_fun_snd (f := fun ω => ∑ k, V ω k ^ 2),
     integral_finsetSum _ fun k _ => ((hVk k).mul_prod (hVk k)).const_mul 2]
   have hz (k : κ) : ∫ p, V p.1 k * V p.2 k ∂(γ.prod γ) = 0 := by
@@ -350,7 +350,8 @@ private theorem integral_prod_sq_add_quartic_le [IsProbabilityMeasure γ] (hA : 
     rw [h3]
     linarith [sq_nonneg (a - a'), sq_nonneg (a - d), sq_nonneg (a' - d), sq_nonneg a, sq_nonneg a']
   · rw [integral_add' hF (hB.const_mul 3), integral_add' ((hEi.comp_fst γ).const_mul 8)
-      ((hEi.comp_snd γ).const_mul 8), integral_const_mul, integral_const_mul, integral_const_mul,
+      ((hEi.comp_snd γ).const_mul 8), integral_const_mul]
+    rw [integral_const_mul, integral_const_mul,
       integral_fun_fst, integral_fun_snd]
     simp only [probReal_univ, one_smul]
     ring

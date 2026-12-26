@@ -20,8 +20,6 @@ are closed under products, real powers and sums.
 * `Asymptotics.IsTheta.add_of_nonneg`, `Asymptotics.IsTheta.min_of_nonneg`.
 * `Asymptotics.isTheta_natCast_rpow_add`, `Asymptotics.IsTheta.natCast_rpow_mul`,
   `Asymptotics.IsTheta.natCast_rpow`.
-* `Asymptotics.isLittleO_rpow_rpow_atTop`: of two real powers, the one with the smaller exponent is
-  of smaller order at infinity.
 -/
 
 @[expose] public section
@@ -86,15 +84,6 @@ theorem IsTheta.min_of_nonneg (h : f =Θ[l] g) (h' : f' =Θ[l] g') (hf : ∀ᶠ 
   · rw [mul_min_of_nonneg _ _ hM]
     exact min_le_min (h1.2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hg))
       (h2.2.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hg'))
-
-/-- Of two real powers, the one with the smaller exponent is of smaller order at infinity. -/
-theorem isLittleO_rpow_rpow_atTop {a b : ℝ} (h : a < b) :
-    (fun x : ℝ => x ^ a) =o[atTop] fun x => x ^ b := by
-  refine isLittleO_of_tendsto' ?_ ((tendsto_rpow_neg_atTop (sub_pos.2 h)).congr' ?_)
-  · filter_upwards [eventually_gt_atTop 0] with x hx h0
-    exact absurd h0 (by positivity)
-  · filter_upwards [eventually_gt_atTop 0] with x hx
-    rw [neg_sub, rpow_sub hx]
 
 variable {u v : ℕ → ℝ} {a b : ℝ}
 

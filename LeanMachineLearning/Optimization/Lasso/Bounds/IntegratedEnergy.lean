@@ -527,9 +527,10 @@ private lemma positive_energy_integrated_bound_of_differential_inequality
   rw [← div_le_iff₀' hden, ← one_div_mul_eq_div]
   -- Integrate `F' ≤ K + (C_E / L) z↑' + C_E z↓'` for `F(τ) = Eᵋ(τ) / (1 + τ λ)`.
   refine le_add_positiveZ_of_ae_deriv_le h_regular (h_pos_z s hs)
-    (positive_energy_F_ac (u ε) x_lasso w hdata hs hL.ne' h_regular hdual.absolutely_continuous
-      (hu ε hε.1).cont_diff) (by simp only [initial_positive_energy_zero, mul_zero]) hK0
-    (by positivity) hC_E.le ?_ s ⟨hs.le, le_rfl⟩
+    (positive_energy_F_ac (u ε) x_lasso w hdata hs hL.ne' h_regular
+      hdual.locally_lipschitz.absolutelyContinuous (hu ε hε.1).cont_diff)
+    (by simp only [initial_positive_energy_zero, mul_zero]) hK0 (by positivity) hC_E.le ?_ s
+    ⟨hs.le, le_rfl⟩
   filter_upwards [hEε] with τ hτ hmem
   have h := mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left
     (hDε τ hmem) zero_le_two)).trans (sqrt_two_mul_delta_bound_le hC_D.le _ _ _ _)) hC_E.le
@@ -682,7 +683,7 @@ private theorem positive_path_energy_bound_of_integrated_bound
           (scaledPrimalPath x_lasso) s
       ≤ s ^ 2 * (C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ)) :
     ∃ C > 0, ∀ s > 0, ∀ δ > 0, ∀ᶠ ε in 𝓝[>] 0,
-      positiveLassoObjective M r lambda s
+      lassoObjective M r lambda s
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
@@ -694,7 +695,7 @@ private theorem positive_path_energy_bound_of_integrated_bound
     rw [(hdual_selected s hs.le).1, ← lcpQ_smul_eq_parametricLcpQ r lambda s hs.ne', smul_add,
       inv_smul_smul₀ hs.ne']
     exact (add_comm _ _).trans (congrArg _ (matVec_smul_eq M _ _))
-  have hgap := positiveLassoObjective_eq_energy M r lambda s (scaledPrimalPath x_lasso s)
+  have hgap := lassoObjective_sub_eq_energy M r lambda s (scaledPrimalPath x_lasso s)
     (posIntegratedTrajectoryRescaled ε (u ε) s) (w s) (hx.symm ▸ (hx_lasso s hs).1)
     (inv_smul_posIntegratedTrajectoryRescaled ε s (u ε) ▸ posAverageTrajectory_nonneg _ _) hw
     hdata.psd.isHermitian.isSymm
@@ -709,7 +710,7 @@ objective suboptimality bound of Theorem 3.2.
 Informal proof reference: `docs/Lasso.md`, Section 4.6.
 
 Informal Proof Outline:
-1. Use `positiveLassoObjective_eq_energy` to rewrite the objective gap
+1. Use `lassoObjective_sub_eq_energy` to rewrite the objective gap
    `Lasso(xε) - Lasso(x)` as `1/s^2 * E^\varepsilon(s)`.
 2. Apply `positive_energy_differential_inequality` to bound the derivative of `E^\varepsilon(\tau)`.
 3. Integrate this bound from `τ = 0` to `τ = s`.
@@ -736,7 +737,7 @@ theorem positive_path_energy_bound
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso) :
     ∃ C > 0, ∀ s > 0, ∀ δ > 0, ∀ᶠ ε in 𝓝[>] 0,
-      positiveLassoObjective M r lambda s
+      lassoObjective M r lambda s
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
@@ -752,7 +753,7 @@ bound, with `h_local_affine` replaced by coordinatewise monotonicity `h_mono` of
 
 Informal proof: purely mechanical — identical to `positive_path_energy_bound`'s proof
 verbatim (the algebraic identification of the objective gap with `s⁻² · Eᵋ(s)` via
-`positiveLassoObjective_eq_energy`, `posLassoMin_eq_of_isPositiveLassoMinimizer`, etc. does not
+`lassoObjective_sub_eq_energy`, `posLassoMin_eq_of_isPositiveLassoMinimizer`, etc. does not
 touch `h_local_affine`/`h_mono` at all), with the single substitution of
 `positive_energy_integrated_bound_of_monotone` for `positive_energy_integrated_bound` to obtain
 `⟨C, hC_pos, h_energy_bound⟩`. Citation: `docs/Lasso.md`, Section 4.6 (concluding calculation
@@ -775,7 +776,7 @@ theorem positive_path_energy_bound_of_monotone
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso))
     (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i) :
     ∃ C > 0, ∀ s > 0, ∀ δ > 0, ∀ᶠ ε in 𝓝[>] 0,
-      positiveLassoObjective M r lambda s
+      lassoObjective M r lambda s
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by

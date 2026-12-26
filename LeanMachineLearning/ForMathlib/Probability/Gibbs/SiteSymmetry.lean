@@ -135,11 +135,12 @@ theorem functional_average_sub_mul_eq_coordinate {ι X : Type*} [Fintype ι] (i�
   have hc : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   have hpt (x : X) : ((Fintype.card ι : ℝ)⁻¹ * ∑ i, a i x - q) * ψ x =
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, (a i x - q) * ψ x := by
-    rw [← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+    simp only [← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
       nsmul_eq_mul]
     field_simp
+  have h := Finset.sum_eq_card_nsmul (s := Finset.univ) fun i _ => hsite i
+  rw [Finset.card_univ, nsmul_eq_mul] at h
   simp_rw [hpt]
-  rw [hmul, hsum, Finset.sum_congr rfl fun i _ => hsite i, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul, inv_mul_cancel_left₀ hc]
+  rw [hmul, hsum, h, inv_mul_cancel_left₀ hc]
 
 end MeasureTheory

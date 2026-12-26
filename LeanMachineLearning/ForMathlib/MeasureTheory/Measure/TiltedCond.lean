@@ -28,10 +28,9 @@ integrable and `B` measurable, `(μ.tilted f)[|B] = (μ.restrict B).tilted f`. -
 theorem Measure.cond_tilted {f : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ)
     {B : Set α} (hB : MeasurableSet B) : (μ.tilted f)[|B] = (μ.restrict B).tilted f := by
   ext s hs
-  rw [cond_apply hB, tilted_apply_eq_ofReal_integral' _ hB,
-    tilted_apply_eq_ofReal_integral' _ (hB.inter hs),
-    tilted_apply_eq_ofReal_integral' _ hs, Measure.restrict_restrict hs, inter_comm s B]
-  simp only [integral_div]
+  simp only [cond_apply hB, tilted_apply_eq_ofReal_integral' _ hB,
+    tilted_apply_eq_ofReal_integral' _ (hB.inter hs), tilted_apply_eq_ofReal_integral' _ hs,
+    Measure.restrict_restrict hs, inter_comm s B, integral_div]
   have hpos0 : ∀ t, 0 ≤ ∫ x in t, Real.exp (f x) ∂μ := fun t =>
     integral_nonneg fun _ => (Real.exp_pos _).le
   have hIB : ∫ x in B ∩ s, Real.exp (f x) ∂μ ≤ ∫ x in B, Real.exp (f x) ∂μ :=

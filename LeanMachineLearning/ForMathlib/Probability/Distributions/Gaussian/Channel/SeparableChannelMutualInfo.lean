@@ -48,8 +48,8 @@ private theorem log_gaussianChannelZ_map_toLp (hu : ∀ k, Measurable (u k)) {la
   refine congrArg _ (integral_congr_ae (ae_of_all _ fun x => congrArg exp ?_))
   have hs : √lam ≠ 0 := (sqrt_pos.2 hlam).ne'
   have h2 : lam = √lam ^ 2 := (sq_sqrt hlam.le).symm
-  rw [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, Finset.mul_sum, Finset.mul_sum,
-    Finset.sum_div, ← Finset.sum_sub_distrib]
+  simp only [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, Finset.mul_sum, Finset.sum_div,
+    ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
   simp only [RCLike.inner_apply, conj_trivial, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   conv_lhs => rw [h2, sqrt_sq (sqrt_nonneg _)]

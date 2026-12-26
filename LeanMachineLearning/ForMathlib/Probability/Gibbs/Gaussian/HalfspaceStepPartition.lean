@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 
 /-!
@@ -106,21 +108,14 @@ theorem IsGaussianProcess.le_integral_log_integral_exp {Ω : Type*} [MeasurableS
         exact h2.2)
   have hneg := hu.integral_max_measureReal_rpow_neg_le (τ := s) hum hu0 hu1 hβ hc0 hc1 hp hcov
   set K : ℝ := 2 * Real.exp (2 + s ^ 2 / 2) with hK
-  have hK0 : 0 < K := by positivity
   have hlK : Real.log K ≤ 3 + s ^ 2 / 2 := by
     rw [hK, Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]
     linarith [Real.log_two_lt_d9]
-  have hpt (ω : Ω) : -p * Real.log (M ω) ≤ M ω ^ (-p) / K + (Real.log K - 1) := by
-    have h1 := Real.log_le_sub_one_of_pos (div_pos (Real.rpow_pos_of_pos (hM0 ω) (-p)) hK0)
-    rw [Real.log_div (Real.rpow_pos_of_pos (hM0 ω) _).ne' hK0.ne', Real.log_rpow (hM0 ω)] at h1
-    linarith
-  have h1 := integral_mono (hiL.const_mul (-p)) ((hiR.div_const K).add (integrable_const _)) hpt
-  rw [integral_const_mul, integral_add' (hiR.div_const K) (integrable_const _), integral_div,
-    integral_const, probReal_univ, one_smul] at h1
-  have h2 := (div_le_one hK0).2 hneg
+  have h1 := mul_integral_log_le_log_of_integral_rpow_le (.of_forall hM0) hiR hiL hneg
   have h3 := integral_mono ((integrable_const (s ^ 2 / p)).add hiL) hiF fun ω =>
     add_log_max_le_log_integral_exp (G := G) hh h0 hs (huω ω) hβ hA
-  rw [integral_add' (integrable_const _) hiL, integral_const, probReal_univ, one_smul] at h3
+  simp only [Pi.add_apply] at h3
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ hiL] at h3
   refine le_trans ?_ h3
   have h4 : -(3 + s ^ 2 / 2) / p ≤ ∫ ω, Real.log (M ω) ∂P := by
     rw [div_le_iff₀ hp0]

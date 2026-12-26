@@ -93,11 +93,10 @@ theorem abs_inv_cosh_sub_le (u v : ℝ) : |(Real.cosh u)⁻¹ - (Real.cosh v)⁻
     (Real.hasDerivAt_cosh x).inv (Real.cosh_pos x).ne'
   have hb : ∀ x ∈ (Set.univ : Set ℝ), ‖deriv (fun u => (Real.cosh u)⁻¹) x‖ ≤ 1 := by
     intro x _
-    rw [(hd x).deriv, Real.norm_eq_abs, abs_div, abs_neg, abs_of_nonneg (by positivity :
-      (0 : ℝ) ≤ Real.cosh x ^ 2)]
+    rw [(hd x).deriv, Real.norm_eq_abs, abs_div, abs_neg]
     have hc := Real.one_le_cosh x
     have hs := Real.abs_sinh_le_cosh x
-    rw [div_le_one (by positivity)]
+    rw [abs_of_pos (show 0 < Real.cosh x ^ 2 by positivity), div_le_one (by positivity)]
     nlinarith
   have := Convex.norm_image_sub_le_of_norm_deriv_le (f := fun u => (Real.cosh u)⁻¹)
     (fun x _ => (hd x).differentiableAt) hb convex_univ (Set.mem_univ v) (Set.mem_univ u)
@@ -187,6 +186,5 @@ theorem Real.lipschitzOnWith_log_Ici {δ : NNReal} (hδ : 0 < δ) :
   refine (convex_Ici _).lipschitzOnWith_of_nnNorm_deriv_le
     (fun x hx => differentiableAt_log ((NNReal.coe_pos.2 hδ).trans_le hx).ne') fun x hx => ?_
   have hx0 : 0 < x := (NNReal.coe_pos.2 hδ).trans_le hx
-  rw [deriv_log, ← NNReal.coe_le_coe, coe_nnNorm, norm_inv, Real.norm_eq_abs, abs_of_pos hx0,
-    NNReal.coe_inv]
-  exact inv_anti₀ (NNReal.coe_pos.2 hδ) hx
+  rw [deriv_log, nnNorm_inv]
+  exact inv_anti₀ hδ (NNReal.coe_le_coe.1 (hx.trans (le_abs_self x)))

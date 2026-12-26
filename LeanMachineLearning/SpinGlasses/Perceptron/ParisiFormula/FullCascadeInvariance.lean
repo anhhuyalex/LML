@@ -255,8 +255,8 @@ theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : (Fin N → ℤ
   have hexp : ∀ σ : Fin N → ℤˣ, Integrable (fun p => Real.exp (fullRandomField h b u
       (assembleFullDisorder r N p) (σ, 0)))
       (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])) := fun σ => by
-    have hint := integrable_exp_mul_of_hasGaussianLaw
-      (hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu (σ, 0)).1 1
+    have hint := (hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu
+      (σ, 0)).1.integrable_exp_mul_gaussianReal 1
     simp only [one_mul] at hint
     exact (measurePreserving_assembleFullDisorder r N).integrable_comp_of_integrable hint
   have hlog σ : Real.log (m₀ σ) ≤ 0 := Real.log_nonpos (hm₀.1 _).le
@@ -474,8 +474,7 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     exact .of_bound hm.aemeasurable.aestronglyMeasurable 1 (ae_of_all _ fun p =>
       norm_integral_le_of_forall_norm_le zero_le_one fun ω =>
         (Real.norm_eq_abs (F p.1 p.2 ω)).trans_le (hF_bound p.1 p.2 ω))
-  change (∫ u_c, ∫ n : ℕ, ∫ ω, F u_c n ω ∂P ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) = _
-  rw [integral_integral_swap hint_un]
+  refine (integral_integral_swap hint_un).trans ?_
   have hstep_n : ∀ n : ℕ, ∫ u_c, ∫ ω, F u_c n ω ∂P ∂cascadeLaw(ζ) =
       if k = 0 then 1 else 1 - ζ (k - 1) := fun n => by
     rw [Integrable.integral_integral_prod_eq_integral_integral_integral

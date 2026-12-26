@@ -1012,11 +1012,12 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathEndpoints.lean}.
 \begin{lemma}[Differentiation under an exponential tilt]\label{lem:sg-tal:perceptron-tilted-response}
   \lean{MeasureTheory.hasDerivAt_integral_tilted_of_dominated}
   \leanok
+  \uses{lem:sg:measurable-parameter-derivative}
 \talsource{The differentiation step leading to Eq.~(2.26)}
 Let $\mu$ be a nonzero measure and let $F$ be a bounded measurable real observable.
 Suppose $e_s(x)$ is differentiable in $s$ on a common neighborhood $U$ of $t$, for almost every
-$x$, with derivative $\dot e_s(x)$. Assume $e^{e_t}$ is integrable, the exponential weights are
-measurable for parameters near $t$, and $\dot e_t e^{e_t}$ is measurable. If $b\in L^1(\mu)$ and
+$x$, with derivative $\dot e_s(x)$. Assume that $e^{e_t}$ is integrable and that the exponential weights
+are measurable for parameters near $t$. If $b\in L^1(\mu)$ and
 \[
  |\dot e_s(x)e^{e_s(x)}|\le b(x)\quad(s\in U)
 \]
@@ -1029,7 +1030,8 @@ for almost every $x$, then the normalized tilted average satisfies
 \begin{proof}
   \leanok
 Write $Z(s)=\int e^{e_s}\,d\mu$ and $A(s)=\int F e^{e_s}\,d\mu$, with $|F|\le C$.
-\emph{Step 1 (normalizer).} The derivative envelope and dominated differentiation give
+\emph{Step 1 (normalizer).} The function $\dot e_te^{e_t}$ is the derivative of a measurable family at
+$t$, so it is measurable (Lemma~\ref{lem:sg:measurable-parameter-derivative}). The derivative envelope and dominated differentiation give
 \[
  Z(t)>0,\qquad Z'(t)=\int\dot e_t e^{e_t}\,d\mu.
 \]
@@ -1058,8 +1060,7 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/BoundedTilted.lea
   \uses{lem:sg-tal:perceptron-tilted-response}
 \talsource{The replica normalization in Eqs.~(2.19), (2.26)}
 Let $\mu$ be finite and nonzero, let $R$ be a finite replica set and let $F$ be measurable
-and bounded. Suppose $E_s$ is measurable on a neighborhood $U$ of $t$,
-$\dot E_t$ is measurable, $E_s\le B$ on $U$, and
+and bounded. Suppose $E_s$ is measurable and $E_s\le B$ for $s$ in a neighborhood $U$ of $t$, and
 \[
  \frac{d}{ds}E_s(x)=\dot E_s(x),\qquad |\dot E_s(x)|\le b(x),\qquad b\in L^1(\mu).
 \]
@@ -1201,7 +1202,7 @@ first absolute moment. Finite sums and the finite counting factor therefore give
  \int |\xi_k|\,d\gamma_1^{\otimes M}<\infty,\qquad
  b\in L^1(\mathrm{count}_{\Sigma_N\times\{-1,1\}}\otimes\gamma_1^{\otimes M}).
 \]
-The energy and its derivative are measurable, using measurability of $u$ and $u'$.
+The energy is measurable, because $u$ is.
 \emph{Step 3 (differentiate and introduce the fresh replica).} Apply
 Lemma~\ref{lem:sg-tal:perceptron-replica-response}. Its covariance term is
 \[
@@ -1276,11 +1277,11 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/BoundedTilted.lea
         MeasureTheory.norm_integral_tilted_le_of_ae_norm_le,
         MeasureTheory.integrable_tilted_of_ae_le}
   \leanok
-  \uses{lem:sg-tal:perceptron-tilted-response,lem:sg-tal:perceptron-tilt-first-moment}
+  \uses{lem:sg-tal:perceptron-tilted-response,lem:sg-tal:perceptron-tilt-first-moment,lem:sg:measurable-parameter-derivative}
 \talsource{The derivative exchange preceding Eq.~(2.28)}
 Let $P$ be any finite environment measure, $\mu$ a finite nonzero base measure, $V$ a real normed space,
-and $U$ a neighbourhood of $t$. Suppose $E_s(\omega,x)$ and $E'_s(\omega,x)$
-are jointly measurable in $(\omega,x)$ for every $s\in U$, and that for $P$-a.e.\ $\omega$ and $\mu$-a.e.\ $x$,
+and $U$ a neighbourhood of $t$. Suppose $E_s(\omega,x)$
+is jointly measurable in $(\omega,x)$ for every $s\in U$, and that for $P$-a.e.\ $\omega$ and $\mu$-a.e.\ $x$,
 for every $s\in U$,
 \[
  \frac d{ds}E_s(\omega,x)=E'_s(\omega,x),\qquad
@@ -1325,8 +1326,9 @@ $|C|\int|E'_s|\,d\nu_{s,\omega}$, and Lemma~\ref{lem:sg-tal:perceptron-tilt-firs
  \le\frac{2|C|}{\mu(X)}\left(\int b\,d\mu\right)e^{2A(\omega)}B(\omega),
  \qquad s\in U.
 \]
-\emph{Step 4 (differentiate the environment integral).} Joint measurability gives strongly measurable
-inner averages and covariance terms. The finite environment measure and bounded $F$ give
+\emph{Step 4 (differentiate the environment integral).} Joint measurability of the energies gives
+measurable inner averages, and the derivative $D_t$ of a measurable family is measurable
+(Lemma~\ref{lem:sg:measurable-parameter-derivative}). The finite environment measure and bounded $F$ give
 \[
  \omega\longmapsto\int F\,d\nu_{t,\omega}\in L^1(P),
  \qquad
@@ -2094,7 +2096,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityDerivativ
 \begin{lemma}[Gaussian integration by parts with a normalizer]\label{lem:sg-tal:perceptron-stein-ratio}
   \lean{ProbabilityTheory.integral_smul_comp_smul_eq_integral_fderiv,
         ProbabilityTheory.integral_mul_mul_comp_eq_sum,
-        ProbabilityTheory.hasDerivAt_inv_pow,
+        TauCeti.hasDerivAt_inv_pow,
         ProbabilityTheory.integral_mul_div_pow_eq_sum,
         ProbabilityTheory.integral_mul_div_pow_mul_comp_log_eq_sum}
   \leanok
@@ -2411,7 +2413,7 @@ $\alpha=\cos s_0X+\sin s_0Y$. It remains to compute the covariances of the multi
 \]
 the cross terms $\cos^2s_0\,Y\cdot X$ and $-\sin^2s_0\,X\cdot Y$ vanishing. The auxiliary term appears only for the same replica and equals $\sin s_0\cos s_0\,(|Y_{\mathrm{aux}}|^2-|X_{\mathrm{aux}}|^2)$, so that for the same replica the total covariance is $\sin s_0\cos s_0\,(|Y|^2-|X|^2)=0$ by the equal-variance relation (this is the relation $\mathrm E\,z'^{\ell}_{\boldsymbol\sigma}z^{\ell}_{\boldsymbol\sigma}=0$ of (2.50)); this kills the diagonal terms $i=j$ in the first group of terms and leaves the displayed sums over pairs $i\ne j$.
 The term created by the denominator in Theorem~\ref{thm:sg-tal:perceptron-tilted-stein} (the $(|R|+1)$-replica term with $u'(\sigma_*)$) is then differentiated once more in the same way, its multiplier being $S'(\sigma_*)$, which produces the second and third groups and, after Theorem~\ref{thm:sg-tal:perceptron-tilted-stein} is applied a second time to the $(|R|+1)$-replica term, the last group with two fresh replicas and the factor $|R|(|R|+1)$.
-No continuity of $u''$ or $\psi_r''$ is needed because differentiability and boundedness suffice for the Gaussian integration by parts of Theorem~\ref{thm:sg-tal:perceptron-tilted-stein}. This is the book's ``magic formula'' of the proof of Lemma~2.3.2: the terms (2.53), each a replica average of $f\,(R^t_{\ell\ell'}-q)\,A$ with $A$ a monomial in $u',u'',u'''$, are the four groups above, and they are the pairs and the fresh-replica sums of the expansion of $\langle f\Theta\rangle$ of Lemma~\ref{lem:sg-tal:perceptron-theta-replicas}.
+No continuity of $u''$ or $\psi_r''$ is needed because differentiability and boundedness suffice for the Gaussian integration by parts of Theorem~\ref{thm:sg-tal:perceptron-tilted-stein}. This is the book's ``magic formula'' of the proof of Lemma~2.3.2: the terms (2.53), each a replica average of $f\,(R^t_{\ell\ell'}-q)\,A$ with $A$ a monomial in $u',u'',u'''$, are the four groups above.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}; the measurability of the rotated field in the old state and the auxiliary coordinates is \texttt{measurable\_rotation\_field} (\texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}).
 \end{proof}
 
@@ -3836,8 +3838,7 @@ $b$ be $P$-integrable with
  \langle|A_\omega|+|C_\omega|\rangle_s\le b(\omega)\qquad(0<s<1),
 \]
 where $\langle\cdot\rangle_s$ is the average with weight proportional to $e^{u(S_s)}\,d\rho_\omega$. Let $0<t<1$. If the
-functions $L_s$ ($0<s<1$) and the average below are almost everywhere measurable in $\omega$ and $L_t$ is
-$P$-integrable, then the average below is $P$-integrable, and $\varphi$ is differentiable at $t$ with
+functions $L_s$ ($0<s<1$) are almost everywhere measurable in $\omega$ and $L_t$ is $P$-integrable, then the average below is $P$-integrable, and $\varphi$ is differentiable at $t$ with
 \[
  \varphi'(t)=\int\Bigl\langle\Bigl(\frac{A_\omega}{2\sqrt t}-\frac{C_\omega}{2\sqrt{1-t}}\Bigr)u'(S_t)
  \Bigr\rangle_t\,dP(\omega).
@@ -4616,7 +4617,6 @@ and is dismissed as easy ``as the spins decouple''; the Lean proof expands the t
         SpinGlasses.perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd,
         ProbabilityTheory.sum_choose_mul_gaussian_moments_eq,
         ProbabilityTheory.exists_abs_integral_pow_sum_pi_sub_le,
-        ProbabilityTheory.exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders,
         ProbabilityTheory.exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul,
         SpinGlasses.log_interpPartition_zero_eq,
         SpinGlasses.log_interpPartition_one_eq,

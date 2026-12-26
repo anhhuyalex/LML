@@ -111,9 +111,11 @@ theorem tendsto_integral_abs_integral_sub_of_le_add_mul :
             exact abs_le.2 ⟨by linarith [h1.1, h2.2, h3.1], by linarith [h1.2, h2.1, h3.2]⟩)
     _ = ∫ ω, |∫ x, g x ∂m k ω - ∫ x, g x ∂ρ| ∂P k +
           ε * (∫ ω, ∫ x, V x ∂m k ω ∂P k + ∫ x, V x ∂ρ) := by
-        rw [integral_add hgi hVk,
-          integral_add ((hVP k).const_mul ε) (integrable_const _), integral_const_mul,
-          integral_const, probReal_univ, one_smul, mul_add]
+        have h : ∫ ω, (ε * ∫ x, V x ∂m k ω + ε * ∫ x, V x ∂ρ) ∂P k =
+            ε * (∫ ω, ∫ x, V x ∂m k ω ∂P k + ∫ x, V x ∂ρ) := by
+          simp [integral_add ((hVP k).const_mul ε) (integrable_const _), integral_const_mul,
+            mul_add]
+        rw [integral_add hgi hVk, h]
     _ < δ / 2 + ε * D := by
         refine add_lt_add hgk (mul_lt_mul_of_pos_left ?_ hε0)
         linarith [le_abs_self C]

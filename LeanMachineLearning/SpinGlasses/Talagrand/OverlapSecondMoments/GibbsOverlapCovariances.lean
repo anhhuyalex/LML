@@ -70,9 +70,8 @@ theorem integral_overlap_prod {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] 
     integral_finsetSum _ fun i _ => Integrable.of_finite
   rw [integral_add Integrable.of_finite Integrable.of_finite,
     integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
-    integral_const_mul, integral_const_mul, hA, hB u, hB v]
-  simp only [integral_const, probReal_univ, one_smul]
+    integral_sub Integrable.of_finite Integrable.of_finite]
+  simp only [integral_const_mul, hA, hB, integral_const, probReal_univ, one_smul]
 
 section Covariances
 

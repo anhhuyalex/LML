@@ -45,8 +45,8 @@ parameter.** Let `F r` and the energy `g r` be differentiable in `r`. If `exp (g
 `|∂g| exp (g r)`, `|F| exp (g r)` and `|∂F + F ∂g| exp (g r)` are at most a constant times one
 integrable function, for `r` near `t`, then the derivative is `⟨∂F + F ∂g⟩ - ⟨F⟩ ⟨∂g⟩`. -/
 theorem hasDerivAt_integral_tilted_of_forall_exists_envelope {g g₁ F F₁ : ℝ → α → ℝ}
-    (hm : ∀ t, Measurable (g t)) (hm₁ : ∀ t, Measurable (g₁ t)) (hF : ∀ t, Measurable (F t))
-    (hF₁ : ∀ t, Measurable (F₁ t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
+    (hm : ∀ t, Measurable (g t)) (hF : ∀ t, Measurable (F t))
+    (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
     (hd : ∀ a t, HasDerivAt (fun r => F r a) (F₁ t a) t) {t K : ℝ} {b : α → ℝ}
     (hb : Integrable b η) (h0 : ∀ r ∈ Metric.ball t 1, ∀ a, Real.exp (g r a) ≤ b a)
     (h1 : ∀ r ∈ Metric.ball t 1, ∀ a, |g₁ r a| * Real.exp (g r a) ≤ b a)
@@ -61,13 +61,13 @@ theorem hasDerivAt_integral_tilted_of_forall_exists_envelope {g g₁ F F₁ : �
     (.of_forall fun r => (hm r).exp.aestronglyMeasurable)
     (hb.mono' (hm t).exp.aestronglyMeasurable (ae_of_all _ fun a => by
       simpa [abs_of_pos (Real.exp_pos _)] using h0 t ht a))
-    ((hm₁ t).mul (hm t).exp).aestronglyMeasurable hb
+    hb
     (ae_of_all _ fun a r hr => by simpa [abs_mul] using h1 r hr a)
     (ae_of_all _ fun a r _ => hg a r)
     (.of_forall fun r => ((hm r).exp.mul (hF r)).aestronglyMeasurable)
     ((hb.const_mul K).mono' ((hm t).exp.mul (hF t)).aestronglyMeasurable
       (ae_of_all _ fun a => by simpa [abs_mul, mul_comm] using h2 t ht a))
-    ((hm t).exp.mul ((hF₁ t).add ((hm₁ t).mul (hF t)))).aestronglyMeasurable (hb.const_mul K)
+    (hb.const_mul K)
     (ae_of_all _ fun a r hr => by simpa [abs_mul, mul_comm] using h3 r hr a)
     (ae_of_all _ fun a r _ => hd a r)
   simpa only [smul_eq_mul, mul_comm] using h
@@ -123,8 +123,7 @@ derivative of the energy. The derivatives of the energy are at most `G`, `G ^ 2`
 `G` can be unbounded, but `(1 + G ^ 3) exp (g r)` must have an integrable bound, locally uniformly
 in the parameter `r`. -/
 theorem hasDerivAt_log_integral_exp_and_cumulants {g g₁ g₂ g₃ : ℝ → α → ℝ}
-    (hm : ∀ t, Measurable (g t)) (hm₁ : ∀ t, Measurable (g₁ t)) (hm₂ : ∀ t, Measurable (g₂ t))
-    (hm₃ : ∀ t, Measurable (g₃ t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
+    (hm : ∀ t, Measurable (g t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
     (hg₁ : ∀ a t, HasDerivAt (fun r => g₁ r a) (g₂ t a) t)
     (hg₂ : ∀ a t, HasDerivAt (fun r => g₂ r a) (g₃ t a) t) {G : α → ℝ}
     (hG₁ : ∀ t a, |g₁ t a| ≤ G a) (hG₂ : ∀ t a, |g₂ t a| ≤ G a ^ 2)
@@ -140,6 +139,8 @@ theorem hasDerivAt_log_integral_exp_and_cumulants {g g₁ g₂ g₃ : ℝ → α
           3 * ((∫ a, g₁ t a ∂η.tilted (g t)) * ∫ a, (g₂ t a + g₁ t a ^ 2) ∂η.tilted (g t)) +
           2 * (∫ a, g₁ t a ∂η.tilted (g t)) ^ 3) t := by
   obtain ⟨b, hbi, hbd⟩ := hb t
+  have hm₁ t := measurable_of_hasDerivAt_param_of_eventually (hg · t) (.of_forall hm)
+  have hm₂ t := measurable_of_hasDerivAt_param_of_eventually (hg₁ · t) (.of_forall hm₁)
   have hG0 (a : α) : 0 ≤ G a := (abs_nonneg _).trans (hG₁ 0 a)
   have hG3 (a : α) : 0 ≤ 1 + G a ^ 3 := by have := hG0 a; positivity
   have key {c : ℝ} {r : ℝ} (hr : r ∈ Metric.ball t 1) (a : α) {K : ℝ} (hK : 0 ≤ K)
@@ -156,14 +157,13 @@ theorem hasDerivAt_log_integral_exp_and_cumulants {g g₁ g₂ g₃ : ℝ → α
       (by linarith [pow_nonneg (hG0 a) 3])
   have b1 (r) (hr : r ∈ Metric.ball t 1) (a : α) : |g₁ r a| * Real.exp (g r a) ≤ b a := by
     simpa using key hr a zero_le_one (by linarith [hG₁ r a, p1 a])
-  have d1 := hasDerivAt_integral_tilted_of_forall_exists_envelope hm hm₁ hm₁ hm₂ hg hg₁ hbi b0 b1
+  have d1 := hasDerivAt_integral_tilted_of_forall_exists_envelope hm hm₁ hg hg₁ hbi b0 b1
     (K := 2) (fun r hr a => key hr a zero_le_two (by linarith [hG₁ r a, p1 a, hG3 a]))
     fun r hr a => key hr a zero_le_two (by
       have := (q r a).1; rw [sq] at this; linarith [p2 a])
-  have d2 := hasDerivAt_integral_tilted_of_forall_exists_envelope hm hm₁
+  have d2 := hasDerivAt_integral_tilted_of_forall_exists_envelope hm
     (F := fun r a => g₂ r a + g₁ r a ^ 2) (F₁ := fun r a => g₃ r a + 2 * g₁ r a * g₂ r a)
-    (fun r => (hm₂ r).add ((hm₁ r).pow_const 2))
-    (fun r => (hm₃ r).add (((hm₁ r).const_mul 2).mul (hm₂ r))) hg
+    (fun r => (hm₂ r).add ((hm₁ r).pow_const 2)) hg
     (fun a r => ((hg₂ a r).add ((hg₁ a r).pow 2)).congr_deriv (by simp)) hbi b0 b1
     (K := 5) (fun r hr a => key hr a (by norm_num) (by linarith [(q r a).1, p2 a, hG3 a]))
     fun r hr a => key hr a (by norm_num) (by
@@ -176,7 +176,7 @@ theorem hasDerivAt_log_integral_exp_and_cumulants {g g₁ g₂ g₃ : ℝ → α
     (hbi.mono' (hm t).exp.aestronglyMeasurable (ae_of_all _ fun a => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact b0 t (Metric.mem_ball_self one_pos) a))
-    ((hm₁ t).mul (hm t).exp).aestronglyMeasurable hbi
+    hbi
     (ae_of_all _ fun a r hr => by rw [abs_mul, Real.abs_exp]; exact b1 r hr a)
     (ae_of_all _ fun a r _ => hg a r), d1.congr_deriv (by simp only [sq]), ?_⟩
   refine (d2.sub (d1.pow 2)).congr_deriv ?_
@@ -192,8 +192,7 @@ derivatives of the energy are at most `G`, `G ^ 2` and `G ^ 3`. If the third mom
 Gibbs measure of the parameter `t` is at most `(β (1 + |t|)) ^ 3`, then `y ↦ log ∫ exp (g y a) dη`
 is a quadratic polynomial up to an error of at most `52 β ^ 3 |y| ^ 3`, for all `y`. -/
 theorem exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment {g g₁ g₂ g₃ : ℝ → α → ℝ}
-    (hm : ∀ t, Measurable (g t)) (hm₁ : ∀ t, Measurable (g₁ t)) (hm₂ : ∀ t, Measurable (g₂ t))
-    (hm₃ : ∀ t, Measurable (g₃ t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
+    (hm : ∀ t, Measurable (g t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)
     (hg₁ : ∀ a t, HasDerivAt (fun r => g₁ r a) (g₂ t a) t)
     (hg₂ : ∀ a t, HasDerivAt (fun r => g₂ r a) (g₃ t a) t) {G : α → ℝ} (hGm : Measurable G)
     (hG₁ : ∀ t a, |g₁ t a| ≤ G a) (hG₂ : ∀ t a, |g₂ t a| ≤ G a ^ 2)
@@ -215,7 +214,7 @@ theorem exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment {g g₁ g�
       nlinarith [h a, mul_nonneg (pow_nonneg (hG0 a) 3) (Real.exp_pos (g t a)).le]
     · rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg (hG0 a) 3) (Real.exp_pos _).le)]
       nlinarith [h a, Real.exp_pos (g t a)]
-  have hD (t : ℝ) := hasDerivAt_log_integral_exp_and_cumulants hm hm₁ hm₂ hm₃ hg hg₁ hg₂ hG₁ hG₂
+  have hD (t : ℝ) := hasDerivAt_log_integral_exp_and_cumulants hm hg hg₁ hg₂ hG₁ hG₂
     hG₃ hb t
   have q (r : ℝ) (a : α) := abs_cumulant_integrands_le (hG₁ r a) (hG₂ r a) (hG₃ r a)
   have hR (t : ℝ) : 0 ≤ β * (1 + |t|) := by positivity

@@ -48,10 +48,10 @@ theorem measurePreserving_ite_prod_cond {X : Type*} [MeasurableSpace X] (μ : Me
     by_cases h : p.1 ∈ A <;> simp [h]
   have hd : Disjoint (A ×ˢ S) ((S \ A) ×ˢ (univ : Set X)) :=
     disjoint_left.2 fun p h1 h2 => h2.1.2 h1.1
-  rw [e, measure_union hd ((hS.diff hA).prod MeasurableSet.univ), Measure.prod_prod,
-    Measure.prod_prod, measure_univ,
-    mul_one, cond_apply hA, ← mul_assoc, ENNReal.mul_inv_cancel hA0 (measure_ne_top _ _), one_mul,
-    inter_comm, measure_inter_add_sdiff S hA]
+  rw [e, measure_union hd ((hS.diff hA).prod MeasurableSet.univ), Measure.prod_prod]
+  rw [Measure.prod_prod, measure_univ, mul_one]
+  rw [cond_apply hA, ← mul_assoc, ENNReal.mul_inv_cancel hA0 (measure_ne_top _ _)]
+  rw [one_mul, inter_comm, measure_inter_add_sdiff S hA]
 
 variable {μ : Measure ℝ} {m B : ℝ}
 
@@ -112,14 +112,28 @@ private theorem compl_moments_le (hμ : Integrable (fun x => |x| ^ 3) μ)
     (measurableSet_le (by fun_prop) measurable_const : MeasurableSet {x : ℝ | |x| ≤ B})
   exact ⟨by linarith, abs_integral_le_integral_abs.trans a1, a2, a3⟩
 
+/-- A second moment of at least `1` forces a third absolute moment of at least `1`, by
+`3 x² ≤ 1 + 2 |x|³`. -/
+private theorem one_le_of_one_le_integral_sq (hμ : Integrable (fun x => |x| ^ 3) μ)
+    (hμ' : Integrable (fun x : ℝ => x ^ 2) μ) (hμ2 : 1 ≤ ∫ x, x ^ 2 ∂μ)
+    (hμ3 : ∫ x, |x| ^ 3 ∂μ ≤ m) : 1 ≤ m := by
+  have h : ∫ x, 3 * x ^ 2 ∂μ ≤ ∫ x, (1 + 2 * |x| ^ 3) ∂μ :=
+    integral_mono (hμ'.const_mul 3) ((integrable_const 1).add (hμ.const_mul 2)) fun x => by
+      rw [← sq_abs]
+      linarith [mul_nonneg (sq_nonneg (|x| - 1)) (by positivity : 0 ≤ 2 * |x| + 1)]
+  rw [integral_const_mul, integral_add (integrable_const 1) (hμ.const_mul 2),
+    integral_const_mul] at h
+  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one] at h
+  linarith
+
 /-- **The bounded part of a centered random variable.** Let `μ` have mean `0`, variance at least
-`1` and third absolute moment at most `m`, and let `B ≥ max 1 (8 m)`. Let `ν` be `μ` conditioned on
+`1` and third absolute moment at most `m`, and let `B ≥ 8 m`. Let `ν` be `μ` conditioned on
 `[-B, B]`, with mean `c`. If the values of `μ` in `[-B, B]` are resampled with `ν`, the law is again
 `μ`. The law `ν` has variance at least `1 / 2`. The variable with value `c` for `|w| ≤ B` and
 `w` otherwise has mean `0`, second moment at most `1` and third absolute moment at most
 `m + 1`. -/
 theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ x, x ∂μ = 0)
-    (hμ2 : 1 ≤ ∫ x, x ^ 2 ∂μ) (hμ3 : ∫ x, |x| ^ 3 ∂μ ≤ m) (hB1 : 1 ≤ B) (hB : 8 * m ≤ B) :
+    (hμ2 : 1 ≤ ∫ x, x ^ 2 ∂μ) (hμ3 : ∫ x, |x| ^ 3 ∂μ ≤ m) (hB : 8 * m ≤ B) :
     ∃ (ν : Measure ℝ) (c : ℝ), IsProbabilityMeasure ν ∧
       MeasurePreserving (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1) (μ.prod ν) μ ∧
       (∀ᵐ v ∂ν, |v| ≤ B) ∧ |c| ≤ 1 / 4 ∧ ∫ v, v ∂ν = c ∧ 1 / 2 ≤ ∫ v, (v - c) ^ 2 ∂ν ∧
@@ -128,6 +142,7 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
   have hm3 := memLp_three_of_integrable_abs_pow_three hμ
   have i1 : Integrable (fun x : ℝ => x) μ := hm3.integrable (by norm_num)
   have i2 : Integrable (fun x : ℝ => x ^ 2) μ := (hm3.mono_exponent (by norm_num)).integrable_sq
+  have hB1 : 1 ≤ B := by linarith [one_le_of_one_le_integral_sq hμ i2 hμ2 hμ3]
   set A : Set ℝ := {x | |x| ≤ B} with hAdef
   have hA : MeasurableSet A := measurableSet_le (by fun_prop) measurable_const
   obtain ⟨hp0, b1, a2, a3⟩ := compl_moments_le hμ hμ3 hB1 hB

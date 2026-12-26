@@ -42,9 +42,9 @@ theorem sum_ferromagnet_pow (f : ℝ → ℝ) (a : ℝ) (s₀ : Λ) (n : ℕ) :
   have h : ∀ t ∈ univ.erase s₀, (f (if t = s₀ then a else (1 - a) / ((Fintype.card Λ : ℝ) - 1)))
       ^ n = (f ((1 - a) / ((Fintype.card Λ : ℝ) - 1))) ^ n := fun t ht => by
     simp [ne_of_mem_erase ht]
-  rw [sum_congr rfl h, sum_const, card_erase_of_mem (mem_univ _), card_univ, nsmul_eq_mul]
   have : 1 ≤ Fintype.card Λ := Fintype.card_pos_iff.2 ⟨s₀⟩
-  simp only [ite_true, Nat.cast_sub this, Nat.cast_one]
+  rw [sum_congr rfl h, sum_const, card_erase_of_mem (mem_univ _)]
+  simp only [ite_true, card_univ, nsmul_eq_mul, Nat.cast_sub this, Nat.cast_one]
 
 /-- **The ferromagnetic ansatz is a belief propagation fixed point iff `a = RHS(a)`** (6.9)--(6.11),
 for messages updated from `n = d - 1` incoming copies of the ansatz. -/
@@ -74,8 +74,8 @@ theorem ferromagnet_bp_iff (β a : ℝ) (s₀ : Λ) (n : ℕ) (hq : 2 ≤ Fintyp
     · simp only [hs0, ite_false]
       have : (1 - a) * (A + ((Fintype.card Λ : ℝ) - 1) * B) = ((Fintype.card Λ : ℝ) - 1) * B := by
         linear_combination -h
-      change (1 - a) / ((Fintype.card Λ : ℝ) - 1) * (A + ((Fintype.card Λ : ℝ) - 1) * B) = B
-      rw [div_mul_eq_mul_div, div_eq_iff hq1, this]
+      refine (div_mul_eq_mul_div ..).trans ?_
+      rw [div_eq_iff hq1, this]
       ring
 
 /-- **The derivative of the right hand side of (6.11) at the paramagnetic point** (6.13). -/

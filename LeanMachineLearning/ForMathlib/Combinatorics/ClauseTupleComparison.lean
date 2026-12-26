@@ -16,6 +16,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
+public import TauCeti.Data.Fintype.Card.Embedding
 
 /-!
 # Clauses versus tuples
@@ -31,7 +32,7 @@ are a fraction `≤ p (p - 1) / N` of all tuples.
 
 * `Finset.exists_perm_orderEmbOfFin_comp`
 * `Finset.sum_injective_eq_factorial_smul_sum_orderEmbOfFin`
-* `Finset.card_filter_injective_fin`, `Finset.pow_sub_descFactorial_le`
+* `Finset.pow_sub_descFactorial_le`
 * `Finset.norm_inv_pow_smul_sum_sub_le_of_sum_injective`: averages over all tuples and over the
   injective tuples, for functions with values in a normed space
 * `Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le`
@@ -109,13 +110,6 @@ section Counting
 
 variable {ι : Type*} [Fintype ι] {p : ℕ}
 
-/-- The number of injective `p`-tuples is the falling factorial. -/
-theorem card_filter_injective_fin (ι : Type*) [Fintype ι] [DecidableEq ι] (p : ℕ) :
-    (univ.filter (fun u : Fin p → ι => Function.Injective u)).card =
-      (Fintype.card ι).descFactorial p := by
-  rw [← Fintype.card_subtype, Fintype.card_congr (Equiv.subtypeInjectiveEquivEmbedding (Fin p) ι),
-    Fintype.card_embedding_eq, Fintype.card_fin]
-
 /-- A real lower bound for the falling factorial: `N^p - D ≤ p (p - 1) N^(p-1)`. -/
 theorem pow_sub_descFactorial_le (N p : ℕ) (hp : p ≤ N) :
     (N : ℝ) ^ p - (N.descFactorial p : ℝ) ≤ p * (p - 1) * (N : ℝ) ^ (p - 1) := by
@@ -167,11 +161,8 @@ theorem norm_inv_pow_smul_sum_sub_le_of_sum_injective {S ι E : Type*} [Fintype 
   have hall : #(univ : Finset (S → ι)) = N ^ n := by simp [hN_def, hn_def]
   set B : Finset (S → ι) := {u | ¬ Function.Injective u}
   have hB : (#B : ℝ) ≤ n * (n - 1) * (N : ℝ) ^ (n - 1) := by
-    have hA : #{u : S → ι | Function.Injective u} = N.descFactorial n := by
-      rw [← Fintype.card_subtype, Fintype.card_congr (Equiv.subtypeInjectiveEquivEmbedding S ι),
-        Fintype.card_embedding_eq]
     have h : N.descFactorial n + #B = N ^ n := by
-      rw [← hA, ← hall]
+      rw [← TauCeti.card_filter_injective (α := S) (β := ι), ← hall]
       exact card_filter_add_card_filter_not _
     have h' : (N.descFactorial n : ℝ) + #B = (N : ℝ) ^ n := by exact_mod_cast h
     linarith [pow_sub_descFactorial_le N n hn]
@@ -244,10 +235,11 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
       refine le_of_mul_le_mul_left ?_ hD
       rw [← abs_of_pos hD, ← abs_mul, abs_of_pos hD, ← hinj]
       refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun u _ => hK u).trans_eq ?_)
-      rw [sum_const, card_filter_injective_fin, nsmul_eq_mul]
+      rw [sum_const, TauCeti.card_filter_injective, Fintype.card_fin, nsmul_eq_mul]
     have hmain := norm_inv_pow_smul_sum_sub_le_of_sum_injective H (M := K) (c := c)
       (fun u => (Real.norm_eq_abs _).trans_le (hK u)) hcK
-      (by rw [hinj, card_filter_injective_fin, nsmul_eq_mul]) (by simpa using hpN)
+      (by rw [hinj, TauCeti.card_filter_injective, Fintype.card_fin, nsmul_eq_mul])
+      (by simpa using hpN)
     rw [Fintype.card_fin, ← hN, smul_eq_mul] at hmain
     rw [Real.norm_eq_abs, abs_sub_comm] at hmain
     have hE : (N : ℝ)⁻¹ * (l * T) - γ / p * ((N : ℝ) ^ p)⁻¹ * ∑ u, H u =

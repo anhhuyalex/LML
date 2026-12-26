@@ -82,7 +82,6 @@ theorem hasDerivAt_logMeanExp_comp_add [IsProbabilityMeasure μ] (hU : Different
     (Metric.ball_mem_nhds x one_pos)
     (.of_forall fun y => (hU.continuous.measurable.comp_aemeasurable
       (hZ.const_add y)).aestronglyMeasurable) h0 hi
-    ((measurable_deriv U).comp_aemeasurable (hZ.const_add x)).aestronglyMeasurable
     ((hi.const_mul _).const_mul D)
     (ae_of_all _ fun _ _ hy => mul_le_mul (hD _) (exp_mul_comp_add_le hU hD t hy _)
       (Real.exp_pos _).le ((abs_nonneg _).trans (hD 0)))
@@ -121,13 +120,13 @@ theorem hasDerivAt_integral_tilted_comp_add [IsProbabilityMeasure μ] (hU : Diff
     (b := fun ω => |t| * D * (Real.exp (|t| * D) * Real.exp (t * U (x + Z ω))))
     (b₂ := fun ω => C' * (Real.exp (|t| * D) * Real.exp (t * U (x + Z ω))))
     (Metric.ball_mem_nhds x one_pos) (.of_forall he) hi
-    (((hm (measurable_deriv U) x).const_mul t).mul (he x)) ((hi.const_mul _).const_mul _)
+    ((hi.const_mul _).const_mul _)
     (ae_of_all _ fun ω y hy => by
       rw [abs_mul, abs_mul, Real.abs_exp]
       exact mul_le_mul (mul_le_mul_of_nonneg_left (hD _) (abs_nonneg t))
         (exp_mul_comp_add_le hU hD t hy _) (Real.exp_pos _).le (by positivity))
     (ae_of_all _ fun ω y _ => ((hU _).hasDerivAt.comp_add_const y (Z ω)).const_mul t)
-    (.of_forall fun y => hm hA.continuous.measurable y) (hm (measurable_deriv A) x)
+    (.of_forall fun y => hm hA.continuous.measurable y)
     (ae_of_all _ fun ω y _ => hC _) ((hi.const_mul _).const_mul _)
     (ae_of_all _ fun ω y hy => mul_le_mul (hC' _) (exp_mul_comp_add_le hU hD t hy _)
       (Real.exp_pos _).le ((abs_nonneg _).trans (hC' 0)))

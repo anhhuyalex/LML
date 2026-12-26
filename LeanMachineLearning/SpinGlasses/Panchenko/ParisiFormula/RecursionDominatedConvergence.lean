@@ -26,6 +26,15 @@ open MeasureTheory ProbabilityTheory Filter Topology
 
 namespace SpinGlasses
 
+/-- If `v ≤ g` and `exp g(x + s y)` is integrable for a standard Gaussian `y`, then `exp v(x + s y)`
+is integrable. -/
+private theorem integrable_exp_comp_of_le {v g : ℝ → ℝ} (hv : Measurable v) (hvg : ∀ x, v x ≤ g x)
+    {x s : ℝ} (hg : Integrable (fun y => Real.exp (g (x + s * y))) (gaussianReal 0 1)) :
+    Integrable (fun y => Real.exp (v (x + s * y))) (gaussianReal 0 1) :=
+  hg.mono' (hv.comp (by fun_prop)).exp.aestronglyMeasurable (ae_of_all _ fun y => by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (hvg _))
+
 /-- **Dominated convergence for the Parisi recursion.** Let `S ^ 2` be the sum of the variances, and
 let the weights be in `[0, 1]`. If `F i → f` pointwise and `h ≤ F i ≤ g`, where `h(x + S y)`,
 `g(x + S y)` and `exp g(x + S y)` are integrable for a standard Gaussian `y`, then the values of the
@@ -47,11 +56,7 @@ theorem tendsto_parisiRecursion_of_dominated {ι : Type*} {l : Filter ι} [l.IsC
     have hhf (x : ℝ) : h x ≤ f x := ge_of_tendsto' (hlim x) fun i => hhF i x
     have hfg (x : ℝ) : f x ≤ g x := le_of_tendsto' (hlim x) fun i => hFg i x
     have h0 := hζ 0 r.succ_pos
-    have hhe : Integrable (fun y => Real.exp (h (x + √(∑ p ∈ Finset.range (r + 1), δ p ^ 2) * y)))
-        (gaussianReal 0 1) :=
-      hge.mono' (hh.comp (by fun_prop)).exp.aestronglyMeasurable (ae_of_all _ fun y => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 ((hhf _).trans (hfg _)))
+    have hhe := integrable_exp_comp_of_le hh (fun x => (hhf x).trans (hfg x)) hge
     obtain ⟨h1, -⟩ := (parisiRecursion_mem_Icc_of_integrable hh δ hζ hhi hhe).2 r rfl
     obtain ⟨h3, h4⟩ := (parisiRecursion_mem_Icc_of_integrable hg δ hζ hgi hge).2 r rfl
     have h4' := integrable_exp_mul_of_integrable_exp h4 h0
@@ -71,11 +76,9 @@ theorem tendsto_parisiRecursion_of_dominated {ι : Type*} {l : Filter ι} [l.IsC
       filter_upwards [hae] with y ⟨⟨h5, h6⟩, h7⟩
       have hvi := integrable_of_le_of_le (hv.comp (by fun_prop)).aestronglyMeasurable
         (ae_of_all _ fun _ => hhv _) (ae_of_all _ fun _ => hvg _) h5 h6
-      refine ⟨parisiRecursion_le_parisiRecursion_of_integrable hh hv hhv _ hζ' h5 hvi ?_,
+      exact ⟨parisiRecursion_le_parisiRecursion_of_integrable hh hv hhv _ hζ' h5 hvi
+        (integrable_exp_comp_of_le hv hvg h7),
         parisiRecursion_le_parisiRecursion_of_integrable hv hg hvg _ hζ' hvi h6 h7⟩
-      exact h7.mono' (hv.comp (by fun_prop)).exp.aestronglyMeasurable (ae_of_all _ fun y => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 (hvg _))
     simp only [parisiRecursion_succ]
     refine tendsto_logMeanExp_of_dominated (.of_forall fun i =>
       ((measurable_parisiRecursion (hF i) _ _ _).comp (by fun_prop)).aestronglyMeasurable)

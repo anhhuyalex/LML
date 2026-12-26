@@ -99,11 +99,6 @@ theorem relu_eq_piecewiseLinear : relu = piecewiseLinear 1 0 := by
     · simp [piecewiseLinear_def]
     · simp [piecewiseLinear_def, hx, not_le.2 hx']
 
-/-- The exponential Taylor expansion used in the chapter's function-approximation introduction. -/
-theorem exp_eq_tsum_div_factorial (x : ℝ) :
-    Real.exp x = ∑' k : ℕ, x ^ k / Nat.factorial k := by
-  rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
-
 /-- The perceptron with values `1` and `-1`, which the source mentions in a footnote, is the sign
 function away from the convention-sensitive origin. -/
 theorem ite_nonneg_one_neg_one_eq_sign {x : ℝ} (hx : x ≠ 0) :

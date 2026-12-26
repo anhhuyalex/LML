@@ -108,7 +108,7 @@ private theorem integral_abs_sub_gridWeight_le :
     (fun p _ => mul_le_mul_of_nonneg_right (Nat.cast_le.2 p.le_succ) hd.le)
     (fun p _ => by push_cast; linarith) (fun p hpN => hsub (hp hpN.le) (hp hpN))
     fun p hpN s hs => by
-      rw [hnode hpN.le, sub_self, abs_zero, sub_zero, Real.norm_eq_abs, abs_abs]
+      simp only [hnode hpN.le, sub_self, abs_zero, sub_zero, Real.norm_eq_abs, abs_abs]
       have hsS : s ∈ Icc 0 S := ⟨(hp hpN.le).1.trans hs.1, hs.2.trans (hp hpN).2⟩
       have h1 := hg.1 (hp hpN.le) hsS hs.1
       have h2 := hg.1 hsS (hp hpN) hs.2

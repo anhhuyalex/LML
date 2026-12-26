@@ -79,7 +79,6 @@ theorem sk_pair_taylor (N n : ℕ) (β q h : ℝ)
   have T := sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h (fixedPoint_mem_Icc hfix)
     (fun σ => F (fun r i => σ r i.castSucc) *
       (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr
-    (skCavityPathKernel N β q) rfl
   have L := sk_cavity_deriv_zero_pair N n β q h hfix qhat hqhat hxy F
   have Z := sk_cavity_decoupled_pair_zero N β q h hfixz hxy F
   simp only [] at T L Z
@@ -515,23 +514,20 @@ theorem sk_nu_overlap_class (N : ℕ) (β h : ℝ) (φ ψ : ℝ → ℝ) {m : �
     simp only [Matrix.vecCons, Fin.cons_injective_iff]
     simp [he.eq_iff, h1, h2, h3, h4, h5, h6,
       Function.injective_of_subsingleton]
-  change νm (fun σ => φ (ov (σ (e p₁)) (σ (e p₂))) * ψ (ov (σ (e r₁)) (σ (e r₂)))) = _
   split_ifs with c1 c2
   · rcases c1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact two p₁ p₂ hp
-    · refine Eq.trans (congrArg νm (funext fun σ => ?_)) (two p₁ p₂ hp)
-      rw [comm (σ (e p₂))]
+    · exact (congrArg νm (funext fun σ => congrArg (φ (ov (σ (e p₁)) (σ (e p₂))) * ψ ·)
+        (comm (σ (e p₂)) (σ (e p₁))))).trans (two p₁ p₂ hp)
   · rcases c2 with rfl | rfl | rfl | rfl
     · exact one p₁ p₂ r₂ hp hr fun h' => c1 (.inl ⟨rfl, h'⟩)
-    · refine Eq.trans (congrArg νm (funext fun σ => ?_))
-        (one p₁ p₂ r₁ hp hr.symm fun h' => c1 (.inr ⟨rfl, h'⟩))
-      rw [comm (σ (e r₁))]
-    · refine Eq.trans (congrArg νm (funext fun σ => ?_))
-        (one p₂ p₁ r₂ hp.symm hr fun h' => c1 (.inr ⟨h', rfl⟩))
-      rw [comm (σ (e p₁))]
-    · refine Eq.trans (congrArg νm (funext fun σ => ?_))
-        (one p₂ p₁ r₁ hp.symm hr.symm fun h' => c1 (.inl ⟨h', rfl⟩))
-      rw [comm (σ (e p₁)), comm (σ (e r₁))]
+    · exact (congrArg νm (funext fun σ => congrArg (φ (ov (σ (e p₁)) (σ (e p₂))) * ψ ·)
+        (comm (σ (e r₁)) (σ (e p₁))))).trans (one p₁ p₂ r₁ hp hr.symm fun h' => c1 (.inr ⟨rfl, h'⟩))
+    · exact (congrArg νm (funext fun σ => congrArg (φ · * ψ (ov (σ (e p₂)) (σ (e r₂))))
+        (comm (σ (e p₁)) (σ (e p₂))))).trans (one p₂ p₁ r₂ hp.symm hr fun h' => c1 (.inr ⟨h', rfl⟩))
+    · exact (congrArg νm (funext fun σ => congrArg₂ (φ · * ψ ·) (comm (σ (e p₁)) (σ (e p₂)))
+        (comm (σ (e r₁)) (σ (e p₂))))).trans
+          (one p₂ p₁ r₁ hp.symm hr.symm fun h' => c1 (.inl ⟨h', rfl⟩))
   · simp only [not_or] at c2
     exact zero p₁ p₂ r₁ r₂ hp c2.1 c2.2.1 c2.2.2.1 c2.2.2.2 hr
 

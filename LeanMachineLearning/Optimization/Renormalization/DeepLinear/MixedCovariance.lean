@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import TauCeti.Analysis.Calculus.SecondDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
+public import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # Large-width limit of the kernel covariance and of the posterior mean kernel

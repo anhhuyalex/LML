@@ -110,9 +110,14 @@ theorem half_integral_integral_parisiPotential_sub_le (μ μ' : Measure (Icc (0 
     (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 hCy
   have hP (μ' : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ'] :=
     (integrable_parisiPotential_prod (ν := ν) hm hf hD hf' hD₂ hzm hz0 hCy μ μ').integral_prod_left
+  have hdiv : (∫ θ, ∫ x, parisiPotential (f θ) Cz Cy μ x ∂μ' ∂ν -
+      ∫ θ, ∫ x, parisiPotential (f θ) Cz Cy μ x ∂μ ∂ν) / 2 =
+        ∫ θ, (∫ x, parisiPotential (f θ) Cz Cy μ x ∂μ' -
+          ∫ x, parisiPotential (f θ) Cz Cy μ x ∂μ) / 2 ∂ν := by
+    rw [integral_div, integral_sub (hP μ') (hP μ)]
   rw [← integral_integral_parisiPotential_comm hm hf hD hf' hD₂ hzm hz0 hCy μ μ',
     ← integral_integral_parisiPotential_comm hm hf hD hf' hD₂ hzm hz0 hCy μ μ,
-    ← integral_sub (hP μ') (hP μ), ← integral_div, ← integral_sub (hint μ') (hint μ)]
+    hdiv, ← integral_sub (hint μ') (hint μ)]
   exact integral_mono (((hP μ').sub (hP μ)).div_const 2) ((hint μ').sub (hint μ)) fun θ =>
     half_integral_parisiPotential_sub_le hzm hz0 (hf θ) (hD θ) (hf' θ) (hD₂ θ) (hconv θ) hCy μ μ'
 

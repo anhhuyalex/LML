@@ -34,7 +34,7 @@ theorem exists_ising_fixedPt_ne_zero_iff (β : ℝ) {n : ℕ} (hn : 1 < n) :
   have hn1 : (0 : ℝ) < n - 1 := sub_pos.2 (by exact_mod_cast hn)
   have h (m : ℝ) : tanh (n * artanh (m * tanh (-β / 2))) =
       -tanh (n * artanh (m * tanh (β / 2))) := by
-    rw [neg_div, tanh_neg, mul_neg, artanh_neg_eq_neg_artanh, mul_neg, tanh_neg]
+    simp only [neg_div, tanh_neg, mul_neg, artanh_neg_eq_neg_artanh]
   have hiff := exists_ne_zero_tanh_mul_artanh_iff (n := n) (a := tanh (-β / 2)) n.cast_nonneg
     (abs_tanh_lt_one _)
   simp only [h] at hiff
@@ -44,12 +44,14 @@ theorem exists_ising_fixedPt_ne_zero_iff (β : ℝ) {n : ℕ} (hn : 1 < n) :
   have ht : tanh (-β / 2) = (exp (-β) - 1) / (exp (-β) + 1) := by
     have h2 : exp (-β) = exp (-β / 2) * exp (-β / 2) := by rw [← exp_add, add_halves]
     have h1 : exp (-(-β / 2)) = (exp (-β / 2))⁻¹ := exp_neg _
-    rw [tanh_eq_sinh_div_cosh, sinh_eq, cosh_eq, h1, h2]
+    simp only [tanh_eq_sinh_div_cosh, sinh_eq, cosh_eq, h1, h2]
     have := (exp_pos (-β / 2)).ne'
     field_simp
   have he := exp_pos (-β)
-  rw [ht, mul_div_assoc', lt_div_iff₀ (by positivity), one_mul,
-    show 1 + 2 / ((n : ℝ) - 1) = (n + 1) / (n - 1) by field_simp; ring, div_lt_iff₀ hn1]
+  have hfrac : 1 + 2 / ((n : ℝ) - 1) = (n + 1) / (n - 1) := by field_simp; ring
+  have hlt : 1 + 2 / ((n : ℝ) - 1) < exp (-β) ↔ n + 1 < exp (-β) * (n - 1) := by
+    rw [hfrac, div_lt_iff₀ hn1]
+  rw [ht, hlt, mul_div_assoc', lt_div_iff₀ (by positivity)]
   constructor <;> intro <;> linarith
 
 end Potts

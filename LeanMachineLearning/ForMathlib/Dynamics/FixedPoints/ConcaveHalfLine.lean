@@ -71,8 +71,11 @@ theorem ConcaveOn.exists_isFixedPt_of_mapsTo_Icc {T : ℝ → ℝ} {J : ℝ} (hT
     · simp [hfix]
     have h0 : slope T u y ≤ 1 - T 0 / J :=
       (hT.slope_anti (x := u) hu0.le ⟨self_mem_Ici, hu0.ne⟩ ⟨hy, hne⟩ hy).trans <| by
-        rw [slope_def_field, hfix, zero_sub, div_neg, ← neg_div, neg_sub, sub_div,
-          div_self hu0.ne']
+        have h1 : slope T u 0 = 1 - T 0 / u := by
+          rw [slope_def_field, hfix]
+          field_simp [hu0.ne']
+          ring
+        rw [h1]
         exact sub_le_sub_left (div_le_div_of_nonneg_left hT0.le hu0 huJ) 1
     have hnonneg : 0 ≤ slope T u y := hmono.slope_nonneg hu0.le hy
     have heq : T y - u = slope T u y * (y - u) := by

@@ -83,8 +83,8 @@ theorem integral_covariance_sq_le_variance_mul [IsFiniteMeasure μ] {F : E → �
   have hsq : S * S ≤ Var[F; μ] * V * S := by
     have h := pow_le_pow_left₀ (abs_nonneg _)
       (abs_covariance_le_sqrt_variance_mul_sqrt_variance hF hG) 2
-    rw [← hcov, mul_pow, Real.sq_sqrt (variance_nonneg _ _), Real.sq_sqrt (variance_nonneg _ _),
-      sq_abs, sq] at h
+    rw [← hcov, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] at h
+    rw [Real.sq_sqrt (variance_nonneg _ _), sq_abs, sq] at h
     calc S * S ≤ _ := h
       _ ≤ Var[F; μ] * (V * S) := mul_le_mul_of_nonneg_left (hmix _) (variance_nonneg _ _)
       _ = _ := by ring
@@ -92,7 +92,15 @@ theorem integral_covariance_sq_le_variance_mul [IsFiniteMeasure μ] {F : E → �
   · rw [← h0]; exact mul_nonneg (variance_nonneg _ _) hV
   · exact le_of_mul_le_mul_right hsq hpos
 
-variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [NormedAddCommGroup E]
+
+/-- The constant of a Poincaré inequality for Lipschitz functions is nonnegative. -/
+private lemma nonneg_of_variance_le {B : Set E} {c : ℝ}
+    (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
+      Var[G; μ] ≤ c * A ^ 2) : 0 ≤ c := by
+  simpa using (variance_nonneg (fun _ => (0 : ℝ)) μ).trans (hμ _ 1 zero_le_one (by simp))
+
+variable [InnerProductSpace ℝ E]
 
 /-- **Mixtures of random functions with a bounded second moment of the gradient in every
 direction.** Let `B` be convex, let `Φ x` have gradient `d x z` at the points `z` of `B`, and let
@@ -136,14 +144,14 @@ theorem variance_integral_mul_le_of_lipschitz {B : Set E} (hB : Convex ℝ B) {c
 moment in every direction.** In the setting of `variance_integral_mul_le_of_lipschitz`, the average
 over `x` of `cov(F, Φ x)²` is at most `Var F * (c Q)`. -/
 theorem integral_covariance_sq_le_of_lipschitz [IsFiniteMeasure μ] {B : Set E} (hB : Convex ℝ B)
-    {c : ℝ} (hc : 0 ≤ c)
+    {c : ℝ}
     (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
       Var[G; μ] ≤ c * A ^ 2)
     {F : E → ℝ} (hF : MemLp F 2 μ) {Φ : X → E → ℝ} (hΦ : ∀ x, MemLp (Φ x) 2 μ) {d : X → E → E}
     (hd : ∀ x, ∀ z ∈ B, HasFDerivWithinAt (Φ x) (innerSL ℝ (d x z)) B z) {Q : ℝ} (hQ : 0 ≤ Q)
     (hdQ : ∀ z ∈ B, ∀ v, ∫ x, ⟪d x z, v⟫ ^ 2 ∂ν ≤ Q * ‖v‖ ^ 2) :
     ∫ x, cov[F, Φ x; μ] ^ 2 ∂ν ≤ Var[F; μ] * (c * Q) :=
-  integral_covariance_sq_le_variance_mul hF hΦ (mul_nonneg hc hQ)
+  integral_covariance_sq_le_variance_mul hF hΦ (mul_nonneg (nonneg_of_variance_le hμ) hQ)
     (variance_integral_mul_le_of_lipschitz hB hμ hd hQ hdQ)
 
 /-- **Reweighting by an independent random density.** Let `w x` be a random weight whose gradient
@@ -152,7 +160,7 @@ If functions that are `A`-Lipschitz on the convex set `B` have variance at most 
 mean square of the change of `∫ F dμ` under the reweighting by `w x` is at most
 `Var F * (c Q) / a²`. -/
 theorem integral_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B : Set E}
-    (hB : Convex ℝ B) {c : ℝ} (hc : 0 ≤ c)
+    (hB : Convex ℝ B) {c : ℝ}
     (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
       Var[G; μ] ≤ c * A ^ 2)
     {F : E → ℝ} (hF : MemLp F 2 μ) {w : X → E → ℝ} (hw : ∀ x, MemLp (w x) 2 μ) {d : X → E → E}
@@ -170,14 +178,14 @@ theorem integral_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B : Set E}
   calc _ ≤ ∫ x, cov[F, w x; μ] ^ 2 / a ^ 2 ∂ν := integral_mono .of_finite .of_finite hpt
     _ = (∫ x, cov[F, w x; μ] ^ 2 ∂ν) / a ^ 2 := integral_div _ _
     _ ≤ _ := div_le_div_of_nonneg_right
-      (integral_covariance_sq_le_of_lipschitz hB hc hμ hF hw hd hQ hdQ) (by positivity)
+      (integral_covariance_sq_le_of_lipschitz hB hμ hF hw hd hQ hdQ) (by positivity)
 
 /-- **The fourth moment of the covariance with an independent random function.** In the setting of
 `integral_covariance_sq_le_of_lipschitz`, let `∫ ⟪d x z, v⟫⁴ dν(x) ≤ Q ‖v‖⁴`. Then the average over
 `x` of `cov(F, Φ x)⁴` is at most `(c Var F)² Q`. This is the second-moment bound for the measure `ν`
 with density `cov(F, Φ x)²`. -/
 theorem integral_covariance_pow_four_le_of_lipschitz [IsFiniteMeasure μ] {B : Set E}
-    (hB : Convex ℝ B) {c : ℝ} (hc : 0 ≤ c)
+    (hB : Convex ℝ B) {c : ℝ}
     (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
       Var[G; μ] ≤ c * A ^ 2)
     {F : E → ℝ} (hF : MemLp F 2 μ) {Φ : X → E → ℝ} (hΦ : ∀ x, MemLp (Φ x) 2 μ) {d : X → E → E}
@@ -196,7 +204,7 @@ theorem integral_covariance_pow_four_le_of_lipschitz [IsFiniteMeasure μ] {B : S
       ∫ x, cov[F, Φ x; μ] ^ 2 * f x ∂ν := fun f =>
     integral_withDensity_eq_integral_smul .of_discrete f
   have h := integral_covariance_sq_le_of_lipschitz (ν := ν.withDensity fun x => (g x : ENNReal))
-    hB hc hμ hF hΦ hd (Real.sqrt_nonneg (S * Q)) fun z hz v => by
+    hB hμ hF hΦ hd (Real.sqrt_nonneg (S * Q)) fun z hz v => by
       have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := ν)
         (f := fun x => cov[F, Φ x; μ] ^ 2) (g := fun x => ⟪d x z, v⟫ ^ 2) .of_discrete .of_discrete
       simp only [← pow_mul] at hCS
@@ -214,7 +222,8 @@ theorem integral_covariance_pow_four_le_of_lipschitz [IsFiniteMeasure μ] {B : S
   have h2 : √S ≤ c * Var[F; μ] * √Q := by
     rcases (Real.sqrt_nonneg S).eq_or_lt with h0 | hpos
     · rw [← h0]
-      exact mul_nonneg (mul_nonneg hc (variance_nonneg _ _)) (Real.sqrt_nonneg _)
+      exact mul_nonneg (mul_nonneg (nonneg_of_variance_le hμ) (variance_nonneg _ _))
+        (Real.sqrt_nonneg _)
     · exact le_of_mul_le_mul_right h1 hpos
   calc S = √S ^ 2 := (Real.sq_sqrt hS0).symm
     _ ≤ (c * Var[F; μ] * √Q) ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h2 2
@@ -225,7 +234,7 @@ theorem integral_covariance_pow_four_le_of_lipschitz [IsFiniteMeasure μ] {B : S
 every direction. Then the fourth moment of the change of `∫ F dμ` under the reweighting by `w x` is
 at most `(c Var F)² Q / a⁴`. -/
 theorem integral_pow_four_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B : Set E}
-    (hB : Convex ℝ B) {c : ℝ} (hc : 0 ≤ c)
+    (hB : Convex ℝ B) {c : ℝ}
     (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
       Var[G; μ] ≤ c * A ^ 2)
     {F : E → ℝ} (hF : MemLp F 2 μ) {w : X → E → ℝ} (hw : ∀ x, MemLp (w x) 2 μ) {d : X → E → E}
@@ -243,7 +252,7 @@ theorem integral_pow_four_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B : 
   calc _ ≤ ∫ x, cov[F, w x; μ] ^ 4 / a ^ 4 ∂ν := integral_mono .of_finite .of_finite hpt
     _ = (∫ x, cov[F, w x; μ] ^ 4 ∂ν) / a ^ 4 := integral_div _ _
     _ ≤ _ := div_le_div_of_nonneg_right
-      (integral_covariance_pow_four_le_of_lipschitz hB hc hμ hF hw hd hQ hdQ) (by positivity)
+      (integral_covariance_pow_four_le_of_lipschitz hB hμ hF hw hd hQ hdQ) (by positivity)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
@@ -266,7 +275,8 @@ theorem norm_reweighted_mean_sub_sq_le [IsProbabilityMeasure μ] {B : Set E} {c 
   have hinner : ‖D‖ ^ 2 = cov[fun z => ⟪D, T z⟫, w; μ] / ∫ z, w z ∂μ := by
     rw [← integral_mul_div_integral_sub_integral_eq_covariance_div hTD hw hpos,
       integral_inner (hT.integrable (by norm_num)), ← real_inner_self_eq_norm_sq]
-    conv_lhs => rw [hD, inner_sub_right, ← hD, inner_smul_right, ← integral_inner hwT]
+    conv_lhs => rw [hD, inner_sub_right, ← hD]
+                rw [inner_smul_right, ← integral_inner hwT]
     simp only [inner_smul_right, mul_comm, div_eq_mul_inv]
   have hvar : Var[fun z => ⟪D, T z⟫; μ] ≤ c * A ^ 2 * ‖D‖ ^ 2 := by
     refine (hμ _ (‖D‖ * A) (by positivity) fun y hy z hz => ?_).trans_eq (by ring)
@@ -287,9 +297,8 @@ theorem norm_reweighted_mean_sub_sq_le [IsProbabilityMeasure μ] {B : Set E} {c 
       _ = _ := by ring
   rcases (sq_nonneg ‖D‖).eq_or_lt with h0 | h0
   · rw [← h0]
-    have hc : 0 ≤ c * A ^ 2 := (variance_nonneg (fun _ => (0 : ℝ)) μ).trans
-      (hμ _ A hA fun y _ z _ => by simpa using mul_nonneg hA (norm_nonneg (y - z)))
-    exact div_nonneg (mul_nonneg hc (variance_nonneg _ _)) (sq_nonneg _)
+    exact div_nonneg (mul_nonneg (mul_nonneg (nonneg_of_variance_le hμ) (sq_nonneg _))
+      (variance_nonneg _ _)) (sq_nonneg _)
   · exact le_of_mul_le_mul_right hsq h0
 
 /-- **The change of the squared norm of a mean under an independent random reweighting.** Let `T`
@@ -298,7 +307,7 @@ be `A`-Lipschitz on `B` with `‖∫ T dμ‖ ≤ R`. Under the hypotheses of
 `8 c² A² R² Q / a² + 2 c² A⁴ S / a⁴`, where `S` bounds the mean of `(Var (w x))²`. The first term
 comes from the scalar function `⟪∫ T dμ, T z⟫`. -/
 theorem integral_sq_norm_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B : Set E}
-    (hB : Convex ℝ B) {c : ℝ} (hc : 0 ≤ c)
+    (hB : Convex ℝ B) {c : ℝ}
     (hμ : ∀ (G : E → ℝ) (A : ℝ), 0 ≤ A → (∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) →
       Var[G; μ] ≤ c * A ^ 2)
     {T : E → H} (hT : MemLp T 2 μ) {A R : ℝ} (hA : 0 ≤ A)
@@ -309,6 +318,7 @@ theorem integral_sq_norm_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B 
     (hwa : ∀ x, a ≤ ∫ z, w x z ∂μ) {S : ℝ} (hS : ∫ x, Var[w x; μ] ^ 2 ∂ν ≤ S) :
     ∫ x, (‖(∫ z, w x z ∂μ)⁻¹ • ∫ z, w x z • T z ∂μ‖ ^ 2 - ‖∫ z, T z ∂μ‖ ^ 2) ^ 2 ∂ν ≤
       8 * c ^ 2 * A ^ 2 * R ^ 2 * Q / a ^ 2 + 2 * c ^ 2 * A ^ 4 * S / a ^ 4 := by
+  have hc := nonneg_of_variance_le hμ
   set b := ∫ z, T z ∂μ with hb
   have hF : MemLp (fun z => ⟪b, T z⟫) 2 μ := hT.const_inner b
   have hvar : Var[fun z => ⟪b, T z⟫; μ] ≤ c * (R * A) ^ 2 := by
@@ -318,7 +328,7 @@ theorem integral_sq_norm_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B 
     calc |⟪b, T y - T z⟫| ≤ ‖b‖ * ‖T y - T z‖ := abs_real_inner_le_norm _ _
       _ ≤ R * (A * ‖y - z‖) := mul_le_mul hR (hlip y hy z hz) (norm_nonneg _) hR0
       _ = _ := by ring
-  have h1 := (integral_sq_reweighted_mean_sub_le hB hc hμ hF hw hd hQ hdQ ha hwa).trans
+  have h1 := (integral_sq_reweighted_mean_sub_le hB hμ hF hw hd hQ hdQ ha hwa).trans
     (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hvar (mul_nonneg hc hQ))
       (sq_nonneg a))
   have hpt : ∀ x, (‖(∫ z, w x z ∂μ)⁻¹ • ∫ z, w x z • T z ∂μ‖ ^ 2 - ‖b‖ ^ 2) ^ 2 ≤
@@ -330,8 +340,8 @@ theorem integral_sq_norm_sq_reweighted_mean_sub_le [IsProbabilityMeasure μ] {B 
     set D := (∫ z, w x z ∂μ)⁻¹ • ∫ z, w x z • T z ∂μ - b with hDdef
     have hsplit : (∫ z, w x z ∂μ)⁻¹ • ∫ z, w x z • T z ∂μ = b + D := by rw [hDdef]; abel
     have hlin : (∫ z, ⟪b, T z⟫ * w x z ∂μ) / ∫ z, w x z ∂μ - ∫ z, ⟪b, T z⟫ ∂μ = ⟪b, D⟫ := by
-      rw [hDdef, inner_sub_right, inner_smul_right, ← integral_inner hwT,
-        integral_inner (hT.integrable (by norm_num)), ← hb]
+      rw [hDdef, inner_sub_right, inner_smul_right]
+      rw [← integral_inner hwT, integral_inner (hT.integrable (by norm_num)), ← hb]
       simp only [inner_smul_right, mul_comm, div_eq_mul_inv]
     have hD4 : (‖D‖ ^ 2) ^ 2 ≤ c ^ 2 * A ^ 4 / a ^ 4 * Var[w x; μ] ^ 2 := by
       have hle : ‖D‖ ^ 2 ≤ c * A ^ 2 * Var[w x; μ] / a ^ 2 := hD.trans

@@ -106,14 +106,13 @@ theorem GhirlandaGuerra.integral_eq [IsFiniteMeasure μ] {F : Type*} [NormedAddC
   simp only [integral_smul_measure] at h
   rw [integral_add_measure (hi _) (integrable_finsetSum_measure.2 fun l _ => hi _),
     integral_finsetSum_measure fun l _ => hi _,
-    integral_map (Measurable.aemeasurable (by fun_prop)) hg.aestronglyMeasurable,
-    integral_prod _ (hi _),
-    integral_map (Measurable.aemeasurable (by fun_prop))
-      hg.integral_prod_right'.aestronglyMeasurable] at h
+    integral_map (Measurable.aemeasurable (by fun_prop)) hg.aestronglyMeasurable] at h
   simp only [ENNReal.toReal_natCast] at h
   rw [h]
   congr 1
-  · refine integral_congr_ae (ae_of_all _ fun R => ?_)
+  · rw [integral_prod _ (hi _), integral_map (Measurable.aemeasurable (by fun_prop))
+      hg.integral_prod_right'.aestronglyMeasurable]
+    refine integral_congr_ae (ae_of_all _ fun R => ?_)
     exact integral_map (Measurable.aemeasurable (by fun_prop))
       (hg.comp_measurable measurable_prodMk_left).aestronglyMeasurable
   · exact sum_congr rfl fun l _ => integral_map (Measurable.aemeasurable (by fun_prop))
@@ -179,14 +178,16 @@ private theorem smul_map_prodMk_comp {Ω ι A A' E' : Type*} [MeasurableSpace Ω
       (μ.map fun ω => T (X ω)).prod (μ.map fun ω => κ (Y₀ ω)) +
         ∑ l ∈ s, μ.map fun ω => (T (X ω), κ (Y l ω)) := by
   have hTκ := hT.prodMap hκ
+  have hp : ((μ.map X).prod (μ.map Y₀)).map (Prod.map T κ) =
+      (μ.map (T ∘ X)).prod (μ.map (κ ∘ Y₀)) := by
+    rw [← Measure.map_prod_map _ _ hT hκ, Measure.map_map hT hX, Measure.map_map hκ hY₀]
   have h := congrArg (Measure.map (Prod.map T κ)) h
-  rw [Measure.map_add _ _ hTκ, Measure.map_smul, Measure.map_map hTκ (hX.prodMk hZ),
-    Measure.map_finset_sum hTκ.aemeasurable, ← Measure.map_prod_map _ _ hT hκ,
-    Measure.map_map hT hX, Measure.map_map hκ hY₀] at h
-  · refine h.trans (congrArg _ (sum_congr rfl fun l _ => ?_))
-    rw [Measure.map_map hTκ (hX.prodMk (hY l))]
-    rfl
-  · exact hTκ.aemeasurable
+  rw [Measure.map_add _ _ hTκ, Measure.map_smul _ hTκ.aemeasurable,
+    Measure.map_map hTκ (hX.prodMk hZ), hp] at h
+  refine h.trans (congrArg _ ((Measure.map_finset_sum hTκ.aemeasurable).trans
+    (sum_congr rfl fun l _ => ?_)))
+  rw [Measure.map_map hTκ (hX.prodMk (hY l))]
+  rfl
 
 /-- The identities pass from the array `(R l l')` to the array `(κ (R l l'))`. -/
 theorem GhirlandaGuerra.map [SFinite μ] {E' : Type*} [MeasurableSpace E']

@@ -53,9 +53,7 @@ theorem cosh_add_add_eq (x y m : ℝ) :
     Real.cosh (x + y + m) =
       (Real.exp m * (Real.exp x * Real.exp y) +
         Real.exp (-m) * (Real.exp (-x) * Real.exp (-y))) / 2 := by
-  rw [Real.cosh_eq]
-  have hneg : -(x + y + m) = -m + (-x) + (-y) := by ring
-  rw [hneg, Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_add]
+  simp only [Real.cosh_eq, neg_add, Real.exp_add]
   ring
 
 /-- Hyperbolic sine is bounded by hyperbolic cosine in absolute value: `|sinh x| ≤ cosh x`. -/

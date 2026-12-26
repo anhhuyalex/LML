@@ -236,7 +236,7 @@ theorem exists_continuousMap_integral_pi_tilted {ν : Measure E} [IsProbabilityM
       <;> fun_prop
   have hV := fun t => hΨ ((R → S) × (R → E)) _ hq' A μ
     (fun a => (Measure.pi fun _ : R => G a).prod (ρ t))
-    (Measure.measurable_prod_const (Measure.measurable_pi_const hG) _) Ω P H hHm hHg hH0
+    (Measure.measurable_prod_const (Measure.measurable_pi_family fun _ => hG) _) Ω P H hHm hHg hH0
     (by simpa using hHv hv) fun x y => (hHc x y).trans (by simp only [hc, C'])
   have hVT := fun t => (hV t).2 _ (hT t S q hq A μ G hG Λ hΛ)
   have h := norm_integral_sub_le_of_forall_norm_sub_le hlim (fun n =>

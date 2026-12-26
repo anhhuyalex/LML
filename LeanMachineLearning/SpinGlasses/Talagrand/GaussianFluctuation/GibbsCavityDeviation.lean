@@ -191,11 +191,11 @@ theorem sum_sum_weight_mul_gram_eq_zero (f : α → ℝ) :
     ∑ a, ∑ b, (Real.exp (f a) / ∑ x, Real.exp (f x)) * (Real.exp (f b) / ∑ x, Real.exp (f x)) *
       ((N : ℝ)⁻¹ * ∑ i, (ξ i a - ∫ x, ξ i x ∂(Measure.count.tilted f)) *
         (ξ i b - ∫ x, ξ i x ∂(Measure.count.tilted f))) = 0 := by
-  set w : α → ℝ := fun a => Real.exp (f a) / ∑ x, Real.exp (f x) with hw
+  obtain ⟨w, hw⟩ : ∃ w : α → ℝ, ∀ a, w a = Real.exp (f a) / ∑ x, Real.exp (f x) :=
+    ⟨_, fun _ => rfl⟩
   obtain ⟨m, hm⟩ : ∃ m : Fin N → ℝ, ∀ i, m i = ∫ x, ξ i x ∂(Measure.count.tilted f) :=
     ⟨_, fun _ => rfl⟩
-  simp only [← hm]
-  change ∑ a, ∑ b, w a * w b * ((N : ℝ)⁻¹ * ∑ i, (ξ i a - m i) * (ξ i b - m i)) = 0
+  simp only [← hm, ← hw]
   have e : ∀ a b, w a * w b * ((N : ℝ)⁻¹ * ∑ i, (ξ i a - m i) * (ξ i b - m i)) =
       ∑ i, (N : ℝ)⁻¹ * ((w a * (ξ i a - m i)) * (w b * (ξ i b - m i))) := fun a b => by
     rw [Finset.mul_sum, Finset.mul_sum]
@@ -209,7 +209,8 @@ theorem sum_sum_weight_mul_gram_eq_zero (f : α → ℝ) :
   refine Finset.sum_eq_zero fun i _ => ?_
   simp_rw [← Finset.mul_sum]
   have h0 : ∑ a, w a * (ξ i a - m i) = 0 := by
-    rw [hm]; exact sum_weight_mul_sub_integral ξ f i
+    simp only [hm, hw]
+    exact sum_weight_mul_sub_integral ξ f i
   rw [← Finset.sum_mul, h0, zero_mul, mul_zero]
 
 /-- The second moment of the Gram entry `N⁻¹ ∑ ξ̇_i(a) ξ̇_i(b)` of the centered observables is at

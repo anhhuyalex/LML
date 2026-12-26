@@ -70,8 +70,8 @@ theorem IsStepPath.map_stepPath (h : IsStepPath k ζ q) :
           (ae_of_all _ fun u hu => h.stepPath_of_mem_Ico hmk' hu)), Measure.map_const]
         simp
       rw [← Ico_union_Ico_eq_Ico (h.weight_nonneg hmk'.le) hle,
-        Measure.restrict_union (Ico_disjoint_Ico_same) measurableSet_Ico, Measure.map_add _ _ hm,
-        ih hmk'.le, hI, Finset.sum_range_succ]
+        Measure.restrict_union (Ico_disjoint_Ico_same) measurableSet_Ico, Measure.map_add _ _ hm]
+      rw [ih hmk'.le, hI, Finset.sum_range_succ]
   rw [← key k le_rfl, h.weight_last]
   exact congrArg (Measure.map _) (Measure.restrict_congr_set Ioo_ae_eq_Ico)
 

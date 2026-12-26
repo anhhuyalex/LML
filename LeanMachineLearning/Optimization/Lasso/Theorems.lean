@@ -63,7 +63,7 @@ theorem pos_lasso_connection_approx
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso) :
     ∃ C > 0, ∀ s > 0, ∀ δ > 0, ∀ᶠ ε in 𝓝[>] 0,
-      positiveLassoObjective M r lambda s
+      lassoObjective M r lambda s
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
@@ -97,7 +97,7 @@ theorem pos_lasso_connection_monotone
     (h_monotone : ∀ i, MonotoneOn (fun μ => μ * x_lasso μ i) (Set.Ioi 0)) :
     Tendsto
       (fun ε =>
-        positiveLassoObjective M r lambda s
+        lassoObjective M r lambda s
           (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)))
       (𝓝[>] 0) (𝓝 (posLassoMin M r lambda s)) := by
   /-
@@ -119,7 +119,7 @@ theorem pos_lasso_connection_monotone
   have hgap : suboptimalityGap lambda s (positiveZDownward x_lasso s) = 0 := by
     rw [positiveZDownward_eq_zero_of_monotone x_lasso s hs.le h_regular h_mono]
     simp [suboptimalityGap]
-  have hlb : ∀ ε, posLassoMin M r lambda s ≤ positiveLassoObjective M r lambda s
+  have hlb : ∀ ε, posLassoMin M r lambda s ≤ lassoObjective M r lambda s
       (posAverageTrajectory (u ε) (posTimeFromRescaled ε s)) := fun ε => by
     rw [posLassoMin_eq_of_isPositiveLassoMinimizer M r lambda s (x_lasso s) (hx_lasso s hs)]
     exact isMinOn_iff.mp (hx_lasso s hs).2 _ (posAverageTrajectory_nonneg _ _)
@@ -138,7 +138,7 @@ private lemma lassoObjective_averageTrajectory_le
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) {lambda s : ℝ} (hpenalty : 0 ≤ lambda + 1 / s)
     {w : ℝ → WithLp 2 (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hw : Continuous w) (ε : ℝ) :
     lassoObjective M r lambda s (averageTrajectory w (timeFromRescaled ε s)) ≤
-      positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda s
+      lassoObjective (augmentedMatrix M) (augmentedVector r) lambda s
         (posAverageTrajectory (fun τ => signedToPositiveWeights (w (2 * τ)))
           (posTimeFromRescaled ε s)) := by
   rw [signed_average_eq_split_positive_average w (timeFromRescaled ε s) hw,
@@ -160,7 +160,7 @@ continuity from `x_lasso`. The signed-to-positive dynamics reduction
 positive DLN flow for the augmented data from `signedToPositiveInitialization β γ`
 (nondegenerate via `signed_initialization_nondegenerate_iff` since `hβγ` holds). Applying
 Theorem 3.2 (`pos_lasso_connection_approx`) to this augmented system bounds
-`positiveLassoObjective_aug(posAverageTrajectory u_pos ...)` above by
+`lassoObjective_aug(posAverageTrajectory u_pos ...)` above by
 `posLassoMin_aug + C·suboptimalityGap(positiveZDownward y s) + δ`, eventually as `ε → 0`.
 `posLassoMin_aug = lassoMin` (Lemma 5.1(3), `lasso_min_eq_augmented_pos_lasso_min`) and
 `positiveZDownward y s = signedZDownward x_lasso s`
@@ -246,7 +246,7 @@ positive DLN flow for the augmented data from the augmented initialization
 (`signedToPositiveInitialization β γ`, nondegenerate by
 `signed_initialization_nondegenerate_iff` since `hβγ` holds).  Applying
 `pos_lasso_connection_monotone` to this augmented system gives
-`positiveLassoObjective_aug(posAverageTrajectory u_pos ...) → posLassoMin_aug`, and
+`lassoObjective_aug(posAverageTrajectory u_pos ...) → posLassoMin_aug`, and
 `posLassoMin_aug = lassoMin` by Lemma 5.1(3) (`lasso_min_eq_augmented_pos_lasso_min`).
 Since `averageTrajectory (w ε) = splitDifference (posAverageTrajectory u_pos ...)`
 (`signed_average_eq_split_positive_average`, matching the time scalings via

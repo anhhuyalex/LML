@@ -112,7 +112,6 @@ theorem exists_measurable_tendsto_empiricalMeasure [PolishSpace X] {β : Type*}
         atTop (𝓝 ν)) →
       Tendsto (TauCeti.Probability.empiricalMeasure fun i => y i b)
         atTop (𝓝 (g b)) := by
-  classical
   have hseq : ∀ b, (TauCeti.Probability.empiricalMeasure fun i => y i b) =
       fun n => empiricalMeasureOfFintype fun i : Fin (n + 1) => y i b := fun b =>
     funext (TauCeti.Probability.empiricalMeasure_eq_empiricalMeasureOfFintype _)

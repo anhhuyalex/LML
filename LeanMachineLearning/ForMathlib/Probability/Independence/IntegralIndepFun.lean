@@ -112,5 +112,4 @@ theorem iIndepFun.integral_finset_prod_fiber {𝕜 Ω ι κ β : Type*} [RCLike 
       Finset.prod_attach s (fun j => F j fun i => X i ω)
     simpa only [Function.comp_apply, e] using h
 
-
 end ProbabilityTheory

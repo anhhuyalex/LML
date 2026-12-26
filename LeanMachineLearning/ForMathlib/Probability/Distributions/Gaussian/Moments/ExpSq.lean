@@ -17,7 +17,9 @@ import TauCeti.Probability.Distributions.Gaussian.Transforms
 # The exponential of a Gaussian square
 
 `𝔼 exp (l g² + c g) = (1 - 2 l)^{-1/2} exp (c² / (2 (1 - 2 l)))` for a standard Gaussian `g` and
-`l < 1 / 2` (completing the square in the density), its case `c = 0`, and the bound
+`l < 1 / 2` (completing the square in the density), its case `c = 0`, its image under `x ↦ √v x`
+for a Gaussian of variance `v` (`integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero`), and
+the bound
 `𝔼 exp (l g²) ≤ 2` for a centred Gaussian `g` of variance `v` with `l v ≤ 1 / 4`, also for
 `g = ∑ i, w i x i` a linear combination of independent standard Gaussians, including
 coefficients `w_b` drawn from an independent law
@@ -98,45 +100,54 @@ theorem integrable_exp_mul_sq_gaussianReal {l : ℝ} (hl : l < 1 / 2) :
     Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 1) := by
   simpa using integrable_exp_mul_sq_add_mul_gaussianReal hl 0
 
-/-- For `g ~ 𝒩(0, v)` and `l v ≤ 1 / 4`, `𝔼 exp (l g²)` is finite and at most `2`. -/
-theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l * v ≤ 1 / 4) :
-    Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 v) ∧
-      ∫ x, Real.exp (l * x ^ 2) ∂(gaussianReal 0 v) ≤ 2 := by
+/-- **Gaussian integral of the exponential of a quadratic**, for variance `v`:
+`𝔼 exp (l g² + c g) = (1 - 2 l v)^{-1/2} exp (c² v / (2 (1 - 2 l v)))` for `g ~ 𝒩(0, v)` and
+`l v < 1 / 2`. -/
+theorem integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero {v : ℝ≥0} {l : ℝ}
+    (hlv : l * v < 1 / 2) (c : ℝ) :
+    Integrable (fun x : ℝ => Real.exp (l * x ^ 2 + c * x)) (gaussianReal 0 v) ∧
+      ∫ x, Real.exp (l * x ^ 2 + c * x) ∂(gaussianReal 0 v) =
+        (Real.sqrt (1 - 2 * (l * v)))⁻¹ *
+          Real.exp (c ^ 2 * v / (2 * (1 - 2 * (l * v)))) := by
   have hmap : (gaussianReal 0 1).map (fun x => Real.sqrt v * x) = gaussianReal 0 v :=
     (gaussianReal_zero_eq_map_sqrt_mul v).symm
   have hm : AEMeasurable (fun x : ℝ => Real.sqrt v * x) (gaussianReal 0 1) :=
     (measurable_id.const_mul _).aemeasurable
-  have hg : Continuous fun x : ℝ => Real.exp (l * x ^ 2) := by fun_prop
-  have e : (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2)) =
-      fun x => Real.exp (l * v * x ^ 2) := by
+  have hg : Continuous fun x : ℝ => Real.exp (l * x ^ 2 + c * x) := by fun_prop
+  have e : (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2 + c * (Real.sqrt v * x))) =
+      fun x => Real.exp ((l * v) * x ^ 2 + (c * Real.sqrt v) * x) := by
     funext x
-    rw [mul_pow, Real.sq_sqrt v.coe_nonneg, mul_assoc]
-  have hlt : l * v < 1 / 2 := hlv.trans_lt (by norm_num)
+    rw [mul_pow, Real.sq_sqrt v.coe_nonneg]
+    ring_nf
   rw [← hmap, integrable_map_measure hg.aestronglyMeasurable hm,
-    integral_map hm hg.aestronglyMeasurable]
-  refine ⟨?_, ?_⟩
-  · change Integrable (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2)) (gaussianReal 0 1)
-    rw [e]
-    exact integrable_exp_mul_sq_gaussianReal hlt
-  · rw [e, integral_exp_mul_sq_gaussianReal hlt]
-    have h1 : (1 / 4 : ℝ) ≤ 1 - 2 * (l * v) := by linarith
-    have h2 : 1 / 2 ≤ Real.sqrt (1 - 2 * (l * v)) := by
-      rw [show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by
-        rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-      exact Real.sqrt_le_sqrt h1
-    exact (inv_anti₀ (by norm_num) h2).trans_eq (by norm_num)
+    integral_map hm hg.aestronglyMeasurable, e]
+  refine ⟨by simpa only [Function.comp_def, e] using
+    integrable_exp_mul_sq_add_mul_gaussianReal hlv _, ?_⟩
+  rw [integral_exp_mul_sq_add_mul_gaussianReal hlv, mul_pow, Real.sq_sqrt v.coe_nonneg]
 
-/-- A linear combination `∑ i, w i x i` of independent standard Gaussians is
-`𝒩(0, ∑ i, w i²)`. -/
-theorem map_pi_gaussianReal_sum_mul {ι : Type*} [Fintype ι] (w : ι → ℝ) :
-    (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => ∑ i, w i * x i) =
-      gaussianReal 0 (∑ i, w i ^ 2).toNNReal := by
-  refine (TauCeti.Probability.map_dotProduct_pi_gaussianReal w 0 1).trans ?_
-  rw [dotProduct_zero, Real.toNNReal_sum_of_nonneg fun i _ => sq_nonneg _]
+/-- For `g ~ 𝒩(0, v)` and `l v ≤ 1 / 4`, `𝔼 exp (l g²)` is finite and at most `2`. -/
+theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l * v ≤ 1 / 4) :
+    Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 v) ∧
+      ∫ x, Real.exp (l * x ^ 2) ∂(gaussianReal 0 v) ≤ 2 := by
+  obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero
+    (hlv.trans_lt (by norm_num : (1 / 4 : ℝ) < 1 / 2)) 0
+  simp only [zero_mul, add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
+    Real.exp_zero, mul_one] at h1 h2
+  refine ⟨h1, h2.trans_le ?_⟩
+  have h : 1 / 2 ≤ Real.sqrt (1 - 2 * (l * v)) := Real.le_sqrt_of_sq_le (by linarith)
+  exact (inv_anti₀ (by norm_num) h).trans_eq (by norm_num)
+
+/-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
+Gaussians. Tau Ceti's lemma of the same name has general means and variances. -/
+theorem map_dotProduct_pi_gaussianReal {ι : Type*} [Fintype ι] (a : ι → ℝ) :
+    Measure.map (fun ξ : ι → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : ι => gaussianReal 0 1) =
+      gaussianReal 0 (a ⬝ᵥ a).toNNReal := by
+  refine (TauCeti.Probability.map_dotProduct_pi_gaussianReal a 0 1).trans ?_
+  rw [dotProduct_zero, dotProduct, Real.toNNReal_sum_of_nonneg fun i _ => mul_self_nonneg _]
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
   ext
-  simp [sq_nonneg]
+  simp [sq, mul_self_nonneg]
 
 /-- `𝔼 exp (l (∑ i, w i x i)²) ≤ 2` for independent standard Gaussians `x i` and
 `l ∑ i, w i² ≤ 1 / 4`. -/
@@ -147,9 +158,10 @@ theorem integral_exp_mul_sq_sum_pi_gaussianReal_le_two {ι : Type*} [Fintype ι]
       ∫ x, Real.exp (l * (∑ i, w i * x i) ^ 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)
         ≤ 2 := by
   have hs : 0 ≤ ∑ i, w i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h := integral_exp_mul_sq_gaussianReal_le_two (l := l) (v := (∑ i, w i ^ 2).toNNReal)
-    (by rwa [Real.coe_toNNReal _ hs])
-  rw [← map_pi_gaussianReal_sum_mul] at h
+  have h := integral_exp_mul_sq_gaussianReal_le_two (l := l) (v := (w ⬝ᵥ w).toNNReal)
+    (by simpa only [dotProduct, ← sq, Real.coe_toNNReal _ hs] using hlw)
+  rw [← map_dotProduct_pi_gaussianReal] at h
+  simp only [dotProduct] at h
   have hm : AEMeasurable (fun x : ι → ℝ => ∑ i, w i * x i)
       (Measure.pi fun _ : ι => gaussianReal 0 1) :=
     (Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).aemeasurable

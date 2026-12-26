@@ -60,8 +60,7 @@ theorem PosDef.log_det_le_re_trace_sub_card (hA : A.PosDef) :
     rw [hA.1.trace_eq_sum_eigenvalues]
     push_cast
     rfl
-  rw [hdet, htr, RCLike.ofReal_re, RCLike.ofReal_re,
-    Real.log_prod fun i _ => (hA.eigenvalues_pos i).ne']
+  simp only [hdet, htr, RCLike.ofReal_re, Real.log_prod fun i _ => (hA.eigenvalues_pos i).ne']
   calc ∑ i, Real.log (hA.1.eigenvalues i) ≤ ∑ i, (hA.1.eigenvalues i - 1) :=
         Finset.sum_le_sum fun i _ => Real.log_le_sub_one_of_pos (hA.eigenvalues_pos i)
     _ = _ := by simp
@@ -82,7 +81,7 @@ theorem PosDef.log_det_sub_log_det_le (hA : A.PosDef) (hB : B.PosDef) :
     hB.mul_mul_conjTranspose_same (vecMul_injective_of_isUnit hCunit)
   have h := hM.log_det_le_re_trace_sub_card
   have hdet : (C * B * Cᴴ).det = B.det * (A⁻¹).det := by
-    rw [hCH, ← hCC, det_mul, det_mul, det_mul]
+    simp only [hCH, ← hCC, det_mul]
     ring
   have htr : (C * B * Cᴴ).trace = (A⁻¹ * B).trace := by
     rw [hCH, trace_mul_cycle, hCC]
@@ -94,9 +93,8 @@ theorem PosDef.log_det_sub_log_det_le (hA : A.PosDef) (hB : B.PosDef) :
   have hinv : (A⁻¹).det = (((RCLike.re A.det)⁻¹ : ℝ) : 𝕜) := by
     rw [det_nonsing_inv, Ring.inverse_eq_inv', RCLike.ofReal_inv, ← ha]
   have hre : RCLike.re (C * B * Cᴴ).det = RCLike.re B.det * (RCLike.re A.det)⁻¹ := by
-    rw [hdet, hinv, mul_comm B.det, RCLike.re_ofReal_mul, mul_comm]
-  rw [hre, htr, Real.log_mul hbpos.ne' (inv_ne_zero hapos.ne'), Real.log_inv,
-    ← sub_eq_add_neg] at h
+    rw [hdet, hinv, RCLike.re_mul_ofReal]
+  rw [hre, htr, ← div_eq_mul_inv, Real.log_div hbpos.ne' hapos.ne'] at h
   rwa [htr', map_sub, RCLike.natCast_re]
 
 end RCLike
@@ -133,9 +131,12 @@ private theorem mul_sum_sq_inv_mul_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) (X
       have e : R * X * (R * X)ᵀ = R * (X * Xᵀ) * R := by
         rw [transpose_mul, hRsymm]
         simp only [Matrix.mul_assoc]
-      rw [e, ← Matrix.smul_mul, ← Matrix.mul_smul, hG, Matrix.mul_sub, hRA, Matrix.mul_smul,
-        Matrix.mul_one, Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul]
-    rw [hfrob, ← smul_eq_mul, ← trace_smul, h, trace_sub, trace_smul, smul_eq_mul]
+      calc _ = R * (a • (X * Xᵀ)) * R := by rw [e, Matrix.mul_smul, Matrix.smul_mul]
+        _ = _ := by
+          simp only [hG, Matrix.mul_sub, hRA, Matrix.mul_smul, Matrix.mul_one, Matrix.sub_mul,
+            Matrix.one_mul, Matrix.smul_mul]
+    calc _ = (a • (R * X * (R * X)ᵀ)).trace := by rw [hfrob, trace_smul, smul_eq_mul]
+      _ = _ := by rw [h, trace_sub, trace_smul, smul_eq_mul]
   have hnonneg : 0 ≤ ((R - (2 * c)⁻¹ • 1) * (R - (2 * c)⁻¹ • 1)ᵀ).trace := by
     simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply]
     exact Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => mul_self_nonneg _
@@ -164,14 +165,15 @@ private theorem mul_dotProduct_inv_mulVec_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 
     have : A *ᵥ v = d := by
       rw [hv, mulVec_mulVec,
         mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hApd.isUnit), one_mulVec]
-    rw [← this, hA, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec]
+    calc d = A *ᵥ v := this.symm
+      _ = _ := by simp only [hA, hw, add_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec]
   have hvw : 0 ≤ v ⬝ᵥ w := by
     rw [hw, dotProduct_mulVec, ← mulVec_transpose]
     exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
   have hww : 0 ≤ w ⬝ᵥ w := Finset.sum_nonneg fun i _ => mul_self_nonneg _
   have h1 : d ⬝ᵥ v = c * (v ⬝ᵥ v) + a * (v ⬝ᵥ w) := by
-    rw [hd, add_dotProduct, smul_dotProduct, smul_dotProduct, dotProduct_comm w,
-      smul_eq_mul, smul_eq_mul]
+    rw [hd]
+    simp only [add_dotProduct, smul_dotProduct, dotProduct_comm w v, smul_eq_mul]
   have h2 : d ⬝ᵥ d = c ^ 2 * (v ⬝ᵥ v) + 2 * c * a * (v ⬝ᵥ w) + a ^ 2 * (w ⬝ᵥ w) := by
     rw [hd]
     simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, smul_eq_mul,
@@ -193,17 +195,15 @@ private theorem trace_mul_gram_add_sub_gram {R : Matrix m m ℝ} (hR : Rᵀ = R)
         (c • (1 : Matrix m m ℝ) + a • (X * Xᵀ)))).trace =
       a * (2 * (R * X * Dᵀ).trace + (R * D * Dᵀ).trace) := by
   have hcross : (R * (D * Xᵀ)).trace = (R * (X * Dᵀ)).trace := by
-    rw [← trace_transpose, transpose_mul, transpose_mul]
-    rw [transpose_transpose, hR, trace_mul_comm]
+    rw [← trace_transpose, trace_mul_comm R]
+    simp only [transpose_mul, transpose_transpose, hR]
   have h : a • ((X + D) * (X + D)ᵀ) - a • (X * Xᵀ) = a • (X * Dᵀ + D * Xᵀ + D * Dᵀ) := by
-    rw [← smul_sub, transpose_add, Matrix.add_mul]
-    rw [Matrix.mul_add, Matrix.mul_add]
+    simp only [← smul_sub, transpose_add, Matrix.add_mul, Matrix.mul_add]
     congr 1
     abel
-  rw [add_sub_add_left_eq_sub, h, Matrix.mul_smul]
-  rw [trace_smul, smul_eq_mul, Matrix.mul_add]
-  rw [Matrix.mul_add, trace_add, trace_add]
-  rw [hcross, Matrix.mul_assoc R X, Matrix.mul_assoc R D, two_mul]
+  rw [add_sub_add_left_eq_sub, h]
+  simp only [Matrix.mul_smul, Matrix.mul_add, trace_smul, trace_add, smul_eq_mul, hcross,
+    Matrix.mul_assoc, two_mul]
 
 /-- The cross term of the bound, by Cauchy–Schwarz and `mul_sum_sq_inv_mul_le`. -/
 private theorem mul_trace_inv_mul_mul_transpose_le {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c)

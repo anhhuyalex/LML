@@ -205,16 +205,19 @@ private theorem abs_integral_integral_comp_sub_le {α Ω' : Type*} [Finite α] [
     (.of_forall hin)).trans_eq ?_
   rw [integral_const_mul, integral_finsetSum _ fun _ _ => .of_finite]
 
+/-- In `G(n + 1, p (n + 1))` with `n p n → c` the mean degree is eventually at most `c + 1`. -/
+private theorem eventually_card_mul_le {p : ℕ → I} {c : ℝ≥0}
+    (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) :
+    ∀ᶠ n : ℕ in atTop, Nat.card (Fin (n + 1)) * (p (n + 1) : ℝ) ≤ c + 1 := by
+  simpa using (hp.comp (tendsto_add_atTop_nat 1)).eventually_le_const (lt_add_one (c : ℝ))
+
 /-- The ball of radius `ℓ` around a vertex of a sparse random graph is rarely not a tree. -/
 private theorem tendsto_not_isTree_ball {p : ℕ → I} {c : ℝ≥0}
     (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) (i : ∀ n, Fin (n + 1)) (ℓ : ℕ) :
     Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real
-      {G | ¬(G.induce {w | G.edist (i n) w ≤ ℓ}).IsTree}) atTop (𝓝 0) := by
-  refine tendsto_binomialRandom_not_isTree_ball (p := fun n => p (n + 1)) (c := c + 1) ?_ i ℓ
-  filter_upwards [(hp.comp (tendsto_add_atTop_nat 1)).eventually_le_const
-    (lt_add_one (c : ℝ))] with n hn
-  refine le_trans ?_ hn
-  exact mul_le_mul_of_nonneg_right (by simp) (p (n + 1)).property.1
+      {G | ¬(G.induce {w | G.edist (i n) w ≤ ℓ}).IsTree}) atTop (𝓝 0) :=
+  tendsto_binomialRandom_not_isTree_ball (by simpa using tendsto_add_atTop_nat 1)
+    (eventually_card_mul_le hp) i ℓ
 
 private theorem measurable_recursion (hf : Measurable f) {V : Type*} [Fintype V]
     (G : SimpleGraph V) (J b : ℝ) (l : ℕ) (v : V) :
@@ -487,7 +490,8 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
       (.of_forall fun _ => abs_tanh_div_tanh_le hJ _)
   -- the graphs on which the sandwich applies fail to have small probability
   have herr := (tendsto_gap_add_not_isTree (ρ := ρ) hf J hp i 2 D (l + 1)).add
-    ((tendsto_binomialRandom_real_edist_le hp i k hik (l + 1)).const_mul D)
+    ((tendsto_binomialRandom_real_edist_le (by simpa using tendsto_add_atTop_nat 1)
+      (eventually_card_mul_le hp) i k hik (l + 1)).const_mul D)
   rw [mul_zero, add_zero] at herr
   filter_upwards [herr.eventually_lt_const hl] with n hn
   -- Griffiths' inequality: the covariance is nonnegative

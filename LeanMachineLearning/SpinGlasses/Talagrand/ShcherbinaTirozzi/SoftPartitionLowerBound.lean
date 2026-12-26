@@ -251,10 +251,10 @@ private theorem field_bounds {N : ℕ} {κ₀ κ h h₀ : ℝ} (hκ₀ : 0 < κ�
   constructor
   · rw [show h ^ 2 * ‖y‖ ^ 2 / (4 * κ) = h ^ 2 / κ * ‖y‖ ^ 2 / 4 by field_simp]
     linarith only [h1]
-  · rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, mul_pow, inv_pow,
-      Real.sq_sqrt (by positivity),
-      show (2 * κ)⁻¹ * h ^ 2 * ‖y‖ ^ 2 = h ^ 2 / κ * ‖y‖ ^ 2 / 2 by field_simp,
-      show h₀ ^ 2 / (2 * κ₀) * 4 * N = h₀ ^ 2 / κ₀ * (4 * N) / 2 by field_simp]
+  · have e₁ : (2 * κ)⁻¹ * h ^ 2 * ‖y‖ ^ 2 = h ^ 2 / κ * ‖y‖ ^ 2 / 2 := by field_simp
+    have e₂ : h₀ ^ 2 / (2 * κ₀) * 4 * N = h₀ ^ 2 / κ₀ * (4 * N) / 2 := by field_simp
+    simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow,
+      Real.sq_sqrt (by positivity : 0 ≤ 2 * κ), e₁, e₂]
     linarith only [h1]
 
 /-- The partition function of a penalty is positive. -/

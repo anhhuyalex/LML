@@ -49,6 +49,14 @@ omit [MeasurableSpace Ω] in
 theorem lindebergHybrid_apply (k : ℕ) (ω : Fin n → Ω × Ω) (i : Fin n) :
     lindebergHybrid k ω i = if i.val < k then (ω i).2 else (ω i).1 := rfl
 
+/-- Swapping the two copies at the coordinates satisfying `s` is measurable. -/
+private lemma measurable_ite_swap (s : Fin n → Prop) [DecidablePred s] :
+    Measurable fun (ω : Fin n → Ω × Ω) i => if s i then (ω i).swap else ω i :=
+  measurable_pi_iff.2 fun i => by
+    by_cases h : s i
+    · simpa only [h, ↓reduceIte] using! measurable_swap.comp (measurable_pi_apply i)
+    · simpa only [h, ↓reduceIte] using measurable_pi_apply i
+
 /-- Swapping the two copies at the coordinates satisfying `s`. -/
 def lindebergSwap (s : Fin n → Prop) [DecidablePred s] :
     (Fin n → Ω × Ω) ≃ᵐ (Fin n → Ω × Ω) where
@@ -56,20 +64,8 @@ def lindebergSwap (s : Fin n → Prop) [DecidablePred s] :
   invFun ω i := if s i then (ω i).swap else ω i
   left_inv ω := by funext i; by_cases h : s i <;> simp [h]
   right_inv ω := by funext i; by_cases h : s i <;> simp [h]
-  measurable_toFun := measurable_pi_iff.2 fun i => by
-    change Measurable fun x : Fin n → Ω × Ω => if s i then (x i).swap else x i
-    by_cases h : s i
-    · simp only [h, ↓reduceIte]
-      exact (measurable_pi_apply i).snd.prodMk (measurable_pi_apply i).fst
-    · simp only [h, ↓reduceIte]
-      exact measurable_pi_apply i
-  measurable_invFun := measurable_pi_iff.2 fun i => by
-    change Measurable fun x : Fin n → Ω × Ω => if s i then (x i).swap else x i
-    by_cases h : s i
-    · simp only [h, ↓reduceIte]
-      exact (measurable_pi_apply i).snd.prodMk (measurable_pi_apply i).fst
-    · simp only [h, ↓reduceIte]
-      exact measurable_pi_apply i
+  measurable_toFun := by exact measurable_ite_swap s
+  measurable_invFun := by exact measurable_ite_swap s
 
 theorem lindebergSwap_apply (s : Fin n → Prop) [DecidablePred s] (ω : Fin n → Ω × Ω) (i : Fin n) :
     lindebergSwap s ω i = if s i then (ω i).swap else ω i := rfl

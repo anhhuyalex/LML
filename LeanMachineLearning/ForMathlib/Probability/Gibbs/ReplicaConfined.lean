@@ -92,9 +92,8 @@ theorem integrable_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
   refine ((integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B 0).const_mul
     (Real.exp A)).mono' (Real.continuous_exp.comp_aestronglyMeasurable he)
     (ae_of_all _ fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add,
-    Real.exp_le_exp, ← add_sub_assoc]
-  exact hconf x
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add]
+  exact Real.exp_le_exp.2 ((hconf x).trans_eq (add_sub_assoc _ _ _))
 
 /-- Under the Gibbs measure of an energy `e x ≤ A + B ‖x‖ - κ ‖x‖²`, the exponential moment
 `exp (a ‖x‖²)` is finite for every `a < κ`. -/
@@ -205,10 +204,12 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
   have htail : Real.exp (-c) * I ≤ I / V * Z := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hV0]
     exact (by ring : _ = I * (V * Real.exp (-c))).trans_le (mul_le_mul_of_nonneg_left hZlow hI0)
-  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0, add_mul, ← mul_pow,
-    add_mul]
-  refine hnum.trans (add_le_add_right (htail.trans (mul_le_mul_of_nonneg_right ?_ hZ0.le)) _)
-  exact le_mul_of_one_le_right (div_nonneg hI0 hV0.le) (one_le_pow₀ (by linarith))
+  have h1 : I / V ≤ I / V * (1 + B + c) ^ k :=
+    le_mul_of_one_le_right (div_nonneg hI0 hV0.le) (one_le_pow₀ (by linarith))
+  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0]
+  calc _ ≤ T ^ k * Z + I / V * (1 + B + c) ^ k * Z := hnum.trans
+        (add_le_add_right (htail.trans (mul_le_mul_of_nonneg_right h1 hZ0.le)) _)
+    _ = _ := by rw [hT, mul_pow, add_mul, add_mul]
 
 /-- Replica observables of polynomial growth, with values in a normed space, are integrable for
 the replicated Gibbs measure of a confined energy. -/
@@ -292,11 +293,11 @@ most polynomially in each replica, the derivative of `r ↦ ⟨Ψ r⟩` is
 `⟨∂ Ψ⟩ + ⟨Ψ X⟩ - ⟨Ψ⟩ ⟨X⟩`, where `X σ = ∑ i, ∂ e (σ i)`. -/
 theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e e' : ℝ → E → ℝ}
     {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
-    (he' : Measurable (e' t)) {A B L : ℝ} {n : ℕ}
+    {A B L : ℝ} {n : ℕ}
     (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
     (he'b : ∀ r ∈ s, ∀ x, |e' r x| ≤ L * (1 + ‖x‖) ^ n)
     (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r)
-    {Ψ Ψ' : ℝ → (R → E) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → E) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C : ℝ} {m : ℕ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     (hΨd : ∀ σ, ∀ r ∈ s, HasDerivAt (fun q => Ψ q σ) (Ψ' r σ) r) :
@@ -307,6 +308,12 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
             ∫ σ, (∑ i, e' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (e t)))) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
   have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hΨb t ht 0)
+  have hΨ' : AEStronglyMeasurable (Ψ' t) (Measure.pi fun _ : R => μ) :=
+    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun σ r => Ψ r σ)
+      (ae_of_all _ fun σ => hΨd σ t ht)
+      (eventually_of_mem hs fun r hr => (hΨ r hr).aestronglyMeasurable)
+  have he' : Measurable (e' t) := measurable_of_hasDerivAt_param_of_eventually
+    (G := fun x r => e r x) (hd · t ht) (eventually_of_mem hs he)
   have hem (r : ℝ) (hr : r ∈ s) : Measurable fun σ : R → E => ∑ i, e r (σ i) := by
     have := he r hr
     fun_prop
@@ -332,21 +339,20 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
     (by simpa using integrable_pi_mul_exp_of_confining (R := R) (μ := μ) hκ
           (he t ht).aestronglyMeasurable (hconf t ht) (Ψ := fun _ => 1)
           aestronglyMeasurable_const (C := 1) (m := 0) fun _ => by simp)
-    (Measurable.aestronglyMeasurable (by have := hw t ht; fun_prop)) (hbi n (L * Fintype.card R))
+    (hbi n (L * Fintype.card R))
     (ae_of_all _ fun σ r hr => abs_mul_exp_sum_le_of_confining (hconf r hr) (hX r hr σ))
     (ae_of_all _ fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr)
     (mem_of_superset hs fun r hr => ((hw r hr).smul (hΨ r hr)).aestronglyMeasurable)
     (by simpa only [smul_eq_mul, mul_comm] using integrable_pi_mul_exp_of_confining hκ
           (he t ht).aestronglyMeasurable (hconf t ht) (hΨ t ht).aestronglyMeasurable (hΨb t ht))
-    (Measurable.aestronglyMeasurable (by have := hw t ht; have := hΨ t ht; fun_prop))
     (hbi (m + n) (C + C * (L * Fintype.card R)))
     (ae_of_all _ fun σ r hr => by
-      rw [Real.norm_eq_abs, smul_eq_mul, mul_comm (∑ i, e' r (σ i)), ← Real.abs_exp, ← abs_mul]
-      exact abs_mul_exp_sum_le_of_confining (hconf r hr) (hnum r hr σ))
+      simpa only [Real.norm_eq_abs, smul_eq_mul, mul_comm (∑ i, e' r (σ i)), abs_mul,
+        Real.abs_exp] using abs_mul_exp_sum_le_of_confining (hconf r hr) (hnum r hr σ))
     (ae_of_all _ hΨd)
   simp only [← pi_tilted_eq_tilted_pi, smul_eq_mul, mul_comm (∑ i, e' t _)] at h
   rwa [integral_add (integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable
-      (hconf t ht) hΨ'.aestronglyMeasurable (hΨ'b t ht))
+      (hconf t ht) hΨ' (hΨ'b t ht))
     (integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
       (Measurable.aestronglyMeasurable (by have := hΨ t ht; fun_prop)) (hΨX t ht)), add_sub_assoc,
     mul_comm (∫ _, _ ∂_)] at h
@@ -355,11 +361,11 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
 difference: `⟨∂ Ψ⟩ + ∑ i, ⟨Ψ ∂ e (σ i)⟩ - |R| ⟨Ψ ∂ e (σ_*)⟩`, with one fresh replica `σ_*`. -/
 theorem hasDerivAt_integral_pi_tilted_of_confining_replicaDiff {κ : ℝ} (hκ : 0 < κ)
     {e e' : ℝ → E → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
-    (he' : Measurable (e' t)) {A B L : ℝ} {n : ℕ}
+    {A B L : ℝ} {n : ℕ}
     (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
     (he'b : ∀ r ∈ s, ∀ x, |e' r x| ≤ L * (1 + ‖x‖) ^ n)
     (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r)
-    {Ψ Ψ' : ℝ → (R → E) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → E) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C : ℝ} {m : ℕ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     (hΨd : ∀ σ, ∀ r ∈ s, HasDerivAt (fun q => Ψ q σ) (Ψ' r σ) r) :
@@ -367,8 +373,10 @@ theorem hasDerivAt_integral_pi_tilted_of_confining_replicaDiff {κ : ℝ} (hκ :
       ((∫ σ, Ψ' t σ ∂(Measure.pi fun _ : R => μ.tilted (e t))) +
         replicaDiff (μ.tilted (e t)) (Ψ t) (e' t)) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
-  refine (hasDerivAt_integral_pi_tilted_of_confining hκ hs he he' hconf he'b hd hΨ hΨ' hΨb
+  refine (hasDerivAt_integral_pi_tilted_of_confining hκ hs he hconf he'b hd hΨ hΨb
     hΨ'b hΨd).congr_deriv ?_
+  have he' : Measurable (e' t) := measurable_of_hasDerivAt_param_of_eventually
+    (G := fun x r => e r x) (hd · t ht) (eventually_of_mem hs he)
   have : IsProbabilityMeasure (μ.tilted (e t)) :=
     isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ
       (he t ht).aestronglyMeasurable (hconf t ht))
@@ -388,7 +396,7 @@ observable of polynomial growth that does not depend on the parameter: the deriv
 `r ↦ ⟨F⟩` is the covariance `⟨F ∂e⟩ - ⟨F⟩ ⟨∂e⟩`. -/
 theorem hasDerivAt_integral_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e e' : ℝ → E → ℝ}
     {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
-    (he' : Measurable (e' t)) {A B L : ℝ} {n : ℕ}
+    {A B L : ℝ} {n : ℕ}
     (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
     (he'b : ∀ r ∈ s, ∀ x, |e' r x| ≤ L * (1 + ‖x‖) ^ n)
     (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r) {F : E → ℝ} (hF : Measurable F)
@@ -399,9 +407,9 @@ theorem hasDerivAt_integral_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e e' 
   have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hFb 0)
   have hu (r : ℝ) (G : E → ℝ) : ∫ σ : Unit → E, G (σ ()) ∂(Measure.pi fun _ => μ.tilted (e r)) =
       ∫ x, G x ∂μ.tilted (e r) := integral_pi_unique _ G
-  have h := hasDerivAt_integral_pi_tilted_of_confining (R := Unit) (μ := μ) hκ hs he he' hconf
+  have h := hasDerivAt_integral_pi_tilted_of_confining (R := Unit) (μ := μ) hκ hs he hconf
     he'b hd (Ψ := fun _ σ => F (σ ())) (Ψ' := fun _ _ => 0) (C := C) (m := m)
-    (fun _ _ => by fun_prop) measurable_const (fun _ _ σ => by simpa using hFb (σ ()))
+    (fun _ _ => by fun_prop) (fun _ _ σ => by simpa using hFb (σ ()))
     (fun _ _ σ => by simpa using by positivity) fun σ r _ => hasDerivAt_const r (F (σ ()))
   simpa only [integral_zero, zero_add, Finset.univ_unique, Finset.sum_singleton,
     PUnit.default_eq_unit, hu, hu t fun x => F x * e' t x] using h
@@ -482,7 +490,7 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
     (L := D * (∑ k, ‖w k‖) + ‖c‖) hκ (Metric.ball_mem_nhds t one_pos)
     (e := fun r σ => (∑ k, u k ⟪v k + r • w k, σ⟫) - V σ - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫)
     (e' := fun r σ => (∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
-    (fun r _ => by fun_prop) (by fun_prop)
+    (fun r _ => by fun_prop)
     (fun r hr σ => sum_comp_inner_line_le hu0 (hV0 σ) κ _ a c σ (T := |t| + 1) ?_)
     (fun r _ σ => (abs_sum_deriv_mul_inner_add_le hD _ w c σ).trans ?_)
     (fun σ r _ => hasDerivAt_sum_comp_inner_line hu (V σ) κ v w a c σ r) hF hFb

@@ -69,8 +69,8 @@ theorem abs_enrichedMeanLogPartition_sub_t_le (hN : N ≠ 0) {L : Finset (Fin r 
     (norm_integral_enrichedLogPartition_succ_sub_le hN hf hC w h0 hm hb hb0 hu)
     (N * t₁).toNNReal (N * t₂).toNNReal
   rw [Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity),
-    Real.coe_toNNReal _ (by positivity), ← mul_sub, abs_mul,
-    abs_of_nonneg (Nat.cast_nonneg N : (0 : ℝ) ≤ N)] at hlip
+    Real.coe_toNNReal _ (by positivity), ← mul_sub] at hlip
+  rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg N : (0 : ℝ) ≤ N)] at hlip
   simpa only [enrichedMeanLogPartition, mul_assoc] using hlip
 
 /-- **Perturbation bound for the finite-leaf enriched model:** turning off the perturbation `u`

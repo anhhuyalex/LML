@@ -61,7 +61,6 @@ theorem integral_count_tilted_cavity_units (A L : α → ℝ) (f : α → ℤˣ 
   let P : ℝ := ∑ a, Real.exp (A a) *
     (Real.exp (L a) * f a 1 + Real.exp (-L a) * f a (-1))
   let Q : ℝ := ∑ a, Real.exp (A a) * (Real.exp (L a) + Real.exp (-L a))
-  change P / Q = _
   have hnum :
       (∑ a, Real.exp (A a) / Z *
         ((f a 1 * Real.exp (L a) + f a (-1) * Real.exp (-L a)) / 2)) =
@@ -121,8 +120,6 @@ theorem integral_count_tilted_fin_snoc_cavity_units (N : ℕ)
   rw [integral_count_tilted_equiv e _ f]
   simp only [e, MeasurableEquiv.coe_toEquiv, MeasurableEquiv.finSuccProd_symm_apply,
     Fin.snoc_castSucc, Fin.snoc_last]
-  change ∫ x : (Fin N → ℤˣ) × ℤˣ, f (Fin.snoc x.1 x.2)
-    ∂(Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1) = _
   exact integral_count_tilted_cavity_units A L fun ρ ε => f (Fin.snoc ρ ε)
 
 /-- **Distinguished-site form of the finite Gibbs cavity identity.** The same identity as

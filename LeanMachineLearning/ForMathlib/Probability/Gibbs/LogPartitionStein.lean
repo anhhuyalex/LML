@@ -66,13 +66,13 @@ private theorem hasDerivAt_integral_tilted_mul_comp_log {μ : Measure α} [NeZer
       x * Real.exp (e r a) ≤ K * Real.exp D * Real.exp (e t a) :=
     (mul_le_mul hK (hle r hr a) (Real.exp_pos _).le hK0).trans_eq (mul_assoc _ _ _).symm
   have hlog := hasDerivAt_log_integral_exp_of_envelope (H := fun _ => 1) (C := |D|) hs
-    (fun r _ => he r) he' (fun _ => le_rfl)
+    (fun r _ => he r) (fun _ => le_rfl)
     ⟨_, hexp.const_mul (1 * Real.exp D), fun r hr a => hbd le_rfl zero_le_one r hr a⟩
     (abs_nonneg D) (fun r _ a => ((hD r a).trans (le_abs_self D)).trans_eq (mul_one _).symm)
     (fun a r _ => hed a r)
   have hav := hasDerivAt_integral_tilted_moving_of_ae_envelope (μ := μ) hs (e := e) (e' := e')
-    (F := h) (F' := h') (fun r _ => (he r).aestronglyMeasurable) he'.aestronglyMeasurable
-    (fun r _ => (hh r).aestronglyMeasurable) hh'.aestronglyMeasurable
+    (F := h) (F' := h') (fun r _ => (he r).aestronglyMeasurable)
+    (fun r _ => (hh r).aestronglyMeasurable)
     (hexp.const_mul (((1 + |C|) * (1 + |D|) + |C'|) * Real.exp D))
     (ae_of_all _ fun a r hr => hbd (le_add_of_le_of_nonneg (mul_le_mul
       (add_le_add_right ((hC r a).trans (le_abs_self C)) 1)

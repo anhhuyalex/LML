@@ -23,16 +23,15 @@ open scoped BigOperators Real
 
 namespace SpinGlasses
 
-/-- **Eq. (1.305) under the actual SK disorder average.** Finite types enumerate pair,
-single and global factors. Repeated original labels and empty factor types are allowed.
-No high-temperature or fixed-point hypothesis is needed for this exact identity. -/
-theorem sk_mixed_T_moment_eq_fresh (N : ℕ) (β h q : ℝ)
+/-- **Eq. (1.305) under the disorder average.** Finite types enumerate pair, single and global
+factors. Repeated original labels and empty factor types are allowed. The identity is exact, and it
+holds for every energy `E` that depends on the disorder, in particular for the SK energy. -/
+theorem sk_mixed_T_moment_eq_fresh (N : ℕ) (q : ℝ)
+    {E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ}
+    {b : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
+    (hb : ∀ g i, b g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g)))
     {R P S G : Type*} [Fintype R] [Fintype P] [Fintype S] [Fintype G]
     (a a' : P → R) (d : S → R) :
-    let J := P ⊕ (S ⊕ G)
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let b : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
     (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ((∏ p : P, (N + 1 : ℝ)⁻¹ * ∑ i,
           ((ρ (a p) i : ℝ) - b g i) * ((ρ (a' p) i : ℝ) - b g i)) *
@@ -40,7 +39,7 @@ theorem sk_mixed_T_moment_eq_fresh (N : ℕ) (β h q : ℝ)
         (∏ _v : G, (((N + 1 : ℝ)⁻¹ * ∑ i, b g i * b g i) - q))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
-      ∫ g, ∫ σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ,
+      ∫ g, ∫ σ : R ⊕ ((P ⊕ S ⊕ G) ⊕ (P ⊕ S ⊕ G)) → Fin (N + 1) → ℤˣ,
         ((∏ p : P, (N + 1 : ℝ)⁻¹ * ∑ i,
           ((σ (.inl (a p)) i : ℝ) - (σ (.inr (.inl (.inl p))) i : ℝ)) *
             ((σ (.inl (a' p)) i : ℝ) - (σ (.inr (.inr (.inl p))) i : ℝ))) *
@@ -50,25 +49,24 @@ theorem sk_mixed_T_moment_eq_fresh (N : ℕ) (β h q : ℝ)
         (∏ v : G, (((N + 1 : ℝ)⁻¹ * ∑ i,
           (σ (.inr (.inl (.inr (.inr v)))) i : ℝ) *
             (σ (.inr (.inr (.inr (.inr v)))) i : ℝ)) - q))
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : R ⊕ ((P ⊕ S ⊕ G) ⊕ (P ⊕ S ⊕ G)) => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro J E b
-  apply integral_congr_ae (ae_of_all _ fun g => ?_)
+  refine integral_congr_ae (ae_of_all _ fun g => ?_)
   exact (MeasureTheory.integral_replica_centered_products
     (R := R) (P := P) (S := S) (G := G) (Measure.count.tilted (E g))
     (fun (σ : Fin (N + 1) → ℤˣ) (i : Fin (N + 1)) => (σ i : ℝ))
-    (b g) (fun _ => rfl) (N + 1 : ℝ)⁻¹ q a a' d).symm
-
+    (b g) (fun i => (hb g i).symm) (N + 1 : ℝ)⁻¹ q a a' d).symm
 
 /-- **The disorder-averaged identity (1.305) on any selected factor subset.** Boolean
-flags encode pair, single and global T-factors. The surrounding fresh replica family
-stays fixed when factors are deleted, as needed by the moment recurrence. -/
-theorem sk_flagged_T_moment_eq_fresh (N : ℕ) (β h q : ℝ)
+flags encode pair, single and global T-factors. The energy `E` is arbitrary. The
+surrounding fresh replica family stays fixed when factors are deleted, as needed by the moment
+recurrence. -/
+theorem sk_flagged_T_moment_eq_fresh (N : ℕ) (q : ℝ)
+    {E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ}
+    {b : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ}
+    (hb : ∀ g i, b g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g)))
     {R J : Type*} [Fintype R] [Fintype J]
     (a a' : J → R) (L S : J → Bool) (s : Finset J) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let b : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
     (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ s,
       (((N + 1 : ℝ)⁻¹ * ∑ i,
         (if L j then (ρ (a j) i : ℝ) - b g i else b g i) *
@@ -84,11 +82,10 @@ theorem sk_flagged_T_moment_eq_fresh (N : ℕ) (β h q : ℝ)
             else (σ (.inr (.inr j)) i : ℝ))) - (if L j || S j then 0 else q))
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro E b
-  apply integral_congr_ae (ae_of_all _ fun g => ?_)
+  refine integral_congr_ae (ae_of_all _ fun g => ?_)
   exact (MeasureTheory.integral_finset_prod_flagged_fresh_eq
     (R := R) (J := J) (Measure.count.tilted (E g))
     (fun (σ : Fin (N + 1) → ℤˣ) (i : Fin (N + 1)) => (σ i : ℝ))
-    (b g) (fun _ => rfl) (N + 1 : ℝ)⁻¹ q a a' L S s).symm
+    (b g) (fun i => (hb g i).symm) (N + 1 : ℝ)⁻¹ q a a' L S s).symm
 
 end SpinGlasses

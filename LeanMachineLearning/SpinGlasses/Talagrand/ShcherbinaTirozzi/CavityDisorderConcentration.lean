@@ -40,7 +40,7 @@ section CavityGradient
 measure: `‖⟨f (F - ⟨F⟩_t)⟩_t‖ ≤ A √(32 ⟨f²⟩_t / κ)`. -/
 private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
-    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
+    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (G : Measure (ℝ^(N + 1)))
     (hG : G = volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)
@@ -48,13 +48,10 @@ private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
     {F : ℝ^(N + 1) → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ σ τ, ‖F σ - F τ‖ ≤ A * ‖σ - τ‖) {f : ℝ^(N + 1) → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
-    convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq (fun _ => hum)
-      (fun _ => hu0) g g₀))
+    convex_univ
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
       hκ
     (F := F) (f := f) hA (fun x _ z _ => hlip x z)
@@ -88,10 +85,7 @@ private lemma cfield_eq_mul_sum_lastScale {N M : ℕ} {t : ℝ} (g : Fin M → F
 private lemma lastScale_sub {N : ℕ} (t : ℝ) (σ τ : ℝ^(N + 1)) :
     lastScale t σ - lastScale t τ = lastScale t (σ - τ) := by
   ext i
-  change (if i = Fin.last N then Real.sqrt t else 1) * σ i -
-      (if i = Fin.last N then Real.sqrt t else 1) * τ i =
-    (if i = Fin.last N then Real.sqrt t else 1) * (σ i - τ i)
-  ring
+  simp only [lastScale, PiLp.sub_apply, mul_sub]
 
 /-- The map `σ ↦ (u'(S_{k,t}(σ)))_k` is `D ‖g‖ / √(N + 1)`-Lipschitz uniformly in `t ∈ [0, 1]`. -/
 private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
@@ -120,14 +114,8 @@ private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 
       have hterm : ∀ k : Fin M, (cfield[N, t, g, k, σ] - cfield[N, t, g, k, τ]) ^ 2 =
           ((Real.sqrt (N + 1))⁻¹) ^ 2 *
             (∑ i : Fin (N + 1), g k i * lastScale t (σ - τ) i) ^ 2 := fun k => by
-        rw [cfield_eq_mul_sum_lastScale, cfield_eq_mul_sum_lastScale, ← mul_sub,
-          ← Finset.sum_sub_distrib, mul_pow]
-        congr 2
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← mul_sub]
-        have hsub : lastScale t σ i - lastScale t τ i = lastScale t (σ - τ) i := by
-          rw [← lastScale_sub]; rfl
-        rw [hsub]
+        simp only [cfield_eq_mul_sum_lastScale, ← mul_sub, ← Finset.sum_sub_distrib, mul_pow,
+          ← lastScale_sub, PiLp.sub_apply]
       simp_rw [hterm]
       rw [← Finset.mul_sum, mul_pow]
       exact mul_le_mul_of_nonneg_left hmv (sq_nonneg _)
@@ -258,9 +246,9 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
     (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 _) v
     ((WithLp.toLp 2 fun i => h * Δg₀ i) + (√(1 - t) * Δy) • e_last) hid
     (fun {φ} hφ => (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1
-      hu hu0 g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
+      hu g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
       hφ).trans_eq (one_mul _)) hf hf0
-    (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0 g g₀ G
+    (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu g g₀ G
       hG (by positivity) (fun σ τ => norm_cavity_deriv_field_sub_le ht0 ht1 hD2 g σ τ) hf)
     (X := X) fun σ => by
       simp only [hvi, hX, inner_add_left, EuclideanSpace.inner_toLp_const_mul_eq,
@@ -413,7 +401,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   simp only [← hG] at hder
   refine ⟨_, hder, ?_⟩
   have hFL : MemLp F 2 G := memLp_const_mul_norm_sq hid.aestronglyMeasurable
-    (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD).1 _
+    (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD hG).1 _
   have hXL := memLp_cavityDisorderDerivative hD1 g Δg Δg₀ G hid X fun _ => rfl
   set f : ℝ^(N + 1) → ℝ := fun σ => F σ - ∫ τ, F τ ∂G with hf
   have hfL : MemLp f 2 G := hFL.sub (memLp_const _)
@@ -426,8 +414,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   have hbary : ‖∫ σ, σ ∂G‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_
     have h1 := (h319 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
-      hu0 hD).2
-    rw [← hG] at h1
+      hu0 hD hG).2
     simpa only [mul_one, pow_one] using h1
   rw [integral_mul_sub_const_mul_integral (hFL.integrable_mul hXL) (hXL.integrable one_le_two)]
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2
@@ -492,12 +479,11 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_
     have h1 := (h319 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
-      hu0 hD).2
-    rw [← hG] at h1
+      hu0 hD hG).2
     simpa only [mul_one, pow_one] using h1
   have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
     hκ₀ hκ (ν := (N : ℝ) + 1) (by positivity) hbary (by
-      exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu hu0 g g₀
+      exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu g g₀
         hG (norm_nonneg b)
         (fun x z => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _) 1).2)
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2

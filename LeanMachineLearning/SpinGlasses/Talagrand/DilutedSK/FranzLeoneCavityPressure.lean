@@ -46,7 +46,6 @@ theorem sum_prod_mul_exp_productTheta (f : W → S → ℝ) (ν : W → S → �
     (hθ : ∀ s : Fin p → S, 0 < 1 + x.1.2 * ∏ j, f (x.2 j) (s j)) :
     ∑ σ : Fin p → S, (∏ j, ν (x.2 j) (σ j)) * exp (productTheta f x σ) =
       x.1.1 * (1 + x.1.2 * ∏ j, ∑ s, ν (x.2 j) s * f (x.2 j) s) := by
-  classical
   have hexp : ∀ σ : Fin p → S, exp (productTheta f x σ) =
       x.1.1 * (1 + x.1.2 * ∏ j, f (x.2 j) (σ j)) := fun σ =>
     Real.exp_log (mul_pos ha (hθ σ))
@@ -65,7 +64,6 @@ theorem sum_prod_mul_exp_productTheta_update (f : W → S → ℝ) (ν : W → S
     ∑ σ : Fin p → S, (∏ j, ν (x.2 j) (σ j)) *
         exp (productTheta f x (Function.update σ j₀ ε)) =
       exp (productSite f (fun w => ∑ s, ν w s * f w s) j₀ x ε) := by
-  classical
   have hexp : ∀ σ : Fin p → S, exp (productTheta f x (Function.update σ j₀ ε)) =
       x.1.1 * (1 + x.1.2 * ∏ j, (if j = j₀ then f (x.2 j₀) ε else f (x.2 j) (σ j))) :=
     fun σ => by
@@ -98,7 +96,6 @@ theorem sum_prod_mul_exp_sum_productTheta_update (f : W → S → ℝ) (ν : W �
     ∑ σ : Fin r → Fin p → S, (∏ j : Fin r, ∏ k : Fin p, ν ((y j).2 k) (σ j k)) *
         exp (∑ j, productTheta f (y j) (Function.update (σ j) j₀ ε)) =
       exp (∑ j, productSite f (fun w => ∑ s, ν w s * f w s) j₀ (y j) ε) := by
-  classical
   have h := prod_sum_mul_eq_sum_prod_mul_prod (J := Fin r) (S := Fin p → S)
     (fun j s => ∏ k, ν ((y j).2 k) (s k))
     (fun j s => exp (productTheta f (y j) (Function.update s j₀ ε)))

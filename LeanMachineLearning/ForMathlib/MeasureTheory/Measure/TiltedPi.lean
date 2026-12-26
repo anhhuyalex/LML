@@ -9,11 +9,12 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import Mathlib.MeasureTheory.Measure.Tilted
+public import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Exponential tilts of finite product measures
 
-* `MeasureTheory.Measure.pi_tilted_eq_tilted_sum`: the product of the tilts `(ν j).tilted (e j)` is
+* `MeasureTheory.Measure.pi_tilted`: the product of the tilts `(ν j).tilted (e j)` is
   the tilt of the product law by `∑ j, e j (x j)`; `MeasureTheory.pi_tilted_eq_tilted_pi` is the
   case of equal factors (replicas of one Gibbs law).
 * `MeasureTheory.Measure.exists_tilted_pi_sum_eq_pi`: a tilt by a sum over a subset of the
@@ -57,39 +58,6 @@ theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
   simp_rw [Real.exp_sum]
   exact integral_fintype_prod_eq_pow (fun a => Real.exp (E a))
 
-/-- For a finite family of σ-finite base measures, the product of their exponential tilts
-is the tilt of the product base law by the sum of the coordinate energies. This uses
-the product-density formula `Measure.pi_withDensity`. -/
-theorem Measure.pi_tilted_eq_tilted_sum {J : Type*} [Fintype J] {A : J → Type*}
-    [∀ j, MeasurableSpace (A j)] (ν : ∀ j, Measure (A j)) [∀ j, SigmaFinite (ν j)]
-    (e : ∀ j, A j → ℝ) :
-    Measure.pi (fun j => (ν j).tilted (e j)) =
-      (Measure.pi ν).tilted (fun x => ∑ j, e j (x j)) := by
-  let Z (j : J) := ∫ a, Real.exp (e j a) ∂ν j
-  let w (j : J) (a : A j) := ENNReal.ofReal (Real.exp (e j a) / Z j)
-  have hw (j : J) : AEMeasurable (w j) (ν j) := by
-    by_cases hj : Integrable (fun a => Real.exp (e j a)) (ν j)
-    · exact (hj.aemeasurable.div_const _).ennreal_ofReal
-    · simp only [w, Z, integral_undef hj, div_zero, ENNReal.ofReal_zero]
-      exact aemeasurable_const
-  have : ∀ j, SigmaFinite ((ν j).withDensity (w j)) := fun j =>
-    inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
-  have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
-    simp_rw [Real.exp_sum]
-    exact integral_fintype_prod_eq_prod (μ := ν) fun j a => Real.exp (e j a)
-  change Measure.pi (fun j => (ν j).withDensity (w j)) =
-    (Measure.pi ν).withDensity (fun x =>
-      ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
-        ∫ y, Real.exp (∑ j, e j (y j)) ∂Measure.pi ν))
-  rw [Measure.pi_withDensity hw, hZ]
-  congr 1
-  funext x
-  simp only [w, Real.exp_sum]
-  rw [← Finset.prod_div_distrib]
-  have hnonneg (j : J) : 0 ≤ Real.exp (e j (x j)) / Z j :=
-    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)
-  exact (ENNReal.ofReal_prod_of_nonneg fun j _ => hnonneg j).symm
-
 /-- **A product law tilted by a sum over a set of coordinates is a product law**: if the energy is
 `∑ j ∈ s, e j (x j)`, the coordinates `j ∈ s` stay independent with laws `(ν j).tilted (e j)`, and
 the factors outside `s` are unchanged up to a normalization. -/
@@ -107,18 +75,18 @@ theorem Measure.exists_tilted_pi_sum_eq_pi {J : Type*} [Fintype J] {A : J → Ty
     by_cases hj : j ∈ s
     · simpa only [hj, ite_true] using he j hj
     · simp [hj]
-  · rw [Measure.pi_tilted_eq_tilted_sum]
+  · rw [Measure.pi_tilted]
     congr 1
     funext x
     simp [ite_apply, Finset.sum_ite_mem]
 
 /-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the
 product base law by the energy summed over replicas, by TauCeti's product-density argument
-in `Measure.pi_tilted_eq_tilted_sum`. -/
+in `Measure.pi_tilted`. -/
 theorem pi_tilted_eq_tilted_pi [SigmaFinite μ] {E : α → ℝ} :
     Measure.pi (fun _ : ι => μ.tilted E) =
       (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, E (σ i)) :=
-  Measure.pi_tilted_eq_tilted_sum (fun _ : ι => μ) (fun _ => E)
+  Measure.pi_tilted (fun _ : ι => μ) (fun _ => E)
 
 /-- Adding an interaction to independent finite Gibbs laws gives the Gibbs law of the sum
 of the one-site energies and the interaction, relative to counting measure. -/

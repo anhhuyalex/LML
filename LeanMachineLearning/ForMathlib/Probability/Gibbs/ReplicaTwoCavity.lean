@@ -109,10 +109,8 @@ theorem integral_pi_tilted_sum_mul_two_coordinates {κ Ξ R : Type*} [Fintype κ
   have := hprob hk; have := hprob hl; have := hprob hk'; have := hprob hl'
   rw [integral_pi_mul_of_ne _ hr (h := fun a : κ → Ξ => g (a k) (a l))
       (h' := fun a : κ → Ξ => g' (a k') (a l'))
-      (hg.comp (f := fun a : κ → Ξ => (a k, a l))
-        ((measurable_pi_apply k).prodMk (measurable_pi_apply l)))
-      (hg'.comp (f := fun a : κ → Ξ => (a k', a l'))
-        ((measurable_pi_apply k').prodMk (measurable_pi_apply l'))),
+      (hg.comp (f := fun a : κ → Ξ => (a k, a l)) (by fun_prop)).aestronglyMeasurable
+      (hg'.comp (f := fun a : κ → Ξ => (a k', a l')) (by fun_prop)).aestronglyMeasurable,
     integral_pi_tilted_sum_two_coordinates ν e he hk hl hkl
       (integrable_of_measurable_bound hg fun _ => hgb _ _),
     integral_pi_tilted_sum_two_coordinates ν e he hk' hl' hkl'

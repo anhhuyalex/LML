@@ -32,8 +32,8 @@ namespace SpinGlasses
 theorem integral_log_cdf_gaussianReal_mul_le :
     ∫ z, Real.log (cdf (gaussianReal 0 1) (2329 / 2048 * z)) ∂gaussianReal 0 1 ≤
       -(4667570071 / 2 ^ 32) := by
-  have h := integral_log_cdf_le_of_logGaussianCDFBound invSqrtTwoPiExplicit_mem 2329 0 (q := 2048)
-    (by norm_num) 5 50 (-128) 224 (k := 32) (u := -4667570071) (by decide +kernel)
+  have h := integral_log_cdf_le_of_logGaussianCDFBound invSqrtTwoPiExplicit_mem 2329 0 2048
+    5 50 (-128) 224 (k := 32) (u := -4667570071) (by decide +kernel)
   simpa [neg_div] using h
 
 end SpinGlasses

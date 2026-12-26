@@ -60,10 +60,11 @@ theorem zetaPoissonMeasure_map_ofReal_map_mul (hζ : 0 < ζ) {y : ℝ≥0∞} (h
   have : (fun x : ℝ≥0∞ => x * y) ∘ ENNReal.ofReal = ENNReal.ofReal ∘ fun x => x * y.toReal := by
     funext x
     simp [ENNReal.ofReal_mul' hy'.le, ENNReal.ofReal_toReal hy.ne]
+  have hc : ENNReal.ofReal (y.toReal ^ ζ) = y ^ ζ := by
+    rw [← ENNReal.ofReal_rpow_of_pos hy', ENNReal.ofReal_toReal hy.ne]
   rw [this, ← Measure.map_map ENNReal.measurable_ofReal (by fun_prop),
-    zetaPoissonMeasure_map_mul hζ hy', Measure.map_smul, ← ENNReal.ofReal_rpow_of_pos hy',
-    ENNReal.ofReal_toReal hy.ne]
-  exact ENNReal.measurable_ofReal.aemeasurable
+    zetaPoissonMeasure_map_mul hζ hy', hc]
+  exact Measure.map_smul _ ENNReal.measurable_ofReal.aemeasurable
 
 /-- **Invariance of the ranked points under a change of the points and of the marks** (Panchenko,
 Theorem 2.6 and Eq. (2.24)). Let `u₀ > u₁ > …` be the points of the Poisson process with intensity
@@ -98,12 +99,12 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
       ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ' := by
     rw [Measure.prod_map_eq_prod_map_withDensity _ τ (a := fun p => p.1 * (X p.2 / c))
       (w := fun t => (c ^ ζ)⁻¹ * X t ^ ζ) (by fun_prop) (by fun_prop) ?_ hΦ]
-    · have hs := withDensity_smul (μ := τ) (c ^ ζ)⁻¹ (hX.pow_const ζ)
-      rw [show (fun t => (c ^ ζ)⁻¹ * X t ^ ζ) = (c ^ ζ)⁻¹ • fun t => X t ^ ζ from rfl, hs,
-        Measure.map_smul, hτ, smul_smul, ENNReal.inv_mul_cancel
-          (by simp [ENNReal.rpow_eq_zero_iff, hc0, hc])
-          (by simp [ENNReal.rpow_eq_top_iff, hc0, hc]), one_smul]
-      exact hΦ.aemeasurable
+    · have hs : τ.withDensity (fun t => (c ^ ζ)⁻¹ * X t ^ ζ) =
+          (c ^ ζ)⁻¹ • τ.withDensity fun t => X t ^ ζ := withDensity_smul _ (hX.pow_const ζ)
+      have h1 : (c ^ ζ)⁻¹ * c ^ ζ = 1 := ENNReal.inv_mul_cancel
+        (by simp [ENNReal.rpow_eq_zero_iff, hc0, hc]) (by simp [ENNReal.rpow_eq_top_iff, hc0, hc])
+      rw [hs, Measure.map_smul _ hΦ.aemeasurable, hτ, smul_smul]
+      simp only [h1, one_smul]
     · filter_upwards [hX0, hXt] with t h1 h2
       rw [zetaPoissonMeasure_map_ofReal_map_mul hζ0 (ENNReal.div_pos h1.ne' hc)
         (ENNReal.div_lt_top h2.ne hc0), ENNReal.div_rpow_of_nonneg _ _ hζ0.le, mul_comm,
@@ -604,7 +605,8 @@ theorem integral_log_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX :
     have h1 := ENNReal.toReal_pos hω.1.ne' hω.2.ne
     have h2 : 0 < (∫⁻ t, X t ^ ζ ∂τ).toReal := ENNReal.toReal_pos hm0 hm
     rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, Real.log_mul (by positivity) h1.ne',
-      Real.log_rpow h2, add_comm]
+      Real.log_rpow h2]
+    exact add_comm _ _
   refine ⟨hid.integrable_iff.2 ((hlog.add (integrable_const _)).congr hae.symm), ?_⟩
   rw [show ∫ ω, Real.log (∑' n, u ω n * X (Y ω n)).toReal ∂P = _ from hid.integral_eq]
   refine (integral_congr_ae hae).trans ?_

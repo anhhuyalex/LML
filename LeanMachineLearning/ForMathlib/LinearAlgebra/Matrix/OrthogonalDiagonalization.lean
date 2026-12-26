@@ -34,7 +34,7 @@ theorem inv_transpose_mul_mul_orthogonal {ι R : Type*} [Fintype ι] [DecidableE
   have hU' : U * Uᵀ = 1 := mul_eq_one_comm.mp hU
   have h1 : U⁻¹ = Uᵀ := Matrix.inv_eq_right_inv hU'
   have h2 : (Uᵀ)⁻¹ = U := Matrix.inv_eq_right_inv hU
-  rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, h1, h2, Matrix.mul_assoc]
+  simp only [Matrix.mul_inv_rev, h1, h2, Matrix.mul_assoc]
 
 /-- A PSD weight is diagonalized by an orthogonal matrix: `tr (C N) = ∑ⱼ wⱼ (Uᵀ N U)ⱼⱼ` with
 `w ≥ 0` the eigenvalues of `C`, so `∑ w = tr C`. -/

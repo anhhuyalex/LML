@@ -109,8 +109,8 @@ theorem abs_integral_sub_integral_pow_three_le_rpow_integral_abs_pow_four (hf : 
         (ae_of_all _ fun _ => abs_nonneg _) ((h3.add (integrable_const _)).const_mul _)
         (ae_of_all _ hpt)
     _ = 4 * (∫ x, |f x| ^ 3 ∂P + |m| ^ 3) := by
-        rw [integral_const_mul, integral_add h3 (integrable_const _), integral_const,
-          probReal_univ, one_smul]
+        rw [integral_const_mul, integral_add h3 (integrable_const _), integral_const]
+        rw [probReal_univ, one_smul]
     _ ≤ 4 * (ℓ ^ 3 + ℓ ^ 3) := by
         gcongr
         exact integral_abs_pow_le_rpow_integral_abs_pow_four h4 (by norm_num)

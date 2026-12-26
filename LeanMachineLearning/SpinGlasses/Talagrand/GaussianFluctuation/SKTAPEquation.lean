@@ -128,7 +128,7 @@ the Gibbs mean of the `(N+1)`-spin system at `β`, `⟨·⟩_-` that of the `N`-
 `q_-` a fixed point at `β_-`, the `2k`-th moment of
 `N^{-1/2} ∑ y_i ⟨σ_i⟩ - β_- (1 - q_-) ⟨σ_{N+1}⟩ - N^{-1/2} ∑ y_i ⟨σ_i⟩_-` is at most
 `K / (N+1)^k`. -/
-theorem sk_reaction_approx_succ (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
+theorem sk_reaction_approx_succ (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : ℝ)
     {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ β qm : ℝ, ∀ N : ℕ, 0 < N → |β * √((N : ℝ) / (N + 1))| ≤ β₀ →
       (∫ x : ℝ, Real.tanh (β * √((N : ℝ) / (N + 1)) * √qm * x + h) ^ 2 ∂(gaussianReal 0 1) = qm) →
@@ -142,7 +142,7 @@ theorem sk_reaction_approx_succ (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 
             ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N
               (β * √((N : ℝ) / (N + 1))) h (skCavityDisorderEquiv N g).1))) ^ (2 * k)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) ^ k := by
-  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_reaction_approx_cosh_ratios β₀ hβ₀ hβ₀' h hk
+  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_reaction_approx_cosh_ratios β₀ hβ₀ h hk
   refine ⟨2 ^ k * K, by positivity, fun β qm N hN hβ hqm => le_trans ?_
     ((hK _ qm hqm hβ N hN).trans (div_pow_le_two_pow_mul_div_succ_pow hN k hK0.le))⟩
   simp only [integral_last_spin_eq_sinh_div_cosh hN, integral_old_spin_eq_mul_cosh_div hN]
@@ -180,8 +180,8 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) (k
   obtain rfl | hk := k.eq_zero_or_pos
   · exact ⟨1, one_pos, fun β _ q _ N _ => by simp⟩
   have hβ₀'' : 4 * |β₀| ^ 2 < 1 := by rwa [sq_abs]
-  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx_pow |β₀| (abs_nonneg _) hβ₀'' h hk
-  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_reaction_approx_succ |β₀| (abs_nonneg _) hβ₀'' h hk
+  obtain ⟨K₁, hK₁0, hK₁⟩ := sk_last_spin_tanh_approx_pow |β₀| hβ₀'' h hk
+  obtain ⟨K₂, hK₂0, hK₂⟩ := sk_reaction_approx_succ |β₀| hβ₀'' h hk
   refine ⟨2 ^ (2 * k - 1) * K₁ + 2 ^ (2 * k - 1) * (2 ^ (2 * k - 1) *
     (|β₀| ^ (2 * k) * K₂) + 2 ^ (2 * k - 1)), by positivity, fun β hβ q hq N hN => ?_⟩
   have hβ' := hβ.trans (le_abs_self β₀)

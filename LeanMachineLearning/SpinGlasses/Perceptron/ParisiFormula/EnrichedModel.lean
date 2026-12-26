@@ -598,6 +598,8 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     Matrix.posSemidef_of_const_mul_dotProduct (hierarchicalFieldVec h) zero_le_one
   have hKpsd : Kmat.PosSemidef :=
     Matrix.posSemidef_of_const_mul_dotProduct (hierarchicalFieldVec lam) zero_le_one
+  have hC' (x y) : Cmat x y = hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h y := one_mul _
+  have hK' (x y) : Kmat x y = hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam y := one_mul _
   let Z : ℝ → ((Fin N → ℤˣ) × L) → FieldDisorder N L → ℝ := fun a x z =>
     hierarchicalFieldVec (fun i => h i + a * lam i) x ⬝ᵥ z
   have hZ : ∀ a ≥ 0, HasGaussianLaw (fun z x => Z a x z) fieldLaw[N, L] := fun a _ =>
@@ -608,14 +610,9 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     intro a ha x y
     have ha0 : 0 ≤ h 0 + a * lam 0 := add_nonneg h0 (mul_nonneg ha hlam0)
     have ham : Monotone (fun i => h i + a * lam i) := hm.add (hlam_m.const_mul ha)
-    change ∫ z, (hierarchicalFieldVec (fun i => h i + a * lam i) x ⬝ᵥ z) *
-        (hierarchicalFieldVec (fun i => h i + a * lam i) y ⬝ᵥ z) ∂fieldLaw[N, L] =
-      1 * (hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h y) +
-        a * (1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam y))
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal,
-      dotProduct_hierarchicalFieldVec ha0 ham,
-      dotProduct_hierarchicalFieldVec h0 hm,
-      dotProduct_hierarchicalFieldVec hlam0 hlam_m]
+    refine (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _).trans ?_
+    rw [hC', hK', dotProduct_hierarchicalFieldVec ha0 ham]
+    rw [dotProduct_hierarchicalFieldVec h0 hm, dotProduct_hierarchicalFieldVec hlam0 hlam_m]
     ring
   have hZ0eq : (fun ω₀ => ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
       Real.exp (Z 0 x z + B ω₀ x)) ∂fieldLaw[N, L]) =
@@ -625,13 +622,11 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     refine Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_
     simp only [Z, zero_mul, add_zero]
   have hKdiag : ∀ x : (Fin N → ℤˣ) × L, Kmat x x = N * lam (Fin.last r) := fun x => by
-    change 1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam x) = N * lam (Fin.last r)
-    rw [one_mul, dotProduct_hierarchicalFieldVec_self hlam0 hlam_m]
+    rw [hK', dotProduct_hierarchicalFieldVec_self hlam0 hlam_m]
   have hKoff : ∀ x y : (Fin N → ℤˣ) × L,
       Kmat x y = ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
         lam (Fin.prefixOverlap x.2.val y.2.val) := fun x y => by
-    change 1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam y) = _
-    rw [one_mul, dotProduct_hierarchicalFieldVec hlam0 hlam_m]
+    rw [hK', dotProduct_hierarchicalFieldVec hlam0 hlam_m]
   have hd_main := hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag
     (P := fun _ => fieldLaw[N, L]) (Z := Z) P₀ hCpsd hKpsd hZ hZ0 hZc hBm (hZ0eq ▸ hB0) hKdiag
   have hd_sub : HasDerivWithinAt (fun a : ℝ => a * (N * lam (Fin.last r) / 2))

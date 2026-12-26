@@ -166,18 +166,15 @@ theorem concaveOn_sum_log_cosh_map {ι E F : Type*} [Fintype ι] [NormedAddCommG
 
 /-- **Section 4.5 / (4.129) moment bound from tilted strong concavity on a convex set `C`.**
 Applies `ConcaveOn.integral_sub_integral_pow_le_of_lipschitz` (`(3.17)`) to any convex
-set `C` with `μ₀ C ≠ 0` and integrable tilted density. -/
+set `C`. -/
 theorem integral_sub_integral_pow_le_tilted_of_concaveOn {ι E F : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {μ₀ : Measure E}
-    [μ₀.IsAddHaarMeasure] {C : Set E} (hC0 : μ₀ C ≠ 0)
+    [μ₀.IsAddHaarMeasure] {C : Set E}
     (η : ι → E) (h : ι → ℝ) (T : E →ₗ[ℝ] F) (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖) (u : E)
     {β a κ t δ : ℝ} (ht : 0 ≤ t) (htδ : t ≤ δ) (hδκ : δ < κ)
     (hconc : ConcaveOn ℝ C fun z : E =>
       ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
-    (hint : IntegrableOn (fun z : E => Real.exp
-      (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 +
-        t * ‖T z‖ ^ 2 + ⟪u, z⟫)) C μ₀)
     {f : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖)
     (k : ℕ) :
     Integrable (fun x => (f x - ∫ y, f y ∂(μ₀.restrict C).tilted fun z =>
@@ -193,8 +190,8 @@ theorem integral_sub_integral_pow_le_tilted_of_concaveOn {ι E F : Type*} [Finty
         ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 +
           t * ‖T z‖ ^ 2 + ⟪u, z⟫) ≤ 4 * (8 * k * A ^ 2 / (κ - δ)) ^ k :=
   (concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le η h T hT u ht htδ
-    hconc).integral_sub_integral_pow_le_of_lipschitz hC0
-    hint (sub_pos.2 hδκ) hA hlip k
+    hconc).integral_sub_integral_pow_le_of_lipschitz
+    (sub_pos.2 hδκ) hA hlip k
 
 private theorem one_add_log_le_two_mul_sqrt {β : ℝ} (hβ : 0 < β) :
     1 + Real.log β ≤ 2 * Real.sqrt β := by
@@ -342,20 +339,14 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   set r : ℝ := m / (L * Real.sqrt β)
   set B : Set (EuclideanSpace ℝ κ) :=
     Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r
-  have hrpos : 0 < r := by positivity
-  have hBvol : volume B ≠ 0 := (Metric.measure_closedBall_pos volume _ hrpos).ne'
   have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hκN : 0 < κ' * Fintype.card ι := mul_pos hκ' hNpos
-  have hint := integrableOn_exp_sum_log_cosh_add_linear_norm_sq_of_subset_closedBall
-    (μ₀ := volume) η β (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
-    (β * Fintype.card ι) (t * Fintype.card ι) (c := m • EuclideanSpace.single k₀ (1 : ℝ)) (R := r)
-    Set.Subset.rfl
-  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hBvol η
+  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) η
     (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
     (mul_nonneg ht (Nat.cast_nonneg _))
     (mul_le_mul_of_nonneg_right htκ (Nat.cast_nonneg _))
     (show κ' / 2 * Fintype.card ι < κ' * Fintype.card ι by nlinarith)
-    (by simpa [mul_assoc] using hgood) hint hA hlip k
+    (by simpa [mul_assoc] using hgood) hA hlip k
   simp only [norm_sq_offPivotProj_eq k₀] at hkey
   refine ⟨hkey.1, hkey.2.trans_eq ?_⟩
   congr 2
@@ -472,13 +463,12 @@ theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : 
   have hκpos : 0 < β * (1 - β) ^ 2 / 2 * Fintype.card ι := by
     have : 0 < (1 - β) ^ 2 := sq_pos_of_pos (sub_pos.2 hβ1)
     positivity
-  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume)
-    (Measure.measure_univ_pos.2 (NeZero.ne volume)).ne' η h
+  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) η h
     (offPivotProj k₀) (norm_offPivotProj_le k₀) u (mul_nonneg ht (Nat.cast_nonneg _))
     (mul_le_mul_of_nonneg_right htκ (Nat.cast_nonneg _))
     (show β * (1 - β) ^ 2 / 4 * Fintype.card ι < β * (1 - β) ^ 2 / 2 * Fintype.card ι by
       nlinarith)
-    (by simpa [mul_assoc] using hgood) hint.integrableOn hA (fun x _ y _ => hlip x y) k
+    (by simpa [mul_assoc] using hgood) hA (fun x _ y _ => hlip x y) k
   simp only [norm_sq_offPivotProj_eq k₀, mul_assoc, Measure.restrict_univ] at hint hkey ⊢
   refine ⟨hint, hkey.1, hkey.2.trans_eq ?_⟩
   congr 2

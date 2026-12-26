@@ -25,30 +25,32 @@ open scoped Matrix
 
 namespace Matrix
 
+variable {R : Type*} [CommRing R]
+
 /-- The orthogonal projector `Φ (Φᵀ Φ)⁻¹ Φᵀ` onto the column span of `Φ`. -/
 noncomputable def gramProjector {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
-    (Φ : Matrix n m ℝ) : Matrix n n ℝ :=
+    (Φ : Matrix n m R) : Matrix n n R :=
   Φ * (Φᵀ * Φ)⁻¹ * Φᵀ
 
 /-- The defining formula of `gramProjector`, for rewriting. -/
 theorem gramProjector_def {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
-    (Φ : Matrix n m ℝ) : gramProjector Φ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := rfl
+    (Φ : Matrix n m R) : gramProjector Φ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := rfl
 
 /-- The Gram projector is symmetric, `P_Φᵀ = P_Φ`, for every `Φ` (as `(ΦᵀΦ)⁻¹` is symmetric). -/
 theorem gramProjector_transpose {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
-    (Φ : Matrix n m ℝ) : (gramProjector Φ)ᵀ = gramProjector Φ := by
+    (Φ : Matrix n m R) : (gramProjector Φ)ᵀ = gramProjector Φ := by
   have hsymm : ((Φᵀ * Φ)⁻¹)ᵀ = (Φᵀ * Φ)⁻¹ := by
     rw [Matrix.transpose_nonsing_inv, Matrix.transpose_mul, Matrix.transpose_transpose]
-  rw [gramProjector_def]
-  rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm,
+  simp only [gramProjector_def, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm,
     Matrix.mul_assoc]
 
 /-- `gramProjector Φ` is an orthogonal projector (`IsStarProjection`) for *every* `Φ`: if `Φᵀ Φ`
 is invertible this is the usual computation, and when `Φᵀ Φ` is singular the matrix inverse is `0`
 and `gramProjector Φ = 0`. This is what lets the projector be used as a measurable function of
 the past without a case split on invertibility. -/
-theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq m] (Φ : Matrix n m ℝ) : IsStarProjection (gramProjector Φ) := by
+theorem isOrthogonalProjection_gramProjector [StarRing R] [TrivialStar R] {n m : Type*}
+    [Fintype n] [Fintype m] [DecidableEq m] (Φ : Matrix n m R) :
+    IsStarProjection (gramProjector Φ) := by
   by_cases h : IsUnit (Φᵀ * Φ).det
   · refine (isStarProjection_matrix_real_iff _).2 ⟨gramProjector_transpose Φ, ?_⟩
     rw [gramProjector_def]
@@ -66,7 +68,7 @@ theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype 
 
 /-- If `ΦᵀΦ` is invertible, the Gram projector fixes the features: `P_Φ Φ = Φ`. -/
 theorem gramProjector_mul_self {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
+    [DecidableEq m] (Φ : Matrix n m R) (h : IsUnit (Φᵀ * Φ).det) :
     gramProjector Φ * Φ = Φ := by
   rw [gramProjector_def]
   have hinv : (Φᵀ * Φ)⁻¹ * (Φᵀ * Φ) = 1 := Matrix.nonsing_inv_mul _ h
@@ -77,17 +79,17 @@ theorem gramProjector_mul_self {n m : Type*} [Fintype n] [Fintype m]
 /-- For invertible `Φᵀ Φ`, a weight matrix acts on the features only through its projected part:
 `V Φ = (V P) Φ`. -/
 theorem mul_eq_mul_gramProjector_mul {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq m] {k : Type*} (V : Matrix k n ℝ) (Φ : Matrix n m ℝ)
+    [DecidableEq m] {k : Type*} (V : Matrix k n R) (Φ : Matrix n m R)
     (h : IsUnit (Φᵀ * Φ).det) : V * Φ = (V * gramProjector Φ) * Φ := by
   rw [Matrix.mul_assoc, gramProjector_mul_self Φ h]
 
 /-- **Decomposition of a back-propagated vector.** For `P = Φ (Φᵀ Φ)⁻¹ Φᵀ`, any weight matrix
-`V : Matrix k n ℝ` (the layer widths need not agree) and vector `u : k → ℝ`,
+`V : Matrix k n R` (the layer widths need not agree) and vector `u : k → R`,
 `Vᵀ u = Φ c + (V Pᗮ)ᵀ u` with `c = (Φᵀ Φ)⁻¹ (V Φ)ᵀ u`: the projected part depends on `V` only
 through `V Φ`. -/
 theorem transpose_mulVec_eq_gramProjector_add {k n m : Type*} [Fintype k] [Fintype n]
-    [Fintype m] [DecidableEq n] [DecidableEq m] (Φ : Matrix n m ℝ) (V : Matrix k n ℝ)
-    (u : k → ℝ) :
+    [Fintype m] [DecidableEq n] [DecidableEq m] (Φ : Matrix n m R) (V : Matrix k n R)
+    (u : k → R) :
     Vᵀ *ᵥ u = Φ *ᵥ ((Φᵀ * Φ)⁻¹ *ᵥ ((V * Φ)ᵀ *ᵥ u)) +
       (V * (1 - gramProjector Φ))ᵀ *ᵥ u := by
   have hP := gramProjector_transpose Φ
@@ -97,16 +99,14 @@ theorem transpose_mulVec_eq_gramProjector_add {k n m : Type*} [Fintype k] [Finty
     simp only [Matrix.transpose_sub, Matrix.transpose_one, hP,
       Matrix.sub_mul, Matrix.one_mul, Matrix.sub_mulVec]
   have h2 : gramProjector Φ *ᵥ (Vᵀ *ᵥ u) = Φ *ᵥ ((Φᵀ * Φ)⁻¹ *ᵥ ((V * Φ)ᵀ *ᵥ u)) := by
-    rw [gramProjector_def]
-    rw [Matrix.transpose_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+    simp only [gramProjector_def, Matrix.transpose_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc]
   rw [h1, h2]
   abel
 
 /-- **Residual of the Gram projector.** `(1 - P_Φ) y = y - Φ (Φᵀ Φ)⁻¹ Φᵀ y`, i.e. the residual of
 the least-squares fit of `y` on the columns of `Φ`. -/
 theorem one_sub_gramProjector_mulVec {n m : Type*} [Fintype n] [Fintype m] [DecidableEq n]
-    [DecidableEq m] (Φ : Matrix n m ℝ) (y : n → ℝ) :
+    [DecidableEq m] (Φ : Matrix n m R) (y : n → R) :
     (1 - gramProjector Φ) *ᵥ y = y - Φ *ᵥ (((Φᵀ * Φ)⁻¹ * Φᵀ) *ᵥ y) := by
   simp only [Matrix.sub_mulVec, Matrix.one_mulVec, gramProjector, Matrix.mulVec_mulVec,
     Matrix.mul_assoc]
@@ -114,29 +114,26 @@ theorem one_sub_gramProjector_mulVec {n m : Type*} [Fintype n] [Fintype m] [Deci
 /-- **The Gram projector has trace equal to the number of columns.** If `Φᵀ Φ` is invertible,
 `Tr P_Φ = card m` (the rank of `Φ`), by cyclic invariance of the trace. -/
 theorem trace_gramProjector {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
-    (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
-    (gramProjector Φ).trace = (Fintype.card m : ℝ) := by
-  rw [gramProjector, Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.mul_assoc,
-    Matrix.nonsing_inv_mul _ h, Matrix.trace_one]
+    (Φ : Matrix n m R) (h : IsUnit (Φᵀ * Φ).det) :
+    (gramProjector Φ).trace = (Fintype.card m : R) := by
+  calc _ = ((Φᵀ * Φ)⁻¹ * (Φᵀ * Φ)).trace := by
+        rw [gramProjector_def, Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.mul_assoc]
+    _ = _ := by rw [Matrix.nonsing_inv_mul _ h, Matrix.trace_one]
 
 /-- **Pythagoras for the Gram projector residual.** `‖(1 - P_Φ) y‖² = ‖y‖² - yᵀ P_Φ y`. No
 invertibility of `Φᵀ Φ` is needed: `P_Φ` is an orthogonal projector for every `Φ`. -/
-theorem dotProduct_one_sub_gramProjector_mulVec_self {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq n] [DecidableEq m] (Φ : Matrix n m ℝ) (y : n → ℝ) :
+theorem dotProduct_one_sub_gramProjector_mulVec_self [StarRing R] [TrivialStar R] {n m : Type*}
+    [Fintype n] [Fintype m]
+    [DecidableEq n] [DecidableEq m] (Φ : Matrix n m R) (y : n → R) :
     ((1 - gramProjector Φ) *ᵥ y) ⬝ᵥ ((1 - gramProjector Φ) *ᵥ y) =
       y ⬝ᵥ y - y ⬝ᵥ (gramProjector Φ *ᵥ y) := by
-  have hP := isOrthogonalProjection_gramProjector Φ
-  have h1 : IsStarProjection (1 - gramProjector Φ) := hP.one_sub
-  have hsq : (1 - gramProjector Φ) * (1 - gramProjector Φ) = 1 - gramProjector Φ :=
-    ((isStarProjection_matrix_real_iff _).1 h1).2
-  rw [← Matrix.dotProduct_transpose_mulVec, h1.transpose_eq, Matrix.mulVec_mulVec, hsq,
-    Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub]
-
+  rw [mulVec_dot_self_eq _ (isOrthogonalProjection_gramProjector Φ).one_sub, Matrix.sub_mulVec,
+    Matrix.one_mulVec, dotProduct_sub]
 
 /-- The Gram projector only depends on the span of the columns: relabelling the columns by an
 equivalence does not change it. -/
 theorem gramProjector_submatrix_equiv {n m m' : Type*} [Fintype n] [Fintype m] [Fintype m']
-    [DecidableEq m] [DecidableEq m'] (A : Matrix n m ℝ) (e : m' ≃ m) :
+    [DecidableEq m] [DecidableEq m'] (A : Matrix n m R) (e : m' ≃ m) :
     gramProjector (A.submatrix id e) = gramProjector A := by
   have hG : (A.submatrix id e)ᵀ * (A.submatrix id e) = (Aᵀ * A).submatrix e e := by
     ext a b
@@ -153,10 +150,11 @@ theorem gramProjector_submatrix_equiv {n m m' : Type*} [Fintype n] [Fintype m] [
 `(U Φ)ᵀ (U Φ) = Φᵀ Φ`. -/
 theorem gramProjector_orthonormal_mul {n n' m : Type*} [Fintype n] [Fintype n'] [Fintype m]
     [DecidableEq n]
-    [DecidableEq m] (U : Matrix n' n ℝ) (hU : Uᵀ * U = 1) (Φ : Matrix n m ℝ) :
+    [DecidableEq m] (U : Matrix n' n R) (hU : Uᵀ * U = 1) (Φ : Matrix n m R) :
     gramProjector (U * Φ) = U * gramProjector Φ * Uᵀ := by
   have hG : (U * Φ)ᵀ * (U * Φ) = Φᵀ * Φ := by
-    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᵀ, hU, Matrix.one_mul]
+    calc _ = Φᵀ * (Uᵀ * U) * Φ := by simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+      _ = _ := by rw [hU, Matrix.mul_one]
   rw [gramProjector_def, gramProjector_def, hG]
   simp only [Matrix.transpose_mul, Matrix.mul_assoc]
 
@@ -228,8 +226,9 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
     refine Finset.sum_congr rfl fun k _ => ?_
     ring
   · have : P.trace = ∑ k, d k := by
-      rw [hspec, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hUU, Matrix.one_mul,
-        Matrix.trace_diagonal]
+      calc _ = (Uᵀ * U * Matrix.diagonal d).trace := by
+            rw [hspec, Matrix.trace_mul_comm, ← Matrix.mul_assoc]
+        _ = _ := by rw [hUU, Matrix.one_mul, Matrix.trace_diagonal]
     rw [this]
     have := hsum (fun _ => (1 : ℝ))
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at this
@@ -237,13 +236,13 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
 
 /-- The row-space projector of a design `X` is `Xᵀ (X Xᵀ)⁻¹ X`. -/
 theorem gramProjector_transpose_eq {m n₀ : Type*} [Fintype m] [Fintype n₀] [DecidableEq m]
-    (X : Matrix m n₀ ℝ) :
+    (X : Matrix m n₀ R) :
     gramProjector Xᵀ = Xᵀ * (X * Xᵀ)⁻¹ * X := by
   simp [gramProjector]
 
 /-- The row-space projector acts trivially on the design: `X P_X = X`. -/
 theorem mul_gramProjector_transpose {m n₀ : Type*} [Fintype m] [Fintype n₀] [DecidableEq m]
-    (X : Matrix m n₀ ℝ) (hX : IsUnit (X * Xᵀ).det) :
+    (X : Matrix m n₀ R) (hX : IsUnit (X * Xᵀ).det) :
     X * gramProjector Xᵀ = X := by
   have h := gramProjector_mul_self Xᵀ (by simpa using hX)
   have := congrArg Matrix.transpose h
@@ -251,7 +250,7 @@ theorem mul_gramProjector_transpose {m n₀ : Type*} [Fintype m] [Fintype n₀] 
 
 /-- The residual projector annihilates the design: `X (1 - P_X) = 0`. -/
 theorem mul_one_sub_gramProjector_transpose {m n₀ : Type*} [Fintype m] [Fintype n₀]
-    [DecidableEq m] [DecidableEq n₀] (X : Matrix m n₀ ℝ) (hX : IsUnit (X * Xᵀ).det) :
+    [DecidableEq m] [DecidableEq n₀] (X : Matrix m n₀ R) (hX : IsUnit (X * Xᵀ).det) :
     X * (1 - gramProjector Xᵀ) = 0 := by
   rw [Matrix.mul_sub, Matrix.mul_one, mul_gramProjector_transpose X hX, sub_self]
 

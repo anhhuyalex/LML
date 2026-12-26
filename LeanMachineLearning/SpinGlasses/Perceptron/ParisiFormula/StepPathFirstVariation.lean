@@ -143,7 +143,8 @@ private theorem hasDerivAt_stepPathRecursion_segment (hf : Differentiable ℝ f)
     ring
   have e3 := sum_increment_mul (fun p => q' p - q p) H
     (by rw [h.value_zero, h'.value_zero, sub_zero]) k
-  rw [Finset.sum_congr rfl e1, e2, ← Finset.sum_div, ← add_div, ← sub_eq_add_neg, e3]
+  rw [Finset.sum_congr rfl e1, e2, ← Finset.sum_div, ← add_div]
+  rw [← sub_eq_add_neg, e3]
   refine congrArg (- · / 2) (Finset.sum_congr rfl fun p hp => ?_)
   have e4 : H (p + 1) - H p = _ := parisiRecursionMean_heat_sub (r := k + 1) hf hD hf' hD₂
     ((Finset.mem_range.1 hp).trans k.lt_succ_self) ζ (fun p => √(s p + a * (s' p - s p))) 0
@@ -173,7 +174,8 @@ theorem continuous_stepPathDerivSecondMoment_segment (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Continuous (deriv f)) (T : ℝ) (k : ℕ) (ζ q q' : ℕ → ℝ)
     (p : ℕ) : Continuous fun a : ℝ =>
       stepPathDerivSecondMoment f T k ζ (fun p => q p + a * (q' p - q p)) p :=
-  continuous_parisiDerivSecondMoment hf hD hf' (k + 1) ζ (continuous_segment_sqrt T k q q') p 0
+  continuous_parisiDerivSecondMoment hf hD hf' (k + 1) ζ (continuous_segment_sqrt T k q q') p
+    continuous_const
 
 /-- **The first variation of the recursion of a step path** (Lemma 3.1 of the perceptron paper).
 Let `q` and `q'` be step paths with the same partition and with values at most `T`. The derivative

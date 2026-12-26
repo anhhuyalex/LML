@@ -59,8 +59,8 @@ theorem integral_sk_covariance_pow_eq_skCavityPathMean (N k : ℕ) (β q h : ℝ
     ![(Fin.last N).castSucc, Fin.last (N + 1)] ![i₁, i₂]
     (Matrix.injective_pair_iff_ne.2 (Fin.castSucc_lt_last _).ne)
     (Matrix.injective_pair_iff_ne.2 hij)
-  have hsym := sk_covariance_pow_site_perm (N + 1) k β h perm (Fin.last N).castSucc
-    (Fin.last (N + 1))
+  have hsym := sk_covariance_pow_site_perm (N + 1) k β h _ (fun _ _ => rfl) perm
+    (Fin.last N).castSucc (Fin.last (N + 1))
   have h0 : perm (Fin.last N).castSucc = i₁ := hperm 0
   have h1 : perm (Fin.last (N + 1)) = i₂ := hperm 1
   simp only [h0, h1] at hsym

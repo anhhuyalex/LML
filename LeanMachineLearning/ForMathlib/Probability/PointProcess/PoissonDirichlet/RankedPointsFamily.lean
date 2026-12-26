@@ -79,11 +79,12 @@ theorem hasLaw_sum_dirac_rankedZetaPoissonLaw_family (hζ0 : 0 < ζ) (hζ1 : ζ 
   have hint (a : A) : ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map
       (fun t : ℝ≥0∞ => (t * (x a / c), a)) =
         ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a) := by
-    rw [Measure.prod_smul_right, Measure.prod_dirac, ← hy,
-      ← Measure.map_smul _ (by fun_prop), ← zetaPoissonMeasure_map_ofReal_map_mul hζ0
-        (ENNReal.div_pos (hx a).ne' (hc0 a).2) (ENNReal.div_lt_top (hxt a).ne (hc0 a).1),
-      Measure.map_map (g := fun t => (t, a)) (f := fun t => t * (x a / c)) (by fun_prop)
-        (by fun_prop), Function.comp_def]
+    have e := zetaPoissonMeasure_map_ofReal_map_mul hζ0
+      (ENNReal.div_pos (hx a).ne' (hc0 a).2) (ENNReal.div_lt_top (hxt a).ne (hc0 a).1)
+    rw [Measure.prod_smul_right, Measure.prod_dirac, ← Measure.map_smul _ (by fun_prop),
+      ← hy, ← e]
+    exact (Measure.map_map (g := fun t => (t, a)) (f := fun t => t * (x a / c)) (by fun_prop)
+      (by fun_prop)).symm
   have hlaw (a : A) : HasLaw (fun ω => Measure.sum fun n =>
       Measure.dirac (U ω a n * (x a / c), a)) (poissonProcessLaw
         (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a))) P := by

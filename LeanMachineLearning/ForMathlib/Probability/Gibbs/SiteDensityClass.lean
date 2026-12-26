@@ -95,9 +95,8 @@ theorem exists_measurable_siteDensityClass {U : Ω → (∀ j, X j) → ℝ}
   have hint : ∀ ω, ∫⁻ x, ENNReal.ofReal (Y (ω, x)) ∂η j = 1 := fun ω => by
     have := isProbabilityMeasure_tilted_of_ae_le (μ := Measure.pi η) (hUm ω).aemeasurable
       (ae_of_all _ (hUC ω))
-    rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hlaw ω,
-      Measure.map_apply (measurable_pi_apply j) MeasurableSet.univ, Set.preimage_univ]
-    simp
+    rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hlaw ω]
+    exact measure_univ
   have hmem : ∀ ω, MemLp (fun x => Y (ω, x)) 1 (η j) := fun ω =>
     memLp_one_iff_integrable.2 ((lintegral_ofReal_ne_top_iff_integrable
       (hY.comp measurable_prodMk_left).aestronglyMeasurable

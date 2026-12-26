@@ -119,8 +119,8 @@ ordered-semiring lemmas documented at
 `Mathlib.Algebra.Order.Ring.Nat`.
 -/
 theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype P]
-    (L : Conv2DLayer ι κ) (k : ℕ) (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
-    L.paramCount k ≤ Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P) := by
+    (k : ℕ) (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
+    paramCount ι κ k ≤ Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P) := by
   let O := Fintype.card κ
   let I := Fintype.card ι
   let S := Fintype.card P

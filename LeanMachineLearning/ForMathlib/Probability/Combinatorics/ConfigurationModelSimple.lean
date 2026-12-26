@@ -63,9 +63,7 @@ private theorem mem_parts_relabel {σ : H ≃ H} {P : Pairing (univ : Finset H)}
     B ∈ (relabel σ P).val.parts ↔ ∃ C ∈ P.val.parts, C.image σ = B := by
   rw [relabel, copy_parts, parts_mapEquiv, Finset.mem_map]
   refine exists_congr fun C => and_congr_right fun _ => ?_
-  change C.map σ.toEmbedding = B ↔ _
-  rw [map_eq_image]
-  rfl
+  exact iff_of_eq (congrArg (· = B) (map_eq_image σ.toEmbedding C))
 
 private theorem relabel_swap_relabel_swap (b c : H) (P : Pairing (univ : Finset H)) :
     relabel (Equiv.swap b c) (relabel (Equiv.swap b c) P) = P := by
@@ -424,10 +422,9 @@ private theorem card_badParts_le (P : Pairing (univ : Finset H)) :
       exact mem_union_left _ (mem_filter.2 ⟨hBP, v, fun h hh =>
         mem_singleton.1 (hv ▸ mem_image_of_mem vert hh)⟩)
     obtain ⟨C, hC, hCB, himg⟩ := hB.resolve_left h1
-    refine mem_union_right _ (mem_image.2 ⟨(B, C), mem_filter.2
-      ⟨mem_offDiag.2 ⟨hBP, hC, hCB.symm⟩, ?_, himg.symm⟩, rfl⟩)
-    change #(B.image vert) = 2
-    omega
+    have h2 : #(B.image vert) = 2 := by omega
+    exact mem_union_right _ (mem_image.2 ⟨(B, C), mem_filter.2
+      ⟨mem_offDiag.2 ⟨hBP, hC, hCB.symm⟩, h2, himg.symm⟩, rfl⟩)
   exact (card_le_card hsub).trans ((card_union_le _ _).trans
     (Nat.add_le_add_left card_image_le _))
 
@@ -447,7 +444,7 @@ private theorem degree_graph_of_card_badParts_eq_zero {P : Pairing (univ : Finse
     rw [mem_offDiag] at hq
     exact h hq.1 (.inr ⟨q.2, hq.2.1, hq.2.2.symm, himg.symm⟩)
   have h3 := card_filter_degree_graph_lt_le vert P
-  rw [h1, h2, mul_zero, add_zero, Nat.le_zero, card_eq_zero, filter_eq_empty_iff] at h3
+  simp only [h1, h2, mul_zero, add_zero, Nat.le_zero, card_eq_zero, filter_eq_empty_iff] at h3
   exact h3 (mem_univ v) hlt
 
 section Probability
@@ -473,10 +470,8 @@ theorem exists_mul_card_le_card_filter_isRegularOfDegree (vert : ∀ i, H i → 
   have hd1' : (0 : ℝ) ≤ (d : ℝ) - 1 := sub_nonneg.2 (Nat.one_le_cast.2 hd1)
   have hM0 : 0 < M := by positivity
   refine ⟨(2 * ((1 + d * (d + 1)) ^ K : ℕ))⁻¹, by positivity, ?_⟩
-  have h1 := tendsto_sum_card_loops_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
-  have h2 := tendsto_sum_card_parallel_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
+  have h1 := tendsto_sum_card_loops_div_card (vert := vert) hd hn hd1 hH
+  have h2 := tendsto_sum_card_parallel_div_card (vert := vert) hd hn hd1 hH
   have hHn (i : I) : Fintype.card (V i) ≤ Fintype.card (H i) := by
     rw [card_eq_mul_of_regular (vert i) (hd i)]
     exact Nat.le_mul_of_pos_right _ hd1
@@ -526,7 +521,7 @@ omit [DecidableEq H] in
 private theorem card_fiber_vert_eq_card_fiber_dart (hd : ∀ v, #{h | vert h = v} = d)
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsRegularOfDegree d) (v : V) :
     Fintype.card {h // vert h = v} = Fintype.card {x : G.Dart // x.fst = v} := by
-  rw [Fintype.card_subtype, Fintype.card_subtype, hd, G.dart_fst_fiber_card_eq_degree, hG v]
+  simp only [Fintype.card_subtype, hd, G.dart_fst_fiber_card_eq_degree, hG v]
 
 /-- There are `(d!) ^ |V|` bijections from the half-edges to the darts which respect the vertex. -/
 private theorem card_filter_dartEquiv (hd : ∀ v, #{h | vert h = v} = d) {G : SimpleGraph V}
@@ -544,8 +539,8 @@ private theorem card_filter_dartEquiv (hd : ∀ v, #{h | vert h = v} = d) {G : S
     simp only [hF, mem_filter, mem_univ, true_and, funext_iff, Function.comp_apply]
     exact forall_congr' fun h => by
       rw [show ((Equiv.refl H).equivCongr E₀ g) h = E₀ (g h) from rfl, hE₀v]
-  rw [← h, DomMulAct.stabilizer_card, prod_congr rfl (g := fun _ => d.factorial) fun v _ => by
-    rw [Fintype.card_subtype, hd], prod_const, card_univ]
+  rw [← h, DomMulAct.stabilizer_card]
+  exact prod_eq_pow_card fun v _ => by rw [Fintype.card_subtype, hd]
 
 omit [Fintype V] [DecidableEq V] in
 /-- If the partners are given by the reversal of darts, the vertex of the mate is the other
@@ -654,8 +649,9 @@ theorem card_filter_graph_eq (hd : ∀ v, #{h | vert h = v} = d) (G : SimpleGrap
     have hE2 := (mem_filter.1 hE').2
     refine Equiv.ext fun x => SimpleGraph.Dart.ext _ _ (Prod.ext ?_ ?_)
     · exact (hE1 x).trans (hE2 x).symm
-    · change (E x).snd = (E' x).snd
-      rw [← vert_partner_eq_snd hE1 (hΦ E), ← vert_partner_eq_snd hE2 (hΦ E'), h]
+    · have hx : vert (mate (Φ E) x) = vert (mate (Φ E') x) := by rw [h]
+      exact ((vert_partner_eq_snd hE1 (hΦ E) x).symm.trans hx).trans
+        (vert_partner_eq_snd hE2 (hΦ E') x)
   · obtain ⟨E, hE, h⟩ := exists_dartEquiv_of_graph_eq hd hG (mem_filter.1 hP).2
     refine ⟨E, mem_filter.2 ⟨mem_univ _, hE⟩, Subtype.ext (Finpartition.ext ?_)⟩
     rw [Pairing.parts_eq_image_partner, P.parts_eq_image_partner]

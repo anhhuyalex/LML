@@ -108,9 +108,11 @@ private lemma lintegral_one_add_sum_mul_le {Ω : Type*} [MeasurableSpace Ω] {P 
         gcongr with k hk'
         exact hk hk'
     _ = ENNReal.ofReal (1 + c * S.card / γ) := by
-        rw [Finset.sum_const, nsmul_eq_mul, ENNReal.ofReal_add zero_le_one (by positivity),
-          ENNReal.ofReal_one, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-        congr 2; ring
+        have hsum : ENNReal.ofReal (c * S.card / γ) = S.card * ENNReal.ofReal (c / γ) := by
+          rw [mul_comm c, mul_div_assoc, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+            ENNReal.ofReal_natCast]
+        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, hsum]
+        simp only [Finset.sum_const, nsmul_eq_mul]
 
 /-- **Small-ball bound for a column ratio** (Talagrand, Section 7.6). Let `16 γ ≤ |T| - |S|` and
 `γ ≥ 1`. For every column `j ∈ T` and every `t > 0`,
@@ -190,8 +192,9 @@ theorem measure_rowRatio_lt_le [DecidableEq ι] (hγ : 0 < γ) (hST : S.card ≤
           rw [lintegral_finsetSum _ fun l _ => hm l]
           exact Finset.sum_le_sum fun l _ => hl l
       _ = _ := by
-          rw [Finset.sum_const, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
-            ← ENNReal.ofReal_mul (Nat.cast_nonneg _), mul_one_div]
+          rw [div_eq_mul_one_div (T.card : ℝ), ENNReal.ofReal_mul (Nat.cast_nonneg _),
+            ENNReal.ofReal_natCast]
+          simp only [Finset.sum_const, nsmul_eq_mul]
   calc _ ≤ weightMatrixLaw[ι, κ, γ] {a | (∑ l ∈ T, a i l)⁻¹ < t} :=
         measure_mono_ae (hle.mono fun a h h' => h.trans_lt h')
     _ ≤ ENNReal.ofReal t * _ := measure_inv_lt_le_mul_lintegral
@@ -209,10 +212,11 @@ variable {α β : ℝ}
 /-- **Small-ball bound for a column ratio `u_{N, M}(j)`**: for `0 < β ≤ α / 32`,
 `M = ⌊N(1 + α)⌋` and large `N`, `P(u_{N, M}(j) < t) ≤ (1 + 3 / β) t` for every column `j` and every
 `t > 0`. -/
-theorem measure_colRatio_lt_le_uniformCost (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 32) :
+theorem measure_colRatio_lt_le_uniformCost (hβ0 : 0 < β) (hβ : β ≤ α / 32) :
     ∀ᶠ N : ℕ in atTop, ∀ (j : Fin ⌊(N : ℝ) * (1 + α)⌋₊) (t : ℝ), 0 < t →
       weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
         {a | colRatio[a](Finset.univ, Finset.univ, j) < t} ≤ ENNReal.ofReal ((1 + 3 / β) * t) := by
+  have hα : 0 < α := by linarith
   filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, _, _, hgap, _⟩
     j t ht
   have hN0 : (0 : ℝ) < N := by positivity
@@ -222,35 +226,26 @@ theorem measure_colRatio_lt_le_uniformCost (hα : 0 < α) (hβ0 : 0 < β) (hβ :
   rwa [Finset.card_univ, Fintype.card_fin, mul_div_mul_right _ _ hN0.ne'] at h
 
 /-- **The limit law of the column ratios** is carried by `(0, 1]`, and `log x` is integrable for
-it, if `0 < β ≤ α / 32`. The small-ball bound for the column ratios passes to the limit in `Δ`. -/
+it, if `0 < β ≤ α / 32`. One column `j n` for each number `n + 1` of rows is enough; by
+exchangeability all columns have the same law (`map_colRatio_eq`). The small-ball bound for the
+column ratios passes to the limit in `Δ`. -/
 theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio (hβ0 : 0 < β)
     (hβ : β ≤ α / 32) {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
-      Tendsto (fun N : ℕ =>
-        if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
-        else 0) atTop (𝓝 0)) :
+    {j : ∀ n : ℕ, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊}
+    (hlim_u : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => colRatio[a](Finset.univ, Finset.univ, j n)) μ) atTop (𝓝 0)) :
     μ (Set.Icc 0 1) = 1 ∧ (∀ᵐ x ∂μ, 0 < x) ∧ Integrable (fun x : ℝ => log x) μ := by
   have hα : 0 < α := by linarith
-  have hM (n : ℕ) : 0 < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ :=
-    n.succ_pos.trans_le (Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg _) (by linarith)))
   have hm (n : ℕ) := measurable_colRatio (R := ℝ) (Finset.univ : Finset (Fin (n + 1)))
-    Finset.univ (⟨0, hM n⟩ : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊)
-  have hlim : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
-        fun a => colRatio[a](Finset.univ, Finset.univ,
-          (⟨0, hM n⟩ : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊))) μ) atTop (𝓝 0) :=
-    ((hlim_u fun N hN => ⟨0, hN⟩).comp (tendsto_add_atTop_nat 1)).congr fun n => by
-      rw [Function.comp_apply, dite_eq_left (hM n)]
-  refine measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost hlim
+    Finset.univ (j n)
+  refine measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost hlim_u
     (K := 1 + 3 / β) (Eventually.of_forall fun n => ?_) fun t ht => ?_
   · exact map_eq_one_of_ae_mem (hm n).aemeasurable measurableSet_Icc
       ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
         colRatio_mem_Icc ha _ _ _)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually
-      (measure_colRatio_lt_le_uniformCost hα hβ0 hβ)] with n hn
+      (measure_colRatio_lt_le_uniformCost hβ0 hβ)] with n hn
     rw [Measure.map_apply (hm n) measurableSet_Iio]
     exact hn _ t ht
 
@@ -269,17 +264,13 @@ theorem measure_rowRatio_lt_le_uniformCost (hα : 0 ≤ α) (hβ0 : 0 < β) {N :
       _ = _ := by ring
 
 /-- **(H1a) from Theorem 7.1.2:** along `M(N) = ⌊N(1 + α)⌋` and for `0 < β ≤ α / 16`, if
-`Δ(L(w_{N, M(N)}(i)), ν) → 0` for every row selection `i` (as proved by Theorem 7.1.2), then
+`Δ(L(w_{N, M(N)}(N)), ν) → 0` for the last row (part of Theorem 7.1.2), then
 `-∫ log w_{n + 1, M(n + 1)}(Fin.last n) → -∫ log x dν`. -/
 theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < β)
     (hβ : β ≤ α / 16) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hlim_w : ∀ (i : ∀ N : ℕ, 0 < N → Fin N),
-      Tendsto (fun N : ℕ =>
-        if hN : 0 < N then
-          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-            (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
-              fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
-        else 0) atTop (𝓝 0)) :
+    (hlim_w : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
+        fun a => rowRatio[a](Finset.univ, Finset.univ, Fin.last n)) ν) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ =>
       -∫ a : Fin (n + 1) → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
@@ -289,14 +280,9 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < �
   have hα : 0 < α := by linarith
   have hm (n : ℕ) := measurable_rowRatio (R := ℝ) (Finset.univ : Finset (Fin (n + 1)))
     (Finset.univ : Finset (Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊)) (Fin.last n)
-  have hlim : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
-      (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
-        fun a => rowRatio[a](Finset.univ, Finset.univ, Fin.last n)) ν) atTop (𝓝 0) :=
-    ((hlim_w fun N hN => ⟨N - 1, by omega⟩).comp (tendsto_add_atTop_nat 1)).congr
-      fun n => by simp only [Function.comp_apply, Nat.succ_pos, dite_eq_left]; rfl
   refine (tendsto_integral_log_of_measure_Iio_le_mul (C₂ := 3) (K := (1 + α) / β)
     (Eventually.of_forall fun n => ?_) ?_ (by positivity)
-    (Eventually.of_forall fun n t ht => ?_) hlim).neg.congr fun n => ?_
+    (Eventually.of_forall fun n t ht => ?_) hlim_w).neg.congr fun n => ?_
   · exact map_eq_one_of_ae_mem (hm n).aemeasurable measurableSet_Ici
       ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
         rowRatio_nonneg ha _ _ _)

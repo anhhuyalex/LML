@@ -52,6 +52,6 @@ theorem abs_tsum_mul_sq_mul_sub_tsum_le {ι : Type*} {b c u v : ι → ℝ}
   have h1 : (b i * u i) ^ 2 * c i - (b i * v i) ^ 2 * c i =
       b i ^ 2 * ((u i + v i) * (u i - v i)) * c i := by ring
   have h2 : |u i + v i| ≤ 2 * K := (abs_add_le _ _).trans (by linarith [hu i, hv i])
-  rw [h1, norm_mul, norm_mul, norm_mul, Real.norm_of_nonneg (sq_nonneg _), mul_comm (2 * K * δ)]
+  simp only [h1, norm_mul, Real.norm_of_nonneg (sq_nonneg (b i)), mul_comm (2 * K * δ)]
   exact (mul_le_of_le_one_right (by positivity) (hc i)).trans (mul_le_mul_of_nonneg_left
     (mul_le_mul h2 (hδ i) (abs_nonneg _) ((abs_nonneg _).trans h2)) (sq_nonneg _))

@@ -254,7 +254,7 @@ theorem abs_cavityCoef_dotProduct_le (t : ℝ) (σ τ : PerceptronSpin N) :
       ((Real.sqrt (N + 1 : ℕ))⁻¹ + Real.sqrt (t / (N + 1)))) fun j _ => ?_).trans
     (le_of_eq ?_))
   · exact abs_mul_le_mul_of_abs_le (abs_cavityCoef_le t σ j) (abs_cavityCoef_le t τ j)
-  · rw [Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
+  · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_unit, nsmul_eq_mul]
     push_cast
     ring

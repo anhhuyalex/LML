@@ -80,7 +80,7 @@ theorem exists_continuousMap_integral_log_integral_comp {X : Type*}
   have hJi : ∀ n, Integrable (fun a => ∫ σ : Fin (m n) → S, F n (fun l l' => q (σ l) (σ l'))
       ∂Measure.pi fun _ => G a) μ := fun n => by
     let κ' : Kernel A (Fin (m n) → S) := ⟨fun a => Measure.pi fun _ => G a,
-      Measure.measurable_pi_const hG⟩
+      Measure.measurable_pi_family fun _ => hG⟩
     have : IsMarkovKernel κ' := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (Measure.pi _))⟩
     refine .of_bound (StronglyMeasurable.integral_kernel (κ := κ')
       ((F n).continuous.stronglyMeasurable.comp_measurable

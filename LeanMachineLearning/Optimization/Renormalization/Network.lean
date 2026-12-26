@@ -119,11 +119,6 @@ theorem preactivation_eq_of_row_eq [Fintype ι] (L : DenseLayer ι κ) {j j' : �
   simp only [preactivation_apply, hb]
   rw [hW]
 
-theorem preactivation_zero_eq [Fintype ι] (x : ι → ℝ) (j j' : κ) :
-    (DenseLayer.mk (0 : Matrix κ ι ℝ) 0).preactivation x j =
-      (DenseLayer.mk (0 : Matrix κ ι ℝ) 0).preactivation x j' := by
-  simp
-
 /-- A threshold neuron fires exactly when its weighted evidence exceeds the negative bias, as
 stated in the source. -/
 theorem activate_threshold_eq_one_iff [Fintype ι] (L : DenseLayer ι κ)

@@ -23,8 +23,6 @@ coefficients `c : E → ℝ`, `m : ℝ`:
 * `integrable_pow_log_cosh_of_integrable_abs_pow`: `(log cosh Y)^j` is integrable when `|Y|^j` is;
 * `integral_exp_sum_mul_gaussianReal`: `𝔼 exp (∑ cₑ gₑ) = exp (∑ cₑ² / 2)`;
 * `integral_cosh_sum_mul_gaussianReal`: `𝔼 cosh (∑ cₑ gₑ + m) = cosh m * exp (∑ cₑ² / 2)`.
-* `integral_cosh_two_sum_mul_gaussianReal`: the corresponding formula for two independent
-  finite Gaussian blocks;
 * `integral_cosh_sum_mul_add_mul_gaussianReal`: the product-space formula for a finite block
   and one independent scalar Gaussian.
 * `integral_sinh_mul_add_gaussianReal`: `𝔼 sinh (w z + h) = exp (w² / 2) sinh h`;
@@ -134,7 +132,7 @@ theorem cosh_sum_mul_add_eq {E : Type*} [Fintype E] (c : E → ℝ) (m : ℝ) (g
         Real.exp (-m) * Real.exp (∑ e, (-c) e * g e)) / 2 := by
   have hneg : ∑ e, (-c) e * g e = -∑ e, c e * g e := by
     simp only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
-  rw [Real.cosh_eq, hneg, neg_add, Real.exp_add, Real.exp_add]
+  simp only [Real.cosh_eq, hneg, neg_add, Real.exp_add]
   ring
 
 /-- Integrability of the hyperbolic cosine of an affine combination of independent Gaussians. -/
@@ -152,12 +150,9 @@ theorem integral_cosh_sum_mul_gaussianReal {E : Type*} [Fintype E] (c : E → �
     Real.cosh m * Real.exp (∑ e, c e ^ 2 / 2) := by
   simp_rw [cosh_sum_mul_add_eq]
   rw [integral_div, integral_add ((integrable_exp_sum_mul_gaussianReal c).const_mul _)
-    ((integrable_exp_sum_mul_gaussianReal (-c)).const_mul _), integral_const_mul,
-    integral_const_mul, integral_exp_sum_mul_gaussianReal c,
-    integral_exp_sum_mul_gaussianReal (-c)]
-  have hsq : (∑ e, (-c) e ^ 2 / 2) = ∑ e, c e ^ 2 / 2 := by
-    simp only [Pi.neg_apply, neg_sq]
-  rw [hsq, Real.cosh_eq]
+    ((integrable_exp_sum_mul_gaussianReal (-c)).const_mul _)]
+  simp only [integral_const_mul, integral_exp_sum_mul_gaussianReal, Pi.neg_apply, neg_sq,
+    Real.cosh_eq]
   ring
 
 /-- One-dimensional case of `integral_cosh_sum_mul_gaussianReal`:
@@ -180,65 +175,9 @@ theorem integral_sinh_mul_add_gaussianReal (w h : ℝ) :
       (Real.exp h * Real.exp (w * z) - Real.exp (-h) * Real.exp (-w * z)) / 2 := fun z => by
     rw [Real.sinh_add_eq_exp, neg_mul]
   simp_rw [e]
-  rw [integral_div, integral_sub (hp.const_mul _) (hm.const_mul _), integral_const_mul,
-    integral_const_mul, integral_exp_mul_gaussianReal_zero_one,
-    integral_exp_mul_gaussianReal_zero_one, neg_sq, Real.sinh_eq]
+  rw [integral_div, integral_sub (hp.const_mul _) (hm.const_mul _)]
+  simp only [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, neg_sq, Real.sinh_eq]
   ring
-
-/-- `cosh` of affine forms in two independent finite Gaussian blocks is the average of the
-corresponding positive and negative exponential products. -/
-theorem cosh_two_sum_mul_add_eq {K L : Type*} [Fintype K] [Fintype L]
-    (c : K → ℝ) (d : L → ℝ) (m : ℝ) (ω : (K → ℝ) × (L → ℝ)) :
-    Real.cosh (∑ i, c i * ω.1 i + ∑ j, d j * ω.2 j + m) =
-      (Real.exp m *
-            (Real.exp (∑ i, c i * ω.1 i) * Real.exp (∑ j, d j * ω.2 j)) +
-          Real.exp (-m) *
-            (Real.exp (∑ i, (-c) i * ω.1 i) *
-              Real.exp (∑ j, (-d) j * ω.2 j))) /
-        2 := by
-  simpa only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib] using
-    Real.cosh_add_add_eq (∑ i, c i * ω.1 i) (∑ j, d j * ω.2 j) m
-
-/-- Integrability of `cosh` of an affine combination of two independent finite Gaussian
-blocks. -/
-theorem integrable_cosh_two_sum_mul_gaussianReal {K L : Type*} [Fintype K] [Fintype L]
-    (c : K → ℝ) (d : L → ℝ) (m : ℝ) :
-    Integrable (fun ω : (K → ℝ) × (L → ℝ) =>
-      Real.cosh (∑ i, c i * ω.1 i + ∑ j, d j * ω.2 j + m))
-      ((Measure.pi fun _ : K => gaussianReal 0 1).prod
-        (Measure.pi fun _ : L => gaussianReal 0 1)) := by
-  simp_rw [cosh_two_sum_mul_add_eq c d m]
-  have h1 := integrable_exp_prod_mul_gaussianReal c d
-  have h2 := integrable_exp_prod_mul_gaussianReal (-c) (-d)
-  exact ((h1.const_mul _).add (h2.const_mul _)).div_const 2
-
-/-- Integral of `cosh` of an affine combination of two independent finite Gaussian blocks. -/
-theorem integral_cosh_two_sum_mul_gaussianReal {K L : Type*} [Fintype K] [Fintype L]
-    (c : K → ℝ) (d : L → ℝ) (m : ℝ) :
-    ∫ ω : (K → ℝ) × (L → ℝ),
-      Real.cosh (∑ i, c i * ω.1 i + ∑ j, d j * ω.2 j + m)
-      ∂((Measure.pi fun _ : K => gaussianReal 0 1).prod
-        (Measure.pi fun _ : L => gaussianReal 0 1)) =
-    Real.cosh m * Real.exp ((∑ i, c i ^ 2 + ∑ j, d j ^ 2) / 2) := by
-  have hmp := measurePreserving_sumPiEquivProdPi_symm
-    (X := fun _ : K ⊕ L => ℝ) (fun _ => gaussianReal 0 1)
-  calc
-    (∫ ω : (K → ℝ) × (L → ℝ),
-        Real.cosh (∑ i, c i * ω.1 i + ∑ j, d j * ω.2 j + m)
-        ∂((Measure.pi fun _ : K => gaussianReal 0 1).prod
-          (Measure.pi fun _ : L => gaussianReal 0 1))) =
-      ∫ ξ : K ⊕ L → ℝ, Real.cosh (∑ k, Sum.elim c d k * ξ k + m)
-        ∂(Measure.pi fun _ : K ⊕ L => gaussianReal 0 1) := by
-      rw [← hmp.integral_comp']
-      congr 1
-      funext ω
-      simp [MeasurableEquiv.coe_sumPiEquivProdPi_symm, Fintype.sum_sum_type]
-    _ = Real.cosh m * Real.exp (∑ k : K ⊕ L, Sum.elim c d k ^ 2 / 2) :=
-      integral_cosh_sum_mul_gaussianReal (Sum.elim c d) m
-    _ = Real.cosh m * Real.exp ((∑ i, c i ^ 2 + ∑ j, d j ^ 2) / 2) := by
-      simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-      rw [← Finset.sum_div, ← Finset.sum_div, ← add_div]
-
 
 /-- `cosh` of an affine form in a finite Gaussian block and one scalar Gaussian is the average
 of the corresponding positive and negative exponential products. -/
@@ -273,26 +212,14 @@ theorem integral_cosh_sum_mul_add_mul_gaussianReal {K : Type*} [Fintype K]
   simp_rw [cosh_sum_mul_add_mul_eq c d m]
   have h1 := integrable_exp_mul_prod_gaussianReal c d
   have h2 := integrable_exp_mul_prod_gaussianReal (-c) (-d)
-  rw [integral_div, integral_add (h1.const_mul _) (h2.const_mul _),
-    integral_const_mul, integral_const_mul,
-    integral_prod_mul (fun g : K → ℝ => Real.exp (∑ i, c i * g i))
-      (fun z : ℝ => Real.exp (d * z)),
-    integral_prod_mul (fun g : K → ℝ => Real.exp (∑ i, (-c) i * g i))
-      (fun z : ℝ => Real.exp (-d * z)),
-    integral_exp_sum_mul_gaussianReal c, integral_exp_sum_mul_gaussianReal (-c),
-    integral_exp_mul_gaussianReal_zero_one d,
-    integral_exp_mul_gaussianReal_zero_one (-d)]
-  have hc : ∑ i, (-c) i ^ 2 / 2 = ∑ i, c i ^ 2 / 2 := by
-    simp only [Pi.neg_apply, neg_sq]
-  have hd : (-d) ^ 2 / 2 = d ^ 2 / 2 := by ring
-  rw [hc, hd]
-  have hsum : ∑ i, c i ^ 2 / 2 + d ^ 2 / 2 =
-      (∑ i, c i ^ 2 + d ^ 2) / 2 := by
-    rw [← Finset.sum_div, ← add_div]
-  have hv : Real.exp (∑ i, c i ^ 2 / 2) * Real.exp (d ^ 2 / 2) =
+  have h (c : K → ℝ) (d : ℝ) : ∫ ω : (K → ℝ) × ℝ, Real.exp (∑ i, c i * ω.1 i) * Real.exp (d * ω.2)
+      ∂((Measure.pi fun _ : K => gaussianReal 0 1).prod (gaussianReal 0 1)) =
       Real.exp ((∑ i, c i ^ 2 + d ^ 2) / 2) := by
-    rw [← Real.exp_add, hsum]
-  rw [hv, Real.cosh_eq]
+    rw [integral_prod_mul (fun g : K → ℝ => Real.exp (∑ i, c i * g i)) fun z => Real.exp (d * z),
+      integral_exp_sum_mul_gaussianReal, integral_exp_mul_gaussianReal_zero_one, ← Real.exp_add]
+    rw [← Finset.sum_div, ← add_div]
+  rw [integral_div, integral_add (h1.const_mul _) (h2.const_mul _)]
+  simp only [integral_const_mul, h, Pi.neg_apply, neg_sq, Real.cosh_eq]
   ring
 
 /-- `Z exp (c Z)` is integrable for `Z ~ 𝒩(0, 1)`. -/
@@ -353,25 +280,20 @@ theorem integral_id_mul_sinh_cosh_mul_add_gaussianReal (a y : ℝ) :
     rw [Real.cosh_eq, Real.exp_add, show -(a * z + y) = -y + -a * z by ring, Real.exp_add]
     ring
   constructor
-  · simp_rw [es]
-    rw [integral_div, integral_sub hp' hm', ep, em, Real.cosh_eq]
+  · simp_rw [es, Real.cosh_eq]
+    rw [integral_div, integral_sub hp' hm', ep, em]
     ring
-  · simp_rw [ec]
-    rw [integral_div, integral_add hp' hm', ep, em, Real.sinh_eq]
+  · simp_rw [ec, Real.sinh_eq]
+    rw [integral_div, integral_add hp' hm', ep, em]
     ring
-
-/-- Integrability of `exp (u ⬝ y)` against i.i.d. standard Gaussians. -/
-theorem integrable_exp_dotProduct_gaussianReal {ι : Type*} [Fintype ι] (u : ι → ℝ) :
-    Integrable (fun y : ι → ℝ => Real.exp (u ⬝ᵥ y))
-      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-  integrable_exp_sum_mul_gaussianReal u
 
 /-- Integrability of `exp (c * (u ⬝ y))` against i.i.d. standard Gaussians. -/
 theorem integrable_exp_const_mul_dotProduct_gaussianReal {ι : Type*} [Fintype ι] (c : ℝ)
     (u : ι → ℝ) :
     Integrable (fun y : ι → ℝ => Real.exp (c * (u ⬝ᵥ y)))
       (Measure.pi fun _ : ι => gaussianReal 0 1) := by
-  simpa only [smul_dotProduct, smul_eq_mul] using integrable_exp_dotProduct_gaussianReal (c • u)
+  simpa only [dotProduct, Finset.mul_sum, mul_assoc, Pi.smul_apply, smul_eq_mul] using
+    integrable_exp_sum_mul_gaussianReal (c • u)
 
 /-- `𝔼 exp (c (u ⬝ y)) ≤ exp (c² / 2)` for a standard Gaussian `y` and `∑ uᵢ² ≤ 1`. -/
 theorem integral_exp_const_mul_dotProduct_gaussianReal_le {ι : Type*} [Fintype ι] (c : ℝ)
@@ -404,7 +326,7 @@ theorem integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le {ι : Type*} 
 
 /-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` a standard Gaussian vector indexed by any
 finite type of cardinality `N` and `|mᵢ| ≤ 1`. -/
-theorem integral_exp_sum_ising_moment_le_fintype {ι : Type*} [Fintype ι] (c : ℝ)
+theorem integral_exp_sum_ising_moment_le {ι : Type*} [Fintype ι] (c : ℝ)
     (m : ι → ℝ) (hm : ∀ i, |m i| ≤ 1) :
     ∫ y : ι → ℝ, Real.exp (c * ((fun i => (Real.sqrt (Fintype.card ι))⁻¹ * m i) ⬝ᵥ y))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
@@ -414,15 +336,6 @@ theorem integral_exp_sum_ising_moment_le_fintype {ι : Type*} [Fintype ι] (c : 
     (show ∑ _ : ι, (1 : ℝ) = Fintype.card ι by simp)
   rw [← sq_abs]
   exact pow_le_one₀ (abs_nonneg _) (hm i)
-
-/-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` standard Gaussian and `|mᵢ| ≤ 1`. The case
-`ι = Fin N` of `integral_exp_sum_ising_moment_le_fintype`. -/
-theorem integral_exp_sum_ising_moment_le {N : ℕ} (c : ℝ)
-    (m : Fin N → ℝ) (hm : ∀ i, |m i| ≤ 1) :
-    ∫ y : Fin N → ℝ, Real.exp (c * ((fun i => (Real.sqrt N)⁻¹ * m i) ⬝ᵥ y))
-      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
-    Real.exp (c ^ 2 / 2) := by
-  simpa only [Fintype.card_fin] using integral_exp_sum_ising_moment_le_fintype c m hm
 
 /-- The product of two `cosh`s of linear forms in the same Gaussian vector `w`, with a common
 coefficient `c` and offset `h`, is the average of the `cosh` of the sum and of the difference. -/
@@ -461,9 +374,8 @@ theorem integral_cosh_mul_cosh_sum_mul_gaussianReal {E : Type*} [Fintype E] (c h
         Real.exp (∑ e, (c * (s e - t e)) ^ 2 / 2)) / 2 := by
   simp_rw [cosh_mul_cosh_sum_mul_eq]
   rw [integral_div, integral_add (integrable_cosh_sum_mul_gaussianReal _ _)
-    (integrable_cosh_sum_mul_gaussianReal _ _), integral_cosh_sum_mul_gaussianReal,
-    integral_cosh_sum_mul_gaussianReal, Real.cosh_zero]
-  ring
+    (integrable_cosh_sum_mul_gaussianReal _ _)]
+  simp only [integral_cosh_sum_mul_gaussianReal, Real.cosh_zero, one_mul]
 
 /-- A coordinate of an i.i.d. standard Gaussian vector lies in every `L^p`. -/
 theorem memLp_coord_pi_gaussianReal {ι : Type*} [Fintype ι] (i : ι) (p : NNReal) :

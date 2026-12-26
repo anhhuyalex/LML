@@ -65,8 +65,8 @@ private theorem prod_scaled_components_pow {α R : Type*} [Fintype α] [Fintype 
           m (.inr (.inr ()))) *
         ((∏ a, x a ^ (if h : P a then m (.inl ⟨a, h⟩) else 0)) * (∏ s, y s ^ m (.inr (.inl s))) *
           z ^ m (.inr (.inr ()))) := by
-  rw [prod_dite_exponent (fun a => m (.inl a)) (fun a n => x a ^ n) fun a => pow_zero _, pow_add,
-    pow_add, ← prod_pow_eq_pow_sum, ← prod_pow_eq_pow_sum,
+  simp only [pow_add, ← prod_pow_eq_pow_sum]
+  rw [prod_dite_exponent (fun a => m (.inl a)) (fun a n => x a ^ n) fun a => pow_zero _,
     prod_dite_exponent (fun a => m (.inl a)) (fun _ n => c ^ n) fun a => pow_zero _]
   simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, mul_pow, prod_mul_distrib,
     Fintype.prod_unique, PUnit.default_eq_unit]
@@ -229,7 +229,8 @@ theorem tendsto_integral_sk_overlap_components {Θ : Set (ℝ × ℝ × ℝ)}
       Measurable fun p : (FinPairs (N + 1) → ℝ) × (R → Fin (N + 1) → ℤˣ) => b N p.1 i :=
     (hbm N i).comp measurable_fst
   refine tendsto_integral_integral_of_tendsto_integral_prod_pow
-    (fun N => Measure.measurable_pi_const (measurable_count_tilted _ fun a => by fun_prop))
+    (fun N => Measure.measurable_pi_family fun _ =>
+      measurable_count_tilted _ fun a => by fun_prop)
     (fun N => measurable_pi_iff.2 ?_) (C := fun N => √(N + 1) * (4 + |q|))
     (fun N g σ => abs_scaled_components_le q (hb1 N g) σ)
     (measurable_pi_iff.2 fun k => (measurable_pi_apply k).const_mul _).aemeasurable (fun t => ?_)
@@ -269,8 +270,8 @@ theorem tendsto_integral_sk_overlaps {Θ : Set (ℝ × ℝ × ℝ)}
   refine integral_congr_ae (.of_forall fun g => integral_congr_ae (.of_forall fun σ => ?_))
   refine congrArg f (funext fun p => ?_)
   simp only [ContinuousMap.coe_mk, Sum.elim_inl, Sum.elim_inr, dotProduct, ← mul_add]
-  rw [← add_sub_assoc, ← mul_add, ← sum_add_distrib, ← sum_add_distrib,
-    ← sum_add_distrib]
+  rw [← add_sub_assoc, ← mul_add]
+  simp only [← sum_add_distrib]
   congr 4
   funext i
   ring

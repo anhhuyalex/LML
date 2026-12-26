@@ -113,8 +113,8 @@ theorem integral_pow_four_cavityW_update_le {ρ : Measure ℝ} [IsProbabilityMea
     (fun j => (hu j).2) (hs.trans_eq (sum_colRatios hZ).symm) (q := 4) (by norm_num) (by linarith)
   refine (integral_congr_ae (hpos.mono fun b hb => ?_)).trans_le
     (hle.trans_eq (by rw [← rpow_natCast]; norm_num))
-  rw [embeddingSum_erase_row_div_update_eq hi hZ, one_div, rpow_neg hb.le, inv_pow, ← rpow_natCast]
-  norm_num
+  simp only [embeddingSum_erase_row_div_update_eq hi hZ, one_div, rpow_neg hb.le, inv_pow,
+    rpow_ofNat]
 
 /-- Unconditional 4th-moment bound for `w_{S,T}(i)` for any weight law supported on `[c, 1]`
 (`c > 0`) satisfying (W3). The bound is independent of `c`. -/
@@ -130,7 +130,6 @@ theorem integral_pow_four_cavityW_le {ρ : Measure ℝ} [IsProbabilityMeasure ρ
   have hlower : ∀ᵐ t ∂ρ, c ≤ t := hbox.mono fun _ ht => ht.1
   have hint := integrable_rowRatio_pow (ι := ι) hc hlower hi
     (card_le_card_of_pos_sub_card_erase hi (hsp.trans_le hs)) 4
-  change (∫ a, rowRatio[a](S, T, i) ^ 4 ∂P) ≤ _
   rw [integral_pi_eq_integral_update _ i hint]
   calc ∫ a, ∫ b, rowRatio[Function.update a i b](S, T, i) ^ 4 ∂(Measure.pi fun _ : κ => ρ) ∂P
       ≤ ∫ _ : ι → κ → ℝ, (2 * (exp 1 / (θ * s)) ^ 4) ∂P :=

@@ -254,10 +254,12 @@ theorem charFun_map_toReal_markedPoissonSumLaw {β c : ℝ} (hβ : 0 < β) (hc :
   have hcf := integral_cexp_integral_poissonCountingMeasure hB hl
     (hfm.const_mul s).aestronglyMeasurable (hμ ▸ hmin)
   rw [← hμ, integral_cexp_sub_one_prod_eq hβ hc hη] at hcf
-  rw [charFun_apply_real, integral_map (by fun_prop) (by fun_prop), ← hlaw.map_eq,
-    integral_map hlaw.aemeasurable (by fun_prop), ← hcf]
+  rw [← hlaw.map_eq, AEMeasurable.map_map_of_aemeasurable
+    ENNReal.measurable_toReal.aemeasurable hlaw.aemeasurable, charFun_apply_real, ← hcf]
+  refine (integral_map (ENNReal.measurable_toReal.comp_aemeasurable hlaw.aemeasurable)
+    (by fun_prop)).trans ?_
   refine integral_congr_ae ((hM.ae_ae_poissonProcessLaw hpos).mono fun q hq => ?_)
-  simp only [integral_const_mul, Complex.ofReal_mul]
+  simp only [Function.comp_apply, integral_const_mul, Complex.ofReal_mul]
   rw [integral_eq_lintegral_of_nonneg_ae hq hfm.aestronglyMeasurable]
 
 /-- **`A(η)` from its characteristic function.** Let `η` be a law on `[0, ∞)` with a first moment.

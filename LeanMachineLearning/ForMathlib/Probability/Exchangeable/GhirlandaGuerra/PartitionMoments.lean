@@ -104,7 +104,7 @@ theorem measureReal_forall_replica_eq {n : ℕ} {K : Type*} [Fintype K] [Decidab
   -- the function `g` of the array with the entries `σ l`
   let g : (Fin n → Fin n → X) → ℝ := fun R => if ∀ i j, b i = b j → R i i = R j j then 1 else 0
   have h := integral_map_bind_infinitePi_eq_tsum (P := P) hG (K := fun x _ : X => x)
-    (measurable_of_countable _) rfl (measurable_of_countable g).stronglyMeasurable (C := 1)
+    rfl (measurable_of_countable g).stronglyMeasurable (C := 1)
     fun x => by simp only [g]; split_ifs <;> simp
   have hmap := integral_map (μ := P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω)
     (φ := fun (σ : ℕ → X) (l _ : ℕ) => σ l) (Measurable.aemeasurable (by fun_prop))
@@ -140,9 +140,8 @@ theorem measureReal_forall_replica_eq_and_eq_new {n : ℕ} {K : Type*} [Fintype 
     (hb k).imp' Fin.castSucc fun i hi => by rw [Fin.snoc_castSucc, hi]
   have hcard (m : K) : Fintype.card {i // (Fin.snoc b (b j) : Fin (n + 1) → K) i = m} =
       if m = b j then Fintype.card {i // b i = m} + 1 else Fintype.card {i // b i = m} := by
-    rw [Fintype.card_subtype, Fintype.card_subtype, card_filter, card_filter,
-      Fin.sum_univ_castSucc]
-    simp only [Fin.snoc_castSucc, Fin.snoc_last, eq_comm (a := b j)]
+    simp only [Fintype.card_subtype, card_filter, Fin.sum_univ_castSucc, Fin.snoc_castSucc,
+      Fin.snoc_last, eq_comm (a := b j)]
     split_ifs <;> rfl
   have h := measureReal_forall_replica_eq (P := P) hG hsurj
   simp only [hcard] at h
@@ -211,8 +210,8 @@ theorem measureReal_forall_replica_eq_and_eq_of_ne {n : ℕ} {K : Type*} [Fintyp
   rw [← prod_subtype (univ.erase (b l)) (p := fun m => m ≠ b l) (by simp) fun m =>
       ∑' x, (G ω).real {x} ^ (if m = b j then Fintype.card {i // b i = b j} +
         Fintype.card {i // b i = b l} else Fintype.card {i // b i = m}),
-    ← mul_prod_erase _ _ (mem_erase.2 ⟨hl.symm, mem_univ _⟩), ite_eq_left rfl, erase_right_comm]
-  exact congrArg _ (prod_congr rfl fun m hm => by
+    ← mul_prod_erase _ _ (mem_erase.2 ⟨hl.symm, mem_univ _⟩), erase_right_comm]
+  exact congrArg₂ _ (by rw [ite_eq_left rfl]) (prod_congr rfl fun m hm => by
     rw [ite_eq_right (ne_of_mem_erase (mem_of_mem_erase hm))])
 
 /-- Two replicas agree with the probability `E ∑ x, G{x} ^ 2`. -/
@@ -265,9 +264,8 @@ theorem GhirlandaGuerra.mul_measureReal_forall_replica_eq (h : GhirlandaGuerra �
     exact congrArg _ (Set.ext fun σ => hiff σ)
   have key := congrArg ENNReal.toReal (h.measure_eq j hs (measurableSet_singleton 1))
   rw [ENNReal.toReal_add (by finiteness) (ENNReal.sum_lt_top.2 fun _ _ => measure_lt_top _ _).ne,
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_sum fun l _ => measure_ne_top _ _,
-    ENNReal.toReal_natCast] at key
-  simp only [← Measure.real_def, hev, hev'] at key
+    ENNReal.toReal_sum fun l _ => measure_ne_top _ _] at key
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← Measure.real_def, hev, hev'] at key
   exact key
 
 /-- **The recursion for the moments** (Panchenko, Eq. (2.39)). Let the array of the overlaps satisfy
@@ -451,6 +449,7 @@ theorem GhirlandaGuerra.identDistrib_real_singleton {Ω Ω' : Type*} [Measurable
   have h4 := measureReal_setOf_overlap hΛ' hp
   simp only [ite_eq_left_iff, zero_ne_one, imp_false, not_not] at h3 h4
   simp only [hcard] at h1 h2
-  rw [← h1, ← h2, ← h3, ← h4, h.eq_of_measureReal_overlap_eq hG hG' hΛ hΛ' h' h01]
+  rw [h.eq_of_measureReal_overlap_eq hG hG' hΛ hΛ' h' h01] at h3
+  exact h1.symm.trans (h3.symm.trans (h4.trans h2))
 
 end ProbabilityTheory

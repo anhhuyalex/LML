@@ -77,17 +77,22 @@ theorem norm_inv_natCast_smul_sum_le {E : Type*} [SeminormedAddCommGroup E] [Nor
     _ = (S.card : ℝ) * c := by rw [sum_const, nsmul_eq_mul]
     _ ≤ (n : ℝ) * c := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hS) hc
 
+/-- **Normalized sums of bounded terms.** If `#s ≤ M` and `M / N ≤ A`, then a sum over `s` of terms
+bounded by `C ≥ 0`, divided by `N`, is at most `A C` in absolute value. -/
+theorem abs_inv_mul_sum_le_of_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {s : Finset ι} {M N : ℕ} (hs : s.card ≤ M) {A : K} (hMN : (M : K) / N ≤ A) {C : K} (hC : 0 ≤ C)
+    {f : ι → K} (hf : ∀ i ∈ s, |f i| ≤ C) : |(N : K)⁻¹ * ∑ i ∈ s, f i| ≤ A * C := by
+  have hN : (0 : K) ≤ (N : K)⁻¹ := inv_nonneg.2 N.cast_nonneg
+  refine (abs_mul_sum_le_mul_card_mul_of_abs_le hN s f hf).trans (mul_le_mul_of_nonneg_right ?_ hC)
+  exact (mul_le_mul_of_nonneg_left (Nat.cast_le.2 hs) hN).trans ((inv_mul_eq_div _ _).trans_le hMN)
+
 /-- **Normalized partial sums of bounded terms.** If `#S ≤ n` and the terms on `S` are bounded
 by `c ≥ 0`, the `n⁻¹`-normalized sum over `S` is bounded by `c` (in any linearly ordered field;
 see `norm_inv_natCast_smul_sum_le` for vector-valued terms). -/
 theorem abs_inv_natCast_mul_sum_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {S : Finset ι} {n : ℕ} (hS : S.card ≤ n) {f : ι → K} {c : K} (hc : 0 ≤ c)
-    (hf : ∀ i ∈ S, |f i| ≤ c) : |(n : K)⁻¹ * ∑ i ∈ S, f i| ≤ c := by
-  rw [abs_mul, abs_inv, Nat.abs_cast]
-  refine inv_mul_le_of_le_mul₀ (Nat.cast_nonneg n) hc ?_
-  calc |∑ i ∈ S, f i| ≤ ∑ _i ∈ S, c := abs_sum_le_sum_of_abs_le S hf
-    _ = (S.card : K) * c := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ (n : K) * c := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hS) hc
+    (hf : ∀ i ∈ S, |f i| ≤ c) : |(n : K)⁻¹ * ∑ i ∈ S, f i| ≤ c :=
+  (abs_inv_mul_sum_le_of_div_le hS (div_self_le_one _) hc hf).trans_eq (one_mul c)
 
 /-- The averages over all tuples `i : S → κ` of two functions that differ by at most `c` differ by
 at most `c`. -/

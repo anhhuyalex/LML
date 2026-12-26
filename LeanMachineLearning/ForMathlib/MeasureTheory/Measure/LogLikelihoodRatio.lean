@@ -129,9 +129,8 @@ theorem integral_llr_bernoulliMeasure_count [Countable α] {x y : α} (hxy : x �
     bernoulliMeasure_real_apply_of_mem_of_notMem p (measurableSet_singleton x) rfl hxy.symm
   have hy : Ber(x, y, p).real {y} = 1 - p := by
     rw [bernoulliMeasure_real_apply_of_notMem_of_mem p (measurableSet_singleton y) hxy rfl]
-  rw [integral_congr_ae (llr_count _), integral_bernoulliMeasure, hx, hy,
-    binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  simp only [negMulLog, smul_eq_mul]
+  rw [integral_congr_ae (llr_count _), integral_bernoulliMeasure]
+  simp only [hx, hy, binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog, smul_eq_mul]
   ring
 
 /-- The Shannon entropy of a two-point law on a finite type is the binary entropy. -/

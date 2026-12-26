@@ -127,7 +127,8 @@ theorem integral_stepPath_extendFieldPath_mul {r : ℕ} {ζ : ℕ → ℝ} (hζ0
         stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q) u) (c := fun i => q i * h i)
     (fun i u hu => by
       rw [hh.stepPath_of_mem_Ico i.isLt hu, hq.stepPath_of_mem_Ico i.isLt hu,
-        extendFieldPath_succ, extendFieldPath_succ, mul_comm]) 0
+        extendFieldPath_succ, extendFieldPath_succ]
+      exact mul_comm _ _) 0
   rw [Fin.val_zero, hh.weight_zero] at h1
   rw [h1]
   exact sum_congr rfl fun i _ => by rw [ite_eq_left (Fin.zero_le i), mul_one, mul_assoc]

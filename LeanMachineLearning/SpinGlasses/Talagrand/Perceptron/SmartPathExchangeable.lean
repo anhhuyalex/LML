@@ -22,8 +22,7 @@ constraint sum of the derivative of the smart path is then `M` times the term of
 (the book's `α` times the last one).
 
 * `smartPathStatePerm`, `smartPathDisorderPerm`: the two actions;
-* `smartPathField_perm`, `smartPathFieldEnergy_perm`, `smartPathFieldKernel_perm`: the
-  transformation rules;
+* `smartPathField_perm`, `smartPathFieldEnergy_perm`: the transformation rules;
 * `integral_replicaPairAverage_smartPathPerm` and `integral_replicaDiff_smartPathPerm`: the pair
   average and replica difference cases of the master `integral_integral_pi_tilted_comp_equiv`.
 
@@ -57,11 +56,6 @@ theorem smartPathStatePerm_apply (π : Equiv.Perm (Fin M)) (x : SmartPathState N
 
 theorem smartPathStatePerm_symm_apply (π : Equiv.Perm (Fin M)) (x : SmartPathState N M) :
     (smartPathStatePerm π).symm x = (x.1, fun l => x.2 (π.symm l)) := rfl
-
-/-- A swap acts as an involution on the states. -/
-theorem smartPathStatePerm_swap_swap (i j : Fin M) (x : SmartPathState N M) :
-    smartPathStatePerm (Equiv.swap i j) (smartPathStatePerm (Equiv.swap i j) x) = x :=
-  Prod.ext rfl (funext fun l => by simp [smartPathStatePerm_apply])
 
 /-- Permute the constraints of the disorder: row `l` and coupling `l` become those of `π l`. -/
 def smartPathDisorderPerm (π : Equiv.Perm (Fin M)) :
@@ -105,19 +99,6 @@ theorem smartPathEnergy_perm (u : ℝ → ℝ) (t : ℝ) (π : Equiv.Perm (Fin M
       smartPathEnergy u t ω x :=
   smartPathFieldEnergy_perm (V := fun S => ∑ k, u (S k)) π
     (fun S => Equiv.sum_comp π fun k => u (S k)) t ω x
-
-/-- The interaction kernel of an equivariant family of partials: `U_k(π·ω) = U_{π k}(ω)`. -/
-theorem smartPathFieldKernel_perm {V' : Fin M → (Fin M → ℝ) → ℝ} (π : Equiv.Perm (Fin M))
-    (hV' : ∀ k S, V' k (S ∘ π) = V' (π k) S) (t : ℝ) (ω : SmartPathDisorder N M) (k : Fin M)
-    (a b : SmartPathState N M) :
-    smartPathFieldKernel V' t (smartPathDisorderPerm π ω) k (smartPathStatePerm π a)
-        (smartPathStatePerm π b) = smartPathFieldKernel V' t ω (π k) a b := by
-  have h (x : SmartPathState N M) : V' k (smartPathField t (smartPathDisorderPerm π ω)
-      (smartPathStatePerm π x)) = V' (π k) (smartPathField t ω x) := by
-    rw [← hV']
-    exact congrArg _ (funext fun l => smartPathField_perm t π ω x l)
-  simp only [smartPathFieldKernel_eq_mul, h]
-  rfl
 
 /-- The constraint permutation preserves any base law that is a product of a law of the spins
 and an i.i.d. law of the auxiliary coordinates, in particular `smartPathBase`. -/

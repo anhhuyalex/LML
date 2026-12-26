@@ -207,8 +207,8 @@ theorem lintegral_pairWeight_incidence :
     ∫⁻ x, (incidence scope).pairWeight (pairwiseWeight scope g f) (pairwiseEdgeWeight scope Λ)
         pairwiseEdgeWeight_symm univ x ∂Measure.pi (fun _ => Measure.count) =
       ∑ x : ι → Λ, (∏ i, g i (x i)) * ∏ a, f a fun j => x j := by
-  rw [Measure.pi_count, lintegral_count, tsum_fintype,
-    ← (Equiv.sumPiEquivProdPi (State scope Λ)).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [Measure.pi_count, lintegral_count, tsum_fintype]
+  rw [← (Equiv.sumPiEquivProdPi (State scope Λ)).symm.sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun (xi : ι → Λ) _ => ?_
   have hW : ∀ xa : ∀ a, scope a → Λ,
       (incidence scope).pairWeight (pairwiseWeight scope g f) (pairwiseEdgeWeight scope Λ)
@@ -218,20 +218,17 @@ theorem lintegral_pairWeight_incidence :
     intro xa
     have hx : (Equiv.sumPiEquivProdPi (State scope Λ)).symm (xi, xa) =
         Sum.rec (motive := State scope Λ) xi xa := rfl
-    rw [hx, SimpleGraph.pairWeight_apply, filter_true_of_mem (by simp), prod_edgeFinset_incidence,
-      Fintype.prod_sum_type, prod_mul_distrib]
+    refine (congrArg _ hx).trans ?_
+    rw [SimpleGraph.pairWeight_univ, prod_edgeFinset_incidence, Fintype.prod_sum_type,
+      prod_mul_distrib]
     simp only [pairwiseWeight]
     exact mul_assoc _ _ _
   refine (sum_congr rfl fun xa _ => hW xa).trans ?_
-  change ∑ xa : (∀ a, scope a → Λ), (∏ i, g i (xi i)) *
-    ∏ a, (f a (xa a) * if ∀ j : scope a, xa a j = xi j then (1 : ℝ≥0∞) else 0) = _
-  rw [← mul_sum]
-  refine congrArg _ ?_
+  refine (mul_sum _ _ _).symm.trans (congrArg _ ?_)
   have hprod := Finset.prod_univ_sum (fun a => (univ : Finset (scope a → Λ)))
     fun a y => f a y * if ∀ j : scope a, y j = xi j then 1 else 0
   rw [Fintype.piFinset_univ] at hprod
-  rw [← hprod]
-  refine prod_congr rfl fun a _ => ?_
+  refine hprod.symm.trans (prod_congr rfl fun a _ => ?_)
   simp only [← funext_iff, mul_ite, mul_one, mul_zero]
   rw [sum_ite_eq']
   simp

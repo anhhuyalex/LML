@@ -119,9 +119,9 @@ theorem IsMonotonePath.exists_monotone_comp_field (hq : IsMonotonePath T q)
     rw [Measure.restrict_restrict hS]
     exact setIntegral_congr_fun (hS.inter measurableSet_Ioo) fun u hu => hg hu.2
   refine ⟨H, hH, hHT, ?_, monotoneFieldFunctional_le_of_forall_integral_le hHq hh fun t ht => ?_⟩
-  · rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo,
-      setIntegral_congr_fun (g := fun u => H (q' u) * q' u) measurableSet_Ioo
+  · have h01 (g : ℝ → ℝ) : ∫ u in (0 : ℝ)..1, g u = ∫ u in Ioo (0 : ℝ) 1, g u := by
+      rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    rw [h01, h01, setIntegral_congr_fun (g := fun u => H (q' u) * q' u) measurableSet_Ioo
         (fun u hu => by simp only [hqq hu]),
       setIntegral_congr_fun (f := fun u => h u * q u) (g := h' * q') measurableSet_Ioo
         (fun u hu => by simp only [Pi.mul_apply, hqq hu, hhh hu])]

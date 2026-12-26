@@ -155,8 +155,8 @@ theorem eq_mul_of_forall_mul_add_isingEntropy_const_le {V : ℝ → ℝ} {g : �
   rw [show -2 * α * (-g / 2) = α * g by ring] at hd
   refine eq_mul_of_le_and_eq hr hg hα (deriv_le_and_eq_of_forall_sub_le hr hc hd fun ρ hρ => ?_)
   have h := hmin _ ⟨(integral_tanh_sq_sqrt_mem_Icc ρ).1, integral_tanh_sq_sqrt_lt_one hρ⟩
-  rw [isingEntropy_const hr hc, isingEntropy_const hρ rfl, ← EReal.coe_add, ← EReal.coe_add,
-    EReal.coe_le_coe_iff] at h
+  rw [isingEntropy_const hr hc, isingEntropy_const hρ rfl] at h
+  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
   linarith [isingFieldFunctional_const_add_sub_le hr hc hρ
     (∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1)]
 

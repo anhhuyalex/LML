@@ -144,9 +144,9 @@ theorem IsMonotonePath.integral_comp_eq_integral {C q : ℝ → ℝ} (hq : IsMon
       μ.map (↑)) measurableSet_Icc
     rwa [Measure.restrict_eq_self_of_ae_mem ((ae_map_iff measurable_subtypeVal.aemeasurable
       measurableSet_Icc).2 (ae_of_all _ fun x => x.property))] at h1
-  rw [← integral_map measurable_subtypeVal.aemeasurable hm, ← hμ,
-    integral_map hq.aemeasurable (hμ ▸ hm), intervalIntegral.integral_of_le zero_le_one,
-    integral_Ioc_eq_integral_Ioo]
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    ← integral_map measurable_subtypeVal.aemeasurable hm, ← hμ]
+  exact (integral_map hq.aemeasurable (hμ ▸ hm)).symm
 
 /-- The quantile function of a law on `[0, 1]` is a monotone path. -/
 theorem isMonotonePath_quantile (μ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ] :
@@ -262,12 +262,12 @@ theorem IsStepPath.parisiFunctionalOfLaw_eq (hf : Measurable f) (hO : f =O[⊤] 
     dsimp only
     rw [ite_eq_right (Nat.one_le_iff_ne_zero.1 h.one_le)]
     exact hzm ⟨h.value_nonneg le_rfl, hq⟩ (right_mem_Icc.2 zero_le_one) hq
+  have hrec := (monotonePathRecursion_congr_ae hf hO (hpath.comp_monotoneOn hzm hz0)
+    (h'.isMonotonePath hk) ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+      (h.stepPath_eq_comp h' (fun i _ => ite_eq_right i.succ_ne_zero) ⟨hu.1.le, hu.2⟩).symm)).trans
+        (monotonePathRecursion_stepPath hf hO h' hk)
   rw [parisiFunctionalOfLaw_eq_of_map_eq hf hO hzm hz0 Cy hpath hlaw,
-    ← hpath.integral_comp_eq_integral hCy hlaw, h.integral_comp_eq_sum,
-    ← monotonePathRecursion_stepPath hf hO h' hk,
-    monotonePathRecursion_congr_ae hf hO (hpath.comp_monotoneOn hzm hz0) (h'.isMonotonePath hk)
-      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
-        (h.stepPath_eq_comp h' (fun i _ => ite_eq_right i.succ_ne_zero) ⟨hu.1.le, hu.2⟩).symm)]
+    ← hpath.integral_comp_eq_integral hCy hlaw, h.integral_comp_eq_sum, hrec]
 
 /-- Every law on `[0, 1]` is a limit of discrete order parameters. -/
 theorem exists_tendsto_discrete_order_parameter (μ : ProbabilityMeasure (Icc (0 : ℝ) 1)) :

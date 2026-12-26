@@ -152,12 +152,8 @@ theorem eventually_abs_perturbedMean_mixed_sub_cavityMean_le {x : ℕ → ℕ �
   obtain ⟨L₁, hL₁0, hL₁⟩ := exists_forall_abs_tsum_perturbation_le
   obtain ⟨b, hb⟩ := Finite.exists_le fun e => |Ψ e|
   have hb1 : 0 < |b| + 1 := by positivity
-  have hχ0 : Summable fun q : ℕ => ((1 / 2 : ℝ) ^ (q + 1) * 2) ^ 2 := by
-    refine (summable_geometric_of_lt_one (r := (1 / 4 : ℝ)) (by norm_num) (by norm_num)).congr
-      fun q => ?_
-    rw [mul_pow, ← pow_mul, mul_comm (q + 1) 2, pow_mul, pow_succ]
-    norm_num
-    ring
+  have hχ0 : Summable fun q : ℕ => ((1 / 2 : ℝ) ^ (q + 1) * 2) ^ 2 :=
+    (hasSum_sq_mul_half_pow_succ 2).summable.congr fun q => by rw [mul_comm]
   have hg : ∀ N, 0 < N → _ := fun N hN => hasGaussianLaw_add_perturbation
     (X := fun σ ω => H N ω σ) (b := fun q => s N * (1 / 2 : ℝ) ^ (q + 1)) (y := x N) (hH N hN)
     (hH0 N hN) (((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _)

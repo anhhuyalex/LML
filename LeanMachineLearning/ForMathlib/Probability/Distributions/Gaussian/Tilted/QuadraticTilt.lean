@@ -72,8 +72,10 @@ theorem integrable_one_add_norm_pow_mul_exp {F : Type*} [NormedAddCommGroup F] [
       (1 + ‖x‖) ^ n * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)).aestronglyMeasurable
     (ae_of_all _ fun x => ?_)
   have h0 : (0 : ℝ) < 1 + ‖x‖ := by positivity
-  rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg h0.le, Real.rpow_natCast,
-    ← div_eq_mul_inv, le_div_iff₀ (pow_pos h0 _), mul_right_comm, ← pow_add]
+  have hd' : (1 + ‖x‖) ^ (-(d : ℝ)) = ((1 + ‖x‖) ^ d)⁻¹ := by
+    rw [Real.rpow_neg h0.le, Real.rpow_natCast]
+  rw [Real.norm_of_nonneg (by positivity), hd', ← div_eq_mul_inv, le_div_iff₀ (pow_pos h0 _)]
+  rw [mul_right_comm, ← pow_add]
   have h1 : (1 + ‖x‖) ^ (n + d) ≤ Real.exp ((n + d : ℕ) * ‖x‖) := by
     rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ h0.le (by linarith [Real.add_one_le_exp ‖x‖]) _
@@ -184,10 +186,11 @@ theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub {A :
       exact hf z hz
     · rw [Set.indicator_of_notMem hz]
       positivity
-  · rw [integral_const_mul, ← hTe.integral_map (fun z => Real.exp (-s * ‖z - c‖ ^ 2)), hmap,
-      integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _),
-      integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
-      GaussianFourier.integral_rexp_neg_mul_sq_norm hs, smul_eq_mul, mul_assoc]
+  · have hG := (integral_sub_right_eq_self (μ := volume) (fun z : E => Real.exp (-s * ‖z‖ ^ 2))
+      c).trans (GaussianFourier.integral_rexp_neg_mul_sq_norm hs)
+    rw [integral_const_mul, ← hTe.integral_map (fun z => Real.exp (-s * ‖z - c‖ ^ 2)), hmap]
+    simp only [integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), hG, smul_eq_mul,
+      mul_assoc]
 
 /-- **A set integral dominated by a Gaussian bump.** If `0 ≤ f ≤ C exp (-s ‖z - c‖²)` on a
 measurable set `A`, with `s > 0` and `C ≥ 0`, then `∫_A f ≤ C (π / s) ^ (d / 2)`, `d = dim E`. -/
@@ -209,8 +212,9 @@ theorem integral_smul_exp_neg_mul_sq_norm {V : Type*} [NormedAddCommGroup V] [No
   have h2b : 0 < 2 * b := by positivity
   rw [← (measurableEmbedding_const_smul₀ (inv_ne_zero (Real.sqrt_pos.2 h2b).ne')).integral_map,
     integral_map_inv_sqrt_smul_stdGaussian_eq_smul h2b, smul_smul,
-    ← Real.mul_rpow (by positivity) (by positivity),
-    show π / b * (2 * b / (2 * π)) = 1 by field_simp, Real.one_rpow, one_smul]
+    ← Real.mul_rpow (by positivity) (by positivity)]
+  have h1 : π / b * (2 * b / (2 * π)) = 1 := by field_simp
+  simp only [h1, Real.one_rpow, one_smul]
   refine integral_congr_ae (.of_forall fun v => ?_)
   simp only [neg_mul]
   ring_nf
@@ -255,8 +259,8 @@ theorem integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner {G : Type*}
     (integrable_const A).add (habs.const_mul B)
   refine ⟨hmaj.mono' hf (ae_of_all _ hbd),
     (norm_integral_le_of_norm_le hmaj (ae_of_all _ hbd)).trans ?_⟩
-  rw [integral_add (integrable_const A) (habs.const_mul B), integral_const, probReal_univ,
-    one_smul, integral_const_mul]
+  rw [integral_add (integrable_const A) (habs.const_mul B)]
+  simp only [integral_const, probReal_univ, one_smul, integral_const_mul]
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (integral_abs_inner_stdGaussian_le a) hB)
 
 /-- **A rescaled standard Gaussian is Lebesgue measure tilted by a quadratic.** For `a > 0`, the
@@ -366,11 +370,11 @@ theorem integral_tilted_restrict_neg_half_sq_norm_eq_smul {V : Type*} [NormedAdd
     rw [← integral_smul]
     refine integral_congr_ae (ae_of_all _ fun v => ?_)
     simp only [smul_smul, div_eq_inv_mul]
-  rw [integral_tilted, h2, setIntegral_smul_exp_neg_half_sq_norm hC f, h1, smul_smul]
   have hK : (π / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) ≠ 0 :=
     (Real.rpow_pos_of_pos (by positivity) _).ne'
-  congr 1
-  rw [mul_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ hK, one_mul]
+  simp only [integral_tilted, h2, h1]
+  rw [setIntegral_smul_exp_neg_half_sq_norm hC f, smul_smul, mul_inv_rev,
+    inv_mul_cancel_right₀ hK]
 
 /-- **Conditioning a standard Gaussian on a measurable set** is the probability measure with
 density proportional to `exp (-‖v‖² / 2)` on that set. -/

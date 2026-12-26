@@ -152,7 +152,8 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measur
   have hae : stepPath 1 (fun p => p) κ[c] =ᵐ[volume.restrict (Ioo 0 1)] fun _ => c :=
     (ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const c hu.1.le
   rw [and_iff_right hc1, ← perceptronParisiValue_eq_const_iff hL hconv hα0.le hr hc, eq_comm,
-    ← monotonePathRecursion_stepPath hm hO hp hp1, isingEntropy_congr_ae hae,
+    ← monotonePathRecursion_stepPath hm hO hp hp1]
+  rw [isingEntropy_congr_ae hae,
     (isPathContinuous_monotonePathRecursion hm hO 1).congr_ae (hp.isMonotonePath hp1)
       ⟨monotoneOn_const, fun _ _ => hc1⟩ hae]
 

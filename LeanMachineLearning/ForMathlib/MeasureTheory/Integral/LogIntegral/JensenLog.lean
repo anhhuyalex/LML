@@ -17,7 +17,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 `𝔼 log f ≤ log 𝔼 f` for a positive integrable `f` with integrable logarithm on a probability
 space, from the elementary bound `log x ≤ x / c + log c - 1`, which integrates to the tangent-line
 bound `𝔼 log f ≤ log c + 𝔼 f / c - 1` for every `c > 0`
-(`integral_log_le_log_add_integral_div_sub_one`).
+(`integral_log_le_log_add_integral_div_sub_one`). A bound `𝔼 f ^ r ≤ K` of a power moment, with a
+real exponent `r` of any sign, gives `r 𝔼 log f ≤ log K`
+(`mul_integral_log_le_log_of_integral_rpow_le`).
 
 It gives **Gibbs' inequality** for densities (`integral_log_le_integral_log_withDensity`): the
 expected log-likelihood under `h ν` is largest for the true density `h`.
@@ -119,6 +121,20 @@ theorem integral_log_le_log_of_integral_le {Ω' : Type*} {m : MeasurableSpace Ω
     ∫ ω, Real.log (f ω) ∂P ≤ Real.log K :=
   (integral_log_le_log_integral_of_ae_pos hpos hf hlog).trans
     (Real.log_le_log (integral_pos_of_ae_pos hpos hf) hK)
+
+/-- **Jensen for the logarithm, from a power moment:** if `𝔼 f ^ r ≤ K` for a real exponent `r` of
+any sign, then `r 𝔼 log f ≤ log K`. For `r < 0` this is a lower bound of `𝔼 log f` from a negative
+moment. -/
+theorem mul_integral_log_le_log_of_integral_rpow_le {Ω' : Type*} {m : MeasurableSpace Ω'}
+    {P : Measure Ω'} [IsProbabilityMeasure P] {f : Ω' → ℝ} {r K : ℝ} (hpos : ∀ᵐ ω ∂P, 0 < f ω)
+    (hf : Integrable (fun ω => f ω ^ r) P) (hlog : Integrable (fun ω => Real.log (f ω)) P)
+    (hK : ∫ ω, f ω ^ r ∂P ≤ K) :
+    r * ∫ ω, Real.log (f ω) ∂P ≤ Real.log K := by
+  have h : (fun ω => Real.log (f ω ^ r)) =ᵐ[P] fun ω => r * Real.log (f ω) :=
+    hpos.mono fun ω hω => Real.log_rpow hω r
+  rw [← integral_const_mul, ← integral_congr_ae h]
+  exact integral_log_le_log_of_integral_le (hpos.mono fun ω hω => Real.rpow_pos_of_pos hω r) hf
+    ((hlog.const_mul r).congr h.symm) hK
 
 /-- **Jensen for the logarithm:** for a positive integrable `f` with integrable logarithm on a
 probability space, `𝔼 log f ≤ log 𝔼 f`. -/

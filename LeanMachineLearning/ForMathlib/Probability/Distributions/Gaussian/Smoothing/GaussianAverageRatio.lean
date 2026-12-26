@@ -97,10 +97,11 @@ theorem integral_pos [NeZero n] (h : IsLogBoundedDerivSeq n f B C) (s y : ℝ) :
 
 theorem abs_ratio_le [NeZero n] (h : IsLogBoundedDerivSeq n f B C) {j : ℕ} (hj : j ≤ n)
     (s y : ℝ) : |gaussianAverageRatio f j s y| ≤ C := by
-  rw [gaussianAverageRatio_def, abs_div, abs_of_pos (h.integral_pos s y),
-    div_le_iff₀ (h.integral_pos s y), ← integral_const_mul]
-  exact norm_integral_le_of_norm_le (f := fun ξ => f j (y + s * ξ)) ((h.integrable s y).const_mul C)
-    (ae_of_all _ fun ξ => (Real.norm_eq_abs _).trans_le (h.abs_le j hj _))
+  have hp := h.integral_pos s y
+  rw [gaussianAverageRatio_def, abs_div, abs_of_pos hp, div_le_iff₀ hp]
+  exact (norm_integral_le_of_norm_le (f := fun ξ => f j (y + s * ξ))
+    ((h.integrable s y).const_mul C) (ae_of_all _ fun ξ => h.abs_le j hj _)).trans_eq
+      (integral_const_mul _ _)
 
 /-- The derivative of a Gaussian average in the point. -/
 theorem hasDerivAt_integral (h : IsLogBoundedDerivSeq n f B C) {j : ℕ} (hj : j < n) (s y : ℝ) :

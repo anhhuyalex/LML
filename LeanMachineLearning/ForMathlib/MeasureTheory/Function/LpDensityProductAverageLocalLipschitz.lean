@@ -69,7 +69,7 @@ theorem abs_integral_pi_withDensity_ofReal_sub_update_le
   have hgm : ∀ x : ι → α, Measurable fun t => W (update x i t) ε := fun x =>
     hWm.comp ((measurable_update x).prodMk measurable_const)
   have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hy0 hy1
   have := isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
   refine (abs_integral_pi_withDensity_sub_update_le_of_forall hWm hW0 hWM hX0 hX1 i hy0 hy1 ε
     (C := fun _ => M / 2 * ‖X i - y‖) (integrable_const _) fun x =>

@@ -110,8 +110,8 @@ theorem lintegral_exp_patternFieldEmpiricalLaw [NeZero M] (x : Fin M → Fin N �
     (hcont.measurable.div_const (((M : ℝ≥0)⁻¹ : ℝ≥0) : ℝ))).ennreal_ofReal
   simp only [Function.comp_apply] at hmeas
   rw [patternFieldEmpiricalLaw_def, lintegral_map hmeas
-    (measurable_of_finite _), perceptronFreeEnergy_eq_log_integral_uniformOn,
-    Real.exp_log (integral_exp_pos .of_finite),
+    (measurable_of_finite _), perceptronFreeEnergy_eq_log_integral_uniformOn]
+  rw [Real.exp_log (integral_exp_pos .of_finite),
     ofReal_integral_eq_lintegral_ofReal .of_finite (ae_of_all _ fun _ => (Real.exp_pos _).le)]
   refine lintegral_congr fun σ => ?_
   rw [integral_empiricalMeasureOfFintype_of_measurableSingletonClass]
@@ -136,15 +136,14 @@ theorem patternFieldEmpiricalLaw_lt_lintegral_le [NeZero M] (x : Fin M → Fin N
   · have h : (r : ℝ≥0∞) < ENNReal.ofReal ((M : ℝ)⁻¹ * ∑ b, |patternField[N, σ, x b]|) := by
       refine (mem_ofPred.1 (mem_preimage.1 hσ)).trans_eq ?_
       rw [lintegral_empiricalMeasureOfFintype measurable_eNorm, ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_inv_of_pos hM, ENNReal.ofReal_natCast, Fintype.card_fin,
-        ENNReal.ofReal_sum_of_nonneg fun _ _ => abs_nonneg _]
-      simp only [Real.eNorm_eq_ofReal_abs]
+        ENNReal.ofReal_inv_of_pos hM, ENNReal.ofReal_sum_of_nonneg fun _ _ => abs_nonneg _]
+      simp only [ENNReal.ofReal_natCast, Fintype.card_fin, Real.eNorm_eq_ofReal_abs]
     rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff_of_nonneg r.coe_nonneg,
       lt_inv_mul_iff₀ hM] at h
     exact h.le
   · rw [perceptronFreeEnergy_eq_log_integral_uniformOn, Real.exp_sub,
-      Real.exp_log (integral_exp_pos .of_finite), mgf, neg_one_mul, Real.exp_neg]
-    simp only [one_mul]
+      Real.exp_log (integral_exp_pos .of_finite)]
+    simp only [mgf, neg_one_mul, Real.exp_neg, one_mul]
     ring
 
 /-- **Exponential tightness:** if the free energy for the function `|·|` is at most `c M`, then the
@@ -162,8 +161,8 @@ theorem isExponentiallyTight_patternFieldEmpiricalLaw {M : ℕ → ℕ} [∀ N, 
   refine (mul_le_mul_of_nonneg_left (ENNReal.log_le_log_iff.2
     (patternFieldEmpiricalLaw_lt_lintegral_le (x N) _)) (EReal.coe_nonneg.2 NNReal.zero_le_coe)
     ).trans ?_
-  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul, ← EReal.coe_neg,
-    EReal.coe_le_coe_iff, NNReal.coe_inv, NNReal.coe_natCast, inv_mul_le_iff₀ (hMpos N)]
+  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul, ← EReal.coe_neg]
+  rw [EReal.coe_le_coe_iff, NNReal.coe_inv, NNReal.coe_natCast, inv_mul_le_iff₀ (hMpos N)]
   nlinarith [hMpos N, Real.le_coe_toNNReal (L + c)]
 
 /-- If `M N / N` has a positive limit, then the inverse speed `1 / M N` tends to `0`. -/
@@ -292,8 +291,8 @@ theorem lintegral_exp_abs_patternField_le {μ : Measure ℝ} [IsProbabilityMeasu
   have hσ (i : Fin N) : ‖(√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)‖₊ ^ 2 * v = (N : ℝ≥0)⁻¹ * v := by
     refine congrArg (· * v) (NNReal.eq ?_)
     rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
-  rw [Finset.sum_congr rfl fun i _ => hσ i, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hN)] at hsub
+  simp only [hσ, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsub
+  rw [mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hN)] at hsub
   have h := (hsub.congr (Y := fun y => patternField[N, σ, y])
     (ae_of_all _ fun y => dotProduct_comm _ _)).integral_exp_abs_mul_le 1
   simp only [one_mul, one_pow, mul_one] at h

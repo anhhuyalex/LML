@@ -104,7 +104,8 @@ theorem gardnerFormula_lt_mul_log {α τ : ℝ} (hα : 0 < α) (hτ : 0 ≤ τ)
     linarith only [this]
   obtain ⟨q, hq, hq0, hq1⟩ := ((hd.eventually_lt_const hneg).and
     (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-  rw [slope_def_field, sub_zero, div_lt_iff₀ hq0, zero_mul, sub_neg] at hq
+  rw [slope_def_field, sub_zero, div_lt_iff₀ hq0, zero_mul] at hq
+  rw [sub_neg] at hq
   have h := (isLeast_gardnerFormula hα.le hτ hαc).2 (mem_image_of_mem _ ⟨hq0.le, hq1⟩)
   simp only [shcherbinaTirozziHardFunctional_def] at hq
   simp only [Real.sqrt_zero, zero_mul, sub_zero, Real.sqrt_one, div_one, integral_const,
@@ -153,8 +154,7 @@ theorem not_exists_forall_measureReal_exp_lt_gardnerVolume_le {τ α₀ : ℝ} (
       Nat.cast_mul, div_mul_cancel_left₀ hj'.ne'] at hP
     rw [← Real.exp_natCast_mul_log hγ0] at hP
     have := mul_le_mul_of_nonneg_right hP (Real.exp_pos (-(j * Real.log γ))).le
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, add_mul, mul_assoc C, ← Real.exp_add,
-      ← Real.exp_add] at this
+    simp only [add_mul, mul_assoc C, ← Real.exp_add, add_neg_cancel, Real.exp_zero] at this
     convert this using 4 <;> field_simp <;> ring
   have hz (c : ℝ) (hc : 0 < c) : Tendsto (fun j : ℕ => Real.exp (-c * j)) atTop (𝓝 0) :=
     Real.tendsto_exp_atBot.comp

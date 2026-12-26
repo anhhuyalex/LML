@@ -166,20 +166,12 @@ noncomputable def quadraticLoss
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (x : EuclideanSpace ℝ ι) : ℝ :=
   (1 / 2 : ℝ) * inner ℝ x (matVec M x) - inner ℝ r x
 
-/-- The lasso objective incorporating implicit regularization parameterized by `μ`. -/
+/-- The lasso objective incorporating implicit regularization parameterized by `μ`. The positive
+lasso minimizes the same expression over `Nonnegative x`. -/
 noncomputable def lassoObjective
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι) : ℝ :=
   quadraticLoss M r x + (lambda + 1 / μ) * ‖(WithLp.equiv 1 (ι → ℝ)).symm x‖
-
-/--
-The positive lasso objective is the same expression as `lassoObjective`, but it is
-intended to be minimized over `Nonnegative x`.
--/
-noncomputable def positiveLassoObjective
-    (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
-    (x : EuclideanSpace ℝ ι) : ℝ :=
-  lassoObjective M r lambda μ x
 
 /--
 The smooth part of the positive lasso objective used in Chapter 4:
@@ -220,11 +212,12 @@ def IsLassoMinimizer
     (x : EuclideanSpace ℝ ι) : Prop :=
   IsMinOn (lassoObjective M r lambda μ) Set.univ x
 
-/-- A selected minimizer of the positive lasso objective at inverse regularization `μ`. -/
+/-- A selected minimizer of the positive lasso, that is, of the lasso objective on the nonnegative
+vectors, at inverse regularization `μ`. -/
 def IsPositiveLassoMinimizer
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι) : Prop :=
-  Nonnegative x ∧ IsMinOn (positiveLassoObjective M r lambda μ) {x | Nonnegative x} x
+  Nonnegative x ∧ IsMinOn (lassoObjective M r lambda μ) {x | Nonnegative x} x
 
 /-- The augmented block matrix for reducing the signed lasso to positive lasso. -/
 noncomputable def augmentedMatrix (M : Matrix ι ι ℝ) :

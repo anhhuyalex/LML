@@ -41,7 +41,6 @@ theorem integrable_integral_log_average_hypercube {θ : T → (Fin (q + 1) → �
     Integrable (fun x => ∫ y : Fin (q + 1) → ℝ, log (∑ s : Fin (q + 1) → ℤˣ,
       (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
         ∂Measure.pi (fun _ : Fin (q + 1) => μ)) ν := by
-  classical
   have hbox : ∀ᵐ y ∂(Measure.pi fun _ : Fin (q + 1) => μ), ∀ ℓ, |y ℓ| ≤ 1 := by
     rw [ae_all_iff]
     intro i
@@ -142,7 +141,6 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
         ((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) *
           max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) + 2 * K₁) *
           ∫ x, exp (2 * Sθ x) ∂ν) / Fintype.card ι := by
-  classical
   have hNpos : 0 < Fintype.card ι := by omega
   have : Nonempty ι := Fintype.card_pos_iff.1 hNpos
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right

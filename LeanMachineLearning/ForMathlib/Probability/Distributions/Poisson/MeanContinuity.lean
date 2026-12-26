@@ -5,18 +5,25 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
-# Poisson averages of bounded functions are Lipschitz in the mean
+# Poisson averages of functions with bounded increments are Lipschitz in the mean
 
-Coupling `Po(a + d)` with `Po(a) + Po(d)`, which differ only where the `Po(d)` summand is not
-zero, shows `‖∫ g dPo(a) - ∫ g dPo(b)‖ ≤ 2 C |a - b|` for `‖g‖ ≤ C`. Used in the last step of the
+Coupling `Po(a + d)` with `Po(a) + Po(d)` shows `‖∫ g dPo(a) - ∫ g dPo(b)‖ ≤ C |a - b|` if
+`‖g (n + 1) - g n‖ ≤ C` for all `n`; for `‖g‖ ≤ C` this gives the constant `2 C`. Used in the last step of the
 proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
 
 ## Main declarations
 
-* `ProbabilityTheory.norm_integral_poissonMeasure_sub_le`
+* `lipschitzWith_of_dist_succ_le`, `lipschitzWith_of_norm_succ_sub_le`: a sequence with bounded
+  increments is Lipschitz.
+* `ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le`: such a sequence is integrable
+  for every Poisson law.
+* `ProbabilityTheory.norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le`:
+  its mean is `C`-Lipschitz in the Poisson parameter.
+* `ProbabilityTheory.norm_integral_poissonMeasure_sub_le`: the case of a bounded function.
 * `ProbabilityTheory.tendsto_integral_poissonMeasure_sub_of_tendsto`: the limit form.
 * `ProbabilityTheory.norm_integral_integral_poissonMeasure_sub_le`: the same for a mixture over an
   independent parameter, combined with a uniform change of the function.
@@ -26,6 +33,24 @@ proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
 
 open MeasureTheory Filter Topology
 open scoped NNReal ENNReal
+
+/-- **Bounded steps give a Lipschitz sequence:** if consecutive terms of `f : ℕ → α` are at
+distance at most `C`, then `f` is `C`-Lipschitz. -/
+theorem lipschitzWith_of_dist_succ_le {α : Type*} [PseudoMetricSpace α] {f : ℕ → α} {C : ℝ≥0}
+    (hf : ∀ n, dist (f n) (f (n + 1)) ≤ C) : LipschitzWith C f := by
+  have h : ∀ {a b : ℕ}, a ≤ b → dist (f a) (f b) ≤ C * dist a b := fun {a b} hab => by
+    have := dist_le_Ico_sum_of_dist_le (f := f) hab (d := fun _ => C) fun {k} _ _ => hf k
+    rwa [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_comm, Nat.cast_sub hab, ← abs_of_nonneg
+      (sub_nonneg.2 (Nat.cast_le.2 hab) : (0 : ℝ) ≤ b - a), abs_sub_comm, ← Nat.dist_eq] at this
+  refine LipschitzWith.of_dist_le_mul fun a b => ?_
+  rcases le_total a b with hab | hba
+  · exact h hab
+  · rw [dist_comm, dist_comm a]; exact h hba
+
+/-- **Bounded increments give a Lipschitz sequence** in a seminormed group. -/
+theorem lipschitzWith_of_norm_succ_sub_le {E : Type*} [SeminormedAddCommGroup E] {g : ℕ → E}
+    {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) : LipschitzWith C g :=
+  lipschitzWith_of_dist_succ_le fun n => by rw [dist_comm, dist_eq_norm]; exact hg n
 
 namespace ProbabilityTheory
 
@@ -57,37 +82,51 @@ theorem norm_integral_poissonMeasure_add_mean_sub_le_of_bound (g : ℕ → E) {b
     (ae_of_all _ fun x => hle x.1 x.2)).trans_eq ?_
   rw [integral_fun_snd, probReal_univ, one_smul]
 
-/-- One direction: increasing the mean by `d` changes a Poisson average of `‖g‖ ≤ C` by at most
-`2 C d`. -/
-theorem norm_integral_poissonMeasure_add_mean_sub_le (g : ℕ → E) {C : ℝ} (hg : ∀ n, ‖g n‖ ≤ C)
-    (a d : ℝ≥0) :
-    ‖∫ n, g n ∂poissonMeasure (a + d) - ∫ n, g n ∂poissonMeasure a‖ ≤ 2 * C * d := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans (hg 0)
-  have hi (r : ℝ≥0) : Integrable g (poissonMeasure r) :=
-    .of_bound .of_discrete C (ae_of_all _ hg)
-  have hb : Integrable (({0}ᶜ : Set ℕ).indicator fun _ => 2 * C) (poissonMeasure d) :=
-    (integrable_const _).indicator (measurableSet_singleton 0).compl
-  refine (norm_integral_poissonMeasure_add_mean_sub_le_of_bound g (hi a) (hi (a + d)) hb
-    fun m k => ?_).trans ?_
-  · by_cases h0 : k = 0
-    · simp [h0]
-    · rw [Set.indicator_of_mem (by simpa using h0), two_mul]
-      exact (norm_sub_le _ _).trans (add_le_add (hg _) (hg _))
-  · rw [integral_indicator_const _ (measurableSet_singleton 0).compl, smul_eq_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_left (ENNReal.toReal_le_coe_of_le_coe (poissonMeasure_ne_zero_le d))
-      (by positivity)
+omit [NormedSpace ℝ E] in
+/-- A sequence with increments of norm at most `C` is integrable for every Poisson law: its norm
+grows at most linearly. -/
+theorem integrable_poissonMeasure_of_norm_succ_sub_le {g : ℕ → E} {C : ℝ≥0}
+    (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) : Integrable g (poissonMeasure r) :=
+  (lipschitzWith_of_norm_succ_sub_le hg).integrable_of_integrable_dist .of_discrete 0
+    (by simpa only [Nat.dist_eq, Nat.cast_zero, sub_zero] using
+      (integrable_natCast_poissonMeasure r).abs)
+
+/-- **Poisson averages of a sequence with bounded increments are Lipschitz in the mean:**
+if `‖g (n + 1) - g n‖ ≤ C` for all `n`, then
+`‖∫ n, g n ∂Po(a) - ∫ n, g n ∂Po(b)‖ ≤ C * |a - b|`. -/
+theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le
+    {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (a b : ℝ≥0) :
+    ‖∫ n, g n ∂poissonMeasure a - ∫ n, g n ∂poissonMeasure b‖ ≤ C * |(a : ℝ) - b| := by
+  have hstep : ∀ (x d : ℝ≥0),
+      ‖∫ n, g n ∂poissonMeasure (x + d) - ∫ n, g n ∂poissonMeasure x‖ ≤ C * (d : ℝ) := fun x d =>
+    (norm_integral_poissonMeasure_add_mean_sub_le_of_bound g
+      (integrable_poissonMeasure_of_norm_succ_sub_le hg x)
+      (integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
+      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
+      fun m k => by
+        have := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul (m + k) m
+        rw [dist_eq_norm, Nat.dist_eq] at this
+        simpa [Nat.cast_add] using this).trans_eq <| by
+      rw [integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure]
+  rcases le_total a b with hab | hab
+  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
+    rw [norm_sub_rev, abs_sub_comm (a : ℝ)]
+    simpa using hstep a d
+  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
+    simpa using hstep b d
 
 /-- **Poisson averages of a bounded function are Lipschitz in the mean:**
 `‖∫ g dPo(a) - ∫ g dPo(b)‖ ≤ 2 C |a - b|` for `‖g‖ ≤ C`. -/
 theorem norm_integral_poissonMeasure_sub_le (g : ℕ → E) {C : ℝ} (hg : ∀ n, ‖g n‖ ≤ C)
     (a b : ℝ≥0) :
     ‖∫ n, g n ∂poissonMeasure a - ∫ n, g n ∂poissonMeasure b‖ ≤ 2 * C * |(a : ℝ) - b| := by
-  rcases le_total a b with hab | hab
-  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
-    rw [norm_sub_rev, abs_sub_comm (a : ℝ)]
-    simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg a d
-  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
-    simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg b d
+  have hC : ((2 * C).toNNReal : ℝ) = 2 * C :=
+    Real.coe_toNNReal _ (mul_nonneg zero_le_two ((norm_nonneg _).trans (hg 0)))
+  have h (n : ℕ) : ‖g (n + 1) - g n‖ ≤ (2 * C).toNNReal := by
+    rw [hC, two_mul]
+    exact (norm_sub_le _ _).trans (add_le_add (hg _) (hg _))
+  simpa only [hC] using
+    norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le h a b
 
 /-- Poisson averages of uniformly bounded functions at means `a k → b` have the same asymptotics as
 the averages at the mean `b`. -/

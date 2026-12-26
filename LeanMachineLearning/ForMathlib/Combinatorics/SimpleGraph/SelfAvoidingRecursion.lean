@@ -61,7 +61,6 @@ theorem selfAvoidingRecursion_succ [DecidableEq V] [DecidableRel G.Adj] (l : ℕ
     (v : V) :
     G.selfAvoidingRecursion g m₀ (l + 1) A v =
       g v (∑ k with G.Adj v k ∧ k ∉ A, G.selfAvoidingRecursion g m₀ l (insert v A) k) := by
-  classical
   rw [selfAvoidingRecursion]
   congr 2
   · exact filter_congr_decidable _ _ _
@@ -199,7 +198,7 @@ theorem IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree [DecidableRel G.Adj
         G.selfAvoidingRecursion (fun _ => g) m₀ n {j} i = F^[n] (fun _ _ => m₀) i j :=
       hG.selfAvoidingRecursion_eq_iterate (fun _ => g) m₀ (fun _ _ _ => rfl) n hij
     rw [hrec _ hij, iterate_succ_apply', iterate_succ_apply']
-    change g _ = g _
+    refine congrArg g ?_
     have hk (k : V) (hk : k ∈ (G.neighborFinset i).erase j) :
         F^[n] (fun _ _ => m₀) k i = (fun x => g ((d - 1) • x))^[n] m₀ := by
       have hik : G.Adj i k := (mem_neighborFinset _ _ _).1 (mem_of_mem_erase hk)
@@ -208,8 +207,9 @@ theorem IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree [DecidableRel G.Adj
       refine (G.edist_triangle (v := k)).trans_lt ?_
       rw [edist_eq_one_iff_adj.2 hik, Nat.cast_add, Nat.cast_one, add_comm (n : ℕ∞)]
       exact (ENat.add_lt_add_iff_left ENat.one_ne_top).2 hv
-    rw [sum_congr rfl hk, sum_const, card_erase_of_mem ((mem_neighborFinset _ _ _).2 hij),
-      card_neighborFinset_eq_degree, hd i (by rw [edist_self]; exact_mod_cast n.succ_pos)]
+    refine (sum_eq_card_nsmul hk).trans ?_
+    rw [card_erase_of_mem ((mem_neighborFinset _ _ _).2 hij), card_neighborFinset_eq_degree,
+      hd i (by rw [edist_self]; exact_mod_cast n.succ_pos)]
 
 /-- The recursion depends measurably on the node functions. -/
 theorem measurable_selfAvoidingRecursion {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace M]

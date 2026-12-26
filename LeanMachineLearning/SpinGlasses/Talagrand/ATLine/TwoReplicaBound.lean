@@ -483,8 +483,8 @@ theorem integral_log_sum_exp_pair_le {Ω : Type*} [MeasurableSpace Ω] {P : Meas
   have h6 := integral_mono_ae ((integrable_const _).add h2.1.integral_prod_left)
     (h5.1.add (integrable_const _)) hA
   rw [integral_add' (integrable_const _) h2.1.integral_prod_left,
-    integral_add' h5.1 (integrable_const _), ← integral_prod _ h2.1, h2.2, ← h5.2, h3.2,
-    hGs] at h6
+    integral_add' h5.1 (integrable_const _), ← integral_prod _ h2.1, h2.2] at h6
+  rw [← h5.2, h3.2, hGs] at h6
   simp only [integral_const, probReal_univ, one_smul, Finset.sum_range_one] at h6
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul]

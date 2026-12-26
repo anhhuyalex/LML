@@ -110,14 +110,11 @@ theorem skCavityPathMean_zero_choice_sum (N m n : ℕ) (β q h : ℝ)
       fhat (fun r => σ r (Fin.last N)))
   have hs (c) (hc : G c ≠ 0) :=
     skCavityPathMean_zero_choice_support N m n β q h pairMap hdisj hold c (F c) fhat hfhat hc
-  calc
-    _ = ∑ c, G c := by
-      refine sum_congr rfl fun c _ => ?_
-      change skCavityChoiceWeight m n c * G c = G c
-      by_cases hc : G c = 0
-      · simp only [hc, mul_zero]
-      · rw [skCavityChoiceWeight_eq_one_of_old m n c (hs c hc), one_mul]
-    _ = _ := sum_skCavityOldChoices m n G hs
+  have hw (c) : skCavityChoiceWeight m n c * G c = G c := by
+    by_cases hc : G c = 0
+    · simp only [hc, mul_zero]
+    · rw [skCavityChoiceWeight_eq_one_of_old m n c (hs c hc), one_mul]
+  exact (sum_congr rfl fun c _ => hw c).trans (sum_skCavityOldChoices m n G hs)
 
 /-- At the critical order, the derivative is a sum over ordered original-replica pairs.
 Fresh replicas, their negative coefficients, and the growing replica count have all disappeared.
@@ -236,9 +233,7 @@ theorem skCavityPathMean_zero_old_pairs_sum_fibers (N m n : ℕ) (β q h : ℝ)
     funext σ
     dsimp only [Fp]
     ring
-  change A p ≠ 0 at hp
-  rw [he] at hp
   simpa only [mem_univ, true_and] using skCavityPathMean_zero_critical_pairing N m n β q h
-    pairMap hdisj (fun r => (p r).val) Fp fhat hfhat hp
+    pairMap hdisj (fun r => (p r).val) Fp fhat hfhat (he.symm.trans_ne hp)
 
 end SpinGlasses

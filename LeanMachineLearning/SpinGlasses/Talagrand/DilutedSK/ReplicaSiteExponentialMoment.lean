@@ -42,7 +42,6 @@ theorem abs_sum_prod_update_sub_le {f : κ → ℝ → ℝ} {D : ℝ} (hb : ∀ 
     |∑ i', ∏ m, f m (Function.update σ i (Function.update (σ i) l y) i' m) -
       ∑ i', ∏ m, f m (Function.update σ i (Function.update (σ i) l x) i' m)| ≤
       D ^ Fintype.card κ * |y - x| := by
-  classical
   have hD : 0 ≤ D := (abs_nonneg _).trans (hb l 0)
   have hn : Fintype.card κ - 1 + 1 = Fintype.card κ :=
     Nat.sub_add_cancel (Fintype.card_pos_iff.2 ⟨l⟩)

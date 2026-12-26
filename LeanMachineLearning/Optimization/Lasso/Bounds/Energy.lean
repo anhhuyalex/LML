@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Lasso.Definitions
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
 
 /-!
@@ -720,19 +719,19 @@ Substituting $x = \bar{x}^\varepsilon(s) = z^\varepsilon(s)/s$, the objective di
 $\frac{1}{s^2} \left[ \langle w(s), z^\varepsilon(s) - z(s) \rangle +
   \frac{1}{2}\|z^\varepsilon(s) - z(s)\|_M^2 \right]$,
 which is exactly $\frac{1}{s^2} E^\varepsilon(s)$.
-To formally prove this in Lean, apply `positiveLassoObjective_eq` to both $x$ and $y$,
+To formally prove this in Lean, apply `lassoObjective_eq_of_nonnegative` to both $x$ and $y$,
 subtract them, and use `quadratic_expansion` from `LCP.lean` to group the quadratic forms.
 -/
-lemma positiveLassoObjective_eq_energy
+lemma lassoObjective_sub_eq_energy
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (s : ℝ)
     (z zε : EuclideanSpace ℝ ι) (w : EuclideanSpace ℝ ι)
     (hx_nonneg : Nonnegative (s⁻¹ • z)) (hxE_nonneg : Nonnegative (s⁻¹ • zε))
     (hw_eq : matVec M (s⁻¹ • z) + lcpQ r lambda s = s⁻¹ • w)
     (hM_symm : M.IsSymm) :
-    positiveLassoObjective M r lambda s (s⁻¹ • zε) - positiveLassoObjective M r lambda s (s⁻¹ • z) =
+    lassoObjective M r lambda s (s⁻¹ • zε) - lassoObjective M r lambda s (s⁻¹ • z) =
       s⁻¹ ^ 2 * (inner ℝ w (zε - z) + (1 / 2 : ℝ) * inner ℝ (zε - z) (matVec M (zε - z))) := by
-  rw [positiveLassoObjective_eq M r lambda s (s⁻¹ • zε) hxE_nonneg,
-    positiveLassoObjective_eq M r lambda s (s⁻¹ • z) hx_nonneg,
+  rw [lassoObjective_eq_of_nonnegative M r lambda s (s⁻¹ • zε) hxE_nonneg,
+    lassoObjective_eq_of_nonnegative M r lambda s (s⁻¹ • z) hx_nonneg,
     quadratic_expansion M (lcpQ r lambda s) (s⁻¹ • z) (s⁻¹ • zε) hM_symm, hw_eq]
   rw [(smul_sub s⁻¹ zε z).symm, matVec_smul_eq, real_inner_smul_left]
   rw [real_inner_smul_left, real_inner_smul_right, real_inner_smul_right]

@@ -70,7 +70,7 @@ omit [Fintype R] [Fintype κ] [DecidableEq R] [DecidableEq κ] in
 theorem continuous_blockMatrix :
     Continuous fun K : R → R → κ → κ → ℝ => Matrix.of fun p p' : R × κ => K p.1 p'.1 p.2 p'.2 := by
   refine continuous_pi fun p => continuous_pi fun p' => ?_
-  change Continuous fun K : R → R → κ → κ → ℝ => K p.1 p'.1 p.2 p'.2
+  simp only [Matrix.of_apply]
   fun_prop
 
 /-- The centered Gaussian expectation of a bounded continuous function of `(Q, g)` is bounded and
@@ -150,7 +150,6 @@ theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
       rw [Real.norm_eq_abs]; exact hM _)
   rw [integral_integral_swap hint]
   refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-  classical
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
     (hg.comp_right fun p : R × κ => (σ p.1, p.2)).hasGaussianLaw_pi
   have hcov : (Matrix.of fun p p' : R × κ =>
@@ -158,7 +157,8 @@ theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
       Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by
     ext p p'
     rw [Matrix.of_apply, Matrix.of_apply,
-      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two, hg0 _, hg0 _, mul_zero,
+      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two]
+    rw [hg0 _, hg0 _, mul_zero,
       sub_zero]
     exact hgK (σ p.1) (σ p'.1) p.2 p'.2
   have hlaw := map_toLp_eq_multivariateGaussian (X := fun (p : R × κ) ω => g (σ p.1, p.2) ω)
@@ -190,7 +190,8 @@ theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] 
       Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by
     ext p p'
     rw [Matrix.of_apply, Matrix.of_apply,
-      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two, hg0 _, hg0 _, mul_zero,
+      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two]
+    rw [hg0 _, hg0 _, mul_zero,
       sub_zero]
     exact hgK (σ p.1) (σ p'.1) p.2 p'.2
   rw [← hcov]
@@ -254,7 +255,8 @@ theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R]
   refine ⟨⟨fun Λ => ∫ B, φ' B ∂(Λ : Measure _),
       ProbabilityMeasure.continuous_integral φ'⟩,
     fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK Λ hΛ => ?_⟩
-  change ∫ B : ℕ → ℕ → X, g_fin (fun r r' => B (e r) (e r')) ∂(Λ : Measure _) = _
+  have hval (B : ℕ → ℕ → X) : φ' B = g_fin fun r r' => B (e r) (e r') := rfl
+  simp only [ContinuousMap.coe_mk, hval]
   rw [hΛ, integral_map_bind_infinitePi_comp hG hq e.injective
     (g := g_fin) hg_fin.stronglyMeasurable (C := ‖φ‖) fun _ => φ.norm_coe_le_norm _]
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
@@ -373,7 +375,7 @@ theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype
     (hG.comp measurable_fst) (f := fun (p : D × Ω) (s : S) => A (fun i => g (s, i) p.2))
     (hAg.comp (measurable_snd.prodMk measurable_fst.snd)).stronglyMeasurable,
     StronglyMeasurable.integral_of_measurable (m := fun p : D × Ω => Measure.pi fun _ : R => G p.1)
-    ((Measure.measurable_pi_const hG).comp measurable_fst) ?_⟩
+    ((Measure.measurable_pi_family fun _ => hG).comp measurable_fst) ?_⟩
   refine Measurable.stronglyMeasurable (f := fun x : (D × Ω) × (R → S) =>
     F (fun r r' => obs (q (x.2 r) (x.2 r')), fun r i => g (x.2 r, i) x.1.2) *
       ∏ r : R, A (fun i => g (x.2 r, i) x.1.2)) ?_

@@ -115,9 +115,8 @@ private theorem measureReal_not_exists_near_le {A : Set Dis[N, M]}
   obtain ⟨ω, hω, hdist⟩ := (Metric.infDist_lt_iff hne).1 (not_le.1 hlt)
   refine hd ⟨Ψ ω, hω, ?_⟩
   have h2 := pow_le_pow_left₀ dist_nonneg hdist.le 2
-  rw [mul_pow, Real.sq_sqrt N.cast_nonneg, dist_eq_norm, EuclideanSpace.norm_sq_eq,
-    Fintype.sum_sum_type, Fintype.sum_prod_type] at h2
-  simp only [EuclideanSpace.norm_sq_eq]
+  simp only [mul_pow, Real.sq_sqrt N.cast_nonneg, dist_eq_norm, EuclideanSpace.norm_sq_eq,
+    Fintype.sum_sum_type, Fintype.sum_prod_type] at h2 ⊢
   exact h2
 
 /-- **The constraints can be solved with room**, outside an exponentially small event, for the
@@ -317,7 +316,7 @@ theorem exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add
     ring
   · obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
     push_cast at hM hcq hcρ ⊢
-    have h2 := (abs_le.1 (hN₀ n M κ h q₀ ρ₀ (by omega) ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
+    have h2 := (abs_le.1 (hN₀ n M (by omega) rfl ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
       hh hq₀ hqρ hcq hcρ).2).1
     rw [show 2 * Real.exp 1 * π = 2 * π * Real.exp 1 by ring] at h2
     linarith only [h2]

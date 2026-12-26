@@ -107,10 +107,11 @@ theorem GhirlandaGuerra.ae_prod_not_crossing [IsProbabilityMeasure μ] (h : Ghir
       x ⟨(0, 1), by decide⟩ := by fun_prop
     have hT2 := hT.prodMap (measurable_id (α := ℝ × ℝ))
     have h := Measure.map_mono ((Measure.le_add_right le_rfl).trans_eq (h 2 0).symm) hT2
+    rw [Measure.map_smul _ hT2.aemeasurable, Measure.map_map hT2 (by fun_prop)] at h
+    refine le_of_eq_of_le ?_ h
     rw [← Measure.map_prod_map _ _ hT measurable_id, Measure.map_map hT (by fun_prop),
-      Measure.map_id, Measure.map_smul, Measure.map_map hT2 (by fun_prop)] at h
-    · exact h
-    · exact hT2.aemeasurable
+      Measure.map_id]
+    rfl
   refine ae_iff.2 (le_antisymm ((hle _).trans ?_) zero_le)
   simp only [not_not, smul_apply, smul_eq_mul]
   rw [Measure.map_apply (by fun_prop) hS]

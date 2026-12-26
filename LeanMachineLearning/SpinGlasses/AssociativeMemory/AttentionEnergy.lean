@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Attention
 
@@ -94,33 +96,26 @@ theorem hasFDerivAt_attentionEnergy [Nonempty κ] {lam : ℝ} (hlam : lam ≠ 0)
 /-- A point is fixed by the update if and only if the derivative of the energy vanishes there. -/
 theorem attentionUpdate_eq_self_iff [Nonempty κ] {lam : ℝ} (hlam : lam ≠ 0) (ξ : κ → E) (x : E) :
     attentionUpdate lam ξ x = x ↔ fderiv ℝ (attentionEnergy lam ξ) x = 0 := by
-  rw [(hasFDerivAt_attentionEnergy hlam ξ x).fderiv, ← norm_eq_zero, innerSL_apply_norm,
-    norm_eq_zero, sub_eq_zero, eq_comm]
+  have h (y : E) : innerSL ℝ y = 0 ↔ y = 0 := by
+    rw [← norm_eq_zero, innerSL_apply_norm, norm_eq_zero]
+  rw [(hasFDerivAt_attentionEnergy hlam ξ x).fderiv, h, sub_eq_zero, eq_comm]
 
 /-- The energy at `y` is at most the value at `y` of a quadratic function that has the same value
 and the same gradient at `x`. -/
 theorem attentionEnergy_le_add [Nonempty κ] {lam : ℝ} (hlam : 0 < lam) (ξ : κ → E) (x y : E) :
     attentionEnergy lam ξ y ≤ attentionEnergy lam ξ x + (‖y‖ ^ 2 - ‖x‖ ^ 2) / 2 -
       ⟪attentionUpdate lam ξ x, y - x⟫ := by
-  set p := softmax fun μ => lam * ⟪ξ μ, x⟫ with hp
-  have hZ (z : E) : 0 < ∑ μ, exp (lam * ⟪ξ μ, z⟫) := by positivity
-  have h1 : exp (∑ μ, p μ • (lam * ⟪ξ μ, y - x⟫)) ≤ ∑ μ, p μ • exp (lam * ⟪ξ μ, y - x⟫) :=
-    convexOn_exp.map_sum_le (fun μ _ => (softmax_pos _ μ).le) (sum_softmax _)
-      fun _ _ => Set.mem_univ _
-  have h2 : ∑ μ, p μ • exp (lam * ⟪ξ μ, y - x⟫) =
-      (∑ μ, exp (lam * ⟪ξ μ, y⟫)) / ∑ μ, exp (lam * ⟪ξ μ, x⟫) := by
-    rw [sum_div]
-    refine sum_congr rfl fun μ _ => ?_
-    rw [hp, softmax_apply, smul_eq_mul, div_mul_eq_mul_div, ← exp_add, inner_sub_right]
-    ring_nf
-  have h3 : ∑ μ, p μ • (lam * ⟪ξ μ, y - x⟫) = lam * ⟪attentionUpdate lam ξ x, y - x⟫ := by
+  have h1 := log_sum_exp_add_tangent_le 0 (fun μ => lam * ⟪ξ μ, x⟫) fun μ => lam * ⟪ξ μ, y⟫
+  have h2 : ∑ μ, exp (lam * ⟪ξ μ, x⟫) / (∑ μ, exp (lam * ⟪ξ μ, x⟫)) *
+      (lam * ⟪ξ μ, y⟫ - lam * ⟪ξ μ, x⟫) = lam * ⟪attentionUpdate lam ξ x, y - x⟫ := by
     rw [attentionUpdate_def, sum_inner, mul_sum]
     refine sum_congr rfl fun μ _ => ?_
-    rw [real_inner_smul_left, smul_eq_mul]
+    rw [real_inner_smul_left, softmax_apply, inner_sub_right]
     ring
-  rw [h2, h3, ← le_log_iff_exp_le (div_pos (hZ y) (hZ x)), log_div (hZ y).ne' (hZ x).ne'] at h1
-  have h4 := mul_le_mul_of_nonneg_left h1 (inv_pos.2 hlam).le
-  rw [inv_mul_cancel_left₀ hlam.ne', mul_sub] at h4
+  simp only [Pi.zero_apply, zero_add] at h1
+  rw [h2] at h1
+  have h3 := mul_le_mul_of_nonneg_left h1 (inv_pos.2 hlam).le
+  rw [mul_add, inv_mul_cancel_left₀ hlam.ne'] at h3
   rw [attentionEnergy_def, attentionEnergy_def]
   linarith
 
@@ -138,14 +133,11 @@ theorem attentionEnergy_attentionUpdate_le [Nonempty κ] {lam : ℝ} (hlam : 0 <
 theorem neg_le_attentionEnergy [Nonempty κ] {lam C : ℝ} (hlam : 0 < lam) {ξ : κ → E}
     (hξ : ∀ μ, ‖ξ μ‖ ≤ C) (x : E) :
     -(C ^ 2 / 2 + lam⁻¹ * log (Fintype.card κ)) ≤ attentionEnergy lam ξ x := by
-  have h1 : log (∑ μ, exp (lam * ⟪ξ μ, x⟫)) ≤ log (Fintype.card κ) + lam * (C * ‖x‖) := by
-    rw [log_le_iff_le_exp (by positivity), exp_add, exp_log (Nat.cast_pos.2 Fintype.card_pos)]
-    refine (sum_le_card_nsmul univ _ (exp (lam * (C * ‖x‖))) fun μ _ => ?_).trans_eq (by
-      rw [card_univ, nsmul_eq_mul])
-    gcongr
-    exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hξ μ) (norm_nonneg x))
-  have h2 := mul_le_mul_of_nonneg_left h1 (inv_pos.2 hlam).le
-  rw [mul_add, inv_mul_cancel_left₀ hlam.ne'] at h2
+  obtain ⟨μ, hμ⟩ := exists_argmax fun μ => ⟪ξ μ, x⟫
+  have h1 : lam⁻¹ * log (∑ μ, exp (lam * ⟪ξ μ, x⟫)) ≤ lam⁻¹ * log (Fintype.card κ) + ⟪ξ μ, x⟫ :=
+    (inv_mul_log_sum_exp_le hlam _).trans_eq (by rw [← hμ])
+  have h2 : ⟪ξ μ, x⟫ ≤ C * ‖x‖ :=
+    (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hξ μ) (norm_nonneg x))
   rw [attentionEnergy_def]
   nlinarith [sq_nonneg (‖x‖ - C)]
 
@@ -186,7 +178,9 @@ theorem norm_attentionUpdate_sub_le [Nonempty κ] (lam : ℝ) {ξ : κ → E} {C
   have h1 : attentionUpdate lam ξ x - ξ ν = ∑ μ, p μ • (ξ μ - ξ ν) := by
     simp only [smul_sub, sum_sub_distrib, ← sum_smul, hp, one_smul, attentionUpdate_def, p]
   have h2 := add_sum_erase univ p (mem_univ ν)
-  rw [h1, ← add_sum_erase univ _ (mem_univ ν), sub_self, smul_zero, zero_add]
+  have h3 : ∑ μ ∈ univ.erase ν, p μ • (ξ μ - ξ ν) = ∑ μ, p μ • (ξ μ - ξ ν) :=
+    sum_erase _ (by rw [sub_self, smul_zero])
+  rw [h1, ← h3]
   calc ‖∑ μ ∈ univ.erase ν, p μ • (ξ μ - ξ ν)‖ ≤ ∑ μ ∈ univ.erase ν, p μ * (2 * C) := by
         refine norm_sum_le_of_le _ fun μ _ => ?_
         rw [norm_smul, norm_of_nonneg (softmax_pos _ μ).le]
@@ -226,10 +220,11 @@ theorem attention_eq_attentionUpdate {d : Type*} [Fintype d] [Nonempty d] (lam :
   have h : attentionScores (fun _ : n => (lam * √(Fintype.card d)) • x.ofLp)
       (fun μ => (ξ μ).ofLp) i = fun μ => lam * ⟪ξ μ, x⟫ := by
     ext μ
-    rw [attentionScores_apply, smul_dotProduct, smul_eq_mul,
+    simp only [attentionScores_apply, smul_dotProduct, smul_eq_mul,
       EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
     field_simp
-  rw [attention_def, attentionProbs_def, h, attentionUpdate_def, WithLp.ofLp_sum]
+  rw [attention_def, attentionProbs_def, h]
+  simp only [attentionUpdate_def, WithLp.ofLp_sum]
   rfl
 
 end SpinGlasses

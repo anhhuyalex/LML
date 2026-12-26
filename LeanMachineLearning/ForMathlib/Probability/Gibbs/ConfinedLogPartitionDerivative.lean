@@ -39,7 +39,7 @@ Gibbs measure `μ.tilted (e t)`. -/
 theorem hasDerivAt_log_integral_exp_of_confining {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {κ A B C : ℝ} {m : ℕ} (hκ : 0 < κ) {e e' : ℝ → E → ℝ} {t : ℝ}
-    {s : Set ℝ} (hs : s ∈ 𝓝 t) (hem : ∀ r ∈ s, Measurable (e r)) (he'm : Measurable (e' t))
+    {s : Set ℝ} (hs : s ∈ 𝓝 t) (hem : ∀ r ∈ s, Measurable (e r))
     (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
     (he' : ∀ r ∈ s, ∀ x, |e' r x| ≤ C * (1 + ‖x‖) ^ m)
     (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r) :
@@ -54,7 +54,7 @@ theorem hasDerivAt_log_integral_exp_of_confining {E : Type*} [NormedAddCommGroup
     exact Real.exp_le_exp.2 (hconf r hr x)
   refine hasDerivAt_log_integral_exp_of_dominated (E := e) (E' := e') hs
     (eventually_of_mem hs fun r hr => (hem r hr).exp.aestronglyMeasurable) ?_
-    (he'm.mul (hem t hts).exp).aestronglyMeasurable (hb m C)
+    (hb m C)
     (ae_of_all _ fun x r hr => ?_) (ae_of_all _ hd)
   · refine (hb 0 1).mono' (hem t hts).exp.aestronglyMeasurable (ae_of_all _ fun x => ?_)
     rw [Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, pow_zero, one_mul]

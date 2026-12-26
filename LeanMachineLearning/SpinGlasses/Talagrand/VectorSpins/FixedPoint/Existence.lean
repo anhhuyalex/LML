@@ -236,11 +236,11 @@ theorem exists_skVectorFixedPoint {d : ℕ} (μ : Measure α) [IsProbabilityMeas
 
 /-- The law of a centered Gaussian field of covariance `β² Q` is `skVectorGaussianLaw β Q`. -/
 theorem map_eq_skVectorGaussianLaw {d : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P]
     (β : ℝ) (Q : Fin d → Fin d → ℝ) {Y : Fin d → Ω → ℝ}
     (hYg : HasGaussianLaw (fun ω u => Y u ω) P) (hY0 : ∀ u, ∫ ω, Y u ω ∂P = 0)
     (hYc : ∀ u v, ∫ ω, Y u ω * Y v ω ∂P = β ^ 2 * Q u v) :
     P.map (fun ω u => Y u ω) = skVectorGaussianLaw β Q := by
+  have := hYg.isProbabilityMeasure
   rw [map_eq_map_multivariateGaussian hYg hY0]
   simp only [skVectorGaussianLaw_def]
   congr 2
@@ -269,7 +269,7 @@ equivalent to `T(q, ρ) = (q, ρ)`.** -/
 theorem skVectorFixedPointMap_eq_iff_equations {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
-    (x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) {P : Measure Ω} [IsProbabilityMeasure P]
+    (x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) {P : Measure Ω}
     {Y : Fin d → Ω → ℝ} (hYg : HasGaussianLaw (fun ω u => Y u ω) P)
     (hYm : ∀ u, Measurable (Y u)) (hY0 : ∀ u, ∫ ω, Y u ω ∂P = 0)
     (hYc : ∀ u v, ∫ ω, Y u ω * Y v ω ∂P = β ^ 2 * x.1 u v) :
@@ -279,6 +279,7 @@ theorem skVectorFixedPointMap_eq_iff_equations {d : ℕ} {Ω : Type*} [Measurabl
         (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β x.2 x.1 (fun w => Y w ω)))) ∂P) ∧
       (∀ u v, x.2 u v = ∫ ω, ∫ a, ξ a u * ξ a v ∂(μ.tilted
         (skVectorFieldExponent ξ β x.2 x.1 (fun w => Y w ω))) ∂P) := by
+  have := hYg.isProbabilityMeasure
   have hlaw := map_eq_skVectorGaussianLaw β x.1 hYg hY0 hYc
   have hF1 : ∀ u v, Measurable fun σ : Fin 2 → α => ξ (σ 0) u * ξ (σ 1) v := fun u v =>
     ((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 1))

@@ -61,8 +61,8 @@ theorem iIndepFun.mgf_sum_mul_of_hasLaw_rademacherMeasure (hind : iIndepFun ε P
   have h := (hind.comp (fun i x => x * y i) fun i => by fun_prop).mgf_sum₀ (t := l)
     (fun i => (hε i).aemeasurable.mul_const (y i)) S
   have h1 (i : κ) : mgf ((fun x => x * y i) ∘ ε i) P l = Real.cosh (l * y i) := by
-    rw [← mgf_id_rademacherMeasure, ← (hε i).map_eq, mgf, mgf,
-      integral_map (hε i).aemeasurable (by fun_prop)]
+    rw [← mgf_id_rademacherMeasure, ← (hε i).map_eq, mgf]
+    rw [mgf, integral_map (hε i).aemeasurable (by fun_prop)]
     simp only [Function.comp_apply, id, mul_assoc, mul_comm (y i)]
   simp only [h1] at h
   rw [← h]
@@ -215,7 +215,8 @@ theorem exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le {κ : ℝ
     (Real.log_nonneg (Real.one_le_cosh l))) hl0.le, (div_lt_one hl0).2 hlog⟩, fun ι _ y hy => ?_⟩
   refine (measureReal_uniformOn_le_sum_units_mul_le_exp y _ hl0.le).trans_eq ?_
   have hc (i : ι) : Real.cosh (l * y i) = Real.cosh l := by
-    rw [← Real.cosh_abs, abs_mul, hy i, mul_one, Real.cosh_abs]
+    rw [← Real.cosh_abs, abs_mul, hy i]
+    rw [mul_one, Real.cosh_abs]
   simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   congr 1
   field_simp

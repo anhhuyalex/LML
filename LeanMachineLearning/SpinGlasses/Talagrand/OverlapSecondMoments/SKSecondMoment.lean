@@ -19,7 +19,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 The estimates of Talagrand, Section 1.8, that the second moments of the overlaps rest on:
 
 * `sk_dev_moment_le`: `𝔼⟨(R_{1,2} - q)^{2r}⟩ = O(N^{-r})` for `β < 1/2`;
-* `sk_abs_dev_le`: `𝔼⟨|R_{1,2} - q|⟩ = O(N^{-1/2})` from the second moment;
 * `abs_sk_rect_last_site_sq_sub_le`: the mean of `((ε₁ - ε₂)(ε₃ - ε₄))²` over the last spins is
   `4 (1 - 2q + q̂)` up to `O(𝔼⟨|R_{1,2} - q|⟩)`, with `q̂ = 𝔼 tanh⁴ (β z √q + h)`.
 -/
@@ -149,65 +148,5 @@ theorem abs_sk_rect_last_site_sq_sub_le (N : ℕ) (β h q : ℝ)
   rw [show 4 * (((4 : ℕ) : ℝ) + 2) ^ 2 * β ^ 2 = 144 * β ^ 2 by push_cast; ring]
   push_cast
   ring
-
-/-- `𝔼⟨|R_{1,2} - q|⟩ ≤ (K₁ + 1) / (2 √M)` if `𝔼⟨(R_{1,2} - q)²⟩ ≤ K₁ / M`, by
-`|x| ≤ (√M x² + 1/√M) / 2`. -/
-theorem sk_abs_dev_le (N : ℕ) (β h q K₁ : ℝ)
-    (hD2 : (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K₁ / ((N : ℝ) + 1)) :
-    (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
-      (K₁ + 1) / (2 * Real.sqrt ((N : ℝ) + 1)) := by
-  have hM0 : 0 < (N : ℝ) + 1 := by positivity
-  have hs0 : 0 < Real.sqrt ((N : ℝ) + 1) := Real.sqrt_pos.2 hM0
-  have hs2 : Real.sqrt ((N : ℝ) + 1) ^ 2 = (N : ℝ) + 1 := Real.sq_sqrt hM0.le
-  set s := Real.sqrt ((N : ℝ) + 1) with hs
-  have hpt : ∀ x : ℝ, |x| ≤ s / 2 * x ^ 2 + 1 / (2 * s) := fun x => by
-    have key : s / 2 * x ^ 2 + 1 / (2 * s) - |x| = (s * |x| - 1) ^ 2 / (2 * s) := by
-      field_simp
-      rw [← sq_abs x]
-      ring
-    have : 0 ≤ (s * |x| - 1) ^ 2 / (2 * s) := div_nonneg (sq_nonneg _) (by positivity)
-    linarith only [key, this]
-  calc _ ≤ ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        (s / 2 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2 + 1 / (2 * s))
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-        integral_integral_sk_replica_mono N 2 β h
-          (Φ := fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-            fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|)
-          (Ψ := fun σ => s / 2 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-            fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2 + 1 / (2 * s)) fun σ => hpt _
-    _ = s / 2 * (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) + 1 / (2 * s) :=
-        integral_integral_sk_replica_affine N 2 β h (s / 2) (1 / (2 * s)) _
-    _ ≤ s / 2 * (K₁ / ((N : ℝ) + 1)) + 1 / (2 * s) := by
-        have := mul_le_mul_of_nonneg_left hD2 (by positivity : 0 ≤ s / 2)
-        linarith only [this]
-    _ = (K₁ + 1) / (2 * s) := by
-        rw [← hs2]
-        field_simp
 
 end SpinGlasses

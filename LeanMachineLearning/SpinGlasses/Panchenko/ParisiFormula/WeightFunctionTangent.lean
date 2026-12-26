@@ -126,8 +126,9 @@ theorem integral_weight_sub_mul_le_of_tendsto (hf : Differentiable ℝ f)
   have h := tangent_sub_le_parisiRecursion_of_nonneg hf hD hf' hD₂ hconv (fun _ => √(T / N))
     (r := N) (fun p hp => hw01 (hmem hp)) (fun p hp => (hw01' (hmem hp)).1) 0
   have h4 : ∑ _p ∈ Finset.range N, √(T / N) ^ 4 = T * (T / N) := by
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, show 4 = 2 * 2 from rfl, pow_mul,
-      Real.sq_sqrt hd, pow_two, ← mul_assoc, hNd]
+    calc _ = N * (√(T / N) ^ 2) ^ 2 := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← pow_mul]
+      _ = T * (T / N) := by rw [Real.sq_sqrt hd, sq, ← mul_assoc, hNd]
   have h5 : ∑ p ∈ Finset.range N, (w' (p * (T / N)) - w (p * (T / N))) / 2 * √(T / N) ^ 2 *
       parisiDerivSecondMoment f N (fun p => w (p * (T / N))) (fun _ => √(T / N)) p 0 =
         (∑ p ∈ Finset.range N, (w' (p * (T / N)) - w (p * (T / N))) * (T / N) *
@@ -232,8 +233,9 @@ theorem IsMonotonePath.tendsto_monotonePathRecursion_sub_div (hq : IsMonotonePat
       hi habs (W := fun e t => 𝔽[Q e, t]) ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
     refine ⟨(hw (hQ e he)).1, (hw (hQ e he)).2, fun t ht => ?_⟩
-    rw [hlaw e he, show 𝔽[q, t] - ((1 - e) * 𝔽[q, t] + e * 𝔽[q', t]) =
-      -(e * (𝔽[q', t] - 𝔽[q, t])) by ring, abs_neg, abs_mul, abs_of_pos he.1]
+    have hdiff : 𝔽[q, t] - ((1 - e) * 𝔽[q, t] + e * 𝔽[q', t]) =
+      -(e * (𝔽[q', t] - 𝔽[q, t])) := by ring
+    simp only [hlaw e he, hdiff, abs_neg, abs_mul, abs_of_pos he.1]
     exact mul_le_of_le_one_right he.1.le (habs t ht)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hI.div_const 2) ?_ ?_
   · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he

@@ -22,9 +22,9 @@ reduces to the inner product of the partial integrals:
 
 * `MeasureTheory.integrable_sq_integral_prod`: `v ↦ (∫ x, f (v, x))²` is integrable and
   `∫ v, (∫ x, f (v, x))² ≤ ∫ f²`.
-* `MeasureTheory.ae_integrable_section_of_integrable_sq`,
-  `MeasureTheory.memLp_integral_abs_of_integrable_sq`: the sections, and the absolute partial
-  integral, of a square-integrable function are integrable, resp. in `L²`.
+* `MeasureTheory.ae_integrable_section_of_integrable_sq_norm`,
+  `MeasureTheory.memLp_integral_norm_of_integrable_sq_norm`: the sections, and the partial integral
+  of the norm, of a square-integrable function are integrable, resp. in `L²`.
 * `MeasureTheory.integral_prod_mul_prod`: `∫ f (v, x) f' (v, x') d(μV ⊗ μX ⊗ μX) = ∫ m m'`.
 -/
 
@@ -49,12 +49,6 @@ theorem integrable_of_integrable_sq_norm [IsFiniteMeasure μX] {g : X → E}
     (hg : AEStronglyMeasurable g μX) (h : Integrable (fun x => ‖g x‖ ^ 2) μX) :
     Integrable g μX :=
   ((memLp_two_iff_integrable_sq_norm hg).2 h).integrable (by norm_num)
-
-/-- A function with square-integrable sections has integrable sections. -/
-theorem integrable_section_of_integrable_sq [IsFiniteMeasure μX] {g : X → ℝ}
-    (hg : AEStronglyMeasurable g μX) (h : Integrable (fun x => g x ^ 2) μX) : Integrable g μX :=
-  integrable_of_integrable_sq_norm hg
-    (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 /-- **The partial integral of a square-integrable function is square-integrable**, vector-valued:
 `v ↦ ‖∫ x, f (v, x)‖²` is integrable, and its integral is at most `∫ ‖f‖²`. -/
@@ -95,14 +89,6 @@ theorem ae_integrable_section_of_integrable_sq_norm [SFinite μV] [IsFiniteMeasu
   filter_upwards [h.prod_right_ae, hg.prodMk_left] with v hv hm
   exact integrable_of_integrable_sq_norm hm hv
 
-/-- **Almost every section** of a square-integrable function on `V × X` is integrable. -/
-theorem ae_integrable_section_of_integrable_sq [SFinite μV] [IsFiniteMeasure μX]
-    {g : V × X → ℝ} (hg : AEStronglyMeasurable g (μV.prod μX))
-    (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
-    ∀ᵐ v ∂μV, Integrable (fun x => g (v, x)) μX :=
-  ae_integrable_section_of_integrable_sq_norm hg
-    (by simpa only [Real.norm_eq_abs, sq_abs] using h)
-
 /-- **The partial integral of the norm** `v ↦ ∫ ‖g (v, x)‖ dμX` of a square-integrable function
 is in `L²(μV)`. -/
 theorem memLp_integral_norm_of_integrable_sq_norm [SFinite μV] [IsProbabilityMeasure μX]
@@ -112,15 +98,6 @@ theorem memLp_integral_norm_of_integrable_sq_norm [SFinite μV] [IsProbabilityMe
   have h' := (integrable_sq_norm_integral_prod (μV := μV) (μX := μX) hg.norm
     (by simpa only [norm_norm] using h)).1
   exact (memLp_two_iff_integrable_sq_norm hg.norm.integral_prod_right').2 h'
-
-/-- **The absolute partial integral** `v ↦ ∫ |g (v, x)| dμX` of a square-integrable function is
-in `L²(μV)`. -/
-theorem memLp_integral_abs_of_integrable_sq [SFinite μV] [IsProbabilityMeasure μX]
-    {g : V × X → ℝ} (hg : AEStronglyMeasurable g (μV.prod μX))
-    (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
-    MemLp (fun v => ∫ x, |g (v, x)| ∂μX) 2 μV := by
-  simpa only [Real.norm_eq_abs] using memLp_integral_norm_of_integrable_sq_norm (μV := μV)
-    (μX := μX) hg (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 /-- **Two independent copies of the noise**, for a continuous bilinear map `B`: for
 square-integrable `f, f'` on `V × X`,

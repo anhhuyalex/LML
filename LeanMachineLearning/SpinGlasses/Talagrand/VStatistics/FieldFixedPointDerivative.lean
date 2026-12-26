@@ -84,9 +84,9 @@ theorem hasDerivAt_tiltedFieldOperator [IsFiniteMeasure μ] (hθ : Measurable θ
     (F' := fun x z => ∫ ξ, W (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) D'
     (fun x => (hmeas (u · x) (hum x)).aestronglyMeasurable)
     (Integrable.of_bound (hmeas (u · x) (hum x)).aestronglyMeasurable D
-      (ae_of_all _ fun z => norm_integral_tilted_le_of_forall_norm_le hD fun ξ => hu _ x))
+      (ae_of_all _ fun z => norm_integral_le_of_forall_norm_le hD fun ξ => hu _ x))
     (ae_of_all _ fun z y =>
-      norm_integral_tilted_le_of_forall_norm_le hD' fun ξ => hW _ y)
+      norm_integral_le_of_forall_norm_le hD' fun ξ => hW _ y)
     (ae_of_all _ fun z y =>
       hasDerivAt_integral_of_norm_deriv_le_const (μ := ν.tilted fun ξ => ψ (θ (z, ξ))) (x₀ := y)
         (F := fun x ξ => u (θ (z, ξ)) x) (F' := fun x ξ => W (θ (z, ξ)) x) D'
@@ -132,7 +132,7 @@ theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ]
   rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hγ x).deriv, abs_mul]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg α)
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
-    norm_integral_tilted_le_of_forall_norm_le (ν := ν) (e := fun ξ => γ (θ (z, ξ)))
+    norm_integral_le_of_forall_norm_le (ρ := ν.tilted fun ξ => γ (θ (z, ξ)))
       (Y := fun ξ => W (θ (z, ξ)) x) hD' fun ξ => hW _ x)
 
 section Rstar
@@ -148,7 +148,7 @@ theorem integral_sq_integral_tilted_le [IsProbabilityMeasure μ] (hg : ∀ t, |g
       ∫ z, (∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) ^ 2 ∂μ ≤ M ^ 2 := by
   refine ⟨integral_nonneg fun z => sq_nonneg _, ?_⟩
   have hb : ∀ z, |∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ M := fun z =>
-    (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le
+    (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_forall_norm_le
       ((abs_nonneg _).trans (hg 0)) fun ξ => (Real.norm_eq_abs _).trans_le (hg _))
   have hz : ∀ z, (∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) ^ 2 ≤ M ^ 2 := fun z =>
     sq_le_sq' (neg_le_of_abs_le (hb z)) (le_of_abs_le (hb z))

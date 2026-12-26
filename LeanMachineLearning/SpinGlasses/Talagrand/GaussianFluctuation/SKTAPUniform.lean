@@ -129,9 +129,8 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) {ε
   have hlast : ∫ g, Δ (Fin.last N) g ^ (2 * k) ∂P ≤ K / ((N : ℝ) + 1) ^ k := by
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun g => ?_)))
       (hK β hβ q hq N hN)
-    change (m g (Fin.last N) -
-      Real.tanh (_ * ∑ j, skSymmCoupling g (Fin.last N) j * m g j + h - _)) ^ (2 * k) = _
-    rw [sum_skSymmCoupling_last (m g) g]
+    exact congrArg (fun x => (m g (Fin.last N) - Real.tanh ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β * x +
+      h - β ^ 2 * (1 - q) * m g (Fin.last N))) ^ (2 * k)) (sum_skSymmCoupling_last (m g) g)
   have hmom : ∀ i, ∫ g, Δ i g ^ (2 * k) ∂P ≤ K / (Fintype.card (Fin (N + 1)) : ℝ) ^ k :=
     fun i => by
       rw [integral_comp_eq_of_perm_equivariant Δ hmeas (G := fun x => x ^ (2 * k))

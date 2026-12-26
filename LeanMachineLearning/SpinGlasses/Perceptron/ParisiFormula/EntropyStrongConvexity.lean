@@ -121,10 +121,11 @@ theorem isingEntropy_const_add_variance_le (hq : IsStepPath k ζ q)
   simp only [show ∀ x : ℝ, x + (r - c) - r = x - c from fun x => by ring] at h2
   refine le_trans ?_ (le_isingEntropy _ hh)
   have h3 := hq.integral_quadratic 1 (r - c) 0
+  have hmul : (fun u => (stepPath k ζ q u + (r - c)) * stepPath k ζ q u) =
+      fun u => 1 * stepPath k ζ q u ^ 2 + (r - c) * stepPath k ζ q u + 0 := funext fun u => by ring
   rw [e fun x u => x * stepPath k ζ q u, isingEntropy_const hr0 hr.symm, ← EReal.coe_add,
-    EReal.coe_le_coe_iff, show (fun u => (stepPath k ζ q u + (r - c)) * stepPath k ζ q u) =
-      fun u => 1 * stepPath k ζ q u ^ 2 + (r - c) * stepPath k ζ q u + 0 from
-      funext fun u => by ring, h3, ← hc]
+    EReal.coe_le_coe_iff]
+  rw [hmul, h3, ← hc]
   have h4 := hq.integral_sub_sq hc
   linarith
 
@@ -147,8 +148,8 @@ theorem sq_integral_div_four_le_isingEntropy (hq : IsStepPath k ζ q)
   have h5 : c / 2 - c ^ 2 / 4 ≤ ∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 := by
     calc c / 2 - c ^ 2 / 4 = ∫ x, (c / 2 * x ^ 2 - c ^ 2 / 12 * x ^ 4) ∂gaussianReal 0 1 := by
           rw [integral_sub (h2.const_mul _) (h4.const_mul _), integral_const_mul,
-            integral_const_mul, integral_sq_gaussianReal_zero_one,
-            integral_pow_four_gaussianReal_zero_one]
+            integral_const_mul]
+          rw [integral_sq_gaussianReal_zero_one, integral_pow_four_gaussianReal_zero_one]
           ring
       _ ≤ _ := by
           refine integral_mono ((h2.const_mul _).sub (h4.const_mul _))

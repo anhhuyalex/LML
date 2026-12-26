@@ -37,8 +37,8 @@ theorem tendsto_mul_sub_mul_exp_atBot (b : ℝ) {c K : ℝ} (hc : 0 < c) (hK : 0
   have h3 := (isLittleO_pow_exp_atTop (n := 1)).def (show 0 < K / 2 / (|b| / c + 1) by positivity)
   refine tendsto_atBot_mono' atTop ?_ h2
   filter_upwards [h1.eventually h3, eventually_ge_atTop 0] with x hx hx0
-  rw [pow_one, norm_eq_abs, norm_eq_abs, abs_of_nonneg (by positivity), abs_exp,
-    div_mul_eq_mul_div, le_div_iff₀ (by positivity)] at hx
+  simp only [pow_one, norm_eq_abs, abs_of_nonneg (mul_nonneg hc.le hx0), abs_exp] at hx
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)] at hx
   have h4 : c * x * (|b| / c + 1) = |b| * x + c * x := by field_simp
   rw [h4] at hx
   linarith [mul_le_mul_of_nonneg_right (le_abs_self b) hx0, mul_nonneg hc.le hx0]

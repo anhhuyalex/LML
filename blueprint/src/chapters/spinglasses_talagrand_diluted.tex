@@ -685,7 +685,7 @@ $|\Delta_ie^{E}|\le\frac{o_i}2e^{o_i}e^{E}$ ($o_i=2S_j$), with the same constant
   \lean{MeasureTheory.abs_integral_mul_exp_div_sub_le,
     MeasureTheory.abs_integral_mul_exp_div_sub_le_mul_exp,
     MeasureTheory.abs_integral_tilted_sub_integral_le_mul, MeasureTheory.nonneg_of_ae_abs_le_mul,
-    MeasureTheory.nonneg_of_ae_abs_le}
+    TauCeti.nonneg_of_ae_abs_le}
   \leanok
 \talsource{Section~6.3, Exercise~6.3.5}
 Let $\mu$ be any measure, $V\ge0$ integrable with $\int V\,\mathrm d\mu>0$, $|U|\le QV$ and
@@ -1195,7 +1195,7 @@ reals (the book takes them positive; nonnegativity is assumed where used).
 \begin{lemma}[The crude bound (6.23)]\label{lem:sg-tal:diluted-crude-bound}
   \lean{SpinGlasses.abs_gibbs_ratio_le, SpinGlasses.integral_abs_gibbs_ratio_le,
     SpinGlasses.integrable_abs_gibbs_ratio, SpinGlasses.integrable_mul_exp_sum_dilutedEnergy,
-    MeasureTheory.abs_integral_div_integral_le, MeasureTheory.norm_inv_integral_smul_integral_le}
+    MeasureTheory.norm_inv_integral_smul_integral_le}
   \leanok
   \uses{def:sg-tal:diluted-energy}
 \talsource{Section~6.2, (6.23)}
@@ -1946,7 +1946,7 @@ repeated-index terms) and the bound $K\gamma/N$.
 \begin{lemma}[Clauses versus tuples]\label{lem:sg-tal:diluted-clauses-tuples}
   \lean{Finset.exists_perm_orderEmbOfFin_comp,
     Finset.sum_injective_eq_factorial_smul_sum_orderEmbOfFin,
-    Finset.card_filter_injective_fin, Finset.pow_sub_descFactorial_le,
+    TauCeti.card_filter_injective, Finset.pow_sub_descFactorial_le,
     Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le}
   \leanok
 \talsource{Section~6.5, proof of Lemma~6.5.4 (``all the terms where $i_1,\dots,i_p$ are distinct are equal'')}
@@ -2294,7 +2294,7 @@ Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} gives the statement for that 
 \end{remark}
 
 \begin{theorem}[Theorem~6.5.1 for the repository's diluted model]\label{thm:sg-tal:diluted-franz-leone-model}
-  \lean{MeasureTheory.Measure.map_pi_prod_infinitePi_curry,
+  \lean{MeasureTheory.Measure.measurePreserving_pi_prod_infinitePi_curry,
     MeasureTheory.integral_abs_log_sum_exp_cloudEnergy_le,
     MeasureTheory.integrable_log_sum_exp_cloudEnergy_prod, SpinGlasses.map_cloud_clauses_eq,
     MeasureTheory.Measure.map_pi_prod_infinitePi_curry_of_injective,
@@ -3022,7 +3022,7 @@ $\mu_j(\text{whole space})=1$. \emph{Step 2.} Integrate the image measure and us
 \label{def:sg-tal:continuous-product-average}
   \lean{MeasureTheory.normalizedProductAverage,
     MeasureTheory.isFiniteMeasure_withDensity_ofReal_lp,
-    MeasureTheory.isProbabilityMeasure_withDensity_ofReal_lp,
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal,
     MeasureTheory.integral_withDensity_ofReal_lp,
     MeasureTheory.isProbabilityMeasure_pi_withDensity_ofReal,
     MeasureTheory.coeFn_normalizedProductAverage,
@@ -3620,7 +3620,8 @@ $\mathcal E(\rho,\varepsilon)=\exp E_{\mathrm{cav}}(\rho,\varepsilon)$, the ener
   \varepsilon\longmapsto\frac{\langle\mathcal E(\cdot,\varepsilon)\rangle_\mu}{\langle\mathrm{Av}\,\mathcal E\rangle_\mu},\qquad
   \mathrm{Av}\,\mathcal E(\rho)=\int\mathcal E(\rho,\varepsilon')\,\mathrm d\eta^{\otimes A}(\varepsilon').
 \]
-For bounded $\theta$ it is a probability density bounded by $e^{2\sum S}$; two such densities are at $L^1$ distance at most $2$;
+For $\theta$ bounded above it is a probability density, and two such densities are at $L^1$ distance at most $2$.
+For $|\theta|\le S$ the density is bounded by $e^{2\sum S}$;
 it depends on the clause data only through the clauses meeting $A$; for $\mu$ the Gibbs measure of the other sites it is
 measurable in the disorder jointly with $\varepsilon$, and so is its $L^1$ distance to the density under the product of the marginals of
 that Gibbs measure (the latter is the average read on the diagonal of independent copies). For Ising spins the magnetization
@@ -3986,7 +3987,7 @@ Off $\Omega$ the clauses meeting $A$ meet it once, so each term $j$ has exactly 
   \leanok
   \uses{lem:sg-tal:continuous-removed-sites-terms-density, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:diluted-poisson-coupling, lem:sg-tal:replica-symmetric-triangle, lem:sg-tal:replica-symmetric-mixture-fibres}
 \talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95) (Ising spins); Section~6.6, proof of Theorem~6.6.8 (``copy the proof of Theorem~6.4.1'') (continuous spins)}
-Let $\theta$ be jointly measurable with $|\theta_t|\le S_\theta(t)$, $\nu$ a probability measure on the parameter space such that every slot permutation $\psi$ of the $p=q+1$ slots is realised by a measurable $\nu$-preserving map $e_\psi$ with $\theta_{e_\psi t}(s)=\theta_t(s\circ\psi)$ (hypothesis \texttt{hperm}, used only here), $\eta$ a probability measure on a countably generated space with $L^1(\eta)$ and the $L^1(\eta^{\otimes L})$ separable, $\mu$ a probability measure concentrated on $\mathcal D$. For $N$ sites with clauses of data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}q$, $k=|A|<N$, $p<N$, let $w=(w_\ell)_{\ell\in A}$ be the densities of the removed sites with independent cavity densities $X_i\sim\mu$ of the other sites. Then, for the $\ell^1(L^1(\eta))$ transport cost,
+Let $\theta$ be jointly measurable with $|\theta_t|\le S_\theta(t)$, $\nu$ a probability measure on the parameter space such that every slot permutation $\psi$ of the $p=q+1$ slots is realised by a measurable $\nu$-preserving map $e_\psi$ with $\theta_{e_\psi t}(s)=\theta_t(s\circ\psi)$ (hypothesis \texttt{hperm}, used only here), $\eta$ a probability measure on a countably generated space with $L^1(\eta)$ and the $L^1(\eta^{\otimes L})$ separable, $\mu$ a probability measure concentrated on $\mathcal D$. For $N$ sites with clauses of data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}q$, $k=|A|<N$, let $w=(w_\ell)_{\ell\in A}$ be the densities of the removed sites with independent cavity densities $X_i\sim\mu$ of the other sites. Then, for the $\ell^1(L^1(\eta))$ transport cost,
 \[
 d\bigl(\mathcal L(w),T_\gamma(\mu)^{\otimes k}\bigr)\le\frac{4k^2q\gamma}{N}+2k\,\mathrm P(\Omega).
 \]
@@ -4214,13 +4215,15 @@ of the triangle inequalities of the coordinates.
 \end{proof}
 
 \begin{lemma}[Removing $k$ sites: counting]\label{lem:sg-tal:replica-symmetric-choose}
-  \lean{Nat.choose_le_choose_sub_add_mul_choose, Nat.mul_sub_le_mul_mul_of_choose,
+  \lean{Nat.choose_le_choose_sub_add_mul_choose, Nat.mul_choose_le_mul_choose_sub_add,
+    Nat.mul_sub_le_mul_mul_of_choose,
     SpinGlasses.cavity_rates_spec,
     Nat.mul_choose_sub_choose_le}
   \leanok
 \talsource{Section~6.4, (6.71), (6.74)--(6.76); Exercise~6.2.3}
-For natural numbers $M,q,k$, $\binom Mq\le\binom{M-k}q+k\binom{M-1}{q-1}$. Consequently, in the
-per-clause model with rate $\lambda\ge0$ per clause, $N\ge2$ sites and $p\ge1$, writing
+For natural numbers $M,q,k$, $\binom Mq\le\binom{M-k}q+k\binom{M-1}{q-1}$ and
+$M\binom Mq\le M\binom{M-k}q+kq\binom Mq$, where $M-k$ and $q-1$ are read as $0$ if they are negative.
+Consequently, in the per-clause model with rate $\lambda\ge0$ per clause and $N$ sites, writing
 $\gamma=\lambda\binom{N-1}{p-1}$ and $\gamma_-=\lambda\binom{N-k-1}{p-1}$ (the rate of the model on the
 $N-k$ sites left, (6.71)),
 \[
@@ -4241,11 +4244,11 @@ Lemma~6.4.7 (\texttt{cavity\_rates\_spec}). The proofs for Ising spins and for c
 $\binom{m+1}q\le\binom mq+\binom m{q-1}$, and $\binom m{q-1}\le\binom{M-1}{q-1}$ for
 $m\le M-1$; once $k\ge M$ the left term $\binom{M-k}q$ no longer changes.
 
-\emph{Step 2 (rates).} With $M=N-1$, $q=p-1$ Step~1 gives
-$\binom{N-1}{p-1}-\binom{N-k-1}{p-1}\le k\binom{N-2}{p-2}$. For $p\ge2$ the identity
-$(N-1)\binom{N-2}{p-2}=(p-1)\binom{N-1}{p-1}$ turns this into
-$(N-1)(\gamma-\gamma_-)\le k(p-1)\gamma$, and $N(\gamma-\gamma_-)\le k(p-1)\gamma+\gamma\le kp\gamma$
-for $k\ge1$. For $p=1$ both binomials equal $1$.
+\emph{Step 2 (rates).} For $q\ge1$ multiply the inequality of Step~1 by $M$. The identity
+$M\binom{M-1}{q-1}=q\binom Mq$ gives the second inequality, which is trivial for $q=0$. Take $M=N-1$
+and $q=p-1$ in it, for $p\ge1$ and $N\ge1$. Then $(N-1)(\gamma-\gamma_-)\le k(p-1)\gamma$, and
+$N(\gamma-\gamma_-)\le k(p-1)\gamma+\gamma\le kp\gamma$ for $k\ge1$. For $k=0$, $p=0$ or $N=0$ the left side
+vanishes.
 
 \emph{Step 3 (the count).} With $M=N$, $q=p$ Step~1 gives the second inequality.
 
@@ -4855,12 +4858,12 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
 \talsource{Section~6.4, Proposition~6.4.6, (6.93), the computation of $\gamma'$ and (6.75)}
-(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $k\ge1$ and $N\ge2$, with $N-k$ read as $0$ when $k>N$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
+(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $k\ge1$, with $N-k$ read as $0$ when $k>N$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-(i) The map $I\mapsto I\setminus A$ is a bijection onto the $q$-subsets of the complement, with inverse $J\mapsto J\cup\{\ell\}$ (\texttt{card\_filter\_inter\_eq\_singleton}). (ii) The independent Poisson counts of pairwise disjoint groups of clauses have sums that are independent with the summed rates: group the coordinates of the product measure by the group of the clause (\texttt{map\_pi\_group\_map}) and use that the sum of independent Poisson variables is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}); this gives \texttt{map\_pi\_poissonMeasure\_sum\_groups}. Let $Q$ be a probability measure and $H$ a measurable function. Independent variables $H(r_\ell,y_\ell)$ with $r_\ell\sim\mathrm{Po}(\gamma')$ and $y_\ell\sim Q$ therefore have the joint law of the variables $H(r^\circ_\ell(n),y_\ell)$ (\texttt{pi\_map\_poissonMeasure\_prod\_eq\_map\_sum\_groups}). The operator $T_{\gamma'}\mu$ is the law of one such variable, where $y_\ell$ is the pair of the two arrays; the operator for continuous spins has the same form. (iii) The clause data are regrouped as the counts and an array of marks. This is a general fact on i.i.d.\ pairs whose second entry is an i.i.d.\ family, and it does not use the form of $w$ (\texttt{map\_pi\_prod\_infinitePi\_prod\_eq}). The event $\Omega$ is defined by the counts (\texttt{measure\_removedSitesBad\_eq\_counts}). (iv) With $m=N-1$, $\binom mq\le\binom{m-(k-1)}q+(k-1)\binom{m-1}{q-1}$ (\texttt{Nat.choose\_le\_choose\_sub\_add\_mul\_choose}) and $(N-1)\binom{N-2}{q-1}=q\binom{N-1}q$; then $N\le2(N-1)$.
+(i) The map $I\mapsto I\setminus A$ is a bijection onto the $q$-subsets of the complement, with inverse $J\mapsto J\cup\{\ell\}$ (\texttt{card\_filter\_inter\_eq\_singleton}). (ii) The independent Poisson counts of pairwise disjoint groups of clauses have sums that are independent with the summed rates: group the coordinates of the product measure by the group of the clause (\texttt{map\_pi\_group\_map}) and use that the sum of independent Poisson variables is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}); this gives \texttt{map\_pi\_poissonMeasure\_sum\_groups}. Let $Q$ be a probability measure and $H$ a measurable function. Independent variables $H(r_\ell,y_\ell)$ with $r_\ell\sim\mathrm{Po}(\gamma')$ and $y_\ell\sim Q$ therefore have the joint law of the variables $H(r^\circ_\ell(n),y_\ell)$ (\texttt{pi\_map\_poissonMeasure\_prod\_eq\_map\_sum\_groups}). The operator $T_{\gamma'}\mu$ is the law of one such variable, where $y_\ell$ is the pair of the two arrays; the operator for continuous spins has the same form. (iii) The clause data are regrouped as the counts and an array of marks. This is a general fact on i.i.d.\ pairs whose second entry is an i.i.d.\ family, and it does not use the form of $w$ (\texttt{map\_pi\_prod\_infinitePi\_prod\_eq}). The event $\Omega$ is defined by the counts (\texttt{measure\_removedSitesBad\_eq\_counts}). (iv) For $q=0$ both sides vanish. For $q\ge1$, Lemma~\ref{lem:sg-tal:replica-symmetric-choose} for the removal of $k-1$ sites gives the bound $(k-1)(q+1)\binom{N-1}q$, and $(k-1)(q+1)\le2kq$.
 \end{proof}
 
 \begin{proposition}[Proposition 6.4.6]\label{prop:sg-tal:replica-symmetric-prop-646}
@@ -4868,7 +4871,7 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
   \leanok
   \uses{prop:sg-tal:continuous-prop-646, lem:sg-tal:ising-spin-density, lem:sg-tal:ising-removed-sites}
 \talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95)}
-Let $q+1=p$, $\theta$ jointly measurable with $|\theta_t|\le S_\theta(t)$, and $\nu\circ(t\mapsto\theta_t(\cdot\circ\psi))^{-1}=\nu\circ\theta^{-1}$ for every permutation $\psi$ of the $p$ slots (hypothesis \texttt{hperm}, used only here). Let $N$ sites carry the clauses $I$ ($|I|=p$) with independent data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}{q}$, $k=|A|<N$, $p<N$, $\mu$ a probability measure concentrated on $[-1,1]$, and let $w$ be the magnetizations of the removed sites $A$ with the independent means $X_i\sim\mu$ of the other sites (6.82). Then
+Let $q+1=p$, $\theta$ jointly measurable with $|\theta_t|\le S_\theta(t)$, and $\nu\circ(t\mapsto\theta_t(\cdot\circ\psi))^{-1}=\nu\circ\theta^{-1}$ for every permutation $\psi$ of the $p$ slots (hypothesis \texttt{hperm}, used only here). Let $N$ sites carry the clauses $I$ ($|I|=p$) with independent data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}{q}$, $k=|A|<N$, $\mu$ a probability measure concentrated on $[-1,1]$, and let $w$ be the magnetizations of the removed sites $A$ with the independent means $X_i\sim\mu$ of the other sites (6.82). Then
 \[
 d\bigl(\mathcal L(w_1,\dots,w_k),T_\gamma(\mu)^{\otimes k}\bigr)\le\frac{4k^2q\gamma}{N}+2k\,\mathrm P(\Omega),
 \]
@@ -4883,7 +4886,7 @@ for the $\ell^1$ transport cost $d$ (6.68), with no further assumption on $\gamm
 \begin{remark}[Comparison with the book: Proposition 6.4.6]\label{rem:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, Proposition~6.4.6, source lines 14160--14222}
 \uses{prop:sg-tal:replica-symmetric-prop-646, prop:sg-tal:continuous-prop-646, rem:sg-tal:replica-errata-exchangeability, rem:sg-tal:replica-symmetric-prop-644}
-\emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes the setting of Section 6.4 (i.i.d. clauses with exchangeable $\theta$, $\mu_-$ the law of the cavity means, (6.62), Property $C$ through Lemma 6.4.3/6.4.4). The Lean statement assumes: joint measurability and a bound for $\theta$ (for the finite sums), $\nu\circ\theta^{-1}$ invariant under slot permutations, a probability measure $\mu$ concentrated on $[-1,1]$, $\gamma=\lambda\binom{N-1}q$ and $k<N$, $p<N$. Neither (6.62) nor Property $C$ is used here (they enter through $\mu_-$ in Lemma 6.4.3/6.4.4); nothing assumed by the book is dropped except the exchangeability of the clauses \emph{as a whole}, and nothing it derives is assumed.
+\emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes the setting of Section 6.4 (i.i.d. clauses with exchangeable $\theta$, $\mu_-$ the law of the cavity means, (6.62), Property $C$ through Lemma 6.4.3/6.4.4). The Lean statement assumes: joint measurability and a bound for $\theta$ (for the finite sums), $\nu\circ\theta^{-1}$ invariant under slot permutations, a probability measure $\mu$ concentrated on $[-1,1]$, $\gamma=\lambda\binom{N-1}q$ and $k<N$. Neither (6.62) nor Property $C$ is used here (they enter through $\mu_-$ in Lemma 6.4.3/6.4.4); nothing assumed by the book is dropped except the exchangeability of the clauses \emph{as a whole}, and nothing it derives is assumed.
 
 \emph{(2) Which hypotheses are needed.} All are used. Concentration of $\mu$ on $[-1,1]$ is needed for the clamp to be the identity and for the crude bound $2k$ off the good counts. The slot-permutation invariance is needed exactly because the set $A$ of removed sites is arbitrary (Lean's cost $c$ is a supremum over all sets): see (3)(a).
 
@@ -5699,7 +5702,7 @@ Induction on $s$. For $s\cup\{j\}$ ($s\ne\emptyset$; for $s=\emptyset$ the two s
 \end{proof}
 
 \begin{lemma}[Lipschitz constant of $R$, (6.183)]\label{lem:sg-tal:convex-overlap-lipschitz}
-  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, PiLp.sum_norm_le_sqrt_card_mul_norm, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
+  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, PiLp.sum_norm_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
   \leanok
   \uses{lem:sg-tal:convex-product-perturbation}
 \talsource{Section~6.7, Lemma~6.7.6, proof, (6.180), (6.183)}
@@ -6048,7 +6051,7 @@ The right side is the decoupled quantity $\mathrm EV(\langle U_1\rangle_{\mathbf
 This section formalizes the measure theory behind Theorem 6.7.13, in the generality in which it is true: a complete separable metric space $Y$ of finite diameter (the set $\mathcal D$ of probability densities in $L^1(\eta)$, whose diameter is at most $2$), the transport cost $W$ of the distance, an operator $T$ on probability measures that is sequentially continuous for $W$ and a separating family of $1$-Lipschitz functions $g_f(Y)=\int fY\,d\eta$, $|f|\le1$ continuous. The statement that the sequence $\mu_N$ is asymptotically invariant in the weak sense (Theorem 6.7.9) enters as the hypothesis \texttt{hmom}; the tightness of $(\mu_N)$ (Lemmas 6.7.15, 6.7.16) as the hypothesis \texttt{htight}.
 
 \begin{lemma}[Transport cost along a finite partition]\label{lem:sg-tal:tail-partition}
-  \lean{MeasureTheory.transportCost_self, MeasureTheory.transportCost_edist_le_mul_of_mass_eq,
+  \lean{MeasureTheory.transportCost_self, TauCeti.transportCost_le_mul_of_ae_mem, TauCeti.isCoupling_inv_smul_prod,
     MeasureTheory.transportCost_edist_le_mixture_weights, MeasureTheory.sum_restrict_partition,
     MeasureTheory.sum_measure_partition, MeasureTheory.transportCost_edist_le_partition_dirac,
     MeasureTheory.transportCost_edist_le_of_partition}
@@ -6351,7 +6354,7 @@ where $\omega_1,\dots,\omega_n$ are independent disorders and $\tau_s$ is a conf
     SpinGlasses.MarkLawSymmetric.decoupledAt_eq_integral_marginals,
     SpinGlasses.MarkLawSymmetric.integral_prod_integral_eval_eq,
     Fintype.norm_inv_pow_smul_sum_sub_le, MeasureTheory.measurePreserving_pi_reindex,
-    MeasureTheory.measurableSet_isProbabilityMeasure,
+    MeasureTheory.ProbabilityMeasure.measurableSet_isProbabilityMeasure,
     MeasureTheory.aestronglyMeasurable_integral_measure_pi,
     MeasureTheory.aemeasurable_comp_integral_measure_pi}
   \leanok
@@ -6582,8 +6585,7 @@ where $\langle\cdot\rangle$ is the Gibbs average of the system of the sites othe
 \end{remark}
 
 \begin{lemma}[Lemma 6.7.12]\label{lem:sg-tal:convex-lemma-6712}
-  \lean{ProbabilityTheory.norm_integral_poissonMeasure_add_mean_sub_le,
-    ProbabilityTheory.norm_integral_poissonMeasure_sub_le,
+  \lean{ProbabilityTheory.norm_integral_poissonMeasure_sub_le,
     SpinGlasses.card_clause_not_disjoint_singleton, SpinGlasses.measurable_cloudWeight,
     SpinGlasses.integral_pi_dilutedGibbs_cloud_eq,
     SpinGlasses.integral_pi_dilutedGibbs_cloud_div_eq, MeasureTheory.integral_pi_option_comp_some,

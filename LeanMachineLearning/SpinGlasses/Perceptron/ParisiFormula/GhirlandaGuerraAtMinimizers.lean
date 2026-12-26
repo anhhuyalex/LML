@@ -275,8 +275,7 @@ theorem abs_integral_poisson_gibbs_replica_sub_le {N : ℕ} (hN : N ≠ 0) {V : 
   rw [Real.norm_eq_abs] at h
   refine h.trans (add_le_add_right (mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two hM)) _)
   have hl := Real.lipschitzWith_toNNReal.dist_le_mul (N * t₁) (N * t₂)
-  rw [NNReal.dist_eq, Real.dist_eq, ← mul_sub, abs_mul,
-    abs_of_nonneg (Nat.cast_nonneg (α := ℝ) N)] at hl
+  rw [NNReal.dist_eq, Real.dist_eq, ← mul_sub, abs_mul] at hl
   simpa using hl
 
 /-- **Mixed Gibbs averages of the enriched model are Lipschitz on the comparison box, uniformly
@@ -816,8 +815,8 @@ theorem tendsto_rpow_perturbation_scaling {γ β : ℝ} (hγ : 0 < γ) (hγβ : 
   have hpow : ∀ c : ℝ, 0 < c → Tendsto (fun N : ℕ => (N : ℝ) ^ (-c)) atTop (𝓝 0) := fun c hc =>
     (tendsto_rpow_neg_atTop hc).comp tendsto_natCast_atTop_atTop
   have ha : ∀ x : ℝ, 0 < x → (√x * x ^ (-γ)) ^ 2 = x ^ (1 - 2 * γ) := fun x hx => by
-    rw [mul_pow, Real.sq_sqrt hx.le, ← Real.rpow_natCast, ← Real.rpow_mul hx.le, sub_eq_add_neg,
-      Real.rpow_add hx, Real.rpow_one]
+    rw [mul_pow, Real.sq_sqrt hx.le, ← Real.rpow_natCast, ← Real.rpow_mul hx.le]
+    rw [sub_eq_add_neg, Real.rpow_add hx, Real.rpow_one]
     norm_num [mul_comm]
   have hev : ∀ (g : ℝ → ℝ) (c : ℝ), 0 < c → (∀ x : ℝ, 0 < x → g x = x ^ (-c)) →
       Tendsto (fun N : ℕ => g N) atTop (𝓝 0) := fun g c hc hg =>

@@ -203,7 +203,7 @@ theorem exists_recursion_le {A₀ c c' : ℝ} (hA₀ : 0 ≤ A₀) (hc' : 0 ≤ 
       have hc : 0 ≤ c := hc'.trans hcc
       rw [hA]
       refine ⟨by positivity, ?_, by positivity⟩
-      change A₀ + c' * _ ≤ A₀ + c * A n
+      dsimp only
       nlinarith [mul_le_mul hcc h2 h1 hc]
   exact fun n => (key n).2.1
 

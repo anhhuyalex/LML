@@ -222,13 +222,4 @@ theorem exists_endpoint_choices_of_pairing_fiber {κ γ : Type*}
       · exact hfirst true h
       · exact hfirst false h
 
-/-- Multiplying element weights inside each part is the product over the partitioned set.
-The weights take values in an arbitrary commutative monoid. -/
-theorem prod_parts {M : Type*} [CommMonoid M] {s : Finset α}
-    (P : Finpartition s) (f : α → M) :
-    (∏ B ∈ P.parts, ∏ v ∈ B, f v) = ∏ v ∈ s, f v := by
-  calc
-    _ = ∏ v ∈ P.parts.biUnion id, f v := (prod_biUnion P.disjoint).symm
-    _ = _ := by rw [P.biUnion_parts]
-
 end Finpartition

@@ -55,8 +55,7 @@ theorem integral_smul_exp_inner_map_inv_sqrt_smul_stdGaussian {s : ℝ} (hs : 0 
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   simp only [sub_add_cancel, smul_smul, ← Real.exp_add]
   congr 2
-  rw [norm_sub_sq_real, norm_smul, inner_smul_right, real_inner_comm, mul_pow,
-    Real.norm_of_nonneg (by positivity)]
+  rw [norm_sub_sq_real, inner_smul_right, real_inner_comm, norm_smul_of_nonneg (by positivity)]
   field_simp
   ring
 

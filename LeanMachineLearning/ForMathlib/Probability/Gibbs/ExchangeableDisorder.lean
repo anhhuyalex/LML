@@ -126,10 +126,10 @@ theorem sum_sum_integral_integral_pi_tilted_eq
           ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂((Measure.pi fun _ : ι => ν).prod Q) +
         ∫ ω, ∫ σ, G (ω.1 a₀, ω.1 a₀, ω.2) σ
           ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂((Measure.pi fun _ : ι => ν).prod Q) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), hdiag a, add_comm,
-      Finset.sum_congr rfl fun b hb => hoff a b (Finset.ne_of_mem_erase hb).symm,
-      Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ]
-  rw [Finset.sum_congr rfl fun a _ => hrow a, Finset.sum_const, Finset.card_univ, smul_add,
-    mul_smul]
+    have h := Finset.sum_eq_card_nsmul (s := Finset.univ.erase a) fun b hb =>
+      hoff a b (Finset.ne_of_mem_erase hb).symm
+    rw [Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ] at h
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), hdiag a, h, add_comm]
+  rw [Finset.sum_eq_card_nsmul fun a _ => hrow a, Finset.card_univ, smul_add, mul_smul]
 
 end MeasureTheory

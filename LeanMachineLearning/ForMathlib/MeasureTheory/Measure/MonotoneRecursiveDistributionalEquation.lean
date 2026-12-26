@@ -354,21 +354,22 @@ private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
     exact (h p hp).2
   have h1 := hbdd Prod.fst measurable_fst fun p hp => hp.1
   have h2 := hbdd Prod.snd measurable_snd fun p hp => hp.2.1
+  have hsnd : ∫ x, x ∂γ.snd = ∫ p, p.2 ∂γ :=
+    integral_map measurable_snd.aemeasurable aestronglyMeasurable_id
+  have hfst : ∫ x, x ∂γ.fst = ∫ p, p.1 ∂γ :=
+    integral_map measurable_fst.aemeasurable aestronglyMeasurable_id
   have hsub : ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst = ∫ p, (p.2 - p.1) ∂γ := by
-    rw [integral_sub h2 h1, Measure.snd, Measure.fst,
-      integral_map (f := fun x : ℝ => x) measurable_snd.aemeasurable aestronglyMeasurable_id,
-      integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id]
+    rw [hsnd, hfst, integral_sub h2 h1]
   have hnn : 0 ≤ᵐ[γ] fun p => p.2 - p.1 := hae.mono fun p hp => sub_nonneg.2 hp.2.2.2
   rw [← sub_nonneg (a := ∫ x, x ∂γ.snd), hsub]
   refine ⟨(transportCost_le_lintegral (π := γ) ⟨rfl, rfl⟩ _).trans_eq ?_, ?_,
     integral_nonneg_of_ae hnn⟩
   · rw [ofReal_integral_eq_lintegral_ofReal (f := fun p : ℝ × ℝ => p.2 - p.1) (h2.sub h1) hnn]
     refine lintegral_congr_ae (hae.mono fun p hp => ?_)
-    change edist p.1 p.2 = ENNReal.ofReal (p.2 - p.1)
-    rw [edist_comm, edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hp.2.2.2)]
+    simp only [edist_comm p.1 p.2, edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hp.2.2.2)]
   · refine (integral_mono_ae (h2.sub h1) (integrable_const ((1 - t) * b))
       (hae.mono fun p hp => ?_)).trans_eq (by simp)
-    change p.2 - p.1 ≤ (1 - t) * b
+    simp only [Pi.sub_apply]
     nlinarith [hp.2.2.1, mul_le_mul_of_nonneg_left hp.2.1.2 (sub_nonneg.2 ht)]
 
 omit [MeasurableSpace Ω] [Countable ι] in

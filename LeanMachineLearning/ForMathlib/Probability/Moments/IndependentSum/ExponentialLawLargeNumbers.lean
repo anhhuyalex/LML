@@ -71,8 +71,8 @@ theorem hasSubexponentialMGF_sub_integral_of_integral_exp_le {X : Ω → ℝ} (h
   have hYm : AEMeasurable Y μ := hX.sub_const _
   have hYi : Integrable Y μ := hXi.sub (integrable_const _)
   have hY0 : ∫ ω, Y ω ∂μ = 0 := by
-    rw [hY, integral_sub hXi (integrable_const _), integral_const, probReal_univ, one_smul,
-      sub_self]
+    rw [hY, integral_sub hXi (integrable_const _), integral_const]
+    rw [probReal_univ, one_smul, sub_self]
   have hYle (ω : Ω) : exp (θ * |Y ω|) ≤ C * exp (θ * |X ω - c|) := by
     have h1 : |c - μ[X]| ≤ ∫ ω, |X ω - c| ∂μ := by
       rw [abs_sub_comm]
@@ -101,7 +101,8 @@ theorem hasSubexponentialMGF_sub_integral_of_integral_exp_le {X : Ω → ℝ} (h
   have h1 : Integrable (fun ω => 1 + t * Y ω) μ :=
     (integrable_const _).add (hYi.const_mul t)
   rw [integral_add h1 (hYe.const_mul _), integral_add (integrable_const _) (hYi.const_mul t),
-    integral_const, integral_const_mul, integral_const_mul, hY0, probReal_univ, one_smul]
+    integral_const, integral_const_mul]
+  rw [integral_const_mul, hY0, probReal_univ, one_smul]
   have h2 := mul_le_mul_of_nonneg_left hYC (by positivity : 0 ≤ 4 / θ ^ 2 * t ^ 2)
   refine le_trans (b := 8 * C ^ 2 / θ ^ 2 * t ^ 2 / 2 + 1) ?_ (add_one_le_exp _)
   have e : 8 * C ^ 2 / θ ^ 2 * t ^ 2 / 2 = 4 / θ ^ 2 * t ^ 2 * C ^ 2 := by ring

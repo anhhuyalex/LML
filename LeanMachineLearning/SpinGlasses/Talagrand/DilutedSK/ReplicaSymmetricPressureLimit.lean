@@ -49,7 +49,6 @@ theorem exists_tendsto_dilutedPressure_abs_sub_le {θ : T → (Fin (q + 1) → �
         γ * (((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) *
           max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) + 2 * K₁) *
           ∫ x, exp (2 * Sθ x) ∂ν)) / N := by
-  classical
   set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν with hE2
   set Kx : ℝ := ((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) *
     max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) + 2 * K₁) * E2) with hKx

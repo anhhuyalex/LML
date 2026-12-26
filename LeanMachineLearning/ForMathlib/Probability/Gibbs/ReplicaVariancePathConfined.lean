@@ -227,7 +227,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_confining {Ω : Type*} [Measur
     (μ : Measure E) [μ.IsAddHaarMeasure] {P : Measure Ω} {κ : ℝ} (hκ : 0 < κ) {S : Ω → ℝ}
     (hS1 : ∀ ω, 1 ≤ S ω) (hSi : ∀ n : ℕ, Integrable (fun ω => S ω ^ n) P) {t : ℝ} {s : Set ℝ}
     (hs : s ∈ 𝓝 t) {e v : ℝ → Ω → E → ℝ} (he : ∀ r ∈ s, Measurable (uncurry (e r)))
-    (hv : ∀ r ∈ s, Measurable (uncurry (v r)))
     (hd : ∀ ω x, ∀ r ∈ s, HasDerivAt (fun q => e q ω x) (v r ω x) r) {C : ℝ} (hC : 0 ≤ C)
     {L : ℝ} {n : ℕ} (hvL : ∀ r ∈ s, ∀ ω x, |v r ω x| ≤ L * S ω * (1 + ‖x‖) ^ n)
     (hconf : ∀ r ∈ s, ∀ ω x, e r ω x ≤ C * S ω * ‖x‖ - κ * ‖x‖ ^ 2)
@@ -239,6 +238,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_confining {Ω : Type*} [Measur
   obtain ⟨U, hUs, hUo, htU⟩ := mem_nhds_iff.1 hs
   have ht := hUs htU
   have hm (r) (hr : r ∈ s) (ω) : Measurable (e r ω) := (he r hr).of_uncurry_left
+  have hv : Measurable (uncurry (v t)) := measurable_of_hasDerivAt_param_of_eventually
+    (G := fun p q => uncurry (e q) p) (fun p => hd p.1 p.2 t ht)
+    (eventually_of_mem hs he)
   have hav (r) (hr : r ∈ s) := measurable_integral_pi_tilted (ι := R) (μ := μ) (he r hr)
     (G := fun _ => F) (hF.comp measurable_snd)
   obtain ⟨K₁, -, hD⟩ := exists_abs_replicaDiff_tilted_le_mul_pow μ hκ hC hFb n
@@ -250,7 +252,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_confining {Ω : Type*} [Measur
       (hav r (hUs hr)).aestronglyMeasurable)
     (((hSi (m * Fintype.card R)).const_mul K).mono' (hav t ht).aestronglyMeasurable
       (ae_of_all _ fun ω => hK _ (hm t ht ω) _ (hS1 ω) (hconf t ht ω) (hlow t ht ω)))
-    (measurable_replicaDiff_tilted (he t ht) (hv t ht) hF).aestronglyMeasurable
+    (measurable_replicaDiff_tilted (he t ht) hv hF).aestronglyMeasurable
     (ae_of_all _ fun ω r hr => hD _ (hm r (hUs hr) ω) _ (hS1 ω) (hconf r (hUs hr) ω)
       (hlow r (hUs hr) ω) _ _ (hvL r (hUs hr) ω)) ?_ (ae_of_all _ fun ω r hr => ?_)).2
   · refine ((hSi ((m + n) * (Fintype.card R + 1) + 1)).const_mul (K₁ * L)).congr
@@ -258,11 +260,11 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_confining {Ω : Type*} [Measur
     ring
   · simpa only [integral_zero, zero_add] using
       hasDerivAt_integral_pi_tilted_of_confining_replicaDiff (μ := μ) hκ (hUo.mem_nhds hr)
-        (fun q hq => hm q (hUs hq) ω) (hv r (hUs hr)).of_uncurry_left (A := 0)
+        (fun q hq => hm q (hUs hq) ω) (A := 0)
         (fun q hq x => (hconf q (hUs hq) ω x).trans_eq (by rw [zero_add]))
         (fun q hq => hvL q (hUs hq) ω)
         (fun x q hq => hd ω x q (hUs hq)) (Ψ := fun _ => F) (Ψ' := fun _ _ => 0) (fun _ _ => hF)
-        measurable_const (fun _ _ => hFb)
+        (fun _ _ => hFb)
         (fun _ _ σ => abs_zero.trans_le ((abs_nonneg _).trans (hFb σ)))
         (fun _ q _ => hasDerivAt_const q _)
 
@@ -284,8 +286,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_gaussianCoord_of_confining {Ω
     (hSu : ∀ j ω τ, S (upd j ω τ) ≤ S ω + |τ|) {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     {e v : ℝ → Ω → E → ℝ} {a : ℝ → J → Ω → E → ℝ} {a' : J → Ω → E → ℝ}
     {b : J → ℝ} {b' : ℝ → J → ℝ} (he : ∀ r ∈ s, Measurable (uncurry (e r)))
-    (hv : ∀ r ∈ s, Measurable (uncurry (v r))) (ha : ∀ r ∈ s, ∀ j, Measurable (uncurry (a r j)))
-    (ha' : ∀ j, Measurable (uncurry (a' j)))
+    (ha : ∀ j, Measurable (uncurry (a t j))) (ha' : ∀ j, Measurable (uncurry (a' j)))
     (hd : ∀ ω x, ∀ r ∈ s,
       HasDerivAt (fun q => e q ω x) (v r ω x + ∑ j, b' r j * c j ω * a r j ω x) r)
     (hed : ∀ j ω x τ, HasDerivAt (fun q => e t (upd j ω q) x) (b j * a t j (upd j ω τ) x) τ)
@@ -315,26 +316,32 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_gaussianCoord_of_confining {Ω
       |V r ω x| ≤ (C * (1 + Fintype.card J * |B|)) * S ω * (1 + ‖x‖) ^ n :=
     abs_add_sum_mul_mul_le hC (hS1 ω) (by positivity) (hvC r hr ω x) (hB r hr) (hcS · ω)
       (haC r hr · ω x)
-  have hVm (r) (hr : r ∈ s) : Measurable (uncurry (V r)) :=
-    (hv r hr).add (Finset.measurable_sum _ fun j _ =>
-      (((hcm j).comp measurable_fst).const_mul _).mul (ha r hr j))
-  have hmain := hasDerivAt_integral_integral_pi_tilted_of_confining μ hκ hS1 hSi hs he hVm hd hC
+  have hv : Measurable (uncurry (v t)) := by
+    have hVm : Measurable (uncurry (V t)) := measurable_of_hasDerivAt_param_of_eventually
+      (G := fun p q => uncurry (e q) p) (fun p => hd p.1 p.2 t ht)
+      (eventually_of_mem hs he)
+    have h : uncurry (v t) = fun p => uncurry (V t) p - ∑ j, b' t j * c j p.1 * uncurry (a t j) p :=
+      funext fun p => (add_sub_cancel_right _ _).symm
+    rw [h]
+    exact hVm.sub (Finset.measurable_sum _ fun j _ =>
+      (((hcm j).comp measurable_fst).const_mul _).mul (ha j))
+  have hmain := hasDerivAt_integral_integral_pi_tilted_of_confining μ hκ hS1 hSi hs he hd hC
     hVb hconf hlow hF hFb
   obtain ⟨K, -, hD⟩ := exists_abs_replicaDiff_tilted_le_mul_pow μ hκ hC hFb n
   have hm (ω) : Measurable (e t ω) := (he t ht).of_uncurry_left
   have hi₀ : Integrable (fun ω => replicaDiff (μ.tilted (e t ω)) F (v t ω)) P :=
     ((hSi _).const_mul (K * C)).mono'
-      (measurable_replicaDiff_tilted (he t ht) (hv t ht) hF).aestronglyMeasurable
+      (measurable_replicaDiff_tilted (he t ht) hv hF).aestronglyMeasurable
       (ae_of_all _ fun ω => hD _ (hm ω) _ (hS1 ω) (hconf t ht ω) (hlow t ht ω) _ _ (hvC t ht ω))
   have hj (j) := (hP j).integral_mul_replicaDiff_tilted_of_confining μ hκ hS1 hSi (hcm j)
-    (hupd j) (hcS j) (hSu j) (he t ht) (ha t ht j) (ha' j) (hed j) (had j) hC (haC t ht j)
+    (hupd j) (hcS j) (hSu j) (he t ht) (ha j) (ha' j) (hed j) (had j) hC (haC t ht j)
     (ha'C j) (hconf t ht) (hlow t ht) hF hFb
   refine ⟨hi₀, fun j => (hj j).2.1, fun j => (hj j).2.2.1, hmain.congr_deriv ?_⟩
   have hsplit (ω) := replicaDiff_add_sum_mul_of_confining (μ := μ) hκ (hm ω) (A := 0)
     (fun x => (hconf t ht ω x).trans_eq (by rw [zero_add])) hF hFb
-    (hv t ht).of_uncurry_left (hvC t ht ω) Finset.univ (fun j => (ha t ht j).of_uncurry_left)
+    hv.of_uncurry_left (hvC t ht ω) Finset.univ (fun j => (ha j).of_uncurry_left)
     (haC t ht · ω) fun j => b' t j * c j ω
-  simp only [V, hsplit]
+  simp only [hsplit]
   simp only [mul_assoc]
   rw [integral_add hi₀ (integrable_finsetSum _ fun j _ => (hj j).1.const_mul _),
     integral_finsetSum _ fun j _ => (hj j).1.const_mul _]

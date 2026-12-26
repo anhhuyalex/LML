@@ -75,8 +75,8 @@ theorem thresholdLawHardFunctional_def (ν : Measure ℝ) (κ h q ρ : ℝ) :
 theorem thresholdLawHardFunctional_smul_dirac {α : ℝ} (hα : 0 ≤ α) (κ h τ q ρ : ℝ) :
     thresholdLawHardFunctional (ENNReal.ofReal α • Measure.dirac τ) κ h q ρ =
       shcherbinaTirozziHardFunctional α κ h τ q ρ := by
-  rw [thresholdLawHardFunctional_def, shcherbinaTirozziHardFunctional_def, integral_smul_measure,
-    integral_dirac, ENNReal.toReal_ofReal hα, smul_eq_mul]
+  simp only [thresholdLawHardFunctional_def, shcherbinaTirozziHardFunctional_def,
+    integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal hα, smul_eq_mul]
 
 /-- An integral with respect to the measure `N⁻¹ ∑ k, δ_{τ k}`. -/
 theorem integral_inv_smul_sum_dirac {ι : Type*} [Fintype ι] (N : ℕ) (τ : ι → ℝ) (f : ℝ → ℝ) :
@@ -118,8 +118,10 @@ theorem integral_log_gaussianTail_nonpos (t q v : ℝ) : rowHard[t, q, v] ≤ 0 
 /-- The squared positive part of the argument of the Gaussian tail, for a variance `v`. -/
 private theorem max_div_sqrt_sq (t q : ℝ) {v : ℝ} (hv : 0 < v) (z : ℝ) :
     max ((t - √q * z) / √v) 0 ^ 2 = v⁻¹ * max (t + -√q * z) 0 ^ 2 := by
-  rw [← zero_div √v, max_div_div_right (Real.sqrt_nonneg v), div_pow, Real.sq_sqrt hv.le,
-    zero_div, neg_mul, ← sub_eq_add_neg, div_eq_inv_mul]
+  have h := max_div_div_right (Real.sqrt_nonneg v) (t - √q * z) 0
+  rw [zero_div] at h
+  rw [show t + -√q * z = t - √q * z by ring, h, div_pow, Real.sq_sqrt hv.le]
+  exact div_eq_inv_mul _ _
 
 /-- **An upper bound for the mean logarithm of the Gaussian tail** at threshold `t`, by the mean
 squared positive part of a Gaussian variable with mean `t` and variance `q`. -/
@@ -224,9 +226,9 @@ theorem exists_forall_le_thresholdLawHardFunctional {a T : ℝ} (ha : a < 2) (hT
     (hν.const_mul ((1 + s) ^ 2 / (2 * s * v)))).sub (integrable_const C₀))
     (integrable_integral_log_gaussianTail hν hq hv)
     fun t => neg_le_integral_log_gaussianTail hs t hq hv
-  rw [integral_sub' ((integrable_const _).sub (hν.const_mul _)) (integrable_const _),
-    integral_sub' (integrable_const _) (hν.const_mul _), integral_const, integral_const,
-    integral_const_mul, smul_eq_mul, smul_eq_mul] at h1
+  simp only [integral_sub' ((integrable_const _).sub (hν.const_mul _)) (integrable_const _),
+    integral_sub' (integrable_const _) (hν.const_mul _), integral_const, integral_const_mul,
+    smul_eq_mul] at h1
   have hm := hνa.trans (le_max_left a 0)
   have h2 := mul_le_mul_of_nonneg_right hm (by positivity : 0 ≤ (1 + s) ^ 2 * q / (4 * v))
   have h3 := mul_le_mul_of_nonneg_right hm hC₀0

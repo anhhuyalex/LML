@@ -357,10 +357,10 @@ theorem integral_log_sum_overlap_one_eq_sliceMean
 the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher, and
 `M N / N → α > 0`. Suppose that the number `B` has these two properties.
 
-* For every overlap `s₀ ∈ (-1, 1)` and every `ε > 0` there are a step path `q ≥ s₀²`, an external
-  field `lam`, and a bound `S` for the model of one spin in this field, as in
+* For every overlap `s₀ ∈ (-1, 1)` and every `ε > 0` there are a step path `q ≥ s₀²` and a bound
+  `S` for the field functional at the magnetization `s₀`, as in
   `eventually_integral_log_sum_overlap_one_le_cascade_stepPath`, with
-  `α 𝔼 V_{θ, z}(q) + S - lam s₀ ≤ B + ε`.
+  `α 𝔼 V_{θ, z}(q) + S ≤ B + ε`.
 * The value `α 𝔼 f θ z (± z) - log 2` of the configurations `± τ` is at most `B`.
 
 Then for every `η > 0`, eventually the mean free energy per spin is at most `B + η`, for all
@@ -368,17 +368,16 @@ teachers. -/
 theorem eventually_integral_isingPatternFreeEnergy_teacher_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C) {α : ℝ}
     (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {B : ℝ}
-    (hB : ∀ s₀ : ℝ, s₀ ^ 2 < 1 → ∀ ε > 0, ∃ (r : ℕ) (ζ : ℕ → ℝ) (q : Fin (r + 1) → ℝ) (lam S : ℝ),
+    (hB : ∀ s₀ : ℝ, s₀ ^ 2 < 1 → ∀ ε > 0, ∃ (r : ℕ) (ζ : ℕ → ℝ) (q : Fin (r + 1) → ℝ) (S : ℝ),
       (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧ StrictMonoOn ζ (Set.Iio r) ∧ s₀ ^ 2 ≤ q 0 ∧
       Monotone q ∧ q (Fin.last r) < 1 ∧
       (∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
-        stepPathRecursion (fun x => Real.log (Real.cosh (x + lam)) - h (Fin.last r) / 2)
-            (h (Fin.last r)) (r + 1) cascadePartition[r, ζ] (extendFieldPath h) ≤
-          S - (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
-            (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i) ∧
+        magnetizationFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) s₀ +
+          (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+            (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S) ∧
       α * ∫ θ, stepPathRecursion (fun y => f θ.1 θ.2 (s₀ * θ.2 + √(1 - s₀ ^ 2) * y)) 1 (r + 1)
           cascadePartition[r, ζ] (extendFieldPath fun i => (q i - s₀ ^ 2) / (1 - s₀ ^ 2))
-            ∂ν.prod (gaussianReal 0 1) + (S - lam * s₀) ≤ B + ε)
+            ∂ν.prod (gaussianReal 0 1) + S ≤ B + ε)
     (hB1 : α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤ B)
     (hB2 : α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤ B) {η : ℝ}
     (hη : 0 < η) :
@@ -390,7 +389,7 @@ theorem eventually_integral_isingPatternFreeEnergy_teacher_le
   · filter_upwards [hmain, eventually_ne_atTop 0] with N hN hN0 τ
     rwa [(identDistrib_isingPatternFreeEnergy_teacher hf τ (1 : Fin N → ℤˣ)).integral_eq,
       ← (identDistrib_isingPatternFreeEnergy_resampled hN0 hf (1 : Fin N → ℤˣ)).integral_eq]
-  · obtain ⟨r, ζ, q, lam, S, hζ0, hζ1, hmono, q0, hqm, hql, hS, hle⟩ := hB s₀ hs₀ _ (half_pos hε)
+  · obtain ⟨r, ζ, q, S, hζ0, hζ1, hmono, q0, hqm, hql, hS, hle⟩ := hB s₀ hs₀ _ (half_pos hε)
     filter_upwards [eventually_integral_log_sum_overlap_one_le_cascade_stepPath (ν := ν) hζ0 hζ1
       hmono hs₀ hlim hs q0 hqm hql hf hC hS hα hM (half_pos hε)] with N hN
     rw [integral_log_sum_overlap_one_eq_sliceMean hf] at hN

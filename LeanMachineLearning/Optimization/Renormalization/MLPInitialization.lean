@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.Initialization
 public import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
+public import TauCeti.Probability.Independence.Prod
 
 /-!
 # Independent Gaussian initialization of a fixed MLP shape
@@ -178,129 +179,13 @@ theorem map_coordinate_gaussianInit {m n : ℕ} (S : MLPShape m n)
   | output => exact map_coordinate_gaussianInit_output p c
   | hidden tail ih => exact map_coordinate_gaussianInit_hidden tail ih p c
 
--- The joint law of an independent family is the product of its marginals.  Used twice below to
--- compute the projected laws of the two families in `iIndepFun_sum_prod_real`.
-private lemma iIndepFun_law_eq_pi {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
-    (μ : Measure Ω) (f : ι → Ω → ℝ) (hfmeas : ∀ i, Measurable (f i))
-    (hf : iIndepFun f μ) :
-    μ.map (fun x : Ω => fun i : ι => f i x) = Measure.pi (fun i : ι => μ.map (f i)) :=
-  hf.map_fun_eq_pi_map (fun i => (hfmeas i).aemeasurable)
-
--- The first-factor marginal of a function depending only on the first coordinate is the law of
--- that function under the first factor (the second factor is a probability measure).
-private lemma map_prod_fst_eq {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-    (μ : Measure Ω) (ν : Measure Ω') [IsProbabilityMeasure ν] (g : Ω → ℝ)
-    (hg : Measurable g) :
-    (μ.prod ν).map (fun ω : Ω × Ω' => g ω.1) = μ.map g := by
-  rw [show (fun ω : Ω × Ω' => g ω.1) = g ∘ Prod.fst from rfl,
-    ← Measure.map_map hg measurable_fst,
-    measurePreserving_fst.map_eq]
-
--- The second-factor marginal of a function depending only on the second coordinate is the law of
--- that function under the second factor (the first factor is a probability measure).
-private lemma map_prod_snd_eq {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-    (μ : Measure Ω) (ν : Measure Ω') [IsProbabilityMeasure μ] [SFinite ν] (g : Ω' → ℝ)
-    (hg : Measurable g) :
-    (μ.prod ν).map (fun ω : Ω × Ω' => g ω.2) = ν.map g := by
-  rw [show (fun ω : Ω × Ω' => g ω.2) = g ∘ Prod.snd from rfl,
-    ← Measure.map_map hg measurable_snd,
-    measurePreserving_snd.map_eq]
-
--- The combined tuple law on `ι ⊕ κ`, transported through the sum-Pi equivalence, is the product
--- of the two projected laws.  This is the "left side" of the injectivity argument in
--- `iIndepFun_sum_prod_real`.
-private lemma sumPi_tuple_map_prod_map {Ω Ω' ι κ : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] (μ : Measure Ω) (ν : Measure Ω')
-    [SFinite ν] (f : ι → Ω → ℝ) (g : κ → Ω' → ℝ)
-    (hfmeas : ∀ i, Measurable (f i)) (hgmeas : ∀ j, Measurable (g j)) :
-    ((μ.prod ν).map (fun ω : Ω × Ω' => fun c : ι ⊕ κ =>
-        Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c)).map
-        (MeasurableEquiv.sumPiEquivProdPi (fun _ : ι ⊕ κ => ℝ)) =
-      (μ.map (fun x : Ω => fun i : ι => f i x)).prod
-        (ν.map (fun y : Ω' => fun j : κ => g j y)) := by
-  have hF : Measurable (fun ω : Ω × Ω' => fun c : ι ⊕ κ =>
-      Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c) :=
-    Measurable.of_eval (fun c => match c with
-      | Sum.inl i => (hfmeas i).comp measurable_fst
-      | Sum.inr j => (hgmeas j).comp measurable_snd)
-  have hA : Measurable (fun x : Ω => fun i : ι => f i x) :=
-    Measurable.of_eval hfmeas
-  have hB : Measurable (fun y : Ω' => fun j : κ => g j y) :=
-    Measurable.of_eval hgmeas
-  rw [Measure.map_map (MeasurableEquiv.sumPiEquivProdPi (fun _ : ι ⊕ κ => ℝ)).measurable hF]
-  exact (Measure.map_prod_map μ ν hA hB).symm
-
-/-- Combine two independent finite families living on the two factors of a product probability
-space into one independent family indexed by the disjoint union.
-
-Informal proof: use `iIndepFun_iff_map_fun_eq_pi_map`. The tuple map indexed by `ι ⊕ κ`
-becomes, under `MeasurableEquiv.sumPiEquivProdPi`, the pair of tuple maps indexed by `ι` and by
-`κ`. The two tuple maps are independent by `indepFun_prod`, and their laws are finite product
-measures by `hf.map_fun_eq_pi_map` and `hg.map_fun_eq_pi_map`; projection marginals are normalized
-by `Measure.map_fst_prod` and `Measure.map_snd_prod`. This is the standard product-measure
-factorization characterization of independence; see Mathlib's independence API:
-`Mathlib.Probability.Independence.Basic`. -/
-private lemma iIndepFun_sum_prod_real {Ω Ω' ι κ : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] [Finite ι] [Finite κ] (μ : Measure Ω) (ν : Measure Ω')
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (f : ι → Ω → ℝ) (g : κ → Ω' → ℝ)
-    (hfmeas : ∀ i, Measurable (f i)) (hgmeas : ∀ j, Measurable (g j))
-    (hf : iIndepFun f μ) (hg : iIndepFun g ν) :
-    iIndepFun
-      (fun c : ι ⊕ κ => fun ω : Ω × Ω' =>
-        Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c)
-      (μ.prod ν) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  have : Fintype κ := Fintype.ofFinite κ
-  let μπ : Measure (Ω × Ω') := μ.prod ν
-  let F : Ω × Ω' → (ι ⊕ κ → ℝ) := fun ω c =>
-    Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c
-  let A : Ω → ι → ℝ := fun x i => f i x
-  let B : Ω' → κ → ℝ := fun y j => g j y
-  let ρ : ι ⊕ κ → Measure ℝ := fun c =>
-    μπ.map (fun ω : Ω × Ω' =>
-      Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c)
-  let e : (ι ⊕ κ → ℝ) ≃ᵐ (ι → ℝ) × (κ → ℝ) :=
-    MeasurableEquiv.sumPiEquivProdPi (fun _ : ι ⊕ κ => ℝ)
-  -- The combined family must be ae-measurable coordinatewise for the factorization criterion
-  have hFmeas : ∀ c : ι ⊕ κ,
-      AEMeasurable (fun ω : Ω × Ω' =>
-        Sum.elim (fun i => f i ω.1) (fun j => g j ω.2) c) μπ :=
-    Sum.rec (fun i => ((hfmeas i).comp measurable_fst).aemeasurable)
-      (fun j => ((hgmeas j).comp measurable_snd).aemeasurable)
-  -- Each projected family has independent coordinates, so its law is the product of its marginals
-  have hAπ : μ.map A = Measure.pi (fun i : ι => μ.map (f i)) :=
-    iIndepFun_law_eq_pi μ f hfmeas hf
-  have hBπ : ν.map B = Measure.pi (fun j : κ => ν.map (g j)) :=
-    iIndepFun_law_eq_pi ν g hgmeas hg
-  rw [iIndepFun_iff_map_fun_eq_pi_map (μ := μπ) hFmeas]
-  apply MeasurableEquiv.map_measurableEquiv_injective e
-  -- Transport the joint law through the sum-Pi equivalence: this is the pair of the two
-  -- projected families, whose law is the product of the two laws
-  have hLeft : (μπ.map F).map e = (μ.map A).prod (ν.map B) :=
-    sumPi_tuple_map_prod_map μ ν f g hfmeas hgmeas
-  -- A combined coordinate lives on one factor of the product, so its marginal law is the
-  -- original single-family law
-  have hρ_left : ∀ i : ι, ρ (Sum.inl i) = μ.map (f i) :=
-    fun i => map_prod_fst_eq μ ν (f i) (hfmeas i)
-  have hρ_right : ∀ j : κ, ρ (Sum.inr j) = ν.map (g j) :=
-    fun j => map_prod_snd_eq μ ν (g j) (hgmeas j)
-  -- Transport the pi-law through the sum-Pi equivalence: it is the product of the pi-laws of
-  -- the two marginals, using the marginal laws computed above
-  have hRight : (Measure.pi ρ).map e =
-      (Measure.pi (fun i : ι => μ.map (f i))).prod
-        (Measure.pi (fun j : κ => ν.map (g j))) := by
-    simpa [hρ_left, hρ_right] using
-      (measurePreserving_sumPiEquivProdPi (X := fun _ : ι ⊕ κ => ℝ) ρ).map_eq
-  exact (hLeft.trans (hAπ ▸ hBπ ▸ rfl)).trans hRight.symm
-
 /-- Hidden-constructor step for full-network coordinate independence.
 
 Informal proof: unfold `Coordinate`, `coordinate`, and `gaussianInit`. The coordinate family is the
 sum of the first-layer scalar coordinate family and the tail scalar coordinate family on the two
-factors of the product measure. Apply `iIndepFun_sum_prod_real` with
+factors of the product measure. Apply `ProbabilityTheory.iIndepFun.sumElim_prod` with
 `iIndepFun_layerCoordinate_layerGaussianInit` for the first layer and the induction hypothesis for
-the tail. See the product-measure factorization characterization of independence in Mathlib:
-`Mathlib.Probability.Independence.Basic`. -/
+the tail. -/
 private theorem iIndepFun_coordinate_gaussianInit_hidden {m n k : ℕ} (tail : MLPShape k n)
     (p : (MLPShape.hidden tail : MLPShape m n).Hyperparams)
     (ih : iIndepFun (fun c : tail.Coordinate => tail.coordinate c) (tail.gaussianInit p.2)) :
@@ -308,23 +193,9 @@ private theorem iIndepFun_coordinate_gaussianInit_hidden {m n k : ℕ} (tail : M
       (fun c : (MLPShape.hidden tail : MLPShape m n).Coordinate =>
         (MLPShape.hidden tail : MLPShape m n).coordinate c)
       ((MLPShape.hidden tail : MLPShape m n).gaussianInit p) := by
-  have hfam : (fun c : (MLPShape.hidden tail : MLPShape m n).Coordinate =>
-        (MLPShape.hidden tail : MLPShape m n).coordinate c) =
-      (fun c : LayerCoordinate (Fin m) (Fin k) ⊕ tail.Coordinate =>
-        fun θ : LayerParams (Fin m) (Fin k) × tail.Params =>
-          Sum.elim (fun c₁ => layerCoordinate c₁ θ.1)
-            (fun c₂ => tail.coordinate c₂ θ.2) c) := by
-    ext c θ; cases c <;> rfl
-  rw [hfam]
-  exact iIndepFun_sum_prod_real
-    (μ := layerGaussianInit p.1 (Fin m) (Fin k))
-    (ν := tail.gaussianInit p.2)
-    (f := layerCoordinate)
-    (g := tail.coordinate)
-    (hfmeas := measurable_layerCoordinate)
-    (hgmeas := measurable_coordinate tail)
-    (hf := iIndepFun_layerCoordinate_layerGaussianInit p.1 (Fin m) (Fin k))
-    (hg := ih)
+  have h := (iIndepFun_layerCoordinate_layerGaussianInit p.1 (Fin m) (Fin k)).sumElim_prod ih
+  refine h.congr fun c => ae_of_all _ fun θ => ?_
+  cases c <;> rfl
 
 /-- All scalar weights and biases in all layers of a fixed MLP are jointly independent.
 

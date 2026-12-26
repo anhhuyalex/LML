@@ -82,10 +82,12 @@ private lemma integral_threshold_pair {p q : ℝ} (hp : p ∈ Icc (0 : ℝ) 1)
       c false (decide (u < q))) (Ico (0 : ℝ) 1) := i1.add i2
   simp only [h, add_zero]
   refine ⟨i12.add i3, ?_⟩
-  rw [integral_add i12 i3, integral_add i1 i2,
-    integral_threshold hp fun b => c b false - c false false,
-    integral_threshold hq fun b => c false b,
-    integral_threshold ⟨le_min hp.1 hq.1, min_le_of_left_le hp.2⟩ fun b => if b then Δ else 0]
+  have h1 := integral_threshold hp fun b => c b false - c false false
+  have h2 := integral_threshold hq fun b => c false b
+  have h3 := integral_threshold ⟨le_min hp.1 hq.1, min_le_of_left_le hp.2⟩
+    fun b => if b then Δ else 0
+  refine ((integral_add i12 i3).trans
+    (congrArg₂ _ ((integral_add i1 i2).trans (congrArg₂ _ h1 h2)) h3)).trans ?_
   simp
   ring
 
@@ -204,9 +206,9 @@ private lemma betheEntropy_le {μ : V → Bool → ℝ} {p : V → V → Bool �
     (hμ : ∀ i s, μ i s ∈ Icc (0 : ℝ) 1)
     (hp : ∀ i k, G.Adj i k → ∀ s t, p i k s t ∈ Icc (0 : ℝ) 1) :
     G.betheEntropy μ p ≤ G.betheEntropyBound := by
-  rw [betheEntropy, betheEntropyBound_def, sub_eq_add_neg, ← neg_div, ← Finset.sum_neg_distrib]
-  refine add_le_add (Finset.sum_le_sum fun i _ => ?_)
-    (div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => ?_) zero_le_two)
+  rw [betheEntropyBound_def, betheEntropy, sub_eq_add_neg, ← neg_div]
+  refine add_le_add (Finset.sum_le_sum fun i _ => ?_) (div_le_div_of_nonneg_right
+    ((Finset.sum_neg_distrib ..).symm.trans_le (Finset.sum_le_sum fun i _ => ?_)) zero_le_two)
   · refine (Finset.sum_le_card_nsmul _ _ |(G.degree i : ℝ) - 1| fun s _ => ?_).trans_eq
       (by simp [mul_comm])
     rw [mul_left_comm]

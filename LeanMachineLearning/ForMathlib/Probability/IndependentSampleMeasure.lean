@@ -153,7 +153,7 @@ theorem measureReal_measureReal_le_le_of_sample [Nonempty ι] {A : Set (T × Ω)
       (le_total _ _).imp (fun h => ⟨ht, h⟩) fun h => h
     have h3 := (measureReal_mono (μ := μ) h2).trans (measureReal_union_le _ _)
     refine ENNReal.ofReal_le_of_le_toReal ?_
-    change 1 / 4 ≤ μ.real _
+    rw [← measureReal_def]
     linarith
   have h4 := (mul_meas_ge_le_lintegral₀ (μ := P)
     (measurable_measure_prodMk_right hS).aemeasurable (ENNReal.ofReal (1 / 4))).trans hSp

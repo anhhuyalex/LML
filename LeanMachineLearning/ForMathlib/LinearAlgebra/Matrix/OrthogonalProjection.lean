@@ -97,10 +97,8 @@ star). -/
 lemma mulVec_dot_self_eq {p : Type*} [Fintype p]
     (Q : Matrix p p R) (hQ : IsStarProjection Q) (x : p → R) :
     (Q *ᵥ x) ⬝ᵥ (Q *ᵥ x) = x ⬝ᵥ (Q *ᵥ x) := by
-  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hQ.transpose_eq, Matrix.mulVec_mulVec,
-    hQ.isIdempotentElem.eq,
-    dotProduct_comm]
-
+  calc _ = x ⬝ᵥ (Qᵀ *ᵥ (Q *ᵥ x)) := (dotProduct_transpose_mulVec _ _ _).symm
+    _ = _ := by rw [hQ.transpose_eq, Matrix.mulVec_mulVec, hQ.isIdempotentElem.eq]
 
 omit [TrivialStar R] in
 /-- `tr(Pᗮ A Pᗮ) = tr A - tr(A P)`: the mean of the residual Gaussian quadratic form (over any

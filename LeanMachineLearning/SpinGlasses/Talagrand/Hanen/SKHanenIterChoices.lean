@@ -35,6 +35,17 @@ instance (m n : ℕ) : Fintype (SKCavityDerivativeChoices m n) := by
     letI := ih (n + 2)
     exact inferInstanceAs (Fintype (SKCavityReplicaPair n × SKCavityDerivativeChoices m (n + 2)))
 
+/-- With no derivative there is one choice sequence. -/
+theorem sum_skCavityDerivativeChoices_zero (n : ℕ) (F : SKCavityDerivativeChoices 0 n → ℝ) :
+    ∑ c, F c = F () :=
+  Fintype.sum_unique (ι := Unit) F
+
+/-- A sum over choice sequences splits into the first choice and the later ones. -/
+theorem sum_skCavityDerivativeChoices_succ (m n : ℕ)
+    (F : SKCavityDerivativeChoices (m + 1) n → ℝ) :
+    ∑ c, F c = ∑ j : SKCavityReplicaPair n, ∑ c : SKCavityDerivativeChoices m (n + 2), F (j, c) :=
+  Fintype.sum_prod_type F
+
 /-- Positions of the original replicas after all fresh replicas have been introduced. -/
 def skCavityIterOldEmbedding : (m n : ℕ) → Fin n ↪ Fin (skCavityIterReplicaCount m n)
   | 0, _ => Function.Embedding.refl _
@@ -75,9 +86,8 @@ theorem skCavityChoiceEndpoints_ne (m n : ℕ) (c : SKCavityDerivativeChoices m 
   induction m generalizing n with
   | zero => rfl
   | succ m ih =>
-    change (skCavityIterOldEmbedding m (n + 2) r.succ.succ).val = _
-    rw [ih]
-    simp only [Fin.val_succ]
+    simp only [skCavityIterOldEmbedding, Function.Embedding.trans_apply, Fin.coe_succEmb, ih,
+      Fin.val_succ]
     omega
 
 /-- Exact canonical expansion of the iterated cavity kernel.
@@ -92,16 +102,15 @@ theorem skCavityIterKernel_eq_choice_sum (N m n : ℕ) (β q : ℝ)
             (τ (skCavityChoiceEndpoints m n c r).1) (τ (skCavityChoiceEndpoints m n c r).2) := by
   induction m generalizing n with
   | zero =>
+    rw [sum_skCavityDerivativeChoices_zero]
     simp only [skCavityIterKernel, skCavityChoiceWeight, Fin.prod_univ_zero, mul_one]
-    change f τ = f τ * ∑ _ : Unit, (1 : ℝ)
-    simp
+    rfl
   | succ m ih =>
     rw [skCavityIterKernel, ih]
     simp only [skCavityPathStep_def]
     rw [skCavityPathDerivKernel_eq_pair_sum]
-    simp only [SKCavityDerivativeChoices, skCavityChoiceWeight, skCavityChoiceEndpoints,
+    simp only [sum_skCavityDerivativeChoices_succ, skCavityChoiceWeight, skCavityChoiceEndpoints,
       Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    erw [Fintype.sum_prod_type]
     rw [mul_assoc, Finset.sum_mul_sum]
     congr 1
     refine sum_congr rfl fun j _ => sum_congr rfl fun c _ => ?_
@@ -113,22 +122,13 @@ theorem skCavityChoiceHead_old (m n : ℕ) (c : SKCavityDerivativeChoices (m + 1
     (hsupport : 2 * (m + 1) ≤ (skCavityChoiceEndpoints (m + 1) n c 0).2.val) :
     ∃ p : FinPairs n, c.1 = .inl p := by
   rcases c with ⟨j, c⟩
-  cases j with
-  | inl j => exact ⟨j, rfl⟩
-  | inr j =>
-    cases j with
-    | inl j =>
-      change 2 * (m + 1) ≤ (skCavityIterOldEmbedding m (n + 2)
-        (skCavityReplicaEquiv n (some none))).val at hsupport
-      rw [skCavityIterOldEmbedding_val] at hsupport
-      change 2 * (m + 1) ≤ 1 + 2 * m at hsupport
-      omega
-    | inr j =>
-      change 2 * (m + 1) ≤ (skCavityIterOldEmbedding m (n + 2)
-        (skCavityReplicaEquiv n none)).val at hsupport
-      rw [skCavityIterOldEmbedding_val] at hsupport
-      change 2 * (m + 1) ≤ 0 + 2 * m at hsupport
-      omega
+  simp only [skCavityChoiceEndpoints, Fin.cons_zero, skCavityIterOldEmbedding_val] at hsupport
+  rcases j with j | j | j
+  · exact ⟨j, rfl⟩
+  · simp only [skCavityReplicaPairMap, skCavityReplicaEquiv_some_none, Fin.val_one] at hsupport
+    omega
+  · simp only [skCavityReplicaPairMap, skCavityReplicaEquiv_none, Fin.val_zero] at hsupport
+    omega
 
 /-- A choice sequence whose endpoints are all original has signed weight exactly one.
 Every fresh-replica family is excluded by its endpoint position, rather than by a bound. -/
@@ -142,13 +142,11 @@ theorem skCavityChoiceWeight_eq_one_of_old (m n : ℕ) (c : SKCavityDerivativeCh
   | succ m ih =>
     rcases c with ⟨j, c⟩
     obtain ⟨p, rfl⟩ := skCavityChoiceHead_old m n (j, c) (hsupport 0).2
-    change skCavityReplicaPairWeight n (.inl p) * skCavityChoiceWeight m (n + 2) c = 1
-    rw [skCavityReplicaPairWeight, one_mul]
+    simp only [skCavityChoiceWeight, skCavityReplicaPairWeight, one_mul]
     apply ih
     intro r
     have hs := hsupport r.succ
-    change 2 * (m + 1) ≤ (skCavityChoiceEndpoints m (n + 2) c r).1.val ∧
-      2 * (m + 1) ≤ (skCavityChoiceEndpoints m (n + 2) c r).2.val at hs
+    simp only [skCavityChoiceEndpoints, Fin.cons_succ] at hs
     omega
 
 end SpinGlasses

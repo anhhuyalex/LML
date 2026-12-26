@@ -234,9 +234,8 @@ theorem thresholdLawHardInf_overlap_ne_bot_iff [IsFiniteMeasure ρ]
       (ρ.prod (gaussianReal 0 1)) :=
     (((memLp_const κ).sub (hS.const_mul x)).sub
       (hZ.const_mul √(1 - x ^ 2))).pos_part.integrable_sq
-  rw [integral_map (by fun_prop) hc.aestronglyMeasurable, integral_smul_nnreal_measure,
-    NNReal.smul_def, smul_eq_mul, integral_prod _ hint]
-  simp only [hneg]
+  rw [integral_map (by fun_prop) hc.aestronglyMeasurable]
+  simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, integral_prod _ hint, hneg]
 
 /-- The supremum of the rate over all overlaps is not `∞`. -/
 private theorem biSup_rate_lt_top (hα : α < 1) (hρ : Integrable (fun s => s ^ 2) ρ) (κ : ℝ) :

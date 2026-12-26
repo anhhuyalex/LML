@@ -440,11 +440,12 @@ theorem map_projPath_apply (u : Fin m → Fin N → ℝ) (v s : ℝ) (l : Fin m)
       fun ω => Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2) :=
     funext fun ω => by simp [single_dotProduct, smul_dotProduct, mul_assoc]
   rw [hf] at h
-  rw [h, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, dotProduct_single,
-    Pi.single_eq_same]
-  congr 3
-  · ring
-  · ring
+  have hvar : (Pi.single l (Real.cos s * v) : Fin m → ℝ) ⬝ᵥ Pi.single l (Real.cos s * v) +
+      (Real.sin s • u l) ⬝ᵥ (Real.sin s • u l) =
+      (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l) := by
+    simp only [dotProduct_single, Pi.single_eq_same, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+    ring
+  rw [h, hvar]
 
 /-- **Moment form of the bound on the path integrals.**  If, for the derivatives of `V` of order
 at most `J`, the `m`-th absolute moments against every centered Gaussian of variance at most `B`
@@ -596,7 +597,8 @@ theorem ExpTame.integral_derivProd_projPath_zero_eq_zero (hV : ExpTame V) (hm : 
 /-- Exponential bound on the derivatives of `x ↦ exp(c * x)`, uniform in `|c| ≤ B`. -/
 theorem abs_iterate_deriv_exp_le {c B : ℝ} (hc : |c| ≤ B) (j : ℕ) (x : ℝ) :
     |deriv^[j] (fun y => Real.exp (c * y)) x| ≤ B ^ j * Real.exp (B * |x|) := by
-  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_exp_const_mul, abs_mul, abs_pow, Real.abs_exp]
+  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_exp_const_mul]
+  simp only [abs_mul, abs_pow, Real.abs_exp]
   have h_le : c * x ≤ B * |x| := by
     calc c * x ≤ |c * x| := le_abs_self _
       _ = |c| * |x| := abs_mul c x
@@ -629,8 +631,8 @@ theorem iterate_deriv_id_mul_exp (c : ℝ) (j : ℕ) (x : ℝ) :
       ring
     have h2 : HasDerivAt (fun y => Real.exp (c * y)) (c * Real.exp (c * x)) x := by
       simpa [mul_comm] using ((hasDerivAt_id x).const_mul c).exp
-    have h := h1.mul h2
-    change HasDerivAt (fun y => ((j : ℝ) * c ^ (j - 1) + c ^ j * y) * Real.exp (c * y)) _ x at h
+    have h : HasDerivAt (fun y => ((j : ℝ) * c ^ (j - 1) + c ^ j * y) * Real.exp (c * y)) _ x :=
+      h1.mul h2
     rw [h.deriv]
     simp only [Nat.succ_sub_one]
     cases j with
@@ -780,8 +782,8 @@ theorem norm_integral_comp_mul_gaussianReal_le {E : Type*} [NormedAddCommGroup E
       (gaussianReal 0 1) := ((hint b).add (hint (-b))).const_mul C₀
   refine (norm_integral_le_of_norm_le hGi (ae_of_all _ hpt)).trans (le_of_eq ?_)
   have hb2 : b ^ 2 = c ^ 2 * v ^ 2 := by rw [hb, mul_pow, sq_abs]
-  rw [integral_const_mul, integral_add (hint b) (hint (-b)), integral_exp_mul_gaussianReal_zero_one,
-    integral_exp_mul_gaussianReal_zero_one, neg_sq, hb2]
+  rw [integral_const_mul, integral_add (hint b) (hint (-b))]
+  simp only [integral_exp_mul_gaussianReal_zero_one, neg_sq, hb2]
   ring
 
 /-- Subtracting a constant keeps explicit exponential bounds, at the price of adding the

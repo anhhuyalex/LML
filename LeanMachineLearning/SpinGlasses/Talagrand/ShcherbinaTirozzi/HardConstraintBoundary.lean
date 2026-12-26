@@ -38,20 +38,6 @@ open scoped Topology
 
 namespace SpinGlasses
 
-/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
-theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
-    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
-    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
-    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
-    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
-      (q x) (ρ x)) s := by
-  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
-  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
-  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
-  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
-    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
-      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
-
 /-- **The derivative of the hard replica-symmetric functional in `q`,** for `0 ≤ q < ρ`; at `q = 0`
 it is one-sided. -/
 theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap (α κ h τ : ℝ) {q ρ : ℝ}
@@ -146,7 +132,7 @@ theorem eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero {α τ : ℝ
     · exact h0.symm
     have heq := (hd.hasDerivAt (Ici_mem_nhds h0)).unique
       (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ h0 hqρ)
-    rw [hα0, hh0, zero_mul, zero_div, sub_zero, zero_pow two_ne_zero, sub_zero] at heq
+    simp only [hα0, hh0, zero_mul, zero_div, sub_zero, zero_pow two_ne_zero] at heq
     have hpos : 0 < q / (ρ' - q) ^ 2 := div_pos h0 (pow_pos (sub_pos.2 hqρ) 2)
     linarith
   -- at `q = α = h = 0` the equation in `ρ` determines `ρ`

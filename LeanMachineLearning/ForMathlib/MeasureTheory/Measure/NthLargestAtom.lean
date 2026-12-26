@@ -161,7 +161,7 @@ theorem tsum_nthLargestAtom {M : Measure ℝ}
   calc ∑' n, nthLargestAtom n M
       = ∑' n, ∫⁻ t in Ioi 0, (S n).indicator (fun _ => (1 : ℝ≥0∞)) t := by
         refine tsum_congr fun n => ?_
-        rw [lintegral_indicator (hS n), setLIntegral_const, one_mul, Measure.restrict_apply (hS n),
+        rw [lintegral_indicator_const (hS n), one_mul, Measure.restrict_apply (hS n),
           volume_ofReal_lt_inter_Ioi]
     _ = ∫⁻ t in Ioi 0, ∑' n, (S n).indicator (fun _ => (1 : ℝ≥0∞)) t :=
         (lintegral_tsum fun n => ((measurable_const.indicator (hS n)).aemeasurable)).symm

@@ -112,7 +112,7 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
     (E' := fun _ x => q * ((x.1.2 : ℤ) : ℝ)) (t := y) (s := Metric.ball y 1)
     (Metric.ball_mem_nhds y one_pos)
     (fun r _ => measurable_smartPathFieldEnergy_slice hV t (ω₀, r))
-    (by fun_prop) (B := B + q * (|y| + 1)) (fun r hr x => by
+    (B := B + q * (|y| + 1)) (fun r hr x => by
       refine (smartPathFieldEnergy_le hB t (ω₀, r) x).trans ?_
       have : |r| ≤ |y| + 1 := by
         have := abs_sub_abs_le_abs_sub r y
@@ -123,7 +123,6 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
       linarith)
     (b := fun _ => q) (integrable_const _) (fun r _ x => hE' x)
     (fun x r _ => hasDerivAt_smartPathFieldEnergy_lastField V t ω₀ x r) hF hFb hε hεb
-    (integrable_of_measurable_bound (by fun_prop) (M := q) hE')
   have := hν y
   have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
     (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F hF hFb

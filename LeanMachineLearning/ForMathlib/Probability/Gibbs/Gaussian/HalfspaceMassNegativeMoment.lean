@@ -78,8 +78,8 @@ theorem exists_isProbabilityMeasure_integral_eq_div {T : Type*} [MeasurableSpace
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (inv_nonneg.2 hZ.le), measureReal_def,
       div_eq_inv_mul]
   have h := Measure.prod_mono hle hle S
-  rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_apply, smul_apply,
-    smul_eq_mul, smul_eq_mul, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hZ.le)] at h
+  simp only [Measure.prod_smul_left, Measure.prod_smul_right, smul_apply, smul_eq_mul,
+    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hZ.le)] at h
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _))
     h).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), measureReal_def]
@@ -119,7 +119,9 @@ private theorem eight_mul_rpow_le {a d x x₀ τ : ℝ} (hd : 0 < d) (ha0 : 0 < 
   nth_rewrite 1 [h8]
   rw [← Real.mul_rpow (Real.exp_pos _).le (by linarith)]
   refine Real.rpow_le_rpow (by positivity) ?_ ha0.le
-  rw [div_eq_mul_inv x, hx₀, ← Real.exp_neg, neg_neg, ← mul_assoc, mul_comm _ x]
+  have e : x / x₀ = x * Real.exp (2 + 36 / d + (Real.log 8 + τ ^ 2) / a) := by
+    rw [hx₀, Real.exp_neg, div_inv_eq_mul]
+  rw [e, ← mul_assoc, mul_comm _ x]
   refine mul_le_mul_of_nonneg_left ?_ hx
   calc Real.exp (Real.log 8 / a) * 4 = Real.exp (Real.log 8 / a + Real.log 4) := by
         rw [Real.exp_add, Real.exp_log (by norm_num : (0 : ℝ) < 4)]

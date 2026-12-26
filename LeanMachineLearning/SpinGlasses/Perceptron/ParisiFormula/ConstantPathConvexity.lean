@@ -143,7 +143,8 @@ theorem convexOn_isingFieldFunctional_const_add_sq (T : ℝ) :
   · rw [stepPathDerivSecondMoment_log_cosh_const (ha.trans hab),
       stepPathDerivSecondMoment_log_cosh_const ha, one_mul]
     have h := lipschitzWith_one_integral_tanh_sq_sqrt.dist_le_mul b a
-    rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hab), NNReal.coe_one, one_mul] at h
+    rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hab)] at h
+    simp only [NNReal.coe_one, one_mul] at h
     exact (le_abs_self _).trans h
   · simp only
     rw [isingFieldFunctional_eq_stepPathRecursion (isStepPath_const hr.1) (T := T)
@@ -176,7 +177,8 @@ theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
       √(Function.update κ[c] (1 + 1) T (q + 1 + 1) - κ[c] (q + 1))) = W[f, T - c] :=
     parisiRecursion_congr f (fun q hq => by simp [Nat.lt_one_iff.1 hq])
       (fun q hq => by simp [Nat.lt_one_iff.1 hq])
-  rw [stepPathRecursion_def, parisiRecursion_succ, h, Nat.cast_zero, logMeanExp_zero]
+  rw [stepPathRecursion_def, parisiRecursion_succ, h]
+  rw [Nat.cast_zero, logMeanExp_zero]
   simp
 
 /-- The semigroup property of one level with the weight `1`. -/
@@ -209,8 +211,8 @@ theorem stepPathDerivSecondMoment_const_le (hf : Differentiable ℝ f)
   have hi : Integrable (fun z => W[f, T - c] (√c * z)) (gaussianReal 0 1) := by
     simpa using (h1.lipschitzWith_of_abs_deriv_le h2).integrable_comp_add_mul_gaussianReal 0 √c
   rw [stepPathDerivSecondMoment_const, ← parisiRecursion_one_weight_one,
-    stepPathRecursion_const_eq, ← integral_const_mul,
-    ← integral_neg]
+    stepPathRecursion_const_eq]
+  rw [← integral_const_mul, ← integral_neg]
   exact integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (hi.const_mul _).neg
     (ae_of_all _ fun z => sq_deriv_le_of_nonpos_of_neg_le_deriv_deriv h1 h3 hW0
       (fun x => (abs_le.1 (hL _ x)).1) _)
@@ -277,8 +279,8 @@ private theorem exists_stepPathDerivSecondMoment_const_sub_le (hf : Differentiab
       (ae_of_all _ fun y => hbd g2 _)
   simp only [zero_add] at h8 i1
   rw [stepPathDerivSecondMoment_const, stepPathDerivSecondMoment_const,
-    ← parisiRecursion_one_weight_one, ← parisiRecursion_one_weight_one, ← h8,
-    ← integral_sub i1 i2]
+    ← parisiRecursion_one_weight_one, ← parisiRecursion_one_weight_one]
+  rw [← h8, ← integral_sub i1 i2]
   have i3 := i1.const_mul (4 * L * (b - a))
   have i4 : Integrable (fun z => L ^ 2 * (b - a) + 4 * L * (b - a) *
       ∫ y, deriv V (√a * z + √(b - a) * y) ^ 2 ∂gaussianReal 0 1) (gaussianReal 0 1) :=

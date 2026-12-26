@@ -31,8 +31,9 @@ theorem dotProduct_system_of_transpose_eigenvector {ι K : Type*} [Fintype ι] [
     (A : Matrix ι ι K) (w v S R : ι → K) (lam : K) (hw : Aᵀ *ᵥ w = lam • w)
     (hsys : v = S + A *ᵥ v + R) :
     w ⬝ᵥ v = w ⬝ᵥ S + lam * (w ⬝ᵥ v) + w ⬝ᵥ R := by
-  have hp : w ⬝ᵥ (A *ᵥ v) = lam * (w ⬝ᵥ v) := by
-    rw [← dotProduct_transpose_mulVec A v w, hw, dotProduct_smul, dotProduct_comm, smul_eq_mul]
+  have hp : w ⬝ᵥ (A *ᵥ v) = lam * (w ⬝ᵥ v) :=
+    calc _ = v ⬝ᵥ (Aᵀ *ᵥ w) := (dotProduct_transpose_mulVec A v w).symm
+      _ = _ := by rw [hw, dotProduct_smul, smul_eq_mul, dotProduct_comm]
   have h := congrArg (fun z => w ⬝ᵥ z) hsys
   simp only [dotProduct_add, hp] at h
   exact h

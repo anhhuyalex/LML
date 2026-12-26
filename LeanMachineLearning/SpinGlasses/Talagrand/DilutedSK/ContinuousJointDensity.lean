@@ -260,7 +260,7 @@ omit [MeasurableSpace T] in
 theorem integrable_dilutedJointDensity (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ω : Ω) : Integrable (dilutedJointDensity η s θ ω) ηs := by
   have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ s η ω
-  exact integrable_cavityDensity hθm hθ s η _ _ _
+  exact integrable_cavityDensity hθm (fun _ _ => le_of_abs_le (hθ _ _)) s η _ _ _
 
 omit [MeasurableSpace T] in
 /-- **`dilutedJointDensity` is Talagrand's `Y_{N,k}` (6.153)-(6.154):** the law of the spins in
@@ -303,7 +303,8 @@ theorem toL1_dilutedJointDensity_mem (hθm : ∀ t, Measurable (θ t))
       ∫ ε, (integrable_dilutedJointDensity η s hθm hθ ω).toL1 _ ε ∂ηs = 1 := by
   have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ s η ω
   have hF := (integrable_dilutedJointDensity η s hθm hθ ω).coeFn_toL1
-  refine ⟨?_, (integral_congr_ae hF).trans (integral_cavityDensity hθm hθ s η _ _ _)⟩
+  refine ⟨?_, (integral_congr_ae hF).trans
+    (integral_cavityDensity hθm (fun _ _ => le_of_abs_le (hθ _ _)) s η _ _ _)⟩
   filter_upwards [hF] with x hx
   rw [hx]
   exact cavityDensity_nonneg s η _ _ _ x
@@ -517,7 +518,8 @@ theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
     funext ε
     exact (ENNReal.ofReal_prod_of_nonneg fun i _ => hD0 i.val (ε i)).symm
   refine le_antisymm ((integral_abs_sub_prod_integral_update_le η (cavityDensity_nonneg s η _ _ _)
-    hF (integral_cavityDensity hθm hθ s η _ _ _) (U := fun i : {i : ι // ¬ i ∉ s} => D i.val)
+    hF (integral_cavityDensity hθm (fun _ _ => le_of_abs_le (hθ _ _)) s η _ _ _)
+    (U := fun i : {i : ι // ¬ i ∉ s} => D i.val)
     (fun i => hD0 _) (fun i => hDi _) fun i => ?_).trans_eq ?_)
     (integral_nonneg fun _ => abs_nonneg _)
   · rw [integral_div, div_self (integral_exp_pos (hint _)).ne']
@@ -567,7 +569,7 @@ theorem exists_integral_abs_dilutedJointDensity_sub_prod_marginals_le_div (q : �
     refine (integral_eq_zero_of_ae (ae_of_all _ fun ω => ?_)).trans_le (by simp)
     have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ ∅ η ω
     exact integral_abs_sub_prod_integral_update_of_isEmpty η
-      (integral_cavityDensity hθm' hθ ∅ η _ _ _)
+      (integral_cavityDensity hθm' (fun _ _ => le_of_abs_le (hθ _ _)) ∅ η _ _ _)
   have hk1 : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
   by_cases hsmall : 2 * s.card ≤ Fintype.card ι ∧ q + 1 < Fintype.card ι
   · refine (hK hθm hSm hθ ν hU η (mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)

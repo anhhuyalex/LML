@@ -445,9 +445,8 @@ theorem map_compProd_array_eq {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
       fun σ l l' => K (σ l) (σ l')) :
     (P ⊗ₘ κ).map (fun w l l' => K (w.2 l) (w.2 l')) = Λ := by
   have harr := measurable_array_of_uncurry (ι := ℕ) hK
-  rw [show (fun (w : Ω × (ℕ → X)) l l' => K (w.2 l) (w.2 l')) =
-    (fun (σ : ℕ → X) l l' => K (σ l) (σ l')) ∘ Prod.snd from rfl,
-    ← Measure.map_map harr measurable_snd, ← Measure.snd, Measure.snd_compProd, hΛ]
+  refine (Measure.map_map harr measurable_snd).symm.trans ?_
+  rw [← Measure.snd, Measure.snd_compProd, hΛ]
   exact congrArg (fun c => (P.bind c).map fun (σ : ℕ → X) l l' => K (σ l) (σ l')) (funext hκ)
 
 /-- **Theorem 2.18 (Panchenko): invariance under changes of density.**  Let `σ` be an i.i.d. sample

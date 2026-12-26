@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Radius tail of a rescaled standard Gaussian
@@ -124,11 +125,7 @@ theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 
   have hq : 2 ^ ((d : ℝ) / 2) * Real.exp (-(d : ℝ)) ≤ 3 / 5 := by
     have h1 : 2 ^ ((d : ℝ) / 2) * Real.exp (-(d : ℝ)) =
         (Real.sqrt 2 * Real.exp (-1)) ^ d := by
-      rw [mul_pow, ← Real.exp_natCast_mul, Real.sqrt_eq_rpow, ← Real.rpow_natCast,
-        ← Real.rpow_mul (by norm_num)]
-      congr 2
-      · ring
-      · ring
+      rw [mul_pow, ← Real.exp_natCast_mul, Real.pow_sqrt_eq_rpow zero_le_two, mul_neg_one]
     have hs : Real.sqrt 2 * Real.exp (-1) ≤ 3 / 5 := by
       have h2 : Real.sqrt 2 ≤ 3 / 2 := by
         rw [Real.sqrt_le_left (by norm_num)]; norm_num

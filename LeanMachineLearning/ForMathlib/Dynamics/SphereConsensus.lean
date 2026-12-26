@@ -83,10 +83,10 @@ theorem le_inner_of_sphere_consensus {t : ℝ} (ht : t ∈ Ici s) (i : ι) : c �
           gcongr
         linarith
       refine lt_of_le_of_lt (neg_nonpos.2 ?_) hε
-      rw [inner_sub_right, inner_sum, sum_inner, inner_smul_right, Finset.sum_mul,
-        ← Finset.sum_sub_distrib]
+      simp only [inner_sub_right, inner_sum, sum_inner, inner_smul_right, real_inner_smul_left,
+        Finset.sum_mul, ← Finset.sum_sub_distrib]
       refine Finset.sum_nonneg fun j _ => ?_
-      rw [inner_smul_right, real_inner_smul_left, mul_assoc, ← mul_sub]
+      rw [mul_assoc, ← mul_sub]
       refine mul_nonneg (ha r hr.1 i j) (sub_nonneg.2 ?_)
       have h1 : ⟪x r j, x r i⟫ ≤ 1 := by
         simpa [hx1 r hr.1] using real_inner_le_norm (x r j) (x r i)
@@ -114,7 +114,8 @@ theorem hasDerivWithinAt_gnomonic {t : ℝ} (ht : t ∈ Ici s) (i : ι) :
   have hrhs : ∑ j, (a t i j * (⟪w, x t j⟫ / ⟪w, x t i⟫)) •
       ((⟪w, x t j⟫)⁻¹ • x t j - (⟪w, x t i⟫)⁻¹ • x t i) = (⟪w, x t i⟫)⁻¹ • ∑ j, a t i j • x t j -
         (⟪w, ∑ j, a t i j • x t j⟫ / ⟪w, x t i⟫ ^ 2) • x t i := by
-    rw [Finset.smul_sum, inner_sum, Finset.sum_div, Finset.sum_smul, ← Finset.sum_sub_distrib]
+    simp only [Finset.smul_sum, inner_sum, Finset.sum_div, Finset.sum_smul,
+      ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
     have hi := hm i
     have hj := hm j
@@ -142,8 +143,7 @@ theorem exists_forall_norm_sub_le_of_sphere_consensus [Nonempty ι] (hw1 : ‖w�
     simpa [hw1, hx1 t ht] using real_inner_le_norm w (x t i)
   have hy := fun t (ht : t ∈ Ici s) => hasDerivWithinAt_gnomonic hx hx1 ha hc hw ht
   have hnorm (i : ι) : ‖(⟪w, x s i⟫)⁻¹ • x s i‖ ≤ c⁻¹ := by
-    rw [norm_smul, hx1 s self_mem_Ici, mul_one, norm_inv, Real.norm_of_nonneg
-      (hm0 s self_mem_Ici i).le]
+    rw [norm_smul_of_nonneg (inv_pos.2 (hm0 s self_mem_Ici i)).le, hx1 s self_mem_Ici, mul_one]
     exact inv_anti₀ hc (hw i)
   have hover (t : ℝ) (ht : t ∈ Ici s) (i k : ι) (hik : i ≠ k) : c * ρ ≤
       ∑ j, min (a t i j * (⟪w, x t j⟫ / ⟪w, x t i⟫)) (a t k j * (⟪w, x t j⟫ / ⟪w, x t k⟫)) := by

@@ -102,8 +102,8 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
                 (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ j) k₂))))
     (Φ := fun p σ => F fun r => (σ r).1.1)
     hΦ (C := C) (fun _ _ => hC _) (B := D ^ 2) (sq_nonneg D) fun p σ => ?_
-  rw [abs_mul, mul_comm, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
-    abs_unit_intCast, one_mul, one_mul, sq]
+  rw [mul_comm]
+  simp only [abs_mul, abs_unit_intCast, one_mul, sq]
   exact mul_le_mul_of_nonneg_right (mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _)
     (abs_nonneg _) hD) (abs_nonneg _)
 
@@ -236,7 +236,7 @@ theorem exists_abs_interpPairTerm_le :
       rw [hK, hJ, ← h3]
       exact (Finset.card_compl_add_card _).trans (Fintype.card_fin M)
     exact_mod_cast h4.symm
-  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
+  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_
     (Real.sqrt_pos.2 hm0) (Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg)))
     haD hr hρ' (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (le_max_left _ _) (le_max_right _ _) ?_
     (by rw [hT₁ i j]; exact hCb) (by rw [hT₂ i j]; exact hEb)

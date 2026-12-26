@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzTranslate
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Convex.Deriv
@@ -75,8 +76,8 @@ theorem integral_sign_add_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] {m : �
     · simp [show 0 < h + m by linarith, h2]
   have hi : Integrable ((Iic (-m)).indicator (1 : ℝ → ℝ)) μ :=
     (integrable_const (1 : ℝ)).indicator measurableSet_Iic
-  rw [integral_congr_ae h1, integral_sub (integrable_const _) (hi.const_mul 2), integral_const_mul,
-    integral_indicator_one measurableSet_Iic, cdf_eq_real]
-  simp
+  rw [integral_congr_ae h1, integral_const_sub_of_isProbabilityMeasure μ 1
+      (fun h => 2 * (Iic (-m)).indicator (1 : ℝ → ℝ) h) (hi.const_mul 2),
+    integral_const_mul, integral_indicator_one measurableSet_Iic, cdf_eq_real]
 
 end ProbabilityTheory

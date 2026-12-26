@@ -151,10 +151,10 @@ theorem integral_replicaPairAverage_cavityBg_tripleKernel_perm {R : Type*} [Fint
   · exact ((MeasurePreserving.id ρ).prod
       (measurePreserving_pi_comp_injective (gaussianReal 0 1) π.injective)).prod hczm
   · intro p a
-    change cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ
-      (smartPathDisorderPerm π p.1) (cz p.2) (smartPathStatePerm π a.1, cz a.2) = _
-    rw [hczf, hczf]
-    exact cavityFieldEnergyBg_perm π (pairFieldEnergy_comp_perm _ u π) t q φ p.1 p.2 a.1 a.2
+    refine Eq.trans ?_
+      (cavityFieldEnergyBg_perm π (pairFieldEnergy_comp_perm _ u π) t q φ p.1 p.2 a.1 a.2)
+    rw [← hczf, ← hczf]
+    rfl
   · intro σ
     rfl
   · intro p a b

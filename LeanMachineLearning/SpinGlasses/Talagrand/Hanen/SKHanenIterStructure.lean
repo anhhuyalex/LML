@@ -57,14 +57,11 @@ theorem sum_abs_skCavityChoiceWeight (m n : ℕ) :
       skCavityIterWeightBound m n := by
   induction m generalizing n with
   | zero =>
-    change (∑ _ : Unit, |(1 : ℝ)|) = 1
-    simp
+    rw [sum_skCavityDerivativeChoices_zero]
+    simp only [skCavityChoiceWeight, skCavityIterWeightBound, abs_one]
   | succ m ih =>
-    change (∑ c : SKCavityReplicaPair n × SKCavityDerivativeChoices m (n + 2),
-      |skCavityReplicaPairWeight n c.1 * skCavityChoiceWeight m (n + 2) c.2|) = _
-    simp only [abs_mul, Fintype.sum_prod_type]
-    rw [← sum_mul_sum, sum_abs_skCavityReplicaPairWeight, ih]
-    rfl
+    simp only [sum_skCavityDerivativeChoices_succ, skCavityChoiceWeight, abs_mul]
+    rw [← sum_mul_sum, sum_abs_skCavityReplicaPairWeight, ih, skCavityIterWeightBound]
 
 /-- **Pointwise structure of the iterated cavity kernel.**  There are a finite index type `T`
 (of `m`-tuples of replica pairs), weights `w`, a position map `ι` of the `n` old replicas and

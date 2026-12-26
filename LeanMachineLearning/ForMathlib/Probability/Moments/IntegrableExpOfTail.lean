@@ -53,7 +53,8 @@ theorem integrable_exp_mul_of_eventually_measureReal_le (hY : AEMeasurable Y μ)
       (measureReal_mono (show {ω | ⌊Y ω⌋₊ = k} ⊆ {ω | (k : ℝ) ≤ Y ω} from fun ω hω =>
         (Nat.le_floor_iff' hk0.ne').1 (Eq.ge hω))).trans hk
     refine (mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le).trans_eq ?_
-    rw [← Real.exp_natCast_mul, mul_left_comm, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, mul_left_comm, mul_assoc]
+    rw [← Real.exp_add, ← Real.exp_add]
     ring_nf
   refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ => (Real.exp_pos _).le)).2
     ?_⟩

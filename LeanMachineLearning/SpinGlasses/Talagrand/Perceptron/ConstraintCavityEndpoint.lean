@@ -140,7 +140,8 @@ theorem integral_pi_tilted_cavityPath_pi_div_two_deriv_mul {R : Type*} [Fintype 
     (fun a => f (fun r => ((a r).1, Fin.init (a r).2)))
     (fun τ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * τ i) *
       deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * τ j))
-  rw [h, integral_pi_mul_of_ne _ hij hθ hθ, integral_tilted_eq_div, sq]
+  rw [h, integral_pi_mul_of_ne _ hij hθ.aestronglyMeasurable hθ.aestronglyMeasurable,
+    integral_tilted_eq_div, sq]
 
 include hu hD in
 /-- **Lemma 2.3.1 (2.38), averaged over the disorder and `z`.** For the product law `P ⊗ 𝒩(0,1)` of

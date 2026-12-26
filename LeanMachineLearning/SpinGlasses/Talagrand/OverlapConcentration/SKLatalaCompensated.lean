@@ -136,7 +136,8 @@ theorem exists_abs_exp_sub_mul_cos_sq_mul_le {ι : Type*} [Finite ι] (u κ : �
     exact mul_le_mul_of_nonneg_right hu (abs_nonneg _)
   have hsc : |Real.sin s * Real.cos s| ≤ 1 := by
     rw [abs_mul]
-    exact mul_le_one₀ (Real.abs_sin_le_one s) (abs_nonneg _) (Real.abs_cos_le_one s)
+    exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one s)).trans
+      (Real.abs_cos_le_one s)
   have h8 : 0 ≤ 8 * |κ| * |a i| := by positivity
   have hMi := hM ⟨i, rfl⟩
   dsimp only at hMi
@@ -190,8 +191,7 @@ theorem monotoneOn_compensated_functional
     ⟨by linarith [ht.1, Real.pi_pos], ht.2.le⟩
   have hu0 : 0 ≤ u₀ - 4 * κ * Real.cos t ^ 2 := by nlinarith [Real.cos_sq_le_one t]
   rw [← integral_const_mul, ← integral_add]
-  · refine integral_nonneg fun ω => ?_
-    change (0 : ℝ) ≤ _
+  · refine integral_nonneg fun ω => (?_ : (0 : ℝ) ≤ _)
     have hcomb := replica_decoupling_comb_nonneg
       (fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) A
       (fun a b => ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) κ c a₀

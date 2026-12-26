@@ -115,7 +115,6 @@ theorem ProductAssumptions.of_averages (Qb : Measure ℝ) (Q : Measure W) (f : W
       (fun z : ℝ × (Fin p → W) => log (1 + z.1 * ∏ j, f (z.2 j) (s j)))
       (Qb.prod (Measure.pi fun _ : Fin p => Q))) :
     ProductAssumptions Qb Q f (fun w => ∑ s, ν w s * f w s) j₀ F := by
-  classical
   set Pz := Qb.prod (Measure.pi fun _ : Fin p => Q) with hPz
   have hmm : Measurable fun w => ∑ s, ν w s * f w s :=
     Finset.measurable_sum _ fun s _ => (hνm s).mul (hfm s)
@@ -440,15 +439,15 @@ theorem exists_hasDerivAt_dilutedCloud_product_le (hp : 0 < p) (Qab : Measure (�
             ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) /
             Fintype.card ι := by
   set ν := Qab.prod (Measure.pi fun _ : Fin p => Q) with hν
-  have hθm : ∀ s, Measurable fun x => productTheta f x s := fun s =>
-    measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f) s
+  have hθm := measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f)
   have hum := measurable_productSite f m j₀ hA.measurable_f hA.measurable_m
   have hBi := integrable_productBound Qab Q f m j₀ F hA ha hla
   have hθB := abs_productTheta_le_productBound (p := p) f m j₀
   have huB := abs_productSite_le_productBound (p := p) f m j₀
-  obtain ⟨d, hd, hbound⟩ := hasDerivAt_dilutedCloud_abs_sub_le hp (productTheta f)
+  obtain ⟨d, J, hJ, hd, hbound⟩ := hasDerivAt_dilutedCloud_abs_sub_le hp (productTheta f)
     (productSite f m j₀) ν (productBound f m j₀) hBi hθB huB hθm hum
     (productTheta_exchangeable Qab Q f hA.measurable_f) hγ hl ht0 ht1
+  simp only [hJ] at hbound
   refine ⟨d, hd, ?_⟩
   set ε : {I : Finset ι // I.card = p} ⊕ ι → ℕ →
       (({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) → (ι → S) → ℝ :=

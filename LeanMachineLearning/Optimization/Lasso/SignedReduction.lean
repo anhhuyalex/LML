@@ -201,10 +201,10 @@ lemma lasso_split_objective_le
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (y : EuclideanSpace ℝ (ι ⊕ ι)) (hpenalty : 0 ≤ lambda + 1 / μ) :
     lassoObjective M r lambda μ (splitDifference y) ≤
-      positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y := by
+      lassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y := by
   -- Proof sketch (Section 5.1.1, Lemma 5.1(1)): the quadratic parts agree, and the penalties are
   -- compared by the triangle inequality |y_pos - y_neg| <= |y_pos| + |y_neg| in each coordinate.
-  rw [positiveLassoObjective, lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
+  rw [lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
   gcongr
   rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun i _ => norm_sub_le (y (Sum.inl i)) (y (Sum.inr i))
@@ -220,13 +220,13 @@ lemma lasso_split_objective_eq_iff_complementary
     (y : EuclideanSpace ℝ (ι ⊕ ι)) (hy : Nonnegative y)
     (hpenalty : 0 < lambda + 1 / μ) :
     lassoObjective M r lambda μ (splitDifference y) =
-        positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y ↔
+        lassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y ↔
       SplitComplementary y := by
   -- Proof sketch (Section 5.1.1, Lemma 5.1(1)):
   -- Equality in the triangle inequality |y_pos - y_neg| <= y_pos + y_neg holds if and only if
   -- y_pos and y_neg have disjoint support. Since they are nonnegative, this is equivalent
   -- to the complementarity condition y_pos * y_neg = 0 for all coordinates.
-  rw [positiveLassoObjective, lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
+  rw [lassoObjective, lassoObjective, quadraticLoss_splitDifference_eq]
   rw [add_right_inj, mul_right_inj' hpenalty.ne']
   rw [PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   refine (Finset.sum_eq_sum_iff_of_le fun i _ =>
@@ -245,7 +245,7 @@ lemma lasso_objective_reduction
     (x : EuclideanSpace ℝ ι) :
     Nonnegative (signedCanonicalSplit x) ∧
       lassoObjective M r lambda μ x =
-        positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ
+        lassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ
           (signedCanonicalSplit x) := by
   constructor
   · -- Nonnegative (signedCanonicalSplit x)
@@ -272,7 +272,7 @@ lemma lasso_objective_reduction
       -/
       have h := quadraticLoss_splitDifference_eq M r (signedCanonicalSplit x)
       rwa [h_split] at h
-    rw [positiveLassoObjective, lassoObjective, lassoObjective]
+    rw [lassoObjective, lassoObjective]
     rw [h_norm, h_quad]
 
 /--
@@ -299,7 +299,7 @@ lemma lasso_minimizer_to_augmented_positive_minimizer
   calc lassoObjective M r lambda μ x
       ≤ lassoObjective M r lambda μ (splitDifference y) :=
         isMinOn_iff.mp hx (splitDifference y) (Set.mem_univ _)
-    _ ≤ positiveLassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y :=
+    _ ≤ lassoObjective (augmentedMatrix M) (augmentedVector r) lambda μ y :=
         lasso_split_objective_le M r lambda μ y hpenalty
 
 omit [Fintype ι] in
@@ -378,7 +378,7 @@ Informal proof reference: `docs/Lasso.md`, Section 5.1.1, Lemma 5.1(3).
 Informal proof: given a selected minimizer `x` of the signed lasso at `μ`,
 `lassoMin = lassoObjective x` (`lassoMin_eq_of_isLassoMinimizer`). By Lemma 5.1(2)
 (`lasso_minimizer_to_augmented_positive_minimizer`), `signedCanonicalSplit x` minimizes the
-augmented positive lasso, so `posLassoMin_aug = positiveLassoObjective_aug (signedCanonicalSplit
+augmented positive lasso, so `posLassoMin_aug = lassoObjective_aug (signedCanonicalSplit
 x)` (`posLassoMin_eq_of_isPositiveLassoMinimizer`), which equals `lassoObjective x` by Lemma
 5.1's objective identity (`lasso_objective_reduction`).
 -/

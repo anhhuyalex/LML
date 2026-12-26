@@ -86,7 +86,7 @@ theorem replicaSymmetric_functional_stationary_iff (lam : ℝ) {q qh : ℝ} (hqh
   have : q ^ 2 + lam * q + 1 = q * (q⁻¹ + lam - -q) := by
     field_simp
     ring
-  rw [this, mul_eq_zero, or_iff_right hq, sub_eq_zero, eq_comm]
+  rw [this, mul_eq_zero_iff_left hq, sub_eq_zero, eq_comm]
 
 end Stationarity
 
@@ -96,19 +96,18 @@ section Envelope
 equation, for `λ` outside `[-2, 2]`: the root is differentiable and the extremal value has
 derivative `-q(λ)`.  The notes select the root by positivity of the density; to the left of the
 spectrum it is the one with `σ = -1`. -/
-theorem hasDerivAt_extremum_stieltjes_root {lam σ : ℝ} (hlam : 4 < lam ^ 2) (hσ : σ ^ 2 = 1) :
-    let q : ℝ → ℝ := fun l => (-l + σ * √(l ^ 2 - 4)) / 2
+theorem hasDerivAt_extremum_stieltjes_root {lam σ : ℝ} (hlam : 4 < lam ^ 2) (hσ : σ ^ 2 = 1)
+    {q : ℝ → ℝ} (hq : ∀ l, q l = (-l + σ * √(l ^ 2 - 4)) / 2) :
     HasDerivAt (fun l => log (q l)⁻¹ - q l * (q l)⁻¹ - l * q l - q l ^ 2 / 2) (-q lam) lam := by
-  intro q
   have hD : 0 < lam ^ 2 - 4 := by linarith
   have hroot : q lam ^ 2 + lam * q lam + 1 = 0 := by
-    simp only [q]
+    simp only [hq]
     linear_combination (σ ^ 2 / 4) * Real.sq_sqrt hD.le + ((lam ^ 2 - 4) / 4) * hσ
   have hq0 : q lam ≠ 0 := fun h => by simp [h] at hroot
   have hs : DifferentiableAt ℝ (fun l : ℝ => √(l ^ 2 - 4)) lam :=
     DifferentiableAt.sqrt (by fun_prop) hD.ne'
   have hdiff : DifferentiableAt ℝ q lam := by
-    simp only [q]
+    rw [funext hq]
     fun_prop
   have hV : HasDerivAt (fun x : ℝ => -(x ^ 2 / 2)) ((q lam)⁻¹ + lam) (q lam) := by
     have h := ((hasDerivAt_pow 2 (q lam)).div_const 2).neg

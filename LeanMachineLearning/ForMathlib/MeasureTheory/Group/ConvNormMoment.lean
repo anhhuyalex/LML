@@ -93,9 +93,8 @@ theorem integral_norm_pow_prod_le {α β : Type*} [NormedAddCommGroup α] [Norme
     · rw [Real.norm_of_nonneg (by positivity)]
       exact hle p
   refine ⟨hI, (integral_mono hI (h1.add h2) hle).trans_eq ?_⟩
-  change ∫ p : α × β, ‖p.1‖ ^ n + ‖p.2‖ ^ n ∂μ.prod ν = _
-  rw [integral_add h1 h2, integral_fun_fst (fun x : α => ‖x‖ ^ n),
-    integral_fun_snd (fun y : β => ‖y‖ ^ n)]
+  refine (integral_add h1 h2).trans ?_
+  rw [integral_fun_fst (fun x : α => ‖x‖ ^ n), integral_fun_snd (fun y : β => ‖y‖ ^ n)]
   simp
 
 end MeasureTheory

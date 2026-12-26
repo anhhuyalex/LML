@@ -67,7 +67,8 @@ theorem two_mul_rhs_sub_one (β m : ℝ) (hm : |m| ≤ 1) (n : ℕ) :
     Real.cosh_add_mul_sinh_pos hm (β / 2)
   have hQ : 0 < Real.cosh (β / 2) - m * Real.sinh (β / 2) := by
     simpa [neg_mul] using Real.cosh_add_mul_sinh_pos (p := -m) (by rwa [abs_neg]) (β / 2)
-  rw [hA, hB, show ((2 : ℝ) - 1) = 1 by norm_num, one_mul, mul_pow, mul_pow]
+  rw [hA, hB, show ((2 : ℝ) - 1) = 1 by norm_num, one_mul]
+  simp only [mul_pow]
   have hE : 0 < Real.exp (-(β / 2)) ^ n := pow_pos (Real.exp_pos _) n
   have hPn := pow_pos hP n
   have hQn := pow_pos hQ n
@@ -157,6 +158,6 @@ incoming messages `m` is `tanh (n artanh (m tanh J))`
 theorem neg_tanh_nat_mul_artanh_eq_ising (β m : ℝ) (n : ℕ) :
     -Real.tanh (n * Real.artanh (m * Real.tanh (β / 2))) =
       Real.tanh (n * Real.artanh (m * Real.tanh (-(β / 2)))) := by
-  rw [Real.tanh_neg, mul_neg, Real.artanh_neg_eq_neg_artanh, mul_neg, Real.tanh_neg]
+  simp only [Real.tanh_neg, mul_neg, Real.artanh_neg_eq_neg_artanh]
 
 end Potts

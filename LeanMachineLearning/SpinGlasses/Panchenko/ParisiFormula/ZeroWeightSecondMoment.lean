@@ -61,19 +61,16 @@ private theorem parisiDerivSecondMoment_add_two_of_eq_zero (hf : Differentiable 
   have e1 (u : ℝ) : deriv (parisiRecursion f (r + 1) (fun p => ζ (p + 1)) fun p => δ (p + 1)) u =
       ∫ y', deriv (parisiRecursion f r (fun p => ζ (p + 2)) fun p => δ (p + 2)) (u + d * y')
         ∂gaussianReal 0 1 := by
-    change deriv (parisiRecursion (parisiRecursion f r (fun p => ζ (p + 2)) fun p => δ (p + 2)) 1
-      (fun p => ζ (p + 1)) fun p => δ (p + 1)) u = _
-    have h := congrFun (deriv_parisiRecursion hV hVD 1 (fun p => ζ (p + 1))
-      fun p => δ (p + 1)).2.2 u
+    have h : deriv (parisiRecursion f (r + 1) (fun p => ζ (p + 1)) fun p => δ (p + 1)) u = _ :=
+      congrFun (deriv_parisiRecursion hV hVD 1 (fun p => ζ (p + 1)) fun p => δ (p + 1)).2.2 u
     rw [parisiRecursionMean_succ] at h
     simpa [h1, hd1, parisiRecursionMean_zero] using h
   have e0 : deriv (parisiRecursion f (r + 2) ζ δ) x = ∫ y, deriv (parisiRecursion f (r + 1)
       (fun p => ζ (p + 1)) fun p => δ (p + 1)) (x + d * y) ∂gaussianReal 0 1 := by
     obtain ⟨hU, hUD, -⟩ := deriv_parisiRecursion hf hD (r + 1) (fun p => ζ (p + 1))
       fun p => δ (p + 1)
-    change deriv (parisiRecursion (parisiRecursion f (r + 1) (fun p => ζ (p + 1))
-      fun p => δ (p + 1)) 1 ζ δ) x = _
-    have h := congrFun (deriv_parisiRecursion hU hUD 1 ζ δ).2.2 x
+    have h : deriv (parisiRecursion f (r + 2) ζ δ) x = _ :=
+      congrFun (deriv_parisiRecursion hU hUD 1 ζ δ).2.2 x
     rw [parisiRecursionMean_succ] at h
     simpa [h0, hd0, parisiRecursionMean_zero] using h
   have hi {φ : ℝ → ℝ} (hφ : Measurable φ) {C : ℝ} (hC : ∀ y, |φ y| ≤ C) :
@@ -108,7 +105,8 @@ theorem two_mul_parisiDerivSecondMoment_succ_le (hf : Differentiable ℝ f)
     obtain ⟨h2, h1, h0⟩ := parisiDerivSecondMoment_add_two_of_eq_zero hf hD r (hζ 0 (by omega))
       (hζ 1 (by omega)) (hδ 0 (by omega)) (hδ 1 (by omega)) x fun _ => rfl
     obtain ⟨-, hVD, -⟩ := deriv_parisiRecursion hf hD r (fun p => ζ (p + 2)) fun p => δ (p + 2)
-    rw [zero_add, zero_add, h2, h1, h0, integral_sq_add_sq_integral_eq (gaussianReal 0 1)
+    simp only [zero_add]
+    rw [h2, h1, h0, integral_sq_add_sq_integral_eq (gaussianReal 0 1)
       (h := fun z : ℝ × ℝ => deriv (parisiRecursion f r (fun p => ζ (p + 2)) fun p => δ (p + 2))
         (x + d * (z.1 + z.2))) ((measurable_deriv _).comp (by fun_prop)) (fun z => hVD _)
       fun y y' => by rw [add_comm y]]
@@ -204,11 +202,11 @@ private theorem exists_parisiDerivSecondMoment_eq_two_levels (hf : Differentiabl
       omega
   · simp only [hb, hδ']
     split_ifs with h1 h2 h2
-    · rw [Finset.sum_const, Nat.card_Ico, ← Nat.sub_mul, Nat.add_sub_cancel_left, one_mul,
-        Real.sq_sqrt he, Real.sq_sqrt (by positivity), nsmul_eq_mul]
+    · simp only [Finset.sum_const, Nat.card_Ico, ← Nat.sub_mul, Nat.add_sub_cancel_left, one_mul,
+        Real.sq_sqrt he, Real.sq_sqrt (show 0 ≤ m * e by positivity), nsmul_eq_mul]
     · obtain rfl : k = 1 := by omega
-      rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he, Real.sq_sqrt (by positivity),
-        nsmul_eq_mul]
+      simp only [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he,
+        Real.sq_sqrt (show 0 ≤ m * e by positivity), nsmul_eq_mul]
       congr 2
       omega
     · omega
@@ -250,8 +248,8 @@ private theorem exists_odd_parisiDerivSecondMoment_eq (hf : Differentiable ℝ f
     have h5 := (h3.lipschitzWith_of_abs_deriv_le h4).comp
       (LipschitzWith.of_dist_le_mul (K := (√T).toNNReal) (f := fun y => 0 + √(m * e) * y)
         fun y z => by
-          rw [zero_add, zero_add, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg (by positivity),
-            Real.coe_toNNReal _ (by positivity), Real.dist_eq]
+          simp only [zero_add, Real.dist_eq, ← mul_sub, abs_mul,
+            abs_of_nonneg (Real.sqrt_nonneg _), Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
           gcongr)
     rwa [← Real.toNNReal_mul hL] at h5
 

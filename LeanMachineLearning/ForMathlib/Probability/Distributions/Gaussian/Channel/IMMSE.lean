@@ -353,7 +353,7 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le (hlam : 
 /-- **Nishimori identity, MMSE form:** `MMSE(lam) = 𝔼[X²] - q(lam)`. -/
 theorem scalarChannelMMSE_eq_of_ae_abs_le (hlam : 0 ≤ lam) :
     scalarChannelMMSE μ lam = (∫ x, x ^ 2 ∂μ) - scalarChannelOverlap μ lam := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   have hm := abs_scalarChannelPosteriorMean_le hμ hlam
   have hmc : Continuous fun p : ℝ × ℝ =>
       postMean[μ, lam, (√lam * p.1 + p.2)] :=

@@ -68,10 +68,12 @@ theorem integral_sum_rule_eq {G : Ω → Measure X}
     have i2 : Integrable (fun z => S₁₂ ω z * R₁₂ ω z - q * S₁₂ ω z) (G₂ ω) := (hSR.1 ω).sub i1
     have i3 : Integrable (fun z => S₁₂ ω z * R₁₂ ω z - q * S₁₂ ω z - r * R₁₂ ω z) (G₂ ω) :=
       i2.sub ((hR.1 ω).const_mul r)
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub (hSR.1 ω) i1,
-      ← integral_sub i2 ((hR.1 ω).const_mul r),
-      ← integral_add_const_of_isProbabilityMeasure _ _ _ i3]
-    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+    have e (z) : (S₁₂ ω z - r) * (R₁₂ ω z - q) =
+        S₁₂ ω z * R₁₂ ω z - q * S₁₂ ω z - r * R₁₂ ω z + r * q := by ring
+    simp only [e]
+    rw [integral_add_const_of_isProbabilityMeasure _ _ _ i3,
+      integral_sub i2 ((hR.1 ω).const_mul r), integral_sub (hSR.1 ω) i1]
+    simp only [integral_const_mul]
   have e2 (ω) : ∫ x, S₁₁ ω x * (R₁₁ ω x - ρ) ∂G ω = (∫ x, S₁₁ ω x * R₁₁ ω x ∂G ω) -
       ρ * ∫ x, S₁₁ ω x ∂G ω := by
     rw [integral_congr_ae (g := fun x => S₁₁ ω x * R₁₁ ω x - ρ * S₁₁ ω x)

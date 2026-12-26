@@ -213,10 +213,8 @@ theorem abs_interpFieldSlope_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1)
   have h2 : 0 ≤ √(1 - s) * √q := by positivity
   have h1 : 0 ≤ √s * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
-  · simp only [interpFieldSlope, Sum.elim_inl]
-    rw [abs_mul, abs_mul, abs_unit_intCast, mul_one,
-      abs_of_nonneg (by positivity : 0 ≤ √s),
-      abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
+  · simp only [interpFieldSlope, Sum.elim_inl, ← mul_assoc]
+    rw [abs_mul, abs_unit_intCast, mul_one, abs_of_nonneg h1]
     linarith
   · simp only [interpFieldSlope, Sum.elim_inr]
     rw [abs_of_nonneg h2]
@@ -230,10 +228,8 @@ theorem abs_interpSpeedCoef_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1) 
   have h2 : 0 ≤ (2 * √(1 - s))⁻¹ * √q := by positivity
   have h1 : 0 ≤ (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
-  · simp only [interpSpeedCoef, Sum.elim_inl]
-    rw [abs_mul, abs_mul, abs_unit_intCast, mul_one,
-      abs_of_nonneg (by positivity : 0 ≤ (2 * √s)⁻¹),
-      abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
+  · simp only [interpSpeedCoef, Sum.elim_inl, ← mul_assoc]
+    rw [abs_mul, abs_unit_intCast, mul_one, abs_of_nonneg h1]
     linarith
   · simp only [interpSpeedCoef, Sum.elim_inr]
     rw [abs_neg, abs_of_nonneg h2]

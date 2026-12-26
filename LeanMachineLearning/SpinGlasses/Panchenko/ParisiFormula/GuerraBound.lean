@@ -93,15 +93,15 @@ theorem integral_siteField_mul {ι : Type*} [Fintype ι] {ψ : ℝ → ℝ} (h0 
     (hB.hasGaussianLaw_eval (s', β)).memLp_two (integral_sum_dotProduct_leafLabel _ _)
     (integral_sum_dotProduct_leafLabel _ _), integral_dotProduct_mul_dotProduct_pi_gaussianReal,
     integral_sum_dotProduct_leafLabel_mul]
+  have hs {a : ℝ} (ha : 0 ≤ a) : (√a • s) ⬝ᵥ (√a • s') = a * s ⬝ᵥ s' := by
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, ← mul_assoc, Real.mul_self_sqrt ha]
   have e : ∀ i : Fin r, (if i.val < (Fin.prefixOverlap α β).val then
       (√(ψ (q (i + 1)) - ψ (q i)) • s) ⬝ᵥ (√(ψ (q (i + 1)) - ψ (q i)) • s') else 0) =
         s ⬝ᵥ s' * if i.val < (Fin.prefixOverlap α β).val then ψ (q (i + 1)) - ψ (q i) else 0 :=
     fun i => by
-      rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-        Real.mul_self_sqrt (sub_nonneg.2 (hψ i i.isLt)), mul_comm, mul_ite, mul_zero]
+      rw [hs (sub_nonneg.2 (hψ i i.isLt)), mul_comm, mul_ite, mul_zero]
   simp only [e, ← Finset.mul_sum, sum_ite_lt_prefixOverlap_sub ψ]
-  rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-    Real.mul_self_sqrt h0]
+  rw [hs h0]
   ring
 
 /-- The linear forms in `integral_siteField_mul` are a Gaussian process. -/
@@ -334,8 +334,9 @@ theorem exists_forall_integral_log_sum_exp_le_parisiFunctional {δ : ℝ} (hδ :
     ((h3.1.add (integrable_const _)).add (integrable_const _)) hA
   rw [integral_add' (integrable_const _) h2.1.integral_prod_left,
     integral_add' (h3.1.add (integrable_const _)) (integrable_const _),
-    integral_add' h3.1 (integrable_const _), ← integral_prod _ h2.1, h2.2, h3.2] at h
-  simp only [integral_const, probReal_univ, one_smul] at h
+    integral_add' h3.1 (integrable_const _)] at h
+  simp only [(integral_prod _ h2.1).symm.trans h2.2, h3.2, integral_const, probReal_univ,
+    one_smul] at h
   rw [parisiFunctional]
   linarith
 

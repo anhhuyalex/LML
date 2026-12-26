@@ -46,8 +46,7 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
         (abs_inv_mul_units_dotProduct_le_one (by simp) (fun i : Fin N => a i.castSucc)
           (fun i : Fin N => b i.castSucc))
       _ = 2 := by ring
-  rw [abs_mul, abs_mul, abs_mul, abs_pow, ha, hb, mul_one, mul_one]
-  simpa only [abs_abs, sq_abs] using
+  simpa only [abs_mul, abs_pow, sq_abs, ha, hb, mul_one] using
     (mul_le_mul_of_nonneg_left hdiff (sq_nonneg β)).trans_eq (mul_comm _ _)
 
 /-- The number of strictly ordered pairs of replicas is `n.choose 2`. -/
@@ -116,7 +115,8 @@ theorem abs_two_sum_lt_combination_le {α : Type*} (n : ℕ) (U Kf : α → α �
     _ ≤ _ := by
         have hc : |(n : ℝ) * ((n : ℝ) + 1) / 2| = (n : ℝ) * ((n : ℝ) + 1) / 2 :=
           abs_of_nonneg (by positivity)
-        rw [abs_neg, abs_mul, abs_of_nonneg hn, abs_mul, hc]
+        rw [abs_neg, abs_mul, abs_of_nonneg hn]
+        rw [abs_mul, hc]
         exact add_le_add (add_le_add (Finset.abs_sum_le_sum_abs _ _)
           (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) hn)) le_rfl
 
@@ -200,8 +200,6 @@ theorem abs_sk_cavity_kernel_full (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → 
         fun i : Fin (N + 1) => (b i : ℝ)) - q)| =
     β ^ 2 * |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (b i : ℝ)) - q| := by
-  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_unit_intCast,
-    abs_unit_intCast]
-  ring
+  simp only [abs_mul, abs_unit_intCast, abs_pow, sq_abs, mul_one]
 
 end SpinGlasses

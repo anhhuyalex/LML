@@ -99,6 +99,23 @@ theorem laplace_pointwise_bound (A : (ι → ℝ) → ℝ) (K : ℝ)
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   exact h4
 
+/-- The bound of the Laplace integrand by a product, which is integrated coordinate by
+coordinate. -/
+private theorem exp_laplace_le (A : (ι → ℝ) → ℝ) (K : ℝ)
+    (hA : ∀ g, |A g| ≤ K * (1 + ∑ i, |g i|)) (B : ℝ)
+    (hB : ∀ g, A g - (∑ i, g i ^ 2) / 2 ≤ B) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
+    {N : ℕ} (hN : 0 < N) (x : ι → ℝ) :
+    Real.exp (N * A (fun i => x i / Real.sqrt N)) ≤ Real.exp (N * (t * B + (1 - t) * K)) *
+      ∏ i, Real.exp (t / 2 * x i ^ 2 + Real.sqrt N * ((1 - t) * K) * |x i|) := by
+  rw [← Real.exp_sum, ← Real.exp_add]
+  exact Real.exp_le_exp.2 (laplace_pointwise_bound A K hA B hB ht0 ht1 hN x)
+
+private theorem integrable_prod_exp_mul_sq_add_mul_abs {t : ℝ} (ht1 : t < 1) (c : ℝ) :
+    Integrable (fun x : ι → ℝ => ∏ i, Real.exp (t / 2 * x i ^ 2 + c * |x i|))
+      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+  Integrable.fintype_prod (f := fun _ => fun y : ℝ => Real.exp (t / 2 * y ^ 2 + c * |y|))
+    fun _ => integrable_exp_mul_sq_add_mul_abs ht1 c
+
 /-- **Upper bound for the Laplace integral.** If `A g - ‖g‖²/2 ≤ B` for all `g` and `A` has linear
 growth, then for every `t ∈ (0, 1)` the Laplace integral is at most
 `exp (N (t B + (1 - t) K)) (2 (1 - t)^{-1/2} exp (N (1 - t) K² / 2))^{card ι}`. -/
@@ -113,7 +130,6 @@ theorem integral_exp_laplace_le (A : (ι → ℝ) → ℝ) (K : ℝ)
   have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
   have hsq : Real.sqrt N ^ 2 = N := Real.sq_sqrt hNpos.le
   set c : ℝ := Real.sqrt N * ((1 - t) * K) with hc
-  have hJint := integrable_exp_mul_sq_add_mul_abs ht1 c
   have hone : ∫ y : ℝ, Real.exp (t / 2 * y ^ 2 + c * |y|) ∂(gaussianReal 0 1) ≤
       2 * (Real.sqrt (1 - t))⁻¹ * Real.exp (N * (1 - t) * K ^ 2 / 2) := by
     refine (integral_exp_mul_sq_add_mul_abs_le ht1 c).trans (le_of_eq ?_)
@@ -122,20 +138,14 @@ theorem integral_exp_laplace_le (A : (ι → ℝ) → ℝ) (K : ℝ)
       have : (1 - t) ≠ 0 := by linarith
       field_simp
     rw [this]
-  have hprodint : Integrable (fun x : ι → ℝ =>
-      ∏ i, Real.exp (t / 2 * x i ^ 2 + c * |x i|)) (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    Integrable.fintype_prod (f := fun _ => fun y : ℝ => Real.exp (t / 2 * y ^ 2 + c * |y|))
-      fun _ => hJint
   calc ∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
         ∂(Measure.pi fun _ : ι => gaussianReal 0 1)
       ≤ ∫ x : ι → ℝ, Real.exp (N * (t * B + (1 - t) * K)) *
           ∏ i, Real.exp (t / 2 * x i ^ 2 + c * |x i|)
-          ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun x => (Real.exp_pos _).le)
-          (hprodint.const_mul _) (ae_of_all _ fun x => ?_)
-        beta_reduce
-        rw [← Real.exp_sum, ← Real.exp_add]
-        exact Real.exp_le_exp.2 (laplace_pointwise_bound A K hA B hB ht0 ht1 hN x)
+          ∂(Measure.pi fun _ : ι => gaussianReal 0 1) :=
+        integral_mono_of_nonneg (ae_of_all _ fun x => (Real.exp_pos _).le)
+          ((integrable_prod_exp_mul_sq_add_mul_abs ht1 c).const_mul _)
+          (ae_of_all _ (exp_laplace_le A K hA B hB ht0 ht1 hN))
     _ = Real.exp (N * (t * B + (1 - t) * K)) *
           (∫ y : ℝ, Real.exp (t / 2 * y ^ 2 + c * |y|) ∂(gaussianReal 0 1)) ^ Fintype.card ι := by
         rw [integral_const_mul]
@@ -153,21 +163,14 @@ theorem integrable_exp_laplace (A : (ι → ℝ) → ℝ) (hAm : Measurable A) (
     (hB : ∀ g, A g - (∑ i, g i ^ 2) / 2 ≤ B) {N : ℕ} (hN : 0 < N) :
     Integrable (fun x : ι → ℝ => Real.exp (N * A (fun i => x i / Real.sqrt N)))
       (Measure.pi fun _ : ι => gaussianReal 0 1) := by
-  have ht0 : (0 : ℝ) < 1 / 2 := by norm_num
-  have ht1 : (1 / 2 : ℝ) < 1 := by norm_num
-  have hJint := integrable_exp_mul_sq_add_mul_abs ht1 (Real.sqrt N * ((1 - 1 / 2) * K))
-  have hprodint : Integrable (fun x : ι → ℝ =>
-      ∏ i, Real.exp (1 / 2 / 2 * x i ^ 2 + Real.sqrt N * ((1 - 1 / 2) * K) * |x i|))
-      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    Integrable.fintype_prod (f := fun _ => fun y : ℝ =>
-      Real.exp (1 / 2 / 2 * y ^ 2 + Real.sqrt N * ((1 - 1 / 2) * K) * |y|)) fun _ => hJint
   have hm : Measurable (fun x : ι → ℝ => Real.exp (N * A (fun i => x i / Real.sqrt N))) := by
     have : Measurable fun x : ι → ℝ => (fun i => x i / Real.sqrt N) := by fun_prop
     exact (measurable_const.mul (hAm.comp this)).exp
-  refine Integrable.mono' (hprodint.const_mul (Real.exp (N * (1 / 2 * B + (1 - 1 / 2) * K))))
+  refine Integrable.mono' ((integrable_prod_exp_mul_sq_add_mul_abs (ι := ι) one_half_lt_one
+    (Real.sqrt N * ((1 - 1 / 2) * K))).const_mul (Real.exp (N * (1 / 2 * B + (1 - 1 / 2) * K))))
     hm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_sum, ← Real.exp_add]
-  exact Real.exp_le_exp.2 (laplace_pointwise_bound A K hA B hB ht0 ht1 hN x)
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact exp_laplace_le A K hA B hB one_half_pos one_half_lt_one hN x
 
 /-- A standard Gaussian charges the interval `(a - r, a + r)` by at least
 `2 r (2π)^{-1/2} exp (-(|a| + r)² / 2)`. -/
@@ -295,8 +298,11 @@ theorem eventually_log_integral_exp_laplace_lt (A : (ι → ℝ) → ℝ) (hAm :
     refine (Real.log_le_log hpos hI).trans (le_of_eq ?_)
     have hpos2 : 0 < 2 * (Real.sqrt (1 - t))⁻¹ * Real.exp (N * (1 - t) * K ^ 2 / 2) := by
       positivity
-    rw [Real.log_mul (Real.exp_pos _).ne' (pow_pos hpos2 _).ne', Real.log_exp, Real.log_pow,
-      Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp, hL, hd]
+    have hlog2 : Real.log (2 * (Real.sqrt (1 - t))⁻¹ * Real.exp (N * (1 - t) * K ^ 2 / 2)) =
+        Real.log (2 * (Real.sqrt (1 - t))⁻¹) + N * (1 - t) * K ^ 2 / 2 := by
+      rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp]
+    rw [Real.log_mul (Real.exp_pos _).ne' (pow_pos hpos2 _).ne', Real.log_exp, Real.log_pow, hlog2]
+    simp only [hL, hd]
     ring
   have hdiv : (N : ℝ)⁻¹ * (N * (t * B + (1 - t) * K) + (L + N * (d * ((1 - t) * K ^ 2 / 2)))) =
       t * B + (1 - t) * C + L / N := by

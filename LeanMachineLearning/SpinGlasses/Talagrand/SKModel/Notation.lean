@@ -22,8 +22,9 @@ definition, so statements using it are syntactically the expanded ones after ela
 All macros are hygienic: the parameters `N β h q` are explicit arguments, not captured from
 the context.
 
-The other macros spell out the SK energy (`skEnergy%`) and the cavity path of Section 1.6
-(`skCavityBase%`, `skCavityEnergy%`, `skCavityKernel%`, `skReplicaOverlapStat%`).
+The other macros spell out the SK energy (`skEnergy%`) and an overlap statistic of the cavity method
+(`skReplicaOverlapStat%`). The Hamiltonian and the kernel of the cavity path of Section 1.6 are the
+definitions `skCavityPathEnergy` and `skCavityPathKernel`.
 
 **`skGibbsEnergy` or `skEnergy%`?**  Use the definition `skGibbsEnergy` when a statement is about
 the SK model at a general size or is reused through rewriting lemmas (`skGibbsEnergy_succ_eq`
@@ -61,38 +62,6 @@ macro "skEnergy% " N:term:max ppSpace β:term:max ppSpace h:term:max : term =>
       (Real.sqrt ($N + 1))⁻¹ * $β *
         (∑ p : SpinGlasses.FinPairs ($N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
       $h * ∑ i : Fin ($N + 1), (a i : ℝ))
-
-/-- `skCavityBase% N β h` is the energy of the first `N` spins (the old couplings `g'`) and the
-field, as a function of a configuration `a : Fin (N + 1) → ℤˣ`: the part of the interpolating
-Hamiltonian (1.147) that does not depend on the angle. -/
-macro "skCavityBase% " N:term:max ppSpace β:term:max ppSpace h:term:max : term =>
-  `(fun g' a =>
-      (Real.sqrt ($N + 1))⁻¹ * $β *
-          (∑ p : SpinGlasses.FinPairs $N,
-            g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
-        $h * ∑ i : Fin ($N + 1), (a i : ℝ))
-
-/-- `skCavityEnergy% N β q B` is the interpolating Hamiltonian of Eq. (1.147), as a function of
-`s`, `g'`, `ω` and `a`: the angle `s` (`t = cos² s`) interpolates between the new-coupling term
-(`cos s`, Gaussian `ω.1`) and the field term (`sin s`, Gaussian `ω.2`) on top of the base energy
-`B g' a`.  For `B := skCavityBase% N β h` this is the definition `skCavityPathEnergy N β q h`, which
-new statements use. -/
-macro "skCavityEnergy% " N:term:max ppSpace β:term:max ppSpace q:term:max ppSpace
-    B:term:max : term =>
-  `(fun s g' ω a =>
-      Real.cos s * ((Real.sqrt ($N + 1))⁻¹ * $β *
-        (a (Fin.last $N) : ℝ) * ∑ i : Fin $N, ω.1 i * (a i.castSucc : ℝ)) +
-      Real.sin s * ($β * (a (Fin.last $N) : ℝ) * ω.2 * Real.sqrt $q) + $B g' a)
-
-/-- `skCavityKernel% N β q` is the covariance kernel `K a b` of the cavity path (the `last`-spin
-product times the overlap of the first `N` spins centred at `q`).  This is the definition
-`skCavityPathKernel N β q`, which new statements use. -/
-macro "skCavityKernel% " N:term:max ppSpace β:term:max ppSpace q:term:max : term =>
-  `(fun a b =>
-      $β ^ 2 * (a (Fin.last $N) : ℝ) * (b (Fin.last $N) : ℝ) *
-        (($N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin $N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin $N =>
-            (b i.castSucc : ℝ)) - $q))
 
 /-- `skReplicaOverlapStat% k N q L S a b` is the centred overlap statistic of the pair
 `(a j, b j)` of replicas against the fresh replicas `j`:

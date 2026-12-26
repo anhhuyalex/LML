@@ -83,10 +83,9 @@ theorem integral_patternField_mul_patternField_pi {N : ℕ} {κ : Type*} [Fintyp
     ∫ x, patternField[N, σ, x i] * patternField[N, σ', x j]
       ∂(Measure.pi fun _ : κ => Measure.pi fun _ : Fin N => gaussianReal 0 1) =
       if i = j then overlap[N, σ, σ'] else 0 := by
-  rw [integral_dotProduct_mul_dotProduct_pi_pi, dotProduct, dotProduct, Finset.mul_sum,
-    ← Real.sqrt_inv]
+  rw [integral_dotProduct_mul_dotProduct_pi_pi, dotProduct, dotProduct, Finset.mul_sum]
   refine if_congr Iff.rfl (Finset.sum_congr rfl fun k _ => ?_) rfl
-  rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
+  rw [← Real.sqrt_inv, mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
 /-- **Restored patterns in the limit.** Consider perceptrons with `N i` spins, `M i + m` patterns
 and any independent additional energy, and the systems without the last `m` patterns. Suppose that

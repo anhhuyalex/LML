@@ -147,7 +147,8 @@ theorem dotProduct_sqrt_path_deriv [Fintype K] {x y Y : K → ℝ} (hx : x ⬝�
       (fun k => √v * y k + √(1 - v) * Y k) = 1 / 2 * (x ⬝ᵥ y - Y ⬝ᵥ Y) := by
   have h1 := (Real.sqrt_pos.2 hv.1).ne'
   have h2 := (Real.sqrt_pos.2 (sub_pos.2 hv.2)).ne'
-  change ((1 / (2 * √v)) • x + (-(1 / (2 * √(1 - v)))) • Y) ⬝ᵥ (√v • y + √(1 - v) • Y) = _
+  have h3 (a b : ℝ) (x : K → ℝ) : (fun k => a * x k + b * Y k) = a • x + b • Y := rfl
+  rw [h3, h3]
   simp only [add_dotProduct, smul_dotProduct, dotProduct_add, dotProduct_smul, smul_eq_mul, hx,
     dotProduct_comm Y y, hy, mul_zero]
   field_simp

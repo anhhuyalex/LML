@@ -63,8 +63,8 @@ theorem poissonMarkTilt_isProbability {S : Type*} [MeasurableSpace S]
   constructor
   simp only [poissonMarkTilt]
   rw [smul_apply, Measure.map_apply (by fun_prop : Measurable (Prod.snd : ℝ × S → S))
-    MeasurableSet.univ, Set.preimage_univ, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ]
+    MeasurableSet.univ]
+  simp only [Set.preimage_univ, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
   have hne : (∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂ν) ≠ ∞ := hfin.ne
   exact ENNReal.inv_mul_cancel hpos.ne' hne
 
@@ -174,12 +174,13 @@ theorem identDistrib_poissonDirichlet_marked_transform {ι ι' Ω Ω' S : Type*}
   obtain ⟨hC, hClaw⟩ := poissonBlocks_map hB' hlaw' hG
   simp only [poissonCountingMeasure_map _ _ hG]
   refine identDistrib_map_poissonCountingMeasure hB hlaw hC hClaw (by fun_prop) ?_
+  have hs : (zetaPoissonMeasure ζ).map (fun u => u * m.toReal ^ ζ⁻¹) = m • zetaPoissonMeasure ζ := by
+    rw [zetaPoissonMeasure_map_mul hζ hcpos, Real.rpow_inv_rpow hmpos.le hζ.ne',
+      ENNReal.ofReal_toReal hfin.ne]
   rw [← hμ, zetaPoissonMeasure_prod_map_mul_normalized hζ τ hτ hfin,
-    ← poissonIntensity_map ν' r' hG, ← hμ',
-    show (fun p : ℝ × S => (p.1 * m.toReal ^ ζ⁻¹, p.2)) =
-      Prod.map (fun u : ℝ => u * m.toReal ^ ζ⁻¹) id from rfl,
-    ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id,
-    zetaPoissonMeasure_map_mul hζ hcpos, Real.rpow_inv_rpow hmpos.le hζ.ne',
-    ENNReal.ofReal_toReal hfin.ne]
+    ← poissonIntensity_map ν' r' hG, ← hμ']
+  refine Eq.trans ?_ (Measure.map_prod_map _ _
+    (by fun_prop : Measurable fun u : ℝ => u * m.toReal ^ ζ⁻¹) measurable_id)
+  rw [Measure.map_id, hs]
 
 end ProbabilityTheory

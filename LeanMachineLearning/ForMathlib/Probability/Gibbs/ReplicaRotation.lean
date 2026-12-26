@@ -67,12 +67,11 @@ theorem hasDerivAt_integral_pi_tilted_rotation {α R : Type*} [MeasurableSpace �
       (-Real.sin r * X a + Real.cos r * Y a))
     (t := t) (s := Set.univ) Filter.univ_mem
     (fun r _ => by fun_prop)
-    ((hdu.comp (by fun_prop)).mul (by fun_prop))
     (B := B₀ + B₁) (fun r _ a => add_le_add (hE₀b a) (hub _))
     (b := fun a => D * (|X a| + |Y a|)) (hint.const_mul D)
     (fun r _ a => (hasDerivAt_comp_rotation_and_abs_le hu hD (X a) (Y a) r).2)
     (fun a r _ => (hasDerivAt_comp_rotation_and_abs_le hu hD (X a) (Y a) r).1.const_add (E₀ a))
-    (Ψ := fun _ => f) (Ψ' := fun _ _ => 0) (fun r _ => hf) measurable_const
+    (Ψ := fun _ => f) (Ψ' := fun _ _ => 0) (fun r _ => hf)
     (C := C) (C' := 0) (fun r _ σ => hfb σ) (fun r _ σ => by simp)
     (fun σ r _ => hasDerivAt_const r (f σ))
   simpa using h
@@ -128,7 +127,7 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
     (E' := fun r a => deriv u (Real.cos r * X a + Real.sin r * Y a) *
       (-Real.sin r * X a + Real.cos r * Y a))
     (t := t) (s := Set.univ) Filter.univ_mem (fun r _ => by fun_prop)
-    ((hdu.comp (by fun_prop)).mul (by fun_prop)) (B := B₀ + B₁)
+    (B := B₀ + B₁)
     (fun r _ a => add_le_add (hE₀b a) (hub _)) (b := fun a => D * (|X a| + |Y a|))
     (hint.const_mul D) (fun r _ a => (hU a r).2) (fun a r _ => (hU a r).1.const_add (E₀ a))
     (Ψ := fun r σ => f σ * (deriv u (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
@@ -139,7 +138,7 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
       deriv u (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
         (deriv (deriv u) (Real.cos r * X (σ j) + Real.sin r * Y (σ j)) *
           (-Real.sin r * X (σ j) + Real.cos r * Y (σ j)))))
-    (fun r _ => by fun_prop) (by fun_prop) (C := C * (D * D))
+    (fun r _ => by fun_prop) (C := C * (D * D))
     (fun r _ σ => abs_mul_le_mul_of_abs_le (hfb σ) (abs_mul_le_mul_of_abs_le (hD _) (hD _)))
     (b₂ := fun σ => C * (D * D₂) * ((|X (σ i)| + |Y (σ i)|) + (|X (σ j)| + |Y (σ j)|)))
     (hwI.const_mul _)

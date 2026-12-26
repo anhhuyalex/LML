@@ -92,10 +92,11 @@ private theorem log_natCast_eq_add_log_max (n N : ℕ) :
     Real.log n = N * Real.log 2 +
       Real.log (max (Real.exp (-(Real.log 2 * N))) ((n : ℝ) / 2 ^ N)) := by
   have h2 : Real.exp (-(Real.log 2 * N)) = 1 / 2 ^ N := by
-    rw [Real.exp_neg, Real.exp_mul, Real.exp_log two_pos, Real.rpow_natCast, one_div]
+    rw [Real.exp_neg, Real.exp_mul, Real.exp_log two_pos]
+    rw [Real.rpow_natCast, one_div]
   have hp : (0 : ℝ) < 2 ^ N := by positivity
-  rw [h2, max_div_div_right hp.le, Real.log_div (by positivity) hp.ne', Real.log_pow,
-    add_sub_cancel]
+  rw [h2, max_div_div_right hp.le, Real.log_div (by positivity) hp.ne']
+  rw [Real.log_pow, add_sub_cancel]
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   · rw [max_eq_right (Nat.one_le_cast.2 hn)]
@@ -106,16 +107,16 @@ private theorem abs_toReal_max_sub_le {P : EReal} (hP : P ≤ 0) (hκ : κ ≤ R
       (max 0 ((Real.log 2 : ℝ) + P)).toReal| ≤ Real.log 2 - κ := by
   induction P with
   | bot =>
-    rw [EReal.add_bot, max_bot_right, max_bot_right, EReal.toReal_coe, EReal.toReal_zero, sub_zero,
-      neg_add_eq_sub, abs_of_nonneg (sub_nonneg.2 hκ)]
+    simp only [EReal.add_bot, max_bot_right, EReal.toReal_coe, EReal.toReal_zero, sub_zero]
+    rw [neg_add_eq_sub, abs_of_nonneg (sub_nonneg.2 hκ)]
   | top => exact absurd hP (not_le.2 EReal.zero_lt_top)
   | coe p =>
     rw [← EReal.coe_add, ← EReal.coe_zero, ← EReal.coe_strictMono.monotone.map_max,
-      ← EReal.coe_strictMono.monotone.map_max, EReal.toReal_coe, EReal.toReal_coe,
-      ← max_add_add_right, add_comm p]
+      ← EReal.coe_strictMono.monotone.map_max]
+    rw [EReal.toReal_coe, EReal.toReal_coe, ← max_add_add_right, add_comm p]
     refine (abs_max_sub_max_le_max _ _ _ _).trans ?_
-    rw [sub_self, abs_zero, sub_zero, neg_add_eq_sub, abs_of_nonneg (sub_nonneg.2 hκ),
-      max_eq_left (sub_nonneg.2 hκ)]
+    simp only [sub_self, abs_zero, sub_zero, neg_add_eq_sub]
+    rw [abs_of_nonneg (sub_nonneg.2 hκ), max_eq_left (sub_nonneg.2 hκ)]
 
 /-- The distance of the logarithm of a number of configurations to the limit, in terms of the
 truncated logarithm of the fraction. -/
@@ -217,7 +218,8 @@ theorem tendsto_measureReal_exists_patternField_mem_one_of_truncated (hC : Measu
   · have h0 : {σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C} = ∅ :=
       eq_empty_of_forall_notMem fun σ hσ => hx ⟨σ, hσ⟩
     refine .inr ?_
-    rw [mem_ofPred_eq, h0, ncard_empty, Nat.cast_zero, Real.log_zero, mul_zero, zero_sub, abs_neg]
+    simp only [mem_ofPred_eq, h0, ncard_empty, Nat.cast_zero, Real.log_zero, mul_zero, zero_sub,
+      abs_neg]
     exact le_abs_self _
 
 end TruncatedLimit

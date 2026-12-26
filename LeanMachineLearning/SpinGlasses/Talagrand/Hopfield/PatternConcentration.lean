@@ -118,7 +118,9 @@ theorem sign_row_subgaussian_and_second_moment [Fintype κ] [IsProbabilityMeasur
   have hb : ∀ k, ∀ᵐ ω ∂P, ((η (i, k) ω : ℤ) : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := fun k =>
     Filter.Eventually.of_forall (h k).2.1
   refine ⟨fun hx => hasSubgaussianMGF_inner_row_one hind hmeas hb (fun k => (h k).2.2.1) x hx, ?_⟩
-  rw [integral_inner_row_sq hind hmeas hb (fun k => (h k).2.2.1) (fun k => (h k).2.2.2) x,
+  have hL2 (k : κ) : MemLp (fun ω => ((η (i, k) ω : ℤ) : ℝ)) 2 P :=
+    .of_bound (hmeas k).aestronglyMeasurable 1 ((hb k).mono fun _ h => abs_le.2 h)
+  rw [integral_inner_row_sq hind hL2 (fun k => (h k).2.2.1) (fun k => (h k).2.2.2) x,
     real_inner_self_eq_norm_sq]
 
 /-- The sign rows `i ↦ (η (i, k))ₖ` are independent. -/

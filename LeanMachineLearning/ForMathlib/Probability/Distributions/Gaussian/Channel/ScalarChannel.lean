@@ -141,7 +141,7 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
     Measure.quasiMeasurePreserving_fst.ae hμ
   have hM' : ∀ᵐ p ∂μ.prod (gaussianReal 0 1), |φ p.1| ≤ M := hp.mono fun p hp =>
     by simpa using hM p.1 (abs_le.1 hp |> fun h => ⟨h.1, h.2⟩)
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   have hC : 0 ≤ C := (abs_nonneg _).trans (by simpa using hb 0)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨by linarith, hR⟩)
   constructor
@@ -261,7 +261,7 @@ theorem hasDerivAt_scalarChannelMoment_lam {f : ℝ → ℝ} (hf : Continuous f)
 /-- Uniform bound on the exponent for `0 ≤ t ≤ u`. -/
 theorem exp_scalarChannelBound_le {t u : ℝ} (ht : t ∈ Icc 0 u) (y : ℝ) :
     exp (√t * R * |y| + t * R ^ 2 / 2) ≤ exp (u * R ^ 2 / 2) * exp (√u * R * |y|) := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   rw [← exp_add, add_comm]
   refine exp_le_exp.2 (add_le_add ?_ ?_)
   · gcongr
@@ -295,7 +295,7 @@ include hμ
 
 theorem isExpBdd_moment_pow (k : ℕ) :
     IsExpBdd (Icc 0 u) (fun t y => Mom[k, μ, t, y]) := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   refine ⟨R ^ k * exp (u * R ^ 2 / 2), √u * R, by positivity, by positivity, fun t ht y => ?_⟩
   calc |Mom[k, μ, t, y]| ≤ R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2) :=
         abs_scalarChannelMoment_pow_le hμ ht.1 k y
@@ -308,7 +308,7 @@ theorem isExpBdd_Z : IsExpBdd (Icc 0 u) (fun t y => Z[μ, t, y]) := by
 
 theorem isExpBdd_Z_inv :
     IsExpBdd (Icc 0 u) (fun t y => (Z[μ, t, y])⁻¹) := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   refine ⟨exp (u * R ^ 2 / 2), √u * R, by positivity, by positivity, fun t ht y => ?_⟩
   have h1 := (scalarChannelZ_mem_Icc hμ ht.1 y).1
   rw [abs_of_pos (inv_pos.2 (scalarChannelZ_pos hμ ht.1 y))]
@@ -319,7 +319,7 @@ theorem isExpBdd_Z_inv :
 
 theorem isExpBdd_log_Z (hu : 0 ≤ u) :
     IsExpBdd (Icc 0 u) (fun t y => log (Z[μ, t, y])) := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   refine ⟨u * R ^ 2 / 2 + 1, √u * R, by positivity, by positivity, fun t ht y => ?_⟩
   have h := abs_log_integral_exp_le_of_ae_abs_le (μ := μ)
     (f := (fun x => √t * x * y - t * x ^ 2 / 2)) (C := √t * R * |y| + t * R ^ 2 / 2)

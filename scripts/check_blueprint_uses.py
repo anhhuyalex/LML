@@ -13,26 +13,64 @@ This script collects, for every labelled environment in `blueprint/src/**/*.tex`
 targets of the environment and of the proof that follows it, then reports unresolved targets
 and every cycle.
 
-Usage: python3 scripts/check_blueprint_uses.py   (exit 1 if a target is missing or a cycle exists)
+It also reports chapters that `content.tex` does not include, because they are never rendered, and
+every `\\ref`, `\\eqref` or `\\cref` whose label is not in an included file.
+
+Usage: python3 scripts/check_blueprint_uses.py   (exit 1 if there is any problem)
 """
 import glob
+import os
 import re
 import sys
 
-TEX = "blueprint/src/**/*.tex"
+SRC = "blueprint/src"
+TEX = f"{SRC}/**/*.tex"
 ENV = re.compile(
     r"\\begin\{(theorem|lemma|proposition|corollary|definition|remark|example|exercise|"
     r"conjecture|proof)\}")
 LABEL = re.compile(r"\\label\{([^}]*)\}")
 USES = re.compile(r"\\uses\{([^}]*)\}")
 COMMENT = re.compile(r"(?<!\\)%.*")
+INPUT = re.compile(r"\\input\{([^}]*)\}")
+REF = re.compile(r"\\(?:ref|eqref|[cC]ref|autoref)\{([^}]*)\}")
+
+
+def read(path):
+    """The text of a file without TeX comments (from an unescaped % on); lines are kept."""
+    with open(path, encoding="utf-8") as f:
+        return COMMENT.sub("", f.read())
+
+
+def included(name, seen):
+    """Adds the path of `name` and of the files it includes to the list `seen`."""
+    path = os.path.join(SRC, name if name.endswith(".tex") else name + ".tex")
+    if path not in seen and os.path.exists(path):
+        seen.append(path)
+        for child in INPUT.findall(read(path)):
+            included(child, seen)
+    return seen
+
+
+def rendering_problems():
+    """Chapters with content that are not included, and references to labels that are not rendered."""
+    files = included("content.tex", [])
+    texts = {path: read(path) for path in files}
+    labels = {x for text in texts.values() for x in LABEL.findall(text)}
+    for path in sorted(glob.glob(f"{SRC}/chapters/*.tex") + glob.glob(f"{SRC}/appendix/*.tex")):
+        if path not in texts and "\\begin{" in read(path):
+            yield f"{path} is not included in content.tex"
+    for path, text in texts.items():
+        for m in REF.finditer(text):
+            for x in (x.strip() for x in m.group(1).split(",")):
+                if x and x not in labels:
+                    yield (f"reference to {x!r}, which has no rendered label, in "
+                           f"{path}:{text.count(chr(10), 0, m.start()) + 1}")
 
 
 def graph():
     edges, where = {}, {}
     for path in sorted(glob.glob(TEX, recursive=True)):
-        # Drop TeX comments (an unescaped % to the end of the line); keep the line count.
-        text = COMMENT.sub("", open(path, encoding="utf-8").read())
+        text = read(path)
         starts = [(m.start(), m.group(1)) for m in ENV.finditer(text)]
         current = None
         for i, (pos, env) in enumerate(starts):
@@ -84,6 +122,9 @@ def main():
         print("cycle: " + " -> ".join(cyc))
         for node in cyc[:-1]:
             print(f"    {node} at {where[node]}")
+        bad += 1
+    for problem in rendering_problems():
+        print(problem)
         bad += 1
     print("OK: no unresolved \\uses targets and no cycles." if bad == 0 else f"{bad} problem(s).")
     sys.exit(1 if bad else 0)

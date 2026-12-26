@@ -415,7 +415,8 @@ private theorem nine_tenths_le_of_root {β h m : ℝ} (hβ : 2 ≤ β) (hh : 0 �
   have h1 := Real.tanh_mul_add_sub_self_neg_of_root_lt hh hm hroot hlt
   have h2 : Real.tanh (9 / 5) ≤ Real.tanh (β * (9 / 10) + h) :=
     Real.tanh_strictMono.monotone (by linarith)
-  have h3 := Real.one_sub_tanh_sq_le_four_mul_exp_neg (9 / 5)
+  have h3 := Real.one_sub_tanh_sq_le (9 / 5)
+  rw [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 9 / 5)] at h3
   have h4 : Real.exp (-(2 * (9 / 5))) ≤ 10 / 287 := by
     rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
     refine le_trans (by norm_num) (le_exp_seventeen_fifths.trans (Real.exp_le_exp.2 ?_))

@@ -59,8 +59,8 @@ theorem infDist_span_range_sq_eq_iInf_rat (v : E) (w : ι → E) :
     intro c
     have h1 : T c = ∑ i, c i • w i := by simp [hT, Fintype.linearCombination_apply]
     simp only [hQ]
-    rw [h1, norm_sub_sq_real, norm_sum_smul_sq, inner_sum, real_inner_self_eq_norm_sq]
-    simp only [real_inner_smul_right, Finset.mul_sum]
+    rw [h1, norm_sub_sq_real, norm_sum_smul_sq, inner_sum]
+    simp only [real_inner_self_eq_norm_sq, real_inner_smul_right, Finset.mul_sum]
   -- The distance to the span is the infimum over all real coefficients.
   have hdist : Metric.infDist v (Submodule.span ℝ (range w)) = ⨅ c, ‖v - T c‖ := by
     rw [← Fintype.range_linearCombination, Metric.infDist_eq_iInf]

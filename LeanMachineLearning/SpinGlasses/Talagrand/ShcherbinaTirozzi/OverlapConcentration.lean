@@ -44,11 +44,11 @@ namespace SpinGlasses
 variable {N M : ℕ}
 
 /-- **Maurey's inequality for the Gibbs measure** (Talagrand, Theorem 3.1.4 applied to (3.5)):
-for concave `u ≤ 0` and an `A`-Lipschitz function `f` of the configuration,
+for concave `u` and an `A`-Lipschitz function `f` of the configuration,
 `⟨(f - ⟨f⟩) ^ (2 k)⟩ ≤ 4 (8 k A² / κ) ^ k`. -/
 theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ)
     {u : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ)
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) {f : ℝ^N → ℝ} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ x y, |f x - f y| ≤ A * ‖x - y‖) (k : ℕ) :
     Integrable (fun σ => (f σ - ∫ τ, f τ
@@ -59,9 +59,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
           ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ≤
         4 * (8 * k * A ^ 2 / κ) ^ k := by
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ
-      (fun k => (hu k).measurable_of_univ) hu0 g g₀))
+    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ hA
     (fun x _ y _ => hlip x y) k
   simpa only [Measure.restrict_univ] using key
@@ -93,7 +91,7 @@ private theorem concentration_shcherbinaTirozziGibbs {κ₀ κ h K₁ : ℝ} (h�
     have h2 : 0 ≤ ∑ i, g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
     linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2)]
   · obtain ⟨h1, h2⟩ :=
-      integral_sub_integral_pow_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 g g₀ hA hf k
+      integral_sub_integral_pow_shcherbinaTirozziGibbs_le (h := h) hκ0 hu g g₀ hA hf k
     exact ⟨h1, h2.trans (by gcongr)⟩
 
 /-- **Theorem 3.1.11, Eq. (3.34):** for `k ≤ N`,

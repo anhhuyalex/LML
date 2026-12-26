@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.Optimization.Lasso.Definitions
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import Mathlib.Analysis.Calculus.FDeriv.WithLp
@@ -494,36 +493,16 @@ This property holds for a particular piecewise-affine path produced by an
 active-set/LARS selection. It does not follow merely from pointwise optimality
 when the primal minimizer is nonunique: an arbitrary selection may move
 nonlinearly inside the kernel of the positive-semidefinite matrix while keeping
-the same dual certificate.
+the same dual certificate. For example, with the two-by-two all-ones matrix,
+`r = (2,2)`, and `λ = 0`, every nonnegative split of total mass `2μ - 1` solves the
+scaled LCP when `μ > 1/2`. Choosing that split by a smooth non-affine weight gives a
+differentiable minimizer selection which is not locally affine, while the dual path is
+identically zero.
 
 The domain includes `μ = 0`: by Lemma 4.10 of `docs/Lasso.md` (Sec. 4.5), the
 parametric LCP solution is the trivial one, `z(μ) = 0`, for all `μ` in some
 interval `[0, μ₀)`, so the scaled path is (constantly, hence affinely) regular
 all the way down to the boundary parameter `0`, not just on the open ray.
--/
-structure ScaledPrimalPathLocallyAffineAtDifferentiable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι) : Prop where
-  eventually_affine :
-    ∀ i μ, 0 ≤ μ →
-      DifferentiableAt ℝ (fun t => t * (x_lasso t).ofLp i) μ →
-      ∃ a b, ∀ᶠ t in 𝓝 μ, t * (x_lasso t).ofLp i = a * t + b
-
-omit [Fintype ι] in
-/--
-Local-affinity projection for a selected positive-Lasso regularization path.
-
-INFORMAL PROOF:
-The hypothesis `h_local_affine` says exactly that every differentiable coordinate
-of the selected scaled path agrees with an affine function on a neighborhood of
-each positive parameter. Applying its `eventually_affine` field proves the
-conclusion directly.
-
-This hypothesis is essential. For a singular PSD matrix, the primal solution of
-the parametric LCP can be nonunique even though its dual solution is unique. For
-example, with the two-by-two all-ones matrix, `r = (2,2)`, and `λ = 0`, every
-nonnegative split of total mass `2μ - 1` solves the scaled LCP when `μ > 1/2`.
-Choosing that split by a smooth non-affine weight gives a differentiable minimizer
-selection which is not locally affine, while the dual path is identically zero.
 
 References:
 • Efron, Hastie, Johnstone & Tibshirani, "Least Angle Regression",
@@ -536,21 +515,20 @@ References:
 • `docs/Lasso.md`, Sections 4.5--4.6, assumes an absolutely continuous selected
   primal path and proves piecewise regularity only for the unique dual path.
 -/
-lemma scaledPrimalPath_coord_affine_at_differentiable
-    (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
-    (i : ι) (μ : ℝ) (hμ : 0 ≤ μ)
-    (h_diff : DifferentiableAt ℝ (fun u' => u' * (x_lasso u').ofLp i) μ) :
-    ∃ a b, ∀ᶠ t in 𝓝 μ, t * (x_lasso t).ofLp i = a * t + b := by
-  exact h_local_affine.eventually_affine i μ hμ h_diff
+structure ScaledPrimalPathLocallyAffineAtDifferentiable
+    (x_lasso : ℝ → EuclideanSpace ℝ ι) : Prop where
+  eventually_affine :
+    ∀ i μ, 0 ≤ μ →
+      DifferentiableAt ℝ (fun t => t * (x_lasso t).ofLp i) μ →
+      ∃ a b, ∀ᶠ t in 𝓝 μ, t * (x_lasso t).ofLp i = a * t + b
 
 /--
 INFORMAL PROOF:
 Differentiability of the vector-valued scaled path `z(μ) = μx(μ)` implies
-differentiability of each coordinate `z_i`.  By
-`scaledPrimalPath_coord_affine_at_differentiable` the coordinate is locally
-affine at that point, and `deriv_locally_constant_of_eventually_affine` turns
-local affinity into local constancy of the derivative.
+differentiability of each coordinate `z_i`.  By the hypothesis
+`h_local_affine` the coordinate is locally affine at that point, and
+`deriv_locally_constant_of_eventually_affine` turns local affinity into local
+constancy of the derivative.
 
 The `0 ≤ τ'` hypothesis matches the domain on which
 `ScaledPrimalPathLocallyAffineAtDifferentiable` records regularity: the
@@ -574,9 +552,8 @@ lemma scaledPrimalPath_deriv_locally_constant
         (e (deriv (scaledPrimalPath x_lasso) τ')) τ' :=
       e.hasFDerivAt.comp_hasDerivAt τ' h_diff.hasDerivAt
     exact ((hasDerivAt_pi.1 h_hasDeriv) i').differentiableAt
-  have h_aff := scaledPrimalPath_coord_affine_at_differentiable
-    x_lasso h_local_affine i' τ' hτ' h_coord_diff
-  exact deriv_locally_constant_of_eventually_affine h_aff
+  exact deriv_locally_constant_of_eventually_affine
+    (h_local_affine.eventually_affine i' τ' hτ' h_coord_diff)
 
 /--
 Almost every point of `[0, s]` is a differentiability point of the scaled primal path,

@@ -220,18 +220,19 @@ private theorem integral_integral_pow_four_sub_mean_le_const {X : Type*} [Measur
   exact (pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans (add_le_add (hf ω x) hμ))
     4).trans_eq (by norm_num)
 
-/-- The fourth central moment of a scaled magnetization is at most `16`. -/
+/-- The fourth central moment of a scaled magnetization is at most `16`, for arbitrary rows of the
+Gibbs measure. -/
 private theorem integral_integral_pow_four_scaled_sub_mean_le_const {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (k₀ j : κ) (ζ : ι × κ → Ω → ℤˣ) (β h : ℝ) {s : ℝ} (hs0 : 0 ≤ s)
-    (hs1 : s ≤ 1) :
+    [Fintype κ] [DecidableEq κ] (k₀ j : κ) (ζ : ι × κ → Ω → ℤˣ)
+    (x : Ω → ι → EuclideanSpace ℝ κ) (β : ℝ) (h : ι → ℝ) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
     ∫ ω, ∫ σ, (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
         (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
         ∫ ω, ∫ σ, orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
             (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) ^ 4
-      ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ 16 := by
+          ∂hopfieldRowGibbs[ι, β, h, x ω] ∂P) ^ 4
+      ∂hopfieldRowGibbs[ι, β, h, x ω] ∂P ≤ 16 := by
   have hprob (x : ι → EuclideanSpace ℝ κ) :
-      IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ : ι => h, x] :=
+      IsProbabilityMeasure hopfieldRowGibbs[ι, β, h, x] :=
     isProbabilityMeasure_tilted .of_finite
   refine integral_integral_pow_four_sub_mean_le_const fun ω σ => ?_
   rw [Submodule.orthogonalScaling_single_apply]
@@ -253,13 +254,16 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
-      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ j,
-      ∫ ω, ∫ σ, (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s → ∀ j,
+      ∫ ω, ∫ σ, (S
           (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
-            ∫ ω, ∫ σ, orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            ∫ ω, ∫ σ, S
                 (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
-              ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) ^ 4
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ K / Fintype.card ι ^ 2 := by
+              ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P) ^ 4
+          ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P ≤
+            K / Fintype.card ι ^ 2 := by
   obtain ⟨L₀, hL₀, ht⟩ := exists_const_smoothedGibbs_le_localizedGibbs.{u, v, w}
   obtain ⟨L₁, hL₁, hH⟩ := exists_const_localizedGibbs_pow_four_sub_mean_le.{u, v}
   refine ⟨L₀ * L₁ ^ 2, one_le_mul_of_one_le_of_one_le hL₀ (one_le_pow₀ hL₁), fun {β h m} hβ hh hm
@@ -267,7 +271,8 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
   obtain ⟨D, hD, ht⟩ := ht hL₁ hβ.le hh hm hroot
   obtain ⟨K, hK, hH⟩ := hH L₁ le_rfl β hβ h m hh.le hm hroot
   refine ⟨16 + 16 * (K * 25 + 2 * D ^ 3 * (1536 * 3) ^ 4), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 j
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 S hSeq j
+  subst hSeq
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
@@ -276,7 +281,7 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
   have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
     Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   rcases (Nat.succ_le_iff.2 hN).eq_or_lt with h1 | h2
-  · refine (integral_integral_pow_four_scaled_sub_mean_le_const k₀ j ζ β h hs0 hs1).trans ?_
+  · refine (integral_integral_pow_four_scaled_sub_mean_le_const k₀ j ζ _ β _ hs0 hs1).trans ?_
     rw [← h1]
     norm_num
     positivity
@@ -297,7 +302,7 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
       (fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)) _ _)
   rw [← hc] at h3
   refine (integral_integral_pow_four_magnetization_sub_mean_le k₀ j h2 hζ
-    (by exact_mod_cast hl4) hA hβ.le _ hD0 fun hmem => (ht k₀ hζ hN hl2 hs0 hs1
+    (by exact_mod_cast hl4) hA hβ.le _ hD0 fun hmem => (ht k₀ hζ hN hl2 hs0 hs1 rfl
       (fun _ z => (z j - c) ^ 4) (fun _ _ => by positivity) hmem).trans
         (add_le_add_left h3 _)).trans ?_
   rw [← add_div, mul_div_assoc']
@@ -321,18 +326,23 @@ theorem exists_const_scaledHopfieldGibbs_magnetization_pow_four_le :
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       ∫ ω, ∫ σ, (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀ -
             ∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-              ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) ^ 4
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ K / Fintype.card ι ^ 2 ∧
+              ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P) ^ 4
+          ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P ≤
+            K / Fintype.card ι ^ 2 ∧
       ∀ j ≠ k₀, s ^ 4 * ∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ j ^ 4
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ K / Fintype.card ι ^ 2 := by
+          ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P ≤
+            K / Fintype.card ι ^ 2 := by
   obtain ⟨L, hL, H⟩ := exists_const_scaledHopfieldGibbs_coord_pow_four_le.{u, v, w}
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1
-  have H := H k₀ hζ hN hM hs0 hs1
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 S hSeq
+  subst hSeq
+  have H := H k₀ hζ hN hM hs0 hs1 rfl
   refine ⟨by simpa only [Submodule.orthogonalScaling_single_apply, ite_true] using H k₀,
     fun j hj => ?_⟩
   have h1 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hζ s β
@@ -370,7 +380,7 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM
-  have h1 := H k₀ hζ hN hM zero_le_one le_rfl
+  have h1 := H k₀ hζ hN hM zero_le_one le_rfl rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply, one_pow, one_mul,
     ← tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] at h1
   refine ⟨fun j => ?_, h1.2⟩

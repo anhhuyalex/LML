@@ -89,6 +89,34 @@ theorem integral_replicas_perturbedPerceptron_snoc {N M : ℕ} (hf : ∀ θ, Mea
   refine integral_congr_ae (ae_of_all _ fun a => ?_)
   exact integral_count_tilted_equiv e _ _
 
+/-- The overlap of the first `N` spins and the overlap of all `N + 1` spins differ by at most
+`2 / (N + 1)`. -/
+private theorem abs_overlap_castSucc_sub_overlap_le {N : ℕ} (σ τ : Fin (N + 1) → ℤˣ) :
+    |overlap[N, fun i : Fin N => σ i.castSucc, fun i : Fin N => τ i.castSucc] -
+      overlap[N + 1, σ, τ]| ≤ 2 / (N + 1) := by
+  have h := abs_overlap_snoc_sub_le (fun i : Fin N => σ i.castSucc, σ (Fin.last N))
+    (fun i : Fin N => τ i.castSucc, τ (Fin.last N))
+  have e (σ : Fin (N + 1) → ℤˣ) :
+      Fin.snoc (α := fun _ => ℤˣ) (fun i : Fin N => σ i.castSucc) (σ (Fin.last N)) = σ :=
+    Fin.snoc_init_self σ
+  simp only [e] at h
+  rwa [abs_sub_comm]
+
+/-- If two functions of two replicas in a finite space differ by at most `η`, then their means
+differ by at most `η`. -/
+private theorem abs_integral_two_replicas_sub_le {S : Type*} [Finite S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] (Q : Measure (ℕ → S)) [IsProbabilityMeasure Q] {g h : S → S → ℝ}
+    {η : ℝ} (hgh : ∀ σ τ, |g σ τ - h σ τ| ≤ η) :
+    |∫ σ, g (σ 0) (σ 1) ∂Q - ∫ σ, h (σ 0) (σ 1) ∂Q| ≤ η := by
+  have hint (g : S → S → ℝ) : Integrable (fun σ : ℕ → S => g (σ 0) (σ 1)) Q := by
+    have hg : Measurable (Function.uncurry g) := measurable_of_finite _
+    obtain ⟨B, hB⟩ := (Set.finite_range fun p : S × S => ‖g p.1 p.2‖).bddAbove
+    exact .of_bound (hg.comp (f := fun σ : ℕ → S => (σ 0, σ 1))
+      (by fun_prop)).aestronglyMeasurable B (ae_of_all _ fun σ => hB ⟨(σ 0, σ 1), rfl⟩)
+  rw [← integral_sub (hint g) (hint h)]
+  simpa using norm_integral_le_of_norm_le_const (μ := Q) (C := η)
+    (f := fun σ => g (σ 0) (σ 1) - h (σ 0) (σ 1)) (ae_of_all _ fun σ => hgh (σ 0) (σ 1))
+
 /-- **The last spin is exchangeable with the others.** In the perturbed perceptron with `N + 1`
 spins, let `R` be the overlap of the first `N` spins of two replicas and let `z₁`, `z₂` be their
 last spins. The averages of `D(R) z₁ z₂` and of `R D(R)` differ by at most `2 η`, if `η` bounds the
@@ -126,14 +154,8 @@ theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} (hf : ∀ θ, Measurable (
     ((σ (Fin.last N) : ℤ) : ℝ) * ((τ (Fin.last N) : ℤ) : ℝ)
   have hw (σ τ) : |w σ τ| = 1 := by
     rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
-  have hr (σ τ : Fin (N + 1) → ℤˣ) : |r σ τ - overlap[N + 1, σ, τ]| ≤ 2 / (N + 1) := by
-    have h := abs_overlap_snoc_sub_le (fun i : Fin N => σ i.castSucc, σ (Fin.last N))
-      (fun i : Fin N => τ i.castSucc, τ (Fin.last N))
-    have e (σ : Fin (N + 1) → ℤˣ) :
-        Fin.snoc (α := fun _ => ℤˣ) (fun i : Fin N => σ i.castSucc) (σ (Fin.last N)) = σ :=
-      Fin.snoc_init_self σ
-    simp only [e] at h
-    rwa [abs_sub_comm]
+  have hr (σ τ : Fin (N + 1) → ℤˣ) : |r σ τ - overlap[N + 1, σ, τ]| ≤ 2 / (N + 1) :=
+    abs_overlap_castSucc_sub_overlap_le σ τ
   have h₁ := integral_replicas_perturbedPerceptron_snoc hf τ s y fun σ τ =>
     D (r σ τ) * w σ τ
   have h₂ := integral_replicas_perturbedPerceptron_snoc hf τ s y fun σ τ => E (r σ τ)
@@ -146,24 +168,13 @@ theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} (hf : ∀ θ, Measurable (
       (map_annealed_replicas_eq_of_identDistrib hsym hQ).2 (D := fun R => D (R 0 1))
       (by fun_prop) (fun R => hC _) 0 1 (Fin.last N)
     exact h.trans (integral_congr_ae (ae_of_all _ fun σ => (hE _ (overlap_mem_Icc _ _)).symm))
-  have hint (g : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
-      Integrable (fun σ : ℕ → Fin (N + 1) → ℤˣ => g (σ 0) (σ 1)) Q := by
-    have hg : Measurable (Function.uncurry g) := measurable_of_finite _
-    obtain ⟨B, hB⟩ := (Set.finite_range fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) =>
-      ‖g p.1 p.2‖).bddAbove
-    exact .of_bound (hg.comp (f := fun σ : ℕ → Fin (N + 1) → ℤˣ => (σ 0, σ 1))
-      (by fun_prop)).aestronglyMeasurable B (ae_of_all _ fun σ => hB ⟨(σ 0, σ 1), rfl⟩)
-  have hle {g h : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ} (hgh : ∀ σ τ, |g σ τ - h σ τ| ≤ η) :
-      |∫ σ, g (σ 0) (σ 1) ∂Q - ∫ σ, h (σ 0) (σ 1) ∂Q| ≤ η := by
-    rw [← integral_sub (hint g) (hint h)]
-    simpa using norm_integral_le_of_norm_le_const (μ := Q) (C := η)
-      (f := fun σ => g (σ 0) (σ 1) - h (σ 0) (σ 1)) (ae_of_all _ fun σ => hgh (σ 0) (σ 1))
-  have e₁ := hle (g := fun σ τ => D (r σ τ) * w σ τ)
+  have e₁ := abs_integral_two_replicas_sub_le Q (g := fun σ τ => D (r σ τ) * w σ τ)
     (h := fun σ τ => D overlap[N + 1, σ, τ] * w σ τ) fun σ τ => by
       rw [← sub_mul, abs_mul, hw, mul_one]
       exact (hη _ (overlap_mem_Icc _ _) _ (overlap_mem_Icc _ _) (hr σ τ)).1
-  have e₂ := hle (g := fun σ τ => E overlap[N + 1, σ, τ]) (h := fun σ τ => E (r σ τ)) fun σ τ =>
-    (hη _ (overlap_mem_Icc _ _) _ (overlap_mem_Icc _ _) (by rw [abs_sub_comm]; exact hr σ τ)).2
+  have e₂ := abs_integral_two_replicas_sub_le Q (g := fun σ τ => E overlap[N + 1, σ, τ])
+    (h := fun σ τ => E (r σ τ)) fun σ τ => (hη _ (overlap_mem_Icc _ _) _ (overlap_mem_Icc _ _)
+      (by rw [abs_sub_comm]; exact hr σ τ)).2
   rw [key] at e₁
   calc _ ≤ _ := abs_sub_le _ (∫ σ, E overlap[N + 1, σ 0, σ 1] ∂Q) _
     _ ≤ η + η := add_le_add e₁ e₂
