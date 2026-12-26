@@ -50,6 +50,15 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Talagrand's concentration inequality (Theorem 4.20) and its two tails (Remark 4.25) | `ProbabilityTheory.hasSubgaussianMGF_sub_integral_pi`, `…measureReal_integral_add_le_pi`, `…measureReal_le_integral_sub_pi` | `ForMathlib/Probability/Concentration/OneSidedLipschitz.lean` |
 | Convex Lipschitz functions of independent bounded variables (Corollary 4.23) | `ConvexOn.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith` | `ForMathlib/Probability/Concentration/ConvexLipschitz.lean` |
 | Suprema of linear forms (Problem 4.6) and the largest eigenvalue (Example 4.22, constant 8 for signs instead of 16) | `ProbabilityTheory.hasSubgaussianMGF_iSup_inner_sub_integral_pi`, `…hasSubgaussianMGF_iSup_quadraticForm_sub_integral_pi` | `ForMathlib/Probability/Concentration/SupLinearForm.lean` |
+| Expected supremum over any index set, in `[0, ∞]`; entropy integral bound (Corollary 5.25) | `ProbabilityTheory.expectedSup`, `…expectedSup_le_lintegral_sqrt_log_externalCoveringNumber` | `ForMathlib/Probability/Moments/ExpectedSup.lean` |
+| Generic chaining with labelled nets (Theorem 6.24) | `Metric.chainingFunctional`, `ProbabilityTheory.expectedSup_le_chainingFunctional` | `ForMathlib/Probability/Moments/LabelledChaining.lean` |
+| Super-Sudakov inequality (Theorem 6.11) | `ProbabilityTheory.IsGaussianProcess.hasSeparatedGrowthAt_expectedSup` | `ForMathlib/Probability/Distributions/Gaussian/SuperSudakov.lean` |
+| Partitioning scheme for any functional with the growth condition (Theorem 6.38) | `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt` | `ForMathlib/Topology/MetricSpace/PartitioningScheme.lean` |
+| Majorizing measure theorem (Theorem 6.21) and sub-Gaussian comparison (Corollary 6.26) | `ProbabilityTheory.IsGaussianProcess.chainingFunctional_le_expectedSup`, `…expectedSup_le_of_hasSubgaussianMGF` | `ForMathlib/Probability/Distributions/Gaussian/MajorizingMeasure.lean` |
+| Packing trees and the dual theorem (Theorem 6.36) | `Metric.packingFunctional`, `ProbabilityTheory.IsGaussianProcess.packingFunctional_le_expectedSup`, `ProbabilityTheory.expectedSup_le_packingFunctional` | `ForMathlib/Topology/MetricSpace/PackingTree.lean`, `MajorizingMeasure.lean`, `LabelledChaining.lean` |
+| Admissible partitions, both directions (Theorem 6.30, Problem 6.11 b) | `Metric.exists_admissible_partitions`, `Metric.chainingFunctional_le_of_admissible_partitions` | `ForMathlib/Topology/MetricSpace/AdmissiblePartitions.lean` |
+| Fernique's theorem (Theorem 6.16) and Sudakov–Fernique for expected suprema | `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup`, `…expectedSup_le_of_canonicalDist_le` | `ForMathlib/Probability/Distributions/Gaussian/StationaryEntropyIntegral.lean`, `ForMathlib/Topology/MetricSpace/EntropyIntegralLowerBound.lean` |
+| Width of convex hulls of sequences and the converse (Lemma 6.31, Corollary 6.32, Theorem 6.33) | `ProbabilityTheory.expectedSup_range_le_of_dist_mul_sqrt_log_le`, `…gaussianWidth_le_of_subset_closure_convexHull`, `…IsGaussianProcess.exists_seq_range_subset_closure_convexHull` | `ForMathlib/Probability/Distributions/Gaussian/WidthConvexHull.lean`, `ForMathlib/Analysis/Convex/AdmissiblePartitionsConvexHull.lean` |
 
 ## Available already (not redone)
 
@@ -59,6 +68,11 @@ Talagrand's convex distance, Slepian and Sudakov–Fernique (Theorem 6.8), Gordo
 minoration (Theorem 6.5), Dudley (Theorem 5.24), Borell–TIS, Sauer–Shelah and VC dimension,
 Lindeberg replacement (Theorem 9.2), second-order Poincaré (Theorem 9.20), uniform Boolean cube
 (hypercontractivity, KKL, Friedgut), Markov diffusion triples and the Ornstein–Uhlenbeck semigroup.
+For Chapter 9 also: Wigner's semicircle law under Lindeberg's condition
+(`wigner_semicircle_in_probability_of_lindeberg`, sharper than Theorem 9.4), Proposition 9.8
+(`RandomMatrix/ResolventReplacement.lean`), Stein's method in dimension one (Corollary 9.12, Proposition 9.17:
+`Gaussian/Stein/`), and the limit form of Proposition 9.25 with its variance
+(`gaussianEnsemble_linear_statistic_clt`).
 LML: the mean form with the empirical Rademacher complexity
 (`integral_iSup_gap_le_two_mul_integral_empiricalRademacherComplexity`), now a corollary of the above.
 
@@ -92,6 +106,11 @@ LML: the mean form with the empirical Rademacher complexity
   symmetric irreflexive relation (`exists_finset_cover_of_log_card_le`,
   `ForMathlib/Data/Finset/MaximalPairwise.lean`), used for the bounded covering numbers and for the
   iteration.
+* The partial sums of `√(2 ^ n)` are bounded once, in
+  `ForMathlib/Topology/Algebra/InfiniteSum/SqrtTwoPow.lean`; the private copy in the entropy integral
+  file is deleted.
+* The super-Sudakov, partitioning and packing arguments meet in one growth condition,
+  `Metric.HasSeparatedGrowthAt`, for functionals on subsets of any pseudometric space.
 * The number of multi-indices of degree at most `m` is proved once
   (`Finset.card_biUnion_range_succ_piAntidiag`), used by the depth chapter and by the count of
   lattice points of the `ℓ¹` ball.
@@ -150,6 +169,13 @@ LML: the mean form with the empirical Rademacher complexity
   hold on Polish spaces; exponential tightness itself needs only a Hausdorff Borel space.
 * Gozlan's theorem is for `W₂` only: the Sanov rate is linear in `n`, which matches the Gaussian
   tail only for the exponent `2`. The concentration hypothesis is for every `n`, as it must be.
+* Growth condition: the scale ratio `α ≤ 1/500` in the super-Sudakov inequality comes from the constant
+  in Sudakov's minoration, and `α ≤ 1/2` in the partitioning scheme from the geometric sums. The scale
+  is a free real number, so no integer powers appear in the statements.
+* Majorizing measures: the metric is the canonical metric of the process. Labels start at `0` and the
+  functional has the weight `1 + √(log (label + 1))`, which changes constants only. Packing trees are finite.
+* Fernique's theorem asks that translations preserve distances, not that the law be stationary.
+* Converse of Theorem 6.30: the partition of level `0` must be trivial. Partitions need not be nested.
 
 ## To do
 
@@ -158,15 +184,15 @@ LML: the mean form with the empirical Rademacher complexity
    every `x`, not only in the domain.
 2. Section 8.3: the abstract Theorem 8.17 (operators `Γ_i` with `Γ_i (P_t f) ≲ P_t (Γ_i f)`) and the
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
-3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
-   nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
+3. Proposition 9.25: the central limit theorem for traces with the rate `C / N` in the Wasserstein
+   distance, for polynomials of Gaussian matrices which depend linearly on their coordinates; Lemma 9.27
+   for symmetric laws. Then the potential in any dimension (Lemma 9.11, Corollary 9.12).
 4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
    contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
    several areas and one blueprint entry, so it is replaced in a separate change on `main`.
 
 ## Duplicates and generalizations still open
 
-* From the link bound: the labelled-net form through Lemma 6.25.
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.
 * Dudley's entropy integral (done) keeps the constant `100`; the notes and Tau Ceti have `12` for

@@ -51,7 +51,7 @@ variable {A Y : Type*} [MeasurableSpace A] [MeasurableSpace Y] [StandardBorelSpa
 
 /-- Adding a coordinate when the product measure is the target: the new coordinate moves
 independently of the old ones, given the starting point. -/
-private lemma weakTransportCost_prod_right_le [SFinite μ]
+private lemma weakTransportCost_prod_right_le
     (hG : Measurable fun q : A × ProbabilityMeasure A => G q.1 q.2.toMeasure)
     (hC : Measurable fun q : Y × ProbabilityMeasure Y => C q.1 q.2.toMeasure) (hb : Measurable b)
     (h : ∀ a, weakTransportCost C (Q.condKernel a) P ≤ b a) :
@@ -118,7 +118,7 @@ private lemma cost_bind_le_lintegral {y : Y} {m : Measure A} [IsProbabilityMeasu
 
 omit [StandardBorelSpace Y] [Nonempty Y] in
 /-- Moving the first coordinate of a product by a kernel leaves the second one independent. -/
-private lemma lintegral_prod_lintegral_kernel [SFinite μ] (ξ : Kernel A A) [IsMarkovKernel ξ]
+private lemma lintegral_prod_lintegral_kernel (ξ : Kernel A A) [IsMarkovKernel ξ]
     {g : A × Y → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ z, ∫⁻ a, g (a, z.2) ∂ξ z.1 ∂μ.prod P = ∫⁻ a, ∫⁻ y, g (a, y) ∂P ∂(ξ ∘ₘ μ) := by
   have hg' : Measurable fun q : (A × Y) × A => g (q.2, q.1.2) := by fun_prop
@@ -131,7 +131,7 @@ private lemma lintegral_prod_lintegral_kernel [SFinite μ] (ξ : Kernel A A) [Is
 
 /-- Adding a coordinate when the product measure is the source: the new coordinate moves according
 to the destination of the old ones, and Jensen's inequality averages over this destination. -/
-private lemma weakTransportCost_prod_left_le [SFinite μ]
+private lemma weakTransportCost_prod_left_le
     (hG : Measurable fun q : A × ProbabilityMeasure A => G q.1 q.2.toMeasure)
     (hC : Measurable fun q : Y × ProbabilityMeasure Y => C q.1 q.2.toMeasure)
     (hJ : ∀ y (m : Measure (ProbabilityMeasure Y)), IsProbabilityMeasure m →

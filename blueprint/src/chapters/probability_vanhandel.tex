@@ -5,8 +5,8 @@ This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~55
 December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
 Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
 Marton's tensorization theorem, Talagrand's
-concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining and combinatorial
-dimension from Chapters~5--7 and the sharp transitions of Chapter~8, and lists where other statements of the
+concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the majorizing
+measure theorem and combinatorial dimension from Chapters~5--7 and the sharp transitions of Chapter~8, and lists where other statements of the
 notes are already formalized.
 
 \section{Multilinear extensions and Russo's formula}
@@ -1707,13 +1707,486 @@ Theorem~\ref{thm:vanhandel:chaining-tail-nets}, let $\eta\to0$ and let $F$ incre
 \begin{remark}
 The notes state Theorem~6.24 with labelled nets and an unspecified constant, for separable processes. The
 version above is the admissible-net form of Definition~6.29, with representatives $\pi_nt\in A_n(t)$ and
-$d(\pi_{n+1}t,\pi_nt)\le\mathrm{diam}(A_n(t))$. The equivalence with labelled nets (Theorem~6.30) and the
-passage to separable processes are not formalized. Corollary~5.25 of the notes has the constant $12$, for
+$d(\pi_{n+1}t,\pi_nt)\le\mathrm{diam}(A_n(t))$. For labelled nets see
+Section~\ref{sec:vanhandel:majorizing}. Corollary~5.25 of the notes has the constant $12$, for
 separable processes; Theorem~\ref{thm:vanhandel:entropy-integral} has the weaker constant $100$, for suprema
 over countable sets and on any pseudometric space. Theorem~\ref{thm:vanhandel:chaining-tail} is stated for
 $x\ge1$ and in terms of the radius $D$ around $t_0$; with $x=u/(15D)$ it is the bound of Theorem~5.29 of the
 notes for $u\ge15D$.
 \end{remark}
+
+\section{Gaussian processes and the chaining functional (van Handel, Sections~6.2--6.4)}
+\label{sec:vanhandel:majorizing}
+
+Throughout, $(T,d)$ is a pseudometric space and $B(t,r)$ is the closed ball. For a set $S\subseteq T$ let
+$N(S,\varepsilon)$ be the least number of balls of radius $\varepsilon$, with centres in $T$, that cover $S$.
+A process $(X_t)_{t\in T}$ is \emph{subgaussian} on $(T,d)$ if $X_s-X_t$ is $d(s,t)^2$-subgaussian for all
+$s,t$. For a centred Gaussian process, $d$ is always the canonical distance
+$d(s,t)=\big(\mathbf E(X_s-X_t)^2\big)^{1/2}$. Section~6.1 of the notes is available elsewhere: Slepian's
+inequality is Theorem~\ref{thm:sg-tal:slepian}, the Sudakov--Fernique inequality is
+Theorem~\ref{thm:vanhandel:sudakov-fernique}, and Sudakov's inequality is listed in
+Section~\ref{sec:vanhandel:elsewhere}.
+
+\begin{definition}[Expected supremum]\label{def:vanhandel:expected-sup}
+  \lean{ProbabilityTheory.expectedSup, ProbabilityTheory.expectedSup_def, ProbabilityTheory.expectedSup_mono,
+        ProbabilityTheory.expectedSup_image}
+  \leanok
+\litsource{van Handel, Section~5.1 (separable processes); the supremum over finite sets as in Talagrand,
+\emph{Upper and Lower Bounds for Stochastic Processes}, (2.2)}
+The expected supremum of a real process over $A\subseteq T$ is
+$G(A)=\sup_{F}\mathbf E\max_{t\in F}X_t\in[0,\infty]$, where $F$ runs over the finite nonempty subsets of $A$, and
+negative expectations count as $0$. It is monotone in $A$, and no separability or measurability of the supremum is
+needed. For a centred process $\mathbf E\max_{t\in F}X_t\ge0$.
+\end{definition}
+
+\begin{theorem}[Entropy integral for the expected supremum]\label{thm:vanhandel:dudley-expected-sup}
+  \lean{ProbabilityTheory.ofReal_integral_sup'_le_lintegral_iSup_sub,
+        ProbabilityTheory.expectedSup_le_lintegral_sqrt_log_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Corollary~5.25}
+Let $(X_t)$ be centred and subgaussian. Then
+$G(A)\le100\int_0^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon$ for every $A\subseteq T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:entropy-integral}
+For a finite $F\subseteq A$ and $t_0\in F$, $\mathbf E\max_FX_t=\mathbf E\max_F(X_t-X_{t_0})$. Apply
+Theorem~\ref{thm:vanhandel:entropy-integral} to $F$ and use $N(F,\varepsilon)\le N(A,\varepsilon)$.
+\end{proof}
+
+\begin{definition}[Chaining functional]\label{def:vanhandel:chaining-functional}
+  \lean{Metric.chainingFunctional, Metric.chainingFunctional_def}
+  \leanok
+\litsource{van Handel, Definition~6.20 and Theorem~6.21}
+Let $\alpha\ge0$. A \emph{labelling} at the scale $r\ge0$ is a sequence of maps $\ell_n:T\to\{0,1,2,\dots\}$, $n\ge0$,
+such that $d(s,t)\le2r\alpha^n$ whenever $\ell_m(s)=\ell_m(t)$ for all $m<n$. The chaining functional is
+\[
+\gamma_\alpha(T)=\inf_{r,\ell}\ \sup_{t\in T}\ \sum_{n\ge0}r\alpha^n\Big(1+\sqrt{\log(\ell_n(t)+1)}\Big).
+\]
+\end{definition}
+
+\begin{remark}\label{rem:vanhandel:chaining-functional}
+The classes of the relation ``$\ell_m(s)=\ell_m(t)$ for all $m<n$'' are the partition $\mathcal A_n$ of a
+labelled net, and $\ell_n(t)+1$ is the label of the part of $t$ in $\mathcal A_{n+1}$. The notes index the partitions by
+$k\ge k_0$, $k_0\in\mathbb Z$, with diameters at most $2\alpha^k$; here the largest scale $r$ is a free real number. The
+summand $1$ accounts for the diameters: at the level $n=0$ it bounds the diameter of $T$ by $2r$.
+\end{remark}
+
+\begin{theorem}[Generic chaining with labels]\label{thm:vanhandel:labelled-chaining}
+  \lean{ProbabilityTheory.expectedSup_le_chainingFunctional}
+  \leanok
+  \uses{def:vanhandel:expected-sup, def:vanhandel:chaining-functional}
+\litsource{van Handel, Theorem~6.24}
+Let $(X_t)$ be centred and subgaussian and $0\le\alpha<1$. Then
+$G(A)\le\frac5{1-\alpha}\,\gamma_\alpha(T)$ for every $A\subseteq T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:chaining-links}
+Choose a representative $\pi_n(t)$ of every class of level $n$. The link from $\pi_n(t)$ to $\pi_{n+1}(t)$ is
+determined by $\ell_0(t),\dots,\ell_n(t)$ and has length at most $2r\alpha^n$. Give it the level
+$a=2\sum_{m\le n}\big(1+\sqrt{\log(\ell_m(t)+1)}\big)$. Then $e^{-a^2/2}\le\prod_{m\le n}e^{-2}(\ell_m(t)+1)^{-2}$, so the
+sum of these numbers over all finite sequences of labels is bounded, and summation by parts (Problem~6.10 of the notes)
+bounds $\sum_n2r\alpha^na_n$ by $\frac4{1-\alpha}\sum_nr\alpha^n(1+\sqrt{\log(\ell_n(t)+1)})$. Apply
+Theorem~\ref{thm:vanhandel:chaining-links}.
+\end{proof}
+
+\begin{theorem}[Maximum over a union]\label{thm:vanhandel:gaussian-union}
+  \lean{ProbabilityTheory.IsGaussianProcess.integral_sup'_add_le_integral_sup'_biUnion}
+  \leanok
+\litsource{van Handel, proof of Theorem~6.11, with Lemmas~5.1 and~6.12}
+Let $X$ be a Gaussian process, not necessarily centred, $N$ a finite nonempty set, and for $s\in N$ let $p(s)\in T$ and
+let $G_s\subseteq T$ be finite and nonempty. If $\mathrm{Var}[X_t-X_{p(s)}]\le\sigma$ for $t\in G_s$ and
+$\mathbf E\max_{t\in G_s}(X_t-X_{p(s)})\ge m$ for all $s\in N$, then
+\[
+\mathbf E\max_{s\in N}X_{p(s)}+m\le\mathbf E\max_{t\in\bigcup_sG_s}X_t+\sqrt{2\sigma\log|N|}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The variables $Y_s=\max_{t\in G_s}(X_t-X_{p(s)})$ are $\sigma$-subgaussian about their means, by Gaussian
+concentration. Hence $\mathbf E\max_s(\mathbf EY_s-Y_s)\le\sqrt{2\sigma\log|N|}$, and
+$X_{p(s)}+m\le\max_{t\in G_s}X_t+(\mathbf EY_s-Y_s)$ for every $s$.
+\end{proof}
+
+\begin{definition}[Growth condition]\label{def:vanhandel:growth}
+  \lean{Metric.HasSeparatedGrowthAt, Metric.hasSeparatedGrowthAt_def}
+  \leanok
+\litsource{van Handel, Definition~6.37}
+A functional $F:2^T\to[0,\infty]$ satisfies the growth condition with constants $c,\alpha$ at the scale $\varepsilon$ if
+for every $A\subseteq T$ and every finite nonempty $N\subseteq A$ with $d(s,t)>\varepsilon$ for distinct $s,t\in N$
+\[
+F(A)\ge c\,\varepsilon\sqrt{\log|N|}+\min_{s\in N}F\big(A\cap B(s,\alpha\varepsilon)\big).
+\]
+\end{definition}
+
+\begin{theorem}[Super-Sudakov inequality]\label{thm:vanhandel:super-sudakov}
+  \lean{ProbabilityTheory.IsGaussianProcess.hasSeparatedGrowthAt_expectedSup}
+  \leanok
+  \uses{def:vanhandel:growth, def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~6.11}
+For a centred Gaussian process, $G$ satisfies the growth condition with $c=\frac1{300}$ and every
+$0\le\alpha\le\frac1{500}$, at every scale $\varepsilon>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-union}
+Let $m$ be smaller than the minimum on the right and choose finite sets $G_s\subseteq A\cap B(s,\alpha\varepsilon)$
+which contain $s$ and satisfy $\mathbf E\max_{G_s}X\ge m$. Theorem~\ref{thm:vanhandel:gaussian-union} with $p(s)=s$ and
+$\sigma=\alpha^2\varepsilon^2$, and Sudakov's inequality for $N$, give the bound with the constant of Sudakov's
+inequality minus $\alpha\sqrt2$.
+\end{proof}
+
+\begin{theorem}[Partitioning scheme]\label{thm:vanhandel:partitioning-scheme}
+  \lean{Metric.HasSeparatedGrowthAt.exists_label, Metric.exists_labels_of_hasSeparatedGrowthAt,
+        Metric.chainingFunctional_le_of_hasSeparatedGrowthAt}
+  \leanok
+  \uses{def:vanhandel:growth, def:vanhandel:chaining-functional}
+\litsource{van Handel, Theorem~6.38}
+Let $F$ be monotone and satisfy the growth condition with $c>0$ and $0<\alpha\le\frac12$ at every scale. Then
+$\gamma_\alpha(T)\le\frac1c\big(2+\frac4\alpha\big)F(T)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F(T)<\infty$. To divide a set $A$ at the scale $\varepsilon$, choose points $t_0,t_1,\dots$ one after the other: $t_i$
+almost maximizes $F(A_i\cap B(t,\alpha\varepsilon))$ over $t\in A_i$, where $A_i$ is $A$ without the balls
+$B(t_j,\varepsilon)$, $j<i$. A point gets the label $i$ if $B(t_i,\varepsilon)$ is the first ball which contains it. The
+growth condition for $t_0,\dots,t_i$ gives $c\,\varepsilon\sqrt{\log(i+1)}+F(H)\le F(A)+\delta$ for every set $H$ of
+points of label $i$ in a ball of radius $\alpha\varepsilon$ about one of them. Repeat this in every part at the scales
+$r\alpha^{n+1}$. A part three levels further down is such a set $H$, so the inequalities telescope in steps of three and
+\[
+\sum_nc\,r\alpha^{n+1}\sqrt{\log(\ell_n(t)+1)}\le3F(T)+\sum_n\delta_n .
+\]
+The growth condition for two points bounds the diameter of $T$ by a multiple of $F(T)$, which determines $r$.
+\end{proof}
+
+\begin{theorem}[Majorizing measure theorem]\label{thm:vanhandel:majorizing}
+  \lean{ProbabilityTheory.IsGaussianProcess.chainingFunctional_le_expectedSup,
+        ProbabilityTheory.IsGaussianProcess.expectedSup_le_chainingFunctional}
+  \leanok
+  \uses{def:vanhandel:expected-sup, def:vanhandel:chaining-functional}
+\litsource{van Handel, Theorem~6.21}
+Let $X$ be a centred Gaussian process on $T$. Then
+\[
+\gamma_\alpha(T)\le\Big(600+\frac{1200}\alpha\Big)G(T)\quad\big(0<\alpha\le\tfrac1{500}\big),\qquad
+G(T)\le\frac5{1-\alpha}\,\gamma_\alpha(T)\quad(0\le\alpha<1).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:super-sudakov, thm:vanhandel:partitioning-scheme, thm:vanhandel:labelled-chaining}
+The lower bound is Theorem~\ref{thm:vanhandel:partitioning-scheme} for $F=G$, by
+Theorem~\ref{thm:vanhandel:super-sudakov}. The upper bound is Theorem~\ref{thm:vanhandel:labelled-chaining}.
+\end{proof}
+
+\begin{theorem}[Subgaussian comparison]\label{thm:vanhandel:subgaussian-comparison}
+  \lean{ProbabilityTheory.IsGaussianProcess.expectedSup_le_of_hasSubgaussianMGF}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Corollary~6.26}
+Let $X$ be a centred Gaussian process and $Y$ a centred process on another probability space which is subgaussian for the
+canonical distance of $X$. Then
+$\sup_F\mathbf E\max_{t\in F}Y_t\le4\cdot10^6\,\sup_F\mathbf E\max_{t\in F}X_t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:majorizing, thm:vanhandel:labelled-chaining}
+Theorem~\ref{thm:vanhandel:labelled-chaining} for $Y$ and the lower bound of Theorem~\ref{thm:vanhandel:majorizing} for
+$X$, with $\alpha=\frac1{500}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:majorizing}
+The notes assume that the processes are separable and leave the constants open. With the supremum over finite sets no
+separability is needed. The restriction $\alpha\le\frac1{500}$ comes from the constant in Sudakov's inequality;
+Problem~6.4 of the notes proves the super-Sudakov inequality for $\alpha=\frac14$, which is not formalized. Also not
+formalized are the improved forms with sorted packings (Corollary~6.17, Proposition~6.18, Lemma~6.19), which the proofs
+above do not need, and majorizing measures (Problem~6.10).
+\end{remark}
+
+\begin{definition}[Packing trees]\label{def:vanhandel:packing-tree}
+  \lean{Metric.HasPackingTree, Metric.HasPackingTree.mono, Metric.packingFunctional,
+        Metric.packingFunctional_def, Metric.packingFunctional_mono}
+  \leanok
+\litsource{van Handel, Definitions~6.34 and~6.35 and Theorem~6.36}
+Finite packing trees of a set $A\subseteq T$ and their values are defined inductively. A single node has the value $0$. If
+$\varepsilon>0$, if $N\subseteq A$ is finite and nonempty with $d(s,t)>\varepsilon$ for distinct $s,t\in N$, and if for each
+$s\in N$ the set $A\cap B(s,\alpha\varepsilon)$ has a packing tree of the value $b_s$, then $A$ has a packing tree of the value
+$\varepsilon\sqrt{\log|N|}+\min_{s\in N}b_s$. Let $\gamma''_\alpha(A)$ be the supremum of the values of the packing trees of $A$.
+It is monotone in $A$.
+\end{definition}
+
+\begin{remark}\label{rem:vanhandel:packing-tree}
+The value is the smallest sum of the numbers $\varepsilon\sqrt{\log|N|}$ along a branch, as in the notes. The notes take
+$\varepsilon=\alpha^k$, $k\in\mathbb Z$, allow infinite trees, and let the children of a node $A$ be arbitrary subsets of balls with
+centres in $T$; here the scales are arbitrary, the trees are finite, and the children are the sets $A\cap B(s,\alpha\varepsilon)$ with $s\in A$.
+\end{remark}
+
+\begin{theorem}[The packing functional and the growth condition]\label{thm:vanhandel:packing-growth}
+  \lean{Metric.hasSeparatedGrowthAt_packingFunctional, Metric.HasPackingTree.mul_le, Metric.mul_packingFunctional_le,
+        Metric.chainingFunctional_le_packingFunctional}
+  \leanok
+  \uses{def:vanhandel:packing-tree, def:vanhandel:growth, def:vanhandel:chaining-functional}
+\litsource{van Handel, proof of Theorem~6.36}
+The functional $\gamma''_\alpha$ satisfies the growth condition with $c=1$ at every scale. If $F$ satisfies the growth
+condition with $c\ge0$ at every scale, then $c\,\gamma''_\alpha(A)\le F(A)$ for all $A$. For $0<\alpha\le\frac12$,
+$\gamma_\alpha(T)\le\big(2+\frac4\alpha\big)\gamma''_\alpha(T)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:partitioning-scheme}
+For the first statement join almost optimal trees of the sets $A\cap B(s,\alpha\varepsilon)$ at a new root. The second is an
+induction over the tree: the growth condition is the induction step. The third is
+Theorem~\ref{thm:vanhandel:partitioning-scheme} for $F=\gamma''_\alpha$.
+\end{proof}
+
+\begin{theorem}[Dual majorizing measure theorem]\label{thm:vanhandel:dual-majorizing}
+  \lean{ProbabilityTheory.IsGaussianProcess.packingFunctional_le_expectedSup,
+        ProbabilityTheory.expectedSup_le_packingFunctional}
+  \leanok
+  \uses{def:vanhandel:packing-tree, def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~6.36}
+For a centred Gaussian process and $0\le\alpha\le\frac1{500}$, $\gamma''_\alpha(A)\le300\,G(A)$ for all $A\subseteq T$. For a centred
+subgaussian process and $0<\alpha\le\frac12$, $G(A)\le\frac5{1-\alpha}\big(2+\frac4\alpha\big)\gamma''_\alpha(T)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:packing-growth, thm:vanhandel:super-sudakov, thm:vanhandel:labelled-chaining}
+Combine Theorem~\ref{thm:vanhandel:packing-growth} with Theorems~\ref{thm:vanhandel:super-sudakov}
+and~\ref{thm:vanhandel:labelled-chaining}.
+\end{proof}
+
+\begin{lemma}[Geometric sums of the weights]\label{lem:vanhandel:sqrt-two-pow}
+  \lean{Real.sqrt_two_pow_succ_le, NNReal.sum_range_sqrt_two_pow_le, ENNReal.tsum_ite_sqrt_two_pow_le, ENNReal.tsum_sqrt_two_pow_mul_comp_le}
+  \leanok
+\litsource{an auxiliary lemma for van Handel, Theorem~6.30}
+$\sum_{n\le m}2^{n/2}\le4\cdot2^{m/2}$. If $D(n)$ are levels with $2^{n/2}\le L_{D(n)}$ for all $n$ and $c_k\ge0$, then
+$\sum_n2^{n/2}c_{D(n)}\le4\sum_kc_kL_k$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first bound is a geometric series. For the second, group the $n$ with the same level $k$; their weights are at most
+$L_k$ and have a sum of at most $4L_k$.
+\end{proof}
+
+\begin{lemma}[Numbering of the parts]\label{lem:vanhandel:two-pow-code}
+  \lean{Nat.two_pow_two_pow_add_inj, Real.sqrt_log_two_pow_two_pow_add_le}
+  \leanok
+\litsource{an auxiliary lemma for van Handel, Theorems~6.30 and~6.33}
+For $n\ge0$ and $0\le i<2^{2^n}$ the number $2^{2^n}+i$ determines $n$ and $i$, and
+$\sqrt{\log(2^{2^n}+i+2)}\le\frac32\,2^{n/2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$2^{2^n}\le2^{2^n}+i<2^{2^n+1}\le2^{2^{n+1}}$, and $2^{2^n}+i+2\le2^{2^n+2}$.
+\end{proof}
+
+\begin{theorem}[From labels to admissible partitions]\label{thm:vanhandel:admissible}
+  \lean{Metric.exists_admissible_partitions_of_labels, Metric.edist_le_two_mul_chainingFunctional,
+        Metric.exists_admissible_partitions}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Theorem~6.30, first inequality}
+Let $0\le\alpha<1$. There are partitions $\mathcal A_0,\mathcal A_1,\dots$ of $T$, each finer than the one before, with
+$|\mathcal A_n|<2^{2^n}$, such that for all $t\in T$, with $A_n(t)$ the part of $t$,
+\[
+\sum_{n\ge0}2^{n/2}\,\mathrm{diam}(A_n(t))\le\frac{32}{1-\alpha}\,\gamma_\alpha(T).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:sqrt-two-pow}
+Let $\ell$ be a labelling whose sum is at most twice the infimum. For given $n$, follow the labels of $t$ as long as
+$\prod_{m<k}16(\ell_m(t)+1)^2$ stays below $2^{2^n}$; the labels read up to the stopping level $D(n,t)$ define the part of
+$t$ in $\mathcal A_n$. The inverse weights of all finite sequences have a bounded sum, so there are fewer than $2^{2^n}$ such
+sequences, and the diameter of the part is at most
+$2r\alpha^{D(n,t)}$. At the stopping level $2^{n/2}$ is at most a multiple of
+$\sum_{m\le D(n,t)}(1+\sqrt{\log(\ell_m(t)+1)})$. Apply Lemma~\ref{lem:vanhandel:sqrt-two-pow} and sum the geometric series
+in $\alpha$. If $\gamma_\alpha(T)=0$, all distances vanish.
+\end{proof}
+
+\begin{theorem}[From admissible partitions to labels]\label{thm:vanhandel:admissible-converse}
+  \lean{Metric.chainingFunctional_le_of_admissible_partitions}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Theorem~6.30, second inequality, and Problem~6.11 b}
+Let $0<\alpha<1$, and let $\mathcal A_n$, $n\ge0$, be partitions of $T$ with $|\mathcal A_n|\le2^{2^n}$ and $\mathcal A_0=\{T\}$, not necessarily
+finer and finer, such that $\sum_n2^{n/2}\,\mathrm{diam}(A_n(t))\le M$ for all $t\in T$. Then
+$\gamma_\alpha(T)\le\big(\frac1{1-\alpha}+\frac2\alpha\big)M$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:two-pow-code, lem:vanhandel:sqrt-two-pow}
+Let $n_k(t)$ be the least $n$ with $\mathrm{diam}(A_n(t))\le2M\alpha^k$; then $n_0=0$ and $n_k$ increases with $k$. Give $t$ the
+label $\ell_k(t)=0$ if $n_{k+1}(t)=n_k(t)$, and otherwise the number $2^{2^n}+i$ of the $i$-th part of $\mathcal A_n$, where $n=n_{k+1}(t)$ and $i$
+is the index of $A_n(t)$. By induction, the labels $\ell_0,\dots,\ell_{k-1}$ determine $n_k(t)$ and $A_{n_k(t)}(t)$, whose diameter is at most
+$2M\alpha^k$. If $n_{k+1}(t)>n_k(t)$, put $m=n_{k+1}(t)-1$. Then $\mathrm{diam}(A_m(t))>2M\alpha^{k+1}$ and
+$\sqrt{\log(\ell_k(t)+1)}\le4\cdot2^{m/2}$, so the term $M\alpha^k\sqrt{\log(\ell_k(t)+1)}$ is at most
+$\frac2\alpha2^{m/2}\mathrm{diam}(A_m(t))$. Different $k$ give different $m$.
+\end{proof}
+
+\begin{theorem}[Majorizing measure theorem for admissible partitions]\label{thm:vanhandel:majorizing-admissible}
+  \lean{ProbabilityTheory.IsGaussianProcess.exists_admissible_partitions_le_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Theorems~6.21 and~6.30}
+For a centred Gaussian process on $T$ there are finer and finer partitions with $|\mathcal A_n|<2^{2^n}$ and
+$\sum_n2^{n/2}\,\mathrm{diam}(A_n(t))\le2\cdot10^7\,G(T)$ for all $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:majorizing, thm:vanhandel:admissible}
+Combine Theorems~\ref{thm:vanhandel:majorizing} and~\ref{thm:vanhandel:admissible} for $\alpha=\frac1{500}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:admissible}
+The converse, that such partitions bound the expected supremum of a subgaussian process, is
+Theorem~\ref{thm:vanhandel:generic-chaining}. The strict inequality
+$|\mathcal A_n|<2^{2^n}$ is that of Definition~6.29; it contains $\mathcal A_0=\{T\}$, which
+Theorem~\ref{thm:vanhandel:admissible-converse} needs: two points in two parts have $\gamma_\alpha(T)>0$ although all the
+diameters vanish.
+\end{remark}
+
+\section{Stationary Gaussian processes (van Handel, Theorem~6.16)}
+
+\begin{lemma}[Covering numbers at two scales]\label{lem:vanhandel:covering-two-scales}
+  \lean{Metric.externalCoveringNumber_le_mul_iSup_closedEBall}
+  \leanok
+\litsource{van Handel, proof of Theorem~6.16}
+$N(A,\delta)\le N(A,\varepsilon)\,\sup_{x\in T}N(B(x,\varepsilon),\delta)$ for all $A\subseteq T$ and
+$\delta,\varepsilon\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Cover every ball of a cover of $A$ by balls of radius $\delta$.
+\end{proof}
+
+\begin{theorem}[Lower bound by the entropy integral]\label{thm:vanhandel:entropy-lower}
+  \lean{Metric.HasSeparatedGrowthAt.mul_sqrt_log_externalCoveringNumber_add_le,
+        Metric.tsum_mul_sqrt_log_externalCoveringNumber_le,
+        Metric.lintegral_sqrt_log_externalCoveringNumber_le}
+  \leanok
+  \uses{def:vanhandel:growth}
+\litsource{van Handel, proof of Theorem~6.16, for a general functional}
+Let $F$ be monotone and satisfy the growth condition with $c>0$ and $0<\alpha\le\frac12$ at every scale, and suppose that
+$F(B(s,r))$ does not depend on the centre $s$. Then
+\[
+\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\le\frac4{c\,\alpha(1-\alpha)}F(T).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:covering-two-scales}
+Put $\rho_n=r\alpha^n$ and $M_n=\sup_xN(B(x,\rho_n),\rho_{n+1})$. The growth condition for a maximal separated subset of
+$B(x,\rho_n)$ gives $c\rho_{n+1}\sqrt{\log M_n}+F(B(t_0,2\rho_{n+3}))\le F(B(t_0,2\rho_n))$. Sum in steps of three. By
+Lemma~\ref{lem:vanhandel:covering-two-scales}, $\log N(T,\rho_n)\le\log N(T,r)+\sum_{m<n}\log M_m$, and the geometric
+weights turn this into the bound for $\sum_n\rho_n\sqrt{\log N(T,\rho_n)}$. The integral over $(0,r]$ is at most
+$\alpha^{-1}$ times this sum; let $r\to\infty$.
+\end{proof}
+
+\begin{theorem}[Fernique]\label{thm:vanhandel:fernique}
+  \lean{ProbabilityTheory.IsGaussianProcess.integral_sup'_le_of_canonicalDist_le,
+        ProbabilityTheory.IsGaussianProcess.expectedSup_le_of_canonicalDist_le,
+        ProbabilityTheory.IsGaussianProcess.expectedSup_closedBall_eq,
+        ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~6.16}
+Let $X$ be a centred Gaussian process such that for all $s,t\in T$ there is a map $g:T\to T$ which preserves the
+canonical distance and satisfies $g(s)=t$. Then
+\[
+\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\le7\cdot10^5\,G(T).
+\]
+The matching upper bound is Theorem~\ref{thm:vanhandel:dudley-expected-sup}.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:super-sudakov, thm:vanhandel:entropy-lower, thm:vanhandel:sudakov-fernique}
+The map $g$ sends $B(s,r)$ into $B(t,r)$. By the Sudakov--Fernique inequality the expected maximum of a centred Gaussian
+process depends only on the canonical distances, so $G(B(s,r))\le G(B(t,r))$, and by symmetry equality holds. Apply
+Theorem~\ref{thm:vanhandel:entropy-lower} with Theorem~\ref{thm:vanhandel:super-sudakov}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:fernique}
+Definition~6.13 of the notes asks for a group which acts transitively by isometries. Only distance-preserving maps, one
+for each pair of points, are used; they need not be bijective.
+\end{remark}
+
+\section{The Gaussian width and convex hulls (van Handel, Theorem~6.33)}
+
+\begin{theorem}[Supremum along a convergent sequence]\label{thm:vanhandel:width-sequence}
+  \lean{ProbabilityTheory.expectedSup_range_le_of_dist_mul_sqrt_log_le}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Lemma~6.31, stated there for the Gaussian width}
+Let $(X_t)$ be subgaussian on $(T,d)$ and $\mathbf EX_s=0$. If $d(z_k,s)\sqrt{\log(k+2)}\le a$ for all $k\ge0$, then
+the expected supremum of $X$ over $\{z_k:k\ge0\}$ is at most $4a$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:chaining-excess}
+Apply Lemma~\ref{lem:vanhandel:chaining-excess} to the links $X_{z_k}-X_s$ with the levels $2\sqrt{\log(k+2)}$. The
+exponential sum is $\sum_k(k+2)^{-2}=\pi^2/6-1$.
+\end{proof}
+
+\begin{theorem}[Width of convex hulls of sequences]\label{thm:vanhandel:width-hull}
+  \lean{ProbabilityTheory.expectedSup_inner_stdGaussian, ProbabilityTheory.canonicalDist_inner_stdGaussian,
+        ProbabilityTheory.gaussianWidth_le_of_subset_closure_convexHull}
+  \leanok
+\litsource{van Handel, Corollary~6.32}
+Let $E$ be a finite-dimensional Euclidean space, $g$ a standard Gaussian vector in $E$ and
+$w(K)=\mathbf E\sup_{x\in K}\langle x,g\rangle$ the Gaussian width. If $\|z_k-s\|\sqrt{\log(k+2)}\le a$ for all $k\ge0$ and
+$K\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$, then $w(K)\le4a$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:width-sequence}
+The width does not change under closed convex hulls. For a bounded set it is the expected supremum of the Gaussian process
+$\langle x,g\rangle$, whose canonical distance is $\|x-y\|$.
+\end{proof}
+
+\begin{theorem}[Convex hulls from admissible partitions]\label{thm:vanhandel:hull-partitions}
+  \lean{Convex.add_sum_smul_sub_mem, Metric.exists_range_subset_closure_convexHull}
+  \leanok
+\litsource{van Handel, proof of Theorem~6.33}
+Let $\mathcal A_n$ be finer and finer partitions of $T$ with $|\mathcal A_n|\le2^{2^n}$ and
+$\sum_n2^{n/2}\mathrm{diam}(A_n(t))\le M$ for all $t$. Let $V$ be a real normed space, $x:T\to V$ a map with Lipschitz constant~$1$
+and $s\in V$ with $\|x(t)-s\|\le M$ for all $t$. Then there are $z_k\in V$, $k\ge0$, with
+\[
+\|z_k-s\|\sqrt{\log(k+2)}\le5M,\qquad x(T)\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:two-pow-code}
+Let $\pi_nt$ be a representative of $A_n(t)$, chosen once for every part. The links $v_0=x(\pi_0t)-s$ and
+$v_{n+1}=x(\pi_{n+1}t)-x(\pi_nt)$ satisfy $\sum_n2^{n/2}\|v_n\|\le3M$ and $s+\sum_{n\le N}v_n=x(\pi_Nt)\to x(t)$. Put
+$y_n=s+3M2^{-n/2}v_n/\|v_n\|$. Then $v_n=\beta_n(y_n-s)$ with $\beta_n=2^{n/2}\|v_n\|/(3M)$ and $\sum_n\beta_n\le1$, so the
+partial sums lie in the convex hull of $s$ and the points $y_n$. The link $v_n$ depends only on the part of $t$ in
+$\mathcal A_n$, so there are at most $2^{2^n}$ points $y_n$ of level $n$. Give them the indices
+$k=2^{2^n}+i$, $i<2^{2^n}$; then $\sqrt{\log(k+2)}\le\frac32\,2^{n/2}$, and $\frac32\cdot3M\le5M$.
+\end{proof}
+
+\begin{theorem}[Characterization of the expected supremum by convex hulls]\label{thm:vanhandel:width-converse}
+  \lean{ProbabilityTheory.IsGaussianProcess.exists_seq_range_subset_closure_convexHull,
+        ProbabilityTheory.exists_seq_subset_closure_convexHull}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~6.33, stated there for the Gaussian width}
+Let $X$ be a centred Gaussian process on $T$ with $G(T)<\infty$, $V$ a real normed space, $x:T\to V$ with
+$\|x(t)-x(t')\|\le d(t,t')$, and $t_0\in T$. Then there are $z_k\in V$, $k\ge0$, with
+$\|z_k-x(t_0)\|\sqrt{\log(k+2)}\le10^8\,G(T)$ and $x(T)\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
+
+In particular, for a bounded subset $K$ of a finite-dimensional Euclidean space and $s\in K$ there are $z_k$ with
+$\|z_k-s\|\sqrt{\log(k+2)}\le10^8\,w(K)$ and $K\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:majorizing-admissible, thm:vanhandel:hull-partitions, thm:vanhandel:width-hull}
+Apply Theorem~\ref{thm:vanhandel:hull-partitions} to the partitions of
+Theorem~\ref{thm:vanhandel:majorizing-admissible}. For the second statement take $T=K$, $X_x=\langle x,g\rangle$ and the
+inclusion of $K$.
+\end{proof}
 
 \section{Combinatorial dimension}
 
@@ -2128,7 +2601,7 @@ integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower 
 Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
 \end{proof}
 
-\section{Statements of the notes formalized elsewhere}
+\section{Statements of the notes formalized elsewhere}\label{sec:vanhandel:elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.
 

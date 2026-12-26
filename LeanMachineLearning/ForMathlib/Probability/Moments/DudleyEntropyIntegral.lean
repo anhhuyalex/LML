@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
@@ -51,32 +52,6 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 variable {T : Type*} [PseudoMetricSpace T] {s : Set T}
-
-/-- The partial sums of the weights `√(2 ^ n)` are at most four times the last weight. -/
-private lemma sum_sqrt_two_pow_le (m : ℕ) :
-    ∑ n ∈ Finset.range (m + 1), NNReal.sqrt (2 ^ n) ≤ 4 * NNReal.sqrt (2 ^ m) := by
-  have hpow (n : ℕ) : NNReal.sqrt (2 ^ n) = NNReal.sqrt 2 ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, NNReal.sqrt_mul, ih, pow_succ]
-  have ha : (4 / 3 : ℝ≥0) ≤ NNReal.sqrt 2 :=
-    NNReal.le_sqrt_iff_sq_le.2 (by rw [← NNReal.coe_le_coe]; norm_num)
-  have hstep : 4 + NNReal.sqrt 2 ≤ 4 * NNReal.sqrt 2 := by
-    have ha' := NNReal.coe_le_coe.2 ha
-    push_cast at ha'
-    rw [← NNReal.coe_le_coe]
-    push_cast
-    linarith only [ha']
-  simp only [hpow]
-  induction m with
-  | zero => norm_num
-  | succ m ih =>
-    rw [Finset.sum_range_succ]
-    refine (add_le_add_left ih _).trans ?_
-    calc 4 * NNReal.sqrt 2 ^ m + NNReal.sqrt 2 ^ (m + 1)
-        = NNReal.sqrt 2 ^ m * (4 + NNReal.sqrt 2) := by ring
-      _ ≤ NNReal.sqrt 2 ^ m * (4 * NNReal.sqrt 2) := mul_le_mul_right hstep _
-      _ = 4 * NNReal.sqrt 2 ^ (m + 1) := by ring
 
 /-- At a radius with covering number at least `2 ^ 2 ^ n`, the entropy term is at least
 `(4 / 5) √(2 ^ n)`. -/
@@ -130,7 +105,7 @@ private lemma tsum_sqrt_two_pow_mul_le_lintegral {σ : ℕ → ℝ≥0∞}
     (w := fun n => (NNReal.sqrt (2 ^ n) : ℝ≥0∞)) (K := 4)
     (g := fun ε => 5 / 4 *
       (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ))
-    hA ENNReal.ofNat_ne_top (fun m => by exact_mod_cast sum_sqrt_two_pow_le m)
+    hA ENNReal.ofNat_ne_top (fun m => by exact_mod_cast NNReal.sum_range_sqrt_two_pow_le m)
     fun n x hx => sqrt_two_pow_le_log_rpow (hσ n x.toNNReal hx)
   simp only [hvol] at hmain
   refine hmain.trans_eq ?_
