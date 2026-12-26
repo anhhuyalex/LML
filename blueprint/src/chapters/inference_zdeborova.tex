@@ -7980,14 +7980,14 @@ $0\le\mathbb E\langle\big((Q-\mathbb E\langle Q\rangle)/2+L-\mathbb E\langle L\r
   \leanok
 \zksource{Chapter 9, the cavity computation}
 Let $t\mapsto g_t(\omega)$ be random convex functions on $(0,\infty)$, differentiable, with $g_t\in L^2$, and
-$G(t)=\mathbb Eg_t$. Then $g'_t\in L^1$ and $G'(t)=\mathbb Eg'_t$, and if $\operatorname{Var}g_t\le V$ on $[s-\delta,2s+\delta]$, $0<\delta<s$,
+$G(t)=\mathbb Eg_t$. Then $g'_t\in L^1$ and $G'(t)=\mathbb Eg'_t$; this part holds on every open interval, for $g_t\in L^1$. If $\operatorname{Var}g_t\le V$ on $[s-\delta,2s+\delta]$, $0<\delta<s$,
 \[
 \int_s^{2s}\mathbb E\big(g'_t-G'(t)\big)^2dt\le4\delta\big(G'(2s+\delta)-G'(s-\delta)\big)^2+\frac{18Vs}{\delta^2}.
 \]
 \end{theorem}
 \begin{proof}
 \leanok
-The derivative $g'_t$ lies between the slopes of $g$ over $[t/2,t]$ and over $[t,2t]$, which are integrable. Convexity
+The derivative $g'_t$ lies between the slopes of $g$ over $[t-\varepsilon,t]$ and over $[t,t+\varepsilon]$, which are integrable. Convexity
 compares $g'_t-G'(t)$ with the increments of $g-G$ over distance $\delta$, up to $G'(t+\delta)-G'(t-\delta)$. Square,
 take expectations, and integrate: since $G'$ is monotone, the integral of its increments over $[s,2s]$ is at most $2\delta$
 times its total increment.

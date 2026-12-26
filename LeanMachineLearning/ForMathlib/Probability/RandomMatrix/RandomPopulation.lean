@@ -126,6 +126,21 @@ private lemma integrable_trace_sample_resolvent {d τ ι : Type*} [Fintype d] [D
   rw [Real.norm_eq_abs, abs_of_nonneg this.1]
   exact this.2
 
+/-- The difference of the normalised traces of `K (K + λ)⁻¹` and `S (S + ν)⁻¹`, in terms of the
+resolvents. -/
+private lemma trace_resolvent_sub_eq {d : Type*} [Fintype d] [DecidableEq d] [Nonempty d]
+    {K S : Matrix d d ℝ} (hK : K.PosSemidef) (hS : S.PosSemidef) {lam ν : ℝ} (hlam : 0 < lam)
+    (hν : 0 < ν) :
+    𝔤[d, K, lam] - 𝔤[d, S, ν] = -(lam * ((1 * (K + lam • 1)⁻¹).trace / Fintype.card d -
+      ν / lam * (1 * (S + ν • 1)⁻¹).trace / Fintype.card d)) := by
+  rw [trace_mul_inv_add_smul_one_eq_card_sub
+      ((isUnit_iff_isUnit_det _).1 (hK.isUnit_add_smul_one hlam)),
+    trace_mul_inv_add_smul_one_eq_card_sub
+      ((isUnit_iff_isUnit_det _).1 (hS.isUnit_add_smul_one hν))]
+  simp only [Matrix.one_mul]
+  field_simp
+  ring
+
 /-- **One deterministic-population step**: conditionally on a population `B` with `‖B Bᵀ‖ ≤ s`,
 the normalised trace of `K (K + λ)⁻¹` concentrates at `g_{B Bᵀ}(ν̂)`, where `ν̂` solves the
 self-consistent equation. -/
@@ -161,14 +176,8 @@ private lemma integral_abs_trace_resolvent_sub_le {d τ ι : Type*} [Fintype d] 
     posSemidef_smul_sum_vecMulVec (inv_nonneg.2 hn.le) _
   set e : (ι → τ → ℝ) → ℝ := fun z => ((1 * (K z + lam • 1)⁻¹).trace / Fintype.card d -
     ν / lam * (1 * (B * Bᵀ + ν • 1)⁻¹).trace / Fintype.card d) with he
-  have heq (z : ι → τ → ℝ) : 𝔤[d, K z, lam] - 𝔤[d, B * Bᵀ, ν] = -(lam * e z) := by
-    rw [trace_mul_inv_add_smul_one_eq_card_sub
-        ((isUnit_iff_isUnit_det _).1 ((hKpsd z).isUnit_add_smul_one hlam)),
-      trace_mul_inv_add_smul_one_eq_card_sub
-        ((isUnit_iff_isUnit_det _).1 (hS.isUnit_add_smul_one hν)), he]
-    simp only [Matrix.one_mul]
-    field_simp
-    ring
+  have heq (z : ι → τ → ℝ) : 𝔤[d, K z, lam] - 𝔤[d, B * Bᵀ, ν] = -(lam * e z) :=
+    trace_resolvent_sub_eq (hKpsd z) hS hlam hν
   have hdiff (z : ι → τ → ℝ) : |𝔤[d, K z, lam] - 𝔤[d, B * Bᵀ, ν]| = lam * |e z| := by
     rw [heq, abs_neg, abs_mul, abs_of_pos hlam]
   have hbound (z : ι → τ → ℝ) : |e z| ≤ 2 / lam := by
@@ -383,6 +392,16 @@ private lemma limit_population_properties (hB : ∀ k, Measurable (B k)) {m0 : �
   · exact (integral_mono (hi ha k) (integrable_const 1) fun ω =>
       ((hpsd k ω).trace_mul_inv_add_smul_one_div_card_mem_Icc ha).2).trans_eq (by simp)
 
+/-- The mean distance of a function with values in `[0, 1]` to a number in `[0, 1]` is at most
+`1`. -/
+private lemma integral_abs_sub_le_one {α : Type*} [MeasurableSpace α] {P : Measure α}
+    [IsProbabilityMeasure P] {g : α → ℝ} {m : ℝ} (hg : ∀ z, g z ∈ Set.Icc (0 : ℝ) 1)
+    (hm : m ∈ Set.Icc (0 : ℝ) 1) : ∫ z, |g z - m| ∂P ≤ 1 := by
+  refine (integral_mono_of_nonneg (g := fun _ => 1) (ae_of_all _ fun z => abs_nonneg _)
+    (integrable_const 1) (ae_of_all _ fun z => ?_)).trans_eq (by simp)
+  rw [abs_le]
+  exact ⟨by linarith [(hg z).1, hm.2], by linarith [(hg z).2, hm.1]⟩
+
 variable {k : ℕ} in
 /-- The one-step bound averaged over the population. -/
 private lemma integral_population_le (hB : Measurable (B k)) {ρ : ι k → τ k → Measure ℝ}
@@ -434,11 +453,7 @@ private lemma integral_population_le (hB : Measurable (B k)) {ρ : ι k → τ k
           Matrix.of (B k ω) *ᵥ z i).trace_mul_inv_add_smul_one_div_card_mem_Icc hlam
       have h : ∫ z, |𝔤[d k, (Fintype.card (ι k) : ℝ)⁻¹ • ∑ i, vecMulVec
             (Matrix.of (B k ω) *ᵥ z i) (Matrix.of (B k ω) *ᵥ z i), lam] - m|
-          ∂(Measure.pi fun i => Measure.pi (ρ i)) ≤ 1 := by
-        refine (integral_mono_of_nonneg (g := fun _ => 1) (ae_of_all _ fun z => abs_nonneg _)
-          (integrable_const 1) (ae_of_all _ fun z => ?_)).trans_eq (by simp)
-        rw [abs_le]
-        exact ⟨by linarith [(hK z).1, hm1.2], by linarith [(hK z).2, hm1.1]⟩
+          ∂(Measure.pi fun i => Measure.pi (ρ i)) ≤ 1 := integral_abs_sub_le_one hK hm1
       rw [Set.indicator_of_mem hω, Pi.one_apply]
       have hrest : 0 ≤ (b - a) / a + (1 + 1 / δ) *
           (|𝔥[k, ω, a] - m0a| + |𝔥[k, ω, b] - m0b|) :=

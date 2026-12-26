@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
@@ -49,6 +50,20 @@ namespace LinearRegression.DoubleDescent
 open MeasureTheory ProbabilityTheory Matrix NTK Filter Topology
 open scoped Matrix ENNReal
 
+/-- The law of an `m × n` matrix with independent standard Gaussian entries. -/
+local notation "𝒢[" m ", " n "]" =>
+  Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n => gaussianReal 0 1
+
+/-- The matrix `Z = X Vᵀ` of a pair `x = (X, V)`. -/
+local notation "𝐙[" x "]" => Matrix.of (Prod.fst x) * (Matrix.of (Prod.snd x))ᵀ
+
+/-- The projector `P` on the row space of `X`. -/
+local notation "𝐏[" a "]" => gramProjector (Matrix.of a)ᵀ
+
+/-- The vector `b = Zᵀ (Z Zᵀ)⁻¹ X θ` of a pair `x = (X, V)`. -/
+local notation "𝐛[" x ", " θ "]" =>
+  ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹) *ᵥ (Matrix.of (Prod.fst x) *ᵥ θ)
+
 section Algebra
 
 variable {m n n₀ : ℕ}
@@ -91,8 +106,144 @@ theorem trace_mul_residual_eq_sum (B : Matrix (Fin n) (Fin n) ℝ) (V : Matrix (
   rw [← hN]
   exact trace_mul_eq_sum_of_symm B _ (by simp [Matrix.transpose_mul, Matrix.mul_assoc])
 
+/-- The projector on the null space of an `m × n₀` matrix `X` of rank `m` has trace `n₀ - m`. -/
+private theorem trace_one_sub_gramProjector {X : Matrix (Fin m) (Fin n₀) ℝ}
+    (hX : IsUnit (X * Xᵀ).det) :
+    ((1 - gramProjector Xᵀ) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (1 - gramProjector Xᵀ)).trace =
+      (n₀ : ℝ) - m := by
+  have hDD : (1 - gramProjector Xᵀ) * (1 - gramProjector Xᵀ) = 1 - gramProjector Xᵀ :=
+    ((isStarProjection_matrix_real_iff _).1 (isOrthogonalProjection_gramProjector Xᵀ).one_sub).2
+  rw [Matrix.mul_one, hDD, Matrix.trace_sub, trace_gramProjector _ (by simpa using hX)]
+  simp
+
+private theorem sum_sq_one_apply :
+    ∑ k : Fin n₀, ∑ l : Fin n₀, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2 = n₀ := by
+  simp [Matrix.one_apply]
+
 end Algebra
 
+
+section Residual
+
+/-! ### The Gaussian forms in the residual `V (1 - P)`
+
+Let `P` be the projector on the row space of `X`. The three forms below depend on `V P` and `X`
+through their coefficients, and on `V (1 - P)`, which is independent of `(V P, X)`. So the
+conditional Chebyshev bounds apply. Off a measurable set `B` the design and `Z` have full rank and
+the coefficients are bounded by `c`; the set `B` is paid for once more in each bound. -/
+
+variable {m n n₀ : ℕ} {B : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ))} {c ε : ℝ}
+
+private theorem measure_residualTrace_sdiff_le (hB : MeasurableSet B) (hε : 0 < ε)
+    (h : ∀ x ∉ B, IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧ IsUnit (𝐙[x] * (𝐙[x])ᵀ).det ∧
+      ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ≤ c) :
+    ((𝒢[m, n₀]).prod 𝒢[n, n₀]) ({x | ε ≤
+        |((((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹) * ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)ᵀ) *
+            ((Matrix.of x.2)ᵀᵀ * (1 - 𝐏[x.1]) * (Matrix.of x.2)ᵀ)).trace -
+          ((n₀ : ℝ) - m) * ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace|} \ B) ≤
+      ((𝒢[m, n₀]).prod 𝒢[n, n₀]) B + ENNReal.ofReal (2 * (n₀ : ℝ) * c ^ 2 / ε ^ 2) := by
+  have hPs (a : Fin m → Fin n₀ → ℝ) : IsStarProjection 𝐏[a] :=
+    isOrthogonalProjection_gramProjector _
+  set K : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Matrix (Fin n) (Fin m) ℝ :=
+    fun y => (Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹ with hK
+  have hKeq (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B) :
+      K (Matrix.of x.2 * 𝐏[x.1], x.1) = (𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹ := by
+    simp only [hK]
+    rw [mul_transpose_mul_gramProjector_transpose _ _ (h x hx).1]
+  have htr (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B) :
+      (((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹) * ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)ᵀ).trace =
+        ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace := by
+    rw [Matrix.trace_mul_comm, rightInverse_transpose_mul_self _ (h x hx).2.1]
+  have hcond := conditional_traceForm_chebyshev 𝒢[m, n₀] n n₀ (fun a => 𝐏[a]) hPs
+    (measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop))
+    (fun _ => (1 : Matrix (Fin n₀) (Fin n₀) ℝ)) measurable_const (fun y => K y * (K y)ᵀ)
+    (by simp only [hK]; fun_prop) hε
+  refine (measure_mono fun x hx => ?_).trans
+    (hcond.trans (lintegral_min_one_ofReal_le _ hB fun x hx => ?_))
+  · have h1 := hx.1
+    simp only [Set.mem_ofPred_eq] at h1 ⊢
+    rw [← trace_mul_residual_eq_sum _ _ _ (hPs x.1), hKeq x hx.2, htr x hx.2]
+    rw [trace_one_sub_gramProjector (h x hx.2).1, mul_comm _ ((n₀ : ℝ) - m)]
+    exact h1
+  · have hF := Matrix.sum_sq_mul_transpose_le_trace_sq ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)
+    have h0 : 0 ≤ (((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹) *
+        ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)ᵀ).trace := by
+      simpa only [conjTranspose_eq_transpose_of_trivial] using
+        (posSemidef_self_mul_conjTranspose ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)).trace_nonneg
+    rw [htr x hx] at hF h0
+    rw [hKeq x hx, sum_sq_one_apply, mul_right_comm]
+    gcongr
+    exact hF.trans (pow_le_pow_left₀ h0 (h x hx).2.2 2)
+
+private theorem measure_residualQuadForm_sdiff_le (θ : Fin n₀ → ℝ) (hB : MeasurableSet B)
+    (hε : 0 < ε) (h : ∀ x ∉ B, IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧
+      𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] ≤ c) :
+    ((𝒢[m, n₀]).prod 𝒢[n, n₀]) ({x | ε ≤
+        |𝐛[x, θ] ⬝ᵥ (((Matrix.of x.2 * (1 - 𝐏[x.1])) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) *
+            (Matrix.of x.2 * (1 - 𝐏[x.1]))ᵀ) *ᵥ 𝐛[x, θ]) -
+          ((n₀ : ℝ) - m) * (𝐛[x, θ] ⬝ᵥ 𝐛[x, θ])|} \ B) ≤
+      ((𝒢[m, n₀]).prod 𝒢[n, n₀]) B + ENNReal.ofReal (2 * (n₀ : ℝ) * c ^ 2 / ε ^ 2) := by
+  set b : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Fin n → ℝ := fun y =>
+    ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *ᵥ
+      (Matrix.of y.2 *ᵥ θ) with hb
+  have hbm : Measurable b := Measurable.matrix_mulVec (by fun_prop)
+    (Measurable.matrix_mulVec (by fun_prop) measurable_const)
+  have hbeq (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B) :
+      b (Matrix.of x.2 * 𝐏[x.1], x.1) = 𝐛[x, θ] := by
+    simp only [hb]
+    rw [mul_transpose_mul_gramProjector_transpose _ _ (h x hx).1]
+  have hcond := conditional_quadForm_chebyshev 𝒢[m, n₀] n n₀ (fun a => 𝐏[a])
+    (fun _ => isOrthogonalProjection_gramProjector _)
+    (measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop))
+    (fun _ => (1 : Matrix (Fin n₀) (Fin n₀) ℝ)) measurable_const b b hbm hbm hε
+  refine (measure_mono fun x hx => ?_).trans
+    (hcond.trans (lintegral_min_one_ofReal_le _ hB fun x hx => ?_))
+  · have h1 := hx.1
+    simp only [Set.mem_ofPred_eq] at h1 ⊢
+    rw [hbeq x hx.2, trace_one_sub_gramProjector (h x hx.2).1, mul_comm _ ((n₀ : ℝ) - m)]
+    exact h1
+  · have h0 : 0 ≤ 𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    rw [hbeq x hx, sum_sq_one_apply]
+    rw [mul_assoc 2, ← sq, mul_right_comm]
+    gcongr
+    exact (h x hx).2
+
+private theorem measure_residualLinearForm_sdiff_le (θ : Fin n₀ → ℝ) (hB : MeasurableSet B)
+    (hε : 0 < ε) (h : ∀ x ∉ B, IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧
+      𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] ≤ c) :
+    ((𝒢[m, n₀]).prod 𝒢[n, n₀]) ({x | ε ≤
+        |𝐛[x, θ] ⬝ᵥ ((Matrix.of x.2 * (1 - 𝐏[x.1])) *ᵥ θ)|} \ B) ≤
+      ((𝒢[m, n₀]).prod 𝒢[n, n₀]) B + ENNReal.ofReal (c * (θ ⬝ᵥ θ) / ε ^ 2) := by
+  set b : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Fin n → ℝ := fun y =>
+    ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *ᵥ
+      (Matrix.of y.2 *ᵥ θ) with hb
+  have hbm : Measurable b := Measurable.matrix_mulVec (by fun_prop)
+    (Measurable.matrix_mulVec (by fun_prop) measurable_const)
+  have hbeq (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B) :
+      b (Matrix.of x.2 * 𝐏[x.1], x.1) = 𝐛[x, θ] := by
+    simp only [hb]
+    rw [mul_transpose_mul_gramProjector_transpose _ _ (h x hx).1]
+  have hcond := conditional_linearForm_chebyshev 𝒢[m, n₀] n n₀ (fun a => 𝐏[a])
+    (fun _ => isOrthogonalProjection_gramProjector _)
+    (measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop))
+    (fun _ => θ) measurable_const b hbm hε
+  have hθ : 0 ≤ θ ⬝ᵥ θ := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  refine (measure_mono fun x hx => ?_).trans
+    (hcond.trans (lintegral_min_one_ofReal_le _ hB fun x hx => ?_))
+  · have h1 := hx.1
+    simp only [Set.mem_ofPred_eq] at h1 ⊢
+    rw [hbeq x hx.2]
+    exact h1
+  · rw [hbeq x hx]
+    gcongr
+    exact (h x hx).2
+
+/-- The first marginal of a product with a probability measure, on any set. -/
+private theorem measure_prod_preimage_fst (A : Set (Fin m → Fin n₀ → ℝ)) :
+    ((𝒢[m, n₀]).prod 𝒢[n, n₀]) (Prod.fst ⁻¹' A) = 𝒢[m, n₀] A := by
+  rw [← Set.prod_univ, Measure.prod_prod, measure_univ, mul_one]
+
+end Residual
 
 section Variance
 
@@ -263,183 +414,52 @@ theorem measure_sampleVariance_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ 
           ε₃ ^ 2) := by
   set ν : ℝ := ((n - m + 1 : ℕ) : ℝ) with hνdef
   have hν : 0 < ν := by rw [hνdef]; positivity
-  set μX := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hμX
-  set μV := Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hμV
-  have hX1 : IsProbabilityMeasure μX := by rw [hμX]; infer_instance
-  have hV1 : IsProbabilityMeasure μV := by rw [hμV]; infer_instance
-  set T₁ : (Fin m → Fin n₀ → ℝ) → ℝ := fun a => ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace with hT₁
-  set τ : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) → ℝ := fun x =>
-    (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace with hτ
-  have hmT₁ : Measurable T₁ := by
-    refine Measurable.matrix_trace ?_
-    fun_prop
-  have hmτ : Measurable τ := by
-    refine Measurable.matrix_trace ?_
-    fun_prop
-  have hmT₁' : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) => T₁ x.1 :=
-    hmT₁.comp measurable_fst
+  have h1η : 0 < 1 - η := by linarith
   set B1 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    Prod.fst ⁻¹' {a | ε₁ ≤ |T₁ a - c₁|} with hB1
+    Prod.fst ⁻¹' {a | ε₁ ≤ |((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace - c₁|} with hB1
   set B2 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {x | 0 < T₁ x.1 ∧ ¬ (T₁ x.1 / (ν * (1 + η)) ≤ τ x ∧ τ x ≤ T₁ x.1 / (ν * (1 - η)))}
-    with hB2
-  have hmB1 : MeasurableSet B1 :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp (hmT₁'.sub measurable_const))
-  have hmB2 : MeasurableSet B2 := measurableSet_sampleTraceBad ν
-  have hB1μ : (μX.prod μV) B1 = μX {a | ε₁ ≤ |T₁ a - c₁|} := by
-    rw [hB1]
-    exact (measurePreserving_fst (μ := μX) (ν := μV)).measure_preimage
-      (measurableSet_le measurable_const
-        (continuous_abs.measurable.comp (hmT₁.sub measurable_const))).nullMeasurableSet
-  have hB2μ : (μX.prod μV) B2 ≤ ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) :=
-    measure_sampleTraceBad_le hm hmn hη hη1
-  -- the conditional Chebyshev bound for the residual trace form
-  set P : (Fin m → Fin n₀ → ℝ) → Matrix (Fin n₀) (Fin n₀) ℝ :=
-    fun a => gramProjector (Matrix.of a)ᵀ with hP
-  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector _
-  have hPm : Measurable P := measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
-  set Bf : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Matrix (Fin n) (Fin n) ℝ :=
-    fun y => ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *
-      ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹)ᵀ with hBf
-  have hBm : Measurable Bf := by
-    simp only [hBf]
-    fun_prop
-  have hcond := conditional_traceForm_chebyshev μX n n₀ P hPs hPm
-    (fun _ => (1 : Matrix (Fin n₀) (Fin n₀) ℝ)) measurable_const Bf hBm hε₃
-  set C3 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {q | ε₃ ≤ |∑ i, ∑ j, Bf (Matrix.of q.2 * P q.1, q.1) i j *
-        ((Matrix.of q.2 * (1 - P q.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) *
-          (Matrix.of q.2 * (1 - P q.1))ᵀ : Matrix (Fin n) (Fin n) ℝ) i j) -
-      (Bf (Matrix.of q.2 * P q.1, q.1)).trace *
-        ((1 - P q.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (1 - P q.1)).trace|} with hC3
-  have hcond' : (μX.prod μV) C3 ≤ ∫⁻ q, min 1 (ENNReal.ofReal
-      (2 * (∑ i, ∑ j, Bf (Matrix.of q.2 * P q.1, q.1) i j ^ 2) *
-        (∑ k, ∑ l, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2) / ε₃ ^ 2)) ∂(μX.prod μV) := hcond
-  -- the key pointwise facts off `B1 ∪ B2`
-  have key : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ), x ∉ B1 → x ∉ B2 →
-      (|T₁ x.1 - c₁| < ε₁ ∧ 0 < T₁ x.1 ∧
-        T₁ x.1 / (ν * (1 + η)) ≤ τ x ∧ τ x ≤ T₁ x.1 / (ν * (1 - η)) ∧ 0 < τ x) := by
-    intro x hx1 hx2
-    simp only [hB1, Set.mem_preimage, Set.mem_ofPred_eq, not_le] at hx1
-    have hT : 0 < T₁ x.1 := by linarith [(abs_lt.1 hx1).1]
-    have hx2' : T₁ x.1 / (ν * (1 + η)) ≤ τ x ∧ τ x ≤ T₁ x.1 / (ν * (1 - η)) := by
-      by_contra h
-      exact hx2 ⟨hT, h⟩
-    obtain ⟨hlo, hhi⟩ := hx2'
-    refine ⟨hx1, hT, hlo, hhi, lt_of_lt_of_le ?_ hlo⟩
-    positivity
-  -- the integrated bound is small off `B1 ∪ B2`
-  have hint : ∫⁻ q, min 1 (ENNReal.ofReal
-      (2 * (∑ i, ∑ j, Bf (Matrix.of q.2 * P q.1, q.1) i j ^ 2) *
-        (∑ k, ∑ l, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2) / ε₃ ^ 2)) ∂(μX.prod μV) ≤
-      (μX.prod μV) B1 + (μX.prod μV) B2 +
-        ENNReal.ofReal (2 * (n₀ : ℝ) * ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 / ε₃ ^ 2) := by
-    refine (lintegral_min_one_ofReal_le (μX.prod μV) (hmB1.union hmB2) (fun q hq => ?_)).trans
-      (add_le_add_left (measure_union_le _ _) _)
-    have hq1 : q ∉ B1 := fun h => hq (Or.inl h)
-    have hq2 : q ∉ B2 := fun h => hq (Or.inr h)
-    obtain ⟨hT1, hTpos, hlo, hhi, hτpos⟩ := key q hq1 hq2
-    have hX : IsUnit (Matrix.of q.1 * (Matrix.of q.1)ᵀ).det :=
-      isUnit_det_of_trace_inv_ne_zero _ hTpos.ne'
-    have hZ : IsUnit ((Matrix.of q.1 * (Matrix.of q.2)ᵀ) *
-        (Matrix.of q.1 * (Matrix.of q.2)ᵀ)ᵀ).det :=
-      isUnit_det_of_trace_inv_ne_zero _ hτpos.ne'
-    have hBeq : Bf (Matrix.of q.2 * P q.1, q.1) =
-        (((Matrix.of q.1 * (Matrix.of q.2)ᵀ)ᵀ * ((Matrix.of q.1 * (Matrix.of q.2)ᵀ) *
-          (Matrix.of q.1 * (Matrix.of q.2)ᵀ)ᵀ)⁻¹) *
-        ((Matrix.of q.1 * (Matrix.of q.2)ᵀ)ᵀ * ((Matrix.of q.1 * (Matrix.of q.2)ᵀ) *
-          (Matrix.of q.1 * (Matrix.of q.2)ᵀ)ᵀ)⁻¹)ᵀ) := by
-      simp only [hBf, hP]
-      rw [mul_transpose_mul_gramProjector_transpose _ _ hX]
-    set Z0 : Matrix (Fin m) (Fin n) ℝ := Matrix.of q.1 * (Matrix.of q.2)ᵀ with hZ0
-    have hFrob := Matrix.sum_sq_mul_transpose_le_trace_sq (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)
-    have htrB : ((Z0ᵀ * (Z0 * Z0ᵀ)⁻¹) * (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)ᵀ).trace = τ q := by
-      rw [Matrix.trace_mul_comm, rightInverse_transpose_mul_self Z0 hZ]
-    have hone : ∑ k : Fin n₀, ∑ l : Fin n₀, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2 = n₀ := by
-      simp [Matrix.one_apply]
-    have hτle : τ q ≤ (c₁ + ε₁) / (ν * (1 - η)) := by
-      refine hhi.trans ?_
-      rw [div_le_div_iff_of_pos_right (by have : 0 < 1 - η := by linarith
-                                          positivity)]
-      linarith [(abs_lt.1 hT1).2]
-    rw [hBeq, hone]
-    rw [htrB] at hFrob
-    have hsq : (τ q) ^ 2 ≤ ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 :=
-      pow_le_pow_left₀ hτpos.le hτle 2
-    have hn₀ : (0 : ℝ) ≤ n₀ := Nat.cast_nonneg _
-    have : 2 * (∑ i, ∑ j, ((Z0ᵀ * (Z0 * Z0ᵀ)⁻¹) * (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)ᵀ) i j ^ 2) * (n₀ : ℝ) ≤
-        2 * (n₀ : ℝ) * ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 := by
-      nlinarith [mul_le_mul_of_nonneg_right (hFrob.trans hsq) hn₀]
-    exact div_le_div_of_nonneg_right this (sq_nonneg ε₃)
-  have hsub : {x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) |
-      ¬ ((c₁ - ε₁) * (1 + (((n₀ : ℝ) - m) / ν) / (1 + η)) - ε₃ < Var x ∧
-        Var x < (c₁ + ε₁) * (1 + (((n₀ : ℝ) - m) / ν) / (1 - η)) + ε₃)} ⊆ B1 ∪ B2 ∪ C3 := by
-    intro x hx
-    by_contra hnot
-    simp only [Set.mem_union, not_or] at hnot
-    obtain ⟨⟨hx1, hx2⟩, hx3⟩ := hnot
-    apply hx
-    obtain ⟨hT1, hTpos, hlo, hhi, hτpos⟩ := key x hx1 hx2
-    have hX : IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det :=
-      isUnit_det_of_trace_inv_ne_zero _ hTpos.ne'
-    have hZ : IsUnit ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-        (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ).det :=
-      isUnit_det_of_trace_inv_ne_zero _ hτpos.ne'
-    have hBeq : Bf (Matrix.of x.2 * P x.1, x.1) =
-        (((Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ * ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-          (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *
-        ((Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ * ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-          (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹)ᵀ) := by
-      simp only [hBf, hP]
-      rw [mul_transpose_mul_gramProjector_transpose _ _ hX]
-    set Z0 : Matrix (Fin m) (Fin n) ℝ := Matrix.of x.1 * (Matrix.of x.2)ᵀ with hZ0
-    have htrB : ((Z0ᵀ * (Z0 * Z0ᵀ)⁻¹) * (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)ᵀ).trace = τ x := by
-      rw [Matrix.trace_mul_comm, rightInverse_transpose_mul_self Z0 hZ]
-    have htrD : ((1 - P x.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (1 - P x.1)).trace =
-        (n₀ : ℝ) - m := by
-      have hPs' := hPs x.1
-      have hD : IsStarProjection (1 - P x.1) := hPs'.one_sub
-      have hDD : (1 - P x.1) * (1 - P x.1) = 1 - P x.1 := by
-        exact ((isStarProjection_matrix_real_iff _).1 hD).2
-      rw [Matrix.mul_one, hDD, Matrix.trace_sub, Matrix.trace_one, hP]
-      simp only [Fintype.card_fin]
-      rw [trace_gramProjector _ (by simpa using hX)]
-      simp
-    have hT2 : ∑ i, ∑ j, Bf (Matrix.of x.2 * P x.1, x.1) i j *
-        ((Matrix.of x.2 * (1 - P x.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) *
-          (Matrix.of x.2 * (1 - P x.1))ᵀ : Matrix (Fin n) (Fin n) ℝ) i j) =
-        ((Z0ᵀ * (Z0 * Z0ᵀ)⁻¹ * (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)ᵀ) *
-          ((Matrix.of x.2)ᵀᵀ * (1 - gramProjector (Matrix.of x.1)ᵀ) * (Matrix.of x.2)ᵀ)).trace := by
-      rw [hBeq, ← trace_mul_residual_eq_sum _ _ _ (hPs x.1)]
-    have hVarEq : Var x = ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace +
-        ((Z0ᵀ * (Z0 * Z0ᵀ)⁻¹ * (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹)ᵀ) *
-          ((Matrix.of x.2)ᵀᵀ * (1 - gramProjector (Matrix.of x.1)ᵀ) * (Matrix.of x.2)ᵀ)).trace := by
-      rw [hVar x]
-      exact sampleBottleneck_trace_eq_add (Matrix.of x.1) (Matrix.of x.2)ᵀ hX hZ
-    simp only [hC3, Set.mem_ofPred_eq, not_le] at hx3
-    rw [hT2, hBeq, htrB, htrD] at hx3
-    rw [hVarEq]
-    refine variance_sandwich_arith hν hη hη1 (sub_nonneg.2 (Nat.cast_le.2 hmn₀ : (m : ℝ) ≤ n₀))
-      hT1 hlo hhi ?_
-    rw [mul_comm]
-    exact hx3
-  calc (μX.prod μV) _ ≤ (μX.prod μV) (B1 ∪ B2 ∪ C3) := measure_mono hsub
-    _ ≤ (μX.prod μV) (B1 ∪ B2) + (μX.prod μV) C3 := measure_union_le _ _
-    _ ≤ ((μX.prod μV) B1 + (μX.prod μV) B2) + (μX.prod μV) C3 :=
-        add_le_add_left (measure_union_le _ _) _
-    _ ≤ ((μX.prod μV) B1 + (μX.prod μV) B2) + ((μX.prod μV) B1 + (μX.prod μV) B2 +
-        ENNReal.ofReal (2 * (n₀ : ℝ) * ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 / ε₃ ^ 2)) :=
-        add_le_add_right (hcond'.trans hint) _
-    _ ≤ 2 * μX {a | ε₁ ≤ |T₁ a - c₁|} +
-        2 * ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) +
-        ENNReal.ofReal (2 * (n₀ : ℝ) * ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 / ε₃ ^ 2) := by
-        rw [hB1μ]
-        have := hB2μ
-        calc _ = 2 * μX {a | ε₁ ≤ |T₁ a - c₁|} + 2 * (μX.prod μV) B2 +
-              ENNReal.ofReal (2 * (n₀ : ℝ) * ((c₁ + ε₁) / (ν * (1 - η))) ^ 2 / ε₃ ^ 2) := by
-              rw [two_mul, two_mul]; ring
-          _ ≤ _ := by gcongr
-
+    {x | 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
+      ¬ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 + η)) ≤
+          ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ∧ ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ≤
+            ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)))} with hB2
+  have hmB : MeasurableSet (B1 ∪ B2) := by
+    have hT : Measurable fun a : Fin m → Fin n₀ → ℝ =>
+        ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace := Measurable.matrix_trace (by fun_prop)
+    exact ((measurableSet_le measurable_const (continuous_abs.measurable.comp
+      (hT.sub_const c₁))).preimage measurable_fst).union (measurableSet_sampleTraceBad ν)
+  have hBμ := (measure_union_le (μ := (𝒢[m, n₀]).prod 𝒢[n, n₀]) B1 B2).trans
+    (add_le_add (measure_prod_preimage_fst _).le (measure_sampleTraceBad_le hm hmn hη hη1))
+  -- off `B1 ∪ B2` both traces are controlled
+  have key (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B1 ∪ B2) :
+      |((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace - c₁| < ε₁ ∧
+        0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
+        ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 + η)) ≤
+          ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ∧ ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ≤
+            ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)) := by
+    have hx1 : |((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace - c₁| < ε₁ :=
+      not_le.1 fun h => hx (Or.inl h)
+    have hT : 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace := by
+      linarith [(abs_lt.1 hx1).1]
+    exact ⟨hx1, hT, not_not.1 fun h => hx (Or.inr ⟨hT, h⟩)⟩
+  have units (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B1 ∪ B2) :
+      IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧ IsUnit (𝐙[x] * (𝐙[x])ᵀ).det := by
+    obtain ⟨-, hT, hlo, -⟩ := key x hx
+    exact ⟨isUnit_det_of_trace_inv_ne_zero _ hT.ne',
+      isUnit_det_of_trace_inv_ne_zero _ ((div_pos hT (by positivity)).trans_le hlo).ne'⟩
+  have h3 := measure_residualTrace_sdiff_le (c := (c₁ + ε₁) / (ν * (1 - η))) hmB hε₃
+    fun x hx => ⟨(units x hx).1, (units x hx).2, (key x hx).2.2.2.trans
+      (div_le_div_of_nonneg_right (by linarith [(abs_lt.1 (key x hx).1).2]) (by positivity))⟩
+  refine (measure_mono fun x hx => ?_).trans ((measure_union_le (B1 ∪ B2) _).trans
+    ((add_le_add hBμ (h3.trans (add_le_add_left hBμ _))).trans_eq (by ring)))
+  by_contra hnot
+  simp only [Set.mem_union, not_or] at hnot
+  have hxB : x ∉ B1 ∪ B2 := fun h => h.elim hnot.1.1 hnot.1.2
+  obtain ⟨hT1, -, hlo, hhi⟩ := key x hxB
+  apply hx
+  rw [hVar x, sampleBottleneck_trace_eq_add (Matrix.of x.1) (Matrix.of x.2)ᵀ (units x hxB).1
+    (units x hxB).2]
+  exact variance_sandwich_arith hν hη hη1 (sub_nonneg.2 (Nat.cast_le.2 hmn₀)) hT1 hlo hhi
+    (not_le.1 fun h => hnot.2 ⟨h, hxB⟩)
 
 end Variance
 
@@ -457,34 +477,16 @@ theorem tendsto_sample_ratios {mm nn n0 : ℕ → ℕ} {γ δ : ℝ} (hδ : 1 < 
       Tendsto (fun k => (n0 k : ℝ) / ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2) atTop (𝓝 0) ∧
       Tendsto (fun k => ((n0 k : ℝ) - mm k) / ((nn k - mm k + 1 : ℕ) : ℝ)) atTop
         (𝓝 ((γ - 1) / (δ - 1))) := by
-  have hmR : Tendsto (fun k => (mm k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hmm
-  have hmpos : ∀ k, (0 : ℝ) < mm k := fun k => by exact_mod_cast hm k
-  have hν : ∀ k, ((nn k - mm k + 1 : ℕ) : ℝ) = (nn k : ℝ) - mm k + 1 := fun k => by
-    rw [Nat.cast_add, Nat.cast_sub (hmn k)]; simp
   have hδ1 : 0 < δ - 1 := by linarith
+  have hmpos (k : ℕ) : (0 : ℝ) < mm k := Nat.cast_pos.2 (hm k)
+  obtain ⟨hνtop, hmν⟩ := tendsto_natCast_div_sub_add_one (inv_lt_one_of_one_lt₀ hδ) hmn
+    (tendsto_atTop_mono hmn hmm) ((hδ'.inv₀ (by linarith)).congr fun k => inv_div _ _)
+  rw [show δ⁻¹ / (1 - δ⁻¹) = (δ - 1)⁻¹ by field_simp] at hmν
   have hrat : Tendsto (fun k => ((nn k - mm k + 1 : ℕ) : ℝ) / (mm k : ℝ)) atTop (𝓝 (δ - 1)) := by
-    have h1 : Tendsto (fun k => (nn k : ℝ) / (mm k : ℝ) - 1 + 1 / (mm k : ℝ)) atTop
-        (𝓝 (δ - 1 + 0)) :=
-      (hδ'.sub_const 1).add (tendsto_const_nhds.div_atTop hmR)
-    rw [add_zero] at h1
-    refine h1.congr fun k => ?_
-    rw [hν k]; field_simp [(hmpos k).ne']
-  have hνtop : Tendsto (fun k => ((nn k - mm k + 1 : ℕ) : ℝ)) atTop atTop := by
-    have := hrat.pos_mul_atTop hδ1 hmR
-    refine this.congr fun k => ?_
-    field_simp [(hmpos k).ne']
-  have hνpos : ∀ k, (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := fun k => by
-    rw [hν k]; have : (mm k : ℝ) ≤ nn k := by exact_mod_cast hmn k
-    linarith
+    simpa only [inv_div, inv_inv] using hmν.inv₀ (inv_ne_zero hδ1.ne')
+  have hνpos (k : ℕ) : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
   have hinv : Tendsto (fun k => ((nn k - mm k + 1 : ℕ) : ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp hνtop
-  have hmν : Tendsto (fun k => (mm k : ℝ) / ((nn k - mm k + 1 : ℕ) : ℝ)) atTop
-      (𝓝 ((δ - 1)⁻¹)) := by
-    have := (tendsto_const_nhds (x := (1 : ℝ))).div hrat hδ1.ne'
-    rw [one_div] at this
-    refine this.congr fun k => ?_
-    simp only [Pi.div_apply]
-    field_simp [(hmpos k).ne', (hνpos k).ne']
   refine ⟨hνtop, hrat, ?_, ?_, ?_⟩
   · have := hmν.mul hinv
     simp only [mul_zero] at this
@@ -560,81 +562,36 @@ theorem tendsto_measure_sampleVariance_deviation_transposed {mm nn n0 : ℕ → 
   set c₁ : ℝ := (γ - 1)⁻¹ with hc₁
   have hc₁0 : 0 < c₁ := inv_pos.2 hγ1
   set lam : ℝ := (γ - 1) / (δ - 1) with hlam
-  have hL : c₁ * (1 + lam) = (γ - 1)⁻¹ + (δ - 1)⁻¹ := by
+  have hL : c₁ * (1 + lam) = c₁ + (δ - 1)⁻¹ := by
     rw [hc₁, hlam]; field_simp
-  set F : ℝ → ℝ := fun t => (c₁ - t) * (1 + lam / (1 + t)) - t with hF
-  set G : ℝ → ℝ := fun t => (c₁ + t) * (1 + lam / (1 - t)) + t with hG
-  have hFc : ContinuousAt F 0 := by
-    refine ContinuousAt.sub (ContinuousAt.mul (by fun_prop) (ContinuousAt.add continuousAt_const
-      (ContinuousAt.div continuousAt_const (by fun_prop) (by norm_num)))) (by fun_prop)
-  have hGc : ContinuousAt G 0 := by
-    refine ContinuousAt.add (ContinuousAt.mul (by fun_prop) (ContinuousAt.add continuousAt_const
-      (ContinuousAt.div continuousAt_const (by fun_prop) (by norm_num)))) (by fun_prop)
-  have hF0 : F 0 = (γ - 1)⁻¹ + (δ - 1)⁻¹ := by simp [hF, hL.symm]
-  have hG0 : G 0 = (γ - 1)⁻¹ + (δ - 1)⁻¹ := by simp [hG, hL.symm]
-  obtain ⟨t, ht0, ht1, hFt, hGt⟩ := exists_pos_lt_sandwich hFc hGc hF0 hG0 hε
-    (lt_min one_pos hc₁0)
-  have ht1' : t < 1 := lt_of_lt_of_le ht1 (min_le_left _ _)
-  have htc : t ≤ c₁ := (lt_of_lt_of_le ht1 (min_le_right _ _)).le
-  obtain ⟨hνtop, hrat, hmν2, hnν2, hlamk⟩ := tendsto_sample_ratios hδ hm hmn hmm hγ' hδ'
+  obtain ⟨t, ht0, ht1, hFt, hGt⟩ := exists_pos_lt_sandwich
+    (F := fun t => (c₁ - t) * (1 + lam / (1 + t)) - t)
+    (G := fun t => (c₁ + t) * (1 + lam / (1 - t)) + t)
+    (by fun_prop (disch := norm_num)) (by fun_prop (disch := norm_num)) (by simpa using hL)
+    (by simpa using hL) hε (lt_min one_pos hc₁0)
+  have ht1' : t < 1 := ht1.trans_le (min_le_left _ _)
+  obtain ⟨hνtop, hrat, -, hnν2, hlamk⟩ := tendsto_sample_ratios hδ hm hmn hmm hγ' hδ'
   have hXtail := tendsto_measure_design_trace_inv_deviation hγ hm hmn0 hmm hγ' ht0
   -- the failure probability of the non-asymptotic sandwich tends to `0`
-  have hb2 : Tendsto (fun k => ENNReal.ofReal
-      ((mm k : ℝ) * (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2)))) atTop (𝓝 0) := by
-    have := (hmν2.const_mul (60 / t ^ 4))
-    simp only [mul_zero] at this
-    have h2 := ENNReal.tendsto_ofReal this
-    rw [ENNReal.ofReal_zero] at h2
-    refine h2.congr fun k => ?_
-    congr 1
-    have : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
-    field_simp
+  have hb2 := ENNReal.tendsto_ofReal_mul_div_mul_sq hνtop
+    ((hrat.inv₀ hδ1.ne').congr fun k => inv_div _ _) 60 (t ^ 4)
   have hb3 : Tendsto (fun k => ENNReal.ofReal (2 * (n0 k : ℝ) *
       ((c₁ + t) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2)) atTop (𝓝 0) := by
-    have h1t : 0 < 1 - t := by linarith
-    have := hnν2.const_mul (2 * (c₁ + t) ^ 2 / ((1 - t) ^ 2 * t ^ 2))
-    simp only [mul_zero] at this
-    have h2 := ENNReal.tendsto_ofReal this
-    rw [ENNReal.ofReal_zero] at h2
-    refine h2.congr fun k => ?_
+    have h := ENNReal.tendsto_ofReal (hnν2.const_mul (2 * (c₁ + t) ^ 2 / ((1 - t) ^ 2 * t ^ 2)))
+    rw [mul_zero, ENNReal.ofReal_zero] at h
+    refine h.congr fun k => ?_
     congr 1
-    have : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
+    have : 0 < 1 - t := by linarith
     field_simp
-  have hbound : Tendsto (fun k =>
-      2 * (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1)
-          {a | t ≤ |((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace - c₁|} +
-        2 * ENNReal.ofReal ((mm k : ℝ) * (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2))) +
-        ENNReal.ofReal (2 * (n0 k : ℝ) *
-          ((c₁ + t) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2)) atTop (𝓝 0) := by
-    have h := ((ENNReal.Tendsto.const_mul hXtail (Or.inr (by simp : (2 : ℝ≥0∞) ≠ ⊤))).add
-      (ENNReal.Tendsto.const_mul hb2 (Or.inr (by simp : (2 : ℝ≥0∞) ≠ ⊤)))).add hb3
-    simpa using h
-  -- the sandwich endpoints converge to `F t` and `G t`
-  have hlo : Tendsto (fun k => (c₁ - t) * (1 + (((n0 k : ℝ) - mm k) /
-      ((nn k - mm k + 1 : ℕ) : ℝ)) / (1 + t)) - t) atTop (𝓝 (F t)) := by
-    have h := (((tendsto_const_nhds (x := (1 : ℝ))).add (hlamk.div_const (1 + t))).const_mul
-      (c₁ - t)).sub_const t
-    refine h.congr fun k => ?_
-    simp
-  have hhi : Tendsto (fun k => (c₁ + t) * (1 + (((n0 k : ℝ) - mm k) /
-      ((nn k - mm k + 1 : ℕ) : ℝ)) / (1 - t)) + t) atTop (𝓝 (G t)) := by
-    have h := (((tendsto_const_nhds (x := (1 : ℝ))).add (hlamk.div_const (1 - t))).const_mul
-      (c₁ + t)).add_const t
-    refine h.congr fun k => ?_
-    simp
-  have hevlo := hlo.eventually (lt_mem_nhds hFt)
-  have hevhi := hhi.eventually (gt_mem_nhds hGt)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
-    (Eventually.of_forall fun _ => zero_le) ?_
-  filter_upwards [hevlo, hevhi] with k h1 h2
-  refine le_trans (measure_mono ?_) (measure_sampleVariance_sandwich_le (hm k) (hmn k) (hmn0 k)
-    ht0 ht1' htc ht0 (Var k) (hVar k))
-  intro x hx
-  simp only [Set.mem_ofPred_eq] at hx ⊢
-  rintro ⟨h3, h4⟩
-  have : |Var k x - ((γ - 1)⁻¹ + (δ - 1)⁻¹)| < ε := by
-    rw [abs_lt]; constructor <;> linarith
-  exact absurd hx (not_le.2 this)
+  have h2 : (2 : ENNReal) ≠ ⊤ := by simp
+  refine tendsto_measure_abs_sub_ge_of_sandwich _
+    (((tendsto_const_nhds.add (hlamk.div_const (1 + t))).const_mul (c₁ - t)).sub_const t)
+    (((tendsto_const_nhds.add (hlamk.div_const (1 - t))).const_mul (c₁ + t)).add_const t) hFt hGt
+    (by simpa only [mul_zero, add_zero] using ((ENNReal.Tendsto.const_mul hXtail (Or.inr h2)).add
+      (ENNReal.Tendsto.const_mul hb2 (Or.inr h2))).add hb3) (.of_forall fun k => ?_)
+  refine (measure_sampleVariance_sandwich_le (hm k) (hmn k) (hmn0 k) ht0 ht1'
+    (ht1.trans_le (min_le_right _ _)).le ht0 (Var k) (hVar k)).trans' (measure_mono ?_)
+  exact fun x hx h => hx ⟨h.1.le, h.2.le⟩
 
 section BiasAlgebra
 
@@ -702,6 +659,58 @@ section Bias
 
 variable {m n n₀ : ℕ}
 
+/-- The bias of the sample-bottleneck estimator as a quadratic polynomial in the residual
+`V (1 - P)`. -/
+private theorem sampleBias_eq (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ))
+    (hZ : IsUnit (𝐙[x] * (𝐙[x])ᵀ).det) (θ : Fin n₀ → ℝ) :
+    (((Matrix.of x.2)ᵀ * ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)) * Matrix.of x.1 - 1) *ᵥ θ ⬝ᵥ
+        (((Matrix.of x.2)ᵀ * ((𝐙[x])ᵀ * (𝐙[x] * (𝐙[x])ᵀ)⁻¹)) * Matrix.of x.1 - 1) *ᵥ θ =
+      ((1 - 𝐏[x.1]) *ᵥ θ) ⬝ᵥ ((1 - 𝐏[x.1]) *ᵥ θ) +
+        𝐛[x, θ] ⬝ᵥ (((Matrix.of x.2 * (1 - 𝐏[x.1])) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) *
+          (Matrix.of x.2 * (1 - 𝐏[x.1]))ᵀ) *ᵥ 𝐛[x, θ]) -
+        2 * (𝐛[x, θ] ⬝ᵥ ((Matrix.of x.2 * (1 - 𝐏[x.1])) *ᵥ θ)) := by
+  rw [operator_mul_design_sub_one_mulVec (Matrix.of x.1) (Matrix.of x.2)ᵀ hZ θ,
+    norm_sq_sub_expand (Matrix.of x.2) (1 - 𝐏[x.1])
+      (isOrthogonalProjection_gramProjector _).one_sub]
+  ring
+
+/-- Off the bad events of `measure_sampleTraceBad_le` and `measure_sampleQuadBad_le`, and if `X`
+has full rank, `Z` has full rank and the fit energy `‖b‖² = (X θ)ᵀ (Z Zᵀ)⁻¹ (X θ)` lies between
+`(X θ)ᵀ (X Xᵀ)⁻¹ (X θ) / (ν (1 ± η))`. In particular it is at most `‖θ‖² / (ν (1 - η))`. -/
+private theorem sampleBias_good {η ν : ℝ} (hν : 0 < ν) (hη : 0 < η) (hη1 : η < 1)
+    (θ : Fin n₀ → ℝ) (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ))
+    (hx : x ∉ Prod.fst ⁻¹' {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0} ∪
+      {x | 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
+        ¬ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 + η)) ≤
+            ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ∧ ((𝐙[x] * (𝐙[x])ᵀ)⁻¹).trace ≤
+              ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)))} ∪
+      {x | 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
+        ¬ ((Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹ *ᵥ
+              (Matrix.of x.1 *ᵥ θ)) / (ν * (1 + η)) ≤
+            (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((𝐙[x] * (𝐙[x])ᵀ)⁻¹ *ᵥ (Matrix.of x.1 *ᵥ θ)) ∧
+          (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((𝐙[x] * (𝐙[x])ᵀ)⁻¹ *ᵥ (Matrix.of x.1 *ᵥ θ)) ≤
+            (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹ *ᵥ
+              (Matrix.of x.1 *ᵥ θ)) / (ν * (1 - η)))}) :
+    IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧ IsUnit (𝐙[x] * (𝐙[x])ᵀ).det ∧
+      (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹ *ᵥ (Matrix.of x.1 *ᵥ θ)) /
+        (ν * (1 + η)) ≤ 𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] ∧
+      𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] ≤ (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹ *ᵥ
+        (Matrix.of x.1 *ᵥ θ)) / (ν * (1 - η)) ∧
+      𝐛[x, θ] ⬝ᵥ 𝐛[x, θ] ≤ (θ ⬝ᵥ θ) / (ν * (1 - η)) := by
+  have h1η : 0 < 1 - η := by linarith
+  simp only [Set.mem_union, not_or] at hx
+  have hT : 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace := not_le.1 hx.1.1
+  have h2 := not_not.1 fun h => hx.1.2 ⟨hT, h⟩
+  have h4 := not_not.1 fun h => hx.2 ⟨hT, h⟩
+  have hZ : IsUnit (𝐙[x] * (𝐙[x])ᵀ).det :=
+    isUnit_det_of_trace_inv_ne_zero _ ((div_pos hT (by positivity)).trans_le h2.1).ne'
+  rw [Matrix.mulVec_dotProduct_mulVec_self, rightInverse_transpose_mul_self _ hZ]
+  refine ⟨isUnit_det_of_trace_inv_ne_zero _ hT.ne', hZ, h4.1, h4.2, h4.2.trans ?_⟩
+  rw [design_quadForm_inv_eq]
+  have h0 : 0 ≤ ((1 - 𝐏[x.1]) *ᵥ θ) ⬝ᵥ ((1 - 𝐏[x.1]) *ᵥ θ) :=
+    Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  exact div_le_div_of_nonneg_right (by linarith) (by positivity)
+
 /-- **Non-asymptotic bias sandwich in the sample-bottleneck regime.**
 Let `X` be an `m × n₀` and `V` an independent `n × n₀` Gaussian matrix, `S = Vᵀ`, `Z = X S`,
 `m ≤ min {n, n₀}`, `ν = n - m + 1`, `r = ‖θ‖²`, and `Rb = ‖(M X - 1) θ‖²` the bias of
@@ -746,296 +755,97 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
         ENNReal.ofReal ((θ ⬝ᵥ θ) / (((n - m + 1 : ℕ) : ℝ) * (1 - η)) * (θ ⬝ᵥ θ) / ε₇ ^ 2) := by
   set ν : ℝ := ((n - m + 1 : ℕ) : ℝ) with hνdef
   have hν : 0 < ν := by rw [hνdef]; positivity
-  set μX := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hμX
-  set μV := Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1 with hμV
-  have hX1 : IsProbabilityMeasure μX := by rw [hμX]; infer_instance
-  have hV1 : IsProbabilityMeasure μV := by rw [hμV]; infer_instance
-  set r : ℝ := θ ⬝ᵥ θ with hr
-  have hr0 : 0 ≤ r := by rw [hr, ← star_trivial θ]; exact dotProduct_star_self_nonneg θ
-  set T₁ : (Fin m → Fin n₀ → ℝ) → ℝ := fun a => ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace with hT₁
-  have hmT₁ : Measurable T₁ := Measurable.matrix_trace (by fun_prop)
-  set dd : (Fin m → Fin n₀ → ℝ) → ℝ := fun a =>
-    ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ) ⬝ᵥ ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ)
-    with hdd
-  have hmdd : Measurable dd := by
-    have hP : Measurable fun a : Fin m → Fin n₀ → ℝ => gramProjector (Matrix.of a)ᵀ :=
-      measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
-    have hD : Measurable fun a : Fin m → Fin n₀ → ℝ => (1 - gramProjector (Matrix.of a)ᵀ) :=
-      measurable_orthogonalComplement hP
-    exact Measurable.dotProduct (Measurable.matrix_mulVec hD measurable_const)
-      (Measurable.matrix_mulVec hD measurable_const)
-  set B1 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    Prod.fst ⁻¹' {a | T₁ a ≤ 0} with hB1
-  set B5 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    Prod.fst ⁻¹' {a | ε₅ ≤ |dd a - (1 - (m : ℝ) / n₀) * r|} with hB5
-  set B2 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {x | 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
-      ¬ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 + η)) ≤
-          (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace ∧
-        (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace ≤
-          ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)))} with hB2
-  set B4 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {x | 0 < ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace ∧
-      ¬ (((Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ))) / (ν * (1 + η)) ≤
-          (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-            (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) ∧
-        (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-            (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) ≤
-          ((Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ))) / (ν * (1 - η)))} with hB4
-  have hmB1 : MeasurableSet B1 := (measurableSet_le hmT₁ measurable_const).preimage measurable_fst
-  have hmB5 : MeasurableSet B5 :=
-    (measurableSet_le measurable_const (continuous_abs.measurable.comp
-      (hmdd.sub measurable_const))).preimage measurable_fst
-  have hmB2 : MeasurableSet B2 := measurableSet_sampleTraceBad ν
-  have hmB4 : MeasurableSet B4 := measurableSet_sampleQuadBad ν θ
-  have hB1μ : (μX.prod μV) B1 = μX {a | T₁ a ≤ 0} :=
-    (measurePreserving_fst (μ := μX) (ν := μV)).measure_preimage
-      (measurableSet_le hmT₁ measurable_const).nullMeasurableSet
-  have hB5μ : (μX.prod μV) B5 =
-      μX {a | ε₅ ≤ |dd a - (1 - (m : ℝ) / n₀) * r|} :=
-    (measurePreserving_fst (μ := μX) (ν := μV)).measure_preimage
-      (measurableSet_le measurable_const (continuous_abs.measurable.comp
-        (hmdd.sub measurable_const))).nullMeasurableSet
-  have hB2μ : (μX.prod μV) B2 ≤ ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) :=
-    measure_sampleTraceBad_le hm hmn hη hη1
-  have hB4μ : (μX.prod μV) B4 ≤ ENNReal.ofReal (60 / (η ^ 4 * ν ^ 2)) :=
-    measure_sampleQuadBad_le hm hmn θ hη hη1
-  -- the conditional Chebyshev bounds
-  set P : (Fin m → Fin n₀ → ℝ) → Matrix (Fin n₀) (Fin n₀) ℝ :=
-    fun a => gramProjector (Matrix.of a)ᵀ with hP
-  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector _
-  have hPm : Measurable P := measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
-  set bf : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Fin n → ℝ :=
-    fun y => ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *ᵥ
-      (Matrix.of y.2 *ᵥ θ) with hbf
-  have hbm : Measurable bf := by
-    simp only [hbf]
-    exact Measurable.matrix_mulVec (by fun_prop) (Measurable.matrix_mulVec (by fun_prop)
-        measurable_const)
-  have hquad := conditional_quadForm_chebyshev μX n n₀ P hPs hPm
-    (fun _ => (1 : Matrix (Fin n₀) (Fin n₀) ℝ)) measurable_const bf bf hbm hbm hε₆
-  have hlin := conditional_linearForm_chebyshev μX n n₀ P hPs hPm (fun _ => θ) measurable_const
-    bf hbm hε₇
-  set C6 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {q | ε₆ ≤ |bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ
-      (((Matrix.of q.2 * (1 - P q.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) *
-        (Matrix.of q.2 * (1 - P q.1))ᵀ : Matrix (Fin n) (Fin n) ℝ)) *ᵥ
-        bf (Matrix.of q.2 * P q.1, q.1)) -
-      (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        ((1 - P q.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (1 - P q.1)).trace|} with hC6
-  set C7 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
-    {q | ε₇ ≤ |bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ ((Matrix.of q.2 * (1 - P q.1)) *ᵥ θ)|}
-    with hC7
-  have hquad' : (μX.prod μV) C6 ≤ ∫⁻ q, min 1 (ENNReal.ofReal
-      (2 * (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        (∑ k, ∑ l, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2) / ε₆ ^ 2)) ∂(μX.prod μV) := hquad
-  have hlin' : (μX.prod μV) C7 ≤ ∫⁻ q, min 1 (ENNReal.ofReal
-      ((bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) * (θ ⬝ᵥ θ) /
-        ε₇ ^ 2)) ∂(μX.prod μV) := hlin
-  -- pointwise facts off `B1 ∪ B2 ∪ B4`
-  have key : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ), x ∉ B1 → x ∉ B2 → x ∉ B4 →
-      (IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det ∧
-        IsUnit ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ).det ∧
-        (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) /
-          (ν * (1 + η)) ≤ (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-            (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) ∧
-        (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-            (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) ≤
-          (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ)) / (ν * (1 - η))) := by
-    intro x hx1 hx2 hx4
-    have hT : 0 < T₁ x.1 := by
-      simp only [hB1, Set.mem_preimage, Set.mem_ofPred_eq, not_le] at hx1; exact hx1
-    have hX : IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det :=
-      isUnit_det_of_trace_inv_ne_zero _ hT.ne'
-    have hx2' : ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 + η)) ≤
-        (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace ∧
-        (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace ≤
-          ((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹).trace / (ν * (1 - η)) := by
-      by_contra h
-      exact hx2 ⟨hT, h⟩
-    have hx4' : (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ)) / (ν * (1 + η)) ≤ (Matrix.of x.1 *ᵥ θ) ⬝ᵥ
-          ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ)) ∧
-        (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-            (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) ≤
-          (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ
-            (Matrix.of x.1 *ᵥ θ)) / (ν * (1 - η)) := by
-      by_contra h
-      exact hx4 ⟨hT, h⟩
-    have hτpos : 0 < (((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-        (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹).trace :=
-      lt_of_lt_of_le (div_pos hT (mul_pos hν (by linarith))) hx2'.1
-    exact ⟨hX, isUnit_det_of_trace_inv_ne_zero _ hτpos.ne', hx4'⟩
-  -- identification of the conditional objects with the natural ones
-  have hbfeq : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ),
-      IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det →
-      bf (Matrix.of x.2 * P x.1, x.1) =
-        (((Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ * ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-          (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) := by
-    intro x hX
-    simp only [hbf, hP]
-    rw [mul_transpose_mul_gramProjector_transpose _ _ hX]
-  have hbb : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ),
-      IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det →
-      IsUnit ((Matrix.of x.1 * (Matrix.of x.2)ᵀ) * (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ).det →
-      bf (Matrix.of x.2 * P x.1, x.1) ⬝ᵥ bf (Matrix.of x.2 * P x.1, x.1) =
-        (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
-          (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) := by
-    intro x hX hZ
-    rw [hbfeq x hX, Matrix.mulVec_dotProduct_mulVec_self,
-      rightInverse_transpose_mul_self _ hZ]
-  have hsr : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ),
-      IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det →
-      (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) =
-        r - dd x.1 := fun x _ => design_quadForm_inv_eq _ θ
-  have hdd0 : ∀ a, 0 ≤ dd a := fun a => by
-    simp only [hdd]; rw [← star_trivial ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ)]
-    exact dotProduct_star_self_nonneg _
-  -- `bf ⬝ bf ≤ r / (ν (1 - η))` off the bad events
-  have hqmax : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ), x ∉ B1 → x ∉ B2 → x ∉ B4 →
-      bf (Matrix.of x.2 * P x.1, x.1) ⬝ᵥ bf (Matrix.of x.2 * P x.1, x.1) ≤
-        r / (ν * (1 - η)) := by
-    intro x hx1 hx2 hx4
-    obtain ⟨hX, hZ, -, hqhi⟩ := key x hx1 hx2 hx4
-    rw [hbb x hX hZ]
-    refine hqhi.trans ?_
-    rw [hsr x hX]
-    have h1η : 0 < ν * (1 - η) := mul_pos hν (by linarith)
-    exact div_le_div_of_nonneg_right (by linarith [hdd0 x.1]) h1η.le
-  have hbb0 : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ),
-      0 ≤ bf (Matrix.of x.2 * P x.1, x.1) ⬝ᵥ bf (Matrix.of x.2 * P x.1, x.1) := fun x => by
-    rw [← star_trivial (bf (Matrix.of x.2 * P x.1, x.1))]; exact dotProduct_star_self_nonneg _
-  have hint6 : ∫⁻ q, min 1 (ENNReal.ofReal
-      (2 * (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        (∑ k, ∑ l, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2) / ε₆ ^ 2)) ∂(μX.prod μV) ≤
-      ((μX.prod μV) B1 + (μX.prod μV) B2 + (μX.prod μV) B4) +
-        ENNReal.ofReal (2 * (n₀ : ℝ) * (r / (ν * (1 - η))) ^ 2 / ε₆ ^ 2) := by
-    refine (lintegral_min_one_ofReal_le (μX.prod μV) ((hmB1.union hmB2).union hmB4)
-      (fun q hq => ?_)).trans (add_le_add_left
-        ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)) _)
-    have hq1 : q ∉ B1 := fun h => hq (Or.inl (Or.inl h))
-    have hq2 : q ∉ B2 := fun h => hq (Or.inl (Or.inr h))
-    have hq4 : q ∉ B4 := fun h => hq (Or.inr h)
-    have hqm := hqmax q hq1 hq2 hq4
-    have hone : ∑ k : Fin n₀, ∑ l : Fin n₀, (1 : Matrix (Fin n₀) (Fin n₀) ℝ) k l ^ 2 = n₀ := by
-      simp [Matrix.one_apply]
-    rw [hone]
-    have hn₀ : (0 : ℝ) ≤ n₀ := Nat.cast_nonneg _
-    have hb := hbb0 q
-    have hsq : (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) ^ 2 ≤
-        (r / (ν * (1 - η))) ^ 2 := pow_le_pow_left₀ hb hqm 2
-    have : 2 * (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) *
-        (bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) * (n₀ : ℝ) ≤
-        2 * (n₀ : ℝ) * (r / (ν * (1 - η))) ^ 2 := by nlinarith
-    exact div_le_div_of_nonneg_right this (sq_nonneg ε₆)
-  have hint7 : ∫⁻ q, min 1 (ENNReal.ofReal
-      ((bf (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ bf (Matrix.of q.2 * P q.1, q.1)) * (θ ⬝ᵥ θ) /
-        ε₇ ^ 2)) ∂(μX.prod μV) ≤
-      ((μX.prod μV) B1 + (μX.prod μV) B2 + (μX.prod μV) B4) +
-        ENNReal.ofReal (r / (ν * (1 - η)) * r / ε₇ ^ 2) := by
-    refine (lintegral_min_one_ofReal_le (μX.prod μV) ((hmB1.union hmB2).union hmB4)
-      (fun q hq => ?_)).trans (add_le_add_left
-        ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)) _)
-    have hq1 : q ∉ B1 := fun h => hq (Or.inl (Or.inl h))
-    have hq2 : q ∉ B2 := fun h => hq (Or.inl (Or.inr h))
-    have hq4 : q ∉ B4 := fun h => hq (Or.inr h)
-    have hqm := hqmax q hq1 hq2 hq4
-    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hqm hr0) (sq_nonneg ε₇)
-  have hsub : {x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) |
-      ¬ ((1 - (m : ℝ) / n₀) * (θ ⬝ᵥ θ) - ε₅ +
-              (((n₀ : ℝ) - m) / ((n - m + 1 : ℕ) : ℝ)) * (((m : ℝ) / n₀) * (θ ⬝ᵥ θ) - ε₅) /
-                (1 + η) - (ε₆ + 2 * ε₇) < Rb x ∧
-            Rb x < (1 - (m : ℝ) / n₀) * (θ ⬝ᵥ θ) + ε₅ +
-              (((n₀ : ℝ) - m) / ((n - m + 1 : ℕ) : ℝ)) * (((m : ℝ) / n₀) * (θ ⬝ᵥ θ) + ε₅) /
-                (1 - η) + (ε₆ + 2 * ε₇))} ⊆ B1 ∪ B2 ∪ B4 ∪ B5 ∪ C6 ∪ C7 := by
-    intro x hx
-    by_contra hnot
-    simp only [Set.mem_union, not_or] at hnot
-    obtain ⟨⟨⟨⟨⟨hx1, hx2⟩, hx4⟩, hx5⟩, hx6⟩, hx7⟩ := hnot
-    apply hx
-    obtain ⟨hX, hZ, hqlo, hqhi⟩ := key x hx1 hx2 hx4
-    simp only [hB5, Set.mem_preimage, Set.mem_ofPred_eq, not_le] at hx5
-    simp only [hC6, Set.mem_ofPred_eq, not_le] at hx6
-    simp only [hC7, Set.mem_ofPred_eq, not_le] at hx7
-    rw [hbfeq x hX] at hx6 hx7
-    set Z0 : Matrix (Fin m) (Fin n) ℝ := Matrix.of x.1 * (Matrix.of x.2)ᵀ with hZ0
-    set b : Fin n → ℝ := (Z0ᵀ * (Z0 * Z0ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ) with hb
-    have hbbq : b ⬝ᵥ b = (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Z0 * Z0ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) := by
-      rw [hb, Matrix.mulVec_dotProduct_mulVec_self, rightInverse_transpose_mul_self Z0 hZ]
-    have hPs' := hPs x.1
-    have hD : IsStarProjection (1 - P x.1) := hPs'.one_sub
-    have htrD : ((1 - P x.1) * (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (1 - P x.1)).trace =
-        (n₀ : ℝ) - m := by
-      have hDD : (1 - P x.1) * (1 - P x.1) = 1 - P x.1 :=
-        ((isStarProjection_matrix_real_iff _).1 hD).2
-      rw [Matrix.mul_one, hDD, Matrix.trace_sub, Matrix.trace_one, hP]
-      simp only [Fintype.card_fin]
-      rw [trace_gramProjector _ (by simpa using hX)]
-      simp
-    have hRbx : Rb x = dd x.1 + (b ⬝ᵥ (((Matrix.of x.2 * (1 - P x.1)) *
-        (1 : Matrix (Fin n₀) (Fin n₀) ℝ) * (Matrix.of x.2 * (1 - P x.1))ᵀ :
-          Matrix (Fin n) (Fin n) ℝ) *ᵥ b)) - 2 * (b ⬝ᵥ ((Matrix.of x.2 * (1 - P x.1)) *ᵥ θ)) := by
-      rw [hRb x, operator_mul_design_sub_one_mulVec (Matrix.of x.1) (Matrix.of x.2)ᵀ hZ θ]
-      change ((((1 - P x.1) * (Matrix.of x.2)ᵀ) *ᵥ b - (1 - P x.1) *ᵥ θ) ⬝ᵥ
-        (((1 - P x.1) * (Matrix.of x.2)ᵀ) *ᵥ b - (1 - P x.1) *ᵥ θ)) = _
-      rw [norm_sq_sub_expand (Matrix.of x.2) (1 - P x.1) hD b θ]
-      change _ = ((1 - P x.1) *ᵥ θ) ⬝ᵥ ((1 - P x.1) *ᵥ θ) + _ - _
-      ring
-    rw [hbbq, htrD] at hx6
-    rw [hRbx]
-    have hd5 := hx5
-    refine bias_sandwich_arith hν hη hη1 (sub_nonneg.2 (Nat.cast_le.2 hmn₀ : (m : ℝ) ≤ n₀))
-      hd5 (hsr x hX) (by ring) hqlo hqhi ?_ hx7
-    rw [mul_comm]
-    exact hx6
-  have hunion : (μX.prod μV) (B1 ∪ B2 ∪ B4 ∪ B5 ∪ C6 ∪ C7) ≤
-      ((μX.prod μV) B1 + (μX.prod μV) B2 + (μX.prod μV) B4) + (μX.prod μV) B5 +
-        (μX.prod μV) C6 + (μX.prod μV) C7 := by
-    calc _ ≤ (μX.prod μV) (B1 ∪ B2 ∪ B4 ∪ B5 ∪ C6) + (μX.prod μV) C7 := measure_union_le _ _
-      _ ≤ ((μX.prod μV) (B1 ∪ B2 ∪ B4 ∪ B5) + (μX.prod μV) C6) + (μX.prod μV) C7 :=
-          add_le_add_left (measure_union_le _ _) _
-      _ ≤ (((μX.prod μV) (B1 ∪ B2 ∪ B4) + (μX.prod μV) B5) + (μX.prod μV) C6) +
-            (μX.prod μV) C7 := add_le_add_left (add_le_add_left (measure_union_le _ _) _) _
-      _ ≤ ((((μX.prod μV) (B1 ∪ B2) + (μX.prod μV) B4) + (μX.prod μV) B5) + (μX.prod μV) C6) +
-            (μX.prod μV) C7 :=
-          add_le_add_left (add_le_add_left (add_le_add_left (measure_union_le _ _) _) _) _
-      _ ≤ _ := add_le_add_left (add_le_add_left (add_le_add_left (add_le_add_left
-          (measure_union_le _ _) _) _) _) _
-  have h6 := hquad'.trans hint6
-  have h7 := hlin'.trans hint7
-  rw [hB1μ] at h6 h7 hunion
-  rw [hB5μ] at hunion
-  calc (μX.prod μV) _ ≤ (μX.prod μV) (B1 ∪ B2 ∪ B4 ∪ B5 ∪ C6 ∪ C7) := measure_mono hsub
-    _ ≤ _ := hunion
-    _ ≤ ((μX {a | T₁ a ≤ 0} + ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) +
-          ENNReal.ofReal (60 / (η ^ 4 * ν ^ 2))) +
-        μX {a | ε₅ ≤ |dd a - (1 - (m : ℝ) / n₀) * r|}) +
-        ((μX {a | T₁ a ≤ 0} + ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) +
-          ENNReal.ofReal (60 / (η ^ 4 * ν ^ 2))) +
-          ENNReal.ofReal (2 * (n₀ : ℝ) * (r / (ν * (1 - η))) ^ 2 / ε₆ ^ 2)) +
-        ((μX {a | T₁ a ≤ 0} + ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) +
-          ENNReal.ofReal (60 / (η ^ 4 * ν ^ 2))) +
-          ENNReal.ofReal (r / (ν * (1 - η)) * r / ε₇ ^ 2)) := by
-        have hS : μX {a | T₁ a ≤ 0} + (μX.prod μV) B2 + (μX.prod μV) B4 ≤
-            μX {a | T₁ a ≤ 0} + ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ν ^ 2))) +
-              ENNReal.ofReal (60 / (η ^ 4 * ν ^ 2)) := by gcongr
-        calc _ ≤ (μX {a | T₁ a ≤ 0} + (μX.prod μV) B2 + (μX.prod μV) B4) +
-              μX {a | ε₅ ≤ |dd a - (1 - (m : ℝ) / n₀) * r|} +
-              ((μX {a | T₁ a ≤ 0} + (μX.prod μV) B2 + (μX.prod μV) B4) +
-                ENNReal.ofReal (2 * (n₀ : ℝ) * (r / (ν * (1 - η))) ^ 2 / ε₆ ^ 2)) +
-              ((μX {a | T₁ a ≤ 0} + (μX.prod μV) B2 + (μX.prod μV) B4) +
-                ENNReal.ofReal (r / (ν * (1 - η)) * r / ε₇ ^ 2)) := by
-              gcongr
-          _ ≤ _ := by gcongr
-    _ = _ := by ring
+  have h1η : 0 < 1 - η := by linarith
+  set B : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
+    Prod.fst ⁻¹' {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0} ∪ _ ∪ _ with hBdef
+  have hmB : MeasurableSet B := (((measurableSet_le (Measurable.matrix_trace (by fun_prop))
+    measurable_const).preimage measurable_fst).union
+      (measurableSet_sampleTraceBad (η := η) ν)).union (measurableSet_sampleQuadBad (η := η) ν θ)
+  have hBμ := (measure_union_le (μ := (𝒢[m, n₀]).prod 𝒢[n, n₀]) _ _).trans (add_le_add
+    ((measure_union_le _ _).trans (add_le_add
+      (measure_prod_preimage_fst {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0}).le
+      (measure_sampleTraceBad_le hm hmn hη hη1))) (measure_sampleQuadBad_le hm hmn θ hη hη1))
+  -- off `B` the design and `Z` have full rank and the fit energy is controlled
+  have key (x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) (hx : x ∉ B) :=
+    sampleBias_good hν hη hη1 θ x hx
+  have h6 := measure_residualQuadForm_sdiff_le θ hmB hε₆ fun x hx =>
+    ⟨(key x hx).1, (key x hx).2.2.2.2⟩
+  have h7 := measure_residualLinearForm_sdiff_le θ hmB hε₇ fun x hx =>
+    ⟨(key x hx).1, (key x hx).2.2.2.2⟩
+  set B5 : Set (Fin m → Fin n₀ → ℝ) := {a | ε₅ ≤ |((1 - 𝐏[a]) *ᵥ θ) ⬝ᵥ ((1 - 𝐏[a]) *ᵥ θ) -
+    (1 - (m : ℝ) / n₀) * (θ ⬝ᵥ θ)|} with hB5
+  refine (measure_mono fun x hx => ?_).trans ((measure_union_le (B ∪ Prod.fst ⁻¹' B5 ∪ _) _).trans
+    ((add_le_add ((measure_union_le _ _).trans (add_le_add ((measure_union_le _ _).trans
+      (add_le_add hBμ (measure_prod_preimage_fst B5).le)) (h6.trans (add_le_add_left hBμ _))))
+        (h7.trans (add_le_add_left hBμ _))).trans_eq (by ring)))
+  by_contra hnot
+  simp only [Set.mem_union, not_or] at hnot
+  obtain ⟨⟨⟨hxB, hx5⟩, hx6⟩, hx7⟩ := hnot
+  obtain ⟨-, hZ, hqlo, hqhi, -⟩ := key x hxB
+  apply hx
+  rw [hRb x, sampleBias_eq x hZ θ]
+  exact bias_sandwich_arith hν hη hη1 (sub_nonneg.2 (Nat.cast_le.2 hmn₀)) (not_le.1 hx5)
+    (design_quadForm_inv_eq _ θ) (by ring) hqlo hqhi (not_le.1 fun h => hx6 ⟨h, hxB⟩)
+    (not_le.1 fun h => hx7 ⟨h, hxB⟩)
 
 end Bias
+
+/-- The failure probability of `measure_sampleBias_sandwich_le`, with all tolerances equal to
+`t`, tends to `0`. -/
+private theorem tendsto_sampleBias_failure {mm nn n0 : ℕ → ℕ} {γ δ r t : ℝ}
+    (hγ : 1 < γ) (hδ : 1 < δ) (hm : ∀ k, 0 < mm k) (hmn : ∀ k, mm k ≤ nn k)
+    (hmn0 : ∀ k, mm k ≤ n0 k) (hmm : Tendsto mm atTop atTop)
+    (hγ' : Tendsto (fun k => (n0 k : ℝ) / (mm k : ℝ)) atTop (𝓝 γ))
+    (hδ' : Tendsto (fun k => (nn k : ℝ) / (mm k : ℝ)) atTop (𝓝 δ))
+    (θ : ∀ k, Fin (n0 k) → ℝ) (hθ : Tendsto (fun k => θ k ⬝ᵥ θ k) atTop (𝓝 r))
+    (ht0 : 0 < t) (ht1 : t < 1) :
+    Tendsto (fun k => 3 * 𝒢[mm k, n0 k] {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0} +
+        𝒢[mm k, n0 k] {a | t ≤ |((1 - 𝐏[a]) *ᵥ θ k) ⬝ᵥ ((1 - 𝐏[a]) *ᵥ θ k) -
+          (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|} +
+        3 * ENNReal.ofReal ((mm k : ℝ) * (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2))) +
+        3 * ENNReal.ofReal (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2)) +
+        ENNReal.ofReal (2 * (n0 k : ℝ) *
+          ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2) +
+        ENNReal.ofReal ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t)) *
+          (θ k ⬝ᵥ θ k) / t ^ 2)) atTop (𝓝 0) := by
+  have h1t : 0 < 1 - t := by linarith
+  have hc : 0 < (γ - 1)⁻¹ := inv_pos.2 (by linarith)
+  obtain ⟨hνtop, hrat, -, hnν2, -⟩ := tendsto_sample_ratios hδ hm hmn hmm hγ' hδ'
+  -- the design tails
+  have hX1 : Tendsto (fun k => 𝒢[mm k, n0 k] {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0})
+      atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_measure_design_trace_inv_deviation hγ hm hmn0 hmm hγ' hc) (fun _ => zero_le)
+      fun k => measure_mono fun a ha => ?_
+    simp only [Set.mem_ofPred_eq] at ha ⊢
+    rw [abs_of_nonpos (by linarith)]
+    linarith
+  obtain ⟨M, hM⟩ := hθ.bddAbove_range
+  have hX5 := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_measure_resid_deviation n0 mm hmn0 hmm (lt_max_of_lt_right one_pos : 0 < max M 1) ht0 θ
+      fun k => (hM ⟨k, rfl⟩).trans (le_max_left _ _)) (fun _ => zero_le)
+    fun k => measure_preimage_transpose_le (ι := Fin (mm k)) (κ := Fin (n0 k)) (gaussianReal 0 1)
+      {S | t ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
+        ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}
+  have hb2 := ENNReal.tendsto_ofReal_mul_div_mul_sq hνtop
+    ((hrat.inv₀ (by linarith)).congr fun k => inv_div _ _) 60 (t ^ 4)
+  have hc6 := ENNReal.tendsto_ofReal
+    (((hθ.pow 2).const_mul (2 / ((1 - t) ^ 2 * t ^ 2))).mul hnν2)
+  have hc7 := ENNReal.tendsto_ofReal
+    (((hθ.pow 2).const_mul (1 / ((1 - t) * t ^ 2))).mul (tendsto_inv_atTop_zero.comp hνtop))
+  rw [mul_zero, ENNReal.ofReal_zero] at hc6 hc7
+  have h3 : (3 : ℝ≥0∞) ≠ ⊤ := by simp
+  have h := (((((ENNReal.Tendsto.const_mul hX1 (Or.inr h3)).add hX5).add
+    (ENNReal.Tendsto.const_mul hb2 (Or.inr h3))).add (ENNReal.Tendsto.const_mul
+      (ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)) (Or.inr h3))).add hc6).add hc7
+  simp only [mul_zero, add_zero] at h
+  refine h.congr fun k => ?_
+  congr 1
+  · congr 2
+    field_simp
+  · congr 1
+    simp only [Function.comp]
+    field_simp
 
 /-- **The bias of the sample-bottleneck estimator converges in probability (Milestone 7g, bias
 half).** Let `X_k` be `m_k × n₀_k` and `V_k` independent `n_k × n₀_k` Gaussian matrices,
@@ -1065,145 +875,31 @@ theorem tendsto_measure_sampleBias_deviation_transposed {mm nn n0 : ℕ → ℕ}
       ((Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin (nn k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1))
         {x | ε ≤ |Rb k x - (1 - γ⁻¹) * (δ / (δ - 1)) * r|}) atTop (𝓝 0) := by
-  have hγ1 : 0 < γ - 1 := by linarith
   have hδ1 : 0 < δ - 1 := by linarith
   have hγ0 : 0 < γ := by linarith
   set lam : ℝ := (γ - 1) / (δ - 1) with hlam
-  set F : ℝ → ℝ := fun t => (1 - γ⁻¹) * r - t + lam * (γ⁻¹ * r - t) / (1 + t) - (t + 2 * t)
-    with hF
-  set G : ℝ → ℝ := fun t => (1 - γ⁻¹) * r + t + lam * (γ⁻¹ * r + t) / (1 - t) + (t + 2 * t)
-    with hG
   have hL : (1 - γ⁻¹) * r + lam * (γ⁻¹ * r) = (1 - γ⁻¹) * (δ / (δ - 1)) * r := by
     rw [hlam]; field_simp; ring
-  have hFc : ContinuousAt F 0 := by
-    refine ContinuousAt.sub (ContinuousAt.add (by fun_prop) (ContinuousAt.div (by fun_prop)
-      (by fun_prop) (by norm_num))) (by fun_prop)
-  have hGc : ContinuousAt G 0 := by
-    refine ContinuousAt.add (ContinuousAt.add (by fun_prop) (ContinuousAt.div (by fun_prop)
-      (by fun_prop) (by norm_num))) (by fun_prop)
-  have hF0 : F 0 = (1 - γ⁻¹) * (δ / (δ - 1)) * r := by simp [hF, ← hL]
-  have hG0 : G 0 = (1 - γ⁻¹) * (δ / (δ - 1)) * r := by simp [hG, ← hL]
-  obtain ⟨t, ht0, ht1, hFt, hGt⟩ := exists_pos_lt_sandwich hFc hGc hF0 hG0 hε one_pos
-  have ht1' : t < 1 := ht1
-  obtain ⟨hνtop, hrat, hmν2, hnν2, hlamk⟩ := tendsto_sample_ratios hδ hm hmn hmm hγ' hδ'
-  have hρ : Tendsto (fun k => (mm k : ℝ) / (n0 k : ℝ)) atTop (𝓝 γ⁻¹) := by
-    have := hγ'.inv₀ hγ0.ne'
-    refine this.congr fun k => ?_
-    simp [inv_div]
-  have hr0 : 0 ≤ r := ge_of_tendsto' hθ fun k => by
-    rw [← star_trivial (θ k)]; exact dotProduct_star_self_nonneg _
-  have hd₀ : Tendsto (fun k => (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)) atTop
-      (𝓝 ((1 - γ⁻¹) * r)) := (tendsto_const_nhds.sub hρ).mul hθ
-  have hs₀ : Tendsto (fun k => ((mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)) atTop (𝓝 (γ⁻¹ * r)) :=
-    hρ.mul hθ
-  -- the design tails
-  have hX1 : Tendsto (fun k =>
-      (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1)
-        {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0}) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (tendsto_measure_design_trace_inv_deviation hγ hm hmn0 hmm hγ' (inv_pos.2 hγ1))
-      (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => measure_mono ?_)
-    intro a ha
-    have hc : 0 < (γ - 1)⁻¹ := inv_pos.2 hγ1
-    simp only [Set.mem_ofPred_eq] at ha ⊢
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-  obtain ⟨M, hM⟩ := hθ.bddAbove_range
-  have hM' : ∀ k, θ k ⬝ᵥ θ k ≤ max M 1 := fun k => (hM ⟨k, rfl⟩).trans (le_max_left _ _)
-  have h7e := tendsto_measure_resid_deviation n0 mm hmn0 hmm (M := max M 1)
-    (lt_of_lt_of_le one_pos (le_max_right _ _)) ht0 θ hM'
-  have hX5 : Tendsto (fun k =>
-      (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1)
-        {a | t ≤ |((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ k) ⬝ᵥ
-          ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ k) -
-          (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7e
-      (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-    exact measure_preimage_transpose_le (ι := Fin (mm k)) (κ := Fin (n0 k)) _
-      {S | t ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
-        ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}
-  have hb2 : Tendsto (fun k => ENNReal.ofReal
-      ((mm k : ℝ) * (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2)))) atTop (𝓝 0) := by
-    have := (hmν2.const_mul (60 / t ^ 4))
-    simp only [mul_zero] at this
-    have h2 := ENNReal.tendsto_ofReal this
-    rw [ENNReal.ofReal_zero] at h2
-    refine h2.congr fun k => ?_
-    congr 1
-    have : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
-    field_simp
-  have hb4 : Tendsto (fun k => ENNReal.ofReal
-      (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2))) atTop (𝓝 0) :=
-    ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)
-  have h1t : 0 < 1 - t := by linarith
-  have hc6 : Tendsto (fun k => ENNReal.ofReal (2 * (n0 k : ℝ) *
-      ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2)) atTop (𝓝 0) := by
-    have := ((hθ.pow 2).const_mul (2 / ((1 - t) ^ 2 * t ^ 2))).mul hnν2
-    simp only [mul_zero] at this
-    have h2 := ENNReal.tendsto_ofReal this
-    rw [ENNReal.ofReal_zero] at h2
-    refine h2.congr fun k => ?_
-    congr 1
-    have : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
-    field_simp
-  have hc7 : Tendsto (fun k => ENNReal.ofReal
-      ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t)) * (θ k ⬝ᵥ θ k) / t ^ 2))
-      atTop (𝓝 0) := by
-    have := ((hθ.pow 2).const_mul (1 / ((1 - t) * t ^ 2))).mul
-      (tendsto_inv_atTop_zero.comp hνtop)
-    simp only [mul_zero] at this
-    have h2 := ENNReal.tendsto_ofReal this
-    rw [ENNReal.ofReal_zero] at h2
-    refine h2.congr fun k => ?_
-    congr 1
-    have : (0 : ℝ) < ((nn k - mm k + 1 : ℕ) : ℝ) := by positivity
-    simp only [Function.comp]
-    field_simp
-  have hbound : Tendsto (fun k =>
-      3 * (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1)
-          {a | ((Matrix.of a * (Matrix.of a)ᵀ)⁻¹).trace ≤ 0} +
-        (Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1)
-          {a | t ≤ |((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ k) ⬝ᵥ
-            ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ k) - (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|} +
-        3 * ENNReal.ofReal ((mm k : ℝ) * (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2))) +
-        3 * ENNReal.ofReal (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2)) +
-        ENNReal.ofReal (2 * (n0 k : ℝ) *
-          ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2) +
-        ENNReal.ofReal ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t)) *
-          (θ k ⬝ᵥ θ k) / t ^ 2)) atTop (𝓝 0) := by
-    have h3 : (3 : ℝ≥0∞) ≠ ⊤ := by simp
-    have := (((((ENNReal.Tendsto.const_mul hX1 (Or.inr h3)).add hX5).add
-      (ENNReal.Tendsto.const_mul hb2 (Or.inr h3))).add
-      (ENNReal.Tendsto.const_mul hb4 (Or.inr h3))).add hc6).add hc7
-    simpa using this
-  -- the sandwich endpoints converge to `F t` and `G t`
-  have hlo : Tendsto (fun k => (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k) - t +
-      (((n0 k : ℝ) - mm k) / ((nn k - mm k + 1 : ℕ) : ℝ)) *
-        (((mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k) - t) / (1 + t) - (t + 2 * t)) atTop (𝓝 (F t)) := by
-    have h := ((hd₀.sub_const t).add ((hlamk.mul (hs₀.sub_const t)).div_const (1 + t))).sub_const
-      (t + 2 * t)
-    refine h.congr fun k => ?_
-    simp
-  have hhi : Tendsto (fun k => (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k) + t +
-      (((n0 k : ℝ) - mm k) / ((nn k - mm k + 1 : ℕ) : ℝ)) *
-        (((mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k) + t) / (1 - t) + (t + 2 * t)) atTop (𝓝 (G t)) := by
-    have h := ((hd₀.add_const t).add ((hlamk.mul (hs₀.add_const t)).div_const (1 - t))).add_const
-      (t + 2 * t)
-    refine h.congr fun k => ?_
-    simp
-  have hevlo := hlo.eventually (lt_mem_nhds hFt)
-  have hevhi := hhi.eventually (gt_mem_nhds hGt)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
-    (Eventually.of_forall fun _ => zero_le) ?_
-  filter_upwards [hevlo, hevhi] with k h1 h2
-  refine le_trans (measure_mono ?_) (measure_sampleBias_sandwich_le (hm k) (hmn k) (hmn0 k)
-    (θ k) ht0 ht1' ht0 ht0 (Rb k) (hRb k) (ε₅ := t))
-  intro x hx
-  simp only [Set.mem_ofPred_eq] at hx ⊢
-  rintro ⟨h3, h4⟩
-  have : |Rb k x - (1 - γ⁻¹) * (δ / (δ - 1)) * r| < ε := by
-    rw [abs_lt]; constructor <;> linarith
-  exact absurd hx (not_le.2 this)
+  obtain ⟨t, ht0, ht1, hFt, hGt⟩ := exists_pos_lt_sandwich
+    (F := fun t => (1 - γ⁻¹) * r - t + lam * (γ⁻¹ * r - t) / (1 + t) - (t + 2 * t))
+    (G := fun t => (1 - γ⁻¹) * r + t + lam * (γ⁻¹ * r + t) / (1 - t) + (t + 2 * t))
+    (by fun_prop (disch := norm_num)) (by fun_prop (disch := norm_num)) (by simpa using hL)
+    (by simpa using hL) hε one_pos
+  obtain ⟨-, -, -, -, hlamk⟩ := tendsto_sample_ratios hδ hm hmn hmm hγ' hδ'
+  have hρ : Tendsto (fun k => (mm k : ℝ) / (n0 k : ℝ)) atTop (𝓝 γ⁻¹) :=
+    (hγ'.inv₀ hγ0.ne').congr fun k => inv_div _ _
+  have hd₀ := (tendsto_const_nhds (x := (1 : ℝ)).sub hρ).mul hθ
+  have hs₀ := hρ.mul hθ
+  refine tendsto_measure_abs_sub_ge_of_sandwich _
+    (((hd₀.sub_const t).add ((hlamk.mul (hs₀.sub_const t)).div_const (1 + t))).sub_const
+      (t + 2 * t))
+    (((hd₀.add_const t).add ((hlamk.mul (hs₀.add_const t)).div_const (1 - t))).add_const
+      (t + 2 * t))
+    hFt hGt (tendsto_sampleBias_failure hγ hδ hm hmn hmn0 hmm hγ' hδ' θ hθ ht0 ht1)
+    (.of_forall fun k => ?_)
+  refine (measure_sampleBias_sandwich_le (hm k) (hmn k) (hmn0 k) (θ k) ht0 ht1 ht0 ht0 (Rb k)
+    (hRb k)).trans' (measure_mono ?_)
+  exact fun x hx h => hx ⟨h.1.le, h.2.le⟩
 
 /-- **Variance in the sample-bottleneck regime, in probability (Milestone 7g).** With the random
 feature matrix `S_k ∈ ℝ^{n₀_k × n_k}` itself Gaussian (rather than its transpose), the variance

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import TauCeti.Analysis.Complex.Conformal.Vitali
 public import Mathlib.Topology.MetricSpace.Contracting
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 
 /-!
 # The self-consistent equations of random features regression
@@ -335,27 +336,6 @@ private theorem differentiableOn_randomFeature_iterate {ψ₁ ψ₂ ζ : ℝ} (h
       (differentiableOn_randomFeature_step h₂ ih.snd ih.fst fun ξ hξ =>
         ⟨(m ξ hξ).2.1, (m ξ hξ).2.2.2.2.1, (m ξ hξ).2.2.1⟩)
 
-/-- The Picard iterates from `0` converge geometrically to the solution. -/
-private theorem dist_randomFeature_iterate_le {ξ : ℂ} {ψ₁ ψ₂ ζ : ℝ} (h₁ : 0 ≤ ψ₁)
-    (h₂ : 0 ≤ ψ₂) (hξ : 1 ≤ ξ.im) (hζ : 2 * ζ ^ 2 * (ψ₁ * ψ₂) ≤ ξ.im)
-    (hM : 2 * (ψ₁ + ψ₂) * (1 + 4 * ζ ^ 2 + 4 * ζ ^ 4 * (ψ₁ + ψ₂) ^ 2) ≤ ξ.im) {ν : ℂ × ℂ}
-    (hν : ν ∈ rfSet[ψ₁, ψ₂, ξ]) (hfix : rfMap[ψ₁, ψ₂, ξ, ζ] ν = ν) (n : ℕ) :
-    dist ν ((rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) ≤ (1 / 2) ^ n * (ψ₁ + ψ₂) := by
-  have hη0 : 0 < ξ.im := one_pos.trans_le hξ
-  induction n with
-  | zero =>
-    rw [pow_zero, one_mul, Function.iterate_zero_apply, dist_zero_right, Prod.norm_def]
-    refine max_le (hν.2.1.trans ((div_le_self h₁ hξ).trans ?_))
-      (hν.2.2.2.trans ((div_le_self h₂ hξ).trans ?_))
-    exacts [le_add_of_nonneg_right h₂, le_add_of_nonneg_left h₁]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    conv_lhs => rw [← hfix]
-    conv_rhs => rw [pow_succ', mul_assoc]
-    exact (dist_randomFeature_map_le h₁ h₂ hξ hζ hM hν
-      (randomFeature_iterate_mem h₁ h₂ hη0 n).2.2).trans
-      (mul_le_mul_of_nonneg_left ih (by norm_num))
-
 open Filter Topology in
 /-- The iterates are locally bounded on the upper half plane. -/
 private theorem isLocallyBoundedOn_randomFeature_iterate {ψ₁ ψ₂ ζ : ℝ} (h₁ : 0 ≤ ψ₁)
@@ -433,13 +413,12 @@ private theorem exists_limit_randomFeature_iterate {ψ₁ ψ₂ : ℝ} (h₁ : 0
   have hconv (ξ : ℂ) (hξ : C < ξ.im) (p : ℂ × ℂ) (hp : p ∈ rfSet[ψ₁, ψ₂, ξ])
       (hfix : rfMap[ψ₁, ψ₂, ξ, ζ] p = p) :
       Tendsto (fun n => (rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) atTop (𝓝 p) := by
-    have hlim : Tendsto (fun n : ℕ => (1 / 2 : ℝ) ^ n * (ψ₁ + ψ₂)) atTop (𝓝 0) := by
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
-        (by norm_num)).mul_const (ψ₁ + ψ₂)
-    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlim)
-    rw [dist_comm]
-    exact dist_randomFeature_iterate_le h₁ h₂ (by linarith) (by linarith) (by rw [← hM]; linarith)
-      hp hfix n
+    have hξ1 : 1 ≤ ξ.im := by linarith
+    have hη : 0 < ξ.im := one_pos.trans_le hξ1
+    refine (mapsTo_randomFeature h₁ h₂ hη).tendsto_iterate_of_dist_le_mul (k := 1 / 2)
+      (by norm_num) (by norm_num) (fun y hy => ?_) (zero_mem_randomFeature h₁ h₂ hη)
+    conv_lhs => rw [← hfix]
+    exact dist_randomFeature_map_le h₁ h₂ hξ1 (by linarith) (by rw [← hM]; linarith) hy hp
   obtain ⟨C₀, h⟩ := exists_forall_existsUnique_randomFeatures_fixedPoint h₁ h₂ ζ
   have hex (ξ : ℂ) (hξ : max C₀ C < ξ.im) : ∃ p : ℂ × ℂ,
       Tendsto (fun n => (rfMap[ψ₁, ψ₂, ξ, ζ])^[n] 0) atTop (𝓝 p) := by

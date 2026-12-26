@@ -27,7 +27,7 @@ For a pointwise statement under a second-derivative bound see
 * `ProbabilityTheory.integrable_deriv_of_convexOn`: the derivative of a random convex function
   with integrable values is integrable.
 * `ProbabilityTheory.hasDerivAt_integral_of_convexOn`: the derivative of the mean of a random
-  convex function is the mean of the derivative.
+  convex function is the mean of the derivative, on any open set.
 * `ProbabilityTheory.intervalIntegral_integral_le_integral_sub`: the mean of a lower bound of the
   second derivative is controlled by the increment of the mean derivative.
 * `ProbabilityTheory.intervalIntegral_integral_sq_deriv_sub_le`.
@@ -47,51 +47,54 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {g g' : ℝ → Ω → ℝ}
 
-/-- **The derivative of a random convex function is integrable** if its values are: it lies between
-the slopes of the function over `[t / 2, t]` and over `[t, 2 t]`. -/
-theorem integrable_deriv_of_convexOn (hconv : ∀ ω, ConvexOn ℝ (Ioi 0) fun t => g t ω)
-    (hderiv : ∀ ω, ∀ t, 0 < t → HasDerivAt (fun r => g r ω) (g' t ω) t)
-    (hg : ∀ t, 0 < t → Integrable (g t) μ) {t : ℝ} (ht : 0 < t) : Integrable (g' t) μ := by
-  have h1 : (0 : ℝ) < t / 2 := by positivity
-  have h2 : (0 : ℝ) < 2 * t := by positivity
-  have hs {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+/-- **The derivative of a random convex function is integrable** if its values are: at a point `t`
+of an open set it lies between the slopes of the function over `[t - ε, t]` and `[t, t + ε]`. -/
+theorem integrable_deriv_of_convexOn {s : Set ℝ} (hs : IsOpen s)
+    (hconv : ∀ᵐ ω ∂μ, ConvexOn ℝ s fun t => g t ω)
+    (hderiv : ∀ᵐ ω ∂μ, ∀ t ∈ s, HasDerivAt (fun r => g r ω) (g' t ω) t)
+    (hg : ∀ t ∈ s, Integrable (g t) μ) {t : ℝ} (ht : t ∈ s) : Integrable (g' t) μ := by
+  obtain ⟨ε, hε, hεs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hs.mem_nhds ht)
+  rw [Real.closedBall_eq_Icc] at hεs
+  have h1 : t - ε ∈ s := hεs ⟨le_rfl, by linarith⟩
+  have h2 : t + ε ∈ s := hεs ⟨by linarith, le_rfl⟩
+  have hsl {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
       Integrable (fun ω => slope (fun r => g r ω) a b) μ := by
     simp only [slope_def_field]
     exact ((hg b hb).sub (hg a ha)).div_const (b - a)
-  refine ((hs h1 ht).abs.add (hs ht h2).abs).mono'
+  refine ((hsl h1 ht).abs.add (hsl ht h2).abs).mono'
     (aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun ω r => g r ω)
-      (ae_of_all _ fun ω => hderiv ω t ht) ?_) (ae_of_all _ fun ω => ?_)
-  · filter_upwards [Ioi_mem_nhds ht] with r hr using (hg r hr).aestronglyMeasurable
-  · exact (abs_le_max_abs_abs ((hconv ω).slope_le_of_hasDerivAt h1 ht (by linarith)
-      (hderiv ω t ht)) ((hconv ω).le_slope_of_hasDerivAt ht h2 (by linarith)
-        (hderiv ω t ht))).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+      (hderiv.mono fun ω h => h t ht) ?_) ?_
+  · filter_upwards [hs.mem_nhds ht] with r hr using (hg r hr).aestronglyMeasurable
+  · filter_upwards [hconv, hderiv] with ω hc hd
+    exact (abs_le_max_abs_abs (hc.slope_le_of_hasDerivAt h1 ht (by linarith) (hd t ht))
+      (hc.le_slope_of_hasDerivAt ht h2 (by linarith) (hd t ht))).trans
+        (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
 
-/-- **Differentiating the mean of a random convex function**: if `g t` is integrable for every
-`t > 0`, then `t ↦ E (g t)` has derivative `E (g' t)`. Convexity supplies the domination: the
-derivative is monotone. -/
-theorem hasDerivAt_integral_of_convexOn
-    (hconv : ∀ ω, ConvexOn ℝ (Ioi 0) fun t => g t ω)
-    (hderiv : ∀ ω, ∀ t, 0 < t → HasDerivAt (fun r => g r ω) (g' t ω) t)
-    (hg : ∀ t, 0 < t → Integrable (g t) μ) {t : ℝ} (ht : 0 < t) :
+/-- **Differentiating the mean of a random convex function**: if `g t` is integrable for every `t`
+in an open set, then `t ↦ E (g t)` has derivative `E (g' t)` there. Convexity supplies the
+domination: the derivative is monotone. -/
+theorem hasDerivAt_integral_of_convexOn {s : Set ℝ} (hs : IsOpen s)
+    (hconv : ∀ᵐ ω ∂μ, ConvexOn ℝ s fun t => g t ω)
+    (hderiv : ∀ᵐ ω ∂μ, ∀ t ∈ s, HasDerivAt (fun r => g r ω) (g' t ω) t)
+    (hg : ∀ t ∈ s, Integrable (g t) μ) {t : ℝ} (ht : t ∈ s) :
     HasDerivAt (fun r => ∫ ω, g r ω ∂μ) (∫ ω, g' t ω ∂μ) t := by
-  have h2 : (0 : ℝ) < t / 2 := by positivity
-  have hmono (ω : Ω) : MonotoneOn (fun r => g' r ω) (Ioi 0) :=
-    ((hconv ω).monotoneOn_deriv fun r hr => (hderiv ω r hr).differentiableAt).congr
-      fun r hr => (hderiv ω r hr).deriv
-  have hsub : Icc (t / 2) (t + t / 2) ⊆ Ioi (0 : ℝ) := fun r hr => h2.trans_le hr.1
-  have hg' {r : ℝ} (hr : 0 < r) := (integrable_deriv_of_convexOn hconv hderiv hg hr).abs
+  obtain ⟨ε, hε, hεs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hs.mem_nhds ht)
+  rw [Real.closedBall_eq_Icc] at hεs
+  have h1 : t - ε ∈ s := hεs ⟨le_rfl, by linarith⟩
+  have h2 : t + ε ∈ s := hεs ⟨by linarith, le_rfl⟩
+  have hg' {r : ℝ} (hr : r ∈ s) := (integrable_deriv_of_convexOn hs hconv hderiv hg hr).abs
   refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt (μ := μ)
-    (F := g) (F' := g') (s := Ioo (t / 2) (t + t / 2))
-    (bound := fun ω => |g' (t / 2) ω| + |g' (t + t / 2) ω|)
-    (Ioo_mem_nhds (by linarith) (by linarith)) ?_ (hg t ht) ?_
-    ((hg' h2).add (hg' (by linarith))) ?_
-  · filter_upwards [Ioi_mem_nhds ht] with r hr using (hg r hr).aestronglyMeasurable
-  · refine ae_of_all _ fun ω r hr => ?_
-    have h1 := hmono ω (mem_Ioi.2 h2) (hsub (Ioo_subset_Icc_self hr)) hr.1.le
-    have h3 := hmono ω (hsub (Ioo_subset_Icc_self hr)) (mem_Ioi.2 (by linarith)) hr.2.le
-    exact (abs_le_max_abs_abs h1 h3).trans
+    (F := g) (F' := g') (s := Ioo (t - ε) (t + ε))
+    (bound := fun ω => |g' (t - ε) ω| + |g' (t + ε) ω|)
+    (Ioo_mem_nhds (by linarith) (by linarith)) ?_ (hg t ht) ?_ ((hg' h1).add (hg' h2)) ?_
+  · filter_upwards [hs.mem_nhds ht] with r hr using (hg r hr).aestronglyMeasurable
+  · filter_upwards [hconv, hderiv] with ω hc hd r hr
+    have hmono : MonotoneOn (fun r => g' r ω) s :=
+      (hc.monotoneOn_deriv fun r hr => (hd r hr).differentiableAt).congr fun r hr => (hd r hr).deriv
+    have hr' := hεs (Ioo_subset_Icc_self hr)
+    exact (abs_le_max_abs_abs (hmono h1 hr' hr.1.le) (hmono hr' h2 hr.2.le)).trans
       (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
-  · exact ae_of_all _ fun ω r hr => hderiv ω r (hsub (Ioo_subset_Icc_self hr))
+  · filter_upwards [hderiv] with ω hd r hr using hd r (hεs (Ioo_subset_Icc_self hr))
 
 /-- The increments of length `2 δ` of a monotone function integrate to at most `2 δ` times its
 total increment. -/
@@ -208,7 +211,8 @@ theorem integral_sq_deriv_sub_le
   have hm : (0 : ℝ) < t - δ := sub_pos.2 ht
   have hp : (0 : ℝ) < t + δ := by positivity
   have hi (r : ℝ) (hr : 0 < r) : Integrable (g r) μ := (hg r hr).integrable one_le_two
-  have hG {r : ℝ} (hr : 0 < r) := hasDerivAt_integral_of_convexOn (μ := μ) hconv hderiv hi hr
+  have hG {r : ℝ} (hr : 0 < r) := hasDerivAt_integral_of_convexOn (μ := μ) isOpen_Ioi
+    (.of_forall hconv) (.of_forall hderiv) hi (mem_Ioi.2 hr)
   have hGconv : ConvexOn ℝ (Ioi 0) fun r => ∫ ω, g r ω ∂μ := by
     refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
     have hz : a • x + b • y ∈ Ioi (0 : ℝ) := convex_Ioi 0 hx hy ha hb hab
@@ -261,7 +265,8 @@ theorem intervalIntegral_integral_sq_deriv_sub_le
       4 * δ * ((∫ ω, g' (2 * s + δ) ω ∂μ) - ∫ ω, g' (s - δ) ω ∂μ) ^ 2 + 18 * V * s / δ ^ 2 := by
   have hs : 0 < s := by linarith
   have hg' {t : ℝ} (ht : 0 < t) : Integrable (g' t) μ :=
-    integrable_deriv_of_convexOn hconv hderiv (fun r hr => (hg r hr).integrable one_le_two) ht
+    integrable_deriv_of_convexOn isOpen_Ioi (.of_forall hconv) (.of_forall hderiv)
+      (fun r hr => (hg r hr).integrable one_le_two) ht
   set G' : ℝ → ℝ := fun t => ∫ ω, g' t ω ∂μ with hG'
   have hV0 : 0 ≤ V := (variance_nonneg _ _).trans (hV s ⟨by linarith, by linarith⟩)
   have hsub : Icc (s - δ) (2 * s + δ) ⊆ Ioi (0 : ℝ) := fun _ hr => (sub_pos.2 hδs).trans_le hr.1
@@ -292,8 +297,7 @@ theorem intervalIntegral_integral_sq_deriv_sub_le
     refine (integral_sq_deriv_sub_le hconv hderiv hg hδ (by linarith [ht.1])
       fun r hr => hV r ⟨h1.1.trans hr.1, hr.2.trans h2.2⟩).trans ?_
     have h3 : 0 ≤ G' (t + δ) - G' (t - δ) := sub_nonneg.2 (hmono h1 h2 (by linarith))
-    have h4 : G' (t + δ) - G' (t - δ) ≤ M :=
-      sub_le_sub (hmono h2 hr h2.2) (hmono hl h1 h1.1)
+    have h4 : G' (t + δ) - G' (t - δ) ≤ M := sub_le_sub (hmono h2 hr h2.2) (hmono hl h1 h1.1)
     have h5 : (G' (t + δ) - G' (t - δ)) ^ 2 ≤ M * (G' (t + δ) - G' (t - δ)) := by
       rw [sq]; exact mul_le_mul_of_nonneg_right h4 h3
     change 2 * (G' (t + δ) - G' (t - δ)) ^ 2 + _ ≤ _

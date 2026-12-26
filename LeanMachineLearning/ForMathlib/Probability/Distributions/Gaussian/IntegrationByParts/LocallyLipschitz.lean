@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.BoundedVariation
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Stein's identity for locally Lipschitz functions
@@ -91,7 +92,8 @@ theorem LocallyLipschitz.integral_id_mul_gaussianReal {f : ℝ → ℝ} (hf : Lo
     simp only [toReal_gaussianPDF, smul_eq_mul, hp]
   have hfint : Integrable f (gaussianReal 0 v) :=
     integrable_of_integrable_id_mul hf.continuous hxf
-  have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := hasDerivAt_gaussianPDFReal_zero hv x
+  have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := by
+    simpa only [sub_zero, neg_div] using TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x
   have hpC : ContDiff ℝ 1 p := by
     rw [hp, gaussianPDFReal_def]
     fun_prop

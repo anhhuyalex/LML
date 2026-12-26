@@ -54,23 +54,14 @@ theorem measurable_uncurry_parisiRecursionMean (hf : Measurable (Function.uncurr
     simp only [Function.uncurry, parisiRecursionMean_succ, integral_tilted, smul_eq_mul]
     rfl
 
-/-- The derivatives of a jointly measurable family of differentiable functions are jointly
-measurable. -/
-theorem measurable_uncurry_deriv (hf : Measurable (Function.uncurry f))
-    (hd : ∀ θ, Differentiable ℝ (f θ)) : Measurable (Function.uncurry fun θ => deriv (f θ)) := by
-  refine (stronglyMeasurable_of_hasDerivAt_param (x := (0 : ℝ))
-    (G := fun (p : Θ × ℝ) s => f p.1 (p.2 + s)) (fun p => ?_) fun s => ?_).measurable
-  · have h := (hd p.1 (p.2 + 0)).hasDerivAt.comp_const_add p.2 0
-    rwa [add_zero] at h
-  · exact (hf.comp (by fun_prop : Measurable fun p : Θ × ℝ => (p.1, p.2 + s))).stronglyMeasurable
-
 /-- **The second moments of the derivative are measurable functions of the parameter,** for finitely
 many levels. -/
 theorem measurable_parisiDerivSecondMoment_left (hm : Measurable (Function.uncurry f))
     (hf : ∀ θ, Differentiable ℝ (f θ)) (hD : ∀ θ x, |deriv (f θ) x| ≤ D) (r : ℕ) (ζ δ : ℕ → ℝ)
     (p : ℕ) (x : ℝ) : Measurable fun θ => parisiDerivSecondMoment (f θ) r ζ δ p x := by
   have h1 := measurable_uncurry_parisiRecursion hm (r - p) (fun q => ζ (p + q)) fun q => δ (p + q)
-  have h2 := measurable_uncurry_deriv h1 fun θ => (deriv_parisiRecursion (hf θ) (hD θ) _ _ _).1
+  have h2 := (stronglyMeasurable_uncurry_of_hasDerivAt h1.stronglyMeasurable fun θ y =>
+    ((deriv_parisiRecursion (hf θ) (hD θ) _ _ _).1 y).hasDerivAt).measurable
   exact (measurable_uncurry_parisiRecursionMean h1 (A := fun θ z => deriv (parisiRecursion (f θ)
     (r - p) (fun q => ζ (p + q)) fun q => δ (p + q)) z ^ 2) (h2.pow_const 2) p ζ δ).comp
       (measurable_prodMk_right (y := x))

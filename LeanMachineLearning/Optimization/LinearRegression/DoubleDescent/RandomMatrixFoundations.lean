@@ -415,6 +415,24 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
   filter_upwards [ae_isUnit_det_gram_gaussianMatrix (q + 1) p hqp] with W hW
   exact inv_gram_apply_self_succAbove W hW j
 
+/-- A random vector with i.i.d. coordinates of a law `ν` without an atom at `0`, indexed by a
+nonempty finite type, is almost surely nonzero. -/
+theorem ae_dotProduct_self_ne_zero_pi {ι : Type*} [Fintype ι] [Nonempty ι] (ν : Measure ℝ)
+    [SigmaFinite ν] (hν : ν {0} = 0) :
+    ∀ᵐ g ∂(Measure.pi fun _ : ι => ν), g ⬝ᵥ g ≠ 0 := by
+  rw [ae_iff]
+  have : {g : ι → ℝ | ¬ g ⬝ᵥ g ≠ 0} = Set.univ.pi fun _ => {0} := by
+    ext g; simp [dotProduct_self_eq_zero, funext_iff]
+  rw [this, Measure.pi_pi]
+  exact Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary ι)) hν
+
+/-- A Gaussian vector (any mean, nonzero variance) indexed by a nonempty finite type is almost
+surely nonzero. -/
+theorem ae_dotProduct_self_ne_zero_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι]
+    {μ : ℝ} {v : NNReal} (hv : v ≠ 0) :
+    ∀ᵐ g ∂(Measure.pi fun _ : ι => gaussianReal μ v), g ⬝ᵥ g ≠ 0 :=
+  ae_dotProduct_self_ne_zero_pi _ ((gaussianReal_absolutelyContinuous μ hv) (by simp))
+
 end LinearRegression.DoubleDescent
 
 end

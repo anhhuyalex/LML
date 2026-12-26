@@ -1476,7 +1476,8 @@ Both $\|z\|^2\sim\chi^2_n$ and $\|z\|^2/z^\top(W^\top W)^{-1}z\sim\chi^2_\nu$ (T
 
 \begin{theorem}[Quadratic form of the Gram inverse in a fixed direction]\label{thm:dd:quadFormFixed}
   \uses{thm:dd:quadFormLaw, thm:dd:chiTail}
-  \lean{LinearRegression.DoubleDescent.measure_quadForm_inv_gram_fixed_mem_le}
+  \lean{LinearRegression.DoubleDescent.map_dotProduct_div_quadForm_inv_gram_fixed,
+        LinearRegression.DoubleDescent.measure_quadForm_inv_gram_fixed_mem_le}
   \leanok
 \litsource{No source found for this form; quantitative version of Li, (3.17), (3.58)}
 Let $W\in\mathbb R^{p\times(q+1)}$ be Gaussian with $q+1\le p$, $\nu:=p-q$, $0<\eta<1$, and let $\xi\in\mathbb R^{q+1}$ be a \emph{fixed} vector. Then
@@ -1557,6 +1558,7 @@ Theorem~\ref{thm:dd:traceConcentration} with $(p,m)\to(m,n)$. Neither the law of
 \begin{theorem}[Conditional concentration of the fit error of the bias]\label{thm:dd:featureBiasFixedS}
   \uses{thm:dd:biasReduction, thm:dd:fitError, lem:dd:columnSplit, lem:dd:invariance}
   \lean{LinearRegression.DoubleDescent.measurePreserving_mulVec_mul_orthonormal,
+        LinearRegression.DoubleDescent.measure_fitError_mulVec_deviation_le,
         LinearRegression.DoubleDescent.measure_featureBias_deviation_le}
   \leanok
 \litsource{No source found for this form; quantitative version of Li, (3.27)--(3.29)}
@@ -1839,6 +1841,19 @@ Hence if $A_k\to a_0$ and $B_k\to b_0$ in probability and $R_k:=A_k+\sigma B_k$,
 \begin{proof}
   \leanok
 If $|A-a_0|<\varepsilon/2$ and $|B-b_0|<\varepsilon/(2(|\sigma|+1))$, then $|R-(a_0+\sigma b_0)|\le|A-a_0|+|\sigma||B-b_0|<\varepsilon$. A union bound gives the first claim, and the second follows by squeezing between $0$ and the sum of the two vanishing probabilities.
+\end{proof}
+
+\begin{lemma}[Convergence between two bounds]\label{lem:dd:deviationSandwich}
+  \lean{MeasureTheory.tendsto_measure_abs_sub_ge_of_sandwich}
+  \leanok
+\litsource{No source found for this form; the last step of the limits in Li, Section~3}
+Let $a_k\to a$ and $b_k\to b$ be real numbers with $c-\varepsilon<a$ and $b<c+\varepsilon$. If the statistics $T_k$ satisfy
+$\mu_k\{T_k\notin[a_k,b_k]\}\to0$, then $\mu_k\{|T_k-c|\ge\varepsilon\}\to0$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Eventually $c-\varepsilon<a_k$ and $b_k<c+\varepsilon$, so that $|T_k-c|\ge\varepsilon$ implies $T_k\notin[a_k,b_k]$.
 \end{proof}
 
 \begin{theorem}[Feature bottleneck, jointly over the data and the features]\label{thm:dd:featureJoint}

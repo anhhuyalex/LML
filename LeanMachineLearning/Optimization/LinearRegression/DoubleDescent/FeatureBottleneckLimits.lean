@@ -174,6 +174,51 @@ theorem measurePreserving_mulVec_mul_orthonormal {m n₀ n : ℕ}
   · funext i k
     simp [Matrix.mul_apply, hcast, Fin.succAbove_last]
 
+/-- **Fit error of a signal orthogonal to the frame.** Let `Qᵀ Q = 1`, `Qᵀ v = 0`, `X` an `m × n₀`
+Gaussian matrix and `G = X Q`. For `ν = m - n + 1` and `0 < η < 1`, the least-squares fit
+`‖(Gᵀ G)⁻¹ Gᵀ (X v)‖²` lies in `[‖v‖² n (1 - η) / (ν (1 + η)), ‖v‖² n (1 + η) / (ν (1 - η))]`
+except on an event of probability at most `60 / (η⁴ ν²) + 60 / (η⁴ n²)`. For `v ≠ 0`,
+`X v = ‖v‖ ζ` with `ζ` standard Gaussian and independent of `G`
+(`measurePreserving_mulVec_mul_orthonormal`), and `measure_fitError_deviation_le` applies. -/
+theorem measure_fitError_mulVec_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
+    (Q : Matrix (Fin n₀) (Fin (q + 1)) ℝ) (hQ : Qᵀ * Q = 1) (v : Fin n₀ → ℝ) (hQv : Qᵀ *ᵥ v = 0)
+    {η : ℝ} (hη : 0 < η) (hη1 : η < 1) :
+    (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1)
+        {X | ¬ (v ⬝ᵥ v * (((q + 1 : ℕ) : ℝ) * (1 - η) / (((m - q : ℕ) : ℝ) * (1 + η))) ≤
+              ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ * (Matrix.of X * Q)ᵀ) *ᵥ
+                (Matrix.of X *ᵥ v)) ⬝ᵥ ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ *
+                  (Matrix.of X * Q)ᵀ) *ᵥ (Matrix.of X *ᵥ v)) ∧
+            ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ * (Matrix.of X * Q)ᵀ) *ᵥ
+                (Matrix.of X *ᵥ v)) ⬝ᵥ ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ *
+                  (Matrix.of X * Q)ᵀ) *ᵥ (Matrix.of X *ᵥ v)) ≤
+              v ⬝ᵥ v * (((q + 1 : ℕ) : ℝ) * (1 + η) / (((m - q : ℕ) : ℝ) * (1 - η))))} ≤
+      ENNReal.ofReal (60 / (η ^ 4 * ((m - q : ℕ) : ℝ) ^ 2)) +
+        ENNReal.ofReal (60 / (η ^ 4 * ((q + 1 : ℕ) : ℝ) ^ 2)) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hpos : 0 < v ⬝ᵥ v := lt_of_le_of_ne
+    (Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)) (Ne.symm (mt dotProduct_self_eq_zero.1 hv))
+  set s : ℝ := √(v ⬝ᵥ v) with hs
+  have hs0 : 0 < s := Real.sqrt_pos.2 hpos
+  have hss : s * s = v ⬝ᵥ v := Real.mul_self_sqrt hpos.le
+  have huu : (s⁻¹ • v) ⬝ᵥ (s⁻¹ • v) = 1 := by
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← hss]
+    field_simp
+  have hmp := (Measure.measurePreserving_swap (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
+    (ν := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1)).comp
+      (measurePreserving_mulVec_mul_orthonormal (m := m) Q hQ (s⁻¹ • v) huu
+        (by rw [Matrix.mulVec_smul, hQv, smul_zero]))
+  refine (measure_mono fun X hX => ?_).trans ((hmp.measure_preimage
+    (measurableSet_not_le_le_fitError _ _).nullMeasurableSet).trans_le
+      (measure_fitError_deviation_le hqm hη hη1))
+  intro ⟨h1, h2⟩
+  have hXv : Matrix.of X *ᵥ v = s • (Matrix.of X *ᵥ (s⁻¹ • v)) := by
+    rw [Matrix.mulVec_smul, smul_smul, mul_inv_cancel₀ hs0.ne', one_smul]
+  apply hX
+  rw [hXv, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul]
+  rw [smul_eq_mul, smul_eq_mul, ← mul_assoc, hss]
+  exact ⟨mul_le_mul_of_nonneg_left h1 hpos.le, mul_le_mul_of_nonneg_left h2 hpos.le⟩
+
 /-- **Fit error of the random-feature estimator in an orthonormal frame, `X`-probability.**
 Let `S` (`n₀ × n`) have `Sᵀ S` invertible, `X` an `m × n₀` Gaussian matrix, `θ ∈ ℝ^{n₀}`, and put
 `θ⊥ = (1 - P_S) θ`, `Z = X S`, `M = S (Zᵀ Z)⁻¹ Zᵀ`. Writing `R_bias = ‖(M X - 1) θ‖²`,
@@ -182,9 +227,8 @@ Let `S` (`n₀ × n`) have `Sᵀ S` invertible, `X` an `m × n₀` Gaussian matr
 of `X`-probability at most `60 / (η⁴ ν²) + 60 / (η⁴ n²)`, whatever `S` and `θ` are.
 
 Proof: `bias_eq_omitted_add_fit_error` gives `R_bias = ‖θ⊥‖² + ‖(Gᵀ G)⁻¹ Gᵀ (X θ⊥)‖²` with
-`G = X Q`, and `X θ⊥ = ‖θ⊥‖ · ζ` with `ζ = X u`, `u = θ⊥ / ‖θ⊥‖ ⟂ Q`. By
-`measurePreserving_mulVec_mul_orthonormal`, `(G, ζ)` are independent Gaussians, and the fit error
-`‖(Gᵀ G)⁻¹ Gᵀ ζ‖²` concentrates by `measure_fitError_deviation_le`. -/
+`G = X Q`, and `θ⊥ ⟂ Q`, so the second term is controlled by
+`measure_fitError_mulVec_deviation_le`. -/
 theorem measure_featureBias_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
     (S : Matrix (Fin n₀) (Fin (q + 1)) ℝ) (hS : IsUnit (Sᵀ * S).det) (θ : Fin n₀ → ℝ)
     (Rb : (Fin m → Fin n₀ → ℝ) → ℝ)
@@ -221,76 +265,10 @@ theorem measure_featureBias_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
             (Matrix.of X * Q)ᵀ) *ᵥ (Matrix.of X *ᵥ θp)) := fun X hX => by
     rw [hRb X]
     exact bias_eq_omitted_add_fit_error (Matrix.of X) Q R hQ hR hX _ rfl θ θp hθp
-  by_cases hθ0 : θp = 0
-  · -- no omitted signal: the bias vanishes a.s. and the event is null
-    have hnull : μX {X | ¬ IsUnit ((Matrix.of X * Q)ᵀ * (Matrix.of X * Q)).det} = 0 :=
-      measure_eq_zero_iff_ae_notMem.2 (hunit.mono fun X hX hn => hn hX)
-    refine le_of_eq_of_le (measure_mono_null (fun X hX => ?_) hnull) bot_le
-    by_contra hU
-    simp only [Set.mem_ofPred_eq, not_not] at hU
-    apply hX
-    have h0 := hbias X hU
-    rw [hθ0, Matrix.mulVec_zero, Matrix.mulVec_zero, dotProduct_zero, dotProduct_zero,
-      add_zero] at h0
-    rw [hθ0] at *
-    simp [h0]
-  have hpos : 0 < θp ⬝ᵥ θp := lt_of_le_of_ne (by
-    rw [← star_trivial θp]; exact dotProduct_star_self_nonneg θp)
-    (fun h => hθ0 (dotProduct_self_eq_zero.1 h.symm))
-  set s : ℝ := Real.sqrt (θp ⬝ᵥ θp) with hs
-  have hs0 : 0 < s := Real.sqrt_pos.2 hpos
-  have hss : s * s = θp ⬝ᵥ θp := Real.mul_self_sqrt hpos.le
-  set u : Fin n₀ → ℝ := s⁻¹ • θp with hu
-  have huu : u ⬝ᵥ u = 1 := by
-    rw [hu, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← hss]
-    field_simp
-  have hQu : Qᵀ *ᵥ u = 0 := by rw [hu, Matrix.mulVec_smul, hQθp, smul_zero]
-  have hθpu : θp = s • u := by rw [hu, smul_smul, mul_inv_cancel₀ hs0.ne', one_smul]
-  have hmp := measurePreserving_mulVec_mul_orthonormal (m := m) Q hQ u huu hQu
-  have hmp' := (Measure.measurePreserving_swap (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (ν := Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1)).comp hmp
-  have hnull : μX {X | ¬ IsUnit ((Matrix.of X * Q)ᵀ * (Matrix.of X * Q)).det} = 0 :=
-    measure_eq_zero_iff_ae_notMem.2 (hunit.mono fun X hX hn => hn hX)
-  set c₁ : ℝ := ((q + 1 : ℕ) : ℝ) * (1 - η) / (((m - q : ℕ) : ℝ) * (1 + η)) with hc₁
-  set c₂ : ℝ := ((q + 1 : ℕ) : ℝ) * (1 + η) / (((m - q : ℕ) : ℝ) * (1 - η)) with hc₂
-  have hEm := measurableSet_not_le_le_fitError (m := Fin m) (n := Fin (q + 1)) c₁ c₂
-  have hpre := hmp'.measure_preimage hEm.nullMeasurableSet
-  have hbound := measure_fitError_deviation_le hqm hη hη1
-  have hsub : {X | ¬ (θp ⬝ᵥ θp * (1 + c₁) ≤ Rb X ∧ Rb X ≤ θp ⬝ᵥ θp * (1 + c₂))} ⊆
-      ((fun X : Fin m → Fin n₀ → ℝ => ((fun i k => (Matrix.of X * Q) i k, Matrix.of X *ᵥ u) :
-        (Fin m → Fin (q + 1) → ℝ) × (Fin m → ℝ))) ⁻¹'
-        {x : (Fin m → Fin (q + 1) → ℝ) × (Fin m → ℝ) |
-          ¬ (c₁ ≤ ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ⬝ᵥ
-                ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ∧
-            ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ⬝ᵥ
-                ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ≤ c₂)}) ∪
-      {X | ¬ IsUnit ((Matrix.of X * Q)ᵀ * (Matrix.of X * Q)).det} := by
-    intro X hX
-    by_cases hU : IsUnit ((Matrix.of X * Q)ᵀ * (Matrix.of X * Q)).det
-    · left
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hX ⊢
-      intro ⟨h1, h2⟩
-      apply hX
-      set T := ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ * (Matrix.of X * Q)ᵀ) *ᵥ
-        (Matrix.of X *ᵥ u)) ⬝ᵥ ((((Matrix.of X * Q)ᵀ * (Matrix.of X * Q))⁻¹ *
-          (Matrix.of X * Q)ᵀ) *ᵥ (Matrix.of X *ᵥ u)) with hT
-      have hXu : Matrix.of X *ᵥ θp = s • (Matrix.of X *ᵥ u) := by
-        conv_lhs => rw [hθpu]
-        rw [Matrix.mulVec_smul]
-      have hRbX : Rb X = θp ⬝ᵥ θp * (1 + T) := by
-        rw [hbias X hU, hXu, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-          smul_eq_mul, ← hss]
-        ring
-      rw [hRbX]
-      have h1' : c₁ ≤ T := h1
-      have h2' : T ≤ c₂ := h2
-      exact ⟨mul_le_mul_of_nonneg_left (by linarith) hpos.le,
-        mul_le_mul_of_nonneg_left (by linarith) hpos.le⟩
-    · right; exact hU
-  refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
-  rw [hnull, add_zero]
-  refine le_trans (le_of_eq ?_) hbound
-  exact hpre
+  refine (measure_fitError_mulVec_deviation_le hqm Q hQ θp hQθp hη hη1).trans' (measure_mono_ae ?_)
+  refine hunit.mono fun X hU hX h => hX ?_
+  simp only [hbias X hU, mul_one_add (θp ⬝ᵥ θp)]
+  exact ⟨add_le_add_right h.1 _, add_le_add_right h.2 _⟩
 
 /-- Joint measurability of the bias `‖(M X - 1) θ‖²`, `M = S (Zᵀ Z)⁻¹ Zᵀ`, `Z = X S`, in
 `(X, S)`. -/
@@ -455,32 +433,12 @@ theorem tendsto_feature_ratios {mm nn n0 : ℕ → ℕ} {δ γ : ℝ} (hδ1 : δ
     Tendsto (fun k => ((mm k - nn k + 1 : ℕ) : ℝ)) atTop atTop ∧
       Tendsto (fun k => (nn k : ℝ) / ((mm k - nn k + 1 : ℕ) : ℝ)) atTop (𝓝 (δ / (1 - δ))) ∧
       Tendsto (fun k => (nn k : ℝ) / (n0 k : ℝ)) atTop (𝓝 (δ / γ)) := by
-  have hmR : Tendsto (fun k => (mm k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hmm
-  have hmpos : ∀ k, (0 : ℝ) < mm k := fun k => by
-    have := hn k; have := hnm k; exact_mod_cast (by omega : 0 < mm k)
-  have hν : ∀ k, ((mm k - nn k + 1 : ℕ) : ℝ) = (mm k : ℝ) - nn k + 1 := fun k => by
-    rw [Nat.cast_add, Nat.cast_sub (hnm k)]; simp
-  have hrat : Tendsto (fun k => (((mm k - nn k + 1 : ℕ) : ℝ)) / (mm k : ℝ)) atTop
-      (𝓝 (1 - δ)) := by
-    have h1 : Tendsto (fun k => 1 - (nn k : ℝ) / (mm k : ℝ) + 1 / (mm k : ℝ)) atTop
-        (𝓝 (1 - δ + 0)) :=
-      (tendsto_const_nhds.sub hδ).add (tendsto_const_nhds.div_atTop hmR)
-    rw [add_zero] at h1
-    refine h1.congr fun k => ?_
-    rw [hν k]; field_simp [(hmpos k).ne']
-  have hδ1' : 0 < 1 - δ := by linarith
-  refine ⟨?_, ?_, ?_⟩
-  · have := hrat.pos_mul_atTop hδ1' hmR
-    refine this.congr fun k => ?_
-    field_simp [(hmpos k).ne']
-  · have := hδ.div hrat hδ1'.ne'
-    refine this.congr fun k => ?_
-    simp only [Pi.div_apply]
-    rw [div_div_div_cancel_right₀ (hmpos k).ne']
-  · have := hδ.div hγ hγ0.ne'
-    refine this.congr fun k => ?_
-    simp only [Pi.div_apply]
-    rw [div_div_div_cancel_right₀ (hmpos k).ne']
+  obtain ⟨hν, hnν⟩ := tendsto_natCast_div_sub_add_one hδ1 hnm hmm hδ
+  have hmpos (k : ℕ) : (0 : ℝ) < mm k := Nat.cast_pos.2 ((hn k).trans_le (hnm k))
+  refine ⟨hν, hnν, ?_⟩
+  refine (hδ.div hγ hγ0.ne').congr fun k => ?_
+  simp only [Pi.div_apply]
+  rw [div_div_div_cancel_right₀ (hmpos k).ne']
 
 /-- **Bias of the feature-bottleneck estimator converges in probability (Milestone 3b, bias
 half).** Let `X_k` be `m_k × n₀_k` and `S_k` independent `n₀_k × n_k` Gaussian matrices,
@@ -529,10 +487,6 @@ theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r 
     have : (0 : ℝ) < ((mm k - nn k + 1 : ℕ) : ℝ) := by positivity
     have h1t : (1 - t) ≠ 0 := by linarith
     field_simp
-  have hlowk := ((hak.sub_const t).mul (tendsto_const_nhds.add hc1)).eventually
-    (lt_mem_nhds hlow)
-  have hhighk := ((hak.add_const t).mul (tendsto_const_nhds.add hc2)).eventually
-    (gt_mem_nhds hhigh)
   obtain ⟨M, hM⟩ := hθ.bddAbove_range
   have hM' : ∀ k, θ k ⬝ᵥ θ k ≤ max (M) 1 := fun k =>
     (hM ⟨k, rfl⟩).trans (le_max_left _ _)
@@ -548,17 +502,11 @@ theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r 
       (ENNReal.tendsto_ofReal_div_mul_sq (tendsto_natCast_atTop_atTop.comp hnn) 60
         (t ^ 4)))
     simpa using this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
-    (Eventually.of_forall fun _ => bot_le) ?_
-  filter_upwards [hlowk, hhighk] with k hk1 hk2
-  refine le_trans (measure_mono ?_) (measure_featureBias_joint_le (hn k) (hnm k) (hnn0 k) (θ k)
-    (Rb k) (hRb k) (η := t) (ε₁ := t) ht0 ht1)
-  intro x hx
-  simp only [Set.mem_ofPred_eq] at hx ⊢
-  intro ⟨h1, h2⟩
-  have : |Rb k x - (γ - δ) / (γ * (1 - δ)) * r| < ε := by
-    rw [abs_lt]; constructor <;> linarith
-  exact absurd hx (not_le.2 this)
+  exact tendsto_measure_abs_sub_ge_of_sandwich _
+    ((hak.sub_const t).mul (tendsto_const_nhds.add hc1))
+    ((hak.add_const t).mul (tendsto_const_nhds.add hc2)) hlow hhigh hbound
+    (.of_forall fun k => measure_featureBias_joint_le (hn k) (hnm k) (hnn0 k) (θ k) (Rb k) (hRb k)
+      ht0 ht1)
 
 /-- **Joint variance bound in the feature-bottleneck regime.** For `X` an `m × n₀` and an
 independent `S` an `n₀ × n` Gaussian matrix with `n ≤ n₀`, the variance trace
