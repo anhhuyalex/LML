@@ -72,6 +72,10 @@ LML: the mean form with the empirical Rademacher complexity
   was first written here.
 * `LpNormInterpolation.lean` supplies `sq_lpNorm_two_eq_integral_norm_sq` to the Markov chain and
   cube files; variance decay uses `gronwall_exponential_decay_Icc`.
+* `map_inter_setBernoulli` moved from `BinomialRandomGraph.lean` to
+  `ForMathlib/Probability/Distributions/SetBernoulli.lean`, next to the new
+  `map_image_setBernoulli` (any injective map).
+* `4 (√a - √b)² ≤ (a - b) (log a - log b)` is a public lemma in `SqrtSub.lean`.
 * The influence form of the `L¹`–`L²` inequality is the indicator case of the form for every
   function on the cube.
 
@@ -114,9 +118,10 @@ LML: the mean form with the empirical Rademacher complexity
 
 * Symmetrization with an integrable envelope instead of a uniform bound
   (`integrable_iSup_of_abs_le` already allows it).
-* `map_inter_setBernoulli` (in `BinomialRandomGraph.lean`) belongs with `map_image_setBernoulli`
-  in `ForMathlib/Probability/Distributions/SetBernoulli.lean`; both are cases of pushing the random
-  set forward along a map.
+* The converse of Gross's theorem assumes reversibility, because Tau Ceti's derivative of
+  `‖g_t‖_{q(t)}` at `q = 2` does; invariance may be enough.
+* The fluctuation moments are stated on `Bool` coordinates; the same identity holds for any law
+  with two atoms.
 * The variance decay for finite chains and `DissipativeDecay.lean` (operator semigroups) are the
   same theorem in two settings; a statement on `L²(π)` would give both.
 * Interpolation between `L¹` and `L²` for `p₁ = ∞` and general endpoints of

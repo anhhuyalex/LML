@@ -310,7 +310,7 @@ $1+(p-1)e^{2t/c'}$, so $c=1/(2c')$. The theorem is stated for finite chains, not
 \end{remark}
 
 \begin{lemma}[Modified logarithmic Sobolev inequality]\label{lem:vanhandel:mlsi}
-  \lean{ProbabilityTheory.Kernel.four_mul_mul_entropy_le_dirichletBilinForm_log}
+  \lean{Real.four_mul_sq_sqrt_sub_sqrt_le, ProbabilityTheory.Kernel.four_mul_mul_entropy_le_dirichletBilinForm_log}
   \leanok
 \litsource{van Handel, Lemma~8.12}
 If $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$, then
@@ -405,13 +405,14 @@ the time integral used in the notes is not needed.
 \end{remark}
 
 \begin{lemma}[Fluctuation in one coordinate of the biased cube]\label{lem:vanhandel:cube-fluctuation}
-  \lean{ProbabilityTheory.integral_abs_sub_integral_update_pow_bernoulli,
+  \lean{ProbabilityTheory.integral_norm_sub_integral_update_pow_bernoulli,
         Real.sqrt_mul_one_sub_le_twoPointConstant}
   \leanok
 \litsource{van Handel, proof of Corollary~8.19}
-With $D_if(x)=f(x_1,\dots,1,\dots,x_n)-f(x_1,\dots,0,\dots,x_n)$ and $r\in\mathbf N$,
+For $f$ with values in a Banach space, $D_if(x)=f(x_1,\dots,1,\dots,x_n)-f(x_1,\dots,0,\dots,x_n)$,
+$\delta_if=f-\mathbf E_if$ and $r\in\mathbf N$,
 \[
-\mathbf E_p|\delta_if|^r=\big(p(1-p)^r+(1-p)p^r\big)\,\mathbf E_p|D_if|^r .
+\mathbf E_p\|\delta_if\|^r=\big(p(1-p)^r+(1-p)p^r\big)\,\mathbf E_p\|D_if\|^r .
 \]
 The two-point logarithmic Sobolev constant $c(p)$ satisfies $\sqrt{p(1-p)}\le c(p)$ for $p\in(0,1)$.
 \end{lemma}
@@ -478,7 +479,8 @@ If $S$ is invariant under a transitive family of permutations of $n$ points, the
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:large-influence}
-The law of the random set is invariant under permutations, so all influences are equal.
+The image of the random set under an injective map is the random subset of the image, so the law is invariant
+under permutations and all influences are equal.
 \end{proof}
 
 \begin{theorem}[Friedgut--Kalai sharp threshold]\label{thm:vanhandel:friedgut-kalai}

@@ -29,7 +29,7 @@ influence of `i`. Talagrand's `L¹`-`L²` inequality gives, with explicit consta
 
 ## Main results
 
-* `ProbabilityTheory.integral_abs_sub_integral_update_pow_bernoulli`: the moments of the
+* `ProbabilityTheory.integral_norm_sub_integral_update_pow_bernoulli`: the moments of the
   fluctuation of a function in one coordinate of the biased cube.
 * `ProbabilityTheory.variance_pi_bernoulli_le_sum_div_log`: the `L¹`-`L²` inequality for every
   function on the biased cube.
@@ -67,28 +67,26 @@ theorem Real.sqrt_mul_one_sub_le_twoPointConstant {p : ℝ} (hp0 : 0 < p) (hp1 :
 namespace ProbabilityTheory
 
 /-- **Moments of the fluctuation in one coordinate** of the biased cube:
-`E |f - E_i f|^r = (p (1 - p)^r + (1 - p) p^r) E |D_i f|^r`, where `E_i` averages the coordinate
+`E ‖f - E_i f‖^r = (p (1 - p)^r + (1 - p) p^r) E ‖D_i f‖^r`, where `E_i` averages the coordinate
 `i` and `D_i f` is the difference of the two values of `f` along it. -/
-theorem integral_abs_sub_integral_update_pow_bernoulli {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (p : I) (f : (κ → Bool) → ℝ) (i : κ) (r : ℕ) :
-    ∫ q, |f q - ∫ y, f (update q i y) ∂Ber(true, false, p)| ^ r
+theorem integral_norm_sub_integral_update_pow_bernoulli {κ E : Type*} [Fintype κ] [DecidableEq κ]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (p : I) (f : (κ → Bool) → E)
+    (i : κ) (r : ℕ) :
+    ∫ q, ‖f q - ∫ y, f (update q i y) ∂Ber(true, false, p)‖ ^ r
         ∂Measure.pi (fun _ => Ber(true, false, p)) =
       (p * (1 - p) ^ r + (1 - p) * p ^ r) *
-        ∫ q, |f (update q i true) - f (update q i false)| ^ r
+        ∫ q, ‖f (update q i true) - f (update q i false)‖ ^ r
           ∂Measure.pi (fun _ => Ber(true, false, p)) := by
-  have hE (g : Bool → ℝ) :
-      ∫ y, g y ∂Ber(true, false, p) = p * g true + (1 - p) * g false := by
-    rw [integral_bernoulliMeasure, smul_eq_mul, smul_eq_mul]
   rw [integral_pi_eq_integral_update (fun _ => Ber(true, false, p)) i Integrable.of_finite,
     ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun q => ?_)
-  simp only [update_idem, hE]
+  simp only [update_idem, integral_bernoulliMeasure, smul_eq_mul]
   set a := f (update q i true)
   set b := f (update q i false)
-  rw [show a - (p * a + (1 - p) * b) = (1 - p) * (a - b) by ring,
-    show b - (p * a + (1 - p) * b) = -(p * (a - b)) by ring, abs_neg]
-  rw [abs_mul, abs_mul, abs_of_nonneg p.property.1]
-  rw [abs_of_nonneg (sub_nonneg.2 p.property.2), mul_pow, mul_pow]
+  have ha : a - ((p : ℝ) • a + (1 - p : ℝ) • b) = (1 - p : ℝ) • (a - b) := by module
+  have hb : b - ((p : ℝ) • a + (1 - p : ℝ) • b) = -((p : ℝ) • (a - b)) := by module
+  rw [ha, hb, norm_neg, norm_smul_of_nonneg (sub_nonneg.2 p.property.2),
+    norm_smul_of_nonneg p.property.1, mul_pow, mul_pow]
   ring
 
 /-- **Talagrand's `L¹`-`L²` inequality on the biased cube** (van Handel, Corollary 8.19): for
@@ -127,13 +125,15 @@ theorem variance_pi_bernoulli_le_sum_div_log {κ : Type*} [Fintype κ] [Decidabl
     rw [← Real.sqrt_sq (lpNorm_nonneg (f := δ) (p := 2) (μ := Measure.pi ν)),
       sq_lpNorm_two_eq_integral_norm_sq MeasureTheory.AEStronglyMeasurable.of_discrete]
     simp only [Real.norm_eq_abs, hδ, hS, hν]
-    rw [integral_abs_sub_integral_update_pow_bernoulli]
-    congr 2
+    have h := integral_norm_sub_integral_update_pow_bernoulli p f i 2
+    simp only [Real.norm_eq_abs] at h
+    rw [h]
+    congr 1
     ring
   have h1 : lpNorm δ 1 (Measure.pi ν) = 2 * (p * (1 - p)) * T := by
     rw [lpNorm_one_eq_integral_norm MeasureTheory.AEStronglyMeasurable.of_discrete]
-    have h := integral_abs_sub_integral_update_pow_bernoulli p f i 1
-    simp only [pow_one] at h
+    have h := integral_norm_sub_integral_update_pow_bernoulli p f i 1
+    simp only [pow_one, Real.norm_eq_abs] at h
     simp only [Real.norm_eq_abs, hδ, hT, hν]
     rw [h]
     ring
@@ -336,7 +336,7 @@ theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet
   have heq (i j : ι) : setBer(Set.univ, p).real (pivotalSet S j) =
       setBer(Set.univ, p).real (pivotalSet S i) := by
     obtain ⟨e, he, heS⟩ := hS i j
-    have hmap := map_image_setBernoulli e Set.univ p
+    have hmap := map_image_setBernoulli e.injective Set.univ p
     rw [image_univ_of_surjective e.surjective] at hmap
     conv_lhs => rw [← hmap]
     rw [map_measureReal_apply Measurable.of_discrete (Set.toFinite _).measurableSet]

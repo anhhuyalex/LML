@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -18,6 +19,7 @@ public import TauCeti.Analysis.Real.Sqrt
 
 * `Real.sqrt_add_le_add_sqrt`: `√(a + b) ≤ √a + √b` for all `a, b`.
 * `Real.sq_sqrt_sub_le_abs_sub`: `(√a - √b)² ≤ |a - b|` for all `a, b`.
+* `Real.four_mul_sq_sqrt_sub_sqrt_le`: `4 (√a - √b)² ≤ (a - b) (log a - log b)` for `a, b > 0`.
 * `Real.sq_sqrt_sub_le`: `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`.
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
@@ -66,6 +68,30 @@ theorem sq_sqrt_sub_le_abs_sub (a b : ℝ) : (Real.sqrt a - Real.sqrt b) ^ 2 ≤
   calc (Real.sqrt a - Real.sqrt b) ^ 2 = |Real.sqrt a - Real.sqrt b| ^ 2 := (sq_abs _).symm
     _ ≤ Real.sqrt |a - b| ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h 2
     _ = |a - b| := Real.sq_sqrt (abs_nonneg _)
+
+/-- `4 (√a - √b)² ≤ (a - b) (log a - log b)` for `a, b > 0`: the logarithmic mean is at most the
+square of the mean of the square roots. -/
+theorem four_mul_sq_sqrt_sub_sqrt_le {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    4 * (√a - √b) ^ 2 ≤ (a - b) * (log a - log b) := by
+  wlog hab : b ≤ a generalizing a b
+  · linear_combination this hb ha (le_of_not_ge hab)
+  set x := √a with hx
+  set y := √b with hy
+  have hx0 : 0 < x := sqrt_pos.2 ha
+  have hy0 : 0 < y := sqrt_pos.2 hb
+  have hxy : y ≤ x := sqrt_le_sqrt hab
+  have h := le_log_one_add_of_nonneg (sub_nonneg.2 ((one_le_div hy0).2 hxy))
+  rw [add_sub_cancel, log_div hx0.ne' hy0.ne'] at h
+  have e : 2 * (x / y - 1) / (x / y - 1 + 2) = 2 * (x - y) / (x + y) := by
+    field_simp
+    ring
+  rw [e, div_le_iff₀ (add_pos hx0 hy0)] at h
+  have ha2 : a = x ^ 2 := (sq_sqrt ha.le).symm
+  have hb2 : b = y ^ 2 := (sq_sqrt hb.le).symm
+  rw [ha2, hb2, log_pow, log_pow]
+  have h2 := mul_le_mul_of_nonneg_left h (mul_nonneg zero_le_two (sub_nonneg.2 hxy))
+  push_cast
+  linear_combination h2
 
 /-- `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`, because
 `(q - a²)² = (√q - a)² (√q + a)²` and `(√q + a)² ≥ q`. -/

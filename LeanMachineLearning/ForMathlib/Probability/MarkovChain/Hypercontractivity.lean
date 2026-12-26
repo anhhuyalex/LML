@@ -10,6 +10,7 @@ public import TauCeti.Probability.MarkovChain.HeatSemigroup
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 public import TauCeti.Probability.MarkovChain.LogSobolev.Hypercontractivity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -370,27 +371,6 @@ theorem four_mul_mul_entropy_le_dirichletBilinForm_log {c : ℝ}
     (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g) {f : S → ℝ}
     (hf : ∀ x, 0 < f x) :
     4 * c * π.entropy f ≤ κ.dirichletBilinForm π f (fun x => log (f x)) := by
-  have key {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-      4 * (Real.sqrt a - Real.sqrt b) ^ 2 ≤ (a - b) * (log a - log b) := by
-    wlog hab : b ≤ a generalizing a b
-    · linear_combination this hb ha (le_of_not_ge hab)
-    set x := Real.sqrt a with hx
-    set y := Real.sqrt b with hy
-    have hx0 : 0 < x := sqrt_pos.2 ha
-    have hy0 : 0 < y := sqrt_pos.2 hb
-    have hxy : y ≤ x := sqrt_le_sqrt hab
-    have h := le_log_one_add_of_nonneg (sub_nonneg.2 ((one_le_div hy0).2 hxy))
-    rw [add_sub_cancel, log_div hx0.ne' hy0.ne'] at h
-    have e : 2 * (x / y - 1) / (x / y - 1 + 2) = 2 * (x - y) / (x + y) := by
-      field_simp
-      ring
-    rw [e, div_le_iff₀ (add_pos hx0 hy0)] at h
-    have ha2 : a = x ^ 2 := (sq_sqrt ha.le).symm
-    have hb2 : b = y ^ 2 := (sq_sqrt hb.le).symm
-    rw [ha2, hb2, log_pow, log_pow]
-    have h2 := mul_le_mul_of_nonneg_left h (mul_nonneg zero_le_two (sub_nonneg.2 hxy))
-    push_cast
-    linear_combination h2
   have hsqrt : (fun x => Real.sqrt (f x) ^ 2) = f := funext fun x => sq_sqrt (hf x).le
   have h1 := hc fun x => Real.sqrt (f x)
   rw [hsqrt] at h1
@@ -401,7 +381,7 @@ theorem four_mul_mul_entropy_le_dirichletBilinForm_log {c : ℝ}
     rw [mul_sum]
     refine sum_le_sum fun y _ => ?_
     have h := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (key (hf x) (hf y))
+      (mul_le_mul_of_nonneg_right (Real.four_mul_sq_sqrt_sub_sqrt_le (hf x) (hf y))
         (measureReal_nonneg : 0 ≤ π.real {x}))
       (measureReal_nonneg : 0 ≤ (κ x).real {y})
     linear_combination h

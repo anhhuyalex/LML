@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
@@ -32,8 +33,6 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
 * `SimpleGraph.binomialRandom_real_edist_le`: two given vertices are rarely close, so that in the
   sparse regime their distance tends to infinity in probability
   (`SimpleGraph.tendsto_binomialRandom_real_edist_le`);
-* `ProbabilityTheory.map_inter_setBernoulli`: the trace of a Bernoulli random set on a set `s`
-  is a Bernoulli random set;
 * `SimpleGraph.binomialRandom_real_edgeSet_superset`: a given set of `k` edges is present with
   probability `p ^ k`;
 * `SimpleGraph.integral_ncard_edgeSet_binomialRandom`: the expected number of edges;
@@ -48,31 +47,6 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
 
 open MeasureTheory Filter unitInterval Finset Function
 open scoped Topology ENNReal
-
-namespace ProbabilityTheory
-
-variable {ι : Type*}
-
-/-- **The trace of a Bernoulli random set** on `s` is a Bernoulli random set on `u ∩ s`. -/
-theorem map_inter_setBernoulli (u s : Set ι) (p : I) :
-    (setBer(u, p)).map (· ∩ s) = setBer(u ∩ s, p) := by
-  have hm : Measurable fun q : ι → Prop => fun i => q i ∧ i ∈ s :=
-    .of_eval fun i =>
-      (Measurable.of_discrete (f := fun P : Prop => P ∧ i ∈ s)).comp (measurable_pi_apply i)
-  have hof : Measurable fun q : ι → Prop => {i | q i} := MeasurableEquiv.setOfPred.measurable
-  have hint : Measurable fun t : Set ι => t ∩ s :=
-    measurable_inter.comp (measurable_id.prodMk measurable_const)
-  have hcomp : (fun t : Set ι => t ∩ s) ∘ (fun q : ι → Prop => {i | q i}) =
-      (fun q : ι → Prop => {i | q i}) ∘ fun q i => q i ∧ i ∈ s := rfl
-  simp only [setBernoulli_eq_map]
-  rw [Measure.map_map hint hof, hcomp, ← Measure.map_map hof hm,
-    Measure.infinitePi_map_pi _ (f := fun i (P : Prop) => P ∧ i ∈ s) fun i => .of_discrete]
-  congr 2
-  funext i
-  rw [map_bernoulliMeasure' _ _ .of_discrete]
-  simp [Set.mem_inter_iff]
-
-end ProbabilityTheory
 
 namespace SimpleGraph
 
