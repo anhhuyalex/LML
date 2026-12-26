@@ -188,3 +188,18 @@ To do:
 - [ ] Uniform convergence of the finite-volume pressures in `h`.
 - [ ] Higher-order interactions and other graphs are covered by
   `exists_highField_series_of_tendsto` only when they are pair bonds with convergent pressure.
+
+## The phase transition (2026-12-26)
+
+`Ising.not_contDiffAt_two_of_tendsto_pressure`: for `K₀, K₁ > 0` the free energy along
+`β ↦ βK` is not `C²` where `sinh 2βK₀ sinh 2βK₁ = 1`. The proof does not use the closed form of
+the inner integral: `MeasureTheory.not_contDiffAt_two_integral_log` shows that the second
+derivative tends to `+∞`, for any `C²` coefficients. No proof for unequal couplings was found in
+the sources consulted.
+
+To do:
+- [ ] Analyticity of the free energy away from the critical point.
+- [ ] The rate `p'' ~ c log (1 / |β - β₀|)`; only the divergence is proved.
+- [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
+  the order of the singularity changes; no caller.
+- [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.

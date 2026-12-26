@@ -22,7 +22,7 @@ Dec 26, 2026 · @Alex Nguyen
 
 Ordered by value for the effort, after dependencies. The numbers are fixed names. Sizes are our estimates.
 
-- [ ] **8. The phase transition: non-analyticity where sinh 2K₀ sinh 2K₁ = 1 (S–M).** It can start now, from LML’s formula. For unequal couplings it is the first piece of new mathematics.
+- [x] **8. The phase transition: non-analyticity where sinh 2K₀ sinh 2K₁ = 1.** Done 26 December in LML (`Ising.not_contDiffAt_two_of_tendsto_pressure`): the free energy is not C² there, equal couplings or not.
 - [ ] **1. Claim Lee–Yang (S).** Check on the TauCetiRoadmap issue page that nobody holds `leeYang`, then open an Intention for it. We could not read the issue page, so its status is unknown. Do this first: the target is on Tau Ceti’s own list of next steps.
 - [ ] **2. Audit Atlas’s Lee–Yang theorem (S).** Stage 1 for `finiteGraph_hasLeeYangCircle` and `asanoContract_stable`.
 - [ ] **3. Contribute Lee–Yang (S–M).** Stage 2: the polynomial part, then the theorem with one complex field per site. It also measures what a port costs.

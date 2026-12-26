@@ -634,3 +634,44 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   A box of side lengths $n_j$ has $(n_i - 1) \prod_{j \ne i} n_j$ bonds in the direction $i$.
 \end{proof}
+
+\section{The phase transition of the square lattice}
+
+\begin{theorem}[A logarithmic singularity is not twice differentiable]
+  \label{thm:ising_log_singularity}
+  \lean{MeasureTheory.not_contDiffAt_two_integral_log}
+  \leanok
+  Let $t, B, C$ be $C^2$ near $\beta_0$ with $t(\beta_0) = t'(\beta_0) = 0 < t''(\beta_0)$ and
+  $B(\beta_0), C(\beta_0) > 0$, and let $u$ be continuous with
+  $\kappa x^2 \le u(x) \le M x^2$ on $[-r, r]$. Then
+  \[
+    F(\beta) = \int_{-r}^r \!\! \int_{-r}^r
+      \log \big( t(\beta) + B(\beta) u(x) + C(\beta) u(y) \big) \, dy \, dx
+  \]
+  is not $C^2$ at $\beta_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Differentiate twice under the integral for $\beta \ne \beta_0$. The term $t'' / D$ integrates to
+  at least a multiple of $\log (1 / t)$, the term $(t' / D)^2$ stays bounded because
+  $t'^2 \le K t$, and the other terms are bounded. So $F'' \to +\infty$.
+\end{proof}
+
+\begin{theorem}[The critical point]
+  \label{thm:ising_critical_point}
+  \lean{Ising.exists_sinh_mul_sinh_eq_one, Ising.not_contDiffAt_two_onsager_integral,
+    Ising.not_contDiffAt_two_of_tendsto_pressure}
+  \leanok
+  \uses{thm:ising_log_singularity, thm:ising_onsager}
+  Let $K_0, K_1 > 0$. There is $\beta_0 > 0$ with
+  $\sinh (2 \beta_0 K_0) \sinh (2 \beta_0 K_1) = 1$, and at any such point the free energy of the
+  square lattice, as a function of $\beta$, is not $C^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  In Onsager's formula the argument of the logarithm is
+  $t + B (1 - \cos\theta) + C (1 - \cos\varphi)$ with $B = \sinh 2 \beta K_1$,
+  $C = \sinh 2 \beta K_0$ and
+  $t = (1 - B C)^2 / (\cosh 2 \beta K_0 \cosh 2 \beta K_1 + B + C)$.
+  Apply Theorem~\ref{thm:ising_log_singularity}.
+\end{proof}
