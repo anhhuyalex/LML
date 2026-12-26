@@ -474,8 +474,7 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     exact .of_bound hm.aemeasurable.aestronglyMeasurable 1 (ae_of_all _ fun p =>
       norm_integral_le_of_forall_norm_le zero_le_one fun ω =>
         (Real.norm_eq_abs (F p.1 p.2 ω)).trans_le (hF_bound p.1 p.2 ω))
-  change (∫ u_c, ∫ n : ℕ, ∫ ω, F u_c n ω ∂P ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) = _
-  rw [integral_integral_swap hint_un]
+  refine (integral_integral_swap hint_un).trans ?_
   have hstep_n : ∀ n : ℕ, ∫ u_c, ∫ ω, F u_c n ω ∂P ∂cascadeLaw(ζ) =
       if k = 0 then 1 else 1 - ζ (k - 1) := fun n => by
     rw [Integrable.integral_integral_prod_eq_integral_integral_integral

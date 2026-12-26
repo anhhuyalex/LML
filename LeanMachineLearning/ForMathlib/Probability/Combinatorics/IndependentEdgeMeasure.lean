@@ -74,7 +74,6 @@ open scoped Classical in
 theorem independentEdgeMeasure_singleton [Fintype V] (p : Sym2 V → I) (G : SimpleGraph V) :
     independentEdgeMeasure p {G} =
       ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p e) {e ∈ G.edgeSet} := by
-  classical
   rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply,
     Set.image_singleton,
     Measure.infinitePi_singleton_of_fintype]

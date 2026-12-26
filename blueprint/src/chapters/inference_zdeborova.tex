@@ -5525,15 +5525,16 @@ Throughout, $G(n,p)$ is the binomial (Erd\H{o}s--R\'enyi) random graph on $n$ ve
 field $h$ and the coupling $J$.
 
 \begin{theorem}[Degrees of the sparse random graph]\label{thm:inference-zk:random-graph-degrees}
-  \lean{ProbabilityTheory.map_inter_setBernoulli, ProbabilityTheory.setBernoulli_superset,
-        SimpleGraph.binomialRandom_edgeSet_superset, SimpleGraph.integral_ncard_edgeSet_binomialRandom,
+  \lean{ProbabilityTheory.map_inter_setBernoulli, ProbabilityTheory.setBernoulli_setOf_subset,
+        SimpleGraph.binomialRandom_real_edgeSet_superset, SimpleGraph.integral_ncard_edgeSet_binomialRandom,
         SimpleGraph.map_degree_binomialRandom_singleton, SimpleGraph.tendsto_map_degree_binomialRandom,
+        ProbabilityTheory.tendsto_choose_mul_pow_of_tendsto_natCast_mul,
         SimpleGraph.instMeasurableSingletonClass}
   \leanok
 \zksource{Chapter 4, Section~4.3.1}
 In $G(n,p)$ a given set of $k$ edges is present with probability $p^k$, the expected number of edges is
-$\binom n2p$, and the degree of a vertex has the binomial law of parameters $n-1$ and $p$. If $np_n\to c$ then in
-$G(n+1,p_n)$ the probability of degree $k$ tends to $e^{-c}c^k/k!$.
+$\binom n2p$, and the degree of a vertex has the binomial law of parameters $n-1$ and $p$. If $|V_i|\to\infty$ and
+$|V_i|p_i\to c$ along a filter, then in $G(V_i,p_i)$ the probability of degree $k$ tends to $e^{-c}c^k/k!$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5551,8 +5552,8 @@ limit theorem.
 \zksource{Chapter 4, Section~4.3.1}
 Take random graphs on finite vertex sets $V_n$ in which every set $E$ of at most $2\ell+1$ edges is present with probability
 at most $q_n^{|E|}$, where $q_n\to0$ and $|V_n|q_n$ is bounded (neither independence nor a particular model is assumed).
-Then the probability that the ball of radius $\ell$ around a vertex is not a tree tends to $0$, uniformly in the vertex. In particular, if
-$np_n$ is bounded this holds for $G(n+1,p_n)$.
+Then the probability that the ball of radius $\ell$ around a vertex is not a tree tends to $0$, uniformly in the vertex. In particular,
+this holds for $G(V_n,p_n)$ if $|V_n|\to\infty$ and $|V_n|p_n$ is bounded.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6061,7 +6062,7 @@ Induction on $l$: the children of $v$ are the same on both sides, and the hypoth
 
 \begin{theorem}[The local limit, seen by recursions]\label{thm:inference-zk:local-limit}
   \lean{SimpleGraph.tendsto_integral_selfAvoidingRecursion_binomialRandom,
-        SimpleGraph.map_comap_binomialRandom, SimpleGraph.map_adj_comap_binomialRandom,
+        SimpleGraph.binomialRandom_map_comap, SimpleGraph.map_adj_comap_binomialRandom,
         SimpleGraph.binomialRandom_real_edist_le, tendsto_tsum_smul_of_tendsto_of_hasSum,
         SimpleGraph.tendsto_binomialRandom_real_edist_le, tendsto_zero_of_tendsto_natCast_mul}
   \leanok
@@ -6071,7 +6072,9 @@ Give the vertices of $G(n,p_n)$, $np_n\to c$, independent marks $\omega_v\sim\rh
 functions $g_v=g(\omega_v,\cdot)$, where $g$ is measurable. For $m$ distinct vertices the values $r^l_\emptyset(e_j)$
 converge jointly to independent variables, each with law $T^l\delta_{m_0}$, where $T\nu$ is the law of
 $g(\omega,\sum_{i<d}q_i)$ with $d\sim{\rm Poisson}(c)$, $\omega\sim\rho$ and $q_i\sim\nu$ independent. The
-convergence holds for every bounded measurable test function.
+convergence holds for every bounded measurable test function. The proof uses that two distinct vertices of a sparse
+random graph are far apart: if $|V_n|\to\infty$ and $|V_n|p_n$ is bounded, then two distinct vertices of $G(V_n,p_n)$ are
+within distance $L$ with probability tending to $0$, for every $L$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6441,11 +6444,12 @@ $G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}.
 \end{remark}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
-  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, Finset.integral_uniformOn_finset}
+  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.sum_edgeFinset_eq_sum_powerset, SimpleGraph.sum_filter_ncard_edgeSet_eq_sum_powersetCard, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, Finset.integral_uniformOn_finset}
   \leanok
 \zksource{Chapter 4, Section~4.3.1}
-Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let
-$np_n\to c$, $M_n/n\to c/2$. Then $\big(\mathbb E_{G(n,p_n)}F_n-\mathbb E_{G(n,M_n)}F_n\big)/n\to0$.
+Let $V_i$ be finite vertex sets with $|V_i|\to\infty$ along a filter, for instance $V_n=\{1,\dots,n\}$. Let $F_i$ be a
+function of graphs on $V_i$ which changes by at most $L$ when an edge is added, and let $|V_i|p_i\to c$ and
+$M_i/|V_i|\to c/2$. Then $\big(\mathbb E_{G(V_i,p_i)}F_i-\mathbb E_{G(V_i,M_i)}F_i\big)/|V_i|\to0$.
 \end{theorem}
 \begin{proof}
   \leanok

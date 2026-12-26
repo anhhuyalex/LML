@@ -106,13 +106,13 @@ section Limit
 
 variable {ι : Type*} {l : Filter ι} {V H : ι → Type*} [∀ i, Fintype (V i)]
   [∀ i, DecidableEq (V i)] [∀ i, Fintype (H i)] [∀ i, DecidableEq (H i)] {d : ℕ}
-  {vert : ∀ i, H i → V i} {n : ι → ℕ}
+  {vert : ∀ i, H i → V i}
 
 /-- **The configuration model has `O(1)` loops**: for a family of `d`-regular configuration models
-(`d ≥ 1`) with `n i → ∞` vertices and an even number of half-edges, the mean number of loops of a
+(`d ≥ 1`) with `|V i| → ∞` vertices and an even number of half-edges, the mean number of loops of a
 uniform pairing tends to `(d - 1) / 2`. -/
 theorem tendsto_sum_card_loops_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
-    (hV : ∀ i, Fintype.card (V i) = n i) (hn : Tendsto n l atTop) (hd1 : 1 ≤ d)
+    (hn : Tendsto (fun i => Fintype.card (V i)) l atTop) (hd1 : 1 ≤ d)
     (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (H i)),
@@ -129,27 +129,28 @@ theorem tendsto_sum_card_loops_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
     ring
   refine tendsto_of_eventually_eq_comp_one_div hn hg hg0 ?_
   filter_upwards [hn.eventually_ge_atTop 2, hH] with i hi hHi
-  have hcard : Fintype.card (H i) = n i * d := by
-    rw [card_eq_mul_of_regular (vert i) (hd i), hV i]
-  have hn1 : (2 : ℝ) ≤ n i := by exact_mod_cast hi
+  obtain ⟨n, hV⟩ : ∃ n, Fintype.card (V i) = n := ⟨_, rfl⟩
+  rw [hV] at hi
+  have hcard : Fintype.card (H i) = n * d := by rw [card_eq_mul_of_regular (vert i) (hd i), hV]
+  have hn1 : (2 : ℝ) ≤ n := by exact_mod_cast hi
   have hd1' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
   rw [sum_card_loops_div_card_of_regular (vert i) (hd i) hHi (by rw [hcard]; nlinarith), hcard,
-    hV i]
+    hV]
   simp only [g, Nat.cast_choose_two]
   push_cast
-  have h1 : (n i : ℝ) * d - 1 ≠ 0 := by nlinarith
-  have h2 : (d : ℝ) - 1 / n i ≠ 0 := by
+  have h1 : (n : ℝ) * d - 1 ≠ 0 := by nlinarith
+  have h2 : (d : ℝ) - 1 / n ≠ 0 := by
     intro h
     field_simp at h
     nlinarith
   field_simp
 
 /-- **The configuration model has `O(1)` double edges**: for a family of `d`-regular configuration
-models (`d ≥ 1`) with `n i → ∞` vertices and an even number of half-edges, the mean number of
+models (`d ≥ 1`) with `|V i| → ∞` vertices and an even number of half-edges, the mean number of
 ordered pairs of parallel blocks of a uniform pairing tends to `(d - 1)² / 2`, i.e. `(d - 1)² / 4`
 double edges. -/
 theorem tendsto_sum_card_parallel_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
-    (hV : ∀ i, Fintype.card (V i) = n i) (hn : Tendsto n l atTop) (hd1 : 1 ≤ d)
+    (hn : Tendsto (fun i => Fintype.card (V i)) l atTop) (hd1 : 1 ≤ d)
     (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (H i)),
@@ -166,19 +167,20 @@ theorem tendsto_sum_card_parallel_div_card (hd : ∀ i v, #{h | vert i h = v} = 
     field_simp
   refine tendsto_of_eventually_eq_comp_one_div hn hg hg0 ?_
   filter_upwards [hn.eventually_ge_atTop 4, hH] with i hi hHi
-  have hcard : Fintype.card (H i) = n i * d := by
-    rw [card_eq_mul_of_regular (vert i) (hd i), hV i]
-  have hn2 : (4 : ℝ) ≤ n i := by exact_mod_cast hi
+  obtain ⟨n, hV⟩ : ∃ n, Fintype.card (V i) = n := ⟨_, rfl⟩
+  rw [hV] at hi
+  have hcard : Fintype.card (H i) = n * d := by rw [card_eq_mul_of_regular (vert i) (hd i), hV]
+  have hn2 : (4 : ℝ) ≤ n := by exact_mod_cast hi
   have hd1' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
   rw [sum_card_parallel_div_card_of_regular (vert i) (hd i) hHi (by rw [hcard]; nlinarith), hcard,
-    hV i]
+    hV]
   simp only [g, Nat.cast_choose_two]
   push_cast [Nat.cast_sub hd1]
-  have ht : 1 / (n i : ℝ) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) hn2
-  have h1 : (n i : ℝ) * d - 1 ≠ 0 := by nlinarith
-  have h3 : (n i : ℝ) * d - 3 ≠ 0 := by nlinarith
-  have h5 : (d : ℝ) - 1 / n i ≠ 0 := by linarith
-  have h6 : (d : ℝ) - 3 * (1 / n i) ≠ 0 := by linarith
+  have ht : 1 / (n : ℝ) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) hn2
+  have h1 : (n : ℝ) * d - 1 ≠ 0 := by nlinarith
+  have h3 : (n : ℝ) * d - 3 ≠ 0 := by nlinarith
+  have h5 : (d : ℝ) - 1 / n ≠ 0 := by linarith
+  have h6 : (d : ℝ) - 3 * (1 / n) ≠ 0 := by linarith
   field_simp
 
 end Limit

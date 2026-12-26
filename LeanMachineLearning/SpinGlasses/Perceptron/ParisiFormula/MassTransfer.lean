@@ -137,7 +137,7 @@ theorem stepPathRecursion_two_values_sub_left (hf : Differentiable ℝ f)
         (hab.trans hb) hb]
   have h := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := 1)
     (fun s => stepPathDerivSecondMoment f T 2 (twoValues x 1) (twoValues a s) 2) (b - a) a
-  rw [mul_zero, add_zero, mul_one, add_sub_cancel, smul_eq_mul] at h
+  simp only [mul_zero, add_zero, mul_one, add_sub_cancel, smul_eq_mul] at h
   rw [← h]
   simp [Finset.sum_range_succ, e, mul_assoc]
 
@@ -161,7 +161,7 @@ theorem stepPathRecursion_two_values_sub_right (hf : Differentiable ℝ f)
         (isStepPath_twoValues_weight hx (ha.trans hab) le_rfl) hb hb]
   have h := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := 1)
     (fun s => stepPathDerivSecondMoment f T 2 (twoValues x 1) (twoValues s b) 1) (b - a) a
-  rw [mul_zero, add_zero, mul_one, add_sub_cancel, smul_eq_mul] at h
+  simp only [mul_zero, add_zero, mul_one, add_sub_cancel, smul_eq_mul] at h
   rw [← h]
   simp [Finset.sum_range_succ, e, mul_assoc, neg_div]
 

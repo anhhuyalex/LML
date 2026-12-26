@@ -87,8 +87,8 @@ theorem integral_cascade_log_two_cosh_sub_log_exp_eq_parisiFunctional
     simp only [hu, smul_eq_mul]
   simp only [e1, Fintype.card_unit, Nat.cast_one, one_mul] at h3
   rw [integral_congr_ae (hsum.mono fun u hu => by simp only [hu]; rfl),
-    integral_sub h3.1 h2.1.integral_prod_left, h3.2, ← integral_prod _ h2.1, h2.2,
-    parisiFunctional]
+    integral_sub h3.1 h2.1.integral_prod_left, h3.2, (integral_prod _ h2.1).symm.trans h2.2]
+  rw [parisiFunctional]
   simp only [one_mul]
 
 /-- **The Aizenman–Sims–Starr functional is a continuous functional of the law of the overlaps.**

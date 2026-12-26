@@ -243,7 +243,7 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
       (fun x y p => hc _ _ p) (fun x => hR _) hXF hY
       (fun x => hX0 _) hY0 (M := N * L) (by positivity)
       (fun x y => by
-        rw [hcov, hcov, hXc, hXc, hR, hQ1, one_mul, ← h1]
+        simp only [hcov, hXc, hR, hQ1, one_mul, ← h1]
         nlinarith [mul_le_mul_of_nonneg_left (hξ _ (hR1 x.1 y.1) _ (hQ x.2 y.2)) hN])
       fun x => Real.log (w x.2)
     have hlog : ∀ (a : A) (t : ℝ), Real.exp (t + Real.log (w a)) = w a * Real.exp t := fun a t => by

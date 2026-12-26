@@ -96,16 +96,14 @@ theorem integrable_potential_sq_mul_coordinateMonomial {m n : ℕ} (A : EvenCoup
     (K : Matrix ι ι ℝ) (index : Fin n → ι) :
     Integrable (fun z ↦ A.potential z ^ 2 * coordinateMonomial index z)
       (multivariateGaussian 0 K) := by
-  have hsum : Integrable (fun z : EuclideanSpace ℝ ι ↦ ((((2 * m).factorial : ℝ)⁻¹) ^ 2) *
-      ∑ p : Fin (2 * m) → ι, ∑ q : Fin (2 * m) → ι, A.coeff p * A.coeff q *
-        ∏ r : (Fin (2 * m) ⊕ Fin (2 * m)) ⊕ Fin n, z (Sum.elim (Sum.elim p q) index r))
-      (multivariateGaussian 0 K) :=
-    (integrable_finsetSum _ fun p _ ↦ integrable_finsetSum _ fun q _ ↦
-      (integrable_finset_prod_gaussian_coordinate _ Finset.univ _).const_mul _).const_mul _
-  refine hsum.congr (ae_of_all _ fun z ↦ ?_)
-  simp only [potential_def, sq (∑ p, _), Finset.sum_mul, Finset.mul_sum,
-    coordinateMonomial_def, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
-  exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+  let P : MvPolynomial ι ℝ := (MvPolynomial.C (((2 * m).factorial : ℝ)⁻¹) *
+    ∑ p : Fin (2 * m) → ι, MvPolynomial.C (A.coeff p) * ∏ r, MvPolynomial.X (p r)) ^ 2 *
+      ∏ r, MvPolynomial.X (index r)
+  have h := memLp_one_iff_integrable.1 (IsGaussian.memLp_eval_mvPolynomial
+    (multivariateGaussian 0 K) (fun i ↦ (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)))
+    P ENNReal.one_ne_top)
+  simpa only [P, potential_def, coordinateMonomial_def, map_mul, map_pow, map_sum, map_prod,
+    MvPolynomial.eval_C, MvPolynomial.eval_X, PiLp.proj_apply] using h
 
 /-- The square of an even homogeneous potential is integrable under every centered Gaussian law. -/
 theorem integrable_potential_sq {m : ℕ} (A : EvenCoupling ι m) (K : Matrix ι ι ℝ) :
@@ -584,8 +582,13 @@ theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
 
 /-- First-order two-point function with a quadratic right-hand remainder.
 
-Normalizability is automatic for a nonnegative coupling, and the second moments that the remainder
+Normalizability is automatic for a nonnegative potential, and the second moments that the remainder
 needs are finite because the potential is a polynomial.
+
+The hypothesis `hA` cannot be omitted. If the potential `V` is negative at a point of the support of
+the Gaussian law, then `exp (-ε V)` grows like `exp (c ε |z| ^ 4)` in a cone around this point and
+is not integrable for any `ε > 0`. The measure `deform` is then zero by convention, and the left
+side tends to `-K i j`. An example is one coordinate with `K = 1` and the coefficient `-1`.
 
 Informal proof: apply `integral_deform_sub_linear_isBigO` to `O(z)=z_i z_j`.  Substitute
 `integral_coord_mul_potential` and `integral_potential`; the disconnected `K i j` term cancels in
@@ -613,8 +616,11 @@ theorem twoPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
 
 /-- First-order connected four-point function with a quadratic right-hand remainder.
 
-Nonnegativity of the coupling makes every right-hand deformation a probability measure.  The
-second moments that the remainder needs are finite because the potential is a polynomial.
+Nonnegativity of the potential makes every right-hand deformation a probability measure.  The
+second moments that the remainder needs are finite because the potential is a polynomial.  As for
+`twoPoint_isBigO`, the hypothesis `hA` cannot be omitted: in the example of one coordinate with
+`K = 1` and the coefficient `-1`, the deformed measure is zero for `ε > 0`, and the left side is
+`-ε`.
 
 Informal proof: expand the centered fourth cumulant with the generic low-order theorem, apply the
 quadratic response theorem to the four-point and each two-point observable, and rewrite all Gaussian

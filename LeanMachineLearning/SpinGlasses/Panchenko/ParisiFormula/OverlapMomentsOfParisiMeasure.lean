@@ -67,10 +67,9 @@ theorem monotonePathRecursion_eq_add_mul_sub (hf : Measurable f) (hO : f =O[⊤]
     (fun n => (hr n).2.1.trans hT) hlr
   refine tendsto_nhds_unique h (((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq
     (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).add_const (c * (T' - T))).congr fun n => ?_)
-  rw [stepPathRecursion_eq_parisiRecursion f T (hr n).1,
+  simp only [stepPathRecursion_eq_parisiRecursion f T (hr n).1,
     stepPathRecursion_eq_parisiRecursion f T' (hr n).1, hc _ (sub_nonneg.2 (hr n).2.1),
-    hc _ (sub_nonneg.2 ((hr n).2.1.trans hT)), parisiRecursion_add_const hf hO,
-    parisiRecursion_add_const hf hO]
+    hc _ (sub_nonneg.2 ((hr n).2.1.trans hT)), parisiRecursion_add_const hf hO]
   ring
 
 /-- **The Parisi functional at a scaled law.** Let `X` have the law `μ`, let `ρ ≥ 0` with `ρ X ≤ 1`,
@@ -119,9 +118,8 @@ theorem exists_parisiFunctionalOfLaw_scaled_eq (h : ℝ) (hp : p ≠ 0) {s s' ρ
       (hP'.mem_Icc u hu).2⟩⟩
   have hsmooth (s : ℝ) (hs : 0 ≤ s) : (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh
       (x + √s * y + h))) ∂gaussianReal 0 1)) =
-        fun x => Real.log (2 * Real.cosh (x + h)) + 1 / 2 * s := by
-    rw [log_integral_exp_log_two_mul_cosh_add h hs]
-    exact funext fun x => by ring
+        fun x => Real.log (2 * Real.cosh (x + h)) + 1 / 2 * s :=
+    (log_integral_exp_log_two_mul_cosh_add h hs).trans (funext fun x => by ring)
   have h1 := monotonePathRecursion_eq_add_mul_sub hf hO hsmooth (min_le_left _ _) hPm
   have h2 := monotonePathRecursion_eq_add_mul_sub hf hO hsmooth (min_le_right _ _) hPm
   have hint : ∫ x, s' * ((p - 1) * (x : ℝ) ^ p) ∂(μ' : Measure (Icc (0 : ℝ) 1)) =
@@ -133,8 +131,9 @@ theorem exists_parisiFunctionalOfLaw_scaled_eq (h : ℝ) (hp : p ≠ 0) {s s' ρ
     simp only [mul_pow, hpow, ← hsρ]
     ring
   rw [parisiFunctionalOfLaw_eq_of_map_eq hf hO (hmono hs') (by positivity) _ hq' hμ'.symm,
-    parisiFunctionalOfLaw_def, hpath, h1, h2, hint, integral_const_mul, integral_const_mul]
-  simp only [one_pow, mul_one]
+    parisiFunctionalOfLaw_def]
+  rw [hpath, h1, h2, hint]
+  simp only [integral_const_mul, one_pow, mul_one]
   ring
 
 /-- The functions of the Parisi functional for one coefficient `t²` at the power `p`. -/

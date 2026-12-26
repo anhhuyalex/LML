@@ -83,8 +83,7 @@ theorem monotoneOn_inv_mul_free_energy_sub_log_two
     rw [log_card_spin_configurations]
     field_simp
   intro β₁ hβ₁ β₂ hβ₂ hle
-  change _ * _ ≤ _ * _
-  rw [key β₁ hβ₁, key β₂ hβ₂]
+  simp only [key β₁ hβ₁, key β₂ hβ₂]
   exact mul_le_mul_of_nonneg_left
     (monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card hint hβ₁ hβ₂ hle)
     (inv_nonneg.2 hN.le)

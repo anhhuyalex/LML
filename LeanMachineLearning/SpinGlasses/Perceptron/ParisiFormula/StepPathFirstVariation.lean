@@ -143,7 +143,8 @@ private theorem hasDerivAt_stepPathRecursion_segment (hf : Differentiable ℝ f)
     ring
   have e3 := sum_increment_mul (fun p => q' p - q p) H
     (by rw [h.value_zero, h'.value_zero, sub_zero]) k
-  rw [Finset.sum_congr rfl e1, e2, ← Finset.sum_div, ← add_div, ← sub_eq_add_neg, e3]
+  rw [Finset.sum_congr rfl e1, e2, ← Finset.sum_div, ← add_div]
+  rw [← sub_eq_add_neg, e3]
   refine congrArg (- · / 2) (Finset.sum_congr rfl fun p hp => ?_)
   have e4 : H (p + 1) - H p = _ := parisiRecursionMean_heat_sub (r := k + 1) hf hD hf' hD₂
     ((Finset.mem_range.1 hp).trans k.lt_succ_self) ζ (fun p => √(s p + a * (s' p - s p))) 0

@@ -170,8 +170,8 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
   have hf1 (θ : Θ) := measurable_deriv (f θ)
   have hsq (i : ι) (c c' : Fin (M i) → ℝ) : ((√(N i : ℝ))⁻¹ • c) ⬝ᵥ ((√(N i : ℝ))⁻¹ • c') =
       (N i : ℝ)⁻¹ * ∑ b, c b * c' b := by
-    rw [smul_dotProduct, dotProduct_smul, smul_smul, ← mul_inv, Real.mul_self_sqrt
-      (Nat.cast_nonneg _)]
+    rw [smul_dotProduct, dotProduct_smul, smul_smul]
+    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
     rfl
   have fresh := exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct (l := l)
     (A := fun i => disorder[M i, N i]) (μ := fun i => patternLaw[M i, N i].prod tensorField[N i])

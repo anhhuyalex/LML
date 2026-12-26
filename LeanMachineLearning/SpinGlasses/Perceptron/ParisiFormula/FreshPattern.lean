@@ -100,8 +100,8 @@ theorem IsQuantilePath.integral_comp {Γ : Measure (ℕ → ℕ → ℝ)} {p : �
     (hφ : StronglyMeasurable φ) :
     ∫ u in (0 : ℝ)..1, φ (p u) = ∫ R, φ (R 0 1) ∂Γ := by
   rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-    ← integral_map h.isMonotonePath.aemeasurable hφ.aestronglyMeasurable, h.map_eq,
-    integral_map (Measurable.aemeasurable (by fun_prop)) hφ.aestronglyMeasurable]
+    ← integral_map h.isMonotonePath.aemeasurable hφ.aestronglyMeasurable]
+  rw [h.map_eq, integral_map (Measurable.aemeasurable (by fun_prop)) hφ.aestronglyMeasurable]
 
 /-- The quantile path is unique up to null sets. -/
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
@@ -120,9 +120,9 @@ theorem IsQuantilePath.comp {Γ Γ' : Measure (ℕ → ℕ → ℝ)} {p θ : ℝ
   refine ⟨⟨hθ.comp_monotoneOn h.isMonotonePath.monotoneOn, fun u hu => ?_⟩, ?_⟩
   · have := h.isMonotonePath.mem_Icc u hu
     exact ⟨h0.trans (hθ this.1), (hθ this.2).trans h1⟩
-  · change Measure.map (θ ∘ p) _ = _
-    rw [← AEMeasurable.map_map_of_aemeasurable hθ.measurable.aemeasurable
-      h.isMonotonePath.aemeasurable, h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
+  · refine (AEMeasurable.map_map_of_aemeasurable hθ.measurable.aemeasurable
+      h.isMonotonePath.aemeasurable).symm.trans ?_
+    rw [h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
     rfl
 
 /-- If laws of arrays converge, then the laws of their quantile paths converge. -/
@@ -497,7 +497,8 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_eq_integral {ι : Type}
     G.measurable hG (Γ' m) hΓeq
   rw [comp_apply, heval (), integral_fun_fst (fun u =>
     ∫ σ : Fin n → Fin (r m) → ℕ, F (fun k k' => q m (Fin.prefixOverlap (σ k) (σ k')))
-      ∂Measure.pi (fun _ => G u)), probReal_univ, one_smul]
+      ∂Measure.pi (fun _ => G u))]
+  simp only [probReal_univ, one_smul]
   rw [hΓeq, integral_map (by fun_prop) (f := fun R : ℕ → ℕ → ℝ => F fun k k' => R k k')
     hFc.aestronglyMeasurable]
   exact Measure.integral_bind_infinitePi_comp (P := cascadeLaw(ζ m))

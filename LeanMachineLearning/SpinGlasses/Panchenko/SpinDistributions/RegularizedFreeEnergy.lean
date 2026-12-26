@@ -83,7 +83,9 @@ theorem sum_exp_add_signs_eq {α : Type*} [Fintype α] (E : α → ℝ) {i j I J
         rw [← exp_add, h1, add_assoc, add_comm (∑ k : Fin j, _)]
         simp only [mul_left_comm, mul_assoc]
     _ = _ := by
-      rw [← Finset.mul_sum, h3, mul_left_comm, ← exp_add, add_assoc, add_comm (∑ k : Fin j, _)]
+      rw [← Finset.mul_sum, h3, mul_left_comm, ← exp_add]
+      exact congrArg (fun x => 2 ^ I * exp x) (by ring)
+
 variable {α Ω₀ : Type*} [Fintype α] [DecidableEq α] [Nonempty α] [MeasurableSpace α]
   [MeasurableSingletonClass α] [MeasurableSpace Ω₀] {P : Measure Ω₀} {H : Ω₀ → α → ℝ}
   {A B : Matrix α α ℝ} (hH : HasGaussianLaw H P) (hH0 : ∀ a, ∫ ω, H ω a ∂P = 0)
@@ -165,7 +167,7 @@ theorem abs_integral_log_sum_exp_add_regularizing_sub_le (p q : ℕ × ℕ) :
         |(p.1 : ℝ) - q.1| := by
       rw [← Fin.sum_univ_abs_ite_sq_sub_ite_sq (le_max_left p.1 q.1) (le_max_right p.1 q.1)]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
+      simp only [abs_mul, abs_unit_intCast, mul_one, le_refl]
     have e2 : |∑ k : Fin (max p.2 q.2), ((if (k : ℕ) < p.2 then (1 : ℝ) else 0) ^ 2 -
         (if (k : ℕ) < q.2 then 1 else 0) ^ 2)| ≤ |(p.2 : ℝ) - q.2| :=
       (Finset.abs_sum_le_sum_abs _ _).trans_eq
@@ -208,12 +210,15 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
   have i2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₀) ρ := (hn.comp_snd _).mul_const b₀
   have hs : Integrable s ρ := (integrable_const V).add (i1.add i2)
   have hs0 : ∀ p, 0 ≤ s p := fun p => by positivity
+  have hfst : ∫ p, (p.1 : ℝ) ∂ρ = c := (integral_fun_fst fun n : ℕ => (n : ℝ)).trans
+    (by rw [TauCeti.Probability.integral_natCast_poissonMeasure, probReal_univ, one_smul])
+  have hsnd : ∫ p, (p.2 : ℝ) ∂ρ = c := (integral_fun_snd fun n : ℕ => (n : ℝ)).trans
+    (by rw [TauCeti.Probability.integral_natCast_poissonMeasure, probReal_univ, one_smul])
   have hsm : ∫ p, s p ∂ρ = V + c * (a₀ + b₀) := by
     refine (integral_add (integrable_const V) (i1.add i2)).trans ?_
     simp only [Pi.add_apply]
-    rw [integral_add i1 i2, integral_mul_const, integral_mul_const,
-      integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
-      TauCeti.Probability.integral_natCast_poissonMeasure]
+    rw [integral_add i1 i2]
+    simp only [integral_mul_const, hfst, hsnd]
     simp
     ring
   have hsq : Integrable (fun p => √(s p)) ρ :=
@@ -262,9 +267,9 @@ theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fi
     ((hn.comp_fst _).const_mul a₀).add ((hn.comp_snd _).const_mul b₀)
   have h1 : ∫ p : ℕ × ℕ, (a₀ * (p.1 : ℝ) + b₀ * p.2)
       ∂((poissonMeasure c).prod (poissonMeasure c)) = c * (a₀ + b₀) := by
-    rw [integral_add ((hn.comp_fst _).const_mul a₀) ((hn.comp_snd _).const_mul b₀),
-      integral_const_mul, integral_const_mul,
-      integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
+    rw [integral_add ((hn.comp_fst _).const_mul a₀) ((hn.comp_snd _).const_mul b₀)]
+    simp only [integral_const_mul, integral_fun_fst (f := fun n : ℕ => (n : ℝ)),
+      integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
       TauCeti.Probability.integral_natCast_poissonMeasure]
     simp
     ring
@@ -297,10 +302,9 @@ theorem tendsto_integral_log_sum_exp_perturbedDisorder_div_iff {ι : Type*} {l :
       Tendsto (fun i => (∫ ω, log (∑ a, exp (H i ω a)) ∂P i) / n i) l (𝓝 p) := by
   refine tendsto_iff_of_dist (squeeze_zero_norm (a := fun i => |(c i : ℝ) / n i| * (a₀ + b₀))
     (fun i => ?_) (by simpa using hc.abs.mul_const (a₀ + b₀)))
-  rw [norm_of_nonneg dist_nonneg, dist_eq, ← sub_div, abs_div, abs_div, NNReal.abs_eq,
-    div_mul_eq_mul_div]
-  gcongr
-  exact abs_integral_log_sum_exp_perturbedDisorder_sub_le (hH i) (hH0 i) (hA i) (hB i) (hAa i)
-    (hBb i) (c i)
+  rw [norm_of_nonneg dist_nonneg, dist_eq, ← sub_div, abs_div]
+  refine (div_le_div_of_nonneg_right (abs_integral_log_sum_exp_perturbedDisorder_sub_le (hH i)
+    (hH0 i) (hA i) (hB i) (hAa i) (hBb i) (c i)) (abs_nonneg _)).trans_eq ?_
+  rw [abs_div, NNReal.abs_eq, div_mul_eq_mul_div]
 
 end SpinGlasses

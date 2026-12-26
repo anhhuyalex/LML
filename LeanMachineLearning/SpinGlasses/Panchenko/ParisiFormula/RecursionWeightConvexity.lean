@@ -142,7 +142,7 @@ private theorem parisiRecursion_combination_le_add_div_two_pow (hf : Differentia
         (fun P => δ (P / 2) / √2) = parisiRecursion f r ξ δ :=
       parisiRecursion_eq_of_subdivision hf.continuous.measurable hO
         (fun p _ => ⟨by simp, congrArg ξ (by omega)⟩) fun p _ => by
-          rw [show 2 * p / 2 = p by omega, show (2 * p + 1) / 2 = p by omega, div_pow,
+          simp only [show 2 * p / 2 = p by omega, show (2 * p + 1) / 2 = p by omega, div_pow,
             Real.sq_sqrt zero_le_two, add_halves]
     have h1 := ih (r := 2 * r) (ζ := fun P => ζ (P / 2)) (ζ' := fun P => ζ' (P / 2))
       (fun P => δ (P / 2) / √2) (fun P hP => h _ (by omega)) fun P hP => h' _ (by omega)
@@ -210,16 +210,17 @@ private theorem convexOn_parisiRecursion_weight_Icc (hf : LipschitzWith K f)
   obtain ⟨g, hg, hgK, hgf, ⟨D₂, hD₂⟩, hgc⟩ :=
     hf.exists_contDiff_convexOn_abs_sub_le hc (half_pos hε)
   have hg' : ContDiff ℝ 1 (deriv g) := (contDiff_infty_iff_deriv.1 hg).2.of_le (by simp)
-  have h1 := parisiRecursion_combination_le_of_differentiable (hg.differentiable (by simp))
-    (fun x => norm_deriv_le_of_lipschitz hgK) (hg'.differentiable one_ne_zero)
-    (fun x => norm_deriv_le_of_lipschitz hD₂) hgc ha hb hab δ hz hw z.2 w.2
+  have h1 : parisiRecursion g r (a • z + b • w).1 δ (a • z + b • w).2 ≤
+      a * parisiRecursion g r z.1 δ z.2 + b * parisiRecursion g r w.1 δ w.2 :=
+    parisiRecursion_combination_le_of_differentiable (hg.differentiable (by simp))
+      (fun x => norm_deriv_le_of_lipschitz hgK) (hg'.differentiable one_ne_zero)
+      (fun x => norm_deriv_le_of_lipschitz hD₂) hgc ha hb hab δ hz hw z.2 w.2
   have h2 (ζ : ℕ → ℝ) (x : ℝ) := abs_le.1 (abs_parisiRecursion_sub_le hgK.continuous.measurable
     hgK.isBigO_one_add_abs hf.continuous.measurable hf.isBigO_one_add_abs hgf r ζ δ x)
   have h3 := (h2 (a • z + b • w).1 (a • z + b • w).2).1
   have h4 := add_le_add (mul_le_mul_of_nonneg_left (h2 z.1 z.2).2 ha)
     (mul_le_mul_of_nonneg_left (h2 w.1 w.2).2 hb)
   have h5 : a * (ε / 2) + b * (ε / 2) = ε / 2 := by rw [← add_mul, hab, one_mul]
-  change parisiRecursion g r (a • z + b • w).1 δ (a • z + b • w).2 ≤ _ at h1
   simp only [smul_eq_mul]
   linarith
 

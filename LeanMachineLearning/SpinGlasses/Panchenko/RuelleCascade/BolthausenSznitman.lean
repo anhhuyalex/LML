@@ -97,8 +97,8 @@ theorem exists_perm_identDistrib_cascade_tilt :
   convert (hπ.trans ((h.identDistrib HasLaw.id).comp hz).symm).comp hG using 1
   · funext ω α
     simp only [Function.comp_apply, Finset.prod_mul_distrib, Prod.mk.injEq, and_true, div_one]
-    rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => (Real.exp_pos _).le, ← Real.exp_sum,
-      Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun i _ => (Real.exp_pos _).le, ← Real.exp_sum]
+    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine congrArg₂ (· * ·) rfl (congrArg (fun x => ENNReal.ofReal (Real.exp x)) ?_)
     exact Finset.sum_congr rfl fun i _ => by ring
   · rfl

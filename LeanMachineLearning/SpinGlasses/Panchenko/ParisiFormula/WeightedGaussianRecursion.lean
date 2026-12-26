@@ -76,9 +76,9 @@ theorem parisiRecursion_congr (f : ℝ → ℝ) : ∀ {r : ℕ} {ζ ζ' δ δ' :
       parisiRecursion f r ζ δ = parisiRecursion f r ζ' δ'
   | 0, _, _, _, _, _, _ => rfl
   | r + 1, ζ, ζ', δ, δ', hζ, hδ => funext fun x => by
-    rw [parisiRecursion_succ, parisiRecursion_succ, hζ 0 r.succ_pos, hδ 0 r.succ_pos,
-      parisiRecursion_congr f (fun p hp => hζ _ (Nat.succ_lt_succ hp))
-        fun p hp => hδ _ (Nat.succ_lt_succ hp)]
+    have ih := parisiRecursion_congr f (fun p hp => hζ _ (Nat.succ_lt_succ hp))
+      fun p hp => hδ _ (Nat.succ_lt_succ hp)
+    simp only [parisiRecursion_succ, hζ 0 r.succ_pos, hδ 0 r.succ_pos, ih]
 
 /-- **The composition of two recursions:** the recursion with `m + n` levels is the recursion over
 the first `m` levels, started from the recursion over the last `n` levels. -/

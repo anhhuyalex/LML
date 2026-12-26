@@ -117,7 +117,8 @@ theorem tendsto_spinArray_add {ξ ξ' θ χ : ℝ → ℝ} {L K : ℝ}
       indicator_eq_indicator (forall₂_congr fun p hp => by
         have h2 := (hM' p hp).trans_lt hN
         simp [hm' p hp, h2, h2.trans_le (N.le_add_right n)]) rfl
-    rw [dist_zero_right, Real.norm_eq_abs, key _ (by omega), key _ hN, h1]
+    refine (dist_zero_right _).trans_lt ?_
+    rw [Real.norm_eq_abs, key _ (by omega), key _ hN, h1]
     exact (h (Φ N) fun σ => by
       simp only [Φ, indicator_apply]; split_ifs <;> simp).trans_lt (half_lt_self hε)
   simpa using (hdiff.comp hφ).add hlim

@@ -172,8 +172,8 @@ theorem integral_perceptronParisiValue_le (hu : ∀ i, u i ∈ measurableLinearG
     ⟨hS, ne_bot_of_le_ne_bot EReal.zero_ne_bot (isingEntropy_nonneg _)⟩ with S
   simp only [← EReal.coe_add, EReal.coe_le_coe_iff] at hle ⊢
   refine (integral_mono .of_finite .of_finite hle).trans ?_
-  rw [integral_add .of_finite (integrable_const S), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add .of_finite (integrable_const S), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
   have := integral_stepPathRecursion_le hu hF h hq 1
   gcongr
 
@@ -225,8 +225,8 @@ theorem perceptronParisiValue_add_add_sub_sub_le (hf : f ∈ measurableLinearGro
   have h2 := abs_perceptronParisiValue_sub_le (ε := C ^ 2 / 2) hG.1 hG.2 hf.1 hf.2 hα
     fun k ζ q _ _ => abs_stepPathRecursion_sub_le_of_forall_abs_sub_le hG.1 hG.2 hf.1 hf.2
       (fun x => by simpa [abs_of_nonneg (Real.log_cosh_nonneg _)] using hle x) 1 k ζ q
-  have h3 := (abs_le.1 h2).2
-  change perceptronParisiValue (fun x => f x + Real.log (Real.cosh (g x))) α - _ ≤ _ at h3
+  have h3 : perceptronParisiValue (fun x => f x + Real.log (Real.cosh (g x))) α - _ ≤ _ :=
+    (abs_le.1 h2).2
   linarith
 
 /-! ### Differentiability -/
@@ -255,8 +255,8 @@ private theorem perceptronParisiValue_secondDifference_le (hf : f ∈ measurable
       ring
   rw [e] at h2
   simp only [smul_eq_mul] at h2
-  change _ ≤ _ + |t| * perceptronParisiValue
-    (fun x => f x + |t|⁻¹ * Real.log (Real.cosh (t * g x))) α at h2
+  replace h2 : _ ≤ _ + |t| * perceptronParisiValue
+    (fun x => f x + |t|⁻¹ * Real.log (Real.cosh (t * g x))) α := h2
   linarith
 
 /-- The functions `|t|⁻¹ log cosh (t y)` are between `0` and `|y|`, and tend to `0` as `t → 0`. -/
@@ -267,7 +267,8 @@ private theorem abs_inv_mul_log_cosh_le_and_tendsto (y : ℝ) :
   · intro t
     rcases eq_or_ne t 0 with rfl | ht
     · simp
-    rw [abs_mul, abs_inv, abs_abs, inv_mul_le_iff₀ (abs_pos.2 ht), ← abs_mul]
+    rw [abs_mul, abs_inv, abs_abs]
+    rw [inv_mul_le_iff₀ (abs_pos.2 ht), ← abs_mul]
     exact Real.abs_log_cosh_le_abs _
   · refine squeeze_zero (g := fun t => |t| * (y ^ 2 / 2)) (fun t => mul_nonneg
       (inv_nonneg.2 (abs_nonneg t)) (Real.log_cosh_nonneg _)) (fun t => ?_)

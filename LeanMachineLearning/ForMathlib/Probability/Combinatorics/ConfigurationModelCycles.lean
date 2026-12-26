@@ -219,15 +219,15 @@ open Filter Topology
 
 variable {I : Type*} {l : Filter I} {Vs Hs : I → Type*} [∀ i, Fintype (Vs i)]
   [∀ i, DecidableEq (Vs i)] [∀ i, Fintype (Hs i)] [∀ i, DecidableEq (Hs i)] {d : ℕ}
-  {vert : ∀ i, Hs i → Vs i} {n : I → ℕ}
+  {vert : ∀ i, Hs i → Vs i}
 
 /-- **The configuration model has `O(1)` rooted directed `k`-cycles**: for a family of
-`d`-regular configuration models (`d ≥ 1`) with `n i → ∞` vertices and an even number of
+`d`-regular configuration models (`d ≥ 1`) with `|V i| → ∞` vertices and an even number of
 half-edges, the mean number of rooted directed `k`-cycle skeletons present in a uniform pairing
 tends to `(d - 1)^k`.  Dividing by the `2k` rootings and orientations gives the classical
 `(d - 1)^k / (2k)` cycles of length `k ≥ 3`. -/
 theorem tendsto_sum_card_rootedCycles_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
-    (hV : ∀ i, Fintype.card (Vs i) = n i) (hn : Tendsto n l atTop) (hd1 : 1 ≤ d)
+    (hn : Tendsto (fun i => Fintype.card (Vs i)) l atTop) (hd1 : 1 ≤ d)
     (hH : ∀ᶠ i in l, Even (Fintype.card (Hs i))) (k : ℕ) :
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (Hs i)),
@@ -237,6 +237,8 @@ theorem tendsto_sum_card_rootedCycles_div_card (hd : ∀ i v, #{h | vert i h = v
       l (𝓝 (((d : ℝ) - 1) ^ k)) := by
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hd1' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+  obtain ⟨n, hV⟩ : ∃ n : I → ℕ, ∀ i, Fintype.card (Vs i) = n i := ⟨_, fun _ => rfl⟩
+  simp only [hV] at hn
   have hfac (j : ℕ) : Tendsto (fun i =>
       ((n i : ℝ) - j) * (d * (d - 1)) / (n i * d - 2 * j - 1)) l (𝓝 ((d : ℝ) - 1)) := by
     let g : ℝ → ℝ := fun t => (1 - j * t) * (d * (d - 1)) / (d - (2 * j + 1) * t)
@@ -263,10 +265,11 @@ theorem tendsto_sum_card_rootedCycles_div_card (hd : ∀ i v, #{h | vert i h = v
   refine hlim.congr' ?_
   filter_upwards [hn.eventually_ge_atTop (2 * k + 2), hH] with i hi hHi
   have hcard : Fintype.card (Hs i) = n i * d := by
-    rw [card_eq_mul_of_regular (vert i) (hd i), hV i]
+    rw [card_eq_mul_of_regular (vert i) (hd i), hV]
   have key := sum_card_rootedCycles_div_card_of_regular (vert i) (hd i) (k := k) hHi
     (by rw [hcard]; nlinarith)
-  rw [key, hcard, hV i, Nat.descFactorial_eq_prod_range, Nat.cast_prod]
+  rw [hcard, hV] at key
+  rw [key, Nat.descFactorial_eq_prod_range, Nat.cast_prod]
   have e : (((d * (d - 1) : ℕ) : ℝ)) ^ k = ∏ _j ∈ range k, ((d : ℝ) * (d - 1)) := by
     simp [prod_const, Nat.cast_sub hd1]
   rw [e, ← prod_mul_distrib, ← prod_div_distrib]

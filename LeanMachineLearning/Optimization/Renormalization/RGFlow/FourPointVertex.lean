@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
+public import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The four-point vertex and the nearly-Gaussian action match
@@ -289,25 +290,85 @@ theorem potential_quarticCouplingOfLayer (ν : Measure (A → ι → ℝ)) (n : 
   norm_num [Nat.factorial]
   ring
 
+omit [DecidableEq A] in
+/-- **The potential of the coupling of a layer is a variance.** It is one eighth of the variance of
+the quadratic form of the stochastic metric. -/
+theorem potential_quarticCouplingOfLayer_eq_variance {ν : Measure (A → ι → ℝ)}
+    [IsProbabilityMeasure ν] {n : ℕ} (hn : n ≠ 0) {p : InitHyperparams} {σ : ℝ → ℝ}
+    (hσ : Measurable σ) (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν)
+    (z : EuclideanSpace ℝ A) :
+    (QuarticCouplingOfLayer ν n p σ).potential z =
+      Var[fun x => z.ofLp ⬝ᵥ (stochasticMetric p σ x).mulVec z.ofLp; ν] / 8 := by
+  have hG (a b : A) : MemLp (fun x => stochasticMetric p σ x a b) 2 ν :=
+    memLp_two_stochasticMetric hσ (h2 a) (h2 b)
+  have hX (c : A × A) : MemLp (fun x => z c.1 * z c.2 * stochasticMetric p σ x c.1 c.2) 2 ν :=
+    (hG c.1 c.2).const_mul _
+  have hform : (fun x : A → ι → ℝ => z.ofLp ⬝ᵥ (stochasticMetric p σ x).mulVec z.ofLp) =
+      fun x => ∑ c : A × A, z c.1 * z c.2 * stochasticMetric p σ x c.1 c.2 := by
+    funext x
+    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Fintype.sum_prod_type]
+    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+  let e : (Fin 4 → A) ≃ (A × A) × (A × A) :=
+    { toFun := fun q => ((q 0, q 1), (q 2, q 3))
+      invFun := fun c => ![c.1.1, c.1.2, c.2.1, c.2.2]
+      left_inv := fun q => by
+        ext r
+        fin_cases r <;> rfl
+      right_inv := fun _ => rfl }
+  have he (f : A × A → A × A → ℝ) :
+      ∑ c, ∑ d, f c d = ∑ q : Fin 4 → A, f (q 0, q 1) (q 2, q 3) := by
+    rw [← Fintype.sum_prod_type']
+    exact (e.sum_comp fun c => f c.1 c.2).symm
+  rw [potential_quarticCouplingOfLayer, hform, variance_fun_sum hX, he]
+  rw [div_eq_div_iff (by positivity) (by norm_num), Finset.sum_mul, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [covariance_const_mul_left, covariance_const_mul_right, fourPointVertex,
+    jointCumulant_two_eq_covariance _ (hG _ _) (hG _ _)]
+  simp only [Fin.prod_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
+
+omit [DecidableEq A] in
+/-- The potential of the coupling of a layer is nonnegative, because it is a variance. -/
+theorem potential_quarticCouplingOfLayer_nonneg {ν : Measure (A → ι → ℝ)} [IsProbabilityMeasure ν]
+    (n : ℕ) {p : InitHyperparams} {σ : ℝ → ℝ} (hσ : Measurable σ)
+    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (z : EuclideanSpace ℝ A) :
+    0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [potential_quarticCouplingOfLayer]
+  rw [potential_quarticCouplingOfLayer_eq_variance hn hσ h2]
+  exact div_nonneg (variance_nonneg _ _) (by norm_num)
+
+omit [Fintype A] [DecidableEq A] in
+/-- The mean metric is positive semidefinite if the diagonal entries of the stochastic metric are
+square integrable. -/
+theorem posSemidef_meanMetric {ν : Measure (A → ι → ℝ)} [IsFiniteMeasure ν] {p : InitHyperparams}
+    {σ : ℝ → ℝ} (hσ : Measurable σ)
+    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) :
+    (meanMetric ν p σ).PosSemidef :=
+  TauCeti.posSemidef_integral (ae_of_all ν (stochasticMetric_posSemidef p σ)) fun a b =>
+    (memLp_two_stochasticMetric hσ (h2 a) (h2 b)).integrable one_le_two
+
 /-- **Response formula for the two-point function under the coupling of a layer.** The centered
 Gaussian law with the mean metric as covariance is deformed by the potential of
 `QuarticCouplingOfLayer`, with the factor `exp (-ε V)`. This is
-`Renormalization.EvenCoupling.twoPoint_isBigO` for this coupling.
+`Renormalization.EvenCoupling.twoPoint_isBigO` for this coupling. The potential is nonnegative
+because it is a variance, see `potential_quarticCouplingOfLayer_eq_variance`.
 
 This is not the law of the layer. The action of the source, Roberts--Yaida, arXiv 2106.10165v2,
 (4.44), has the quartic term with a minus sign, and the indices of the vertex are raised by the
 inverse metric. The law of the layer has exactly the two-point function `meanMetric`, see
 `integral_mul_nextLayerLaw`. -/
-theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
-    (σ : ℝ → ℝ) (hK : (meanMetric ν p σ).PosSemidef)
-    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z) (a₁ a₂ : A) :
+theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν] (n : ℕ)
+    (p : InitHyperparams) {σ : ℝ → ℝ} (hσ : Measurable σ)
+    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (a₁ a₂ : A) :
     (fun ε => ∫ z, z.ofLp a₁ * z.ofLp a₂
         ∂deform (multivariateGaussian 0 (meanMetric ν p σ))
           (QuarticCouplingOfLayer ν n p σ).potential ε -
       (meanMetric ν p σ a₁ a₂ -
         ε / 2 * (QuarticCouplingOfLayer ν n p σ).twoPointContraction (meanMetric ν p σ) a₁ a₂)) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
-  EvenCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ) hK hNonneg a₁ a₂
+  EvenCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
+    (posSemidef_meanMetric hσ h2) (potential_quarticCouplingOfLayer_nonneg n hσ h2) a₁ a₂
 
 /-- **Response formula for the connected four-point function under the coupling of a layer.** It is
 `Renormalization.EvenCoupling.fourthCumulant_isBigO` for the coupling `QuarticCouplingOfLayer`.
@@ -315,15 +376,15 @@ theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p :
 As in `twoPoint_ofLayer_isBigO`, the deformed Gaussian law is not the law of the layer: its
 connected four-point function starts with a minus sign, whereas the one of the layer is
 `+ (QuarticCouplingOfLayer ν n p σ).coeff`, see `coeff_quarticCouplingOfLayer_eq_jointCumulant`. -/
-theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
-    (σ : ℝ → ℝ) (hK : (meanMetric ν p σ).PosSemidef)
-    (hNonneg : ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z) (index : Fin 4 → A) :
+theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν] (n : ℕ)
+    (p : InitHyperparams) {σ : ℝ → ℝ} (hσ : Measurable σ)
+    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (index : Fin 4 → A) :
     (fun ε => (jointCumulant
           (deform (multivariateGaussian 0 (meanMetric ν p σ))
             (QuarticCouplingOfLayer ν n p σ).potential ε) fun r z => z.ofLp (index r)) +
         ε * (QuarticCouplingOfLayer ν n p σ).fourPointContraction (meanMetric ν p σ) index) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
-  EvenCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ) hK hNonneg
-    index
+  EvenCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
+    (posSemidef_meanMetric hσ h2) (potential_quarticCouplingOfLayer_nonneg n hσ h2) index
 
 end RGFlow

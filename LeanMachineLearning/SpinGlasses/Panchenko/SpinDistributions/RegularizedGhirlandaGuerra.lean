@@ -55,12 +55,16 @@ private theorem tendsto_sqrt_deviation_div {ι : Type*} {l : Filter ι} {V s : �
   refine h2.congr fun i => ?_
   have hs := hs0 i
   have e0 : √((s i ^ 2) ^ 2) = s i ^ 2 := sqrt_sq (sq_nonneg _)
-  have e1 : V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹ + c i / s i ^ 4 * a =
+  have e : V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹ + c i / s i ^ 4 * a =
       (V i + 3 ^ 2 * (s i ^ 2 / 3) + c i * a) / (s i ^ 2) ^ 2 := by
     field_simp
-  rw [e1, sqrt_div' _ (by positivity), show s i ^ 4 = (s i ^ 2) ^ 2 by ring,
-    sqrt_div' _ (by positivity), e0, ← mul_div_assoc (2 * a), ← add_div,
-    sqrt_div' _ (by positivity), sqrt_sq hs.le]
+  have e1 : √(V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹ + c i / s i ^ 4 * a) =
+      √(V i + 3 ^ 2 * (s i ^ 2 / 3) + c i * a) / s i ^ 2 := by
+    rw [e, sqrt_div' _ (by positivity), e0]
+  have e2 : √(c i / s i ^ 4) = √(c i) / s i ^ 2 := by
+    rw [show s i ^ 4 = (s i ^ 2) ^ 2 by ring, sqrt_div' _ (by positivity), e0]
+  rw [e1, e2, ← mul_div_assoc (2 * a), ← add_div]
+  exact (sqrt_div' _ (by positivity)).trans (by rw [sqrt_sq hs.le])
 
 /-- The disorder of the regularizing perturbation, with an independent field: the field may be
 added to the disorder of the system. -/
@@ -114,7 +118,7 @@ private theorem integral_abs_log_sum_exp_add_perturbation_sub_le {α Ω : Type*}
       ((tsum_smul_dotProduct_self_le (c := w) hb (fun a p => by rw [hw, hK, one_pow])
         hy' a).trans_eq (by rw [(hasSum_sq_mul_half_pow_succ s).tsum_eq]; ring)))
     refine tsum_congr fun q => ?_
-    rw [smul_dotProduct, dotProduct_smul, hw, smul_eq_mul, smul_eq_mul]
+    simp only [smul_dotProduct, dotProduct_smul, hw, smul_eq_mul]
     ring
 
 /-- The law of the overlaps for an energy `X + T` with an independent part `T` does not change if

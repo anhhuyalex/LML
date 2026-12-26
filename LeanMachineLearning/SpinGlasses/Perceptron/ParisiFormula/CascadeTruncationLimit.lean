@@ -70,8 +70,8 @@ private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
   have hnum := (hsub.add (integrable_const (Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β))))).congr
     (ae_of_all _ fun ω => sub_add_cancel _ _)
   rw [← hmp.integral_comp_of_aestronglyMeasurable hi.aestronglyMeasurable, integral_congr_ae
-    (ae_of_all _ hpt), integral_sub hnum (integrable_const _), integral_const, probReal_univ,
-    one_smul]
+    (ae_of_all _ hpt), integral_sub hnum (integrable_const _)]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- **The mean of the finite-leaf log-partition function with `n` patterns grows at most linearly
 in `n`:** its absolute value is at most the bound at `n = 0` plus `C n`. -/

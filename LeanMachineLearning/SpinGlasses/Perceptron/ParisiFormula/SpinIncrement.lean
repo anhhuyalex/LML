@@ -239,7 +239,7 @@ theorem exists_forall_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, ContDiff �
     gcongr
     exact Real.arctan_le_self (by positivity)
   set κ := ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv (f (τ a))) (b σ a) - b σ a * deriv (f (τ a))
-    (b σ a)) - c) ^ 2 ∂(Measure.count.tilted H)
+    (b σ a)) - c) ^ 2 ∂(Measure.count.tilted H) with hκ
   have hκ0 : 0 ≤ κ := integral_nonneg fun σ => sq_nonneg _
   have hG : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
   have he0 : 0 ≤ √K * e := mul_nonneg (Real.sqrt_nonneg _) (he ▸ Real.sqrt_nonneg _)
@@ -248,15 +248,14 @@ theorem exists_forall_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, ContDiff �
   have hq := fun σ : S => rotation_error_le hD0 hD hN hMN τ (b σ) c
   rw [mul_pow, Real.sq_sqrt hK0, he, Real.sq_sqrt (by positivity)]
   have h2 := integral_mono (μ := Measure.count.tilted H) .of_finite .of_finite fun σ => (hq σ).2
-  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const, probReal_univ,
-    one_smul] at h2
+  rw [integral_add .of_finite .of_finite, integral_const_mul, ← hκ] at h2
+  simp only [integral_const, probReal_univ, one_smul] at h2
   have h3 := mul_le_mul_of_nonneg_left (hq (Classical.arbitrary S)).1 hC₁
   rw [Fintype.card_fin]
   refine (add_le_add h3 h2).trans ?_
   have h5 : 0 ≤ C₁ * (2 * r + r ^ 2) := by positivity
   have h6 : 0 ≤ (r * D) ^ 2 := by positivity
   have h7 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
-  change _ + (2 * κ + _) ≤ _
   rw [div_eq_mul_inv, div_eq_mul_inv, hK]
   nlinarith [mul_nonneg h5 hκ0, mul_nonneg h6 hκ0, h7]
 

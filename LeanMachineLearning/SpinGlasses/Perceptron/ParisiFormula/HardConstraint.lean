@@ -57,10 +57,9 @@ theorem isGaussianProcess_patternField (N : ℕ) :
 theorem integral_patternField_mul_patternField (σ σ' : Fin N → ℤˣ) :
     ∫ x, patternField[N, σ, x] * patternField[N, σ', x]
       ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = overlap[N, σ, σ'] := by
-  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, dotProduct, Finset.mul_sum,
-    ← Real.sqrt_inv]
+  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, dotProduct, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
+  rw [← Real.sqrt_inv, mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
 /-- **A uniform configuration rarely has a large overlap with a given one:** the overlap is at least
 `t` with probability at most `exp (-N t² / 2)`. -/
@@ -289,8 +288,8 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
     have h2 := (le_abs_self _).trans (abs_integral_le_integral_abs (μ := patternLaw[⌈α * N⌉₊, N])
       (f := fun x => (N : ℝ)⁻¹ * max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) -
         max (-(1 / 112)) (perceptronParisiValue f α)))
-    rw [integral_sub hi (integrable_const _), integral_const_mul, integral_const, probReal_univ,
-      one_smul] at h2
+    rw [integral_sub hi (integrable_const _), integral_const_mul] at h2
+    simp only [integral_const, probReal_univ, one_smul] at h2
     calc _ = (N : ℝ)⁻¹ * -(6144 * (3 + τ ^ 2 / 2) * ⌈α * N⌉₊) := by ring
       _ ≤ _ := h1.trans (by linarith)
   rcases le_max_iff.1 hle with h1 | h1

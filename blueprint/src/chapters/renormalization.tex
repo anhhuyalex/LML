@@ -999,6 +999,10 @@ each external coordinate to one leg of the quartic coupling.  Symmetry of $A$ tu
 equivalent terms into the displayed contraction and cancels the $1/4!$ in $V_A$.
 \end{proof}
 
+\begin{remark}[The sign of the potential]\label{rem:renorm:potential-sign}
+  The hypothesis $V_A\ge0$ in Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint} cannot be omitted. In one dimension let $K=1$ and $V_A(z)=-z^4/4!$. Then $e^{-\epsilon V_A}$ is not integrable against the Gaussian law for any $\epsilon>0$, and the deformed law does not exist. In Lean the deformed measure is then zero by convention, the second moment is $0$ and not $1+O(\epsilon)$, and both formulas are false.
+\end{remark}
+
 \begin{theorem}[Full four-point linear response]
 \label{thm:renorm:quarticFullFourPoint}
 \uses{thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
@@ -4885,8 +4889,9 @@ is $\frac1{n_\ell}V_{(\alpha\beta)(\gamma\delta)}$ by Definition~\ref{def:ngp:fo
 \label{def:ngp:quarticCouplingOfLayer}
 \uses{def:ngp:fourPointVertex, def:renorm:evenAction}
 \lean{RGFlow.QuarticCouplingOfLayer, RGFlow.QuarticCouplingOfLayer_coeff,
-RGFlow.coeff_quarticCouplingOfLayer_eq_jointCumulant, RGFlow.potential_quarticCouplingOfLayer}
-\litsource{The coefficient is the right side of Roberts--Yaida, (4.77), for equal neurons; the factor $\frac18$ is the one of (4.44)}
+RGFlow.coeff_quarticCouplingOfLayer_eq_jointCumulant, RGFlow.potential_quarticCouplingOfLayer,
+RGFlow.potential_quarticCouplingOfLayer_eq_variance, RGFlow.potential_quarticCouplingOfLayer_nonneg}
+\litsource{The coefficient is the right side of Roberts--Yaida, (4.77), for equal neurons; the factor $\frac18$ is the one of (4.44); no source was found for the formula as a variance}
 The coupling of layer $\ell+1$ has the coefficient
 \[
   A(\alpha_1,\alpha_2,\alpha_3,\alpha_4)=\tfrac1{n_\ell}\bigl(V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
@@ -4899,16 +4904,26 @@ four-point correlator of one output neuron.  Its potential is
   V_A(z)=\frac1{4!}\sum A(\alpha_1,\dots,\alpha_4)z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}
   =\frac1{8n_\ell}\sum V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4},
 \]
-because the three pairings give the same sum and $3/4!=1/8$.
+because the three pairings give the same sum and $3/4!=1/8$.  If $n_\ell\ge1$, the activation is
+measurable and the diagonal entries of the stochastic metric $\widehat G=\widehat G^{(\ell+1)}$ are square integrable, then
+\[
+  V_A(z)=\tfrac18\operatorname{Var}\bigl(z^\top\widehat G\,z\bigr)\ \ge\ 0 ,
+\]
+because $V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}$ is $n_\ell$ times the covariance of
+$\widehat G_{\alpha_1\alpha_2}$ and $\widehat G_{\alpha_3\alpha_4}$.
 \end{definition}
 
 \begin{corollary}[Response formulas for the coupling of a layer]
 \label{cor:ngp:layerResponse}
 \uses{def:ngp:quarticCouplingOfLayer, thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
-\lean{RGFlow.twoPoint_ofLayer_isBigO, RGFlow.fourthCumulant_ofLayer_isBigO}
+\lean{RGFlow.twoPoint_ofLayer_isBigO, RGFlow.fourthCumulant_ofLayer_isBigO,
+RGFlow.posSemidef_meanMetric}
 \litsource{Roberts--Yaida, (1.74) and (1.78), for the general formulas; the application to this coupling is not taken from the source}
+Let the activation be measurable, and let the diagonal entries of the stochastic metric
+$\widehat G^{(\ell+1)}$ be square integrable under the law of layer $\ell$.  Then
 Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint} hold for $K=G^{(\ell+1)}$ and
-the coupling $A$ of Definition~\ref{def:ngp:quarticCouplingOfLayer}, if $V_A\ge0$.  They describe the Gaussian
+the coupling $A$ of Definition~\ref{def:ngp:quarticCouplingOfLayer}.  Their hypothesis $V_A\ge0$ holds because
+$V_A$ is a variance, and $K$ is positive semidefinite as a mean of positive semidefinite matrices.  They describe the Gaussian
 law with covariance $G^{(\ell+1)}$ deformed by the factor $e^{-\epsilon V_A}$ as $\epsilon\to0^+$.  They do
 \emph{not} describe the law of layer $\ell+1$, see Remark~\ref{rem:ngp:match}.
 \end{corollary}
@@ -5117,7 +5132,8 @@ inverse-metric contraction of \texttt{eq:vertex-UUUU-dddd}, only through that re
 submatrix's inverse). This is an immediate corollary of
 Theorem~\ref{thm:ngp:marginalizationRule}, not a new proof.  The Lean theorem is the statement for the
 vertex: for a measurable activation, the vertex at four samples of a finite set $B$ is computed from the
-law of the previous layer restricted to $B$.
+law of the previous layer restricted to $B$.  The measurability is used in the proof, and we do not know
+whether it is needed.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 The subsubsection ``Marginalization over samples,'' book lines 3023--3036.

@@ -92,7 +92,7 @@ restriction to those samples.
 
 The activation is assumed to be measurable. The right-hand side integrates against an image measure,
 and the change of variables needs that the entries of the metric are measurable functions of the
-batch.
+batch. The hypothesis is used in the proof, and we do not know whether it is needed.
 
 Source: subsubsection "Marginalization over samples," book lines 3023-3036. -/
 theorem fourPointVertex_eq_of_mem (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)

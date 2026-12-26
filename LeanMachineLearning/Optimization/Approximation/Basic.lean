@@ -82,26 +82,6 @@ noncomputable def affineMap (w : E) (b : ℝ) (x : E) : ℝ :=
 /-- The defining formula of `affineMap`, for rewriting. -/
 theorem affineMap_def (w : E) (b : ℝ) (x : E) : affineMap w b x = inner ℝ w x + b := rfl
 
-lemma affineMap_add (w₁ w₂ : E) (b₁ b₂ : ℝ) (x : E) :
-    affineMap (w₁ + w₂) (b₁ + b₂) x = affineMap w₁ b₁ x + affineMap w₂ b₂ x := by
-  simp [affineMap, inner_add_left, add_assoc, add_left_comm, add_comm]
-
-lemma affineMap_sub (w₁ w₂ : E) (b₁ b₂ : ℝ) (x : E) :
-    affineMap (w₁ - w₂) (b₁ - b₂) x = affineMap w₁ b₁ x - affineMap w₂ b₂ x := by
-  simp [affineMap, inner_add_left, inner_neg_left, sub_eq_add_neg,
-    add_assoc, add_left_comm, add_comm]
-
-/-- Recenter an affine functional to the translated inner product `z ↦ c⟪z - v, u⟫`. -/
-lemma affineMap_smul_sub_inner (c : ℝ) (u v z : E) :
-    affineMap (c • u) (-c * inner ℝ v u) z = c * inner ℝ (z - v) u := by
-  calc
-    affineMap (c • u) (-c * inner ℝ v u) z
-        = c * inner ℝ u z - c * inner ℝ v u := by
-            simp [affineMap, real_inner_smul_left, sub_eq_add_neg]
-    _ = c * inner ℝ z u - c * inner ℝ v u := by rw [real_inner_comm u z]
-    _ = c * (inner ℝ z u - inner ℝ v u) := by ring
-    _ = c * inner ℝ (z - v) u := by rw [inner_sub_left]
-
 /-- The affine preactivation `x ↦ ⟪w, x⟫ + b` is continuous. -/
 lemma continuous_affineMap (w : E) (b : ℝ) : Continuous (affineMap w b) := by
   simp only [funext (affineMap_def _ _)]

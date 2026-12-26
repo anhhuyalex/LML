@@ -191,10 +191,12 @@ theorem abs_integral_poisson_cavity_fst_sub_le (hH : HasGaussianLaw H P₀)
   simp only [integral_pi_regularizing_add_sum_units_mul_eq hH hH0 hA hB]
   let V := fun i j => ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ => Measure.count.tilted fun a =>
     H (Prod.fst ω) a + regularizing(i, j, Prod.snd ω; a)) ∂(P₀.prod copies(A, B))
-  have h := norm_integral_prod_poissonMeasure_add_sub_le (g := V)
-    (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) hc hc n 0
-  change |∫ p : ℕ × ℕ, V (n + p.1) p.2 ∂((poissonMeasure c).prod (poissonMeasure c)) - _| ≤ _
-  simpa only [Nat.add_comm n, add_zero, Nat.cast_zero, zero_mul, Real.norm_eq_abs] using h
+  have h : |∫ p : ℕ × ℕ, V (n + p.1) p.2 ∂((poissonMeasure c).prod (poissonMeasure c)) -
+      ∫ p : ℕ × ℕ, V p.1 p.2 ∂((poissonMeasure c).prod (poissonMeasure c))| ≤ n * (M / √c) := by
+    simpa only [Nat.add_comm n, add_zero, Nat.cast_zero, zero_mul, Real.norm_eq_abs] using
+      norm_integral_prod_poissonMeasure_add_sub_le (g := V)
+        (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) hc hc n 0
+  exact h
 
 /-- **The terms `y k` absorb a change of the covariance of the energy.** If the covariances of the
 energies `H₁` and `H` differ by `n B` up to `δ`, then their averages with the regularizing
@@ -288,12 +290,13 @@ theorem abs_integral_poisson_cavity_sub_le {n : ℕ} (hn : 0 < n) (φ : α × (F
   · have e1 := abs_mul_overlap_increment_sub_le hm hn' hξ (hr x.1 y.1) (hs x.2 y.2)
       fun z hz h => hδ z hz _ (hr _ _) h
     have e2 := hη _ (hmem x y).1 _ (hr _ _) (hmem x y).2
-    rw [h3, hHc, hH₁c, hr₁, hAc, abs_sub_comm]
+    simp only [h3, hHc, hH₁c, hr₁, hAc]
+    rw [abs_sub_comm]
     refine (le_of_eq (congrArg abs ?_)).trans ((abs_add_le _ _).trans (add_le_add e1 e2))
     ring
-  · rw [Matrix.submatrix_apply, hAc, hA₁c, hr₁, abs_sub_comm]
-    exact hδ _ (hmem x y).1 _ (hr _ _) (hmem x y).2
-  · rw [Matrix.submatrix_apply, hBc, hB₁c, hr₁, abs_sub_comm]
-    exact hδθ _ (hmem x y).1 _ (hr _ _) (hmem x y).2
+  · simp only [Matrix.submatrix_apply, hAc, hA₁c, hr₁]
+    exact (abs_sub_comm _ _).trans_le <| hδ _ (hmem x y).1 _ (hr _ _) (hmem x y).2
+  · simp only [Matrix.submatrix_apply, hBc, hB₁c, hr₁]
+    exact (abs_sub_comm _ _).trans_le <| hδθ _ (hmem x y).1 _ (hr _ _) (hmem x y).2
 
 end SpinGlasses

@@ -121,10 +121,11 @@ private theorem tendsto_root_independent_terms {S : ι → ℝ} {s : ι → ℝ}
   have e2 : √(S i / s i ^ 4) = √(S i) / s i ^ 2 := by
     rw [show s i ^ 4 = (s i ^ 2) ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg _),
       Real.sqrt_sq (sq_nonneg _)]
-  have e3 : √3 * (s i)⁻¹ + √(S i) / s i ^ 2 = (√3 * s i + √(S i)) / s i ^ 2 := by
+  have e3 : √3 * (s i)⁻¹ + √(S i / s i ^ 4) = (√3 * s i + √(S i)) / s i ^ 2 := by
+    rw [e2]
     field_simp
   simp only [comp_apply]
-  rw [e1, e2, e3, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hs.le]
+  rw [e1, e3, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hs.le]
 
 /-- **Uniform good parameter sets for energies with independent terms** (OpenAI Lemma 6.1,
 independent-terms form). This is `exists_good_parameters_forall_ghirlandaGuerra` for the random
