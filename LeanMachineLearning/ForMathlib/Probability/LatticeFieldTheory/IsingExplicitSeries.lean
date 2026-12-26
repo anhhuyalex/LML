@@ -777,6 +777,105 @@ theorem exists_polynomial_highField_coefficient (n : ℕ) :
   congr 2
   ring
 
+/-- The cluster coefficient is an integer polynomial in `exp (-4 K)` of degree at most `d m`:
+`L ^ d` times it is one for every large side `L`, and consecutive sides are coprime. -/
+private lemma exists_intPolynomial_cluster {m : ℕ} (hm : 1 ≤ m) :
+    ∃ R : Polynomial ℤ, R.natDegree ≤ Fintype.card ι * m ∧ ∀ K : ℝ,
+      C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        R.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) := by
+  have h (k : ℕ) (hk : 2 * m < k + 3) : ∃ P : Polynomial ℤ, P.natDegree ≤ Fintype.card ι * m ∧
+      ∀ K : ℝ, P.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) =
+        ((k + 3) ^ Fintype.card ι : ℕ) * C[fun _ : ι ↦ Real.exp (-2 * K), m] := by
+    have hcard : Fintype.card (𝕋 k) = (k + 3) ^ Fintype.card ι := by
+      rw [Fintype.card_fun, ZMod.card]
+    obtain ⟨P, hdeg, hP⟩ := exists_intPolynomial_coeff_logDeriv
+      (fun S : Finset (𝕋 k) ↦ ∑ i, #{x | x ∈ S ∧ x + e[k] i ∉ S}) (d := Fintype.card ι)
+      (by simp) (fun S ↦ by
+        rw [← card_univ, ← smul_eq_mul, ← sum_const]
+        exact sum_le_sum fun i _ ↦ card_le_card fun x hx ↦ (mem_filter.1 hx).2.1) univ m
+    refine ⟨P, hdeg, fun K ↦ ?_⟩
+    have h1 := coeff_logDeriv_cayley_eq e[k] (fun _ ↦ Real.exp (-2 * K)) hm
+      (relation_periodic (k := k) (n := m) hk)
+    have h2 := hP ℝ (Real.exp (-4 * K))
+    simp only [← prod_ite_eq_exp_pow] at h2 ⊢
+    rw [← h2, ← hcard]
+    exact h1
+  obtain ⟨P, hPd, hP⟩ := h (2 * m) (by omega)
+  obtain ⟨Q, hQd, hQ⟩ := h (2 * m + 1) (by omega)
+  have hco : Nat.Coprime ((2 * m + 3) ^ Fintype.card ι) ((2 * m + 1 + 3) ^ Fintype.card ι) := by
+    refine Nat.Coprime.pow _ _ ?_
+    rw [show 2 * m + 1 + 3 = 2 * m + 3 + 1 by ring]
+    exact Nat.coprime_self_add_right.2 (Nat.coprime_one_right _)
+  obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.2 hco
+  refine ⟨Polynomial.C u * P + Polynomial.C v * Q,
+    Polynomial.natDegree_add_le_of_degree_le
+      ((Polynomial.natDegree_C_mul_le _ _).trans hPd)
+      ((Polynomial.natDegree_C_mul_le _ _).trans hQd), fun K ↦ ?_⟩
+  simp only [Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_C, hP K, hQ K]
+  simp only [eq_intCast]
+  have huv' : (u : ℝ) * ((2 * m + 3) ^ Fintype.card ι : ℕ) +
+      (v : ℝ) * ((2 * m + 1 + 3) ^ Fintype.card ι : ℕ) = 1 := by exact_mod_cast huv
+  generalize C[fun _ : ι ↦ Real.exp (-2 * K), m] = c
+  linear_combination -c * huv'
+
+/-- **The coefficient polynomials of the source**, `C_n = (1 - y)ⁿ B_n` with `B_n` an integer
+polynomial of degree at most `(d - 1) n` (so `2 n` on the cubic lattice): for isotropic coupling
+`K ≥ 0` and `y = exp (-4 K)` the `n`-th coefficient is `2 (1 - y)ⁿ B_n (y) / 4ⁿ`. -/
+theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
+    ∃ D : Polynomial ℤ, D.natDegree ≤ (Fintype.card ι - 1) * n ∧ ∀ K : ℝ, 0 ≤ K →
+      M[fun _ : ι ↦ K, n] = 2 * (1 - Real.exp (-4 * K)) ^ n *
+        D.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) / 4 ^ n := by
+  have h (m : ℕ) := fun hm : 1 ≤ m ↦ exists_intPolynomial_cluster (ι := ι) hm
+  choose! R hRd hR using h
+  set P : Polynomial ℤ := Polynomial.C (Nat.choose (2 * n - 1) n : ℤ) -
+    ∑ m ∈ Finset.Icc 1 n, Polynomial.C (Nat.choose (2 * n) (n + m) : ℤ) * R m with hP
+  have hPd : P.natDegree ≤ Fintype.card ι * n := by
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun m hm ↦ ?_
+    obtain ⟨hm1, hmn⟩ := mem_Icc.1 hm
+    exact (Polynomial.natDegree_C_mul_le _ _).trans
+      ((hRd m hm1).trans (Nat.mul_le_mul_left _ hmn))
+  have hchoose : Nat.choose (2 * n) n = 2 * Nat.choose (2 * n - 1) n := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Nat.add_sub_cancel, Nat.choose_succ_succ',
+      Nat.choose_symm_half]
+    ring
+  have hM (K : ℝ) : M[fun _ : ι ↦ K, n] =
+      2 * P.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) / 4 ^ n := by
+    have hsum : ∑ m ∈ Finset.Icc 1 n, (Nat.choose (2 * n) (n + m) : ℝ) *
+          C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        ∑ m ∈ Finset.Icc 1 n, (Nat.choose (2 * n) (n + m) : ℝ) *
+          (R m).eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) :=
+      sum_congr rfl fun m hm ↦ by rw [hR m (mem_Icc.1 hm).1 K]
+    rw [hsum, hchoose, hP, Polynomial.eval₂_sub, Polynomial.eval₂_finsetSum]
+    simp only [Polynomial.eval₂_mul, eq_intCast, Int.cast_natCast]
+    push_cast
+    simp only [Polynomial.eval₂_natCast]
+    ring
+  obtain ⟨D, hDd, hD⟩ := Polynomial.exists_eq_one_sub_X_pow_mul (P := P) (n := n)
+    (by
+      obtain ⟨Q, hQ⟩ := exists_polynomial_highField_coefficient (ι := ι) n
+      refine ⟨Polynomial.C (4 ^ n / 2 : ℝ) * Q, Polynomial.eq_of_infinite_eval_eq _ _
+        ((Set.Ioc_infinite (zero_lt_one' ℝ)).mono fun y hy ↦ ?_)⟩
+      set K := -(log y) / 4 with hK
+      have hK0 : 0 ≤ K := by
+        have := log_nonpos hy.1.le hy.2
+        rw [hK]
+        linarith
+      have hyK : Real.exp (-4 * K) = y := by
+        rw [hK, show -4 * (-(log y) / 4) = log y by ring, exp_log hy.1]
+      have h1 := (hM K).symm.trans (hQ K hK0)
+      rw [hyK, div_eq_iff (by positivity)] at h1
+      change Polynomial.eval y _ = Polynomial.eval y _
+      simp only [Polynomial.eval_map, Polynomial.eval_mul, Polynomial.eval_C,
+        Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_X]
+      linear_combination h1 / 2)
+  refine ⟨D, hDd.trans (by rw [Nat.sub_one_mul]; omega), fun K _ ↦ ?_⟩
+  rw [hM, hD]
+  simp only [Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_sub,
+    Polynomial.eval₂_one, Polynomial.eval₂_X]
+  ring
+
 end Lattice
 
 end Ising

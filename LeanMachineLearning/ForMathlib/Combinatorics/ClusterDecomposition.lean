@@ -268,4 +268,80 @@ theorem moebius_eq_zero_of_union {f : Finset V → R} {A B : Finset V} (hAB : Di
     simp only [union_inter_distrib_right,
       disjoint_iff_inter_eq_empty.1 (hAB.symm.mono_left hT), union_empty]
 
+/-- If `G F = X F'` with `F 0 = 1` and the `k`-th coefficient of `F` has degree at most `d k`,
+so has that of `G`. -/
+theorem natDegree_coeff_le_of_mul_eq {F G : PowerSeries (Polynomial ℤ)} {d : ℕ}
+    (hF0 : constantCoeff F = 1) (h : G * F = X * d⁄dX F)
+    (hF : ∀ k, (coeff k F).natDegree ≤ d * k) (m : ℕ) : (coeff m G).natDegree ≤ d * m := by
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    have h1 := congrArg (coeff m) h
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ,
+      Nat.sub_self, coeff_zero_eq_constantCoeff_apply, hF0, mul_one] at h1
+    have hX : (coeff m (X * d⁄dX F)).natDegree ≤ d * m := by
+      cases m with
+      | zero => simp
+      | succ k =>
+        rw [coeff_succ_X_mul, coeff_derivative]
+        refine Polynomial.natDegree_mul_le.trans ?_
+        have : (k + 1 : Polynomial ℤ).natDegree = 0 := by
+          exact_mod_cast Polynomial.natDegree_natCast (R := ℤ) (k + 1)
+        rw [this, add_zero]
+        exact hF _
+    rw [eq_sub_of_add_eq' h1]
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le hX ?_)
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_
+    have hi' := mem_range.1 hi
+    refine Polynomial.natDegree_mul_le.trans ((add_le_add (ih i hi') (hF _)).trans_eq ?_)
+    rw [← mul_add, Nat.add_sub_cancel' hi'.le]
+
+/-- **Integrality and degree of the cluster coefficients.** If a set `S` has weight `y ^ e S`
+with `e S ≤ d * #S`, the `m`-th coefficient of the logarithmic derivative of the partition
+polynomial is one integer polynomial in `y`, of degree at most `d * m`, over every field. -/
+theorem exists_intPolynomial_coeff_logDeriv {V : Type*} (e : Finset V → ℕ) {d : ℕ} (h0 : e ∅ = 0)
+    (he : ∀ S, e S ≤ d * #S) (W : Finset V) (m : ℕ) :
+    ∃ P : Polynomial ℤ, P.natDegree ≤ d * m ∧ ∀ (K : Type) [Field K] (y : K),
+      coeff m (X * d⁄dX (∑ S ∈ W.powerset, monomial #S (y ^ e S)) *
+        (∑ S ∈ W.powerset, monomial #S (y ^ e S) : PowerSeries K)⁻¹) =
+          P.eval₂ (Int.castRingHom K) y := by
+  set F : PowerSeries (Polynomial ℤ) := ∑ S ∈ W.powerset, monomial #S (Polynomial.X ^ e S) with hF
+  have hF0 : constantCoeff F = 1 := by
+    rw [hF, map_sum, sum_eq_single ∅]
+    · rw [← coeff_zero_eq_constantCoeff_apply, card_empty, coeff_monomial_same, h0, pow_zero]
+    · exact fun S _ hS ↦ by
+        rw [← coeff_zero_eq_constantCoeff_apply, coeff_monomial, ite_eq_right]
+        exact fun h ↦ hS (card_eq_zero.1 h.symm)
+    · exact fun h ↦ absurd (empty_mem_powerset W) h
+  set G := X * d⁄dX F * invOfUnit F 1 with hG
+  have hGF : G * F = X * d⁄dX F := by
+    rw [hG, mul_assoc, mul_comm (invOfUnit F 1), mul_invOfUnit F 1 hF0, mul_one]
+  have hdF (k : ℕ) : (coeff k F).natDegree ≤ d * k := by
+    rw [hF, map_sum]
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun S _ ↦ ?_
+    rw [coeff_monomial]
+    split_ifs with h
+    · exact (Polynomial.natDegree_X_pow_le _).trans (h ▸ he S)
+    · simp
+  refine ⟨coeff m G, natDegree_coeff_le_of_mul_eq hF0 hGF hdF m, fun K _ y ↦ ?_⟩
+  set φ : Polynomial ℤ →+* K := Polynomial.eval₂RingHom (Int.castRingHom K) y with hφ
+  have hFφ : PowerSeries.map φ F = ∑ S ∈ W.powerset, monomial #S (y ^ e S) := by
+    rw [hF, map_sum]
+    refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun k ↦ ?_
+    rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
+    split_ifs <;> simp [hφ]
+  have hne : constantCoeff (PowerSeries.map φ F) ≠ 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+        coeff_zero_eq_constantCoeff_apply, hF0,
+      map_one]
+    exact one_ne_zero
+  have hd : PowerSeries.map φ (d⁄dX F) = d⁄dX (PowerSeries.map φ F) := PowerSeries.ext fun k ↦ by
+    simp [coeff_derivative]
+  have hX : PowerSeries.map φ (X * d⁄dX F) = X * d⁄dX (PowerSeries.map φ F) := by
+    rw [map_mul, PowerSeries.map_X, hd]
+  have h := congrArg (PowerSeries.map φ) hGF
+  rw [map_mul, hX] at h
+  rw [← hFφ, ← h, mul_assoc, PowerSeries.mul_inv_cancel _ hne, mul_one, PowerSeries.coeff_map]
+  rfl
+
 end Finset
+

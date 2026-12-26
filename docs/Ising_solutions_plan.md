@@ -189,10 +189,29 @@ Against the statements of the 3D repository:
 | `exists_leeYang_measure` | `Ising.exists_leeYang_measure` (any dimension and summable ferromagnetic coupling) |
 | `p2U_onsager` | `Ising.tendsto_log_partitionFunction_square_div` |
 
-Not re-created, and outside this target: the repository's results on critical phenomena (computable
-bounds on `K_c`, vanishing of the critical magnetization on `ℤ³`, the ratio and continued-fraction
-methods), the arithmetic of the coefficients beyond divisibility by `(1 - y)^n`, and paper I's
-theorem that no linear ODE with polynomial coefficients exists.
+### The ten target theorems of Paper II
+
+The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.02396).
+
+| Target | Content | Status in LML |
+| --- | --- | --- |
+| C8 (Thm 4.4) | `C_n = (1-y)^n B_n`, `B_n ∈ ℤ[y]`, degree `≤ 2n` | Done: `Ising.exists_intPolynomial_highField_coefficient` |
+| C13 (Thm 6.1) | pressure series in a field, error bound | Done |
+| C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Partial: one large cube gives every coefficient; the root-average form of `a_{n,k}` is not stated |
+| C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Partial: the derivative series; not the limit `h ↓ 0` or the `m/√π` asymptotics |
+| C16 (Thm 6.2) | pressure germ and recovery of `B_n` | To do |
+| C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
+| C67 (§8.2) | error of second differences of the pressure | To do (needs C65) |
+| C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
+| C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
+| C69 (Thm 6.6) | differential transcendence, block supports | To do |
+
+- [ ] C18: the right limit of the magnetization at `h = 0` and the two asymptotics, by a Tauberian
+  theorem for antitone coefficients.
+- [ ] C16: analyticity of the series on the unit disc and uniqueness of the germ.
+- [ ] C9: the root-average form.
+- [ ] C65, C67, C106, C110: critical temperature and specific heat.
+- [ ] C69, and Paper I (differential transcendence).
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).

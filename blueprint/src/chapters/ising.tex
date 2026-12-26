@@ -816,6 +816,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   Differentiate term by term inside the unit disc and use $w' = -2 w \tanh h$.
 \end{proof}
 
+\begin{theorem}[The coefficient polynomials are integral, of degree at most $2n$]
+  \label{thm:ising_coefficient_integrality}
+  \lean{Ising.exists_intPolynomial_highField_coefficient,
+    Finset.exists_intPolynomial_coeff_logDeriv, Finset.natDegree_coeff_le_of_mul_eq,
+    Polynomial.exists_eq_one_sub_X_pow_mul}
+  \leanok
+  \uses{thm:ising_coefficient_divisibility, thm:ising_cayley_cluster}
+  On $\mathbb{Z}^d$ with isotropic coupling and every $n \ge 1$ there is $B_n \in \mathbb{Z}[y]$ of
+  degree at most $(d - 1) n$ with $\mu_n = 2 (1 - y)^n B_n(y) / 4^n$. For $d = 3$ this is Theorem
+  4.4 of arXiv 2612.02396 (\texttt{C8} of its development).
+\end{theorem}
+\begin{proof}
+  \leanok
+  Newton's recursion keeps integer coefficients and the degree bound $d m$. On the periodic lattice
+  of side $L$ the $m$-th coefficient is $L^d c_m$; sides $2m + 3$ and $2m + 4$ are coprime, so
+  $c_m \in \mathbb{Z}[y]$. Then $4^n \mu_n / 2$ is an integer polynomial of degree at most $d n$,
+  and division by the monic $(y - 1)^n$ keeps integrality.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]
