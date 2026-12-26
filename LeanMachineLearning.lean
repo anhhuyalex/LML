@@ -1256,6 +1256,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathVariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe

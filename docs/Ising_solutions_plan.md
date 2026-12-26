@@ -269,7 +269,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   translation covariance and a Følner family only. Kept on `ℤ^d`: Tau Ceti's plus state is defined
   there.
 - [x] C9: the root-average form (`RootsOfUnityFilter.lean`).
-- [ ] C65, C67, C106, C110: critical temperature and specific heat.
+- [ ] C65, C67, C106, C110: critical temperature and specific heat. The source proof of C65 uses
+  two consequences of Duminil-Copin–Tassion sharpness (their Theorem 2.1): finite susceptibility
+  below `β_c`, and `M(β)² ≥ 1 - (β_c/β)²` above it. Steps:
+  - [x] Random currents and the switching lemma, for any characters (`RandomCurrent.lean`).
+  - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
+  - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
+  - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
 - [ ] C69, and Paper I (differential transcendence).
 
 To do:

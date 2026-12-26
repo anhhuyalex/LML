@@ -14365,3 +14365,6 @@ TauCeti.exists_isingPressure_and_differentiableAt_iff
 TauCeti.existsUnique_isIsingGibbs_of_ne_zero
 TauCeti.not_differentiableAt_isingPressure_of_criticalBeta_lt
 Polynomial.sum_pow_mul_eval_pow_mul
+MeasureTheory.Current.hasSum_current
+MeasureTheory.Current.card_prod_eq
+MeasureTheory.Current.tsum_switching

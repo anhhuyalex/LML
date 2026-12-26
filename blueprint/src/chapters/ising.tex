@@ -1163,6 +1163,34 @@ $\sigma \in \{-1, 1\}^\iota$.
   written as a field trace; the trace form is not restated.
 \end{remark}
 
+\begin{theorem}[Random currents and the switching lemma]
+  \label{thm:random_current_switching}
+  \lean{MeasureTheory.Current.hasSum_current, MeasureTheory.Current.card_prod_eq,
+    MeasureTheory.Current.tsum_switching}
+  \leanok
+  Let $X$ be a finite group, $\chi_e\colon X\to\{\pm1\}$ characters and $J_e$ real couplings,
+  $e\in E$ finite. For a current $n\colon E\to\mathbb{N}$ put $w(n)=\prod_eJ_e^{n_e}/n_e!$ and
+  $\partial n=\prod_e\chi_e^{n_e}$. Then for every character $\psi$
+  \[
+    \sum_{x\in X}\psi(x)\exp\Big(\sum_eJ_e\chi_e(x)\Big)=|X|\sum_{\partial n=\psi}w(n),
+  \]
+  and for every bounded $F$
+  \[
+    \sum_{\partial n_1=\psi_1,\ \partial n_2=\psi_2}w(n_1)w(n_2)F(n_1+n_2)
+    =\sum_{\partial n_1=\psi_1\psi_2,\ \partial n_2=1}w(n_1)w(n_2)F(n_1+n_2)
+      \mathbf{1}\big[\exists k\le n_1+n_2,\ \partial k=\psi_2\big]
+  \]
+  (Griffiths--Hurst--Sherman; Aizenman; Duminil-Copin--Tassion, Lemma~2.2). Graphs, hypergraphs and
+  external fields are all instances, with no ghost vertex and no sign condition on $J$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Expand each exponential and use the orthogonality of characters. For the switching identity group
+  the pairs by $N=n_1+n_2$: the weight becomes $w(N)$ times a binomial coefficient, which counts
+  subsets of the multiset of edges of $N$. In a group of exponent two, symmetric difference with a
+  fixed subset of product $\psi_2$ maps the subsets of product $\psi_2$ onto those of product $1$.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]
