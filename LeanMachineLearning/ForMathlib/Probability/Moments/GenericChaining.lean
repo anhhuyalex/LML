@@ -82,9 +82,11 @@ private lemma lintegral_ofReal_div_sub_le {X : Ω → ℝ} {s b : ℝ≥0}
     have h5 : π / (1 / 2) = 2 ^ 2 * (π / 2) := by ring
     rw [integral_gaussian_Ioi, h5, sqrt_mul (by positivity), sqrt_sq two_pos.le]
     ring
+  have hprod : ∫ u in Ioi (0 : ℝ), exp (-(b : ℝ) ^ 2 / 2) * exp (-(1 / 2) * u ^ 2) =
+      √(π / 2) * exp (-(b : ℝ) ^ 2 / 2) := by
+    rw [integral_const_mul, hval, mul_comm]
   rw [← ofReal_integral_eq_lintegral_ofReal (hint.const_mul _).integrableOn
-    (ae_of_all _ fun _ => by positivity), integral_const_mul, hval, mul_comm,
-    ENNReal.ofReal_mul (sqrt_nonneg _)]
+    (ae_of_all _ fun _ => by positivity), hprod, ENNReal.ofReal_mul (sqrt_nonneg _)]
 
 variable [Countable E]
 
@@ -166,10 +168,11 @@ private lemma two_pow_mul_exp_le (n : ℕ) :
     have h2 : √((2 : ℝ) ^ n) ^ 2 = 2 ^ n := sq_sqrt (by positivity)
     push_cast
     linear_combination (-9 / 2 : ℝ) * h2
-  have hc : ((2 ^ 2 ^ n * 2 ^ 2 ^ (n + 1) : ℕ) : ℝ) = 8 ^ 2 ^ n := by
-    rw [pow_succ 2 n, mul_two, pow_add, show (8 : ℝ) = 2 * 2 * 2 by norm_num, mul_pow, mul_pow]
-    push_cast
-    ring
+  have h8 : 2 ^ 2 ^ n * 2 ^ 2 ^ (n + 1) = 8 ^ 2 ^ n := by
+    have h2 : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [pow_succ, mul_two]
+    rw [h2, pow_add, ← mul_pow, ← mul_pow]
+    norm_num
+  have hc : ((2 ^ 2 ^ n * 2 ^ 2 ^ (n + 1) : ℕ) : ℝ) = 8 ^ 2 ^ n := by exact_mod_cast h8
   have h16 : (16 : ℝ) ≤ exp (9 / 2) := by
     have h2 : (2 : ℝ) ≤ exp 1 := by linarith only [add_one_le_exp (1 : ℝ)]
     calc (16 : ℝ) = 2 ^ 4 := by norm_num
