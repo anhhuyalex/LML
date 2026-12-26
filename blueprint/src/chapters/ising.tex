@@ -902,6 +902,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   non-increasing.
 \end{proof}
 
+\begin{theorem}[Analyticity of the high-field series and recovery of its coefficients]
+  \label{thm:ising_germ_recovery}
+  \lean{analyticOnNhd_tsum_mul_pow_of_norm_le, eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one,
+    eq_of_frequently_tsum_moment_series_eq}
+  \leanok
+  A power series with bounded coefficients over $\mathbb{R}$ or $\mathbb{C}$ is analytic on the
+  unit disc, and its coefficients are determined by its values on any set accumulating at a point
+  of the disc. Hence the coefficients $\mu_n \in [0, 1]$, $n \ge 1$, of the high-field series are
+  determined by the pressure at any set of values of $w = 1 / \cosh^2 h$ accumulating inside
+  $(-1, 1)$, and by the identity theorem an analytic function on the disc that agrees with the
+  series near one point agrees with it everywhere. (arXiv 2612.02396, Theorem 6.2.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The radius of convergence is at least one. The sum vanishes near the accumulation point by the
+  principle of isolated zeros, hence on the whole disc, which is connected; at the origin all
+  coefficients are then zero.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

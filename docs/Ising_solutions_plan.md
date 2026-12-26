@@ -199,7 +199,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C13 (Thm 6.1) | pressure series in a field, error bound | Done |
 | C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Partial: one large cube gives every coefficient; the root-average form of `a_{n,k}` is not stated |
 | C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
-| C16 (Thm 6.2) | pressure germ and recovery of `B_n` | To do |
+| C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
 | C67 (§8.2) | error of second differences of the pressure | To do (needs C65) |
 | C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
@@ -218,7 +218,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [ ] C18 extras: `m ≤ 1` and positivity of `m` at low temperature (needs a Peierls argument).
 - [ ] `tendsto_sqrt_mul_tsum_nat_add` is the case `3/2`; tails of order `n^(-α)`, `α > 1`, by the
   same comparison, when a caller appears.
-- [ ] C16: analyticity of the series on the unit disc and uniqueness of the germ.
+- [x] C16: analyticity on the unit disc and recovery (`PowerSeriesZero.lean`, `MomentSeries.lean`).
+- [ ] `eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one` is over `RCLike`; over a general
+  complete field only accumulation at `0` is available (no connectedness).
 - [ ] C9: the root-average form.
 - [ ] C65, C67, C106, C110: critical temperature and specific heat.
 - [ ] C69, and Paper I (differential transcendence).

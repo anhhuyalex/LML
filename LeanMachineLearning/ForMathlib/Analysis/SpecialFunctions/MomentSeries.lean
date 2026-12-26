@@ -216,10 +216,11 @@ private lemma tsum_moment_series_le (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
   have h2 : w ^ (1 + 1) ≤ w := (pow_le_pow_of_le_one hw.1 hw.2 one_le_two).trans_eq (pow_one w)
   exact (add_le_add h0 (h1.trans h2)).trans_eq (by ring)
 
-/-- The moments of order `≥ 1` are determined by the values of the series on `(0, 1)`. -/
-theorem eq_of_forall_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
-    (hb : ∀ k, b k ∈ Set.Icc (0 : ℝ) 1) (h : ∀ w ∈ Set.Ioo (0 : ℝ) 1, S[a, w] = S[b, w])
-    (k : ℕ) : a (k + 1) = b (k + 1) := by
+/-- **Recovery of the moments**: the moments of order `≥ 1` are determined by the values of the
+series on any set of arguments accumulating at some point of `(-1, 1)`. -/
+theorem eq_of_frequently_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
+    (hb : ∀ k, b k ∈ Set.Icc (0 : ℝ) 1) {w₀ : ℝ} (hw₀ : |w₀| < 1)
+    (h : ∃ᶠ w in 𝓝[≠] w₀, S[a, w] = S[b, w]) (k : ℕ) : a (k + 1) = b (k + 1) := by
   have hbd (k : ℕ) : ‖(a (k + 1) - b (k + 1)) / (2 * (k + 1))‖ ≤ 1 := by
     have h1 : (1 : ℝ) ≤ 2 * (k + 1) := by
       have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
@@ -228,30 +229,47 @@ theorem eq_of_forall_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k �
     exact (div_le_self (abs_nonneg _) h1).trans (abs_le.2
       ⟨by linarith [(ha (k + 1)).1, (hb (k + 1)).2], by linarith [(ha (k + 1)).2, (hb (k + 1)).1]⟩)
   have h0 : (fun k : ℕ ↦ (a (k + 1) - b (k + 1)) / (2 * (k + 1))) = 0 := by
-    refine eq_zero_of_frequently_hasSum_mul_pow_zero hbd (Eventually.frequently ?_ |>.filter_mono
-      (nhdsGT_le_nhdsNE (0 : ℝ)))
-    filter_upwards [Ioo_mem_nhdsGT (one_pos : (0 : ℝ) < 1)] with w hw
+    refine eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one hbd
+      (by rwa [Real.norm_eq_abs]) ?_
+    have hw₁ : ∀ᶠ w in 𝓝[≠] w₀, |w| < 1 :=
+      nhdsWithin_le_nhds ((continuous_abs.tendsto w₀).eventually_lt_const hw₀)
+    have hne : ∀ᶠ w in 𝓝[≠] w₀, w ≠ 0 := by
+      rcases eq_or_ne w₀ 0 with rfl | h0
+      · exact self_mem_nhdsWithin
+      · exact nhdsWithin_le_nhds (isOpen_ne.mem_nhds h0)
+    refine (h.and_eventually (hw₁.and hne)).mono fun w ⟨heq, hw, hw0⟩ => ?_
     have hsumm (a : ℕ → ℝ) (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1) :
         Summable fun k : ℕ ↦ a (k + 1) * w ^ (k + 1) / (2 * (k + 1)) := by
       refine .of_norm_bounded ((summable_nat_add_iff 1).2
-        (summable_geometric_of_lt_one hw.1.le hw.2)) fun k ↦ ?_
-      rw [Real.norm_of_nonneg (term_nonneg ha ⟨hw.1.le, hw.2.le⟩ k)]
-      refine (div_le_self (mul_nonneg (ha _).1 (pow_nonneg hw.1.le _)) ?_).trans
-        (mul_le_of_le_one_left (pow_nonneg hw.1.le _) (ha _).2)
-      have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-      linarith
+        (summable_geometric_of_lt_one (abs_nonneg w) hw)) fun k ↦ ?_
+      have h1 : (1 : ℝ) ≤ 2 * (k + 1) := by
+        have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+        linarith
+      rw [norm_div, norm_mul, norm_pow, Real.norm_of_nonneg (ha _).1, Real.norm_eq_abs w,
+        Real.norm_of_nonneg (zero_le_one.trans h1)]
+      exact (div_le_self (mul_nonneg (ha _).1 (pow_nonneg (abs_nonneg w) _)) h1).trans
+        (mul_le_of_le_one_left (pow_nonneg (abs_nonneg w) _) (ha _).2)
     have hsummd : Summable fun k : ℕ ↦ (a (k + 1) - b (k + 1)) / (2 * (k + 1)) * w ^ k :=
-      .of_norm_bounded (summable_geometric_of_lt_one hw.1.le hw.2) fun k ↦ by
-        rw [norm_mul, norm_pow, Real.norm_of_nonneg hw.1.le]
-        exact mul_le_of_le_one_left (pow_nonneg hw.1.le _) (hbd k)
-    refine hsummd.hasSum_iff.2 ((mul_eq_zero.1 ?_).resolve_left hw.1.ne')
+      .of_norm_bounded (summable_geometric_of_lt_one (abs_nonneg w) hw) fun k ↦ by
+        rw [norm_mul, norm_pow, Real.norm_eq_abs w]
+        exact mul_le_of_le_one_left (pow_nonneg (abs_nonneg w) _) (hbd k)
+    refine hsummd.hasSum_iff.2 ((mul_eq_zero.1 ?_).resolve_left hw0)
     rw [← tsum_mul_left]
     have h1 := (hsumm a ha).tsum_sub (hsumm b hb)
-    rw [h w hw, sub_self] at h1
+    rw [heq, sub_self] at h1
     exact (tsum_congr fun k ↦ by rw [pow_succ']; ring).trans h1
   have := congrFun h0 k
   rw [Pi.zero_apply, div_eq_zero_iff, sub_eq_zero] at this
   exact this.resolve_right (by positivity)
+
+/-- The moments of order `≥ 1` are determined by the values of the series on `(0, 1)`. -/
+theorem eq_of_forall_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
+    (hb : ∀ k, b k ∈ Set.Icc (0 : ℝ) 1) (h : ∀ w ∈ Set.Ioo (0 : ℝ) 1, S[a, w] = S[b, w])
+    (k : ℕ) : a (k + 1) = b (k + 1) := by
+  have hmem : Set.Ioo (0 : ℝ) 1 ∈ 𝓝 (1 / 2 : ℝ) := Ioo_mem_nhds (by norm_num) (by norm_num)
+  refine eq_of_frequently_tsum_moment_series_eq ha hb (w₀ := 1 / 2)
+    (by norm_num [abs_of_pos]) (Eventually.frequently ?_) k
+  exact nhdsWithin_le_nhds (mem_of_superset hmem h)
 
 /-- If `c n - S (m n) w` converges for every `w ∈ (0, 1]`, then the constants converge: the
 series is small for small `w`, uniformly in `n`. -/
