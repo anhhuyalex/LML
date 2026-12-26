@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 
@@ -18,12 +19,15 @@ Let `Y e`, `e : E`, be countably many sub-Gaussian variables with variance proxi
 `𝔼 Z ≤ √(π / 2) ∑ e, exp (-(a e)² / 2)`, and `Y e ≤ σ e (a e + Z)` for all `e` at once. So the
 supremum of sums of `Y e` over an arbitrary family of finite sets of links is bounded by the largest
 weighted length of a set, with no metric, partition or independence assumption. Chaining bounds
-are choices of the links, the sets and the levels; admissible nets give Talagrand's `γ₂` bound.
+are choices of the links, the sets and the levels; admissible nets give Talagrand's `γ₂` bound, and
+nets of given radii the entropy number bound.
 
 ## Main results
 
 * `ProbabilityTheory.lintegral_iSup_ofReal_div_sub_le`: the excess over the levels.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sum_le`: the chaining bound for sets of links.
+* `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius`: the entropy number form of
+  Dudley's bound on a pseudometric space.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`,
   `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_forall_exists_eq`: **generic chaining** along
   admissible nets.
@@ -277,5 +281,39 @@ theorem lintegral_iSup_ofReal_sub_le_of_forall_exists_eq {T : Type*} {X : T → 
     (lintegral_iSup_ofReal_sub_le_of_admissible h hfin hcard h0)
   obtain ⟨N, hN⟩ := hex t
   exact le_iSup_of_le t (le_iSup_of_le N (by rw [hN]))
+
+/-- **The entropy number bound** ([van Handel], Section 6.4): let `T` be a pseudometric space, let
+the increments `X s - X t` be sub-Gaussian with variance proxy `dist s t ^ 2`, and let the finite
+sets `C n`, of at most `2 ^ 2 ^ n` points and with `C 0 = {t₀}`, cover `T` within distance `r n`.
+If every point lies in some `C n`, then the expected supremum of `X t - X t₀` is at most
+`5 ∑ n, √(2 ^ n) (r (n + 1) + r n)`. -/
+theorem lintegral_iSup_ofReal_sub_le_tsum_radius {T : Type*} [PseudoMetricSpace T] {X : T → Ω → ℝ}
+    {C : ℕ → Finset T} {r : ℕ → ℝ≥0} {t₀ : T}
+    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
+    (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n) (h0 : C 0 = {t₀})
+    (hcov : ∀ n t, ∃ c ∈ C n, nnDist t c ≤ r n) (hex : ∀ t, ∃ n, t ∈ C n) :
+    ∫⁻ ω, ⨆ t, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
+      5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) := by
+  classical
+  choose c hcC hcr using hcov
+  let net (n : ℕ) (t : T) : T := if t ∈ C n then t else c n t
+  have hmem (n : ℕ) (t : T) : net n t ∈ C n := by
+    by_cases ht : t ∈ C n <;> simp [net, ht, hcC]
+  have hdist (n : ℕ) (t : T) : nnDist t (net n t) ≤ r n := by
+    by_cases ht : t ∈ C n <;> simp [net, ht, hcr]
+  have hsub (n : ℕ) : range (net n) ⊆ (C n : Set T) := range_subset_iff.2 (hmem n)
+  have hfin (n : ℕ) : (range (net n)).Finite := (C n).finite_toSet.subset (hsub n)
+  have hncard (n : ℕ) : (range (net n)).ncard ≤ 2 ^ 2 ^ n :=
+    (ncard_le_ncard (hsub n) (C n).finite_toSet).trans ((ncard_coe_finset _).le.trans (hcard n))
+  have hnet0 (t : T) : net 0 t = t₀ := by simpa [h0] using hmem 0 t
+  refine (lintegral_iSup_ofReal_sub_le_of_forall_exists_eq (net := net) h hfin hncard hnet0
+    fun t => (hex t).imp fun n hn => ite_eq_left hn).trans ?_
+  have hstep (t : T) (n : ℕ) : nnDist (net (n + 1) t) (net n t) ≤ r (n + 1) + r n :=
+    (nnDist_triangle_left _ _ t).trans (add_le_add (hdist (n + 1) t) (hdist n t))
+  have hterm (t : T) (n : ℕ) :
+      (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * nnDist (net (n + 1) t) (net n t) ≤
+        (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) :=
+    mul_le_mul_right (by exact_mod_cast hstep t n) _
+  exact mul_le_mul_right (iSup_le fun t => tsum_le_tsum (hterm t)) _
 
 end ProbabilityTheory

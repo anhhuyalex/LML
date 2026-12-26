@@ -567,6 +567,24 @@ $\mathbf E\sup_{t}(X_t-X_{t_0})_+\le5\sup_t\sum_{n\ge0}2^{n/2}d(\pi_{n+1}t,\pi_n
 Every $X_t$ is one of the $X_{\pi_Nt}$.
 \end{proof}
 
+\begin{theorem}[Entropy number bound]\label{thm:vanhandel:entropy-numbers}
+  \lean{ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius}
+  \leanok
+\litsource{van Handel, Section~6.4 (entropy numbers) and Corollary~5.25}
+Let $(T,d)$ be a pseudometric space and $X_s-X_t$ $d(s,t)^2$-subgaussian. Let $C_n\subseteq T$, $n\ge0$, be
+finite with $|C_n|\le2^{2^n}$, $C_0=\{t_0\}$, such that every $t$ is within distance $r_n$ of $C_n$, and suppose
+that every point of $T$ lies in some $C_n$. Then
+\[
+\mathbf E\sup_{t\in T}(X_t-X_{t_0})_+\le5\sum_{n\ge0}2^{n/2}(r_{n+1}+r_n).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:generic-chaining-sup}
+Let $\pi_nt=t$ if $t\in C_n$ and otherwise a point of $C_n$ within distance $r_n$ of $t$. Then
+$d(\pi_{n+1}t,\pi_nt)\le r_{n+1}+r_n$; apply Theorem~\ref{thm:vanhandel:generic-chaining-sup}.
+\end{proof}
+
 \begin{remark}
 The notes state Theorem~6.24 with labelled nets and an unspecified constant, for separable processes. The
 version above is the admissible-net form of Definition~6.29, with representatives $\pi_nt\in A_n(t)$ and
