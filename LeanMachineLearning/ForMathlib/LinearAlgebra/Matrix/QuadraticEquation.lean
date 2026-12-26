@@ -63,13 +63,13 @@ theorem mul_inv_mul_sq_add_smul_eq (hL : IsUnit L.det) {a : R} (B : Matrix m n R
     (C' : Matrix n m R) (h : L * L - a • L = C' * B) :
     (B * L⁻¹ * C') * (B * L⁻¹ * C') + a • (B * L⁻¹ * C') = B * C' := by
   have key : L⁻¹ * (C' * B) * L⁻¹ = 1 - a • L⁻¹ := by
-    rw [← h, Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc, nonsing_inv_mul _ hL,
-      Matrix.one_mul, mul_nonsing_inv _ hL]
+    rw [← h, Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc]
+    rw [nonsing_inv_mul _ hL, Matrix.one_mul, mul_nonsing_inv _ hL]
     rw [Matrix.mul_smul, nonsing_inv_mul _ hL, Matrix.smul_mul, Matrix.one_mul]
   have e : (B * L⁻¹ * C') * (B * L⁻¹ * C') = B * (L⁻¹ * (C' * B) * L⁻¹) * C' := by
     simp only [Matrix.mul_assoc]
-  rw [e, key, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul,
-    sub_add_cancel]
+  rw [e, key, Matrix.mul_sub, Matrix.sub_mul]
+  rw [Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul, sub_add_cancel]
 
 end CommRing
 
@@ -81,8 +81,9 @@ definite. -/
 private lemma mul_sub_pos_of_eigenvector (hC : C.PosDef) (h : L * L - a • L = C) {v : n → ℝ}
     (hv : v ≠ 0) {t : ℝ} (ht : L *ᵥ v = t • v) : 0 < t * (t - a) := by
   have e : C *ᵥ v = (t * (t - a)) • v := by
-    rw [← h, sub_mulVec, smul_mulVec, ← mulVec_mulVec, ht, mulVec_smul, ht, smul_smul, smul_smul,
-      ← sub_smul]
+    rw [← h, sub_mulVec, smul_mulVec, ← mulVec_mulVec]
+    rw [ht, mulVec_smul, ht, smul_smul]
+    rw [smul_smul, ← sub_smul]
     ring_nf
   have h1 := hC.dotProduct_mulVec_pos hv
   rw [star_trivial, e, dotProduct_smul, smul_eq_mul] at h1
@@ -149,7 +150,8 @@ theorem PosDef.existsUnique_posDef_mul_self_sub_smul_eq (hC : C.PosDef) (a : ℝ
   set s := CFC.sqrt D with hs
   have hs0 : s.PosSemidef := nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg D)
   have hsol : (s + (a / 2) • 1) * (s + (a / 2) • 1) - a • (s + (a / 2) • 1) = C := by
-    rw [hsq, hs, CFC.sqrt_mul_sqrt_self D hD0, hD, add_sub_cancel_right]
+    rw [hsq, hs, CFC.sqrt_mul_sqrt_self D hD0]
+    rw [hD, add_sub_cancel_right]
   refine ⟨s + (a / 2) • 1, ⟨?_, hsol⟩, fun L ⟨hL, h⟩ => ?_⟩
   · refine (posDef_iff_posSemidef_sub hC hsol
       (hs0.isHermitian.add (isHermitian_one.smul (IsSelfAdjoint.all _)))).2 ?_
