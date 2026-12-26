@@ -224,9 +224,14 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   `TauCeti.exists_dividedDifference_eq_iteratedDeriv`; no caller.
 - [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`
   (`IsingCriticalBeta.lean`), positive by Tau Ceti.
-- [ ] Uniqueness at every `β < β_c` and `m(β) > 0` above it need monotonicity of the spontaneous
-  magnetization in `β` (LML's Griffiths inequality gives it in finite volume) and the
-  Lebowitz–Martin-Löf criterion. Tau Ceti records both as not proved.
+- [x] Uniqueness for `β < β_c`, positive magnetization for `β > β_c`, and the uniqueness
+  criterion at any field (`IsingUniqueness.lean`).
+- [ ] Open there: the behaviour at `β = β_c`; uniqueness for `h ≠ 0` (needs equality of the plus
+  and minus magnetizations, by Lee–Yang or GHS); identifying `⟨σ_0⟩₊` with the right derivative
+  of the pressure in `IsingSpontaneousMagnetization.lean`.
+- [ ] `integral_gibbsDistribution_isingPotential_bot` is for `ℤ^d` and plus boundary; the same
+  holds for any nearest-neighbour Ising potential on a locally finite graph and any boundary
+  condition (fields `h + β ∑ ω_w`).
 - [ ] Critical temperature: compare `½ log (512 d²)` with the sharp asymptotics; only finiteness
   is claimed.
 - [ ] C18 extra: `m ≤ 1`.

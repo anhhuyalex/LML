@@ -1012,6 +1012,53 @@ $\sigma \in \{-1, 1\}^\iota$.
   and its image under the spin flip are different Gibbs measures.
 \end{proof}
 
+\begin{lemma}[Plus boundary condition as a graph model]
+  \label{lem:plus_boundary_graph}
+  \lean{TauCeti.integral_gibbsDistribution_isingPotential_bot}
+  \leanok
+  The Gibbs distribution in a finite volume $\Delta \subset \mathbb{Z}^d$ with plus boundary
+  condition is the Ising model on the graph induced on $\Delta$, with coupling $\beta$ and field
+  $h + \beta \, \#\{w \notin \Delta : w \sim v\}$ at $v$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Sum the potential over the sites of $\Delta$, the bonds inside and the bonds leaving $\Delta$.
+\end{proof}
+
+\begin{theorem}[Uniqueness and magnetization]
+  \label{thm:ising_uniqueness_criterion}
+  \lean{TauCeti.existsUnique_isIsingGibbs_iff,
+    TauCeti.existsUnique_isIsingGibbs_iff_integral_spin_eq_zero,
+    TauCeti.IsPlusState.integral_spin_mono, TauCeti.IsPlusState.integral_spin_nonneg}
+  \leanok
+  \uses{lem:plus_boundary_graph}
+  For $\beta \ge 0$ there is exactly one Gibbs measure if and only if the plus and minus states
+  give $\{\sigma_0 = 1\}$ the same probability; at zero field, if and only if the plus state has
+  $\langle \sigma_0 \rangle = 0$. The magnetization $\langle \sigma_0 \rangle_+$ is nondecreasing
+  in $\beta \ge 0$ and $h \ge 0$. (Lebowitz--Martin-L\"of; Ginibre.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The minus and plus states bracket every Gibbs measure, and
+  $\sum_{i \in A} 1_{\sigma_i = 1} - 1_{\sigma_A = 1}$ is nondecreasing in the spins, so a Gibbs
+  measure with the one-site marginals of the plus state is the plus state. Monotonicity is
+  Ginibre's comparison in finite volume.
+\end{proof}
+
+\begin{theorem}[The two sides of the critical temperature]
+  \label{thm:ising_two_sides}
+  \lean{TauCeti.existsUnique_isIsingGibbs_of_lt_criticalBeta,
+    TauCeti.IsPlusState.integral_spin_pos_of_criticalBeta_lt}
+  \leanok
+  \uses{thm:ising_uniqueness_criterion, thm:ising_critical_beta_finite}
+  The zero-field Gibbs measure is unique for $0 \le \beta < \beta_c(d)$, and
+  $\langle \sigma_0 \rangle_+ > 0$ for $\beta > \beta_c(d)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  By monotonicity the set of $\beta$ with zero magnetization is an interval containing $0$.
+\end{proof}
+
 \begin{lemma}[Recovering an exponent from second differences]
   \label{lem:second_difference_exponent}
   \lean{Real.tendsto_rpow_mul_secondDifference, Real.tendsto_logb_secondDifference_ratio}
