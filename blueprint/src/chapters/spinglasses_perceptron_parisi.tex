@@ -4967,6 +4967,37 @@ and the mean averages of an observable $|F|\le A$ of $k$ replicas for the energi
 Both energies are linear in $t$. The slope $x\mapsto(\varepsilon-x)/\sqrt{1-x^2}$ is bounded by a constant $L$ and Lipschitz with the constant $L$ on $[-\rho,\rho]$. Since $(1-\varepsilon x)^2=(\varepsilon-x)^2$, the coefficients of $B$ are those of $B_0$ with $m$ replaced by $R$ and with the slope multiplied by $s=\sqrt{n/(n+1)}$, and $1-s\le1/n$. So the square of the difference of the coefficients is at most a constant times $(R-m)^2+n^{-2}$. The mean of $e^{B_0}$ over $\sigma$ and $\varepsilon$ is bounded from below, because $\sum_\varepsilon e^{(\varepsilon-m)h}\ge1$ for every $h$. Now apply Theorem~\ref{thm:pp:linear-energy-coefficients}.
 \end{proof}
 
+\begin{theorem}[The free energy when a spin is added]\label{thm:pp:added-spin}
+  \lean{SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_added_spin,
+        MeasureTheory.log_sum_exp_add_ising_spin,
+        MeasureTheory.integral_ising_spin_count_tilted_add,
+        MeasureTheory.integral_pi_count_tilted_add_ising_spin_mul,
+        MeasureTheory.integral_pi_count_tilted_add_ising_spin}
+  \leanok
+  \uses{thm:pp:fresh-spin}
+\litsource{OpenAI 2026, Proposition~7.2, (7.16), for $e=b=m=0$; no source found for the general case}
+(1) Let $A$, $V$ and $L$ be functions on a finite set, and let $\langle\cdot\rangle_A$ be the Gibbs average for the energy $A$. Add a spin $\varepsilon=\pm1$ with the energy $V+\varepsilon L$. Then
+\[
+ \log\sum_{\sigma,\varepsilon}e^{A+V+\varepsilon L}=\log\sum_\sigma e^A+\log2+\log\langle\cosh(L)\,e^V\rangle_A,\qquad
+ \langle\varepsilon\rangle=\frac{\langle\sinh(L)\,e^V\rangle_A}{\langle\cosh(L)\,e^V\rangle_A}.
+\]
+For two replicas, the average of $g(\sigma^1,\sigma^2)$ is the average of $g$ for $A$ with the density proportional to $\prod_k\cosh(L(\sigma^k))e^{V(\sigma^k)}$, and the average of $g(\sigma^1,\sigma^2)\varepsilon_1\varepsilon_2$ has the additional factor $\tanh(L(\sigma^1))\tanh(L(\sigma^2))$.
+
+(2) Consider finite systems with integrable random energies $H_n(\sigma)$ and random vectors $v_n(\sigma)$ of bounded length, and an independent standard Gaussian vector $t$. Let $|b|\le1$. Give the pair $(\sigma,\varepsilon)$ the energy $W_n=H_n+b\,v_n\cdot t+\varepsilon(e+v_n\cdot t)$. Suppose that the arrays of the overlaps $R$ and of the products $v_n(\sigma^k)\cdot v_n(\sigma^l)$ satisfy the conditions (1) and (2) of Theorem~\ref{thm:pp:fresh-spin}. Suppose that in the system with the energy $W_n$ the mean of $\varepsilon$ converges to $m$, and that
+\[
+ \mathbb E\langle D(R_{12})\,\varepsilon_1\varepsilon_2\rangle_{W_n}-\mathbb E\langle D(R_{12})R_{12}\rangle_{W_n}\longrightarrow0
+\]
+for every bounded continuous $D$. Then
+\[
+ \mathbb E\log\sum_{\sigma,\varepsilon}e^{W_n}-\mathbb E\log\sum_\sigma e^{H_n}\longrightarrow\log2+L
+\]
+for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:pp:fresh-spin}. A model with a teacher has $b=-m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
+\end{proof}
+
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
   \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
