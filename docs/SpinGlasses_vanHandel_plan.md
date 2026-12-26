@@ -66,6 +66,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Variance of Gaussian polynomials with nonnegative coefficients | `ProbabilityTheory.sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal` | `ForMathlib/Probability/Distributions/Gaussian/MonomialVariance.lean` |
 | Central limit theorem with rate `C / n` for `Tr p(X / √n)` (Example 9.24, Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_trace_aeval_wigner_le` | `ForMathlib/Probability/RandomMatrix/WignerTraceNormalApproximation.lean`, `GaussianTraceNormalApproximation.lean` |
 | Normal approximation of Gaussian quadratic forms, and Problem 9.11(a) for any permutation | `ProbabilityTheory.wassersteinEDist_map_quadForm_pi_gaussianReal_le`, `…wassersteinEDist_map_sum_mul_comp_perm_pi_gaussianReal_le` | `ForMathlib/Probability/Distributions/Gaussian/QuadraticFormNormalApproximation.lean` |
+| Potential of the Ornstein–Uhlenbeck semigroup: Definition 9.10 and Lemma 9.11, all four items, for every Lipschitz function | `ProbabilityTheory.ouPotential`, `…contDiff_ouPotential`, `…norm_fderiv_fderiv_ouPotential_le`, `…ouGenerator_ouPotential`, `…norm_iteratedFDeriv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Smoothing.lean`, `Potential.lean`, `PotentialDerivatives.lean` |
+| Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
+| The Gaussian law is the only law invariant under `P_t`, for one `t > 0` (Problem 9.6(a)) | `ProbabilityTheory.invariant_ouKernel_iff_eq_stdGaussian`, `…Kernel.Invariant.eq_of_forall_tendsto` | `ForMathlib/Probability/OrnsteinUhlenbeck/Stationary.lean` |
 
 ## Available already (not redone)
 
@@ -77,7 +80,7 @@ Lindeberg replacement (Theorem 9.2), second-order Poincaré (Theorem 9.20), unif
 (hypercontractivity, KKL, Friedgut), Markov diffusion triples and the Ornstein–Uhlenbeck semigroup.
 For Chapter 9 also: Wigner's semicircle law under Lindeberg's condition
 (`wigner_semicircle_in_probability_of_lindeberg`, sharper than Theorem 9.4), Proposition 9.8
-(`RandomMatrix/ResolventReplacement.lean`), Stein's method in dimension one (Corollary 9.12, Proposition 9.17:
+(`RandomMatrix/ResolventReplacement.lean`), Stein's method in dimension one (Problem 9.7, Proposition 9.17:
 `Gaussian/Stein/`), and the limit form of Proposition 9.25 with its variance
 (`gaussianEnsemble_linear_statistic_clt`).
 LML: the mean form with the empirical Rademacher complexity
@@ -126,6 +129,12 @@ LML: the mean form with the empirical Rademacher complexity
 * The mean norm of Gaussian matrices is one bound for random operators with sub-Gaussian bilinear
   forms, whatever the dependence between the entries; it follows from the moment bound of the
   same file, and replaces a separate treatment of linear images of Gaussian vectors.
+* `NTK.integral_quadForm_sq_stdGaussian` is derived from `variance_quadForm_pi_gaussianReal`, which is
+  itself Tau Ceti's variance of a Gaussian quadratic form
+  (`Gaussian/StandardVector/QuadraticFormMoments.lean`).
+* Differentiation under the integral with a global bound (`DominatedFDeriv.lean`) uses
+  `contDiff_one_integral_of_dominated`, and the growth bound of Lipschitz functions uses
+  `LipschitzWith.norm_le_max_mul_one_add_norm`.
 
 ## Kept, with reasons
 
@@ -195,6 +204,12 @@ LML: the mean form with the empirical Rademacher complexity
 * The constants `16` and `36` of the operator norm bounds come from the net argument.
 * Problem 9.11(a) excludes cycles of length `1` and `2`: they change the mean or the variance. The
   general quadratic form theorem covers them.
+* The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
+  The derivative of a Gaussian average in its location is on any finite-dimensional inner product space.
+* Higher derivatives of the potential: the derivatives of lower order are assumed bounded. They serve
+  only to differentiate under the integral, and do not enter the bound.
+* Potential: `f` is Lipschitz. Convergence of the integral needs decay of `P_t f - ∫ f dγ`, which
+  holds for polynomial growth too; no caller.
 
 ## To do
 
@@ -203,7 +218,8 @@ LML: the mean form with the empirical Rademacher complexity
    every `x`, not only in the domain.
 2. Section 8.3: the abstract Theorem 8.17 (operators `Γ_i` with `Γ_i (P_t f) ≲ P_t (Γ_i f)`) and the
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
-3. The potential in any dimension (Lemma 9.11, Corollary 9.12). Proposition 9.25 is done. For the
+3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
+   Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
    limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`). Problem 9.11(c), for other laws,
    should follow from Tau Ceti's `wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`, which
@@ -274,5 +290,8 @@ LML: the mean form with the empirical Rademacher complexity
   numbers; another index order needs no new idea and has no caller.
 * `hasSubgaussianMGF_id_gaussianReal` (LML) is a special case of Tau Ceti's
   `hasSubgaussianMGF_sub_gaussianReal`.
-* `NTK.integral_quadForm_sq_stdGaussian` is the uncentred form of
-  `integral_sq_quadForm_sub_trace_eq_pi`; its variance is now `variance_quadForm_pi_gaussianReal`.
+* Tau Ceti's one-dimensional `iSup_steinClass_eq_top_of_not_hasFiniteMoment` could follow from
+  `TauCeti.wassersteinEDist_one_le_of_forall_integrable_lipschitzWith`.
+* `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
+* `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
+  everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.

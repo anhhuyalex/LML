@@ -573,6 +573,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.C
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralPath
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DominatedFDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMeasureExpContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
@@ -764,6 +765,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinOneDuality
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
@@ -1009,6 +1011,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianSmoothingLogDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianSmoothingPath
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LocationDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
@@ -1052,6 +1055,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.LinearInequalities
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.Restrict
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RidgeSecondMoment
@@ -1573,6 +1577,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVa
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Potential
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.PotentialDerivatives
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Stationary
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.SteinMethod
 public import LeanMachineLearning.ForMathlib.Probability.PiHitting
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic

@@ -417,10 +417,9 @@ Gaussian coordinates have all moments; the product $z_az_b$ is in $L^2$ by H\"ol
 The Lean proof of this lemma cites the already formalized Isserlis formula for the quartic model (\texttt{Renormalization/Quartic}) rather than repeating the Wick expansion.
 
 \begin{theorem}[Second moment of a Gaussian quadratic form]\label{thm:ntkcond:stdQuad}
-  \uses{lem:ntkcond:coordFour}
   \lean{NTK.integral_quadForm_sq_stdGaussian}
   \leanok
-\litsource{No source found for this form; it follows from Lemma~\ref{lem:ntkcond:coordFour}}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:vanhandel:quadratic-form-normal}}
 Let $z\sim\mathcal N(0,I_N)$ and let $C$ be any real $N\times N$ matrix. Then
 \[
   \mathbb E\bigl[(z^\top Cz)^2\bigr]=(\operatorname{tr}C)^2+\operatorname{tr}(C^2)+\|C\|_F^2 .
@@ -429,11 +428,11 @@ In particular $\operatorname{Var}(z^\top Cz)=\operatorname{tr}(C^2)+\|C\|_F^2$.
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkcond:coordFour}
+  \uses{thm:vanhandel:quadratic-form-normal}
   \leanok
-$(z^\top Cz)^2=\sum_{a,b,c,d}C_{ab}C_{cd}\,z_az_bz_cz_d$. By Lemma~\ref{lem:ntkcond:coordFour} the expectation is
-$\sum C_{ab}C_{cd}(\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\delta_{bc})
-=(\sum_aC_{aa})^2+\sum_{a,b}C_{ab}^2+\sum_{a,b}C_{ab}C_{ba}$. The mean of $z^\top Cz$ is $\operatorname{tr}C$, which gives the variance.
+By Theorem~\ref{thm:vanhandel:quadratic-form-normal}, $z^\top Cz$ has mean $\operatorname{tr}C$ and variance
+$\frac12\|C+C^\top\|_F^2=\|C\|_F^2+\operatorname{tr}(C^2)$. The second moment is the square of the mean plus the variance.
+Alternatively, expand the square and apply Lemma~\ref{lem:ntkcond:coordFour} to each term.
 \end{proof}
 
 \begin{theorem}[Second moment and Chebyshev bound for the Gaussian trace form and the sandwich]\label{thm:ntkcond:sandwichVariance}

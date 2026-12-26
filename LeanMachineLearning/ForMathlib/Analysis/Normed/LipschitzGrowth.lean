@@ -30,6 +30,15 @@ theorem LipschitzWith.norm_le_max_mul_one_add_norm {E F : Type*} [SeminormedAddC
     mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
   linarith [le_max_right (K : ℝ) ‖f 0‖]
 
+/-- A Lipschitz map satisfies `‖f x‖ ≤ C * (1 + ‖x‖) ^ n` with `C = max K ‖f 0‖`, for every `n ≠ 0`:
+this is the form of a polynomial growth hypothesis. -/
+theorem LipschitzWith.norm_le_max_mul_one_add_norm_pow {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} (hf : LipschitzWith K f) {n : ℕ} (hn : n ≠ 0)
+    (x : E) : ‖f x‖ ≤ max (K : ℝ) ‖f 0‖ * (1 + ‖x‖) ^ n := by
+  refine (hf.norm_le_max_mul_one_add_norm x).trans ?_
+  gcongr
+  exact le_self_pow₀ (le_add_of_nonneg_right (norm_nonneg x)) hn
+
 /-- A bounded derivative gives a Lipschitz bound, for `f : 𝕜 → G` with `𝕜` an `RCLike` field
 and `G` a normed space over it. -/
 theorem norm_sub_le_mul_norm_sub_of_norm_deriv_le {𝕜 G : Type*} [RCLike 𝕜]
