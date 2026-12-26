@@ -1511,10 +1511,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Conc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Herbst
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.LogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.QuadraticObservables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.SecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.TransportInequality
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.AveragedCumulantExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -1710,6 +1713,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
 public import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum

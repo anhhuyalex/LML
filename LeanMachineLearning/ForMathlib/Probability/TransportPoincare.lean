@@ -9,8 +9,10 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
 import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequality
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
 
 /-!
 # The quadratic transportation inequality implies a Poincaré inequality
@@ -64,52 +66,6 @@ section Metric
 
 variable {X : Type*} [PseudoMetricSpace X] {F : X → ℝ} {K κ : ℝ≥0} {x : X} {t : ℝ}
 
-/-- Completing the square: a slope `G` costs the inf-convolution at most `κ t² G² / 4`. -/
-private theorem mul_mul_le_sq_div_add (hκ : κ ≠ 0) (t G d : ℝ) :
-    t * (G * d) ≤ d ^ 2 / κ + κ * G ^ 2 / 4 * t ^ 2 := by
-  have hκ' : (0 : ℝ) < κ := by positivity
-  have h : d ^ 2 / κ + κ * G ^ 2 / 4 * t ^ 2 - t * (G * d) = (d - κ * G * t / 2) ^ 2 / κ := by
-    field_simp
-    ring
-  linarith [show 0 ≤ (d - κ * G * t / 2) ^ 2 / κ by positivity]
-
-private theorem mul_sub_le_mul_add_sq_div (hF : LipschitzWith K F) (hκ : κ ≠ 0) (ht : 0 ≤ t)
-    (x y : X) : t * F x - κ * K ^ 2 / 4 * t ^ 2 ≤ t * F y + dist x y ^ 2 / κ := by
-  have h1 : F x - F y ≤ K * dist x y := (le_abs_self _).trans (hF.dist_le_mul x y)
-  linarith [mul_le_mul_of_nonneg_left h1 ht, mul_mul_le_sq_div_add hκ t K (dist x y)]
-
-private theorem bddBelow_range_mul_add_sq_div (hF : LipschitzWith K F) (hκ : κ ≠ 0) (ht : 0 ≤ t)
-    (x : X) : BddBelow (range fun y ↦ t * F y + dist x y ^ 2 / κ) :=
-  ⟨_, forall_mem_range.2 (mul_sub_le_mul_add_sq_div hF hκ ht x)⟩
-
-private theorem iInf_mul_add_sq_div_le (hF : LipschitzWith K F) (hκ : κ ≠ 0) (ht : 0 ≤ t)
-    (x : X) : ⨅ y, (t * F y + dist x y ^ 2 / κ) ≤ t * F x := by
-  simpa using ciInf_le (bddBelow_range_mul_add_sq_div hF hκ ht x) x
-
-/-- For small `t` only the points near `x` matter in the inf-convolution of `t F` at `x`. -/
-private theorem eventually_mul_sub_le_iInf (hF : LipschitzWith K F) (hκ : κ ≠ 0) {G : ℝ}
-    (hG : ∀ᶠ y in 𝓝 x, F x - F y ≤ G * dist x y) {t : ℕ → ℝ} (ht : Tendsto t atTop (𝓝 0))
-    (ht0 : ∀ n, 0 < t n) :
-    ∀ᶠ n in atTop, t n * F x - κ * G ^ 2 / 4 * t n ^ 2 ≤
-      ⨅ y, (t n * F y + dist x y ^ 2 / κ) := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hG
-  have hlim : Tendsto (fun n ↦ κ * K * t n) atTop (𝓝 0) := by
-    simpa only [mul_zero] using ht.const_mul (κ * K : ℝ)
-  have : Nonempty X := ⟨x⟩
-  filter_upwards [hlim.eventually_lt_const hδ] with n hn
-  refine le_ciInf fun y ↦ ?_
-  rcases lt_or_ge (dist y x) δ with hy | hy
-  · linarith [mul_le_mul_of_nonneg_left (hball hy) (ht0 n).le,
-      mul_mul_le_sq_div_add hκ (t n) G (dist x y)]
-  · have hκ' : (0 : ℝ) < κ := by positivity
-    rw [dist_comm] at hy
-    have h1 : F x - F y ≤ K * dist x y := (le_abs_self _).trans (hF.dist_le_mul x y)
-    have h2 : t n * (K * dist x y) ≤ dist x y ^ 2 / κ := by
-      rw [le_div_iff₀ hκ']
-      nlinarith [mul_le_mul_of_nonneg_right (hn.le.trans hy) (dist_nonneg (x := x) (y := y))]
-    linarith [mul_le_mul_of_nonneg_left h1 (ht0 n).le,
-      show 0 ≤ κ * G ^ 2 / 4 * t n ^ 2 by positivity]
-
 /-- The pointwise second order expansion of the exponential of the inf-convolution of `t F`. -/
 private theorem ofReal_sq_div_two_add_le_liminf (hF : LipschitzWith K F) (hκ : κ ≠ 0) {G : ℝ}
     (hG : ∀ᶠ y in 𝓝 x, F x - F y ≤ G * dist x y) {t : ℕ → ℝ} (ht : Tendsto t atTop (𝓝 0))
@@ -119,15 +75,14 @@ private theorem ofReal_sq_div_two_add_le_liminf (hF : LipschitzWith K F) (hκ : 
         - F x / t n + κ * K ^ 2 / 4)) atTop + ENNReal.ofReal (κ * G ^ 2 / 4) := by
   set Q : ℕ → ℝ := fun n ↦ ⨅ y, (t n * F y + dist x y ^ 2 / κ)
   have hlo (n : ℕ) : t n * F x - κ * K ^ 2 / 4 * t n ^ 2 ≤ Q n :=
-    have : Nonempty X := ⟨x⟩
-    le_ciInf (mul_sub_le_mul_add_sq_div hF hκ (ht0 n).le x)
+    hF.mul_sub_le_iInf_add_sq_div hκ (ht0 n).le x
   have hu : Tendsto (fun n ↦ Q n / t n) atTop (𝓝 (F x)) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le (g := fun n ↦ F x - κ * K ^ 2 / 4 * t n)
       (h := fun _ ↦ F x) ?_ tendsto_const_nhds (fun n ↦ ?_) (fun n ↦ ?_)
     · simpa only [mul_zero, sub_zero] using (ht.const_mul (κ * K ^ 2 / 4 : ℝ)).const_sub (F x)
     · exact (le_div_iff₀ (ht0 n)).2 (by linarith [hlo n])
     · exact (div_le_iff₀ (ht0 n)).2
-        (by linarith [iInf_mul_add_sq_div_le hF hκ (ht0 n).le x])
+        (by linarith [hF.iInf_add_sq_div_le hκ (ht0 n).le x])
   have hexp := (tendsto_exp_sub_one_sub_div_sq ht (fun n ↦ (ht0 n).ne') hu).add_const
     (κ * K ^ 2 / 4 - κ * G ^ 2 / 4 : ℝ)
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -135,7 +90,8 @@ private theorem ofReal_sq_div_two_add_le_liminf (hF : LipschitzWith K F) (hκ : 
     (liminf_le_liminf ?_)) le_rfl)
   · refine le_trans (ENNReal.ofReal_le_ofReal ?_) ENNReal.ofReal_add_le
     linarith
-  · filter_upwards [eventually_mul_sub_le_iInf hF hκ hG ht ht0] with n hn
+  · filter_upwards [(tendsto_nhdsWithin_iff.2 ⟨ht, .of_forall fun n ↦ (ht0 n).le⟩).eventually
+      (hF.eventually_mul_sub_le_iInf_add_sq_div hκ hG)] with n hn
     refine ENNReal.ofReal_le_ofReal ?_
     have h1 : F x / t n - Q n / t n ^ 2 ≤ κ * G ^ 2 / 4 := by
       have := ht0 n
@@ -162,17 +118,17 @@ private theorem ofReal_sq_div_two_add_le_liminf_of_forall (hF : LipschitzWith K 
   exact ge_of_tendsto hε (eventually_mem_nhdsWithin.mono fun ε hε' ↦
     ofReal_sq_div_two_add_le_liminf hF hκ (hG ε hε') ht ht0)
 
-variable [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
+variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
 
 /-- The expectation of the second order remainder is at most the constant which was added. -/
 private theorem lintegral_exp_iInf_sub_one_div_le (hF : LipschitzWith K F) (hκ : κ ≠ 0)
     (hFi : Integrable F μ) (hF0 : ∫ x, F x ∂μ = 0) (ht : 0 < t)
-    (h : ∫⁻ x, ENNReal.ofReal (exp (⨅ y, (t * F y + dist x y ^ 2 / κ))) ∂μ ≤ 1)
-    (hm : Measurable fun x ↦ ⨅ y, (t * F y + dist x y ^ 2 / κ)) :
+    (h : ∫⁻ x, ENNReal.ofReal (exp (⨅ y, (t * F y + dist x y ^ 2 / κ))) ∂μ ≤ 1) :
     ∫⁻ x, ENNReal.ofReal ((exp (⨅ y, (t * F y + dist x y ^ 2 / κ)) - 1) / t ^ 2
       - F x / t + κ * K ^ 2 / 4) ∂μ ≤ ENNReal.ofReal (κ * K ^ 2 / 4) := by
   have hexp : Integrable (fun x ↦ exp (⨅ y, (t * F y + dist x y ^ 2 / κ))) μ :=
-    (lintegral_ofReal_ne_top_iff_integrable hm.exp.aestronglyMeasurable
+    (lintegral_ofReal_ne_top_iff_integrable
+      (hF.measurable_iInf_add_sq_div hκ ht.le).exp.aestronglyMeasurable
       (ae_of_all _ fun x ↦ (exp_pos _).le)).1 (ne_top_of_le_ne_top ENNReal.one_ne_top h)
   have hle : ∫ x, exp (⨅ y, (t * F y + dist x y ^ 2 / κ)) ∂μ ≤ 1 := by
     rwa [← ofReal_integral_eq_lintegral_ofReal hexp (ae_of_all _ fun x ↦ (exp_pos _).le),
@@ -188,15 +144,14 @@ private theorem lintegral_exp_iInf_sub_one_div_le (hF : LipschitzWith K F) (hκ 
     simp only [integral_const, probReal_univ, one_smul, zero_div, sub_zero]
     linarith [div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hle) (sq_nonneg t)]
   · refine ae_of_all _ fun x ↦ ?_
-    have : Nonempty X := ⟨x⟩
-    have hlo := le_ciInf (mul_sub_le_mul_add_sq_div hF hκ ht.le x)
+    have hlo := hF.mul_sub_le_iInf_add_sq_div hκ ht.le x
     have h3 := add_one_le_exp (⨅ y, (t * F y + dist x y ^ 2 / κ))
     have h4 (e : ℝ) : (e - 1) / t ^ 2 - F x / t + κ * K ^ 2 / 4 =
         (e - 1 - t * F x + κ * K ^ 2 / 4 * t ^ 2) / t ^ 2 := by field_simp
     refine (div_nonneg ?_ (sq_nonneg t)).trans_eq (h4 _).symm
     linarith
 
-variable [OpensMeasurableSpace X] [SecondCountableTopology X]
+variable [SecondCountableTopology X]
 
 /-- The inequality for centred functions: Fatou's lemma for the second order expansion. -/
 private theorem lintegral_sq_div_two_le (hκ : κ ≠ 0)
@@ -208,19 +163,16 @@ private theorem lintegral_sq_div_two_le (hκ : κ ≠ 0)
   let t (n : ℕ) : ℝ := 1 / (n + 1)
   have ht : Tendsto t atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have ht0 (n : ℕ) : 0 < t n := by positivity
-  have hm (n : ℕ) : Measurable fun x ↦ ⨅ y, (t n * F y + dist x y ^ 2 / κ) :=
-    (upperSemicontinuous_ciInf (bddBelow_range_mul_add_sq_div hF hκ (ht0 n).le) fun y ↦
-      Continuous.upperSemicontinuous (by fun_prop)).measurable
   have hw (n : ℕ) := lintegral_exp_iInf_sub_one_div_le (μ := μ) hF hκ hFi hF0 (ht0 n) (by
     have := lintegral_exp_iInf_le_of_forall_wassersteinEDist_rpow_le (p := 2) two_ne_zero
       ENNReal.ofNat_ne_top hκ (by simpa using h) (hFi.const_mul (t n))
-      (by simpa using bddBelow_range_mul_add_sq_div hF hκ (ht0 n).le)
-    simpa [integral_const_mul, hF0] using this) (hm n)
+      (by simpa using hF.bddBelow_range_mul_add_sq_div hκ (ht0 n).le)
+    simpa [integral_const_mul, hF0] using this)
   set w : ℕ → X → ℝ≥0∞ := fun n x ↦ ENNReal.ofReal
     ((exp (⨅ y, (t n * F y + dist x y ^ 2 / κ)) - 1) / t n ^ 2 - F x / t n + κ * K ^ 2 / 4)
   have hwm (n : ℕ) : Measurable (w n) := by
     have := hF.continuous.measurable
-    have := hm n
+    have := hF.measurable_iInf_add_sq_div hκ (ht0 n).le
     fun_prop
   refine ENNReal.le_of_add_le_add_right (a := ENNReal.ofReal (κ * K ^ 2 / 4))
     ENNReal.ofReal_ne_top ?_
@@ -316,12 +268,11 @@ theorem poincareInequality_of_forall_sq_wassersteinEDist_two_le [FiniteDimension
     (hdc.memLp_of_hasCompactSupport (hc.fderiv ℝ).norm).integrable_sq
   have hle := evariance_le_of_forall_sq_wassersteinEDist_two_le (κ := 2 * C)
     (by simpa using h) hK (g := fun x ↦ ‖fderiv ℝ f x‖) (ae_of_all _ fun x ε hε ↦ by
-      have hd := (hf.differentiable (by simp) x).hasFDerivAt.isLittleO.def hε
-      filter_upwards [hd] with y hy
-      have h1 := (fderiv ℝ f x).le_opNorm (y - x)
-      rw [Real.norm_eq_abs] at hy h1
-      rw [dist_comm, dist_eq_norm]
-      linarith [neg_abs_le (f y - f x - fderiv ℝ f x (y - x)), neg_abs_le (fderiv ℝ f x (y - x))])
+      have hd := ((hf.differentiable (by simp)) x).hasFDerivAt
+      filter_upwards [hd.eventually_norm_sub_le hε] with y hy
+      rw [dist_eq_norm']
+      rw [Real.norm_eq_abs, abs_sub_comm] at hy
+      exact (le_abs_self _).trans hy)
   rw [← ofReal_variance (hf.continuous.memLp_of_hasCompactSupport hc),
     ← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun x ↦ sq_nonneg _)] at hle
   have hC : ((2 * C : ℝ≥0) : ℝ≥0∞) / 2 = ENNReal.ofReal C := by

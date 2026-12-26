@@ -1158,6 +1158,122 @@ For $\kappa=0$ let $\kappa\downarrow0$ with $g=K$.
 $g=\|\nabla f\|$ is admissible in (1).
 \end{proof}
 
+\section{Uniformly log-concave measures (van Handel, Problem~3.19(d))}
+
+Throughout this section $E$ is a finite-dimensional real vector space with an arbitrary norm, $\mu_0$ is a Haar measure on
+$E$, $C\subseteq E$ is convex, $m>0$, and $H:C\to\mathbb R$ is \emph{$m$-strongly convex}:
+\[
+  H(sx+(1-s)y)\le sH(x)+(1-s)H(y)-\tfrac m2s(1-s)\|x-y\|^2\qquad(x,y\in C,\ 0\le s\le1).
+\]
+The measure $\mu$ has the density $e^{-H}/\int_Ce^{-H}d\mu_0$ on $C$. If the integral is not finite and positive, then $\mu$ is the
+zero measure in Lean and the statements are trivial. No smoothness of $H$ is assumed.
+
+\begin{theorem}[Pr\'ekopa--Leindler for a strongly convex potential]\label{thm:vanhandel:weighted-prekopa-leindler}
+  \lean{MeasureTheory.lintegral_rpow_mul_lintegral_rpow_le_of_gap,
+    MeasureTheory.lintegral_tilted_rpow_mul_lintegral_tilted_rpow_le_of_gap,
+    MeasureTheory.lintegral_exp_rpow_mul_lintegral_exp_rpow_le_of_strongConvexOn}
+  \leanok
+\litsource{not in van Handel; Bobkov and Ledoux, \emph{From Brunn--Minkowski to Brascamp--Lieb and to logarithmic Sobolev
+inequalities}, 2000, the first step of the proofs in Sections~2 and~3 (from memory, the numbering was not checked)}
+Let $0<s<1$, let $a,b:E\to\mathbb R$ be arbitrary functions and let $g$ be measurable with
+\[
+  sa(x)+(1-s)b(y)\le g(sx+(1-s)y)+\tfrac m2s(1-s)\|x-y\|^2\qquad\text{for all }x,y.
+\]
+Then $\bigl(\int e^a\,d\mu\bigr)^s\bigl(\int e^b\,d\mu\bigr)^{1-s}\le\int e^g\,d\mu$. More generally, $\frac m2s(1-s)\|x-y\|^2$ can be replaced by
+any lower bound $G(x,y)$ for $sH(x)+(1-s)H(y)-H(sx+(1-s)y)$, and $e^a,e^b,e^g$ by functions with values in $[0,\infty]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the Pr\'ekopa--Leindler inequality to $1_Ce^{a-H}$, $1_Ce^{b-H}$ and $1_Ce^{g-H}$. The strong convexity of $H$ gives the
+condition on the three functions. Divide by the normalizing constant, whose powers $s$ and $1-s$ multiply to it.
+\end{proof}
+
+\begin{theorem}[The quadratic transportation inequality]\label{thm:vanhandel:log-concave-t2}
+  \lean{MeasureTheory.lintegral_exp_iInf_le_of_strongConvexOn,
+    MeasureTheory.sq_wassersteinEDist_two_le_of_strongConvexOn}
+  \leanok
+  \uses{thm:vanhandel:weighted-prekopa-leindler, thm:vanhandel:inf-convolution}
+\litsource{not in van Handel, where Problem~4.10 is the Gaussian case; Bobkov and Ledoux, 2000, by the
+method of that paper (from memory, the numbering was not checked)}
+For every probability measure $\nu$ on $E$, $W_2(\nu,\mu)^2\le\frac2m\,D(\nu\|\mu)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:weighted-prekopa-leindler, thm:vanhandel:inf-convolution}
+Let $f$ be bounded and continuous and $Qf(x)=\inf_y\{f(y)+\frac m2\|x-y\|^2\}$. Then
+$s(1-s)Qf(x)-(1-s)sf(y)\le\frac m2s(1-s)\|x-y\|^2$, so Theorem~\ref{thm:vanhandel:weighted-prekopa-leindler} with
+$a=(1-s)Qf$, $b=-sf$ and $g=0$ gives
+\[
+  \Bigl(\int e^{(1-s)Qf}\,d\mu\Bigr)^s\Bigl(\int e^{-sf}\,d\mu\Bigr)^{1-s}\le1,
+  \qquad\text{hence}\qquad
+  \int e^{(1-s)Qf}\,d\mu\le\Bigl(\int e^{-sf}\,d\mu\Bigr)^{-(1-s)/s}\le e^{(1-s)\int f\,d\mu}
+\]
+by Jensen's inequality. For $s\to0$, Fatou's lemma gives $\int e^{Qf}d\mu\le e^{\int f\,d\mu}$. This is the inf-convolution inequality of
+Theorem~\ref{thm:vanhandel:inf-convolution} with $\kappa=2/m$.
+\end{proof}
+
+\begin{theorem}[The logarithmic Sobolev inequality]\label{thm:vanhandel:log-concave-lsi}
+  \lean{MeasureTheory.klDiv_tilted_le_of_strongConvexOn,
+    MeasureTheory.entropy_exp_le_of_strongConvexOn,
+    MeasureTheory.logSobolevInequality_of_strongConvexOn}
+  \leanok
+  \uses{thm:vanhandel:weighted-prekopa-leindler}
+\litsource{van Handel, Problem~3.19(d), for $C=\mathbb R^n$, the Euclidean norm and a smooth $H$; the proof is that of Bobkov and
+Ledoux, 2000 (from memory, the numbering was not checked)}
+\begin{enumerate}
+\item Let $f$ be Lipschitz with $\int e^f\,d\mu<\infty$, and let $g$ satisfy
+$\limsup_{y\to x}(f(y)-f(x))/\|x-y\|\le g(x)$ for $\mu$-almost every $x$. Then
+$\mathrm{Ent}_\mu(e^f)\le\frac1{2m}\int g^2e^f\,d\mu$.
+\item For every smooth $f$ for which the integrals of $f^2$, $f^2\log f^2$ and $\|\nabla f\|^2$ are finite,
+$\mathrm{Ent}_\mu(f^2)\le\frac2m\int\|\nabla f\|^2\,d\mu$, where $\|\nabla f\|$ is the dual norm of the derivative.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:weighted-prekopa-leindler}
+(1) For $t>0$ let $f_t(z)=\sup_x\{f(x)-\frac m{2t}\|x-z\|^2\}$. Take $s=1/(1+t)$, $a=(1+t)f$, $b=0$ and $g=f_t$ in
+Theorem~\ref{thm:vanhandel:weighted-prekopa-leindler}. The condition holds, because $z=sx+(1-s)y$ satisfies
+$x-z=(1-s)(x-y)$ and $\frac m{2t}(1-s)^2=\frac m2s(1-s)$. Hence
+\[
+  \Bigl(\int e^{(1+t)f}\,d\mu\Bigr)^{1/(1+t)}\le\int e^{f_t}\,d\mu .
+\]
+Both sides equal $\int e^f\,d\mu$ at $t=0$. The derivative of the left side at $t=0$ is $\mathrm{Ent}_\mu(e^f)$. On the right,
+$0\le f_t-f\le tK^2/(2m)$ for a $K$-Lipschitz $f$, and $f_t(x)-f(x)\le t(g(x)+\varepsilon)^2/(2m)$ for all small $t$, so the
+upper derivative is at most $\frac1{2m}\int g^2e^f\,d\mu$. In Lean the comparison is made with the relative entropy
+$D(e^f\mu/\!\int e^fd\mu\,\|\,\mu)$, which is allowed to be infinite until it is bounded.
+
+(2) By approximation (Tau Ceti, \texttt{logSobolevInequality\_iff\_forall\_hasCompactSupport}) let $f$ have compact support.
+Apply (1) to $\log(f^2+\varepsilon)$, which is Lipschitz. Its gradient satisfies
+$\|\nabla\log(f^2+\varepsilon)\|^2(f^2+\varepsilon)=4f^2\|\nabla f\|^2/(f^2+\varepsilon)\le4\|\nabla f\|^2$. Let $\varepsilon\to0$.
+\end{proof}
+
+\begin{corollary}[Gaussian concentration]\label{cor:vanhandel:log-concave-concentration}
+  \lean{MeasureTheory.integrable_and_hasSubgaussianMGF_of_strongConvexOn}
+  \leanok
+  \uses{thm:vanhandel:log-concave-lsi}
+\litsource{van Handel, Problem~3.19(d) with Lemma~3.13}
+If $f$ is $A$-Lipschitz on $C$, then $f$ is $\mu$-integrable and
+$\int e^{\lambda(f-\int f\,d\mu)}\,d\mu\le e^{\lambda^2A^2/(2m)}$ for every $\lambda\in\mathbb R$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:log-concave-lsi}
+Extend $f|_C$ to an $A$-Lipschitz function on $E$ and use Herbst's argument
+(\texttt{LogSobolevInequality.hasSubgaussianMGF\_of\_lipschitzWith} in Tau Ceti).
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:bakry-emery-log-sobolev}
+The notes derive (2) from the Bakry--\'Emery criterion: parts~(a)--(c) of Problem~3.19 differentiate $\mathcal E(\log P_tf,P_tf)$ along
+a reversible semigroup whose carr\'e du champ satisfies the chain rule $\Gamma(f,\phi\circ g)=\Gamma(f,g)\,\phi'\circ g$. These parts are not
+formalized. In the setting of Theorem~2.35 above the generator is bounded. The chain rule makes $\Gamma(f,\cdot)$ a derivation, and a
+bounded derivation of an algebra of bounded functions vanishes (Singer and Wermer), so an abstract version would have no examples
+there. For diffusions one needs the regularity of $P_tf$, which
+the direct proof avoids. The direct proof also covers a potential $H$ which is not differentiable, a convex domain and any norm.
+
+The corollary improves the bound of Corollary~\ref{cor:sg-tal:st-log-concave-herbst}, which holds for $\lambda^2A^2/(2\kappa)<4$
+only. That corollary assumes strong convexity at midpoints only, and it is kept for this reason.
+\end{remark}
+
 \section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
 
 \begin{lemma}[Norms between $L^1$ and $L^2$]\label{lem:vanhandel:interpolation}
@@ -1772,7 +1888,8 @@ The matrix exponential acts on functions as the exponential of the operator $f\m
 The notes state Theorem~2.35 for a general Markov semigroup and do not name the domain of the functions $f$. The proof differentiates $\Gamma(P_sf,P_sf)$ in $s$,
 which needs $L$ to be continuous on the class of functions used. We therefore assume that $L$ is bounded. This includes jump processes with bounded rates, but
 not diffusions. For the log-concave measures of Problem~2.13(d) the library has a stronger inequality with a different proof: the Brascamp--Lieb bound
-\texttt{memLp\_and\_variance\_le\_integral\_limsup\_sq\_of\_strongConvexOn}.
+\texttt{memLp\_and\_variance\_le\_integral\_limsup\_sq\_of\_strongConvexOn}. They also satisfy a logarithmic Sobolev inequality
+(Theorem~\ref{thm:vanhandel:log-concave-lsi}).
 \end{remark}
 
 \section{Generic chaining (van Handel, Theorem~6.24)}

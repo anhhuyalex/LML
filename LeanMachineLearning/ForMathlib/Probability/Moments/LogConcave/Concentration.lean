@@ -6,12 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
-public import Mathlib.MeasureTheory.Measure.Tilted
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Analysis.Convex.Measure
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Median
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 
@@ -71,51 +68,23 @@ theorem lintegral_mul_lintegral_le_sq_of_midpoint_gap (hC : Convex ℝ C)
     (∫⁻ x in C, u x * ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) *
         (∫⁻ y in C, v y * ENNReal.ofReal (Real.exp (-H y)) ∂μ₀) ≤
       (∫⁻ x in C, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) ^ 2 := by
-  have hCn : NullMeasurableSet C μ₀ := hC.nullMeasurableSet μ₀
-  let W : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x))
   have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-  have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
-    (U := C.indicator fun x => u x * W x) (V := C.indicator fun x => v x * W x)
-    (W := C.indicator W) ((aemeasurable_indicator_iff₀ hCn).2 hW) fun x y => by
-      rw [hhalf]
-      by_cases hx : x ∈ C
-      swap
-      · simp [hx]
-      by_cases hy : y ∈ C
-      swap
-      · simp [hy]
-      have hm : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ C :=
-        hC hx hy (by norm_num) (by norm_num) (by norm_num)
-      rw [indicator_of_mem hx, indicator_of_mem hy, indicator_of_mem hm]
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
-        mul_mul_mul_comm,
-        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-      have h1 : (u x * v y) ^ (1 / 2 : ℝ) ≤
-          ENNReal.ofReal (Real.exp (κ / 4 * ‖x - y‖ ^ 2)) := by
-        refine (ENNReal.rpow_le_rpow (huv x hx y hy) (by norm_num)).trans_eq ?_
-        rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul]
-        congr 2
-        ring
-      have h2 : (W x * W y) ^ (1 / 2 : ℝ) =
-          ENNReal.ofReal (Real.exp (-(H x + H y) / 2)) := by
-        simp only [W]
-        rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
-          ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul]
-        congr 2
-        ring
-      rw [h2]
-      refine (mul_le_mul_left h1 _).trans ?_
-      rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
-      refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-      have h := hmid x hx y hy
-      rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), smul_add] at h
-      linarith
-  rw [hhalf, lintegral_indicator₀ hCn, lintegral_indicator₀ hCn, lintegral_indicator₀ hCn] at key
-  have h2 := ENNReal.rpow_le_rpow key (by norm_num : (0 : ℝ) ≤ 2)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_one,
-    ENNReal.rpow_two] at h2
-  exact h2
+  have key := lintegral_rpow_mul_lintegral_rpow_le_of_gap (s := 1 / 2) (u := u) (v := v) (w := 1)
+    (G := fun x y => κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2) (by norm_num) (by norm_num)
+    (hC.nullMeasurableSet μ₀) hC hW (fun x hx y hy => ?_) aemeasurable_one fun x hx y hy => ?_
+  · simp only [hhalf, Pi.one_apply, one_mul] at key
+    have h2 := ENNReal.rpow_le_rpow key (by norm_num : (0 : ℝ) ≤ 2)
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul] at h2
+    simpa only [show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_two] using h2
+  · rw [hhalf, ← smul_add]
+    linarith [hmid x hx y hy]
+  · rw [hhalf, ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), Pi.one_apply,
+      mul_one]
+    refine (ENNReal.rpow_le_rpow (huv x hx y hy) (by norm_num)).trans_eq ?_
+    rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul, norm_smul,
+      Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+    congr 2
+    ring
 
 /-- **Maurey's inequality, unnormalized form.** For `B ⊆ C`,
 `(∫_C exp (κ d(x, B)² / 2 - H)) (∫_B exp (-H)) ≤ (∫_C exp (-H))²`. -/

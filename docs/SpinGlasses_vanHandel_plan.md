@@ -89,6 +89,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Bounded differences for blocks, vertex exposure and the chromatic number (Problem 3.10) | `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_of_block_differences`, `SimpleGraph.measureReal_abs_chromaticNumber_sub_integral_ge_le` | `ForMathlib/Probability/Moments/BlockDifferences.lean`, `ForMathlib/Probability/Combinatorics/VertexExposure.lean` |
 | Transport-entropy inequalities in dual form and as inf-convolution inequalities, for two measures and a general cost (Problem 4.14(b)) | `TauCeti.forall_transportCost_le_klDiv_iff`, `…_iff_iInf`, `TauCeti.forall_wassersteinEDist_rpow_le_iff_iInf` | `ForMathlib/Probability/InfConvolutionInequality.lean` |
 | `T₂` implies a Poincaré inequality, on metric spaces with any bound for the descending slope (Problem 4.14(d)) | `TauCeti.evariance_le_of_forall_sq_wassersteinEDist_two_le`, `TauCeti.poincareInequality_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/TransportPoincare.lean` |
+| Uniformly log-concave measures on a convex set, any norm: weighted Prékopa–Leindler, the `T₂` inequality, the log-Sobolev inequality and Gaussian concentration (Problem 3.19(d)) | `MeasureTheory.lintegral_exp_rpow_mul_lintegral_exp_rpow_le_of_strongConvexOn`, `MeasureTheory.sq_wassersteinEDist_two_le_of_strongConvexOn`, `MeasureTheory.logSobolevInequality_of_strongConvexOn`, `MeasureTheory.integrable_and_hasSubgaussianMGF_of_strongConvexOn` | `ForMathlib/Probability/Moments/LogConcave/{WeightedPrekopaLeindler,TransportInequality,LogSobolev}.lean` |
 
 ## Available already (not redone)
 
@@ -270,6 +271,10 @@ LML: the mean form with the empirical Rademacher complexity
   implication from the transport inequality holds on any measurable space. Parts (a) and (c) are in Tau Ceti.
 * Problem 4.14(d): `f` is Lipschitz in the metric version. For locally Lipschitz `f` one needs cutoffs, hence a
   proper space; the smooth case on `ℝ^d` is covered by Tau Ceti's `PoincareInequality`.
+* Problem 3.19(a)–(c): not formalized. For the bounded generators of `BakryEmery.lean` the chain rule forces `Γ = 0`, so an
+  abstract statement would have no examples; part (d) has a direct proof by Prékopa–Leindler.
+* `LogConcave/Poincare.lean` and `Herbst.lean` assume strong convexity at midpoints only, which is the hypothesis of Talagrand's Theorem 3.1.4.
+  They are not corollaries of the new log-Sobolev inequality, which needs `StrongConvexOn`.
 
 ## To do
 
