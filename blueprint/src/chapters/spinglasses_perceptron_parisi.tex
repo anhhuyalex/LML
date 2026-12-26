@@ -4753,6 +4753,9 @@ where $r$ runs over the values of $R$.
         SpinGlasses.sqrt_mul_residualField_snoc,
         SpinGlasses.one_sub_sq_overlap_snoc,
         SpinGlasses.residualField_snoc,
+        SpinGlasses.exists_measurePreserving_residualField_snoc,
+        ProbabilityTheory.measurePreserving_add_smul_prod,
+        ProbabilityTheory.measurePreserving_mul_sub_mul_prod_gaussianReal,
         SpinGlasses.mul_one_sub_abs_overlap_le_snoc,
         SpinGlasses.sq_rotation_slope_le}
   \leanok
@@ -4787,6 +4790,8 @@ So if the overlap with the teacher converges to $m$ in probability, the covarian
  g'(\sigma,\varepsilon)=\cos(\arctan w)\,g(\sigma)+\sin(\arctan w)\,e\,\xi .
 \]
 If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not decrease when a spin is added.
+
+(5) The variable $\xi$ is standard Gaussian and independent of all the fields $g(\sigma)$. More precisely, for a standard Gaussian vector $x$ in $\mathbb R^N$ and an independent standard Gaussian variable $t$ there is a measure preserving map $T$ such that $T(x,t)$ is a standard Gaussian vector in $\mathbb R^{N+1}$, the fields $g(\sigma)$ of its first $N$ entries are those of $x$, and its variable $\xi$ is $t$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4797,6 +4802,8 @@ If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not 
 (3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
 
 (4) Since $(N+1)R'=NR+e$ and $e^2=1$, one has $1-R'^2=\frac N{N+1}(1-R^2)(1+w^2)$. In particular $|R'|<1$. Divide (3) by $\sqrt{1-R'^2}$, and use $e-R=e(1-eR)$, $\cos(\arctan w)=(1+w^2)^{-1/2}$ and $\sin(\arctan w)=w(1+w^2)^{-1/2}$. For the bound, $1-R^2=(1-eR)(1+eR)$ gives $w^2=(1-eR)/((N+1)(1+eR))$. The last statement is $(N+1)|R'|\le N|R|+1$.
+
+(5) Let $u=N^{-1/2}\tau$, a unit vector. The fields $g(\sigma)$ depend only on the part of $x$ that is orthogonal to $u$. The pair $(u\cdot x,t)$ is a standard Gaussian vector in the plane and independent of this part. Rotate the pair by the angle $\arctan N^{-1/2}$. The first new coordinate replaces $u\cdot x$, and the second one, multiplied by $\varepsilon_0$, is the new entry $x_{N+1}$. The inverse rotation gives $\xi=t$.
 \end{proof}
 
 \begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}

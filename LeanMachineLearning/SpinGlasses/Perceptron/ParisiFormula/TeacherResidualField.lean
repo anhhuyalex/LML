@@ -32,6 +32,8 @@ Gaussian field with an independent random type.
 * `SpinGlasses.sqrt_mul_residualField_snoc`: one more spin rotates the field `g`.
 * `SpinGlasses.residualField_snoc`: the angle of this rotation, as a function of the overlap with
   the teacher and of the new spin.
+* `SpinGlasses.exists_measurePreserving_residualField_snoc`: the new Gaussian variable in the
+  rotation is independent of the old fields.
 
 ## References
 
@@ -233,6 +235,56 @@ theorem residualField_snoc (hN : N ≠ 0) {τ σ : Fin N → ℤˣ} (z₀ z : �
   refine mul_left_cancel₀ (Real.sqrt_pos.2 (sub_pos.2 hs')).ne' (key.trans ?_)
   rw [hr, Real.cos_arctan, Real.sin_arctan]
   field_simp
+
+/-- **The law of the residual fields after one more spin.** Let `x` be a standard Gaussian vector in
+`ℝ^N` and `t` an independent standard Gaussian variable. There is a standard Gaussian vector
+`T (x, t)` in `ℝ^(N + 1)` whose residual fields, for all configurations with one more spin, are the
+rotations of the residual fields of `x` with the new variable `t`. -/
+theorem exists_measurePreserving_residualField_snoc (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ) :
+    ∃ T : (Fin N → ℝ) × ℝ → Fin (N + 1) → ℝ,
+      MeasurePreserving T ((Measure.pi fun _ => gaussianReal 0 1).prod (gaussianReal 0 1))
+        (Measure.pi fun _ => gaussianReal 0 1) ∧
+      ∀ p (σ : Fin N → ℤˣ) (z : ℤˣ) (s s' w : ℝ), overlap[N, τ, σ] = s → s ^ 2 < 1 →
+        (N + 1) * s' = N * s + ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) →
+        w = (1 - ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) * s) / (√(N + 1) * √(1 - s ^ 2)) →
+        residualField[N + 1, (Fin.snoc (α := fun _ => ℤˣ) τ z₀), s',
+            (Fin.snoc (α := fun _ => ℤˣ) σ z), T p] =
+          Real.cos (Real.arctan w) * residualField[N, τ, s, σ, p.1] +
+            Real.sin (Real.arctan w) * (((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) * p.2) := by
+  have hn : (0 : ℝ) < N := by positivity
+  have hz : ((z₀ : ℤ) : ℝ) ^ 2 = 1 := by
+    rcases Int.units_eq_one_or z₀ with h | h <;> simp [h]
+  have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
+  set e : Fin N → ℝ := fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ) with he
+  have he1 : e ⬝ᵥ e = 1 := (patternField_inv_sqrt_mul τ τ).trans hself
+  -- the angle of the rotation of the field of the teacher
+  set θ := Real.arctan (√(N : ℝ))⁻¹ with hθ
+  have h1 : √(1 + (√(N : ℝ))⁻¹ ^ 2) = √(N + 1) / √N := by
+    rw [inv_pow, Real.sq_sqrt hn.le, ← Real.sqrt_div (by positivity)]
+    congr 1
+    field_simp
+  have hcos : Real.cos θ = √(N / (N + 1)) := by
+    rw [hθ, Real.cos_arctan, h1, one_div_div]
+    exact (Real.sqrt_div hn.le _).symm
+  have hsin : Real.sin θ = (√(N + 1))⁻¹ := by
+    rw [hθ, Real.sin_arctan, h1]
+    field_simp
+  refine ⟨_, (measurePreserving_finSuccProd (gaussianReal 0 1) N).symm.comp
+    (measurePreserving_add_smul_prod he1 (measurePreserving_mul_sub_mul_prod_gaussianReal θ hz)),
+    fun p σ z s s' w hσ hs hss hw => ?_⟩
+  have hσe : (fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ e = s := by
+    rw [he, patternField_inv_sqrt_mul, dotProduct_comm, hσ]
+  rw [residualField_snoc hN z₀ z hs hss hw]
+  simp only [Function.comp_apply, MeasurableEquiv.finSuccProd_symm_apply, Fin.snoc_castSucc,
+    Fin.snoc_last, ← he]
+  congr 2
+  · simp only [smul_dotProduct, sub_dotProduct, dotProduct_add, dotProduct_smul, hσe, he1,
+      smul_eq_mul]
+    ring
+  · congr 1
+    simp only [dotProduct_add, dotProduct_smul, he1, smul_eq_mul, ← hcos, ← hsin]
+    linear_combination (Real.cos θ * (Real.sin θ * (e ⬝ᵥ p.1) + Real.cos θ * p.2)) * hz +
+      p.2 * Real.sin_sq_add_cos_sq θ
 
 /-- **The distance of the overlap to `±1` in units of spins does not decrease** when a spin is
 added. So the sets `{σ | κ ≤ N (1 - |R(σ)|)}`, for a fixed number `κ`, contain with `σ` every
