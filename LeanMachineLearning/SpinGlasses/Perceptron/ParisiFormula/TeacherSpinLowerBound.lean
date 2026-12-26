@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
 
 /-!
 # A lower bound for the increment of the free energy for one more spin, with a teacher
@@ -27,6 +29,9 @@ below by the free energy of a linear energy on the configurations with `|m σ| �
   the linear energy (`exists_forall_integral_teacher_spin_rotation_le`).
 * `SpinGlasses.exists_forall_residualField_spin_increment_ge`: the bound for the perceptron with a
   teacher. The additional energy may depend on the number of spins.
+* `SpinGlasses.exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le`: the condition of
+  this bound for the additional energy that the proof of the lower bound needs. It is a small
+  perturbation plus `N ψ(R)` for the overlap `R` with the teacher.
 
 ## References
 
@@ -362,5 +367,60 @@ theorem exists_forall_residualField_spin_increment_ge [MeasurableSpace Θ] {R D 
   simp only [hsum] at h2
   simp only [hg] at h2
   linarith
+
+/-- **The condition on the additional energies holds for a perturbation and a function of the
+overlap with the teacher.** Let the additional energy of the system with `N` spins be the
+perturbation of the size `s` plus `N ψ(R)`, where `R` is the overlap with the teacher `τ`, and
+similarly for `N + 1` spins and the size `s'`. If `ψ` has a first-order expansion with the error
+`L (y - x)²`, one more spin `ε z₀` changes the energy `N ψ(R)` by `ψ R + ψ' R (ε - R)`, up to
+`4 L / (N + 1)`. The perturbation changes the mean of `log ∑ exp` by at most a constant times
+`|s'² - s²| + s² / (N + 1)`. The index set `A` of the configurations is any finite set. -/
+theorem exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le : ∃ K, 0 ≤ K ∧
+    ∀ (N : ℕ), N ≠ 0 → ∀ (s s' : ℝ), 0 ≤ s → 0 ≤ s' → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
+      ∀ (ψ ψ' : ℝ → ℝ) (L : ℝ), (∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1,
+        |ψ x' - ψ x - ψ' x * (x' - x)| ≤ L * (x' - x) ^ 2) →
+      ∀ (τ : Fin N → ℤˣ) (z₀ : ℤˣ) (A : Type*) [Fintype A] [Nonempty A]
+        (σ : A → Fin N → ℤˣ) (ε : A → ℤˣ) (h : A → ℝ),
+      |∫ ω, Real.log (∑ a, Real.exp (perturbation[N + 1, s', y, addSpin[σ a, ε a * z₀], ω] +
+            (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ a, ε a * z₀]] + h a))
+              ∂tensorField[N + 1] -
+          ∫ ω, Real.log (∑ a, Real.exp (perturbation[N, s, y, σ a, ω] + N * ψ overlap[N, τ, σ a] +
+            (ψ overlap[N, τ, σ a] + ψ' overlap[N, τ, σ a] *
+              (((ε a : ℤ) : ℝ) - overlap[N, τ, σ a])) + h a)) ∂tensorField[N]| ≤
+        K * (|s' ^ 2 - s ^ 2| + s ^ 2 / (N + 1)) + 4 * L / (N + 1) := by
+  obtain ⟨K, hK, hcov⟩ := exists_forall_abs_integral_perturbation_snoc_sub_le
+  refine ⟨K, hK, fun N hN s s' hs hs' y hy ψ ψ' L hψ τ z₀ A _ _ σ ε h => ?_⟩
+  obtain ⟨g₁, g₁0, -⟩ := hasGaussianLaw_perturbation N.succ_ne_zero hs' hy
+    fun a => addSpin[σ a, ε a * z₀]
+  obtain ⟨g₂, g₂0, -⟩ := hasGaussianLaw_perturbation hN hs hy σ
+  simp only [add_assoc]
+  refine abs_integral_log_sum_exp_sub_le_of_covariance_of_bias g₂ g₁ g₂0 g₁0
+    (fun a b => hcov N hN s s' hs hs' y hy (σ a, ε a * z₀) (σ b, ε b * z₀)) fun a => ?_
+  have hN1 : (0 : ℝ) < N + 1 := by positivity
+  have hR := succ_mul_overlap_addSpin τ (σ a) z₀ (ε a * z₀)
+  rw [cast_units_mul_mul_self] at hR
+  have h1 : overlap[N, τ, σ a] ∈ Set.Icc (-1 : ℝ) 1 := overlap_mem_Icc _ _
+  have h2 : overlap[N + 1, addSpin[τ, z₀], addSpin[σ a, ε a * z₀]] ∈ Set.Icc (-1 : ℝ) 1 :=
+    overlap_mem_Icc _ _
+  have h3 := hψ _ h1 _ h2
+  set R := overlap[N, τ, σ a]
+  set R' := overlap[N + 1, addSpin[τ, z₀], addSpin[σ a, ε a * z₀]]
+  have hd : R' - R = (((ε a : ℤ) : ℝ) - R) / (N + 1) := by
+    rw [eq_div_iff hN1.ne']
+    linear_combination hR
+  have he : (((ε a : ℤ) : ℝ) - R) ^ 2 ≤ 4 := by
+    rcases Int.units_eq_one_or (ε a) with h | h <;> rw [h] <;> push_cast <;>
+      nlinarith [h1.1, h1.2]
+  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (hψ 0 (by simp) 1 (by simp))
+  have h4 : (N + 1) * ψ R' + h a - (N * ψ R + (ψ R + (ψ' R * (((ε a : ℤ) : ℝ) - R) + h a))) =
+      (N + 1) * (ψ R' - ψ R - ψ' R * (R' - R)) := by
+    rw [hd]
+    field_simp
+    ring
+  calc _ = (N + 1) * |ψ R' - ψ R - ψ' R * (R' - R)| := by rw [h4, abs_mul, abs_of_pos hN1]
+    _ ≤ (N + 1) * (L * (R' - R) ^ 2) := by gcongr
+    _ = L * (((ε a : ℤ) : ℝ) - R) ^ 2 / (N + 1) := by rw [hd]; field_simp
+    _ ≤ 4 * L / (N + 1) := div_le_div_of_nonneg_right
+        (by linarith [mul_le_mul_of_nonneg_left he hL]) hN1.le
 
 end SpinGlasses

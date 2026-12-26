@@ -4862,9 +4862,10 @@ Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the
 
 \begin{theorem}[A lower bound for one more spin in the presence of a teacher]\label{thm:pp:teacher-spin-lower}
   \lean{SpinGlasses.exists_forall_teacher_spin_increment_ge,
-        SpinGlasses.exists_forall_residualField_spin_increment_ge}
+        SpinGlasses.exists_forall_residualField_spin_increment_ge,
+        SpinGlasses.exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le}
   \leanok
-  \uses{thm:pp:teacher-spin-rotation, thm:pp:teacher-residual}
+  \uses{thm:pp:teacher-spin-rotation, thm:pp:teacher-residual, thm:pp:spin-increment}
 \litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
 Let $\rho<1$ and $r\ge0$, and let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}.
 
@@ -4879,12 +4880,21 @@ Let $\rho<1$ and $r\ge0$, and let the functions $f_\theta$ be as in Theorem~\ref
  F_N=\mathbb E\log\sum_{\sigma\in S_N}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+U(\sigma)\Big),
 \]
 and let $F_{N+1}$ be the same quantity for $N+1$ spins and $U'$. Suppose that for every nonrandom $h(\sigma,\varepsilon)$ the mean of $\log\sum\exp(U'+h)$ over $S_N\times\{\pm1\}$ is at least the mean of $\log\sum\exp(U+q+h)$ minus $\eta$. Then $F_{N+1}-F_N$ is at least the right-hand side of (1) minus $\eta$. Here $H$ is the energy of the system with $N$ spins, $b$ are the residual fields, and $m$ is the overlap with the teacher.
+
+(3) The assumption on $U'$ holds in the following case. Let $U=P_{N,s}+N\psi(R)$ and $U'=P_{N+1,s'}+(N+1)\psi(R)$, where $R$ is the overlap with the teacher and $P_{N,s}$ is the Gaussian perturbation of the size $s$ that gives the Ghirlanda--Guerra identities, with bounded parameters. Suppose that $|\psi(y)-\psi(x)-\psi'(x)(y-x)|\le L(y-x)^2$ on $[-1,1]$. Then one can take
+\[
+ q(\sigma,\varepsilon)=\psi(R)+\psi'(R)(\varepsilon-R),\qquad
+ \eta=K\Big(|s'^2-s^2|+\frac{s^2}{N+1}\Big)+\frac{4L}{N+1},
+\]
+with an absolute constant $K$.
 \end{theorem}
 \begin{proof}
   \leanok
 (1) Apply Theorem~\ref{thm:pp:teacher-spin-rotation}(2) for every sample and take the mean. This replaces $S$ by $S'$. Then apply part (1) of that theorem on $S'$, where $|m|\le\rho$. If $S'$ is empty, both sums over $S'$ are zero and there is nothing to prove.
 
 (2) A configuration in $S_N$ stays different from the teacher and its opposite when a spin is added. So $S_N\times\{\pm1\}$ is mapped injectively into $S_{N+1}$, and a sum over fewer configurations is smaller. By Theorem~\ref{thm:pp:teacher-residual}(5) the residual fields of the larger system have the law of the rotated fields of the smaller system, with new Gaussian variables that are independent of the patterns. For fixed patterns use the assumption on $U'$ with $h$ equal to the energy of the rotated fields. The result is the left-hand side of (1), up to $\eta$.
+
+(3) The covariances of the two perturbations differ by at most $K(|s'^2-s^2|+s^2/(N+1))$, and the mean of $\log\sum\exp$ of a Gaussian field is Lipschitz in the covariance and in the bias. The new overlap $R'$ satisfies $R'-R=(\varepsilon-R)/(N+1)$, so $(N+1)\psi(R')-N\psi(R)-q=(N+1)\big(\psi(R')-\psi(R)-\psi'(R)(R'-R)\big)$. This is at most $L(\varepsilon-R)^2/(N+1)\le4L/(N+1)$.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
