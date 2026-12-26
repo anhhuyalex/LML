@@ -2161,6 +2161,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFr
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath

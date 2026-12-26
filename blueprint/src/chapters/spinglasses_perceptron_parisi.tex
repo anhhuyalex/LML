@@ -4860,6 +4860,33 @@ Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the
 (2) Let $\varepsilon$ be the sign of $m(\sigma)$. Then $w^2=(1-|m|)/((N+1)(1+|m|))\le1/(N+1)$, so the mean of $A(\sigma,\varepsilon)$ is at least $-CMw^2\ge-Cr$: the first-order terms are centered. For $|m(\sigma)|\le\rho$ one has $w^2\le2/((1-\rho)N)$ for both spins, and the exponential moment of $A$ is at most $e^{CMw^2}$. The energy $q$ changes these bounds by at most $r$. Apply Theorem~\ref{thm:pp:restricted-increment}.
 \end{proof}
 
+\begin{theorem}[A lower bound for one more spin in the presence of a teacher]\label{thm:pp:teacher-spin-lower}
+  \lean{SpinGlasses.exists_forall_teacher_spin_increment_ge,
+        SpinGlasses.exists_forall_residualField_spin_increment_ge}
+  \leanok
+  \uses{thm:pp:teacher-spin-rotation, thm:pp:teacher-residual}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
+Let $\rho<1$ and $r\ge0$, and let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}.
+
+(1) Let $S$ be a finite set, and let $m(\sigma)$ be numbers with $|m(\sigma)|<1$. Let $H$, $b$, $\tau$, $q$, $w$, $A$ and $B$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}(1), but without the condition $|m|\le\rho$, and let $S'=\{|m|\le\rho\}$. Let $e$ be the error of that theorem for the Gibbs measure of $H$ on $S'$. There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$
+\[
+ \mathbb E\log\frac{\sum_{S\times\{\pm1\}}e^{H+q+A}}{\sum_Se^H}\ \ge\
+ \mathbb E\log\frac{\sum_{S'\times\{\pm1\}}e^{H+q+B}}{\sum_{S'}e^H}-C\big(e+\mathbb E\langle1_{\{|m|>\rho\}}\rangle_H\big).
+\]
+
+(2) Let $S_N$ be the set of the configurations of $N$ spins that are different from the teacher and from its opposite, and suppose that $S_N$ is not empty. Let $g_a(\sigma)$ be the residual fields of $M$ independent patterns with independent types $t_a$, and let $U$ and $U'$ be integrable random energies of the systems with $N$ and $N+1$ spins that are independent of the patterns. Put
+\[
+ F_N=\mathbb E\log\sum_{\sigma\in S_N}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+U(\sigma)\Big),
+\]
+and let $F_{N+1}$ be the same quantity for $N+1$ spins and $U'$. Suppose that for every nonrandom $h(\sigma,\varepsilon)$ the mean of $\log\sum\exp(U'+h)$ over $S_N\times\{\pm1\}$ is at least the mean of $\log\sum\exp(U+q+h)$ minus $\eta$. Then $F_{N+1}-F_N$ is at least the right-hand side of (1) minus $\eta$. Here $H$ is the energy of the system with $N$ spins, $b$ are the residual fields, and $m$ is the overlap with the teacher.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Apply Theorem~\ref{thm:pp:teacher-spin-rotation}(2) for every sample and take the mean. This replaces $S$ by $S'$. Then apply part (1) of that theorem on $S'$, where $|m|\le\rho$. If $S'$ is empty, both sums over $S'$ are zero and there is nothing to prove.
+
+(2) A configuration in $S_N$ stays different from the teacher and its opposite when a spin is added. So $S_N\times\{\pm1\}$ is mapped injectively into $S_{N+1}$, and a sum over fewer configurations is smaller. By Theorem~\ref{thm:pp:teacher-residual}(5) the residual fields of the larger system have the law of the rotated fields of the smaller system, with new Gaussian variables that are independent of the patterns. For fixed patterns use the assumption on $U'$ with $h$ equal to the energy of the rotated fields. The result is the left-hand side of (1), up to $\eta$.
+\end{proof}
+
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
   \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
