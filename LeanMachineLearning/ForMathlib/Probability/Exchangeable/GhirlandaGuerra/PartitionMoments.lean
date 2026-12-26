@@ -104,7 +104,7 @@ theorem measureReal_forall_replica_eq {n : ℕ} {K : Type*} [Fintype K] [Decidab
   -- the function `g` of the array with the entries `σ l`
   let g : (Fin n → Fin n → X) → ℝ := fun R => if ∀ i j, b i = b j → R i i = R j j then 1 else 0
   have h := integral_map_bind_infinitePi_eq_tsum (P := P) hG (K := fun x _ : X => x)
-    (measurable_of_countable _) rfl (measurable_of_countable g).stronglyMeasurable (C := 1)
+    rfl (measurable_of_countable g).stronglyMeasurable (C := 1)
     fun x => by simp only [g]; split_ifs <;> simp
   have hmap := integral_map (μ := P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω)
     (φ := fun (σ : ℕ → X) (l _ : ℕ) => σ l) (Measurable.aemeasurable (by fun_prop))

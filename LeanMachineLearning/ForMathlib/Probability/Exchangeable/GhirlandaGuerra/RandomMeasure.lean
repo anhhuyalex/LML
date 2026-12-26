@@ -192,13 +192,14 @@ theorem integral_pi_ghirlandaGuerra_defect_eq [IsFiniteMeasure P] (hG : Measurab
 /-- For a random measure on a countable space the average of a function of finitely many entries of
 the array is a series, with the products of the masses of the points as weights. -/
 theorem integral_map_bind_infinitePi_eq_tsum [Countable X] [MeasurableSingletonClass X]
-    [IsFiniteMeasure P] (hG : Measurable G) (hK : Measurable (uncurry K))
+    [IsFiniteMeasure P] (hG : Measurable G)
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {m : ℕ} {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g)
     {C : ℝ} (hC : ∀ σ : Fin m → X, ‖g fun l l' => K (σ l) (σ l')‖ ≤ C) :
     ∫ R, g (fun l l' => R l l') ∂Λ =
       ∫ ω, ∑' τ : Fin m → X, (∏ l, (G ω).real {τ l}) • g (fun l l' => K (τ l) (τ l')) ∂P := by
+  have hK : Measurable (uncurry K) := measurable_of_countable _
   simp_rw [integral_map_bind_infinitePi hG hK hΛ hg hC, integral_pi_eq_tsum]
 
 /-- The law of the array of a sample from a random measure does not change if a part of the sample

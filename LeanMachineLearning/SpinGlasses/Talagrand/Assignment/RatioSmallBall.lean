@@ -212,10 +212,11 @@ variable {α β : ℝ}
 /-- **Small-ball bound for a column ratio `u_{N, M}(j)`**: for `0 < β ≤ α / 32`,
 `M = ⌊N(1 + α)⌋` and large `N`, `P(u_{N, M}(j) < t) ≤ (1 + 3 / β) t` for every column `j` and every
 `t > 0`. -/
-theorem measure_colRatio_lt_le_uniformCost (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 32) :
+theorem measure_colRatio_lt_le_uniformCost (hβ0 : 0 < β) (hβ : β ≤ α / 32) :
     ∀ᶠ N : ℕ in atTop, ∀ (j : Fin ⌊(N : ℝ) * (1 + α)⌋₊) (t : ℝ), 0 < t →
       weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]
         {a | colRatio[a](Finset.univ, Finset.univ, j) < t} ≤ ENNReal.ofReal ((1 + 3 / β) * t) := by
+  have hα : 0 < α := by linarith
   filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, _, _, hgap, _⟩
     j t ht
   have hN0 : (0 : ℝ) < N := by positivity
@@ -244,7 +245,7 @@ theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio 
       ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
         colRatio_mem_Icc ha _ _ _)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually
-      (measure_colRatio_lt_le_uniformCost hα hβ0 hβ)] with n hn
+      (measure_colRatio_lt_le_uniformCost hβ0 hβ)] with n hn
     rw [Measure.map_apply (hm n) measurableSet_Iio]
     exact hn _ t ht
 

@@ -136,7 +136,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   have hgm : Measurable fun p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
       ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j := Continuous.measurable (by fun_prop)
   have : Nonempty κ := ⟨k₀⟩
-  refine integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hζ.apply_pivot
+  refine integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hζ.apply_pivot
     hζ.aemeasurable (fun b => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
       (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).prod
         (hopfieldSmoothedGibbs β (fun _ => h) fun i =>

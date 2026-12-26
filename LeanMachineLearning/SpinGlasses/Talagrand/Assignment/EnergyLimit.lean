@@ -612,7 +612,7 @@ private theorem tendsto_integral_extraRowAvg_sub (hβ0 : 0 < β) (hβ : β < α 
       atTop (𝓝 0) := by
   have hα : 0 < α := by linarith
   obtain ⟨hμs, hμm⟩ := measure_Icc_eq_one_and_integral_eq_of_tendsto hα hβ0.le hΔ
-  obtain ⟨-, hν, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0 (by linarith)
+  obtain ⟨-, hν, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hβ0 (by linarith)
     (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hA
   have hA' : IsRowRatioLimitLaw α (min α 1) (1 + α) β (max K₁ 0) (max L₁ 0) (max L₂ 0) μ ν :=
     hA.mono hβ0.le (le_max_left _ _) (le_max_left _ _) (le_max_left _ _)
@@ -879,7 +879,7 @@ private theorem ae_prod_nonneg_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβ : β <
       atTop (𝓝 0)) : ∀ᵐ p ∂(μ.prod ν), 0 ≤ p.1 * p.2 := by
   have hα : 0 < α := by linarith
   obtain ⟨hμs, hμm⟩ := measure_Icc_eq_one_and_integral_eq_of_tendsto hα hβ0.le hΔ
-  obtain ⟨hν0, -, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0 (by linarith)
+  obtain ⟨hν0, -, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hβ0 (by linarith)
     (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hA
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae
     ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμs),

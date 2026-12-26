@@ -161,7 +161,7 @@ theorem existsUnique_poissonOperator_fixedPoint_and_tendsto (hα : 0 < α) :
   have hν₂s : ν₂ (Ici (0 : ℝ)) = 1 := hν₂ ▸ poissonRowOperator_Ici α β μ₂
   have hA₂ : IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' μ₂ ν₂ := by
     rw [hν₂]; exact hP hβ0 hβ160 hμ₂s (hμ₂m ▸ hmean)
-  have hν₂2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw hα₀
+  have hν₂2 := lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
     ((min_le_right α 1).trans (by norm_num)) (by linarith) hβ0 hβ160 hμ₂s hA₂
   have hB₂ : IsColumnRatioLimitLaw β ν₂ μ₂ := by
     rw [hμ₂]; exact isColumnRatioLimitLaw_poissonColumnOperator hβ0 hν₂s hν₂2.ne

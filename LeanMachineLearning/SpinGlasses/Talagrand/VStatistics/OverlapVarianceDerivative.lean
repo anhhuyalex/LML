@@ -99,11 +99,12 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
 /-- Real arithmetic of `exists_abs_pairTerm_le`: replace `α³ → a³` and `α r* → v` in (5.77). -/
 theorem abs_pow_three_mul_sub_mul_le {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} (hD : 0 ≤ D)
     (hα : 0 ≤ α)
-    (hαa : α ≤ a) (ham : a - α = 3 / m) (hm : 0 < m) (hs : 0 < s) (hsm : s ≤ m) (haD : a * D ≤ 1)
+    (hαa : α ≤ a) (ham : a - α = 3 / m) (hs : 0 < s) (hsm : s ≤ m) (haD : a * D ≤ 1)
     (hr : |v - α * rs| ≤ ρ) (hρ : 0 ≤ ρ) (hX : 0 ≤ X) (hY : 0 ≤ Y) (hL1L : L1 ≤ L)
     (hL : 1 ≤ L) (h577 : |α ^ 3 * C - α * rs * E| ≤
       L1 * α ^ 2 * D * X * Y + Kc / s * X) (hC : |C| ≤ D ^ 2 * X) (hE : |E| ≤ X) :
     |a ^ 3 * C - v * E| ≤ L * a ^ 2 * D * X * Y + ((Kc + 9) / s + L * ρ) * X := by
+  have hm : 0 < m := by linarith
   have ha0 : 0 ≤ a := hα.trans hαa
   have e : a ^ 3 * C - v * E =
       (α ^ 3 * C - α * rs * E) + (a ^ 3 - α ^ 3) * C + (α * rs - v) * E := by ring
@@ -240,7 +241,7 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
   have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
     Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg))
   have hMm : (M : ℝ) = m + 3 := by rw [← hm]; push_cast; ring
-  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
+  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_
     (Real.sqrt_pos.2 hm0) hsm haD
     hr hρ (Real.sqrt_nonneg _) hY hL₁L hL h577 (by simpa using hCb) (by simpa using hEb)
   · rw [hα, hMm]

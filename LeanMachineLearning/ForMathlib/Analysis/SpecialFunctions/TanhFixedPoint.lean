@@ -77,9 +77,10 @@ variable {β h m : ℝ}
 
 /-- The residual is positive strictly between `0` and a positive root (`h ≥ 0`, any `β`: for
 `β ≤ 0` the residual is strictly decreasing). -/
-theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
+theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h)
     (hroot : Real.tanh (β * m + h) = m) {z : ℝ} (hz : 0 < z) (hzm : z < m) :
     0 < Real.tanh (β * z + h) - z := by
+  have hm : 0 < m := hz.trans hzm
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
   have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using Real.tanh_nonneg_iff.2 hh
@@ -177,7 +178,7 @@ theorem eq_of_tanh_mul_add_eq_self_of_pos {m m' : ℝ} (hh : 0 ≤ h) (hm : 0 < 
     (hroot : Real.tanh (β * m + h) = m) (hm' : 0 < m')
     (hroot' : Real.tanh (β * m' + h) = m') : m' = m := by
   rcases lt_trichotomy m' m with hlt | heq | hgt
-  · have := tanh_mul_add_sub_self_pos_of_lt_of_root hh hm hroot hm' hlt
+  · have := tanh_mul_add_sub_self_pos_of_lt_of_root hh hroot hm' hlt
     linarith
   · exact heq
   · have := tanh_mul_add_sub_self_neg_of_root_lt hh hm hroot hgt

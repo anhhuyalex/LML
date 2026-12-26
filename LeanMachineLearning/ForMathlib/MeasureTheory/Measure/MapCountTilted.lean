@@ -27,11 +27,12 @@ variable {α F : Type*} [Fintype α] [MeasurableSpace α] [MeasurableSingletonCl
 
 /-- **Image of a tilted counting measure.** The image of `Measure.count.tilted f` under a
 measurable `m` is `(∑ b, exp (f b))⁻¹ • ∑ a, exp (f a) • δ_{m a}`. -/
-theorem Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac {m : α → F} (hm : Measurable m)
+theorem Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac {m : α → F}
     (f : α → ℝ) :
     (Measure.count.tilted f).map m =
       (ENNReal.ofReal (∑ b, Real.exp (f b)))⁻¹ •
         ∑ a, ENNReal.ofReal (Real.exp (f a)) • Measure.dirac (m a) := by
+  have hm : Measurable m := measurable_of_finite _
   refine Measure.ext_of_lintegral _ fun φ hφ => ?_
   have hZ : ∫ x, Real.exp (f x) ∂(Measure.count : Measure α) = ∑ b, Real.exp (f b) :=
     integral_count _

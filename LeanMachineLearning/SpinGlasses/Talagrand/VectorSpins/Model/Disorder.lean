@@ -138,7 +138,7 @@ bound `A + B ≤ (8 d⁴ + 2 d²)/(N + 1)` for the vector SK model with i.i.d. s
 couplings. -/
 theorem exists_fixedPoint_sum_overlap_variances_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ) (hβ : 18 * β ^ 2 * (d : ℝ) ^ 2 < 1)
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (hβ' : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200) (N : ℕ) :
     ∃ x ∈ skVectorFixedPointCone d, skVectorFixedPointMap μ ξ β x = x ∧
       skVectorCavityAverage μ ξ N β x.2 x.1 (skVectorDisorderLaw N β x.1)
@@ -152,6 +152,7 @@ theorem exists_fixedPoint_sum_overlap_variances_le {d : ℕ} (μ : Measure α) [
           (fun σ : Option (Option (Fin 2)) → Fin (N + 1) → α => ∑ u, ∑ v,
             skVectorOverlapDeviation ξ N 0 0 x.2 u v (fun c => σ (some (some c))) ^ 2) ≤
         (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) := by
+  have hβ : 18 * β ^ 2 * (d : ℝ) ^ 2 < 1 := by linarith
   obtain ⟨x, hx, hxf⟩ := exists_skVectorFixedPoint μ ξ hξ hbound β hβ
   exact ⟨x, hx, hxf, sum_overlap_variances_le_of_fixedPoint μ ξ hξ hbound β hβ' N hx hxf⟩
 

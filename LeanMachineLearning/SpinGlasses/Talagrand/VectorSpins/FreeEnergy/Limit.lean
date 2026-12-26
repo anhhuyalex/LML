@@ -96,13 +96,14 @@ theorem abs_skVectorFreeEnergy_sub_pressure_le_of_pos {d : ℕ} (μ : Measure α
   [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β β₁ : ℝ} (hβ : 0 < β) (hββ₁ : β < β₁)
-    (hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1) (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200) (N : ℕ)
+    (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200) (N : ℕ)
     {s : ℝ} (hs : 0 < s) {x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)}
     (hx : x ∈ skVectorFixedPointCone d) (hxf : skVectorFixedPointMap μ ξ β x = x) :
     |skVectorFreeEnergy μ ξ (N + 1) β - skVectorPressure μ ξ β x| ≤
       β ^ 2 * (((8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) +
         d * ((8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1)) / s + 2 * d * s) / 2 +
         (d : ℝ) ^ 2 / (2 * ((N : ℝ) + 1))) := by
+  have hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1 := by linarith
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hβ₁0 : 0 < β₁ := hβ.trans hββ₁
   have hsmall : ∀ b ∈ Ioo 0 β₁, 18 * b ^ 2 * (d : ℝ) ^ 2 < 1 := fun b hb => by
@@ -169,7 +170,7 @@ theorem abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos {d : ℕ} (μ : M
     [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β β₁ : ℝ} (hβ : 0 < β) (hββ₁ : β < β₁)
-    (hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1) (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
+    (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
     {x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)}
     (hx : x ∈ skVectorFixedPointCone d) (hxf : skVectorFixedPointMap μ ξ β x = x) (N : ℕ) :
     |skVectorFreeEnergy μ ξ (N + 1) β - skVectorPressure μ ξ β x| ≤
@@ -182,7 +183,7 @@ theorem abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos {d : ℕ} (μ : M
   have hr1 : 1 ≤ r := by
     rw [hr]; exact Real.one_le_sqrt.2 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
   have hrr : r * r = (N : ℝ) + 1 := Real.mul_self_sqrt hN.le
-  have h := abs_skVectorFreeEnergy_sub_pressure_le_of_pos μ ξ hξ hbound hβ hββ₁ hκ hβ₁ N
+  have h := abs_skVectorFreeEnergy_sub_pressure_le_of_pos μ ξ hξ hbound hβ hββ₁ hβ₁ N
     (s := 1 / r) (by positivity) hx hxf
   rw [← hrr] at h
   exact h.trans (le_of_le_of_eq (mul_le_mul_of_nonneg_left (div_sq_add_div_le_div hc hr1)
@@ -197,7 +198,7 @@ theorem exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt {d : ℕ} (μ : M
   [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β β₁ : ℝ} (hβ : 0 < β) (hββ₁ : β < β₁)
-    (hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1) (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
+    (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
     {x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)} (hx : x ∈ skVectorFixedPointCone d)
     (hxf : skVectorFixedPointMap μ ξ β x = x) :
     ∃ C : ℝ, ∀ N : ℕ, |skVectorFreeEnergy μ ξ (N + 1) β - skVectorPressure μ ξ β x| ≤
@@ -205,19 +206,19 @@ theorem exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt {d : ℕ} (μ : M
   refine ⟨β ^ 2 * (((8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) +
     d * (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) + 2 * d) / 2 + (d : ℝ) ^ 2 / 2), ?_⟩
   exact abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos μ ξ hξ hbound hβ hββ₁
-    hκ hβ₁ hx hxf
+    hβ₁ hx hxf
 
 /-- **Theorem 1.12.3 (limit).**  Under the same conditions the free energies of the vector SK
 model converge to the replica-symmetric pressure at the fixed point of `T`. -/
 theorem tendsto_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β β₁ : ℝ} (hβ : 0 < β) (hββ₁ : β < β₁)
-    (hκ : 18 * β₁ ^ 2 * (d : ℝ) ^ 2 < 1) (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
+    (hβ₁ : β₁ ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
     {x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)} (hx : x ∈ skVectorFixedPointCone d)
     (hxf : skVectorFixedPointMap μ ξ β x = x) :
     Tendsto (fun N : ℕ => skVectorFreeEnergy μ ξ N β) atTop (𝓝 (skVectorPressure μ ξ β x)) := by
   obtain ⟨C, hC⟩ := exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt μ ξ hξ hbound hβ hββ₁
-    hκ hβ₁ hx hxf
+    hβ₁ hx hxf
   rw [← tendsto_add_atTop_iff_nat 1, tendsto_iff_dist_tendsto_zero]
   refine squeeze_zero (fun N => dist_nonneg) (fun N => ?_) (tendsto_const_div_sqrt_natCast_add C 1)
   rw [Real.dist_eq]; exact hC N
@@ -258,8 +259,8 @@ theorem exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_high_temperatu
     (hx : x ∈ skVectorFixedPointCone d) (hxf : skVectorFixedPointMap μ ξ β x = x) :
     ∃ C : ℝ, ∀ N : ℕ, |skVectorFreeEnergy μ ξ (N + 1) β - skVectorPressure μ ξ β x| ≤
       C / Real.sqrt ((N : ℝ) + 1) := by
-  obtain ⟨h1, h2⟩ := smallness_of_high_temperature (hβ.trans hββ₁).le (Nat.cast_nonneg d) h
-  exact exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt μ ξ hξ hbound hβ hββ₁ h1 h2 hx hxf
+  obtain ⟨-, h2⟩ := smallness_of_high_temperature (hβ.trans hββ₁).le (Nat.cast_nonneg d) h
+  exact exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt μ ξ hξ hbound hβ hββ₁ h2 hx hxf
 
 /-- **Theorem 1.12.3 (limit) in the book's range `L β d ≤ 1` (with `L = 15`)**. -/
 theorem tendsto_skVectorFreeEnergy_of_high_temperature {d : ℕ} (μ : Measure α)
@@ -269,8 +270,8 @@ theorem tendsto_skVectorFreeEnergy_of_high_temperature {d : ℕ} (μ : Measure �
     (h : 15 * β₁ * (d : ℝ) ≤ 1) {x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)}
     (hx : x ∈ skVectorFixedPointCone d) (hxf : skVectorFixedPointMap μ ξ β x = x) :
     Tendsto (fun N : ℕ => skVectorFreeEnergy μ ξ N β) atTop (𝓝 (skVectorPressure μ ξ β x)) := by
-  obtain ⟨h1, h2⟩ := smallness_of_high_temperature (hβ.trans hββ₁).le (Nat.cast_nonneg d) h
-  exact tendsto_skVectorFreeEnergy μ ξ hξ hbound hβ hββ₁ h1 h2 hx hxf
+  obtain ⟨-, h2⟩ := smallness_of_high_temperature (hβ.trans hββ₁).le (Nat.cast_nonneg d) h
+  exact tendsto_skVectorFreeEnergy μ ξ hξ hbound hβ hββ₁ h2 hx hxf
 
 
 /-- The replica-symmetric pressure vanishes at zero inverse temperature for every matrix pair. -/
@@ -311,9 +312,9 @@ theorem abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_high_temperature {d :
   · subst β
     simp [skVectorFreeEnergy_zero, skVectorPressure_zero]
   have hβpos : 0 < β := lt_of_le_of_ne hβ (Ne.symm hβ0)
-  obtain ⟨β₁, hββ₁, hκ, hβ₁⟩ := exists_gt_sq_mul_sq_bounds (Nat.cast_nonneg d) hsmall
+  obtain ⟨β₁, hββ₁, -, hβ₁⟩ := exists_gt_sq_mul_sq_bounds (Nat.cast_nonneg d) hsmall
   exact abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos μ ξ hξ hbound hβpos hββ₁
-    hκ hβ₁ hx hxf N
+    hβ₁ hx hxf N
 
 /-- The pressure limit under the book's hypothesis, without an auxiliary upper temperature. -/
 theorem tendsto_skVectorFreeEnergy_of_nonneg {d : ℕ}
@@ -328,8 +329,8 @@ theorem tendsto_skVectorFreeEnergy_of_nonneg {d : ℕ}
   · subst β
     simp [skVectorFreeEnergy_zero, skVectorPressure_zero]
   have hβpos : 0 < β := lt_of_le_of_ne hβ (Ne.symm hβ0)
-  obtain ⟨β₁, hββ₁, hκ, hβ₁⟩ := exists_gt_sq_mul_sq_bounds (Nat.cast_nonneg d) hsmall
-  exact tendsto_skVectorFreeEnergy μ ξ hξ hbound hβpos hββ₁ hκ hβ₁ hx hxf
+  obtain ⟨β₁, hββ₁, -, hβ₁⟩ := exists_gt_sq_mul_sq_bounds (Nat.cast_nonneg d) hsmall
+  exact tendsto_skVectorFreeEnergy μ ξ hξ hbound hβpos hββ₁ hβ₁ hx hxf
 
 /-- **Talagrand Theorems 1.12.1--1.12.3 under the book's hypotheses.** A dimension-only constant
 works for every probability spin law and every nonnegative inverse temperature with `15 β d ≤ 1`.

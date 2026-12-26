@@ -304,7 +304,7 @@ theorem tendsto_gibbs_mass_ball_of_le_one {β h ε : ℝ} (hβ : 0 ≤ β) (hβ1
 positive root `m = tanh (β m)` and `0 < ε ≤ m`, the Gibbs probabilities of
 `{|N⁻¹ ∑ σ i - m| < ε}` and `{|N⁻¹ ∑ σ i + m| < ε}` are equal for every `N` and each tends to
 `1 / 2`. -/
-theorem tendsto_gibbs_mass_ball_of_one_lt {β m ε : ℝ} (hβ : 1 < β) (hm : 0 < m)
+theorem tendsto_gibbs_mass_ball_of_one_lt {β m ε : ℝ} (hβ : 1 < β)
     (hroot : Real.tanh (β * m) = m) (hε : 0 < ε) (hεm : ε ≤ m) :
     (∀ N : ℕ, ∑ σ : Fin N → ℤˣ, (if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
           Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
@@ -318,6 +318,7 @@ theorem tendsto_gibbs_mass_ball_of_one_lt {β m ε : ℝ} (hβ : 1 < β) (hm : 0
         else 0) /
       ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
         0 * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 (1 / 2)) :=
+  have hm : 0 < m := hε.trans_le hεm
   tendsto_gibbs_mass_ball_of_two_maximizers hε hεm fun _ ht₀ hmax =>
     (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm hroot ht₀).1 hmax
 

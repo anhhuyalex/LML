@@ -46,7 +46,7 @@ theorem tendsto_root_field {β h₀ : ℝ} {S : Set ℝ} (hS : S ⊆ Ici 0) (hh�
   refine tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩
   · have hc0 : 0 < max a (m h₀ / 2) := lt_max_of_lt_right (half_pos (hm h₀ hh₀))
     have hc : max a (m h₀ / 2) < m h₀ := max_lt ha (half_lt_self (hm h₀ hh₀))
-    have h1 := tanh_mul_add_sub_self_pos_of_lt_of_root (hS hh₀) (hm h₀ hh₀) (hroot h₀ hh₀) hc0 hc
+    have h1 := tanh_mul_add_sub_self_pos_of_lt_of_root (hS hh₀) (hroot h₀ hh₀) hc0 hc
     filter_upwards [(hcont _).eventually (lt_mem_nhds h1), self_mem_nhdsWithin] with h h2 h3
     refine (le_max_left a (m h₀ / 2)).trans_lt (not_le.1 fun hle => ?_)
     rcases hle.eq_or_lt with heq | hlt
@@ -59,7 +59,7 @@ theorem tendsto_root_field {β h₀ : ℝ} {S : Set ℝ} (hS : S ⊆ Ici 0) (hh�
     rcases hle.eq_or_lt with heq | hlt
     · rw [heq, hroot h h3, sub_self] at h2
       exact lt_irrefl _ h2
-    · exact h2.not_gt (tanh_mul_add_sub_self_pos_of_lt_of_root (hS h3) (hm h h3) (hroot h h3)
+    · exact h2.not_gt (tanh_mul_add_sub_self_pos_of_lt_of_root (hS h3) (hroot h h3)
         ((hm h₀ hh₀).trans hb) hlt)
 
 end Real

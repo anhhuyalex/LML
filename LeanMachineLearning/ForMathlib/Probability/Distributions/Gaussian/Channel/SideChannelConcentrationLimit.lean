@@ -91,7 +91,7 @@ theorem exists_forall_intervalIntegral_sq_sideOverlap_le (B V : ℝ) {s η : ℝ
   have hδs : δ ≤ s / 2 := mul_le_of_le_one_right (by positivity)
     (rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hN) (by norm_num))
   have h := intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le (ν := ν) (b := b) hw hv hB
-    hwb hvb hs hδ hδs fun t ht => hV t ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    hwb hvb hδ hδs fun t ht => hV t ⟨by linarith [ht.1], by linarith [ht.2]⟩
   exact h.trans ((div_le_iff₀ (by positivity)).1 h1)
 
 section Interval
