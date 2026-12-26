@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
@@ -75,31 +76,26 @@ private lemma continuousAt_inv_smul_one_add {q : Type*} [Fintype q] [DecidableEq
     exact continuousAt_inv₀ h.ne_zero
   exact h0.comp (f := fun t : ℝ => t • (1 : Matrix q q ℝ) + X) (by fun_prop)
 
-/-- `β (1 + β Aᵀ A)⁻¹ Aᵀ = Aᵀ (β⁻¹ + A Aᵀ)⁻¹`. -/
+/-- `β (1 + β Aᵀ A)⁻¹ Aᵀ = Aᵀ (β⁻¹ + A Aᵀ)⁻¹`, the push-through identity at `z = -β⁻¹`. -/
 private lemma smul_inv_one_add_smul_mul_transpose {n q : Type*} [Fintype n] [DecidableEq n]
     [Fintype q] [DecidableEq q] (A : Matrix q n ℝ) {β : ℝ} (hβ : 0 < β) :
     β • ((1 + β • (Aᵀ * A))⁻¹ * Aᵀ) = Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ := by
-  set W := (β⁻¹ • 1 + A * Aᵀ)⁻¹ with hW
-  have hpd : (β⁻¹ • 1 + A * Aᵀ : Matrix q q ℝ).PosDef :=
-    (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
-      (by simpa using posSemidef_self_mul_conjTranspose A)
-  have h : (β⁻¹ • 1 + A * Aᵀ) * W = 1 :=
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hpd.isUnit)
-  have h' : A * Aᵀ * W = 1 - β⁻¹ • W := by
-    rw [← h, Matrix.add_mul, Matrix.smul_mul]
-    rw [Matrix.one_mul, add_sub_cancel_left]
-  have e : Aᵀ * W * A * Aᵀ = Aᵀ - β⁻¹ • (Aᵀ * W) := by
-    have : Aᵀ * W * A * Aᵀ = Aᵀ * (A * Aᵀ * W) := by
-      have hcomm : W * (A * Aᵀ) = A * Aᵀ * W := by
-        have h2 : W * (β⁻¹ • 1 + A * Aᵀ) = 1 := mul_eq_one_comm.1 h
-        rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] at h2
-        rw [h', ← h2, add_sub_cancel_left]
-      rw [← hcomm]
-      simp only [Matrix.mul_assoc]
-    rw [this, h', Matrix.mul_sub]
-    rw [Matrix.mul_one, Matrix.mul_smul]
-  rw [inv_one_add_smul_transpose_mul_self A hβ, ← hW, Matrix.sub_mul, Matrix.one_mul]
-  rw [e, sub_sub_cancel, smul_inv_smul₀ hβ.ne']
+  have h1 : (Aᵀ * A).PosSemidef := by simpa using posSemidef_conjTranspose_mul_self A
+  have h2 : (A * Aᵀ).PosSemidef := by simpa using posSemidef_self_mul_conjTranspose A
+  have hu : IsUnit (β⁻¹ • 1 + Aᵀ * A : Matrix n n ℝ).det := (isUnit_iff_isUnit_det _).1
+    ((PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef h1).isUnit
+  have h := inv_mul_sub_smul_one_mul (U := Aᵀ) (V := A) (z := -β⁻¹)
+    (neg_ne_zero.2 (inv_ne_zero hβ.ne')) (by
+      rw [neg_smul, sub_neg_eq_add, add_comm]
+      exact (isUnit_iff_isUnit_det _).1
+        ((PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef h2).isUnit)
+  simp only [neg_smul, sub_neg_eq_add, add_comm _ (β⁻¹ • (1 : Matrix n n ℝ)),
+    add_comm _ (β⁻¹ • (1 : Matrix q q ℝ))] at h
+  have e : 1 + β • (Aᵀ * A) = β • (β⁻¹ • 1 + Aᵀ * A) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
+  have : Invertible β := invertibleOfNonzero hβ.ne'
+  have hinv := Matrix.inv_smul _ β hu
+  rw [e, hinv, invOf_eq_inv, Matrix.smul_mul]
+  exact (smul_inv_smul₀ hβ.ne' _).trans h
 
 section Finite
 

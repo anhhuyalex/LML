@@ -2254,6 +2254,26 @@ Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covari
 levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
 \end{remark}
 
+\begin{theorem}[A fixed vector under an orthogonally invariant matrix]
+\label{thm:zv:orthogonalInvariance}
+\lean{ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi,
+ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant}
+\leanok
+This statement is in no source; the thesis uses rotation invariance without stating it. Let $A$ be a
+random $n\times n$ matrix with $\|A\|_{\rm op}\le1$ such that $QAQ^\top$ has the law of $A$ for every
+orthogonal $Q$. Then for every $x\ne0$ and $\varepsilon>0$,
+\[
+  \mathbb P\Big(\Big|\frac{x^\top Ax}{|x|^2}-\frac{\operatorname{tr}A}{n}\Big|\ge\varepsilon\Big)
+  \le\frac{8/\varepsilon^2+8}{n}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+A reflection moves $x$ to the direction of an independent standard Gaussian vector $g$, so the
+probability is unchanged when $x$ is replaced by $g$. For fixed $A$, apply Chebyshev's inequality to
+$g^\top(A-\tfrac{\operatorname{tr}A}{n})g$ and to $|g|^2-n$, and use Fubini.
+\end{proof}
+
 \begin{theorem}[Structured covariances below the sample size, general spectrum]
 \label{thm:zv:structuredAnisotropic}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_deviation}

@@ -1121,3 +1121,25 @@ Reuse pass: `tilted_stdGaussian_sq_residual_eq_multivariateGaussian` is stated f
 types. Kept: the standard prior (a covariance is absorbed into `M` and `A`) and real matrices (no
 `RCLike` caller). `continuousAt_inv_smul_one_add` is private; move it to ForMathlib when a second
 file needs it.
+
+## Reuse pass after the Gibbs estimator results (Octo, LeanExplore, grep)
+
+Done: the private push-through lemma of `GibbsThermalVariance.lean` now comes from
+`Matrix.inv_mul_sub_smul_one_mul` (`CoResolvent.lean`).
+
+To do:
+* **Rotation invariance.** `BiasProjector.lean` (reflection `Matrix.exists_orthogonal_mulVec_eq`,
+  then an independent Gaussian direction and Fubini) proves invariance for one function. State it
+  once, for any conjugation-invariant random matrix and its quadratic form at a fixed vector, in
+  ForMathlib; use it there and in the bias term of (12.23).
+* `continuousAt_inv_smul_one_add` and `smul_inv_one_add_smul_mul_transpose` are model-independent:
+  move to `ForMathlib/LinearAlgebra/Matrix` when a second file needs them.
+* `tilted_stdGaussian_sq_residual_eq_multivariateGaussian`: LeanExplore lists
+  `TauCeti.bayesPosterior_linearGaussian` (general prior covariance) in a Tau Ceti newer than both
+  our pin and the pin of `origin/main`. Replace ours by it once the pin has it.
+* `tendsto_measureReal_ridgeParameter_gaussianProduct`: kept standard Gaussian layers; the
+  random-population theorem it rests on allows independent entries with bounded fourth moment, so
+  generalize once `tendsto_integral_abs_trace_resolvent_sub_gaussianProduct` does.
+* Structured weight covariances: the same trap argument applies to any limit equation with a
+  strictly monotone solution; abstract it (`g_k → m`, `g_k` antitone) when a second model appears.
+
