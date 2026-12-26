@@ -235,6 +235,7 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Kastening_2001_pedestrian_solution_2D_Ising_cond-mat_0104398.pdf | Self-contained transfer-matrix and fermion solution on the torus, two couplings |
 | Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
+| Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
 
 ## Cited but not stored
 
