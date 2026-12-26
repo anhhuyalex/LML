@@ -39,6 +39,11 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
 | Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
 | Covering numbers under an `L^{2p}` bound and the iteration method (Theorem 7.45, Corollaries 7.47 to 7.49) | `FunctionClass.log_card_le_of_separated_of_moment_le`, `…log_card_le_of_separated_iterate`, `…log_card_le_of_separated_of_decay`, `…lintegral_sqrt_log_card_le`, `…lintegral_sqrt_dim_le` | `ForMathlib/Combinatorics/FatShatteringIteration.lean` |
+| Lower bound of Sanov's theorem (Theorem 4.32), second countable spaces; the change-of-measure bound behind it | `ProbabilityTheory.neg_iInf_klDiv_le_liminf_log_pi_empiricalMeasure`, `…eventually_exp_le_pi_of_klDiv_ne_top` | `ForMathlib/Probability/SanovLowerBound.lean` |
+| Gozlan's theorem (Theorem 4.31, all three equivalent conditions), Polish spaces, no moment assumption | `ProbabilityTheory.tfae_quadratic_transport_dimension_free_concentration`, `ProbabilityTheory.sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le` | `ForMathlib/Probability/DimensionFreeConcentration.lean` |
+| Marton's tensorization (Theorem 4.15) for convex functions depending on the coordinate; adapts Tau Ceti's square case | `MeasureTheory.iInf_sum_comp_lintegral_pi_le_mul_klDiv` | `ForMathlib/Probability/TransportTensorization.lean` |
+| Tensorization of `W_p ^ p ≤ c D` (Corollary 4.30 is `p = 2`); transportation inequalities contain a moment bound | `TauCeti.wassersteinEDist_rpow_map_toLp_pi_le`, `TauCeti.hasFiniteMoment_of_forall_wassersteinEDist_ne_top` | `ForMathlib/Probability/WassersteinEntropyInequality.lean` |
+| Strong law and Jensen's inequality for `[0, ∞]`-valued functions | `ProbabilityTheory.strong_law_ae_lintegral_infinitePi`, `ConvexOn.map_lintegral_le` | `ForMathlib/Probability/StrongLawLintegral.lean`, `ForMathlib/MeasureTheory/Integral/LintegralJensen.lean` |
 
 ## Available already (not redone)
 
@@ -121,6 +126,18 @@ LML: the mean form with the empirical Rademacher complexity
   is finite, as in the notes.
 * Derivatives of parameter curves are over `ℝ` in Russo's formula (parameters live in `[0, 1]`).
   A Fréchet-derivative version is declined: no caller.
+* Sanov and Gozlan: the change-of-measure lower bound takes its inequality from Statlib
+  (`measure_sub_le_measure_mul_exp`) and the product log-likelihood ratio from `llr_pi`. The
+  product-density lemmas are Statlib's; the law of large numbers is Statlib's.
+* `eventually_exp_le_measure_of_tilted_ge` (`GartnerEllis.lean`) keeps its own change of measure:
+  there the density is bounded only on the event, not outside a small set. It could drop the
+  measurability of the event and the finiteness of the measures; no caller needs it.
+* Jensen for the lower integral keeps lower semicontinuity: it fails at `∞` without it. At finite
+  points it could be dropped; no caller. Statlib's `DivFunction.map_lintegral_le` needs `φ 1 = 0` and
+  a finite integral, so neither statement contains the other.
+* The moment lemma and the tensorization need standard Borel spaces, for gluing and disintegration.
+* Gozlan's theorem is for `W₂` only: the Sanov rate is linear in `n`, which matches the Gaussian
+  tail only for the exponent `2`. The concentration hypothesis is for every `n`, as it must be.
 
 ## To do
 
@@ -131,6 +148,9 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
+4. Chapter 4: blueprint entries for the statements of Sections 4.1–4.3 already in Tau Ceti or LML
+   (Monge–Kantorovich, Bobkov–Götze, Talagrand, convex concentration); Sanov's upper bound
+   (Problem 4.12).
 
 ## Duplicates and generalizations still open
 

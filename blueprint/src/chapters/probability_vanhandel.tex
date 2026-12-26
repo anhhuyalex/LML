@@ -3,7 +3,8 @@
 
 This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
 December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
-Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, symmetrization, chaining and combinatorial
+Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, the lower bound of Sanov's theorem,
+Marton's tensorization theorem and Gozlan's theorem from Chapter~4, symmetrization, chaining and combinatorial
 dimension from Chapters~5--7 and the sharp transitions of Chapter~8, and lists where other statements of the
 notes are already formalized.
 
@@ -484,6 +485,274 @@ Conditionally on $\mathcal F_k$, bound $e^{t\Delta_k}$ by the chord of the expon
 mean zero leaves the value of the chord at $0$, which is Hoeffding's lemma. Induct on $n$. No regular
 conditional distributions are used.
 \end{proof}
+
+\section{The lower bound of Sanov's theorem (van Handel, Section~4.4)}
+
+\begin{lemma}[Change of measure lower bound]\label{lem:vanhandel:change-of-measure}
+  \lean{MeasureTheory.eventually_exp_le_measure_of_tendsto_measure_llr_gt}
+  \leanok
+\litsource{van Handel, proof of Theorem~4.32}
+Let $\nu_k\ll\mu_k$ be $\sigma$-finite measures, $s_k\to\infty$, and suppose that
+$\nu_k\bigl(\log\frac{d\nu_k}{d\mu_k}>s_kc\bigr)\to0$. If $\nu_k(A_k)\ge\delta>0$ for all large $k$ and $b>c$, then
+$\mu_k(A_k)\ge e^{-s_kb}$ for all large $k$. The sets $A_k$ need not be measurable.
+\end{lemma}
+\begin{proof}
+  \leanok
+The change of measure inequality $\nu(A)-\nu\bigl(\log\frac{d\nu}{d\mu}>t\bigr)\le e^t\mu(A)$ with $t=s_kc$ gives
+$e^{s_kc}\mu_k(A_k)\ge\min(\delta,1)/2$ for large $k$, and $e^{-s_k(b-c)}\le\min(\delta,1)/2$ for large $k$.
+\end{proof}
+
+\begin{theorem}[Change of measure for independent samples]\label{thm:vanhandel:iid-change-of-measure}
+  \lean{ProbabilityTheory.eventually_exp_le_pi_of_klDiv_ne_top}
+  \leanok
+  \uses{lem:vanhandel:change-of-measure}
+\litsource{van Handel, proof of Theorem~4.32}
+Let $\mu,\nu$ be probability measures on a measurable space with $D=D(\nu\|\mu)<\infty$, let $N_k\to\infty$ and
+let $A_k$ be sets of $N_k$ samples with $\nu^{N_k}(A_k)\ge\delta>0$ for all large $k$. Then for every $\varepsilon>0$
+and all large $k$, $\mu^{N_k}(A_k)\ge e^{-N_k(D+\varepsilon)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:change-of-measure}
+The log-likelihood ratio of $\nu^n$ with respect to $\mu^n$ is $\sum_{i<n}\log\frac{d\nu}{d\mu}(x_i)$, and by the
+law of large numbers it exceeds $n(D+\varepsilon/2)$ with $\nu^n$-probability tending to $0$. Apply
+Lemma~\ref{lem:vanhandel:change-of-measure}.
+\end{proof}
+
+\begin{lemma}[Sets which contain almost every point eventually]\label{lem:vanhandel:eventually-mem}
+  \lean{MeasureTheory.tendsto_measure_of_ae_eventually_mem,
+        MeasureTheory.tendsto_pi_measure_of_ae_eventually_mem,
+        ProbabilityTheory.tendsto_pi_empiricalMeasure_mem_of_mem_nhds}
+  \leanok
+\litsource{van Handel, proof of Theorem~4.32}
+If almost every $x$ belongs to $S_n$ for all large $n$, then $\mu(S_n)$ tends to the total mass of $\mu$; the
+sets need not be measurable. In particular, if $O$ is a neighbourhood of $\nu$ for weak convergence on a
+second countable space whose open sets are measurable, then the empirical measure of $n$ independent samples
+of $\nu$ lies in $O$ with probability tending to $1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The sets $\bigcap_{n\ge N}S_n$ increase with $N$ and their union has full measure. The second statement
+follows from the almost sure convergence of the empirical measures.
+\end{proof}
+
+\begin{theorem}[Sanov's theorem, lower bound]\label{thm:vanhandel:sanov-lower}
+  \lean{ProbabilityTheory.neg_iInf_klDiv_le_liminf_log_pi_empiricalMeasure}
+  \leanok
+  \uses{thm:vanhandel:iid-change-of-measure, lem:vanhandel:eventually-mem}
+\litsource{van Handel, Theorem~4.32}
+Let $\mu$ be a probability measure on a second countable space whose open sets are measurable, and let $O$ be
+a set of probability measures which is open for weak convergence. Then
+\[
+  \liminf_{n\to\infty}\frac1n\log\mu^n\Bigl(\frac1n\sum_{k<n}\delta_{x_k}\in O\Bigr)\ge-\inf_{\nu\in O}D(\nu\|\mu).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:iid-change-of-measure, lem:vanhandel:eventually-mem}
+For $\nu\in O$ with $D(\nu\|\mu)<\infty$, apply Theorem~\ref{thm:vanhandel:iid-change-of-measure} to the events
+that the empirical measure lies in $O$; their $\nu^n$-probability tends to $1$ by
+Lemma~\ref{lem:vanhandel:eventually-mem}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:sanov}
+The notes state the theorem on a Polish space. The matching upper bound for compact sets (Problem~4.12) is not
+formalized here.
+\end{remark}
+
+\section{Tensorization of transportation inequalities (van Handel, Sections~4.2 and~4.4)}
+
+\begin{lemma}[Strong law of large numbers in $[0,\infty]$]\label{lem:vanhandel:strong-law-lintegral}
+  \lean{ProbabilityTheory.strong_law_ae_lintegral_infinitePi}
+  \leanok
+\litsource{not stated in van Handel; used here to prove Jensen's inequality below}
+Let $\mu$ be a probability measure and $u\ge0$ measurable with values in $[0,\infty]$. Then
+$\frac1n\sum_{i<n}u(x_i)\to\int u\,d\mu$ for $\mu^{\mathbf N}$-almost every $x$, also when the integral is infinite.
+\end{lemma}
+\begin{proof}
+  \leanok
+If the integral is finite this is the usual strong law. Otherwise apply it to $u\wedge K$ and let $K\to\infty$.
+\end{proof}
+
+\begin{lemma}[Jensen's inequality for the lower integral]\label{lem:vanhandel:lintegral-jensen}
+  \lean{ConvexOn.map_lintegral_le, ConvexOn.map_sum_le_of_semifield}
+  \leanok
+  \uses{lem:vanhandel:strong-law-lintegral}
+\litsource{not stated in van Handel; used in the proof of Theorem~4.15}
+Let $\varphi:[0,\infty]\to[0,\infty]$ be convex and lower semicontinuous and let $\mu$ be a probability
+measure. Then $\varphi\bigl(\int u\,d\mu\bigr)\le\int\varphi\circ u\,d\mu$ for every measurable
+$u\ge0$, with no integrability assumption.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:strong-law-lintegral}
+Take $x$ for which the averages of $u$ and of $\varphi\circ u$ converge (Lemma~\ref{lem:vanhandel:strong-law-lintegral}).
+The finite Jensen inequality gives
+$\varphi\bigl(\frac1n\sum_{i<n}u(x_i)\bigr)\le\frac1n\sum_{i<n}\varphi(u(x_i))$, and lower semicontinuity gives the bound
+in the limit.
+\end{proof}
+
+\begin{theorem}[Tensorization, Marton]\label{thm:vanhandel:marton}
+  \lean{MeasureTheory.iInf_sum_comp_lintegral_pi_le_mul_klDiv}
+  \leanok
+  \uses{lem:vanhandel:lintegral-jensen}
+\litsource{van Handel, Theorem~4.15}
+Let $P_i$ be probability measures on finitely many standard Borel spaces $X_i$, let $w_i:X_i\times X_i\to[0,\infty]$
+be measurable, let $\varphi_i:[0,\infty]\to[0,\infty]$ be convex and lower semicontinuous, and let
+$c\in[0,\infty]$. Suppose that for every $i$ and every probability measure $\nu$ on $X_i$
+\[
+  \inf_{\pi\in\mathcal C(P_i,\nu)}\varphi_i\Bigl(\int w_i\,d\pi\Bigr)\le c\,D(\nu\|P_i).
+\]
+Then for every probability measure $Q$ on $\prod_iX_i$
+\[
+  \inf_{\pi\in\mathcal C(\bigotimes_iP_i,Q)}\ \sum_i\varphi_i\Bigl(\int w_i(x_i,y_i)\,d\pi(x,y)\Bigr)
+  \le c\,D\Bigl(Q\Big\|\bigotimes_iP_i\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:lintegral-jensen}
+Induction on the number of coordinates. Disintegrate $Q$ along the new coordinate, with conditional laws
+$\kappa_x$. A measurable selection gives, for almost every $x$, a coupling of $P$ and $\kappa_x$ which is optimal up to
+$\varepsilon$; glue these couplings to a coupling of the old coordinates. The costs of the old coordinates are
+unchanged. By Lemma~\ref{lem:vanhandel:lintegral-jensen} the cost of the new one is at most
+$c\int D(\kappa_x\|P)\,dQ(x)+\varepsilon$, and the chain rule for the relative entropy adds the two bounds.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:marton}
+The proof adapts the one of \texttt{TauCeti.sum\_sq\_transport\_pi\_le} in Tau Ceti, which is the case
+$\varphi_i(t)=Ct^2$. The notes take one real function $\varphi$ on $[0,\infty)$ for all coordinates and real weights; here $\varphi$ may
+depend on the coordinate, and $\varphi_i$ and $w_i$ may take the value $\infty$. Lower semicontinuity says how $\varphi_i$
+is to be read at $\infty$; it cannot be dropped in Lemma~\ref{lem:vanhandel:lintegral-jensen}, as the function
+$0$ on $[0,\infty)$ with $\varphi(\infty)=\infty$ and a finite $u$ of infinite integral show.
+\end{remark}
+
+\begin{theorem}[Tensorization of $T_2$]\label{thm:vanhandel:t2-tensorization}
+  \lean{TauCeti.wassersteinEDist_rpow_map_toLp_pi_le,
+        TauCeti.satisfiesT1_of_forall_sq_wassersteinEDist_two_le}
+  \leanok
+  \uses{thm:vanhandel:marton}
+\litsource{van Handel, Corollary~4.30, which is $p=2$}
+Let $1\le p<\infty$, and let $P_i$ be probability measures on finitely many separable extended pseudometric spaces $X_i$
+which are standard Borel and whose open sets are measurable. If $W_p(\nu,P_i)^p\le c\,D(\nu\|P_i)$ for every
+$i$ and every probability measure $\nu$ on $X_i$, then
+$W_p(Q,\bigotimes_iP_i)^p\le c\,D(Q\|\bigotimes_iP_i)$ for every probability measure $Q$ on $\prod_iX_i$ with the
+distance $(\sum_id(x_i,y_i)^p)^{1/p}$. For every measure, $T_2$ implies $T_1$ with the same constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:marton}
+Apply Theorem~\ref{thm:vanhandel:marton} with $\varphi_i(t)=t$ and $w_i=d^p$. The last statement is $W_1\le W_2$.
+\end{proof}
+
+\begin{lemma}[A transportation inequality contains a moment bound]\label{lem:vanhandel:transport-moment}
+  \lean{TauCeti.hasFiniteMoment_of_forall_wassersteinEDist_ne_top, TauCeti.SatisfiesT1.hasFiniteMoment}
+  \leanok
+\litsource{not in van Handel, where a finite moment is part of the setting}
+Let $1\le p\le\infty$ and let $\mu$ be a probability measure on a separable pseudometric space which is standard Borel and
+whose open sets are measurable. If $W_p(\nu,\mu)<\infty$ for every probability measure $\nu$ with
+$D(\nu\|\mu)<\infty$, then $\mu$ has a finite $p$-th moment. In particular $T_1$ implies a finite first moment.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $B$ be a ball with $\mu(B)>0$ and $\nu=\mu(\cdot\mid B)$. Then $\nu\le\mu(B)^{-1}\mu$, so $D(\nu\|\mu)<\infty$.
+Since $\nu$ has bounded support, $W_p(\delta_x,\mu)\le W_p(\delta_x,\nu)+W_p(\nu,\mu)<\infty$.
+\end{proof}
+
+\section{Dimension-free concentration (van Handel, Theorem~4.31)}
+
+\begin{lemma}[Finite moments from a Gaussian tail]\label{lem:vanhandel:tail-moments}
+  \lean{MeasureTheory.memLp_of_measureReal_add_le_le_exp}
+  \leanok
+\litsource{van Handel, proof of Theorem~4.31}
+Let $\mu$ be a finite measure and $X\ge0$ with $\mu(X\ge m+t)\le Ce^{-t^2/2\sigma^2}$ for all $t\ge0$. Then
+$X\in L^p(\mu)$ for every $p<\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The tail is at most a constant times $e^{-t^2/4\sigma^2}$ for every $t>0$; integrate $t^{p-1}$ against it.
+\end{proof}
+
+\begin{lemma}[Transport between empirical measures]\label{lem:vanhandel:empirical-transport}
+  \lean{TauCeti.wassersteinEDist_empiricalMeasureOfFintype_le}
+  \leanok
+\litsource{van Handel, Lemma~4.34}
+On a second countable pseudometric space,
+$W_2\bigl(\frac1n\sum_i\delta_{x_i},\frac1n\sum_i\delta_{y_i}\bigr)^2\le\frac1n\sum_id(x_i,y_i)^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The empirical measure of the pairs $(x_i,y_i)$ is a coupling.
+\end{proof}
+
+\begin{lemma}[Far from a measure is an open condition]\label{lem:vanhandel:wasserstein-open}
+  \lean{TauCeti.isOpen_setOf_lt_wassersteinEDist}
+  \leanok
+\litsource{van Handel, proof of Theorem~4.31}
+On a Polish space the set $\{\rho:W_p(\rho,\nu)>t\}$ is open for weak convergence.
+\end{lemma}
+\begin{proof}
+  \leanok
+The Wasserstein distance is lower semicontinuous for weak convergence.
+\end{proof}
+
+\begin{theorem}[Concentration implies $T_2$]\label{thm:vanhandel:gozlan-converse}
+  \lean{ProbabilityTheory.sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le}
+  \leanok
+  \uses{thm:vanhandel:iid-change-of-measure, lem:vanhandel:eventually-mem, lem:vanhandel:tail-moments,
+        lem:vanhandel:empirical-transport, lem:vanhandel:wasserstein-open}
+\litsource{van Handel, Theorem~4.31}
+Let $\mu$ be a probability measure on a Polish pseudometric space. Suppose that there are $C$ and $\sigma>0$
+such that for every $n$, every $f:X^n\to\mathbf R$ with $|f(x)-f(y)|\le(\sum_id(x_i,y_i)^2)^{1/2}$ and every
+$t\ge0$,
+\[
+  \mu^n\Bigl(f\ge\int f\,d\mu^n+t\Bigr)\le Ce^{-t^2/2\sigma^2}.
+\]
+Then $W_2(\nu,\mu)^2\le2\sigma^2D(\nu\|\mu)$ for every probability measure $\nu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:iid-change-of-measure, lem:vanhandel:eventually-mem, lem:vanhandel:tail-moments,
+        lem:vanhandel:empirical-transport, lem:vanhandel:wasserstein-open}
+The case $n=1$ and $f=d(x_0,\cdot)$ shows that $\mu$ has a finite second moment. Put
+$g_n(x)=W_2(\frac1n\sum_i\delta_{x_i},\mu)$; by Lemma~\ref{lem:vanhandel:empirical-transport} the function
+$\sqrt n\,g_n$ is $1$-Lipschitz. Almost surely $g_n\to0$, and concentration applied to $-\sqrt n\,g_n$ then
+shows $\int g_n\,d\mu^n\to0$. If $t<W_2(\nu,\mu)$ with $t^2>2\sigma^2D(\nu\|\mu)$, then the empirical measure
+of $n$ samples of $\mu$ is in the open set $\{\rho:W_2(\rho,\mu)>t\}$ with probability at least
+$e^{-n(D(\nu\|\mu)+\varepsilon)}$ by Theorem~\ref{thm:vanhandel:iid-change-of-measure}, and at most
+$Ce^{-n(t-\eta)^2/2\sigma^2}$ by concentration, which is impossible for small $\varepsilon,\eta$ and large $n$.
+\end{proof}
+
+\begin{theorem}[Gozlan]\label{thm:vanhandel:gozlan}
+  \lean{ProbabilityTheory.tfae_quadratic_transport_dimension_free_concentration}
+  \leanok
+  \uses{thm:vanhandel:gozlan-converse, thm:vanhandel:t2-tensorization, lem:vanhandel:transport-moment}
+\litsource{van Handel, Theorem~4.31}
+Let $\mu$ be a probability measure on a Polish pseudometric space $(X,d)$, let $\sigma>0$, and let
+$d_n(x,y)=(\sum_id(x_i,y_i)^2)^{1/2}$ on $X^n$. The following are equivalent.
+\begin{enumerate}
+\item $W_2(\nu,\mu)^2\le2\sigma^2D(\nu\|\mu)$ for every probability measure $\nu$ on $X$.
+\item $\mu^n$ satisfies $T_1$ with constant $\sigma^2$ on $(X^n,d_n)$ for every $n$.
+\item There is a constant $C$ such that $\mu^n(f\ge\int f\,d\mu^n+t)\le Ce^{-t^2/2\sigma^2}$ for all $n$, all
+$t\ge0$ and all $f:X^n\to\mathbf R$ which are $1$-Lipschitz for $d_n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gozlan-converse, thm:vanhandel:t2-tensorization, lem:vanhandel:transport-moment}
+(1)$\Rightarrow$(2): by Theorem~\ref{thm:vanhandel:t2-tensorization} the measure $\mu^n$ satisfies $T_2$ with the same
+constant, and $W_1\le W_2$. (2)$\Rightarrow$(3): by Lemma~\ref{lem:vanhandel:transport-moment} every Lipschitz function
+is integrable under $\mu^n$, by the Bobkov--G\"otze theorem (van Handel, Theorem~4.8; in Tau Ceti) it is
+$\sigma^2$-sub-Gaussian about its mean, and the Chernoff bound gives (3) with $C=1$.
+(3)$\Rightarrow$(1) is Theorem~\ref{thm:vanhandel:gozlan-converse}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:gozlan}
+No moment of $\mu$ and no integrability of $f$ is assumed: each of the three conditions implies that $\mu$ has a finite
+first moment, so every Lipschitz $f$ is integrable. Consequently (3) with some constant $C$ implies (3) with $C=1$.
+Where the notes use the Wasserstein law of large numbers in expectation (Lemma~4.36), only
+almost sure convergence is used here: concentration gives the convergence of the means.
+\end{remark}
 
 \section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
 

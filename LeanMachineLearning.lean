@@ -520,6 +520,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.Ite
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LaplaceMethod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzTranslate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogConcaveIntegralRate
@@ -719,6 +720,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesCont
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoEventuallyMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
@@ -822,6 +824,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentifi
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
+public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
@@ -1607,14 +1610,18 @@ public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
+public import LeanMachineLearning.ForMathlib.Probability.SanovLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+public import LeanMachineLearning.ForMathlib.Probability.StrongLawLintegral
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
+public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
+public import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequality
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
