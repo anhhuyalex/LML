@@ -1276,7 +1276,7 @@ depth three (`not_integrable_exp_mul_mul_mul_gaussianReal`, blueprint `rem:zv:er
 Searched: Tau Ceti `tilted_compProd_eq_fst_compProd` needs a fibre tilt independent of the outer
 variable, so it does not apply.
 Kept: finite index types (matrices); Gaussian first layer.
-Open: zero temperature (10.27)-(10.33), large width (10.40), (10.43).
+Zero temperature and large width: see the two sections below.
 
 ## Chapter 10: zero temperature, (10.27)-(10.31) (done)
 
@@ -1299,4 +1299,7 @@ bounds, stated for arbitrary matrices with `B Aᵀ = R (A Aᵀ)` (one caller fil
 `L * L - a • L = C` and the push-through identity behind the kernel. Open: that the posterior of
 `L` concentrates at the mode (10.40, 10.41, 10.43 are saddle point approximations), and the MGIG
 density (10.32)-(10.33). Searched Octo, LeanExplore and Tau Ceti (discrete Riccati equations only).
+
+(10.39) is `tendsto_kernelCorrection_kronecker` in `DesignMixtureZeroTemperature.lean`. It is the
+almost sure limit at fixed `L`; averaging it over the posterior of `L` needs `E L⁻¹`, which is open.
 

@@ -2918,6 +2918,24 @@ correct under these conditions; without the rank condition the argument here doe
 counterexample is claimed.
 \end{remark}
 
+\begin{theorem}[The kernel correction at zero temperature; (10.39)]
+\label{thm:zv:kernelCorrection}
+\lean{ProbabilityTheory.tendsto_kernelCorrection_kronecker}
+\leanok
+\litsource{Zavatone-Veth thesis, Section 10.4, (10.36), (10.39)}
+Let $G$ and $L$ be positive definite and $\Gamma=I+\beta\,G\otimes L$. As $\beta\to\infty$ the
+matrix $\Delta_L$ of (10.36),
+$[\Delta_L]_{\mu\nu}=\beta^2y^\top\Gamma^{-1}(G\chi_{\mu\nu}G\otimes L)\Gamma^{-1}y
+-\beta\operatorname{tr}\bigl[\Gamma^{-1}(G\chi_{\mu\nu}G\otimes L)\bigr]$,
+tends to $(YL^{-1}Y^\top)_{\mu\nu}-n_dG_{\nu\mu}$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With $K=\beta^{-1}+G\otimes L$ one has $\beta\Gamma^{-1}=K^{-1}\to G^{-1}\otimes L^{-1}$, and the
+Kronecker factors cancel.
+\end{proof}
+
 \begin{theorem}[The quadratic equation for the mode; (10.42)]
 \label{thm:zv:modeEquation}
 \lean{Matrix.one_sub_inv_mul_mul_inv_sub_smul_inv_eq_zero_iff,

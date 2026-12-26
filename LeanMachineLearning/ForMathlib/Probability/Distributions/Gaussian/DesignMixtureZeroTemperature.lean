@@ -29,6 +29,7 @@ Gaussian process covariance times the average output coupling `E L`, `L = MᵀM`
   random design of full row rank.
 * `ProbabilityTheory.tendsto_posteriorMean_kroneckerDesign`: the mean at zero temperature.
 * `ProbabilityTheory.tendsto_posteriorSecondMoment_kroneckerDesign`: the second moments.
+* `ProbabilityTheory.tendsto_kernelCorrection_kronecker`: the kernel correction (10.39).
 
 ## References
 
@@ -505,6 +506,73 @@ private lemma measurable_dualCov [Finite τ] (hA : Measurable A) (hB : Measurabl
   exact h1.sub h2
 
 end Dual
+
+/-- The quadratic form of `e_μ e_νᵀ ⊗ A` at the vectorized labels is `(Y A Yᵀ) μ ν`. -/
+private lemma dotProduct_single_kronecker_mulVec {p q : Type*} [Fintype p] [DecidableEq p]
+    [Fintype q] (A : Matrix q q ℝ) (Y : Matrix p q ℝ) (μ ν : p) :
+    (fun k : p × q => Y k.1 k.2) ⬝ᵥ (Matrix.single μ ν 1 ⊗ₖ A) *ᵥ (fun k : p × q => Y k.1 k.2) =
+      (Y * A * Yᵀ) μ ν := by
+  simp only [dotProduct, mulVec, Fintype.sum_prod_type, kroneckerMap_apply, single_apply,
+    ite_and, ite_mul, one_mul, zero_mul, Finset.mul_sum, mul_ite, mul_zero,
+    Matrix.mul_apply, Finset.sum_mul, transpose_apply]
+  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+section KernelCorrection
+
+variable {p : Type*} [Fintype p] [DecidableEq p]
+
+/-- **The kernel correction at zero temperature** (Zavatone-Veth, (10.39)): the scale-dependent
+correction (10.36) to the average first layer kernel, with `Γ = 1 + β (G ⊗ L)`, tends to
+`Y L⁻¹ Yᵀ - n_d G`. -/
+theorem tendsto_kernelCorrection_kronecker {G : Matrix p p ℝ} {L : Matrix d d ℝ} (hG : G.PosDef)
+    (hL : L.PosDef) (Y : Matrix p d ℝ) (μ ν : p) :
+    Tendsto (fun β : ℝ =>
+        β ^ 2 * ((fun k : p × d => Y k.1 k.2) ⬝ᵥ
+          ((1 + β • (G ⊗ₖ L))⁻¹ * ((G * Matrix.single μ ν 1 * G) ⊗ₖ L) *
+            (1 + β • (G ⊗ₖ L))⁻¹) *ᵥ fun k : p × d => Y k.1 k.2) -
+          β * ((1 + β • (G ⊗ₖ L))⁻¹ * ((G * Matrix.single μ ν 1 * G) ⊗ₖ L)).trace)
+      atTop (𝓝 ((Y * L⁻¹ * Yᵀ) μ ν - Fintype.card d * G ν μ)) := by
+  set y : p × d → ℝ := fun k => Y k.1 k.2 with hy
+  set χ : Matrix p p ℝ := Matrix.single μ ν 1 with hχ
+  set Q := G ⊗ₖ L with hQdef
+  set N := (G * χ * G) ⊗ₖ L with hN
+  have hQ : Q.PosDef := hG.kronecker hL
+  have hGu := (isUnit_iff_isUnit_det _).1 hG.isUnit
+  have hLu := (isUnit_iff_isUnit_det _).1 hL.isUnit
+  have hQN : Q⁻¹ * N = (χ * G) ⊗ₖ (1 : Matrix d d ℝ) := by
+    rw [hQdef, hN, inv_kronecker]
+    rw [← mul_kronecker_mul, Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hGu]
+    rw [nonsing_inv_mul _ hLu]
+  have hQNQ : Q⁻¹ * N * Q⁻¹ = χ ⊗ₖ L⁻¹ := by
+    rw [hQN, hQdef, inv_kronecker]
+    rw [← mul_kronecker_mul, mul_nonsing_inv_cancel_right _ _ hGu, Matrix.one_mul]
+  have hlim : y ⬝ᵥ (Q⁻¹ * N * Q⁻¹) *ᵥ y - (Q⁻¹ * N).trace =
+      (Y * L⁻¹ * Yᵀ) μ ν - Fintype.card d * G ν μ := by
+    rw [hQNQ, hQN, trace_kronecker, trace_one]
+    rw [hχ, trace_single_mul, hy, dotProduct_single_kronecker_mulVec]
+    ring
+  have hform : Continuous fun K : Matrix (p × d) (p × d) ℝ =>
+      y ⬝ᵥ (K * N * K) *ᵥ y - (K * N).trace :=
+    (continuous_const.dotProduct (((continuous_id.matrix_mul continuous_const).matrix_mul
+      continuous_id).matrix_mulVec continuous_const)).sub
+      (continuous_id.matrix_mul continuous_const).matrix_trace
+  refine hlim ▸ ((hform.tendsto _).comp (tendsto_inv_smul_one_add hQ)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with β hβ
+  have hK : (β⁻¹ • 1 + Q).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef hQ.posSemidef
+  have e : (1 + β • Q)⁻¹ = β⁻¹ • (β⁻¹ • 1 + Q)⁻¹ := by
+    refine inv_eq_right_inv ?_
+    have h : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
+    rw [h, Matrix.smul_mul, Matrix.mul_smul]
+    rw [smul_smul, mul_inv_cancel₀ hβ.ne', one_smul]
+    exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit)
+  simp only [Function.comp_apply, e, Matrix.smul_mul, Matrix.mul_smul, smul_mulVec,
+    dotProduct_smul, trace_smul, smul_eq_mul]
+  field_simp
+
+end KernelCorrection
 
 section Kronecker
 
