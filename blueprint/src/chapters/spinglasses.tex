@@ -1486,8 +1486,10 @@ $\mathbb E\sum_n|f_n|=\sum_n\|f_n\|_{L^1}<\infty$.
 \end{proof}
 
 \begin{lemma}[Gaussian exponential moments]\label{lem:sg:gaussexp}
-  \lean{ProbabilityTheory.hasGaussianLaw_hasLaw, ProbabilityTheory.integral_exp_mul_of_hasGaussianLaw,
-        ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_gaussianReal, ProbabilityTheory.eLpNorm_one_mul_exp_le,
+  \lean{ProbabilityTheory.HasGaussianLaw.hasLaw_gaussianReal,
+        ProbabilityTheory.integral_exp_mul_of_hasGaussianLaw,
+        ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_gaussianReal,
+        ProbabilityTheory.eLpNorm_one_mul_exp_le,
         ProbabilityTheory.ae_summable_and_integrable_tsum_mul_exp,
         ProbabilityTheory.HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le,
         ProbabilityTheory.eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF,
@@ -6050,7 +6052,7 @@ Theorem~\ref{thm:sg:poisson-partition} allows cells with $\mu(A_m)=0$.
 
 \begin{theorem}[Characteristic function and Laplace functional of a Poisson sum]\label{thm:sg:poisson-sum-transforms}
   \lean{ProbabilityTheory.integral_complex_pow_poissonMeasure,
-        ProbabilityTheory.integral_prod_infinitePi_const,
+        MeasureTheory.integral_prod_infinitePi,
         ProbabilityTheory.integral_prod_range_poisson_infinitePi,
         ProbabilityTheory.ae_integrable_poissonCountingMeasure,
         ProbabilityTheory.ae_summable_norm_poissonBlocks,

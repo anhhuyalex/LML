@@ -101,7 +101,7 @@ theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
         (∑' p, a' p ⬝ᵥ g p) * ∑' p, a' p ⬝ᵥ g p := fun g => by rw [hsum g, sq]
     simp only [e]
     rw [integral_tsum_dotProduct_mul_tsum_dotProduct hsumm hsumm, h1]
-  have h := (hasGaussianLaw_hasLaw hG).map_eq
+  have h := hG.map_eq_gaussianReal
   rwa [hmean, variance_of_integral_eq_zero hG.aemeasurable hmean, hvar] at h
 
 /-- For `∑ₚ ‖a p‖ < ∞` the series `∑ₚ a p ⬝ᵥ g p` converges almost surely. -/

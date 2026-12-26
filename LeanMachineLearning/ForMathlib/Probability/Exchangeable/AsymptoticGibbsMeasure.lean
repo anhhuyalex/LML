@@ -161,10 +161,10 @@ theorem exists_gibbs_measure_of_representation {h : I × I × I → ℝ} (hm : M
   have hbind : ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ =>
       (volume : Measure I).map fun u => Φ (w, u)) = (volume : Measure I).bind K :=
     congrArg _ (funext fun w => (hK w).symm)
-  rw [hpt, ← Measure.map_map hΨ hT, hlaw, integral_map hΨ.aemeasurable (by fun_prop), hbind,
-    Measure.integral_comp (κ := K) (f := fun x => g (Ψ x))
-      (Integrable.of_bound hgΨ.aestronglyMeasurable ‖g‖
-        (ae_of_all _ fun x => g.norm_coe_le_norm _))]
+  rw [hpt, ← Measure.map_map hΨ hT, hlaw.trans hbind, integral_map hΨ.aemeasurable (by fun_prop)]
+  refine (Measure.integral_comp (κ := K) (f := fun x => g (Ψ x))
+    (Integrable.of_bound hgΨ.aestronglyMeasurable ‖g‖
+      (ae_of_all _ fun x => g.norm_coe_le_norm _))).trans ?_
   simp only [hK, hΨdef]
 
 /-- **The asymptotic Gibbs measure of a sequence of random measures** (Panchenko §1.5).  Let `ν N`

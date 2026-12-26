@@ -255,8 +255,8 @@ theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : (Fin N → ℤ
   have hexp : ∀ σ : Fin N → ℤˣ, Integrable (fun p => Real.exp (fullRandomField h b u
       (assembleFullDisorder r N p) (σ, 0)))
       (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])) := fun σ => by
-    have hint := HasGaussianLaw.integrable_exp_mul_gaussianReal
-      (hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu (σ, 0)).1 1
+    have hint := (hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu
+      (σ, 0)).1.integrable_exp_mul_gaussianReal 1
     simp only [one_mul] at hint
     exact (measurePreserving_assembleFullDisorder r N).integrable_comp_of_integrable hint
   have hlog σ : Real.log (m₀ σ) ≤ 0 := Real.log_nonpos (hm₀.1 _).le

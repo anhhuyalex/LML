@@ -17,6 +17,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Repl
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrating fresh replica pairs in products
@@ -73,7 +74,7 @@ theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [Measur
       exact ⟨fun h => hz (by rw [h, map_zero]; rfl),
         fun h => hz (by rw [h, map_zero])⟩
     calc (μ.prod ν) _ ≤ (μ.prod ν) (_ ×ˢ _) := measure_mono hsub
-      _ ≤ μ _ * ν _ := Measure.prod_prod_le_mul μ ν _ _
+      _ ≤ μ _ * ν _ := Measure.prod_prod_le μ ν _ _
       _ < ∞ := ENNReal.mul_lt_top (memLp_zero_iff.1 hX).2 (memLp_zero_iff.1 hY).2
   rcases eq_or_ne p ∞ with htop | htop
   · subst htop

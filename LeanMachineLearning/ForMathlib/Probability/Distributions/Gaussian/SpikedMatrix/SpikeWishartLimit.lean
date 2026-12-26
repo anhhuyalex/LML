@@ -104,10 +104,12 @@ theorem exists_forall_abs_spikeWishartRSFreeEntropy_sub_le (h₁ : Integrable (f
       scalarChannelFreeEntropy μ₂ (lam * β * q₁)| ≤ ρ₂ / 2 * (lam * ρ₁) * |α - β| := by
     have h := (lipschitzOnWith_scalarChannelFreeEntropy h₂).dist_le_mul (lam * α * q₁)
       (mul_nonneg (mul_nonneg hlam hα) hq₁.1) (lam * β * q₁) (mul_nonneg (mul_nonneg hlam hβ) hq₁.1)
-    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (by positivity), ← sub_mul, ← mul_sub,
-      abs_mul, abs_mul, abs_of_nonneg hlam, abs_of_nonneg hq₁.1] at h
+    have hd' : |lam * α * q₁ - lam * β * q₁| = lam * q₁ * |α - β| := by
+      rw [show lam * α * q₁ - lam * β * q₁ = lam * q₁ * (α - β) by ring, abs_mul,
+        abs_of_nonneg (mul_nonneg hlam hq₁.1)]
+    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (by positivity), hd'] at h
     refine h.trans ?_
-    rw [mul_assoc (ρ₂ / 2), mul_right_comm]
+    rw [mul_assoc (ρ₂ / 2)]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left hq₁.2 hlam) hd) (by positivity)
   have e2 : |α * scalarChannelFreeEntropy μ₁ (lam * q₂) -
@@ -115,8 +117,8 @@ theorem exists_forall_abs_spikeWishartRSFreeEntropy_sub_le (h₁ : Integrable (f
       (|scalarChannelFreeEntropy μ₁ 0| + ρ₁ / 2 * (lam * ρ₂)) * |α - β| := by
     have h := (lipschitzOnWith_scalarChannelFreeEntropy h₁).dist_le_mul (lam * q₂)
       (mul_nonneg hlam hq₂.1) 0 self_mem_Ici
-    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (by positivity), sub_zero,
-      abs_of_nonneg (mul_nonneg hlam hq₂.1)] at h
+    simp only [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg hlam hq₂.1)] at h
+    rw [Real.coe_toNNReal _ (by positivity)] at h
     rw [← sub_mul, abs_mul, mul_comm]
     refine mul_le_mul_of_nonneg_right ?_ hd
     have h' := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hq₂.2 hlam)
@@ -208,8 +210,9 @@ private theorem lipschitzOnWith_const_mul_scalarChannelFreeEntropy
       (fun r => k * scalarChannelFreeEntropy μ₁ r) (Icc 0 r₁) :=
   .of_dist_le_mul fun r hr r' hr' => by
     have h := (lipschitzOnWith_scalarChannelFreeEntropy h₁).dist_le_mul r hr.1 r' hr'.1
-    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hk, NNReal.coe_mul, mul_assoc]
-    exact mul_le_mul (hkA.trans (le_coe_toNNReal A)) h (abs_nonneg _) (NNReal.coe_nonneg _)
+    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hk]
+    exact (mul_le_mul (hkA.trans (le_coe_toNNReal A)) h (abs_nonneg _)
+      (NNReal.coe_nonneg _)).trans_eq (by rw [NNReal.coe_mul, mul_assoc])
 
 /-- The second moment of a coordinate, for a feature `f` that is the identity on the support. -/
 private theorem integral_sq_comp_eval_le {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] {f : ℝ → ℝ}
@@ -356,9 +359,8 @@ private theorem integral_sq_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι
       x.1 p.1 ^ 2 * x.2 p.2 ^ 2 * (1 / Fintype.card ι₂) := by
     rw [spikeWishartSignal_def, mul_pow, mul_pow, sq_sqrt (by positivity)]
     ring
-  simp only [h]
-  rw [integral_mul_const,
-    integral_prod_mul (fun x : ι₁ → ℝ => x p.1 ^ 2) fun x : ι₂ → ℝ => x p.2 ^ 2,
+  simp only [h, integral_mul_const]
+  rw [integral_prod_mul (fun x : ι₁ → ℝ => x p.1 ^ 2) fun x : ι₂ → ℝ => x p.2 ^ 2,
     integral_comp_eval (μ := fun _ : ι₁ => μ₁) (f := fun x => x ^ 2) (by fun_prop),
     integral_comp_eval (μ := fun _ : ι₂ => μ₂) (f := fun x => x ^ 2) (by fun_prop),
     mul_one_div]
@@ -375,7 +377,7 @@ private theorem memLp_two_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι�
   refine .of_bound (by simp only [spikeWishartSignal_def]; fun_prop)
     (√(1 / Fintype.card ι₂) * R * R) ((h₁.and h₂).mono fun x hx => ?_)
   have hR : 0 ≤ R := (abs_nonneg _).trans (hx.1 p.1)
-  rw [spikeWishartSignal_def, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
+  simp only [spikeWishartSignal_def, Real.norm_eq_abs, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
   exact mul_le_mul (mul_le_mul_of_nonneg_left (hx.1 _) (sqrt_nonneg _)) (hx.2 _) (abs_nonneg _)
     (by positivity)
 

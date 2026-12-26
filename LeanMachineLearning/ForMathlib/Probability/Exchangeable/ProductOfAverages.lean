@@ -81,7 +81,7 @@ theorem norm_integral_prod_average_sub_le {Ω ι J Y 𝕜 : Type*} [MeasurableSp
     exact (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun j _ => hb j _).trans_eq (by simp)
   refine le_of_eq_of_le ?_ (norm_integral_average_tuples_sub_le hX.aemeasurable hexch hF hC e)
   congr! 4 with ω
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Finset.prod_univ_sum,
+  simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Finset.prod_univ_sum,
     Fintype.piFinset_univ, RCLike.real_smul_eq_coe_mul]
   push_cast
   rfl

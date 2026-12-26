@@ -94,13 +94,6 @@ theorem integral_exp_mul_sum_pi_rademacherMeasure (s : Finset ι) (θ : ℝ) :
     iIndepFun_eval_pi_rademacherMeasure.mgf_sum_mul_of_hasLaw_rademacherMeasure
       hasLaw_eval_pi_rademacherMeasure s (fun _ => 1) θ
 
-/-- The exponential of a sum of independent signs is integrable. -/
-theorem integrable_exp_mul_sum_pi_rademacherMeasure (s : Finset ι) (θ : ℝ) :
-    Integrable (fun x => exp (θ * ∑ j ∈ s, x j)) (Measure.pi fun _ : ι => rademacherMeasure) :=
-  .of_integral_ne_zero (by
-    rw [integral_exp_mul_sum_pi_rademacherMeasure]
-    exact (pow_pos (cosh_pos θ) _).ne')
-
 /-- A sum of at most `N` independent signs exceeds `x N` with an exponentially small weight: the
 exponential moment of `θ (S - x N)` is at most `exp (-N (θ x - log cosh θ))`. -/
 theorem integral_exp_mul_sum_sub_pi_rademacherMeasure_le (s : Finset ι) (θ x : ℝ) :
@@ -122,8 +115,11 @@ theorem integral_exp_mul_sum_sub_pi_rademacherMeasure_le (s : Finset ι) (θ x :
 theorem integrable_exp_mul_sum_sub_pi_rademacherMeasure (s : Finset ι) (θ b : ℝ) :
     Integrable (fun y => exp (θ * (∑ j ∈ s, y j - b)))
       (Measure.pi fun _ : ι => rademacherMeasure) := by
-  simpa only [mul_sub, exp_sub] using
-    (integrable_exp_mul_sum_pi_rademacherMeasure s θ).div_const (exp (θ * b))
+  have h : Integrable (fun y => exp (θ * ∑ j ∈ s, y j))
+      (Measure.pi fun _ : ι => rademacherMeasure) := .of_integral_ne_zero (by
+    rw [integral_exp_mul_sum_pi_rademacherMeasure]
+    exact (pow_pos (cosh_pos θ) _).ne')
+  simpa only [mul_sub, exp_sub] using h.div_const (exp (θ * b))
 
 /-- **Chernoff's bound for a sum of independent signs**, for a sum over a part `s` of the sites:
 the sum exceeds `x N` with probability at most `exp (-N (θ x - log cosh θ))`, for every `θ ≥ 0`. -/
@@ -192,9 +188,8 @@ theorem integral_abs_sum_add_one_pow_pi_rademacherMeasure_le (s : Finset ι) (k 
         (le_add_of_nonneg_left (by positivity))
   refine (integral_mono_of_nonneg (ae_of_all _ fun y => by positivity)
     ((hint.const_mul _).add (integrable_const _)) (ae_of_all _ hpt)).trans ?_
-  simp only [Pi.add_apply]
-  rw [integral_add (hint.const_mul _) (integrable_const _), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add' (hint.const_mul _) (integrable_const _)]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
   gcongr
   exact integral_sum_pow_pi_rademacherMeasure_le s k
 

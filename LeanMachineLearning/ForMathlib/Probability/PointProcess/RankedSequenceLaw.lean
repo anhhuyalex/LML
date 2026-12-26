@@ -138,8 +138,7 @@ theorem exists_measurableSet_sum_dirac_mem_iff (hh : Measurable h) {B : Set (ℕ
       (Measure.measurable_coe ((hm q).inter hA)).indicator
         (measurableSet_eq_fun (Measure.measurable_coe (hm q)) measurable_const)
     refine ⟨{N | c n N < c (n + 1) N}, measurableSet_lt (hc n) (hc (n + 1)), fun z hz => ?_⟩
-    change c n _ < c (n + 1) _ ↔ z n ∈ A
-    simp only [c, iSup_sum_dirac_inter_eq_sum_indicator hh hD hz hA, Finset.sum_range_succ]
+    simp only [mem_ofPred_eq, c, iSup_sum_dirac_inter_eq_sum_indicator hh hD hz hA, Finset.sum_range_succ]
     have hne : ∑ k ∈ Finset.range n, A.indicator (1 : X → ℝ≥0∞) (z k) ≠ ∞ :=
       ENNReal.sum_ne_top.2 fun k _ => by by_cases hk : z k ∈ A <;> simp [hk]
     by_cases hn : z n ∈ A

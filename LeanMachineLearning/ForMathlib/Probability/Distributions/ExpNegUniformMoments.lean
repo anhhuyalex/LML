@@ -19,8 +19,8 @@ If `X` is uniform on `[0, 1]` and `γ ≥ 0`, the weight `a = exp (-γ X)` takes
 
 ## Main declarations
 
-* `ProbabilityTheory.integral_exp_neg_mul`:
-  `∫₀¹ exp (-t x) dx = (1 - exp (-t)) / t ≤ 1 / t` (Talagrand (7.39)).
+* `ProbabilityTheory.integral_exp_neg_mul`: `∫₀¹ exp (-t x) dx = (1 - exp (-t)) / t`
+  (Talagrand (7.39)); the bound `1 / t` is `TauCeti.integral_exp_neg_mul_le`.
 * `ProbabilityTheory.ae_map_exp_neg_mul_mem_Icc`, `ProbabilityTheory.ae_map_exp_neg_mul`: support.
 * `ProbabilityTheory.integral_rpow_map_exp_neg_mul`: `E a^p = (1 - exp (-pγ)) / (pγ)`
   (Talagrand, Lemma 7.4.2), with the bounds `integral_map_exp_neg_mul_le` (`E a ≤ 1 / γ`) and

@@ -114,7 +114,7 @@ theorem integral_sum_sq_exp_div_sum_exp_le {X : α → Ω → ℝ}
   have he (a b : α) (ω : Ω) : Real.exp (2 * (r * X a ω - r * X b ω)) =
       Real.exp (2 * r * (X a ω - X b ω)) := by ring_nf
   have hi (a b : α) : Integrable (fun ω => Real.exp (2 * (r * X a ω - r * X b ω))) P := by
-    simpa only [he] using HasGaussianLaw.integrable_exp_mul_gaussianReal (hG a b) (2 * r)
+    simpa only [he] using (hG a b).integrable_exp_mul_gaussianReal (2 * r)
   have hab (a b : α) : ∫ ω, Real.exp (2 * (r * X a ω - r * X b ω)) ∂P ≤ Real.exp (8 * d) := by
     simp only [he]
     rw [integral_exp_mul_of_hasGaussianLaw (hG a b), integral_sub ((hm a).integrable one_le_two)
@@ -280,7 +280,7 @@ theorem measureReal_le_sum_exp_two_mul_le {X : α → Ω → ℝ}
       Real.exp (-d) := by
   have := hX.isProbabilityMeasure
   have hn : 0 < (Fintype.card α : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  have hi (a : α) := HasGaussianLaw.integrable_exp_mul_gaussianReal (hX.eval a) 2
+  have hi (a : α) := (hX.eval a).integrable_exp_mul_gaussianReal 2
   have h1 : ∫ ω, ∑ a, Real.exp (2 * X a ω) ∂P ≤ Fintype.card α * Real.exp (2 * d) := by
     rw [integral_finsetSum _ fun a _ => hi a]
     refine (Finset.sum_le_card_nsmul _ _ (Real.exp (2 * d)) fun a _ => ?_).trans_eq (by simp)

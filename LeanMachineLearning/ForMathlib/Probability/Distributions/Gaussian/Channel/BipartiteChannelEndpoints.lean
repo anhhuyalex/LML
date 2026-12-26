@@ -89,17 +89,23 @@ theorem bipartiteFreeEntropy_zero (hf : Measurable f) (hμ₁ : ∀ᵐ x ∂μ�
   have hae : ∀ᵐ x ∂Measure.pi (Sum.elim (fun _ : ι₁ => μ₁) fun _ : ι₂ => μ₂), ∀ k, f (x k) = x k :=
     Measure.ae_forall_pi (P := fun _ x => f x = x) fun k => by cases k <;> assumption
   have hT := measurePreserving_sumElim (ι₁ := ι₁) (ι₂ := ι₂) (μ₁ := μ₁) (μ₂ := μ₂)
-  rw [bipartiteFreeEntropy_def, separableFreeEntropy_congr_mul _
+  -- The side observations have strength zero, so only the products remain.
+  have h0 := separableFreeEntropy_congr_mul
+    (Measure.pi (Sum.elim (fun _ : ι₁ => μ₁) fun _ : ι₂ => μ₂))
+    (a := fun k => √(bipartiteRatio ι₁ ι₂ lam (0, 0, 0) k))
     (a' := Sum.elim (Sum.elim (fun _ => √(lam / Fintype.card ι₂)) fun _ => 0) fun _ => 0)
+    (u := bipartiteFeature (fun j x => f (x (.inl j))) fun i x => f (x (.inr i)))
     (u' := bipartiteFeature (fun j x => f (x (.inl j))) fun i x => f (x (.inr i)))
-    fun k x => by rcases k with (p | i) | j <;> simp [bipartiteRatio_def],
-    bipartiteFeature_def, separableFreeEntropy_elim_zero_right fun k => by
+    fun k x => by rcases k with (p | i) | j <;> simp [bipartiteRatio_def]
+  have h1 := separableFreeEntropy_congr_ae (hae.mono fun x hx (p : ι₁ × ι₂) =>
+    show f (x (.inl p.1)) * f (x (.inr p.2)) = x (.inl p.1) * x (.inr p.2) by rw [hx, hx])
+    fun _ => √(lam / Fintype.card ι₂)
+  rw [bipartiteFeature_def, separableFreeEntropy_elim_zero_right fun k => by
       rcases k with p | i
       exacts [(hv₁ p.1).mul (hv₂ p.2), hv₂ i],
     separableFreeEntropy_elim_zero_right (u₁ := fun (p : ι₁ × ι₂) (x : ι₁ ⊕ ι₂ → ℝ) =>
-      f (x (.inl p.1)) * f (x (.inr p.2))) fun p => (hv₁ p.1).mul (hv₂ p.2),
-    separableFreeEntropy_congr_ae (u' := fun p x => x (.inl p.1) * x (.inr p.2))
-      (hae.mono fun x hx p => by rw [hx, hx])]
+      f (x (.inl p.1)) * f (x (.inr p.2))) fun p => (hv₁ p.1).mul (hv₂ p.2), h1] at h0
+  rw [bipartiteFreeEntropy_def, bipartiteFeature_def, h0]
   exact congrArg (· / _) (separableFreeEntropy_comp_of_measurePreserving hT
     (u := fun (p : ι₁ × ι₂) x => x.1 p.1 * x.2 p.2) (fun p => by fun_prop) _)
 

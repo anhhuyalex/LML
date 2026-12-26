@@ -97,7 +97,8 @@ theorem infinite_and_ae_finite_of_hasLaw_sum_dirac [Countable α] (hR : ∀ᵐ s
   obtain ⟨htop, hfin⟩ := measure_univ_eq_top_and_ae_measure_Ici_lt_top hR hRμ
   constructor
   · obtain ⟨ω, hω⟩ := (h.ae_poissonProcessLaw_apply_eq_top .univ (by
-      rw [← univ_prod_univ, Measure.prod_prod, measure_univ (μ := τ), mul_one, htop])).exists
+      rw [← univ_prod_univ, Measure.prod_prod, htop]
+      simp)).exists
     rw [TauCeti.sum_dirac_apply _ .univ] at hω
     simpa [encard_eq_top_iff, infinite_univ_iff] using hω
   obtain ⟨D, hDc, hD⟩ := exists_countable_forall_lt_exists_le_lt E
@@ -182,8 +183,8 @@ theorem exists_equiv_hasLaw_ranked_poissonProcess_compProd [Countable α]
   have hF' : Measurable F' := TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)
   have hlaw : (ν.prod ρ).map F = (R.prod (ν ⊗ₘ K)).map F' := by
     ext A hA
-    rw [Measure.map_apply hF hA, Measure.map_apply hF' hA, Measure.prod_apply (hF hA),
-      Measure.prod_apply_symm (hF' hA),
+    refine ((Measure.map_apply hF hA).trans (Measure.prod_apply (hF hA))).trans ?_
+    rw [Measure.map_apply hF' hA, Measure.prod_apply_symm (hF' hA),
       Measure.lintegral_compProd (measurable_measure_prodMk_right (hF' hA))]
     refine lintegral_congr_ae (h.mono fun d hd => ?_)
     have hm : Measurable fun q : E × T => (q.1, (q.2, d)) := by fun_prop

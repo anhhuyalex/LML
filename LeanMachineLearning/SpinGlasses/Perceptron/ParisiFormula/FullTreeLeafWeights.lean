@@ -64,7 +64,7 @@ theorem integrable_exp_fullRandomField_and_integral_le (hN : N ≠ 0) {h : Fin (
       Real.exp (√(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) +
         (N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) / 2) := by
   obtain ⟨hG, -, hV⟩ := hasGaussianLaw_fullRandomField hN h0 hm hb hb0 hu x
-  exact ⟨by simpa using HasGaussianLaw.integrable_exp_mul_gaussianReal hG 1, hG.integral_exp_le hV⟩
+  exact ⟨by simpa using hG.integrable_exp_mul_gaussianReal 1, hG.integral_exp_le hV⟩
 
 /-- **Almost sure convergence of the full-tree partition function**: for summable nonnegative leaf
 weights `v` and `f ≤ C`, for almost every Gaussian disorder the series

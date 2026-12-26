@@ -89,8 +89,8 @@ theorem HasGaussianLaw.integral_cos_mul_cos_and_integral_sin_mul_sin
       Real.exp (-(Var[X; P] + Var[Y; P]) / 2) * Real.exp cov[X, Y; P] := by
     rw [← Real.exp_add]; ring_nf
   simp only [hc, hs, integral_div]
-  rw [integral_add (hi hsub) (hi hadd), integral_sub (hi hsub) (hi hadd), h1, h2, e1,
-    e2, Real.cosh_eq, Real.sinh_eq]
+  rw [integral_add (hi hsub) (hi hadd), integral_sub (hi hsub) (hi hadd)]
+  simp only [h1, h2, e1, e2, Real.cosh_eq, Real.sinh_eq]
   constructor <;> ring
 
 end ProbabilityTheory

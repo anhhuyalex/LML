@@ -95,8 +95,8 @@ theorem lipschitzWith_integral_Ioi_cexp_exp_neg (hβ : 0 < β) (s : ℝ) :
   refine (norm_integral_le_of_norm_le
     ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hβ) 0).const_mul |s * y - s * z|)
     (ae_of_all _ fun x => norm_cexp_exp_neg_sub_le _ _ x)).trans_eq ?_
-  rw [integral_Ioi_mul_exp_neg_mul hβ, Real.coe_toNNReal _ (by positivity), Real.dist_eq,
-    ← mul_sub, abs_mul, mul_zero, Real.exp_zero]
+  rw [integral_Ioi_mul_exp_neg_mul hβ, Real.coe_toNNReal _ (by positivity), ← mul_sub]
+  simp only [Real.dist_eq, abs_mul, mul_zero, Real.exp_zero]
   ring
 
 /-- The law of the weight `exp (-γ X)` for `X` uniform on `[0, 1]`. -/
@@ -127,15 +127,15 @@ theorem norm_charFun_map_exp_neg_mul_sub_le (hβ : 0 < β) {n : ℝ} (hn : 0 < n
       n⁻¹ * (|v| * Real.exp (-β * n) / β) := by
   rw [charFun_map_exp_neg_mul_sub_one hn.ne', ← intervalIntegral.integral_interval_add_Ioi
     (integrableOn_Ioi_cexp_exp_neg hβ v 0) (integrableOn_Ioi_cexp_exp_neg hβ v n), ← mul_sub,
-    sub_add_cancel_left, norm_mul, norm_neg, norm_inv, Complex.norm_real,
-    Real.norm_of_nonneg hn.le]
+    sub_add_cancel_left]
+  simp only [norm_mul, norm_neg, norm_inv, Complex.norm_real, Real.norm_of_nonneg hn.le]
   exact mul_le_mul_of_nonneg_left (norm_integral_Ioi_cexp_exp_neg_le hβ v n) (by positivity)
 
 /-- The characteristic function of `exp (-β n X)` differs from `1` by at most `|v| / (β n)`. -/
 theorem norm_charFun_map_exp_neg_mul_sub_one_le (hβ : 0 < β) {n : ℝ} (hn : 0 < n) (v : ℝ) :
     ‖charFun ρ[β * n] v - 1‖ ≤ n⁻¹ * (|v| / β) := by
   have hexp := (integrableOn_exp_mul_Ioi (neg_lt_zero.2 hβ) 0).const_mul |v|
-  rw [charFun_map_exp_neg_mul_sub_one hn.ne', norm_mul, norm_inv, Complex.norm_real,
+  simp only [charFun_map_exp_neg_mul_sub_one hn.ne', norm_mul, norm_inv, Complex.norm_real,
     Real.norm_of_nonneg hn.le, intervalIntegral.integral_of_le hn.le]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   calc _ ≤ ∫ x in Ioc 0 n, |v| * Real.exp (-β * x) :=
