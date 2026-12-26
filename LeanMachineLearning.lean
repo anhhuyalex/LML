@@ -789,6 +789,7 @@ public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
+public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
@@ -816,10 +817,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductSmallBall
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
@@ -1610,7 +1614,9 @@ public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
+public import LeanMachineLearning.ForMathlib.Probability.Sanov
 public import LeanMachineLearning.ForMathlib.Probability.SanovLowerBound
+public import LeanMachineLearning.ForMathlib.Probability.SanovUpperBound
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawLintegral
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
@@ -1622,6 +1628,8 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequality
+public import LeanMachineLearning.ForMathlib.Probability.WeakTransportCost
+public import LeanMachineLearning.ForMathlib.Probability.WeakTransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing

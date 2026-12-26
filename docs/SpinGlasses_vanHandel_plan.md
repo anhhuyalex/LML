@@ -39,11 +39,17 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
 | Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
 | Covering numbers under an `L^{2p}` bound and the iteration method (Theorem 7.45, Corollaries 7.47 to 7.49) | `FunctionClass.log_card_le_of_separated_of_moment_le`, `…log_card_le_of_separated_iterate`, `…log_card_le_of_separated_of_decay`, `…lintegral_sqrt_log_card_le`, `…lintegral_sqrt_dim_le` | `ForMathlib/Combinatorics/FatShatteringIteration.lean` |
+| Sanov's theorem: upper bound for compact sets with an explicit constant (Problem 4.12), and the full large deviation principle for tight laws (exponential tightness, good rate function) | `ProbabilityTheory.exists_forall_pi_empiricalMeasure_mem_le`, `…hasLDP_map_empiricalMeasure`, `…isGoodRateFunction_klDiv` | `ForMathlib/Probability/SanovUpperBound.lean`, `ForMathlib/Probability/Sanov.lean` |
 | Lower bound of Sanov's theorem (Theorem 4.32), second countable spaces; the change-of-measure bound behind it | `ProbabilityTheory.neg_iInf_klDiv_le_liminf_log_pi_empiricalMeasure`, `…eventually_exp_le_pi_of_klDiv_ne_top` | `ForMathlib/Probability/SanovLowerBound.lean` |
 | Gozlan's theorem (Theorem 4.31, all three equivalent conditions), Polish spaces, no moment assumption | `ProbabilityTheory.tfae_quadratic_transport_dimension_free_concentration`, `ProbabilityTheory.sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le` | `ForMathlib/Probability/DimensionFreeConcentration.lean` |
 | Marton's tensorization (Theorem 4.15) for convex functions depending on the coordinate; adapts Tau Ceti's square case | `MeasureTheory.iInf_sum_comp_lintegral_pi_le_mul_klDiv` | `ForMathlib/Probability/TransportTensorization.lean` |
 | Tensorization of `W_p ^ p ≤ c D` (Corollary 4.30 is `p = 2`); transportation inequalities contain a moment bound | `TauCeti.wassersteinEDist_rpow_map_toLp_pi_le`, `TauCeti.hasFiniteMoment_of_forall_wassersteinEDist_ne_top` | `ForMathlib/Probability/WassersteinEntropyInequality.lean` |
 | Strong law and Jensen's inequality for `[0, ∞]`-valued functions | `ProbabilityTheory.strong_law_ae_lintegral_infinitePi`, `ConvexOn.map_lintegral_le` | `ForMathlib/Probability/StrongLawLintegral.lean`, `ForMathlib/MeasureTheory/Integral/LintegralJensen.lean` |
+| Weak transport cost, measurable selection of an almost optimal kernel, tensorization of both orders (Proposition 4.27) | `ProbabilityTheory.weakTransportCost`, `…exists_kernel_weakTransportCost_le`, `…weakTransportCost_pi_left_le`, `…weakTransportCost_pi_right_le` | `ForMathlib/Probability/WeakTransportCost.lean`, `ForMathlib/Probability/WeakTransportTensorization.lean` |
+| Cost of moving mass in closed form (Lemma 4.28, any monotone cost, no equivalence of the laws), asymmetric Pinsker and Marton inequalities (Theorem 4.24) | `ProbabilityTheory.weakTransportCost_comp_measure_ne`, `…weakTransportCost_ne_sq_add_le`, `…weakTransportCost_pi_ne_sq_le`, `…weakTransportCost_ne_sq_pi_le` | `ForMathlib/Probability/AsymmetricTransport.lean` |
+| Talagrand's concentration inequality (Theorem 4.20) and its two tails (Remark 4.25) | `ProbabilityTheory.hasSubgaussianMGF_sub_integral_pi`, `…measureReal_integral_add_le_pi`, `…measureReal_le_integral_sub_pi` | `ForMathlib/Probability/Concentration/OneSidedLipschitz.lean` |
+| Convex Lipschitz functions of independent bounded variables (Corollary 4.23) | `ConvexOn.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith` | `ForMathlib/Probability/Concentration/ConvexLipschitz.lean` |
+| Suprema of linear forms (Problem 4.6) and the largest eigenvalue (Example 4.22, constant 8 for signs instead of 16) | `ProbabilityTheory.hasSubgaussianMGF_iSup_inner_sub_integral_pi`, `…hasSubgaussianMGF_iSup_quadraticForm_sub_integral_pi` | `ForMathlib/Probability/Concentration/SupLinearForm.lean` |
 
 ## Available already (not redone)
 
@@ -136,6 +142,12 @@ LML: the mean form with the empirical Rademacher complexity
   points it could be dropped; no caller. Statlib's `DivFunction.map_lintegral_le` needs `φ 1 = 0` and
   a finite integral, so neither statement contains the other.
 * The moment lemma and the tensorization need standard Borel spaces, for gluing and disintegration.
+* Weak transport (Section 4.3): standard Borel spaces, for disintegration and the selection of the
+  kernel. The source and the target of the tensorization are the same type; two types need no new idea
+  and have no caller. The one-sided Lipschitz weights need not be measurable or nonnegative, and the
+  integrability of the function is proved, not assumed.
+* Sanov's theorem assumes that `μ` is tight and that weakly open sets of laws are measurable. Both
+  hold on Polish spaces; exponential tightness itself needs only a Hausdorff Borel space.
 * Gozlan's theorem is for `W₂` only: the Sanov rate is linear in `n`, which matches the Gaussian
   tail only for the exponent `2`. The concentration hypothesis is for every `n`, as it must be.
 
@@ -148,9 +160,9 @@ LML: the mean form with the empirical Rademacher complexity
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
-4. Chapter 4: blueprint entries for the statements of Sections 4.1–4.3 already in Tau Ceti or LML
-   (Monge–Kantorovich, Bobkov–Götze, Talagrand, convex concentration); Sanov's upper bound
-   (Problem 4.12).
+4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
+   contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
+   several areas and one blueprint entry, so it is replaced in a separate change on `main`.
 
 ## Duplicates and generalizations still open
 
