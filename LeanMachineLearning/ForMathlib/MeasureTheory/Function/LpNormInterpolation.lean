@@ -29,6 +29,8 @@ Talagrand's `L¹`–`L²` inequality.
 * `MeasureTheory.integral_Ioi_le_lpNorm_two_sq_div_log`: if
   `F t ≤ exp (-t) ‖g‖²_{1 + exp (-2 α t)}` with `α ∈ (0, 1/2]`, then
   `∫ F ≤ ‖g‖₂² / (α (1 + log (‖g‖₂ / ‖g‖₁)))`.
+* `MeasureTheory.integral_Ioc_le_lpNorm_two_sq_div_log`: the same over a bounded interval, without
+  the factor `exp (-t)`.
 
 ## References
 
@@ -219,5 +221,39 @@ theorem integral_Ioi_le_lpNorm_two_sq_div_log [IsProbabilityMeasure μ] {g : Ω 
   rw [show 2 - (1 + exp (-(2 * α * t))) = 1 - exp (-(2 * α * t)) by ring,
     mul_comm (1 - exp (-(2 * α * t)))]
   ring
+
+/-- **The time integral of hypercontractive bounds over a bounded interval**: if `b > 0` and
+`0 ≤ G t ≤ ‖g‖²_{1 + exp (-b t)}` for `t ∈ (0, T]`, then
+`∫₀ᵀ G ≤ (2 exp (b T) / b) ‖g‖₂² / (1 + log (‖g‖₂ / ‖g‖₁))`. -/
+theorem integral_Ioc_le_lpNorm_two_sq_div_log [IsProbabilityMeasure μ] {g : Ω → F}
+    (hg : MemLp g 2 μ) {b T : ℝ} (hb : 0 < b) {G : ℝ → ℝ} (hGi : IntegrableOn G (Ioc 0 T))
+    (hG0 : ∀ t ∈ Ioc 0 T, 0 ≤ G t)
+    (hG : ∀ t ∈ Ioc 0 T, G t ≤ lpNorm g (ENNReal.ofReal (1 + exp (-(b * t)))) μ ^ 2) :
+    ∫ t in Ioc 0 T, G t ≤
+      2 * exp (b * T) / b * (lpNorm g 2 μ ^ 2 / (1 + log (lpNorm g 2 μ / lpNorm g 1 μ))) := by
+  -- the function `exp (-b t) G t` on `(0, T]`, in the time `s = b t`
+  set H : ℝ → ℝ := fun s ↦ (Ioc 0 T).indicator (fun t ↦ exp (-(b * t)) * G t) (s / b) with hH
+  have h := integral_Ioi_le_lpNorm_two_sq_div_log (G := H) hg one_half_pos le_rfl
+    (fun s _ ↦ indicator_nonneg (fun t ht ↦ mul_nonneg (exp_pos _).le (hG0 t ht)) _)
+    fun s _ ↦ indicator_apply_le' (fun hs ↦ ?_) fun _ ↦ by positivity
+  · have hcv := integral_comp_mul_left_Ioi' H 0 hb
+    simp only [hH, mul_zero, mul_div_cancel_left₀ _ hb.ne', smul_eq_mul] at hcv
+    rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 Ioc_subset_Ioi_self] at hcv
+    have hle : exp (-(b * T)) * ∫ t in Ioc 0 T, G t ≤ ∫ t in Ioc 0 T, exp (-(b * t)) * G t := by
+      rw [← integral_const_mul]
+      refine setIntegral_mono_on (hGi.const_mul _) ?_ measurableSet_Ioc fun t ht ↦ ?_
+      · exact hGi.bdd_mul (c := 1) (by fun_prop) <| (ae_restrict_mem measurableSet_Ioc).mono
+          fun t ht ↦ by simpa using mul_nonneg hb.le ht.1.le
+      · have := hG0 t ht
+        gcongr
+        exact ht.2
+    rw [exp_neg] at hle
+    have := (inv_mul_le_iff₀ (exp_pos _)).1 (hle.trans ((le_div_iff₀' hb).2 (hcv.trans_le h)))
+    refine this.trans_eq ?_
+    rw [← div_div]
+    ring
+  · rw [show 2 * (1 / 2) * s = b * (s / b) by field_simp]
+    refine mul_le_mul (exp_le_exp.2 ?_) (hG _ hs) (hG0 _ hs) (exp_pos _).le
+    rw [mul_div_cancel₀ _ hb.ne']
 
 end MeasureTheory

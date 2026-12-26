@@ -7,19 +7,23 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.Probability.MarkovChain.HeatSemigroup
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.Product.LogSobolev
 import TauCeti.Probability.MarkovChain.Product.SpectralGap
 
 /-!
-# Talagrand's `L¹`–`L²` inequality on finite product spaces
+# Talagrand's `L¹`–`L²` inequality on finite spaces
+
+Let `H_t` be the semigroup of a reversible chain on a finite space, with stationary law `π` and
+Dirichlet form `E`, and let `c Ent (g²) ≤ E g` for all `g`. If `E (H_t f) ≤ ∑ᵢ ‖H_t gᵢ‖₂²` for all
+`t > 0`, then `Var f ≤ (4 / c) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. The variance decays along the
+semigroup, so it is at most `4 ∫₀ᵀ E (H_t f) dt` for the time `T = log 2 / (4 c)`, and
+hypercontractivity bounds the integrand.
 
 For a product `π = ⨂ᵢ πᵢ` of probability measures on finite spaces, write
 `δᵢ f x = f x - ∫ f (update x i y) dπᵢ y`. If every factor satisfies
@@ -28,13 +32,18 @@ For a product `π = ⨂ᵢ πᵢ` of probability measures on finite spaces, writ
 This improves on the Efron–Stein (Poincaré) inequality `Var f ≤ ∑ᵢ ‖δᵢ f‖₂²` when `δᵢ f` is
 much smaller in `L¹` than in `L²`.
 
-The proof uses the semigroup that redraws each coordinate at rate one: the variance is the time
-integral of `2 ∑ᵢ ‖H_t δᵢ f‖₂²`; the spectral gap gains a factor `exp (-t)` on the second half
-of the time interval, and hypercontractivity controls the first half.
+The proof for products uses the semigroup that redraws each coordinate at rate one: the variance is
+the time integral of `2 ∑ᵢ ‖H_t δᵢ f‖₂²`; the spectral gap gains a factor `exp (-t)` on the second
+half of the time interval, and hypercontractivity controls the first half. The constant is half of
+the one that the general theorem gives.
 
 ## Main results
 
-* `ProbabilityTheory.variance_pi_le_sum_lpNorm_sq_div_log`: the `L¹`–`L²` inequality.
+* `ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log`: the inequality for a
+  reversible chain, and `variance_le_sum_lpNorm_sq_div_log_of_abs_le`, its form for operators `Γᵢ`
+  with `|Γᵢ (H_t f)| ≤ A H_t |Γᵢ f|`.
+* `ProbabilityTheory.variance_pi_le_sum_lpNorm_sq_div_log`: the `L¹`–`L²` inequality for a
+  finite product.
 
 ## References
 
@@ -53,6 +62,89 @@ open Real (exp log)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
+
+section ReversibleChain
+
+variable {S ι : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
+  [Fintype ι] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π] {c : ℝ}
+
+/-- **The `L¹`–`L²` inequality for a reversible chain** (van Handel, Theorem 8.17). Let `H_t` be
+the semigroup, and let `c Ent (g²) ≤ E g` for all `g`, with `c > 0`. If
+`E (H_t f) ≤ ∑ᵢ ‖H_t gᵢ‖₂²` for all `t > 0`, then
+`Var f ≤ (4 / c) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. -/
+theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log (hrev : κ.IsReversible π)
+    (hc0 : 0 < c) (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g)
+    {f : S → ℝ} {g : ι → S → ℝ} (h : ∀ t, 0 < t → κ.dirichletForm π (κ.heatSemigroup t *ᵥ f) ≤
+      ∑ i, lpNorm (κ.heatSemigroup t *ᵥ g i) 2 π ^ 2) :
+    Var[f; π] ≤ 4 / c * ∑ i,
+      lpNorm (g i) 2 π ^ 2 / (1 + log (lpNorm (g i) 2 π / lpNorm (g i) 1 π)) := by
+  have hπ := hrev.invariant
+  have hb : 0 < 4 * c := by positivity
+  -- at the time `T` the variance has halved
+  set T : ℝ := log 2 / (4 * c) with hT
+  have hT0 : 0 ≤ T := div_nonneg (Real.log_nonneg one_le_two) hb.le
+  have hbT : 4 * c * T = log 2 := mul_div_cancel₀ _ hb.ne'
+  have hhalf : Var[κ.heatSemigroup T *ᵥ f; π] ≤ 2⁻¹ * Var[f; π] := by
+    refine (hπ.variance_heatSemigroup_mulVec_le
+      (κ.two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le π fun g _ => hc g) f
+      hT0).trans_eq ?_
+    rw [show 2 * (2 * c) * T = log 2 by rw [← hbT]; ring, Real.exp_neg, Real.exp_log two_pos]
+  have hE : Continuous fun t => -2 * κ.dirichletForm π (κ.heatSemigroup t *ᵥ f) :=
+    continuous_const.mul ((κ.continuous_dirichletForm π).comp (continuous_iff_continuousAt.2
+      fun t => (κ.hasDerivAt_heatSemigroup_mulVec f t).continuousAt))
+  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => hπ.hasDerivAt_variance_heatSemigroup_mulVec f t) (hE.intervalIntegrable 0 T)
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le hT0,
+    κ.heatSemigroup_zero, one_mulVec] at hint
+  have hGi (i : ι) : IntegrableOn (fun t => lpNorm (κ.heatSemigroup t *ᵥ g i) 2 π ^ 2)
+      (Ioc 0 T) := (continuous_sq_lpNorm_two_heatSemigroup_mulVec (g i)).integrableOn_Ioc
+  have hle : ∫ t in Ioc 0 T, κ.dirichletForm π (κ.heatSemigroup t *ᵥ f) ≤
+      ∑ i, ∫ t in Ioc 0 T, lpNorm (κ.heatSemigroup t *ᵥ g i) 2 π ^ 2 := by
+    rw [← integral_finsetSum _ fun i _ => hGi i]
+    refine setIntegral_mono_on ?_ (integrable_finsetSum _ fun i _ => hGi i) measurableSet_Ioc
+      fun t ht => h t ht.1
+    simpa using (hE.const_mul (-2)⁻¹).integrableOn_Ioc (a := 0) (b := T)
+  have hterm (i : ι) := integral_Ioc_le_lpNorm_two_sq_div_log (MemLp.of_discrete (f := g i)) hb
+    (hGi i) (fun t _ => sq_nonneg _) fun t ht => by
+      have hG := hrev.lpNorm_heatSemigroup_mulVec_le hc
+        (le_add_of_nonneg_right (Real.exp_pos (-(4 * c * t))).le) ht.1.le (g i)
+      rw [show 1 + (1 + exp (-(4 * c * t)) - 1) * exp (4 * c * t) = 2 by
+        simp [← Real.exp_add, one_add_one_eq_two], ENNReal.ofReal_ofNat] at hG
+      exact pow_le_pow_left₀ lpNorm_nonneg hG 2
+  have hsum := hle.trans (sum_le_sum fun i _ => hterm i)
+  rw [← mul_sum, hbT, Real.exp_log two_pos] at hsum
+  rw [show 4 / c = 4 * (2 * 2 / (4 * c)) by field_simp; norm_num, mul_assoc]
+  linarith
+
+/-- **The abstract `L¹`–`L²` inequality** (van Handel, Theorem 8.17): let
+`E g ≤ ∑ᵢ ∫ Γᵢ(g)² dπ` for all `g`, let `|Γᵢ (H_t f)| ≤ A H_t |Γᵢ f|` for all `t > 0`, and let
+`c Ent (g²) ≤ E g` for all `g`, with `c > 0`. Then
+`Var f ≤ (4 A² / c) ∑ᵢ ‖Γᵢ f‖₂² / (1 + log (‖Γᵢ f‖₂ / ‖Γᵢ f‖₁))`. The operators `Γᵢ` are arbitrary
+functions. -/
+theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log_of_abs_le (hrev : κ.IsReversible π)
+    (hc0 : 0 < c) (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g)
+    {Γ : ι → (S → ℝ) → S → ℝ} (hΓ : ∀ g, κ.dirichletForm π g ≤ ∑ i, ∫ x, Γ i g x ^ 2 ∂π)
+    {A : ℝ} {f : S → ℝ} (h : ∀ t, 0 < t → ∀ i x,
+      |Γ i (κ.heatSemigroup t *ᵥ f) x| ≤ A * (κ.heatSemigroup t *ᵥ fun y => |Γ i f y|) x) :
+    Var[f; π] ≤ 4 * A ^ 2 / c * ∑ i,
+      lpNorm (Γ i f) 2 π ^ 2 / (1 + log (lpNorm (Γ i f) 2 π / lpNorm (Γ i f) 1 π)) := by
+  have hn (i : ι) (p : ℝ≥0∞) : lpNorm (A • fun y => |Γ i f y|) p π = |A| * lpNorm (Γ i f) p π := by
+    rw [lpNorm_const_smul, lpNorm_fun_abs .of_discrete]
+    simp
+  refine (hrev.variance_le_sum_lpNorm_sq_div_log hc0 hc (f := f)
+    (g := fun i => A • fun y => |Γ i f y|) fun t ht => (hΓ _).trans ?_).trans_eq ?_
+  · refine sum_le_sum fun i _ => ?_
+    rw [sq_lpNorm_two_eq_integral_norm_sq .of_discrete]
+    refine integral_mono .of_finite .of_finite fun x => ?_
+    rw [mulVec_smul]
+    exact sq_le_sq.2 ((h t ht i x).trans ((le_abs_self _).trans (by simp)))
+  · rcases eq_or_ne A 0 with rfl | hA
+    · simp
+    simp only [hn, mul_div_mul_left _ _ (abs_ne_zero.2 hA), mul_pow, sq_abs, mul_div_assoc,
+      ← mul_sum]
+    ring
+
+end ReversibleChain
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ι → Type*} [∀ i, MeasurableSpace (T i)]
   [∀ i, MeasurableSingletonClass (T i)] [∀ i, Fintype (T i)]

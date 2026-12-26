@@ -25,6 +25,8 @@ dominating function.
   everywhere and `‖F' x a‖ ≤ M`, then `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀`.
 * `hasDerivWithinAt_integral_of_dominated_loc_of_lip`: differentiation within a set, for example
   from the right, for any measure and an integrable Lipschitz bound at `x₀`.
+* `integrable_of_hasDerivWithinAt_of_dominated_loc_of_lip`: in that setting the derivative is
+  integrable.
 -/
 
 @[expose] public section
@@ -90,3 +92,32 @@ theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip {F : 𝕜 → α → E
   · filter_upwards [hle hF] with x hx
     simp only [slope_def_module]
     rw [integral_smul, integral_sub hx hF₀]
+
+omit [NormedSpace ℝ E] in
+/-- **The derivative of a dominated family is integrable.** If `F x` is measurable for `x ∈ s` near
+`x₀`, `‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖` with an integrable `bound`, and almost every
+`x ↦ F x a` has the derivative `F' a` within `s` at `x₀`, an accumulation point of `s`, then `F'` is
+integrable. -/
+theorem integrable_of_hasDerivWithinAt_of_dominated_loc_of_lip {F : 𝕜 → α → E} {F' : α → E}
+    {s : Set 𝕜} {x₀ : 𝕜} {bound : α → ℝ} [(𝓝[s \ {x₀}] x₀).NeBot]
+    (hF : ∀ᶠ x in 𝓝[s] x₀, AEStronglyMeasurable (F x) μ) (hF₀ : AEStronglyMeasurable (F x₀) μ)
+    (hlip : ∀ᶠ x in 𝓝[s] x₀, ∀ᵐ a ∂μ, ‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖)
+    (hb : Integrable bound μ) (hd : ∀ᵐ a ∂μ, HasDerivWithinAt (fun x => F x a) (F' a) s x₀) :
+    Integrable F' μ := by
+  have hle : 𝓝[s \ {x₀}] x₀ ≤ 𝓝[s] x₀ := nhdsWithin_mono _ Set.sdiff_subset
+  have hne : ∀ᶠ x in 𝓝[s \ {x₀}] x₀, x ≠ x₀ := eventually_nhdsWithin_of_forall fun x hx => hx.2
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (𝓝[s \ {x₀}] x₀)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hu.eventually ((hF.filter_mono hle).and
+    ((hlip.filter_mono hle).and hne)))
+  have hu' : Tendsto (fun n => u (n + N)) atTop (𝓝[s \ {x₀}] x₀) :=
+    hu.comp (tendsto_add_atTop_nat N)
+  have hlim : ∀ᵐ a ∂μ, Tendsto (fun n => slope (fun y => F y a) x₀ (u (n + N))) atTop (𝓝 (F' a)) :=
+    hd.mono fun a ha => (hasDerivWithinAt_iff_tendsto_slope.1 ha).comp hu'
+  refine hb.mono' (aestronglyMeasurable_of_tendsto_ae atTop (fun n => ?_) hlim) ?_
+  · exact ((hN _ (Nat.le_add_left N n)).1.sub hF₀).const_smul (u (n + N) - x₀)⁻¹
+  · filter_upwards [hlim, ae_all_iff.2 fun n => (hN _ (Nat.le_add_left N n)).2.1] with a ha hba
+    refine le_of_tendsto ha.norm (.of_forall fun n => ?_)
+    have h0 : 0 < ‖u (n + N) - x₀‖ :=
+      norm_pos_iff.2 (sub_ne_zero.2 (hN _ (Nat.le_add_left N n)).2.2)
+    rw [slope_def_module, norm_smul, norm_inv]
+    exact (inv_mul_le_iff₀' h0).2 (hba n)

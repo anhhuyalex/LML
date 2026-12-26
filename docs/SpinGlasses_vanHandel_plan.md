@@ -69,6 +69,11 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Potential of the Ornstein–Uhlenbeck semigroup: Definition 9.10 and Lemma 9.11, all four items, for every Lipschitz function | `ProbabilityTheory.ouPotential`, `…contDiff_ouPotential`, `…norm_fderiv_fderiv_ouPotential_le`, `…ouGenerator_ouPotential`, `…norm_iteratedFDeriv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Smoothing.lean`, `Potential.lean`, `PotentialDerivatives.lean` |
 | Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
 | The Gaussian law is the only law invariant under `P_t`, for one `t > 0` (Problem 9.6(a)) | `ProbabilityTheory.invariant_ouKernel_iff_eq_stdGaussian`, `…Kernel.Invariant.eq_of_forall_tendsto` | `ForMathlib/Probability/OrnsteinUhlenbeck/Stationary.lean` |
+| Nelson's theorem (Theorem 8.9 with Example 8.13) for every function, real or with values in a normed space | `ProbabilityTheory.eLpNorm_integral_ouKernel_le_eLpNorm`, `…eLpNorm_ouSemigroup_le_eLpNorm_of_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Hypercontractivity.lean` |
+| Derivative of an `Lᵖ` norm with a moving exponent, on any finite measure space; Gross's criterion; extension of kernel bounds from bounded functions to all functions | `MeasureTheory.hasDerivWithinAt_lpNorm_ofReal`, `…antitoneOn_lpNorm_ofReal`, `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc` | `ForMathlib/MeasureTheory/Function/LpNormDerivative.lean`, `ForMathlib/Probability/Kernel/HypercontractiveExtension.lean` |
+| Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
+| Gaussian `L¹`–`L²` inequality, constant 2 (Corollary 8.18), and the variance of the maximum, at most `4 / (2 + log n)` (Example 8.20) | `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log`, `…variance_iSup_stdGaussian_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/L1L2Inequality.lean`, `ForMathlib/Probability/Distributions/Gaussian/MaximumVariance.lean` |
+| Abstract `L¹`–`L²` inequality (Theorem 8.17) for every finite reversible chain, constant `4 / c` | `ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log`, `…_of_abs_le` | `ForMathlib/Probability/MarkovChain/L1L2Inequality.lean` |
 
 ## Available already (not redone)
 
@@ -210,14 +215,23 @@ LML: the mean form with the empirical Rademacher complexity
   only to differentiate under the integral, and do not enter the bound.
 * Potential: `f` is Lipschitz. Convergence of the integral needs decay of `P_t f - ∫ f dγ`, which
   holds for polynomial growth too; no caller.
+* Gaussian `L¹`–`L²` inequality: `f` is Lipschitz. Locally Lipschitz functions with a square
+  integrable gradient need a cutoff that keeps the `L¹` norms of the partial derivatives; no caller.
+* Extension of kernel bounds: `μ` is a probability measure. For `p ≠ q` the bound is not invariant
+  under scaling of `μ`, so nothing is gained from finite measures.
+* Abstract `L¹`–`L²` inequality: the space is finite, because Dirichlet forms and Gross's theorem are
+  stated for finite chains. The time integral lemmas are on any probability space, and serve the
+  Gaussian case too. The product theorem is kept beside it, since its constant is better by `2`.
+* Maximum of Gaussian variables: independent and standard. Unequal variances or correlations need
+  the probabilities of the events that a coordinate is the maximizer.
 
 ## To do
 
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
    two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
    every `x`, not only in the domain.
-2. Section 8.3: the abstract Theorem 8.17 (operators `Γ_i` with `Γ_i (P_t f) ≲ P_t (Γ_i f)`) and the
-   Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
+2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
+   law. The lower bound of Example 8.20 and first passage percolation (Example 8.21) are open.
 3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
    Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
@@ -292,6 +306,11 @@ LML: the mean form with the empirical Rademacher complexity
   `hasSubgaussianMGF_sub_gaussianReal`.
 * Tau Ceti's one-dimensional `iSup_steinClass_eq_top_of_not_hasFiniteMoment` could follow from
   `TauCeti.wassersteinEDist_one_le_of_forall_integrable_lipschitzWith`.
+* The finite chain version of Gross's theorem differentiates norms with Tau Ceti's lemma for finite
+  spaces, `MeasureTheory.hasDerivAt_lpNorm_ofReal`; `hasDerivWithinAt_lpNorm_ofReal` contains it for
+  functions bounded away from `0`, as they are there.
+* `Talagrand/Gardner/ZeroThreshold.lean` proves again that the standard Gaussian law is absolutely
+  continuous; Tau Ceti has `stdGaussian_absolutelyContinuous_volume`.
 * `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.

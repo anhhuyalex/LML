@@ -54,6 +54,25 @@ private theorem one_add_pow_le_exp {C : ℝ} (hC : 0 ≤ C) (m : ℕ) {u : ℝ} 
   gcongr
   linarith [add_one_le_exp u]
 
+/-- Polynomial growth passes to averages against the Ornstein–Uhlenbeck kernel, with a constant
+which does not depend on the time `t ≥ 0`. -/
+theorem norm_integral_ouKernel_le_of_growth {g : EuclideanSpace ℝ ι → F} {C : ℝ} {m : ℕ}
+    (hgC : ∀ y, ‖g y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 ≤ t) (x : EuclideanSpace ℝ ι) :
+    ‖∫ y, g y ∂ouKernel t x‖ ≤
+      C * (∫ z, (1 + ‖z‖) ^ m ∂stdGaussian (EuclideanSpace ℝ ι)) * (2 + ‖x‖) ^ m := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hgC 0)
+  have hi := IsGaussian.integrable_one_add_norm_pow (μ := stdGaussian (EuclideanSpace ℝ ι)) m
+  rw [integral_ouKernel_eq_integral_stdGaussian]
+  calc _ ≤ ∫ z, C * (2 + ‖x‖) ^ m * (1 + ‖z‖) ^ m ∂stdGaussian (EuclideanSpace ℝ ι) := by
+        refine norm_integral_le_of_norm_le (hi.const_mul _) (.of_forall fun z ↦ (hgC _).trans ?_)
+        rw [mul_assoc, ← mul_pow]
+        gcongr
+        simpa using one_add_norm_exp_neg_smul_add_sqrt_smul_le
+          (exp_le_one_iff.2 (neg_nonpos.2 ht)) x z
+    _ = _ := by
+        rw [integral_const_mul]
+        ring
+
 /-- **Smoothing by the Ornstein–Uhlenbeck kernel.** For a measurable `g` of polynomial growth and
 `t > 0`, the average `x ↦ ∫ g d(ouKernel t x)` is differentiable, and its derivative does not
 involve a derivative of `g`: with `σ = √(1 - e^(-2t))`, it is

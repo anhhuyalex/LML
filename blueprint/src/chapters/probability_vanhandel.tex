@@ -6,7 +6,8 @@ December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.
 Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
 Marton's tensorization theorem, Talagrand's
 concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the majorizing
-measure theorem and combinatorial dimension from Chapters~5--7 the sharp transitions of Chapter~8, and
+measure theorem and combinatorial dimension from Chapters~5--7, the sharp transitions of Chapter~8, Nelson's
+hypercontractivity theorem and the $L^1$--$L^2$ inequality for products and for the Gaussian law, and
 Stein's method and the central limit theorem for eigenvalue statistics from Chapter~9, and lists where other statements of the
 notes are already formalized.
 
@@ -1102,8 +1103,8 @@ $1/n$ and logarithmic Sobolev constant $\alpha/n$. If $\alpha>\frac12$, every $\
 
 \begin{remark}\label{rem:vanhandel:l1l2}
 The notes prove an abstract version for a semigroup whose generator splits into operators $\Gamma_i$ with
-$\Gamma_i(P_tf)\lesssim P_t(\Gamma_if)$; here only the product case $\Gamma_i=|\delta_i|$ is formalized, so
-the Gaussian case (Corollary~8.18) is not covered. The constant $2/\alpha$ is explicit, and the truncation of
+$\Gamma_i(P_tf)\lesssim P_t(\Gamma_if)$; here $\Gamma_i=|\delta_i|$. The abstract version is
+Theorem~\ref{thm:vanhandel:l1l2-abstract}, and the Gaussian case is Theorem~\ref{thm:vanhandel:gaussian-l1l2}. The constant $2/\alpha$ is explicit, and the truncation of
 the time integral used in the notes is not needed.
 \end{remark}
 
@@ -2799,6 +2800,191 @@ Let $t>0$. A probability measure $\mu$ on $\mathbb R^n$ satisfies $\mu P_t=\mu$ 
 If $\mu P_t=\mu$, then $\mu P_{nt}=\mu$ for every $n$. For a bounded continuous $f$, dominated convergence gives
 $P_{nt}f(x)=\mathbf Ef(e^{-nt}x+\sqrt{1-e^{-2nt}}\,Z)\to\mathbf Ef(Z)$. Apply Lemma~\ref{lem:vanhandel:attracting-law}.
 \end{proof}
+
+\section{Nelson's theorem and the Gaussian $L^1$--$L^2$ inequality (van Handel, Sections~8.2 and~8.3)}\label{sec:vanhandel:nelson}
+
+As in Section~\ref{sec:vanhandel:stein}, $\gamma$ is the standard Gaussian law of $\mathbb R^n$, $P_t$ is the
+Ornstein--Uhlenbeck semigroup and $L$ is its generator. The logarithmic Sobolev inequality
+$\mathrm{Ent}_\gamma(f^2)\le2\int\|\nabla f\|^2\,d\gamma$ is taken from Tau~Ceti.
+
+\begin{lemma}[Derivative of a norm with a moving exponent]\label{lem:vanhandel:lpnorm-derivative}
+  \lean{integrable_of_hasDerivWithinAt_of_dominated_loc_of_lip, MeasureTheory.hasDerivWithinAt_integral_rpow,
+    MeasureTheory.hasDerivWithinAt_lpNorm_ofReal, MeasureTheory.antitoneOn_lpNorm_ofReal}
+  \leanok
+\litsource{van Handel, proof of Theorem~8.9}
+Let $\mu$ be a finite measure, let $g_r$ be functions with values in $[m,M]$, $m>0$, and let $q(r)>0$. Suppose that
+$|g_r-g_t|\le D|r-t|$ with an integrable $D$, and that $r\mapsto g_r(x)$ and $q$ are differentiable at $t$. Then, with
+$g=g_t$ and $q=q(t)$,
+\[
+\frac d{dr}\Big|_{r=t}\|g_r\|_{q(r)}=\|g\|_q^{1-q}\Big(\frac{q'(t)}{q^2}\,\mathrm{Ent}_\mu(g^q)+\int g^{q-1}\,\partial_tg_t\,d\mu\Big).
+\]
+Consequently $\|g_r\|_{q(r)}$ is nonincreasing on an interval on which the bracket is nonpositive.
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiate $\int g_r^{q(r)}\,d\mu$ under the integral. All functions of $g_r$ which occur are bounded, because $g_r$ has
+values in a compact subinterval of $(0,\infty)$. Then differentiate the power $1/q(r)$. Derivatives are taken within a set
+of times, so that the endpoint $t=0$ is included.
+\end{proof}
+
+\begin{lemma}[From bounded functions to all functions]\label{lem:vanhandel:hypercontractive-extension}
+  \lean{ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc}
+  \leanok
+\litsource{van Handel, proof of Theorem~8.9, where this step is left to the reader}
+Let the probability measure $\mu$ be invariant under the Markov kernel $\kappa$, $p\in[1,\infty]$ and $q\in[0,\infty]$. If
+$\|\int g\,d\kappa\|_q\le\|g\|_p$ for all measurable $g$ with values in a compact subinterval of $(0,\infty)$, then
+$\|\int f\,d\kappa\|_q\le\|f\|_p$ for every function $f$ with values in a normed space.
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply the hypothesis to $g_k=\min(\|f\|,k)+\frac1{k+1}$, for which $\|g_k\|_p\le\|f\|_p+\frac1{k+1}$. If $\|f\|_p<\infty$, then $f$ is
+integrable for $\kappa(x,\cdot)$ for almost every $x$, and $\int g_k\,d\kappa\to\int\|f\|\,d\kappa$ there. Conclude by Fatou's lemma and
+$\|\int f\,d\kappa\|\le\int\|f\|\,d\kappa$.
+\end{proof}
+
+\begin{theorem}[Nelson]\label{thm:vanhandel:nelson}
+  \lean{ProbabilityTheory.eLpNorm_integral_ouKernel_le_eLpNorm, ProbabilityTheory.eLpNorm_ouSemigroup_le_eLpNorm_of_le}
+  \leanok
+\litsource{van Handel, Theorem~8.9, $1\Rightarrow2$, with Example~8.13}
+Let $t\ge0$, $p\ge1$ and $q-1\le e^{2t}(p-1)$. Then
+\[
+\|P_tf\|_{L^q(\gamma)}\le\|f\|_{L^p(\gamma)}
+\]
+for every function $f$, real or with values in a normed space.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:lpnorm-derivative, lem:vanhandel:hypercontractive-extension, thm:vanhandel:ou-smoothing}
+Let $f$ be smooth with bounded derivatives of the first two orders and values in $[m,M]$, $m>0$. Put $g=P_tf$ and
+$q(t)=1+(p-1)e^{2t}$, so that $q'=2(q-1)$. The logarithmic Sobolev inequality for $g^{q/2}$ gives
+$\mathrm{Ent}_\gamma(g^q)\le\frac{q^2}2\int g^{q-2}\|\nabla g\|^2\,d\gamma$, and
+$\int g^{q-1}Lg\,d\gamma=-(q-1)\int g^{q-2}\|\nabla g\|^2\,d\gamma$. So the bracket of
+Lemma~\ref{lem:vanhandel:lpnorm-derivative} is nonpositive. A measurable $f$ with values in $[m,M]$ is replaced by $P_sf$, which
+is smooth by Theorem~\ref{thm:vanhandel:ou-smoothing}, and $s\to0$ gives the bound for $t>0$.
+Lemma~\ref{lem:vanhandel:hypercontractive-extension} gives it for all $f$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:nelson}
+The exponent is optimal: Tau~Ceti proves in \texttt{TauCeti.Probability.exists\_eLpNorm\_ouSemigroup\_gt} that no inequality
+$\|P_tf\|_q\le C\|f\|_p$ holds if $q-1>e^{2t}(p-1)$. No integrability of $f$ is assumed. If $\|f\|_p=\infty$ there is nothing to prove.
+\end{remark}
+
+\begin{lemma}[The gradient of the semigroup on Lipschitz functions]\label{lem:vanhandel:ou-lipschitz-gradient}
+  \lean{ProbabilityTheory.ae_differentiableAt_comp_add_smul_stdGaussian,
+    ProbabilityTheory.hasFDerivAt_ouSemigroup_of_lipschitzWith,
+    ProbabilityTheory.fderiv_ouSemigroup_apply_of_lipschitzWith,
+    ProbabilityTheory.norm_integral_ouKernel_le_of_growth}
+  \leanok
+\litsource{van Handel, proof of Theorem~8.17, for Lipschitz functions}
+Let $f$ be Lipschitz and $t>0$. Then $\partial_i(P_tf)=e^{-t}P_t(\partial_if)$, where $\partial_if$ exists almost everywhere. If
+$|g(y)|\le C(1+\|y\|)^m$, then $|P_tg(x)|\le C'(2+\|x\|)^m$ for all $t\ge0$, with $C'=C\int(1+\|z\|)^m\,d\gamma$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Rademacher's theorem, $f$ is differentiable at $e^{-t}x+\sqrt{1-e^{-2t}}\,Z$ almost surely. Differentiate under the integral
+with the Lipschitz constant as a bound.
+\end{proof}
+
+\begin{theorem}[The variance along the semigroup]\label{thm:vanhandel:ou-variance}
+  \lean{ProbabilityTheory.hasDerivAt_variance_ouSemigroup, ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup}
+  \leanok
+\litsource{van Handel, Lemma~2.28 and Corollary~2.30 for the Ornstein--Uhlenbeck semigroup}
+For a Lipschitz function $f$ and $t>0$, $\frac d{dt}\mathrm{Var}_\gamma(P_tf)=-2\int\|\nabla P_tf\|^2\,d\gamma$, and
+\[
+\mathrm{Var}_\gamma(f)=2\int_0^\infty\int\|\nabla P_tf\|^2\,d\gamma\,dt .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:ou-smoothing, lem:vanhandel:ou-lipschitz-gradient}
+The mean of $P_tf$ is constant and $\frac d{dt}\int(P_tf)^2\,d\gamma=2\int P_tf\,L(P_tf)\,d\gamma$. For $s\ge t/2$ the bounds of
+Theorem~\ref{thm:vanhandel:ou-smoothing} dominate $L(P_sf)$ by a multiple of $1+\|x\|$. The variance is continuous at $t=0$ and tends to $0$
+as $t\to\infty$, since $\mathrm{Var}_\gamma(P_tf)\le e^{-2t}\,\mathrm{Var}_\gamma(f)$.
+\end{proof}
+
+\begin{theorem}[Gaussian $L^1$--$L^2$ inequality]\label{thm:vanhandel:gaussian-l1l2}
+  \lean{ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log}
+  \leanok
+\litsource{van Handel, Corollary~8.18 (Talagrand), with the constant $2$}
+For a Lipschitz function $f$ on $\mathbb R^n$,
+\[
+\mathrm{Var}_\gamma(f)\le2\sum_{i\le n}\frac{\|\partial_if\|_2^2}{1+\log(\|\partial_if\|_2/\|\partial_if\|_1)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:nelson, thm:vanhandel:ou-variance, lem:vanhandel:ou-lipschitz-gradient, lem:vanhandel:time-integral}
+By Theorem~\ref{thm:vanhandel:ou-variance} and Lemma~\ref{lem:vanhandel:ou-lipschitz-gradient},
+$\mathrm{Var}_\gamma(f)=\sum_i\int_0^\infty e^{-s}\|P_{s/2}\partial_if\|_2^2\,ds$. By Theorem~\ref{thm:vanhandel:nelson},
+$\|P_{s/2}\partial_if\|_2\le\|\partial_if\|_{1+e^{-s}}$. Lemma~\ref{lem:vanhandel:time-integral} with $\alpha=\frac12$ bounds the time integral.
+\end{proof}
+
+\begin{theorem}[Maximum of Gaussian variables]\label{thm:vanhandel:gaussian-maximum}
+  \lean{ProbabilityTheory.variance_iSup_stdGaussian_le}
+  \leanok
+\litsource{van Handel, Example~8.20, upper bound}
+If $X_1,\dots,X_n$ are independent standard Gaussian variables, then
+\[
+\mathrm{Var}\Big(\max_{i\le n}X_i\Big)\le\frac4{2+\log n} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-l1l2}
+Almost surely the maximum is attained at one index, so $\partial_i\max=\mathbf1_{A_i}$, where $A_i$ is the event that $X_i$ is the
+maximum. By symmetry $\mathbf P(A_i)=\frac1n$, so $\|\partial_i\max\|_2^2=\|\partial_i\max\|_1=\frac1n$. Every term of
+Theorem~\ref{thm:vanhandel:gaussian-l1l2} is $\frac1n\big(1+\frac12\log n\big)^{-1}$.
+\end{proof}
+
+\begin{lemma}[The time integral over a bounded interval]\label{lem:vanhandel:time-integral-bounded}
+  \lean{MeasureTheory.integral_Ioc_le_lpNorm_two_sq_div_log}
+  \leanok
+\litsource{van Handel, proof of Theorem~8.17}
+If $b>0$ and $0\le G(t)\le\|g\|_{1+e^{-bt}}^2$ for $t\in(0,T]$ on a probability space, with $G$ integrable, then
+\[
+\int_0^TG(t)\,dt\le\frac{2e^{bT}}b\,\frac{\|g\|_2^2}{1+\log(\|g\|_2/\|g\|_1)} .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:time-integral}
+Apply Lemma~\ref{lem:vanhandel:time-integral} with $\alpha=\frac12$ to $e^{-s}G(s/b)$ on $(0,bT]$, extended by $0$.
+\end{proof}
+
+\begin{theorem}[$L^1$--$L^2$ inequality for reversible chains]\label{thm:vanhandel:l1l2-abstract}
+  \lean{ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log,
+    ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log_of_abs_le}
+  \leanok
+\litsource{van Handel, Theorem~8.17, on a finite space, with explicit constants}
+Let $H_t$ be the semigroup of a reversible Markov chain on a finite space with stationary law $\pi$ and Dirichlet form
+$\mathcal E$, and let $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$, with $c>0$. If
+$\mathcal E(H_tf)\le\sum_i\|H_tg_i\|_2^2$ for all $t>0$, then
+\[
+\mathrm{Var}_\pi(f)\le\frac4c\sum_i\frac{\|g_i\|_2^2}{1+\log(\|g_i\|_2/\|g_i\|_1)} .
+\]
+In particular, if $\mathcal E(g)\le\sum_i\int\Gamma_i(g)^2\,d\pi$ for all $g$ and $|\Gamma_i(H_tf)|\le A\,H_t|\Gamma_if|$ for all $t>0$,
+the inequality holds with $g_i=\Gamma_if$ and the constant $4A^2/c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:time-integral-bounded, thm:vanhandel:gross}
+The logarithmic Sobolev inequality implies $2c\,\mathrm{Var}_\pi\le\mathcal E$, so $\mathrm{Var}_\pi(H_Tf)\le\frac12\mathrm{Var}_\pi(f)$ at
+$T=\frac{\log2}{4c}$, and $\mathrm{Var}_\pi(f)\le4\int_0^T\mathcal E(H_tf)\,dt$. By Theorem~\ref{thm:vanhandel:gross},
+$\|H_tg_i\|_2\le\|g_i\|_{1+e^{-4ct}}$. Apply Lemma~\ref{lem:vanhandel:time-integral-bounded} with $b=4c$, for which $e^{bT}=2$. For the
+second statement take $g_i=A|\Gamma_if|$; the logarithm does not depend on $A$.
+\end{proof}
+
+\begin{remark}
+The operators $\Gamma_i$ need not be linear. The logarithmic Sobolev constant $c$ of the statement is the inverse of the one in
+the notes, up to the factor $2$ in the normalization. For products, Theorem~\ref{thm:vanhandel:l1l2} has half of the constant
+which this theorem gives, because its proof keeps the decay of $H_t\delta_if$ from the spectral gap.
+\end{remark}
+
+\begin{remark}\label{rem:vanhandel:gaussian-l1l2}
+The notes state Corollary~8.18 without conditions on $f$ and with an unspecified constant. Here $f$ is Lipschitz, which covers
+the maximum, and the constant is $2$. The matching lower bound of order $1/\log n$ in Example~8.20 is
+not formalized.
+\end{remark}
 
 \section{Normal approximation of eigenvalue statistics (van Handel, Section~9.3)}\label{sec:vanhandel:trace-clt}
 
