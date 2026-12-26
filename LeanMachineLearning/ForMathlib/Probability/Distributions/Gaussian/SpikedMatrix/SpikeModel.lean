@@ -458,7 +458,7 @@ private theorem integrable_replicaWeight_prod (μ : Measure ℝ) [IsProbabilityM
     Integrable (fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => 𝐰[s, x₀, q.2, q.1])
       ((Measure.pi fun _ : SymPairs ι => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ)) := by
-  have hR : 0 ≤ R := nonneg_of_ae_abs_le hμ
+  have hR : 0 ≤ R := TauCeti.nonneg_of_ae_abs_le hμ
   have hae : ∀ᵐ xs ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ,
       ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R :=
     Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae μ hμ)

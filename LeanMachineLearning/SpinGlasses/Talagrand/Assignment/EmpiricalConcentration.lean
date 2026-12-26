@@ -744,7 +744,9 @@ private lemma lintegral_transportCost_empirical_colRatio_le_one {N M : ℕ} (hM 
   refine (lintegral_mono_ae (g := 1) ?_).trans_eq (by simp)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hae,
     Measure.quasiMeasurePreserving_snd.ae hae] with p h₁ h₂
-  refine transportCost_le_of_ae_mem h₁ h₂ fun x hx y hy => pow_le_one₀ zero_le ?_
+  refine (TauCeti.transportCost_le_mul_of_ae_mem (η := 1)
+    (fun x hx y hy => pow_le_one₀ zero_le ?_) h₁ h₂ ⟨_, TauCeti.isCoupling_prod _ _⟩).trans_eq
+    (by simp [ENNReal.mul_inv_cancel, hM.ne'])
   rw [edist_dist]
   exact ENNReal.ofReal_le_one.2 (Real.dist_le_of_mem_Icc_01 hx hy)
 

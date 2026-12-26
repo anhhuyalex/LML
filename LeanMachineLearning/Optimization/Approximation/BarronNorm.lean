@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
 import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Barron
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -47,7 +48,7 @@ The phase `θ(w)` of the notes, with `f̂(w) = |f̂(w)| exp(2πi θ(w))`, is `ar
 ## Main definitions
 
 * `barronIntegrand f w` : the integrand `‖∇̂f(w)‖ = 2π‖w‖·|f̂(w)|`.
-* `barronNorm f` : Definition 3.1 — `∫ ‖∇̂f(w)‖ dw`.
+* The Barron norm `∫ ‖∇̂f(w)‖ dw` of Definition 3.1 is Tau Ceti's `TauCeti.barronNorm`.
 * `BarronClass C d` : the integrable functions with an integrable Barron integrand and Barron
   norm ≤ C.
 * `thresholdDensity f` : the density of the signed measure on threshold neurons in Theorem 3.1.
@@ -68,6 +69,7 @@ The phase `θ(w)` of the notes, with `f̂(w) = |f̂(w)| exp(2πi θ(w))`, is `ar
 @[expose] public section
 
 open MeasureTheory Real Complex VectorFourier
+open TauCeti (barronNorm)
 
 namespace Approximation.BarronNorm
 
@@ -112,13 +114,11 @@ noncomputable def barronIntegrand
 theorem barronIntegrand_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
     barronIntegrand f w = 2 * π * ‖w‖ * ‖𝓕ᵣ[f] w‖ := rfl
 
-/-- **Definition 3.1** (Barron 1993; Telgarsky 2021).
-The *Barron norm* of f : ℝᵈ → ℝ is
-  `‖f‖_Barron := ∫ ‖∇̂f(w)‖ dw = 2π ∫ ‖w‖ · |f̂(w)| dw`.
-The corresponding *Barron class with norm C* is
-  `ℱ_C := {f : ℝᵈ → ℝ | ‖f‖_Barron ≤ C}`. -/
-noncomputable def barronNorm (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : ℝ :=
-  ∫ w : EuclideanSpace ℝ (Fin d), barronIntegrand f w
+/-- **Definition 3.1** (Barron 1993; Telgarsky 2021): the Barron norm `TauCeti.barronNorm f` is
+the integral `∫ ‖∇̂f(w)‖ dw` of the Barron integrand. -/
+theorem barronNorm_eq_integral_barronIntegrand (f : (EuclideanSpace ℝ (Fin d)) → ℝ) :
+    barronNorm f = ∫ w : EuclideanSpace ℝ (Fin d), barronIntegrand f w :=
+  TauCeti.barronNorm_def f
 
 /-- The Barron class: integrable functions with an integrable Barron integrand and Barron norm at
 most `C`. The Fourier transform of such a function is integrable
@@ -162,13 +162,6 @@ theorem integrable_barronIntegrand_of_le {f : (EuclideanSpace ℝ (Fin d)) → �
   calc 2 * π * ‖w‖ * y
       ≤ 2 * π * (1 + ‖w‖) * (c * (1 + ‖w‖) ^ (-r)) := by gcongr; linarith
     _ = 2 * π * c * ((1 + ‖w‖) ^ (-r) * (1 + ‖w‖)) := by ring
-
-/-- Barron norm is nonneg. -/
-lemma barronNorm_nonneg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : 0 ≤ barronNorm f := by
-  apply MeasureTheory.integral_nonneg
-  intro w
-  simp only [barronIntegrand]
-  positivity
 
 /-! ### Barron representation (Theorem 3.1) -/
 
@@ -580,7 +573,8 @@ lemma integral_prod_abs_thresholdDensity_le {f : EuclideanSpace ℝ (Fin d) → 
     _ ≤ ∫ w, 2 * barronIntegrand f w :=
         integral_mono hi.integral_prod_left (hbarron.const_mul 2)
           (integral_abs_thresholdDensity_le f)
-    _ = 2 * barronNorm f := integral_const_mul _ _
+    _ = 2 * barronNorm f := by
+        rw [integral_const_mul, barronNorm_eq_integral_barronIntegrand]
 
 /-- The integral against the density for a fixed weight, as an integral over `[0, ‖w‖]`. -/
 private lemma integral_thresholdDensity_mul (f : EuclideanSpace ℝ (Fin d) → ℝ)
@@ -790,7 +784,7 @@ theorem gaussian_barronNorm_bound {σ : ℝ} (hσ : 0 < σ) :
   have h2 := TauCeti.Probability.integral_norm_stdGaussian_le (EuclideanSpace ℝ (Fin d))
   have hB : barronNorm (gaussian σ (d := d)) =
       2 * π * ∫ z : EuclideanSpace ℝ (Fin d), rexp (-(4 * π ^ 2 * σ ^ 2 * ‖z‖ ^ 2 / 2)) • ‖z‖ := by
-    rw [barronNorm, ← integral_const_mul]
+    rw [barronNorm_eq_integral_barronIntegrand, ← integral_const_mul]
     refine integral_congr_ae (.of_forall fun w => ?_)
     simp only [barronIntegrand, fourierTransform_gaussian hσ, Complex.norm_real,
       Real.norm_eq_abs, Real.abs_exp, smul_eq_mul]

@@ -685,7 +685,7 @@ $|\Delta_ie^{E}|\le\frac{o_i}2e^{o_i}e^{E}$ ($o_i=2S_j$), with the same constant
   \lean{MeasureTheory.abs_integral_mul_exp_div_sub_le,
     MeasureTheory.abs_integral_mul_exp_div_sub_le_mul_exp,
     MeasureTheory.abs_integral_tilted_sub_integral_le_mul, MeasureTheory.nonneg_of_ae_abs_le_mul,
-    MeasureTheory.nonneg_of_ae_abs_le}
+    TauCeti.nonneg_of_ae_abs_le}
   \leanok
 \talsource{Section~6.3, Exercise~6.3.5}
 Let $\mu$ be any measure, $V\ge0$ integrable with $\int V\,\mathrm d\mu>0$, $|U|\le QV$ and
@@ -1946,7 +1946,7 @@ repeated-index terms) and the bound $K\gamma/N$.
 \begin{lemma}[Clauses versus tuples]\label{lem:sg-tal:diluted-clauses-tuples}
   \lean{Finset.exists_perm_orderEmbOfFin_comp,
     Finset.sum_injective_eq_factorial_smul_sum_orderEmbOfFin,
-    Finset.card_filter_injective, Finset.pow_sub_descFactorial_le,
+    TauCeti.card_filter_injective, Finset.pow_sub_descFactorial_le,
     Finset.abs_inv_mul_sum_clauses_sub_tuple_average_le}
   \leanok
 \talsource{Section~6.5, proof of Lemma~6.5.4 (``all the terms where $i_1,\dots,i_p$ are distinct are equal'')}
@@ -3022,7 +3022,7 @@ $\mu_j(\text{whole space})=1$. \emph{Step 2.} Integrate the image measure and us
 \label{def:sg-tal:continuous-product-average}
   \lean{MeasureTheory.normalizedProductAverage,
     MeasureTheory.isFiniteMeasure_withDensity_ofReal_lp,
-    MeasureTheory.isProbabilityMeasure_withDensity_ofReal_lp,
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal,
     MeasureTheory.integral_withDensity_ofReal_lp,
     MeasureTheory.isProbabilityMeasure_pi_withDensity_ofReal,
     MeasureTheory.coeFn_normalizedProductAverage,
@@ -6051,7 +6051,7 @@ The right side is the decoupled quantity $\mathrm EV(\langle U_1\rangle_{\mathbf
 This section formalizes the measure theory behind Theorem 6.7.13, in the generality in which it is true: a complete separable metric space $Y$ of finite diameter (the set $\mathcal D$ of probability densities in $L^1(\eta)$, whose diameter is at most $2$), the transport cost $W$ of the distance, an operator $T$ on probability measures that is sequentially continuous for $W$ and a separating family of $1$-Lipschitz functions $g_f(Y)=\int fY\,d\eta$, $|f|\le1$ continuous. The statement that the sequence $\mu_N$ is asymptotically invariant in the weak sense (Theorem 6.7.9) enters as the hypothesis \texttt{hmom}; the tightness of $(\mu_N)$ (Lemmas 6.7.15, 6.7.16) as the hypothesis \texttt{htight}.
 
 \begin{lemma}[Transport cost along a finite partition]\label{lem:sg-tal:tail-partition}
-  \lean{MeasureTheory.transportCost_self, MeasureTheory.transportCost_edist_le_mul_of_mass_eq,
+  \lean{MeasureTheory.transportCost_self, TauCeti.transportCost_le_mul_of_ae_mem, TauCeti.isCoupling_inv_smul_prod,
     MeasureTheory.transportCost_edist_le_mixture_weights, MeasureTheory.sum_restrict_partition,
     MeasureTheory.sum_measure_partition, MeasureTheory.transportCost_edist_le_partition_dirac,
     MeasureTheory.transportCost_edist_le_of_partition}

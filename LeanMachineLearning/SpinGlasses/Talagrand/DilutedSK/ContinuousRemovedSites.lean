@@ -405,7 +405,7 @@ theorem removedSitesDensity_eq_labelled [Nonempty α] (hθm : ∀ t, Measurable 
       normalizedProductAverage η (labelledSiteWeight A r t lab θ ℓ) x := by
   have hx' : ∀ k, clipDensity η (x k) = x k := fun k => clipDensity_of_mem ⟨hx0 k, hx1 k⟩
   have hmp : ∀ k, IsProbabilityMeasure (η.withDensity fun y => ENNReal.ofReal (x k y)) :=
-    fun k => isProbabilityMeasure_withDensity_ofReal_lp (hx0 k) (hx1 k)
+    fun k => TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (hx0 k) (hx1 k)
   have hWb := labelledSiteWeight_bounds A r t lab hθ ℓ
   simp only [removedSitesDensity, hx']
   rw [← hr, ← ht]

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Exponential moments of Gaussian random variables
@@ -49,13 +50,6 @@ theorem integral_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw
   rw [mul_comm t]
   exact h
 
-/-- `exp (t Z)` is integrable for a Gaussian variable `Z`. -/
-theorem integrable_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (t : ℝ) :
-    Integrable (fun ω => Real.exp (t * Z ω)) P := by
-  have := integrable_exp_mul_gaussianReal (μ := P[Z]) (v := Var[Z; P].toNNReal) t
-  rw [← hZ.map_eq_gaussianReal] at this
-  exact (integrable_map_measure (by fun_prop) hZ.aemeasurable).1 this
-
 /-- The mean of a square-integrable variable is at most `√v` if its second moment is at most `v`. -/
 theorem integral_le_sqrt_of_integral_sq_le [IsProbabilityMeasure P] {Z : Ω → ℝ}
     (hZ : MemLp Z 2 P) {v : ℝ} (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) : P[Z] ≤ √v := by
@@ -89,7 +83,7 @@ theorem HasGaussianLaw.hasSubgaussianMGF_sub_integral_of_integral_sq_le {Z : Ω 
     ring_nf
   refine ⟨fun t => ?_, fun t => ?_⟩
   · rw [hexp]
-    exact (integrable_exp_mul_of_hasGaussianLaw hZ t).const_mul _
+    exact (HasGaussianLaw.integrable_exp_mul_gaussianReal hZ t).const_mul _
   · rw [mgf, hexp, integral_const_mul, integral_exp_mul_of_hasGaussianLaw hZ, ← Real.exp_add]
     have hvar : Var[Z; P] ≤ v.toNNReal :=
       (variance_le_expectation_sq hZ.aemeasurable.aestronglyMeasurable).trans

@@ -232,7 +232,8 @@ theorem convexOn_of_tendsto_inv_mul_cgf [l.NeBot] (ha : Tendsto a l atTop) {D : 
   refine le_of_tendsto_of_tendsto (hΛ _ (hD hx hy hp hq hpq))
     (((hΛ x hx).const_smul p).add ((hΛ y hy).const_smul q)) ?_
   filter_upwards [ha.eventually_gt_atTop 0, hint x hx, hint y hy] with n hn hx hy
-  have h := (convexOn_cgf (μ := ν n) (X := id)).2 (x := a n * x) hx (y := a n * y) hy hp hq hpq
+  have h := (TauCeti.convexOn_cgf (μ := ν n) (X := id)).2 (x := a n * x) hx
+    (y := a n * y) hy hp hq hpq
   simp only [smul_eq_mul] at h ⊢
   rw [show p * (a n * x) + q * (a n * y) = a n * (p * x + q * y) by ring] at h
   calc (a n)⁻¹ * cgf id (ν n) (a n * (p * x + q * y))

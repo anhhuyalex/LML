@@ -89,7 +89,7 @@ theorem integral_log_sum_exp_add_le_of_integral_sq_le (hG : ∀ a, HasGaussianLa
       Real.log (∑ a, Real.exp (h a)) + v / 2 := by
   have : IsProbabilityMeasure μ := (hG (Classical.arbitrary A)).isProbabilityMeasure
   have hexp : ∀ a, Integrable (fun ω => Real.exp (H a ω)) μ := fun a => by
-    simpa using integrable_exp_mul_of_hasGaussianLaw (hG a) 1
+    simpa using HasGaussianLaw.integrable_exp_mul_gaussianReal (hG a) 1
   have hb : ∀ a, ∫ ω, Real.exp (H a ω) ∂μ ≤ Real.exp (v / 2) := fun a => by
     have h := integral_exp_mul_of_hasGaussianLaw (hG a) 1
     rw [variance_of_integral_eq_zero (hG a).aemeasurable (h0 a), h0 a] at h

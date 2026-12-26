@@ -204,7 +204,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.IncrementSum
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO

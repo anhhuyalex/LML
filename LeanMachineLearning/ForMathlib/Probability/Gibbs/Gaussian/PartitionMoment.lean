@@ -56,7 +56,7 @@ theorem integral_sum_exp_pow_of_hasGaussianLaw
         hX0, zero_mul, sub_zero]
       rfl
     rw [hfun]
-    refine ⟨?_, (integrable_exp_mul_of_hasGaussianLaw (hZ σ) 1).const_mul _⟩
+    refine ⟨?_, (HasGaussianLaw.integrable_exp_mul_gaussianReal (hZ σ) 1).const_mul _⟩
     rw [integral_const_mul, integral_exp_mul_of_hasGaussianLaw (hZ σ), hmean, hvar,
       ← exp_add]
     ring_nf

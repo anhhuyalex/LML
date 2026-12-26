@@ -260,12 +260,13 @@ theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ)
       (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ ν lam ι
   have hC := measurableSet_setOf_ae_nonneg_integral_eq_one η
-  refine transportCost_le_of_ae_mem
+  refine (TauCeti.transportCost_le_mul_of_ae_mem (η := 2 * A.card)
     (A := Set.univ.pi fun _ => {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
     (B := Set.univ.pi fun _ => {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
+    (fun x hx y hy => ?_)
     ((ae_siteDensityLaw_mem hθm hθ ν lam ι).mono fun _ h => Set.mem_univ_pi.2 h)
     ((Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one hC).2 hμ)).mono
-      fun _ h => Set.mem_univ_pi.2 h) fun x hx y hy => ?_
+      fun _ h => Set.mem_univ_pi.2 h) ⟨_, TauCeti.isCoupling_prod _ _⟩).trans_eq (by simp)
   refine (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq (by rw [nsmul_eq_mul, mul_comm])
   have h1 := Set.mem_univ_pi.1 hx i
   have h2 := Set.mem_univ_pi.1 hy i

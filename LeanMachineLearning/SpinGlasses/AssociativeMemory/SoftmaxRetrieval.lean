@@ -130,7 +130,7 @@ convex. -/
 private theorem convexOn_inv_card_mul_sum_cgf (hη : ∀ t, Integrable (fun y => exp (t * y)) η)
     {D : Set ℝ} (hD : Convex ℝ D) (σ : ι → ℝ) :
     ConvexOn ℝ D fun θ => (Fintype.card ι : ℝ)⁻¹ * ∑ j, cgf id η (θ * σ j) := by
-  have h := convexOn_cgf (μ := η) (X := id)
+  have h := TauCeti.convexOn_cgf (μ := η) (X := id)
   rw [show integrableExpSet id η = Set.univ from Set.eq_univ_of_forall hη] at h
   refine ⟨hD, fun x _ y _ p q hp hq hpq => ?_⟩
   have h1 (j : ι) := h.2 (Set.mem_univ (x * σ j)) (Set.mem_univ (y * σ j)) hp hq hpq
@@ -289,7 +289,7 @@ private theorem ae_tendsto_inv_mul_sum_fin {f : E → ℝ} (hf : Measurable f)
 omit [IsProbabilityMeasure η] in
 private theorem continuous_cgf_id (hη : ∀ t, Integrable (fun y => exp (t * y)) η) :
     Continuous (cgf id η) := by
-  have h := convexOn_cgf (μ := η) (X := id)
+  have h := TauCeti.convexOn_cgf (μ := η) (X := id)
   rw [show integrableExpSet id η = Set.univ from Set.eq_univ_of_forall hη] at h
   exact continuousOn_univ.1 (h.continuousOn isOpen_univ)
 

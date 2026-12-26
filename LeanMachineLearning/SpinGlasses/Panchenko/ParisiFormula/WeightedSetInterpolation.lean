@@ -70,7 +70,7 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
         atTop (𝓝 (∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X a s ω)) ∂P)) := by
   have hP := (hX a₀ (Classical.arbitrary S)).isProbabilityMeasure
   obtain ⟨hI, hs, hlog⟩ := integrable_and_summable_integral_mul_sum_exp (P := P) (H := X)
-    (fun a s => by simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1)
+    (fun a s => by simpa using HasGaussianLaw.integrable_exp_mul_gaussianReal (hX a s) 1)
     (fun a s => (hX a s).integral_exp_le (hv a s)) hw0 hw ha₀ fun s => (hX a₀ s).integrable
   exact integrable_log_tsum_and_tendsto_integral_log_sum
     (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (by positivity)) hI hs

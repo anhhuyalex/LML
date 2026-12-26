@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
+import TauCeti.Analysis.Calculus.Deriv.InvPow
+
 /-!
 # Gaussian integration by parts for a ratio with a normalizer
 
@@ -237,16 +239,6 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
   refine Eq.trans (integral_congr_ae (ae_of_all _ fun ω => ?_)) h
   ring
 
-/-- The derivative of `t ↦ (t ^ n)⁻¹` away from zero, over any nontrivially normed field. -/
-theorem hasDerivAt_inv_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {t : 𝕜} (ht : t ≠ 0)
-    (n : ℕ) : HasDerivAt (fun t : 𝕜 => (t ^ n)⁻¹) (-(n * (t ^ (n + 1))⁻¹)) t := by
-  refine ((hasDerivAt_pow n t).fun_inv (pow_ne_zero _ ht)).congr_deriv ?_
-  rcases n with _ | k
-  · simp
-  · simp only [Nat.add_sub_cancel]
-    field_simp
-    ring
-
 /-- **Gaussian integration by parts with a normalizer:** the case `H(t) = t⁻ⁿ` of
 `integral_mul_mul_comp_eq_sum`, for a normalizer `Z ≥ z₀ > 0`. -/
 theorem integral_mul_div_pow_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
@@ -271,7 +263,9 @@ theorem integral_mul_div_pow_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω
     exact inv_anti₀ (pow_pos hz₀ k) (pow_le_pow_left₀ hz₀.le ht k)
   have h := integral_mul_mul_comp_eq_sum hWXY hW hF hFg hFg' hZ hZg (s := Set.Ici z₀)
     hZb (H := fun t => (t ^ n)⁻¹) (H' := fun t => -(n * (t ^ (n + 1))⁻¹))
-    (fun t ht => hasDerivAt_inv_pow (hpos t ht).ne' n) (hinv n)
+    (fun t ht => by
+      simpa only [inv_pow, neg_mul] using TauCeti.hasDerivAt_inv_pow n (hpos t ht).ne')
+    (hinv n)
     (M' := n * (z₀ ^ (n + 1))⁻¹) (fun t ht => by
       rw [abs_neg, abs_mul, Nat.abs_cast]
       exact mul_le_mul_of_nonneg_left (hinv (n + 1) t ht) (Nat.cast_nonneg n))
@@ -330,7 +324,9 @@ theorem integral_mul_div_pow_mul_comp_log_eq_sum
   have hH : ∀ t ∈ Set.Icc z₀ z₁, HasDerivAt (fun t : ℝ => (t ^ n)⁻¹ * G (Real.log t))
       ((t ^ (n + 1))⁻¹ * (deriv G (Real.log t) - n * G (Real.log t))) t := fun t ht => by
     have ht0 := (hpos t ht).ne'
-    refine ((hasDerivAt_inv_pow ht0 n).mul
+    have hp : HasDerivAt (fun t : ℝ => (t ^ n)⁻¹) (-(n * (t ^ (n + 1))⁻¹)) t := by
+      simpa only [inv_pow, neg_mul] using TauCeti.hasDerivAt_inv_pow n ht0
+    refine (hp.mul
       ((hG _ (hmem t ht)).hasDerivAt.comp t (Real.hasDerivAt_log ht0))).congr_deriv ?_
     rw [pow_succ, mul_inv]
     simp only [Function.comp_apply]

@@ -25,7 +25,6 @@ empirical measures in the transport cost (`TransportCostEmpiricalLLN`).
 
 * `MeasureTheory.transportCost_self_of_diag`, `MeasureTheory.transportCost_self`: the transport
   cost of a measure to itself is zero (for every cost vanishing on the diagonal).
-* `MeasureTheory.transportCost_edist_le_mul_of_mass_eq`: equal masses, cost bounded on the supports.
 * `MeasureTheory.transportCost_edist_le_mixture_weights`, `…_partition_dirac`,
   `…_of_partition`.
 -/
@@ -52,49 +51,6 @@ theorem transportCost_self_of_diag {α : Type*} [MeasurableSpace α] (c : α × 
 theorem transportCost_self (μ : Measure Y) :
     transportCost (fun z : Y × Y => edist z.1 z.2) μ μ = 0 :=
   transportCost_self_of_diag _ (fun x => edist_self x) μ
-
-/-- **Equal masses, bounded distance on the supports.** Two finite measures of the same mass `m`,
-`μ` carried by `S` and `ν` by `T` with `edist x y ≤ δ` on `S × T`, are at transport cost at most
-`δ m`: the product measure divided by `m` is a coupling. -/
-theorem transportCost_edist_le_mul_of_mass_eq (μ ν : Measure Y) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (hm : μ univ = ν univ) {S T : Set Y} (hS : μ Sᶜ = 0) (hT : ν Tᶜ = 0)
-    {δ : ℝ≥0∞} (h : ∀ x ∈ S, ∀ y ∈ T, edist x y ≤ δ) :
-    transportCost (fun z : Y × Y => edist z.1 z.2) μ ν ≤ δ * μ univ := by
-  by_cases h0 : μ univ = 0
-  · have hμ : μ = 0 := Measure.measure_univ_eq_zero.1 h0
-    have hν : ν = 0 := Measure.measure_univ_eq_zero.1 (hm ▸ h0)
-    subst hμ hν
-    simpa using transportCost_self (0 : Measure Y)
-  have hmt : μ univ ≠ ⊤ := measure_ne_top _ _
-  set π : Measure (Y × Y) := (μ univ)⁻¹ • μ.prod ν with hπ
-  have h1 : π.fst = μ := by
-    rw [hπ, Measure.fst, Measure.map_smul, Measure.map_fst_prod, ← hm, smul_smul,
-      ENNReal.inv_mul_cancel h0 hmt, one_smul]
-    exact measurable_fst.aemeasurable
-  have h2 : π.snd = ν := by
-    rw [hπ, Measure.snd, Measure.map_smul, Measure.map_snd_prod, smul_smul,
-      ENNReal.inv_mul_cancel h0 hmt, one_smul]
-    exact measurable_snd.aemeasurable
-  refine (transportCost_le_lintegral ⟨h1, h2⟩ _).trans ?_
-  have hπST : ∀ᵐ p ∂π, p.1 ∈ S ∧ p.2 ∈ T := by
-    have hnull : π ((S ×ˢ T)ᶜ) = 0 := by
-      rw [hπ, smul_apply]
-      have : (μ.prod ν) ((S ×ˢ T)ᶜ) = 0 := by
-        refine measure_mono_null (t := (Sᶜ ×ˢ univ) ∪ (univ ×ˢ Tᶜ)) ?_ ?_
-        · intro p hp
-          simp only [Set.mem_compl_iff, Set.mem_prod, not_and_or] at hp
-          rcases hp with h | h
-          · exact Or.inl ⟨h, trivial⟩
-          · exact Or.inr ⟨trivial, h⟩
-        · refine measure_union_null ?_ ?_
-          · rw [Measure.prod_prod, hS, zero_mul]
-          · rw [Measure.prod_prod, hT, mul_zero]
-      simp [this]
-    exact measure_eq_zero_iff_ae_notMem.1 hnull |>.mono fun p hp => by simpa using hp
-  calc ∫⁻ p, edist p.1 p.2 ∂π ≤ ∫⁻ _p, δ ∂π :=
-        lintegral_mono_ae (hπST.mono fun p hp => h _ hp.1 _ hp.2)
-    _ = δ * μ univ := by
-      rw [lintegral_const, ← Measure.fst_univ (ρ := π), h1, mul_comm]
 
 /-- The masses `a i` split into a part `c i ≤ a i` of finite sum and the rest. -/
 private lemma sum_tsub_add_sum_eq {ι : Type*} [Fintype ι] {a c : ι → ℝ≥0∞}
@@ -134,9 +90,10 @@ theorem transportCost_edist_le_mixture_weights_of_support {ι : Type*} [Fintype 
     (fun k : Bool => cond k (∑ i, c i • m i) (∑ i, (b i - c i) • m i))
   simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, transportCost_self,
     zero_add] at hsum
-  have hrest := transportCost_edist_le_mul_of_mass_eq (∑ i, (a i - c i) • m i)
-    (∑ i, (b i - c i) • m i) (by rw [huniv, huniv, hmass]) (S := T) (T := T)
-    (by simp [hT]) (by simp [hT]) hD
+  have hrest := TauCeti.transportCost_le_mul_of_ae_mem (c := fun z => edist z.1 z.2)
+    (μ := ∑ i, (a i - c i) • m i) (ν := ∑ i, (b i - c i) • m i) (A := T) (B := T) hD
+    (mem_ae_iff.2 (by simp [hT])) (mem_ae_iff.2 (by simp [hT]))
+    ⟨_, TauCeti.isCoupling_inv_smul_prod (by rw [huniv, huniv, hmass])⟩
   rw [huniv] at hrest
   rw [hsplit a hca, hsplit b hcb]
   exact hsum.trans hrest
@@ -188,11 +145,13 @@ theorem transportCost_edist_le_partition_dirac [MeasurableSingletonClass Y]
     (fun i => μ (P i) • Measure.dirac (c i))).trans (Finset.sum_le_sum fun i _ => ?_)
   have : IsFiniteMeasure (μ (P i) • Measure.dirac (c i)) :=
     ⟨by simp [smul_apply]⟩
-  have := transportCost_edist_le_mul_of_mass_eq (μ.restrict (P i)) (μ (P i) • Measure.dirac (c i))
-    (by simp [Measure.restrict_apply MeasurableSet.univ]) (S := P i) (T := {c i})
-    (by rw [Measure.restrict_apply (hP i).compl]; simp)
-    (by rw [smul_apply, Measure.dirac_apply' _ (measurableSet_singleton _).compl]; simp)
-    (δ := δ i) (fun x hx y hy => by rw [Set.mem_singleton_iff.1 hy]; exact h i x hx)
+  have := TauCeti.transportCost_le_mul_of_ae_mem (c := fun z => edist z.1 z.2)
+    (μ := μ.restrict (P i)) (ν := μ (P i) • Measure.dirac (c i)) (A := P i) (B := {c i})
+    (η := δ i) (fun x hx y hy => by rw [Set.mem_singleton_iff.1 hy]; exact h i x hx)
+    (ae_restrict_mem (hP i))
+    (Measure.ae_smul_measure ((ae_dirac_iff (measurableSet_singleton _)).2
+      (Set.mem_singleton _)) _)
+    ⟨_, TauCeti.isCoupling_inv_smul_prod (by simp [Measure.restrict_apply MeasurableSet.univ])⟩
   simpa [Measure.restrict_apply MeasurableSet.univ] using this
 
 variable [BorelSpace Y] [SecondCountableTopology Y] [StandardBorelSpace Y] [Nonempty Y]

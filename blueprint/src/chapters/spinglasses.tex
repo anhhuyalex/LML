@@ -625,7 +625,7 @@ by $N^{-1}$.
 \end{proof}
 
 \begin{theorem}[Concentration of the Gibbs measure at zero temperature]\label{thm:sg:concentration}
-  \lean{ProbabilityTheory.tendsto_count_tilted_neg_mul_real_singleton,
+  \lean{TauCeti.tendsto_gibbs_real_singleton,
         MeasureTheory.tendsto_measureReal_tilted_neg_mul_setOf_add_le,
         MeasureTheory.tendsto_integral_count_tilted_max}
   \leanok
@@ -651,6 +651,8 @@ proportional to $e^{-\beta E}$, then $\mu_\beta(E\ge e_0+\delta)\to0$ for every 
 0\le G_\beta(\{a\})=\frac{e^{\beta H(a)}}{Z(\beta)}\le e^{-\beta(\max H-H(a))}\longrightarrow0
 \]
 if $H(a)<\max H$. All maximizers have the same probability, and the sum of these probabilities tends to $1$.
+In Lean this is \texttt{TauCeti.tendsto\_gibbs\_real\_singleton} applied to the energy $-H$, where Tau
+Ceti's \texttt{gibbs U} at $\beta$ has weights proportional to $e^{-\beta U}$.
 
 For a general measure, the mean energy $\int E\,d\mu_\beta$ tends to $e_0$
 (\texttt{tendsto\_integral\_tilted\_neg\_mul\_atTop}). By Markov's inequality for $E-e_0\ge0$
@@ -1485,7 +1487,7 @@ $\mathbb E\sum_n|f_n|=\sum_n\|f_n\|_{L^1}<\infty$.
 
 \begin{lemma}[Gaussian exponential moments]\label{lem:sg:gaussexp}
   \lean{ProbabilityTheory.hasGaussianLaw_hasLaw, ProbabilityTheory.integral_exp_mul_of_hasGaussianLaw,
-        ProbabilityTheory.integrable_exp_mul_of_hasGaussianLaw, ProbabilityTheory.eLpNorm_one_mul_exp_le,
+        ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_gaussianReal, ProbabilityTheory.eLpNorm_one_mul_exp_le,
         ProbabilityTheory.ae_summable_and_integrable_tsum_mul_exp,
         ProbabilityTheory.HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le,
         ProbabilityTheory.eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF,
@@ -4967,7 +4969,7 @@ weak limit of their empirical measures. Formalized in
 \begin{lemma}[Empirical measures converge, and a sample is dense in the support]\label{lem:sg:empirical}
   \lean{MeasureTheory.map_coe_empiricalFiniteMeasure,
         ProbabilityTheory.ae_tendsto_empiricalMeasure,
-        MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure,
+        Filter.Tendsto.mapClusterPt_of_empiricalMeasure,
         ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support,
         TauCeti.Probability.empiricalMeasure_apply,
         TauCeti.Probability.ConditionallyIIDWith.tendsto_empiricalMeasure_ae}
@@ -6463,7 +6465,7 @@ definition, so $u_n\ge q>t$.
         MeasureTheory.nthLargestAtom_sum_dirac_rank,
         MeasureTheory.tsum_nthLargestAtom_sum_dirac,
         MeasureTheory.finite_superlevel_of_summable,
-        MeasureTheory.sum_dirac_apply,
+        TauCeti.sum_dirac_apply,
         MeasureTheory.exists_equiv_nthLargestAtom_sum_dirac}
   \leanok
   \uses{lem:sg:pd-atoms}

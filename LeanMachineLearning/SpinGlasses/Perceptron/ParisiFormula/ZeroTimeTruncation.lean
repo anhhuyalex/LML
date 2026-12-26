@@ -201,7 +201,7 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_le_siteField {L : Finset (Fin r �
       simp [dotProduct, ← Int.cast_mul, Int.units_coe_mul_self]
   have hexp (α : Fin r → ℕ) (σ : Fin N → ℤˣ) :
       Integrable (fun z => Real.exp (siteField[h, σ, α, z])) siteFieldLaw[N] := by
-    simpa using integrable_exp_mul_of_hasGaussianLaw (hgauss α σ) 1
+    simpa using HasGaussianLaw.integrable_exp_mul_gaussianReal (hgauss α σ) 1
   obtain ⟨hint, hs, hlog⟩ := integrable_and_summable_integral_mul_sum_exp (P := siteFieldLaw[N])
     (H := fun (α : Fin r → ℕ) (σ : Fin N → ℤˣ) z => siteField[h, σ, α, z] + E σ)
     (B := Real.exp (√(N * h (Fin.last r)) + N * h (Fin.last r) / 2) *
