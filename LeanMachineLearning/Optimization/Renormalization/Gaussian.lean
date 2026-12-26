@@ -257,21 +257,6 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
 
 /-! ## Cumulants of Wick sums and of translated families -/
 
-/-- The partition transform of a block weight that vanishes off two-element blocks is exactly the
-pairing sum of that weight: a partition with a block of cardinality different from two has a zero
-factor in its block product. -/
-private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableEq α]
-    (K : Finset α → ℝ) (s : Finset α) :
-    Finpartition.partitionTransform (fun B : Finset α ↦ if B.card = 2 then K B else 0) s =
-      Finpartition.pairingSum K s := by
-  rw [Finpartition.partitionTransform, Finpartition.pairingSum_eq_sum_filter, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun P _ ↦ ?_
-  split_ifs with hP
-  · exact Finset.prod_congr rfl fun B hB ↦ ite_eq_left (hP B hB)
-  · push Not at hP
-    obtain ⟨B, hB, hcard⟩ := hP
-    exact Finset.prod_eq_zero hB (ite_eq_right hcard)
-
 /-- Cumulants of a Wick-moment sequence vanish in orders other than two.
 Informal proof:
 If the moments of a sequence of variables are given by `wick C s` for some covariance `C`,
@@ -281,7 +266,7 @@ the only non-zero connected component of size `n` occurs when `n = 2` and the pa
 is just a single pair.
 For `n ≠ 2`, the cumulant must be zero.
 Formally: the Wick sum is the partition transform of the block weight that vanishes off
-two-element blocks (`partitionTransform_card_two_eq_pairingSum`).  By the Möbius inversion
+two-element blocks (`Finpartition.partitionTransform_ite_card_eq_two`).  By the Möbius inversion
 `Finpartition.cumulantTransform_partitionTransform`, the cumulant transform of this partition
 transform recovers that block weight, which vanishes at `s` because `s.card ≠ 2`.
 (Source: Cumulant, Wikipedia, https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants) -/
@@ -293,7 +278,7 @@ theorem cumulantTransform_wick_eq_zero (C : ι → ι → ℝ)
       Finpartition.partitionTransform (fun B : Finset ι ↦ if B.card = 2 then K B else 0) =
         wick C := by
     funext t
-    simpa [K, wick] using (partitionTransform_card_two_eq_pairingSum K t)
+    simpa [K, wick] using Finpartition.partitionTransform_ite_card_eq_two K t
   have hf0 : (fun B : Finset ι ↦ if B.card = 2 then K B else 0) ∅ = 0 := by
     simp
   have h_inv := Finpartition.cumulantTransform_partitionTransform
@@ -334,7 +319,7 @@ private lemma blockMoment_update_const {Ω : Type*} [MeasurableSpace Ω] {μ : M
     rw [← Finset.mul_prod_erase s _ hi, Function.update_self]
     exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
-  · exact blockMoment_update_not_mem Y i _ s hi
+  · exact blockMoment_update_notMem Y i _ s hi
 
 -- Replacing one coordinate by a constant preserves finite joint moments: on blocks containing
 -- the coordinate the product acquires a constant factor, and elsewhere it is unchanged.

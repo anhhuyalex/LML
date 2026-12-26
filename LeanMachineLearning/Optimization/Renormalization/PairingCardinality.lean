@@ -47,6 +47,26 @@ variable {α : Type*} [DecidableEq α]
   simp only [pairingSum, blockProduct, hp, prod_empty,
     sum_const, card_univ, Pairing.card_empty, one_nsmul]
 
+/-- A pairing sum is the partition transform of the block weight that is set to zero on the blocks
+whose cardinality is not two. -/
+theorem partitionTransform_ite_card_eq_two {R : Type*} [CommSemiring R] (w : Finset α → R)
+    (s : Finset α) :
+    partitionTransform (fun B => if B.card = 2 then w B else 0) s = pairingSum w s := by
+  rw [partitionTransform, pairingSum_eq_sum_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun P _ => ?_
+  split_ifs with hP
+  · exact Finset.prod_congr rfl fun B hB => ite_eq_left (hP B hB)
+  · push Not at hP
+    obtain ⟨B, hB, hcard⟩ := hP
+    exact Finset.prod_eq_zero hB (ite_eq_right hcard)
+
+/-- A pairing sum over the image of an injective map is the pairing sum of the pulled-back block
+weight. -/
+theorem pairingSum_map {β R : Type*} [DecidableEq β] [CommSemiring R] (e : α ↪ β)
+    (w : Finset β → R) (s : Finset α) :
+    pairingSum w (s.map e) = pairingSum (fun B => w (B.map e)) s := by
+  simp only [← partitionTransform_ite_card_eq_two, partitionTransform_map, card_map]
+
 /-- Count pairings by choosing the partner of a distinguished element.
 This is the constant-weight instance of the existing weighted pairing recursion. -/
 theorem Pairing.card_erase (s : Finset α) {a : α} (ha : a ∈ s) :

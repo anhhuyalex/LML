@@ -699,24 +699,6 @@ theorem fullFourPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
   simp only [coordinateMonomial, Fin.prod_univ_four]
   ring
 
-/-- One-dimensional specialization exhibiting quartic self-interaction.
-
-Even though there are no distinct coordinates to couple, the two-point function is shifted from
-its Gaussian value by the quartic contraction.
-
-Informal proof: specialize `twoPoint_isBigO` to the unique coordinate `0 : Fin 1`.  Source: the
-`n=1` self-interaction footnote following equation `eq:gaussian-statistical-independence-day` in
-`docs/Renormalization.md`.
--/
-theorem oneDimensional_selfInteraction_isBigO
-    (A : EvenCoupling (Fin 1) 2) (K : Matrix (Fin 1) (Fin 1) ℝ)
-    (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z) :
-    Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ ∫ z, z 0 * z 0 ∂deform (multivariateGaussian 0 K) A.potential ε -
-        (K 0 0 - (ε / 2) * A.twoPointContraction K 0 0))
-      (fun ε : ℝ ↦ ε ^ 2) :=
-  A.twoPoint_isBigO K hK hA 0 0
-
 end EvenCoupling
 
 end Renormalization
