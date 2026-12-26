@@ -85,8 +85,8 @@ theorem map_image_setBernoulli {f : ι → κ} (hf : Injective f) (u : Set ι) (
     simp [and_comm]
   have hg : Measurable fun (q : ι → Prop) (k : κ) => ∃ i, f i = k ∧ q i :=
     MeasurableEquiv.setOfPred.symm.measurable.comp (hcomp ▸ himg.comp hι :)
-  rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map himg hι, hcomp,
-    ← Measure.map_map hκ hg, map_exists_infinitePi hf u p hg]
+  rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map himg hι]
+  rw [hcomp, ← Measure.map_map hκ hg, map_exists_infinitePi hf u p hg]
 
 /-- **The trace of a Bernoulli random set** on `s` is a Bernoulli random set on `u ∩ s`. -/
 theorem map_inter_setBernoulli (u s : Set ι) (p : I) :

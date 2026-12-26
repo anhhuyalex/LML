@@ -85,8 +85,8 @@ theorem integral_norm_sub_integral_update_pow_bernoulli {κ E : Type*} [Fintype 
   set b := f (update q i false)
   have ha : a - ((p : ℝ) • a + (1 - p : ℝ) • b) = (1 - p : ℝ) • (a - b) := by module
   have hb : b - ((p : ℝ) • a + (1 - p : ℝ) • b) = -((p : ℝ) • (a - b)) := by module
-  rw [ha, hb, norm_neg, norm_smul_of_nonneg (sub_nonneg.2 p.property.2),
-    norm_smul_of_nonneg p.property.1, mul_pow, mul_pow]
+  rw [ha, hb, norm_neg, norm_smul_of_nonneg (sub_nonneg.2 p.property.2)]
+  rw [norm_smul_of_nonneg p.property.1, mul_pow, mul_pow]
   ring
 
 /-- **Talagrand's `L¹`-`L²` inequality on the biased cube** (van Handel, Corollary 8.19): for
