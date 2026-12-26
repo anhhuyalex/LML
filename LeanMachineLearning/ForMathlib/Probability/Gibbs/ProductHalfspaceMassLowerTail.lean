@@ -100,8 +100,11 @@ private theorem exists_forall_norm_and_small_ball_le {s : ℝ} (C : ℝ) (D : �
         hb.le)).trans hbe⟩
   · rw [mem_ofPred_eq] at hσ
     have h1 := (le_max_right 1 _).trans_lt hσ
-    rw [smul_dotProduct, dotProduct_smul, smul_smul, ← mul_inv, ← sq, hsq, smul_eq_mul,
-      ← div_eq_inv_mul, lt_div_iff₀ hn1] at h1
+    have e : (√(Fintype.card ι : ℝ))⁻¹ * (√(Fintype.card ι : ℝ))⁻¹ = (Fintype.card ι : ℝ)⁻¹ := by
+      rw [← mul_inv, ← sq, hsq]
+    rw [smul_dotProduct, dotProduct_smul, smul_smul, e] at h1
+    replace h1 := (lt_inv_mul_iff₀ hn1).1 h1
+    rw [mul_comm] at h1
     simpa only [mem_ofPred_eq, dotProduct, ← sq] using h1.le
   · have hr : 0 ≤ R / √(Fintype.card ι) := by positivity
     have h1 (z : ℝ) := le_max_left (-(R / √(Fintype.card ι))) (min (R / √(Fintype.card ι)) z)

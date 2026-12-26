@@ -311,7 +311,6 @@ theorem integral_replicaDiff_pi_count_tilted_gaussian {x y : α → Ω → ℝ}
             Fintype.card R * C (τ (some none)) (τ (some none)) +
             Fintype.card R * (Fintype.card R + 1) * C (τ (some none)) (τ none))
         ∂(Measure.pi fun _ => Measure.count.tilted fun a => y a ω + h a) ∂P := by
-  classical
   have hP := hxy.isProbabilityMeasure
   have hyh (a : α) : AEMeasurable (fun ω => y a ω + h a) P :=
     (hxy.eval (Sum.inr a)).aemeasurable.add_const _

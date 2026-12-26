@@ -88,13 +88,6 @@ private theorem integrable_sum_rule (hκ : 0 < κ) (hC : 0 ≤ C) (hS1 : ∀ ω,
 
 variable [IsProbabilityMeasure P]
 
-/-- The Gibbs measures of confined energies are probability measures. -/
-private theorem isProbabilityMeasure_tilted_of_confining (hκ : 0 < κ) {B : ℝ} {e : E → ℝ}
-    (he : Measurable e) (hconf : ∀ x, e x ≤ B * ‖x‖ - κ * ‖x‖ ^ 2) :
-    IsProbabilityMeasure (μ.tilted e) :=
-  isProbabilityMeasure_tilted (integrable_exp_of_confining hκ he.aestronglyMeasurable (A := 0)
-    (by simpa only [zero_add] using hconf))
-
 /-- **The derivative in the sum rule is continuous** in the parameter `t ∈ s` of the energy and in
 the slopes `q` and `r`. The energies are confined uniformly in `t ∈ s`. The observables `S₁₂` and
 `S₁₁` are bounded and continuous in `t`, and the overlaps `R₁₂` and `R₁₁` grow at most
@@ -155,7 +148,8 @@ theorem continuousOn_integral_sum_rule [TopologicalSpace T] [FirstCountableTopol
       ((hr.div_const 2).mul (c6.sub (hc ρ))))).congr fun p (hp : p ∈ s ×ˢ univ) => ?_
   have hν (ω : Ω) : IsProbabilityMeasure (G p.1 ω) := by
     rw [hG]
-    exact isProbabilityMeasure_tilted_of_confining hκ (he _ hp.1).of_uncurry_left (hconf _ hp.1 ω)
+    exact isProbabilityMeasure_tilted_of_confining μ hκ (he _ hp.1).of_uncurry_left (A := 0)
+      (by simpa only [zero_add] using hconf _ hp.1 ω)
   obtain ⟨i1, i2, i3, i4, i5, i6⟩ := integrable_sum_rule hκ hC hS1 hSm he hconf hlow hB hS₁₂ hS₁₂B
     hS₁₁ hS₁₁B hR₁₂ hR₁₂B hR₁₁ hR₁₁B hp.1 (hG p.1)
   exact integral_sum_rule_eq i1 i2 i3 i4 i5 i6 p.2.1 p.2.2 ρ
@@ -183,7 +177,8 @@ theorem abs_integral_sum_rule_sub_product_le_of_confining (hκ : 0 < κ) (hC : 0
         1 / 2 * ((∫ ω, ∫ z, S₁₂ t ω z ∂(G ω).prod (G ω) ∂P) - r) * (R - q))| ≤ B * √δ := by
   have hν (ω : Ω) : IsProbabilityMeasure (G ω) := by
     rw [hG]
-    exact isProbabilityMeasure_tilted_of_confining hκ (he t ht).of_uncurry_left (hconf t ht ω)
+    exact isProbabilityMeasure_tilted_of_confining μ hκ (he t ht).of_uncurry_left (A := 0)
+      (by simpa only [zero_add] using hconf t ht ω)
   obtain ⟨i1, i2, i3, i4, i5, i6⟩ := integrable_sum_rule hκ hC hS1 hSm he hconf hlow hB hS₁₂ hS₁₂B
     hS₁₁ hS₁₁B hR₁₂ hR₁₂B hR₁₁ hR₁₁B ht hG
   have L₁ (ω) : MemLp R₁₁ 2 (G ω) := by

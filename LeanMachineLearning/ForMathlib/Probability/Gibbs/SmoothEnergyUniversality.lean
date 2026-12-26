@@ -245,20 +245,21 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
     rw [abs_mul, abs_pow]
     exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hw s i) n) hz (abs_nonneg _) (by positivity)
   -- the derivatives in the entry `(p, i)` involve only the term `p`
-  have hder {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) (n : ℕ) (k : P × I)
-      (x : P × I → ℝ) (s : T) (t : ℝ) :
+  have hder {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) {n m : ℕ} (hn : n + 1 = m)
+      (k : P × I) (x : P × I → ℝ) (s : T) (t : ℝ) :
       HasDerivAt (fun y => w s k.2 ^ n * v (∑ j, w s j * update x k y (k.1, j)))
-        (w s k.2 ^ (n + 1) * v' (∑ j, w s j * update x k t (k.1, j))) t :=
+        (w s k.2 ^ m * v' (∑ j, w s j * update x k t (k.1, j))) t :=
     (((hv _).comp t (hasDerivAt_linear_update (w s) k x k.1 t)).const_mul _).congr_deriv (by
-      rw [ite_eq_left rfl]; ring)
+      rw [ite_eq_left rfl, ← hn]; ring)
   refine (abs_integral_log_integral_exp_sub_le_of_hasDerivAt (η := η) hμ hν h1 h2
     (H := fun x s => h s + ∑ p, u (∑ i, w s i * x (p, i)))
     (H₁ := fun k x s => w s k.2 ^ 1 * u₁ (∑ i, w s i * x (k.1, i)))
     (H₂ := fun k x s => w s k.2 ^ 2 * u₂ (∑ i, w s i * x (k.1, i)))
     (H₃ := fun k x s => w s k.2 ^ 3 * u₃ (∑ i, w s i * x (k.1, i)))
     (fun _ => by fun_prop) (fun k x s t => ?_)
-    (hder hu₁ 1) (hder hu₂ 2) (A := fun x => B + ∑ p, (|u 0| + D₁ * ∑ i, δ * |x (p, i)|))
-    (fun x s => ?_) (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
+    (hder hu₁ one_add_one_eq_two) (hder hu₂ two_add_one_eq_three)
+    (A := fun x => B + ∑ p, (|u 0| + D₁ * ∑ i, δ * |x (p, i)|)) (fun x s => ?_)
+    (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
     (fun k x s => hpow s k.2 3 (hD₃ _)) (fun s => ?_)).trans_eq ?_
   · refine ((HasDerivAt.fun_sum fun p _ =>
       (hu _).comp t (hasDerivAt_linear_update (w s) k x p t)).const_add (h s)).congr_deriv ?_

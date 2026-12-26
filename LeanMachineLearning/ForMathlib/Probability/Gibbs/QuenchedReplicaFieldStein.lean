@@ -299,8 +299,10 @@ private theorem integral_integral_pi_tilted_sum_mul_prod_comp_field
     integral_congr_ae (ae_of_all _ fun σ => by ring)
   simp only [Finset.mul_sum, ← mul_assoc (F _ _) (a _ _), hN] at h5
   simp only [Pi.sub_apply, Pi.mul_apply, Function.comp_apply, id_eq] at h1 h2 h3 h4
-  rw [Finset.sum_congr rfl fun k _ => (h5 k).trans (congrArg (· + _) (h3 k)),
-    Finset.sum_add_distrib, Finset.sum_comm, ← h4, ← Finset.sum_congr rfl fun j _ => h2 j] at h1
+  have h6 := Finset.sum_congr (s₁ := Finset.univ) rfl fun k _ =>
+    (h5 k).trans (congrArg (· + _) (h3 k))
+  rw [Finset.sum_add_distrib, Finset.sum_comm, ← h4, ← Finset.sum_congr rfl fun j _ => h2 j] at h6
+  rw [h6] at h1
   simp only [Finset.sum_mul, mul_assoc, mul_left_comm (c _ _)] at h1 ⊢
   exact h1
 

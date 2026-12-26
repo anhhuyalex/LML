@@ -293,9 +293,9 @@ theorem integral_integral_pi_tilted_sub_sq_le (hκ : 0 < κ) (he : ∀ ω, Measu
     (fun ω v => ⟨_, hasDerivAt_integral_pi_tilted_line hκ he hA hB hL hconf hd hXb hΨ hΨb ω v,
       hcov ω v⟩) (by simpa only [Real.sq_sqrt (hv0 _)] using hi2)
   simp only [Real.sq_sqrt (hv0 _)] at hv
-  change Integrable (fun ω => ∫ σ, (Ψ σ - c) ^ 2 ∂P ω) (stdGaussian D) ∧
-    ∫ ω, ∫ σ, (Ψ σ - c) ^ 2 ∂P ω ∂stdGaussian D ≤ _
-  simp only [fun ω => integral_sub_sq_eq_variance_add (hΨ2 ω) c]
+  have h (ω : D) : ∫ σ, (Ψ σ - c) ^ 2 ∂(Measure.pi fun _ : R => μ.tilted (e ω)) =
+      Var[Ψ; P ω] + (∫ σ, Ψ σ ∂P ω - c) ^ 2 := integral_sub_sq_eq_variance_add (hΨ2 ω) c
+  simp only [h]
   subst hc
   exact integral_add_sub_integral_sq_le hm hv hi1 hi2 hi fun ω => by
     linarith only [hW ω, hW0 ω]

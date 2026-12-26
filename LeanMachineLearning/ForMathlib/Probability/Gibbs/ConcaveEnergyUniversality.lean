@@ -426,8 +426,7 @@ private theorem integral_entryError_le [DecidableEq P] {γ : Measure (I → ℝ)
       |>.mul_const _).aestronglyMeasurable (ae_of_all _ fun x => by
       rw [Real.norm_of_nonneg (by simp only [entryError]; positivity)]; exact hpt x)
   refine ⟨hCi, (integral_mono hCi hdom hpt).trans ?_⟩
-  rw [integral_const_mul, integral_add (integrable_const _) hW3, integral_const, probReal_univ,
-    one_smul]
+  rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ hW3]
   exact mul_le_mul_of_nonneg_left (add_le_add le_rfl hW3') (by positivity)
 
 /-- The expansion of the free energy in the entry `k`. -/

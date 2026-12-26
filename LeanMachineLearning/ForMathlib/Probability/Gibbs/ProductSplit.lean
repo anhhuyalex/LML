@@ -135,7 +135,6 @@ theorem integral_pi_tilted_split_smul {ι : Type*} [Fintype ι] (μ : Measure α
     funext fun i => congrArg Prod.snd (piFinSuccAbove_last_apply (x i))
   have h2 : (G x).2 = fun i => x i (Fin.last N) :=
     funext fun i => congrArg Prod.fst (piFinSuccAbove_last_apply (x i))
-  change _ = Ψ₁ (G x).1 • Ψ₂ (G x).2
-  rw [h1, h2]
+  exact (congrArg₂ (fun a b => Ψ₁ a • Ψ₂ b) h1 h2).symm
 
 end MeasureTheory

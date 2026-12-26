@@ -60,8 +60,7 @@ theorem exp_sum_div_integral_pi_exp_sum [SigmaFinite μ] {E : α → ℝ}
     (hZ : 0 < ∫ a, Real.exp (E a) ∂μ) (σ : ι → α) :
     Real.exp (∑ i, E (σ i)) / ∫ σ : ι → α, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ => μ) =
       Real.exp (∑ i, E (σ i) - Fintype.card ι * Real.log (∫ a, Real.exp (E a) ∂μ)) := by
-  rw [integral_pi_exp_sum, Real.exp_sub, mul_comm (Fintype.card ι : ℝ), Real.exp_mul,
-    Real.exp_log hZ, Real.rpow_natCast]
+  rw [integral_pi_exp_sum, Real.exp_sub, Real.exp_natCast_mul, Real.exp_log hZ]
 
 /-- The partition function is positive if a multiple of it is at least a Boltzmann factor. -/
 theorem integral_exp_pos_of_exp_le_mul {E : α → ℝ} {A K : ℝ}
@@ -522,8 +521,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope :
         ∫ a, E' t p.1 a ∂μ.tilted (E t p.1))) := fun p => by simp only [smul_eq_mul]; ring
   refine ((hasDerivAt_integral_density_mul hs hE hA hKm hK hb hE'b hd hΨ hΨc hΨ'β hΨd hc hβ hcb
     hcμ).congr_of_eventuallyEq (eventually_of_mem hs hF)).congr_deriv ?_
-  rw [← integral_congr_ae (ae_of_all _ h₃), integral_sub h₁.1 (h₂.1.const_mul _),
-    integral_const_mul, ← h₁.2, ← h₂.2]
+  have h₄ := integral_sub h₁.1 (h₂.1.const_mul (Fintype.card ι : ℝ))
+  rw [integral_const_mul, ← h₁.2, ← h₂.2] at h₄
+  rw [← integral_congr_ae (ae_of_all _ h₃), h₄]
   simp only [integral_mul_const]
   rw [integral_congr_ae (ae_integral_pi_tilted_mul_integral_tilted (E := E t) (e := E' t)
     (hΨ t ht) fun ω => hE'.comp measurable_prodMk_left)]

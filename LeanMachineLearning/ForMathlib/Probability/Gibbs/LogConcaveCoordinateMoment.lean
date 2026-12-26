@@ -168,7 +168,8 @@ theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) ⦃θ : ℝ⦄ (
   have e : gaussianPDF m v = fun x => ENNReal.ofReal
       (Real.exp (-(x - m) ^ 2 / (2 * v) + Real.log (√(2 * Real.pi * v))⁻¹)) := by
     funext x
-    rw [gaussianPDF, gaussianPDFReal, Real.exp_add, Real.exp_log (by positivity), mul_comm]
+    rw [Real.exp_add, Real.exp_log (by positivity), mul_comm]
+    exact congrFun (gaussianPDF_def m v) x
   rw [e, TauCeti.logConcave_ofReal_exp_iff]
   refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
   obtain rfl : a = 1 - b := by linarith
@@ -186,8 +187,7 @@ theorem tilted_gaussianReal_eq_tilted_volume {v : ℝ≥0} (hv : v ≠ 0) (m : �
       (volume : Measure ℝ).tilted fun x => f x - (2 * v : ℝ)⁻¹ * x ^ 2 + (v : ℝ)⁻¹ * m * x := by
   have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
   have h := volume_tilted_mul_sub_mul_sq_eq_gaussianReal (inv_pos.2 hv') ((v : ℝ)⁻¹ * m)
-  rw [inv_inv, Real.toNNReal_coe, div_inv_eq_mul, mul_right_comm, inv_mul_cancel₀ hv'.ne',
-    one_mul] at h
+  rw [mul_div_cancel_left₀ m (inv_ne_zero hv'.ne'), inv_inv, Real.toNNReal_coe] at h
   have hi : Integrable (fun x : ℝ => Real.exp ((v : ℝ)⁻¹ * m * x - (v : ℝ)⁻¹ * x ^ 2 / 2)) := by
     by_contra hc
     rw [tilted_of_not_integrable hc] at h

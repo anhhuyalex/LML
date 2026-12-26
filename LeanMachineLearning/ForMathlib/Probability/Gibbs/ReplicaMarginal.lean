@@ -74,23 +74,10 @@ theorem integral_two_replicas_coord_cov (i j : ι) :
     ∫ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))
         ∂(Measure.pi fun _ : Fin 2 => μ) =
       2 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) := by
-  have e : ∀ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1)) =
-      φ i (τ 0) * φ j (τ 0) - φ i (τ 0) * φ j (τ 1) - φ i (τ 1) * φ j (τ 0) +
-        φ i (τ 1) * φ j (τ 1) := fun τ => by ring
-  simp_rw [e]
-  rw [integral_add Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
-      (fun x _ => φ i x * φ j x),
-    integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 2) ≠ 0 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 2) ≠ 0 by decide)
-      (fun x _ => φ i x * φ j x)]
-  simp_rw [integral_const_mul, integral_mul_const]
-  simp only [integral_const, probReal_univ, one_smul]
+  rw [integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
+    fun x y => (φ i x - φ i y) * (φ j x - φ j y)]
+  simp only [sub_mul, mul_sub, integral_sub Integrable.of_finite Integrable.of_finite,
+    integral_const_mul, integral_mul_const, integral_const, probReal_univ, one_smul]
   ring
 
 /-- **Four replicas and a covariance:** the average over four independent replicas of
@@ -140,11 +127,7 @@ theorem integral_two_mul_replicas_cov_pow (k : ℕ) (i j : ι) :
           (φ j (ρ ⟨2 * (Fin.last k).val, by omega⟩) -
             φ j (ρ ⟨2 * (Fin.last k).val + 1, by omega⟩)) =
           b (fun c => ρ (Fin.natAdd (2 * k) c)) := by
-        change (φ i (ρ ⟨2 * k, by omega⟩) - φ i (ρ ⟨2 * k + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * k, by omega⟩) - φ j (ρ ⟨2 * k + 1, by omega⟩)) =
-          b (fun c => ρ (Fin.natAdd (2 * k) c))
-        dsimp [b]
-        simp_rw [h_nat0, h_nat1]
+        simp only [Fin.val_last, b, h_nat0, h_nat1]
       rw [hb]
       rfl
     change (∫ ρ : Fin (2 * k + 2) → Ω,
@@ -154,8 +137,7 @@ theorem integral_two_mul_replicas_cov_pow (k : ℕ) (i j : ι) :
         ∂(Measure.pi fun _ : Fin (2 * k + 2) => μ)) = _
     simp_rw [hprod]
     rw [integral_pi_fin_add_mul μ (2 * k) 2 F b, ih]
-    change _ * ∫ ρ : Fin 2 → Ω, (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1))
-      ∂(Measure.pi fun _ : Fin 2 => μ) = _
+    simp only [b]
     rw [integral_two_replicas_coord_cov μ φ i j]
     ring
 

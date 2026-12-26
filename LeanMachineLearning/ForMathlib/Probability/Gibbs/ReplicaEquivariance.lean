@@ -48,7 +48,7 @@ theorem map_tilted_of_map_eq_smul {α β : Type*} [MeasurableSpace α] [Measurab
     simp only [T.symm_apply_apply]
   ext s hs
   rw [T.map_apply, tilted_apply' _ _ (T.measurable hs), tilted_apply' _ _ hs,
-    T.restrict_map, lintegral_map_equiv]
+    ← (T.measurable.measurePreserving μ).setLIntegral_comp_preimage_emb T.measurableEmbedding]
   simp only [Function.comp_apply, T.symm_apply_apply, hZ]
 
 /-- Tilting commutes with measure-preserving equivalences. -/
@@ -92,10 +92,7 @@ theorem map_tilted_comp_of_aemeasurable {A B : Type*} [MeasurableSpace A] [Measu
     rw [Measure.tilted_eq_withDensity_ofReal, Measure.tilted_eq_withDensity_ofReal]
     simp only [Function.comp_apply]
     rw [← hZ]
-    let D (y : B) := ENNReal.ofReal (Real.exp (e y) /
-      ∫ z, Real.exp (e z) ∂(μ.map T))
-    change (μ.withDensity (D ∘ T)).map T = (μ.map T).withDensity D
-    exact map_withDensity_comp (μ := μ) (f := D) hT hf
+    exact map_withDensity_comp (μ := μ) hT hf
   let T' := hT.mk T
   let e' := he.mk e
   have hTm : Measurable T' := hT.measurable_mk

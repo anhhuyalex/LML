@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
@@ -81,9 +82,9 @@ theorem neg_mul_le_log_integral_exp_comp_add_mul {L : NNReal} (hL : LipschitzWit
   have h1 : Integrable (fun ξ : ℝ => |ξ|) (gaussianReal 0 1) := IsGaussian.integrable_id.abs
   refine le_trans ?_ ((integral_mono (((integrable_const c).add (h1.const_mul |δ|)).const_mul (-D))
     hui h).trans (integral_le_log_integral_exp hui hi))
-  simp only [Pi.add_apply]
-  rw [integral_const_mul, integral_add (integrable_const _) (h1.const_mul _), integral_const,
-    integral_const_mul, probReal_univ, one_smul, neg_mul, neg_le_neg_iff]
+  simp only [Pi.add_apply, neg_mul, integral_neg, neg_le_neg_iff]
+  rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ (h1.const_mul _),
+    integral_const_mul]
   exact mul_le_mul_of_nonneg_left (add_le_add_right
     (mul_le_of_le_one_right (abs_nonneg δ) integral_abs_gaussianReal_le_one) c) hD0
 
@@ -122,14 +123,14 @@ theorem neg_mul_le_log_integral_exp_comp_shift {L : NNReal} (hL : LipschitzWith 
       rcases le_total 0 (α * x + z + δ * ξ) with h0 | h0
     · linarith only [h _ h0, h3]
     · refine le_trans ?_ (huD _)
-      rw [neg_mul, neg_mul, neg_le_neg_iff, abs_of_nonpos h0, ← h1]
-      exact mul_le_mul_of_nonneg_left (by
-        linarith only [mul_nonneg hα hx, neg_abs_le z, neg_abs_le (δ * ξ)]) hD0
+      rw [abs_of_nonpos h0, ← h1]
+      exact mul_le_mul_of_nonpos_left (by
+        linarith only [mul_nonneg hα hx, neg_abs_le z, neg_abs_le (δ * ξ)]) (neg_nonpos.2 hD0)
     · refine le_trans ?_ (huD _)
-      rw [neg_mul, neg_mul, neg_le_neg_iff, abs_of_nonneg h0, ← h1]
-      exact mul_le_mul_of_nonneg_left (by
+      rw [abs_of_nonneg h0, ← h1]
+      exact mul_le_mul_of_nonpos_left (by
         linarith only [mul_nonpos_of_nonneg_of_nonpos hα hx, le_abs_self z,
-          le_abs_self (δ * ξ)]) hD0
+          le_abs_self (δ * ξ)]) (neg_nonpos.2 hD0)
     · linarith only [h _ h0, h3]
 
 /-- The potential `W = log 𝔼 exp u (y + δ ξ)`: bounds, and the second derivative. -/
@@ -209,14 +210,6 @@ theorem continuous_smoothedPotential {L : NNReal} (hL : LipschitzWith L u) :
       (δ := fun d => d) (hL.continuous.comp continuous_snd) (fun _ => hL)
       (hf.comp continuous_snd) (fun _ => hC) continuous_id 1).comp continuous_swap
     simpa only [one_mul, comp_def, Prod.fst_swap, Prod.snd_swap] using h
-
-/-- The mean `A` of `u'` and the function `T` are measurable. -/
-theorem measurable_of_hasDerivAt_sub_sq {A T : ℝ → ℝ}
-    (h : ∀ y, HasDerivAt A (T y - A y ^ 2) y) : Measurable A ∧ Measurable T := by
-  have hA : Measurable A := (continuous_iff_continuousAt.2 fun y => (h y).continuousAt).measurable
-  refine ⟨hA, ?_⟩
-  rw [show T = fun y => deriv A y + A y ^ 2 from funext fun y => by rw [(h y).deriv]; ring]
-  exact (measurable_deriv A).add (hA.pow_const 2)
 
 /-- The potential is measurable. -/
 theorem measurable_log_integral_exp_smoothed {u : ℝ → ℝ} (hu : Measurable u)

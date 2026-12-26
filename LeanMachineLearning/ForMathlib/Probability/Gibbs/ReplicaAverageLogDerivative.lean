@@ -105,7 +105,6 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
   have h2 : ∫ x : (R → S) × (R → E), (t * F x.2) ^ 2 ∂W.tilted H ≤ t ^ 2 * B ^ 2 := by
     refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
       (integrable_const (t ^ 2 * B ^ 2)) (ae_of_all _ fun x => ?_)).trans_eq (by simp)
-    change (t * F x.2) ^ 2 ≤ _
     rw [mul_pow]
     exact mul_le_mul_of_nonneg_left (sq_le_sq' (abs_le.1 (hB _)).1 (abs_le.1 (hB _)).2)
       (sq_nonneg t)

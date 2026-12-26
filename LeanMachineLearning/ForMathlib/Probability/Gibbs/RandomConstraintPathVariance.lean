@@ -113,10 +113,11 @@ private theorem replica_form {K ι : Type*} [Fintype K] [Fintype ι] [IsProbabil
     simp only [Finset.sum_mul_sum, Fintype.sum_prod_type]
     exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ => by ring
   simp only [← Finset.mul_sum, integral_const_mul, Finset.sum_sub_distrib]
-  rw [e1, e2,
-    ← integral_prod_sum_mul_eq_sum_sq_integral_of_integrable ν Finset.univ A fun k _ => iA k,
-    ← integral_prod_sum_mul_eq_sum_sq_integral_of_integrable ν Finset.univ Y fun i _ => iY i,
-    ← integral_finsetSum _ fun k _ => iT k, ← integral_finsetSum _ fun i _ => iY2 i]
+  have e3 := integral_prod_sum_mul_eq_sum_sq_integral_of_integrable ν Finset.univ A fun k _ => iA k
+  have e4 := integral_prod_sum_mul_eq_sum_sq_integral_of_integrable ν Finset.univ Y fun i _ => iY i
+  have e5 := integral_finsetSum Finset.univ fun k _ => iT k
+  have e6 := integral_finsetSum Finset.univ fun i _ => iY2 i
+  simp only [e1, e2, e3, e4, e5, e6]
   ring
 
 /-- The terms of the derivative on an interpolation path, with the product error. -/
@@ -139,15 +140,16 @@ private theorem sum_rule_form [IsProbabilityMeasure ν] {S R : X → ℝ} {S₂ 
   have e2 : ∫ z, (n⁻¹ * S₂ z - s) * (n⁻¹ * R₂ z - b) ∂ν.prod ν =
       n⁻¹ ^ 2 * (∫ z, S₂ z * R₂ z ∂ν.prod ν) - b * n⁻¹ * (∫ z, S₂ z ∂ν.prod ν) -
         (s * n⁻¹ * (∫ z, R₂ z ∂ν.prod ν) - s * b) := by
-    have h : ∫ _ : X × X, s * b ∂ν.prod ν = s * b := by simp
     have i1 : Integrable (fun z => n⁻¹ ^ 2 * (S₂ z * R₂ z) - b * n⁻¹ * S₂ z) (ν.prod ν) :=
       (iSR₂.const_mul _).sub (iS₂.const_mul _)
     have i2 : Integrable (fun z => s * n⁻¹ * R₂ z - s * b) (ν.prod ν) :=
       (hR₂.const_mul _).sub (integrable_const _)
-    rw [← h, ← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-      ← integral_sub (iSR₂.const_mul _) (iS₂.const_mul _),
-      ← integral_sub (hR₂.const_mul _) (integrable_const _), ← integral_sub i1 i2]
-    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+    have e (z) : (n⁻¹ * S₂ z - s) * (n⁻¹ * R₂ z - b) = n⁻¹ ^ 2 * (S₂ z * R₂ z) -
+        b * n⁻¹ * S₂ z - (s * n⁻¹ * R₂ z - s * b) := by ring
+    simp only [e]
+    rw [integral_sub i1 i2, integral_sub (iSR₂.const_mul _) (iS₂.const_mul _),
+      integral_sub_const_of_isProbabilityMeasure _ _ _ (hR₂.const_mul _)]
+    simp only [integral_const_mul]
   rw [e1, e2, integral_const_mul]
   ring
 
@@ -244,14 +246,20 @@ private theorem isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le {E : Type*}
       (∀ k, Measurable fun x => T k (Y x k)) ∧ (∀ k y, |A k y| ≤ |D| + D ^ 2) ∧
       ∀ k y, |T k y| ≤ |D| + D ^ 2 := by
   have hbd (k y) := smoothedPotential_bounds (hu k) (le_refl |δ|) (hA k) (hT k) y
-  have hm (k) := measurable_of_hasDerivAt_sub_sq fun y => (hbd k y).2.2.2.2
+  have hAm (k) : Measurable (A k) :=
+    (continuous_iff_continuousAt.2 fun y => (hbd k y).2.2.2.2.continuousAt).measurable
+  have hTm (k) : Measurable (T k) := by
+    rw [show T k = fun y => T k y - A k y ^ 2 + A k y ^ 2 from
+      funext fun _ => (sub_add_cancel _ _).symm]
+    exact (stronglyMeasurable_of_forall_hasDerivAt fun y => (hbd k y).2.2.2.2).measurable.add
+      ((hAm k).pow_const 2)
   have h := isProbabilityMeasure_and_memLp_gibbs μ hκ hXm hX hqm
     (Finset.measurable_sum Finset.univ fun k _ =>
       (measurable_log_integral_exp_smoothed (hu k).differentiable.continuous.measurable δ).comp
         (hY k)) hqκ
     (fun x => Finset.sum_nonpos fun k _ => (hbd k (Y x k)).1) c z
   simp only [comp_apply, ← hG] at h
-  exact ⟨h.1, h.2, fun k => (hm k).1.comp (hY k), fun k => (hm k).2.comp (hY k),
+  exact ⟨h.1, h.2, fun k => (hAm k).comp (hY k), fun k => (hTm k).comp (hY k),
     fun k y => (hbd k y).2.2.1.trans (by linarith [le_abs_self D, sq_nonneg D]),
     fun k y => (hbd k y).2.2.2.1.trans (by linarith [le_abs_self D])⟩
 

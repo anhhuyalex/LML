@@ -91,7 +91,9 @@ theorem inv_smul_integral_pi_tilted_eq_inv_smul_integral_pi_pi {η : Measure X} 
     ∂(Measure.pi fun _ : κ => Measure.pi fun _ : ι => η)
   have hA : (∫ τ : κ → ι → X, Real.exp (∑ l, E (τ l)) • Yd τ
       ∂(Measure.pi fun _ : κ => Measure.pi fun _ : ι => η)) = A := rfl
-  rw [hA, smul_eq_mul, mul_inv_rev, inv_inv, smul_smul, mul_assoc, mul_inv_cancel₀ hZ', mul_one]
+  have h : (Z⁻¹ * A)⁻¹ * Z⁻¹ = A⁻¹ := by
+    rw [mul_inv_rev, inv_inv, mul_inv_cancel_right₀ hZ']
+  rw [hA, smul_eq_mul, smul_smul, h]
 
 /-- **A replica Gibbs ratio in site-major layout.** Let `E` be an energy on configurations
 `ι → X` (site `j`, spin `ρ j`) whose base normalizer under `Measure.pi fun _ => η` does not

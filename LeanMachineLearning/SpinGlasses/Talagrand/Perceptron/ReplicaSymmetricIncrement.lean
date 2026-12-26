@@ -365,7 +365,8 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
       (ι := Fin 2) (fun _ => 0) (fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
       (fun τ => R[N, q](τ 0, τ 1))
       (fun η => deriv u (√q * ω.2 + √(1 - q) * η 0) * deriv u (√q * ω.2 + √(1 - q) * η 1))
-    rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ hθ, ← sq] at h
+    rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ.aestronglyMeasurable
+      hθ.aestronglyMeasurable, ← sq] at h
     simpa [mul_assoc] using h
   simp only [hpt]
   refine (integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
