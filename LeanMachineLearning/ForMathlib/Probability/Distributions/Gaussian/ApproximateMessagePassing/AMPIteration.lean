@@ -552,18 +552,10 @@ private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
   refine Measurable.ite (measurableSet_eq_fun (hqm k) measurable_const) measurable_const ?_
   refine ((hg.sub (Finset.measurable_sum _ fun j _ => ?_)).add ?_).add
     (Finset.measurable_sum _ fun j _ => ?_)
-  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-        (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 j, x.1.2 k⟫ := Measurable.inner (hqm j) hg
-    exact h.smul (hqm j)
-  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-        (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 k, x.1.2 k⟫ := Measurable.inner (hqm k) hg
-    have h' : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-        (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 k, x.1.2 k⟫ • Q x.1.1 x.2 k := h.smul (hqm k)
-    exact h'.const_smul (√2 - 1)
-  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-        (Fin K → EuclideanSpace ℝ ι) => ⟪x.2 j, Q x.1.1 x.2 k⟫ :=
-      Measurable.inner ((measurable_pi_apply j).comp measurable_snd) (hqm k)
-    exact h.smul (hqm j)
+  · exact (Measurable.inner (𝕜 := ℝ) (hqm j) hg).smul (hqm j)
+  · exact ((Measurable.inner (𝕜 := ℝ) (hqm k) hg).smul (hqm k)).const_smul (√2 - 1)
+  · exact (Measurable.inner (𝕜 := ℝ) ((measurable_pi_apply j).comp measurable_snd)
+      (hqm k)).smul (hqm j)
 
 /-- For a fixed signal, the law of the matrix iteration is that of the simulated one. -/
 private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k i, Measurable (f k i))

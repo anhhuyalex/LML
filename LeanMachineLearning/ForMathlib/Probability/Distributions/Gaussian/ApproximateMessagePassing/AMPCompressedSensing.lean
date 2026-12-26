@@ -564,9 +564,7 @@ private theorem rectAmpCovariance_cs_even (hα : 0 ≤ α) (hμx : ∀ᵐ x ∂�
     rw [show (S (2 * a + 1)).1.2 ^ 2 = (C (2 * a + 1) (2 * a + 1)).1 by rw [hself],
       rectAmpCovariance_cs_odd hα hμx hμw a a h, eq_sub_iff_add_eq, add_comm, ← hvdef,
       ← csStateCovariance_succ_succ, csStateCovariance_self hμx hη.lipschitzWith hv hα]
-  have hSm (a : ℕ) : (S (2 * a + 1)).1.1 = 0 := by
-    rw [hS, rectAmpStateEvolution_succ]
-    simp
+  have hSm (a : ℕ) : (S (2 * a + 1)).1.1 = 0 := by simp [hS, rectAmpStateEvolution_succ]
   have hN := posSemidef_csStateCovariance hμx hη.lipschitzWith hv hα s t
   have h00 := csStateEvolution_eq_integral_csAmpError (μx := μx) hη.lipschitzWith v α s hN 0
     (by cases s <;> rfl)

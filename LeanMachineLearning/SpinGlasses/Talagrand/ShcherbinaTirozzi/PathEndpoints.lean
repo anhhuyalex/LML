@@ -31,20 +31,17 @@ open scoped RealInnerProductSpace SpinGlasses.ConstraintOverlaps SpinGlasses.Dis
 
 namespace SpinGlasses
 
+open ShcherbinaTirozzi
+
 variable {N M : ℕ}
 
-variable {h ρ D κ : ℝ} {u : Fin M → ℝ → ℝ} {Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ}
-  {e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ}
+variable {h ρ D κ : ℝ} {u : Fin M → ℝ → ℝ}
 
 /-- **The free energy at the start of the path** is the free energy of the model. The path has the
 field `√(h²) = |h|`, and the law of the field is symmetric. -/
 theorem path_freeEnergy_zero (hκ : 0 < κ) (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k y, u k y ≤ 0)
-    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
-    (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
-      √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-        κ * ‖σ‖ ^ 2) :
-    ∫ ω, Real.log (∫ σ, Real.exp (e 0 κ ω σ)) ∂pathLaw[N, M] =
+    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) :
+    ∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ 0 κ ω σ)) ∂pathLaw[N, M] =
       ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ))
         ∂law[N, M] := by
   obtain ⟨s, hs, hsh⟩ : ∃ s : ℝ, MeasurePreserving (fun x : ℝ => s * x) (gaussianReal 0 1)
@@ -57,10 +54,11 @@ theorem path_freeEnergy_zero (hκ : 0 < κ) (hu : ∀ k, Measurable (u k)) (hu0 
   have hT : MeasurePreserving (fun ω : PathDis[N, M] => (ω.1, fun i => s * ω.2.2 i)) pathLaw[N, M]
       law[N, M] := (MeasurePreserving.id _).prod
     ((measurePreserving_pi _ _ fun _ => hs).comp measurePreserving_snd)
-  have h1 (ω : PathDis[N, M]) (σ : ℝ^N) : e 0 κ ω σ =
+  have h1 (ω : PathDis[N, M]) (σ : ℝ^N) : pathEnergy u h ρ 0 κ ω σ =
       -shcherbinaTirozziHamiltonian κ h u ω.1 (fun i => s * ω.2.2 i) σ := by
     have h2 : √(h ^ 2 + 0) = h * s := by rw [add_zero, Real.sqrt_sq_eq_abs, hsh]
-    simp only [he, hY, Prod.fst_zero, Prod.snd_zero, h2, shcherbinaTirozziHamiltonian]
+    simp only [pathEnergy_def, pathField_def, Prod.fst_zero, Prod.snd_zero, h2,
+      shcherbinaTirozziHamiltonian]
     simp only [zero_mul, sub_zero, Real.sqrt_zero, Real.sqrt_one, mul_one, add_zero, zero_mul,
       integral_const, probReal_univ, one_smul, Real.log_exp, mul_assoc, ← Finset.mul_sum]
     simp only [mul_left_comm _ s]
@@ -78,11 +76,8 @@ theorem path_freeEnergy_zero (hκ : 0 < κ) (hu : ∀ k, Measurable (u k)) (hu0 
 independent, and the free energy is explicit. -/
 theorem path_freeEnergy_one (hκ : 0 < κ) (hN : 0 < N) {l : NNReal} (hu : ∀ k, LipschitzWith l (u k))
     (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
-    (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
-      √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-        κ * ‖σ‖ ^ 2) (q : ℝ) {r : ℝ} (hr : 0 ≤ r) :
-    (N : ℝ)⁻¹ * ∫ ω, Real.log (∫ σ, Real.exp (e (1, q, r) κ ω σ)) ∂pathLaw[N, M] =
+    (q : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    (N : ℝ)⁻¹ * ∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ (1, q, r) κ ω σ)) ∂pathLaw[N, M] =
       (N : ℝ)⁻¹ * ∑ k, rowFree[u k, q, (ρ - q)] +
         (Real.log (Real.pi / κ) / 2 + (h ^ 2 + r) / (4 * κ)) := by
   have hN0 : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
@@ -94,11 +89,12 @@ theorem path_freeEnergy_one (hκ : 0 < κ) (hN : 0 < N) {l : NNReal} (hu : ∀ k
     √(h ^ 2 + r)
   have hW (k) := (integrable_and_neg_mul_le_integral_log_integral_exp (hu k) (hu0 k) (huD k) √q
     √(ρ - q)).1
-  have h1 (ω : PathDis[N, M]) : Real.log (∫ σ, Real.exp (e (1, q, r) κ ω σ)) =
+  have h1 (ω : PathDis[N, M]) : Real.log (∫ σ, Real.exp (pathEnergy u h ρ (1, q, r) κ ω σ)) =
       ∑ k, W k (ω.2.1 k) + G ω.2.2 := by
-    have h2 (σ : ℝ^N) : e (1, q, r) κ ω σ = ∑ k, W k (ω.2.1 k) +
+    have h2 (σ : ℝ^N) : pathEnergy u h ρ (1, q, r) κ ω σ = ∑ k, W k (ω.2.1 k) +
         (√(h ^ 2 + r) * ∑ i, ω.2.2 i * σ i - κ * ‖σ‖ ^ 2) := by
-      simp only [he, hY, W, sub_self, Real.sqrt_zero, mul_zero, zero_mul, zero_add, one_mul]
+      simp only [pathEnergy_def, pathField_def, W, sub_self, Real.sqrt_zero, mul_zero, zero_mul,
+        zero_add, one_mul]
       ring
     have h3 : 0 < ∫ σ : ℝ^N, Real.exp (√(h ^ 2 + r) * ∑ i, ω.2.2 i * σ i - κ * ‖σ‖ ^ 2) :=
       integral_exp_pos (integrable_exp_mul_sum_sub_mul_sq_norm hκ _ _)

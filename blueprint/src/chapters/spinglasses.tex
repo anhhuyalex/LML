@@ -11234,6 +11234,29 @@ The right side tends to zero for $y\downarrow0$, because $p$ is differentiable a
 $\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2).
 \end{proof}
 
+\begin{theorem}[An observable is close to the derivative of the limiting free energy]\label{thm:sg:observable-near-derivative}
+  \lean{ProbabilityTheory.tendsto_integral_integral_abs_div_sub_deriv,
+        ProbabilityTheory.exists_convexOn_tendsto_integral_log_sum_exp_div}
+  \leanok
+  \uses{thm:sg:concentration-differentiability, thm:sg:observable-concentration}
+\litsource{No source found for this form. (1) is Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:concentration-differentiability}(1), with the mean $\mathbb E\langle b_i\rangle$ replaced by its limit; (2) is a standard compactness argument. Prepared for the lower bound of Remark~\ref{rem:pp:teacher-labels}}
+Let $X_i,b_i,\varphi_{i,x}$ be as in Theorem~\ref{thm:sg:concentration-differentiability}(1).
+\begin{enumerate}
+\item Under the hypotheses of Theorem~\ref{thm:sg:concentration-differentiability}(1), for the Gibbs average with the energy $X_i+tb_i$,
+\[
+ \mathbb E\Big\langle\Big|\frac{b_i}{n_i}-p'(t)\Big|\Big\rangle\to0 .
+\]
+\item Let the filter be an ultrafilter, and suppose that eventually $n_i>0$, $|b_i|\le Cn_i$ and $|\mathbb E\varphi_{i,0}|\le Kn_i$. Then there is a convex function $p:\mathbb R\to\mathbb R$ with $\mathbb E\varphi_{i,x}/n_i\to p(x)$ for every $x$.
+\end{enumerate}
+A convex function on $\mathbb R$ is differentiable at all but countably many points, so (1) applies to the function $p$ of (2) at all but countably many $t$. The exceptional points depend on $p$ only. A change of $X_i$ by $o(n_i)$ does not change $p$, so the same $t$ can be used for all such changes.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are convex and have the derivative $m_i=\mathbb E\langle b_i\rangle/n_i$ at $t$. They converge to $p$, and $p$ is differentiable at $t$, so $m_i\to p'(t)$. By the triangle inequality the left side is at most $n_i^{-1}\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle+|m_i-p'(t)|$. Use Theorem~\ref{thm:sg:concentration-differentiability}(1).
+
+(2) We have $|\varphi_{i,x}-\varphi_{i,0}|\le|x|Cn_i$, so $\mathbb E\varphi_{i,x}/n_i$ is eventually in the compact interval $[-(K+|x|C),K+|x|C]$ and converges along the ultrafilter. A pointwise limit of convex functions is convex.
+\end{proof}
+
 \begin{lemma}[Convergence of overlap arrays from moments]\label{lem:sg:gg-moment-convergence}
   \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq,
         ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw}
