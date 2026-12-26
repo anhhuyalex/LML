@@ -3843,12 +3843,31 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
 In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
 \end{proof}
 
+\begin{lemma}[Observables that are constant in the limit]\label{lem:pp:constant-observable}
+  \lean{MeasureTheory.Measure.tendsto_integral_integral_of_tendsto_bind_map_infinitePi,
+        MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_ae_eq,
+        MeasureTheory.Measure.integral_bind_prod,
+        MeasureTheory.Measure.tendsto_integral_comp_pair_of_tendsto_integral_sq_sub}
+  \leanok
+  \uses{lem:ps:constant}
+\litsource{Standard facts; no numbered source was checked. The first is used in OpenAI 2026, proof of Proposition~7.2}
+Let $G_i$ be random probability measures, and let $\Phi_i$ be an array computed from the randomness and from a sample $\sigma^1,\sigma^2,\dots$ of $G_i$. Write $\langle\cdot\rangle_i$ for the average over the sample.
+\begin{enumerate}
+\item Let the laws of $\Phi_i$ converge weakly to $\Lambda$. Let $g$ be a continuous function of the array that depends only on the randomness and on one replica, and let $g(\Phi_i)$ be uniformly bounded for large $i$. Then $\mathbb E\langle g(\Phi_i)\rangle_i\to\int g\,d\Lambda$. If $g=c$ almost surely under $\Lambda$, then $\mathbb E\langle(g(\Phi_i)-c)^2\rangle_i\to0$.
+\item Let $D_i(\sigma^1,\sigma^2)$ be uniformly bounded with $\mathbb E\langle(D_i-c)^2\rangle_i\to0$. Then $\mathbb E\langle g(D_i)\rangle_i\to g(c)$ for every continuous function $g$ with values in a Banach space.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The function $g$ is bounded $\Lambda$-almost surely by the same constant, so the first statement is weak convergence for a truncation of $g$. Apply it to $(g-c)^2$ for the second one. (2) The mean over the randomness and two replicas is an integral over one probability measure, and $\mathbb E\langle|D_i-c|\rangle_i\to0$ by the Cauchy--Schwarz inequality. Use Lemma~\ref{lem:ps:constant}.
+\end{proof}
+
 \begin{theorem}[The increment for one more spin in the limit]\label{thm:pp:spin-increment-limit}
   \lean{SpinGlasses.tendsto_integral_sq_cavity_correction_sub,
         SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field,
         SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment}
   \leanok
-  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
+  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin, lem:pp:constant-observable}
 \litsource{OpenAI 2026, (7.15) and Proposition~7.2}
 \textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
 \[
@@ -3857,7 +3876,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
 \end{theorem}
 \begin{proof}
   \leanok
-The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds without external field ($e=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$ by Lemma~\ref{lem:pp:constant-observable}(1), and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds without external field ($e=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
 \end{proof}
 
 \begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
@@ -6941,7 +6960,7 @@ The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref
         SpinGlasses.isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns,
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff}
   \leanok
-  \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric}
+  \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric, lem:pp:constant-observable}
 \litsource{No source found for the perceptron}
 Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin$, $u_j=\cos$, and $u_\theta=0$ for the other types. Let $c\in\mathbb R$.
 \begin{enumerate}
@@ -6958,7 +6977,7 @@ Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin
 \]
 By Lemma~\ref{lem:pp:gaussian-trigonometric} the functions $K_i$ and $K_j$ are $a^2e^{-1}\sinh$ and $b^2e^{-1}\cosh$. So by Theorem~\ref{thm:pp:weak-overlap}(2) the mean of the right side for $x=R_{12}$ converges to its value at $x=c$, which is $0$.
 
-(2) The means of $\sinh R_{12}$ and $\cosh R_{12}$ converge to $\sinh c$ and $\cosh c$ for all $v$. By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p_0$ with $\int_0^1\sinh p_0=\sinh c$ and $\int_0^1\cosh p_0=\cosh c$. The inequality in (1) gives $\int_0^1(p_0-c)^2\le0$. (3) follows from (1) and (2).
+(2) The means of $\sinh R_{12}$ and $\cosh R_{12}$ converge to $\sinh c$ and $\cosh c$ for all $v$, by Lemma~\ref{lem:pp:constant-observable}(2). By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p_0$ with $\int_0^1\sinh p_0=\sinh c$ and $\int_0^1\cosh p_0=\cosh c$. The inequality in (1) gives $\int_0^1(p_0-c)^2\le0$. (3) follows from (1) and (2).
 \end{proof}
 
 \begin{corollary}[A perturbation of the order $o(N)$]\label{cor:pp:weak-diagonal}

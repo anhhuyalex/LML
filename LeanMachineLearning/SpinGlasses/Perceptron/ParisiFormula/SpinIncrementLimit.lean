@@ -93,35 +93,19 @@ theorem tendsto_integral_sq_cavity_correction_sub {ι : Type*} {l : Filter ι} {
         patternField[N i, σ, z.1 b] * deriv (f (τ i b)) patternField[N i, σ, z.1 b]) - c) ^ 2
           ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
             ∂(patternLaw[M i, N i].prod tensorField[N i])) l (𝓝 0) := by
-  rcases eq_or_neBot l with rfl | _
-  · exact tendsto_bot
   have hf1 (θ : Θ) := measurable_deriv (f θ)
   have hf2 (θ : Θ) := measurable_deriv (deriv (f θ))
-  have hms := (Measure.tendsto_integral_of_tendsto_bind_map_infinitePi
+  refine Measure.tendsto_integral_integral_sq_sub_of_ae_eq
     (fun i => measurable_count_tilted _
       (measurable_perturbedPerceptron_energy (fun b => hf (τ i b)) (s i) (y i)))
-    (fun i => by fun_prop) hΛ hlim (S := Unit) (e := fun _ => 0) (injective_of_subsingleton _)
-    (g := fun X => (X.2 0 - c) ^ 2) (by fun_prop)
-    (F := fun i ω ρ => ((N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, ρ (), ω.1 b]
-      - patternField[N i, ρ (), ω.1 b] * deriv (f (τ i b)) patternField[N i, ρ (), ω.1 b]) - c) ^ 2)
-    (fun i => measurable_from_prod_countable_left fun ρ => by
-      simp only [uncurry_apply_pair]; fun_prop) (fun i ω σ => rfl) (C := (r * max D 0 + |c|) ^ 2)
-    (.of_forall fun i ω ρ => by
-      rw [abs_pow]
-      refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans ?_) 2
-      gcongr
-      exact Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i) (le_max_right _ _)
-        fun _ _ => (hD _ _).trans (le_max_left _ _))).2
-  have hms0 : ∫ X, (X.2 0 - c) ^ 2 ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) = 0 := by
-    refine integral_eq_zero_of_ae (hc.mono fun X hX => ?_)
-    simp [hX]
-  rw [hms0] at hms
-  simp only [fun (i : ι) (z : disorder[M i, N i])
-    (ν : Measure (Fin (N i) → ℤˣ)) => integral_pi_unique (ι := Unit) ν fun σ =>
-      ((N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, σ, z.1 b] -
-        patternField[N i, σ, z.1 b] * deriv (f (τ i b)) patternField[N i, σ, z.1 b]) - c) ^ 2]
-      at hms
-  exact hms
+    (fun i => by fun_prop) hΛ hlim (g := fun X => X.2 0) (by fun_prop) 0
+    (F := fun i ω σ => (N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, σ, ω.1 b] -
+      patternField[N i, σ, ω.1 b] * deriv (f (τ i b)) patternField[N i, σ, ω.1 b]))
+    (fun i => measurable_from_prod_countable_left fun σ => by
+      simp only [uncurry_apply_pair]; fun_prop) (fun i ω σ => rfl) (C := r * max D 0)
+    (.of_forall fun i ω σ => ?_) hc
+  exact Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i) (le_max_right _ _)
+    fun _ _ => (hD _ _).trans (le_max_left _ _)
 
 /-- **The free energy of the last spin in the limit.** Let `f` be measurable with a bounded
 derivative. If the arrays of the overlaps and of the empirical covariances converge, if the

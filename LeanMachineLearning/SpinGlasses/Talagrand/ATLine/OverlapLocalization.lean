@@ -166,11 +166,15 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
         Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ := by
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have h1 := integral_log_sum_exp_pair_add_overlap_sub_sq_le hc hH hH0 hHc hC h hK hθ hθ1
-  have h2 := integral_integral_tilted_le_integral_log_sum_exp_sub
-    (hasGaussianLaw_pair_and_integral_sq_le hH hC).1
-    (fun p => ∑ i, h i * ((p.1 i : ℤ) : ℝ) + ∑ i, h i * ((p.2 i : ℤ) : ℝ))
-    fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
-      ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2)
+  have hg := (hasGaussianLaw_pair_and_integral_sq_le hH hC).1
+  have hP := hg.isProbabilityMeasure
+  have hE (p : (ι → ℤˣ) × (ι → ℤˣ)) : Integrable (fun ω => H p.1 ω + H p.2 ω +
+      (∑ i, h i * ((p.1 i : ℤ) : ℝ) + ∑ i, h i * ((p.2 i : ℤ) : ℝ))) P :=
+    (hg.eval p).integrable.add (integrable_const _)
+  have h2 := integral_integral_tilted_le_integral_log_sum_exp_sub (fun p => (hE p).aemeasurable)
+    (integrable_log_sum_exp hE) (b := fun _ p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
+      ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))
+      fun p => integrable_const _
   have h3 := h2.trans (sub_le_sub_right h1 _)
   have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
     fun σ => ∑ i, h i * ((σ i : ℤ) : ℝ)
