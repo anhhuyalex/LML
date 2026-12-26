@@ -2254,6 +2254,33 @@ Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covari
 levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
 \end{remark}
 
+\begin{theorem}[The second trace at the ridge parameter]
+\label{thm:zv:secondTrace}
+\lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,
+Matrix.PosSemidef.trace_sq_mul_inv_add_smul_one_mem,
+Matrix.IsHermitian.trace_mul_inv_add_smul_one_pow}
+\leanok
+\uses{thm:zv:productRidgeParameter}
+This statement is in no source; it is the input needed for equation (12.25) of J.~Zavatone-Veth,
+PhD thesis (2024), at every depth. Let $K$ be the Gram matrix of a product of $L$ Gaussian layers
+with widths $n_j/p\to\alpha_j>1$, let $\kappa$ solve $\operatorname{tr}K(K+\kappa)^{-1}=p$, and set
+$D=\sum_{j=0}^L(\alpha_j-1)^{-1}$. Then
+\[
+  \frac1p\operatorname{tr}\big(K(K+\kappa)^{-1}\big)^2\to\frac{D}{1+D}
+  \quad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:productRidgeParameter}
+On the event $\operatorname{tr}K(K+\kappa)^{-1}=p$ the second trace is
+$p-\kappa\sum_i s_i/(s_i+\kappa)^2$ over the eigenvalues $s_i$ of $K$, and the sum lies between two
+difference quotients of $t\mapsto\operatorname{tr}K(K+t)^{-1}$ on either side of $\kappa$. These
+converge to difference quotients of the inverse of
+$\Phi(m)=(1-m)\prod_{\ell}(1-\alpha_0m/\alpha_\ell)/m$, and
+$\Phi'(1/\alpha_0)=-\kappa\,\alpha_0(1+D)$.
+\end{proof}
+
 \begin{theorem}[A fixed vector under an orthogonally invariant matrix]
 \label{thm:zv:orthogonalInvariance}
 \lean{ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi,

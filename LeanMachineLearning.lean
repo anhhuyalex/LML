@@ -117,6 +117,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential

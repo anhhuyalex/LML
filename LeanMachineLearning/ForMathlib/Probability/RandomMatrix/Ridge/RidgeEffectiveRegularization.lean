@@ -59,6 +59,7 @@ number of samples `n > 0` is real.
   on `ξ`, and the lower bound uses only a lower bound on the first `2 n` eigenvalues.
 * `Matrix.IsHermitian.trace_mul_inv_add_smul_one`: the degrees of freedom of a Hermitian matrix `A`
   are `tr (A (A + ν)⁻¹)`.
+* `Matrix.IsHermitian.trace_mul_inv_add_smul_one_pow`: the traces of the powers of `A (A + ν)⁻¹`.
 
 With `m = 1 / κ` the equation is the Silverstein equation of the Marchenko–Pastur law at the real
 point `-lam / n`. The file `TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein` studies
@@ -792,14 +793,12 @@ theorem effectiveRegularization_count_mem_Icc {ξ : ℕ → ℝ} {a c C : ℝ} (
 
 end MeasureTheory
 
-/-- The degrees of freedom of a Hermitian matrix in terms of the resolvent:
-`tr (A (A + ν)⁻¹) = ∑ i, lam i / (lam i + ν)`, where `lam i` are the eigenvalues and `-ν` is none of
-them. -/
-theorem Matrix.IsHermitian.trace_mul_inv_add_smul_one {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+/-- `A (A + ν)⁻¹` is the function `x ↦ x / (x + ν)` of the Hermitian matrix `A`, when `-ν` is not
+an eigenvalue of `A`. -/
+theorem Matrix.IsHermitian.mul_inv_add_smul_one_eq_cfc {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
     [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) {ν : ℝ}
     (hν : ∀ i, hA.eigenvalues i + ν ≠ 0) :
-    (A * (A + (ν : 𝕜) • 1)⁻¹).trace =
-      ∑ i, ((hA.eigenvalues i / (hA.eigenvalues i + ν) : ℝ) : 𝕜) := by
+    A * (A + (ν : 𝕜) • 1)⁻¹ = cfc (fun x : ℝ => x * (x + ν)⁻¹) A := by
   have hsa : IsSelfAdjoint A := hA
   have hcont : ∀ f : ℝ → ℝ, ContinuousOn f (spectrum ℝ A) := fun f =>
     (Matrix.finite_real_spectrum (A := A)).continuousOn f
@@ -815,5 +814,26 @@ theorem Matrix.IsHermitian.trace_mul_inv_add_smul_one {𝕜 ι : Type*} [RCLike 
     exact cfc_congr fun x hx => inv_mul_cancel₀ (hne x hx)
   rw [Matrix.inv_eq_left_inv hmul]
   nth_rewrite 1 [← cfc_id' ℝ A]
-  rw [← _root_.cfc_mul _ _ A (hcont _) (hcont _), hA.trace_cfc]
-  rfl
+  rw [← _root_.cfc_mul _ _ A (hcont _) (hcont _)]
+
+/-- The trace of a power of `A (A + ν)⁻¹` over the eigenvalues `lam i` of the Hermitian matrix `A`,
+when `-ν` is none of them. -/
+theorem Matrix.IsHermitian.trace_mul_inv_add_smul_one_pow {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) {ν : ℝ}
+    (hν : ∀ i, hA.eigenvalues i + ν ≠ 0) (k : ℕ) :
+    ((A * (A + (ν : 𝕜) • 1)⁻¹) ^ k).trace =
+      ∑ i, (((hA.eigenvalues i / (hA.eigenvalues i + ν)) ^ k : ℝ) : 𝕜) := by
+  have hsa : IsSelfAdjoint A := hA
+  rw [hA.mul_inv_add_smul_one_eq_cfc hν,
+    ← cfc_pow _ k A ((Matrix.finite_real_spectrum (A := A)).continuousOn _), hA.trace_cfc]
+  simp only [div_eq_mul_inv]
+
+/-- The degrees of freedom of a Hermitian matrix in terms of the resolvent:
+`tr (A (A + ν)⁻¹) = ∑ i, lam i / (lam i + ν)`, where `lam i` are the eigenvalues and `-ν` is none of
+them. -/
+theorem Matrix.IsHermitian.trace_mul_inv_add_smul_one {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) {ν : ℝ}
+    (hν : ∀ i, hA.eigenvalues i + ν ≠ 0) :
+    (A * (A + (ν : 𝕜) • 1)⁻¹).trace =
+      ∑ i, ((hA.eigenvalues i / (hA.eigenvalues i + ν) : ℝ) : 𝕜) := by
+  simpa using hA.trace_mul_inv_add_smul_one_pow hν 1

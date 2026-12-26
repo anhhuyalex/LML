@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
 
 /-!
@@ -21,6 +22,8 @@ to `α₀ ∏_(j ≤ L) (1 - 1 / α_j)`. We also split such a product at a level
   the product of independent products of `l` and of `u` layers.
 * `ProbabilityTheory.tendsto_measureReal_ridgeParameter_gaussianProduct`: the limit of the ridge
   parameter.
+* `ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct`: at the ridge parameter,
+  `tr ((K (K + t)⁻¹) ^ 2) / p → D / (1 + D)` with `D = ∑ j ≤ L, (α j - 1)⁻¹`.
 
 ## References
 
@@ -154,6 +157,16 @@ private lemma tendsto_measureReal_of_le_abs_trace_resolvent_sub {n : ℕ → ℕ
 local notation "Φ[" α ", " L ", " m "]" =>
   ((1 - m) * (∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m)) / m)
 
+/-- The product equation at `m = 1 / α 0` is the ridge parameter. -/
+private lemma productEquation_inv {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j) :
+    Φ[α, L, (α 0)⁻¹] = α 0 * ∏ j ∈ Finset.range (L + 1), (1 - (α j)⁻¹) := by
+  have hα0 : 0 < α 0 := one_pos.trans (hα 0 L.zero_le)
+  have hc (ℓ : ℕ) : α 0 / α (ℓ + 1) * (α 0)⁻¹ = (α (ℓ + 1))⁻¹ := by
+    rw [div_mul_eq_mul_div, mul_inv_cancel₀ hα0.ne', one_div]
+  simp only [hc]
+  rw [Finset.prod_range_succ' _ L, div_inv_eq_mul]
+  ring
+
 /-- Solutions of the product equation on both sides of `1 / α₀`, at which the parameter is within
 `ε` of `α₀ ∏_(j ≤ L) (1 - 1 / α_j)`. -/
 private lemma eventually_productEquation_near {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j) {ε : ℝ}
@@ -163,17 +176,13 @@ private lemma eventually_productEquation_near {L : ℕ} {α : ℕ → ℝ} (hα 
   have hα0 : 0 < α 0 := one_pos.trans (hα 0 L.zero_le)
   have hc (ℓ : ℕ) : α 0 / α (ℓ + 1) * (α 0)⁻¹ = (α (ℓ + 1))⁻¹ := by
     rw [div_mul_eq_mul_div, mul_inv_cancel₀ hα0.ne', one_div]
-  have hstar : Φ[α, L, (α 0)⁻¹] = α 0 * ∏ j ∈ Finset.range (L + 1), (1 - (α j)⁻¹) := by
-    simp only [hc]
-    rw [Finset.prod_range_succ' _ L, div_inv_eq_mul]
-    ring
   have hcont : ContinuousAt (fun m => Φ[α, L, m]) (α 0)⁻¹ :=
     ContinuousAt.div (Continuous.continuousAt (by fun_prop)) continuousAt_id (inv_ne_zero hα0.ne')
   refine ((Metric.tendsto_nhds.1 hcont ε hε).mono fun m hm => ?_).and
     ((eventually_gt_nhds (inv_pos.2 hα0)).and ((eventually_lt_nhds
       (inv_lt_one_of_one_lt₀ (hα 0 L.zero_le))).and ?_))
   · rw [Real.dist_eq] at hm
-    exact hstar ▸ hm
+    exact productEquation_inv hα ▸ hm
   have h := (Finset.range L).eventually_all.2 fun ℓ hℓ =>
     ((continuous_const_mul (α 0 / α (ℓ + 1))).tendsto (α 0)⁻¹).eventually_lt_const
       (u := 1) (by
@@ -272,5 +281,299 @@ theorem tendsto_measureReal_ridgeParameter_gaussianProduct {n : ℕ → ℕ → 
   rcases le_abs.1 hfar with h | h
   · exact Or.inr ⟨t, ht, by linarith, htr⟩
   · exact Or.inl ⟨t, ht, by linarith, htr⟩
+
+/-- The logarithmic derivative of the product equation at `m = 1 / α 0`. -/
+private lemma logDeriv_productEquation {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j) :
+    logDeriv (fun m => Φ[α, L, m]) (α 0)⁻¹ =
+      -(α 0 * (1 + ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹)) := by
+  have hα0 : 1 < α 0 := hα 0 L.zero_le
+  have hα0' : (α 0 : ℝ) ≠ 0 := (one_pos.trans hα0).ne'
+  have hm : (1 : ℝ) - (α 0)⁻¹ ≠ 0 := (sub_pos.2 (inv_lt_one_of_one_lt₀ hα0)).ne'
+  have hc (ℓ : ℕ) (hℓ : ℓ ∈ Finset.range L) : 1 - α 0 / α (ℓ + 1) * (α 0)⁻¹ ≠ 0 ∧
+      -(α 0 / α (ℓ + 1)) / (1 - α 0 / α (ℓ + 1) * (α 0)⁻¹) = -(α 0 * (α (ℓ + 1) - 1)⁻¹) := by
+    have h1 := hα (ℓ + 1) (Finset.mem_range.1 hℓ)
+    have h0 : α (ℓ + 1) ≠ 0 := (one_pos.trans h1).ne'
+    have h2 : α (ℓ + 1) - 1 ≠ 0 := (sub_pos.2 h1).ne'
+    have e : 1 - α 0 / α (ℓ + 1) * (α 0)⁻¹ = (α (ℓ + 1) - 1) / α (ℓ + 1) := by
+      field_simp
+    rw [e]
+    exact ⟨div_ne_zero h2 h0, by field_simp⟩
+  have hf (ℓ : ℕ) : HasDerivAt (fun m : ℝ => 1 - α 0 / α (ℓ + 1) * m) (-(α 0 / α (ℓ + 1)))
+      (α 0)⁻¹ := by
+    simpa using ((hasDerivAt_id (α 0)⁻¹).const_mul (α 0 / α (ℓ + 1))).const_sub 1
+  have h1 : HasDerivAt (fun m : ℝ => 1 - m) (-1) (α 0)⁻¹ := (hasDerivAt_id _).const_sub 1
+  have hprod : (∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * (α 0)⁻¹)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun ℓ hℓ => (hc ℓ hℓ).1
+  have hP : DifferentiableAt ℝ (fun m => ∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m))
+      (α 0)⁻¹ := by fun_prop
+  have hN : DifferentiableAt ℝ (fun m => (1 - m) * ∏ ℓ ∈ Finset.range L,
+      (1 - α 0 / α (ℓ + 1) * m)) (α 0)⁻¹ := by fun_prop
+  have hd : DifferentiableAt ℝ (fun m => Φ[α, L, m]) (α 0)⁻¹ :=
+    hN.div differentiableAt_id (inv_ne_zero hα0')
+  have hdiv : logDeriv (fun m => Φ[α, L, m]) (α 0)⁻¹ =
+      logDeriv (fun m => (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m)) (α 0)⁻¹ -
+        logDeriv id (α 0)⁻¹ :=
+    logDeriv_div (g := id) _ (mul_ne_zero hm hprod) (inv_ne_zero hα0') hN differentiableAt_id
+  have hmul : logDeriv (fun m => (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m))
+      (α 0)⁻¹ = logDeriv (fun m : ℝ => 1 - m) (α 0)⁻¹ +
+        logDeriv (fun m => ∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m)) (α 0)⁻¹ :=
+    logDeriv_mul _ hm hprod h1.differentiableAt hP
+  have hsum : logDeriv (fun m => ∏ ℓ ∈ Finset.range L, (1 - α 0 / α (ℓ + 1) * m)) (α 0)⁻¹ =
+      ∑ ℓ ∈ Finset.range L, logDeriv (fun m : ℝ => 1 - α 0 / α (ℓ + 1) * m) (α 0)⁻¹ := by
+    have h := logDeriv_prod (s := Finset.range L)
+      (f := fun ℓ (m : ℝ) => 1 - α 0 / α (ℓ + 1) * m) (x := (α 0)⁻¹)
+      (fun ℓ hℓ => (hc ℓ hℓ).1) fun ℓ _ => (hf ℓ).differentiableAt
+    rwa [Finset.prod_fn] at h
+  rw [hdiv, hmul, hsum]
+  have e (ℓ : ℕ) (hℓ : ℓ ∈ Finset.range L) :
+      logDeriv (fun m : ℝ => 1 - α 0 / α (ℓ + 1) * m) (α 0)⁻¹ =
+        -(α 0 * (α (ℓ + 1) - 1)⁻¹) := by
+    rw [logDeriv_apply, (hf ℓ).deriv, (hc ℓ hℓ).2]
+  rw [Finset.sum_congr rfl e, logDeriv_apply, h1.deriv, logDeriv_id]
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum, Finset.sum_range_succ' _ L]
+  have h2 : α 0 - 1 ≠ 0 := (sub_pos.2 hα0).ne'
+  field_simp
+  ring
+
+/-- The derivative of the product equation at `m = 1 / α 0`. -/
+private lemma hasDerivAt_productEquation {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j) :
+    HasDerivAt (fun m => Φ[α, L, m])
+      (-(Φ[α, L, (α 0)⁻¹] * (α 0 * (1 + ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹))))
+      (α 0)⁻¹ := by
+  have hα0 : 1 < α 0 := hα 0 L.zero_le
+  have hα0' : (α 0 : ℝ) ≠ 0 := (one_pos.trans hα0).ne'
+  have hm : (1 : ℝ) - (α 0)⁻¹ ≠ 0 := (sub_pos.2 (inv_lt_one_of_one_lt₀ hα0)).ne'
+  have hval : Φ[α, L, (α 0)⁻¹] ≠ 0 := by
+    refine div_ne_zero (mul_ne_zero hm (Finset.prod_ne_zero_iff.2 fun ℓ hℓ => ?_))
+      (inv_ne_zero hα0')
+    rw [div_mul_eq_mul_div, mul_inv_cancel₀ hα0', one_div]
+    exact (sub_pos.2 (inv_lt_one_of_one_lt₀ (hα _ (Finset.mem_range.1 hℓ)))).ne'
+  have hd : DifferentiableAt ℝ (fun m => Φ[α, L, m]) (α 0)⁻¹ :=
+    DifferentiableAt.div (by fun_prop) differentiableAt_id (inv_ne_zero hα0')
+  have hlog := logDeriv_productEquation hα
+  rw [logDeriv_apply, div_eq_iff hval] at hlog
+  refine hd.hasDerivAt.congr_deriv ?_
+  rw [hlog]
+  ring
+
+/-- Two-point stencils around `m = 1 / α 0` at which the product equation brackets the second
+trace within `ε` of its limit. -/
+private lemma eventually_productEquation_stencil {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      let a := fun s : ℝ => Φ[α, L, (α 0)⁻¹ + s * δ]
+      let T := (∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹) /
+        (1 + ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹)
+      a 2 < a 1 ∧ a 1 < a 0 ∧ a 0 < a (-1) ∧ a (-1) < a (-2) ∧
+        1 - a 1 * (α 0 * δ) / (a (-2) - a (-1)) < T + ε ∧
+        T - ε < 1 - a (-1) * (α 0 * δ) / (a 1 - a 2) := by
+  have hd := hasDerivAt_productEquation hα
+  set D := ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹ with hD
+  set κ := Φ[α, L, (α 0)⁻¹] with hκdef
+  have hα0 : 1 < α 0 := hα 0 L.zero_le
+  have hα0' : 0 < α 0 := one_pos.trans hα0
+  have hD0 : 0 ≤ D := Finset.sum_nonneg fun j hj =>
+    inv_nonneg.2 (sub_pos.2 (hα j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)))).le
+  have hκ : 0 < κ := by
+    refine (productEquation_solution (inv_pos.2 hα0') (inv_lt_one_of_one_lt₀ hα0) fun ℓ hℓ => ?_).1
+    rw [div_mul_eq_mul_div, mul_inv_cancel₀ hα0'.ne', one_div]
+    exact inv_lt_one_of_one_lt₀ (hα _ hℓ)
+  set d := -(κ * (α 0 * (1 + D))) with hddef
+  have hdneg : d < 0 := neg_neg_of_pos (mul_pos hκ (mul_pos hα0' (by linarith)))
+  let a : ℝ → ℝ → ℝ := fun s δ => Φ[α, L, (α 0)⁻¹ + s * δ]
+  let T : ℝ := D / (1 + D)
+  have hzero : a 0 = fun _ => κ := by
+    funext δ
+    simp only [a, zero_mul, add_zero, ← hκdef]
+  have hdiff (s r : ℝ) :
+      Tendsto (fun δ => δ⁻¹ * (a s δ - a r δ)) (𝓝[>] 0) (𝓝 ((s - r) * d)) := by
+    simpa only [smul_eq_mul] using hd.tendsto_inv_smul_sub_two_points s r
+      (nhdsWithin_mono (0 : ℝ) fun _ h => ne_of_gt h)
+  have hlt (s r : ℝ) (h : r < s) : ∀ᶠ δ in 𝓝[>] (0 : ℝ), a s δ < a r δ := by
+    filter_upwards [(hdiff s r).eventually_lt_const (mul_neg_of_pos_of_neg (sub_pos.2 h) hdneg),
+      self_mem_nhdsWithin] with δ h1 (h2 : 0 < δ)
+    exact sub_neg.1 (neg_of_mul_neg_right h1 (inv_pos.2 h2).le)
+  have ha (s : ℝ) : Tendsto (a s) (𝓝[>] 0) (𝓝 κ) := by
+    have h : Tendsto (fun δ : ℝ => (α 0)⁻¹ + s * δ) (𝓝[>] 0) (𝓝 (α 0)⁻¹) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds ?_
+      exact (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+    exact hd.continuousAt.tendsto.comp h
+  have hT : 1 - κ * α 0 / -d = T := by
+    have h1 : 1 + D ≠ 0 := by linarith
+    simp only [T, hddef, neg_neg]
+    field_simp
+    ring
+  have hlim (s r u : ℝ) (hsr : (s - r) * d = -d) :
+      Tendsto (fun δ => 1 - a u δ * (α 0 * δ) / (a s δ - a r δ)) (𝓝[>] 0) (𝓝 T) := by
+    rw [← hT]
+    have h := ((ha u).mul_const (α 0)).div (hsr ▸ hdiff s r) (neg_ne_zero.2 hdneg.ne)
+    refine (h.const_sub 1).congr fun δ => ?_
+    change 1 - a u δ * α 0 / (δ⁻¹ * (a s δ - a r δ)) = _
+    rw [inv_mul_eq_div, div_div_eq_mul_div, mul_assoc]
+  have hU := (hlim (-2) (-1) 1 (by ring)).eventually_lt_const (lt_add_of_pos_right T hε)
+  have hL := (hlim 1 2 (-1) (by ring)).eventually_const_lt (sub_lt_self T hε)
+  filter_upwards [hlt 2 1 one_lt_two, hlt 1 0 one_pos, hlt 0 (-1) (by norm_num),
+    hlt (-1) (-2) (by norm_num), hU, hL] with δ h1 h2 h3 h4 h5 h6
+  exact ⟨h1, h2, h3, h4, h5, h6⟩
+
+/-- A step `δ` at which the four stencil points are admissible and bracket the second trace. -/
+private lemma exists_productEquation_stencil {L : ℕ} {α : ℕ → ℝ} (hα : ∀ j ≤ L, 1 < α j) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ (∀ s ∈ ({2, 1, -1, -2} : Set ℝ), 0 < (α 0)⁻¹ + s * δ ∧
+        (α 0)⁻¹ + s * δ < 1 ∧ ∀ ℓ < L, α 0 / α (ℓ + 1) * ((α 0)⁻¹ + s * δ) < 1) ∧
+      let a := fun s : ℝ => Φ[α, L, (α 0)⁻¹ + s * δ]
+      let T := (∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹) /
+        (1 + ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹)
+      a 2 < a 1 ∧ a 1 < a 0 ∧ a 0 < a (-1) ∧ a (-1) < a (-2) ∧
+        1 - a 1 * (α 0 * δ) / (a (-2) - a (-1)) < T + ε ∧
+        T - ε < 1 - a (-1) * (α 0 * δ) / (a 1 - a 2) := by
+  have hm (s : ℝ) : ∀ᶠ δ in 𝓝[>] (0 : ℝ), 0 < (α 0)⁻¹ + s * δ ∧ (α 0)⁻¹ + s * δ < 1 ∧
+      ∀ ℓ < L, α 0 / α (ℓ + 1) * ((α 0)⁻¹ + s * δ) < 1 := by
+    have h : Tendsto (fun δ : ℝ => (α 0)⁻¹ + s * δ) (𝓝[>] 0) (𝓝 (α 0)⁻¹) :=
+      tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+    exact (h.eventually (eventually_productEquation_near hα one_pos)).mono fun δ h => h.2
+  obtain ⟨δ, ⟨⟨⟨⟨⟨hst, h2⟩, h1⟩, h1'⟩, h2'⟩, hδ : 0 < δ⟩⟩ :=
+    ((((((eventually_productEquation_stencil hα hε).and (hm 2)).and (hm 1)).and
+      (hm (-1))).and (hm (-2))).and self_mem_nhdsWithin).exists
+  refine ⟨δ, hδ, ?_, hst⟩
+  rintro s (rfl | rfl | rfl | rfl)
+  exacts [h2, h1, h1', h2']
+
+/-- The strict inequalities at the stencil survive a small error `τ` in the traces and in the
+width ratio `r`. -/
+private lemma exists_stencil_tolerance {a2 a1 b1 b2 α0 δ T ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+    (hU : 1 - a1 * (α0 * δ) / (b2 - b1) < T + ε / 2)
+    (hL : T - ε / 2 < 1 - b1 * (α0 * δ) / (a1 - a2)) :
+    ∃ τ : ℝ, 0 < τ ∧ ∀ᶠ r in 𝓝 α0, 1 - a1 * (r * (δ - 2 * τ)) / (b2 - b1) < T + ε ∧
+      T - ε < 1 - b1 * (r * (δ + 2 * τ)) / (a1 - a2) ∧ τ < δ / 2 := by
+  have hwin : ∀ᶠ q : ℝ × ℝ in 𝓝 (α0, 0), 1 - a1 * (q.1 * (δ - 2 * q.2)) / (b2 - b1) < T + ε ∧
+      T - ε < 1 - b1 * (q.1 * (δ + 2 * q.2)) / (a1 - a2) ∧ q.2 < δ / 2 := by
+    have h1 : Continuous fun q : ℝ × ℝ => 1 - a1 * (q.1 * (δ - 2 * q.2)) / (b2 - b1) := by
+      fun_prop
+    have h2 : Continuous fun q : ℝ × ℝ => 1 - b1 * (q.1 * (δ + 2 * q.2)) / (a1 - a2) := by
+      fun_prop
+    refine ((h1.tendsto _).eventually_lt_const ?_).and
+      (((h2.tendsto _).eventually_const_lt ?_).and
+        ((continuous_snd.tendsto _).eventually_lt_const (half_pos hδ)))
+    · simp only [mul_zero, sub_zero]
+      exact hU.trans (add_lt_add_right (half_lt_self hε) T)
+    · simp only [mul_zero, add_zero]
+      exact (sub_lt_sub_left (half_lt_self hε) T).trans hL
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1 hwin
+  obtain ⟨τ, hτW, hτ : 0 < τ⟩ := ((Filter.eventually_of_mem (f := 𝓝[>] (0 : ℝ)) (U := W)
+    (nhdsWithin_le_nhds hW) fun _ h => h).and self_mem_nhdsWithin).exists
+  exact ⟨τ, hτ, Filter.mem_of_superset hV fun r hr => hVW (Set.mk_mem_prod hr hτW)⟩
+
+/-- The deterministic step: traces close to their limits at the four stencil points trap the
+second trace. -/
+private lemma abs_trace_sq_div_sub_lt {d : Type*} [Fintype d] [DecidableEq d] {K : Matrix d d ℝ}
+    (hK : K.PosSemidef) {p N t a2 a1 b1 b2 m δ τ T ε : ℝ} (hp : 0 < p) (hN : 0 < N)
+    (ha2 : 0 < a2) (h21 : a2 < a1) (h12 : b1 < b2) (hta : a1 ≤ t) (htb : t ≤ b1)
+    (htr : (K * (K + t • 1)⁻¹).trace = p) (hτδ : τ < δ / 2)
+    (c2 : |(K * (K + a2 • 1)⁻¹).trace / N - (m + 2 * δ)| < τ)
+    (c1 : |(K * (K + a1 • 1)⁻¹).trace / N - (m + 1 * δ)| < τ)
+    (c1' : |(K * (K + b1 • 1)⁻¹).trace / N - (m + -1 * δ)| < τ)
+    (c2' : |(K * (K + b2 • 1)⁻¹).trace / N - (m + -2 * δ)| < τ)
+    (hU : 1 - a1 * (N / p * (δ - 2 * τ)) / (b2 - b1) < T + ε)
+    (hL : T - ε < 1 - b1 * (N / p * (δ + 2 * τ)) / (a1 - a2)) :
+    |((K * (K + t • 1)⁻¹) ^ 2).trace / p - T| < ε := by
+  obtain ⟨hlo, hhi⟩ := hK.trace_sq_mul_inv_add_smul_one_mem ha2 h21 hta htb h12
+  rw [htr] at hlo hhi
+  set S := ((K * (K + t • 1)⁻¹) ^ 2).trace
+  set F := fun a : ℝ => (K * (K + a • 1)⁻¹).trace with hF
+  have ha1 : 0 < a1 := ha2.trans h21
+  have ht : 0 < t := ha1.trans_le hta
+  have hr : 0 < N / p := div_pos hN hp
+  have key (a b w : ℝ) : (p - t * ((F a - F b) / w)) / p =
+      1 - t * (N / p * (F a / N - F b / N)) / w := by
+    field_simp
+  have dlo : δ - 2 * τ ≤ F b1 / N - F b2 / N := by
+    have h1 := (abs_lt.1 c1').1
+    have h2 := (abs_lt.1 c2').2
+    linarith
+  have dhi : F a2 / N - F a1 / N ≤ δ + 2 * τ := by
+    have h1 := (abs_lt.1 c2).2
+    have h2 := (abs_lt.1 c1).1
+    linarith
+  have dhi0 : 0 ≤ F a2 / N - F a1 / N := by
+    have h1 := (abs_lt.1 c2).1
+    have h2 := (abs_lt.1 c1).2
+    linarith
+  have up : S / p ≤ 1 - a1 * (N / p * (δ - 2 * τ)) / (b2 - b1) := by
+    refine (div_le_div_of_nonneg_right hhi hp.le).trans ?_
+    rw [key]
+    refine sub_le_sub_left (div_le_div_of_nonneg_right ?_ (sub_pos.2 h12).le) 1
+    exact mul_le_mul hta (mul_le_mul_of_nonneg_left dlo hr.le)
+      (mul_nonneg hr.le (by linarith)) ht.le
+  have low : 1 - b1 * (N / p * (δ + 2 * τ)) / (a1 - a2) ≤ S / p := by
+    refine le_trans ?_ (div_le_div_of_nonneg_right hlo hp.le)
+    rw [key]
+    refine sub_le_sub_left (div_le_div_of_nonneg_right ?_ (sub_pos.2 h21).le) 1
+    exact mul_le_mul htb (mul_le_mul_of_nonneg_left dhi hr.le) (mul_nonneg hr.le dhi0)
+      (ht.le.trans htb)
+  rw [abs_sub_lt_iff]
+  constructor <;> linarith
+
+/-- **The second trace at the ridge parameter** of a Gaussian product: if `t` solves
+`tr (K (K + t)⁻¹) = p`, then `tr ((K (K + t)⁻¹) ^ 2) / p` tends to `D / (1 + D)` in
+probability, where `D = ∑ j ≤ L, (α j - 1)⁻¹`. -/
+theorem tendsto_measureReal_secondTrace_gaussianProduct {n : ℕ → ℕ → ℕ} {L : ℕ} {p : ℕ → ℕ}
+    {α : ℕ → ℝ} (hp : Tendsto p atTop atTop) (hα : ∀ j ≤ L, 1 < α j)
+    (hratio : ∀ j ≤ L, Tendsto (fun k => (n k j : ℝ) / p k) atTop (𝓝 (α j))) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun k => (Γ[n k, L]).real {X | ∃ t : ℝ, 0 < t ∧
+      (𝐊[n k, L, X] * (𝐊[n k, L, X] + t • 1)⁻¹).trace = (p k : ℝ) ∧
+      ε ≤ |((𝐊[n k, L, X] * (𝐊[n k, L, X] + t • 1)⁻¹) ^ 2).trace / p k -
+        (∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹) /
+          (1 + ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹)|}) atTop (𝓝 0) := by
+  classical
+  set D := ∑ j ∈ Finset.range (L + 1), (α j - 1)⁻¹ with hD
+  obtain ⟨δ, hδ, hm, hst⟩ := exists_productEquation_stencil hα (half_pos hε)
+  set a := fun s : ℝ => Φ[α, L, (α 0)⁻¹ + s * δ] with ha
+  set T := D / (1 + D) with hTdef
+  obtain ⟨h21, h10, h01, h12, hU, hL⟩ := hst
+  set κ := α 0 * ∏ j ∈ Finset.range (L + 1), (1 - (α j)⁻¹) with hκ
+  have hzero : a 0 = κ := by
+    simp only [a, zero_mul, add_zero, productEquation_inv hα, ← hκ]
+  rw [hzero] at h10 h01
+  have hα0 : 0 < α 0 := one_pos.trans (hα 0 L.zero_le)
+  have hsol (s : ℝ) (h : 0 < (α 0)⁻¹ + s * δ ∧ (α 0)⁻¹ + s * δ < 1 ∧
+      ∀ ℓ < L, α 0 / α (ℓ + 1) * ((α 0)⁻¹ + s * δ) < 1) :=
+    productEquation_solution h.1 h.2.1 h.2.2
+  have ha2 : 0 < a 2 := (hsol 2 (hm 2 (by simp))).1
+  obtain ⟨τ, hτ, hwin⟩ := exists_stencil_tolerance hδ hε hU hL
+  obtain ⟨hn0, hratio', hpn⟩ := tendsto_width_ratios hp hα hratio
+  have hr : Tendsto (fun k => (n k 0 : ℝ) / p k) atTop (𝓝 (α 0)) := hratio 0 L.zero_le
+  have hc (ℓ : ℕ) (hℓ : ℓ < L) : 0 < α 0 / α (ℓ + 1) :=
+    div_pos hα0 (one_pos.trans (hα _ hℓ))
+  have hB (s : ℝ) (h : 0 < (α 0)⁻¹ + s * δ ∧ (α 0)⁻¹ + s * δ < 1 ∧
+      ∀ ℓ < L, α 0 / α (ℓ + 1) * ((α 0)⁻¹ + s * δ) < 1) :
+      Tendsto (fun k => (Γ[n k, L]).real {X | τ ≤ |(𝐊[n k, L, X] *
+        (𝐊[n k, L, X] + a s • 1)⁻¹).trace / n k 0 - ((α 0)⁻¹ + s * δ)|}) atTop (𝓝 0) :=
+    tendsto_measureReal_of_le_abs_trace_resolvent_sub hc hn0 hratio' (hsol s h).1 h.1.le h.2.2
+      (hsol s h).2 hτ _ (.of_forall fun _ _ hX => hX)
+  have hK := tendsto_measureReal_ridgeParameter_gaussianProduct hp hα hratio
+    (lt_min (sub_pos.2 h10) (sub_pos.2 h01))
+  have hsum := (((hK.add (hB 2 (hm 2 (by simp)))).add (hB 1 (hm 1 (by simp)))).add
+    (hB (-1) (hm (-1) (by simp)))).add (hB (-2) (hm (-2) (by simp)))
+  simp only [add_zero] at hsum
+  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsum
+  filter_upwards [hr.eventually hwin, hp.eventually_gt_atTop 0, hn0.eventually_gt_atTop 0]
+    with k hkr hkp hkn
+  refine (measureReal_mono ?_).trans <| (measureReal_union_le _ _).trans <| add_le_add_left
+    ((measureReal_union_le _ _).trans <| add_le_add_left ((measureReal_union_le _ _).trans <|
+      add_le_add_left (measureReal_union_le _ _) _) _) _
+  rintro X ⟨t, ht, htr, hfar⟩
+  by_contra hcon
+  simp only [Set.mem_union, not_or, Set.mem_ofPred_eq, not_and, not_exists, not_le] at hcon
+  obtain ⟨⟨⟨⟨h0, b2⟩, b1⟩, b1'⟩, b2'⟩ := hcon
+  have htκ := h0 t ht htr
+  have hpsd : (𝐊[n k, L, X]).PosSemidef := by
+    simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
+  obtain ⟨hw1, hw2, hwτ⟩ := hkr
+  refine hfar.not_gt (abs_trace_sq_div_sub_lt hpsd (Nat.cast_pos.2 hkp) (Nat.cast_pos.2 hkn)
+    ha2 h21 h12 ?_ ?_ htr hwτ b2 b1 b1' b2' hw1 hw2)
+  · linarith [(abs_lt.1 (htκ.trans_le (min_le_left _ _))).1]
+  · linarith [(abs_lt.1 (htκ.trans_le (min_le_right _ _))).2]
 
 end ProbabilityTheory

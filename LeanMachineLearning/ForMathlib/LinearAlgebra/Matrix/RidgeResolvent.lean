@@ -78,7 +78,8 @@ theorem sum_sq_apply_le_card_mul_sq_norm (C : Matrix d d ℝ) :
       simp [dotProduct, sq]
     have e' : (fun i => C i j) ⬝ᵥ (fun i => C i j) = ∑ i, C i j ^ 2 := by
       simp [dotProduct, sq]
-    rw [e, e', single_one_dotProduct, Pi.single_eq_same, Real.sqrt_one, mul_one] at h1
+    rw [e, e', single_one_dotProduct] at h1
+    rw [Pi.single_eq_same, Real.sqrt_one, mul_one] at h1
     have h0 : 0 ≤ ∑ i, C i j ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     nlinarith [Real.sq_sqrt h0, Real.sqrt_nonneg (∑ i, C i j ^ 2), norm_nonneg C]
   rw [Finset.sum_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
@@ -92,8 +93,8 @@ theorem posSemidef_smul_one_sub_of_norm_le {C : Matrix d d ℝ} (hC : C.IsHermit
   have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
   have h1 := (le_abs_self _).trans (abs_dotProduct_mulVec_le C x x)
   rw [Real.mul_self_sqrt hx] at h1
-  rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
-    smul_eq_mul, sub_nonneg]
+  rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec]
+  rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, sub_nonneg]
   exact h1.trans (mul_le_mul_of_nonneg_right h hx)
 
 /-- The trace of a matrix is at most the dimension times its `ℓ²` operator norm. -/
@@ -141,8 +142,8 @@ theorem trace_mul_inv_add_smul_one_eq_card_sub {R : Type*} [CommRing R] {M : Mat
     (h : IsUnit (M + ν • 1).det) :
     (M * (M + ν • 1)⁻¹).trace = Fintype.card d - ν * ((M + ν • 1)⁻¹).trace := by
   have h' := congrArg trace (mul_nonsing_inv _ h)
-  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
-    trace_one] at h'
+  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul] at h'
+  rw [trace_smul, smul_eq_mul, trace_one] at h'
   exact eq_sub_of_add_eq h'
 
 /-- **The second order remainder of `tr ((A + H)⁻¹ G)`**. -/
@@ -158,7 +159,8 @@ theorem abs_trace_inv_add_mul_sub_le {A H G : Matrix d d ℝ} (hA : IsUnit A)
       simp only [Matrix.mul_assoc]
     rw [h3, Matrix.mul_sub, ← h1]
     abel
-  rw [← trace_sub, ← Matrix.sub_mul, ← trace_add, ← Matrix.add_mul, h2]
+  rw [← trace_sub, ← Matrix.sub_mul, ← trace_add]
+  rw [← Matrix.add_mul, h2]
   refine (abs_trace_le _).trans ?_
   have h : ‖A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ * G‖ ≤
       ‖A⁻¹‖ * ‖H‖ * ‖A⁻¹‖ * ‖H‖ * ‖(A + H)⁻¹‖ * ‖G‖ := by
@@ -207,12 +209,12 @@ theorem inv_smul_inv_add_transpose_mul_self_mul_transpose {R n p : Type*} [CommR
   have hCt : IsUnit C.transpose.det := by rwa [det_transpose]
   have h : lam • (C * C.transpose)⁻¹ + M.transpose * M =
       C.transpose⁻¹ * (lam • 1 + (M * C).transpose * (M * C)) * C⁻¹ := by
-    rw [Matrix.mul_add, Matrix.add_mul, mul_inv_rev, Matrix.mul_smul, Matrix.mul_one,
-      Matrix.smul_mul, transpose_mul]
+    rw [Matrix.mul_add, Matrix.add_mul, mul_inv_rev, Matrix.mul_smul]
+    rw [Matrix.mul_one, Matrix.smul_mul, transpose_mul]
     simp only [Matrix.mul_assoc, mul_nonsing_inv C hC, Matrix.mul_one,
       nonsing_inv_mul_cancel_left C.transpose _ hCt]
-  rw [h, mul_inv_rev, mul_inv_rev, nonsing_inv_nonsing_inv C hC,
-    nonsing_inv_nonsing_inv _ hCt, transpose_mul]
+  rw [h, mul_inv_rev, mul_inv_rev]
+  rw [nonsing_inv_nonsing_inv C hC, nonsing_inv_nonsing_inv _ hCt, transpose_mul]
   simp only [Matrix.mul_assoc]
 
 /-- **The push-through form of a ridge resolvent**:
@@ -228,14 +230,15 @@ theorem inv_one_add_smul_transpose_mul_self {n p : Type*} [Fintype n] [Decidable
   have h : (β⁻¹ • 1 + A * A.transpose) * W = 1 :=
     mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hpd.isUnit)
   have h' : β • (A * A.transpose * W) = β • 1 - W := by
-    rw [← h, Matrix.add_mul, smul_add, Matrix.smul_mul, Matrix.one_mul, smul_inv_smul₀ hβ.ne',
-      add_sub_cancel_left]
+    rw [← h, Matrix.add_mul, smul_add, Matrix.smul_mul]
+    rw [Matrix.one_mul, smul_inv_smul₀ hβ.ne', add_sub_cancel_left]
   refine inv_eq_right_inv ?_
   have e : β • (A.transpose * A) * (A.transpose * W * A) =
       A.transpose * (β • (A * A.transpose * W)) * A := by
     simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
-  rw [Matrix.add_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, e, h', Matrix.mul_sub,
-    Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+  rw [Matrix.add_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one]
+  rw [e, h', Matrix.mul_sub, Matrix.sub_mul]
+  rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
   abel
 
 namespace PosSemidef
@@ -306,9 +309,11 @@ theorem inv_add_smul_vecMulVec (hM : M.PosSemidef) (hlam : 0 < lam) (hc : 0 ≤ 
     rw [mulVec_smul, dotProduct_smul, smul_eq_mul]
   have hx : x ᵥ* (M + lam • 1)⁻¹ = (M + lam • 1)⁻¹ *ᵥ x := by
     rw [← mulVec_transpose, hM.transpose_inv_add_smul_one hlam]
-  rw [add_right_comm, ← smul_vecMulVec, inv_add_vecMulVec _ (hM.isUnit_add_smul_one hlam) _ _
-    (hd ▸ isUnit_iff_ne_zero.2 hq.ne'), hd, hx, mulVec_smul, smul_vecMulVec, smul_smul,
-    Ring.inverse_eq_inv', inv_mul_eq_div]
+  rw [add_right_comm, ← smul_vecMulVec,
+    inv_add_vecMulVec _ (hM.isUnit_add_smul_one hlam) _ _     (hd ▸ isUnit_iff_ne_zero.2 hq.ne'),
+    hd]
+  rw [hx, mulVec_smul, smul_vecMulVec, smul_smul]
+  rw [Ring.inverse_eq_inv', inv_mul_eq_div]
 
 theorem inv_add_smul_vecMulVec_mulVec (hM : M.PosSemidef) (hlam : 0 < lam) (hc : 0 ≤ c)
     (x : d → ℝ) :
@@ -318,8 +323,8 @@ theorem inv_add_smul_vecMulVec_mulVec (hM : M.PosSemidef) (hlam : 0 < lam) (hc :
   have hq : 0 < 1 + c * q := by
     have := mul_nonneg hc (hM.dotProduct_inv_mulVec_nonneg hlam x)
     linarith
-  rw [hM.inv_add_smul_vecMulVec hlam hc, sub_mulVec, smul_mulVec, vecMulVec_mulVec,
-    op_smul_eq_smul, smul_smul, dotProduct_comm ((M + lam • 1)⁻¹ *ᵥ x), ← hqdef]
+  rw [hM.inv_add_smul_vecMulVec hlam hc, sub_mulVec, smul_mulVec, vecMulVec_mulVec]
+  rw [op_smul_eq_smul, smul_smul, dotProduct_comm ((M + lam • 1)⁻¹ *ᵥ x), ← hqdef]
   nth_rewrite 1 [← one_smul ℝ ((M + lam • 1)⁻¹ *ᵥ x)]
   rw [← sub_smul]
   congr 1
@@ -341,9 +346,10 @@ theorem abs_trace_mul_inv_sub_le (hM : M.PosSemidef) (hlam : 0 < lam) (hc : 0 �
   have hww0 : 0 ≤ w ⬝ᵥ w := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
   have htr : (C * vecMulVec w w).trace = w ⬝ᵥ (C *ᵥ w) := by
     rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
-  rw [hM.inv_add_smul_vecMulVec hlam hc, ← hw, ← hqdef, Matrix.mul_sub, trace_sub,
-    Matrix.mul_smul, trace_smul, htr, sub_sub_cancel_left, abs_neg, smul_eq_mul, abs_mul,
-    abs_of_nonneg (div_nonneg hc hq.le)]
+  rw [hM.inv_add_smul_vecMulVec hlam hc, ← hw, ← hqdef, Matrix.mul_sub]
+  rw [trace_sub, Matrix.mul_smul, trace_smul, htr]
+  rw [sub_sub_cancel_left, abs_neg, smul_eq_mul, abs_mul]
+  rw [abs_of_nonneg (div_nonneg hc hq.le)]
   have h := abs_dotProduct_mulVec_le C w w
   rw [Real.mul_self_sqrt hww0] at h
   refine (mul_le_mul_of_nonneg_left h (div_nonneg hc hq.le)).trans ?_
@@ -378,6 +384,55 @@ theorem monotoneOn_mul_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
   rw [mul_div_assoc', mul_div_assoc', div_le_div_iff₀ (add_pos_of_nonneg_of_pos h ha)
     (add_pos_of_nonneg_of_pos h hb)]
   nlinarith [mul_le_mul_of_nonneg_left hab (mul_nonneg h h)]
+
+/-- **The second trace between two difference quotients of the first.** For `M ≥ 0` and
+`F ν = tr (M (M + ν)⁻¹)`, the trace of `(M (M + t)⁻¹) ^ 2` equals `F t + t F' t`; it lies between
+the expressions obtained from difference quotients of `F` on either side of `t`. -/
+theorem trace_sq_mul_inv_add_smul_one_mem (hM : M.PosSemidef) {a0 a1 t b0 b1 : ℝ} (h0 : 0 < a0)
+    (h01 : a0 < a1) (ha : a1 ≤ t) (hb : t ≤ b0) (h23 : b0 < b1) :
+    (M * (M + t • 1)⁻¹).trace - t * (((M * (M + a0 • 1)⁻¹).trace -
+          (M * (M + a1 • 1)⁻¹).trace) / (a1 - a0)) ≤ ((M * (M + t • 1)⁻¹) ^ 2).trace ∧
+      ((M * (M + t • 1)⁻¹) ^ 2).trace ≤ (M * (M + t • 1)⁻¹).trace -
+        t * (((M * (M + b0 • 1)⁻¹).trace - (M * (M + b1 • 1)⁻¹).trace) / (b1 - b0)) := by
+  have h1 : 0 < a1 := h0.trans h01
+  have ht : 0 < t := h1.trans_le ha
+  have h2 : 0 < b0 := ht.trans_le hb
+  have h3 : 0 < b1 := h2.trans h23
+  have hs := hM.eigenvalues_nonneg
+  set s := hM.isHermitian.eigenvalues with hsdef
+  have hsq : ((M * (M + t • 1)⁻¹) ^ 2).trace = ∑ i, (s i / (s i + t)) ^ 2 :=
+    hM.isHermitian.trace_mul_inv_add_smul_one_pow
+      (fun i => (add_pos_of_nonneg_of_pos (hs i) ht).ne') 2
+  have hquot {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a < b) :
+      ((M * (M + a • 1)⁻¹).trace - (M * (M + b • 1)⁻¹).trace) / (b - a) =
+        ∑ i, s i / ((s i + a) * (s i + b)) := by
+    rw [hM.trace_mul_inv_add_smul_one ha, hM.trace_mul_inv_add_smul_one hb,
+      div_eq_iff (sub_pos.2 hab).ne']
+    rw [← Finset.sum_sub_distrib, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have := (add_pos_of_nonneg_of_pos (hs i) ha).ne'
+    have := (add_pos_of_nonneg_of_pos (hs i) hb).ne'
+    rw [← hsdef]
+    field_simp
+    ring
+  have hmid : ((M * (M + t • 1)⁻¹) ^ 2).trace =
+      (M * (M + t • 1)⁻¹).trace - t * ∑ i, s i / ((s i + t) * (s i + t)) := by
+    rw [hsq, hM.trace_mul_inv_add_smul_one ht, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have := (add_pos_of_nonneg_of_pos (hs i) ht).ne'
+    rw [← hsdef]
+    field_simp
+    ring
+  have hmono {a b c d : ℝ} (ha : 0 < a) (hb : 0 < b) (hac : a ≤ c) (hbd : b ≤ d) :
+      ∑ i, s i / ((s i + c) * (s i + d)) ≤ ∑ i, s i / ((s i + a) * (s i + b)) := by
+    refine Finset.sum_le_sum fun i _ => ?_
+    have := hs i
+    refine div_le_div_of_nonneg_left this
+      (mul_pos (add_pos_of_nonneg_of_pos this ha) (add_pos_of_nonneg_of_pos this hb)) ?_
+    exact mul_le_mul (by linarith) (by linarith) (by linarith) (by linarith)
+  rw [hmid, hquot h0 h1 h01, hquot h2 h3 h23]
+  exact ⟨sub_le_sub_left (mul_le_mul_of_nonneg_left (hmono h0 h1 (h01.le.trans ha) ha) ht.le) _,
+    sub_le_sub_left (mul_le_mul_of_nonneg_left (hmono ht ht hb (hb.trans h23.le)) ht.le) _⟩
 
 /-- The normalised trace of `M (M + ν)⁻¹` lies in `[0, 1]`. -/
 theorem trace_mul_inv_add_smul_one_div_card_mem_Icc (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
@@ -425,22 +480,26 @@ theorem trace_mul_inv_sub_trace_mul_inv {ι : Type*} [Fintype ι] (hM : M.PosSem
     have h : G * (S - b • M) * T =
         G * (S + lam • 1) * T - G * ((b • M + lam • 1) * T) := by
       rw [← Matrix.mul_assoc G, ← Matrix.sub_mul, ← Matrix.mul_sub, add_sub_add_right_eq_sub]
-    rw [h, hGH, hTT, Matrix.one_mul, Matrix.mul_one]
+    rw [h, hGH, hTT]
+    rw [Matrix.one_mul, Matrix.mul_one]
   have hone (y : d → ℝ) : (A * (G * vecMulVec y y * T)).trace = y ⬝ᵥ ((T * A) *ᵥ (G *ᵥ y)) := by
     have h : (A * (G * vecMulVec y y * T)).trace = (vecMulVec y y * (T * A * G)).trace := by
-      rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-        trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
-    rw [h, vecMulVec_mul, trace_vecMulVec, dotProduct_comm, ← dotProduct_mulVec, mulVec_mulVec]
+      rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+      rw [trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+    rw [h, vecMulVec_mul, trace_vecMulVec]
+    rw [dotProduct_comm, ← dotProduct_mulVec, mulVec_mulVec]
   have hcyc : (A * (G * M * T)).trace = (M * (T * A) * G).trace := by
-    rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+    rw [trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
   have hsum : (A * (G * S * T)).trace = c * ∑ i, x i ⬝ᵥ ((T * A) *ᵥ (G *ᵥ x i)) := by
     simp only [hS, Matrix.mul_smul, Matrix.smul_mul, trace_smul, smul_eq_mul, Matrix.mul_sum,
       Matrix.sum_mul, trace_sum, hone]
   have hb' : (A * (G * (b • M) * T)).trace = b * (M * (T * A) * G).trace := by
-    rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, hcyc]
-  rw [← trace_sub, ← Matrix.mul_sub, hres, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_sub,
-    trace_sub, hsum, hb']
+    rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul]
+    rw [trace_smul, smul_eq_mul, hcyc]
+  rw [← trace_sub, ← Matrix.mul_sub, hres]
+  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_sub]
+  rw [trace_sub, hsum, hb']
 
 /-- The solution of the self-consistent equation is stable under perturbations of it. -/
 private theorem abs_sub_le_of_selfConsistent (hM : M.PosSemidef) (hlam : 0 < lam) {n ν δ δs e : ℝ}
@@ -462,7 +521,8 @@ private theorem abs_sub_le_of_selfConsistent (hM : M.PosSemidef) (hlam : 0 < lam
     field_simp
     ring
   have hf : (M * ((1 + δ)⁻¹ • M + lam • 1)⁻¹).trace / n = (1 + δ) * g (lam * (1 + δ)) := by
-    rw [key hδ, Matrix.mul_smul, trace_smul, smul_eq_mul, mul_div_assoc]
+    rw [key hδ, Matrix.mul_smul, trace_smul]
+    rw [smul_eq_mul, mul_div_assoc]
   rw [hf] at he
   have hdiff : δ / (1 + δ) - δs / (1 + δs) = (δ - δs) / ((1 + δ) * (1 + δs)) := by
     field_simp
@@ -512,9 +572,9 @@ private theorem abs_trace_mul_inv_sub_le_of_abs_sub_le (hM : M.PosSemidef) (hlam
     have e : ((1 + δs)⁻¹ - (1 + δ)⁻¹) • M =
         ((1 + δs)⁻¹ • M + lam • 1) - ((1 + δ)⁻¹ • M + lam • 1) := by
       rw [sub_smul, add_sub_add_right_eq_sub]
-    rw [← Matrix.smul_mul, ← Matrix.mul_smul, e, Matrix.mul_sub, Matrix.sub_mul,
-      Matrix.mul_assoc, mul_nonsing_inv _ hus, Matrix.mul_one, nonsing_inv_mul _ hu,
-      Matrix.one_mul]
+    rw [← Matrix.smul_mul, ← Matrix.mul_smul, e, Matrix.mul_sub]
+    rw [Matrix.sub_mul, Matrix.mul_assoc, mul_nonsing_inv _ hus, Matrix.mul_one]
+    rw [nonsing_inv_mul _ hu, Matrix.one_mul]
   have htr : |(A * (T * M * Ts)).trace| ≤ Fintype.card d * (‖A‖ * ‖M‖ / lam ^ 2) := by
     rw [show A * (T * M * Ts) = (A * T) * (M * Ts) by simp only [Matrix.mul_assoc]]
     refine (abs_trace_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
@@ -536,8 +596,8 @@ private theorem abs_trace_mul_inv_sub_le_of_abs_sub_le (hM : M.PosSemidef) (hlam
     rw [mul_comm e]
     exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_right h1s.le
       (le_add_of_nonneg_right hδ)) he0
-  rw [← trace_sub, ← Matrix.mul_sub, hres, Matrix.mul_smul, trace_smul, smul_eq_mul, abs_mul,
-    mul_comm]
+  rw [← trace_sub, ← Matrix.mul_sub, hres, Matrix.mul_smul]
+  rw [trace_smul, smul_eq_mul, abs_mul, mul_comm]
   exact mul_le_mul htr hcoef (abs_nonneg _)
     (mul_nonneg (Nat.cast_nonneg _) (by positivity))
 
@@ -556,7 +616,8 @@ theorem abs_trace_mul_inv_sub_div_mul_trace_le (hM : M.PosSemidef) (hlam : 0 < l
     have e : (1 + t)⁻¹ • M + lam • (1 : Matrix d d ℝ) =
         (1 + t)⁻¹ • (M + (lam * (1 + t)) • 1) := by
       rw [smul_add, smul_smul, mul_comm lam, inv_mul_cancel_left₀ h1.ne']
-    rw [e, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ h1.ne', one_smul,
+    rw [e, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    rw [inv_mul_cancel₀ h1.ne', one_smul,
       mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
         (hM.isUnit_add_smul_one (mul_pos hlam h1)))]
   set δs := ν / lam - 1 with hδs
@@ -572,7 +633,8 @@ theorem abs_trace_mul_inv_sub_div_mul_trace_le (hM : M.PosSemidef) (hlam : 0 < l
     linarith
   have hTs : ν / lam * (A * (M + ν • 1)⁻¹).trace =
       (A * ((1 + δs)⁻¹ • M + lam • 1)⁻¹).trace := by
-    rw [key hδs0, hνlam, Matrix.mul_smul, trace_smul, smul_eq_mul, hδs, add_sub_cancel]
+    rw [key hδs0, hνlam, Matrix.mul_smul, trace_smul]
+    rw [smul_eq_mul, hδs, add_sub_cancel]
   have hdist : |δ - δs| ≤ (1 + δs) * e :=
     hM.abs_sub_le_of_selfConsistent hlam hn hν hνeq hδ he key hδs0 hνlam
   rw [hTs]

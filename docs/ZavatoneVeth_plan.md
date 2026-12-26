@@ -1143,3 +1143,17 @@ To do:
 * Structured weight covariances: the same trap argument applies to any limit equation with a
   strictly monotone solution; abstract it (`g_k → m`, `g_k` antitone) when a second model appears.
 
+
+## Equation (12.25) at every depth: the second trace
+
+Proved: `tr ((K (K + κ)⁻¹)²) / p → D / (1 + D)`, `D = ∑_{j ≤ L} 1 / (α_j - 1)`
+(`tendsto_measureReal_secondTrace_gaussianProduct`). No derivative of the random trace is taken:
+`PosSemidef.trace_sq_mul_inv_add_smul_one_mem` traps the second trace between difference quotients.
+
+Next: join this with `exists_tendsto_measure_lowRankRisk_layers` for the first case of (12.25) with
+unstructured weights. The bias `|κ (K + κ)⁻¹ θ|²` uses
+`measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant`, which needs the invariance of the law
+of `K` under orthogonal conjugation.
+
+Kept: the four-point bracket is stated for positive semidefinite matrices rather than for a general
+measure of eigenvalues (no caller for the latter).
