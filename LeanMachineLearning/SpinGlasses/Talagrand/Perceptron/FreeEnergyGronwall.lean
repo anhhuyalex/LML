@@ -169,17 +169,17 @@ theorem abs_integral_interpolating_zero_pow_sub_le (D : ℝ) (m : ℕ) :
             (√((N : ℝ) + 1))⁻¹ ^ m * (∫ x : ℝ, x ^ m ∂γ) *
               v₀[u, (M : ℝ) / ((N : ℝ) + 1), q, r] ^ (m / 2)| ≤
           C * (√((N : ℝ) + 1))⁻¹ ^ (m + 1) := by
-  obtain ⟨C, hC0, hC⟩ := exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
+  obtain ⟨C, hC0, hC⟩ := exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
     (fun j => ∫ z : ℝ, (|D| * (|z| + 1)) ^ j ∂γ) (fun j => (2 * |D|) ^ j)
     (fun _ => integral_nonneg fun _ => by positivity) (fun _ => by positivity)
     (a := fun n => ∫ x : ℝ, x ^ n ∂γ) (by simp) (by simp [integral_id_gaussianReal])
-    (fun n => integral_pow_add_two_gaussianReal n) m
+    (fun n => integral_pow_add_two_gaussianReal n) 1 m
   refine ⟨C, hC0, fun N M u hu hB hMN q r hr => ?_⟩
   obtain ⟨hX, hX0, hXi, hXm⟩ := centered_log_cosh_gaussianReal_moments
     ((Real.sqrt_le_sqrt hr).trans_eq (Real.sqrt_sq (abs_nonneg D)))
   obtain ⟨hY, hY0, hYi, hYm⟩ := centered_log_integral_exp_cavityPath_moments hu hB q
   have h := hC γ γ (fun j _ => hXi j) hX0 (fun j _ => hXm j) (fun j _ => hYi j) hY0
-    (fun j _ => hYm j) (N + 1) M (Nat.succ_pos N) (by push_cast; exact hMN)
+    (fun j _ => hYm j) (N + 1) M (Nat.succ_pos N) (by push_cast; rwa [one_mul])
   rw [integral_sub_integral_sq hX, integral_sub_integral_sq hY,
     ← (measurePreserving_interpDisorder_fields N M).integral_comp_of_aestronglyMeasurable] at h
   · push_cast at h

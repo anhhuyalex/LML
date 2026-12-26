@@ -105,7 +105,7 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
-      ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, 0 ≤ C → (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
+      ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
       ∀ P : Measure 𝒟[p, A, T],
       P = (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) →
@@ -118,17 +118,16 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
         (∫ σ, f σ * ℰ z σ ∂Q z) / (δ + ∫ σ, ℰ z σ ∂Q z)| ∂P ≤
       C * (√δ + K / Real.log (1 / √δ)) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
-  refine ⟨K, fun ι _ _ lam hlam A hA f C hC0 hC δ hδ0 hδ1 => ?_⟩
+  refine ⟨K, fun ι _ _ lam hlam A hA f C hC δ hδ0 hδ1 => ?_⟩
   rintro _ rfl Q hQ ℰ hℰ
   simp only [hQ, hℰ]
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
-  refine integral_abs_div_sub_div_add_le hC0 (fun z => ?_) (fun z => ?_) hY0 hXY hYi hYle hδ0 hδ1
-  · have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
-      (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-    exact abs_integral_mul_exp_le (measurable_dilutedEnergy p hθmeas _ _)
-      (dilutedEnergy_nonpos hθ0 _ _) hC
-  · exact integral_nonneg fun _ => (exp_pos _).le
+  refine integral_abs_div_sub_div_add_le (fun z => ?_) hY0 hXY hYi hYle hδ0 hδ1
+  have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
+    (fun J => (z.2 J).1) (fun J => (z.2 J).2)
+  exact abs_integral_mul_exp_le (measurable_dilutedEnergy p hθmeas _ _)
+    (dilutedEnergy_nonpos hθ0 _ _) hC
 
 /-- **The defect of the regularized cavity denominator.** Under the hypotheses of
 `exists_integral_abs_div_sub_div_add_le`, the mean over the disorder of
@@ -162,8 +161,8 @@ theorem exists_integral_one_sub_abs_div_add_abs_le {w : ℝ≥0} (hw : w ≠ 0) 
   obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
   have hX z := (exp_pos _).trans_le (hXY z)
   refine le_trans (integral_congr_ae (ae_of_all _ fun z => ?_)).le ((integral_abs_div_sub_div_add_le
-    zero_le_one (fun z => (abs_of_pos (hX z)).le.trans (one_mul _).ge) (fun z => (hX z).le) hY0 hXY
-    hYi hYle hδ0 hδ1).trans_eq (one_mul _))
+    (fun z => (abs_of_pos (hX z)).le.trans (one_mul _).ge) hY0 hXY hYi hYle
+      hδ0 hδ1).trans_eq (one_mul _))
   have h := one_sub_abs_div_add_abs_mem_Icc hδ0 (∫ σ, exp (dilutedEnergy p θ
     (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
     (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
@@ -202,17 +201,15 @@ theorem exists_integral_abs_prod_div_sub_prod_div_add_le {w : ℝ≥0} (hw : w �
   simp only [hQ, hℰ]
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
-  refine integral_abs_prod_div_sub_prod_div_add_le (fun j z => ?_) (fun z => ?_) hY0 hXY hYi hYle
-    hδ0 hδ1
-  · have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
-      (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-    have h := abs_integral_mul_exp_le
-      (μ := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-      (measurable_dilutedEnergy p hθmeas
-        (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
-        (fun I => (glueDisorder p A z.2 z.1 I).2))
-      (dilutedEnergy_nonpos hθ0 _ _) (hf j)
-    simpa using h
-  · exact integral_nonneg fun _ => (exp_pos _).le
+  refine integral_abs_prod_div_sub_prod_div_add_le (fun j z => ?_) hY0 hXY hYi hYle hδ0 hδ1
+  have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
+    (fun J => (z.2 J).1) (fun J => (z.2 J).2)
+  have h := abs_integral_mul_exp_le
+    (μ := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))
+    (measurable_dilutedEnergy p hθmeas
+      (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
+      (fun I => (glueDisorder p A z.2 z.1 I).2))
+    (dilutedEnergy_nonpos hθ0 _ _) (hf j)
+  simpa using h
 
 end SpinGlasses

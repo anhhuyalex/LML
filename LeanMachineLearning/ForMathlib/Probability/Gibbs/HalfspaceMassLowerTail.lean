@@ -572,7 +572,7 @@ theorem exists_forall_measureReal_halfspace_le_rpow {d θ δ ρ : ℝ} (τ R m :
   obtain ⟨hl0, hln, -, hln'⟩ := scale_bounds (by linarith) hl
   have hμ3' (i : ι) := (hμ3 i).trans (le_abs_self m)
   choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
-    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3' i) hB1 hB
+    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3' i) hB
   have hφm (i : ι) := measurable_ite_abs_le B (c i)
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
     (Measure.isProbabilityMeasure_map_iff (hφm i).aemeasurable).2 inferInstance
@@ -662,7 +662,7 @@ private theorem exists_forall_measureReal_halfspace_le_exp_of_one_le {d θ δ ρ
     norm_num [Nat.factorial] at h
     exact h
   choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
-    exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB1 hB
+    exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
     (Measure.isProbabilityMeasure_map_iff (measurable_ite_abs_le B (c i)).aemeasurable).2
       inferInstance

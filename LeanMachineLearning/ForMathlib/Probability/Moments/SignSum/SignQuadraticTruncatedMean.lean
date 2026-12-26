@@ -94,7 +94,8 @@ private theorem inner_sq_sub_eq_sum_walsh (z : EuclideanSpace ℝ κ) (c : ℝ) 
   have hnorm : ∑ k, (((u k : ℤ) : ℝ) * z k) ^ 2 = ‖z‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     refine sum_congr rfl fun k _ => ?_
-    rw [mul_pow, Real.norm_eq_abs, sq_abs, sq (((u k : ℤ) : ℝ)), Int.cast_units_mul_self, one_mul]
+    rw [mul_pow, Real.norm_eq_abs, sq_abs]
+    rw [sq (((u k : ℤ) : ℝ)), Int.cast_units_mul_self, one_mul]
   have hpair : ∑ S ∈ powersetCard 2 univ, quadCoeff z (‖z‖ ^ 2 - c) S * walsh S u =
       2 * ∑ S ∈ powersetCard 2 univ, ∏ k ∈ S, ((u k : ℤ) : ℝ) * z k := by
     rw [mul_sum]
@@ -128,7 +129,8 @@ private theorem sum_powerset_mul_quadCoeff_sq (z : EuclideanSpace ℝ κ) (a : �
     have h2 := (mem_powersetCard.1 hS).2
     rw [quadCoeff_of_card_two h2, h2, mul_pow, prod_pow]
     ring
-  rw [h0, card_empty, sum_congr rfl hS, ← mul_sum, ← mul_sum]
+  rw [h0, card_empty, sum_congr rfl hS]
+  rw [← mul_sum, ← mul_sum]
 
 /-- The second moment of `⟪u, z⟫² - c` over uniform signs. -/
 private theorem expect_inner_sq_sub_sq (z : EuclideanSpace ℝ κ) (c : ℝ) :

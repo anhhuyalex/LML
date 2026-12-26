@@ -77,8 +77,8 @@ theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ}
     exact le_of_mul_le_mul_left h2 (by positivity)
   have hlow : min d (m / 2) * P.real A ≤ ∫ ω, min d (X ω) ∂P := by
     have hI : ∫ ω, A.indicator (fun _ => min d (m / 2)) ω ∂P = min d (m / 2) * P.real A := by
-      rw [integral_indicator₀ hAm, integral_const, smul_eq_mul, mul_comm,
-        measureReal_restrict_apply_univ]
+      rw [integral_indicator₀ hAm, integral_const, smul_eq_mul]
+      rw [mul_comm, measureReal_restrict_apply_univ]
     rw [← hI]
     refine integral_mono_ae ((integrable_const _).indicator₀ hAm) hminint (h0.mono fun ω h0ω => ?_)
     by_cases hω : ω ∈ A

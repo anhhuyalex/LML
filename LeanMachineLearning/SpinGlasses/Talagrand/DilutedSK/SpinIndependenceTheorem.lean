@@ -156,11 +156,11 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
   have t1 := abs_le.1 (abs_coupledAverage_sub_le (w := w) hθm hθ0 hN (dilutedDisorder ι p ν lam)
     hUm hUb₁ hV hVc hbox)
   have t2 := abs_le.1 ((abs_coupledAverage_sub_coupledAverage_le (w := w) hθm hθ0 hN
-    (dilutedDisorder ι p ν lam) hUm hŨm (by positivity) hUb₁ hŨb' hVc.measurable hL0
+    (dilutedDisorder ι p ν lam) hUm hŨm hUb₁ hŨb' hVc.measurable hL0
     hLip (fun ω i => (hT i).1 ω) (fun i => (hT i).2.1) (fun i => (hT i).2.2) hq0.le hpt).trans hq)
   have t3 := abs_le.1 (hN₀ ι (by omega) hN lam hlam)
   have t4 := abs_le.1 ((abs_decoupledAverage_sub_decoupledAverage_le (w := w) hθm hθ0 hN
-    (dilutedDisorder ι p ν lam) hUm hŨm (by positivity) hUb₁ hŨb' hVc.measurable hL0
+    (dilutedDisorder ι p ν lam) hUm hŨm hUb₁ hŨb' hVc.measurable hL0
     hLip (fun ω i => (hT i).1 ω) (fun i => (hT i).2.1) (fun i => (hT i).2.2) hq0.le hpt).trans hq)
   have t5 := abs_le.1 (abs_decoupledAverage_sub_le (w := w) hθm hθ0 hN (dilutedDisorder ι p ν lam)
     hUm hUb₁ hV hVc hbox)

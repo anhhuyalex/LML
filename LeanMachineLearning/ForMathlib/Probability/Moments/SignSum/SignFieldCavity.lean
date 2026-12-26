@@ -81,7 +81,8 @@ private theorem abs_ratio_sub_le_of_abs_add_abs_le {t p q m δ : ℝ} (ht : |t| 
     constructor
     · have e3 : m - t - (1 - t ^ 2) * (p - q) / 2 = (m - t) * (2 - D) / 2 := by
         rw [← e1]; ring
-      rw [e3, abs_div, abs_mul, abs_two, abs_sub_comm 2 D]
+      rw [e3, abs_div, abs_mul]
+      rw [abs_two, abs_sub_comm 2 D]
       calc _ ≤ δ * (2 * δ) / 2 := by gcongr
         _ ≤ _ := by linarith [sq_nonneg δ]
     · have := sq_le_sq' (by linarith [(abs_le.1 e2).1]) (abs_le.1 e2).2
@@ -135,8 +136,8 @@ private theorem ratio_mul_weight_eq {H : 𝓧 → ℝ} {Y c : ℝ}
           (1 - Real.tanh Y) * ∫ ω, Real.exp (-H ω - c) ∂γ) =
       (1 + Real.tanh Y) * ∫ ω, Real.exp (H ω - c) ∂γ -
         (1 - Real.tanh Y) * ∫ ω, Real.exp (-H ω - c) ∂γ := by
-  set p := ∫ ω, Real.exp (H ω - c) ∂γ
-  set q := ∫ ω, Real.exp (-H ω - c) ∂γ
+  set p := ∫ ω, Real.exp (H ω - c) ∂γ with hpdef
+  set q := ∫ ω, Real.exp (-H ω - c) ∂γ with hqdef
   have hch := Real.cosh_pos Y
   have h1 : 1 + Real.tanh Y = Real.exp Y / Real.cosh Y := by
     rw [Real.tanh_eq_sinh_div_cosh, ← Real.cosh_add_sinh]
@@ -146,18 +147,20 @@ private theorem ratio_mul_weight_eq {H : 𝓧 → ℝ} {Y c : ℝ}
     field_simp
   have h3 (ω : 𝓧) : Real.sinh (Y + H ω) = Real.exp Y * Real.exp c / 2 * Real.exp (H ω - c) -
       Real.exp (-Y) * Real.exp c / 2 * Real.exp (-H ω - c) := by
-    rw [Real.sinh_eq, Real.exp_sub, Real.exp_sub, Real.exp_add, neg_add, Real.exp_add]
+    rw [Real.sinh_eq, Real.exp_sub, Real.exp_sub]
+    rw [Real.exp_add, neg_add, Real.exp_add]
     field_simp
   have h4 (ω : 𝓧) : Real.cosh (Y + H ω) = Real.exp Y * Real.exp c / 2 * Real.exp (H ω - c) +
       Real.exp (-Y) * Real.exp c / 2 * Real.exp (-H ω - c) := by
-    rw [Real.cosh_eq, Real.exp_sub, Real.exp_sub, Real.exp_add, neg_add, Real.exp_add]
+    rw [Real.cosh_eq, Real.exp_sub, Real.exp_sub]
+    rw [Real.exp_add, neg_add, Real.exp_add]
     field_simp
   have h5 : 0 < p := integral_exp_pos hp
   have h6 : 0 < q := integral_exp_pos hq
   simp_rw [h3, h4]
   rw [integral_sub (hp.const_mul _) (hq.const_mul _), integral_add (hp.const_mul _)
-    (hq.const_mul _), integral_const_mul, integral_const_mul, h1, h2]
-  change (_ * p - _ * q) / (_ * p + _ * q) * (_ * p + _ * q) = _ * p - _ * q
+    (hq.const_mul _), integral_const_mul, integral_const_mul]
+  rw [h1, h2, ← hpdef, ← hqdef]
   have h7 : 0 < Real.exp Y * p + Real.exp (-Y) * q := by positivity
   field_simp
 
@@ -173,8 +176,8 @@ private theorem abs_integral_sub_integral_le_of_forall_abs_sub_le {X : Type*} [M
   have h2 (x : X) : u x - v x - w x * (p x - q x) / 2 =
       u x - v x - (w x * p x - w x * q x) / 2 := by ring
   simp_rw [h2] at h1
-  rw [integral_sub .of_finite .of_finite, integral_sub .of_finite .of_finite, integral_div,
-    integral_sub .of_finite .of_finite, integral_const_mul,
+  rw [integral_sub .of_finite .of_finite, integral_sub .of_finite .of_finite, integral_div] at h1
+  rw [integral_sub .of_finite .of_finite, integral_const_mul,
     integral_add .of_finite .of_finite, Real.norm_eq_abs] at h1
   have h3 := abs_le.1 h1
   have h4 := abs_le.1 (le_refl |∫ x, w x * p x ∂ν - Φ|)

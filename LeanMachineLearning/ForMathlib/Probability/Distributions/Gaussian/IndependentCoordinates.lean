@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Independence.Integration
-public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 public import Mathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
@@ -57,7 +57,7 @@ theorem isGaussianProcess_of_iIndepFun {α Ω E : Type*} [MeasurableSpace Ω] {P
     [SecondCountableTopology E] {X : α → Ω → E} (hi : iIndepFun X P)
     (hlaw : ∀ a, HasGaussianLaw (X a) P) :
     IsGaussianProcess X P :=
-  ⟨fun _ => (hi.precomp Subtype.val_injective).hasGaussianLaw fun a => hlaw a⟩
+  iIndepFun.isGaussianProcess_of_hasGaussianLaw hlaw hi
 
 /-- **Finite sums of linear images of the values of a Gaussian process form a Gaussian process.**
 The `s`-th variable is `∑ i, L s i (X (c s i))`, where the values `X (c s i)` may repeat. -/
@@ -66,12 +66,8 @@ theorem IsGaussianProcess.sum_clm_comp {α Ω S I E F : Type*} [Fintype I] [Meas
     [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
     [BorelSpace F] [SecondCountableTopology F] {X : α → Ω → E} (hX : IsGaussianProcess X P)
     (L : S → I → E →L[ℝ] F) (c : S → I → α) :
-    IsGaussianProcess (fun s ω => ∑ i, L s i (X (c s i) ω)) P := by
-  classical
-  refine hX.of_isGaussianProcess fun s => ⟨Finset.univ.image (c s), ∑ i, (L s i).comp
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ => E)
-      ⟨c s i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩), fun ω => ?_⟩
-  simp [Finset.restrict_def]
+    IsGaussianProcess (fun s ω => ∑ i, L s i (X (c s i) ω)) P :=
+  (hX.comp_right fun p : I × S => c p.2 p.1).sum_comp_left Finset.univ fun i s => L s i
 
 /-- **Sums of a centered Gaussian process over finite families of indices** form a centered Gaussian
 process. Its covariance is the double sum of the covariances, and its variances are at most
@@ -203,8 +199,8 @@ theorem integral_gaussianReal_coordinate_scaled_mul_scaled
     simp
   · have hprod : (fun ω => (s * X a ω) * (t * X b ω)) = fun ω => (s * t) * (X a ω * X b ω) := by
       funext ω; ring
-    rw [hprod, integral_const_mul,
-      (hi.indepFun hab).integral_fun_mul_eq_mul_integral
+    rw [hprod, integral_const_mul]
+    rw [(hi.indepFun hab).integral_fun_mul_eq_mul_integral
         (hlaw a).aemeasurable.aestronglyMeasurable
         (hlaw b).aemeasurable.aestronglyMeasurable,
       integral_gaussianReal_coordinate hlaw, zero_mul]

@@ -6833,7 +6833,7 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
   \uses{thm:pp:third-moment, lem:pp:product-balls}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:halfspace-lower-tail}}
 \begin{enumerate}
-\item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
+\item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge8m$ (then $m\ge1$ and $B\ge8$, since $3x^2\le1+2|x|^3$). Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
 \item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
 \[

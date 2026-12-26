@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FinitePro
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
@@ -63,8 +64,8 @@ theorem abs_rpow_neg_sub_rpow_neg_le {p w z : ℝ} (hp : 0 < p) (hw : 0 < w) (hw
   have hd : ∀ v ∈ Ici w, HasDerivWithinAt (fun v : ℝ => v ^ (-p)) (-p * v ^ (-p - 1)) (Ici w) v :=
     fun v hv => (hasDerivAt_rpow_const (Or.inl (hw.trans_le hv).ne')).hasDerivWithinAt
   have hb : ∀ v ∈ Ici w, ‖-p * v ^ (-p - 1)‖ ≤ p * w ^ (-p - 1) := fun v (hv : w ≤ v) => by
-    rw [Real.norm_eq_abs, abs_mul, abs_neg, abs_of_pos hp,
-      abs_of_pos (rpow_pos_of_pos (hw.trans_le hv) _)]
+    rw [Real.norm_eq_abs, abs_mul, abs_neg]
+    rw [abs_of_pos hp, abs_of_pos (rpow_pos_of_pos (hw.trans_le hv) _)]
     exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos hw hv (by linarith)) hp.le
   have h := (convex_Ici w).norm_image_sub_le_of_norm_hasDerivWithin_le hd hb
     (show w ∈ Ici w from le_rfl) (show z ∈ Ici w from hwz)
@@ -88,7 +89,8 @@ theorem abs_rpow_neg_second_difference_le {p S x y : ℝ} (hp : 0 < p) (hS : 0 <
       (show v ≤ v + x by linarith)
     rw [show -(p + 1) = -p - 1 by ring, show -p - 1 - 1 = -p - 2 by ring, add_sub_cancel_left] at h1
     rw [Real.norm_eq_abs, show -p * (v + x) ^ (-p - 1) - -p * v ^ (-p - 1) =
-      -p * ((v + x) ^ (-p - 1) - v ^ (-p - 1)) by ring, abs_mul, abs_neg, abs_of_pos hp]
+      -p * ((v + x) ^ (-p - 1) - v ^ (-p - 1)) by ring]
+    rw [abs_mul, abs_neg, abs_of_pos hp]
     calc p * |(v + x) ^ (-p - 1) - v ^ (-p - 1)| ≤ p * ((p + 1) * v ^ (-p - 2) * x) :=
           mul_le_mul_of_nonneg_left h1 hp.le
       _ ≤ p * ((p + 1) * S ^ (-p - 2) * x) :=
@@ -97,8 +99,8 @@ theorem abs_rpow_neg_second_difference_le {p S x y : ℝ} (hp : 0 < p) (hS : 0 <
       _ = p * (p + 1) * S ^ (-p - 2) * x := by ring
   have h := (convex_Ici S).norm_image_sub_le_of_norm_hasDerivWithin_le hd hb
     (show S ∈ Ici S from le_rfl) (show S + y ∈ Ici S by simp [hy])
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, add_sub_cancel_left, abs_of_nonneg hy,
-    show S + y + x = S + x + y by ring] at h
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, add_sub_cancel_left] at h
+  rw [abs_of_nonneg hy, show S + y + x = S + x + y by ring] at h
   rw [show (S + x + y) ^ (-p) - (S + x) ^ (-p) - (S + y) ^ (-p) + S ^ (-p) =
     (S + x + y) ^ (-p) - (S + y) ^ (-p) - ((S + x) ^ (-p) - S ^ (-p)) by ring]
   exact h
@@ -106,8 +108,8 @@ theorem abs_rpow_neg_second_difference_le {p S x y : ℝ} (hp : 0 < p) (hS : 0 <
 /-- Setting one coefficient to zero removes one term of a weighted sum. -/
 theorem sum_update_zero_mul (u a : ι → ℝ) [DecidableEq ι] (k : ι) :
     ∑ j, Function.update u k 0 j * a j = ∑ j, u j * a j - u k * a k := by
-  rw [Finset.sum_apply_update (Finset.mem_univ k) (fun j r => r * a j), zero_mul, zero_add,
-    ← Finset.add_sum_erase _ (fun j => u j * a j) (Finset.mem_univ k), add_sub_cancel_left]
+  rw [Finset.sum_apply_update (Finset.mem_univ k) (fun j r => r * a j), zero_mul, zero_add]
+  rw [← Finset.add_sum_erase _ (fun j => u j * a j) (Finset.mem_univ k), add_sub_cancel_left]
 
 /-- A weighted sum whose coefficient at `k` vanishes does not depend on the `k`-th coordinate. -/
 theorem sum_mul_update_of_eq_zero {v : ι → ℝ} [DecidableEq ι] {k : ι} (hv : v k = 0) (a : ι → ℝ)
@@ -135,12 +137,14 @@ lemma update_zero_bounds_and_sum {u : ι → ℝ} [DecidableEq ι] (hu0 : 0 ≤ 
 by at most `2`. -/
 lemma update_zero_two_bounds_and_sum {u : ι → ℝ} [DecidableEq ι] (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ j, u j) {k l : ι} (hkl : k ≠ l) :
-    let v := Function.update (Function.update u k 0) l 0
-    v k = 0 ∧ v l = 0 ∧ 0 ≤ v ∧ v ≤ 1 ∧ s ≤ ∑ j, v j := by
-  intro v
+    Function.update (Function.update u k 0) l 0 k = 0 ∧
+      Function.update (Function.update u k 0) l 0 l = 0 ∧
+      0 ≤ Function.update (Function.update u k 0) l 0 ∧
+      Function.update (Function.update u k 0) l 0 ≤ 1 ∧
+      s ≤ ∑ j, Function.update (Function.update u k 0) l 0 j := by
   have ⟨h0k, h1k, hsk⟩ := update_zero_bounds_and_sum hu0 hu1 (s := s + 1) (by linarith) k
   have ⟨h0l, h1l, hsl⟩ := update_zero_bounds_and_sum h0k h1k (s := s) (by linarith) l
-  exact ⟨by simp [v, Function.update_of_ne hkl], by simp [v], h0l, h1l, hsl⟩
+  exact ⟨by simp [Function.update_of_ne hkl], by simp, h0l, h1l, hsl⟩
 
 /-! ### Second moments -/
 
@@ -152,21 +156,13 @@ theorem integral_sq_sum_mul_eq [IsProbabilityMeasure P]
     (hL2 : ∀ k, MemLp (ε k) 2 P) (x : ι → ℝ) :
     ∫ ω, (∑ k, x k * ε k ω) ^ 2 ∂P =
       ∑ k, x k ^ 2 * Var[ε k; P] + (∑ k, x k * ∫ ω, ε k ω ∂P) ^ 2 := by
-  set X : ι → Ω → ℝ := fun k ω => x k * ε k ω with hX
-  have hXL2 : ∀ k, MemLp (X k) 2 P := fun k => (hL2 k).const_mul (x k)
-  have hZ : MemLp (∑ k, X k) 2 P := memLp_finsetSum' _ fun k _ => hXL2 k
-  have hvar : Var[∑ k, X k; P] = ∑ k, x k ^ 2 * Var[ε k; P] := by
-    rw [IndepFun.variance_sum (fun k _ => hXL2 k) fun k _ l _ hkl =>
-      (hind hkl).comp (measurable_const.mul measurable_id) (measurable_const.mul measurable_id)]
-    exact Finset.sum_congr rfl fun k _ => variance_const_mul _ _ _
-  have hmean : ∫ ω, (∑ k, X k) ω ∂P = ∑ k, x k * ∫ ω, ε k ω ∂P := by
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum _ fun k _ => (hXL2 k).integrable one_le_two]
-    exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
-  have h := variance_eq_sub hZ
-  rw [hvar, hmean] at h
-  rw [h, sub_add_cancel]
-  simp [hX, Pi.pow_apply, Finset.sum_apply]
+  have hi (k : ι) : MemLp (fun ω => x k * ε k ω) 2 P := (hL2 k).const_mul (x k)
+  have h := variance_eq_sub (memLp_finsetSum Finset.univ fun k _ => hi k)
+  rw [TauCeti.Probability.variance_weighted_coordinate_sum x (fun k _ => hL2 k)
+    fun k _ l _ hkl => hind hkl] at h
+  simp only [Pi.pow_apply, integral_finsetSum _ fun k _ => (hi k).integrable one_le_two,
+    integral_const_mul] at h
+  linarith
 
 /-- **Second moment of an independent weighted sum, common mean.** If every `ε k` has mean `m`
 and variance at most `v`, then `E (∑ x_k ε_k)² ≤ v ∑ x_k² + m² (∑ x_k)²`. -/
@@ -287,7 +283,7 @@ theorem mgf_neg_sum_mul_le_prod (hind : iIndepFun ε P) (hm : ∀ k, AEMeasurabl
   refine Finset.prod_le_prod₀ (fun k _ => mgf_nonneg) fun k _ => ?_
   have hJ := integral_rpow_le_rpow_integral (hu0 k) (hu1 k)
     (ae_of_all P fun ω => (exp_pos (-t * ε k ω)).le)
-    (integrable_exp_neg_mul_of_ae_nonneg (hm k) (hε0 k) ht)
+    (TauCeti.integrable_exp_mul_of_ge (-t) 0 (neg_nonpos.2 ht) (hm k) (hε0 k))
   refine le_of_eq_of_le ?_ hJ.2
   simp only [mgf, Function.comp_apply]
   exact integral_congr_ae (ae_of_all _ fun ω => by
@@ -476,11 +472,11 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
       Integrable (fun x => Skl' x ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
       ∫ x, Skl x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4 ∧
       ∫ x, Skl' x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4) :
-    let P := Measure.pi fun _ : ι => ν
-    ∫⁻ x, ENNReal.ofReal ((∑ k : ι, D (x k)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
+    ∫⁻ x, ENNReal.ofReal ((∑ k : ι, D (x k)) ^ 2 / (S x ^ 2 * S' x ^ 2))
+        ∂(Measure.pi fun _ : ι => ν) ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) * (∫ y, D y ^ 2 ∂ν) * M4 +
         (Fintype.card ι : ℝ) ^ 2 * (∫ y, D y ∂ν) ^ 2 * M4) := by
-  intro P
+  set P := Measure.pi fun _ : ι => ν
   have hD0_pi : ∀ᵐ x ∂P, ∀ k : ι, 0 ≤ D (x k) := Measure.ae_forall_pi_of_ae _ hD0
   let W (A B : (ι → Ω) → ℝ) (x : ι → Ω) : ℝ≥0∞ :=
     ENNReal.ofReal ((A x ^ (-4 : ℝ) + B x ^ (-4 : ℝ)) / 2)
@@ -522,8 +518,8 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
   refine (lintegral_ofReal_sq_sum_div_le (d := fun k x => D (x k))
     (c := fun x => S x ^ 2 * S' x ^ 2) hD0_pi (fun x => by positivity) hterm).trans_eq ?_
   have hDnn : 0 ≤ ∫ y, D y ∂ν := integral_nonneg_of_ae hD0
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (Nat.cast_nonneg _),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (Nat.cast_nonneg _)]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1; ring
 
@@ -708,7 +704,8 @@ private lemma abs_mul_second_difference_rpow_neg_four_le {f s p q x y : ℝ} (hf
   have hd := abs_rpow_neg_second_difference_le (p := 4) (by norm_num) hs (mul_nonneg hp.1 hx)
     (mul_nonneg hq.1 hy)
   rw [show (4 : ℝ) * (4 + 1) = 20 by norm_num, show -(4 : ℝ) - 2 = -6 by norm_num] at hd
-  rw [← add_assoc, ← mul_sub, ← mul_sub, ← mul_add, abs_mul]
+  rw [← add_assoc, ← mul_sub, ← mul_sub]
+  rw [← mul_add, abs_mul]
   calc _ ≤ 1 * (20 * s ^ (-6 : ℝ) * (p * x) * (q * y)) :=
         mul_le_mul hf hd (abs_nonneg _) zero_le_one
     _ ≤ 1 * (20 * s ^ (-6 : ℝ) * (1 * x) * (1 * y)) := by
@@ -724,7 +721,8 @@ private lemma integral_eq_integral_second_difference {α : Type*} [MeasurableSpa
   have h₂ := integral_sub (hG.sub hB) hC
   have h₃ := integral_sub hG hB
   simp only [Pi.sub_apply] at h₁ h₂ h₃
-  rw [h₁, h₂, h₃, hB0, hC0, hE0]
+  rw [h₁, h₂, h₃]
+  rw [hB0, hC0, hE0]
   ring
 
 /-- **Core of the off-diagonal estimate.** Let `S > 0` be a function of the other coordinates than

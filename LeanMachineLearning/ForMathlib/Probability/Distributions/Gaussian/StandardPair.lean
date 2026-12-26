@@ -43,14 +43,15 @@ private theorem HasGaussianLaw.integral_and_variance_map_prodMk
   have hYm := h.snd.memLp_two
   have hL (ω : Ω) : L (X ω, Y ω) = L (1, 0) * X ω + L (0, 1) * Y ω := by
     have e : ((X ω, Y ω) : ℝ × ℝ) = X ω • (1, 0) + Y ω • (0, 1) := by simp
-    rw [e, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm (X ω), mul_comm (Y ω)]
+    rw [e, map_add, map_smul, map_smul]
+    rw [smul_eq_mul, smul_eq_mul, mul_comm (X ω), mul_comm (Y ω)]
   rw [integral_map h.aemeasurable (by fun_prop), variance_map (by fun_prop) h.aemeasurable]
   simp only [Function.comp_def, hL]
   constructor
   · rw [integral_add ((hXm.integrable one_le_two).const_mul _)
       ((hYm.integrable one_le_two).const_mul _), integral_const_mul, integral_const_mul]
-  · rw [variance_fun_add (hXm.const_mul _) (hYm.const_mul _), variance_const_mul,
-      variance_const_mul, covariance_const_mul_left, covariance_const_mul_right]
+  · rw [variance_fun_add (hXm.const_mul _) (hYm.const_mul _), variance_const_mul]
+    rw [variance_const_mul, covariance_const_mul_left, covariance_const_mul_right]
 
 /-- The law of two jointly Gaussian variables depends only on the means and the
 covariances. -/
@@ -65,9 +66,8 @@ theorem HasGaussianLaw.map_prodMk_eq_map_prodMk {Ω' : Type*} {mΩ' : Measurable
   refine Measure.ext_of_charFunDual (funext fun L => ?_)
   have h1 := h.integral_and_variance_map_prodMk L
   have h2 := h'.integral_and_variance_map_prodMk L
-  rw [IsGaussian.charFunDual_eq, IsGaussian.charFunDual_eq, integral_complex_ofReal,
-    integral_complex_ofReal, h1.1, h2.1, h1.2, h2.2, hX, hY, hXX, hXY,
-    hYY]
+  rw [IsGaussian.charFunDual_eq, IsGaussian.charFunDual_eq]
+  simp only [integral_complex_ofReal, h1, h2, hX, hY, hXX, hXY, hYY]
 
 /-- **The model of a standard Gaussian pair with the covariance `r`:** for independent standard
 Gaussian variables `z` and `z'`, the variables `z` and `r z + √(1 - r²) z'` are jointly Gaussian and
@@ -103,15 +103,19 @@ theorem hasGaussianLaw_prodMk_mul_add_sqrt_mul (hr : r ∈ Set.Icc (-1) 1) :
     Real.sq_sqrt (sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 (abs_le.2 hr)))
   refine ⟨h1, ?_, ?_, ?_⟩
   · rw [integral_add ((hfst.integrable one_le_two).const_mul _)
-      ((hsnd.integrable one_le_two).const_mul _), integral_const_mul, integral_const_mul,
+      ((hsnd.integrable one_le_two).const_mul _), integral_const_mul]
+    rw [integral_const_mul,
       integral_fun_fst (fun x => x), integral_fun_snd (fun x => x)]
     simp [γ]
   · rw [variance_fun_add (hfst.const_mul _) (hsnd.const_mul _), variance_const_mul,
-      variance_const_mul, covariance_const_mul_left, covariance_const_mul_right, hvf, hvs, hind, hs]
+      variance_const_mul]
+    rw [covariance_const_mul_left, covariance_const_mul_right, hvf]
+    rw [hvs, hind, hs]
     ring
   · refine (covariance_add_right (Y := fun z : ℝ × ℝ => r * z.1)
       (Z := fun z => √(1 - r ^ 2) * z.2) hfst (hfst.const_mul _) (hsnd.const_mul _)).trans ?_
-    rw [covariance_const_mul_right, covariance_const_mul_right, hind,
+    rw [covariance_const_mul_right, covariance_const_mul_right]
+    rw [hind,
       covariance_self (by fun_prop), hvf]
     ring
 
@@ -151,7 +155,8 @@ theorem HasGaussianLaw.integral_comp_prodMk_eq {E : Type*} [NormedAddCommGroup E
     rw [covariance_eq_sub hXm hYm, hX, zero_mul, sub_zero]; exact hXY
   have hr : r ∈ Set.Icc (-1) 1 := by
     have := abs_covariance_le_sqrt_variance_mul_sqrt_variance hXm hYm
-    rw [h1, h2, h3, Real.sqrt_one, one_mul] at this
+    rw [h1, h2] at this
+    rw [h3, Real.sqrt_one, one_mul] at this
     exact abs_le.1 this
   refine ⟨hr, ?_⟩
   rw [← integral_map (φ := fun ω => (X ω, Y ω)) h.aemeasurable hF.aestronglyMeasurable,

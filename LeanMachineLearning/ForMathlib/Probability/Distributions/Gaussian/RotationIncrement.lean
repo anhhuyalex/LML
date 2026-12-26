@@ -81,8 +81,8 @@ theorem abs_integral_sub_le_of_abs_sub_quadratic_le {μ : Measure ℝ} [IsProbab
   have h2 : Integrable (fun w : ℝ => b * w ^ 2) μ := hμ.integrable_sq.const_mul b
   have h12 : Integrable (fun w : ℝ => a * w + b * w ^ 2) μ := h1.add h2
   have h3 : ∫ w, (a * w + b * w ^ 2 + c) ∂μ = a * ∫ w, w ∂μ + b * ∫ w, w ^ 2 ∂μ + c := by
-    rw [integral_add h12 (integrable_const c), integral_add h1 h2, integral_const_mul,
-      integral_const_mul, integral_const, probReal_univ, one_smul]
+    rw [integral_add h12 (integrable_const c), integral_add h1 h2, integral_const_mul]
+    rw [integral_const_mul, integral_const, probReal_univ, one_smul]
   rw [← h3]
   exact norm_integral_sub_integral_le_of_norm_sub_le hg (h12.add (integrable_const c)) hε
     (ae_of_all _ h)

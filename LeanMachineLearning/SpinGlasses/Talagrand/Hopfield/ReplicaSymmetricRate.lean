@@ -116,9 +116,8 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
   have hr0 : 0 ≤ r := hr ▸ integral_nonneg fun ω =>
     have : IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] :=
       isProbabilityMeasure_tilted .of_finite
-    (integral_prod_sum_mul_nonneg_and_le _ _ fun k σ =>
-      hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k).1
-  subst hSeq
+    (integral_prod_sum_mul_nonneg_and_le_of_memLp _ _ (fun k σ =>
+      hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k) fun _ _ => .of_discrete).1
   have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
   have H₁ := H₁ ι κ k₀ hN hl1
     (Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))

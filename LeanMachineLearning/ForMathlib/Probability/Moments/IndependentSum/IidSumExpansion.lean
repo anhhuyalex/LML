@@ -89,7 +89,8 @@ private theorem abs_gaussian_moment_increment_sub_le
       rw [show 2 * (p + 2) = (2 * p + 2) + 2 by ring, ha]
       push_cast
       ring
-    rw [e1, e2, e3, e4, hch, hak]
+    rw [e1, e2, e3]
+    rw [e4, hch, hak]
     obtain ⟨hg0, hg1⟩ := pow_succ_sub_pow_sub_mul_le (Nat.cast_nonneg (α := ℝ) n) p
     set g := ((n : ℝ) + 1) ^ (p + 2) - (n : ℝ) ^ (p + 2) - (p + 2 : ℝ) * (n : ℝ) ^ (p + 1)
       with hg_def
@@ -107,8 +108,8 @@ private theorem abs_gaussian_moment_increment_sub_le
         Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) :=
       hg1.trans (mul_le_mul (by push_cast; linarith [sq_nonneg (p : ℝ), Nat.cast_nonneg (α := ℝ) p])
         hs (by positivity) (by push_cast; linarith [sq_nonneg (p : ℝ), Nat.cast_nonneg (α := ℝ) p]))
-    rw [hΘ, abs_neg, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ σ2 ^ (p + 2)),
-      abs_of_nonneg hg0]
+    rw [hΘ, abs_neg, abs_mul]
+    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ σ2 ^ (p + 2)), abs_of_nonneg hg0]
     exact (mul_le_mul_of_nonneg_left hg (by positivity)).trans_eq (by ring)
   · have h1 : a (2 * m + 1) = 0 := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨m, rfl⟩
     have h2 : a (2 * m + 1 - 2) = 0 := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨m - 1, by omega⟩
@@ -562,39 +563,6 @@ theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
   simp only [mul_assoc] at h ⊢
   exact mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)
 
-/-- **Uniform moment expansion of the sum of two independent centered i.i.d. sums:**
-If `X` is a sum of `L` i.i.d. variables under `ν₁` (`L ≥ 1`, moments bounded by `B₁`) and `Y` is an
-independent sum of `M` i.i.d. variables under `ν₂` (`M ≤ L`, moments bounded by `B₂`), then
-`|𝔼[(L⁻¹ X + L⁻¹ Y)^m] - (√L)⁻¹^m a(m) (v₁ + (M / L) v₂)^{m/2}| ≤ C (√L)⁻¹^{m+1}` uniformly in
-`L ≥ 1` and `M ≤ L`. -/
-theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
-    (B₁ B₂ : ℕ → ℝ) (hB₁ : ∀ j, 0 ≤ B₁ j) (hB₂ : ∀ j, 0 ≤ B₂ j)
-    {a : ℕ → ℝ} (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
-    (m : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
-        (ν₁ : Measure Ω₁) [IsProbabilityMeasure ν₁]
-        (ν₂ : Measure Ω₂) [IsProbabilityMeasure ν₂]
-        {f₁ : Ω₁ → ℝ} {f₂ : Ω₂ → ℝ},
-        (∀ j ≤ m, Integrable (fun x => f₁ x ^ j) ν₁) →
-        ∫ x, f₁ x ∂ν₁ = 0 →
-        (∀ j ≤ m, |∫ x, f₁ x ^ j ∂ν₁| ≤ B₁ j) →
-        (∀ j ≤ m, Integrable (fun x => f₂ x ^ j) ν₂) →
-        ∫ x, f₂ x ∂ν₂ = 0 →
-        (∀ j ≤ m, |∫ x, f₂ x ^ j ∂ν₂| ≤ B₂ j) →
-        ∀ (L M : ℕ), 1 ≤ L → (M : ℝ) ≤ L →
-          |∫ p : (Fin L → Ω₁) × (Fin M → Ω₂),
-              ((L : ℝ)⁻¹ * ∑ i, f₁ (p.1 i) + (L : ℝ)⁻¹ * ∑ j, f₂ (p.2 j)) ^ m
-              ∂((Measure.pi fun _ : Fin L => ν₁).prod (Measure.pi fun _ : Fin M => ν₂)) -
-            ((Real.sqrt L)⁻¹) ^ m * a m *
-              ((∫ x, f₁ x ^ 2 ∂ν₁) + ((M : ℝ) / L) * (∫ x, f₂ x ^ 2 ∂ν₂)) ^ (m / 2)| ≤
-            C * ((Real.sqrt L)⁻¹) ^ (m + 1) := by
-  obtain ⟨C, hC0, hC⟩ :=
-    exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul B₁ B₂ hB₁ hB₂ ha0 ha1 ha 1 m
-  refine ⟨C, hC0, ?_⟩
-  intro Ω₁ Ω₂ _ _ ν₁ _ ν₂ _ f₁ f₂ hint₁ h0₁ hB₁f hint₂ h0₂ hB₂f L M hL1 hML
-  exact hC ν₁ ν₂ hint₁ h0₁ hB₁f hint₂ h0₂ hB₂f L M hL1 (by rwa [one_mul])
-
 section Main
 
 variable {Ω : Type*} [MeasurableSpace Ω]
@@ -628,9 +596,9 @@ theorem abs_integral_pow_avg_sub_le {m : ℕ} (hint : ∀ j ≤ m, Integrable (f
         ((Real.sqrt N)⁻¹) ^ m * a m * (∫ x, f x ^ 2 ∂ν) ^ (m / 2)| ≤
       C * ((Real.sqrt N)⁻¹) ^ (m + 1) := by
   -- the case of an empty second block
-  obtain ⟨C, hC0, hC⟩ := exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
+  obtain ⟨C, hC0, hC⟩ := exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
     (fun j => |∫ x, f x ^ j ∂ν|) (fun _ => 1) (fun _ => abs_nonneg _) (fun _ => zero_le_one)
-    ha0 ha1 ha m
+    ha0 ha1 ha 0 m
   refine ⟨C, hC0, fun N hN => ?_⟩
   have h := hC ν (Measure.dirac ()) (f₂ := fun _ => 0) hint h0 (fun _ _ => le_rfl)
     (fun _ _ => integrable_const _) (by simp)

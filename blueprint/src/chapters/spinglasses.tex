@@ -1640,9 +1640,9 @@ shows that it is a Gaussian field, so that the results of the next sections appl
 
 \begin{lemma}[The law of a Gaussian series]\label{lem:sg:serieslaw}
   \lean{ProbabilityTheory.isGaussian_pi, ProbabilityTheory.hasGaussianLaw_coord,
-        ProbabilityTheory.iIndepFun_coord, ProbabilityTheory.map_finsetSum_dotProduct,
+        ProbabilityTheory.iIndepFun_coord,
         ProbabilityTheory.ae_summable_dotProduct, ProbabilityTheory.map_tsum_dotProduct_eq_gaussianReal,
-        ProbabilityTheory.integral_tsum_dotProduct_eq_zero, ProbabilityTheory.sqrt_dotProduct_self_sum_le,
+        ProbabilityTheory.integral_tsum_dotProduct_eq_zero,
         ProbabilityTheory.hasGaussianLaw_tsum_dotProduct, ProbabilityTheory.ae_summable_of_tsum_eLpNorm_ne_top}
   \leanok
   \uses{lem:sg:gaussseries}
@@ -1656,22 +1656,20 @@ Gaussian vector.
 
 \begin{proof}
   \leanok
-\emph{Step 1 (finite partial sums).} The variables $X_p=a_p\cdot g_p$ are independent centered Gaussians
-with variance $\|a_p\|^2$ (Lemma~\ref{lem:sg:gaussseries}). So for a finite set $F$ of indices
-\[S_F=\sum_{p\in F}X_p\sim\mathcal N(0,v_F),\qquad v_F=\sum_{p\in F}\|a_p\|^2 .\]
+\emph{Step 1 (finite partial sums).} The vectors $X_p=(a^s_p\cdot g_p)_{s\in S}$ are linear images of the
+independent standard Gaussian vectors $g_p$, so they are independent centered Gaussian vectors. Hence
+$S_F=\sum_{p\in F}X_p$ is a centered Gaussian vector for every finite set $F$ of indices.
 
-\emph{Step 2 (almost sure convergence).} We have $\sum_p\|X_p\|_{L^1}\le\sum_p\|a_p\|<\infty$, hence
-$\sum_p|X_p|<\infty$ and $S_F\to H_a$ almost surely along the finite sets $F$.
+\emph{Step 2 (almost sure convergence).} For each $s$ we have
+$\sum_p\|a^s_p\cdot g_p\|_{L^1}\le\sum_p\|a^s_p\|<\infty$, hence $\sum_p|a^s_p\cdot g_p|<\infty$ almost surely,
+and $S_F\to(H_{a^s})_{s\in S}$ almost surely along the finite sets $F$.
 
-\emph{Step 3 (the law of the limit).} With $v=\sum_p\|a_p\|^2$, dominated convergence ($|e^{itS_F}|=1$) gives
-\[\mathbb E\big[e^{itH_a}\big]=\lim_F\mathbb E\big[e^{itS_F}\big]
- =\lim_Fe^{-v_Ft^2/2}=e^{-vt^2/2}\qquad(t\in\mathbb R),\]
-and the characteristic function determines the law.
+\emph{Step 3 (the limit is Gaussian).} An almost sure limit of Gaussian vectors is Gaussian, because the
+characteristic functions converge. So $(H_{a^s})_{s\in S}$ is a Gaussian vector.
 
-\emph{Step 4 (vectors).} For $c\in\mathbb R^S$, almost surely
-\[\sum_{s\in S}c_sH_{a^s}=\sum_p\Big(\sum_{s\in S}c_sa^s_p\Big)\cdot g_p,\qquad
- \sum_p\Big\|\sum_sc_sa^s_p\Big\|\le\sum_s|c_s|\sum_p\|a^s_p\|<\infty .\]
-By Step 3 every linear combination of the $H_{a^s}$ is a real Gaussian variable, so the vector is Gaussian.
+\emph{Step 4 (the law of one series).} By Step 2 sum and expectation may be exchanged, so $\mathbb EH_a=0$. By
+Lemma~\ref{lem:sg:gaussseries}, $\mathbb EH_a^2=\sum_p\|a_p\|^2$. A real Gaussian variable is determined by its
+mean and its variance.
 \end{proof}
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
@@ -6802,8 +6800,7 @@ depend on the order of the points.
 \end{proof}
 
 \begin{lemma}[Gaussian marks]\label{lem:sg:pd-gaussian-marked}
-  \lean{ProbabilityTheory.gaussianPDF_zero_one_mul_exp,
-        ProbabilityTheory.gaussianReal_withDensity_exp_mul,
+  \lean{ProbabilityTheory.gaussianReal_withDensity_exp_mul,
         ProbabilityTheory.ofReal_exp_cameronMartin_rpow,
         ProbabilityTheory.gaussianReal_withDensity_cameronMartin_map_sub}
   \leanok

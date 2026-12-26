@@ -56,8 +56,8 @@ theorem integral_le_integral_cond_add_sqrt_mul_sqrt {ν : Measure α} [IsProbabi
   refine add_le_add ?_ ?_
   · -- `∫_B f dν = ν(B) ∫ f dν[|B] ≤ ∫ f dν[|B]`
     have hcond : ∫ x, f x ∂ν[|B] = (ν.real B)⁻¹ * ∫ x in B, f x ∂ν := by
-      rw [ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul,
-        measureReal_def]
+      rw [ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv]
+      rw [smul_eq_mul, measureReal_def]
     rw [hcond]
     rcases (measureReal_nonneg : 0 ≤ ν.real B).eq_or_lt with h0 | hpos
     · rw [Measure.restrict_eq_zero.2 ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0.symm),
@@ -228,10 +228,11 @@ theorem integral_integral_sub_mean_pow_le_four_pow_mul {Ω E : Type*} [Measurabl
       (integrable_const ((a - δ) ^ (2 * k)))).2
   refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun z =>
     heven.pow_nonneg _) ((hPi.add (integrable_const _)).const_mul _) (ae_of_all _ hpt)).trans ?_
-  rw [integral_const_mul, integral_add' hPi (integrable_const _), integral_const, probReal_univ,
-    one_smul]
+  rw [integral_const_mul, integral_add' hPi (integrable_const _), integral_const]
+  rw [probReal_univ, one_smul]
   refine (mul_le_mul_of_nonneg_left (add_le_add_right hshift _) (by positivity)).trans_eq ?_
-  rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
+  rw [← two_mul, ← mul_assoc, ← pow_succ]
+  rw [show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
   norm_num
 
 /-- **Moments of a random measure from a transfer inequality.** Let `ν ω` be random probability
@@ -274,7 +275,8 @@ theorem integral_integral_sub_pow_le_of_transfer {Ω E : Type*} [MeasurableSpace
       gcongr; exact le_add_of_nonneg_left hK
     set s : ℝ := √((K + b ^ 4 * D ^ 3) * j / N) with hs
     have h2s : √(K₁ * j / N) = 2 * s := by
-      rw [hs, hK₁, show 4 * (K + b ^ 4 * D ^ 3) * j / N = 2 ^ 2 * ((K + b ^ 4 * D ^ 3) * j / N)
+      rw [hs, hK₁]
+      rw [show 4 * (K + b ^ 4 * D ^ 3) * j / N = 2 ^ 2 * ((K + b ^ 4 * D ^ 3) * j / N)
         by ring, Real.sqrt_mul (by positivity), Real.sqrt_sq (by norm_num)]
     have h2j : (2 : ℝ) ≤ 2 ^ j := le_self_pow₀ one_le_two (by omega)
     calc ∫ ω, ∫ z, (g z - a) ^ (2 * j) ∂ν ω ∂P

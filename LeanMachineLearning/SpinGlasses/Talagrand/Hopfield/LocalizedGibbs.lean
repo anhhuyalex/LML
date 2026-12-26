@@ -361,7 +361,6 @@ theorem integral_sq_localizedGibbs_sub_erase_le
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
     (x := x) hB hB0
   have hμ := variance_localizedGibbs_le hB hκ hconc
-  have hc : (0 : ℝ) ≤ 32 / κ := by positivity
   have hw : ∀ e, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) 2
       (localizedGibbs B β a h (s.erase i) x) := fun e =>
     memLp_localizedGibbs hB hB0 (by fun_prop) 2
@@ -369,7 +368,7 @@ theorem integral_sq_localizedGibbs_sub_erase_le
     fun e => by
       simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e).integrable (by norm_num))
         fun z => Real.one_le_cosh _
-  have key := integral_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+  have key := integral_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hμ
     (memLp_localizedGibbs hB hB0 hF 2) hw (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
     (rowMomentBound_pos β h R).le (fun z hz => integral_sq_inner_sinh_smul_le hr (hBR z hz))
     one_pos hw1
@@ -399,7 +398,6 @@ theorem integral_sq_norm_sq_localizedGibbs_sub_erase_le {H : Type*} [NormedAddCo
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
     (x := x) hB hB0
   have hμ := variance_localizedGibbs_le hB hκ hconc
-  have hc : (0 : ℝ) ≤ 32 / κ := by positivity
   have hw : ∀ e p, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) p
       (localizedGibbs B β a h (s.erase i) x) := fun e p =>
     memLp_localizedGibbs hB hB0 (by fun_prop) p
@@ -410,7 +408,7 @@ theorem integral_sq_norm_sq_localizedGibbs_sub_erase_le {H : Type*} [NormedAddCo
   have hDn : ‖∫ z, T z ∂localizedGibbs B β a h (s.erase i) x‖ ≤ D := by
     simpa using norm_integral_le_of_norm_le_const
       ((ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i) (x := x) hB).mono hD)
-  have key := integral_sq_norm_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+  have key := integral_sq_norm_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hμ
     (memLp_localizedGibbs hB hB0 hT 2) hA hlip hDn (fun e => hw e 2)
     (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
     (rowMomentBound_pos β h R).le (fun z hz => integral_sq_inner_sinh_smul_le hr (hBR z hz))

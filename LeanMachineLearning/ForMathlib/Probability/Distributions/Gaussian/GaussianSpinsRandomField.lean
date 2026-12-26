@@ -49,7 +49,8 @@ theorem log_integral_exp_mul_sum_sub_mul_sq_norm {κ : ℝ} (hκ : 0 < κ) (s : 
   have h2 : 0 < Real.pi / κ := div_pos Real.pi_pos hκ
   simp only [mul_sum_sub_mul_sq_norm_eq]
   rw [integral_exp_neg_mul_sq_norm_add_inner hκ, finrank_euclideanSpace,
-    Real.log_mul (Real.rpow_pos_of_pos h2 _).ne' (Real.exp_pos _).ne', Real.log_rpow h2,
+    Real.log_mul (Real.rpow_pos_of_pos h2 _).ne' (Real.exp_pos _).ne']
+  rw [Real.log_rpow h2,
     Real.log_exp, EuclideanSpace.real_norm_sq_eq]
   simp only [mul_pow, ← Finset.mul_sum]
   ring
@@ -73,7 +74,8 @@ theorem integrable_and_integral_log_integral_exp_mul_sum_sub_mul_sq_norm {κ : �
       (by fun_prop)).trans integral_sq_gaussianReal_zero_one
   have hS := (integrable_finsetSum Finset.univ fun i _ => hi i).const_mul (s ^ 2 / (4 * κ))
   refine ⟨(integrable_const _).add hS, ?_⟩
-  rw [integral_add (integrable_const _) hS, integral_const, probReal_univ, one_smul,
+  rw [integral_add (integrable_const _) hS, integral_const, probReal_univ]
+  rw [one_smul,
     integral_const_mul, integral_finsetSum _ fun i _ => hi i]
   simp only [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
   ring
