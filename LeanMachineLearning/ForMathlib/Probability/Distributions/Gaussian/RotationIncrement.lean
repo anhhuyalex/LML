@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import Mathlib.Algebra.Order.Chebyshev
@@ -32,6 +33,7 @@ family with one member.
 * `abs_integral_sub_le_of_abs_sub_quadratic_le`: the mean of a function that is close to a
   quadratic polynomial.
 * `exists_forall_abs_integral_comp_rotation_sub_le`: the mean of one summand is `O(θ ^ 2)`.
+* `exists_forall_abs_integral_sum_rotation_sub_le`: the mean of `A` is `O(card ι * θ ^ 2)`.
 * `exists_forall_integral_exp_sum_rotation_sub_le`: the exponential moments of `A` are at most
   `exp (C * card ι * θ ^ 2)`. They stay bounded when `card ι` is of order `θ⁻²`.
 * `sq_sum_rotation_sub_le`: the pointwise bound for the error of the second-order expansion.
@@ -151,6 +153,32 @@ private theorem exists_forall_norm_iteratedDeriv_exp_mul_sub_one_le
     fun j _ h3 x => hj j h3 ϑ x).2 3 le_rfl x
   rw [iteratedDeriv_eq_iterate] at h ⊢
   rwa [iterate_deriv_sub_const (by norm_num)]
+
+/-- **The mean of a sum of rotation increments** is at most `C |ι| θ²`. The first-order terms
+vanish, because the new variables are centered. -/
+theorem exists_forall_abs_integral_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D) :
+    ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ (ι : Type*) [Fintype ι] (τ : ι → Θ) (b : ι → ℝ) (z : ℝ),
+      z ^ 2 = 1 →
+      |∫ t : ι → ℝ, ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a))
+        ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤ C * Fintype.card ι * θ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := exists_forall_abs_integral_comp_rotation_sub_le hf hR hD
+  obtain ⟨B, -, -, hB, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  refine ⟨C, hC, fun θ hθ ι _ τ b z hz => ?_⟩
+  have hc (a : ι) : Continuous fun v =>
+      f (τ a) (Real.cos θ * b a + Real.sin θ * (z * v)) - f (τ a) (b a) := by
+    have := (hf (τ a)).continuous
+    fun_prop
+  have hi (a : ι) : Integrable (fun t : ι → ℝ =>
+      f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a))
+      (Measure.pi fun _ => gaussianReal 0 1) :=
+    .of_bound ((hc a).comp (continuous_apply a)).aestronglyMeasurable (B + B) (ae_of_all _ fun t =>
+      (norm_sub_le _ _).trans (add_le_add (hB _ _) (hB _ _)))
+  rw [integral_finsetSum _ fun a _ => hi a]
+  refine (Finset.abs_sum_le_card_mul_of_abs_le _ fun a => (congrArg abs (integral_comp_eval
+    (μ := fun _ : ι => gaussianReal 0 1) (hc a).aestronglyMeasurable)).trans_le
+      (h (τ a) θ hθ (b a) z hz)).trans_eq (by ring)
 
 /-- **The exponential moments of the total increment** under a small rotation of independent
 coordinates, where the coordinate `a` has the function `f (τ a)` of the family, are at most

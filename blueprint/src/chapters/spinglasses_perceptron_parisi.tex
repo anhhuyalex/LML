@@ -4806,12 +4806,35 @@ If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not 
 (5) Let $u=N^{-1/2}\tau$, a unit vector. The fields $g(\sigma)$ depend only on the part of $x$ that is orthogonal to $u$. The pair $(u\cdot x,t)$ is a standard Gaussian vector in the plane and independent of this part. Rotate the pair by the angle $\arctan N^{-1/2}$. The first new coordinate replaces $u\cdot x$, and the second one, multiplied by $\varepsilon_0$, is the new entry $x_{N+1}$. The inverse rotation gives $\xi=t$.
 \end{proof}
 
-\begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}
-  \lean{SpinGlasses.exists_forall_integral_teacher_spin_rotation_le}
+\begin{theorem}[The increment on a set of configurations with large Gibbs weight]\label{thm:pp:restricted-increment}
+  \lean{ProbabilityTheory.integral_log_sum_exp_subtype_sub_le,
+        ProbabilityTheory.neg_le_integral_log_sum_exp_add_sub,
+        ProbabilityTheory.integral_log_sum_exp_add_sub_le_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:ising-rotation, thm:pp:teacher-residual}
+\litsource{No source found for this form; it prepares the lower bound for labels from a teacher}
+Let $S$ and $U$ be finite sets, $H$ an energy on $S$, and $Q$ a random energy on $S\times U$ with integrable values. For $S'\subset S$ let
+\[
+ L(S')=\mathbb E\log\sum_{\sigma\in S',\,u\in U}e^{H(\sigma)+Q(\sigma,u)}-\log\sum_{\sigma\in S'}e^{H(\sigma)} .
+\]
+Let $C,C'\ge0$. Suppose that for every $\sigma\in S$ there is a $u$ with $\mathbb E\,Q(\sigma,u)\ge-C$, and that $\mathbb E\,e^{Q(\sigma,u)}\le e^{C'}$ for all $\sigma\in S'$ and all $u$. Then
+\[
+ L(S)\ge L(S')-2\,(1+C+\log|U|+C')\,\langle1_{S\setminus S'}\rangle_H .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Keep one good $u=u(\sigma)$ for every $\sigma$. Jensen's inequality for the Gibbs measure of $H$ gives $L(S)\ge\langle\mathbb E\,Q(\sigma,u(\sigma))\rangle_H\ge-C$. Jensen's inequality for the logarithm gives $L(S')\le\log|U|+C'$. Let $q$ be the Gibbs weight of $S\setminus S'$. If $q\le\frac12$, then $L(S)\ge L(S')+\log(1-q)$, because a sum over fewer configurations is smaller, and $\log(1-q)\ge-2q$. If $q>\frac12$, then $L(S)-L(S')\ge-C-\log|U|-C'\ge-2q\,(C+\log|U|+C')$.
+\end{proof}
+
+\begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}
+  \lean{SpinGlasses.exists_forall_integral_teacher_spin_rotation_le,
+        SpinGlasses.exists_units_rotation_slope_sq_le,
+        SpinGlasses.exists_forall_teacher_spin_increment_subtype_le,
+        ProbabilityTheory.exists_forall_abs_integral_sum_rotation_sub_le}
+  \leanok
+  \uses{thm:pp:ising-rotation, thm:pp:teacher-residual, thm:pp:restricted-increment}
 \litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
-Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
+(1) Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
 \[
  w=\frac{1-\varepsilon m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}},\qquad
  A(\sigma,\varepsilon)=\sum_a\big(f_{\tau_a}(\cos(\arctan w)\,b_a+\sin(\arctan w)\,\varepsilon t_a)-f_{\tau_a}(b_a)\big),
@@ -4824,10 +4847,16 @@ There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ an
  e=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f_{\tau_a}''-xf_{\tau_a}')(b_a)-c\Big)^2\Big\rangle_H+\frac1N\Big)^{1/2} .
 \]
 The mean averages of an observable $|F|\le Q$ of $n$ replicas differ by at most $4nQCe$.
+
+(2) Suppose only that $|m(\sigma)|<1$, and let $H$, $b$ and $\tau$ be fixed. Let $S'=\{|m|\le\rho\}$. In the notation of Theorem~\ref{thm:pp:restricted-increment}, with $Q=A$, one has $L(S)\ge L(S')-C\,\langle1_{\{|m|>\rho\}}\rangle_H$ for $2\le(1-\rho)N$ and $M\le rN$. The constant depends only on the functions $f_\theta$, on $r$ and on $\rho$.
+
+Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the teacher is not stable when a spin is added. The set $\{|R|<1\}$ is.
 \end{theorem}
 \begin{proof}
   \leanok
-Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle\ge e^{-kr/2}/2$.
+(1) Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle\ge e^{-kr/2}/2$.
+
+(2) Let $\varepsilon$ be the sign of $m(\sigma)$. Then $w^2=(1-|m|)/((N+1)(1+|m|))\le1/(N+1)$, so the mean of $A(\sigma,\varepsilon)$ is at least $-CMw^2\ge-Cr$: the first-order terms are centered. For $|m(\sigma)|\le\rho$ one has $w^2\le2/((1-\rho)N)$ for both spins, and the exponential moment of $A$ is at most $e^{CMw^2}$. Apply Theorem~\ref{thm:pp:restricted-increment}.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}

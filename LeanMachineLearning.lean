@@ -1304,6 +1304,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
