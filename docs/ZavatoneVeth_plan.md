@@ -1199,3 +1199,23 @@ ridge equation with penalty scales as `(λ, ν, spectrum) ↦ (cλ, cν, c·spec
 caller appears.
 
 Open for Lemma 12.6.1: (12.34) itself for structured weight covariances.
+
+## Section 13.4: zero-temperature posterior of deep linear Bayesian networks (done)
+
+`ForMathlib/Probability/Distributions/Gaussian/ScaleMixturePosterior.lean`: the evidence of a
+Gaussian linear model, and the limits of the posterior mean and squared error under a Gaussian
+scale mixture prior. Error found in (13.113): the factor `1 - 1/α₀` needs an isotropic effective
+covariance (blueprint remark).
+
+Kept, and why:
+* `A Aᵀ` positive definite (the case `p < n₀`); the case `p > n₀` (13.110)–(13.111) has no caller
+  yet and needs `Aᵀ A` invertible instead;
+* `y ≠ 0`: at `y = 0` the weights are `s ^ (-p / 2)`, which need not be integrable;
+* real matrices: the Gaussian API used is real.
+
+To do (generalize):
+* that the deep linear network prior is this mixture (`ScaleMixture.lean` gives the law of the
+  output; the statement for the end-to-end weight vector is not yet stated);
+* the thermodynamic limit in (13.113), i.e. concentration of `s̄`;
+* `exists_diagonal_form` and the `conj_diagonal` lemmas are private; move them to
+  `ForMathlib/LinearAlgebra` when a second file needs them.

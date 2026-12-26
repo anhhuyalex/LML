@@ -2607,6 +2607,72 @@ Here $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}
 =\frac\kappa d\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=\kappa n/d$.
 \end{proof}
 
+\section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
+
+Conditionally on the layers after the first, the end-to-end weight of a deep linear network with
+Gaussian priors is Gaussian with a random variance. So the statements are made for the prior
+$w=\sqrt s\,u$, with $u$ standard Gaussian and $s>0$ of any finite law $\nu\ne0$ with a first
+moment.
+
+\begin{theorem}[Evidence of a Gaussian linear model]
+\label{thm:zv:mixtureEvidence}
+\lean{ProbabilityTheory.integral_exp_sq_residual_stdGaussian,
+ProbabilityTheory.integral_mul_exp_sq_residual_stdGaussian}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+J.~Zavatone-Veth, PhD thesis (2024), equation (13.108). For $\beta>0$ and $u$ standard Gaussian,
+\[
+  \mathbb E\,e^{-\frac\beta2|y-Au|^2}
+  =\det(1+\beta AA^\top)^{-1/2}e^{-\frac\beta2y^\top(1+\beta AA^\top)^{-1}y},
+\]
+and the evidence-weighted expectation of $f(u)$ is the evidence times the expectation of $f$ under
+the Gaussian posterior.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+The Gaussian integral of a quadratic exponential, and the identity
+$\beta A(1+\beta A^\top A)^{-1}A^\top=1-(1+\beta AA^\top)^{-1}$.
+\end{proof}
+
+\begin{theorem}[The posterior at zero temperature]
+\label{thm:zv:mixtureZeroTemperature}
+\lean{ProbabilityTheory.tendsto_posteriorMean_gaussianScaleMixture,
+ProbabilityTheory.tendsto_posteriorSqError_gaussianScaleMixture}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+J.~Zavatone-Veth, PhD thesis (2024), equations (13.110)--(13.113), here at finite size and for any
+law of the variance. Let $AA^\top$ be positive definite, $y\ne0$, $w_0=A^\top(AA^\top)^{-1}y$, and
+let $p$ be the number of observations. As $\beta\to\infty$ the posterior mean of $a^\top w$ tends
+to $a^\top w_0$, and the posterior mean of $|\theta-Mw|^2$ tends to
+\[
+  |\theta-Mw_0|^2+\bar s\,\operatorname{tr}\big(M(1-A^\top(AA^\top)^{-1}A)M^\top\big),
+\]
+where $\bar s$ is the mean of $s$ under the density proportional to
+$s^{-p/2}e^{-y^\top(AA^\top)^{-1}y/(2s)}$ against $\nu$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+Given $s$ the posterior is Gaussian. After multiplying by $\beta^{p/2}$ the evidence is bounded
+uniformly in $\beta\ge1$ and $s>0$, because $y\ne0$, so no negative moment of $s$ is needed.
+Dominated convergence applies to numerator and denominator.
+\end{proof}
+
+\begin{remark}[Error in equation (13.113)]
+The thesis writes the thermal variance as $(1-1/\alpha_0)\,n_0$ times the posterior mean of
+$\|f\|^2$. In the notation of Theorem~\ref{thm:zv:mixtureZeroTemperature} the variance is
+$\bar s\,\operatorname{tr}\big(\tilde\Sigma_0(1-P)\big)$, with $P$ the projector on the row space of
+the whitened design and $\tilde\Sigma_0$ the effective data covariance (the prior covariance of the
+first layer composed with the data covariance). This trace equals $n_0-p$ when
+$\tilde\Sigma_0=1$, but not in general. \emph{Severity:} (13.113) is correct for isotropic
+$\tilde\Sigma_0$ only, which is the unstructured case the computation was adapted from.
+\emph{Fix:} keep the trace; its proportional limit at deterministic $\tilde\Sigma_0$ is given by
+Theorem~\ref{thm:zv:thermalLimit} as $p\,\kappa_0$, with $\kappa_0$ the solution of
+$\operatorname{tr}\tilde\Sigma_0(\tilde\Sigma_0+\kappa_0)^{-1}=p$. This agrees with the factor
+$\kappa_0$ in the self-consistent equation (13.2).
+\end{remark}
+
 \section{Kernels of common activation functions (Appendix C.6)}
 
 \begin{lemma}[Arcsine law]
