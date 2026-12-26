@@ -57,7 +57,7 @@ private theorem one_le_exp_one_sub_mul_add {m : ℝ} (hm : |m| ≤ 1) (h : ℝ) 
 
 /-- The partition function of the energy `(ε - m σ) g σ + c (σ, ε)`, for a configuration `σ` with
 the energy `H` and a uniform sign `ε`, is at least `exp (-K) / 2` if `|m| ≤ 1` and `-K ≤ c`. -/
-private theorem half_exp_neg_le_integral_exp_sub_mul_count_tilted {S : Type*} [Finite S]
+theorem half_exp_neg_le_integral_exp_sub_mul_count_tilted {S : Type*} [Finite S]
     [Nonempty S] [MeasurableSpace S] [MeasurableSingletonClass S] (H g : S → ℝ) {m : S → ℝ}
     (hm : ∀ σ, |m σ| ≤ 1) {c : S × ℤˣ → ℝ} {K : ℝ} (hc : ∀ x, -K ≤ c x) :
     Real.exp (-K) / 2 ≤ ∫ x, Real.exp ((((x.2 : ℤ) : ℝ) - m x.1) * g x.1 + c x)

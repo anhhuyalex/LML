@@ -2161,6 +2161,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Synchroni
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound

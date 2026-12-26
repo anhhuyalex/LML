@@ -4944,6 +4944,29 @@ with an absolute constant $K$. The mean averages of an observable $|F|\le A$ of 
 (4) Remove the configurations whose first $N$ spins are not in $S'$ (Lemma~\ref{lem:pp:restricted-replicas}). The others are the configurations $(\sigma,\varepsilon)$ with $\sigma\in S'$. Change the variables as in (2), use the assumption on $U'$, and apply the estimate for replicas in Theorem~\ref{thm:pp:teacher-spin-rotation}(1).
 \end{proof}
 
+\begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
+  \lean{SpinGlasses.exists_forall_abs_integral_teacher_linear_energy_sub_le}
+  \leanok
+  \uses{thm:pp:linear-energy-coefficients}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Section~7}
+Let $\rho<1$ and $r\ge0$. Let $S$ be a finite set, let $R(\sigma)$ and $m$ be numbers in $[-\rho,\rho]$, and let $n>0$. Let $H(\sigma)$ be integrable random energies, and let $y(\sigma)$ be random vectors with $\|y(\sigma)\|^2\le rn$. Let $t$ be a standard Gaussian vector that is independent of $H$ and $y$. Let $|c|\le r$, and let $\psi$ and $\psi'$ be functions that are bounded by $r$ on $[-\rho,\rho]$ and satisfy $|\psi(x)-\psi(m)|\le r|x-m|$ and $|\psi'(x)-\psi'(m)|\le r|x-m|$ there. For $\sigma\in S$ and $\varepsilon=\pm1$ put
+\[
+ B=\psi(R)+\psi'(R)(\varepsilon-R)+\frac{(\varepsilon-R)\,y(\sigma)\cdot t}{\sqrt{n+1}\sqrt{1-R^2}}+\frac{n(1-\varepsilon R)^2}{(n+1)(1-R^2)}\,\frac c2,
+\]
+\[
+ B_0=\psi(m)+\psi'(m)(\varepsilon-m)+\frac{\varepsilon-m}{\sqrt{1-m^2}}\,\frac{y(\sigma)\cdot t}{\sqrt n}+\frac{(\varepsilon-m)^2}{1-m^2}\,\frac c2,
+\]
+where $R=R(\sigma)$. Let $e^2=\mathbb E\langle(R-m)^2\rangle_H+n^{-2}$ with $e\ge0$. There is a constant $C$ that depends only on $r$ and $\rho$ such that
+\[
+ \Big|\mathbb E\log\sum_{\sigma,\varepsilon}e^{H+B_0}-\mathbb E\log\sum_{\sigma,\varepsilon}e^{H+B}\Big|\le Ce,
+\]
+and the mean averages of an observable $|F|\le A$ of $k$ replicas for the energies $H+B$ and $H+B_0$ differ by at most $2AkCe$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Both energies are linear in $t$. The slope $x\mapsto(\varepsilon-x)/\sqrt{1-x^2}$ is bounded by a constant $L$ and Lipschitz with the constant $L$ on $[-\rho,\rho]$. Since $(1-\varepsilon x)^2=(\varepsilon-x)^2$, the coefficients of $B$ are those of $B_0$ with $m$ replaced by $R$ and with the slope multiplied by $s=\sqrt{n/(n+1)}$, and $1-s\le1/n$. So the square of the difference of the coefficients is at most a constant times $(R-m)^2+n^{-2}$. The mean of $e^{B_0}$ over $\sigma$ and $\varepsilon$ is bounded from below, because $\sum_\varepsilon e^{(\varepsilon-m)h}\ge1$ for every $h$. Now apply Theorem~\ref{thm:pp:linear-energy-coefficients}.
+\end{proof}
+
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
   \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
