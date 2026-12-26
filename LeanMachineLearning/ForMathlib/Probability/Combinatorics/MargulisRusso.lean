@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
+public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Probability.Distributions.SetBernoulli
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogOdds
 
 /-!
 # The Margulis–Russo formula and sharp thresholds of increasing events
@@ -86,7 +88,8 @@ section Cube
 
 variable {u : Finset ι}
 
-private theorem image_val_update_true [DecidableEq ι] (q : u → Bool) (i : u) :
+/-- Setting the coordinate `i` of the indicator of a subset of `u` to `true` adds `i`. -/
+theorem _root_.Set.image_val_setOfPred_update_true [DecidableEq ι] (q : u → Bool) (i : u) :
     Subtype.val '' {j | update q i true j = true} =
       insert (i : ι) (Subtype.val '' {j | q j = true}) := by
   have h : {j | update q i true j = true} = insert i {j | q j = true} := by
@@ -94,7 +97,8 @@ private theorem image_val_update_true [DecidableEq ι] (q : u → Bool) (i : u) 
     rcases eq_or_ne j i with rfl | hj <;> simp [*, update_of_ne]
   rw [h, image_insert_eq]
 
-private theorem image_val_update_false [DecidableEq ι] (q : u → Bool) (i : u) :
+/-- Setting the coordinate `i` of the indicator of a subset of `u` to `false` removes `i`. -/
+theorem _root_.Set.image_val_setOfPred_update_false [DecidableEq ι] (q : u → Bool) (i : u) :
     Subtype.val '' {j | update q i false j = true} =
       Subtype.val '' {j | q j = true} \ {(i : ι)} := by
   have h : {j | update q i false j = true} = {j | q j = true} \ {i} := by
@@ -168,6 +172,16 @@ private theorem setBernoulli_real_sdiff (u : Finset ι) {S T : Set (Set ι)} (h 
   simp only [setBernoulli_real_eq_multilinearExtension, indicator_sdiff h]
   exact multilinearExtension_sub _ _ _
 
+/-- The probability of a family of sets as an integral over the cube `u → Bool` with the product
+Bernoulli measure. -/
+theorem setBernoulli_real_eq_integral_pi (u : Finset ι) (S : Set (Set ι))
+    (p : I) :
+    setBer((u : Set ι), p).real S = ∫ q : u → Bool,
+      S.indicator 1 (Subtype.val '' {i | q i = true}) ∂Measure.pi fun _ => Ber(true, false, p) := by
+  classical
+  rw [integral_pi_bernoulliMeasure_eq_multilinearExtension,
+    setBernoulli_real_eq_multilinearExtension]
+
 /-- **The derivative of the probability of a family of sets** in the parameter: the sum over
 `i ∈ u` of `ℙ(insert i s ∈ S) - ℙ(s \ {i} ∈ S)`. -/
 theorem hasDerivWithinAt_setBernoulli_real (u : Finset ι) (S : Set (Set ι)) (p : I) :
@@ -190,12 +204,12 @@ theorem hasDerivWithinAt_setBernoulli_real (u : Finset ι) (S : Set (Set ι)) (p
   have h1 : (fun q => c (update q i true)) = fun q : u → Bool =>
       {s | insert (i : ι) s ∈ S}.indicator 1 (Subtype.val '' {j | q j = true}) := by
     funext q
-    simp only [hc, image_val_update_true]
+    simp only [hc, image_val_setOfPred_update_true]
     rfl
   have h0 : (fun q => c (update q i false)) = fun q : u → Bool =>
       {s | s \ {(i : ι)} ∈ S}.indicator 1 (Subtype.val '' {j | q j = true}) := by
     funext q
-    simp only [hc, image_val_update_false]
+    simp only [hc, image_val_setOfPred_update_false]
     rfl
   have hsec (T : Set (Set ι)) (b : Bool) (hT : (fun q => c (update q i b)) =
         fun q : u → Bool => T.indicator 1 (Subtype.val '' {j | q j = true})) :
@@ -217,6 +231,25 @@ theorem _root_.IsUpperSet.hasDerivWithinAt_setBernoulli_real {S : Set (Set ι)}
     hS (sdiff_subset.trans (subset_insert i s))
   rw [hS.pivotalSet_eq, setBernoulli_real_sdiff u h]
 
+/-- The probability of an increasing family is increasing in the parameter. -/
+theorem _root_.IsUpperSet.monotone_setBernoulli_real {S : Set (Set ι)} (hS : IsUpperSet S)
+    (u : Finset ι) : Monotone fun p : I => setBer((u : Set ι), p).real S := by
+  intro p q hpq
+  set F : ℝ → ℝ := fun t => setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S with hF
+  have hd (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivWithinAt F
+      (∑ i ∈ u, setBer((u : Set ι), projIcc 0 1 zero_le_one t).real (pivotalSet S i))
+      (Icc 0 1) t := by
+    rw [projIcc_of_mem zero_le_one ht]
+    exact hS.hasDerivWithinAt_setBernoulli_real u ⟨t, ht⟩
+  have h : MonotoneOn F (Icc 0 1) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1)
+      (fun t ht => (hd t ht).continuousWithinAt)
+      (fun t ht => (hd t (interior_subset ht)).mono interior_subset)
+      (fun t _ => sum_nonneg fun i _ => measureReal_nonneg)
+  have := h p.property q.property hpq
+  simp only [hF, projIcc_val] at this
+  exact this
+
 /-- Whether `i` belongs to the random set is independent of whether `i` is pivotal. With the
 Margulis–Russo formula this gives the second expression of [van Handel], Lemma 8.5. -/
 theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i ∈ u)
@@ -231,9 +264,9 @@ theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i 
     have h : Subtype.val '' {j | update q i' b j = true} ∈ pivotalSet S i ↔
         Subtype.val '' {j | q j = true} ∈ pivotalSet S i := by
       cases b
-      · rw [image_val_update_false]
+      · rw [image_val_setOfPred_update_false]
         exact sdiff_singleton_mem_pivotalSet
-      · rw [image_val_update_true]
+      · rw [image_val_setOfPred_update_true]
         exact insert_mem_pivotalSet
     simp only [hd, indicator_apply, h, Pi.one_apply]
   have hmem : (fun q : u → Bool => ({s | i ∈ s} ∩ pivotalSet S i).indicator (1 : Set ι → ℝ)
@@ -273,7 +306,7 @@ theorem setBernoulli_real_mul_one_sub_le_sum_pivotalSet (u : Finset ι) (S : Set
   have hpiv (i : u) : (fun q => (c (update q i true) - c (update q i false)) ^ 2) =
       fun q => (pivotalSet S i).indicator 1 (Subtype.val '' {j | q j = true}) := by
     funext q
-    simp only [hc, image_val_update_true, image_val_update_false]
+    simp only [hc, image_val_setOfPred_update_true, image_val_setOfPred_update_false]
     by_cases h1 : insert (i : ι) (Subtype.val '' {j | q j = true}) ∈ S <;>
       by_cases h0 : Subtype.val '' {j | q j = true} \ {(i : ι)} ∈ S <;>
       simp [h1, h0]
@@ -285,14 +318,14 @@ theorem setBernoulli_real_mul_one_sub_le_sum_pivotalSet (u : Finset ι) (S : Set
   ring
 
 /-- An increasing family that does not contain `u` has probability zero. -/
-private theorem setBernoulli_real_eq_zero {S : Set (Set ι)} (hS : IsUpperSet S) {u : Set ι}
+theorem setBernoulli_real_eq_zero {S : Set (Set ι)} (hS : IsUpperSet S) {u : Set ι}
     (hu : u ∉ S) (p : I) : setBer(u, p).real S = 0 := by
   have h : {s ∈ S | s ⊆ u} = ∅ := eq_empty_of_forall_notMem fun s hs => hu (hS hs.2 hs.1)
   rw [measureReal_def, setBernoulli_apply_eq_apply_subsets, h]
   simp
 
 /-- A nontrivial event has probability strictly between `0` and `1` for `p` in `(0, 1)`. -/
-private theorem setBernoulli_real_mem_Ioo {S : Set (Set ι)} {u : Finset ι}
+theorem setBernoulli_real_mem_Ioo {S : Set (Set ι)} {u : Finset ι}
     (hu : (u : Set ι) ∈ S) (h0 : ∅ ∉ S) {p : I} (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) :
     setBer((u : Set ι), p).real S ∈ Ioo (0 : ℝ) 1 := by
   constructor
@@ -365,38 +398,28 @@ private theorem monotoneOn_setBernoulli_logOdds {S : Set (Set ι)} (hS : IsUpper
       Real.log (1 - setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S) -
       (Real.log t - Real.log (1 - t))) (Ioo 0 1) := by
   set F : ℝ → ℝ := fun t => setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S with hF
-  have key : ∀ t ∈ Ioo (0 : ℝ) 1, ∃ d, 0 ≤ d ∧ HasDerivAt
-      (fun t => Real.log (F t) - Real.log (1 - F t) - (Real.log t - Real.log (1 - t))) d t := by
-    intro t ht
-    have htI : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht
-    have hFt : F t = setBer((u : Set ι), ⟨t, htI⟩).real S := by
-      simp only [hF, projIcc_of_mem _ htI]
-    have hD : HasDerivAt F
-        (∑ i ∈ u, setBer((u : Set ι), ⟨t, htI⟩).real (pivotalSet S i)) t :=
-      (hS.hasDerivWithinAt_setBernoulli_real u ⟨t, htI⟩).hasDerivAt (Icc_mem_nhds ht.1 ht.2)
-    have hP := setBernoulli_real_mul_one_sub_le_sum_pivotalSet u S ⟨t, htI⟩
-    have hmem := setBernoulli_real_mem_Ioo hu h0 (p := ⟨t, htI⟩) ht
-    rw [← hFt] at hP hmem
-    set D := ∑ i ∈ u, setBer((u : Set ι), ⟨t, htI⟩).real (pivotalSet S i)
-    have h1 : F t ≠ 0 := hmem.1.ne'
-    have h2 : 1 - F t ≠ 0 := (sub_pos.2 hmem.2).ne'
-    have h3 : t ≠ 0 := ht.1.ne'
+  have hIcc {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht
+  refine monotoneOn_log_sub_log_one_sub_sub (convex_Ioo 0 1)
+    (g' := fun t => ∑ i ∈ u,
+      setBer((u : Set ι), projIcc 0 1 zero_le_one t).real (pivotalSet S i))
+    (h' := fun t => 1 / (t * (1 - t))) (fun t ht => ?_) (fun t ht => ?_) (fun t ht => ?_)
+    fun t ht => ?_
+  · simp only [projIcc_of_mem _ (hIcc ht)]
+    exact (hS.hasDerivWithinAt_setBernoulli_real u ⟨t, hIcc ht⟩).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2)
+  · have h3 : t ≠ 0 := ht.1.ne'
     have h4 : 1 - t ≠ 0 := (sub_pos.2 ht.2).ne'
-    refine ⟨D / (F t * (1 - F t)) - 1 / (t * (1 - t)), ?_, ?_⟩
-    · have hF0 : 0 < F t * (1 - F t) := mul_pos hmem.1 (sub_pos.2 hmem.2)
-      have ht0 : 0 < t * (1 - t) := mul_pos ht.1 (sub_pos.2 ht.2)
-      rw [sub_nonneg, div_le_div_iff₀ ht0 hF0]
-      linarith only [hP]
-    · refine (((hD.log h1).sub ((hD.const_sub 1).log h2)).sub
-        (((hasDerivAt_id t).log h3).sub (((hasDerivAt_id t).const_sub 1).log h4))).congr_deriv ?_
-      simp only [id_eq]
-      field_simp
-      ring
-  choose! d hd0 hd using key
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := d) (convex_Ioo 0 1)
-    (fun t ht => (hd t ht).continuousAt.continuousWithinAt) (fun t ht => ?_) fun t ht => ?_
-  · exact (hd t (interior_subset ht)).hasDerivWithinAt
-  · exact hd0 t (interior_subset ht)
+    refine (((hasDerivAt_id t).log h3).sub
+      (((hasDerivAt_id t).const_sub 1).log h4)).congr_deriv ?_
+    simp only [id_eq]
+    field_simp
+    ring
+  · simp only [projIcc_of_mem _ (hIcc ht)]
+    exact setBernoulli_real_mem_Ioo hu h0 (p := ⟨t, hIcc ht⟩) ht
+  · have ht0 : 0 < t * (1 - t) := mul_pos ht.1 (sub_pos.2 ht.2)
+    simp only [projIcc_of_mem _ (hIcc ht)]
+    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ ht0, mul_comm (∑ i ∈ u, _)]
+    exact setBernoulli_real_mul_one_sub_le_sum_pivotalSet u S ⟨t, hIcc ht⟩
 
 /-- **The odds inequality**: for an increasing family, the odds of `S` divided by the odds
 `p / (1 - p)` are nondecreasing in `p`. Equality holds for `S = {s | i ∈ s}`. -/

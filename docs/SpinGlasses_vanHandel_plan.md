@@ -19,6 +19,10 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
 | Corollary 8.6 (Bollobás–Thomason), constant `((1-ε)/ε)² - 1` | `IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq` | same |
+| Theorem 2.18 and Corollary 2.30 for finite chains | `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le`, `…integral_two_mul_dirichletForm_heatSemigroup_mulVec` | `ForMathlib/Probability/MarkovChain/Hypercontractivity.lean` |
+| Theorem 8.9 (Gross), both directions; Lemma 8.12 | `…IsReversible.lpNorm_heatSemigroup_mulVec_le`, `…mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le`, `…four_mul_mul_entropy_le_dirichletBilinForm_log` | same |
+| Theorem 8.17 on finite product spaces, constant `2/α` | `ProbabilityTheory.variance_pi_le_sum_lpNorm_sq_div_log` | `ForMathlib/Probability/MarkovChain/L1L2Inequality.lean` |
+| Corollary 8.19 (every function and influence forms), Problem 8.10, Theorem 8.24, Corollary 8.25 (constant `8 log((1-ε)/ε)`) | `…variance_pi_bernoulli_le_sum_div_log`, `…exists_setBernoulli_real_mul_log_card_le`, `…setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`, `IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc` | `ForMathlib/Probability/Combinatorics/FriedgutKalai.lean` |
 | Lemma 7.6 (Panchenko) | `MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le` | `ForMathlib/Probability/Moments/ConvexDomination.lean` |
 | Lemma 7.4, Rademacher half, under any convex increasing `Φ` | `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le` | `ForMathlib/Probability/Moments/Symmetrization.lean` |
 | Lemma 7.4, Gaussian half | `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian` | `ForMathlib/Probability/Moments/RademacherGaussian.lean` |
@@ -64,6 +68,17 @@ LML: the mean form with the empirical Rademacher complexity
   Coordinates of different types are covered by `Z := Σ i, Z i`; not stated, no caller.
 * Symmetrization: finitely many coordinates and uniform signs.
 
+* Tau Ceti's `eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow` replaces the interpolation inequality that
+  was first written here.
+* `LpNormInterpolation.lean` supplies `sq_lpNorm_two_eq_integral_norm_sq` to the Markov chain and
+  cube files; variance decay uses `gronwall_exponential_decay_Icc`.
+* The influence form of the `L¹`–`L²` inequality is the indicator case of the form for every
+  function on the cube.
+
+* Gross's theorem, variance decay and the `L¹`–`L²` inequality are for finite state spaces: the
+  semigroup, log-Sobolev and Dirichlet form results of Tau Ceti that they use are finite. General
+  Markov semigroups are not attempted.
+* `L¹`–`L²`: the factors are finite; countable or general factors need the abstract version.
 * `hasDerivAt_sum_prod_update` and `sum_prod_update_smul_eq` (`HypercubeAverage*.lean`) are the
   `±1` form of the multilinear extension over a field of characteristic zero. Their proofs are
   about ten lines; deriving them through the equivalence `(ι → ℤˣ) ≃ (ι → Bool)` would be longer.
@@ -82,7 +97,8 @@ LML: the mean form with the empirical Rademacher complexity
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
    two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
    every `x`, not only in the domain.
-2. Section 8.2–8.3: biased hypercontractivity, then Friedgut–Kalai (Cor. 8.25).
+2. Section 8.3: the abstract Theorem 8.17 (operators `Γ_i` with `Γ_i (P_t f) ≲ P_t (Γ_i f)`) and the
+   Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
 3. Chapter 6.3–6.4: the majorizing measure lower bound (Theorem 6.21), labelled and admissible
    nets (Theorem 6.30), partitioning schemes (Theorem 6.38). The upper bound is done.
 4. Section 7.3–7.4: combinatorial dimension and iteration (missing).
@@ -98,5 +114,12 @@ LML: the mean form with the empirical Rademacher complexity
 
 * Symmetrization with an integrable envelope instead of a uniform bound
   (`integrable_iSup_of_abs_le` already allows it).
+* `map_inter_setBernoulli` (in `BinomialRandomGraph.lean`) belongs with `map_image_setBernoulli`
+  in `ForMathlib/Probability/Distributions/SetBernoulli.lean`; both are cases of pushing the random
+  set forward along a map.
+* The variance decay for finite chains and `DissipativeDecay.lean` (operator semigroups) are the
+  same theorem in two settings; a statement on `L²(π)` would give both.
+* Interpolation between `L¹` and `L²` for `p₁ = ∞` and general endpoints of
+  `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
 * `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
   seminormed group would cover both.

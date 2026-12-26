@@ -119,7 +119,9 @@ the event $D_if=1$.
 \begin{lemma}[Cube representation]\label{lem:vanhandel:setbernoulli-cube}
   \lean{ProbabilityTheory.setBernoulli_real_eq_multilinearExtension, ProbabilityTheory.pivotalSet,
         ProbabilityTheory.mem_pivotalSet, ProbabilityTheory.insert_mem_pivotalSet,
-        ProbabilityTheory.sdiff_singleton_mem_pivotalSet, IsUpperSet.pivotalSet_eq}
+        ProbabilityTheory.sdiff_singleton_mem_pivotalSet, IsUpperSet.pivotalSet_eq,
+        Set.image_val_setOfPred_update_true, Set.image_val_setOfPred_update_false,
+        ProbabilityTheory.setBernoulli_real_eq_integral_pi}
   \leanok
   \uses{def:vanhandel:multilinear}
 \litsource{van Handel, proof of Lemma~8.5}
@@ -168,7 +170,9 @@ Apply Lemma~\ref{lem:vanhandel:biased-poincare} to the indicator of $S$.
 \end{proof}
 
 \begin{theorem}[Critical probabilities exist and are unique]\label{thm:vanhandel:critical}
-  \lean{IsUpperSet.strictMono_setBernoulli_real, ProbabilityTheory.exists_setBernoulli_real_eq}
+  \lean{IsUpperSet.strictMono_setBernoulli_real, ProbabilityTheory.exists_setBernoulli_real_eq,
+        IsUpperSet.monotone_setBernoulli_real, ProbabilityTheory.setBernoulli_real_eq_zero,
+        ProbabilityTheory.setBernoulli_real_mem_Ioo}
   \leanok
   \uses{thm:vanhandel:margulis-russo}
 \litsource{van Handel, Section~8.1 (definition of $p_\varepsilon$ and $p_c$)}
@@ -180,6 +184,18 @@ is increasing, $p\mapsto\mathbf P_p[S]$ is strictly increasing on $[0,1]$, so th
   \uses{lem:vanhandel:setbernoulli-poincare}
 Existence is the intermediate value theorem between $\mathbf P_0[S]=0$ and $\mathbf P_1[S]=1$. For $p\in(0,1)$
 the probability is strictly between $0$ and $1$, so the Poincar\'e inequality makes the derivative positive.
+\end{proof}
+
+\begin{lemma}[Comparison of log-odds]\label{lem:vanhandel:log-odds}
+  \lean{monotoneOn_log_sub_log_one_sub_sub}
+  \leanok
+\litsource{van Handel, proof of Corollary~8.6}
+Let $g$ take values in $(0,1)$ on an interval, with $g'\ge h'\,g(1-g)$. Then
+$\log g-\log(1-g)-h$ is nondecreasing.
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiate.
 \end{proof}
 
 \begin{theorem}[Odds inequality]\label{thm:vanhandel:odds}
@@ -234,6 +250,258 @@ existence of $p_\varepsilon$ and $p_{1-\varepsilon}$ forces $f$ to be nonconstan
 form cannot be dropped for $\varepsilon>\frac12$: majority of many coordinates with $p=0.51$, $q=0.49$
 satisfies both probability bounds for $\varepsilon$ close to $1$.
 \end{remark}
+
+\section{Hypercontractivity (van Handel, Section~8.2)}
+
+Let $\kappa$ be a Markov kernel on a finite set $S$ with invariant probability measure $\pi$, let $P$ be its
+transition matrix, $H_t=e^{t(P-1)}$, and
+$\mathcal E(f)=\frac12\sum_{x,y}\pi(x)\,\kappa(x,y)\,(f(x)-f(y))^2$.
+
+\begin{theorem}[Poincar\'e inequality and variance decay for finite chains]\label{thm:vanhandel:chain-variance}
+  \lean{ProbabilityTheory.variance_eq_sq_lpNorm_two_of_integral_eq_zero,
+        ProbabilityTheory.Kernel.Invariant.integral_heatSemigroup_mulVec,
+        ProbabilityTheory.Kernel.Invariant.hasDerivAt_variance_heatSemigroup_mulVec,
+        ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.Invariant.sq_lpNorm_two_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec}
+  \leanok
+  \uses{lem:vanhandel:interpolation}
+\litsource{van Handel, Theorem~2.18 and Corollary~2.30}
+$\int H_tf\,d\pi=\int f\,d\pi$ and $\frac d{dt}\mathrm{Var}_\pi(H_tf)=-2\,\mathcal E(H_tf)$. If
+$\lambda\,\mathrm{Var}_\pi g\le\mathcal E(g)$ for all $g$, then
+$\mathrm{Var}_\pi(H_tf)\le e^{-2\lambda t}\,\mathrm{Var}_\pi f$ for $t\ge0$, hence
+$\|H_tf\|_2^2\le e^{-2\lambda t}\|f\|_2^2$ for $\int f\,d\pi=0$; and if $\lambda>0$,
+\[
+\mathrm{Var}_\pi f=\int_0^\infty2\,\mathcal E(H_tf)\,dt .
+\]
+Reversibility is not needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Differentiate the variance and apply Gr\"onwall's lemma. The variance tends to $0$, which gives the integral.
+\end{proof}
+
+\begin{theorem}[Gross]\label{thm:vanhandel:gross}
+  \lean{ProbabilityTheory.Kernel.IsReversible.lpNorm_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.IsReversible.mul_entropy_sq_le_dirichletForm_of_lpNorm_le,
+        ProbabilityTheory.Kernel.IsReversible.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le}
+  \leanok
+\litsource{van Handel, Theorem~8.9}
+For a reversible chain and $c\in\mathbf R$ the following are equivalent:
+\begin{enumerate}
+\item $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$;
+\item $\|H_tf\|_{1+(p-1)e^{4ct}}\le\|f\|_p$ for all $f$, $p\ge1$ and $t\ge0$.
+\end{enumerate}
+For $2\Rightarrow1$ it suffices to take $p=2$ and positive $f$; for one positive $f$ the bound along that $f$
+gives the inequality for that $f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$1\Rightarrow2$: for $f$ bounded below the norm $t\mapsto\|H_tf\|_{q(t)}$ is nonincreasing by
+\texttt{IsReversible.exists\_hasDerivAt\_lpNorm\_ofReal\_nonpos} of Tau~Ceti (Lemmas~8.8 and~8.11); apply this
+to $|f|+\varepsilon$. If every $g^2$ has entropy zero, $\pi$ is a point mass and both sides are equal.
+$2\Rightarrow1$: the right derivative at $t=0$ of the norm is at most $0$. For an arbitrary $g$ apply this to
+$|g|+\varepsilon$, use $\mathcal E(|g|+\varepsilon)\le\mathcal E(g)$ and let $\varepsilon\to0$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:gross}
+The notes write the inequality as $\mathrm{Ent}_\mu(f^2)\le2c'\,\mathcal E(f,f)$ and the exponent as
+$1+(p-1)e^{2t/c'}$, so $c=1/(2c')$. The theorem is stated for finite chains, not for general Markov semigroups.
+\end{remark}
+
+\begin{lemma}[Modified logarithmic Sobolev inequality]\label{lem:vanhandel:mlsi}
+  \lean{ProbabilityTheory.Kernel.four_mul_mul_entropy_le_dirichletBilinForm_log}
+  \leanok
+\litsource{van Handel, Lemma~8.12}
+If $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$, then
+$4c\,\mathrm{Ent}_\pi f\le\mathcal E(f,\log f)$ for every positive $f$. Neither reversibility nor invariance is
+needed.
+\end{lemma}
+\begin{proof}
+  \leanok
+Use $4(\sqrt a-\sqrt b)^2\le(a-b)(\log a-\log b)$.
+\end{proof}
+
+\begin{lemma}[Decay with a hypercontractive gain]\label{lem:vanhandel:hyper-decay}
+  \lean{ProbabilityTheory.Kernel.IsReversible.sq_lpNorm_two_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.continuous_sq_lpNorm_two_heatSemigroup_mulVec}
+  \leanok
+  \uses{thm:vanhandel:gross, thm:vanhandel:chain-variance}
+\litsource{van Handel, proof of Theorem~8.17}
+Let the chain be reversible with $\lambda\,\mathrm{Var}_\pi g\le\mathcal E(g)$ and
+$c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$. If $\int f\,d\pi=0$ and $t\ge0$, then
+\[
+\|H_tf\|_2^2\le e^{-\lambda t}\,\|f\|_{1+e^{-2ct}}^2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The spectral gap gains $e^{-\lambda t}$ from time $t/2$ to $t$, and hypercontractivity gives
+$\|H_{t/2}f\|_2\le\|f\|_{1+e^{-2ct}}$.
+\end{proof}
+
+\section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
+
+\begin{lemma}[Norms between $L^1$ and $L^2$]\label{lem:vanhandel:interpolation}
+  \lean{MeasureTheory.lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow,
+        MeasureTheory.sq_lpNorm_two_eq_integral_norm_sq,
+        MeasureTheory.log_lpNorm_two_div_lpNorm_one_nonneg,
+        MeasureTheory.sq_lpNorm_le_sq_lpNorm_two_mul_exp}
+  \leanok
+\litsource{van Handel, proof of Theorem~8.17}
+For $p\in[1,2]$ on a finite measure space $\|f\|_p\le\|f\|_1^{2/p-1}\|f\|_2^{2-2/p}$. On a probability space
+\[
+\|f\|_p^2\le\|f\|_2^2\,\exp\Big(-(2-p)\log\frac{\|f\|_2}{\|f\|_1}\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The first bound is Tau~Ceti's interpolation inequality.
+\end{proof}
+
+\begin{lemma}[The time integral]\label{lem:vanhandel:time-integral}
+  \lean{MeasureTheory.integral_Ioi_le_lpNorm_two_sq_div_log}
+  \leanok
+  \uses{lem:vanhandel:interpolation}
+\litsource{van Handel, proof of Theorem~8.17}
+If $\alpha\in(0,\frac12]$ and $0\le F(t)\le e^{-t}\|g\|_{1+e^{-2\alpha t}}^2$ for $t>0$ on a probability space,
+then
+\[
+\int_0^\infty F(t)\,dt\le\frac{\|g\|_2^2}{\alpha\,\big(1+\log(\|g\|_2/\|g\|_1)\big)} .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:interpolation}
+Bound the integrand by $e^{-2\alpha t}\exp\big(-L(1-e^{-2\alpha t})\big)\|g\|_2^2$ with
+$L=\log(\|g\|_2/\|g\|_1)$ and integrate.
+\end{proof}
+
+\begin{theorem}[$L^1$--$L^2$ inequality on products]\label{thm:vanhandel:l1l2}
+  \lean{ProbabilityTheory.variance_pi_le_sum_lpNorm_sq_div_log}
+  \leanok
+  \uses{lem:vanhandel:hyper-decay, lem:vanhandel:time-integral}
+\litsource{van Handel, Theorem~8.17 (Talagrand; Cordero-Erausquin and Ledoux)}
+Let $\pi=\bigotimes_{i\le n}\pi_i$ be a product of probability measures on finite spaces,
+$\delta_if(x)=f(x)-\int f(x_1,\dots,y,\dots,x_n)\,\pi_i(dy)$, and let $\alpha>0$ satisfy
+$\alpha\,\mathrm{Ent}_{\pi_i}(g^2)\le\mathrm{Var}_{\pi_i}g$ for all $i$ and $g$. Then
+\[
+\mathrm{Var}_\pi f\le\frac2\alpha\sum_{i\le n}\frac{\|\delta_if\|_2^2}{1+\log(\|\delta_if\|_2/\|\delta_if\|_1)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:hyper-decay, lem:vanhandel:time-integral, thm:vanhandel:chain-variance}
+Consider the chain that redraws one uniformly chosen coordinate. Its semigroup commutes with $\delta_i$, so
+$\mathrm{Var}_\pi f=\sum_i2\int_0^\infty\|H_{nt}\delta_if\|_2^2\,dt$. Apply the last two lemmas with spectral gap
+$1/n$ and logarithmic Sobolev constant $\alpha/n$. If $\alpha>\frac12$, every $\pi_i$ is a point mass.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:l1l2}
+The notes prove an abstract version for a semigroup whose generator splits into operators $\Gamma_i$ with
+$\Gamma_i(P_tf)\lesssim P_t(\Gamma_if)$; here only the product case $\Gamma_i=|\delta_i|$ is formalized, so
+the Gaussian case (Corollary~8.18) is not covered. The constant $2/\alpha$ is explicit, and the truncation of
+the time integral used in the notes is not needed.
+\end{remark}
+
+\begin{lemma}[Fluctuation in one coordinate of the biased cube]\label{lem:vanhandel:cube-fluctuation}
+  \lean{ProbabilityTheory.integral_abs_sub_integral_update_pow_bernoulli,
+        Real.sqrt_mul_one_sub_le_twoPointConstant}
+  \leanok
+\litsource{van Handel, proof of Corollary~8.19}
+With $D_if(x)=f(x_1,\dots,1,\dots,x_n)-f(x_1,\dots,0,\dots,x_n)$ and $r\in\mathbf N$,
+\[
+\mathbf E_p|\delta_if|^r=\big(p(1-p)^r+(1-p)p^r\big)\,\mathbf E_p|D_if|^r .
+\]
+The two-point logarithmic Sobolev constant $c(p)$ satisfies $\sqrt{p(1-p)}\le c(p)$ for $p\in(0,1)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Average over the coordinate $i$. The second statement compares the geometric and the logarithmic mean.
+\end{proof}
+
+\begin{theorem}[$L^1$--$L^2$ inequality on the biased cube]\label{thm:vanhandel:l1l2-cube}
+  \lean{ProbabilityTheory.variance_pi_bernoulli_le_sum_div_log,
+        ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_div_log}
+  \leanok
+  \uses{thm:vanhandel:l1l2, lem:vanhandel:cube-fluctuation, lem:vanhandel:setbernoulli-cube}
+\litsource{van Handel, Corollary~8.19}
+For $p\in(0,1)$ and every $f$ on $\{0,1\}^n$
+\[
+\mathrm{Var}_pf\le\frac2{c(p)}\sum_{i\le n}
+\frac{p(1-p)\,\mathbf E_p(D_if)^2}{1+\frac12\log\dfrac{\mathbf E_p(D_if)^2}{4p(1-p)\,(\mathbf E_p|D_if|)^2}} .
+\]
+For $f=1_S$ and influences $I_i=\mathbf P_p[i\text{ pivotal}]$,
+\[
+\mathbf P_p[S](1-\mathbf P_p[S])\le\frac2{c(p)}\sum_i\frac{p(1-p)I_i}{1-\frac12\log(4p(1-p)I_i)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:l1l2, lem:vanhandel:cube-fluctuation}
+Apply Theorem~\ref{thm:vanhandel:l1l2} with $\alpha=c(p)$, which is the two-point inequality of Tau~Ceti, and
+Lemma~\ref{lem:vanhandel:cube-fluctuation} with $r=1,2$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:l1l2-cube}
+Since $p(1-p)/c(p)\le\frac12$, the right side is at most
+$\sum_i\mathbf E_p(D_if)^2/\big(1+\frac12\log(\cdots)\big)$, so the form of the notes holds with a constant
+independent of $p$.
+\end{remark}
+
+\begin{theorem}[A large influence]\label{thm:vanhandel:large-influence}
+  \lean{ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le}
+  \leanok
+  \uses{thm:vanhandel:l1l2-cube, lem:vanhandel:setbernoulli-poincare}
+\litsource{van Handel, Problem~8.10 (Bourgain, Kahn, Kalai, Katznelson and Linial)}
+For $n\ge1$, every family $S$ and every $p\in[0,1]$ there is $i$ with
+$\mathbf P_p[S](1-\mathbf P_p[S])\log n\le4n\,I_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:l1l2-cube, lem:vanhandel:setbernoulli-poincare, lem:vanhandel:cube-fluctuation}
+Let $M$ be the largest influence. If $nM\ge\log n$ the claim is clear. Otherwise $-\log M\ge\frac12\log n$, and
+the $L^1$--$L^2$ inequality gives the bound.
+\end{proof}
+
+\begin{theorem}[Invariant families]\label{thm:vanhandel:invariant}
+  \lean{ProbabilityTheory.map_image_setBernoulli,
+        ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet}
+  \leanok
+  \uses{thm:vanhandel:large-influence}
+\litsource{van Handel, Theorem~8.24}
+If $S$ is invariant under a transitive family of permutations of $n$ points, then for every $p\in[0,1]$
+\[
+\mathbf P_p[S](1-\mathbf P_p[S])\log n\le4\sum_{i\le n}I_i .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:large-influence}
+The law of the random set is invariant under permutations, so all influences are equal.
+\end{proof}
+
+\begin{theorem}[Friedgut--Kalai sharp threshold]\label{thm:vanhandel:friedgut-kalai}
+  \lean{IsUpperSet.setBernoulli_real_odds_mul_exp_le,
+        IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc}
+  \leanok
+  \uses{thm:vanhandel:invariant, thm:vanhandel:margulis-russo, thm:vanhandel:critical, lem:vanhandel:log-odds}
+\litsource{van Handel, Corollary~8.25}
+Let $S$ be increasing and invariant under a transitive family of permutations of $n$ points, and $p\le q$. Then
+\[
+\mathbf P_p[S](1-\mathbf P_q[S])\,n^{(q-p)/4}\le\mathbf P_q[S](1-\mathbf P_p[S]).
+\]
+Consequently, if $\varepsilon>0$, $\mathbf P_p[S]\ge\varepsilon$ and $\mathbf P_q[S]\le1-\varepsilon$, then
+\[
+(q-p)\log n\le8\log\frac{1-\varepsilon}\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:invariant, thm:vanhandel:margulis-russo, lem:vanhandel:log-odds}
+By the Margulis--Russo formula and the last theorem,
+$\frac d{dp}\log\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}\ge\frac14\log n$.
+\end{proof}
 
 \section{Passing tail bounds through symmetrization (van Handel, Lemma~7.6)}
 
