@@ -380,7 +380,7 @@ private theorem one_sub_mul_integral_norm_sub_le [DecidableEq n] [Nonempty m]
 `𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`, where `h` and `g` are standard Gaussian vectors of `ℝᵐ` and
 `ℝⁿ`.  This is Gordon's escape through a mesh with `K` the whole unit sphere. -/
 theorem integral_norm_sub_integral_norm_le_integral_minimalStretch [DecidableEq n]
-    [Nonempty m] [Nonempty n] :
+    [Nonempty n] :
     (∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m)) -
         ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ n) ≤
       ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
@@ -412,7 +412,6 @@ theorem sqrt_card_sub_sqrt_card_le_integral_minimalStretch [DecidableEq n] [None
       ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
         ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
   classical
-  have : Nonempty m := Fintype.card_pos_iff.1 (Fintype.card_pos.trans_le hnm)
   have h := sqrt_finrank_sub_sqrt_finrank_le_integral_norm_stdGaussian_sub
     (E := EuclideanSpace ℝ m) (F := EuclideanSpace ℝ n)
     (by rw [finrank_euclideanSpace]; exact Fintype.card_pos)

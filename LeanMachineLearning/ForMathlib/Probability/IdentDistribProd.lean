@@ -12,7 +12,7 @@ public import Mathlib.Probability.IdentDistrib
 /-!
 # Equivariant mixtures: invariance in law of `F (R, ξ)`
 
-Let `R` be a random parameter and `ξ ~ γ` an independent noise.  Suppose a measurable map `φ` of
+Let `R` be a random parameter and `ξ ~ γ` an independent noise.  Suppose a map `φ` of
 the parameter space leaves the law of `R` invariant, and that for almost every parameter `a`, the
 law of `ρ (F (a, ξ))` equals the law of `F (φ a, ξ)`.  Then `ρ (F (R, ξ))` and `F (R, ξ)` have the
 same law (`ProbabilityTheory.identDistrib_prod_comp_of_ae_map_eq`).  This is the mechanism by which
@@ -32,7 +32,7 @@ variable {Ω Y Ξ Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Y] [Measurabl
 /-- **Invariance in law of an equivariant mixture.** -/
 theorem identDistrib_prod_comp_of_ae_map_eq {P : Measure Ω}
     {γ : Measure Ξ} [SFinite γ] {R : Ω → Y} (hR : Measurable R) {F : Y × Ξ → Z}
-    (hF : Measurable F) {ρ : Z → Z} (hρ : Measurable ρ) {φ : Y → Y} (hφ : Measurable φ)
+    (hF : Measurable F) {ρ : Z → Z} (hρ : Measurable ρ) {φ : Y → Y}
     (h1 : ∀ᵐ ω ∂P, γ.map (fun ξ => ρ (F (R ω, ξ))) = γ.map (fun ξ => F (φ (R ω), ξ)))
     (h2 : IdentDistrib (φ ∘ R) R P P) :
     IdentDistrib (fun z : Ω × Ξ => ρ (F (R z.1, z.2))) (fun z => F (R z.1, z.2))
