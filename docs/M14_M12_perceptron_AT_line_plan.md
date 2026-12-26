@@ -52,7 +52,7 @@ The number in brackets is the item under “Results to aim for after M14”.
 Found by the agents while they worked. This list has priority over new theorems. Tick an item when it is done, or write why it was kept.
 
 - [x] ∫ z² dγ = 1 is proved again in `PatternLawUniversality.lean`, `IidLogSumExp.lean` and `GaussianMomentBound.lean`. Use `integral_sq_gaussianReal_zero_one` (`InnerPowMoments.lean`) or Tau Ceti’s `integral_sq_gaussianReal`. *Done.*
-- [x] `one_sub_tanh_sq_le_four_mul_exp_neg` (`TanhRootEstimates.lean`) is Tau Ceti’s `one_sub_tanh_sq_le`. *Done: one line from Tau Ceti. Delete it when the Hopfield files are free.*
+- [x] `one_sub_tanh_sq_le_four_mul_exp_neg` (`TanhRootEstimates.lean`) is Tau Ceti’s `one_sub_tanh_sq_le`. *Done: LML’s copy is deleted (26 December), and its five uses take Tau Ceti’s bound.*
 - [x] `gaussianReal_Ici_zero` (`Gaussian/ChangeOfVariables.lean`) is Tau Ceti’s `gaussianReal_zero_Ici_zero`. *Done, and LML’s copy is deleted.*
 - [x] `integral_sq_le_four_mul_integral_sq_mul_measureReal_ge` (`PaleyZygmund.lean`) looks like the case θ = 1/2 of Tau Ceti’s `one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt`. Check. *Done.*
 - [x] LML’s Mills ratio lemmas overlap Tau Ceti’s `MillsRatio`. *Done: ours are derived from Tau Ceti’s. Both files stay, because LML has more results on tails.*

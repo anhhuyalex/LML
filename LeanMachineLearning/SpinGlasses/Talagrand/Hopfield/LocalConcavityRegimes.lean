@@ -101,10 +101,10 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     (b := 100 * Real.sqrt (Real.log (2 / a))) (ρ := 1) (a := a) (κ' := β / 4) (r := r)
     (by positivity) hbr (fun x hx => ?_) (fun x => ?_) (by positivity) zero_le_one one_pos le_rfl
     ha0 ha1 le_rfl ?_ ?_ ?_
-  · refine hbridge.trans_eq ?_
-    simp only [ha2, one_pow, div_one, mul_one, mul_one_div]
-  · have : β * m₂ ≤ 2 * (β * (m + x) + h) := by nlinarith [(abs_lt.1 hx).1]
-    exact (Real.one_sub_tanh_sq_le_four_mul_exp_neg _).trans (by gcongr)
+  · exact hbridge.trans_eq (by simp only [ha2, one_pow, div_one, mul_one, mul_one_div])
+  · have : β * m₂ ≤ 2 * |β * (m + x) + h| := by
+      nlinarith [(abs_lt.1 hx).1, le_abs_self (β * (m + x) + h)]
+    exact (Real.one_sub_tanh_sq_le _).trans (by gcongr)
   · have := Real.exp_pos (-(β * m₂))
     linarith [sq_nonneg (Real.tanh (β * (m + x) + h))]
   · rw [ha2]
