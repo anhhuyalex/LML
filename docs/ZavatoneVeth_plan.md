@@ -1239,3 +1239,12 @@ Done in `RidgeSelfConsistent.lean`: existence of a solution of (13.2) for large 
 the thesis) and the large-scale limit of any solution. Kept: the case `alpha_0 <= 1` or
 `alpha_min <= 1` (limit zero) and uniqueness of `q`; Proposition 13.1.1 itself is a replica claim.
 The hypotheses are for general finite measures on `[0, inf)`, not spectra of matrices.
+
+## Section 13.3 and Corollary 13.1.1
+
+Done in `RidgeSelfConsistentExpansion.lean` for bounded spectra, roots of either sign.
+`Asymptotics.isBigO_finset_prod_sub_one_add` was generalized from `a i * u` to any `h i = O(b)`
+and its two callers updated. Kept: bounded spectra (needed for negative roots; for positive roots
+a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsistent`, not done);
+`c < P` with unbounded spectra. The existence of the roots at large width for bounded spectra and
+`c > P` is not proved (hypothesis of the theorem).

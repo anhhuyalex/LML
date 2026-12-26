@@ -43,11 +43,12 @@ theorem widthMomentFactor_sub_linear_isBigO (m : ℕ) :
     exact h
   have hu : (fun n : ℕ => ((n : ℝ)⁻¹)) =O[atTop] fun _ => (1 : ℝ) :=
     tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ
-  have h := Asymptotics.isBigO_finset_prod_sub_one_add hu (Finset.range m) (fun s => 2 * (s : ℝ))
-    (f := fun s n => 1 + 2 * s / (n : ℝ)) fun s _ =>
+  have h := Asymptotics.isBigO_finset_prod_sub_one_add hu (Finset.range m)
+    (h := fun s n => 2 * (s : ℝ) * (n : ℝ)⁻¹) (f := fun s n => 1 + 2 * s / (n : ℝ))
+    (fun s _ => (Asymptotics.isBigO_refl _ _).const_mul_left _) fun s _ =>
       (Asymptotics.isBigO_zero (E' := ℝ) _ _).congr_left fun n => by
         rw [div_eq_mul_inv, sub_self]
-  simpa [widthMomentFactor_def, hsum, div_eq_mul_inv] using h
+  simpa [widthMomentFactor_def, ← Finset.sum_mul, hsum, div_eq_mul_inv] using h
 
 /-- The powers of the width factor, for a fixed number `h` of hidden layers of equal width, have the
 first-order coefficient `h m (m - 1)`. -/
@@ -58,7 +59,8 @@ theorem widthMomentFactor_pow_sub_linear_isBigO (m h : ℕ) :
   have hu : (fun n : ℕ => ((n : ℝ)⁻¹)) =O[atTop] fun _ => (1 : ℝ) :=
     tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ
   have h := Asymptotics.isBigO_finset_prod_sub_one_add hu (Finset.range h)
-    (fun _ => (m : ℝ) * (m - 1 : ℕ)) (f := fun _ n => widthMomentFactor m n) fun _ _ => by
+    (h := fun _ n => (m : ℝ) * (m - 1 : ℕ) * (n : ℝ)⁻¹) (f := fun _ n => widthMomentFactor m n)
+    (fun _ _ => (Asymptotics.isBigO_refl _ _).const_mul_left _) fun _ _ => by
       simpa [div_eq_mul_inv] using widthMomentFactor_sub_linear_isBigO m
   simpa [div_eq_mul_inv, mul_assoc] using h
 

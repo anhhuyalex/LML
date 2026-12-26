@@ -3659,13 +3659,14 @@ For a finite family $a_i\in\mathbb R$,
  \qquad(n\to\infty).
 \]
 Lean proves a more general statement:
-if $f_i=1+a_iu+O(|u|^2)$ for finitely many functions $f_i$ with values in a normed commutative ring,
-and $u$ is bounded along a filter, then $\prod_if_i=1+(\sum_ia_i)u+O(|u|^2)$ along this filter.
-The lemma is the case $u=1/n$ with $f_i=1+a_iu$.
+if $f_i=1+h_i+O(\|b\|^2)$ for finitely many functions $f_i$ with values in a normed commutative
+ring, where $h_i=O(b)$ and $b$ is bounded along a filter, then
+$\prod_if_i=1+\sum_ih_i+O(\|b\|^2)$ along this filter.
+The lemma is the case $b=1/n$ with $h_i=a_i/n$ and $f_i=1+h_i$.
 
 \begin{proof}
-Induct over the finite set.  Multiply $(1+Au+O(|u|^2))(1+au+O(|u|^2))$.  The new linear
-coefficient is $A+a$, and $Aau^2$ and the products with a remainder are $O(|u|^2)$, because $u$ is
+Induct over the finite set.  Multiply $(1+H+O(\|b\|^2))(1+h+O(\|b\|^2))$ with $H,h=O(b)$.  The new
+linear term is $H+h$, and $Hh$ and the products with a remainder are $O(\|b\|^2)$, because $b$ is
 bounded.
 \end{proof}
 \end{lemma}

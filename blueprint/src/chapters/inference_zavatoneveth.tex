@@ -2352,6 +2352,58 @@ gives the generalization error of the Bayesian network (Proposition 13.1.1) is a
 and is not proved here. Solutions with $q\le c$ are excluded, and uniqueness of $q$ is not claimed.
 \end{remark}
 
+\begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]
+\label{thm:zv:bnnLargeWidth}
+\lean{exists_abs_mul_sub_le_of_integral_div_add_eq,
+isBigO_sub_of_selfConsistentVariance,
+isBigO_selfConsistentVariance_sub_gibbs}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale, thm:zv:largeLoad, thm:zv:largeLoadRate,
+lem:dln:finiteProductExpansion}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.3 and Corollary 13.1.1. The thesis
+expands $M_{\Sigma}^{-1}$ formally; the uniform remainder is ours.}
+Let the spectra be bounded, $0\le\sigma_\ell\le B_\ell$, with $m_\ell=\mathbb E\sigma_\ell>0$, and
+put $r_\ell=\mathbb E\sigma_\ell^2/m_\ell^2$, $P=a\prod_\ell m_\ell$ and
+$w^{-2}=\max_\ell\alpha_\ell^{-2}$. Let $q$ and $\nu_\ell$ solve the system of
+Lemma~\ref{lem:zv:bnnLargeWeightScale} with $c$ real and $|\nu_\ell|\ge2B_\ell$, where $\nu_\ell$
+may have either sign. As all $\alpha_\ell\to\infty$,
+\[q=P+(c-P)\sum_\ell\frac{r_\ell}{\alpha_\ell}+O(w^{-2}).\]
+If moreover $\kappa_\ell>0$ solves $\alpha_\ell\,\mathbb E\frac{\sigma_\ell}{\sigma_\ell+
+\kappa_\ell}=1$ and $\mu_\ell=1-\alpha_\ell\,\mathbb E\big(\frac{\sigma_\ell}{\sigma_\ell+
+\kappa_\ell}\big)^2$, then
+\[q-\Big(a\prod_\ell\frac{\kappa_\ell}{\alpha_\ell}+c\sum_\ell\frac{1-\mu_\ell}{\mu_\ell}\Big)
+=O(w^{-2}).\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale, thm:zv:largeLoad, thm:zv:largeLoadRate,
+lem:dln:finiteProductExpansion}
+If $\int\sigma/(\sigma+\nu)=y$ and $|\nu|\ge2B$, then with $D=\mathbb E\frac{\sigma^2}{\sigma+\nu}$
+one has $y\nu=m-D$ and $D=m_2/\nu+O(\nu^{-2})$, while $y\nu\ge2m/3$; hence
+$y\nu=m-(m_2/m)y+O(y^2)$ for either sign. The lower bound keeps $q$ away from $0$, so
+$t=1-c/q$ is bounded and $y=t/\alpha_\ell=O(1/\alpha_\ell)$. Lemma~\ref{lem:dln:finiteProductExpansion}
+gives $q=P\big(1-t\sum_\ell r_\ell/\alpha_\ell\big)+O(w^{-2})$, so $q\to P$, and substituting
+$t=1-c/P+O(w^{-1})$ gives the first display. The same expansion at $t=1$ gives
+$a\prod_\ell\kappa_\ell/\alpha_\ell=P-P\sum_\ell r_\ell/\alpha_\ell+O(w^{-2})$, and
+Theorem~\ref{thm:zv:largeLoadRate} gives $(1-\mu_\ell)/\mu_\ell=r_\ell/\alpha_\ell+O(w^{-2})$.
+\end{proof}
+
+\begin{remark}[Reading and gaps of Corollary 13.1.1]
+\label{rem:zv:errorBnnWidth}
+With $a=\kappa_0/\alpha_0$ and $c=\kappa_0\psi(\kappa_0)+\eta^2$ the last display is
+$\varepsilon_{\rm BNN}-\varepsilon_{\rm BRF}$, the formulas (13.1) and (12.34) with (12.23). Those
+two formulas are replica predictions and are not proved here. Two points concern the thesis.
+\emph{Serious for unbounded spectra:} if $c>P$, that is
+$\kappa_0\psi(\kappa_0)+\eta^2>\frac{\kappa_0}{\alpha_0}\prod_\ell\mathbb E\tilde\sigma_\ell$, then
+$A=c/q-1>0$ for large width and $\nu_\ell<0$ in (13.2). A negative root need not exist when
+$\tilde\sigma_\ell$ is unbounded, while the thesis only assumes finite moments. A fix is to assume
+bounded spectra, as above, or $c<P$; we have not proved the case $c<P$ with unbounded spectra.
+The theorem takes the roots $\nu_\ell$ and the solution $q$ as given; their existence at large
+width is not proved here.
+\emph{Minor typos:} the coefficients in (13.93) and (13.97) should be
+$\mathbb E\tilde\sigma^2/\mathbb E[\tilde\sigma]^2$, as in (13.99).
+\end{remark}
+
 \begin{theorem}[The second trace at the ridge parameter]
 \label{thm:zv:secondTrace}
 \lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,
