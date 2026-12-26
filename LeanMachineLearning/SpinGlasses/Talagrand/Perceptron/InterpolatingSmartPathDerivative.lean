@@ -53,17 +53,6 @@ theorem interpSPEnergyDeriv_def {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) (ω 
         (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t))))) -
       ((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t)) := rfl
 
-/-- The derivative of the energy is jointly measurable in the disorder and the state. -/
-theorem measurable_interpSPEnergyDeriv {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) :
-    Measurable fun p : InterpSPDisorder N M × InterpSPState N M =>
-      interpSPEnergyDeriv u s t q p.1 p.2 := by
-  have hdu := measurable_deriv u
-  simp only [interpSPEnergyDeriv_def]
-  refine (Finset.measurable_sum _ fun k _ =>
-    (hdu.comp (measurable_interpSPField s t q k)).mul ?_).sub ?_
-  · fun_prop
-  · fun_prop
-
 /-- `interpSPEnergyDeriv` is the derivative of the energy in `t`. -/
 theorem hasDerivAt_interpSPEnergy {N M : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) (s q r : ℝ)

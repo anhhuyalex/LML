@@ -375,7 +375,8 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
       (fun i _ => (hproj a i).integrable_mul (hproj b i))]
     congr 1
     exact Finset.sum_congr rfl fun i _ => by
-      rw [integral_pi_mul_of_ne (G d) hab (hm i) (hm i), sq]
+      rw [integral_pi_mul_of_ne (G d) hab (hm i).aestronglyMeasurable
+        (hm i).aestronglyMeasurable, sq]
 
 /-- At time one, the cavity overlap has the physical diagonal or off-diagonal mean. -/
 theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one

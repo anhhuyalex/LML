@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import Mathlib.Basic.Denumerable
 public import Mathlib.Order.Interval.Set.Nat
+public import TauCeti.MeasureTheory.Measure.Count.Enumeration
 
 /-!
 # Ranking distinct positive atoms
@@ -144,32 +145,20 @@ theorem injective_of_forall_exists_encard_eq {α β : Type*} [LinearOrder β] {u
     rw [ncard_sdiff hK (toFinite _), ncard_pair hne] at this
     omega
 
-/-- The mass of a set under a sum of Dirac masses at the values of `u` counts the
-indices whose value lies in the set. -/
-theorem sum_dirac_apply {α β : Type*} [MeasurableSpace β] (u : α → β) {s : Set β}
-    (hs : MeasurableSet s) :
-    (Measure.sum fun a : α => Measure.dirac (u a)) s =
-      (Set.encard {a | u a ∈ s} : ℝ≥0∞) := by
-  rw [Measure.sum_apply _ hs]
-  simp only [Measure.dirac_apply' _ hs]
-  rw [← ENNReal.tsum_set_one, tsum_subtype {a : α | u a ∈ s} (fun _ => (1 : ℝ≥0∞))]
-  apply tsum_congr
-  intro a
-  simp [Set.indicator]
-
 /-- A sum of Dirac masses gives the mass `n` to a set if and only if `n` of the points are in it. -/
 theorem sum_dirac_apply_eq_natCast_iff {α β : Type*} [MeasurableSpace β] (u : α → β) {s : Set β}
     (hs : MeasurableSet s) (n : ℕ) :
     (Measure.sum fun a => Measure.dirac (u a)) s = n ↔ {a | u a ∈ s}.encard = n := by
-  rw [sum_dirac_apply u hs, ← ENat.toENNReal_coe, ENat.toENNReal_inj]
+  rw [TauCeti.sum_dirac_apply u hs, ← ENat.toENNReal_coe, ENat.toENNReal_inj]
+  exact Iff.rfl
 
 /-- A sum of Dirac masses gives infinite or integer mass to every measurable set. -/
 theorem sum_dirac_apply_eq_top_or_eq_natCast {α β : Type*} [MeasurableSpace β] (u : α → β)
     {s : Set β} (hs : MeasurableSet s) :
     (Measure.sum fun a => Measure.dirac (u a)) s = ⊤ ∨
       ∃ k : ℕ, (Measure.sum fun a => Measure.dirac (u a)) s = k := by
-  rw [sum_dirac_apply u hs]
-  generalize Set.encard {a | u a ∈ s} = e
+  rw [TauCeti.sum_dirac_apply u hs]
+  generalize (u ⁻¹' s).encard = e
   induction e using ENat.recTopCoe with
   | top => exact Or.inl rfl
   | coe k => exact Or.inr ⟨k, rfl⟩
@@ -185,7 +174,7 @@ theorem nthLargestAtom_sum_dirac_rank {α : Type*} (u : α → ℝ)
   have hf : {b | u a < u b}.Finite :=
     (finite_superlevel_of_summable hs (hpos a)).subset fun b hb => le_of_lt hb
   have hcount (s : ℝ) : M (Ioi s) = (Set.encard {a | s < u a} : ℝ≥0∞) :=
-    sum_dirac_apply u measurableSet_Ioi
+    TauCeti.sum_dirac_apply u measurableSet_Ioi
   have hint : ∀ s : ℝ, 0 < s → M (Ioi s) = ⊤ ∨ ∃ k : ℕ, M (Ioi s) = k := fun s _ =>
     sum_dirac_apply_eq_top_or_eq_natCast u measurableSet_Ioi
   refine le_antisymm (le_of_not_gt fun h => ?_) (le_of_forall_lt fun v hv => ?_)

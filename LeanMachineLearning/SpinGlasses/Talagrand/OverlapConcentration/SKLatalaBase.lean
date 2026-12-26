@@ -100,7 +100,6 @@ theorem sum_sum_exp_overlap_site (y u q : ℝ) :
   simp only [sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
     neg_mul, mul_one, mul_neg, neg_neg]
   rw [Real.tanh_eq_sinh_div_cosh]
-  -- field_simp
   simp only [Real.cosh_eq, Real.sinh_eq]
   have h1 : Real.exp (u * (1 - q)) = Real.exp u * Real.exp (-(u * q)) := by
     rw [← Real.exp_add]; congr 1; ring
@@ -171,10 +170,11 @@ theorem integral_decoupled_pair_exp (Y : ι → ℝ) (u q : ℝ) :
     sum_sum_decoupled_overlap_exp, hZ, Finset.prod_mul_distrib]
   have h4 : ∏ i, (4 * Real.cosh (Y i) ^ 2) =
       ((2 : ℝ) ^ Fintype.card ι * ∏ i, Real.cosh (Y i)) ^ 2 := by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_pow, mul_pow, ← pow_mul,
-      mul_comm (Fintype.card ι) 2, pow_mul]
-    simp
-    norm_num
+    have h2 : (4 : ℝ) ^ Fintype.card ι = (2 ^ Fintype.card ι) ^ 2 := by
+      rw [← pow_mul, mul_comm, pow_mul]
+      norm_num
+    simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Finset.prod_pow,
+      mul_pow, h2]
   rw [h4]
   field_simp
   simp_rw [mul_comm (Real.sinh u)]
@@ -199,9 +199,8 @@ theorem integral_decoupled_pair_exp_le_of_law {N : ℕ} {ρ : Measure ℝ} [IsPr
   have hone : ∫ y, Real.exp (-(u * q)) * (Real.cosh u + Real.tanh y ^ 2 * Real.sinh u) ∂ρ =
       (Real.cosh u + q * Real.sinh u) * Real.exp (-(q * u)) := by
     rw [integral_const_mul, integral_add (integrable_const _)
-      ((integrable_tanh_sq (fun y => y) aemeasurable_id').mul_const _), integral_const,
-      integral_mul_const, hfix]
-    simp only [probReal_univ, smul_eq_mul, one_mul]
+      ((integrable_tanh_sq (fun y => y) aemeasurable_id').mul_const _)]
+    simp only [integral_const, integral_mul_const, hfix, probReal_univ, smul_eq_mul, one_mul]
     rw [mul_comm u q, mul_comm]
   simp_rw [hone]
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin,
@@ -237,9 +236,9 @@ theorem integral_decoupled_exp_overlap_sq_le_of_law {N : ℕ} (hN : 0 < N) {ρ :
     congr 1
     have e : ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) =
         N * ((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_sub,
-        ← mul_assoc, mul_inv_cancel₀ hN0, one_mul, nsmul_eq_mul]
-      rfl
+      simp only [dotProduct, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      field_simp
     rw [e]
     field_simp
   · rw [div_mul_cancel₀ _ hN0]

@@ -96,39 +96,6 @@ theorem quenchedPosterior_mem_Icc [IsProbabilityMeasure ν] {a : K → ℝ} {u :
   rw [hρ f _ hf fun ξ x => abs_le_max_abs_abs (hfM ξ x).1 (hfM ξ x).2]
   exact integral_mem_Icc_of_ae_mem_Icc hf.aestronglyMeasurable (ae_of_all _ fun y => hfM y.1 y.2)
 
-/-- The mean square distance of an observable to a constant is its variance plus the square of the
-distance of the mean to the constant. -/
-theorem quenchedPosterior_sub_sq_eq_add [IsProbabilityMeasure ν] {a : K → ℝ} {u : K → α → ℝ}
-    (hu : ∀ k, Measurable (u k)) {f : α → α → ℝ} (hf : Measurable (Function.uncurry f)) {M : ℝ}
-    (hfM : ∀ ξ x, |f ξ x| ≤ M) (c : ℝ) :
-    quenchedPosterior ν a u (fun p x => (f p.1 x - c) ^ 2) =
-      quenchedPosterior ν a u (fun p x =>
-        (f p.1 x - quenchedPosterior ν a u fun p x => f p.1 x) ^ 2) +
-      (quenchedPosterior ν a u (fun p x => f p.1 x) - c) ^ 2 := by
-  obtain ⟨ρ, _, hρ⟩ := exists_measure_forall_quenchedPosterior_eq_integral (ν := ν) hu a
-  have hsq (d : ℝ) : quenchedPosterior ν a u (fun p x => (f p.1 x - d) ^ 2) =
-      ∫ y, (f y.1 y.2 - d) ^ 2 ∂ρ := by
-    refine hρ (fun ξ x => (f ξ x - d) ^ 2) ((M + |d|) ^ 2) ((hf.sub_const d).pow_const 2)
-      fun ξ x => ?_
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hfM ξ x) _)) 2
-  have hL : MemLp (fun y : α × α => f y.1 y.2) 2 ρ :=
-    .of_bound hf.aestronglyMeasurable M (ae_of_all _ fun y => hfM y.1 y.2)
-  have hv (d : ℝ) : ∫ y, (f y.1 y.2 - d) ^ 2 ∂ρ = (∫ y, f y.1 y.2 ^ 2 ∂ρ) -
-      2 * d * (∫ y, f y.1 y.2 ∂ρ) + d ^ 2 := by
-    have hi := hL.integrable one_le_two
-    have e : (fun y : α × α => (f y.1 y.2 - d) ^ 2) =
-        fun y => f y.1 y.2 ^ 2 - 2 * d * f y.1 y.2 + d ^ 2 := by
-      funext y
-      ring
-    have h2 : Integrable (fun y : α × α => f y.1 y.2 ^ 2 - 2 * d * f y.1 y.2) ρ :=
-      hL.integrable_sq.sub (hi.const_mul _)
-    rw [e, integral_add h2 (integrable_const _),
-      integral_sub hL.integrable_sq (hi.const_mul _), integral_const_mul, integral_const,
-      probReal_univ, one_smul]
-  rw [hsq, hsq, hρ f M hf hfM, hv, hv]
-  ring
-
 end Measurability
 
 section SideChannel

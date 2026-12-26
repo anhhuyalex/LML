@@ -56,9 +56,8 @@ theorem integral_sub_integral_pow_le_of_quasiconvexOn (hi : iIndepFun X P)
   have hGm : AEMeasurable (fun ω => G (WithLp.toLp 2 fun j => X j ω)) P :=
     hL.continuous.measurable.comp_aemeasurable
       ((WithLp.measurable_toLp 2 _).comp_aemeasurable (aemeasurable_pi_iff.2 hX))
-  obtain ⟨hint, hle⟩ := integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le hGm m
-    (by norm_num : (0 : ℝ) ≤ 4) (by positivity : 0 < 4 * w ^ 2 * (L : ℝ) ^ 2)
-    (fun u hu => (hm u hu.le).trans_eq (by simp)) hk
+  obtain ⟨hint, hle⟩ := integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le hGm m (A := 4)
+    (by positivity : 0 < 4 * w ^ 2 * (L : ℝ) ^ 2) (fun u hu => (hm u hu.le).trans_eq (by simp)) hk
   refine ⟨hint, hle.trans ?_⟩
   have hfac : (k ! : ℝ) ≤ (k : ℝ) ^ k := by exact_mod_cast Nat.factorial_le_pow k
   have h4 : (4 : ℝ) ≤ 4 ^ k := le_self_pow₀ (by norm_num) hk.ne'

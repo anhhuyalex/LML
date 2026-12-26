@@ -55,32 +55,15 @@ noncomputable def stepApprox (g : ℝ → ℝ) (ρ ε : ℝ) (x : ℝ) : ℝ :=
   ∑ i ∈ range (numSteps ρ ε),
     coeff g ρ ε i * NeuralNetwork.threshold (x - breakpoint ρ ε i)
 
-/-- The step-function approximant lies in the threshold network function class. -/
-theorem stepApprox_mem_FunctionClass :
-    (fun (x : EuclideanSpace ℝ (Fin 1))
-      => stepApprox g ρ ε (x 0)) ∈
-        OneHiddenLayer.FunctionClass NeuralNetwork.threshold 1 (numSteps ρ ε) := by
-  simp only [OneHiddenLayer.FunctionClass, Set.mem_ofPred_eq]
-  let net : OneHiddenLayer.Network NeuralNetwork.threshold 1 (numSteps ρ ε) :=
-    { weights := fun i => (EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ => 1)
-      biases  := fun i => -(breakpoint ρ ε i.val)
-      coeffs  := fun i => coeff g ρ ε i.val }
-  exact ⟨net, by
-    ext x
-    simp only [OneHiddenLayer.Network.eval, stepApprox, NeuralNetwork.threshold]
-    rw [← Fin.sum_univ_eq_sum_range]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp only [net]
-    have h_affine :
-        OneHiddenLayer.affineMap
-            ((EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ => 1))
-            (-breakpoint ρ ε ↑i) x =
-          (x : Fin 1 → ℝ) 0 - breakpoint ρ ε ↑i := by
-      simp [OneHiddenLayer.affineMap, PiLp.inner_apply]
-      ring
-    rw [h_affine]
-  ⟩
+/-- Composed with `x ↦ ⟪w, x⟫`, for a vector `w` of a real inner product space `E`, the
+step-function approximant is given by a threshold network with one hidden layer on `E`. For `E = ℝ`
+and `w = 1` this is the approximant itself. -/
+theorem stepApprox_mem_FunctionClass {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (w : E) : (fun x => stepApprox g ρ ε (inner ℝ w x)) ∈
+      OneHiddenLayer.FunctionClass NeuralNetwork.threshold E (numSteps ρ ε) := by
+  refine ⟨⟨fun _ => w, fun i => -breakpoint ρ ε i, fun i => coeff g ρ ε i⟩, funext fun x => ?_⟩
+  simp only [stepApprox, OneHiddenLayer.Network.eval_def, OneHiddenLayer.affineMap_def,
+    ← sub_eq_add_neg, Finset.sum_range]
 
 /-! ### Error bound -/
 
@@ -134,28 +117,13 @@ lemma stepApprox_collapse (g : ℝ → ℝ) (ρ ε x : ℝ) {k : ℕ}
     stepApprox g ρ ε x = g (breakpoint ρ ε k) := by
   have hsub : Finset.range (k + 1) ⊆ Finset.range (numSteps ρ ε) :=
     Finset.range_subset_range.mpr hk
-  -- Terms with index > k vanish because `x < bᵢ` forces the threshold to `0`.
-  have hzero : ∀ i ∈ Finset.range (numSteps ρ ε), i ∉ Finset.range (k + 1) →
-      coeff g ρ ε i * NeuralNetwork.threshold (x - breakpoint ρ ε i) = 0 := by
-    intro i hi hni
-    rw [Finset.mem_range] at hi
-    rw [Finset.mem_range, not_lt] at hni
-    have hlt : x < breakpoint ρ ε i := hgt i (by omega) hi
-    have hcond : ¬ (x - breakpoint ρ ε i ≥ 0) := by
-      simp only [ge_iff_le, not_le]; linarith
-    simp only [NeuralNetwork.threshold]
-    rw [ite_eq_right hcond, mul_zero]
-  -- Terms with index ≤ k keep coefficient `aᵢ` because `bᵢ ≤ x` forces threshold `1`.
-  have hone : ∀ i ∈ Finset.range (k + 1),
-      coeff g ρ ε i * NeuralNetwork.threshold (x - breakpoint ρ ε i) = coeff g ρ ε i := by
-    intro i hi
-    rw [Finset.mem_range] at hi
-    have hbi : breakpoint ρ ε i ≤ x := hle i (by omega)
-    have hcond : x - breakpoint ρ ε i ≥ 0 := by simp only [ge_iff_le]; linarith
-    simp only [NeuralNetwork.threshold]
-    rw [ite_eq_left hcond, mul_one]
-  rw [stepApprox, ← sum_coeff_eq g ρ ε k, ← Finset.sum_subset hsub hzero]
-  exact Finset.sum_congr rfl hone
+  rw [stepApprox, ← sum_coeff_eq g ρ ε k, ← Finset.sum_subset hsub fun i hi hni => ?_]
+  · refine Finset.sum_congr rfl fun i hi => ?_
+    have hbi := hle i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+    rw [NeuralNetwork.threshold_of_nonneg (sub_nonneg.2 hbi), mul_one]
+  · have hbi := hgt i (not_le.1 fun h => hni (Finset.mem_range.2 (Nat.lt_succ_iff.2 h)))
+      (Finset.mem_range.1 hi)
+    rw [NeuralNetwork.threshold_of_neg (sub_neg.2 hbi), mul_zero]
 
 /-- **Lipschitz estimate.**  If `b_k ≤ x` and `x·ρ ≤ (k+1)·ε` (i.e. `x` is within one
 grid cell of `b_k`), then `|g(b_k) - g(x)| ≤ ε`. -/

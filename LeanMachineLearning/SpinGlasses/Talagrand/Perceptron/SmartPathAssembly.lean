@@ -484,32 +484,6 @@ theorem measurable_potentialKernel_joint {N M : ℕ} {u : ℝ → ℝ} (t : ℝ)
   measurable_smartPathFieldKernel_joint (V' := fun k S => deriv u (S k))
     ((measurable_deriv u).comp (measurable_pi_apply k)) t
 
-/-- The replica difference of the diagonal `u'' + u'^2` is integrable in the disorder. -/
-theorem integrable_replicaDiff_diag {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
-    {R : Type*} [Fintype R] {t : ℝ} {u : ℝ → ℝ}
-    {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂) (F : (R → SmartPathState N M) → ℝ)
-    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (k : Fin M)
-    (P : Measure (SmartPathDisorder N M)) [IsFiniteMeasure P] :
-    Integrable (fun ω => replicaDiff (μ.tilted (smartPathEnergy u t ω)) F
-      (fun x => deriv (deriv u) (smartPathField t ω x k) +
-        deriv u (smartPathField t ω x k) ^ 2)) P :=
-  integrable_replicaDiff_partial₂_add_sq hu.toField F hF hFb k P
-
-/-- The pair average of the potential kernel is integrable in the disorder. -/
-theorem integrable_replicaPairAverage_kernel {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
-    {R : Type*} [Fintype R] [LinearOrder R]
-    {t : ℝ} {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
-    (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    (k : Fin M) (P : Measure (SmartPathDisorder N M)) [IsFiniteMeasure P] :
-    Integrable (fun ω => replicaPairAverage (μ.tilted
-      (smartPathEnergy u t ω)) F (smartPathPotentialKernel u t ω k)) P :=
-  integrable_replicaPairAverage_smartPathFieldKernel (V' := fun k S => deriv u (S k))
-    hu.measurable_sum_comp_apply
-    (fun k => (measurable_deriv u).comp (measurable_pi_apply k))
-    (fun k S => hu.abs_deriv_le (S k)) F hF hFb k P
-
 /-- The last-field term is integrable under the disorder law. -/
 theorem integrable_replicaDiff_smartPathEnergyDerivY {N M : ℕ}
     {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]

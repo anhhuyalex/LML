@@ -3470,8 +3470,6 @@ by independence.
         Real.cosh_le_exp_abs,
         integrable_exp_prod_mul_gaussianReal,
         integrable_exp_mul_prod_gaussianReal,
-        integrable_cosh_two_sum_mul_gaussianReal,
-        integral_cosh_two_sum_mul_gaussianReal,
         integrable_cosh_sum_mul_add_mul_gaussianReal,
         integral_cosh_sum_mul_add_mul_gaussianReal,
         SpinGlasses.integral_cosh_sk_cavity_linear_combo_le,
@@ -3484,7 +3482,6 @@ by independence.
         cosh_sum_mul_add_eq,
         integrable_cosh_sum_mul_gaussianReal,
         integral_cosh_sum_mul_gaussianReal,
-        cosh_two_sum_mul_add_eq,
         cosh_sum_mul_add_mul_eq}
   \leanok
 \talsource{Proof of Eq.~(1.181)}
@@ -5113,7 +5110,6 @@ Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCoroll
   \lean{integral_exp_const_mul_dotProduct_gaussianReal_le,
         integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le,
         integral_exp_sum_ising_moment_le,
-        integrable_exp_dotProduct_gaussianReal,
         integrable_exp_const_mul_dotProduct_gaussianReal,
         MeasureTheory.abs_integral_units_cast_le}
   \leanok
@@ -5246,7 +5242,7 @@ Lemma~\ref{lem:sg-tal:double-dominated} with $F=(AB)^{2k}\ge0$ (an even power) a
         SpinGlasses.sk_gaussian_fluctuation_id_mul_exp}
   \leanok
 \talsource{Corollary~1.7.13, Eqs.~(1.206) and (1.207)}
-Let $0\le\beta_0$ with $4\beta_0^2<1$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0$ and $k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every $h$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, every $\varepsilon=\pm1$ and every $N\ge1$, writing $\langle\cdot\rangle$ for the SK Gibbs measure and $\dot S=N^{-1/2}\sum_iy_i\dot\sigma_i$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0$ and $k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every $h$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, every $\varepsilon=\pm1$ and every $N\ge1$, writing $\langle\cdot\rangle$ for the SK Gibbs measure and $\dot S=N^{-1/2}\sum_iy_i\dot\sigma_i$,
 \begin{align*}
 &\mathbb E\Bigl(\Bigl\langle e^{\varepsilon\beta N^{-1/2}\sum_iy_i\sigma_i}\Bigr\rangle-e^{\beta^2(1-q)/2}\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\langle\sigma_i\rangle}\Bigr)^{2k}\le\frac K{N^k},\tag{1.206}\\
 &\mathbb E\Bigl(\Bigl\langle\dot S\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\sigma_i}\Bigr\rangle-\varepsilon\beta(1-q)\,e^{\beta^2(1-q)/2}\,e^{\varepsilon\beta N^{-1/2}\sum_iy_i\langle\sigma_i\rangle}\Bigr)^{2k}\le\frac K{N^k}.\tag{1.207}
@@ -5288,19 +5284,14 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
         Real.exp_neg_le_two_cosh,
         Real.abs_exp_mul_add_exp_neg_mul_div_two_le,
         Real.abs_exp_mul_sub_exp_neg_mul_div_two_le,
-        integral_sinh_add,
-        integral_cosh_add,
-        integral_mul_sinh_add,
-        integral_mul_cosh_add,
         one_le_integral_cosh,
-        abs_integral_sinh_le_integral_cosh,
         integral_sinh_add_smul,
         integral_cosh_add_smul,
         measureReal_univ_le_integral_cosh,
         abs_integral_sinh_le_integral_cosh_of_integrable,
         abs_integral_le_const_mul_integral,
         abs_integral_sinh_div_integral_cosh_le_of_integrable,
-        MeasureTheory.abs_integral_mul_div_integral_le,
+        MeasureTheory.norm_inv_integral_smul_integral_smul_le,
         integrable_cosh_add,
         SpinGlasses.abs_beta_one_sub_q_le}
   \leanok
@@ -5364,7 +5355,7 @@ and $|t|\le1$ together with Lemma~\ref{lem:sg-tal:hyperbolic}(3) gives the bound
   \lean{SpinGlasses.sk_cavity_field_tanh_approx}
   \leanok
 \talsource{Corollary~1.7.15, Eq.~(1.209)}
-Let $0\le\beta_0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0,h,k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$, depending only on $\beta_0,h,k$, such that for every $\beta$ with $|\beta|\le\beta_0$, every fixed point $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and all $N\ge1$,
 \[
 \mathbb E\Bigl(\frac{\langle\sinh(X+h)\rangle}{\langle\cosh(X+h)\rangle}-\tanh\Bigl(\frac\beta{\sqrt N}\sum_{i\le N}y_i\langle\sigma_i\rangle+h\Bigr)\Bigr)^{2k}\le\frac K{N^k},\qquad X=\frac\beta{\sqrt N}\sum_{i\le N}y_i\sigma_i .
 \]
@@ -5526,7 +5517,7 @@ Rewrite the energy by Lemma~\ref{lem:sg-tal:energy-cavity} and apply the finite 
         SpinGlasses.sk_last_spin_tanh_approx}
   \leanok
 \talsource{Lemma~1.7.4, Eq.~(1.185) (Eq.~(1.212) in its proof), for the system of $N+1$ spins; the $L^{2k}$ form is the one Theorem~1.7.7 needs}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$ such that for all $|\beta|\le\beta_0$ and $N\ge1$, with $\beta_-=\beta\sqrt{N/(N+1)}$,
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K>0$ such that for all $|\beta|\le\beta_0$ and $N\ge1$, with $\beta_-=\beta\sqrt{N/(N+1)}$,
 \[
 \mathbb E\Bigl(\langle\sigma_{N+1}\rangle-\tanh\Bigl(\frac{\beta}{\sqrt{N+1}}\sum_{i\le N}g_{i,N+1}\langle\sigma_i\rangle_-+h\Bigr)\Bigr)^{2k}\le\frac K{(N+1)^k},
 \]
@@ -5945,7 +5936,7 @@ $|s-\tanh(c\sum y_if_i+h-\beta^2(1-q)s)|\le|s-\tanh(c\sum y_im_i+h)|+|b|\,|X|+|\
   \lean{SpinGlasses.sk_reaction_approx_succ}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.7: Eq.~(1.210) for the $N$-spin system at $\beta_-$}
-Let $\beta_0\ge0$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that the following holds for all $\beta$ and $N\ge1$ with $|\beta_-|\le\beta_0$, where $\beta_-=\beta\sqrt{N/(N+1)}$, and every fixed point $q_-$ at $\beta_-$.  Let $g_i$ be the couplings of the last spin, $\langle\cdot\rangle$ the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.  Then
+Let $\beta_0\in\mathbb R$ with $4\beta_0^2<1$, $h\in\mathbb R$ and $k\ge1$.  There is $K=K(\beta_0,h,k)>0$ such that the following holds for all $\beta$ and $N\ge1$ with $|\beta_-|\le\beta_0$, where $\beta_-=\beta\sqrt{N/(N+1)}$, and every fixed point $q_-$ at $\beta_-$.  Let $g_i$ be the couplings of the last spin, $\langle\cdot\rangle$ the Gibbs mean of the $(N+1)$-spin system at $\beta$ and $\langle\cdot\rangle_-$ that of the $N$-spin system at $\beta_-$.  Then
 \[
 \mathbb E\Bigl(\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle-\beta_-(1-q_-)\langle\sigma_{N+1}\rangle-\frac1{\sqrt N}\sum_{i\le N}g_i\langle\sigma_i\rangle_-\Bigr)^{2k}\le\frac K{(N+1)^k}.
 \]
@@ -6004,7 +5995,7 @@ Let $g_{ij}=g_{ji}$ be the symmetric extension of the couplings $(g_{ij})_{i<j}$
   \lean{integral_sup'_abs_le,
         integral_sup'_abs_le_rpow,
         rpow_neg_div_le_of_inv_le,
-        le_add_pow_div}
+        le_add_rpow_div}
   \leanok
 \talsource{Corollary~1.7.8, proof: ``$\mathbb E(\max|\Delta_i|)^{2k}\le\sum_i\mathbb E\Delta_i^{2k}$ ... so $\mathbb E\max|\Delta_i|\le K N^{-(1/2-1/2k)}$''}
 Let $\Delta_1,\dots,\Delta_M$ be random variables with $\Delta_i^{2k}$ integrable.  (a) For every $a>0$, $\mathbb E\max_i|\Delta_i|\le a+a^{-(2k-1)}\sum_i\mathbb E\Delta_i^{2k}$.  (b) If $\mathbb E\Delta_i^{2k}\le K/M^k$ for all $i$, then $\mathbb E\max_i|\Delta_i|\le(1+K)M^{-(k-1)/(2k)}$.  (c) If $M\ge1$ and $\frac1{2k}\le\varepsilon$ then $M^{-(k-1)/(2k)}\le M^{-(1/2-\varepsilon)}$.
@@ -8374,7 +8365,7 @@ are $|J|-2$ products of linear combinations.
 
 \begin{lemma}[Deleted fresh products with equal conditional factors]
 \label{lem:sg-tal:fresh-deletion-equality}
-\lean{Finset.prod_erase_eq_of_eq,
+\lean{Finset.prod_erase_eq_prod_erase,
 MeasureTheory.integral_pi_finset_prod_fresh_pairs_of_integrable,
 MeasureTheory.integral_pi_finset_prod_fresh_pairs,
 MeasureTheory.integral_pi_prod_fresh_pairs_erase_eq_of_integrable,
@@ -9097,7 +9088,7 @@ The generic rescaling lemma allows any positive real scale and any real degree p
 
 \begin{lemma}[Shared preparation for conditional Gibbs moment variances]
 \label{lem:sg-tal:disjoint-block-variance-preparation}
-\lean{MeasureTheory.integral_pi_sum_smul, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one, MeasureTheory.integral_pi_fin_add_mul}
+\lean{MeasureTheory.integral_pi_sum_smul, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors, MeasureTheory.integral_pi_fin_add_mul}
 \leanok
 \talsource{The independent-block step preceding Eq.~(1.293)}
 For finite disjoint replica types $R,S$ and a sigma-finite measure $\mu$, let
@@ -12536,7 +12527,7 @@ $N$, because at $N=0$ both sides are $0$ under Lean's convention $0^{-1}=0$.
 \end{remark}
 
 \begin{theorem}[Convexity of the real-moment pressure and convergence of derivatives]\label{thm:sg-tal:replica-convexity}
-\lean{SpinGlasses.convexOn_log_integral_rpow_skPartition, SpinGlasses.convexOn_inv_mul_log_integral_rpow_skPartition, ProbabilityTheory.convexOn_log_integral_rpow, ProbabilityTheory.convexOn_cgf, ProbabilityTheory.mgf_add_le_rpow_mul_rpow, tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo, tendsto_deriv_of_convexOn_tendsto}
+\lean{SpinGlasses.convexOn_log_integral_rpow_skPartition, SpinGlasses.convexOn_inv_mul_log_integral_rpow_skPartition, ProbabilityTheory.convexOn_log_integral_rpow, TauCeti.convexOn_cgf, ProbabilityTheory.mgf_add_le_rpow_mul_rpow, tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo}
 \leanok
 \uses{thm:sg-tal:replica-real-moments}
 \talsource{Source lines 5920--5935, the convexity step before the exchange of limits}

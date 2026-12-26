@@ -58,7 +58,8 @@ theorem measureReal_stdGaussian_le_infDist_le {A : Set E} (hA : 1 / 2 ≤ (stdGa
         have := mul_lt_mul'' Real.exp_one_gt_d9 Real.exp_one_gt_d9 (by norm_num) (by norm_num)
         exact lt_trans (by norm_num) this
       linarith only [h1, h2, h3]
-    · rw [mem_ofPred_eq, Metric.infDist_zero_of_mem hx, zero_sub, abs_neg, abs_of_nonneg hm0]
+    · rw [mem_ofPred_eq, Metric.infDist_zero_of_mem hx, zero_sub, abs_neg]
+      exact le_abs_self m
   refine (measureReal_mono fun x hx => ?_).trans ((hconc (s := t / 2) (by positivity)).trans_eq ?_)
   · rw [mem_ofPred_eq]
     refine le_trans ?_ (le_abs_self _)

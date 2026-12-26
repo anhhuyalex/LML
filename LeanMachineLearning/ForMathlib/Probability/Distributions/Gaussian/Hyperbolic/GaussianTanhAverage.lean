@@ -110,8 +110,8 @@ theorem abs_integral_tanh_mul_add_gaussianReal_sub_le {l u τ K₀ K₁ : ℝ}
       rw [← integral_const_mul]
       congr 1
       funext z
-      rw [norm_neg, norm_mul, norm_mul, Real.norm_of_nonneg (hnn _), Real.norm_eq_abs,
-        Real.norm_eq_abs, abs_two, mul_assoc]
+      simp only [norm_neg, norm_mul, Real.norm_of_nonneg (hnn _), Real.norm_eq_abs, abs_two,
+        mul_assoc]
     rw [norm_smul, Real.norm_of_nonneg hts.1]
     calc T * _ ≤ τ * (2 * K₁) := mul_le_mul hts.2 hI (norm_nonneg _) (hts.1.trans hts.2)
       _ = 2 * τ * K₁ := by ring
@@ -140,8 +140,7 @@ theorem abs_integral_tanh_sq_mul_add_gaussianReal_sub_le {l u τ K₁ K₂ : ℝ
     rw [← integral_const_mul]
     congr 1
     funext z
-    rw [norm_mul, norm_mul, Real.norm_of_nonneg (hnn _), Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_two, mul_assoc]
+    simp only [norm_mul, Real.norm_of_nonneg (hnn _), Real.norm_eq_abs, abs_two, mul_assoc]
   · have hts := add_mul_sub_mem_Icc ht ht' hs
     rw [norm_smul, Real.norm_of_nonneg hts.1]
     exact mul_le_mul hts.2 (h₂ _ (add_mul_sub_mem_Icc ha ha' hs) _ hts) (norm_nonneg _)
@@ -231,7 +230,8 @@ theorem abs_integral_tanh_sq_mul_add_gaussianReal_sub_sq_le (t a b : ℝ) :
   rw [Real.norm_eq_abs, smul_eq_mul, div_self two_ne_zero, one_mul] at h
   have h1 : |(a - b) * (2 * Real.tanh b * (1 - Real.tanh b ^ 2))| ≤
       2 * |Real.tanh b| * |a - b| := by
-    rw [abs_mul, abs_mul, abs_mul, abs_two, mul_comm]
+    rw [mul_comm]
+    simp only [abs_mul, abs_two]
     exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity)
       (Real.abs_one_sub_tanh_sq_le b)) (abs_nonneg _)
   calc _ = |(∫ z, Real.tanh (t * z + a) ^ 2 ∂gaussianReal 0 1 - Real.tanh b ^ 2 -
@@ -294,9 +294,8 @@ theorem sq_integral_tanh_lt_integral_tanh_sq_gaussianReal {t : ℝ} (ht : t ≠ 
     exact hsub.add (integrable_const _)
   have hvar : ∫ z, (Real.tanh (t * z + a) - c) ^ 2 ∂gaussianReal 0 1 =
       ∫ z, Real.tanh (t * z + a) ^ 2 ∂gaussianReal 0 1 - c ^ 2 := by
-    rw [hexp, integral_add hsub (integrable_const _),
-      integral_sub h2 (h1.const_mul _), integral_const_mul, ← hc]
-    simp
+    rw [hexp, integral_add hsub (integrable_const _), integral_sub h2 (h1.const_mul _)]
+    simp only [integral_const_mul, ← hc, integral_const, probReal_univ, one_smul]
     ring
   have hcont : Continuous fun z => Real.tanh (t * z + a) :=
     Real.continuous_tanh.comp (by fun_prop)

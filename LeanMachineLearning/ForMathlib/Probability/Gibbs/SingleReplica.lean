@@ -57,7 +57,7 @@ theorem integrable_integral_tilted_of_abs_le {μ : Measure α} {E Y : Ω → α 
     {M : ℝ} (hM : ∀ ω a, |Y ω a| ≤ M) {P : Measure Ω} [IsFiniteMeasure P] :
     Integrable (fun ω => ∫ a, Y ω a ∂(μ.tilted (E ω))) P :=
   Integrable.of_bound (measurable_integral_tilted_dep hE hY).aestronglyMeasurable |M|
-    (Filter.Eventually.of_forall fun ω => norm_integral_tilted_le_of_forall_norm_le
+    (Filter.Eventually.of_forall fun ω => norm_integral_le_of_forall_norm_le
       (abs_nonneg M) fun a => by rw [Real.norm_eq_abs]; exact (hM ω a).trans (le_abs_self M))
 
 /-- **Second moment of a bounded observable.** For random laws `ν ω` and a law `P` of the

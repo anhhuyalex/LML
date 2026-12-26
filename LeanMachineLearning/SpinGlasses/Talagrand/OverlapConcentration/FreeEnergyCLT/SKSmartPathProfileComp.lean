@@ -350,7 +350,8 @@ theorem sub_pow_growth (a : ℝ) (k : ℕ) :
     calc (k : ℝ) * |x - a| ^ (k - 1) ≤ (k : ℝ) * ((Nat.factorial (k - 1) : ℝ) * Real.exp |a| *
           Real.exp (1 * |x|)) := mul_le_mul_of_nonneg_left this (Nat.cast_nonneg _)
       _ = _ := by ring
-  · rw [deriv_deriv_sub_pow, abs_mul, abs_mul, abs_pow, Nat.abs_cast, Nat.abs_cast]
+  · rw [deriv_deriv_sub_pow]
+    simp only [abs_mul, abs_pow, Nat.abs_cast]
     have := abs_sub_pow_le a x (k - 1 - 1)
     calc (k : ℝ) * ((k - 1 : ℕ) : ℝ) * |x - a| ^ (k - 1 - 1) ≤ (k : ℝ) * ((k - 1 : ℕ) : ℝ) *
           ((Nat.factorial (k - 1 - 1) : ℝ) * Real.exp |a| * Real.exp (1 * |x|)) :=

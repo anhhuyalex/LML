@@ -57,7 +57,7 @@ theorem measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_eq {E : Ty
   have hnull (W : Submodule ℝ E) (hW : W ≠ ⊤) : stdGaussian E W = 0 :=
     hac (Measure.addHaar_submodule volume W hW)
   have hneg : (stdGaussian E).map (fun x => -x) = stdGaussian E := by
-    simpa using stdGaussian_map (LinearIsometryEquiv.neg ℝ (E := E))
+    simp
   rw [← measureReal_pi_exists_forall_inner_pos_eq (fun _ : Fin (n + 1) => stdGaussian E)
     (fun _ => hneg) fun _ => hnull]
   refine measureReal_congr ?_

@@ -293,7 +293,7 @@ theorem add_log_le_log_skCoupledPartition_sub {M : ℕ} {β h lam m e : ℝ}
         Real.exp (skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2)) :
     m + Real.log e ≤
       Real.log (skCoupledPartition M β h lam g) - Real.log (skCoupledPartition M β h 0 g) := by
-  have hTne : T.Nonempty := Finset.nonempty_iff_ne_empty.2 fun hT0 => by
+  have hTne : T.Nonempty := Finset.ne_empty_iff_nonempty.1 fun hT0 => by
     simp only [hT0, Finset.sum_empty, zero_div] at hg
     linarith
   have h1 := log_sum_exp_add_sub_ge

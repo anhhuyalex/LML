@@ -45,8 +45,7 @@ theorem setOf_lt_neg_add_eq_setOf_sub_lt {Y G : Type*} [AddCommGroup G] [Partial
     [IsOrderedAddMonoid G] {f : Y → G} {s₀ : G} (ε : G) :
     {x | -f x < -s₀ + ε} = {x | s₀ - ε < f x} := by
   ext x
-  change -f x < -s₀ + ε ↔ s₀ - ε < f x
-  rw [neg_add_eq_sub, ← neg_sub, neg_lt_neg_iff]
+  simp only [mem_ofPred_eq, neg_add_eq_sub, ← neg_sub s₀ ε, neg_lt_neg_iff]
 
 /-- **Logarithmic Laplace principle.** Let `f` be measurable with `f ≤ s₀` almost everywhere, such
 that every set `{s₀ - ε < f}` has positive measure (so `s₀` is the essential supremum of `f`) and

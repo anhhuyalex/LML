@@ -390,7 +390,7 @@ theorem exists_card_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabili
             2 * Real.log K / (Fintype.card ι * t) +
             (2 * lam * (R * R + R) ^ 2 +
               (3 * lam * R ^ 2 * R ^ 2 / 2 + √(lam * R ^ 2) * R) ^ 2 / 2) * t := by
-  have hR := nonneg_of_ae_abs_le hμ
+  have hR := TauCeti.nonneg_of_ae_abs_le hμ
   obtain ⟨K, hK, P, m, σ, hPm, hPcov, hm_mem, hσ, hσm, hPdist⟩ :=
     exists_signed_interval_partition (sq_nonneg R) hε
   refine ⟨K, hK, fun {ι} _ _ _ {t} ht0 ht1 => ?_⟩

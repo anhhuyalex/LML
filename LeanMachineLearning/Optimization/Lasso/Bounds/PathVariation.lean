@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.Optimization.Lasso.Definitions
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import Mathlib.Analysis.Calculus.FDeriv.WithLp

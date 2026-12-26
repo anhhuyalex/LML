@@ -284,7 +284,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform
     · exact (hbound N).2 g
   have hmse : (∫ g, (V g - G) ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
       (C₂ + 2 * (B + C₁) * C₁ + C₁) / Real.sqrt ((N : ℝ) + 1) := by
-    refine (integral_sub_const_sq_le_of_moment_errors hV₂ h₁ h₂).trans ?_
+    refine (integral_sub_const_sq_le_of_moment_errors (by simp) hV₂ h₁ h₂).trans ?_
     rw [← mul_div_assoc, ← add_div]
     refine div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _)
     nlinarith

@@ -132,8 +132,8 @@ omit [DecidableEq ι] in
 theorem integrable_mul_four_eval_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (i j k l : ι) :
     Integrable (fun x : ι → ℝ => x i * x j * x k * x l) (Measure.pi ν) := by
   have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul]
+    rw [← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   have m := fun i => memLp_eval_pi (ν := ν) i (h4 i)
   have hij : MemLp (fun x : ι → ℝ => x i * x j) 2 (Measure.pi ν) := (m i).fun_mul (m j)
   have hkl : MemLp (fun x : ι → ℝ => x k * x l) 2 (Measure.pi ν) := (m k).fun_mul (m l)
@@ -287,8 +287,8 @@ theorem memLp_quadForm_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))
     MemLp (fun x : ι → ℝ => ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0))
       2 (Measure.pi ν) := by
   have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul]
+    rw [← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
   refine memLp_finsetSum _ fun p _ => (MemLp.sub ?_ (memLp_const _)).const_mul _
   exact (memLp_eval_pi p.1 (h4 p.1)).fun_mul (memLp_eval_pi p.2 (h4 p.2))
 

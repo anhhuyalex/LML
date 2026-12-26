@@ -19,7 +19,6 @@ free energy if a term `u · y` with an independent disorder `y` is added to the 
 ## Main results
 
 * `ProbabilityTheory.measurable_log_integral_exp_of_measurable_measure`
-* `ProbabilityTheory.integrable_log_integral_exp_prod`
 * `ProbabilityTheory.measurable_integral_log_integral_exp`
 * `ProbabilityTheory.abs_integral_log_integral_exp_le`
 * `ProbabilityTheory.integral_log_integral_exp_prod_eq`: conditioning on one of two independent
@@ -50,15 +49,6 @@ theorem measurable_log_integral_exp_of_measurable_measure :
     (f := fun p : (Ω × Y) × S => Real.exp (u p.2 p.1.2))
     (hu.comp (by fun_prop : Measurable fun p : (Ω × Y) × S =>
       (p.2, p.1.2))).exp.stronglyMeasurable).measurable.log
-
-/-- The logarithm of the exponential moment of a bounded function `u · y` under a random probability
-measure is integrable in the pair of the measure and `y`. -/
-theorem integrable_log_integral_exp_prod {C : ℝ} (hC : ∀ s y, |u s y| ≤ C) (μ : Measure (Ω × Y))
-    [IsFiniteMeasure μ] :
-    Integrable (fun p : Ω × Y => Real.log (∫ s, Real.exp (u s p.2) ∂G p.1)) μ :=
-  .of_bound (measurable_log_integral_exp_of_measurable_measure hG hu).aestronglyMeasurable C
-    (ae_of_all _ fun p => abs_log_integral_exp_le_of_ae_abs_le hu.of_uncurry_right.aemeasurable
-      (ae_of_all _ fun s => hC s p.2))
 
 /-- The mean over `y` of the logarithm of the exponential moment of `u · y` is a measurable function
 of the random measure. -/

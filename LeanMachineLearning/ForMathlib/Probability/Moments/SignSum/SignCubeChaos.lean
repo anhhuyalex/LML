@@ -39,6 +39,16 @@ theorem walsh_mul_self (S : Finset κ) (u : κ → ℤˣ) : walsh S u * walsh S 
   exact prod_eq_one fun k _ => Int.cast_units_mul_self _
 
 omit [Fintype κ] in
+/-- Walsh characters multiply by the symmetric difference of the sets. -/
+theorem walsh_mul_walsh (S T : Finset κ) (u : κ → ℤˣ) :
+    walsh S u * walsh T u = walsh (symmDiff S T) u := by
+  have h : walsh (S ∩ T) u * walsh (S ∩ T) u = 1 := walsh_mul_self _ _
+  simp only [walsh] at h ⊢
+  have hsplit : S ∪ T = symmDiff S T ∪ (S ∩ T) := (symmDiff_sup_inf S T).symm
+  rw [← prod_union_inter, hsplit,
+    prod_union (by simpa [disjoint_iff] using disjoint_symmDiff_inf S T), mul_assoc, h, mul_one]
+
+omit [Fintype κ] in
 /-- Flipping the sign of coordinate `a` multiplies `walsh S` by `-1` if `a ∈ S`. -/
 theorem walsh_update_neg (S : Finset κ) (a : κ) (u : κ → ℤˣ) :
     walsh S (Function.update u a (-(u a))) = (if a ∈ S then -1 else 1) * walsh S u := by

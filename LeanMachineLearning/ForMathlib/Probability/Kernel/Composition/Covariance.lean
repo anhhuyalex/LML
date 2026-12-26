@@ -43,15 +43,16 @@ theorem abs_integral_integral_mul_sub_mul_le_sqrt_mul_sqrt {κ : Kernel A X} [Is
     (Measure.integral_compProd (hf.integrable one_le_two)).trans hp
   have hr' : ∫ y, g.uncurry y ∂(Q ⊗ₘ κ) = r :=
     (Measure.integral_compProd (hg.integrable one_le_two)).trans hr
+  have hvar {u : A → X → ℝ} (hu : MemLp u.uncurry 2 (Q ⊗ₘ κ)) {q : ℝ}
+      (hq : ∫ y, u.uncurry y ∂(Q ⊗ₘ κ) = q) :
+      Var[u.uncurry; Q ⊗ₘ κ] = ∫ a, ∫ x, (u a x - q) ^ 2 ∂κ a ∂Q := by
+    rw [variance_eq_integral hu.aestronglyMeasurable.aemeasurable, hq]
+    exact Measure.integral_compProd (f := fun y => (u.uncurry y - q) ^ 2)
+      (hu.sub (memLp_const q)).integrable_sq
+  have hfg : ∫ y, (f.uncurry * g.uncurry) y ∂(Q ⊗ₘ κ) = ∫ a, ∫ x, f a x * g a x ∂κ a ∂Q :=
+    Measure.integral_compProd (hf.integrable_mul hg)
   have h := abs_covariance_le_sqrt_variance_mul_sqrt_variance hf hg
-  rw [covariance_eq_sub hf hg, variance_eq_integral hf.aestronglyMeasurable.aemeasurable,
-    variance_eq_integral hg.aestronglyMeasurable.aemeasurable, hp', hr',
-    Measure.integral_compProd (hf.integrable_mul hg),
-    Measure.integral_compProd (f := fun y => (f.uncurry y - p) ^ 2)
-      (hf.sub (memLp_const p)).integrable_sq,
-    Measure.integral_compProd (f := fun y => (g.uncurry y - r) ^ 2)
-      (hg.sub (memLp_const r)).integrable_sq] at h
-  exact h
+  simpa only [covariance_eq_sub hf hg, hfg, hp', hr', hvar hf hp', hvar hg hr'] using h
 
 /-- **Cauchy-Schwarz for a random probability measure, finite spaces.** This is
 `abs_integral_integral_mul_sub_mul_le_sqrt_mul_sqrt` for a family of probability measures on a

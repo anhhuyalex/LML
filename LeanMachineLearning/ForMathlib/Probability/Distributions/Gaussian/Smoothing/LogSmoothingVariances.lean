@@ -173,10 +173,12 @@ private theorem log_integral_gaussianReal_add_log_eq {g : ℝ → ℝ} (h0 : ∀
     rw [← h, hmap, integral_gaussianReal_eq_integral_smul hv']
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     simp only [gaussianPDFReal, smul_eq_mul, sub_zero, Real.coe_toNNReal _ hv.le]
-    rw [sub_eq_add_neg, Real.exp_add, Real.exp_log (h0 _), neg_div, div_div, mul_comm v 2]
+    have e2 : -(x ^ 2 / v / 2) = -x ^ 2 / (2 * v) := by ring
+    rw [sub_eq_add_neg, Real.exp_add, Real.exp_log (h0 _), e2]
     ring
-  rw [e1, Real.log_mul (by positivity) (integral_exp_pos (hi y hv)).ne', Real.log_inv,
-    Real.log_sqrt (by positivity), Real.log_mul (by positivity) hv.ne']
+  have e3 : Real.log (√(2 * Real.pi * v))⁻¹ = -((Real.log (2 * Real.pi) + Real.log v) / 2) := by
+    rw [Real.log_inv, Real.log_sqrt (by positivity), Real.log_mul (by positivity) hv.ne']
+  rw [e1, Real.log_mul (by positivity) (integral_exp_pos (hi y hv)).ne', e3]
   ring
 
 /-- A bounded positive weight times a Gaussian density is integrable. -/

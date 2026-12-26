@@ -117,14 +117,18 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasura
   have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR hBi
     haRi hmul ha haM
   have hzero : ∫ ω, (B ω - a (R ω)) ^ 2 ∂P = 0 := by
-    have : (fun ω => (B ω - a (R ω)) ^ 2) =
-        fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω) + a (R ω) * a (R ω) := funext fun ω => by ring
-    rw [this, integral_add (f := fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω))
-        (g := fun ω => a (R ω) * a (R ω)) (hB.integrable_sq.sub (haB.const_mul 2)) ha2,
-      integral_sub (f := fun ω => B ω ^ 2) (g := fun ω => 2 * (a (R ω) * B ω))
-        hB.integrable_sq (haB.const_mul 2), integral_const_mul, hcross, hsq]
-    simp only [sq]
-    ring
+    have h1 := integral_sub hB.integrable_sq (haB.const_mul 2)
+    have h2 := integral_add (hB.integrable_sq.sub (haB.const_mul 2)) ha2
+    simp only [Pi.sub_apply] at h1 h2
+    calc ∫ ω, (B ω - a (R ω)) ^ 2 ∂P
+        = ∫ ω, (B ω ^ 2 - 2 * (a (R ω) * B ω)) + a (R ω) * a (R ω) ∂P :=
+          integral_congr_ae (ae_of_all _ fun ω => by ring)
+      _ = ∫ ω, B ω ^ 2 ∂P - 2 * ∫ ω, a (R ω) * B ω ∂P + ∫ ω, a (R ω) * a (R ω) ∂P :=
+          h2.trans (by rw [← integral_const_mul, ← h1])
+      _ = 0 := by
+          rw [hcross, hsq]
+          simp only [sq]
+          ring
   have hint : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P :=
     (hB.sub (MemLp.of_bound haR M hbd)).integrable_sq
   have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
@@ -165,8 +169,11 @@ theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : AEMe
   have hBa := ae_eq_comp_of_forall_integral_mul_eq_of_map_eq hR rfl hB ha haM hmul hsq
   refine ⟨hBa, ae_eq_const_of_integral_sq_eq_sq hBd hd hd2,
     ae_eq_const_of_integral_sq_eq_sq hC hc hc2, ?_⟩
-  rw [← hc, ← hd, ← integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hexact,
-    integral_congr_ae (hBa.mono fun ω h => by rw [h]),
-    integral_map (f := fun x => ρ x * a x) hR (hρ.mul ha).aestronglyMeasurable]
+  calc c + ad = ∫ ω, (C ω + Bd ω) ∂P := by
+        rw [integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hc, hd]
+    _ = ∫ ω, ρ (R ω) * a (R ω) ∂P :=
+        hexact.trans (integral_congr_ae (hBa.mono fun ω h => by simp only [h]))
+    _ = ∫ x, ρ x * a x ∂P.map R :=
+        (integral_map (f := fun x => ρ x * a x) hR (hρ.mul ha).aestronglyMeasurable).symm
 
 end ProbabilityTheory

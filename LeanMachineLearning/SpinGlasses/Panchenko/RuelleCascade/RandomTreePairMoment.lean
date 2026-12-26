@@ -55,7 +55,8 @@ theorem integral_integral_prod_labelLaw_pi_pair_eq {A : Type*} [MeasurableSpace 
       dsimp only [uncurry]
       exact measurable_const.mul (Finset.measurable_fun_prod _ fun i _ =>
         (hlab (σ k) i).mul (hlab (σ k') i))).stronglyMeasurable
-  rw [integral_prod_integral_eq_integral_integral_integral (Measure.measurable_pi_const hG) hFm
+  rw [integral_prod_integral_eq_integral_integral_integral
+    (Measure.measurable_pi_family fun _ => hG) hFm
     (C := (∑ j, |D j|) * ∏ _i ∈ s, M * M) fun x σ => ?_]
   · refine integral_congr_ae (.of_forall fun a => ?_)
     simpa only [Finset.prod_const] using
@@ -88,8 +89,8 @@ theorem integral_integral_prod_labelLaw_pi_visit_eq {A : Type*} [MeasurableSpace
     (measurable_from_prod_countable_left fun σ => by
       dsimp only [uncurry]
       exact Finset.measurable_fun_prod _ fun i _ => hlab (σ k) i).stronglyMeasurable
-  rw [integral_prod_integral_eq_integral_integral_integral (Measure.measurable_pi_const hG) hFm
-    (C := ∏ _i ∈ s, M) fun x σ => ?_]
+  rw [integral_prod_integral_eq_integral_integral_integral
+    (Measure.measurable_pi_family fun _ => hG) hFm (C := ∏ _i ∈ s, M) fun x σ => ?_]
   · have hpt (a : A) := integral_integral_labelLaw_pi_visit_eq_prod_integral τ
       (Measure.pi fun _ : K => G a) s (measurable_pi_apply k) (D := fun _ => 1) measurable_const
       (C := 1) (fun _ => by simp) (fun _ => hH) fun _ => hM

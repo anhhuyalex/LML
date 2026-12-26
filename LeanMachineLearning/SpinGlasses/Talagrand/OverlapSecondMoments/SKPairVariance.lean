@@ -68,7 +68,7 @@ theorem sk_rect_sq_eq_diag_add_offdiag (N : ℕ) (β h : ℝ)
   have hperm : ∀ (pm : Equiv.Perm (Fin (N + 1))) (k l : Fin (N + 1)),
       ν (fun σ => a (pm k) σ * a (pm l) σ) = ν (fun σ => a k σ * a l σ) := fun pm k l => by
     simpa only [hν, ha] using
-      sk_replica_site_perm (R := Fin 4) N β h pm fun σ => a k σ * a l σ
+      sk_replica_site_perm (R := Fin 4) N β h _ (fun _ _ => rfl) pm fun σ => a k σ * a l σ
   have hdiag : ∀ k, ν (fun σ => a k σ * a k σ) = ν (fun σ => a (Fin.last N) σ ^ 2) := fun k => by
     have := hperm (Equiv.swap k (Fin.last N)) k k
     simp only [Equiv.swap_apply_left, ← sq] at this ⊢

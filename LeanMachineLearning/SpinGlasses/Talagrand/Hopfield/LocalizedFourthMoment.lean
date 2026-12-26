@@ -89,7 +89,7 @@ theorem integral_pow_four_localizedGibbs_sub_erase_le [DecidableEq ι] {s : Fins
     fun e => by
       simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e).integrable (by norm_num))
         fun z => Real.one_le_cosh _
-  have key := integral_pow_four_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+  have key := integral_pow_four_reweighted_mean_sub_le (ν := ν) hconc.1 hμ
     (memLp_localizedGibbs hB hB0 hF 2) hw (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
     hQ (fun z hz => integral_inner_sinh_smul_pow_four_le hr (hBR z hz)) one_pos hw1
   simp only [integral_localizedGibbs_update_eq_div hB hi]

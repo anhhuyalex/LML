@@ -176,7 +176,8 @@ theorem exists_radius_forall_sum_integral_le {α C : ℝ} (hα : 0 ≤ α) (hα2
       ≤ ∑ k, ((1 + d⁻¹) * max (τ k) 0 ^ 2 + (1 + d) * R ^ 2 / 2) := Finset.sum_le_sum fun k _ =>
         integral_max_add_mul_sq_gaussianReal_le _ (by positivity) hd0
     _ = (1 + d⁻¹) * ∑ k, max (τ k) 0 ^ 2 + Fintype.card κ * ((1 + d) * R ^ 2 / 2) := by
-      rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+      simp only [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_const, nsmul_eq_mul,
+        Finset.card_univ]
     _ ≤ (1 + d⁻¹) * (C * N) + 2 * (1 - d) * N * ((1 + d) * R ^ 2 / 2) :=
       add_le_add (mul_le_mul_of_nonneg_left hτ (by positivity))
         (mul_le_mul_of_nonneg_right hκ (by positivity))

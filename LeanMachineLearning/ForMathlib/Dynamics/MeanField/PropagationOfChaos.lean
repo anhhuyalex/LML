@@ -129,8 +129,8 @@ theorem empirical_eq_meanFieldFlow {x : ℝ → κ → E}
         Lp.coeFn_ofFintype (p := p) (π := uniformOn Set.univ)
           fun k => b (x t k) (WassersteinSpace.empirical p (x t))] with k h1 h2
       rw [h1, h2, Lp.law_ofFintype_uniformOn]
-  rw [← Lp.law_ofFintype_uniformOn, ← Lp.law_ofFintype_uniformOn (x 0),
-    ← law_globalSolution_meanFieldField, ← hA, congrFun h t]
+  refine (Lp.law_ofFintype_uniformOn _).symm.trans ((congrArg Lp.law (congrFun h t)).trans ?_)
+  rw [law_globalSolution_meanFieldField, hA, Lp.law_ofFintype_uniformOn]
 
 /-- **The mean-field limit.** The distance of the empirical measure of the particles to the solution
 of the mean-field equation grows at most by the factor `exp ((L₁ + L₂) |t|)`. -/

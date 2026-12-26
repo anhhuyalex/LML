@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Taylor
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # Taylor's theorem along a line and in coordinates
 
 ## Main results
 
-* `iteratedDeriv_comp_add_smul` : the derivatives of `t ↦ f (v + t • y)`.
 * `ContDiff.exists_sub_sum_iteratedFDeriv_eq` : Taylor's theorem with the Lagrange remainder for a
   real function on a normed space, at a point `v + t • y` with `0 < t ≤ 1`.
 * `ContinuousMultilinearMap.apply_const_eq_sum_pi_single` : the value of a multilinear map on
@@ -34,19 +34,6 @@ open scoped Nat
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- The `n`-th derivative of `f` along the line `t ↦ v + t • y`. -/
-theorem iteratedDeriv_comp_add_smul {f : E → F} {n : ℕ} (hf : ContDiff ℝ n f) (v y : E) (t : ℝ) :
-    iteratedDeriv n (fun t : ℝ => f (v + t • y)) t =
-      iteratedFDeriv ℝ n f (v + t • y) fun _ => y := by
-  have h : (fun t : ℝ => f (v + t • y)) =
-      (fun x => f (v + x)) ∘ ContinuousLinearMap.toSpanSingleton ℝ y := by
-    ext t
-    simp
-  have h' : ContDiff ℝ n fun x => f (v + x) := hf.comp (by fun_prop)
-  rw [iteratedDeriv_eq_iteratedFDeriv, h,
-    ContinuousLinearMap.iteratedFDeriv_comp_right _ h' _ le_rfl, iteratedFDeriv_comp_add_left]
-  simp
-
 /-- **Taylor's theorem** with the Lagrange form of the remainder, for a real function on a normed
 space. The derivative of order `r` is taken at a point `v + t • y` with `0 < t ≤ 1`.
 The value `t = 1` is needed for `r = 0`, where the identity is `f (v + y) = f (v + t • y)`: for
@@ -61,14 +48,14 @@ theorem ContDiff.exists_sub_sum_iteratedFDeriv_eq {f : E → ℝ} {r : ℕ} (hf 
   obtain ⟨t, ht01, ht⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (x₀ := (0 : ℝ)) (x := 1)
     (n := r) zero_ne_one (by exact_mod_cast hφ.contDiffOn)
   refine ⟨t, Ioo_subset_Ioc_self (by simpa using ht01), ?_⟩
-  rw [taylor_within_apply, iteratedDeriv_comp_add_smul hf] at ht
+  rw [taylor_within_apply, hf.contDiffAt.iteratedDeriv_comp_add_smul] at ht
   have e : ∀ n ∈ range (r + 1), ((n ! : ℝ)⁻¹ * (1 - 0) ^ n) •
       iteratedDerivWithin n (fun t : ℝ => f (v + t • y)) (uIcc 0 1) 0 =
         (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v fun _ => y := fun n hn => by
     have hn : ((n : ℕ) : WithTop ℕ∞) ≤ (r + 1 : ℕ) := by
       exact_mod_cast (Finset.mem_range.1 hn).le
     rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc zero_ne_one)
-      (hφ.of_le hn).contDiffAt left_mem_uIcc, iteratedDeriv_comp_add_smul (hf.of_le hn)]
+      (hφ.of_le hn).contDiffAt left_mem_uIcc, (hf.of_le hn).contDiffAt.iteratedDeriv_comp_add_smul]
     simp
   rw [Finset.sum_congr rfl e] at ht
   simp only [one_smul, sub_zero, one_pow, mul_one] at ht

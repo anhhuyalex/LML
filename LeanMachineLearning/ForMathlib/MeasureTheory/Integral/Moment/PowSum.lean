@@ -11,9 +11,8 @@ public import Mathlib.Probability.Moments.Variance
 # Integrals of powers of sums
 
 * `MeasureTheory.integral_one_add_norm_sq_le`: `E (1 + ‖X‖)² ≤ 2 (1 + E ‖X‖²)`;
-* `ProbabilityTheory.integral_norm_weighted_sum_sq_le` and its real forms
-  (`integral_sq_weighted_sum_le`, `integral_sq_finset_sum_le`): the square of a weighted finite
-  sum, by Cauchy–Schwarz on the weights;
+* `ProbabilityTheory.integral_norm_weighted_sum_sq_le`: the square of a weighted finite sum, by
+  Cauchy–Schwarz on the weights;
 * `ProbabilityTheory.integral_norm_add_pow_le`: `E ‖X + Y‖^p ≤ 2^{p-1} (E ‖X‖^p + E ‖Y‖^p)` in
   any normed group;
 * `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum
@@ -41,13 +40,6 @@ theorem integral_one_add_norm_sq_le {Ω E : Type*} [MeasurableSpace Ω] [NormedA
     (le_of_eq ?_)
   rw [integral_const_mul, integral_add (integrable_const 1) hX2, integral_const]
   simp
-
-/-- For a square integrable `X` under a probability measure, `E (1 + |X|)² ≤ 2 (1 + E X²)`.
-Real case of `integral_one_add_norm_sq_le`. -/
-theorem integral_one_add_abs_sq_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
-    ∫ ω, (1 + |X ω|) ^ 2 ∂μ ≤ 2 * (1 + ∫ ω, X ω ^ 2 ∂μ) := by
-  simpa only [Real.norm_eq_abs, sq_abs] using integral_one_add_norm_sq_le hX
 
 end MeasureTheory
 
@@ -84,24 +76,6 @@ theorem integral_norm_weighted_sum_sq_le {Ω I E : Type*} [MeasurableSpace Ω] {
       rw [integral_const_mul, integral_finsetSum s fun i hi =>
         (hX i hi).norm.integrable_sq.const_mul _]
       simp_rw [integral_const_mul]
-
-/-- The square integral of a weighted finite sum is bounded by the sum of absolute weights
-times the weighted sum of square integrals. No probability or independence assumption is needed.
-Real case of `integral_norm_weighted_sum_sq_le`. -/
-theorem integral_sq_weighted_sum_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    (s : Finset I) (c : I → ℝ) (X : I → Ω → ℝ) (hX : ∀ i ∈ s, MemLp (X i) 2 μ) :
-    (∫ ω, (∑ i ∈ s, c i * X i ω) ^ 2 ∂μ) ≤
-      (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * ∫ ω, X i ω ^ 2 ∂μ := by
-  simpa only [smul_eq_mul, Real.norm_eq_abs, sq_abs] using
-    integral_norm_weighted_sum_sq_le s c X hX
-
-/-- The square integral of a finite sum over a `Finset` is bounded by the number of terms times
-the sum of their square integrals. No probability or independence assumption is needed. -/
-theorem integral_sq_finset_sum_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    (s : Finset I) (X : I → Ω → ℝ) (hX : ∀ i ∈ s, MemLp (X i) 2 μ) :
-    (∫ ω, (∑ i ∈ s, X i ω) ^ 2 ∂μ) ≤
-      (s.card : ℝ) * ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ := by
-  simpa using integral_sq_weighted_sum_le s (fun _ => 1) X hX
 
 /-- **Moments of the norm of a sum:** `∫ ‖X + Y‖^p ≤ 2^{p-1} (∫ ‖X‖^p + ∫ ‖Y‖^p)` for `X, Y`
 valued in any normed group, on an arbitrary measure space, with integrability of the left-hand

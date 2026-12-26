@@ -25,9 +25,7 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
 ## Main declarations
 
 * `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add` (any finite measure, `u` bounded
-  above) and its Gaussian case
-  `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`: differentiation of
-  `x ↦ ∫ f (x + c ξ) exp (u (x + c ξ))`.
+  above): differentiation of `x ↦ ∫ f (x + c ξ) exp (u (x + c ξ))`.
 * `ProbabilityTheory.integral_id_mul_exp_comp_add_gaussianReal`,
   `ProbabilityTheory.integral_sq_sub_one_mul_exp_comp_add_gaussianReal`: first- and second-order
   Gaussian integration by parts against `exp ∘ u` at `y + c ξ`.
@@ -99,7 +97,7 @@ theorem integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le (hu : Different
     have h := convex_univ.norm_image_sub_le_of_norm_deriv_le (fun x _ => hu x)
       (fun x _ => by simpa only [Real.norm_eq_abs] using hD x) (mem_univ y)
       (mem_univ (y + c * ξ))
-    rw [add_sub_cancel_left, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, ← mul_assoc] at h
+    simp only [add_sub_cancel_left, Real.norm_eq_abs, abs_mul, ← mul_assoc] at h
     linarith [le_abs_self (u (y + c * ξ) - u y)]
   have hpow : |ξ| ^ k ≤ Real.exp (k * |ξ|) := by
     rw [Real.exp_natCast_mul]
@@ -258,11 +256,10 @@ theorem integral_sq_sub_one_mul_exp_comp_add_gaussianReal (hu : Differentiable �
     simp only [Function.comp_apply, id_eq]
     ring
   have h := integral_id_smul_gaussianReal_eq 1 hd hxx (h0.add (hxK1.const_mul c))
-  simp only [smul_eq_mul] at h
-  rw [NNReal.coe_one, one_mul, integral_add h0 (hxK1.const_mul c), integral_const_mul,
-    integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable 1
-      (fun x => (hu x).hasDerivAt) (fun x => (hu2 x).hasDerivAt) y c hxK1 hK2,
-    NNReal.coe_one, one_mul] at h
+  have hK := integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable 1
+    (fun x => (hu x).hasDerivAt) (fun x => (hu2 x).hasDerivAt) y c hxK1 hK2
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h hK
+  rw [integral_add h0 (hxK1.const_mul c), integral_const_mul, hK] at h
   have hsub : ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
       (∫ ξ, ξ * (ξ * Real.exp (u (y + c * ξ))) ∂(gaussianReal 0 1)) -
         ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
@@ -308,20 +305,6 @@ theorem hasDerivAt_integral_mul_exp_comp_add {μ : Measure ℝ} [IsFiniteMeasure
     (Real.exp_pos _).le ((abs_nonneg _).trans (hB' 0) |>.trans (le_add_of_nonneg_right
       (mul_nonneg hB0 ((abs_nonneg _).trans (hD 0)))))
   exact abs_mul_le_mul_of_abs_le (hB _) (hD _)
-
-/-- Differentiation under the Gaussian integral: if `u ≤ 0` and `f` are differentiable with
-`|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then
-`d/dx ∫ f (x + c ξ) e^{u (x + c ξ)} = ∫ (f' + f u') (x + c ξ) e^{u (x + c ξ)}`. The case
-`μ = γ`, `U = 0` of `hasDerivAt_integral_mul_exp_comp_add`. -/
-theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u)
-    (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {f : ℝ → ℝ}
-    (hf : Differentiable ℝ f) {B B' : ℝ} (hB : ∀ x, |f x| ≤ B) (hB' : ∀ x, |deriv f x| ≤ B')
-    (c x : ℝ) :
-    HasDerivAt (fun x => ∫ ξ, f (x + c * ξ) * Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1))
-      (∫ ξ, (deriv f (x + c * ξ) + f (x + c * ξ) * deriv u (x + c * ξ)) *
-        Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1)) x :=
-  hasDerivAt_integral_mul_exp_comp_add hu hu0 hD hf hB hB' c x
-
 
 /-- A monotone potential remains monotone after taking the logarithm of its averaged exponential
 at a translated argument. The shift can have any law. -/
@@ -438,7 +421,7 @@ theorem integral_deriv_two_add_sq_mul_exp_div_le_sq {u : ℝ → ℝ} (hu : Conc
   set K2 := ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
     ∂(gaussianReal 0 1) with hK2d
   have hZ0 : 0 < Z := integral_exp_pos h0
-  rw [hIBP2, hIBP1, add_div, div_self hZ0.ne', mul_div_assoc, mul_div_assoc, mul_pow] at hvar
+  simp only [hIBP2, hIBP1, add_div, div_self hZ0.ne', mul_div_assoc, mul_pow] at hvar
   exact le_of_mul_le_mul_left (by linarith only [hvar]) (by positivity : 0 < c ^ 2)
 
 /-- **The averaged form of `r̄ ≤ r`** (Talagrand, Lemma 3.2.3): for concave `u` with bounded

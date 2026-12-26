@@ -59,8 +59,8 @@ theorem norm_integral_comp_mul_add_gaussianReal_sub_le (hf : ∀ y, HasDerivAt f
       refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
       · rw [norm_smul, Real.norm_eq_abs, mul_comm]
         exact mul_le_mul_of_nonneg_right (hA s (Ico_subset_Icc_self hs)) (abs_nonneg _)
-      · rw [mul_comm (t + _), mul_smul, norm_smul, Real.norm_eq_abs, mul_comm]
-        exact mul_le_mul_of_nonneg_right (hB s (Ico_subset_Icc_self hs)) (abs_nonneg _)
+      · rw [mul_comm (t + _), mul_smul, norm_smul, mul_comm]
+        exact mul_le_mul_of_nonneg_right (hB s (Ico_subset_Icc_self hs)) (norm_nonneg _)
   simpa using h
 
 /-- **First-order expansion of a Gaussian average.** If `‖f''‖ ≤ C`, then `𝔼 f (t z + a)` is

@@ -36,10 +36,10 @@ theorem det_smul_one_add_transpose_mul_mul_pow {R : Type*} [Field R] {κ : R} (h
     (κ • (1 : Matrix n n R) + Xᵀ * X).det * κ ^ Fintype.card m =
       (κ • (1 : Matrix m m R) + X * Xᵀ).det * κ ^ Fintype.card n := by
   have h1 : κ • (1 : Matrix n n R) + Xᵀ * X = κ • (1 + (κ⁻¹ • Xᵀ) * X) := by
-    rw [smul_add, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ hκ, one_smul]
+    simp [smul_add, smul_smul, hκ]
   have h2 : κ • (1 : Matrix m m R) + X * Xᵀ = κ • (1 + X * (κ⁻¹ • Xᵀ)) := by
-    rw [smul_add, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hκ, one_smul]
-  rw [h1, h2, det_smul, det_smul, det_one_add_mul_comm]
+    simp [smul_add, smul_smul, hκ]
+  simp only [h1, h2, det_smul, det_one_add_mul_comm X]
   ring
 
 end Matrix
@@ -68,9 +68,8 @@ theorem le_log_integral_exp_neg_mul_sq_norm_sub_sum_sq {m n : Type*} [Fintype m]
     have h3 : (z : n → ℝ) ⬝ᵥ (Xᵀ * X) *ᵥ z = ∑ k, (∑ i, X k i * z i) ^ 2 := by
       rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
       exact Finset.sum_congr rfl fun k _ => (sq _).symm
-    rw [smul_mulVec, add_mulVec, smul_mulVec, one_mulVec, dotProduct_smul, dotProduct_add,
-      dotProduct_smul, h2, h3]
-    simp only [smul_eq_mul]
+    simp only [smul_mulVec, add_mulVec, one_mulVec, dotProduct_smul, dotProduct_add, h2, h3,
+      smul_eq_mul]
     ring
   simp only [e] at h1
   have h2 := congrArg Real.log (det_smul_one_add_transpose_mul_mul_pow hκ.ne' X)
@@ -82,7 +81,6 @@ theorem le_log_integral_exp_neg_mul_sq_norm_sub_sum_sq {m n : Type*} [Fintype m]
     simp [trace, Matrix.mul_apply, sq, Finset.sum_add_distrib, mul_comm κ]
   simp only [RCLike.re_to_real, h4] at h3
   have h5 := hQ.det_pos
-  rw [h1, det_smul, Real.log_sqrt (by positivity), Real.log_div (by positivity) (by positivity),
-    Real.log_mul (by positivity) hQ.det_pos.ne', Real.log_pow, Real.log_pow,
-    Real.log_mul two_ne_zero Real.pi_ne_zero]
+  rw [det_smul, mul_pow, mul_div_mul_left _ _ (by positivity)] at h1
+  rw [h1, Real.log_sqrt (by positivity), Real.log_div (by positivity) h5.ne', Real.log_pow]
   linarith only [h2, h3]

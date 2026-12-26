@@ -102,8 +102,9 @@ theorem dotProduct_centered_le (ξ : Fin N → α → ℝ) (hξ : ∀ i a, |ξ i
     nlinarith
   have : ∀ i, u a i * u a i =
       (N : ℝ)⁻¹ * (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) ^ 2 := fun i => by
-    rw [hu, show ∀ x y : ℝ, x * y * (x * y) = x ^ 2 * y ^ 2 from fun x y => by ring,
-      inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
+    have hs : ((Real.sqrt N)⁻¹) ^ 2 = (N : ℝ)⁻¹ := by
+      rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
+    rw [hu, ← sq, mul_pow, hs]
   simp only [dotProduct, this]
   rcases Nat.eq_zero_or_pos N with hN | hN
   · subst hN; simp

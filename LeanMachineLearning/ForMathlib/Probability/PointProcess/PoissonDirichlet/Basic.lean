@@ -258,8 +258,8 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {ι Ω : Type*} [MeasurableSp
       ≤ ∫⁻ ω, (1 + ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) + ∫⁻ x, g₂ x ∂(M ω)) ∂P :=
         lintegral_mono hpt
     _ = 1 + ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - a)) := by
-        rw [lintegral_add_right' _ hB, lintegral_add_right' _ hA, lintegral_const, measure_univ,
-          mul_one, hsmall, hlarge]
+        rw [lintegral_add_right' _ hB, lintegral_add_right' _ hA, hsmall, hlarge]
+        simp only [lintegral_const, measure_univ, mul_one]
 
 /-- **Lemma 2.1, quantitative form (Panchenko, Eq. (2.15)).** For `0 < a < ζ < 1`, the `a`-th moment
 of the total mass `∑_{x ∈ Π} x` of the `ζ`-Poisson process is at most
@@ -350,8 +350,8 @@ theorem integral_poisson_sum_rpow_le {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (h�
         ENNReal.toReal_mono (by simp) hbound
     _ = 1 + ζ / (1 - ζ) + ζ / (ζ - a) := by
         rw [ENNReal.toReal_add (by simp) ENNReal.ofReal_ne_top,
-          ENNReal.toReal_add ENNReal.one_ne_top ENNReal.ofReal_ne_top, ENNReal.toReal_one,
-          ENNReal.toReal_ofReal h1, ENNReal.toReal_ofReal h2]
+          ENNReal.toReal_add ENNReal.one_ne_top ENNReal.ofReal_ne_top]
+        simp only [ENNReal.toReal_one, ENNReal.toReal_ofReal h1, ENNReal.toReal_ofReal h2]
 
 /-- The intensity `ζ x ^ (-1 - ζ) dx` has infinite mass near `0`: the process has infinitely many
 points. -/

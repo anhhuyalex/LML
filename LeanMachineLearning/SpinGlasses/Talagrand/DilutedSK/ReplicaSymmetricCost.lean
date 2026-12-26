@@ -85,10 +85,12 @@ theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry �
     transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam
-  refine transportCost_le_of_ae_mem (A := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1})
-    (B := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1}) (ae_magnetizationLaw_mem_Icc hθm ν lam)
+  refine (TauCeti.transportCost_le_mul_of_ae_mem (η := 2 * A.card)
+    (A := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1}) (B := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1})
+    (fun x hx y hy => (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq ?_)
+    (ae_magnetizationLaw_mem_Icc hθm ν lam)
     (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
-    fun x hx y hy => (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq ?_
+    ⟨_, TauCeti.isCoupling_prod _ _⟩).trans_eq (by simp)
   · rw [edist_dist, ← ENNReal.ofReal_ofNat]
     exact ENNReal.ofReal_le_ofReal ((Real.dist_le_of_mem_Icc (hx i) (hy i)).trans (by norm_num))
   · rw [nsmul_eq_mul, mul_comm]

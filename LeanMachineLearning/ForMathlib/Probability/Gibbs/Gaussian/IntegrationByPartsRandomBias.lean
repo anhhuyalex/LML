@@ -66,7 +66,6 @@ theorem integral_prod_gibbs_replica_average_gaussian (hX : ∀ a, AEMeasurable (
           Fintype.card R * C (τ (some r₀)) (τ none))
         ∂(Measure.pi fun _ : Option R => Measure.count.tilted fun a => X ω.1 a + t * g a ω.2)
           ∂(P₀.prod P) := by
-  classical
   have := Fintype.ofFinite α
   have hP := hg.isProbabilityMeasure
   have hgm : ∀ a, AEMeasurable (g a) P := fun a => hg.aemeasurable.eval a

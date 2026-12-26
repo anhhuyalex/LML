@@ -222,7 +222,8 @@ theorem map_fieldAt_clip_eq_map_pi_termsDensityField (hθm : Measurable (Functio
   have hΦ := Measure.measurePreserving_infinitePi_prod_infinitePi_prefix ν μ r q
   have hΦ₂ : Measurable fun (p : (Fin r → T) × (Fin r × Fin q → Lp ℝ 1 η)) (j : Fin r) =>
       (p.1 j, fun k => p.2 (j, k)) := by fun_prop
-  have h := Measure.map_pi_prod_infinitePi_curry_general (I := Fin r) (K := Fin q) ν μ
+  have h := (Measure.measurePreserving_pi_prod_infinitePi_curry
+    (I := Fin r) (K := Fin q) ν μ).map_eq
   rw [Measure.infinitePi_eq_pi, Measure.infinitePi_eq_pi] at h
   rw [← h, ← hΦ.map_eq, Measure.map_map hΦ₂ hΦ.measurable,
     Measure.map_map (measurable_termsDensityField_data η hθm hθ) (hΦ₂.comp hΦ.measurable)]

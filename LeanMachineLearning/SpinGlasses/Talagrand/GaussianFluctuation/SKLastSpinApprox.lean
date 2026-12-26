@@ -112,7 +112,7 @@ there is `K` such that for all `|β| ≤ β₀` and `N ≥ 1`,
 `𝔼 (⟨σ_{N+1}⟩ - tanh (β (N+1)^{-1/2} ∑_{i ≤ N} g_{i,N+1} ⟨σ_i⟩_- + h))^{2k} ≤ K / (N+1)^k`,
 where `⟨·⟩_-` is the Gibbs measure of the first `N` spins with the old couplings at
 `β_- = β √(N/(N+1))`, and `(g_old, y) = skCavityDisorderEquiv N g` (`y_i = g_{i,N+1}`). -/
-theorem sk_last_spin_tanh_approx_pow (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
+theorem sk_last_spin_tanh_approx_pow (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : ℝ)
     {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs (N + 1) → ℝ,
@@ -123,7 +123,7 @@ theorem sk_last_spin_tanh_approx_pow (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
                 (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h
                   (skCavityDisorderEquiv N g).1)) + h)) ^ (2 * k)
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) ^ k := by
-  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_tanh_approx β₀ hβ₀ hβ₀' h hk
+  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_tanh_approx β₀ hβ₀ h hk
   refine ⟨2 ^ k * K, by positivity, fun β hβ N hN => ?_⟩
   have hs : Real.sqrt ((N : ℝ) / (N + 1)) ≤ 1 :=
     Real.sqrt_le_one.mpr ((div_le_one (by positivity)).mpr (by linarith))
@@ -160,7 +160,7 @@ theorem sk_last_spin_tanh_approx_pow (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
 
 /-- **Talagrand, Lemma 1.7.4, Eq. (1.185)** (the case `k = 1` of `sk_last_spin_tanh_approx_pow`):
 `𝔼 (⟨σ_{N+1}⟩ - tanh (β (N+1)^{-1/2} ∑ g_{i,N+1} ⟨σ_i⟩_- + h))² ≤ K / (N+1)`. -/
-theorem sk_last_spin_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ) :
+theorem sk_last_spin_tanh_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ β : ℝ, |β| ≤ β₀ → ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs (N + 1) → ℝ,
         (∫ σ, ((σ (Fin.last N) : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)) -
@@ -170,7 +170,7 @@ theorem sk_last_spin_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' :
                 (skGibbsEnergy N (β * Real.sqrt ((N : ℝ) / (N + 1))) h
                   (skCavityDisorderEquiv N g).1)) + h)) ^ 2
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
-  obtain ⟨K, hK0, hK⟩ := sk_last_spin_tanh_approx_pow β₀ hβ₀ hβ₀' h (k := 1) le_rfl
+  obtain ⟨K, hK0, hK⟩ := sk_last_spin_tanh_approx_pow β₀ hβ₀ h (k := 1) le_rfl
   exact ⟨K, hK0, fun β hβ N hN => by simpa using hK β hβ N hN⟩
 
 end SpinGlasses

@@ -32,8 +32,8 @@ The files are:
 \begin{itemize}
   \item \texttt{InfiniteWidth.lean} — Definition~\ref{def:infiniteWidthNetwork} and
     Proposition~\ref{prop:univariateIntegralRep}.
-  \item \texttt{BarronNorm.lean} — Definition~\ref{def:barronNorm} and
-    Theorem~\ref{thm:barronRepresentation}.
+  \item \texttt{BarronNorm.lean} — Theorem~\ref{thm:barronRepresentation}. The
+    Barron norm of Definition~\ref{def:barronNorm} is Tau Ceti's.
   \item \texttt{MaureySampling.lean} and \texttt{MaureySamplingL2.lean} —
     Lemma~\ref{lem:maureySampling} and Lemma~\ref{lem:maureySamplingExistence}.
   \item \texttt{SignedMeasureSampling.lean} — Lemma~\ref{lem:maureySignedMeasure}.
@@ -125,7 +125,7 @@ By the fundamental theorem of calculus and $g(0) = 0$,
 \subsection{The Barron norm}
 
 \begin{definition}[Barron norm]\label{def:barronNorm}
-  \lean{Approximation.BarronNorm.barronNorm}
+  \lean{TauCeti.barronNorm, Approximation.BarronNorm.barronNorm_eq_integral_barronIntegrand}
 \litsource{Telgarsky, Definition~3.1; Barron 1993}
 The \emph{Barron norm} of a function $f : \mathbb{R}^d \to \mathbb{R}$ is
 \[
@@ -135,6 +135,8 @@ The \emph{Barron norm} of a function $f : \mathbb{R}^d \to \mathbb{R}$ is
 \]
 where the identity follows from the Fourier derivative formula
 $\widehat{\nabla f}(w) = 2\pi i\, w\, \widehat{f}(w)$.
+In Lean this is \texttt{TauCeti.barronNorm}, which is defined on every finite-dimensional real
+inner product space.
 \end{definition}
 
 \begin{definition}[Barron class]\label{def:barronClass}

@@ -328,10 +328,11 @@ theorem hasDerivAt_integral_log_integral_exp_of_gaussianCoord {J : Type*} [Finty
       (ν := μ)).measurable.log.aestronglyMeasurable) hi
     (ae_of_all _ fun ω r hr => ?_) hbi (ae_of_all _ fun ω r hr => hder ω r hr)
   · refine hmain.congr_deriv ?_
-    rw [integral_congr_ae (ae_of_all _ hD), integral_add hvi (integrable_finsetSum _ fun j _ =>
-      (hstein j).1.const_mul _), integral_add hvi (integrable_finsetSum _ fun j _ =>
-      (hstein j).2.1.const_mul _), integral_finsetSum _ fun j _ => (hstein j).1.const_mul _,
-      integral_finsetSum _ fun j _ => (hstein j).2.1.const_mul _]
+    have hadd {f : J → Ω → ℝ} (hf : ∀ j, Integrable (f j) P) :=
+      (integral_add hvi (integrable_finsetSum Finset.univ fun j _ => hf j)).trans
+        (congrArg _ (integral_finsetSum _ fun j _ => hf j))
+    rw [integral_congr_ae (ae_of_all _ hD), hadd fun j => (hstein j).1.const_mul _,
+      hadd fun j => (hstein j).2.1.const_mul _]
     simp only [integral_const_mul, (hstein _).2.2, mul_assoc]
   · have hr' := interior_subset hr
     have hHi := ((hν r hr' ω).2 H hH fun x => (abs_of_nonneg (zero_le_one.trans (hH1 x))).le).1

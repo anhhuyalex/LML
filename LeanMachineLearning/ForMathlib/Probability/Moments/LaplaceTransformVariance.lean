@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Cauch
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -82,12 +83,11 @@ namespace ProbabilityTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- The exponential of minus a nonnegative variable is integrable. -/
-theorem integrable_exp_neg_of_nonneg [IsFiniteMeasure P] {V : Ω → ℝ} (hV : AEStronglyMeasurable V P)
-    (hV0 : 0 ≤ᵐ[P] V) : Integrable (fun ω => Real.exp (-V ω)) P := by
-  refine .of_bound (Real.continuous_exp.comp_aestronglyMeasurable hV.neg) 1 ?_
-  filter_upwards [hV0] with ω h
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact Real.exp_le_one_iff.2 (neg_nonpos.2 h)
+private lemma integrable_exp_neg_of_nonneg [IsFiniteMeasure P] {V : Ω → ℝ}
+    (hV : AEStronglyMeasurable V P) (hV0 : 0 ≤ᵐ[P] V) :
+    Integrable (fun ω => Real.exp (-V ω)) P := by
+  simpa only [neg_one_mul] using
+    TauCeti.integrable_exp_mul_of_ge (-1) 0 (by norm_num) hV.aemeasurable hV0
 
 /-- **The Laplace transform at one of a nonnegative variable** exceeds `exp (-𝔼 V)` by at most half
 of the variance. The lower bound is Jensen's inequality. -/

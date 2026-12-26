@@ -225,12 +225,12 @@ theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
     (ae_of_all P fun d => (memLp_two_iff_integrable_sq hRm.aestronglyMeasurable).2
       (by simpa only [hR2] using (h4d d).const_mul (c ^ 2)))
     (measurable_integral_tilted hem hRm).aestronglyMeasurable
-    (by simpa only [Real.norm_eq_abs, sq_abs, hR2, integral_const_mul] using h4P)
+    (by simpa only [Real.norm_eq_abs, sq_abs, hR2, integral_const_mul] using h4P) rfl
   have ht := integral_integral_norm_sub_mean_sq_le (P := P)
     (X := fun _ (p : E × E) => c * ⟪p.1, p.2⟫) (ae_of_all P hT)
     (measurable_integral_prod_tilted_dep hem (hTm.comp measurable_snd)
       fun d => (hT d).integrable one_le_two).aestronglyMeasurable
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hT2P)
+    (by simpa only [Real.norm_eq_abs, sq_abs] using hT2P) rfl
   simp only [Real.norm_eq_abs, sq_abs] at hr ht
   refine ⟨⟨hr.1, hr.2.trans_eq ?_⟩, ⟨ht.1, ht.2.trans ?_⟩⟩
   · simp only [hR2, integral_const_mul]

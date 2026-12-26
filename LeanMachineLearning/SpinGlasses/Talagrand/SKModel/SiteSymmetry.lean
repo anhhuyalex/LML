@@ -206,19 +206,20 @@ theorem sk_gibbsWeight_siteSymmetric (β h : ℝ) (E : (FinPairs N → ℝ) → 
 /-- **Site symmetry of an `R`-replica SK average.** Relabelling the sites of all replicas by a
 permutation does not change the disorder average of an observable of the replicas. -/
 theorem sk_replica_site_perm (N : ℕ) (β h : ℝ) {R : Type*} [Fintype R]
+    (Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hEsk : ∀ g σ, Esk g σ = (Real.sqrt (N + 1))⁻¹ * β *
+      (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))
     (pm : Equiv.Perm (Fin (N + 1))) (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ (fun r i => σ r (pm i))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
     ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ σ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro Esk
   have hE (g : FinPairs (N + 1) → ℝ) (x : Fin (N + 1) → ℤˣ) :
       Esk g (Equiv.arrowCongr pm (Equiv.refl ℤˣ) x) =
         Esk (MeasurableEquiv.arrowCongr' (pairPerm pm.symm) (MeasurableEquiv.refl ℝ) g) x :=
-    (sk_energy_comp_pairPerm β h pm.symm Esk (fun g a => by simp [Esk]) g x).symm
+    (sk_energy_comp_pairPerm β h pm.symm Esk (fun g a => by simp [hEsk]) g x).symm
   exact integral_integral_pi_count_tilted_comp_equiv _
     (measurePreserving_arrowCongr' (fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (fun _ => gaussianReal 0 1) (pairPerm pm.symm) (MeasurableEquiv.refl ℝ)
@@ -226,12 +227,11 @@ theorem sk_replica_site_perm (N : ℕ) (β h : ℝ) {R : Type*} [Fintype R]
 
 /-- Disorder-averaged powers of a Gibbs covariance are invariant under a common
 permutation of the two sites, for every nonnegative integer power. -/
-theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (Fin (N + 1)))
-    (i j : Fin (N + 1)) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun g σ =>
-      (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-        h * ∑ i, (σ i : ℝ)
+theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ)
+    (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hE : ∀ g σ, E g σ = (Real.sqrt (N + 1))⁻¹ * β *
+      (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))
+    (pm : Equiv.Perm (Fin (N + 1))) (i j : Fin (N + 1)) :
     ∫ g : FinPairs (N + 1) → ℝ,
       ((∫ σ : Fin (N + 1) → ℤˣ, (σ (pm i) : ℝ) * (σ (pm j) : ℝ)
           ∂(Measure.count.tilted (E g))) -
@@ -243,7 +243,6 @@ theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (F
         (∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) *
           (∫ σ : Fin (N + 1) → ℤˣ, (σ j : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro E
   simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ)]
   simp_rw [integral_const_mul]
   congr 1
@@ -251,7 +250,7 @@ theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (F
     ∏ w : Fin k,
       ((ρ ⟨2 * w.val, by omega⟩ i : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ i : ℝ)) *
       ((ρ ⟨2 * w.val, by omega⟩ j : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ j : ℝ))
-  exact sk_replica_site_perm N β h pm Θ
+  exact sk_replica_site_perm N β h E hE pm Θ
 
 section ReplicaAverage
 
@@ -270,7 +269,8 @@ theorem sk_replica_avg_site_mean (ξ : (Fin n → ℤˣ) → ℝ) (H : (Fin n �
   obtain ⟨-, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν hν
   have hs : ∀ s : Fin (N + 1), ν (fun σ => ξ (fun r => σ r s) * H σ) =
       ν (fun σ => ξ (fun r => σ r (Fin.last N)) * H σ) := fun s => by
-    have key := sk_replica_site_perm (R := Fin n) N β h (Equiv.swap s (Fin.last N))
+    have key := sk_replica_site_perm (R := Fin n) N β h _ (fun _ _ => rfl)
+      (Equiv.swap s (Fin.last N))
       (fun σ : Fin n → Fin (N + 1) → ℤˣ => ξ (fun r => σ r (Fin.last N)) * H σ)
     simp only [hH, Equiv.swap_apply_right] at key
     rw [hν, hν]

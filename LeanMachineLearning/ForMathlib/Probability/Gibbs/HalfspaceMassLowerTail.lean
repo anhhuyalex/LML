@@ -136,9 +136,8 @@ private theorem measureReal_cond_prod_cond_le {A : Set T} (hA : 1 / 2 ≤ G.real
   have hr : ((G.restrict A).prod (G.restrict A)).real S ≤ (G.prod G).real S := by
     rw [Measure.prod_restrict]
     exact ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)
-  rw [ProbabilityTheory.cond, Measure.prod_smul_left, Measure.prod_smul_right,
-    measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply, ENNReal.toReal_inv,
-    ← mul_assoc]
+  simp only [ProbabilityTheory.cond, Measure.prod_smul_left, Measure.prod_smul_right,
+    measureReal_ennreal_smul_apply, ENNReal.toReal_inv, ← mul_assoc]
   exact mul_le_mul (by nlinarith [show (G A).toReal⁻¹ = (G.real A)⁻¹ from rfl]) hr
     measureReal_nonneg (by norm_num)
 
@@ -189,8 +188,7 @@ private theorem map_ite_sub_bounds {ν : Measure ℝ} [IsProbabilityMeasure ν] 
     by_cases h : r
     · simp only [h, ite_true]
       have hi : Integrable (fun v : ℝ => v) ν := .of_bound aestronglyMeasurable_id B hνB
-      rw [integral_sub hi (integrable_const _), hν1,
-        integral_const, probReal_univ, one_smul, sub_self]
+      rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hi, hν1, sub_self]
     · simp [h]
   · rw [integral_map hηm.aemeasurable (by fun_prop)]
     simpa only [h, ite_true] using hν2
@@ -574,7 +572,7 @@ theorem exists_forall_measureReal_halfspace_le_rpow {d θ δ ρ : ℝ} (τ R m :
   obtain ⟨hl0, hln, -, hln'⟩ := scale_bounds (by linarith) hl
   have hμ3' (i : ι) := (hμ3 i).trans (le_abs_self m)
   choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
-    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3' i) hB1 hB
+    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3' i) hB
   have hφm (i : ι) := measurable_ite_abs_le B (c i)
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
     (Measure.isProbabilityMeasure_map_iff (hφm i).aemeasurable).2 inferInstance
@@ -664,7 +662,7 @@ private theorem exists_forall_measureReal_halfspace_le_exp_of_one_le {d θ δ ρ
     norm_num [Nat.factorial] at h
     exact h
   choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
-    exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB1 hB
+    exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
     (Measure.isProbabilityMeasure_map_iff (measurable_ite_abs_le B (c i)).aemeasurable).2
       inferInstance

@@ -103,17 +103,21 @@ private theorem integral_comp_mul_cosh_sinh (hφ : Measurable φ) (hC : ∀ y, |
     rw [Real.exp_add, Real.cosh_add_sinh]
   have hm : Real.exp (s ^ 2 / 2 - x) = Real.exp (s ^ 2 / 2) * (Real.cosh x - Real.sinh x) := by
     rw [Real.cosh_sub_sinh, ← Real.exp_add, sub_eq_add_neg]
-  rw [hp, ← ht] at h1
-  rw [hm, ← ht] at h2
   constructor
   · calc _ = ∫ z, (φ (x + s * z) * Real.exp (x + s * z) +
           φ (x + s * z) * Real.exp (-(x + s * z))) / 2 ∂gaussianReal 0 1 :=
           integral_congr_ae (.of_forall fun z => by simp only [Real.cosh_eq]; ring)
-      _ = _ := by rw [integral_div, integral_add i1 i2, h1, h2, coshStep_def]; ring
+      _ = (Real.exp (s ^ 2 / 2 + x) * ∫ z, φ (x + s ^ 2 + s * z) ∂gaussianReal 0 1 +
+          Real.exp (s ^ 2 / 2 - x) * ∫ z, φ (x - s ^ 2 + s * z) ∂gaussianReal 0 1) / 2 := by
+        rw [integral_div, integral_add i1 i2, h1, h2]
+      _ = _ := by rw [hp, hm, ← ht, coshStep_def]; ring
   · calc _ = ∫ z, (φ (x + s * z) * Real.exp (x + s * z) -
           φ (x + s * z) * Real.exp (-(x + s * z))) / 2 ∂gaussianReal 0 1 :=
           integral_congr_ae (.of_forall fun z => by simp only [Real.sinh_eq]; ring)
-      _ = _ := by rw [integral_div, integral_sub i1 i2, h1, h2]; ring
+      _ = (Real.exp (s ^ 2 / 2 + x) * ∫ z, φ (x + s ^ 2 + s * z) ∂gaussianReal 0 1 -
+          Real.exp (s ^ 2 / 2 - x) * ∫ z, φ (x - s ^ 2 + s * z) ∂gaussianReal 0 1) / 2 := by
+        rw [integral_div, integral_sub i1 i2, h1, h2]
+      _ = _ := by rw [hp, hm, ← ht]; ring
 
 /-- **The Gaussian mean with the density `cosh`.** -/
 theorem integral_comp_mul_cosh_gaussianReal (hφ : Measurable φ) (hC : ∀ y, |φ y| ≤ C) (s x : ℝ) :
@@ -228,7 +232,7 @@ theorem even_coshStep (hφ : φ.Even) (s : ℝ) : (coshStep φ s).Even := fun x 
   have h2 := h (x - s ^ 2)
   rw [neg_add'] at h1
   rw [neg_sub', sub_neg_eq_add] at h2
-  rw [coshStep_def, coshStep_def, h1, h2, Real.tanh_neg]
+  simp only [coshStep_def, h1, h2, Real.tanh_neg]
   ring
 
 section Mean
@@ -334,8 +338,8 @@ theorem integral_tanh_tilted_log_cosh (s x : ℝ) :
   have hc := (Real.cosh_pos x).ne'
   have hi : Integrable (fun z => Real.sinh (s * z)) (gaussianReal 0 1) := by
     refine (integrable_exp_log_cosh_add_mul 0 s).mono' (by fun_prop) (.of_forall fun z => ?_)
-    rw [Real.exp_log (Real.cosh_pos _), zero_add, Real.norm_eq_abs, Real.abs_sinh,
-      ← Real.cosh_abs (s * z)]
+    simp only [Real.exp_log (Real.cosh_pos _), zero_add, Real.norm_eq_abs, Real.abs_sinh]
+    rw [← Real.cosh_abs (s * z)]
     exact (Real.sinh_lt_cosh _).le
   have hi2 : Integrable (fun z => Real.tanh (s * z) * Real.sinh (s * z)) (gaussianReal 0 1) :=
     hi.bdd_mul (c := 1) (by fun_prop) (.of_forall fun z => (Real.abs_tanh_lt_one _).le)
@@ -352,8 +356,8 @@ theorem integral_tanh_tilted_log_cosh (s x : ℝ) :
       rw [Real.cosh_add, Real.tanh_eq_sinh_div_cosh]
       field_simp
   simp only [e]
-  rw [integral_add (hi.const_mul _) (hi2.const_mul _), integral_const_mul, integral_const_mul, h0,
-    Real.tanh_eq_sinh_div_cosh x, Real.exp_neg]
+  rw [integral_add (hi.const_mul _) (hi2.const_mul _), Real.tanh_eq_sinh_div_cosh x, Real.exp_neg]
+  simp only [integral_const_mul, h0]
   field_simp
   ring
 
@@ -371,18 +375,19 @@ theorem one_sub_exp_le_exp_mul_integral_tanh_mul_sinh (s : ℝ) :
     have e := integral_sub hi (integrable_const (μ := gaussianReal 0 1) (1 : ℝ))
     rw [h1, integral_const, probReal_univ, one_smul] at e
     rw [← e]
-    have hle (z : ℝ) : Real.cosh (s * z) - 1 ≤ Real.tanh (s * z) * Real.sinh (s * z) := by
-      have hc := Real.cosh_pos (s * z)
-      rw [Real.tanh_eq_sinh_div_cosh, div_mul_eq_mul_div, le_div_iff₀ hc, ← sq, Real.sinh_sq]
-      linarith [Real.one_le_cosh (s * z)]
-    refine integral_mono (hi.sub (integrable_const _)) (hi.mono' (by fun_prop)
-      (.of_forall fun z => ?_)) hle
-    have hc := Real.cosh_pos (s * z)
-    rw [Real.norm_eq_abs, Real.tanh_eq_sinh_div_cosh, div_mul_eq_mul_div, ← sq, abs_div,
-      abs_of_nonneg (sq_nonneg _), abs_of_pos hc, div_le_iff₀ hc, Real.sinh_sq]
-    linarith
+    have he (y : ℝ) : Real.tanh y * Real.sinh y = Real.cosh y - (Real.cosh y)⁻¹ := by
+      have hc := (Real.cosh_pos y).ne'
+      rw [Real.tanh_eq_sinh_div_cosh]
+      field_simp
+      rw [Real.sinh_sq]
+    simp only [he]
+    have hinv (y : ℝ) : (Real.cosh y)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Real.one_le_cosh y)
+    refine integral_mono (hi.sub (integrable_const _)) (hi.sub (.of_bound (by fun_prop) 1
+      (.of_forall fun z => ?_))) fun z => sub_le_sub_left (hinv _) _
+    rw [Real.norm_of_nonneg (inv_nonneg.2 (Real.cosh_pos _).le)]
+    exact hinv _
   calc 1 - Real.exp (-(s ^ 2 / 2)) = Real.exp (-(s ^ 2 / 2)) * (Real.exp (s ^ 2 / 2) - 1) := by
-        rw [mul_sub, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+        rw [mul_sub, mul_one, Real.exp_neg, inv_mul_cancel₀ (Real.exp_pos _).ne']
     _ ≤ _ := mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le
 
 end Tilted

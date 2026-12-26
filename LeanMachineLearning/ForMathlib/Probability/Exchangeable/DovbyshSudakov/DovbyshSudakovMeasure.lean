@@ -96,7 +96,7 @@ private theorem exists_dovbysh_sudakov_measure_nat {R : Ω → ℕ → ℕ → �
   refine hcurry.trans ⟨hcurry.aemeasurable_snd, measurable_gramArray.aemeasurable, ?_⟩
   dsimp only [Kernel.coe_mk]
   rw [← Measure.map_prod_infinitePi_eq_bind hg,
-    Measure.map_map measurable_gramArray (Measure.measurable_pi_curry hg)]
+    Measure.map_map measurable_gramArray (by fun_prop)]
   congr 1
   ext p l l'
   simp [hinner]

@@ -92,9 +92,8 @@ theorem integrable_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
   refine ((integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B 0).const_mul
     (Real.exp A)).mono' (Real.continuous_exp.comp_aestronglyMeasurable he)
     (ae_of_all _ fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add,
-    Real.exp_le_exp, ← add_sub_assoc]
-  exact hconf x
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, pow_zero, one_mul, ← Real.exp_add]
+  exact Real.exp_le_exp.2 ((hconf x).trans_eq (add_sub_assoc _ _ _))
 
 /-- Under the Gibbs measure of an energy `e x ≤ A + B ‖x‖ - κ ‖x‖²`, the exponential moment
 `exp (a ‖x‖²)` is finite for every `a < κ`. -/
@@ -205,10 +204,12 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
   have htail : Real.exp (-c) * I ≤ I / V * Z := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hV0]
     exact (by ring : _ = I * (V * Real.exp (-c))).trans_le (mul_le_mul_of_nonneg_left hZlow hI0)
-  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0, add_mul, ← mul_pow,
-    add_mul]
-  refine hnum.trans (add_le_add_right (htail.trans (mul_le_mul_of_nonneg_right ?_ hZ0.le)) _)
-  exact le_mul_of_one_le_right (div_nonneg hI0 hV0.le) (one_le_pow₀ (by linarith))
+  have h1 : I / V ≤ I / V * (1 + B + c) ^ k :=
+    le_mul_of_one_le_right (div_nonneg hI0 hV0.le) (one_le_pow₀ (by linarith))
+  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0]
+  calc _ ≤ T ^ k * Z + I / V * (1 + B + c) ^ k * Z := hnum.trans
+        (add_le_add_right (htail.trans (mul_le_mul_of_nonneg_right h1 hZ0.le)) _)
+    _ = _ := by rw [hT, mul_pow, add_mul, add_mul]
 
 /-- Replica observables of polynomial growth, with values in a normed space, are integrable for
 the replicated Gibbs measure of a confined energy. -/
@@ -346,8 +347,8 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
           (he t ht).aestronglyMeasurable (hconf t ht) (hΨ t ht).aestronglyMeasurable (hΨb t ht))
     (hbi (m + n) (C + C * (L * Fintype.card R)))
     (ae_of_all _ fun σ r hr => by
-      rw [Real.norm_eq_abs, smul_eq_mul, mul_comm (∑ i, e' r (σ i)), ← Real.abs_exp, ← abs_mul]
-      exact abs_mul_exp_sum_le_of_confining (hconf r hr) (hnum r hr σ))
+      simpa only [Real.norm_eq_abs, smul_eq_mul, mul_comm (∑ i, e' r (σ i)), abs_mul,
+        Real.abs_exp] using abs_mul_exp_sum_le_of_confining (hconf r hr) (hnum r hr σ))
     (ae_of_all _ hΨd)
   simp only [← pi_tilted_eq_tilted_pi, smul_eq_mul, mul_comm (∑ i, e' t _)] at h
   rwa [integral_add (integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable

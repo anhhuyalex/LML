@@ -68,8 +68,9 @@ private theorem GhirlandaGuerra.measureReal_forall_lt_succ_notMem (h : Ghirlanda
     have := hR k (by omega)
     simpa [hk] using this
   simp only [hlast] at key
-  rw [sum_congr rfl hold, sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin,
-    nsmul_eq_mul, ENNReal.toReal_add (by finiteness) (by finiteness)] at key
+  simp only [sum_congr rfl hold, sum_const, card_erase_of_mem (mem_univ _), card_univ,
+    Fintype.card_fin, nsmul_eq_mul] at key
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at key
   simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel,
     ← measureReal_def] at key
   push_cast at key
@@ -118,7 +119,11 @@ theorem GhirlandaGuerra.ae_exists_mem (h : GhirlandaGuerra μ) {A : Set E} (hA :
     induction n with
     | zero => simp [b]
     | succ n ih =>
-      rw [hrec, sum_range_succ, mul_add, neg_add, Real.exp_add]
+      have e : Real.exp (-((1 - a) * ∑ i ∈ range (n + 1), 1 / ((i : ℝ) + 1))) =
+          Real.exp (-((1 - a) * ∑ i ∈ range n, 1 / ((i : ℝ) + 1))) *
+            Real.exp (-((1 - a) * (1 / ((n : ℝ) + 1)))) := by
+        rw [sum_range_succ, mul_add, neg_add, Real.exp_add]
+      rw [hrec, e]
       have h1 : (n + a) / (n + 1) ≤ Real.exp (-((1 - a) * (1 / ((n : ℝ) + 1)))) := by
         refine le_trans (le_of_eq ?_) (Real.add_one_le_exp _)
         field_simp
@@ -167,8 +172,8 @@ theorem GhirlandaGuerra.pow_le_measure_forall_ne_mem (h : GhirlandaGuerra μ)
       have hj (j : Fin (n + 1)) : ((n + 1 : ℕ) : ℝ≥0∞) * μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} =
           μ B * μ {R | R 0 1 ∈ Aᶜ} := h.mul_measure_forall_mem_and_notMem_eq hA j
       refine (ENNReal.mul_right_inj h0 (ENNReal.natCast_ne_top _)).1 ?_
-      rw [mul_sum, sum_congr rfl fun j _ => hj j, sum_const, card_univ, Fintype.card_fin,
-        nsmul_eq_mul]
+      rw [mul_sum, sum_congr rfl fun j _ => hj j]
+      simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hsplit : μ B = μ B * μ {R | R 0 1 ∈ A} + μ B * μ {R | R 0 1 ∈ Aᶜ} := by
       rw [← mul_add]
       have : μ {R | R 0 1 ∈ A} + μ {R | R 0 1 ∈ Aᶜ} = 1 :=

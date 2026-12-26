@@ -73,7 +73,6 @@ theorem dyadic_cover {E P : Type*} [PseudoMetricSpace E] {c : P → E} {m ρ₀ 
       have : m / 2 ^ (l + 1 + 1) ≤ m / 2 ^ (l + 1) :=
         div_le_div_of_nonneg_left hm.le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
       linarith⟩
-    classical
     refine ⟨Nat.find hP, ?_, Nat.find_spec hP, ?_⟩
     · by_contra hj
       have h0 : Nat.find hP = 0 := by omega

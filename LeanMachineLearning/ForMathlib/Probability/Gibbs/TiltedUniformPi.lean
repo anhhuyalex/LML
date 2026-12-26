@@ -29,7 +29,8 @@ theorem integral_tilted_pi_uniformOn_eq_sum {ι Ω : Type*} [Fintype ι] [Decida
     ∫ σ, f σ ∂(Measure.pi fun _ : ι => uniformOn (univ : Set Ω)).tilted E =
       ∑ σ, (Real.exp (E σ) / ∑ τ, Real.exp (E τ)) * f σ := by
   have hc : (Fintype.card (ι → Ω) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  rw [integral_tilted_eq_div, integral_pi_uniformOn_univ, integral_pi_uniformOn_univ,
-    smul_eq_mul, smul_eq_mul, mul_div_mul_left _ _ (inv_ne_zero hc), sum_div]
+  rw [integral_tilted_eq_div]
+  simp only [integral_pi_uniformOn_univ, smul_eq_mul]
+  rw [mul_div_mul_left _ _ (inv_ne_zero hc), sum_div]
   exact Finset.sum_congr rfl fun σ _ => by ring
 end MeasureTheory

@@ -125,10 +125,10 @@ theorem integral_quartic_gaussianReal (c₀ c₁ c₂ c₃ c₄ : ℝ) :
   refine ⟨h03.add h4, ?_⟩
   have e3 : ∫ g : ℝ, g ^ 3 ∂gaussianReal 0 1 = 0 := by
     simpa using integral_pow_add_two_gaussianReal 1
-  rw [integral_add h03 h4, integral_add h02 h3, integral_add h01 h2, integral_add h0 h1,
-      integral_const_mul, integral_const_mul,
-    integral_const_mul, integral_const_mul, integral_sq_gaussianReal_zero_one,
-    integral_pow_four_gaussianReal_zero_one, e3]
+  rw [integral_add h03 h4, integral_add h02 h3, integral_add h01 h2]
+  rw [integral_add h0 h1, integral_const_mul, integral_const_mul]
+  rw [integral_const_mul, integral_const_mul, integral_sq_gaussianReal_zero_one]
+  rw [integral_pow_four_gaussianReal_zero_one, e3]
   simp
   ring
 
@@ -217,11 +217,12 @@ private theorem abs_cosh_sinh_taylor_sub_le (a v : ℝ) {K p₀ p₁ p₂ p₃ :
     gcongr
   have g3 : |a ^ 3 / 6 * p₃ * (Real.sinh v - Real.cosh v * (v ^ 3 + 3 * v))| ≤
       |a| ^ 3 / 6 * K * (|v| * (4 + v ^ 2) * Real.cosh v) := by
-    rw [abs_mul, abs_mul, abs_div, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
+    rw [abs_mul, abs_mul, abs_div]
+    rw [abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
     gcongr
     refine (abs_sub _ _).trans ?_
-    rw [abs_mul, abs_of_pos hc, show v ^ 3 + 3 * v = v * (v ^ 2 + 3) by ring, abs_mul,
-      abs_of_pos (by positivity : 0 < v ^ 2 + 3)]
+    rw [abs_mul, abs_of_pos hc, show v ^ 3 + 3 * v = v * (v ^ 2 + 3) by ring]
+    rw [abs_mul, abs_of_pos (by positivity : 0 < v ^ 2 + 3)]
     linarith
   have h1 := abs_le.1 g1
   have h2 := abs_le.1 g2
@@ -355,8 +356,8 @@ private theorem abs_integral_pi_option_sign_mul_exp_sub_le {κ : Type*} [Fintype
     have e3 := integral_sub (((i3.const_mul (Real.exp (v none))).add
       (i4.const_mul (Real.exp (-v none)))).div_const 2) (i5.const_mul (Real.cosh (v none)))
     simp only [Pi.add_apply] at e3
-    rw [integral_div, integral_add (i3.const_mul _) (i4.const_mul _), integral_const_mul,
-      integral_const_mul, integral_const_mul] at e3
+    rw [integral_div, integral_add (i3.const_mul _) (i4.const_mul _), integral_const_mul] at e3
+    rw [integral_const_mul, integral_const_mul] at e3
     rw [← e2, ← e3, ← Real.norm_eq_abs]
     refine (norm_integral_le_of_norm_le_const (.of_forall fun g => ?_)).trans_eq
       (by rw [probReal_univ, mul_one])

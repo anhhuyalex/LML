@@ -102,7 +102,8 @@ theorem integral_tanh_sq_le_of_abs_le (hh : |h| ≤ |h'|) :
     rw [integral_comp_add_mul_gaussianReal_of_even (B := fun x => Real.tanh x ^ 2) heven hw h h0,
       integral_comp_add_mul_gaussianReal_of_even (B := fun x => Real.tanh x ^ 2) heven hw h' h0]
     have e (y : ℝ) : Real.cosh (h / w * y) = Real.cosh (h' / w * y) := by
-      rw [← Real.cosh_abs, abs_mul, abs_div, h1, ← abs_div, ← abs_mul, Real.cosh_abs]
+      have : |h / w * y| = |h' / w * y| := by simp only [abs_mul, abs_div, h1]
+      rw [← Real.cosh_abs, this, Real.cosh_abs]
     simp only [e, div_pow, sq_eq_sq_iff_abs_eq_abs h h' |>.2 h1, le_refl]
 
 /-- **An explicit upper bound of `𝔼 (1 - tanh² (h + w Z))`** for `θ = h / w²` with
@@ -216,7 +217,12 @@ private theorem linear_bound_middle {a : ℝ} (h1 : 1 / 3 ≤ a) (h2 : a ≤ 2) 
       (by linarith))
   have h4 : Real.exp (-((a + 1) / 2)) * ((v ^ 2 + 2 * v + 3) / (2 * v * (v + 1))) *
       (1 + 36 / 25 * a) ≤ 1 - 12 / 125 * a := by
-    rw [Real.exp_neg, inv_mul_eq_div, div_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    have e : Real.exp (-((a + 1) / 2)) * ((v ^ 2 + 2 * v + 3) / (2 * v * (v + 1))) *
+        (1 + 36 / 25 * a) = (v ^ 2 + 2 * v + 3) * (1 + 36 / 25 * a) /
+          (2 * v * (v + 1) * Real.exp ((a + 1) / 2)) := by
+      rw [Real.exp_neg]
+      field_simp
+    rw [e, div_le_iff₀ (by positivity)]
     linarith
   linarith
 

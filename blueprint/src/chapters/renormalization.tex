@@ -409,9 +409,9 @@ decomposition \texttt{eq:cumu}.
 \label{lem:renorm:lowCumulants}
 \uses{def:renorm:jointCumulant}
 \lean{Renormalization.jointCumulant_one, Renormalization.jointCumulant_two,
-Renormalization.jointCumulant_four_of_centered}
+Renormalization.jointCumulant_two_eq_covariance, Renormalization.jointCumulant_four_of_centered}
 \litsource{Roberts--Yaida, (1.52), (1.53), and (1.54) with (1.59)}
-Assuming the displayed products are integrable,
+Let $\mu$ be a probability measure and let the displayed variables be square integrable.  Then
 \begin{align*}
  \kappa_\mu(X)&=\mathbb E_\mu[X],\\
  \kappa_\mu(X,Y)&=\mathbb E_\mu[XY]-\mathbb E_\mu[X]\mathbb E_\mu[Y]
@@ -482,7 +482,8 @@ the source partition functions \texttt{eq:partition-function-single-variable-def
 \uses{def:renorm:jointCumulant, def:renorm:scalarCumulant}
 \lean{Renormalization.cumulant_eq_jointCumulant}
 \litsource{No source found for this form in Roberts--Yaida, which defines cumulants by (1.56) only; compare (1.49)}
-If $0$ lies in the interior of \texttt{integrableExpSet X}~$\mu$, then
+Let $\mu$ be a probability measure.  If $0$ lies in the interior of
+\texttt{integrableExpSet X}~$\mu$, then
 \[
   \operatorname{cumulant}_\mu(X,n)
   =\kappa_\mu(\underbrace{X,\ldots,X}_{n\text{ copies}}).
@@ -510,7 +511,8 @@ formula may be added later, but no core theorem should depend on it.
 
 \begin{definition}[Pair partition]
 \label{def:renorm:pairing}
-\lean{Finpartition.Pairing}
+\lean{Finpartition.Pairing, Renormalization.wick, Renormalization.pairWeight,
+Renormalization.pairWeight_pair}
 \litsource{Roberts--Yaida, (1.45), the sum over all pairings}
 A pairing of a finite set $s$ is a partition $P$ of $s$ all of whose blocks have cardinality $2$.
 For $s=\operatorname{univ}:\operatorname{Finset}(\operatorname{Fin}(n))$, define the Wick sum of a
@@ -519,8 +521,9 @@ symmetric covariance kernel $C$ by
   \operatorname{Wick}_C(i_1,\ldots,i_n)
   :=\sum_{P\text{ pairing}}\prod_{\{a,b\}\in P}C(i_a,i_b).
 \]
-Internally, the two elements of a block may be selected by \texttt{min'} and \texttt{max'}; prove
-once that the result is independent of orientation because $C$ is symmetric.
+In Lean the weight of a block $B$ is $\frac12\sum_{a\ne b\in B}C(i_a,i_b)$, the sum over the ordered pairs
+in $B$.  It does not depend on an orientation of the block, and for a symmetric $C$ and
+$B=\{a,b\}$ it is $C(i_a,i_b)$.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), especially
@@ -531,7 +534,8 @@ Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), es
 \begin{lemma}[Pairing API]
 \label{lem:renorm:pairingAPI}
 \uses{def:renorm:pairing}
-\lean{Finpartition.Pairing.isEmpty_of_odd_card}
+\lean{Finpartition.Pairing.isEmpty_of_odd_card, Finpartition.Pairing.eraseEquiv,
+Renormalization.wick_erase}
 \litsource{Compare Roberts--Yaida, (1.43)--(1.45); the recurrence is not stated there, auxiliary for Theorem~\ref{thm:renorm:wick}}
 There is no pairing of an odd-cardinality set.  A pairing of a set containing a distinguished
 element is obtained uniquely by choosing its partner and pairing the remaining set.  Consequently,
@@ -685,8 +689,8 @@ In Lean the expectation is the integral and $H_n$ is this sum; neither has a sep
 \uses{def:renorm:expectation}
 \lean{Renormalization.expectation_eq_tsum_jointMoments_of_expansion}
 \litsource{Roberts--Yaida, (1.48), with the convergence hypotheses added}
-If $O(z)=\sum'_{n\geq0}H_n(z)$ pointwise, every $H_n$ is strongly measurable almost everywhere,
-and $\sum_n\int\lVert H_n\rVert\,d\mu<\infty$, then
+If $O(z)=\sum'_{n\geq0}H_n(z)$ pointwise, all coordinate monomials are integrable, and
+$\sum_n\int\lVert H_n\rVert\,d\mu<\infty$, then
 \[
  \mathbb E_\mu[O]
  =\sum'_{n\geq0}\sum_{a:\operatorname{Fin}(n)\to\iota}
@@ -808,7 +812,7 @@ calculations.
 \uses{def:renorm:deform, def:renorm:covarianceWith, lem:renorm:deformIntegral}
 \lean{Renormalization.hasDerivWithinAt_integral_deform_zero}
 \litsource{Compare Roberts--Yaida, (1.73)--(1.75), which are the case of the quartic potential}
-Assume $\mu$ is a probability measure, $V\geq0$ almost everywhere, and $V$, $O$, and $V\,O$ are
+Assume $\mu$ is a probability measure, $V(x)\geq0$ for all $x$, and $V$, $O$, and $V\,O$ are
 integrable.  Then
 \[
  \operatorname{HasDerivWithinAt}\left(
@@ -1021,7 +1025,7 @@ intermediate result \texttt{eq:full-four-point-intro}, rather than only its conn
 \begin{corollary}[One-dimensional quartic self-interaction]
 \label{cor:renorm:oneDimensionalSelfInteraction}
 \uses{thm:renorm:quarticTwoPoint}
-\lean{Renormalization.EvenCoupling.oneDimensional_selfInteraction_isBigO}
+\lean{Renormalization.EvenCoupling.twoPoint_isBigO}
 \litsource{Roberts--Yaida, (1.74), the case $N=1$}
 For $\iota=\operatorname{Fin}(1)$, the same two-point expansion holds at the unique coordinate.
 Thus the quartic interaction has a nontrivial self-interaction correction even though there are no
@@ -1032,15 +1036,14 @@ distinct coordinates whose statistical dependence could be tested.
 
 \begin{theorem}[Parity consequences]
 \label{thm:renorm:parityConsequences}
-\lean{Renormalization.jointMoment_coordinates_eq_zero_of_odd,
-Renormalization.jointCumulant_coordinates_eq_zero_of_odd,
+\lean{Renormalization.jointMoment_eq_zero_of_odd,
 Renormalization.jointCumulant_eq_zero_of_odd}
 \litsource{Roberts--Yaida, Section~1.2, the text before (1.54) for moments and before (1.59) for cumulants}
-If a law on Euclidean space is invariant under $z\mapsto-z$, then every odd coordinate
-moment vanishes, and every odd joint cumulant vanishes as well.  In Lean no integrability or
-finite-moment hypothesis is needed (non-integrable moments are zero by convention), and the
-cumulant statement holds for any odd number of odd observables on a space with a measurable
-involution $x\mapsto-x$.  The second result is not merely a restatement of the first: its
+Let a law on a space with a measurable involution $x\mapsto-x$ be invariant under this involution.  Then the
+joint moment and the joint cumulant of an odd number of odd observables vanish.  In particular, for a law on
+Euclidean space that is invariant under $z\mapsto-z$, all odd moments and all odd joint cumulants of the
+coordinates vanish.  In Lean no integrability or
+finite-moment hypothesis is needed (non-integrable moments are zero by convention).  The second result is not merely a restatement of the first: its
 proof partitions an odd set of positions and observes that every partition has an odd block.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -1738,7 +1741,7 @@ indexed simultaneously by neuron $i$ and sample $\alpha$.
 \label{lem:renorm:identicalNeurons}
 \uses{def:renorm:denseLayer}
 \lean{NeuralNetwork.DenseLayer.preactivation_eq_of_row_eq,
-NeuralNetwork.DenseLayer.preactivation_zero_eq}
+NeuralNetwork.DenseLayer.identicalNeurons_zero}
 \litsource{Compare Roberts--Yaida, Section~2.3, the paragraph on the initialization $b_i=W_{ij}=0$}
 If two output neurons have equal weight rows and equal biases, their preactivations agree on every
 input.  In particular, all output coordinates of a zero-initialized layer agree.  This is the exact
@@ -1833,8 +1836,7 @@ needed to turn that source notation into a measure pushforward.
 NeuralNetwork.ParamModel.measurable_evalBatch,
 NeuralNetwork.ParamModel.outputLaw,
 NeuralNetwork.ParamModel.instIsProbabilityMeasureOutputLaw,
-NeuralNetwork.MLPShape.outputLaw_eq_map_eval,
-NeuralNetwork.MLPShape.outputLaw_gaussianInit_eq_map}
+NeuralNetwork.MLPShape.outputLaw_eq_map_eval}
 \litsource{Roberts--Yaida, (2.24) with (2.35)}
 For finite $A$, dataset $D:A\to X$, and parameter measure $\mu$, define
 \[
@@ -2502,9 +2504,9 @@ NeuralNetwork.IIDScalarInitialization.tendstoInDistribution_weightedPreactivatio
 \litsource{Roberts--Yaida, footnote~9 of Section~2.3, the reference to the central limit theorem; the case of general coefficients is added here}
 $Z_n$ converges in distribution to $\mathcal N(0,1)$.  Gaussianity of the individual weights is not
 a hypothesis.  Consequently two i.i.d. initializations with matching centered unit second moments
-have the same wide-width limit.  For deterministic width-dependent coefficients, variance
-normalization together with vanishing third-power coefficient mass gives the same limit by the
-Lyapunov triangular-array theorem.  The equal-coefficient theorem is proved from Mathlib's
+have the same wide-width limit.  Now let $\mathbb E|X_0|^3<\infty$ and let $a_{n,i}$ be
+deterministic coefficients with $\sum_{i<n}a_{n,i}^2\to1$ and $\sum_{i<n}|a_{n,i}|^3\to0$.  Then
+$\sum_{i<n}a_{n,i}X_i$ has the same limit by the Lyapunov triangular-array theorem.  The equal-coefficient theorem is proved from Mathlib's
 \texttt{tendstoInDistribution\_inv\_sqrt\_mul\_sum}; it claims no rate.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -2519,8 +2521,9 @@ to compare Gaussian and non-Gaussian initialization.
 NeuralNetwork.IIDScalarInitialization.fourthMoment_normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.fourthMoment_difference_eq_div_width}
 \litsource{Compare Roberts--Yaida, footnote~9 of Section~2.3, the rate $1/\text{width}$; the Berry--Esseen bound is a classical theorem and is not in this source}
-If $\rho=\mathbb E|X_0|^3<\infty$, the Kolmogorov/CDF error obeys a Berry--Esseen bound
-$C\rho/\sqrt n$.  If $X_0\in L^4$, then
+Let $n\ge1$.  If $\rho=\mathbb E|X_0|^3<\infty$, the Kolmogorov/CDF error obeys a Berry--Esseen bound
+$C\rho/\sqrt n$.  In the Lean statement the constant $C$ does not depend on $n$, but it may depend on
+the law of $X_0$; the classical theorem has a universal constant.  If $X_0\in L^4$, then
 \[
   \mathbb E Z_n^4=3+\frac{\mathbb E X_0^4-3}{n}.
 \]
@@ -3350,7 +3353,8 @@ $V_0r_1$.
 \label{thm:dln:gramDependence}
 \uses{thm:dln:conditionalLayerLaw}
 \lean{NeuralNetwork.MLPShape.map_eval_linear_congr_normalizedGram,
-NeuralNetwork.MLPShape.map_eval_linear_hidden_congr_normalizedGram}
+NeuralNetwork.MLPShape.map_eval_linear_hidden_congr_normalizedGram,
+NeuralNetwork.map_preactivation_congr_normalizedGram}
 \litsource{No source found for this form; compare Roberts--Yaida, (3.10), for one layer}
 Let $x:A\to\mathbb R^m$ and $x':A\to\mathbb R^{m'}$ be two finite batches with
 $\operatorname{gram}(x)=\operatorname{gram}(x')$.  Two networks that differ only in the input dimension
@@ -3398,8 +3402,8 @@ $(2m-1)!!$.
 NeuralNetwork.MLPShape.integral_eval_linear_eq_zero_of_odd,
 NeuralNetwork.MLPShape.map_neg_eval_linear_gaussianInit}
 \litsource{Roberts--Yaida, Section~3.1, (3.6) for the mean and the text on odd-point correlators}
-The joint law of the outputs on a batch is invariant under $z\mapsto-z$.  Hence every odd function of
-these outputs has mean zero, in particular every odd joint moment.  This holds also with biases.
+The joint law of the outputs on a batch is invariant under $z\mapsto-z$.  Hence every strongly measurable
+odd function of these outputs has mean zero, in particular every odd joint moment.  This holds also with biases.
 
 \begin{proof}
 Changing the sign of the weights and biases of the last layer does not change the law of the
@@ -3508,7 +3512,8 @@ formula contains $w$, and let $G_2=\big(\prod_iC_W^{(i)}\big)Q(x)$.
 \begin{corollary}[Exact four-point amplitude]
 \label{cor:dln:fourPoint}
 \uses{thm:dln:evenMoments, lem:dln:smallFactors}
-\lean{NeuralNetwork.MLPShape.integral_mul_mul_mul_eval_linear}
+\lean{NeuralNetwork.MLPShape.integral_mul_mul_mul_eval_linear,
+NeuralNetwork.integral_layerVariance_pow, NeuralNetwork.integral_layerVariance_succ_pow}
 \litsource{Roberts--Yaida, (3.24)--(3.26)}
 The four-point correlator is $\Delta(a)\,\mathbb EV^2$, and without biases
 \[
@@ -4009,8 +4014,9 @@ Let the biases be zero.
   \item Let all hidden widths be equal to $n\ge1$, let $C_W$ be the same for all layers, and let $V_h$ be the
     random variance of Theorem~\ref{thm:dln:scaleMixture}.  As $h\to\infty$, $V_h\to0$ almost surely if
     $C_We^{\lambda_n}<1$, and $V_h\to\infty$ almost surely if $C_We^{\lambda_n}>1$ and $Q(x)>0$.
-  \item If all weight variances are at most $1$ and all hidden widths lie between $1$ and $N$, then the output
-    on every input tends to zero in distribution when the depth tends to infinity.
+  \item Let $C_W^{(0)},C_W^{(1)},\dots$ be weight variances of at most $1$ and $n_1,n_2,\dots$ hidden widths between
+    $1$ and $N$.  Take networks with a fixed output dimension whose layers have the first terms of these two
+    sequences.  Then the output on every input tends to zero in distribution when the depth tends to infinity.
   \item Let $C_W=1$, let all hidden widths be equal to $n\ge1$, and let $Q(x)>0$.  As the depth tends to
     infinity, the output tends to zero in distribution, and for every $m\ge2$ the moment of order $2m$ of each
     output coordinate tends to infinity.
@@ -4714,8 +4720,8 @@ Verifying every declaration cited an exact scratch-file signature check before i
     mean metric and that coupling.
 \end{enumerate}
 A third scope decision, not a correction: \texttt{RGFlow.OrderOneLayer} is defined as the
-\emph{static} regularity pair (mean metric positive definite, packaged coupling nonnegative)
-needed to invoke \texttt{Renormalization.EvenAction.connectedCorrelatorHierarchy}, rather than the
+\emph{static} regularity pair (mean metric positive definite, entries of the stochastic metric square
+integrable) needed to invoke \texttt{Renormalization.EvenAction.connectedCorrelatorHierarchy}, rather than the
 literal asymptotic reading "$O(1)$ as $n_{\ell-1}\to\infty$" of
 Definition~\ref{def:ngp:orderOneLayer}. The recursions of Theorem~\ref{thm:ngp:depthRecursion} are
 stated for an explicit family of layers indexed by width and do not use this condition.
@@ -4904,8 +4910,8 @@ four-point correlator of one output neuron.  Its potential is
   V_A(z)=\frac1{4!}\sum A(\alpha_1,\dots,\alpha_4)z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}
   =\frac1{8n_\ell}\sum V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4},
 \]
-because the three pairings give the same sum and $3/4!=1/8$.  If $n_\ell\ge1$, the activation is
-measurable and the diagonal entries of the stochastic metric $\widehat G=\widehat G^{(\ell+1)}$ are square integrable, then
+because the three pairings give the same sum and $3/4!=1/8$.  If $n_\ell\ge1$ and
+all entries of the stochastic metric $\widehat G=\widehat G^{(\ell+1)}$ are square integrable, then
 \[
   V_A(z)=\tfrac18\operatorname{Var}\bigl(z^\top\widehat G\,z\bigr)\ \ge\ 0 ,
 \]
@@ -4919,8 +4925,9 @@ $\widehat G_{\alpha_1\alpha_2}$ and $\widehat G_{\alpha_3\alpha_4}$.
 \lean{RGFlow.twoPoint_ofLayer_isBigO, RGFlow.fourthCumulant_ofLayer_isBigO,
 RGFlow.posSemidef_meanMetric}
 \litsource{Roberts--Yaida, (1.74) and (1.78), for the general formulas; the application to this coupling is not taken from the source}
-Let the activation be measurable, and let the diagonal entries of the stochastic metric
-$\widehat G^{(\ell+1)}$ be square integrable under the law of layer $\ell$.  Then
+Let the entries of the stochastic metric
+$\widehat G^{(\ell+1)}$ be square integrable under the law of layer $\ell$.  For a measurable activation it is
+enough that the diagonal entries are square integrable (\texttt{RGFlow.memLp\_two\_stochasticMetric}).  Then
 Theorems~\ref{thm:renorm:quarticTwoPoint} and~\ref{thm:renorm:quarticFourPoint} hold for $K=G^{(\ell+1)}$ and
 the coupling $A$ of Definition~\ref{def:ngp:quarticCouplingOfLayer}.  Their hypothesis $V_A\ge0$ holds because
 $V_A$ is a variance, and $K$ is positive semidefinite as a mean of positive semidefinite matrices.  They describe the Gaussian
@@ -5046,16 +5053,24 @@ of order at least four.  Multiplied by $n_\ell=O(n_{\ell-1})$, all of them are $
 \begin{theorem}[An action for one regular layer]
 \label{thm:ngp:orderOneHierarchy}
 \uses{def:ngp:quarticCouplingOfLayer, thm:renorm:connectedCorrelatorHierarchy}
-\lean{RGFlow.OrderOneLayer, RGFlow.hierarchicallyNearlyGaussian_of_orderOneLayer}
+\lean{RGFlow.OrderOneLayer, RGFlow.orderOneLayer_def,
+RGFlow.hierarchicallyNearlyGaussian_of_orderOneLayer, RGFlow.memLp_two_stochasticMetric_of_abs_le}
 \litsource{No equation of Roberts--Yaida was found for this statement; it is a case of Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}}
-Let the mean metric $G$ of a layer be positive definite and let the potential $V_A$ of
-Definition~\ref{def:ngp:quarticCouplingOfLayer} be nonnegative.  Then the law with the action
+Let the mean metric $G$ of a layer be positive definite, and let the entries of its stochastic metric
+$\widehat G$ be square integrable under the law of the previous layer, a probability measure.  Then the potential $V_A$ of
+Definition~\ref{def:ngp:quarticCouplingOfLayer} is nonnegative, because it is a variance, and the law with the action
 $\frac12z^\top G^{-1}z+\epsilon V_A(z)$ is hierarchically nearly Gaussian as $\epsilon\to0^+$
 (Definition~\ref{def:renorm:hierarchical}).  This law is not the law of the layer, see Remark~\ref{rem:ngp:match}.
+
+The second-moment condition is ours.  Section~4.3 of the source defines the vertex in (4.76) as a covariance of
+two entries and does not state a moment condition.  The condition holds if the activation $\sigma$ is
+measurable with $|\sigma(x)|\le C(1+|x|)^k$ and the preactivations of the previous layer have finite moments of
+all orders, for example because each of them is Gaussian.
 \end{theorem}
 
 \begin{proof}
-The inverse of a positive definite matrix is positive definite, so
+The inverse of a positive definite matrix is positive definite, and $V_A\ge0$ by
+Definition~\ref{def:ngp:quarticCouplingOfLayer}, so
 Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy} applies.  In Lean this result is \emph{conditional}: it
 depends on \texttt{EvenAction.connectedCorrelatorHierarchy}, whose proof has a \texttt{sorry}.
 \end{proof}
@@ -5063,7 +5078,7 @@ depends on \texttt{EvenAction.connectedCorrelatorHierarchy}, whose proof has a \
 \begin{remark}[The Lean statements of the recursion]\label{rem:ngp:recursion-lean}
   \begin{itemize}
     \item In earlier versions the two recursions had the form ``there is a real number $e$ with $a=b+e$''. Every $a$ and $b$ satisfy this, so the statements said nothing. They also had the factor $C_W/|A|$ with the number $|A|$ of samples, and one law for two different layers. These were our errors. The present statements have a family of widths and a bound for the error.
-    \item \texttt{RGFlow.OrderOneLayer} is a condition on one fixed layer: the mean metric is positive definite and the quartic potential is nonnegative. It does not say that quantities are bounded for large width.
+    \item \texttt{RGFlow.OrderOneLayer} is a condition on one fixed layer: the mean metric is positive definite and the entries of the stochastic metric are square integrable. The quartic potential is then nonnegative, because it is a variance. In earlier versions the sign of the potential was assumed. It does not say that quantities are bounded for large width.
     \item \texttt{RGFlow.orderOneLayer\_of\_le} assumes the induction step as a hypothesis, so it contains only the induction on $\ell$ and not Corollary~\ref{cor:ngp:everyLayerOrderOne}.
   \end{itemize}
 \end{remark}

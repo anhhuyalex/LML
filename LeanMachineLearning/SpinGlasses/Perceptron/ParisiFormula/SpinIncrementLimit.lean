@@ -110,8 +110,8 @@ theorem tendsto_integral_sq_cavity_correction_sub {ι : Type*} {l : Filter ι} {
       rw [abs_pow]
       refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans ?_) 2
       gcongr
-      exact abs_inv_mul_sum_le_of_div_le (hr i) (fun _ => (hD _ _).trans (le_max_left _ _))
-        (le_max_right _ _))).2
+      exact Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i) (le_max_right _ _)
+        fun _ _ => (hD _ _).trans (le_max_left _ _))).2
   have hms0 : ∫ X, (X.2 0 - c) ^ 2 ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) = 0 := by
     refine integral_eq_zero_of_ae (hc.mono fun X hX => ?_)
     simp [hX]
@@ -184,8 +184,8 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
   · simpa only [smul_dotProduct, smul_eq_mul] using fresh
   · -- the variance of the cavity field
     rw [hsq]
-    refine (le_abs_self _).trans ((abs_inv_mul_sum_le_of_div_le (hr i) (C := D₁ * D₁) (fun b => ?_)
-      (mul_self_nonneg _)).trans (Real.le_coe_toNNReal _))
+    refine (le_abs_self _).trans ((Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i)
+      (mul_self_nonneg D₁) fun b _ => ?_).trans (Real.le_coe_toNNReal _))
     rw [abs_mul]
     exact mul_le_mul (hD₁ _ _) (hD₁ _ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ (τ i b) 0))
   · simp only [hsq]
@@ -295,8 +295,8 @@ theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, Con
             patternField[N, σ, z.1 a] * deriv (f (τ a)) patternField[N, σ, z.1 a]) - 0) ^ 2| ≤
               (r * D) ^ 2 := by
         rw [abs_pow, sub_zero]
-        exact pow_le_pow_left₀ (abs_nonneg _) (abs_inv_mul_sum_le_of_div_le hMN (fun _ => hD _ _)
-          hD0) 2
+        exact pow_le_pow_left₀ (abs_nonneg _) (Finset.abs_inv_mul_sum_le_of_div_le
+          (Finset.card_fin M).le hMN hD0 fun _ _ => hD _ _) 2
       exact (le_abs_self _).trans (abs_integral_integral_le_of_forall_abs_le _
         (fun z : disorder[M, N] => Measure.count.tilted fun σ : Fin N → ℤˣ =>
           energy[N, f, τ, s, y, σ, z]) _ hb)

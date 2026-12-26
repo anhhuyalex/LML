@@ -153,8 +153,8 @@ theorem integral_prod_overlap_eq_integral_smoothedGibbs (x : ι → E) {β : ℝ
           Real.tanh (β * ⟪x i, p.2⟫ + h i)
         ∂((hopfieldSmoothedGibbs β h x).prod
           (hopfieldSmoothedGibbs β h x)) := by
-  rw [integral_prod_sum_mul_eq_sum_sq_integral hopfieldRowGibbs[ι, β, h, x] Finset.univ
-      (fun (i : ι) (σ : ι → ℤˣ) => ((σ i : ℤ) : ℝ)),
+  rw [integral_prod_sum_mul_eq_sum_sq_integral_of_integrable hopfieldRowGibbs[ι, β, h, x]
+      Finset.univ (fun (i : ι) (σ : ι → ℤˣ) => ((σ i : ℤ) : ℝ)) fun _ _ => .of_finite,
     integral_prod_sum_mul_eq_sum_sq_integral_of_integrable _ _
       (fun i z => Real.tanh (β * ⟪x i, z⟫ + h i))
       fun i _ => memLp_one_iff_integrable.1 (memLp_tanh _ β h i 1)]

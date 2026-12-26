@@ -71,17 +71,14 @@ theorem integral_nested_prod_gibbs_affine (f : α → α → ℝ) (c₁ c₂ : �
         ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω)))) =
       c₁ * (∫ p : α × α, f p.1 p.2
         ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω)))) + c₂ := by
-    rw [integral_add (Integrable.of_finite.const_mul c₁) (integrable_const c₂),
-      integral_const_mul, integral_const, probReal_univ, one_smul]
+    rw [integral_add_const_of_isProbabilityMeasure _ _ _ .of_finite, integral_const_mul]
   have e2 (η : Ω₀) : (∫ ω, (c₁ * (∫ p : α × α, f p.1 p.2
         ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω)))) + c₂) ∂P) =
       c₁ * (∫ ω, ∫ p : α × α, f p.1 p.2
         ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω))) ∂P) + c₂ := by
-    rw [integral_add ((h2 η).const_mul c₁) (integrable_const c₂), integral_const_mul,
-      integral_const, probReal_univ, one_smul]
+    rw [integral_add_const_of_isProbabilityMeasure _ _ _ ((h2 η).const_mul c₁), integral_const_mul]
   simp_rw [e1, e2]
-  rw [integral_add (h3.const_mul c₁) (integrable_const c₂), integral_const_mul, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add_const_of_isProbabilityMeasure _ _ _ (h3.const_mul c₁), integral_const_mul]
 
 end Nested
 

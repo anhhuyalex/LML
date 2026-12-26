@@ -63,7 +63,7 @@ theorem hasDerivAt_exp_neg_mul_pow_div (m : ℕ) (y : ℝ) :
 theorem abs_exp_neg_mul_pow_div_le {ρ r : ℝ} (hρr : ρ ≤ r) {y : ℝ} (hy : |y| ≤ ρ)
     (m : ℕ) :
     |exp (-y) * y ^ m / (m)!| ≤ exp ρ * (r ^ m / (m)!) := by
-  rw [abs_div, abs_mul, abs_pow, Nat.abs_cast, Real.abs_exp]
+  simp only [abs_div, abs_mul, abs_pow, Nat.abs_cast, Real.abs_exp]
   have : exp (-y) ≤ exp ρ := Real.exp_le_exp.2 ((neg_le_abs y).trans hy)
   have h2 : |y| ^ m ≤ r ^ m := pow_le_pow_left₀ (abs_nonneg _) (hy.trans hρr) m
   rw [← mul_div_assoc]
@@ -391,8 +391,8 @@ theorem hasDerivAt_integral_poissonMeasure {E : Type*} [NormedAddCommGroup E] [N
     rw [← (Equiv.funUnique Unit ℕ).symm.summable_iff]
     have := (integrable_poissonMeasure_iff.1 hF).mul_left (exp r)
     refine this.congr fun n => ?_
-    simp only [Function.comp_apply, Fintype.prod_unique]
-    change _ = ‖F n‖ * ((r : ℝ) ^ n / n !)
+    simp only [Function.comp_apply, Fintype.prod_unique, Equiv.funUnique_symm_apply,
+      uniqueElim_const]
     have h1 : exp (-(r : ℝ)) * exp r = 1 := by rw [← exp_add]; simp
     calc exp (r : ℝ) * (exp (-(r : ℝ)) * (r : ℝ) ^ n / n ! * ‖F n‖)
         = (exp (-(r : ℝ)) * exp r) * (‖F n‖ * ((r : ℝ) ^ n / n !)) := by ring

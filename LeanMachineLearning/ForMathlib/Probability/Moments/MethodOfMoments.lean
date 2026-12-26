@@ -85,8 +85,8 @@ theorem integrable_prod_pow_of_integrable_pow {α ι : Type*} {mα : MeasurableS
       simpa only [ENNReal.toReal_natCast, Real.rpow_natCast, norm_pow, ← pow_mul] using
         (hY i hi (m i * #s)).norm)
   have h := MemLp.prod hLp
-  rw [sum_const, nsmul_eq_mul, ENNReal.mul_inv_cancel hc (by simp), inv_one,
-    memLp_one_iff_integrable] at h
+  rw [sum_const, nsmul_eq_mul, ENNReal.mul_inv_cancel hc (by simp)] at h
+  rw [inv_one, memLp_one_iff_integrable] at h
   exact h.congr (.of_forall fun ω => by simp)
 
 /-- **The method of moments for mixed moments.** If all mixed moments of the coordinates of the

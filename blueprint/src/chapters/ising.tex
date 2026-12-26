@@ -1,0 +1,417 @@
+\chapter{Lattice Ising models}
+\label{chap:ising}
+
+This chapter re-creates exact solutions of Ising models. Spins live on a finite set $V$, the energy
+is $H_J(\varphi) = -\sum_{\{x,y\},\, x \neq y} J_{xy} \varphi_x \varphi_y$, and the partition
+function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site measure $\rho$.
+
+\section{Existence of the pressure}
+
+\begin{theorem}[Volume averages of nearly additive box functions]
+  \label{thm:ising_box_fekete}
+  \lean{exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le}
+  \leanok
+  Let $\iota$ be finite and $f$ a function of side lengths $n \in \mathbb N^\iota$ with values in a
+  Banach space. Suppose that cutting a box across the direction $i$ into two boxes changes $f$ by at
+  most $c_i \prod_{j \neq i} n_j$ in norm. Then $f(n) / \prod_i n_i$ converges as all $n_i \to \infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Stacking $k_i$ copies of a box in the direction $i$, one direction after the other, shows
+  $\big\| \frac{f(kn)}{\prod k_i n_i} - \frac{f(n)}{\prod n_i} \big\| \le \sum_i c_i / n_i$. Apply
+  this to the common multiple $mn$ of two boxes $m$ and $n$: the averages form a Cauchy net.
+\end{proof}
+
+\begin{lemma}[The log partition function is Lipschitz in the couplings]
+  \label{lem:ising_log_partition_lipschitz}
+  \lean{TauCeti.LatticeFieldTheory.abs_log_partitionFunction_sub_le}
+  \leanok
+  If $\rho$ is finite, nonzero and carried by $[-R, R]$, then
+  $|\log Z_J(\rho) - \log Z_{J'}(\rho)| \le \frac{R^2}{2} \sum_{x, y} |J_{xy} - J'_{xy}|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The energies differ by at most the right side, and $\log \int e^{f}$ is $1$-Lipschitz in $f$ for
+  the uniform norm.
+\end{proof}
+
+\begin{lemma}[Near additivity over disjoint volumes]
+  \label{lem:ising_log_partition_union}
+  \lean{TauCeti.LatticeFieldTheory.abs_log_partitionFunction_union_sub_le}
+  \leanok
+  \uses{lem:ising_log_partition_lipschitz}
+  For disjoint finite sets $s, t$,
+  $|\log Z_{s \cup t} - \log Z_s - \log Z_t| \le R^2 \sum_{x \in s} \sum_{y \in t} |J_{xy}|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Remove the couplings between $s$ and $t$ using
+  Lemma~\ref{lem:ising_log_partition_lipschitz}; the partition function then factorises.
+\end{proof}
+
+\begin{theorem}[Existence of the pressure]
+  \label{thm:ising_pressure_exists}
+  \lean{TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_box_div}
+  \leanok
+  \uses{thm:ising_box_fekete, lem:ising_log_partition_union}
+  Let $J$ be a translation-invariant coupling on $\mathbb Z^\iota$ with
+  $\sum_v |J_{0v}| < \infty$, and $\rho$ finite, nonzero and carried by
+  $[-R, R]$. Then $|\Lambda_n|^{-1} \log Z_{\Lambda_n}$ converges as all sides of the box
+  $\Lambda_n = \prod_i \{0, \dots, n_i - 1\}$ tend to infinity.
+\end{theorem}
+\begin{proof}
+  \leanok
+  First suppose that $\sum_v |J_{0v}|\, |v_i| < \infty$ for every $i$.
+  Cut a box across the direction $i$. A displacement $v$ joins at most
+  $|v_i| \prod_{j \neq i} n_j$ pairs of sites on opposite sides of the cut, so
+  Lemma~\ref{lem:ising_log_partition_union} gives the hypothesis of
+  Theorem~\ref{thm:ising_box_fekete} with $c_i = R^2 \sum_v |J_{0v}|\, |v_i|$.
+
+  In general let $J^{(r)}$ be $J$ cut off to displacements with $\max_i |v_i| \le r$; it has finite
+  range, so its pressures converge. By Lemma~\ref{lem:ising_log_partition_lipschitz} the pressures of
+  $J$ and $J^{(r)}$ differ in every box by at most
+  $\frac{R^2}{2} \sum_{\max_i |v_i| > r} |J_{0v}|$, which tends to $0$ as $r \to \infty$. Hence the
+  pressures of $J$ form a Cauchy family.
+\end{proof}
+
+\begin{remark}[Comparison with the sources]
+  Friedli and Velenik (Theorem 3.6) prove the existence of the pressure for the nearest-neighbour
+  Ising model. The Onsager formalization of
+  \texttt{github.com/DavetheSlayer/3d-ising-formalization-evidence} obtains it for ferromagnetic
+  nearest-neighbour couplings from Lee--Yang zeros. Here the couplings may have either sign and
+  infinite range, and the spins may be any bounded real variables.
+\end{remark}
+
+\begin{definition}[Nearest-neighbour coupling]
+  \label{def:ising_nearest_neighbour}
+  \lean{TauCeti.LatticeFieldTheory.nearestNeighbourCoupling}
+  \leanok
+  On $\mathbb Z^\iota$, $J_{xy} = K_i$ if $x - y$ or $y - x$ is the $i$-th unit vector, and $0$
+  otherwise.
+\end{definition}
+
+\begin{corollary}[The pressure of the nearest-neighbour model]
+  \label{cor:ising_nearest_neighbour_pressure}
+  \lean{TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_nearestNeighbourCoupling_div}
+  \leanok
+  \uses{thm:ising_pressure_exists, def:ising_nearest_neighbour}
+  For couplings $K_i$ of either sign and a single-site measure of bounded support, the pressure of
+  the nearest-neighbour model exists.
+\end{corollary}
+\begin{proof}
+  \leanok
+  The coupling is translation invariant and joins the origin to finitely many sites.
+\end{proof}
+
+\section{Transfer matrices}
+
+\begin{lemma}[The transfer-matrix identity]
+  \label{lem:ising_transfer_matrix}
+  \lean{Matrix.sum_mul_prod_mul_eq_dotProduct_pow_mulVec}
+  \leanok
+  Let $M$ be a square matrix indexed by a finite set of states, over a commutative semiring, and
+  $u, v$ weights on states. Then
+  \[
+    \sum_{s_0, \dots, s_m} u(s_0) \Big( \prod_{i=0}^{m-1} M_{s_i s_{i+1}} \Big) v(s_m)
+      = u^{\mathsf T} M^m v .
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Induction on $m$: summing over $s_0$ replaces $u$ by $M^{\mathsf T} u$.
+\end{proof}
+
+\section{Fermions on occupation states}
+
+\begin{definition}[Jordan--Wigner creation operators]
+  \label{def:ising_fermion_creation}
+  \lean{Matrix.fermionCreation}
+  \leanok
+  For a finite linearly ordered set $\iota$ of modes, the occupation states are the sets
+  $S \subseteq \iota$. The operator $c_i^\dagger$ sends $e_S$ to
+  $(-1)^{\#\{j \in S : j < i\}} e_{S \cup \{i\}}$ if $i \notin S$, and to $0$ otherwise. The
+  annihilation operator $c_i$ is its transpose.
+\end{definition}
+
+\begin{theorem}[Canonical anticommutation relations]
+  \label{thm:ising_car}
+  \lean{Matrix.fermionCreation_mul_add_mul_swap, Matrix.fermionCreation_transpose_mul_add_mul_swap}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  Over any commutative ring, $c_i^\dagger c_j^\dagger + c_j^\dagger c_i^\dagger = 0$ and
+  $c_i c_j^\dagger + c_j^\dagger c_i = \delta_{ij}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Evaluate on a basis state. For $i \neq j$ the two terms reach the same state, and their signs differ
+  because inserting or removing $j$ changes the sign of $i$ exactly when $j < i$.
+\end{proof}
+
+\begin{lemma}[Weights in the number of fermions]
+  \label{lem:ising_number_weight}
+  \lean{Matrix.diagonal_pow_card_mul_fermionCreation}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  With $N$ the number of fermions, $t^N c_i^\dagger = t\, c_i^\dagger t^N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Both sides are nonzero only when $c_i^\dagger$ adds one fermion.
+\end{proof}
+
+\begin{lemma}[A nearest-neighbour bond as a fermion bilinear]
+  \label{lem:ising_bond_bilinear}
+  \lean{Matrix.fermionCreation_sub_mul_add_mulVec_single}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  If $j$ is the mode following $i$, then $(c_i^\dagger - c_i)(c_j^\dagger + c_j)\, e_S =
+  e_{S \triangle \{i, j\}}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Each factor flips one occupation. The sign of $j$ counts the occupied modes below $j$, which are
+  those below $i$ and possibly $i$ itself, and these signs cancel.
+\end{proof}
+
+\begin{lemma}[The bond closing a periodic chain]
+  \label{lem:ising_closing_bond}
+  \lean{Matrix.fermionCreation_sub_mul_add_mulVec_single_of_isBot_of_isTop}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  If $i$ is the first mode and $j \neq i$ the last one, then
+  $(c_j^\dagger - c_j)(c_i^\dagger + c_i)\, e_S = -(-1)^{|S|} e_{S \triangle \{j, i\}}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The first mode carries no sign, and the sign of the last mode counts all the other fermions.
+\end{proof}
+
+\begin{theorem}[Clifford relation for arbitrary modes] \label{thm:ising_clifford_modes}
+  \lean{Matrix.fermionCreation_mul_self,
+    Matrix.linearCombination_fermionCreation_mul_self,
+    Matrix.linearCombination_fermionCreation_mul_add_mul_swap,
+    Matrix.linearCombination_fermionCreation_transpose_mul_add_mul_swap,
+    Matrix.linearCombination_fermionCreation_add_transpose_mul_self}
+  \leanok
+  \uses{def:ising_fermion_creation}
+  For $u$, $w$ indexed by the modes with entries in a commutative ring put
+  $c^\dagger(u) = \sum_i u_i c_i^\dagger$ and $c(w) = c^\dagger(w)^{\top}$. Then $c^\dagger(u)^2 = 0$,
+  $\{c^\dagger(u), c^\dagger(w)\} = 0$, $\{c(u), c^\dagger(w)\} = u \cdot w$, and hence
+  \[
+    \big(c^\dagger(u) + c(w)\big)^2 = u \cdot w .
+  \]
+  The last identity is the defining relation of the Clifford algebra of the quadratic form
+  $(u, w) \mapsto u \cdot w$, so these matrices represent it.
+\end{theorem}
+\begin{proof} \leanok
+  In $\sum_{i,j} u_i u_j c_i^\dagger c_j^\dagger$ the terms $(i,j)$ and $(j,i)$ cancel and the terms
+  with $i = j$ vanish. Polarising gives the second identity, and the third follows from the relation
+  between the basis operators by bilinearity.
+\end{proof}
+
+\begin{theorem}[A pair of fermion modes] \label{thm:ising_fermion_pair}
+  \lean{FermionPair.hamiltonian_smul}
+  \leanok
+  Let $a, b$ create and $a', b'$ annihilate two fermion modes, elements of an algebra satisfying the
+  canonical anticommutation relations, and let $w$ be a state of a module with
+  $a' w = b' w = 0$. Then $h = x(a a' + b b' - 1) + y(a b + b' a')$ preserves the span of $w$ and
+  $a b w$, and
+  \[
+    h\,(c_0 w + c_1 a b w) = (-x c_0 + y c_1)\, w + (y c_0 + x c_1)\, a b w .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  Move the annihilators to the right: $a a' (abw) = bb'(abw) = abw$, $b'a'(abw) = w$,
+  $ab(abw) = 0$, while $aa'$, $bb'$ and $b'a'$ kill $w$.
+\end{proof}
+
+\begin{lemma}[Sums over a pair of dual families] \label{lem:ising_dual_families}
+  \lean{LinearMap.sum_apply_single_eq_sum_apply_of_dual}
+  \leanok
+  If $\sum_k u_k(i) v_k(j) = \delta_{ij}$ and $B$ is bilinear, then
+  $\sum_j B(e_j, s_j) = \sum_k B\big(v_k, \sum_i u_k(i)\, s_i\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Expand $v_k$ in the standard basis and use the hypothesis.
+\end{proof}
+
+\begin{theorem}[The antiperiodic nearest-neighbour sum in momentum space]
+  \label{thm:ising_antiperiodic_momenta}
+  \lean{IsPrimitiveRoot.sum_apply_single_antiperiodic,
+    IsPrimitiveRoot.sum_pow_odd_mul_pow_odd_rev, IsPrimitiveRoot.sum_pow_odd_mul_pow_odd,
+    IsPrimitiveRoot.sum_smul_antiperiodic_shift}
+  \leanok
+  \uses{lem:ising_dual_families}
+  Let $z$ be a primitive $2n$-th root of unity in a field, $u_k(j) = z^{(2k+1)j}$ for
+  $0 \le k, j < n$, and $e_n = -e_0$. For every bilinear map $B$ on $K^n$,
+  \[
+    \sum_{j<n} B(e_j, e_{j+1}) = \frac1n \sum_{k<n} z^{-(2k+1)}\, B(u_{n-1-k}, u_k).
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  $\sum_k u_k(i)\, u_{n-1-k}(j) = n\,\delta_{ij}$, a geometric sum, and
+  $\sum_i u_k(i)\, e_{i+1} = z^{-(2k+1)} u_k$ since $z^n = -1$. Apply
+  Lemma~\ref{lem:ising_dual_families}.
+\end{proof}
+
+\begin{theorem}[The antiperiodic fermion chain] \label{thm:ising_antiperiodic_chain}
+  \lean{IsPrimitiveRoot.fermion_momentum_relations,
+    IsPrimitiveRoot.sum_fermion_antiperiodic_bond}
+  \leanok
+  \uses{thm:ising_antiperiodic_momenta, thm:ising_clifford_modes, thm:ising_fermion_pair}
+  Let $n = 2q$, $z$ a primitive $2n$-th root of unity, $u_p(j) = z^{(2p+1)j}$ and
+  $\bar u_p = u_{n-1-p}$ for $p < q$. Then
+  $a_p = \frac{z^q}{n} c^\dagger(u_p)$, $b_p = c^\dagger(\bar u_p)$ with annihilators
+  $a_p' = -z^q c(\bar u_p)$, $b_p' = \frac1n c(u_p)$ satisfy the canonical anticommutation
+  relations, and with $c_n = -c_0$ and $\mu_p = z^{2p+1}$,
+  \[
+    \sum_{j<n} (c_j^\dagger - c_j)(c_{j+1}^\dagger + c_{j+1})
+      = \sum_{p<q} \Big( (\mu_p + \mu_p^{-1})(a_p a_p' + b_p b_p' - 1)
+        - z^q (\mu_p - \mu_p^{-1})(a_p b_p + b_p' a_p') \Big).
+  \]
+  For $z = e^{i\pi/n}$ the coefficients are $2\cos\theta_p$ and $2\sin\theta_p$ with
+  $\theta_p = (2p+1)\pi/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply Theorem~\ref{thm:ising_antiperiodic_momenta} to
+  $B(x,y) = (c^\dagger(x) - c(x))(c^\dagger(y) + c(y))$ and collect the momenta $k$ and $n-1-k$.
+\end{proof}
+
+\begin{theorem}[Product states of fermion pairs] \label{thm:ising_pair_states}
+  \lean{Matrix.commute_fermionPairFactor, Matrix.pairwise_commute_fermionPairFactor,
+    Matrix.diagonal_pow_card_mul_fermionPair, Matrix.diagonal_pow_card_mulVec_fermionPairState,
+    Matrix.fermionPairState_apply_empty, Matrix.mulVec_fermionPairState_of_commute}
+  \leanok
+  \uses{thm:ising_clifford_modes}
+  For modes $u_p$, $v_p$ and coefficients $c_p \in R^2$ put
+  $w(c) = \prod_p \big(c_{p0} + c_{p1}\, c^\dagger(u_p) c^\dagger(v_p)\big) e_\emptyset$. The factors
+  commute. The vacuum component of $w(c)$ is $\prod_p c_{p0}$; the weight $t^{|S|}$ sends $w(c)$ to
+  $w(c_{p0}, t^2 c_{p1})$; and an operator that commutes with all factors but the one of $q$ changes
+  only $c_q$, in the way it changes that factor on the vacuum.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Creation operators anticommute, so pairs commute; a creation operator has no vacuum component; and
+  $t^{|S|} c^\dagger(x) = t\, c^\dagger(x)\, t^{|S|}$.
+\end{proof}
+
+\begin{lemma}[Exponentials of involutions] \label{lem:ising_exp_involution}
+  \lean{Matrix.exp_smul_of_mul_self_eq_one, Matrix.prod_cosh_add_sinh_eq_exp_sum}
+  \leanok
+  If $F^2 = 1$ then $e^{tF} = \cosh t + \sinh t\, F$. For commuting involutions $F_b$,
+  $\prod_b (\cosh t_b + \sinh t_b F_b) = \exp\big(\sum_b t_b F_b\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $x$ as the half sum of the eigenvectors $x \pm Fx$, on which $e^{tF}$ is $e^{\pm t}$; commuting
+  exponentials multiply to the exponential of the sum.
+\end{proof}
+
+\section{Layered systems in the Walsh basis}
+
+Write $\chi_A(\sigma) = \prod_{i \in A} \sigma_i$ for a set $A$ of sites and
+$\sigma \in \{-1, 1\}^\iota$.
+
+\begin{lemma}[A multi-spin bond in the Walsh basis]
+  \label{lem:ising_bond_walsh}
+  \lean{ProbabilityTheory.diagonal_exp_mul_walshMatrix, ProbabilityTheory.walsh_mul_walsh}
+  \leanok
+  $e^{K \chi_A} \chi_S = \cosh K\, \chi_S + \sinh K\, \chi_{S \triangle A}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  $\chi_A = \pm 1$, and $\chi_A \chi_S = \chi_{A \triangle S}$.
+\end{proof}
+
+\begin{lemma}[The weight inside a layer]
+  \label{lem:ising_layer_weight_walsh}
+  \lean{ProbabilityTheory.diagonal_exp_sum_mul_walshMatrix}
+  \leanok
+  \uses{lem:ising_bond_walsh}
+  For any finite list of sets $A_b$ and couplings $K_b$, the operator of multiplication by
+  $e^{\sum_b K_b \chi_{A_b}}$ is, in the basis $(\chi_S)$, the ordered product of the operators
+  $\chi_S \mapsto \cosh K_b\, \chi_S + \sinh K_b\, \chi_{S \triangle A_b}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Induction on the list with Lemma~\ref{lem:ising_bond_walsh}.
+\end{proof}
+
+\begin{theorem}[Partition function of a layered system]
+  \label{thm:ising_layered_walsh}
+  \lean{ProbabilityTheory.sum_prod_exp_layered_eq,
+    ProbabilityTheory.walshMatrix_transpose_mul_self, ProbabilityTheory.of_exp_mul_walshMatrix}
+  \leanok
+  \uses{lem:ising_transfer_matrix, lem:ising_bond_walsh}
+  Take $m + 1$ layers, each of weight $w$, with consecutive layers coupled by
+  $e^{\sum_i h_i \sigma_i \tau_i}$. Let $D$ be multiplication by $w$ in the basis $(\chi_S)$, and
+  $\Lambda$ the diagonal matrix with entries
+  $\prod_i 2 \cosh h_i \prod_{i \in S} \tanh h_i$. The partition function is
+  $2^{|\iota|} \big(D^{\mathsf T} (\Lambda D)^m\big)_{\emptyset \emptyset}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The characters are orthogonal and diagonalise the coupling between layers, so the transfer matrix
+  is conjugate to $\Lambda D$. Apply Lemma~\ref{lem:ising_transfer_matrix}.
+\end{proof}
+
+\begin{theorem}[Uniform coupling between layers]
+  \label{thm:ising_uniform_layered}
+  \lean{ProbabilityTheory.sum_prod_exp_uniform_layered_eq,
+    ProbabilityTheory.transpose_eq_of_diagonal_mul_walshMatrix}
+  \leanok
+  \uses{thm:ising_layered_walsh, lem:ising_layer_weight_walsh}
+  Let $D$ be the matrix of multiplication by the layer weight $w$ in the Walsh basis. It is
+  symmetric. If consecutive layers are coupled by $e^{K \sum_i \sigma_i \tau_i}$, then the partition
+  function of $m+1$ layers is
+  $2^{|\iota|} (2\cosh K)^{|\iota| m}\, \big(D (T D)^m\big)_{\emptyset\emptyset}$, where
+  $T = \operatorname{diag}(\tanh^{|S|} K)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The Walsh matrix $H$ has $H^{\top} H = 2^{|\iota|}$, so $2^{|\iota|} D = H^{\top}
+  \operatorname{diag}(w) H$, which is symmetric. Apply Theorem~\ref{thm:ising_layered_walsh} and
+  take the scalar $(2\cosh K)^{|\iota|}$ out of each link.
+\end{proof}
+
+\section{The square-lattice cylinder of finite size}
+
+\begin{theorem}[Partition function of the Ising cylinder]
+  \label{thm:ising_cylinder_product}
+  \lean{Ising.sum_exp_cylinder_eq_prod}
+  \leanok
+  \uses{thm:ising_uniform_layered, thm:ising_antiperiodic_chain, thm:ising_pair_states,
+    thm:ising_fermion_pair, lem:ising_exp_involution, lem:ising_bond_bilinear,
+    lem:ising_closing_bond}
+  [Onsager 1944; Schultz, Mattis, Lieb 1964] Consider $m+1$ periodic rows of $n = 2q$ spins with
+  coupling $K_1$ inside each row and $K_2$ between consecutive rows. For every $q, m \ge 0$ and all
+  real $K_1, K_2$,
+  \[
+    Z = 2^{n} (2 \cosh K_2)^{n m}
+      \prod_{p=0}^{q-1} \Big( d_p \big( \tau\, d_p \big)^m \Big)_{00},
+    \qquad \theta_p = \frac{(2p+1)\pi}{n},
+  \]
+  where $\tau = \operatorname{diag}(1, \tanh^2 K_2)$ and
+  \[
+    d_p = \begin{pmatrix}
+      \cosh 2K_1 - \sinh 2K_1 \cos\theta_p & \sinh 2K_1 \sin\theta_p \\
+      \sinh 2K_1 \sin\theta_p & \cosh 2K_1 + \sinh 2K_1 \cos\theta_p
+    \end{pmatrix}.
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  By Theorem~\ref{thm:ising_uniform_layered}, $Z$ is the vacuum entry of $D (T D)^m$ times the
+  stated scalar, with $D = \exp(K_1 \sum_j P_j)$ for the bond flips $P_j$ and
+  $T = \operatorname{diag}(\tanh^{|S|} K_2)$. A \emph{pair state} is the product
+  $\prod_p \big(c_{p0} + c_{p1}\, a_p b_p\big) \Omega$. It is supported on even sets, where each
+  $P_j$ equals the antiperiodic fermion bilinear of the bond $j$. The sum of these bilinears is
+  $\sum_p h_p$ with commuting pairing Hamiltonians $h_p$, so $D$ replaces $c_p$ by $d_p c_p$, and
+  $T$ replaces $c_p$ by $\tau c_p$. The vacuum is the pair state with $c_p = (1, 0)$, and the vacuum
+  entry of a pair state is $\prod_p c_{p0}$.
+\end{proof}
+

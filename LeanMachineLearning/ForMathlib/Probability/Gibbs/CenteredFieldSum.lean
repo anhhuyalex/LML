@@ -123,11 +123,9 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
     rw [h]
     ring
   have hK : (K.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Finset.card_pos.2 ⟨k₀, hk₀⟩).ne'
-  change (∫ ω, ∫ x, (H ω x) ^ 2 ∂(μ.tilted (E ω)) ∂P) =
-    ∫ ω, ∫ x, Ψ k₀ ω x ∂(μ.tilted (E ω)) ∂P
-  apply mul_left_cancel₀ hK
-  rw [← integral_integral_tilted_sum_eq_card_mul_of_perm hE hk₀ hΨm hΨb hΨperm]
-  simp only [hsum, integral_const_mul]
+  have h := integral_integral_tilted_sum_eq_card_mul_of_perm hE hk₀ hΨm hΨb hΨperm
+  simp only [hsum, integral_const_mul] at h
+  exact mul_left_cancel₀ hK h
 
 /-- Removing one term of a bounded centered sum inside a product costs the bound for the
 multiplier times the bound for the removed term. The same tilted law is used on both sides. -/
@@ -165,9 +163,8 @@ theorem integral_integral_tilted_mul_sum_le_erase {Ω X ι : Type*} [MeasurableS
     rw [abs_mul, abs_mul]
     exact mul_le_mul (hUb ω x) (mul_le_mul_of_nonneg_left (hFb i hi ω x) (abs_nonneg _))
       (by positivity) ((abs_nonneg _).trans (hUb ω x))
-  change U ω x * H K ω x ≤ U ω x * H (K.erase i) ω x + B * (|c| * D)
-  rw [heq, mul_add]
-  exact add_le_add le_rfl ((le_abs_self _).trans hrem)
+  exact ((congrArg (U ω x * ·) heq).trans (mul_add _ _ _)).trans_le
+    (add_le_add le_rfl ((le_abs_self _).trans hrem))
 
 /-- Relabelling the coordinates of two independent i.i.d. samples by a permutation `π` is
 measure preserving and relabels the coordinatewise fields `θ (z j, x j)` by `π`. -/

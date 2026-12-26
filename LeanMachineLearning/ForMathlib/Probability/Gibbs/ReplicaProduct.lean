@@ -229,7 +229,8 @@ theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜]
     (fun σ => G σ * ∑ r, f (σ r)) (measurable_of_finite _).aestronglyMeasurable
   simp only [Fintype.sum_option, mul_add]
   rw [integral_add Integrable.of_finite Integrable.of_finite, hfresh, hsome,
-    integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
+    integral_add Integrable.of_finite Integrable.of_finite]
+  exact (add_comm _ _).trans (congrArg _ (integral_mul_const _ _).symm)
 
 /-- **A fresh replica that enters through a finite label.** If the integrand depends on the extra
 replica only through its label `π`, with finitely many values, the average over that replica is the

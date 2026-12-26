@@ -69,9 +69,9 @@ private theorem integral_integral_sum_tilted_eq [Finite S] [Nonempty S] [Measura
     .of_bound (hm measurable_id (measurable_pi_apply a)).aestronglyMeasurable B
       (ae_of_all _ fun x => hb x _)
   simp only [integral_finsetSum _ fun _ _ => Integrable.of_finite]
-  rw [integral_finsetSum _ fun a _ => hint a, Finset.sum_congr rfl fun a _ => h1 a,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add_one,
-    integral_pi_snoc]
+  have h2 := Finset.sum_eq_card_nsmul (s := Finset.univ) fun a _ => h1 a
+  rw [Finset.card_fin, nsmul_eq_mul, Nat.cast_add_one] at h2
+  rw [integral_finsetSum _ fun a _ => hint a, h2, integral_pi_snoc]
   congr 1
   have hsn : Measurable fun p : X × (Fin M → X) =>
       (Fin.snoc (α := fun _ : Fin (M + 1) => X) p.2 p.1 : Fin (M + 1) → X) :=

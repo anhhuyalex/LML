@@ -22,9 +22,10 @@ by powers of `1 / n t`. They hold for the averages over the neurons of a wide ne
 layers above by the induction of the source.
 
 `OrderOneLayer` is a condition on one layer of fixed width: the mean metric is positive definite and
-the quartic potential is nonnegative. It is the hypothesis of
-`Renormalization.EvenAction.connectedCorrelatorHierarchy` and does not say that quantities are
-bounded for large width.
+the entries of the stochastic metric are square integrable. The quartic potential is then
+nonnegative, because it is a variance, and
+`Renormalization.EvenAction.connectedCorrelatorHierarchy` applies. The condition does not say that
+quantities are bounded for large width.
 -/
 
 @[expose] public section
@@ -40,11 +41,26 @@ universe uA uI
 
 variable {A : Type uA} {ι : Type uI} [Fintype ι] [Fintype A]
 
-/-- **Regularity of one layer.** The mean metric is positive definite and the potential of the
-quartic coupling is nonnegative. These are the hypotheses of
-`Renormalization.EvenAction.connectedCorrelatorHierarchy`. -/
-def OrderOneLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ) : Prop :=
-  (meanMetric ν p σ).PosDef ∧ ∀ z, 0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z
+/-- **Regularity of one layer.** The mean metric is positive definite and the entries of the
+stochastic metric are square integrable. The second condition gives the vertex, a covariance of two
+entries, its meaning. The potential of the quartic coupling is then nonnegative, because it is a
+variance, see `potential_quarticCouplingOfLayer_nonneg`.
+
+The second condition is ours. Roberts--Yaida, arXiv 2106.10165v2, Section 4.3, define the vertex in
+(4.76) and do not state a moment condition.
+
+Positive definiteness alone is not enough. Informal argument, not formalized: take one sample and
+an entry `Ĝ` of the stochastic metric that is integrable but not square integrable. In Lean the
+integral of `Ĝ ^ 2` is then zero by convention, so the potential is
+`-(1 / 8) * (∫ Ĝ) ^ 2 * z ^ 4`, which is negative for `z ≠ 0`. -/
+def OrderOneLayer (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ) : Prop :=
+  (meanMetric ν p σ).PosDef ∧ ∀ a b, MemLp (fun z => stochasticMetric p σ z a b) 2 ν
+
+omit [Fintype A] in
+/-- The defining formula of `OrderOneLayer`, for rewriting. -/
+theorem orderOneLayer_def (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ) :
+    OrderOneLayer ν p σ ↔ (meanMetric ν p σ).PosDef ∧
+      ∀ a b, MemLp (fun z => stochasticMetric p σ z a b) 2 ν := Iff.rfl
 
 /-- The even action with the inverse of the mean metric as precision matrix and with the coupling
 `QuarticCouplingOfLayer` is hierarchically nearly Gaussian. This is a case of
@@ -54,15 +70,15 @@ The precision matrix of a Gaussian law is the inverse of its covariance, so the 
 would be wrong here. As in `fourthCumulant_ofLayer_isBigO`, the law of this action is not the law of
 the layer, because the quartic term has the opposite sign. -/
 theorem hierarchicallyNearlyGaussian_of_orderOneLayer [DecidableEq A]
-    (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ)
-    (h : OrderOneLayer ν n p σ) :
+    (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν] (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ)
+    (h : OrderOneLayer ν p σ) :
     HierarchicallyNearlyGaussian
       (EvenAction.ofQuartic (meanMetric ν p σ)⁻¹ (QuarticCouplingOfLayer ν n p σ)).measure
       (fun a z => z.ofLp a)
       (nhdsWithin 0 (Set.Ici 0)) := by
   refine EvenAction.connectedCorrelatorHierarchy _ h.1.inv fun m hm z => ?_
   obtain rfl : m = 2 := by simpa [EvenAction.ofQuartic] using hm
-  exact h.2 z
+  exact potential_quarticCouplingOfLayer_nonneg n h.2 z
 
 section Recursion
 
@@ -154,22 +170,22 @@ theorem fourPointVertex_sub_gaussianExpectation_isBigO
 
 end Recursion
 
+omit [Fintype A] in
 /-- **Order-one statistics propagate to every finite depth.**
 
 Given a sequence of layers in which `OrderOneLayer` passes from each layer to the next, the
-hypothesis `hstep`, and whose first layer is order-one (true unconditionally there, since
-the vertex vanishes and the metric is the fixed-dataset covariance), every layer is order-one, by
-ordinary `Nat` induction reusing the single inductive step `hstep` at every depth — not a separate
-argument at each depth (Rule 7/Rule 9 of `lessons_learned.md`; see `sec:ngp:compliance`).
+hypothesis `hstep`, and whose first layer satisfies it, every layer satisfies it. In the first layer
+the metric is the covariance of the fixed dataset. It is not random, so its entries are square
+integrable, but it has to be positive definite. The proof is ordinary `Nat` induction
+with the same inductive step `hstep` at every depth.
 
 Source: the inductive proof described in the paragraph following `eq:wide-regime` and concluded at
 `eq:V-recursion-tree-redux`. -/
 theorem orderOneLayer_of_le
-    (ν : ℕ → Measure (A → ι → ℝ)) (n : ℕ → ℕ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ)
-    (h0 : OrderOneLayer (ν 0) (n 0) (p 0) σ)
-    (hstep : ∀ ℓ, OrderOneLayer (ν ℓ) (n ℓ) (p ℓ) σ → OrderOneLayer (ν (ℓ + 1)) (n (ℓ + 1))
-      (p (ℓ + 1)) σ) :
-    ∀ ℓ, OrderOneLayer (ν ℓ) (n ℓ) (p ℓ) σ := by
+    (ν : ℕ → Measure (A → ι → ℝ)) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ)
+    (h0 : OrderOneLayer (ν 0) (p 0) σ)
+    (hstep : ∀ ℓ, OrderOneLayer (ν ℓ) (p ℓ) σ → OrderOneLayer (ν (ℓ + 1)) (p (ℓ + 1)) σ) :
+    ∀ ℓ, OrderOneLayer (ν ℓ) (p ℓ) σ := by
   intro ℓ
   induction ℓ with
   | zero => exact h0

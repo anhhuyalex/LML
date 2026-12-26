@@ -63,12 +63,6 @@ theorem pi_tilted_linear_sum_elim {ι : Type*} [Fintype ι] {D : α → ℝ} {X 
   rw [Finset.sum_comm (s := (Finset.univ : Finset K)),
     Finset.sum_comm (s := (Finset.univ : Finset Ks))]
 
-omit [Fintype K] [Fintype Ks] in
-/-- The sum over the replicas of a measurable function is measurable. -/
-private theorem measurable_sum_comp_eval {ι : Type*} [Fintype ι] {g : α → ℝ} (hg : Measurable g) :
-    Measurable fun σ : ι → α => ∑ i, g (σ i) :=
-  Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
-
 omit [MeasurableSpace α] in
 /-- The replica combination `F · (∑ₐ h(σᵃ) - |R| h(σ^{n+1}))` is bounded when `F` and `h` are. -/
 private theorem abs_mul_replica_combination_le {F : (R → α) → ℝ} {h : α → ℝ} {M B : ℝ}
@@ -407,8 +401,8 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     (f := fun σ => F fun a => σ (some (some a)))
     (Y := fun k σ => (F fun a => σ (some (some a))) *
       (∑ a, X k (σ (some (some a))) - Fintype.card R * X k (σ (some none))))
-    (measurable_sum_comp_eval hD) (fun k => measurable_sum_comp_eval (hX k))
-    (fun j => measurable_sum_comp_eval (hXs j)) (hFm.comp hs') (fun k => (hHm k).comp hs')
+    (by fun_prop) (fun k => by fun_prop)
+    (fun j => by fun_prop) (hFm.comp hs') (fun k => (hHm k).comp hs')
     (fun σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hDb (σ i))
     (fun k σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXb k (σ i))
     (fun j σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXsb j (σ i))
@@ -668,8 +662,8 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
     (D := fun _ => ∑ _ : R, 0) (Eb := 0) (B := Fintype.card R * B)
     (X := Sum.elim (fun k σ => ∑ i, X k (σ i)) fun j σ => ∑ i, Xs j (σ i))
     measurable_const
-    (Sum.forall.2 ⟨fun k => measurable_sum_comp_eval (hX k),
-      fun j => measurable_sum_comp_eval (hXs j)⟩) hF
+    (Sum.forall.2 ⟨fun k => by simp only [Sum.elim_inl]; fun_prop,
+      fun j => by simp only [Sum.elim_inr]; fun_prop⟩) hF
     (fun _ => by rw [Finset.sum_const_zero, abs_zero])
     (Sum.forall.2 ⟨fun k σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i =>
         (hBX k (σ i)).trans (hB (.inl k)),

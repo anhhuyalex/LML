@@ -56,7 +56,7 @@ theorem measure_univ_eq_top_and_ae_measure_Ici_lt_top (hR : ∀ᵐ s ∂R, Stric
   constructor
   · by_contra h
     obtain ⟨s, hs⟩ := (hRμ.ae_poissonProcessLaw_apply_lt_top h).exists
-    rw [sum_dirac_apply _ .univ] at hs
+    rw [TauCeti.sum_dirac_apply _ .univ] at hs
     simp [encard_eq_top_iff.2 infinite_univ] at hs
   obtain ⟨D, hDc, hD⟩ := exists_countable_forall_lt_exists_le_lt E
   have hU : MeasurableSet {t | μ (Ici t) < ∞} := by
@@ -70,15 +70,15 @@ theorem measure_univ_eq_top_and_ae_measure_Ici_lt_top (hR : ∀ᵐ s ∂R, Stric
       · exact .of_forall fun s h => absurd h hq
   have hzero : ∀ᵐ s ∂R, (Measure.sum fun n => Measure.dirac (s n)) {t | μ (Ici t) < ∞}ᶜ = 0 := by
     filter_upwards [hlevel, hR] with s h1 h2
-    rw [sum_dirac_apply _ hU.compl]
+    rw [TauCeti.sum_dirac_apply _ hU.compl]
     suffices h : ∀ n, μ (Ici (s n)) < ∞ by simp [h]
     intro n
     obtain ⟨q, hqD, hq1, hq2⟩ := hD _ _ (h2 n.lt_succ_self)
     refine (measure_mono (Ici_subset_Ioi.2 hq2)).trans_lt (lt_top_iff_ne_top.2 fun h => ?_)
     have h3 := h1 q hqD h
-    rw [sum_dirac_apply _ measurableSet_Ioi] at h3
+    rw [TauCeti.sum_dirac_apply _ measurableSet_Ioi] at h3
     have h4 := setOf_lt_eq_Iio_of_le_of_lt (h := id) h2 hq1 hq2
-    rw [show {k | s k ∈ Ioi q} = Iio (n + 1) from h4, ← (finite_Iio _).cast_ncard_eq] at h3
+    rw [show s ⁻¹' Ioi q = Iio (n + 1) from h4, ← (finite_Iio _).cast_ncard_eq] at h3
     exact absurd h3 (by simp)
   have hint := hRμ.lintegral_lintegral_poissonProcessLaw (measurable_one.indicator hU.compl)
   simp only [lintegral_indicator_one hU.compl] at hint
@@ -97,8 +97,9 @@ theorem infinite_and_ae_finite_of_hasLaw_sum_dirac [Countable α] (hR : ∀ᵐ s
   obtain ⟨htop, hfin⟩ := measure_univ_eq_top_and_ae_measure_Ici_lt_top hR hRμ
   constructor
   · obtain ⟨ω, hω⟩ := (h.ae_poissonProcessLaw_apply_eq_top .univ (by
-      rw [← univ_prod_univ, Measure.prod_prod, measure_univ (μ := τ), mul_one, htop])).exists
-    rw [sum_dirac_apply _ .univ] at hω
+      rw [← univ_prod_univ, Measure.prod_prod, htop]
+      simp)).exists
+    rw [TauCeti.sum_dirac_apply _ .univ] at hω
     simpa [encard_eq_top_iff, infinite_univ_iff] using hω
   obtain ⟨D, hDc, hD⟩ := exists_countable_forall_lt_exists_le_lt E
   -- countably many levels of finite intensity are below all points of `U`
@@ -126,7 +127,7 @@ theorem infinite_and_ae_finite_of_hasLaw_sum_dirac [Countable α] (hR : ∀ᵐ s
     exact .biUnion hD'c fun q _ => measurable_fst measurableSet_Ici
   obtain ⟨q, hq, hqa⟩ := (ae_dirac_iff hmeas).1 (h2 a)
   have h3 := h1 q hq
-  rw [sum_dirac_apply _ (measurableSet_Ici.prod .univ)] at h3
+  rw [TauCeti.sum_dirac_apply _ (measurableSet_Ici.prod .univ)] at h3
   have h4 : {b | (x ω b, y ω b) ∈ Ici q ×ˢ univ}.Finite :=
     encard_lt_top_iff.1 (by exact_mod_cast h3)
   exact h4.subset fun b hb => ⟨hqa.trans hb, trivial⟩
@@ -182,8 +183,8 @@ theorem exists_equiv_hasLaw_ranked_poissonProcess_compProd [Countable α]
   have hF' : Measurable F' := TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)
   have hlaw : (ν.prod ρ).map F = (R.prod (ν ⊗ₘ K)).map F' := by
     ext A hA
-    rw [Measure.map_apply hF hA, Measure.map_apply hF' hA, Measure.prod_apply (hF hA),
-      Measure.prod_apply_symm (hF' hA),
+    refine ((Measure.map_apply hF hA).trans (Measure.prod_apply (hF hA))).trans ?_
+    rw [Measure.map_apply hF' hA, Measure.prod_apply_symm (hF' hA),
       Measure.lintegral_compProd (measurable_measure_prodMk_right (hF' hA))]
     refine lintegral_congr_ae (h.mono fun d hd => ?_)
     have hm : Measurable fun q : E × T => (q.1, (q.2, d)) := by fun_prop

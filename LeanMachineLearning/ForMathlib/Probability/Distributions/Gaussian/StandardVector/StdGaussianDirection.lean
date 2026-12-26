@@ -113,8 +113,9 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
     simpa only [preimage_univ, measure_univ] using (key univ .univ).symm
   have hm2 : m = (ν univ)⁻¹ := ENNReal.eq_inv_of_mul_eq_one_left hm1
   ext s hs
-  rw [Measure.map_apply (by fun_prop) hs, key s hs,
-    Measure.map_apply measurable_subtypeVal hs, smul_apply, smul_eq_mul, hm2]
+  rw [Measure.map_apply (by fun_prop) hs, key s hs, Measure.map_apply measurable_subtypeVal hs,
+    hm2]
+  rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Normalizing a normal vector keeps its half-space.**  For any `g`, `x ∈ E`:

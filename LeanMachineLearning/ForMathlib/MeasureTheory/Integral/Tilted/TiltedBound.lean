@@ -21,9 +21,7 @@ measure, so a vector-valued observable of norm at most `M ≥ 0` has tilted aver
   or a probability measure;
 * `MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le`: the covariance under such a
   measure of functions bounded by `M` and `B` is at most `2 M B`;
-* `MeasureTheory.norm_integral_tilted_le_of_forall_norm_le`: `‖∫ Y d(ν.tilted e)‖ ≤ M`;
-* `MeasureTheory.abs_integral_tilted_le_of_forall_abs_le`: the same for real `f`,
-  `|∫ f d(ν.tilted e)| ≤ M`;
+* `MeasureTheory.abs_integral_tilted_le_of_forall_abs_le`: `|∫ f d(ν.tilted e)| ≤ M` for real `f`;
 * `MeasureTheory.norm_integral_tilted_restrict_le`,
   `MeasureTheory.norm_integral_integral_tilted_restrict_le`: the same for a tilt of a restriction
   to `B` and an observable that is bounded on `B`, also averaged over random tilts.
@@ -59,17 +57,11 @@ theorem abs_integral_mul_sub_integral_mul_le_of_abs_le {ρ : Measure Ξ}
       (norm_integral_le_of_forall_norm_le (Y := g) hB hg) (abs_nonneg _) hM
   exact (abs_sub _ _).trans ((add_le_add h1 h2).trans_eq (by ring))
 
-/-- **A uniform bound on an observable bounds its tilted average**, for every measure `ν` and
-tilting function `e` (the tilted measure is zero or a probability measure). -/
-theorem norm_integral_tilted_le_of_forall_norm_le {ν : Measure Ξ} {e : Ξ → ℝ} {Y : Ξ → E}
-    {M : ℝ} (hM : 0 ≤ M) (hY : ∀ ξ, ‖Y ξ‖ ≤ M) : ‖∫ ξ, Y ξ ∂ν.tilted e‖ ≤ M :=
-  norm_integral_le_of_forall_norm_le hM hY
-
 /-- **A uniform bound on a real observable bounds its tilted average in absolute value**, for every
 measure `ν` and tilting function `e`. -/
 theorem abs_integral_tilted_le_of_forall_abs_le {ν : Measure Ξ} {e : Ξ → ℝ} {f : Ξ → ℝ} {M : ℝ}
     (hM : 0 ≤ M) (hf : ∀ ξ, |f ξ| ≤ M) : |∫ ξ, f ξ ∂ν.tilted e| ≤ M := by
-  have h := norm_integral_tilted_le_of_forall_norm_le (ν := ν) (e := e) (Y := f) hM fun ξ => by
+  have h := norm_integral_le_of_forall_norm_le (ρ := ν.tilted e) (Y := f) hM fun ξ => by
     simpa only [Real.norm_eq_abs] using hf ξ
   simpa only [Real.norm_eq_abs] using h
 

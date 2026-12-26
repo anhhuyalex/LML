@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -16,6 +17,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Repl
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrating fresh replica pairs in products
@@ -72,7 +74,7 @@ theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [Measur
       exact ⟨fun h => hz (by rw [h, map_zero]; rfl),
         fun h => hz (by rw [h, map_zero])⟩
     calc (μ.prod ν) _ ≤ (μ.prod ν) (_ ×ˢ _) := measure_mono hsub
-      _ ≤ μ _ * ν _ := Measure.prod_prod_le_mul μ ν _ _
+      _ ≤ μ _ * ν _ := Measure.prod_prod_le μ ν _ _
       _ < ∞ := ENNReal.mul_lt_top (memLp_zero_iff.1 hX).2 (memLp_zero_iff.1 hY).2
   rcases eq_or_ne p ∞ with htop | htop
   · subst htop
@@ -354,8 +356,7 @@ theorem integral_pi_prod_fresh_pairs_erase_eq_of_integrable [DecidableEq J] (μ 
   rw [integral_pi_finset_prod_fresh_pairs_of_integrable μ _ K hiu,
     integral_pi_finset_prod_fresh_pairs_of_integrable μ _ K hiv]
   apply integral_congr_ae (ae_of_all _ fun ρ => ?_)
-  apply Finset.prod_erase_eq_of_eq _ _ hu hv
-  exact he ρ
+  exact Finset.prod_erase_eq_prod_erase hu hv (he ρ)
 
 /-- If two fresh-pair factors have the same conditional average, deleting either has
 the same expectation. This identifies the surviving moments in Talagrand's Eq. (1.312)

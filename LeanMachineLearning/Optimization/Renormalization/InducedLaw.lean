@@ -133,13 +133,6 @@ theorem outputLaw_eq_map_eval {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
     (S.paramModel σ hσ).outputLaw D μ =
       μ.map (fun θ a => S.eval σ θ (D a)) := rfl
 
-/-- The Chapter 2 output ensemble is the pushforward of the explicit full-network Gaussian
-parameter law. -/
-theorem outputLaw_gaussianInit_eq_map {m n : ℕ} (S : MLPShape m n) (σ : ℝ → ℝ)
-    (hσ : Measurable σ) (p : S.Hyperparams) (D : A → Fin m → ℝ) :
-    (S.paramModel σ hσ).outputLaw D (S.gaussianInit p) =
-      (S.gaussianInit p).map (fun θ a => S.eval σ θ (D a)) := rfl
-
 end MLPShape
 
 /-- The source's zero-variance Gaussian limit, stated rigorously as weak convergence of probability

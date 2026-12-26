@@ -319,7 +319,7 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
       _ = a ^ (-((finrank ℝ E : ℝ) / 2)) * Real.exp (X - 9 / 4 * (finrank ℝ E : ℝ)) := by
           rw [sub_eq_add_neg, Real.exp_add]; ring
   · -- `β ≥ 2`: (4.70) and `L a ≥ 1`
-    have hm₂m : m₂ ≤ m := Real.le_of_tanh_root_of_le hβ2 le_rfl hh hm₂ hm hroot₂ hroot
+    have hm₂m : m₂ ≤ m := Real.le_of_tanh_root_of_le hβ2 le_rfl hh hm hroot₂ hroot
     have hLa : 1 ≤ L * a := by
       have h1 : 3 / (2 * m₂ ^ 2) ≤ L := le_max_right _ _
       have h2 : 2 / 3 * m₂ ^ 2 ≤ a := by

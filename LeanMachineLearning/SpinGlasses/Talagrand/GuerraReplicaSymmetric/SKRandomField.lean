@@ -124,12 +124,9 @@ theorem integral_log_sk_partition_site_field_le {N : ℕ} (hN : 0 < N) (β : ℝ
       (β * √q * ∑ i, z i * ((τ i : ℤ) : ℝ)) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
       N * (β ^ 2 * q) * ((N : ℝ)⁻¹ *
         ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) := fun σ τ => by
-    simp_rw [hf]
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, dotProduct,
-      Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine (integral_decoupled_gaussian_field_mul β q hq (fun i => ((σ i : ℤ) : ℝ))
+      fun i => ((τ i : ℤ) : ℝ)).trans ?_
     field_simp
-    rw [Real.sq_sqrt hq]
   have key := integral_log_sum_exp_sub_le_half_of_covariance
     (Y := fun (σ : Fin N → ℤˣ) (g : FinPairs N → ℝ) => (√N)⁻¹ * β *
       ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))
@@ -143,8 +140,9 @@ theorem integral_log_sk_partition_site_field_le {N : ℕ} (hN : 0 < N) (β : ℝ
     fun σ => ∑ i, h i * ((σ i : ℤ) : ℝ)
   · rw [integral_log_sum_exp_site_field] at key
     linarith
-  · rw [integral_sk_pair_field_mul_eq_overlap hN, integral_sk_pair_field_mul_eq_overlap hN, hcov,
-      hcov, dotProduct_units_cast_self, Fintype.card_fin, inv_mul_cancel₀ hNr.ne']
+  · have h1 : (N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = 1 :=
+      inv_mul_units_dotProduct_self (by simp) hNr.ne' σ
+    simp only [integral_sk_pair_field_mul_eq_overlap hN, hcov, h1]
     generalize (N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) = R
     have h0 : 0 ≤ (N : ℝ) * β ^ 2 / 2 * (R - q) ^ 2 := by positivity
     linarith
@@ -227,12 +225,15 @@ theorem integral_inv_mul_sum_log_cosh_site_field (hμ : Integrable (fun x => x) 
       Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1))
         ∂(μ.prod (gaussianReal 0 1)) := by
   have hcosh := integrable_log_cosh_affine_prod (m := 0) (v := 1) hμ a
+  have h1 : ∫ y, (Real.log 2 + ∫ x, Real.log (Real.cosh (a * x + y)) ∂(gaussianReal 0 1)) ∂μ =
+      Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1))
+        ∂(μ.prod (gaussianReal 0 1)) := by
+    rw [integral_add (integrable_const _) hcosh.integral_prod_left, integral_prod _ hcosh]
+    simp only [integral_const, probReal_univ, one_smul]
   rw [integral_const_mul, integral_pi_sum_eval μ (fun y => Real.log 2 +
-      ∫ x, Real.log (Real.cosh (a * x + y)) ∂(gaussianReal 0 1))
-      ((integrable_const _).add hcosh.integral_prod_left),
-    integral_add (integrable_const _) hcosh.integral_prod_left, integral_const, probReal_univ,
-    one_smul, integral_prod _ hcosh, Fintype.card_fin, ← mul_assoc,
-    inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne', one_mul]
+    ∫ x, Real.log (Real.cosh (a * x + y)) ∂(gaussianReal 0 1))
+    ((integrable_const _).add hcosh.integral_prod_left), h1, Fintype.card_fin]
+  exact inv_mul_cancel_left₀ (Nat.cast_pos.2 hN).ne' _
 
 /-- **Guerra's replica-symmetric bound (Talagrand, Theorem 1.3.7) for i.i.d. external fields.**
 For every `N ≥ 1`, `β` and `q ≥ 0`, and every law `μ` of the field with a finite first moment,
@@ -292,9 +293,11 @@ theorem integral_log_sk_partition_random_field_add_le (hμ : Integrable (fun x =
   have hmM := measurePreserving_pi_comp_injective μ (Fin.natAdd_injective M N)
   have hiN := (hi N).integral_prod_left
   have hiM := (hi M).integral_prod_left
-  rw [integral_prod _ (hi N), integral_prod _ (hi M), integral_prod _ (hi (N + M)),
-    ← hmN.integral_comp_of_aestronglyMeasurable hiN.aestronglyMeasurable,
-    ← hmM.integral_comp_of_aestronglyMeasurable hiM.aestronglyMeasurable]
+  have eN := (integral_prod _ (hi N)).trans
+    (hmN.integral_comp_of_aestronglyMeasurable hiN.aestronglyMeasurable).symm
+  have eM := (integral_prod _ (hi M)).trans
+    (hmM.integral_comp_of_aestronglyMeasurable hiM.aestronglyMeasurable).symm
+  rw [eN, eM, integral_prod _ (hi (N + M))]
   refine (integral_add (hmN.integrable_comp_of_integrable hiN)
     (hmM.integrable_comp_of_integrable hiM)).symm.trans_le ?_
   exact integral_mono ((hmN.integrable_comp_of_integrable hiN).add

@@ -166,11 +166,11 @@ private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ} (hc :
     (.of_forall fun t => (Real.sqrt_nonneg _).trans (hle t)),
     ← intervalIntegral.integral_of_le (by linarith)]
   refine ENNReal.ofReal_le_ofReal ?_
+  have h6 := intervalIntegral.integral_div (a := s) (b := 2 * s) (μ := volume) (η / s) f
   rw [intervalIntegral.integral_div, intervalIntegral.integral_add
-    (by simp) ((hc.div_const _).intervalIntegrable _ _), intervalIntegral.integral_const,
-    intervalIntegral.integral_div, smul_eq_mul]
+    (by simp) ((hc.div_const _).intervalIntegrable _ _), intervalIntegral.integral_const, h6]
   have h4 : (∫ t in s..2 * s, f t) / (η / s) ≤ η := (div_le_iff₀ hγ).2 (h.trans_eq (mul_comm _ _))
-  have h5 : (2 * s - s) * (η / s) = η := by field_simp; ring
+  have h5 : (2 * s - s) • (η / s) = η := by rw [smul_eq_mul]; field_simp; ring
   linarith
 
 /-- The standard deviation version of `exists_forall_intervalIntegral_sq_sideOverlap_le` on the

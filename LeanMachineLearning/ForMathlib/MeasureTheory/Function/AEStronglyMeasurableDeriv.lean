@@ -34,6 +34,8 @@ the limit of the measurable difference quotients along `x + 1/(n+1)`.
   `MeasureTheory.measurable_of_hasDerivAt_param_of_eventually` for measurable families.
 * `MeasureTheory.stronglyMeasurable_of_forall_hasDerivAt`: a function which is a derivative
   everywhere is strongly measurable, with values in any real normed space (no completeness).
+* `MeasureTheory.stronglyMeasurable_uncurry_of_hasDerivAt`: the derivative of a jointly strongly
+  measurable family is jointly strongly measurable in the parameter and the variable.
 * `MeasureTheory.stronglyMeasurable_fderiv_apply_of_differentiable`: the directional derivative of
   a differentiable function is strongly measurable.
 -/
@@ -122,6 +124,17 @@ theorem stronglyMeasurable_of_forall_hasDerivAt [NormedSpace ℝ F] {f f' : ℝ 
   exact stronglyMeasurable_of_hasDerivAt_param (G := fun y s => f (y + s)) (x := 0)
     (fun y => HasDerivAt.comp_const_add y 0 (by simpa only [add_zero] using hf y))
     fun s => (hfc.comp (continuous_add_const s)).stronglyMeasurable
+
+/-- **The derivative of a jointly measurable family is jointly measurable.** If `G ω` has the
+derivative `G' ω y` at every point `y`, and `(ω, y) ↦ G ω y` is strongly measurable, then
+`(ω, y) ↦ G' ω y` is strongly measurable, with values in any normed space. -/
+theorem stronglyMeasurable_uncurry_of_hasDerivAt {G G' : α → 𝕜 → F}
+    (hG : StronglyMeasurable (Function.uncurry G)) (h : ∀ ω y, HasDerivAt (G ω) (G' ω y) y) :
+    StronglyMeasurable (Function.uncurry G') :=
+  stronglyMeasurable_of_hasDerivAt_param (G := fun (p : α × 𝕜) s => G p.1 (p.2 + s)) (x := 0)
+    (fun p => HasDerivAt.comp_const_add p.2 0
+      (by simpa only [add_zero, Function.uncurry_def] using h p.1 p.2))
+    fun s => hG.comp_measurable (g := fun p : α × 𝕜 => (p.1, p.2 + s)) (by fun_prop)
 
 /-- The derivative of a differentiable function in a fixed direction is strongly measurable,
 with values in any real normed space. -/

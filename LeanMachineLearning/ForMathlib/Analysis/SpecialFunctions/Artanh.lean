@@ -93,8 +93,8 @@ theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
     LipschitzWith ‖t‖₊ fun x => artanh (t * tanh x) := by
   have hd := hasDerivAt_artanh_mul_tanh ht
   refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
-  rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, Real.norm_eq_abs,
-    Real.norm_eq_abs]
+  rw [(hd x).deriv, ← NNReal.coe_le_coe]
+  simp only [coe_nnNorm, norm_eq_abs, abs_mul]
   have hy := mul_tanh_mem_Ioo ht x
   have hpos : 0 < 1 - (t * tanh x) ^ 2 := by nlinarith [hy.1, hy.2]
   have hnum : 0 ≤ 1 - tanh x ^ 2 := by
@@ -106,8 +106,7 @@ theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
       exact pow_le_one₀ (abs_nonneg _) ht
     rw [mul_pow]
     exact sub_le_sub_left (mul_le_of_le_one_left (sq_nonneg _) h1) _
-  rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.2 hpos.le), abs_of_nonneg hnum,
-    inv_mul_eq_div, div_le_iff₀ hpos]
+  rw [abs_of_pos (inv_pos.2 hpos), abs_of_nonneg hnum, inv_mul_eq_div, div_le_iff₀ hpos]
   exact mul_le_mul_of_nonneg_left hle (abs_nonneg _)
 
 /-- `artanh (tanh a tanh b) = ½ (log cosh (a + b) - log cosh (a - b))`. -/
@@ -132,8 +131,8 @@ theorem artanh_tanh_mul_tanh (a b : ℝ) :
 theorem abs_artanh_tanh_mul_tanh_le (J x : ℝ) : |artanh (tanh J * tanh x)| ≤ |J| := by
   have h := abs_log_cosh_sub_log_cosh_le (x + J) (x - J)
   rw [add_sub_sub_cancel, ← two_mul, abs_mul, Nat.abs_ofNat] at h
-  rw [mul_comm, artanh_tanh_mul_tanh, abs_div, Nat.abs_ofNat, div_le_iff₀ two_pos, mul_comm |J|]
-  exact h
+  rw [mul_comm, artanh_tanh_mul_tanh, abs_div, Nat.abs_ofNat]
+  linarith
 
 /-- For a nonnegative coupling and a nonnegative field the message
 `artanh (tanh J * tanh x)` lies between `0` and `J`. -/
@@ -189,10 +188,10 @@ theorem tanh_nat_mul_artanh {x : ℝ} (hx : x ∈ Set.Ioo (-1) 1) (n : ℕ) :
     rw [Real.exp_natCast_mul, Real.exp_artanh hx]
   have hexp' : Real.exp (-(n * Real.artanh x)) = (r ^ n)⁻¹ := by
     rw [Real.exp_neg, hexp]
-  rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, hexp, hexp']
+  rw [Real.tanh_eq, hexp, hexp']
   have hrn : 0 < r ^ n := pow_pos hrpos n
   have hrr : (r ^ n) ^ 2 = (1 + x) ^ n / (1 - x) ^ n := by
-    rw [← pow_mul, mul_comm, pow_mul, hr2, div_pow]
+    rw [pow_right_comm, hr2, div_pow]
   have h2n : 0 < (1 - x) ^ n := pow_pos h2 n
   have key : (r ^ n) ^ 2 * (1 - x) ^ n = (1 + x) ^ n := by
     rw [hrr]; field_simp

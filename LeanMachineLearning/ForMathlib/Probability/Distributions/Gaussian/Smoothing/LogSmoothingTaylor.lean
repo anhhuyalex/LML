@@ -260,8 +260,9 @@ private theorem abs_ratio_one_sq_sub_le (h : IsLogBoundedDerivSeq 4 f B C) (hC1 
   rw [← abs_mul] at h2
   have e : (2 : ℕ) * a₁ ^ (2 - 1) * (x * (gaussianAverageRatio f (1 + 2) x y - a₁ * a₂)) =
       2 * (a₁ * (gaussianAverageRatio f 3 x y - a₁ * a₂)) * x := by push_cast; ring
-  rw [e, abs_mul, abs_of_nonneg hx0, abs_mul, abs_two]
+  rw [e, abs_mul, abs_of_nonneg hx0]
   refine mul_le_mul_of_nonneg_right ?_ hx0
+  rw [abs_mul, abs_two]
   linarith only [h2, mul_le_mul_of_nonneg_left hC12 h.bound_nonneg]
 
 /-- The expansion of the logarithm of the smoothed weight in the variance of the noise. -/
@@ -345,7 +346,7 @@ theorem abs_integral_log_gaussian_average_sub_sub_le {f : ℕ → ℝ → ℝ} {
     fun z => h.abs_ratio_one_sq_sub_le hC1 hv hv' (√q' * z)
   have p1 := mul_nonneg hC4 (abs_nonneg (q' - q))
   have p2 := mul_nonneg hC4 (abs_nonneg (v' - v))
-  rw [hA, hA, hR, hR, hRBar, hRBar]
+  simp only [hA, hR, hRBar]
   refine ⟨abs_sub_sub_le_of_two_steps hC2 hC4 z1 z2 y1, ?_, ?_⟩
   · refine (abs_sub_le _ _ _).trans ((add_le_add y3 z3).trans ?_)
     linarith only [p1, p2, mul_le_mul_of_nonneg_right hC3 (abs_nonneg (v' - v))]

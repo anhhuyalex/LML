@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import TauCeti.MeasureTheory.Integral.PosSemidef
@@ -123,6 +124,31 @@ theorem memLp_two_stochasticMetric {ν : Measure (A → ι → ℝ)} {p : InitHy
     MemLp (fun z => stochasticMetric p σ z a b) 2 ν :=
   (ha.add hb).mono (measurable_stochasticMetric p hσ).eval_matrix.aestronglyMeasurable
     (ae_of_all _ fun z => (abs_stochasticMetric_le p σ z a b).trans (le_abs_self _))
+
+omit [Fintype A] [DecidableEq A] in
+/-- If the activation is bounded by a polynomial and the preactivations of the previous layer have
+finite moments of all orders, for example because each of them is Gaussian, then all entries of the
+stochastic metric are square integrable. -/
+theorem memLp_two_stochasticMetric_of_abs_le {ν : Measure (A → ι → ℝ)} [IsFiniteMeasure ν]
+    {p : InitHyperparams} {σ : ℝ → ℝ} (hσ : Measurable σ) {C : ℝ} {k : ℕ}
+    (hC : ∀ x, |σ x| ≤ C * (1 + |x|) ^ k)
+    (hν : ∀ a i, ∀ q : ℕ, MemLp (fun z : A → ι → ℝ => z a i) q ν) (a b : A) :
+    MemLp (fun z => stochasticMetric p σ z a b) 2 ν := by
+  have hm (a : A) (i : ι) : Measurable fun z : A → ι → ℝ => σ (z a i) :=
+    hσ.comp ((measurable_pi_apply i).comp (measurable_pi_apply a))
+  have hsq (a : A) (i : ι) : MemLp (fun z : A → ι → ℝ => σ (z a i) * σ (z a i)) 2 ν := by
+    refine (memLp_two_iff_integrable_sq ((hm a i).mul (hm a i)).aestronglyMeasurable).2
+      (integrable_of_norm_le_one_add_norm_pow (hν a i (k * 4)) (C := C ^ 4)
+        (((hm a i).mul (hm a i)).pow_const 2).aestronglyMeasurable (ae_of_all _ fun z => ?_))
+    calc ‖(σ (z a i) * σ (z a i)) ^ 2‖ = |σ (z a i)| ^ 4 := by
+          rw [Real.norm_eq_abs, abs_pow, abs_mul]
+          ring
+      _ ≤ (C * (1 + |z a i|) ^ k) ^ 4 := pow_le_pow_left₀ (abs_nonneg _) (hC _) 4
+      _ = C ^ 4 * (1 + ‖z a i‖) ^ (k * 4) := by rw [mul_pow, pow_mul, Real.norm_eq_abs]
+  have hd (a : A) : MemLp (fun z => stochasticMetric p σ z a a) 2 ν := by
+    simp only [stochasticMetric_apply]
+    exact (memLp_const _).add ((memLp_finsetSum _ fun i _ => hsq a i).const_mul _)
+  exact memLp_two_stochasticMetric hσ (hd a) (hd b)
 
 omit [Fintype A] [DecidableEq A] in
 /-- If two diagonal entries of the stochastic metric are square integrable, then so is the product
@@ -292,17 +318,16 @@ theorem potential_quarticCouplingOfLayer (ν : Measure (A → ι → ℝ)) (n : 
 
 omit [DecidableEq A] in
 /-- **The potential of the coupling of a layer is a variance.** It is one eighth of the variance of
-the quadratic form of the stochastic metric. -/
+the quadratic form of the stochastic metric. The entries have to be square integrable, see
+`memLp_two_stochasticMetric` and `memLp_two_stochasticMetric_of_abs_le`. -/
 theorem potential_quarticCouplingOfLayer_eq_variance {ν : Measure (A → ι → ℝ)}
     [IsProbabilityMeasure ν] {n : ℕ} (hn : n ≠ 0) {p : InitHyperparams} {σ : ℝ → ℝ}
-    (hσ : Measurable σ) (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν)
+    (h2 : ∀ a b, MemLp (fun x => stochasticMetric p σ x a b) 2 ν)
     (z : EuclideanSpace ℝ A) :
     (QuarticCouplingOfLayer ν n p σ).potential z =
       Var[fun x => z.ofLp ⬝ᵥ (stochasticMetric p σ x).mulVec z.ofLp; ν] / 8 := by
-  have hG (a b : A) : MemLp (fun x => stochasticMetric p σ x a b) 2 ν :=
-    memLp_two_stochasticMetric hσ (h2 a) (h2 b)
   have hX (c : A × A) : MemLp (fun x => z c.1 * z c.2 * stochasticMetric p σ x c.1 c.2) 2 ν :=
-    (hG c.1 c.2).const_mul _
+    (h2 c.1 c.2).const_mul _
   have hform : (fun x : A → ι → ℝ => z.ofLp ⬝ᵥ (stochasticMetric p σ x).mulVec z.ofLp) =
       fun x => ∑ c : A × A, z c.1 * z c.2 * stochasticMetric p σ x c.1 c.2 := by
     funext x
@@ -323,30 +348,28 @@ theorem potential_quarticCouplingOfLayer_eq_variance {ν : Measure (A → ι →
   rw [div_eq_div_iff (by positivity) (by norm_num), Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [covariance_const_mul_left, covariance_const_mul_right, fourPointVertex,
-    jointCumulant_two_eq_covariance _ (hG _ _) (hG _ _)]
+    jointCumulant_two_eq_covariance _ (h2 _ _) (h2 _ _)]
   simp only [Fin.prod_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
 omit [DecidableEq A] in
 /-- The potential of the coupling of a layer is nonnegative, because it is a variance. -/
 theorem potential_quarticCouplingOfLayer_nonneg {ν : Measure (A → ι → ℝ)} [IsProbabilityMeasure ν]
-    (n : ℕ) {p : InitHyperparams} {σ : ℝ → ℝ} (hσ : Measurable σ)
-    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (z : EuclideanSpace ℝ A) :
+    (n : ℕ) {p : InitHyperparams} {σ : ℝ → ℝ}
+    (h2 : ∀ a b, MemLp (fun x => stochasticMetric p σ x a b) 2 ν) (z : EuclideanSpace ℝ A) :
     0 ≤ (QuarticCouplingOfLayer ν n p σ).potential z := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [potential_quarticCouplingOfLayer]
-  rw [potential_quarticCouplingOfLayer_eq_variance hn hσ h2]
+  rw [potential_quarticCouplingOfLayer_eq_variance hn h2]
   exact div_nonneg (variance_nonneg _ _) (by norm_num)
 
 omit [Fintype A] [DecidableEq A] in
-/-- The mean metric is positive semidefinite if the diagonal entries of the stochastic metric are
-square integrable. -/
-theorem posSemidef_meanMetric {ν : Measure (A → ι → ℝ)} [IsFiniteMeasure ν] {p : InitHyperparams}
-    {σ : ℝ → ℝ} (hσ : Measurable σ)
-    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) :
+/-- The mean metric is positive semidefinite if the entries of the stochastic metric are
+integrable. -/
+theorem posSemidef_meanMetric {ν : Measure (A → ι → ℝ)} {p : InitHyperparams} {σ : ℝ → ℝ}
+    (hint : ∀ a b, Integrable (fun x => stochasticMetric p σ x a b) ν) :
     (meanMetric ν p σ).PosSemidef :=
-  TauCeti.posSemidef_integral (ae_of_all ν (stochasticMetric_posSemidef p σ)) fun a b =>
-    (memLp_two_stochasticMetric hσ (h2 a) (h2 b)).integrable one_le_two
+  TauCeti.posSemidef_integral (ae_of_all ν (stochasticMetric_posSemidef p σ)) hint
 
 /-- **Response formula for the two-point function under the coupling of a layer.** The centered
 Gaussian law with the mean metric as covariance is deformed by the potential of
@@ -359,8 +382,8 @@ This is not the law of the layer. The action of the source, Roberts--Yaida, arXi
 inverse metric. The law of the layer has exactly the two-point function `meanMetric`, see
 `integral_mul_nextLayerLaw`. -/
 theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν] (n : ℕ)
-    (p : InitHyperparams) {σ : ℝ → ℝ} (hσ : Measurable σ)
-    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (a₁ a₂ : A) :
+    (p : InitHyperparams) {σ : ℝ → ℝ}
+    (h2 : ∀ a b, MemLp (fun x => stochasticMetric p σ x a b) 2 ν) (a₁ a₂ : A) :
     (fun ε => ∫ z, z.ofLp a₁ * z.ofLp a₂
         ∂deform (multivariateGaussian 0 (meanMetric ν p σ))
           (QuarticCouplingOfLayer ν n p σ).potential ε -
@@ -368,7 +391,8 @@ theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) [IsProbability
         ε / 2 * (QuarticCouplingOfLayer ν n p σ).twoPointContraction (meanMetric ν p σ) a₁ a₂)) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
   EvenCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    (posSemidef_meanMetric hσ h2) (potential_quarticCouplingOfLayer_nonneg n hσ h2) a₁ a₂
+    (posSemidef_meanMetric fun a b => (h2 a b).integrable one_le_two)
+    (potential_quarticCouplingOfLayer_nonneg n h2) a₁ a₂
 
 /-- **Response formula for the connected four-point function under the coupling of a layer.** It is
 `Renormalization.EvenCoupling.fourthCumulant_isBigO` for the coupling `QuarticCouplingOfLayer`.
@@ -377,14 +401,15 @@ As in `twoPoint_ofLayer_isBigO`, the deformed Gaussian law is not the law of the
 connected four-point function starts with a minus sign, whereas the one of the layer is
 `+ (QuarticCouplingOfLayer ν n p σ).coeff`, see `coeff_quarticCouplingOfLayer_eq_jointCumulant`. -/
 theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν] (n : ℕ)
-    (p : InitHyperparams) {σ : ℝ → ℝ} (hσ : Measurable σ)
-    (h2 : ∀ a, MemLp (fun x => stochasticMetric p σ x a a) 2 ν) (index : Fin 4 → A) :
+    (p : InitHyperparams) {σ : ℝ → ℝ}
+    (h2 : ∀ a b, MemLp (fun x => stochasticMetric p σ x a b) 2 ν) (index : Fin 4 → A) :
     (fun ε => (jointCumulant
           (deform (multivariateGaussian 0 (meanMetric ν p σ))
             (QuarticCouplingOfLayer ν n p σ).potential ε) fun r z => z.ofLp (index r)) +
         ε * (QuarticCouplingOfLayer ν n p σ).fourPointContraction (meanMetric ν p σ) index) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
   EvenCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    (posSemidef_meanMetric hσ h2) (potential_quarticCouplingOfLayer_nonneg n hσ h2) index
+    (posSemidef_meanMetric fun a b => (h2 a b).integrable one_le_two)
+    (potential_quarticCouplingOfLayer_nonneg n h2) index
 
 end RGFlow

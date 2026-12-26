@@ -105,9 +105,8 @@ theorem fluctuation_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) 
       (∫ a, Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
         Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
-  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, integral_exp_scaled_gaussianReal_zero_one,
-    Real.sq_sqrt (by linarith), mul_pow, hε, one_mul]
-  simp only [dotProduct_ising_mul_left]
+  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, integral_exp_scaled_gaussianReal_zero_one]
+  simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
 
 /-- The analogue of `fluctuation_exp_mul_exp_eq` with the extra centered factor `Ṡ`. -/
 theorem fluctuation_id_mul_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) (hq : q ≤ 1)
@@ -122,9 +121,8 @@ theorem fluctuation_id_mul_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 
         ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
   rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq,
-    integral_id_mul_exp_scaled_gaussianReal_zero_one, Real.sq_sqrt (by linarith), mul_pow, hε,
-    one_mul]
-  simp only [dotProduct_ising_mul_left]
+    integral_id_mul_exp_scaled_gaussianReal_zero_one]
+  simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
 
 theorem integrable_prod_derivProd_zero {m N : ℕ} (hm : 0 < m)
     {V : ℝ → ℝ} (hV : ExpTame V) (u : Fin m → Fin N → ℝ) :
@@ -208,8 +206,10 @@ theorem integrable_and_integral_pow_exp_dotProduct_ising_le {N : ℕ} {β β₀ 
       ∫ y, Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) ^ n
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ Real.exp ((n : ℝ) ^ 2 * β₀ ^ 2 / 2) := by
   simp only [pow_exp_dotProduct_ising]
+  have h := integral_exp_sum_ising_moment_le ((n : ℝ) * (ε * β)) m hm
+  rw [Fintype.card_fin] at h
   refine ⟨integrable_exp_const_mul_dotProduct_gaussianReal _ _,
-    (integral_exp_sum_ising_moment_le _ m hm).trans (Real.exp_le_exp.2 ?_)⟩
+    h.trans (Real.exp_le_exp.2 ?_)⟩
   rw [mul_pow, mul_pow, hε, one_mul]
   gcongr
 
@@ -315,13 +315,14 @@ theorem sk_gaussian_fluctuation_mul_exp (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     fun β h q ε U hfix hββ hε hU hbdU N hN => ?_⟩
   obtain ⟨Upper, Bnd, h_le, h_int_inner, h_upper_bnd, h_bnd_int, h_bnd_le⟩ :=
     h_bound β h q ε U hfix hββ hε hU hbdU N hN
-  refine (double_integral_le_of_dominated _ _ h_le
-    (fun g y => Even.pow_nonneg ⟨k, by ring⟩ _) h_int_inner h_upper_bnd h_bnd_int h_bnd_le).trans ?_
+  refine (double_integral_le_of_dominated _ _ (ae_of_all _ fun g => ae_of_all _ (h_le g))
+    (ae_of_all _ fun g => ae_of_all _ fun y => Even.pow_nonneg ⟨k, by ring⟩ _)
+    (ae_of_all _ h_int_inner) (ae_of_all _ h_upper_bnd) h_bnd_int h_bnd_le).trans ?_
   gcongr
   linarith
 
 /-- **Talagrand Corollary 1.7.13, Eq. (1.206): Exponential observable.** -/
-theorem sk_gaussian_fluctuation_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) {k : ℕ}
+theorem sk_gaussian_fluctuation_exp (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) {k : ℕ}
     (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q ε : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
@@ -335,6 +336,8 @@ theorem sk_gaussian_fluctuation_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)) ^ (2 * k)
           ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
+  rcases lt_or_ge β₀ 0 with hneg | hβ₀
+  · exact ⟨1, one_pos, fun β _ _ _ _ hβ => absurd ((abs_nonneg β).trans hβ) hneg.not_ge⟩
   obtain ⟨K, hK0, hK⟩ := sk_gaussian_fluctuation_mul_exp β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
     (fun j _ => pow_nonneg hβ₀ j) hβ₀
   refine ⟨K, hK0, fun β h q ε hfix hβabs hε N hN => ?_⟩
@@ -350,7 +353,7 @@ theorem sk_gaussian_fluctuation_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
   simpa only [dotProduct_ising_mul_left] using h_bound
 
 /-- **Talagrand Corollary 1.7.13, Eq. (1.207): Derivative/id-mul-exp observable.** -/
-theorem sk_gaussian_fluctuation_id_mul_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1)
+theorem sk_gaussian_fluctuation_id_mul_exp (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
     {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q ε : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
@@ -367,6 +370,8 @@ theorem sk_gaussian_fluctuation_id_mul_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) 
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)) ^ (2 * k)
           ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
+  rcases lt_or_ge β₀ 0 with hneg | hβ₀
+  · exact ⟨1, one_pos, fun β _ _ _ _ hβ => absurd ((abs_nonneg β).trans hβ) hneg.not_ge⟩
   obtain ⟨K, hK0, hK⟩ := sk_gaussian_fluctuation_mul_exp β₀ hβ₀' hk
     (fun j => 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) (β₀ + 1) (fun j _ => by positivity)
     (by positivity)
@@ -397,7 +402,7 @@ lemma abs_beta_one_sub_q_le {β q : ℝ} (hβ : 4 * β ^ 2 < 1) (hq : q ∈ Set.
     _ = 1 := by norm_num
 
 /-- **Talagrand Corollary 1.7.15, Eq. (1.209): Cavity field tanh approximation.** -/
-theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
+theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
     {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β q : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
@@ -413,6 +418,8 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) + h)) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
+  rcases lt_or_ge β₀ 0 with hneg | hβ₀
+  · exact ⟨1, one_pos, fun β _ _ hβ => absurd ((abs_nonneg β).trans hβ) hneg.not_ge⟩
   obtain ⟨C₂, M, K', hC₂, hM, hK', h_bound⟩ :=
     sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
       (fun j _ => pow_nonneg hβ₀ j) hβ₀
@@ -439,7 +446,7 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
     ring
 
 /-- **Talagrand Corollary 1.7.15, Eq. (1.210): Cavity field reaction term approximation.** -/
-theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
     (h : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β q : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
@@ -459,6 +466,8 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g))))) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
+  rcases lt_or_ge β₀ 0 with hneg | hβ₀
+  · exact ⟨1, one_pos, fun β _ _ hβ => absurd ((abs_nonneg β).trans hβ) hneg.not_ge⟩
   obtain ⟨C₂, M, K', hC₂, hM, hK', h_bound⟩ :=
     sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk
       (fun j => β₀ ^ j + 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) (β₀ + 1)
@@ -535,7 +544,7 @@ theorem integral_dotProduct_centered_mul {α : Type*} [Finite α] [MeasurableSpa
 /-- **Talagrand (1.210), book form.**  The cavity reaction bound with the centred field written
 as `N^{-1/2} ∑ y_i (⟨σ_i cosh L⟩ / ⟨cosh L⟩ - ⟨σ_i⟩)`; it is
 `sk_cavity_field_reaction_approx` after expanding the Gibbs covariance. -/
-theorem sk_cavity_field_reaction_approx_cosh_ratios (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_field_reaction_approx_cosh_ratios (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1)
     (h : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β q : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
@@ -556,7 +565,7 @@ theorem sk_cavity_field_reaction_approx_cosh_ratios (β₀ : ℝ) (hβ₀ : 0 �
             ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g))) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
-  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_reaction_approx β₀ hβ₀ hβ₀' h hk
+  obtain ⟨K, hK0, hK⟩ := sk_cavity_field_reaction_approx β₀ hβ₀' h hk
   refine ⟨K, hK0, fun β q hq hβ N hN => (le_of_eq ?_).trans (hK β q hq hβ N hN)⟩
   refine integral_congr_ae (ae_of_all _ fun g => integral_congr_ae (ae_of_all _ fun y => ?_))
   have hD : 1 ≤ ∫ a, Real.cosh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)

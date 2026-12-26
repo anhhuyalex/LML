@@ -17,7 +17,9 @@ import TauCeti.Probability.Distributions.Gaussian.Transforms
 # The exponential of a Gaussian square
 
 `𝔼 exp (l g² + c g) = (1 - 2 l)^{-1/2} exp (c² / (2 (1 - 2 l)))` for a standard Gaussian `g` and
-`l < 1 / 2` (completing the square in the density), its case `c = 0`, and the bound
+`l < 1 / 2` (completing the square in the density), its case `c = 0`, its image under `x ↦ √v x`
+for a Gaussian of variance `v` (`integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero`), and
+the bound
 `𝔼 exp (l g²) ≤ 2` for a centred Gaussian `g` of variance `v` with `l v ≤ 1 / 4`, also for
 `g = ∑ i, w i x i` a linear combination of independent standard Gaussians, including
 coefficients `w_b` drawn from an independent law
@@ -98,33 +100,42 @@ theorem integrable_exp_mul_sq_gaussianReal {l : ℝ} (hl : l < 1 / 2) :
     Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 1) := by
   simpa using integrable_exp_mul_sq_add_mul_gaussianReal hl 0
 
-/-- For `g ~ 𝒩(0, v)` and `l v ≤ 1 / 4`, `𝔼 exp (l g²)` is finite and at most `2`. -/
-theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l * v ≤ 1 / 4) :
-    Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 v) ∧
-      ∫ x, Real.exp (l * x ^ 2) ∂(gaussianReal 0 v) ≤ 2 := by
+/-- **Gaussian integral of the exponential of a quadratic**, for variance `v`:
+`𝔼 exp (l g² + c g) = (1 - 2 l v)^{-1/2} exp (c² v / (2 (1 - 2 l v)))` for `g ~ 𝒩(0, v)` and
+`l v < 1 / 2`. -/
+theorem integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero {v : ℝ≥0} {l : ℝ}
+    (hlv : l * v < 1 / 2) (c : ℝ) :
+    Integrable (fun x : ℝ => Real.exp (l * x ^ 2 + c * x)) (gaussianReal 0 v) ∧
+      ∫ x, Real.exp (l * x ^ 2 + c * x) ∂(gaussianReal 0 v) =
+        (Real.sqrt (1 - 2 * (l * v)))⁻¹ *
+          Real.exp (c ^ 2 * v / (2 * (1 - 2 * (l * v)))) := by
   have hmap : (gaussianReal 0 1).map (fun x => Real.sqrt v * x) = gaussianReal 0 v :=
     (gaussianReal_zero_eq_map_sqrt_mul v).symm
   have hm : AEMeasurable (fun x : ℝ => Real.sqrt v * x) (gaussianReal 0 1) :=
     (measurable_id.const_mul _).aemeasurable
-  have hg : Continuous fun x : ℝ => Real.exp (l * x ^ 2) := by fun_prop
-  have e : (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2)) =
-      fun x => Real.exp (l * v * x ^ 2) := by
+  have hg : Continuous fun x : ℝ => Real.exp (l * x ^ 2 + c * x) := by fun_prop
+  have e : (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2 + c * (Real.sqrt v * x))) =
+      fun x => Real.exp ((l * v) * x ^ 2 + (c * Real.sqrt v) * x) := by
     funext x
-    rw [mul_pow, Real.sq_sqrt v.coe_nonneg, mul_assoc]
-  have hlt : l * v < 1 / 2 := hlv.trans_lt (by norm_num)
+    rw [mul_pow, Real.sq_sqrt v.coe_nonneg]
+    ring_nf
   rw [← hmap, integrable_map_measure hg.aestronglyMeasurable hm,
-    integral_map hm hg.aestronglyMeasurable]
-  refine ⟨?_, ?_⟩
-  · change Integrable (fun x => Real.exp (l * (Real.sqrt v * x) ^ 2)) (gaussianReal 0 1)
-    rw [e]
-    exact integrable_exp_mul_sq_gaussianReal hlt
-  · rw [e, integral_exp_mul_sq_gaussianReal hlt]
-    have h1 : (1 / 4 : ℝ) ≤ 1 - 2 * (l * v) := by linarith
-    have h2 : 1 / 2 ≤ Real.sqrt (1 - 2 * (l * v)) := by
-      rw [show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by
-        rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-      exact Real.sqrt_le_sqrt h1
-    exact (inv_anti₀ (by norm_num) h2).trans_eq (by norm_num)
+    integral_map hm hg.aestronglyMeasurable, e]
+  refine ⟨by simpa only [Function.comp_def, e] using
+    integrable_exp_mul_sq_add_mul_gaussianReal hlv _, ?_⟩
+  rw [integral_exp_mul_sq_add_mul_gaussianReal hlv, mul_pow, Real.sq_sqrt v.coe_nonneg]
+
+/-- For `g ~ 𝒩(0, v)` and `l v ≤ 1 / 4`, `𝔼 exp (l g²)` is finite and at most `2`. -/
+theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l * v ≤ 1 / 4) :
+    Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 v) ∧
+      ∫ x, Real.exp (l * x ^ 2) ∂(gaussianReal 0 v) ≤ 2 := by
+  obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero
+    (hlv.trans_lt (by norm_num : (1 / 4 : ℝ) < 1 / 2)) 0
+  simp only [zero_mul, add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
+    Real.exp_zero, mul_one] at h1 h2
+  refine ⟨h1, h2.trans_le ?_⟩
+  have h : 1 / 2 ≤ Real.sqrt (1 - 2 * (l * v)) := Real.le_sqrt_of_sq_le (by linarith)
+  exact (inv_anti₀ (by norm_num) h).trans_eq (by norm_num)
 
 /-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
 Gaussians. Tau Ceti's lemma of the same name has general means and variances. -/

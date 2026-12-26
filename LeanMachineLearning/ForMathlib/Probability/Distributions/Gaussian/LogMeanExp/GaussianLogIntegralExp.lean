@@ -60,7 +60,7 @@ theorem IsGaussianProcess.ae_integrable_exp_and_integrable_integral_exp
   have hm : Measurable (uncurry fun s ω => Real.exp (g s ω)) := hgm.exp
   have hint : Integrable (uncurry fun s ω => Real.exp (g s ω)) (G.prod P) := by
     refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨ae_of_all _ fun s => by
-      simpa using integrable_exp_mul_of_hasGaussianLaw (hg.hasGaussianLaw_eval s) 1, ?_⟩
+      simpa using (hg.hasGaussianLaw_eval s).integrable_exp_mul_gaussianReal 1, ?_⟩
     refine Integrable.of_bound hm.norm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
       (Real.exp (√v + v / 2)) (ae_of_all _ fun s => ?_)
     simp only [uncurry_apply_pair, Real.norm_eq_abs, Real.abs_exp]

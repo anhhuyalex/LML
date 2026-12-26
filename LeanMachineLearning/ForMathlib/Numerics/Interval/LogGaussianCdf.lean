@@ -90,8 +90,8 @@ theorem logGaussianCDFCell_def (C : Interval Dyadic) (p w : ℤ) (q e prec : ℕ
 theorem mkRat_mem (n : ℤ) (d prec : ℕ) : (n / d : ℝ) ∈ rat (mkRat n d) prec := by
   simpa [Rat.mkRat_eq_div] using ratCast_mem (mkRat n d) prec
 
-theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C) (p w : ℤ) {q : ℕ}
-    (hq : q ≠ 0) (e prec : ℕ) (j : ℤ) :
+theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C) (p w : ℤ)
+    (q e prec : ℕ) (j : ℤ) :
     Real.log (cdf (gaussianReal 0 1) (p / q * ((2 * j + 1) / 2 ^ (e + 1)) + w / q)) ∈
       (logGaussianCDFCell C p w q e prec j).1 ∧
     p / q * gaussianHazard (-(p / q * ((2 * j + 1) / 2 ^ (e + 1)) + w / q)) ∈
@@ -100,13 +100,12 @@ theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ �
       -(p / q * (p / q * (gaussianHazard (-(p / q * z + w / q)) *
         (gaussianHazard (-(p / q * z + w / q)) + (p / q * z + w / q))))) ∈
         (logGaussianCDFCell C p w q e prec j).2.2 := by
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
   set a : ℝ := p / q with ha
   set y : ℝ := a * ((2 * j + 1) / 2 ^ (e + 1)) + w / q with hy
   have ey : ((p * (2 * j + 1) + w * 2 ^ (e + 1) : ℤ) : ℝ) / (q * 2 ^ (e + 1) : ℕ) = y := by
     push_cast
     rw [hy, ha]
-    field_simp
+    rw [add_div, mul_div_mul_comm, mul_div_mul_right _ _ (by positivity)]
   obtain ⟨h1, h2⟩ := gaussianRatioLog_mem hC (p * (2 * j + 1) + w * 2 ^ (e + 1))
     (q * 2 ^ (e + 1)) prec
   have hY := mkRat_mem (p * (2 * j + 1) + w * 2 ^ (e + 1)) (q * 2 ^ (e + 1)) prec
@@ -120,7 +119,7 @@ theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ �
     have e2 : ((|p| : ℤ) : ℝ) / (q * 2 ^ (e + 1) : ℕ) = |a| * (1 / 2 ^ (e + 1)) := by
       rw [ha, abs_div, Nat.abs_cast]
       push_cast
-      field_simp
+      rw [div_mul_div_comm, mul_one]
     rw [e1, e2, abs_neg, abs_mul]
     refine mul_le_mul_of_nonneg_left (abs_le.2 ?_) (abs_nonneg _)
     have h2e : (0 : ℝ) < 2 ^ e := by positivity
@@ -142,17 +141,17 @@ theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ �
   ring
 
 /-- **Certified quadrature for `log Φ (a z + b)`** over a dyadic interval. -/
-theorem setIntegral_log_cdf_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C) (p w : ℤ) {q : ℕ}
-    (hq : q ≠ 0) (e prec : ℕ) (m : ℤ) (n : ℕ) :
+theorem setIntegral_log_cdf_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C) (p w : ℤ)
+    (q e prec : ℕ) (m : ℤ) (n : ℕ) :
     ∫ z in Ioc (m / 2 ^ e : ℝ) ((m + n) / 2 ^ e),
         Real.log (cdf (gaussianReal 0 1) (p / q * z + w / q)) ∂gaussianReal 0 1 ∈
       (gaussianQuadrature (logGaussianCDFCell C p w q e prec) C e prec m n).2 :=
   setIntegral_mem_gaussianQuadrature hC e prec m n
     (integrable_log_cdf_affine_gaussianReal _ _) (fun z _ => hasDerivAt_log_cdf_affine _ _ z)
     (fun z _ => hasDerivAt_gaussianHazard_affine _ _ z)
-    (fun j _ _ => (logGaussianCDFCell_mem hC p w hq e prec j).1)
-    (fun j _ _ => (logGaussianCDFCell_mem hC p w hq e prec j).2.1)
-    fun j _ _ => (logGaussianCDFCell_mem hC p w hq e prec j).2.2
+    (fun j _ _ => (logGaussianCDFCell_mem hC p w q e prec j).1)
+    (fun j _ _ => (logGaussianCDFCell_mem hC p w q e prec j).2.1)
+    fun j _ _ => (logGaussianCDFCell_mem hC p w q e prec j).2.2
 
 /-- **Tangent bound on the left tail:** the integral of `log Φ (a z + b)` over `(-∞, u]` is at most
 `log Φ (a u + b) Φ u - a (φ / Φ) (a u + b) (φ u + u Φ u)`. -/
@@ -196,15 +195,13 @@ theorem logGaussianCDFBound_def (C : Interval Dyadic) (p w : ℤ) (q e prec : �
 /-- **Certified upper bound for the average of `log Φ (a z + b)`** over a standard Gaussian `z`:
 it is at most some element of the interval `logGaussianCDFBound`. -/
 theorem exists_mem_logGaussianCDFBound_integral_le {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C)
-    (p w : ℤ) {q : ℕ} (hq : q ≠ 0) (e prec : ℕ) (m : ℤ) (n : ℕ) :
+    (p w : ℤ) (q e prec : ℕ) (m : ℤ) (n : ℕ) :
     ∃ x ∈ logGaussianCDFBound C p w q e prec m n,
       ∫ z, Real.log (cdf (gaussianReal 0 1) (p / q * z + w / q)) ∂gaussianReal 0 1 ≤ x := by
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
   set u : ℝ := m / 2 ^ e with hu
   have ey : ((p * m + w * 2 ^ e : ℤ) : ℝ) / (q * 2 ^ e : ℕ) = p / q * u + w / q := by
     push_cast
-    rw [hu]
-    field_simp
+    rw [hu, add_div, mul_div_mul_comm, mul_div_mul_right _ _ (by positivity)]
   obtain ⟨h1, h2⟩ := gaussianRatioLog_mem hC (p * m + w * 2 ^ e) (q * 2 ^ e) prec
   have hP := gaussianPDFReal_mem_gaussianNode hC m (2 ^ e) prec
   have hF := cdf_mem_gaussianNode hC m (2 ^ e) prec
@@ -213,7 +210,7 @@ theorem exists_mem_logGaussianCDFBound_integral_le {C : Interval Dyadic} (hC : (
   rw [← hu] at hP hF
   refine ⟨_, add_mem (sub_mem (mul_mem h2 hF) (mul_mem (mul_mem (mkRat_mem p q prec) h1)
     (add_mem hP (mul_mem (ofIntWithPrec_mem m e) hF))))
-      (setIntegral_log_cdf_mem hC p w hq e prec m n), ?_⟩
+      (setIntegral_log_cdf_mem hC p w q e prec m n), ?_⟩
   have hi := integrable_log_cdf_affine_gaussianReal (p / q) (w / q)
   have huv : u ≤ (m + n) / 2 ^ e := by rw [hu]; gcongr; simp
   rw [← integral_add_compl measurableSet_Iic hi (s := Iic ((m + n) / 2 ^ e : ℝ)),
@@ -228,11 +225,11 @@ theorem exists_mem_logGaussianCDFBound_integral_le {C : Interval Dyadic} (hC : (
 /-- **A certificate for the average of `log Φ (a z + b)`:** one comparison of dyadic numbers, which
 can be proved by `decide +kernel`, gives an explicit upper bound. -/
 theorem integral_log_cdf_le_of_logGaussianCDFBound {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ ∈ C)
-    (p w : ℤ) {q : ℕ} (hq : q ≠ 0) (e prec : ℕ) (m : ℤ) (n : ℕ) {k : ℕ} {u : ℤ}
+    (p w : ℤ) (q e prec : ℕ) (m : ℤ) (n : ℕ) {k : ℕ} {u : ℤ}
     (h : (logGaussianCDFBound C p w q e prec m n).ub ≤
       ((Dyadic.ofIntWithPrec u k : Dyadic) : WithTop Dyadic)) :
     ∫ z, Real.log (cdf (gaussianReal 0 1) (p / q * z + w / q)) ∂gaussianReal 0 1 ≤ u / 2 ^ k := by
-  obtain ⟨x, hx, hle⟩ := exists_mem_logGaussianCDFBound_integral_le hC p w hq e prec m n
+  obtain ⟨x, hx, hle⟩ := exists_mem_logGaussianCDFBound_integral_le hC p w q e prec m n
   rw [← toReal_ofIntWithPrec]
   exact hle.trans (le_toReal_of_mem hx h)
 

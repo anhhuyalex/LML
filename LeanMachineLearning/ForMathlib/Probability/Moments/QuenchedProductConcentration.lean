@@ -134,12 +134,18 @@ and `V` measurable and `L`-Lipschitz for the `ℓ¹` distance on the cube `[-C, 
 theorem abs_integral_apply_integral_sub_le
     (hG : ∀ g : Z → ℝ, Measurable g → Measurable fun ω => ∫ z, g z ∂G ω)
     {U Ũ : J → Z → ℝ} (hU : ∀ j, Measurable (U j)) (hŨ : ∀ j, Measurable (Ũ j)) {C : ℝ}
-    (hC : 0 ≤ C) (hUb : ∀ j z, |U j z| ≤ C) (hŨb : ∀ j z, |Ũ j z| ≤ C) {V : (J → ℝ) → ℝ}
+    (hUb : ∀ j z, |U j z| ≤ C) (hŨb : ∀ j z, |Ũ j z| ≤ C) {V : (J → ℝ) → ℝ}
     (hVm : Measurable V) {L : ℝ} (hL : 0 ≤ L)
     (hV : ∀ a b : J → ℝ, (∀ j, |a j| ≤ C) → (∀ j, |b j| ≤ C) →
       |V a - V b| ≤ L * ∑ j, |a j - b j|) :
     |∫ ω, V (fun j => ∫ z, U j z ∂G ω) ∂P - ∫ ω, V (fun j => ∫ z, Ũ j z ∂G ω) ∂P| ≤
       L * ∑ j, ∫ ω, ∫ z, |U j z - Ũ j z| ∂G ω ∂P := by
+  rcases isEmpty_or_nonempty J with hJ | ⟨⟨j₀⟩⟩
+  · obtain rfl := Subsingleton.elim U Ũ
+    simp
+  obtain ⟨ω₀⟩ := P.nonempty_of_neZero
+  obtain ⟨z₀⟩ := (G ω₀).nonempty_of_neZero
+  have hC : 0 ≤ C := (abs_nonneg _).trans (hUb j₀ z₀)
   have hbd : ∀ (W : J → Z → ℝ), (∀ j, Measurable (W j)) → (∀ j z, |W j z| ≤ C) →
       ∀ ω j, |∫ z, W j z ∂G ω| ≤ C := fun W hW hWb ω j => by
     have := norm_integral_le_of_norm_le_const (μ := G ω) (f := W j) (C := C)
@@ -196,7 +202,7 @@ integrable Gibbs average and `E ∫ E dG ≤ Kt`. Then
 theorem abs_integral_apply_integral_sub_le_of_tail
     (hG : ∀ g : Z → ℝ, Measurable g → Measurable fun ω => ∫ z, g z ∂G ω)
     {U Ũ : J → Z → ℝ} (hU : ∀ j, Measurable (U j)) (hŨ : ∀ j, Measurable (Ũ j)) {C : ℝ}
-    (hC : 0 ≤ C) (hUb : ∀ j z, |U j z| ≤ C) (hŨb : ∀ j z, |Ũ j z| ≤ C) {V : (J → ℝ) → ℝ}
+    (hUb : ∀ j z, |U j z| ≤ C) (hŨb : ∀ j z, |Ũ j z| ≤ C) {V : (J → ℝ) → ℝ}
     (hVm : Measurable V) {L : ℝ} (hL : 0 ≤ L)
     (hV : ∀ a b : J → ℝ, (∀ j, |a j| ≤ C) → (∀ j, |b j| ≤ C) →
       |V a - V b| ≤ L * ∑ j, |a j - b j|)
@@ -206,7 +212,7 @@ theorem abs_integral_apply_integral_sub_le_of_tail
     (hpt : ∀ j z, |U j z - Ũ j z| ≤ δ + m * E z) :
     |∫ ω, V (fun j => ∫ z, U j z ∂G ω) ∂P - ∫ ω, V (fun j => ∫ z, Ũ j z ∂G ω) ∂P| ≤
       L * (Fintype.card J * (δ + m * Kt)) := by
-  refine (abs_integral_apply_integral_sub_le hG hU hŨ hC hUb hŨb hVm hL hV).trans ?_
+  refine (abs_integral_apply_integral_sub_le hG hU hŨ hUb hŨb hVm hL hV).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ hL
   have hj : ∀ j, ∫ ω, ∫ z, |U j z - Ũ j z| ∂G ω ∂P ≤ δ + m * Kt := fun j => by
     have hint : ∀ ω, Integrable (fun z => |U j z - Ũ j z|) (G ω) := fun ω =>

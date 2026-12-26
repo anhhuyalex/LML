@@ -100,8 +100,8 @@ theorem abs_integral_log_sum_exp_prod_add_sub_le {Q' : Ω × T → S × U → �
   have hI' := (integrable_log_integral_exp_count_tilted_prod hH hQ').integral_prod_left
   have h1 := norm_integral_sub_integral_le_of_norm_sub_le ((integrable_const k).add hI')
     (integrable_log_integral_exp_count_tilted_prod hH hQ).integral_prod_left hε (ae_of_all _ h)
-  rw [integral_add' (integrable_const k) hI', integral_const, probReal_univ, one_smul,
-    norm_sub_rev, Real.norm_eq_abs] at h1
+  simp only [Pi.add_apply] at h1
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ hI', norm_sub_rev, Real.norm_eq_abs] at h1
   rw [integral_log_sum_exp_prod_add hH hQ]
   refine le_of_eq_of_le (congrArg _ ?_) h1
   ring

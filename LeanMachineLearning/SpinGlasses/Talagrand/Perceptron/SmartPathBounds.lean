@@ -91,20 +91,6 @@ theorem abs_perceptron_smart_path_energy_le {u : ℝ → ℝ} {D : ℝ} (hD : �
     |smartPathEnergy u t ω x| ≤ M * D + Real.sqrt (1 - t) * |ω.2| :=
   abs_smartPathFieldEnergy_le (V := fun S => ∑ k, u (S k)) (abs_sum_comp_apply_le hD) t ω x
 
-/-- The two-sided bound for a nonnegative path parameter, with the `|y|` bound. -/
-theorem abs_perceptron_smart_path_energy_le_of_nonneg {u : ℝ → ℝ} {D : ℝ}
-    (hD : ∀ x, |u x| ≤ D) (t : ℝ) (ht : 0 ≤ t) (ω : SmartPathDisorder N M)
-    (x : SmartPathState N M) :
-    |smartPathEnergy u t ω x| ≤ M * D + |ω.2| :=
-  abs_smartPathFieldEnergy_le_of_nonneg (V := fun S => ∑ k, u (S k))
-    (abs_sum_comp_apply_le hD) t ht ω x
-
-/-- A coordinate is bounded by the exponential of the sum of absolute coordinates. -/
-theorem abs_apply_le_exp_sum_abs {ι : Type*} [Fintype ι] (x : ι → ℝ) (k : ι) :
-    |x k| ≤ Real.exp (∑ i, |x i|) :=
-  (Finset.single_le_sum (fun i _ => abs_nonneg (x i)) (Finset.mem_univ k)).trans
-    ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))
-
 section BaseMeasure
 
 variable {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]

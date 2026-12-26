@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
@@ -63,7 +62,9 @@ theorem measureReal_le_abs_log_integral_exp_dotProduct_sub_integral_le (ha : Mea
     refine LipschitzWith.of_dist_le_mul fun y z => ?_
     rw [Real.dist_eq, Real.coe_toNNReal _ (by positivity)]
     refine abs_log_integral_exp_sub_le (hE _) (hE _) (.of_forall fun t => ?_)
-    rw [← mul_sub, ← dotProduct_sub, abs_mul, abs_of_nonneg hs, mul_assoc]
+    have h : |s * a t ⬝ᵥ y.ofLp - s * a t ⬝ᵥ z.ofLp| = s * |a t ⬝ᵥ (y.ofLp - z.ofLp)| := by
+      rw [← mul_sub, ← dotProduct_sub, abs_mul, abs_of_nonneg hs]
+    rw [h, mul_assoc]
     refine mul_le_mul_of_nonneg_left ((Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le
       (had t) _).trans_eq ?_) hs
     rw [EuclideanSpace.dist_eq]
@@ -153,9 +154,14 @@ theorem log_integral_exp_le_of_measureReal_le {v : T → ℝ} (hv : Measurable v
         (mul_le_mul_of_nonneg_left (not_le.1 ht).le hs)) (add_nonneg (indicator_nonneg
           (fun _ _ => by positivity) _) (by positivity))
   have h3 := integral_mono h1 ((integrable_const _).add (hj.add (h2.const_mul _))) hpt
-  rw [integral_add' (integrable_const _) (hj.add (h2.const_mul _)),
-    integral_add' hj (h2.const_mul _), integral_indicator_const _ hm, integral_const_mul,
-    integral_const, probReal_univ, one_smul, smul_eq_mul] at h3
+  have e0 : ∫ t, ({t | τ ≤ v t}.indicator (fun _ => Real.exp (l / 2) / 2) t +
+      Real.exp (-(l / 2)) / 2 * Real.exp (2 * s * v t)) ∂G =
+      G.real {t | τ ≤ v t} * (Real.exp (l / 2) / 2) +
+        Real.exp (-(l / 2)) / 2 * ∫ t, Real.exp (2 * s * v t) ∂G := by
+    rw [integral_add hj (h2.const_mul _), integral_indicator_const _ hm, integral_const_mul,
+      smul_eq_mul]
+  simp only [Pi.add_apply] at h3
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ (hj.fun_add (h2.const_mul _)), e0] at h3
   have h4 := mul_le_mul_of_nonneg_right hY (by positivity : 0 ≤ Real.exp (l / 2) / 2)
   have h5 := mul_le_mul_of_nonneg_left hZ (by positivity : 0 ≤ Real.exp (-(l / 2)) / 2)
   have e3 : Real.exp (-l) * (Real.exp (l / 2) / 2) ≤ 1 / 2 := by

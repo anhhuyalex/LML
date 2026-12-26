@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The normalized average of a weight over a product of probability densities
@@ -64,14 +65,6 @@ instance isFiniteMeasure_withDensity_ofReal_lp (f : Lp ℝ 1 η) :
 
 variable {η}
 
-/-- A nonnegative density of integral one in `L¹(η)` defines a probability measure. -/
-theorem isProbabilityMeasure_withDensity_ofReal_lp {f : Lp ℝ 1 η} (hf : 0 ≤ᵐ[η] f)
-    (h : ∫ x, f x ∂η = 1) : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (f x)) := by
-  refine ⟨?_⟩
-  rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (L1.integrable_coeFn f) hf, h]
-  simp
-
 /-- Integrals against a density in `L¹(η)` that is nonnegative almost everywhere. -/
 theorem integral_withDensity_ofReal_lp {f : Lp ℝ 1 η} (hf : 0 ≤ᵐ[η] f) (g : α → ℝ) :
     ∫ x, g x ∂η.withDensity (fun x => ENNReal.ofReal (f x)) = ∫ x, f x * g x ∂η := by
@@ -101,7 +94,7 @@ variable {W : (ι → α) → α → ℝ} {X : ι → Lp ℝ 1 η}
 theorem isProbabilityMeasure_pi_withDensity_ofReal (hX0 : ∀ i, 0 ≤ᵐ[η] X i)
     (hX1 : ∀ i, ∫ x, X i x ∂η = 1) : IsProbabilityMeasure ρ[X] := by
   have : ∀ i, IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X i x)) :=
-    fun i => isProbabilityMeasure_withDensity_ofReal_lp (hX0 i) (hX1 i)
+    fun i => TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (hX0 i) (hX1 i)
   infer_instance
 
 /-- The unnormalized average `ε ↦ ⟨W(·, ε)⟩_X` is measurable for a jointly measurable weight. -/
@@ -339,9 +332,9 @@ theorem integral_pi_withDensity_update_eq
       ENNReal.ofReal (z x)) X i y k
   have hf' := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hY0 hY1 ε
   have : ∀ k, IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X k x)) :=
-    fun k => isProbabilityMeasure_withDensity_ofReal_lp (hX0 k) (hX1 k)
+    fun k => TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (hX0 k) (hX1 k)
   have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hy0 hy1
   rw [hρY]
   exact integral_pi_update_eq_integral_update
     (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i _ (by rw [← hρY]; exact hf')
@@ -359,9 +352,9 @@ theorem abs_integral_pi_withDensity_sub_update_le_of_forall
       ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))| ≤ C x) :
     |∫ σ, W σ ε ∂ρ[X] - ∫ σ, W σ ε ∂ρ[update X i y]| ≤ ∫ x, C x ∂ρ[X] := by
   have hP : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X i x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp (hX0 i) (hX1 i)
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (hX0 i) (hX1 i)
   have hν : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hy0 hy1
   have hf := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hX0 hX1 ε
   have hZ : ∫ σ, W σ ε ∂ρ[X] = ∫ x, ∫ t, W (update x i t) ε
       ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) ∂ρ[X] :=
@@ -394,7 +387,7 @@ theorem norm_normalizedProductAverage_sub_update_le
     have hgm : ∀ x : ι → α, Measurable fun t => W (update x i t) ε := fun x =>
       hWm.comp ((measurable_update x).prodMk measurable_const)
     have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
-      isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+      TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hy0 hy1
     have hGi := integrable_integral_update_pi hWm hW0 hWM hX0 hX1 i ε
       (η.withDensity fun x => ENNReal.ofReal (y x))
     have hb : ∀ x : ι → α, |∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x))

@@ -206,27 +206,22 @@ Each replica label is assigned a fixed spin configuration before averaging over 
 theorem integral_cavity_zDeriv_mul_z {N : ℕ} {t q s : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hs : Real.sin s * Real.cos s ≠ 0) (σ : R → PerceptronSpin N) (ℓ ℓ' : R) :
-    let α := fun r => cavityCoef N t (σ r)
-    let a₀ := Real.sqrt ((1 - t) / (N + 1))
-    let w := cavityVec ((-Real.sin s) • α ℓ) (Real.cos s * Real.sqrt q) (-Real.sin s * a₀)
-      (Real.cos s * Real.sqrt (1 - q)) ℓ
-    let x := cavityVec (Real.cos s • α ℓ') (Real.sin s * Real.sqrt q) (Real.cos s * a₀)
-      (Real.sin s * Real.sqrt (1 - q)) ℓ'
-    ∫ g, (-(2 * (Real.sin s * Real.cos s))⁻¹ * (w ⬝ᵥ g)) * (x ⬝ᵥ g)
+    ∫ g, (-(2 * (Real.sin s * Real.cos s))⁻¹ *
+          (cavityVec ((-Real.sin s) • cavityCoef N t (σ ℓ)) (Real.cos s * Real.sqrt q)
+            (-Real.sin s * Real.sqrt ((1 - t) / (N + 1)))
+            (Real.cos s * Real.sqrt (1 - q)) ℓ ⬝ᵥ g)) *
+        (cavityVec (Real.cos s • cavityCoef N t (σ ℓ')) (Real.sin s * Real.sqrt q)
+          (Real.cos s * Real.sqrt ((1 - t) / (N + 1))) (Real.sin s * Real.sqrt (1 - q)) ℓ' ⬝ᵥ g)
         ∂(Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ (Unit ⊕ (R ⊕ R)) => gaussianReal 0 1) =
-      if ℓ = ℓ' then 0 else (α ℓ ⬝ᵥ α ℓ' - q) / 2 := by
-  intro α a₀ w x
-  simp_rw [mul_assoc]
+      if ℓ = ℓ' then 0 else (cavityCoef N t (σ ℓ) ⬝ᵥ cavityCoef N t (σ ℓ') - q) / 2 := by
+  simp_rw [mul_assoc (-(2 * (Real.sin s * Real.cos s))⁻¹)]
   rw [integral_const_mul, integral_dotProduct_mul_dotProduct_pi_gaussianReal]
   by_cases h : ℓ = ℓ'
   · subst ℓ'
-    simp only [ite_true]
-    rw [show w ⬝ᵥ x = Real.sin s * Real.cos s * (1 - (α ℓ ⬝ᵥ α ℓ + a₀ ^ 2)) from
-      cavity_zTilde_dot_z_same (α ℓ) (α ℓ) ℓ hq, cavityCoef_dotProduct_self_add ht (σ ℓ)]
+    rw [cavity_zTilde_dot_z_same _ _ ℓ hq, cavityCoef_dotProduct_self_add ht (σ ℓ)]
     simp
   · simp only [h, ite_false]
-    rw [show w ⬝ᵥ x = Real.sin s * Real.cos s * (q - α ℓ ⬝ᵥ α ℓ') from
-      cavity_zTilde_dot_z_of_ne (α ℓ) (α ℓ') ℓ ℓ' hq h]
+    rw [cavity_zTilde_dot_z_of_ne _ _ ℓ ℓ' hq h]
     field_simp [show Real.sin s ≠ 0 from fun hz => hs (by simp [hz]),
       show Real.cos s ≠ 0 from fun hz => hs (by simp [hz])]
     ring
@@ -256,31 +251,27 @@ theorem abs_cavityCoef_dotProduct_sub_overlap_le (ht : t ∈ Set.Icc (0 : ℝ) 1
 supports. Each field has unit total variance. The difference of the shared covariances is
 `q - R^t(σ, τ)`. These are the covariance hypotheses for the rotation in Lemma 2.3.2. -/
 theorem cavity_rotation_dotProducts {q : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) :
-    let X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ :=
-      fun σ => Sum.elim (cavityCoef N t σ) 0
-    let Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ := Sum.elim 0 (fun _ => Real.sqrt q)
-    let A : Fin 2 → ℝ := Pi.single 0 (Real.sqrt ((1 - t) / (N + 1)))
-    let B : Fin 2 → ℝ := Pi.single 1 (Real.sqrt (1 - q))
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) {X : PerceptronSpin N → (Fin N ⊕ Unit) ⊕ Unit → ℝ}
+    (hX : ∀ σ, X σ = Sum.elim (cavityCoef N t σ) 0) {Y : (Fin N ⊕ Unit) ⊕ Unit → ℝ}
+    (hY : Y = Sum.elim (0 : Fin N ⊕ Unit → ℝ) fun _ => Real.sqrt q) {A B : Fin 2 → ℝ}
+    (hA : A = Pi.single 0 (Real.sqrt ((1 - t) / (N + 1))))
+    (hB : B = Pi.single 1 (Real.sqrt (1 - q))) :
     (∀ σ, X σ ⬝ᵥ Y = 0) ∧ A ⬝ᵥ B = 0 ∧
       (∀ σ, X σ ⬝ᵥ X σ + A ⬝ᵥ A = 1) ∧ Y ⬝ᵥ Y + B ⬝ᵥ B = 1 ∧
       (∀ σ τ, Y ⬝ᵥ Y - X σ ⬝ᵥ X τ = q - cavityCoef N t σ ⬝ᵥ cavityCoef N t τ) := by
-  intro X Y A B
-  have hY : Y ⬝ᵥ Y = q := by
-    dsimp only [Y]
-    rw [sumElim_dotProduct_sumElim, zero_dotProduct, zero_add]
+  have hYY : Y ⬝ᵥ Y = q := by
+    rw [hY, sumElim_dotProduct_sumElim, zero_dotProduct, zero_add]
     simpa [dotProduct, sq] using Real.sq_sqrt hq.1
-  have hX (σ τ : PerceptronSpin N) : X σ ⬝ᵥ X τ = cavityCoef N t σ ⬝ᵥ cavityCoef N t τ := by
-    simp [X, sumElim_dotProduct_sumElim]
-  refine ⟨fun σ => ?_, ?_, fun σ => ?_, ?_, fun σ τ => by rw [hY, hX]⟩
-  · simp [X, Y, sumElim_dotProduct_sumElim]
-  · simp [A, B]
-  · rw [hX]
-    simpa [A, single_dotProduct, sq] using cavityCoef_dotProduct_self_add ht σ
-  · rw [hY]
-    have hb : B ⬝ᵥ B = 1 - q := by
-      simpa [B, single_dotProduct, sq] using Real.sq_sqrt (sub_nonneg.mpr hq.2)
-    rw [hb, add_sub_cancel]
+  have hXX (σ τ : PerceptronSpin N) : X σ ⬝ᵥ X τ = cavityCoef N t σ ⬝ᵥ cavityCoef N t τ := by
+    simp [hX, sumElim_dotProduct_sumElim]
+  have hBB : B ⬝ᵥ B = 1 - q := by
+    simpa [hB, single_dotProduct, sq] using Real.sq_sqrt (sub_nonneg.mpr hq.2)
+  refine ⟨fun σ => ?_, ?_, fun σ => ?_, ?_, fun σ τ => by rw [hYY, hXX]⟩
+  · simp [hX, hY, sumElim_dotProduct_sumElim]
+  · simp [hA, hB]
+  · rw [hXX]
+    simpa [hA, single_dotProduct, sq] using cavityCoef_dotProduct_self_add ht σ
+  · rw [hYY, hBB, add_sub_cancel]
 
 /-- The covariance difference in the cavity rotation is bounded by the deviation of the full
 overlap from `q` plus the contribution of the last spin. -/

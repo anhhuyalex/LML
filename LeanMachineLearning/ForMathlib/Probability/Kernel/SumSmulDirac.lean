@@ -32,7 +32,6 @@ theorem exists_isMarkovKernel_sum_smul_dirac {Ω ι X : Type*} [MeasurableSpace 
     {x : ι → Ω → X} (hx : ∀ i, Measurable (x i)) (h1 : ∀ᵐ ω ∂P, ∑' i, w i ω = 1) :
     ∃ κ : Kernel Ω X, IsMarkovKernel κ ∧
       ∀ᵐ ω ∂P, κ ω = Measure.sum fun i => w i ω • Measure.dirac (x i ω) := by
-  classical
   have hA : MeasurableSet {ω | ∑' i, w i ω = 1} := (Measurable.tsum hw) (measurableSet_singleton 1)
   let κ₀ : Kernel Ω X := ⟨fun ω => Measure.sum fun i => w i ω • Measure.dirac (x i ω),
     Measure.measurable_of_measurable_coe _ fun t ht => by

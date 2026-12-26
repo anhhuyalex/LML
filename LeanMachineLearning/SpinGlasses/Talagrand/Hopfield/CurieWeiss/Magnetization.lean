@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 
 /-!
@@ -111,8 +112,7 @@ theorem tendsto_gibbs_mean_magnetization {κ : Type*} {l : Filter κ} {ι : κ �
 /-- **The susceptibility is the variance** (Krzakala--Zdeborova, Chapter 1, (1.11)): for the
 Curie--Weiss Gibbs measure with the energy `β / (2 N) (∑ σ)² + β h ∑ σ`, the derivative in the field
 `h` of the mean magnetization per spin `⟨S̄⟩` is `β N (⟨S̄²⟩ - ⟨S̄⟩²)`. -/
-theorem hasDerivAt_gibbs_mean_magnetization {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    (β h : ℝ) :
+theorem hasDerivAt_gibbs_mean_magnetization {ι : Type*} [Fintype ι] [Nonempty ι] (β h : ℝ) :
     HasDerivAt (fun h => ∫ σ : ι → ℤˣ, (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
         ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
           (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ))))
@@ -123,8 +123,7 @@ theorem hasDerivAt_gibbs_mean_magnetization {ι : Type*} [Fintype ι] [Decidable
           ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
             (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ)))) ^ 2)) h :=
   hasDerivAt_integral_tilted_add_mul_div .of_finite (measurable_of_finite _).aemeasurable
-    (ae_of_all _ fun σ => Finset.single_le_sum (f := fun σ : ι → ℤˣ => |∑ i, ((σ i : ℤ) : ℝ)|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)) β h (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+    (ae_of_all _ Int.abs_sum_units_cast_le) β h (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
 
 /-- **Mean magnetization with a positive field**: for `β ≥ 0`, `h > 0` and a positive root
 `m = tanh (β m + h)`, the Gibbs mean magnetization tends to `m`. -/

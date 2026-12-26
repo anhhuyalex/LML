@@ -30,9 +30,8 @@ the replica-symmetric bound, which is assembled in `SKGuerraBound.lean`.
 ## Main declarations
 
 * The covariance of the pair-indexed SK Gaussian field, `integral_sk_pair_field_mul_eq_overlap`,
-  is in `DecoupledSystems/SKFirstMoment.lean`, where Eq. (1.84) also uses it.
-* `SpinGlasses.integral_decoupled_gaussian_field_mul`: covariance of Guerra's independent
-  site-Gaussian field.
+  and the covariance of the independent site field, `integral_decoupled_gaussian_field_mul`, are in
+  `DecoupledSystems/SKFirstMoment.lean`.
 * `SpinGlasses.sk_smart_path_half_covariance_difference_eq`: Eq. (1.64).
 * `SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference`: the derivative
   along the trigonometric path when the covariance difference is a completed square.
@@ -55,20 +54,6 @@ open scoped BigOperators Real
 namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The covariance of Guerra's independent site-Gaussian field.  This is the
-decoupled contribution to the covariance difference in Eq. (1.64). -/
-theorem integral_decoupled_gaussian_field_mul (β q : ℝ) (hq : 0 ≤ q)
-    (σ τ : ι → ℝ) :
-    ∫ z : ι → ℝ,
-      (β * Real.sqrt q * ∑ i, z i * σ i) *
-        (β * Real.sqrt q * ∑ i, z i * τ i)
-      ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
-      β ^ 2 * q * (σ ⬝ᵥ τ) := by
-  have hc (u v : ℝ) : (β * Real.sqrt q * u) * (β * Real.sqrt q * v) = β ^ 2 * q * (u * v) := by
-    linear_combination (β ^ 2 * (u * v)) * Real.sq_sqrt hq
-  simp_rw [sum_mul_comm_eq_dotProduct, hc]
-  rw [integral_const_mul, ProbabilityTheory.integral_dotProduct_mul_dotProduct_pi_gaussianReal]
 
 /-- The algebraic covariance difference used by Guerra's smart path.  The hypotheses are the
 interacting and decoupled covariance computations; the conclusion is Eq. (1.64), written with

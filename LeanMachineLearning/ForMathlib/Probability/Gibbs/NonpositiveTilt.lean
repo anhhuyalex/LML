@@ -123,7 +123,9 @@ theorem integrable_exp_mul_abs_dotProduct_add_and_integral_le {K : Type*} [Finty
       exact hle p
   refine ⟨hI, (integral_mono hI hint hle).trans_eq ?_⟩
   simp only [Pi.add_apply]
-  rw [integral_add (hi t) (hi (-t)), hv, hv, neg_sq, two_mul]
+  have h := hv (-t)
+  rw [neg_sq] at h
+  rw [integral_add (hi t) (hi (-t)), hv, h, two_mul]
 
 /-- Joint integrability of the exponential of a linear Gaussian field with random coefficients, and
 the bound for its integral. -/

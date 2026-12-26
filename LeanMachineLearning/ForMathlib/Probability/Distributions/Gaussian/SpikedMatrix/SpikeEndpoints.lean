@@ -183,7 +183,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
     scalarChannelFreeEntropy μ (lam * m) - lam * m ^ 2 / 4 ≤
       (∫ x₀, ∫ ξ, Real.log (spikeWignerZ μ lam x₀ ξ) ∂Measure.pi (fun _ : SymPairs ι =>
         gaussianReal 0 1) ∂Measure.pi fun _ : ι => μ) / Fintype.card ι := by
-  have hR0 := nonneg_of_ae_abs_le hμ
+  have hR0 := TauCeti.nonneg_of_ae_abs_le hμ
   set ν : Measure (ι → ℝ) := Measure.pi fun _ : ι => μ with hν
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i)) with hv
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R

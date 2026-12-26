@@ -150,8 +150,8 @@ theorem IsHopfieldRSSolution.hopfieldRSFreeEnergy_zero {α β h m μ q r : ℝ}
       Real.log 2 + (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) := by
   have h1 : Real.tanh (β * μ + h) = μ := by simpa using hS.magnetization_eq
   have h2 : 0 < μ := by linarith [(abs_le.1 hS.abs_magnetization_sub_le).1]
-  have h3 : μ = m := le_antisymm (Real.root_le_root_of_field_le hh le_rfl h1 hm hroot)
-    (Real.root_le_root_of_field_le hh le_rfl hroot h2 h1)
+  have h3 : μ = m := le_antisymm (Real.le_of_tanh_root_of_le le_rfl hh le_rfl hm h1 hroot)
+    (Real.le_of_tanh_root_of_le le_rfl hh le_rfl h2 hroot h1)
   rw [hopfieldRSFreeEnergy_def, h3]
   simp
   ring

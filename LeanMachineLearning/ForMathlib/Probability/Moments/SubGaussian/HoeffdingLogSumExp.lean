@@ -116,7 +116,7 @@ theorem integral_log_sum_exp_sum_comp_le_of_abs_le {ι κ X : Type*} [Fintype ι
     ∫ x : ι → X, Real.log (∑ b, Real.exp (∑ i, ψ b (x i) + d b)) ∂Measure.pi (fun _ : ι => μ) ≤
       B + (Real.log (Fintype.card κ) / t + Fintype.card ι * M ^ 2 * t / 2) := by
   obtain ⟨b₀⟩ := ‹Nonempty κ›
-  have hM0 := nonneg_of_ae_abs_le (hb b₀)
+  have hM0 := TauCeti.nonneg_of_ae_abs_le (hb b₀)
   have h := integral_log_sum_exp_sum_comp_le (ι := ι) μ hψ (lo := -M) (hi := M)
     (fun b => (hb b).mono fun x hx => abs_le.1 hx) d hB ht0 ht1
   have hnn : (‖M - (-M)‖₊ / 2 : ℝ≥0) = M.toNNReal := by

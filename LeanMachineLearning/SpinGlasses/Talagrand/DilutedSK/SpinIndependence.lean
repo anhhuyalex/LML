@@ -92,7 +92,7 @@ theorem measurable_integral_pi_dilutedGibbs {S : Type*} [Fintype S] [MeasurableS
         (Measure.pi fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w).tilted
           (fun τ : S → ι → ℝ => ∑ s, dilutedEnergy p θ (fun I => (ω s I).1)
             (fun I => (ω s I).2) (τ s)) := fun ω =>
-    Measure.pi_tilted_eq_tilted_sum (fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w)
+    Measure.pi_tilted (fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w)
       (fun s => dilutedEnergy p θ (fun I => (ω s I).1) (fun I => (ω s I).2))
   have hE : Measurable (Function.uncurry fun (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
       (τ : S → ι → ℝ) => ∑ s, dilutedEnergy p θ (fun I => (ω s I).1) (fun I => (ω s I).2)
@@ -466,7 +466,7 @@ theorem abs_coupledAverage_sub_coupledAverage_le {p : ℕ} {θ : T → (Fin p �
     (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
     (hN : 0 < Fintype.card ι) (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)))
     [IsProbabilityMeasure P] {U Ũ : J → (S → ℝ) → ℝ} (hUm : ∀ j, Measurable (U j))
-    (hŨm : ∀ j, Measurable (Ũ j)) {C : ℝ} (hC : 0 ≤ C) (hUb : ∀ j x, |U j x| ≤ C)
+    (hŨm : ∀ j, Measurable (Ũ j)) {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C)
     (hŨb : ∀ j x, |Ũ j x| ≤ C) {V : (J → ℝ) → ℝ} (hVm : Measurable V) {L : ℝ} (hL : 0 ≤ L)
     (hV : ∀ a b : J → ℝ, (∀ j, |a j| ≤ C) → (∀ j, |b j| ≤ C) →
       |V a - V b| ≤ L * ∑ j, |a j - b j|)
@@ -511,7 +511,7 @@ theorem abs_coupledAverage_sub_coupledAverage_le {p : ℕ} {θ : T → (Fin p �
     have hmeas' : ∀ j, Measurable fun τ : ι → ℝ => Ũ j (fun s => τ (i s)) := fun j =>
       (hŨm j).comp (measurable_pi_iff.2 fun s => measurable_pi_apply (i s))
     exact abs_integral_apply_integral_sub_le_of_tail (P := P) (G := dilutedGibbs p θ w)
-      (fun g hg => measurable_integral_dilutedGibbs hθm hg) hmeas hmeas' hC
+      (fun g hg => measurable_integral_dilutedGibbs hθm hg) hmeas hmeas'
       (fun j τ => hUb j _) (fun j τ => hŨb j _) hVm hL hV hEi hEi2 hKt hm
       (fun j τ => hpt j _)
   exact Finset.abs_inv_card_pow_mul_sum_sub_le hi
@@ -521,7 +521,7 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
     {w : ℝ≥0} (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
     (hN : 0 < Fintype.card ι) (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)))
     [IsProbabilityMeasure P] {U Ũ : J → (S → ℝ) → ℝ} (hUm : ∀ j, Measurable (U j))
-    (hŨm : ∀ j, Measurable (Ũ j)) {C : ℝ} (hC : 0 ≤ C) (hUb : ∀ j x, |U j x| ≤ C)
+    (hŨm : ∀ j, Measurable (Ũ j)) {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C)
     (hŨb : ∀ j x, |Ũ j x| ≤ C) {V : (J → ℝ) → ℝ} (hVm : Measurable V) {L : ℝ} (hL : 0 ≤ L)
     (hV : ∀ a b : J → ℝ, (∀ j, |a j| ≤ C) → (∀ j, |b j| ≤ C) →
       |V a - V b| ≤ L * ∑ j, |a j - b j|)
@@ -577,7 +577,7 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
     exact abs_integral_apply_integral_sub_le_of_tail (P := Measure.pi fun _ : S => P)
       (G := fun ω => Measure.pi fun s => dilutedGibbs p θ w (ω s))
       (fun g hg => measurable_integral_pi_dilutedGibbs hθm hg)
-      (fun j => (hUm j).comp (by fun_prop)) (fun j => (hŨm j).comp (by fun_prop)) hC
+      (fun j => (hUm j).comp (by fun_prop)) (fun j => (hŨm j).comp (by fun_prop))
       (fun j τ => hUb j _) (fun j τ => hŨb j _) hVm hL hV
       (fun ω => integrable_finsetSum _ fun s _ => hterm ω s) hEi2 hKt hm
       (fun j τ => hpt j _)

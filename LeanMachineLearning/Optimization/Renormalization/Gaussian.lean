@@ -334,7 +334,7 @@ private lemma blockMoment_update_const {Ω : Type*} [MeasurableSpace Ω] {μ : M
     rw [← Finset.mul_prod_erase s _ hi, Function.update_self]
     exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
-  · exact blockMoment_update_not_mem Y i _ s hi
+  · exact blockMoment_update_notMem Y i _ s hi
 
 -- Replacing one coordinate by a constant preserves finite joint moments: on blocks containing
 -- the coordinate the product acquires a constant factor, and elsewhere it is unchanged.

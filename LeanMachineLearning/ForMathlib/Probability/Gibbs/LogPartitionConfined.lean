@@ -105,12 +105,6 @@ local notation "ρ[" ω "]" => Measure.prod (μ.tilted (E₀ ω)) (gaussianReal 
 local notation "logZ[" ω ", " v ", " w "]" =>
   Real.log (∫ p : E × ℝ, Real.exp (u (S[v, w, p])) ∂ρ[ω])
 
-/-- An average over one replica is an average for the product over the type `Unit`. -/
-private lemma integral_pi_unit {α : Type*} [MeasurableSpace α] (ν : Measure α)
-    (G : α → ℝ) : ∫ σ : Unit → α, G (σ ()) ∂(Measure.pi fun _ => ν) = ∫ p, G p ∂ν :=
-  (measurePreserving_funUnique ν Unit).integral_comp
-    (MeasurableEquiv.funUnique Unit α).measurableEmbedding G
-
 include hκ hB₀ hmom hE₀m hE₀_conf hE₀_low hXm hXb hu hu0 hD₁ in
 /-- **One integrable bound for one replica.** The averages of the functions which are at most
 linear in `w` and of polynomial growth in the state have a bound which is integrable in the disorder
@@ -138,7 +132,7 @@ private lemma exists_integrable_forall_integral_abs_le (m : ℕ) :
       (by fun_prop [dotProduct]) (prod_gaussian_exponent_confining hκ (hB₀ q.1) (hE₀_conf q.1)
         hu0 _) (by fun_prop) (C := 1) (m := m)
       (fun p => by rw [Real.norm_of_nonneg (by positivity), one_mul]) 1).integrable le_rfl
-  rw [integral_pi_unit ν[q.1, v, q.2] fun p => (1 + ‖p‖) ^ m] at hb
+  rw [integral_pi_unique (ι := Unit) ν[q.1, v, q.2] fun p => (1 + ‖p‖) ^ m] at hb
   refine (integral_mono_of_nonneg (ae_of_all _ fun p => abs_nonneg _) (hi.const_mul _)
     (ae_of_all _ hg)).trans ?_
   rw [integral_const_mul]
@@ -251,11 +245,12 @@ private lemma integral_velocity_mul_deriv (ω : Ω) {v₀ : ℝ} (hv₀ : v₀ �
   refine (integral_congr_ae (ae_of_all _ fun w => ?_)).trans (h.trans (congrArg _ (congrArg₂ _
     (integral_congr_ae (ae_of_all _ fun w => ?_)) (integral_congr_ae (ae_of_all _ fun w => ?_)))))
   · refine Eq.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
-      (integral_pi_unit ν[ω, v₀, w] fun p =>
+      (integral_pi_unique (ι := Unit) ν[ω, v₀, w] fun p =>
       (1 / (2 * Real.sqrt v₀) * (X p.1 ⬝ᵥ w) +
         -(1 / (2 * Real.sqrt (1 - v₀))) * (Y ⬝ᵥ w + c_ξ * p.2)) * deriv u (S[v₀, w, p])).symm
     ring
-  · refine (integral_pi_unit ν[ω, v₀, w] fun p => (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+  · refine (integral_pi_unique (ι := Unit) ν[ω, v₀, w] fun p =>
+      (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
       (deriv (deriv u) (S[v₀, w, p]) + deriv u (S[v₀, w, p]) * deriv u (S[v₀, w, p]))).trans
         (integral_congr_ae (ae_of_all _ fun p => ?_))
     ring
@@ -280,7 +275,8 @@ private lemma integrable_covariance_terms {v₀ : ℝ} (hv₀ : v₀ ∈ Icc (0 
         (abs_variance_le_mul_prod hXb c_ξ σ ())
         (abs_deriv_deriv_add_sq_deriv_le hD₁ hD₂ _)).trans_eq
           (mul_right_comm _ _ _)).congr
-      (ae_of_all _ fun q => integral_pi_unit _ fun p => (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+      (ae_of_all _ fun q => integral_pi_unique (ι := Unit) _ fun p =>
+        (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
         (deriv (deriv u) (S[v₀, q.2, p]) + deriv u (S[v₀, q.2, p]) ^ 2))
   · refine (integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := Fin 2) μ P₀ hκ hB₀ hmom hE₀m
       hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv₀.1 hv₀.2

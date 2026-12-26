@@ -12,9 +12,7 @@ public import LeanMachineLearning.Optimization.Renormalization.PairingCardinalit
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
-public import Mathlib.Probability.Independence.CharacteristicFunction
 public meta import Mathlib.Data.Fintype.Powerset
 public meta import Mathlib.Order.Partition.Finpartition
 
@@ -37,7 +35,7 @@ that arbitrary small non-Gaussian couplings automatically obey the hierarchy.
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Matrix
-open scoped BigOperators ENNReal NNReal Topology RealInnerProductSpace
+open scoped BigOperators ENNReal NNReal Topology
 
 namespace Renormalization
 
@@ -346,20 +344,6 @@ theorem HierarchicallyNearlyGaussian.truncationAccurateTo
 
 /-! ## Parity consequences -/
 
-/-- Every odd coordinate moment vanishes under a sign-flip-invariant law; no integrability is
-needed.
-
-Informal proof: a product of `n` coordinates changes by `(-1)^n=-1` under global negation when
-`n` is odd.  Apply `jointMoment_eq_zero_of_odd`.  Source: `docs/Renormalization.md`,
-lines 457--459.
--/
-theorem jointMoment_coordinates_eq_zero_of_odd
-    {ι : Type uI} [Finite ι] (ν : Measure (EuclideanSpace ℝ ι)) [ν.IsNegInvariant]
-    (n : ℕ) (hn : Odd n) (index : Fin n → ι) :
-    jointMoment ν (fun r : Fin n => fun z => z (index r)) = 0 :=
-  let : Fintype ι := Fintype.ofFinite ι
-  jointMoment_eq_zero_of_odd ν (fun r z => by simp) (by simpa using hn)
-
 /-- A joint cumulant of an odd number of odd observables vanishes under a negation-invariant law.
 No moment hypothesis is needed.
 
@@ -373,20 +357,6 @@ theorem jointCumulant_eq_zero_of_odd {ι : Type*} [Fintype ι] [DecidableEq ι]
     jointCumulant ν X = 0 :=
   Finpartition.cumulantTransform_eq_zero_of_odd
     (fun _ hB => blockMoment_eq_zero_of_odd ν hX hB) (by simpa using hι)
-
-/-- Every odd connected coordinate correlator vanishes under parity symmetry; no moment hypothesis
-is needed.
-
-Informal proof: apply `jointCumulant_eq_zero_of_odd` to the coordinate observables, which are odd.
-Source: `docs/Renormalization.md`, lines 457--459 and the paragraph before
-`eq:schematic-action-decomposition`.
--/
-theorem jointCumulant_coordinates_eq_zero_of_odd
-    {ι : Type uI} [Finite ι] (ν : Measure (EuclideanSpace ℝ ι)) [ν.IsNegInvariant]
-    (n : ℕ) (hn : Odd n) (index : Fin n → ι) :
-    jointCumulant ν (fun r : Fin n => fun z => z (index r)) = 0 :=
-  let : Fintype ι := Fintype.ofFinite ι
-  jointCumulant_eq_zero_of_odd ν (fun r z => by simp) (by simpa using hn)
 
 /-! ## The six-point worked example -/
 
@@ -695,41 +665,11 @@ theorem map_multivariateGaussian_eq_pi_of_orthogonal_diagonalization
     have h := (Matrix.PosSemidef.diagonal (fun i => (v i).coe_nonneg)).mul_mul_conjTranspose_same
       O.transpose
     simpa using h
-  -- Reduce to the diagonal case: `O *ᵥ (equiv z) = equiv (toEuclideanCLM O z)`.
-  have hfun : (fun z : EuclideanSpace ℝ ι => O *ᵥ (EuclideanSpace.equiv ι ℝ z)) =
-      (EuclideanSpace.equiv ι ℝ) ∘ (toEuclideanCLM (𝕜 := ℝ) O) := by
-    funext z
-    exact (ofLp_toEuclideanCLM O z).symm
-  rw [hfun, ← Measure.map_map (by fun_prop) (by fun_prop)]
-  have hD : (Matrix.diagonal fun i => (v i : ℝ)).PosSemidef :=
-    Matrix.PosSemidef.diagonal fun i => (v i).coe_nonneg
-  have hip : ∀ x y : EuclideanSpace ℝ ι, (⟪x, y⟫ : ℝ) = x ⬝ᵥ y := by
-    intro x y
-    simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial, dotProduct]
-    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-  have hstep : Measure.map (toEuclideanCLM (𝕜 := ℝ) O) (multivariateGaussian 0 K) =
-      multivariateGaussian 0 (Matrix.diagonal fun i => (v i : ℝ)) := by
-    apply Measure.ext_of_charFun (E := EuclideanSpace ℝ ι)
-    ext t
-    rw [charFun_apply, integral_map (by fun_prop) (by fun_prop)]
-    set w : EuclideanSpace ℝ ι := WithLp.toLp 2 (O.transpose *ᵥ t) with hw_def
-    have hpt : ∀ z : EuclideanSpace ℝ ι,
-        (⟪toEuclideanCLM (𝕜 := ℝ) O z, t⟫ : ℝ) = ⟪z, w⟫ := by
-      intro z
-      rw [hw_def, hip z (WithLp.toLp 2 (O.transpose *ᵥ t)), real_inner_comm, inner_toEuclideanCLM]
-      exact dotProduct_transpose_mulVec O.transpose t z
-    simp_rw [hpt]
-    rw [← charFun_apply, charFun_multivariateGaussian hK]
-    have hquad : w ⬝ᵥ K *ᵥ w = t ⬝ᵥ (Matrix.diagonal fun i => (v i : ℝ)) *ᵥ t := by
-      rw [hw_def, ← hdiag]
-      rw [show (O * K * O.transpose) *ᵥ t = O *ᵥ (K *ᵥ (O.transpose *ᵥ t)) by
-        rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]]
-      rw [show t ⬝ᵥ O *ᵥ (K *ᵥ (O.transpose *ᵥ t)) =
-          (K *ᵥ (O.transpose *ᵥ t)) ⬝ᵥ O.transpose *ᵥ t from
-          dotProduct_transpose_mulVec O.transpose t (K *ᵥ (O.transpose *ᵥ t))]
-      exact dotProduct_comm _ _
-    rw [hquad, charFun_multivariateGaussian hD, inner_zero_right, inner_zero_right]
-  rw [hstep, multivariateGaussian_diagonal_eq_map_pi_gaussianReal]
+  have h := TauCeti.Probability.map_affine_multivariateGaussian 0 hK O 0
+  simp only [map_zero, add_zero, hdiag] at h
+  rw [← multivariateGaussian_diagonal_eq_map_pi_gaussianReal, ← h,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
 
 /-- A nonzero mixed cumulant rules out independence across that split. -/
 theorem not_indepFun_of_jointCumulant_ne_zero

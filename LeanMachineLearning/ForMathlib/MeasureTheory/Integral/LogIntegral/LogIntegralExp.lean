@@ -18,7 +18,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
   `∫ exp (a f + b g) ≤ (∫ exp f) ^ a (∫ exp g) ^ b` for `a + b = 1`.
 * `MeasureTheory.convexOn_log_integral_exp`: `X ↦ log ∫ exp (Φ X x) dμ` is convex when every
   `Φ · x` is. This gives the convex sublevel sets in Talagrand's Lemma 4.5.1, and convexity of the
-  cumulant-generating function (`ProbabilityTheory.convexOn_cgf`).
+  cumulant-generating function (`TauCeti.convexOn_cgf`).
 * `MeasureTheory.abs_log_integral_exp_sub_le`: `log ∫ exp` is `1`-Lipschitz for the uniform norm,
   the Lipschitz step of Lemma 4.5.1.
 

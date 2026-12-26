@@ -195,7 +195,7 @@ private theorem exists_forall_integral_log_max_sub_log_max_le_of_tail {K r η : 
     rw [Function.comp_apply, show 1 - r = -r + 1 by ring, Real.rpow_add_one hA0.ne']
     field_simp
   have h4 : η / 3 * Real.exp (-L) * Real.exp L = η / 3 := by
-    rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    rw [Real.exp_neg, inv_mul_cancel_right₀ (Real.exp_ne_zero _)]
   rw [← mul_assoc K] at *
   linarith
 

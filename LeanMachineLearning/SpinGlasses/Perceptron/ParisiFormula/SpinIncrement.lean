@@ -337,7 +337,8 @@ theorem exists_forall_integral_spin_rotation_sub_le [Finite Θ] (hf : ∀ θ, Co
     integrable_integral_count_tilted_of_integrable (fun σ => (hHm σ).aemeasurable) fun σ =>
       .of_bound (by have := hbm σ; fun_prop) ((r * D + r) ^ 2) (ae_of_all _ fun z =>
         (norm_pow _ 2).trans_le <| pow_le_pow_left₀ (norm_nonneg _) ((abs_sub _ _).trans
-          (add_le_add (abs_inv_mul_sum_le_of_div_le hMN (fun a => hD _ _) hD0) hc)) 2)
+          (add_le_add (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hD0
+            fun a _ => hD _ _) hc)) 2)
   obtain ⟨hei, hem⟩ := integrable_sqrt_add_const_and_integral_le hκi
     (ae_of_all _ fun z => integral_nonneg fun σ => sq_nonneg _)
     (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹)

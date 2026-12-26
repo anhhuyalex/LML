@@ -68,12 +68,8 @@ theorem measure_exists_count_two_le_le (𝒞 : Finset M) :
     ext ω; simp
   rw [hset]
   refine (measure_biUnion_finset_le _ _).trans (sum_le_sum fun C _ => ?_)
-  rw [← Measure.map_apply (measurable_pi_apply C)
-    (measurable_fst (MeasurableSet.of_discrete : MeasurableSet {n : ℕ | 2 ≤ n})),
-    (measurePreserving_eval _ C).map_eq, ← Measure.map_apply measurable_fst
-      (MeasurableSet.of_discrete : MeasurableSet {n : ℕ | 2 ≤ n}), Measure.map_fst_prod,
-    measure_univ, one_smul]
-  exact poissonMeasure_two_le_le (r C)
+  exact ((measurePreserving_fst.comp (measurePreserving_eval _ C)).measure_preimage
+    MeasurableSet.of_discrete.nullMeasurableSet).trans_le (poissonMeasure_two_le_le (r C))
 
 /-- **Two active blocks.** For `C ≠ C'`, the probability that both blocks have a nonzero count is
 at most `r C * r C'`: the blocks are independent. -/

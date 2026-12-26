@@ -15,6 +15,7 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Moments.Convex
 
 /-!
 # Convexity of the cumulant-generating function
@@ -28,7 +29,6 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
 
 * `ProbabilityTheory.mgf_add_le_rpow_mul_rpow`: the Hölder inequality for the moment-generating
   function.
-* `ProbabilityTheory.convexOn_cgf`: convexity of `cgf X μ` on `integrableExpSet X μ`.
 * `ProbabilityTheory.monotoneOn_inv_mul_cgf_sub_log_real`: `t ↦ t⁻¹ (cgf X μ t - log (μ univ))` is
   nondecreasing, for every finite measure.
 * `ProbabilityTheory.integral_rpow_eq_mgf_log` and
@@ -70,17 +70,6 @@ theorem mgf_add_le_rpow_mul_rpow {a b s t : ℝ}
   simp only [mgf, add_mul, mul_assoc]
   exact h
 
-/-- **Convexity of the cumulant-generating function** on the interval where the exponential moments
-are finite. -/
-theorem convexOn_cgf :
-    ConvexOn ℝ (integrableExpSet X μ) (cgf X μ) := by
-  rcases eq_zero_or_neZero μ with rfl | _
-  · refine (convexOn_const (0 : ℝ) convex_integrableExpSet).congr fun t _ => ?_
-    simp [cgf, mgf]
-  exact convexOn_log_integral_exp convex_integrableExpSet
-    (fun ω => ⟨convex_integrableExpSet, fun x _ y _ a b _ _ _ =>
-      le_of_eq (by simp only [smul_eq_mul]; ring)⟩) fun t ht => ht
-
 /-- The real moment `∫ Z^t` of a positive random variable is the moment-generating function of
 `log Z` at `t`. -/
 theorem integral_rpow_eq_mgf_log {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω) (t : ℝ) :
@@ -95,7 +84,7 @@ theorem convexOn_log_integral_rpow {Z : Ω → ℝ}
     (hZ : ∀ᵐ ω ∂μ, 0 < Z ω) :
     ConvexOn ℝ (integrableExpSet (fun ω => Real.log (Z ω)) μ)
       (fun t => Real.log (∫ ω, Z ω ^ t ∂μ)) := by
-  have h := convexOn_cgf (μ := μ) (X := fun ω => Real.log (Z ω))
+  have h := TauCeti.convexOn_cgf (μ := μ) (X := fun ω => Real.log (Z ω))
   refine h.congr fun t _ => ?_
   rw [cgf, integral_rpow_eq_mgf_log hZ]
 
@@ -186,7 +175,7 @@ theorem monotoneOn_inv_mul_cgf_sub_log_real [IsFiniteMeasure μ] (X : Ω → ℝ
     MonotoneOn (fun t => t⁻¹ * (cgf X μ t - Real.log (μ.real Set.univ)))
       (integrableExpSet X μ \ {0}) := by
   have h0 : (0 : ℝ) ∈ integrableExpSet X μ := by simp [integrableExpSet]
-  refine ((convexOn_cgf (X := X)).slope_mono h0).congr fun t _ => ?_
+  refine ((TauCeti.convexOn_cgf (X := X)).slope_mono h0).congr fun t _ => ?_
   rw [slope_def_field, sub_zero, div_eq_inv_mul]
   congr 3
   simp [cgf, mgf]

@@ -62,12 +62,12 @@ theorem hasFDerivAt_integral_comp_mul_add_gaussianReal {f f' : ℝ → ℝ}
   · refine key.congr_fderiv ?_
     have h1 : (fun z => f' (p.2 * z + p.1) •
         (z • ContinuousLinearMap.snd ℝ ℝ ℝ + ContinuousLinearMap.fst ℝ ℝ ℝ)) = fun z =>
-        (z * f' (p.2 * z + p.1)) • ContinuousLinearMap.snd ℝ ℝ ℝ +
-          f' (p.2 * z + p.1) • ContinuousLinearMap.fst ℝ ℝ ℝ := by
+        f' (p.2 * z + p.1) • ContinuousLinearMap.fst ℝ ℝ ℝ +
+          (z * f' (p.2 * z + p.1)) • ContinuousLinearMap.snd ℝ ℝ ℝ := by
       funext z
-      rw [smul_add, smul_smul, mul_comm z]
-    rw [h1, integral_add (hi2.smul_const _) (hi1.smul_const _), integral_smul_const,
-      integral_smul_const, add_comm]
+      rw [smul_add, smul_smul, mul_comm z, add_comm]
+    rw [h1, integral_add (hi1.smul_const _) (hi2.smul_const _), integral_smul_const,
+      integral_smul_const]
   · have h1 : ‖ContinuousLinearMap.fst ℝ ℝ ℝ‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_fst_le x
     have h2 : ‖ContinuousLinearMap.snd ℝ ℝ ℝ‖ ≤ 1 :=

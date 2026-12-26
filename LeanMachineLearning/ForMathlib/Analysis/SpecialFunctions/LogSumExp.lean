@@ -135,8 +135,8 @@ theorem log_sum_mem_Icc_sup'_log {ι : Type*} {s : Finset ι} (hs : s.Nonempty) 
   refine ⟨sup'_le _ _ fun i hi => log_le_log (hy i hi) ?_, ?_⟩
   · exact single_le_sum (f := y) (fun j hj => (hy j hj).le) hi
   · have hn : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
-    rw [log_le_iff_le_exp hpos, exp_add, exp_log hn, mul_comm, ← nsmul_eq_mul]
-    refine sum_le_card_nsmul _ _ _ fun i hi => ?_
+    rw [log_le_iff_le_exp hpos, add_comm, exp_add, exp_log hn]
+    refine (sum_le_card_nsmul _ _ _ fun i hi => ?_).trans_eq (nsmul_eq_mul _ _)
     rw [← exp_log (hy i hi), exp_le_exp]
     exact le_sup' (fun i => log (y i)) hi
 

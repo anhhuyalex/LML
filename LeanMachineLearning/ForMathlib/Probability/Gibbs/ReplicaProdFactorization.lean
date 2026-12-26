@@ -24,8 +24,7 @@ Replicas of a configuration `(a, b) ∈ A × B` split into replicas of `a` and o
 * `integral_pi_tilted_prod_add_comp_fst`, `integral_pi_tilted_prod_add_snd_mul`,
   `integral_pi_tilted_prod_add_snd_mul_snd_mul`: when the tilted second factor is a probability
   law, observables of the second coordinates of one or two replicas factor out;
-* `integral_pi_mul_of_ne_of_aestronglyMeasurable`, `integral_pi_mul_of_ne`: two distinct replicas
-  of a probability law are independent.
+* `integral_pi_mul_of_ne`: two distinct replicas of a probability law are independent.
 
 These are the model-free steps behind the factorization (2.39) of Talagrand's Lemma 2.3.1.
 -/
@@ -247,7 +246,7 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
 
 /-- **Two distinct replicas are independent**, for almost everywhere strongly measurable
 observables valued in an `RCLike` field. -/
-theorem integral_pi_mul_of_ne_of_aestronglyMeasurable {𝕜 X R : Type*} [RCLike 𝕜]
+theorem integral_pi_mul_of_ne {𝕜 X R : Type*} [RCLike 𝕜]
     [MeasurableSpace X] [Fintype R] (ν : Measure X) [IsProbabilityMeasure ν] {i j : R}
     (hij : i ≠ j) {h h' : X → 𝕜} (hh : AEStronglyMeasurable h ν)
     (hh' : AEStronglyMeasurable h' ν) :
@@ -256,16 +255,6 @@ theorem integral_pi_mul_of_ne_of_aestronglyMeasurable {𝕜 X R : Type*} [RCLike
   rw [(TauCeti.measurePreserving_eval_pair
     (fun _ : R => ν) hij).integral_comp_of_aestronglyMeasurable
       (g := fun p : X × X => h p.1 * h' p.2) (hh.comp_fst.mul hh'.comp_snd), integral_prod_mul]
-
-/-- **Two distinct replicas are independent.** See
-`integral_pi_mul_of_ne_of_aestronglyMeasurable` for `RCLike`-valued observables. -/
-theorem integral_pi_mul_of_ne {X R : Type*} [MeasurableSpace X] [Fintype R] (ν : Measure X)
-    [IsProbabilityMeasure ν] {i j : R} (hij : i ≠ j) {h h' : X → ℝ} (hh : Measurable h)
-    (hh' : Measurable h') :
-    ∫ τ : R → X, h (τ i) * h' (τ j) ∂(Measure.pi fun _ : R => ν) =
-      (∫ x, h x ∂ν) * ∫ x, h' x ∂ν :=
-  integral_pi_mul_of_ne_of_aestronglyMeasurable ν hij hh.aestronglyMeasurable
-    hh'.aestronglyMeasurable
 
 section TiltedProdSnd
 
@@ -314,7 +303,7 @@ theorem integral_pi_tilted_prod_add_snd_mul_snd_mul (E₁ : A → ℝ) (E₂ : B
         ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
   refine (integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _)).trans ?_
   rw [integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun τ => h (τ i) * h' (τ j)),
-    integral_pi_mul_of_ne_of_aestronglyMeasurable _ hij hh hh', mul_comm]
+    integral_pi_mul_of_ne _ hij hh hh', mul_comm]
 
 end TiltedProdSnd
 

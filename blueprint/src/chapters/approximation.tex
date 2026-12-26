@@ -10,8 +10,7 @@ The first (Section~\ref{sec:folklore}) gives constructive proofs of approximatio
 The second (Section~\ref{sec:universal}) gives the celebrated universal approximation theorem: every continuous function on a compact set can be approximated to arbitrary accuracy by a single-hidden-layer network with a sigmoidal activation.
 Section~\ref{sec:approx:lecture-notes} keeps the argument of the lecture notes for this theorem.
 
-All results are over $\mathbb{R}^d$ with the standard topology.
-Compact sets are taken to be closed bounded subsets of $\mathbb{R}^d$.
+The constructions of Section~\ref{sec:folklore} are over $\mathbb{R}^d$ with the standard topology. The network classes and the universal approximation theorems are stated for an arbitrary real inner product space $E$, which may have infinite dimension. The notes have $E=\mathbb R^d$.
 We write $\|f\|_\infty = \sup_x |f(x)|$ for the sup-norm and $\|f\|_1 = \int |f(x)| \, dx$ for the $L^1$-norm.
 
 The notes are M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d \cite{telgarsky2021notes}, cited below as Telgarsky.
@@ -22,22 +21,23 @@ Each statement begins with a bold tag that names the statement of the notes from
 \subsection{Single hidden layer networks}
 
 \begin{definition}[Single-hidden-layer network class]\label{def:oneHiddenLayerClass}
-  \lean{Approximation.OneHiddenLayer.FunctionClass}
-\litsource{Telgarsky, Section~2.2, the definition of $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$ after Remark~2.4}
-Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $d \in \mathbb{N}$ an input dimension, and $m \in \mathbb{N}$ a width.
-The \emph{single-hidden-layer network class} $\mathcal{F}_{\sigma,d,m}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
+  \lean{Approximation.OneHiddenLayer.FunctionClass, Approximation.OneHiddenLayer.UnboundedClass}
+\litsource{Telgarsky, Section~2.2, the definition of $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$ after Remark~2.4, for $E=\mathbb R^d$}
+Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $E$ a real inner product space, and $m \in \mathbb{N}$ a width.
+The \emph{single-hidden-layer network class} $\mathcal{F}_{\sigma,E,m}$ is the set of functions $f : E \to \mathbb{R}$ of the form
 \[
-  f(x) = \sum_{i=1}^{m} a_i \, \sigma(w_i^\top x + b_i)
+  f(x) = \sum_{i=1}^{m} a_i \, \sigma(\langle w_i,x\rangle + b_i)
   \: ,
 \]
-where $a \in \mathbb{R}^m$, $W \in \mathbb{R}^{m \times d}$ (with rows $w_i$), and $b \in \mathbb{R}^m$.
+where $a, b \in \mathbb{R}^m$ and $w_1,\dots,w_m\in E$.
 
-The \emph{unbounded-width class} is $\mathcal{F}_{\sigma,d} := \bigcup_{m \ge 0} \mathcal{F}_{\sigma,d,m}$.
+The \emph{unbounded-width class} is $\mathcal{F}_{\sigma,E} := \bigcup_{m \ge 0} \mathcal{F}_{\sigma,E,m}$.
+For $E=\mathbb R^d$ we write $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$.
 \end{definition}
 
 \begin{remark}
-  $\mathcal{F}_{\sigma,d}$ is the linear span (in function space) of the single-node functions $x \mapsto \sigma(w^\top x + b)$.
-  It is a vector subspace of all functions $\mathbb{R}^d \to \mathbb{R}$.
+  $\mathcal{F}_{\sigma,E}$ is the linear span (in function space) of the single-node functions $x \mapsto \sigma(\langle w,x\rangle + b)$.
+  It is a vector subspace of all functions $E \to \mathbb{R}$.
 \end{remark}
 
 \begin{definition}[Threshold activation]\label{def:thresholdActivation}
@@ -75,13 +75,13 @@ A function $\sigma : \mathbb{R} \to \mathbb{R}$ is \emph{sigmoidal} if it is con
 \begin{definition}[Two-hidden-layer network class]\label{def:twoHiddenLayerClass}
   \lean{Approximation.TwoHiddenLayer.FunctionClass}
 \litsource{Telgarsky, Section~2.1, the 3-layer networks of Theorem~2.1; the notation is not in the source}
-Let $\sigma : \mathbb{R} \to \mathbb{R}$, $d \in \mathbb{N}$, and let $m_1, m_2 \in \mathbb{N}$ be widths.
-The \emph{two-hidden-layer network class} $\mathcal{G}_{\sigma,d,m_1,m_2}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
+Let $\sigma : \mathbb{R} \to \mathbb{R}$, let $E$ be a real inner product space, and let $m_1, m_2 \in \mathbb{N}$ be widths.
+The \emph{two-hidden-layer network class} $\mathcal{G}_{\sigma,E,m_1,m_2}$ is the set of functions $f : E \to \mathbb{R}$ of the form
 \[
-  f(x) = \sum_{j=1}^{m_2} c_j \, \sigma\!\left(\sum_{i=1}^{m_1} v_{ji} \, \sigma(w_i^\top x + b_i) + \beta_j\right)
+  f(x) = \sum_{j=1}^{m_2} c_j \, \sigma\!\left(\sum_{i=1}^{m_1} v_{ji} \, \sigma(\langle w_i,x\rangle + b_i) + \beta_j\right)
   \: ,
 \]
-with parameters $c \in \mathbb{R}^{m_2}$, $V \in \mathbb{R}^{m_2 \times m_1}$, $\beta \in \mathbb{R}^{m_2}$, $W \in \mathbb{R}^{m_1 \times d}$, $b \in \mathbb{R}^{m_1}$.
+with parameters $c \in \mathbb{R}^{m_2}$, $V \in \mathbb{R}^{m_2 \times m_1}$, $\beta \in \mathbb{R}^{m_2}$, $w_1,\dots,w_{m_1}\in E$, $b \in \mathbb{R}^{m_1}$. For $E=\mathbb R^d$ we write $\mathcal{G}_{\sigma,d,m_1,m_2}$.
 \end{definition}
 
 
@@ -132,10 +132,10 @@ For a $\rho$-Lipschitz function $g$, the difference $|g(x) - g(b_k)|$ is bounded
 
 \begin{proposition}[Univariate folklore approximation]\label{prop:univariateFolklore}
   \uses{def:lipschitz, def:stepApprox, def:thresholdActivation, def:oneHiddenLayerClass, lem:stepApproxCollapse, lem:absGBreakpointSubLe}
-  \lean{Approximation.Univariate.stepApprox_error}
+  \lean{Approximation.Univariate.stepApprox_error, Approximation.Univariate.stepApprox_mem_FunctionClass}
 \litsource{Telgarsky, Proposition~2.1}
 Suppose $g : \mathbb{R} \to \mathbb{R}$ is $\rho$-Lipschitz.
-For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\mathcal{F}_{\sigma_\theta, 1, \lceil \rho/\epsilon \rceil}$ and satisfies
+For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\mathcal{F}_{\sigma_\theta, \mathbb R, \lceil \rho/\epsilon \rceil}$ and satisfies
 \[
   \sup_{x \in [0,1]} |f_\epsilon(x) - g(x)| \le \epsilon
   \: .
@@ -204,7 +204,7 @@ and define the \emph{rectangle indicator network} as
 \end{definition}
 
 \begin{lemma}[Soft step properties]\label{lem:softStepProps}
-  \lean{Approximation.Multivariate.softStep_eq_one, Approximation.Multivariate.softStep_eq_zero, Approximation.Multivariate.softStep_le_one}
+  \lean{Approximation.Multivariate.softStep_eq_one_iff, Approximation.Multivariate.softStep_eq_zero, Approximation.Multivariate.softStep_le_one, Approximation.Multivariate.softStep_nonneg}
 \litsource{Telgarsky, Theorem~2.1, the values of $g_{\gamma,j}$ in the proof}
 The soft step function $g_{\gamma,j}(z)$ acts as a relaxed indicator: it equals $1$ exactly on $[a_j, b_j]$, equals $0$ outside $[a_j - \gamma, b_j + \gamma]$, and is globally bounded between $0$ and $1$.
 \end{lemma}
@@ -285,8 +285,8 @@ The lecture notes give a different argument, which starts from the product formu
 
 \begin{definition}[Universal approximator]\label{def:universalApprox}
   \lean{Approximation.Universal.IsUniversal}
-\litsource{Telgarsky, Definition~2.1, here for all compact sets at once}
-A function class $\mathcal{F}$ is a \emph{universal approximator over compact sets} if for every compact $S \subseteq \mathbb{R}^d$, every continuous $g : S \to \mathbb{R}$, and every $\epsilon > 0$, there exists $f \in \mathcal{F}$ with
+\litsource{Telgarsky, Definition~2.1, for $X=\mathbb R^d$, here for all compact sets at once}
+Let $X$ be a topological space. A class $\mathcal{F}$ of functions $X\to\mathbb R$ is a \emph{universal approximator over compact sets} if for every compact $S \subseteq X$, every continuous $g : S \to \mathbb{R}$, and every $\epsilon > 0$, there exists $f \in \mathcal{F}$ with
 \[
   \sup_{x \in S} |f(x) - g(x)| \le \epsilon
   \: .
@@ -336,19 +336,19 @@ Let $X$ and $X'$ be topological spaces and let $\mathcal F$ and $\mathcal T$ be 
 \begin{lemma}[Networks with an output bias]\label{lem:approx:output-bias}
   \uses{def:oneHiddenLayerClass}
   \lean{Approximation.Universal.unboundedClass_eq_shallowNetFunctions, Approximation.Universal.unboundedClass_subset_shallowNetFunctions}
-\litsource{not in the lecture notes; it compares $\mathcal F_{\sigma,d}$ with the class \texttt{shallowNetFunctions} of Tau Ceti}
-Let $\mathcal F'_{\sigma,d}$ be the class of all functions $f+c$ with $f\in\mathcal F_{\sigma,d}$ and $c\in\mathbb R$. Then $\mathcal F_{\sigma,d}\subseteq\mathcal F'_{\sigma,d}$. If $\sigma(b)\ne0$ for some $b\in\mathbb R$, the two classes are equal.
+\litsource{not in the lecture notes; it compares $\mathcal F_{\sigma,E}$ with the class \texttt{shallowNetFunctions} of Tau Ceti}
+Let $E$ be a real inner product space and let $\mathcal F'_{\sigma,E}$ be the class of all functions $f+c$ with $f\in\mathcal F_{\sigma,E}$ and $c\in\mathbb R$. Then $\mathcal F_{\sigma,E}\subseteq\mathcal F'_{\sigma,E}$. If $\sigma(b)\ne0$ for some $b\in\mathbb R$, the two classes are equal.
 \end{lemma}
 
 \begin{proof}
-  The inclusion is the case $c=0$. The constant $c$ is the neuron $\frac{c}{\sigma(b)}\,\sigma(0^\top x+b)$, and $\mathcal F_{\sigma,d}$ is closed under addition.
+  The inclusion is the case $c=0$. The constant $c$ is the neuron $\frac{c}{\sigma(b)}\,\sigma(\langle0,x\rangle+b)$, and $\mathcal F_{\sigma,E}$ is closed under addition.
 \end{proof}
 
 \begin{lemma}[Universality is density on compact sets]\label{lem:approx:universal-iff-dense}
   \uses{def:universalApprox, def:approx:compact-closure}
   \lean{Approximation.Universal.isUniversal_iff_denseOnCompacts}
 \litsource{not in the lecture notes; it compares the definition of the notes with the one of Tau Ceti}
-A set $\mathcal F$ of functions $\mathbb R^d\to\mathbb R$ is a universal approximator over compact sets if and only if it is dense on compact sets.
+Let $X$ be a topological space. A set $\mathcal F$ of functions $X\to\mathbb R$ is a universal approximator over compact sets if and only if it is dense on compact sets.
 \end{lemma}
 
 \begin{proof}
@@ -362,7 +362,7 @@ In this subsection and the next one $E$ is a real inner product space. It may ha
   x\mapsto\sum_{i=1}^{m}a_i\,\sigma(\langle w_i,x\rangle+b_i)+c ,
   \qquad m\ge0,\ w_i\in E,\ a_i,b_i,c\in\mathbb R .
 \]
-This class is a vector space. For $E=\mathbb R^d$ it is the class $\mathcal F'_{\sigma,d}$ of Lemma~\ref{lem:approx:output-bias}.
+This class is a vector space. It is the class $\mathcal F'_{\sigma,E}$ of Lemma~\ref{lem:approx:output-bias}.
 
 \begin{lemma}[Exponentials of linear functions are dense]\label{lem:approx:exp-ridge}
   \uses{def:approx:compact-closure, thm:stoneWeierstrass}
@@ -541,72 +541,74 @@ Let $E$ be a real inner product space and let $\sigma:\mathbb R\to\mathbb R$ be 
 
 \subsection{Universality for given activations}
 
+In this subsection $E$ is a real inner product space, of any dimension.
+
 \begin{lemma}[Cosine class is universal]\label{lem:cosUniversal}
   \uses{def:oneHiddenLayerClass, def:cosActivation, def:universalApprox}
   \lean{Approximation.Universal.cos_isUniversal}
-\litsource{Telgarsky, Lemma~2.2; Hornik, Stinchcombe and White 1989}
-$\mathcal{F}_{\cos,d}$ is a universal approximator over compact sets.
+\litsource{Telgarsky, Lemma~2.2, for $E=\mathbb R^d$; Hornik, Stinchcombe and White 1989}
+$\mathcal{F}_{\cos,E}$ is a universal approximator over compact sets.
 \end{lemma}
 
 \begin{proof}
   \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, cor:approx:bounded}
-  The cosine is continuous, bounded and not constant, so $\mathcal F'_{\cos,d}$ is dense on compact sets by Corollary~\ref{cor:approx:bounded}.
-  Since $\cos0\ne0$, this class is $\mathcal F_{\cos,d}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
+  The cosine is continuous, bounded and not constant, so $\mathcal F'_{\cos,E}$ is dense on compact sets by Corollary~\ref{cor:approx:bounded}.
+  Since $\cos0\ne0$, this class is $\mathcal F_{\cos,E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{lemma}[Exponential class is universal]\label{lem:expUniversal}
   \uses{def:oneHiddenLayerClass, def:universalApprox}
   \lean{Approximation.Universal.exp_isUniversal}
-\litsource{Telgarsky, Lemma~2.3}
-$\mathcal{F}_{\exp,d}$ is a universal approximator over compact sets.
+\litsource{Telgarsky, Lemma~2.3, for $E=\mathbb R^d$}
+$\mathcal{F}_{\exp,E}$ is a universal approximator over compact sets.
 \end{lemma}
 
 \begin{proof}
   \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, lem:approx:exp-ridge, lem:approx:closure-rules}
-  The functions $x\mapsto e^{a^\top x}$ are networks with one neuron, and $\mathcal F'_{\exp,d}$ is a vector space. So it contains the span of Lemma~\ref{lem:approx:exp-ridge} and is dense on compact sets.
-  Since $e^0\ne0$, it is $\mathcal F_{\exp,d}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
+  The functions $x\mapsto e^{\langle a,x\rangle}$ are networks with one neuron, and $\mathcal F'_{\exp,E}$ is a vector space. So it contains the span of Lemma~\ref{lem:approx:exp-ridge} and is dense on compact sets.
+  Since $e^0\ne0$, it is $\mathcal F_{\exp,E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{theorem}[Universal approximation for sigmoidal activations]\label{thm:universalSigmoidal}
   \uses{def:sigmoidalActivation, def:universalApprox}
   \lean{Approximation.Universal.sigmoidal_isUniversal}
-\litsource{Telgarsky, Theorem~2.3; attributed there to Hornik, Stinchcombe and White 1989}
+\litsource{Telgarsky, Theorem~2.3, for $E=\mathbb R^d$; attributed there to Hornik, Stinchcombe and White 1989}
 Let $\sigma$ be a sigmoidal activation.
-Then $\mathcal{F}_{\sigma,d}$ is a universal approximator over compact sets.
+Then $\mathcal{F}_{\sigma,E}$ is a universal approximator over compact sets.
 \end{theorem}
 
 \begin{proof}
   \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, cor:approx:two-limits}
-  The function $\sigma$ is continuous with the limits $0$ and $1$, so $\mathcal F'_{\sigma,d}$ is dense on compact sets by Corollary~\ref{cor:approx:two-limits}.
-  Since $\sigma(t)\to1$ as $t\to\infty$, there is $b$ with $\sigma(b)\ne0$. So the class is $\mathcal F_{\sigma,d}$ by Lemma~\ref{lem:approx:output-bias}, and Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
+  The function $\sigma$ is continuous with the limits $0$ and $1$, so $\mathcal F'_{\sigma,E}$ is dense on compact sets by Corollary~\ref{cor:approx:two-limits}.
+  Since $\sigma(t)\to1$ as $t\to\infty$, there is $b$ with $\sigma(b)\ne0$. So the class is $\mathcal F_{\sigma,E}$ by Lemma~\ref{lem:approx:output-bias}, and Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{corollary}[ReLU universal approximation]\label{cor:reluUniversal}
   \uses{def:reluActivation, def:universalApprox}
   \lean{Approximation.Universal.relu_isUniversal}
-\litsource{Telgarsky, Remark~2.6, first item}
-$\mathcal{F}_{\sigma_\mathrm{ReLU},d}$ is a universal approximator over compact sets.
+\litsource{Telgarsky, Remark~2.6, first item, for $E=\mathbb R^d$}
+$\mathcal{F}_{\sigma_\mathrm{ReLU},E}$ is a universal approximator over compact sets.
 \end{corollary}
 
 \begin{proof}
   \uses{lem:approx:universal-iff-dense, lem:approx:output-bias, thm:approx:leshno-inner, cor:approx:bounded}
   The function $\sigma_\mathrm{ReLU}$ is continuous. It is not a polynomial, because it vanishes on $(-\infty,0]$, where a nonzero polynomial has only finitely many zeros, and $\sigma_\mathrm{ReLU}(1)=1$.
-  By Theorem~\ref{thm:approx:leshno-inner} the class $\mathcal F'_{\sigma_\mathrm{ReLU},d}$ is dense on compact sets if $d\ge1$. If $d=0$, this holds because the output bias gives every function on $\mathbb R^0$.
-  Since $\sigma_\mathrm{ReLU}(1)\ne0$, the class is $\mathcal F_{\sigma_\mathrm{ReLU},d}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
+  By Theorem~\ref{thm:approx:leshno-inner} the class $\mathcal F'_{\sigma_\mathrm{ReLU},E}$ is dense on compact sets if $E\ne\{0\}$. If $E=\{0\}$, this holds because the output bias gives every function on $E$.
+  Since $\sigma_\mathrm{ReLU}(1)\ne0$, the class is $\mathcal F_{\sigma_\mathrm{ReLU},E}$ by Lemma~\ref{lem:approx:output-bias}. Lemma~\ref{lem:approx:universal-iff-dense} gives the claim.
 \end{proof}
 
 \begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
   \uses{def:oneHiddenLayerClass, def:universalApprox}
   \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
-\litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
-Let $d\ge1$ and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,d}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
+\litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7, for $E=\mathbb R^d$ with $d\ge1$; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
+Let $E\ne\{0\}$ be a real inner product space and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,E}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
 \end{corollary}
 
 \begin{proof}
   \uses{lem:approx:output-bias, lem:approx:universal-iff-dense, thm:approx:leshno-inner}
-  By Theorem~\ref{thm:approx:leshno-inner} and Lemma~\ref{lem:approx:universal-iff-dense} the class $\mathcal F'_{\sigma,d}$ is universal if and only if $\sigma$ is not a polynomial.
-  If $\mathcal F_{\sigma,d}$ is universal, so is the larger class $\mathcal F'_{\sigma,d}$, and $\sigma$ is not a polynomial.
-  If $\sigma$ is not a polynomial, then $\mathcal F'_{\sigma,d}$ is universal and $\sigma$ is not the zero function, so $\mathcal F_{\sigma,d}=\mathcal F'_{\sigma,d}$ by Lemma~\ref{lem:approx:output-bias}.
+  By Theorem~\ref{thm:approx:leshno-inner} and Lemma~\ref{lem:approx:universal-iff-dense} the class $\mathcal F'_{\sigma,E}$ is universal if and only if $\sigma$ is not a polynomial.
+  If $\mathcal F_{\sigma,E}$ is universal, so is the larger class $\mathcal F'_{\sigma,E}$, and $\sigma$ is not a polynomial.
+  If $\sigma$ is not a polynomial, then $\mathcal F'_{\sigma,E}$ is universal and $\sigma$ is not the zero function, so $\mathcal F_{\sigma,E}=\mathcal F'_{\sigma,E}$ by Lemma~\ref{lem:approx:output-bias}.
 \end{proof}
 
 \begin{lemma}[Uniqueness of measures for sigmoidal functions]\label{cor:cybenkoDuality}
@@ -632,7 +634,7 @@ In Lean the statement is for two finite measures on a complete separable real in
   Lemma~\ref{cor:cybenkoDuality} is the step of the proof of Cybenko that concerns the activation. The other step is not formalized: by the theorems of Hahn and Banach and of Riesz, if $\mathcal F_{\sigma,d}$ is not dense in the continuous functions on a compact set $S$, there is a finite signed measure $\mu\ne0$ on $S$ for which all the integrals of the lemma vanish.
   Together the two steps give another proof of Theorem~\ref{thm:universalSigmoidal}. The Lean proof of that theorem goes through Theorem~\ref{thm:approx:leshno-inner}.
 
-  Corollary~\ref{cor:leshnoUniversal} is false for $d=0$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal.
+  Corollary~\ref{cor:leshnoUniversal} is false for $E=\{0\}$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal.
   Lemma~\ref{lem:approx:output-bias} is needed because the networks of Tau Ceti have an output bias.
 \end{remark}
 

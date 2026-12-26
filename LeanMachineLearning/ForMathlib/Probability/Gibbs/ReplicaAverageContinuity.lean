@@ -111,7 +111,7 @@ theorem continuous_integral_pi_count_tilted {α R E : Type*} [NormedAddCommGroup
     (hg : ∀ a, Continuous fun p => g p a)
     {Θ : T → (R → α) → E} (hΘ : ∀ σ, Continuous fun p => Θ p σ) :
     Continuous fun p => ∫ σ, Θ p σ ∂(Measure.pi fun _ : R => Measure.count.tilted (g p)) := by
-  simp only [Measure.pi_tilted_eq_tilted_sum, Measure.pi_count]
+  simp only [Measure.pi_tilted, Measure.pi_count]
   exact continuous_integral_count_tilted
     (fun σ => continuous_finsetSum _ fun i _ => hg (σ i)) hΘ
 

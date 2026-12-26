@@ -223,6 +223,19 @@ Added 24 December 2026. Related Lean formalizations.
 | Degenne_Ledvinka_Marion_Pfaffelhuber_2025_Brownian_motion_in_Lean_2511.20118.pdf | Construction of Brownian motion in Lean; cited in the AT-line plan |
 | Coelho_2026_machine_checked_Ito_calculus_2606.15089.pdf | Ito calculus in Lean; cited in the AT-line plan |
 
+## Ising
+
+Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_solutions_plan.md`, blueprint chapter
+`blueprint/src/chapters/ising.tex`). Titles were checked on the first page of each file.
+
+| File | Why it is here |
+| --- | --- |
+| Li_Li_Qi_Sun_2026_differential_transcendence_3D_Ising_2612.02396.pdf | First paper behind the 3D Ising formalization repository |
+| Li_Li_Qi_Sun_2026_exact_solution_3D_Ising_arithmetic_2612.31314.pdf | Second paper: the field series (Stage 2); its Appendix G cites Onsager's formula |
+| Kastening_2001_pedestrian_solution_2D_Ising_cond-mat_0104398.pdf | Self-contained transfer-matrix and fermion solution on the torus, two couplings |
+| Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
+| Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
+
 ## Cited but not stored
 
 - Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217: the file has 16 MB.

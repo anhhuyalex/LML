@@ -13,6 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Continuity and derivatives of `Real.tanh`
@@ -158,9 +159,8 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
   have hprod : Real.cosh (h + x) * Real.cosh (h - x) =
       (Real.cosh (2 * h) + Real.cosh (2 * x)) / 2 := by
     rw [Real.cosh_mul_cosh]; ring_nf
-  rw [Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh, div_add_div _ _ h1.ne' h2.ne',
-    show Real.sinh (h + x) * Real.cosh (h - x) + Real.cosh (h + x) * Real.sinh (h - x) =
-      Real.sinh (2 * h) from hsum, hprod]
+  simp only [Real.tanh_eq_sinh_div_cosh]
+  rw [div_add_div _ _ h1.ne' h2.ne', hsum, hprod]
   field_simp
 
 /-- `tanh' = 1 - tanh²`. -/
@@ -222,18 +222,8 @@ theorem abs_tanh_lt_abs_tanh {x y : ℝ} : |Real.tanh x| < |Real.tanh y| ↔ |x|
 
 /-- `|tanh x| < |x|` for `x ≠ 0`. -/
 theorem abs_tanh_lt_abs {x : ℝ} (hx : x ≠ 0) : |Real.tanh x| < |x| := by
-  rw [abs_tanh]
-  have hy : 0 < |x| / 2 := half_pos (abs_pos.2 hx)
-  set y := |x| / 2 with hyd
-  have hc := Real.cosh_pos y
-  have hs : 0 < Real.sinh y := Real.sinh_pos_iff.2 hy
-  have h1 : Real.sinh y ≤ y * Real.cosh y := by
-    have h := (le_abs_self _).trans (abs_tanh_le_abs y)
-    rwa [abs_of_pos hy, Real.tanh_eq_sinh_div_cosh, div_le_iff₀ hc] at h
-  have h2 : |x| = 2 * y := by rw [hyd]; ring
-  rw [h2, Real.tanh_eq_sinh_div_cosh, div_lt_iff₀ (Real.cosh_pos _), Real.sinh_two_mul,
-    Real.cosh_two_mul]
-  linarith [mul_le_mul_of_nonneg_right h1 hc.le, mul_pos hy (pow_pos hs 2)]
+  have h := Real.self_lt_artanh (Real.tanh_pos_iff.2 (abs_pos.2 hx)) (Real.tanh_lt_one _)
+  rwa [Real.artanh_tanh, ← abs_tanh] at h
 
 /-- `|tanh² x| ≤ 1`, the form used to dominate `tanh²` in integrals. -/
 theorem abs_tanh_sq_le_one (x : ℝ) : |Real.tanh x ^ 2| ≤ 1 := by
@@ -250,7 +240,7 @@ theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) :=
 theorem log_one_add_exp_neg_two_mul (x : ℝ) :
     log (1 + exp (-(2 * x))) = log (2 * cosh x) - x := by
   have h : 2 * cosh x = exp x * (1 + exp (-(2 * x))) := by
-    rw [cosh_eq, mul_add, mul_one, ← exp_add, show x + -(2 * x) = -x by ring]
+    rw [cosh_eq, mul_one_add, ← exp_add, show x + -(2 * x) = -x by ring]
     ring
   rw [h, log_mul (exp_pos _).ne' (by positivity), log_exp, add_sub_cancel_left]
 
