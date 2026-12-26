@@ -212,7 +212,7 @@ private lemma tsum_moment_series_le (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
   exact (add_le_add h0 (h1.trans h2)).trans_eq (by ring)
 
 /-- The moments of order `≥ 1` are determined by the values of the series on `(0, 1)`. -/
-private lemma eq_of_forall_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
+theorem eq_of_forall_tsum_moment_series_eq {b : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
     (hb : ∀ k, b k ∈ Set.Icc (0 : ℝ) 1) (h : ∀ w ∈ Set.Ioo (0 : ℝ) 1, S[a, w] = S[b, w])
     (k : ℕ) : a (k + 1) = b (k + 1) := by
   have hbd (k : ℕ) : ‖(a (k + 1) - b (k + 1)) / (2 * (k + 1))‖ ≤ 1 := by

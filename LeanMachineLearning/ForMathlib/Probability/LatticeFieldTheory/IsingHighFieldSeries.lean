@@ -69,13 +69,43 @@ local notation "Z[" E ", " J ", " h "]" => ∑ s : _ → ℤˣ, Real.exp
 private lemma one_div_cosh_sq_mem (h : ℝ) : 1 / cosh h ^ 2 ∈ Set.Ioc (0 : ℝ) 1 :=
   ⟨by positivity, (div_le_one (pow_pos (cosh_pos h) 2)).2 (one_le_pow₀ (one_le_cosh h))⟩
 
+/-- Every `w` in `(0, 1]` is `1 / cosh² h` for some field `h`. -/
+theorem one_div_cosh_artanh_sq {w : ℝ} (hw : w ∈ Set.Ioc (0 : ℝ) 1) :
+    1 / cosh (artanh (√(1 - w))) ^ 2 = w := by
+  have h1 : √(1 - w) ∈ Set.Ioo (-1 : ℝ) 1 := by
+    refine ⟨lt_of_lt_of_le (by norm_num) (sqrt_nonneg _), ?_⟩
+    rw [sqrt_lt' one_pos]
+    linarith [hw.1]
+  rw [cosh_artanh h1, sq_sqrt (by linarith [hw.2]), div_pow, one_pow, sub_sub_cancel,
+    sq_sqrt hw.1.le, one_div_one_div]
+
 section Finite
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
+omit [DecidableEq V] in
+/-- The series of the moments of numbers `lam x ≥ 0` with `lam x * w < 1` sums to
+`-∑ x, log (1 - lam x * w) / (2 |V|)`. -/
+theorem hasSum_moments_series {lam : V → ℝ} (h0 : ∀ x, 0 ≤ lam x) {w : ℝ} (hw : 0 ≤ w)
+    (hlt : ∀ x, lam x * w < 1) :
+    HasSum (fun k : ℕ ↦ (∑ x, lam x ^ (k + 1)) / Fintype.card V * w ^ (k + 1) / (2 * (k + 1)))
+      ((∑ x, -log (1 - lam x * w)) / (2 * Fintype.card V)) := by
+  have hx (x : V) : HasSum (fun k : ℕ ↦ (lam x * w) ^ (k + 1) / (k + 1))
+      (-log (1 - lam x * w)) := by
+    refine hasSum_pow_div_log_of_abs_lt_one ?_
+    rw [abs_of_nonneg (mul_nonneg (h0 x) hw)]
+    exact hlt x
+  refine ((hasSum_sum fun x (_ : x ∈ univ) ↦ hx x).div_const
+    (2 * (Fintype.card V : ℝ))).congr_fun fun k ↦ ?_
+  rw [sum_div, sum_mul, sum_div, sum_div]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [mul_pow]
+  field_simp
+
 /-- The pressure of a finite ferromagnetic graph as a series in `w = 1 / cosh² h`, with
 coefficients the moments of the Lee–Yang zeros. -/
-private lemma exists_moments (E : Finset (Sym2 V)) (J : Sym2 V → ℝ) (hJ : ∀ e ∈ E, 0 ≤ J e) :
+theorem exists_moments_of_ferromagnet (E : Finset (Sym2 V)) (J : Sym2 V → ℝ) (hJ : ∀ e ∈ E, 0 ≤ J
+    e) :
     ∃ m : ℕ → ℝ, (∀ k, m k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone m ∧
       (0 < Fintype.card V → m 0 = 1 ∧ ∀ h,
         log Z[E, J, h] / Fintype.card V =
@@ -93,20 +123,11 @@ private lemma exists_moments (E : Finset (Sym2 V)) (J : Sym2 V → ℝ) (hJ : �
       (sum_le_sum fun x _ ↦ pow_le_pow_of_le_one (hlam x).1 (hlam x).2 hab) (Nat.cast_nonneg _)
   · have hV0 : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hpos.ne'
     refine ⟨by simp [hV0], fun h ↦ ?_⟩
-    have hx (x : V) : HasSum (fun k : ℕ ↦ (lam x / cosh h ^ 2) ^ (k + 1) / (k + 1))
-        (-log (1 - lam x / cosh h ^ 2)) := by
-      refine hasSum_pow_div_log_of_abs_lt_one ?_
-      rw [abs_of_nonneg (div_nonneg (hlam x).1 (sq_nonneg _))]
-      linarith [(H h).1 x]
-    have hser : HasSum (fun k : ℕ ↦ (∑ x, lam x ^ (k + 1)) / Fintype.card V *
-          (1 / cosh h ^ 2) ^ (k + 1) / (2 * (k + 1)))
-        ((∑ x, -log (1 - lam x / cosh h ^ 2)) / (2 * Fintype.card V)) := by
-      refine ((hasSum_sum fun x (_ : x ∈ univ) ↦ hx x).div_const
-        (2 * (Fintype.card V : ℝ))).congr_fun fun k ↦ ?_
-      rw [sum_div, sum_mul, sum_div, sum_div]
-      refine sum_congr rfl fun x _ ↦ ?_
-      rw [div_eq_mul_one_div (lam x), mul_pow]
-      field_simp
+    have hser := hasSum_moments_series (w := 1 / cosh h ^ 2) (fun x ↦ (hlam x).1)
+      (by positivity) fun x ↦ by
+        rw [mul_one_div]
+        linarith [(H h).1 x]
+    simp only [mul_one_div] at hser ⊢
     rw [hser.tsum_eq, (H h).2, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_div,
       sum_neg_distrib]
     field_simp
@@ -147,25 +168,17 @@ theorem exists_highField_series_of_tendsto {α : Type*} {l : Filter α} [l.NeBot
       ∀ w ∈ Set.Icc (0 : ℝ) 1, ∀ N : ℕ, 0 < N →
         ∑' k : ℕ, μ (k + N + 1) * w ^ (k + N + 1) / (2 * ((k + N : ℕ) + 1)) ≤
           w ^ (N + 1) / √N := by
-  choose m hm hanti hbox hinv using fun n ↦ exists_moments (E n) (J n) (hJ n)
+  choose m hm hanti hbox hinv using fun n ↦ exists_moments_of_ferromagnet (E n) (J n) (hJ n)
   have htail (n : α) (N : ℕ) (hN : 0 < N) (M : ℕ) :
       ∑ k ∈ range M, m n (N + 1 + k) / (N + 1 + k : ℕ) ≤ √(π / N) :=
     sum_div_le_sqrt_pi_div (fun k ↦ (hm n k).1) (hanti n) (hinv n) hN M
-  -- Every `w` in `(0, 1]` is `1 / cosh² h` for some field `h`.
-  have hw_of (w : ℝ) (hw : w ∈ Set.Ioc (0 : ℝ) 1) : 1 / cosh (artanh (√(1 - w))) ^ 2 = w := by
-    have h1 : √(1 - w) ∈ Set.Ioo (-1 : ℝ) 1 := by
-      refine ⟨lt_of_lt_of_le (by norm_num) (sqrt_nonneg _), ?_⟩
-      rw [sqrt_lt' one_pos]
-      linarith [hw.1]
-    rw [cosh_artanh h1, sq_sqrt (by linarith [hw.2]), div_pow, one_pow, sub_sub_cancel,
-      sq_sqrt hw.1.le, one_div_one_div]
   set q : ℝ → ℝ := fun w ↦
     p (artanh (√(1 - w))) - log (2 * cosh (artanh (√(1 - w)))) with hq
   obtain ⟨c, μ, hc, hμ, H⟩ := exists_tendsto_of_tendsto_sub_tsum_moments (l := l)
     (c := fun n ↦ (∑ e ∈ E n, J n e) / Fintype.card (V n)) (q := q) hm
     (hV.mono fun n hn ↦ (hbox n hn).1) htail fun w hw ↦ by
       refine ((hp _).sub_const _).congr' (hV.mono fun n hn ↦ ?_)
-      rw [(hbox n hn).2, hw_of w hw]
+      rw [(hbox n hn).2, one_div_cosh_artanh_sq hw]
       ring
   have hμm (k : ℕ) : μ k ∈ Set.Icc (0 : ℝ) 1 :=
     isClosed_Icc.mem_of_tendsto (tendsto_pi_nhds.1 hμ k) (Eventually.of_forall fun n ↦ hm n k)
@@ -183,7 +196,7 @@ theorem exists_highField_series_of_tendsto {α : Type*} {l : Filter α} [l.NeBot
   have heven : p h - log (2 * cosh h) = q (1 / cosh h ^ 2) := by
     refine tendsto_nhds_unique ((hp h).sub_const _) ?_
     refine ((hp _).sub_const _).congr' (hV.mono fun n hn ↦ ?_)
-    simp only [(hbox n hn).2, hw_of _ (one_div_cosh_sq_mem h)]
+    simp only [(hbox n hn).2, one_div_cosh_artanh_sq (one_div_cosh_sq_mem h)]
     ring
   rw [eq_add_of_sub_eq heven, H _ (one_div_cosh_sq_mem h)]
   ring

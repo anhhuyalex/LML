@@ -30,7 +30,7 @@ The proof is by Asano contraction, one bond at a time: the polynomial
 * `Ising.norm_eq_one_of_sum_pow_card_mul_prod_cut_eq_zero`: the zeros in the fugacity lie on the
   unit circle.
 * `Ising.exists_sum_pow_card_mul_prod_cut_eq_prod`: the factorisation over zeros on the circle.
-* `Ising.exists_log_sum_pow_card_mul_prod_cut_eq`: for weights in `[0, 1]`, the logarithm of
+* `Ising.log_sum_pow_card_mul_prod_cut_eq`: for weights in `[0, 1]`, the logarithm of
   the generating polynomial as a sum of `log (1 - 4 t / (1 + t)² λₓ)` with `λₓ ∈ [0, 1]`.
 * `Ising.sum_exp_ne_zero_of_re_field_pos`: the partition function of a ferromagnet in fields of
   positive real part does not vanish.
@@ -325,22 +325,19 @@ private lemma sq_norm_ofReal_sub_of_norm_eq_one {z : ℂ} (hz : ‖z‖ = 1) {t 
   simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
   linear_combination h1
 
-/-- **The fugacity polynomial through its Lee–Yang zeros.** For weights in `[0, 1]` there are
-numbers `lam x ∈ [0, 1]`, one for each site (`cos² (θₓ / 2)` for the zeros `exp (i θₓ)`), with
+/-- **The fugacity polynomial through its Lee–Yang zeros.** For nonnegative weights and zeros
+`r x = exp (i θₓ)`, the numbers `lam x = (1 + Re (r x)) / 2 = cos² (θₓ / 2)` satisfy
 `log P t = ∑ₓ (log (1 + t) + log (1 - 4 t / (1 + t)² * lam x) / 2)` for all `t ≥ 0`. -/
-theorem exists_log_sum_pow_card_mul_prod_cut_eq (E : Finset (Sym2 V)) (a : Sym2 V → ℝ)
-    (ha0 : ∀ e ∈ E, 0 ≤ a e) (ha1 : ∀ e ∈ E, a e ≤ 1) :
-    ∃ lam : V → ℝ, (∀ x, lam x ∈ Set.Icc (0 : ℝ) 1) ∧ ∀ t : ℝ, 0 ≤ t →
-      (∀ x, 0 < 1 - 4 * t / (1 + t) ^ 2 * lam x) ∧
+theorem log_sum_pow_card_mul_prod_cut_eq (E : Finset (Sym2 V)) (a : Sym2 V → ℝ)
+    (ha0 : ∀ e ∈ E, 0 ≤ a e)
+    {r : V → ℂ} (hr1 : ∀ x, ‖r x‖ = 1) (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S *
+      ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else (a e : ℂ)) =
+      ∏ x, (t - r x)) {t : ℝ} (ht : 0 ≤ t) :
+    (∀ x, 0 < 1 - 4 * t / (1 + t) ^ 2 * ((1 + (r x).re) / 2)) ∧
       Real.log (∑ S : Finset V, t ^ #S *
         ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else a e)) =
-      ∑ x, (Real.log (1 + t) + Real.log (1 - 4 * t / (1 + t) ^ 2 * lam x) / 2) := by
-  obtain ⟨r, hr1, hr⟩ := exists_sum_pow_card_mul_prod_cut_eq_prod E a
-    fun e he ↦ abs_le.2 ⟨by linarith [ha0 e he], ha1 e he⟩
-  have hre (x : V) : (r x).re ∈ Set.Icc (-1 : ℝ) 1 :=
-    abs_le.1 ((Complex.abs_re_le_norm _).trans_eq (hr1 x))
-  refine ⟨fun x ↦ (1 + (r x).re) / 2, fun x ↦
-    ⟨by linarith [(hre x).1], by linarith [(hre x).2]⟩, fun t ht ↦ ?_⟩
+      ∑ x, (Real.log (1 + t) +
+        Real.log (1 - 4 * t / (1 + t) ^ 2 * ((1 + (r x).re) / 2)) / 2) := by
   set Z := ∑ S : Finset V, t ^ #S *
     ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else a e) with hZ
   have hZpos : 0 < Z := by
@@ -429,20 +426,21 @@ theorem sum_exp_ne_zero_of_re_field_pos (E : Finset (Sym2 V)) (J : Sym2 V → �
   · rw [Complex.norm_exp]
     exact Real.exp_lt_one_iff.2 (by simpa using hh x)
 
-/-- **The ferromagnet in a uniform real field through its Lee–Yang zeros.** The numbers
-`lam x ∈ [0, 1]` depend on the couplings only, and `h` enters through `cosh h`. -/
-theorem exists_log_sum_exp_field_eq (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
-    (hJ : ∀ e ∈ E, 0 ≤ J e) :
-    ∃ lam : V → ℝ, (∀ x, lam x ∈ Set.Icc (0 : ℝ) 1) ∧ ∀ h : ℝ,
-      (∀ x, 0 < 1 - lam x / Real.cosh h ^ 2) ∧
+/-- **The ferromagnet in a uniform real field through its Lee–Yang zeros** `r x`, those of the
+polynomial with the cut weights `exp (-2 J e)`: the numbers `(1 + Re (r x)) / 2 ∈ [0, 1]` depend
+on the couplings only, and `h` enters through `cosh h`. -/
+theorem log_sum_exp_field_eq (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
+    {r : V → ℂ} (hr1 : ∀ x, ‖r x‖ = 1) (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S *
+      ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1
+        else (Real.exp (-2 * J e) : ℂ)) = ∏ x, (t - r x)) (h : ℝ) :
+    (∀ x, 0 < 1 - (1 + (r x).re) / 2 / Real.cosh h ^ 2) ∧
       Real.log (∑ s : V → ℤˣ, Real.exp (∑ e ∈ E, J e * (e.map fun x ↦ ((s x : ℤ) : ℝ)).mul +
         h * ∑ x, ((s x : ℤ) : ℝ))) =
-      ∑ e ∈ E, J e +
-        ∑ x, (Real.log (2 * Real.cosh h) + Real.log (1 - lam x / Real.cosh h ^ 2) / 2) := by
-  obtain ⟨lam, hlam, H⟩ := exists_log_sum_pow_card_mul_prod_cut_eq E
-    (fun e ↦ Real.exp (-2 * J e)) (fun _ _ ↦ (Real.exp_pos _).le)
-    fun e he ↦ Real.exp_le_one_iff.2 (by linarith [hJ e he])
-  refine ⟨lam, hlam, fun h ↦ ?_⟩
+      ∑ e ∈ E, J e + ∑ x, (Real.log (2 * Real.cosh h) +
+        Real.log (1 - (1 + (r x).re) / 2 / Real.cosh h ^ 2) / 2) := by
+  set lam : V → ℝ := fun x ↦ (1 + (r x).re) / 2 with hlam
+  change (∀ x, 0 < 1 - lam x / Real.cosh h ^ 2) ∧ _ = ∑ e ∈ E, J e +
+    ∑ x, (Real.log (2 * Real.cosh h) + Real.log (1 - lam x / Real.cosh h ^ 2) / 2)
   set t := Real.exp (-2 * h) with ht
   have hcosh : 2 * Real.cosh h = Real.exp h * (1 + t) := by
     rw [Real.cosh_eq, mul_add, mul_one, ht, ← Real.exp_add,
@@ -459,7 +457,10 @@ theorem exists_log_sum_exp_field_eq (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
       rw [h5]
       linear_combination (1 + t) ^ 2 * h2
     rw [h3, one_div_mul_eq_div]
-  obtain ⟨hpos, hlog⟩ := H t (Real.exp_pos _).le
+  have H := log_sum_pow_card_mul_prod_cut_eq E (fun e ↦ Real.exp (-2 * J e))
+    (fun _ _ ↦ (Real.exp_pos _).le) hr1 hr (t := t) (Real.exp_pos _).le
+  simp only [show ∀ x, (1 + (r x).re) / 2 = lam x from fun _ ↦ rfl] at H
+  obtain ⟨hpos, hlog⟩ := H
   refine ⟨fun x ↦ hw x ▸ hpos x, ?_⟩
   set Z := ∑ S : Finset V, t ^ #S *
     ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else Real.exp (-2 * J e)) with hZ
@@ -487,6 +488,25 @@ theorem exists_log_sum_exp_field_eq (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
     (show (1 + t) ≠ 0 by positivity), Real.log_exp, sum_add_distrib, sum_const, card_univ,
     nsmul_eq_mul]
   ring
+
+/-- **The ferromagnet in a uniform real field**: there are `lam x ∈ [0, 1]`, depending on the
+couplings only, through which the partition function is expressed for every `h`. -/
+theorem exists_log_sum_exp_field_eq (E : Finset (Sym2 V)) (J : Sym2 V → ℝ)
+    (hJ : ∀ e ∈ E, 0 ≤ J e) :
+    ∃ lam : V → ℝ, (∀ x, lam x ∈ Set.Icc (0 : ℝ) 1) ∧ ∀ h : ℝ,
+      (∀ x, 0 < 1 - lam x / Real.cosh h ^ 2) ∧
+      Real.log (∑ s : V → ℤˣ, Real.exp (∑ e ∈ E, J e * (e.map fun x ↦ ((s x : ℤ) : ℝ)).mul +
+        h * ∑ x, ((s x : ℤ) : ℝ))) =
+      ∑ e ∈ E, J e +
+        ∑ x, (Real.log (2 * Real.cosh h) + Real.log (1 - lam x / Real.cosh h ^ 2) / 2) := by
+  obtain ⟨r, hr1, hr⟩ := exists_sum_pow_card_mul_prod_cut_eq_prod E
+    (fun e ↦ Real.exp (-2 * J e)) fun e he ↦ (Real.abs_exp _).le.trans
+      (Real.exp_le_one_iff.2 (by linarith [hJ e he]))
+  have hre (x : V) : (r x).re ∈ Set.Icc (-1 : ℝ) 1 :=
+    abs_le.1 ((Complex.abs_re_le_norm _).trans_eq (hr1 x))
+  exact ⟨fun x ↦ (1 + (r x).re) / 2,
+    fun x ↦ ⟨by linarith [(hre x).1], by linarith [(hre x).2]⟩,
+    log_sum_exp_field_eq E J hr1 hr⟩
 
 /-- **The magnetization is at most one**, in terms of the Lee–Yang zeros: with `u = tanh h`,
 `u ∑ₓ (1 - (1 - u²) λₓ)⁻¹ ≤ |V|`. -/

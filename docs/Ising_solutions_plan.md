@@ -204,20 +204,19 @@ To do:
   the order of the singularity changes; no caller.
 - [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.
 
-## Next: explicit coefficients for the nearest-neighbour series
+## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 
-Goal: identify `μ n` with the source's `2 · 4⁻ⁿ (½ C(2n,n) + ∑_{m ≤ n} C(2n,n+m) G_m(y))`, where
-`G_m` is the `m`-th power sum per site of the Lee–Yang zeros on a torus of side `> 2m`.
+`Ising.explicit_highField_series_nearestNeighbour`: on `ℤ^ι`, couplings `K i ≥ 0`,
+`μ n = 4⁻ⁿ (C(2n,n) - 2 ∑_{m=1}^n C(2n,n+m) c m)`, `c m` an explicit sum over subsets of
+`[-(m-1), m-1]^ι`. For `ι = 3`, isotropic, this is the source's `2 C_n(y) / 4ⁿ` with `G m = -c m`;
+`Ising.coeff_logDeriv_cayley_eq` is its theorem `C3` (independence of the side).
 
-1. Locality, for any finite graph. The `m`-th power sum `h_m(W)` of the zeros on `W ⊆ V` satisfies
-   Newton's identity with the coefficients `e_k(W)`, which are sums over subsets of size `k`. So
-   the Möbius transform of `h_m` vanishes on sets of more than `m` sites (products add degrees),
-   and on disconnected sets (`h_m` is additive over unions without bonds).
-2. On tori of side `> 2m` the connected sets of at most `m` sites are translates of those of `ℤ^d`,
-   so `h_m / L^d` does not depend on `L`.
-3. The torus pressures have the same limit as the box pressures
-   (`abs_log_partitionFunction_sub_le`), so `exists_tendsto_of_tendsto_sub_tsum_moments` along the
-   tori gives the same `μ`.
+* Generic part: `Combinatorics/ClusterDecomposition.lean` (any weight on finite sets).
+* Kept general: any dimension, anisotropic couplings, any finite abelian group with generators.
+* Kept special: nearest neighbours. For another finite-range coupling the cube
+  `[-(m-1), m-1]^ι` and the relation radius `2m` grow with the range; no caller yet.
+* Not formalized from the source: that `C_n(y)` is divisible by `(1 - y)^n` (the source's
+  `B_n = C_n / (1 - y)^n` being a polynomial, its theorem `C8`). The series uses `C_n` only.
 
 ## Duplicates and generalisations (audit of 2026-12-26)
 
@@ -242,3 +241,5 @@ Goal: identify `μ n` with the source's `2 · 4⁻ⁿ (½ C(2n,n) + ∑_{m ≤ n
   Lee–Yang theorem for them.
 - [ ] Explicit coefficients: use `Finset.sum_subset_eq_iff` (Möbius inversion) and
   `Multiset.mul_esymm_eq_sum` (Newton), both of Tau Ceti.
+* Lee–Yang zeros of weights on `Sym2` bonds only: a version for an indexed family of bonds would
+  remove the injectivity-of-bonds argument in `IsingExplicitSeries.lean`.

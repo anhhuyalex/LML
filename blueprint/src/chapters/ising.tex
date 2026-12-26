@@ -563,9 +563,10 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Lee--Yang zero representation]
   \label{thm:ising_lee_yang_zeros}
   \lean{Ising.exists_sum_pow_card_mul_prod_cut_eq_prod,
-    Ising.exists_log_sum_pow_card_mul_prod_cut_eq, Ising.sum_exp_eq_mul_sum_prod_mul_prod_cut,
-    Ising.sum_exp_ne_zero_of_re_field_pos, Ising.exists_log_sum_exp_field_eq,
-    Ising.exists_log_sum_exp_field_eq_and_sum_inv_le}
+    Ising.log_sum_pow_card_mul_prod_cut_eq, Ising.sum_exp_eq_mul_sum_prod_mul_prod_cut,
+    Ising.sum_exp_ne_zero_of_re_field_pos, Ising.log_sum_exp_field_eq, Ising.exists_log_sum_exp_field_eq,
+    Ising.exists_log_sum_exp_field_eq_and_sum_inv_le, Ising.one_div_cosh_artanh_sq,
+    Ising.hasSum_moments_series, Ising.exists_moments_of_ferromagnet}
   \leanok
   \uses{thm:ising_lee_yang}
   For ferromagnetic couplings $J \ge 0$ and a uniform real field $h$ there are
@@ -587,7 +588,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{lem:ising_moment_series}
   \lean{sum_div_le_sqrt_pi_div, summable_moment_series, tsum_moment_tail_le,
     tendsto_tsum_moment_series, exists_tendsto_of_tendsto_sub_tsum_moments,
-    eq_zero_of_frequently_hasSum_mul_pow_zero}
+    eq_zero_of_frequently_hasSum_mul_pow_zero,
+    eq_of_forall_tsum_moment_series_eq}
   \leanok
   Let $a_k \in [0, 1]$ be non-increasing with $u \sum_{k < M} a_k (1 - u^2)^k \le 1$ for all
   $u \in (0, 1)$ and $M$. Then $\sum_{k > N} a_k / k \le \sqrt{\pi / N}$. For sequences with
@@ -633,6 +635,69 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}
   \leanok
   A box of side lengths $n_j$ has $(n_i - 1) \prod_{j \ne i} n_j$ bonds in the direction $i$.
+\end{proof}
+
+\begin{lemma}[Cluster decomposition of a logarithmic derivative]
+  \label{lem:ising_cluster}
+  \lean{Finset.eq_sum_moebius, Finset.moebius_mul_eq_zero, Finset.moebius_coeff_eq_zero_of_lt_card,
+    Finset.moebius_image, Finset.partition_image, Finset.coeff_logDeriv_union,
+    Finset.moebius_eq_zero_of_union}
+  \leanok
+  Let $w$ be a weight on finite sets with $w(\emptyset) = 1$, $E_W = \sum_{S \subset W} w(S)
+  X^{|S|}$, $H_W = X E_W' / E_W$, and $\hat h(U) = \sum_{T \subset U} (-1)^{|U \setminus T|}
+  [X^m] H_T$. Then $\hat h(U) = 0$ if $|U| > m$, and also if $U = A \sqcup B$ with $A, B$ non-empty
+  and $w(S \cup T) = w(S) w(T)$ for $S \subset A$, $T \subset B$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The first claim is induction on $m$ through $X E_W' = E_W H_W$, since the degrees of M\"obius
+  transforms add under multiplication. The second holds because $H_{S \cup T} = H_S + H_T$.
+\end{proof}
+
+\begin{theorem}[Volume independence of the cluster coefficients]
+  \label{thm:ising_cayley_cluster}
+  \lean{Ising.coeff_logDeriv_cayley_eq}
+  \leanok
+  \uses{lem:ising_cluster}
+  Let $V$ be a finite abelian group with elements $g_i$, $i \in \iota$, and give the bond
+  $(x, x + g_i)$ the weight $a_i$ if $S$ cuts it. If $m \ge 1$ and no $n \ne 0$ with
+  $|n_i| \le 2m$ satisfies $\sum_i n_i g_i = 0$, then $[X^m] H_V = |V| c_m$, where $c_m$ is an
+  explicit sum over the sets $U \ni 0$ in $[-(m-1), m-1]^\iota$ which depends on $a$ only.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Write $[X^m] H_V$ as the sum of $\hat h(U)$. By Lemma~\ref{lem:ising_cluster} only connected sets
+  of at most $m$ sites contribute; translate each to contain the origin and lift it to
+  $\mathbb{Z}^\iota$.
+\end{proof}
+
+\begin{theorem}[High-field series with explicit coefficients]
+  \label{thm:ising_explicit_series}
+  \lean{Ising.sum_pow_zeros_cayley, Ising.explicit_highField_series_nearestNeighbour}
+  \leanok
+  \uses{thm:ising_cayley_cluster, thm:ising_lee_yang_zeros, lem:ising_moment_series,
+    thm:ising_high_field}
+  For nearest-neighbour couplings $K_i \ge 0$ on $\mathbb{Z}^\iota$ let $c_m$ be as in
+  Theorem~\ref{thm:ising_cayley_cluster} with $a_i = e^{-2 K_i}$ and
+  \[
+    \mu_n = 4^{-n} \Big( \binom{2n}{n} - 2 \sum_{m=1}^n \binom{2n}{n+m} c_m \Big).
+  \]
+  Then $\mu_n \in [0, 1]$, $\mu_n$ is non-increasing, and on growing cubes, with
+  $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = \sum_i K_i + \log (2 \cosh h) - \sum_{n \ge 1} \frac{\mu_n}{2n} w^n,
+  \]
+  the terms of order $> N$ adding up to at most $w^{N+1} / \sqrt N$. On a periodic lattice of side
+  $> 2n$ the $n$-th moment of $\cos^2(\theta / 2)$ over the Lee--Yang zeros $e^{i \theta}$ is
+  already $\mu_n$. For $\iota = 3$, isotropic $K$ and $y = e^{-4K}$, $\mu_n = 2 C_n(y) / 4^n$ with
+  the polynomials $C_n$ of arXiv 2612.02396.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Expand $\cos^{2n}(\theta/2)$ in $\cos m\theta$, so that the moments are power sums of the zeros,
+  which are the coefficients $[X^m] H_V$ up to sign. Periodic lattices and cubes have the same
+  pressure up to boundary terms, and the coefficients of the series are determined by its values.
 \end{proof}
 
 \section{The phase transition of the square lattice}
