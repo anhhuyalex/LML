@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeFi
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareIntegrableReweighting
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.ComonotonePair
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
@@ -466,17 +467,6 @@ theorem exists_continuousMap_integral_exp_tilt_overlap (v : ℝ≥0) {f : ℝ �
   exact key.trans (integral_cascade_overlap_eq_integral_stepPath hζ0 hζ1 hmono hq hq0 hGm hG
     (K := Fin 2) D (by simp))
 
-/-- A function `D` in `ℝ →ᵇ ℝ` times the identity is on `[-1, 1]` equal to a function in
-`ℝ →ᵇ ℝ`. -/
-theorem exists_boundedContinuousFunction_eq_mul_self (D : ℝ →ᵇ ℝ) :
-    ∃ E : ℝ →ᵇ ℝ, ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x :=
-  ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x => D x * max (-1) (min 1 x))
-    (by fun_prop) (‖D‖ * 1) fun x => by
-      rw [norm_mul]
-      exact mul_le_mul (D.norm_coe_le_norm x) (abs_le.2 ⟨le_max_left _ _,
-        max_le (by norm_num) (min_le_left _ _)⟩) (norm_nonneg _) (norm_nonneg _), fun x hx => by
-    simp [min_eq_right hx.2, max_eq_right hx.1]⟩
-
 /-- If step paths converge almost everywhere to a path `p` with values in `[0, 1]`, and `E` is a
 bounded continuous function with `E x = x D x` on `[-1, 1]`, then the integrals of `E` along the
 step paths converge to `∫ D(p) p`. -/
@@ -670,7 +660,8 @@ theorem exists_tendsto_stepPathConjugate_eq_of_fresh_spin {ι : Type*} {l : Filt
   have hvV (i : ι) (s) : (q i s s).2 ≤ V := (hv i s).trans (NNReal.coe_le_coe.2 (le_max_left _ _))
   have haV (n : ℕ) : q₂ n (r n) ≤ V := (htop n).trans_le (by simp [V, Real.coe_toNNReal'])
   have hΨΛ (D : ℝ →ᵇ ℝ) : Ψ D Λ' = ∫ u in (0 : ℝ)..1, D (p u) * p u := by
-    obtain ⟨E, hE⟩ := exists_boundedContinuousFunction_eq_mul_self D
+    obtain ⟨E, hE⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_boundedContinuousFunction_eqOn
+      (f := fun x => D x * x) (by fun_prop)
     have h1 : Ψ D Λ' = Ψ' E Λ' := sub_eq_zero.1 <| tendsto_nhds_unique ((hL _).sub (hL _)) <|
       (hexch D E hE).congr fun i => (congrArg₂ (· - ·)
         (hΨ D _ _ (hqm i) (hvV i) _ _ _ (hG i) _ _ _ (hgm i) (hg i) (hg0 i) (hgq i) _ (hΛ i))
@@ -693,9 +684,8 @@ theorem exists_tendsto_stepPathConjugate_eq_of_fresh_spin {ι : Type*} {l : Filt
     (p' := fun n => stepPath (r n + 1) cascadePartition[r n, ζ n] fun i => q₁ n (i - 1))
     (fun n => (measurable_stepPath _ _ _).aemeasurable) hq₁P (fun D => ?_) ha.measurable hq₂P
     ?_ (hc.congr fun n => ?_)).trans ?_
-  · exact hΨΛ D ▸ (hLn (Ψ D)).congr fun n =>
-      hΨc D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n) (haV n) (hm₁ n) (hq₁0 n) (G' n).measurable
-        (hG' n) _ (hlaw n)
+  · exact hΨΛ D ▸ (hLn (Ψ D)).congr fun n => hΨc D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n)
+      (haV n) (hm₁ n) (hq₁0 n) (G' n).measurable (hG' n) _ (hlaw n)
   · exact hm ▸ (hLn Ψ₁).congr fun n =>
       hΨ₁c (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n) (haV n) (G' n).measurable (hG' n) _ (hlaw n)
   · rw [comp_apply, hΦc (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n) (haV n)

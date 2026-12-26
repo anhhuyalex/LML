@@ -15,7 +15,8 @@ version here is for a function on the whole space that is continuous only on the
 
 ## Main declarations
 
-* `ContinuousOn.exists_boundedContinuousFunction_eqOn`.
+* `ContinuousOn.exists_boundedContinuousFunction_eqOn`, and for a compact set, where the bound is
+  automatic, `IsCompact.exists_boundedContinuousFunction_eqOn`.
 * `exists_continuousMap_forall_eq_of_dist_le`: a function that is uniformly approximated by
   continuous functions has a continuous extension.
 -/
@@ -37,6 +38,14 @@ theorem ContinuousOn.exists_boundedContinuousFunction_eqOn {X E : Type*} [Topolo
     (BoundedContinuousFunction.ofNormedAddCommGroup (s.domRestrict f) hf.domRestrict M
       fun x => hM x x.property)
   exact ⟨g, fun x hx => congrFun (congrArg DFunLike.coe hg) ⟨x, hx⟩⟩
+
+/-- A function with values in a finite-dimensional space that is continuous on a compact set agrees
+on this set with a bounded continuous function. -/
+theorem IsCompact.exists_boundedContinuousFunction_eqOn {X E : Type*} [TopologicalSpace X]
+    [T4Space X] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {s : Set X}
+    (hs : IsCompact s) {f : X → E} (hf : ContinuousOn f s) : ∃ g : X →ᵇ E, EqOn g f s :=
+  let ⟨_, hC⟩ := hs.exists_bound_of_continuousOn hf
+  hf.exists_boundedContinuousFunction_eqOn hs.isClosed hC
 
 /-- **A function that is uniformly approximated by continuous functions has a continuous
 extension.** Let `F i` be continuous functions on a normal space `X`, with values in a complete

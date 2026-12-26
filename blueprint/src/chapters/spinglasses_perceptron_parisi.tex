@@ -3662,6 +3662,9 @@ their conjugates. A useful case is $L_n=L=\ell$, where $S_n=S$ is the Ising entr
   \lean{MeasureTheory.integral_eq_integral_average_of_measurePreserving,
         MeasureTheory.Measure.isProbabilityMeasure_bind_infinitePi_count_tilted,
         SpinGlasses.integral_mul_spin_mul_spin_eq_integral_mul_overlap,
+        ProbabilityTheory.IdentDistrib.add_prod,
+        ProbabilityTheory.identDistrib_sum_comp_of_measurePreserving,
+        SpinGlasses.identDistrib_perturbation_comp_perm,
         SpinGlasses.identDistrib_perturbedPerceptronEnergy_comp_perm,
         SpinGlasses.integral_mul_spin_mul_spin_perturbedPerceptron}
   \leanok
@@ -3674,7 +3677,7 @@ The replicas of the perturbed perceptron have this invariance, for every measura
 \end{theorem}
 \begin{proof}
   \leanok
-The left side does not depend on $i$, because the overlaps are invariant under the transposition of two sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
+The left side does not depend on $i$, because the overlaps are invariant under the transposition of two sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change. The patterns and the tensors are independent, so the two parts of the energy can be treated separately.
 \end{proof}
 
 \begin{theorem}[The free energy of one fresh spin]\label{thm:pp:fresh-spin}
@@ -4999,6 +5002,28 @@ for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:p
 \begin{proof}
   \leanok
 (1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
+\end{proof}
+
+\begin{theorem}[Exchangeability of the spins in the presence of a teacher]\label{thm:pp:teacher-exchangeability}
+  \lean{SpinGlasses.map_replicas_with_teacher_comp_perm,
+        SpinGlasses.identDistrib_residualEnergy_comp_perm,
+        SpinGlasses.tendsto_integral_last_spin_teacher_sub,
+        SpinGlasses.tendsto_integral_last_spin_replicas_sub,
+        IsCompact.exists_boundedContinuousFunction_eqOn}
+  \leanok
+  \uses{thm:pp:spin-exchangeability, thm:pp:last-spin}
+\litsource{No source found for this form; for the case without a teacher OpenAI 2026, (7.17)}
+(1) Let the patterns be independent with the same law, each given by a type $\theta_a$ and an independent standard Gaussian vector, and let $\pi$ be a permutation of the sites with $\tau\circ\pi=\tau$. Then the energy $\sigma\mapsto\sum_af(\theta_a,b_a(\sigma))$ of the residual fields $b_a$ with respect to the teacher $\tau$ and the energy of $\sigma\circ\pi$ have the same law as random functions.
+
+(2) Let $\tau_n$ be a teacher with $N_n+1$ equal spins, and let $S_n$ be a nonempty set of configurations of $N_n+1$ spins that is invariant under the permutations of the sites. Let $H_n$ be a random energy on $S_n$ whose law has the same invariance. Write $z$ and $z_\tau$ for the last spins of $\sigma$ and of $\tau_n$, and $R(\sigma)$ and $R_{12}$ for the overlaps of the first $N_n$ spins with the teacher and between two replicas. If $N_n\to\infty$, then for every bounded continuous $D$
+\[
+ \mathbb E\langle z_\tau z\rangle-\mathbb E\langle R(\sigma)\rangle\longrightarrow0,\qquad
+ \mathbb E\langle D(R_{12})z^1z^2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle\longrightarrow0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The overlap with the teacher does not change under $\pi$. So the permutation only moves the coordinates of the Gaussian vectors, and their law is invariant. (2) The teacher and the replicas are random configurations, and their joint law is invariant under the permutations of the sites, because $\tau_n\circ\pi=\tau_n$. The limit in the proof of Theorem~\ref{thm:pp:last-spin} holds for any two configurations with such a joint law. For the first statement take the teacher and one replica with $D=1$, and for the second one take two replicas.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
