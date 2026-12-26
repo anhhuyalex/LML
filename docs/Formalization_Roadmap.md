@@ -24,7 +24,7 @@ How Panchenko’s methods apply to Talagrand’s other models, and which of thos
 | B | Rigorous, but needs heavy analysis Mathlib lacks (PDE, stochastic calculus, random matrices) | Infrastructure first, then the theorem | Parisi PDE results, AMP state evolution, stochastic-localization sampling |
 | C | Physics-level (replica, DMFT, numerics) | Definitions, the exactly solvable sub-results, and conjectures stated as `Prop` with no proof | Bordelon–Pehlevan DMFT, most of the Biroli–Mézard diffusion phase diagrams |
 
-**One unusual opportunity.** Several 2026 results on the SK model are unrefereed preprints whose authors report substantial help from language models (Lopatto on full replica symmetry breaking and on the de Almeida–Thouless line; H.-B. Chen at zero temperature). A Lean proof would be an independent check of exactly the kind these papers need. They are long-range targets because they depend on Parisi-measure analysis (Phase 3).
+**One unusual opportunity.** Several 2026 results on the SK model are unrefereed preprints whose authors report substantial help from language models (Lopatto on full replica symmetry breaking and on the de Almeida–Thouless line; H.-B. Chen at zero temperature). A Lean proof would be an independent check of exactly the kind these papers need. They are long-range targets because they depend on Parisi-measure analysis (Phase 3). One more target does not depend on that analysis: spin-glass order with long-range couplings, whose proof is short and elementary (Phase 3d, step 26).
 
 ## To-do list
 
@@ -70,6 +70,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 
 ### 3. Moderate return
 
+- [ ] **26. Spin-glass order with long-range couplings (M).** A [December preprint](https://arxiv.org/abs/2612.40486) proves order at low temperature in every dimension d, for Gaussian couplings of variance |x−y|^(−α) with d < α < 2d. The proof was checked line by line on 26 December, and no error was found. First prove its bound on negative overlaps (S–M). It holds for every finite Gibbs measure, and Tau Ceti has the main tool. Then prove the theorem on the lattice (S–M). Phase 3d has the plan.
 - [ ] **21. The depth law for all initial weights (M9, L).** The statement that would decide between the two papers, in the infinite-width limit: the same exponent without balance, smallness or randomness. The differences between layers are conserved, so the network should become balanced as its predictor grows. There is only a sketch. Then Gaussian weights in finite dimension. See stages 5 and 6 of Deep\_linear\_depth\_training\_time\_plan.md.
 - [ ] **18. State evolution for multi-index models (S–M).** Lemma 4.1.1 of Loureiro’s thesis. Rectangular AMP with matrix iterates, self-tuned parameters and the teacher as a column are proved. Left: put in the denoisers of the model, and read off the overlaps. Together with the replica formula (steps 4–8) it would help show when AMP reaches the optimal error.
 - [ ] **19. Convex empirical risk minimization (M).** The convex Gaussian minimax theorem is proved, with the localization of the minimizers. So is Gordon’s escape through a mesh, with E σ\_min ≥ √m − √n. Next: the min–max form of the risk and its scalar reduction, for Theorems 2.5.1 and 2.5.2 of Loureiro’s thesis. It is the usual route to max-margin classifiers and logistic regression.
@@ -401,6 +402,27 @@ Start with the Hamilton–Jacobi track (3a), because its book is self-contained 
 - Chen, Panchenko & Subag, generalized TAP free energy for Ising mixed p-spin models (CPAM), building on Phase 1.
 - Subag, *Free energy landscapes in spherical spin glasses*: the spherical TAP representation; pairs with the Shcherbina–Tirozzi and spherical perceptron work.
 - Defer complexity (Kac–Rice) counts of critical points: they need random-matrix infrastructure (see Infrastructure).
+
+**3d. Spin glasses on a lattice** (verification target, effort M; needs nothing else from Phase 3)
+
+**The result.** Okuyama and Ohzeki ([arXiv 2612.40486](https://arxiv.org/abs/2612.40486), 24 December 2026, unrefereed, derivations made with a language model) take ±1 spins on {1, …, L}^d without a field, and independent centred Gaussian couplings of variance |x−y|^(−α). For d < α < 2d they show that E⟨Q²⟩ tends to 1 as β → ∞, uniformly in L, where Q is the overlap of two replicas. The spin-glass models now in LML are all mean-field.
+
+**Its main lemma concerns any finite Gibbs measure.** Add a Gaussian field h·u(σ) with ‖u‖ ≤ 1 and variance V per coordinate. Then the mean negative part of u(σ¹)·u(σ²) is at most (8/√3)(log log V / log V)^(1/8), for every dimension and every reference measure. Panchenko suggested in [2007](https://arxiv.org/abs/0708.2453) that such a linear perturbation might suffice. LML’s `PositivityPrinciple.lean` uses perturbations of every order and gives no rate. It cannot replace the lemma, because the sum over scales needs a rate.
+
+**Check of 26 December.** Both proofs were derived again from the source, with all constants, and no error or gap was found. Lemma 3 and Lemmas 5–8 also held in 120 random numerical examples with 2 to 5 configurations. Lemma 4 was checked only by hand, because it says something only for very large V. Three remarks:
+
+- The proof never uses α > d. That condition only keeps the energy per spin bounded, so the Lean theorem should assume 0 < α < 2d.
+- The result is qualitative. With the paper’s constants, d = 1 and α = 3/2 need log β of order 10^57.
+- The theorem gives order at low temperature only. A phase transition also needs the absence of order at high temperature, which is a separate result.
+
+**Plan**
+
+1. **The smoothed Gibbs measure (S).** For h = w + z, average over z. This gives a law p, a reversible kernel K, and the error b = u − Ku. Prove ∇p = p·b, and that E Σ p‖b‖² increases with the variance of w. In `ForMathlib/Probability/Gibbs/Gaussian/`.
+2. **Lemmas 7 and 8 (S–M), the heart of the proof.** Use two shortcuts. The Gibbs variational principle in LML (`integral_sub_integral_llr_le_log_integral_exp`) replaces the change of measure. The Gaussian log-Sobolev inequality in Tau Ceti (`logSobolevInequality_multivariateGaussian_smul_one`), applied to √p, bounds both entropy increments, so the paper’s entropy derivative (equation 2H′ = M) is not needed. It asks for a smooth function, so prove first that p is smooth in w.
+3. **Lemmas 3–6 and the main lemma (S).** The spectral theorem is not needed. The differences of the sequence ⟨u, Kʲu⟩ have alternating signs, because K and I − K are positive. Summation by parts then gives both spectral bounds. State the lemma for a random Hamiltonian independent of h, as in `PositivityPrinciple.lean`.
+4. **The lattice theorem (S–M).** In a new folder `SpinGlasses/LongRange/`: for every ε > 0 there is a β₀ such that E⟨Q²⟩ ≥ 1 − ε for all β ≥ β₀ and all L ≥ 1. Use Tau Ceti’s pair couplings on `Fin d → ℤ`. The distance must be Euclidean, and the default norm on that type is the maximum norm.
+
+**When.** After the GLM formula (steps 4–8) and the Ising phase transition (step 24). Stages 1–3 depend on neither, so they can fill a gap earlier, and they are useful even without stage 4. If a stage fails, record the gap in the blueprint and write to the authors.
 
 ## Phase 4: algorithms and hardness
 
@@ -843,6 +865,8 @@ Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`
 - [Auffinger, Chen & Zeng, infinite-step RSB at zero temperature (CPAM 2020)](https://arxiv.org/abs/1703.06872)
 - [Zhou, FRSB at low temperature (2025)](https://arxiv.org/abs/2504.00269)
 - [Lopatto, Full RSB in the SK model (2026)](https://arxiv.org/abs/2607.11756)
+- [Okuyama & Ohzeki, Spin-glass phase with long-range interactions (2026)](https://arxiv.org/abs/2612.40486)
+- [Panchenko, A note on Talagrand’s positivity principle (2007)](https://arxiv.org/abs/0708.2453)
 - [Lopatto, Replica symmetry up to the AT line (2026)](https://arxiv.org/abs/2604.11921)
 - [H.-B. Chen, FRSB at zero temperature (2026)](https://arxiv.org/abs/2607.18032)
 - [Subag, Free energy landscapes in spherical spin glasses](https://arxiv.org/abs/1804.10576)
