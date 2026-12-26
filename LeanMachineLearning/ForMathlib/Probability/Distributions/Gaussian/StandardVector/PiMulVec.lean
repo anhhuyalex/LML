@@ -126,8 +126,8 @@ theorem map_prod_gaussianMatrix_mulVec {ρ ι : Type*} [Fintype ρ] [Fintype ι]
     fun_prop
   have hr : Measurable fun q : ℝ × (ρ → ℝ) => √q.1 • q.2 := by fun_prop
   refine Measure.ext fun t ht => ?_
-  rw [Measure.map_apply hm ht, Measure.map_apply hr ht, Measure.prod_apply_symm (hm ht),
-    Measure.prod_apply (hr ht), lintegral_map (measurable_measure_prodMk_left (hr ht)) hq]
+  rw [Measure.map_apply hm ht, Measure.map_apply hr ht, Measure.prod_apply_symm (hm ht)]
+  rw [Measure.prod_apply (hr ht), lintegral_map (measurable_measure_prodMk_left (hr ht)) hq]
   refine lintegral_congr fun f => ?_
   have hW : Measurable fun W : ρ → ι → ℝ => fun i => W i ⬝ᵥ f := by
     unfold dotProduct
