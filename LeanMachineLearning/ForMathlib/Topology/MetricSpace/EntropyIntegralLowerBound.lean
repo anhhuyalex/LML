@@ -119,8 +119,8 @@ private lemma sqrtLog_natCast {n : ℕ} (hn : 0 < n) :
   have h : (0 : ℝ) ≤ Real.log n := Real.log_natCast_nonneg n
   have hlog : ENNReal.log (n : ℝ≥0∞) = (Real.log n : ℝ) := by
     rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hn)]
-  rw [hlog, EReal.real_coe_toENNReal, ENNReal.ofReal_rpow_of_nonneg h (by norm_num),
-    Real.sqrt_eq_rpow, one_div]
+  rw [hlog, EReal.real_coe_toENNReal, ENNReal.ofReal_rpow_of_nonneg h (by norm_num)]
+  simp only [Real.sqrt_eq_rpow, one_div]
 
 variable {T : Type*} [PseudoMetricSpace T] {F : Set T → ℝ≥0∞} {c : ℝ} {α : ℝ≥0}
 

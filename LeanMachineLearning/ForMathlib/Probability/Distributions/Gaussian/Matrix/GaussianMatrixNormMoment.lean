@@ -21,6 +21,10 @@ all its moments.
 * `ProbabilityTheory.integral_exp_opNorm_sq_div_le_of_hasSubgaussianMGF` and
   `ProbabilityTheory.integral_opNorm_sq_div_pow_le_of_hasSubgaussianMGF`: the exponential moment and
   the moments of `‖G‖²` when the bilinear forms are sub-Gaussian.
+* `ProbabilityTheory.memLp_and_integral_opNorm_le_of_hasSubgaussianMGF`: under the same assumption,
+  `𝔼 ‖G‖ ≤ 16 √c √(1 + dim E + dim F)`.
+* `ProbabilityTheory.integral_opNorm_apply_stdGaussian_le`: the mean norm of a linear image of a
+  standard Gaussian vector in a space of operators.
 * `ProbabilityTheory.integral_l2_opNorm_sq_pow_gaussian_le`: `𝔼 ‖G‖ ^ (2 k)` is at most a constant,
   depending on `k`, times `1 + (m + n) ^ k` for a standard Gaussian `m × n` matrix.
 -/
@@ -28,7 +32,7 @@ all its moments.
 public section
 
 open MeasureTheory Module Matrix
-open scoped NNReal RealInnerProductSpace Matrix.Norms.L2Operator
+open scoped NNReal RealInnerProductSpace Topology Matrix.Norms.L2Operator
 
 namespace ProbabilityTheory
 
@@ -114,7 +118,67 @@ theorem integral_opNorm_sq_div_pow_le_of_hasSubgaussianMGF [IsProbabilityMeasure
   exact mul_le_mul (by linarith only [Real.add_one_le_exp 1, h7]) h6 (by positivity)
     (Real.exp_pos _).le
 
+/-- **The mean norm of a random operator with sub-Gaussian bilinear forms.** If the variables
+`⟪y, G x⟫`, for `‖x‖, ‖y‖ ≤ 1`, are sub-Gaussian with variance proxy `c`, then `‖G‖` is square
+integrable with `𝔼 ‖G‖² ≤ 256 c (1 + dim E + dim F)`, and `𝔼 ‖G‖` is at most the square root of this
+bound. Nothing is assumed about the dependence between the entries of `G`. -/
+theorem memLp_and_integral_opNorm_le_of_hasSubgaussianMGF [IsProbabilityMeasure P]
+    (hGm : AEStronglyMeasurable (fun ω => ‖G ω‖) P)
+    (hG : ∀ (x : E) (y : F), ‖x‖ ≤ 1 → ‖y‖ ≤ 1 →
+      HasSubgaussianMGF (fun ω => ⟪y, G ω x⟫) c P) :
+    MemLp (fun ω => ‖G ω‖) 2 P ∧
+      ∫ ω, ‖G ω‖ ^ 2 ∂P ≤ 256 * c * (1 + finrank ℝ E + finrank ℝ F) ∧
+      ∫ ω, ‖G ω‖ ∂P ≤ 16 * √c * √(1 + finrank ℝ E + finrank ℝ F) := by
+  have key {b : ℝ≥0} (hb : c < b) : Integrable (fun ω => ‖G ω‖ ^ 2) P ∧
+      ∫ ω, ‖G ω‖ ^ 2 ∂P ≤ 256 * b * (1 + finrank ℝ E + finrank ℝ F) := by
+    have hb0 : (0 : ℝ) < b := by exact_mod_cast zero_le.trans_lt hb
+    obtain ⟨hi, h⟩ := integral_opNorm_sq_div_pow_le_of_hasSubgaussianMGF hGm
+      (NNReal.coe_ne_zero.1 hb0.ne') (fun x y hx hy => (hG x y hx hy).mono hb.le) 1
+    simp only [pow_one, Nat.cast_one] at hi h
+    rw [integral_div, div_le_iff₀ (by positivity)] at h
+    exact ⟨(hi.mul_const (64 * b)).congr (.of_forall fun ω => div_mul_cancel₀ _ (by positivity)),
+      by linarith only [h]⟩
+  have hmem := (memLp_two_iff_integrable_sq hGm).2 (key (lt_add_one c)).1
+  have hsq : ∫ ω, ‖G ω‖ ^ 2 ∂P ≤ 256 * c * (1 + finrank ℝ E + finrank ℝ F) := by
+    refine ge_of_tendsto (x := 𝓝[>] c)
+      (f := fun b : ℝ≥0 => 256 * (b : ℝ) * (1 + finrank ℝ E + finrank ℝ F)) ?_
+      (Filter.mem_of_superset self_mem_nhdsWithin fun b hb => (key hb).2)
+    exact ((by fun_prop : Continuous fun b : ℝ≥0 =>
+      256 * (b : ℝ) * (1 + finrank ℝ E + finrank ℝ F)).tendsto c).mono_left nhdsWithin_le_nhds
+  refine ⟨hmem, hsq, le_of_sq_le_sq ?_ (by positivity)⟩
+  have hvar := variance_nonneg (fun ω => ‖G ω‖) P
+  rw [variance_eq_sub hmem] at hvar
+  rw [mul_pow, mul_pow, Real.sq_sqrt c.coe_nonneg, Real.sq_sqrt (by positivity)]
+  norm_num
+  exact (sub_nonneg.1 hvar).trans hsq
+
 end Subgaussian
+
+/-- **The mean norm of a linear image of a Gaussian vector.** For a linear map `A` from a Euclidean
+space to the operators from `F` to `G`, and a standard Gaussian vector `Z`, the mean of `‖A Z‖` is
+at most `16 ‖A‖ √(1 + dim F + dim G)`. This applies to symmetric, Hermitian and structured Gaussian
+matrices. -/
+theorem integral_opNorm_apply_stdGaussian_le {E F G : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] (A : E →L[ℝ] F →L[ℝ] G) :
+    ∫ z, ‖A z‖ ∂stdGaussian E ≤ 16 * ‖A‖ * √(1 + finrank ℝ F + finrank ℝ G) := by
+  have hcont : Continuous fun z => ‖A z‖ := by fun_prop
+  have h := (memLp_and_integral_opNorm_le_of_hasSubgaussianMGF (P := stdGaussian E) (G := A)
+    (c := (‖A‖ ^ 2).toNNReal) hcont.aestronglyMeasurable fun x y hx hy => ?_).2.2
+  · rwa [Real.coe_toNNReal _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg A)] at h
+  let L : StrongDual ℝ E := (innerSL ℝ y).comp ((ContinuousLinearMap.apply ℝ G x).comp A)
+  have hL : ‖L‖ ≤ ‖A‖ := L.opNorm_le_bound (norm_nonneg A) fun z => by
+    refine (norm_inner_le_norm y (A z x)).trans ?_
+    calc ‖y‖ * ‖A z x‖ ≤ 1 * (‖A‖ * ‖z‖ * 1) := by
+          gcongr
+          exact (A z).le_of_opNorm_le_of_le (A.le_opNorm z) hx
+      _ = ‖A‖ * ‖z‖ := by ring
+  have h0 := integral_strongDual_stdGaussian L
+  refine HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le (Z := L)
+    (IsGaussian.hasGaussianLaw_id.map L) h0 ?_
+  rw [← variance_of_integral_eq_zero L.continuous.aemeasurable h0, variance_dual_stdGaussian]
+  exact pow_le_pow_left₀ (norm_nonneg _) hL 2
 
 /-- **Moments of the operator norm of a standard Gaussian matrix:** `𝔼 (‖G‖² / 64) ^ k` is at most
 `2 ^ k (k ^ k + (1 + 2 (n + m)) ^ k)` for a matrix with `m` rows and `n` columns. -/

@@ -59,6 +59,13 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Admissible partitions, both directions (Theorem 6.30, Problem 6.11 b) | `Metric.exists_admissible_partitions`, `Metric.chainingFunctional_le_of_admissible_partitions` | `ForMathlib/Topology/MetricSpace/AdmissiblePartitions.lean` |
 | Fernique's theorem (Theorem 6.16) and Sudakov–Fernique for expected suprema | `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup`, `…expectedSup_le_of_canonicalDist_le` | `ForMathlib/Probability/Distributions/Gaussian/StationaryEntropyIntegral.lean`, `ForMathlib/Topology/MetricSpace/EntropyIntegralLowerBound.lean` |
 | Width of convex hulls of sequences and the converse (Lemma 6.31, Corollary 6.32, Theorem 6.33) | `ProbabilityTheory.expectedSup_range_le_of_dist_mul_sqrt_log_le`, `…gaussianWidth_le_of_subset_closure_convexHull`, `…IsGaussianProcess.exists_seq_range_subset_closure_convexHull` | `ForMathlib/Probability/Distributions/Gaussian/WidthConvexHull.lean`, `ForMathlib/Analysis/Convex/AdmissiblePartitionsConvexHull.lean` |
+| Derivatives of `x ↦ τ (p (A x))` for a trace `τ` on any normed algebra (proof of Lemma 9.26) | `ContinuousLinearMap.norm_fderiv_map_aeval_le`, `…norm_iteratedFDeriv_two_map_aeval_le` | `ForMathlib/Analysis/Calculus/TracialPolynomial.lean` |
+| Theorem 9.20 for functions which are not standardized, and the bound for traces of polynomials (Lemma 9.26) | `ContDiff.wassersteinEDist_map_standardize_stdGaussian_le`, `ProbabilityTheory.wassersteinEDist_map_standardize_map_aeval_le` | `ForMathlib/Probability/Distributions/Gaussian/TraceNormalApproximation.lean`, `ForMathlib/Probability/Distributions/Gaussian/NormMoments.lean` |
+| Mean norm of any random operator with sub-Gaussian bilinear forms (Example 5.10) | `ProbabilityTheory.memLp_and_integral_opNorm_le_of_hasSubgaussianMGF` | `ForMathlib/Probability/Distributions/Gaussian/Matrix/GaussianMatrixNormMoment.lean` |
+| Covariance and variance of products of functions of independent variables (Lemma 9.27, for symmetric laws) | `ProbabilityTheory.covariance_prod_eval_pi`, `…covariance_prod_pow_pi_nonneg`, `…sum_sq_mul_variance_le_variance_sum` | `ForMathlib/Probability/Moments/ProductCovariance.lean` |
+| Variance of Gaussian polynomials with nonnegative coefficients | `ProbabilityTheory.sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal` | `ForMathlib/Probability/Distributions/Gaussian/MonomialVariance.lean` |
+| Central limit theorem with rate `C / n` for `Tr p(X / √n)` (Example 9.24, Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_trace_aeval_wigner_le` | `ForMathlib/Probability/RandomMatrix/WignerTraceNormalApproximation.lean`, `GaussianTraceNormalApproximation.lean` |
+| Normal approximation of Gaussian quadratic forms, and Problem 9.11(a) for any permutation | `ProbabilityTheory.wassersteinEDist_map_quadForm_pi_gaussianReal_le`, `…wassersteinEDist_map_sum_mul_comp_perm_pi_gaussianReal_le` | `ForMathlib/Probability/Distributions/Gaussian/QuadraticFormNormalApproximation.lean` |
 
 ## Available already (not redone)
 
@@ -114,6 +121,11 @@ LML: the mean form with the empirical Rademacher complexity
 * The number of multi-indices of degree at most `m` is proved once
   (`Finset.card_biUnion_range_succ_piAntidiag`), used by the depth chapter and by the count of
   lattice points of the `ℓ¹` ball.
+* The count of ordered pairs above an unordered pair is proved once (`Sym2.card_filter_mk_eq_le_two`,
+  `ForMathlib/Algebra/BigOperators/Sym2Sum.lean`); `SupLinearForm.lean` had it inline.
+* The mean norm of Gaussian matrices is one bound for random operators with sub-Gaussian bilinear
+  forms, whatever the dependence between the entries; it follows from the moment bound of the
+  same file, and replaces a separate treatment of linear images of Gaussian vectors.
 
 ## Kept, with reasons
 
@@ -177,6 +189,13 @@ LML: the mean form with the empirical Rademacher complexity
 * Fernique's theorem asks that translations preserve distances, not that the law be stationary.
 * Converse of Theorem 6.30: the partition of level `0` must be trivial. Partitions need not be nested.
 
+* Proposition 9.25 is for polynomials, as in the notes. Other test functions need a functional
+  calculus derivative; no caller. The uniform rate asks for nonnegative coefficients, which give the
+  lower bound for the variance. Without them the bound is `C / (n V)`.
+* The constants `16` and `36` of the operator norm bounds come from the net argument.
+* Problem 9.11(a) excludes cycles of length `1` and `2`: they change the mean or the variance. The
+  general quadratic form theorem covers them.
+
 ## To do
 
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
@@ -184,9 +203,11 @@ LML: the mean form with the empirical Rademacher complexity
    every `x`, not only in the domain.
 2. Section 8.3: the abstract Theorem 8.17 (operators `Γ_i` with `Γ_i (P_t f) ≲ P_t (Γ_i f)`) and the
    Gaussian Corollary 8.18, which needs Ornstein–Uhlenbeck hypercontractivity.
-3. Proposition 9.25: the central limit theorem for traces with the rate `C / N` in the Wasserstein
-   distance, for polynomials of Gaussian matrices which depend linearly on their coordinates; Lemma 9.27
-   for symmetric laws. Then the potential in any dimension (Lemma 9.11, Corollary 9.12).
+3. The potential in any dimension (Lemma 9.11, Corollary 9.12). Proposition 9.25 is done. For the
+   rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
+   limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`). Problem 9.11(c), for other laws,
+   should follow from Tau Ceti's `wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`, which
+   asks for fourth moments where the notes ask for third moments.
 4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
    contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
    several areas and one blueprint entry, so it is replaced in a separate change on `main`.
@@ -251,3 +272,7 @@ LML: the mean form with the empirical Rademacher complexity
   differentiated; no caller.
 * Azuma-Hoeffding with predictable bounds (Corollary 3.9, done) is indexed by the natural
   numbers; another index order needs no new idea and has no caller.
+* `hasSubgaussianMGF_id_gaussianReal` (LML) is a special case of Tau Ceti's
+  `hasSubgaussianMGF_sub_gaussianReal`.
+* `NTK.integral_quadForm_sq_stdGaussian` is the uncentred form of
+  `integral_sq_quadForm_sub_trace_eq_pi`; its variance is now `variance_quadForm_pi_gaussianReal`.

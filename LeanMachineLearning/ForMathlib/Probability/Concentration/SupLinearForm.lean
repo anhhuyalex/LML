@@ -10,9 +10,10 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Sym.Sym2
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Suprema of linear forms in independent bounded variables
@@ -86,14 +87,10 @@ private lemma quadraticForm_eq_sum_sym2 {n : Type*} [Fintype n] [DecidableEq n] 
 /-- The coefficients of the quadratic form at a unit vector have square sum at most `2`. -/
 private lemma sum_sq_sum_sym2_le {n : Type*} [Fintype n] [DecidableEq n] (v : n → ℝ) :
     ∑ e, (∑ p : n × n with s(p.1, p.2) = e, v p.1 * v p.2) ^ 2 ≤ 2 * (∑ i, v i ^ 2) ^ 2 := by
-  have hcard (e : Sym2 n) : (Finset.univ.filter fun p : n × n => s(p.1, p.2) = e).card ≤ 2 := by
-    induction e with | _ i j
-    refine (Finset.card_le_card (t := {(i, j), (j, i)}) fun p hp => ?_).trans Finset.card_le_two
-    simpa [Prod.ext_iff] using (Finset.mem_filter.1 hp).2
   calc ∑ e, (∑ p : n × n with s(p.1, p.2) = e, v p.1 * v p.2) ^ 2
       ≤ ∑ e, 2 * ∑ p : n × n with s(p.1, p.2) = e, (v p.1 * v p.2) ^ 2 := by
         refine Finset.sum_le_sum fun e _ => sq_sum_le_card_mul_sum_sq.trans ?_
-        exact mul_le_mul_of_nonneg_right (mod_cast hcard e)
+        exact mul_le_mul_of_nonneg_right (mod_cast Sym2.card_filter_mk_eq_le_two e)
           (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     _ = 2 * (∑ i, v i ^ 2) ^ 2 := by
         rw [← Finset.mul_sum, Finset.sum_fiberwise, sq (∑ i, v i ^ 2), Finset.sum_mul_sum]

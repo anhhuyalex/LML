@@ -6,7 +6,8 @@ December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.
 Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
 Marton's tensorization theorem, Talagrand's
 concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the majorizing
-measure theorem and combinatorial dimension from Chapters~5--7 and the sharp transitions of Chapter~8, and lists where other statements of the
+measure theorem and combinatorial dimension from Chapters~5--7 the sharp transitions of Chapter~8 and the
+central limit theorem for eigenvalue statistics from Chapter~9, and lists where other statements of the
 notes are already formalized.
 
 \section{Multilinear extensions and Russo's formula}
@@ -2601,6 +2602,290 @@ integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower 
 Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
 \end{proof}
 
+\section{Normal approximation of eigenvalue statistics (van Handel, Section~9.3)}\label{sec:vanhandel:trace-clt}
+
+This section proves Proposition~9.25 of the notes: the central limit theorem, with rate $1/n$ in the Wasserstein
+distance, for $\operatorname{Tr}[(X/\sqrt n)^q]$ with $X$ a Gaussian Wigner matrix. The argument is written for the
+trace of a polynomial of a Gaussian element of a normed algebra, and the matrix statements are special cases.
+Throughout, $q$ is a real polynomial which dominates $p$, that is $|p_k|\le q_k$ for all coefficients. For
+$p=x^k$ take $q=p$. The law of $(Y-\mathbf EY)/\sqrt{\operatorname{Var}Y}$ is called the standardized law of $Y$.
+
+\begin{lemma}[Derivatives of a polynomial in a normed algebra]\label{lem:vanhandel:tracial-polynomial}
+  \lean{Polynomial.norm_coeff_derivative_le_of_norm_coeff_le, Polynomial.norm_aeval_le_eval_of_norm_coeff_le,
+    Polynomial.contDiff_aeval_normedAlgebra, Polynomial.fderiv_aeval_apply_eq_sum,
+    Polynomial.seminorm_fderiv_aeval_le}
+  \leanok
+\litsource{van Handel, proof of Lemma~9.26, for matrices and $p=x^q$}
+Let $\mathcal A$ be a normed algebra, not necessarily commutative. The map $a\mapsto p(a)$ is smooth, with
+derivative $h\mapsto\sum_kp_k\sum_{i<k}a^{k-1-i}ha^i$. Let $F$ be a seminorm on $\mathcal A$ with
+$F(ab)\le\|a\|F(b)$ and $F(ab)\le F(a)\|b\|$. Then $\|p(a)\|\le q(\|a\|)$, and the derivative in the direction
+$h$ has seminorm at most $q'(\|a\|)F(h)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiate the monomials with the product rule and use the triangle inequality.
+\end{proof}
+
+\begin{theorem}[Derivatives of the trace of a polynomial]\label{thm:vanhandel:trace-derivatives}
+  \lean{ContinuousLinearMap.contDiff_map_aeval, ContinuousLinearMap.hasFDerivAt_map_aeval_of_map_mul_comm,
+    ContinuousLinearMap.norm_fderiv_map_aeval_le, ContinuousLinearMap.norm_iteratedFDeriv_two_map_aeval_le}
+  \leanok
+\litsource{van Handel, proof of Lemma~9.26, for matrices and $p=x^q$}
+Let $F$ be as in Lemma~\ref{lem:vanhandel:tracial-polynomial}, let $\tau$ be a continuous linear map on
+$\mathcal A$ with $\tau(ab)=\tau(ba)$ and $\|\tau(ab)\|\le F(a)F(b)$, and let $A$ be a continuous linear map from a
+normed space to $\mathcal A$ with $F(Ah)\le K\|h\|$. The derivative of $f(x)=\tau(p(Ax))$ is
+$h\mapsto\tau(p'(Ax)\,Ah)$, and
+\[
+\|\nabla f(x)\|\le F(1)\,K\,q'(\|Ax\|),\qquad \|\nabla^2f(x)\|\le K^2\,q''(\|Ax\|).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:tracial-polynomial}
+The trace property collects the $k$ terms of the derivative of $a^k$ into one. The second derivative in the
+directions $h,h'$ is $\tau$ of the product of the derivative of $p'$ in the direction $Ah'$ with $Ah$, and
+Lemma~\ref{lem:vanhandel:tracial-polynomial} applies to $p'$. The factor $F(1)$, which is $\sqrt n$ for matrices,
+appears only in the first bound.
+\end{proof}
+
+\begin{lemma}[Moments of a polynomial in the norm of a Gaussian vector]\label{lem:vanhandel:gaussian-poly-moments}
+  \lean{Polynomial.eLpNorm_eval_norm_le, ProbabilityTheory.eLpNorm_stdGaussian_le_kahaneConst_mul,
+    ProbabilityTheory.eLpNorm_eval_norm_stdGaussian_le}
+  \leanok
+\litsource{van Handel, proof of Lemma~9.26, with Gaussian concentration in place of the Kahane--Khintchine inequality}
+Let $r$ be a polynomial of degree at most $d$ with nonnegative coefficients, $Z$ a standard Gaussian vector, $A$ a
+linear map to a normed space and $\mathbf E\|AZ\|\le M$. For $p\ge1$ the norm of $r(\|AZ\|)$ in $L^p$ is at most
+$r(\kappa M)$, where $\kappa$ is the constant of the Kahane--Khintchine inequality between the moments of orders
+$1$ and $pd$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Minkowski's inequality and monotonicity of the $L^p$ norms give the bound $r(L)$ with $L$ the norm of $\|AZ\|$ in
+$L^{pd}$. The Kahane--Khintchine inequality for Gaussian measures bounds $L$ by $\kappa M$.
+\end{proof}
+
+\begin{theorem}[Second-order Poincar\'e inequality, standardized]\label{thm:vanhandel:second-order-poincare}
+  \lean{ContDiff.wassersteinEDist_map_standardize_stdGaussian_le}
+  \leanok
+\litsource{van Handel, Theorem~9.20}
+Let $f$ be a $C^2$ function on a finite-dimensional inner product space whose second derivative grows at most
+polynomially, and let $V=\operatorname{Var}f(Z)>0$. The Wasserstein distance from the standardized law of $f(Z)$ to
+$N(0,1)$ is at most
+\[
+\frac3{\sqrt{2\pi}\,V}\,\big(\mathbf E\|\nabla^2f(Z)\|^4\big)^{1/4}\big(\mathbf E\|\nabla f(Z)\|^4\big)^{1/4}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the inequality of Tau~Ceti (\texttt{ContDiff.wassersteinEDist\_map\_stdGaussian\_le}), stated for functions
+with mean $0$ and variance $1$, to $(f-\mathbf Ef(Z))/\sqrt V$.
+\end{proof}
+
+\begin{theorem}[Normal approximation of the trace of a polynomial]\label{thm:vanhandel:trace-normal}
+  \lean{ProbabilityTheory.wassersteinEDist_map_standardize_map_aeval_le}
+  \leanok
+\litsource{van Handel, Lemma~9.26 and proof of Proposition~9.25, for Gaussian Wigner matrices and $p=x^q$}
+In the setting of Theorem~\ref{thm:vanhandel:trace-derivatives} with a real trace $\tau$ and a standard Gaussian
+vector $Z$, let $\mathbf E\|AZ\|\le M$ and $V=\operatorname{Var}\tau(p(AZ))>0$. The Wasserstein distance from the
+standardized law of $\tau(p(AZ))$ to $N(0,1)$ is at most
+$\frac3{\sqrt{2\pi}}F(1)K^3V^{-1}q''(\kappa M)q'(\kappa M)$, where $\kappa$ is the Kahane--Khintchine constant between
+the moments of orders $1$ and $4\deg q$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:trace-derivatives, lem:vanhandel:gaussian-poly-moments, thm:vanhandel:second-order-poincare}
+Insert the bounds of Theorem~\ref{thm:vanhandel:trace-derivatives} in
+Theorem~\ref{thm:vanhandel:second-order-poincare} and take fourth moments with
+Lemma~\ref{lem:vanhandel:gaussian-poly-moments}.
+\end{proof}
+
+\begin{lemma}[Frobenius and operator norms]\label{lem:vanhandel:frobenius-ideal}
+  \lean{Matrix.frobenius_norm_mul_le_l2_opNorm_mul, Matrix.frobenius_norm_mul_le_mul_l2_opNorm}
+  \leanok
+\litsource{van Handel, proof of Lemma~9.26 (the matrix H\"older inequality)}
+For real or complex rectangular matrices $\|AB\|_F\le\|A\|\,\|B\|_F$ and $\|AB\|_F\le\|A\|_F\,\|B\|$, where
+$\|\cdot\|$ is the operator norm and $\|\cdot\|_F$ the Frobenius norm.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first bound holds column by column. The second follows by taking adjoints.
+\end{proof}
+
+\begin{theorem}[Mean operator norm]\label{thm:vanhandel:mean-operator-norm}
+  \lean{ProbabilityTheory.memLp_and_integral_opNorm_le_of_hasSubgaussianMGF,
+    ProbabilityTheory.integral_opNorm_apply_stdGaussian_le, ProbabilityTheory.integral_l2_opNorm_apply_stdGaussian_le}
+  \leanok
+\litsource{van Handel, Example~5.10, for matrices with independent sub-Gaussian entries}
+Let $G$ be a random operator between Euclidean spaces of dimensions $d$ and $d'$ such that $\langle y,Gx\rangle$ is
+sub-Gaussian with variance proxy $c$ for all $x,y$ in the unit balls. Then $\|G\|$ is square integrable,
+$\mathbf E\|G\|^2\le256\,c\,(1+d+d')$ and $\mathbf E\|G\|\le16\sqrt{c\,(1+d+d')}$. Nothing is assumed about the
+dependence between the entries. In particular, let $A$ be a linear map from a Euclidean space to the
+$n\times n$ real or complex matrices, with $\|Ax\|\le K\|x\|$. Then $\mathbf E\|AZ\|\le36K\sqrt n$ for a standard
+Gaussian vector $Z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound on the second moment comes from a union bound over nets of the two unit balls. For $G=AZ$ the variable
+$\langle y,(AZ)x\rangle$ is a linear form in $Z$ with coefficient vector of norm at most $\|A\|$, hence it is
+sub-Gaussian with proxy $\|A\|^2$. This includes symmetric and Hermitian matrices without splitting them into
+triangular parts.
+\end{proof}
+
+\begin{theorem}[Eigenvalue statistics of Gaussian matrices]\label{thm:vanhandel:gaussian-matrix-trace}
+  \lean{ProbabilityTheory.wassersteinEDist_map_standardize_re_trace_aeval_le}
+  \leanok
+\litsource{van Handel, Lemma~9.26 and proof of Proposition~9.25, for Gaussian Wigner matrices and $p=x^q$}
+Let $X=AZ$ be a real or complex $n\times n$ matrix which is a linear function of a standard Gaussian vector $Z$, with
+$\|Ax\|_F\le K\|x\|$, and let $V=\operatorname{Var}\operatorname{Re}\operatorname{Tr}p(X)>0$. The Wasserstein
+distance from the standardized law of $\operatorname{Re}\operatorname{Tr}p(X)$ to $N(0,1)$ is at most
+$\frac3{\sqrt{2\pi}}\sqrt n\,K^3V^{-1}q''(L)q'(L)$ with $L=36\kappa K\sqrt n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:trace-normal, lem:vanhandel:frobenius-ideal, thm:vanhandel:mean-operator-norm}
+Apply Theorem~\ref{thm:vanhandel:trace-normal} to the algebra of matrices with the operator norm, the Frobenius norm
+$F$ and $\tau=\operatorname{Re}\operatorname{Tr}$. Here $F(1)=\sqrt n$.
+\end{proof}
+
+\begin{lemma}[Products of functions of independent variables]\label{lem:vanhandel:product-covariance}
+  \lean{ProbabilityTheory.memLp_two_prod_eval_pi, ProbabilityTheory.covariance_prod_eval_pi,
+    ProbabilityTheory.covariance_prod_eval_pi_nonneg,
+    ProbabilityTheory.variance_mul_prod_integral_sq_le_variance_prod_eval_pi,
+    ProbabilityTheory.integral_pow_mul_integral_pow_mem_Icc, ProbabilityTheory.covariance_prod_pow_pi_nonneg,
+    ProbabilityTheory.sum_sq_mul_variance_le_variance_sum}
+  \leanok
+\litsource{van Handel, Lemma~9.27, for Gaussian variables}
+Let $g_1,\dots,g_k$ be independent, and let $f_i,h_i$ be functions with $f_i(g_i),h_i(g_i)$ square integrable. Then
+\[
+\operatorname{Cov}\Big[\prod_if_i(g_i),\prod_ih_i(g_i)\Big]
+=\prod_i\mathbf E[f_i(g_i)h_i(g_i)]-\prod_i\mathbf E[f_i(g_i)]\,\mathbf E[h_i(g_i)],
+\]
+and $\operatorname{Var}\prod_if_i(g_i)\ge\operatorname{Var}f_j(g_j)\prod_{i\ne j}\mathbf E[f_i(g_i)^2]$ for each $j$.
+If the laws of the $g_i$ are symmetric and have moments of all orders, two monomials in the $g_i$ have a nonnegative
+covariance. If $Y_1,\dots,Y_m$ have nonnegative covariances and $c_a\ge0$, then
+$\operatorname{Var}\sum_ac_aY_a\ge\sum_ac_a^2\operatorname{Var}Y_a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first identity is Fubini's theorem. The second statement is the case $f=h$, with
+$(\mathbf Ef_i(g_i))^2\le\mathbf Ef_i(g_i)^2$ for $i\ne j$. For monomials, $\mathbf E[g^a]\,\mathbf E[g^b]$ is zero
+unless $a$ and $b$ are both even, and is then at most $\mathbf E[g^{a+b}]$ by H\"older's inequality. The last statement
+expands the variance and drops the terms off the diagonal.
+\end{proof}
+
+\begin{theorem}[Variance of a Gaussian polynomial]\label{thm:vanhandel:gaussian-polynomial-variance}
+  \lean{ProbabilityTheory.one_le_variance_pow_gaussianReal, ProbabilityTheory.one_le_variance_prod_pow_pi_gaussianReal,
+    ProbabilityTheory.sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal}
+  \leanok
+\litsource{compare van Handel, proof of Proposition~9.25, where only monomials with distinct factors are used}
+A nonconstant monomial in independent standard Gaussian variables has variance at least $1$. The variance of a
+polynomial with nonnegative coefficients is at least the sum of the squares of the coefficients of its nonconstant
+monomials, also when a monomial is listed several times.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:product-covariance}
+Let $a_m=\mathbf Eg^m$. The recursion $a_{m+2}=(m+1)a_m$ gives $a_m^2+1\le a_{2m}$ for $m\ge1$ by induction in steps
+of two, that is $\operatorname{Var}g^m\ge1$. In particular all second moments $a_{2m}$ are at least $1$, so
+Lemma~\ref{lem:vanhandel:product-covariance} gives the case of a monomial, and then the case of a polynomial.
+\end{proof}
+
+\begin{theorem}[Linear statistics of Gaussian Wigner matrices]\label{thm:vanhandel:wigner-trace}
+  \lean{ProbabilityTheory.wassersteinEDist_map_standardize_trace_aeval_wigner_le, Sym2.card_filter_mk_eq_le_two,
+    Sym2.sum_sum_mk_le_two_mul_sum}
+  \leanok
+\litsource{van Handel, proof of Proposition~9.25, for $p=x^q$ and unit weights}
+Let $X$ be the symmetric $n\times n$ matrix with entries $s_{ij}g_{ij}/\sqrt n$, where the $g_{ij}$, $i\le j$, are
+independent standard Gaussian variables and $|s_{ij}|\le S$. If $V=\operatorname{Var}\operatorname{Tr}p(X)>0$, the
+Wasserstein distance from the standardized law of $\operatorname{Tr}p(X)$ to $N(0,1)$ is at most $C/(nV)$, where
+$C=\frac{6\sqrt2}{\sqrt{2\pi}}S^3q''(L)q'(L)$ and $L=36\sqrt2\,\kappa S$ do not depend on $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-matrix-trace}
+Each unordered pair comes from at most two ordered pairs, so Theorem~\ref{thm:vanhandel:gaussian-matrix-trace} applies
+with $K=\sqrt2\,S/\sqrt n$.
+\end{proof}
+
+\begin{theorem}[Central limit theorem for eigenvalue statistics]\label{thm:vanhandel:wigner-clt}
+  \lean{ProbabilityTheory.coeff_sq_mul_pow_le_variance_trace_aeval_wigner,
+    ProbabilityTheory.exists_wassersteinEDist_trace_aeval_wigner_le}
+  \leanok
+\litsource{van Handel, Example~9.24 and Proposition~9.25, for $p=x^q$ and unit weights}
+Let $X$ be as in Theorem~\ref{thm:vanhandel:wigner-trace}, with weights $0<c\le s_{ij}\le S$, and let $p$ be a
+nonconstant polynomial with nonnegative coefficients. Then $\operatorname{Var}\operatorname{Tr}p(X)\ge p_k^2c^{2k}$ for
+every $k\ge1$ and every $n\ge1$. There is a constant $C$, depending only on $p$, $c$ and $S$, such that for every
+$n\ge1$ the Wasserstein distance from the standardized law of $\operatorname{Tr}p(X)$ to $N(0,1)$ is at most $C/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:wigner-trace, thm:vanhandel:gaussian-polynomial-variance}
+The trace of $X^k$ is $n^{-k/2}$ times a sum over $n^k$ closed words, each a nonconstant monomial with coefficient at
+least $c^k$. By Theorem~\ref{thm:vanhandel:gaussian-polynomial-variance} the variance is at least
+$n^k\cdot n^{-k}p_k^2c^{2k}$. Insert this in Theorem~\ref{thm:vanhandel:wigner-trace}.
+\end{proof}
+
+Weight $1$ gives the matrices of the notes, and weight $\sqrt2$ on the diagonal gives the Gaussian orthogonal
+ensemble.
+
+\begin{remark}[The lower bound for the variance]\label{rem:vanhandel:wigner-variance}
+The notes bound $\operatorname{Var}Z$ below by $n(n-1)\cdots(n-q+1)/n^q$, using only the words $i_1,\dots,i_q$ with
+distinct letters. This number is $0$ for $n<q$, so that argument does not cover those $n$. All closed words have
+variance at least $1$, and there are $n^q$ of them, which gives $\operatorname{Var}Z\ge1$ for all $n\ge1$. The notes also
+state that a word with distinct letters has variance exactly $1$. For $q=2$ the word is $X_{i_1i_2}X_{i_2i_1}=X_{i_1i_2}^2$,
+whose variance is $2$. Only the lower bound is needed, so the conclusion is not affected.
+\end{remark}
+
+\begin{lemma}[Fourth moments of Euclidean norms]\label{lem:vanhandel:fourth-moment-norm}
+  \lean{MeasureTheory.integral_sq_sum_sq_le, ProbabilityTheory.integral_norm_pow_four_apply_stdGaussian_le}
+  \leanok
+\litsource{auxiliary; used for van Handel, Problem~9.11}
+Let $Y_1,\dots,Y_m$ be real random variables, not necessarily independent, with $\mathbf E[Y_i^4]\le c\,(\mathbf E[Y_i^2])^2$.
+Then $\mathbf E[(\sum_iY_i^2)^2]\le c\,(\sum_i\mathbf E[Y_i^2])^2$. In particular
+$\mathbf E\|AZ\|^4\le3\,(\mathbf E\|AZ\|^2)^2$ for a standard Gaussian vector $Z$ and a linear map $A$ between
+Euclidean spaces.
+\end{lemma}
+\begin{proof}
+  \leanok
+Expand the square and use $\mathbf E[Y_i^2Y_j^2]\le(\mathbf E[Y_i^4]\,\mathbf E[Y_j^4])^{1/2}$. The coordinates of $AZ$ are
+centred Gaussian variables, for which $c=3$.
+\end{proof}
+
+\begin{theorem}[Gaussian quadratic forms]\label{thm:vanhandel:quadratic-form-normal}
+  \lean{ContinuousLinearMap.hasFDerivAt_inner_self_apply, ContinuousLinearMap.norm_fderiv_inner_self_apply,
+    ContinuousLinearMap.norm_iteratedFDeriv_two_inner_self_apply_le,
+    ProbabilityTheory.wassersteinEDist_map_standardize_inner_self_apply_le,
+    ProbabilityTheory.integral_quadForm_pi_gaussianReal, ProbabilityTheory.integral_norm_sq_toEuclideanCLM_stdGaussian,
+    ProbabilityTheory.variance_quadForm_pi_gaussianReal, ProbabilityTheory.wassersteinEDist_map_quadForm_pi_gaussianReal_le}
+  \leanok
+\litsource{application of van Handel, Theorem~9.20; generalizes Problem~9.11(a)}
+Let $g$ have independent standard Gaussian coordinates, let $C$ be a real square matrix and $S=C+C^{\mathsf T}\ne0$. Then
+$g^{\mathsf T}Cg$ has mean $\operatorname{Tr}C$ and variance $\frac12\|S\|_F^2$, and the Wasserstein distance from its
+standardized law to $N(0,1)$ is at most $4\|S\|/\|S\|_F$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:second-order-poincare, lem:vanhandel:fourth-moment-norm}
+The gradient of $f(x)=x^{\mathsf T}Cx$ is $Sx$ and its Hessian is $S$. By Lemma~\ref{lem:vanhandel:fourth-moment-norm},
+$(\mathbf E\|Sg\|^4)^{1/4}\le\frac43(\mathbf E\|Sg\|^2)^{1/2}=\frac43\|S\|_F$. Theorem~\ref{thm:vanhandel:second-order-poincare}
+gives the bound $\frac8{\sqrt{2\pi}}\|S\|/\|S\|_F$.
+\end{proof}
+
+\begin{theorem}[A dependent central limit theorem]\label{thm:vanhandel:cyclic-clt}
+  \lean{ProbabilityTheory.wassersteinEDist_map_sum_mul_comp_perm_pi_gaussianReal_le}
+  \leanok
+\litsource{van Handel, Problem~9.11(a), for the cyclic shift}
+Let $\sigma$ be a permutation of $n\ge1$ points without cycles of length $1$ or $2$, and let $g_1,\dots,g_n$ be independent
+standard Gaussian variables. The Wasserstein distance from the law of $n^{-1/2}\sum_ig_ig_{\sigma(i)}$ to $N(0,1)$ is at most
+$4\sqrt2/\sqrt n$. For $\sigma(i)=i+1$ modulo $n$, with $n\ge3$, this is the statement of the notes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:quadratic-form-normal}
+Take for $C$ the permutation matrix. Then $\operatorname{Tr}C=0$, $\|S\|\le2$, and $\|S\|_F^2=2n$, since the entries of $C$ and
+$C^{\mathsf T}$ equal to $1$ are at different places.
+\end{proof}
+
 \section{Statements of the notes formalized elsewhere}\label{sec:vanhandel:elsewhere}
 
 The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.
@@ -2697,8 +2982,19 @@ minoration (\texttt{ProbabilityTheory.IsGaussianProcess.sudakov\_minoration}, Th
 (\texttt{TauCeti.dudley\_entropy\_bound}, Theorem~5.24), Lindeberg's replacement
 (\texttt{TauCeti.Probability.abs\_integral\_pi\_sub\_integral\_pi\_le}, Theorem~9.2), Pajor's lemma and
 Sauer--Shelah (\texttt{Finset.card\_le\_card\_shatterer}, \texttt{Finset.card\_shatterer\_le\_sum\_vcDim},
-Theorem~7.19 and Lemma~7.12), and a second-order Poincar\'e inequality
-(\texttt{ContDiff.tvDist\_map\_stdGaussian\_le}, Theorem~9.20).
+Theorem~7.19 and Lemma~7.12), the semicircle law in probability under Lindeberg's condition and almost surely
+(\texttt{TauCeti.Probability.wigner\_semicircle\_in\_probability\_of\_lindeberg},
+\texttt{TauCeti.Probability.wigner\_semicircle\_ae}, Theorem~9.4 and Problem~9.5), the replacement of the entries in the
+trace of the resolvent
+(\texttt{Matrix.norm\_integral\_pi\_trace\_inv\_add\_sum\_smul\_add\_conj\_smul\_sub\_smul\_one\_sub\_integral\_pi\_le},
+compare Proposition~9.8), Stein's method in dimension one
+(\texttt{TauCeti.Probability.wassersteinEDist\_le\_iSup\_steinClass}, compare Corollary~9.12, and
+\texttt{TauCeti.Probability.abs\_integral\_deriv\_sub\_mul\_le\_of\_iIndepFun}, compare Proposition~9.17), the
+second-order Poincar\'e inequality
+(\texttt{ContDiff.tvDist\_map\_stdGaussian\_le} for the total variation distance and
+\texttt{ContDiff.wassersteinEDist\_map\_stdGaussian\_le}, Theorem~9.20), and the central limit theorem, without a rate, for
+arbitrary polynomials of the Gaussian orthogonal and unitary ensembles
+(\texttt{TauCeti.Probability.gaussianEnsemble\_linear\_statistic\_clt}, compare Proposition~9.25).
 
 \section{Errata of the source}\label{sec:vanhandel:errata}
 
@@ -2707,4 +3003,7 @@ Theorem~7.19 and Lemma~7.12), and a second-order Poincar\'e inequality
   set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
 \item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
   at most $1$ is needed; see Lemma~\ref{lem:vanhandel:tail-level}.
+\item Proof of Proposition~9.25: the lower bound $n(n-1)\cdots(n-q+1)/n^q$ for the variance is $0$ when $n<q$, and the
+  variance of a word with distinct letters is $2$, not $1$, when $q=2$. The proposition holds; see
+  Remark~\ref{rem:vanhandel:wigner-variance}.
 \end{itemize}
