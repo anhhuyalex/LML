@@ -232,8 +232,8 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_of_shatters [Countable T] [Nonemp
   refine (lintegral_iSup_abs_sum_sub_integral_le_two_mul μ hm hb).trans ?_
   refine (mul_le_mul_right (lintegral_mono fun z =>
     sum_iSup_abs_sum_labelSign_le z hm hb hd) _).trans_eq ?_
-  rw [lintegral_const, measure_univ, mul_one, ENNReal.ofReal_mul (by norm_num),
-    ENNReal.ofReal_ofNat]
+  simp only [lintegral_const, measure_univ, mul_one]
+  rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   ring
 
 private lemma integrableOn_log_unit : IntegrableOn log (Set.Ioo (0 : ℝ) 1) :=
@@ -244,6 +244,15 @@ private lemma integral_log_unit : ∫ ε in Set.Ioo (0 : ℝ) 1, log ε = -1 := 
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
     integral_log]
   simp
+
+private lemma log_three_add_le (d : ℕ) : log 3 + 60 * d * (log 4 + 1) ≤ 144 * (d + 1) := by
+  have h4 : log 4 = 2 * log 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
+  have h3 := log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num)
+  have h2 := mul_le_mul_of_nonneg_left (show log 4 + 1 ≤ 12 / 5 by
+    linarith only [h4, log_two_lt_d9]) (show (0 : ℝ) ≤ 60 * d by positivity)
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  linarith only [h2, h3, hd0]
 
 /-- The entropy integral of a class of constant dimension `d` is at most `12 √(d + 1)`. -/
 private lemma lintegral_sqrt_log_le (d : ℕ) :
@@ -284,17 +293,12 @@ private lemma lintegral_sqrt_log_le (d : ℕ) :
   have hbi : IntegrableOn (fun ε => (a ε / c + c) / 2) (Set.Ioo (0 : ℝ) 1) :=
     ((hai.div_const c).add (hconst c)).div_const 2
   refine (lintegral_mono_ae (hae.mono fun _ h => h.1)).trans ?_
-  rw [← ofReal_integral_eq_lintegral_ofReal hbi (hae.mono fun _ h => h.2), integral_div,
-    integral_add (hai.div_const c) (hconst c), integral_div, hint]
+  have hval : ∫ ε in Set.Ioo (0 : ℝ) 1, (a ε / c + c) =
+      (log 3 + 60 * d * (log 4 + 1)) / c + ∫ _ in Set.Ioo (0 : ℝ) 1, c := by
+    rw [integral_add (hai.div_const c) (hconst c), integral_div, hint]
+  rw [← ofReal_integral_eq_lintegral_ofReal hbi (hae.mono fun _ h => h.2), integral_div, hval]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hsum : log 3 + 60 * d * (log 4 + 1) ≤ c ^ 2 := by
-    have h4 : log 4 = 2 * log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
-    have h3 := log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num)
-    have h2 := mul_le_mul_of_nonneg_left (show log 4 + 1 ≤ 12 / 5 by
-      linarith only [h4, log_two_lt_d9]) (show (0 : ℝ) ≤ 60 * d by positivity)
-    have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-    linarith only [h2, h3, hc2, hd0]
+  have hsum : log 3 + 60 * d * (log 4 + 1) ≤ c ^ 2 := hc2 ▸ log_three_add_le d
   have h := div_le_div_of_nonneg_right hsum hc0.le
   rw [sq, mul_self_div_self] at h
   rw [show ∫ _ in Set.Ioo (0 : ℝ) 1, c = c by simp]
@@ -332,7 +336,7 @@ theorem integral_iSup_abs_average_indicator_sub_le [Nonempty ι] {mX : Measurabl
     refine iSup_congr fun A => ?_
     rw [← abs_of_nonneg (inv_nonneg.2 hn0.le), ← abs_mul]
     exact congrArg _ (by
-      rw [sum_sub_distrib, sum_const, card_univ, hmean, nsmul_eq_mul, ← hn]
+      simp only [sum_sub_distrib, sum_const, card_univ, hmean, nsmul_eq_mul, ← hn]
       field_simp)
   change ∫ z, (⨆ A : C, |(∑ i, f A (z i)) / n - μ.real A.val|) ∂Measure.pi (fun _ : ι => μ) ≤ _
   simp only [heq]
@@ -422,13 +426,14 @@ theorem empiricalRademacherComplexity_le_of_shatters [Nonempty T] (hb : ∀ t x,
     ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
   rw [Fintype.card_fin] at h
   refine (mul_le_mul_right h _).trans_eq ?_
-  rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_ofNat 100, ← ENNReal.ofReal_mul (by positivity)]
-  congr 2
   have hs : (n : ℝ)⁻¹ * √n = (√n)⁻¹ := by
     rw [inv_mul_eq_div, sqrt_div_self']
     exact one_div _
-  rw [hs, mul_comm, div_eq_mul_inv]
+  have hc : ENNReal.ofReal (n : ℝ)⁻¹ * ENNReal.ofReal √n * 100 = ENNReal.ofReal (100 / √n) := by
+    rw [← ENNReal.ofReal_mul (by positivity), hs, div_eq_inv_mul,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat]
+  rw [← hc]
+  ring
 
 /-- **The Rademacher complexity of a VC class** is at most `1200 √((d + 1) / n)`. -/
 theorem empiricalRademacherComplexity_indicator_le {C : Set (Set X)} (hne : C.Nonempty) {d : ℕ}

@@ -340,8 +340,11 @@ private lemma ofReal_average_two_mul_integral [DecidableEq ι] {Ω : Type*} {mΩ
     ofReal_integral_eq_lintegral_ofReal (hsum.const_mul _)
       (ae_of_all _ fun ω => mul_nonneg (by positivity) (sum_nonneg fun σ _ => h0 σ ω))]
   refine congrArg _ (lintegral_congr fun ω => ?_)
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
+  have h2n : ENNReal.ofReal ((2 : ℝ) ^ Fintype.card ι)⁻¹ =
+      ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ := by
+    rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
+      ENNReal.ofReal_ofNat]
+  rw [ENNReal.ofReal_mul (by positivity), h2n,
     ENNReal.ofReal_sum_of_nonneg fun σ _ => h0 σ ω]
 
 /-- **Symmetrization of the largest absolute deviation** of a countable class of functions bounded

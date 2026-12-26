@@ -43,7 +43,8 @@ local notation "signLaw" =>
 
 private lemma uniformOn_bool_singleton (b : Bool) :
     uniformOn (Set.univ : Set Bool) {b} = 2⁻¹ := by
-  rw [uniformOn_univ, Measure.count_singleton, Fintype.card_bool, Nat.cast_ofNat, one_div]
+  rw [uniformOn_univ, Measure.count_singleton]
+  simp
 
 /-- Integrating against the law of a uniform sign vector is averaging over the sign vectors. -/
 private lemma lintegral_signLaw [DecidableEq ι] (F : (ι → Bool) → ℝ≥0∞) :
