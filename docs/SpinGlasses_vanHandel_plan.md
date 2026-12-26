@@ -74,6 +74,14 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
 | Gaussian `L¹`–`L²` inequality, constant 2 (Corollary 8.18), and the variance of the maximum, at most `4 / (2 + log n)` (Example 8.20) | `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log`, `…variance_iSup_stdGaussian_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/L1L2Inequality.lean`, `ForMathlib/Probability/Distributions/Gaussian/MaximumVariance.lean` |
 | Abstract `L¹`–`L²` inequality (Theorem 8.17) for every finite reversible chain, constant `4 / c` | `ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log`, `…_of_abs_le` | `ForMathlib/Probability/MarkovChain/L1L2Inequality.lean` |
+| Modulus of continuity of a sub-Gaussian process (Theorem 5.32, Remarks 5.33 and 5.34, Proposition 5.35), for all pairs at once and with no lower bound on covering numbers | `ProbabilityTheory.measure_exists_setLIntegral_coveringNumber_lt_sub_le`, `lintegral_iSup_ofReal_sub_div_setLIntegral_coveringNumber_le` | `ForMathlib/Probability/Moments/ModulusOfContinuity.lean` |
+| Lipschitz processes: maximal inequalities (Lemmas 5.1 and 5.7) and improved chaining (Theorem 5.31) | `ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log`, `…expectedSup_le_mul_lintegral_add_lintegral_sqrt_log` | `ForMathlib/Probability/Moments/LipschitzProcess.lean` |
+| Entropy numbers against the entropy integral, whole and local, for any function in place of the covering number; nets | `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`, `Metric.exists_nets_forall_exists_level_le`, `Metric.exists_finset_cover_lintegral_sqrt_log_le` | `ForMathlib/Topology/MetricSpace/EntropyNumbers.lean` |
+| Lévy's modulus of continuity of Brownian motion, upper bound (Example 5.37), from a modulus `δ ^ α √(log (c δ ^ (-d)))` for any space with a covering exponent | `ProbabilityTheory.IsBrownianReal.ae_exists_forall_abs_sub_le`, `ProbabilityTheory.measure_exists_rpow_mul_sqrt_log_lt_sub_le` | `ForMathlib/Probability/BrownianMotion/LevyModulus.lean`, `ForMathlib/Probability/Moments/HolderModulusOfContinuity.lean` |
+| Maximum of `N` independent Gaussian variables from below, with probability `1 - exp (-N ^ b)`, and the lower half of Lévy's theorem (Problem 5.1, Example 5.37) | `ProbabilityTheory.exists_measureReal_pi_gaussianReal_forall_lt_le`, `ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub` | `ForMathlib/Probability/Distributions/Gaussian/MaximumLowerBound.lean`, `ForMathlib/Probability/BrownianMotion/LevyModulus.lean` |
+| Wasserstein law of large numbers on the line with rate `n ^ (-1/2)`, for pairwise independent variables of any law (Examples 5.15 and 5.28) | `MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le`, `…_le_of_Icc` | `ForMathlib/MeasureTheory/Measure/WassersteinEmpiricalRate.lean` |
+| Variance of the maximum of `n` Gaussian variables from below, `1 / (100 log (4n))` (Example 8.20) | `ProbabilityTheory.inv_log_le_variance_iSup_stdGaussian` | `ForMathlib/Probability/Distributions/Gaussian/MaximumVarianceLowerBound.lean` |
+| VC dimension `2 d` of the boxes in a product of `d` linear orders (Example 7.14); shattering by convex classes (Problem 7.13(a), (b)); combinatorial dimension of a linear space of functions (Example 7.28), of the functions of bounded variation on a linear order (Example 7.29), of the indicators of points (Example 7.41) and of the Lipschitz functions on a metric space (Example 7.42) | `Set.vcDimSet_range_Icc_pi`, `FunctionClass.shatters_iff_of_convex`, `FunctionClass.shatters_lipschitzWith_Icc_iff`, `FunctionClass.Shatters.card_le_finrank`, `FunctionClass.shatters_eVariationOn_le_iff` | `ForMathlib/Combinatorics/VCDimBoxes.lean`, `ForMathlib/Combinatorics/FatShatteringExamples.lean` |
 
 ## Available already (not redone)
 
@@ -224,6 +232,21 @@ LML: the mean form with the empirical Rademacher complexity
   Gaussian case too. The product theorem is kept beside it, since its constant is better by `2`.
 * Maximum of Gaussian variables: independent and standard. Unequal variances or correlations need
   the probabilities of the events that a coordinate is the maximizer.
+* Modulus of continuity: the index set is countable, for the measurability of the event and to pass
+  from finite sets. The constants `360`, `60` and `480` are not optimized, and `x ≥ 1` (for smaller
+  `x` a constant in front of the exponential is needed).
+* Improved chaining: the constant `400` is four times that of Dudley's bound. The process is
+  centred, as for the expected supremum in Dudley's bound.
+* `tendsto_measureReal_forall_lt_gaussian` (random energy model) is now a corollary of the bound with
+  a rate, without its hypothesis `0 < s`.
+* Wasserstein law of large numbers: through the distribution functions, not through the entropy of the
+  Lipschitz functions, so Lemma 5.16 is not needed (it is not formalized). The mean deviation bound in
+  `TransportCostEmpiricalLLN.lean` now follows from the exact variance of the empirical mass.
+* Lemma 5.1 is stated for sub-Gaussian variables. Tau Ceti has the sub-gamma case; a general `ψ`
+  has no caller.
+* Hölder form of the modulus: the variance proxy is `dist ^ (2 α)` without a factor; divide the
+  process by a constant for the general case. The constant `√2` in the upper half
+  of Lévy's theorem is open.
 
 ## To do
 
@@ -231,7 +254,7 @@ LML: the mean form with the empirical Rademacher complexity
    two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
    every `x`, not only in the domain.
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
-   law. The lower bound of Example 8.20 and first passage percolation (Example 8.21) are open.
+   law, and the lower bound of Example 8.20. First passage percolation (Example 8.21) is open.
 3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
    Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its

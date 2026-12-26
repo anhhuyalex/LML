@@ -6,8 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Layercake
-public import Mathlib.Probability.Moments.SubGaussian
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 
@@ -287,11 +285,12 @@ variable {T : Type*} [PseudoMetricSpace T] {X : T → Ω → ℝ} {C : ℕ → F
 
 /-- **Admissible nets from coverings**: let the finite sets `C n`, of at most `2 ^ 2 ^ n` points and
 with `C 0 = {t₀}`, cover the finite set `F` within distance `r n`. Then there are admissible nets
-on `F`, starting at `t₀`, which stay within `r n` of each point and reach it at level `#F`. -/
+on `F`, starting at `t₀`, which stay within `r n` of each point and are equal to it from the level
+`#F` on. -/
 theorem exists_admissible_net_of_cover (F : Finset T) (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n)
     (h0 : C 0 = {t₀}) (hcov : ∀ n, ∀ t ∈ F, ∃ c ∈ C n, nnDist t c ≤ r n) :
     ∃ net : ℕ → F → T, (∀ n, (range (net n)).Finite) ∧ (∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n) ∧
-      (∀ i, net 0 i = t₀) ∧ (∀ i, net F.card i = i) ∧
+      (∀ i, net 0 i = t₀) ∧ (∀ n ≥ F.card, ∀ i, net n i = i) ∧
       ∀ n (i : F), nnDist (i : T) (net n i) ≤ r n := by
   classical
   choose c hcC hcr using fun (n : ℕ) (i : F) => hcov n i i.property
@@ -299,7 +298,8 @@ theorem exists_admissible_net_of_cover (F : Finset T) (hcard : ∀ n, (C n).card
   have hsub (n : ℕ) : range (net n) ⊆ if n < F.card then (C n : Set T) else F := by
     refine range_subset_iff.2 fun i => ?_
     by_cases hn : n < F.card <;> simp [net, hn, hcC]
-  refine ⟨net, fun n => ?_, fun n => ?_, fun i => ?_, fun i => by simp [net], fun n i => ?_⟩
+  refine ⟨net, fun n => ?_, fun n => ?_, fun i => ?_,
+    fun n hn i => by simp [net, not_lt.2 hn], fun n i => ?_⟩
   · refine Finite.subset ?_ (hsub n)
     split_ifs <;> exact Finset.finite_toSet _
   · by_cases hn : n < F.card
@@ -327,7 +327,7 @@ private lemma lintegral_iSup_mem_finset_le_tsum_radius (F : Finset T)
     (iSup_subtype' (p := (· ∈ F)) (f := fun t _ => ENNReal.ofReal (X t ω - X t₀ ω)))
   simp only [hsup]
   refine (lintegral_iSup_ofReal_sub_le_of_forall_exists_eq (net := net) (x := fun i : F => (i : T))
-    h hfin hncard hnet0 fun i => ⟨F.card, hex i⟩).trans ?_
+    h hfin hncard hnet0 fun i => ⟨F.card, hex _ le_rfl i⟩).trans ?_
   have hstep (i : F) (n : ℕ) : nnDist (net (n + 1) i) (net n i) ≤ r (n + 1) + r n :=
     (nnDist_triangle_left _ _ (i : T)).trans (add_le_add (hdist (n + 1) i) (hdist n i))
   have hterm (i : F) (n : ℕ) :

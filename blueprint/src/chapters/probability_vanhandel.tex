@@ -5,7 +5,8 @@ This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~55
 December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
 Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
 Marton's tensorization theorem, Talagrand's
-concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the majorizing
+concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the modulus of
+continuity of a subgaussian process, the majorizing
 measure theorem and combinatorial dimension from Chapters~5--7, the sharp transitions of Chapter~8, Nelson's
 hypercontractivity theorem and the $L^1$--$L^2$ inequality for products and for the Gaussian law, and
 Stein's method and the central limit theorem for eigenvalue statistics from Chapter~9, and lists where other statements of the
@@ -2049,6 +2050,338 @@ Theorem~\ref{thm:vanhandel:admissible-converse} needs: two points in two parts h
 diameters vanish.
 \end{remark}
 
+\section{Lipschitz processes and the modulus of continuity (van Handel, Sections~5.2 and~5.4)}
+\label{sec:vanhandel:modulus}
+
+The notation is that of Section~\ref{sec:vanhandel:majorizing}: $(T,d)$ is a pseudometric space, $N(S,\varepsilon)$ is
+the least number of balls of radius $\varepsilon$, with centres in $T$, that cover $S$, and $G(A)$ is the expected
+supremum of Definition~\ref{def:vanhandel:expected-sup}. The first part concerns processes which are almost surely
+Lipschitz: at small scales the Lipschitz constant replaces the entropy. The second part bounds all increments of a
+subgaussian process at once.
+
+\begin{lemma}[Approximation of the index set]\label{lem:vanhandel:expected-sup-approx}
+  \lean{ProbabilityTheory.expectedSup_le_expectedSup_add_lintegral,
+    ProbabilityTheory.expectedSup_le_expectedSup_add_mul_lintegral}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, proof of Lemma~5.7}
+Let the increments of $(X_t)$ be integrable, let $P$ be a finite set of indices and $D\ge0$. If for each $t\in A$
+there is $p\in P$ with $X_t-X_p\le D$ almost surely, then $G(A)\le G(P)+\mathbf ED$. In particular, if
+$X_t-X_u\le C\,d(t,u)$ almost surely for each pair $t,u$, and $P$ is a finite $\varepsilon$-net of $A$, then
+$G(A)\le G(P)+\varepsilon\,\mathbf EC$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For a finite $F\subseteq A$, $\max_FX-\max_PX\le D$ almost surely, and the difference is integrable. If $\max_PX$ is
+integrable, take expectations. Otherwise $\max_FX$ is not integrable either, and its integral is $0$ by convention.
+\end{proof}
+
+\begin{theorem}[Maximal inequality and Lipschitz maximal inequality]\label{thm:vanhandel:lipschitz-maximal}
+  \lean{ProbabilityTheory.expectedSup_le_sqrt_log_of_encard_le,
+    ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Lemma~5.1 (subgaussian case) and Lemma~5.7}
+Let $X_t$ be $\sigma^2$-subgaussian for every $t$. If $A$ has at most $n$ elements then
+$G(A)\le\sqrt{2\sigma^2\log n}$. If moreover $X_t-X_u\le C\,d(t,u)$ almost surely for each pair $t,u$, then for every
+$A\subseteq T$ and $\varepsilon\ge0$
+\[
+G(A)\le\varepsilon\,\mathbf EC+\sqrt{2\sigma^2\log N(A,\varepsilon)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:expected-sup-approx}
+The first statement is Tau~Ceti's maximal inequality for each finite subset of $A$. For the second, apply it to a net
+of radius $\varepsilon$ with $N(A,\varepsilon)$ points and use Lemma~\ref{lem:vanhandel:expected-sup-approx}.
+\end{proof}
+
+\begin{lemma}[Entropy integral of a net]\label{lem:vanhandel:net-entropy}
+  \lean{Metric.externalCoveringNumber_add_le_of_isCover,
+    Metric.mul_log_externalCoveringNumber_rpow_le_setLIntegral,
+    Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_isCover,
+    Metric.exists_finset_cover_lintegral_sqrt_log_le}
+  \leanok
+\litsource{auxiliary; replaces the truncated chaining suggested in van Handel, Problem~5.11}
+If every point of $B$ is within $\eta$ of $A$, then $N(B,\varepsilon+\eta)\le N(A,\varepsilon)$. If
+$N(A,2\delta)<\infty$ and $A\neq\emptyset$, there is a finite $P$ such that every point of $A$ is within $2\delta$ of
+$P$ and
+\[
+\int_0^\infty\sqrt{\log N(P,\varepsilon)}\,d\varepsilon\le4\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Take a net of radius $2\delta$ with $N(A,2\delta)$ points, and keep the points within $2\delta$ of $A$. For
+$\varepsilon\le3\delta$ use $N(P,\varepsilon)\le|P|\le N(A,2\delta)$ and
+$\delta\sqrt{\log N(A,2\delta)}\le\int_\delta^{2\delta}\sqrt{\log N(A,\varepsilon)}\,d\varepsilon$. For
+$\varepsilon>3\delta$ use $N(P,\varepsilon)\le N(A,\varepsilon-2\delta)$.
+\end{proof}
+
+\begin{theorem}[Improved chaining]\label{thm:vanhandel:improved-chaining}
+  \lean{ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral_sqrt_log}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~5.31 (Problem~5.11), with the constant $400$ in place of $12$}
+Let $(X_t)$ be centred and subgaussian on $(T,d)$, with $X_t-X_u\le C\,d(t,u)$ almost surely for each pair $t,u$. Then for
+every $A\subseteq T$ and $\delta\ge0$
+\[
+G(A)\le2\delta\,\mathbf EC+400\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:expected-sup-approx, lem:vanhandel:net-entropy, thm:vanhandel:dudley-expected-sup}
+Apply Theorem~\ref{thm:vanhandel:dudley-expected-sup} to the net $P$ of Lemma~\ref{lem:vanhandel:net-entropy}, and
+Lemma~\ref{lem:vanhandel:expected-sup-approx} with $\varepsilon=2\delta$. If $N(A,2\delta)=\infty$ and $\delta>0$ the right-hand
+side is infinite.
+\end{proof}
+
+For the rest of the section put $\omega_S(\delta)=\int_0^\delta\sqrt{\log N(S,\varepsilon)}\,d\varepsilon$.
+
+\begin{lemma}[Nets for the modulus of continuity]\label{lem:vanhandel:modulus-nets}
+  \lean{Metric.nnDist_le_mul_setLIntegral_sqrt_log, Metric.tsum_sqrt_two_pow_mul_le_setLIntegral_sqrt_log,
+    Metric.exists_nets_forall_exists_level_le}
+  \leanok
+\litsource{auxiliary; used for van Handel, Theorem~5.32}
+If $t,u\in S$ then $d(t,u)\le10\,\omega_S(d(t,u))$. A finite set $F$ has, for each $\eta>0$, nets $C_n$ with at most
+$2^{2^n}$ points and radii $r_n$ such that, for any $t,u\in F$ at distance $\delta$ and every $k$, some level $K\ge k$
+satisfies
+\[
+2^{K/2}(\delta+2r_K)+2\sum_{n\ge K}2^{n/2}(r_{n+1}+r_n)\le90\,\omega_F(\delta)+2^{k/2}\delta+16\eta.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:weighted-measure-sum}
+A ball of radius less than $\delta/2$ does not contain both points, so $N\ge2$ below $\delta/2$. For the nets, let
+$\sigma_n$ be the entropy numbers of $F$ and take $r_n\le2\sigma_n+\eta4^{-n}$. Let $K$ be the first level $\ge k$ such
+that $\sigma_n\le\delta$ for all $n\ge K$. The numbers $\sigma_n$, $n\ge K$, are at most $\delta$ and their weighted sum is bounded by
+$\omega_F(\delta)$ as in Theorem~\ref{thm:vanhandel:entropy-integral}. If $K>k$, then $\sigma_{K-1}>\delta$, so
+$2^{K/2}\delta$ is bounded by $\omega_F(\delta)$ as well.
+\end{proof}
+
+\begin{theorem}[All increments at once]\label{thm:vanhandel:simultaneous-increments}
+  \lean{ProbabilityTheory.measure_exists_setLIntegral_coveringNumber_lt_sub_le,
+    ProbabilityTheory.measure_exists_nnDist_le_lt_sub_le}
+  \leanok
+\litsource{van Handel, Proposition~5.35, in a form simultaneous in the distance}
+Let $(X_t)$ be subgaussian on $(T,d)$, $S\subseteq T$ countable and $x\ge1$. Then
+\[
+\mathbf P\big[\exists t,u\in S:\ X_t-X_u>360\,\omega_S(d(t,u))+6x\,d(t,u)\big]\le e^{-x^2}.
+\]
+In particular $\mathbf P[\exists t,u\in S,\ d(t,u)\le\delta:\ X_t-X_u>360\,\omega_S(\delta)+6x\delta]\le e^{-x^2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:modulus-nets, lem:vanhandel:links-union}
+Let $S$ be finite first. Choose $m$ with $x^2\le2^m\le2x^2$. By Lemma~\ref{lem:vanhandel:links-union}, with probability at least
+$1-e^{-x^2}$ every link between points of $C_n\times C_n$ and of $C_{n+1}\times C_n$, for all $n\ge m$, is at most a constant
+times $2^{n/2}$ times its length. On this event, for each pair take the level $K\ge m$ of
+Lemma~\ref{lem:vanhandel:modulus-nets}, and join $t$ to $u$ through their neighbours in $C_K$. Then let $\eta\to0$ and let
+the finite set increase to $S$.
+\end{proof}
+
+\begin{theorem}[Modulus of continuity]\label{thm:vanhandel:modulus}
+  \lean{ProbabilityTheory.measure_exists_mul_setLIntegral_coveringNumber_lt_sub_le,
+    ProbabilityTheory.lintegral_iSup_ofReal_sub_div_setLIntegral_coveringNumber_le,
+    ProbabilityTheory.lintegral_iSup_ofReal_sub_le_setLIntegral_coveringNumber}
+  \leanok
+\litsource{van Handel, Theorem~5.32 with Remarks~5.33 and~5.34}
+Let $(X_t)$ be subgaussian on $(T,d)$ and $S\subseteq T$ countable. For $x\ge1$
+\[
+\mathbf P\big[\exists t,u\in S:\ X_t-X_u>(360+60x)\,\omega_S(d(t,u))\big]\le e^{-x^2},
+\]
+and
+\[
+\mathbf E\sup_{t,u\in S}\frac{(X_t-X_u)_+}{\omega_S(d(t,u))}\le480,\qquad
+\mathbf E\sup_{t,u\in S,\ d(t,u)\le\delta}(X_t-X_u)_+\le480\,\omega_S(\delta).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:simultaneous-increments, lem:vanhandel:modulus-nets}
+Insert $d(t,u)\le10\,\omega_S(d(t,u))$ in Theorem~\ref{thm:vanhandel:simultaneous-increments}, and sum the tail bound
+over the integers.
+\end{proof}
+
+\begin{lemma}[Entropy integral and covering exponent]\label{lem:vanhandel:entropy-covering-exponent}
+  \lean{lintegral_sqrt_log_div_le, Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow}
+  \leanok
+\litsource{van Handel, Example~5.37 (the estimate of $\omega$ there), for a general exponent}
+Let $A\ne\emptyset$ and $N(A,\varepsilon)\le K\varepsilon^{-p}$ for $0<\varepsilon\le\delta$, with $p\ge0$. Then
+$\omega_A(\delta)\le\delta\big(\sqrt{\log(K\delta^{-p})}+\sqrt p\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Here $\log(K\varepsilon^{-p})=\log(K\delta^{-p})+p\log(\delta/\varepsilon)$, both terms are nonnegative, and
+$\int_0^\delta\sqrt{\log(\delta/\varepsilon)}\,d\varepsilon\le\int_0^\delta\frac12(1+\log(\delta/\varepsilon))\,d\varepsilon=\delta$.
+\end{proof}
+
+\begin{lemma}[Bounded sets in finite dimension]\label{lem:vanhandel:covering-exponent-ball}
+  \lean{Metric.hasCoveringExponent_of_subset_closedBall, Isometry.hasCoveringExponent_of_image,
+    NNReal.hasCoveringExponent_Iic}
+  \leanok
+\litsource{van Handel, Lemma~5.13 (upper bound), for any norm and any bounded set}
+Let $E$ be a normed space of finite dimension $n$ and $A\subseteq E$ a subset of a ball of radius $r>0$. Then
+$N(A,\varepsilon)\le(4r/\varepsilon)^n$ for $\varepsilon\le\mathrm{diam}\,A$, with balls centred in $A$. In particular
+$N([0,\tau],\varepsilon)\le2\tau/\varepsilon$ for $\varepsilon\le\tau$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Tau~Ceti's bound (\texttt{TauCeti.coveringNumber\_le\_of\_subset\_closedBall}) is $(1+2r/\varepsilon)^n$, by comparison of volumes,
+and $1\le2r/\varepsilon$.
+\end{proof}
+
+\begin{theorem}[Modulus of continuity on a set with a covering exponent]\label{thm:vanhandel:holder-modulus}
+  \lean{Metric.Snowflaking.externalCoveringNumber_image_toSnowflaking_le,
+    ProbabilityTheory.measure_exists_rpow_mul_sqrt_log_lt_sub_le}
+  \leanok
+\litsource{van Handel, Theorem~5.32 with the computation of Example~5.37, for a general space and exponent}
+Let $0<\alpha\le1$, let $X_t-X_u$ be $d(t,u)^{2\alpha}$-subgaussian for all $t,u$, and let $A\subseteq T$ be bounded with
+covering numbers at most $c\,\varepsilon^{-q}$ for $\varepsilon\le\mathrm{diam}\,A$, $q\ge0$. For a countable $S\subseteq A$ and $x\ge1$,
+with probability at least $1-e^{-x^2}$, all $t,u\in S$ satisfy, with $\delta=d(t,u)$,
+\[
+X_t-X_u\le\delta^\alpha\Big(360\big(\sqrt{\log(c\,\delta^{-q})}+\sqrt{q/\alpha}\big)+6x\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:simultaneous-increments, lem:vanhandel:entropy-covering-exponent}
+The process is subgaussian for the distance $d^\alpha$, for which the covering numbers of $A$ are at most
+$c\,\varepsilon^{-q/\alpha}$. Apply Theorem~\ref{thm:vanhandel:simultaneous-increments} and
+Lemma~\ref{lem:vanhandel:entropy-covering-exponent}.
+\end{proof}
+
+\begin{theorem}[L\'evy's modulus of continuity]\label{thm:vanhandel:levy-modulus}
+  \lean{ProbabilityTheory.IsPreBrownianReal.measure_exists_sqrt_lt_abs_sub_le,
+    ProbabilityTheory.IsBrownianReal.measure_exists_sqrt_lt_abs_sub_le,
+    ProbabilityTheory.IsBrownianReal.ae_exists_forall_abs_sub_le}
+  \leanok
+\litsource{van Handel, Example~5.37 (upper bound)}
+Let $B$ be a Brownian motion, $\tau>0$ and $x\ge1$. With probability at least $1-e^{-x^2}$, all $t,u\in[0,\tau]$ satisfy,
+with $\delta=|t-u|$,
+\[
+|B_t-B_u|\le\sqrt\delta\,\Big(360\big(\sqrt{\log(2\tau/\delta)}+\sqrt2\big)+6x\Big).
+\]
+Almost surely there is $C<\infty$ with $|B_t-B_u|\le C\sqrt{\delta\log(2\tau/\delta)}$ for all $t,u\in[0,\tau]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:holder-modulus, lem:vanhandel:covering-exponent-ball}
+The increment $B_t-B_u$ is $|t-u|$-subgaussian. By Lemma~\ref{lem:vanhandel:covering-exponent-ball} the interval has
+covering numbers at most $2\tau/\varepsilon$. Apply Theorem~\ref{thm:vanhandel:holder-modulus} with $\alpha=\frac12$ and $q=1$ to a countable dense
+set of times, and use the continuity of the paths. For the second statement note that $\log(2\tau/\delta)\ge\log2$, and let
+$x\to\infty$.
+\end{proof}
+
+\begin{lemma}[The maximum of independent Gaussian variables from below]\label{lem:vanhandel:gaussian-maximum-lower}
+  \lean{ProbabilityTheory.eventually_rpow_neg_le_measureReal_gaussianReal_Ici,
+    ProbabilityTheory.exists_measureReal_pi_gaussianReal_forall_lt_le,
+    ProbabilityTheory.summable_exp_neg_natCast_rpow,
+    ProbabilityTheory.ae_eventually_exists_le_of_hasLaw_pi_gaussianReal}
+  \leanok
+\litsource{van Handel, Problem~5.1 (lower bound), with an explicit probability}
+Let $g_1,\dots,g_N$ be independent standard Gaussian variables and $c<\sqrt2$. There is $b>0$, depending only on $c$, such
+that for all large $N$
+\[
+\mathbf P\big[\max_{i\le N}g_i<c\sqrt{\log N}\big]\le e^{-N^b}.
+\]
+Consequently, if for every large $N$ the vector $Y^{(N)}$ has $N$ independent standard Gaussian coordinates, then almost
+surely $\max_iY^{(N)}_i\ge c\sqrt{\log N}$ for all large $N$, whatever the joint law of the vectors.
+\end{lemma}
+\begin{proof}
+  \leanok
+It is enough to treat $c>0$. Choose $a$ with $c^2/2<a<1$. The lower bound for the Gaussian tail gives
+$\mathbf P[g\ge c\sqrt{\log N}]\ge N^{-a}$ for large $N$. By independence the probability of the lemma is at most
+$(1-N^{-a})^N\le\exp(-N^{1-a})$. These numbers are summable, and the second statement is the Borel--Cantelli lemma.
+\end{proof}
+
+\begin{theorem}[The order in L\'evy's theorem is optimal]\label{thm:vanhandel:levy-lower}
+  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub}
+  \leanok
+\litsource{van Handel, Example~5.37 (lower bound)}
+Let $(B_t)$ have the finite-dimensional laws of Brownian motion, let $\tau>0$ and $c<\sqrt2$. Almost surely, for every large
+$N$ there is $i<N$ with
+\[
+B_{(i+1)\tau/N}-B_{i\tau/N}\ge c\sqrt{\frac\tau N\log N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:gaussian-maximum-lower}
+The $N$ increments divided by $\sqrt{\tau/N}$ are independent standard Gaussian variables. Apply
+Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:vanhandel:levy-lower} has the constant of L\'evy's theorem: the $\limsup$, as $\delta\to0$, of the largest
+increment at distance at most $\delta$ over $\sqrt{2\delta\log(1/\delta)}$ is at least $1$ almost surely.
+Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but not this constant. That the $\limsup$ is at most $1$ is not
+formalized.
+\end{remark}
+
+\begin{remark}
+Theorem~5.32 of the notes assumes $N(T,\varepsilon)\ge(c/\varepsilon)^q$, and its proof gives a constant which depends on
+$c$ and $q$. Remark~5.34 says without proof that the assumption can be removed. The proof above does not use it, and its
+constants are universal. The notes slice the pairs by distance and add the probabilities of the slices; here one
+union bound over the links serves all distances, and only the level at which a chain starts depends on the distance.
+Proposition~5.35 is stated in the notes for all $x\ge0$ with an unspecified constant before the exponential.
+The Lipschitz bound in Lemma~5.7 and Theorem~5.31 is needed only for each pair separately, up to a null set which may
+depend on the pair, and $C$ need not be measurable. The proof of Theorem~5.31 suggested in the notes stops the chaining at the
+scale $\delta$; applying the entropy bound to a net gives the same term $2\delta\,\mathbf EC$.
+\end{remark}
+
+\section{The Wasserstein law of large numbers on the line (van Handel, Examples~5.15 and~5.28)}
+\label{sec:vanhandel:wasserstein-lln}
+
+Let $X_1,\dots,X_n$ be pairwise independent random variables with the same law $\mu$, and
+$\mu_n=\frac1n\sum_k\delta_{X_k}$.
+
+\begin{lemma}[Variance of the empirical mass]\label{lem:vanhandel:empirical-variance}
+  \lean{MeasureTheory.aemeasurable_measureReal_empiricalFiniteMeasure,
+    MeasureTheory.integral_sq_measureReal_empiricalFiniteMeasure_sub,
+    MeasureTheory.lintegral_enorm_measureReal_empiricalFiniteMeasure_sub_le}
+  \leanok
+\litsource{van Handel, Example~5.15 (first estimate), for the indicator of a set}
+For random points of any measurable space and a measurable set $s$,
+\[
+\mathbf E(\mu_n(s)-\mu(s))^2=\frac{\mu(s)(1-\mu(s))}n,\qquad
+\mathbf E|\mu_n(s)-\mu(s)|\le\sqrt{\frac{\mu(s)(1-\mu(s))}n}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The number $\mu_n(s)$ is the average of $n$ pairwise independent indicators, each of variance $\mu(s)(1-\mu(s))$. The second bound is
+the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[Wasserstein law of large numbers]\label{thm:vanhandel:wasserstein-lln}
+  \lean{MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_Icc}
+  \leanok
+\litsource{van Handel, Example~5.28, with an explicit constant and for any law on the line}
+Let $\mu$ be a law on $\mathbb R$ with distribution function $F$. Then
+\[
+\mathbf E\,W_1(\mu_n,\mu)\le\frac1{\sqrt n}\int_{\mathbb R}\sqrt{F(t)(1-F(t))}\,dt.
+\]
+If $\mu([a,b])=1$ then $\mathbf E\,W_1(\mu_n,\mu)\le\dfrac{b-a}{2\sqrt n}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:empirical-variance}
+On the line $W_1(\mu_n,\mu)=\int|F_n(t)-F(t)|\,dt$, where $F_n$ is the empirical distribution function
+(\texttt{TauCeti.wassersteinEDist\_one\_eq\_lintegral\_enorm\_cdf\_sub}). Exchange the integral with the expectation and apply
+Lemma~\ref{lem:vanhandel:empirical-variance} to $s=(-\infty,t]$. On $[a,b]$ use $F(1-F)\le\frac14$; outside, $F(1-F)=0$.
+\end{proof}
+
+\begin{remark}
+The notes write $W_1(\mu_n,\mu)$ as the supremum of $\mu_nf-\mu f$ over Lipschitz functions. Lemma~5.7 then gives the rate $n^{-1/3}$
+(Example~5.15), and Dudley's bound with the entropy of the Lipschitz functions (Lemma~5.16) gives $n^{-1/2}$ (Example~5.28), for
+independent variables in $[0,1]$ and with an unspecified constant. The proof above uses only pairwise independence and gives
+the constant $\frac12$, but it works only in dimension one. Lemma~5.16 is not formalized.
+\end{remark}
+
 \section{Stationary Gaussian processes (van Handel, Theorem~6.16)}
 
 \begin{lemma}[Covering numbers at two scales]\label{lem:vanhandel:covering-two-scales}
@@ -2370,6 +2703,105 @@ $s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$.
   \uses{thm:vanhandel:covering-combinatorial}
 If the indicators of $C$ shatter $I$ at a positive scale, then $C$ shatters $I$. Apply
 Theorem~\ref{thm:vanhandel:covering-combinatorial} with $p=2$ to the indicators.
+\end{proof}
+
+\begin{theorem}[Boxes]\label{thm:vanhandel:vc-boxes}
+  \lean{Set.vcDimSet_range_Icc_pi_le, Set.le_vcDimSet_range_Icc_pi, Set.vcDimSet_range_Icc_pi}
+  \leanok
+\litsource{van Handel, Example~7.14 (rectangles in the plane), for any dimension and any linear orders}
+In a product of $d$ linear orders, the boxes $\{x:a_i\le x_i\le b_i\text{ for all }i\}$ have VC dimension at most $2d$. The dimension is $2d$
+if every factor has three points, for example for the boxes of $\mathbb R^d$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let the boxes shatter the finite set $s\ne\emptyset$. For each $i$ choose a point of $s$ with the least $i$-th coordinate and one with
+the greatest. A box which contains these at most $2d$ points contains $s$, so they are all of $s$. Conversely let $l_i<m_i<u_i$. The $2d$
+points which differ from $m$ in one coordinate $i$, where they are $l_i$ or $u_i$, are shattered: for a subset $v$ let $a_i=l_i$ if the point
+with $l_i$ is in $v$ and $a_i=m_i$ otherwise, and choose $b_i$ in the same way.
+\end{proof}
+
+\begin{theorem}[Convex classes]\label{thm:vanhandel:shatter-convex}
+  \lean{Convex.exists_forall_eq_of_forall_subset, FunctionClass.shatters_iff_of_convex, FunctionClass.shatters_iff_of_convex_of_neg}
+  \leanok
+\litsource{van Handel, Problem~7.13(a), (b)}
+Let $\mathcal F$ be a convex class of functions, $\varepsilon\ge0$ and $I$ a finite set. Then $\mathcal F$ $\varepsilon$-shatters $I$ at the level $h$ if and only
+if the restrictions of $\mathcal F$ to $I$ contain the cube $h+[0,\varepsilon]^I$. If also $\mathcal F=-\mathcal F$, then $\mathcal F$ $\varepsilon$-shatters $I$ if and
+only if these restrictions contain $[-\varepsilon/2,\varepsilon/2]^I$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The hint in the notes is to use a separating hyperplane. We use induction instead, which works over any ordered field. Let $p\in h+[0,\varepsilon]^I$.
+We show for $K\subseteq I$ that for every $J\subseteq I$ there is $f\in\mathcal F$ with $f=p$ on $K$, $f\le h$ on $J\setminus K$ and
+$f\ge h+\varepsilon$ on $I\setminus(J\cup K)$. For $K=\emptyset$ this is the assumption. To add a point $a$ to $K$, take such functions $f$ for $J\cup\{a\}$
+and $g$ for $J\setminus\{a\}$. Then $f(a)\le p(a)\le g(a)$, and a convex combination of $f$ and $g$ has the value $p(a)$ at $a$. The case $K=I$ is the
+claim. If $\mathcal F$ is symmetric and $|p|\le\varepsilon/2$, take $f,g\in\mathcal F$ with $f=h+\varepsilon/2+p$ and $g=h+\varepsilon/2-p$ on $I$; then
+$(f-g)/2=p$ on $I$.
+\end{proof}
+
+\begin{theorem}[Linear spaces of functions]\label{thm:vanhandel:shatter-linear}
+  \lean{Submodule.exists_finset_card_eq_finrank_forall_exists_eq, FunctionClass.Shatters.card_le_finrank,
+    FunctionClass.exists_finset_shatters_submodule}
+  \leanok
+\litsource{van Handel, Example~7.28}
+Let $V$ be a linear space of real functions on a set $X$, of finite dimension $d$. Every set which $V$ $\varepsilon$-shatters, $\varepsilon>0$,
+has at most $d$ points. There is a set of $d$ points on which $V$ takes arbitrary values, and $V$ shatters it at every scale.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:shatter-convex}
+Let $V$ $\varepsilon$-shatter $I$. By Theorem~\ref{thm:vanhandel:shatter-convex} the restrictions of $V$ to $I$ contain a cube of side $\varepsilon$. They are a linear space, so
+they are all of $\mathbb R^I$, and $|I|\le d$. For the second statement let $f_1,\dots,f_d$ be a basis of $V$. The vectors
+$(f_1(x),\dots,f_d(x))$, $x\in X$, span $\mathbb R^d$, so $d$ of them are a basis. This argument holds over any field.
+\end{proof}
+
+\begin{theorem}[Functions of bounded variation]\label{thm:vanhandel:shatter-bv}
+  \lean{FunctionClass.shatters_eVariationOn_le_iff}
+  \leanok
+\litsource{van Handel, Example~7.29, on any linear order}
+Let $X$ be a linear order, $V\ge0$ and $\varepsilon\ge0$. The class of the functions $f:X\to\mathbb R$ of total variation at most $V$
+$\varepsilon$-shatters a set of $n$ points if and only if $(n-1)\varepsilon\le V$. So for $\varepsilon>0$ the largest shattered sets have
+$1+\lfloor V/\varepsilon\rfloor$ points, if $X$ has that many points.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x_1<\dots<x_n$ be shattered. Choose $f$ below the level at the points of odd index and above it at the others, and $g$ the other way
+round. At consecutive points $|f(x_{k+1})-f(x_k)|+|g(x_{k+1})-g(x_k)|\ge2\varepsilon$, so $2(n-1)\varepsilon\le2V$. Conversely, a function which is
+constant on each $[x_k,x_{k+1})$ with values in $\{0,\varepsilon\}$ varies by at most $(n-1)\varepsilon$.
+\end{proof}
+
+\begin{theorem}[Lipschitz functions]\label{thm:vanhandel:shatter-lipschitz}
+  \lean{FunctionClass.shatters_lipschitzWith_iff, FunctionClass.shatters_lipschitzWith_Icc_iff,
+    FunctionClass.exists_shatters_lipschitzWith_Icc_iff}
+  \leanok
+\litsource{van Handel, Example~7.42 (the interval $[0,1]$ with $L=M=1$), for any metric space}
+Let $X$ be a metric space and $0\le\varepsilon\le M$. The $L$-Lipschitz functions $X\to[0,M]$ $\varepsilon$-shatter a finite set if and only if any two of its
+points satisfy $L\,d(x,y)\ge\varepsilon$. The same holds for all real $L$-Lipschitz functions. So the combinatorial dimension is a packing number of $X$. For
+$X=[a,b]$ and $\varepsilon>0$ some set of $n+1$ points is shattered if and only if $n\varepsilon\le L(b-a)$, so the dimension is
+$1+\lfloor L(b-a)/\varepsilon\rfloor$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:shatter-bv}
+Let $I$ be shattered at the level $h$ and $x\ne y$ in $I$. There are $f$, low at $x$ and high at $y$, and $g$, high at $x$ and low at $y$. Then
+$2\varepsilon\le(f(y)-f(x))+(g(x)-g(y))\le2L\,d(x,y)$. Conversely, for $\emptyset\ne J\subseteq I$ the function $\min(L\,d(x,J),\varepsilon)$ is zero on
+$J$ and $\varepsilon$ on $I\setminus J$. On $[a,b]$ an $L$-Lipschitz function has variation at most $L(b-a)$, which gives the upper bound by
+Theorem~\ref{thm:vanhandel:shatter-bv}; the points $a+i(b-a)/n$ give the lower bound.
+\end{proof}
+
+\begin{theorem}[Indicators of points]\label{thm:vanhandel:shatter-points}
+  \lean{FunctionClass.shatters_indicator_singleton_iff, FunctionClass.card_le_card_of_forall_exists_sum_sq_indicator_singleton_le}
+  \leanok
+\litsource{van Handel, Example~7.41, on any set with two points}
+Let $\mathcal F=\{\mathbf 1_{\{i\}}:i\in X\}$ and $0<\varepsilon\le1$. The sets which $\mathcal F$ $\varepsilon$-shatters are those with at most one point. But
+if $\mu$ is the uniform probability on a finite set $s$ with $2\varepsilon^2|s|<1$, then at least $|s|$ functions are needed to approximate
+$\{\mathbf 1_{\{i\}}:i\in s\}$ in $L^2(\mu)$ up to $\varepsilon$. So $\log N(\mathcal F,\|\cdot\|_{L^2(\mu)},\varepsilon)\gtrsim\log(1/\varepsilon)$ for a suitable $\mu$, and the
+logarithm in the upper bound by the combinatorial dimension is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+If two points are shattered, some $\mathbf 1_{\{i\}}$ is one at both of them, which is impossible. If one function $g$ is $\varepsilon$-close to both
+$\mathbf 1_{\{i\}}$ and $\mathbf 1_{\{j\}}$, $i\ne j$, add the terms at $i$ and $j$ in the two sums:
+$1\le(1-g(i))^2+g(j)^2+(1-g(j))^2+g(i)^2\le2|s|\varepsilon^2$, a contradiction. So different points of $s$ need different functions.
 \end{proof}
 
 \begin{remark}
@@ -2936,6 +3368,46 @@ maximum. By symmetry $\mathbf P(A_i)=\frac1n$, so $\|\partial_i\max\|_2^2=\|\par
 Theorem~\ref{thm:vanhandel:gaussian-l1l2} is $\frac1n\big(1+\frac12\log n\big)^{-1}$.
 \end{proof}
 
+\begin{lemma}[A lower bound for the variance]\label{lem:vanhandel:variance-lower}
+  \lean{ProbabilityTheory.measureReal_mul_measureReal_mul_sq_le_variance,
+    ProbabilityTheory.pow_mul_one_sub_pow_mul_sq_le_variance_iSup_pi}
+  \leanok
+\litsource{auxiliary; used for van Handel, Example~8.20}
+If $X$ is square integrable and $a\le b$, then $\mathrm{Var}(X)\ge\mathbf P[X\le a]\,\mathbf P[X\ge b]\,(b-a)^2$. In particular, if
+$X_1,\dots,X_n$ are independent with a common square integrable law $\mu$ on $\mathbb R$, then
+\[
+\mathrm{Var}\Big(\max_{i\le n}X_i\Big)\ge\mu\big((-\infty,a]\big)^n\Big(1-\mu\big((-\infty,b)\big)^n\Big)(b-a)^2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $a<b$, let $m$ be the mean, $p=\mathbf P[X\le a]$, $q=\mathbf P[X\ge b]$, $s=(m-a)_+$ and $t=(b-m)_+$. Then $\mathrm{Var}(X)\ge ps^2+qt^2$,
+$s+t\ge b-a$ and $p+q\le1$. Finally $pq(s+t)^2\le(p+q)(ps^2+qt^2)$, because the difference of the two sides is $(ps-qt)^2$.
+\end{proof}
+
+\begin{theorem}[Maximum of Gaussian variables, lower bound]\label{thm:vanhandel:gaussian-maximum-variance-lower}
+  \lean{ProbabilityTheory.exp_mul_measureReal_Icc_le_measureReal_gaussianReal_Ici,
+    ProbabilityTheory.inv_log_le_variance_iSup_stdGaussian}
+  \leanok
+\litsource{van Handel, Example~8.20, the lower bound stated there without proof}
+If $X_1,\dots,X_n$ are independent standard Gaussian variables, then
+\[
+\mathrm{Var}\Big(\max_{i\le n}X_i\Big)\ge\frac1{100\log(4n)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:variance-lower}
+Let $\gamma$ be the standard Gaussian law on $\mathbb R$. The Gaussian density at $x+h$ is $e^{-hx-h^2/2}$ times the one at $x$, so for
+$h\ge0$
+\[
+\gamma\big([u+h,\infty)\big)\ge e^{-Kh-h^2/2}\,\gamma([u,K]) .
+\]
+Take $\gamma([u,\infty))=\frac1{2n}$, $K=\sqrt{2\log(4n)}$ and $h=1/K$. As $\gamma([K,\infty))\le e^{-K^2/2}=\frac1{4n}$, the tail at $u+h$ is at least
+$e^{-3/2}\frac1{4n}\ge\frac{11}{200n}$. Now apply Lemma~\ref{lem:vanhandel:variance-lower} with $a=u$ and $b=u+h$: the first factor is
+$(1-\frac1{2n})^n\ge\frac12$, the second is at least $1-e^{-11/200}\ge\frac{11}{211}$, and $h^2=\frac1{2\log(4n)}$.
+\end{proof}
+
 \begin{lemma}[The time integral over a bounded interval]\label{lem:vanhandel:time-integral-bounded}
   \lean{MeasureTheory.integral_Ioc_le_lpNorm_two_sq_div_log}
   \leanok
@@ -2982,8 +3454,8 @@ which this theorem gives, because its proof keeps the decay of $H_t\delta_if$ fr
 
 \begin{remark}\label{rem:vanhandel:gaussian-l1l2}
 The notes state Corollary~8.18 without conditions on $f$ and with an unspecified constant. Here $f$ is Lipschitz, which covers
-the maximum, and the constant is $2$. The matching lower bound of order $1/\log n$ in Example~8.20 is
-not formalized.
+the maximum, and the constant is $2$. The lower bound of Example~8.20,
+which the notes state without proof, is Theorem~\ref{thm:vanhandel:gaussian-maximum-variance-lower}.
 \end{remark}
 
 \section{Normal approximation of eigenvalue statistics (van Handel, Section~9.3)}\label{sec:vanhandel:trace-clt}
@@ -3382,6 +3854,27 @@ second-order Poincar\'e inequality
 \texttt{ContDiff.wassersteinEDist\_map\_stdGaussian\_le}, Theorem~9.20), and the central limit theorem, without a rate, for
 arbitrary polynomials of the Gaussian orthogonal and unitary ensembles
 (\texttt{TauCeti.Probability.gaussianEnsemble\_linear\_statistic\_clt}, compare Proposition~9.25).
+
+The following are also available. From Chapters~2 and~4: the variance of a bounded variable
+(\texttt{ProbabilityTheory.variance\_le\_sq\_of\_bounded}, Lemma~2.1), the contraction property of a Markov kernel on
+$L^p$ of an invariant law (\texttt{ProbabilityTheory.Kernel.Invariant.eLpNorm\_integral\_le\_eLpNorm}, Lemma~2.7, which gives
+the decrease of the variance in Lemma~2.9), the semigroup property and the invariant law of the Ornstein--Uhlenbeck kernels
+(\texttt{TauCeti.Probability.ouKernel\_comp}, \texttt{TauCeti.Probability.invariant\_ouKernel}, compare Lemma~2.22), the
+Gaussian Poincar\'e inequality in one dimension (\texttt{TauCeti.Probability.poincareInequality\_gaussianReal\_zero\_one},
+Theorem~2.25), and the lower semicontinuity of the Wasserstein distances
+(\texttt{TauCeti.lowerSemicontinuous\_wassersteinEDist}, Lemma~4.35). From Chapters~5--7: the union bound for the maximum of
+subgaussian variables (\texttt{ProbabilityTheory.HasSubgaussianMGF.measureReal\_exists\_ge\_le}, compare Lemma~5.2), the duality
+between covering and packing numbers (\texttt{Metric.packingNumber\_two\_mul\_le\_externalCoveringNumber},
+\texttt{Metric.coveringNumber\_le\_packingNumber}, Lemma~5.12),
+the lower bound $(r/\varepsilon)^n$ for the covering numbers of a ball in any norm
+(\texttt{TauCeti.div\_pow\_finrank\_le\_externalCoveringNumber\_closedBall}, Lemma~5.13), the derivative along the interpolation between two Gaussian laws
+(\texttt{TauCeti.Probability.hasDerivAt\_integral\_multivariateGaussian\_interpolate}, Lemma~6.9), and the multivariate central
+limit theorem under Lindeberg's condition (\texttt{TauCeti.tendstoInDistribution\_sum\_of\_lindeberg}, which contains
+Lemma~7.1), and the VC dimension $1$ of a chain of sets (\texttt{Set.vcDimSet\_eq\_one\_of\_isChain}, Example~7.13). From Chapter~8: the logarithmic Sobolev inequality of a law on two points with its optimal constant
+(\texttt{MeasureTheory.Measure.twoPointConstant\_mul\_entropy\_sq\_le\_variance}, Lemma~8.15 and Problem~8.3; the constant is
+$(1-2p)/\log((1-p)/p)$, and the one of Lemma~8.15 is weaker) and its tensorization
+(\texttt{ProbabilityTheory.Kernel.logSobolevConstant\_coordinateKernel}, Example~8.14). From Chapter~9: the rate of the central limit theorem in $W_1$ for independent summands
+(\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le}, compare Example~9.16).
 
 \section{Errata of the source}\label{sec:vanhandel:errata}
 

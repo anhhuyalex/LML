@@ -5,11 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalVariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 
 /-!
 # A quantitative law of large numbers for empirical measures in transport cost
@@ -25,7 +23,6 @@ operators `A` and `B` are limits of laws of sums over empirical samples).
 
 ## Main declarations
 
-* `MeasureTheory.integral_sq_measureReal_empiricalMeasure_sub_le`: the variance bound.
 * `MeasureTheory.lintegral_empiricalMeasure_sub_le`: the mean deviation of one piece.
 * `MeasureTheory.lintegral_transportCost_edist_empiricalMeasure_le`: the bound for `W₁`.
 * `MeasureTheory.lintegral_transportCost_edist_sq_empiricalMeasure_le`: the bound for `Δ`.
@@ -44,108 +41,21 @@ namespace MeasureTheory
 
 variable {Y κ : Type*} [MeasurableSpace Y] [Fintype κ]
 
-/-- **Variance of the empirical mass of a set.** For an i.i.d. sample of size `n` of a probability
-measure `μ` and a measurable set `s`, `E (μₙ(s) - μ(s))² ≤ 1 / (4n)`. -/
-theorem integral_sq_measureReal_empiricalMeasure_sub_le [Nonempty κ] (μ : Measure Y)
-    [IsProbabilityMeasure μ] {s : Set Y} (hs : MeasurableSet s) :
-    ∫ x,
-        ((empiricalFiniteMeasure x : Measure Y).real s - μ.real s) ^ 2 ∂(Measure.pi fun _ : κ => μ)
-            ≤
-      (4 * Fintype.card κ : ℝ)⁻¹ := by
-  set n : ℝ := (Fintype.card κ : ℝ) with hn
-  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  set ε : κ → (κ → Y) → ℝ := fun k x => s.indicator 1 (x k) - μ.real s with hε
-  have hm : ∀ k, Measurable (ε k) := fun k =>
-    ((measurable_const.indicator hs).comp (measurable_pi_apply k)).sub_const _
-  have hind : Pairwise fun k l => IndepFun (ε k) (ε l) (Measure.pi fun _ : κ => μ) := by
-    have h := iIndepFun_pi (μ := fun _ : κ => μ)
-      (X := fun _ y => s.indicator (1 : Y → ℝ) y - μ.real s)
-      fun _ => ((measurable_const.indicator hs).sub_const _).aemeasurable
-    exact fun k l hkl => h.indepFun hkl
-  have hbd : ∀ k x, ε k x ∈ Icc (-μ.real s) (1 - μ.real s) := fun k x => by
-    simp only [hε, mem_Icc]
-    rcases em (x k ∈ s) with h | h <;> simp [h]
-  have hL2 : ∀ k, MemLp (ε k) 2 (Measure.pi fun _ : κ => μ) := fun k =>
-    MemLp.of_bound (hm k).aestronglyMeasurable 1 (Filter.Eventually.of_forall fun x => by
-      have := hbd k x
-      have h1 : μ.real s ≤ 1 := measureReal_le_one
-      have h0 := measureReal_nonneg (μ := μ) (s := s)
-      rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [this.1, this.2])
-  have hmean : ∀ k, ∫ x, ε k x ∂(Measure.pi fun _ : κ => μ) = 0 := fun k => by
-    have hint : ∫ x, s.indicator (1 : Y → ℝ) (x k) ∂(Measure.pi fun _ : κ => μ) = μ.real s := by
-      have h := integral_map (μ := Measure.pi fun _ : κ => μ) (φ := fun x => x k)
-        (measurable_pi_apply k).aemeasurable (f := s.indicator (1 : Y → ℝ))
-        (measurable_const.indicator hs).aestronglyMeasurable
-      rw [(measurePreserving_eval (fun _ : κ => μ) k).map_eq, integral_indicator_one hs] at h
-      exact h.symm
-    have hi : Integrable (fun x : κ → Y => s.indicator (1 : Y → ℝ) (x k))
-        (Measure.pi fun _ : κ => μ) :=
-      Integrable.of_bound (C := 1) ((measurable_const.indicator hs).comp
-        (measurable_pi_apply k)).aestronglyMeasurable (Filter.Eventually.of_forall fun x => by
-          by_cases hx : x k ∈ s <;> simp [hx])
-    simp only [hε]
-    rw [integral_sub hi (integrable_const _), hint, integral_const]
-    simp
-  have hvar : ∀ k, Var[ε k; Measure.pi fun _ : κ => μ] ≤ 1 / 4 := fun k => by
-    refine (variance_le_sq_of_bounded (Filter.Eventually.of_forall (hbd k))
-      (hm k).aemeasurable).trans (le_of_eq ?_)
-    ring
-  have key := integral_sq_sum_mul_le hind hL2 hmean hvar (fun _ => n⁻¹)
-  have hrw : ∀ x : κ → Y, (empiricalFiniteMeasure x : Measure Y).real s - μ.real s = ∑ k,
-      n⁻¹ * ε k x := fun x => by
-    rw [measureReal_def, empiricalFiniteMeasure_apply_toReal x hs, ← Finset.mul_sum, hε]
-    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    simp only [mul_sub, ← hn, ← mul_assoc, inv_mul_cancel₀ hn0.ne', one_mul]
-  simp_rw [hrw]
-  refine key.trans (le_of_eq ?_)
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hn]
-  field_simp
-  ring
-
 /-- **Mean deviation of the empirical mass of a set.** For an i.i.d. sample of size `n` of a
 probability measure `μ`, `E (μₙ(s) - μ(s))⁺ ≤ 1 / (2 √n)`. -/
 theorem lintegral_empiricalMeasure_sub_le [Nonempty κ] (μ : Measure Y) [IsProbabilityMeasure μ]
     {s : Set Y} (hs : MeasurableSet s) :
     ∫⁻ x, ((empiricalFiniteMeasure x : Measure Y) s - μ s) ∂(Measure.pi fun _ : κ => μ) ≤
       ENNReal.ofReal (2 * √(Fintype.card κ))⁻¹ := by
-  set P := Measure.pi fun _ : κ => μ
-  set n : ℝ := (Fintype.card κ : ℝ) with hn
-  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  set Z : (κ → Y) → ℝ := fun x => (empiricalFiniteMeasure x : Measure Y).real s - μ.real s with hZ
-  have hZm : Measurable Z := by
-    refine Measurable.sub_const ?_ _
-    simp_rw [measureReal_def, empiricalFiniteMeasure_apply_toReal _ hs]
-    exact measurable_const.mul (Finset.measurable_sum _ fun k _ =>
-      (measurable_const.indicator hs).comp (measurable_pi_apply k))
-  have hpt : ∀ x,
-      (empiricalFiniteMeasure x : Measure Y) s - μ s ≤ ENNReal.ofReal |Z x| := fun x => by
-    have hfin : (empiricalFiniteMeasure x : Measure Y) s ≠ ⊤ := by
-      rw [empiricalFiniteMeasure_apply (x := x) hs]
-      exact ENNReal.mul_ne_top (by simp) (ENNReal.sum_ne_top.2 fun k _ => by
-        by_cases hk : x k ∈ s <;> simp [hk])
-    rw [← ENNReal.ofReal_toReal hfin, ← ofReal_measureReal (μ := μ),
-      ← ENNReal.ofReal_sub _ measureReal_nonneg]
-    exact ENNReal.ofReal_le_ofReal (le_abs_self _)
-  have hsq : (∫⁻ x, ENNReal.ofReal |Z x| ∂P) ^ 2 ≤ ENNReal.ofReal (4 * n)⁻¹ := by
-    refine (pow_lintegral_le_lintegral_pow (f := fun x => ENNReal.ofReal |Z x|)
-      ((continuous_abs.measurable.comp hZm).ennreal_ofReal).aemeasurable two_ne_zero).trans ?_
-    simp_rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-    rw [← ofReal_integral_eq_lintegral_ofReal]
-    · exact ENNReal.ofReal_le_ofReal (integral_sq_measureReal_empiricalMeasure_sub_le μ hs)
-    · refine Integrable.of_bound (C := 1) (hZm.pow_const 2).aestronglyMeasurable
-        (Filter.Eventually.of_forall fun x => ?_)
-      have h1 : (empiricalFiniteMeasure x : Measure Y).real s ≤ 1 := measureReal_le_one
-      have h2 : μ.real s ≤ 1 := measureReal_le_one
-      have h3 := measureReal_nonneg (μ := (empiricalFiniteMeasure x : Measure Y)) (s := s)
-      have h4 := measureReal_nonneg (μ := μ) (s := s)
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      nlinarith
-    · exact Filter.Eventually.of_forall fun x => sq_nonneg _
-  have hc : ENNReal.ofReal (4 * n)⁻¹ = ENNReal.ofReal (2 * √n)⁻¹ ^ 2 := by
-    rw [← ENNReal.ofReal_pow (by positivity), inv_pow, mul_pow, Real.sq_sqrt hn0.le]
-    norm_num
-  rw [hc] at hsq
-  exact (lintegral_mono hpt).trans ((ENNReal.pow_le_pow_left_iff two_ne_zero).1 hsq)
+  have hind : iIndepFun (fun (k : κ) (x : κ → Y) ↦ x k) (Measure.pi fun _ : κ => μ) :=
+    iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id
+  have hdev := lintegral_enorm_measureReal_empiricalFiniteMeasure_sub_le
+    (fun k ↦ (measurePreserving_eval (fun _ : κ ↦ μ) k).hasLaw) (fun _ _ h ↦ hind.indepFun h) hs
+  refine (lintegral_mono fun x ↦ ?_).trans (hdev.trans (ENNReal.ofReal_le_ofReal
+    (Real.sqrt_mul_one_sub_div_le _ (Nat.cast_nonneg _))))
+  rw [← ofReal_measureReal, ← ofReal_measureReal (μ := μ),
+    ← ENNReal.ofReal_sub _ measureReal_nonneg, Real.eNorm_eq_ofReal_abs]
+  exact ENNReal.ofReal_le_ofReal (le_abs_self _)
 
 variable [PseudoEMetricSpace Y] [BorelSpace Y] [SecondCountableTopology Y] [StandardBorelSpace Y]
   [Nonempty Y]
