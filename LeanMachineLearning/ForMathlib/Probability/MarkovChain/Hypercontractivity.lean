@@ -10,7 +10,7 @@ public import TauCeti.Probability.MarkovChain.HeatSemigroup
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 public import TauCeti.Probability.MarkovChain.LogSobolev.Hypercontractivity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSubLogMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod

@@ -296,6 +296,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPer
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSubLogMean
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
