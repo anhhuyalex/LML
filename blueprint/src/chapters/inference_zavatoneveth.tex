@@ -2918,6 +2918,53 @@ correct under these conditions; without the rank condition the argument here doe
 counterexample is claimed.
 \end{remark}
 
+\begin{theorem}[The quadratic equation for the mode; (10.42)]
+\label{thm:zv:modeEquation}
+\lean{Matrix.one_sub_inv_mul_mul_inv_sub_smul_inv_eq_zero_iff,
+Matrix.PosDef.existsUnique_posDef_mul_self_sub_smul_eq}
+\leanok
+\litsource{Zavatone-Veth thesis, Section 10.5.3, (10.42)}
+For invertible $L$, the equation $I-L^{-1}CL^{-1}-aL^{-1}=0$ is equivalent to $L^2-aL=C$. For $C$
+positive definite and any real $a$ there is exactly one positive definite solution,
+$L=\tfrac a2 I+(C+\tfrac{a^2}4I)^{1/2}$. In particular every solution commutes with $C$; the thesis
+cites Butler and Wood for this.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Multiply by $L$ on both sides. A symmetric solution has eigenvalues $t$ with $t(t-a)>0$, so it is
+positive definite exactly when $L-\tfrac a2I$ is positive semidefinite, and then
+$L-\tfrac a2I$ is the square root of $C+\tfrac{a^2}4I$.
+\end{proof}
+
+\begin{theorem}[Push-through for the kernel at the mode; (10.43), (10.44)]
+\label{thm:zv:modeKernel}
+\lean{Matrix.mul_inv_mul_sq_add_smul_eq}
+\leanok
+\uses{thm:zv:modeEquation}
+\litsource{Zavatone-Veth thesis, Section 10.5.3, (10.43)}
+If $L$ is invertible and $L^2-aL=C'B$, then $T=BL^{-1}C'$ satisfies $T^2+aT=BC'$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeEquation}
+$T^2=B\,L^{-1}(C'B)L^{-1}\,C'=B(I-aL^{-1})C'$.
+\end{proof}
+
+\begin{remark}
+Take $B=G^{-1}Y$, $C'=Y^\top/n_1$ and $a=1-\alpha$ with $G=XX^\top$, $\alpha=p/n_1$,
+$\gamma=n_d/n_1$. Then $C'B=Y^\top G^{-1}Y/n_1$, and the kernel (10.37) at the mode, with
+$\Delta_L$ at zero temperature (10.39), is $G+(YL^{-1}Y^\top-n_dG)/n_1=G(S+\alpha-\gamma)$, where
+$S=T+1-\alpha$. By Theorem~\ref{thm:zv:modeKernel},
+$(2S-(1-\alpha))^2=(1-\alpha)^2+4\gamma G^{-1}G_{yy}$ with $G_{yy}=YY^\top/n_d$. So the kernel is
+$\tfrac12G\bigl[(1+\alpha-2\gamma)I+((1-\alpha)^2I+4\gamma G^{-1}G_{yy})^{1/2}\bigr]$. The thesis
+(10.43) has $(1+\alpha)$ in place of $(1+\alpha-2\gamma)$. \emph{Severity:} none for the stated
+regime, where $n_d$ is fixed, so $\gamma\to0$ outside the square root; the term $\gamma G^{-1}G_{yy}$
+inside is of order one because $G_{yy}$ has eigenvalues of order $p/n_d$. The saddle point
+approximation itself, that the posterior of $L$ concentrates at its mode, is not proved here.
+\end{remark}
+
 \section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
 
 Conditionally on the layers after the first, the end-to-end weight of a deep linear network with

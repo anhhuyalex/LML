@@ -1293,3 +1293,10 @@ bound for a positive definite form is Tau Ceti's `exists_pos_mul_sum_sq_le_dotPr
 (now from Tau Ceti's `normSq_le`), `PosSemidef.abs_smul_inv_add_smul_one_mulVec_apply_le`. Kept private: the dual mean and covariance
 bounds, stated for arbitrary matrices with `B Aᵀ = R (A Aᵀ)` (one caller file).
 
+## Chapter 10: the mode equation (10.42)-(10.44) (done)
+
+`Matrix/QuadraticEquation.lean` (model-independent): the unique positive definite solution of
+`L * L - a • L = C` and the push-through identity behind the kernel. Open: that the posterior of
+`L` concentrates at the mode (10.40, 10.41, 10.43 are saddle point approximations), and the MGIG
+density (10.32)-(10.33). Searched Octo, LeanExplore and Tau Ceti (discrete Riccati equations only).
+
