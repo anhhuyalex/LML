@@ -14340,3 +14340,5 @@ SpinGlasses.one_sub_sq_overlap_snoc
 SpinGlasses.residualField_snoc
 SpinGlasses.mul_one_sub_abs_overlap_le_snoc
 SpinGlasses.sq_rotation_slope_le
+ProbabilityTheory.logMeanExp_comp_add_linear_gaussianReal
+SpinGlasses.parisiRecursion_add_mul
