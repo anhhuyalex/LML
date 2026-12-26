@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
-public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The configuration model: the graph of a pairing
@@ -203,7 +203,8 @@ theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ :
       rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
       rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
       · rw [Nat.mod_eq_of_lt h]
-      · rw [← Nat.succ_eq_add_one, h, Nat.mod_self, p.getVert_zero, p.getVert_length]
+      · simp only [show (i : ℕ) + 1 = p.length from h, Nat.mod_self, p.getVert_zero,
+          p.getVert_length]
     exact hnext ▸ p.adj_getVert_succ i.isLt
 
 section LocallyTreeLike
@@ -224,10 +225,12 @@ private theorem card_filter_subset_parts_mul_le (β : Finset (Finset H))
       fun B hB => P.property B (hP hB), sum_const, smul_eq_mul, mul_comm, card_univ] at this
   obtain ⟨t, -, ht⟩ := exists_subset_card_eq
     (show Fintype.card H - 2 * #β ≤ (univ : Finset H).card by simp)
-  rw [← Fintype.card_subtype, Pairing.card_subset_parts (s := univ) (t := t) β
-      (fun B hB => ⟨subset_univ _, P.property B (hP hB)⟩) hdisj (by rw [card_univ]; omega),
-    Pairing.card_eq_prod_mul_card (s := univ) (t := t) #β (by rw [card_univ]; omega), card_univ,
-    mul_comm]
+  have hcard : #t + 2 * #β = #(univ : Finset H) := by rw [card_univ]; omega
+  have hsub := Pairing.card_subset_parts (s := univ) (t := t) β
+    (fun B hB => ⟨subset_univ _, P.property B (hP hB)⟩) hdisj hcard
+  have hprod := Pairing.card_eq_prod_mul_card (s := univ) (t := t) #β hcard
+  rw [card_univ] at hprod
+  rw [← Fintype.card_subtype, hsub, hprod, mul_comm]
 
 omit [DecidableEq V] in
 /-- Adjacent vertices in the graph of a pairing are the vertices of the half-edges of a block. -/
@@ -345,9 +348,7 @@ theorem eventually_forall_ncard_not_isTree_ball_div_card_lt {I : Type*} {l : Fil
   have hreal (i : I) (s : Set (Pairing (univ : Finset (H i)))) :
       (uniformOn Set.univ).real s =
         (s.ncard : ℝ) / Fintype.card (Pairing (univ : Finset (H i))) := by
-    rw [measureReal_def, uniformOn_univ, ENNReal.toReal_div,
-      Measure.count_apply_finite s s.toFinite, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-      Set.ncard_eq_toFinset_card s]
+    rw [← s.toFinite.coe_toFinset, Finset.uniformOn_univ_real_finset, Set.ncard_coe_finset]
   have hlarge : ∀ᶠ i in l, 8 * ℓ + 2 ≤ Fintype.card (H i) := hH.eventually_ge_atTop _
   -- the edge probability of the comparison
   set q : I → ℝ := fun i => (d : ℝ) ^ 2 / ((Fintype.card (H i) : ℝ) - (4 * ℓ + 1)) with hq

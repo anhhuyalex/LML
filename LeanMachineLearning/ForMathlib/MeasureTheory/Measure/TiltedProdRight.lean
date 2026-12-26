@@ -14,7 +14,7 @@ public import TauCeti.MeasureTheory.Measure.Tilted
 
 `MeasureTheory.Measure.prod_tilted_right_tilted`: a tilt of the second factor of a product measure
 can be moved into the tilt of the product. The first factor may be infinite, for example Lebesgue
-measure. For two tilted factors see `MeasureTheory.Measure.tilted_prod_tilted`.
+measure. For two tilted factors see `MeasureTheory.Measure.prod_tilted`.
 -/
 
 public section

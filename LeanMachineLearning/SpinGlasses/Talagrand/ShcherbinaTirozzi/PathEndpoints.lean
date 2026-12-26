@@ -108,15 +108,20 @@ theorem path_freeEnergy_one (hκ : 0 < κ) (hN : 0 < N) {l : NNReal} (hu : ∀ k
       (Measure.pi fun _ => gaussianReal 0 1) :=
     integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) (hW k)
   have hWs := integrable_finsetSum Finset.univ fun k _ => hWk k
+  have h4 : ∫ x : (Fin M → ℝ) × (Fin N → ℝ), ∑ k, W k (x.1 k) + G x.2
+      ∂((Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => gaussianReal 0 1)) =
+        ∑ k, ∫ z, W k z ∂gaussianReal 0 1 + N * (Real.log (Real.pi / κ) / 2 +
+          (h ^ 2 + r) / (4 * κ)) := by
+    have hG2 := hG.2
+    rw [Fintype.card_fin, Real.sq_sqrt (by positivity)] at hG2
+    rw [integral_add (hWs.comp_fst _) (hG.1.comp_snd _),
+      integral_fun_fst (f := fun v : Fin M → ℝ => ∑ k, W k (v k)), integral_fun_snd (f := G), hG2]
+    simp only [probReal_univ, one_smul, integral_finsetSum _ fun k _ => hWk k]
+    exact congrArg (· + _) (Finset.sum_congr rfl fun k _ =>
+      integral_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (hW k).aestronglyMeasurable)
   simp only [h1]
-  rw [integral_fun_snd (μ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-      gaussianReal 0 1) (f := fun x : (Fin M → ℝ) × (Fin N → ℝ) => ∑ k, W k (x.1 k) + G x.2),
-    probReal_univ, one_smul, integral_add (hWs.comp_fst _) (hG.1.comp_snd _),
-    integral_fun_fst (f := fun v : Fin M → ℝ => ∑ k, W k (v k)), integral_fun_snd (f := G),
-    probReal_univ, probReal_univ, one_smul, one_smul, hG.2, Fintype.card_fin,
-    Real.sq_sqrt (by positivity), integral_finsetSum _ fun k _ => hWk k, mul_add,
-    inv_mul_cancel_left₀ hN0]
-  exact congrArg (_ * · + _) (Finset.sum_congr rfl fun k _ =>
-    integral_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (hW k).aestronglyMeasurable)
+  rw [integral_fun_snd (f := fun x : (Fin M → ℝ) × (Fin N → ℝ) => ∑ k, W k (x.1 k) + G x.2),
+    probReal_univ, one_smul, h4]
+  rw [mul_add, inv_mul_cancel_left₀ hN0]
 
 end SpinGlasses

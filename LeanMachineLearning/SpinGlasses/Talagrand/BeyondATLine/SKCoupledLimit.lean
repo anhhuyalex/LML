@@ -324,8 +324,9 @@ theorem integral_log_skCoupledPartition_le {N : ℕ} (hN : 0 < N) (β h lam : �
   have h2 := (le_abs_self _).trans (abs_log_sum_exp_le_of_forall 𝖻[N, h, lam] fun p =>
     abs_sk_two_copies_bias_le N h lam p.1 p.2)
   have h3 : Real.log (Fintype.card ((Fin N → ℤˣ) × (Fin N → ℤˣ))) = N * (2 * Real.log 2) := by
-    rw [Fintype.card_prod, card_spin_configurations, Fintype.card_fin, ← pow_add, Nat.cast_pow,
-      Real.log_pow]
+    rw [Fintype.card_prod, card_spin_configurations, Fintype.card_fin, ← pow_add]
+    push_cast
+    rw [Real.log_pow]
     push_cast
     ring
   simp only [skCoupledPartition_eq_sum_exp_pair_field]

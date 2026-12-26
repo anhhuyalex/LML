@@ -70,7 +70,7 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
         atTop (𝓝 (∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X a s ω)) ∂P)) := by
   have hP := (hX a₀ (Classical.arbitrary S)).isProbabilityMeasure
   obtain ⟨hI, hs, hlog⟩ := integrable_and_summable_integral_mul_sum_exp (P := P) (H := X)
-    (fun a s => by simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1)
+    (fun a s => by simpa using (hX a s).integrable_exp_mul_gaussianReal 1)
     (fun a s => (hX a s).integral_exp_le (hv a s)) hw0 hw ha₀ fun s => (hX a₀ s).integrable
   exact integrable_log_tsum_and_tendsto_integral_log_sum
     (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (by positivity)) hI hs
@@ -243,7 +243,7 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
       (fun x y p => hc _ _ p) (fun x => hR _) hXF hY
       (fun x => hX0 _) hY0 (M := N * L) (by positivity)
       (fun x y => by
-        rw [hcov, hcov, hXc, hXc, hR, hQ1, one_mul, ← h1]
+        simp only [hcov, hXc, hR, hQ1, one_mul, ← h1]
         nlinarith [mul_le_mul_of_nonneg_left (hξ _ (hR1 x.1 y.1) _ (hQ x.2 y.2)) hN])
       fun x => Real.log (w x.2)
     have hlog : ∀ (a : A) (t : ℝ), Real.exp (t + Real.log (w a)) = w a * Real.exp t := fun a t => by

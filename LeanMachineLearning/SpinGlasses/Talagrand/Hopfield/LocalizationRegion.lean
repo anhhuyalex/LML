@@ -260,7 +260,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have ha1 : a ≤ 1 / 1280 := by
     have h1 : ρ * m ≤ 2 * 1 := mul_le_mul (by linarith [abs_nonneg t]) hm1.le hm.le (by norm_num)
     rw [ha, div_le_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith
+    linarith [pow_le_pow_left₀ (by norm_num) hLD34 2]
   have hNa : N * a ^ 2 = N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := by rw [ha]; field_simp
   have hAS : MeasurableSet (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) :=
     hA.preimage (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s).continuous.measurable

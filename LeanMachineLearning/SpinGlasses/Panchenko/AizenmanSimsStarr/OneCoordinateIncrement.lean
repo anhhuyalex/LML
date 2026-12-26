@@ -84,7 +84,7 @@ theorem abs_mul_overlap_increment_sub_le {ξ ξ' : ℝ → ℝ} {n m δ x w : �
       exact hδ y hy.1 (by simpa [Real.dist_eq] using hy.2)) h0 (hmem w hw)
   have e : (n * x + w) / (n + m) - n * x / (n + m) = w / (n + m) := by ring
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans (hδ x hx (by rw [sub_self, abs_zero]; positivity))
-  rw [e, ContinuousLinearMap.toSpanSingleton_apply, Real.norm_eq_abs, Real.norm_eq_abs, abs_div,
+  simp only [e, ContinuousLinearMap.toSpanSingleton_apply, Real.norm_eq_abs, abs_div,
     abs_of_pos hn1, smul_eq_mul] at key
   calc _ = |(n + m) * (ξ ((n * x + w) / (n + m)) - ξ (n * x / (n + m)) -
           w / (n + m) * ξ' x)| := congrArg abs (by field_simp)
@@ -196,7 +196,7 @@ theorem abs_integral_log_sum_exp_increment_sub_le {S E C Ω₁ Ω₀ Ω' Ωz Ωy
       rw [one_mul] at e1
       rw [show n * R a.1 b.1 + R a.1 b.1 = R a.1 b.1 * (n + 1) by ring,
         mul_div_cancel_right₀ _ hn1.ne'] at e1
-      rw [Equiv.prodPUnit_apply, Equiv.prodPUnit_apply, hc₀, hc', hcy]
+      simp only [Equiv.prodPUnit_apply, hc₀, hc', hcy]
       refine (le_of_eq (congrArg abs ?_)).trans e1
       ring
   have i₁ := (integral_log_sum_exp_add_prod_eq (V := fun (x : S × E) ω => u x.2 * z x.1 ω)

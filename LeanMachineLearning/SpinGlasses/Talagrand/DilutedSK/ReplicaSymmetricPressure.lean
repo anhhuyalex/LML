@@ -97,8 +97,8 @@ theorem integrable_log_sum_exp_dilutedEnergy (ν : Measure T) [IsProbabilityMeas
       θ (τ (I, j)) (σ ∘ I.val.orderEmbOfFin I.property)) hmeas
     (Measure.infinitePi fun _ : {I : Finset ι // I.card = p} × ℕ => ν) hint' hM'
     (fun _ => m)
-  have hmap := Measure.map_pi_prod_infinitePi_curry (I := {I : Finset ι // I.card = p})
-    (poissonMeasure m) ν
+  have hmap := (Measure.measurePreserving_pi_prod_infinitePi_curry
+    (I := {I : Finset ι // I.card = p}) (K := ℕ) (poissonMeasure m) ν).map_eq
   have hΨ : Measurable fun (z : ({I : Finset ι // I.card = p} → ℕ) ×
       ({I : Finset ι // I.card = p} × ℕ → T)) (I : {I : Finset ι // I.card = p}) =>
       (z.1 I, fun j : ℕ => z.2 (I, j)) := by fun_prop
@@ -186,7 +186,6 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
           (poissonMeasure (γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal).prod
             (Measure.infinitePi fun _ : ℕ => ν))) γ := by
-  classical
   set C : ℝ := ((Fintype.card ι - 1).choose (p - 1) : ℝ) with hC
   have hCpos : 0 < C := by
     have : 0 < (Fintype.card ι - 1).choose (p - 1) := Nat.choose_pos (by omega)
@@ -232,7 +231,6 @@ theorem continuousWithinAt_dilutedPressure_zero (hp : 0 < p) (hpN : p ≤ Fintyp
     (ν : Measure T) [IsProbabilityMeasure ν] (B : T → ℝ) (hB : Integrable B ν)
     (hθB : ∀ x s, |θ x s| ≤ B x) (hθm : ∀ s, Measurable fun x => θ x s) :
     ContinuousWithinAt (dilutedPressure ι p θ ν) (Set.Ici 0) 0 := by
-  classical
   have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   set C : ℝ := ((Fintype.card ι - 1).choose (p - 1) : ℝ) with hC
   obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm

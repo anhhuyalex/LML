@@ -111,7 +111,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
     (siteDensityLaw η θ ν lam {j // j ∉ A}) (ae_siteDensityLaw_mem hθm hθ' ν lam {j // j ∉ A}) μs
     hμs hD
   -- Lemma 6.4.7
-  obtain ⟨hγsγ, hsmall, hδ⟩ := cavity_rates_spec (k := A.card) hS0 hU (by omega) hγ hγ₀
+  obtain ⟨hγsγ, hsmall, hδ⟩ := cavity_rates_spec (k := A.card) hS0 hU hγ hγ₀
     (hcard ▸ hγs) h610
   have h4 := transportCost_pi_continuousSpinOperator_le_div hθm hθ hSm ν γs (γ - γs) hint2 hsmall
     hμ hμs (by rw [add_tsub_cancel_of_le hγsγ]; exact hfix) hfixs A.card (Fintype.card ι)

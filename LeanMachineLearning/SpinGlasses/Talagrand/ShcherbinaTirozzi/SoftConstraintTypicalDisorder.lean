@@ -225,6 +225,7 @@ private theorem lintegral_cavityMean_bound_le {u : Fin M → ℝ → ℝ} (hu : 
     exact (inv_mul_le_one₀ (by positivity)).2 h2
   have hinner := lintegral_inner_pow_four_pi_stdGaussian_le k hFm
     (fun g y => by simp only [hF, cavityMean_update]) hF1
+  rw [show (3 : ENNReal) = ENNReal.ofReal 3 by simp] at hinner
   have hnorm : ∫⁻ g, ENNReal.ofReal (‖g k‖ ^ 4) ∂(Measure.pi fun _ : Fin M => stdGaussian (ℝ^N)) ≤
       ENNReal.ofReal (3 * N ^ 2) := by
     refine le_trans (le_of_eq ?_) (lintegral_norm_pow_four_stdGaussian_le N)
@@ -238,11 +239,12 @@ private theorem lintegral_cavityMean_bound_le {u : Fin M → ℝ → ℝ} (hu : 
   have hm2 : Measurable fun g : Fin M → ℝ^N => ENNReal.ofReal (‖g k‖ ^ 4) :=
     ((measurable_pi_apply k).norm.pow_const 4).ennreal_ofReal
   rw [lintegral_add_right _ (hm2.const_mul _), lintegral_add_right _ (hm1.const_mul _),
-    lintegral_const, measure_univ, mul_one, lintegral_const_mul _ hm1, lintegral_const_mul _ hm2]
+    lintegral_const_mul _ hm1, lintegral_const_mul _ hm2]
+  simp only [lintegral_const, measure_univ, mul_one]
   refine (add_le_add (add_le_add le_rfl (mul_le_mul_right hinner _))
     (mul_le_mul_right hnorm _)).trans_eq ?_
-  rw [show (3 : ENNReal) = ENNReal.ofReal 3 by simp, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
   have hN0 : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'

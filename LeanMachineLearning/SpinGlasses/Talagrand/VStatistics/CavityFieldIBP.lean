@@ -283,11 +283,11 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq {R :
   have hsp2 : Measurable fun p : (R → SmartPathState N M × (Fin M → ℝ)) × (R → Fin M → ℝ) =>
       ((fun r => (p.1 r).1.1), p.2) := (hspm.comp measurable_fst).prodMk measurable_snd
   have h := hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field (ρ := ρ)
-    hV.hasFDerivAt hV.abs_le (le_max_right D 0) J (fun k _ => hV.measurable_partial k)
+    hV.hasFDerivAt hV.abs_le (le_max_right D 0) J
     (fun k _ S => (hV.abs_partial_le k S).trans (le_max_left _ _)) t q φ v
     (fun k hk i => (hPoldi k hk i).abs) (Φ := fun σ Y => Φ (fun r => (σ r).1.1) Y)
     (Φ' := fun k r σ Y => Φ' k r (fun r => (σ r).1.1) Y) (hΦ.measurable.comp hsp2)
-    (fun k _ r => (hΦ.measurable_partial k r).comp hsp2) (fun σ Y => hΦ.abs_le _ Y)
+    (fun σ Y => hΦ.abs_le _ Y)
     (fun k _ r σ Y => hΦ.abs_partial_le k r _ Y) (fun σ Y => hΦ.hasFDerivAt _ Y) ψ
   have hk (k : Fin M) (hk : k ∈ J) := integral_fieldFirstDeriv_cavityBg_eq (ρ := ρ) hk
     (fun S r => hV.hasDerivAt_comp_update S k r)

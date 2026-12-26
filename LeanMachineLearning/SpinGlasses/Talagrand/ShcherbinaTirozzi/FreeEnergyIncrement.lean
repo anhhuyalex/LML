@@ -113,9 +113,9 @@ theorem integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian {N M : ℕ}
     refine ((integrable_const (1 : ℝ)).add
       (hmp.integrable_comp_of_integrable (hrow (Real.sqrt N)⁻¹))).mono'
       (ha k).norm.aestronglyMeasurable (ae_of_all _ fun d => ?_)
-    rw [norm_norm]
-    change ‖a k d‖ ≤ 1 + ‖a k d‖ ^ 2
-    nlinarith [sq_nonneg (‖a k d‖ - 1), norm_nonneg (a k d)]
+    rw [norm_norm, Pi.add_apply]
+    exact (by nlinarith [sq_nonneg (‖a k d‖ - 1), norm_nonneg (a k d)] :
+      ‖a k d‖ ≤ 1 + ‖a k d‖ ^ 2)
   have hbi : Integrable (fun d => ‖b d‖ ^ 2) P := by
     have hmp : MeasurePreserving (Prod.snd : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → _) P γ :=
       measurePreserving_snd
@@ -141,23 +141,18 @@ theorem neg_shcherbinaTirozziHamiltonian_eq_removeRow_add {N M : ℕ} (κ h : �
 average, before averaging over the disorder. -/
 theorem log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub {N M : ℕ} {κ h : ℝ}
     (hκ : 0 < κ) {u : Fin (M + 1) → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
-    (hu0 : ∀ k x, u k x ≤ 0) (g : Fin (M + 1) → Fin N → ℝ) (g₀ : Fin N → ℝ) :
-    let e₀ : ℝ^N → ℝ := fun σ =>
-      -shcherbinaTirozziHamiltonian κ h (fun j => u j.castSucc) (fun j => g j.castSucc) g₀ σ
-    let A : ℝ^N → ℝ := fun σ => u (Fin.last M) ((Real.sqrt N)⁻¹ * ∑ i, g (Fin.last M) i * σ i)
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ)) -
-        Real.log (∫ σ, Real.exp (e₀ σ)) =
-      Real.log (∫ σ, Real.exp (A σ) ∂((volume : Measure (ℝ^N)).tilted e₀)) := by
-  intro e₀ A
-  have hsplit (σ : ℝ^N) : -shcherbinaTirozziHamiltonian κ h u g g₀ σ = e₀ σ + A σ := by
-    simpa only [Fin.succAbove_last] using
-      neg_shcherbinaTirozziHamiltonian_eq_removeRow_add κ h u (Fin.last M) g g₀ σ
-  simp only [hsplit]
-  refine log_integral_exp_add_sub_log_integral_exp
+    (hu0 : ∀ k x, u k x ≤ 0) (d : Dis[N, M + 1]) :
+    logZ[κ, h, u, d] -
+        logZ[κ, h, fun j => u j.castSucc, ((fun j => d.1 j.castSucc, d.2) : Dis[N, M])] =
+      Real.log (∫ σ, Real.exp (u (Fin.last M) ((Real.sqrt N)⁻¹ * ∑ i, d.1 (Fin.last M) i * σ i))
+        ∂gibbs[κ, h, fun j => u j.castSucc, ((fun j => d.1 j.castSucc, d.2) : Dis[N, M])]) := by
+  have hsplit := neg_shcherbinaTirozziHamiltonian_eq_removeRow_add κ h u (Fin.last M) d.1 d.2
+  simp only [Fin.succAbove_last] at hsplit
+  have hi := integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ hu hu0 d.1 d.2
+  simp only [hsplit] at hi ⊢
+  exact log_integral_exp_add_sub_log_integral_exp
     (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ (fun k => hu k.castSucc)
-      (fun k => hu0 k.castSucc) _ _) ?_
-  simp only [← hsplit]
-  exact integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hu hu0 _ _
+      (fun k => hu0 k.castSucc) _ _) hi
 
 /-- **The free energy increment.** Adding the constraint `k` changes the expected logarithm of the
 partition function by the expected logarithm of a Gibbs average, with an independent row. -/
@@ -217,36 +212,27 @@ constraint, for any number of spins. Divide the equality by the number of spins 
 theorem integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub {N M : ℕ}
     {κ h D : ℝ} (hκ : 0 < κ) {u : Fin (M + 1) → ℝ → ℝ} (hum : ∀ k, Measurable (u k))
     (hu0 : ∀ k x, u k x ≤ 0) (hgrow : ∀ k x, -D * (1 + |x|) ≤ u k x) :
-    let law (m : ℕ) : Measure ((Fin m → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    let L (m : ℕ) (v : Fin m → ℝ → ℝ) (d : (Fin m → Fin N → ℝ) × (Fin N → ℝ)) :=
-      Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h v d.1 d.2 σ))
-    let G (d : (Fin (M + 1) → Fin N → ℝ) × (Fin N → ℝ)) := (volume : Measure (ℝ^N)).tilted
-      (fun σ => -shcherbinaTirozziHamiltonian κ h (fun j => u j.castSucc)
-        (fun j => d.1 j.castSucc) d.2 σ)
-    (∫ d, L (M + 1) u d ∂law (M + 1)) - (∫ d, L M (fun j => u j.castSucc) d ∂law M) =
-      ∫ d, Real.log (∫ σ, Real.exp (u (Fin.last M) ((Real.sqrt N)⁻¹ *
+    (∫ d : Dis[N, M + 1], logZ[κ, h, u, d] ∂law[N, M + 1]) -
+        ∫ d : Dis[N, M], logZ[κ, h, fun j => u j.castSucc, d] ∂law[N, M] =
+      ∫ d : Dis[N, M + 1], Real.log (∫ σ, Real.exp (u (Fin.last M) ((Real.sqrt N)⁻¹ *
         ∑ i, d.1 (Fin.last M) i * σ i))
-        ∂(G d)) ∂law (M + 1) := by
-  intro law L G
-  let old : (Fin (M + 1) → Fin N → ℝ) × (Fin N → ℝ) → (Fin M → Fin N → ℝ) × (Fin N → ℝ) :=
-    fun d => ((fun j => d.1 j.castSucc), d.2)
-  have hmp : MeasurePreserving old (law (M + 1)) (law M) :=
+        ∂gibbs[κ, h, fun j => u j.castSucc, ((fun j => d.1 j.castSucc, d.2) : Dis[N, M])])
+        ∂law[N, M + 1] := by
+  have hmp : MeasurePreserving
+      (fun d : Dis[N, M + 1] => ((fun j => d.1 j.castSucc, d.2) : Dis[N, M]))
+      law[N, M + 1] law[N, M] :=
     (measurePreserving_pi_comp_injective
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) (Fin.castSucc_injective M)).prod
       (MeasurePreserving.id _)
-  have hi₁ : Integrable (L (M + 1) u) (law (M + 1)) :=
+  have hi₁ : Integrable (fun d : Dis[N, M + 1] => logZ[κ, h, u, d]) law[N, M + 1] :=
     integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian hκ hum hu0 hgrow
-  have hi₀ : Integrable (L M fun j => u j.castSucc) (law M) :=
+  have hi₀ : Integrable (fun d : Dis[N, M] => logZ[κ, h, fun j => u j.castSucc, d]) law[N, M] :=
     integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian hκ (fun k => hum _)
       (fun k => hu0 _) (fun k => hgrow _)
   rw [← hmp.integral_comp_of_aestronglyMeasurable hi₀.aestronglyMeasurable]
-  have hold : Integrable (fun d => L M (fun j => u j.castSucc) (old d)) (law (M + 1)) :=
-    hmp.integrable_comp_of_integrable hi₀
-  rw [← integral_sub hi₁ hold]
-  refine integral_congr_ae (ae_of_all _ fun d => ?_)
-  exact log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub hκ hum hu0 d.1 d.2
+  exact (integral_sub hi₁ (hmp.integrable_comp_of_integrable hi₀)).symm.trans
+    (integral_congr_ae (ae_of_all _ fun d =>
+      log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub hκ hum hu0 d))
 
 /-- Reading the old disorder, the last row and the scalar `z` from the disorder of the auxiliary
 path. The variable of the last spin is dropped. -/

@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Finite products of sums of measures, and of random measures
@@ -52,7 +52,7 @@ theorem Measure.pi_sum {ι : J → Type*} (μ : ∀ j, ι j → Measure (S j))
   refine Measure.pi_eq fun s hs => ?_
   simp_rw [Measure.sum_apply _ (MeasurableSet.univ_pi hs), Measure.sum_apply _ (hs _),
     Measure.pi_pi]
-  exact ENNReal.tsum_pi_prod fun j i => μ j i (s j)
+  exact (ENNReal.prod_tsum fun j i => μ j i (s j)).symm
 
 /-- **Products of purely atomic measures.** The product over `j ∈ J` of the measures
 `∑ᵢ c j i • δ_{X j i}` is `∑_q (∏ⱼ c j (q j)) • δ_{(X j (q j))ⱼ}`, where `q` runs over the choices
@@ -107,8 +107,7 @@ theorem _root_.Measurable.lintegral_pi_kernel (κ : ∀ j, Kernel A (S j))
     Measure.measurable_pi_family fun j => ((κ j).seq (q j)).measurable⟩
   have : IsFiniteKernel K := ⟨∏ j, ((κ j).seq (q j)).bound,
     ENNReal.prod_lt_top fun j _ => Kernel.bound_lt_top _, fun a => by
-      change Measure.pi (fun j => (κ j).seq (q j) a) Set.univ ≤ _
-      rw [Measure.pi_univ]
+      refine (Measure.pi_univ _).trans_le ?_
       exact Finset.prod_le_prod fun j _ => Kernel.measure_le_bound _ a _⟩
   exact hΦ.lintegral_kernel_prod_right' (κ := K)
 

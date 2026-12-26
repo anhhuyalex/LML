@@ -104,7 +104,7 @@ private theorem integral_log_sum_exp_add_field_add_le_leafField
       have h1 := mul_le_mul_of_nonneg_left
         (hξ _ hR _ (hqm _ (Fin.is_le (Fin.prefixOverlap x.2 y.2)))) hn.le
       have h2 := hHc x.1 y.1
-      rw [hW, hW, hX, hX, hlast, hself]
+      simp only [hW, hX, hlast, hself]
       have h3 : (Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ)⁻¹ * R) = R :=
         mul_inv_cancel_left₀ hn.ne' R
       linear_combination h1 + h2 - ξ' (q (Fin.prefixOverlap x.2 y.2)) * h3)

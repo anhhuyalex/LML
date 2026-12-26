@@ -56,7 +56,7 @@ theorem norm_eq_one_of_hasDerivWithinAt_sub_inner_smul {x V : ℝ → H} {a b s 
     (δ := 0) hs hd (by simp [h1]) (fun t ht => ?_) t ht
   · rw [gronwallBound_ε0_δ0, norm_le_zero_iff, sub_eq_zero] at h
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
-  · rw [add_zero, norm_mul, norm_mul, norm_neg, Real.norm_ofNat]
+  · simp only [add_zero, norm_mul, norm_neg, Real.norm_ofNat]
     gcongr
     exact (norm_inner_le_norm _ _).trans (mul_le_mul (hV t ht) (hR t ht) (norm_nonneg _)
       ((norm_nonneg _).trans (hV t ht)))

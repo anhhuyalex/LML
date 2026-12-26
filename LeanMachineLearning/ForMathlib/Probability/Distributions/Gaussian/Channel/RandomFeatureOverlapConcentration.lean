@@ -96,39 +96,6 @@ theorem quenchedPosterior_mem_Icc [IsProbabilityMeasure ν] {a : K → ℝ} {u :
   rw [hρ f _ hf fun ξ x => abs_le_max_abs_abs (hfM ξ x).1 (hfM ξ x).2]
   exact integral_mem_Icc_of_ae_mem_Icc hf.aestronglyMeasurable (ae_of_all _ fun y => hfM y.1 y.2)
 
-/-- The mean square distance of an observable to a constant is its variance plus the square of the
-distance of the mean to the constant. -/
-theorem quenchedPosterior_sub_sq_eq_add [IsProbabilityMeasure ν] {a : K → ℝ} {u : K → α → ℝ}
-    (hu : ∀ k, Measurable (u k)) {f : α → α → ℝ} (hf : Measurable (Function.uncurry f)) {M : ℝ}
-    (hfM : ∀ ξ x, |f ξ x| ≤ M) (c : ℝ) :
-    quenchedPosterior ν a u (fun p x => (f p.1 x - c) ^ 2) =
-      quenchedPosterior ν a u (fun p x =>
-        (f p.1 x - quenchedPosterior ν a u fun p x => f p.1 x) ^ 2) +
-      (quenchedPosterior ν a u (fun p x => f p.1 x) - c) ^ 2 := by
-  obtain ⟨ρ, _, hρ⟩ := exists_measure_forall_quenchedPosterior_eq_integral (ν := ν) hu a
-  have hsq (d : ℝ) : quenchedPosterior ν a u (fun p x => (f p.1 x - d) ^ 2) =
-      ∫ y, (f y.1 y.2 - d) ^ 2 ∂ρ := by
-    refine hρ (fun ξ x => (f ξ x - d) ^ 2) ((M + |d|) ^ 2) ((hf.sub_const d).pow_const 2)
-      fun ξ x => ?_
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hfM ξ x) _)) 2
-  have hL : MemLp (fun y : α × α => f y.1 y.2) 2 ρ :=
-    .of_bound hf.aestronglyMeasurable M (ae_of_all _ fun y => hfM y.1 y.2)
-  have hv (d : ℝ) : ∫ y, (f y.1 y.2 - d) ^ 2 ∂ρ = (∫ y, f y.1 y.2 ^ 2 ∂ρ) -
-      2 * d * (∫ y, f y.1 y.2 ∂ρ) + d ^ 2 := by
-    have hi := hL.integrable one_le_two
-    have e : (fun y : α × α => (f y.1 y.2 - d) ^ 2) =
-        fun y => f y.1 y.2 ^ 2 - 2 * d * f y.1 y.2 + d ^ 2 := by
-      funext y
-      ring
-    have h2 : Integrable (fun y : α × α => f y.1 y.2 ^ 2 - 2 * d * f y.1 y.2) ρ :=
-      hL.integrable_sq.sub (hi.const_mul _)
-    rw [e, integral_add h2 (integrable_const _),
-      integral_sub hL.integrable_sq (hi.const_mul _), integral_const_mul, integral_const,
-      probReal_univ, one_smul]
-  rw [hsq, hsq, hρ f M hf hfM, hv, hv]
-  ring
-
 end Measurability
 
 section SideChannel
@@ -416,7 +383,7 @@ of the bounds of the conditional variance and of the variance of the conditional
 theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
     (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
     (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ}
-    (hs : 0 < s) (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hδ : 0 < δ) (hδs : δ ≤ s / 2)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
         separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
@@ -429,12 +396,13 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
         36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * V * s / δ ^ 2) := by
+  have hs : 0 < s := by linarith
   obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb
     hvb hs (fun _ _ => rfl) fun _ _ => rfl
   obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
   have hsum := add_le_add
     (intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le (P₀ := P₀) (ν := ν) (b := b)
-      hW hv hB hWb hvb hs hδ hδs hV)
+      hW hv hB hWb hvb hδ hδs hV)
     (intervalIntegral_variance_quenchedPosterior_sideOverlap_le (P₀ := P₀) (ν := ν) (b := b) hW hv
       hB hWb hvb hb hδ (by linarith) hV)
   rw [← intervalIntegral.integral_add hA hD] at hsum

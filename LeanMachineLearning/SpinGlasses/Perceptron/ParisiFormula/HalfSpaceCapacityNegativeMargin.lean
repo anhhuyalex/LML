@@ -37,7 +37,7 @@ private theorem integral_log_cdf_gaussianReal_neg_nine_div_twenty_le :
     ∫ z, Real.log (cdf (gaussianReal 0 1) (18705 / 19328 * z - -(9 / 20) * (26897 / 19328)))
       ∂gaussianReal 0 1 ≤ -(2267825909 / 2 ^ 32) := by
   have h := integral_log_cdf_le_of_logGaussianCDFBound invSqrtTwoPiExplicit_mem 374100 (242073)
-    (q := 386560) (by norm_num) 4 50 (-64) 112 (k := 32) (u := -2267825909) (by decide +kernel)
+    386560 4 50 (-64) 112 (k := 32) (u := -2267825909) (by decide +kernel)
   convert h using 1
   · refine integral_congr_ae (.of_forall fun z => ?_)
     ring_nf

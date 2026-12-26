@@ -34,7 +34,6 @@ theorem tendsto_sum_exp_neg_mul_atTop_card_filter_eq_zero {A : Type*} [Fintype A
     (hc : ∀ a, 0 ≤ c a) :
     Tendsto (fun β : ℝ => ∑ a, Real.exp (-β * c a)) atTop
       (𝓝 ((univ.filter fun a => c a = 0).card : ℝ)) := by
-  classical
   have h : ∀ a, Tendsto (fun β : ℝ => Real.exp (-β * c a)) atTop
       (𝓝 (if c a = 0 then 1 else 0)) := fun a => by
     by_cases h0 : c a = 0
@@ -53,7 +52,6 @@ theorem sum_exp_neg_mul_sub_card_filter_le {A : Type*} [Fintype A] (c : A → �
     0 ≤ ∑ a, Real.exp (-β * c a) - (univ.filter fun a => c a = 0).card ∧
       ∑ a, Real.exp (-β * c a) - (univ.filter fun a => c a = 0).card ≤
         ((Fintype.card A : ℝ) - (univ.filter fun a => c a = 0).card) * Real.exp (-β) := by
-  classical
   have hsplit : ∑ a, Real.exp (-β * c a) =
       ∑ a, (if c a = 0 then (1 : ℝ) else 0) +
         ∑ a, (if c a = 0 then (0 : ℝ) else Real.exp (-β * c a)) := by
@@ -77,5 +75,5 @@ theorem sum_exp_neg_mul_sub_card_filter_le {A : Type*} [Fintype A] (c : A → �
     _ = ((univ.filter fun a => ¬ c a = 0).card : ℝ) * Real.exp (-β) := by
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
     _ = _ := by
-      rw [Finset.filter_not, Finset.card_sdiff_of_subset (Finset.filter_subset _ _),
-        Finset.card_univ, Nat.cast_sub (Finset.card_le_univ _)]
+      rw [← Finset.card_univ, ← Finset.card_filter_add_card_filter_not (s := univ) (c · = 0),
+        Nat.cast_add, add_sub_cancel_left]

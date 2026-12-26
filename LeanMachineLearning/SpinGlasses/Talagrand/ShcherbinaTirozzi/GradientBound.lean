@@ -47,17 +47,15 @@ variable {N M : ℕ}
 measure: `‖⟨f (F - ⟨F⟩)⟩‖ ≤ A √(32 ⟨f²⟩ / κ)`. -/
 private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 0 < κ)
     {u : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ)
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {F : ℝ^N → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ σ τ, ‖F σ - F τ‖ ≤ A * ‖σ - τ‖) {f : ℝ^N → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have hum := fun k => (hu k).measurable_of_univ
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hum hu0 g g₀))
+    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ
     (F := F) (f := f) hA (fun x _ y _ => hlip x y)
   simp only [Measure.restrict_univ, ← hG] at key
@@ -65,13 +63,13 @@ private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 
 
 /-- **Lemma 3.1.13:** for `f ∈ L²(G)`, `‖⟨(σ - ⟨σ⟩) f⟩‖ ≤ √(32 ⟨f²⟩ / κ)`. -/
 theorem norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ)
-    {u : Fin M → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
     (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {f : ℝ^N → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (σ - ∫ τ, τ ∂G) ∂G‖ ≤ Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have key := norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu hu0 g g₀ G hG
+  have key := norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu g g₀ G hG
     (F := fun σ : ℝ^N => σ) zero_le_one
     (fun σ τ => (one_mul _).ge) hf
   rwa [one_mul] at key
@@ -141,7 +139,7 @@ theorem abs_sum_deriv_field_mul_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
 /-- **Lemma 3.1.15:** with `U σ = (u'(S_k σ))_k` and `u'` `D`-Lipschitz, every `f ∈ L²(G)`
 satisfies `‖⟨(U - ⟨U⟩) f⟩‖ ≤ (D ‖g‖ / √N) √(32 ⟨f²⟩ / κ)`. -/
 theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
     {D : ℝ} (hD0 : 0 ≤ D) (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
     (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
@@ -156,7 +154,7 @@ theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {
   have hUnorm : ∀ σ τ, ‖U σ - U τ‖ ≤ L * ‖σ - τ‖ := fun σ τ => by
     rw [hU, hU]
     exact norm_deriv_field_sub_le hD0 hD g σ τ
-  exact norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu hu0 g g₀ G hG
+  exact norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu g g₀ G hG
     hL0 hUnorm hf
 
 /-- **Differentiation along a line of the disorder.** For an observable of polynomial
@@ -189,8 +187,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     rw [← EuclideanSpace.inner_toLp_const_mul_eq]
     congr 1
     ext i
-    change (Real.sqrt N)⁻¹ * g k i + r * ((Real.sqrt N)⁻¹ * Δ k i) =
-      (Real.sqrt N)⁻¹ * (g k i + r * Δ k i)
+    simp only [hv, hw, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
     ring
   have hH : ∀ r : ℝ, (fun σ : ℝ^N => -shcherbinaTirozziHamiltonian κ h u
         (fun k i => g k i + r * Δ k i) (fun i => g₀ i + r * Δ₀ i) σ) =
@@ -198,7 +195,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     funext σ
     have e : a + r • c' = WithLp.toLp 2 (fun i => h * (g₀ i + r * Δ₀ i)) := by
       ext i
-      change h * g₀ i + r * (h * Δ₀ i) = h * (g₀ i + r * Δ₀ i)
+      simp only [ha, hc', PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
       ring
     rw [neg_shcherbinaTirozziHamiltonian_eq, e]
     simp only [hline]
@@ -242,8 +239,8 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
     (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 k _)
     (fun k => WithLp.toLp 2 fun i => (√N)⁻¹ * Δ k i)
     (WithLp.toLp 2 fun i => h * Δ₀ i) hid
-    (norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu hu0 g g₀ G hG) hf hf0
-    (norm_integral_smul_deriv_field_sub_mean_le hκ hu hu0 hD0 hD2 g g₀ G hG hf _ fun _ => rfl)
+    (norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu g g₀ G hG) hf hf0
+    (norm_integral_smul_deriv_field_sub_mean_le hκ hu hD0 hD2 g g₀ G hG hf _ fun _ => rfl)
     (X := X) fun σ => by simp only [EuclideanSpace.inner_toLp_const_mul_eq, hX]
   refine key.trans ((mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)).trans_eq
     (mul_assoc _ _ _).symm)
@@ -512,7 +509,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
   have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
     hκ₀ hκ (ν := N) (by exact_mod_cast hN) hbary (by
       rw [hG]
-      exact (integral_sub_integral_pow_shcherbinaTirozziGibbs_le hκ0 hu hu0 g g₀ (norm_nonneg b)
+      exact (integral_sub_integral_pow_shcherbinaTirozziGibbs_le hκ0 hu g g₀ (norm_nonneg b)
         (fun x y => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _) 1).2)
   exact sq_integral_mul_disorderDerivative_le hκ₀ hκ hh hu hu0 (abs_nonneg D) hD1 hD2 hN hM
     g Δ g₀ Δ₀ (G 0) hG (memLp_const_mul_inner_sub_self hid b _)

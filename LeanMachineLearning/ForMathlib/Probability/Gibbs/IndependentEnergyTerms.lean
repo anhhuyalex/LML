@@ -370,8 +370,8 @@ theorem exists_integrable_abs_log_sum_exp_sub_le [MeasurableSpace S] [Measurable
         rw [integral_tilted]
         simp only [integral_count, smul_eq_mul]
       have h3 := hrep a (x a) ((Measure.count : Measure S).tilted u)
-      rw [hint, hint, hint, ← log_sum_exp_add_sub, ← log_sum_exp_add_sub,
-        sub_sub_sub_cancel_right] at h3
+      simp only [hint] at h3
+      rw [← log_sum_exp_add_sub, ← log_sum_exp_add_sub, sub_sub_sub_cancel_right] at h3
       simpa only [e1, e2] using h3
     · rw [integral_add' h1 hΨ, sum_insert ha]
       exact add_le_add h2 hΨ2
@@ -505,10 +505,10 @@ theorem eventually_forall_abs_integral_log_sum_exp_sub_le
   rcases isEmpty_or_nonempty (ι j) with hj | hj
   · simp
   · have hcard : (0 : ℝ) < Fintype.card (ι j) := Nat.cast_pos.2 Fintype.card_pos
+    have e (r a b c : ℝ) : r * (a - c) - r * (b - c) = r * (a - b) := by ring
     have := hn ⟨j, hj⟩
-    rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hcard),
-      sub_sub_sub_cancel_right, ← div_eq_inv_mul, div_lt_iff₀ hcard] at this
-    exact this.le
+    rw [e, abs_mul, abs_of_pos (inv_pos.2 hcard), inv_mul_lt_iff₀ hcard] at this
+    exact this.le.trans_eq (mul_comm _ _)
 
 end Approximation
 

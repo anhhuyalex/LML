@@ -83,8 +83,8 @@ theorem map_cavityU_insert_eq_map_inv_one_add [DecidableEq ι] [DecidableEq κ]
   let Q := Measure.pi fun _ : ι => ρ
   let U (z : (ι → κ → ℝ) × (ι → ℝ)) i := Function.update (z.1 i) j (z.2 i)
   have hU : MeasurePreserving U (P.prod Q) P := measurePreserving_pi_pi_update_column ρ j
-  change P.map F = _
-  rw [← hU.map_eq, Measure.map_map hF hU.measurable]
+  refine (congrArg (Measure.map F) hU.map_eq).symm.trans
+    ((Measure.map_map hF hU.measurable).trans ?_)
   have hae : ∀ᵐ z ∂P.prod Q, ∀ x y, 0 < z.1 x y :=
     Measure.quasiMeasurePreserving_fst.ae (ae_forall_forall_pi_pi hpos)
   refine Measure.map_congr (hae.mono fun z hz => ?_)
@@ -94,11 +94,9 @@ theorem map_cavityU_insert_eq_map_inv_one_add [DecidableEq ι] [DecidableEq κ]
   have hZ0 : Z[U z](S, (insert j T).erase j) ≠ 0 := by
     rw [erase_insert hj, hZ]
     exact (Finset.embeddingSum_pos (fun x _ y _ => hz x y) hST).ne'
-  change F (U z) = _
   have hformula := embeddingSum_erase_div_eq_inv (S := S) (U z) (mem_insert_self j T) hZ0
   rw [erase_insert hj] at hformula
-  change Z[U z](S, T) / Z[U z](S, insert j T) = _
-  rw [hformula]
+  refine hformula.trans ?_
   congr 1
   congr 1
   exact sum_congr rfl fun k _ => by simp only [U, Function.update_self, hZ]
@@ -119,8 +117,8 @@ theorem map_cavityW_insert_eq_map_inv_sum [DecidableEq ι] [DecidableEq κ]
   let Q := Measure.pi fun _ : κ => ρ
   let U (z : (ι → κ → ℝ) × (κ → ℝ)) := Function.update z.1 i z.2
   have hU : MeasurePreserving U (P.prod Q) P := measurePreserving_update_pi (fun _ : ι => Q) i
-  change P.map F = _
-  rw [← hU.map_eq, Measure.map_map hF hU.measurable]
+  refine (congrArg (Measure.map F) hU.map_eq).symm.trans
+    ((Measure.map_map hF hU.measurable).trans ?_)
   have hae : ∀ᵐ z ∂P.prod Q, ∀ x y, 0 < z.1 x y :=
     Measure.quasiMeasurePreserving_fst.ae (ae_forall_forall_pi_pi hpos)
   refine Measure.map_congr (hae.mono fun z hz => ?_)
@@ -132,8 +130,7 @@ theorem map_cavityW_insert_eq_map_inv_sum [DecidableEq ι] [DecidableEq κ]
     exact (Finset.embeddingSum_pos (fun x _ y _ => hz x y) hST).ne'
   have hformula := embeddingSum_erase_row_div_eq_inv (T := T) (U z) (mem_insert_self i S) hZ0
   rw [erase_insert hi] at hformula
-  change Z[U z](S, T) / Z[U z](insert i S, T) = _
-  rw [hformula]
+  refine hformula.trans ?_
   congr 1
   exact sum_congr rfl fun l _ => by simp only [U, Function.update_self, hZ]
 

@@ -286,7 +286,7 @@ private lemma exists_abs_shcherbinaTirozziCavity_overlap_mean_le
       (fun _ => hu0) d.2.1 d.2.2
   have h2 : Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ 2) (G d) := by
     simpa only [mul_one] using (h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2 hκ hh ht0 ht1 hrr
-      hrr_diff hM (by omega) hum hu0 hD).1
+      hrr_diff hM (by omega) hum hu0 hD rfl).1
   have he (i : J) : Integrable (fun p : J → ℝ^(N + 1) => ‖p i‖ ^ 2)
       (Measure.pi fun _ : J => G d) :=
     (measurePreserving_eval (fun _ : J => G d) i).integrable_comp_of_integrable h2

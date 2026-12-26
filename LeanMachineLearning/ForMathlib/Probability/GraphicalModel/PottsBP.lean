@@ -171,8 +171,8 @@ theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real (hG : G.IsTree) (W : Λ →
       exact toReal_sum_sum_mul_ofReal_mul hW0 (hηtop i j h) (hηtop j i h.symm)
   have hV := fun i => toReal_lintegral_bpProduct_count (i := i) (N := G.neighborFinset i) hW0
     fun k hk => hηtop k i ((mem_neighborFinset ..).1 hk).symm
-  rw [ENNReal.toReal_mul, ENNReal.toReal_prod, ENNReal.toReal_prod, hZ, prod_congr rfl hE,
-    prod_congr rfl fun i _ => hV i] at hbethe
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_prod, hZ] at hbethe
+  rw [prod_congr rfl hE, prod_congr rfl fun i _ => hV i] at hbethe
   exact hbethe
 
 /-- **The Bethe formula for the Potts model on a tree.** The messages are positive and finite

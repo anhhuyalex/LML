@@ -46,16 +46,14 @@ theorem tendsto_sum_card_degree_graph_lt_div (vert : ∀ i, H i → V i) {d : �
     Tendsto (fun i => (∑ P : Pairing (univ : Finset (H i)),
           (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
         (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i))) l (𝓝 0) := by
-  have h1 := tendsto_sum_card_loops_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
-  have h2 := tendsto_sum_card_parallel_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
+  have h1 := tendsto_sum_card_loops_div_card (vert := vert) hd hn hd1 hH
+  have h2 := tendsto_sum_card_parallel_div_card (vert := vert) hd hn hd1 hH
   have hinv : Tendsto (fun i => (Fintype.card (V i) : ℝ)⁻¹) l (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hn)
   have h3 := (h1.add (h2.const_mul 2)).mul hinv
   rw [mul_zero] at h3
   refine squeeze_zero (fun i => by positivity) (fun i => ?_) h3
-  rw [← mul_div_assoc, ← add_div, ← div_eq_mul_inv, div_div, mul_sum, ← sum_add_distrib]
+  simp only [← mul_div_assoc, ← add_div, ← div_eq_mul_inv, div_div, mul_sum, ← sum_add_distrib]
   refine div_le_div_of_nonneg_right (sum_le_sum fun P _ => ?_) (by positivity)
   have h := card_filter_degree_graph_lt_le (vert i) P
   simp only [hd] at h
@@ -97,7 +95,7 @@ private theorem sum_abs_sub_le_of_isTree_ball {W : Type*} [Fintype W] (G : Simpl
     by_cases hw : ∃ w ∈ B, G.edist w v ≤ (k : ℕ∞)
     · rw [ite_eq_left hw, mul_one]
       linarith [hite (¬(G.induce {w | G.edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree), hC v]
-    rw [ite_eq_right (not_not_intro htree), ite_eq_right hw, mul_zero, add_zero, add_zero]
+    simp only [ite_eq_right (not_not_intro htree), ite_eq_right hw, mul_zero, add_zero]
     exact hloc v htree fun w hw' => le_antisymm (hdeg w) (not_lt.1 fun h =>
       hw ⟨w, mem_filter.2 ⟨mem_univ _, h⟩, by rwa [SimpleGraph.edist_comm]⟩)
   refine (sum_le_sum fun v _ => hv v).trans ?_
@@ -203,7 +201,7 @@ theorem tendsto_sum_sum_graph_div (vert : ∀ i, H i → V i) {d : ℕ}
     rw [heq]
     refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun P _ =>
       (abs_sum_le_sum_abs _ _).trans (hpoint i P)).trans_eq ?_)
-    rw [sum_add_distrib, sum_add_distrib, sum_const, nsmul_eq_mul, mul_sum, mul_sum]
+    simp only [sum_add_distrib, sum_const, nsmul_eq_mul, mul_sum]
     exact congrArg _ (sum_congr rfl fun P _ => by ring)
   simp only [Real.dist_eq, div_sub' hpos.ne', abs_div, abs_of_pos hpos, div_lt_iff₀ hpos]
   rw [← mul_div_assoc, ← mul_div_assoc, ← add_div, div_lt_iff₀ hpos] at hi

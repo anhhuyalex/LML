@@ -150,10 +150,11 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : α → 
 bounded. -/
 theorem integrable_integral_pi_count_tilted_mul_eval [Finite α] [Nonempty α] [Fintype R]
     {g χ : α → Ω → ℝ} (hg : ∀ a, AEMeasurable (fun ω => g a ω) P)
-    (hχm : ∀ a, AEMeasurable (χ a) P) (hχ : ∀ a, Integrable (χ a) P) {Φ : (R → α) → ℝ} {M : ℝ}
+    (hχ : ∀ a, Integrable (χ a) P) {Φ : (R → α) → ℝ} {M : ℝ}
     (hΦ : ∀ σ, |Φ σ| ≤ M) (r : R) :
     Integrable (fun ω => ∫ σ, Φ σ * χ (σ r) ω
       ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => g a ω)) P := by
+  have hχm : ∀ a, AEMeasurable (χ a) P := fun a => (hχ a).aemeasurable
   have := Fintype.ofFinite α
   have hmeas := aemeasurable_integral_pi_count_tilted (R := R) (g := fun ω a => g a ω)
     (Θ := fun ω σ => Φ σ * χ (σ r) ω) hg fun σ => aemeasurable_const.mul (hχm (σ r))
@@ -170,10 +171,11 @@ theorem integrable_integral_pi_count_tilted_mul_eval [Finite α] [Nonempty α] [
 disorder. -/
 theorem integrable_integral_pi_count_tilted_mul_integral [Finite α] [Nonempty α] [Fintype R]
     {g χ : α → Ω → ℝ} (hg : ∀ a, AEMeasurable (fun ω => g a ω) P)
-    (hχm : ∀ a, AEMeasurable (χ a) P) (hχ : ∀ a, Integrable (χ a) P) {Φ : (R → α) → ℝ} {M : ℝ}
+    (hχ : ∀ a, Integrable (χ a) P) {Φ : (R → α) → ℝ} {M : ℝ}
     (hΦ : ∀ σ, |Φ σ| ≤ M) :
     Integrable (fun ω => ∫ σ, Φ σ * ∫ a, χ a ω ∂(Measure.count.tilted fun a => g a ω)
       ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => g a ω)) P := by
+  have hχm : ∀ a, AEMeasurable (χ a) P := fun a => (hχ a).aemeasurable
   have := Fintype.ofFinite α
   have hmeas := aemeasurable_integral_pi_count_tilted (R := R) (g := fun ω a => g a ω)
     (Θ := fun ω σ => Φ σ * ∫ a, χ a ω ∂(Measure.count.tilted fun a => g a ω)) hg fun σ => by
@@ -311,7 +313,6 @@ theorem integral_replicaDiff_pi_count_tilted_gaussian {x y : α → Ω → ℝ}
             Fintype.card R * C (τ (some none)) (τ (some none)) +
             Fintype.card R * (Fintype.card R + 1) * C (τ (some none)) (τ none))
         ∂(Measure.pi fun _ => Measure.count.tilted fun a => y a ω + h a) ∂P := by
-  classical
   have hP := hxy.isProbabilityMeasure
   have hyh (a : α) : AEMeasurable (fun ω => y a ω + h a) P :=
     (hxy.eval (Sum.inr a)).aemeasurable.add_const _
@@ -344,7 +345,7 @@ theorem integral_replicaDiff_pi_count_tilted_gaussian {x y : α → Ω → ℝ}
       (Measure.count.tilted fun a => y a ω + h a) Φ (measurable_of_finite _)
       (measurable_of_finite _) r)
   have hi (o : Option R) := integrable_integral_pi_count_tilted_mul_eval (R := Option R) hyh
-    (fun a => (hx' a).aemeasurable) (fun a => (hx' a).integrable)
+    (fun a => (hx' a).integrable)
     (Φ := fun ρ => Φ fun r => ρ (some r)) (fun ρ => hM _) o
   simp only [replicaDiff_eq]
   rw [integral_sub (integrable_finsetSum _ fun r _ => hi _) ((hi _).const_mul _),

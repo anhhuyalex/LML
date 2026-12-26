@@ -506,7 +506,7 @@ theorem exists_shcherbinaTirozziAuxCavity_contracted_overlap_tails_and_moments
     (fun p => by
       rw [mul_div_cancel₀ _ hK₁.ne']
       exact pow_le_pow_left₀ (norm_nonneg _) (hT p.1) 2)
-    hsi hEi hL.le (le_add_of_nonneg_left (Nat.cast_nonneg N)) hE a b htarget
+    hsi hEi hL.le (le_add_of_nonneg_left (Nat.cast_nonneg N)) hE a b htarget rfl
   obtain ⟨hSi, hS⟩ := htail K (lt_max_of_lt_left (by rw [max_eq_left hQ]; exact lt_add_one _))
   have hBK : 1 + 2 ^ 7 * (2 ^ 7 * K₁ ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8) ≤ K :=
     le_max_of_le_right (by dsimp only [B]; rw [max_eq_left hQ])

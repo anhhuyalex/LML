@@ -81,7 +81,7 @@ theorem pathLabel_cons {r : ℕ} (n : V) (β : Fin r → V) :
     funext i; rw [Fin.fin_one_eq_zero i]; rfl
   | succ r ih =>
     obtain ⟨γ, m, rfl⟩ : ∃ γ m, β = Fin.snoc γ m := ⟨_, _, (Fin.snoc_init_self β).symm⟩
-    rw [Fin.cons_snoc_eq_snoc_cons, pathLabel_snoc, ih, pathLabel_snoc, Fin.cons_snoc_eq_snoc_cons]
+    simp only [Fin.cons_snoc_eq_snoc_cons, pathLabel_snoc, ih]
 
 /-- If the labels of the children do not depend on the path, `pathLabel` is `leafLabel`. -/
 theorem pathLabel_eq_leafLabel (f : ℕ → 𝒟 → V → E) (r : ℕ) (α : Fin r → V) :
@@ -111,11 +111,13 @@ theorem pathLabel_apply {r : ℕ} (α : Fin r → V) (i : Fin r) :
     cases i using Fin.lastCases with
     | last =>
       simp only [Fin.val_last]
-      rw [h' r le_rfl, h r le_rfl, pathLabel_snoc, Fin.snoc_last, Fin.snoc_last]
+      rw [h' r le_rfl, h r le_rfl, pathLabel_snoc]
+      simp only [Fin.snoc_last]
       rfl
     | cast i =>
       simp only [Fin.val_castSucc]
-      rw [h' i i.isLt.le, h i i.isLt.le, pathLabel_snoc, Fin.snoc_castSucc, Fin.snoc_castSucc]
+      rw [h' i i.isLt.le, h i i.isLt.le, pathLabel_snoc]
+      simp only [Fin.snoc_castSucc]
       exact ih γ i
 
 /-- A map of the labels that is compatible with the recursion maps the labels on every path. -/
@@ -127,7 +129,7 @@ theorem pathLabel_comp {𝒟' E' : Type*} {F : (p : ℕ) → (Fin p → E) → �
   | zero => exact Subsingleton.elim _ _
   | succ r ih =>
     obtain ⟨γ, m, rfl⟩ : ∃ γ m, α = Fin.snoc γ m := ⟨_, _, (Fin.snoc_init_self α).symm⟩
-    rw [pathLabel_snoc, pathLabel_snoc, Fin.comp_snoc, hg, ih]
+    simp only [pathLabel_snoc, Fin.comp_snoc, hg, ih]
 
 /-- The labels on a path are measurable functions of a parameter and of the data. -/
 theorem measurable_pathLabel {A : Type*} [MeasurableSpace 𝒟] [MeasurableSpace E]

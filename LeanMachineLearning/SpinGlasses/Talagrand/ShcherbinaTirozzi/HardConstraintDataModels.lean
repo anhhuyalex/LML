@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
@@ -119,10 +120,8 @@ theorem map_smul_linkModel_eq (he : ‖e‖ = 1) (hm : Measurable h) :
   have hf2 : Measurable fun p : ℝ × (ℝ ∙ e)ᗮ => f (p.1 • e + (p.2 : E)) := hf.comp (by fun_prop)
   have hg1 : Measurable fun p : ℝ × (ℝ ∙ e)ᗮ =>
       h ⟪e, p.1 • e + (p.2 : E)⟫ * f (p.1 • e + (p.2 : E)) := (hm.comp (by fun_prop)).mul hf2
-  have hin (p : ℝ × (ℝ ∙ e)ᗮ) : ⟪e, p.1 • e + (p.2 : E)⟫ = p.1 := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.1 p.2.property]
-    ring
+  have hin (p : ℝ × (ℝ ∙ e)ᗮ) : ⟪e, p.1 • e + (p.2 : E)⟫ = p.1 :=
+    inner_smul_self_add_coe_orthogonal he p.1 p.2
   have hg : Measurable fun x : E => h ⟪e, x⟫ * f x := (hm.comp (by fun_prop)).mul hf
   have hneg : ∫⁻ x, h (-⟪e, x⟫) * f (-x) ∂stdGaussian E = ∫⁻ x, h ⟪e, x⟫ * f x ∂stdGaussian E := by
     conv_rhs => rw [← Measure.map_neg_eq_self (stdGaussian E)]
@@ -136,12 +135,13 @@ theorem map_smul_linkModel_eq (he : ‖e‖ = 1) (hm : Measurable h) :
         simp
     _ = 2 * ∫⁻ x, h ⟪e, x⟫ * f x ∂stdGaussian E := by
         rw [lintegral_add_left hg, hneg, two_mul]
-    _ = _ := by
+    _ = ∫⁻ p : ℝ × (ℝ ∙ e)ᗮ, 2 * (h ⟪e, p.1 • e + (p.2 : E)⟫ * f (p.1 • e + (p.2 : E)))
+          ∂(gaussianReal 0 1).prod (stdGaussian (ℝ ∙ e)ᗮ) := by
         rw [stdGaussian_eq_map_prod_orthogonal he, lintegral_map hg (by fun_prop),
-          lintegral_map hf (by fun_prop), prod_withDensity_left (hm.const_mul 2),
-          lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf2,
-          ← lintegral_const_mul _ hg1]
-        refine lintegral_congr fun p => ?_
+          lintegral_const_mul _ hg1]
+    _ = _ := by
+        rw [lintegral_map hf (by fun_prop), prod_withDensity_left (hm.const_mul 2),
+          lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf2]
         simp only [hin, Pi.mul_apply, mul_assoc]
 
 end Rows
@@ -198,8 +198,9 @@ private theorem measurable_ofReal_sigmoid_mul (m : ℝ) :
 /-- The two labels have the total probability one. -/
 private theorem ofReal_sigmoid_mul_add (m t : ℝ) :
     ENNReal.ofReal (Real.sigmoid (m * t)) + ENNReal.ofReal (Real.sigmoid (m * -t)) = 1 := by
-  rw [← ENNReal.ofReal_add (Real.sigmoid_nonneg _) (Real.sigmoid_nonneg _), mul_neg,
-    Real.sigmoid_neg, add_sub_cancel, ENNReal.ofReal_one]
+  have h : Real.sigmoid (m * t) + Real.sigmoid (m * -t) = 1 := by
+    rw [mul_neg, Real.sigmoid_neg, add_sub_cancel]
+  rw [← ENNReal.ofReal_add (Real.sigmoid_nonneg _) (Real.sigmoid_nonneg _), h, ENNReal.ofReal_one]
 
 /-- The law of `S` in the logistic model is a probability measure. -/
 theorem isProbabilityMeasure_logisticOverlap (m : ℝ) :

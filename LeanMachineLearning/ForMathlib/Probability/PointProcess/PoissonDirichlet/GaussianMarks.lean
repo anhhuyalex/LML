@@ -43,11 +43,11 @@ theorem gaussianReal_withDensity_cameronMartin_map_sub (ζ t : ℝ) :
       fun g => ENNReal.ofReal (Real.exp (t * (g - t * ζ / 2))) ^ ζ).map (fun g => g - t * ζ) =
         gaussianReal 0 1 := by
   simp_rw [ofReal_exp_cameronMartin_rpow]
-  rw [show (fun g : ℝ => ENNReal.ofReal (Real.exp (-(t * ζ) ^ 2 / 2)) *
+  have e : (gaussianReal 0 1).withDensity (fun g => ENNReal.ofReal (Real.exp (-(t * ζ) ^ 2 / 2)) *
       ENNReal.ofReal (Real.exp (t * ζ * g))) = ENNReal.ofReal (Real.exp (-(t * ζ) ^ 2 / 2)) •
-      (fun g : ℝ => ENNReal.ofReal (Real.exp (t * ζ * g))) from rfl,
-    withDensity_smul _ (by fun_prop), gaussianReal_withDensity_exp_mul, smul_smul,
-    ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-  simp [neg_div, gaussianReal_map_sub_const]
+        (gaussianReal 0 1).withDensity fun g => ENNReal.ofReal (Real.exp (t * ζ * g)) :=
+    withDensity_smul _ (by fun_prop)
+  rw [e, gaussianReal_withDensity_exp_mul, smul_smul, ← ENNReal.ofReal_mul (Real.exp_nonneg _)]
+  simp [← Real.exp_add, neg_div, gaussianReal_map_sub_const]
 
 end ProbabilityTheory

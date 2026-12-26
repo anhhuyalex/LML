@@ -116,7 +116,8 @@ theorem integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity (p : �
   have hs' : Measurable fun σ : ι → X => s (fun a => σ a.val) :=
     hs.comp (measurable_pi_iff.2 fun a => measurable_pi_apply _)
   rw [integral_tilted_dilutedEnergy_eq_cavity_div p hθm hθ η r t A hs' (C := M) fun σ => hsM _,
-    ← integral_mul_exp_div_eq_integral_mul_cavityDensity hθm hθ A η r t _ hs hsM]
+    ← integral_mul_exp_div_eq_integral_mul_cavityDensity hθm (fun _ _ => le_of_abs_le (hθ _ _))
+      A η r t _ hs hsM]
   have hg : ∀ (ρ : {j // j ∉ A} → X) (τ : {j // ¬ j ∉ A} → X) (a : {j // ¬ j ∉ A}),
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ) a.val = τ a :=
     fun ρ τ a => piEquivPiSubtypeProd_symm_apply_of_mem A ρ τ (not_not.1 a.property)
@@ -179,9 +180,10 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
   have hcd : ∀ ε, cavityDensity p θ A η r t (Measure.pi m) ε = ∏ ℓ, U ℓ (ε ℓ) := fun ε => by
     rw [hprod ε]
     exact Finset.prod_congr rfl fun ℓ _ => (congrFun (hU ℓ) (ε ℓ)).symm
+  have hθ' := fun t x => le_of_abs_le (hθ t x)
   have hmain := integral_abs_sub_prod_integral_update_le η (f := cavityDensity p θ A η r t G)
-    (cavityDensity_nonneg A η r t G) (integrable_cavityDensity hθm hθ A η r t G)
-    (integral_cavityDensity hθm hθ A η r t G) (U := U)
+    (cavityDensity_nonneg A η r t G) (integrable_cavityDensity hθm hθ' A η r t G)
+    (integral_cavityDensity hθm hθ' A η r t G) (U := U)
     (fun ℓ y => by
       rw [hU]
       exact div_nonneg (integral_nonneg fun ρ => (exp_pos _).le)

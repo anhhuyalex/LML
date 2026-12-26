@@ -93,8 +93,8 @@ private theorem integral_sk_pair_field_self_sub_eq (β : ℝ) {N : ℕ} (hN : 0 
             ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
       N * (β ^ 2 / 2 * 1 ^ 2 - β ^ 2 / 2 *
         ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) ^ 2) := by
-  rw [integral_sk_pair_field_mul_eq_overlap hN, integral_sk_pair_field_mul_eq_overlap hN,
-    dotProduct_units_cast_self, Fintype.card_fin, inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne']
+  simp only [integral_sk_pair_field_mul_eq_overlap hN, dotProduct_units_cast_self,
+    Fintype.card_fin, inv_mul_cancel₀ (Nat.cast_pos (α := ℝ).2 hN).ne']
   ring
 
 /-- **Guerra's bound for the SK model with a random external field** (Talagrand, Theorem 14.4.3).

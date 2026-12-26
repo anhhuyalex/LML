@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
 import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Barron
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -38,14 +39,16 @@ superposition of threshold (or cosine) neurons with a measure whose mass is boun
 
 ## Notation
 
-We write `𝓕 f` for the Fourier transform of f, using Mathlib's `VectorFourier.fourierIntegral`
-with the convention `𝓕 f(w) = ∫ exp(-2πi ⟨w, x⟩) f(x) dx`.
-The Barron norm uses the convention from Telgarsky (2021), which follows Barron (1993).
+The Fourier transform is Mathlib's `𝓕`, with Mathlib's normalization
+`𝓕 g(w) = ∫ exp(-2πi ⟨w, x⟩) g(x) dx`. This is the convention of Telgarsky (2021), so no
+rescaling is needed. Mathlib's transform acts on complex-valued functions; for a real-valued `f`
+the local notation `𝓕ᵣ[f]` stands for the transform `f̂` of `x ↦ (f x : ℂ)`.
+The phase `θ(w)` of the notes, with `f̂(w) = |f̂(w)| exp(2πi θ(w))`, is `arg (f̂(w)) / (2π)`.
 
 ## Main definitions
 
-* `fourierGradNorm f w` : the integrand `‖∇̂f(w)‖ = 2π‖w‖·|f̂(w)|`.
-* `barronNorm f` : Definition 3.1 — `∫ ‖∇̂f(w)‖ dw`.
+* `barronIntegrand f w` : the integrand `‖∇̂f(w)‖ = 2π‖w‖·|f̂(w)|`.
+* The Barron norm `∫ ‖∇̂f(w)‖ dw` of Definition 3.1 is Tau Ceti's `TauCeti.barronNorm`.
 * `BarronClass C d` : the integrable functions with an integrable Barron integrand and Barron
   norm ≤ C.
 * `thresholdDensity f` : the density of the signed measure on threshold neurons in Theorem 3.1.
@@ -66,97 +69,29 @@ The Barron norm uses the convention from Telgarsky (2021), which follows Barron 
 @[expose] public section
 
 open MeasureTheory Real Complex VectorFourier
+open TauCeti (barronNorm)
 
 namespace Approximation.BarronNorm
 
 variable {d : ℕ}
 
-/-! ### Fourier transform setup -/
+/-! ### The Fourier transform of a real-valued function -/
 
+/-- Mathlib's Fourier transform of a real-valued function, `∫ exp(-2πi ⟨w, x⟩) f(x) dx`. -/
+local notation "𝓕ᵣ[" f "]" => FourierTransform.fourier fun x => (f x : ℂ)
 
+/-- Mathlib's `VectorFourier.fourierIntegral_continuous` for `𝓕ᵣ[f]`. Its three uses are cheaper
+with this statement. -/
+private lemma continuous_fourier_ofReal {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Integrable f) :
+    Continuous 𝓕ᵣ[f] :=
+  fourierIntegral_continuous continuous_fourierChar continuous_inner hf.ofReal
 
-/-- The Fourier transform of f : ℝᵈ → ℝ.
-`𝓕 f(w) = ∫ exp(-2πi ⟨w, x⟩) f(x) dx`. -/
-noncomputable def fourierTransform
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℂ :=
-  ∫ x : EuclideanSpace ℝ (Fin d), Complex.exp (-(2 * π * Complex.I * ↑(inner ℝ w x))) * f x
-
-/-- The magnitude of the Fourier transform. -/
-noncomputable def fourierMagnitude
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  ‖fourierTransform f w‖
-
-/-- The defining formula of `fourierMagnitude`, for rewriting. -/
-theorem fourierMagnitude_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierMagnitude f w =
-      ‖fourierTransform f w‖ := rfl
-
-/-- The phase angle θ(w) of f̂(w): the unique θ with f̂(w) = |f̂(w)| · exp(2πiθ). -/
-noncomputable def fourierPhase
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  Complex.arg (fourierTransform f w) / (2 * π)
-
-/-- The defining formula of `fourierPhase`, for rewriting. -/
-theorem fourierPhase_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierPhase f w =
-      Complex.arg (fourierTransform f w) / (2 * π) := rfl
-
-/-- `fourierTransform` is Mathlib's Fourier transform of the complex-valued function. -/
-lemma fourierTransform_eq_fourier (f : (EuclideanSpace ℝ (Fin d)) → ℝ) :
-    fourierTransform f = FourierTransform.fourier (fun x => (f x : ℂ)) := by
-  ext w
-  rw [fourierTransform, fourier_eq']
-  congr 1 with x
-  rw [smul_eq_mul, real_inner_comm]
-  congr 2
-  push_cast
-  ring
-
-/-- The Fourier transform of an integrable function is continuous. -/
-lemma continuous_fourierTransform {f : (EuclideanSpace ℝ (Fin d)) → ℝ} (hf : Integrable f) :
-    Continuous (fourierTransform f) := by
-  rw [fourierTransform_eq_fourier]
-  exact VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-    continuous_inner hf.ofReal
-
-lemma fourierTransform_neg_eq_conj
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierTransform f (-w) = star (fourierTransform f w) := by
-  simp_rw [fourierTransform]
-  have h_star :
-      star (∫ (x : EuclideanSpace ℝ (Fin d)),
-        cexp (-(2 * ↑π * I * ↑(inner ℝ w x))) * ↑(f x)) =
-        (starRingEnd ℂ) (∫ (x : EuclideanSpace ℝ (Fin d)),
-          cexp (-(2 * ↑π * I * ↑(inner ℝ w x))) * ↑(f x)) := rfl
-  rw [h_star, ← integral_conj]
-  congr 1
-  ext x
-  have h1 :
-      (starRingEnd ℂ) (cexp (-(2 * ↑π * I * ↑(inner ℝ w x))) * ↑(f x)) =
-        (starRingEnd ℂ) (cexp (-(2 * ↑π * I * ↑(inner ℝ w x)))) *
-          (starRingEnd ℂ) (f x : ℂ) := by
-    exact map_mul (starRingEnd ℂ) _ _
-  rw [h1]
-  have h2 :
-      (starRingEnd ℂ) (cexp (-(2 * ↑π * I * ↑(inner ℝ w x)))) =
-        cexp (2 * ↑π * I * ↑(inner ℝ w x)) := by
-    rw [← Complex.exp_conj]
-    congr 1
-    have h2a : (starRingEnd ℂ) (2 : ℂ) = 2 := by apply Complex.ext <;> simp
-    have h2b : (starRingEnd ℂ) (↑π : ℂ) = ↑π := Complex.conj_ofReal π
-    have h2c : (starRingEnd ℂ) I = -I := Complex.conj_I
-    have h2d : (starRingEnd ℂ) ↑(inner ℝ w x) = ↑(inner ℝ w x) :=
-      Complex.conj_ofReal (inner ℝ w x)
-    simp [map_neg, map_mul, h2a, h2b, h2c, h2d]
-  have h3 : (starRingEnd ℂ) (f x : ℂ) = (f x : ℂ) := Complex.conj_ofReal (f x)
-  rw [h2, h3]
-  congr 2
-  simp [inner_neg_left]
-
-lemma fourierMagnitude_neg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierMagnitude f (-w) = fourierMagnitude f w := by
-  simp_rw [fourierMagnitude, fourierTransform_neg_eq_conj]
-  simp
+/-- The Fourier transform of a real-valued function at `-w` is the conjugate of that at `w`. -/
+lemma fourierTransform_neg_eq_conj {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [MeasurableSpace V] [BorelSpace V] [FiniteDimensional ℝ V] (f : V → ℝ) (w : V) :
+    𝓕ᵣ[f] (-w) = star (𝓕ᵣ[f] w) := by
+  rw [Real.fourier_eq', Real.fourier_eq', Complex.star_def, ← integral_conj]
+  simp [← Complex.exp_conj, Complex.conj_ofNat]
 
 lemma sin_add_arg_star (b : ℝ) (z : ℂ) :
     Real.sin (b + Complex.arg (star z)) = Real.sin (b - Complex.arg z) := by
@@ -173,20 +108,17 @@ This follows from the Fourier derivative identity ∇̂f(w) = 2πi·w·f̂(w),
 so ‖∇̂f(w)‖ = 2π·‖w‖·|f̂(w)|. -/
 noncomputable def barronIntegrand
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  2 * π * ‖w‖ * fourierMagnitude f w
+  2 * π * ‖w‖ * ‖𝓕ᵣ[f] w‖
 
 /-- The defining formula of `barronIntegrand`, for rewriting. -/
 theorem barronIntegrand_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    barronIntegrand f w =
-      2 * π * ‖w‖ * fourierMagnitude f w := rfl
+    barronIntegrand f w = 2 * π * ‖w‖ * ‖𝓕ᵣ[f] w‖ := rfl
 
-/-- **Definition 3.1** (Barron 1993; Telgarsky 2021).
-The *Barron norm* of f : ℝᵈ → ℝ is
-  `‖f‖_Barron := ∫ ‖∇̂f(w)‖ dw = 2π ∫ ‖w‖ · |f̂(w)| dw`.
-The corresponding *Barron class with norm C* is
-  `ℱ_C := {f : ℝᵈ → ℝ | ‖f‖_Barron ≤ C}`. -/
-noncomputable def barronNorm (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : ℝ :=
-  ∫ w : EuclideanSpace ℝ (Fin d), barronIntegrand f w
+/-- **Definition 3.1** (Barron 1993; Telgarsky 2021): the Barron norm `TauCeti.barronNorm f` is
+the integral `∫ ‖∇̂f(w)‖ dw` of the Barron integrand. -/
+theorem barronNorm_eq_integral_barronIntegrand (f : (EuclideanSpace ℝ (Fin d)) → ℝ) :
+    barronNorm f = ∫ w : EuclideanSpace ℝ (Fin d), barronIntegrand f w :=
+  TauCeti.barronNorm_def f
 
 /-- The Barron class: integrable functions with an integrable Barron integrand and Barron norm at
 most `C`. The Fourier transform of such a function is integrable
@@ -197,44 +129,39 @@ def BarronClass (C : ℝ) (d : ℕ) : Set ((EuclideanSpace ℝ (Fin d)) → ℝ)
 /-- If `f` and its Barron integrand `2 π ‖w‖ |f̂(w)|` are integrable, then `f̂` is integrable. It is
 continuous, hence integrable on the unit ball, and outside it `|f̂(w)| ≤ ‖w‖ |f̂(w)|`. -/
 theorem integrable_fourierTransform_of_barronIntegrand {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
-    (hf : Integrable f) (h : Integrable (barronIntegrand f)) : Integrable (fourierTransform f) := by
-  have hc := continuous_fourierTransform hf
+    (hf : Integrable f) (h : Integrable (barronIntegrand f)) : Integrable 𝓕ᵣ[f] := by
+  have hc := continuous_fourier_ofReal hf
   rw [← integrableOn_univ, ← Set.union_compl_self (Metric.closedBall 0 1), integrableOn_union]
   refine ⟨hc.continuousOn.integrableOn_compact (isCompact_closedBall 0 1), ?_⟩
   refine h.integrableOn.mono' hc.aestronglyMeasurable
     ((ae_restrict_iff' Metric.isClosed_closedBall.measurableSet.compl).2
       (.of_forall fun w hw => ?_))
   have hw : 1 < ‖w‖ := by simpa using hw
-  rw [barronIntegrand, fourierMagnitude]
+  rw [barronIntegrand]
   refine le_mul_of_one_le_left (norm_nonneg _) ?_
   nlinarith [Real.pi_gt_three]
 
 /-- A sufficient condition for a finite Barron norm: `|f̂(w)| ≤ c (1 + ‖w‖) ^ (-r)` for some
 `r > d + 1`. For `r = d + 1` and `d ≥ 1` the resulting bound of the integrand is not integrable. -/
 theorem integrable_barronIntegrand_of_le {f : (EuclideanSpace ℝ (Fin d)) → ℝ} (hf : Integrable f)
-    {c r : ℝ} (hr : d + 1 < r) (h : ∀ w, fourierMagnitude f w ≤ c * (1 + ‖w‖) ^ (-r)) :
+    {c r : ℝ} (hr : d + 1 < r) (h : ∀ w, ‖𝓕ᵣ[f] w‖ ≤ c * (1 + ‖w‖) ^ (-r)) :
     Integrable (barronIntegrand f) := by
   have hc : Continuous (barronIntegrand f) :=
-    (continuous_const.mul continuous_norm).mul (continuous_fourierTransform hf).norm
+    (continuous_const.mul continuous_norm).mul (continuous_fourier_ofReal hf).norm
   have hi : Integrable fun w : EuclideanSpace ℝ (Fin d) => (1 + ‖w‖) ^ (-(r - 1)) :=
     integrable_one_add_norm (by simp; linarith)
   refine (hi.const_mul (2 * π * c)).mono' hc.aestronglyMeasurable (.of_forall fun w => ?_)
   have h1 : 0 < 1 + ‖w‖ := by positivity
   have h2 := h w
-  have h0 : 0 ≤ fourierMagnitude f w := norm_nonneg _
+  have h0 := norm_nonneg (𝓕ᵣ[f] w)
   have hpow : (1 + ‖w‖) ^ (-(r - 1)) = (1 + ‖w‖) ^ (-r) * (1 + ‖w‖) := by
     rw [neg_sub', sub_neg_eq_add, Real.rpow_add_one h1.ne']
-  rw [barronIntegrand, Real.norm_of_nonneg (by positivity), hpow]
-  calc 2 * π * ‖w‖ * fourierMagnitude f w
+  rw [barronIntegrand, hpow]
+  generalize ‖𝓕ᵣ[f] w‖ = y at h0 h2 ⊢
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc 2 * π * ‖w‖ * y
       ≤ 2 * π * (1 + ‖w‖) * (c * (1 + ‖w‖) ^ (-r)) := by gcongr; linarith
     _ = 2 * π * c * ((1 + ‖w‖) ^ (-r) * (1 + ‖w‖)) := by ring
-
-/-- Barron norm is nonneg. -/
-lemma barronNorm_nonneg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : 0 ≤ barronNorm f := by
-  apply MeasureTheory.integral_nonneg
-  intro w
-  simp only [barronIntegrand, fourierMagnitude]
-  positivity
 
 /-! ### Barron representation (Theorem 3.1) -/
 
@@ -282,163 +209,41 @@ lemma barronCosineBump_bound {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
           have hw_pos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw)
           rw [abs_of_pos (mul_pos Real.two_pi_pos hw_pos)]
 
--- Helper for Fourier inversion
-private lemma barron_fourier_inv {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
-    (hf_cont : Continuous f)
-    (hf_L1 : Integrable f volume)
-    (hfhat_L1 : Integrable (fourierTransform f) volume) :
-    ∀ (x : EuclideanSpace ℝ (Fin d)),
-      ↑(f x) = FourierTransformInv.fourierInv (fourierTransform f) x := by
-  intro x
-  have h_lift_cont : Continuous (fun x => (f x : ℂ)) := continuous_ofReal.comp hf_cont
-  have h_lift_L1 : Integrable (fun x => (f x : ℂ)) volume := Integrable.ofReal hf_L1
-  have hf_eq := fourierTransform_eq_fourier f
-  have hfhat_L1' : Integrable (FourierTransform.fourier (fun x => (f x : ℂ))) volume := by
-    rw [← hf_eq]
-    exact hfhat_L1
-  have h_inv_thm := Continuous.fourierInv_fourier_eq h_lift_cont h_lift_L1 hfhat_L1'
-  have h_inv_eval :
-      FourierTransformInv.fourierInv (FourierTransform.fourier (fun x => (f x : ℂ))) x =
-        (fun x => (f x : ℂ)) x := by
-    rw [h_inv_thm]
-  rw [hf_eq]
-  exact h_inv_eval.symm
-
--- Polar decomposition of the Fourier transform
-private lemma fourierTransform_polar {d : ℕ}
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierTransform f w =
-      (fourierMagnitude f w : ℂ) * cexp (2 * ↑π * I * ↑(fourierPhase f w)) := by
-  have h_arg : (2 * ↑π * I * ↑(fourierPhase f w)) = ↑(Complex.arg (fourierTransform f w)) * I := by
-    simp only [fourierPhase_def]
-    calc (2 * ↑π * I * ↑(Complex.arg (fourierTransform f w) / (2 * π)))
-      _ = (2 * ↑π * I * (↑(Complex.arg (fourierTransform f w)) / (2 * ↑π))) := by
-        push_cast
-        rfl
-      _ = I * ↑(Complex.arg (fourierTransform f w)) * (2 * ↑π / (2 * ↑π)) := by ring
-      _ = I * ↑(Complex.arg (fourierTransform f w)) := by
-        rw [div_self, mul_one]
-        exact mul_ne_zero two_ne_zero (by exact_mod_cast Real.pi_pos.ne.symm)
-      _ = ↑(Complex.arg (fourierTransform f w)) * I := mul_comm _ _
-  rw [h_arg]
-  simp only [fourierMagnitude_def]
-  exact (Complex.norm_mul_exp_arg_mul_I _).symm
-
--- Integrability of the modulated Fourier transform difference
-private lemma barron_diff_integrable {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
-    (hfhat_L1 : Integrable (fourierTransform f) volume)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    Integrable
-      (fun w ↦ (cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w)
-      volume := by
-  have hnorm : ∀ w,
-      ‖(cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w‖ ≤
-        2 * ‖fourierTransform f w‖ := by
-    intro w
-    rw [norm_mul, show
-      2 * ↑π * I * ↑(inner ℝ w x) = ↑(2 * π * inner ℝ w x) * I by
-        push_cast
-        ring]
-    exact mul_le_mul_of_nonneg_right (by
-      calc
-        ‖cexp (↑(2 * π * inner ℝ w x) * I) - 1‖ ≤
-            ‖cexp (↑(2 * π * inner ℝ w x) * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-        _ = 1 + 1 := by rw [Complex.norm_exp_ofReal_mul_I, norm_one]
-        _ = 2 := by norm_num) (norm_nonneg _)
-  have h_bound : ∀ᵐ w ∂volume,
-      ‖(cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w‖ ≤
-        ‖(2 : ℝ) • fourierTransform f w‖ := by
-    filter_upwards [] with w
-    calc
-      ‖(cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w‖ ≤
-          2 * ‖fourierTransform f w‖ := hnorm w
-      _ = ‖(2 : ℝ) • fourierTransform f w‖ := by rw [norm_smul, Real.norm_two]
-  exact Integrable.mono (hfhat_L1.smul (2 : ℝ))
-    (((Continuous.cexp
-      (continuous_const.mul (continuous_ofReal.comp (continuous_id.inner continuous_const)))).sub
-        continuous_const).aestronglyMeasurable.mul hfhat_L1.1)
-    h_bound
-
--- Expresses the difference f(x) - f(0) as an integral over complex exponentials
-private lemma barron_diff_exp {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
-    (hf_cont : Continuous f)
-    (hf_L1 : Integrable f volume)
-    (hfhat_L1 : Integrable (fourierTransform f) volume)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    (f x : ℂ) - (f 0 : ℂ) =
-      ∫ w, (Complex.exp (2 * π * Complex.I * inner ℝ w x) - 1) *
-        fourierTransform f w := by
-  have h_inv : ∀ (x : EuclideanSpace ℝ (Fin d)),
-      ↑(f x) = FourierTransformInv.fourierInv (fourierTransform f) x :=
-    barron_fourier_inv hf_cont hf_L1 hfhat_L1
-  rw [h_inv x, h_inv 0]
-  have h_int_x :
-      FourierTransformInv.fourierInv (fourierTransform f) x =
-        ∫ w : EuclideanSpace ℝ (Fin d),
-          Complex.exp (2 * π * Complex.I * (inner ℝ w x : ℝ)) *
-            fourierTransform f w := by
-    rw [Real.fourierInv_eq']
-    refine integral_congr_ae (.of_forall fun w => ?_)
-    dsimp only
-    rw [smul_eq_mul]
-    congr 2
-    push_cast
+private lemma re_exp_sub_one_mul (t : ℝ) (z : ℂ) : ((cexp (t * I) - 1) * z).re =
+    ‖z‖ * (Real.cos (t + z.arg) - Real.cos z.arg) := by
+  have h : (cexp (t * I) - 1) * z =
+      ‖z‖ * (cexp ((t + z.arg : ℝ) * I) - cexp (z.arg * I)) := by
+    conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I z]
+    rw [Complex.ofReal_add, add_mul, Complex.exp_add]
     ring
-  have h_int_0 :
-      FourierTransformInv.fourierInv (fourierTransform f) 0 =
-        ∫ w : EuclideanSpace ℝ (Fin d), fourierTransform f w := by
-    simp [Real.fourierInv_eq']
-  rw [h_int_x, h_int_0, ← integral_sub]
-  · apply integral_congr_ae
-    filter_upwards [] with w
-    ring_nf
-  · have h_bound : ∀ᵐ w ∂volume,
-        ‖cexp (2 * ↑π * I * ↑(inner ℝ w x)) * fourierTransform f w‖ ≤
-          ‖fourierTransform f w‖ := by
-      filter_upwards [] with w
-      exact le_of_eq (by
-        rw [norm_mul, show
-          2 * ↑π * I * ↑(inner ℝ w x) = ↑(2 * π * inner ℝ w x) * I by
-            push_cast
-            ring, Complex.norm_exp_ofReal_mul_I, one_mul])
-    have h_exp_cont : Continuous (fun w : EuclideanSpace ℝ (Fin d) =>
-        cexp (2 * ↑π * I * ↑(inner ℝ w x))) :=
-      Continuous.cexp
-        (continuous_const.mul
-          (continuous_ofReal.comp (continuous_id.inner continuous_const)))
-    exact Integrable.mono hfhat_L1
-      (h_exp_cont.aestronglyMeasurable.mul hfhat_L1.1)
-      h_bound
-  · exact hfhat_L1
+  rw [h, Complex.re_ofReal_mul]
+  simp only [Complex.sub_re, Complex.exp_ofReal_mul_I_re]
 
--- Takes the real part of the integral to rewrite the complex exponential in terms of cosines
-private lemma barron_real_part {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
-    (hfhat_L1 : Integrable (fourierTransform f) volume)
-    (x : EuclideanSpace ℝ (Fin d))
-    (h_diff_x :
-      (f x : ℂ) - (f 0 : ℂ) =
-        ∫ w, (Complex.exp (2 * π * Complex.I * inner ℝ w x) - 1) *
-          fourierTransform f w) :
-    f x - f 0 = ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w := by
-  have h_re : f x - f 0 = (∫ (w : EuclideanSpace ℝ (Fin d)),
-      (cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w).re := by
-    rw [← h_diff_x, ← Complex.ofReal_sub, Complex.ofReal_re]
-  rw [h_re]
-  refine (integral_re (barron_diff_integrable hfhat_L1 x)).symm.trans
-    (integral_congr_ae (.of_forall fun w => ?_))
-  -- Pointwise equality of the real part of the integrand and the Barron representation.
-  have h_polar : RCLike.re ((cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w) =
-      fourierMagnitude f w * (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-        Real.cos (2 * π * fourierPhase f w)) := by
-    rw [fourierTransform_polar f w]
-    simp only [RCLike.re_eq_complex_re, mul_re, sub_re, exp_re, re_ofNat, ofReal_re, im_ofNat,
-      ofReal_im, mul_zero, sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one, sub_self,
-      Real.exp_zero, zero_add, one_mul, one_re, exp_im, sub_im, one_im]
-    rw [Real.cos_add]
-    ring
-  refine h_polar.trans ?_
+/-- Fourier inversion, as an integral of cosine bumps. -/
+private lemma sub_eq_integral_barronCosineBump {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf_cont : Continuous f) (hf : Integrable f) (hfhat : Integrable 𝓕ᵣ[f])
+    (x : EuclideanSpace ℝ (Fin d)) : f x - f 0 =
+      ∫ w, barronCosineBump w ((𝓕ᵣ[f] w).arg / (2 * π)) x * barronIntegrand f w := by
+  have hi (y : EuclideanSpace ℝ (Fin d)) :
+      Integrable fun w => cexp ((2 * π * inner ℝ w y : ℝ) * I) * 𝓕ᵣ[f] w :=
+    hfhat.bdd_mul (c := 1) (Continuous.aestronglyMeasurable (by fun_prop))
+      (.of_forall fun w => (Complex.norm_exp_ofReal_mul_I _).le)
+  have hinv (y : EuclideanSpace ℝ (Fin d)) :
+      (f y : ℂ) = ∫ w, cexp ((2 * π * inner ℝ w y : ℝ) * I) * 𝓕ᵣ[f] w := by
+    have hc : Continuous fun y => (f y : ℂ) := continuous_ofReal.comp hf_cont
+    have h := congrFun (hc.fourierInv_fourier_eq hf.ofReal hfhat) y
+    simpa only [Real.fourierInv_eq', smul_eq_mul] using h.symm
+  have h : ((f x - f 0 : ℝ) : ℂ) =
+      ∫ w, (cexp ((2 * π * inner ℝ w x : ℝ) * I) - 1) * 𝓕ᵣ[f] w := by
+    rw [Complex.ofReal_sub, hinv x, hinv 0, ← integral_sub (hi x) (hi 0)]
+    simp [sub_mul]
+  have hd : Integrable fun w => (cexp ((2 * π * inner ℝ w x : ℝ) * I) - 1) * 𝓕ᵣ[f] w :=
+    ((hi x).sub hfhat).congr (.of_forall fun w => by simp [sub_mul])
+  rw [← Complex.ofReal_re (f x - f 0), h]
+  refine (integral_re hd).symm.trans (integral_congr_ae (.of_forall fun w => ?_))
+  refine (re_exp_sub_one_mul _ _).trans ?_
   dsimp only
-  rw [barronIntegrand_def, barronCosineBump_def]
+  rw [barronIntegrand_def, barronCosineBump_def, mul_div_cancel₀ _ (by positivity)]
   split_ifs with hw
   · simp [norm_eq_zero.1 hw]
   · field_simp
@@ -689,40 +494,40 @@ private lemma barronCosineBump_sin_repr {d : ℕ}
 
 /-- The density, with respect to Lebesgue measure in the weight `w` and the bias `b`, of the signed
 measure that represents `f - f 0` by threshold neurons:
-`-4π sin(2πb + 2πθ(w)) |f̂(w)|` for `0 ≤ b ≤ ‖w‖`, and `0` for all other `b`. -/
+`-4π sin(2πb + 2πθ(w)) |f̂(w)|` for `0 ≤ b ≤ ‖w‖`, and `0` for all other `b`. Here
+`2πθ(w) = arg (f̂(w))`. -/
 noncomputable def thresholdDensity (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) : ℝ :=
   if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
-    -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w
+    -4 * π * Real.sin (2 * π * b + (𝓕ᵣ[f] w).arg) * ‖𝓕ᵣ[f] w‖
   else 0
 
 /-- The defining formula of `thresholdDensity`, for rewriting. -/
 theorem thresholdDensity_def (f : EuclideanSpace ℝ (Fin d) → ℝ) (w : EuclideanSpace ℝ (Fin d))
     (b : ℝ) : thresholdDensity f w b = if b ∈ Set.Icc (0 : ℝ) ‖w‖ then
-      -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w else 0 := rfl
+      -4 * π * Real.sin (2 * π * b + (𝓕ᵣ[f] w).arg) * ‖𝓕ᵣ[f] w‖ else 0 := rfl
 
 lemma measurable_thresholdDensity {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Integrable f) :
     Measurable fun p : EuclideanSpace ℝ (Fin d) × ℝ => thresholdDensity f p.1 p.2 := by
-  have hc := (continuous_fourierTransform hf).measurable
-  have hphase : Measurable (fourierPhase f) := (Complex.measurable_arg.comp hc).div_const _
-  have hmag : Measurable (fourierMagnitude f) := hc.norm
+  have hc := (continuous_fourier_ofReal hf).measurable
   simp only [thresholdDensity_def]
   exact Measurable.ite ((measurableSet_le measurable_const measurable_snd).inter
     (measurableSet_le measurable_snd measurable_fst.norm)) (by fun_prop) measurable_const
 
 lemma abs_thresholdDensity_le (f : EuclideanSpace ℝ (Fin d) → ℝ) (w : EuclideanSpace ℝ (Fin d))
     (b : ℝ) : |thresholdDensity f w b| ≤
-      (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * fourierMagnitude f w) b := by
-  have hmag : 0 ≤ fourierMagnitude f w := norm_nonneg _
+      (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * ‖𝓕ᵣ[f] w‖) b := by
+  rw [thresholdDensity_def]
+  generalize 𝓕ᵣ[f] w = z
   by_cases hb : b ∈ Set.Icc (0 : ℝ) ‖w‖
-  · have hsin := Real.abs_sin_le_one (2 * π * b + 2 * π * fourierPhase f w)
-    have hfactor : |-4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w)| ≤ 4 * π := by
+  · have hsin := Real.abs_sin_le_one (2 * π * b + z.arg)
+    have hfactor : |-4 * π * Real.sin (2 * π * b + z.arg)| ≤ 4 * π := by
       rw [abs_mul, neg_mul, abs_neg, abs_of_pos (by positivity : 0 < 4 * π)]
       exact mul_le_of_le_one_right (by positivity) hsin
-    simp only [thresholdDensity_def, ite_eq_left hb, Set.indicator_of_mem hb]
-    exact (abs_mul _ _).trans_le (mul_le_mul hfactor (abs_of_nonneg hmag).le (abs_nonneg _)
-      (by positivity))
-  · rw [thresholdDensity_def, ite_eq_right hb, Set.indicator_of_notMem hb, abs_zero]
+    simp only [ite_eq_left hb, Set.indicator_of_mem hb]
+    rw [abs_mul, abs_norm]
+    exact mul_le_mul_of_nonneg_right hfactor (norm_nonneg z)
+  · rw [ite_eq_right hb, Set.indicator_of_notMem hb, abs_zero]
 
 private lemma integrable_indicator_Icc_const (r c : ℝ) :
     Integrable ((Set.Icc (0 : ℝ) r).indicator fun _ => c) :=
@@ -736,10 +541,10 @@ lemma integral_abs_thresholdDensity_le (f : EuclideanSpace ℝ (Fin d) → ℝ)
     rw [Real.volume_real_Icc_of_le (norm_nonneg w), sub_zero]
   calc
     ∫ b, |thresholdDensity f w b|
-        ≤ ∫ b, (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * fourierMagnitude f w) b :=
+        ≤ ∫ b, (Set.Icc (0 : ℝ) ‖w‖).indicator (fun _ => 4 * π * ‖𝓕ᵣ[f] w‖) b :=
           integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _)
             (integrable_indicator_Icc_const _ _) (.of_forall (abs_thresholdDensity_le f w))
-    _ = ‖w‖ * (4 * π * fourierMagnitude f w) := by
+    _ = ‖w‖ * (4 * π * ‖𝓕ᵣ[f] w‖) := by
           rw [integral_indicator measurableSet_Icc, setIntegral_const, hvol, smul_eq_mul]
     _ = 2 * barronIntegrand f w := by
           rw [barronIntegrand_def]
@@ -768,13 +573,14 @@ lemma integral_prod_abs_thresholdDensity_le {f : EuclideanSpace ℝ (Fin d) → 
     _ ≤ ∫ w, 2 * barronIntegrand f w :=
         integral_mono hi.integral_prod_left (hbarron.const_mul 2)
           (integral_abs_thresholdDensity_le f)
-    _ = 2 * barronNorm f := integral_const_mul _ _
+    _ = 2 * barronNorm f := by
+        rw [integral_const_mul, barronNorm_eq_integral_barronIntegrand]
 
 /-- The integral against the density for a fixed weight, as an integral over `[0, ‖w‖]`. -/
 private lemma integral_thresholdDensity_mul (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (h : ℝ → ℝ) :
     ∫ b, thresholdDensity f w b * h b = ∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      -4 * π * Real.sin (2 * π * b + 2 * π * fourierPhase f w) * fourierMagnitude f w * h b := by
+      -4 * π * Real.sin (2 * π * b + (𝓕ᵣ[f] w).arg) * ‖𝓕ᵣ[f] w‖ * h b := by
   rw [← integral_indicator measurableSet_Icc]
   refine integral_congr_ae (.of_forall fun b => ?_)
   by_cases hb : b ∈ Set.Icc (0 : ℝ) ‖w‖
@@ -785,19 +591,15 @@ private lemma integral_thresholdDensity_mul (f : EuclideanSpace ℝ (Fin d) → 
 threshold representations with the weights `w` and `-w`. -/
 private lemma barronCosineBump_mul_barronIntegrand (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (w : EuclideanSpace ℝ (Fin d)) {x : EuclideanSpace ℝ (Fin d)} (hx : ‖x‖ ≤ 1) :
-    barronCosineBump w (fourierPhase f w) x * barronIntegrand f w =
+    barronCosineBump w ((𝓕ᵣ[f] w).arg / (2 * π)) x * barronIntegrand f w =
       ((∫ b, thresholdDensity f w b * NeuralNetwork.threshold (inner ℝ w x - b)) +
         ∫ b, thresholdDensity f (-w) b * NeuralNetwork.threshold (inner ℝ (-w) x - b)) / 2 := by
-  have hphase (b : ℝ) : Real.sin (2 * π * b + 2 * π * fourierPhase f (-w)) =
-      Real.sin (2 * π * b - 2 * π * fourierPhase f w) := by
-    have h (v) : 2 * π * fourierPhase f v = Complex.arg (fourierTransform f v) := by
-      rw [fourierPhase_def, mul_div_cancel₀ _ (by positivity)]
-    rw [h, h, fourierTransform_neg_eq_conj, sin_add_arg_star]
-  simp only [integral_thresholdDensity_mul, hphase, fourierMagnitude_neg, norm_neg]
+  simp only [integral_thresholdDensity_mul, fourierTransform_neg_eq_conj, sin_add_arg_star,
+    norm_star, norm_neg]
   rcases eq_or_ne w 0 with rfl | hw
   · simp [barronIntegrand_def]
   have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
-  rw [barronCosineBump_sin_repr w _ x hx, add_mul, add_div]
+  rw [barronCosineBump_sin_repr w _ x hx, add_mul, add_div, mul_div_cancel₀ _ (by positivity)]
   congr 1
   all_goals
     rw [← integral_mul_const, ← integral_div]
@@ -837,9 +639,9 @@ lemma integral_thresholdDensity_mul_threshold {f : EuclideanSpace ℝ (Fin d) �
     _ = ∫ w, (A w + A (-w)) / 2 := by
         rw [integral_div, integral_add hAi hAi.comp_neg, integral_neg_eq_self]
         ring
-    _ = ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w :=
+    _ = ∫ w, barronCosineBump w ((𝓕ᵣ[f] w).arg / (2 * π)) x * barronIntegrand f w :=
         integral_congr_ae (.of_forall fun w => (barronCosineBump_mul_barronIntegrand f w hx).symm)
-    _ = f x - f 0 := (barron_real_part hfhat x (barron_diff_exp hf_cont hf hfhat x)).symm
+    _ = f x - f 0 := (sub_eq_integral_barronCosineBump hf_cont hf hfhat x).symm
 
 /-- Splitting off the last coordinate preserves the volume. -/
 private lemma measurePreserving_weight_bias : MeasurePreserving (fun wb : Fin (d + 1) → ℝ =>
@@ -927,7 +729,7 @@ noncomputable def gaussian (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
 
 /-- The Fourier transform of the Gaussian (Section 3.2 of the notes). -/
 theorem fourierTransform_gaussian {σ : ℝ} (hσ : 0 < σ) (w : EuclideanSpace ℝ (Fin d)) :
-    fourierTransform (gaussian σ) w = (Real.exp (-(2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2)) : ℝ) := by
+    𝓕ᵣ[gaussian σ] w = (Real.exp (-(2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2)) : ℝ) := by
   have h := fourier_gaussian_innerProductSpace (b := ((1 / (2 * σ ^ 2) : ℝ) : ℂ))
     (by rw [Complex.ofReal_re]; positivity) w
   have hp : 0 < 2 * π * σ ^ 2 := by positivity
@@ -950,10 +752,10 @@ theorem fourierTransform_gaussian {σ : ℝ} (hσ : 0 < σ) (w : EuclideanSpace 
     simp only [he, Real.rpow_zero, Complex.ofReal_one]
   rw [hb, finrank_euclideanSpace_fin] at h
   calc
-    fourierTransform (gaussian σ) w = (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
+    𝓕ᵣ[gaussian σ] w = (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
         FourierTransform.fourier (fun x : EuclideanSpace ℝ (Fin d) =>
           cexp (-((1 / (2 * σ ^ 2) : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2)) w := by
-      rw [fourierTransform_eq_fourier, hf, fourier_eq']
+      rw [hf, fourier_eq']
       simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
       rw [integral_smul, ← fourier_eq', smul_eq_mul]
     _ = cexp (-π ^ 2 * ‖w‖ ^ 2 / ((1 / (2 * σ ^ 2) : ℝ) : ℂ)) := by
@@ -982,9 +784,9 @@ theorem gaussian_barronNorm_bound {σ : ℝ} (hσ : 0 < σ) :
   have h2 := TauCeti.Probability.integral_norm_stdGaussian_le (EuclideanSpace ℝ (Fin d))
   have hB : barronNorm (gaussian σ (d := d)) =
       2 * π * ∫ z : EuclideanSpace ℝ (Fin d), rexp (-(4 * π ^ 2 * σ ^ 2 * ‖z‖ ^ 2 / 2)) • ‖z‖ := by
-    rw [barronNorm, ← integral_const_mul]
+    rw [barronNorm_eq_integral_barronIntegrand, ← integral_const_mul]
     refine integral_congr_ae (.of_forall fun w => ?_)
-    simp only [barronIntegrand, fourierMagnitude, fourierTransform_gaussian hσ, Complex.norm_real,
+    simp only [barronIntegrand, fourierTransform_gaussian hσ, Complex.norm_real,
       Real.norm_eq_abs, Real.abs_exp, smul_eq_mul]
     rw [show 4 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2 / 2 = 2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2 by ring]
     ring

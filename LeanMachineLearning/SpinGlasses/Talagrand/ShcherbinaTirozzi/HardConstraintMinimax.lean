@@ -84,7 +84,7 @@ theorem exists_forall_le_thresholdLawHardFunctional_of_gap {a c₁ Q₁ C : ℝ}
     have h3 : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (by linarith only [neg_abs_le h, hh])
       ((le_abs_self h).trans hh)
     have h4 := mul_le_mul h3 (hρ.2.trans (le_abs_self Q₁)) hρ0.le (sq_nonneg h₀)
-    rw [inv_inv, sub_self, thresholdLawHardFunctional_def, sub_zero, zero_div]
+    simp only [inv_inv, sub_self, thresholdLawHardFunctional_def, sub_zero, zero_div]
     linarith only [h1, h2, h4, le_abs_self (Real.log Q₁), mul_nonneg hκ hρ0.le, hC₂]
   have hS : m ≤ thresholdLawHardFunctional ν κ h (ρ - (Θ * ρ⁻¹)⁻¹) ρ := by
     have h1 : (Θ * ρ⁻¹)⁻¹ = ρ / Θ := by rw [mul_inv, inv_inv, div_eq_inv_mul]
@@ -171,8 +171,7 @@ private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ 
     rw [hν, thresholdLawHardFunctional_sum]
     have h1 := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
       hge k q (ρ - q) hq hv) (inv_nonneg.2 hN0.le)
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_add, ← mul_assoc] at h1
+    rw [Finset.sum_add_distrib, Fin.sum_const, nsmul_eq_mul, mul_add] at h1
     have h2 : (N : ℝ)⁻¹ * M ≤ 1 := by
       rw [inv_mul_le_iff₀ hN0]
       exact hM.trans (by linarith only [mul_le_mul_of_nonneg_right ha.le hN0.le])

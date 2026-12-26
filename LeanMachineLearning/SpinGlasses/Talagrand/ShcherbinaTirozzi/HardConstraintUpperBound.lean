@@ -136,8 +136,8 @@ theorem exists_measureReal_exp_le_hardPartition_le_of_freeEnergy_le {κ₀ ε : 
     Real.log_exp] at hF
   rw [Real.log_mul two_ne_zero hκ0.ne'] at h2
   have h4 := mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hN0.le)
-  rw [inv_mul_cancel_left₀ hN0.ne', mul_add, ← mul_assoc, mul_div_assoc',
-    inv_mul_cancel₀ hN0.ne'] at h4
+  have h5 (x : ℝ) : (N : ℝ)⁻¹ * (N / 2 * x) = x / 2 := by field_simp
+  rw [inv_mul_cancel_left₀ hN0.ne', mul_add, h5] at h4
   linarith only [hF, h4]
 
 /-- **Upper bound for the hard constraints under a Gaussian confinement** (the upper half of
@@ -183,7 +183,7 @@ theorem exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
   refine hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_
   rw [Nat.cast_lt] at hN
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
-  have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
+  have hmean := (hN₀ n M (by omega) rfl (by
     rw [div_le_iff₀ (by positivity)]
     exact_mod_cast hM) hκ hκ' hh hq₀ hqρ (by exact_mod_cast hcq) (by exact_mod_cast hcρ)).2
   have h1 := hupper (n + 1) M κ h τ' (fun _ => u)

@@ -170,7 +170,7 @@ private theorem exists_lt_one_forall_const_zero_le (hf : Measurable f)
         exact mul_le_mul_of_nonneg_left hc.2 (sub_nonneg.2 hs.2)
   have h0 : 0 ≤ V 0 - V 1 := sub_nonneg.2 (hanti (by simp))
   have h := lowerSemicontinuous_isingEntropy_const 1 ((α₀ * (V 0 - V 1) : ℝ) : EReal)
-    (by change _ < isingEntropy _; rw [isingEntropy_const_one]; exact EReal.coe_lt_top _)
+    ((EReal.coe_lt_top _).trans_eq isingEntropy_const_one.symm)
   obtain ⟨T, hT, h⟩ := (mem_nhdsLE_iff_exists_Ioc_subset' zero_lt_one).1
     (nhdsWithin_le_nhds (s := Iic 1) h)
   refine ⟨max T (1 / 2), ⟨by positivity, max_lt hT (by norm_num)⟩, fun c hc α hα => ?_⟩

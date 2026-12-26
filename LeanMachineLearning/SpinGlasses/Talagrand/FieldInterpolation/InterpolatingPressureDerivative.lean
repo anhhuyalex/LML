@@ -110,13 +110,6 @@ theorem measurable_interpField_uncurry (N M : ℕ) (q s : ℝ) (k : Fin M) :
   simp only [interpField_def]
   fun_prop
 
-/-- The `s`-derivative of the field is jointly measurable in the disorder and the state. -/
-theorem measurable_interpFieldDeriv_uncurry (N M : ℕ) (q s : ℝ) (k : Fin M) :
-    Measurable fun p : InterpDisorder N M × InterpState N M =>
-      interpFieldDeriv N M q s p.1 p.2 k := by
-  simp only [interpFieldDeriv_def]
-  fun_prop
-
 /-- The interpolating energy is jointly measurable in the disorder and the state. -/
 theorem measurable_interpEnergy_uncurry (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
     (q r s : ℝ) :
@@ -125,17 +118,6 @@ theorem measurable_interpEnergy_uncurry (N M : ℕ) {V : (Fin M → ℝ) → ℝ
   simp only [interpEnergy_def]
   exact (hV.comp (measurable_pi_iff.2 fun k => measurable_interpField_uncurry N M q s k)).add
     (by fun_prop)
-
-/-- The energy derivative is jointly measurable in the disorder and the state. -/
-theorem measurable_interpEnergyDeriv_uncurry (N M : ℕ) {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV' : ∀ k, Measurable (V' k)) (q r s : ℝ) :
-    Measurable fun p : InterpDisorder N M × InterpState N M =>
-      interpEnergyDeriv N M V' q r s p.1 p.2 := by
-  simp only [interpEnergyDeriv_def]
-  refine (Finset.measurable_sum _ fun k _ => ((hV' k).comp
-    (measurable_pi_iff.2 fun j => measurable_interpField_uncurry N M q s j)).mul
-    (measurable_interpFieldDeriv_uncurry N M q s k)).sub ?_
-  fun_prop
 
 /-! ### Bounds -/
 
@@ -161,9 +143,10 @@ theorem abs_interpFieldDeriv_le (N M : ℕ) (q : ℝ) {δ s : ℝ} (hδ : 0 < δ
     · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
   rw [interpFieldDeriv_def]
   refine (abs_sub _ _).trans ?_
-  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √s)⁻¹),
-    abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹),
-    abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
+  have a1 : |(2 * √s)⁻¹| = (2 * √s)⁻¹ := abs_of_nonneg (by positivity)
+  have a2 : |(2 * √(1 - s))⁻¹| = (2 * √(1 - s))⁻¹ := abs_of_nonneg (by positivity)
+  have a3 : |(Real.sqrt (N + 1 : ℕ))⁻¹| = (Real.sqrt (N + 1 : ℕ))⁻¹ := abs_of_nonneg (by positivity)
+  simp only [abs_mul, a1, a2, a3]
   have hcpos : 0 ≤ (2 * √δ)⁻¹ := by positivity
   have e1 : (2 * √s)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * |∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)|) ≤
       (2 * √δ)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i|) :=
@@ -180,10 +163,20 @@ noncomputable def interpDerivDisorderBound (N M : ℕ) (D δ q r : ℝ) (ω : In
   D * (2 * √δ)⁻¹ * ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
     (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r
 
+/-- Definitional unfolding of `interpDerivDisorderBound`. -/
+theorem interpDerivDisorderBound_def (N M : ℕ) (D δ q r : ℝ) (ω : InterpDisorder N M) :
+    interpDerivDisorderBound N M D δ q r ω = D * (2 * √δ)⁻¹ *
+      ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
+        (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r := rfl
+
 /-- The part of the envelope of the energy derivative that depends on the auxiliary Gaussian
 state `ξ`. -/
 noncomputable def interpDerivStateBound (N M : ℕ) (D δ q : ℝ) (x : InterpState N M) : ℝ :=
   D * (2 * √δ)⁻¹ * ∑ k, √(1 - q) * |x.2 k|
+
+/-- Definitional unfolding of `interpDerivStateBound`. -/
+theorem interpDerivStateBound_def (N M : ℕ) (D δ q : ℝ) (x : InterpState N M) :
+    interpDerivStateBound N M D δ q x = D * (2 * √δ)⁻¹ * ∑ k, √(1 - q) * |x.2 k| := rfl
 
 /-- **Envelope of the energy derivative** for `δ ≤ s ≤ 1 - δ`: it is at most
 `interpDerivDisorderBound + interpDerivStateBound`, the first a function of the disorder alone and
@@ -214,10 +207,10 @@ theorem abs_interpEnergyDeriv_le (N M : ℕ) {V' : Fin M → (Fin M → ℝ) →
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹)]
     refine mul_le_mul hc2 ?_ (abs_nonneg _) hcpos
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg (Real.sqrt_nonneg r), le_refl]
   rw [interpEnergyDeriv_def]
   refine (abs_sub _ _).trans ?_
-  rw [interpDerivDisorderBound, interpDerivStateBound]
+  rw [interpDerivDisorderBound_def, interpDerivStateBound_def]
   linarith
 
 /-- The interpolating energy is bounded by `B + ∑_i |z'_i| √r` for `s ≥ 0`. -/
@@ -229,8 +222,7 @@ theorem abs_interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} 
   rw [interpEnergy_def]
   refine (abs_add_le _ _).trans (add_le_add (hB _) ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul,
-    abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
+  simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_left (abs_nonneg _) hsq1) (Real.sqrt_nonneg _)
 
 /-! ### Integrability of the envelopes -/
@@ -260,9 +252,7 @@ theorem integrable_abs_interpDisorder_z' (N M : ℕ) (i : Fin (N + 1)) :
 /-- The disorder part of the envelope is integrable. -/
 theorem integrable_interpDerivDisorderBound (N M : ℕ) (D δ q r : ℝ) :
     Integrable (interpDerivDisorderBound N M D δ q r) (interpDisorderLaw N M) := by
-  change Integrable (fun ω : InterpDisorder N M => D * (2 * √δ)⁻¹ *
-    ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
-      (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r) _
+  rw [funext (interpDerivDisorderBound_def N M D δ q r)]
   refine ((integrable_finsetSum _ fun k _ => ?_).const_mul _).add
     ((integrable_finsetSum _ fun i _ =>
       (integrable_abs_interpDisorder_z' N M i).mul_const _).const_mul _)
@@ -280,8 +270,7 @@ theorem integrable_abs_interpState_xi (N M : ℕ) (k : Fin M) {μ : Measure (Fin
 /-- The state part of the envelope is integrable under the base law. -/
 theorem integrable_interpDerivStateBound (N M : ℕ) (D δ q : ℝ) :
     Integrable (interpDerivStateBound N M D δ q) (interpBase N M) := by
-  change Integrable (fun x : InterpState N M => D * (2 * √δ)⁻¹ * ∑ k, √(1 - q) * |x.2 k|) _
-  rw [interpBase_def]
+  rw [funext (interpDerivStateBound_def N M D δ q), interpBase_def]
   exact (integrable_finsetSum _ fun k _ =>
     (integrable_abs_interpState_xi N M k).const_mul _).const_mul _
 
@@ -427,7 +416,7 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
       (by rw [interpBase_def]; exact integrable_abs_interpState_xi N M k)
   have hsplit (x : InterpState N M) : interpDerivStateBound N M D δ q x =
       ∑ k, D * (2 * √δ)⁻¹ * (√(1 - q) * |x.2 k|) := by
-    simp only [interpDerivStateBound, Finset.mul_sum]
+    simp only [interpDerivStateBound_def, Finset.mul_sum]
   have hξ : ∫ x, interpDerivStateBound N M D δ q x
       ∂(interpBase N M).tilted (interpEnergy N M V q r s ω) ≤
       ∑ _k : Fin M, D * (2 * √δ)⁻¹ *

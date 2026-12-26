@@ -51,11 +51,6 @@ def isLCP (M : Matrix ι ι ℝ) (q x v : EuclideanSpace ℝ ι) : Prop :=
   v = q + matVec M x ∧
   Nonnegative v ∧ Nonnegative x ∧ inner ℝ v x = (0 : ℝ)
 
-/-- Coordinatewise derivative of a vector-valued path. -/
-noncomputable def coordinateDeriv (f : ℝ → EuclideanSpace ℝ ι) (t : ℝ) :
-    EuclideanSpace ℝ ι :=
-  euclideanOf (fun i => deriv (fun u => f u i) t)
-
 /-- Local Lipschitz continuity on every compact interval `[a,b]` with `0 ≤ a`, for a curve in any
 seminormed group (used for `EuclideanSpace ℝ ι`-valued and real-valued paths). -/
 structure LocallyLipschitzOnCompacts {E : Type*} [SeminormedAddCommGroup E] (f : ℝ → E) :
@@ -243,7 +238,8 @@ lemma matVec_matVec_matVec_eq {M Mdagger : Matrix ι ι ℝ} (h : M * Mdagger * 
 /--
 Regularity package for the unique dual solution of the parametric LCP.
 This abstracts the three conclusions of Lemma 4.11: absolute continuity
-(represented here by local Lipschitz continuity), derivative in `Span M`, and a
+(which follows from the field `locally_lipschitz`, by
+`LocallyLipschitzOnCompacts.absolutelyContinuous`), derivative in `Span M`, and a
 uniform derivative bound in the `M†` seminorm used in `docs/Lasso.md`. The matrix `M†` is not
 arbitrary: it is positive semidefinite and satisfies `M M† M = M`. Such a matrix exists by
 `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
@@ -257,7 +253,6 @@ structure ParametricLCPDualRegular
     ∃ z : ℝ → EuclideanSpace ℝ ι,
       ∀ μ, 0 ≤ μ → isLCP M (parametricLcpQ r lambda μ) (z μ) (w μ)
   locally_lipschitz : LocallyLipschitzOnCompacts w
-  absolutely_continuous : LocallyAbsolutelyContinuousOnNonnegativeCompacts w
   scaled_derivative_in_span :
     ∀ μ, 0 ≤ μ → InMatrixSpan M (deriv (scaledDualPath lambda w) μ)
   scaled_derivative_bound :
@@ -293,11 +288,11 @@ lemma lcpQ_eq (r : EuclideanSpace ℝ ι) (lambda μ : ℝ) :
   simp [lcpQ, ones, euclideanOf]
   ring
 
-lemma positiveLassoObjective_eq (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
+lemma lassoObjective_eq_of_nonnegative (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι) (hx : Nonnegative x) :
-    positiveLassoObjective M r lambda μ x =
+    lassoObjective M r lambda μ x =
     (1 / 2 : ℝ) * inner ℝ x (matVec M x) + inner ℝ (lcpQ r lambda μ) x := by
-  dsimp [positiveLassoObjective, lassoObjective, quadraticLoss]
+  dsimp [lassoObjective, quadraticLoss]
   rw [norm_one_eq_inner_ones_of_nonnegative x hx]
   rw [lcpQ_eq]
   rw [inner_add_left, inner_neg_left, real_inner_smul_left]
@@ -429,8 +424,8 @@ private lemma inner_gradient_nonneg_of_isPositiveLassoMinimizer
     0 ≤ inner ℝ (matVec M x + lcpQ r lambda μ) d := by
   refine quad_min_implies_grad_nonneg' ((1 / 2 : ℝ) * inner ℝ d (matVec M d)) _ fun t h0 h1 => ?_
   rw [← quadratic_expansion_eval M (lcpQ r lambda μ) x d t hM,
-    ← positiveLassoObjective_eq M r lambda μ _ (hd t h0 h1),
-    ← positiveLassoObjective_eq M r lambda μ x hmin.1]
+    ← lassoObjective_eq_of_nonnegative M r lambda μ _ (hd t h0 h1),
+    ← lassoObjective_eq_of_nonnegative M r lambda μ x hmin.1]
   exact sub_nonneg.2 (hmin.2 (hd t h0 h1))
 
 /--
@@ -472,7 +467,8 @@ lemma pos_lasso_is_lcp
     have hlin := inner_nonneg_of_nonnegative hv hy
     have hexp := quadratic_expansion M (lcpQ r lambda μ) x y hM_psd.isHermitian.isSymm
     rw [add_comm (matVec M x), inner_sub_right, hvx] at hexp
-    rw [positiveLassoObjective_eq M r lambda μ y hy, positiveLassoObjective_eq M r lambda μ x hx,
+    rw [lassoObjective_eq_of_nonnegative M r lambda μ y hy,
+      lassoObjective_eq_of_nonnegative M r lambda μ x hx,
       hexp]
     linarith
 
@@ -586,7 +582,7 @@ private lemma positive_lasso_lower_bound
     (hlambda_nonneg : 0 ≤ lambda) (hμ_pos : 0 < μ)
     (x : EuclideanSpace ℝ ι) (hx : Nonnegative x) :
     (-(1/2) * inner ℝ y (matVec M y)) + (lambda + 1/μ) * ‖x‖ ≤
-    positiveLassoObjective M r lambda μ x := by
+    lassoObjective M r lambda μ x := by
   set α := lambda + 1/μ with hα_def
   set C := -(1/2) * inner ℝ y (matVec M y) with hC_def
   have h_alpha_nonneg : 0 ≤ α := by
@@ -596,10 +592,10 @@ private lemma positive_lasso_lower_bound
   have h_quad : quadraticLoss M r x =
       (1/2) * inner ℝ (x - y) (matVec M (x - y)) - (1/2) * inner ℝ y (matVec M y) := by
     linarith [quadraticLoss_complete_square M r x y hM_symm hy]
-  -- Expand the objective: positiveLassoObjective = quadraticLoss + α * ‖x‖₁
-  have h_obj : positiveLassoObjective M r lambda μ x =
+  -- Expand the objective: lassoObjective = quadraticLoss + α * ‖x‖₁
+  have h_obj : lassoObjective M r lambda μ x =
       quadraticLoss M r x + α * ‖(WithLp.equiv 1 (ι → ℝ)).symm x‖ := by
-    dsimp [positiveLassoObjective, lassoObjective, α, hα_def]
+    dsimp [lassoObjective, α, hα_def]
   rw [h_obj, h_quad]
   -- Replace the L1 norm with inner ℝ ones x
   have h_norm1 : ‖(WithLp.equiv 1 (ι → ℝ)).symm x‖ = inner ℝ ones x :=
@@ -624,12 +620,12 @@ lemma pos_lasso_achieves_minimum
   have hbound (x : EuclideanSpace ℝ ι) (hx : Nonnegative x) :=
     positive_lasso_lower_bound M r y lambda μ hpsd.isHermitian.isSymm hy
       (inner_matVec_self_nonneg hpsd) hlambda hμ x hx
-  have hzero : positiveLassoObjective M r lambda μ 0 = 0 := by
-    simp [positiveLassoObjective, lassoObjective, quadraticLoss]
+  have hzero : lassoObjective M r lambda μ 0 = 0 := by
+    simp [lassoObjective, quadraticLoss]
   have hclosed : IsClosed {x : EuclideanSpace ℝ ι | Nonnegative x} := by
     simp only [Nonnegative, Set.ofPred_forall]
     exact isClosed_iInter fun i => isClosed_le continuous_const (continuous_euclidean_apply i)
-  have hcont : Continuous (positiveLassoObjective M r lambda μ) := by
+  have hcont : Continuous (lassoObjective M r lambda μ) := by
     have hquad : Continuous (quadraticLoss M r) :=
       (((continuous_id.inner (continuous_matVec M)).const_mul _).sub
         (continuous_const.inner continuous_id))
@@ -637,7 +633,7 @@ lemma pos_lasso_achieves_minimum
     continuity
   -- Outside a large ball the lower bound is nonnegative.
   have hfar : ∀ᶠ x in Filter.cocompact (EuclideanSpace ℝ ι) ⊓ Filter.principal {x | Nonnegative x},
-      positiveLassoObjective M r lambda μ 0 ≤ positiveLassoObjective M r lambda μ x := by
+      lassoObjective M r lambda μ 0 ≤ lassoObjective M r lambda μ x := by
     rw [Filter.eventually_inf_principal]
     filter_upwards [(tendsto_norm_cocompact_atTop (E := EuclideanSpace ℝ ι)).eventually_ge_atTop
       (1 / 2 * inner ℝ y (matVec M y) / (lambda + 1 / μ))] with x hfar hx
@@ -1279,7 +1275,6 @@ theorem parametric_lcp_dual_regular
       inverse_spec := hinverse
       is_dual_solution := ⟨z, hsol⟩
       locally_lipschitz := hw_lipschitz
-      absolutely_continuous := hw_lipschitz.absolutelyContinuous
       scaled_derivative_in_span := h_span
       scaled_derivative_bound := h_bound }
 

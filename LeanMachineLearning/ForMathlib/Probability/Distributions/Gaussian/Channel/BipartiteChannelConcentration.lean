@@ -66,9 +66,12 @@ private theorem sum_bipartiteRatio_le [Nonempty ι₂] {lam T M : ℝ} (hlam : 0
 /-- The bound of one term of the energy. -/
 private theorem abs_sq_sqrt_mul_sub_mul_le {r B p q w : ℝ} (hr : 0 ≤ r) (hp : |p| ≤ B ^ 2)
     (hq : |q| ≤ B ^ 2) (hw : |w| ≤ B ^ 2) : |√r ^ 2 * (p - q) * w| ≤ r * (2 * B ^ 4) := by
-  rw [sq_sqrt hr, mul_assoc, abs_mul, abs_of_nonneg hr, abs_mul]
-  exact mul_le_mul_of_nonneg_left ((mul_le_mul ((abs_sub _ _).trans (add_le_add hp hq)) hw
-    (abs_nonneg _) (by positivity)).trans_eq (by ring)) hr
+  have h : |(p - q) * w| ≤ 2 * B ^ 4 := by
+    rw [abs_mul]
+    exact (mul_le_mul ((abs_sub _ _).trans (add_le_add hp hq)) hw (abs_nonneg _)
+      (by positivity)).trans_eq (by ring)
+  rw [sq_sqrt hr, mul_assoc, abs_mul, abs_of_nonneg hr]
+  exact mul_le_mul_of_nonneg_left h hr
 
 /-- The energy at one coordinate of `ι₂`, for `m` products and one side observation. -/
 private theorem card_mul_add_mul_le {m n lam t a T D : ℝ} (hlam : 0 ≤ lam) (ht : 0 ≤ t)

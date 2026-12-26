@@ -114,7 +114,7 @@ theorem eq_spinDensity {f : Lp ℝ 1 η₀} (hf : ∫ s, f s ∂η₀ = 1) :
 theorem withDensity_spinDensity {x : ℝ} (hx : |x| ≤ 1) :
     (η₀).withDensity (fun s => ENNReal.ofReal (spinDensity x s)) = spinLaw[x] := by
   have h := spinDensity_mem hx
-  have := isProbabilityMeasure_withDensity_ofReal_lp h.1 h.2
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal h.1 h.2
   rw [eq_spinLaw_integral ((η₀).withDensity fun s => ENNReal.ofReal (spinDensity x s)),
     integral_withDensity_ofReal_lp h.1, show ∫ s, spinDensity x s * ((s : ℤ) : ℝ) ∂η₀ = x by
       simpa only [mul_comm] using integral_units_mul_spinDensity x]

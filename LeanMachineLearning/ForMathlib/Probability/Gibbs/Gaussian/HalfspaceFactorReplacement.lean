@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
@@ -365,8 +366,9 @@ theorem IsGaussianProcess.integral_log_max_sub_log_max_le_add (hu : IsGaussianPr
     exact Real.log_max_mul_sub_log_max_mul_le_add hb hb1 hβ hZ hZ1 (hV ω).1 (hV ω).2.1
       (hV ω).2.2.1 hm0 (by linarith)
   · simp only [Pi.add_apply]
-    rw [integral_add (hi.const_mul _) ((hi2.const_mul _).const_mul _), integral_const_mul,
-      integral_const_mul, integral_const_mul, mul_assoc m⁻¹, mul_comm (√_)]
+    rw [integral_add (hi.const_mul _) ((hi2.const_mul _).const_mul _)]
+    simp only [integral_const_mul]
+    rw [mul_assoc m⁻¹, mul_comm (√_)]
     gcongr
 
 omit [MeasurableSpace Ω] [IsProbabilityMeasure ν] in
@@ -447,7 +449,6 @@ theorem IsGaussianProcess.neg_mul_le_integral_log_max_integral_prod (hu : IsGaus
   have := hu.isProbabilityMeasure
   have hp0 : 0 < p := by linarith [pow_pos (sub_pos.2 hc1) 2]
   set A := 2 * Real.exp (2 + τ ^ 2 / 2) with hA
-  have hA0 : 0 < A := by positivity
   set X : (Fin M → Ω) → ℝ := fun x => max b (∫ t, ∏ a, w (u t (x a)) ∂ν) with hX
   have hX0 (x : Fin M → Ω) : 0 < X x := hb.trans_le (le_max_left _ _)
   have hXm : Measurable X := by
@@ -467,19 +468,8 @@ theorem IsGaussianProcess.neg_mul_le_integral_log_max_integral_prod (hu : IsGaus
     hu1 hb hc0 hc1 hp hcov hw hw0 hw1 hwτ M measurable_const (fun _ => zero_le_one) fun _ => le_rfl
   simp only [one_mul, integral_const, probReal_univ, one_smul, max_eq_right hb1, Real.one_rpow,
     mul_one] at h
-  have hpt (x : Fin M → Ω) : -p * Real.log (X x) ≤
-      X x ^ (-p) / A ^ M + (M * Real.log A - 1) := by
-    have h1 : 0 < X x ^ (-p) := Real.rpow_pos_of_pos (hX0 x) _
-    have h2 := Real.log_le_sub_one_of_pos (div_pos h1 (pow_pos hA0 M))
-    rw [Real.log_div h1.ne' (pow_pos hA0 M).ne', Real.log_rpow (hX0 x), Real.log_pow] at h2
-    linarith
-  have h3 := integral_mono (hil.const_mul (-p))
-    ((hi.div_const _).add (integrable_const (M * Real.log A - 1))) hpt
-  simp only [Pi.add_apply] at h3
-  rw [integral_const_mul, integral_add (hi.div_const _) (integrable_const _), integral_div,
-    integral_const, probReal_univ, one_smul] at h3
-  have h4 : (∫ x, X x ^ (-p) ∂(Measure.pi fun _ => P)) / A ^ M ≤ 1 :=
-    (div_le_one (pow_pos hA0 M)).2 h
+  have h3 := mul_integral_log_le_log_of_integral_rpow_le (.of_forall hX0) hi hil h
+  rw [Real.log_pow] at h3
   have h5 : Real.log A ≤ 3 + τ ^ 2 / 2 := by
     rw [hA, Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]
     linarith [Real.log_two_lt_d9]

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Continuity of disorder averages for confined energies
@@ -155,7 +156,7 @@ theorem integrable_integral_prod_tilted_of_confining {V : Type*} [NormedAddCommG
     (mul_nonneg zero_le_two hC) hS1 hSm h1
     (fun ω z => ((h ω z).1).trans_eq (by rw [mul_assoc 2 C]))
     (fun ω z hz => (by rw [mul_assoc 2 C]; exact (h ω z).2 hz)) hY hYL
-  simp only [Measure.tilted_prod_tilted]
+  simp only [Measure.prod_tilted]
   exact ⟨h2, h3⟩
 
 /-- **Continuity of a disorder average of Gibbs averages with two replicas.** This is
@@ -183,7 +184,7 @@ theorem continuousOn_integral_integral_prod_tilted_of_confining {V : Type*} [Nor
     (fun t ht ω z => ((h t ht ω z).1).trans_eq (by rw [mul_assoc 2 C]))
     (fun t ht ω z hz => (by rw [mul_assoc 2 C]; exact (h t ht ω z).2 hz))
     (fun ω z => (hec ω z.1).add (hec ω z.2)) hY hYL hYc
-  simpa only [Measure.tilted_prod_tilted] using h2
+  simpa only [Measure.prod_tilted] using h2
 
 /-- **Continuity of the mean free energy** in the parameter, for energies which are confined
 uniformly in `t ∈ s` up to a linear term with a random coefficient. -/

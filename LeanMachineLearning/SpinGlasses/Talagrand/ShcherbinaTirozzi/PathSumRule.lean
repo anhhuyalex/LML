@@ -159,16 +159,6 @@ private theorem pos_or_eventually_eq_zero {a b s : ℝ} (ha : 0 ≤ a) (hb : 0 �
     · exact .inl (by rw [hf, ht]; ring_nf; positivity)
   · exact .inl (by rw [hf, ht, add_sub_cancel_left]; positivity)
 
-/-- A mean of at most `2 N` numbers bounded by `B`, normalized by `N`, is at most `2 B`. -/
-private theorem abs_inv_mul_sum_le {B c : ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ c * N) (hB : 0 ≤ B)
-    {f : Fin M → ℝ} (hf : ∀ k, |f k| ≤ B) : |(N : ℝ)⁻¹ * ∑ k, f k| ≤ c * B := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  rw [abs_mul, abs_of_pos (inv_pos.2 hN0), inv_mul_le_iff₀ hN0]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_card_nsmul _ _ B fun k _ => hf k).trans ?_)
-  rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  linarith only [mul_le_mul_of_nonneg_right hM hB]
-
 /-- The overlaps grow at most quadratically. -/
 private theorem overlap_growth (hN : 0 < N) :
     (∀ z : (ℝ^N) × (ℝ^N), |(N : ℝ)⁻¹ * ⟪z.1, z.2⟫| ≤ (1 + ‖z‖) ^ 2) ∧
@@ -261,12 +251,15 @@ private theorem path_observables {B c : ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ c 
       A k (Y θ p.1 p.2 k, √(θ.1 * ρ - θ.2.1)) := by
     simp only [hY]
     exact (hA k).1.measurable.comp (by fun_prop)
+  have hMN : (M : ℝ) / N ≤ c := (div_le_iff₀ (Nat.cast_pos.2 hN)).2 hM
   refine ⟨fun θ => (Finset.measurable_fun_sum _ fun k _ => hm θ k).const_mul _, fun θ =>
     (Finset.measurable_fun_sum _ fun k _ => ((hm θ k).comp (measurable_fst.prodMk
       (measurable_fst.comp measurable_snd))).mul ((hm θ k).comp (measurable_fst.prodMk
         (measurable_snd.comp measurable_snd)))).const_mul _,
-    fun θ ω σ => abs_inv_mul_sum_le hN hM hB fun k => (hA k).2 _,
-    fun θ ω σ τ => abs_inv_mul_sum_le hN hM (sq_nonneg B) fun k => ?_, fun ω σ k => ?_⟩
+    fun θ ω σ => Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN hB
+      fun k _ => (hA k).2 _,
+    fun θ ω σ τ => Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin M).le hMN (sq_nonneg B)
+      fun k _ => ?_, fun ω σ k => ?_⟩
   · rw [abs_mul, sq]
     exact mul_le_mul ((hA k).2 _) ((hA k).2 _) (abs_nonneg _) hB
   · simp only [hY]

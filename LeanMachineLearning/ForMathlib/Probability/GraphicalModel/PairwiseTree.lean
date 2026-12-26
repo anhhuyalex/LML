@@ -77,6 +77,13 @@ theorem pairWeight_apply (B : Finset V) (x : ∀ i, X i) :
       Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := rfl
 
 omit [∀ i, MeasurableSpace (X i)] in
+/-- The weight of the whole pairwise model is the product over all vertices and all edges. -/
+theorem pairWeight_univ (x : ∀ i, X i) :
+    G.pairWeight ψ Ψ hΨ univ x = (∏ v, ψ v (x v)) * ∏ e ∈ G.edgeFinset,
+      Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := by
+  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp]
+
+omit [∀ i, MeasurableSpace (X i)] in
 /-- On finite state spaces the partition function of finite weights is a sum of real numbers. -/
 theorem sum_pairWeight_univ_eq_ofReal [∀ i, Fintype (X i)] (hψ0 : ∀ i s, ψ i s ≠ ∞)
     (hΨ0 : ∀ i j, G.Adj i j → ∀ s t, Ψ i j s t ≠ ∞) :
@@ -97,12 +104,11 @@ theorem sum_pairWeight_univ_eq_ofReal [∀ i, Fintype (X i)] (hψ0 : ∀ i s, ψ
   rw [ENNReal.ofReal_sum_of_nonneg fun x _ => mul_nonneg
     (prod_nonneg fun i _ => ENNReal.toReal_nonneg) (prod_nonneg fun e he => (hE x e he).1)]
   refine sum_congr rfl fun x _ => ?_
-  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp,
-    ENNReal.ofReal_mul (prod_nonneg fun i _ => ENNReal.toReal_nonneg),
+  rw [pairWeight_univ, ENNReal.ofReal_mul (prod_nonneg fun i _ => ENNReal.toReal_nonneg),
     ENNReal.ofReal_prod_of_nonneg fun i _ => ENNReal.toReal_nonneg,
-    ENNReal.ofReal_prod_of_nonneg fun e he => (hE x e he).1,
-    prod_congr rfl fun e he => (hE x e he).2,
-    prod_congr rfl fun i _ => ENNReal.ofReal_toReal (hψ0 i (x i))]
+    ENNReal.ofReal_prod_of_nonneg fun e he => (hE x e he).1]
+  exact congrArg₂ _ (prod_congr rfl fun i _ => (ENNReal.ofReal_toReal (hψ0 i (x i))).symm)
+    (prod_congr rfl fun e he => (hE x e he).2.symm)
 
 omit [∀ i, MeasurableSpace (X i)] in
 /-- The real partition function on finite state spaces, for finite weights. -/
@@ -156,7 +162,8 @@ theorem bpProduct_singleton :
 theorem bpProduct_insert [DecidableEq V] (hk : k ∉ T) :
     bpProduct ψ Ψ μ m i (insert k T) s =
       bpProduct ψ Ψ μ m i T s * ∫⁻ t, Ψ i k s t * m k i t ∂μ k := by
-  rw [bpProduct_apply, bpProduct_apply, prod_insert hk, mul_comm (∫⁻ _, _ ∂_), mul_assoc]
+  simp only [bpProduct_apply, prod_insert hk]
+  ring
 
 /-- The belief propagation product at `i` only uses the messages `k → i`, `k ∈ T`. -/
 theorem bpProduct_congr (h : ∀ k ∈ T, m k i = m' k i) :
@@ -320,9 +327,13 @@ theorem IsAcyclic.pairWeight_insert_biUnion_branch (hG : G.IsAcyclic) {i : V} {T
     rw [mem_filter, mk_mem_sym2_iff] at h
     exact hG.notMem_branch (hT l hl).symm h.2.1
   simp only [pairWeight_apply]
-  rw [prod_insert hi, prod_biUnion hdisj, hG.filter_edgeFinset_insert_biUnion_branch hT,
-    prod_union hsep, prod_biUnion hE,
-    prod_image fun a _ b _ h => Sym2.congr_right.1 h]
+  have hedges (F : Sym2 V → ℝ≥0∞) :
+      ∏ e ∈ G.edgeFinset with e ∈ (insert i (T.biUnion fun k => G.branch k i)).sym2, F e =
+        (∏ k ∈ T, F s(i, k)) *
+          ∏ k ∈ T, ∏ e ∈ G.edgeFinset with e ∈ (G.branch k i).sym2, F e := by
+    rw [hG.filter_edgeFinset_insert_biUnion_branch hT, prod_union hsep, prod_biUnion hE,
+      prod_image fun a _ b _ h => Sym2.congr_right.1 h]
+  rw [prod_insert hi, prod_biUnion hdisj, hedges]
   simp only [Sym2.lift_mk, prod_mul_distrib]
   ring
 
@@ -376,10 +387,8 @@ theorem IsAcyclic.lmarginal_pairWeight_insert [∀ i, SigmaFinite (μ i)] (hG : 
   rw [lmarginal_insert _ (hfm k) (notMem_erase _ _)]
   refine lintegral_congr fun t => ?_
   have hΨd : DependsOn (fun x : ∀ i, X i => Ψ i k (x i) (x k))
-      (↑((G.branch k i).erase k))ᶜ := fun a b h => by
-    have h1 : i ∉ (G.branch k i).erase k := fun h => hi k hk (mem_of_mem_erase h)
-    change Ψ i k (a i) (a k) = Ψ i k (b i) (b k)
-    rw [h i h1, h k (notMem_erase _ _)]
+      (↑((G.branch k i).erase k))ᶜ := fun a b h =>
+    congrArg₂ (Ψ i k) (h i fun h => hi k hk (mem_of_mem_erase h)) (h k (notMem_erase _ _))
   rw [hf, lmarginal_mul_of_dependsOn (hwm k) hΨd]
   simp only
   rw [hm k hk, update_self, update_of_ne hik]
@@ -527,12 +536,14 @@ theorem IsTree.pairWeight_univ_eq_mul (hG : G.IsTree) {i j : V} (h : G.Adj i j)
       G.pairWeight ψ Ψ hΨ (G.branch i j) x * Ψ i j (x i) (x j) *
         G.pairWeight ψ Ψ hΨ (G.branch j i) x := by
   have hj : j ∈ G.neighborFinset i := (mem_neighborFinset ..).2 h
-  rw [← hG.insert_biUnion_branch i, ← hG.isAcyclic.insert_biUnion_branch i j,
-    hG.isAcyclic.pairWeight_insert_biUnion_branch
-      (fun k hk => (mem_neighborFinset ..).1 hk),
-    hG.isAcyclic.pairWeight_insert_biUnion_branch
-      (fun k hk => (mem_neighborFinset ..).1 (mem_of_mem_erase hk)),
-    ← mul_prod_erase _ _ hj]
+  have huniv := hG.isAcyclic.pairWeight_insert_biUnion_branch (ψ := ψ) (Ψ := Ψ) (hΨ := hΨ)
+    (i := i) (T := G.neighborFinset i) (fun k hk => (mem_neighborFinset ..).1 hk) x
+  have hbranch := hG.isAcyclic.pairWeight_insert_biUnion_branch (ψ := ψ) (Ψ := Ψ) (hΨ := hΨ)
+    (i := i) (T := (G.neighborFinset i).erase j)
+    (fun k hk => (mem_neighborFinset ..).1 (mem_of_mem_erase hk)) x
+  rw [hG.insert_biUnion_branch i, ← mul_prod_erase _ _ hj] at huniv
+  rw [hG.isAcyclic.insert_biUnion_branch i j] at hbranch
+  rw [huniv, hbranch]
   ring
 
 omit [DecidableEq V] [DecidableRel G.Adj] in
@@ -593,15 +604,14 @@ theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable
   have h1 : DependsOn (fun x => f x * Ψ i j (x i) (x j)) (↑B)ᶜ := fun a b hab => by
     have hi : i ∉ B := fun h => hiji (mem_of_mem_erase h)
     have hj : j ∉ B := notMem_erase _ _
-    change f a * Ψ i j (a i) (a j) = f b * Ψ i j (b i) (b j)
-    rw [hf, dependsOn_pairWeight (G.branch i j) fun v hv => hab v fun hvB =>
-      Finset.disjoint_left.1 hdisj hv (mem_of_mem_erase hvB), hab i hi, hab j hj]
+    exact congrArg₂ _ (dependsOn_pairWeight (G.branch i j) fun v hv => hab v fun hvB =>
+      Finset.disjoint_left.1 hdisj hv (mem_of_mem_erase hvB))
+      (congrArg₂ (Ψ i j) (hab i hi) (hab j hj))
   have h2 : DependsOn (fun x : ∀ i, X i => Ψ i j (x i) (x j) * m j i (x j)) (↑A)ᶜ :=
     fun a b hab => by
       have hi : i ∉ A := notMem_erase _ _
       have hj : j ∉ A := fun h => hjij (mem_of_mem_erase h)
-      change Ψ i j (a i) (a j) * m j i (a j) = Ψ i j (b i) (b j) * m j i (b j)
-      rw [hab i hi, hab j hj]
+      exact congrArg₂ (fun s t => Ψ i j s t * m j i t) (hab i hi) (hab j hj)
   have hB' : (∫⋯∫⁻_B, G.pairWeight ψ Ψ hΨ univ ∂μ) =
       fun x => (Ψ i j (x i) (x j) * m j i (x j)) * f x := by
     rw [hW, lmarginal_mul_of_dependsOn hgm h1]
@@ -643,8 +653,7 @@ theorem IsTree.lintegral_mul_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measur
   refine lintegral_congr fun t => ?_
   have hgd : DependsOn (fun x : ∀ i, X i => g (x i) (x j)) (↑R)ᶜ := fun a b hab => by
     have hi : i ∉ R := fun h => notMem_erase i univ (mem_of_mem_erase h)
-    change g (a i) (a j) = g (b i) (b j)
-    rw [hab i hi, hab j hjR]
+    exact congrArg₂ g (hab i hi) (hab j hjR)
   rw [lmarginal_mul_of_dependsOn hW hgd]
   simp only
   rw [hR, hG.lmarginal_pairWeight_adj hψ hΨm hm h]
@@ -777,8 +786,11 @@ theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex (hG : G.IsTree) (hψ : ∀ i, Me
       rw [hz i j h, hG.lintegral_edge_normalized hψ hΨm hΨs hm h0 h, Sym2.lift_mk,
         mul_comm ((∫⁻ s, m i j s ∂μ i)⁻¹)]
   simp only [hG.lintegral_bpProduct_normalized hψ hΨm hΨs hm h0, ← hZ]
-  rw [prod_mul_distrib, G.prod_prod_neighborFinset_eq_prod_edgeFinset f, prod_congr rfl hedge,
-    prod_mul_distrib, prod_const, prod_const, card_univ, ← hG.card_edgeFinset, pow_succ']
+  have hprod : ∏ e ∈ G.edgeFinset, z e =
+      Z ^ #G.edgeFinset * ∏ i, ∏ k ∈ G.neighborFinset i, f i k := by
+    rw [prod_congr rfl hedge, prod_mul_distrib, prod_const,
+      G.prod_prod_neighborFinset_eq_prod_edgeFinset f]
+  simp only [hprod, prod_mul_distrib, prod_const, card_univ, ← hG.card_edgeFinset]
   ring
 
 end Bethe

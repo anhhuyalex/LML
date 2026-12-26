@@ -40,7 +40,7 @@ theorem exists_forall_abs_monotonePathRecursion_le (K : ℝ≥0) (T : ℝ) :
       |monotonePathRecursion g T p| ≤ |g 0| + B := by
   set u : ℝ → ℝ := fun y => K * |y| with hu
   have huL : LipschitzWith K u := .of_dist_le_mul fun x y => by
-    rw [hu, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg K.coe_nonneg]
+    simp only [hu, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg K.coe_nonneg]
     exact mul_le_mul_of_nonneg_left (abs_abs_sub_abs_le_abs_sub x y) K.coe_nonneg
   have hi {g : ℝ → ℝ} (hg : LipschitzWith K g) : Integrable (fun y => g (√T * y))
       (gaussianReal 0 1) := by simpa using hg.integrable_comp_add_mul_gaussianReal 0 √T

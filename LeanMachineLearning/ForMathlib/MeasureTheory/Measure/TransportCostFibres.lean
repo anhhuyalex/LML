@@ -83,11 +83,9 @@ theorem transportCost_map_prod_le_lintegral_of_fibres {Ω₂ F : Type*} [Measura
   obtain ⟨Γ, h₁, h₂, h₃⟩ := h k
   refine ⟨P {k} • Γ, ?_, ?_, ?_⟩
   · ext s hs
-    rw [Measure.fst_apply hs, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← h₁,
-      Measure.fst_apply hs]
+    simp only [Measure.fst_apply hs, smul_apply, ← h₁]
   · ext s hs
-    rw [Measure.snd_apply hs, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← h₂,
-      Measure.snd_apply hs]
+    simp only [Measure.snd_apply hs, smul_apply, ← h₂]
   · rw [lintegral_smul_measure, smul_eq_mul, mul_comm]
     exact mul_le_mul_left h₃ _
 

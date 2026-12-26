@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # A tilted product with an independent perturbation coordinate
@@ -156,7 +157,7 @@ theorem integral_integral_tilted_prod_mul_eq_zero
   have h1 : ∀ p : Ω × Z, ∫ a : X × Ξ, h p.2 a.2 * f p.1 a.1
       ∂(μ.prod ν).tilted (fun a => E p.1 a.1 + γ p.2 a.2) =
       (∫ x, f p.1 x ∂μ.tilted (E p.1)) * ∫ ξ, h p.2 ξ ∂ν.tilted (γ p.2) := fun p => by
-    rw [← Measure.tilted_prod_tilted]
+    rw [← Measure.prod_tilted]
     simp_rw [mul_comm (h _ _)]
     exact integral_prod_mul (μ := μ.tilted (E p.1)) (ν := ν.tilted (γ p.2))
       (fun x => f p.1 x) (fun ξ => h p.2 ξ)

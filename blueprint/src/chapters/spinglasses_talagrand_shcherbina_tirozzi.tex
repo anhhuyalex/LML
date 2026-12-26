@@ -8,9 +8,9 @@ it corresponds to, or another source, or saying that no source was found for its
 \section{Convexity tools (Talagrand Section~3.1)}\label{sec:sg-tal:st-convexity-tools}
 
 \begin{theorem}[Pr\'ekopa--Leindler inequality]\label{thm:sg-tal:st-prekopa-leindler}
-  \lean{MeasureTheory.volume_add_volume_le_volume_add,
-        MeasureTheory.ofReal_mul_volume_add_ofReal_mul_volume_le,
-        ENNReal.rpow_mul_rpow_le_ofReal_mul_add,
+  \lean{TauCeti.Real.volume_add_volume_le_of_isCompact,
+        TauCeti.Real.mul_volume_add_mul_volume_le,
+        TauCeti.hasPrekopaLeindler_volume_pi,
         MeasureTheory.lintegral_prekopa_leindler_addHaar}
   \leanok
 \talsource{Theorem~3.1.3, Eqs.~(3.11)--(3.12); Appendix~A.15}
@@ -52,7 +52,8 @@ induction hypothesis to the sections and Step~3 to the integrated functions (Ton
 transported Lebesgue measure; the inequality is invariant under that multiple. For a.e.-measurable
 functions replace $U,V$ by measurable minorants and $W$ by a measurable majorant equal to them a.e.
 
-Formalized in \texttt{ForMathlib/Analysis/Convex/PrekopaLeindler.lean}.
+Steps~1--4, for Lebesgue measure on $\mathbb R^n$, are taken from the library Tau Ceti. Step~5 is formalized
+in \texttt{ForMathlib/Analysis/Convex/PrekopaLeindler.lean}.
 \end{proof}
 
 \begin{remark}[The printed proof of Theorem~3.1.3]\label{rem:sg-tal:st-prekopa-method}
@@ -146,7 +147,9 @@ $\int\exp(\frac\kappa2d(x,B)^2)\,d\mu\le1/\mu(B)$.
 $\int\exp(\frac{\kappa}{2A^2}(f-m)^2)\,d\mu\le4$.
 In Lean items 1 and 2 do not assume $\mu_0(C)>0$ or the integrability of $e^{-H}$ on $C$: the hypothesis
 $\mu(B)>0$ (resp.\ the median condition) forces the tilted measure to be nonzero, and Mathlib's tilted
-measure is zero otherwise.
+measure is zero otherwise. Items 3 to 5 do not assume them either. If one of the two conditions fails, these
+items hold trivially, because the tilted measure is then zero. This is a convention of the formalization and
+not a stronger result.
 \item If moreover $\kappa>0$, then
 $\int\exp(\frac{\kappa}{8A^2}(f-\int f\,d\mu)^2)\,d\mu\le4$.
 \item If $\kappa>0$ and $A\ge0$, then for every $k$,
@@ -719,7 +722,8 @@ standing hypotheses (3.2) and (3.25), which Theorem~3.1.18 uses. Differentiabili
 replaces the implicit smoothness behind (3.7); no second derivative is needed. The sign of $h$ is arbitrary, and
 $N\ge1$ is not assumed in the concentration bounds, since $k=0$ is trivial and $k\ge1$ forces $N\ge1$. Positivity of $Z$, integrability of all observables and
 $0\le D$ are proved, not assumed. Each intermediate statement assumes only what its proof uses: Lemma~3.1.13
-needs concavity and $\kappa>0$, Lemma~3.1.14 only that $u'$ is Lipschitz, Lemma~3.1.15 also concavity.
+needs concavity and $\kappa>0$, Lemma~3.1.14 only that $u'$ is Lipschitz, Lemma~3.1.15 also concavity. These lemmas and Maurey's
+inequality for the Gibbs measure do not assume $u\le0$ in Lean.
 
 \emph{Stronger or different forms.} Theorem~3.1.4 is proved on a finite-dimensional normed space with a
 convex set $C$, which covers (3.21) and the conditioned Gaussian measure of Proposition~3.1.17.
@@ -1060,7 +1064,7 @@ $F$, and take logarithms.
 \end{proof}
 
 \begin{lemma}[Variance around the mode]\label{lem:sg-tal:st-mode-variance}
-  \lean{MeasureTheory.le_sub_mul_sq_of_forall_mul_sq_le_neg_deriv_mul,
+  \lean{le_sub_mul_sq_of_hasDerivAt,
         MeasureTheory.mul_integral_sub_sq_mul_exp_le,
         MeasureTheory.exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le,
         ProbabilityTheory.exists_integral_sub_sq_mul_exp_le_gaussianReal,
@@ -1244,7 +1248,7 @@ $d=hg_{N+1}+y$; finally $\mathbb E\,d^2=r+h^2$.
 
 \begin{lemma}[Exponential of a Gaussian square]\label{lem:sg-tal:st-exp-square}
   \lean{ProbabilityTheory.integral_exp_mul_sq_gaussianReal_le_two,
-        ProbabilityTheory.map_pi_gaussianReal_sum_mul,
+        ProbabilityTheory.map_dotProduct_pi_gaussianReal,
         ProbabilityTheory.integral_exp_mul_sq_sum_pi_gaussianReal_le_two}
   \leanok
 \talsource{Eq.~(A.11)}
@@ -1262,7 +1266,7 @@ Gaussian vector is centred Gaussian with variance the squared norm of its coeffi
 \label{lem:sg-tal:st-mean-mode}
   \lean{MeasureTheory.abs_integral_volume_tilted_sub_le_of_mul_integral_sq_le,
         MeasureTheory.abs_integral_volume_tilted_concave_sub_mul_sq_le,
-        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul,
+        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed,
         MeasureTheory.abs_integral_fst_tilted_prod_le_of_concaveOn}
   \leanok
   \uses{lem:sg-tal:st-mode-variance}
@@ -1333,7 +1337,7 @@ identity, concavity of the $u_k$, and convexity of $\varepsilon^2$.
   \leanok
   \uses{lem:sg-tal:st-cavity-regular, thm:sg-tal:st-maurey, lem:sg-tal:st-mean-mode, lem:sg-tal:st-marginal}
 \talsource{Eqs.~(3.85)--(3.87)}
-Let $\kappa>0$, $(1-t)(r-\bar r)\ge0$, and let the $k$-th constraint have a concave potential $u_k\le0$. In the book $u_k=u$. Then
+Let $\kappa>0$, $(1-t)(r-\bar r)\ge0$, and let the $k$-th constraint have a concave potential $u_k\le0$. In the book $u_k=u$. The first bound does not use $u_k\le0$. Then
 $\langle\exp(\kappa(\varepsilon-\langle\varepsilon\rangle_t)^2/8)\rangle_t\le4$. If moreover every $u_k$ is
 differentiable with $|u_k'|\le D$, then
 \[
@@ -1479,7 +1483,7 @@ energies satisfy $e_s\le CS\|x\|-\kappa\|x\|^2$ with $\kappa>0$, and $e_s\ge-CS$
 \partial_{c_j}e_t=b_ja_{j,t},\qquad \partial_{c_j}a_{j,t}=b_ja_j' .
 \]
 Suppose that $v,a_j,a_j'$ and the observable $f$ of finitely many replicas have polynomial growth in the states,
-uniformly in $\omega$, that all functions are measurable, and that the $b_j'$ are bounded near $t$. Let $G_s\propto e^{e_s}\mu$, and let
+uniformly in $\omega$, that $e_s$, $a_{j,t}$, $a_j'$, $c_j$ and $f$ are measurable, and that the $b_j'$ are bounded near $t$. Let $G_s\propto e^{e_s}\mu$, and let
 $D$ and $\mathcal P$ be the two replica combinations of Lemma~\ref{lem:sg-tal:st-replica-second} for $f$ and $G_t$.
 Then all terms are integrable and
 \[
@@ -3998,6 +4002,7 @@ value theorem.
 \label{lem:sg-tal:st-time-zero-factorization}
   \lean{MeasureTheory.measurePreserving_prodProd_split,
         MeasureTheory.integral_integral_pi_tilted_eq_mul_of_measurePreserving,
+        MeasureTheory.integral_integral_pi_tilted_mul_eq_mul_of_measurePreserving,
         SpinGlasses.integral_integral_pi_shcherbinaTirozziCavity_zero_mul}
   \leanok
   \uses{lem:sg-tal:st-cavity-ends}
@@ -4428,19 +4433,18 @@ Lipschitz map satisfies $\|f(x)\|\le\max(K,\|f(0)\|)(1+\|x\|)$, \texttt{Lipschit
 four derivative bounds are then taken with $D'$.
 
 \emph{Step 1 (take a limit of the finite models).} Choose $M_N=\lfloor\alpha(N+1)\rfloor$.
-The physical overlap bounds give a subsequential limit $(q,\rho)$. For the fixed $u$,
-$0<a_N\le U$ for a constant $U$ independent of $N$. If the two residuals have size at
-most $e_N$, subtraction gives
+The physical overlap bounds give a subsequential limit $(q,\rho)$ with $0\le q\le\rho$. The ratios
+for $r,\bar r$ are continuous by Lemma~\ref{lem:sg-tal:st-weighted-continuity}, with multipliers
+$u'$ and $u''+(u')^2$, also at $\rho=q$. At the limit $\bar r\le r$ by
+Lemma~\ref{lem:sg-tal:st-rs-parameters}, so $a\ge2\kappa>0$ and the right sides of the equations are
+continuous there. The residuals tend to zero, so the limit solves the equations. In particular
 \[
- \rho_N-q_N\ge a_N^{-1}-2e_N\ge U^{-1}-2e_N .
+ \rho-q=\frac1a>0 .
 \]
-The limiting gap is positive since $e_N\to0$. The ratios for $r,\bar r$ are
-continuous by Lemma~\ref{lem:sg-tal:st-weighted-continuity}, with multipliers
-$u'$ and $u''+(u')^2$. Take limits in the residual equations.
 
 \emph{Step 2 (uniform approximation).} If the claim fails at a fixed tolerance,
-extract a subsequence of counterexamples on the compact parameter box. The same gap
-argument makes its limiting overlaps an exact solution at the limiting parameters.
+extract a subsequence of counterexamples on the compact parameter box. As in Step 1,
+its limiting overlaps are an exact solution at the limiting parameters.
 The subsequence then satisfies
 \[
  (\alpha_N,\kappa_N,h_N,q_N,\rho_N)
@@ -4573,7 +4577,7 @@ $-\int zV\le\int(-\min(z,0))V$; apply the Cauchy--Schwarz inequality.
         ProbabilityTheory.measurable_integral_mul_exp_comp_add_div,
         ProbabilityTheory.abs_deriv_deriv_add_sq_deriv_le,
         ProbabilityTheory.sq_integral_id_mul_exp_comp_div_le,
-        ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal,
+        ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal,
         ProbabilityTheory.sq_mul_integral_deriv_mul_exp_div_le}
   \leanok
@@ -5103,6 +5107,7 @@ conditions imposed by the book, with a derivative bound that may depend on $\eta
   \lean{SpinGlasses.exists_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.existsUnique_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.continuousOn_shcherbinaTirozziHardFunctional_critical_branch,
+        SpinGlasses.exists_continuousOn_shcherbinaTirozziHardFunctional_critical_branch,
         SpinGlasses.exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.isCompact_setOf_shcherbinaTirozziHardFunctional_critical,
@@ -5120,7 +5125,8 @@ $(q_0,\rho_0)$ with $0\le q_0<\rho_0$ such that
 At $q_0=0$, use the right derivative in $q$. The critical pair is uniformly continuous
 in $(\alpha,\kappa,h)$ on $[0,\alpha_0]\times[\kappa_0,\kappa_1]\times[-h_0,h_0]$,
 where $\alpha_0<2$, $\kappa_0>0$, and $\tau$ is fixed. The set of the points $((\alpha,\kappa,h),(q_0,\rho_0))$ with
-$(\alpha,\kappa,h)$ in this box and $(q_0,\rho_0)$ critical is compact.
+$(\alpha,\kappa,h)$ in this box and $(q_0,\rho_0)$ critical is compact. In particular, for fixed
+$\kappa>0$ and $h$ the critical pairs form a continuous curve over the loads $\alpha\in[0,\alpha_0]$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5186,9 +5192,12 @@ Formalized in \texttt{ForMathlib/Analysis/Calculus/SaddleEnvelope.lean}.
 \end{proof}
 
 \begin{lemma}[Continuity of the critical branch]\label{lem:sg-tal:st-branch-continuity}
-  \lean{notMem_segment_of_saddle,
+  \lean{eventually_forall_le_of_quasiconvexOn,
+        tendsto_and_tendsto_of_saddle,
         ContinuousOn.integral_log_gaussianTail_overlap,
         ContinuousOn.shcherbinaTirozziHardFunctional,
+        SpinGlasses.quasiconvexOn_shcherbinaTirozziHardFunctional_ratio,
+        SpinGlasses.concaveOn_shcherbinaTirozziHardFunctional_self,
         SpinGlasses.shcherbinaTirozziHardFunctional_ratio_critical,
         SpinGlasses.continuousWithinAt_shcherbinaTirozziHardFunctional_critical}
   \leanok
@@ -5207,31 +5216,38 @@ $A$ at $\alpha_0$.
 Put $x(a)=q(a)/(\rho(a)-q(a))$ and $G(a,u,v)=F(a,uv/(1+u),v)$. Then $(x(a),\rho(a))$ is a critical point
 of $G(a,\cdot,\cdot)$, hence
 $x(a)$ minimizes $G(a,\cdot,\rho(a))$ and $\rho(a)$ maximizes $G(a,x(a),\cdot)$
-(Lemma~\ref{lem:sg-tal:st-hard-saddle}). The function $G$ is affine in the load $a$. Write
-$x_0=x(\alpha_0)$, $\rho_0=\rho(\alpha_0)$.
+(Lemma~\ref{lem:sg-tal:st-hard-saddle}). The function $G$ is jointly continuous. By
+Lemma~\ref{lem:sg-tal:st-hard-monotone}, $G(a,\cdot,v)$ is quasiconvex, since its derivative is a positive
+function times a nondecreasing one, and $G(a,u,\cdot)$ is concave. Write
+$x_0=x(\alpha_0)$, $\rho_0=\rho(\alpha_0)$ and $G_0=G(\alpha_0,x_0,\rho_0)$.
 
-\emph{Step 1 (continuity of $\rho$).} Fix $r_1>0$, $r_1\ne\rho_0$. For $a$ near $\alpha_0$ the derivative of
-$G(a,\cdot,\rho_0)$ changes sign between $x_0/2$ and $3x_0/2$, so by Darboux's theorem it vanishes at some
-$\hat x_a$ there, which minimizes $G(a,\cdot,\rho_0)$. With $C$ a bound for $|\partial_aG(\cdot,\rho_0)|$ on
-$[x_0/2,3x_0/2]$,
+\emph{Step 1 (one variable).} Let $f_a$ be quasiconvex on a neighbourhood $S$ of $x_0$, let
+$f_a(x')\to g(x)$ as $a\to\alpha_0$ and $x'\to x$, for each $x\in S$, and let $g$ have a strict minimum at $x_0$.
+Then for each $\varepsilon>0$ there is $\delta>0$ such that for every $\eta>0$ and all $a$ near $\alpha_0$,
 \[
-m_a:=G(a,\hat x_a,\rho_0)\ge G(\alpha_0,x_0,\rho_0)-C|a-\alpha_0| .
+f_a\ge g(x_0)-\eta\ \text{ on }S,\qquad
+f_a(x)\ge g(x_0)+\delta\ \text{ if }x\in S\text{ and }|x-x_0|\ge\varepsilon .
 \]
-As $G(\alpha_0,x_0,r_1)<G(\alpha_0,x_0,\rho_0)$, we get $G(a,x_0,r_1)<m_a$ for $a$ near $\alpha_0$. If $r_1$
-lay between $\rho_0$ and $\rho(a)$, the concavity of $G(a,x_0,\cdot)$ would give
-$G(a,x_0,r_1)\ge m_a$, because $G(a,x_0,\rho_0)\ge m_a$ and
-$G(a,x_0,\rho(a))\ge G(a,x(a),\rho(a))\ge G(a,x(a),\rho_0)\ge m_a$. Hence $\rho(a)\to\rho_0$.
+Indeed, take a closed ball in $S$ about $x_0$ with radius at most $\varepsilon$, and $\delta>0$ with
+$g>g(x_0)+\delta$ on its boundary sphere. By compactness, $f_a>g(x_0)+\delta$ on the sphere and
+$f_a>g(x_0)-\eta$ on the ball for $a$ near $\alpha_0$, and $f_a(x_0)<g(x_0)+\delta$. If $x\in S$ is outside the ball,
+the segment from $x_0$ to $x$ meets the sphere, so quasiconvexity excludes $f_a(x)\le g(x_0)+\delta$.
 
-\emph{Step 2 (continuity of $x$).} Now $G(a,u,\rho(a))\to G(\alpha_0,u,\rho_0)$ for each $u>0$. For $l>0$,
-$l\ne x_0$, this gives $G(a,x_0,\rho(a))<G(a,l,\rho(a))$ near $\alpha_0$. Since $G(a,\cdot,\rho(a))$ increases
-strictly away from $x(a)$, $l$ does not lie between $x(a)$ and $x_0$. Hence $x(a)\to x_0$, and
-$q=x\rho/(1+x)$ is continuous.
-Formalized in the files \texttt{RSFreeEnergyEnvelope} and \texttt{StrictSaddle}.
+\emph{Step 2 (the saddle point).} Apply Step 1 to $G(a,\cdot,\rho_0)$, with a constant $\delta$, and to
+$-G(a,x_0,\cdot)$, with a constant $\delta'$. As $(x(a),\rho(a))$ is a saddle point,
+\[
+G(a,x(a),\rho_0)\le G(a,x(a),\rho(a))\le G(a,x_0,\rho(a)) .
+\]
+If $|x(a)-x_0|\ge\varepsilon$, the left side is at least $G_0+\delta$ and the right side is at most
+$G_0+\delta/2$, a contradiction. If $|\rho(a)-\rho_0|\ge\varepsilon$, the right side is at most
+$G_0-\delta'$ and the left side is at least $G_0-\delta'/2$, again a contradiction. Hence
+$x(a)\to x_0$ and $\rho(a)\to\rho_0$, and $q=x\rho/(1+x)$ is continuous.
+Formalized in \texttt{ForMathlib/Analysis/Convex/SaddleContinuity.lean} (Steps 1 and 2, for normed
+spaces) and \texttt{RSFreeEnergyEnvelope}.
 \end{proof}
 
 \begin{lemma}[Derivative of $\mathrm{RS}_0(\alpha)$ and the $M=0$ free energy]\label{lem:sg-tal:st-rs-envelope}
-  \lean{SpinGlasses.continuousOn_integral_log_gaussianTail_ratio,
-        SpinGlasses.pos_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap,
+  \lean{SpinGlasses.pos_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap,
         SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_of_critical,
         SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch,
         SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_branch,
@@ -5816,11 +5832,11 @@ Formalized in \texttt{MillsRatio}.
         MeasureTheory.exists_integral_log_sub_le_of_envelopes,
         MeasureTheory.abs_measureReal_sub_le_mul_measureReal_symmDiff,
         MeasureTheory.abs_measureReal_Ici_sub_le,
-        ProbabilityTheory.gaussianPDFReal_le_inv_sqrt,
         ProbabilityTheory.gaussianReal_le_smul_volume,
         ProbabilityTheory.abs_gaussianReal_real_Ici_sub_le,
         ProbabilityTheory.exists_integral_log_integral_sub_log_tail_le,
-        ProbabilityTheory.exists_integral_log_integral_exp_sub_log_gaussianTail_le}
+        ProbabilityTheory.exists_integral_log_integral_exp_sub_log_gaussianTail_le,
+        ProbabilityTheory.exists_abs_integral_log_integral_exp_overlap_sub_log_gaussianTail_le}
   \leanok
   \uses{lem:sg-tal:st-mills}
 \talsource{Proof of Theorem~3.3.2}
@@ -5837,6 +5853,8 @@ any $c\ge c_0$, both logarithms below are integrable and
         -\int \log T\bigl((\tau-Y(z))/c\bigr)\,d\mu(z)
    \le\varepsilon .
 \]
+In particular, for the standard Gaussian law $\mu$, $Y(z)=\sqrt q\,z$ and $c=\sqrt{\rho-q}$, one $\delta$
+serves all $q\le Q$ and $\rho-q\ge g$, for given real $Q$ and $g>0$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -6001,7 +6019,8 @@ follows from their proximity to the hard point.
 
 \begin{theorem}[The replica-symmetric free-energy estimate]
 \label{thm:sg-tal:st-hard-free-energy}
-  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large,
+  \lean{norm_sub_le_mul_of_norm_increment_sub_le,
+        SpinGlasses.exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large,
         SpinGlasses.exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large}
   \leanok
   \uses{lem:sg-tal:st-log-partition-increment-hard, lem:sg-tal:st-rs-envelope,
@@ -6107,7 +6126,8 @@ Formalized in \texttt{FreeEnergyLimit}.
 \end{proof}
 
 \begin{corollary}[Limsup of the free energy]\label{cor:sg-tal:st-hard-free-energy-limsup}
-  \lean{SpinGlasses.exists_smoothCutoff_tendsto_limsup_freeEnergy}
+  \lean{Filter.Tendsto.limsup_curry,
+        SpinGlasses.exists_smoothCutoff_tendsto_limsup_freeEnergy}
   \leanok
   \uses{cor:sg-tal:st-hard-free-energy-cutoff, thm:sg-tal:st-hard-existence}
 \talsource{Limsup form of Eq.~(3.128)}
@@ -6124,13 +6144,15 @@ possible boundary point $q_0=0$.
 \begin{proof}
   \leanok
   \uses{cor:sg-tal:st-hard-free-energy-cutoff, thm:sg-tal:st-hard-existence}
-Choose the load bound $(\alpha+2)/2$. Eventually $M_i/n_i$ is below this bound.
+Choose a load bound between $\alpha$ and $2$. Eventually $M_i/n_i$ is below this bound.
 The critical branch is continuous on the resulting parameter interval, so its
 hard free-energy value converges to the critical value at $\alpha$. For each
-$\varepsilon>0$, the cutoff estimate holds with error $\varepsilon/4$ for all
+$\varepsilon>0$, the cutoff estimate holds with error $\varepsilon/2$ for all
 large $j$ and then all large systems in the filter. The limiting hard value
-and the finite-system hard value eventually differ by at most $\varepsilon/4$.
-The limsup for each such $j$ lies within $\varepsilon/2$ of the target.
+and the finite-system hard value eventually differ by less than $\varepsilon/2$.
+So the free energies converge to the target when first the system grows and then $j$, in the
+sense of the iterated filter. In such an iterated limit the upper limits for fixed $j$
+converge to the same value.
 \end{proof}
 
 \begin{remark}[The two limits in (3.128)]
@@ -6207,6 +6229,15 @@ derivative. The zero quotient agrees with the usual nonnegative descending slope
 non-isolated points and gives zero at isolated points. The boundedness assumption is used to
 control the exponential integrals as $t$ tends to zero. The next theorem removes this bound
 and replaces global Lipschitz continuity by local Lipschitz continuity.
+\end{remark}
+
+\begin{remark}[Two conditions that Lean does not assume]
+  \label{rem:sg-tal:st-brascamp-lieb-trivial-cases}
+\talsource{Theorem~3.1.4 and Eq.~(3.157)}
+The Lean statements of this section for the measure $\mu$ do not contain the conditions $m(C)>0$ and
+$e^{-H}$ integrable on $C$. If one of them fails, no normalized measure $\mu$ exists. Mathlib then defines the
+tilted measure as zero, and all the bounds hold trivially. The mathematical content is the case in which
+both conditions hold, as stated here.
 \end{remark}
 
 \begin{theorem}[Locally Lipschitz Brascamp--Lieb bound]
@@ -8752,7 +8783,7 @@ Finally $f(1)=\sqrt\alpha\,\|(\kappa-S)_+\|_2>0$ and $f(-1)=\sqrt\alpha\,\|(\kap
         ProbabilityTheory.volume_inter_norm_le,
         ProbabilityTheory.volume_norm_preimage_Icc,
         ProbabilityTheory.ofReal_mul_volume_closedBall_le_volume_shell,
-        MeasureTheory.volume_eq_lintegral_volume_orthogonal}
+        TauCeti.volume_eq_lintegral_volume_hyperplaneSection}
   \leanok
 \litsource{Standard facts (polar coordinates and Fubini's theorem). Parts~(1) and~(2) have the role of (8.97)
 and (8.98) in Talagrand, Volume~II; part~(4) that of (S.2.8) in Chen and El~Alaoui (arXiv:2606.06469)}

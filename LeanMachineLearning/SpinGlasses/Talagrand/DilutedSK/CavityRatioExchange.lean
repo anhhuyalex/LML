@@ -94,9 +94,8 @@ theorem integral_prod_integral_dilutedGibbs_eq_integral_prod_div {J : Type*} [Fi
   have hg : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       ∏ j, ∫ σ, F j σ ∂dilutedGibbs p θ w ω :=
     Finset.measurable_prod _ fun j _ => measurable_integral_dilutedGibbs hθm (hF j)
-  change ∫ ω, ∏ j, ∫ σ, F j σ ∂dilutedGibbs p θ w ω ∂(Measure.pi fun _ : {I : Finset ι //
-    I.card = p} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) = _
-  rw [← hΦ.map_eq, integral_map hΦ.measurable.aemeasurable (hΦ.map_eq ▸ hg.aestronglyMeasurable)]
+  rw [dilutedDisorder_def, ← hΦ.map_eq,
+    integral_map hΦ.measurable.aemeasurable (hΦ.map_eq ▸ hg.aestronglyMeasurable)]
   refine integral_congr_ae (ae_of_all _ fun z => Finset.prod_congr rfl fun j _ => ?_)
   exact integral_dilutedGibbs_glueDisorder_eq_div hθmeas hθ0 w A z.2 z.1 (hF j) (hC j)
 

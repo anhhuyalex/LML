@@ -177,7 +177,8 @@ private theorem log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq : 0 ≤ q)
   have e : max ((τ - Real.sqrt q * z) / Real.sqrt (1 - q)) 0 =
       max (τ - Real.sqrt q * z) 0 / Real.sqrt (1 - q) := by
     rw [← max_div_div_right (Real.sqrt_nonneg _), zero_div]
-  rw [e, div_pow, Real.sq_sqrt h1q.le, div_mul_eq_mul_div, div_div, mul_comm (1 - q)]
+  rw [e, div_pow, Real.sq_sqrt h1q.le]
+  rw [div_mul_eq_mul_div, div_div, mul_comm (1 - q)]
   exact div_le_div_of_nonneg_right h2 (by positivity)
 
 /-- The mean of the logarithm of the Gaussian tail in the Gardner formula is at most
@@ -196,8 +197,8 @@ private theorem integral_log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq :
     simpa only [neg_one_mul, ← sub_eq_add_neg] using integrable_max_add_mul_sq_gaussianReal τ (-1)
   refine (integral_mono (g := fun z => -(q / (2 * (1 - q)) * max (τ - z) 0 ^ 2)) hlog
     (hmax.const_mul _).neg (log_gaussianTail_le hτ hq hq1)).trans_eq ?_
-  rw [integral_neg, integral_const_mul, integral_max_sub_zero_sq_eq, gardnerCriticalDensity_def,
-    div_inv_eq_mul]
+  simp only [integral_neg, integral_const_mul, integral_max_sub_zero_sq_eq,
+    gardnerCriticalDensity_def, div_inv_eq_mul]
 
 /-- **An explicit upper bound for the Gardner formula.** For `0 ≤ α < α(τ)` and `0 ≤ q < 1`, the
 formula is at most `q / (2 (1 - q)) (1 - α / α(τ)) + log (1 - q) / 2`. -/

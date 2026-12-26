@@ -48,8 +48,8 @@ theorem integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul {Ω E : Type*}
     hdom.mono' ((hf.sub aestronglyMeasurable_const).norm.pow n)
       (hbound.mono fun x hx => by rwa [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _)])
   refine ⟨hi, (integral_mono_ae hi hdom hbound).trans_eq ?_⟩
-  rw [integral_const_mul, integral_add (hB.const_mul _) (integrable_const _), integral_const_mul,
-    integral_const, smul_eq_mul]
+  rw [integral_const_mul, integral_add (hB.const_mul _) (integrable_const _), integral_const_mul]
+  rw [integral_const, smul_eq_mul]
 
 end MeasureTheory
 

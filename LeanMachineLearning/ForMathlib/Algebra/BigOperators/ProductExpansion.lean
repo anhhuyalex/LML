@@ -73,19 +73,6 @@ theorem prod_add_sub_prod_eq_sum_nonempty {ι K : Type*} [DecidableEq ι] [CommR
   rw [he]
   simpa [Q] using (eq_sub_iff_add_eq.mpr hp).symm
 
-/-- Removing either of two equal factors gives the same product, even if the factors
-vanish. No cancellation or division is needed. -/
-theorem prod_erase_eq_of_eq {J M : Type*} [DecidableEq J] [CommMonoid M]
-    (s : Finset J) (f : J → M) {u v : J} (hu : u ∈ s) (hv : v ∈ s)
-    (he : f u = f v) : (∏ j ∈ s.erase u, f j) = ∏ j ∈ s.erase v, f j := by
-  by_cases huv : u = v
-  · subst v; rfl
-  have hvu : v ≠ u := fun h => huv h.symm
-  have hv' : v ∈ s.erase u := by simp [hvu, hv]
-  have hu' : u ∈ s.erase v := by simp [huv, hu]
-  rw [← Finset.mul_prod_erase _ f hv', ← Finset.mul_prod_erase _ f hu',
-    Finset.erase_right_comm, he]
-
 /-- Expand a flagged fresh-overlap factor into centered pair terms. The four flag
 choices include pair, single and global factors. Valid over every commutative ring. -/
 theorem sum_centered_pairs_eq_fresh_overlap {R J I X K : Type*} [Fintype I] [CommRing K]

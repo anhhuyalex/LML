@@ -404,7 +404,6 @@ theorem exists_integral_sq_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : �
       ∫ σ, σ s l ^ 2 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
         gaussianReal 0 w).tilted (fun σ => replicaEnergy p θ ω σ + x * ∑ i, ∏ m, f m (σ i m)) ≤
         K * exp (K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ)) := by
-  classical
   obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_replica_tilted_le.{u1, u2, u3}
     hw A (a := 1) zero_le_one
   refine ⟨2 * K, by positivity, fun ι κ T _ _ _ p θ hA hθ0 ω f D hb hL x hx s l => ?_⟩

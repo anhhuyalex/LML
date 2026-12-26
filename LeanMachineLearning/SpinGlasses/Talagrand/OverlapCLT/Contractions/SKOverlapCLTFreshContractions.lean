@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
@@ -159,7 +160,7 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
           ((∑ m, w m * ((σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ) - q)) *
             ∑ i, c i * ((σ (a i) (Fin.last N) : ℝ) * (σ (b i) (Fin.last N) : ℝ)))
         ∂(Measure.pi fun _ : R =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∑ m, ∑ i, w m * c i *
@@ -171,13 +172,6 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-  let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-      (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-  have hEm (s : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 s) := by
-    dsimp [E, B]
-    fun_prop
   have hpt (σ : R → Fin (N + 1) → ℤˣ) : F (fun r i => σ r i.castSucc) *
       ((∑ m, w m * ((σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ) - q)) *
         ∑ i, c i * ((σ (a i) (Fin.last N) : ℝ) * (σ (b i) (Fin.last N) : ℝ))) =
@@ -186,11 +180,11 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
           ((σ (a i) (Fin.last N) : ℝ) * (σ (b i) (Fin.last N) : ℝ)))) := by
     simp only [mul_sum (s := (univ : Finset κ)), mul_left_comm (c _)]
   simp_rw [hpt]
-  rw [integral_nested_gibbs_finset_sum _ _ (E (π / 2)) hEm, sum_comm, sum_mul]
+  rw [integral_nested_gibbs_finset_sum _ _ _ (measurable_skCavityPathEnergy N β q h (π / 2)),
+    sum_comm, sum_mul]
   refine sum_congr rfl fun i _ => ?_
-  refine (congrArg (c i * ·) (sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat
-    w hxy (hab i) F)).trans ?_
-  rw [← mul_assoc, mul_sum]
+  rw [sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat w hxy (hab i) F,
+    ← mul_assoc, mul_sum]
   exact congrArg (· * _) (sum_congr rfl fun m _ => by ring)
 
 end SpinGlasses

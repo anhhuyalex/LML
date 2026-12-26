@@ -241,7 +241,6 @@ theorem exists_forall_abs_sk_pow_row_le (B : ℝ) (k : ℕ) :
   let D (n : ℕ) : ℝ := ν₂ fun σ => |m * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
     fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ n
   have hD (n : ℕ) : 0 ≤ D n := sk_avg_nonneg N β h 2 ν₂ hν₂ _ fun σ => by positivity
-  change _ ≤ _ * (D (k + 3) + m * D k + m ^ (k + 1))
   set T : ℝ := D (k + 3) + m * D k + m ^ (k + 1) with hT
   have hmD : 0 ≤ m * D k := mul_nonneg hm0.le (hD k)
   have hm3 : m ^ (k + 3) ≤ m ^ (k + 1) := pow_le_pow_of_le_one hm0.le hm1 (by lia)

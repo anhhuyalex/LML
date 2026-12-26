@@ -77,8 +77,8 @@ private theorem integral_mul_integral_sub_integral_mul_le {Ω : Type*} [Measurab
         refine (mul_le_mul (hX ω) (hY ω) (abs_nonneg _)
           ((abs_nonneg _).trans (hX ω))).trans_eq ?_
         ring)
-    rw [Real.norm_eq_abs, integral_add i12 i3, integral_add i1 i2, integral_const_mul,
-      integral_const_mul, integral_const_mul] at h
+    rw [Real.norm_eq_abs, integral_add i12 i3, integral_add i1 i2] at h
+    simp only [integral_const_mul] at h
     linarith [neg_abs_le (∫ ω, X ω * Y ω ∂μ),
       mul_le_mul_of_nonneg_left hθ2 (mul_nonneg (sq_nonneg s) (mul_nonneg ha hb))]
   have h3 := (le_abs_self _).trans_eq (abs_mul (∫ ω, X ω ∂μ) (∫ ω, Y ω ∂μ))
@@ -184,11 +184,11 @@ private theorem integral_sub_integral_tilted_mul_eq {Ω : Type*} [MeasurableSpac
     i.sub hh
   have h2 : ∫ ω, (h ω - v) * (Real.exp (g ω - c) - 1) ∂μ = ∫ ω, h ω * Real.exp (g ω - c) ∂μ -
       v * ∫ ω, Real.exp (g ω - c) ∂μ - ∫ ω, h ω ∂μ + v := by
-    rw [integral_congr_ae (g := fun ω => h ω * Real.exp (g ω - c) - v * Real.exp (g ω - c)
-        - h ω + v)
-      (ae_of_all _ fun ω => by ring), integral_add i' (integrable_const _), integral_sub i hh,
-      integral_sub hhe (he.const_mul v), integral_const_mul, integral_const,
-          probReal_univ, one_smul]
+    have e (ω : Ω) : (h ω - v) * (Real.exp (g ω - c) - 1) =
+        h ω * Real.exp (g ω - c) - v * Real.exp (g ω - c) - h ω + v := by ring
+    simp only [e]
+    rw [integral_add i' (integrable_const _), integral_sub i hh, integral_sub hhe (he.const_mul v)]
+    simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
   rw [h2, h1, integral_sub hh (integrable_const _), integral_sub he (integrable_const _)]
   simp only [integral_const, probReal_univ, one_smul]
   field_simp
@@ -243,8 +243,10 @@ private theorem integrable_mul_exp_mul_abs_gaussianReal (a b : ℝ) :
     simp only [e, mul_pow]
   · refine ((integrable_exp_mul_abs_gaussianReal (b + 1)).const_mul |a|).mono' (by fun_prop)
       (ae_of_all _ fun y => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_abs, Real.abs_exp,
-      show (b + 1) * |y| = |y| + b * |y| by ring, Real.exp_add, mul_left_comm]
+    have e : Real.exp ((b + 1) * |y|) = Real.exp |y| * Real.exp (b * |y|) := by
+      rw [← Real.exp_add, add_one_mul, add_comm]
+    simp only [Real.norm_eq_abs, abs_mul, abs_abs, Real.abs_exp, e]
+    rw [mul_left_comm]
     gcongr
     linarith [Real.add_one_le_exp |y|]
 
@@ -264,7 +266,7 @@ private theorem exp_neg_le_integral_exp_sub {V : ℝ → ℝ} {D s : ℝ} (hV : 
     Real.exp_le_exp.2 ?_))
   · linarith [mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one (mul_nonneg hD0 hs0)]
   · have h := (Differentiable.lipschitzWith_of_abs_deriv_le hV hD).dist_le_mul (z + s * y) z
-    rw [Real.coe_toNNReal D hD0, Real.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_mul,
+    simp only [Real.coe_toNNReal D hD0, Real.dist_eq, add_sub_cancel_left, abs_mul,
       abs_of_nonneg hs0] at h
     linarith [neg_abs_le (V (z + s * y) - V z)]
 
@@ -283,9 +285,9 @@ private theorem sq_deriv_le_integral_add {V R : ℝ → ℝ} {D L s z : ℝ} (hs
   have h := norm_integral_le_of_norm_le (f := fun y => deriv V (z + s * y) ^ 2 - deriv V z ^ 2)
     (g := fun y => s * (2 * L * |deriv V z|) * |y| + s ^ 2 * R y)
     ((iθ.const_mul _).add iR) (ae_of_all _ fun y => hexp y)
-  rw [integral_add (iθ.const_mul _) iR, integral_const_mul, integral_const_mul,
-    integral_sub hh (integrable_const _), Real.norm_eq_abs] at h
-  simp only [integral_const, probReal_univ, one_smul] at h
+  rw [integral_add (iθ.const_mul _) iR, integral_sub hh (integrable_const _),
+    Real.norm_eq_abs] at h
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul] at h
   have h1 := mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one
     (show 0 ≤ s * (2 * L * |deriv V z|) by positivity)
   have h2 := mul_le_mul_of_nonneg_left hb (show 0 ≤ s * (2 * L) by positivity)

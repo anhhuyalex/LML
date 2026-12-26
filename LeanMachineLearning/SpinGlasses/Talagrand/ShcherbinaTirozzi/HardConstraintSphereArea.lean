@@ -68,7 +68,7 @@ private theorem tendsto_log_ball :
       ofReal_measureReal]
   have hpos : 0 < √N ^ N * (roundSphereVolume N / (N + 1)) :=
     mul_pos hN' (div_pos (roundSphereVolume_pos N) (by positivity))
-  rw [id_eq, hb, ← ENNReal.ofReal_mul hN'.le, ENNReal.log_ofReal_of_pos hpos, EReal.coe_div,
+  simp only [id_eq, hb, ← ENNReal.ofReal_mul hN'.le, ENNReal.log_ofReal_of_pos hpos, EReal.coe_div,
     EReal.coe_natCast]
 
 /-- **The area of the sphere of radius `√d` in dimension `d = N + 1`** is
@@ -84,16 +84,19 @@ theorem tendsto_log_sqrt_pow_mul_roundSphereVolume :
   have h1 : Tendsto (fun N : ℕ => Real.log ((N : ℝ) / (N + 1))) atTop (𝓝 0) := by
     simpa using hq.log one_ne_zero
   have h2 := ((tendsto_log_ball.mul hq).add hlog).sub ((hq.mul h1).div_const 2)
-  rw [mul_one, add_zero, mul_zero, zero_div, sub_zero] at h2
+  simp only [mul_one, add_zero, mul_zero, zero_div, sub_zero] at h2
   refine h2.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hv := roundSphereVolume_pos N
   have hs (x : ℝ) (hx : 0 < x) : Real.log (√x ^ N) = N * (Real.log x / 2) := by
     rw [Real.log_pow, Real.log_sqrt hx.le]
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_div hv.ne' (by positivity), Real.log_div hN'.ne' (by positivity), hs _ hN',
-    hs _ (by positivity), Nat.cast_add_one]
+  have hs1 (x : ℝ) (hx : 0 < x) {y : ℝ} (hy : 0 < y) :
+      Real.log (√x ^ N * y) = N * (Real.log x / 2) + Real.log y := by
+    rw [Real.log_mul (pow_pos (Real.sqrt_pos.2 hx) N).ne' hy.ne', hs x hx]
+  rw [hs1 _ hN' (by positivity), hs1 _ (by positivity) hv, Real.log_div hv.ne' (by positivity),
+    Real.log_div hN'.ne' (by positivity)]
+  push_cast
   field_simp
   ring
 
@@ -150,8 +153,9 @@ private theorem area_solutions_eq {F : Type*} [NormedAddCommGroup F] [InnerProdu
       sphere 0 √(N + 1) ∩ {θ | (∀ k, κ * √(N + 1) ≤ ⟪g k, θ⟫) ∧ ⟪e, θ⟫ / √(N + 1) ∈ I} := by
     ext θ
     simp
-  rw [h2, measureReal_def, h, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (mul_pos (by positivity) (roundSphereVolume_pos N)).le, measureReal_def]
+  have h3 : 0 ≤ √((N : ℝ) + 1) ^ N * roundSphereVolume N :=
+    (mul_pos (by positivity) (roundSphereVolume_pos N)).le
+  simp only [h2, measureReal_def, h, ENNReal.toReal_mul, ENNReal.toReal_ofReal h3]
   simp only [mem_ofPred_eq, real_inner_smul_right, mul_div_cancel_left₀ _ hr.ne', mul_comm κ,
     mul_le_mul_iff_right₀ hr]
 

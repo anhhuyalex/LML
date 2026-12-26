@@ -124,7 +124,8 @@ theorem mergeValues_mem_Icc (h1 : ζ j < ζ (j + 1)) (h2 : ζ (j + 1) < ζ (j + 
   have h := sub_pos.2 (h1.trans h2)
   have h3 := mul_le_mul_of_nonneg_left hq (sub_pos.2 h1).le
   have h4 := mul_le_mul_of_nonneg_left hq (sub_pos.2 h2).le
-  rw [mergeValues_def, ite_eq_left hp, mem_Icc, le_div_iff₀ h, div_le_iff₀ h]
+  rw [mergeValues_def, ite_eq_left hp, mem_Icc]
+  rw [le_div_iff₀ h, div_le_iff₀ h]
   constructor <;> linarith
 
 /-- The path with the mean value is a step path. -/
@@ -174,7 +175,8 @@ private theorem sum_mul_sub_mergeValues (hj : j + 2 ≤ k) (h1 : ζ j < ζ (j + 
     (Finset.mem_range.2 (by omega)) (by omega) fun p _ hp => ?_, e1,
     show j + 1 + 1 = j + 2 from rfl, e2]
   · ring
-  · rw [mergeValues_def, ite_eq_right (by omega), sub_self, mul_zero, zero_mul]
+  · rw [mergeValues_def, ite_eq_right (by omega), sub_self]
+    ring
 
 /-- A property of the paths near `q₀` holds on the segments between `g q` and `q`, for a continuous
 map `g` that fixes `q₀`. -/

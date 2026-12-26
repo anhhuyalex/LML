@@ -46,9 +46,11 @@ theorem withDensity_ofReal_exp_div_rpow_eq_tilted {T : Type*} [MeasurableSpace T
   have e : Real.exp (ζ * u) = ∫ y, Real.exp (ζ * V y) ∂γ := by
     rw [hu, logMeanExp_of_ne_zero hζ.ne', mul_inv_cancel_left₀ hζ.ne', Real.exp_log hp]
   refine congrArg _ (funext fun y => ?_)
-  rw [← ENNReal.ofReal_div_of_pos (Real.exp_pos _), ENNReal.ofReal_rpow_of_pos (by positivity),
-    Real.div_rpow (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_mul, ← Real.exp_mul,
-    mul_comm (V y), mul_comm u, e]
+  have hy : (Real.exp (V y) / Real.exp u) ^ ζ =
+      Real.exp (ζ * V y) / ∫ y, Real.exp (ζ * V y) ∂γ := by
+    rw [← e, ← Real.exp_sub, ← Real.exp_sub, ← Real.exp_mul]
+    exact congrArg _ (by ring)
+  rw [← ENNReal.ofReal_div_of_pos (Real.exp_pos _), ENNReal.ofReal_rpow_of_pos (by positivity), hy]
 
 section Chain
 

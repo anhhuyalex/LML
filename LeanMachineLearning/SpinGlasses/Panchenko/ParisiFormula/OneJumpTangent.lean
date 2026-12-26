@@ -56,8 +56,8 @@ private theorem sum_range_two_mul (F : ℕ → ℝ) (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih, add_assoc]
+    simp only [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, Finset.sum_range_succ, ih]
+    exact add_assoc _ _ _
 
 /-- The times of the subdivided levels: the level `p`, which starts at the time `τ p`, is divided
 at the time `σ p`. -/
@@ -94,9 +94,9 @@ private theorem parisiRecursion_subdividedTime (hf : Measurable f)
   · rw [show 2 * p / 2 = p by omega]
   · rw [show (2 * p + 1) / 2 = p by omega]
   · obtain ⟨h4, h5⟩ := hσ p hp
-    rw [subdividedTime_two_mul, subdividedTime_two_mul_add_one, subdividedTime_two_mul_add_two,
-      Real.sq_sqrt (sub_nonneg.2 h4), Real.sq_sqrt (sub_nonneg.2 h5),
-      Real.sq_sqrt (sub_nonneg.2 (h4.trans h5))]
+    simp only [subdividedTime_two_mul, subdividedTime_two_mul_add_one,
+      subdividedTime_two_mul_add_two, Real.sq_sqrt (sub_nonneg.2 h4),
+      Real.sq_sqrt (sub_nonneg.2 h5), Real.sq_sqrt (sub_nonneg.2 (h4.trans h5))]
     ring
 
 /-- The weighted integrals over the subdivided levels. -/
@@ -110,11 +110,12 @@ private theorem sum_mul_integral_subdividedTime {g : ℝ → ℝ}
   refine Finset.sum_congr rfl fun p hp => ?_
   have hp := Finset.mem_range.1 hp
   have hm : σ p ∈ uIcc (τ p) (τ (p + 1)) := Icc_subset_uIcc (hσ p hp)
-  rw [subdividedTime_two_mul, subdividedTime_two_mul_add_one, subdividedTime_two_mul_add_two,
-    show 2 * p / 2 = p by omega, show (2 * p + 1) / 2 = p by omega, ← mul_add,
-    intervalIntegral.integral_add_adjacent_intervals
-      ((hg p hp).mono_set (uIcc_subset_uIcc_left hm))
-      ((hg p hp).mono_set (uIcc_subset_uIcc_right hm))]
+  simp only [subdividedTime_two_mul, subdividedTime_two_mul_add_one,
+    subdividedTime_two_mul_add_two, show 2 * p / 2 = p by omega,
+    show (2 * p + 1) / 2 = p by omega, ← mul_add]
+  rw [intervalIntegral.integral_add_adjacent_intervals
+    ((hg p hp).mono_set (uIcc_subset_uIcc_left hm))
+    ((hg p hp).mono_set (uIcc_subset_uIcc_right hm))]
 
 /-- The second moment is interval integrable. -/
 theorem intervalIntegrable_oneJumpSecondMoment (hf : Differentiable ℝ f)
@@ -178,8 +179,8 @@ private theorem oneJump_tangent_sub_le_parisiRecursion (hf : Differentiable ℝ 
     else 1) (fun p => √(τ (p + 1) - τ p)) (fun p hp => hm.trans_le (hζ p hp).1)
       (fun p _ => by split_ifs <;> simp) 0 0
   refine le_trans ?_ h
-  rw [sub_self, mul_zero, add_zero, add_sub_assoc, Finset.mul_sum, ← Finset.sum_sub_distrib,
-    ← Finset.sum_sub_distrib]
+  rw [sub_self, mul_zero, add_zero, add_sub_assoc]
+  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine add_le_add_right (Finset.sum_le_sum fun p hp => ?_) _
   have hp := Finset.mem_range.1 hp
   have hz₀ : (if p < j then 0 else 1 : ℝ) ∈ Icc (0 : ℝ) 1 := by split_ifs <;> simp
@@ -231,11 +232,11 @@ private theorem oneJump_tangent_sub_div_two_pow_le (hf : Differentiable ℝ f)
     simp only [hw] at h
     rw [parisiRecursion_subdividedTime hf.continuous.measurable hmO hmid ζ,
       parisiRecursion_subdividedTime hf.continuous.measurable hmO hmid
-        fun p => if p < j then 0 else 1, subdividedTime_two_mul, subdividedTime_two_mul,
-      sum_mul_integral_subdividedTime hmid (fun p hp => intervalIntegrable_oneJumpSecondMoment hf
-        hD hf' hD₂ hL (hmem j hj) (hmem p hp.le) (hmem _ hp))
-        fun p => (ζ p - if p < j then 0 else 1) / 2, sum_range_two_mul] at h
-    simp only [subdividedTime_two_mul, subdividedTime_two_mul_add_one,
+        fun p => if p < j then 0 else 1, subdividedTime_two_mul, subdividedTime_two_mul] at h
+    have hint := sum_mul_integral_subdividedTime hmid (fun p hp =>
+      intervalIntegrable_oneJumpSecondMoment hf hD hf' hD₂ hL (hmem j hj) (hmem p hp.le)
+        (hmem _ hp)) fun p => (ζ p - if p < j then 0 else 1) / 2
+    simp only [hint, sum_range_two_mul, subdividedTime_two_mul, subdividedTime_two_mul_add_one,
       subdividedTime_two_mul_add_two] at h
     refine (sub_right_inj.2 ?_).trans_le h
     rw [pow_succ, Finset.mul_sum, Finset.mul_sum]
@@ -297,8 +298,8 @@ private theorem oneJump_tangent_le_of_jump_at_level (hf : Differentiable ℝ f)
   rw [← intervalIntegral.sum_integral_adjacent_intervals_Ico hj fun p hp =>
     intervalIntegrable_oneJumpSecondMoment hf hD hf' hD₂ hL (hmem j hj) (hmem p hp.2.le)
       (hmem _ hp.2), Finset.range_eq_Ico, ← Finset.sum_Ico_consecutive _ j.zero_le hj,
-    ← Finset.sum_Ico_consecutive _ j.zero_le hj, add_sub_assoc, ← Finset.sum_sub_distrib,
-    add_div, Finset.sum_div, Finset.sum_div]
+    ← Finset.sum_Ico_consecutive _ j.zero_le hj]
+  simp only [add_sub_assoc, ← Finset.sum_sub_distrib, add_div, Finset.sum_div]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun p hp => ?_)
     (Finset.sum_congr rfl fun p hp => ?_)
   · rw [ite_eq_left (Finset.mem_Ico.1 hp).2]

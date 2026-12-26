@@ -108,7 +108,7 @@ theorem integral_pi_dilutedGibbs_cloud_eq (hθm : Measurable (uncurry θ)) (hθ0
   have : ∀ i, IsProbabilityMeasure ((gaussianReal 0 w).withDensity fun x => ENNReal.ofReal
       (gibbsSiteDensity (q + 1) θ (gaussianReal 0 w) (fun I => (ω (some i) I).1)
         (fun I => (ω (some i) I).2) b x)) := fun i =>
-    isProbabilityMeasure_withDensity_ofReal_lp
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
       (gibbsSiteDensity_mem (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ hθmeas hθ0 b).1
       (gibbsSiteDensity_mem (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ hθmeas hθ0 b).2
   rw [hH, integral_integral_swap (Integrable.of_bound

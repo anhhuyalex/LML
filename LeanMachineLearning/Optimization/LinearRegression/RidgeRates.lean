@@ -270,12 +270,14 @@ private theorem degreesOfFreedom_rpow_eq (hα : 1 < α) (hν : 0 < ν) :
   ring
 
 /-- The degrees of freedom `∑ s_k / (s_k + ν)` of the spectrum `s_k = (k + 1) ^ (-α)`. -/
-local notation "df₁[" α ", " ν "]" =>
+scoped[PowerLawSpectrum] notation "df₁[" α ", " ν "]" =>
   ∑' k : ℕ, ((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)
 
 /-- The second degrees of freedom `∑ (s_k / (s_k + ν))²`. -/
-local notation "df₂[" α ", " ν "]" =>
+scoped[PowerLawSpectrum] notation "df₂[" α ", " ν "]" =>
   ∑' k : ℕ, (((k : ℝ) + 1) ^ (-α) / (((k : ℝ) + 1) ^ (-α) + ν)) ^ 2
+
+open scoped PowerLawSpectrum
 
 /-- **The degrees of freedom of a power-law spectrum.** For `s_k = (k + 1) ^ (-α)` with `α > 1` and
 `0 < ν ≤ 1`, `d₁ = ∑ s_k / (s_k + ν)` is of the order `ν ^ (-1 / α)`, and

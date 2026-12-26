@@ -198,8 +198,9 @@ theorem exists_sk_smart_path_profile {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq :
     exists_sk_smart_path_profile_site_field hN β q hq fun _ => h
   refine ⟨φ, A, ?_, ?_, hd, hA0, fun t => ?_, fun s => ?_⟩
   · simpa only [← Finset.mul_sum] using h0
-  · rw [hpi, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-      inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne', one_mul]
+  · rw [hpi]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    exact inv_mul_cancel_left₀ (Nat.cast_pos.2 hN).ne' _
   · simpa only [← Finset.mul_sum] using hA t
   · simpa only [← Finset.mul_sum] using hφ s
 

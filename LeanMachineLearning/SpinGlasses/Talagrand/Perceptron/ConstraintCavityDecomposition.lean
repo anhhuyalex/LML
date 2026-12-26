@@ -192,12 +192,6 @@ theorem smartPathStateSplit_apply (x : SmartPathState N (M + 1)) :
   simp [smartPathStateSplit, MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_prodCongr,
     MeasurableEquiv.coe_refl, Fin.init_def]
 
-theorem smartPathStateSplit_symm_apply (q : SmartPathState N M × ℝ) :
-    (smartPathStateSplit N M).symm q = (q.1.1, Fin.snoc q.1.2 q.2) := by
-  apply (smartPathStateSplit N M).injective
-  rw [MeasurableEquiv.apply_symm_apply, smartPathStateSplit_apply]
-  simp [Fin.init_snoc, Fin.snoc_last]
-
 /-- Splitting off the last auxiliary coordinate preserves the smart-path base measure. -/
 theorem measurePreserving_smartPathStateSplit (N M : ℕ) :
     MeasurePreserving ⇑(smartPathStateSplit N M)

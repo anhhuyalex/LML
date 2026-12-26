@@ -93,8 +93,8 @@ private theorem stepPathRecursion_div_weight_eq (hf : Measurable f)
           rw [Real.sq_sqrt (h.increment_nonneg hT (by omega)), hu (p := j + p)
               (by omega), add_assoc]
       _ = T - q j := by
-          rw [Finset.sum_range_sub fun p => Function.update q (k + 1) T (j + p), add_zero, hu hj,
-            show j + (k + 1 - j) = k + 1 by omega, Function.update_self]
+          rw [Finset.sum_range_sub fun p => Function.update q (k + 1) T (j + p), add_zero, hu hj]
+          rw [show j + (k + 1 - j) = k + 1 by omega, Function.update_self]
   rw [h1]
   refine congrFun (parisiRecursion_congr _ (fun p hp => (min_eq_left (hw hp)).symm)
     fun p hp => ?_) 0

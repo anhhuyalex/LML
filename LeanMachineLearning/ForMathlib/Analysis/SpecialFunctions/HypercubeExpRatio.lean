@@ -64,7 +64,7 @@ theorem abs_exp_update_sub_div_two_le {E : (ι → ℤˣ) → κ → ℝ} {o : �
       Real.exp (E η ε) * (Real.exp (E (Function.update η i 1) ε - E η ε) -
         Real.exp (E (Function.update η i (-1)) ε - E η ε)) := by
     rw [mul_sub, ← Real.exp_add, ← Real.exp_add]; congr 2 <;> ring
-  rw [hsplit, abs_div, abs_mul, abs_of_pos (Real.exp_pos _), abs_two]
+  simp only [hsplit, abs_div, abs_mul, Real.abs_exp, abs_two]
   have hd : |E (Function.update η i 1) ε - E η ε -
       (E (Function.update η i (-1)) ε - E η ε)| ≤ o i := by
     rw [sub_sub_sub_cancel_right]; exact h3

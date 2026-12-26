@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.H
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Data.Finset.Powerset
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The random graph with a given number of edges, and the end of a random edge
@@ -55,21 +56,17 @@ theorem real_uniformOn_dart_fst_mem (s : Finset V) :
     refine sum_congr rfl fun v hv => ?_
     rw [← G.dart_fst_fiber_card_eq_degree v, filter_filter]
     exact congrArg card (filter_congr fun d _ => and_iff_right_of_imp fun h => h ▸ hv)
-  rw [measureReal_def, uniformOn_univ, ← hcard, ← G.dart_card_eq_twice_card_edges,
-    show {d : G.Dart | d.fst ∈ s} = ↑({d : G.Dart | d.fst ∈ s} : Finset G.Dart) by simp,
-    Measure.count_apply_finset, ENNReal.toReal_div, ENNReal.toReal_natCast,
-    ENNReal.toReal_natCast]
+  have hs : {d : G.Dart | d.fst ∈ s} = ↑({d : G.Dart | d.fst ∈ s} : Finset G.Dart) := by simp
+  rw [hs, uniformOn_univ_real_finset, hcard, G.dart_card_eq_twice_card_edges]
 
 /-- **The degree of the end of a random edge** (Krzakala–Zdeborová, (4.12)): it equals `k` with
 probability `k · #{v | deg v = k} / (2 |E|)`, the size-biased degree law. -/
 theorem real_uniformOn_dart_degree_fst (k : ℕ) :
     (uniformOn (Set.univ : Set G.Dart)).real {d | G.degree d.fst = k} =
       (k * #{v | G.degree v = k} : ℕ) / (2 * #G.edgeFinset : ℕ) := by
-  classical
   have h := G.real_uniformOn_dart_fst_mem {v | G.degree v = k}
   simp only [mem_filter, mem_univ, true_and] at h
-  rw [h, sum_congr rfl (g := fun _ => k) fun v hv => (mem_filter.1 hv).2, sum_const,
-    smul_eq_mul, mul_comm]
+  rw [h, sum_const_nat fun v hv => (mem_filter.1 hv).2, mul_comm]
 
 end Dart
 
@@ -80,26 +77,10 @@ private theorem card_filter_edgeSet (M : ℕ) (P : Set (Sym2 V) → Prop)
     #{G : SimpleGraph V | G.edgeSet.ncard = M ∧ P G.edgeSet} =
       #(((⊤ : SimpleGraph V).edgeFinset.powersetCard M).filter
         fun S : Finset (Sym2 V) => P ↑S) := by
-  have hsub : ∀ S ∈ (⊤ : SimpleGraph V).edgeFinset.powersetCard M,
-      (fromEdgeSet (S : Set (Sym2 V))).edgeSet = S := fun S hS => by
-    rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-    intro e he
-    have := (mem_powersetCard.1 hS).1 (mem_coe.1 he)
-    rwa [mem_edgeFinset, edgeSet_top] at this
-  refine card_bij' (fun G _ => G.edgeFinset) (fun S _ => fromEdgeSet ↑S) ?_ ?_ ?_ ?_
-  · intro G hG
-    obtain ⟨hGM, hGP⟩ := (mem_filter.1 hG).2
-    refine mem_filter.2 ⟨mem_powersetCard.2 ⟨edgeFinset_mono le_top, ?_⟩, ?_⟩
-    · rw [← hGM, ← coe_edgeFinset, Set.ncard_coe_finset]
-    · rwa [coe_edgeFinset]
-  · intro S hS
-    obtain ⟨hS, hSP⟩ := mem_filter.1 hS
-    refine mem_filter.2 ⟨mem_univ _, ?_⟩
-    rw [hsub S hS, Set.ncard_coe_finset]
-    exact ⟨(mem_powersetCard.1 hS).2, hSP⟩
-  · exact fun G _ => by simp
-  · intro S hS
-    rw [← coe_inj, coe_edgeFinset, hsub S (mem_filter.1 hS).1]
+  have h := sum_filter_ncard_edgeSet_eq_sum_powersetCard (V := V) M
+    fun S : Finset (Sym2 V) => if P ↑S then 1 else 0
+  simp only [coe_edgeFinset, ← sum_filter, filter_filter] at h
+  simpa only [card_eq_sum_ones] using h
 
 variable [MeasurableSpace (SimpleGraph V)] [MeasurableSingletonClass (SimpleGraph V)]
 
@@ -120,10 +101,10 @@ theorem real_uniformOn_ncard_edgeSet (M : ℕ) (P : Set (Sym2 V) → Prop)
     simp only [and_true, filter_true, card_powersetCard, card_edgeFinset_top_eq_card_choose_two]
       at h
     exact h
-  rw [show {G : SimpleGraph V | G.edgeSet.ncard = M} = ↑A by simp [hA],
-    show {G : SimpleGraph V | P G.edgeSet} = ↑B by simp [hB], measureReal_def,
-    uniformOn_apply_finset, ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-    hAB, card_filter_edgeSet, hAcard]
+  have hA' : {G : SimpleGraph V | G.edgeSet.ncard = M} = ↑A := by simp [hA]
+  have hB' : {G : SimpleGraph V | P G.edgeSet} = ↑B := by simp [hB]
+  rw [hA', hB', measureReal_def, uniformOn_apply_finset]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_natCast, hAB, card_filter_edgeSet, hAcard]
 
 omit [DecidableEq V] in
 /-- **The edge probability of `G(V, M)`** is `M / C(|V|, 2)`. -/
@@ -186,9 +167,10 @@ theorem real_uniformOn_degree (v : V) {M k : ℕ} (hk : k ≤ M) :
       (E.powersetCard M).filter fun S => #(S ∩ T) = k := filter_congr fun S _ => by
     rw [show (S : Set (Sym2 V)) ∩ (⊤ : SimpleGraph V).incidenceSet v = ↑(S ∩ T) by
       rw [coe_inter, hT, coe_incidenceFinset], Set.ncard_coe_finset]
+  have hcardE : #E = (Fintype.card V).choose 2 := card_edgeFinset_top_eq_card_choose_two
   rw [hfilter, card_filter_powersetCard_card_inter E T hk, inter_eq_right.2 hTE,
-    card_sdiff_of_subset hTE, hcardT,
-    card_edgeFinset_top_eq_card_choose_two, Nat.cast_mul]
+    card_sdiff_of_subset hTE]
+  simp only [hcardT, hcardE, Nat.cast_mul]
 
 end SimpleGraph
 

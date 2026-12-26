@@ -367,7 +367,7 @@ private theorem hasDerivAt_integral_w_pi_tilted_prod_gaussianReal_sqrt :
     ((hVi (Fintype.card R + 1) 1).const_mul L).mul_prod hG
   have h := hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field (P := γK) (μ := ν₀) hU
     (S := fun v w p => S[v, w, p]) (S' := fun v w p => S'[v, w, p])
-    (fun v _ => by fun_prop [dotProduct]) (fun v _ => by fun_prop [dotProduct])
+    (fun v _ => by fun_prop [dotProduct])
     (fun w p v hv => (hasDerivAt_sqrt_mul_add_sqrt_one_sub_mul (hU01 hv).1.ne'
       (hU01 hv).2.ne _ _).congr_deriv (by ring))
     (fun w => hmom.const_mul _) hL hu hu0 hD₁ hVm

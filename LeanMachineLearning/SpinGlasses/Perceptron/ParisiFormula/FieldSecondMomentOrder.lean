@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalVariationAtFixedSlope
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 
@@ -113,6 +115,62 @@ theorem stepPathDerivSecondMoment_le_of_eq_off (hf : Differentiable ℝ f)
         (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega))
           (by omega)) h1 h2 hxy) (fun p hp => h.weight_nonneg (by omega)) (fun _ _ => le_rfl)
     _ (by omega) 0
+
+/-- **At a fixed slope, the second moments decrease if a later value of the path increases,** for a
+terminal function with a positive second derivative. The starting points `x` and `y` are those with
+the same slope before and after the change. The terminal function need not be even. -/
+theorem parisiDerivSecondMoment_le_of_eq_off_of_deriv_eq (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hf'' : Continuous (deriv (deriv f)))
+    (h0 : ∀ x, 0 < deriv (deriv f) x) (h : IsStepPath k ζ q) (h' : IsStepPath k ζ q')
+    (hT : q' k ≤ T) {j p : ℕ} (hjk : j ≤ k) (heq : ∀ i, i ≠ j → q' i = q i) (hle : q j ≤ q' j)
+    (hp : p < j) {x y : ℝ}
+    (hxy : deriv (parisiRecursion f (k + 1) ζ fun p =>
+        √(Function.update q (k + 1) T (p + 1) - q p)) x =
+      deriv (parisiRecursion f (k + 1) ζ fun p =>
+        √(Function.update q' (k + 1) T (p + 1) - q' p)) y) :
+    parisiDerivSecondMoment f (k + 1) ζ
+        (fun p => √(Function.update q' (k + 1) T (p + 1) - q' p)) p y ≤
+      parisiDerivSecondMoment f (k + 1) ζ
+        (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) p x := by
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  obtain ⟨n, rfl⟩ : ∃ n, k = i + 1 + n := ⟨k - (i + 1), by omega⟩
+  let d : (ℕ → ℝ) → ℕ → ℝ := fun q p => √(Function.update q (i + 1 + n + 1) T (p + 1) - q p)
+  let g := parisiRecursion f n (fun p => ζ (i + 2 + p)) fun p => d q (i + 2 + p)
+  have hg : parisiRecursion f n (fun p => ζ (i + 2 + p)) (fun p => d q' (i + 2 + p)) = g :=
+    parisiRecursion_congr f (fun _ _ => rfl) fun p _ => by
+      simp only [d, Function.update_apply, heq (i + 2 + p) (by omega),
+        heq (i + 2 + p + 1) (by omega)]
+  have e : ∀ q₁, parisiRecursion f n (fun p => ζ (i + 2 + p)) (fun p => d q₁ (i + 2 + p)) = g →
+      parisiRecursion f (i + 1 + n + 1) ζ (d q₁) = parisiRecursion g (i + 2) ζ (d q₁) ∧
+        parisiDerivSecondMoment f (i + 1 + n + 1) ζ (d q₁) p =
+          parisiDerivSecondMoment g (i + 2) ζ (d q₁) p := fun q₁ hq₁ => by
+    rw [show i + 1 + n + 1 = i + 2 + n by omega, parisiRecursion_add_levels,
+      parisiDerivSecondMoment_add_levels f (by omega) n, hq₁]
+    exact ⟨rfl, rfl⟩
+  obtain ⟨g1, g2, g3, g4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ n
+    (fun p => ζ (i + 2 + p)) fun p => d q (i + 2 + p)
+  have gc : Continuous (deriv (deriv g)) :=
+    (continuous_deriv_deriv_parisiRecursion hf hD hf' hD₂ hf'' n (fun p => ζ (i + 2 + p))
+      (δ := fun _ : ℝ => fun p => d q (i + 2 + p)) continuous_const).comp
+      (continuous_const.prodMk continuous_id : Continuous fun t : ℝ => ((0 : ℝ), t))
+  have gpos := deriv_deriv_parisiRecursion_pos hf hD hf' hD₂ h0 n
+    (ζ := fun p => ζ (i + 2 + p)) (fun p => d q (i + 2 + p))
+    fun p hp => h.weight_nonneg (by omega)
+  obtain ⟨h1, h2⟩ := sq_sqrt_increment_of_eq_off h h' hT hjk heq hle
+  change deriv (parisiRecursion f (i + 1 + n + 1) ζ (d q)) x =
+    deriv (parisiRecursion f (i + 1 + n + 1) ζ (d q')) y at hxy
+  change parisiDerivSecondMoment f (i + 1 + n + 1) ζ (d q') p y ≤
+    parisiDerivSecondMoment f (i + 1 + n + 1) ζ (d q) p x
+  rw [(e q rfl).1, (e q' hg).1] at hxy
+  rw [(e q rfl).2, (e q' hg).2]
+  have hd : ∀ p < i, d q p = d q' p := fun p hp => by
+    simp only [d, Function.update_apply, heq p (by omega), heq (p + 1) (by omega)]
+  exact parisiDerivSecondMoment_le_of_deriv_eq g1 g2 g3 g4 gc gpos (by omega)
+    (fun q hq => h.weight_nonneg (by omega))
+    (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))
+    hd (by simp only [d]; linarith [sq_nonneg √(q' (i + 1) - q (i + 1))])
+    (by simp only [d]; linarith) hxy
 
 /-- The second moments of a field path decrease if a later value of the path increases
 (Eq. (3.13)). -/

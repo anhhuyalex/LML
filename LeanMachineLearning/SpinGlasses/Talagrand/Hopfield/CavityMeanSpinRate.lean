@@ -37,45 +37,56 @@ namespace SpinGlasses
 
 universe u v
 
-/-- Two means over a finite probability space are within `K / N` if the mean square of the
-difference is at most `K / N²`. -/
+/-- Two means over a finite probability space are within `D / N` if the mean square of the
+difference is at most `(32 / (κ N))² c + 16 p` with `p ≤ K / N²`. This is the form of the bounds for
+the removal of one row, where `p` is the probability that the exponent is not concave. -/
 private theorem abs_integral_sub_integral_le_div {X : Type*} [MeasurableSpace X] [Finite X]
     [MeasurableSingletonClass X] {P : Measure X} [IsProbabilityMeasure P] {f g : X → ℝ}
-    {a b K N : ℝ} (hN : 0 < N) (h : ∫ x, (g x - f x) ^ 2 ∂P ≤ a / N ^ 2 + b / N ^ 2)
-    (h0 : 0 ≤ a + b) (hK : a + b + 1 ≤ K) : |∫ x, f x ∂P - ∫ x, g x ∂P| ≤ K / N := by
+    {N κ c p K D : ℝ} (hN : 0 < N) (hc : 0 ≤ c) (hK : 0 ≤ K) (hp : p ≤ K / N ^ 2)
+    (h : ∫ x, (g x - f x) ^ 2 ∂P ≤ (32 / (κ * N)) ^ 2 * c + 16 * p)
+    (hD : (32 / κ) ^ 2 * c + 16 * K + 1 ≤ D) : |∫ x, f x ∂P - ∫ x, g x ∂P| ≤ D / N := by
+  have h0 : 0 ≤ (32 / κ) ^ 2 * c + 16 * K := by positivity
+  have h1 : (32 / (κ * N)) ^ 2 * c + 16 * p ≤ ((32 / κ) ^ 2 * c + 16 * K) / N ^ 2 := by
+    refine (add_le_add_right (mul_le_mul_of_nonneg_left hp (by norm_num)) _).trans_eq ?_
+    rw [← div_div, div_pow _ N]
+    ring
   rw [abs_sub_comm, ← integral_sub .of_finite .of_finite]
   refine abs_le_of_sq_le_sq (((pow_integral_le_integral_pow_of_even even_two .of_finite).trans
-    h).trans ?_) (div_nonneg (by linarith) hN.le)
-  rw [div_pow, ← add_div]
-  gcongr
-  nlinarith
+    (h.trans h1)).trans ?_) (div_nonneg (by linarith) hN.le)
+  rw [div_pow D]
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
+  exact (by linarith : _ ≤ D).trans (le_self_pow₀ (by linarith) two_ne_zero)
 
-/-- The coordinates of `A† z` are at most `‖z‖`. -/
-private theorem abs_adjoint_apply_le {κ : Type*} [Fintype κ]
-    {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) (k : κ)
-    (z : EuclideanSpace ℝ κ) : |A.adjoint z k| ≤ ‖z‖ :=
-  (PiLp.norm_apply_le _ k).trans (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA z)
+section Contraction
 
-/-- The coordinates of `A† z` are `1`-Lipschitz in `z`. -/
-private theorem abs_adjoint_apply_sub_le {κ : Type*} [Fintype κ]
-    {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) (k : κ)
-    (y z : EuclideanSpace ℝ κ) : |A.adjoint y k - A.adjoint z k| ≤ ‖y - z‖ := by
+variable {κ : Type*} [Fintype κ] {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
+
+/-- The coordinates of the image of `z` under a contraction are at most `‖z‖`. -/
+private theorem abs_apply_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖) (k : κ) (z : EuclideanSpace ℝ κ) :
+    |T z k| ≤ ‖z‖ :=
+  (PiLp.norm_apply_le _ k).trans (hT z)
+
+/-- The coordinates of the image under a linear contraction are `1`-Lipschitz. -/
+private theorem abs_apply_sub_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖) (k : κ) (y z : EuclideanSpace ℝ κ) :
+    |T y k - T z k| ≤ ‖y - z‖ := by
   rw [← PiLp.sub_apply, ← map_sub]
-  exact abs_adjoint_apply_le hA k _
+  exact abs_apply_le hT k _
 
-/-- The field off `k₀` is a contraction of `z`. -/
-private theorem norm_offPivotProj_adjoint_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) (z : EuclideanSpace ℝ κ) :
-    ‖offPivotProj k₀ (A.adjoint z)‖ ≤ ‖z‖ :=
-  (norm_offPivotProj_le k₀ _).trans
-    (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA z)
+variable [DecidableEq κ] (k₀ : κ)
 
-/-- The field off `k₀` is `1`-Lipschitz in `z`. -/
-private theorem norm_offPivotProj_adjoint_sub_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) (y z : EuclideanSpace ℝ κ) :
-    ‖offPivotProj k₀ (A.adjoint y) - offPivotProj k₀ (A.adjoint z)‖ ≤ ‖y - z‖ := by
+/-- The part of the image off `k₀` is a contraction of `z`. -/
+private theorem norm_offPivotProj_apply_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖) (z : EuclideanSpace ℝ κ) :
+    ‖offPivotProj k₀ (T z)‖ ≤ ‖z‖ :=
+  (norm_offPivotProj_le k₀ _).trans (hT z)
+
+/-- The part of the image off `k₀` is `1`-Lipschitz in `z`. -/
+private theorem norm_offPivotProj_apply_sub_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖)
+    (y z : EuclideanSpace ℝ κ) :
+    ‖offPivotProj k₀ (T y) - offPivotProj k₀ (T z)‖ ≤ ‖y - z‖ := by
   rw [← map_sub, ← map_sub]
-  exact norm_offPivotProj_adjoint_le k₀ hA _
+  exact norm_offPivotProj_apply_le k₀ hT _
+
+end Contraction
 
 /-- **The removal of one row changes the means by `K / N`.** Let `β > 1`, `h ≥ 0`, let
 `m = tanh (β m + h)` be the positive root and `M ≤ m⁴ N / (L β)`. For the localized Gibbs measure on
@@ -113,6 +124,7 @@ theorem exists_const_abs_localizedGibbs_erase_mean_sub_le :
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 hN
   have hNr : (0 : ℝ) < Fintype.card ι := one_pos.trans_le hN1
   have hr := integral_exp_inner_map_pivotRow_le k₀ hA
+  have hT := ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA
   have hB : IsCompact hopfieldBall[L, β, m; k₀] := isCompact_closedBall _ _
   have hL1 : 1 ≤ L := hL₀.trans hL
   have hB0 : volume hopfieldBall[L, β, m; k₀] ≠ 0 :=
@@ -128,27 +140,22 @@ theorem exists_const_abs_localizedGibbs_erase_mean_sub_le :
       ?_
     · exact fun e he hc => he hc.1
     exact div_le_div_of_nonneg_left hK.le (by positivity) (pow_le_pow_right₀ hN1 (by norm_num))
-  have hnum : (32 / (κ' * Fintype.card ι)) ^ 2 = (32 / κ') ^ 2 / Fintype.card ι ^ 2 := by
-    rw [← div_div, div_pow]
+  generalize A.adjoint = T at hT ⊢
   constructor
-  · refine abs_integral_sub_integral_le_div (a := (32 / κ') ^ 2 * C) (b := 16 * K) hNr
+  · refine abs_integral_sub_integral_le_div (κ := κ') (c := C) hNr hC.le hK.le hp1
       ((integral_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
-      (h := h) hr hB hB0 hBR hκN (F := fun z => A.adjoint z k₀) (A := 1) (D := 2)
+      (h := h) hr hB hB0 hBR hκN (F := fun z => T z k₀) (A := 1) (D := 2)
       (by fun_prop) zero_le_one
-      (fun y _ z _ => (abs_adjoint_apply_sub_le hA k₀ y z).trans_eq (one_mul _).symm)
-      (fun z hz => (abs_adjoint_apply_le hA k₀ z).trans (hBR z hz)) i).trans ?_) (by positivity)
-      (by nlinarith [show 0 ≤ (32 / κ') ^ 2 by positivity])
-    rw [mul_one, hnum]
-    exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hp1 (by positivity))).trans_eq (by ring)
-  · refine abs_integral_sub_integral_le_div (a := (32 / κ') ^ 2 * 34 * C) (b := 16 * K) hNr
+      (fun y _ z _ => (abs_apply_sub_le hT k₀ y z).trans_eq (one_mul _).symm)
+      (fun z hz => (abs_apply_le hT k₀ z).trans (hBR z hz)) i).trans_eq (by ring))
+      (by linarith [mul_nonneg (sq_nonneg (32 / κ')) hC.le])
+  · exact abs_integral_sub_integral_le_div (κ := κ') (c := 34 * C) hNr (by positivity) hK.le hp1
       ((integral_sq_norm_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
-      (h := h) hr hB hB0 hBR hκN (T := fun z => offPivotProj k₀ (A.adjoint z)) (A := 1) (D := 2)
-      ((offPivotProj k₀).continuous_of_finiteDimensional.comp A.adjoint.continuous) zero_le_one
-      (fun y _ z _ => (norm_offPivotProj_adjoint_sub_le k₀ hA y z).trans_eq (one_mul _).symm)
-      (fun z hz => (norm_offPivotProj_adjoint_le k₀ hA z).trans (hBR z hz)) i).trans ?_)
-        (by positivity) le_rfl
-    rw [hnum]
-    exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hp1 (by positivity))).trans_eq (by ring)
+      (h := h) hr hB hB0 hBR hκN (T := fun z => offPivotProj k₀ (T z)) (A := 1) (D := 2)
+      ((offPivotProj k₀).continuous_of_finiteDimensional.comp T.continuous) zero_le_one
+      (fun y _ z _ => (norm_offPivotProj_apply_sub_le k₀ hT y z).trans_eq (one_mul _).symm)
+      (fun z hz => (norm_offPivotProj_apply_le k₀ hT z).trans (hBR z hz)) i).trans_eq (by ring))
+      (by linarith)
 
 /-- A fourth moment in terms of the fourth moment around a constant. -/
 private theorem integral_integral_pow_four_le {X Y : Type*} [MeasurableSpace X] [Finite X]
@@ -174,187 +181,153 @@ private theorem integral_integral_pow_four_le {X Y : Type*} [MeasurableSpace X] 
   rw [integral_add .of_finite .of_finite, integral_const_mul]
   simp
 
-/-- The mean square fluctuations of the three overlaps that appear in the field of one spin. -/
-private theorem exists_const_localizedGibbs_field_fluctuations_le :
-    ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ β : ℝ, 1 < β → ∀ h m : ℝ, 0 ≤ h → 0 < m →
-      Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
-      ∀ (ι : Type u) (κ : Type v) [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (k₀ : κ),
-      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
-      ∀ {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}, ‖A‖ ≤ 1 →
-      A (EuclideanSpace.single k₀ 1) = EuclideanSpace.single k₀ 1 →
-      ∫ e, ∫ z, (A.adjoint z k₀ - ∫ e, ∫ z, A.adjoint z k₀
-              ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-              ∂signMatrixLaw[ι, κ]) ^ 2
-            ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-          ∂signMatrixLaw[ι, κ] ≤ K / Fintype.card ι ∧
-      ∫ e, ∫ z, (‖offPivotProj k₀ (A.adjoint z)‖ ^ 2 - ∫ e, ∫ z, ‖offPivotProj k₀ (A.adjoint z)‖ ^ 2
-              ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-              ∂signMatrixLaw[ι, κ]) ^ 2
-            ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-          ∂signMatrixLaw[ι, κ] ≤ K / Fintype.card ι ∧
-      ∫ e, ∫ p, (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ -
-              ∫ e, ∫ p, ⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫
-              ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e].prod
-                hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-              ∂signMatrixLaw[ι, κ]) ^ 2
-            ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e].prod
-              hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e]
-          ∂signMatrixLaw[ι, κ] ≤ K / Fintype.card ι := by
-  obtain ⟨L₀, hL₀, H⟩ := exists_const_localizedGibbs_overlap_fluctuation_le.{u, v, v}
-  refine ⟨L₀, hL₀, fun L hL β hβ h m hh hm hroot => ?_⟩
-  obtain ⟨K, hK, H⟩ := H L hL β hβ h m hh hm hroot
-  refine ⟨32 * K, by positivity, fun ι κ _ _ _ _ k₀ hN hM A hA hAk => ?_⟩
-  have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  have hBR : ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖z‖ ≤ 2 := fun z hz =>
-    norm_le_two_of_mem_hopfieldBall (hL₀.trans hL) hβ.le hm.le
-      (hroot ▸ (Real.tanh_lt_one _).le) hz
-  obtain ⟨F₁, F₂, -⟩ := H ι κ k₀ hN hM hA hAk
-  have hT2 (z) (hz : z ∈ hopfieldBall[L, β, m; k₀]) : ‖offPivotProj k₀ (A.adjoint z)‖ ≤ 2 :=
-    (norm_offPivotProj_adjoint_le k₀ hA z).trans (hBR z hz)
-  have hTc : Continuous fun z => offPivotProj k₀ (A.adjoint z) :=
-    (offPivotProj k₀).continuous_of_finiteDimensional.comp A.adjoint.continuous
-  have hle (x : ℝ) (hx : x ≤ 32) : K * x / Fintype.card ι ≤ 32 * K / Fintype.card ι := by
+section RandomMeasure
+
+/-! ### The error terms for a random measure on a ball
+
+The three estimates hold for random probability measures `G x` on a set `B` in the ball of radius
+`2` and for a linear contraction `T`. In the application the measures are the localized Gibbs
+measures and `T` is the adjoint of the map `A` of the rows. -/
+
+variable {X κ : Type*} [MeasurableSpace X] [Finite X] [MeasurableSingletonClass X] {P : Measure X}
+  [IsProbabilityMeasure P] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+  {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} {G : X → Measure (EuclideanSpace ℝ κ)}
+  {B : Set (EuclideanSpace ℝ κ)} {N : ℝ}
+
+omit [Finite X] [MeasurableSingletonClass X] [IsProbabilityMeasure P] in
+/-- The mean square fluctuations of the three overlaps that appear in the field of one spin, from
+the bounds for Lipschitz functions and for the overlaps of Lipschitz maps. -/
+private theorem field_fluctuations_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖) (hB2 : ∀ z ∈ B, ‖z‖ ≤ 2)
+    (hN : 0 < N) {K : ℝ} (hK : 0 ≤ K)
+    (F₁ : ∀ (F : EuclideanSpace ℝ κ → ℝ) (a D : ℝ), Continuous F → 0 ≤ a →
+      (∀ y ∈ B, ∀ z ∈ B, |F y - F z| ≤ a * ‖y - z‖) → (∀ z ∈ B, |F z| ≤ D) →
+      ∫ x, ∫ z, (F z - ∫ x, ∫ z, F z ∂G x ∂P) ^ 2 ∂G x ∂P ≤ K * (a ^ 2 + D ^ 2) / N)
+    (F₂ : ∀ (U : EuclideanSpace ℝ κ → EuclideanSpace ℝ κ) (a D : ℝ), Continuous U → 0 ≤ a →
+      (∀ y ∈ B, ∀ z ∈ B, ‖U y - U z‖ ≤ a * ‖y - z‖) → (∀ z ∈ B, ‖U z‖ ≤ D) →
+      ∫ x, ∫ p, (⟪U p.1, U p.2⟫ - ∫ x, ∫ p, ⟪U p.1, U p.2⟫ ∂(G x).prod (G x) ∂P) ^ 2
+        ∂(G x).prod (G x) ∂P ≤ K * (a ^ 2 + D ^ 2) ^ 2 / N) :
+    ∫ x, ∫ z, (T z k₀ - ∫ x, ∫ z, T z k₀ ∂G x ∂P) ^ 2 ∂G x ∂P ≤ 32 * K / N ∧
+      ∫ x, ∫ z, (‖offPivotProj k₀ (T z)‖ ^ 2 -
+        ∫ x, ∫ z, ‖offPivotProj k₀ (T z)‖ ^ 2 ∂G x ∂P) ^ 2 ∂G x ∂P ≤ 32 * K / N ∧
+      ∫ x, ∫ p, (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ -
+        ∫ x, ∫ p, ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫
+          ∂(G x).prod (G x) ∂P) ^ 2 ∂(G x).prod (G x) ∂P ≤ 32 * K / N := by
+  have hT2 (z) (hz : z ∈ B) : ‖offPivotProj k₀ (T z)‖ ≤ 2 :=
+    (norm_offPivotProj_apply_le k₀ hT z).trans (hB2 z hz)
+  have hTc : Continuous fun z => offPivotProj k₀ (T z) :=
+    (offPivotProj k₀).continuous_of_finiteDimensional.comp T.continuous
+  have hle (x : ℝ) (hx : x ≤ 32) : K * x / N ≤ 32 * K / N := by
     rw [mul_comm 32]
     gcongr
-  refine ⟨(F₁ (fun z => A.adjoint z k₀) 1 2 (by fun_prop) zero_le_one
-      (fun y _ z _ => (abs_adjoint_apply_sub_le hA k₀ y z).trans_eq (one_mul _).symm)
-      (fun z hz => (abs_adjoint_apply_le hA k₀ z).trans (hBR z hz))).trans (hle _ (by norm_num)),
-    (F₁ (fun z => ‖offPivotProj k₀ (A.adjoint z)‖ ^ 2) 4 4 (by fun_prop) (by norm_num)
+  refine ⟨(F₁ (fun z => T z k₀) 1 2 (by fun_prop) zero_le_one
+      (fun y _ z _ => (abs_apply_sub_le hT k₀ y z).trans_eq (one_mul _).symm)
+      (fun z hz => (abs_apply_le hT k₀ z).trans (hB2 z hz))).trans (hle _ (by norm_num)),
+    (F₁ (fun z => ‖offPivotProj k₀ (T z)‖ ^ 2) 4 4 (hTc.norm.pow 2) (by norm_num)
       (fun y hy z hz => (abs_norm_sq_linear_sub_le
-        ((offPivotProj k₀).comp A.adjoint.toLinearMap)
-        (norm_offPivotProj_adjoint_le k₀ hA) y z).trans
-        (mul_le_mul_of_nonneg_right (by linarith [hBR y hy, hBR z hz]) (norm_nonneg _)))
+        ((offPivotProj k₀).comp T.toLinearMap)
+        (norm_offPivotProj_apply_le k₀ hT) y z).trans
+        (mul_le_mul_of_nonneg_right (by linarith [hB2 y hy, hB2 z hz]) (norm_nonneg _)))
       (fun z hz => ?_)).trans (hle _ (by norm_num)),
-    (F₂ (EuclideanSpace ℝ κ) (fun z => offPivotProj k₀ (A.adjoint z)) 1 2 hTc zero_le_one
-      (fun y _ z _ => (norm_offPivotProj_adjoint_sub_le k₀ hA y z).trans_eq (one_mul _).symm)
-      hT2).trans
-      (hle _ (by norm_num))⟩
+    (F₂ (fun z => offPivotProj k₀ (T z)) 1 2 hTc zero_le_one
+      (fun y _ z _ => (norm_offPivotProj_apply_sub_le k₀ hT y z).trans_eq (one_mul _).symm)
+      hT2).trans (hle _ (by norm_num))⟩
   rw [abs_of_nonneg (sq_nonneg _)]
   exact (pow_le_pow_left₀ (norm_nonneg _) (hT2 z hz) 2).trans (by norm_num)
 
+variable [∀ x, IsProbabilityMeasure (G x)]
+
 /-- The sum of the fourth moments of the coordinates other than `k₀`. -/
-private theorem integral_sum_offPivotProj_pow_four_le {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
-    {B : Set (EuclideanSpace ℝ κ)} (hB : IsCompact B)
-    (hB0 : volume B ≠ 0) {β h : ℝ} (hN : (1 : ℝ) ≤ Fintype.card ι)
-    (hMN : (Fintype.card κ : ℝ) ≤ Fintype.card ι) {K₀ K₃ : ℝ} (hK₃ : 0 ≤ K₃)
-    (h4 : ∀ k, ∫ e, ∫ z, (A.adjoint z k - ∫ e, ∫ z, A.adjoint z k
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ]) ^ 4 ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] ≤ K₃ / Fintype.card ι ^ 2)
-    (hk : ∀ k ≠ k₀, |∫ e, ∫ z, A.adjoint z k ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ]| ≤ K₀ / Fintype.card ι) :
-    ∫ e, ∫ z, ∑ k, offPivotProj k₀ (A.adjoint z) k ^ 4 ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ] ≤ (8 * K₃ + 8 * K₀ ^ 4) / Fintype.card ι := by
-  have hNr : (0 : ℝ) < Fintype.card ι := one_pos.trans_le hN
-  have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
-    isProbabilityMeasure_localizedGibbs hB hB0
+private theorem integral_sum_offPivotProj_pow_four_le (hT : ∀ z, ‖T z‖ ≤ ‖z‖)
+    (hG : ∀ x, ∀ᵐ z ∂G x, ‖z‖ ≤ 2) (hN : 1 ≤ N) (hMN : (Fintype.card κ : ℝ) ≤ N)
+    {K₀ K₃ : ℝ} (hK₃ : 0 ≤ K₃)
+    (h4 : ∀ k, ∫ x, ∫ z, (T z k - ∫ x, ∫ z, T z k ∂G x ∂P) ^ 4 ∂G x ∂P ≤
+      K₃ / N ^ 2)
+    (hk : ∀ k ≠ k₀, |∫ x, ∫ z, T z k ∂G x ∂P| ≤ K₀ / N) :
+    ∫ x, ∫ z, ∑ k, offPivotProj k₀ (T z) k ^ 4 ∂G x ∂P ≤
+      (8 * K₃ + 8 * K₀ ^ 4) / N := by
+  have hNr : 0 < N := one_pos.trans_le hN
   have hK4 : (0 : ℝ) ≤ K₀ ^ 4 := by positivity
-  have hk4 (k : κ) : ∫ e, ∫ z, offPivotProj k₀ (A.adjoint z) k ^ 4
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ] ≤
-        8 * (K₃ / Fintype.card ι ^ 2) + 8 * (K₀ / Fintype.card ι) ^ 4 := by
+  have hmem (k : κ) (x : X) : MemLp (fun z => T z k) 4 (G x) :=
+    .of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 2
+      ((hG x).mono fun z hz => (abs_apply_le hT k z).trans hz)
+  have hi (k : κ) (x : X) : Integrable (fun z => offPivotProj k₀ (T z) k ^ 4) (G x) := by
+    by_cases hkk : k = k₀
+    · simp [offPivotProj_apply, hkk]
+    simp only [offPivotProj_apply, hkk, ite_false]
+    exact integrable_comp_of_ae_mem_isCompact (X := id) (isCompact_closedBall 0 2)
+      aestronglyMeasurable_id ((hG x).mono fun z hz => mem_closedBall_zero_iff.2 hz)
+      (f := fun z => T z k ^ 4) (by fun_prop)
+  have hk4 (k : κ) : ∫ x, ∫ z, offPivotProj k₀ (T z) k ^ 4 ∂G x ∂P ≤
+      8 * (K₃ / N ^ 2) + 8 * (K₀ / N) ^ 4 := by
     by_cases hkk : k = k₀
     · simp only [offPivotProj_apply, hkk, ite_true, ne_eq, OfNat.ofNat_ne_zero,
         not_false_eq_true, zero_pow, integral_zero]
       positivity
     simp only [offPivotProj_apply, hkk, ite_false]
-    exact (integral_integral_pow_four_le (P := signMatrixLaw[ι, κ])
-      (fun e => memLp_localizedGibbs hB hB0 (by fun_prop) 4) _).trans (add_le_add
-        (mul_le_mul_of_nonneg_left (h4 k) (by norm_num)) (mul_le_mul_of_nonneg_left
-          ((Even.pow_abs (by decide) _).symm.trans_le
-            (pow_le_pow_left₀ (abs_nonneg _) (hk k hkk) 4)) (by norm_num)))
-  have e1 (e : ι → κ → ℤˣ) := integral_finsetSum
-    (μ := hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]) Finset.univ
-    (f := fun k z => offPivotProj k₀ (A.adjoint z) k ^ 4) fun k _ =>
-      (memLp_localizedGibbs hB hB0 (by fun_prop) 1).integrable le_rfl
-  simp only [e1]
+    exact (integral_integral_pow_four_le (hmem k) _).trans (add_le_add
+      (mul_le_mul_of_nonneg_left (h4 k) (by norm_num)) (mul_le_mul_of_nonneg_left
+        ((Even.pow_abs (by decide) _).symm.trans_le
+          (pow_le_pow_left₀ (abs_nonneg _) (hk k hkk) 4)) (by norm_num)))
+  simp only [fun x => integral_finsetSum (μ := G x) Finset.univ fun k _ => hi k x]
   rw [integral_finsetSum _ fun k _ => .of_finite]
   refine (Finset.sum_le_sum fun k _ => hk4 k).trans ?_
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have e2 : (K₀ / Fintype.card ι) ^ 4 ≤ K₀ ^ 4 / Fintype.card ι ^ 2 := by
+  have e2 : (K₀ / N) ^ 4 ≤ K₀ ^ 4 / N ^ 2 := by
     rw [div_pow]
     exact div_le_div_of_nonneg_left hK4 (by positivity) (pow_le_pow_right₀ hN (by norm_num))
-  calc _ ≤ (Fintype.card ι : ℝ) * (8 * (K₃ / Fintype.card ι ^ 2) +
-        8 * (K₀ ^ 4 / Fintype.card ι ^ 2)) := by gcongr
-    _ = _ := by
-      field_simp
+  calc _ ≤ N * (8 * (K₃ / N ^ 2) + 8 * (K₀ ^ 4 / N ^ 2)) := by gcongr
+    _ = _ := by field_simp
 
 /-- The four error terms of the cavity estimate, with arbitrary centres `μ` and `r` close to the
-means. In the application `T` is the adjoint of `A`. -/
-private theorem integral_fluctuations_localizedGibbs_le {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (k₀ : κ) {A T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
-    {B : Set (EuclideanSpace ℝ κ)} (hB : IsCompact B)
-    (hB0 : volume B ≠ 0) (hBR : ∀ z ∈ B, ‖z‖ ≤ 2) {β h : ℝ} (hN : (1 : ℝ) ≤ Fintype.card ι)
+means. -/
+private theorem integral_fluctuations_le {R : ℝ} (hG : ∀ x, ∀ᵐ z ∂G x, ‖z‖ ≤ R) (hN : 1 ≤ N)
     {K₀ K₂ K₃ μ r ρ : ℝ}
-    (b1 : ∫ e, ∫ z, (T z k₀ - ∫ e, ∫ z, T z k₀
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ]) ^ 2 ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b2 : ∫ e, ∫ z, (‖offPivotProj k₀ (T z)‖ ^ 2 - ρ) ^ 2
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b3 : ∫ e, ∫ p, (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ -
-          ∫ e, ∫ p, ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫
-            ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
-              hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] ∂signMatrixLaw[ι, κ]) ^ 2
-        ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
-          hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] ≤ K₂ / Fintype.card ι)
-    (b4 : ∫ e, ∫ z, ∑ k, offPivotProj k₀ (T z) k ^ 4
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ] ≤ K₃ / Fintype.card ι)
-    (hμ : |μ - ∫ e, ∫ z, T z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ]| ≤
-      K₀ / Fintype.card ι)
-    (hr : |r - ∫ e, ‖∫ z, offPivotProj k₀ (T z)
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]‖ ^ 2
-      ∂signMatrixLaw[ι, κ]| ≤ K₀ / Fintype.card ι) :
-    ∫ e, ∫ p, ((T p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (T p.1)‖ ^ 2 - ρ) ^ 2 +
+    (b1 : ∫ x, ∫ z, (T z k₀ - ∫ x, ∫ z, T z k₀ ∂G x ∂P) ^ 2 ∂G x ∂P ≤ K₂ / N)
+    (b2 : ∫ x, ∫ z, (‖offPivotProj k₀ (T z)‖ ^ 2 - ρ) ^ 2 ∂G x ∂P ≤ K₂ / N)
+    (b3 : ∫ x, ∫ p, (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ -
+        ∫ x, ∫ p, ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ ∂(G x).prod (G x) ∂P) ^ 2
+      ∂(G x).prod (G x) ∂P ≤ K₂ / N)
+    (b4 : ∫ x, ∫ z, ∑ k, offPivotProj k₀ (T z) k ^ 4 ∂G x ∂P ≤ K₃ / N)
+    (hμ : |μ - ∫ x, ∫ z, T z k₀ ∂G x ∂P| ≤ K₀ / N)
+    (hr : |r - ∫ x, ‖∫ z, offPivotProj k₀ (T z) ∂G x‖ ^ 2 ∂P| ≤ K₀ / N) :
+    ∫ x, ∫ p, ((T p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (T p.1)‖ ^ 2 - ρ) ^ 2 +
         (⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫ - r) ^ 2 +
-        ∑ k, offPivotProj k₀ (T p.1) k ^ 4)
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
-        hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ] ≤ (5 * K₂ + 4 * K₀ ^ 2 + K₃) / Fintype.card ι := by
-  have hNr : (0 : ℝ) < Fintype.card ι := one_pos.trans_le hN
-  have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
-    isProbabilityMeasure_localizedGibbs hB hB0
+        ∑ k, offPivotProj k₀ (T p.1) k ^ 4) ∂(G x).prod (G x) ∂P ≤
+      (5 * K₂ + 4 * K₀ ^ 2 + K₃) / N := by
+  have hNr : 0 < N := one_pos.trans_le hN
   have hTc : Continuous fun z => offPivotProj k₀ (T z) :=
     (offPivotProj k₀).continuous_of_finiteDimensional.comp T.continuous
-  have hsq {x y : ℝ} (hx : |x - y| ≤ K₀ / Fintype.card ι) :
-      (y - x) ^ 2 ≤ K₀ ^ 2 / Fintype.card ι := by
+  have hsq {x y : ℝ} (hx : |x - y| ≤ K₀ / N) : (y - x) ^ 2 ≤ K₀ ^ 2 / N := by
     rw [← sq_abs, abs_sub_comm]
     refine (pow_le_pow_left₀ (abs_nonneg _) hx 2).trans ?_
     rw [div_pow]
     exact div_le_div_of_nonneg_left (by positivity) hNr (le_self_pow₀ hN two_ne_zero)
-  have hinner (e : ι → κ → ℤˣ) := integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ)
-    ((memLp_localizedGibbs (β := β) (a := β * Fintype.card ι) (h := h) (s := Finset.univ)
-      (x := fun j : ι => A (pivotRow k₀ (e j))) hB hB0 hTc 1).integrable le_rfl)
+  have hball (x : X) : ∀ᵐ z ∂G x, id z ∈ Metric.closedBall (0 : EuclideanSpace ℝ κ) R :=
+    (hG x).mono fun z hz => mem_closedBall_zero_iff.2 hz
+  have hinner (x : X) := integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ)
+    (integrable_comp_of_ae_mem_isCompact (isCompact_closedBall 0 R) aestronglyMeasurable_id
+      (hball x) hTc)
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hinner
-  have t1 := integral_integral_sub_const_sq_le_two_mul (P := signMatrixLaw[ι, κ])
-    (G := fun e => hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
-    (F := fun _ z => T z k₀) (fun e => memLp_localizedGibbs hB hB0 (by fun_prop) 2)
-    (fun _ => .of_finite) (∫ e, ∫ z, T z k₀ ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]
-      ∂signMatrixLaw[ι, κ]) μ
-  have t3 := integral_integral_sub_const_sq_le_two_mul (P := signMatrixLaw[ι, κ])
-    (G := fun e => hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
-      hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
+  have t1 := integral_integral_sub_const_sq_le_two_mul (P := P) (G := G)
+    (F := fun _ z => T z k₀) (fun x => (memLp_two_iff_integrable_sq
+      (Continuous.aestronglyMeasurable (by fun_prop))).2 (integrable_comp_of_ae_mem_isCompact
+        (isCompact_closedBall 0 R) aestronglyMeasurable_id (hball x) (f := fun z => T z k₀ ^ 2)
+        (by fun_prop)))
+    (fun _ => .of_finite) (∫ x, ∫ z, T z k₀ ∂G x ∂P) μ
+  have t3 := integral_integral_sub_const_sq_le_two_mul (P := P) (G := fun x => (G x).prod (G x))
     (F := fun _ p => ⟪offPivotProj k₀ (T p.1), offPivotProj k₀ (T p.2)⟫)
-    (fun e => (memLp_two_iff_integrable_sq (Continuous.aestronglyMeasurable (by fun_prop))).2
-      (integrable_localizedGibbs_prod hB hB0 _ _ (by fun_prop)))
-    (fun _ => .of_finite) (∫ e, ‖∫ z, offPivotProj k₀ (T z)
-      ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e]‖ ^ 2 ∂signMatrixLaw[ι, κ]) r
+    (fun x => (memLp_two_iff_integrable_sq (Continuous.aestronglyMeasurable (by fun_prop))).2
+      (integrable_prod_of_ae_norm_le (hG x) (by fun_prop)))
+    (fun _ => .of_finite) (∫ x, ‖∫ z, offPivotProj k₀ (T z) ∂G x‖ ^ 2 ∂P) r
   simp only [hinner] at b3
-  simp only [integral_prod_fluctuations_eq k₀ ((ae_mem_localizedGibbs hB).mono fun z hz =>
-    hBR z hz) T.continuous]
+  simp only [fun x => integral_prod_fluctuations_eq k₀ (hG x) T.continuous]
   rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite,
     integral_add .of_finite .of_finite]
-  have h1 := hsq hμ
-  have h2 := hsq hr
-  have e1 : (5 * K₂ + 4 * K₀ ^ 2 + K₃) / Fintype.card ι = 5 * (K₂ / Fintype.card ι) +
-      4 * (K₀ ^ 2 / Fintype.card ι) + K₃ / Fintype.card ι := by ring
+  have e1 : (5 * K₂ + 4 * K₀ ^ 2 + K₃) / N = 5 * (K₂ / N) + 4 * (K₀ ^ 2 / N) + K₃ / N := by ring
   rw [e1]
-  linarith only [t1, t3, h1, h2, b1, b2, b3, b4]
+  linarith only [t1, t3, hsq hμ, hsq hr, b1, b2, b3, b4]
+
+end RandomMeasure
 
 /-- **The mean of one spin for the localized Gibbs measure, with error `K / N`.** Let `β > 1`,
 `h ≥ 0`, let `m = tanh (β m + h)` be the positive root and `M ≤ m⁴ N / (L β)`. Let the rows be
@@ -387,7 +360,7 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div :
         ∫ g, Real.tanh (β * μ + h + √(β ^ 2 * r) * g) ^ j ∂gaussianReal 0 1| ≤
           K / Fintype.card ι := by
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_abs_localizedGibbs_erase_mean_sub_le.{u, v}
-  obtain ⟨L₂, hL₂, H₂⟩ := exists_const_localizedGibbs_field_fluctuations_le.{u, v}
+  obtain ⟨L₂, hL₂, H₂⟩ := exists_const_localizedGibbs_overlap_fluctuation_le.{u, v, v}
   obtain ⟨L₃, hL₃, H₃⟩ := exists_const_localizedGibbs_pow_four_sub_mean_le.{u, v}
   refine ⟨max L₁ (max L₂ L₃), le_max_of_le_left hL₁, fun L hL β hβ h m hh hm hroot K₀ hK₀ => ?_⟩
   obtain ⟨hl1, hl⟩ := max_le_iff.1 hL
@@ -396,7 +369,8 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div :
   obtain ⟨K₂, hK₂, H₂⟩ := H₂ L hl2 β hβ h m hh hm hroot
   obtain ⟨K₃, hK₃, H₃⟩ := H₃ L hl3 β hβ h m hh hm hroot
   obtain ⟨K₄, hK₄, H₄⟩ := exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le.{u, v} β h 2
-  refine ⟨K₄ * (5 * K₂ + 4 * K₀ ^ 2 + 200 * K₃ + 8 * K₀ ^ 4 + 2 * K₁ + 2 * K₀), by positivity, ?_⟩
+  refine ⟨K₄ * (5 * (32 * K₂) + 4 * K₀ ^ 2 + 200 * K₃ + 8 * K₀ ^ 4 + 2 * K₁ + 2 * K₀),
+    by positivity, ?_⟩
   intro ι κ _ _ _ _ k₀ hN hM A hA hAk μ r hr hμ hrr hk i j hj
   have hL1 : 1 ≤ L := hL₁.trans hl1
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 hN
@@ -409,17 +383,26 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div :
   have hBR : ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖z‖ ≤ 2 := fun z hz =>
     norm_le_two_of_mem_hopfieldBall hL1 hβ.le hm.le hm1 hz
   have H₁ := H₁ ι κ k₀ hN hM hA hAk i
-  obtain ⟨b1, b2, b3⟩ := H₂ ι κ k₀ hN hM hA hAk
-  have t4 := integral_sum_offPivotProj_pow_four_le k₀ hB hB0 hN1 hMN (K₃ := 25 * K₃)
+  have hT := ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA
+  obtain ⟨F₁, F₂, -⟩ := H₂ ι κ k₀ hN hM hA hAk
+  have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
+      hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e] :=
+    isProbabilityMeasure_localizedGibbs hB hB0
+  have hG (e : ι → κ → ℤˣ) : ∀ᵐ z
+      ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e], ‖z‖ ≤ 2 :=
+    (ae_mem_localizedGibbs hB).mono hBR
+  obtain ⟨b1, b2, b3⟩ := field_fluctuations_le k₀ hT hBR (one_pos.trans_le hN1) hK₂.le F₁
+    (F₂ (EuclideanSpace ℝ κ))
+  have t4 := integral_sum_offPivotProj_pow_four_le k₀ hT hG hN1 hMN (K₃ := 25 * K₃)
     (by positivity) (fun k => (H₃ ι κ k₀ hN hM hA hAk
       (fun z => A.adjoint z k) 1 2 (by fun_prop) zero_le_one
-      (fun y _ z _ => (abs_adjoint_apply_sub_le hA k y z).trans_eq (one_mul _).symm)
-      (fun z hz => (abs_adjoint_apply_le hA k z).trans (hBR z hz))).trans_eq (by ring)) hk
+      (fun y _ z _ => (abs_apply_sub_le hT k y z).trans_eq (one_mul _).symm)
+      (fun z hz => (abs_apply_le hT k z).trans (hBR z hz))).trans_eq (by ring)) hk
   have key := (H₄ k₀ hA hB hB0 hBR (β * Fintype.card ι) μ
     (∫ e, ∫ z, ‖offPivotProj k₀ (A.adjoint z)‖ ^ 2
       ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, A; e] ∂signMatrixLaw[ι, κ])
     hr i j hj).trans (mul_le_mul_of_nonneg_left (add_le_add (add_le_add
-      (integral_fluctuations_localizedGibbs_le k₀ hB hB0 hBR hN1 b1 b2 b3 t4 hμ hrr)
+      (integral_fluctuations_le k₀ hG hN1 b1 b2 b3 t4 hμ hrr)
       ((abs_sub_le _ _ _).trans (add_le_add H₁.1 ((abs_sub_comm _ _).trans_le hμ))))
       ((abs_sub_le _ _ _).trans (add_le_add H₁.2 ((abs_sub_comm _ _).trans_le hrr)))) hK₄.le)
   exact key.trans_eq (by ring)

@@ -95,7 +95,7 @@ theorem integral_normalizedResolventTrace_kernel_eq_sum_types {τ : Type*} [Fint
   have hint (a : ι) : Integrable (fun x => (H x - z • 1)⁻¹ a a) (Measure.pi fun a => μ (c a)) :=
     Integrable.of_bound
       ((TauCeti.measurable_matrix_inv.comp hmeas).eval_matrix).aestronglyMeasurable |z.im|⁻¹
-      (.of_forall fun x => (hH x).norm_inv_apply_self_le hz a)
+      (.of_forall fun x => (hH x).norm_inv_apply_le hz a a)
   have hrepa (a : ι) : ∫ x, (H x - z • 1)⁻¹ a a ∂Measure.pi (fun a => μ (c a)) =
       ∫ x, (H x - z • 1)⁻¹ (rep (c a)) (rep (c a)) ∂Measure.pi (fun a => μ (c a)) := by
     have hc (i : ι) : c (Equiv.swap a (rep (c a)) i) = c i := by

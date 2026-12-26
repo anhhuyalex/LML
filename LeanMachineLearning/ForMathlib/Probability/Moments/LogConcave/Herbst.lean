@@ -55,7 +55,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "trunc(" n ", " f ", " x ")" => max (-(n : ℝ)) (min n (f x))
 
 private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
-    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith A f) (n : ℕ) (c : ℝ) :
@@ -63,7 +63,6 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
       ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 *
         ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂((μ₀.restrict C).tilted fun x => -H x) := by
   set G := (μ₀.restrict C).tilted fun x => -H x
-  have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   let B : ℝ≥0 := ‖c‖₊ * A
   let u (x : E) : ℝ := c * trunc(n, f, x)
   let g (x : E) : ℝ := Real.exp (u x)
@@ -84,8 +83,8 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
   have hgD (x : E) : ‖g x‖ ≤ D := by
     rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ g x from Real.exp_nonneg _)]
     exact Real.exp_le_exp.mpr ((le_abs_self _).trans (hum x))
-  obtain ⟨hs, hv⟩ := variance_le_integral_limsup_sq_of_midpoint_gap hC hZ hC0 hmid hκ hg
-    (ae_of_all _ hgD)
+  obtain ⟨hs, hv⟩ := variance_le_integral_limsup_sq_of_midpoint_gap (μ₀ := μ₀) hC hmid
+    hκ hg (ae_of_all _ hgD)
   have hi : Integrable (fun x => g x ^ 2) G :=
     Integrable.of_bound (hg.continuous.measurable.pow_const 2).aestronglyMeasurable ((D : ℝ) ^ 2)
       (ae_of_all _ fun x => by
@@ -108,7 +107,7 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
   rfl
 
 private theorem aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_of_midpoint_gap
-    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
@@ -122,7 +121,7 @@ private theorem aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_o
     (ae_mem_of_tilted_restrict (hC.nullMeasurableSet μ₀)).mono fun _ hx => hfg hx
   refine ⟨hg.continuous.measurable.aemeasurable.congr he.symm, fun n c => ?_⟩
   have hgvar := variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
-    hC hZ hC0 hmid hκ hg n c
+    (μ₀ := μ₀) hC hmid hκ hg n c
   have he₁ : (fun x => Real.exp (c * trunc(n, f, x))) =ᵐ[G]
       fun x => Real.exp (c * trunc(n, g, x)) :=
     he.mono fun x hx => congrArg (fun y => Real.exp (c * max (-(n : ℝ)) (min n y))) hx
@@ -132,9 +131,11 @@ private theorem aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_o
   rwa [variance_congr he₁, integral_congr_ae he₂]
 
 /-- **Herbst's bound** for observables Lipschitz on the convex support of a uniformly
-log-concave law. -/
+log-concave law.
+If `exp (-H)` is not integrable on `C`, or `C` is a null set, the statement holds trivially, because
+Mathlib's tilted measure is then zero. -/
 theorem integrable_and_integral_exp_mul_sub_integral_le_of_lipschitzOnWith_of_midpoint_gap
-    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C)
@@ -145,24 +146,31 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_lipschitzOnWith_of_mi
         Real.exp (lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) /
           (2 - lam ^ 2 * ((A : ℝ) ^ 2 / (2 * κ)) / 2)) := by
   subst hG
+  rcases eq_or_ne ((μ₀.restrict C).tilted fun x => -H x) 0 with h0 | h0
+  · simp [h0, Real.exp_nonneg]
+  obtain ⟨hC0, hZ⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
   have := isProbabilityMeasure_tilted_restrict hC0 hZ
   obtain ⟨hm, hv⟩ := aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_of_midpoint_gap
-    hC hZ hC0 hmid hκ hf
+    (μ₀ := μ₀) hC hmid hκ hf
   exact integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le
     hm (fun n c _ => hv n c) hlam
 
 /-- The centered Lipschitz observable has a subexponential MGF on the same convex domain. -/
 theorem hasSubexponentialMGF_sub_integral_of_lipschitzOnWith_of_midpoint_gap
-    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
     HasSubexponentialMGF (fun x => f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x))
       (2 * ((A : ℝ) ^ 2 / (2 * κ))) (Real.sqrt ((A : ℝ) ^ 2 / (2 * κ) / 2))
       ((μ₀.restrict C).tilted fun x => -H x) := by
+  rcases eq_or_ne ((μ₀.restrict C).tilted fun x => -H x) 0 with h0 | h0
+  · rw [h0]
+    exact ⟨fun _ _ => integrable_zero_measure, fun _ _ => by simp [mgf, Real.exp_nonneg]⟩
+  obtain ⟨hC0, hZ⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
   have := isProbabilityMeasure_tilted_restrict hC0 hZ
   obtain ⟨hm, hv⟩ := aemeasurable_and_variance_exp_truncation_le_of_lipschitzOnWith_of_midpoint_gap
-    hC hZ hC0 hmid hκ hf
+    (μ₀ := μ₀) hC hmid hκ hf
   exact hasSubexponentialMGF_sub_integral_of_variance_exp_truncation_le hm fun n c _ => hv n c
 
 end MeasureTheory

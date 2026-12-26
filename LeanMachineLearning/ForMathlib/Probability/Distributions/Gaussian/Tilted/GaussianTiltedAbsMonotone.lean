@@ -302,8 +302,8 @@ private theorem integral_comp_add_mul_le_of_abs_le (hV : Measurable V)
   · simpa only [tilted_const] using this
   · simp only [Pi.add_apply]
     generalize V (s * y) = u
-    rw [Real.exp_add _ (1 * u), Real.exp_add _ (-1 * u), ← mul_add, norm_mul, mul_comm, add_zero,
-      Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
+    rw [Real.exp_add _ (1 * u), Real.exp_add _ (-1 * u), ← mul_add, mul_comm]
+    simp only [norm_mul, add_zero, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
     refine mul_le_mul_of_nonneg_left (abs_le'.2 ⟨?_, ?_⟩) (Real.exp_pos _).le
     · linarith [Real.add_one_le_exp (1 * u), Real.exp_pos (-1 * u)]
     · linarith [Real.add_one_le_exp (-1 * u), Real.exp_pos (1 * u)]
@@ -333,9 +333,9 @@ theorem logMeanExp_sub_logMeanExp_le_of_abs_le (hV : Measurable V)
         logMeanExp (fun y => V' (x + s * y)) (gaussianReal 0 1) t =
           t⁻¹ * Real.log (∫ y, Real.exp (t * (V (x + s * y) - V' (x + s * y)))
             ∂(gaussianReal 0 1).tilted fun y => t * V' (x + s * y)) := fun x => by
-      rw [logMeanExp_of_ne_zero ht'.ne', logMeanExp_of_ne_zero ht'.ne', ← mul_sub,
-        ← Real.log_div (integral_exp_pos (hi x)).ne' (integral_exp_pos (hi' x)).ne',
-        integral_tilted, ← integral_div]
+      simp only [logMeanExp_of_ne_zero ht'.ne', integral_tilted]
+      rw [← mul_sub, ← Real.log_div (integral_exp_pos (hi x)).ne' (integral_exp_pos (hi' x)).ne',
+        ← integral_div]
       refine congrArg (fun r => t⁻¹ * Real.log r) (integral_congr_ae (.of_forall fun y => ?_))
       simp only [smul_eq_mul]
       rw [div_mul_eq_mul_div, ← Real.exp_add]

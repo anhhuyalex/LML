@@ -61,23 +61,6 @@ theorem exists_pos_eventually_almeidaThouless_le {β h q : ℝ}
   refine ⟨1 - a, sub_pos.2 ha1, ?_⟩
   simpa only [sub_sub_cancel] using (h4.tendsto (β, h, q)).eventually_le_const ha
 
-/-- **The two eigenvalues of the cavity system.** If the de Almeida–Thouless number is at most
-`1 - δ`, then `1 - β² (1 - 2q + q̂)` and `1 - β² (1 - 4q + 3q̂)` are at least `δ`, where
-`q̂ = 𝔼 tanh⁴ (β √q Z + h)`. -/
-theorem le_abs_one_sub_of_almeidaThouless_le {β h q δ : ℝ}
-    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 - δ) :
-    δ ≤ |1 - β ^ 2 * (1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| ∧
-      δ ≤ |1 - β ^ 2 *
-        (1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| := by
-  have hqq := qhat_le_of_fixedPoint β q h _ hfix rfl
-  rw [integral_one_sub_tanh_sq_sq_eq, hfix] at hAT
-  refine ⟨le_trans (by linarith) (le_abs_self _), le_trans ?_ (le_abs_self _)⟩
-  have := mul_le_mul_of_nonneg_left (show 1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4
-    ∂gaussianReal 0 1 ≤ 1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1 by
-      linarith) (sq_nonneg β)
-  linarith
-
 /-- The arithmetic of the induction step for the even moments. The moment `U` of order `2k + 2` is
 bounded by the odd moment `P`, by the moment `D` of order `2k` and by a power of `M⁻¹`. The odd
 moment is at most `U / (2K)` up to an exponentially small tail `A`. -/

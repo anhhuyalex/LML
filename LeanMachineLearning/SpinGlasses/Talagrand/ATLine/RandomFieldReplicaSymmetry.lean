@@ -114,8 +114,8 @@ private theorem eventually_site_field_sub_le {K δ q₀ μ₀ D : ℝ} (hδ : 0 
       (Set.left_mem_Icc.2 (by positivity)) _ fun _ _ => rfl).1
   obtain ⟨φ, -, h0, -, -, -, -, hφ⟩ := exists_sk_smart_path_profile_site_field hN0 (w / √q) q
     hq0.le η
-  rw [← hφ 0, h0, e, e2, Real.cos_zero, one_pow, mul_one] at key
-  exact key
+  rw [← hφ 0, h0] at key
+  simpa only [e, e2, Real.cos_zero, one_pow, mul_one] using key
 
 /-- The mean of `log cosh (w Z + a)` is Lipschitz in `w` and in `a`. -/
 private theorem abs_integral_log_cosh_sub_le (w w' a b : ℝ) :
@@ -319,8 +319,9 @@ private theorem abs_random_field_free_energy_sub_le (hν : Integrable (fun y => 
   refine (abs_integral_sub_integral_le hmp i2 i1 ((integrable_const (|β' ^ 2 - β ^ 2| / 2)).add
     ((integrable_sum_comp_eval fun _ => hi.abs).const_mul _)) fun η =>
       abs_sk_free_energy_site_field_sub_le hN β' β (fun i => h' (η i)) η).trans_eq ?_
-  rw [integral_add' (integrable_const _) ((integrable_sum_comp_eval fun _ => hi.abs).const_mul _),
-    e3, integral_const, probReal_univ, one_smul]
+  rw [integral_add' (integrable_const _)
+    ((integrable_sum_comp_eval fun _ => hi.abs).const_mul _), e3]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- The free energy of independent spins is Lipschitz in `w` and in the field, with the `L¹`
 distance. -/
@@ -523,8 +524,8 @@ private theorem eventually_random_field_sub_le_of_pos {β q D : ℝ}
       linarith [abs_nonneg y, (hε : 0 < ε)]
     · rw [e, integral_map_prod_comp_eq (hm ε) (f := fun x => Real.tanh x ^ 2) (by fun_prop)]
     · rw [e, integral_map_prod_comp_eq (hm ε) (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
-        (by fun_prop), div_pow, Real.sq_sqrt hQ0.le, div_mul_eq_mul_div, div_lt_one hQ0, hw2]
-      exact h2
+        (by fun_prop), div_pow, Real.sq_sqrt hQ0.le]
+      rwa [div_mul_eq_mul_div, div_lt_one hQ0, hw2]
 
 /-- **The replica symmetric formula of the SK model with a random field up to the de
 Almeida–Thouless line.** Let the fields at the sites be independent with a law `ν` that has a finite

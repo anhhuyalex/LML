@@ -37,13 +37,13 @@ theorem measureReal_gaussianReal_sqrt_mem_Ici {a c : ℝ} (ha : 0 ≤ a) (hc : 0
     (gaussianReal 0 1).real {ξ | √(a ^ 2 / c ^ 2) * z + √(1 - a ^ 2 / c ^ 2) * ξ ∈ Ici κ} =
       cdf (gaussianReal 0 1) (a * z - κ * c) := by
   have h1 : 1 - a ^ 2 / c ^ 2 = (1 / c) ^ 2 := by
-    rw [div_pow, one_pow, one_sub_div (by positivity), ← hac, add_sub_cancel_left]
+    have hsub : c ^ 2 - a ^ 2 = 1 := by rw [← hac, add_sub_cancel_left]
+    rw [div_pow, one_pow, one_sub_div (by positivity), hsub]
   have h2 : {ξ | √(a ^ 2 / c ^ 2) * z + √(1 - a ^ 2 / c ^ 2) * ξ ∈ Ici κ} =
       Ici (-(a * z - κ * c)) := by
     ext ξ
-    rw [h1, ← div_pow, Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity), mem_ofPred_eq,
-      mem_Ici, mem_Ici, div_mul_eq_mul_div, div_mul_eq_mul_div, one_mul, ← add_div,
-      le_div_iff₀ hc]
+    rw [h1, ← div_pow, Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity)]
+    simp only [mem_ofPred_eq, mem_Ici, div_mul_eq_mul_div, one_mul, ← add_div, le_div_iff₀ hc]
     constructor <;> intro h <;> linarith
   rw [h2, measureReal_gaussianReal_Ici_neg]
 

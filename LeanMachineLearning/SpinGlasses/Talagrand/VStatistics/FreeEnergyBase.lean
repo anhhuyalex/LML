@@ -204,11 +204,8 @@ theorem interpPressure_one {u : ℝ → ℝ → ℝ} (hsymm : ∀ x y, u x y = u
       (Measure.count : Measure (Fin (N + 1) → ℤˣ)) (Measure.pi fun _ : Fin M => γ)
       (fun σ => Real.exp (E ω.1.1 σ)))
   simp_rw [hlog]
-  let Pg := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-  let P := Measure.pi fun _ : Fin M => γ
-  let Q := Measure.pi fun _ : Fin (N + 1) => γ
-  change (∫ ω : InterpDisorder N M, L ω.1.1 ∂((Pg.prod P).prod Q)) = ∫ g, L g ∂Pg
-  rw [integral_prod_fun_fst_of_isProbabilityMeasure (Pg.prod P) Q (fun p => L p.1),
-    integral_prod_fun_fst_of_isProbabilityMeasure Pg P L]
+  exact (integral_prod_fun_fst_of_isProbabilityMeasure _ _
+    fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) => L p.1).trans
+      (integral_prod_fun_fst_of_isProbabilityMeasure _ _ L)
 
 end SpinGlasses

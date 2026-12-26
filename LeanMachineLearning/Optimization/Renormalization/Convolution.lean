@@ -108,13 +108,14 @@ theorem preactivation_ofOffsetTiedDense [Fintype ι] (L : DenseLayer ι κ) (k :
       ∑ i, ∑ dc ∈ window k, ∑ dd ∈ window k,
         L.weight o i * x i (c + dc) (d + dd) := rfl
 
-/-- Number of independent scalar parameters in a radius-`k` convolutional layer. -/
-def paramCount [Fintype ι] [Fintype κ] (_L : Conv2DLayer ι κ) (k : ℕ) : ℕ :=
+/-- Number of independent scalar parameters of a radius-`k` convolutional layer with input channels
+`ι` and output channels `κ`. -/
+def paramCount (ι κ : Type*) [Fintype ι] [Fintype κ] (k : ℕ) : ℕ :=
   Fintype.card κ + Fintype.card κ * Fintype.card ι * (2 * k + 1) ^ 2
 
 /-- The defining formula of `paramCount`, for rewriting. -/
-theorem paramCount_def [Fintype ι] [Fintype κ] (_L : Conv2DLayer ι κ) (k : ℕ) :
-    paramCount _L k =
+theorem paramCount_def (ι κ : Type*) [Fintype ι] [Fintype κ] (k : ℕ) :
+    paramCount ι κ k =
       Fintype.card κ + Fintype.card κ * Fintype.card ι * (2 * k + 1) ^ 2 := rfl
 
 end Conv2DLayer

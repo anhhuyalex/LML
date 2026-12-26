@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuasiconvexDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
@@ -63,6 +65,20 @@ theorem shcherbinaTirozziHardFunctional_def (α κ h τ q ρ : ℝ) :
       α * ∫ z, Real.log ((gaussianReal 0 1).real
         (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂(gaussianReal 0 1) +
       q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2 := rfl
+
+/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
+theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
+    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
+    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
+      (q x) (ρ x)) s := by
+  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
+  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
+  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
+  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
+    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
+      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
 
 private theorem sub_ratio_eq {x ρ : ℝ} (hx : 1 + x ≠ 0) :
     ρ - x * ρ / (1 + x) = ρ / (1 + x) := by
@@ -362,9 +378,9 @@ theorem deriv_mul_deriv_shcherbinaTirozziHardFunctional_ratio_pos {α κ h τ x 
       fun y => K y / 2 := by
     filter_upwards [eventually_gt_nhds hx] with y hy
     rw [(hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hy hρ).deriv]
-    change (1 + y) / y * (y / (2 * (1 + y)) * K y) = K y / 2
     have h1 : 1 + y ≠ 0 := by positivity
-    field_simp [hy.ne', h1]
+    have h2 : (1 + y) / y * (y / (2 * (1 + y))) = 1 / 2 := by field_simp
+    rw [← mul_assoc, h2, one_div, inv_mul_eq_div]
   rw [((hk.div_const 2).congr_of_eventuallyEq he).deriv]
   positivity
 
@@ -440,6 +456,32 @@ theorem strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv {α τ x : ℝ} 
   have hinv := inv_strictAnti₀ hρ hlt
   simp only [mul_assoc] at hp ⊢
   linarith
+
+/-- **Proposition 3.3.11 (3.150), overlap part, for every load and field:** `x ↦ G (x, ρ)` is
+quasiconvex on `(0, ∞)`. -/
+theorem quasiconvexOn_shcherbinaTirozziHardFunctional_ratio {α τ ρ : ℝ} (κ h : ℝ) (hα : 0 ≤ α)
+    (hτ : 0 ≤ τ) (hρ : 0 < ρ) :
+    QuasiconvexOn ℝ (Ioi 0) fun x =>
+      shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ := by
+  refine MonotoneOn.quasiconvexOn_of_hasDerivAt_mul ?_ (convex_Ioi 0)
+    (fun x (hx : 0 < x) => by positivity)
+    fun x hx => hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hx hρ
+  by_cases hαh : α ≠ 0 ∨ h ≠ 0
+  · exact (strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv hα hτ hρ hαh).monotoneOn
+  · push Not at hαh
+    simp only [hαh.1, hαh.2, zero_mul, zero_div, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, sub_zero]
+    exact monotoneOn_const
+
+/-- **Proposition 3.3.11 (3.150), radius part:** `ρ ↦ G (x, ρ)` is concave on `(0, ∞)`. -/
+theorem concaveOn_shcherbinaTirozziHardFunctional_self {α τ x : ℝ} (κ h : ℝ) (hα : 0 ≤ α)
+    (hτ : 0 ≤ τ) (hx : 0 ≤ x) :
+    ConcaveOn ℝ (Ioi 0) fun ρ =>
+      shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) ρ := by
+  refine AntitoneOn.concaveOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun ρ hρ =>
+    hasDerivAt_shcherbinaTirozziHardFunctional_self α κ h τ hx hρ) fun ρ hρ ρ' hρ' hle => ?_
+  exact div_le_div_of_nonneg_right ((strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv κ h
+    hα hτ).antitoneOn hρ hρ' hle) zero_le_two
 
 /-- The derivative of `F (q, ·)` at `ρ`, expressed in `x = q / (ρ - q)`. -/
 theorem hasDerivAt_shcherbinaTirozziHardFunctional_radius (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x)
@@ -524,14 +566,12 @@ private theorem div_sub_mul_div_one_add_eq_self {q ρ : ℝ} (hρ : ρ ≠ 0) (h
   field_simp
   rw [sub_add_cancel, mul_div_cancel_right₀ _ hρ]
 
-private theorem hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero {F : ℝ → ℝ} {q ρ : ℝ}
-    (hq : 0 < q) (hqρ : q < ρ) (hF : HasDerivAt F 0 q) :
-    let x := q / (ρ - q)
+private theorem hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero {F : ℝ → ℝ}
+    {q ρ x : ℝ} (hq : 0 < q) (hqρ : q < ρ) (hF : HasDerivAt F 0 q) (hxq : x = q / (ρ - q)) :
     0 < x ∧ x * ρ / (1 + x) = q ∧
       HasDerivAt (fun y => F (y * ρ / (1 + y))) 0 x := by
-  intro x
-  have hx : 0 < x := div_pos hq (sub_pos.mpr hqρ)
-  have hqx : x * ρ / (1 + x) = q :=
+  have hx : 0 < x := hxq ▸ div_pos hq (sub_pos.mpr hqρ)
+  have hqx : x * ρ / (1 + x) = q := hxq ▸
     div_sub_mul_div_one_add_eq_self (hq.trans hqρ).ne' (sub_pos.mpr hqρ).ne'
   have hinner := ((hasDerivAt_id x).mul_const ρ).div ((hasDerivAt_id x).const_add 1)
     (show 1 + x ≠ 0 by positivity)
@@ -548,12 +588,12 @@ theorem shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero {α κ h τ q ρ
       shcherbinaTirozziHardFunctional α κ h τ p ρ := by
   let x := q / (ρ - q)
   let y := p / (ρ - p)
-  obtain ⟨hx, hqx, hdx⟩ := hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero hq hqρ hc
+  obtain ⟨hx, hqx, hdx⟩ :=
+    hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero (x := x) hq hqρ hc rfl
   have hρ := hq.trans hqρ
   have hy : 0 < y := div_pos hp (sub_pos.mpr hpρ)
   have hpy : y * ρ / (1 + y) = p :=
     div_sub_mul_div_one_add_eq_self hρ.ne' (sub_pos.mpr hpρ).ne'
-  change x * ρ / (1 + x) = q at hqx
   have hyx : y ≠ x := by
     intro hxy
     exact hpq (by rw [← hpy, ← hqx, hxy])
@@ -615,20 +655,17 @@ theorem shcherbinaTirozziHardFunctional_self_le_of_hasDerivAt_zero {α τ x ρ r
 
 /-- A critical point `(q, ρ)` of `F` with `0 < q < ρ` gives the critical point
 `(x, ρ) = (q / (ρ - q), ρ)` of `G (x, ρ) = F (x ρ / (1 + x), ρ)`. -/
-theorem shcherbinaTirozziHardFunctional_ratio_critical (α κ h τ : ℝ) {q ρ : ℝ} (hq : 0 < q)
-    (hqρ : q < ρ)
+theorem shcherbinaTirozziHardFunctional_ratio_critical (α κ h τ : ℝ) {q ρ x : ℝ}
+    (hq : 0 < q) (hqρ : q < ρ)
     (hdq : HasDerivAt (fun q => shcherbinaTirozziHardFunctional α κ h τ q ρ) 0 q)
-    (hdρ : HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional α κ h τ q ρ) 0 ρ) :
-    let x : ℝ := q / (ρ - q)
+    (hdρ : HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional α κ h τ q ρ) 0 ρ)
+    (hxq : x = q / (ρ - q)) :
     0 < x ∧ q = x * ρ / (1 + x) ∧
       HasDerivAt (fun y => shcherbinaTirozziHardFunctional α κ h τ (y * ρ / (1 + y)) ρ) 0 x ∧
       HasDerivAt (fun r => shcherbinaTirozziHardFunctional α κ h τ (x * r / (1 + x)) r)
         0 ρ := by
-  intro x
   have hρ : 0 < ρ := hq.trans hqρ
-  obtain ⟨hx, hqx, hGx⟩ := hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero hq hqρ hdq
-  change 0 < x at hx
-  change x * ρ / (1 + x) = q at hqx
+  obtain ⟨hx, hqx, hGx⟩ := hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero hq hqρ hdq hxq
   have h1x : 0 < 1 + x := by linarith
   -- the `ρ`-derivatives of `F (q, ·)` and `G (x, ·)` agree where `∂G/∂x` vanishes
   refine ⟨hx, hqx.symm, hGx, ?_⟩
@@ -671,9 +708,9 @@ theorem eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_zero {α τ : ℝ} (κ 
   have hρ₁0 : 0 < ρ₁ := hq₁.trans hρ₁
   have hρ₂0 : 0 < ρ₂ := hq₂.trans hρ₂
   obtain ⟨hx₁, hq₁x, hG1x, hG1ρ⟩ :=
-    shcherbinaTirozziHardFunctional_ratio_critical α κ h τ hq₁ hρ₁ h1q h1ρ
+    shcherbinaTirozziHardFunctional_ratio_critical α κ h τ hq₁ hρ₁ h1q h1ρ rfl
   obtain ⟨hx₂, hq₂x, hG2x, hG2ρ⟩ :=
-    shcherbinaTirozziHardFunctional_ratio_critical α κ h τ hq₂ hρ₂ h2q h2ρ
+    shcherbinaTirozziHardFunctional_ratio_critical α κ h τ hq₂ hρ₂ h2q h2ρ rfl
   set x₁ : ℝ := q₁ / (ρ₁ - q₁)
   set x₂ : ℝ := q₂ / (ρ₂ - q₂)
   have hx : x₁ = x₂ ∧ ρ₁ = ρ₂ := by

@@ -38,12 +38,9 @@ theorem sum_exp_skVectorEnergy_hypercube (N d : ℕ) (β : ℝ) (g : FinPairs N 
       Real.exp (skVectorEnergy N β g (fun i u => ((σ i u : ℤ) : ℝ)))) =
       (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β 0 g σ)) ^ d := by
   simp_rw [skVectorEnergy_hypercube_eq_sum, Real.exp_sum]
-  let e := Equiv.piComm (fun _ : Fin N => fun _ : Fin d => ℤˣ)
-  have hs := e.sum_comp (fun τ => ∏ u, Real.exp (skGibbsEnergy N β 0 g (τ u)))
-  change (∑ σ : Fin N → Fin d → ℤˣ,
-    (fun τ : Fin d → Fin N → ℤˣ => ∏ u, Real.exp (skGibbsEnergy N β 0 g (τ u)))
-      (e σ)) = _
-  rw [hs, ← Fintype.prod_sum (fun (_ : Fin d) (σ : Fin N → ℤˣ) =>
+  refine (Fintype.sum_equiv (Equiv.piComm fun (_ : Fin N) (_ : Fin d) => ℤˣ) _
+    (fun τ => ∏ u, Real.exp (skGibbsEnergy N β 0 g (τ u))) fun _ => rfl).trans ?_
+  rw [← Fintype.prod_sum (fun (_ : Fin d) (σ : Fin N → ℤˣ) =>
     Real.exp (skGibbsEnergy N β 0 g σ))]
   simp
 

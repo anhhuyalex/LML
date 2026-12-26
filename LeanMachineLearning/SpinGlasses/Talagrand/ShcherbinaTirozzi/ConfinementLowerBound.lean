@@ -12,6 +12,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementMonotonicity
 
 /-!
@@ -151,21 +152,18 @@ private theorem le_log_partition_of_cone (hκ : 0 < κ) (hu : ∀ k, Measurable 
 private theorem integrable_and_integral_sum_sq (k : Fin M) :
     Integrable (fun d : Dis[N, M] => ∑ i, d.1 k i ^ 2) law[N, M] ∧
       ∫ d : Dis[N, M], ∑ i, d.1 k i ^ 2 ∂law[N, M] = N := by
-  have hmp (i : Fin N) : MeasurePreserving (fun d : Dis[N, M] => d.1 k i) law[N, M]
-      (gaussianReal 0 1) :=
-    ((measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i).comp
-      (measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        k)).comp measurePreserving_fst
-  have hi (i : Fin N) : Integrable (fun d : Dis[N, M] => d.1 k i ^ 2) law[N, M] :=
-    (hmp i).integrable_comp_of_integrable (g := fun x : ℝ => x ^ 2)
-      (memLp_id_gaussianReal 2).integrable_sq
-  have h1 (i : Fin N) : ∫ d : Dis[N, M], d.1 k i ^ 2 ∂law[N, M] = 1 := by
-    have h := integral_map (f := fun x : ℝ => x ^ 2) (hmp i).aemeasurable (by fun_prop)
-    rw [(hmp i).map_eq] at h
-    exact h.symm.trans integral_sq_gaussianReal_zero_one
-  refine ⟨integrable_finsetSum _ fun i _ => hi i, ?_⟩
-  rw [integral_finsetSum _ fun i _ => hi i]
-  simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  have hmp : MeasurePreserving (fun d : Dis[N, M] => d.1 k) law[N, M]
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      k).comp measurePreserving_fst
+  have hi (_ : Fin N) : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  refine ⟨hmp.integrable_comp_of_integrable (integrable_sum_comp_eval hi), ?_⟩
+  have h := integral_map (f := fun x : Fin N → ℝ => ∑ i, x i ^ 2) hmp.aemeasurable
+    (Measurable.aestronglyMeasurable (by fun_prop))
+  rw [hmp.map_eq, integral_sum_comp_eval hi] at h
+  simpa only [integral_sq_gaussianReal_zero_one, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, mul_one] using h.symm
 
 /-- The mean of the normalized norm of one constraint on an event `B`. -/
 private theorem integrable_and_integral_indicator_mul_sqrt_le (hκ : 0 < κ) (hN : 0 < N)
@@ -230,9 +228,10 @@ private theorem le_freeEnergy_of_forall_notMem (hκ : 0 < κ) (hN : 0 < N)
         (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ hu hu0 d.1 d.2)
       have h2 := Real.log_le_log (inv_pos.2 hZ)
         (inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le_sum hκ hu hu0 hub d.1 d.2)
+      have h1 : Real.log (κ / π) = -Real.log (π / κ) := by rw [← Real.log_inv, inv_div]
       rw [Real.log_inv, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp,
-        Real.log_rpow (by positivity), ← inv_div π κ, Real.log_inv] at h2
-      simp only [mul_add, mul_one, Finset.sum_add_distrib] at h2
+        Real.log_rpow (by positivity)] at h2
+      simp only [h1, mul_add, mul_one, Finset.sum_add_distrib] at h2
       simp only [indicator_of_mem hd, one_mul]
       linarith only [h2, mul_nonneg hL hN0.le]
     · simp only [indicator_of_notMem hd, zero_mul, mul_zero, Finset.sum_const_zero, sub_zero]
@@ -242,7 +241,7 @@ private theorem le_freeEnergy_of_forall_notMem (hκ : 0 < κ) (hN : 0 < N)
     (integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian (N := N) (h := h) hκ hu hu0 huD)
     hpt
   simp only [Pi.sub_apply] at h3
-  rw [integral_sub (integrable_const _) hint, integral_const, probReal_univ, one_smul,
+  rw [integral_const_sub_of_isProbabilityMeasure _ _ _ hint,
     integral_finsetSum _ fun k _ => (hY k).1.const_mul (b k)] at h3
   simp only [integral_const_mul] at h3
   have h4 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
@@ -370,7 +369,7 @@ theorem le_shcherbinaTirozzi_freeEnergy_of_quadratic (hκ : 0 < κ) (hκ1 : κ �
     (integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian (N := N) (h := 0) hκ hu hu0 huD)
     hpt).trans (integral_log_shcherbinaTirozziPartition_zero_field_le (h := h) hκ hu hu0 huD)
   simp only [Pi.sub_apply] at h1
-  rw [integral_sub (integrable_const _) hint, integral_const, probReal_univ, one_smul,
+  rw [integral_const_sub_of_isProbabilityMeasure _ _ _ hint,
     integral_finsetSum _ fun k _ => (hS k).1.const_mul _] at h1
   have h2 (k : Fin M) : b k / (4 * N) * N = b k / 4 := by field_simp
   simp only [integral_const_mul, (hS _).2, h2, ← Finset.sum_div] at h1
@@ -568,10 +567,10 @@ theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (
         hκ₀0 hκ₀1 (hN₀ N ((le_max_left _ _).trans hN)) (hWm ω) (hW0 ω) (hWb ω)
         (hW1.imp_right fun h => h ω))
     simp only [Pi.sub_apply] at h1
-    rw [integral_sub (integrable_const _) (hbi.const_mul 2), integral_const, probReal_univ,
-      one_smul, integral_const_mul 2, hκ₀, Real.log_exp, ← hκ₀, neg_neg,
-      mul_div_cancel₀ _ hc.ne'] at h1
-    linarith only [h1, hh2, hβ, hA, le_abs_self ρ₁]
+    have h2 : c * -Real.log κ₀ = A := by rw [hκ₀, Real.log_exp, neg_neg, mul_div_cancel₀ _ hc.ne']
+    rw [integral_const_sub_of_isProbabilityMeasure _ _ _ (hbi.const_mul 2), integral_const_mul]
+      at h1
+    linarith only [h1, h2, hh2, hβ, hA, le_abs_self ρ₁]
   · set κ₁ := 1 + 2 * A' / ρ₀ with hκ₁
     have hκ₁0 : 0 < κ₁ := one_pos.trans_le hκ₁1
     have h5 : √(1 / κ₁) ≤ 1 := Real.sqrt_le_one.2 ((div_le_one hκ₁0).2 hκ₁1)
@@ -587,8 +586,8 @@ theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (
           simp only [Pi.add_apply]
           linarith only [h6, h7])
     simp only [Pi.add_apply] at h1
-    rw [integral_add (integrable_const _) (hbi.const_mul 2), integral_const, probReal_univ,
-      one_smul, integral_const_mul 2, integral_const_mul] at h1
+    rw [integral_const_add_of_isProbabilityMeasure _ _ _ (hbi.const_mul 2), integral_const_mul 2,
+      integral_const_mul] at h1
     have h8 : 2 * A' < κ₁ * ρ₀ := (div_lt_iff₀ hρ₀).1 (lt_one_add _ : 2 * A' / ρ₀ < κ₁)
     refine lt_of_mul_lt_mul_left ?_ hκ₁0.le
     linarith only [h1, hβ, h8, hA']

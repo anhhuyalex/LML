@@ -39,7 +39,8 @@ theorem norm_le_one_of_inner_eq {α 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAdd
     (hc : ∀ a a', inner 𝕜 (c a) (c a') = K a a') (hK : ∀ a, K a a = 1) (a a' : α) :
     ‖K a a'‖ ≤ 1 := by
   have hnorm : ∀ a, ‖c a‖ = 1 := fun a => by
-    rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), hc, hK, RCLike.one_re, Real.sqrt_one]
+    rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), hc, hK]
+    simp
   simpa [hc, hnorm] using norm_inner_le_norm (𝕜 := 𝕜) (c a) (c a')
 
 namespace Matrix

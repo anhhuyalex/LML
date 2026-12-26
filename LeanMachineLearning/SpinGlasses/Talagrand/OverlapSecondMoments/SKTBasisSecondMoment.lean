@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex
 
 /-!
@@ -22,8 +21,6 @@ them. So they hold on every uniformly replica symmetric set of parameters, not o
 ## Main declarations
 
 * `SpinGlasses.sk_T_basis_second_moments`: Propositions 1.8.7, 1.8.10 and 1.8.11.
-* `SpinGlasses.sk_rect_second_moment`: Proposition 1.8.5, by `ν(rect²) = 4 ν(T_{12}²)`
-  (`integral_rect_sq_eq_four_mul_dev_dot_sq`).
 
 ## References
 
@@ -97,40 +94,5 @@ theorem sk_T_basis_second_moments {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifor
   rw [hsq hB] at h₂
   rw [hsq hC] at h₃
   refine ⟨h₁.trans ?_, h₂.trans ?_, h₃.trans ?_⟩ <;> gcongr <;> linarith
-
-/-- **Talagrand's Proposition 1.8.5 (Eq. (1.238))** for the `(N+1)`-spin system: on a
-uniformly replica symmetric set `Θ` of parameters,
-`ν(((σ¹ - σ²)·(σ³ - σ⁴)/(N+1))²) = 4 A² / (N+1) + O((N+1)^{-3/2})`, where `A²` is
-`skPairLimitVariance`, that is, `c₂ / (1 - β² c₂)` for `c₂ = 1 - 2q + q̂ = 𝔼 ch⁻⁴ (β z √q + h)`.
-The error is bounded by `K / (N+1)^{3/2}`
-with `K` independent of `N` and of `(β, h, q) ∈ Θ`. -/
-theorem sk_rect_second_moment {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ β h q : ℝ, (β, h, q) ∈ Θ → ∀ N : ℕ,
-      |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
-            fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2
-          ∂(Measure.pi fun _ : Fin 4 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-            h * ∑ i : Fin (N + 1), (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        4 * skPairLimitVariance β q (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4
-          ∂(gaussianReal 0 1)) / ((N : ℝ) + 1)| ≤
-      K / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
-  obtain ⟨K, hK, H⟩ := sk_T_basis_second_moments hΘ
-  refine ⟨4 * K, by positivity, fun β h q hx N => ?_⟩
-  have h1 := (H β h q _ hx rfl N _ fun _ _ => rfl).1
-  have hrect (g : FinPairs (N + 1) → ℝ) := integral_rect_sq_eq_four_mul_dev_dot_sq
-    (Measure.count.tilted ((skEnergy% N β h) g)) (fun i (y : Fin (N + 1) → ℤˣ) => ((y i : ℤˣ) : ℝ))
-    _ (fun _ => rfl) ((N + 1 : ℝ)⁻¹)
-  simp only [dotProduct]
-  simp_rw [hrect]
-  have h4 {a b c r : ℝ} (hab : |a - b / c| ≤ K / r) : |4 * a - 4 * b / c| ≤ 4 * K / r :=
-    calc |4 * a - 4 * b / c| = 4 * |a - b / c| := by
-          rw [mul_div_assoc, ← mul_sub, abs_mul, abs_of_pos four_pos]
-      _ ≤ 4 * (K / r) := by gcongr
-      _ = 4 * K / r := (mul_div_assoc _ _ _).symm
-  rw [integral_const_mul]
-  exact h4 h1
 
 end SpinGlasses

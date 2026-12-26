@@ -59,9 +59,10 @@ theorem IsStepPath.setIntegral_mul_ite_le_stepPath {k : ℕ} {ζ q : ℕ → ℝ
     simp only [h.le_stepPath_iff hq hj hu, Set.indicator_apply, Set.mem_Ici, mul_ite, mul_one,
       mul_zero]
   rw [← integral_Ico_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ico hind,
-    setIntegral_indicator measurableSet_Ici, Set.Ico_inter_Ici,
-    sup_of_le_right (h.weight_nonneg hj), integral_Ico_eq_integral_Ioo,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (h.weight_le_one hj)]
+    setIntegral_indicator measurableSet_Ici]
+  rw [Set.Ico_inter_Ici, sup_of_le_right (h.weight_nonneg hj)]
+  rw [integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le (h.weight_le_one hj)]
 
 /-- **Synchronization of spin and tree overlaps gives the block averages of the quantile**
 (OpenAI, Section 5.3, the identity behind (5.20)): let `μ` be an exchangeable probability law on

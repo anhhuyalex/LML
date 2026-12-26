@@ -108,15 +108,16 @@ theorem integral_exp_mul_log_sk_partition_add_const (N : ℕ) (β h t : ℝ) :
       ring
     simp_rw [this]
     rw [← Finset.sum_mul, Real.log_mul (skPartition_pos N β h z.1).ne' (Real.exp_ne_zero _),
-      Real.log_exp, skPartition_rpow_eq_exp_mul_log, ← Real.exp_add]
+      Real.log_exp]
+    rw [skPartition_rpow_eq_exp_mul_log, ← Real.exp_add]
     congr 1
     ring
   simp_rw [hpt]
   rw [integral_prod_mul (fun g : FinPairs N → ℝ =>
       (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t)
     (fun x : ℝ => Real.exp (t * ((√2)⁻¹ * β) * x)), integral_exp_mul_gaussianReal_zero_one,
-    mul_comm,
-    show (t * ((√2)⁻¹ * β)) ^ 2 / 2 = t ^ 2 * β ^ 2 * (√2 ^ 2)⁻¹ / 2 by ring,
+    mul_comm]
+  rw [show (t * ((√2)⁻¹ * β)) ^ 2 / 2 = t ^ 2 * β ^ 2 * (√2 ^ 2)⁻¹ / 2 by ring,
     Real.sq_sqrt zero_le_two]
   congr 2
   ring
@@ -154,7 +155,7 @@ theorem integral_rpow_skPartition_mul_comparison {N M : ℕ} (hN : 0 < N) (hM : 
   have key := integral_exp_mul_log_sum_exp_prod_comparison (hlF.reindex (Fin.appendEquiv N M)) hlN
     hlM (fun p => h0F _) h0N h0M
     (fun p => by
-      rw [hcN, hcM, hcF, hself hN, hself hM, hself hNM]
+      simp only [hcN, hcM, hcF, hself hN, hself hM, hself hNM]
       push_cast
       ring)
     (fun p q => by

@@ -78,8 +78,9 @@ theorem integral_abs_cavityDensity_sub_prod_marginals_le_two
             ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)|
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ≤ 2 := by
   have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ A η ω
+  have hθ' := fun t x => le_of_abs_le (hθ t x)
   exact integral_abs_sub_prod_integral_update_le_two η (cavityDensity_nonneg A η _ _ _)
-    (integrable_cavityDensity hθm hθ A η _ _ _) (integral_cavityDensity hθm hθ A η _ _ _)
+    (integrable_cavityDensity hθm hθ' A η _ _ _) (integral_cavityDensity hθm hθ' A η _ _ _)
 
 end PerDisorder
 
@@ -220,7 +221,9 @@ theorem exists_integral_integral_abs_marginal_sub_le (p : ℕ) (hp : 2 ≤ p)
   have hPp := isProbabilityMeasure_pi_map_eval ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
     (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
       (fun I => (ω (restrictClause A I)).2)))
-  exact integral_abs_integral_update_sub_le (fun _ : {j // ¬ j ∉ A} => η) ℓ
-    (integrable_cavityDensity hθm' hθ A η _ _ _) (integrable_cavityDensity hθm' hθ A η _ _ _)
+  have h (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :=
+    integrable_cavityDensity hθm' (fun _ _ => le_of_abs_le (hθ _ _)) A η
+      (fun I => (ω I).1) (fun I => (ω I).2) μ
+  exact integral_abs_integral_update_sub_le (fun _ : {j // ¬ j ∉ A} => η) ℓ (h _) (h _)
 
 end SpinGlasses

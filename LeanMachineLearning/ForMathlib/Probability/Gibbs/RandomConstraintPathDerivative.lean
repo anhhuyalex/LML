@@ -345,11 +345,6 @@ theorem exists_constraint_energy_bounds (K ι E : Type*) [Fintype K] [Fintype ι
     integrable_one_add_sum_abs_constraintCoord_pow, fun hX hqκ hqL hW0 hWD hp hβ hγ hC =>
       constraint_energy_bounds hX hqκ hqL hW0 hWD hp hβ hγ hC.ge⟩
 
-private theorem measurable_of_hasDerivAt {f f' : ℝ → ℝ} (h : ∀ y, HasDerivAt f (f' y) y) :
-    Measurable f' := by
-  rw [show f' = deriv f from funext fun y => (h y).deriv.symm]
-  exact measurable_deriv f
-
 private theorem measurable_constraintDeriv [Fintype ι] {E : Type*} [MeasurableSpace E]
     {X : ι → E → ℝ} (hX : ∀ i, Measurable (X i)) {A : K → ℝ → ℝ} (hA : ∀ k, Measurable (A k))
     (p β : ℝ) (j : (K × ι) ⊕ (K ⊕ ι)) :
@@ -375,7 +370,7 @@ private theorem hasDerivAt_and_measurable_of_hasFDerivAt {W : ℝ → ℝ → �
   · rw [hV]
     exact (measurable_fderiv_apply_const ℝ (fun z : ℝ × ℝ => W z.1 z.2) (1, 0)).comp
       measurable_prodMk_left
-  · exact measurable_of_hasDerivAt h
+  · exact (stronglyMeasurable_of_forall_hasDerivAt h).measurable
 
 private theorem abs_sum_le_mul_sq [Fintype K] {V : K → ℝ} {D C R : ℝ} (hR : 0 ≤ R)
     (hV : ∀ k, |V k| ≤ D) (hC : Fintype.card K * |D| ≤ C) : |∑ k, V k| ≤ C * (1 + R) ^ 2 := by
@@ -461,14 +456,11 @@ theorem hasDerivAt_integral_log_integral_exp_random_constraints [Fintype K] [Fin
   · refine key.congr_deriv ?_
     simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, constraintCoeff, constraintDeriv,
       constraintDeriv₂, Sum.elim_inl, Sum.elim_inr, zero_add, Finset.mul_sum, mul_pow, add_mul]
-  · intro r hr
-    have hm := fun k => (hWy r hr k).2.1
-    fun_prop
-  · intro r hr
-    have hm := fun k => (hWy r hr k).2.2.1
-    fun_prop
+  · exact fun r hr => have hm := fun k => (hWy r hr k).2.1; by fun_prop
+  · exact fun r hr => have hm := fun k => (hWy r hr k).2.2.1; by fun_prop
   · exact fun r hr j => (measurable_constraintDeriv hXm (fun k => (hWy r hr k).2.2.2) _ _ j).1
-  · exact fun j => (measurable_constraintDeriv hXm (measurable_of_hasDerivAt <| hA ·) _ _ j).2
+  · exact fun j => (measurable_constraintDeriv hXm
+      (fun k => (stronglyMeasurable_of_forall_hasDerivAt (hA k)).measurable) _ _ j).2
   · rintro r hr (j | k | i)
     exacts [(hp r hr).2.2, (hβ r hr).2.2, (hγ r hr).2.2]
   · exact fun r hr ω x => abs_sum_le_mul_sq (norm_nonneg x) (fun k => hVD r hr k _) (by linarith)

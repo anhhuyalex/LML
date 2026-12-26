@@ -117,7 +117,7 @@ theorem parisiDerivSecondMoment_le_of_abs_le (hf : Differentiable ℝ f)
 
 /-- Two levels with the weights `t` and `t'` and the variances `u` and `b - u`: the derivative in
 `u` is `(t - t') / 2` times the second moment of the derivative at the second level. -/
-private theorem hasDerivAt_parisiRecursion_two_levels (hf : Differentiable ℝ f)
+theorem hasDerivAt_parisiRecursion_two_levels (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (ζ : ℕ → ℝ) {b u : ℝ} (hu : u ∈ Ioo 0 b) (x : ℝ) :
     HasDerivAt (fun u => parisiRecursion f 2 ζ (fun p => √(if p = 0 then u else b - u)) x)

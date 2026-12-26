@@ -49,7 +49,8 @@ theorem fieldOverlapPath_const (hr : 0 ≤ r) {u : ℝ} (hu : u ∈ Ico (0 : ℝ
     fieldOverlapPath 1 (fun p => p) (fun p => if p = 0 then 0 else r) u =
       ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 := by
   rw [fieldOverlapPath_of_mem_Ico (isStepPath_const hr) zero_lt_one (by simpa using hu),
-    fieldDerivSecondMoment_def, parisiDerivSecondMoment_def, zero_add, parisiRecursionMean_succ]
+    fieldDerivSecondMoment_def, parisiDerivSecondMoment_def]
+  rw [zero_add, parisiRecursionMean_succ]
   simp [parisiRecursionMean_zero, parisiRecursion_zero, Real.deriv_log_cosh, mul_comm]
 
 /-- **The entropy of a constant path** `s = 𝔼 tanh² (z √r)`: the constant field path `r` is a
@@ -90,6 +91,12 @@ theorem perceptronParisiValue_le_perceptronRSFunctional_sub_log_two (hf : Measur
   rw [← EReal.coe_le_coe_iff, coe_perceptronRSFunctional_sub_log_two f α hr hs]
   exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable hf hi he hα
     (isStepPath_const hs1.1) (by simpa using hs1.2)
+
+/-- A sequence with `a N / N → x` also has the shifted limit `a (N + 1) / (N + 1) → x`. -/
+private theorem tendsto_succ_div_add_one {a : ℕ → ℝ} {x : ℝ}
+    (h : Tendsto (fun N : ℕ => a N / N) atTop (𝓝 x)) :
+    Tendsto (fun N : ℕ => a (N + 1) / ((N : ℝ) + 1)) atTop (𝓝 x) :=
+  (h.comp (tendsto_add_atTop_nat 1)).congr fun N => by rw [Function.comp_apply, Nat.cast_add_one]
 
 /-- **The replica-symmetric formula for a small `α`** (Talagrand, Theorem 2.4.2, and the limit
 theorem). There is a number `K ≥ 0` that depends only on `D` such that the following holds for all
@@ -134,24 +141,20 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
   -- the replica-symmetric value is continuous in `α`
   have hcont : ContinuousWithinAt (fun a => perceptronRSFunctional u a (r a) (q a)) (Ici 0) α := by
     rcases hα0.eq_or_lt with rfl | h
-    · exact hzero.continuousWithinAt
-    · exact (hpos α h hα3).continuousAt.continuousWithinAt
+    exacts [hzero.continuousWithinAt, (hpos α h hα3).continuousAt.continuousWithinAt]
   -- the loads `⌊(N + 1) α⌋ / (N + 1)`
   set M : ℕ → ℕ := fun N => ⌊(N : ℝ) * α⌋₊ with hM
   have hMlim : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) :=
     tendsto_natFloor_natCast_mul_div hα0
   have ha : Tendsto (fun N : ℕ => (M (N + 1) : ℝ) / ((N : ℝ) + 1)) atTop (𝓝 α) :=
-    (hMlim.comp (tendsto_add_atTop_nat 1)).congr fun N => by
-      rw [Function.comp_apply, Nat.cast_add_one]
+    tendsto_succ_div_add_one hMlim
   have ha0 (N : ℕ) : 0 ≤ (M (N + 1) : ℝ) / ((N : ℝ) + 1) := by positivity
   have hRS := hcont.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨ha, .of_forall ha0⟩)
   have hP := ((tendsto_integral_perceptronFreeEnergy hu.measurable hO hα0 hMlim).comp
       (tendsto_add_atTop_nat 1)).add_const (Real.log 2)
-  have hC : Tendsto (fun N : ℕ => C / ((N : ℝ) + 1)) atTop (𝓝 0) :=
-    ((tendsto_const_div_atTop_nhds_zero_nat C).comp (tendsto_add_atTop_nat 1)).congr fun N => by
-      rw [Function.comp_apply, Nat.cast_add_one]
   refine eq_sub_of_add_eq (tendsto_nhds_unique hP ?_)
-  refine tendsto_of_tendsto_of_dist hRS (squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_ hC)
+  refine tendsto_of_tendsto_of_dist hRS (squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_
+    (tendsto_succ_div_add_one (a := fun _ => C) (tendsto_const_div_atTop_nhds_zero_nat C)))
   filter_upwards [(ha.mul_const K₂).eventually_lt_const (hlt (by linarith)),
     (ha.mul_const K₃).eventually_lt_const hα3] with N hN2 hN3
   have h := h2 N (M (N + 1)) hd hb hN2.le (hfix _ (ha0 N) hN3.le).1 (hfix _ (ha0 N) hN3.le).2
@@ -160,7 +163,6 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
     hu.measurable hui hue _) (integrable_const _)] at h
   rw [dist_comm, Real.dist_eq]
   refine (le_of_eq ?_).trans h
-  have hN0 : ((N : ℝ) + 1) ≠ 0 := by positivity
-  simp [Function.comp_apply, mul_add, hN0]
+  simp [Function.comp_apply, mul_add, N.cast_add_one_ne_zero]
 
 end SpinGlasses

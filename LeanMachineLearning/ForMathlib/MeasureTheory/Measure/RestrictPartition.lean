@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Order.Disjointed
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Restricting measures to the cells of a partition
@@ -28,19 +29,10 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α]
 
-
 /-- Integration over a fixed measurable set is a measurable function of the measure. -/
 theorem MeasureTheory.Measure.measurable_lintegral_restrict {s : Set α} (hs : MeasurableSet s)
     {f : α → ℝ≥0∞} (hf : Measurable f) : Measurable fun μ : Measure α => ∫⁻ x in s, f x ∂μ :=
   (Measure.measurable_lintegral hf).comp (Measure.measurable_restrict hs)
-
-/-- Scaling the conditional measure `μ[|s]` by `μ s` recovers the restricted measure `μ.restrict s`,
-provided `μ s ≠ ∞`. -/
-theorem MeasureTheory.Measure.smul_cond_eq_restrict (μ : Measure α) {s : Set α} (hs : μ s ≠ ∞) :
-    μ s • μ[|s] = μ.restrict s := by
-  by_cases h0 : μ s = 0
-  · rw [h0, zero_smul, Measure.restrict_eq_zero.2 h0]
-  · simp [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel h0 hs]
 
 namespace ProbabilityTheory
 
@@ -50,7 +42,7 @@ theorem sum_meas_smul_cond {ι : Type*} [Countable ι] {μ : Measure α} {A : ι
     (hA : ∀ i, MeasurableSet (A i)) (hdisj : Pairwise (Function.onFun Disjoint A))
     (hfin : ∀ i, μ (A i) ≠ ∞) :
     (Measure.sum fun i => μ (A i) • μ[|A i]) = μ.restrict (⋃ i, A i) := by
-  simp_rw [Measure.smul_cond_eq_restrict _ (hfin _)]
+  simp_rw [measure_smul_cond (hfin _)]
   exact (Measure.restrict_iUnion hdisj hA).symm
 
 /-- The covering case: for a countable measurable partition into sets of finite mass,

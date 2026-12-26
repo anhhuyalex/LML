@@ -59,13 +59,11 @@ theorem exp_skReplicaMatLogPartition_const (β h V : ℝ) (hβV : 0 ≤ β * V) 
         ((ε l' : ℤ) : ℝ) + h * ∑ l, ((ε l : ℤ) : ℝ)) =
       Real.exp (-(n * β * V) / 2) * ∫ z : ℝ, Real.exp ((Real.sqrt (β * V) * z + h) *
         ∑ l, ((ε l : ℤ) : ℝ)) ∂(gaussianReal 0 1) := by
-    have hsum : ∑ l, ((ε l : ℤ) : ℝ) ^ 2 = n := by
-      simp [Int.units_cast_sq]
+    have hsum : ∑ l, ((ε l : ℤ) : ℝ) ^ 2 = n := by simp
     rw [sum_const_coupling V (fun l => ((ε l : ℤ) : ℝ)), hsum]
     simp_rw [hz ε]
-    rw [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, mul_pow, hsq,
-      ← mul_assoc, mul_comm (Real.exp (-(n * β * V) / 2)), mul_assoc, ← Real.exp_add,
-      ← Real.exp_add]
+    rw [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, mul_pow, hsq]
+    rw [mul_left_comm, ← Real.exp_add, ← Real.exp_add]
     congr 1
     ring
   simp_rw [hterm]
@@ -124,8 +122,8 @@ theorem skReplicaMatObjective_const (β h q : ℝ) (hβ : 0 < β) (hq : 0 ≤ q)
       -(n * β * (β * q)) / 2 + (n * Real.log 2 +
         Real.log (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1))) := by
     apply Real.exp_injective
-    rw [hexp, Real.exp_add, Real.exp_add, Real.exp_log hI, ← Real.log_pow,
-      Real.exp_log (by positivity)]
+    simp only [hexp, Real.exp_add, Real.exp_log hI, ← Real.log_pow,
+      Real.exp_log (by positivity : (0 : ℝ) < 2 ^ n)]
   rw [skReplicaMatObjective_def, hA, sum_sq_const_coupling]
   ring
 

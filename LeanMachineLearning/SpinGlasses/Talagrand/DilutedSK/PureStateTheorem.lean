@@ -107,13 +107,14 @@ theorem dilutedPropertyC_of_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν 
 /-- **The arithmetic of the induction step (6.40)–(6.41).** With `B = 4 p γ₀`, a constant
 `B* ≥ p B (1 + γ₀ V)`, `N ≤ 2 D`, and `16 γ₀ p U ≤ 1` where `1 ≤ V ≤ 1 + 4 U`, the bound of
 Proposition 6.2.6 is at most `(k B + B*) Q / N`. -/
-theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 < N) (hD0 : 0 < D)
+theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 < N)
     (hND : N ≤ 2 * D)
     (hk : 0 ≤ k) (hQ : 0 ≤ Q) (hγ : 0 ≤ γ) (hγγ₀ : γ ≤ γ₀) (hU : 0 ≤ U) (hV1 : 1 ≤ V)
     (hVU : V ≤ 1 + 4 * U) (h610 : 16 * γ₀ * p * U ≤ 1)
     (hB' : p * (4 * p * γ₀) * (1 + γ₀ * V) ≤ B') :
     Q * (p - 1 : ℕ) / D * (k * γ + 2 * (k * (4 * p * γ₀) + B' + (p - 1 : ℕ) * (4 * p * γ₀) *
       (1 + γ * V)) * γ * U * exp (γ * (V - 1))) ≤ (k * (4 * p * γ₀) + B') * Q / N := by
+  have hD0 : 0 < D := by linarith
   set q : ℝ := ((p - 1 : ℕ) : ℝ)
   have hqp : q ≤ p := Nat.cast_le.2 (Nat.sub_le p 1)
   have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg _
@@ -190,12 +191,11 @@ theorem dilutedBanachPropertyC_succ {E : Type w} [NormedAddCommGroup E] [NormedS
   obtain ⟨M, hfb⟩ := hfb
   refine (integral_abs_gibbs_ratio_le_of_propertyC p hθm hSm hθ ν hU η (by positivity) hB'0 hN hC
     lam le_rfl hlam K i a b hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf').trans ?_
-  have hD0 : (0 : ℝ) < ((Fintype.card ι - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
   have hND : (Fintype.card ι : ℝ) ≤ 2 * ((Fintype.card ι - 1 : ℕ) : ℝ) := by
     rw [Nat.cast_sub (by omega)]
     have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
     push_cast; linarith
-  exact propertyC_step_bound (Nat.cast_pos.2 (by omega)) hD0 hND (Nat.cast_nonneg _) hQ
+  exact propertyC_step_bound (Nat.cast_pos.2 (by omega)) hND (Nat.cast_nonneg _) hQ
     (by positivity) hlam hU0 hV1 hVU h610 hB'
 
 /-- **The induction step (6.41), scalar case.** -/

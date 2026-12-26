@@ -70,11 +70,14 @@ theorem integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift {κ : ℝ} (hκ :
         ∫ x : ℝ^N, Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k),
           (Real.sqrt (2 * κ))⁻¹ • (x + ((Real.sqrt (2 * κ))⁻¹ * h) • WithLp.toLp 2 g₀)⟫))
           ∂stdGaussian (ℝ^N)) := by
+  have hc (x : ℝ) : (Real.pi / κ) ^ ((N : ℝ) / 2) *
+      ((2 * κ / (2 * Real.pi)) ^ ((Module.finrank ℝ (ℝ^N) : ℝ) / 2) * x) = x := by
+    have h1 : 2 * κ / (2 * Real.pi) = (Real.pi / κ)⁻¹ := by field_simp
+    rw [finrank_euclideanSpace_fin, h1, Real.inv_rpow (by positivity),
+      mul_inv_cancel_left₀ (by positivity)]
   rw [← integral_mul_exp_field_eq_shift hκ h g₀ fun σ : ℝ^N =>
     Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k), σ⟫)),
-    integral_map_inv_sqrt_smul_stdGaussian (by positivity), ← mul_assoc, finrank_euclideanSpace_fin,
-    show 2 * κ / (2 * Real.pi) = (Real.pi / κ)⁻¹ by field_simp, Real.inv_rpow (by positivity),
-    mul_inv_cancel₀ (by positivity), one_mul]
+    integral_map_inv_sqrt_smul_stdGaussian (by positivity), hc]
   refine integral_congr_ae (ae_of_all _ fun σ => ?_)
   simp only [← sum_mul_eq_inner, ← Real.exp_add, shcherbinaTirozziHamiltonian]
   congr 1

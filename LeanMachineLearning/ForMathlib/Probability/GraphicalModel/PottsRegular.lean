@@ -31,6 +31,12 @@ open scoped Topology
 
 namespace Potts
 
+/-- The sum of the `d`-th powers of `a e^u` and `a e^{-u}` is a hyperbolic cosine. -/
+private theorem pow_mul_exp_add_pow_mul_exp_neg (a u : ℝ) (d : ℕ) :
+    (a * exp u) ^ d + (a * exp (-u)) ^ d = a ^ d * (2 * cosh (d * u)) := by
+  have h : 2 * cosh (d * u) = exp (d * u) + exp (-(d * u)) := by rw [cosh_eq]; ring
+  simp only [mul_pow, ← exp_natCast_mul, h, mul_neg, mul_add]
+
 /-- **The free entropy (6.12) for two colors** is the Bethe free entropy of the Ising ferromagnet
 of coupling `-β/2`, shifted by `-β d/4`: here `a = (1 + tanh h)/2` for a cavity field `h`. -/
 theorem ferromagnetFreeEntropy_two (β h : ℝ) (d : ℕ) :
@@ -56,27 +62,28 @@ theorem ferromagnetFreeEntropy_two (β h : ℝ) (d : ℕ) :
     rw [hedge, ← ht, ← htu, one_add_tanh]
     ring
   have hB : 1 - (1 - exp (-β)) * ((1 - (1 + m) / 2) / (2 - 1)) = c / cosh u * exp (-u) := by
-    have h1 : (1 - (1 + m) / 2) / (2 - 1) = (1 + -m) / 2 := by ring
-    have h2 : 1 + tanh J * -m = 1 + tanh (-u) := by rw [tanh_neg, htu, ht, mul_neg]
-    rw [h1, hedge, h2, one_add_tanh, cosh_neg]
+    have h2 : 1 + tanh J * -m = exp (-u) / cosh u := by
+      simpa only [tanh_neg, htu, ht, mul_neg, cosh_neg] using one_add_tanh (-u)
+    rw [show (1 - (1 + m) / 2) / (2 - 1) = (1 + -m) / 2 by ring, hedge, h2]
     ring
   have hC : 1 - (1 - exp (-β)) * (((1 + m) / 2) ^ 2 + (1 - (1 + m) / 2) ^ 2 / (2 - 1)) =
       c * (1 + tanh J * m ^ 2) := by
     rw [show ((1 + m) / 2) ^ 2 + (1 - (1 + m) / 2) ^ 2 / (2 - 1) = (1 + m ^ 2) / 2 by ring,
       hedge]
-  have hC0 : 0 < 1 + tanh J * m ^ 2 := one_add_tanh_mul_sq_pos J h
-  have hK : 0 < c / cosh u := div_pos hc0 (cosh_pos _)
   have hsum : (c / cosh u * exp u) ^ d + (2 - 1) * (c / cosh u * exp (-u)) ^ d =
       (c / cosh u) ^ d * (2 * cosh (d * u)) := by
-    have h2 : 2 * cosh (d * u) = exp (d * u) + exp (-(d * u)) := by rw [cosh_eq]; ring
-    rw [mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul, h2, mul_neg]
-    ring
+    rw [← pow_mul_exp_add_pow_mul_exp_neg, sub_eq_iff_eq_add.2 one_add_one_eq_two.symm, one_mul]
   have hlogc : log c = J + log (cosh J) := by
     rw [hc, log_mul (exp_pos _).ne' (cosh_pos _).ne', log_exp]
-  rw [ferromagnetFreeEntropy, regularBethe, hA, hB, hC, hsum,
-    log_mul (pow_ne_zero _ hK.ne') (mul_pos two_pos (cosh_pos _)).ne', log_pow,
-    log_div hc0.ne' (cosh_pos _).ne', log_mul hc0.ne' hC0.ne', hlogc, zero_add, ← hm, ← ht, ← hu]
-  rw [show β = -(2 * J) by rw [hJ]; ring, show tanh J * m ^ 2 = t * m by rw [ht]; ring]
+  have hvert : log ((c / cosh u) ^ d * (2 * cosh (d * u))) =
+      d * (J + log (cosh J) - log (cosh u)) + log (2 * cosh (d * u)) := by
+    rw [log_mul (pow_ne_zero _ (div_pos hc0 (cosh_pos _)).ne') (mul_pos two_pos (cosh_pos _)).ne',
+      log_pow, log_div hc0.ne' (cosh_pos _).ne', hlogc]
+  have hprod : log (c * (1 + tanh J * m ^ 2)) = J + log (cosh J) + log (1 + tanh J * m ^ 2) := by
+    rw [log_mul hc0.ne' (one_add_tanh_mul_sq_pos J h).ne', hlogc]
+  simp only [ferromagnetFreeEntropy, regularBethe, hA, hB, hC, hsum, hvert, hprod, zero_add,
+    ← hm, ← ht, ← hu]
+  rw [show β = -(2 * J) by rw [hJ]; ring]
   ring
 
 end Potts
@@ -133,28 +140,29 @@ private theorem log_sum_potts_weight_of_isRegularOfDegree {W : Type*} [Fintype W
 
 /-- The largest cavity field of the ferromagnet gives a belief propagation fixed point (6.11) of
 the two-color Potts model. -/
-private theorem ising_cavity_fixedPt {d : ℕ} (hd1 : 1 ≤ d) {β u : ℝ} (hβ : β < 0)
-    (hu : artanh (tanh (-β / 2) * tanh (((d : ℝ) - 1) * u)) = u) :
-    let a := (1 + tanh (((d : ℝ) - 1) * u)) / 2
+private theorem ising_cavity_fixedPt {d : ℕ} (hd1 : 1 ≤ d) {β u a : ℝ} (hβ : β < 0)
+    (hu : artanh (tanh (-β / 2) * tanh (((d : ℝ) - 1) * u)) = u)
+    (ha : a = (1 + tanh (((d : ℝ) - 1) * u)) / 2) :
     (1 - (1 - exp (-β)) * a) ^ (d - 1) / ((1 - (1 - exp (-β)) * a) ^ (d - 1) +
       (1 - (1 - exp (-β)) * (1 - a)) ^ (d - 1)) = a := by
-  intro a
+  subst ha
   set h := ((d : ℝ) - 1) * u with hh
+  set a := (1 + tanh h) / 2 with ha
   have hm : |tanh h| ≤ 1 := (abs_tanh_lt_one h).le
   have hcast : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by rw [Nat.cast_sub hd1, Nat.cast_one]
   have hfix : tanh h = -tanh (((d - 1 : ℕ) : ℝ) * artanh (tanh h * tanh (β / 2))) := by
     have h1 : tanh h * tanh (β / 2) = -(tanh (-β / 2) * tanh h) := by
       rw [show β / 2 = -(-β / 2) by ring, tanh_neg]
       ring
-    rw [h1, artanh_neg_eq_neg_artanh, hu, mul_neg, tanh_neg, neg_neg, hcast]
+    simp only [h1, artanh_neg_eq_neg_artanh, hu, mul_neg, tanh_neg, neg_neg, hcast, ← hh]
   have h2 := (Potts.ising_bp_iff β (tanh h) hm (d - 1)).2 hfix
   have hθ : 1 - exp (-β) ≤ 0 := sub_nonpos.2 (one_le_exp (neg_nonneg.2 hβ.le))
   have hlt := abs_lt.1 (abs_tanh_lt_one h)
   have hpos (x : ℝ) (hx : 0 ≤ x) : 0 < 1 - (1 - exp (-β)) * x := by
     linarith only [mul_nonpos_of_nonpos_of_nonneg hθ hx]
-  have hA : 0 < 1 - (1 - exp (-β)) * a := hpos a (by simp only [a]; linarith only [hlt.1])
+  have hA : 0 < 1 - (1 - exp (-β)) * a := hpos a (by rw [ha]; linarith only [hlt.1])
   have hB : 0 < 1 - (1 - exp (-β)) * (1 - a) :=
-    hpos (1 - a) (by simp only [a]; linarith only [hlt.2])
+    hpos (1 - a) (by rw [ha]; linarith only [hlt.2])
   rw [div_eq_iff (add_pos (pow_pos hA _) (pow_pos hB _)).ne']
   rw [show (2 : ℝ) - 1 = 1 by norm_num, one_mul, div_one] at h2
   exact h2.symm
@@ -180,7 +188,7 @@ theorem tendsto_sum_isRegularOfDegree_log_potts_two_div [l.IsCountablyGenerated]
     exists_tendsto_sum_isRegularOfDegree_log_partition_zero_field hd1 hn hev hJ
   set h := ((d : ℝ) - 1) * u
   refine ⟨(1 + tanh h) / 2, ?_, ?_⟩
-  · exact ising_cavity_fixedPt hd1 hβ (hJdef ▸ hu.1.2)
+  · exact ising_cavity_fixedPt hd1 hβ (hJdef ▸ hu.1.2) rfl
   · have hH : ∀ᶠ i in l, Even (Fintype.card (V i × Fin d)) := by simpa using hev
     have hdeg (i : κ) (v : V i) : #{x : V i × Fin d | x.1 = v} = d := by
       rw [card_filter_univ_fst_eq, Fintype.card_fin]

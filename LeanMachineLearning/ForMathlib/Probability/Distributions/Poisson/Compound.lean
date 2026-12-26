@@ -72,11 +72,13 @@ theorem lintegral_prod_mul_sum_infinitePi_const (s : Finset ι)
   have hj : ∀ j ∈ s, ∫⁻ x, ∏ i ∈ s, h (x i) * (if i = j then g (x i) else 1)
       ∂Measure.infinitePi (fun _ : ι => ν) =
         (∫⁻ y, h y * g y ∂ν) * (∫⁻ y, h y ∂ν) ^ (s.card - 1) := fun j hj => by
+    have he : ∏ i ∈ s.erase j, ∫⁻ y, h y * (if i = j then g y else 1) ∂ν =
+        (∫⁻ y, h y ∂ν) ^ (s.card - 1) := by
+      rw [prod_congr rfl (g := fun _ => ∫⁻ y, h y ∂ν) fun i hi => by simp [ne_of_mem_erase hi],
+        prod_const, card_erase_of_mem hj]
     rw [lintegral_prod_infinitePi (fun _ : ι => ν) s
       (φ := fun i y => h y * (if i = j then g y else 1)) fun i => hφ i j,
-      ← mul_prod_erase s _ hj,
-      prod_congr rfl (g := fun _ => ∫⁻ y, h y ∂ν) fun i hi => by simp [ne_of_mem_erase hi],
-      prod_const, card_erase_of_mem hj]
+      ← mul_prod_erase s _ hj, he]
     simp
   rw [sum_congr rfl hj, sum_const, nsmul_eq_mul, mul_assoc]
 
@@ -91,9 +93,7 @@ variable {M T : Type*} [Fintype M] [MeasurableSpace T] (ν : Measure T) [IsProba
 theorem hasLaw_sum_pi_poissonMeasure :
     HasLaw (fun n : M → ℕ => ∑ C, n C) (poissonMeasure (∑ C, r C))
       (Measure.pi fun C : M => poissonMeasure (r C)) := by
-  simpa using iIndepFun.hasLaw_sum_poissonMeasure (X := fun C (n : M → ℕ) => n C)
-    (s := Finset.univ) (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id)
-    fun C _ => (measurePreserving_eval (fun C => poissonMeasure (r C)) C).hasLaw
+  exact ⟨by fun_prop, TauCeti.Probability.map_sum_pi_poissonMeasure r⟩
 
 /-- The total count of independent Poisson counts is Poisson, as a change of variables for
 integrals. -/
@@ -182,11 +182,8 @@ theorem measure_exists_count_ne_zero_le (𝒞 : Finset M) :
     ext ω; simp
   rw [hset]
   refine (measure_biUnion_finset_le _ _).trans (sum_le_sum fun C _ => ?_)
-  rw [← Measure.map_apply (measurable_pi_apply C)
-    (measurable_fst (measurableSet_singleton 0).compl),
-    (measurePreserving_eval _ C).map_eq, ← Measure.map_apply measurable_fst
-      (measurableSet_singleton 0).compl, Measure.map_fst_prod, measure_univ, one_smul]
-  exact poissonMeasure_ne_zero_le (r C)
+  exact ((measurePreserving_fst.comp (measurePreserving_eval _ C)).measure_preimage
+    MeasurableSet.of_discrete.nullMeasurableSet).trans_le (poissonMeasure_ne_zero_le (r C))
 
 /-- **Compound Poisson blocks, real form.** For independent blocks `(N_C, (X_{C,k})_k)` with
 `N_C ~ Po(r_C)` and i.i.d. marks of law `ν`, and `Λ = ∑ r_C`,
@@ -235,9 +232,11 @@ theorem lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi {a b : �
   have hint : ∀ m : ℕ, ENNReal.ofReal (a + b * m) * (m : ℝ≥0∞) * ENNReal.ofReal U *
       ENNReal.ofReal V ^ (m - 1) =
       ENNReal.ofReal (U * (a * (m * V ^ (m - 1)) + b * (m ^ 2 * V ^ (m - 1)))) := fun m => by
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow hV0, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    congr 1; ring
+    have e : U * (a * (m * V ^ (m - 1)) + b * (m ^ 2 * V ^ (m - 1))) =
+        (a + b * m) * m * U * V ^ (m - 1) := by ring
+    rw [e, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity)]
+    simp only [ENNReal.ofReal_natCast, ENNReal.ofReal_pow hV0]
   simp_rw [hint]
   have hI : Integrable (fun m : ℕ => U * (a * (m * V ^ (m - 1)) + b * (m ^ 2 * V ^ (m - 1))))
       (poissonMeasure Λ) :=
@@ -245,8 +244,8 @@ theorem lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi {a b : �
       ((integrable_sq_mul_pow_sub_one_poissonMeasure Λ V).const_mul b)).const_mul U
   rw [← ofReal_integral_eq_lintegral_ofReal hI (ae_of_all _ fun m => by positivity),
     integral_const_mul, integral_add ((integrable_mul_pow_sub_one_poissonMeasure Λ V).const_mul a)
-      ((integrable_sq_mul_pow_sub_one_poissonMeasure Λ V).const_mul b),
-    integral_const_mul, integral_const_mul, integral_mul_pow_sub_one_poissonMeasure,
+      ((integrable_sq_mul_pow_sub_one_poissonMeasure Λ V).const_mul b)]
+  simp only [integral_const_mul, integral_mul_pow_sub_one_poissonMeasure,
     integral_sq_mul_pow_sub_one_poissonMeasure]
   congr 1; ring
 

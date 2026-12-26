@@ -107,7 +107,6 @@ theorem integral_skGibbsEnergy_gaussian_part_sq (hN : 0 < N) (σ : Fin N → ℤ
     simp only [dotProduct, sq]
   rw [hsecond]
   have hsum := sum_sk_first_moment_term_sq hN β σ
-  change (∑ p : FinPairs N, a p ^ 2 / 2) = _ at hsum
   rw [← Finset.sum_div] at hsum
   have hNne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
   have hcancel : (N : ℝ) * (β ^ 2 / 4 * (1 - (N : ℝ)⁻¹)) =

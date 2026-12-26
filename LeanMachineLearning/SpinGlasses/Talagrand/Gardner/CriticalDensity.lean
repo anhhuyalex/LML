@@ -275,8 +275,8 @@ private theorem integral_mills_affine_le {C a : ℝ} (hC : ∀ v, mills v ≤ C 
     have h1 := abs_add_le a (-Real.sqrt x * z)
     rw [abs_mul, abs_neg, abs_of_nonneg ha, abs_of_nonneg (Real.sqrt_nonneg x)] at h1
     linarith only [h1]
-  · rw [integral_add (integrable_const _) (hzi.const_mul _), integral_const_mul, integral_const,
-      probReal_univ, one_smul]
+  · simp only [integral_add (integrable_const _) (hzi.const_mul _), integral_const_mul,
+      integral_const, probReal_univ, one_smul]
 
 /-- The positive solution of `α 𝔼 A² = x` increases with the load. -/
 private theorem le_of_mul_integral_sq_eq {α β τ ρ x y : ℝ} (hα : 0 < α) (hτ : 0 ≤ τ) (hρ : 0 < ρ)
@@ -325,7 +325,7 @@ theorem exists_confinement_critical_of_lt_gardnerCriticalDensity {α₀ τ ρ : 
     · gcongr
       exact le_add_of_nonneg_right (by positivity)
     · have h := shcherbinaTirozziHardFunctional_critical_zero_load (κ := 1 / (2 * ρ))
-        (by positivity) 0 τ
+        (by positivity) 0 τ rfl rfl
       have e : (2 * (1 / (2 * ρ)))⁻¹ = ρ := by field_simp
       simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, add_zero,
         e] at h

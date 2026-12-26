@@ -27,8 +27,9 @@ theorem two_mul_exp_one_mul_div_sq_le_exp {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1
     have := Real.add_one_le_exp (Real.log (1 / a))
     rw [hexpu] at this; linarith
   have hexplam : Real.exp (4 * (1 + Real.log (1 / a))) = Real.exp 4 / a ^ 4 := by
-    rw [mul_add, mul_one, Real.exp_add, show 4 * Real.log (1 / a) = (4 : ℕ) * Real.log (1 / a)
-      by norm_num, Real.exp_natCast_mul, hexpu]
+    have h := Real.exp_natCast_mul 4 (Real.log (1 / a))
+    rw [hexpu, Nat.cast_ofNat] at h
+    rw [mul_one_add, Real.exp_add, h]
     field_simp
   rw [hexplam, div_le_div_iff₀ (by positivity) (by positivity)]
   have h4 : 8 * Real.exp 1 ≤ Real.exp 4 := by

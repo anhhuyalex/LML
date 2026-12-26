@@ -199,8 +199,8 @@ private theorem integral_disorder_pow_three_le (hN : 0 < N) (hM : M ≤ 10 * N) 
       rw [Real.norm_of_nonneg (pow_nonneg (hP0 d) 3)]
       exact hle d)
   refine ⟨hPi, (integral_mono hPi (hI.const_mul 16) hle).trans ?_⟩
-  rw [integral_const_mul, integral_add I3 A1, integral_add I2 (B1.const_mul _),
-    integral_add (integrable_const _) (C1.const_mul _), integral_const_mul, integral_const_mul]
+  simp only [integral_const_mul, integral_add I3 A1, integral_add I2 (B1.const_mul _),
+    integral_add (integrable_const _) (C1.const_mul _)]
   have hc3 : 0 ≤ c ^ 3 := by positivity
   have h1 := mul_le_mul_of_nonneg_left B2 hc3
   have h2 := mul_le_mul_of_nonneg_left C2 hc3
@@ -226,21 +226,22 @@ private theorem exists_constraint_map (N M : ℕ) (p : ℝ) (hp : |p| ≤ 1) {E 
     { toFun := fun ω => (L ω).toContinuousLinearMap
       map_add' := fun ω ω' => by
         ext x k
-        change L (ω + ω') x k = L ω x k + L ω' x k
-        simp only [hL, PiLp.add_apply, add_mul, Finset.sum_add_distrib, mul_add]
+        simp only [LinearMap.coe_toContinuousLinearMap', add_apply, hL,
+          PiLp.add_apply, add_mul, Finset.sum_add_distrib, mul_add]
       map_smul' := fun t ω => by
         ext x k
-        change L (t • ω) x k = t * L ω x k
-        simp only [hL, PiLp.smul_apply, smul_eq_mul, Finset.mul_sum]
+        simp only [LinearMap.coe_toContinuousLinearMap', smul_apply, RingHom.id_apply, hL,
+          PiLp.smul_apply, smul_eq_mul, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ => by ring }
   have hp2 : p ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one p).2 hp
-  refine ⟨B, hL, fun ω x => ?_, fun ω => ?_⟩
+  have hB (ω x k) : B ω x k = p * ∑ i, ω (Sum.inl (k, i)) * S x i := hL ω x k
+  refine ⟨B, hB, fun ω x => ?_, fun ω => ?_⟩
   · refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-    rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
-      Fintype.sum_sum_type, Fintype.sum_prod_type]
+    have h0 : ‖ω‖ ^ 2 = ∑ k, ∑ i, ω (Sum.inl (k, i)) ^ 2 + ∑ j, ω (Sum.inr j) ^ 2 := by
+      rw [EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type, Fintype.sum_prod_type]
+    rw [mul_pow, EuclideanSpace.real_norm_sq_eq, h0]
     have h1 (k : Fin M) : B ω x k ^ 2 ≤ (∑ i, ω (Sum.inl (k, i)) ^ 2) * ‖S x‖ ^ 2 := by
-      change L ω x k ^ 2 ≤ _
-      rw [hL, mul_pow, EuclideanSpace.real_norm_sq_eq]
+      rw [hB, mul_pow, EuclideanSpace.real_norm_sq_eq]
       have h2 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => ω (Sum.inl (k, i))) (S x)
       exact (mul_le_of_le_one_left (sq_nonneg _) hp2).trans h2
     refine (Finset.sum_le_sum fun k _ => h1 k).trans ?_
@@ -248,8 +249,9 @@ private theorem exists_constraint_map (N M : ℕ) (p : ℝ) (hp : |p| ≤ 1) {E 
     exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right
       (Finset.sum_nonneg fun i _ => sq_nonneg _)) (sq_nonneg _)
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x => ?_
-    change ‖p • (Matrix.toEuclideanLin (Matrix.of fun k i => ω (Sum.inl (k, i))) (S x))‖ ≤ _
-    rw [norm_smul, Real.norm_eq_abs, mul_assoc]
+    have e : B ω x = p • Matrix.toEuclideanLin (Matrix.of fun k i => ω (Sum.inl (k, i))) (S x) :=
+      rfl
+    rw [e, norm_smul, Real.norm_eq_abs, mul_assoc]
     exact (mul_le_of_le_one_left (norm_nonneg _) hp).trans
       ((Matrix.l2_opNorm_mulVec (Matrix.of fun k i => ω (Sum.inl (k, i))) (S x)).trans
         (mul_le_mul_of_nonneg_left (S.le_opNorm x) (norm_nonneg _)))
@@ -274,22 +276,20 @@ private theorem exists_field_maps (N M : ℕ) (β h : ℝ) {E : Type*}
   have hA1 : ‖ContinuousLinearMap.adjoint A‖ ≤ 1 := by
     rw [LinearIsometryEquiv.norm_map]
     exact A.opNorm_le_bound zero_le_one fun x => by simpa only [one_mul] using hA x
-  refine ⟨b, (ContinuousLinearMap.adjoint A).toLinearMap ∘ₗ w, fun ω k => rfl, fun ω x => ?_,
-    fun ω => ?_, fun ω => ?_⟩
-  · change ⟪ContinuousLinearMap.adjoint A (w ω), x⟫ = _
-    rw [ContinuousLinearMap.adjoint_inner_left, PiLp.inner_apply, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [RCLike.inner_apply, conj_trivial]
-    change A x i * (h * ω (Sum.inr (Sum.inr i))) = _
-    ring
-  · change ‖β • (WithLp.toLp 2 fun k => ω (Sum.inr (Sum.inl k)) : EuclideanSpace ℝ (Fin M))‖ ^ 2 = _
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, EuclideanSpace.real_norm_sq_eq]
-  · change ‖ContinuousLinearMap.adjoint A (w ω)‖ ^ 2 ≤ _
+  have hb (ω k) : b ω k = β * ω (Sum.inr (Sum.inl k)) := rfl
+  have hw (ω i) : w ω i = h * ω (Sum.inr (Sum.inr i)) := rfl
+  refine ⟨b, (ContinuousLinearMap.adjoint A).toLinearMap ∘ₗ w, hb, fun ω x => ?_, fun ω => ?_,
+    fun ω => ?_⟩
+  · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.adjoint_inner_left, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+      hw, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  · simp only [EuclideanSpace.real_norm_sq_eq, hb, mul_pow, Finset.mul_sum]
+  · rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
     have h1 : ‖ContinuousLinearMap.adjoint A (w ω)‖ ≤ ‖w ω‖ :=
       ((ContinuousLinearMap.adjoint A).le_of_opNorm_le hA1 _).trans_eq (one_mul _)
     refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans_eq ?_
-    change ‖h • (WithLp.toLp 2 fun i => ω (Sum.inr (Sum.inr i)) : EuclideanSpace ℝ (Fin N))‖ ^ 2 = _
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, EuclideanSpace.real_norm_sq_eq]
+    simp only [EuclideanSpace.real_norm_sq_eq, hw, mul_pow, Finset.mul_sum]
 
 /-- The three parts of the energy as linear maps of the disorder, with the bounds for them. -/
 private theorem exists_disorder_maps (hN : 0 < N) {p β h β₀ h₀ : ℝ} (hp : |p| ≤ 1)
@@ -407,8 +407,7 @@ private theorem size_bounds (hN : 0 < N) (hM : M ≤ 10 * N) {n lam : ℝ} (hn :
       (√N : ℝ)⁻¹ ^ 2 * Fintype.card (Fin M) ≤ max lam 10 := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hM' : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-  rw [inv_pow, Real.sq_sqrt hN0.le, inv_mul_le_iff₀ hN0, inv_mul_le_iff₀ hN0, Fintype.card_fin,
-    mul_comm (N : ℝ)]
+  simp only [inv_pow, Real.sq_sqrt hN0.le, inv_mul_le_iff₀ hN0, Fintype.card_fin, mul_comm (N : ℝ)]
   exact ⟨hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hN0.le),
     hM'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hN0.le)⟩
 
@@ -431,7 +430,7 @@ private theorem scaled_map_bounds {E : Type*} [NormedAddCommGroup E] [InnerProdu
     rw [smul_apply, norm_smul, Real.norm_of_nonneg ha0]
   refine ⟨fun x => (hS x).trans_le (mul_le_mul_of_nonneg_left (hA x) ha0),
     fun x => by rw [hS, mul_pow, ha2], fun x y => ?_⟩
-  rw [smul_apply, smul_apply, real_inner_smul_left, real_inner_smul_right, ← ha2]
+  simp only [smul_apply, real_inner_smul_left, real_inner_smul_right, ← ha2]
   ring
 
 /-- A bound for the fluctuations around the mean of `m`, in new coordinates of the disorder. -/

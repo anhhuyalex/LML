@@ -29,146 +29,114 @@ open MeasureTheory Real
 
 namespace MeasureTheory
 
+/-- The logarithm in the bounds of this file is positive. -/
+private lemma log_one_div_sqrt_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    0 < Real.log (1 / √δ) := by
+  have hs1 : √δ < 1 := (Real.sqrt_lt_sqrt hδ0.le hδ1).trans_eq Real.sqrt_one
+  exact Real.log_pos (by rwa [lt_div_iff₀ (Real.sqrt_pos.2 hδ0), one_mul])
+
 /-- Pointwise form of the regularization: if `X ≥ exp (-Y)` then
 `δ / (δ + X) ≤ √δ + Y / log (1 / √δ)`. -/
-theorem div_add_le_sqrt_add_div_log {X Y δ : ℝ} (hX : 0 ≤ X) (hY0 : 0 ≤ Y)
-    (hXY : exp (-Y) ≤ X) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+theorem div_add_le_sqrt_add_div_log {X Y δ : ℝ} (hY0 : 0 ≤ Y) (hXY : exp (-Y) ≤ X)
+    (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     δ / (δ + X) ≤ √δ + Y / Real.log (1 / √δ) := by
-  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
-  have hs1 : √δ < 1 := by
-    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
-  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
+  have hX : 0 < X := (exp_pos _).trans_le hXY
+  have hL := log_one_div_sqrt_pos hδ0 hδ1
   have hd : 0 < δ + X := by linarith
   by_cases h : √δ < X
   · have h1 : δ / (δ + X) ≤ √δ := by
       rw [div_le_iff₀ hd]
       have : δ = √δ * √δ := (Real.mul_self_sqrt hδ0.le).symm
-      nlinarith
+      nlinarith [Real.sqrt_nonneg δ]
     have : 0 ≤ Y / Real.log (1 / √δ) := div_nonneg hY0 hL.le
     linarith
   · push Not at h
     have h1 : δ / (δ + X) ≤ 1 := by rw [div_le_one hd]; linarith
     have h2 : Real.log (1 / √δ) ≤ Y := by
-      have : exp (-Y) ≤ √δ := hXY.trans h
-      have h3 := Real.log_le_log (exp_pos _) this
+      have h3 := Real.log_le_log (exp_pos _) (hXY.trans h)
       rw [Real.log_exp] at h3
       rw [one_div, Real.log_inv]
       linarith
-    have h4 : 1 ≤ Y / Real.log (1 / √δ) := by rw [le_div_iff₀ hL]; linarith
-    linarith [hs.le]
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- **Regularization of a small denominator (Talagrand, Lemma 6.7.10).** If `X ≥ exp (-Y)` with
-`Y ≥ 0` integrable and `E Y ≤ K` (for `X = ⟨Av ℰ⟩` and `Y = ⟨Av |H|⟩`, by Jensen), then for
-`0 < δ < 1`, `E δ / (δ + X) ≤ √δ + K / log (1 / √δ)`. -/
-theorem integral_div_add_le {X Y : Ω → ℝ} (hX : ∀ ω, 0 ≤ X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
-    (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
-    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    ∫ ω, δ / (δ + X ω) ∂P ≤ √δ + K / Real.log (1 / √δ) := by
-  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
-  have hs1 : √δ < 1 := by
-    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
-  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
-  have hpt : ∀ ω, δ / (δ + X ω) ≤ √δ + Y ω / Real.log (1 / √δ) := fun ω =>
-    div_add_le_sqrt_add_div_log (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1
-  have hint : Integrable (fun ω => √δ + Y ω / Real.log (1 / √δ)) P :=
-    (integrable_const _).add (hY.div_const _)
-  calc ∫ ω, δ / (δ + X ω) ∂P ≤ ∫ ω, (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => div_nonneg hδ0.le (by linarith [hX ω]))
-          hint (ae_of_all _ hpt)
-    _ = √δ + (∫ ω, Y ω ∂P) / Real.log (1 / √δ) := by
-        rw [integral_add (integrable_const _) (hY.div_const _), integral_div]
-        simp
-    _ ≤ √δ + K / Real.log (1 / √δ) := by
-        have := div_le_div_of_nonneg_right hK hL.le
-        linarith
+    have h4 : 1 ≤ Y / Real.log (1 / √δ) := by rwa [one_le_div hL]
+    linarith [Real.sqrt_nonneg δ]
 
 /-- **Pointwise form of Lemma 6.7.10.** If `|a| ≤ c x`, `x ≥ exp (-y)` and `y ≥ 0`, then for
 `0 < δ < 1`, `|a / x - a / (δ + x)| ≤ c (√δ + y / log (1 / √δ))`. -/
-theorem abs_div_sub_div_add_le {a x y c : ℝ} (hc : 0 ≤ c) (ha : |a| ≤ c * x) (hx : 0 ≤ x)
-    (hy0 : 0 ≤ y) (hxy : exp (-y) ≤ x) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+theorem abs_div_sub_div_add_le {a x y c : ℝ} (ha : |a| ≤ c * x) (hy0 : 0 ≤ y)
+    (hxy : exp (-y) ≤ x) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     |a / x - a / (δ + x)| ≤ c * (√δ + y / Real.log (1 / √δ)) := by
-  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
-  have hs1 : √δ < 1 := by
-    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
-  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
-  have h1 := div_add_le_sqrt_add_div_log hx hy0 hxy hδ0 hδ1
+  have hx : 0 < x := (exp_pos _).trans_le hxy
   have hd : 0 < δ + x := by linarith
-  by_cases h0 : x = 0
-  · have : a = 0 := by
-      rw [h0, mul_zero] at ha
-      exact abs_nonpos_iff.1 ha
-    simp only [this, zero_div, sub_self, abs_zero]
-    exact mul_nonneg hc (add_nonneg hs.le (div_nonneg hy0 hL.le))
-  · have hXp : 0 < x := lt_of_le_of_ne hx (Ne.symm h0)
-    have e : a / x - a / (δ + x) = a * δ / (x * (δ + x)) := by
-      field_simp
-      ring
-    rw [e, abs_div, abs_mul, abs_of_pos hδ0, abs_of_pos (mul_pos hXp hd)]
-    calc |a| * δ / (x * (δ + x)) ≤ (c * x) * δ / (x * (δ + x)) := by gcongr
-      _ = c * (δ / (δ + x)) := by field_simp
-      _ ≤ _ := mul_le_mul_of_nonneg_left h1 hc
+  have hc : 0 ≤ c := nonneg_of_mul_nonneg_left ((abs_nonneg a).trans ha) hx
+  have e : a / x - a / (δ + x) = a * δ / (x * (δ + x)) := by
+    field_simp
+    ring
+  rw [e, abs_div, abs_mul]
+  rw [abs_of_pos hδ0, abs_of_pos (mul_pos hx hd)]
+  calc |a| * δ / (x * (δ + x)) ≤ (c * x) * δ / (x * (δ + x)) := by gcongr
+    _ = c * (δ / (δ + x)) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left (div_add_le_sqrt_add_div_log hy0 hxy hδ0 hδ1) hc
 
-/-- **Lemma 6.7.10.** If `|A| ≤ C X`, `X ≥ exp (-Y)`, `Y ≥ 0` with `E Y ≤ K`, then for `0 < δ < 1`
-`E |A / X - A / (δ + X)| ≤ C (√δ + K / log (1 / √δ))`, a bound that tends to `0` with `δ`
-uniformly in everything but `C` and `K`. -/
-theorem integral_abs_div_sub_div_add_le {A X Y : Ω → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hA : ∀ ω, |A ω| ≤ C * X ω) (hX : ∀ ω, 0 ≤ X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
-    (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
-    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    ∫ ω, |A ω / X ω - A ω / (δ + X ω)| ∂P ≤ C * (√δ + K / Real.log (1 / √δ)) := by
-  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
-  have hs1 : √δ < 1 := by
-    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
-  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+
+/-- The three bounds below integrate a pointwise bound of the same form. -/
+private lemma integral_le_mul_sqrt_add_div_log {f Y : Ω → ℝ} (hf : ∀ ω, 0 ≤ f ω)
+    (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    {C : ℝ} (hC : 0 ≤ C) (hfY : ∀ ω, f ω ≤ C * (√δ + Y ω / Real.log (1 / √δ))) :
+    ∫ ω, f ω ∂P ≤ C * (√δ + K / Real.log (1 / √δ)) := by
   have hint : Integrable (fun ω => C * (√δ + Y ω / Real.log (1 / √δ))) P :=
     ((integrable_const _).add (hY.div_const _)).const_mul C
-  have hpt : ∀ ω, |A ω / X ω - A ω / (δ + X ω)| ≤ C * (√δ + Y ω / Real.log (1 / √δ)) := fun ω =>
-    abs_div_sub_div_add_le hC (hA ω) (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1
-  calc ∫ ω, |A ω / X ω - A ω / (δ + X ω)| ∂P ≤
-      ∫ ω, C * (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hint (ae_of_all _ hpt)
+  calc ∫ ω, f ω ∂P ≤ ∫ ω, C * (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
+        integral_mono_of_nonneg (ae_of_all _ hf) hint (ae_of_all _ hfY)
     _ = C * (√δ + (∫ ω, Y ω ∂P) / Real.log (1 / √δ)) := by
         rw [integral_const_mul, integral_add (integrable_const _) (hY.div_const _), integral_div]
         simp
     _ ≤ C * (√δ + K / Real.log (1 / √δ)) := by
-        have := div_le_div_of_nonneg_right hK hL.le
+        have := div_le_div_of_nonneg_right hK (log_one_div_sqrt_pos hδ0 hδ1).le
         exact mul_le_mul_of_nonneg_left (by linarith) hC
+
+/-- **Regularization of a small denominator (Talagrand, Lemma 6.7.10).** If `X ≥ exp (-Y)` with
+`Y ≥ 0` integrable and `E Y ≤ K` (for `X = ⟨Av ℰ⟩` and `Y = ⟨Av |H|⟩`, by Jensen), then for
+`0 < δ < 1`, `E δ / (δ + X) ≤ √δ + K / log (1 / √δ)`. -/
+theorem integral_div_add_le {X Y : Ω → ℝ} (hY0 : ∀ ω, 0 ≤ Y ω)
+    (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    ∫ ω, δ / (δ + X ω) ∂P ≤ √δ + K / Real.log (1 / √δ) := by
+  simpa only [one_mul] using integral_le_mul_sqrt_add_div_log (C := 1)
+    (fun ω => div_nonneg hδ0.le (add_nonneg hδ0.le ((exp_pos _).le.trans (hXY ω)))) hY hK hδ0 hδ1
+    zero_le_one fun ω => by
+      rw [one_mul]; exact div_add_le_sqrt_add_div_log (hY0 ω) (hXY ω) hδ0 hδ1
+
+/-- **Lemma 6.7.10.** If `|A| ≤ C X`, `X ≥ exp (-Y)`, `Y ≥ 0` with `E Y ≤ K`, then for `0 < δ < 1`
+`E |A / X - A / (δ + X)| ≤ C (√δ + K / log (1 / √δ))`, a bound that tends to `0` with `δ`
+uniformly in everything but `C` and `K`. -/
+theorem integral_abs_div_sub_div_add_le {A X Y : Ω → ℝ} {C : ℝ}
+    (hA : ∀ ω, |A ω| ≤ C * X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
+    (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    ∫ ω, |A ω / X ω - A ω / (δ + X ω)| ∂P ≤ C * (√δ + K / Real.log (1 / √δ)) := by
+  obtain ⟨ω₀⟩ := P.nonempty_of_neZero
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hA ω₀))
+    ((exp_pos _).trans_le (hXY ω₀))
+  exact integral_le_mul_sqrt_add_div_log (fun ω => abs_nonneg _) hY hK hδ0 hδ1 hC fun ω =>
+    abs_div_sub_div_add_le (hA ω) (hY0 ω) (hXY ω) hδ0 hδ1
 
 /-- **Lemma 6.7.10 for a product of ratios (6.217).** If `|A_j| ≤ X` for every `j` in a finite
 set `J`, `X ≥ exp (-Y)` and `E Y ≤ K`, then for `0 < δ < 1`
 `E |∏_j A_j / X - ∏_j A_j / (δ + X)| ≤ |J| (√δ + K / log (1 / √δ))`. -/
 theorem integral_abs_prod_div_sub_prod_div_add_le {J : Type*} [Fintype J] {A : J → Ω → ℝ}
-    {X Y : Ω → ℝ} (hA : ∀ j ω, |A j ω| ≤ X ω) (hX : ∀ ω, 0 ≤ X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
+    {X Y : Ω → ℝ} (hA : ∀ j ω, |A j ω| ≤ X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
     (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
     {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     ∫ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ∂P ≤
       Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
-  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
-  have hs1 : √δ < 1 := by
-    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
-  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
-  have hint : Integrable (fun ω => ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ))) P :=
-    integrable_finsetSum _ fun _ _ => (integrable_const _).add (hY.div_const _)
-  have hpt : ∀ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ≤
-      ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) := fun ω => by
-    have hd : 0 < δ + X ω := by linarith [hX ω]
-    have h := abs_prod_div_add_abs_sub_prod_div_le (hX ω) hδ0 (hA · ω)
-    rw [abs_of_nonneg (hX ω), abs_sub_comm, one_sub_div hd.ne', add_sub_cancel_right] at h
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact h.trans (mul_le_mul_of_nonneg_left
-      (div_add_le_sqrt_add_div_log (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1) (Nat.cast_nonneg _))
-  calc ∫ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ∂P ≤
-      ∫ ω, ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hint (ae_of_all _ hpt)
-    _ = Fintype.card J * (√δ + (∫ ω, Y ω ∂P) / Real.log (1 / √δ)) := by
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        rw [integral_const_mul, integral_add (integrable_const _) (hY.div_const _), integral_div]
-        simp
-    _ ≤ Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
-        have := div_le_div_of_nonneg_right hK hL.le
-        exact mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
+  refine integral_le_mul_sqrt_add_div_log (fun ω => abs_nonneg _) hY hK hδ0 hδ1
+    (Nat.cast_nonneg _) fun ω => ?_
+  have hX : 0 < X ω := (exp_pos _).trans_le (hXY ω)
+  have h := abs_prod_div_add_abs_sub_prod_div_le hX.le hδ0 (hA · ω)
+  rw [abs_of_pos hX, abs_sub_comm, one_sub_div (by positivity), add_sub_cancel_right] at h
+  exact h.trans (mul_le_mul_of_nonneg_left
+    (div_add_le_sqrt_add_div_log (hY0 ω) (hXY ω) hδ0 hδ1) (Nat.cast_nonneg _))
 
 /-- **Jensen's lower bound on an exponential average.** If `g ≥ -B` for an integrable `B` and
 `exp g` is integrable under a probability measure `P`, then `exp (-∫ B) ≤ ∫ exp g`. For the cavity

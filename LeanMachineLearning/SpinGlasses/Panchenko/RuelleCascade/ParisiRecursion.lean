@@ -383,10 +383,11 @@ theorem ofReal_exp_eq_lintegral_rpow {μ : Measure T} [NeZero μ] {f : T → ℝ
     (hf : Integrable (fun ξ => Real.exp (z * f ξ)) μ)
     (hx : x = z⁻¹ * Real.log (∫ ξ, Real.exp (z * f ξ) ∂μ)) :
     ENNReal.ofReal (Real.exp x) = (∫⁻ ξ, ENNReal.ofReal (Real.exp (f ξ)) ^ z ∂μ) ^ z⁻¹ := by
+  subst hx
   have hp := integral_exp_pos hf
   simp only [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul, mul_comm (f _)]
   rw [← ofReal_integral_eq_lintegral_ofReal hf (.of_forall fun _ => (Real.exp_pos _).le),
-    ENNReal.ofReal_rpow_of_pos hp, hx, Real.rpow_def_of_pos hp, mul_comm]
+    ENNReal.ofReal_rpow_of_pos hp, Real.rpow_def_of_pos hp, mul_comm]
 
 /-- **The Parisi recursion is well defined** (Panchenko, after Eq. (2.51)). Let the functions `X l`
 satisfy the recursion `X l θ = (1 / ζ l) log ∫ exp (ζ l X (l + 1) (θ, ξ)) dτ l(ξ)`, and let `s` be

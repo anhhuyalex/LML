@@ -58,6 +58,7 @@ theorem sk_cavity_lincomb_sq_le
   let L : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ :=
     ({ toFun := ν, map_add' := hadd, map_smul' := hsmul } :
       ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ) ∘ₗ LinearMap.mulLeft ℝ fun σ => W σ ^ 2
+  have hLν (f) : L f = ν fun σ => W σ ^ 2 * f σ := rfl
   have hL : ∀ f g, (∀ σ, f σ ≤ g σ) → L f ≤ L g := fun f g hfg =>
     hmono _ _ fun σ => mul_le_mul_of_nonneg_left (hfg σ) (sq_nonneg _)
   let D : ∀ j, ι j → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j i σ =>
@@ -65,12 +66,10 @@ theorem sk_cavity_lincomb_sq_le
       fun v : Fin N => (σ (b j i) v.castSucc : ℝ)) - q
   have hp (t : ∀ j, ι j) : L (fun σ => (∏ j, D j (t j) σ) ^ 2) ≤
       K / ((N : ℝ) + 1) ^ k := by
-    change ν (fun σ => W σ ^ 2 * (∏ j, D j (t j) σ) ^ 2) ≤ _
-    simpa only [ν, D, mul_pow] using
+    simpa only [hLν, ν, D, mul_pow] using
       hK β h q hx N n (fun j => a j (t j)) (fun j => b j (t j))
         (fun j => hab j (t j)) W hW
   have ht := L.apply_sq_prod_sum_le hL c D hp
-  change ν (fun σ => (W σ * ∏ j, ∑ i, c j i * D j i σ) ^ 2) ≤ _
   simp only [mul_pow]
   calc
     _ = L (fun σ => (∏ j, ∑ i, c j i * D j i σ) ^ 2) := rfl

@@ -46,7 +46,7 @@ private theorem tendsto_log_factorial_floor_div_sub_log :
       exact mul_le_of_le_one_left h (by linarith only [Nat.lt_floor_add_one x])
   have h := (hq.mul ((tendsto_log_factorial_sub_div.comp tendsto_nat_floor_atTop).add
     ((hq.log one_ne_zero).sub_const 1))).sub hr
-  rw [log_one, zero_sub, zero_add, one_mul, sub_zero] at h
+  simp only [log_one, zero_sub, zero_add, one_mul, sub_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with x hx
   have hx0 : 0 < x := one_pos.trans_le hx

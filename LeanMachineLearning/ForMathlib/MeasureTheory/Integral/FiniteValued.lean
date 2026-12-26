@@ -65,13 +65,4 @@ theorem norm_integral_comp_sub_smul_le_integral_comp [IsFiniteMeasure P] [Normed
   rw [← integral_const c, ← integral_sub (integrable_comp_of_finite hZ F) (integrable_const c)]
   exact norm_integral_le_of_norm_le (integrable_comp_of_finite hZ B) h
 
-/-- A pointwise bound `|F z - c| ≤ B z` on the finite value set of `Z` gives
-`|E F(Z) - c| ≤ E B(Z)` for a probability measure. -/
-theorem abs_integral_comp_sub_le_integral_comp [IsProbabilityMeasure P] (hZ : AEMeasurable Z P)
-    {F B : γ → ℝ} {c : ℝ} (h : ∀ z, |F z - c| ≤ B z) :
-    |∫ ω, F (Z ω) ∂P - c| ≤ ∫ ω, B (Z ω) ∂P := by
-  simpa only [Real.norm_eq_abs, probReal_univ, one_smul] using
-    norm_integral_comp_sub_smul_le_integral_comp hZ (F := F) (B := B) (c := c)
-      (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using h (Z ω))
-
 end MeasureTheory

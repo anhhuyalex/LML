@@ -179,12 +179,13 @@ private theorem lt_rhs_iff (hq : 2 ≤ q) (hθ : θ < 1) (n : ℕ) (ha : a ∈ I
   have ha1 : 0 < 1 - a := sub_pos.2 ha.2
   have h : (n : ℝ) * (log A - log B) + log (1 - a) - log a - log (q - 1) =
       log ((1 - a) * A ^ n) - log (a * ((q - 1) * B ^ n)) := by
-    rw [log_mul ha1.ne' (pow_pos hA n).ne', log_mul ha.1.ne' (mul_pos hq1 (pow_pos hB n)).ne',
-      log_mul hq1.ne' (pow_pos hB n).ne', log_pow, log_pow]
+    simp only [log_mul ha1.ne' (pow_pos hA n).ne', log_mul hq1.ne' (pow_pos hB n).ne', log_pow,
+      log_mul ha.1.ne' (mul_pos hq1 (pow_pos hB n)).ne']
     ring
   rw [← sub_pos (b := log (q - 1)), h, sub_pos,
-    log_lt_log_iff (mul_pos ha.1 (mul_pos hq1 (pow_pos hB n))) (mul_pos ha1 (pow_pos hA n)),
     lt_div_iff₀ (add_pos (pow_pos hA n) (mul_pos hq1 (pow_pos hB n)))]
+  refine Iff.trans ?_
+    (log_lt_log_iff (mul_pos ha.1 (mul_pos hq1 (pow_pos hB n))) (mul_pos ha1 (pow_pos hA n))).symm
   constructor <;> intro <;> linarith
 
 /-- The derivative in `x` of the logarithmic form of `x < RHS(x)` at `θ = -K`. -/

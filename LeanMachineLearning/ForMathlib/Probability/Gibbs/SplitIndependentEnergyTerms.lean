@@ -76,7 +76,7 @@ theorem integral_pi_count_tilted_sum_split_eq [Finite S] {ι κ₁ κ₂ R : Typ
   have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ
   have hG : Measurable fun p : ((κ₁ → X) × T) × (κ₂ → X) =>
       Measure.pi fun _ : R => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s :=
-    Measure.measurable_pi_const (measurable_count_tilted _ fun s => by
+    Measure.measurable_pi_family fun _ => (measurable_count_tilted _ fun s => by
       simp only [E, V]; fun_prop)
   have hΦ : StronglyMeasurable Φ := StronglyMeasurable.integral_of_measurable hG
     (measurable_from_prod_countable_left

@@ -294,7 +294,7 @@ theorem eventually_measureReal_le_typedIncrement_le {ι : Type*} {l : Filter ι}
   refine (mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω => ?_) ht.le).trans (h3.trans ?_)
   · have h4 := min_le_right typedIncrement[N i, M i, ν, f, α, s i, s' i, ω]
       (randomPerceptronParisiValue ν f α + t)
-    change t ≤ _ - min _ _
+    simp only [mem_ofPred_eq]
     linarith [mem_ofPred_eq ▸ hω]
   · exact (integral_sub h1 h2).trans_le ((sub_le_sub (hle i) hi).trans_eq (by ring))
 
@@ -640,11 +640,9 @@ omit [MeasurableSpace Θ] [Finite Θ] [MeasurableSingletonClass Θ] in
 /-- The mean of `(R₁₂ - q)²` in terms of the quantile path. -/
 theorem IsQuantilePath.integral_sq_sub_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
     (hp : IsQuantilePath Γ p) (q : ℝ) :
-    ∫ R, (R 0 1 - q) ^ 2 ∂Γ = ∫ u in (0 : ℝ)..1, (p u - q) ^ 2 := by
-  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-    ← integral_map (φ := fun R : ℕ → ℕ → ℝ => R 0 1) (f := fun x => (x - q) ^ 2)
-      (Measurable.aemeasurable (by fun_prop)) (by fun_prop), ← hp.map_eq,
-    integral_map hp.aemeasurable (by fun_prop)]
+    ∫ R, (R 0 1 - q) ^ 2 ∂Γ = ∫ u in (0 : ℝ)..1, (p u - q) ^ 2 :=
+  (hp.integral_comp (φ := fun x => (x - q) ^ 2)
+    (Continuous.stronglyMeasurable (by fun_prop))).symm
 
 /-- The mean of `(R₁₂ - q)²` for two replicas of the perturbed model converges along each filter
 along which the laws of the overlap array converge. -/

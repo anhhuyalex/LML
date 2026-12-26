@@ -156,8 +156,8 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
     (fun i τ => by fun_prop) (fun i ω σ => by rw [hgA]) (C := ‖D‖ * ((α + 1) * K))
     (hαle.mono fun i hi ω τ => by
       rw [abs_mul]
-      exact mul_le_mul (hDb _) (abs_inv_mul_sum_le_of_div_le hi (fun _ => hAb _) hK)
-        (abs_nonneg _) (norm_nonneg _))
+      exact mul_le_mul (hDb _) (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK
+        fun _ _ => hAb _) (abs_nonneg _) (norm_nonneg _))
   have h2 := tendsto_integral_of_tendsto_patternArray hH hu.measurable hu'm hu''m hΛ hlim he
     (g := fun X => g X ^ 2) (by fun_prop)
     (G := fun i ω τ => ((N i : ℝ)⁻¹ * ∑ a, A fun k => patternField[N i, τ k, ω.1 a]) ^ 2)
@@ -165,7 +165,7 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
     (hαle.mono fun i hi ω τ => by
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _)
-        (abs_inv_mul_sum_le_of_div_le hi (fun _ => hAb _) hK) 2)
+        (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK fun _ _ => hAb _) 2)
   refine ⟨.of_bound hg.measurable.aestronglyMeasurable ((α + 1) * K) <| h2.1.mono fun X hX => ?_,
     tendsto_nhds_unique h1.2 (tendsto_integral_integral_mul_mean_patterns hu hα hH hlimo hΛo
       D.continuous.measurable hDb hA hAb j hΨ₁),

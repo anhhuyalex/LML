@@ -230,8 +230,8 @@ theorem lintegral_exp_mul_prod_lintegral_exp_neg_le_of_integral_exp_mul_sub_le {
   rw [← ENNReal.ofReal_mul (hpos t X), ← ENNReal.ofReal_pow hB]
   apply ENNReal.ofReal_le_ofReal
   simp_rw [he, integral_const_mul]
-  rw [mul_mul_mul_comm, ← Real.exp_add, show t * m + -t * m = 0 by ring, Real.exp_zero, one_mul,
-    pow_two]
+  rw [mul_mul_mul_comm, ← Real.exp_add, show t * m + -t * m = 0 by ring]
+  rw [Real.exp_zero, one_mul, pow_two]
   exact mul_le_mul h₁ h₂ (hpos _ fun x => X x - m) hB
 
 /-- **Fatou's lemma for exponential moments.** Bounds for the exponential moments pass to an almost

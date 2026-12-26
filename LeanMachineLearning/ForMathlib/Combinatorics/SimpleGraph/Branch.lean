@@ -112,7 +112,6 @@ theorem eq_or_mem_branch_of_reachable {H : SimpleGraph V} (hH : H ≤ G) (h : H.
 
 theorem IsAcyclic.card_branch_lt (hG : G.IsAcyclic) (h : G.Adj i k) (hkj : k ≠ j) :
     (G.branch k i).card < (G.branch i j).card := by
-  classical
   refine card_lt_card (ssubset_iff_of_subset (fun v hv => ?_) |>.2
     ⟨i, self_mem_branch, hG.notMem_branch h.symm⟩)
   -- `v` is reached from `i` through `k`, without using the edge `ij`

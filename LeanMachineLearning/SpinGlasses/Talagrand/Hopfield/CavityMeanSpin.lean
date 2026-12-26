@@ -43,7 +43,7 @@ namespace SpinGlasses
 universe u v
 
 /-- Continuous functions of two replicas are integrable for a measure on a ball. -/
-private theorem integrable_prod_of_ae_norm_le {κ : Type*} [Fintype κ]
+theorem integrable_prod_of_ae_norm_le {κ : Type*} [Fintype κ]
     {γ : Measure (EuclideanSpace ℝ κ)} [IsFiniteMeasure γ] {R : ℝ} (hγ : ∀ᵐ z ∂γ, ‖z‖ ≤ R)
     {f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hf : Continuous f) :
     Integrable f (γ.prod γ) := by
@@ -52,6 +52,16 @@ private theorem integrable_prod_of_ae_norm_le {κ : Type*} [Fintype κ]
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hγ,
     Measure.quasiMeasurePreserving_snd.ae hγ] with p h1 h2
   exact ⟨mem_closedBall_zero_iff.2 h1, mem_closedBall_zero_iff.2 h2⟩
+
+/-- The sum of the four error terms at the image of two replicas under a continuous map `S`. -/
+private theorem continuous_fluctuations {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    {S : EuclideanSpace ℝ κ → EuclideanSpace ℝ κ} (hS : Continuous S) (μ ρ r : ℝ) :
+    Continuous fun p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
+      (S p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (S p.1)‖ ^ 2 - ρ) ^ 2 +
+        (⟪offPivotProj k₀ (S p.1), offPivotProj k₀ (S p.2)⟫ - r) ^ 2 +
+        ∑ k, offPivotProj k₀ (S p.1) k ^ 4 := by
+  have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
+  fun_prop
 
 /-- The four error terms as one integral over two replicas, at the image of `z` under a continuous
 map `S`. -/
@@ -343,26 +353,29 @@ theorem exists_const_abs_integral_integral_map_pivotRow_ratio_pow_sub_le (β h R
   refine ⟨K, hK, ?_⟩
   intro X κ _ _ _ P _ _ _ k₀ A hA γ _ hγ μ ρ r hr0 j hj
   have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
-  have hSc : Continuous A.adjoint := A.adjoint.continuous
-  have hprob (a : X) : IsProbabilityMeasure ((γ a).map A.adjoint) :=
+  have hadj (x z) : ⟪x, A.adjoint z⟫ = ⟪A x, z⟫ := A.adjoint_inner_right x z
+  have hle := ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA
+  generalize A.adjoint = S at hadj hle ⊢
+  have hSc : Continuous S := S.continuous
+  have hprob (a : X) : IsProbabilityMeasure ((γ a).map S) :=
     (Measure.isProbabilityMeasure_map_iff hSc.aemeasurable).2 inferInstance
-  have h1 := H (P := P) k₀ (γ := fun a => (γ a).map A.adjoint) (fun a =>
+  have h1 := H (P := P) k₀ (γ := fun a => (γ a).map S) (fun a =>
     (ae_map_iff hSc.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))).2
-      ((hγ a).mono fun z hz =>
-        (ContinuousLinearMap.norm_adjoint_apply_le_of_opNorm_le_one hA z).trans hz)) μ ρ hr0 j hj
+      ((hγ a).mono fun z hz => (hle z).trans hz)) μ ρ hr0 j hj
   have hφ {φ : ℝ → ℝ} (hφ : Continuous φ) (a : X) (e) :
-      ∫ z, φ (β * ⟪pivotRow k₀ e, z⟫ + h) ∂(γ a).map A.adjoint =
+      ∫ z, φ (β * ⟪pivotRow k₀ e, z⟫ + h) ∂(γ a).map S =
         ∫ z, φ (β * ⟪A (pivotRow k₀ e), z⟫ + h) ∂γ a := by
     refine (integral_map hSc.aemeasurable (hφ.comp (by fun_prop : Continuous fun z =>
       β * ⟪pivotRow k₀ e, z⟫ + h)).aestronglyMeasurable).trans ?_
-    simp only [Function.comp_apply, ContinuousLinearMap.adjoint_inner_right]
-  have hcoord (a : X) : ∫ z, z k₀ ∂(γ a).map A.adjoint = ∫ z, A.adjoint z k₀ ∂γ a :=
+    simp only [Function.comp_apply, hadj]
+  have hcoord (a : X) : ∫ z, z k₀ ∂(γ a).map S = ∫ z, S z k₀ ∂γ a :=
     integral_map hSc.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))
+  have hfl (a : X) := integral_prod_map_map_eq (γ a) hSc
+    (continuous_fluctuations k₀ (S := fun z => z) continuous_id μ ρ r)
+  beta_reduce at hfl
   simpa only [hφ Real.continuous_sinh, hφ Real.continuous_cosh, hcoord,
     integral_map hSc.aemeasurable hTc.aestronglyMeasurable,
-    integral_prod_map_map_eq _ hSc (f := fun p => (p.1 k₀ - μ) ^ 2 +
-      (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2 + (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2 +
-      ∑ k, offPivotProj k₀ p.1 k ^ 4) (by fun_prop)] using h1
+    hfl] using h1
 
 /-- **The mean of one spin for the localized Gibbs measure.** Let `⟨·⟩` be the average for the
 localized Gibbs measure on a compact set `B` in the ball of radius `R`, for the independent rows
@@ -400,8 +413,6 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le (β h R : ℝ) 
   have hC : 0 < C := by positivity
   refine ⟨K * (C + 1), by positivity, ?_⟩
   intro ι κ _ _ _ _ k₀ A hA B hB hB0 hBR a μ ρ r hr0 i j hj
-  have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
-  have hSc : Continuous A.adjoint := A.adjoint.continuous
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure (localizedGibbs B β a h (Finset.univ.erase i)
       (fun l => A (pivotRow k₀ (e l)))) := isProbabilityMeasure_localizedGibbs hB hB0
   have h1 := H (P := signMatrixLaw[ι, κ]) k₀ hA (γ := fun e => localizedGibbs B β a h
@@ -414,9 +425,7 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le (β h R : ℝ) 
   rw [h2]
   have herase := integral_prod_localizedGibbs_erase_le (β := β) (a := a) (h := h)
     (integral_exp_inner_map_pivotRow_le k₀ hA) hB hB0 hBR
-    (f := fun p => (A.adjoint p.1 k₀ - μ) ^ 2 + (‖offPivotProj k₀ (A.adjoint p.1)‖ ^ 2 - ρ) ^ 2 +
-      (⟪offPivotProj k₀ (A.adjoint p.1), offPivotProj k₀ (A.adjoint p.2)⟫ - r) ^ 2 +
-      ∑ k, offPivotProj k₀ (A.adjoint p.1) k ^ 4) (by fun_prop) (fun p => by positivity) i
+    (continuous_fluctuations k₀ A.adjoint.continuous μ ρ r) (fun p => by positivity) i
   refine (h1.trans (mul_le_mul_of_nonneg_left (add_le_add_left (add_le_add_left herase _) _)
     hK.le)).trans ?_
   rw [mul_assoc]

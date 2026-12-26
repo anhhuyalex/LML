@@ -93,7 +93,7 @@ private theorem integral_prod_last_spin_mul_kernel_eq (N n : ℕ) (β q h : ℝ)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) (j : SKCavityReplicaPair n) :
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           (∏ r : Fin n, ((τ (some (some r)) (Fin.last N) : ℤˣ) : ℝ)) *
-            (skCavityKernel% N β q) (τ (skCavityReplicaPairMap j).1)
+            skCavityPathKernel N β q (τ (skCavityReplicaPairMap j).1)
               (τ (skCavityReplicaPairMap j).2)
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
           (skCavityPathEnergy N β q h (π / 2) g' ω))
@@ -116,7 +116,7 @@ private theorem integral_prod_last_spin_mul_kernel_eq (N n : ℕ) (β q h : ℝ)
       integral_congr_ae (ae_of_all _ fun τ => ?_)))
     have h3 := hprod (fun a => ((τ a (Fin.last N) : ℤˣ) : ℝ)) fun a => by
       rcases Int.units_eq_one_or (τ a (Fin.last N)) with h | h <;> simp [h]
-    dsimp only at h3 ⊢
+    simp only [skCavityPathKernel_def]
     rw [← h3]
     ring
   · exact integral_pi_comp_injective _ h2 (fun ρ : Fin 2 → Fin N → ℤˣ => (N + 1 : ℝ)⁻¹ *
@@ -148,12 +148,11 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
     (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) (A := 1) fun σ => by
       rw [Finset.abs_prod]
       exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun _ _ => Int.abs_units_cast_le_one _
-  replace key := key _ rfl
   have Z := sk_cavity_decoupled_endpoint_replicas N β q h (Finset.univ : Finset (Fin n))
     fun _ => (1 : ℝ)
   simp only [one_mul, integral_const, probReal_univ, one_smul, mul_one, Finset.card_univ,
     Fintype.card_fin, ← hT] at Z
-  let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
+  let K := skCavityPathKernel N β q
   let E : (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ :=
     skCavityPathEnergy N β q h (π / 2)
   let f : (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
@@ -177,7 +176,8 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
   have hpair := integral_prod_last_spin_mul_kernel_eq N n β q h hT hm
   simp only [f, K, E, hpair, ← hsum] at hderiv
   dsimp only at key
-  rw [Z, hderiv, ← hν, ← hν₂, mul_one] at key
+  rw [← hν, ← hν₂, mul_one] at key
+  rw [Z, hderiv] at key
   refine le_of_eq_of_le (congrArg abs (sub_right_inj.2 ?_)) key
   simp only [Fintype.sum_sum_type, skCavityReplicaPairWeight, Finset.sum_const, Finset.card_univ,
     TauCeti.card_finStrictUpper, Fintype.card_fin, nsmul_eq_mul, Nat.cast_choose_two,

@@ -246,7 +246,7 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum {ξ ξ' : ℝ → ℝ
   have hξL : ∀ x ∈ Icc (-1 : ℝ) 0, -ξ x ≤ L * -x := fun x hx => by
     have h := (convex_Icc (-1 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le hξ hL
       (x := 0) (y := x) (by norm_num) ⟨hx.1, hx.2.trans zero_le_one⟩
-    rw [h0, sub_zero, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonpos hx.2] at h
+    simp only [h0, sub_zero, Real.norm_eq_abs, abs_of_nonpos hx.2] at h
     exact (neg_le_abs _).trans h
   refine tendsto_order.2 ⟨fun m hm => ?_, fun m hm => ?_⟩
   · have h := eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp hξ hξ' hconv h0 h0' hpsd
@@ -403,7 +403,7 @@ theorem mixedPSpin_limsup_le_parisiFunctional {β : ℕ → ℝ} (hβ0 : β 0 = 
   have h1 := (convex_Icc (-1 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) hL
     (x := 0) (y := x) (by norm_num) ⟨hx.1, hx.2.trans zero_le_one⟩
-  rw [h00, sub_zero, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonpos hx.2] at h1
+  simp only [h00, sub_zero, Real.norm_eq_abs, abs_of_nonpos hx.2] at h1
   exact (neg_le_abs _).trans h1
 
 /-- **The Parisi formula at every inverse temperature** `t`: the coefficients are `t β_p`. -/

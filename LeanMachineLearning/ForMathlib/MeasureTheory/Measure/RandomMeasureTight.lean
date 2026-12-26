@@ -95,9 +95,8 @@ theorem isTightMeasureSet_bind_iff [PolishSpace X] [BorelSpace X]
       · rw [indicator_of_mem (by exact hm)]
         exact prob_le_one.trans le_self_add
     _ = Q Tᶜ + ε / 2 := by
-      rw [lintegral_add_right _ measurable_const,
-        lintegral_indicator_one hT.isClosed.measurableSet.compl, lintegral_const, measure_univ,
-        mul_one]
+      simp [lintegral_add_right _ measurable_const,
+        lintegral_indicator_one hT.isClosed.measurableSet.compl]
     _ ≤ ε := (add_le_add_left (hTS Q hQ) _).trans_eq (ENNReal.add_halves ε)
 
 end MeasureTheory

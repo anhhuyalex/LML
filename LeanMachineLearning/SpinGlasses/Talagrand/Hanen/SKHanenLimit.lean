@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # Hanen's theorem as a limit, and the moments of the limit law (Talagrand, Eq. (1.329)-(1.330))
@@ -71,8 +72,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
       simp [ha]
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_)
-    ((tendsto_const_nhds (x := K)).div_atTop (Real.tendsto_sqrt_atTop.comp
-      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)))
+    (tendsto_const_div_sqrt_natCast_add K 2)
   have hM : (0 : ℝ) < (n : ℝ) + 2 := by positivity
   have hsqrt : √((n : ℝ) + 2) ^ k ≠ 0 := by positivity
   have hb := hK β h q hx (n + 1) 0 1 (by simp)
@@ -83,7 +83,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
   rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, norm_mul, Real.norm_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
   push_cast at hden' ⊢
-  rw [hden', mul_div_assoc', mul_div_mul_left _ _ hsqrt, Function.comp_apply]
+  rw [hden', mul_div_assoc', mul_div_mul_left _ _ hsqrt]
 
 /-- **Talagrand's Theorem 1.11.1 as a limit (Eq. (1.329)).** For `4 β² < 1`, a root `q` of
 `q = 𝔼 th²(β√q z + h)`, any `k`, and the sites `0, 1` of the system with `n + 2` spins,

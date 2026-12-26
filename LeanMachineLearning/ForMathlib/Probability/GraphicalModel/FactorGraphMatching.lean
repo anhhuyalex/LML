@@ -97,7 +97,6 @@ omit [DecidableEq V] in
 theorem card_scope_eq_degree (scope : V → Finset G.edgeFinset)
     (hscope : ∀ v e, e ∈ scope v ↔ v ∈ (e : Sym2 V)) (v : V) :
     (scope v).card = G.degree v := by
-  classical
   rw [← G.card_incidenceFinset_eq_degree v]
   refine Finset.card_bij (fun e _ => (e : Sym2 V)) (fun e he => ?_)
     (fun _ _ _ _ h => Subtype.ext h) (fun e he => ?_)

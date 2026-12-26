@@ -134,7 +134,7 @@ end Random
 theorem iInf_Ioi_eq_of_sub_mem_Icc {x : ℝ → ℝ} {L C : ℝ}
     (h : ∀ β > 0, x β - L ∈ Set.Icc 0 (β⁻¹ * C)) : ⨅ γ : Set.Ioi (0 : ℝ), x γ = L := by
   have : Nonempty (Set.Ioi (0 : ℝ)) := ⟨⟨1, Set.mem_Ioi.2 one_pos⟩⟩
-  have hle (γ : Set.Ioi (0 : ℝ)) : L ≤ x γ := sub_nonneg.1 (h γ γ.2).1
+  have hle (γ : Set.Ioi (0 : ℝ)) : L ≤ x γ := sub_nonneg.1 (h γ γ.property).1
   refine le_antisymm (ge_of_tendsto (x := atTop) (f := fun β : ℝ => L + β⁻¹ * C) ?_ ?_)
     (le_ciInf hle)
   · simpa using (tendsto_inv_atTop_zero.mul_const C).const_add L
@@ -159,12 +159,12 @@ theorem inv_mul_sub_iInf_mem_Icc [l.NeBot]
     β⁻¹ * F β - ⨅ γ : Set.Ioi (0 : ℝ), (γ : ℝ)⁻¹ * F γ ∈ Set.Icc 0 (β⁻¹ * C) := by
   have key (γ : Set.Ioi (0 : ℝ)) : β⁻¹ * F β - β⁻¹ * C ≤ (γ : ℝ)⁻¹ * F γ := by
     refine le_of_tendsto_of_tendsto (((h_lim β hβ).const_mul β⁻¹).sub_const _)
-      ((h_lim γ γ.2).const_mul _) ?_
-    filter_upwards [hint β hβ, hint γ γ.2, hc, hC] with k h1 h2 hck hCk
+      ((h_lim γ γ.property).const_mul _) ?_
+    filter_upwards [hint β hβ, hint γ γ.property, hc, hC] with k h1 h2 hck hCk
     have h3 := integral_mono (h1.const_mul β⁻¹)
       ((integrable_const (β⁻¹ * Real.log (Fintype.card (α k)))).add (h2.const_mul (γ : ℝ)⁻¹))
       fun ω => (inv_mul_log_sum_exp_le hβ (H k ω)).trans
-        (add_le_add_right (max_le_inv_mul_log_sum_exp γ.2 (H k ω)) _)
+        (add_le_add_right (max_le_inv_mul_log_sum_exp γ.property (H k ω)) _)
     simp only [Pi.add_apply, integral_add (integrable_const _) (h2.const_mul _), integral_const,
       probReal_univ, one_smul, integral_const_mul] at h3
     have h4 := mul_le_mul_of_nonneg_left h3 hck

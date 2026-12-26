@@ -12,7 +12,8 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 # Changes of variables for integrals against finite product measures
 
 * `MeasureTheory.integrable_sum_comp_eval`: a sum of integrable functions of the coordinates is
-  integrable, for coordinates with different types and laws.
+  integrable, for coordinates with different types and laws; `MeasureTheory.integral_sum_comp_eval`
+  is the value of its integral.
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
   integrating the coordinatewise `ψ`-image against the product of `ν`. `integral_pi_map` is the
   version for measurable maps `ψ i` that are not equivalences.
@@ -43,6 +44,16 @@ theorem integrable_sum_comp_eval {ι E : Type*} [Fintype ι] [NormedAddCommGroup
     {f : ∀ i, X i → E} (hf : ∀ i, Integrable (f i) (μ i)) :
     Integrable (fun x : ∀ i, X i => ∑ i, f i (x i)) (Measure.pi μ) :=
   integrable_finsetSum _ fun i _ => integrable_comp_eval (hf i)
+
+/-- **Linearity over the coordinates:** the integral of `∑ i, f i (x i)` against a product of
+probability measures is the sum of the integrals. -/
+theorem integral_sum_comp_eval {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)]
+    {f : ∀ i, X i → E} (hf : ∀ i, Integrable (f i) (μ i)) :
+    ∫ x : ∀ i, X i, ∑ i, f i (x i) ∂(Measure.pi μ) = ∑ i, ∫ y, f i y ∂μ i := by
+  rw [integral_finsetSum _ fun i _ => integrable_comp_eval (hf i)]
+  exact Finset.sum_congr rfl fun i _ => integral_comp_eval (hf i).aestronglyMeasurable
 
 /-- **Integrating out an extra coordinate.** For an i.i.d. configuration on `Option ι` under a
 σ-finite measure, integrating `g (τ ∘ some) (τ none)` is integrating the inner average

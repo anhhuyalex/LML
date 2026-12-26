@@ -29,8 +29,9 @@ Theorem 6.7.13 (Section 6.7), without the countable family of (6.226).
 * `MeasureTheory.ext_of_integral_prod_eq_of_isTight`.
 * `MeasureTheory.map_prodMk_eq_of_integral_indicator_mul_prod_eq`: the version for the joint law of
   an arbitrary random element and finitely many bounded real variables.
-* `MeasureTheory.Measure.ext_of_integral_prod_pow_eq`: a finite measure on `ℝ^A` carried by a
-  bounded set is determined by its mixed moments.
+
+That a finite measure on `ℝ^A` carried by a compact set is determined by its mixed moments is
+`TauCeti.Measure.ext_of_forall_integral_monomial_eq_of_support`.
 -/
 
 @[expose] public section
@@ -92,8 +93,7 @@ theorem integral_eq_of_mem_adjoin (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y
     induction ha using Submodule.span_induction with
     | mem x hx =>
       refine ⟨?_, ?_⟩
-      · change _ ∈ (Algebra.adjoin ℝ (range g)).toSubmodule
-        rw [Algebra.adjoin_eq_span]
+      · rw [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span]
         exact Submodule.subset_span hx
       obtain ⟨l, rfl⟩ : ∃ l : List 𝔉, x = (l.map g).prod := by
         induction hx using Submonoid.closure_induction with
@@ -309,7 +309,7 @@ theorem map_eq_of_integral_prod_eq {W W' A : Type*} [MeasurableSpace W] [Measura
   refine ext_of_integral_prod_eq_of_isTight
     (fun a => ⟨fun y => (|D| + 1)⁻¹ * (y a : ℝ), by fun_prop⟩) (fun a y => ?_)
     (fun y y' hyy => ?_) _ _ (hcpt _) (hcpt _) fun l => ?_
-  · rw [ContinuousMap.coe_mk, abs_mul, abs_inv, abs_of_pos hD', inv_mul_le_one₀ hD']
+  · simp only [ContinuousMap.coe_mk, abs_mul, abs_inv, abs_of_pos hD', inv_mul_le_one₀ hD']
     linarith [abs_le.2 (y a).property, le_abs_self D]
   · obtain ⟨a, ha⟩ := Function.ne_iff.1 hyy
     exact ⟨a, fun h => ha (Subtype.ext (mul_left_cancel₀ (inv_ne_zero hD'.ne') h))⟩
@@ -353,58 +353,8 @@ theorem map_prodMk_eq_of_integral_indicator_mul_prod_eq {W W' B A : Type*} [Meas
   have := congrArg (· t) key
   rw [Measure.map_apply hY ht, Measure.map_apply hY' ht, Measure.restrict_apply (hY ht),
     Measure.restrict_apply (hY' ht)] at this
-  rw [Measure.map_apply (hX.prodMk hY) (hs.prod ht), Measure.map_apply (hX'.prodMk hY')
-    (hs.prod ht), Set.mk_preimage_prod, Set.mk_preimage_prod, Set.inter_comm, this, Set.inter_comm]
-
-open Finset in
-/-- A finite measure on `ℝ^A`, carried by a bounded set, is determined by its mixed moments. -/
-theorem Measure.ext_of_integral_prod_pow_eq {A : Type*} [Fintype A] {M M' : Measure (A → ℝ)}
-    [IsFiniteMeasure M] [IsFiniteMeasure M'] {K : ℝ} (hM : ∀ᵐ x ∂M, ∀ a, |x a| ≤ K)
-    (hM' : ∀ᵐ x ∂M', ∀ a, |x a| ≤ K)
-    (h : ∀ m : A → ℕ, ∫ x, ∏ a, x a ^ m a ∂M = ∫ x, ∏ a, x a ^ m a ∂M') : M = M' := by
-  classical
-  -- the coordinates, cut off at `-|K|` and `|K|`
-  let c : (A → ℝ) → A → ℝ := fun x a => max (-|K|) (min |K| (x a))
-  have hc : Measurable c := by fun_prop
-  have hcK : ∀ x a, |c x a| ≤ |K| := fun x a => abs_le.2 ⟨le_max_left _ _,
-    max_le (neg_le_self (abs_nonneg K)) (min_le_left _ _)⟩
-  have hcid : ∀ {m : Measure (A → ℝ)}, (∀ᵐ x ∂m, ∀ a, |x a| ≤ K) → ∀ᵐ x ∂m, c x = x := fun hm =>
-    hm.mono fun x hx => funext fun a => by
-      have := abs_le.1 ((hx a).trans (le_abs_self K))
-      simp only [c, min_eq_right this.2, max_eq_right this.1]
-  have hprod : ∀ {m : Measure (A → ℝ)}, (∀ᵐ x ∂m, ∀ a, |x a| ≤ K) → ∀ (k : ℕ) (a : Fin k → A),
-      ∫ x, ∏ i, c x (a i) ∂m = ∫ x, ∏ b, x b ^ #{i | a i = b} ∂m := fun hm k a =>
-    integral_congr_ae <| (hcid hm).mono fun x hx => by
-      simp only [hx]
-      exact (prod_comp x a).trans (prod_subset (subset_univ _) fun b _ hb => by
-        rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun i _ hi =>
-          hb (mem_image.2 ⟨i, mem_univ i, hi⟩)),
-          pow_zero])
-  have key := map_prodMk_eq_of_integral_indicator_mul_prod_eq (M := M) (M' := M')
-    (X := fun _ => ()) (X' := fun _ => ()) measurable_const measurable_const hc hc hcK hcK
-    fun s _ k a => by
-      simp only [integral_const_mul, hprod hM, hprod hM', h]
-  have := congrArg (Measure.map Prod.snd) key
-  rw [Measure.map_map measurable_snd (by fun_prop), Measure.map_map measurable_snd (by fun_prop)]
-    at this
-  change M.map c = M'.map c at this
-  rwa [Measure.map_congr (hcid hM), Measure.map_congr (hcid hM'), Measure.map_id',
-    Measure.map_id'] at this
-
-/-- A finite measure on `ℝ`, carried by a bounded set, is determined by its moments. -/
-theorem Measure.ext_of_integral_pow_eq {M M' : Measure ℝ} [IsFiniteMeasure M]
-    [IsFiniteMeasure M'] {K : ℝ} (hM : ∀ᵐ x ∂M, |x| ≤ K) (hM' : ∀ᵐ x ∂M', |x| ≤ K)
-    (h : ∀ n : ℕ, ∫ x, x ^ n ∂M = ∫ x, x ^ n ∂M') : M = M' := by
-  set e := (MeasurableEquiv.funUnique Unit ℝ).symm with he
-  have hae : ∀ {m : Measure ℝ}, (∀ᵐ x ∂m, |x| ≤ K) → ∀ᵐ x ∂m.map e, ∀ a, |x a| ≤ K :=
-    fun hm => (e.measurableEmbedding.ae_map_iff).2 <| hm.mono fun x hx _ => hx
-  have hmom : ∀ (m : Measure ℝ) (k : Unit → ℕ),
-      ∫ x, ∏ a, x a ^ k a ∂m.map e = ∫ x, x ^ k () ∂m := fun m k => by
-    rw [integral_map_equiv]
-    exact integral_congr_ae (ae_of_all _ fun x => by simp [he])
-  have := Measure.ext_of_integral_prod_pow_eq (hae hM) (hae hM') fun k => by
-    rw [hmom, hmom, h]
-  simpa only [MeasurableEquiv.map_map_symm, MeasurableEquiv.map_symm_map] using
-    congrArg (Measure.map e.symm) this
+  simpa only [Measure.map_apply (hX.prodMk hY) (hs.prod ht),
+    Measure.map_apply (hX'.prodMk hY') (hs.prod ht), Set.mk_preimage_prod,
+    Set.inter_comm] using this
 
 end MeasureTheory

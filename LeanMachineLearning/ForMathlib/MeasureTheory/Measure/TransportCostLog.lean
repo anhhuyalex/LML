@@ -55,8 +55,7 @@ theorem measure_inv_lt_le_mul_lintegral {Ω : Type*} [MeasurableSpace Ω] {P : M
   have h := mul_meas_ge_le_lintegral₀ hX.ennreal_ofReal (ENNReal.ofReal t⁻¹)
   calc P {ω | (X ω)⁻¹ < t}
       ≤ ENNReal.ofReal t * (ENNReal.ofReal t⁻¹ * P {ω | (X ω)⁻¹ < t}) := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul ht.le, mul_inv_cancel₀ ht.ne', ENNReal.ofReal_one,
-          one_mul]
+        simp [← mul_assoc, ← ENNReal.ofReal_mul ht.le, mul_inv_cancel₀ ht.ne']
     _ ≤ _ := by gcongr; exact (mul_le_mul_right hsub _).trans h
 
 /-- **Small-ball bound from a `Δ`-limit:** if `Δ(θ_N, θ) → 0` for probability measures on `ℝ` and

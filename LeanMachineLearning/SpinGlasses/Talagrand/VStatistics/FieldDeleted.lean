@@ -130,8 +130,9 @@ theorem sq_empiricalField_deleted_le_add (hu : PairPotential u w w₁ D) {K : Fi
         Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] +
           c * u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k₀) y := by
       rw [← Finset.add_sum_erase K _ hk₀]; ring
-    rw [hsplit, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul, abs_of_nonneg hc0]
-    exact mul_le_mul_of_nonneg_left (hu.abs_le _ _) hc0
+    rw [hsplit, sub_add_cancel_left, abs_neg]
+    exact (abs_mul _ _).trans_le
+      (mul_le_mul (abs_of_nonneg hc0).le (hu.abs_le _ _) (abs_nonneg _) hc0)
   have h := integral_integral_tilted_sq_le_add_of_abs_sub_le
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) hEm hprob (P := P)
     (measurable_empiricalField hu.measurable_uncurry c γ y (K.erase k₀) ∅ t q φ φ)

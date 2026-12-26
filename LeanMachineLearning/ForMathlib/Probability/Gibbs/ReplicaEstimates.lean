@@ -122,7 +122,7 @@ theorem abs_replicaPairAverage_le_of_forall_ne {α R : Type*} [MeasurableSpace �
     (hb : ∀ i j, i ≠ j → |∫ τ : Option (Option R) → α, f (fun r => τ (some (some r))) *
       U (τ i) (τ j) ∂(Measure.pi fun _ => G)| ≤ b) :
     |replicaPairAverage G f U| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * b := by
-  rw [replicaPairAverage_eq_combination G f U hi]
+  rw [replicaPairAverage_eq_combination G f U hi, replicaPairCombination_eq]
   exact abs_replicaPairCombination_scalar_le _ hb
 
 /-- Pointwise bound on `|replicaPairAverage G f (fun a b => u a * u b)|` when `|u(x)| ≤ B * |ε(x)|`
@@ -225,12 +225,12 @@ theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
     (ae_of_all P fun d => (memLp_two_iff_integrable_sq hRm.aestronglyMeasurable).2
       (by simpa only [hR2] using (h4d d).const_mul (c ^ 2)))
     (measurable_integral_tilted hem hRm).aestronglyMeasurable
-    (by simpa only [Real.norm_eq_abs, sq_abs, hR2, integral_const_mul] using h4P)
+    (by simpa only [Real.norm_eq_abs, sq_abs, hR2, integral_const_mul] using h4P) rfl
   have ht := integral_integral_norm_sub_mean_sq_le (P := P)
     (X := fun _ (p : E × E) => c * ⟪p.1, p.2⟫) (ae_of_all P hT)
     (measurable_integral_prod_tilted_dep hem (hTm.comp measurable_snd)
       fun d => (hT d).integrable one_le_two).aestronglyMeasurable
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hT2P)
+    (by simpa only [Real.norm_eq_abs, sq_abs] using hT2P) rfl
   simp only [Real.norm_eq_abs, sq_abs] at hr ht
   refine ⟨⟨hr.1, hr.2.trans_eq ?_⟩, ⟨ht.1, ht.2.trans ?_⟩⟩
   · simp only [hR2, integral_const_mul]

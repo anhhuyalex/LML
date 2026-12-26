@@ -44,11 +44,6 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- The smoothed Hopfield Gibbs measure for the images `A (pivotRow k₀ (e j))` of the rows under a
-linear map `A`. -/
-scoped notation "hopfieldSmoothedRowGibbs[" ι ", " β ", " h ", " k₀ ", " A "; " e "]" =>
-  hopfieldSmoothedGibbs β (fun _ : ι => h) (fun j : ι => A (pivotRow k₀ (e j)))
-
 section Moments
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
@@ -59,9 +54,11 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
       EuclideanSpace ℝ κ}
     (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ℝ) :
     (∀ e : ι → κ → ℤˣ,
-      MemLp (fun z => 6 + ‖z‖ ^ 2) 2 hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]) ∧
-    ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2 ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ] ≤
-      10753 ^ 4 := by
+      MemLp (fun z => 6 + ‖z‖ ^ 2) 2
+        (hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j)))) ∧
+    ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2
+        ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j)))
+        ∂signMatrixLaw[ι, κ] ≤ 10753 ^ 4 := by
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hgm : Measurable fun z : EuclideanSpace ℝ κ => ‖z‖ ^ 2 :=
@@ -81,8 +78,10 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
   simp only [he] at h1
   rw [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
     ∂hopfieldSmoothedGibbs β (fun _ => h) fun i => A (x i)] at h1
-  calc ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2 ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ]
-      ≤ ∫ e, (1 + ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1) ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e])
+  calc ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2
+        ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j))) ∂signMatrixLaw[ι, κ]
+      ≤ ∫ e, (1 + ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j))))
           ∂signMatrixLaw[ι, κ] := by
         refine integral_mono .of_finite .of_finite fun e => ?_
         have h2 := integral_mono (hi e 2) ((integrable_const (1 : ℝ)).add (hi e (4 * 1)))
@@ -93,25 +92,26 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
             exact h3 _
         rwa [integral_add' (integrable_const _) (hi e (4 * 1)), integral_const, probReal_univ,
           one_smul] at h2
-    _ = 1 + ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1) ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]
+    _ = 1 + ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j)))
           ∂signMatrixLaw[ι, κ] := by
         rw [integral_add .of_finite .of_finite]
         simp
     _ ≤ 1 + (1536 * (1 + |(-6 : ℝ)|)) ^ (4 * 1) := by gcongr
     _ ≤ _ := by norm_num
 
+omit [DecidableEq κ] in
 /-- Second moments of functions of two replicas with quadratic growth. -/
-private theorem integral_integral_sq_le_of_growth (k₀ : κ)
-    (hN : 0 < Fintype.card ι) (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ]
-      EuclideanSpace ℝ κ}
-    (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ℝ)
-    {F : (ι → κ → ℤˣ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hFc : ∀ e, Continuous (F e))
+private theorem integral_integral_sq_le_of_growth {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [SecondCountableTopology E]
+    {μ : (ι → κ → ℤˣ) → Measure E} [∀ e, IsProbabilityMeasure (μ e)] {C : ℝ}
+    (hμ : (∀ e, MemLp (fun z => 6 + ‖z‖ ^ 2) 2 (μ e)) ∧
+      ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2 ∂μ e ∂signMatrixLaw[ι, κ] ≤ C)
+    {F : (ι → κ → ℤˣ) → E × E → ℝ} (hFc : ∀ e, Continuous (F e))
     (hF : ∀ e p, |F e p| ≤ 6 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) :
-    (∀ e, MemLp (F e) 2 ((hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
-      hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e])) ∧
-    ∫ e, ∫ p, F e p ^ 2 ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
-      hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ] ≤ 10753 ^ 4 := by
-  obtain ⟨h1, h2⟩ := integral_integral_sq_add_norm_sq_smoothedRowGibbs_le k₀ hN hM hA hβ h
+    (∀ e, MemLp (F e) 2 ((μ e).prod (μ e))) ∧
+      ∫ e, ∫ p, F e p ^ 2 ∂(μ e).prod (μ e) ∂signMatrixLaw[ι, κ] ≤ C := by
+  obtain ⟨h1, h2⟩ := hμ
   have h3 (e : ι → κ → ℤˣ) := memLp_two_and_integral_norm_sq_le_of_norm_sq_le_add
     (hFc e).aestronglyMeasurable ((h1 e).integrable_sq.div_const 2)
     ((h1 e).integrable_sq.div_const 2) (.of_forall fun p => by
@@ -122,25 +122,14 @@ private theorem integral_integral_sq_le_of_growth (k₀ : κ)
 
 end Moments
 
-/-- Removing the positive part from above, for a function of two replicas that is integrable for
-the smoothed Gibbs measure. -/
-private theorem add_integral_smoothedGibbs_le_integral_max {ι : Type u} {κ : Type v} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} {β h : ℝ}
-    {f : (ι → κ → ℤˣ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-    [∀ e : ι → κ → ℤˣ, IsProbabilityMeasure hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]]
-    (i1 : ∀ e, Integrable (f e)
-      ((hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod hopfieldSmoothedRowGibbs[ι, β,
-        h, k₀, A; e]))
-    (i2 : ∀ e, Integrable (fun p => max (5 + f e p) 0)
-      ((hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod hopfieldSmoothedRowGibbs[ι, β,
-        h, k₀, A; e])) :
-    5 + ∫ e, ∫ p, f e p
-        ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod hopfieldSmoothedRowGibbs[ι, β,
-          h, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] ≤ ∫ e, ∫ p, max (5 + f e p) 0
-        ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod hopfieldSmoothedRowGibbs[ι, β,
-          h, k₀, A; e]
-        ∂signMatrixLaw[ι, κ] := by
+/-- Removing the positive part from above, for integrable functions and random probability
+measures. -/
+private theorem add_integral_le_integral_max {ι : Type u} {κ : Type v} [Fintype ι] [Fintype κ]
+    {X : Type*} [MeasurableSpace X] {μ : (ι → κ → ℤˣ) → Measure X}
+    [∀ e, IsProbabilityMeasure (μ e)] {f : (ι → κ → ℤˣ) → X → ℝ} (i1 : ∀ e, Integrable (f e) (μ e))
+    (i2 : ∀ e, Integrable (fun p => max (5 + f e p) 0) (μ e)) :
+    5 + ∫ e, ∫ p, f e p ∂μ e ∂signMatrixLaw[ι, κ] ≤
+      ∫ e, ∫ p, max (5 + f e p) 0 ∂μ e ∂signMatrixLaw[ι, κ] := by
   have hc5 (G : (ι → κ → ℤˣ) → ℝ) : 5 + ∫ e, G e ∂signMatrixLaw[ι, κ] =
       ∫ e, (5 + G e) ∂signMatrixLaw[ι, κ] := by
     rw [integral_add .of_finite .of_finite]
@@ -203,49 +192,48 @@ private theorem exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div :
       ∀ {ι : Type u} {κ : Type v} [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ),
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       Fintype.card κ ≤ Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
       (∀ x, Continuous (f x)) → (∀ x p, 0 ≤ f x p) →
       (∀ x p, |f x p| ≤ 6 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
       ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j))).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j)))
           ∂signMatrixLaw[ι, κ] ≤
         ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
-            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e])
           ∂signMatrixLaw[ι, κ] + K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_smoothedGibbs_prod_le_localizedGibbs_prod.{u, v, max u v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨D, hD, H⟩ := H hL hβ hh hm hroot
   refine ⟨D ^ 2 * 10753 ^ 2, by positivity, ?_⟩
-  intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf0 hf
-  have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
+  intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 S hSeq f hfc hf0 hf
+  have hA : ‖S‖ ≤ 1 := hSeq ▸
     Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   obtain ⟨ζ, hζ⟩ := exists_pivot_array (ι := ι) k₀
-  obtain ⟨h1, h2⟩ := integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h
+  obtain ⟨h1, h2⟩ := integral_integral_sq_le_of_growth
+    (integral_integral_sq_add_norm_sq_smoothedRowGibbs_le k₀ hN hMN hA hβ h)
     (fun e => hfc fun i => pivotRow k₀ (e i)) fun e p => hf _ p
   have hrow (ω) (i : ι) : (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) =
       pivotRow k₀ fun k => ζ (i, k) ω := by
     ext k
     by_cases hk : k = k₀ <;> simp [hk, hζ.apply_pivot]
-  have ht := H k₀ hζ hN hM hs0 hs1 f hf0
+  have ht := H k₀ hζ hN hM hs0 hs1 hSeq f hf0
     fun ω => by simpa only [hrow] using h1 fun i k => ζ (i, k) ω
   rw [integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
       f x p
       ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i =>
-          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)).prod
+          S (x i)).prod
         (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
-          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)),
+          S (x i)),
     integral_comp_pivot_rows_eq k₀ hζ fun x => ∫ p,
       f x p ^ 2
       ∂(hopfieldSmoothedGibbs β (fun _ => h) fun i =>
-          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i)).prod
+          S (x i)).prod
         (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
-          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s (x i))] at ht
+          S (x i))] at ht
   exact ht.trans (add_le_add_right (mul_exp_mul_sqrt_le (one_pos.trans_le hD)
     (Nat.cast_pos.2 hN) h2) _)
 
@@ -261,59 +249,52 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
       ∀ {ι : Type u} {κ : Type v} [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ),
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       Fintype.card κ ≤ Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
       (∀ x, Continuous (f x)) → (∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
       |∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j))).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j)))
           ∂signMatrixLaw[ι, κ] -
         ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
-            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e])
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div.{u, v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf
-  have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
+  intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 S hSeq f hfc hf
+  have hA : ‖S‖ ≤ 1 := hSeq ▸
     Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
+  have hsq := integral_integral_sq_add_norm_sq_smoothedRowGibbs_le k₀ hN hMN hA hβ h
   -- the bound from above
   have main (f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ)
       (hfc : ∀ x, Continuous (f x)) (hf : ∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) :
       ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]).prod
-            hopfieldSmoothedRowGibbs[ι, β, h, k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j))).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) fun j => S (pivotRow k₀ (e j)))
           ∂signMatrixLaw[ι, κ] ≤
         ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e].prod
-            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e])
+          ∂(hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e].prod
+            hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e])
           ∂signMatrixLaw[ι, κ] + K / Fintype.card ι := by
     have hF1 (x p) : |max (5 + f x p) 0| ≤ 6 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2 := by
       rw [abs_of_nonneg (le_max_right _ _)]
       exact max_le (by linarith [(abs_le.1 (hf x p)).2]) (by positivity)
     have hF0 (x) : Continuous fun p => max (5 + f x p) 0 :=
       (continuous_const.add (hfc x)).max continuous_const
-    have h5 := H k₀ hN hM hMN hs0 hs1 (fun x p => max (5 + f x p) 0) hF0
+    have h5 := H k₀ hN hM hMN hs0 hs1 hSeq (fun x p => max (5 + f x p) 0) hF0
       (fun _ _ => le_max_right _ _) hF1
-    have h6 := add_integral_smoothedGibbs_le_integral_max k₀
-      (A := orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s)
-      (fun e => ((integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h (fun e => hfc fun i =>
-        pivotRow k₀ (e i)) fun e p => (hf _ p).trans
-          (by linarith)).1 e).integrable one_le_two)
-      fun e => ((integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h (fun e => hF0 fun i =>
-        pivotRow k₀ (e i)) fun e p => hF1 _ p).1 e).integrable one_le_two
+    have h6 := add_integral_le_integral_max
+      (fun e => ((integral_integral_sq_le_of_growth hsq (fun e => hfc fun i => pivotRow k₀ (e i))
+        fun e p => (hf _ p).trans (by linarith)).1 e).integrable one_le_two)
+      fun e => ((integral_integral_sq_le_of_growth hsq (fun e => hF0 fun i => pivotRow k₀ (e i))
+        fun e p => hF1 _ p).1 e).integrable one_le_two
     have h7 := integral_localizedGibbs_max_eq k₀ hL hβ hm hm1
-      (A := orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s)
+      (A := S)
       (f := fun e => f fun i => pivotRow k₀ (e i)) (h := h)
       (fun e => hfc _) fun e p => hf _ p
     linarith
@@ -424,8 +405,9 @@ variable {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω] {P : Mea
   (H : ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
     (∀ x, Continuous (f x)) → (∀ x p, |f x p| ≤ 1 + (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) / 2) →
     |∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
-        ∂(hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e]).prod
-          hopfieldSmoothedRowGibbs[ι, β, h, k₀, A; e] ∂signMatrixLaw[ι, κ] -
+        ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j))).prod
+          (hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j)))
+            ∂signMatrixLaw[ι, κ] -
       ∫ e, ∫ p, f (fun i => pivotRow k₀ (e i)) p
         ∂(hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e].prod
           hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e])
@@ -599,56 +581,57 @@ theorem exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le :
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       Fintype.card κ ≤ Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - ∫ e, ∫ z, z k₀
+          ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P - ∫ e, ∫ z, z k₀
           ∂hopfieldLocalizedGibbs[ι, β, h,
-            hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e] ∂signMatrixLaw[ι, κ]| ≤
+            hopfieldBall[L, β, m; k₀], k₀, S; e] ∂signMatrixLaw[ι, κ]| ≤
         K / Fintype.card ι ∧
       |s ^ 2 * ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
               hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-          ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-            scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - ∫ e, ‖∫ z, offPivotProj k₀ z
+          ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+            hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P -
+              ∫ e, ‖∫ z, offPivotProj k₀ z
           ∂hopfieldLocalizedGibbs[ι, β, h,
-            hopfieldBall[L, β, m; k₀], k₀,
-              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]‖ ^ 2
+            hopfieldBall[L, β, m; k₀], k₀, S; e]‖ ^ 2
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι ∧
       (∀ k ≠ k₀, |∫ e, ∫ z, z k
-        ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀,
-          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+        ∂hopfieldLocalizedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀], k₀, S; e]
           ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι) ∧
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-          ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - (Fintype.card ι : ℝ)⁻¹ *
+          ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P -
+            (Fintype.card ι : ℝ)⁻¹ *
           ∑ i, ∫ e, ∫ z,
             Real.tanh (β *
-              ⟪orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              ⟪S
                 (pivotRow k₀ (e i)), z⟫ + h)
             ∂hopfieldLocalizedGibbs[ι, β, h,
-              hopfieldBall[L, β, m; k₀], k₀,
-                orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+              hopfieldBall[L, β, m; k₀], k₀, S; e]
             ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι ∧
       |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-          ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-            scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - (Fintype.card ι : ℝ)⁻¹ *
+          ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+            hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P -
+              (Fintype.card ι : ℝ)⁻¹ *
           ∑ i, ∫ e, (∫ z,
             Real.tanh (β *
-              ⟪orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              ⟪S
                 (pivotRow k₀ (e i)), z⟫ + h)
             ∂hopfieldLocalizedGibbs[ι, β, h,
-              hopfieldBall[L, β, m; k₀], k₀,
-                orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]) ^ 2
+              hopfieldBall[L, β, m; k₀], k₀, S; e]) ^ 2
             ∂signMatrixLaw[ι, κ]| ≤ K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H⟩ := exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le.{u, v}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM hMN s hs0 hs1
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM hMN s hs0 hs1 S hSeq
+  subst hSeq
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hB : IsCompact hopfieldBall[L, β, m; k₀] := isCompact_closedBall _ _
   have hB0 : volume hopfieldBall[L, β, m; k₀] ≠ 0 :=
     (Metric.measure_closedBall_pos _ _ (by positivity)).ne'
-  have H := H k₀ hN hM hMN hs0 hs1
+  have H := H k₀ hN hM hMN hs0 hs1 rfl
   refine ⟨?_, ?_,
     fun k hk => ?_, abs_mean_spin_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H,
     abs_mean_overlap_sub_localizedGibbs_le hζ hβ0 hN hB hB0 H⟩

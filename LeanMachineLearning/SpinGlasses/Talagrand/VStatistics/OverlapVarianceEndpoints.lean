@@ -147,7 +147,7 @@ theorem gObs_sq_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) {θ : ℝ} (hθ : 0 < θ
   obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∑ i : Fin N,
       ((((t 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((t 1).1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, rfl⟩
   have he1 : |e| = 1 := by
-    rw [he, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
+    simp only [he, abs_mul, abs_unit_intCast, one_mul]
   rw [← he, ← hT]
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (T + e) / ((N : ℝ) + 1) - q := ⟨_, rfl⟩
   have hg : (e - q) * (T / ((N : ℝ) + 1) - q) = (e - q) * (X - e * (1 / ((N : ℝ) + 1))) := by

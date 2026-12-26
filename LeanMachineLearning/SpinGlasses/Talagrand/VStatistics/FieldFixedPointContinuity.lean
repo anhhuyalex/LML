@@ -119,8 +119,8 @@ theorem abs_integral_integral_tilted_comp_sub_le [IsProbabilityMeasure μ]
     (hci'.const_mul (2 * M * Real.exp (3 * C)))
   refine (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le hRi
     (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (hz z))).trans_eq ?_
-  rw [integral_add' (hdi'.const_mul _) (hci'.const_mul _), integral_const_mul, integral_const_mul,
-    ← integral_prod _ hdi, ← integral_prod _ hci]
+  simp only [integral_add' (hdi'.const_mul _) (hci'.const_mul _), integral_const_mul,
+    integral_prod _ hdi, integral_prod _ hci]
 
 /-- **Coupling of two-stage tilted averages, Lipschitz tilt.**  If moreover the tilt `ψ` is
 `K`-Lipschitz and `dist(θ₁, θ₂)` is integrable, the two averages of `φ` differ by at most
@@ -153,11 +153,8 @@ theorem abs_integral_integral_tilted_comp_sub_le_integral_dist [IsProbabilityMea
     refine integral_mono_of_nonneg (ae_of_all _ fun p => abs_nonneg _) (hint.const_mul _)
       (ae_of_all _ fun p => ?_)
     refine (Real.abs_exp_sub_exp_le (le_of_abs_le (hψC _)) (le_of_abs_le (hψC _))).trans ?_
-    change _ ≤ Real.exp C * K * dist (θ₁ p) (θ₂ p)
-    rw [mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    have := hψK.dist_le_mul (θ₁ p) (θ₂ p)
-    rwa [Real.dist_eq] at this
+    exact (mul_le_mul_of_nonneg_left ((Real.dist_eq _ _).symm.trans_le
+      (hψK.dist_le_mul (θ₁ p) (θ₂ p))) (Real.exp_pos _).le).trans_eq (mul_assoc _ _ _).symm
   refine (abs_integral_integral_tilted_comp_sub_le hθ₁ hθ₂ hψm hψC hφM hφL).trans ?_
   calc Real.exp (2 * C) * ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * M) ∂(μ.prod ν) +
         2 * M * Real.exp (3 * C) *
@@ -183,7 +180,7 @@ theorem abs_tiltedFieldOperator_sub_le_integral [IsProbabilityMeasure μ] [IsPro
       α * (Real.exp (2 * ‖ψ‖) * ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * D) ∂(μ.prod ν) +
         2 * D * Real.exp (3 * ‖ψ‖) *
           ∫ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ∂(μ.prod ν)) := by
-  rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
+  rw [abs_tiltedFieldOperator_sub_eq hα]
   exact mul_le_mul_of_nonneg_left (abs_integral_integral_tilted_comp_sub_le hθ₁ hθ₂
     ψ.continuous.measurable (fun t => by simpa using ψ.norm_coe_le_norm t) (fun t => hu t y)
     (hL y)) hα

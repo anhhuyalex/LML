@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
 public import Mathlib.Topology.ContinuousMap.Polynomial
+import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
 # The Ghirlanda–Guerra identities from moments
@@ -84,12 +85,15 @@ private theorem ext_of_integral_prod_pow_mul_prod_pow_eq {κ ι : Type*} [Fintyp
     exact .iInter fun a => measurableSet_le (by fun_prop) measurable_const
   have hae {ρ : Measure ((κ → ι → ℝ) × (ι → ℝ))}
       (hρ : ∀ᵐ x ∂ρ, (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K) :
-      ∀ᵐ y ∂ρ.map e, ∀ a, |y a| ≤ K := (ae_map_iff he.aemeasurable hB).2 <|
-    hρ.mono fun x hx a => by
-      cases a with
-      | inl a => exact hx.1 a.1 a.2
-      | inr c => exact hx.2 c
-  have key := Measure.ext_of_integral_prod_pow_eq (hae hM) (hae hM') fun m => by
+      ρ.map e (Set.univ.pi fun _ => Set.Icc (-K) K)ᶜ = 0 := by
+    have h : ∀ᵐ y ∂ρ.map e, ∀ a, |y a| ≤ K := (ae_map_iff he.aemeasurable hB).2 <|
+      hρ.mono fun x hx a => by
+        cases a with
+        | inl a => exact hx.1 a.1 a.2
+        | inr c => exact hx.2 c
+    exact mem_ae_iff.1 (h.mono fun y hy a _ => abs_le.1 (hy a))
+  have key := TauCeti.Measure.ext_of_forall_integral_monomial_eq_of_support
+    (isCompact_univ_pi fun _ => isCompact_Icc) (hae hM) (hae hM') fun m => by
     rw [integral_map he.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop)),
       integral_map he.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))]
     simpa only [Fintype.prod_sum_type, Fintype.prod_prod_type, e, Sum.elim_inl, Sum.elim_inr] using

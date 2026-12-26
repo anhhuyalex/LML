@@ -196,7 +196,8 @@ private theorem integral_integral_sum_range_eq_childTest (hg : Measurable (uncur
       ∫ ω, Ψ ω y ∂Measure.pi fun _ => ρ :=
     (hΨm.stronglyMeasurable.integral_prod_left'
       (μ := Measure.pi fun _ : Fin m => ρ)).measurable
-  rw [hswap, hpi, integral_map hcurry.aemeasurable hym.aestronglyMeasurable, ← hrestr,
+  refine hswap.trans ?_
+  rw [hpi, integral_map hcurry.aemeasurable hym.aestronglyMeasurable, ← hrestr,
     integral_map hrm.aemeasurable
       (measurable_childTest hg hΦ d).aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun w => ?_)
@@ -476,9 +477,12 @@ private theorem abs_rootMean_succ_sub_integral_le {m n : ℕ} {Φ : (Fin m → M
       fun j' hne => lt_of_not_ge fun h => hG (Set.mem_iUnion₂.2 ⟨(j, j'), ?_, h⟩)
     simpa using hne
   -- the edges at the roots are independent of the graph on the other vertices
-  change |_ - ∫ X, ∫ H, T (X, H) ∂G(Fin n, q)
-    ∂(Measure.infinitePi fun _ => Ber(True, False, q))| ≤ _
-  rw [← integral_prod _ (integrable_of_forall_abs_le hTm hTC), ← map_adj_comap_binomialRandom,
+  have hprod : ∫ X, ∫ H, T (X, H) ∂G(Fin n, q) ∂(Measure.infinitePi fun _ => Ber(True, False, q)) =
+      ∫ x, T x ∂((Measure.infinitePi fun _ => Ber(True, False, q)).prod G(Fin n, q)) :=
+    (integral_prod _ (integrable_of_forall_abs_le hTm hTC)).symm
+  refine (congrArg (fun z : ℝ => |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - z|)
+    hprod).trans_le ?_
+  rw [← map_adj_comap_binomialRandom,
     integral_map (measurable_of_countable _).aemeasurable (by fun_prop), rootMean,
     ← Real.norm_eq_abs]
   refine norm_integral_sub_integral_le_of_ae_eq_off .of_finite .of_finite (measure_lt_top _ _)
@@ -653,7 +657,7 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       refine tendsto_tsum_smul_of_tendsto_of_hasSum (C := C) (fun n d => measureReal_nonneg)
         (fun n => hwsum _) (hwsum _) tendsto_const_nhds (fun d => ?_) hBC hBlim
       simp only [hw, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
-      exact tendsto_finsetProd _ fun j _ => tendsto_binomial_real_singleton hp (d j)
+      exact tendsto_finsetProd _ fun j _ => tendsto_binomial_real_singleton tendsto_id hp (d j)
     rw [iterate_succ_apply', ← hν, hT,
       integral_pi_map_eq_tsum hg c ν hΦ hC]
     -- the error: two roots at distance at most `l + 2`

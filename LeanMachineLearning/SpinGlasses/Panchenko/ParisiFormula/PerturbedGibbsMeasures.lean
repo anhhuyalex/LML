@@ -285,10 +285,11 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι
     rw [Real.sqrt_zero, Real.sqrt_zero] at h2
     refine h2.congr fun i => ?_
     have hs := hs0 i
-    have e : V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹ = (V i + 3 ^ 2 * (s i ^ 2 / 3)) / (s i ^ 2) ^ 2 := by
+    have e₀ : V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹ = (V i + 3 ^ 2 * (s i ^ 2 / 3)) / (s i ^ 2) ^ 2 := by
       field_simp
-    rw [e, Real.sqrt_div (hvpos i).le, Real.sqrt_sq (sq_nonneg _),
-      Real.sqrt_div (Real.sqrt_nonneg _), Real.sqrt_sq hs.le]
+    have e : √(V i / s i ^ 4 + 3 * (s i ^ 2)⁻¹) = √(V i + 3 ^ 2 * (s i ^ 2 / 3)) / s i ^ 2 := by
+      rw [e₀, Real.sqrt_div (hvpos i).le, Real.sqrt_sq (sq_nonneg _)]
+    rw [e, Real.sqrt_div (Real.sqrt_nonneg _), Real.sqrt_sq hs.le]
   refine exists_good_parameters_forall_ghirlandaGuerra (H := fun i ω a => X i ω a + h i a)
     (b := fun i p => s i * (1 / 2) ^ (p + 1)) (v := fun i => √(V i + 3 ^ 2 * (s i ^ 2 / 3)))
     (fun i a => (hXm i a).add_const _) hXi hb (fun i p => mul_pos (hs0 i) (by positivity)) hc hK hG

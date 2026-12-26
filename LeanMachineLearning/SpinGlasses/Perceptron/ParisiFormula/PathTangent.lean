@@ -82,9 +82,10 @@ theorem IsMonotonePath.integral_measureReal_Iic_mul (hp : IsMonotonePath T p) {G
       ∫ t in s..T, G t = (∫ t in 0..T, G t) - ∫ t in 0..s, G t := hae.mono fun s hs =>
     (intervalIntegral.integral_interval_sub_left (hi h0 h1) (hi h0 hs)).symm
   rw [MeasureTheory.integral_measureReal_Iic_mul hT hae (hi h0 h1), integral_congr_ae e,
-    integral_sub (integrable_const _) (.of_bound hJm M (hae.mono hM)), integral_const,
-    probReal_univ, one_smul, integral_map hp.aemeasurable hJm,
-    intervalIntegral.integral_of_le zero_le_one, ← integral_Ioc_eq_integral_Ioo]
+    integral_sub (integrable_const _) (.of_bound hJm M (hae.mono hM))]
+  rw [integral_map hp.aemeasurable hJm, intervalIntegral.integral_of_le zero_le_one,
+    ← integral_Ioc_eq_integral_Ioo]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- **The tangent of the recursion at a monotone path** `p`, for step paths `q`. Here `G` is the
 second moment of the derivative for the distribution function of `p`. -/
@@ -107,8 +108,9 @@ theorem IsMonotonePath.sub_sum_mul_integral_le_stepPathRecursion (hp : IsMonoton
   have h := hp.integral_measureReal_Iic_sub_mul_le hq' hf hD hf' hD₂ hconv
   simp only [sub_mul] at h
   rw [intervalIntegral.integral_sub (hi hq') (hi hp), hp.integral_measureReal_Iic_mul hG,
-    hq'.integral_measureReal_Iic_mul hG, monotonePathRecursion_stepPath hL.continuous.measurable
-      hL.isBigO_one_add_abs hq hqT, hq.integral_comp_eq_sum fun s =>
+    hq'.integral_measureReal_Iic_mul hG] at h
+  rw [monotonePathRecursion_stepPath hL.continuous.measurable hL.isBigO_one_add_abs hq hqT,
+    hq.integral_comp_eq_sum fun s =>
         ∫ t in 0..s, parisiDerivSecondMomentOfWeight f T 𝔽[p] t] at h
   linarith
 

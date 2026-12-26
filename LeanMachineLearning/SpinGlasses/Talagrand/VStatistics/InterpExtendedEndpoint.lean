@@ -106,10 +106,12 @@ theorem map_count_prod_prod_snocSpin :
       Prod.map (e ∘ Prod.fst) id := by
     funext x
     exact Prod.ext (he x.1.1).symm rfl
+  have hspin : ((Measure.count : Measure (PerceptronSpin N)).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).map (e ∘ Prod.fst) = Measure.count := by
+    rw [← Measure.map_map (measurable_of_countable e) measurable_fst, hfst, hcount]
   rw [hcomp, ← Measure.map_prod_map _ _ ((measurable_of_countable e).comp measurable_fst)
-    measurable_id, Measure.map_id, ← Measure.map_map (measurable_of_countable e) measurable_fst,
-    hfst, hcount]
-  rfl
+    measurable_id, Measure.map_id, hspin]
+  exact (interpBase_def N M).symm
 
 /-- **The external spin law of the extended cavity moves into the energy.** The Gibbs law of `E` on
 the extended base law with the spin law `extSpin[N, b]` is the Gibbs law of
@@ -151,10 +153,8 @@ theorem measurePreserving_snocCols_interpDisorder (v : ℝ≥0) :
   have hEapp (h : Fin M → Fin (N + 1) → ℝ) :
       E h = (fun k j => h k j.castSucc, fun k => h k (Fin.last N)) := by
     refine Prod.ext (funext fun k => funext fun j => ?_) (funext fun k => ?_)
-    · change (MeasurableEquiv.finSuccProd ℝ N (h k)).1 j = h k j.castSucc
-      rw [MeasurableEquiv.finSuccProd_apply]
-    · change (MeasurableEquiv.finSuccProd ℝ N (h k)).2 = h k (Fin.last N)
-      rw [MeasurableEquiv.finSuccProd_apply]
+    · exact congrFun (congrArg Prod.fst (MeasurableEquiv.finSuccProd_apply N (h k))) j
+    · exact congrArg Prod.snd (MeasurableEquiv.finSuccProd_apply N (h k))
   have hEsymm (g : Fin M → Fin N → ℝ) (a : Fin M → ℝ) : E.symm (g, a) = snocCols[g, a] := by
     rw [MeasurableEquiv.symm_apply_eq, hEapp]
     simp only [Fin.snoc_castSucc, Fin.snoc_last]

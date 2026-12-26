@@ -60,8 +60,9 @@ theorem integral_log_sum_exp_add_prod_eq {S E Ω Ω' : Type*} [Fintype S] [Nonem
     (integrable_log_sum_exp (H := fun ω s => X' s ω) hX').comp_fst P
   have h3 := (h1.sub h2).congr (ae_of_all _ fun p => sub_eq_of_eq_add' (e p))
   refine ⟨h3.integral_prod_left, ?_⟩
-  rw [integral_congr_ae (ae_of_all _ e), integral_add h2 h3, integral_prod _ h3,
-    integral_fun_fst fun ω' => Real.log (∑ s, Real.exp (X' s ω')), probReal_univ, one_smul]
+  have h4 := integral_fun_fst (μ := P') (ν := P) fun ω' => Real.log (∑ s, Real.exp (X' s ω'))
+  rw [probReal_univ, one_smul] at h4
+  rw [integral_congr_ae (ae_of_all _ e), integral_add h2 h3, integral_prod _ h3, h4]
 
 /-- **The free energy of a Gaussian field that is almost a sum of a common part and a small part.**
 Let `X` be a centered Gaussian field on a finite set `C ≃ S × E`. Let `X'` and `V` be centered

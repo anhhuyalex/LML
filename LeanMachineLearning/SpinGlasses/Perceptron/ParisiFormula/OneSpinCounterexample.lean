@@ -98,7 +98,8 @@ theorem not_ae_patternArray_one_spin_eq_const_of_tendsto (hM : M ≠ 0) (hu : Co
         (by fun_prop) hB.measurable (hS.comp measurable_fst)
         (.of_forall fun ω => .of_forall fun σ => by
           simp only [mul_self_comp_patternField_one hodd]; simp),
-      ← Measure.map_map hS measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
+      ← Measure.map_map hS measurable_fst]
+    rw [Measure.map_fst_prod, measure_univ, one_smul]
     rfl
   have h := tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous Λ Λ' hlim hB)

@@ -96,6 +96,7 @@ theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε 
     exact (mul_le_of_le_one_right (abs_nonneg δ) hq).trans hδ
   have h₂' : |X₂ - β * r * (1 - I) - β * (ρ - r) * I| ≤ (1 + β * K) * ε :=
     h₂.trans (mul_le_mul_of_nonneg_right (by linarith) hε)
+  have hE : 0 ≤ β * K * ε := (abs_nonneg _).trans hβr
   refine abs_replicaSymmetric_sub_le hβ hq ?_ ?_
   · have hid : ρ - (α + β * r * (1 - q) + β * (ρ - r)) =
         (X₁ - β * r * (1 - I) - β * (ρ - r)) - δ + β * r * (q - I) := by
@@ -104,7 +105,7 @@ theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε 
     calc _ ≤ |X₁ - β * r * (1 - I) - β * (ρ - r) - δ| + |β * r * (q - I)| := abs_add_le _ _
       _ ≤ |X₁ - β * r * (1 - I) - β * (ρ - r)| + |δ| + |β * r * (q - I)| := by
           gcongr; exact abs_sub _ _
-      _ ≤ d + (1 + 3 * β * K) * ε := by nlinarith [mul_nonneg hβ (hr.trans (hrρ.trans hρK))]
+      _ ≤ d + (1 + 3 * β * K) * ε := by linarith
   · have hid : r - (α * q + β * (ρ - r) * q + β * r * (1 - q)) =
         (X₂ - β * r * (1 - I) - β * (ρ - r) * I) - δ * q + β * r * (q - I) +
           β * (ρ - r) * (I - q) := by
@@ -116,6 +117,6 @@ theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε 
           |β * (ρ - r) * (I - q)| := by
           gcongr
           exact (abs_add_le _ _).trans (by gcongr; exact abs_sub _ _)
-      _ ≤ d + (1 + 3 * β * K) * ε := by nlinarith [mul_nonneg hβ (hr.trans (hrρ.trans hρK))]
+      _ ≤ d + (1 + 3 * β * K) * ε := by linarith
 
 end SpinGlasses

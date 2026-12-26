@@ -62,7 +62,8 @@ theorem iIndepFun.hasGaussianLaw_sum_mul_of_centered {Ω κ α β : Type*} [Meas
   · refine (integral_sum_comp_mul_sum_comp_of_iIndepFun hi hlaw id id
       (f := fun k x => c b k * x (p b)) (g := fun k x => c b' k * x (p b'))
       (fun k => hL' k _ _) (fun k => hL' k _ _) fun k => ?_).trans ?_
-    · rw [id, integral_map (hG k).aemeasurable (hm _ _).aestronglyMeasurable, integral_const_mul,
+    · rw [id, integral_map (hG k).aemeasurable (hm _ _).aestronglyMeasurable]
+      rw [integral_const_mul,
         h0, mul_zero]
     · refine Finset.sum_congr rfl fun k _ => ?_
       simp only [id, Finset.sum_ite_eq, Finset.mem_univ, ite_true]

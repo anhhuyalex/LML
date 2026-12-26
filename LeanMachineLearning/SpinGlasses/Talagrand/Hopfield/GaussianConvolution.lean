@@ -309,7 +309,7 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : �
           β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
   classical
   rw [hopfieldSmoothedGibbs_def, hopfieldMagnetizationGibbs_def]
-  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
+  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac]
   obtain ⟨-, hZ⟩ := integrable_exp_and_sum_exp_eq_integral η hβ hN h
   set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
     β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI
@@ -373,10 +373,11 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
     (hA : MeasurableSet A) {δ : ℝ} (hδ : 0 ≤ δ) :
     ∫ ω, (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A ∂P ≤
       P.real {ω | δ < (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A} + δ :=
-  integral_comp_le_measureReal_lt_add (P := P)
-    (ζ := fun ω (p : ι × κ) => ζ p ω) hζ
-    (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h (x a)).real A)
-    (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
+  integral_le_measureReal_lt_add
+    ((measurable_of_finite fun a : ι × κ → ℤˣ =>
+      (hopfieldSmoothedGibbs β h (x a)).real A).comp_aemeasurable hζ)
+    (ae_of_all _ fun _ => ⟨measureReal_nonneg,
+      measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
 
 omit [DecidableEq ι] in
 /-- **Transfer from the smoothed measure to the magnetization measure (Talagrand (4.57)).** If

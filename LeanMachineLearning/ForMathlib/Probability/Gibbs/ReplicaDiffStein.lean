@@ -86,11 +86,11 @@ v 𝔼[replicaDiff_z F (h' z) + replicaDiffWith (replicaDiff_z · (E' z)) F (h z
 `replicaDiff_z` is taken under `μ.tilted (E z)`. -/
 theorem integral_mul_replicaDiff_tilted_gaussianReal {α R : Type*} [MeasurableSpace α]
     [Fintype R] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ] (v : ℝ≥0)
-    {E E' : ℝ → α → ℝ} (hE : ∀ z, Measurable (E z)) (hE' : ∀ z, Measurable (E' z))
-    {B D : ℝ} (hEb : ∀ z a, E z a ≤ B) (hE'b : ∀ z a, |E' z a| ≤ D)
+    {E E' : ℝ → α → ℝ} (hE : ∀ z, Measurable (E z)) {B D : ℝ}
+    (hEb : ∀ z a, E z a ≤ B) (hE'b : ∀ z a, |E' z a| ≤ D)
     (hd : ∀ a z, HasDerivAt (fun q => E q a) (E' z a) z)
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    {h h' : ℝ → α → ℝ} (hh : ∀ z, Measurable (h z)) (hh' : ∀ z, Measurable (h' z))
+    {h h' : ℝ → α → ℝ} (hh : ∀ z, Measurable (h z))
     {H H' : ℝ} (hhb : ∀ z a, |h z a| ≤ H) (hh'b : ∀ z a, |h' z a| ≤ H')
     (hhd : ∀ a z, HasDerivAt (fun q => h q a) (h' z a) z) :
     ∫ z, z * replicaDiff (μ.tilted (E z)) F (h z) ∂gaussianReal 0 v =
@@ -99,13 +99,15 @@ theorem integral_mul_replicaDiff_tilted_gaussianReal {α R : Type*} [MeasurableS
         ∂gaussianReal 0 v := by
   have hν (z : ℝ) : IsProbabilityMeasure (μ.tilted (E z)) :=
     isProbabilityMeasure_tilted_of_ae_le (hE z).aemeasurable (ae_of_all _ (hEb z))
-  have hI (z : ℝ) : Integrable (E' z) (μ.tilted (E z)) :=
-    integrable_of_measurable_bound (hE' z) (hE'b z)
+  have hE' (z : ℝ) : Measurable (E' z) := measurable_of_hasDerivAt_param_of_eventually
+    (G := fun a q => E q a) (hd · z) (.of_forall hE)
+  have hh' (z : ℝ) : Measurable (h' z) := measurable_of_hasDerivAt_param_of_eventually
+    (G := fun a q => h q a) (hhd · z) (.of_forall hh)
   refine integral_id_smul_gaussianReal_eq_of_norm_deriv_le v (fun z =>
     hasDerivAt_replicaDiff_tilted_moving_replicaDiff (s := Set.univ) Filter.univ_mem
-      (fun r _ => hE r) (hE' z) (fun r _ => hEb r) (integrable_const D)
-      (fun r _ => hE'b r) (fun a r _ => hd a r) hF hFb (fun r _ => hh r) (hh' z)
-      (fun r _ => hhb r) (fun r _ => hh'b r) (fun a r _ => hhd a r) (hI z))
+      (fun r _ => hE r) (fun r _ => hEb r) (integrable_const D)
+      (fun r _ => hE'b r) (fun a r _ => hd a r) hF hFb (fun r _ => hh r)
+      (fun r _ => hhb r) (fun r _ => hh'b r) (fun a r _ => hhd a r))
     (C' := C * ((Fintype.card R : ℝ) * H' + (Fintype.card R : ℝ) * H') +
       2 * (Fintype.card R : ℝ) * (C * H * (2 * ((Fintype.card R : ℝ) + 1) * D))) (fun z => ?_)
   exact (abs_add_le _ _).trans (add_le_add (abs_replicaDiff_le _ F hF hFb _ (hh' z) (hh'b z))
@@ -313,8 +315,6 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
   refine hP _ _ (hc.mul_bdd hGm.aestronglyMeasurable (ae_of_all _ hGb))
     (integrable_of_measurable_bound hG'm hG'b) fun ω => ?_
   obtain ⟨B, hB⟩ := hEb ω
-  have hI : Integrable (E' ω) (μ.tilted (E ω)) :=
-    integrable_of_measurable_bound hE'.of_uncurry_left (hE'b ω)
   have hEB (r : ℝ) (hr : r ∈ Metric.ball (c ω) 1) (a : α) : E (upd ω r) a ≤ B + D := by
     have h1 := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le (C := D)
       (fun q _ => (hEd ω a q).hasDerivWithinAt) (fun q _ => hE'b (upd ω q) a)
@@ -326,11 +326,11 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
   have hd := hasDerivAt_replicaDiff_tilted_moving_replicaDiff (μ := μ) (R := R)
     (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω)
     (Metric.ball_mem_nhds _ one_pos) (fun r _ => hE.of_uncurry_left)
-    (hE'.of_uncurry_left) hEB (integrable_const D)
+    hEB (integrable_const D)
     (fun r _ a => hE'b _ a) (fun a r _ => hEd ω a r) hF hFb
     (h := fun r => h (upd ω r)) (h' := fun r => h' (upd ω r))
-    (fun r _ => hh.of_uncurry_left) hh'.of_uncurry_left (fun r _ a => hhb _ a)
-    (fun r _ a => hh'b _ a) (fun a r _ => hhd ω a r) (by simpa only [hupd] using hI)
+    (fun r _ => hh.of_uncurry_left) (fun r _ a => hhb _ a)
+    (fun r _ a => hh'b _ a) (fun a r _ => hhd ω a r)
   simpa only [hupd] using hd
 
 end MeasureTheory

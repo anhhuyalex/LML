@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUniqu
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # One Gaussian constraint under a measure with concentrated overlaps
@@ -302,7 +303,7 @@ theorem abs_integral_pi_tilted_field_sub_self_le {R : Type*} [Fintype R] [Decida
         E₀ p.1 + u (Y ⬝ᵥ w + c * p.2)) = ∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted E₀) := by
     have : IsProbabilityMeasure ((gaussianReal 0 1).tilted fun ξ => u (Y ⬝ᵥ w + c * ξ)) :=
       isProbabilityMeasure_tilted (integrable_exp_comp_add_gaussianReal hum hu0 _ _)
-    rw [← Measure.tilted_prod_tilted (μ := μ) (ν := gaussianReal 0 1) (f := E₀)
+    rw [← Measure.prod_tilted (μ := μ) (ν := gaussianReal 0 1) (f := E₀)
       (g := fun ξ => u (Y ⬝ᵥ w + c * ξ))]
     exact (measurePreserving_pi (fun _ : R => (μ.tilted E₀).prod
       ((gaussianReal 0 1).tilted fun ξ => u (Y ⬝ᵥ w + c * ξ))) (fun _ => μ.tilted E₀)
@@ -425,8 +426,7 @@ private theorem abs_integral_sqrt_path_self_overlap_le
         one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
       have h3 := abs_sub (X (σ ()) ⬝ᵥ X (σ ()) - Y ⬝ᵥ Y) (c ^ 2)
       rw [abs_of_nonneg (sq_nonneg c), sub_sub] at h3
-      rw [Finset.univ_unique, Finset.prod_singleton]
-      change _ ≤ (Q + c ^ 2) * (1 + ‖σ ()‖) ^ (n_X + n_X)
+      rw [Finset.univ_unique, Finset.prod_singleton, PUnit.default_eq_unit]
       have h4 := mul_le_mul_of_nonneg_left h2 (sq_nonneg c)
       rw [mul_assoc, ← pow_add] at h1
       linarith only [h1, h3, h4]) hv (Φ := fun w σ => Φ w (σ ())) hL fun w σ => hΦ w _

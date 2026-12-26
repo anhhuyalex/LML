@@ -299,9 +299,11 @@ theorem exists_equiv_hasLaw_cascade_gram {H : Type*} [NormedAddCommGroup H]
   have hsnd := Measure.snd_bind_map_prodMk hD hG'i
   have := isProbabilityMeasure_bind (m := P) hG'i.aemeasurable (.of_forall fun _ => inferInstance)
   have := (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).1 (hsnd ▸ this)
-  rw [← Measure.bind_congr_right (hae.mono fun ω h => congrArg (fun m : Measure (Fin s → ℕ) =>
-    Measure.infinitePi fun _ : ℕ => m.map (cascadePoint e' q')) h),
-    Measure.bind_infinitePi_map hG'm hh, Measure.map_map (by fun_prop) (by fun_prop), ← hsnd,
+  have hbind := (Measure.bind_congr_right (hae.mono fun ω h =>
+    congrArg (fun m : Measure (Fin s → ℕ) =>
+      Measure.infinitePi fun _ : ℕ => m.map (cascadePoint e' q')) h)).symm.trans
+        (Measure.bind_infinitePi_map hG'm hh)
+  rw [hbind, Measure.map_map (by fun_prop) (by fun_prop), ← hsnd,
     Measure.map_map (by fun_prop) measurable_snd]
   refine (HasLaw.comp (Y := Prod.map id (F ∘ Prod.snd)) ⟨by fun_prop, ?_⟩ hlaw).congr
     (.of_forall fun ω => Prod.ext rfl ?_)

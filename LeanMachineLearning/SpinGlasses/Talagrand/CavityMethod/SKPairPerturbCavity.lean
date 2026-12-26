@@ -105,8 +105,8 @@ theorem integral_cosh_mul_cosh_sk_cavity_le (N : ℕ) (hN : 0 < N) (β h : ℝ)
       Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := by
   simp_rw [cosh_mul_cosh_sk_cavity_eq]
   rw [integral_div, integral_add (integrable_cosh_sum_mul_gaussianReal _ _)
-    (integrable_cosh_sum_mul_gaussianReal _ _), integral_cosh_sum_mul_gaussianReal,
-    integral_cosh_sum_mul_gaussianReal, Real.cosh_zero]
+    (integrable_cosh_sum_mul_gaussianReal _ _)]
+  simp only [integral_cosh_sum_mul_gaussianReal, Real.cosh_zero]
   have hq : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   have hv1 := sum_sq_sk_cavity_linear_combo_le N hN β 0 0 hq σ τ 1 (Or.inl rfl)
   have hv2 := sum_sq_sk_cavity_linear_combo_le N hN β 0 0 hq σ τ (-1) (Or.inr rfl)

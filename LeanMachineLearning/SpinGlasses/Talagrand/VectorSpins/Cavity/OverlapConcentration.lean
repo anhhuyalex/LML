@@ -267,6 +267,7 @@ theorem skVectorCavityAverage_le_two_mul_add
         rfl
 
 include hξ hbound in
+omit [IsProbabilityMeasure P] in
 /-- **One side of the closing inequality** (Eq. (1.385)).  For the replicas `a`, `b` and the
 target `T` (`‖T‖_F ≤ d`, decoupled at `t = 0`), the squared overlap error `A_T = ν_1(∑ (R - T)²)`
 satisfies `A_T ≤ 2d⁴/(N+1) + 16 β² d² e^{20 β² d²} A_T^{1/2}(√(2B+ε) + √(2A+ε))`, provided the
@@ -304,6 +305,7 @@ theorem skVector_overlap_variance_le_sqrt (hq : ∀ u v, q u v = q v u)
             Fin (N + 1) → α => ∑ u, ∑ v,
               skVectorOverlapDeviation ξ N a b T u v (fun c => σ (some (some c))) ^ 2)) *
           (Real.sqrt (2 * B + ε) + Real.sqrt (2 * A + ε)) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hgm := hn.measurable_old_coupling
   have hg'm := hn.measurable_new_coupling
@@ -374,6 +376,7 @@ theorem map_comp_pairPerm_eq_of_iid {M : ℕ} {Ω : Type*} [MeasurableSpace Ω] 
   rw [this, ← Measure.map_map hφ hgt', hlaw, h]
 
 include hξ hbound in
+omit [IsProbabilityMeasure P] in
 /-- **Theorem 1.12.1 (Talagrand), the concentration of the overlaps.**  Let `(q, ρ)` satisfy the
 fixed-point equations (1.372)--(1.373) for the Gaussian field `Y` of covariance `β² q`, and let
 `β² d² ≤ 1/200`.  For the vector SK model with `N + 1` sites and a spin law `μ` with
@@ -403,6 +406,7 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
         Fin (N + 1) → α => ∑ u, ∑ v,
           skVectorOverlapDeviation ξ N 0 0 ρ u v (fun c => σ (some (some c))) ^ 2) ≤
       (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   have hgm := hn.measurable_old_coupling
   have hg'm := hn.measurable_new_coupling
   have hYm := hn.measurable_field

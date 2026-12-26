@@ -11,6 +11,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintOverlapVolumeLimit
 import Mathlib.Topology.MetricSpace.Thickening
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
@@ -167,12 +168,9 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem inner_row (he : ‖e‖ = 1) (s : ℝ) (g y : (ℝ ∙ e)ᗮ) :
     ⟪s • e + (g : E), e⟫ = s ∧ ⟪s • e + (g : E), (y : E)⟫ = ⟪g, y⟫ := by
   constructor
-  · rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, he,
-      Submodule.mem_orthogonal_singleton_iff_inner_left.1 g.property]
-    ring
-  · rw [inner_add_left, real_inner_smul_left,
+  · rw [real_inner_comm, inner_smul_self_add_coe_orthogonal he]
+  · simp only [inner_add_left, real_inner_smul_left, Submodule.coe_inner,
       Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property, mul_zero, zero_add]
-    rfl
 
 /-- The upper bound for the sphere by the slices. -/
 private theorem uniformSphereMeasure_mul_le_lintegral_slice [Nontrivial E] (he : ‖e‖ = 1) (n : ℕ)

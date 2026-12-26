@@ -136,6 +136,51 @@ theorem eventually_forall_abs_integral_comp_patternField_sub_le
   rw [Real.dist_eq, hΛ N hf] at hN
   exact (hτ N σ).trans hN.le
 
+/-- **A smooth function that is close to a bounded function for the Gaussian law.** For a bounded
+measurable function `f` and `δ > 0` there is a smooth function with compact support and the same
+bound that is closer than `δ` to `f` in the mean. -/
+private theorem exists_contDiff_integral_gaussianReal_abs_sub_lt (hf : Measurable f)
+    (hK : ∀ x, |f x| ≤ K) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ (∀ x, |g x| ≤ K) ∧
+      ∫ y, |f y - g y| ∂gaussianReal 0 1 < δ := by
+  obtain ⟨g, hg, hgc, hgb, hglim⟩ := (((locallyIntegrable_const K).mono hf.aestronglyMeasurable
+    (ae_of_all _ fun x => (hK x).trans (le_abs_self K))) :
+      LocallyIntegrable f volume).exists_seq_contDiff_tendsto_ae
+  have hgK (n : ℕ) (x : ℝ) : |g n x| ≤ K := hgb n x K fun y _ => hK y
+  have h := tendsto_integral_of_dominated_convergence (μ := gaussianReal 0 1)
+    (F := fun n y => |f y - g n y|) (f := fun _ => 0) (fun _ => K + K)
+    (fun n => (continuous_abs.measurable.comp
+      (hf.sub (hg n).continuous.measurable)).aestronglyMeasurable) (integrable_const _)
+    (fun n => ae_of_all _ fun x => by
+      rw [Real.norm_eq_abs, abs_abs]
+      exact (abs_sub _ _).trans (add_le_add (hK x) (hgK n x)))
+    (Eventually.mono ((gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le hglim)
+      fun y hy => by simpa using (hy.const_sub (f y)).abs)
+  rw [integral_zero] at h
+  obtain ⟨n, hn⟩ := (h.eventually (gt_mem_nhds hδ)).exists
+  exact ⟨g n, hg n, hgc n, hgK n, hn⟩
+
+/-- Two bounded functions whose means for the field of one pattern differ by at most `η`, uniformly
+in the configuration, have mean free energies that differ by at most `exp (2 K) m η`. -/
+private theorem abs_integral_perceptronFreeEnergy_sub_le_of_forall_integral_le {g : ℝ → ℝ}
+    (hf : Measurable f) (hg : Measurable g) (hK : ∀ x, |f x| ≤ K) (hgK : ∀ x, |g x| ≤ K)
+    (ν : Measure ℝ) [IsProbabilityMeasure ν] {N : ℕ} (m : ℕ) {η : ℝ}
+    (hη : ∀ σ : Fin N → ℤˣ, ∫ x, |f patternField[N, σ, x] - g patternField[N, σ, x]|
+      ∂(Measure.pi fun _ : Fin N => ν) ≤ η) :
+    |(∫ x, perceptronFreeEnergy f x
+        ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin N => ν)) -
+      ∫ x, perceptronFreeEnergy g x
+        ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin N => ν)| ≤
+      Real.exp (2 * K) * (m * η) := by
+  have h := abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le
+    (μ := fun _ : Fin m => Measure.pi fun _ : Fin N => ν)
+    (g := fun _ (σ : Fin N → ℤˣ) x => f patternField[N, σ, x])
+    (g' := fun _ σ x => g patternField[N, σ, x]) (fun _ σ => hf.comp (by fun_prop))
+    (fun _ σ => hg.comp (by fun_prop)) (fun _ _ _ => hK _) (fun _ _ _ => hgK _)
+    (fun _ => hη) fun _ => -Real.log (2 ^ N)
+  simpa only [← perceptronFreeEnergy_eq_log_sum_exp, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul] using h
+
 /-- **Universality of the free energy of the Ising perceptron** (OpenAI, Theorem 8.5, for general
 laws). Let the entries of the patterns be independent with mean `0`, variance `1` and a finite
 third moment. Let `f` be bounded, measurable and continuous at almost every point for the Gaussian
@@ -156,60 +201,32 @@ theorem tendsto_integral_perceptronFreeEnergy_sub_gaussian
   set δ : ℝ := ε / (4 * (Real.exp (2 * K) * (r + 1))) with hδ
   have hδ0 : 0 < δ := by positivity
   -- a smooth function that is close to `f` for the Gaussian law
-  obtain ⟨g, hg, hgc, hgb, hglim⟩ := (((locallyIntegrable_const K).mono hf.aestronglyMeasurable
-    (ae_of_all _ fun x => (hK x).trans (le_abs_self K))) :
-      LocallyIntegrable f volume).exists_seq_contDiff_tendsto_ae
-  have hgK (n : ℕ) (x : ℝ) : |g n x| ≤ K := hgb n x K fun y _ => hK y
-  have hgm (n : ℕ) : Measurable (g n) := (hg n).continuous.measurable
-  have hFm (n : ℕ) : Measurable fun x => |f x - g n x| :=
-    continuous_abs.measurable.comp (hf.sub (hgm n))
-  have hFK (n : ℕ) (x : ℝ) : |(|f x - g n x|)| ≤ K + K := by
+  obtain ⟨g, hg, hgc, hgK, hn⟩ := exists_contDiff_integral_gaussianReal_abs_sub_lt hf hK hδ0
+  have hgm : Measurable g := hg.continuous.measurable
+  have hFm : Measurable fun x => |f x - g x| := continuous_abs.measurable.comp (hf.sub hgm)
+  have hFK (x : ℝ) : |(|f x - g x|)| ≤ K + K := by
     rw [abs_abs]
-    exact (abs_sub _ _).trans (add_le_add (hK x) (hgK n x))
-  obtain ⟨n, hn⟩ : ∃ n, ∫ y, |f y - g n y| ∂gaussianReal 0 1 < δ := by
-    have h := tendsto_integral_of_dominated_convergence (μ := gaussianReal 0 1)
-      (F := fun n y => |f y - g n y|) (f := fun _ => 0) (fun _ => K + K)
-      (fun n => (hFm n).aestronglyMeasurable) (integrable_const _)
-      (fun n => ae_of_all _ (hFK n))
-      (Eventually.mono ((gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le hglim)
-        fun y hy => by simpa using (hy.const_sub (f y)).abs)
-    rw [integral_zero] at h
-    exact (h.eventually (gt_mem_nhds hδ0)).exists
+    exact (abs_sub _ _).trans (add_le_add (hK x) (hgK x))
   obtain ⟨C, hC0, hC⟩ := exists_forall_abs_integral_log_sum_exp_field_sub_gaussian_le h3 h1 h2
-    ((hg n).of_le (by norm_cast)) (hgc n)
+    (hg.of_le (by norm_cast)) hgc
   have hsmall : Tendsto (fun N : ℕ => r * C * (√(N : ℝ))⁻¹) atTop (𝓝 0) := by
     simpa using ((tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop).comp
       (tendsto_natCast_atTop_atTop (R := ℝ))).const_mul (r * C)
-  -- replacing `f` by the smooth function, for any law of the entries
-  have hrep (ν : Measure ℝ) [IsProbabilityMeasure ν] (N m : ℕ) {η : ℝ}
-      (hη : ∀ σ : Fin N → ℤˣ, ∫ x, |f patternField[N, σ, x] - g n patternField[N, σ, x]|
-        ∂(Measure.pi fun _ : Fin N => ν) ≤ η) :
-      |(∫ x, perceptronFreeEnergy f x
-          ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin N => ν)) -
-        ∫ x, perceptronFreeEnergy (g n) x
-          ∂(Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin N => ν)| ≤
-        Real.exp (2 * K) * (m * η) := by
-    have h := abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le
-      (μ := fun _ : Fin m => Measure.pi fun _ : Fin N => ν)
-      (g := fun _ (σ : Fin N → ℤˣ) x => f patternField[N, σ, x])
-      (g' := fun _ σ x => g n patternField[N, σ, x]) (fun _ σ => hf.comp (by fun_prop))
-      (fun _ σ => (hgm n).comp (by fun_prop)) (fun _ _ _ => hK _) (fun _ _ _ => hgK n _)
-      (fun _ => hη) fun _ => -Real.log (2 ^ N)
-    simpa only [← perceptronFreeEnergy_eq_log_sum_exp, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul] using h
   filter_upwards [hr, eventually_ne_atTop 0, hsmall.eventually (gt_mem_nhds (by positivity :
     0 < ε / 4)), eventually_forall_abs_integral_comp_patternField_sub_le h3 h1 h2
-      (hFm n) (hFK n)
-      (hc.mono fun x hx => (hx.sub (hg n).continuous.continuousAt).abs) hδ0] with N hrN hN hsN hcN
+      hFm hFK (hc.mono fun x hx => (hx.sub hg.continuous.continuousAt).abs)
+      hδ0] with N hrN hN hsN hcN
   have hN0 : (0 : ℝ) < N := by positivity
-  have e1 := hrep μ N (M N) (η := 2 * δ) fun σ => by
+  have hrep := abs_integral_perceptronFreeEnergy_sub_le_of_forall_integral_le hf hgm hK hgK
+  have e1 := hrep μ (M N) (η := 2 * δ) fun σ => by
     have := (abs_le.1 (hcN σ)).2
     linarith
-  have e2 := hrep (gaussianReal 0 1) N (M N) (η := δ) fun σ =>
-    (integral_comp_patternField hN (hFm n).aestronglyMeasurable σ).trans_le hn.le
+  have e2 := hrep (gaussianReal 0 1) (M N) (η := δ) fun σ =>
+    (integral_comp_patternField hN hFm.aestronglyMeasurable σ).trans_le hn.le
   have e3 := hC (Fin N → ℤˣ) N (M N) (fun _ => -Real.log (2 ^ N)) id
   simp only [id, ← perceptronFreeEnergy_eq_log_sum_exp] at e3
-  rw [Real.dist_eq, sub_zero, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hN0)]
+  rw [Real.dist_eq, sub_zero, ← mul_sub]
+  rw [abs_mul, abs_of_pos (inv_pos.2 hN0)]
   set I₁ := ∫ x, perceptronFreeEnergy f x
     ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => μ)
   set I₂ := ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N]

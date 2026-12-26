@@ -38,12 +38,13 @@ theorem exists_median {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsFin
   have := (Measure.isProbabilityMeasure_map_iff hf').2 inferInstance
   have hmed := Measure.isMedian_quantile_half (((μ univ)⁻¹ • μ).map f)
   set m := (((μ univ)⁻¹ • μ).map f).quantile 2⁻¹
-  obtain ⟨hlo, hhi⟩ := Measure.isMedian_iff.1 hmed
   have hpos : 0 < μ.real univ := measureReal_univ_pos
-  rw [map_measureReal_apply_of_aemeasurable hf' measurableSet_Iic, measureReal_ennreal_smul_apply,
-    ENNReal.toReal_inv, ← measureReal_def, le_inv_mul_iff₀ hpos] at hlo
-  rw [map_measureReal_apply_of_aemeasurable hf' measurableSet_Ici, measureReal_ennreal_smul_apply,
-    ENNReal.toReal_inv, ← measureReal_def, le_inv_mul_iff₀ hpos] at hhi
-  exact ⟨m, hlo, hhi⟩
+  have hhalf {s : Set ℝ} (hs : MeasurableSet s)
+      (h : 2⁻¹ ≤ (((μ univ)⁻¹ • μ).map f).real s) : μ.real univ / 2 ≤ μ.real (f ⁻¹' s) := by
+    simp only [map_measureReal_apply_of_aemeasurable hf' hs, measureReal_ennreal_smul_apply,
+      ENNReal.toReal_inv, ← measureReal_def] at h
+    exact (le_inv_mul_iff₀ hpos).1 h
+  obtain ⟨hlo, hhi⟩ := Measure.isMedian_iff.1 hmed
+  exact ⟨m, hhalf measurableSet_Iic hlo, hhalf measurableSet_Ici hhi⟩
 
 end ProbabilityTheory

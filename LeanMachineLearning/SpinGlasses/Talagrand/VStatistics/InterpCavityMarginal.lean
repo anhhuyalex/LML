@@ -105,12 +105,8 @@ theorem integral_pi_tilted_cavityFieldEnergyBg_marginal {R F : Type*} [Fintype R
           Real.sin (if j ∈ J then ψ else φ) * (Real.sqrt q * z j + Real.sqrt (1 - q) * p.2 j) :=
     rfl
   have hDle : ∃ M₀ : ℝ, ∀ a : SmartPathState N M,
-      ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 ≤ M₀ := ⟨Real.sqrt (1 - t) * |ω.2|, fun a => by
-    calc ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
-        ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
-      _ = Real.sqrt (1 - t) * |ω.2| := by
-        rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
-          abs_of_nonneg (Real.sqrt_nonneg _)]⟩
+      ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 ≤ M₀ := ⟨Real.sqrt (1 - t) * |ω.2|,
+    fun a => Int.units_cast_mul_mul_le a.1.2 (Real.sqrt_nonneg _) ω.2⟩
   obtain ⟨M₀, hM₀⟩ := hDle
   rw [e]
   exact integral_pi_tilted_add_effectiveFieldEnergy (smartBase[ρ, M])

@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
+import TauCeti.Analysis.Calculus.Gradient
+
 /-!
 # The empirical NTK matrix on a finite dataset, and the MSE gradient
 
@@ -69,7 +71,7 @@ noncomputable def tangentFeature (f : ι → EuclideanSpace ℝ (Fin P) → ℝ)
 lemma tangentFeature_const_mul (c : ℝ) (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (x : ι)
     (θ : EuclideanSpace ℝ (Fin P)) :
     tangentFeature (fun x θ => c * f x θ) x θ = c • tangentFeature f x θ :=
-  gradient_const_mul c _ θ
+  (TauCeti.gradient_const_mul c _ θ).trans (by rw [RCLike.conj_to_real]; rfl)
 
 /-- The network output Jacobian matrix evaluated on the training dataset `J(θ) ∈ ℝ^{m × P}`,
 whose `α`-th row is the transposed tangent feature vector `∇_θ f(x^α; θ)ᵀ`. -/

@@ -132,8 +132,8 @@ private theorem exists_partition (S : Finset ℝ) (h0 : (0 : ℝ) ∈ S) (h1 : (
     rw [Fin.le_def, Fin.val_ofNat, Nat.mod_eq_of_lt K.lt_succ_self]
     exact Nat.lt_succ_iff.1 j.isLt
   · refine e.strictMono ?_
-    rw [Fin.lt_def, Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hi),
-      Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hj)]
+    rw [Fin.lt_def, Fin.val_ofNat, Fin.val_ofNat]
+    rw [Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hi), Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hj)]
     exact hij
   · obtain ⟨j, hj⟩ := hmem x hx
     exact ⟨j, Nat.lt_succ_iff.1 j.isLt, by simpa using hj⟩

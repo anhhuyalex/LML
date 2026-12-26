@@ -167,6 +167,27 @@ theorem exists_measure_forall_quenchedPosterior_eq_integral [IsProbabilityMeasur
     quenchedPosterior_def]
   rfl
 
+/-- The mean square distance of an observable to a constant is its variance plus the square of the
+distance of the mean to the constant. -/
+theorem quenchedPosterior_sub_sq_eq_add [IsProbabilityMeasure ν] {a : K → ℝ} {u : K → α → ℝ}
+    (hu : ∀ k, Measurable (u k)) {f : α → α → ℝ} (hf : Measurable (Function.uncurry f)) {M : ℝ}
+    (hfM : ∀ ξ x, |f ξ x| ≤ M) (c : ℝ) :
+    quenchedPosterior ν a u (fun p x => (f p.1 x - c) ^ 2) =
+      quenchedPosterior ν a u (fun p x =>
+        (f p.1 x - quenchedPosterior ν a u fun p x => f p.1 x) ^ 2) +
+      (quenchedPosterior ν a u (fun p x => f p.1 x) - c) ^ 2 := by
+  obtain ⟨ρ, _, hρ⟩ := exists_measure_forall_quenchedPosterior_eq_integral (ν := ν) hu a
+  have hsq (d : ℝ) : quenchedPosterior ν a u (fun p x => (f p.1 x - d) ^ 2) =
+      ∫ y, (f y.1 y.2 - d) ^ 2 ∂ρ := by
+    refine hρ (fun ξ x => (f ξ x - d) ^ 2) ((M + |d|) ^ 2) ((hf.sub_const d).pow_const 2)
+      fun ξ x => ?_
+    rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hfM ξ x) _)) 2
+  have hL : MemLp (fun y : α × α => f y.1 y.2) 2 ρ :=
+    .of_bound hf.aestronglyMeasurable M (ae_of_all _ fun y => hfM y.1 y.2)
+  simp only [hsq, hρ f M hf hfM, integral_sub_sq_eq_variance_add hL, sub_self]
+  ring
+
 /-- The variance of a bounded observable under the average over the signal, the noise and the
 posterior is the second moment minus the square of the mean. -/
 theorem quenchedPosterior_sq_sub_eq [IsProbabilityMeasure ν] (hu : ∀ k, Measurable (u k))
@@ -176,19 +197,9 @@ theorem quenchedPosterior_sq_sub_eq [IsProbabilityMeasure ν] (hu : ∀ k, Measu
         (f p.1 x - quenchedPosterior ν a u fun p x => f p.1 x) ^ 2) =
       quenchedPosterior ν a u (fun p x => f p.1 x ^ 2) -
         quenchedPosterior ν a u (fun p x => f p.1 x) ^ 2 := by
-  obtain ⟨ρ, _, hρ⟩ := exists_measure_forall_quenchedPosterior_eq_integral (ν := ν) hu a
-  have hfm : Measurable fun y : α × α => f y.1 y.2 := hf
-  rw [hρ f M hf hfb]
-  set c := ∫ y, f y.1 y.2 ∂ρ
-  rw [hρ (fun ξ x => (f ξ x - c) ^ 2) ((M + |c|) ^ 2) ((hfm.sub_const c).pow_const 2) fun ξ x => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith [hfb ξ x])) 2,
-    hρ (fun ξ x => f ξ x ^ 2) (M ^ 2) (hfm.pow_const 2) fun ξ x => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hfb ξ x) 2,
-    ← variance_eq_integral hfm.aemeasurable, variance_eq_sub
-      (.of_bound hfm.aestronglyMeasurable M (.of_forall fun y => hfb _ _))]
-  rfl
+  have h := quenchedPosterior_sub_sq_eq_add (ν := ν) (a := a) hu hf hfb 0
+  simp only [sub_zero] at h
+  exact eq_sub_of_add_eq h.symm
 
 /-- The variance of a bounded observable is continuous in the strengths. -/
 theorem continuous_quenchedPosterior_sq_sub [IsProbabilityMeasure ν] (hu : ∀ k, Measurable (u k))

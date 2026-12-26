@@ -239,7 +239,7 @@ theorem hasWeakLDP_iSup_ofReal_sub [OpensMeasurableSpace X] (hε : Tendsto ε l 
     have hi' : (ε i : ℝ) ≠ 0 := (NNReal.coe_pos.2 hi).ne'
     calc -(b : EReal) = ((ε i : ℝ) : EReal) *
           ENNReal.log (ENNReal.ofReal (Real.exp (-((ε i : ℝ)⁻¹ * b)))) := by
-          rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
+          simp only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
             ← EReal.coe_neg, mul_neg, mul_inv_cancel_left₀ hi']
       _ ≤ _ := mul_le_mul_of_nonneg_left (ENNReal.log_le_log_iff.2 h)
           (EReal.coe_nonneg.2 (ε i).coe_nonneg)

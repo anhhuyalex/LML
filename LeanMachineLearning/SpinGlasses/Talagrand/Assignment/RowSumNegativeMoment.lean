@@ -65,9 +65,9 @@ private lemma le_integral_one_sub_exp {γ b t : ℝ} (hγ : 0 < γ) (hb : 0 ≤ 
     hf.intervalIntegrable _ _
   refine le_trans ?_ (intervalIntegral.integral_mono_on hb (hi (by fun_prop)) (hi (by fun_prop))
     fun x _ => hpt x)
-  rw [intervalIntegral.integral_sub (hi (by fun_prop)) (hi (by fun_prop)),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral_exp_neg_mul hγ.ne', intervalIntegral_exp_neg_mul (by positivity)]
+  rw [intervalIntegral.integral_sub (hi (by fun_prop)) (hi (by fun_prop))]
+  simp only [intervalIntegral.integral_const_mul, intervalIntegral_exp_neg_mul hγ.ne',
+    intervalIntegral_exp_neg_mul (mul_ne_zero two_ne_zero hγ.ne')]
   have h : t ^ 2 / 2 * ((1 - exp (-(2 * γ * b))) / (2 * γ)) ≤ t ^ 2 / 2 * (1 / (2 * γ)) := by
     gcongr
     linarith [exp_pos (-(2 * γ * b))]
@@ -219,7 +219,7 @@ private lemma integral_exp_neg_mul_sum_mul_le_add_indicator (hγ : 1 ≤ γ) (hu
   · have h := key (A := 0 + log t / 2) (by linarith [log_nonneg ht1.le])
       ((integral_exp_neg_mul_map_exp_neg_mul_le hγ ht1.le).trans_eq (by
         rw [rpow_def_of_pos ht]; congr 1; field_simp; ring))
-    rw [hpow, zero_mul, neg_zero, exp_zero, one_mul] at h
+    simp only [hpow, zero_mul, neg_zero, exp_zero, one_mul] at h
     rw [Set.indicator_of_mem (Set.mem_Ioi.2 htγ) fun t : ℝ => t ^ (-(m / 2))]
     linarith [exp_pos (-((3 / 4 - δ) * m * t))]
 
@@ -230,8 +230,11 @@ private lemma integrableOn_and_integral_indicator_rpow {p b : ℝ} (hp : 1 < p) 
         b ^ (-(p - 1)) / (p - 1) := by
   have h := integrableOn_Ioi_rpow_of_lt (by linarith : -p < -1) hb
   refine ⟨((integrable_indicator_iff measurableSet_Ioi).2 h).integrableOn, ?_⟩
-  rw [setIntegral_indicator measurableSet_Ioi, Set.Ioi_inter_Ioi, sup_eq_right.2 hb.le,
-    integral_Ioi_rpow_of_lt (by linarith) hb, show -p + 1 = -(p - 1) by ring, neg_div_neg_eq]
+  have hset : Set.Ioi (0 : ℝ) ∩ Set.Ioi b = Set.Ioi b :=
+    Set.inter_eq_right.2 (Set.Ioi_subset_Ioi hb.le)
+  have hexp : -p + 1 = -(p - 1) := by ring
+  rw [setIntegral_indicator measurableSet_Ioi, hset, integral_Ioi_rpow_of_lt (by linarith) hb, hexp]
+  exact neg_div_neg_eq _ _
 
 /-- **The mean of the inverse of a weighted sum.** Let `γ ≥ 1`, `0 ≤ u ≤ 1` and `m γ ≤ ∑ u` with
 `m > 2`. If `e^{-γ/2} ≤ δ` and `e^{-(m/2-1) γ/2} / (m/2 - 1) ≤ δ` for some `δ < 1/4`, then
@@ -261,8 +264,8 @@ theorem mul_integral_inv_sum_mul_weightLaw_le (hγ : 1 ≤ γ) (hu0 : 0 ≤ u) (
       ((h1.add h2).add h3) ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t ht => by
         simpa only [Pi.add_apply, Set.indicator_const_mul] using
           integral_exp_neg_mul_sum_mul_le_add_indicator hγ hu0 hu1 hm hδ1 hγδ ht))).trans ?_
-    rw [integral_add' (h1.add h2) h3, integral_add' h1 h2, integral_const_mul, hI2, hI3, one_rpow,
-      mul_one_div]
+    rw [integral_add' (h1.add h2) h3, integral_add' h1 h2]
+    simp only [integral_const_mul, hI2, hI3, one_rpow, mul_one_div]
     refine add_le_add (add_le_add (le_of_eq ?_) le_rfl) ?_
     · have h := integral_exp_mul_Ioi (a := -((3 / 4 - δ) * m)) (by linarith) 0
       simpa only [neg_mul, mul_zero, neg_zero, exp_zero, neg_div_neg_eq] using h

@@ -183,11 +183,10 @@ theorem integral_exp_mul_log_sum_exp_prod_comparison {α β Ω Ω₁ Ω₂ : Typ
         Real.exp (Y₁ p.1 ω.1 + Y₂ p.2 ω.2 + (b₁ p.1 + b₂ p.2)))) =
         Real.exp (t * Real.log (∑ a, Real.exp (Y₁ a ω.1 + b₁ a))) *
           Real.exp (t * Real.log (∑ b, Real.exp (Y₂ b ω.2 + b₂ b))) := fun ω => by
-      rw [← Real.exp_add, ← mul_add, ← Real.log_mul (h₁ _) (h₂ _), Fintype.sum_prod_type,
-        Finset.sum_mul_sum]
-      refine congrArg (fun x => Real.exp (t * Real.log x)) ?_
-      exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by
-        rw [← Real.exp_add, add_add_add_comm]
+      have h : ∑ p : α × β, Real.exp (Y₁ p.1 ω.1 + Y₂ p.2 ω.2 + (b₁ p.1 + b₂ p.2)) =
+          (∑ a, Real.exp (Y₁ a ω.1 + b₁ a)) * ∑ b, Real.exp (Y₂ b ω.2 + b₂ b) := by
+        simp only [Fintype.sum_prod_type, Finset.sum_mul_sum, ← Real.exp_add, add_add_add_comm]
+      rw [h, Real.log_mul (h₁ _) (h₂ _), mul_add, Real.exp_add]
     simp_rw [hs]
     exact integral_prod_mul (fun ω => Real.exp (t * Real.log (∑ a, Real.exp (Y₁ a ω + b₁ a))))
       fun ω => Real.exp (t * Real.log (∑ b, Real.exp (Y₂ b ω + b₂ b)))

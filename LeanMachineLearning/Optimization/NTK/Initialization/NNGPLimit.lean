@@ -89,19 +89,8 @@ of the output to the NNGP at initialization (Theorem 3).
     \xrightarrow{d} \mathcal{N}\left( 0, \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u} \right)$$
   formalized by `NTK.map_projection_tendsto_gaussianReal` and
   `NTK.tendstoInDistribution_projection`.
-* Step 3: Almost sure convergence of conditional variance:
-  $\mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u} \xrightarrow{\text{a.s.}}
-    \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u}$
-  (`NTK.conditionalVariance_tendsto_limitingVariance_ae`).
-* Step 4: Unconditional characteristic function:
-  $\psi_n(t) =
-    \mathbb{E}_{\mathbf{W}}[\exp(-\frac{t^2}{2}
-      \mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u})]$
-  (`NTK.charFun_map_projection`).
-* Step 5: Passing the limit via Dominated Convergence Theorem:
-  $\lim_{n \to \infty} \psi_n(t) =
-    \exp(-\frac{t^2}{2} \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u})$
-  (`NTK.tendsto_charFun_map_projection`, `NTK.tendsto_charFun_map_projection_eq_gaussianReal`).
+  The combination is a continuous linear function of $\mathbf{f}_m$, so this follows from the
+  limit of the vector by the continuous mapping theorem.
 * `NTK.limitingCovariance` : deterministic limiting covariance matrix
   $\boldsymbol{\Phi} \in \mathbb{R}^{m \times m}$.
 * `NTK.empiricalCovariance_tendsto_integral` : Theorem 2 entrywise almost sure convergence
@@ -123,13 +112,7 @@ of the output to the NNGP at initialization (Theorem 3).
   $\mu_{\mathbf{f}_m}^{(n)} \rightharpoonup \mathcal{N}(\mathbf{0}, \boldsymbol{\Phi})$.
 * `NTK.tendstoInDistribution_evalVector` : Theorem 2.3 / Theorem 3 convergence in distribution
   $\mathbf{f}_m \xrightarrow{d} \mathcal{N}(\mathbf{0}, \boldsymbol{\Phi})$.
-* `NTK.conditionalVariance_tendsto_limitingVariance_ae` : Step 3 almost sure convergence of
-  conditional variance
-  $\mathbf{u}^\top \boldsymbol{\Phi}^{(n)} \mathbf{u} \xrightarrow{\text{a.s.}}
-    \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u}$.
-* `NTK.charFun_map_projection` : Step 4 unconditional characteristic function of 1D projections.
-* `NTK.tendsto_charFun_map_projection` : Step 5 DCT limit of projection characteristic function.
-* `NTK.map_projection_tendsto_gaussianReal` : Step 6 weak convergence of linear combinations.
+* `NTK.map_projection_tendsto_gaussianReal` : weak convergence of linear combinations.
 * `NTK.tendstoInDistribution_projection` : Theorem (Gaussianity of Linear Combinations
   $S_n(\mathbf{u}) \xrightarrow{d} \mathcal{N}(0, \mathbf{u}^\top \boldsymbol{\Phi} \mathbf{u})$).
 
@@ -607,13 +590,6 @@ lemma tendsto_charFun_outputMeasure_eq_multivariateGaussian
 
 /-! ### Gaussianity of Linear Combinations (Scalar NNGP Limit) -/
 
-/-- Homogeneity of matrix quadratic forms under scalar multiplication. -/
-lemma dot_mulVec_smul (t : ℝ) (M : Matrix (Fin m) (Fin m) ℝ) (u : Fin m → ℝ) :
-    (t • u) ⬝ᵥ M *ᵥ (t • u) = t ^ 2 * (u ⬝ᵥ M *ᵥ u) := by
-  rw [mulVec_smul, smul_dotProduct, dotProduct_smul]
-  simp only [smul_eq_mul]
-  ring
-
 /-- The scalar projection is measurable as a joint function of `(W, a)`. -/
 lemma projection_joint_measurable
     (φ : ℝ → ℝ) (hφ_meas : Measurable φ) (X : Fin m → Fin d → ℝ) (u : Fin m → ℝ) :
@@ -621,130 +597,6 @@ lemma projection_joint_measurable
       ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) := by
   exact Finset.measurable_sum _ fun α _ =>
     measurable_const.mul (evalSingle_joint_measurable φ hφ_meas (X α))
-
-/-- Expressing the inner product with `WithLp.toLp 2 (t • u)` as a scaled projection sum. -/
-lemma inner_smul_evalVector (t : ℝ) (u : Fin m → ℝ)
-    (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) (X : Fin m → Fin d → ℝ) :
-    ⟪evalVector φ W a X, WithLp.toLp 2 (t • u)⟫ =
-      t * ∑ α : Fin m, u α * evalSingle φ W a (X α) := by
-  rw [real_inner_comm, evalVector_inner]
-  simp only [Pi.smul_apply, smul_eq_mul]
-  rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun α _ => by ring
-
-/-- **Step 3 (Almost sure convergence of conditional variance)**:
-By Theorem 2 and continuity of matrix quadratic forms, the conditional variance
-converges almost surely:
-  `u ⬝ᵥ Φ^{(n)} *ᵥ u →_as u ⬝ᵥ Φ^{(∞)} *ᵥ u`. -/
-lemma conditionalVariance_tendsto_limitingVariance_ae
-    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
-    (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
-    (u : Fin m → ℝ) :
-    ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ => (Measure.pi fun _ : Fin d => gaussianReal
-        0 1)),
-      Filter.Tendsto
-        (fun n : ℕ => u ⬝ᵥ (empiricalCovariance n φ (fun i => rows i.val) X) *ᵥ u)
-        Filter.atTop
-        (nhds (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)) := by
-  have h_mat := empiricalCovariance_tendsto_limitingCovariance φ X hφ_meas hφ_L2
-  filter_upwards [h_mat] with rows hrows
-  exact ((continuous_matrix_quadratic u).tendsto (limitingCovariance φ X)).comp hrows
-
-/-- Characteristic function of the projection expressed as evaluation of
-`charFun (outputMeasure n)`. -/
-lemma charFun_map_projection_eq_outputMeasure
-    (n : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurable φ) (X : Fin m → Fin d → ℝ)
-    (u : Fin m → ℝ) (t : ℝ) :
-    charFun (Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-      ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) ((Measure.pi fun _ : Fin n => Measure.pi fun _
-          : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))) t =
-      charFun (outputMeasure n d φ X) (WithLp.toLp 2 (t • u)) := by
-  have h_proj_meas : Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-      ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) :=
-    projection_joint_measurable φ hφ_meas X u
-  rw [charFun_apply_real, integral_map h_proj_meas.aemeasurable (by fun_prop)]
-  rw [charFun_apply, outputMeasure_eq_map,
-    integral_map (evalVector_joint_measurable φ hφ_meas X).aemeasurable (by fun_prop)]
-  congr 1 with p
-  congr 1
-  rw [inner_smul_evalVector]
-  push_cast
-  ring
-
-/-- **Step 4 (Law of Total Expectation for Scalar Characteristic Function)**:
-The unconditional characteristic function of the linear projection is obtained by
-evaluating `charFun (outputMeasure n)` at the projection direction `WithLp.toLp 2 (t • u)`:
-  `ψ_n(t) = 𝔼_W [exp(- (t²/2) u ⬝ᵥ Φ^{(n)} *ᵥ u)]`. -/
-lemma charFun_map_projection
-    (n : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurable φ) (X : Fin m → Fin d → ℝ)
-    (u : Fin m → ℝ) (t : ℝ) :
-    charFun (Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-      ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) ((Measure.pi fun _ : Fin n => Measure.pi fun _
-          : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))) t =
-      ∫ W, Complex.exp (- Complex.ofReal (t ^ 2 * (u ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ u)) / 2)
-        ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
-  rw [charFun_map_projection_eq_outputMeasure n φ hφ_meas X u t,
-    charFun_outputMeasure n φ hφ_meas X (WithLp.toLp 2 (t • u))]
-  congr 1 with W
-  congr 2
-  rw [WithLp.ofLp_toLp, dot_mulVec_smul]
-
-/-- **Step 5 (Passing the Limit via Dominated Convergence)**:
-Specializing `tendsto_charFun_outputMeasure` at `WithLp.toLp 2 (t • u)` directly yields
-the limit of the scalar characteristic function without repeating the DCT proof:
-  `lim_{n → ∞} ψ_n(t) = exp(- (t²/2) u ⬝ᵥ Φ^{(∞)} *ᵥ u)`. -/
-lemma tendsto_charFun_map_projection
-    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
-    (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
-    (u : Fin m → ℝ) (t : ℝ) :
-    Filter.Tendsto
-      (fun n : ℕ => charFun (Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-        ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) ((Measure.pi fun _ : Fin n => Measure.pi fun
-            _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))) t)
-      Filter.atTop
-      (nhds (Complex.exp (- Complex.ofReal (t ^ 2 * (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)) / 2))) :=
-          by
-  have h_eq (n : ℕ) :
-      charFun (Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-        ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) ((Measure.pi fun _ : Fin n => Measure.pi fun
-            _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))) t =
-      charFun (outputMeasure n d φ X) (WithLp.toLp 2 (t • u)) :=
-    charFun_map_projection_eq_outputMeasure n φ hφ_meas X u t
-  simp_rw [h_eq]
-  have h_lim := tendsto_charFun_outputMeasure φ X hφ_meas hφ_L2 (WithLp.toLp 2 (t • u))
-  have h_quad : (WithLp.toLp 2 (t • u)).ofLp ⬝ᵥ (limitingCovariance φ X) *ᵥ (WithLp.toLp 2
-      (t • u)).ofLp =
-      t ^ 2 * (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u) := by
-    rw [WithLp.ofLp_toLp, dot_mulVec_smul]
-  rwa [h_quad] at h_lim
-
-/-- Pointwise convergence of scalar characteristic functions to the characteristic function
-of the univariate Gaussian `𝒩(0, u ⬝ᵥ Φ^{(∞)} *ᵥ u)`. -/
-lemma tendsto_charFun_map_projection_eq_gaussianReal
-    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
-    (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
-    (u : Fin m → ℝ) (t : ℝ) :
-    Filter.Tendsto
-      (fun n : ℕ => charFun (Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
-        ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α)) ((Measure.pi fun _ : Fin n => Measure.pi fun
-            _ : Fin d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1))) t)
-      Filter.atTop
-      (nhds (charFun (gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u))) t)) := by
-  have h_nonneg : 0 ≤ u ⬝ᵥ (limitingCovariance φ X) *ᵥ u :=
-    limitingCovariance_nonneg φ X hφ_meas hφ_L2 u
-  have h_cf : charFun (gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u))) t =
-      Complex.exp (- Complex.ofReal (t ^ 2 * (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)) / 2) := by
-    rw [charFun_gaussianReal]
-    simp only [mul_zero, zero_mul, ofReal_zero, zero_sub, neg_div]
-    rw [Real.coe_toNNReal _ h_nonneg]
-    congr 1
-    push_cast
-    ring
-  rw [h_cf]
-  exact tendsto_charFun_map_projection φ X hφ_meas hφ_L2 u t
 
 /-- `Measure.map` of the projection is a probability measure when `φ` is measurable. -/
 lemma isProbabilityMeasure_map_projection
@@ -877,45 +729,15 @@ theorem isTightMeasureSet_range_outputMeasure_scaled_dataset
   isTightMeasureSet_range_outputMeasure φ (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j)
     hφ_meas hφ_L2
 
-/-- **Theorem (Weak Convergence of Linear Combinations)**:
-As width `n → ∞`, the pushforward law of the scalar linear combination converges weakly
-to the centered univariate Gaussian `𝒩(0, u ⬝ᵥ Φ^{(∞)} *ᵥ u)`. -/
-theorem map_projection_tendsto_gaussianReal
-    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
-    (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
-    (u : Fin m → ℝ) :
-    Filter.Tendsto (β := ProbabilityMeasure ℝ)
-      (fun n : ℕ => ⟨Measure.map (fun p => ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α))
-          ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin n => gaussianReal 0 1)),
-        isProbabilityMeasure_map_projection n d φ hφ_meas X u⟩)
-      Filter.atTop
-      (nhds ⟨gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)), inferInstance⟩) :=
-          by
-  exact ProbabilityMeasure.tendsto_of_tendsto_charFun fun t =>
-    tendsto_charFun_map_projection_eq_gaussianReal φ X hφ_meas hφ_L2 u t
-
 /-- **Theorem (Gaussianity of Linear Combinations / Asymptotic Univariate NNGP)**:
 As width `n → ∞`, the scalar linear combination `S_n(u) = ∑ α, u α * f(X α; θ)` under
 parameter initialization converges in distribution to the centered univariate normal
 distribution `𝒩(0, u ⬝ᵥ Φ^{(∞)} *ᵥ u)`:
   `∑ α, u α * f(X α; θ) →_d 𝒩(0, u ⬝ᵥ Φ^{(∞)} *ᵥ u)`.
 
-**Proof (6 Steps)**:
-* Step 1: `projection_eq_sum_projectionCoeff` reformulates the projection
-  as `∑ i, a_i * projectionCoeff`.
-* Step 2: `map_readout_projection_eq_gaussianReal` shows that conditional on input weights,
-  the projection is distributed as `𝒩(0, u ⬝ᵥ Φ^{(n)} *ᵥ u)`.
-* Step 3: `conditionalVariance_tendsto_limitingVariance_ae` proves
-`u ⬝ᵥ Φ^{(n)} *ᵥ u →_as u ⬝ᵥ Φ^{(∞)} *ᵥ u`.
-* Step 4: `charFun_map_projection` evaluates the unconditional characteristic function as
-  `𝔼_W [exp(- (t²/2) u ⬝ᵥ Φ^{(n)} *ᵥ u)]`.
-* Step 5: `tendsto_charFun_map_projection` uses Dominated Convergence to show that the
-characteristic
-  function converges to `exp(- (t²/2) u ⬝ᵥ Φ^{(∞)} *ᵥ u)`.
-* Step 6: `tendstoInDistribution_projection` concludes convergence in distribution by Lévy's
-  Continuity Theorem (`ProbabilityMeasure.tendsto_of_tendsto_charFun`). -/
+The combination is `⟪u, f_m⟫`, a continuous linear function of the output vector. So the limit
+is the law of `⟪u, G⟫` with `G ~ 𝒩(0, Φ^{(∞)})`, by `tendstoInDistribution_evalVector` and the
+continuous mapping theorem. -/
 theorem tendstoInDistribution_projection
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
     (hφ_meas : Measurable φ)
@@ -928,12 +750,38 @@ theorem tendstoInDistribution_projection
       id
       (fun n => ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
-      (gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u))) where
-  forall_aemeasurable n := (projection_joint_measurable φ hφ_meas X u).aemeasurable
-  aemeasurable_limit := measurable_id.aemeasurable
-  tendsto := by
-    convert! map_projection_tendsto_gaussianReal φ X hφ_meas hφ_L2 u
-    exact congrArg nhds (Subtype.ext Measure.map_id)
+      (gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u))) := by
+  have hG := measurePreserving_inner_multivariateGaussian (μ := 0)
+    (limitingCovariance_posSemidef φ X hφ_meas hφ_L2) (WithLp.toLp 2 u)
+  rw [inner_zero_right] at hG
+  have h := (tendstoInDistribution_evalVector φ X hφ_meas hφ_L2).continuous_comp
+    (g := fun v => ⟪(WithLp.toLp 2 u : EuclideanSpace ℝ (Fin m)), v⟫) (by fun_prop)
+  refine ⟨fun n => (projection_joint_measurable φ hφ_meas X u).aemeasurable, aemeasurable_id, ?_⟩
+  convert! h.tendsto using 2 with n
+  · refine Subtype.ext (congrArg (Measure.map · _) (funext fun p => ?_))
+    exact (evalVector_inner φ p.1 X p.2 (WithLp.toLp 2 u)).symm
+  · exact Subtype.ext (Measure.map_id.trans hG.map_eq.symm)
+
+/-- **Theorem (Weak Convergence of Linear Combinations)**:
+As width `n → ∞`, the pushforward law of the scalar linear combination converges weakly
+to the centered univariate Gaussian `𝒩(0, u ⬝ᵥ Φ^{(∞)} *ᵥ u)`. -/
+theorem map_projection_tendsto_gaussianReal
+    (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
+    (hφ_meas : Measurable φ)
+    (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
+    (u : Fin m → ℝ) :
+    Filter.Tendsto (β := ProbabilityMeasure ℝ)
+      (fun n : ℕ => ⟨Measure.map (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) =>
+            ∑ α : Fin m, u α * evalSingle φ p.1 p.2 (X α))
+          ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin n => gaussianReal 0 1)),
+        isProbabilityMeasure_map_projection n d φ hφ_meas X u⟩)
+      Filter.atTop
+      (nhds ⟨gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)),
+        inferInstance⟩) := by
+  have h := (tendstoInDistribution_projection φ X hφ_meas hφ_L2 u).tendsto
+  simp only [Measure.map_id] at h
+  exact h
 
 end Theorem3
 

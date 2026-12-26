@@ -334,7 +334,7 @@ theorem MarkLawSymmetric.decoupledAt_eq_integral_marginals {θ : T → (Fin p �
         ext X; simp
       rw [this]
       exact MeasurableSet.iInter fun s =>
-        (measurable_pi_apply s) measurableSet_isProbabilityMeasure
+        (measurable_pi_apply s) ProbabilityMeasure.measurableSet_isProbabilityMeasure
     exact (ae_map_iff hXm.aemeasurable hset).2 (ae_of_all _ fun ω s => hκp _)
   rw [integral_map hXm.aemeasurable]
   · simp only [decoupledAt]

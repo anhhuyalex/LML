@@ -79,8 +79,8 @@ theorem memLp_two_and_integral_sq_sub_le_of_exp_sq (hβ : 0 < β) {f : E → ℝ
       (.of_forall fun x => ?_)
     rw [Pi.add_apply, sub_add_cancel]
   · have h1 := integral_mono hi (hf.1.sub (integrable_const 1)) hle
-    rw [integral_const_mul, Pi.sub_def, integral_sub hf.1 (integrable_const 1), integral_const,
-      probReal_univ, one_smul] at h1
+    rw [integral_const_mul, Pi.sub_def, integral_sub hf.1 (integrable_const 1)] at h1
+    rw [integral_const, probReal_univ, one_smul] at h1
     rw [le_div_iff₀ hβ]
     linarith [hf.2]
 
@@ -151,15 +151,16 @@ theorem measureReal_inner_integral_add_le_le_exp (hβ : 0 < β)
       (hG _ lipschitzWith_one_norm)).1.integrable one_le_two)
   have hL : LipschitzWith 1 fun x : E => R⁻¹ * inner ℝ v x := by
     refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    rw [Real.dist_eq, ← mul_sub, ← inner_sub_right, abs_mul, abs_inv, abs_of_pos hR, dist_eq_norm,
-      NNReal.coe_one, one_mul, inv_mul_le_iff₀ hR]
+    rw [Real.dist_eq, ← mul_sub, ← inner_sub_right]
+    rw [abs_mul, abs_inv, abs_of_pos hR]
+    rw [dist_eq_norm, NNReal.coe_one, one_mul]
+    rw [inv_mul_le_iff₀ hR]
     exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hv (norm_nonneg _))
   refine le_trans (measureReal_mono fun σ hσ => ?_)
     (measureReal_le_abs_sub_integral_le_exp hβ.le (hG _ hL) hr)
   have hmean : ∫ y, R⁻¹ * inner ℝ v y ∂G = R⁻¹ * inner ℝ v (∫ x, x ∂G) := by
     rw [integral_const_mul, integral_inner hid]
-  change r ≤ |_|
-  rw [hmean, ← mul_sub]
+  rw [Set.mem_ofPred_eq, hmean, ← mul_sub]
   refine le_trans ?_ (le_abs_self _)
   rw [le_inv_mul_iff₀ hR]
   have h1 : inner ℝ v (∫ x, x ∂G) + r * R ≤ inner ℝ v σ := hσ

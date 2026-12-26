@@ -100,11 +100,11 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
     [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
-    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C : ℝ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C)
     {b₂ : (R → α) → ℝ} (hb₂ : Integrable b₂ (Measure.pi fun _ : R => μ))
     (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ b₂ σ)
@@ -119,9 +119,6 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
   have hJ (r : ℝ) (hr : r ∈ s) : Measurable (J r) := by
     dsimp only [J]
     fun_prop
-  have hJ' : Measurable (J' t) := by
-    dsimp only [J']
-    fun_prop
   have hJb (r : ℝ) (hr : r ∈ s) (σ : R → α) : J r σ ≤ (Fintype.card R : ℝ) * B := by
     simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
       Finset.sum_le_sum (s := Finset.univ) (fun i _ => hEb r hr (σ i))
@@ -130,8 +127,8 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
   have hderb (r : ℝ) (hr : r ∈ s) (σ : R → α) : |J' r σ| ≤ ∑ i, b (σ i) :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hdb r hr (σ i))
   have hres := hasDerivAt_integral_tilted_of_integrable_moving
-    (μ := Measure.pi fun _ : R => μ) (E := J) (E' := J') hs hJ hJ' hJb hib
-    hderb (fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr) hΨ hΨ' hΨb hb₂ hΨ'b hΨd
+    (μ := Measure.pi fun _ : R => μ) (E := J) (E' := J') hs hJ hJb hib
+    hderb (fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr) hΨ hΨb hb₂ hΨ'b hΨd
   simpa only [J, J', ← pi_tilted_eq_tilted_pi] using hres
 
 
@@ -144,11 +141,11 @@ derivatives. -/
 theorem hasDerivAt_integral_pi_tilted_moving {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
-    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r)) (hΨ' : Measurable (Ψ' t))
+    {Ψ Ψ' : ℝ → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Ψ r))
     {C C' : ℝ} (hΨb : ∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C) (hΨ'b : ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ C')
     (hΨd : ∀ σ, ∀ r ∈ s, HasDerivAt (fun q => Ψ q σ) (Ψ' r σ) r) :
     HasDerivAt (fun r => ∫ σ, Ψ r σ ∂(Measure.pi fun _ : R => μ.tilted (E r)))
@@ -156,7 +153,7 @@ theorem hasDerivAt_integral_pi_tilted_moving {α R : Type*} [MeasurableSpace α]
         ((∫ σ, Ψ t σ * (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) -
           (∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => μ.tilted (E t))) *
             ∫ σ, (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t)))) t :=
-  hasDerivAt_integral_pi_tilted_moving_of_integrable hs hE hE' hEb hb hdb hd hΨ hΨ' hΨb
+  hasDerivAt_integral_pi_tilted_moving_of_integrable hs hE hEb hb hdb hd hΨ hΨb
     (integrable_const C') hΨ'b hΨd
 
 /-- Differentiate a bounded replica observable along a smooth energy path. A uniform upper
@@ -166,7 +163,7 @@ The derivative is the covariance with the sum of the replica energy derivatives.
 theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpace α] [Fintype R]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hE : ∀ r ∈ s, Measurable (E r)) (hE' : Measurable (E' t))
+    (hE : ∀ r ∈ s, Measurable (E r))
     {B : ℝ} (hEb : ∀ r ∈ s, ∀ a, E r a ≤ B)
     {b : α → ℝ} (hb : Integrable b μ) (hdb : ∀ r ∈ s, ∀ a, |E' r a| ≤ b a)
     (hd : ∀ a, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r)
@@ -175,8 +172,8 @@ theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpa
       ((∫ σ, F σ * (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) -
         (∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted (E t))) *
           ∫ σ, (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t))) t := by
-  have := hasDerivAt_integral_pi_tilted_moving hs hE hE' hEb hb hdb hd (Ψ := fun _ => F)
-    (Ψ' := fun _ _ => 0) (fun _ _ => hF) measurable_const (C := C) (C' := 0)
+  have := hasDerivAt_integral_pi_tilted_moving hs hE hEb hb hdb hd (Ψ := fun _ => F)
+    (Ψ' := fun _ _ => 0) (fun _ _ => hF) (C := C) (C' := 0)
     (fun _ _ σ => hFb σ) (fun _ _ _ => by simp) (fun σ r _ => hasDerivAt_const r (F σ))
   simpa using this
 
@@ -232,7 +229,8 @@ theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜]
     (fun σ => G σ * ∑ r, f (σ r)) (measurable_of_finite _).aestronglyMeasurable
   simp only [Fintype.sum_option, mul_add]
   rw [integral_add Integrable.of_finite Integrable.of_finite, hfresh, hsome,
-    integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
+    integral_add Integrable.of_finite Integrable.of_finite]
+  exact (add_comm _ _).trans (congrArg _ (integral_mul_const _ _).symm)
 
 /-- **A fresh replica that enters through a finite label.** If the integrand depends on the extra
 replica only through its label `π`, with finitely many values, the average over that replica is the
@@ -1178,13 +1176,10 @@ theorem replicaPairAverage_eq_combination {α R : Type*} [MeasurableSpace α] [F
     [LinearOrder R] (ν : Measure α) (F : (R → α) → ℝ) (U : α → α → ℝ)
     (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
       F (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => ν)) :
-    let T (i j : Option (Option R)) : ℝ := ∫ τ : Option (Option R) → α,
-      F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)
     replicaPairAverage ν F U =
-      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
-        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
-  intro T
+      replicaPairCombination (fun i j => ∫ τ : Option (Option R) → α,
+        F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)) id := by
+  simp only [replicaPairCombination_eq, id]
   rw [replicaPairAverage_eq, ← integral_sum_sub_mul_sum_add_mul
     (fun p hp => hI _ _ (by simpa using (mem_filter.1 hp).2.ne)) (fun r _ => hI _ _ (by simp))
     (hI _ _ (by simp))]
@@ -1210,7 +1205,8 @@ theorem integral_replicaPairAverage_eq_combination
   simp only [replicaPairCombination_eq, id]
   rw [← integral_sum_sub_mul_sum_add_mul (fun p _ => h_out _ _) (fun r _ => h_out _ _) (h_out _ _)]
   exact integral_congr_ae (ae_of_all _ fun ω =>
-    replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω)
+    (replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω).trans
+      (replicaPairCombination_eq _ _))
 
 /-- **Off-diagonal scalar bound for `replicaPairCombination`.** Since every pair occurring in
 `replicaPairCombination` has distinct indices, a bound `|T i j| ≤ b` for `i ≠ j` bounds the whole

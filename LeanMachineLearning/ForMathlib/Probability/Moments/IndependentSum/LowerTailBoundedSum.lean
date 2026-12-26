@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Lower tail of a sum of independent variables in `[0, 1]`, uniformly over a finite family
@@ -28,14 +29,6 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- `exp (-X)` is integrable for a nonnegative almost everywhere measurable `X`. -/
-theorem integrable_exp_neg_mul_of_nonneg {X : Ω → ℝ} [IsFiniteMeasure P] (hX : AEMeasurable X P)
-    (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) : Integrable (fun ω => Real.exp (-1 * X ω)) P :=
-  (integrable_const (1 : ℝ)).mono' ((hX.const_mul (-1)).exp.aestronglyMeasurable) (by
-    filter_upwards [h0] with ω h
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    exact Real.exp_le_one_iff.2 (by linarith))
-
 /-- For `0 ≤ X ≤ 1` almost everywhere, `E exp (-X) ≤ exp (-E X / 2)`. -/
 theorem mgf_neg_one_le_exp_neg_half {X : Ω → ℝ} [IsProbabilityMeasure P] (hX : AEMeasurable X P)
     (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) (h1 : ∀ᵐ ω ∂P, X ω ≤ 1) :
@@ -46,7 +39,7 @@ theorem mgf_neg_one_le_exp_neg_half {X : Ω → ℝ} [IsProbabilityMeasure P] (h
     exact b)
   calc mgf X P (-1) = P[fun ω => Real.exp (-1 * X ω)] := rfl
     _ ≤ P[fun ω => 1 - X ω / 2] :=
-        integral_mono_ae (integrable_exp_neg_mul_of_nonneg hX h0)
+        integral_mono_ae (TauCeti.integrable_exp_mul_of_ge (-1) 0 (by norm_num) hX h0)
           ((integrable_const _).sub (hint.div_const 2)) (by
             filter_upwards [h0, h1] with ω a b
             simpa using Real.exp_neg_le_one_sub_div_two a b)
@@ -74,7 +67,7 @@ theorem measureReal_sum_le_le_exp [IsProbabilityMeasure P] {X : ι → Ω → �
       _ = Real.exp (-((∑ i, P[X i]) / 2)) := by
           rw [← Real.exp_sum, Finset.sum_neg_distrib, Finset.sum_div]
   have hcher := measure_le_le_exp_mul_mgf (μ := P) (X := ∑ i, X i) a (t := -1) (by norm_num)
-    (integrable_exp_neg_mul_of_nonneg hsum hnn)
+    (TauCeti.integrable_exp_mul_of_ge (-1) 0 (by norm_num) hsum hnn)
   simp only [Finset.sum_apply] at hcher
   refine hcher.trans ?_
   rw [neg_neg, one_mul, sub_eq_add_neg, Real.exp_add]
@@ -103,8 +96,8 @@ theorem measureReal_exists_sum_le_le_exp {V : Type*} [IsProbabilityMeasure P] (A
           refine (measureReal_sum_le_le_exp (hind v) (hX v) (h0 v) (h1 v) _).trans_eq ?_
           congr 1; ring
     _ = Real.exp (-t) := by
-        rw [sum_const, nsmul_eq_mul, sub_eq_add_neg, Real.exp_add, Real.exp_neg,
-          Real.exp_log hcard]
+        rw [sum_const, nsmul_eq_mul, sub_eq_add_neg]
+        rw [Real.exp_add, Real.exp_neg, Real.exp_log hcard]
         field_simp
 
 end ProbabilityTheory

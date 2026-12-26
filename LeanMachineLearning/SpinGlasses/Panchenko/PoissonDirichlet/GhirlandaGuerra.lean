@@ -173,8 +173,8 @@ private theorem exists_cascade_array_eq :
   refine ⟨_, isProbabilityMeasure_of_eq_map_bind Gc.measurable rfl,
     ghirlandaGuerra_cascade 1 Gc.measurable hGc rfl h0 h1 hm HasLaw.id,
     measureReal_cascade_lt_overlap 1 Gc.measurable hGc rfl h0 h1 hm HasLaw.id 0, ?_⟩
-  rw [← Measure.bind_infinitePi_eq_of_identDistrib hid, Measure.bind_infinitePi_map hGm hleaf,
-    Measure.map_map (measurable_array_of_uncurry (measurable_of_countable _)) (by fun_prop),
+  rw [← Measure.bind_infinitePi_eq_of_identDistrib hid, Measure.bind_infinitePi_map hGm hleaf]
+  rw [Measure.map_map (measurable_array_of_uncurry (measurable_of_countable _)) (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop), hΛ]
   refine congrArg (Measure.map · _) (funext fun σ => funext fun l => funext fun l' => ?_)
   simp only [Function.comp_apply, prefixOverlap_const]
@@ -291,8 +291,8 @@ theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration [IsProbabi
       have hemb : MeasurableEmbedding e :=
         ⟨hinj, measurable_of_countable e, fun {s} _ => (s.to_countable.image e).measurableSet⟩
       have hc : G' ω = (G ω).comap e := Measure.ext_of_singleton fun n => by
-        rw [h1, hemb.comap_apply, Set.image_singleton, ← hew,
-          ofReal_measureReal]
+        rw [hemb.comap_apply, Set.image_singleton]
+        exact (h1 n).trans (by rw [← hew, ofReal_measureReal])
       have hr : G ω (Set.range e) = 1 := by
         rw [← Set.image_univ, ← hemb.comap_apply, ← hc, measure_univ]
       rw [hc, hemb.map_comap, Measure.restrict_eq_self_of_ae_mem]

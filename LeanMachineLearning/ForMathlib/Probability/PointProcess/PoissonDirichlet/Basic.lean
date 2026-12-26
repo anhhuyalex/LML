@@ -173,10 +173,11 @@ theorem lintegral_zetaPoissonMeasure_indicator_rpow {ζ b : ℝ} (hζ : 0 ≤ ζ
 
 /-- The mass of the intensity of the points above one, raised to the power `a`:
 `∫_{[1,∞)} x ^ a ζ x ^ (-1-ζ) dx = ζ / (ζ - a)` for `0 ≤ a < ζ`. -/
-theorem lintegral_zetaPoissonMeasure_Ici_rpow {ζ a : ℝ} (hζ : 0 < ζ) (ha : 0 ≤ a)
+theorem lintegral_zetaPoissonMeasure_Ici_rpow {ζ a : ℝ} (ha : 0 ≤ a)
     (haζ : a < ζ) :
     ∫⁻ x, (Ici (1 : ℝ)).indicator (fun x => ENNReal.ofReal x ^ a) x ∂zetaPoissonMeasure ζ =
       ENNReal.ofReal (ζ / (ζ - a)) := by
+  have hζ : 0 < ζ := by linarith
   rw [lintegral_zetaPoissonMeasure_indicator_rpow hζ.le ha measurableSet_Ici
       fun x (hx : 1 ≤ x) => lt_of_lt_of_le zero_lt_one hx,
     ← setLIntegral_congr (Ioi_ae_eq_Ici (a := (1 : ℝ)))]
@@ -258,8 +259,8 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {ι Ω : Type*} [MeasurableSp
       ≤ ∫⁻ ω, (1 + ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) + ∫⁻ x, g₂ x ∂(M ω)) ∂P :=
         lintegral_mono hpt
     _ = 1 + ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - a)) := by
-        rw [lintegral_add_right' _ hB, lintegral_add_right' _ hA, lintegral_const, measure_univ,
-          mul_one, hsmall, hlarge]
+        rw [lintegral_add_right' _ hB, lintegral_add_right' _ hA, hsmall, hlarge]
+        simp only [lintegral_const, measure_univ, mul_one]
 
 /-- **Lemma 2.1, quantitative form (Panchenko, Eq. (2.15)).** For `0 < a < ζ < 1`, the `a`-th moment
 of the total mass `∑_{x ∈ Π} x` of the `ζ`-Poisson process is at most
@@ -283,7 +284,7 @@ theorem lintegral_poisson_sum_rpow_le {ι Ω : Type*} [MeasurableSpace Ω] {P : 
   have hg : Measurable ((Ici (1 : ℝ)).indicator fun y => ENNReal.ofReal y ^ a) :=
     (ENNReal.measurable_ofReal.pow_const a).indicator measurableSet_Ici
   have hlarge := (hCamp _ hg).trans (lintegral_zetaPoissonMeasure_Ici_rpow
-    hζ0 ha0.le haζ)
+    ha0.le haζ)
   exact lintegral_poisson_sum_rpow_le_of_two_tests ha0 (by linarith) hMm hatom hsmall hlarge
 
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ζ : ℝ}
@@ -350,8 +351,8 @@ theorem integral_poisson_sum_rpow_le {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (h�
         ENNReal.toReal_mono (by simp) hbound
     _ = 1 + ζ / (1 - ζ) + ζ / (ζ - a) := by
         rw [ENNReal.toReal_add (by simp) ENNReal.ofReal_ne_top,
-          ENNReal.toReal_add ENNReal.one_ne_top ENNReal.ofReal_ne_top, ENNReal.toReal_one,
-          ENNReal.toReal_ofReal h1, ENNReal.toReal_ofReal h2]
+          ENNReal.toReal_add ENNReal.one_ne_top ENNReal.ofReal_ne_top]
+        simp only [ENNReal.toReal_one, ENNReal.toReal_ofReal h1, ENNReal.toReal_ofReal h2]
 
 /-- The intensity `ζ x ^ (-1 - ζ) dx` has infinite mass near `0`: the process has infinitely many
 points. -/
@@ -441,7 +442,7 @@ theorem integrable_min_norm_one_zetaPoissonMeasure (hζ0 : 0 < ζ) (hζ1 : ζ < 
     _ = ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - 0)) := by
         rw [lintegral_add_left (ENNReal.measurable_ofReal.indicator measurableSet_Ioo),
           lintegral_zetaPoissonMeasure_Ioo_one hζ0 hζ1,
-          lintegral_zetaPoissonMeasure_Ici_rpow hζ0 le_rfl hζ0]
+          lintegral_zetaPoissonMeasure_Ici_rpow le_rfl hζ0]
     _ < ∞ := by simp
 
 omit [IsProbabilityMeasure P] ν r in

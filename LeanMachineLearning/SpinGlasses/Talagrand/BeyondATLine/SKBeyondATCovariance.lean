@@ -22,6 +22,11 @@ obtained from the covariance system (1.231)--(1.233) solved with the cubic remai
 
 where `E = K(β, h) (ν(|R_{1,2} - q|³) + M^{-3/2})` is Eq. (1.277).
 
+On a uniformly replica symmetric set of parameters `E` is of the order `M^{-3/2}`. So both formulas
+hold there up to `K / M^{3/2}`
+(`IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le`). Proposition 1.8.5 and
+the first formula of Theorem 1.8.12 are these two statements.
+
 ## References
 
 * M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Lemma 1.9.4.
@@ -101,8 +106,7 @@ theorem sk_rect_nu_eq (N : ℕ) (β h q : ℝ)
   have v4 := cls 1 2 1 3 (by decide) (by decide)
   simp only [hrect, hadd, hsmul]
   simp (config := { decide := true }) only [↓reduceIte] at u1 u2 u3 u4 v1 v2 v3 v4 w1 w2
-  rw [u1, u2, u3, u4, v1, v2, v3, v4, w1, w2]
-  ring
+  linear_combination u1 + u2 + u3 + u4 - 2 * v1 - 2 * v2 - 2 * v3 - 2 * v4 + 2 * w1 + 2 * w2
 
 /-- **Talagrand's Lemma 1.9.4 for the SK model, valid for every `β`** (Eqs. (1.275)--(1.277)).
 Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`, and suppose the denominators
@@ -175,7 +179,7 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))
-  obtain ⟨k₁, k₂⟩ := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂ hq.1
+  obtain ⟨k₁, k₂⟩ := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂
     hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring) hV₀
   refine ⟨?_, k₂⟩
   rw [hrect]
@@ -227,7 +231,7 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
   have m1 : Kr (β ^ 2) ≤ Kr B' := by dsimp only [Kr]; gcongr
   have m2 : K₂ (β ^ 2) ≤ K₂ B' := by dsimp only [K₂]; gcongr
   have hq := fixedPoint_mem_Icc hfix
-  have hVK : |V| ≤ K₂ (β ^ 2) := abs_at_leading_le hδ hD₁ hD₂ hq.1 hq.2
+  have hVK : |V| ≤ K₂ (β ^ 2) := abs_at_leading_le hδ hD₁ hD₂ hq.2
     (hqhat ▸ integral_nonneg fun x => by positivity)
     (qhat_le_of_fixedPoint β q h qhat hfix hqhat) hV
   refine ⟨by linarith, fun N ν₂ hν₂ ν₄ hν₄ => ?_⟩
@@ -281,5 +285,41 @@ theorem sk_overlap_second_moments_remainders {β h q qhat V : ℝ}
   obtain ⟨K, hK, hrem⟩ := exists_forall_sk_overlap_second_moments_remainders (β ^ 2)
     (lt_min (abs_pos.2 hD₁) (abs_pos.2 hD₂))
   exact ⟨K, hK, (hrem le_rfl hfix hqhat (min_le_left _ _) (min_le_right _ _) hV).2⟩
+
+/-- **The second moments on a uniformly replica symmetric set.** Let `Θ` be a uniformly replica
+symmetric set of parameters. There is `K` such that for `(β, h, q) ∈ Θ`, `q̂ = 𝔼 tanh⁴ (β √q z + h)`
+and every number `M = N + 1` of spins, `ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 A² / M` and
+`ν((R₁₂ - q)²) = (A² + 2B² + C²) / M` up to `K / M^{3/2}`. This is Lemma 1.9.4 with uniform
+constants, because the third absolute moment of `R₁₂ - q` is of the order `M^{-3/2}` on `Θ`. -/
+theorem IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ β h q qhat : ℝ, (β, h, q) ∈ Θ →
+      ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat →
+      ∀ (N : ℕ) (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
+      ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
+      |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
+        4 * skPairLimitVariance β q qhat / ((N : ℝ) + 1)| ≤ K / √((N : ℝ) + 1) ^ 3 ∧
+      |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) -
+        (skPairLimitVariance β q qhat + 2 * skSingleLimitVariance β q qhat +
+          skGlobalLimitVariance β q qhat) / ((N : ℝ) + 1)| ≤ K / √((N : ℝ) + 1) ^ 3 := by
+  obtain ⟨B, hB⟩ := hΘ.exists_sq_le
+  obtain ⟨δ, hδ, hAT⟩ := hΘ.exists_almeidaThouless_le
+  obtain ⟨K, hK, H⟩ := exists_forall_sk_overlap_second_moments_remainders B hδ
+  obtain ⟨K₃, hK₃, hthird⟩ := hΘ.exists_abs_moment_le 3
+  refine ⟨K * (1 + K₃), by positivity, fun β h q qhat hx hqhat N ν₂ hν₂ ν₄ hν₄ => ?_⟩
+  have hfix := hΘ.fixedPoint hx
+  obtain ⟨hD₁, hD₂⟩ := le_abs_one_sub_of_almeidaThouless_le hfix (hAT hx)
+  rw [hqhat] at hD₁ hD₂
+  have herr : K * ((√((N : ℝ) + 1))⁻¹ ^ 3 + ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)) ≤
+      K * (1 + K₃) / √((N : ℝ) + 1) ^ 3 := by
+    rw [mul_div_assoc, add_div, one_div, ← inv_pow]
+    gcongr
+    exact hthird β h q hx N _ hν₂
+  obtain ⟨h₁, h₂⟩ := (H (hB hx) hfix hqhat hD₁ hD₂ rfl).2 N ν₂ hν₂ ν₄ hν₄
+  rw [div_mul_eq_mul_div] at h₁
+  exact ⟨h₁.trans herr, h₂.trans herr⟩
 
 end SpinGlasses

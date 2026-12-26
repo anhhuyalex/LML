@@ -330,7 +330,8 @@ theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : �
   rw [e1, e6, e5, ← hs] at h₉
   rw [e5] at h₇
   rw [← hs, hm'] at h₁₀
-  rw [e2, e5, e6, ← hs, hxs]
+  simp only [e2, e5, e6, ← hs]
+  rw [hxs]
   rw [hxs] at h₇
   have hP : 0 ≤ L * b * s + Kc * ι + L * (Cρ * ι ^ 2) := by positivity
   have h1 : g₁ ≤ (L * b * s + Kc * ι + L * (Cρ * ι ^ 2)) * (2 * (s + ι ^ 2)) := by

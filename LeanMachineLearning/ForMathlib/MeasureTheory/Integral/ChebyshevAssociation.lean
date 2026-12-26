@@ -78,6 +78,31 @@ theorem integral_mul_integral_le_measureReal_univ_mul_integral_mul {Ω : Type*}
     (ae_of_all _ fun z : Ω × Ω => mul_comm (a z.2) (b z.1)), integral_prod_mul b a] at key
   simpa only [mul_comm, smul_eq_mul] using key
 
+/-- **Chebyshev's association inequality with a nonnegative weight** `p`: if `a` and `b` are
+similarly ordered, then `∫ p * a * ∫ p * b ≤ ∫ p * ∫ p * (a * b)`. -/
+theorem integral_mul_mul_integral_mul_le_integral_mul_integral_mul_mul {Ω : Type*}
+    {m : MeasurableSpace Ω} {μ : Measure Ω} {p a b : Ω → ℝ} (hp : ∀ x, 0 ≤ p x)
+    (hpi : Integrable p μ) (ha : Integrable (fun x => p x * a x) μ)
+    (hb : Integrable (fun x => p x * b x) μ) (hab : Integrable (fun x => p x * (a x * b x)) μ)
+    (h : ∀ x y, 0 ≤ (a x - a y) * (b x - b y)) :
+    (∫ x, p x * a x ∂μ) * ∫ x, p x * b x ∂μ ≤ (∫ x, p x ∂μ) * ∫ x, p x * (a x * b x) ∂μ := by
+  have hm : AEMeasurable (fun x => ENNReal.ofReal (p x)) μ := hpi.aemeasurable.ennreal_ofReal
+  have hlt : ∀ᵐ x ∂μ, ENNReal.ofReal (p x) < ⊤ := ae_of_all _ fun _ => ENNReal.ofReal_lt_top
+  have := isFiniteMeasure_withDensity_ofReal hpi.2
+  have hi {f : Ω → ℝ} (hf : Integrable (fun x => p x * f x) μ) :
+      Integrable f (μ.withDensity fun x => ENNReal.ofReal (p x)) := by
+    rw [integrable_withDensity_iff_integrable_smul₀' hm hlt]
+    simpa only [ENNReal.toReal_ofReal (hp _), smul_eq_mul] using hf
+  have e (f : Ω → ℝ) : ∫ x, f x ∂μ.withDensity (fun x => ENNReal.ofReal (p x)) =
+      ∫ x, p x * f x ∂μ := by
+    simp only [integral_withDensity_eq_integral_toReal_smul₀ hm hlt, ENNReal.toReal_ofReal (hp _),
+      smul_eq_mul]
+  have key := integral_mul_integral_le_measureReal_univ_mul_integral_mul (hi ha) (hi hb) (hi hab)
+    (ae_of_all _ fun z => h z.1 z.2)
+  have e1 := e fun _ => 1
+  simp only [integral_const, smul_eq_mul, mul_one] at e1
+  rwa [e, e, e, e1] at key
+
 /-- **Chebyshev's association inequality** on a probability space: similarly ordered integrable
 functions are nonnegatively correlated, `∫ a * ∫ b ≤ ∫ a * b`. -/
 theorem integral_mul_integral_le_integral_mul {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}

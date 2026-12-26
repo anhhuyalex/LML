@@ -86,7 +86,8 @@ theorem integral_typedGibbs_le_add {Θ : Type*} [MeasurableSpace Θ] {ν : Measu
     simp only [integral_add (Integrable.of_finite) (Integrable.of_finite), integral_const_mul,
       integral_const, probReal_univ, one_smul, Pi.add_apply]
   · rw [integral_add' h2 ((hi κ₂).const_mul c), integral_add (integrable_const a) h1,
-      integral_const_mul, integral_const_mul, integral_const, probReal_univ, one_smul]
+      integral_const_mul, integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
 
 /-- **The mean of a weak function of the field of a fresh pattern** under the tilted measure, for
 one type and any probability measure on the configurations. -/
@@ -197,9 +198,10 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
     exact integral_integral_swap (μ := G) (ν := ν)
       (f := fun (σ' : Fin N → ℤˣ) θ => s θ * K θ overlap[N, σ, σ']) .of_finite
   rw [integral_prod _ (Integrable.of_bound (μ := typedPatternLaw[ν, N]) hm.aestronglyMeasurable B
-      (ae_of_all _ fun z => hb _ _)), hswap,
-    ← integral_sub .of_finite .of_finite, ← integral_const_mul,
-    ← integral_add .of_finite .of_finite, ← integral_sub .of_finite .of_finite, ← Real.norm_eq_abs]
+      (ae_of_all _ fun z => hb _ _)), hswap, ← integral_sub .of_finite .of_finite,
+    ← integral_const_mul]
+  rw [← integral_add .of_finite .of_finite, ← integral_sub .of_finite .of_finite,
+    ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le_const (μ := ν) (C := B ^ 3 * ε ^ 2) (ae_of_all _ fun θ =>
     ?_)).trans_eq (by rw [probReal_univ, mul_one])
   have h := abs_integral_integral_tilted_weak_patternField_sub_le hN (hfu θ) (hu θ) (hB θ) (hK θ) G

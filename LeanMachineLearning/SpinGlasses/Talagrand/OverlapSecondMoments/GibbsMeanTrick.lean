@@ -134,8 +134,8 @@ theorem integral_three_replicas_cov (i j : ι) :
     integral_pi_pair_eq_integral_integral μ (show (1 : Fin 3) ≠ 0 by decide)
       (fun x y => φ i x * φ j y),
     integral_pi_pair_eq_integral_integral μ (show (1 : Fin 3) ≠ 2 by decide)
-      (fun x y => φ i x * φ j y), hprod, ← hb i, ← hb j]
-  simp only [integral_const, probReal_univ, one_smul]
+      (fun x y => φ i x * φ j y)]
+  simp only [hprod, ← hb, integral_const, probReal_univ, one_smul]
   ring
 
 include hb in

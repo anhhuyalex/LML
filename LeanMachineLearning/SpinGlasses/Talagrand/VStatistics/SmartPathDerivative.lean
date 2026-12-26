@@ -317,8 +317,7 @@ theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ →
 theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)
     (t : ℝ) (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
     |pairTripleKernel w t ω k₁ k₂ k₃ x y| ≤ D ^ 2 := by
-  rw [pairTripleKernel_def, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
-    one_mul, one_mul, abs_mul, sq]
+  simp only [pairTripleKernel_def, abs_mul, abs_unit_intCast, one_mul, sq]
   exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) ((abs_nonneg _).trans (hw 0 0))
 
 /-- The triple term is jointly measurable in the disorder and the two states, for a

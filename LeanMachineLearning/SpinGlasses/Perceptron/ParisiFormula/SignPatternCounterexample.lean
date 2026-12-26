@@ -59,7 +59,7 @@ theorem exists_patternField_eq_int_mul (σ : Fin N → ℤˣ) {x : Fin N → ℝ
   · simp [dotProduct, hu, Finset.mul_sum, mul_assoc]
   · have h : (2 : ℤ) ∣ ∑ i, (((σ i * u i : ℤˣ) : ℤ) - 1) := Finset.dvd_sum fun i _ => by
       rcases Int.units_eq_one_or (σ i * u i) with h | h <;> simp [h]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, mul_one] at h
     obtain ⟨m, hm⟩ := hN
     obtain ⟨l, hl⟩ := h

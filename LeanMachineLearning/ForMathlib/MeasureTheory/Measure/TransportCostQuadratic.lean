@@ -260,18 +260,34 @@ theorem transportCost_edist_sq_le_two_mul_lintegral_add [StandardBorelSpace α] 
     transportCost_edist_sq_comm ν]
   exact transportCost_edist_sq_le_two_mul_add μ (Measure.dirac a) ν
 
+/-- **Convergence through a middle law, uniformly in a parameter.** If the quadratic transport cost
+between `μs i k` and `νs i` tends to `0` uniformly in `k`, and the one between `νs i` and `ρs i`
+tends to `0`, then the one between `μs i k` and `ρs i` tends to `0` uniformly in `k`. The type of
+the parameter `k` can depend on `i`; the supremum over an empty type is `0`. -/
+theorem tendsto_iSup_transportCost_edist_sq_trans [StandardBorelSpace α] [Nonempty α] {ι : Type*}
+    {κ : ι → Sort*} {l : Filter ι} {μs : ∀ i, κ i → Measure α} {νs ρs : ι → Measure α}
+    (hν : ∀ᶠ i in l, IsFiniteMeasure (νs i))
+    (h₁ : Tendsto (fun i => ⨆ k, transportCost (fun z => edist z.1 z.2 ^ 2) (μs i k) (νs i)) l
+      (𝓝 0))
+    (h₂ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (νs i) (ρs i)) l (𝓝 0)) :
+    Tendsto (fun i => ⨆ k, transportCost (fun z => edist z.1 z.2 ^ 2) (μs i k) (ρs i)) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using
+      ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2))))
+    (Eventually.of_forall fun _ => zero_le)
+    (hν.mono fun i _ => iSup_le fun k =>
+      (transportCost_edist_sq_le_two_mul_add (μs i k) (νs i) (ρs i)).trans (mul_le_mul_right
+        (add_le_add (le_iSup (fun k => transportCost _ (μs i k) (νs i)) k) le_rfl) 2))
+
 /-- **Convergence through a middle law.** If `Δ(μs i, νs i) → 0` and `Δ(νs i, ρs i) → 0` along a
 filter, then `Δ(μs i, ρs i) → 0`. The middle laws need to be finite only eventually. -/
 theorem tendsto_transportCost_edist_sq_trans [StandardBorelSpace α] [Nonempty α] {ι : Type*}
     {l : Filter ι} {μs νs ρs : ι → Measure α} (hν : ∀ᶠ i in l, IsFiniteMeasure (νs i))
     (h₁ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (μs i) (νs i)) l (𝓝 0))
     (h₂ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (νs i) (ρs i)) l (𝓝 0)) :
-    Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (μs i) (ρs i)) l (𝓝 0) :=
-  tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using
-      ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2))))
-    (Eventually.of_forall fun _ => zero_le)
-    (hν.mono fun i _ => transportCost_edist_sq_le_two_mul_add (μs i) (νs i) (ρs i))
+    Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (μs i) (ρs i)) l (𝓝 0) := by
+  simpa only [iSup_const] using tendsto_iSup_transportCost_edist_sq_trans (κ := fun _ => Unit)
+    (μs := fun i _ => μs i) hν (by simpa only [iSup_const] using h₁) h₂
 
 /-- Two families of laws that are asymptotically at `Δ`-distance zero from the same family `ηs`, for
 instance from a common limit, are asymptotically at `Δ`-distance zero from each other. -/

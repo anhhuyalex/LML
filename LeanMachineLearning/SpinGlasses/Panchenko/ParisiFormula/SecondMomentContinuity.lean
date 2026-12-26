@@ -269,7 +269,7 @@ private theorem lipschitzWith_add_mul_deriv_sq {U : ℝ → ℝ} {D L s : ℝ} (
     simp
   rw [hd.deriv]
   refine (abs_add_le _ _).trans (add_le_add (h2 x) ?_)
-  rw [abs_mul, abs_of_nonneg hs, abs_mul, abs_mul, abs_two]
+  simp only [abs_mul, abs_of_nonneg hs, abs_two]
   calc _ ≤ 1 * (2 * D * L) := by
         gcongr
         exacts [h2 x, h4 x]

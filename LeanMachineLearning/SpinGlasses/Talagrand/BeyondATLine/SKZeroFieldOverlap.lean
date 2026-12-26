@@ -206,7 +206,9 @@ theorem max_le_sk_mean_abs_overlap_sub_zero_field (hν : skReplicaAverage% N β 
       fun i => ((σ 1 i : ℤ) : ℝ))|) _ fun σ => (by
     generalize (N + 1 : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) = r
     calc 2 * |r| = |(r - x) - (-r - x)| := by
-          rw [sub_sub_sub_cancel_right, sub_neg_eq_add, ← two_mul, abs_mul, abs_two]
+          rw [← abs_two, ← abs_mul]
+          congr 1
+          ring
       _ ≤ |r - x| + |-r - x| := abs_sub _ _ :
     2 * |(N + 1 : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))| ≤
       |(N + 1 : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - x| +

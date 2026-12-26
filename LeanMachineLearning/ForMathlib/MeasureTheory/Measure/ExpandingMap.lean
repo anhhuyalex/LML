@@ -44,7 +44,7 @@ theorem map_volume_restrict_le_of_sub_le_sub (hI : MeasurableSet I)
     ((volume : Measure ℝ).restrict I).map ρ ≤ volume := by
   have hanti : AntilipschitzWith 1 (I.domRestrict ρ) := by
     refine AntilipschitzWith.of_le_mul_dist fun x y => ?_
-    rw [NNReal.coe_one, one_mul, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
+    simp only [NNReal.coe_one, one_mul, Subtype.dist_eq, Real.dist_eq]
     rcases le_total (x : ℝ) y with h | h
     · rw [abs_sub_comm (x : ℝ), abs_sub_comm (I.domRestrict ρ x), abs_of_nonneg (sub_nonneg.2 h)]
       exact (hρ x x.property y y.property h).trans (le_abs_self _)
@@ -56,10 +56,14 @@ theorem map_volume_restrict_le_of_sub_le_sub (hI : MeasurableSet I)
   have hset : ρ ⁻¹' s ∩ I = Subtype.val '' (I.domRestrict ρ ⁻¹' s) := by
     ext x
     simp [and_comm, domRestrict]
-  rw [Measure.map_apply_of_aemeasurable hm hs, Measure.restrict_apply₀' hI.nullMeasurableSet, hset,
-    ← hausdorffMeasure_real,
-    isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one)]
-  simpa using hanti.hausdorffMeasure_preimage_le zero_le_one s
+  calc (volume.restrict I).map ρ s = volume (Subtype.val '' (I.domRestrict ρ ⁻¹' s)) := by
+        rw [Measure.map_apply_of_aemeasurable hm hs,
+          Measure.restrict_apply₀' hI.nullMeasurableSet, hset]
+    _ = μH[1] (I.domRestrict ρ ⁻¹' s) := by
+        rw [← hausdorffMeasure_real,
+          isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one)]
+    _ ≤ volume s := by
+        simpa [hausdorffMeasure_real] using hanti.hausdorffMeasure_preimage_le zero_le_one s
 
 /-- **Change of variables for an expanding map.** If `ρ` is expanding on `I` and maps `I` to `J`,
 then the integral of `f ∘ ρ` over `I` is at most the integral of `f` over `J`. -/

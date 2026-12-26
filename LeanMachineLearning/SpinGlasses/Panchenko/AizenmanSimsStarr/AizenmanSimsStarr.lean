@@ -92,7 +92,8 @@ theorem sum_exp_cons_split {N : ℕ} (β s : ℝ) (h z : (Fin N → ℤˣ) → �
     Finset.mul_sum]
   refine (Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_).trans
     ((sum_exp_prod_units (fun σ => β * s + β * h σ) fun σ => β * z σ).trans ?_)
-  · change β * (h x.1 + ((x.2 : ℤ) : ℝ) * z x.1 + s) = _
+  · simp only [Equiv.trans_apply, Equiv.prodComm_apply, Fin.consEquiv_apply, Prod.fst_swap,
+      Prod.snd_swap, Fin.cons_zero, Fin.cons_succ]
     ring
   · rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun σ _ => by rw [Real.exp_add]; ring
@@ -225,7 +226,7 @@ theorem cavity_z_eq_dotProduct (N : ℕ) (c : ℝ) (ρ : Fin N → ℝ) (ζ : Fi
         (fun i => c * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * ρ i)) ⬝ᵥ ζ := by
   simp only [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_succ, Sum.elim_inl, Sum.elim_inr,
     Fin.cons_zero, Fin.cons_succ, zero_mul, zero_add, add_mul, Finset.sum_add_distrib]
-  rw [mul_add, Finset.mul_sum, Finset.mul_sum, mul_add, Finset.mul_sum, Finset.mul_sum]
+  simp only [mul_add, Finset.mul_sum]
   congr 1 <;> exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- **The cavity field `z` is a centered Gaussian family:** for any family `ρ s` of coefficient
@@ -334,10 +335,11 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
       (((σ p.1 : ℤ) : ℝ) * ((σ p.2 : ℤ) : ℝ)))
     (hasGaussianLaw_skHamiltonian (H N) hH')
     (integral_skHamiltonian_eq_zero (H N) hH') fun σ τ => by
+      have hs₁ : √((N : ℝ) + 1) ^ 2 = N + 1 := Real.sq_sqrt (by positivity)
+      have hs₂ : √((N : ℝ) * (N + 1)) ^ 2 = N * (N + 1) := Real.sq_sqrt (by positivity)
       rw [integral_skHamiltonian_mul_skHamiltonian_units (H N) hH' σ τ,
-        gram_eq_add N _ _ (fun i => ((σ i : ℤ) : ℝ)) (fun i => ((τ i : ℤ) : ℝ)),
-        inv_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-      simp only [Fintype.card_fin]
+        gram_eq_add N _ _ (fun i => ((σ i : ℤ) : ℝ)) (fun i => ((τ i : ℤ) : ℝ))]
+      simp only [inv_pow, hs₁, hs₂, Fintype.card_fin]
       field_simp
   simp only [mul_dotProduct_mulVec_eq_dotProduct]
   exact h
@@ -506,9 +508,9 @@ theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} {N : ℕ} (hN : 0 < N)
     rw [integral_sub hu1 (integrable_const _), integral_sub hu2 (integrable_const _)]
     simp
   refine ⟨(h1i.integral_prod_left.sub h2i.integral_prod_left).congr hae, ?_⟩
-  rw [h1, h2, integral_prod _ h1i, integral_prod _ h2i,
-    ← integral_sub h1i.integral_prod_left h2i.integral_prod_left]
-  exact integral_congr_ae hae
+  rw [h1, h2, integral_prod _ h1i, integral_prod _ h2i]
+  exact (integral_sub h1i.integral_prod_left h2i.integral_prod_left).symm.trans
+    (integral_congr_ae hae)
 
 /-- **The Aizenman–Sims–Starr representation** ([Panchenko, 2013, Eq. (1.58)]).  Let `G'` be the
 auxiliary Gibbs measure of `H'(σ) = (√(N+1))⁻¹ σ ⬝ (u σ)` (`Measure.count.tilted (β H')`).  Then

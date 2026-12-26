@@ -74,7 +74,7 @@ theorem measureReal_not_isTree_ball_le {V Ω : Type*} [Finite V] [MeasurableSpac
       rw [← hc, ← hE.2]
       exact h E hd (by have := (mem_filter.1 hT).2; omega)
     refine (sum_le_sum hE).trans_eq ?_
-    rw [sum_const, nsmul_eq_mul, h𝓔, card_powersetCard, Sym2.card_image_offDiag, hc]
+    simp only [h𝓔, sum_const, nsmul_eq_mul, card_powersetCard, Sym2.card_image_offDiag, hc]
   refine (measureReal_mono hsub (measure_ne_top _ _)).trans
     ((measureReal_biUnion_finset_le _ _).trans
     ((sum_le_sum hterm).trans ?_))

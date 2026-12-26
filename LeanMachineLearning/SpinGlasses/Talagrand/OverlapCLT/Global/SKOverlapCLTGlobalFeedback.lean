@@ -136,7 +136,7 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   rw [show Fintype.card {u : V // u ≠ p} + 1 = Fintype.card V by omega,
     show Fintype.card {u : V // u ≠ p} - 1 = Fintype.card V - 2 by omega,
     show Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 by omega] at hj
-  have hcount := sk_count_feedback (by simpa [two_mul] using (Fintype.card_congr e).symm) hV
+  have hcount := sk_count_feedback (by simpa [two_mul] using (Fintype.card_congr e).symm)
     (e.injective.ne Sum.inl_ne_inr) β q qhat _ (blockPartner_spec e p) t (fun _ => rfl) rfl rfl s
     (fun _ _ => rfl) (fun _ => rfl) rfl (ν (Fintype.card V)) (ν (Fintype.card V - 2))
     (skPairLimitVariance β q qhat / (N + 1 : ℝ)) (skSingleLimitVariance β q qhat / (N + 1 : ℝ))

@@ -73,8 +73,7 @@ theorem identDistrib_gaussianArray_separately (hR : ∀ l l', Measurable fun ω 
   have hrow : IdentDistrib (fun z : Ω × (ℕ → ℕ → ℝ) =>
       (fun i l => G (R z.1, z.2) i (e₁ l))) (fun z => G (R z.1, z.2)) (P.prod γ) (P.prod γ) := by
     refine identDistrib_prod_comp_of_ae_map_eq (P := P) (γ := γ) (R := R) hRm (F := G) hGm
-      (ρ := fun C i l => C i (e₁ l)) ?_ (φ := fun A l l' => A (e₁ l) (e₁ l')) ?_ ?_ (hexch e₁)
-    · fun_prop
+      (ρ := fun C i l => C i (e₁ l)) ?_ (φ := fun A l l' => A (e₁ l) (e₁ l')) ?_ (hexch e₁)
     · fun_prop
     · filter_upwards [hpsd] with ω hω
       have hm1 : ∀ _ : ℕ, Measurable fun c : ℕ → ℝ => fun l => ∑ k ∈ range (e₁ l + 1),

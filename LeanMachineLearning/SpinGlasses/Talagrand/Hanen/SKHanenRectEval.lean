@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectComparison
 public import
@@ -76,7 +77,8 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ),
       |skCavityPathMean N n β q h 1 (fun σ =>
           P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
@@ -87,14 +89,14 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
           ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
             P₀.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
               ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+                (√(skPairLimitVariance β q qhat) * z (Sum.inl
                   (min (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1),
                    max (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
             P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
               ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+                (√(skPairLimitVariance β q qhat) * z (Sum.inl
                   (min (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1),
                    max (if e.1 then (pairMap a).2 else (pairMap a).1)
@@ -115,8 +117,8 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     (fun j e => min (rep (u j) e.1) (rep (v j) e.2))
     (fun j e => max (rep (u j) e.1) (rep (v j) e.2))
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) ho
-  refine ⟨C, hCpos, fun β h q hx N => ?_⟩
-  obtain ⟨-, hdev, -⟩ := hCs β h q _ hx (integral_tanh_pow_mul_z_sqrt_eq β q h 4) N _ rfl _
+  refine ⟨C, hCpos, fun β h q qhat hx hqhat N => ?_⟩
+  obtain ⟨-, hdev, -⟩ := hCs β h q qhat hx hqhat N _ rfl _
     (fun _ _ => rfl) _ (fun _ => rfl) _ rfl _ rfl
   have hexp : (Fintype.card (Fin (m + m)) : ℝ) / 2 = m := by
     rw [Fintype.card_fin]; push_cast; ring
@@ -129,7 +131,7 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
   refine hscale _ _ ?_
   rw [skCavityPathMean_one, ← integral_const_mul]
   obtain ⟨V, hVs, -, -, hVz⟩ :=
-    exists_rect_pairWeight_coeff pairMap hxy hdisj (Real.sqrt (skOverlapVariance% β h q))
+    exists_rect_pairWeight_coeff pairMap hxy hdisj (√(skPairLimitVariance β q qhat))
   convert hdev using 4
   · funext g
     congr 1
@@ -151,7 +153,8 @@ and `Θ` only: it is the maximum of the finitely many constants of
 `sk_hanen_full_pairings_gaussian_data`. -/
 theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ)
       (P₀ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n), (∀ v, (pairMap v).1 ≠ (pairMap v).2) →
@@ -167,14 +170,14 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
           ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
             P₀.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
               ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+                (√(skPairLimitVariance β q qhat) * z (Sum.inl
                   (min (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1),
                    max (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
             P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
               ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+                (√(skPairLimitVariance β q qhat) * z (Sum.inl
                   (min (if e.1 then (pairMap a).2 else (pairMap a).1)
                     (if e.2 then (pairMap b).2 else (pairMap b).1),
                    max (if e.1 then (pairMap a).2 else (pairMap a).1)
@@ -188,7 +191,8 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
     (∀ u v : Fin (2 * m), u ≠ v →
       (x.2.2 u).1 ≠ (x.2.2 v).1 ∧ (x.2.2 u).1 ≠ (x.2.2 v).2 ∧
       (x.2.2 u).2 ≠ (x.2.2 v).1 ∧ (x.2.2 u).2 ≠ (x.2.2 v).2) →
-    ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+    ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
     ∀ (N : ℕ),
     |skCavityPathMean N n β q h 1 (fun σ =>
         x.1.val.blockProduct (Renormalization.pairWeight fun u v =>
@@ -199,23 +203,23 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
         ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
           x.1.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
             ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-              (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+              (√(skPairLimitVariance β q qhat) * z (Sum.inl
                 (min (if e.1 then (x.2.2 a).2 else (x.2.2 a).1)
                   (if e.2 then (x.2.2 b).2 else (x.2.2 b).1),
                  max (if e.1 then (x.2.2 a).2 else (x.2.2 a).1)
                   (if e.2 then (x.2.2 b).2 else (x.2.2 b).1))))) *
           x.2.1.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
             ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-              (Real.sqrt (skOverlapVariance% β h q) * z (Sum.inl
+              (√(skPairLimitVariance β q qhat) * z (Sum.inl
                 (min (if e.1 then (x.2.2 a).2 else (x.2.2 a).1)
                   (if e.2 then (x.2.2 b).2 else (x.2.2 b).1),
                  max (if e.1 then (x.2.2 a).2 else (x.2.2 a).1)
                   (if e.2 then (x.2.2 b).2 else (x.2.2 b).1)))))
           ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2)
-  have hmono : ∀ x C C', C ≤ C' → Q x C → Q x C' := by
-    intro x C C' hCC' hQ hxy hdisj β h q hx N
-    exact (hQ hxy hdisj β h q hx N).trans (div_le_div_of_nonneg_right hCC' (by positivity))
+  have hmono : ∀ x C C', C ≤ C' → Q x C → Q x C' :=
+    fun x C C' hCC' hQ hxy hdisj β h q qhat hx hqhat N =>
+      (hQ hxy hdisj β h q qhat hx hqhat N).trans (div_le_div_of_nonneg_right hCC' (by positivity))
   have hex : ∀ x, ∃ C : ℝ, Q x C := by
     intro x
     by_cases hg : (∀ v, (x.2.2 v).1 ≠ (x.2.2 v).2) ∧
@@ -227,23 +231,15 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
       exact ⟨C, fun _ _ => hCb⟩
     · exact ⟨1, fun hxy hdisj => absurd ⟨hxy, hdisj⟩ hg⟩
   obtain ⟨K, hK, hKb⟩ := Finite.exists_ge_forall_of_monotone hmono hex 1
-  refine ⟨K, one_pos.trans_le hK, ?_⟩
-  intro β h q hx N P₀ P pairMap hxy hdisj
-  exact hKb (P₀, P, pairMap) hxy hdisj β h q hx N
-
-/-- Positivity of the variance `A² = α / (1 - β² α)` on a uniformly replica symmetric set. -/
-theorem div_one_sub_sq_mul_tanh_fourth_nonneg {Θ : Set (ℝ × ℝ × ℝ)}
-    (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {β h q : ℝ} (hx : (β, h, q) ∈ Θ) :
-    0 ≤ skOverlapVariance% β h q := by
-  obtain ⟨A, hA⟩ := hΘ.exists_skPairLimitVariance_mem_Icc
-  simpa only [integral_tanh_pow_mul_z_sqrt_eq] using (hA hx).1
+  exact ⟨K, one_pos.trans_le hK, fun β h q qhat hx hqhat N P₀ P pairMap hxy hdisj =>
+    hKb (P₀, P, pairMap) hxy hdisj β h q qhat hx hqhat N⟩
 
 /-- **E3d, same pairing.** The coupled mean of the square of the block product of full
 rectangles is `(4 A² / (N+1))^m` up to `O((N+1)^{-(2m+1)/2})`. -/
 theorem sk_hanen_full_pairing_sq {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ)
       (P₀ : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n), (∀ v, (pairMap v).1 ≠ (pairMap v).2) →
@@ -255,15 +251,16 @@ theorem sk_hanen_full_pairing_sq {Θ : Set (ℝ × ℝ × ℝ)}
               skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2) *
             P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
               skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2)) -
-        (4 * (skOverlapVariance% β h q) / ((N : ℝ) + 1)) ^ m| ≤
+        (4 * skPairLimitVariance β q qhat / ((N : ℝ) + 1)) ^ m| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_hanen_full_pairings_gaussian hΘ m n
+  obtain ⟨A, hA⟩ := hΘ.exists_skPairLimitVariance_mem_Icc
   refine ⟨K, hK, ?_⟩
-  intro β h q hx N P₀ pairMap hxy hdisj
-  have h1 := hKb β h q hx N P₀ P₀ pairMap hxy hdisj
+  intro β h q qhat hx hqhat N P₀ pairMap hxy hdisj
+  have hvar : 0 ≤ skPairLimitVariance β q qhat := hqhat ▸ (hA hx).1
+  have h1 := hKb β h q qhat hx hqhat N P₀ P₀ pairMap hxy hdisj
   rw [integral_pi_gaussian_rect_pairing_sq pairMap hxy hdisj _ P₀,
-    Real.sq_sqrt (div_one_sub_sq_mul_tanh_fourth_nonneg hΘ hx),
-    ← mul_pow] at h1
+    Real.sq_sqrt hvar, ← mul_pow] at h1
   have e : ∀ X : ℝ, ((N : ℝ) + 1)⁻¹ * (4 * X) = 4 * X / ((N : ℝ) + 1) :=
     fun X => inv_mul_eq_div _ _
   simp only [e] at h1
@@ -290,7 +287,7 @@ theorem sk_hanen_full_pairings_of_ne {Θ : Set (ℝ × ℝ × ℝ)}
   obtain ⟨K, hK, hKb⟩ := sk_hanen_full_pairings_gaussian hΘ m n
   refine ⟨K, hK, ?_⟩
   intro β h q hx N P₀ P hne pairMap hxy hdisj
-  have h1 := hKb β h q hx N P₀ P pairMap hxy hdisj
+  have h1 := hKb β h q _ hx rfl N P₀ P pairMap hxy hdisj
   rw [integral_pi_gaussian_rect_pairings_of_ne pairMap hxy hdisj _ P₀ P hne, mul_zero,
     sub_zero] at h1
   exact h1

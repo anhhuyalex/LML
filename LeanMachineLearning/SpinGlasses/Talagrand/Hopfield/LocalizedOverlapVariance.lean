@@ -73,7 +73,7 @@ theorem integral_integral_sq_sub_mean_localizedGibbs_le
     (S := {ω | ConcaveOn ℝ B fun z =>
       ∑ j, Real.log (Real.cosh (β * ⟪r (ω j), z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2})
     (Set.toFinite _).measurableSet (by positivity)
-    (fun ω hω => variance_localizedGibbs_le hB hB0 hκ hω F A hA hlip)
+    (fun ω hω => variance_localizedGibbs_le hB hκ hω F A hA hlip)
     (ψ := fun i ω => ∫ z, F z ∂localizedGibbs B β a h (Finset.univ.erase i) (fun j => r (ω j)))
     (fun _ => .of_discrete) (fun _ => .of_discrete) fun i ω c => ?_).trans ?_
   · rw [localizedGibbs_congr fun j hj => by
@@ -129,7 +129,7 @@ private theorem integral_integral_sq_inner_sub_mean_le_of_update {H : Type*}
       _ = D ^ 2 := (sq D).symm
   · refine variance_prod_inner_le (hT ω).aestronglyMeasurable (by positivity)
       ((hae ω).mono (hD ω)) fun v => ?_
-    refine (variance_localizedGibbs_le hB hB0 hκ (hS ω hω).1 _ (‖v‖ * A) (by positivity)
+    refine (variance_localizedGibbs_le hB hκ (hS ω hω).1 _ (‖v‖ * A) (by positivity)
       fun y hy z hz => ?_).trans_eq (by ring)
     rw [← inner_sub_right, mul_assoc]
     exact (abs_real_inner_le_norm _ _).trans

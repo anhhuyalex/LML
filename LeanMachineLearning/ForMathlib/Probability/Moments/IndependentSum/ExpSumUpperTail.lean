@@ -77,7 +77,8 @@ theorem iIndepFun.measureReal_le_sum_le_exp {Y : ι → Ω → ℝ} (hind : iInd
     rw [nsmul_eq_mul, mul_one]
   have hmgf : mgf (fun ω => ∑ i ∈ s, Y i ω) P 1 ≤ exp (2 * ∑ i ∈ s, ∫ ω, Y i ω ∂P) := by
     have h := hind.mgf_sum₀ hY s (t := 1)
-    rw [show (fun ω => ∑ i ∈ s, Y i ω) = ∑ i ∈ s, Y i by ext; simp, h, mul_sum, exp_sum]
+    rw [show (fun ω => ∑ i ∈ s, Y i ω) = ∑ i ∈ s, Y i by ext; simp, h]
+    rw [mul_sum, exp_sum]
     exact prod_le_prod₀ (fun i _ => mgf_nonneg) fun i _ =>
       mgf_one_le_exp_two_mul_integral (hY i) (h01 i)
   refine (measure_ge_le_exp_mul_mgf a zero_le_one hint).trans ?_

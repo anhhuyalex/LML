@@ -95,8 +95,8 @@ private theorem ite_two_le_card_add_sum_singleton_add_empty {G : Type*} [AddComm
   · simp [(singleton_nonempty _).ne_empty.symm]
   by_cases h2 : 2 ≤ #t
   · have hne : ∀ i ∈ N, t ≠ {i} := fun i _ h => by simp [h] at h2
-    rw [ite_eq_left h2, ite_eq_right h0, sum_eq_zero fun i hi => ite_eq_right (hne i hi),
-      add_zero, add_zero]
+    simp only [ite_eq_left h2, ite_eq_right h0, sum_eq_zero fun i hi => ite_eq_right (hne i hi),
+      add_zero]
   · have h1 : #t = 1 := by
       have := card_pos.2 (ne_empty_iff_nonempty.1 h0)
       omega
@@ -108,8 +108,8 @@ private theorem sum_powerset_add_singletons_add_empty {G : Type*} [AddCommMonoid
     ∑ t ∈ N.powerset,
         (high t + (∑ i ∈ N, if t = {i} then single i else 0) + if t = ∅ then low else 0) =
       ∑ t ∈ N.powerset, high t + ∑ i ∈ N, single i + low := by
-  rw [sum_add_distrib, sum_add_distrib, sum_comm, sum_ite_eq' N.powerset ∅,
-    ite_eq_left (empty_mem_powerset N)]
+  simp only [sum_add_distrib]
+  rw [sum_comm, sum_ite_eq' N.powerset ∅, ite_eq_left (empty_mem_powerset N)]
   refine congrArg (fun x => _ + x + low) (sum_congr rfl fun i hi => ?_)
   rw [sum_ite_eq' N.powerset {i}, ite_eq_left (by simpa using hi)]
 
@@ -118,8 +118,8 @@ private theorem sum_filter_mem_add_singletons_add_empty {G : Type*} [AddCommMono
     ∑ t ∈ N.powerset with i ∈ t,
         (high t + (∑ j ∈ N, if t = {j} then single j else 0) + if t = ∅ then low else 0) =
       ∑ t ∈ N.powerset with i ∈ t, high t + single i := by
-  rw [sum_add_distrib, sum_add_distrib, sum_comm, sum_ite_eq' (N.powerset.filter (i ∈ ·)) ∅,
-    ite_eq_right (by simp), add_zero]
+  simp only [sum_add_distrib]
+  rw [sum_comm, sum_ite_eq' (N.powerset.filter (i ∈ ·)) ∅, ite_eq_right (by simp), add_zero]
   refine congrArg _ ?_
   rw [sum_eq_single_of_mem i hi fun j _ hj =>
       sum_eq_zero fun t ht => ite_eq_right fun h => hj ?_,
@@ -207,7 +207,7 @@ private theorem exists_tables (N : Finset ι) (b : Finset ι → ℝ) (p : ι �
       (tendsto_natCast_ite_div (c := t = ∅) fun _ => hlowlim)
   rw [ite_two_le_card_add_sum_singleton_add_empty b ht] at h
   refine h.congr fun M => ?_
-  rw [Nat.cast_add, Nat.cast_add, Nat.cast_sum, add_div, add_div, sum_div]
+  simp only [Nat.cast_add, Nat.cast_sum, add_div, sum_div]
 
 variable [Fintype ι] {κ : Type*} [Fintype κ] [DecidableEq κ]
 
@@ -248,8 +248,9 @@ private theorem card_filter_mem_eq_sum {y : κ → N.powerset} {n : Finset ι �
     refine filter_congr fun c _ => ⟨And.right, fun h => ⟨?_, h⟩⟩
     rw [h]
     exact (mem_filter.1 ht).2
-  rw [h, sum_congr rfl fun t _ => hy t, sum_filter, sum_filter,
-    sum_coe_sort N.powerset fun t => if i ∈ t then n t else 0]
+  rw [h, sum_congr rfl fun t _ => hy t]
+  simp only [sum_filter]
+  exact sum_coe_sort N.powerset fun t => if i ∈ t then n t else 0
 
 /-- **The lifts of a factor which show a given family.**  Let `x` be a configuration of a lift with
 `m i` copies of `i ∈ N` equal to `1`, and `y c ⊆ N` a family with the same vertex marginals.  The
@@ -285,8 +286,9 @@ private theorem card_filter_perm_eq_mul_prod_choose (x : κ → Finset ι) (y : 
     exact card_filter_perm_mem_iff_mul_choose ((hy i hi).trans (hx i hi).symm)
   have hprod : ∏ i ∈ N, M.choose (m i) = ∏ i, if i ∈ N then M.choose (m i) else 1 := by
     rw [prod_ite_mem, univ_inter]
-  rw [hsplit, Fintype.card_piFinset, hprod, ← prod_mul_distrib,
-    prod_congr rfl fun i _ => hTcard i, prod_const, card_univ]
+  calc _ = ∏ i, #(T i) * if i ∈ N then M.choose (m i) else 1 := by
+        rw [hsplit, Fintype.card_piFinset, hprod, prod_mul_distrib]
+    _ = _ := (prod_congr rfl fun i _ => hTcard i).trans (by rw [prod_const, card_univ])
 
 /-- **The lifts of a factor with given empirical law.**  Let `x` be a configuration of a lift with
 `m i` copies of `i ∈ N` equal to `1`, and let `n t`, `t ⊆ N`, be a table with these vertex marginals
@@ -304,8 +306,8 @@ private theorem card_filter_perm_mul (x : κ → Finset ι) (n : Finset ι → �
   set Y : Finset (κ → N.powerset) := {y | ∀ t, #{c | y c = t} = n t.val} with hY
   have hntot : ∑ t : N.powerset, n t.val = Fintype.card κ := by rw [← hn, sum_coe_sort N.powerset n]
   have hYcard : #Y = Nat.multinomial N.powerset n := by
-    rw [hY, card_filter_card_fiber_eq_multinomial (n := fun t : N.powerset => n t.val) hntot,
-      Nat.multinomial, Nat.multinomial, sum_coe_sort N.powerset n,
+    rw [hY, card_filter_card_fiber_eq_multinomial (n := fun t : N.powerset => n t.val) hntot]
+    simp only [Nat.multinomial, sum_coe_sort N.powerset n,
       prod_coe_sort N.powerset fun t => (n t)!]
   have hset : ({σ : ι → Equiv.Perm κ |
         ∀ t ⊆ N, #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N = t} = n t} :
@@ -325,28 +327,28 @@ private theorem card_filter_perm_mul (x : κ → Finset ι) (n : Finset ι → �
     have hzy : z σ = y ↔ ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).val := by
       simp only [funext_iff, hz, Subtype.ext_iff]
     exact ⟨fun h => hzy.1 h.2, fun h => ⟨(hzy.2 h).symm ▸ hy, hzy.2 h⟩⟩
-  rw [hset, card_eq_sum_card_fiberwise (f := z) (s := {σ | z σ ∈ Y}) (t := Y)
-      fun σ hσ => (mem_filter.1 hσ).2, sum_mul,
-    sum_congr rfl hfiber, sum_const, smul_eq_mul, hYcard]
+  have hcount := card_eq_sum_card_fiberwise (f := z) (s := {σ | z σ ∈ Y}) (t := Y)
+    fun σ hσ => (mem_filter.1 hσ).2
+  rw [hset, hcount, sum_mul, sum_congr rfl hfiber]
+  simp only [sum_const, smul_eq_mul, hYcard]
 
 variable {A : Type*} [Fintype A] (N : A → Finset ι) (f : A → Finset ι → ℝ)
 
 /-- **The lifts with given empirical laws at every factor**: `card_filter_perm_mul` for all factors.
 If the tables `n a` of total `M` have the vertex marginals `m i`, the lifts `τ` for which `n a t`
 copies of each factor `a` see `t` are `∏ a, multinomial (n a) / ∏ i, C(M, m i) ^ d i` of all. -/
-private theorem card_piFinset_filter_perm_mul {M : ℕ} (x : Fin M → Finset ι)
+private theorem card_piFinset_filter_perm_mul (x : κ → Finset ι)
     (n : A → Finset ι → ℕ) {m : ι → ℕ} (hm : ∀ i, #{c | i ∈ x c} = m i)
-    (hn : ∀ a, ∑ t ∈ (N a).powerset, n a t = M)
+    (hn : ∀ a, ∑ t ∈ (N a).powerset, n a t = Fintype.card κ)
     (hnm : ∀ a, ∀ i ∈ N a, ∑ t ∈ (N a).powerset with i ∈ t, n a t = m i) :
-    (∏ a, #{σ : ι → Equiv.Perm (Fin M) |
+    (∏ a, #{σ : ι → Equiv.Perm κ |
         ∀ t ⊆ N a, #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N a = t} = n a t}) *
-        ∏ i, M.choose (m i) ^ #{a | i ∈ N a} =
-      (∏ a, Nat.multinomial (N a).powerset (n a)) * (M ! ^ Fintype.card ι) ^ Fintype.card A := by
+        ∏ i, (Fintype.card κ).choose (m i) ^ #{a | i ∈ N a} =
+      (∏ a, Nat.multinomial (N a).powerset (n a)) *
+        ((Fintype.card κ)! ^ Fintype.card ι) ^ Fintype.card A := by
   have h := prod_congr (rfl : (univ : Finset A) = univ) fun a _ =>
-    card_filter_perm_mul (N := N a) x (n a) (m := m) (fun i _ => hm i)
-      (by rw [Fintype.card_fin]; exact hn a) (hnm a)
+    card_filter_perm_mul (N := N a) x (n a) (m := m) (fun i _ => hm i) (hn a) (hnm a)
   rw [prod_mul_distrib, prod_mul_distrib, prod_const, card_univ] at h
-  simp only [Fintype.card_fin] at h
   rw [← h]
   refine congrArg _ ?_
   simp only [← prod_const]
@@ -380,18 +382,17 @@ private theorem prod_choose_mul_prod_multinomial_le (hf0 : ∀ a, ∀ t ⊆ N a,
     Fintype.piFinset fun a => {σ | ∀ t ⊆ N a,
       #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N a = t} = n a t} with hP
   have hf0' (a : A) (s : Finset ι) : 0 ≤ f a (s ∩ N a) := (hf0 a _ inter_subset_right).le
-  -- on these lifts the weight is `F`
   have hPF : ∀ x, ∀ τ ∈ P x,
       ∏ a, ∏ c, f a ((univ.filter fun i => i ∈ x (τ a i c)) ∩ N a) = F := fun x τ hτ => by
     refine prod_congr rfl fun a _ => prod_comp_eq_prod_powerset_pow (f a) (fun c => ?_)
       (mem_filter.1 (Fintype.mem_piFinset.1 hτ a)).2
     exact inter_subset_right
-  -- and there are this many of them
   have hPcard : ∀ x ∈ X, (#(P x) : ℝ) * ∏ i, (C i : ℝ) ^ #{a | i ∈ N a} =
       (∏ a, (Nat.multinomial (N a).powerset (n a) : ℝ)) *
         Fintype.card (A → ι → Equiv.Perm (Fin M)) := fun x hx => by
-    have h := card_piFinset_filter_perm_mul N x n (mem_filter.1 hx).2 hn hnm
-    rw [show (M ! ^ Fintype.card ι) ^ Fintype.card A = Fintype.card (A → ι → Equiv.Perm (Fin M)) by
+    have h := card_piFinset_filter_perm_mul N x n (mem_filter.1 hx).2 (by simpa using hn) hnm
+    rw [Fintype.card_fin,
+      show (M ! ^ Fintype.card ι) ^ Fintype.card A = Fintype.card (A → ι → Equiv.Perm (Fin M)) by
         rw [Fintype.card_fun, Fintype.card_fun, Fintype.card_perm, Fintype.card_fin],
       ← Fintype.card_piFinset] at h
     exact_mod_cast h
@@ -411,14 +412,15 @@ private theorem prod_choose_mul_prod_multinomial_le (hf0 : ∀ a, ∀ t ⊆ N a,
       sum_nonneg fun τ _ => prod_nonneg fun a _ => prod_nonneg fun c _ => hf0' a _).trans ?_)
     rw [sum_comm]
     exact (sum_le_sum fun τ _ => hlift τ).trans_eq (by rw [sum_const, card_univ, nsmul_eq_mul])
-  have hXcard : #X = ∏ i, C i := by simpa using card_filter_copies (κ := Fin M) m
   have h := mul_le_mul_of_nonneg_right hsum (prod_nonneg fun i (_ : i ∈ univ) =>
     pow_nonneg (Nat.cast_nonneg (α := ℝ) (C i)) #{a | i ∈ N a})
   have h2 : ∀ x ∈ X, (#(P x) : ℝ) * F * ∏ i, (C i : ℝ) ^ #{a | i ∈ N a} =
       (∏ a, (Nat.multinomial (N a).powerset (n a) : ℝ)) *
         Fintype.card (A → ι → Equiv.Perm (Fin M)) * F := fun x hx => by
     rw [mul_right_comm, hPcard x hx]
-  rw [sum_mul, sum_congr rfl h2, sum_const, hXcard, nsmul_eq_mul, Nat.cast_prod] at h
+  rw [sum_mul, sum_congr rfl h2, sum_const,
+    show #X = ∏ i, C i by simpa using card_filter_copies (κ := Fin M) m] at h
+  simp only [nsmul_eq_mul, Nat.cast_prod] at h
   refine le_of_mul_le_mul_left ?_
     (Nat.cast_pos.2 Fintype.card_pos : (0 : ℝ) < Fintype.card (A → ι → Equiv.Perm (Fin M)))
   exact (le_of_eq (by ring)).trans (h.trans_eq (by ring))
@@ -451,12 +453,13 @@ private theorem sum_log_choose_add_sum_log_multinomial_le (hf0 : ∀ a, ∀ t �
     refine sum_congr rfl fun a _ => ?_
     rw [log_prod (hfpow a)]
     exact sum_congr rfl fun t _ => log_pow _ _
-  rw [log_mul (mul_pos (prod_pos fun i _ => hC0 i) (prod_pos fun a _ => hmult a)).ne' hF0.ne',
-    log_mul (prod_pos fun i _ => hC0 i).ne' (prod_pos fun a _ => hmult a).ne',
-    log_mul (pow_pos hZ0 _).ne' (prod_pos fun i _ => pow_pos (hC0 i) _).ne',
-    log_prod fun i _ => (hC0 i).ne', log_prod fun a _ => (hmult a).ne', hlogF, log_pow,
-    log_prod fun i _ => (pow_pos (hC0 i) _).ne'] at h
-  simp only [log_pow] at h
+  have hC' := prod_pos fun i (_ : i ∈ univ) => hC0 i
+  have hmult' := prod_pos fun a (_ : a ∈ univ) => hmult a
+  have hpow' := prod_pos fun i (_ : i ∈ univ) => pow_pos (hC0 i) #{a | i ∈ N a}
+  simp only [log_mul (mul_pos hC' hmult').ne' hF0.ne', log_mul hC'.ne' hmult'.ne',
+    log_mul (pow_pos hZ0 M).ne' hpow'.ne', hlogF, log_pow,
+    log_prod fun i (_ : i ∈ univ) => (hC0 i).ne', log_prod fun a (_ : a ∈ univ) => (hmult a).ne',
+    log_prod fun i (_ : i ∈ univ) => (pow_pos (hC0 i) #{a | i ∈ N a}).ne'] at h
   simp only [sub_mul, one_mul, sum_sub_distrib, sum_add_distrib]
   linarith only [h]
 

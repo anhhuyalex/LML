@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Rescaled standard Gaussians: density and moments
@@ -46,9 +47,8 @@ theorem map_inv_sqrt_smul_stdGaussian_eq_withDensity {a : ℝ} (ha : 0 < a) :
     rw [hc, inv_pow, Real.sq_sqrt ha.le]; field_simp
   set d : ℝ := (finrank ℝ E : ℝ) with hd
   have hcd : |(c ^ finrank ℝ E)⁻¹| = a ^ (d / 2) := by
-    rw [abs_of_nonneg (by positivity), hc, inv_pow, inv_inv, Real.sqrt_eq_rpow,
-      ← Real.rpow_natCast, ← Real.rpow_mul ha.le, ← hd]
-    ring_nf
+    rw [abs_of_nonneg (by positivity), hc, inv_pow, inv_inv]
+    exact Real.pow_sqrt_eq_rpow ha.le _
   have hmeas : Measurable fun g : E => c • g := measurable_const_smul c
   refine Measure.ext_of_lintegral _ fun φ hφ => ?_
   set ρ₁ : E → ℝ≥0∞ := fun x => ENNReal.ofReal
@@ -75,7 +75,8 @@ theorem map_inv_sqrt_smul_stdGaussian_eq_withDensity {a : ℝ} (ha : 0 < a) :
         Real.rpow_neg (by positivity)]
     have e2 : -(a * (c ^ 2 * ‖z‖ ^ 2) / 2) = -‖z‖ ^ 2 / 2 := by
       linear_combination (-‖z‖ ^ 2 / 2) * hca
-    rw [e1, e2, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_assoc]
+    rw [e1, e2, mul_assoc, ENNReal.ofReal_mul (by positivity)]
+    exact mul_assoc _ _ _
   simp_rw [h2] at h1
   rw [lintegral_const_mul _ (by fun_prop)] at h1
   exact (ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 (by positivity)).ne'
@@ -117,12 +118,6 @@ theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul {V : Type*}
     (ae_of_all _ fun z => ?_)
   simp only [Pi.smul_apply]
   rw [ENNReal.toReal_ofReal (by positivity), smul_smul]
-
-/-- **`ν`-integrability from Lebesgue integrability against the Gaussian density.** -/
-theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs : 0 < s)
-    {f : E → ℝ} (hf : Integrable (fun z => Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z)) :
-    Integrable f ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) :=
-  integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul hs (by simpa only [smul_eq_mul])
 
 /-- **Moments of the marginals of `ν`.** `E ⟪w, v⟫ ^ k = ((√s)⁻¹ ‖w‖) ^ k E y ^ k`, `y ∼ N(0,1)`. -/
 theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :

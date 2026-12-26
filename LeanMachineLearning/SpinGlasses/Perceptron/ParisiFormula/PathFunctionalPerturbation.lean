@@ -169,7 +169,8 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
     hs.eventually_lt_const (show 0 < η / 3 by positivity),
     hr.eventually_lt_const (show 0 < η / 3 by positivity)] with i h0 h1 h2 h3 h4 h5
   rw [div_lt_iff₀ h0] at h5
-  rw [Real.dist_eq, abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add, lt_div_iff₀ h0, div_lt_iff₀ h0]
+  rw [Real.dist_eq, abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add]
+  rw [lt_div_iff₀ h0, div_lt_iff₀ h0]
   constructor <;> nlinarith [mul_lt_mul_of_pos_left h3 h0, mul_lt_mul_of_pos_left h4 h0]
 
 end IsPathContinuous

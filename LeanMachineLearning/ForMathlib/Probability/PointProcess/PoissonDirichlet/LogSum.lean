@@ -179,12 +179,11 @@ theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hB : iIndepFun B P)
   have hsub : {ω | ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ENNReal.ofReal s} ⊆
       {ω | M ω (Ioi s) < 1} := fun ω hω => measure_Ioi_lt_one_of_lintegral_lt hω
   refine (measure_mono hsub).trans ?_
-  have hpre : (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' Iio 1 = {0} := by
+  have hpre : (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' {x | x < 1} = {0} := by
     ext n; simp [Nat.cast_lt_one]
   have h1 : P {ω | M ω (Ioi s) < 1} = ENNReal.ofReal (Real.exp (-(lam : ℝ))) := by
-    change P ((fun ω => M ω (Ioi s)) ⁻¹' Iio 1) = _
-    rw [← Measure.map_apply_of_aemeasurable hL.aemeasurable measurableSet_Iio, hL.map_eq,
-      Measure.map_apply (measurable_of_countable _) measurableSet_Iio, hpre,
+    have hm : MeasurableSet {x : ℝ≥0∞ | x < 1} := measurableSet_Iio
+    rw [hL.measure_eq hm, Measure.map_apply (measurable_of_countable _) hm, hpre,
       poissonMeasure_singleton]
     simp
   rw [h1]

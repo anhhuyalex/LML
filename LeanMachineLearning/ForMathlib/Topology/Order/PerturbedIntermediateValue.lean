@@ -40,5 +40,5 @@ theorem exists_pos_and_eq_of_eventually_lt {g : ℝ × ℝ → ℝ} (hg : Contin
   obtain ⟨x, hx, hx'⟩ := intermediate_value_Icc (by linarith : r - κ ≤ r + κ)
     (hg.comp (by fun_prop : Continuous fun x : ℝ => (x, d))).continuousOn ⟨h4.le, h5.le⟩
   refine ⟨x, d, hd0, hball ?_, hx'⟩
-  rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, sub_zero, abs_of_pos hd0]
+  simp only [Prod.dist_eq, max_lt_iff, Real.dist_eq, sub_zero, abs_of_pos hd0]
   exact ⟨abs_sub_lt_iff.2 ⟨by linarith [hx.2], by linarith [hx.1]⟩, hd⟩

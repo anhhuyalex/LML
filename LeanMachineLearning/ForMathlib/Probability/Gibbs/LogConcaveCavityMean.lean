@@ -41,14 +41,6 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The exponential of a nonpositive continuous function is integrable for a finite measure. -/
-private theorem integrable_exp_of_nonpos {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {U : α → ℝ} (hU : Measurable U) (hU0 : ∀ x, U x ≤ 0) :
-    Integrable (fun x => Real.exp (U x)) μ :=
-  Integrable.of_bound hU.exp.aestronglyMeasurable 1 (ae_of_all _ fun x => by
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_one_iff.2 (hU0 x))
-
 /-- An affine functional is integrable for a log-concave Gibbs measure, and its integral is its
 value at the mean vector. -/
 private theorem integrable_and_integral_inner_add_tilted {U : E → ℝ} (hU : ConcaveOn ℝ univ U)
@@ -57,13 +49,12 @@ private theorem integrable_and_integral_inner_add_tilted {U : E → ℝ} (hU : C
       ∫ x, (⟪a, x⟫ + s) ∂(stdGaussian E).tilted U =
         ⟪a, ∫ x, x ∂(stdGaussian E).tilted U⟫ + s := by
   have : IsProbabilityMeasure ((stdGaussian E).tilted U) :=
-    isProbabilityMeasure_tilted (integrable_exp_of_nonpos hUm hU0)
+    isProbabilityMeasure_tilted_of_ae_le hUm.aemeasurable (ae_of_all _ hU0)
   have hid : Integrable (fun x : E => x) ((stdGaussian E).tilted U) :=
     (integrable_norm_iff (by fun_prop)).1
       ((hU.memLp_and_variance_tilted_stdGaussian_le lipschitzWith_one_norm).1.integrable one_le_two)
   refine ⟨(hid.const_inner a).add (integrable_const s), ?_⟩
-  rw [integral_add (hid.const_inner a) (integrable_const s), integral_inner hid, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add_const_of_isProbabilityMeasure _ _ _ (hid.const_inner a), integral_inner hid]
 
 /-- Convexity of the fourth power for three summands. -/
 private theorem add_add_pow_four_le (x y z : ℝ) :
@@ -99,7 +90,7 @@ theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : 
     simp only [hS, inner_add_right, inner_smul_right, smul_eq_mul]
     linear_combination s * hαβ
   have hprob : IsProbabilityMeasure ((stdGaussian E).tilted V) :=
-    isProbabilityMeasure_tilted (integrable_exp_of_nonpos hVm hV0)
+    isProbabilityMeasure_tilted_of_ae_le hVm.aemeasurable (ae_of_all _ hV0)
   have hlip : LipschitzWith ‖a‖₊ S := by
     refine LipschitzWith.of_dist_le_mul fun x y => ?_
     rw [Real.dist_eq, hS]
@@ -109,11 +100,12 @@ theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : 
   -- the constraint raises the mean
   have hmean : ⟪a, ∫ x, x ∂(stdGaussian E).tilted U⟫ + s ≤ ∫ x, S x ∂(stdGaussian E).tilted V := by
     rw [← (integrable_and_integral_inner_add_tilted hU hUm hU0 a s).2]
-    refine integral_tilted_le_integral_tilted (integrable_exp_of_nonpos hUm hU0)
-      (integrable_exp_of_nonpos hVm hV0) (integrable_and_integral_inner_add_tilted hU hUm hU0 a s).1
+    refine integral_tilted_le_integral_tilted
+      (integrable_exp_of_ae_le hUm.aemeasurable (ae_of_all _ hU0))
+      (integrable_exp_of_ae_le hVm.aemeasurable (ae_of_all _ hV0))
+      (integrable_and_integral_inner_add_tilted hU hUm hU0 a s).1
       (integrable_and_integral_inner_add_tilted hVc hVm hV0 a s).1 fun x y => ?_
-    have e : V x - U x - (V y - U y) = u (S x) - u (S y) := by simp only [hV]; ring
-    rw [e]
+    rw [show V x - U x - (V y - U y) = u (S x) - u (S y) by simp only [hV]; ring]
     rcases le_total (S x) (S y) with h | h
     · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 h) (sub_nonpos.2 (hum h))
     · exact mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 (hum h))
@@ -135,8 +127,7 @@ theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : 
       rw [Real.norm_of_nonneg (by positivity)]
       exact hpt x)
   refine ⟨hi, (integral_mono hi hint hpt).trans ?_⟩
-  rw [integral_add (integrable_const _) (hi4.const_mul 27), integral_const, probReal_univ, one_smul,
-    integral_const_mul]
+  rw [integral_const_add_of_isProbabilityMeasure _ _ _ (hi4.const_mul 27), integral_const_mul]
   linarith only [h4]
 
 /-- **The mean energy is at most minus the logarithm of the partition function.** For a
@@ -145,7 +136,7 @@ theorem integral_neg_tilted_le_neg_log {α : Type*} [MeasurableSpace α] {μ : M
     [IsProbabilityMeasure μ] {U : α → ℝ} (hUm : Measurable U) (hU0 : ∀ x, U x ≤ 0) :
     Integrable (fun x => -U x) (μ.tilted U) ∧
       ∫ x, -U x ∂μ.tilted U ≤ -Real.log (∫ x, Real.exp (U x) ∂μ) := by
-  have hexp := integrable_exp_of_nonpos (μ := μ) hUm hU0
+  have hexp := integrable_exp_of_ae_le (μ := μ) hUm.aemeasurable (ae_of_all _ hU0)
   have hi : Integrable (fun x => -U x) (μ.tilted U) := by
     refine (integrable_tilted_iff hexp _).2 (Integrable.of_bound (by fun_prop) 1
       (ae_of_all _ fun x => ?_))
@@ -165,7 +156,7 @@ theorem norm_sq_integral_tilted_stdGaussian_le {U : E → ℝ} (hU : ConcaveOn �
     (hUm : Measurable U) (hU0 : ∀ x, U x ≤ 0) :
     ‖∫ x, x ∂(stdGaussian E).tilted U‖ ^ 2 ≤
       2 * finrank ℝ E - 4 * Real.log (∫ x, Real.exp (U x) ∂stdGaussian E) := by
-  have hexp := integrable_exp_of_nonpos (μ := stdGaussian E) hUm hU0
+  have hexp := integrable_exp_of_ae_le (μ := stdGaussian E) hUm.aemeasurable (ae_of_all _ hU0)
   have : IsProbabilityMeasure ((stdGaussian E).tilted U) := isProbabilityMeasure_tilted hexp
   have hL2 : MemLp (fun x : E => x) 2 ((stdGaussian E).tilted U) :=
     (memLp_norm_iff (by fun_prop)).1
@@ -177,8 +168,10 @@ theorem norm_sq_integral_tilted_stdGaussian_le {U : E → ℝ} (hU : ConcaveOn �
     have h := Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian (⊤ : Submodule ℝ E)
       (t := 1 / 4) (by norm_num)
     simp only [Submodule.starProjection_top, ContinuousLinearMap.id_apply, finrank_top] at h
-    rw [h, show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.inv_rpow two_pos.le,
-      Real.rpow_neg two_pos.le, inv_inv]
+    have e (r : ℝ) : ((1 : ℝ) - 2 * (1 / 4)) ^ (-r) = 2 ^ r := by
+      rw [show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.inv_rpow two_pos.le,
+        Real.rpow_neg two_pos.le, inv_inv]
+    rw [h, e]
   have hsqi : Integrable (fun x : E => Real.exp (1 / 4 * ‖x‖ ^ 2)) (stdGaussian E) :=
     ⟨by fun_prop, by
       rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x => (Real.exp_pos _).le), hlin]

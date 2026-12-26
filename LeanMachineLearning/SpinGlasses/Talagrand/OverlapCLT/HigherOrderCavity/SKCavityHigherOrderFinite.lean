@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTStep
 
@@ -42,7 +43,7 @@ theorem sk_cavity_lincomb_first_order_finset
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : R =>
-          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
+          Measure.count.tilted (skCavityPathEnergy N β q h (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
@@ -58,7 +59,7 @@ theorem sk_cavity_lincomb_first_order_finset
     (fun j i => e (a j i)) (fun j i => e (b j i))
     (fun j hj i => e.injective.ne (hab j hj i))
     (fun σ => W (fun r => σ (e r))) (fun σ => hW _)
-  have ht := (hC β h q hx N f' (by simpa only [f', hf0] using hf) _ rfl _ _ rfl rfl).1
+  have ht := (hC β h q hx N f' (by simpa only [f', hf0] using hf) _ _ rfl rfl).1
   have he (μ : Measure (Fin (N + 1) → ℤˣ)) [IsFiniteMeasure μ] :=
     integral_pi_comp_equiv (μ := μ) e f
   simp only [he]
@@ -96,6 +97,6 @@ theorem sk_cavity_lincomb_old_spin_compare_uniform
   simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
     probReal_univ, one_smul, one_mul] at h0
   simp only [one_mul] at ht
-  exact (le_of_eq (congrArg (fun x => |_ - x|) h0.symm)).trans ht
+  rwa [h0] at ht
 
 end SpinGlasses

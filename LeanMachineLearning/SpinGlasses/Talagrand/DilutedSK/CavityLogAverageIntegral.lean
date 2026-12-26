@@ -127,7 +127,7 @@ theorem measurable_cavityBound_disorder {Sθ : T → ℝ} (hSm : Measurable Sθ)
   refine Finset.measurable_sum _ fun I _ => ?_
   exact (measurable_from_prod_countable_right (f := fun z : ℕ × (ℕ → T) =>
     ∑ k ∈ range z.1, Sθ (z.2 k)) fun n => by
-      change Measurable fun y : ℕ → T => ∑ k ∈ range n, Sθ (y k)
+      dsimp only
       exact Finset.measurable_sum _ fun k _ => hSm.comp (measurable_pi_apply k)).comp
     (measurable_pi_apply I.val)
 

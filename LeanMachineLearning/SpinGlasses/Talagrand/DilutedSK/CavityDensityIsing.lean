@@ -53,9 +53,10 @@ theorem cavityRatio_eq_integral_mul_cavityDensity (p : ℕ) {θ : T → (Fin p �
     (μ : Measure ({j // j ∉ A} → ℤˣ)) [IsProbabilityMeasure μ] :
     cavityRatio p θ A hℓ r t μ = ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) *
       cavityDensity p θ A (uniformOn (Set.univ : Set ℤˣ)) r t μ ε
-      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) :=
-  integral_mul_exp_div_eq_integral_mul_cavityDensity (fun _ => measurable_of_finite _) hθ A _ r t μ
-    (measurable_of_finite _) (M := 1) fun _ => Int.abs_units_cast_le_one _
+      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) := by
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
+  exact integral_mul_exp_div_eq_integral_mul_cavityDensity (fun _ => measurable_of_finite _) hθ' A _
+    r t μ (measurable_of_finite _) (M := 1) fun _ => Int.abs_units_cast_le_one _
 
 /-- The magnetization ratios under two probability measures differ by at most the `L¹` distance of
 the cavity densities. -/
@@ -68,8 +69,9 @@ theorem abs_cavityRatio_sub_le_integral_abs_cavityDensity_sub (p : ℕ) {θ : T 
         cavityDensity p θ A (uniformOn (Set.univ : Set ℤˣ)) r t μ₂ ε|
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) := by
   have hθm : ∀ t, Measurable (θ t) := fun t => measurable_of_finite _
-  have h1 := integrable_cavityDensity hθm hθ A (uniformOn (Set.univ : Set ℤˣ)) r t μ₁
-  have h2 := integrable_cavityDensity hθm hθ A (uniformOn (Set.univ : Set ℤˣ)) r t μ₂
+  have hθ' := fun t x => le_of_abs_le (hθ t x)
+  have h1 := integrable_cavityDensity hθm hθ' A (uniformOn (Set.univ : Set ℤˣ)) r t μ₁
+  have h2 := integrable_cavityDensity hθm hθ' A (uniformOn (Set.univ : Set ℤˣ)) r t μ₂
   have hs : ∀ ε : {j // ¬ j ∉ A} → ℤˣ,
       |(((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)| ≤ 1 := fun ε =>
     Int.abs_units_cast_le_one _

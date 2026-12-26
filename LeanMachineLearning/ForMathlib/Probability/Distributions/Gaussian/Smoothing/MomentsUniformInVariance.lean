@@ -90,8 +90,9 @@ theorem gaussianPDFReal_le_two_mul_sqrt_mul {m : ℝ} {w b : ℝ≥0} (hw : 0 < 
   have hsmall : exp (-1 / (4 * w)) ≤ 2 * √(w : ℝ) := by
     have hsw : 0 < √(w : ℝ) := Real.sqrt_pos.2 hw'
     have hs : √(1 / (4 * (w : ℝ))) = 1 / (2 * √(w : ℝ)) := by
-      rw [Real.sqrt_div' _ (by positivity), Real.sqrt_one, Real.sqrt_mul (by norm_num),
-        show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+      rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity), div_pow, mul_pow,
+        Real.sq_sqrt hw'.le]
+      norm_num
     have h := Real.sqrt_le_exp (1 / (4 * w))
     rw [hs, div_le_iff₀ (by positivity)] at h
     rw [neg_div, exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
@@ -139,9 +140,10 @@ theorem lintegral_gaussianReal_le_of_two_mul_le {m : ℝ} {w b : ℝ≥0} (hwb :
                   (gaussianPDFReal_le_two_mul_sqrt_mul hw hwb hx.le)
             _ ≤ _ := by rw [mul_assoc]; exact le_add_self
     _ = S + ENNReal.ofReal (2 * √b) * ∫⁻ x, (gaussianPDF m b * f) x := by
-        rw [lintegral_add_left ((measurable_gaussianPDF _ _).const_mul S), lintegral_const_mul _
-          (measurable_gaussianPDF _ _), lintegral_gaussianPDF_eq_one _ hw0, mul_one,
+        have h1 := measurable_gaussianPDF m w
+        rw [lintegral_add_left (h1.const_mul S), lintegral_const_mul _ h1,
           lintegral_const_mul _ ((measurable_gaussianPDF _ _).mul hf)]
+        rw [lintegral_gaussianPDF_eq_one _ hw0, mul_one]
 
 /-- **Moments uniform in the variance.**  If `f ≥ 0` is continuous and integrable against
 `𝒩(m, 2B)`, then `f` is integrable against every `𝒩(m, w)` with `w ≤ B`, and these integrals are

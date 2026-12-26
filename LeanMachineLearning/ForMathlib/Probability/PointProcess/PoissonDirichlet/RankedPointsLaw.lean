@@ -58,7 +58,7 @@ instance isProbabilityMeasure_rankedZetaPoissonLaw :
 measurable. -/
 private theorem measurableSet_strictAnti_summable :
     MeasurableSet {u : ℕ → ℝ≥0∞ | StrictAnti u ∧ (∀ n, 0 < u n) ∧ ∑' n, u n < ∞} := by
-  change MeasurableSet ({u | StrictAnti u} ∩ ({u | ∀ n, 0 < u n} ∩ {u | ∑' n, u n < ∞}))
+  simp only [ofPred_and]
   refine .inter ?_ (.inter ?_ ?_)
   · have : {u : ℕ → ℝ≥0∞ | StrictAnti u} = ⋂ n, {u | u (n + 1) < u n} := by
       ext u; simpa using ⟨fun h n => h n.lt_succ_self, strictAnti_nat_of_succ_lt⟩

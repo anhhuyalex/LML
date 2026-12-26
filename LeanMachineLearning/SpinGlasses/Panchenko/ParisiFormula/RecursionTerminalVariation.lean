@@ -62,7 +62,6 @@ theorem hasDerivAt_parisiRecursion_add_mul (hf : Measurable f) (hO : f =O[⊤] f
         (fun p => δ (p + 1)) (x + δ 0 * y)) (Metric.ball_mem_nhds ε one_pos)
       (.of_forall fun ε => ((hU ε).comp hp).aestronglyMeasurable)
       (fun _ => integrable_comp_gaussianReal_of_isBigO (hU ε) (hUO ε) x (δ 0)) hi
-      ((measurable_parisiRecursionMean (hm ε) hA r _ _).comp hp).aestronglyMeasurable
       (hi.const_mul (C * Real.exp (|ζ 0| * C))) (.of_forall fun y ε' hε' => ?_)
       (.of_forall fun y ε' _ => hasDerivAt_parisiRecursion_add_mul hf hO hA hC r _ _ ε' _)
     have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)

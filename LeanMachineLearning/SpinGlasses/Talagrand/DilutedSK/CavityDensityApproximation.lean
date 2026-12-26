@@ -279,7 +279,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
       (μ := (Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
         (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2)))
       (measurable_pi_apply k).aemeasurable).2 inferInstance
-    exact integral_abs_cavityDensity_sub_le_two hθm' hθ A η _ _ _ _
+    exact integral_abs_cavityDensity_sub_le_two hθm' (fun _ _ => le_of_abs_le (hθ _ _)) A η _ _ _ _
   obtain ⟨hhi, hhint⟩ := integrable_and_integral_card_mul_sum_pi_poisson_infinitePi
     (M := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) ν (fun _ => lam)
     (hSm.const_mul 2).exp (fun t => (exp_pos _).le) hgi

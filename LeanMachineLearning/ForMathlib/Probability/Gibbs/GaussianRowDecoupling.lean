@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # One random Gaussian row on a Euclidean space
@@ -55,7 +56,7 @@ theorem integral_pi_tilted_prod_add_prod_snd {A B R : Type*} [MeasurableSpace A]
     ∫ σ : R → A × B, ∏ r, ψ r (σ r).2
         ∂(Measure.pi fun _ : R => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
       ∏ r, (∫ b, ψ r b * Real.exp (E₂ b) ∂ν) / ∫ b, Real.exp (E₂ b) ∂ν := by
-  rw [← Measure.tilted_prod_tilted, integral_fintype_prod_eq_prod
+  rw [← Measure.prod_tilted, integral_fintype_prod_eq_prod
     (fun r (p : A × B) => ψ r p.2)]
   refine Finset.prod_congr rfl fun r _ => ?_
   rw [integral_prod_fun_snd_of_isProbabilityMeasure (μ.tilted E₁) (ν.tilted E₂) (ψ r),

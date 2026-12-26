@@ -86,9 +86,7 @@ theorem integral_sk_cavity_coupled_endpoint (N n : ℕ) (β h : ℝ)
       (funext fun a => sk_cavity_energy_coupled_eq N β h g a)
   simp only [integral_const, probReal_univ, one_smul]
   rw [← integral_prod F hFi]
-  change (∫ w, F w ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1))) = _
-  rw [← integral_comp_sk_cavity_disorder N F]
+  refine (integral_comp_sk_cavity_disorder N F).symm.trans ?_
   simp_rw [heq]
 
 end SpinGlasses

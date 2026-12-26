@@ -107,7 +107,7 @@ theorem pairWeight_univ_mul_prod_bpProduct_pow_degree
     | _ a b =>
       simp only [Sym2.lift_mk]
       ring
-  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp, hpow, hbel, hedge]
+  rw [pairWeight_univ, hpow, hbel, hedge]
   ring
 
 /-- **Consistency of the beliefs**: `c i j * z ij = Z i`. -/
@@ -343,8 +343,8 @@ theorem sum_bpEdge_div_eq_bpProduct_div
     obtain ⟨⟨hc0, hct⟩, hz0, hzt⟩ := ENNReal.ne_zero_ne_top_of_mul_eq hb.2 (h0 i) (htop i)
     refine ⟨hz0, hzt, hb.2, fun s => ?_⟩
     simp only [div_eq_mul_inv, ← sum_mul]
-    rw [← div_eq_mul_inv, ← div_eq_mul_inv, ← hb.1 s, ← hb.2,
-      ENNReal.mul_div_mul_left _ _ hc0 hct]
+    simp only [← div_eq_mul_inv]
+    rw [← hb.1 s, ← hb.2, ENNReal.mul_div_mul_left _ _ hc0 hct]
   obtain ⟨hz0, hzt, hcz, hrow⟩ := key i j h
   refine ⟨hz0, hzt, hcz, hrow, fun t => ?_⟩
   rw [← (key j i h.symm).2.2.2 t, Sym2.eq_swap (a := j)]

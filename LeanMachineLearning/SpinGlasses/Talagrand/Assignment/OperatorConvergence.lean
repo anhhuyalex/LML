@@ -183,7 +183,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime {α : ℝ} (h�
     have hν'p : IsProbabilityMeasure (ν' N) := inferInstance
     have hν's : ν' N (Ici (0 : ℝ)) = 1 := nuPrime_Ici (by linarith)
     have hν'4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν' N ≤ _ :=
-      lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ80 hγ (by linarith)
+      lintegral_enorm_pow_four_nuPrime_natCast_le hβ0 hβ80 hγ (by linarith)
     have hν'2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν' N ≠ ⊤ :=
       (lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
         (hν'4.trans_lt ENNReal.ofReal_lt_top)).ne

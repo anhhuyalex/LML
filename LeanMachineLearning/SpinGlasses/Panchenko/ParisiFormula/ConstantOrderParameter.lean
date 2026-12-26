@@ -74,13 +74,14 @@ theorem parisiFunctionalOfLaw_two_values (hf : Measurable f) (hO : f =O[⊤] fun
   have : IsProbabilityMeasure (ENNReal.ofReal x • Measure.dirac a +
       ENNReal.ofReal (1 - x) • Measure.dirac b) :=
     isProbabilityMeasure_ofReal_smul_add hx.1.le (sub_nonneg.2 hx.2.le) (add_sub_cancel x 1)
+  have hmap (u : ℝ) (z : Icc (0 : ℝ) 1) : (ENNReal.ofReal u • Measure.dirac z).map (↑) =
+      ENNReal.ofReal u • Measure.dirac (z : ℝ) := by
+    rw [Measure.map_smul _ measurable_subtypeVal.aemeasurable,
+      Measure.map_dirac' measurable_subtypeVal]
   have h := (isStepPath_twoValues_weight hx a.property.1 hab).parisiFunctionalOfLaw_eq hf hO hzm hz0
     hCy b.property.2 (μ := ENNReal.ofReal x • Measure.dirac a +
       ENNReal.ofReal (1 - x) • Measure.dirac b) (by
-        rw [Measure.map_add _ _ measurable_subtypeVal,
-          Measure.map_smul _ measurable_subtypeVal.aemeasurable,
-          Measure.map_smul _ measurable_subtypeVal.aemeasurable,
-          Measure.map_dirac' measurable_subtypeVal, Measure.map_dirac' measurable_subtypeVal]
+        rw [Measure.map_add _ _ measurable_subtypeVal, hmap, hmap]
         simp [Finset.sum_range_succ])
   have e : (fun p => if p = 0 then 0 else Cz (twoValues (a : ℝ) b p)) =
       twoValues (Cz a) (Cz b) := by
@@ -151,7 +152,7 @@ theorem abs_parisiFunctionalOfLaw_mix_sub_le (hf : Differentiable ℝ f)
   have key {I R d : ℝ} (hI : |I| ≤ D ^ 2 * |Cz v - Cz c|) (hR : |R| = |I|)
       (h : d = e * ((R + (Cy v - Cy c)) / 2)) :
       |d| ≤ e * ((D ^ 2 * |Cz v - Cz c| + |Cy v - Cy c|) / 2) := by
-    rw [h, abs_mul, abs_of_pos he.1, abs_div, abs_two]
+    simp only [h, abs_mul, abs_of_pos he.1, abs_div, abs_two]
     have h1 := abs_add_le R (Cy v - Cy c)
     have h2 := he.1.le
     gcongr

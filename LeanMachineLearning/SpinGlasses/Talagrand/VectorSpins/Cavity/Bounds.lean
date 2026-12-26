@@ -254,7 +254,7 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
     (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     |deriv (fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
@@ -263,6 +263,7 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
       2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y t
           (fun σ => |F fun c => σ (some (some c))|) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
     ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
   have hker (Q : Fin d → Fin d → ℝ) (hQ : ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2)
@@ -297,7 +298,7 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
     (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N β q g g' Y) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     |deriv (fun s => ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : Fin 2 =>
@@ -311,6 +312,7 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
           Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
             (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2))))
               (σ (some (some (1 : Fin 2)))) u v - q u v) ^ 2))) := by
+  have := hn.hasGaussianLaw.isProbabilityMeasure
   have hφ (Q : Fin d → Fin d → ℝ) :
       Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) =>
         ∑ u, ∑ v, (skVectorCavityOverlap ξ N p.1 p.2 u v - Q u v) ^ 2 :=

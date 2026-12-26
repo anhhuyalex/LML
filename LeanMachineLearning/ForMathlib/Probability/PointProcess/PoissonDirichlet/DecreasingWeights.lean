@@ -338,8 +338,8 @@ theorem poissonDirichletSimplex_measure_ext_of_powerSum_products
     (fun x y hxy => ?_) μ ν (fun ε hε => ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩)
     (fun ε hε => ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩) fun l => ?_
   · obtain ⟨k, hk⟩ : ∃ k, s.val = k + 1 := ⟨s.val - 1, by have := s.property; omega⟩
-    change |∑' j, x.val j ^ s.val| ≤ 1
-    rw [abs_of_nonneg (tsum_nonneg fun j => pow_nonneg (x.property.1 j) _), hk]
+    have hx : poissonDirichletPowerSum s.val s.property x = ∑' j, x.val j ^ s.val := rfl
+    rw [hx, abs_of_nonneg (tsum_nonneg fun j => pow_nonneg (x.property.1 j) _), hk]
     exact (poissonDirichletSimplex_powerSum_le_first_pow x k).trans
       (pow_le_one₀ (x.property.1 0) (poissonDirichletSimplex_coordinate_mem x.property 0).2)
   · by_contra hc

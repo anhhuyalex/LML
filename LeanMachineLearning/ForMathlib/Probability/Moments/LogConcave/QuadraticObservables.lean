@@ -40,7 +40,7 @@ if `|f x - f y| ≤ L (x, y) ‖x - y‖` with `L` continuous, then
 `Var f ≤ (2 κ)⁻¹ ∫ L (x, x)² dG`. -/
 theorem ConcaveOn.memLp_and_variance_tilted_le_integral_sq (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2)
-    (hg : Integrable (fun x => Real.exp (g x)) μ₀) {f : E → ℝ} {L : E × E → ℝ} (hL : Continuous L)
+    {f : E → ℝ} {L : E × E → ℝ} (hL : Continuous L)
     (hL0 : ∀ p, 0 ≤ L p) (hf : ∀ x y, |f x - f y| ≤ L (x, y) * ‖x - y‖)
     (hi : Integrable (fun x => L (x, x) ^ 2) (μ₀.tilted g)) :
     MemLp f 2 (μ₀.tilted g) ∧
@@ -53,8 +53,6 @@ theorem ConcaveOn.memLp_and_variance_tilted_le_integral_sq (hκ : 0 < κ)
         simpa only [Real.norm_of_nonneg (sq_nonneg ‖fderiv ℝ f x‖)] using h3 x)
   have h5 := memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap
     (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x) convex_univ
-    (by simpa only [neg_neg, integrableOn_univ] using hg)
-    (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
     (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ h1
     (by simpa only [Measure.restrict_univ, neg_neg] using h4)
   simp only [Measure.restrict_univ, neg_neg] at h5
@@ -63,11 +61,11 @@ theorem ConcaveOn.memLp_and_variance_tilted_le_integral_sq (hκ : 0 < κ)
 /-- **Variance of a quadratic form:** `Var ‖A x‖² ≤ (2 a² / κ) ∫ ‖A x‖² dG`. -/
 theorem ConcaveOn.memLp_and_variance_norm_sq_tilted_le (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2)
-    (hg : Integrable (fun x => Real.exp (g x)) μ₀) (A : E →L[ℝ] F) {a : ℝ}
+    (A : E →L[ℝ] F) {a : ℝ}
     (hA : ∀ x, ‖A x‖ ≤ a * ‖x‖) (hi : Integrable (fun x => ‖A x‖ ^ 2) (μ₀.tilted g)) :
     MemLp (fun x => ‖A x‖ ^ 2) 2 (μ₀.tilted g) ∧
       Var[fun x => ‖A x‖ ^ 2; μ₀.tilted g] ≤ 2 * a ^ 2 / κ * ∫ x, ‖A x‖ ^ 2 ∂μ₀.tilted g := by
-  have h := hconc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ₀) hκ hg
+  have h := hconc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ₀) hκ
     (f := fun x => ‖A x‖ ^ 2) (L := fun p => |a| * (‖A p.1‖ + ‖A p.2‖)) (by fun_prop)
     (fun p => by positivity) (fun x y => ?_) ?_
   · refine ⟨h.1, h.2.trans_eq ?_⟩
@@ -92,12 +90,13 @@ theorem ConcaveOn.memLp_and_variance_norm_sq_tilted_le (hκ : 0 < κ)
 `Var ⟪A x, A y⟫ ≤ (a² / κ) ∫ ‖A x‖² dG`. -/
 theorem ConcaveOn.memLp_and_variance_inner_tilted_le (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2)
-    (hg : Integrable (fun x => Real.exp (g x)) μ₀) (A : E →L[ℝ] F) {a : ℝ}
+    (A : E →L[ℝ] F) {a : ℝ}
     (hA : ∀ x, ‖A x‖ ≤ a * ‖x‖) (hi : Integrable (fun x => ‖A x‖ ^ 2) (μ₀.tilted g)) :
     MemLp (fun p : E × E => ⟪A p.1, A p.2⟫) 2 ((μ₀.tilted g).prod (μ₀.tilted g)) ∧
       Var[fun p : E × E => ⟪A p.1, A p.2⟫; (μ₀.tilted g).prod (μ₀.tilted g)] ≤
         a ^ 2 / κ * ∫ x, ‖A x‖ ^ 2 ∂μ₀.tilted g := by
-  have hG : IsProbabilityMeasure (μ₀.tilted g) := isProbabilityMeasure_tilted hg
+  rcases eq_zero_or_isProbabilityMeasure (μ₀.tilted g) with h0 | hG
+  · simp [h0]
   set G := μ₀.tilted g
   have hm : MemLp (fun p : E × E => ⟪A p.1, A p.2⟫) 2 (G.prod G) := by
     refine (memLp_two_iff_integrable_sq (by fun_prop)).2

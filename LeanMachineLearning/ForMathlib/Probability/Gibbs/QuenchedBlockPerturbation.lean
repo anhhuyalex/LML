@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.Ite
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Quenched averages over two independent blocks of a split energy
@@ -80,7 +81,7 @@ theorem integral_integral_tilted_prod_le {S₁ S₂ C K : ℝ}
         ∫ b, K' z₁ z₂ b ∂(ν.tilted (E₂ z₂)) := by
     have := hpa z₁
     have := hpb z₂
-    rw [← Measure.tilted_prod_tilted, integral_prod_symm]
+    rw [← Measure.prod_tilted, integral_prod_symm]
     · simp only [hK']
     · exact integrable_of_measurable_bound (M := C)
         (hH.comp (by fun_prop : Measurable fun x : A × B => ((z₁, x.1), (z₂, x.2))))

@@ -56,7 +56,6 @@ theorem hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral [Nonempty S]
     (hv : ∑ a, C a ^ 2 ≤ v) :
     HasSubgaussianMGF (fun x => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) -
       ∫ y, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (y a))) ∂Measure.pi μ) v (Measure.pi μ) := by
-  classical
   have hC0 (a : ι) : 0 ≤ C a := by
     obtain ⟨t⟩ := nonempty_of_isProbabilityMeasure (μ a)
     exact (abs_nonneg _).trans (hC a (Classical.arbitrary S) t)

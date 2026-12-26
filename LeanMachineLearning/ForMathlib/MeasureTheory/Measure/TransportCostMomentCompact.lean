@@ -117,9 +117,9 @@ theorem measure_compl_closedBall_le_lintegral_div {F : Type*} [NormedAddCommGrou
     (by simp [ENNReal.rpow_eq_zero_iff, hR, hp])
     (ENNReal.rpow_ne_top_of_nonneg hp.le ENNReal.ofReal_ne_top))
   simp only [mem_compl_iff, mem_closedBall, dist_zero_right, not_le] at hx
-  change ENNReal.ofReal R ^ p ≤ ‖x‖ₑ ^ p
+  refine ENNReal.rpow_le_rpow (?_ : _ ≤ ‖x‖ₑ) hp.le
   rw [← ofReal_norm]
-  exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hx.le) hp.le
+  exact ENNReal.ofReal_le_ofReal hx.le
 
 /-- A family of measures on a finite-dimensional normed space whose moments of order `p > 0` are
 bounded by one finite constant is tight, by Markov's inequality. -/

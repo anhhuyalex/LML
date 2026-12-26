@@ -101,8 +101,7 @@ theorem hasDerivAt_shcherbinaTirozzi_rsFunctional {N M : ℕ} {κ h D : ℝ} {u 
   have h4 := (hv.const_mul (h ^ 2)).div_const 2
   refine ((((hs.add h1).add h2).sub h3).add h4).congr_deriv ?_
   simp only [Pi.sub_apply]
-  rw [mul_add q', mul_add (ρ' - q'), Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-    Finset.mul_sum]
+  simp only [mul_add q', mul_add (ρ' - q'), Finset.mul_sum]
   have e : ∑ k, (N : ℝ)⁻¹ * ((ρ' - q') / 2 * rowRBar[u k, (q t), (ρ t - q t)] +
       q' / 2 * (rowRBar[u k, (q t), (ρ t - q t)] - rowR[u k, (q t), (ρ t - q t)])) =
       ∑ k, q' * ((N : ℝ)⁻¹ * ((rowRBar[u k, (q t), (ρ t - q t)] -
@@ -203,8 +202,7 @@ theorem rsFunctional_line {N M : ℕ} {κ h D a ρ : ℝ} {u : Fin M → ℝ →
       simp only at this
       linarith only [this]
     have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => key k
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
+    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Fin.sum_const, nsmul_eq_mul] at hsum
     have h2 := mul_le_mul_of_nonneg_left hsum (inv_nonneg.2 hN0.le)
     have h3 : (N : ℝ)⁻¹ * (M * (q' - q)) ≤ a * (q' - q) := by
       rw [← mul_assoc]

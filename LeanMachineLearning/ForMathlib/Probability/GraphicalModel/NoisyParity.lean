@@ -64,7 +64,7 @@ theorem posterior_eq_gibbs {α E : Type*} [Fintype α] [Fintype E] (β : ℝ) (x
       (∏ e, if J e = x b e then 1 - (1 + exp (2 * β))⁻¹ else (1 + exp (2 * β))⁻¹) =
       exp (β * ∑ e, (J e : ℝ) * x b e) / (2 * cosh β) ^ Fintype.card E := by
     simp_rw [ite_eq_exp_div_two_cosh]
-    rw [prod_div_distrib, ← exp_sum, ← mul_sum, prod_const, card_univ]
+    simp only [prod_div_distrib, ← exp_sum, ← mul_sum, prod_const, card_univ]
   simp_rw [h]
   rw [← sum_div, div_div_div_cancel_right₀]
   exact pow_ne_zero _ (mul_pos two_pos (cosh_pos β)).ne'
@@ -81,7 +81,8 @@ theorem mul_tanh_sq_eq_one_iff {c β : ℝ} (hc : 1 < c) (hβ : 0 ≤ β) :
     rw [tanh_eq_sinh_div_cosh]
     exact div_nonneg (sinh_nonneg_iff.2 hβ) (cosh_pos β).le
   have hiff : c * tanh β ^ 2 = 1 ↔ tanh β = (√c)⁻¹ := by
-    rw [← sq_eq_sq₀ h0 (by positivity), inv_pow, sq_sqrt (by positivity),
+    have hsq : (√c)⁻¹ ^ 2 = c⁻¹ := by rw [inv_pow, sq_sqrt (by positivity)]
+    rw [← sq_eq_sq₀ h0 (by positivity), hsq,
       ← mul_eq_one_iff_eq_inv₀ (by positivity : c ≠ 0), mul_comm]
   rw [hiff]
   constructor

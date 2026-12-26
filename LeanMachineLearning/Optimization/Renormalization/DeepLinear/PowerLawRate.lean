@@ -9,6 +9,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Balanc
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The training rate of a deep linear network for data with power laws
@@ -97,7 +98,7 @@ theorem balancedFlow_powerLaw_isLittleO (hp : p = (a + 2 * b - 1) / a) (hn : 2 �
     {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (h0 : f (‖z t₀‖ ^ n • z t₀) < f 0) :
     (fun t => f (‖z t‖ ^ n • z t)) =o[atTop] fun t => t ^ (-(2 * p / (1 + p))) := by
   refine ((balancedFlow_powerLaw_isTheta_iff hf hk hd hμ hβ hab hb hp hzc hz).2
-    ⟨t₀, ht₀, h0⟩).1.trans_isLittleO (isLittleO_rpow_rpow_atTop (neg_lt_neg ?_))
+    ⟨t₀, ht₀, h0⟩).1.trans_isLittleO (TauCeti.isLittleO_rpow_rpow_atTop (neg_lt_neg ?_))
   have hp0 : 0 < p := by rw [hp]; exact div_pos (by linarith) (by linarith)
   have hp1 : p < 1 := by rw [hp, div_lt_one (by linarith)]; linarith
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn

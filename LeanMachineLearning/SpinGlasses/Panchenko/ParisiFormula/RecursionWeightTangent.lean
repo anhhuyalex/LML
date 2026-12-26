@@ -101,12 +101,11 @@ private theorem integrable_and_le_integral_sum_mul_parisiDerivSecondMoment
     (congrArg (· - _) ((integral_sub (hs.add hd) (integrable_const c)).trans
       (congrArg (· - _) (integral_add hs hd))))
   simp only [Pi.add_apply, Pi.sub_apply] at he
-  rw [he, integral_finsetSum _ fun p _ => hi p, integral_const_mul, integral_const_mul, hu,
-    integral_const, probReal_univ, one_smul]
+  rw [he, integral_finsetSum _ fun p _ => hi p]
+  simp only [integral_const_mul, hu, integral_const, probReal_univ, one_smul]
   refine sub_le_sub (le_of_eq (congrArg (· + _ - _) (Finset.sum_congr rfl fun p hp => ?_)))
     (mul_le_mul_of_nonneg_left hc' hQ)
-  rw [parisiDerivSecondMoment_succ_eq_integral f (by have := Finset.mem_range.1 hp; omega),
-    ← integral_const_mul]
+  rw [parisiDerivSecondMoment_succ_eq_integral f (by have := Finset.mem_range.1 hp; omega)]
 
 /-- **One more level in an affine lower bound of the recursion.** Let `ζ` and `ζ₀` be two sequences
 of weights. Suppose that the recursion for `ζ` after the first level is at least an affine function
@@ -159,8 +158,9 @@ theorem affine_sub_cosh_le_parisiRecursion_succ (hf : Differentiable ℝ f)
   have hw := parisiDerivSecondMoment_succ_eq_integral f r.zero_le ζ₀ δ y
   simp only [parisiDerivSecondMoment_zero] at hw
   have hinc := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂ hL r.succ_pos hζ₀ δ y
-  rw [integral_add (hd.const_mul s) (integrable_const c), integral_const_mul, hu, integral_const,
-    probReal_univ, one_smul, ← hw, ← parisiRecursion_succ, ← parisiRecursion_succ] at hstep
+  rw [integral_add (hd.const_mul s) (integrable_const c)] at hstep
+  simp only [integral_const_mul, hu, integral_const, probReal_univ, one_smul, ← hw,
+    ← parisiRecursion_succ] at hstep
   rw [zero_add, parisiDerivSecondMoment_zero] at hinc
   have h5 : 0 ≤ ζ₀ 0 ^ 2 / (2 * ζ 0) := by positivity
   linarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hinc (sq_nonneg (δ 0))) h5]
@@ -199,8 +199,8 @@ theorem affine_sub_le_parisiRecursion (hf : Differentiable ℝ f) (hD : ∀ x, |
     have hu := (parisiRecursion_derivative_bounds hf hD hf' hD₂ (r + 1) ζ₀ δ).2.1 y
     have hshift : |(ζ 0 - ζ₀ 0) * δ 0 ^ 2 * deriv (parisiRecursion f (r + 1) ζ₀ δ) y| ≤
         D * (δ 0 ^ 2 * |ζ 0 - ζ₀ 0|) := by
-      rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (δ 0)), mul_comm D, mul_comm (δ 0 ^ 2)]
-      exact mul_le_mul_of_nonneg_left hu (by positivity)
+      rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (δ 0))]
+      exact (mul_le_mul_of_nonneg_left hu (by positivity)).trans_eq (by ring)
     rw [Finset.sum_range_succ', mul_add] at hxy
     have hstep := affine_sub_cosh_le_parisiRecursion_succ hf hD hf' hD₂ hL (n := r) r.le_succ
       (hζ 0 r.succ_pos) hζ₀ δ (fun p => (ζ (p + 1) - ζ₀ (p + 1)) / 2 * δ (p + 1) ^ 2) (s := 1)

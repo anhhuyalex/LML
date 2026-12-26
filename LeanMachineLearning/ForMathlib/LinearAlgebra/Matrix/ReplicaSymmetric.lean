@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Replica symmetric matrices
@@ -19,10 +20,10 @@ nonempty set of replicas.
 
 ## Main results
 
-* `Matrix.smul_one_add_vecMulVec_mul_eq_one`, `Matrix.det_smul_one_add_vecMulVec`: the
-  Sherman–Morrison formula and the determinant lemma for `a I + u wᵀ`.
+* `Matrix.smul_one_add_vecMulVec_mul_eq_one`: the Sherman–Morrison formula for `a I + u wᵀ`.
 * `Matrix.inv_fromBlocks_replicaSymmetric`: the inverse of the bordered matrix.
-* `Matrix.det_fromBlocks_replicaSymmetric`: its determinant.
+* `Matrix.det_fromBlocks_replicaSymmetric`: its determinant, from the determinant lemma
+  `Matrix.det_smul_one_add_vecMulVec` of Tau Ceti.
 
 ## References
 
@@ -54,17 +55,6 @@ theorem smul_one_add_vecMulVec_mul_eq_one {a : K} (u w : n → K) (ha : a ≠ 0)
         match_scalars <;> field_simp
         ring
     _ = 1 := by rw [h0, zero_smul, add_zero]
-
-/-- **The matrix determinant lemma** for `a I + u wᵀ`. -/
-theorem det_smul_one_add_vecMulVec [Nonempty n] {a : K} (u w : n → K) (ha : a ≠ 0) :
-    (a • 1 + vecMulVec u w).det = a ^ (Fintype.card n - 1) * (a + w ⬝ᵥ u) := by
-  have h : a • 1 + vecMulVec u w =
-      a • (1 + replicateCol Unit (a⁻¹ • u) * replicateRow Unit w) := by
-    rw [← vecMulVec_eq, smul_add, smul_vecMulVec, smul_inv_smul₀ ha]
-  obtain ⟨k, hk⟩ : ∃ k, Fintype.card n = k + 1 :=
-    Nat.exists_eq_succ_of_ne_zero Fintype.card_ne_zero
-  rw [h, det_smul, det_one_add_replicateCol_mul_replicateRow, dotProduct_smul, smul_eq_mul, hk,
-    Nat.add_sub_cancel, pow_succ, mul_assoc, mul_add, mul_one, mul_inv_cancel_left₀ ha]
 
 /-- **The inverse of the bordered replica symmetric matrix** (Loureiro, equations (4.35)–(4.36)),
 with `Δ = ρ (r + (s - 1) q) - s m²` and `s` the number of replicas. -/
@@ -113,8 +103,10 @@ theorem det_fromBlocks_replicaSymmetric [Nonempty ι] {ρ m r q : K} (hρ : ρ �
     simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.mul_apply, of_apply, vecMulVec_apply,
       univ_unique, sum_singleton, mul_one]
     ring
-  rw [det_fromBlocks₁₁, hS, det_smul_one_add_vecMulVec _ _ hrq, det_unique]
-  simp only [of_apply, dotProduct, one_mul, sum_const, card_univ, nsmul_eq_mul]
+  have hpow : (r - q) ^ Fintype.card ι = (r - q) ^ (Fintype.card ι - 1) * (r - q) :=
+    (pow_sub_one_mul Fintype.card_ne_zero _).symm
+  rw [det_fromBlocks₁₁, hS, det_smul_one_add_vecMulVec, det_unique]
+  simp only [hpow, of_apply, dotProduct, mul_one, sum_const, card_univ, nsmul_eq_mul]
   field_simp
   ring
 

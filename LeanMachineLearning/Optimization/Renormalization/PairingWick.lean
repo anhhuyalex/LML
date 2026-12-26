@@ -148,18 +148,8 @@ theorem wick_erase (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
   rw [h_pair]
 
 /-- The Wick sum on the empty set is the empty product, hence one. -/
-theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 := by
-  let _ : Unique (Finpartition.Pairing (∅ : Finset ι)) :=
-    { default := ⟨⊥, by simp⟩
-      uniq := fun P ↦ by
-        apply Subtype.ext
-        ext a
-        have hparts : P.val.parts = ∅ := (Finpartition.parts_eq_empty_iff).mpr (by simp)
-        rw [hparts]
-        simp }
-  simp only [wick_def, Finpartition.pairingSum_def]
-  rw [Fintype.sum_unique]
-  exact Finset.prod_empty
+theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 :=
+  Finpartition.pairingSum_empty _
 
 /-- The Wick sum on two distinct positions is their covariance. -/
 theorem wick_pair (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
@@ -194,37 +184,7 @@ theorem wick_four (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
   rw [wick_pair C hC hcd, wick_pair C hC hbd, wick_pair C hC hbc]
   ring
 
-/-! ### Transporting Wick sums along equivalences -/
-
-/-- Mapping a finite partition along an equivalence preserves the property of being a pairing. -/
-theorem mapEquiv_isPairing_iff {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ≃ β) {s : Finset α} (P : Finpartition s) :
-    (∀ B ∈ P.parts, B.card = 2) ↔
-      (∀ B ∈ (Finpartition.mapEquiv e P).parts, B.card = 2) := by
-  rw [Finpartition.parts_mapEquiv]
-  constructor
-  · intro hP B hB
-    rcases Finset.mem_map.mp hB with ⟨C, hC, rfl⟩
-    exact (Finset.card_map e.toEmbedding).trans (hP C hC)
-  · intro hQ B hB
-    simpa [Finset.card_map] using
-      hQ (B.map e.toEmbedding) (Finset.mem_map.mpr ⟨B, hB, rfl⟩)
-
-/-- Equivalence between pairings of a finite set and pairings of its image. -/
-def pairingMapEquivEquiv {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ≃ β) (s : Finset α) :
-    Finpartition.Pairing s ≃ Finpartition.Pairing (s.map e.toEmbedding) :=
-  (Finpartition.mapEquivEquiv e s).subtypeEquiv (mapEquiv_isPairing_iff e)
-
-/-- A pairing sum over an image is the pairing sum of the pulled-back block weight. -/
-theorem pairingSum_map {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {R : Type*} [CommSemiring R] (e : α ≃ β) (f : Finset β → R) (s : Finset α) :
-    Finpartition.pairingSum f (s.map e.toEmbedding) =
-      Finpartition.pairingSum (fun B : Finset α ↦ f (B.map e.toEmbedding)) s := by
-  simp only [Finpartition.pairingSum_def]
-  exact (((pairingMapEquivEquiv e s).sum_comp
-    (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.val.blockProduct f)).symm.trans
-    (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.val f)))
+/-! ### Transporting Wick sums along injective maps -/
 
 /-- The weight of the image of a block under an injective relabelling is the weight of the block for
 the pulled-back kernel. -/
@@ -233,27 +193,19 @@ theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]
     pairWeight C (B.map e) = pairWeight (fun a b : α ↦ C (e a) (e b)) B := by
   simp only [pairWeight_def, Finset.sum_map, ← Finset.map_erase]
 
-/-- Transport a Wick sum and its covariance kernel along an equivalence. -/
+/-- Transport a Wick sum and its covariance kernel along an injective map. -/
 theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ≃ β) (C : β → β → ℝ) (s : Finset α) :
-    wick (fun a b : α ↦ C (e a) (e b)) s = wick C (s.map e.toEmbedding) := by
-  simp only [wick_def]
-  rw [pairingSum_map]
-  simp only [Finpartition.pairingSum_def]
-  apply Finset.sum_congr rfl
-  intro P hP
-  simp only [Finpartition.blockProduct]
-  apply Finset.prod_congr rfl
-  intro B hB
-  exact (pairWeight_map e.toEmbedding C B).symm
+    (e : α ↪ β) (C : β → β → ℝ) (s : Finset α) :
+    wick (fun a b : α ↦ C (e a) (e b)) s = wick C (s.map e) := by
+  simp only [wick_def, Finpartition.pairingSum_map, pairWeight_map]
 
 /-- Wick sums over finite universal sets are invariant under an equivalence of positions. -/
 theorem wick_univ_equiv {α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (e : α ≃ β) (C : β → β → ℝ) :
     wick (fun a b : α ↦ C (e a) (e b)) (Finset.univ : Finset α) =
       wick C (Finset.univ : Finset β) := by
-  rw [wick_map, Finset.map_univ_equiv]
-
+  rw [← Finset.map_univ_equiv e]
+  exact wick_map e.toEmbedding C _
 
 /-- The block weight is linear in the kernel: scaling a kernel by a constant scales every block
 weight. -/

@@ -6,17 +6,17 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.Basic.Real.ConjExponents
+public import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Symmetric Hölder exponents
 
-The Hölder triples `(2p, 2p, p)`, in particular `(4, 4, 2)`: a product of two `L⁴` functions is in
-`L²`.
+The Hölder triples `(2p, 2p, p)`. The instance for `(4, 4, 2)` is Tau Ceti's
+`ENNReal.HolderTriple.instFourFourTwo`, which this file re-exports.
 
 ## Main results
 
 * `ENNReal.holderTriple_two_mul` : `(2p, 2p, p)` is a Hölder triple.
-* `ENNReal.instHolderTripleFourFourTwo` : the instance for `(4, 4, 2)`.
 -/
 
 @[expose] public section
@@ -27,10 +27,5 @@ open scoped ENNReal
 theorem ENNReal.holderTriple_two_mul (p : ℝ≥0∞) :
     ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
   rw [ENNReal.mul_inv (by simp) (by simp), ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]⟩
-
-/-- Hölder exponents `1/4 + 1/4 = 1/2`: bounds the `L²` norm of a product of two `L⁴`
-functions. -/
-instance ENNReal.instHolderTripleFourFourTwo : ENNReal.HolderTriple 4 4 2 := by
-  simpa only [show (2 : ℝ≥0∞) * 2 = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
 
 end

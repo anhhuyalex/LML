@@ -172,9 +172,9 @@ private theorem card_mul_integral_meanOverlap_mul {ρ : Measure (α × α)} [IsF
       exact mul_le_mul (hb₁ _ x) (hb₂ _ x) (abs_nonneg _) ((abs_nonneg _).trans (hb₁ p.1 x)),
     ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun y => ?_)
-  simp only [meanOverlap_def]
+  simp only [meanOverlap_def, Fintype.sum_prod_type]
   rw [show ∀ a b c d : ℝ, a * (b * (c * d)) = (a * d) * (b * c) by intros; ring,
-    card_mul_sum_div, card_mul_sum_div, Finset.sum_mul_sum, Fintype.sum_prod_type]
+    card_mul_sum_div, card_mul_sum_div, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
 
 end Overlap
@@ -203,7 +203,7 @@ theorem abs_bipartiteFeature_le (hB : 1 ≤ B) (hb₁ : ∀ j x, |v₁ j x| ≤ 
     |bipartiteFeature v₁ v₂ k x| ≤ B ^ 2 := by
   have h : B ≤ B ^ 2 := le_self_pow₀ hB two_ne_zero
   rcases k with (p | i) | j
-  · change |v₁ p.1 x * v₂ p.2 x| ≤ B ^ 2
+  · simp only [bipartiteFeature_def, Sum.elim_inl]
     rw [abs_mul, sq]
     exact mul_le_mul (hb₁ _ x) (hb₂ _ x) (abs_nonneg _) (zero_le_one.trans hB)
   exacts [(hb₂ i x).trans h, (hb₁ j x).trans h]
@@ -278,7 +278,8 @@ private theorem bipartiteDeriv_eq_sum [Nonempty ι₂] (hv₁ : ∀ j, Measurabl
           (abs_nonneg _) hB2,
       card_mul_integral_meanOverlap_mul hv₁ hv₂ hb₁ hb₂]
     exact Finset.sum_congr rfl fun p _ => (hk (.inl (.inl p))).symm
-  rw [← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, ← hQ, ← hP, ← hPQ, bipartiteDeriv_def]
+  simp only [← Finset.mul_sum]
+  rw [← hQ, ← hP, ← hPQ, bipartiteDeriv_def]
   field_simp
 
 /-- **The derivative of the free entropy of the bipartite channel.** -/

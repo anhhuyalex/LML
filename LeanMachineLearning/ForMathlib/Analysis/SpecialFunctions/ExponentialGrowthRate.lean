@@ -58,19 +58,21 @@ namespace ENNReal
 
 variable {Z : Type*} {F : Filter Z} {n : Z → ℕ} {v u w : Z → ℝ≥0∞} {A : EReal}
 
+private theorem log_ofReal_exp_natCast_mul (n : ℕ) (c : ℝ) :
+    log (ENNReal.ofReal (Real.exp (n * c))) = n * c := by
+  rw [log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, EReal.coe_mul, EReal.coe_natCast]
+
 /-- A lower bound for a normalized logarithm. -/
 theorem le_log_div_natCast_iff {n : ℕ} (hn : 0 < n) {c : ℝ} {v : ℝ≥0∞} :
     (c : EReal) ≤ log v / n ↔ ENNReal.ofReal (Real.exp (n * c)) ≤ v := by
   rw [EReal.le_div_iff_mul_le (by exact_mod_cast hn) (EReal.natCast_ne_top n),
-    ← log_le_log_iff (x := ENNReal.ofReal _), log_ofReal_of_pos (Real.exp_pos _), Real.log_exp,
-    mul_comm (n : ℝ), EReal.coe_mul, EReal.coe_natCast]
+    ← log_le_log_iff (x := ENNReal.ofReal _), log_ofReal_exp_natCast_mul, mul_comm]
 
 /-- An upper bound for a normalized logarithm. -/
 theorem log_div_natCast_le_iff {n : ℕ} (hn : 0 < n) {c : ℝ} {v : ℝ≥0∞} :
     log v / n ≤ (c : EReal) ↔ v ≤ ENNReal.ofReal (Real.exp (n * c)) := by
   rw [EReal.div_le_iff_le_mul (by exact_mod_cast hn) (EReal.natCast_ne_top n),
-    ← log_le_log_iff (y := ENNReal.ofReal _), log_ofReal_of_pos (Real.exp_pos _), Real.log_exp,
-    EReal.coe_mul, EReal.coe_natCast]
+    ← log_le_log_iff (y := ENNReal.ofReal _), log_ofReal_exp_natCast_mul]
 
 /-- **The limit of a normalized logarithm by exponential bounds**, with real rates. -/
 theorem tendsto_log_div_natCast_iff (hn : Tendsto n F atTop) :

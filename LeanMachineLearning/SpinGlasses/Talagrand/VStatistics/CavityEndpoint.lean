@@ -418,7 +418,7 @@ theorem exists_abs_sub_cavity_endpoint_le :
   have hmain := Real.norm_sub_le_of_norm_deriv_le_bracket hs₀ hs₀' (fun s => (hd s).1)
     (fun s _ => (hd s).2) (add_nonneg hp0 (abs_nonneg _)) (by linarith only [hγb y])
     (by nlinarith only [hαD, hp0]) (fun s _ => (hm s).1)
-    (fun s _ => (hm s).2) (fun s _ => c3 s) hp0 hαD hc0.le
+    (fun s _ => (hm s).2) (fun s _ => c3 s) hαD hc0.le
     (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)
     (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)
   rw [hψ, hψ, Real.norm_eq_abs, abs_sub_comm] at hmain

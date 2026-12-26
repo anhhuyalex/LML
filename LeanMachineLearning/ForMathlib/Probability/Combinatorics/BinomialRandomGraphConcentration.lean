@@ -158,7 +158,6 @@ theorem abs_log_sum_exp_sup_edge_sub_le {α : Type*} [Fintype α] [Nonempty α] 
     [Fintype G.edgeSet] [Fintype (G ⊔ edge u v).edgeSet] :
     |log (∑ a, exp (h₀ a + ∑ e ∈ (G ⊔ edge u v).edgeFinset, h e a)) -
       log (∑ a, exp (h₀ a + ∑ e ∈ G.edgeFinset, h e a))| ≤ L := by
-  classical
   have hL : 0 ≤ L := (abs_nonneg _).trans (hh s(u, v) (Classical.arbitrary α))
   have hkey (a : α) := abs_sum_edgeFinset_sup_edge_sub_le G u v hL fun e => hh e a
   have := abs_log_sum_exp_sub_le_of_forall h₀
@@ -213,7 +212,8 @@ theorem tendsto_binomialRandom_real_free_entropy_sub {ι : Type*} {l : Filter ι
     have hN0 : (0 : ℝ) < Fintype.card (V i) := by exact_mod_cast hi
     refine binomialRandom_real_le_of_bounded_differences (p i) (hp i) hi
       (fun G u v => ?_) hε
-    rw [hΦ i (G ⊔ edge u v), hΦ i G, ← sub_div, abs_div, Nat.abs_cast]
+    rw [hΦ i (G ⊔ edge u v), hΦ i G]
+    simp only [← sub_div, abs_div, Nat.abs_cast]
     exact div_le_div_of_nonneg_right
       (abs_log_sum_exp_sup_edge_sub_le (h₀ i) (hh i) G u v) hN0.le
   exact squeeze_zero' (.of_forall fun _ => measureReal_nonneg) hbound

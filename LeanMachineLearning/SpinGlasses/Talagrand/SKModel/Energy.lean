@@ -87,7 +87,7 @@ theorem abs_skGibbsEnergy_le (N : ℕ) (β h : ℝ) (g : FinPairs N → ℝ) (σ
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     refine Finset.sum_le_sum fun p _ => ?_
-    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
+    simp only [abs_mul, abs_unit_intCast, mul_one, le_refl]
   have h2 : |h * ∑ i : Fin N, ((σ i : ℤ) : ℝ)| ≤ |h| * N := by
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
@@ -122,7 +122,7 @@ theorem exists_sk_linear_data (N : ℕ) (β h : ℝ) :
         ((σ p.val.2 : ℤ) : ℝ))) = β ^ 2 / N := fun p => by
       have h1 : (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
           (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) = 1 := by
-        rw [mul_mul_mul_comm, ← sq, ← sq, Int.units_cast_sq, Int.units_cast_sq, one_mul]
+        simp only [← sq, mul_pow, Int.units_cast_sq, one_pow]
       calc _ = ((Real.sqrt N)⁻¹ * β) ^ 2 * ((((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
             (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) := by ring
         _ = β ^ 2 / N := by rw [h1, hc, mul_one]

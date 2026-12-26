@@ -219,14 +219,8 @@ private theorem exists_forall_abs_log_integral_exp_entry_sub_quadratic_le [Decid
         52 * (D ^ 2 * K * (1 + |m| + |∑ p, a p i * removedColumnAverage γ u u₁ a i p|)) ^ 3 *
           |w| ^ 3 := by
   have hD0 : 0 ≤ D := zero_le_one.trans hD
-  have hm {f f' : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (f' t) t) : Measurable f :=
-    (continuous_iff_continuousAt.2 fun t => (hf t).continuousAt).measurable
-  have hum (p : P) := hm (hu p)
-  have hum₁ := hm (hu₁ p₀)
-  have hum₂ := hm (hu₂ p₀)
-  have hum₃ : Measurable (u₃ p₀) := by
-    rw [← funext fun t => (hu₂ p₀ t).deriv]
-    exact measurable_deriv _
+  have hum (p : P) : Measurable (u p) :=
+    (continuous_iff_continuousAt.2 fun t => (hu p t).continuousAt).measurable
   have hlin (p : P) : Measurable fun σ : I → ℝ => a p ⬝ᵥ σ := by simp only [dotProduct]; fun_prop
   set W := ∑ p, a p i * removedColumnAverage γ u u₁ a i p with hW
   have hder {f f' : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (f' t) t) (n : ℕ) (σ : I → ℝ) (t : ℝ) :
@@ -246,8 +240,7 @@ private theorem exists_forall_abs_log_integral_exp_entry_sub_quadratic_le [Decid
     (g₁ := fun w σ => σ i ^ 1 * u₁ p₀ (a p₀ ⬝ᵥ σ + w * σ i))
     (g₂ := fun w σ => σ i ^ 2 * u₂ p₀ (a p₀ ⬝ᵥ σ + w * σ i))
     (g₃ := fun w σ => σ i ^ 3 * u₃ p₀ (a p₀ ⬝ᵥ σ + w * σ i)) hmeasE
-    (fun w => by have := hlin p₀; fun_prop) (fun w => by have := hlin p₀; fun_prop)
-    (fun w => by have := hlin p₀; fun_prop) (fun σ t => ?_) (hder (hu₁ p₀) 1) (hder (hu₂ p₀) 2)
+    (fun σ t => ?_) (hder (hu₁ p₀) 1) (hder (hu₂ p₀) 2)
     (G := fun σ => D * |σ i|) (by fun_prop)
     (fun t σ => by simpa only [pow_one] using hG 1 one_ne_zero (hD₁ p₀ _) σ)
     (fun t σ => hG 2 two_ne_zero (hD₂ p₀ _) σ) (fun t σ => hG 3 three_ne_zero (hD₃ p₀ _) σ)
@@ -433,8 +426,7 @@ private theorem integral_entryError_le [DecidableEq P] {γ : Measure (I → ℝ)
       |>.mul_const _).aestronglyMeasurable (ae_of_all _ fun x => by
       rw [Real.norm_of_nonneg (by simp only [entryError]; positivity)]; exact hpt x)
   refine ⟨hCi, (integral_mono hCi hdom hpt).trans ?_⟩
-  rw [integral_const_mul, integral_add (integrable_const _) hW3, integral_const, probReal_univ,
-    one_smul]
+  rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ hW3]
   exact mul_le_mul_of_nonneg_left (add_le_add le_rfl hW3') (by positivity)
 
 /-- The expansion of the free energy in the entry `k`. -/

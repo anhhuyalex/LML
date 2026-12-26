@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # A bounded exponential tilt moves a ratio of integrals little
@@ -55,12 +56,6 @@ theorem nonneg_of_ae_abs_le_mul {U V : α → ℝ} {Q : ℝ} (hV0 : ∀ᵐ x ∂
     exact absurd (mul_neg_of_neg_of_pos hQ hv) (not_lt.2 ((abs_nonneg _).trans h1)))
   exact hB.ne' hV
 
-/-- An almost-everywhere bound `|W| ≤ S` for a nonzero measure forces `S ≥ 0`. -/
-theorem nonneg_of_ae_abs_le [NeZero μ] {W : α → ℝ} {S : ℝ} (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
-    0 ≤ S :=
-  let ⟨x, hx⟩ := hWS.exists
-  (abs_nonneg (W x)).trans hx
-
 /-- If `U - r V` has the integral zero, a constant may be subtracted from the factor `E` in
 `∫ (U - r V) E`. -/
 private theorem integral_sub_mul_mul_sub_const {U V E : α → ℝ} {r : ℝ} (hU : Integrable U μ)
@@ -90,7 +85,7 @@ theorem abs_integral_mul_exp_div_sub_le {U V W : α → ℝ} {Q S : ℝ}
     |(∫ x, U x * exp (W x) ∂μ) / (∫ x, V x * exp (W x) ∂μ) -
         (∫ x, U x ∂μ) / (∫ x, V x ∂μ)| ≤ Q * (exp (2 * S) - 1) := by
   have : NeZero μ := ⟨fun h => by simp [h] at hB⟩
-  have hS := nonneg_of_ae_abs_le hWS
+  have hS := TauCeti.nonneg_of_ae_abs_le hWS
   have hQ := nonneg_of_ae_abs_le_mul hV0 hUV hB
   have hUi : Integrable U μ := (hVi.const_mul Q).mono' hU hUV
   have hbdd : ∀ᵐ x ∂μ, ‖exp (W x)‖ ≤ exp S := hWS.mono fun x hx =>
@@ -157,7 +152,7 @@ theorem abs_integral_tilted_sub_integral_le_mul_integral_abs [IsProbabilityMeasu
     {Y W : α → ℝ} {S : ℝ} (hY : Integrable Y μ) (hW : AEMeasurable W μ)
     (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
     |∫ x, Y x ∂(μ.tilted W) - ∫ x, Y x ∂μ| ≤ (exp (2 * S) - 1) * ∫ x, |Y x| ∂μ := by
-  have hS := nonneg_of_ae_abs_le hWS
+  have hS := TauCeti.nonneg_of_ae_abs_le hWS
   have hle : ∀ᵐ x ∂μ, exp (W x) ≤ exp S := by
     filter_upwards [hWS] with x hx using exp_le_exp.2 (le_of_abs_le hx)
   have hge : ∀ᵐ x ∂μ, exp (-S) ≤ exp (W x) := by
@@ -202,7 +197,7 @@ theorem abs_integral_tilted_sub_integral_le_mul [IsProbabilityMeasure μ] {Y W :
     (hYQ.mono fun x hx => (norm_eq_abs _).trans_le hx)
   have hQ : ∫ x, |Y x| ∂μ ≤ Q := by
     simpa using integral_mono_ae hYi.abs (integrable_const Q) hYQ
-  have hS := nonneg_of_ae_abs_le hWS
+  have hS := TauCeti.nonneg_of_ae_abs_le hWS
   refine (abs_integral_tilted_sub_integral_le_mul_integral_abs hYi hW hWS).trans ?_
   rw [mul_comm Q]
   exact mul_le_mul_of_nonneg_left hQ (sub_nonneg.2 (one_le_exp (by linarith)))

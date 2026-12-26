@@ -173,7 +173,7 @@ theorem integral_cosh_tilted_gaussianReal_le (hF : Differentiable ℝ F)
   rw [neg_sq, abs_neg] at h4
   have e (y : ℝ) : Real.cosh (a + b * y) =
       Real.exp a / 2 * Real.exp (b * y) + Real.exp (-a) / 2 * Real.exp (-b * y) := by
-    rw [Real.cosh_eq, neg_add, Real.exp_add, Real.exp_add, neg_mul]
+    simp only [Real.cosh_eq, neg_add, Real.exp_add, neg_mul]
     ring
   simp only [e]
   refine ⟨(h1.const_mul _).add (h3.const_mul _), ?_⟩
@@ -213,8 +213,10 @@ theorem differentiable_and_deriv_const_mul_comp_affine {U : ℝ → ℝ} (hU : D
 /-- The exponent in the bounds of the means of `cosh` for one Gaussian step. -/
 private theorem sq_div_two_add_abs_mul_le {t : ℝ} (hD : 0 ≤ D) (ht : |t| ≤ 1) (s k : ℝ) :
     (k * s) ^ 2 / 2 + |k * s| * (|t * s| * D) ≤ (k ^ 2 / 2 + |k| * D) * s ^ 2 := by
-  rw [abs_mul, abs_mul, show (k * s) ^ 2 / 2 + |k| * |s| * (|t| * |s| * D) =
-    k ^ 2 / 2 * s ^ 2 + |k| * D * (|t| * |s| ^ 2) by ring, sq_abs, add_mul]
+  have e : |k * s| * (|t * s| * D) = |k| * D * (|t| * s ^ 2) := by
+    rw [abs_mul, abs_mul, ← sq_abs s]
+    ring
+  rw [e, mul_pow, mul_div_right_comm, add_mul]
   gcongr
   exact mul_le_of_le_one_left (sq_nonneg s) ht
 

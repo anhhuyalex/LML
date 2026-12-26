@@ -394,30 +394,6 @@ In particular, let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<
 Consider $n$ replicas in one disorder, with an additional energy that may couple them. The total energy is a Gaussian field, and its covariance is a sum of $n^2$ covariances of the SK energy. So the mean free energy changes by at most $\frac{Nn^2}2|\beta^2-\beta'^2|+n\sum_i|\eta_i-\eta_i'|$ when $(\beta,\eta)$ changes to $(\beta',\eta')$. This bound does not depend on the additional energy. For $n=2$ and the additional energy $N\kappa(R-q)^2$ it carries the bound for the free energy of two replicas from $(\beta,\eta)$ to $(\beta',\eta')$, up to the error $3N|\beta'^2-\beta^2|+4\sum_i|\eta_i'-\eta_i|$. Theorem~\ref{thm:at:localization-exp} gives the result.
 \end{proof}
 
-\begin{theorem}[Second moments of the overlap]\label{thm:at:second-moments}
-  \lean{Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul,
-        SpinGlasses.integral_one_sub_tanh_sq_sq_eq,
-        SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
-  \leanok
-  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound, def:sg-tal:limit-variances}
-\litsource{The third and the second limit: Kusuoka and Nakajima, arXiv:2608.23413, (5.3) and Theorem~1.1, (1.12), since the second quantity is $4N(A_1-2B_1+C_1)$ in their notation. The first limit: Talagrand, Volume~I, Lemma~1.9.4, (1.276) and (1.277), with (5.3) of Kusuoka and Nakajima (the book states this lemma for $\alpha>1$); Talagrand, Volume~I, Theorem~1.8.12, (1.265), for $\beta<1/2$}
-Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. For the SK model with $N$ spins, as $N\to\infty$,
-\[
- N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
- N\,\mathbb E\Big\langle\Big(\frac{(\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)}N\Big)^2\Big\rangle\to\frac{4c_2}{1-\alpha},\qquad
- N\,\mathbb E\big\langle|R_{12}-q|^3\big\rangle\to0,
-\]
-where $V=A^2+2B^2+C^2$ with the limiting variances of Definition~\ref{def:sg-tal:limit-variances}.
-\end{theorem}
-\begin{proof}
-  \leanok
-Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail-uniform} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
-\end{proof}
-
-\begin{remark}
-These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. Theorem~\ref{thm:at:second-moments-uniform} gives a bound of the same order that is uniform in $(\beta,h)$. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
-\end{remark}
-
 \begin{theorem}[All even moments of the overlap near a point]\label{thm:at:even-moments}
   \lean{abs_pow_le_of_abs_sub_le,
         abs_pow_succ_sub_pow_succ_le_of_abs_sub_le,
@@ -453,7 +429,7 @@ By Theorem~\ref{thm:sg-tal:cov-system} with the weight $(x-q)^{2k+1}$ they solve
 \]
 The term $m_{n+3}$ comes from H\"older's inequality in the two cavity estimates. The other two terms come from removing the last spin from the overlap: this changes $x^{n+1}$ by at most a constant times $\frac1N(|x|^n+N^{-n})$.
 
-\emph{Step 2 (solution).} The numbers $1-\alpha$ and $D_2$ of Theorem~\ref{thm:at:second-moments} are continuous, so they are at least $\delta>0$ near the point. Solving the system as in Theorem~\ref{thm:sg-tal:lemma-194} gives $m_{2k+2}\le K'E$, where $K'$ depends only on $k$, $\delta$ and a bound for $\beta'^2$.
+\emph{Step 2 (solution).} The numbers $1-\alpha$ and $D_2=1-\beta'^2(1-4q+3\hat q)$, with $\hat q=\mathbb E\tanh^4(\beta'\sqrt q\,G+h')$, are continuous, so they are at least $\delta>0$ near the point. Solving the system as in Theorem~\ref{thm:sg-tal:lemma-194} gives $m_{2k+2}\le K'E$, where $K'$ depends only on $k$, $\delta$ and a bound for $\beta'^2$.
 
 \emph{Step 3 (absorption).} Lemma~\ref{lem:sg-tal:indicator-lower-bound} with $n=2k+2$ and Theorem~\ref{thm:at:overlap-tail-uniform} give $m_{2k+3}\le\varepsilon\,m_{2k+2}+C'e^{-cN}$. Take $\varepsilon$ with $K'K\varepsilon\le\frac12$. Then $m_{2k+2}\le C''(m_{2k}/N+N^{-(k+1)})$, and the induction hypothesis $m_{2k}\le C_kN^{-k}$ finishes the proof. The bound for the finitely many small $N$ holds since $|R_{12}-q|\le2$.
 \end{proof}
@@ -476,16 +452,41 @@ The interaction $\sum_{i<j}g_{ij}\sigma_i\sigma_j$ does not change when $\sigma$
 
 \begin{theorem}[Uniform replica symmetry below the line]\label{thm:at:uniformly-rs}
   \lean{SpinGlasses.isUniformlyReplicaSymmetric_of_isCompact,
-        SpinGlasses.isUniformlyReplicaSymmetric_singleton}
+        SpinGlasses.isUniformlyReplicaSymmetric_singleton,
+        SpinGlasses.exists_isUniformlyReplicaSymmetric_eventually_mem}
   \leanok
   \uses{def:sg-tal:uniformly-rs, thm:at:even-moments}
 \litsource{No source found for this form; it follows from Theorem~\ref{thm:at:even-moments} by compactness}
-Let $\Theta\subset\mathbb R^3$ be a compact set of points $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. Then $\Theta$ is uniformly replica symmetric (Definition~\ref{def:sg-tal:uniformly-rs}). This applies in particular to a set with one point.
+Let $\Theta\subset\mathbb R^3$ be a compact set of points $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. Then $\Theta$ is uniformly replica symmetric (Definition~\ref{def:sg-tal:uniformly-rs}). This applies in particular to a set with one point. If $h\ne0$ and $\alpha<1$ at a point $(\beta,h,q)$, there is a uniformly replica symmetric set that contains all solutions of the fixed point equation near this point.
 \end{theorem}
 \begin{proof}
   \leanok
-The number $\beta^2$ is bounded on $\Theta$ by compactness. Every point of $\Theta$ has a neighbourhood and a $\delta>0$ with $\alpha\le1-\delta$ in this neighbourhood, by continuity. Every point of $\Theta$ has, for each $k$, a neighbourhood in which $\mathbb E\langle(R_{12}-q)^{2k}\rangle\le C_kN^{-k}$ holds for all $N$ at the solutions of the fixed point equation (Theorem~\ref{thm:at:even-moments}). Finitely many of these neighbourhoods cover $\Theta$. Take the smallest $\delta$ and the largest $C_k$.
+The number $\beta^2$ is bounded on $\Theta$ by compactness. Every point of $\Theta$ has a neighbourhood and a $\delta>0$ with $\alpha\le1-\delta$ in this neighbourhood, by continuity. Every point of $\Theta$ has, for each $k$, a neighbourhood in which $\mathbb E\langle(R_{12}-q)^{2k}\rangle\le C_kN^{-k}$ holds for all $N$ at the solutions of the fixed point equation (Theorem~\ref{thm:at:even-moments}). Finitely many of these neighbourhoods cover $\Theta$. Take the smallest $\delta$ and the largest $C_k$. For the last claim take the solutions in a compact neighbourhood of the point on which $h\ne0$ and $\alpha<1$. They form a closed subset, because both sides of the fixed point equation are continuous.
 \end{proof}
+
+\begin{theorem}[Second moments of the overlap]\label{thm:at:second-moments}
+  \lean{SpinGlasses.integral_one_sub_tanh_sq_sq_eq,
+        SpinGlasses.tendsto_mul_sk_overlap_second_moments,
+        SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:uniformly-rs, lem:sg-tal:uniformly-rs, thm:sg-tal:prop-185, def:sg-tal:limit-variances}
+\litsource{The third and the second limit: Kusuoka and Nakajima, arXiv:2608.23413, (5.3) and Theorem~1.1, (1.12), since the second quantity is $4N(A_1-2B_1+C_1)$ in their notation. The first limit: Talagrand, Volume~I, Lemma~1.9.4, (1.276) and (1.277), with (5.3) of Kusuoka and Nakajima (the book states this lemma for $\alpha>1$); Talagrand, Volume~I, Theorem~1.8.12, (1.265), for $\beta<1/2$}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $(\beta,h,q)\in\Theta$. Let $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$, $c_2=1-2q+\hat q$ and $\alpha=\beta^2c_2$, so that $\alpha<1$. For the SK model with $N$ spins, as $N\to\infty$,
+\[
+ N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
+ N\,\mathbb E\Big\langle\Big(\frac{(\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)}N\Big)^2\Big\rangle\to\frac{4c_2}{1-\alpha},\qquad
+ N\,\mathbb E\big\langle|R_{12}-q|^3\big\rangle\to0,
+\]
+where $V=A^2+2B^2+C^2$ with the limiting variances of Definition~\ref{def:sg-tal:limit-variances}. In particular this holds if $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The proof of Theorem~\ref{thm:sg-tal:prop-185} gives $|\mathbb E\langle(R_{12}-q)^2\rangle-V/N|\le KN^{-3/2}$ and the same bound for the difference of the second quantity and $4c_2/(N(1-\alpha))$. By Lemma~\ref{lem:sg-tal:uniformly-rs}, $\mathbb E\langle|R_{12}-q|^3\rangle\le K_3N^{-3/2}$. Multiply by $N$. For the last claim use the set with the single point $(\beta,h,q)$ in Theorem~\ref{thm:at:uniformly-rs}.
+\end{proof}
+
+\begin{remark}
+These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
+\end{remark}
 
 \begin{theorem}[Central limit theorem for the overlaps]\label{thm:at:overlap-clt}
   \lean{SpinGlasses.tendsto_integral_sk_overlaps_of_almeidaThouless_lt_one,
@@ -544,32 +545,31 @@ By Theorem~\ref{thm:at:uniformly-rs} the set $\Theta$ is uniformly replica symme
 Talagrand (Theorem~1.11.1) proves the theorem for $\beta<1/2$. In that range the case $h=0$ is included (Theorem~\ref{thm:sg-tal:hanen-theorem}). For $h=0$ and $1/4\le\beta^2<1$ the statement is not proved here.
 \end{remark}
 
-\begin{theorem}[Moments of order $1/N$ near a point]\label{thm:at:second-moments-uniform}
+\begin{theorem}[Means at the rate $1/N$]\label{thm:at:second-moments-uniform}
   \lean{le_mul_of_forall_holderConjugate,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le,
         SpinGlasses.abs_sk_avg_prod_last_spin_sub_le,
         SpinGlasses.exists_forall_abs_sk_avg_prod_last_spin_sub_le,
         SpinGlasses.exists_forall_sk_overlap_second_moments_remainders,
-        SpinGlasses.exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one}
+        SpinGlasses.exists_forall_abs_sk_avg_overlap_sq_sub_le}
   \leanok
-  \uses{thm:at:even-moments, thm:sg-tal:lemma-194}
-\litsource{The first bound: Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.10) with $s=1$. For the two bounds of the means no source was found; auxiliary for Theorem~\ref{thm:at:rate}}
-Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. There is a constant $C$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
+  \uses{def:sg-tal:uniformly-rs, thm:sg-tal:lemma-194}
+\litsource{No source found; auxiliary for Theorem~\ref{thm:at:rate}}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). There is a constant $C$ such that, for all $N\ge1$ and $(\beta,h,q)\in\Theta$, the SK model at $(\beta,h)$ satisfies
 \[
- \mathbb E\big\langle(R_{12}-q')^2\big\rangle\le\frac CN,\qquad
- \big|\mathbb E\langle R_{12}^2\rangle-q'^2\big|\le\frac CN,\qquad
- \big|\mathbb E\langle\sigma_N\rangle-\mathbb E\tanh(\beta'\sqrt{q'}\,G+h')\big|\le\frac CN .
+ \big|\mathbb E\langle R_{12}^2\rangle-q^2\big|\le\frac CN,\qquad
+ \big|\mathbb E\langle\sigma_N\rangle-\mathbb E\tanh(\beta\sqrt q\,G+h)\big|\le\frac CN .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-The bound for $u=\mathbb E\langle(R_{12}-q')^2\rangle$ is the case $k=1$ of Theorem~\ref{thm:at:even-moments}.
+Let $u=\mathbb E\langle(R_{12}-q)^2\rangle$. By the definition of a uniformly replica symmetric set, $u\le C/N$ on $\Theta$.
 
-For the means let $T_k=\mathbb E\tanh^k(\beta'\sqrt{q'}\,G+h')$, and let $\varepsilon_r$ be the last spin of the replica $r$. The second order expansion along the cavity path gives
+Let $T_k=\mathbb E\tanh^k(\beta\sqrt q\,G+h)$, and let $\varepsilon_r$ be the last spin of the replica $r$. The second order expansion along the cavity path gives
 \[
- \mathbb E\langle\varepsilon_1\cdots\varepsilon_n\rangle=T_n+\beta'^2\Big(\tfrac{n(n-1)}2T_{n-2}-n^2T_n+\tfrac{n(n+1)}2T_{n+2}\Big)m+O(u),
+ \mathbb E\langle\varepsilon_1\cdots\varepsilon_n\rangle=T_n+\beta^2\Big(\tfrac{n(n-1)}2T_{n-2}-n^2T_n+\tfrac{n(n+1)}2T_{n+2}\Big)m+O(u),
 \]
-where $m$ is the mean of $R_{12}-q'$ without the last spin. For $n=2$ the left side is $\mathbb E\langle R_{12}\rangle=q'+m+O(u+1/N)$ by symmetry between sites, and $T_2=q'$. So $D_2m=O(u+1/N)$, and hence $m=O(1/N)$. The case $n=1$ is the third bound. The second bound follows from $R_{12}^2-q'^2=(R_{12}-q')^2+2q'(R_{12}-q')$.
+where $m$ is the mean of $R_{12}-q$ without the last spin. For $n=2$ the left side is $\mathbb E\langle R_{12}\rangle=q+m+O(u+1/N)$ by symmetry between sites, and $T_2=q$. So $D_2m=O(u+1/N)$ with $D_2=1-\beta^2(1-4q+3T_4)$, which is bounded below on $\Theta$. Hence $m=O(1/N)$. The case $n=1$ is the second bound. The first bound follows from $R_{12}^2-q^2=(R_{12}-q)^2+2q(R_{12}-q)$.
 \end{proof}
 
 \begin{lemma}[Dependence on the parameters]\label{lem:at:parameters}
@@ -767,7 +767,7 @@ For smooth $f$ of moderate growth the Stein identity gives $\frac d{ds}\mathbb E
         SpinGlasses.exists_eventually_rsFunctional_sub_sk_free_energy_mem_Icc_of_almeidaThouless_lt_one,
         SpinGlasses.exists_forall_mem_rsFunctional_sub_sk_free_energy_mem_Icc_of_isCompact}
   \leanok
-  \uses{thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary, thm:sg-tal:guerra-rs-bound}
+  \uses{thm:at:uniformly-rs, thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary, thm:sg-tal:guerra-rs-bound}
 \litsource{Kusuoka and Nakajima, arXiv:2608.23413, Theorem~1.1, (1.11), for $h>0$}
 Let $K$ be a compact set of triples $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2<1$. There is a constant $C$ such that
 \[
@@ -780,7 +780,7 @@ The lower bound is Guerra's bound (Theorem~\ref{thm:sg-tal:guerra-rs-bound}). It
 \[
  \frac{\beta\beta'}2\big(\mathbb E\langle R_{12}^2\rangle-q^2\big)+h'\big(\mathbb E\tanh(wG+h)-\mathbb E\langle\sigma_N\rangle\big),
 \]
-and Theorem~\ref{thm:at:second-moments-uniform} bounds it by $C/N$ near every point of the region. So every point of the region has a neighbourhood in which $\Delta_N$ changes by at most $C/N$. A segment in the region is connected, and hence $\Delta_N$ changes by $O(1/N)$ between its end points.
+and Theorems~\ref{thm:at:uniformly-rs} and~\ref{thm:at:second-moments-uniform} bound it by $C/N$ near every point of the region. So every point of the region has a neighbourhood in which $\Delta_N$ changes by at most $C/N$. A segment in the region is connected, and hence $\Delta_N$ changes by $O(1/N)$ between its end points.
 
 Let $(w,h)$ be in the region. If $h$ increases and $w$ is fixed, the left side of the condition decreases and the right side increases (Theorem~\ref{thm:at:boundary}), so the condition stays true. Since $1-\mathbb E\tanh^2(wG+H)\le4e^{2w^2-2H}$, for large $H$ the condition holds at $(w',H)$ for all $|w'|\le|w|$. So the segments from $(w,h)$ to $(w,H)$ and from $(w,H)$ to $(0,H)$ are in the region. At $w=0$ also $\beta=0$, the spins are independent, and $\Delta_N=0$. This proves $|\Delta_N|\le C/N$ near every point of the region. A compact set is covered by finitely many of these neighbourhoods.
 \end{proof}

@@ -73,8 +73,8 @@ theorem abs_integral_pi_mul_sum_sub_le (ν : Measure α) [IsProbabilityMeasure �
       _ ≤ _ := mul_le_mul_of_nonneg_left (by
           linarith only [hS2, sq_nonneg (∑ r, g (σ r) - n * ℓ)]) hb
   refine (norm_integral_le_of_norm_le Integrable.of_finite (.of_forall hpt)).trans ?_
-  rw [integral_const_mul, integral_add .of_finite .of_finite, integral_const_mul,
-    integral_finsetSum _ fun _ _ => .of_finite, integral_const, probReal_univ, one_smul]
+  rw [integral_const_mul, integral_add_const_of_isProbabilityMeasure _ _ _ .of_finite,
+    integral_const_mul, integral_finsetSum _ fun _ _ => .of_finite]
   have he : ∀ r : R, ∫ σ : R → α, g (σ r) ^ 2 ∂Measure.pi (fun _ : R => ν) =
       ∫ a, g a ^ 2 ∂ν := fun r =>
     integral_pi_eval ν r (fun a => g a ^ 2)
@@ -176,8 +176,8 @@ private theorem integral_pi_third_cumulant_le (ν : Measure α) [IsProbabilityMe
   have he : ∀ r : R, ∫ σ : R → α, g (σ r) ^ 4 ∂Measure.pi (fun _ : R => ν) = q := fun r =>
     integral_pi_eval ν r (fun a => g a ^ 4)
       (measurable_of_finite _).aestronglyMeasurable
-  rw [integral_const_mul, integral_add .of_finite .of_finite,
-    integral_finsetSum _ fun _ _ => .of_finite, integral_const, probReal_univ, one_smul]
+  rw [integral_const_mul, integral_add_const_of_isProbabilityMeasure _ _ _ .of_finite,
+    integral_finsetSum _ fun _ _ => .of_finite]
   simp only [he, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hn]
   ring
 

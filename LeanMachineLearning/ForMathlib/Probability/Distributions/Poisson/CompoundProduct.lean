@@ -19,8 +19,7 @@ complex `g`; `Compound.lean` has the version for functions with values in `[0, �
 
 * `measurable_prod_range_block`, `measurable_sum_range_block`: products and sums over the points
   are measurable functions of the block.
-* `integral_prod_infinitePi_const`, `integrable_prod_infinitePi_const`: finite products over i.i.d.
-  coordinates.
+* `integrable_prod_infinitePi_const`: finite products over i.i.d. coordinates.
 * `integral_complex_pow_poissonMeasure`: the generating function of the Poisson law at a complex
   number.
 * `integral_prod_range_poisson_infinitePi`: `E ∏_{l < N} g(X_l) = exp(r (∫ g dν - 1))`.
@@ -62,13 +61,6 @@ theorem measurable_prod_range_block {S 𝕜 : Type*} [MeasurableSpace S] [CommMo
   change Measurable fun y : ℕ → S => ∏ l ∈ Finset.range k, g (y l)
   exact Finset.measurable_prod _ fun l _ => hg.comp (measurable_pi_apply l)
 
-/-- For i.i.d. coordinates, `E ∏_{i ∈ s} g(x_i) = (E g)^{|s|}`, for `g` with values in an `RCLike`
-field. No integrability is needed. -/
-theorem integral_prod_infinitePi_const {ι S 𝕜 : Type*} [MeasurableSpace S] [RCLike 𝕜]
-    (ν : Measure S) [IsProbabilityMeasure ν] {g : S → 𝕜} (hg : Measurable g) (s : Finset ι) :
-    ∫ x, ∏ i ∈ s, g (x i) ∂Measure.infinitePi (fun _ : ι => ν) = (∫ y, g y ∂ν) ^ s.card := by
-  simp [integral_prod_infinitePi (fun _ : ι => ν) s fun _ => hg]
-
 /-- For i.i.d. coordinates, a finite product `∏_{i ∈ s} g(x_i)` is integrable if `g` is. -/
 theorem integrable_prod_infinitePi_const {ι S 𝕜 : Type*} [MeasurableSpace S] [RCLike 𝕜]
     (ν : Measure S) [IsProbabilityMeasure ν] {g : S → 𝕜} (hg : Measurable g)
@@ -90,7 +82,8 @@ theorem integrable_prod_range_poisson_infinitePi {S 𝕜 : Type*} [MeasurableSpa
       (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
   rw [integrable_prod_iff (measurable_prod_range_block hg).aestronglyMeasurable]
   refine ⟨ae_of_all _ fun k => integrable_prod_infinitePi_const ν hg hi (.range k), ?_⟩
-  simp_rw [norm_prod, integral_prod_infinitePi_const ν hg.norm, Finset.card_range]
+  simp_rw [norm_prod, integral_prod_infinitePi (fun _ : ℕ => ν) _ fun _ => hg.norm,
+    Finset.prod_const, Finset.card_range]
   exact integrable_pow_poissonMeasure r _
 
 /-- **Compound Poisson block, product functional.** If `N ~ Po(r)` is independent of the i.i.d.
@@ -103,7 +96,8 @@ theorem integral_prod_range_poisson_infinitePi {S : Type*} [MeasurableSpace S]
         ∂(Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)) =
       Complex.exp (r * (∫ y, g y ∂ν - 1)) := by
   rw [integral_prod _ (integrable_prod_range_poisson_infinitePi ν r hg hi)]
-  simp_rw [integral_prod_infinitePi_const ν hg, Finset.card_range]
+  simp_rw [integral_prod_infinitePi (fun _ : ℕ => ν) _ fun _ => hg, Finset.prod_const,
+    Finset.card_range]
   exact integral_complex_pow_poissonMeasure r _
 
 end ProbabilityTheory

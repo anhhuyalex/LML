@@ -126,7 +126,8 @@ theorem card_filter_disjoint_image_eq_pair (vert : H → V) {x y : V} (hxy : x �
       · exact hxy (by rw [← ha, ← hz, hz', hb'])
       · exact hxy (by rw [← ha', ← hz', hz, hb])
       · exact h2 (hz.symm.trans hz')
-  rw [Nat.mul_sub_one, Nat.mul_sub_one, ← offDiag_card, ← offDiag_card, ← card_product]
+  simp only [Nat.mul_sub_one]
+  rw [← offDiag_card, ← offDiag_card, ← card_product]
   refine Eq.symm <| card_bij (fun q _ => ((insert (Prod.fst q.1) {Prod.fst q.2} : Finset H),
       (insert (Prod.snd q.1) {Prod.snd q.2} : Finset H)))
     ?_ ?_ ?_
@@ -231,8 +232,9 @@ theorem card_sub_one_mul_card_sub_three_mul_sum_card_parallel_of_regular (vert :
         ((Fintype.card V).choose 2 * (d * (d - 1)) ^ 2) := by
   rw [card_sub_one_mul_card_sub_three_mul_sum_card_parallel]
   congr 1
-  rw [sum_congr rfl (g := fun _ => (d * (d - 1)) ^ 2) fun S hS => by
-    simp only [hd, prod_const, (mem_powersetCard.1 hS).2], sum_const, card_powersetCard,
-    card_univ, smul_eq_mul]
+  have hprod : ∀ S ∈ powersetCard 2 (univ : Finset V),
+      ∏ x ∈ S, #{h | vert h = x} * (#{h | vert h = x} - 1) = (d * (d - 1)) ^ 2 := fun S hS => by
+    simp only [hd, prod_const, (mem_powersetCard.1 hS).2]
+  rw [sum_const_nat hprod, card_powersetCard, card_univ]
 
 end Finpartition.Pairing

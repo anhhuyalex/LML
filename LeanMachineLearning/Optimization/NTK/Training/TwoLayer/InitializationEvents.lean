@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # Training limits of the two-layer network: initialization events
@@ -720,7 +721,7 @@ theorem exists_measurableSet_global_lazy_training_event_inv_sqrt_width
   have hK0 : 0 ≤ K := by rw [hK]; positivity
   refine ⟨fun n => min (freezeRate n) (K / Real.sqrt (n : ℝ)), max N 1, ?_, ⟨K, hK0,
     fun n _ => min_le_right _ _⟩, fun n hn => ?_⟩
-  · simpa using hrate.min (tendsto_const_div_sqrt_nat_atTop K)
+  · simpa using hrate.min (tendsto_const_div_sqrt_natCast_add K 0)
   obtain ⟨E, hEm, hE, hEp⟩ := h n ((le_max_left _ _).trans hn)
   have hn0 : 0 < n := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hn)
   refine ⟨E, hEm, by linarith, fun p hp θ_traj hflow => ?_⟩

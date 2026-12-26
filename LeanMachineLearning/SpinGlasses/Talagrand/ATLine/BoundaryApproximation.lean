@@ -116,8 +116,8 @@ theorem fixedPoint_mul_one_sub_sq_le
       have := sq_le_sq.2 (Real.abs_tanh_le_abs (β * √q * z + h))
       simp only [Pi.add_apply, id]
       linarith
-  rw [hfix, integral_add' (i2.add i1) (integrable_const _), integral_add' i2 i1,
-    integral_const_mul, integral_const_mul, integral_const, probReal_univ] at key
+  simp only [hfix, integral_add' (i2.add i1) (integrable_const _), integral_add' i2 i1,
+    integral_const_mul, integral_const, probReal_univ] at key
   have e2 : ∫ z, id z ^ 2 ∂gaussianReal 0 1 = 1 := integral_sq_gaussianReal_zero_one
   have e1 : ∫ z, id z ∂gaussianReal 0 1 = 0 := by simp
   rw [e1, e2, mul_pow, Real.sq_sqrt hq] at key

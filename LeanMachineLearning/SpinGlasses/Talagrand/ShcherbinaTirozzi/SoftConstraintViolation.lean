@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
 
 /-!
@@ -118,8 +119,8 @@ theorem half_mul_le_measureReal_sum_violation_sq_le {α : Type*} [MeasurableSpac
     ring
   have hmean : ∫ x, F' x ∂μ.tilted U ≤ η / 2 := by
     refine le_trans ?_ hconst
-    rw [integral_add hi1 hi2, integral_const_mul, integral_add (integrable_const _)
-      (hiU.const_mul e), integral_const, probReal_univ, one_smul, integral_const_mul, integral_div,
+    simp only [hF', integral_add hi1 hi2, integral_const_mul,
+      integral_const_add_of_isProbabilityMeasure _ _ _ (hiU.const_mul e), integral_div,
       integral_finsetSum _ fun k _ => hi4 k]
     gcongr
   -- Markov's inequality under the Gibbs measure

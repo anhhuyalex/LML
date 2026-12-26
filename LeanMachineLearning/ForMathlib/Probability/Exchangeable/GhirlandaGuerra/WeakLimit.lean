@@ -182,8 +182,8 @@ theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} 
       refine congrArg _ (funext fun w => ?_)
       rw [Kernel.map_apply _ hfst]
       exact (Measure.infinitePi_map_pi (fun _ => η w) fun _ => hfst).symm
-    rw [hG, Measure.map_map harr hfsts, hmap, Measure.map_map hoff
-      (harr.comp hfsts), Measure.map_map hoff measurable_gramArray]
+    rw [hG, Measure.map_map harr hfsts, hmap, Measure.map_map hoff measurable_gramArray]
+    refine (Measure.map_map hoff (harr.comp hfsts)).trans ?_
     congr 1
     funext x p
     simp [p.property]

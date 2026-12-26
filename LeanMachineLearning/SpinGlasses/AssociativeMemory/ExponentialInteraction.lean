@@ -62,8 +62,14 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι]
 
 private theorem exp_add_one_sub_exp_sub_one (lam y : ℝ) :
     exp (lam * (y + 1)) - exp (lam * (y - 1)) = 2 * sinh lam * exp (lam * y) := by
-  rw [sinh_eq, mul_add, mul_sub, exp_add, exp_sub, mul_one, exp_neg]
-  field_simp
+  have h1 : exp (lam * (y + 1)) = exp lam * exp (lam * y) := by
+    rw [← exp_add]
+    ring_nf
+  have h2 : exp (lam * (y - 1)) = exp (-lam) * exp (lam * y) := by
+    rw [← exp_add]
+    ring_nf
+  rw [h1, h2, sinh_eq]
+  ring
 
 /-- The truncated second moment of the exponential interaction. On the event of the truncation, the
 square `exp (2 λ (S - x N))` is at most `exp (θ (S - x N))`, for `θ ≤ 2 λ`. -/
@@ -246,8 +252,8 @@ theorem tendsto_measureReal_exists_mem_sign_interactionField_exp_of_card_flips_l
   filter_upwards [hd n, hflip n] with d hd hflip p _
   have h (j : ι n) : d p.1 j = 1 - 2 * if d p.1 j = -1 then 1 else 0 := by
     rcases hd p.1 j with h | h <;> norm_num [h]
-  rw [sum_congr rfl fun j _ => h j, sum_sub_distrib, ← mul_sum, sum_boole, sum_const, nsmul_eq_mul,
-    card_univ]
+  rw [sum_congr rfl fun j _ => h j, sum_sub_distrib, ← mul_sum, sum_boole]
+  simp only [sum_const, nsmul_eq_mul, card_univ]
   linarith [hflip p.1]
 
 /-- **The exponential capacity of an associative memory** (Demircigil, Heusel, Löwe, Upgang and
@@ -315,11 +321,14 @@ theorem log_two_sub_binEntropy_lt_and_lt_log_two_div_two :
     log 2 - binEntropy ((1 + 2 / 3) / 2) < 1 / 3 ∧ 1 / 3 < log 2 / 2 := by
   constructor
   · have h1 : log 2 - binEntropy ((1 + 2 / 3) / 2) = (5 * log 5 - 6 * log 3) / 6 := by
+      have h6 : log 6 = log 2 + log 3 := by
+        rw [← log_mul (by norm_num) (by norm_num)]
+        norm_num
+      have h56 : log (5 / 6) = log 5 - log 6 := log_div (by norm_num) (by norm_num)
+      have h16 : log (1 / 6) = -log 6 := by rw [one_div, log_inv]
       rw [show (1 + 2 / 3 : ℝ) / 2 = 5 / 6 by norm_num,
-        binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog, negMulLog,
-        show (1 - 5 / 6 : ℝ) = 1 / 6 by norm_num, log_div (by norm_num) (by norm_num),
-        log_div (by norm_num) (by norm_num), show (6 : ℝ) = 2 * 3 by norm_num,
-        log_mul (by norm_num) (by norm_num), log_one]
+        binEntropy_eq_negMulLog_add_negMulLog_one_sub, show (1 - 5 / 6 : ℝ) = 1 / 6 by norm_num]
+      simp only [negMulLog, h56, h16, h6]
       ring
     have h2 : 5 * log 5 - 6 * log 3 < 2 := by
       have h3 : 5 * log 5 - 6 * log 3 = log (5 ^ 5 / 3 ^ 6) := by

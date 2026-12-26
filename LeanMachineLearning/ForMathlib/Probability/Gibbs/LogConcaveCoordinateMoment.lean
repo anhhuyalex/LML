@@ -168,7 +168,8 @@ theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) ⦃θ : ℝ⦄ (
   have e : gaussianPDF m v = fun x => ENNReal.ofReal
       (Real.exp (-(x - m) ^ 2 / (2 * v) + Real.log (√(2 * Real.pi * v))⁻¹)) := by
     funext x
-    rw [gaussianPDF, gaussianPDFReal, Real.exp_add, Real.exp_log (by positivity), mul_comm]
+    rw [Real.exp_add, Real.exp_log (by positivity), mul_comm]
+    exact congrFun (gaussianPDF_def m v) x
   rw [e, TauCeti.logConcave_ofReal_exp_iff]
   refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
   obtain rfl : a = 1 - b := by linarith
@@ -186,8 +187,7 @@ theorem tilted_gaussianReal_eq_tilted_volume {v : ℝ≥0} (hv : v ≠ 0) (m : �
       (volume : Measure ℝ).tilted fun x => f x - (2 * v : ℝ)⁻¹ * x ^ 2 + (v : ℝ)⁻¹ * m * x := by
   have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
   have h := volume_tilted_mul_sub_mul_sq_eq_gaussianReal (inv_pos.2 hv') ((v : ℝ)⁻¹ * m)
-  rw [inv_inv, Real.toNNReal_coe, div_inv_eq_mul, mul_right_comm, inv_mul_cancel₀ hv'.ne',
-    one_mul] at h
+  rw [mul_div_cancel_left₀ m (inv_ne_zero hv'.ne'), inv_inv, Real.toNNReal_coe] at h
   have hi : Integrable (fun x : ℝ => Real.exp ((v : ℝ)⁻¹ * m * x - (v : ℝ)⁻¹ * x ^ 2 / 2)) := by
     by_contra hc
     rw [tilted_of_not_integrable hc] at h
@@ -311,13 +311,13 @@ theorem exists_integral_abs_fst_pow_three_tilted_prod_le {v : ℝ≥0} (hv : v �
     ∃ K : ℝ, 1 ≤ K ∧ ∀ {F : Type*} [MeasurableSpace F] [AddCommMonoid F] [Module ℝ F]
       {ν : Measure F} [IsProbabilityMeasure ν] (m : ℝ) {V V' : ℝ × F → ℝ} {A L : ℝ},
       (∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) →
-      ConcaveOn ℝ univ V → Measurable V → Measurable V' → (∀ p, V p ≤ A) →
+      ConcaveOn ℝ univ V → Measurable V → (∀ p, V p ≤ A) →
       (∀ p, |V' p| ≤ L) → (∀ s y, HasDerivAt (fun r => V (r, y)) (V' (s, y)) s) →
       Integrable (fun p => |p.1| ^ 3) (((gaussianReal m v).prod ν).tilted V) ∧
       ∫ p, |p.1| ^ 3 ∂((gaussianReal m v).prod ν).tilted V ≤
         (K * (1 + |m| + |∫ y, V' (0, y) ∂ν.tilted fun y => V (0, y)|)) ^ 3 := by
   obtain ⟨K, hK, h⟩ := exists_integral_abs_pow_three_tilted_gaussianReal_le hv
-  refine ⟨K, hK, fun {F} _ _ _ {ν} _ m {V V' A L} hν hV hVm hVm' hA hL hd => ?_⟩
+  refine ⟨K, hK, fun {F} _ _ _ {ν} _ m {V V' A L} hν hV hVm hA hL hd => ?_⟩
   have hexp (x : ℝ) : Integrable (fun y => Real.exp (V (x, y))) ν :=
     integrable_exp_of_ae_le (hVm.comp measurable_prodMk_left).aemeasurable
       (ae_of_all _ fun y => hA (x, y))
@@ -326,8 +326,6 @@ theorem exists_integral_abs_fst_pow_three_tilted_prod_le {v : ℝ≥0} (hv : v �
     (E' := fun r y => V' (r, y)) (Metric.ball_mem_nhds s one_pos)
     (.of_forall fun r => (hVm.comp measurable_prodMk_left).exp.aestronglyMeasurable)
     (hexp s)
-    ((hVm'.comp measurable_prodMk_left).mul
-      (hVm.comp measurable_prodMk_left).exp).aestronglyMeasurable
     (integrable_const (L * Real.exp A))
     (ae_of_all _ fun y r _ => abs_mul_exp_le (hL (r, y)) (hA (r, y)))
     (ae_of_all _ fun y r _ => hd r y)
@@ -372,9 +370,8 @@ theorem exists_integral_abs_apply_pow_three_tilted_pi_le {v : ℝ≥0} (hv : v �
   refine ⟨K, hK, fun {P I} _ _ _ {μ} _ {i m u u₁ A L} a hμ hi hu hd hA hL => ?_⟩
   have hum (p : P) : Measurable (u p) :=
     (continuous_iff_continuousAt.2 fun t => (hd p t).continuousAt).measurable
-  have hum' (p : P) : Measurable (u₁ p) := by
-    rw [← funext fun t => (hd p t).deriv]
-    exact measurable_deriv (u p)
+  have hum' (p : P) : Measurable (u₁ p) :=
+    (stronglyMeasurable_of_forall_hasDerivAt (hd p)).measurable
   -- the coordinate `i` is replaced by an independent copy
   have hT : MeasurePreserving (fun q : ℝ × (I → ℝ) => Function.update q.2 i q.1)
       ((gaussianReal m v).prod (Measure.pi μ)) (Measure.pi μ) := by
@@ -390,8 +387,6 @@ theorem exists_integral_abs_apply_pow_three_tilted_pi_le {v : ℝ≥0} (hv : v �
     (A := ∑ _p : P, A) (L := ∑ p, |a p i| * L)
     (fun _ h0 h1 => Measure.HasPrekopaLeindler.pi fun j => hμ j h0 h1) hconc
     (hE.comp hT.measurable)
-    (Finset.measurable_fun_sum _ fun p _ => ((hum' p).comp (by
-      have := hT.measurable; simp only [dotProduct]; fun_prop)).const_mul _)
     (fun q => Finset.sum_le_sum fun p _ => hA p _)
     (fun q => (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ => by
       rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hL p _) (abs_nonneg _)))

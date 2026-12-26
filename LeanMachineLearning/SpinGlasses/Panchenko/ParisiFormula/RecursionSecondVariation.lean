@@ -114,8 +114,8 @@ theorem parisiDerivSecondMoment_succ_sub_eq (hf : Differentiable ℝ f) (hD : �
         deriv U(f, r, ζ, δ; p) z ^ 2 + c * Q z := fun z => by
     rw [← h z, parisiRecursion_level_eq f hp ζ δ, (deriv_parisiRecursion h1 h2 1 _ _).2.2]
     ring
-  rw [parisiDerivSecondMoment_def, parisiDerivSecondMoment_def,
-    parisiRecursionMean_level_succ f _ hp, funext e,
+  simp only [parisiDerivSecondMoment_def]
+  rw [parisiRecursionMean_level_succ f _ hp, funext e,
     parisiRecursionMean_add_const_mul (measurable_parisiRecursion hm _ _ _)
       (isBigO_parisiRecursion hm hL.isBigO_one_add_abs _ _ _) ((measurable_deriv _).pow_const 2)
       (D := C) (C := D ^ 2) (fun z => by

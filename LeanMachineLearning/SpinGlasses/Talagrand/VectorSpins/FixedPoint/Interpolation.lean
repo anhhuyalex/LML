@@ -104,7 +104,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     (hε : 0 ≤ ε) (hρε : ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 ≤ ε ^ 2)
     (hqε : ∑ u, ∑ v, (q u v - q' u v) ^ 2 ≤ ε ^ 2)
     (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M) (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : Fin d ⊕ Fin d → Ω → ℝ}
+    {P : Measure Ω} {Z : Fin d ⊕ Fin d → Ω → ℝ}
     (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
     (hcov1 : ∀ x y, ∫ ω, Z (Sum.inl x) ω * Z (Sum.inl y) ω ∂P = β ^ 2 * q x y)
@@ -115,6 +115,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
         (fun u v => r * ρ u v + (1 - r) * ρ' u v) (fun u v => r * q u v + (1 - r) * q' u v) F
         (fun x => √r * Z (Sum.inl x) ω + √(1 - r) * Z (Sum.inr x) ω) ∂P) V t ∧
       |V| ≤ 2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := by
+  have := hZ.isProbabilityMeasure
   obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
     ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
   have h0 : √t ≠ 0 := (Real.sqrt_pos.2 ht0).ne'
@@ -152,8 +153,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     refine ⟨_, hd, (abs_two_mul_integral_replicaPairAverage_spin_kernel_add_le μ ξ hξ hbound β _ _
       (y := fun ω x => √t * Z (Sum.inl x) ω + √(1 - t) * Z (Sum.inr x) ω) (fun u => by fun_prop)
       hF hFb (hb _ hqε) fun x => hb _ hρε x x).trans ?_⟩
-    have h2 : 0 ≤ β ^ 2 * M * d * ε * (3 * Fintype.card R + 2) := by positivity
-    linarith
+    linarith [(by positivity : 0 ≤ β ^ 2 * M * d * ε * (3 * Fintype.card R + 2))]
   · have h (a b : ℝ) : HasDerivAt (fun r => r * a + (1 - r) * b) (a - b) r :=
       (((hasDerivAt_id r).mul_const a).add
         (((hasDerivAt_id r).const_sub 1).mul_const b)).congr_deriv (by ring)
@@ -177,7 +177,7 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
     (hε : 0 ≤ ε) (hρε : ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 ≤ ε ^ 2)
     (hqε : ∑ u, ∑ v, (q u v - q' u v) ^ 2 ≤ ε ^ 2)
     (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M) (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : Fin d ⊕ Fin d → Ω → ℝ}
+    {P : Measure Ω} {Z : Fin d ⊕ Fin d → Ω → ℝ}
     (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
     (hcov1 : ∀ x y, ∫ ω, Z (Sum.inl x) ω * Z (Sum.inl y) ω ∂P = β ^ 2 * q x y)
@@ -186,6 +186,7 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
     |(∫ ω, skVectorFieldAverage μ ξ β ρ q F (fun x => Z (Sum.inl x) ω) ∂P) -
       ∫ ω, skVectorFieldAverage μ ξ β ρ' q' F (fun x => Z (Sum.inr x) ω) ∂P| ≤
       2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := by
+  have := hZ.isProbabilityMeasure
   have h := abs_sub_le_of_forall_Ioo_exists_hasDerivAt (Continuous.continuousOn
     (continuous_integral_gibbs_replica_path (μ := μ) (P := P) (Z := Z) (F := F)
       (X := fun (k : Fin d ⊕ Fin d) a => ξ a (Sum.elim id id k))

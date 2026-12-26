@@ -34,9 +34,7 @@ theorem measurePreserving_pi_pi_swap {ι κ X : Type*} [Fintype ι] [Fintype κ]
   have h3 := MeasurePreserving.symm _ (measurePreserving_curry_symm fun (k : κ) (i : ι) => μ i k)
   convert h3.comp (h2.comp h1) using 1
   funext W k i
-  change W i k = (Equiv.piCongrLeft (fun _ : κ × ι => X) (Equiv.prodComm ι κ)
-    (Function.uncurry W)) (k, i)
-  rw [show ((k, i) : κ × ι) = Equiv.prodComm ι κ (i, k) from rfl, Equiv.piCongrLeft_apply_apply]
-  rfl
+  exact (Equiv.piCongrLeft_apply_apply (fun _ : κ × ι => X) (Equiv.prodComm ι κ)
+    (Function.uncurry W) (i, k)).symm
 
 end MeasureTheory

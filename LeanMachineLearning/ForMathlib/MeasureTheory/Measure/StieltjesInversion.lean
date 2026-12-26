@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Integral.PeakFunction
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Inversion of the Stieltjes transform and Sokhotsky's formula
@@ -44,25 +46,6 @@ open scoped NNReal
 
 namespace MeasureTheory
 
-
-/-- The resolvent of a complex number at a real point is the inverse of the difference. -/
-theorem resolvent_ofReal (z : ℂ) (x : ℝ) : resolvent z x = ((x : ℂ) - z)⁻¹ := by
-  simp [resolvent, Ring.inverse_eq_inv']
-
-/-- The imaginary part of the resolvent at `l + i ε` is the Lorentzian
-`ε / ((x - l)² + ε²)`. -/
-theorem im_resolvent_eq (l : ℝ) {ε : ℝ≥0} (x : ℝ) :
-    (resolvent ((l : ℂ) + ε * I) x).im = ε * ((x - l) ^ 2 + (ε : ℝ) ^ 2)⁻¹ := by
-  rw [resolvent_ofReal, Complex.inv_im]
-  simp [Complex.normSq_apply]
-  ring
-
-/-- A nonreal number is not a real number. -/
-theorem notMem_algebraMap_image_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) (s : Set ℝ) :
-    z ∉ algebraMap ℝ ℂ '' s := by
-  rintro ⟨x, -, rfl⟩
-  exact hz (ofReal_im x)
-
 /-- The Stieltjes transform is additive in the measure off the real axis. -/
 theorem resolventTransform_add_measure (μ ν : Measure ℝ) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {z : ℂ} (hz : z.im ≠ 0) :
@@ -70,8 +53,8 @@ theorem resolventTransform_add_measure (μ ν : Measure ℝ) [IsFiniteMeasure μ
       resolventTransform (A := ℂ) μ z + resolventTransform (A := ℂ) ν z := by
   simp only [resolventTransform_apply]
   exact integral_add_measure
-    (integrable_resolvent (notMem_algebraMap_image_of_im_ne_zero hz _))
-    (integrable_resolvent (notMem_algebraMap_image_of_im_ne_zero hz _))
+    (integrable_resolvent (Complex.notMem_image_ofReal_of_im_ne_zero hz))
+    (integrable_resolvent (Complex.notMem_image_ofReal_of_im_ne_zero hz))
 
 /-- **The imaginary part of the Stieltjes transform is a Cauchy smoothing.** For a finite measure
 `ν` on `ℝ` and `ε ≠ 0`, `Im S ν (l + i ε) = π ∫ cauchyPDFReal l ε x dν(x)`. -/
@@ -80,13 +63,15 @@ theorem im_resolventTransform_ofReal_add_mul_I {ν : Measure ℝ} [IsFiniteMeasu
     (resolventTransform (A := ℂ) ν ((l : ℂ) + ε * I)).im =
       Real.pi * ∫ x, cauchyPDFReal l ε x ∂ν := by
   have hz : ((l : ℂ) + ε * I).im ≠ 0 := by simpa using NNReal.coe_ne_zero.2 hε
-  have hint := integrable_resolvent (μ := ν) (notMem_algebraMap_image_of_im_ne_zero hz _)
+  have hint := integrable_resolvent (μ := ν) (Complex.notMem_image_ofReal_of_im_ne_zero hz)
   have h := integral_im hint
   simp only [RCLike.im_to_complex] at h
   rw [resolventTransform_apply, ← h, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only []
-  rw [im_resolvent_eq, cauchyPDFReal_def]
+  have hre : ((l : ℂ) + ε * I).re = l := by simp
+  have him : ((l : ℂ) + ε * I).im = ε := by simp
+  rw [Complex.im_resolvent_real, cauchyPDFReal_def, hre, him]
   have : Real.pi ≠ 0 := Real.pi_ne_zero
   field_simp
 
@@ -229,7 +214,7 @@ lemma tendsto_integral_mul_cauchyPDFReal_of_integrable {E : Type*} [NormedAddCom
     field_simp
     ring
   simp only [Function.comp_apply]
-  rw [cauchyPDFReal_eq_scale x₀ ε t, Module.finrank_self, pow_one, h1, cauchyPDFReal_neg]
+  simp only [cauchyPDFReal_eq_scale x₀ ε t, Module.finrank_self, pow_one, h1, cauchyPDFReal_neg]
 
 end Smoothing
 
@@ -368,7 +353,7 @@ theorem tendsto_im_resolventTransform_of_notMem_support {ν : Measure ℝ} [IsFi
   have hreal : (resolventTransform (A := ℂ) ν x₀).im = 0 := by
     have h : resolventTransform (A := ℂ) ν x₀ = ((∫ t, (t - x₀)⁻¹ ∂ν : ℝ) : ℂ) := by
       rw [resolventTransform_apply, ← integral_complex_ofReal]
-      simp only [resolvent_ofReal, ofReal_inv, ofReal_sub]
+      simp only [Complex.resolvent_real_eq_inv, ofReal_inv, ofReal_sub]
     rw [h, ofReal_im]
   have hε : Tendsto (fun ε : ℝ≥0 => (x₀ : ℂ) + ε * I) (𝓝 0) (𝓝 x₀) := by
     have h : Continuous fun ε : ℝ≥0 => (x₀ : ℂ) + ε * I := by fun_prop
@@ -388,6 +373,7 @@ theorem tendsto_integral_mul_neg_im_inv {E : Type*} [NormedAddCommGroup E] [Norm
   refine h.congr fun ε => integral_congr_ae (ae_of_all _ fun l => ?_)
   dsimp only
   have h2 : (x₀ : ℂ) - ((l : ℂ) + ε * I) = -((l : ℂ) - x₀ + ε * I) := by ring
-  rw [resolventTransform_dirac, resolvent_ofReal, h2, inv_neg, Complex.neg_im, mul_neg]
+  simp only [resolventTransform_dirac, Complex.resolvent_real_eq_inv, h2, inv_neg, Complex.neg_im,
+    mul_neg]
 
 end MeasureTheory

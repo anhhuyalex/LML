@@ -577,8 +577,8 @@ private theorem hasDerivAt_integral_integral_pi_cavity_standardized [LinearOrder
     (fun s _ => (measurable_cavity_exponent (fun _ => hu1.continuous.measurable) s).comp
       ((hsqrt.comp measurable_fst).prodMk measurable_snd))
     (v := fun _ _ x => ((r : ℝ) - rBar) / 2 * x (Fin.last N) ^ 2)
-    (fun _ _ => (hlast.pow_const 2).const_mul _) (a := cavityEnergyDeriv u)
-    (fun s _ j => (measurable_cavityEnergyDeriv u s j).1)
+    (a := cavityEnergyDeriv u)
+    (fun j => (measurable_cavityEnergyDeriv u t j).1)
     (fun j => (measurable_cavityEnergyDeriv u t j).2)
     (b' := fun s => cavityCoeff N M (1 / (2 * Real.sqrt s))
       (-(Real.sqrt r / (2 * Real.sqrt (1 - s))))) (fun w x s hs => ?_)

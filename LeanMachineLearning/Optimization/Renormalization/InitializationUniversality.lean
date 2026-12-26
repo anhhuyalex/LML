@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import Mathlib.Probability.CentralLimitTheorem
 
@@ -20,8 +22,8 @@ moments changes wide-network behavior only at order inverse width.  There are tw
   while a general distributional Berry--Esseen error is only of order inverse square-root width.
 
 This file keeps those statements separate.  The qualitative theorem is a wrapper around Mathlib's
-one-dimensional CLT.  The quantitative Berry--Esseen and fourth-moment calculations are explicit,
-well-scoped proof obligations rather than an unjustified blanket `O(1 / width)` assertion.
+one-dimensional CLT.  The formula for the fourth moment is proved.  The Berry--Esseen bound and the
+triangular-array theorem are stated with `sorry`; no blanket `O(1 / width)` assertion is made.
 -/
 
 @[expose] public section
@@ -140,14 +142,43 @@ equal to one.  Division by `n²` gives `3 + (E[X⁴] - 3) / n`.  See, for exampl
 fourth-moment expansion in
 <https://en.wikipedia.org/wiki/Kurtosis#Pearson_moments>.
 
-The proof is deferred pending a reusable finite-sum moment expansion API; the hypotheses and the
-claimed `1 / n` scope are fully explicit. -/
+The formal proof transports the integral to the product law of the first `n` weights and uses
+`ProbabilityTheory.integral_sum_pow_two_three_four_pi`. -/
 theorem fourthMoment_normalizedPreactivation [IsProbabilityMeasure P]
     (I : IIDScalarInitialization Ω P) (h4 : MemLp (I.weight 0) 4 P)
     (n : ℕ) (hn : 0 < n) :
     (∫ ω, I.normalizedPreactivation n ω ^ 4 ∂P) =
       3 + ((∫ ω, I.weight 0 ω ^ 4 ∂P) - 3) / n := by
-  sorry
+  have hm (k : ℕ) : AEMeasurable (I.weight k) P := (I.identicallyDistributed k).aemeasurable_fst
+  have hprob : IsProbabilityMeasure (P.map (I.weight 0)) :=
+    (Measure.isProbabilityMeasure_map_iff (hm 0)).2 inferInstance
+  have hmoment (j : ℕ) : ∫ x, x ^ j ∂P.map (I.weight 0) = ∫ ω, I.weight 0 ω ^ j ∂P :=
+    integral_map (hm 0) (by fun_prop)
+  -- the law of the first `n` weights is a product measure
+  have hlaw : P.map (fun ω (k : Fin n) => I.weight k ω) =
+      Measure.pi fun _ : Fin n => P.map (I.weight 0) := by
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun k : Fin n => hm k).1
+      (I.independent.precomp Fin.val_injective)]
+    exact congrArg _ (funext fun k => (I.identicallyDistributed k).map_eq)
+  have hint (j : ℕ) (hj : j ≤ 4) : Integrable (fun x : ℝ => x ^ j) (P.map (I.weight 0)) := by
+    refine (integrable_map_measure (by fun_prop) (hm 0)).2 ?_
+    exact (h4.mono_exponent (p := (j : ℝ≥0∞)) (by exact_mod_cast hj)).integrable_pow
+  have hmain := (integral_sum_pow_two_three_four_pi hint
+    (by simpa using (hmoment 1).trans (by simpa using I.centered)) n).2.2
+  have hsum : ∫ ω, (∑ k ∈ Finset.range n, I.weight k ω) ^ 4 ∂P =
+      ∫ y : Fin n → ℝ, (∑ k, y k) ^ 4 ∂Measure.pi fun _ : Fin n => P.map (I.weight 0) := by
+    rw [← hlaw, integral_map (AEMeasurable.of_eval fun k : Fin n => hm k)
+      (Measurable.aestronglyMeasurable (by fun_prop))]
+    simp only [Finset.sum_range]
+  have hunit : ∫ ω, I.weight 0 ω ^ 2 ∂P = 1 := I.unitSecondMoment
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+  have hsqrt : (Real.sqrt n)⁻¹ ^ 4 = ((n : ℝ) ^ 2)⁻¹ := by
+    rw [inv_pow, show 4 = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (Nat.cast_nonneg n)]
+  rw [hmoment, hmoment, hunit] at hmain
+  simp only [normalizedPreactivation, mul_pow]
+  rw [integral_const_mul, hsum, hmain, hsqrt]
+  field_simp
+  ring
 
 /-- Matching first two moments yield an exact inverse-width difference for fourth moments.  This
 is a valid selected-moment version of the chapter's `1 / width` heuristic. -/

@@ -116,8 +116,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
       (hW x).eigenvalues : Measure ℝ) :=
     measurable_coe_empiricalFiniteMeasure.comp (Measurable.of_eval <|
       Matrix.IsHermitian.measurable_eigenvalues hW fun i j => by
-        change Measurable fun x : Sym2 (Fin N) → ℝ =>
-          (((√(Fintype.card (Fin N)))⁻¹ * x s(i, j) : ℝ) : ℂ)
+        simp only [Matrix.of_apply]
         fun_prop)
   have hs : StronglyMeasurable fun x : Sym2 (Fin N) → ℝ =>
       ‖∫ t, f t ∂(empiricalFiniteMeasure (hW x).eigenvalues : Measure ℝ) -

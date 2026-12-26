@@ -283,7 +283,8 @@ theorem convexOn_toReal_isingEntropy_const_sub_sq {T : ℝ} (hT : T < 1) : Conve
     have h1 := sq_integral_div_four_le_isingEntropy (isStepPath_const hc.1) rfl
     rw [integral_congr_of_eqOn_Ico (g' := fun _ => c) (fun u hu => stepPath_const c hu.1)
       (left_mem_Icc.2 zero_le_one), intervalIntegral.integral_const, ← hS c hc,
-      EReal.coe_le_coe_iff, sub_zero, one_smul] at h1
+      EReal.coe_le_coe_iff] at h1
+    simp only [sub_zero, one_smul] at h1
     have h2 : isingEntropy (stepPath 1 (fun p => p) κ[(0 : ℝ)]) = 0 := by
       simp only [ite_self, stepPath_const_zero, isingEntropy_zero]
     rw [h2, EReal.toReal_zero]
@@ -295,7 +296,8 @@ theorem convexOn_toReal_isingEntropy_const_sub_sq {T : ℝ} (hT : T < 1) : Conve
     have h2 := le_isingEntropy (stepPath 1 (fun p => p) κ[c]) (isStepPath_const hx)
     rw [integral_congr_of_eqOn_Ico (g' := fun _ => (r + c - m) * c) (fun u hu => by
       rw [stepPath_const _ hu.1, stepPath_const _ hu.1]) (left_mem_Icc.2 zero_le_one),
-      intervalIntegral.integral_const, ← hS c hc, EReal.coe_le_coe_iff, sub_zero, one_smul] at h2
+      intervalIntegral.integral_const, ← hS c hc, EReal.coe_le_coe_iff] at h2
+    simp only [sub_zero, one_smul] at h2
     rw [isingEntropy_const hr0.le hr.symm, EReal.toReal_coe]
     linarith
 

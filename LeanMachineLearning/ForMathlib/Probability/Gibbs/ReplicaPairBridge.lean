@@ -157,7 +157,8 @@ theorem two_mul_replicaPairAverage_eq_sum_sum {α R : Type*} [MeasurableSpace α
         Fintype.card R * (Fintype.card R + 1) * ∫ τ : Option (Option R) → α,
           F (fun r => τ (some (some r))) * U (τ (some none)) (τ none)
             ∂(Measure.pi fun _ => ν) := by
-  rw [replicaPairAverage_eq_combination ν F U hI, sum_sum_offDiag_eq_two_sum_lt
+  simp only [replicaPairAverage_eq_combination ν F U hI, replicaPairCombination_eq, id]
+  rw [sum_sum_offDiag_eq_two_sum_lt
     (fun r r' : R => ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
       U (τ (some (some r))) (τ (some (some r'))) ∂(Measure.pi fun _ => ν)) fun a b =>
       integral_congr_ae (ae_of_all _ fun τ => congrArg (_ * ·) (hsymm _ _)),

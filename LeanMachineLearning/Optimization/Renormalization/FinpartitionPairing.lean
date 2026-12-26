@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import TauCeti.Order.Partition.Pairing
 
 /-!
@@ -25,6 +26,8 @@ recursion that removes one element together with its partner, which gives Wick's
 * `Finpartition.Pairing.eraseEquiv`: pairings of `s` correspond to a partner `b` of a fixed element
   `a` and a pairing of the rest.
 * `Finpartition.pairingSum_erase`: the recursion for `pairingSum`.
+* `Finpartition.cumulantTransform_of_card_eq_four`: the fourth cumulant of a weight that vanishes on
+  the singletons.
 
 `Finpartition.IsPairing` is the predicate of Tau Ceti.
 -/
@@ -299,6 +302,71 @@ theorem pairingSum_erase {R : Type*} [CommSemiring R] (f : Finset α → R)
         f {a, b} * Q.val.blockProduct f))]
       -- unfold `pairingSum` on the right and factor `f {a, b}` out of each inner sum
       simp [pairingSum, Finset.mul_sum]
+
+/-! ### Weights that vanish on small or on odd blocks -/
+
+/-- A partition of a set of odd cardinality has a block of odd cardinality. -/
+theorem exists_odd_block_of_odd_card {s : Finset α} (P : Finpartition s) (hs : Odd s.card) :
+    ∃ B ∈ P.parts, Odd B.card := by
+  by_contra! h
+  refine Nat.not_even_iff_odd.2 hs ?_
+  rw [← P.sum_card_parts, even_iff_two_dvd]
+  exact Finset.dvd_sum fun B hB => (h B hB).two_dvd
+
+/-- The cumulant transform of a weight that vanishes on the blocks of odd cardinality vanishes on
+the sets of odd cardinality, because every partition of such a set has a block of odd
+cardinality. -/
+theorem cumulantTransform_eq_zero_of_odd [CommRing R] {f : Finset α → R}
+    (hodd : ∀ B : Finset α, Odd B.card → f B = 0) {s : Finset α} (hs : Odd s.card) :
+    cumulantTransform f s = 0 := by
+  rw [cumulantTransform]
+  split_ifs with h
+  · rfl
+  refine Finset.sum_eq_zero fun P _ => ?_
+  obtain ⟨B, hB, hBodd⟩ := P.exists_odd_block_of_odd_card hs
+  rw [blockProduct_def, Finset.prod_eq_zero hB (hodd B hBodd), mul_zero]
+
+/-- **The fourth cumulant of a weight that vanishes on the singletons.** On a set with four
+elements, the cumulant transform is the weight of the set minus the sum over the three pairings.
+Every other partition has a block with one element. -/
+theorem cumulantTransform_of_card_eq_four [CommRing R] {f : Finset α → R}
+    (hsingle : ∀ i, f {i} = 0) {s : Finset α} (hs : s.card = 4) :
+    cumulantTransform f s = f s - pairingSum f s := by
+  have hne : s.Nonempty := Finset.card_pos.1 (by omega)
+  have hterm (P : Finpartition s) : cumulantCoefficient P * P.blockProduct f =
+      (if P = ⊤ then P.blockProduct f else 0) -
+        if ∀ B ∈ P.parts, B.card = 2 then P.blockProduct f else 0 := by
+    by_cases h1 : ∃ B ∈ P.parts, B.card = 1
+    · obtain ⟨B, hB, hcard⟩ := h1
+      obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 hcard
+      have h0 : P.blockProduct f = 0 := Finset.prod_eq_zero hB (hsingle i)
+      simp [h0]
+    -- all blocks have at least two elements, so there are at most two of them
+    push Not at h1
+    have htwo (B) (hB : B ∈ P.parts) : 2 ≤ B.card := by
+      have := (P.nonempty_of_mem_parts hB).card_pos
+      have := h1 B hB
+      omega
+    have hsum : ∑ B ∈ P.parts, B.card = 4 := P.sum_card_parts.trans hs
+    have hle := P.parts.card_nsmul_le_sum _ 2 htwo
+    rw [hsum, smul_eq_mul] at hle
+    have hpos : 0 < P.parts.card := Finset.card_pos.2 (P.parts_nonempty hne.ne_empty)
+    have htop : P = ⊤ ↔ P.parts.card = 1 := (P.card_parts_eq_one_iff hne.ne_empty).symm
+    have hpair : (∀ B ∈ P.parts, B.card = 2) ↔ P.parts.card = 2 := by
+      refine ⟨fun h => ?_, fun h B hB => ?_⟩
+      · rw [Finset.sum_congr rfl h, Finset.sum_const, smul_eq_mul] at hsum
+        omega
+      · have : _ ≤ ∑ C ∈ P.parts.erase B, C.card := (P.parts.erase B).card_nsmul_le_sum _ 2
+          fun C hC => htwo C (Finset.mem_of_mem_erase hC)
+        rw [Finset.card_erase_of_mem hB, h, smul_eq_mul] at this
+        have := Finset.add_sum_erase _ (fun C => C.card) hB
+        have := htwo B hB
+        omega
+    simp only [htop, hpair, cumulantCoefficient_def]
+    obtain h | h : P.parts.card = 1 ∨ P.parts.card = 2 := by omega
+    all_goals simp [h]
+  rw [cumulantTransform, ite_eq_right hne.ne_empty, Finset.sum_congr rfl fun P _ => hterm P]
+  simp [blockProduct_top hne, pairingSum_eq_sum_filter, Finset.sum_filter]
 
 end Finpartition
 

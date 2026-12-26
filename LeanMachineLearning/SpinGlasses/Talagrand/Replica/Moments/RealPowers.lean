@@ -134,7 +134,7 @@ At fixed finite size `N`, the map `t ↦ N⁻¹ log 𝔼 Z_N^t` is convex on all
 cumulant-generating function of `log Z_N`, which has exponential moments of every order
 (`integrable_exp_mul_log_skPartition`).  This is the convexity used in the book to pass from
 convergence of the functions `N⁻¹ log 𝔼 Z_N^t` to convergence of their derivatives at `t = 0`
-(see `tendsto_deriv_of_convexOn_tendsto`).
+(see `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`).
 -/
 
 open MeasureTheory ProbabilityTheory

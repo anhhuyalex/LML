@@ -135,8 +135,9 @@ theorem exists_isUniformlyReplicaSymmetric_reduced_of_isCompact {Θ : Set (ℝ �
   refine ⟨Q (β * s, h), ⟨((β, h, q), s), ⟨hx, hsS⟩, rfl⟩, ?_⟩
   have h1 := hC.dist_le_mul (β, h) ⟨((β, h, q), 1), ⟨hx, by linarith, le_rfl⟩, by simp [r]⟩
     (β * s, h) ⟨((β, h, q), s), ⟨hx, hsS⟩, rfl⟩
-  rw [hQq hx, Real.dist_eq, Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq,
-    show β - β * s = β * (1 - s) by ring, abs_mul, abs_of_nonneg (sub_nonneg.2 hs1)] at h1
+  have h2 : dist (β, h) (β * s, h) = |β| * (1 - s) := dist_prod_same_right.trans (by
+    rw [Real.dist_eq, ← mul_one_sub, abs_mul, abs_of_nonneg (sub_nonneg.2 hs1)])
+  rw [hQq hx, Real.dist_eq, h2] at h1
   refine h1.trans ?_
   rw [mul_div_assoc, div_eq_mul_one_div B]
   have hB0 : 0 ≤ B := (abs_nonneg β).trans (hBx hx)

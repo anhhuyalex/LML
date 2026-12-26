@@ -19,8 +19,8 @@ If `X` is uniform on `[0, 1]` and `γ ≥ 0`, the weight `a = exp (-γ X)` takes
 
 ## Main declarations
 
-* `ProbabilityTheory.integral_exp_neg_mul`, `ProbabilityTheory.integral_exp_neg_mul_le`:
-  `∫₀¹ exp (-t x) dx = (1 - exp (-t)) / t ≤ 1 / t` (Talagrand (7.39)).
+* `ProbabilityTheory.integral_exp_neg_mul`: `∫₀¹ exp (-t x) dx = (1 - exp (-t)) / t`
+  (Talagrand (7.39)); the bound `1 / t` is `TauCeti.integral_exp_neg_mul_le`.
 * `ProbabilityTheory.ae_map_exp_neg_mul_mem_Icc`, `ProbabilityTheory.ae_map_exp_neg_mul`: support.
 * `ProbabilityTheory.integral_rpow_map_exp_neg_mul`: `E a^p = (1 - exp (-pγ)) / (pγ)`
   (Talagrand, Lemma 7.4.2), with the bounds `integral_map_exp_neg_mul_le` (`E a ≤ 1 / γ`) and
@@ -45,13 +45,6 @@ theorem integral_exp_neg_mul {t : ℝ} (ht : t ≠ 0) :
   rw [intervalIntegral.integral_comp_mul_left (fun y => exp (-y)) ht,
     intervalIntegral.integral_comp_neg (fun y => exp y), integral_exp]
   simp [div_eq_inv_mul]
-
-/-- `∫₀¹ exp (-t x) dx ≤ 1 / t` for `t > 0`. -/
-theorem integral_exp_neg_mul_le {t : ℝ} (ht : 0 < t) :
-    ∫ x in (0 : ℝ)..1, exp (-(t * x)) ≤ 1 / t := by
-  rw [integral_exp_neg_mul ht.ne']
-  gcongr
-  linarith [exp_pos (-t)]
 
 /-- The law of the weight `a = exp (-γ X)` for `X` uniform on `[0, 1]` (Talagrand (7.6) with
 `γ = βN`). -/

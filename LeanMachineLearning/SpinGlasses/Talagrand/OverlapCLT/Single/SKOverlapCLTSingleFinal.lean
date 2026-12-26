@@ -160,7 +160,7 @@ theorem sk_T_single_recurrence_finset_uniform
   refine ⟨C, hC0, fun β h q qhat hx hqhat N bmean hb νT hνT => ?_⟩
   have h1 := hC β h q qhat hx hqhat N _ rfl _ (fun _ => rfl)
   have havg (t : Finset s) (t' : Finset J) (ht : ∀ f : J → ℝ, ∏ j ∈ t, f j = ∏ j ∈ t', f j) :=
-    (hνT t').trans (Eq.trans (by simp only [← ht, hb]) (sk_flagged_T_moment_eq_fresh N β h q
+    (hνT t').trans (Eq.trans (by simp only [← ht]) (sk_flagged_T_moment_eq_fresh N q hb
       (fun j : s => a j.val) (fun j => b j.val) (fun j => L j.val) (fun j => S j.val) t))
   have hcard := card_univ_filter_coe s fun u => L u = true ∧ S u = false ∧ a u = a p
   rw [havg univ s (prod_coe_sort s), havg _ _ (prod_univ_erase_erase_coe s p' u'), ← hcard,

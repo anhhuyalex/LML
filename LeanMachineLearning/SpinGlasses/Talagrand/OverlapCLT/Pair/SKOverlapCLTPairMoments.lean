@@ -70,7 +70,7 @@ theorem sk_T_pair_recurrence_finset_uniform
   refine ⟨C, hC0, fun β h q hx N bmean hb νT hνT α hα => ?_⟩
   have h1 := hC β h q hx N _ rfl _ (fun _ => rfl) α hα
   have havg (t : Finset s) (t' : Finset J) (ht : ∀ f : J → ℝ, ∏ j ∈ t, f j = ∏ j ∈ t', f j) :=
-    (hνT t').trans (Eq.trans (by simp only [← ht, hb]) (sk_flagged_T_moment_eq_fresh N β h q
+    (hνT t').trans (Eq.trans (by simp only [← ht]) (sk_flagged_T_moment_eq_fresh N q hb
       (fun j : s => a j.val) (fun j => b j.val) (fun j => L j.val) (fun j => S j.val) t))
   have hcard := card_univ_filter_coe s fun u =>
     L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p

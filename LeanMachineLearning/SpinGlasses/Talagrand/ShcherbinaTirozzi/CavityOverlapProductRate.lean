@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.IndependentBlocks
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 
@@ -87,9 +88,7 @@ private theorem measurePreserving_cavity_disorder_split (N M : ℕ) (r : ℝ≥0
   have h := measurePreserving_prodProd_split (μ := gaussianReal 0 r) hg h0
   have hc (a : Fin (N + 1) → ℝ) :
       (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) a).2 =
-        fun i => a i.castSucc := funext fun i => by
-    change a ((Fin.last N).succAbove i) = a i.castSucc
-    rw [Fin.succAbove_last]
+        fun i => a i.castSucc := funext fun i => congrArg a (Fin.succAbove_last_apply i)
   have hfun : (fun d : CavDis[N, M] => ((d.1, d.2.2 (Fin.last N)),
         (fun k (i : Fin N) => d.2.1 k i.castSucc, fun i : Fin N => d.2.2 i.castSucc))) =
       fun d => ((d.1, (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N) d.2.2).1),
@@ -127,72 +126,26 @@ theorem integral_integral_pi_shcherbinaTirozziCavity_zero_mul
     {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r) {u : ℝ → ℝ}
     (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) {I : Type*} [Fintype I]
     {F : (I → ℝ) → ℝ} (hF : Measurable F) {G : (I → Fin N → ℝ) → ℝ} (hG : Measurable G) :
-    let P := cavLaw[N, M, r]
-    let Gc (d : CavDis[N, M]) := Measure.pi fun _ : I =>
-      (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 d.1 (fun _ => u) d.2.1 d.2.2 x
-    (∫ d, ∫ σ, F (fun i => σ i (Fin.last N)) * G (fun i k => σ i k.castSucc) ∂(Gc d) ∂P) =
-      (∫ d, ∫ σ, F (fun i => σ i (Fin.last N)) ∂(Gc d) ∂P) *
-        ∫ d, ∫ σ, G (fun i k => σ i k.castSucc) ∂(Gc d) ∂P := by
-  intro P Gc
+    (∫ d, ∫ σ, F (fun i => σ i (Fin.last N)) * G (fun i k => σ i k.castSucc)
+        ∂(Measure.pi fun _ : I => cavGibbs[N, M, κ, h, r, rBar, 0, u, d]) ∂cavLaw[N, M, r]) =
+      (∫ d, ∫ σ, F (fun i => σ i (Fin.last N))
+        ∂(Measure.pi fun _ : I => cavGibbs[N, M, κ, h, r, rBar, 0, u, d]) ∂cavLaw[N, M, r]) *
+      ∫ d, ∫ σ, G (fun i k => σ i k.castSucc)
+        ∂(Measure.pi fun _ : I => cavGibbs[N, M, κ, h, r, rBar, 0, u, d]) ∂cavLaw[N, M, r] := by
   obtain ⟨e, he, he1, he2⟩ := EuclideanSpace.exists_measurableEquiv_last N
-  let E (d : CavDis[N, M]) (x : ℝ^(N + 1)) :=
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 d.1 (fun _ => u) d.2.1 d.2.2 x
-  let E₁ (z : ℝ × ℝ) (x : ℝ) := (h * z.2 + z.1) * x - (2 * κ + r - rBar) * x ^ 2 / 2
-  let E₂ (z : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) (v : Fin N → ℝ) :=
-    (∑ k, u ((Real.sqrt (N + 1))⁻¹ * ∑ i, z.1 k i * v i)) - κ * (∑ i, v i ^ 2) +
-      h * ∑ i, z.2 i * v i
-  have hE (d : CavDis[N, M]) (x : ℝ^(N + 1)) :
-      E d x = E₁ (d.1, d.2.2 (Fin.last N)) (e x).1 +
-        E₂ (fun k i => d.2.1 k i.castSucc, fun i => d.2.2 i.castSucc) (e x).2 := by
-    rw [he1, he2]
-    exact (neg_shcherbinaTirozziCavityHamiltonian_zero κ h r rBar d.1 (fun _ => u) d.2.1 d.2.2
-      x).trans
-      (add_comm _ _)
-  have hE₁m : Measurable fun p : (ℝ × ℝ) × ℝ => E₁ p.1 p.2 := by
-    dsimp only [E₁]
-    fun_prop
-  have hE₂m : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) × (Fin N → ℝ) =>
-      E₂ p.1 p.2 := measurable_cavity_zero_rest κ h hu
-  have hprob (d : CavDis[N, M]) : IsProbabilityMeasure ((volume : Measure (ℝ^(N + 1))).tilted
-      (E d)) :=
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ hrr zero_le_one (fun _ => hu)
-      (fun _ => hu0) d.2.1 d.2.2
-  have hGc (d : CavDis[N, M]) : Gc d =
-      Measure.pi fun _ : I => (volume : Measure (ℝ^(N + 1))).tilted (E d) := rfl
-  simp only [hGc]
-  clear_value E E₁ E₂
-  have hfactor (F' : (I → ℝ) → ℝ) (hF' : Measurable F') (G' : (I → Fin N → ℝ) → ℝ)
-      (hG' : Measurable G') :
-      (∫ d, ∫ σ : I → ℝ^(N + 1), F' (fun i => σ i (Fin.last N)) *
-          G' (fun i k => σ i k.castSucc)
-          ∂(Measure.pi fun _ : I => (volume : Measure (ℝ^(N + 1))).tilted (E d)) ∂P) =
-        (∫ z, ∫ b, F' b ∂(Measure.pi fun _ : I => volume.tilted (E₁ z))
-          ∂((gaussianReal 0 r).prod (gaussianReal 0 1))) *
-        ∫ z, ∫ c, G' c ∂(Measure.pi fun _ : I => volume.tilted (E₂ z))
-          ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-    have h := integral_integral_pi_tilted_eq_mul_of_measurePreserving P _ _
-      (measurePreserving_cavity_disorder_split N M r) volume volume volume e he
-      E E₁ E₂ hE F' G'
-      (measurable_integral_pi_tilted (ι := I) (μ := volume) hE₁m
-        (hF'.comp measurable_snd)).aestronglyMeasurable
-      (measurable_integral_pi_tilted (ι := I) (μ := volume) hE₂m
-        (hG'.comp measurable_snd)).aestronglyMeasurable
-    simpa only [he1, he2] using h
-  have hFG := hfactor F hF G hG
-  have hF1 := hfactor F hF (fun _ => 1) measurable_const
-  have h1G := hfactor (fun _ => 1) measurable_const G hG
-  have h11 := hfactor (fun _ => 1) measurable_const (fun _ => 1) measurable_const
-  simp only [mul_one, one_mul] at hF1 h1G h11
-  have hone : (∫ d, ∫ _σ : I → ℝ^(N + 1), (1 : ℝ)
-      ∂(Measure.pi fun _ : I => (volume : Measure (ℝ^(N + 1))).tilted (E d)) ∂P) = 1 := by
-    have (d : CavDis[N, M]) := hprob d
-    simp only [integral_const, probReal_univ, one_smul]
-  rw [hone] at h11
-  rw [hFG, hF1, h1G]
-  conv_lhs => rw [← mul_one (_ * _), h11]
-  ring
+  have key := integral_integral_pi_tilted_mul_eq_mul_of_measurePreserving (I := I)
+    (measurePreserving_cavity_disorder_split N M r) he
+    (fun d => isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) hκ hrr zero_le_one
+      (fun _ => hu) (fun _ => hu0) d.2.1 d.2.2)
+    (E₁ := fun z x => (h * z.2 + z.1) * x - (2 * κ + r - rBar) * x ^ 2 / 2) (by fun_prop)
+    (E₂ := fun z v => (∑ k, u ((Real.sqrt (N + 1))⁻¹ * ∑ i, z.1 k i * v i)) - κ * (∑ i, v i ^ 2) +
+      h * ∑ i, z.2 i * v i) (measurable_cavity_zero_rest κ h hu)
+    (fun d x => by
+      rw [he1, he2]
+      exact (neg_shcherbinaTirozziCavityHamiltonian_zero κ h r rBar d.1 (fun _ => u) d.2.1 d.2.2
+        x).trans (add_comm _ _))
+    hF.stronglyMeasurable hG.stronglyMeasurable
+  simpa only [he1, he2] using key
 
 /-- **The weight of the last site in the overlap.** Along the cavity path, giving the last term of
 the overlap the weight `s ∈ [0, 1]` changes the average of a product of last spins times the

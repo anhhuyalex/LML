@@ -84,7 +84,7 @@ private theorem parisiDerivSecondMoment_blocks_sub_grid_mem_Icc (hf : Differenti
     exact hwζ q hq _ ⟨(div_le_iff₀ hd).1 (Nat.ceil_le.1 hs.1), (lt_div_iff₀ hd).1
       (Nat.lt_ceil.1 hs.2)⟩
   · have hle := hb hq q.le_succ
-    rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt hd.le, nsmul_eq_mul, Real.sq_sqrt
+    simp only [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt hd.le, nsmul_eq_mul, Real.sq_sqrt
       (mul_nonneg (sub_nonneg.2 (Nat.cast_le.2 hle)) hd.le), Nat.cast_sub hle]
 
 /-- **The second moments for a weight function with finitely many values.** Let `w` be equal to

@@ -12,12 +12,14 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Tilted measures on products, and two replicas in Euclidean space
 
-* `MeasureTheory.Measure.tilted_prod_tilted`: `μ^f ⊗ ν^g = (μ ⊗ ν)^{f ∘ fst + g ∘ snd}`, for
-  s-finite `μ, ν` and any `f, g` (no measurability needed).
+* `MeasureTheory.integrable_exp_fst_of_integrable_exp_add_prod`: integrability of one factor of
+  `exp (f x + g y)`. The product of two tilted measures is `MeasureTheory.Measure.prod_tilted` of
+  Tau Ceti.
 * `MeasureTheory.map_pi_fin_two_tilted`: two replicas of a Gibbs measure as a pair.
 * `MeasureTheory.count_tilted_prod_uniformOn_tilted`: a Gibbs measure on a finite set with uniform
   marks, tilted by a function of the point and the mark.
@@ -49,37 +51,6 @@ theorem integrable_exp_fst_of_integrable_exp_add_prod {μ : Measure α} {ν : Me
   refine (hy.mul_const (Real.exp (-g y))).congr (ae_of_all _ fun x => ?_)
   simp only [← Real.exp_add, add_neg_cancel_right]
 
-/-- **The product of tilted measures is the tilt of the product** by the sum of the tilts. No
-measurability or integrability is needed: when one exponential is not integrable, both sides
-are `0`. -/
-theorem Measure.tilted_prod_tilted {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν]
-    {f : α → ℝ} {g : β → ℝ} :
-    (μ.tilted f).prod (ν.tilted g) = (μ.prod ν).tilted fun p => f p.1 + g p.2 := by
-  by_cases hf : Integrable (fun x => Real.exp (f x)) μ
-  · by_cases hg : Integrable (fun y => Real.exp (g y)) ν
-    · have hZ : ∫ p : α × β, Real.exp (f p.1 + g p.2) ∂μ.prod ν =
-          (∫ x, Real.exp (f x) ∂μ) * ∫ y, Real.exp (g y) ∂ν := by
-        simp_rw [Real.exp_add]
-        exact integral_prod_mul (fun x => Real.exp (f x)) fun y => Real.exp (g y)
-      rw [Measure.tilted, Measure.tilted, Measure.tilted, hZ,
-        prod_withDensity₀ (hf.aemeasurable.div_const _).ennreal_ofReal
-          (hg.aemeasurable.div_const _).ennreal_ofReal]
-      congr 1
-      funext p
-      rw [← ENNReal.ofReal_mul (by positivity), Real.exp_add, mul_div_mul_comm]
-    · rw [tilted_of_not_integrable hg, Measure.prod_zero]
-      rcases eq_zero_or_neZero μ with rfl | _
-      · simp
-      refine (tilted_of_not_integrable fun h => hg ?_).symm
-      exact integrable_exp_fst_of_integrable_exp_add_prod (f := g) (g := f)
-        (h.swap.congr (ae_of_all _ fun p => by
-          simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, add_comm]))
-  · rw [tilted_of_not_integrable hf, Measure.zero_prod]
-    rcases eq_zero_or_neZero ν with rfl | _
-    · simp
-    exact (tilted_of_not_integrable fun h => hf
-      (integrable_exp_fst_of_integrable_exp_add_prod h)).symm
-
 /-- The uniform law is the counting measure with a constant density. On an infinite set both
 sides are zero. -/
 theorem uniformOn_univ_eq_count_tilted {Ω : Type*} [MeasurableSpace Ω] (c : ℝ) :
@@ -93,7 +64,7 @@ theorem count_tilted_prod_uniformOn_tilted {α β : Type*} [Finite α] [Measurab
     (f : α → ℝ) (g : α × β → ℝ) :
     ((Measure.count.tilted f).prod (uniformOn (Set.univ : Set β))).tilted g =
       Measure.count.tilted fun x => f x.1 + g x := by
-  rw [uniformOn_univ_eq_count_tilted 0, Measure.tilted_prod_tilted, Measure.count_prod_count,
+  rw [uniformOn_univ_eq_count_tilted 0, Measure.prod_tilted, Measure.count_prod_count,
     tilted_tilted .of_finite]
   simp only [add_zero]
   rfl
@@ -113,7 +84,8 @@ theorem map_pi_fin_two_tilted {S : Type*} [MeasurableSpace S] {μ : Measure S} [
     (E : S → ℝ) :
     (Measure.pi fun _ : Fin 2 => μ.tilted E).map (fun σ => (σ 0, σ 1)) =
       (μ.prod μ).tilted fun p => E p.1 + E p.2 :=
-  (measurePreserving_finTwoArrow (μ.tilted E)).map_eq.trans Measure.tilted_prod_tilted
+  (measurePreserving_finTwoArrow (μ.tilted E)).map_eq.trans
+    (Measure.prod_tilted _ _ _ _)
 
 end MeasureTheory
 

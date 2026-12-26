@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import Mathlib.Probability.CDF
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Probability.Distributions.Relations
 import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Probability.Quantile
@@ -184,7 +185,7 @@ theorem one_div_add_one_le_integral_exp_neg_min [Nonempty ι] {γ : ℝ} (hγ : 
 private theorem setIntegral_exp_neg_mul_le {t : ℝ} (ht : 0 < t) :
     ∫ u, exp (-(t * u)) ∂unifLaw ≤ 1 / t := by
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-  exact integral_exp_neg_mul_le ht
+  exact TauCeti.integral_exp_neg_mul_le ht 1
 
 /-- `exp (-t U)` is square integrable for `U` uniform on `[0, 1]` and `t ≥ 0`. -/
 private theorem memLp_exp_neg_mul_unif {t : ℝ} (ht : 0 ≤ t) :

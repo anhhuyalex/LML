@@ -96,8 +96,8 @@ private theorem sum_log_cosh_scaledRows_le_of_offAxis {ι E : Type*} [Fintype ι
     constructor <;> linarith
   have hQ' := sum_sq_inner_sub_le_of_near_axis η he hηe hρ₀ (hρm.trans hm1) hρR hop hp (by
     rw [hw, Submodule.inner_orthogonalScaling_of_mem _ (Submodule.mem_span_singleton_self e),
-      Submodule.norm_sq_orthogonalScaling_singleton he]
-    nlinarith [sq_nonneg R])
+      Submodule.norm_sq_orthogonalScaling_singleton he, hR2]
+    linarith [mul_le_mul_of_nonneg_right hs ((sq_nonneg ρ₀).trans hz2), sq_nonneg ρ₀])
   have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot w
   have hpen : 0 ≤ β / 512 * ∑ i, min 1 ((⟪η i, w⟫ ^ 2 - m ^ 2) ^ 2) :=
     mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ => le_min zero_le_one (sq_nonneg _))

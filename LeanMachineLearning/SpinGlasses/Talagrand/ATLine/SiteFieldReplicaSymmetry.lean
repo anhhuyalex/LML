@@ -167,7 +167,8 @@ private theorem exists_forall_sk_smart_path_coercive {K δ q₀ μ₀ : ℝ} (h�
     refine ⟨u, e, d, s₁, s₂, lam, h1, h2, h3, h4, h5, ?_⟩
     rw [Fintype.card_fin, ← inv_mul_le_iff₀ hNR]
     refine h6.trans_eq ?_
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
     field_simp
     ring
 

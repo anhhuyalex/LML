@@ -142,6 +142,18 @@ theorem integral_embeddingSum_map_perm [CommSemiring R] (e : Equiv.Perm ι) (f :
   simp only [Equiv.coe_toEmbedding] at this
   exact this.symm
 
+/-- The exchangeability of the cost matrix for a relabelling `f` of the columns alone. -/
+private lemma integral_embeddingSum_map_perm_cols [CommSemiring R] (f : Equiv.Perm κ)
+    (G : (Finset ι → Finset κ → R) → E) :
+    ∫ g, G (fun A B => Z[fun k j => φ (g k j)](A, B.map f.toEmbedding))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) =
+      ∫ g, G (fun A B => Z[fun k j => φ (g k j)](A, B))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
+  rw [← integral_embeddingSum_map_perm μ φ (Equiv.refl ι) f G]
+  congr! 4 with g A
+  funext B
+  rw [Equiv.refl_toEmbedding, map_refl]
+
 variable [DecidableEq ι] [DecidableEq κ] [Field R] {S : Finset ι} {T : Finset κ}
 
 /-- **By symmetry, the law of `L(k)` does not depend on the row `k ∈ S`** (Talagrand, line after
@@ -155,8 +167,8 @@ theorem integral_cavityL_eq {k k' : ι} (hk : k ∈ S) (hk' : k' ∈ S) (j₀ : 
     fun Z => G ((Z S T * Z (S.erase k) (T.erase j₀) - Z (S.erase k) T * Z S (T.erase j₀)) /
       Z S T ^ 2)
   beta_reduce at this
-  rw [map_swap_of_mem hk hk', map_erase_swap hk hk', Equiv.refl_toEmbedding,
-    map_refl, map_refl] at this
+  have hrefl (B : Finset κ) : B.map (Equiv.refl κ).toEmbedding = B := map_refl
+  rw [map_swap_of_mem hk hk', map_erase_swap hk hk', hrefl T, hrefl (T.erase j₀)] at this
   exact this.symm
 
 omit [DecidableEq κ] in
@@ -181,11 +193,10 @@ theorem integral_cavityU_eq {j j' : κ} (hj : j ∈ T) (hj' : j' ∈ T) (G : R �
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) =
       ∫ g, G (Z[fun k j => φ (g k j)](S, T.erase j') / Z[fun k j => φ (g k j)](S, T))
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
-  have := integral_embeddingSum_map_perm μ φ (Equiv.refl ι) (Equiv.swap j j')
+  have := integral_embeddingSum_map_perm_cols μ φ (Equiv.swap j j')
     fun Z => G (Z S (T.erase j) / Z S T)
   beta_reduce at this
-  rw [map_swap_of_mem hj hj', map_erase_swap hj hj', Equiv.refl_toEmbedding,
-    map_refl] at this
+  rw [map_swap_of_mem hj hj', map_erase_swap hj hj'] at this
   exact this.symm
 
 omit [DecidableEq ι] in
@@ -197,14 +208,13 @@ theorem integral_cavityR_eq {j₀ j j' : κ} (hj : j ∈ T.erase j₀) (hj' : j'
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) =
       ∫ g, G R[fun k j => φ (g k j)](S, T, j₀, j')
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
-  have := integral_embeddingSum_map_perm μ φ (Equiv.refl ι) (Equiv.swap j j')
+  have := integral_embeddingSum_map_perm_cols μ φ (Equiv.swap j j')
     fun Z => G ((Z S T * Z S ((T.erase j₀).erase j) - Z S (T.erase j) * Z S (T.erase j₀)) /
       Z S T ^ 2)
   beta_reduce at this
   rw [map_swap_of_mem (mem_of_mem_erase hj) (mem_of_mem_erase hj'),
     map_erase_swap hj hj', map_swap_of_mem hj hj',
-    map_erase_swap (mem_of_mem_erase hj) (mem_of_mem_erase hj'),
-    Equiv.refl_toEmbedding, map_refl] at this
+    map_erase_swap (mem_of_mem_erase hj) (mem_of_mem_erase hj')] at this
   exact this.symm
 
 omit [DecidableEq ι] in
@@ -221,13 +231,12 @@ theorem integral_cavityU_sub_erase_eq {j₀ j j' : κ} (hj : j ∈ T.erase j₀)
         Z[fun k j => φ (g k j)](S, (T.erase j₀).erase j') /
           Z[fun k j => φ (g k j)](S, T.erase j₀))
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
-  have := integral_embeddingSum_map_perm μ φ (Equiv.refl ι) (Equiv.swap j j')
+  have := integral_embeddingSum_map_perm_cols μ φ (Equiv.swap j j')
     fun Z => G (Z S (T.erase j) / Z S T - Z S ((T.erase j₀).erase j) / Z S (T.erase j₀))
   beta_reduce at this
   rw [map_swap_of_mem (mem_of_mem_erase hj) (mem_of_mem_erase hj'),
     map_erase_swap hj hj', map_swap_of_mem hj hj',
-    map_erase_swap (mem_of_mem_erase hj) (mem_of_mem_erase hj'),
-    Equiv.refl_toEmbedding, map_refl] at this
+    map_erase_swap (mem_of_mem_erase hj) (mem_of_mem_erase hj')] at this
   exact this.symm
 
 /-- **By symmetry, the law of the row difference `u_{S - i}(j) - u_S(j)` does not depend on the
@@ -242,11 +251,10 @@ theorem integral_cavityU_sub_erase_row_eq {i : ι} {j j' : κ} (hj : j ∈ T) (h
           Z[fun k j => φ (g k j)](S.erase i, T) -
         Z[fun k j => φ (g k j)](S, T.erase j') / Z[fun k j => φ (g k j)](S, T))
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
-  have := integral_embeddingSum_map_perm μ φ (Equiv.refl ι) (Equiv.swap j j')
+  have := integral_embeddingSum_map_perm_cols μ φ (Equiv.swap j j')
     fun Z => G (Z (S.erase i) (T.erase j) / Z (S.erase i) T - Z S (T.erase j) / Z S T)
   beta_reduce at this
-  rw [map_swap_of_mem hj hj', map_erase_swap hj hj', Equiv.refl_toEmbedding, map_refl,
-    map_refl] at this
+  rw [map_swap_of_mem hj hj', map_erase_swap hj hj'] at this
   exact this.symm
 
 section Empirical

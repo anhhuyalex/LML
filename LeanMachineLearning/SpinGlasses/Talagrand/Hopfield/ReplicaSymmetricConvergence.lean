@@ -190,10 +190,14 @@ theorem exists_const_abs_scaled_magnetization_sub_le_and_noise_le :
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - m| ≤ ρ₀ + K / Fintype.card ι ∧
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[
+            orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]] ∂P - m| ≤
+        ρ₀ + K / Fintype.card ι ∧
       s ^ 4 * ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ ρ₀ ^ 2 + K / Fintype.card ι := by
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[
+            orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]] ∂P ≤
+        ρ₀ ^ 2 + K / Fintype.card ι := by
   obtain ⟨L, hL, H⟩ :=
     exists_const_integral_measureReal_magnetizationGibbs_notNear_le.{u, v, w}
   refine ⟨L, hL, fun {m ρ₀} hm hρ₀ hρm {β h} hβ hh hroot => ?_⟩
@@ -350,46 +354,34 @@ private theorem exists_radius_forall_exists_const_abs_sub_le {Λ β h m τ : ℝ
     have h1 := hfin.2 hlt
     exact ⟨s1.trans h1, s2.trans h1, s3.trans h1, s4.trans h1⟩
 
-/-- For scaled patterns and `M ≤ N`, the means `μ_N` of `m_{k₀}`, `q_N` of `R_{1,2}`, `ρ_N` of
-`∑_{k ≠ k₀} m_k²` and `r_N` of `∑_{k ≠ k₀} m_k(σ¹) m_k(σ²)` satisfy `|μ_N| ≤ 1`, `|q_N| ≤ 1` and
-`0 ≤ r_N ≤ ρ_N ≤ N`. -/
-private theorem scaled_overlap_parameters_mem {Ω : Type w} {ι : Type u} {κ : Type v}
+/-- For `M ≤ N` and any random Gibbs measure `G`, the means `μ_N` of `m_{k₀}`, `q_N` of `R_{1,2}`,
+`ρ_N` of `∑_{k ≠ k₀} m_k²` and `r_N` of `∑_{k ≠ k₀} m_k(σ¹) m_k(σ²)` satisfy `|μ_N| ≤ 1`,
+`|q_N| ≤ 1` and `0 ≤ r_N ≤ ρ_N ≤ N`. -/
+private theorem overlap_parameters_mem {Ω : Type w} {ι : Type u} {κ : Type v}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
     [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P)
-    (hκ : Fintype.card κ ≤ Fintype.card ι) (β h s : ℝ) :
-    |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P| ≤ 1 ∧
+    (hκ : Fintype.card κ ≤ Fintype.card ι) (G : (ι × κ → ℤˣ) → Measure (ι → ℤˣ))
+    [∀ a, IsProbabilityMeasure (G a)] :
+    |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀ ∂G (fun p => ζ p ω) ∂P| ≤ 1 ∧
       0 ≤ ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P ∧
+        ∂((G fun p => ζ p ω).prod (G fun p => ζ p ω)) ∂P ∧
       ∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P ≤
+        ∂((G fun p => ζ p ω).prod (G fun p => ζ p ω)) ∂P ≤
         ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
-          hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ∧
+          hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2 ∂G (fun p => ζ p ω) ∂P ∧
       ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
-          hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ Fintype.card ι ∧
+          hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2 ∂G (fun p => ζ p ω) ∂P ≤
+        Fintype.card ι ∧
       |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P| ≤ 1 := by
-  have hprob (a : ι × κ → ℤˣ) : IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ : ι => h,
-      fun i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
-          (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))] :=
-    isProbabilityMeasure_tilted .of_finite
-  obtain ⟨g1, g2, g3, g4⟩ := integral_integral_overlap_parameters_le k₀ hpiv hm
-    (fun a => hopfieldRowGibbs[ι, β, fun _ : ι => h,
-      fun i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
-          (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))])
+        ∂((G fun p => ζ p ω).prod (G fun p => ζ p ω)) ∂P| ≤ 1 := by
+  obtain ⟨g1, g2, g3, g4⟩ := integral_integral_overlap_parameters_le k₀ hpiv hm G
     (Finset.univ.filter (· ≠ k₀))
-  exact ⟨abs_integral_le_of_forall_abs_le _ fun ω => have := hprob fun p => ζ p ω
-    abs_integral_le_of_forall_abs_le _ fun σ =>
+  exact ⟨abs_integral_le_of_forall_abs_le _ fun ω => abs_integral_le_of_forall_abs_le _ fun σ =>
       abs_hopfieldMagnetization_apply_le_one (fun i k => ζ (i, k) ω) σ k₀, g1, g2,
     g3.trans (Nat.cast_le.2 ((Finset.card_le_univ _).trans hκ)), g4⟩
 
@@ -412,23 +404,29 @@ theorem exists_const_abs_scaled_overlap_sub_replicaSymmetric_le :
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
-      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
+          ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
       IsHopfieldRSSolution (Fintype.card κ / Fintype.card ι) β b h m μ q r →
       |∫ ω, ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P - μ| ≤ K / Fintype.card ι ∧
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P - μ| ≤
+          K / Fintype.card ι ∧
       |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - q| ≤ K / Fintype.card ι ∧
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P - q| ≤
+            K / Fintype.card ι ∧
       |∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
-        ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P -
+        ∂hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]] ∂P -
           Fintype.card κ / Fintype.card ι * (1 - b * (1 - q) ^ 2) / (1 - b * (1 - q)) ^ 2| ≤
         K / Fintype.card ι ∧
       |∫ ω, ∫ x, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) x.1 k *
             hopfieldMagnetization (fun i k => ζ (i, k) ω) x.2 k
-        ∂(scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω].prod
-          scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω]) ∂P - r| ≤ K / Fintype.card ι := by
+        ∂(hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]].prod
+          hopfieldRowGibbs[ι, β, fun _ => h, mappedPatternRows[S; ζ, ω]]) ∂P - r| ≤
+            K / Fintype.card ι := by
   obtain ⟨L₀, hL₀, H₀⟩ := exists_const_abs_scaled_mean_sub_integral_tanh_le.{u, v, w}
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_abs_scaled_noise_equations_le.{u, v, w}
   obtain ⟨L₂, hL₂, H₂⟩ := exists_const_abs_scaled_magnetization_sub_le_and_noise_le.{u, v, w}
@@ -451,22 +449,28 @@ theorem exists_const_abs_scaled_overlap_sub_replicaSymmetric_le :
   obtain ⟨K₂, hK₂, H₂⟩ := H₂ hm hρ₀ hρm hβ.le hh hroot
   obtain ⟨K, hK, H₄⟩ := H₄ (add_pos hK₀ hK₁) hK₂
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1 b μ q r hb hS
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1 S hSeq b μ q r hb hS
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   obtain ⟨hα1, hreg⟩ := hadm ((div_le_iff₀ hNr).2 hload)
   have hCα := hC _ (by positivity) hreg b
     ⟨hb ▸ by positivity, hb ▸ mul_le_of_le_one_right hβ0.le (pow_le_one₀ hs0 hs1)⟩
   have hmono {L : ℝ} (hL : 0 < L) (hL' : L ≤ _) := hopfield_load_mono hL hL' hβ0 hNr.le hload
-  obtain ⟨e1, e2⟩ := H₀ k₀ hζ hN (hmono (by positivity) (by linarith)) hs0 hs1 hb
+  obtain ⟨e1, e2⟩ := H₀ k₀ hζ hN (hmono (by positivity) (by linarith)) hs0 hs1 hSeq hb
     rfl rfl rfl
-  obtain ⟨e3, e4⟩ := H₁ k₀ hζ hN (hmono (by positivity) (by linarith)) hs0 hs1 hb
+  obtain ⟨e3, e4⟩ := H₁ k₀ hζ hN (hmono (by positivity) (by linarith)) hs0 hs1 hSeq hb
     rfl rfl rfl
   obtain ⟨f1, f2⟩ := H₂ k₀ hζ hN (by
     rw [hρsq]
     refine (hmono (L := (6400 + 2 * Λ) * L₂) (by positivity) (by linarith)).trans_eq ?_
     field_simp) hs0 hs1
-  obtain ⟨g0, g1, g2, g3, g4⟩ := scaled_overlap_parameters_mem k₀ hζ.apply_pivot
-    hζ.aemeasurable (Nat.cast_le.1 ((div_le_one hNr).1 hα1)) β h s
+  rw [← hSeq] at f1 f2
+  have hprob (a : ι × κ → ℤˣ) : IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ : ι => h,
+      fun i => S (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))] :=
+    isProbabilityMeasure_tilted .of_finite
+  obtain ⟨g0, g1, g2, g3, g4⟩ := overlap_parameters_mem k₀ hζ.apply_pivot
+    hζ.aemeasurable (Nat.cast_le.1 ((div_le_one hNr).1 hα1)) fun a =>
+      hopfieldRowGibbs[ι, β, fun _ : ι => h,
+        fun i => S (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))]
   have hK01 {a : ℝ} (ha : a ≤ K₀ + K₁) : a / Fintype.card ι ≤ (K₀ + K₁) / Fintype.card ι :=
     div_le_div_of_nonneg_right ha hNr.le
   have h0 := hK01 (le_add_of_nonneg_right hK₁.le)
@@ -505,7 +509,7 @@ theorem exists_const_abs_overlap_sub_replicaSymmetric_le :
   obtain ⟨hex, K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨fun α hα hα' => hex α hα hα' β ⟨by linarith, le_rfl⟩, K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload μ q r hS
-  have h1 := H k₀ hζ hN hload zero_le_one le_rfl (b := β) (by ring) hS
+  have h1 := H k₀ hζ hN hload zero_le_one le_rfl rfl (b := β) (by ring) hS
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 

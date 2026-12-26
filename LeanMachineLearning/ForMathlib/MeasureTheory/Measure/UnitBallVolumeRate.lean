@@ -57,8 +57,8 @@ private theorem tendsto_log_sqrt_pow_mul_div_Gamma (k : ℕ) :
   have hΓ : 0 < Real.Gamma (((n + k : ℕ) : ℝ) / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
   have hk : ((n + k : ℕ) : ℝ) = n + k := Nat.cast_add n k
   simp only [Function.comp_apply, id_eq]
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_div (by positivity) hΓ.ne',
-    Real.log_pow, Real.log_pow, Real.log_sqrt hn'.le, Real.log_sqrt Real.pi_pos.le,
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_div (by positivity) hΓ.ne']
+  simp only [Real.log_pow, Real.log_sqrt hn'.le, Real.log_sqrt Real.pi_pos.le,
     Real.log_div hd'.ne' hn'.ne', Real.log_div hd'.ne' two_ne_zero]
   generalize Real.log (Real.Gamma (((n + k : ℕ) : ℝ) / 2 + 1)) = g
   generalize Real.log ((n + k : ℕ) : ℝ) = b

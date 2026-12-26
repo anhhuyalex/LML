@@ -36,7 +36,7 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
     (ρ q : Fin d → Fin d → ℝ) {Dq DA : ℝ} (hq : ∀ u v, |q u v| ≤ Dq)
     (hA : ∀ u v, |ρ u v - q u v| ≤ DA)
     (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M) (hFb : ∀ σ, |F σ| ≤ M)
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : Fin d → Ω → ℝ}
+    {P : Measure Ω} {Z : Fin d → Ω → ℝ}
     (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0) (hcov : ∀ x y, ∫ ω, Z x ω * Z y ω ∂P = q x y)
     {b : ℝ} (hb : 0 < b) :
@@ -45,6 +45,7 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
       |V| ≤ b * ((d : ℝ) * d * Dq *
           (4 * (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * M * d) +
         (d : ℝ) * d * DA * (2 * ((Fintype.card R : ℝ) + 1) * M * d)) := by
+  have := hZ.isProbabilityMeasure
   obtain ⟨_⟩ : Nonempty (LinearOrder R) :=
     ⟨LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective⟩
   have hqs (u v : Fin d) : q u v = q v u := by

@@ -30,6 +30,8 @@ Chapter 6 (the order parameter of the diluted SK model).
 * `MeasureTheory.transportCost_le_lintegral_of_hasLaw_of_hasLaw`: any pair of random variables
   with laws `μ` and `ν` bounds the cost.
 * `MeasureTheory.transportCost_map_le`: pushing couplings forward along measurable maps.
+* `MeasureTheory.integral_sub_integral_eq_of_coupling`: a difference of integrals as one integral
+  against a coupling.
 * `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
   normed space; `MeasureTheory.ofReal_abs_integral_sub_le_transportCost` is the real case.
 * `MeasureTheory.tendsto_integral_of_tendsto_transportCost`: vanishing transport cost gives
@@ -96,6 +98,21 @@ theorem transportCost_map_le {α' β' : Type*} [MeasurableSpace α'] [Measurable
     ⟨by fun_prop, by rw [← hπ.fst_eq, Measure.fst, Measure.map_map hf measurable_fst]; rfl⟩
     ⟨by fun_prop, by rw [← hπ.snd_eq, Measure.snd, Measure.map_map hg measurable_snd]; rfl⟩ hc
 
+/-- The difference of the integrals of `f` and `g` against the marginals of a coupling is the
+integral of `f x - g y` against the coupling. -/
+theorem integral_sub_integral_eq_of_coupling {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure α} {ν : Measure β} {f : α → E} {g : β → E} (hf : Integrable f μ)
+    (hg : Integrable g ν) {π : Measure (α × β)} (hπ : IsCoupling π μ ν) :
+    ∫ x, f x ∂μ - ∫ y, g y ∂ν = ∫ p, (f p.1 - g p.2) ∂π := by
+  obtain ⟨h₁, h₂⟩ := hπ
+  subst h₁ h₂
+  have hfst : ∫ x, f x ∂π.fst = ∫ p, f p.1 ∂π :=
+    integral_map measurable_fst.aemeasurable hf.aestronglyMeasurable
+  have hsnd : ∫ y, g y ∂π.snd = ∫ p, g p.2 ∂π :=
+    integral_map measurable_snd.aemeasurable hg.aestronglyMeasurable
+  rw [hfst, hsnd]
+  exact (integral_sub (hf.comp_measurable measurable_fst) (hg.comp_measurable measurable_snd)).symm
+
 section Lipschitz
 
 variable [PseudoEMetricSpace α] {μ ν : Measure α}
@@ -108,13 +125,7 @@ normed space, integrable against `μ` and `ν`, and a coupling `π` of `μ` and 
 theorem enorm_integral_sub_le_of_coupling {g : α → E} {K : NNReal} (hg : LipschitzWith K g)
     (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (hπ : IsCoupling π μ ν) :
     ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
-  obtain ⟨h₁, h₂⟩ := hπ
-  subst h₁ h₂
-  have i₁ : Integrable (fun p : α × α => g p.1) π := hμ.comp_measurable measurable_fst
-  have i₂ : Integrable (fun p : α × α => g p.2) π := hν.comp_measurable measurable_snd
-  rw [Measure.fst, Measure.snd, integral_map measurable_fst.aemeasurable hμ.aestronglyMeasurable,
-    integral_map measurable_snd.aemeasurable hν.aestronglyMeasurable, ← integral_sub i₁ i₂,
-    ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  rw [integral_sub_integral_eq_of_coupling hμ hν hπ, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun p => ?_)
   rw [← eDist_eq_eNorm_sub]
   exact hg p.1 p.2
@@ -183,7 +194,8 @@ theorem eq_of_transportCost_edist_eq_zero [BorelSpace α] [IsFiniteMeasure μ] [
     have hμi : Integrable g μ := Integrable.of_bound hgm.aestronglyMeasurable 1 (ae_of_all _ hbd)
     have hνi : Integrable g ν := Integrable.of_bound hgm.aestronglyMeasurable 1 (ae_of_all _ hbd)
     have key := ofReal_abs_integral_sub_le_transportCost hK hg hμi hνi
-    rw [h, mul_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero, abs_nonpos_iff, sub_eq_zero] at key
+    simp only [h, mul_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero, abs_nonpos_iff,
+      sub_eq_zero] at key
     rw [lintegral_coe_eq_integral _ hμi, lintegral_coe_eq_integral _ hνi]
     exact congrArg ENNReal.ofReal key
   have hclosed : ∀ F : Set α, IsClosed F → μ F = ν F := fun F hF => by
@@ -251,9 +263,8 @@ theorem transportCost_le_add [StandardBorelSpace γ] [Nonempty γ] {c₁ : α ×
       rw [map_compProd_prodMkLeft_snd, h₁'.snd_eq, ← h₂'.fst_eq]; exact π₂.disintegrate _
     have hΓ₁ : Γ.map Prod.fst = π₁ := Measure.fst_compProd _ _
     refine (transportCost_le_lintegral (π := Γ.map fun p => (p.1.1, p.2)) ⟨?_, ?_⟩ c₃).trans ?_
-    · rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop)]
-      change Γ.map (Prod.fst ∘ Prod.fst) = μ
-      rw [← Measure.map_map measurable_fst measurable_fst, hΓ₁]; exact h₁'.fst_eq
+    · rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop), ← h₁'.fst_eq, ← hΓ₁]
+      exact (Measure.map_map measurable_fst measurable_fst).symm
     · rw [Measure.snd, Measure.map_map measurable_snd (by fun_prop), ← h₂'.snd_eq, ← hΓ,
         Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
       rfl
@@ -301,13 +312,11 @@ theorem exists_pi_coupling (c : ∀ i, α i × β i → ℝ≥0∞) (hc : ∀ i,
   have hsplit : Measurable split := by fun_prop
   refine ⟨(Measure.pi π).map split, ⟨?_, ?_⟩, ?_⟩
   · rw [Measure.fst, Measure.map_map measurable_fst hsplit]
-    change (Measure.pi π).map (fun p i => (p i).1) = _
-    rw [Measure.pi_map_pi (fun i => measurable_fst.aemeasurable)]
-    exact congrArg Measure.pi (funext fun i => (hπ i).fst_eq)
+    exact (Measure.pi_map_pi fun i => measurable_fst.aemeasurable).trans
+      (congrArg Measure.pi (funext fun i => (hπ i).fst_eq))
   · rw [Measure.snd, Measure.map_map measurable_snd hsplit]
-    change (Measure.pi π).map (fun p i => (p i).2) = _
-    rw [Measure.pi_map_pi (fun i => measurable_snd.aemeasurable)]
-    exact congrArg Measure.pi (funext fun i => (hπ i).snd_eq)
+    exact (Measure.pi_map_pi fun i => measurable_snd.aemeasurable).trans
+      (congrArg Measure.pi (funext fun i => (hπ i).snd_eq))
   · have hm : Measurable fun p : (∀ i, α i) × (∀ i, β i) => ∑ i, c i (p.1 i, p.2 i) :=
       Finset.measurable_sum _ fun i _ => (hc i).comp
         (((measurable_pi_apply i).comp measurable_fst).prodMk
@@ -338,7 +347,6 @@ theorem sum_transportCost_eq_iInf (c : ∀ i, α i × β i → ℝ≥0∞) (μ :
       (fun π : {π : Measure (α i × β i) // IsCoupling π (μ i) (ν i)} =>
         ∫⁻ p, c i p ∂π.val)).symm
   · intro t π π'
-    classical
     refine ⟨fun i => if ∫⁻ p, c i p ∂(π i).val ≤ ∫⁻ p, c i p ∂(π' i).val then π i
       else π' i, fun i _ => ?_⟩
     dsimp only

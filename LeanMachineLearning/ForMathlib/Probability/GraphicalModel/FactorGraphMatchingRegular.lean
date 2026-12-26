@@ -223,9 +223,13 @@ theorem betheFreeEntropy_matching_odds (scope : V → Finset G.edgeFinset)
   have hD : 0 < 2 + ((n : ℝ) + 1) * x := by positivity
   have h1 : 0 < 1 + x := by linarith
   have e2 : (n : ℝ) + 2 - 1 = n + 1 := by ring
-  rw [e2, Real.log_div (mul_pos hK hL).ne' (pow_pos hD 2).ne', Real.log_mul hK.ne' hL.ne',
-    Real.log_pow, Real.log_div hL.ne' (pow_pos h1 (n + 2)).ne', Real.log_pow,
-    Real.log_div hL.ne' (mul_pos hD h1).ne', Real.log_mul hD.ne' h1.ne']
+  have l1 := Real.log_div (mul_pos hK hL).ne' (pow_pos hD 2).ne'
+  have l2 := Real.log_div hL.ne' (pow_pos h1 (n + 2)).ne'
+  have l3 := Real.log_div hL.ne' (mul_pos hD h1).ne'
+  rw [Real.log_mul hK.ne' hL.ne', Real.log_pow] at l1
+  rw [Real.log_pow] at l2
+  rw [Real.log_mul hD.ne' h1.ne'] at l3
+  rw [e2, l1, l2, l3]
   push_cast
   ring
 

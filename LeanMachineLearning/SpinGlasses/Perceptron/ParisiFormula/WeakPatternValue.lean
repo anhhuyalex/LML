@@ -69,8 +69,8 @@ theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hfu : ∀ θ, f
       (∫ θ, monotonePathRecursion (f θ) 1 p ∂ν + ε * (∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν) +
         ε ^ 2 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν) -
           ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 3 * |ε| ^ 3 := by
-  rw [← integral_sub .of_finite .of_finite, ← integral_const_mul, ← integral_const_mul,
-    ← integral_add .of_finite .of_finite, ← integral_add .of_finite .of_finite,
+  rw [← integral_sub .of_finite .of_finite, ← integral_const_mul, ← integral_const_mul]
+  rw [← integral_add .of_finite .of_finite, ← integral_add .of_finite .of_finite,
     ← integral_sub .of_finite .of_finite, ← Real.norm_eq_abs]
   exact (norm_integral_le_of_norm_le_const (ae_of_all ν fun θ =>
     abs_monotonePathRecursion_add_const_mul_sub_le (hfu θ) (hu θ) (hB θ) (hKc θ) (hK θ) hp

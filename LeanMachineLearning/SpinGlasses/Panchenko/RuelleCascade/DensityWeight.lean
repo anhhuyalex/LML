@@ -86,8 +86,9 @@ theorem prod_div_take_eq {Y : (p : ℕ) → (Fin p → X) → ℝ≥0∞} (hY0 :
     rw [Fin.prod_univ_castSucc]
     simp only [Fin.val_castSucc, Fin.val_last, Fin.snoc_castSucc, Fin.snoc_last]
     rw [h r le_rfl, Finset.prod_congr rfl fun i _ => by rw [h i i.isLt.le],
-      ih (fun p hp => hY0 p (by omega)) fun p hp => hYt p (by omega), Fin.take_eq_self, mul_comm]
-    exact ENNReal.div_mul_div_cancel (hY0 r (by omega) _) (hYt r (by omega) _)
+      ih (fun p hp => hY0 p (by omega)) fun p hp => hYt p (by omega), Fin.take_eq_self]
+    exact (mul_comm _ _).trans
+      (ENNReal.div_mul_div_cancel (hY0 r (by omega) _) (hYt r (by omega) _))
 
 section WeightQuotient
 

@@ -625,7 +625,7 @@ by $N^{-1}$.
 \end{proof}
 
 \begin{theorem}[Concentration of the Gibbs measure at zero temperature]\label{thm:sg:concentration}
-  \lean{ProbabilityTheory.tendsto_count_tilted_neg_mul_real_singleton,
+  \lean{TauCeti.tendsto_gibbs_real_singleton,
         MeasureTheory.tendsto_measureReal_tilted_neg_mul_setOf_add_le,
         MeasureTheory.tendsto_integral_count_tilted_max}
   \leanok
@@ -651,6 +651,8 @@ proportional to $e^{-\beta E}$, then $\mu_\beta(E\ge e_0+\delta)\to0$ for every 
 0\le G_\beta(\{a\})=\frac{e^{\beta H(a)}}{Z(\beta)}\le e^{-\beta(\max H-H(a))}\longrightarrow0
 \]
 if $H(a)<\max H$. All maximizers have the same probability, and the sum of these probabilities tends to $1$.
+In Lean this is \texttt{TauCeti.tendsto\_gibbs\_real\_singleton} applied to the energy $-H$, where Tau
+Ceti's \texttt{gibbs U} at $\beta$ has weights proportional to $e^{-\beta U}$.
 
 For a general measure, the mean energy $\int E\,d\mu_\beta$ tends to $e_0$
 (\texttt{tendsto\_integral\_tilted\_neg\_mul\_atTop}). By Markov's inequality for $E-e_0\ge0$
@@ -1484,8 +1486,10 @@ $\mathbb E\sum_n|f_n|=\sum_n\|f_n\|_{L^1}<\infty$.
 \end{proof}
 
 \begin{lemma}[Gaussian exponential moments]\label{lem:sg:gaussexp}
-  \lean{ProbabilityTheory.hasGaussianLaw_hasLaw, ProbabilityTheory.integral_exp_mul_of_hasGaussianLaw,
-        ProbabilityTheory.integrable_exp_mul_of_hasGaussianLaw, ProbabilityTheory.eLpNorm_one_mul_exp_le,
+  \lean{ProbabilityTheory.HasGaussianLaw.hasLaw_gaussianReal,
+        ProbabilityTheory.integral_exp_mul_of_hasGaussianLaw,
+        ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_gaussianReal,
+        ProbabilityTheory.eLpNorm_one_mul_exp_le,
         ProbabilityTheory.ae_summable_and_integrable_tsum_mul_exp,
         ProbabilityTheory.HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le,
         ProbabilityTheory.eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF,
@@ -1636,9 +1640,9 @@ shows that it is a Gaussian field, so that the results of the next sections appl
 
 \begin{lemma}[The law of a Gaussian series]\label{lem:sg:serieslaw}
   \lean{ProbabilityTheory.isGaussian_pi, ProbabilityTheory.hasGaussianLaw_coord,
-        ProbabilityTheory.iIndepFun_coord, ProbabilityTheory.map_finsetSum_dotProduct,
+        ProbabilityTheory.iIndepFun_coord,
         ProbabilityTheory.ae_summable_dotProduct, ProbabilityTheory.map_tsum_dotProduct_eq_gaussianReal,
-        ProbabilityTheory.integral_tsum_dotProduct_eq_zero, ProbabilityTheory.sqrt_dotProduct_self_sum_le,
+        ProbabilityTheory.integral_tsum_dotProduct_eq_zero,
         ProbabilityTheory.hasGaussianLaw_tsum_dotProduct, ProbabilityTheory.ae_summable_of_tsum_eLpNorm_ne_top}
   \leanok
   \uses{lem:sg:gaussseries}
@@ -1652,22 +1656,20 @@ Gaussian vector.
 
 \begin{proof}
   \leanok
-\emph{Step 1 (finite partial sums).} The variables $X_p=a_p\cdot g_p$ are independent centered Gaussians
-with variance $\|a_p\|^2$ (Lemma~\ref{lem:sg:gaussseries}). So for a finite set $F$ of indices
-\[S_F=\sum_{p\in F}X_p\sim\mathcal N(0,v_F),\qquad v_F=\sum_{p\in F}\|a_p\|^2 .\]
+\emph{Step 1 (finite partial sums).} The vectors $X_p=(a^s_p\cdot g_p)_{s\in S}$ are linear images of the
+independent standard Gaussian vectors $g_p$, so they are independent centered Gaussian vectors. Hence
+$S_F=\sum_{p\in F}X_p$ is a centered Gaussian vector for every finite set $F$ of indices.
 
-\emph{Step 2 (almost sure convergence).} We have $\sum_p\|X_p\|_{L^1}\le\sum_p\|a_p\|<\infty$, hence
-$\sum_p|X_p|<\infty$ and $S_F\to H_a$ almost surely along the finite sets $F$.
+\emph{Step 2 (almost sure convergence).} For each $s$ we have
+$\sum_p\|a^s_p\cdot g_p\|_{L^1}\le\sum_p\|a^s_p\|<\infty$, hence $\sum_p|a^s_p\cdot g_p|<\infty$ almost surely,
+and $S_F\to(H_{a^s})_{s\in S}$ almost surely along the finite sets $F$.
 
-\emph{Step 3 (the law of the limit).} With $v=\sum_p\|a_p\|^2$, dominated convergence ($|e^{itS_F}|=1$) gives
-\[\mathbb E\big[e^{itH_a}\big]=\lim_F\mathbb E\big[e^{itS_F}\big]
- =\lim_Fe^{-v_Ft^2/2}=e^{-vt^2/2}\qquad(t\in\mathbb R),\]
-and the characteristic function determines the law.
+\emph{Step 3 (the limit is Gaussian).} An almost sure limit of Gaussian vectors is Gaussian, because the
+characteristic functions converge. So $(H_{a^s})_{s\in S}$ is a Gaussian vector.
 
-\emph{Step 4 (vectors).} For $c\in\mathbb R^S$, almost surely
-\[\sum_{s\in S}c_sH_{a^s}=\sum_p\Big(\sum_{s\in S}c_sa^s_p\Big)\cdot g_p,\qquad
- \sum_p\Big\|\sum_sc_sa^s_p\Big\|\le\sum_s|c_s|\sum_p\|a^s_p\|<\infty .\]
-By Step 3 every linear combination of the $H_{a^s}$ is a real Gaussian variable, so the vector is Gaussian.
+\emph{Step 4 (the law of one series).} By Step 2 sum and expectation may be exchanged, so $\mathbb EH_a=0$. By
+Lemma~\ref{lem:sg:gaussseries}, $\mathbb EH_a^2=\sum_p\|a_p\|^2$. A real Gaussian variable is determined by its
+mean and its variance.
 \end{proof}
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
@@ -1698,6 +1700,31 @@ covariances has the smaller expected log-partition function. This inequality giv
 $N\mapsto\mathbb E[\log Z_N]$ in Section~\ref{sec:sg:gt}. Formalized in
 \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/LogPartition.lean} and
 \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/Covariance.lean}.
+
+\begin{lemma}[A derivative in a parameter is measurable]\label{lem:sg:measurable-parameter-derivative}
+  \lean{MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.stronglyMeasurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.measurable_of_hasDerivAt_param_of_eventually,
+        MeasureTheory.aestronglyMeasurable_of_hasFDerivAt_param_of_eventually}
+  \leanok
+\litsource{No source found for this form; standard}
+Let $E$ be a finite-dimensional normed space over $\mathbb R$ or $\mathbb C$, let $F$ be a normed space, and let
+$G_\omega:E\to F$ depend on a point $\omega$ of a measure space. Suppose that $\omega\mapsto G_\omega(y)$ is almost
+everywhere strongly measurable for all $y$ near $x$, and that $G_\omega$ has the derivative $G'_\omega$ at $x$ for almost
+every $\omega$. Then $\omega\mapsto G'_\omega$ is almost everywhere strongly measurable. If $E$ is the field and the two
+hypotheses hold without exceptional sets, then $\omega\mapsto G'_\omega$ is strongly measurable.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $E$ is the field, $G'_\omega$ is the limit of the difference quotients $n\,(G_\omega(x+1/n)-G_\omega(x))$, and these are
+measurable for large $n$. In finite dimension a linear map is determined by its values on a finite basis, so the partial
+derivatives give the claim.
+
+The dimension has to be finite. Let $E=\ell^1$, and let $G_\omega(y)=\sum_nr_n(\omega)y_n$ with independent random signs
+$r_n$. For fixed $y$ this is measurable, and the derivative is $r(\omega)\in\ell^\infty$. Different sequences of signs have
+distance $2$ in $\ell^\infty$, so a separable set contains only countably many of them, and $r$ takes its value in a
+countable set with probability $0$. So $r$ is not almost everywhere strongly measurable.
+\end{proof}
 
 \begin{lemma}[Derivative of the expected log-partition function along a path]\label{lem:sg:pathderiv}
   \lean{MeasureTheory.hasDerivAt_log_sum_exp_path, MeasureTheory.hasDerivAt_integral_log_sum_exp_path}
@@ -2063,7 +2090,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
         ProbabilityTheory.differentiable_gibbs_exponent, ProbabilityTheory.fderiv_gibbs_exponent_apply_single,
         ProbabilityTheory.abs_gibbs_exponent_le, ProbabilityTheory.abs_fderiv_gibbs_exponent_le,
         ProbabilityTheory.exp_gibbs_exponent,
-        ProbabilityTheory.integral_exp_mul_gibbs_average_trig, MeasureTheory.sum_gibbsWeight,
+        ProbabilityTheory.integral_exp_mul_gibbs_average_trig, MeasureTheory.sum_exp_div_sum_exp,
         MeasureTheory.sum_sum_gibbsWeight_mul_le, MeasureTheory.abs_sum_sum_gibbsWeight_mul_le,
         ProbabilityTheory.integral_exp_mul_log_sum_exp_sub_le}
   \leanok
@@ -3138,7 +3165,7 @@ Formalized in \texttt{ForMathlib/Probability/ExchangeableMixture.lean},
 \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/}.
 
 \begin{lemma}[A mixture of i.i.d.\ sequences is exchangeable]\label{lem:sg:mixture}
-  \lean{MeasureTheory.Measure.measurable_pi_const, MeasureTheory.Measure.measurable_infinitePi_const,
+  \lean{MeasureTheory.Measure.measurable_infinitePi_const,
         ProbabilityTheory.exists_kernel_infinitePi,
         TauCeti.measurePreserving_infinitePi_comp_of_injective,
         MeasureTheory.Measure.measurePreserving_restrict_infinitePi,
@@ -3715,7 +3742,6 @@ everywhere. If $|f|\le C$, the squares are bounded by $C^2$, and dominated conve
         MeasureTheory.Measure.measurable_pi_family,
         TauCeti.MeasureTheory.measurable_infinitePi,
         MeasureTheory.Measure.map_bind,
-        MeasureTheory.Measure.measurable_pi_curry,
         MeasureTheory.Measure.measurable_map_curry,
         MeasureTheory.Measure.map_prod_infinitePi_eq_compProd,
         MeasureTheory.Measure.map_prod_infinitePi_eq_bind}
@@ -4698,9 +4724,7 @@ Lemma~\ref{lem:sg:slln}(a) with the parameter $R$.
         MeasureTheory.integral_prod_bilin_prod,
         MeasureTheory.integral_prod_mul_prod,
         MeasureTheory.ae_integrable_section_of_integrable_sq_norm,
-        MeasureTheory.ae_integrable_section_of_integrable_sq,
         MeasureTheory.memLp_integral_norm_of_integrable_sq_norm,
-        MeasureTheory.memLp_integral_abs_of_integrable_sq,
         MeasureTheory.sum_sq_norm_integral_le,
         Measurable.integral_prod_right'}
   \leanok
@@ -4942,7 +4966,7 @@ weak limit of their empirical measures. Formalized in
 \begin{lemma}[Empirical measures converge, and a sample is dense in the support]\label{lem:sg:empirical}
   \lean{MeasureTheory.map_coe_empiricalFiniteMeasure,
         ProbabilityTheory.ae_tendsto_empiricalMeasure,
-        MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure,
+        Filter.Tendsto.mapClusterPt_of_empiricalMeasure,
         ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support,
         TauCeti.Probability.empiricalMeasure_apply,
         TauCeti.Probability.ConditionallyIIDWith.tendsto_empiricalMeasure_ae}
@@ -5285,8 +5309,8 @@ it as an argument, which is no restriction, since there is only one.
 
 \begin{lemma}[The $L^p$ class of the sections of a measurable function is measurable]\label{lem:sg:lp-section}
   \lean{TauCeti.measurable_of_measurable_dist,
-        MeasureTheory.inner_toLp_two,
-        MeasureTheory.norm_sq_toLp_two,
+        MeasureTheory.inner_toLp_two_eq_integral_inner,
+        MeasureTheory.MemLp.norm_toLp_sq,
         MeasureTheory.measurable_toLp_section}
   \leanok
 \litsource{Standard fact; used implicitly in Panchenko, Section~1.5, for the vectors
@@ -6026,7 +6050,7 @@ Theorem~\ref{thm:sg:poisson-partition} allows cells with $\mu(A_m)=0$.
 
 \begin{theorem}[Characteristic function and Laplace functional of a Poisson sum]\label{thm:sg:poisson-sum-transforms}
   \lean{ProbabilityTheory.integral_complex_pow_poissonMeasure,
-        ProbabilityTheory.integral_prod_infinitePi_const,
+        MeasureTheory.integral_prod_infinitePi,
         ProbabilityTheory.integral_prod_range_poisson_infinitePi,
         ProbabilityTheory.ae_integrable_poissonCountingMeasure,
         ProbabilityTheory.ae_summable_norm_poissonBlocks,
@@ -6438,7 +6462,7 @@ definition, so $u_n\ge q>t$.
         MeasureTheory.nthLargestAtom_sum_dirac_rank,
         MeasureTheory.tsum_nthLargestAtom_sum_dirac,
         MeasureTheory.finite_superlevel_of_summable,
-        MeasureTheory.sum_dirac_apply,
+        TauCeti.sum_dirac_apply,
         MeasureTheory.exists_equiv_nthLargestAtom_sum_dirac}
   \leanok
   \uses{lem:sg:pd-atoms}
@@ -6776,8 +6800,7 @@ depend on the order of the points.
 \end{proof}
 
 \begin{lemma}[Gaussian marks]\label{lem:sg:pd-gaussian-marked}
-  \lean{ProbabilityTheory.gaussianPDF_zero_one_mul_exp,
-        ProbabilityTheory.gaussianReal_withDensity_exp_mul,
+  \lean{ProbabilityTheory.gaussianReal_withDensity_exp_mul,
         ProbabilityTheory.ofReal_exp_cameronMartin_rpow,
         ProbabilityTheory.gaussianReal_withDensity_cameronMartin_map_sub}
   \leanok
@@ -9494,7 +9517,7 @@ converges absolutely. The second claim holds for bounded functions $\Phi$ with v
   \lean{tsum_pi_subtype_eq_tsum_ite,
         summable_subtype_guard_iff,
         summable_of_tsum_ofReal_lt_top,
-        tsum_div_tsum_eq_one,
+        tsum_div_tsum_eq_one_of_ne_zero,
         tsum_prod_option_some,
         tsum_prod_pi_mul_eval,
         prod_ite_mul_eval,
@@ -9666,7 +9689,7 @@ $t=\varepsilon/c$. (c) For independent variables the variance proxies add.
         Matrix.cholInf_of_lt,
         Real.rpow_neg_lt_iff,
         Measurable.integral_prod_right',
-        MeasureTheory.Measure.smul_cond_eq_restrict}
+        ProbabilityTheory.measure_smul_cond}
   \leanok
 \litsource{Standard facts; for (b) see Lemma~\ref{lem:sg:cholesky} and Panchenko, Section~1.5, before (1.102)}
 (a) A function $f$ on a finite nonempty set with values in a linear order attains its maximum at an

@@ -70,8 +70,6 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   have hN : (Fintype.card ι : ℝ) ≠ 0 := by positivity
   simp only [dilutedPressure, Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, div_one,
     Real.toNNReal_coe, hZ]
-  change (Fintype.card ι : ℝ)⁻¹ * (∫ ω, ∑ i, G (ω (unaryClauseEquiv ι i))
-    ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P)) = ∫ z, G z ∂P
   have hEval (i : ι) :=
     measurePreserving_eval (fun _ : {I : Finset ι // I.card = 1} => P) (unaryClauseEquiv ι i)
   have hi (i : ι) : Integrable (fun ω => G (ω (unaryClauseEquiv ι i)))
@@ -81,8 +79,9 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
       ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P) = ∫ z, G z ∂P :=
     (hEval i).integral_comp_of_aestronglyMeasurable
       hG.aestronglyMeasurable
-  rw [integral_finsetSum _ fun i _ => hi i]
-  simp only [hmean, sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hN]
+  have hsum := integral_finsetSum univ fun i _ => hi i
+  simp only [hmean, sum_const, card_univ, nsmul_eq_mul] at hsum
+  exact (congrArg ((Fintype.card ι : ℝ)⁻¹ * ·) hsum).trans (inv_mul_cancel_left₀ hN _)
 
 /-- The term of (6.105) for `r` unary clauses: there are no cavity spins, so the logarithm of the
 average is the one-site log-partition function minus `log 2`. -/

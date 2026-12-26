@@ -196,7 +196,7 @@ theorem thresholdLawHardInf_le_log_add (hν : Integrable (fun t => max t 0 ^ 2) 
     rw [thresholdLawHardFunctional_def]
     have h2 := Real.log_le_log hρ hrρ.le
     rw [sub_zero] at h1 ⊢
-    rw [zero_div, zero_mul, zero_pow two_ne_zero, zero_mul, zero_div]
+    simp only [zero_div, zero_mul, zero_pow two_ne_zero]
     have h3 : 0 ≤ ν.real univ := measureReal_nonneg
     linarith only [h1, h2, h3]
 

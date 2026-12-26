@@ -67,8 +67,8 @@ private theorem sum_sq_integral_mul_eq_integral_overlap {N : ℕ} (hN : N ≠ 0)
   have hov (τ : Fin 2 → Fin N → ℤˣ) : overlap[N, τ 0, τ 1] * v (τ 0) * v (τ 1) =
       ∑ i, (√(N : ℝ))⁻¹ * ((τ 0 i : ℤ) : ℝ) * v (τ 0) *
         ((√(N : ℝ))⁻¹ * ((τ 1 i : ℤ) : ℝ) * v (τ 1)) := by
-    rw [dotProduct, Finset.mul_sum, Finset.sum_mul, Finset.sum_mul, ← hsq]
-    exact Finset.sum_congr rfl fun i _ => by ring
+    rw [dotProduct, Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ => by rw [← hsq]; ring
   simp_rw [hov]
   rw [integral_finsetSum _ fun i _ => Integrable.of_finite]
   exact Finset.sum_congr rfl fun i _ => by rw [sq, ← integral_pi_fin_two_mul_fun]
@@ -187,6 +187,44 @@ theorem integral_patternField_mul_deriv_eq {Ω : Type*} [MeasurableSpace Ω] {Q 
     fun σ => u' patternField[N, σ, ω.1 a]
   simp only [hw2, one_mul, hov]
 
+/-- The mean of the correction plus the diagonal covariance is `N⁻¹` times a sum over the patterns
+of differences of means. -/
+private theorem integral_patternCorrection_add_eq_sum {N M : ℕ} (u' u'' : ℝ → ℝ)
+    (x : Fin M → Fin N → ℝ) (G : Measure (Fin N → ℤˣ)) [IsFiniteMeasure G] :
+    ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, x a] -
+        patternField[N, σ, x a] * u' patternField[N, σ, x a]) +
+        (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, x a] * u' patternField[N, σ, x a]) ∂G =
+      (N : ℝ)⁻¹ * ∑ a, ((∫ σ, u'' patternField[N, σ, x a] + u' patternField[N, σ, x a] ^ 2 ∂G) -
+        ∫ σ, patternField[N, σ, x a] * u' patternField[N, σ, x a] ∂G) := by
+  have h (σ : Fin N → ℤˣ) : (N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, x a] -
+      patternField[N, σ, x a] * u' patternField[N, σ, x a]) +
+      (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, x a] * u' patternField[N, σ, x a] =
+      (N : ℝ)⁻¹ * ∑ a, ((u'' patternField[N, σ, x a] + u' patternField[N, σ, x a] ^ 2) -
+        patternField[N, σ, x a] * u' patternField[N, σ, x a]) := by
+    rw [← mul_add, ← Finset.sum_add_distrib]
+    exact congrArg _ (Finset.sum_congr rfl fun a _ => by ring)
+  simp_rw [h]
+  rw [integral_const_mul, integral_finsetSum _ fun a _ => Integrable.of_finite]
+  exact congrArg _ (Finset.sum_congr rfl fun a _ =>
+    integral_sub Integrable.of_finite Integrable.of_finite)
+
+/-- The mean of the overlap times the covariance of two replicas is `N⁻¹` times a sum over the
+patterns. -/
+private theorem integral_overlap_mul_patternCovariance_eq_sum {N M : ℕ} (u' : ℝ → ℝ)
+    (x : Fin M → Fin N → ℝ) (G : Measure (Fin 2 → Fin N → ℤˣ)) [IsFiniteMeasure G] :
+    ∫ τ, overlap[N, τ 0, τ 1] * ((N : ℝ)⁻¹ *
+        ∑ a, u' patternField[N, τ 0, x a] * u' patternField[N, τ 1, x a]) ∂G =
+      (N : ℝ)⁻¹ * ∑ a, ∫ τ, overlap[N, τ 0, τ 1] *
+        u' patternField[N, τ 0, x a] * u' patternField[N, τ 1, x a] ∂G := by
+  have h (τ : Fin 2 → Fin N → ℤˣ) : overlap[N, τ 0, τ 1] * ((N : ℝ)⁻¹ *
+      ∑ a, u' patternField[N, τ 0, x a] * u' patternField[N, τ 1, x a]) =
+      (N : ℝ)⁻¹ * ∑ a, overlap[N, τ 0, τ 1] * u' patternField[N, τ 0, x a] *
+        u' patternField[N, τ 1, x a] := by
+    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  simp_rw [h]
+  rw [integral_const_mul, integral_finsetSum _ fun a _ => Integrable.of_finite]
+
 /-- **The finite-size identity behind (6.14)** (OpenAI, proof of Proposition 6.2). For the Gibbs
 measure of `∑ a, u(b_a(σ)) + H(q, σ)` as in `integral_patternField_mul_deriv_eq`, let
 `B_N(σ, σ') = N⁻¹ ∑ a, u'(b_a(σ)) u'(b_a(σ'))` and
@@ -228,46 +266,16 @@ theorem integral_patternCorrection_add_patternCovariance_eq {Ω : Type*} [Measur
     (fun ω σ => by simp only [dotProduct, mul_comm])
   have hY (a : Fin M) := integrable_integral_overlap_mul_patternField (Q := Q) hH huc hu'm hu'b a
   -- both sides are `N⁻¹` times a sum over the patterns of Gibbs averages
-  have hLHS (ω : (Fin M → Fin N → ℝ) × Ω) :
-      ∫ σ, ((N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, ω.1 a] -
-        patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]) +
-        (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a])
-        ∂Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ) =
-      (N : ℝ)⁻¹ * ∑ a, ((∫ σ, u'' patternField[N, σ, ω.1 a] + u' patternField[N, σ, ω.1 a] ^ 2
-        ∂Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)) -
-        ∫ σ, patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]
-        ∂Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)) := by
-    have h (σ : Fin N → ℤˣ) : (N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, ω.1 a] -
-        patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]) +
-        (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a] =
-        (N : ℝ)⁻¹ * ∑ a, ((u'' patternField[N, σ, ω.1 a] + u' patternField[N, σ, ω.1 a] ^ 2) -
-          patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]) := by
-      rw [← mul_add, ← Finset.sum_add_distrib]
-      exact congrArg _ (Finset.sum_congr rfl fun a _ => by ring)
-    simp_rw [h]
-    rw [integral_const_mul, integral_finsetSum _ fun a _ => Integrable.of_finite]
-    exact congrArg _ (Finset.sum_congr rfl fun a _ =>
-      integral_sub Integrable.of_finite Integrable.of_finite)
-  have hRHS (ω : (Fin M → Fin N → ℝ) × Ω) :
-      ∫ τ : Fin 2 → Fin N → ℤˣ, overlap[N, τ 0, τ 1] * ((N : ℝ)⁻¹ *
-        ∑ a, u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 1, ω.1 a]) ∂(Measure.pi fun _ =>
-          Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)) =
-      (N : ℝ)⁻¹ * ∑ a, ∫ τ : Fin 2 → Fin N → ℤˣ, overlap[N, τ 0, τ 1] *
-        u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 1, ω.1 a] ∂Measure.pi fun _ =>
-          Measure.count.tilted (fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ) := by
-    have h (τ : Fin 2 → Fin N → ℤˣ) : overlap[N, τ 0, τ 1] * ((N : ℝ)⁻¹ *
-        ∑ a, u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 1, ω.1 a]) =
-        (N : ℝ)⁻¹ * ∑ a, overlap[N, τ 0, τ 1] * u' patternField[N, τ 0, ω.1 a] *
-          u' patternField[N, τ 1, ω.1 a] := by
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun a _ => by ring
-    simp_rw [h]
-    rw [integral_const_mul, integral_finsetSum _ fun a _ => Integrable.of_finite]
+  have hLHS (ω : (Fin M → Fin N → ℝ) × Ω) := integral_patternCorrection_add_eq_sum u' u'' ω.1
+    (Measure.count.tilted fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)
+  have hRHS (ω : (Fin M → Fin N → ℝ) × Ω) := integral_overlap_mul_patternCovariance_eq_sum u' ω.1
+    (Measure.pi fun _ =>
+      Measure.count.tilted fun σ => ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ)
   have hsum := integral_finsetSum (μ := patternLaw[M, N].prod Q) Finset.univ fun a _ =>
     (hA a).sub (hL a)
   simp only [Pi.sub_apply] at hsum
-  rw [integral_congr_ae (ae_of_all _ hLHS), integral_congr_ae (ae_of_all _ hRHS),
-    integral_const_mul, integral_const_mul, hsum, integral_finsetSum _ fun a _ => hY a]
+  rw [integral_congr_ae (ae_of_all _ hLHS), integral_congr_ae (ae_of_all _ hRHS)]
+  rw [integral_const_mul, integral_const_mul, hsum, integral_finsetSum _ fun a _ => hY a]
   refine congrArg _ (Finset.sum_congr rfl fun a _ => ?_)
   rw [integral_sub (hA a) (hL a), integral_patternField_mul_deriv_eq hN hH hu hu' hu'b hu''b a,
     integral_sub (hA a) (hY a)]

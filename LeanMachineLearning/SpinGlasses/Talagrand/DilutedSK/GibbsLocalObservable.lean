@@ -64,7 +64,6 @@ theorem integral_diag_gibbs_eq_average (θ : T → (Fin p → ℤˣ) → ℝ)
       ∑ ρ : ι → ℤˣ, (∏ i, (1 + (∫ σ, ((σ i : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
           uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ (fun I => (ω I).1)
           (fun I => (ω I).2))) * ((ρ i : ℤ) : ℝ)) / 2) * F ρ := by
-  classical
   set G := (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
     (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) with hG
   have hY1 : ∀ k, |∫ σ, ((σ k : ℤ) : ℝ) ∂G| ≤ 1 := fun k =>

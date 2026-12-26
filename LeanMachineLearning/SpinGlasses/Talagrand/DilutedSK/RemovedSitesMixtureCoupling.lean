@@ -25,7 +25,7 @@ weights `2 S_j e^{2 S_j}` on the blocks `I_j` of the terms, so the mixture coupl
 `ℓ¹` transport cost between the means `Y = (⟨σ_i⟩_-)` of the smaller system and `μ_-^{⊗ι}` on the
 coordinates in `s`. The independence of the marks from the counts (`E_θ`) is the product form
 `Pi(Po) ⊗ Pi(ν^ℕ)` of the disorder of the meeting clauses
-(`Measure.map_pi_prod_infinitePi_curry`).
+(`Measure.measurePreserving_pi_prod_infinitePi_curry`).
 
 ## Main declarations
 

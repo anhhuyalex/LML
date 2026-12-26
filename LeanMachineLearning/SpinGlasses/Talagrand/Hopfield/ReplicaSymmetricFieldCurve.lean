@@ -65,8 +65,8 @@ theorem exists_const_hopfieldRS_field_curve :
       ((hh₁.trans hh).eq_or_lt.symm.imp_right fun h0 => ⟨h0.symm, hβ⟩)
     exact ⟨m, h1, h2⟩
   choose! m hm using hexm
-  have hle (h : ℝ) (hh : h ∈ Ici h₁) := Real.root_le_root_of_field_le hh₁ hh hroot₁ (hm h hh).1
-    (hm h hh).2
+  have hle (h : ℝ) (hh : h ∈ Ici h₁) := Real.le_of_tanh_root_of_le le_rfl hh₁ hh (hm h hh).1
+    hroot₁ (hm h hh).2
   have hm1 (h : ℝ) (hh : h ∈ Ici h₁) : m h ≤ 1 := (hm h hh).2 ▸ (Real.tanh_lt_one _).le
   -- the contraction at each field
   have hC (h : ℝ) (hh : h ∈ Ici h₁) : IsHopfieldRSContraction α β β h (m h) (τ β (m h)) := by
@@ -94,8 +94,8 @@ theorem exists_const_hopfieldRS_field_curve :
     fun h hh => (hderiv (Ioi_subset_Ici_self hh)).hasDerivAt (Ici_mem_nhds hh),
     tendsto_hopfieldRSFreeEnergy_sub_atTop hβ0.le (c := h₁) (fun h hh => (hx h hh).1)
       fun h hh => ⟨(hx h hh).1.variance_nonneg hα, ?_⟩⟩
-  · exact le_antisymm (Real.root_le_root_of_field_le hh₁ le_rfl (hm h₁ self_mem_Ici).2 hm₁ hroot₁)
-      (hle h₁ self_mem_Ici)
+  · exact le_antisymm (Real.le_of_tanh_root_of_le le_rfl hh₁ le_rfl hm₁ (hm h₁ self_mem_Ici).2
+      hroot₁) (hle h₁ self_mem_Ici)
   · exact ((hC h hh).isFixedPt_of_isHopfieldRSSolution (hx h hh).1).1.2.2.trans
       (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).2.1
 
@@ -118,8 +118,8 @@ theorem exists_const_hopfieldRSFreeEnergy_eq_integral :
     obtain ⟨h1, h2, -, h4⟩ := hx h hh
     have hm' : 0 < m' h := (hm h₁ self_mem_Ici).trans_le h1
     have : m' h = m h := le_antisymm
-      (Real.root_le_root_of_field_le (hh₁.trans hh) le_rfl h2 (hm h hh) (hroot h hh))
-      (Real.root_le_root_of_field_le (hh₁.trans hh) le_rfl (hroot h hh) hm' h2)
+      (Real.le_of_tanh_root_of_le le_rfl (hh₁.trans hh) le_rfl (hm h hh) h2 (hroot h hh))
+      (Real.le_of_tanh_root_of_le le_rfl (hh₁.trans hh) le_rfl hm' (hroot h hh) h2)
     exact h4 (μ h, q h, r h) (this ▸ hS h hh)
   have hle (h : ℝ) (hh : h ∈ Ici h₁) : (x h).1 ≤ 1 := by
     rw [← (hx h hh).2.2.1.magnetization_eq]

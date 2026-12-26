@@ -100,9 +100,9 @@ theorem hasGaussianLaw_add_sum_units_mul_add (hH : HasGaussianLaw H P₀)
     hH0 h1.2.1 (Prod.fst : α × (Fin i → ℤˣ) → α) id
   obtain rfl : X = _ := funext₂ hX
   refine ⟨h2.1, h2.2.1, fun x x' => (h2.2.2 x x').trans ?_⟩
-  rw [h1.2.2, hz.2.2, hy.2.2, integral_mul_eval_multivariateGaussian hA,
-    integral_mul_eval_multivariateGaussian hB, add_assoc]
-  simp only [id, sq, mul_mul_mul_comm]
+  rw [h1.2.2, hz.2.2, hy.2.2]
+  simp only [integral_mul_eval_multivariateGaussian hA, integral_mul_eval_multivariateGaussian hB,
+    add_assoc, id, sq, mul_mul_mul_comm]
 
 /-- **The perturbation in terms of signs.** Let `H`, `z k`, `y k` be independent centered Gaussian
 fields on a finite set, where the `z k` have the covariance `A` and the `y k` the covariance `B`.

@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
 
 /-!
@@ -235,7 +236,7 @@ private theorem integrable_and_integral_centered_overlap {N M : ℕ} {κ h : ℝ
       · next hb => rw [← hb, real_inner_self_eq_norm_sq]
       · rfl
     simp only [e] at h1
-    rw [integral_sub h1.1 (integrable_const _), h1.2, integral_const, probReal_univ, one_smul]
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ h1.1, h1.2]
   have hm : Measurable fun d : Dis[N, M] => ∫ σ : Fin 2 → ℝ^N,
       ((N : ℝ)⁻¹ * ⟪σ 0, σ b₀⟫ - if 0 = b₀ then a else b)
         ∂(Measure.pi fun _ : Fin 2 => gibbs[κ, h, u, d]) :=

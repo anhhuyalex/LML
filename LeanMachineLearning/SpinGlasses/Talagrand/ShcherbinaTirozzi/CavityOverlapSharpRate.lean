@@ -93,10 +93,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le
     have h := memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (n⁻¹ • innerSL ℝ)
       hp (show 0 < κ⁻¹ + 1 by positivity) (hstate.2.1 w) hp hp
       (fun _ => le_rfl) (fun _ => le_rfl) c i j 4
-    change MemLp (fun σ : J → ℝ^(N + 1) × ℝ => n⁻¹ * ⟪(σ i).1, (σ j).1⟫ - c) 4
-      (Measure.pi fun _ : J => G w)
-    simpa only [Nat.cast_ofNat, smul_apply, smul_eq_mul, innerSL_apply_apply ℝ]
-      using h
+    simpa only [F, n, Nat.cast_ofNat, smul_apply, smul_eq_mul, innerSL_apply_apply ℝ] using h
   have hm := (hmom i j N (M + 1) 2 κ h t rBar r u hκ hh ht hrr hrR hdiff hM hN
     hu hu0 huD hu1 hu2 hD hD₂ (fun _ _ => rfl) hmean).2
   obtain ⟨hFi, hFb⟩ := htransport N M κ h t v q ρ rBar r u i j c hκ hh ht.1 ht.2 hv
@@ -260,7 +257,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_truncated_overlap_mul
   refine (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
     (mul_le_mul (Real.sqrt_le_sqrt hUb) (Real.sqrt_le_sqrt hVb) (by positivity) (by positivity)))
     (by positivity)).trans_eq ?_
-  rw [← sq, Real.sq_sqrt hb, Real.sqrt_div hK.le, Real.sqrt_sq hn.le, mul_comm]
+  rw [Real.mul_self_sqrt hb, Real.sqrt_div hK.le, Real.sqrt_sq hn.le, mul_comm]
 
 /-- The square of a family of last spins times a centered overlap, both read on replicas chosen by
 the injection `e`, times two more last spins, has mean of order `1/(N+1)` along the auxiliary path

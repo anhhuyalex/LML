@@ -233,7 +233,7 @@ theorem variance_ridge_deriv_le {μ : Measure E} [μ.IsAddHaarMeasure] (hκ : 0 
   have hLi : Integrable (fun x => L x ^ 2) G := hi.mono' (by fun_prop) (.of_forall fun x => by
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact hL x)
-  have h1 := (hc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ) hκ hexp
+  have h1 := (hc.memLp_and_variance_tilted_le_integral_sq (μ₀ := μ) hκ
     (f := ridgeDeriv[u, B, T, b, α] ω v) (L := fun p => L p.1) (by fun_prop)
     (fun p => by positivity) (abs_ridgeDeriv_sub_le hδ huδ hul ω v) hLi).2
   have h2 := h1.trans (mul_le_mul_of_nonneg_left (integral_mono hLi hi hL) (by positivity))
@@ -492,14 +492,6 @@ private theorem ridge_moment_le {κ₀ lam C₁ C₂ : ℝ} (hκ₀ : 0 < κ₀)
     linarith only [hVP, one_le_pow₀ hP1 (n := 2)]
   exact (mul_le_mul h1 hmP hm0 (by positivity)).trans_eq (by ring)
 
-omit [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
-/-- The derivative of the energy in the disorder is measurable in the state. -/
-private theorem measurable_ridgeDeriv (ω v : D) : Measurable (ridgeDeriv[u, B, T, b, α] ω v) := by
-  have h1 (k : ι) : Measurable fun x : E => (B ω x + T x + b ω) k := by fun_prop
-  have h2 (k : ι) : Measurable fun x : E => (B v x + b v) k := by fun_prop
-  exact (Finset.measurable_sum _ fun k _ =>
-    ((measurable_deriv (u k)).comp (h1 k)).mul (h2 k)).add (by fun_prop)
-
 omit [MeasurableSpace D] [BorelSpace D] in
 /-- The second moment of the observable is continuous in the disorder. -/
 private theorem continuous_ridge_observable (hκ : 0 < κ) (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
@@ -599,16 +591,14 @@ theorem integral_integral_ridge_sub_sq_le {κ₀ lam C₁ C₂ : ℝ} (hκ₀ : 
     div_le_div_of_nonneg_left (by positivity) hκ₀ hκ
   have hXV (ω v : D) := variance_ridge_deriv_le (T := T) (μ := volume) hκ1 hδ ha hu hu0 huδ hul hq
     hqc hqm hS hB hb hα ω v
-  have hXm (ω v : D) : Measurable (ridgeDeriv[u, B, T, b, α] ω v) :=
-    measurable_ridgeDeriv ω v
   have hR := integral_integral_norm_sq_tilted_sub_sq_le (μ := volume) hκ1 hκ1
     (fun ω => (hreg ω).1) (fun ω => (hreg ω).2.1) (A := fun _ => 0) continuous_const hαc.norm
     (L := fun _ => L₀) continuous_const hVc (fun _ => by positivity) (fun ω => (hbd ω).2.1)
-    (fun ω => (hreg ω).2.2) (hasDerivAt_ridge hud) hXm hXb hXV S hS hi' hc
+    (fun ω => (hreg ω).2.2) (hasDerivAt_ridge hud) hXb hXV S hS hi' hc
   have hQ := integral_integral_inner_tilted_sub_sq_le (μ := volume) hκ1 hκ1
     (fun ω => (hreg ω).1) (fun ω => (hreg ω).2.1) (A := fun _ => 0) continuous_const hαc.norm
     (L := fun _ => L₀) continuous_const hVc (fun _ => by positivity) (fun ω => (hbd ω).2.1)
-    (fun ω => (hreg ω).2.2) (hasDerivAt_ridge hud) hXm hXb hXV S hS hi (fun _ => rfl) hc'
+    (fun ω => (hreg ω).2.2) (hasDerivAt_ridge hud) hXb hXV S hS hi (fun _ => rfl) hc'
   refine ⟨⟨hR.1, hR.2.trans ?_⟩, ⟨hQ.1, hQ.2.trans ?_⟩⟩
   · exact (mul_le_mul_of_nonneg_left hI (by positivity)).trans
       (mul_le_mul ha2 hle hI0 (by positivity))

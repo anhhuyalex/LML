@@ -212,8 +212,8 @@ private theorem integral_measureReal_Iic_mul_secondMoment (hCy : ContinuousOn Cy
   have hY : Integrable (fun x : Icc (0 : ℝ) 1 => Cy x) ν :=
     (BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩).integrable ν
   simp only [e, parisiPotential_def, ← hG]
-  rw [integral_sub (integrable_const _) hJ, integral_sub hY hJ, integral_const, probReal_univ,
-    one_smul]
+  rw [integral_sub (integrable_const _) hJ, integral_sub hY hJ]
+  simp only [integral_const, probReal_univ, one_smul]
   ring
 
 /-- **The first variation as an integral of the potential.** The integral of the difference of the
@@ -281,11 +281,10 @@ theorem tendsto_parisiFunctionalOfLaw_sub_div (μ ν : Measure (Icc (0 : ℝ) 1)
       have := isProbabilityMeasure_map_variance hzm ν
       have := Measure.smul_finite 𝓥[Cz, μ] (ENNReal.ofReal_ne_top (r := 1 - e))
       have := Measure.smul_finite 𝓥[Cz, ν] (ENNReal.ofReal_ne_top (r := e))
-      rw [map_comp_quantile_eq_map hzm μ, map_comp_quantile_eq_map hzm ν,
-        map_comp_quantile_eq_map hzm, Measure.map_add _ _ hcz, Measure.map_smul _
-          hcz.aemeasurable, Measure.map_smul _ hcz.aemeasurable, measureReal_add_apply
-            (measure_ne_top _ _) (measure_ne_top _ _), measureReal_ennreal_smul_apply,
-        measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal (sub_nonneg.2 he.2.le),
+      simp only [map_comp_quantile_eq_map hzm, Measure.map_add _ _ hcz,
+        Measure.map_smul _ hcz.aemeasurable]
+      rw [measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _)]
+      simp only [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal (sub_nonneg.2 he.2.le),
         ENNReal.toReal_ofReal he.1.le]
   rw [map_comp_quantile_eq_map hzm μ, map_comp_quantile_eq_map hzm ν,
     integral_measureReal_Iic_sub_mul_eq hzm hz0 hf hD hf' hD₂ hCy μ μ ν] at h

@@ -60,8 +60,7 @@ theorem ae_eq_integral_of_forall_integral_le (hΨ : Integrable Ψ μ)
     (h : ∀ x, ∫ y, Ψ y ∂μ ≤ Ψ x) : ∀ᵐ x ∂μ, Ψ x = ∫ y, Ψ y ∂μ := by
   filter_upwards [(integral_eq_zero_iff_of_nonneg (f := fun x => Ψ x - ∫ y, Ψ y ∂μ)
     (fun x => sub_nonneg.2 (h x)) (hΨ.sub (integrable_const _))).1 (by
-      rw [integral_sub hΨ (integrable_const _), integral_const, probReal_univ, one_smul,
-        sub_self])] with x hx
+      simp [integral_sub hΨ (integrable_const _)])] with x hx
   exact sub_eq_zero.1 hx
 
 /-- A continuous function that is at least its mean at every point is equal to its mean on the

@@ -164,10 +164,11 @@ theorem concaveOn_log_integral_exp_gaussianReal {E : Type*} [AddCommGroup E] [Mo
     {F : ℝ × E → ℝ} (hF : ConcaveOn ℝ Set.univ F)
     (hi : ∀ y, Integrable (fun ξ => Real.exp (F (ξ, y))) (gaussianReal 0 1)) :
     ConcaveOn ℝ Set.univ fun y => Real.log (∫ ξ, Real.exp (F (ξ, y)) ∂gaussianReal 0 1) := by
+  have hc : 0 < (√(2 * Real.pi))⁻¹ := by positivity
   have e (y : E) (ξ : ℝ) : gaussianPDFReal 0 1 ξ • Real.exp (F (ξ, y)) =
       Real.exp (F (ξ, y) + (-(ξ ^ 2 / 2) + Real.log (√(2 * Real.pi))⁻¹)) := by
-    rw [gaussianPDFReal_def, Real.exp_add, Real.exp_add, Real.exp_log (by positivity), smul_eq_mul]
-    simp only [NNReal.coe_one, mul_one, sub_zero, neg_div]
+    simp only [gaussianPDFReal_def, Real.exp_add, Real.exp_log hc, smul_eq_mul, NNReal.coe_one,
+      mul_one, sub_zero, neg_div]
     ring
   have hq : ConcaveOn ℝ Set.univ fun z : ℝ × E =>
       -(z.1 ^ 2 / 2) + Real.log (√(2 * Real.pi))⁻¹ := by
@@ -239,7 +240,8 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     have h := (neg_le_neg (abs_integral_le_integral_abs.trans
       (integral_mono (hui y).abs (hbi y) (hub y)))).trans (neg_abs_le _)
     rw [integral_add (integrable_const _) (integrable_abs_id_gaussianReal.const_mul _),
-      integral_const, probReal_univ, one_smul, integral_const_mul] at h
+      integral_const_mul] at h
+    simp only [integral_const, probReal_univ, one_smul] at h
     have h1 := mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one
       (mul_nonneg hD0 (abs_nonneg c))
     have h2 : 0 ≤ D + |u 0| * |y| + D * |c| * |y| := by positivity

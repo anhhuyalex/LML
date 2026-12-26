@@ -165,7 +165,7 @@ theorem abs_pStar_sub_Wfun_le_of_increment {N M : ℕ} {u : ℝ → ℝ → ℝ}
       rw [this, abs_mul, abs_of_nonneg hc0]
       exact mul_le_mul_of_nonneg_left hinc' hc0
     have e : Pm (m + 1) - Wm (m + 1) - (Pm m - Wm m) = (dP - c * Ev) - (dW - c * Ev) := by
-      rw [hP, hP, hW, hW, hdP, hdW]
+      simp only [hP, hW, hdP, hdW]
       ring
     rw [e]
     exact (abs_sub _ _).trans (add_le_add hPs hWs')

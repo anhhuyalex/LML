@@ -304,11 +304,12 @@ theorem integral_fieldDeriv_add_replicaDiff_eq [DecidableEq R] (ν : Measure α)
   have htr {H : (Option R → α) → ℝ} (hH : Measurable H) :
       ∫ σ, H σ ∂(Measure.pi fun _ : Option R => ν) = ∫ τ, H (fun p => τ (some p)) ∂ρ :=
     (integral_pi_comp_injective ν (Option.some_injective _) H hH.aestronglyMeasurable).symm
-  rw [htr (by fun_prop), replicaDiff_eq_integral_of_integrable, fieldSameTerm_eq_integral ν hF hF'
-    (fun r => hF'' r r) hv₁ hv₂ (w := fun a => b a * β a) (integrable_of_measurable_bound
-      (hb.mul hβ) fun a => abs_mul_le_mul_of_abs_le (hbb a) (hββ a)) hFb hF'b
-      (fun r => hF''b r r) hv₁b hv₂b,
-    htr (by fun_prop), fieldCrossTerm, ← integral_add, ← integral_add]
+  have hsame := fieldSameTerm_eq_integral ν hF hF' (fun r => hF'' r r) hv₁ hv₂
+    (w := fun a => b a * β a) (integrable_of_measurable_bound (hb.mul hβ) fun a =>
+      abs_mul_le_mul_of_abs_le (hbb a) (hββ a)) hFb hF'b (fun r => hF''b r r) hv₁b hv₂b
+  -- the four terms are integrals over the same replicas
+  rw [fieldCrossTerm, hsame, htr (by fun_prop), htr (by fun_prop)]
+  rw [replicaDiff_eq_integral_of_integrable, ← integral_add, ← integral_add]
   · refine integral_congr_ae (ae_of_all _ fun τ => ?_)
     have h := fieldDeriv_pointwise_eq (Fintype.card R : ℝ) rfl (F (fun j => τ (some (some j))))
       (fun r => F' r (fun j => τ (some (some j))))
@@ -377,10 +378,10 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
   obtain ⟨B, hB⟩ := hEb ω
   have hd := hasDerivAt_integral_pi_tilted_moving (μ := μ) (R := R)
     (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω) (s := Set.univ)
-    Filter.univ_mem (fun r _ => hE.of_uncurry_left) hE'.of_uncurry_left (fun r _ a => hB r a)
+    Filter.univ_mem (fun r _ => hE.of_uncurry_left) (fun r _ a => hB r a)
     (integrable_const D) (fun r _ a => hE'b _ a) (fun a r _ => hEd ω a r)
     (Ψ := fun r => G (upd ω r)) (Ψ' := fun r => G' (upd ω r)) (fun r _ => hG.of_uncurry_left)
-    hG'.of_uncurry_left (fun r _ σ => hGb _ σ) (fun r _ σ => hG'b _ σ)
+    (fun r _ σ => hGb _ σ) (fun r _ σ => hG'b _ σ)
     (fun σ r _ => hGd ω σ r)
   simpa only [hupd] using hd
 
@@ -909,12 +910,11 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
   simp only [hsplit]
   refine ⟨hIX.add hIS, ?_⟩
   -- integration by parts in the quenched coordinates
-  rw [integral_add hIX hIS, integral_finsetSum _ fun i _ => hcX i,
-    sum_congr rfl fun i _ => (hP i).integral_mul_integral_fieldDeriv_eq (μ := μ) (hc i) (hupd i)
-      hE (hEbl i) hF hF' hF'' hv₁ hv₂ (hb i) (hβ i) hFb hF'b hF''b hv₁b hv₂b (hbb i) (hββ i)
-      (hEd i) (hv₁d i) (hFd i) (hF'd i),
-    ← integral_finsetSum _ fun i _ => hSC i, ← integral_add (integrable_finsetSum _ fun i _ =>
-      hSC i) hIS]
+  have hIBP := ((integral_finsetSum univ fun i _ => hcX i).trans (sum_congr rfl fun i _ =>
+    (hP i).integral_mul_integral_fieldDeriv_eq (μ := μ) (hc i) (hupd i) hE (hEbl i) hF hF' hF'' hv₁
+      hv₂ (hb i) (hβ i) hFb hF'b hF''b hv₁b hv₂b (hbb i) (hββ i) (hEd i) (hv₁d i) (hFd i)
+      (hF'd i))).trans (integral_finsetSum univ fun i _ => hSC i).symm
+  rw [integral_add hIX hIS, hIBP, ← integral_add (integrable_finsetSum _ fun i _ => hSC i) hIS]
   exact integral_congr_ae (ae_of_all _ fun ω => sum_fieldSameTerm_add_fieldCrossTerm_eq _
     hF.of_uncurry_left (fun r => (hF' r).of_uncurry_left)
     (fun r r' => (hF'' r r').of_uncurry_left) hv₁.of_uncurry_left hv₂.of_uncurry_left (hFb ω)

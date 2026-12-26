@@ -144,9 +144,11 @@ theorem integral_pi_tilted_eq_tsum_div [Countable S] [MeasurableSingletonClass S
     have e : ∫ a, exp (h a) ∂μ = ∑' s, μ.real {s} * exp (h s) := by
       conv_lhs => rw [← Measure.sum_smul_dirac μ]
       exact integral_sum_dirac fun x => measure_ne_top _ _
-    rw [measureReal_def, tilted_apply' _ _ (measurableSet_singleton s), lintegral_singleton, e,
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ← measureReal_def]
-    ring
+    have h2 : μ.tilted h {s} =
+        ENNReal.ofReal (exp (h s) / ∑' s, μ.real {s} * exp (h s)) * μ {s} := by
+      rw [tilted_apply' _ _ (measurableSet_singleton s), lintegral_singleton, e]
+    rw [measureReal_def, h2, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
+    exact div_mul_eq_mul_div₀ _ _ _ |>.trans (by rw [mul_comm, measureReal_def])
   rw [integral_pi_eq_tsum, ← tsum_div_const]
   simp only [h1, Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, smul_eq_mul,
     div_mul_eq_mul_div]

@@ -42,14 +42,10 @@ theorem transportCost_map_embedding {c : A × A → ℝ≥0∞} {cB : B × B →
   refine le_antisymm ?_ ?_
   · refine le_transportCost fun π hπ => ?_
     refine (transportCost_le_lintegral (π := π.map (Prod.map e e)) ⟨?_, ?_⟩ _).trans_eq ?_
-    · rw [Measure.fst, Measure.map_map measurable_fst hee.measurable]
-      change π.map (e ∘ Prod.fst) = _
-      rw [← Measure.map_map he.measurable measurable_fst]
-      exact congrArg (Measure.map e) hπ.fst_eq
-    · rw [Measure.snd, Measure.map_map measurable_snd hee.measurable]
-      change π.map (e ∘ Prod.snd) = _
-      rw [← Measure.map_map he.measurable measurable_snd]
-      exact congrArg (Measure.map e) hπ.snd_eq
+    · rw [Measure.fst, Measure.map_map measurable_fst hee.measurable, ← hπ.fst_eq]
+      exact (Measure.map_map he.measurable measurable_fst).symm
+    · rw [Measure.snd, Measure.map_map measurable_snd hee.measurable, ← hπ.snd_eq]
+      exact (Measure.map_map he.measurable measurable_snd).symm
     · rw [hee.lintegral_map]
       simp only [Prod.map, hc, Prod.mk.eta]
   · refine le_transportCost fun Γ hΓ => ?_
@@ -77,14 +73,14 @@ theorem transportCost_map_embedding {c : A × A → ℝ≥0∞} {cB : B × B →
       simpa [he.map_apply, he.injective.preimage_image] using this
     have hfst : π.fst = μ := by
       refine hinj _ _ ?_
-      rw [← hΓ.fst_eq, Measure.fst, Measure.fst, Measure.map_map he.measurable measurable_fst,
-        ← hmap, Measure.map_map measurable_fst hee.measurable]
-      rfl
+      calc π.fst.map e = π.map (e ∘ Prod.fst) := Measure.map_map he.measurable measurable_fst
+        _ = (π.map (Prod.map e e)).fst := (Measure.map_map measurable_fst hee.measurable).symm
+        _ = _ := by rw [hmap, hΓ.fst_eq]
     have hsnd : π.snd = ν := by
       refine hinj _ _ ?_
-      rw [← hΓ.snd_eq, Measure.snd, Measure.snd, Measure.map_map he.measurable measurable_snd,
-        ← hmap, Measure.map_map measurable_snd hee.measurable]
-      rfl
+      calc π.snd.map e = π.map (e ∘ Prod.snd) := Measure.map_map he.measurable measurable_snd
+        _ = (π.map (Prod.map e e)).snd := (Measure.map_map measurable_snd hee.measurable).symm
+        _ = _ := by rw [hmap, hΓ.snd_eq]
     refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans_eq ?_
     rw [← hmap, hee.lintegral_map]
     simp only [Prod.map, hc, Prod.mk.eta]

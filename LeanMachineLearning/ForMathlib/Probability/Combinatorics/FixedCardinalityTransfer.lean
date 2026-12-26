@@ -17,7 +17,7 @@ Let `F` be a function of the subsets of a finite set which changes by at most `L
 is added. Then its average over the random subset which keeps each element independently with
 probability `p` and its average over the subsets with exactly `M` elements differ by at most `L`
 times the expected difference between the size of the random subset and `M`. For the random graphs
-`G(n, p n)` and `G(n, M n)` with `n p n → c` and `M n / n → c / 2`, this is `o(n)`: extensive
+`G(V, p)` and `G(V, M)` with `|V| p → c` and `M / |V| → c / 2`, this is `o(|V|)`: extensive
 quantities which change boundedly with each edge, such as a log partition function, have the same
 limit per vertex in the two models.
 
@@ -69,11 +69,12 @@ private theorem abs_expect_powersetCard_succ_sub_le
     rw [mul_sum]
     refine sum_congr rfl fun T hT => ?_
     rw [sum_const, nsmul_eq_mul, (mem_powersetCard.1 hT).2]
-  rw [h1, h2, ← sub_div, abs_div, abs_of_pos hN0, div_le_iff₀ hN0, h3,
-    ← sum_powersetCard_succ_sum_erase, ← sum_sub_distrib]
+  rw [h1, h2, h3, ← sub_div]
+  refine (abs_div _ _).trans_le ((div_le_iff₀ (abs_pos.2 hN0.ne')).2 ?_)
+  rw [abs_of_pos hN0, ← sum_powersetCard_succ_sum_erase, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans ?_
   have hcard : L * N = ∑ _T ∈ E.powersetCard (m + 1), ((m + 1 : ℕ) : ℝ) * L := by
-    rw [sum_const, card_powersetCard, nsmul_eq_mul, ← hN', Nat.cast_mul]
+    simp only [sum_const, card_powersetCard, nsmul_eq_mul, ← hN', Nat.cast_mul]
     ring
   rw [hcard]
   refine sum_le_sum fun T hT => ?_
@@ -168,7 +169,7 @@ theorem abs_sum_powerset_sub_expect_powersetCard_le (hL : 0 ≤ L)
       (mul_le_mul_of_nonneg_left ?_ hL)
     exact abs_sub_le _ _ _
   refine (sum_le_sum fun k _ => hle k).trans ?_
-  rw [← mul_sum, sum_add_distrib, ← sum_mul, hw1, one_mul]
+  simp only [← mul_sum, sum_add_distrib, ← sum_mul, hw1, one_mul]
   exact mul_le_mul_of_nonneg_left (add_le_add (bernstein.sum_mul_abs_sub_le n p) le_rfl) hL
 
 end Finset
@@ -191,16 +192,6 @@ theorem abs_integral_binomialRandom_sub_integral_uniformOn_le {F : SimpleGraph V
   classical
   set E := (⊤ : SimpleGraph V).edgeFinset with hE
   have hcard : #E = (Fintype.card V).choose 2 := card_edgeFinset_top_eq_card_choose_two
-  have hsub : ∀ S ⊆ E, ∀ {_ : Fintype (fromEdgeSet (S : Set (Sym2 V))).edgeSet},
-      (fromEdgeSet (S : Set (Sym2 V))).edgeFinset = S := fun S hS {_} => by
-    rw [← coe_inj, coe_edgeFinset, edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-    intro e he
-    have := hS (mem_coe.1 he)
-    rwa [hE, mem_edgeFinset, edgeSet_top] at this
-  have hfrom : ∀ G : SimpleGraph V, fromEdgeSet (G.edgeFinset : Set (Sym2 V)) = G := fun G => by
-    rw [coe_edgeFinset, fromEdgeSet_edgeSet]
-  have hncard : ∀ G : SimpleGraph V, G.edgeSet.ncard = #G.edgeFinset := fun G => by
-    rw [← coe_edgeFinset, Set.ncard_coe_finset]
   have key := abs_sum_powerset_sub_expect_powersetCard_le (E := E)
     (F := fun S => F (fromEdgeSet S)) hL (fun S _ x _ _ => by
       rw [coe_insert, Set.insert_eq, Set.union_comm, fromEdgeSet_union]
@@ -210,83 +201,75 @@ theorem abs_integral_binomialRandom_sub_integral_uniformOn_le {F : SimpleGraph V
       (∑ S ∈ E.powersetCard M, F (fromEdgeSet S)) / ((Fintype.card V).choose 2).choose M := by
     set A : Finset (SimpleGraph V) := univ.filter fun G => G.edgeSet.ncard = M with hA
     have hsum : ∑ G ∈ A, F G = ∑ S ∈ E.powersetCard M, F (fromEdgeSet S) := by
-      refine sum_bij' (fun G _ => G.edgeFinset) (fun S _ => fromEdgeSet ↑S)
-        (fun G hG => mem_powersetCard.2 ⟨edgeFinset_mono le_top, ?_⟩) (fun S hS => ?_)
-        (fun G _ => hfrom G) (fun S hS => hsub S (mem_powersetCard.1 hS).1)
-        fun G _ => by rw [hfrom]
-      · rw [← hncard]
-        exact (mem_filter.1 hG).2
-      · obtain ⟨hS, hSM⟩ := mem_powersetCard.1 hS
-        exact mem_filter.2 ⟨mem_univ _, (hncard _).trans ((congrArg card (hsub S hS)).trans hSM)⟩
+      simpa only [coe_edgeFinset, fromEdgeSet_edgeSet] using
+        sum_filter_ncard_edgeSet_eq_sum_powersetCard M
+          fun S : Finset (Sym2 V) => F (fromEdgeSet ↑S)
     have hAcard : #A = ((Fintype.card V).choose 2).choose M := by
-      have h := card_nbij' (s := A) (t := E.powersetCard M) (fun G => G.edgeFinset)
-        (fun S => fromEdgeSet ↑S)
-        (fun G hG => mem_powersetCard.2 ⟨edgeFinset_mono le_top,
-          (hncard G).symm.trans (mem_filter.1 hG).2⟩)
-        (fun S hS => by
-          obtain ⟨hS, hSM⟩ := mem_powersetCard.1 hS
-          exact mem_filter.2 ⟨mem_univ _,
-            (hncard _).trans ((congrArg card (hsub S hS)).trans hSM)⟩)
-        (fun G _ => hfrom G) fun S hS => hsub S (mem_powersetCard.1 hS).1
-      rw [h, card_powersetCard, hcard]
-    rw [show {G : SimpleGraph V | G.edgeSet.ncard = M} = ↑A by simp [hA],
-      Finset.integral_uniformOn_finset, hsum, hAcard, smul_eq_mul, inv_mul_eq_div]
+      rw [← hcard, ← card_powersetCard, card_eq_sum_ones, card_eq_sum_ones]
+      exact sum_filter_ncard_edgeSet_eq_sum_powersetCard M fun _ => 1
+    have hA' : {G : SimpleGraph V | G.edgeSet.ncard = M} = ↑A := by simp [hA]
+    rw [hA', Finset.integral_uniformOn_finset, hsum, hAcard]
+    exact inv_mul_eq_div _ _
   rw [integral_binomialRandom_eq_sum, h2]
   exact key
 
-/-- **The sparse limit**: if `n p n → c` and `M n / n → c / 2`, extensive quantities which change
-boundedly with each edge have the same limit per vertex in `G(n, p n)` and `G(n, M n)`. -/
-theorem tendsto_integral_binomialRandom_sub_integral_uniformOn_div
-    {F : ∀ n, SimpleGraph (Fin n) → ℝ} {L : ℝ} (hL : 0 ≤ L)
-    (hF : ∀ n G e, |F n (G ⊔ fromEdgeSet {e}) - F n G| ≤ L) {p : ℕ → I} {M : ℕ → ℕ} {c : ℝ}
-    (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c))
-    (hM : Tendsto (fun n : ℕ => (M n : ℝ) / n) atTop (𝓝 (c / 2))) :
-    Tendsto (fun n => (∫ G, F n G ∂G(Fin n, p n) -
-      ∫ G, F n G ∂uniformOn {G : SimpleGraph (Fin n) | G.edgeSet.ncard = M n}) / n) atTop
-      (𝓝 0) := by
-  have hinv : Tendsto (fun n : ℕ => ((n : ℝ))⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := tendsto_zero_of_tendsto_natCast_mul hp
+/-- **The sparse limit**: along finite vertex sets with `|V i| → ∞`, `|V i| p i → c` and
+`M i / |V i| → c / 2`, extensive quantities which change boundedly with each edge have the same
+limit per vertex in `G(V i, p i)` and `G(V i, M i)`. -/
+theorem tendsto_integral_binomialRandom_sub_integral_uniformOn_div {ι : Type*} {l : Filter ι}
+    {V : ι → Type*} [∀ i, Fintype (V i)] {F : ∀ i, SimpleGraph (V i) → ℝ} {L : ℝ} (hL : 0 ≤ L)
+    (hF : ∀ i G e, |F i (G ⊔ fromEdgeSet {e}) - F i G| ≤ L) {p : ι → I} {M : ι → ℕ} {c : ℝ}
+    (hV : Tendsto (fun i => Fintype.card (V i)) l atTop)
+    (hp : Tendsto (fun i => Fintype.card (V i) * (p i : ℝ)) l (𝓝 c))
+    (hM : Tendsto (fun i => (M i : ℝ) / Fintype.card (V i)) l (𝓝 (c / 2))) :
+    Tendsto (fun i => (∫ G, F i G ∂G(V i, p i) -
+      ∫ G, F i G ∂uniformOn {G : SimpleGraph (V i) | G.edgeSet.ncard = M i}) /
+        Fintype.card (V i)) l (𝓝 0) := by
+  obtain ⟨n, hn⟩ : ∃ n : ι → ℕ, ∀ i, Fintype.card (V i) = n i := ⟨_, fun _ => rfl⟩
+  simp only [hn] at hV hp hM ⊢
+  have hnR : Tendsto (fun i => (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hV
+  have hinv : Tendsto (fun i => (n i : ℝ)⁻¹) l (𝓝 0) := tendsto_inv_atTop_zero.comp hnR
+  have hp0 : Tendsto (fun i => (p i : ℝ)) l (𝓝 0) := by
+    refine (zero_mul c ▸ hinv.mul hp).congr' ?_
+    filter_upwards [hnR.eventually_gt_atTop 0] with i hi
+    exact inv_mul_cancel_left₀ hi.ne' _
   -- the number of pairs
-  have hN : Tendsto (fun n : ℕ => (n.choose 2 : ℝ) * p n / n) atTop (𝓝 (c / 2)) := by
+  have hN : Tendsto (fun i => ((n i).choose 2 : ℝ) * p i / n i) l (𝓝 (c / 2)) := by
     have h := (hp.sub hp0).div_const 2
     rw [sub_zero] at h
     refine h.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
+    filter_upwards [hnR.eventually_gt_atTop 0] with i hi
     rw [Nat.cast_choose_two]
     field_simp
-  have hMle : ∀ᶠ n in atTop, M n ≤ n.choose 2 := by
+  have hMle : ∀ᶠ i in l, M i ≤ (n i).choose 2 := by
     filter_upwards [hM.eventually_le_const (lt_add_one (c / 2)),
-      tendsto_natCast_atTop_atTop.eventually_ge_atTop (2 * (c / 2 + 1) + 1),
-      eventually_gt_atTop 0] with n h1 h2 h3
-    have hn : (0 : ℝ) < n := Nat.cast_pos.2 h3
-    rw [div_le_iff₀ hn] at h1
-    have : (M n : ℝ) ≤ n.choose 2 := by
+      hnR.eventually_ge_atTop (2 * (c / 2 + 1) + 1), hnR.eventually_gt_atTop 0] with i h1 h2 hi
+    rw [div_le_iff₀ hi] at h1
+    have : (M i : ℝ) ≤ (n i).choose 2 := by
       rw [Nat.cast_choose_two]
       nlinarith
     exact_mod_cast this
-  have hbound : Tendsto (fun n : ℕ => L * (√((n.choose 2 : ℝ) * p n / n * (n : ℝ)⁻¹) +
-      |(n.choose 2 : ℝ) * p n / n - M n / n|)) atTop (𝓝 0) := by
+  have hbound : Tendsto (fun i => L * (√(((n i).choose 2 : ℝ) * p i / n i * (n i : ℝ)⁻¹) +
+      |((n i).choose 2 : ℝ) * p i / n i - M i / n i|)) l (𝓝 0) := by
     have h := (((hN.mul hinv).sqrt).add (hN.sub hM).abs).const_mul L
     simpa using h
   refine squeeze_zero_norm' ?_ hbound
-  filter_upwards [hMle, eventually_gt_atTop 0] with n hn hn0
-  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-  have h := abs_integral_binomialRandom_sub_integral_uniformOn_le (V := Fin n) hL (hF n) (p n)
-    (M := M n) (by simpa using hn)
-  rw [Fintype.card_fin] at h
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hnR, div_le_iff₀ hnR]
+  filter_upwards [hMle, hnR.eventually_gt_atTop 0] with i hi hi0
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hi0, div_le_iff₀ hi0]
+  have h := abs_integral_binomialRandom_sub_integral_uniformOn_le hL (hF i) (p i) (M := M i)
+    (by rwa [hn])
+  rw [hn] at h
   refine h.trans ?_
-  have hp1 : (0 : ℝ) ≤ p n := (p n).property.1
-  have h1 : √((n.choose 2 : ℝ) * p n * (1 - p n)) ≤
-      √((n.choose 2 : ℝ) * p n / n * (n : ℝ)⁻¹) * n := by
-    rw [show (n.choose 2 : ℝ) * p n / n * (n : ℝ)⁻¹ = (n.choose 2 : ℝ) * p n / n ^ 2 by
-        field_simp,
-      sqrt_div' _ (sq_nonneg _), sqrt_sq hnR.le, div_mul_cancel₀ _ hnR.ne']
+  have hp1 : (0 : ℝ) ≤ p i := (p i).property.1
+  have h1 : √(((n i).choose 2 : ℝ) * p i * (1 - p i)) ≤
+      √(((n i).choose 2 : ℝ) * p i / n i * (n i : ℝ)⁻¹) * n i := by
+    have h : ((n i).choose 2 : ℝ) * p i / n i * (n i : ℝ)⁻¹ = (n i).choose 2 * p i / n i ^ 2 := by
+      field_simp
+    rw [h, sqrt_div' _ (sq_nonneg _), sqrt_sq hi0.le, div_mul_cancel₀ _ hi0.ne']
     exact sqrt_le_sqrt (mul_le_of_le_one_right (by positivity) (by linarith))
-  have h2 : |(n.choose 2 : ℝ) * p n - M n| =
-      |(n.choose 2 : ℝ) * p n / n - M n / n| * n := by
-    rw [← sub_div, abs_div, abs_of_pos hnR, div_mul_cancel₀ _ hnR.ne']
+  have h2 : |((n i).choose 2 : ℝ) * p i - M i| =
+      |((n i).choose 2 : ℝ) * p i / n i - M i / n i| * n i := by
+    rw [← sub_div, abs_div, abs_of_pos hi0, div_mul_cancel₀ _ hi0.ne']
   rw [mul_assoc L, add_mul, ← h2]
   exact mul_le_mul_of_nonneg_left (add_le_add h1 le_rfl) hL
 

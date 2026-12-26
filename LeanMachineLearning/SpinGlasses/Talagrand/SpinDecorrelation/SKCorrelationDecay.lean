@@ -106,7 +106,7 @@ theorem sk_correlation_decay_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
 /-- **Pairwise covariance decay (Talagrand, Eq. (1.412)).** For the SK model with `β² < 1/4`
 at the fixed point `q = 𝔼 tanh² (β √q z + h)`, the covariance of two distinct spins `σᵢ, σⱼ`
 under the Gibbs measure satisfies `𝔼 (⟨σᵢ σⱼ⟩ - ⟨σᵢ⟩⟨σⱼ⟩)² ≤ K / N`. -/
-theorem sk_gibbs_pair_covariance_sq_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
+theorem sk_gibbs_pair_covariance_sq_le {N : ℕ} (β h q : ℝ)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hβ : β ^ 2 < 1 / 4) {i j : Fin N} (hij : i ≠ j) :
     ∫ g : FinPairs N → ℝ,
@@ -125,6 +125,7 @@ theorem sk_gibbs_pair_covariance_sq_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       spinDecorrConst 2 *
         (((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N)) := by
+  have hN : 0 < N := i.pos
   simpa only [card_pair hij, prod_pair hij] using
     sk_correlation_decay_le hN β h q hfix hβ {i, j}
 

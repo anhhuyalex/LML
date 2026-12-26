@@ -25,7 +25,7 @@ namespace SpinGlasses
 theorem prod_univ_eq_prod_ordered_blocks {κ M : Type*} [Fintype κ] [DecidableEq κ] [CommMonoid M]
     {m : ℕ} (P : Finpartition.Pairing (univ : Finset κ)) (e : Fin m ≃ P.val.parts) (f : κ → M) :
     ∏ v, f v = ∏ i : Fin m, ∏ v ∈ (e i).val, f v := by
-  rw [← Finpartition.prod_parts P.val f, ← prod_coe_sort]
+  rw [← Finpartition.prod_prod_parts P.val f, ← prod_coe_sort]
   exact (e.prod_comp fun B => ∏ v ∈ B.val, f v).symm
 
 /-- Evaluate a term in an ordered-pairing class, with its sign already factored over blocks.

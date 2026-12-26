@@ -43,7 +43,7 @@ theorem ProbabilityTheory.logMeanExp_abs_add_mul_gaussianReal_le {t : ℝ} (ht :
   have hexp : Integrable (fun y => Real.exp (t * |x + δ * y|)) (gaussianReal 0 1) :=
     integrable_exp_mul_comp_gaussianReal_of_isBigO (by fun_prop) isBigO_abs_one_add_abs t x δ
   have harg : ∀ y, |t * x + t * δ * y| = t * |x + δ * y| := fun y => by
-    rw [← abs_of_pos ht, ← abs_mul, abs_of_pos ht, mul_add, mul_assoc]
+    rw [mul_assoc, ← mul_add, abs_mul, abs_of_pos ht]
   have hi : Integrable (fun y => Real.cosh (t * x + t * δ * y)) (gaussianReal 0 1) :=
     hexp.mono' (by fun_prop) (ae_of_all _ fun y => by
       rw [Real.norm_eq_abs, abs_of_pos (Real.cosh_pos _), ← harg]
@@ -125,7 +125,8 @@ theorem isingFieldFunctional_le_sqrt_mul_add_sub (hh : IsStepPath k ζ h) :
     have h3 := Finset.sum_range_succ' (fun p => ζ p * (h (p + 1) - h p)) j
     rw [hh.weight_zero, ← Finset.range_eq_Ico] at h1
     simp only [hh.weight_zero, hh.weight_last, zero_mul, one_mul, sub_zero, add_zero] at h2 h3
-    rw [h1, ← h3, ← h2, eq_sub_iff_add_eq, ← Finset.sum_add_distrib]
+    rw [h1, ← h3, ← h2, eq_sub_iff_add_eq]
+    refine Finset.sum_add_distrib.symm.trans ?_
     exact Finset.sum_congr rfl fun i _ => by ring
   have hrec : parisiRecursion (fun x => Real.log (Real.cosh x)) (j + 1) ζ
       (fun p => √(h (p + 1) - h p)) 0 ≤ √(h 1) * ∫ y, |y| ∂gaussianReal 0 1 +

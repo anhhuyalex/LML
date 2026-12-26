@@ -123,8 +123,8 @@ theorem stepPath_of_mem_Ico {i : ℕ} (hi : i < k) {u : ℝ} (hu : u ∈ Ico (ζ
     · exact (h.strictMonoOn_weight.monotoneOn hp.le hi.le
         (Nat.lt_succ_iff.1 (Finset.mem_range.1 hpi))).trans hu.1
   rw [stepPath_def, Finset.sum_congr rfl e, Finset.sum_ite_mem, Finset.inter_eq_right.2
-    (Finset.range_subset_range.2 (Nat.succ_le_of_lt hi)), Finset.sum_range_sub, h.value_zero,
-    sub_zero]
+    (Finset.range_subset_range.2 (Nat.succ_le_of_lt hi))]
+  rw [Finset.sum_range_sub, h.value_zero, sub_zero]
 
 /-- A step path is nondecreasing. -/
 theorem monotone_stepPath : Monotone (stepPath k ζ q) := fun u v huv =>

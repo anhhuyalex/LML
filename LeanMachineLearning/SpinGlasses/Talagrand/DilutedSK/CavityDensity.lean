@@ -115,96 +115,46 @@ theorem cavityDensity_nonneg (A : Finset ι) (η : Measure X)
   div_nonneg (integral_nonneg fun _ => (exp_pos _).le)
     (integral_nonneg fun _ => integral_nonneg fun _ => (exp_pos _).le)
 
+/-- The weight `ℰ(ρ, ε)` of the clauses that meet `A` is integrable for `μ ⊗ η^{⊗ A}`. -/
+private theorem integrable_exp_cavityEnergy (hθm : ∀ t, Measurable (θ t))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :
+    Integrable (fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)))
+      (μ.prod (Measure.pi fun _ : {j // ¬ j ∉ A} => η)) :=
+  Integrable.of_bound (measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
+      (MeasurableEquiv.measurable _))).aestronglyMeasurable
+    (exp (∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)))
+    (ae_of_all _ fun z => by
+      rw [Real.norm_of_nonneg (exp_pos _).le]
+      exact exp_le_exp.2 (dilutedEnergy_le_sum hθ _ t _))
+
 /-- **The density of the removed spins is a probability density** with respect to `η^{⊗ A}`: it is
 nonnegative and integrates to `1`, for a probability measure `μ` outside `A`. -/
-theorem integral_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+theorem integral_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :
     ∫ ε, cavityDensity p θ A η r t μ ε ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) = 1 := by
-  set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
-  have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
-    (MeasurableEquiv.measurable _))
-  have heb : ∀ z, exp (-C) ≤ e z ∧ e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
-    rw [abs_le] at h
-    exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
-  have hnorm : ∀ z, ‖e z‖ ≤ exp C := fun z => by
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact (heb z).2
-  set η' := Measure.pi fun _ : {j // ¬ j ∉ A} => η
-  have hint : Integrable e (μ.prod η') :=
-    Integrable.of_bound hem.aestronglyMeasurable (exp C) (ae_of_all _ hnorm)
-  have hZ : ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ = ∫ ε, ∫ ρ, e (ρ, ε) ∂μ ∂η' :=
-    integral_integral_swap hint
-  have hZpos : 0 < ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ := by
-    have : exp (-C) ≤ ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ := by
-      calc exp (-C) = ∫ _ : {j // j ∉ A} → X, exp (-C) ∂μ := by simp
-        _ ≤ _ := integral_mono (integrable_const _) hint.integral_prod_left (fun ρ => by
-          calc exp (-C) = ∫ _ : {j // ¬ j ∉ A} → X, exp (-C) ∂η' := by simp
-            _ ≤ _ := integral_mono (integrable_const _)
-              (Integrable.of_bound
-                (hem.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
-                (exp C) (ae_of_all _ fun ε' => hnorm (ρ, ε')))
-              fun ε' => (heb (ρ, ε')).1)
-    exact lt_of_lt_of_le (exp_pos _) this
+  have hint := integrable_exp_cavityEnergy hθm hθ A η r t μ
   simp only [cavityDensity]
-  change ∫ ε, (∫ ρ, e (ρ, ε) ∂μ) / ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ ∂η' = 1
-  rw [integral_div, ← hZ, div_self hZpos.ne']
+  rw [integral_div, ← integral_prod_symm _ hint, ← integral_prod _ hint,
+    div_self (integral_exp_pos hint).ne']
 
-/-- The cavity density is bounded by `exp (2 ∑ S)`, hence integrable. -/
-theorem integrable_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+/-- The cavity density is integrable when the marks are bounded above. -/
+theorem integrable_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :
-    Integrable (cavityDensity p θ A η r t μ) (Measure.pi fun _ : {j // ¬ j ∉ A} => η) := by
-  set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
-  have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
-    (MeasurableEquiv.measurable _))
-  have heb : ∀ z, exp (-C) ≤ e z ∧ e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
-    rw [abs_le] at h
-    exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
-  have hnorm : ∀ z, ‖e z‖ ≤ exp C := fun z => by
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact (heb z).2
-  set η' := Measure.pi fun _ : {j // ¬ j ∉ A} => η
-  have hint : Integrable e (μ.prod η') :=
-    Integrable.of_bound hem.aestronglyMeasurable (exp C) (ae_of_all _ hnorm)
-  have hZ : exp (-C) ≤ ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ := by
-    calc exp (-C) = ∫ _ : {j // j ∉ A} → X, exp (-C) ∂μ := by simp
-      _ ≤ _ := integral_mono (integrable_const _) hint.integral_prod_left (fun ρ => by
-        calc exp (-C) = ∫ _ : {j // ¬ j ∉ A} → X, exp (-C) ∂η' := by simp
-          _ ≤ _ := integral_mono (integrable_const _)
-            (Integrable.of_bound
-                (hem.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
-              (exp C) (ae_of_all _ fun ε' => hnorm (ρ, ε')))
-            fun ε' => (heb (ρ, ε')).1)
-  have hN : ∀ ε, ∫ ρ, e (ρ, ε) ∂μ ≤ exp C := fun ε => by
-    calc _ ≤ ∫ _ : {j // j ∉ A} → X, exp C ∂μ := integral_mono_of_nonneg
-          (ae_of_all _ fun ρ => (exp_pos _).le) (integrable_const _)
-          (ae_of_all _ fun ρ => (heb (ρ, ε)).2)
-      _ = exp C := by simp
-  have hmeas : Measurable fun ε => ∫ ρ, e (ρ, ε) ∂μ :=
-    (hem.stronglyMeasurable.integral_prod_left' (μ := μ)).measurable
-  refine Integrable.of_bound (C := exp C / exp (-C)) (hmeas.div_const _).aestronglyMeasurable
-    (ae_of_all _ fun ε => ?_)
-  simp only [cavityDensity]
-  change ‖(∫ ρ, e (ρ, ε) ∂μ) / ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ‖ ≤ _
-  have h0 : 0 ≤ ∫ ρ, e (ρ, ε) ∂μ := integral_nonneg fun ρ => (exp_pos _).le
-  rw [Real.norm_of_nonneg (div_nonneg h0 ((exp_pos _).le.trans hZ))]
-  exact div_le_div₀ (exp_pos _).le (hN ε) (exp_pos _) hZ
+    Integrable (cavityDensity p θ A η r t μ) (Measure.pi fun _ : {j // ¬ j ∉ A} => η) :=
+  (integrable_exp_cavityEnergy hθm hθ A η r t μ).integral_prod_right.div_const _
 
 /-- Two cavity densities (probability densities with respect to `η^{⊗ A}`) are at `L¹` distance at
 most `2`. -/
 theorem integral_abs_cavityDensity_sub_le_two (hθm : ∀ t, Measurable (θ t))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ₁ μ₂ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :
     ∫ ε, |cavityDensity p θ A η r t μ₁ ε - cavityDensity p θ A η r t μ₂ ε|
@@ -228,7 +178,7 @@ observable `s` of the spins `ε` of `A`, the ratio `⟨Av s ℰ⟩_μ / ⟨Av �
 against the cavity density: `∫ s ⟨ℰ(·, ε)⟩_μ / ⟨Av ℰ⟩_μ dη^{⊗ A}`. For Ising spins and
 `s ε = ε_ℓ` this is the magnetization (6.77). -/
 theorem integral_mul_exp_div_eq_integral_mul_cavityDensity (hθm : ∀ t, Measurable (θ t))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] {s : ({j // ¬ j ∉ A} → X) → ℝ}
     (hs : Measurable s) {M : ℝ} (hsM : ∀ ε, |s ε| ≤ M) :
@@ -239,32 +189,11 @@ theorem integral_mul_exp_div_eq_integral_mul_cavityDensity (hθm : ∀ t, Measur
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε')))
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ∂μ) =
     ∫ ε, s ε * cavityDensity p θ A η r t μ ε ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) := by
-  set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
-  have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
-    (MeasurableEquiv.measurable _))
-  have heb : ∀ z, e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
-      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
-    exact exp_le_exp.2 (le_of_abs_le h)
-  set η' := Measure.pi fun _ : {j // ¬ j ∉ A} => η
-  have hint : Integrable (fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => s z.2 * e z)
-      (μ.prod η') :=
-    Integrable.of_bound ((hs.comp measurable_snd).mul hem).aestronglyMeasurable (M * exp C)
-      (ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
-        exact mul_le_mul (hsM z.2) (heb z) (exp_pos _).le ((abs_nonneg _).trans (hsM z.2)))
-  have hswap : ∫ ρ, ∫ ε, s ε * e (ρ, ε) ∂η' ∂μ = ∫ ε, ∫ ρ, s ε * e (ρ, ε) ∂μ ∂η' :=
-    integral_integral_swap hint
-  simp only [cavityDensity]
-  change (∫ ρ, ∫ ε, s ε * e (ρ, ε) ∂η' ∂μ) / (∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ) =
-    ∫ ε, s ε * ((∫ ρ, e (ρ, ε) ∂μ) / ∫ ρ, ∫ ε', e (ρ, ε') ∂η' ∂μ) ∂η'
-  rw [hswap, ← integral_div]
-  refine integral_congr_ae (ae_of_all _ fun ε => ?_)
-  simp only
-  rw [integral_const_mul, mul_div_assoc]
+  have hint := (integrable_exp_cavityEnergy hθm hθ A η r t μ).bdd_mul
+    (hs.comp measurable_snd).aestronglyMeasurable (ae_of_all _ fun z => hsM z.2)
+  simp only [cavityDensity, ← mul_div_assoc, ← integral_const_mul]
+  rw [integral_div]
+  exact congrArg (· / _) ((integral_prod _ hint).symm.trans (integral_prod_symm _ hint))
 
 end Normalization
 
@@ -477,7 +406,7 @@ theorem integrable_integral_abs_cavityDensity_sub (hθm : Measurable (Function.u
     (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
       (fun I => (ω (restrictClause A I)).2)))
   rw [Real.norm_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
-  exact integral_abs_cavityDensity_sub_le_two hθm' hθ A η _ _ _ _
+  exact integral_abs_cavityDensity_sub_le_two hθm' (fun _ _ => le_of_abs_le (hθ _ _)) A η _ _ _ _
 
 end Measurability
 

@@ -46,8 +46,7 @@ namespace SpinGlasses
 /-- The average over the sites of a constant. -/
 private theorem inv_mul_sum_const {N : ℕ} (hN : 0 < N) (c : ℝ) :
     (N : ℝ)⁻¹ * ∑ _i : Fin N, c = c := by
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    inv_mul_cancel_left₀ (Nat.cast_pos.2 hN).ne']
+  simp [hN.ne']
 
 /-- **The replica symmetric formula with an error bound.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
@@ -75,8 +74,8 @@ theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : �
     (Set.left_mem_Icc.2 (by positivity)) _ (fun _ _ => rfl) θ hθ hθ1).1
   obtain ⟨φ, -, h0, -, -, -, -, hφ⟩ := exists_sk_smart_path_profile_site_field hN β q
     (hfix ▸ (fixedPointMap_pos hh _).le) fun _ => h
-  rw [← hφ 0, h0, inv_mul_sum_const hN, Real.cos_zero, one_pow, mul_one] at h1
-  simpa only [rsFunctional_def, ← Finset.mul_sum] using h1
+  rw [← hφ 0, h0, inv_mul_sum_const hN] at h1
+  simpa only [rsFunctional_def, ← Finset.mul_sum, Real.cos_zero, one_pow, mul_one] using h1
 
 /-- **Exponential concentration of the overlap on the smart path** (Kusuoka–Nakajima, Corollary
 3.3). Let `h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless

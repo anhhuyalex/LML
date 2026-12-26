@@ -315,11 +315,8 @@ Pointwise convergence of characteristic functions to a continuous limit implies 
 \end{proof}
 
 \begin{theorem}[Gaussianity of linear combinations]\label{thm:ntkdeep:projectionLimit}
-  \uses{thm:ntkdeep:charFun, thm:ntkdeep:nngpLimit}
-  \lean{NTK.dot_mulVec_smul, NTK.projection_joint_measurable, NTK.inner_smul_evalVector,
-        NTK.conditionalVariance_tendsto_limitingVariance_ae, NTK.charFun_map_projection_eq_outputMeasure,
-        NTK.charFun_map_projection, NTK.tendsto_charFun_map_projection,
-        NTK.tendsto_charFun_map_projection_eq_gaussianReal, NTK.isProbabilityMeasure_map_projection,
+  \uses{thm:ntkdeep:nngpLimit}
+  \lean{NTK.projection_joint_measurable, NTK.isProbabilityMeasure_map_projection,
         NTK.map_projection_tendsto_gaussianReal, NTK.tendstoInDistribution_projection}
   \leanok
 \litsource{Li, Exercise~2.1}
@@ -330,10 +327,9 @@ For every fixed $u\in\mathbb R^m$, the scalar $S_n(u)=\sum_\alpha u_\alpha f(x^\
 \end{theorem}
 
 \begin{proof}
-  \uses{thm:ntkdeep:charFun}
+  \uses{thm:ntkdeep:nngpLimit}
   \leanok
-$S_n(u)=\langle u,f_m\rangle$ and the characteristic function at $t$ is that of $f_m$ at $tu$: $\mathbb E_W[\exp(-\frac{t^2}2u^\top\Phi^{(n)}u)]$. Almost surely $u^\top\Phi^{(n)}u\to u^\top\Phi^{(\infty)}u$ (Theorem~\ref{thm:ntkdeep:covarianceSLLN} and continuity of the quadratic form), and dominated convergence gives $\exp(-\frac{t^2}2u^\top\Phi^{(\infty)}u)$, the characteristic function of the univariate Gaussian;
-apply L\'evy's continuity theorem in one dimension.
+The scalar $S_n(u)=\langle u,f_m\rangle$ is a continuous function of the output vector $f_m$. By Theorem~\ref{thm:ntkdeep:nngpLimit} the vector converges in distribution to $G\sim\mathcal N(0,\Phi^{(\infty)})$, so the continuous mapping theorem gives $S_n(u)\xrightarrow{d}\langle u,G\rangle$. A linear function of a centred Gaussian vector is a centred Gaussian variable, and its variance is $u^\top\Phi^{(\infty)}u$.
 \end{proof}
 
 

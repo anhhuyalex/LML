@@ -163,8 +163,10 @@ theorem normalizeWeights_vertexWeight_dart {n m : Λ → ℝ} {c : Matrix Λ Λ 
         exacts [rfl, ha.1]
     have hs : (∑ r, u b r) * χ b s = u b s := by
       rw [hfix, normalizeWeights_apply, mul_div_cancel₀ _ hu0]
-    rw [vertexWeight_def, hset, prod_insert (by simp), ← mul_assoc (∑ r, u b r), hs, hu]
-    ring
+    calc _ = u b s * (c *ᵥ χ b.symm) s := by
+          rw [vertexWeight_def, hset, prod_insert (by simp), hu]
+          ring
+      _ = _ := by rw [← mul_assoc, hs]
   rw [show vertexWeight G n m c χ b.fst = fun s => (∑ r, u b r) * (χ b s * (c *ᵥ χ b.symm) s)
     from funext hsplit, normalizeWeights_const_mul hu0, normalizeWeights_apply]
   rfl

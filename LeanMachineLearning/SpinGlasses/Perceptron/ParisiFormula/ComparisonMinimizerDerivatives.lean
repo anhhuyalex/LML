@@ -408,8 +408,7 @@ theorem integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern {r N : �
     (measurable_enrichedGibbs_uncurry (N := N) hf (measurable_configWeight m₀ L) h b u) hf' ρ
   have hFbd : ∀ a, |F a| ≤ C := fun a =>
     abs_integral_log_integral_exp_le hf' _ (fun σ => hC σ.1) ρ
-  change _ = ∫ a, F a ∂_
-  rw [integral_prod F (integrable_of_measurable_bound hFm hFbd)]
+  refine Eq.trans ?_ (integral_prod F (integrable_of_measurable_bound hFm hFbd)).symm
   refine integral_congr_ae (ae_of_all _ fun u_c => ?_)
   dsimp only
   rw [integral_prod (fun q => F (u_c, q))

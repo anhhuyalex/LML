@@ -42,15 +42,17 @@ namespace Potts
 
 variable {V Λ : Type*} [Fintype V] [DecidableEq V] [Fintype Λ]
 
-/-- **The average over `M` independent uniform edges** of a partition function with a pairwise
-weight `w` is the sum over the configurations of the `M`-th power of the average weight of one
-edge. -/
-theorem expect_sum_prod_eq (w : Λ → Λ → ℝ) (M : ℕ) :
-    𝔼 f : Fin M → V × V, ∑ s : V → Λ, ∏ k, w (s (f k).1) (s (f k).2) =
-      ∑ s : V → Λ, (𝔼 e : V × V, w (s e.1) (s e.2)) ^ M := by
+/-- **The average over independent uniform edges**, one for each `k : κ`, of a partition function
+with a pairwise weight `w` is the sum over the configurations of the `|κ|`-th power of the average
+weight of one edge. -/
+theorem expect_sum_prod_eq (κ : Type*) [Fintype κ] [DecidableEq κ] (w : Λ → Λ → ℝ) :
+    𝔼 f : κ → V × V, ∑ s : V → Λ, ∏ k, w (s (f k).1) (s (f k).2) =
+      ∑ s : V → Λ, (𝔼 e : V × V, w (s e.1) (s e.2)) ^ Fintype.card κ := by
   rw [expect_sum_comm]
   refine sum_congr rfl fun s _ => ?_
   rw [expect_pow, Fintype.piFinset_univ]
+  refine Fintype.expect_equiv ((Fintype.equivFin κ).arrowCongr (Equiv.refl _)) _ _ fun f => ?_
+  exact ((Fintype.equivFin κ).symm.prod_comp fun k => w (s (f k).1) (s (f k).2)).symm
 
 variable [DecidableEq Λ]
 
@@ -75,8 +77,8 @@ private theorem inv_card_le_expect_ite [Nonempty V] (s : V → Λ) :
     exact sum_congr rfl fun u _ => sum_comm
   have hcs := sq_sum_le_card_mul_sum_sq (s := (univ : Finset Λ)) (f := n)
   rw [hsum, card_univ] at hcs
-  rw [Fintype.expect_eq_sum_div_card, hpairs, Fintype.card_prod, Nat.cast_mul,
-    le_div_iff₀ (mul_pos hN hN), inv_mul_le_iff₀ hq]
+  rw [Fintype.expect_eq_sum_div_card, hpairs, Fintype.card_prod, Nat.cast_mul]
+  refine (le_div_iff₀ (mul_pos hN hN)).2 ((inv_mul_le_iff₀ hq).2 ?_)
   linarith [sq (Fintype.card V : ℝ)]
 
 /-- The number of colorings with two prescribed colors at two distinct vertices. -/
@@ -92,9 +94,11 @@ private theorem sum_ite_apply_eq_and {u v : V} (huv : u ≠ v) (a : Λ) :
   have hsum (w : V) : ∑ t, f w t = if w = u ∨ w = v then 1 else (Fintype.card Λ : ℝ) := by
     by_cases hw : w = u ∨ w = v <;> simp [hf, hw]
   simp only [← hprod]
-  rw [← Fintype.prod_sum, prod_congr rfl fun w _ => hsum w, prod_ite, prod_const_one, one_mul,
-    prod_const, show ({w | ¬(w = u ∨ w = v)} : Finset V) = {u, v}ᶜ by ext; simp, card_compl,
-    card_pair huv]
+  have hcard : #({w | ¬(w = u ∨ w = v)} : Finset V) = Fintype.card V - 2 := by
+    rw [show ({w | ¬(w = u ∨ w = v)} : Finset V) = {u, v}ᶜ by ext; simp, card_compl,
+      card_pair huv]
+  rw [← Fintype.prod_sum, prod_congr rfl fun w _ => hsum w, prod_ite, prod_const_one]
+  simp only [one_mul, prod_const, hcard]
 
 /-- The number of colorings giving two distinct vertices the same color is `q ^ (N - 1)`. -/
 private theorem sum_ite_apply_eq_mul_card {u v : V} (huv : u ≠ v) :
@@ -107,8 +111,10 @@ private theorem sum_ite_apply_eq_mul_card {u v : V} (huv : u ≠ v) :
   have h2 : 2 ≤ Fintype.card V := by
     simpa [card_pair huv] using card_le_univ {u, v}
   simp only [h]
-  rw [sum_comm, sum_congr rfl fun a _ => hpin a, sum_const, card_univ, nsmul_eq_mul, mul_comm,
-    ← mul_assoc, ← sq, ← pow_add, Nat.add_sub_cancel' h2]
+  rw [sum_comm, sum_congr rfl fun a _ => hpin a]
+  simp only [sum_const, card_univ, nsmul_eq_mul]
+  calc _ = (Fintype.card Λ : ℝ) ^ 2 * (Fintype.card Λ : ℝ) ^ (Fintype.card V - 2) := by ring
+    _ = _ := by rw [← pow_add, Nat.add_sub_cancel' h2]
 
 /-- The average over the colorings of the fraction of monochromatic ordered pairs. -/
 private theorem sum_expect_ite [Nonempty V] [Nonempty Λ] :
@@ -137,23 +143,25 @@ private theorem card_mul_le_sum_pow_of_le_mean {ι : Type*} [Fintype ι] [Nonemp
     (Fintype.card ι : ℝ) * μ ^ M ≤ ∑ i, f i ^ M := by
   have hQ : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   have hJ := (convexOn_pow M).map_sum_le (t := (univ : Finset ι))
-    (w := fun _ => (Fintype.card ι : ℝ)⁻¹) (p := f) (fun _ _ => by positivity)
-    (by rw [sum_const, card_univ, nsmul_eq_mul, mul_inv_cancel₀ hQ.ne']) fun i _ => hf i
+    (w := fun _ => (Fintype.card ι : ℝ)⁻¹) (p := f) (fun _ _ => by positivity) (by simp)
+    fun i _ => hf i
   simp only [smul_eq_mul, ← mul_sum] at hJ
   rw [le_inv_mul_iff₀ hQ, ← div_eq_inv_mul, hμ] at hJ
   exact hJ
 
-/-- **The annealed partition function** of the antiferromagnetic Potts model:
+/-- **The annealed partition function** of the antiferromagnetic Potts model with `M = |κ|`
+independent uniform edges:
 `q ^ N (1 - θ (1/q + (1 - 1/q)/N)) ^ M ≤ 𝔼 Z ≤ q ^ N (1 - θ/q) ^ M`. -/
-theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 0 ≤ β) (M : ℕ) :
-    𝔼 f : Fin M → V × V, ∑ s : V → Λ,
+theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] (κ : Type*) [Fintype κ]
+    [DecidableEq κ] {β : ℝ} (hβ : 0 ≤ β) :
+    𝔼 f : κ → V × V, ∑ s : V → Λ,
         ∏ k, exp (-(β * if s (f k).1 = s (f k).2 then 1 else 0)) ∈
       Set.Icc
         ((Fintype.card Λ : ℝ) ^ Fintype.card V *
           (1 - (1 - exp (-β)) * ((Fintype.card Λ : ℝ)⁻¹ +
-            (1 - (Fintype.card Λ : ℝ)⁻¹) / Fintype.card V)) ^ M)
+            (1 - (Fintype.card Λ : ℝ)⁻¹) / Fintype.card V)) ^ Fintype.card κ)
         ((Fintype.card Λ : ℝ) ^ Fintype.card V *
-          (1 - (1 - exp (-β)) / Fintype.card Λ) ^ M) := by
+          (1 - (1 - exp (-β)) / Fintype.card Λ) ^ Fintype.card κ) := by
   set θ := 1 - exp (-β) with hθ
   have hθ0 : 0 ≤ θ := sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 hβ))
   have hθ1 : θ ≤ 1 := sub_le_self _ (exp_pos _).le
@@ -169,7 +177,7 @@ theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 
   have h0 (s : V → Λ) : 0 ≤ 1 - θ * S s := by
     have hS0 : 0 ≤ S s := expect_nonneg fun e _ => by positivity
     linarith only [mul_nonneg (sub_nonneg.2 hθ1) hS0, hS1 s]
-  rw [expect_sum_prod_eq (fun a b => exp (-(β * if a = b then 1 else 0)))]
+  rw [expect_sum_prod_eq κ (fun a b => exp (-(β * if a = b then 1 else 0)))]
   simp only [hedge]
   have hcard : ((univ : Finset (V → Λ)).card : ℝ) =
       (Fintype.card Λ : ℝ) ^ Fintype.card V := by
@@ -180,13 +188,13 @@ theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 
   constructor
   · have hmean : (∑ s : V → Λ, (1 - θ * S s)) / Fintype.card (V → Λ) =
         1 - θ * ((Fintype.card Λ : ℝ)⁻¹ + (1 - (Fintype.card Λ : ℝ)⁻¹) / Fintype.card V) := by
-      rw [sum_sub_distrib, sum_const, ← mul_sum, sum_expect_ite, nsmul_eq_mul, card_univ,
-        Fintype.card_fun, Nat.cast_pow]
+      rw [sum_sub_distrib, sum_const, ← mul_sum, sum_expect_ite]
+      simp only [nsmul_eq_mul, card_univ, Fintype.card_fun, Nat.cast_pow]
       field_simp
-    have hJ := card_mul_le_sum_pow_of_le_mean h0 hmean M
+    have hJ := card_mul_le_sum_pow_of_le_mean h0 hmean (Fintype.card κ)
     rwa [Fintype.card_fun, Nat.cast_pow] at hJ
   · rw [← hcard, ← nsmul_eq_mul]
-    refine sum_le_card_nsmul _ _ _ fun s _ => pow_le_pow_left₀ (h0 s) ?_ M
+    refine sum_le_card_nsmul _ _ _ fun s _ => pow_le_pow_left₀ (h0 s) ?_ _
     exact sub_le_sub_left (by
       rw [div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_left (inv_card_le_expect_ite s) hθ0) _
@@ -241,8 +249,8 @@ theorem tendsto_log_annealed_partition_div [Nonempty Λ] {β c : ℝ} (hβ : 0 �
     (sub_pos.2 ((div_le_self hθ0 hq1).trans_lt hθ1)) hM hblim tendsto_const_nhds ?_
   filter_upwards [eventually_ge_atTop 1] with N hN
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
-  have h := annealed_partition_mem_Icc (V := Fin N) (Λ := Λ) hβ (M N)
-  rwa [Fintype.card_fin, ← hq, ← hθ] at h
+  have h := annealed_partition_mem_Icc (V := Fin N) (Λ := Λ) (Fin (M N)) hβ
+  simpa only [Fintype.card_fin, ← hq, ← hθ] using h
 
 /-! ### A fixed number of distinct edges: the ensemble `G(N, M)` -/
 
@@ -252,7 +260,6 @@ the number of monochromatic ordered pairs. -/
 private theorem two_mul_card_filter_isDiag_add (s : V → Λ) :
     2 * ((((⊤ : SimpleGraph V).edgeFinset.filter fun e => (e.map s).IsDiag).card : ℕ) : ℝ) +
         Fintype.card V = ∑ e : V × V, if s e.1 = s e.2 then (1 : ℝ) else 0 := by
-  classical
   set H : SimpleGraph V :=
     { Adj := fun u v => u ≠ v ∧ s u = s v
       symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
@@ -280,9 +287,10 @@ private theorem sum_edgeFinset_weight [Nonempty V] (θ : ℝ) (s : V → Λ) :
         (𝔼 e : V × V, if s e.1 = s e.2 then (1 : ℝ) else 0) - Fintype.card V) / 2) := by
   have hN : (Fintype.card V : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   have h := two_mul_card_filter_isDiag_add s
-  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one, ← mul_sum, sum_boole,
+  simp only [sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one, ← mul_sum,
     SimpleGraph.card_edgeFinset_top_eq_card_choose_two, Fintype.expect_eq_sum_div_card,
-    Fintype.card_prod, Nat.cast_mul, ← h]
+    Fintype.card_prod, Nat.cast_mul]
+  rw [← h, sum_boole]
   congr 2
   field_simp
   ring
@@ -297,9 +305,8 @@ private theorem sum_sum_edgeFinset_weight [Nonempty V] [Nonempty Λ] (θ : ℝ) 
   have hN : (Fintype.card V : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   have hq : (Fintype.card Λ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   simp only [sum_edgeFinset_weight]
-  rw [sum_sub_distrib, sum_const, ← mul_sum, ← sum_div, sum_sub_distrib, ← mul_sum,
-    sum_expect_ite, sum_const, card_univ, Fintype.card_fun, nsmul_eq_mul, nsmul_eq_mul,
-    Nat.cast_pow, Nat.cast_choose_two]
+  simp only [sum_sub_distrib, sum_const, ← mul_sum, ← sum_div, sum_expect_ite, card_univ,
+    Fintype.card_fun, nsmul_eq_mul, Nat.cast_pow, Nat.cast_choose_two]
   field_simp
   ring
 
@@ -351,8 +358,8 @@ theorem annealed_fixedEdges_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ :
         1 - θ / Fintype.card Λ - M / n := by
       have hQ0 : (Fintype.card Λ : ℝ) ^ Fintype.card V ≠ 0 :=
         pow_ne_zero _ (by exact_mod_cast Fintype.card_ne_zero)
-      rw [← sum_div, sum_sub_distrib, sum_const, nsmul_eq_mul, hQ, hmean, Fintype.card_fun,
-        Nat.cast_pow]
+      rw [← sum_div, sum_sub_distrib, sum_const, hmean]
+      simp only [nsmul_eq_mul, hQ, Fintype.card_fun, Nat.cast_pow]
       field_simp
     have hJ := card_mul_le_sum_pow_of_le_mean
       (fun s => div_nonneg (sub_nonneg.2 (hMβ.trans (hAlow s))) hn0.le) hbase M

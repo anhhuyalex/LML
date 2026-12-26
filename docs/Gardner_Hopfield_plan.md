@@ -1,12 +1,12 @@
 # Plan for the Gardner formulas and the advanced Hopfield results
 
-Dec 23, 2026 · @Alex Nguyen
+Dec 26, 2026 · @Alex Nguyen
 
-*Synced on 24 December 2026 with the Claude Doc https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23*
+*Synced on 26 December 2026 with the Claude Doc https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23*
 
 This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. **Most of it was proved in Lean on 23 December** (LML commit `d69cc7c7`): the sphere formula with emptiness above the critical density, the cube formula at small density, the Hopfield free energy, and Hopfield overlaps with error K/N.
 
-Later the same day came the interpolator theorem (step 9), the Hopfield free energy with error K/N (12b), random signs on the sphere (14), a second reading (15), and negative thresholds at density below 1 (17). On 24 December a review read the main statements again and found no error, and the constant in Theorem 8.4.1 was shown to depend on ε (step 20). Two items are open: densities from 1 up to the critical one (step 16), and the larger Hopfield region (12c). We did not compile the library.
+Later the same day came the interpolator theorem (step 9), the Hopfield free energy with error K/N (12b), random signs on the sphere (14), a second reading (15), and negative thresholds at density below 1 (17). On 24 December a review read the main statements again and found no error, and the constant in Theorem 8.4.1 was shown to depend on ε (step 20). Two larger items are open: densities from 1 up to the critical one (step 16), and the larger Hopfield region (12c). As of 26 December (LML commit `7e1d4455`) nothing new was proved for this plan; the audits only shortened proofs and removed hypotheses that follow from others. We did not compile the library.
 
 **Checked against Volume II on 23 December.** The book is now in `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` (chapter 8 from line 191, chapter 9 from line 2047, chapter 10 from line 5148). A second reader compared every target below with it and checked the convexity argument for G4. The full report, with the complete proof and the order of the constants, is `docs/Gardner_G4_second_reading.md`.
 
@@ -17,7 +17,7 @@ Later the same day came the interpolator theorem (step 9), the Hopfield free ene
 
 ## To-do list
 
-Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. Neither 16 nor 12c moved on 24 December, when the audits came first. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. None of the three moved between 24 and 26 December. The audits no longer block them: 7 theorems in all of `SpinGlasses/` still have a proof over 50 lines. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
@@ -134,7 +134,7 @@ General tools in `ForMathlib` that help: Prékopa–Leindler, Brascamp–Lieb an
 
 Here z is a standard Gaussian and 𝒩 is the Gaussian tail. For α ≥ α\_c(τ), N⁻¹ log V\_N tends to −∞.
 
-This is Theorem 8.4.1 of Volume II, due to Shcherbina and Tirozzi ([math-ph/0112003](https://arxiv.org/abs/math-ph/0112003)). The book proves more: a deviation of size ε has probability at most e^(−N/K), for all M ≤ α₀N at once. Aim for that form, but let K depend on ε as well as on τ and α₀. The second reader suspects that the printed claim, K depending on τ and α₀ only, is false. We evaluated the formula numerically: α\_c(0) = 2, and at α = 0.3, τ = 0 it gives −0.218, against −0.209 from a small simulation at N = 30.
+This is Theorem 8.4.1 of Volume II, due to Shcherbina and Tirozzi ([math-ph/0112003](https://arxiv.org/abs/math-ph/0112003)). The book proves more: a deviation of size ε has probability at most e^(−N/K), for all M ≤ α₀N at once. Aim for that form, but let K depend on ε as well as on τ and α₀. The printed claim, K depending on τ and α₀ only, is false (step 20). We evaluated the formula numerically: α\_c(0) = 2, and at α = 0.3, τ = 0 it gives −0.218, against −0.209 from a small simulation at N = 30.
 
 **A statement without surface measure.** The constraints do not change along rays, so V\_N is a Gaussian probability:
 
@@ -442,6 +442,16 @@ function on any open set in place of `(0, ∞)`; and integrability of polynomial
 under every Gaussian measure. The continuity of saddle points (`tendsto_and_tendsto_of_saddle`) stays
 separate from Tau Ceti's Γ-convergence: there the minimizers must stay in a compact set, and here
 quasiconvexity gives this.
+
+**Fourteenth search (round 55).** Five octo queries and a text search, on exponential tilts, polynomials
+under Gaussian measures, fourth moments of independent sums and restrictions of product measures. No
+exact duplicate. LML has three special cases of "a polynomial in the coordinates is in every `L^p` under
+a Gaussian measure"; one general lemma is planned. That exponential tilts preserve "`f` is a convex
+function of `g`" (`MeasureTheory.integral_tilted_mul_slope_le`) was not found elsewhere. It holds for every
+measure on the line and every strictly increasing `g`. The kernel `exp (x y)` is kept, although the
+argument works for kernels that are totally positive of order three, because no other kernel is used.
+
+**Fifteenth search (25 December 2026).** Five octo queries and a text search on the lemmas of rounds 55 to 57 (quasiconvexity from monotone pieces, derivatives in a parameter, sums over graphs, pairings, universality of networks). No duplicate in Mathlib was found; Tau Ceti is not indexed by octo and was searched only by the agents. Three points inside LML to settle are listed as JJ1, JJ2 and JJ4 in the audit list: the joint measurability of a derivative is stated for real values only, two special lemmas on measurable derivatives may be cases of the general one, and the networks in `Approximation/Basic.lean` may be possible on any real inner product space.
 
 ## Risks
 

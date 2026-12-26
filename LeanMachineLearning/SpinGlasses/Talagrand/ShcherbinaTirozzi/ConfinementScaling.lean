@@ -18,7 +18,7 @@ physical Gibbs measure and along the spin cavity path.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal SpinGlasses.DisorderNotation
+open scoped NNReal SpinGlasses.DisorderNotation SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -108,26 +108,22 @@ theorem map_shcherbinaTirozziCavityGibbs_sqrt_smul {N M : ℕ}
 The disorder law is arbitrary. -/
 theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
     {u : Fin M → ℝ → ℝ}
-    (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
-    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
-    let G' (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ) (fun k s => u k (s / Real.sqrt κ))
-          d.1 d.2 σ
-    (∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G' d) ∂P) =
-      κ * ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P ∧
-    (∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G' d)) ^ 2 ∂P) =
-      κ * ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P := by
-  intro G G'
+    (P : Measure Dis[N, M]) :
+    (∫ d, ∫ σ : ℝ^N, (N : ℝ)⁻¹ * ‖σ‖ ^ 2
+        ∂gibbs[1, h / Real.sqrt κ, fun k s => u k (s / Real.sqrt κ), d] ∂P) =
+      κ * ∫ d, ∫ σ : ℝ^N, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, u, d] ∂P ∧
+    (∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ : ℝ^N, σ i
+        ∂gibbs[1, h / Real.sqrt κ, fun k s => u k (s / Real.sqrt κ), d]) ^ 2 ∂P) =
+      κ * ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d]) ^ 2 ∂P := by
   have hc : 0 < Real.sqrt κ := Real.sqrt_pos.2 hκ
   let T : ℝ^N ≃ᵐ ℝ^N := MeasurableEquiv.smul₀ (Real.sqrt κ) hc.ne'
   have hT (x : ℝ^N) : T x = Real.sqrt κ • x := rfl
-  have hG (d) : G' d = (G d).map T :=
+  have hG (d : Dis[N, M]) : gibbs[1, h / Real.sqrt κ, fun k s => u k (s / Real.sqrt κ), d] =
+      gibbs[κ, h, u, d].map T :=
     (map_shcherbinaTirozziGibbs_sqrt_smul hκ d.1 d.2).symm
-  have hcoord (d) (i : Fin N) :
-      (∫ σ, σ i ∂(G' d)) = Real.sqrt κ * ∫ σ, σ i ∂(G d) := by
+  have hcoord (d : Dis[N, M]) (i : Fin N) :
+      (∫ σ : ℝ^N, σ i ∂gibbs[1, h / Real.sqrt κ, fun k s => u k (s / Real.sqrt κ), d]) =
+        Real.sqrt κ * ∫ σ : ℝ^N, σ i ∂gibbs[κ, h, u, d] := by
     rw [hG, integral_map_equiv T, ← integral_const_mul]
     simp_rw [hT, PiLp.smul_apply, smul_eq_mul]
   constructor
@@ -153,40 +149,28 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     {R V : Type*} [Fintype R] [NormedAddCommGroup V] [NormedSpace ℝ V]
     (F : (R → ℝ^(N + 1)) → V) :
-    let r' : ℝ≥0 := r / ⟨a ^ 2, sq_nonneg a⟩
-    let G (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ
-    let G' (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => volume.tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian (κ * a⁻¹ ^ 2) (h * a⁻¹) (r * a⁻¹ ^ 2)
-          (rBar * a⁻¹ ^ 2) t y (fun k z => u k (a⁻¹ * z)) g g₀ σ
-    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G' d.1 d.2.1 d.2.2)
-      ∂((gaussianReal 0 r').prod P)) =
-      ∫ d, ∫ σ, F (fun i => a • σ i) ∂(Measure.pi fun _ : R => G d.1 d.2.1 d.2.2)
+          (rBar * a⁻¹ ^ 2) t d.1 (fun k z => u k (a⁻¹ * z)) d.2.1 d.2.2 σ)
+      ∂((gaussianReal 0 (r / ⟨a ^ 2, sq_nonneg a⟩)).prod P)) =
+      ∫ d, ∫ σ, F (fun i => a • σ i) ∂(Measure.pi fun _ : R => volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ)
         ∂((gaussianReal 0 r).prod P) := by
-  intro r' G G'
   let S : ℝ ≃ᵐ ℝ := MeasurableEquiv.mulLeft₀ a⁻¹ (inv_ne_zero ha)
-  have hmap : (gaussianReal 0 r).map S = gaussianReal 0 r' := by
-    rw [show ⇑S = (· / a) from funext fun x => by
-      change a⁻¹ * x = x / a
-      rw [div_eq_mul_inv, mul_comm], gaussianReal_map_div_const, zero_div]
+  have hmap : (gaussianReal 0 r).map S = gaussianReal 0 (r / ⟨a ^ 2, sq_nonneg a⟩) := by
+    have hS : ⇑S = (· / a) := funext fun x => (div_eq_inv_mul x a).symm
+    rw [hS, gaussianReal_map_div_const, zero_div]
     rfl
-  let T := S.prodCongr (MeasurableEquiv.refl ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
-  have hP : ((gaussianReal 0 r).prod P).map T = (gaussianReal 0 r').prod P :=
-    ((⟨S.measurable, hmap⟩ : MeasurePreserving S (gaussianReal 0 r) (gaussianReal 0 r')).prod
-      (MeasurePreserving.id P)).map_eq
-  have hG (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
-      G' (S y) g g₀ = (G y g g₀).map (MeasurableEquiv.smul₀ a ha) := by
-    change G' (a⁻¹ * y) g g₀ = (G y g g₀).map (a • ·)
-    simpa only [G, G', mul_comm a⁻¹] using
-      (map_shcherbinaTirozziCavityGibbs_smul κ h r rBar t y ha u g g₀).symm
-  rw [← hP, integral_map_equiv T]
-  refine integral_congr_ae (ae_of_all _ fun d => ?_)
-  change (∫ σ, F σ ∂(Measure.pi fun _ : R => G' (S d.1) d.2.1 d.2.2)) =
-    ∫ σ, F (fun i => a • σ i) ∂(Measure.pi fun _ : R => G d.1 d.2.1 d.2.2)
-  rw [hG]
-  exact integral_pi_map_equiv (G d.1 d.2.1 d.2.2) (MeasurableEquiv.smul₀ a ha) F
+  let T := S.prodCongr (MeasurableEquiv.refl Dis[N + 1, M])
+  have hT : MeasurePreserving T ((gaussianReal 0 r).prod P)
+      ((gaussianReal 0 (r / ⟨a ^ 2, sq_nonneg a⟩)).prod P) :=
+    MeasurePreserving.prod ⟨S.measurable, hmap⟩ (.id P)
+  refine (hT.integral_comp T.measurableEmbedding _).symm.trans
+    (integral_congr_ae (ae_of_all _ fun d => ?_))
+  have hG := map_shcherbinaTirozziCavityGibbs_smul κ h r rBar t d.1 ha u d.2.1 d.2.2
+  simp only [mul_comm d.1] at hG
+  exact (congrArg (fun ν : Measure (ℝ^(N + 1)) => ∫ σ, F σ ∂(Measure.pi fun _ : R => ν))
+    hG.symm).trans (integral_pi_map_equiv _ (MeasurableEquiv.smul₀ a ha) F)
 
 /-- Rescaling the cavity law to confinement one multiplies any quadratic replica moment
 by `κ`. The base disorder may have any s-finite law. -/
@@ -195,27 +179,17 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     {R : Type*} [Fintype R] (F : (R → ℝ^(N + 1)) → ℝ)
     (hF : ∀ σ, F (fun i => Real.sqrt κ • σ i) = κ * F σ) :
-    let a := Real.sqrt κ
-    let r' : ℝ≥0 := r / ⟨κ, hκ.le⟩
-    let G (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ
-    let G' (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian 1 (h / a) r' (rBar / κ) t y
-          (fun k z => u k (z / a)) g g₀ σ
-    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G' d.1 d.2.1 d.2.2)
-      ∂((gaussianReal 0 r').prod P)) =
-      κ * ∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d.1 d.2.1 d.2.2)
+    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => volume.tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian 1 (h / Real.sqrt κ) (r / ⟨κ, hκ.le⟩ : ℝ≥0) (rBar / κ)
+          t d.1 (fun k z => u k (z / Real.sqrt κ)) d.2.1 d.2.2 σ)
+      ∂((gaussianReal 0 (r / ⟨κ, hκ.le⟩)).prod P)) =
+      κ * ∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ)
         ∂((gaussianReal 0 r).prod P) := by
-  intro a r' G G'
-  have ha : a ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
-  have ha₂ : a ^ 2 = κ := Real.sq_sqrt hκ.le
   have htransport := integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
-    κ h rBar t ha r u P F
-  have hF' (σ : R → ℝ^(N + 1)) : F (fun i => a • σ i) = κ * F σ := hF σ
-  simp only [inv_pow, ha₂, mul_inv_cancel₀ hκ.ne', mul_comm a⁻¹,
-    hF', integral_const_mul] at htransport
+    κ h rBar t (Real.sqrt_pos.2 hκ).ne' r u P F
+  simp only [inv_pow, Real.sq_sqrt hκ.le, mul_inv_cancel₀ hκ.ne', mul_comm (Real.sqrt κ)⁻¹,
+    hF, integral_const_mul] at htransport
   exact htransport
 
 end SpinGlasses

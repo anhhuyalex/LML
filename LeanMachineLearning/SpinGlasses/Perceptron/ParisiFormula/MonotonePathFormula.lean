@@ -132,8 +132,8 @@ theorem exists_isStepPath_convexCombination {k' : ℕ} {ζ' p' : ℕ → ℝ} (h
       stepPath K ξ r u = (1 - a) * stepPath k ζ p u + a * stepPath k' ζ' p' u := by
   obtain ⟨K, ξ, r, r', hr, hr', -, -, he, he'⟩ := exists_common_refinement hp hp'
   refine ⟨K, ξ, _, hr.segment hr' ha, fun u hu => ?_⟩
-  rw [← he u hu, ← he' u hu, stepPath_def, stepPath_def, stepPath_def, Finset.mul_sum,
-    Finset.mul_sum, ← Finset.sum_add_distrib]
+  rw [← he u hu, ← he' u hu]
+  simp only [stepPath_def, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   split_ifs <;> ring
 

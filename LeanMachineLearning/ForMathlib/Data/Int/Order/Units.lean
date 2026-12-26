@@ -25,6 +25,7 @@ coordinates.
   `|u| = 1` as `abs_unit_intCast`.
 * `Int.abs_units_cast_sub_le_two`: two signs differ by at most `2`.
 * `Int.abs_mul_units_cast_mul_units_cast`: multiplication by two signs does not change `|x|`.
+* `Int.units_cast_mul_mul_le`: `u * c * x ≤ c * |x|` for a sign `u` and `0 ≤ c`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
 * `Int.abs_prod_units_cast_sub_le_two_pow`, `Int.prod_units_cast_sub_sq_le_four_pow`: a product of
@@ -76,6 +77,12 @@ ring. -/
 theorem abs_mul_units_cast_mul_units_cast {R : Type*} [CommRing R] [LinearOrder R]
     [IsOrderedRing R] (x : R) (u v : ℤˣ) : |x * ((u : ℤ) : R) * ((v : ℤ) : R)| = |x| := by
   rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
+
+/-- A sign times a nonnegative constant times `x` is at most the constant times `|x|`, in any
+ordered commutative ring. -/
+theorem units_cast_mul_mul_le {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ)
+    {c : R} (hc : 0 ≤ c) (x : R) : ((u : ℤ) : R) * c * x ≤ c * |x| :=
+  (le_abs_self _).trans_eq (by simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg hc])
 
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by

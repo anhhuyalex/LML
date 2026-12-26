@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # A Gibbs measure whose energy splits over two blocks of sites is a product
@@ -60,7 +61,7 @@ theorem map_tilted_pi_subtype (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (
       congrArg Prod.snd h
     simp only [Function.comp_apply]
     rw [h1, h2]
-  rw [hE, Measure.tilted_prod_tilted]
+  rw [hE, Measure.prod_tilted]
 
 /-- **The Gibbs measure of a block-split energy, as an iterated integral.** -/
 theorem integral_tilted_pi_subtype (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (p : ι → Prop)

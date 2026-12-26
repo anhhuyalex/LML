@@ -412,7 +412,8 @@ theorem integral_le_integral_add_mul_measure_glue {B : Type*} [MeasurableSpace B
   refine integral_integral_le_integral_add_mul_measure
     (Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
     (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ)
-    (fun ω₁ ω₀ => F (glueDisorder p A ω₀ ω₁)) (fun ω₁ ω₀ => hF0 _) (fun ω₁ => ?_) hBad hh0 hhi hfh
+    (fun ω₁ ω₀ => F (glueDisorder p A ω₀ ω₁)) (ae_of_all _ fun ω₁ => ae_of_all _ fun ω₀ => hF0 _)
+    (ae_of_all _ fun ω₁ => ?_) hBad (measure_ne_top _ _) (ae_of_all _ hh0) hhi (ae_of_all _ hfh)
   exact (integral_mono_of_nonneg (ae_of_all _ fun ω₀ => hF0 _) (integrable_const c)
     (ae_of_all _ fun ω₀ => hFc _)).trans (by simp)
 

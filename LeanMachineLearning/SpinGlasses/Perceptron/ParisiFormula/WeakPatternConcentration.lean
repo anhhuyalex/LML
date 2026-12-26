@@ -269,7 +269,8 @@ private theorem IsMonotonePath.ae_eq_of_integral_sinh_cosh {T : ℝ} {p : ℝ �
     have i2 : Integrable (fun r => -2 + 2 * Real.cosh c * Real.cosh (p r))
         (volume.restrict (Ioo (0 : ℝ) 1)) := (integrable_const (-2 : ℝ)).add i1
     rw [integral_add i2 ((hi (g := Real.sinh) Real.continuous_sinh).const_mul _),
-      integral_add (integrable_const _) i1, integral_const_mul, integral_const_mul, h1, h2]
+      integral_add (integrable_const _) i1, integral_const_mul, integral_const_mul]
+    rw [h1, h2]
     simp only [integral_const, measureReal_restrict_apply_univ, Real.volume_real_Ioo, sub_zero,
       max_eq_left zero_le_one, one_smul]
     linarith [Real.cosh_sq c, sq (Real.cosh c), sq (Real.sinh c)]

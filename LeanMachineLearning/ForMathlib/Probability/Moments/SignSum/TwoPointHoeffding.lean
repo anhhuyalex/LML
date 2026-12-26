@@ -39,7 +39,8 @@ theorem cosh_add_mul_sinh_mul_exp_neg_le (q : ℝ) (hq : |q| ≤ 1) (u : ℝ) :
   have hI : ∀ g : ℝ → ℝ, ∫ x, g x ∂ν = (1 + q) / 2 * g 1 + (1 - q) / 2 * g (-1) := fun g => by
     rw [hν, integral_add_measure ((integrable_dirac eNorm_lt_top).smul_measure (by simp))
       ((integrable_dirac eNorm_lt_top).smul_measure (by simp)), integral_smul_measure,
-      integral_smul_measure, integral_dirac, integral_dirac,
+      integral_smul_measure]
+    rw [integral_dirac, integral_dirac,
       ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by linarith)]
     simp
   have hprob : IsProbabilityMeasure ν := ⟨by
@@ -70,8 +71,8 @@ theorem cosh_add_mul_sinh_mul_exp_neg_le (q : ℝ) (hq : |q| ≤ 1) (u : ℝ) :
   rw [hc, one_mul] at h2
   have e : (1 + q) / 2 * Real.exp (u * (1 - q)) + (1 - q) / 2 * Real.exp (u * (-1 - q)) =
       (Real.cosh u + q * Real.sinh u) * Real.exp (-(q * u)) := by
-    rw [Real.cosh_eq, Real.sinh_eq, show u * (1 - q) = u + -(q * u) by ring,
-      show u * (-1 - q) = -u + -(q * u) by ring, Real.exp_add, Real.exp_add]
+    rw [Real.cosh_eq, Real.sinh_eq, show u * (1 - q) = u + -(q * u) by ring]
+    rw [show u * (-1 - q) = -u + -(q * u) by ring, Real.exp_add, Real.exp_add]
     ring
   rwa [e] at h2
 

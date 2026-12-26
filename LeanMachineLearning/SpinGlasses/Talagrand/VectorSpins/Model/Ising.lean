@@ -135,16 +135,14 @@ local notation "skOverlap₁" => skVectorCavityOverlap (fun (ε : ℤˣ) (_ : Fi
 /-- **Algebraic identity of the vector cavity and scalar cavity right-hand sums.**
 For one-component Ising spins, the diagonal terms `a = b` in the first sum of Eq. (1.376)
 cancel exactly against the third sum, and the off-diagonal terms double to the strictly
-ordered pairs, yielding the three-family replica combination of Eq. (1.151) / (1.152).
+ordered pairs, yielding the three-family replica combination of Eq. (1.151) / (1.152)
+(`replicaPairCombination`).
 This establishes the algebraic equality of the two right-hand sums; the identification
 of the derivatives themselves is formalized in `Model/IsingCavity.lean`. -/
 theorem ising_cavity_rhs_eq_three_family_sum
     (N : ℕ) (β q : ℝ) (R : Type*) [Fintype R] [LinearOrder R]
     (F : (R → Fin (N + 1) → ℤˣ) → ℝ)
     (σ : Option (Option R) → Fin (N + 1) → ℤˣ) :
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * ((a (Fin.last N) : ℤ) : ℝ) * ((b (Fin.last N) : ℤ) : ℝ) *
-        (skOverlap₁ N a b 0 0 - q)
     (β ^ 2 / 2 * ∑ a : R, ∑ b : R,
         F (fun c => σ (some (some c))) *
           ((σ (some (some a)) (Fin.last N) : ℤ) : ℝ) *
@@ -166,10 +164,8 @@ theorem ising_cavity_rhs_eq_three_family_sum
           ((σ none (Fin.last N) : ℤ) : ℝ) *
           (skOverlap₁ N (σ (some none)) (σ none) 0 0 - q)) =
     F (fun c => σ (some (some c))) *
-      ((∑ p : R × R with p.1 < p.2, K (σ (some (some p.1))) (σ (some (some p.2)))) -
-        (Fintype.card R : ℝ) * ∑ a : R, K (σ (some (some a))) (σ (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * K (σ (some none)) (σ none)) := by
-  intro K
+      replicaPairCombination (fun a b => β ^ 2 * (((a (Fin.last N) : ℤ) : ℝ) *
+        ((b (Fin.last N) : ℤ) : ℝ) * (skOverlap₁ N a b 0 0 - q))) σ := by
   set F0 := F (fun c => σ (some (some c)))
   set U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ :=
     fun x y => ((x (Fin.last N) : ℤ) : ℝ) * ((y (Fin.last N) : ℤ) : ℝ) * (skOverlap₁ N x y 0 0 - q)
@@ -189,16 +185,16 @@ theorem ising_cavity_rhs_eq_three_family_sum
       F0 * ((x (Fin.last N) : ℤ) : ℝ) * ((x (Fin.last N) : ℤ) : ℝ) *
         (skOverlap₁ N x x 0 0 - 1) = F0 * U x x - F0 * (1 - q) := by
     linear_combination (-F0 * (1 - q)) * ising_last_spin_sq N x
-  have hK (x y : Fin (N + 1) → ℤˣ) : K x y = β ^ 2 * U x y := by ring
-  have hcomb := replica_covariance_combination_eq_two_sum_lt U
+  have hcomb := replicaPairCombination_eq_half_replica_covariance_combination U
     ((N : ℝ) / ((N : ℝ) + 1) - q) (fun x => by
       linear_combination skVectorCavityOverlap_ising_diag N x +
         (skOverlap₁ N x x 0 0 - q) * ising_last_spin_sq N x)
     (fun x y => by
       linear_combination ((x (Fin.last N) : ℤ) : ℝ) * ((y (Fin.last N) : ℤ) : ℝ) *
         skVectorCavityOverlap_ising_symm N x y) σ
-  simp only [h1, h2, h3, hK, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_ite_eq,
+  rw [replicaPairCombination_const_mul (β ^ 2) U σ, hcomb]
+  simp only [h1, h2, h3, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  linear_combination (F0 * (β ^ 2 / 2)) * hcomb
+  ring
 
 end SpinGlasses

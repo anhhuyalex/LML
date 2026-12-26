@@ -130,11 +130,12 @@ noncomputable def roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ) 
       Measure.map_apply (monotone_floor_div_grid m).measurable MeasurableSet.univ,
       preimage_univ, measure_univ, Measure.dirac_apply' _ MeasurableSet.univ,
       indicator_univ, Pi.one_apply, smul_eq_mul, mul_one]
-    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one hε.le,
-      ← ENNReal.ofReal_add (by linarith) hε.le,
-      ← ENNReal.ofReal_mul (inv_nonneg.2 h1.le),
-      show (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ *
-        (1 + 1 / ((m : ℝ) + 2) + 1 / ((m : ℝ) + 2)) = 1 by field_simp; ring,
+    have h2 : 1 + ENNReal.ofReal (1 / ((m : ℝ) + 2)) + ENNReal.ofReal (1 / ((m : ℝ) + 2)) =
+        ENNReal.ofReal (1 + 2 * (1 / ((m : ℝ) + 2))) := by
+      rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one hε.le,
+        ← ENNReal.ofReal_add (by linarith) hε.le]
+      exact congrArg _ (by ring)
+    rw [h2, ← ENNReal.ofReal_mul (inv_nonneg.2 h1.le), inv_mul_cancel₀ h1.ne',
       ENNReal.ofReal_one]⟩
 
 lemma roundedCascadeMeasure_def (μ : ProbabilityMeasure ℝ) (m : ℕ) :

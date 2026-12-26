@@ -177,8 +177,9 @@ private theorem abs_grid_sub_grid_mul_le (hf : Differentiable ℝ f) (hD : ∀ x
     (fun p _ => Nat.mul_le_mul_left M p.le_succ) (fun p _ q hq => by
       have h := Finset.mem_Ico.1 hq
       rw [Nat.div_eq_of_lt_le (k := p) (by linarith) (by linarith)]) fun p _ => by
-        rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he, Real.sq_sqrt (by positivity),
-          ← Nat.mul_sub, Nat.add_sub_cancel_left, mul_one, nsmul_eq_mul, hd]) 0
+        simp only [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he,
+          Real.sq_sqrt (show 0 ≤ T / N by positivity), ← Nat.mul_sub, Nat.add_sub_cancel_left,
+          mul_one, nsmul_eq_mul, hd]) 0
   have hmem1 : ∀ q < M * N, w (q * (T / (M * N : ℕ))) ∈ Icc (0 : ℝ) 1 := fun q hq =>
     hw01 (natCast_mul_div_mem_Icc hT hq.le)
   have hmem2 : ∀ q < M * N, w ((q / M : ℕ) * (T / N)) ∈ Icc (0 : ℝ) 1 := fun q hq =>
@@ -189,7 +190,8 @@ private theorem abs_grid_sub_grid_mul_le (hf : Differentiable ℝ f) (hD : ∀ x
     (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) hpq hq hmem1
     (fun _ => √(T / (M * N : ℕ))) 0
   have h3 : ∑ j ∈ Finset.Ico (M * p) q, √(T / (M * N : ℕ)) ^ 2 ≤ T / N := by
-    rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he, nsmul_eq_mul, ← hd]
+    simp only [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he, nsmul_eq_mul]
+    rw [← hd]
     gcongr
     rw [hp]
     have := Nat.div_add_mod q M
@@ -286,7 +288,7 @@ theorem parisiDerivSecondMomentOfWeight_sub_mem_Icc_of_forall_le
       (ζ := fun p => w (p * (T / N))) (fun q hq => hw01 (natCast_mul_div_mem_Icc hT hq.le))
       (fun _ => √(T / N)) 0
     refine ⟨h1.1, h1.2.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))⟩
-    rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt hd, nsmul_eq_mul,
+    simp only [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt hd, nsmul_eq_mul,
       Nat.cast_sub (Nat.floor_mono (div_le_div_of_nonneg_right hst hd))]
     rcases hd.eq_or_lt with h0 | h0
     · rw [← h0]; linarith
@@ -320,9 +322,9 @@ theorem continuousOn_parisiDerivSecondMomentOfWeight :
   · rw [dist_comm, dist_comm s]
     exact this t ht s hs (le_of_not_ge hst)
   have h := parisiDerivSecondMomentOfWeight_sub_mem_Icc hf hD hf' hD₂ hw hw01 hs ht hst
-  rw [dist_comm, dist_comm s, Real.dist_eq, Real.dist_eq, abs_of_nonneg h.1,
-    abs_of_nonneg (sub_nonneg.2 hst)]
-  exact h.2
+  rw [dist_comm, dist_comm s, Real.dist_eq, Real.dist_eq]
+  exact (abs_of_nonneg h.1).trans_le
+    (h.2.trans_eq (congrArg (_ * ·) (abs_of_nonneg (sub_nonneg.2 hst)).symm))
 
 /-- The second moment is integrable in the time. -/
 theorem intervalIntegrable_parisiDerivSecondMomentOfWeight {a b : ℝ} (ha : a ∈ Icc 0 T)
@@ -413,7 +415,7 @@ theorem tendsto_sum_mul_parisiDerivSecondMoment (hf : Differentiable ℝ f)
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos h2]
     gcongr
     exact hB _ hp
-  · rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc, mul_left_comm,
-      mul_div_cancel₀ T (Nat.cast_ne_zero.2 hN)]
+  · simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    rw [← mul_assoc, mul_left_comm, mul_div_cancel₀ T (Nat.cast_ne_zero.2 hN)]
 
 end SpinGlasses

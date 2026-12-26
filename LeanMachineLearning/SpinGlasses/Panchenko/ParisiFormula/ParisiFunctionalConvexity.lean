@@ -92,11 +92,13 @@ private theorem parisiFunctionalOfLaw_eq_add_sum_sub (hCy : ContinuousOn Cy (Icc
     exact Finset.sum_congr rfl fun i hi => by
       rw [integral_smul_measure, ENNReal.toReal_ofReal (hc i hi), smul_eq_mul]
   simp only [parisiFunctionalOfLaw_def, hY]
-  rw [Finset.sum_congr rfl fun i _ => (by ring : c i * (monotonePathRecursion f (Cz 1)
-    (fun u => Cz (((ν i).map (↑)).quantile u)) - (Cy 1 - ∫ x, Cy x ∂(ν i)) / 2 -
-      monotonePathRecursion f (Cz 1) (fun u => Cz (((ν i).map (↑)).quantile u))) =
-        c i * (-(Cy 1 / 2)) + c i * (∫ x, Cy x ∂(ν i)) / 2), Finset.sum_add_distrib,
-    ← Finset.sum_mul, ← Finset.sum_div, hsum]
+  have hlin : ∑ i ∈ s, c i * (monotonePathRecursion f (Cz 1)
+      (fun u => Cz (((ν i).map (↑)).quantile u)) - (Cy 1 - ∫ x, Cy x ∂(ν i)) / 2 -
+        monotonePathRecursion f (Cz 1) (fun u => Cz (((ν i).map (↑)).quantile u))) =
+      (∑ i ∈ s, c i) * (-(Cy 1 / 2)) + (∑ i ∈ s, c i * ∫ x, Cy x ∂(ν i)) / 2 := by
+    rw [Finset.sum_mul, Finset.sum_div, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hlin, hsum]
   ring
 
 /-- **The Parisi functional is convex in the order parameter**, for a convex Lipschitz terminal

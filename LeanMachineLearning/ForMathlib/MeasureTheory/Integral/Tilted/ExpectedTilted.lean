@@ -65,10 +65,10 @@ environment. The envelopes of the derivatives of the energy and of the observabl
 private theorem hasDerivAt_and_norm_tilted_moving_le {α V : Type*} [MeasurableSpace α]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → α → ℝ} {r : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 r) (hE : ∀ q ∈ s, Measurable (E q))
-    (hE' : Measurable (E' r)) {A c : ℝ} {b b₂ : α → ℝ} (hEb : ∀ᵐ a ∂μ, ∀ q ∈ s, |E q a| ≤ A)
+    {A c : ℝ} {b b₂ : α → ℝ} (hEb : ∀ᵐ a ∂μ, ∀ q ∈ s, |E q a| ≤ A)
     (hb : Integrable b μ) (hdb : ∀ᵐ a ∂μ, ∀ q ∈ s, |E' q a| ≤ c * b a)
     (hd : ∀ᵐ a ∂μ, ∀ q ∈ s, HasDerivAt (fun q => E q a) (E' q a) q) {F F' : ℝ → α → V}
-    (hF : ∀ q ∈ s, AEStronglyMeasurable (F q) μ) (hF' : AEStronglyMeasurable (F' r) μ) {C : ℝ}
+    (hF : ∀ q ∈ s, AEStronglyMeasurable (F q) μ) {C : ℝ}
     (hFb : ∀ᵐ a ∂μ, ∀ q ∈ s, ‖F q a‖ ≤ C) (hb₂ : Integrable b₂ μ)
     (hF'b : ∀ᵐ a ∂μ, ∀ q ∈ s, ‖F' q a‖ ≤ c * b₂ a)
     (hFd : ∀ᵐ a ∂μ, ∀ q ∈ s, HasDerivAt (fun q => F q a) (F' q a) q) :
@@ -79,9 +79,16 @@ private theorem hasDerivAt_and_norm_tilted_moving_le {α V : Type*} [MeasurableS
           (∫ a, E' r a ∂μ.tilted (E r)) • ∫ a, F r a ∂μ.tilted (E r))‖ ≤
         ((∫ a, b₂ a ∂μ) + 2 * |C| * ∫ a, b a ∂μ) / μ.real Set.univ * (Real.exp (2 * A) * c) := by
   have hr := mem_of_mem_nhds hs
+  have hE' : AEStronglyMeasurable (E' r) μ :=
+    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a q => E q a)
+      (hd.mono fun a h => h r hr)
+      (Filter.eventually_of_mem hs fun q hq => (hE q hq).aestronglyMeasurable)
+  have hF' : AEStronglyMeasurable (F' r) μ :=
+    aestronglyMeasurable_of_hasDerivAt_param_of_eventually (G := fun a q => F q a)
+      (hFd.mono fun a h => h r hr) (Filter.eventually_of_mem hs hF)
   refine ⟨hasDerivAt_integral_tilted_of_ae_integrable_moving hs
-    (fun q hq => (hE q hq).aestronglyMeasurable) hE'.aestronglyMeasurable
-    (hEb.mono fun a h q hq => le_of_abs_le (h q hq)) (hb.const_mul c) hdb hd hF hF' hFb
+    (fun q hq => (hE q hq).aestronglyMeasurable)
+    (hEb.mono fun a h q hq => le_of_abs_le (h q hq)) (hb.const_mul c) hdb hd hF hFb
     (hb₂.const_mul c) hF'b hFd, ?_⟩
   have heb : ∀ᵐ a ∂μ, |E r a| ≤ A := hEb.mono fun a h => h r hr
   have heub : ∀ᵐ a ∂μ, E r a ≤ A := heb.mono fun a h => le_of_abs_le h
@@ -90,9 +97,9 @@ private theorem hasDerivAt_and_norm_tilted_moving_le {α V : Type*} [MeasurableS
   have hY : ∀ᵐ a ∂μ, ‖E' r a‖ ≤ c * b a := hdb.mono fun a h => h r hr
   have h1 := norm_integral_smul_sub_integral_smul_integral_le (ν := μ.tilted (E r))
     (integrable_tilted_of_ae_le hEm heub
-      ((hb.const_mul c).mono' hE'.aestronglyMeasurable hY))
+      ((hb.const_mul c).mono' hE' hY))
     ((tilted_absolutelyContinuous μ _).ae_le (hFb.mono fun a h => h r hr))
-  have h2 := integral_norm_tilted_le_of_norm_le hEm heb hE'.aestronglyMeasurable
+  have h2 := integral_norm_tilted_le_of_norm_le hEm heb hE'
     (hb.const_mul c) hY
   have h3 := integral_norm_tilted_le_of_norm_le hEm heb hF' (hb₂.const_mul c)
     (hF'b.mono fun a h => h r hr)
@@ -112,13 +119,12 @@ theorem hasDerivAt_integral_integral_tilted_moving_smul_of_dominated
     [NormedSpace ℝ V] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ]
     [NeZero μ] {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     (hE : ∀ r ∈ s, Measurable (Function.uncurry (E r)))
-    (hE' : ∀ r ∈ s, Measurable (Function.uncurry (E' r))) {A B : Ω → ℝ} {b b₂ : α → ℝ}
+    {A B : Ω → ℝ} {b b₂ : α → ℝ}
     (hEb : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, |E r ω a| ≤ A ω) (hb : Integrable b μ)
     (hdb : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, |E' r ω a| ≤ B ω * b a)
     (hd : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => E q ω a) (E' r ω a) r)
     {F F' : ℝ → Ω → α → V} (hF : ∀ r ∈ s, StronglyMeasurable (Function.uncurry (F r)))
-    (hF' : ∀ r ∈ s, StronglyMeasurable (Function.uncurry (F' r))) {C : ℝ}
-    (hFb : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F r ω a‖ ≤ C) (hb₂ : Integrable b₂ μ)
+    {C : ℝ} (hFb : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F r ω a‖ ≤ C) (hb₂ : Integrable b₂ μ)
     (hF'b : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F' r ω a‖ ≤ B ω * b₂ a)
     (hFd : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => F q ω a) (F' r ω a) r)
     (houter : Integrable (fun ω => Real.exp (2 * A ω) * B ω) P) :
@@ -133,9 +139,8 @@ theorem hasDerivAt_integral_integral_tilted_moving_smul_of_dominated
       hasDerivAt_and_norm_tilted_moving_le (A := A ω) (c := B ω) (C := C) (E := fun q => E q ω)
       (E' := fun q => E' q ω)
       (F := fun q => F q ω) (F' := fun q => F' q ω) (mem_interior_iff_mem_nhds.1 hr)
-      (fun q hq => (hE q hq).of_uncurry_left) (hE' r (interior_subset hr)).of_uncurry_left h1 hb
-      h2 h3 (fun q hq => (hF q hq).of_uncurry_left.aestronglyMeasurable)
-      (hF' r (interior_subset hr)).of_uncurry_left.aestronglyMeasurable h4 hb₂ h5 h6
+      (fun q hq => (hE q hq).of_uncurry_left) h1 hb h2 h3
+      (fun q hq => (hF q hq).of_uncurry_left.aestronglyMeasurable) h4 hb₂ h5 h6
   refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun r ω => (∫ a, F' r ω a ∂μ.tilted (E r ω)) +
       ((∫ a, E' r ω a • F r ω a ∂μ.tilted (E r ω)) -
@@ -166,7 +171,6 @@ theorem hasDerivAt_integral_integral_tilted_smul_of_dominated
     [NormedSpace ℝ V] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ]
     [NeZero μ] {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     (hE : ∀ r ∈ s, Measurable fun p : Ω × α => E r p.1 p.2)
-    (hE' : ∀ r ∈ s, Measurable fun p : Ω × α => E' r p.1 p.2)
     {A B : Ω → ℝ} {b : α → ℝ}
     (hEb : ∀ᵐ ω ∂P, ∀ᵐ a ∂μ, ∀ r ∈ s, |E r ω a| ≤ A ω)
     (hb : Integrable b μ)
@@ -181,8 +185,8 @@ theorem hasDerivAt_integral_integral_tilted_smul_of_dominated
     hF.comp_measurable measurable_snd
   simpa only [integral_zero, zero_add] using
     hasDerivAt_integral_integral_tilted_moving_smul_of_dominated (F := fun _ _ => F)
-      (F' := fun _ _ _ => 0) (b₂ := 0) hs hE hE' hEb hb hdb hd (fun _ _ => hFp)
-      (fun _ _ => stronglyMeasurable_const) (ae_of_all _ fun _ => hFb.mono fun _ h _ _ => h)
+      (F' := fun _ _ _ => 0) (b₂ := 0) hs hE hEb hb hdb hd (fun _ _ => hFp)
+      (ae_of_all _ fun _ => hFb.mono fun _ h _ _ => h)
       (integrable_zero _ _ _) (ae_of_all _ fun _ => ae_of_all _ fun _ _ _ => by simp)
       (ae_of_all _ fun _ => ae_of_all _ fun a r _ => hasDerivAt_const r (F a)) houter
 
@@ -195,7 +199,6 @@ theorem hasDerivAt_integral_integral_tilted_of_dominated
     {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : IsOpen s) (ht : t ∈ s)
     (hE : ∀ r ∈ s, Measurable fun p : Ω × α => E r p.1 p.2)
-    (hE' : ∀ r ∈ s, Measurable fun p : Ω × α => E' r p.1 p.2)
     {A B : Ω → ℝ} {b : α → ℝ}
     (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω)
     (hb : Integrable b μ)
@@ -207,7 +210,7 @@ theorem hasDerivAt_integral_integral_tilted_of_dominated
       (∫ ω, (∫ a, F a * E' t ω a ∂μ.tilted (E t ω)) -
         (∫ a, F a ∂μ.tilted (E t ω)) * (∫ a, E' t ω a ∂μ.tilted (E t ω)) ∂P) t := by
   have h := hasDerivAt_integral_integral_tilted_smul_of_dominated (P := P) (μ := μ)
-    (hs.mem_nhds ht) hE hE'
+    (hs.mem_nhds ht) hE
     (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hEb r hr ω a) hb
     (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hdb r hr ω a) houter
     (ae_of_all _ fun ω => ae_of_all _ (hd ω)) hF.stronglyMeasurable (C := C)
@@ -223,13 +226,12 @@ theorem hasDerivAt_integral_integral_tilted_moving_of_dominated
     {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] {P : Measure Ω} [IsFiniteMeasure P]
     {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ] {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ}
     (hs : s ∈ 𝓝 t) (hE : ∀ r ∈ s, Measurable (Function.uncurry (E r)))
-    (hE' : ∀ r ∈ s, Measurable (Function.uncurry (E' r))) {A B : Ω → ℝ} {b b₂ : α → ℝ}
+    {A B : Ω → ℝ} {b b₂ : α → ℝ}
     (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω) (hb : Integrable b μ)
     (hdb : ∀ r ∈ s, ∀ ω a, |E' r ω a| ≤ B ω * b a)
     (hd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => E q ω a) (E' r ω a) r)
     {F F' : ℝ → Ω → α → ℝ} (hF : ∀ r ∈ s, Measurable (Function.uncurry (F r)))
-    (hF' : ∀ r ∈ s, Measurable (Function.uncurry (F' r))) {C : ℝ}
-    (hFb : ∀ r ∈ s, ∀ ω a, |F r ω a| ≤ C)
+    {C : ℝ} (hFb : ∀ r ∈ s, ∀ ω a, |F r ω a| ≤ C)
     (hb₂ : Integrable b₂ μ) (hF'b : ∀ r ∈ s, ∀ ω a, |F' r ω a| ≤ B ω * b₂ a)
     (hFd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => F q ω a) (F' r ω a) r)
     (houter : Integrable (fun ω => Real.exp (2 * A ω) * B ω) P) :
@@ -238,10 +240,10 @@ theorem hasDerivAt_integral_integral_tilted_moving_of_dominated
         ((∫ a, F t ω a * E' t ω a ∂μ.tilted (E t ω)) -
           (∫ a, F t ω a ∂μ.tilted (E t ω)) * ∫ a, E' t ω a ∂μ.tilted (E t ω))) ∂P) t := by
   have h := hasDerivAt_integral_integral_tilted_moving_smul_of_dominated (P := P) (μ := μ) hs hE
-    hE' (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hEb r hr ω a) hb
+    (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hEb r hr ω a) hb
     (ae_of_all _ fun ω => ae_of_all _ fun a r hr => hdb r hr ω a)
     (ae_of_all _ fun ω => ae_of_all _ (hd ω)) (fun r hr => (hF r hr).stronglyMeasurable)
-    (fun r hr => (hF' r hr).stronglyMeasurable) (C := C)
+    (C := C)
     (ae_of_all _ fun ω => ae_of_all _ fun a r hr => by
       simpa only [Real.norm_eq_abs] using hFb r hr ω a) hb₂
     (ae_of_all _ fun ω => ae_of_all _ fun a r hr => by
@@ -257,13 +259,11 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
     [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     (hE : ∀ r ∈ s, Measurable (Function.uncurry (E r)))
-    (hE' : ∀ r ∈ s, Measurable (Function.uncurry (E' r)))
     {A B : Ω → ℝ} {b : α → ℝ} (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω) (hb : Integrable b μ)
     (hdb : ∀ r ∈ s, ∀ ω a, |E' r ω a| ≤ B ω * b a)
     (hd : ∀ ω a, ∀ r ∈ s, HasDerivAt (fun q => E q ω a) (E' r ω a) r)
     {Ψ Ψ' : ℝ → Ω → (R → α) → ℝ} (hΨ : ∀ r ∈ s, Measurable (Function.uncurry (Ψ r)))
-    (hΨ' : ∀ r ∈ s, Measurable (Function.uncurry (Ψ' r))) {C : ℝ}
-    (hΨb : ∀ r ∈ s, ∀ ω σ, |Ψ r ω σ| ≤ C)
+    {C : ℝ} (hΨb : ∀ r ∈ s, ∀ ω σ, |Ψ r ω σ| ≤ C)
     {b₂ : (R → α) → ℝ} (hb₂ : Integrable b₂ (Measure.pi fun _ : R => μ))
     (hΨ'b : ∀ r ∈ s, ∀ ω σ, |Ψ' r ω σ| ≤ B ω * b₂ σ)
     (hΨd : ∀ ω σ, ∀ r ∈ s, HasDerivAt (fun q => Ψ q ω σ) (Ψ' r ω σ) r)
@@ -277,7 +277,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
     (μ := Measure.pi fun _ : R => μ) (E := fun r ω σ => ∑ i, E r ω (σ i))
     (E' := fun r ω σ => ∑ i, E' r ω (σ i)) (A := fun ω => (Fintype.card R : ℝ) * A ω)
     (b := fun σ => ∑ i, b (σ i)) hs (fun r hr => by have := hE r hr; fun_prop)
-    (fun r hr => by have := hE' r hr; fun_prop)
     (fun r hr ω σ => by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
@@ -287,7 +286,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun i _ => hdb r hr ω (σ i))
-    (fun ω σ r hr => HasDerivAt.fun_sum fun i _ => hd ω (σ i) r hr) hΨ hΨ' hΨb hb₂ hΨ'b hΨd
+    (fun ω σ r hr => HasDerivAt.fun_sum fun i _ => hd ω (σ i) r hr) hΨ hΨb hb₂ hΨ'b hΨd
     houter
   simpa only [← pi_tilted_eq_tilted_pi] using hres
 
@@ -298,7 +297,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_dominated
     {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
     {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : IsOpen s) (ht : t ∈ s)
     (hE : ∀ r ∈ s, Measurable fun p : Ω × α => E r p.1 p.2)
-    (hE' : ∀ r ∈ s, Measurable fun p : Ω × α => E' r p.1 p.2)
     {A B : Ω → ℝ} {b : α → ℝ}
     (hEb : ∀ r ∈ s, ∀ ω a, |E r ω a| ≤ A ω)
     (hb : Integrable b μ)
@@ -313,18 +311,19 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_dominated
           F (fun j => σ (some j)) * E' t ω (σ none)
           ∂(Measure.pi fun _ : Option R => μ.tilted (E t ω)) ∂P) t := by
   have hres := hasDerivAt_integral_integral_pi_tilted_moving_of_dominated (P := P) (μ := μ)
-    (hs.mem_nhds ht) hE hE' hEb hb hdb hd (Ψ := fun _ _ => F) (Ψ' := fun _ _ _ => 0)
-    (fun _ _ => hF.comp measurable_snd) (fun _ _ => measurable_const) (fun _ _ _ => hFb)
+    (hs.mem_nhds ht) hE hEb hb hdb hd (Ψ := fun _ _ => F) (Ψ' := fun _ _ _ => 0)
+    (fun _ _ => hF.comp measurable_snd) (fun _ _ _ => hFb)
     (b₂ := 0) (integrable_zero _ _ _) (fun _ _ _ _ => by simp)
     (fun _ σ r _ => hasDerivAt_const r (F σ)) houter
   simp only [integral_zero, zero_add] at hres
   convert hres using 1
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  have hmEω : Measurable (E t ω) := (hE t ht).of_uncurry_left
   have hiTilt : Integrable (E' t ω) (μ.tilted (E t ω)) :=
-    integrable_tilted_of_abs_le_envelope hmEω.aemeasurable
-      (hE' t ht).of_uncurry_left.aestronglyMeasurable (hb.const_mul (B ω))
-      (ae_of_all _ fun a => le_of_abs_le (hEb t ht ω a)) (ae_of_all _ (hdb t ht ω))
+    integrable_tilted_of_hasDerivAt (E := fun q => E q ω)
+      (Filter.eventually_of_mem (hs.mem_nhds ht) fun r hr =>
+        (hE r hr).of_uncurry_left.aestronglyMeasurable)
+      (ae_of_all _ fun a => le_of_abs_le (hEb t ht ω a)) (hb.const_mul (B ω))
+      (ae_of_all _ (hdb t ht ω)) (ae_of_all _ fun a => hd ω a t ht)
   have := integral_pi_cov_sum_eq_sum_sub_fresh (μ.tilted (E t ω)) F hF.aestronglyMeasurable hFb
     (E' t ω) hiTilt
   exact this.symm

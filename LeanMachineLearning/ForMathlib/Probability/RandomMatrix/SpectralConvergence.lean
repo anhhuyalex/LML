@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+import TauCeti.Analysis.Matrix.Resolvent.Basic
 
 /-!
 # From the trace of the resolvent to the distribution of the eigenvalues
@@ -56,9 +57,8 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} 
       Matrix.IsHermitian.measurable_eigenvalues (hW k.val) (hWm k.val))) (fun z hz => ?_) hf hC
   refine ((h z hz).comp tendsto_comap).congr fun k =>
     integral_congr_ae (Eventually.of_forall fun ω => ?_)
-  have hne : ∀ i, (((hW k.val ω).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
-    hz.ne (by rw [← h, ofReal_im])
   dsimp only
-  rw [(hW k.val ω).resolventTransform_eigenvalues_eq_trace_inv hne]
+  rw [(hW k.val ω).resolventTransform_eigenvalues_eq_trace_inv
+    ((hW k.val ω).notMem_spectrum_of_im_ne_zero hz.ne')]
 
 end ProbabilityTheory

@@ -113,7 +113,8 @@ theorem dotProduct_treeGramVec {L : Finset (Fin r → V)} (α β : L) :
     push_cast
     ring
   simp only [hd, Fin.val_zero, Nat.cast_zero, zero_add, one_div] at h
-  rw [treeGramVec, treeGramVec, dotProduct_weightedTreeVec, hsq, h]
+  rw [treeGramVec, treeGramVec, dotProduct_weightedTreeVec]
+  rw [hsq, h]
   ring
 
 /-- The shifted tree overlap `(α ∧ β + 1) / (r + 1)` is at most `1` in absolute value, since the
@@ -185,9 +186,10 @@ theorem dotProduct_jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
 theorem dotProduct_jointMonomialVec_self {N : ℕ} (hN : N ≠ 0) {L : Finset (Fin r → V)}
     (x : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
     jointMonomialVec x p ⬝ᵥ jointMonomialVec x p = 1 := by
-  rw [dotProduct_jointMonomialVec, Fin.prefixOverlap_self, Fin.val_last,
-    div_self (by positivity : (r + 1 : ℝ) ≠ 0), one_pow, mul_one]
-  rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) x.1, one_pow]
+  rw [dotProduct_jointMonomialVec, Fin.prefixOverlap_self, Fin.val_last]
+  rw [div_self (by positivity : (r + 1 : ℝ) ≠ 0),
+    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) x.1]
+  simp only [one_pow, mul_one]
 
 /-- The joint monomials of two configurations have scalar product at most `1` in absolute value:
 it is a product of powers of the normalized spin overlap and of `(γ ∧ γ' + 1) / (r + 1)`. -/

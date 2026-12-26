@@ -100,9 +100,7 @@ theorem neg_integral_id_mul_le_sqrt {μ : Measure ℝ} (hμ : MemLp id 2 μ) {V 
   have hle : -∫ x, x * V x ∂μ ≤ ∫ x, -min x 0 * V x ∂μ := by
     rw [← integral_neg]
     refine integral_mono_ae hxV.neg (hm.integrable_mul hV) (hV0.mono fun x hx => ?_)
-    change -(x * V x) ≤ -min x 0 * V x
-    rw [neg_mul, neg_le_neg_iff]
-    exact mul_le_mul_of_nonneg_right (min_le_left _ _) hx
+    simpa only [neg_mul, neg_le_neg_iff] using mul_le_mul_of_nonneg_right (min_le_left x 0) hx
   refine hle.trans ?_
   have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) (p := 2) (q := 2)
     (f := fun x => -min x 0) (g := V) Real.HolderConjugate.two_two (ae_of_all _ hm0)

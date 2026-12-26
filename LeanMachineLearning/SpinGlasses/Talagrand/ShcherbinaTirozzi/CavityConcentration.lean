@@ -161,7 +161,8 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
     (measurable_integral_tilted (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t
       fun _ => hu).neg (measurable_norm.pow_const _))
     (fun d => integral_nonneg fun σ => by positivity) fun d =>
-      (h319 N M k κ h r rBar t d.1 u d.2.1 d.2.2 hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD).2
+      (h319 N M k κ h r rBar t d.1 u d.2.1 d.2.2 hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD
+        rfl).2
 
 /-- **Concentration of an observable under a random measure driven by the cavity disorder.** The
 probability measures `Γ d` depend measurably on the disorder `d = (y, g, g₀)` with `y ~ 𝒩(0, r)`. If
@@ -279,8 +280,8 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
   have hsq (d : CavDis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
-    hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
-  simp only [← hG, mul_one, pow_one] at hsq
+    hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD (hG d)
+  simp only [mul_one, pow_one] at hsq
   have hGm : Measurable G := funext hG ▸ Measure.measurable_tilted volume hE
   have hline (d Δ : CavDis[N, M]) := h316 N M κ h r rBar t d.1 Δ.1 u d.2.1 Δ.2.1 d.2.2 Δ.2.2
     hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD hud hD1 hD2
@@ -333,8 +334,8 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
   have hsq (d : CavDis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
-    hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
-  simp only [← hG, mul_one, pow_one] at hsq
+    hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD (hG d)
+  simp only [mul_one, pow_one] at hsq
   have hGm : Measurable G := funext hG ▸ Measure.measurable_tilted volume hE
   have hnorm (d : CavDis[N, M]) : MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 (hsq d).1

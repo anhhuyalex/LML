@@ -86,7 +86,8 @@ theorem setIntegral_mem_cellIntegral {μ : Measure ℝ} {g g' g'' : ℝ → ℝ}
       have e0 : ∫ z in s, g z ∂μ = ∫ _z in s, g c ∂μ :=
         integral_congr_ae (hz.mono fun z h => by simp only [h])
       have e1 : ∫ z in s, (z - c) ∂μ = 0 := integral_eq_zero_of_ae (hz.mono fun z h => by simp [h])
-      rw [← h0, mul_zero, hw, e0, e1, setIntegral_const, smul_eq_mul]
+      rw [← h0, hw, e0, e1]
+      simp only [setIntegral_const, smul_eq_mul]
       ring
     · refine ⟨w / m,
         mem_iff_mem_map.2 ((Interval.mem_map_iff _).2 ⟨fun l hl => ?_, fun u hu => ?_⟩),

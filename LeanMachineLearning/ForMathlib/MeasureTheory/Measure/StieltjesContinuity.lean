@@ -38,14 +38,6 @@ namespace MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- The resolvent at a real point is bounded by `1 / |Im z|`. -/
-theorem norm_resolvent_ofReal_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
-    ‖resolvent z x‖ ≤ |z.im|⁻¹ := by
-  rw [resolvent_ofReal, norm_inv]
-  refine inv_anti₀ (abs_pos.2 hz) ?_
-  simpa using abs_im_le_norm ((x : ℂ) - z)
-
-
 /-- **The Cauchy smoothing of a bounded uniformly continuous function converges uniformly.** -/
 theorem tendstoUniformly_integral_cauchyPDFReal {f : ℝ → E} (hf : UniformContinuous f) {C : ℝ}
     (hC : ∀ x, ‖f x‖ ≤ C) :
@@ -187,7 +179,7 @@ theorem measurable_resolventTransform_ofReal_add_mul_I {Ω : Type*} [MeasurableS
     Measurable fun p : Ω × ℝ => resolventTransform (A := ℂ) (μ p.1) (p.2 + ε * I) := by
   have hres : Measurable (Function.uncurry fun (p : Ω × ℝ) (x : ℝ) =>
       resolvent ((p.2 : ℂ) + ε * I) x) := by
-    simp only [Function.uncurry_def, resolvent_ofReal]
+    simp only [Function.uncurry_def, Complex.resolvent_real_eq_inv]
     fun_prop
   set κ : Kernel (Ω × ℝ) ℝ := ⟨fun p => μ p.1, hμ.comp measurable_fst⟩ with hκ
   have : IsMarkovKernel κ := ⟨fun p => inferInstanceAs (IsProbabilityMeasure (μ p.1))⟩
@@ -294,8 +286,8 @@ variable {m : Measure ℝ} [IsFiniteMeasure m]
 /-- The resolvent at a non-real point is square integrable on the line. -/
 private theorem memLp_resolvent_ofReal {w : ℂ} (hw : w.im ≠ 0) :
     MemLp (fun x : ℝ => resolvent w x) 2 m := by
-  refine MemLp.of_bound ?_ |w.im|⁻¹ (.of_forall (norm_resolvent_ofReal_le hw))
-  simp_rw [resolvent_ofReal]
+  refine MemLp.of_bound ?_ |w.im|⁻¹ (.of_forall fun x => Complex.norm_resolvent_real_le w x hw)
+  simp_rw [Complex.resolvent_real_eq_inv]
   fun_prop
 
 /-- **Cauchy–Schwarz for the difference of two resolvent transforms.** It is sharper than the
@@ -321,11 +313,11 @@ theorem tendsto_resolventTransform_of_finiteMeasure {K : Type*} {l : Filter K}
       (𝓝 (resolventTransform (A := ℂ) (μ₀ : Measure ℝ) w₀)) := by
   have h0 : w₀.im ≠ 0 := abs_pos.1 (hη.trans_le hw₀)
   have hcont : Continuous fun x : ℝ => resolvent w₀ x := by
-    simp_rw [resolvent_ofReal]
+    simp_rw [Complex.resolvent_real_eq_inv]
     refine (continuous_ofReal.sub continuous_const).inv₀ fun x hx => ?_
     exact h0 (by simpa using congrArg Complex.im hx)
   set f : BoundedContinuousFunction ℝ ℂ :=
-    .ofNormedAddCommGroup _ hcont |w₀.im|⁻¹ (norm_resolvent_ofReal_le h0)
+    .ofNormedAddCommGroup _ hcont |w₀.im|⁻¹ (fun x => Complex.norm_resolvent_real_le w₀ x h0)
   have h1 : Tendsto (fun k => resolventTransform (A := ℂ) (μ k : Measure ℝ) w₀) l
       (𝓝 (resolventTransform (A := ℂ) (μ₀ : Measure ℝ) w₀)) := by
     simp only [resolventTransform_apply]

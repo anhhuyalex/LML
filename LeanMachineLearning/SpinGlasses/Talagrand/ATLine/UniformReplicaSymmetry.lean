@@ -20,6 +20,8 @@ Section 1.10, in particular the central limit theorem for the overlaps, hold up 
 
 * `SpinGlasses.isUniformlyReplicaSymmetric_of_isCompact`: the statement above.
 * `SpinGlasses.isUniformlyReplicaSymmetric_singleton`: the case of one point.
+* `SpinGlasses.exists_isUniformlyReplicaSymmetric_eventually_mem`: near a point below the line all
+  solutions of the fixed point equation belong to one uniformly replica symmetric set.
 
 ## References
 
@@ -89,5 +91,32 @@ theorem isUniformlyReplicaSymmetric_singleton {β h q : ℝ} (hh : h ≠ 0)
   · intro β' h' q' hx
     obtain ⟨rfl, rfl, rfl⟩ := by simpa using hx
     assumption
+
+/-- **Uniform replica symmetry near a point.** Let `(β, h, q)` satisfy the strict de
+Almeida–Thouless condition with `h ≠ 0`. There is a uniformly replica symmetric set that contains
+all solutions of the fixed point equation in a neighbourhood of `(β, h, q)`. -/
+theorem exists_isUniformlyReplicaSymmetric_eventually_mem {β h q : ℝ} (hh : h ≠ 0)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
+    ∃ Θ : Set (ℝ × ℝ × ℝ), IsUniformlyReplicaSymmetric Θ ∧ ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
+      ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 → x ∈ Θ := by
+  obtain ⟨δ, hδ, hev⟩ := exists_pos_eventually_almeidaThouless_le hAT
+  have hne : ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q), x.2.1 ≠ 0 :=
+    (continuous_snd.fst.tendsto (β, h, q)).eventually_ne hh
+  obtain ⟨S, hS, hSsub, hSc⟩ := local_compact_nhds (hev.and hne)
+  have hc : Continuous fun x : ℝ × ℝ × ℝ =>
+      ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 := by
+    have h1 : Continuous fun x : ℝ × ℝ × ℝ => (x.1 * √x.2.2, x.2.1) := by fun_prop
+    simpa only [Function.comp_def] using contDiff_one_integral_tanh_sq.continuous.comp h1
+  refine ⟨S ∩ {x | ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2},
+    isUniformlyReplicaSymmetric_of_isCompact (hSc.inter_right (isClosed_eq hc (by fun_prop)))
+      ?_ ?_ ?_, ?_⟩
+  · intro β' h' q' hx
+    exact (hSsub hx.1).2
+  · intro β' h' q' hx
+    exact hx.2
+  · intro β' h' q' hx
+    exact (hSsub hx.1).1.trans_lt (sub_lt_self 1 hδ)
+  · filter_upwards [hS] with x hx hfix
+    exact ⟨hx, hfix⟩
 
 end SpinGlasses

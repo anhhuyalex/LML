@@ -242,8 +242,9 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     have : IsProbabilityMeasure G :=
       isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
     have := isProbabilityMeasure_pi_map_eval G
-    refine Eq.trans ?_ (norm_marginalDensity_sub_eq (integrable_cavityDensity hθm' hθ A η _ _ G)
-      (integrable_cavityDensity hθm' hθ A η _ _ _) ℓ)
+    have hθ' := fun t x => le_of_abs_le (hθ t x)
+    refine Eq.trans ?_ (norm_marginalDensity_sub_eq (integrable_cavityDensity hθm' hθ' A η _ _ G)
+      (integrable_cavityDensity hθm' hθ' A η _ _ _) ℓ)
     rw [gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ A ℓ]
     rfl
 

@@ -74,7 +74,8 @@ theorem neg_mul_max_sub_zero_properties {A : ℝ} (hA : 0 ≤ A) (τ : ℝ) :
         (convexOn_const 0 convex_univ)
     exact (h.smul hA).neg
   · have h : LipschitzWith ⟨A, hA⟩ fun x => -(A * max (τ - x) 0) := .of_dist_le_mul fun x y => by
-      rw [Real.dist_eq, Real.dist_eq, neg_sub_neg, ← mul_sub, abs_mul, abs_of_nonneg hA]
+      rw [Real.dist_eq, Real.dist_eq, neg_sub_neg, ← mul_sub]
+      rw [abs_mul, abs_of_nonneg hA]
       exact mul_le_mul_of_nonneg_left ((abs_max_sub_max_le_abs _ _ _).trans_eq
         (by rw [sub_sub_sub_cancel_left])) hA
     exact h.abs_sub_le_mul_one_add_abs_sub x y
@@ -283,8 +284,8 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
       (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])
   have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le hr0 (.inr hα) hr.symm
     (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' fun d hd => by
-      rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd,
-        ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+      rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd]
+      rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
       exact (le_add_of_nonneg_right (by positivity)).trans (H d hd)
   have hS : (isingEntropy (stepPath 1 (fun p => p) κ[c])).toReal =
       ∫ z, Real.log (Real.cosh (√r * z)) ∂gaussianReal 0 1 - r * (1 - c) / 2 := by

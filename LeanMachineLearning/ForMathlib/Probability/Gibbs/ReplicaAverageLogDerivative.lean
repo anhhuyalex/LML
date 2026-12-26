@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Replica averages as derivatives of a logarithm
@@ -84,7 +85,7 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
     exact Real.exp_le_exp.2 ((le_abs_self _).trans (hFb _))
   have e1 : ((Measure.pi fun _ : R => G).prod ((Measure.pi fun _ => ν).tilted fun e => t * F e)) =
       W.tilted fun x => t * F x.2 := by
-    have := Measure.tilted_prod_tilted (μ := Measure.pi fun _ : R => G)
+    have := Measure.prod_tilted (μ := Measure.pi fun _ : R => G)
       (ν := Measure.pi fun _ : R => ν) (f := fun _ => 0) (g := fun e => t * F e)
     simpa using this
   have e2 : ∫ e, Real.exp (t * F e) ∂(Measure.pi fun _ : R => ν) =
@@ -93,7 +94,7 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
     simp
   have e3 : ∫ τ : R → S × E, F (fun r => (τ r).2) ∂(Measure.pi fun _ => (G.prod ν).tilted h) =
       ∫ x, F x.2 ∂W.tilted H := by
-    rw [Measure.pi_tilted_eq_tilted_sum, integral_tilted, integral_tilted, ← hmp.integral_comp',
+    rw [Measure.pi_tilted, integral_tilted, integral_tilted, ← hmp.integral_comp',
       ← hmp.integral_comp']
     rfl
   have hprob : IsProbabilityMeasure (W.tilted H) := isProbabilityMeasure_tilted hH
@@ -104,7 +105,6 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
   have h2 : ∫ x : (R → S) × (R → E), (t * F x.2) ^ 2 ∂W.tilted H ≤ t ^ 2 * B ^ 2 := by
     refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
       (integrable_const (t ^ 2 * B ^ 2)) (ae_of_all _ fun x => ?_)).trans_eq (by simp)
-    change (t * F x.2) ^ 2 ≤ _
     rw [mul_pow]
     exact mul_le_mul_of_nonneg_left (sq_le_sq' (abs_le.1 (hB _)).1 (abs_le.1 (hB _)).2)
       (sq_nonneg t)

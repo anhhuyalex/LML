@@ -248,19 +248,16 @@ theorem measurable_continuousSpinField_subtype_of_le (hθm : Measurable (Functio
     (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) :
     Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) =>
       fieldAt[η, θ, q, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] := by
-  let restrict : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) → (ℕ → T) × (Fin r × Fin q → 𝒟[η]) :=
-    fun p => (p.1, fun i => p.2 (i.1, i.2))
-  have hrestrict : Measurable restrict := measurable_fst.prodMk
-    (measurable_pi_iff.2 fun i : Fin r × Fin q =>
-      (measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd)
-  let W (t : ℕ → T) (σ : Fin r × Fin q → α) (ε : α) : ℝ :=
-    Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
-  have h := measurable_normalizedProductAverage_subtype_of_pos (η := η) (W := W)
+  have hrestrict : Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) =>
+      (p.1, fun i : Fin r × Fin q => p.2 (Prod.map Fin.val Fin.val i)) := measurable_fst.prodMk
+    (measurable_pi_iff.2 fun i => (measurable_pi_apply (Prod.map Fin.val Fin.val i)).comp
+      measurable_snd)
+  have h := measurable_normalizedProductAverage_subtype_of_pos (η := η)
+    (W := fun (t : ℕ → T) (σ : Fin r × Fin q → α) ε =>
+      Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
     (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) (measurable_cavityWeight_param hθm r)
     (fun _ _ _ => Real.exp_pos _) (fun t σ ε => cavityWeight_le_of_le hθ r t σ ε)
-  change Measurable ((fun p : (ℕ → T) × (Fin r × Fin q → 𝒟[η]) =>
-    normalizedProductAverage η (W p.1) (fun i => (p.2 i : Lp ℝ 1 η))) ∘ restrict)
-  exact h.comp hrestrict
+  simpa only [Function.comp_def] using h.comp hrestrict
 
 /-- The field is jointly measurable in the clause parameters and the cavity values, when these
 range in the closed set of densities. -/

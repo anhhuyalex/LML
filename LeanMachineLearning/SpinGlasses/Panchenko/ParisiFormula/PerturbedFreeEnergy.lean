@@ -50,7 +50,7 @@ theorem tsum_smul_dotProduct_self_le (hb : Summable b)
     ∑' p, ((b p * y p) • c a p) ⬝ᵥ ((b p * y p) • c a p) ≤ K ^ 2 * ∑' p, b p ^ 2 := by
   have hb2 : Summable fun p => b p ^ 2 := (hb.pow two_pos)
   have e : ∀ p, ((b p * y p) • c a p) ⬝ᵥ ((b p * y p) • c a p) = y p ^ 2 * b p ^ 2 := fun p => by
-    rw [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, smul_eq_mul]
+    simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul]
     ring
   have hle : ∀ p, y p ^ 2 * b p ^ 2 ≤ K ^ 2 * b p ^ 2 := fun p =>
     mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hy p)).1 (abs_le.1 (hy p)).2) (sq_nonneg _)

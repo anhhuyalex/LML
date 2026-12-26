@@ -93,8 +93,9 @@ private theorem properties_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) :
       positivity
   · rw [h1]
     simp only
-    rw [abs_div, abs_of_pos (hpos x), div_le_iff₀ (hpos x), abs_mul, abs_mul, abs_of_pos hp,
-      mul_comm p, mul_assoc]
+    rw [abs_div, abs_of_pos (hpos x), div_le_iff₀ (hpos x)]
+    simp only [abs_mul, abs_of_pos hp]
+    rw [mul_comm p, mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg β)
     have h3 : |Real.sinh (β * x)| ≤ Real.cosh (β * x) := abs_le.2
       ⟨by linarith [Real.cosh_add_sinh (β * x), Real.exp_pos (β * x)], (Real.sinh_lt_cosh _).le⟩
@@ -226,9 +227,10 @@ private theorem exists_parameters {ε : ℝ} (hε : 0 < ε) :
     linarith
   have e1 : √p * Real.exp (β ^ 2 / 8) = ρ / 8 := by
     have h : p = (8 * Real.exp (-(3 * s))) ^ 2 := by
-      rw [hp, hρ, mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
+      simp only [hp, hρ, mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
       ring_nf
-    rw [h, Real.sqrt_sq (by positivity), hβ, hρ, mul_assoc, ← Real.exp_add]
+    rw [h, Real.sqrt_sq (by positivity)]
+    simp only [hβ, hρ, mul_assoc, ← Real.exp_add]
     ring_nf
   have e2 : p * Real.exp (β ^ 2 / 2) = ρ := by
     rw [hp, hβ, mul_assoc, ← Real.exp_add]

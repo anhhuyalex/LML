@@ -74,8 +74,8 @@ theorem abs_randomPerceptronParisiValue_sub_le [SFinite ν] (h : IsActivationRep
   have key (k : ℕ) (ζ q : ℕ → ℝ) (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1) :
       |α * ∫ θ, stepPathRecursion (g θ) 1 k ζ q ∂ν - α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν| ≤
         α * ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) := by
-    rw [← mul_sub, abs_mul, abs_of_nonneg hα, integral_prod _ h.integrable,
-      ← integral_sub (hg.integrable_stepPathRecursion hq hq1)
+    rw [← mul_sub, abs_mul, abs_of_nonneg hα]
+    rw [integral_prod _ h.integrable, ← integral_sub (hg.integrable_stepPathRecursion hq hq1)
         (hf.integrable_stepPathRecursion hq hq1)]
     exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
       (ae_of_all _ fun _ => abs_nonneg _) h.integrable.integral_prod_left
@@ -212,8 +212,8 @@ theorem abs_log_integral_exp_le_integral_add_div {S : Type*} [Finite S] [Measura
     (hc : 0 < c) : |Real.log (∫ s, Real.exp (F s) ∂P)| ≤
       ∫ s, (|F s| + Real.exp (F s) / c + |Real.log c|) ∂P := by
   have hz : 0 < ∫ s, Real.exp (F s) ∂P := integral_exp_pos .of_finite
-  rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite, integral_div,
-    integral_const, probReal_univ, one_smul]
+  rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite, integral_div]
+  simp only [integral_const, probReal_univ, one_smul]
   have h1 : -∫ s, |F s| ∂P ≤ Real.log (∫ s, Real.exp (F s) ∂P) :=
     (neg_le_of_abs_le abs_integral_le_integral_abs).trans
       (integral_le_log_integral_exp .of_finite .of_finite)
@@ -281,7 +281,8 @@ theorem integrable_abs_add_div_add [IsProbabilityMeasure ν] (hf : IsIntegrableA
   filter_upwards [hf.integrable.prod_right_ae, hf.ae_integrable_exp, hone] with θ h1 h2 h3
   have h1 : Integrable (f θ) (gaussianReal 0 1) := h1
   refine (integral_add (h1.abs.add (h2.div_const (c θ))) (integrable_const _)).trans ?_
-  rw [integral_add' h1.abs (h2.div_const (c θ)), h3, integral_const, probReal_univ, one_smul]
+  rw [integral_add' h1.abs (h2.div_const (c θ)), h3]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- For almost every type, the value of every step path is at most `𝔼 |f θ (G)| + |log c θ|` in
 absolute value, where `c θ` is the exponential mean of `f θ`. -/

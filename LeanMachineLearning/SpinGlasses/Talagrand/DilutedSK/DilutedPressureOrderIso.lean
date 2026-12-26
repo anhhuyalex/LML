@@ -61,11 +61,10 @@ theorem dilutedEnergy_comp_clause_orderIso (e : ι ≃o ι') (θ : T → (Fin p 
   rw [dilutedEnergy, dilutedEnergy]
   refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset ι' // I.card = p} =>
     ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.val.orderEmbOfFin I'.property)))
-  refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => ?_
-  change θ ((ω' (cl I)).2 j) (σ ∘ I.val.orderEmbOfFin I.property) =
-    θ ((ω' (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.val.map e.toEquiv.toEmbedding).orderEmbOfFin _)
-  rw [orderEmbOfFin_map_orderIso e I]
-  exact congrArg _ (funext fun x => by simp)
+  refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => congrArg _ ?_
+  refine Eq.trans (funext fun x => ?_)
+    (congrArg ((σ ∘ e.symm) ∘ ·) (orderEmbOfFin_map_orderIso e I)).symm
+  simp only [Function.comp_apply, OrderIso.symm_apply_apply]
 
 /-- **`p_N(γ)` is invariant under an order isomorphism of the sites.** -/
 theorem dilutedPressure_eq_of_orderIso (e : ι ≃o ι') (θ : T → (Fin p → S) → ℝ) (ν : Measure T)

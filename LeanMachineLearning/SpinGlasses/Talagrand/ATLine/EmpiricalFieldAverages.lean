@@ -146,9 +146,10 @@ theorem abs_div_sub_div_le_mul_abs_sub {c x : ℝ} (hc : 0 ≤ c) (hq : 0 < q) (
     |c / q - c / x| ≤ c * (2 / q ^ 2 * |x - q|) := by
   have hx0 : 0 < x := (half_pos hq).trans_le hx
   have e : c / q - c / x = c * ((x - q) / (q * x)) := by field_simp
-  rw [e, abs_mul, abs_of_nonneg hc, abs_div, abs_of_pos (mul_pos hq hx0)]
+  rw [e, abs_mul, abs_of_nonneg hc]
   refine mul_le_mul_of_nonneg_left ?_ hc
-  rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
+  rw [abs_div, abs_of_pos (mul_pos hq hx0), div_mul_eq_mul_div,
+    div_le_div_iff₀ (by positivity) (by positivity)]
   have := mul_le_mul_of_nonneg_left hx (by positivity : 0 ≤ 2 * |x - q| * q)
   linarith
 

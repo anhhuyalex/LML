@@ -296,8 +296,8 @@ theorem oneJumpSecondMoment_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] 
     rw [hU]
     exact congrFun (parisiRecursionMean_congr _ _ (fun _ _ => rfl) fun p hp => by
       simp [Nat.lt_one_iff.1 hp]) 0
-  · rw [oneJumpSecondMoment_of_le _ _ h, oneJumpSecondMoment_of_le _ _ h,
-      parisiDerivSecondMoment_def, parisiDerivSecondMoment_def, hlast ht (δ' := fun q =>
+  · simp only [oneJumpSecondMoment_of_le _ _ h, parisiDerivSecondMoment_def]
+    rw [hlast ht (δ' := fun q =>
         √(if 2 + q = 0 then c else if 2 + q = 1 then t - c else T - t)) (by simp) (by simp)
           (by simp)]
     exact congrFun (parisiRecursionMean_congr _ _ (fun _ _ => rfl) fun p hp => by

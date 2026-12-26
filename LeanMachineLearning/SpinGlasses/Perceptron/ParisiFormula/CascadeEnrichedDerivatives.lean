@@ -142,9 +142,9 @@ private theorem integrable_and_enrichedMeanLogPartition_eq_fieldBias (hN : N ≠
     (ae_of_all _ fun d => (log_sum_exp_add_fieldBias w h h' b u d).symm))
   refine ⟨hG.integral_prod_left, ?_⟩
   rw [← integral_prod _ hG, ← hmp.integral_comp_of_aestronglyMeasurable hGm.aestronglyMeasurable,
-    integral_congr_ae (ae_of_all _ fun d => log_sum_exp_add_fieldBias w h h' b u d),
-    integral_add hi (integrable_const _), integral_const, probReal_univ, one_smul,
-    add_sub_cancel_right, enrichedMeanLogPartition, ← integral_prod _ hi]
+    integral_congr_ae (ae_of_all _ fun d => log_sum_exp_add_fieldBias w h h' b u d)]
+  rw [integral_add hi (integrable_const _), enrichedMeanLogPartition, ← integral_prod _ hi]
+  simp only [integral_const, probReal_univ, one_smul, add_sub_cancel_right]
 
 /-- **Right directional derivative of `enrichedMeanLogPartition` in the field `h`** (OpenAI,
 Lemma 5.3, Eq. (5.7)) for fixed weights `w` and Poisson pattern mean `t ≥ 0`. -/
@@ -239,9 +239,10 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h (hN : N ≠ 0)
   have hlip := abs_enrichedMeanLogPartition_sub_hu_le (ρ := ρ) hN hf hC
     configWeight[m₀, L, u_c] (hh a ha).1 (hh a ha).2 (hh 0 Set.self_mem_Ici).1
     (hh 0 Set.self_mem_Ici).2 hb hb0 hu hu (δh := lam (Fin.last r) * ‖a - 0‖) (fun i => by
-      rw [add_sub_add_left_eq_sub, ← sub_mul, abs_mul, mul_comm,
+      rw [add_sub_add_left_eq_sub, ← sub_mul, abs_mul,
         abs_of_nonneg (hlam0.trans (hlam_m (Fin.zero_le i)))]
-      exact mul_le_mul_of_nonneg_right (hlam_m (Fin.le_last i)) (abs_nonneg _))
+      exact (mul_comm _ _).trans_le
+        (mul_le_mul_of_nonneg_right (hlam_m (Fin.le_last i)) (abs_nonneg _)))
     (δu := 0) (fun p => by simp) t
   rw [mul_zero, zero_mul, add_zero, ← mul_assoc] at hlip
   exact hlip

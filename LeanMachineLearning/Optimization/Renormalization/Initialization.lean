@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.Network
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
 
@@ -73,16 +74,6 @@ instance instIsProbabilityMeasureLayerGaussianInit (p : InitHyperparams)
     IsProbabilityMeasure (layerGaussianInit p ι κ) := by
   simp only [layerGaussianInit_def]
   infer_instance
-
-/-- An almost-everywhere measurable random variable with a (not necessarily centered) Gaussian
-pushforward law is in `L²`. -/
-theorem memLp_two_of_map_eq_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) (X : Ω → ℝ) (hX : AEMeasurable X μ) {m : ℝ} (v : ℝ≥0)
-    (hmap : Measure.map X μ = gaussianReal m v) : MemLp X 2 μ := by
-  apply (memLp_map_measure_iff (g := (id : ℝ → ℝ)) (p := 2) (f := X)
-    measurable_id.aestronglyMeasurable hX).1
-  rw [hmap]
-  exact memLp_id_gaussianReal 2
 
 /-- A bias coordinate has the requested centered Gaussian law.
 
@@ -399,36 +390,13 @@ theorem covariance_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (�
     [Fintype ι] [Fintype κ] [DecidableEq κ] (j j' : κ) :
     cov[fun q : LayerParams ι κ => q.2 j, fun q => q.2 j'; layerGaussianInit p ι κ] =
       if j = j' then p.biasVariance else 0 := by
-  by_cases hjj : j = j'
-  · subst j'
-    let X : LayerParams ι κ → ℝ := fun q => q.2 j
-    have hX : AEMeasurable X (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply j).comp measurable_snd).aemeasurable
-    have hmapX : Measure.map X (layerGaussianInit p ι κ) = gaussianReal 0 p.biasVariance :=
-      map_bias_layerGaussianInit p ι κ j
-    rw [covariance_self hX]
-    rw [← variance_id_map hX]
-    have hvar : Var[id; Measure.map X (layerGaussianInit p ι κ)] = (p.biasVariance : ℝ) := by
-      rw [hmapX]
-      exact variance_id_gaussianReal
-    rw [hvar, ite_eq_left rfl]
-  · let X : LayerParams ι κ → ℝ := fun q => q.2 j
-    let Y : LayerParams ι κ → ℝ := fun q => q.2 j'
-    have hX : AEMeasurable X (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply j).comp measurable_snd).aemeasurable
-    have hY : AEMeasurable Y (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply j').comp measurable_snd).aemeasurable
-    have hIndep : X ⟂ᵢ[layerGaussianInit p ι κ] Y := by
-      exact (iIndepFun_bias_layerGaussianInit p ι κ).indepFun hjj
-    have hXlp : MemLp X 2 (layerGaussianInit p ι κ) := by
-      exact memLp_two_of_map_eq_gaussianReal _ X hX _
-        (map_bias_layerGaussianInit p ι κ j)
-    have hYlp : MemLp Y 2 (layerGaussianInit p ι κ) := by
-      exact memLp_two_of_map_eq_gaussianReal _ Y hY _
-        (map_bias_layerGaussianInit p ι κ j')
-    have hXY : cov[X, Y; layerGaussianInit p ι κ] = 0 :=
-      ProbabilityTheory.IndepFun.covariance_eq_zero hIndep hXlp hYlp
-    simpa [X, Y, hjj] using hXY
+  have h (j : κ) : HasLaw (fun q : LayerParams ι κ => q.2 j) (gaussianReal 0 p.biasVariance)
+      (layerGaussianInit p ι κ) := ⟨by fun_prop, map_bias_layerGaussianInit p ι κ j⟩
+  split_ifs with hj
+  · subst hj
+    rw [covariance_self (h j).aemeasurable, (h j).variance_eq, variance_id_gaussianReal]
+  · exact ((iIndepFun_bias_layerGaussianInit p ι κ).indepFun hj).covariance_eq_zero
+      (h j).hasGaussianLaw.memLp_two (h j').hasGaussianLaw.memLp_two
 
 /-- Weight covariance is diagonal in both neuron and input coordinates.
 
@@ -440,41 +408,15 @@ theorem covariance_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) 
     (j j' : κ) (i i' : ι) :
     cov[fun q : LayerParams ι κ => q.1 j i, fun q => q.1 j' i'; layerGaussianInit p ι κ] =
       if j = j' ∧ i = i' then scaledWeightVariance p ι else 0 := by
-  by_cases hjj : j = j' ∧ i = i'
-  · rcases hjj with ⟨rfl, rfl⟩
-    let X : LayerParams ι κ → ℝ := fun q => q.1 j i
-    have hX : AEMeasurable X (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply i).comp ((measurable_pi_apply j).comp measurable_fst)).aemeasurable
-    have hmapX :
-        Measure.map X (layerGaussianInit p ι κ) = gaussianReal 0 (scaledWeightVariance p ι) :=
-      map_weight_layerGaussianInit p ι κ j i
-    rw [covariance_self hX]
-    rw [← variance_id_map hX]
-    have hvar : Var[id; Measure.map X (layerGaussianInit p ι κ)] =
-        (scaledWeightVariance p ι : ℝ) := by
-      rw [hmapX]
-      exact variance_id_gaussianReal
-    rw [hvar, ite_eq_left ⟨rfl, rfl⟩]
-  · let X : LayerParams ι κ → ℝ := fun q => q.1 j i
-    let Y : LayerParams ι κ → ℝ := fun q => q.1 j' i'
-    have hX : AEMeasurable X (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply i).comp ((measurable_pi_apply j).comp measurable_fst)).aemeasurable
-    have hY : AEMeasurable Y (layerGaussianInit p ι κ) :=
-      ((measurable_pi_apply i').comp ((measurable_pi_apply j').comp measurable_fst)).aemeasurable
-    have hji : (j, i) ≠ (j', i') := by
-      intro hprod
-      exact hjj (Prod.ext_iff.mp hprod)
-    have hIndep : X ⟂ᵢ[layerGaussianInit p ι κ] Y := by
-      exact (iIndepFun_weight_layerGaussianInit p ι κ).indepFun hji
-    have hXlp : MemLp X 2 (layerGaussianInit p ι κ) := by
-      exact memLp_two_of_map_eq_gaussianReal _ X hX _
-        (map_weight_layerGaussianInit p ι κ j i)
-    have hYlp : MemLp Y 2 (layerGaussianInit p ι κ) := by
-      exact memLp_two_of_map_eq_gaussianReal _ Y hY _
-        (map_weight_layerGaussianInit p ι κ j' i')
-    have hXY : cov[X, Y; layerGaussianInit p ι κ] = 0 :=
-      ProbabilityTheory.IndepFun.covariance_eq_zero hIndep hXlp hYlp
-    simpa [X, Y, hjj] using hXY
+  have h (j : κ) (i : ι) : HasLaw (fun q : LayerParams ι κ => q.1 j i)
+      (gaussianReal 0 (scaledWeightVariance p ι)) (layerGaussianInit p ι κ) :=
+    ⟨by fun_prop, map_weight_layerGaussianInit p ι κ j i⟩
+  split_ifs with hj
+  · obtain ⟨rfl, rfl⟩ := hj
+    rw [covariance_self (h j i).aemeasurable, (h j i).variance_eq, variance_id_gaussianReal]
+  · have hji : (j, i) ≠ (j', i') := fun hp => hj (Prod.ext_iff.1 hp)
+    exact ((iIndepFun_weight_layerGaussianInit p ι κ).indepFun hji).covariance_eq_zero
+      (h j i).hasGaussianLaw.memLp_two (h j' i').hasGaussianLaw.memLp_two
 
 /-- Every bias coordinate is uncorrelated with every weight coordinate.
 
@@ -487,26 +429,14 @@ theorem covariance_weight_bias_layerGaussianInit (p : InitHyperparams)
     (jW : κ) (i : ι) (jB : κ) :
     cov[fun q : LayerParams ι κ => q.1 jW i,
       fun q => q.2 jB; layerGaussianInit p ι κ] = 0 := by
-  let X : LayerParams ι κ → ℝ := fun q => q.1 jW i
-  let Y : LayerParams ι κ → ℝ := fun q => q.2 jB
-  have hX : AEMeasurable X (layerGaussianInit p ι κ) :=
-    ((measurable_pi_apply i).comp
-      ((measurable_pi_apply jW).comp measurable_fst)).aemeasurable
-  have hY : AEMeasurable Y (layerGaussianInit p ι κ) :=
-    ((measurable_pi_apply jB).comp measurable_snd).aemeasurable
-  have hIndep : X ⟂ᵢ[layerGaussianInit p ι κ] Y := by
-    exact (indepFun_weight_bias_layerGaussianInit p ι κ).comp
-      ((measurable_pi_apply i).comp (measurable_pi_apply jW))
-      (measurable_pi_apply jB)
-  have hXlp : MemLp X 2 (layerGaussianInit p ι κ) := by
-    exact memLp_two_of_map_eq_gaussianReal _ X hX _
-      (map_weight_layerGaussianInit p ι κ jW i)
-  have hYlp : MemLp Y 2 (layerGaussianInit p ι κ) := by
-    exact memLp_two_of_map_eq_gaussianReal _ Y hY _
-      (map_bias_layerGaussianInit p ι κ jB)
-  have hXY : cov[X, Y; layerGaussianInit p ι κ] = 0 :=
-    ProbabilityTheory.IndepFun.covariance_eq_zero hIndep hXlp hYlp
-  simpa [X, Y] using hXY
+  have hW : HasLaw (fun q : LayerParams ι κ => q.1 jW i) (gaussianReal 0 (scaledWeightVariance p ι))
+      (layerGaussianInit p ι κ) := ⟨by fun_prop, map_weight_layerGaussianInit p ι κ jW i⟩
+  have hB : HasLaw (fun q : LayerParams ι κ => q.2 jB) (gaussianReal 0 p.biasVariance)
+      (layerGaussianInit p ι κ) := ⟨by fun_prop, map_bias_layerGaussianInit p ι κ jB⟩
+  exact ((indepFun_weight_bias_layerGaussianInit p ι κ).comp
+    ((measurable_pi_apply i).comp (measurable_pi_apply jW))
+    (measurable_pi_apply jB)).covariance_eq_zero
+      hW.hasGaussianLaw.memLp_two hB.hasGaussianLaw.memLp_two
 
 end NeuralNetwork
 

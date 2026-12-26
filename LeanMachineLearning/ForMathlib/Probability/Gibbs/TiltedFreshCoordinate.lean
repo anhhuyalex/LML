@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Bound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # A fresh coordinate in a tilted product
@@ -181,7 +182,7 @@ theorem integral_integral_integral_prod_pi_tilted_comp_le
     fun ω => by
       have h := integral_integral_prod_pi_tilted_comp_le (τ := μα.tilted (E ω)) (μ := μ) (ν := ν)
         hθ hγ hγb hj (hsec ω) (hg0 ω) (hgC ω)
-      simpa only [Measure.tilted_prod_tilted] using h
+      simpa only [Measure.prod_tilted] using h
   -- the right-hand side is a bounded measurable function of the environment
   set ρ : Measure T := Measure.map θ (μ.prod ν) with hρdef
   have hh : Measurable fun q : Ω × α => ∫ y, g q.1 q.2 y ∂ρ :=

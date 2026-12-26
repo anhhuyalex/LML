@@ -67,9 +67,9 @@ theorem abs_inv_mul_integral_log_sum_exp_sub_gaussian_le {S K : Type*} [Fintype 
     (a := a) (A := A) (fun k => measurable_from_top.aemeasurable) (fun k => ae_of_all _ (hA k)) hX
     hXm hX3 h1 h2
   simp only [integral_count] at h
-  rw [← mul_sub, abs_mul, abs_of_nonneg hc, Finset.mul_sum, Finset.mul_sum]
+  rw [← mul_sub, abs_mul, abs_of_nonneg hc]
   refine (mul_le_mul_of_nonneg_left h hc).trans ?_
-  rw [Finset.mul_sum]
+  simp only [Finset.mul_sum]
   refine Finset.sum_le_sum fun k _ => ?_
   have hA0 : 0 ≤ A k := (abs_nonneg _).trans (hA k (Classical.arbitrary S))
   nlinarith [mul_le_mul_of_nonneg_left (hM k) (mul_nonneg hc (pow_nonneg hA0 3))]
@@ -228,8 +228,8 @@ private theorem mul_sk_eq_sum_prod (β : ℝ) {H : (Fin N × Fin N → ℝ) → 
 
 private theorem abs_sk_coeff_le (β : ℝ) (k : Fin N × Fin N) (σ : Fin N → ℤˣ) :
     |β * (√N)⁻¹ * (((σ k.1 : ℤ) : ℝ) * ((σ k.2 : ℤ) : ℝ))| ≤ |β| * (√N)⁻¹ := by
-  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
-    abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)), mul_one, mul_one]
+  simp only [abs_mul, abs_unit_intCast, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)),
+    mul_one, le_refl]
 
 /-- The sum of the cubes of the coefficients, divided by `N`. -/
 private theorem inv_mul_sum_sk_coeff_pow_three (N : ℕ) (β : ℝ) :

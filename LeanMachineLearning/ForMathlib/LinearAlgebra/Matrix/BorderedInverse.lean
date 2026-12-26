@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Logic.Equiv.Option
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # The corner entry of the inverse of a bordered matrix
@@ -19,7 +20,7 @@ trace are explicit. This is the algebraic core of the cavity method
 for resolvents.
 
 In the other direction, the inverse of a principal block of `M` is read off `M⁻¹`
-(`inv_toBlocks₁₁`); for the minor obtained by removing the index `k`,
+(`Matrix.inv_toBlocks₁₁_nonsing_inv` of Tau Ceti); for the minor obtained by removing the index `k`,
 `(M⁽ᵏ⁾)⁻¹ᵢⱼ = Rᵢⱼ - Rᵢₖ Rₖⱼ / Rₖₖ` with `R = M⁻¹` (`inv_submatrix_ne_apply`).
 
 For `M = [[-w, B], [C, -w]]` the diagonal blocks of `M⁻¹` are the resolvents of `B C` and `C B`
@@ -58,49 +59,22 @@ theorem inv_fromBlocks_replicate (hA : IsUnit A.det) (hS : d - c ⬝ᵥ A⁻¹ *
         (-((d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ • (A⁻¹ * replicateCol k b)))
         (-((d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ • (replicateRow k c * A⁻¹)))
         (of fun _ _ => (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹) := by
-  set s : α := d - c ⬝ᵥ A⁻¹ *ᵥ b with hs
-  set B : Matrix m k α := replicateCol k b
-  set C : Matrix k m α := replicateRow k c
-  set T : Matrix k k α := of fun _ _ => s⁻¹
-  have hAinv : A * A⁻¹ = 1 := A.mul_nonsing_inv hA
-  have hCAB : C * (A⁻¹ * B) = (d - s) • (1 : Matrix k k α) := by
+  have h : IsUnit (fromBlocks A (replicateCol k b) (replicateRow k c) (of fun _ _ => d)).det := by
+    rw [det_fromBlocks_replicate A b c d hA]
+    exact hA.mul hS.isUnit
+  have hs : (of fun _ _ : k => d) - replicateRow k c * A⁻¹ * replicateCol k b =
+      (d - c ⬝ᵥ A⁻¹ *ᵥ b) • 1 := by
+    rw [Matrix.mul_assoc, ← replicateCol_mulVec]
     ext i j
-    rw [hs, sub_sub_cancel, Subsingleton.elim j i]
-    simp only [C, B, Matrix.mul_apply, replicateRow_apply, replicateCol_apply, Matrix.smul_apply,
-      Matrix.one_apply_eq, smul_eq_mul, mul_one, dotProduct, mulVec]
-  have hT : T = s⁻¹ • (1 : Matrix k k α) := by
+    simp [Matrix.mul_apply, dotProduct, Subsingleton.elim j i]
+  have hs' : ((d - c ⬝ᵥ A⁻¹ *ᵥ b) • (1 : Matrix k k α))⁻¹ = (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ • 1 :=
+    inv_eq_right_inv (by simp [smul_smul, hS])
+  have h1 : (of fun _ _ => (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ : Matrix k k α) =
+      (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ • 1 := by
     ext i j
-    simp [T, Subsingleton.elim j i]
-  have hD : (of fun _ _ => d : Matrix k k α) * T = (d * s⁻¹) • 1 := by
-    ext i j
-    rw [Subsingleton.elim j i]
-    simp [T, Matrix.mul_apply]
-  refine inv_eq_right_inv ?_
-  rw [fromBlocks_multiply, ← fromBlocks_one]
-  congr 1
-  · have h0 : A * (A⁻¹ * B * (C * A⁻¹)) = B * (C * A⁻¹) := by
-      rw [Matrix.mul_assoc A⁻¹, ← Matrix.mul_assoc A, hAinv, Matrix.one_mul]
-    rw [Matrix.mul_add, hAinv, Matrix.mul_smul, h0, Matrix.mul_neg, Matrix.mul_smul]
-    abel
-  · rw [Matrix.mul_neg, Matrix.mul_smul, ← Matrix.mul_assoc, hAinv, Matrix.one_mul, hT,
-      Matrix.mul_smul, Matrix.mul_one, neg_add_cancel]
-  · have h1 : C * (A⁻¹ * B * (C * A⁻¹)) = (d - s) • (C * A⁻¹) := by
-      rw [← Matrix.mul_assoc, hCAB, Matrix.smul_mul, Matrix.one_mul]
-    have h2 : (of fun _ _ => d : Matrix k k α) * (C * A⁻¹) = d • (C * A⁻¹) := by
-      ext i j
-      rw [Matrix.mul_apply, Fintype.sum_unique, Subsingleton.elim (default : k) i]
-      rfl
-    rw [Matrix.mul_add, Matrix.mul_smul, h1, Matrix.mul_neg, Matrix.mul_smul, h2]
-    have hs0 : s ≠ 0 := hS
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.neg_apply, smul_eq_mul,
-      Matrix.zero_apply]
-    field_simp
-    ring
-  · rw [Matrix.mul_neg, Matrix.mul_smul, hCAB, hD, smul_smul]
-    have hs0 : s ≠ 0 := hS
-    rw [← neg_smul, ← add_smul, show -(s⁻¹ * (d - s)) + d * s⁻¹ = 1 by field_simp; ring,
-      one_smul]
+    simp [Subsingleton.elim j i]
+  rw [inv_fromBlocks₁₁_eq h hA, hs, hs', h1]
+  simp [Matrix.mul_assoc]
 
 /-- **Corner entry of a bordered inverse:** `(M⁻¹)₀₀ = (d - c A⁻¹ b)⁻¹`. -/
 theorem inv_fromBlocks_replicate_apply_inr (hA : IsUnit A.det) (hS : d - c ⬝ᵥ A⁻¹ *ᵥ b ≠ 0) :
@@ -114,15 +88,16 @@ theorem trace_inv_fromBlocks_replicate (hA : IsUnit A.det) (hS : d - c ⬝ᵥ A�
       A⁻¹.trace + (1 + c ⬝ᵥ A⁻¹ *ᵥ (A⁻¹ *ᵥ b)) / (d - c ⬝ᵥ A⁻¹ *ᵥ b) := by
   have htr : (A⁻¹ * replicateCol k b * (replicateRow k c * A⁻¹)).trace =
       c ⬝ᵥ A⁻¹ *ᵥ (A⁻¹ *ᵥ b) := by
-    rw [trace_mul_comm, Matrix.trace, Fintype.sum_unique, diag_apply, Matrix.mul_assoc,
-      ← replicateCol_mulVec, ← replicateCol_mulVec, replicateRow_mul_replicateCol_apply]
+    calc _ = (replicateRow k c * (A⁻¹ * (A⁻¹ * replicateCol k b))).trace := by
+          rw [trace_mul_comm, Matrix.mul_assoc]
+      _ = _ := by
+          simp only [← replicateCol_mulVec, Matrix.trace, Fintype.sum_unique, diag_apply]
+          rfl
   have hcorner : (of fun _ _ : k => (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹).trace =
       (d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹ := by
     rw [Matrix.trace, Fintype.sum_unique, diag_apply, of_apply]
-  rw [inv_fromBlocks_replicate A b c d hA hS, Matrix.trace, Fintype.sum_sum_type]
-  simp only [diag_apply, fromBlocks_apply₁₁, fromBlocks_apply₂₂]
-  change (A⁻¹ + _ • _).trace + (of fun _ _ : k => _).trace = _
-  rw [trace_add, trace_smul, htr, hcorner, smul_eq_mul, div_eq_inv_mul]
+  rw [inv_fromBlocks_replicate A b c d hA hS, trace_fromBlocks, hcorner]
+  simp only [trace_add, trace_smul, htr, smul_eq_mul]
   ring
 
 /-- The corner entry of the bordered inverse is `det A / det M`: the cofactor formula. -/
@@ -136,22 +111,7 @@ theorem inv_fromBlocks_replicate_apply_inr_eq_div (hA : IsUnit A.det)
 
 section Minor
 
-variable {l n R : Type*} [Fintype l] [DecidableEq l] [Fintype n] [DecidableEq n] [CommRing R]
-
-/-- **The inverse of a principal block**: if `M` and the block `(M⁻¹)₂₂` are invertible, then
-`(M₁₁)⁻¹ = (M⁻¹)₁₁ - (M⁻¹)₁₂ (M⁻¹)₂₂⁻¹ (M⁻¹)₂₁`. -/
-theorem inv_toBlocks₁₁ (M : Matrix (l ⊕ n) (l ⊕ n) R) (hM : IsUnit M.det)
-    (h : IsUnit M⁻¹.toBlocks₂₂.det) :
-    M.toBlocks₁₁⁻¹ =
-      M⁻¹.toBlocks₁₁ - M⁻¹.toBlocks₁₂ * M⁻¹.toBlocks₂₂⁻¹ * M⁻¹.toBlocks₂₁ := by
-  have h1 := M.mul_nonsing_inv hM
-  set N := M⁻¹
-  rw [← fromBlocks_toBlocks M, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one,
-    fromBlocks_inj] at h1
-  obtain ⟨h11, h12, -, -⟩ := h1
-  refine inv_eq_right_inv ?_
-  rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, eq_neg_of_add_eq_zero_left h12,
-    Matrix.neg_mul, Matrix.neg_mul, sub_neg_eq_add, mul_nonsing_inv_cancel_right _ _ h, h11]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The entries of the inverse of a minor**: removing the index `k`,
 `(M⁽ᵏ⁾)⁻¹ᵢⱼ = Rᵢⱼ - Rᵢₖ Rₖⱼ / Rₖₖ` with `R = M⁻¹`. -/
@@ -161,23 +121,19 @@ theorem inv_submatrix_ne_apply {K : Type*} [Field K] (M : Matrix n n K) (hM : Is
       M⁻¹ i j - M⁻¹ i k * M⁻¹ k j / M⁻¹ k k := by
   set e : {j // j ≠ k} ⊕ Unit ≃ n :=
     (Equiv.optionEquivSumPUnit _).symm.trans (Equiv.optionSubtypeNe k)
-  have hinv : (M.submatrix e e)⁻¹ = M⁻¹.submatrix e e := inv_submatrix_equiv M e e
-  have h22 : ((M.submatrix e e)⁻¹.toBlocks₂₂).det = M⁻¹ k k := by
-    rw [hinv, det_unique]
-    rfl
-  have h := congrFun₂ (inv_toBlocks₁₁ (M.submatrix e e)
-    (by rwa [det_submatrix_equiv_self]) (by rw [h22]; exact hk.isUnit)) i j
-  rw [hinv] at h
-  have h1 : ((M⁻¹.submatrix e e).toBlocks₂₂)⁻¹ = of fun _ _ => (M⁻¹ k k)⁻¹ :=
-    inv_eq_right_inv <| by
-      ext u v
-      rw [Matrix.mul_apply, Fintype.sum_unique, Subsingleton.elim u v, one_apply_eq]
-      exact mul_inv_cancel₀ hk
-  rw [h1] at h
+  have hS : IsUnit (M⁻¹.submatrix e e).det := by
+    rw [det_submatrix_equiv_self]
+    exact M.isUnit_nonsing_inv_det hM
+  have h22 : (M⁻¹.submatrix e e).toBlocks₂₂ = M⁻¹ k k • 1 := by
+    ext u v
+    simp [e, toBlocks₂₂, Subsingleton.elim v u]
+  have h := congrFun₂ (inv_toBlocks₁₁_nonsing_inv hS (by simpa [h22] using hk)) i j
+  have hinv : (M⁻¹ k k • (1 : Matrix Unit Unit K))⁻¹ = (M⁻¹ k k)⁻¹ • 1 :=
+    inv_eq_right_inv (by simp [smul_smul, hk])
+  rw [inv_submatrix_equiv, nonsing_inv_nonsing_inv _ hM, h22, hinv] at h
   refine h.trans ?_
-  rw [Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_unique, Matrix.mul_apply, Fintype.sum_unique,
-    div_eq_inv_mul, mul_comm (M⁻¹ k k)⁻¹, mul_right_comm]
-  rfl
+  simp [e, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, Matrix.mul_apply, div_eq_mul_inv]
+  ring
 
 end Minor
 
@@ -202,7 +158,7 @@ omit [DecidableEq n] in
 private theorem mul_smul_inv_sub_sq (h : IsUnit (B * C - w ^ 2 • 1).det) :
     B * C * (w • (B * C - w ^ 2 • 1)⁻¹) =
       w • 1 + w ^ 2 • (w • (B * C - w ^ 2 • 1)⁻¹) := by
-  rw [Matrix.mul_smul, Matrix.mul_assoc, mul_mul_inv_sub_smul_one h, smul_add,
+  simp only [Matrix.mul_smul, Matrix.mul_assoc, mul_mul_inv_sub_smul_one h, smul_add,
     smul_comm w (w ^ 2)]
 
 /-- **Linearisation of a product**: the top left block of `[[-w, B], [C, -w]]⁻¹` is
@@ -227,7 +183,7 @@ theorem trace_toBlocks₂₂_inv_fromBlocks_neg_smul_one (hw : w ≠ 0)
       w • (C * B - w ^ 2 • 1)⁻¹ := by
     rw [inv_mul_sub_smul_one hw2 h, Matrix.mul_smul, Matrix.smul_mul]
     match_scalars <;> field_simp
-  rw [h₂₂, trace_smul, trace_smul, trace_inv_mul_sub_smul_one hw2 h, smul_eq_mul, smul_eq_mul]
+  simp only [h₂₂, trace_smul, trace_inv_mul_sub_smul_one hw2 h, smul_eq_mul]
   field_simp
   ring
 

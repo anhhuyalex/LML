@@ -47,13 +47,14 @@ theorem exists_norm_sub_smul_sq_le {y r : E} {ε : ℝ} (hε : 0 ≤ ε) (h : ε
     simp at h
   refine ⟨⟪y, r⟫_𝕜 / (‖y‖ : 𝕜) ^ 2, ?_⟩
   have e : ‖r - (⟪y, r⟫_𝕜 / (‖y‖ : 𝕜) ^ 2) • y‖ ^ 2 = ‖r‖ ^ 2 - (‖⟪y, r⟫_𝕜‖ / ‖y‖) ^ 2 := by
-    rw [@norm_sub_sq 𝕜, inner_smul_right, norm_smul, norm_div, norm_pow, RCLike.norm_ofReal,
-      abs_of_pos hy, ← inner_conj_symm r y, div_mul_eq_mul_div, RCLike.mul_conj]
-    have : ((‖⟪y, r⟫_𝕜‖ : 𝕜) ^ 2 / (‖y‖ : 𝕜) ^ 2) = ((‖⟪y, r⟫_𝕜‖ ^ 2 / ‖y‖ ^ 2 : ℝ) : 𝕜) := by
+    have h1 : ⟪r, (⟪y, r⟫_𝕜 / (‖y‖ : 𝕜) ^ 2) • y⟫_𝕜 = ((‖⟪y, r⟫_𝕜‖ ^ 2 / ‖y‖ ^ 2 : ℝ) : 𝕜) := by
+      rw [inner_smul_right, ← inner_conj_symm r y, div_mul_eq_mul_div, RCLike.mul_conj]
       push_cast
       rfl
-    rw [this, RCLike.ofReal_re]
-    field_simp
+    have h2 : ‖(⟪y, r⟫_𝕜 / (‖y‖ : 𝕜) ^ 2) • y‖ = ‖⟪y, r⟫_𝕜‖ / ‖y‖ := by
+      simp only [norm_smul, norm_div, norm_pow, RCLike.norm_ofReal, abs_of_pos hy]
+      field_simp
+    rw [@norm_sub_sq 𝕜, h1, h2, RCLike.ofReal_re]
     ring
   rw [e]
   have := pow_le_pow_left₀ hε ((le_div_iff₀ hy).2 h.le) 2
@@ -89,10 +90,13 @@ theorem exists_sum_smul_forall_norm_inner_sub_le (H : ℕ → Set E) (h : E) {ε
         · rw [Function.update_of_ne h.ne]
           exact hx i h
         · rwa [Function.update_self]
-      · rw [sum_range_succ, Function.update_self, Function.update_self, ← sub_sub,
-          sum_congr rfl fun i hi => by
-            have hi := (mem_range.1 hi).ne
-            rw [Function.update_of_ne hi, Function.update_of_ne hi]]
+      · have hsum : ∑ i ∈ range (n + 1), Function.update c n d i • Function.update x n y i =
+            ∑ i ∈ range n, c i • x i + d • y := by
+          rw [sum_range_succ, Function.update_self, Function.update_self]
+          refine congrArg (· + d • y) (sum_congr rfl fun i hi => ?_)
+          have hi := (mem_range.1 hi).ne
+          rw [Function.update_of_ne hi, Function.update_of_ne hi]
+        rw [hsum, ← sub_sub]
         refine hd.trans ?_
         push_cast
         nlinarith

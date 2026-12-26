@@ -110,14 +110,15 @@ private theorem abs_stepPathRecursion_sub_le_sum (hf : Differentiable ℝ f)
     (C := D ^ 2 / 2 * ∑ i ∈ Finset.Ico 0 k, (ζ (i + 1) - ζ i) * |q' (i + 1) - q (i + 1)|)
     (fun a _ => ?_) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
   · simpa using hb
-  · rw [Nat.Ico_zero_eq_range, norm_div, norm_neg, Real.norm_two, div_mul_eq_mul_div,
-      Finset.mul_sum]
+  · rw [Nat.Ico_zero_eq_range, norm_div, norm_neg, Real.norm_two]
+    rw [div_mul_eq_mul_div, Finset.mul_sum]
     refine div_le_div_of_nonneg_right ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_))
       two_pos.le
     have hi := Finset.mem_range.1 hi
     have hw := h.weight_sub_nonneg hi
     rw [norm_mul, norm_mul, Real.norm_of_nonneg hw,
-      Real.norm_of_nonneg (stepPathDerivSecondMoment_nonneg _ _ _ _ _ _), mul_comm (D ^ 2)]
+      Real.norm_of_nonneg (stepPathDerivSecondMoment_nonneg _ _ _ _ _ _)]
+    rw [mul_comm (D ^ 2)]
     exact mul_le_mul_of_nonneg_left (stepPathDerivSecondMoment_le hf hD _ _ _ _ _)
       (mul_nonneg hw (norm_nonneg _))
 

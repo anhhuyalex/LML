@@ -35,7 +35,6 @@ theorem exists_measurableEquiv_last (N : ℕ) :
       (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N)),
     (volume_preserving_piFinSuccAbove (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).comp
       (PiLp.volume_preserving_ofLp (Fin (N + 1))), fun x => rfl, fun x => funext fun i => ?_⟩
-  change x ((Fin.last N).succAbove i) = x i.castSucc
-  rw [Fin.succAbove_last]
+  exact congrArg x (Fin.succAbove_last_apply i)
 
 end EuclideanSpace

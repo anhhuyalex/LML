@@ -54,7 +54,8 @@ theorem stepPathDerivSecondMoment_const_eq_oneJumpSecondMoment (f : ℝ → ℝ)
     parisiRecursion_congr f (fun q hq => by simp [Nat.lt_one_iff.1 hq])
       (fun q hq => by simp [Nat.lt_one_iff.1 hq])
   rw [oneJumpSecondMoment_self, ← parisiRecursion_one_weight_one, stepPathDerivSecondMoment_def,
-    parisiDerivSecondMoment_def, e, parisiRecursionMean_succ]
+    parisiDerivSecondMoment_def]
+  rw [e, parisiRecursionMean_succ]
   simp [parisiRecursionMean_zero]
 
 /-- The second moment of the first derivative at a constant path `s`: it is `𝔼 F'(√s z)²` for

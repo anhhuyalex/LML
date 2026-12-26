@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsOverlapCovariances
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisSecondMoment
 
@@ -16,8 +17,10 @@ The three overlap covariances `U = ν((R₁₂ - q)²)`, `V = ν((R₁₂ - q)(R
 `U = A² + 2B² + C²`, `V = B² + C²`, `W = C²` up to `O(M^{-3/2})`, `M = N + 1`, where
 `A², B², C²` are the limits of `ν(T₁₂²)`, `ν(T₁²)`, `ν(T²)` (Eqs. (1.248), (1.256), (1.262)).
 
-For every Gibbs measure `⟨(R₁₂ - q)²⟩ = ⟨T₁₂²⟩ + 2⟨T₁²⟩ + T²`, `⟨(R₁₂ - q)(R₁₃ - q)⟩ = ⟨T₁²⟩ + T²`
-and `⟨(R₁₂ - q)(R₃₄ - q)⟩ = T²`, so the theorem follows from `sk_T_basis_second_moments`.
+The formula for `U` is the second statement of
+`IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le`. For every Gibbs measure
+`⟨(R₁₂ - q)(R₁₃ - q)⟩ = ⟨T₁²⟩ + T²` and `⟨(R₁₂ - q)(R₃₄ - q)⟩ = T²`, so the formulas for `V` and `W`
+follow from `sk_T_basis_second_moments`.
 
 ## References
 
@@ -30,20 +33,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-/-- If `a + 2b + w`, `b + w` and `w` are integrable, then so are `a` and `b`, and the integrals of
-the sums split. -/
-private theorem integral_add_two_mul_add_of_integrable {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} {a b w : Ω → ℝ} (hU : Integrable (fun x => a x + 2 * b x + w x) μ)
-    (hV : Integrable (fun x => b x + w x) μ) (hW : Integrable w μ) :
-    (∫ x, (a x + 2 * b x + w x) ∂μ = ∫ x, a x ∂μ + 2 * ∫ x, b x ∂μ + ∫ x, w x ∂μ) ∧
-      ∫ x, (b x + w x) ∂μ = ∫ x, b x ∂μ + ∫ x, w x ∂μ := by
-  have hb : Integrable b μ := (integrable_add_iff_integrable_left hW).1 hV
-  have hab := (integrable_add_iff_integrable_left (g := fun x => a x + 2 * b x) hW).1 hU
-  have ha : Integrable a μ :=
-    (integrable_add_iff_integrable_left (f := fun x => 2 * b x) (hb.const_mul 2)).1 hab
-  exact ⟨by rw [integral_add hab hW, integral_add ha (hb.const_mul 2), integral_const_mul],
-    integral_add hb hW⟩
 
 /-- **Talagrand's Theorem 1.8.12 (Eq. (1.265)).** Let `Θ` be a uniformly replica symmetric set of
 parameters. There is `K` such that for `(β, h, q) ∈ Θ`, `q̂ = 𝔼 tanh⁴ (β √q z + h)` and every `N`,
@@ -84,36 +73,34 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
           skGlobalLimitVariance β q qhat / ((N : ℝ) + 1)|
         ≤ K / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
-  obtain ⟨K, hK, H⟩ := sk_T_basis_second_moments hΘ
-  refine ⟨4 * K, by positivity, fun β h q qhat hx hqhat N => ?_⟩
-  obtain ⟨hA, hB, hC⟩ := H β h q qhat hx hqhat N _ fun _ _ => rfl
+  obtain ⟨K₁, hK₁, H₁⟩ := hΘ.exists_abs_sk_overlap_second_moments_sub_le
+  obtain ⟨K₂, hK₂, H₂⟩ := sk_T_basis_second_moments hΘ
+  refine ⟨K₁ + 2 * K₂, by positivity, fun β h q qhat hx hqhat N => ?_⟩
+  have hU := (H₁ β h q qhat hx hqhat N _ (fun _ => rfl) _ fun _ => rfl).2
+  obtain ⟨-, hB, hC⟩ := H₂ β h q qhat hx hqhat N _ fun _ _ => rfl
   let φ : Fin (N + 1) → (Fin (N + 1) → ℤˣ) → ℝ := fun i y => ((y i : ℤˣ) : ℝ)
   let R (y z : Fin (N + 1) → ℤˣ) : ℝ :=
     (N + 1 : ℝ)⁻¹ * ((fun i => (y i : ℝ)) ⬝ᵥ fun i => (z i : ℝ)) - q
   let μ (g : FinPairs (N + 1) → ℝ) : Measure (Fin (N + 1) → ℤˣ) :=
     Measure.count.tilted ((skEnergy% N β h) g)
-  have iU := integrable_integral_sk_replica N 2 β h fun σ => R (σ 0) (σ 1) * R (σ 0) (σ 1)
   have iV := integrable_integral_sk_replica N 3 β h fun σ => R (σ 0) (σ 1) * R (σ 0) (σ 2)
   have iW := integrable_integral_sk_replica N 4 β h fun σ => R (σ 0) (σ 1) * R (σ 2) (σ 3)
   -- the exact decompositions for every disorder
-  have gU g := integral_overlap_sq_eq (μ g) φ ((N + 1 : ℝ)⁻¹) q _ (fun _ => rfl) _ fun _ _ => rfl
   have gV g := integral_overlap_mul_overlap_eq (μ g) φ ((N + 1 : ℝ)⁻¹) q _ (fun _ => rfl) _
     fun _ _ => rfl
   have gW g := integral_overlap_mul_overlap_disjoint_eq (μ g) φ ((N + 1 : ℝ)⁻¹) q _ fun _ => rfl
-  have gA g := integral_dev_dot_dev_sq_eq (μ g) φ _ (fun _ => rfl) ((N + 1 : ℝ)⁻¹)
   have gB g := integral_dev_dot_mean_sq_eq (μ g) φ _ (fun _ => rfl) (0 : Fin 1) ((N + 1 : ℝ)⁻¹)
-  dsimp only [φ, μ] at gU gV gW gA gB
-  dsimp only [R] at iU iV iW
-  simp only [dotProduct, ← sq (_ - q), gU, gV, gW] at iU iV iW ⊢
-  simp only [gA] at hA
+  dsimp only [φ, μ] at gV gW gB
+  dsimp only [R] at iV iW
+  simp only [dotProduct] at hU
+  simp only [dotProduct, ← sq (_ - q), gV, gW] at iV iW ⊢
   simp only [gB] at hB
-  obtain ⟨e₁, e₂⟩ := integral_add_two_mul_add_of_integrable iU iV iW
-  rw [e₁, e₂]
-  simp only [add_div, mul_div_assoc]
-  obtain ⟨a₁, a₂⟩ := abs_le.1 hA
+  rw [integral_add ((integrable_add_iff_integrable_left iW).1 iV) iW]
+  simp only [add_div, mul_div_assoc] at hU ⊢
+  have hK₁' : 0 ≤ K₁ / √((N : ℝ) + 1) ^ 3 := by positivity
+  have hK₂' : 0 ≤ K₂ / √((N : ℝ) + 1) ^ 3 := by positivity
   obtain ⟨b₁, b₂⟩ := abs_le.1 hB
-  obtain ⟨c₁, c₃⟩ := abs_le.1 hC
-  have hK0 := (abs_nonneg _).trans hA
-  refine ⟨abs_le.2 ⟨?_, ?_⟩, abs_le.2 ⟨?_, ?_⟩, hC.trans ?_⟩ <;> linarith
+  obtain ⟨c₁, c₂⟩ := abs_le.1 hC
+  refine ⟨hU.trans ?_, abs_le.2 ⟨?_, ?_⟩, hC.trans ?_⟩ <;> linarith
 
 end SpinGlasses

@@ -216,11 +216,11 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum
 theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
     (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₁ : ℝ, 0 ≤ K₁ ∧ ∀ (N M : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
-      (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
+      (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {G : Measure (ℝ^(N + 1))},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
       M ≤ 10 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
-      let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
+      (G = volume.tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) →
       Integrable (fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2)) G ∧
         ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G ≤
           Real.exp (K₁ * (((N : ℝ) + 1) +
@@ -228,8 +228,9 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
             (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2)) := by
   obtain ⟨K, hK, hb⟩ := exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum
     κ₀ h₀ |D| R_diff hκ₀ (abs_nonneg D)
-  refine ⟨K + 10 * |D|, by positivity, fun N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hR hM hu hu0
-    hD => ?_⟩
+  refine ⟨K + 10 * |D|, by positivity, fun N M κ h r rBar t y u g g₀ G hκ hh ht0 ht1 hrr hR hM hu
+    hu0 hD hG => ?_⟩
+  subst hG
   obtain ⟨h1, h2⟩ := hb N M κ h r rBar t y (fun _ => u) (fun _ => |D|) g g₀ hκ hh ht0 ht1 hrr hR
     (by omega) (fun _ => hu) (fun _ => hu0) fun _ x => le_trans (by
       linarith only [mul_le_mul_of_nonneg_right (le_abs_self D)
@@ -248,12 +249,12 @@ for `k ≤ 4 * (N + 1)`, `⟨‖σ‖^{2k}⟩_t ≤ (K₉ * B_cav(y, g, g₀))^k
 theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
     (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₉ : ℝ, 0 ≤ K₉ ∧ ∀ (N M k : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
-      (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
+      (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {G : Measure (ℝ^(N + 1))},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
       M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) →
       (∀ x, -D * (1 + |x|) ≤ u x) →
-      let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
+      (G = volume.tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) →
       Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ (2 * k)) G ∧
         ∫ σ, ‖σ‖ ^ (2 * k) ∂G ≤
           (K₉ * (((N : ℝ) + 1) +
@@ -262,14 +263,14 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   obtain ⟨K₁, hK₁, h317⟩ :=
     exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀
   refine ⟨4 / κ₀ * (4 + K₁), by positivity,
-    fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD => ?_⟩
-  intro G
+    fun N M k κ h r rBar t y u g g₀ G hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD hG => ?_⟩
+  subst hG
   have := isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y)
     (hκ₀.trans_le hκ) hrr ht1 (fun _ => hu) (fun _ => hu0) g g₀
-  obtain ⟨h1, h2⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD
+  obtain ⟨h1, h2⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD rfl
   obtain ⟨h3, h4⟩ := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
     (ae_of_all _ fun σ : ℝ^(N + 1) => sq_nonneg ‖σ‖) (by linarith) h1
-  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ (by positivity) h3
+  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ h3
     (h4.trans h2) ?_
   have h5 : (k : ℝ) ≤ 4 * (N + 1) := by exact_mod_cast hk
   have h6 : 0 ≤ ∑ i : Fin (N + 1), g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
@@ -279,12 +280,12 @@ end QuenchedMoments
 
 section QuenchedConcentration
 
-/-- **Maurey's inequality for the cavity Gibbs measure:** for concave `u ≤ 0`, `rBar ≤ r`,
+/-- **Maurey's inequality for the cavity Gibbs measure:** for concave `u`, `rBar ≤ r`,
 `t ≤ 1`, and an `A`-Lipschitz function `f` on `ℝ^(N+1)`,
 `⟨(f - ⟨f⟩_t) ^ (2 k)⟩_t ≤ 4 (8 k A² / κ) ^ k`. -/
 theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
-    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
+    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {G : Measure (ℝ^(N + 1))}
     (hG : G = volume.tilted
       fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)
@@ -296,9 +297,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
-    convex_univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq
-      (fun _ => hu.measurable_of_univ) (fun _ => hu0) g g₀))
+    convex_univ
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
     hκ hA (fun x _ z _ => hlip x z) k
   simpa only [Measure.restrict_univ] using key
@@ -331,7 +330,7 @@ private theorem concentration_shcherbinaTirozziCavityGibbs {N M : ℕ}
     have h2 : 0 ≤ ∑ i, g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
     linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2), sq_nonneg y]
   · obtain ⟨h1, h2⟩ := integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le (h := h)
-      (y := y) hκ0 hrr ht1 hu hu0 g g₀ hG hA hf k
+      (y := y) hκ0 hrr ht1 hu g g₀ hG hA hf k
     exact ⟨h1, h2.trans (by gcongr)⟩
 
 /-- **Quenched overlap concentration for `R_{1,2}` along the cavity path (uniform in `t`):**
@@ -361,8 +360,8 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
   refine ⟨128 * (4 / κ₀ * (4 + K₁)) / κ₀, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
   obtain ⟨_, h1, ⟨h2, h3⟩, h4⟩ := concentration_shcherbinaTirozziCavityGibbs hκ₀ hκ hrr ht1 hu
-    hu0 g g₀ hG hk (hG ▸ h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
-      hu.measurable_of_univ hu0 hD)
+    hu0 g g₀ hG hk (h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
+      hu.measurable_of_univ hu0 hD hG)
   have h := integral_inner_sub_integral_pow_le hκ₀ hK₁ h1 h2 h3 h4 ((N : ℝ) + 1)⁻¹
   refine ⟨h.1, h.2.trans_eq ?_⟩
   rw [inv_pow, ← div_eq_mul_inv]
@@ -392,8 +391,8 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
   refine ⟨512 * (K₁ + 2) / κ₀ ^ 2 + 16 * (4 / κ₀ * (4 + K₁)) ^ 2, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
   obtain ⟨_, h1, ⟨h2, h3⟩, h4⟩ := concentration_shcherbinaTirozziCavityGibbs hκ₀ hκ hrr ht1 hu
-    hu0 g g₀ hG hk (hG ▸ h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
-      hu.measurable_of_univ hu0 hD)
+    hu0 g g₀ hG hk (h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
+      hu.measurable_of_univ hu0 hD hG)
   have h := integral_norm_sq_sub_integral_pow_le hκ₀ hK₁ h1 h2 h3 h4 ((N : ℝ) + 1)⁻¹
   refine ⟨h.1, h.2.trans_eq ?_⟩
   rw [inv_pow, ← div_eq_mul_inv]

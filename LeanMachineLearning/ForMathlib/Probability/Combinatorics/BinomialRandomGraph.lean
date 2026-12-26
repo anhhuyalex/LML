@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
-public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 
 /-!
 # Degrees and local structure of the binomial random graph
@@ -25,7 +27,6 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
 
 * `SimpleGraph.map_mem_edgeSet_binomialRandom`: distinct pairs of vertices are joined
   independently;
-* `SimpleGraph.map_comap_binomialRandom`: an induced subgraph of `G(V, p)` is `G(W, p)`;
 * `SimpleGraph.map_adj_comap_binomialRandom`: the edges from a set of roots to the rest and the
   graph on the rest are independent;
 * `SimpleGraph.binomialRandom_real_edist_le`: two given vertices are rarely close, so that in the
@@ -33,7 +34,7 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
   (`SimpleGraph.tendsto_binomialRandom_real_edist_le`);
 * `ProbabilityTheory.map_inter_setBernoulli`: the trace of a Bernoulli random set on a set `s`
   is a Bernoulli random set;
-* `SimpleGraph.binomialRandom_edgeSet_superset`: a given set of `k` edges is present with
+* `SimpleGraph.binomialRandom_real_edgeSet_superset`: a given set of `k` edges is present with
   probability `p ^ k`;
 * `SimpleGraph.integral_ncard_edgeSet_binomialRandom`: the expected number of edges;
 * `SimpleGraph.map_degree_binomialRandom_singleton` and
@@ -61,28 +62,15 @@ theorem map_inter_setBernoulli (u s : Set ι) (p : I) :
   have hof : Measurable fun q : ι → Prop => {i | q i} := MeasurableEquiv.setOfPred.measurable
   have hint : Measurable fun t : Set ι => t ∩ s :=
     measurable_inter.comp (measurable_id.prodMk measurable_const)
-  rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map hint hof,
-    show (fun t : Set ι => t ∩ s) ∘ (fun q : ι → Prop => {i | q i}) =
-      (fun q : ι → Prop => {i | q i}) ∘ fun q i => q i ∧ i ∈ s from rfl,
-    ← Measure.map_map hof hm,
+  have hcomp : (fun t : Set ι => t ∩ s) ∘ (fun q : ι → Prop => {i | q i}) =
+      (fun q : ι → Prop => {i | q i}) ∘ fun q i => q i ∧ i ∈ s := rfl
+  simp only [setBernoulli_eq_map]
+  rw [Measure.map_map hint hof, hcomp, ← Measure.map_map hof hm,
     Measure.infinitePi_map_pi _ (f := fun i (P : Prop) => P ∧ i ∈ s) fun i => .of_discrete]
   congr 2
   funext i
   rw [map_bernoulliMeasure' _ _ .of_discrete]
   simp [Set.mem_inter_iff]
-
-/-- A given finite set of elements of `u` belongs to a Bernoulli random subset of `u` with
-probability `p ^ |s|`. -/
-theorem setBernoulli_superset [Countable ι] {u s : Set ι} (hs : s.Finite) (hsu : s ⊆ u) (p : I) :
-    setBer(u, p) {t | s ⊆ t} = (toNNReal p : ℝ≥0∞) ^ s.ncard := by
-  have hpre : {t : Set ι | s ⊆ t} = (· ∩ s) ⁻¹' {s} := by
-    ext t
-    simp
-  have hint : Measurable fun t : Set ι => t ∩ s :=
-    measurable_inter.comp (measurable_id.prodMk measurable_const)
-  rw [hpre, ← Measure.map_apply hint (.singleton _), map_inter_setBernoulli,
-    Set.inter_eq_right.2 hsu, setBernoulli_singleton p subset_rfl hs]
-  simp
 
 end ProbabilityTheory
 
@@ -92,34 +80,15 @@ open ProbabilityTheory
 
 variable {V : Type*}
 
-/-- Graphs on a countable type of vertices are separated by the measurable sets. -/
-instance instMeasurableSingletonClass [Countable V] :
-    MeasurableSingletonClass (SimpleGraph V) where
-  measurableSet_singleton G := by
-    have : ({G} : Set (SimpleGraph V)) = edgeSet ⁻¹' {G.edgeSet} := by
-      ext H
-      simp
-    rw [this]
-    exact measurableEmbedding_edgeSet.measurable (.singleton _)
+/-- A given finite set of edges is present in the random graph with probability `p ^ |E|`. -/
+theorem binomialRandom_real_edgeSet_superset [Countable V] {p : I} {E : Finset (Sym2 V)}
+    (hE : (E : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) :
+    G(V, p).real {G | (E : Set (Sym2 V)) ⊆ G.edgeSet} = (p : ℝ) ^ #E := by
+  classical
+  simpa using binomialRandom_real_setOf_subset_and_disjoint_edgeSet p (B := ∅) hE (by simp)
+    (disjoint_empty_right _)
 
 variable [Finite V] {p : I}
-
-/-- A given set of edges is present in the random graph with probability `p ^ |E|`. -/
-theorem binomialRandom_edgeSet_superset {E : Set (Sym2 V)} (hE : E ⊆ Sym2.diagSetᶜ) :
-    G(V, p) {G | E ⊆ G.edgeSet} = (toNNReal p : ℝ≥0∞) ^ E.ncard := by
-  have himage : edgeSet '' {G : SimpleGraph V | E ⊆ G.edgeSet} =
-      {t | t ∈ {t | E ⊆ t} ∧ t ⊆ Sym2.diagSetᶜ} := by
-    ext t
-    constructor
-    · rintro ⟨G, hG, rfl⟩
-      exact ⟨hG, edgeSet_subset_compl_diagSet G⟩
-    · rintro ⟨hE', ht⟩
-      have : (fromEdgeSet t).edgeSet = t := by
-        rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-        exact fun e he => ht he
-      exact ⟨fromEdgeSet t, by rwa [Set.mem_ofPred_eq, this], this⟩
-  rw [binomialRandom_apply', himage, ← setBernoulli_apply_eq_apply_subsets,
-    setBernoulli_superset (Set.toFinite E) hE]
 
 /-- **The expected number of edges** of `G(V, p)` is `p` times the number of pairs. -/
 theorem integral_ncard_edgeSet_binomialRandom :
@@ -136,10 +105,7 @@ theorem integral_ncard_edgeSet_binomialRandom :
     simp only [coe_filter, hP, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq]
     exact ⟨fun h => ⟨G.not_isDiag_of_mem_edgeSet h, h⟩, fun h => h.2⟩
   have hprob : ∀ e ∈ P, G(V, p).real {G | e ∈ G.edgeSet} = p := fun e he => by
-    have h := binomialRandom_edgeSet_superset (V := V) (p := p) (E := {e})
-      (by simpa [hP] using he)
-    simp only [Set.singleton_subset_iff, Set.ncard_singleton, pow_one] at h
-    simp [measureReal_def, h]
+    simpa using binomialRandom_real_edgeSet_superset (p := p) (E := {e}) (by simpa [hP] using he)
   have hPcard : #P = (Nat.card V).choose 2 := by
     rw [Nat.card_eq_fintype_card, ← Sym2.card_subtype_not_diag, Fintype.card_subtype]
   have hmeas : ∀ s : Set (SimpleGraph V), MeasurableSet s := fun s => (Set.toFinite s).measurableSet
@@ -162,7 +128,8 @@ theorem map_degree_binomialRandom_singleton (v : V) (k : ℕ) :
     have : (⊤ : SimpleGraph V).neighborSet v = {v}ᶜ := by
       ext w
       simp [eq_comm]
-    rw [hs, ← hcard, this, Set.ncard_compl, Set.ncard_singleton]
+    rw [hs, ← hcard, this]
+    exact (Set.ncard_compl _).trans (by rw [Set.ncard_singleton])
   have hinc : ∀ G : SimpleGraph V, G.incidenceSet v = G.edgeSet ∩ s := fun G => by
     ext e
     simp only [incidenceSet, hs, Set.mem_ofPred_eq, Set.mem_inter_iff, edgeSet_top,
@@ -175,31 +142,11 @@ theorem map_degree_binomialRandom_singleton (v : V) (k : ℕ) :
       exact (⊤ : SimpleGraph V).edgeSet_subset_compl_diagSet he.1
     have hfun : (fun G : SimpleGraph V => (G.neighborSet v).ncard) =
         (Set.ncard ∘ (· ∩ s)) ∘ edgeSet := funext fun G => by rw [hcard, hinc]; rfl
-    have hedge : (G(V, p)).map edgeSet = setBer((Sym2.diagSetᶜ : Set (Sym2 V)), p) := by
-      rw [binomialRandom_eq_map, Measure.map_map .of_discrete measurable_fromEdgeSet]
-      refine (Measure.map_congr ?_).trans Measure.map_id
-      filter_upwards [setBernoulli_ae_subset] with t ht
-      change (fromEdgeSet t).edgeSet = t
-      rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-      exact fun e he => ht he
-    have hme : Measurable (edgeSet : SimpleGraph V → Set (Sym2 V)) := .of_discrete
-    rw [hfun, ← Measure.map_map .of_discrete hme, hedge,
+    rw [hfun, ← Measure.map_map .of_discrete measurable_edgeSet, binomialRandom_map_edgeSet,
       ← Measure.map_map .of_discrete .of_discrete]
     congr 1
     conv_rhs => rw [← hu, ← map_inter_setBernoulli]
   rw [hlaw, map_ncard_setBernoulli_singleton (Set.toFinite s), hsn]
-
-/-- **Poisson degrees**: in `G(n + 1, p n)` with `n p n → c`, the probability that a vertex has
-degree `k` tends to `e^{-c} c^k / k!`. -/
-theorem tendsto_map_degree_binomialRandom {p : ℕ → I} {c : ℝ}
-    (hp : Tendsto (fun n : ℕ => n * (p n : ℝ)) atTop (𝓝 c)) (v : ∀ n, Fin (n + 1)) (k : ℕ) :
-    Tendsto (fun n => ((G(Fin (n + 1), p n)).map fun G => (G.neighborSet (v n)).ncard).real {k})
-      atTop (𝓝 (Real.exp (-c) * c ^ k / k.factorial)) := by
-  refine (tendsto_choose_mul_pow_of_tendsto_mul_atTop k hp).congr fun n => ?_
-  have h0 : 0 ≤ (p n : ℝ) := (p n).property.1
-  have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).property.2
-  rw [measureReal_def, map_degree_binomialRandom_singleton, Nat.card_fin, add_tsub_cancel_right,
-    ENNReal.toReal_ofReal (by positivity)]
 
 /-- The probability that the ball of radius `ℓ` around `v` is not a tree, bounded by the expected
 number of small dense subgraphs through `v`. -/
@@ -207,85 +154,73 @@ theorem binomialRandom_real_not_isTree_ball_le (v : V) (ℓ : ℕ) :
     G(V, p).real {G | ¬(G.induce {w | G.edist v w ≤ ℓ}).IsTree} ≤
       ∑ j ∈ range (2 * ℓ + 1),
         (Nat.card V - 1).choose j * (((j + 1).choose 2).choose (j + 1) * (p : ℝ) ^ (j + 1)) := by
-  refine measureReal_not_isTree_ball_le _ id v ℓ p.property.1 fun E hE _ => le_of_eq ?_
-  rw [measureReal_def]
-  exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
+  exact measureReal_not_isTree_ball_le _ id v ℓ p.property.1 fun E hE _ =>
+    (binomialRandom_real_edgeSet_superset hE).le
 
-/-- **Sparse random graphs are locally tree-like** (Krzakala--Zdeborová, Section 4.3.1): if
-`n p n` stays bounded, then in `G(n + 1, p n)` the ball of radius `ℓ` around a vertex is a tree
-with probability tending to `1`. -/
-theorem tendsto_binomialRandom_not_isTree_ball {p : ℕ → I} {c : ℝ}
-    (hp : ∀ᶠ n : ℕ in atTop, n * (p n : ℝ) ≤ c) (v : ∀ n, Fin (n + 1)) (ℓ : ℕ) :
-    Tendsto (fun n => (G(Fin (n + 1), p n)).real
-        {G | ¬(G.induce {w | G.edist (v n) w ≤ ℓ}).IsTree}) atTop (𝓝 0) := by
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun n => (p n).property.1) ?_
-      (tendsto_const_div_atTop_nhds_zero_nat c)
-    filter_upwards [hp, eventually_gt_atTop 0] with n hn hn0
-    rwa [le_div_iff₀ (Nat.cast_pos.2 hn0), mul_comm]
+section Sparse
+
+variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ i, Finite (V i)] {p : ι → I} {c : ℝ}
+
+/-- If `N i → ∞` and `N i p i` stays bounded, then `p i → 0`. -/
+private theorem tendsto_zero_of_natCast_mul_le {N : ι → ℕ} (hN : Tendsto N l atTop)
+    (hp : ∀ᶠ i in l, N i * (p i : ℝ) ≤ c) : Tendsto (fun i => (p i : ℝ)) l (𝓝 0) := by
+  refine squeeze_zero' (.of_forall fun i => (p i).property.1) ?_
+    ((tendsto_const_div_atTop_nhds_zero_nat c).comp hN)
+  filter_upwards [hp, hN.eventually_gt_atTop 0] with i hi hi0
+  exact (le_div_iff₀ (Nat.cast_pos.2 hi0)).2 ((mul_comm _ _).trans_le hi)
+
+/-- **Poisson degrees**: along any filter, if `|V i| → ∞` and `|V i| p i → c`, the probability that
+a vertex of `G(V i, p i)` has degree `k` tends to `e^{-c} c^k / k!`. -/
+theorem tendsto_map_degree_binomialRandom (hV : Tendsto (fun i => Nat.card (V i)) l atTop)
+    (hp : Tendsto (fun i => Nat.card (V i) * (p i : ℝ)) l (𝓝 c)) (v : ∀ i, V i) (k : ℕ) :
+    Tendsto (fun i => (G(V i, p i).map fun G => (G.neighborSet (v i)).ncard).real {k}) l
+      (𝓝 (Real.exp (-c) * c ^ k / k.factorial)) := by
+  have hp0 := tendsto_zero_of_natCast_mul_le hV (hp.eventually_le_const (lt_add_one c))
+  have hp' : Tendsto (fun i => ((Nat.card (V i) - 1 : ℕ) : ℝ) * p i) l (𝓝 c) := by
+    refine (sub_zero c ▸ hp.sub hp0).congr' ?_
+    filter_upwards [hV.eventually_ge_atTop 1] with i hi
+    rw [Nat.cast_sub hi, Nat.cast_one, sub_one_mul]
+  refine (tendsto_choose_mul_pow_of_tendsto_natCast_mul ((tendsto_sub_atTop_nat 1).comp hV) hp'
+    k).congr fun i => ?_
+  have h0 : 0 ≤ (p i : ℝ) := (p i).property.1
+  have h1 : 0 ≤ 1 - (p i : ℝ) := sub_nonneg.2 (p i).property.2
+  rw [measureReal_def, map_degree_binomialRandom_singleton, ENNReal.toReal_ofReal (by positivity)]
+  rfl
+
+/-- **Sparse random graphs are locally tree-like** (Krzakala--Zdeborová, Section 4.3.1): along any
+filter, if `|V i| → ∞` and `|V i| p i` stays bounded, then in `G(V i, p i)` the ball of radius `ℓ`
+around a vertex is a tree with probability tending to `1`. -/
+theorem tendsto_binomialRandom_not_isTree_ball (hV : Tendsto (fun i => Nat.card (V i)) l atTop)
+    (hp : ∀ᶠ i in l, Nat.card (V i) * (p i : ℝ) ≤ c) (v : ∀ i, V i) (ℓ : ℕ) :
+    Tendsto (fun i => G(V i, p i).real {G | ¬(G.induce {w | G.edist (v i) w ≤ ℓ}).IsTree}) l
+      (𝓝 0) := by
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  have h := eventually_forall_measureReal_not_isTree_ball_lt (l := atTop)
-    (fun n => G(Fin (n + 1), p n)) (fun _ => id) ℓ (q := fun n => (p n : ℝ)) (c := c + 1)
-    (Eventually.of_forall fun n => (p n).property.1) hp0 ?_
-    (Eventually.of_forall fun n E hE _ => le_of_eq ?_) hε
-  · filter_upwards [h] with n hn
-    rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
-    exact hn (v n)
-  · filter_upwards [hp] with n hn
-    rw [Nat.card_fin, Nat.cast_add_one, add_one_mul]
-    exact add_le_add hn (p n).property.2
-  · rw [measureReal_def]
-    exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
+  have h := eventually_forall_measureReal_not_isTree_ball_lt (fun i => G(V i, p i))
+    (fun _ => id) ℓ (.of_forall fun i => (p i).property.1) (tendsto_zero_of_natCast_mul_le hV hp)
+    hp (.of_forall fun i E hE _ => (binomialRandom_real_edgeSet_superset hE).le) hε
+  filter_upwards [h] with i hi
+  rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
+  exact hi (v i)
+
+end Sparse
 
 section Independence
 
+omit [Finite V] in
 /-- **The edges of `G(V, p)` are independent**: the presence of distinct pairs of vertices is an
 i.i.d. Bernoulli family. -/
-theorem map_mem_edgeSet_binomialRandom {κ : Type*} {f : κ → Sym2 V} (hf : Injective f)
-    (hd : ∀ k, ¬(f k).IsDiag) :
+theorem map_mem_edgeSet_binomialRandom [Countable V] {κ : Type*} {f : κ → Sym2 V}
+    (hf : Injective f) (hd : ∀ k, ¬(f k).IsDiag) :
     G(V, p).map (fun G k => f k ∈ G.edgeSet) =
       Measure.infinitePi fun _ : κ => Ber(True, False, p) := by
-  have hm : Measurable fun (G : SimpleGraph V) (k : κ) => f k ∈ G.edgeSet :=
-    .of_eval fun k => (measurable_of_countable fun G : SimpleGraph V => f k ∈ G.edgeSet)
-  have hset : Measurable fun q : Sym2 V → Prop => {e | q e} := MeasurableEquiv.setOfPred.measurable
-  rw [binomialRandom_eq_map, setBernoulli_eq_map, Measure.map_map measurable_fromEdgeSet hset,
-    Measure.map_map hm (measurable_fromEdgeSet.comp hset)]
-  have hfun : (fun (G : SimpleGraph V) (k : κ) => f k ∈ G.edgeSet) ∘
-      (fromEdgeSet ∘ fun q : Sym2 V → Prop => {e | q e}) = fun q k => q (f k) := by
-    funext q k
-    have h := hd k
-    rw [Function.comp_apply, Function.comp_apply, edgeSet_fromEdgeSet]
-    exact propext ⟨fun h' => h'.1, fun h' => ⟨h', h⟩⟩
-  rw [hfun, Measure.map_infinitePi_infinitePi_of_inj hf]
+  have hr : Measurable fun (q : Sym2 V → Prop) (k : κ) => q (f k) :=
+    .of_eval fun k => measurable_pi_apply (f k)
+  have hcomp : (fun (G : SimpleGraph V) (k : κ) => f k ∈ G.edgeSet) =
+      (fun (q : Sym2 V → Prop) k => q (f k)) ∘ fun G e => e ∈ G.edgeSet := rfl
+  rw [hcomp, ← Measure.map_map hr measurable_mem_edgeSet, binomialRandom_map_mem_edgeSet,
+    Measure.map_infinitePi_infinitePi_of_inj hf]
   refine congrArg Measure.infinitePi (funext fun k => ?_)
-  congr 1
-  exact eq_true (hd k)
-
-/-- The induced subgraph on `W`, built from the i.i.d. indicators of the edges between the images
-of the pairs of `W`. -/
-private theorem map_comap_binomialRandom_eq_map {W U : Type*} [Finite W] [Finite U] (τ : W ↪ U) :
-    G(U, p).map (fun G => G.comap τ) =
-      (Measure.infinitePi fun _ : {e : Sym2 W // ¬e.IsDiag} => Ber(True, False, p)).map
-        fun q => fromEdgeSet {e | ∃ h : ¬e.IsDiag, q ⟨e, h⟩} := by
-  have hf : Injective fun e : {e : Sym2 W // ¬e.IsDiag} => Sym2.map τ e.val :=
-    (Sym2.map.injective τ.injective).comp Subtype.val_injective
-  rw [← map_mem_edgeSet_binomialRandom (V := U) (p := p) hf
-    fun e => by rw [Sym2.isDiag_map τ.injective]; exact e.property,
-    Measure.map_map (measurable_of_countable _) (.of_eval fun _ => measurable_of_countable _)]
-  refine congrArg (fun F => Measure.map F G(U, p)) (funext fun G => ?_)
-  ext a b
-  simp only [comap_adj, Function.comp_apply, fromEdgeSet_adj, Set.mem_ofPred_eq,
-    Sym2.mk_isDiag_iff, Sym2.map_mk, mem_edgeSet]
-  exact ⟨fun h => ⟨⟨fun hab => h.ne (congrArg τ hab), h⟩,
-    fun hab => h.ne (congrArg τ hab)⟩, fun h => h.1.2⟩
-
-/-- **Induced subgraphs of the binomial random graph** are binomial random graphs. -/
-theorem map_comap_binomialRandom {W : Type*} [Finite W] (τ : W ↪ V) :
-    G(V, p).map (fun G => G.comap τ) = G(W, p) := by
-  rw [map_comap_binomialRandom_eq_map τ,
-    ← map_comap_binomialRandom_eq_map (Function.Embedding.refl W)]
-  exact (congrArg (fun F => Measure.map F G(W, p)) (funext fun G => G.comap_id)).trans
-    Measure.map_id
+  rw [eq_true (hd k)]
 
 /-- **The edges from a set of roots are independent of the graph on the other vertices.** -/
 theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
@@ -304,8 +239,10 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
     exact ⟨fun h => h.1.2, fun h => ⟨⟨h.ne, h⟩, h.ne⟩⟩
   have hβ : (Measure.infinitePi fun _ : {e : Sym2 β // ¬e.IsDiag} => Ber(True, False, p)).map
       build = G(β, p) := by
-    rw [hbuild, ← map_comap_binomialRandom_eq_map (Function.Embedding.refl β)]
-    exact map_comap_binomialRandom _
+    rw [← map_mem_edgeSet_binomialRandom (V := β) (f := fun e : {e : Sym2 β // ¬e.IsDiag} => e.val)
+      Subtype.val_injective fun e => e.property,
+      Measure.map_map hb (.of_eval fun _ => measurable_of_countable _)]
+    exact (congrArg (fun F => Measure.map F G(β, p)) (funext hbuildG)).trans Measure.map_id
   set f : (α × β) ⊕ {e : Sym2 β // ¬e.IsDiag} → Sym2 (α ⊕ β) :=
     Sum.elim (fun ab => s(.inl ab.1, .inr ab.2)) (fun e => Sym2.map Sum.inr e.val) with hf
   have hfinj : Injective f := by
@@ -328,20 +265,17 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
   rw [Measure.infinitePi_eq_pi] at hlaw ⊢
   rw [← hβ, Measure.infinitePi_eq_pi]
   conv_rhs => rw [← Measure.map_id (μ := Measure.pi fun _ : α × β => Ber(True, False, p))]
-  rw [Measure.map_prod_map _ _ measurable_id hb, ← hsplit.map_eq, ← hlaw,
-    Measure.map_map hsplit.measurable (.of_eval fun _ => measurable_of_countable _),
-    Measure.map_map (measurable_id.prodMap hb)
-      (hsplit.measurable.comp (.of_eval fun _ => measurable_of_countable _))]
+  have hm : Measurable fun (G : SimpleGraph (α ⊕ β)) k => f k ∈ G.edgeSet :=
+    .of_eval fun _ => measurable_of_countable _
+  rw [Measure.map_prod_map _ _ measurable_id hb, ← hsplit.map_eq, ← hlaw]
+  refine Eq.trans ?_ ((congrArg _ (Measure.map_map hsplit.measurable hm)).trans
+    (Measure.map_map (measurable_id.prodMap hb) (hsplit.measurable.comp hm))).symm
   refine congrArg (fun F => Measure.map F G(α ⊕ β, p)) (funext fun G => ?_)
-  refine Prod.ext (funext fun ab => rfl) ?_
-  refine (hbuildG (G.comap Sum.inr)).symm.trans ?_
-  change build (fun e => e.val ∈ (G.comap Sum.inr).edgeSet) =
-    build fun e => Sym2.map Sum.inr e.val ∈ G.edgeSet
-  have h : ∀ e : Sym2 β, (e ∈ (G.comap Sum.inr).edgeSet) = (Sym2.map Sum.inr e ∈ G.edgeSet) :=
-    fun e => by
-      induction e using Sym2.ind with
-      | mk a b => rfl
-  simp only [h]
+  have h (e : Sym2 β) : (e ∈ (G.comap Sum.inr).edgeSet) = (Sym2.map Sum.inr e ∈ G.edgeSet) := by
+    induction e using Sym2.ind with
+    | mk a b => rfl
+  exact Prod.ext (funext fun ab => rfl)
+    ((hbuildG (G.comap Sum.inr)).symm.trans (congrArg build (funext fun e => h e.val)))
 
 /-- The edges of a list are pairwise distinct and all present in `G(V, p)` with probability at most
 `p` to the length of the list. -/
@@ -355,10 +289,7 @@ theorem binomialRandom_real_nodup_and_forall_mem_le (E : List (Sym2 V)) :
       simp [hd.1, Set.subset_def]
     have hsd : (E.toFinset : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := fun e he =>
       hd.2 e (List.mem_toFinset.1 he)
-    have hcard : (E.toFinset : Set (Sym2 V)).ncard = E.length := by
-      rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup hd.1]
-    rw [hE, measureReal_def, binomialRandom_edgeSet_superset hsd, hcard]
-    simp
+    rw [hE, binomialRandom_real_edgeSet_superset hsd, List.toFinset_card_of_nodup hd.1]
   · have : {G : SimpleGraph V | E.Nodup ∧ ∀ e ∈ E, e ∈ G.edgeSet} = ∅ :=
       Set.eq_empty_of_forall_notMem fun G hG =>
         hd ⟨hG.1, fun e he => G.not_isDiag_of_mem_edgeSet (hG.2 e he)⟩
@@ -370,7 +301,6 @@ of length at most `L` between them. -/
 theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
     G(V, p).real {G | G.edist v w ≤ L} ≤
       ∑ k ∈ range L, (Nat.card V : ℝ) ^ k * (p : ℝ) ^ (k + 1) := by
-  classical
   have := Fintype.ofFinite V
   set l : (k : ℕ) → (Fin k → V) → List V := fun k x => v :: (List.ofFn x ++ [w]) with hl
   set E : (k : ℕ) → (Fin k → V) → List (Sym2 V) :=
@@ -413,27 +343,26 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
   refine (measureReal_mono hsub (measure_ne_top _ _)).trans
     ((measureReal_biUnion_finset_le _ _).trans (sum_le_sum fun k _ => ?_))
   refine (measureReal_iUnion_fintype_le _).trans ((sum_le_sum fun x _ => hterm k x).trans_eq ?_)
-  rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow,
+  simp only [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow,
     Nat.card_eq_fintype_card]
 
-/-- In `G(n + 1, p (n + 1))` with `n p n → c`, two distinct vertices are within distance `L` with
-vanishing probability. -/
-theorem tendsto_binomialRandom_real_edist_le {p : ℕ → I} {c : ℝ}
-    (hp : Filter.Tendsto (fun n : ℕ => (n : ℝ) * p n) Filter.atTop (nhds c))
-    (v w : ∀ n, Fin (n + 1)) (hvw : ∀ᶠ n in Filter.atTop, v n ≠ w n) (L : ℕ) :
-    Filter.Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real {G | G.edist (v n) (w n) ≤ L})
-      Filter.atTop (nhds 0) := by
-  have hp0 : Filter.Tendsto (fun n => (p n : ℝ)) Filter.atTop (nhds 0) :=
-    tendsto_zero_of_tendsto_natCast_mul hp
-  have hlim : Filter.Tendsto (fun n : ℕ => ∑ t ∈ Finset.range L,
-      (((n + 1 : ℕ) : ℝ) * p (n + 1)) ^ t * p (n + 1)) Filter.atTop (nhds 0) := by
-    simpa using tendsto_finsetSum (Finset.range L) fun t _ =>
-      ((hp.comp (Filter.tendsto_add_atTop_nat 1)).pow t).mul
-        (hp0.comp (Filter.tendsto_add_atTop_nat 1))
-  refine squeeze_zero' (.of_forall fun n => MeasureTheory.measureReal_nonneg) ?_ hlim
-  filter_upwards [hvw] with n hn
-  refine (binomialRandom_real_edist_le hn L).trans_eq (Finset.sum_congr rfl fun t _ => ?_)
-  rw [Nat.card_fin, pow_succ, mul_pow, mul_assoc]
+/-- Along any filter, if `|V i| → ∞` and `|V i| p i` stays bounded, then two distinct vertices of
+`G(V i, p i)` are within distance `L` with vanishing probability. -/
+theorem tendsto_binomialRandom_real_edist_le {ι : Type*} {l : Filter ι} {V : ι → Type*}
+    [∀ i, Finite (V i)] {p : ι → I} {c : ℝ} (hV : Tendsto (fun i => Nat.card (V i)) l atTop)
+    (hp : ∀ᶠ i in l, Nat.card (V i) * (p i : ℝ) ≤ c) (v w : ∀ i, V i)
+    (hvw : ∀ᶠ i in l, v i ≠ w i) (L : ℕ) :
+    Tendsto (fun i => G(V i, p i).real {G | G.edist (v i) (w i) ≤ L}) l (𝓝 0) := by
+  have hlim : Tendsto (fun i => ∑ t ∈ range L, c ^ t * (p i : ℝ)) l (𝓝 0) := by
+    simpa using tendsto_finsetSum (range L) fun t _ =>
+      (tendsto_zero_of_natCast_mul_le hV hp).const_mul (c ^ t)
+  refine squeeze_zero' (.of_forall fun i => measureReal_nonneg) ?_ hlim
+  filter_upwards [hvw, hp] with i hi hpi
+  refine (binomialRandom_real_edist_le hi L).trans (sum_le_sum fun t _ => ?_)
+  have hp0 := (p i).property.1
+  rw [pow_succ, ← mul_assoc, ← mul_pow]
+  exact mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (mul_nonneg (Nat.cast_nonneg _) hp0) hpi t) hp0
 
 end Independence
 
@@ -446,23 +375,10 @@ open Classical in
 theorem integral_binomialRandom_eq_sum (F : SimpleGraph V → ℝ) :
     ∫ G, F G ∂G(V, p) = ∑ S ∈ (⊤ : SimpleGraph V).edgeFinset.powerset,
       (p : ℝ) ^ #S * (1 - p) ^ ((Fintype.card V).choose 2 - #S) * F (fromEdgeSet ↑S) := by
-  set E := (⊤ : SimpleGraph V).edgeFinset with hE
-  have hsub : ∀ S ⊆ E, ∀ {_ : Fintype (fromEdgeSet (S : Set (Sym2 V))).edgeSet},
-      (fromEdgeSet (S : Set (Sym2 V))).edgeFinset = S := fun S hS _ => by
-    rw [← coe_inj, coe_edgeFinset, edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-    intro e he
-    have := hS (mem_coe.1 he)
-    rwa [hE, mem_edgeFinset, edgeSet_top] at this
-  have hfrom : ∀ G : SimpleGraph V, fromEdgeSet (G.edgeFinset : Set (Sym2 V)) = G := fun G => by
-    rw [coe_edgeFinset, fromEdgeSet_edgeSet]
-  have hncard : ∀ G : SimpleGraph V, G.edgeSet.ncard = #G.edgeFinset := fun G => by
-    rw [← coe_edgeFinset, Set.ncard_coe_finset]
-  rw [integral_fintype .of_finite]
-  refine sum_bij' (fun G _ => G.edgeFinset) (fun S _ => fromEdgeSet ↑S)
-    (fun G _ => mem_powerset.2 (edgeFinset_mono le_top)) (fun _ _ => mem_univ _)
-    (fun G _ => hfrom G) (fun S hS => hsub S (mem_powerset.1 hS)) fun G _ => ?_
-  rw [smul_eq_mul, hfrom, measureReal_def, binomialRandom_singleton, hncard,
-    Nat.card_eq_fintype_card]
+  rw [integral_fintype .of_finite, ← sum_edgeFinset_eq_sum_powerset]
+  refine sum_congr rfl fun G _ => ?_
+  have hG : G.edgeSet.ncard = #G.edgeFinset := by rw [← coe_edgeFinset, Set.ncard_coe_finset]
+  rw [measureReal_def, binomialRandom_singleton, hG, Nat.card_eq_fintype_card]
   simp
 
 omit [Fintype V] in
@@ -492,8 +408,8 @@ theorem integral_indicator_mem_edgeSet_binomialRandom {e : Sym2 V} (he : ¬e.IsD
   have hdiff' : ∀ S ∈ E'.powerset, fromEdgeSet (↑(insert e S) : Set (Sym2 V)) \
       fromEdgeSet {e} = fromEdgeSet ↑S := fun S hS => by
     rw [← fromEdgeSet_sdiff, coe_insert, Set.insert_sdiff_self_of_notMem (by simpa using heS S hS)]
-  rw [integral_binomialRandom_eq_sum, integral_binomialRandom_eq_sum, ← hE, ← hins,
-    sum_powerset_insert (notMem_erase e E), sum_powerset_insert (notMem_erase e E)]
+  simp only [integral_binomialRandom_eq_sum, ← hE]
+  rw [← hins, sum_powerset_insert (notMem_erase e E), sum_powerset_insert (notMem_erase e E)]
   have h0 : ∑ S ∈ E'.powerset, (p : ℝ) ^ #S * (1 - p) ^ ((Fintype.card V).choose 2 - #S) *
       {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun G => f (G \ fromEdgeSet {e}))
         (fromEdgeSet ↑S) = 0 := sum_eq_zero fun S hS => by
@@ -570,7 +486,7 @@ theorem integral_integral_comap_equiv {Ω W : Type*} [MeasurableSpace Ω] (ρ : 
     rw [← hmarks]
     exact (integral_map hm.aemeasurable (hY _).aestronglyMeasurable).symm
   simp only [hinner]
-  rw [← map_comap_binomialRandom (p := p) τ.toEmbedding,
+  rw [← binomialRandom_map_comap p τ.toEmbedding,
     integral_map (measurable_of_countable _).aemeasurable
       (measurable_of_countable _).aestronglyMeasurable]
 
@@ -583,9 +499,7 @@ theorem abs_integral_sub_integral_le_of_forall_notMem {e : Sym2 V} (he : ¬e.IsD
     (hC : ∀ G, |A G - B G| ≤ C) :
     |∫ G, A G ∂G(V, p) - ∫ G, B G ∂G(V, p)| ≤ C * p := by
   have hP : G(V, p).real {G | e ∈ G.edgeSet} = p := by
-    have hs : ({e} : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by simpa using he
-    simpa [measureReal_def, Set.singleton_subset_iff] using
-      congrArg ENNReal.toReal (binomialRandom_edgeSet_superset (p := p) hs)
+    simpa using binomialRandom_real_edgeSet_superset (p := p) (E := {e}) (by simpa using he)
   rw [← hP, ← Real.norm_eq_abs]
   exact norm_integral_sub_integral_le_of_ae_eq_off .of_finite .of_finite (measure_lt_top _ _)
     (ae_of_all _ hAB) (ae_of_all _ fun G _ => hC G)

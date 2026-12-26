@@ -7,8 +7,8 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
@@ -70,14 +70,9 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
   simp only [Nat.cast_add_one, ← hρ] at hm
   let n : ℝ := (N : ℝ) + 1
   have hqe : (∫ d, ∫ p : ℝ^(N + 1) × ℝ^(N + 1), n⁻¹ * ⟪p.1, p.2⟫
-      ∂((G d).prod (G d)) ∂P) = q := by
-    refine .trans (integral_congr_ae (ae_of_all _ fun d => ?_)) hqd.symm
-    change (∫ p : ℝ^(N + 1) × ℝ^(N + 1), n⁻¹ * ⟪p.1, p.2⟫
-      ∂((G d).prod (G d))) = n⁻¹ * ∑ i, (∫ x, x i ∂(G d)) ^ 2
-    rw [integral_const_mul]
-    exact congrArg (n⁻¹ * ·) (integral_prod_inner_eq_sum_sq_integral_apply
-      ((memLp_id_shcherbinaTirozziGibbs hκpos (fun _ => hum) (fun _ => hu0)
-        d.1 d.2).integrable one_le_two))
+      ∂((G d).prod (G d)) ∂P) = q :=
+    (integral_congr_ae (ae_of_all _ (integral_mul_inner_shcherbinaTirozziGibbs hκpos (fun _ => hum)
+      (fun _ => hu0) n⁻¹))).trans hqd.symm
   rw [hqe] at hm
   have huD : -D ≤ u 0 := by simpa using hgrow 0
   have hc := haux N M κ h 1 v q ρ 0 0 u a b hκ hh zero_le_one le_rfl hv.1 hv.2 hq
@@ -187,30 +182,28 @@ private theorem exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_l
 /-- **Talagrand, Lemma 3.3.5.** The quenched log-partition increment from adding a row differs
 from its Gaussian smoothing at the full-model overlap centers by at most `K / √(N + 1)`. -/
 theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ) {ρ q : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → M + 1 ≤ 10 * (N + 1) →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      let L (m : ℕ) (d : Dis[N + 1, m]) :=
-        Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
-      let G (d : Dis[N + 1, M + 1]) := (volume : Measure (ℝ^(N + 1))).tilted
-        fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
-      let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N + 1, M + 1]
-      let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N + 1, M + 1]
-      |((∫ d, L (M + 1) d ∂law[N + 1, M + 1]) - ∫ d, L M d ∂law[N + 1, M]) -
+      ρ = ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂gibbs[κ, h, fun _ => u, d] ∂law[N + 1, M + 1] →
+      q = ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂gibbs[κ, h, fun _ => u, d]) ^ 2
+        ∂law[N + 1, M + 1] →
+      |((∫ d : Dis[N + 1, M + 1], logZ[κ, h, fun _ => u, d] ∂law[N + 1, M + 1]) -
+          ∫ d : Dis[N + 1, M], logZ[κ, h, fun _ => u, d] ∂law[N + 1, M]) -
           ∫ z, Real.log (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ))
             ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1)| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K, hK, haux⟩ :=
     exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_one κ₀ h₀ D hκ₀
   obtain ⟨Q, hQ, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
   refine ⟨((|D| + 2 * D ^ 2) / 2) * Real.sqrt K, by positivity, ?_⟩
-  intro N M κ h u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂ L G ρ q
+  intro N M κ h u ρ q hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂ hρ hqd
   have hκpos := hκ₀.trans_le hκ
   have hum := hu.continuous.measurable
   have hD0 := (abs_nonneg _).trans (hD 0)
   obtain ⟨hq, hqρ, -, -⟩ := hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂
-    rfl rfl rfl rfl
+    hρ hqd rfl rfl
   obtain ⟨Φ, hΦ⟩ : ∃ Φ : ℝ → ℝ, Φ = fun v =>
       ∫ w, Real.log (∫ p, Real.exp (u (shcherbinaTirozziAuxField 1 v q ρ w p))
         ∂(Measure.prod gibbs[κ, h, fun _ => u,
@@ -222,14 +215,14 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
       |d| ≤ ((D + 2 * D ^ 2) / 2) * Real.sqrt (K / ((N : ℝ) + 1)) :=
     exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_le hκpos hq hqρ hv hu0 hu hu₂ hD
       hD₂ hΦ fun a b => haux N M κ h v ρ q u a b hκ hh hM (Ioo_subset_Icc_self hv) huc hu0 hgrow hu
-        hu₂ hD hD₂ rfl rfl
+        hu₂ hD hD₂ hρ hqd
   have hdiff := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
     hcont hpath ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   have hΦ0 := (congrFun hΦ 0).trans (integral_log_integral_exp_shcherbinaTirozziCavity_zero
     (h := h) hκpos 0 q ρ (fun _ => hum) (fun _ => hu0) u)
   have hΦ1 := (congrFun hΦ 1).trans (integral_log_integral_exp_shcherbinaTirozziCavity_one
     (h := h) hκpos 0 q ρ (u := fun _ => u) (fun _ => hum) (fun _ => hu0) fun _ => hgrow)
-  rw [hΦ1, hΦ0, sub_zero, abs_one, mul_one] at hdiff
+  simp only [hΦ1, hΦ0, sub_zero, abs_one, mul_one] at hdiff
   simpa only [Real.norm_eq_abs, abs_of_nonneg hD0, Real.sqrt_div hK, mul_div_assoc] using hdiff
 
 end SpinGlasses

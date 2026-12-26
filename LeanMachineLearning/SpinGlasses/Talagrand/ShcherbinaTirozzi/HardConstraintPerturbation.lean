@@ -71,7 +71,7 @@ private theorem sum_violation_sq_le_of_sum_norm_sub_sq_le {N M : ℕ} (hN : 0 < 
       rw [inner_sub_left, mul_sub] at ha
       linarith only [h3, neg_abs_le a, ha]
     have h4 : a ^ 2 ≤ (N : ℝ)⁻¹ * W * ‖g k - g' k‖ ^ 2 := by
-      rw [ha, mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg, mul_assoc]
+      simp only [ha, mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg, mul_assoc]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
       rw [mul_comm, ← sq_abs]
       refine (pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 2).trans ?_
@@ -161,7 +161,7 @@ private theorem shift_bounds {κ₀ κ h h₀ : ℝ} (hκ₀ : 0 < κ₀) (hκ :
     exact one_div_le_one_div_of_le (by positivity) (by linarith only [hκ])
   have hh2 : h ^ 2 ≤ h₀ ^ 2 := by rw [← sq_abs h]; exact pow_le_pow_left₀ (abs_nonneg _) hh 2
   refine ⟨hb2, hh2, fun w => ?_⟩
-  rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, mul_pow]
+  simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
   refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
   have := mul_le_mul hb2 hh2 (sq_nonneg _) (by positivity)
   linarith only [this, show h₀ ^ 2 / (2 * κ₀) = 1 / (2 * κ₀) * h₀ ^ 2 by ring]

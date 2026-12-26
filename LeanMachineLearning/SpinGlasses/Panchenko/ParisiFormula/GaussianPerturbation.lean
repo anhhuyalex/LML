@@ -130,8 +130,8 @@ theorem intervalIntegral_integral_abs_sub_gaussian_le [Fintype α]
       exact hv t ⟨by linarith [ht.1], by linarith [ht.2]⟩) fun t ht => by
       have := (div_le_one hs).2 hvs
       have h0 : 0 ≤ t := by linarith [ht.1]
-      rw [hm, integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1, abs_mul, abs_mul,
-        abs_mul, abs_of_pos hs, abs_of_nonneg h0]
+      rw [hm, integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1]
+      simp only [abs_mul, abs_of_pos hs, abs_of_nonneg h0]
       calc s * (t * s * |1 - q t|) ≤ s * (3 * s * (1 + 1)) := by
             gcongr
             · linarith [ht.2]
@@ -239,9 +239,9 @@ theorem abs_gibbs_replica_defect_le [DecidableEq R] (hX : ∀ a, AEMeasurable (f
       rw [← integral_const_mul, ← integral_sub .of_finite .of_finite]
       exact integral_congr_ae (ae_of_all _ fun σ => by ring)
     simp only [h1]
+    have hm' := hm.trans (integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1 s x)
     rw [integral_sub (integrable_integral_pi_count_tilted_mul_apply hE hgi Φ r₀)
-      ((integrable_integral_pi_count_tilted_det hE Φ).const_mul _), integral_const_mul, hA, hm,
-      integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1]
+      ((integrable_integral_pi_count_tilted_det hE Φ).const_mul _), integral_const_mul, hA, hm']
     ring
   have hev : ∀ ω, ∫ a, |g a ω.2 - m| ∂G ω =
       ∫ σ, 1 * |g (σ r₀) ω.2 - m| ∂(Measure.pi fun _ : R => G ω) := fun ω => by

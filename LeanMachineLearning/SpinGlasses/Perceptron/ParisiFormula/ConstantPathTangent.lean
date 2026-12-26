@@ -83,14 +83,14 @@ theorem IsStepPath.stepPathRecursion_const_sub_le (hq : IsStepPath k ζ q)
       (∫ t in c..T, oneJumpSecondMoment f T c t) - ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) *
         ∫ t in c..q (p + 1), oneJumpSecondMoment f T c t := by
     have h1 := sum_mul_sub_eq ζ (fun p => ∫ t in c..q p, oneJumpSecondMoment f T c t) k
-    rw [hq.weight_zero, hq.weight_last, zero_mul, sub_zero, one_mul] at h1
-    rw [Finset.sum_range_succ, hT, hτ k k.lt_succ_self, hq.weight_last, one_mul,
-      ← intervalIntegral.integral_interval_sub_left (hi ⟨hc.1.trans hc.2, le_rfl⟩)
-        (hi (hmem k k.lt_succ_self)), Finset.sum_congr rfl fun p hp => by
-          have hp := Finset.mem_range.1 hp
-          rw [hτ p (by omega), hτ (p + 1) (by omega),
-            ← intervalIntegral.integral_interval_sub_left (hi (hmem (p + 1) (by omega)))
-              (hi (hmem p (by omega)))], h1]
+    simp only [hq.weight_zero, hq.weight_last, zero_mul, sub_zero, one_mul] at h1
+    rw [Finset.sum_range_succ, hT, hτ k k.lt_succ_self, Finset.sum_congr rfl fun p hp => by
+      have hp := Finset.mem_range.1 hp
+      rw [hτ p (by omega), hτ (p + 1) (by omega),
+        ← intervalIntegral.integral_interval_sub_left (hi (hmem (p + 1) (by omega)))
+          (hi (hmem p (by omega)))]]
+    rw [h1, hq.weight_last, ← intervalIntegral.integral_interval_sub_left
+      (hi ⟨hc.1.trans hc.2, le_rfl⟩) (hi (hmem k k.lt_succ_self))]
     ring
   have e1 : stepPathRecursion f T 1 (fun p => p) κ[c] =
       parisiRecursion f 2 (fun p => if p < 1 then 0 else 1)

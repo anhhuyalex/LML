@@ -36,8 +36,7 @@ theorem norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos {E : Type*} [Nor
   have hB0 : 0 ≤ B := by
     have h := hB (π / 4)
     have e : |sin (π / 4) * cos (π / 4)| = 1 / 2 := by
-      rw [sin_pi_div_four, cos_pi_div_four, ← mul_div_mul_comm, Real.mul_self_sqrt (by norm_num),
-        abs_of_pos (by norm_num)]
+      rw [sin_pi_div_four, cos_pi_div_four, ← mul_div_mul_comm, Real.mul_self_sqrt (by norm_num)]
       norm_num
     rw [e] at h
     linarith [norm_nonneg (Φ' (π / 4))]

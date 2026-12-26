@@ -39,12 +39,6 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- The smoothed Gibbs measure `Ḡ` for the constant field `h` and the rows `S (η i)`, where `S`
-fixes `e_{k₀}` and multiplies the other coordinates by `s`. -/
-scoped notation "scaledSmoothedGibbs[" β ", " h ", " k₀ ", " s "; " ζ ", " ω "]" =>
-  hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
-      Submodule.orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]
-
 /-- **The smoothed Gibbs measure conditioned on a set.** For `β > 0` and `N > 0`,
 `Ḡ[|B] = (volume.restrict B).tilted ψ` with `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N / 2 ‖z‖²`:
 the restricted law `G*` of Section 4.5. -/
@@ -77,28 +71,31 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
       (∀ x z, 0 ≤ f x z) →
       (∀ ω, MemLp (f patternRows[ζ, ω]) 2
-        (scaledSmoothedGibbs[β, h, k₀, s; ζ, ω].prod scaledSmoothedGibbs[β, h, k₀, s; ζ, ω])) →
+        ((hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω]).prod
+          (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω]))) →
       ∫ ω, ∫ z, f patternRows[ζ, ω] z
-          ∂(scaledSmoothedGibbs[β, h, k₀, s; ζ, ω].prod scaledSmoothedGibbs[β, h, k₀, s; ζ, ω]) ∂P ≤
+          ∂((hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω]).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω])) ∂P ≤
         ∫ ω, ∫ z, f patternRows[ζ, ω] z
           ∂((localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-            mappedPatternRows[
-                orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).prod
+            mappedPatternRows[S; ζ, ω]).prod
               (localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-                mappedPatternRows[
-                    orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω])) ∂P +
+                mappedPatternRows[S; ζ, ω])) ∂P +
         K * Real.exp (-(Fintype.card ι / K)) * √(∫ ω, ∫ z, f patternRows[ζ, ω] z ^ 2
-          ∂(scaledSmoothedGibbs[β, h, k₀, s; ζ, ω].prod
-            scaledSmoothedGibbs[β, h, k₀, s; ζ, ω]) ∂P) := by
+          ∂((hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω]).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω])) ∂P) := by
   obtain ⟨L₀, hL₀, hloc⟩ :=
     exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le.{u, v, w}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, hloc⟩ := hloc hL hβ hh hm hroot
   refine ⟨2 * (2 * K) + 1, by linarith, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1 f hf0 hf
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1 S hSeq f hf0 hf
+  subst hSeq
   have hloc₁ := hloc k₀ hζ hN hload hs0 hs1
   -- every disorder function is a function of the finite sign array
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
@@ -153,19 +150,23 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
       {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ {S : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ},
+        S = orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ → ℝ, (∀ x z, 0 ≤ f x z) →
-      (∀ ω, MemLp (f patternRows[ζ, ω]) 2 scaledSmoothedGibbs[β, h, k₀, s; ζ, ω]) →
-      ∫ ω, ∫ z, f patternRows[ζ, ω] z ∂scaledSmoothedGibbs[β, h, k₀, s; ζ, ω] ∂P ≤
+      (∀ ω, MemLp (f patternRows[ζ, ω]) 2
+        (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω])) →
+      ∫ ω, ∫ z, f patternRows[ζ, ω] z
+        ∂hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω] ∂P ≤
         ∫ ω, ∫ z, f patternRows[ζ, ω] z
           ∂localizedGibbs hopfieldBall[L, β, m; k₀] β (β * Fintype.card ι) h Finset.univ
-            mappedPatternRows[orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] ∂P +
+            mappedPatternRows[S; ζ, ω] ∂P +
         K * Real.exp (-(Fintype.card ι / K)) * √(∫ ω, ∫ z, f patternRows[ζ, ω] z ^ 2
-          ∂scaledSmoothedGibbs[β, h, k₀, s; ζ, ω] ∂P) := by
+          ∂hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[S; ζ, ω] ∂P) := by
   obtain ⟨L₀, hL₀, H⟩ :=
     exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add.{u, v, w}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
-  refine ⟨K, hK, fun {Ω ι κ _ P _ _ _ _} k₀ {ζ} hζ hN hload s hs0 hs1 f hf0 hf => ?_⟩
+  refine ⟨K, hK, fun {Ω ι κ _ P _ _ _ _} k₀ {ζ} hζ hN hload s hs0 hs1 S hSeq f hf0 hf => ?_⟩
   have : Nonempty κ := ⟨k₀⟩
   have hprob (x : ι → EuclideanSpace ℝ κ) := isProbabilityMeasure_localizedGibbs (β := β)
     (a := β * Fintype.card ι) (h := h) (s := Finset.univ) (x := x)
@@ -175,7 +176,7 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
       (φ : EuclideanSpace ℝ κ → ℝ) :
       ∫ z, φ z.1 ∂μ.prod μ = ∫ z, φ z ∂μ := by simp [integral_fun_fst]
   have e' (μ : Measure (EuclideanSpace ℝ κ)) [IsProbabilityMeasure μ] (x) := e μ (f x · ^ 2)
-  simpa only [e, e'] using H k₀ hζ hN hload hs0 hs1 (fun x z => f x z.1)
+  simpa only [e, e'] using H k₀ hζ hN hload hs0 hs1 hSeq (fun x z => f x z.1)
     (fun x z => hf0 x z.1) fun ω => (hf ω).comp_fst _
 
 end SpinGlasses

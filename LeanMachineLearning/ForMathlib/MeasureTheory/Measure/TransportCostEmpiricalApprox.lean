@@ -182,8 +182,7 @@ private lemma tendsto_lintegral_edist_min_sq {ν : Measure ℝ} (hν : ∀ᵐ x 
   · have h : |x - min x ((n + 1 : ℕ) : ℝ)| ≤ |x| := by
       rw [abs_of_nonneg hx, abs_of_nonneg (sub_nonneg.2 (min_le_left _ _))]
       exact sub_le_self _ (le_min hx (Nat.cast_nonneg _))
-    change edist x (min x ((n + 1 : ℕ) : ℝ)) ^ 2 ≤ ‖x‖ₑ ^ (2 : ℝ)
-    rw [ENNReal.rpow_two, edist_dist, Real.dist_eq, ← ofReal_norm, Real.norm_eq_abs]
+    simp only [ENNReal.rpow_two, edist_dist, Real.dist_eq, ← ofReal_norm, Real.norm_eq_abs]
     gcongr
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop ⌈x⌉₊] with n hn

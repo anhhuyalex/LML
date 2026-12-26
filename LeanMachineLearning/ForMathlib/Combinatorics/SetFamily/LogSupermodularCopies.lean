@@ -209,7 +209,6 @@ theorem sum_exp_modular_le {κ : Type*} [Fintype κ] (c A : ℝ) (w : κ → ℝ
     (lam : ℕ → ℝ) (h : ∀ s : Finset κ, c + ∑ i ∈ s, w i ≤ A + ∑ j ∈ range #s, lam j) :
     ∑ s : Finset κ, exp (c + ∑ i ∈ s, w i) ≤
       exp A * ∏ j ∈ range (Fintype.card κ), (1 + exp (lam j)) := by
-  classical
   obtain ⟨ω, hω, hre, hset⟩ := exists_antitone_enumeration w
   have hA : 0 ≤ A - c := by simpa using h ∅
   have hpart : ∀ j ≤ Fintype.card κ, ∑ i ∈ range j, (ω i - lam i) ≤ A - c := fun j hj => by
@@ -379,22 +378,16 @@ private theorem marginal_mul_le {u : Finset ι} {v : ι} (hv : v ∉ u) {f : Fin
     (fun b => hpos b hI) (fun b => hpos b hU) (fun a b => ?_) univ univ
   · rw [univ_infs_univ, univ_sups_univ] at key
     simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] at key
-    rw [add_comm (f s), add_comm (f t), mul_comm (f (s ∪ t) + _), add_comm (f (s ∩ t)),
-      add_comm (f (s ∪ t))]
-    exact key
+    linarith only [key]
   cases a <;> cases b
-  · change f s * f t ≤ f (s ∩ t) * f (s ∪ t)
-    exact (hf _ (hsub hs) _ (hsub ht)).trans_eq (mul_comm _ _)
-  · change f s * f (insert v t) ≤ f (s ∩ t) * f (insert v (s ∪ t))
-    have h := hf _ (hsub hs) _ (hins ht)
+  · exact (hf _ (hsub hs) _ (hsub ht)).trans_eq (mul_comm _ _)
+  · have h := hf _ (hsub hs) _ (hins ht)
     rw [union_insert, inter_insert_of_notMem (hnv hs)] at h
     exact h.trans_eq (mul_comm _ _)
-  · change f (insert v s) * f t ≤ f (s ∩ t) * f (insert v (s ∪ t))
-    have h := hf _ (hins hs) _ (hsub ht)
+  · have h := hf _ (hins hs) _ (hsub ht)
     rw [insert_union, insert_inter_of_notMem (hnv ht)] at h
     exact h.trans_eq (mul_comm _ _)
-  · change f (insert v s) * f (insert v t) ≤ f (insert v (s ∩ t)) * f (insert v (s ∪ t))
-    have h := hf _ (hins hs) _ (hins ht)
+  · have h := hf _ (hins hs) _ (hins ht)
     rw [← insert_union_distrib, ← insert_inter_distrib] at h
     exact h.trans_eq (mul_comm _ _)
 

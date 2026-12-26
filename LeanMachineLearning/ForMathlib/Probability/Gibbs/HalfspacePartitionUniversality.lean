@@ -94,11 +94,9 @@ private theorem integrable_abs_and_integral_abs_le (c : ℝ) (x : ι → ℝ) :
 private theorem integrable_exp_penalty (hu : ∀ j, Measurable (u j)) (hu0 : ∀ j y, u j y ≤ 0)
     (c : ℝ) (x : J → ι → ℝ) :
     Integrable (fun σ : ι → ℝ => Real.exp (∑ j, u j (c * (σ ⬝ᵥ x j)))) γ[ι] :=
-  .of_bound (Finset.measurable_fun_sum _ fun j _ => (hu j).comp
-    ((measurable_id.dotProduct measurable_const).const_mul c)).exp.aestronglyMeasurable 1
-    (.of_forall fun σ => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.2 (Finset.sum_nonpos fun j _ => hu0 j _))
+  integrable_exp_of_ae_le (Finset.measurable_fun_sum _ fun j _ => (hu j).comp
+    ((measurable_id.dotProduct measurable_const).const_mul c)).aemeasurable
+    (.of_forall fun _ => Finset.sum_nonpos fun j _ => hu0 j _)
 
 /-- The free energy of the penalties is measurable, nonpositive, and not smaller than the mean of
 the penalties. -/
@@ -139,8 +137,7 @@ private theorem measurable_and_log_integral_exp_penalty_bounds (hu : ∀ j, Meas
   have h2 : ∫ σ, ∑ j, L * (1 + |c * (σ ⬝ᵥ x j)|) ∂γ[ι] ≤ L * ∑ j, (1 + |c| * √(x j ⬝ᵥ x j)) := by
     rw [integral_finsetSum _ fun j _ => hG1 j, Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ => ?_
-    rw [integral_const_mul, integral_add (integrable_const _) (hint j).1, integral_const,
-      probReal_univ, one_smul]
+    rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ (hint j).1]
     exact mul_le_mul_of_nonneg_left (add_le_add_right (hint j).2 _) hL
   simp only [Pi.neg_apply, integral_neg] at h1
   linarith
@@ -208,10 +205,11 @@ theorem integral_sq_log_integral_exp_penalty_le [Nonempty ι] {μ : J → ι →
   rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun j _ => hx1 j]
   have h1 (j : J) : ∫ x : J → ι → ℝ, 2 * (1 + c ^ 2 * (x j ⬝ᵥ x j))
       ∂(Measure.pi fun j => Measure.pi (μ j)) = 4 := by
-    rw [integral_const_mul, integral_add (integrable_const _) (hx j), integral_const_mul,
-      integral_comp_eval (μ := fun j => Measure.pi (μ j)) (hrow j).1.aestronglyMeasurable,
-      (hrow j).2, hc2]
-    simp
+    have h2 : ∫ x : J → ι → ℝ, c ^ 2 * (x j ⬝ᵥ x j)
+        ∂(Measure.pi fun j => Measure.pi (μ j)) = 1 := by
+      rw [integral_const_mul, integral_comp_eval (μ := fun j => Measure.pi (μ j))
+        (hrow j).1.aestronglyMeasurable, (hrow j).2, hc2]
+    rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure _ _ _ (hx j), h2]
     norm_num
   simp only [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
@@ -530,9 +528,12 @@ private theorem mul_sub_le_integral_of_measureReal_le {Ω : Type*} [MeasurableSp
       linarith [hle x hx]
   have hi1 := hV.integrable_sq.const_mul (2 * a)⁻¹
   have hi2 : Integrable (B.indicator fun _ => a / 2) P := (integrable_const _).indicator hB
-  have h := integral_mono ((integrable_const F).sub (hi1.add hi2)) (hV.integrable one_le_two) hpt
-  rw [integral_sub' (integrable_const _) (hi1.add hi2), integral_add' hi1 hi2, integral_const_mul,
-    integral_indicator_const _ hB, integral_const, probReal_univ, one_smul, smul_eq_mul] at h
+  have e : ∫ x, ((2 * a)⁻¹ * V x ^ 2 + B.indicator (fun _ => a / 2) x) ∂P =
+      (2 * a)⁻¹ * ∫ x, V x ^ 2 ∂P + P.real B * (a / 2) := by
+    rw [integral_add hi1 hi2, integral_const_mul, integral_indicator_const _ hB, smul_eq_mul]
+  have h := (integral_const_sub_of_isProbabilityMeasure P F _ (hi1.fun_add hi2)).symm.trans_le
+    (integral_mono ((integrable_const F).sub (hi1.add hi2)) (hV.integrable one_le_two) hpt)
+  rw [e] at h
   have h1 := mul_le_mul_of_nonneg_left hVA (inv_pos.2 (by positivity : 0 < 2 * a)).le
   have h2 := mul_le_mul_of_nonneg_right hBp (half_pos ha).le
   linarith

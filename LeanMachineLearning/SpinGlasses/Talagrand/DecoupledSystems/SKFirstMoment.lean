@@ -53,6 +53,8 @@ Eqs. (1.24)–(1.26) and (1.84)).
   (1.85), `∂p_N/∂β = N⁻¹ 𝔼⟨u_σ⟩`.
 * `SpinGlasses.integral_sk_pair_field_mul`, `SpinGlasses.integral_sk_pair_field_mul_eq_overlap`:
   the covariance `𝔼 u_σ u_τ = (N R(σ, τ)² - 1) / 2` of the SK pair field.
+* `SpinGlasses.integral_decoupled_gaussian_field_mul`: the covariance `β² q (σ ⬝ᵥ τ)` of the
+  independent site field `β √q ∑ i, z i * σ i` of Eq. (1.64).
 * `SpinGlasses.hasDerivAt_sk_free_energy_beta_overlap`: Lemma 1.3.11, Eq. (1.84),
   `∂p_N/∂β = (β/2) (1 - 𝔼⟨R₁,₂²⟩)`, by Gaussian integration by parts for the Gibbs measure.
 
@@ -371,6 +373,20 @@ theorem integral_sk_pair_field_mul_eq_overlap {N : ℕ} (hN : 0 < N) (β : ℝ)
   rw [integral_sk_pair_field_mul, sum_sk_pair_coefficient_eq_overlap]
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hN)
   field_simp
+
+/-- The covariance of Guerra's independent site-Gaussian field.  This is the
+decoupled contribution to the covariance difference in Eq. (1.64). -/
+theorem integral_decoupled_gaussian_field_mul {ι : Type*} [Fintype ι] (β q : ℝ) (hq : 0 ≤ q)
+    (σ τ : ι → ℝ) :
+    ∫ z : ι → ℝ,
+      (β * Real.sqrt q * ∑ i, z i * σ i) *
+        (β * Real.sqrt q * ∑ i, z i * τ i)
+      ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      β ^ 2 * q * (σ ⬝ᵥ τ) := by
+  have hc (u v : ℝ) : (β * Real.sqrt q * u) * (β * Real.sqrt q * v) = β ^ 2 * q * (u * v) := by
+    linear_combination (β ^ 2 * (u * v)) * Real.sq_sqrt hq
+  simp_rw [sum_mul_comm_eq_dotProduct, hc]
+  rw [integral_const_mul, integral_dotProduct_mul_dotProduct_pi_gaussianReal]
 
 /-- The covariance `𝔼 u_σ (β u_τ) = β (N R(σ, τ)² - 1) / 2` of the field `u` of
 `hasDerivAt_sk_free_energy_beta`, from `integral_sk_pair_field_mul_eq_overlap` at `β = 1`. -/

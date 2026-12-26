@@ -103,7 +103,7 @@ private theorem shcherbinaTirozziHardFunctional_ray_le_of_critical {α κ h τ q
     rcases hq.eq_or_lt with rfl | hq0
     · simpa using hcρ
     · exact (shcherbinaTirozziHardFunctional_ratio_critical α κ h τ hq0 hqρ
-        (hcq.hasDerivAt (Ici_mem_nhds hq0)) hcρ).2.2.2
+        (hcq.hasDerivAt (Ici_mem_nhds hq0)) hcρ rfl).2.2.2
   rcases eq_or_ne r ρ with rfl | hrρ
   · rw [hq']
   · have h1 := shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero κ h hα hτ hx hρ hr hrρ

@@ -82,12 +82,12 @@ theorem ProbabilityTheory.memLp_and_variance_tilted_gaussianReal_comp_add_mul_le
     linarith [mul_le_mul_of_nonneg_left h3 (sq_nonneg s)]
   have hlip : LipschitzWith (K * ‖s‖₊) fun y => g (z + s * y) :=
     hg.comp (.of_dist_le_mul fun x y => by
-      rw [Real.dist_eq, Real.dist_eq, coe_nnNorm, Real.norm_eq_abs, ← abs_mul]
+      simp only [Real.dist_eq, coe_nnNorm, Real.norm_eq_abs, ← abs_mul]
       exact (congrArg _ (by ring)).le)
   have h := hconc.memLp_and_variance_tilted_le (μ₀ := (volume : Measure ℝ)) (by linarith) hlip
   rw [← tilted_stdGaussian_eq_tilted_volume, TauCeti.Probability.stdGaussian_real] at h
   refine ⟨h.1, h.2.trans_eq ?_⟩
-  rw [NNReal.coe_mul, coe_nnNorm, mul_pow, Real.norm_eq_abs, sq_abs]
+  simp only [NNReal.coe_mul, coe_nnNorm, mul_pow, Real.norm_eq_abs, sq_abs]
   field_simp
 
 namespace SpinGlasses
@@ -234,8 +234,9 @@ private theorem parisiRecursionMean_sq_deriv_sub_sq_le_mul {V : ℝ → ℝ} (hV
   have h0 : parisiDerivSecondMoment V n (fun _ => t) (fun _ => e) 0 z =
       parisiRecursionMean V (deriv V) 1 (fun _ => t) (fun _ => s) z ^ 2 := by
     rw [parisiRecursionMean_eq_of_sum_sq_eq hm hO (measurable_deriv _) hD
-      (fun _ _ => rfl) (fun _ _ => rfl) hsum, parisiDerivSecondMoment_def,
-      parisiRecursionMean_zero, Nat.sub_zero, (deriv_parisiRecursion hV hD _ _ _).2.2]
+      (fun _ _ => rfl) (fun _ _ => rfl) hsum]
+    simp only [parisiDerivSecondMoment_def, parisiRecursionMean_zero, Nat.sub_zero,
+      (deriv_parisiRecursion hV hD _ _ _).2.2]
   have h1 : parisiDerivSecondMoment V n (fun _ => t) (fun _ => e) n z =
       parisiRecursionMean V (fun x => deriv V x ^ 2) 1 (fun _ => t) (fun _ => s) z := by
     rw [parisiRecursionMean_eq_of_sum_sq_eq hm hO ((measurable_deriv _).pow_const 2) hsq
