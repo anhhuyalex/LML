@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
 public import
@@ -228,55 +229,6 @@ private lemma exists_sqrt_pow_mul_exp_neg_le (p : ℕ) {c : ℝ} (hc : 0 < c) :
     _ = exp (-(c * x)) + x ^ p * exp (-(c * x)) := by ring
     _ ≤ 1 + p.factorial / c ^ p := add_le_add h1 h2
 
-/-- A positive definite matrix in diagonal form, together with its shifted inverses. -/
-private lemma exists_diagonal_form {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
-    ∃ (U : Matrix κ κ ℝ) (lam : κ → ℝ), Uᵀ * U = 1 ∧ U * Uᵀ = 1 ∧ (∀ i, 0 < lam i) ∧
-      Q = U * diagonal lam * Uᵀ := by
-  set U : Matrix κ κ ℝ := (hQ.1.eigenvectorUnitary : Matrix κ κ ℝ) with hU
-  have h1 : Uᵀ * U = 1 := by
-    have h := mem_unitaryGroup_iff'.1 hQ.1.eigenvectorUnitary.property
-    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  refine ⟨U, hQ.1.eigenvalues, h1, mul_eq_one_comm.1 h1, hQ.eigenvalues_pos, ?_⟩
-  conv_lhs => rw [hQ.1.spectral_theorem]
-  rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-  rfl
-
-section Diagonal
-
-variable {U : Matrix κ κ ℝ} (h1 : Uᵀ * U = 1) (h2 : U * Uᵀ = 1)
-include h1 h2
-
-omit h1 in
-private lemma det_conj_diagonal (d : κ → ℝ) : (U * diagonal d * Uᵀ).det = ∏ i, d i := by
-  rw [det_mul_right_comm, h2, one_mul, det_diagonal]
-
-private lemma inv_conj_diagonal {d : κ → ℝ} (hd : ∀ i, d i ≠ 0) :
-    (U * diagonal d * Uᵀ)⁻¹ = U * diagonal (fun i => (d i)⁻¹) * Uᵀ := by
-  refine inv_eq_right_inv ?_
-  have h : diagonal d * diagonal (fun i => (d i)⁻¹) = (1 : Matrix κ κ ℝ) := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg _ (funext fun i => mul_inv_cancel₀ (hd i))
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc Uᵀ, h1, Matrix.one_mul, ← Matrix.mul_assoc (diagonal d)]
-  rw [h, Matrix.one_mul, h2]
-
-omit h1 in
-private lemma conj_diagonal_add_smul_one (d : κ → ℝ) (t : ℝ) :
-    U * diagonal d * Uᵀ + t • 1 = U * diagonal (fun i => d i + t) * Uᵀ := by
-  have h : diagonal (fun i => d i + t) = diagonal d + t • (1 : Matrix κ κ ℝ) := by
-    rw [smul_one_eq_diagonal, diagonal_add]
-  rw [h, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul]
-  rw [Matrix.mul_one, Matrix.smul_mul, h2]
-
-end Diagonal
-
-private lemma dotProduct_conj_diagonal (U : Matrix κ κ ℝ) (d y : κ → ℝ) :
-    y ⬝ᵥ (U * diagonal d * Uᵀ) *ᵥ y = ∑ i, d i * (Uᵀ *ᵥ y) i ^ 2 := by
-  rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [mulVec_diagonal]
-  ring
-
 /-- The rescaled evidence `β ^ (p / 2) E exp (-(β / 2) |y - √s A u|²)` in the eigenbasis of
 `A Aᵀ`, with eigenvalues `lam` and coordinates `z` of the observations. -/
 private noncomputable def mixtureWeight (lam z : κ → ℝ) (β s : ℝ) : ℝ :=
@@ -365,7 +317,7 @@ private lemma tendsto_mixtureWeight {lam : κ → ℝ} (hlam : ∀ i, 0 < lam i)
 omit [DecidableEq ι] in
 /-- The evidence at variance `s` is `β ^ (-p / 2)` times the rescaled evidence. -/
 private lemma evidence_eq_mixtureWeight (A : Matrix κ ι ℝ) {β s : ℝ} (hβ : 0 < β) (hs : 0 < s)
-    {U : Matrix κ κ ℝ} {lam : κ → ℝ} (hU1 : Uᵀ * U = 1) (hU2 : U * Uᵀ = 1)
+    {U : Matrix κ κ ℝ} {lam : κ → ℝ} (hU2 : U * Uᵀ = 1)
     (hlam : ∀ i, 0 < lam i) (hQ : A * Aᵀ = U * diagonal lam * Uᵀ) (y : κ → ℝ) :
     (√(1 + β • ((√s • A) * (√s • A)ᵀ)).det)⁻¹ *
         exp (-(β / 2) * (y ⬝ᵥ (1 + β • ((√s • A) * (√s • A)ᵀ))⁻¹ *ᵥ y)) =
@@ -397,13 +349,14 @@ private lemma evidence_eq_mixtureWeight (A : Matrix κ ι ℝ) {β s : ℝ} (hβ
     refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
     have := (hpos i).ne'
     field_simp
-  rw [hN, det_conj_diagonal hU2, inv_conj_diagonal hU1 hU2     fun i => (mul_pos hβ (hpos i)).ne']
-  rw [dotProduct_conj_diagonal, hprod, hsum]
+  rw [hN, Matrix.det_orthogonal_mul_diagonal_mul_transpose hU2,
+    Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2     fun i => (mul_pos hβ (hpos i)).ne']
+  rw [Matrix.dotProduct_mul_diagonal_mul_transpose_mulVec, hprod, hsum]
   rw [mixtureWeight, mul_inv, mul_assoc]
 
 /-- The posterior expectation at finite `β` in terms of the rescaled evidence. -/
 private lemma posterior_ratio_eq (A : Matrix κ ι ℝ) {y : κ → ℝ} {β : ℝ} (hβ : 0 < β)
-    {U : Matrix κ κ ℝ} {lam : κ → ℝ} (hU1 : Uᵀ * U = 1) (hU2 : U * Uᵀ = 1)
+    {U : Matrix κ κ ℝ} {lam : κ → ℝ} (hU2 : U * Uᵀ = 1)
     (hlam : ∀ i, 0 < lam i) (hQ : A * Aᵀ = U * diagonal lam * Uᵀ) {ν : Measure ℝ}
     (hs : ∀ᵐ s ∂ν, 0 < s) (f : ℝ → EuclideanSpace ℝ ι → ℝ) {F : ℝ → ℝ}
     (hF : ∀ s, 0 < s → ∫ u, f s u ∂multivariateGaussian
@@ -421,7 +374,7 @@ private lemma posterior_ratio_eq (A : Matrix κ ι ℝ) {y : κ → ℝ} {β : �
         ∂stdGaussian (EuclideanSpace ℝ ι) =
       (√β ^ Fintype.card κ)⁻¹ * mixtureWeight lam (Uᵀ *ᵥ y) β s := by
     rw [integral_exp_sq_residual_stdGaussian _ y hβ]
-    exact evidence_eq_mixtureWeight A hβ hs0 hU1 hU2 hlam hQ y
+    exact evidence_eq_mixtureWeight A hβ hs0 hU2 hlam hQ y
   have hnum : ∀ᵐ s ∂ν, ∫ u, f s u *
         exp (-(β / 2) * ((y - (√s • A) *ᵥ u.ofLp) ⬝ᵥ (y - (√s • A) *ᵥ u.ofLp)))
           ∂stdGaussian (EuclideanSpace ℝ ι) =
@@ -438,14 +391,17 @@ private lemma exists_resolvent_param {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
       ∀ H : Matrix κ κ ℝ → ℝ, Continuous H → Measurable (fun t => H (R t)) ∧
         (∃ D, ∀ t, 0 ≤ t → |H (R t)| ≤ D) ∧
         ∀ s : ℝ, 0 < s → Tendsto (fun β => H (R (β * s)⁻¹)) atTop (𝓝 (H (R 0))) := by
-  obtain ⟨U, lam, hU1, hU2, hlam, hQU⟩ := exists_diagonal_form hQ
+  obtain ⟨U, -, hU2, hQU⟩ := hQ.1.exists_orthogonal_mul_diagonal
+  set lam := hQ.1.eigenvalues
+  have hlam : ∀ i, 0 < lam i := hQ.eigenvalues_pos
   set d : ℝ → κ → ℝ := fun t i => (lam i + t)⁻¹ with hd
   set V : (κ → ℝ) → Matrix κ κ ℝ := fun v => U * diagonal v * Uᵀ with hV
   have hVc : Continuous V :=
     (continuous_const.matrix_mul continuous_id.matrix_diagonal).matrix_mul continuous_const
   have hdm : Measurable d := measurable_pi_iff.2 fun i => (measurable_id.const_add (lam i)).inv
   refine ⟨fun t => V (d t), fun t ht => ?_, fun H hH => ⟨?_, ?_, fun s hs => ?_⟩⟩
-  · rw [hQU, conj_diagonal_add_smul_one hU2, inv_conj_diagonal hU1 hU2
+  · rw [hQU, Matrix.orthogonal_mul_diagonal_mul_transpose_add_smul_one hU2,
+    Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2
       fun i => (add_pos_of_pos_of_nonneg (hlam i) ht).ne']
   · exact (hH.comp hVc).measurable.comp hdm
   · obtain ⟨D, hD⟩ := (isCompact_univ_pi fun i => isCompact_Icc (a := (0 : ℝ)) (b := (lam i)⁻¹))
@@ -458,6 +414,13 @@ private lemma exists_resolvent_param {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
     have hdt : Tendsto (fun β => d (β * s)⁻¹) atTop (𝓝 (d 0)) :=
       tendsto_pi_nhds.2 fun i => (tendsto_const_nhds.add ht).inv₀ (by simpa using (hlam i).ne')
     exact ((hH.comp hVc).tendsto _).comp hdt
+
+private lemma abs_mul_add_le_max_mul {s a b D₁ D₂ : ℝ} (hs : 0 ≤ s) (ha : |a| ≤ D₁)
+    (hb : |b| ≤ D₂) : |s * a + b| ≤ max D₁ D₂ * (1 + s) := by
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_of_nonneg hs, mul_add, mul_one, add_comm (max D₁ D₂), mul_comm (max D₁ D₂)]
+  exact add_le_add (mul_le_mul_of_nonneg_left (ha.trans (le_max_left _ _)) hs)
+    (hb.trans (le_max_right _ _))
 
 /-- **The zero-temperature posterior under a Gaussian scale mixture prior**, for any observable
 whose conditional expectation given the variance `s` is `s H₁ (R) + H₂ (R)` with
@@ -478,7 +441,9 @@ private lemma tendsto_posterior_of_conditional (A : Matrix κ ι ℝ) {y : κ �
       (𝓝 ((∫ s, (√s)⁻¹ ^ Fintype.card κ * exp (-(y ⬝ᵥ (A * Aᵀ)⁻¹ *ᵥ y) / (2 * s)) *
             (s * H₁ (A * Aᵀ)⁻¹ + H₂ (A * Aᵀ)⁻¹) ∂ν) /
         ∫ s, (√s)⁻¹ ^ Fintype.card κ * exp (-(y ⬝ᵥ (A * Aᵀ)⁻¹ *ᵥ y) / (2 * s)) ∂ν)) := by
-  obtain ⟨U, lam, hU1, hU2, hlam, hQU⟩ := exists_diagonal_form hQ
+  obtain ⟨U, -, hU2, hQU⟩ := hQ.1.exists_orthogonal_mul_diagonal
+  set lam := hQ.1.eigenvalues
+  have hlam : ∀ i, 0 < lam i := hQ.eigenvalues_pos
   set z := Uᵀ *ᵥ y with hz
   have hz0 : z ≠ 0 := fun h => hy (by
     have := congrArg (U *ᵥ ·) h
@@ -490,11 +455,7 @@ private lemma tendsto_posterior_of_conditional (A : Matrix κ ι ℝ) {y : κ �
   set F : ℝ → ℝ → ℝ := fun β s => s * H₁ (R (β * s)⁻¹) + H₂ (R (β * s)⁻¹) with hF
   have hFb (β : ℝ) (hβ : 1 ≤ β) (s : ℝ) (hs0 : 0 < s) : |F β s| ≤ max D₁ D₂ * (1 + s) := by
     have ht : 0 ≤ (β * s)⁻¹ := inv_nonneg.2 (mul_nonneg (zero_le_one.trans hβ) hs0.le)
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_of_pos hs0, mul_add]
-    rw [mul_one, add_comm (max D₁ D₂), mul_comm (max D₁ D₂)]
-    exact add_le_add (mul_le_mul_of_nonneg_left ((hD₁ _ ht).trans (le_max_left _ _)) hs0.le)
-      ((hD₂ _ ht).trans (le_max_right _ _))
+    exact abs_mul_add_le_max_mul hs0.le (hD₁ _ ht) (hD₂ _ ht)
   obtain ⟨C, hC⟩ := exists_mixtureWeight_le hlam hz0
   have hw0 (β s : ℝ) : 0 ≤ mixtureWeight lam z β s :=
     mul_nonneg (inv_nonneg.2 (sqrt_nonneg _)) (exp_pos _).le
@@ -503,7 +464,8 @@ private lemma tendsto_posterior_of_conditional (A : Matrix κ ι ℝ) {y : κ �
   have hdet : 0 < √(∏ i, lam i) := sqrt_pos.2 (Finset.prod_pos fun i _ => hlam i)
   have hwl (s : ℝ) (hs0 : 0 < s) : Tendsto (mixtureWeight lam z · s) atTop (𝓝 (w' s)) := by
     simp only [hw']
-    rw [hQU, inv_conj_diagonal hU1 hU2 fun i => (hlam i).ne', dotProduct_conj_diagonal, ← hz]
+    rw [hQU, Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2 fun i => (hlam i).ne',
+      Matrix.dotProduct_mul_diagonal_mul_transpose_mulVec, ← hz]
     exact tendsto_mixtureWeight hlam z hs0
   have hFl (s : ℝ) (hs0 : 0 < s) : Tendsto (fun β => F β s) atTop
       (𝓝 (s * H₁ (A * Aᵀ)⁻¹ + H₂ (A * Aᵀ)⁻¹)) := by
@@ -526,7 +488,7 @@ private lemma tendsto_posterior_of_conditional (A : Matrix κ ι ℝ) {y : κ �
   rw [hcancel] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with β hβ
-  exact (posterior_ratio_eq A hβ hU1 hU2 hlam hQU hs f fun s hs0 => by
+  exact (posterior_ratio_eq A hβ hU2 hlam hQU hs f fun s hs0 => by
     rw [hf β s hβ hs0, hres _ (inv_nonneg.2 (mul_pos hβ hs0).le)]).symm
 
 /-- The limiting law of the variance, with density `s ^ (-p / 2) exp (-c / (2 s))`, is integrable

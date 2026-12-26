@@ -372,6 +372,18 @@ theorem eq_const_mul_of_integral_div_add_map_eq [IsFiniteMeasure μ] (hμ : ∀�
     (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hmap (h ▸ hp))).injOn hν' (mul_pos hc hν)
     (he'.trans h.symm)
 
+/-- A product of finitely many scales tends to infinity when all of them do. -/
+private lemma tendsto_prod_atTop_atTop {ι : Type*} [Fintype ι] [Nonempty ι] :
+    Tendsto (fun τ : ι → ℝ => ∏ i, τ i) atTop atTop := by
+  classical
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  refine tendsto_atTop_mono' atTop ?_ ((Function.monotone_eval i₀).tendsto_atTop_atTop
+    fun b => ⟨fun _ => b, le_rfl⟩)
+  filter_upwards [eventually_ge_atTop (fun _ : ι => (1 : ℝ))] with τ hτ1
+  rw [Function.eval, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i₀)]
+  exact le_mul_of_one_le_right (zero_le_one.trans (hτ1 i₀))
+    (Finset.one_le_prod₀ fun i _ => hτ1 i)
+
 /-- **Lemma 12.6.1 of the Zavatone-Veth thesis**: rescale the weight spectra `μ i` by `τ i`. The
 ridgeless regularisations `κ i`, solving `∫ s / (s + κ i) ∂μ i = 1 / α i`, scale with `τ i`, so
 the error `ε₀ + a ∏ i, κ i / α i`, divided by `∏ i, τ i`, tends to `a ∏ i, κ i / α i` as all
@@ -384,16 +396,8 @@ theorem tendsto_add_prod_ridgeless_div_prod_scale {ι : Type*} [Fintype ι] [Non
     (ε₀ a : ℝ) :
     Tendsto (fun τ : ι → ℝ => (ε₀ + a * ∏ i, κτ i (τ i) / α i) / ∏ i, τ i) atTop
       (𝓝 (a * ∏ i, κ i / α i)) := by
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
   have hbig : ∀ᶠ τ : ι → ℝ in atTop, ∀ i, 1 ≤ τ i := eventually_ge_atTop (fun _ => (1 : ℝ))
-  have hprod : Tendsto (fun τ : ι → ℝ => ∏ i, τ i) atTop atTop := by
-    classical
-    refine tendsto_atTop_mono' atTop ?_ ((Function.monotone_eval i₀).tendsto_atTop_atTop
-      fun b => ⟨fun _ => b, le_rfl⟩)
-    filter_upwards [hbig] with τ hτ1
-    rw [Function.eval, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i₀)]
-    exact le_mul_of_one_le_right (zero_le_one.trans (hτ1 i₀))
-      (Finset.one_le_prod₀ fun i _ => hτ1 i)
+  have hprod : Tendsto (fun τ : ι → ℝ => ∏ i, τ i) atTop atTop := tendsto_prod_atTop_atTop
   have hlim := (hprod.inv_tendsto_atTop.const_mul ε₀).add_const (a * ∏ i, κ i / α i)
   rw [mul_zero, zero_add] at hlim
   refine hlim.congr' ?_
@@ -417,6 +421,231 @@ theorem ridgeless_div_le_one_sub_inv_mul_mean [IsProbabilityMeasure μ] (hμ : �
   refine h.trans_eq ?_
   rw [div_inv_eq_mul]
   ring
+
+/-- The limit step of `tendsto_selfConsistentVariance_div_prod_scale`: the lower bound forces
+`q → ∞`, then the effective dimensions tend to `1 / α i` and the solutions to `κ i`. -/
+private lemma tendsto_of_le_prod_scale {ι : Type*} [Fintype ι] [Nonempty ι] {μ : ι → Measure ℝ}
+    [∀ i, IsFiniteMeasure (μ i)] (hμ : ∀ i, ∀ᵐ s ∂μ i, 0 ≤ s) {α κ : ι → ℝ} (hα : ∀ i, 0 < α i)
+    (hκ : ∀ i, 0 < κ i) (he : ∀ i, ∫ s, s / (s + κ i) ∂μ i = (α i)⁻¹) {a c : ℝ} (ha : 0 < a)
+    {q : (ι → ℝ) → ℝ} (key : ∀ᶠ τ in atTop, ∃ r : ι → ℝ, c < q τ ∧ (∀ i, 0 < r i ∧
+      ∫ s, s / (s + r i) ∂μ i = (1 - c / q τ) / α i ∧ κ i ≤ r i) ∧
+      a * ∏ i, κ i / α i ≤ q τ / ∏ i, τ i ∧
+      q τ / ∏ i, τ i = a * ∏ i, (1 - c / q τ) / α i * r i) :
+    Tendsto (fun τ => q τ / ∏ i, τ i) atTop (𝓝 (a * ∏ i, κ i / α i)) := by
+  have hL : 0 < a * ∏ i, κ i / α i :=
+    mul_pos ha (Finset.prod_pos fun i _ => div_pos (hκ i) (hα i))
+  have hq : Tendsto q atTop atTop := by
+    refine tendsto_atTop_mono' atTop ?_ (tendsto_prod_atTop_atTop.atTop_mul_const hL)
+    filter_upwards [key, eventually_ge_atTop (fun _ : ι => (1 : ℝ))] with τ ⟨_, _, _, h, _⟩ hτ1
+    rw [mul_comm]
+    exact (le_div_iff₀ (Finset.prod_pos fun i _ => one_pos.trans_le (hτ1 i))).1 h
+  have hx (i : ι) : Tendsto (fun τ => (1 - c / q τ) / α i) atTop (𝓝 (α i)⁻¹) := by
+    rw [inv_eq_one_div]
+    simpa using ((tendsto_const_nhds (x := c)).div_atTop hq).const_sub 1 |>.div_const (α i)
+  choose! r hr using fun τ (h : ∃ r : ι → ℝ, c < q τ ∧ (∀ i, 0 < r i ∧
+      ∫ s, s / (s + r i) ∂μ i = (1 - c / q τ) / α i ∧ κ i ≤ r i) ∧
+      a * ∏ i, κ i / α i ≤ q τ / ∏ i, τ i ∧
+      q τ / ∏ i, τ i = a * ∏ i, (1 - c / q τ) / α i * r i) => h
+  have hrlim (i : ι) : Tendsto (fun τ => r τ i) atTop (𝓝 (κ i)) := by
+    refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
+    · filter_upwards [key] with τ h using hb.trans_le ((hr τ h).2.1 i).2.2
+    have hμi := integrable_div_add_one (μ := μ i) (hμ i)
+    have hanti := strictAntiOn_integral_div_add (hμ i) hμi
+      (measure_Ioi_ne_zero_of_integral_div_add_ne_zero (hμ i)
+        ((he i).symm ▸ inv_ne_zero (hα i).ne'))
+    have hb0 : 0 < b := (hκ i).trans hb
+    have h1 : ∫ s, s / (s + b) ∂μ i < (α i)⁻¹ := he i ▸ hanti (hκ i) hb0 hb
+    filter_upwards [key, (hx i).eventually_const_lt h1] with τ h hτ
+    obtain ⟨h0, h2, -⟩ := (hr τ h).2.1 i
+    refine (hanti.lt_iff_gt hb0 h0).1 ?_
+    rwa [h2]
+  have hlim := (tendsto_finsetProd Finset.univ fun i _ => (hx i).mul (hrlim i)).const_mul a
+  simp only [← div_eq_inv_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [key] with τ h using (hr τ h).2.2.2.symm
+
+/-- With `x = ∫ s / (s + ν) ∂μ`, the product `x ν` increases with `ν`. So a solution for a smaller
+effective dimension has a larger `ν` and a larger `x ν`. -/
+theorem le_and_mul_le_mul_of_integral_div_add_le [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    {ν' x x' : ℝ} (hν : 0 < ν) (hν' : 0 < ν') (hx : x ≠ 0) (he : ∫ s, s / (s + ν) ∂μ = x)
+    (he' : ∫ s, s / (s + ν') ∂μ = x') (hle : x' ≤ x) : ν ≤ ν' ∧ x * ν ≤ x' * ν' := by
+  have hμi := integrable_div_add_one (μ := μ) hμ
+  have h : ν ≤ ν' := by
+    by_contra hlt
+    have hanti := strictAntiOn_integral_div_add hμ hμi
+      (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hμ (he ▸ hx))
+    have h1 := hanti hν' hν (not_le.1 hlt)
+    simp only [he, he'] at h1
+    exact hle.not_gt h1
+  refine ⟨h, ?_⟩
+  rw [← he, ← he', ← integral_mul_const, ← integral_mul_const]
+  refine integral_mono_ae ((integrable_div_add_of_pos (ξ := id) hμ hμi hν).mul_const _)
+    ((integrable_div_add_of_pos (ξ := id) hμ hμi hν').mul_const _) ?_
+  filter_upwards [hμ] with s hs
+  have h1 : 0 < s + ν := add_pos_of_nonneg_of_pos hs hν
+  have h2 : 0 < s + ν' := add_pos_of_nonneg_of_pos hs hν'
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_div_iff₀ h1 h2]
+  have := mul_le_mul_of_nonneg_left h (mul_nonneg hs hs)
+  linarith
+
+/-- The solution `K x` of `∫ s / (s + K x) ∂μ = x` depends continuously on `x`. -/
+theorem continuousOn_of_integral_div_add_eq [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
+    {x₀ : ℝ} {K : ℝ → ℝ} (hK : ∀ x ∈ Ioc 0 x₀, 0 < K x ∧ ∫ s, s / (s + K x) ∂μ = x) :
+    ContinuousOn K (Ioc 0 x₀) := by
+  intro x hx
+  have hμi := integrable_div_add_one (μ := μ) hμ
+  obtain ⟨hKx, he⟩ := hK x hx
+  have hanti := strictAntiOn_integral_div_add hμ hμi
+    (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hμ (he.symm ▸ hx.1.ne'))
+  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
+  · rcases le_or_gt b 0 with h0 | h0
+    · filter_upwards [self_mem_nhdsWithin] with y hy using h0.trans_lt (hK y hy).1
+    have h1 : x < ∫ s, s / (s + b) ∂μ := he ▸ hanti h0 hKx hb
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h1)]
+      with y hy hyb
+    refine (hanti.lt_iff_gt (hK y hy).1 h0).1 ?_
+    rwa [(hK y hy).2]
+  · have h0 : 0 < b := hKx.trans hb
+    have h1 : ∫ s, s / (s + b) ∂μ < x := he ▸ hanti hKx h0 hb
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h1)]
+      with y hy hyb
+    refine (hanti.lt_iff_gt h0 (hK y hy).1).1 ?_
+    rwa [(hK y hy).2]
+
+/-- **The network half of Lemma 13.1.1 of the Zavatone-Veth thesis**: let `q τ > c` solve the
+self-consistent equation `q = a ∏ i, x i ν i` for the spectra `μ i` rescaled by `τ i`, where
+`x i = (1 - c / q) / α i` and `ν i` solves `∫ s / (s + ν i) = x i`. Then `q τ / ∏ i, τ i` tends to
+`a ∏ i, κ i / α i`. -/
+theorem tendsto_selfConsistentVariance_div_prod_scale {ι : Type*} [Fintype ι] [Nonempty ι]
+    {μ : ι → Measure ℝ} [∀ i, IsFiniteMeasure (μ i)] (hμ : ∀ i, ∀ᵐ s ∂μ i, 0 ≤ s)
+    {α κ : ι → ℝ} (hα : ∀ i, 0 < α i) (hκ : ∀ i, 0 < κ i)
+    (he : ∀ i, ∫ s, s / (s + κ i) ∂μ i = (α i)⁻¹) {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c)
+    {q : (ι → ℝ) → ℝ} {ν : ι → (ι → ℝ) → ℝ}
+    (hq : ∀ᶠ τ in atTop, c < q τ ∧ (∀ i, 0 < ν i τ ∧
+        ∫ s, s / (s + ν i τ) ∂(μ i).map (τ i * ·) = (1 - c / q τ) / α i) ∧
+      q τ = a * ∏ i, (1 - c / q τ) / α i * ν i τ) :
+    Tendsto (fun τ => q τ / ∏ i, τ i) atTop (𝓝 (a * ∏ i, κ i / α i)) := by
+  have key : ∀ᶠ τ in atTop, ∃ r : ι → ℝ, c < q τ ∧ (∀ i, 0 < r i ∧
+      ∫ s, s / (s + r i) ∂μ i = (1 - c / q τ) / α i ∧ κ i ≤ r i) ∧
+      a * ∏ i, κ i / α i ≤ q τ / ∏ i, τ i ∧
+      q τ / ∏ i, τ i = a * ∏ i, (1 - c / q τ) / α i * r i := by
+    filter_upwards [hq, eventually_ge_atTop (fun _ : ι => (1 : ℝ))] with τ ⟨hcq, hν, hfix⟩ hτ1
+    have hτ (i : ι) : 0 < τ i := one_pos.trans_le (hτ1 i)
+    set r : ι → ℝ := fun i => ν i τ / τ i with hr
+    have hr0 (i : ι) : 0 < r i := div_pos (hν i).1 (hτ i)
+    have hre (i : ι) : ∫ s, s / (s + r i) ∂μ i = (1 - c / q τ) / α i := by
+      have h := integral_comp_div_add_map_const_mul (hτ i).ne' (id : ℝ → ℝ) (μ i) (r i)
+      simp only [id, hr, mul_div_cancel₀ _ (hτ i).ne'] at h
+      exact h.symm.trans (hν i).2
+    have hqpos : 0 < q τ := hc.trans_lt hcq
+    have hx0 (i : ι) : 0 < (1 - c / q τ) / α i :=
+      div_pos (sub_pos.2 ((div_lt_one hqpos).2 hcq)) (hα i)
+    have hcmp (i : ι) := le_and_mul_le_mul_of_integral_div_add_le (hμ i) (hκ i) (hr0 i)
+      (inv_ne_zero (hα i).ne') (he i) (hre i) (by
+        rw [inv_eq_one_div]
+        exact div_le_div_of_nonneg_right (sub_le_self _ (div_nonneg hc hqpos.le)) (hα i).le)
+    have heq : q τ / ∏ i, τ i = a * ∏ i, (1 - c / q τ) / α i * r i := by
+      rw [div_eq_iff (Finset.prod_pos fun i _ => hτ i).ne', mul_assoc, ← Finset.prod_mul_distrib]
+      conv_lhs => rw [hfix]
+      refine congrArg _ (Finset.prod_congr rfl fun i _ => ?_)
+      rw [hr, mul_assoc, div_mul_cancel₀ _ (hτ i).ne']
+    refine ⟨r, hcq, fun i => ⟨hr0 i, hre i, (hcmp i).1⟩, heq ▸ ?_, heq⟩
+    refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+      (fun i _ => (div_pos (hκ i) (hα i)).le) fun i _ => ?_) ha.le
+    rw [div_eq_inv_mul]
+    exact (hcmp i).2
+  exact tendsto_of_le_prod_scale hμ hα hκ he ha key
+
+private lemma eq_of_integral_div_add_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {κ κ' x : ℝ} (hκ : 0 < κ) (hκ' : 0 < κ') (hx : x ≠ 0)
+    (he : ∫ s, s / (s + κ) ∂μ = x) (he' : ∫ s, s / (s + κ') ∂μ = x) : κ = κ' :=
+  le_antisymm (le_and_mul_le_mul_of_integral_div_add_le hμ hκ hκ' hx he he' le_rfl).1
+    (le_and_mul_le_mul_of_integral_div_add_le hμ hκ' hκ hx he' he le_rfl).1
+
+/-- If `x₀ = ∫ s / (s + κ) dμ` is positive, then every level in `(0, x₀]` is attained at a positive
+regularization. -/
+private lemma exists_integral_div_add_eq_of_le {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {κ x₀ x : ℝ} (hκ : 0 < κ) (he : ∫ s, s / (s + κ) ∂μ = x₀)
+    (hx : x ∈ Set.Ioc 0 x₀) : ∃ r, 0 < r ∧ ∫ s, s / (s + r) ∂μ = x := by
+  have hrank : x < μ.real (Ioi 0) := by
+    refine hx.2.trans_lt ?_
+    have hanti := strictAntiOn_integral_div_add hμ (integrable_div_add_one hμ)
+      (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hμ (he.symm ▸ (hx.1.trans_le hx.2).ne'))
+    have h := hanti (half_pos hκ) hκ (half_lt_self hκ)
+    simp only [he] at h
+    exact h.trans_le (integral_div_add_le_measureReal_Ioi hμ (half_pos hκ))
+  exact (existsUnique_ridgeless hμ hx.1 hrank).exists
+
+/-- A fixed point of a continuous map `F` on `(c, ∞)` that stays above `q₁ > c` and is below
+`F q₁` after `q₁`. -/
+private lemma exists_eq_of_selfConsistentMap {F : ℝ → ℝ} {c q₁ : ℝ} (hq₁ : c < q₁)
+    (hF : ContinuousOn F (Ioi c)) (hlow : ∀ q, c < q → q₁ ≤ F q) (hup : ∀ q, q₁ ≤ q → F q ≤ F q₁) :
+    ∃ q, c < q ∧ q = F q := by
+  have h12 : q₁ ≤ F q₁ := hlow q₁ hq₁
+  have hsub : Icc q₁ (F q₁) ⊆ Ioi c := fun q hq => hq₁.trans_le hq.1
+  obtain ⟨q, hq, h⟩ := intermediate_value_Icc h12 (continuousOn_id.sub (hF.mono hsub))
+    (show (0 : ℝ) ∈ Icc (q₁ - F q₁) (F q₁ - F (F q₁)) from
+      ⟨sub_nonpos.2 h12, sub_nonneg.2 (hup _ h12)⟩)
+  exact ⟨q, hsub hq, sub_eq_zero.1 h⟩
+
+/-- **The self-consistent equation of Lemma 13.1.1 has a solution** `q > c` as soon as
+`c < a ∏ i, τ i κ i / α i`, for the rescaled spectra. -/
+theorem exists_selfConsistentVariance {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ}
+    [∀ i, IsFiniteMeasure (μ i)] (hμ : ∀ i, ∀ᵐ s ∂μ i, 0 ≤ s) {α κ : ι → ℝ} (hα : ∀ i, 0 < α i)
+    (hκ : ∀ i, 0 < κ i) (he : ∀ i, ∫ s, s / (s + κ i) ∂μ i = (α i)⁻¹) {a c : ℝ} (ha : 0 < a)
+    (hc : 0 ≤ c) {τ : ι → ℝ} (hτ : ∀ i, 0 < τ i) (hlarge : c < a * ∏ i, τ i * κ i / α i) :
+    ∃ q, c < q ∧ ∃ ν : ι → ℝ, (∀ i, 0 < ν i ∧
+        ∫ s, s / (s + ν i) ∂(μ i).map (τ i * ·) = (1 - c / q) / α i) ∧
+      q = a * ∏ i, (1 - c / q) / α i * ν i := by
+  set q₁ := a * ∏ i, τ i * κ i / α i with hq₁
+  have hx (i : ι) (q : ℝ) (hq : c < q) : (1 - c / q) / α i ∈ Set.Ioc 0 (α i)⁻¹ := by
+    have hq0 : 0 < q := hc.trans_lt hq
+    refine ⟨div_pos (sub_pos.2 ((div_lt_one hq0).2 hq)) (hα i), ?_⟩
+    rw [inv_eq_one_div]
+    exact div_le_div_of_nonneg_right (sub_le_self _ (div_nonneg hc hq0.le)) (hα i).le
+  have hsol (i : ι) : ∀ x ∈ Set.Ioc 0 (α i)⁻¹, ∃ r, 0 < r ∧ ∫ s, s / (s + r) ∂μ i = x :=
+    fun x hx => exists_integral_div_add_eq_of_le (hμ i) (hκ i) (he i) hx
+  choose! K hK using hsol
+  set F : ℝ → ℝ := fun q => a * ∏ i, τ i * ((1 - c / q) / α i * K i ((1 - c / q) / α i)) with hF
+  have hmono (q : ℝ) (hq : c < q) (i : ι) (x : ℝ) (hx' : x ∈ Set.Ioc 0 (α i)⁻¹)
+      (hle : (1 - c / q) / α i ≤ x) :
+      x * K i x ≤ (1 - c / q) / α i * K i ((1 - c / q) / α i) := by
+    obtain ⟨h1, h2⟩ := hK i x hx'
+    obtain ⟨h3, h4⟩ := hK i _ (hx i q hq)
+    exact (le_and_mul_le_mul_of_integral_div_add_le (hμ i) h1 h3 hx'.1.ne' h2 h4 hle).2
+  have hfac (q : ℝ) (hq : c < q) (i : ι) :
+      0 ≤ τ i * ((1 - c / q) / α i * K i ((1 - c / q) / α i)) :=
+    mul_nonneg (hτ i).le (mul_nonneg (hx i q hq).1.le (hK i _ (hx i q hq)).1.le)
+  have hcont : ContinuousOn F (Ioi c) := by
+    refine continuousOn_const.mul (continuousOn_finsetProd _ fun i _ => ?_)
+    have hxc : ContinuousOn (fun q => (1 - c / q) / α i) (Ioi c) :=
+      (continuousOn_const.sub (continuousOn_const.div continuousOn_id
+        fun q hq => (hc.trans_lt hq).ne')).div_const _
+    exact continuousOn_const.mul (hxc.mul ((continuousOn_of_integral_div_add_eq (hμ i)
+      (hK i)).comp hxc fun q hq => hx i q hq))
+  have hlow (q : ℝ) (hq : c < q) : q₁ ≤ F q := by
+    refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+      (fun i _ => (div_pos (mul_pos (hτ i) (hκ i)) (hα i)).le) fun i _ => ?_) ha.le
+    have hmem : (α i)⁻¹ ∈ Set.Ioc 0 (α i)⁻¹ := ⟨inv_pos.2 (hα i), le_rfl⟩
+    have hKκ : K i (α i)⁻¹ = κ i := by
+      obtain ⟨h1, h2⟩ := hK i _ hmem
+      exact eq_of_integral_div_add_eq (hμ i) h1 (hκ i) hmem.1.ne' h2 (he i)
+    rw [mul_div_assoc, div_eq_inv_mul (κ i)]
+    refine mul_le_mul_of_nonneg_left ?_ (hτ i).le
+    exact hKκ ▸ hmono q hq i _ hmem (hx i q hq).2
+  have hup (q : ℝ) (hq : q₁ ≤ q) : F q ≤ F q₁ := by
+    have hq1 : c < q := hlarge.trans_le hq
+    refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ => hfac q hq1 i)
+      fun i _ => mul_le_mul_of_nonneg_left (hmono q₁ hlarge i _ (hx i q hq1) ?_) (hτ i).le) ha.le
+    refine div_le_div_of_nonneg_right (sub_le_sub_left ?_ _) (hα i).le
+    exact div_le_div_of_nonneg_left hc (hc.trans_lt hlarge) hq
+  obtain ⟨q, hq, hqF⟩ := exists_eq_of_selfConsistentMap hlarge hcont hlow hup
+  refine ⟨q, hq, fun i => τ i * K i ((1 - c / q) / α i), fun i => ?_, ?_⟩
+  · obtain ⟨h1, h2⟩ := hK i _ (hx i q hq)
+    exact ⟨mul_pos (hτ i) h1,
+      (integral_comp_div_add_map_const_mul (hτ i).ne' id (μ i) _).trans h2⟩
+  · conv_lhs => rw [hqF]
+    exact congrArg _ (Finset.prod_congr rfl fun i _ => by ring)
 
 /-- **The isotropic case**: for `μ = δ₁` the solution is the positive root of
 `α ν² + (α - λ - 1) ν - λ = 0`. -/

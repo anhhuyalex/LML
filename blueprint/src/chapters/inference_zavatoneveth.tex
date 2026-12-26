@@ -2310,6 +2310,48 @@ Gibbs estimator is proved only for identity weight covariances
 (Theorem~\ref{thm:zv:gibbsProduct}).
 \end{remark}
 
+\begin{lemma}[Lemma 13.1.1, Bayesian network: large weight scales]
+\label{lem:zv:bnnLargeWeightScale}
+\lean{MeasureTheory.le_and_mul_le_mul_of_integral_div_add_le,
+MeasureTheory.continuousOn_of_integral_div_add_eq,
+MeasureTheory.tendsto_selfConsistentVariance_div_prod_scale,
+MeasureTheory.exists_selfConsistentVariance}
+\leanok
+\uses{lem:zv:largeWeightScale}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Lemma 13.1.1 and equation (13.2). The thesis states
+no existence result for (13.2); that statement and its proof are ours.}
+Let the spectra $\mu_\ell$ be finite measures on $[0,\infty)$, let $\kappa_\ell>0$ solve
+$\int\frac{\sigma}{\sigma+\kappa_\ell}\,d\mu_\ell=1/\alpha_\ell$, let $a>0$, $c\ge0$, and let
+$\mu_\ell^{\tau}$ be $\mu_\ell$ with the spectrum multiplied by $\tau_\ell>0$. Consider the system
+\[
+ \int\frac{\sigma}{\sigma+\nu_\ell}\,d\mu^\tau_\ell=\frac{1-c/q}{\alpha_\ell},
+ \qquad q=a\prod_\ell\frac{1-c/q}{\alpha_\ell}\,\nu_\ell,\qquad q>c,\ \nu_\ell>0.
+\]
+\begin{enumerate}
+\item If $c<a\prod_\ell\tau_\ell\kappa_\ell/\alpha_\ell$, the system has a solution.
+\item For any choice of solutions, as all $\tau_\ell\to\infty$,
+$q/\prod_\ell\tau_\ell\to a\prod_\ell\kappa_\ell/\alpha_\ell$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:largeWeightScale}
+The filter factor is decreasing in $\nu$, and $x\mapsto x\,\nu(x)$ is increasing, where $\nu(x)$
+solves $\int\sigma/(\sigma+\nu)\,d\mu_\ell=x$; the inverse $\nu(\cdot)$ is continuous. Rescaling
+gives $\nu_\ell=\tau_\ell\,\nu((1-c/q)/\alpha_\ell)$, so $q=F(q)$ with $F$ continuous and
+decreasing on $(c,\infty)$ and bounded below by $q_1=a\prod_\ell\tau_\ell\kappa_\ell/\alpha_\ell$.
+The intermediate value theorem on $[q_1,F(q_1)]$ gives (1). For (2), $q\ge q_1\to\infty$, so
+$1-c/q\to1$ and $\nu((1-c/q)/\alpha_\ell)\to\kappa_\ell$.
+\end{proof}
+
+\begin{remark}[Scope of Lemma~\ref{lem:zv:bnnLargeWeightScale}]
+With $M_\Sigma(z)=\mathbb E\frac{\sigma}{z-\sigma}$ as in (3.28) and $A=c/q-1<0$,
+$c=\kappa_0\psi(\kappa_0)+\eta^2$, $a=\kappa_0/\alpha_0$, the system above is equation (13.2) with
+$\nu_\ell=-M_{\Sigma_\ell}^{-1}(A/\alpha_\ell)$. The lemma concerns that equation only: that (13.2)
+gives the generalization error of the Bayesian network (Proposition 13.1.1) is a replica prediction
+and is not proved here. Solutions with $q\le c$ are excluded, and uniqueness of $q$ is not claimed.
+\end{remark}
+
 \begin{theorem}[The second trace at the ridge parameter]
 \label{thm:zv:secondTrace}
 \lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,

@@ -1217,5 +1217,25 @@ To do (generalize):
 * that the deep linear network prior is this mixture (`ScaleMixture.lean` gives the law of the
   output; the statement for the end-to-end weight vector is not yet stated);
 * the thermodynamic limit in (13.113), i.e. concentration of `s̄`;
-* `exists_diagonal_form` and the `conj_diagonal` lemmas are private; move them to
-  `ForMathlib/LinearAlgebra` when a second file needs them.
+* done: the diagonal-form lemmas are public in `OrthogonalDiagonalization.lean`, reusing
+  `inv_transpose_mul_mul_orthogonal`; Tau Ceti has `PosDef.exists_unitary_mul_diagonal_mul_conjTranspose`
+  only in a later version than the pin.
+
+## Duplicate pass after Sections 12.6 and 13.4 (Octo, LeanExplore, grep)
+
+To do (generalize):
+* `continuousOn_of_integral_div_add_eq` is a fact about right inverses of strictly antitone
+  functions; Mathlib has only `StrictMonoOn.continuousOn_invFunOn_Icc`. State it over linear orders
+  when a second caller appears.
+* `tendsto_prod_atTop_atTop` (private, `RidgeSelfConsistent.lean`) is model independent; Mathlib has
+  no such statement. Move to `ForMathlib/Order` on the second use.
+* `tendsto_integral_mul_div_integral` (private, `ScaleMixturePosterior.lean`) is a dominated
+  convergence theorem for weighted averages; `ForMathlib/MeasureTheory/Integral/IntegralRatio.lean`
+  has only the bound. Move it there on the second use.
+
+## Lemma 13.1.1, Bayesian network half
+
+Done in `RidgeSelfConsistent.lean`: existence of a solution of (13.2) for large weight scales (not in
+the thesis) and the large-scale limit of any solution. Kept: the case `alpha_0 <= 1` or
+`alpha_min <= 1` (limit zero) and uniqueness of `q`; Proposition 13.1.1 itself is a replica claim.
+The hypotheses are for general finite measures on `[0, inf)`, not spectra of matrices.
