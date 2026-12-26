@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 public import Mathlib.Analysis.Convex.Continuous
-public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
@@ -44,19 +44,17 @@ theorem ConcaveOn.exists_isFixedPt_of_mapsTo_Icc {T : ℝ → ℝ} {J : ℝ} (hT
   have hJ : 0 < J := hT0.trans_le (hmem 0 le_rfl).2
   have hmono : MonotoneOn T (Ici 0) := hT.monotoneOn_of_frequently_ge
     ((eventually_ge_atTop 0).mono fun y hy => ⟨hy, (hmem y hy).1⟩).frequently
-  have hiter {b : ℝ} (hb : 0 ≤ b) (n : ℕ) : 0 ≤ T^[n] b := by
-    induction n with
-    | zero => exact hb
-    | succ n ih => simpa only [Function.iterate_succ_apply'] using (hmem _ ih).1
+  have hmaps : MapsTo T (Ici 0) (Ici 0) := fun y hy => (hmem y hy).1
+  have hiter (n : ℕ) : 0 ≤ T^[n] 0 := hmaps.iterate n self_mem_Ici
   -- the iterates from `0` increase to the fixed point
   have hseq : Monotone fun n => T^[n] 0 := monotone_nat_of_le_succ fun n => by
     induction n with
     | zero => exact hT0.le
     | succ n ih =>
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply' T (n + 1)]
-      exact hmono (hiter le_rfl n) (hiter le_rfl _) ih
+      exact hmono (hiter n) (hiter _) ih
   have hle (n : ℕ) : T^[n] 0 ≤ J := (hseq n.le_succ).trans (by
-    simpa only [Function.iterate_succ_apply'] using (hmem _ (hiter le_rfl n)).2)
+    simpa only [Function.iterate_succ_apply'] using (hmem _ (hiter n)).2)
   have hbdd : BddAbove (range fun n => T^[n] 0) := ⟨J, forall_mem_range.2 hle⟩
   obtain ⟨u, hlim⟩ : ∃ u, Tendsto (fun n => T^[n] 0) atTop (𝓝 u) :=
     ⟨_, tendsto_atTop_ciSup hseq hbdd⟩
@@ -82,14 +80,6 @@ theorem ConcaveOn.exists_isFixedPt_of_mapsTo_Icc {T : ℝ → ℝ} {J : ℝ} (hT
       rw [slope_def_field, hfix, div_mul_cancel₀ _ (sub_ne_zero.2 hne)]
     rw [heq, abs_mul, abs_of_nonneg hnonneg]
     exact mul_le_mul_of_nonneg_right h0 (abs_nonneg _)
-  refine ⟨u, ⟨hu0, huJ⟩, hfix, ⟨T 0 / J, ⟨div_pos hT0 hJ, hr1⟩, hcontr⟩, fun b hb => ?_⟩
-  have hgeom (n : ℕ) : |T^[n] b - u| ≤ (1 - T 0 / J) ^ n * |b - u| := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
-      exact (hcontr _ (hiter hb n)).trans (mul_le_mul_of_nonneg_left ih (sub_nonneg.2 hr1))
-  have h0 : Tendsto (fun n => (1 - T 0 / J) ^ n * |b - u|) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
-      (sub_lt_self 1 (div_pos hT0 hJ))).mul_const |b - u|
-  exact tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm hgeom h0)
+  exact ⟨u, ⟨hu0, huJ⟩, hfix, ⟨T 0 / J, ⟨div_pos hT0 hJ, hr1⟩, hcontr⟩, fun b hb =>
+    hmaps.tendsto_iterate_of_dist_le_mul (sub_nonneg.2 hr1) (sub_lt_self 1 (div_pos hT0 hJ))
+      hcontr hb⟩

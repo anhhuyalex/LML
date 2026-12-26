@@ -80,8 +80,8 @@ For step 12c, the part about the equations is ready. The contraction, the existe
 **To do for the Hopfield part and the files it shares.**
 
 1. - [x] Done 24 December (`IsPivotSignArray`, `Hopfield/PivotSignArray.lean`, in 118 statements). The item was: bundle the three hypotheses on the pattern array (column k₀ is one, the other entries are independent, and they are uniform signs) in one structure.
-2. - [ ] In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
-3. - [ ] Partly done 24 December: both deductions are in the library. Left: move the general theorem to `BoundedTilted.lean` when that file is next changed, because 1,188 modules depend on it. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
+2. - [x] Done 26 December. In `OverlapSecondMoments.lean` and `SmoothedTransfer.lean`, prove the bounds for two replicas and deduce the ones for one replica.
+3. - [x] Done: the general theorem is in `BoundedTilted.lean`. The item was: move `hasDerivAt_integral_tilted_moving_of_ae_envelope` to `BoundedTilted.lean` and deduce it from `hasDerivAt_integral_tilted_moving_of_dominated`. The same theorem gives `hasDerivAt_integral_tilted_of_forall_exists_envelope`. Both deductions compile.
 4. - [ ] Give the energy on the path of step 16 a name. Its definition is repeated as a hypothesis in four files of `ShcherbinaTirozzi/`.
 
 ### Search for duplicates of the new general lemmas (24 December 2026)
@@ -101,11 +101,11 @@ Second search, for the lemmas of audit round 17 (`LipschitzWith.integral_dist_co
 
 Third search, for the lemmas of audit round 18 and of the deep linear networks. Four items:
 
-- [ ] `SpinGlasses.cosh_pow_le_exp_bound` should follow from the new `Real.cosh_pow_le_cosh_nat_mul`, since `cosh y ^ n ≤ cosh (n y)`. (`hopfield`)
-- [ ] `MeasureTheory.hasDerivAt_integral_inner_prod_self` is stated on `EuclideanSpace ℝ ι` with derivatives of the coordinates. The natural form is on a Hilbert space, with the derivative of the barycenter as the hypothesis. The coordinate form is then a corollary. (`sphere`)
+- [x] Done. `SpinGlasses.cosh_pow_le_exp_bound` should follow from the new `Real.cosh_pow_le_cosh_nat_mul`, since `cosh y ^ n ≤ cosh (n y)`. (`hopfield`)
+- [x] Done. `MeasureTheory.hasDerivAt_integral_inner_prod_self` is stated on `EuclideanSpace ℝ ι` with derivatives of the coordinates. The natural form is on a Hilbert space, with the derivative of the barycenter as the hypothesis. The coordinate form is then a corollary. (`sphere`)
 - [x] `pi_gaussianReal_eq_map_sqrt_mul` was Tau Ceti's `pi_gaussianReal_zero_eq_map_smul` and is deleted;
   `ProbabilityTheory.map_toLp_pi_gaussianReal` is now derived from the Tau Ceti lemma.
-- [ ] `tendsto_prod_one_add_div_of_tendsto_sum_inv` is stated for numbers `c / n`. The general statement: if the largest `|a|` tends to `0`, the sums of `|a|` stay bounded and the sums of `a` tend to `r`, then `∏ (1 + a)` tends to `exp r`. Mathlib has no such statement for finite families that change with the index. (`chaos`)
+- [x] Done (`Real.tendsto_prod_one_add_exp_of_norm_le`). `tendsto_prod_one_add_div_of_tendsto_sum_inv` is stated for numbers `c / n`. The general statement: if the largest `|a|` tends to `0`, the sums of `|a|` stay bounded and the sums of `a` tend to `r`, then `∏ (1 + a)` tends to `exp r`. Mathlib has no such statement for finite families that change with the index. (`chaos`)
 
 Checked and kept: `isProbabilityMeasure_ofReal_smul_add` (Mathlib's instance is for coefficients of the form `p` and `1 - p` in the unit interval, not for two real numbers).
 
@@ -382,7 +382,7 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 **Ninth search (rounds 42 and 43).** Four queries with octo-search, and a text search in Mathlib, Tau Ceti and this repository.
 
 - Done in round 45: `sq_sign_rect_le` (`OverlapSecondMoments/SKSecondMoment.lean`) and `abs_flagged_factor_le` (`SKOverlapCLTFreshContractions.lean`) bound products of two differences of signs. Derive them from the lemmas on units in `ForMathlib/Data/Int/Order/Units.lean`, or use these lemmas directly.
-- To do: `eq_of_hasDerivAt_zero_of_continuousOn` is stated on `[0, ∞)`. State it on `[a, ∞)`. Mathlib's `constant_of_has_deriv_right_zero` also needs the derivative at the left end point, so the lemma is not a duplicate.
+- Done: `eq_of_hasDerivAt_zero_of_continuousOn` is stated on `[a, ∞)`. Mathlib's `constant_of_has_deriv_right_zero` also needs the derivative at the left end point, so the lemma is not a duplicate.
 - Optional: `HasDerivAt.adjoint` is stated for real spaces. For complex spaces it holds for a real parameter. There is no caller for this at present.
 - Checked, keep: `hasDerivAt_integral_integral_pi_tilted_of_confining` (Haar measure, confining energy) is not a case of `hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope` (finite measure). No version in Mathlib or Tau Ceti was found of `HasDerivAt.adjoint`.
 
@@ -426,7 +426,7 @@ Looked at and kept:
 - `gd_potential_step` already contains the convex and the strongly convex step.
 
 **Twelfth search (rounds 50 and 51).** Nine octo queries on the general lemmas new in these rounds,
-with every hit checked in the current tree. Two duplicates remain. `map_pi_gaussianReal_sum_mul` and
+with every hit checked in the current tree. Two duplicates remained; both are gone (checked 26 December). `map_pi_gaussianReal_sum_mul` and
 `map_dotProduct_pi_gaussianReal` state the same law of a linear form in two notations; the
 dot-product form stays, proved from Tau Ceti's version. `pow_two_mul_le_of_abs_sub_le` follows from
 `abs_pow_le_of_abs_sub_le` and has one caller, so it can go. The remaining overlaps are kept on
@@ -434,7 +434,7 @@ purpose: `eq_of_withDensity_ofReal_eq` is the version for classes in `L¹`, and
 `inv_add_integral_le_integral_inv_add` also gives integrability.
 
 **Thirteenth search (rounds 53 and 54).** Seven octo queries and a text search of Tau Ceti on the
-general lemmas new in these rounds. No exact duplicate. Five generalizations are planned: one limit
+general lemmas new in these rounds. No exact duplicate. Five generalizations were planned, and all are done (26 December): one limit
 `c / √(n + a) → 0` in place of two; quasiconvexity of a function that decreases and then increases,
 in any linearly ordered module, with the derivative criterion as a corollary; the dual of
 `Filter.Tendsto.limsup_curry` for the lower limit; differentiation of the mean of a random convex
@@ -445,13 +445,13 @@ quasiconvexity gives this.
 
 **Fourteenth search (round 55).** Five octo queries and a text search, on exponential tilts, polynomials
 under Gaussian measures, fourth moments of independent sums and restrictions of product measures. No
-exact duplicate. LML has three special cases of "a polynomial in the coordinates is in every `L^p` under
+exact duplicate. (Done: `IsGaussian.memLp_eval_mvPolynomial`.) LML had three special cases of "a polynomial in the coordinates is in every `L^p` under
 a Gaussian measure"; one general lemma is planned. That exponential tilts preserve "`f` is a convex
 function of `g`" (`MeasureTheory.integral_tilted_mul_slope_le`) was not found elsewhere. It holds for every
 measure on the line and every strictly increasing `g`. The kernel `exp (x y)` is kept, although the
 argument works for kernels that are totally positive of order three, because no other kernel is used.
 
-**Fifteenth search (25 December 2026).** Five octo queries and a text search on the lemmas of rounds 55 to 57 (quasiconvexity from monotone pieces, derivatives in a parameter, sums over graphs, pairings, universality of networks). No duplicate in Mathlib was found; Tau Ceti is not indexed by octo and was searched only by the agents. Three points inside LML to settle are listed as JJ1, JJ2 and JJ4 in the audit list: the joint measurability of a derivative is stated for real values only, two special lemmas on measurable derivatives may be cases of the general one, and the networks in `Approximation/Basic.lean` may be possible on any real inner product space.
+**Fifteenth search (25 December 2026).** Five octo queries and a text search on the lemmas of rounds 55 to 57 (quasiconvexity from monotone pieces, derivatives in a parameter, sums over graphs, pairings, universality of networks). No duplicate in Mathlib was found; Tau Ceti is not indexed by octo and was searched only by the agents. Three points inside LML, listed as JJ1, JJ2 and JJ4 in the audit list, are settled (26 December): the joint measurability of a derivative is stated for real values only, two special lemmas on measurable derivatives may be cases of the general one, and the networks in `Approximation/Basic.lean` may be possible on any real inner product space.
 
 ## Risks
 

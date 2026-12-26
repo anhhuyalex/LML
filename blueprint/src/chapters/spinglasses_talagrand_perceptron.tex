@@ -472,6 +472,8 @@ The coordinate Gaussian law and the product pushforward identity give
  \mathcal L((T(g_k))_{k<M})=\bigotimes_{k<M}\bar\nu.
 \]
 
+Steps~1 and~2 are Tau Ceti's theorem \texttt{stdGaussian\_map\_sphereDirection}, for the direction map with an
+assigned value at $0$.
 The result is stated for the Gaussian measure and the normalized surface measure of the volume-induced
 sphere measure; it does not claim a uniform law for spins that depend on the disorder. Formalized in
 \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianDirection.lean} and
@@ -1010,11 +1012,12 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathEndpoints.lean}.
 
 
 \begin{lemma}[Differentiation under an exponential tilt]\label{lem:sg-tal:perceptron-tilted-response}
-  \lean{MeasureTheory.hasDerivAt_integral_tilted_of_dominated}
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated}
   \leanok
   \uses{lem:sg:measurable-parameter-derivative}
 \talsource{The differentiation step leading to Eq.~(2.26)}
-Let $\mu$ be a nonzero measure and let $F$ be a bounded measurable real observable.
+Let $\mu$ be a nonzero measure and let $F$ be a bounded strongly measurable observable with values in
+a real normed space, for example a bounded measurable real function.
 Suppose $e_s(x)$ is differentiable in $s$ on a common neighborhood $U$ of $t$, for almost every
 $x$, with derivative $\dot e_s(x)$. Assume that $e^{e_t}$ is integrable and that the exponential weights
 are measurable for parameters near $t$. If $b\in L^1(\mu)$ and
@@ -1270,9 +1273,7 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/BoundedTilted.lea
 \begin{theorem}[Differentiating an average of random tilts]\label{thm:sg-tal:perceptron-expected-tilt-response}
   \lean{MeasureTheory.hasDerivAt_integral_integral_tilted_moving_smul_of_dominated,
         MeasureTheory.hasDerivAt_integral_integral_tilted_smul_of_dominated,
-        MeasureTheory.hasDerivAt_integral_integral_tilted_of_dominated,
         MeasureTheory.hasDerivAt_integral_tilted_of_ae_bounded,
-        MeasureTheory.hasDerivAt_integral_tilted_of_bounded,
         MeasureTheory.stronglyMeasurable_integral_tilted_dep,
         MeasureTheory.norm_integral_tilted_le_of_ae_norm_le,
         MeasureTheory.integrable_tilted_of_ae_le}
@@ -1297,7 +1298,6 @@ For $\nu_{s,\omega}=\mu.\mathrm{tilted}(E_s(\omega,\cdot))$, one has
    -\left(\int E'_t\,d\nu_{t,\omega}\right)
     \left(\int F\,d\nu_{t,\omega}\right)\right]\,dP(\omega).
 \]
-The case $V=\mathbb R$ with an open $U$ and bounds at every point is the form used for the perceptron.
 \end{theorem}
 \begin{proof}
   \leanok

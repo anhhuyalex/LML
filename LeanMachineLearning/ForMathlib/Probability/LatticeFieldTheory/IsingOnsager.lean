@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
 import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Onsager's formula
@@ -29,6 +31,9 @@ ends of each row, whose partition function is computed exactly by the transfer m
 ## Main results
 
 * `Ising.tendsto_log_partitionFunction_square_div`: Onsager's formula for free boxes.
+* `Ising.tendsto_log_sum_exp_square_div_isotropic`: equal couplings, in the form of the theorem
+  `main_free_energy` of Atlas (<https://github.com/facebookresearch/atlas-lean>, commit
+  `59c15124`), which takes periodic boundary conditions and `β ≥ 0`.
 
 ## References
 
@@ -240,5 +245,40 @@ theorem tendsto_log_partitionFunction_square_div (K : Fin 2 → ℝ) :
   have h2 := abs_lt.1 (Real.dist_eq _ _ ▸ hn₀ _ hn)
   rw [Real.dist_eq, abs_le]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+
+/-- **Onsager's formula for equal couplings**, summed over the spin configurations of free boxes:
+`log 2 + (1 / 8 π²) ∫∫ log (cosh² 2β - sinh 2β (cos k₁ + cos k₂))` over `[-π, π]²`, for `β` of
+either sign. -/
+theorem tendsto_log_sum_exp_square_div_isotropic (β : ℝ) :
+    Tendsto (fun n : Fin 2 → ℕ ↦
+      log (∑ s : Fintype.piFinset (fun i ↦ Ico (0 : ℤ) (n i)) → ℤˣ,
+        exp (-hamiltonian (nearestNeighbourCoupling (fun _ ↦ β) ∘ Sym2.map
+          ((↑) : Fintype.piFinset (fun i ↦ Ico (0 : ℤ) (n i)) → Fin 2 → ℤ))
+          fun x ↦ ((s x : ℤ) : ℝ))) / ∏ i, (n i : ℝ)) atTop
+      (𝓝 (log 2 + (∫ k₁ in -π..π, ∫ k₂ in -π..π,
+        log (cosh (2 * β) ^ 2 - sinh (2 * β) * (cos k₁ + cos k₂))) / (8 * π ^ 2))) := by
+  have hshift (f : ℝ → ℝ) (hf : Function.Periodic f (2 * π)) :
+      ∫ x in (0 : ℝ)..2 * π, f x = ∫ x in -π..π, f x := by
+    have h := Function.Periodic.intervalIntegral_add_eq hf 0 (-π)
+    rwa [zero_add, show -π + 2 * π = π by ring] at h
+  have hint : (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
+        log (cosh (2 * β) * cosh (2 * β) - sinh (2 * β) * cos θ - sinh (2 * β) * cos φ)) =
+      ∫ k₁ in -π..π, ∫ k₂ in -π..π,
+        log (cosh (2 * β) ^ 2 - sinh (2 * β) * (cos k₁ + cos k₂)) := by
+    have h (θ φ : ℝ) : cosh (2 * β) * cosh (2 * β) - sinh (2 * β) * cos θ - sinh (2 * β) * cos φ
+        = cosh (2 * β) ^ 2 - sinh (2 * β) * (cos θ + cos φ) := by ring
+    simp only [h]
+    rw [hshift _ fun θ ↦ by simp only [cos_add_two_pi]]
+    exact intervalIntegral.integral_congr fun θ _ ↦ hshift _ fun φ ↦ by simp only [cos_add_two_pi]
+  rw [← hint, add_comm (log 2)]
+  refine ((tendsto_log_partitionFunction_square_div fun _ ↦ β).add_const (log 2)).congr' ?_
+  filter_upwards [eventually_ge_atTop fun _ ↦ 1] with n hn
+  have hcard : (Fintype.card (Fintype.piFinset fun i ↦ Ico (0 : ℤ) (n i)) : ℝ) =
+      ∏ i, (n i : ℝ) := by simp
+  have hpos : (0 : ℝ) < ∏ i, (n i : ℝ) := prod_pos fun i _ ↦ Nat.cast_pos.2 (hn i)
+  rw [toReal_partitionFunction_rademacherMeasure, log_mul (by positivity)
+    (sum_pos (fun _ _ ↦ exp_pos _) univ_nonempty).ne', log_inv, log_pow, hcard]
+  field_simp
+  ring
 
 end Ising

@@ -57,7 +57,7 @@ lemma norm_sq_sub_unpack (n d : ℕ) (θ₁ θ₂ : EuclideanSpace ℝ (Fin (n *
 lemma dotProduct_sub_sq_le (d : ℕ) (x y z : Fin d → ℝ) :
     (x ⬝ᵥ z - y ⬝ᵥ z) ^ 2 ≤ (∑ j : Fin d, (x j - y j) ^ 2) * (∑ j : Fin d, z j ^ 2) := by
   rw [← sub_dotProduct]
-  exact sq_dotProduct_le (x - y) z
+  exact Finset.sum_mul_sq_le_sq_mul_sq _ (x - y) z
 
 /-- The squared Frobenius distance between the output Jacobians at two parameters is the sum, over
 data points and neurons, of the squared differences of the input-weight and readout gradient

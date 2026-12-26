@@ -541,3 +541,706 @@ $\sigma \in \{-1, 1\}^\iota$.
   $n_0 \to \infty$ the cylinder of Theorem~\ref{thm:ising_cylinder_long} gives the pressure up to
   $|K_1| / n_1$. Then apply Lemma~\ref{lem:ising_momentum_limit}.
 \end{proof}
+
+\begin{theorem}[Onsager's formula, equal couplings]
+  \label{thm:ising_onsager_isotropic}
+  \lean{Ising.tendsto_log_sum_exp_square_div_isotropic}
+  \leanok
+  \uses{thm:ising_onsager}
+  For every real $\beta$, on free boxes,
+  \[
+    \frac{1}{|\Lambda|} \log \sum_{\sigma} e^{\beta \sum_{\langle x y \rangle} \sigma_x \sigma_y}
+      \to \log 2 + \frac{1}{8 \pi^2} \int_{-\pi}^{\pi} \!\! \int_{-\pi}^{\pi}
+      \log \big( \cosh^2 2\beta - \sinh 2\beta (\cos k_1 + \cos k_2) \big) \, dk_2 \, dk_1 .
+  \]
+  This is the right-hand side of \texttt{main\_free\_energy} in Atlas (commit \texttt{59c15124}),
+  which treats periodic boundary conditions and $\beta \ge 0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Put $K_0 = K_1 = \beta$ in Theorem~\ref{thm:ising_onsager}, count configurations instead of
+  averaging over them, and shift the integrals by periodicity.
+\end{proof}
+
+\section{The high-field series in every dimension}
+
+\begin{theorem}[Lee--Yang circle theorem]
+  \label{thm:ising_lee_yang}
+  \lean{Ising.sum_prod_mul_prod_cut_ne_zero,
+    Ising.norm_eq_one_of_sum_pow_card_mul_prod_cut_eq_zero}
+  \leanok
+  [Lee--Yang 1952, by Asano contraction] Let $E$ be a finite set of bonds on a finite set $V$ and
+  $a_e \in [-1, 1]$. For $S \subset V$ let $c(S) = \prod_{e \in E \text{ cut by } S} a_e$. Then
+  $\sum_S c(S) \prod_{x \in S} z_x \ne 0$ whenever $|z_x| < 1$ for all $x$, and all zeros of
+  $t \mapsto \sum_S c(S) t^{|S|}$ lie on the unit circle.
+\end{theorem}
+\begin{proof}
+  \leanok
+  A single bond is checked directly, products preserve the property, and identifying two copies of
+  a site by Asano contraction preserves it.
+\end{proof}
+
+\begin{theorem}[Lee--Yang zero representation]
+  \label{thm:ising_lee_yang_zeros}
+  \lean{Ising.exists_sum_pow_card_mul_prod_cut_eq_prod,
+    Ising.log_sum_pow_card_mul_prod_cut_eq, Ising.sum_exp_eq_mul_sum_prod_mul_prod_cut,
+    Ising.sum_exp_ne_zero_of_re_field_pos, Ising.log_sum_exp_field_eq, Ising.exists_log_sum_exp_field_eq,
+    Ising.exists_log_sum_exp_field_eq_and_sum_inv_le, Ising.one_div_cosh_artanh_sq,
+    Ising.hasSum_moments_series, Ising.exists_moments_of_ferromagnet}
+  \leanok
+  \uses{thm:ising_lee_yang}
+  For ferromagnetic couplings $J \ge 0$ and a uniform real field $h$ there are
+  $\lambda_x \in [0, 1]$, independent of $h$, with
+  \[
+    \log Z(h) = \sum_{e \in E} J_e + \sum_{x \in V} \Big( \log (2 \cosh h)
+      + \tfrac12 \log \big(1 - \lambda_x / \cosh^2 h\big) \Big).
+  \]
+  Since the magnetisation is at most one, $u \sum_x (1 - (1 - u^2) \lambda_x)^{-1} \le |V|$ for
+  $u \in (0, 1)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Factor the fugacity polynomial over its zeros on the unit circle and pair each zero with its
+  conjugate.
+\end{proof}
+
+\begin{lemma}[Series of moments]
+  \label{lem:ising_moment_series}
+  \lean{sum_div_le_sqrt_pi_div, summable_moment_series, tsum_moment_tail_le,
+    tendsto_tsum_moment_series, exists_tendsto_of_tendsto_sub_tsum_moments,
+    eq_zero_of_frequently_hasSum_mul_pow_zero,
+    eq_of_forall_tsum_moment_series_eq}
+  \leanok
+  Let $a_k \in [0, 1]$ be non-increasing with $u \sum_{k < M} a_k (1 - u^2)^k \le 1$ for all
+  $u \in (0, 1)$ and $M$. Then $\sum_{k > N} a_k / k \le \sqrt{\pi / N}$. For sequences with
+  this tail bound and $a_0 = 1$, if $c_n - \sum_{k \ge 1} a_k(n) w^k / (2k)$ converges for every
+  $w \in (0, 1]$, then $c_n$ and every $a_k(n)$ converge.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The tail bound makes the series continuous in the moments, uniformly. Compactness gives limit
+  points of the moments, and the identity theorem for power series shows that they agree.
+\end{proof}
+
+\begin{theorem}[High-field series of the ferromagnetic Ising model]
+  \label{thm:ising_high_field}
+  \lean{Ising.exists_highField_series_of_tendsto, Ising.exists_highField_series}
+  \leanok
+  \uses{thm:ising_lee_yang_zeros, lem:ising_moment_series, thm:ising_pressure_exists}
+  Let $J \ge 0$ be a translation-invariant summable coupling on $\mathbb{Z}^\iota$. There are a
+  constant $c$, the limit of the bond energy per site, and a non-increasing sequence
+  $\mu_k \in [0, 1]$ with $\mu_0 = 1$ such that for every real $h$, with $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = c + \log (2 \cosh h) - \sum_{k \ge 1} \frac{\mu_k}{2k} w^k .
+  \]
+  The terms of order $> N$ add up to at most $w^{N+1} / \sqrt N$. The same holds for any sequence
+  of finite ferromagnetic graphs whose pressures converge.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Theorem~\ref{thm:ising_lee_yang_zeros} writes each finite-volume pressure in this form, with the
+  averages of $\lambda_x^k$ as coefficients; apply Lemma~\ref{lem:ising_moment_series}.
+\end{proof}
+
+\begin{theorem}[Nearest-neighbour high-field series]
+  \label{thm:ising_high_field_nn}
+  \lean{Ising.tendsto_sum_nearestNeighbourCoupling_div_card,
+    Ising.exists_highField_series_nearestNeighbour}
+  \leanok
+  \uses{thm:ising_high_field, lem:ising_bond_energy}
+  For nearest neighbours with couplings $K_i \ge 0$ on $\mathbb{Z}^\iota$ the constant of
+  Theorem~\ref{thm:ising_high_field} is $c = \sum_i K_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  A box of side lengths $n_j$ has $(n_i - 1) \prod_{j \ne i} n_j$ bonds in the direction $i$.
+\end{proof}
+
+\begin{lemma}[Cluster decomposition of a logarithmic derivative]
+  \label{lem:ising_cluster}
+  \lean{Finset.eq_sum_moebius, Finset.moebius_mul_eq_zero, Finset.moebius_coeff_eq_zero_of_lt_card,
+    Finset.moebius_image, Finset.partition_image, Finset.coeff_logDeriv_union,
+    Finset.moebius_eq_zero_of_union}
+  \leanok
+  Let $w$ be a weight on finite sets with $w(\emptyset) = 1$, $E_W = \sum_{S \subset W} w(S)
+  X^{|S|}$, $H_W = X E_W' / E_W$, and $\hat h(U) = \sum_{T \subset U} (-1)^{|U \setminus T|}
+  [X^m] H_T$. Then $\hat h(U) = 0$ if $|U| > m$, and also if $U = A \sqcup B$ with $A, B$ non-empty
+  and $w(S \cup T) = w(S) w(T)$ for $S \subset A$, $T \subset B$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The first claim is induction on $m$ through $X E_W' = E_W H_W$, since the degrees of M\"obius
+  transforms add under multiplication. The second holds because $H_{S \cup T} = H_S + H_T$.
+\end{proof}
+
+\begin{theorem}[Volume independence of the cluster coefficients]
+  \label{thm:ising_cayley_cluster}
+  \lean{Ising.coeff_logDeriv_cayley_eq}
+  \leanok
+  \uses{lem:ising_cluster}
+  Let $V$ be a finite abelian group with elements $g_i$, $i \in \iota$, and give the bond
+  $(x, x + g_i)$ the weight $a_i$ if $S$ cuts it. If $m \ge 1$ and no $n \ne 0$ with
+  $|n_i| \le 2m$ satisfies $\sum_i n_i g_i = 0$, then $[X^m] H_V = |V| c_m$, where $c_m$ is an
+  explicit sum over the sets $U \ni 0$ in $[-(m-1), m-1]^\iota$ which depends on $a$ only.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Write $[X^m] H_V$ as the sum of $\hat h(U)$. By Lemma~\ref{lem:ising_cluster} only connected sets
+  of at most $m$ sites contribute; translate each to contain the origin and lift it to
+  $\mathbb{Z}^\iota$.
+\end{proof}
+
+\begin{theorem}[High-field series with explicit coefficients]
+  \label{thm:ising_explicit_series}
+  \lean{Ising.sum_pow_zeros_cayley, Ising.explicit_highField_series_nearestNeighbour}
+  \leanok
+  \uses{thm:ising_cayley_cluster, thm:ising_lee_yang_zeros, lem:ising_moment_series,
+    thm:ising_high_field}
+  For nearest-neighbour couplings $K_i \ge 0$ on $\mathbb{Z}^\iota$ let $c_m$ be as in
+  Theorem~\ref{thm:ising_cayley_cluster} with $a_i = e^{-2 K_i}$ and
+  \[
+    \mu_n = 4^{-n} \Big( \binom{2n}{n} - 2 \sum_{m=1}^n \binom{2n}{n+m} c_m \Big).
+  \]
+  Then $\mu_n \in [0, 1]$, $\mu_n$ is non-increasing, and on growing cubes, with
+  $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = \sum_i K_i + \log (2 \cosh h) - \sum_{n \ge 1} \frac{\mu_n}{2n} w^n,
+  \]
+  the terms of order $> N$ adding up to at most $w^{N+1} / \sqrt N$. On a periodic lattice of side
+  $> 2n$ the $n$-th moment of $\cos^2(\theta / 2)$ over the Lee--Yang zeros $e^{i \theta}$ is
+  already $\mu_n$. For $\iota = 3$, isotropic $K$ and $y = e^{-4K}$, $\mu_n = 2 C_n(y) / 4^n$ with
+  the polynomials $C_n$ of arXiv 2612.02396.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Expand $\cos^{2n}(\theta/2)$ in $\cos m\theta$, so that the moments are power sums of the zeros,
+  which are the coefficients $[X^m] H_V$ up to sign. Periodic lattices and cubes have the same
+  pressure up to boundary terms, and the coefficients of the series are determined by its values.
+\end{proof}
+
+\begin{lemma}[High-temperature expansion]
+  \label{lem:ising_high_temperature}
+  \lean{Ising.exists_sum_exp_eq_high_temperature}
+  \leanok
+  For a finite set $E$ of bonds on a finite set $V$ there are sets $\partial A \subseteq V$,
+  $A \subseteq E$, of even size at most $2 |A|$, such that for all couplings $J$ and fields $h$
+  \[
+    Z = \prod_{e \in E} \cosh J_e \prod_{x \in V} 2 \cosh h_x
+      \sum_{A \subseteq E} \prod_{e \in A} \tanh J_e \prod_{x \in \partial A} \tanh h_x .
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Write $e^{J s s'} = \cosh J (1 + s s' \tanh J)$, expand the product over the bonds and sum each
+  spin.
+\end{proof}
+
+\begin{lemma}[Newton's recursion for a high-temperature polynomial]
+  \label{lem:ising_newton_divisibility}
+  \lean{Polynomial.natCast_mul_coeff_eq_sum_of_log_eval,
+    Polynomial.exists_eval_eq_pow_mul_of_recursion,
+    Polynomial.eval_one_add_X_pow_mul_of_recursion,
+    Polynomial.eval_sum_C_pow_mul_one_sub_X_pow_pos,
+    Polynomial.coeff_sum_C_mul_one_sub_X_pow, Polynomial.eval_sum_coeff_mul_one_sub_pow,
+    Polynomial.X_sub_one_pow_dvd_comp_X_sq_of_tanh_identity,
+    Polynomial.X_sub_one_pow_dvd_of_dvd_comp_X_sq,
+    Polynomial.rootMultiplicity_comp_of_rootMultiplicity_eq_one, hasDerivAt_moment_series}
+  \leanok
+  Let $F(w) = \sum_{A \subseteq E} t^{|A|} (1 - w)^{j_A}$ with $t \ge 0$, $j_A \le |A|$, and let
+  $\log F(w) = c - N \sum_k m_k w^k / (2 k)$ on $(0, 1)$ with $m_k \in [0, 1]$. Then the Taylor
+  coefficients $F_i$ and $g_k = -N m_k / 2$ satisfy $n F_n = \sum_i F_i g_{n - i}$, and
+  $(1 + t)^{n |E|} g_n = t^n q(t)$ for a polynomial $q$. If this holds with $t = \tanh K$ for all
+  $K \ge 0$, and $g_n$ is a nonzero multiple of $P(e^{-4K})$, then $(1 - y)^n$ divides $P(y)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Differentiate $\log F$ and compare coefficients. Each $F_i$ carries $t^i$, which gives the factor
+  $t^n$ by induction. With $a = e^{-2K}$ one has $t = (1 - a) / (1 + a)$, so $(1 - a)^n$ divides
+  $P(a^2)$; as $X^2 - 1$ has a simple zero at $1$, $(1 - y)^n$ divides $P(y)$.
+\end{proof}
+
+\begin{theorem}[The coefficients are divisible by $(1 - y)^n$]
+  \label{thm:ising_coefficient_divisibility}
+  \lean{Ising.exists_polynomial_highField_coefficient, Finset.exists_polynomial_coeff_logDeriv}
+  \leanok
+  \uses{thm:ising_explicit_series, lem:ising_high_temperature, lem:ising_newton_divisibility}
+  For isotropic nearest-neighbour coupling and every $n$ there is a polynomial $Q_n$ with
+  $\mu_n = (1 - y)^n Q_n(y)$, $y = e^{-4K}$, for all $K \ge 0$. For $\iota = 3$ this is the
+  statement that $B_n = C_n / (1 - y)^n$ is a polynomial (arXiv 2612.02396, theorem \texttt{C8} of
+  its development).
+\end{theorem}
+\begin{proof}
+  \leanok
+  $\mu_n$ is a polynomial in $y$ by Theorem~\ref{thm:ising_explicit_series}. On a periodic lattice
+  of side $2 n + 3$, Lemma~\ref{lem:ising_high_temperature} has the form required by
+  Lemma~\ref{lem:ising_newton_divisibility}, and the $n$-th moment there equals $\mu_n$.
+\end{proof}
+
+\begin{theorem}[The Lee--Yang measure of the infinite-volume pressure]
+  \label{thm:ising_lee_yang_measure}
+  \lean{TauCeti.isCompletelyMonotoneSeq_sum_pow_div, TauCeti.IsCompletelyMonotoneSeq.of_tendsto,
+    tsum_integral_pow_series_eq_neg_integral_log, Ising.exists_leeYang_measure}
+  \leanok
+  \uses{thm:ising_high_field}
+  For every summable translation-invariant ferromagnetic coupling on $\mathbb{Z}^\iota$ the
+  coefficients $\mu_k$ are completely monotone, hence the moments of a probability measure $\nu$ on
+  $[0, 1]$, and for all $h \ne 0$, with $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = c + \log (2 \cosh h) + \frac12 \int_0^1 \log (1 - w t) \, d\nu(t) .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  In finite volume $\mu_k$ is the average of $\lambda_x^k$ with $\lambda_x \in [0, 1]$, so
+  $\sum_j (-1)^j \binom{n}{j} \mu_{k + j}$ is the average of $\lambda_x^k (1 - \lambda_x)^n \ge 0$.
+  These inequalities pass to the limit, Hausdorff's theorem gives $\nu$, and the series of the
+  logarithm is integrated term by term.
+\end{proof}
+
+\begin{theorem}[Magnetization series]
+  \label{thm:ising_magnetization}
+  \lean{Ising.hasDerivAt_highField_pressure}
+  \leanok
+  \uses{thm:ising_high_field}
+  For $\mu_k \in [0, 1]$ and $h \ne 0$,
+  \[
+    \frac{d}{dh} \Big( c + \log (2 \cosh h) - \sum_{k \ge 1} \frac{\mu_k}{2k} w^k \Big)
+      = \tanh h \Big( 1 + \sum_{k \ge 1} \mu_k w^k \Big), \qquad w = \cosh^{-2} h .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  Differentiate term by term inside the unit disc and use $w' = -2 w \tanh h$.
+\end{proof}
+
+\begin{theorem}[The coefficient polynomials are integral, of degree at most $2n$]
+  \label{thm:ising_coefficient_integrality}
+  \lean{Ising.exists_intPolynomial_highField_coefficient,
+    Finset.exists_intPolynomial_coeff_logDeriv, Finset.natDegree_coeff_le_of_mul_eq,
+    Polynomial.exists_eq_one_sub_X_pow_mul}
+  \leanok
+  \uses{thm:ising_coefficient_divisibility, thm:ising_cayley_cluster}
+  On $\mathbb{Z}^d$ with isotropic coupling and every $n \ge 1$ there is $B_n \in \mathbb{Z}[y]$ of
+  degree at most $(d - 1) n$ with $\mu_n = 2 (1 - y)^n B_n(y) / 4^n$. For $d = 3$ this is Theorem
+  4.4 of arXiv 2612.02396 (\texttt{C8} of its development).
+\end{theorem}
+\begin{proof}
+  \leanok
+  Newton's recursion keeps integer coefficients and the degree bound $d m$. On the periodic lattice
+  of side $L$ the $m$-th coefficient is $L^d c_m$; sides $2m + 3$ and $2m + 4$ are coprime, so
+  $c_m \in \mathbb{Z}[y]$. Then $4^n \mu_n / 2$ is an integer polynomial of degree at most $d n$,
+  and division by the monic $(y - 1)^n$ keeps integrality.
+\end{proof}
+
+\begin{theorem}[Hardy--Littlewood--Karamata Tauberian theorem]
+  \label{thm:power_series_tauberian}
+  \lean{Real.tendsto_sum_range_div_rpow_of_tendsto_one_sub_rpow_mul_tsum}
+  \leanok
+  Let $a_k \ge 0$, $\rho > 0$, let $\sum_k a_k w^k$ converge for $0 \le w < 1$, and let
+  $(1 - w)^\rho \sum_k a_k w^k \to A$ as $w \uparrow 1$. Then
+  \[
+    \frac{1}{n^\rho} \sum_{k < n} a_k \to \frac{A}{\Gamma(\rho + 1)} .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  (Karamata.) The statement holds with the series tested against $f(w^k)$ for monomials $f$, hence
+  for polynomials, hence by the Weierstrass theorem for continuous $f$. Squeeze
+  $y \mapsto y^{-1} 1_{y \ge e^{-1}}$ between continuous functions.
+\end{proof}
+
+\begin{theorem}[Monotone density theorem]
+  \label{thm:monotone_density}
+  \lean{Real.tendsto_rpow_mul_of_antitone}
+  \leanok
+  Let $a$ be non-increasing, $\rho > 0$ and $n^{-\rho} \sum_{k < n} a_k \to B$. Then
+  $n^{1 - \rho} a_n \to \rho B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Monotonicity bounds $a_n$ on both sides by the slopes of the partial sums over
+  $[n, \lambda n]$ and $[\mu n, n]$. Let $\lambda \downarrow 1$ and $\mu \uparrow 1$.
+\end{proof}
+
+\begin{lemma}[Tails of series of order $n^{-3/2}$]
+  \label{lem:series_tail_asymptotics}
+  \lean{Real.tendsto_tsum_nat_add_div, Real.tendsto_sqrt_mul_tsum_nat_add}
+  \leanok
+  If $b_n / d_n \to L$ with $d > 0$ summable, the ratio of the tails of $b$ and $d$ tends to $L$.
+  Consequently, if $n^{3/2} b_n \to c$ then $\sqrt N \sum_{n > N} b_n \to 2 c$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Sum the bound $|b_n - L d_n| \le \varepsilon d_n$ over the tail. For the second statement take
+  $d_n = n^{-1/2} - (n+1)^{-1/2}$, whose tails telescope.
+\end{proof}
+
+\begin{theorem}[Spontaneous magnetization and the high-field coefficients]
+  \label{thm:ising_spontaneous_magnetization}
+  \lean{Ising.exists_magnetization_asymptotics, Ising.exists_magnetization_asymptotics_of_tendsto,
+    Ising.exists_spontaneous_magnetization}
+  \leanok
+  \uses{thm:power_series_tauberian, thm:monotone_density, lem:series_tail_asymptotics}
+  Let $J \ge 0$ be a translation invariant summable coupling on $\mathbb{Z}^d$, $p$ the pressure
+  and $\mu_n$ the coefficients of its high-field series. Then $p$ has a right derivative
+  $m \ge 0$ at $h = 0$, equal to $\lim_{h \downarrow 0} p'(h)$, and
+  \[
+    \sqrt n \, \mu_n \to \frac{m}{\sqrt \pi}, \qquad
+    \sqrt N \sum_{n > N} \frac{\mu_n}{2 n} \to \frac{m}{\sqrt \pi} .
+  \]
+  (arXiv 2612.02396, Theorem \texttt{thm:magnetizationintro}, states this for nearest neighbours
+  on the cubic lattice.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  $p$ is convex as a limit of convex functions, so $p'(h)$ decreases to a limit $m$. With
+  $w = 1 / \cosh^2 h$ one has $p'(h) = \sqrt{1 - w} \sum_{k \ge 0} \mu_k w^k$. The Tauberian
+  theorem with $\rho = 1/2$ gives $\sum_{k < n} \mu_k \sim 2 m \sqrt{n / \pi}$, and $\mu$ is
+  non-increasing.
+\end{proof}
+
+\begin{theorem}[Analyticity of the high-field series and recovery of its coefficients]
+  \label{thm:ising_germ_recovery}
+  \lean{analyticOnNhd_tsum_mul_pow_of_norm_le, eq_zero_of_frequently_hasSum_mul_pow_zero_of_norm_lt_one,
+    eq_of_frequently_tsum_moment_series_eq}
+  \leanok
+  A power series with bounded coefficients over $\mathbb{R}$ or $\mathbb{C}$ is analytic on the
+  unit disc, and its coefficients are determined by its values on any set accumulating at a point
+  of the disc. Hence the coefficients $\mu_n \in [0, 1]$, $n \ge 1$, of the high-field series are
+  determined by the pressure at any set of values of $w = 1 / \cosh^2 h$ accumulating inside
+  $(-1, 1)$, and by the identity theorem an analytic function on the disc that agrees with the
+  series near one point agrees with it everywhere. (arXiv 2612.02396, Theorem 6.2.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The radius of convergence is at least one. The sum vanishes near the accumulation point by the
+  principle of isolated zeros, hence on the whole disc, which is connected; at the origin all
+  coefficients are then zero.
+\end{proof}
+
+\begin{lemma}[Counting connected sets]
+  \label{lem:connected_subsets_count}
+  \lean{SimpleGraph.exists_walk_support_toFinset_eq, SimpleGraph.card_le_pow_of_forall_preconnected}
+  \leanok
+  In a graph of maximum degree $\Delta$ at most $\Delta^{2 (n-1)}$ connected sets of $n$ vertices
+  contain a given vertex.
+\end{lemma}
+\begin{proof}
+  \leanok
+  A connected set is visited by a closed walk of length $2(n-1)$, built by adding one detour for
+  each new vertex.
+\end{proof}
+
+\begin{lemma}[Minimal cuts are connected]
+  \label{lem:minimal_cut_connected}
+  \lean{SimpleGraph.eq_edgeBoundary_of_subset, SimpleGraph.eq_of_closed_subset_edgeBoundary}
+  \leanok
+  Suppose a family $B$ of cycles generates the cycle space of a graph, and $S$ and its complement
+  are connected. Then the edge boundary of $S$ is connected for the relation of lying on a common
+  member of $B$. (Tim\'ar.)
+\end{lemma}
+\begin{proof}
+  \leanok
+  A part of the boundary closed under the relation meets every member of $B$ evenly, hence is an
+  edge boundary, and a nonempty edge boundary inside that of $S$ equals it.
+\end{proof}
+
+\begin{theorem}[Peierls estimate]
+  \label{thm:peierls_finite_graph}
+  \lean{SimpleGraph.IsContour, SimpleGraph.sum_minus_le_sum_contour_mul,
+    SimpleGraph.injOn_edgeBoundary_contour}
+  \leanok
+  On a connected finite graph with plus spins on a connected set $B$, the probability that the spin
+  at $x$ is $-1$ is at most $\sum_\gamma e^{-2 \beta |\partial \gamma|}$ over the connected sets
+  $\gamma \ni x$ with connected complement containing $B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Take for $\gamma$ the complement of the region reached from $B$ without entering the minus
+  cluster of $x$, and flip the spins inside it.
+\end{proof}
+
+\begin{theorem}[Contours in a cube]
+  \label{thm:box_contour_sum}
+  \lean{TauCeti.preconnected_box, TauCeti.preconnected_boxBoundary, TauCeti.sum_contour_exp_le}
+  \leanok
+  \uses{lem:connected_subsets_count, lem:minimal_cut_connected, thm:peierls_finite_graph}
+  In a cube of $\mathbb{Z}^d$, $d \ge 2$, if $64 d^2 e^{-2 \beta} \le 1/8$, the contours around any
+  site have total weight at most $1/4$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The plaquettes generate the cycles of the cube, so a contour boundary is plaquette-connected; it
+  has an edge on a ray from $x$ at distance smaller than its size.
+\end{proof}
+
+\begin{theorem}[Spontaneous magnetization at low temperature]
+  \label{thm:ising_low_temperature}
+  \lean{Ising.log_partition_sub_ge, Ising.exists_spontaneous_magnetization_ge_half}
+  \leanok
+  \uses{thm:box_contour_sum, thm:ising_spontaneous_magnetization}
+  For the nearest-neighbour ferromagnet on $\mathbb{Z}^d$, $d \ge 2$, with
+  $512 d^2 e^{-2 \beta} \le 1$, the pressure has a right derivative $m \ge 1/2$ at $h = 0$. Hence
+  $\sqrt n\,\mu_n \to m / \sqrt\pi > 0$. (Peierls; Griffiths.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  With plus boundary every spin has mean at least $1/2$, so by convexity the field raises the
+  logarithm of the partition function by at least $h n^d / 2$, and the boundary condition costs
+  only a surface term.
+\end{proof}
+
+\begin{theorem}[The Ising phase transition in dimension $d \ge 2$]
+  \label{thm:ising_critical_beta_finite}
+  \lean{Ising.sum_minus_le_div_four, TauCeti.gibbsDistribution_isingPotential_minus_le,
+    TauCeti.not_existsUnique_isIsingGibbs_of_le, TauCeti.isingCriticalBeta_le_log,
+    TauCeti.isingCriticalBeta_lt_top}
+  \leanok
+  \uses{thm:box_contour_sum, thm:peierls_finite_graph}
+  Let $\beta_c(d)$ be the supremum of the $\beta \ge 0$ at which the zero-field Ising model on
+  $\mathbb{Z}^d$ has a unique Gibbs measure (Tau Ceti's \texttt{isingCriticalBeta}, which Tau Ceti
+  shows to be positive). For $d \ge 2$, $\beta_c(d) \le \tfrac12 \log (512 d^2) < \infty$.
+  (Peierls; Dobrushin.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  In every finite volume with plus boundary condition $P(\sigma_0 = -1) \le 1/4$: on a large cube
+  this is Peierls's estimate, and the probability increases with the volume. Hence the plus state
+  and its image under the spin flip are different Gibbs measures.
+\end{proof}
+
+\begin{lemma}[Boundary conditions are boundary fields]
+  \label{lem:ising_boundary_fields}
+  \lean{SimpleGraph.exists_sum_piFinset_exp_isingEnergy_eq, SimpleGraph.isingEnergy_eq_induce,
+    SimpleGraph.isingEnergy_iso}
+  \leanok
+  On a finite graph, fixing the spins outside $S$ to $z$ gives, up to a constant factor, the Ising
+  model on the graph induced on $S$, whose field at $i$ is increased by
+  $\sum_{k \notin S, k \sim i} J_{ik} z_k$. The energy is invariant under graph isomorphisms.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The edges lie inside $S$, cross it, or lie outside, and the last contribute a constant.
+\end{proof}
+
+\begin{lemma}[Plus boundary condition as a graph model]
+  \label{lem:plus_boundary_graph}
+  \lean{TauCeti.integral_gibbsDistribution_isingPotential_bot}
+  \leanok
+  The Gibbs distribution in a finite volume $\Delta \subset \mathbb{Z}^d$ with plus boundary
+  condition is the Ising model on the graph induced on $\Delta$, with coupling $\beta$ and field
+  $h + \beta \, \#\{w \notin \Delta : w \sim v\}$ at $v$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Sum the potential over the sites of $\Delta$, the bonds inside and the bonds leaving $\Delta$.
+\end{proof}
+
+\begin{theorem}[Uniqueness and magnetization]
+  \label{thm:ising_uniqueness_criterion}
+  \lean{TauCeti.existsUnique_isIsingGibbs_iff,
+    TauCeti.existsUnique_isIsingGibbs_iff_integral_spin_eq_zero,
+    TauCeti.IsPlusState.integral_spin_mono, TauCeti.IsPlusState.integral_spin_nonneg,
+    TauCeti.spin_eq_indicator_plusOn, TauCeti.integral_spin_eq_two_mul_sub_one,
+    TauCeti.IsPlusState.tendsto_integral_spin}
+  \leanok
+  \uses{lem:plus_boundary_graph}
+  For $\beta \ge 0$ there is exactly one Gibbs measure if and only if the plus and minus states
+  give $\{\sigma_0 = 1\}$ the same probability; at zero field, if and only if the plus state has
+  $\langle \sigma_0 \rangle = 0$. The magnetization $\langle \sigma_0 \rangle_+$ is nondecreasing
+  in $\beta \ge 0$ and $h \ge 0$. (Lebowitz--Martin-L\"of; Ginibre.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The minus and plus states bracket every Gibbs measure, and
+  $\sum_{i \in A} 1_{\sigma_i = 1} - 1_{\sigma_A = 1}$ is nondecreasing in the spins, so a Gibbs
+  measure with the one-site marginals of the plus state is the plus state. Monotonicity is
+  Ginibre's comparison in finite volume.
+\end{proof}
+
+\begin{theorem}[The two sides of the critical temperature]
+  \label{thm:ising_two_sides}
+  \lean{TauCeti.existsUnique_isIsingGibbs_of_lt_criticalBeta,
+    TauCeti.IsPlusState.integral_spin_pos_of_criticalBeta_lt}
+  \leanok
+  \uses{thm:ising_uniqueness_criterion, thm:ising_critical_beta_finite}
+  The zero-field Gibbs measure is unique for $0 \le \beta < \beta_c(d)$, and
+  $\langle \sigma_0 \rangle_+ > 0$ for $\beta > \beta_c(d)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  By monotonicity the set of $\beta$ with zero magnetization is an interval containing $0$.
+\end{proof}
+
+\begin{lemma}[Recovering an exponent from second differences]
+  \label{lem:second_difference_exponent}
+  \lean{Real.tendsto_rpow_mul_secondDifference, Real.tendsto_logb_secondDifference_ratio}
+  \leanok
+  Let $x^\alpha g''(x) \to A$ as $x \to 0^+$ and put
+  $H(d) = (g(d) - 2 g(2d) + g(3d))/d^2$. Then $d^\alpha H(d) \to A c$ for a constant $c > 0$
+  depending on $\alpha$, and if $A \ne 0$ then $\log_2 (H(d) / H(2d)) \to \alpha$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Compare $g$ with a multiple of a function with second derivative $x^{-\alpha}$, by the mean value
+  theorem for second differences.
+\end{proof}
+
+\begin{theorem}[Magnetization and the derivative of the pressure]
+  \label{thm:ising-pressure-derivative}
+  \lean{TauCeti.IsPlusState.mul_integral_spin_le_pressure_sub,
+    TauCeti.IsPlusState.hasDerivWithinAt_pressure_Ioi,
+    TauCeti.isingPressure_neg,
+    TauCeti.IsMinusState.hasDerivWithinAt_pressure_Iio,
+    TauCeti.differentiableAt_isingPressure_iff_existsUnique}
+  \leanok
+  Let $\beta\ge0$ and let $p(h)=\lim_\Lambda|\Lambda|^{-1}\log Z_\Lambda(h)$ be the free-boundary
+  pressure of the nearest-neighbour Ising model along a F{\o}lner family of volumes of $\mathbb{Z}^d$. Let
+  $m_\pm(h)$ be the expectation of $\sigma_0$ in the plus and minus states. Then
+  $m_+(h)(h'-h)\le p(h')-p(h)$ for all $h,h'$, the right derivative of $p$ at $h$ is $m_+(h)$, the
+  left derivative is $m_-(h)$, and $p$ is differentiable at $h$ if and only if there is exactly one
+  Gibbs measure (Lebowitz--Martin-L\"of; Friedli--Velenik, Proposition~3.29 and Theorem~3.34).
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:ising_uniqueness_criterion}
+  The free and plus boundary conditions have the same pressure. Jensen's inequality gives, with plus
+  boundary condition in $\Lambda$,
+  \begin{align*}
+    (h'-h)\sum_{x\in\Lambda}\langle\sigma_x\rangle^+_{\Lambda,h}
+      &\le\log Z^+_\Lambda(h')-\log Z^+_\Lambda(h)
+  \end{align*}
+  for all $h,h'$. For $h'\ge h$ use $\langle\sigma_x\rangle^+_{\Lambda,h}\ge m_+(h)$. For $h'<h$
+  use $\langle\sigma_x\rangle^+_{\Lambda,h}\le\langle\sigma_0\rangle^+_{B,h}$ when $x+B\subset\Lambda$
+  (monotonicity in the volume and translation covariance), divide by $|\Lambda|$, and let
+  $\Lambda\to\infty$ and then $B\to\mathbb{Z}^d$. The inequality makes $m_+$ nondecreasing, and $m_+$ is
+  right continuous as a decreasing limit of continuous functions. Spin flip gives the left
+  derivative, and the two derivatives agree exactly when $m_+=m_-$.
+\end{proof}
+
+\begin{theorem}[Uniqueness in a nonzero field]
+  \label{thm:ising-unique-field}
+  \lean{TauCeti.exists_isingPressure_and_differentiableAt_iff,
+    TauCeti.existsUnique_isIsingGibbs_of_ne_zero,
+    TauCeti.not_differentiableAt_isingPressure_of_criticalBeta_lt}
+  \leanok
+  For $\beta\ge0$ and $h\ne0$ the nearest-neighbour Ising model on $\mathbb{Z}^d$ has exactly one Gibbs
+  measure (Lebowitz--Martin-L\"of; Preston). The pressure along the cubes exists, and at $h=0$ it is
+  not differentiable when $\beta>\beta_c(d)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:ising-pressure-derivative, thm:ising_two_sides}
+  By the Lee--Yang theorem the pressure along the cubes is a convergent series away from $h=0$, and
+  the series can be differentiated term by term. Apply
+  Theorem~\ref{thm:ising-pressure-derivative}. Above $\beta_c(d)$ the plus state has positive
+  magnetization, so the Gibbs measure is not unique.
+\end{proof}
+
+\begin{lemma}[Roots-of-unity filter]
+  \label{lem:roots_of_unity_filter}
+  \lean{Polynomial.sum_pow_mul_eval_pow_mul}
+  \leanok
+  Let $\zeta$ be a primitive $q$-th root of unity in an integral domain, and let $P$ be a polynomial
+  of degree less than $q$. Then for $k<q$
+  \[
+    \sum_{j<q}\zeta^{-jk}P(\zeta^jy)=q\,[y^k]P\cdot y^k .
+  \]
+\end{lemma}
+\begin{proof}
+  \leanok
+  Expand $P$ and use that $\sum_{j<q}\zeta^{j(m-k)}$ vanishes for $m\ne k$, $m<q$.
+\end{proof}
+
+\begin{remark}
+  The coefficient rows $B_n$ of the high-field series have degree at most $2n$, so
+  Lemma~\ref{lem:roots_of_unity_filter} with $q=2n+1$ recovers each coefficient $[y^k]B_n$ from the
+  values of $B_n$ at the rotations $\zeta^jy$. This is the root-average form of the coefficients in
+  Theorem~4.5 and equation~(1.6) of \emph{An exact solution} (arXiv 2612.02396), where the average is
+  written as a field trace; the trace form is not restated.
+\end{remark}
+
+\begin{theorem}[Random currents and the switching lemma]
+  \label{thm:random_current_switching}
+  \lean{MeasureTheory.Current.hasSum_current, MeasureTheory.Current.card_prod_eq,
+    MeasureTheory.Current.tsum_switching}
+  \leanok
+  Let $X$ be a finite group, $\chi_e\colon X\to\{\pm1\}$ characters and $J_e$ real couplings,
+  $e\in E$ finite. For a current $n\colon E\to\mathbb{N}$ put $w(n)=\prod_eJ_e^{n_e}/n_e!$ and
+  $\partial n=\prod_e\chi_e^{n_e}$. Then for every character $\psi$
+  \[
+    \sum_{x\in X}\psi(x)\exp\Big(\sum_eJ_e\chi_e(x)\Big)=|X|\sum_{\partial n=\psi}w(n),
+  \]
+  and for every bounded $F$
+  \[
+    \sum_{\partial n_1=\psi_1,\ \partial n_2=\psi_2}w(n_1)w(n_2)F(n_1+n_2)
+    =\sum_{\partial n_1=\psi_1\psi_2,\ \partial n_2=1}w(n_1)w(n_2)F(n_1+n_2)
+      \mathbf{1}\big[\exists k\le n_1+n_2,\ \partial k=\psi_2\big]
+  \]
+  (Griffiths--Hurst--Sherman; Aizenman; Duminil-Copin--Tassion, Lemma~2.2). Graphs, hypergraphs and
+  external fields are all instances, with no ghost vertex and no sign condition on $J$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Expand each exponential and use the orthogonality of characters. For the switching identity group
+  the pairs by $N=n_1+n_2$: the weight becomes $w(N)$ times a binomial coefficient, which counts
+  subsets of the multiset of edges of $N$. In a group of exponent two, symmetric difference with a
+  fixed subset of product $\psi_2$ maps the subsets of product $\psi_2$ onto those of product $1$.
+\end{proof}
+
+\begin{lemma}[Sources and connectivity]
+  \label{lem:odd_degree_reachable}
+  \lean{SimpleGraph.exists_subset_odd_card_filter_iff_reachable}
+  \leanok
+  A finite set $F$ of edges has a subset whose vertices of odd degree are exactly $u\ne v$ if and
+  only if $u$ and $v$ are joined by edges of $F$ (Schrijver, \emph{$T$-joins}; Aizenman).
+\end{lemma}
+\begin{proof}
+  \leanok
+  Take the edges of a path. Conversely, if $u$ and $v$ were not joined, the edges of the component of
+  $u$ would have exactly one vertex of odd degree, contradicting double counting.
+\end{proof}
+
+\section{The phase transition of the square lattice}
+
+\begin{theorem}[A logarithmic singularity is not twice differentiable]
+  \label{thm:ising_log_singularity}
+  \lean{MeasureTheory.not_contDiffAt_two_integral_log}
+  \leanok
+  Let $t, B, C$ be $C^2$ near $\beta_0$ with $t(\beta_0) = t'(\beta_0) = 0 < t''(\beta_0)$ and
+  $B(\beta_0), C(\beta_0) > 0$, and let $u$ be continuous with
+  $\kappa x^2 \le u(x) \le M x^2$ on $[-r, r]$. Then
+  \[
+    F(\beta) = \int_{-r}^r \!\! \int_{-r}^r
+      \log \big( t(\beta) + B(\beta) u(x) + C(\beta) u(y) \big) \, dy \, dx
+  \]
+  is not $C^2$ at $\beta_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Differentiate twice under the integral for $\beta \ne \beta_0$. The term $t'' / D$ integrates to
+  at least a multiple of $\log (1 / t)$, the term $(t' / D)^2$ stays bounded because
+  $t'^2 \le K t$, and the other terms are bounded. So $F'' \to +\infty$.
+\end{proof}
+
+\begin{theorem}[The critical point]
+  \label{thm:ising_critical_point}
+  \lean{Ising.exists_sinh_mul_sinh_eq_one, Ising.not_contDiffAt_two_onsager_integral,
+    Ising.not_contDiffAt_two_of_tendsto_pressure}
+  \leanok
+  \uses{thm:ising_log_singularity, thm:ising_onsager}
+  Let $K_0, K_1 > 0$. There is $\beta_0 > 0$ with
+  $\sinh (2 \beta_0 K_0) \sinh (2 \beta_0 K_1) = 1$, and at any such point the free energy of the
+  square lattice, as a function of $\beta$, is not $C^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  In Onsager's formula the argument of the logarithm is
+  $t + B (1 - \cos\theta) + C (1 - \cos\varphi)$ with $B = \sinh 2 \beta K_1$,
+  $C = \sinh 2 \beta K_0$ and
+  $t = (1 - B C)^2 / (\cosh 2 \beta K_0 \cosh 2 \beta K_1 + B + C)$.
+  Apply Theorem~\ref{thm:ising_log_singularity}.
+\end{proof}

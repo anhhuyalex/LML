@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
 /-!
@@ -33,10 +34,8 @@ variable {d : ℕ}
 
 /-- The dot product of two unit vectors lies in `[-1, 1]` (Cauchy–Schwarz). -/
 lemma dotProduct_mem_Icc_of_unit {x x' : Fin d → ℝ} (hx : x ⬝ᵥ x = 1) (hx' : x' ⬝ᵥ x' = 1) :
-    x ⬝ᵥ x' ∈ Set.Icc (-1 : ℝ) 1 := by
-  have h := sq_dotProduct_le x x'
-  rw [← dotProduct_self_eq_sum_sq, ← dotProduct_self_eq_sum_sq, hx, hx'] at h
-  exact abs_le.mp (sq_le_one_iff_abs_le_one _ |>.mp (by simpa using h))
+    x ⬝ᵥ x' ∈ Set.Icc (-1 : ℝ) 1 :=
+  abs_le.1 (abs_dotProduct_le_of_self_le x x' hx.le hx'.le)
 
 /--
 **Orthant probability for two half-spaces.** For unit vectors `x, x'`, the standard Gaussian gives

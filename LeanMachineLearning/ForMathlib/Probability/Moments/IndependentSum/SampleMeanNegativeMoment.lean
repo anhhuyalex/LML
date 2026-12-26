@@ -315,14 +315,13 @@ private lemma abs_integral_mul_rpow_sub_le {α : Type*} [MeasurableSpace α] {μ
   filter_upwards [e4, hY0] with x hx hx0
   have h3 : max (Y x) b ^ (-p) ≤ Y x ^ (-p) :=
     Real.rpow_le_rpow_of_nonpos hx0 (le_max_left _ _) (neg_nonpos.2 hp)
-  have h4 : 0 ≤ max (Y x) b ^ (-p) := by positivity
   rw [← hx]
-  exact pow_le_pow_left₀ (sub_nonneg.2 h3) (sub_le_self _ h4) 4
+  exact pow_le_pow_left₀ (sub_nonneg.2 h3) (sub_le_self _ (by positivity)) 4
 
 /-- The truncated weight satisfies the assumptions of the expansion for a smooth weight. -/
 private lemma tendsto_mul_integral_mean_mul_max_rpow {A B : Ω → ℝ} (hA : MemLp A 4 ν)
-    (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) {p : ℝ} (hp : 0 ≤ p) :
-    let h := fun k : ℝ => max k ((∫ x, A x ∂ν) / 2) ^ (-p)
+    (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) {p : ℝ} (hp : 0 ≤ p)
+    {h : ℝ → ℝ} (hh : ∀ k, h k = max k ((∫ x, A x ∂ν) / 2) ^ (-p)) :
     Tendsto (fun n : ℕ => ∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
         atTop (𝓝 ((∫ x, A x ∂ν) ^ (-p))) ∧
       Tendsto (fun n : ℕ => (n : ℝ) *
@@ -330,24 +329,22 @@ private lemma tendsto_mul_integral_mean_mul_max_rpow {A B : Ω → ℝ} (hA : Me
               ∂Measure.pi fun _ => ν)
             / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
           - ∫ x, B x ∂ν)) atTop (𝓝 (-(p / ∫ x, A x ∂ν) * cov[A, B; ν])) := by
-  intro h
   set a := ∫ x, A x ∂ν with hadef
   have he : h =ᶠ[𝓝 a] fun k => k ^ (-p) := by
     filter_upwards [eventually_gt_nhds (show a / 2 < a by linarith)] with k hk
-    change max k (a / 2) ^ (-p) = k ^ (-p)
-    rw [max_eq_left hk.le]
+    rw [hh, max_eq_left hk.le]
   have hha : h a = a ^ (-p) := he.self_of_nhds
   have hderiv : HasDerivAt h (-p * a ^ (-p - 1)) a :=
     (Real.hasDerivAt_rpow_const (Or.inl ha.ne')).congr_of_eventuallyEq he
   have hsmooth : ContDiffAt ℝ 2 h a :=
     (Real.contDiffAt_rpow_const_of_ne ha.ne').congr_of_eventuallyEq he
   have hbound : ∀ k ∈ Set.Ici (0 : ℝ), ‖h k‖ ≤ (a / 2) ^ (-p) := fun k _ => by
-    rw [Real.norm_of_nonneg (by positivity)]
+    rw [hh, Real.norm_of_nonneg (by positivity)]
     exact Real.rpow_le_rpow_of_nonpos (by positivity) (le_max_right _ _) (neg_nonpos.2 hp)
   obtain ⟨M, hM⟩ := hsmooth.exists_norm_sub_sub_fderiv_le_mul_sq hbound
   have hT : ∀ t ∈ Set.Ici (0 : ℝ), |h t - h a - fderiv ℝ h a (t - a)| ≤ M * ‖t - a‖ ^ 2 :=
     fun t ht => by simpa [Real.norm_eq_abs, sq_abs] using hM t ht
-  have hm : Measurable h := by fun_prop
+  have hm : Measurable h := by rw [funext hh]; fun_prop
   have h0 : h a ≠ 0 := hha ▸ (Real.rpow_pos_of_pos ha _).ne'
   constructor
   · obtain ⟨C, hC⟩ := exists_abs_integral_comp_mean_sub_le (ν := ν) hA hm (convex_Ici 0) hA0 hT
@@ -421,7 +418,7 @@ theorem tendsto_mul_integral_mean_mul_rpow_mean_div_sub {A B : Ω → ℝ} (hAm 
   obtain ⟨c, hc, htail⟩ := exists_measureReal_mean_pi_le_le_exp (ν := ν) hAm hAi
     (hA0.mono fun x hx => hx.le) ha
   obtain ⟨hZ, hlim⟩ := tendsto_mul_integral_mean_mul_max_rpow hA hB
-    (hA0.mono fun x hx => hx.le) ha hp
+    (hA0.mono fun x hx => hx.le) ha hp fun _ => rfl
   rw [← hadef] at hZ hlim htail
   set K := ∫ z : Fin m → Ω, ((m : ℝ)⁻¹ * ∑ j, A (z j)) ^ (-(4 * p)) ∂Measure.pi fun _ => ν
   have herr : ∀ (F : (n : ℕ) → (Fin n → Ω) → ℝ) (V : ℝ),
