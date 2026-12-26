@@ -47,13 +47,6 @@ theorem le_add_rpow_div {x a : ℝ} (hx : 0 ≤ x) (ha : 0 < a) {p : ℝ} (hp : 
       exact mul_le_mul_of_nonneg_left h1 hx
     linarith [ha]
 
-/-- For `x ≥ 0`, `a > 0`: `x ≤ a + x^{2k} / a^{2k-1}` (Markov-type pointwise bound). -/
-theorem le_add_pow_div {x a : ℝ} (hx : 0 ≤ x) (ha : 0 < a) {k : ℕ} (hk : 1 ≤ k) :
-    x ≤ a + x ^ (2 * k) / a ^ (2 * k - 1) := by
-  have h1 : 1 ≤ 2 * k := by omega
-  have h := le_add_rpow_div hx ha (p := ((2 * k : ℕ) : ℝ)) (by exact_mod_cast h1)
-  rwa [← Nat.cast_pred h1, Real.rpow_natCast, Real.rpow_natCast] at h
-
 /-- **Expectation of a maximum of norms from `p`-th moments.** For vector-valued `Δ i`, `i` in a
 nonempty finite set `s`, with integrable `p`-th powers of the norms (`p ≥ 1`), a finite measure
 and every `a > 0`, `∫ max_{i ∈ s} ‖Δ_i‖ ≤ a μ(univ) + (∑_{i ∈ s} ∫ ‖Δ_i‖^p) / a^{p-1}`. -/

@@ -70,7 +70,7 @@ omit [MeasurableSpace Z] in
 /-- The inner tilted average of a kernel bounded by `D` is bounded by `D`. -/
 private theorem abs_integral_tilted_kernel_le (ψ : T → ℝ) (z : Z) (x : T)
     (hu : ∀ t, |u t x| ≤ D) : |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ D :=
-  norm_integral_tilted_le_of_forall_norm_le ((abs_nonneg _).trans (hu x)) fun _ =>
+  norm_integral_le_of_forall_norm_le ((abs_nonneg _).trans (hu x)) fun _ =>
     (Real.norm_eq_abs _).trans_le (hu _)
 
 /-- `|U(ψ)(x)| ≤ α D` for a kernel bounded by `D`. -/

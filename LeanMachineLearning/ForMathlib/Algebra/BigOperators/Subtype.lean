@@ -18,7 +18,6 @@ public import Mathlib.Data.Fintype.BigOperators
 * `Finset.card_univ_filter_coe`, `Finset.prod_univ_erase_coe`, `Finset.prod_univ_erase_erase_coe`:
   counting and multiplying over a finset viewed as a type.
 * `Finset.prod_erase_eq_prod_erase`: removing either of two members with the same value of `f`.
-* `Finset.sum_ite_mul_eq_card_mul`: the sum over a class on which the summand is constant.
 -/
 
 @[expose] public section
@@ -70,14 +69,6 @@ theorem prod_univ_erase_erase_coe {α M : Type*} [DecidableEq α] [CommMonoid M]
     exact ⟨⟨x, hx.1.1⟩, by
       simpa only [mem_coe, mem_erase, mem_univ, and_true, ne_eq, Subtype.ext_iff]
         using ⟨hx.2, hx.1.2⟩, rfl⟩
-
-/-- A sum of `Y` against the indicator of a class on which `Y` is constant is the size of the class
-times the common value. -/
-theorem sum_ite_mul_eq_card_mul {α R : Type*} [NonAssocSemiring R] (s : Finset α) (P : α → Prop)
-    [DecidablePred P] {Y : α → R} {y : R} (hY : ∀ a ∈ s, P a → Y a = y) :
-    ∑ a ∈ s, (if P a then 1 else 0) * Y a = ((s.filter P).card : R) * y := by
-  rw [← nsmul_eq_mul, ← sum_const, sum_filter]
-  exact sum_congr rfl fun a ha => by split_ifs with h <;> simp [*]
 
 /-- If `f` takes the same value at two members of `s`, removing either of them leaves the same
 product. No cancellation is needed. -/

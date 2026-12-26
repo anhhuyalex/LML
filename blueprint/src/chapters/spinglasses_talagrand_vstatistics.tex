@@ -1256,7 +1256,7 @@ point of Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} for $\theta_q$ at densit
       SpinGlasses.integral_sq_integral_tilted_deriv_le_of_tiltedFieldOperator_fixedPoint,
       SpinGlasses.hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential,
       SpinGlasses.abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential,
-      MeasureTheory.norm_integral_tilted_le_of_forall_norm_le}
+      MeasureTheory.norm_integral_le_of_forall_norm_le}
 \leanok
 \uses{def:sg-tal:vstat-field-operator,lem:sg-tal:vstat-field-fixed-point}
 \talsource{(5.67)--(5.68)}
@@ -3434,9 +3434,7 @@ The book has no counterpart: it writes $\mathbb E_\xi$ inside the Gibbs average 
 \end{remark}
 
 \begin{lemma}[Model-free Cauchy--Schwarz for square roots of bounded nonnegative functions]\label{lem:sg-tal:vstat-formathlib-sqrt-cs}
-\lean{MeasureTheory.integral_sqrt_mul_sqrt_le, MeasureTheory.integral_sqrt_le_sqrt_integral,
-      MeasureTheory.abs_integral_le_of_abs_le_sqrt_mul_sqrt,
-      MeasureTheory.integral_sqrt_mul_sqrt_le_of_integrable,
+\lean{MeasureTheory.integral_sqrt_mul_sqrt_le_of_integrable,
       MeasureTheory.integral_sqrt_le_sqrt_integral_of_integrable,
       MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt}
 \leanok
@@ -3450,7 +3448,7 @@ Let $\mu$ be a probability measure and $a,b\ge0$ measurable functions bounded by
 (a) $\sqrt a,\sqrt b$ are bounded, hence in $L^2$, and $\int(\sqrt a)^2=\int a$; apply the Cauchy--Schwarz inequality. (b) is (a) with $b=1$. (c) If $D$ is not integrable, $\int D=0$ and the right side is nonnegative. Otherwise $|\int D|\le\int|D|\le A\int\sqrt a\sqrt b+B\int\sqrt a$, and apply (a), (b).
 \end{proof}
 \begin{remark}[Where it is used and what was generalized]
-Used in Step 3 of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} with $a(z')=\nu^{z'}(f^2)$, $b(z')=\nu^{z'}((R_{1,2}-q)^2)$. Any probability space (no Gaussian structure), no integrability or measurability hypothesis on $D$; in Lean the measurability and boundedness of $a,b$ are replaced by integrability and almost everywhere nonnegativity (\texttt{integral\_sqrt\_mul\_sqrt\_le\_of\_integrable} and its two companions; $\sqrt a\in L^2$ exactly when $a\in L^1$, and $\int\sqrt a\le(\int a)^{1/2}$ is concave Jensen); the statements above are their corollaries. Part (a) holds for every measure.
+Used in Step 3 of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} with $a(z')=\nu^{z'}(f^2)$, $b(z')=\nu^{z'}((R_{1,2}-q)^2)$. Any probability space (no Gaussian structure), no integrability or measurability hypothesis on $D$; in Lean the measurability and boundedness of $a,b$ are replaced by integrability and almost everywhere nonnegativity (\texttt{integral\_sqrt\_mul\_sqrt\_le\_of\_integrable} and its two companions; $\sqrt a\in L^2$ exactly when $a\in L^1$, and $\int\sqrt a\le(\int a)^{1/2}$ is concave Jensen); the statements above are special cases of them. Part (a) holds for every measure.
 \end{remark}
 
 \begin{lemma}[Model-free exchangeability of triple terms: (5.20)--(5.22) in abstract form]\label{lem:sg-tal:vstat-formathlib-triple-exchange}

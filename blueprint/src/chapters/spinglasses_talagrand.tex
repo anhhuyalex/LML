@@ -5284,19 +5284,14 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
         Real.exp_neg_le_two_cosh,
         Real.abs_exp_mul_add_exp_neg_mul_div_two_le,
         Real.abs_exp_mul_sub_exp_neg_mul_div_two_le,
-        integral_sinh_add,
-        integral_cosh_add,
-        integral_mul_sinh_add,
-        integral_mul_cosh_add,
         one_le_integral_cosh,
-        abs_integral_sinh_le_integral_cosh,
         integral_sinh_add_smul,
         integral_cosh_add_smul,
         measureReal_univ_le_integral_cosh,
         abs_integral_sinh_le_integral_cosh_of_integrable,
         abs_integral_le_const_mul_integral,
         abs_integral_sinh_div_integral_cosh_le_of_integrable,
-        MeasureTheory.abs_integral_mul_div_integral_le,
+        MeasureTheory.norm_inv_integral_smul_integral_smul_le,
         integrable_cosh_add,
         SpinGlasses.abs_beta_one_sub_q_le}
   \leanok
@@ -6000,7 +5995,7 @@ Let $g_{ij}=g_{ji}$ be the symmetric extension of the couplings $(g_{ij})_{i<j}$
   \lean{integral_sup'_abs_le,
         integral_sup'_abs_le_rpow,
         rpow_neg_div_le_of_inv_le,
-        le_add_pow_div}
+        le_add_rpow_div}
   \leanok
 \talsource{Corollary~1.7.8, proof: ``$\mathbb E(\max|\Delta_i|)^{2k}\le\sum_i\mathbb E\Delta_i^{2k}$ ... so $\mathbb E\max|\Delta_i|\le K N^{-(1/2-1/2k)}$''}
 Let $\Delta_1,\dots,\Delta_M$ be random variables with $\Delta_i^{2k}$ integrable.  (a) For every $a>0$, $\mathbb E\max_i|\Delta_i|\le a+a^{-(2k-1)}\sum_i\mathbb E\Delta_i^{2k}$.  (b) If $\mathbb E\Delta_i^{2k}\le K/M^k$ for all $i$, then $\mathbb E\max_i|\Delta_i|\le(1+K)M^{-(k-1)/(2k)}$.  (c) If $M\ge1$ and $\frac1{2k}\le\varepsilon$ then $M^{-(k-1)/(2k)}\le M^{-(1/2-\varepsilon)}$.
@@ -8370,7 +8365,7 @@ are $|J|-2$ products of linear combinations.
 
 \begin{lemma}[Deleted fresh products with equal conditional factors]
 \label{lem:sg-tal:fresh-deletion-equality}
-\lean{Finset.prod_erase_eq_of_eq,
+\lean{Finset.prod_erase_eq_prod_erase,
 MeasureTheory.integral_pi_finset_prod_fresh_pairs_of_integrable,
 MeasureTheory.integral_pi_finset_prod_fresh_pairs,
 MeasureTheory.integral_pi_prod_fresh_pairs_erase_eq_of_integrable,
@@ -12532,7 +12527,7 @@ $N$, because at $N=0$ both sides are $0$ under Lean's convention $0^{-1}=0$.
 \end{remark}
 
 \begin{theorem}[Convexity of the real-moment pressure and convergence of derivatives]\label{thm:sg-tal:replica-convexity}
-\lean{SpinGlasses.convexOn_log_integral_rpow_skPartition, SpinGlasses.convexOn_inv_mul_log_integral_rpow_skPartition, ProbabilityTheory.convexOn_log_integral_rpow, TauCeti.convexOn_cgf, ProbabilityTheory.mgf_add_le_rpow_mul_rpow, tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo, tendsto_deriv_of_convexOn_tendsto}
+\lean{SpinGlasses.convexOn_log_integral_rpow_skPartition, SpinGlasses.convexOn_inv_mul_log_integral_rpow_skPartition, ProbabilityTheory.convexOn_log_integral_rpow, TauCeti.convexOn_cgf, ProbabilityTheory.mgf_add_le_rpow_mul_rpow, tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo}
 \leanok
 \uses{thm:sg-tal:replica-real-moments}
 \talsource{Source lines 5920--5935, the convexity step before the exchange of limits}

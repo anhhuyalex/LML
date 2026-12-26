@@ -228,12 +228,18 @@ theorem abs_integral_le_sqrt_interpAvg_of_forall_extSpin {R₁ R₂ : Type*} [Fi
   simp only [integral_interpEff_prod_eq_integral_integral hV.measurable] at hG hle₁ hle₂
   rw [interpAvg_eq_integral_fiber hV.measurable s q r t v g₁,
     interpAvg_eq_integral_fiber hV.measurable s q r t v g₂]
-  exact abs_integral_le_of_abs_le_sqrt_mul_sqrt hA hA'
-    (measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₁)
-    (measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₂)
-    (fun z' => integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₁ _)
-    (fun z' => integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₂ _)
-    hle₁ hle₂ hG
+  have hm₁ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₁
+  have hm₂ := measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₂
+  exact abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt hA hA'
+    (.of_mem_Icc 0 _ hm₁.aemeasurable (ae_of_all _ fun z' => ⟨integral_nonneg fun _ =>
+      integral_nonneg fun _ => integral_nonneg fun _ => h₁ _, hle₁ z'⟩))
+    (.of_mem_Icc 0 _ hm₂.aemeasurable (ae_of_all _ fun z' => ⟨integral_nonneg fun _ =>
+      integral_nonneg fun _ => integral_nonneg fun _ => h₂ _, hle₂ z'⟩))
+    (ae_of_all _ fun z' =>
+      integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₁ _)
+    (ae_of_all _ fun z' =>
+      integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₂ _)
+    (ae_of_all _ hG)
 
 /-- **Corollary 5.5.3 (5.80) for the interpolating system: the input `h_deriv`.** For a symmetric
 two-body potential, three removed constraints `J = {k₀, k₁, k₂}`, `K = Jᶜ`, `α = |K|/(N+1)`,

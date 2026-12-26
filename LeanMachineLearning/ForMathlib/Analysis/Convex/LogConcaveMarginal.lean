@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
@@ -28,9 +29,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 
 * `MeasureTheory.concaveOn_log_integral_exp`: the marginal of a log-concave function is
   log-concave (Talagrand, *Spin Glasses*, Vol. I, Lemma 3.2.5).
-* `MeasureTheory.le_sub_mul_sq_of_forall_mul_sq_le_neg_deriv_mul`: if
-  `c (x - x₀)² ≤ -w' x (x - x₀)`, then `w` lies below `w x₀ - (c / 2) (x - x₀)²` (the
-  first step of Lemma 3.2.2).
 * `MeasureTheory.mul_integral_sub_sq_mul_exp_le`: if `c (x - x₀)² ≤ -w' x (x - x₀)`, then
   `c ∫ (x - x₀)² exp (w x) ≤ ∫ exp (w x)` (Lemma 3.2.2, Eq. (3.70)).
 * `MeasureTheory.exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le`: the same bound for
@@ -40,7 +38,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 * `MeasureTheory.abs_integral_volume_tilted_concave_sub_mul_sq_le`: for the density
   proportional to `exp (f x - κ x² + d x)` with `f` concave, the mean is at most
   `(2 κ)^{-1/2} + |f' 0 + d| / (2 κ)` in absolute value (Eq. (3.86)).
-* `MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul`: differentiation of
+* `MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed`: differentiation of
   `x ↦ log ∫ exp (∑ k, u (a k ρ + c k x) + V ρ) dμ ρ`.
 * `ProbabilityTheory.variance_id_tilted_gaussianReal_le_one`: a standard Gaussian tilted by a
   differentiable concave function has variance at most `1` (Lemma 3.2.3, Eqs. (3.71)--(3.73)).
@@ -125,24 +123,6 @@ theorem concaveOn_log_integral_exp {E₁ E₂ : Type*} [AddCommGroup E₁] [Modu
     ConcaveOn ℝ univ fun y => Real.log (∫ x, Real.exp (F (x, y)) ∂μ) :=
   concaveOn_log_integral_exp_of_prod μ (by rwa [univ_prod_univ]) fun y _ => hint y
 
-/-- **Gaussian decay around the mode.** If `w` has derivative `w'` and
-`c (x - x₀)² ≤ -w' x (x - x₀)` for all `x`, then `w x ≤ w x₀ - c / 2 (x - x₀)²`. The constant `c`
-may have any sign. -/
-theorem le_sub_mul_sq_of_forall_mul_sq_le_neg_deriv_mul {c x₀ : ℝ} {w w' : ℝ → ℝ}
-    (hw : ∀ x, HasDerivAt w (w' x) x) (h : ∀ x, c * (x - x₀) ^ 2 ≤ -w' x * (x - x₀)) (x : ℝ) :
-    w x ≤ w x₀ - c / 2 * (x - x₀) ^ 2 := by
-  have hd x : HasDerivAt (fun x => w x + c / 2 * (x - x₀) ^ 2) (w' x + c * (x - x₀)) x :=
-    (hw x).add <| ((((hasDerivAt_id x).sub_const x₀).pow 2).const_mul (c / 2)).congr_deriv (by
-      simp only [id_eq]; ring)
-  have hsign x : (w' x + c * (x - x₀)) * (x - x₀) ≤ 0 := by linear_combination h x
-  have hmax := isMaxOn_univ_of_deriv (hd x₀).continuousAt
-    (fun x _ => (hd x).differentiableAt.differentiableWithinAt)
-    (fun x _ => (hd x).differentiableAt.differentiableWithinAt)
-    (fun x hx => (hd x).deriv ▸ nonneg_of_mul_nonpos_left (hsign x) (sub_neg.2 hx))
-    (fun x hx => (hd x).deriv ▸ nonpos_of_mul_nonpos_left (hsign x) (sub_pos.2 hx)) (mem_univ x)
-  simp only [mem_ofPred_eq, sub_self] at hmax
-  linarith
-
 /-- **Variance around the mode** (Talagrand, Lemma 3.2.2, Eq. (3.70)): if `w` has derivative
 `w'` and `c (x - x₀)² ≤ -w' x (x - x₀)` for all `x`, with `c > 0`, then `exp (w x)` and
 `(x - x₀)² exp (w x)` are integrable and `c ∫ (x - x₀)² exp (w x) ≤ ∫ exp (w x)`.
@@ -156,7 +136,7 @@ theorem mul_integral_sub_sq_mul_exp_le {c x₀ : ℝ} (hc : 0 < c) {w w' : ℝ �
   have hmom := integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq (μ := volume) (a := x₀)
     hwc.measurable.aemeasurable (half_pos hc) (ae_of_all _ fun x => by
       simpa only [Real.norm_eq_abs, sq_abs] using
-        le_sub_mul_sq_of_forall_mul_sq_le_neg_deriv_mul hw h x)
+        le_sub_mul_sq_of_hasDerivAt (fun t _ => hw t) (fun t _ => by linarith [h t]))
   have hexp : Integrable fun x => Real.exp (w x) := by simpa using hmom 0
   have hsq : Integrable fun x => (x - x₀) ^ 2 * Real.exp (w x) := by simpa using hmom 2
   refine ⟨hexp, hsq, ?_⟩
@@ -345,21 +325,6 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
     rw [integral_finsetSum _ fun k _ => Integrable.const_mul
       (.of_bound (hum' k x).aestronglyMeasurable D (ae_of_all _ fun ρ => hD k _)) _]
     simp only [integral_const_mul]
-
-/-- Differentiation of the logarithm of a partition function: if `u ≤ 0` is differentiable with
-`|u'| ≤ D` and `exp V` is integrable and nonzero, then
-`d/dx log ∫ exp (∑ k, u (a k ρ + c k x) + V ρ) = ∑ k, c k ⟨u' (a k ρ + c k x)⟩_x`, where
-`⟨·⟩_x` is the average for the normalized weight. -/
-theorem hasDerivAt_log_integral_exp_sum_comp_add_mul {A ι : Type*} [MeasurableSpace A]
-    [Fintype ι] {μ : Measure A} [NeZero μ] {u : ℝ → ℝ} (hu : Differentiable ℝ u)
-    (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {a : ι → A → ℝ}
-    (ha : ∀ k, Measurable (a k)) (c : ι → ℝ) {V : A → ℝ}
-    (hVi : Integrable (fun ρ => Real.exp (V ρ)) μ) (x : ℝ) :
-    HasDerivAt (fun x => Real.log (∫ ρ, Real.exp ((∑ k, u (a k ρ + c k * x)) + V ρ) ∂μ))
-      (∑ k, c k * ∫ ρ, deriv u (a k ρ + c k * x)
-        ∂(μ.tilted fun ρ => (∑ k, u (a k ρ + c k * x)) + V ρ)) x :=
-  hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed (fun _ => hu) (fun _ => hu0) (fun _ => hD)
-    ha c hVi x
 
 end MeasureTheory
 

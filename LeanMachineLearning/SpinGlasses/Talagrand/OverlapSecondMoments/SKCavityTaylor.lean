@@ -94,7 +94,7 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
     (Finset.univ : Finset (ι × ι')) (fun jj => 2 * β ^ 2 * (cw jj.1 * cw' jj.2))
     (fun jj τ => |f (fun s => τ (κ (some (some s))))| *
       (dev (τ (κ (pr jj.1).1)) (τ (κ (pr jj.1).2)) * dev (τ (pr' jj.2).1) (τ (pr' jj.2).2))) _
-    (fun _ _ => Integrable.of_finite) (fun _ => hdet _)
+    (fun _ _ _ => Integrable.of_finite) (fun _ _ => hdet _)
     (fun jj _ => mul_nonneg (by positivity) (mul_nonneg (hc _) (hc' _)))
     (fun jj _ => integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq
       (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) hpr hρ f

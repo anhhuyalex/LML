@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -14,11 +13,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 For a measure `μ`, the integrals of `sinh (u + h)` and `cosh (u + h)` (with a vector-valued
 weight) are linear combinations of the integrals of `exp (±u)`; the integral of `cosh u` is at
-least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. If `‖φ‖ ≤ C`, then
-`‖∫ w • φ‖ ≤ C * ∫ w` for a weight `w ≥ 0` and an observable `φ` with values in any real normed
-space. If `∫ exp (±u)` is close to `E exp (±w)`, then `∫ sinh (u + h) / ∫ cosh (u + h)` is close
-to `tanh (w + h)`. The statements for a probability measure on a finite space
-are the special cases where every function is integrable.
+least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. If `∫ exp (±u)` is close to `E exp (±w)`, then
+`∫ sinh (u + h) / ∫ cosh (u + h)` is close to `tanh (w + h)`. For a finite measure on a finite
+space every function is integrable, so the hypotheses hold by `Integrable.of_finite`.
 -/
 
 @[expose] public section
@@ -78,16 +75,6 @@ theorem abs_integral_sinh_le_integral_cosh_of_integrable {u : α → ℝ}
     |∫ a, Real.sinh (u a) ∂μ| ≤ ∫ a, Real.cosh (u a) ∂μ :=
   abs_integral_le_integral_abs.trans (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
     hu (ae_of_all _ fun a => Real.abs_sinh_le_cosh (u a)))
-
-/-- `‖∫ w • φ‖ ≤ C ∫ w` for an integrable weight `w ≥ 0` and an observable `φ`, valued in any
-real normed space, with `‖φ‖ ≤ C`. -/
-theorem norm_integral_smul_le_mul_integral_of_integrable {φ : α → E} {w : α → ℝ}
-    (hw : 0 ≤ᵐ[μ] w) (hwi : Integrable w μ) {C : ℝ} (hφ : ∀ᵐ a ∂μ, ‖φ a‖ ≤ C) :
-    ‖∫ a, w a • φ a ∂μ‖ ≤ C * ∫ a, w a ∂μ := by
-  refine norm_integral_le_const_mul_integral μ hwi ?_
-  filter_upwards [hw, hφ] with a h1 h2
-  rw [norm_smul, Real.norm_of_nonneg h1, mul_comm]
-  exact mul_le_mul_of_nonneg_right h2 h1
 
 /-- `∫ cosh u > 0` for a nonzero finite measure. -/
 theorem integral_cosh_pos [IsFiniteMeasure μ] [NeZero μ] {u : α → ℝ}
@@ -187,74 +174,8 @@ section Finite
 variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] (μ : Measure α)
   [IsProbabilityMeasure μ] [Finite α]
 
-omit [IsProbabilityMeasure μ] in
-/-- The integral of `Ψ * sinh (u + h)` against a finite measure on a finite space. -/
-theorem integral_mul_sinh_add [IsFiniteMeasure μ] (Ψ u : α → ℝ) (h : ℝ) :
-    ∫ a, Ψ a * Real.sinh (u a + h) ∂μ =
-      (Real.exp h * (∫ a, Ψ a * Real.exp (u a) ∂μ) -
-        Real.exp (-h) * (∫ a, Ψ a * Real.exp (-u a) ∂μ)) / 2 := by
-  have h1 := integral_sinh_add_smul μ Ψ u h Integrable.of_finite Integrable.of_finite
-  simpa only [smul_eq_mul, mul_comm (Real.sinh _), mul_comm (Real.exp (u _)),
-    mul_comm (Real.exp (-u _)), div_eq_inv_mul] using h1
-
-omit [IsProbabilityMeasure μ] in
-/-- The integral of `Ψ * cosh (u + h)` against a finite measure on a finite space. -/
-theorem integral_mul_cosh_add [IsFiniteMeasure μ] (Ψ u : α → ℝ) (h : ℝ) :
-    ∫ a, Ψ a * Real.cosh (u a + h) ∂μ =
-      (Real.exp h * (∫ a, Ψ a * Real.exp (u a) ∂μ) +
-        Real.exp (-h) * (∫ a, Ψ a * Real.exp (-u a) ∂μ)) / 2 := by
-  have h1 := integral_cosh_add_smul μ Ψ u h Integrable.of_finite Integrable.of_finite
-  simpa only [smul_eq_mul, mul_comm (Real.cosh _), mul_comm (Real.exp (u _)),
-    mul_comm (Real.exp (-u _)), div_eq_inv_mul] using h1
-
-omit [IsProbabilityMeasure μ] in
-/-- The integral of `sinh (u + h)` against a finite measure on a finite space. -/
-theorem integral_sinh_add [IsFiniteMeasure μ] (u : α → ℝ) (h : ℝ) :
-    ∫ a, Real.sinh (u a + h) ∂μ =
-      (Real.exp h * (∫ a, Real.exp (u a) ∂μ) -
-        Real.exp (-h) * (∫ a, Real.exp (-u a) ∂μ)) / 2 := by
-  simpa using integral_mul_sinh_add μ (fun _ => 1) u h
-
-omit [IsProbabilityMeasure μ] in
-/-- The integral of `cosh (u + h)` against a finite measure on a finite space. -/
-theorem integral_cosh_add [IsFiniteMeasure μ] (u : α → ℝ) (h : ℝ) :
-    ∫ a, Real.cosh (u a + h) ∂μ =
-      (Real.exp h * (∫ a, Real.exp (u a) ∂μ) +
-        Real.exp (-h) * (∫ a, Real.exp (-u a) ∂μ)) / 2 := by
-  simpa using integral_mul_cosh_add μ (fun _ => 1) u h
-
 /-- `1 ≤ ∫ cosh u` against a finite probability measure. -/
 theorem one_le_integral_cosh (u : α → ℝ) : 1 ≤ ∫ a, Real.cosh (u a) ∂μ := by
   simpa using measureReal_univ_le_integral_cosh μ (u := u) Integrable.of_finite
-
-omit [IsProbabilityMeasure μ] in
-/-- `|∫ sinh u| ≤ ∫ cosh u` against a finite measure on a finite space. -/
-theorem abs_integral_sinh_le_integral_cosh [IsFiniteMeasure μ] (u : α → ℝ) :
-    |∫ a, Real.sinh (u a) ∂μ| ≤ ∫ a, Real.cosh (u a) ∂μ :=
-  abs_integral_sinh_le_integral_cosh_of_integrable μ Integrable.of_finite
-
-omit [IsProbabilityMeasure μ] in
-/-- `‖∫ w • φ‖ ≤ C ∫ w` for a nonnegative weight `w` and an observable `φ`, valued in any real
-normed space, with `‖φ‖ ≤ C`, finite space. -/
-theorem norm_integral_smul_le_mul_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [IsFiniteMeasure μ] (φ : α → E) (w : α → ℝ) (hw : ∀ a, 0 ≤ w a) {C : ℝ}
-    (hφ : ∀ a, ‖φ a‖ ≤ C) :
-    ‖∫ a, w a • φ a ∂μ‖ ≤ C * ∫ a, w a ∂μ :=
-  norm_integral_smul_le_mul_integral_of_integrable μ (ae_of_all _ hw) Integrable.of_finite
-    (ae_of_all _ hφ)
-
-omit [IsProbabilityMeasure μ] in
-/-- `|∫ φ w| ≤ C ∫ w` for a nonnegative weight `w` and `|φ| ≤ C`, finite space. -/
-theorem abs_integral_mul_le_mul_integral [IsFiniteMeasure μ]
-    (φ w : α → ℝ) (hw : ∀ a, 0 ≤ w a) {C : ℝ} (hφ : ∀ a, |φ a| ≤ C) :
-    |∫ a, φ a * w a ∂μ| ≤ C * ∫ a, w a ∂μ :=
-  abs_integral_le_const_mul_integral μ Integrable.of_finite (ae_of_all _ fun a => by
-    rw [abs_mul, abs_of_nonneg (hw a)]
-    exact mul_le_mul_of_nonneg_right (hφ a) (hw a))
-
-/-- `|⟨sinh u⟩ / ⟨cosh u⟩| ≤ 1`. -/
-theorem abs_integral_sinh_div_integral_cosh_le (u : α → ℝ) :
-    |(∫ a, Real.sinh (u a) ∂μ) / ∫ a, Real.cosh (u a) ∂μ| ≤ 1 :=
-  abs_integral_sinh_div_integral_cosh_le_of_integrable μ Integrable.of_finite
 
 end Finite

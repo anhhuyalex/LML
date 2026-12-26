@@ -317,8 +317,9 @@ theorem sk_gaussian_fluctuation_mul_exp (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     fun β h q ε U hfix hββ hε hU hbdU N hN => ?_⟩
   obtain ⟨Upper, Bnd, h_le, h_int_inner, h_upper_bnd, h_bnd_int, h_bnd_le⟩ :=
     h_bound β h q ε U hfix hββ hε hU hbdU N hN
-  refine (double_integral_le_of_dominated _ _ h_le
-    (fun g y => Even.pow_nonneg ⟨k, by ring⟩ _) h_int_inner h_upper_bnd h_bnd_int h_bnd_le).trans ?_
+  refine (double_integral_le_of_dominated _ _ (ae_of_all _ fun g => ae_of_all _ (h_le g))
+    (ae_of_all _ fun g => ae_of_all _ fun y => Even.pow_nonneg ⟨k, by ring⟩ _)
+    (ae_of_all _ h_int_inner) (ae_of_all _ h_upper_bnd) h_bnd_int h_bnd_le).trans ?_
   gcongr
   linarith
 

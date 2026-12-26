@@ -1911,7 +1911,7 @@ Let $u=N\rho^2m^2$, $T=u/L$, $\theta=N\rho m/L^2$ and let $L=2^{34}(1+L_g)$, whe
 \begin{theorem}[The expected mass of a region around a signed center, (4.109)--(4.115)]\label{thm:sg-tal:hop-region-expected}
   \lean{SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_region_le,
         SpinGlasses.measureReal_le_of_forall_exists_penalty_lt,
-        MeasureTheory.integral_comp_le_measureReal_lt_add}
+        MeasureTheory.integral_le_measureReal_lt_add}
   \leanok
   \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-region-deterministic, thm:sg-tal:hop-integral-estimate, thm:sg-tal:hop-truncated-away-from-axes,
         thm:sg-tal:hop-sign-gram-load}
@@ -3322,7 +3322,7 @@ functions divided by a positive continuous one. In the affine case it grows at m
         ProbabilityTheory.integral_sub_integral_sq_le_rpow_integral_abs_pow_four,
         ProbabilityTheory.abs_integral_sub_integral_pow_three_le_rpow_integral_abs_pow_four,
         ProbabilityTheory.integral_pi_uniformOn_units_norm_sum_smul_sq,
-        MeasureTheory.integral_one_add_abs_sq_le,
+        MeasureTheory.integral_one_add_norm_sq_le,
         ProbabilityTheory.integral_add_mul_sq_gaussianReal}
   \leanok
 \talsource{Section~4.6; moment bounds used before (4.210) and in (4.210)}
@@ -3348,7 +3348,6 @@ $k\ne l$. The last identity is the sum of the squared mean and the variance.
         MeasureTheory.norm_integral_pi_sub_le_of_update,
         MeasureTheory.integrable_comp_of_finite,
         MeasureTheory.norm_integral_comp_sub_smul_le_integral_comp,
-        MeasureTheory.abs_integral_comp_sub_le_integral_comp,
         Finset.sum_apply_update, SpinGlasses.abs_hopfieldMagnetization_apply_le_one}
   \leanok
 \talsource{Section~4.6; elementary steps in the estimates after Corollary~4.6.6}

@@ -4724,9 +4724,7 @@ Lemma~\ref{lem:sg:slln}(a) with the parameter $R$.
         MeasureTheory.integral_prod_bilin_prod,
         MeasureTheory.integral_prod_mul_prod,
         MeasureTheory.ae_integrable_section_of_integrable_sq_norm,
-        MeasureTheory.ae_integrable_section_of_integrable_sq,
         MeasureTheory.memLp_integral_norm_of_integrable_sq_norm,
-        MeasureTheory.memLp_integral_abs_of_integrable_sq,
         MeasureTheory.sum_sq_norm_integral_le,
         Measurable.integral_prod_right'}
   \leanok
@@ -5311,8 +5309,8 @@ it as an argument, which is no restriction, since there is only one.
 
 \begin{lemma}[The $L^p$ class of the sections of a measurable function is measurable]\label{lem:sg:lp-section}
   \lean{TauCeti.measurable_of_measurable_dist,
-        MeasureTheory.inner_toLp_two,
-        MeasureTheory.norm_sq_toLp_two,
+        MeasureTheory.inner_toLp_two_eq_integral_inner,
+        MeasureTheory.MemLp.norm_toLp_sq,
         MeasureTheory.measurable_toLp_section}
   \leanok
 \litsource{Standard fact; used implicitly in Panchenko, Section~1.5, for the vectors

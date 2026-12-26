@@ -373,10 +373,11 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
     (hA : MeasurableSet A) {δ : ℝ} (hδ : 0 ≤ δ) :
     ∫ ω, (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A ∂P ≤
       P.real {ω | δ < (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A} + δ :=
-  integral_comp_le_measureReal_lt_add (P := P)
-    (ζ := fun ω (p : ι × κ) => ζ p ω) hζ
-    (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h (x a)).real A)
-    (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
+  integral_le_measureReal_lt_add
+    ((measurable_of_finite fun a : ι × κ → ℤˣ =>
+      (hopfieldSmoothedGibbs β h (x a)).real A).comp_aemeasurable hζ)
+    (ae_of_all _ fun _ => ⟨measureReal_nonneg,
+      measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
 
 omit [DecidableEq ι] in
 /-- **Transfer from the smoothed measure to the magnetization measure (Talagrand (4.57)).** If

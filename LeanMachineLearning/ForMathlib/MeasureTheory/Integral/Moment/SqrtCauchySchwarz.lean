@@ -25,8 +25,6 @@ concave Jensen inequality for `x ↦ x ^ (1 / 2)`.
 * `MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt`: the averaged bound.
 * `MeasureTheory.abs_integral_integral_mul_sub_integral_mul_integral_le`: the mean over an
   environment of the covariance under a random law.
-* `MeasureTheory.integral_sqrt_mul_sqrt_le`, `integral_sqrt_le_sqrt_integral`,
-  `abs_integral_le_of_abs_le_sqrt_mul_sqrt`: the same for bounded measurable functions.
 -/
 
 @[expose] public section
@@ -128,41 +126,5 @@ theorem abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt {D a b : α → ℝ} {A B : �
       have := mul_le_mul_of_nonneg_left c1 hA
       have := mul_le_mul_of_nonneg_left c2 hB
       linarith
-
-/-- **Cauchy-Schwarz for square roots of bounded nonnegative functions.** -/
-theorem integral_sqrt_mul_sqrt_le {a b : α → ℝ} {C : ℝ} (ha : Measurable a) (hb : Measurable b)
-    (ha0 : ∀ x, 0 ≤ a x) (hb0 : ∀ x, 0 ≤ b x) (haC : ∀ x, a x ≤ C) (hbC : ∀ x, b x ≤ C) :
-    ∫ x, √(a x) * √(b x) ∂μ ≤ √(∫ x, a x ∂μ) * √(∫ x, b x ∂μ) :=
-  integral_sqrt_mul_sqrt_le_of_integrable
-    (Integrable.of_bound ha.aestronglyMeasurable C (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (ha0 x)]; exact haC x))
-    (Integrable.of_bound hb.aestronglyMeasurable C (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (hb0 x)]; exact hbC x))
-    (ae_of_all _ ha0) (ae_of_all _ hb0)
-
-/-- **First absolute moment by Cauchy-Schwarz** for a bounded nonnegative function on a
-probability space: `∫ √a ≤ √(∫ a)`. -/
-theorem integral_sqrt_le_sqrt_integral {a : α → ℝ} {C : ℝ} (ha : Measurable a)
-    (ha0 : ∀ x, 0 ≤ a x) (haC : ∀ x, a x ≤ C) :
-    ∫ x, √(a x) ∂μ ≤ √(∫ x, a x ∂μ) :=
-  integral_sqrt_le_sqrt_integral_of_integrable
-    (Integrable.of_bound ha.aestronglyMeasurable C (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (ha0 x)]; exact haC x))
-    (ae_of_all _ ha0)
-
-/-- **Averaging a pointwise bound of the form `A √a √b + B √a`.** If `|D x| ≤ A √(a x) √(b x) +
-B √(a x)` pointwise, with `a, b` bounded nonnegative measurable, then
-`|∫ D| ≤ A √(∫ a) √(∫ b) + B √(∫ a)`. -/
-theorem abs_integral_le_of_abs_le_sqrt_mul_sqrt {D a b : α → ℝ} {A B C : ℝ} (hA : 0 ≤ A)
-    (hB : 0 ≤ B) (ha : Measurable a) (hb : Measurable b) (ha0 : ∀ x, 0 ≤ a x)
-    (hb0 : ∀ x, 0 ≤ b x) (haC : ∀ x, a x ≤ C) (hbC : ∀ x, b x ≤ C)
-    (h : ∀ x, |D x| ≤ A * √(a x) * √(b x) + B * √(a x)) :
-    |∫ x, D x ∂μ| ≤ A * √(∫ x, a x ∂μ) * √(∫ x, b x ∂μ) + B * √(∫ x, a x ∂μ) :=
-  abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt hA hB
-    (Integrable.of_bound ha.aestronglyMeasurable C (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (ha0 x)]; exact haC x))
-    (Integrable.of_bound hb.aestronglyMeasurable C (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (hb0 x)]; exact hbC x))
-    (ae_of_all _ ha0) (ae_of_all _ hb0) (ae_of_all _ h)
 
 end MeasureTheory

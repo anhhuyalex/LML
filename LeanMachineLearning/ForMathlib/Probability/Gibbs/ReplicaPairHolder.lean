@@ -96,7 +96,7 @@ theorem integral_integral_mul_replicaPair_sum_le {Ω : Type*} {α : Type v} {R :
   rw [← hsum]
   exact integral_integral_finset_sum_le P (fun ω => Measure.pi fun _ : Option (Option R) => ν ω)
     Finset.univ c (fun j τ => f (fun s => τ (some (some s))) * D (τ (pr j).1) (τ (pr j).2)) C
-    (fun _ => hin _ _) (fun _ => hout _ _) (fun j _ => hc j) fun j _ => hC _ _ (hpr j)
+    (fun _ _ => hin _ _) (fun _ _ => hout _ _) (fun j _ => hc j) fun j _ => hC _ _ (hpr j)
 
 variable {Ω α R R' : Type*} [MeasurableSpace Ω] [Finite α] [Nonempty α] [MeasurableSpace α]
   [MeasurableSingletonClass α] [Fintype R] [Fintype R'] {P : Measure Ω} [IsFiniteMeasure P]
