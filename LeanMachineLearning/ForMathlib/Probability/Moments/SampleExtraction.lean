@@ -58,7 +58,8 @@ private lemma measureReal_pi_sum_le_mul_le {φ : X → ℝ} {c d δ t : ℝ} {r 
   refine (measureReal_mono fun x hx => ?_).trans (h.trans_eq (congrArg Real.exp ?_))
   · change ∑ k, φ (x k) ≤ t * r at hx
     change r * (δ - t) ≤ ∑ k, (∫ y, φ y ∂μ - φ (x k))
-    rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [sum_sub_distrib, sum_const, card_univ]
+    rw [Fintype.card_fin, nsmul_eq_mul]
     have hmul := mul_le_mul_of_nonneg_left hint (Nat.cast_nonneg (α := ℝ) r)
     linarith only [hmul, hx]
   have hsum : ((∑ _k : Fin r, (‖d - c‖₊ / 2) ^ 2 : ℝ≥0) : ℝ) = r * (d - c) ^ 2 / 4 := by

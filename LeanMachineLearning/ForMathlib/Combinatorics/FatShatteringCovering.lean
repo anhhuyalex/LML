@@ -254,7 +254,8 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
   have hint (φ : Fin r → ℝ≥0∞) : ∫⁻ k, φ k ∂ν = (r : ℝ≥0∞)⁻¹ * ∑ k, φ k := by
     rw [hν, Measure.uniformOfFinset, lintegral_finsetSum_measure, mul_sum]
     exact sum_congr rfl fun k _ => by
-      rw [lintegral_smul_measure, lintegral_dirac, card_univ, Fintype.card_fin, smul_eq_mul]
+      rw [lintegral_smul_measure, lintegral_dirac, card_univ]
+      rw [Fintype.card_fin, smul_eq_mul]
   have : IsProbabilityMeasure ν := ⟨by
     have h := hint 1
     simp only [Pi.one_apply, lintegral_const, one_mul, sum_const, card_univ, Fintype.card_fin,
@@ -268,8 +269,9 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
     have h := (hx f hf g hg fun h => hne (by rw [h])).le
     have hrR : (0 : ℝ) < r := by exact_mod_cast hr0
     rw [show 17 * (ε / 34) = ε / 2 by ring, hint,
-      ← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_inv_of_pos hrR, ← ENNReal.ofReal_mul (by positivity)]
+      ← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity]
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hrR,
+      ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal ((le_inv_mul_iff₀ hrR).2 (by
       simpa only [mul_comm, Function.comp_apply] using h))
   have hd' : ∀ I : Finset (Fin r), Shatters (G' : Set (Fin r → ℝ)) (ε / 34) I → #I ≤ d := by
@@ -284,7 +286,6 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
   have h := card_rpow_le_exp_pow_of_separated (μ := ν) hp (by positivity : (0 : ℝ) < ε / 34)
     (by linarith) (by rwa [Fintype.card_fin]) hbound' hsep' hd'
   rw [hcard, Fintype.card_fin] at h
-  have hdR : (0 : ℝ) < d := by exact_mod_cast hd0
   have hGR : (0 : ℝ) < #G := by exact_mod_cast hG
   have hlog := log_le_log (rpow_pos_of_pos hGR _) h
   rw [log_rpow hGR, log_pow, show 2 * exp 1 * r / (ε / 34 * d) = 68 * exp 1 * r / (ε * d) by
