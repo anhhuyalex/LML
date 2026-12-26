@@ -877,19 +877,19 @@ Lemma~\ref{lem:vanhandel:chaining-excess}.
 \litsource{van Handel, Theorem~6.24; Talagrand, \emph{Upper and Lower Bounds for Stochastic Processes},
 Chapter~2}
 Let $(X_t)_{t\in T}$ be a process on an arbitrary set $T$ and $d:T\times T\to[0,\infty)$ such that $X_s-X_t$
-is $d(s,t)^2$-subgaussian. Let $\pi_n:T\to T$, $n\ge0$, take at most $2^{2^n}$ values, with $\pi_0\equiv t_0$.
-Then
+is $d(s,t)^2$-subgaussian. Let $I$ be a set and let $\pi_n:I\to T$, $n\ge0$, take at most $2^{2^n}$ values, with
+$\pi_0\equiv t_0$. Then
 \[
-\mathbf E\sup_{t\in T,\,N\ge0}\big(X_{\pi_N(t)}-X_{t_0}\big)_+\le
-5\sup_{t\in T}\sum_{n\ge0}2^{n/2}d(\pi_{n+1}t,\pi_nt).
+\mathbf E\sup_{i\in I,\,N\ge0}\big(X_{\pi_N(i)}-X_{t_0}\big)_+\le
+5\sup_{i\in I}\sum_{n\ge0}2^{n/2}d(\pi_{n+1}i,\pi_ni).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:chaining-links}
-The links of level $n$ are the pairs of values $(\pi_nt,\pi_{n+1}t)$, with $\sigma$ the value of $d$ and level
-$a=3\cdot2^{n/2}$, and $P_{t,N}$ consists of the first $N$ links of $t$, so that the sum over $P_{t,N}$
-telescopes to $X_{\pi_Nt}-X_{t_0}$. There are at most $8^{2^n}$ links of level $n$ and
+The links of level $n$ are the pairs of values $(\pi_ni,\pi_{n+1}i)$, with $\sigma$ the value of $d$ and level
+$a=3\cdot2^{n/2}$, and $P_{i,N}$ consists of the first $N$ links of $i$, so that the sum over $P_{i,N}$
+telescopes to $X_{\pi_Ni}-X_{t_0}$. There are at most $8^{2^n}$ links of level $n$ and
 $8e^{-9/2}\le\tfrac12$, so $\sum_ee^{-a_e^2/2}\le\sum_n2^{-(n+1)}=1$. Apply
 Theorem~\ref{thm:vanhandel:chaining-links}; the constant is $3+\sqrt{\pi/2}\le5$.
 \end{proof}
@@ -898,39 +898,82 @@ Theorem~\ref{thm:vanhandel:chaining-links}; the constant is $3+\sqrt{\pi/2}\le5$
   \lean{ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_forall_exists_eq}
   \leanok
 \litsource{van Handel, Theorem~6.24}
-In the setting of Theorem~\ref{thm:vanhandel:generic-chaining}, suppose that every $t\in T$ equals $\pi_Nt$
-for some $N$. Then
-$\mathbf E\sup_{t}(X_t-X_{t_0})_+\le5\sup_t\sum_{n\ge0}2^{n/2}d(\pi_{n+1}t,\pi_nt)$.
+In the setting of Theorem~\ref{thm:vanhandel:generic-chaining}, let $x:I\to T$ be such that for every $i\in I$
+there is an $N$ with $\pi_Ni=x_i$. Then
+$\mathbf E\sup_{i}(X_{x_i}-X_{t_0})_+\le5\sup_i\sum_{n\ge0}2^{n/2}d(\pi_{n+1}i,\pi_ni)$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:generic-chaining}
-Every $X_t$ is one of the $X_{\pi_Nt}$.
+Every $X_{x_i}$ is one of the $X_{\pi_Ni}$.
 \end{proof}
 
 \begin{theorem}[Entropy number bound]\label{thm:vanhandel:entropy-numbers}
   \lean{ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius}
   \leanok
 \litsource{van Handel, Section~6.4 (entropy numbers) and Corollary~5.25}
-Let $(T,d)$ be a pseudometric space and $X_s-X_t$ $d(s,t)^2$-subgaussian. Let $C_n\subseteq T$, $n\ge0$, be
-finite with $|C_n|\le2^{2^n}$, $C_0=\{t_0\}$, such that every $t$ is within distance $r_n$ of $C_n$, and suppose
-that every point of $T$ lies in some $C_n$. Then
+Let $(T,d)$ be a pseudometric space, $X_s-X_t$ $d(s,t)^2$-subgaussian and $S\subseteq T$ countable. Let
+$C_n\subseteq T$, $n\ge0$, be finite with $|C_n|\le2^{2^n}$, $C_0=\{t_0\}$, such that every $t\in S$ is within
+distance $r_n$ of $C_n$. Then
 \[
-\mathbf E\sup_{t\in T}(X_t-X_{t_0})_+\le5\sum_{n\ge0}2^{n/2}(r_{n+1}+r_n).
+\mathbf E\sup_{t\in S}(X_t-X_{t_0})_+\le5\sum_{n\ge0}2^{n/2}(r_{n+1}+r_n).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:generic-chaining-sup}
-Let $\pi_nt=t$ if $t\in C_n$ and otherwise a point of $C_n$ within distance $r_n$ of $t$. Then
-$d(\pi_{n+1}t,\pi_nt)\le r_{n+1}+r_n$; apply Theorem~\ref{thm:vanhandel:generic-chaining-sup}.
+By monotone convergence it suffices to treat a finite set $F\subseteq S$. For $i\in F$ let $\pi_ni$ be a point
+of $C_n$ within distance $r_n$ of $i$ if $n<|F|$, and $\pi_ni=i$ otherwise. Each $\pi_n$ takes at most
+$2^{2^n}$ values, $d(\pi_{n+1}i,\pi_ni)\le r_{n+1}+r_n$ and $\pi_{|F|}i=i$; apply
+Theorem~\ref{thm:vanhandel:generic-chaining-sup}.
+\end{proof}
+
+\begin{lemma}[Weighted sums of measures]\label{lem:vanhandel:weighted-measure-sum}
+  \lean{MeasureTheory.tsum_mul_measure_le_mul_lintegral}
+  \leanok
+\litsource{an auxiliary lemma; it replaces the summation by parts in the proof of Corollary~5.25 of van Handel}
+Let $\mu$ be a measure, $w_n\ge0$ with $\sum_{n\le m}w_n\le Kw_m$ for all $m$, where $K<\infty$, and $g\ge0$
+with $g\ge w_n$ on the measurable set $A_n$. Then $\sum_nw_n\mu(A_n)\le K\int g\,d\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+It is enough that $\sum_nw_n1_{A_n}\le Kg$ pointwise. For a point $x$ and finitely many $n$ with $x\in A_n$, the
+sum of the $w_n$ is at most $\sum_{n\le m}w_n\le Kw_m\le Kg(x)$, where $m$ is the largest of them.
+\end{proof}
+
+\begin{theorem}[Dudley's entropy integral on a pseudometric space]\label{thm:vanhandel:entropy-integral}
+  \lean{ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber}
+  \leanok
+\litsource{van Handel, Corollary~5.25 and Section~6.4}
+Let $(T,d)$ be a pseudometric space, $X_s-X_t$ $d(s,t)^2$-subgaussian, $S\subseteq T$ countable and $t_0\in S$.
+Let $N(\varepsilon)$ be the least number of closed balls of radius $\varepsilon$, with centres in $T$, that
+cover $S$. Then
+\[
+\mathbf E\sup_{t\in S}(X_t-X_{t_0})_+\le100\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon,
+\]
+where the integrand is $\infty$ if there is no finite cover.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:entropy-numbers, lem:vanhandel:weighted-measure-sum}
+We may assume that the integral is finite. Put $\sigma_0=\frac12\sup_{t\in S}d(t,t_0)$, and for $n\ge1$ let
+$\sigma_n$ be the infimum of the $\varepsilon$ with $N(\varepsilon)\le2^{2^n}$. Then $N(\varepsilon)\ge2^{2^n}$
+for $\varepsilon<\sigma_n$, since a single ball of radius $\varepsilon<\sigma_0$ does not cover $S$. Hence
+$2^{n/2}\le\frac54\sqrt{\log N(\varepsilon)}$ there, and
+Lemma~\ref{lem:vanhandel:weighted-measure-sum} with $w_n=2^{n/2}$, $K=4$ and $A_n=(0,\sigma_n)$ gives
+$\sum_n2^{n/2}\sigma_n\le5\int_0^\infty\sqrt{\log N}$. In particular every $\sigma_n$ is finite. For $\eta>0$
+there are nets $C_n$ as in Theorem~\ref{thm:vanhandel:entropy-numbers} with radii
+$r_n\le2\sigma_n+\eta4^{-n}$, and then
+$5\sum_n2^{n/2}(r_{n+1}+r_n)\le10\sum_n2^{n/2}r_n\le20\sum_n2^{n/2}\sigma_n+20\eta$.
 \end{proof}
 
 \begin{remark}
 The notes state Theorem~6.24 with labelled nets and an unspecified constant, for separable processes. The
 version above is the admissible-net form of Definition~6.29, with representatives $\pi_nt\in A_n(t)$ and
 $d(\pi_{n+1}t,\pi_nt)\le\mathrm{diam}(A_n(t))$. The equivalence with labelled nets (Theorem~6.30) and the
-passage to separable processes are not formalized.
+passage to separable processes are not formalized. Corollary~5.25 of the notes has the constant $12$, for
+separable processes; Theorem~\ref{thm:vanhandel:entropy-integral} has the weaker constant $100$, for suprema
+over countable sets and on any pseudometric space.
 \end{remark}
 
 \section{Statements of the notes formalized elsewhere}

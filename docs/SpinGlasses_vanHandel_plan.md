@@ -15,6 +15,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
 | Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
 | Entropy number form of Dudley's bound on any pseudometric space (§6.4) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
+| Dudley's entropy integral on any pseudometric space, constant 100 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/DudleyEntropyIntegral.lean` |
 | Theorem 6.24, generic chaining, constant 5, any index set, no metric; and the underlying bound over arbitrary finite sets of sub-Gaussian links with arbitrary levels | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_of_admissible`, `…lintegral_iSup_ofReal_sum_le` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Lemma 8.5 (Margulis–Russo), all three expressions | `IsUpperSet.hasDerivWithinAt_setBernoulli_real` and two independence lemmas | `ForMathlib/Probability/Combinatorics/MargulisRusso.lean` |
 | Existence and uniqueness of `p_ε` | `IsUpperSet.strictMono_setBernoulli_real`, `exists_setBernoulli_real_eq` | same |
@@ -110,11 +111,12 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## Duplicates and generalizations still open
 
-* From the link bound: the entropy integral form of Dudley's bound on any pseudometric space (the
-  entropy number form is done; Tau Ceti's
-  `ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF` takes the metric from a
-  second-order field), the labelled-net form through Lemma 6.25, and a tail bound from the tail of
-  the excess variable.
+* From the link bound: the labelled-net form through Lemma 6.25, and a tail bound from the tail
+  of the excess variable.
+* Dudley's entropy integral (done) keeps the constant `100`; the notes and Tau Ceti have `12` for
+  a second-order field, by a dyadic chaining. It takes suprema over countable sets; passing to all
+  of `T` for separable or continuous processes is not done (no caller). The index could be a
+  pseudo-emetric space; no caller.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
 
 * The McDiarmid bound in `RademacherGeneralization.lean` keeps a uniform bound, which its

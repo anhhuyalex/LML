@@ -191,7 +191,7 @@ private lemma two_pow_mul_exp_le (n : ℕ) :
     (pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.lt_two_pow_self)
 
 /-- The links of an admissible net, at the levels `3 √(2 ^ n)`, have total weight at most `1`. -/
-private lemma tsum_links_le_one {T : Type*} {net : ℕ → T → T} (hfin : ∀ n, (range (net n)).Finite)
+private lemma tsum_links_le_one {T ι : Type*} {net : ℕ → ι → T} (hfin : ∀ n, (range (net n)).Finite)
     (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n) :
     ∑' e : Σ n, range (net n) × range (net (n + 1)),
       ENNReal.ofReal (exp (-((3 * NNReal.sqrt (2 ^ e.1) : ℝ≥0) : ℝ) ^ 2 / 2)) ≤ 1 := by
@@ -221,8 +221,8 @@ private lemma tsum_links_le_one {T : Type*} {net : ℕ → T → T} (hfin : ∀ 
 `X (net N t) - X t₀` over `t` and `N` is at most
 `5 sup_t ∑ n, √(2 ^ n) d (net (n + 1) t) (net n t)`. The function `d` need not be a metric and the
 index set is arbitrary. -/
-theorem lintegral_iSup_ofReal_sub_le_of_admissible {T : Type*} {X : T → Ω → ℝ} {d : T → T → ℝ≥0}
-    {net : ℕ → T → T} {t₀ : T} (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (d s t ^ 2) μ)
+theorem lintegral_iSup_ofReal_sub_le_of_admissible {T ι : Type*} {X : T → Ω → ℝ} {d : T → T → ℝ≥0}
+    {net : ℕ → ι → T} {t₀ : T} (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (d s t ^ 2) μ)
     (hfin : ∀ n, (range (net n)).Finite) (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n)
     (h0 : ∀ t, net 0 t = t₀) :
     ∫⁻ ω, ⨆ t, ⨆ N, ENNReal.ofReal (X (net N t) ω - X t₀ ω) ∂μ ≤
@@ -230,24 +230,24 @@ theorem lintegral_iSup_ofReal_sub_le_of_admissible {T : Type*} {X : T → Ω →
   have (n : ℕ) : Countable (range (net n)) := (hfin n).countable.to_subtype
   set E := Σ n, range (net n) × range (net (n + 1))
   set S := ⨆ t, ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t) with hS
-  let link (t : T) : ℕ ↪ E :=
+  let link (t : ι) : ℕ ↪ E :=
     ⟨fun n => ⟨n, ⟨net n t, mem_range_self t⟩, ⟨net (n + 1) t, mem_range_self t⟩⟩,
       fun _ _ hab => congrArg Sigma.fst hab⟩
   have hbound := lintegral_iSup_ofReal_sum_le (μ := μ) (E := E)
     (Y := fun e ω => X e.2.2 ω - X e.2.1 ω) (σ := fun e => d e.2.2 e.2.1)
-    (fun e => h e.2.2 e.2.1) (fun p : T × ℕ => (Finset.range p.2).map (link p.1))
+    (fun e => h e.2.2 e.2.1) (fun p : ι × ℕ => (Finset.range p.2).map (link p.1))
     (fun e => 3 * NNReal.sqrt (2 ^ e.1))
-  have htel (p : T × ℕ) (ω : Ω) : ∑ e ∈ (Finset.range p.2).map (link p.1), (X e.2.2 ω - X e.2.1 ω) =
+  have htel (p : ι × ℕ) (ω : Ω) : ∑ e ∈ (Finset.range p.2).map (link p.1), (X e.2.2 ω - X e.2.1 ω) =
       X (net p.2 p.1) ω - X t₀ ω := by
     rw [Finset.sum_map, ← h0 p.1]
     exact Finset.sum_range_sub (fun n => X (net n p.1) ω) p.2
   simp only [htel, iSup_prod, Finset.sum_map] at hbound
-  have hlen (t : T) (N : ℕ) : ∑ n ∈ Finset.range N, (d (net (n + 1) t) (net n t) : ℝ≥0∞) ≤ S := by
+  have hlen (t : ι) (N : ℕ) : ∑ n ∈ Finset.range N, (d (net (n + 1) t) (net n t) : ℝ≥0∞) ≤ S := by
     refine le_trans (le_trans (Finset.sum_le_sum fun n _ => ?_) (sum_le_tsum _))
-      (le_iSup (fun t => ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t)) t)
+      (le_iSup (fun t : ι => ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t)) t)
     refine le_mul_of_one_le_left' (ENNReal.one_le_coe_iff.2 ?_)
     exact NNReal.one_le_sqrt.2 (one_le_pow₀ one_le_two)
-  have hweight (t : T) (N : ℕ) : ∑ n ∈ Finset.range N,
+  have hweight (t : ι) (N : ℕ) : ∑ n ∈ Finset.range N,
       ((d (net (n + 1) t) (net n t) : ℝ≥0∞) * (3 * NNReal.sqrt (2 ^ n) : ℝ≥0)) ≤ 3 * S := by
     have hterm (n : ℕ) : (d (net (n + 1) t) (net n t) : ℝ≥0∞) * (3 * NNReal.sqrt (2 ^ n) : ℝ≥0) =
         3 * ((NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t)) := by
@@ -255,7 +255,7 @@ theorem lintegral_iSup_ofReal_sub_le_of_admissible {T : Type*} {X : T → Ω →
       ring
     simp only [hterm, ← Finset.mul_sum]
     exact mul_le_mul_right ((sum_le_tsum _).trans
-      (le_iSup (fun t => ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t)) t)) _
+      (le_iSup (fun t : ι => ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t)) t)) _
   have hpi : ENNReal.ofReal √(π / 2) ≤ 2 := by
     rw [← ENNReal.ofReal_ofNat]
     refine ENNReal.ofReal_le_ofReal (sqrt_le_iff.2 ⟨two_pos.le, ?_⟩)
@@ -267,53 +267,102 @@ theorem lintegral_iSup_ofReal_sub_le_of_admissible {T : Type*} {X : T → Ω →
     (mul_le_mul' (iSup_le fun t => iSup_le (hlen t))
       (mul_le_mul' hpi (tsum_links_le_one hfin hcard)))
 
-/-- Generic chaining for nets which reach every point: if every `t` is one of its approximants
-`net N t`, then the expected supremum of `X t - X t₀` is at most
-`5 sup_t ∑ n, √(2 ^ n) d (net (n + 1) t) (net n t)`. -/
-theorem lintegral_iSup_ofReal_sub_le_of_forall_exists_eq {T : Type*} {X : T → Ω → ℝ}
-    {d : T → T → ℝ≥0} {net : ℕ → T → T} {t₀ : T}
+/-- Generic chaining for nets which reach every point: if every point `x i` is one of its
+approximants `net N i`, then the expected supremum of `X (x i) - X t₀` is at most
+`5 sup_i ∑ n, √(2 ^ n) d (net (n + 1) i) (net n i)`. -/
+theorem lintegral_iSup_ofReal_sub_le_of_forall_exists_eq {T ι : Type*} {X : T → Ω → ℝ}
+    {d : T → T → ℝ≥0} {net : ℕ → ι → T} {t₀ : T} {x : ι → T}
     (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (d s t ^ 2) μ)
     (hfin : ∀ n, (range (net n)).Finite) (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n)
-    (h0 : ∀ t, net 0 t = t₀) (hex : ∀ t, ∃ N, net N t = t) :
-    ∫⁻ ω, ⨆ t, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
-      5 * ⨆ t, ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) t) (net n t) := by
-  refine (lintegral_mono fun ω => iSup_le fun t => ?_).trans
+    (h0 : ∀ i, net 0 i = t₀) (hex : ∀ i, ∃ N, net N i = x i) :
+    ∫⁻ ω, ⨆ i, ENNReal.ofReal (X (x i) ω - X t₀ ω) ∂μ ≤
+      5 * ⨆ i, ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * d (net (n + 1) i) (net n i) := by
+  refine (lintegral_mono fun ω => iSup_le fun i => ?_).trans
     (lintegral_iSup_ofReal_sub_le_of_admissible h hfin hcard h0)
-  obtain ⟨N, hN⟩ := hex t
-  exact le_iSup_of_le t (le_iSup_of_le N (by rw [hN]))
+  obtain ⟨N, hN⟩ := hex i
+  exact le_iSup_of_le i (le_iSup_of_le N (by rw [hN]))
 
-/-- **The entropy number bound** ([van Handel], Section 6.4): let `T` be a pseudometric space, let
-the increments `X s - X t` be sub-Gaussian with variance proxy `dist s t ^ 2`, and let the finite
-sets `C n`, of at most `2 ^ 2 ^ n` points and with `C 0 = {t₀}`, cover `T` within distance `r n`.
-If every point lies in some `C n`, then the expected supremum of `X t - X t₀` is at most
-`5 ∑ n, √(2 ^ n) (r (n + 1) + r n)`. -/
-theorem lintegral_iSup_ofReal_sub_le_tsum_radius {T : Type*} [PseudoMetricSpace T] {X : T → Ω → ℝ}
-    {C : ℕ → Finset T} {r : ℕ → ℝ≥0} {t₀ : T}
+variable {T : Type*} [PseudoMetricSpace T] {X : T → Ω → ℝ} {C : ℕ → Finset T} {r : ℕ → ℝ≥0} {t₀ : T}
+
+/-- The entropy number bound over a finite set of points. -/
+private lemma lintegral_iSup_mem_finset_le_tsum_radius (F : Finset T)
     (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
     (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n) (h0 : C 0 = {t₀})
-    (hcov : ∀ n t, ∃ c ∈ C n, nnDist t c ≤ r n) (hex : ∀ t, ∃ n, t ∈ C n) :
-    ∫⁻ ω, ⨆ t, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
+    (hcov : ∀ n, ∀ t ∈ F, ∃ c ∈ C n, nnDist t c ≤ r n) :
+    ∫⁻ ω, ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
+      5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) := by
+  choose c hcC hcr using fun (n : ℕ) (i : F) => hcov n i i.property
+  let net (n : ℕ) (i : F) : T := if n < F.card then c n i else i
+  have hsub (n : ℕ) : range (net n) ⊆ if n < F.card then (C n : Set T) else F := by
+    refine range_subset_iff.2 fun i => ?_
+    by_cases hn : n < F.card <;> simp [net, hn, hcC]
+  have hfin (n : ℕ) : (range (net n)).Finite := by
+    refine Finite.subset ?_ (hsub n)
+    split_ifs <;> exact Finset.finite_toSet _
+  have hncard (n : ℕ) : (range (net n)).ncard ≤ 2 ^ 2 ^ n := by
+    by_cases hn : n < F.card
+    · refine (ncard_le_ncard (hsub n) ?_).trans ?_ <;> simp [hn, hcard]
+    refine (ncard_le_ncard (hsub n) ?_).trans ?_
+    · simp [hn]
+    rw [ite_eq_right hn, ncard_coe_finset]
+    exact (le_of_not_gt hn).trans (Nat.lt_two_pow_self.le.trans Nat.lt_two_pow_self.le)
+  have hnet0 (i : F) : net 0 i = t₀ := by
+    have hF : 0 < F.card := Finset.card_pos.2 ⟨i, i.property⟩
+    have hmem : c 0 i ∈ C 0 := hcC 0 i
+    rw [h0, Finset.mem_singleton] at hmem
+    simpa [net, hF] using hmem
+  have hex (i : F) : net F.card i = i := by simp [net]
+  have hdist (n : ℕ) (i : F) : nnDist (i : T) (net n i) ≤ r n := by
+    by_cases hn : n < F.card <;> simp [net, hn, hcr]
+  have hsup (ω : Ω) : ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) =
+      ⨆ i : F, ENNReal.ofReal (X i ω - X t₀ ω) :=
+    (iSup_subtype' (p := (· ∈ F)) (f := fun t _ => ENNReal.ofReal (X t ω - X t₀ ω)))
+  simp only [hsup]
+  refine (lintegral_iSup_ofReal_sub_le_of_forall_exists_eq (net := net) (x := fun i : F => (i : T))
+    h hfin hncard hnet0 fun i => ⟨F.card, hex i⟩).trans ?_
+  have hstep (i : F) (n : ℕ) : nnDist (net (n + 1) i) (net n i) ≤ r (n + 1) + r n :=
+    (nnDist_triangle_left _ _ (i : T)).trans (add_le_add (hdist (n + 1) i) (hdist n i))
+  have hterm (i : F) (n : ℕ) :
+      (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * nnDist (net (n + 1) i) (net n i) ≤
+        (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) :=
+    mul_le_mul_right (by exact_mod_cast hstep i n) _
+  exact mul_le_mul_right (iSup_le fun i => tsum_le_tsum (hterm i)) _
+
+/-- **The entropy number bound** ([van Handel], Section 6.4): let `T` be a pseudometric space, let
+the increments `X s - X t` be sub-Gaussian with variance proxy `dist s t ^ 2`, let `s` be a
+countable set of points, and let the finite sets `C n`, of at most `2 ^ 2 ^ n` points and with
+`C 0 = {t₀}`, cover `s` within distance `r n`. Then the expected supremum of `X t - X t₀` over
+`t ∈ s` is at most `5 ∑ n, √(2 ^ n) (r (n + 1) + r n)`. -/
+theorem lintegral_iSup_ofReal_sub_le_tsum_radius {s : Set T} (hs : s.Countable)
+    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
+    (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n) (h0 : C 0 = {t₀})
+    (hcov : ∀ n, ∀ t ∈ s, ∃ c ∈ C n, nnDist t c ≤ r n) :
+    ∫⁻ ω, ⨆ t ∈ s, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
       5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) := by
   classical
-  choose c hcC hcr using hcov
-  let net (n : ℕ) (t : T) : T := if t ∈ C n then t else c n t
-  have hmem (n : ℕ) (t : T) : net n t ∈ C n := by
-    by_cases ht : t ∈ C n <;> simp [net, ht, hcC]
-  have hdist (n : ℕ) (t : T) : nnDist t (net n t) ≤ r n := by
-    by_cases ht : t ∈ C n <;> simp [net, ht, hcr]
-  have hsub (n : ℕ) : range (net n) ⊆ (C n : Set T) := range_subset_iff.2 (hmem n)
-  have hfin (n : ℕ) : (range (net n)).Finite := (C n).finite_toSet.subset (hsub n)
-  have hncard (n : ℕ) : (range (net n)).ncard ≤ 2 ^ 2 ^ n :=
-    (ncard_le_ncard (hsub n) (C n).finite_toSet).trans ((ncard_coe_finset _).le.trans (hcard n))
-  have hnet0 (t : T) : net 0 t = t₀ := by simpa [h0] using hmem 0 t
-  refine (lintegral_iSup_ofReal_sub_le_of_forall_exists_eq (net := net) h hfin hncard hnet0
-    fun t => (hex t).imp fun n hn => ite_eq_left hn).trans ?_
-  have hstep (t : T) (n : ℕ) : nnDist (net (n + 1) t) (net n t) ≤ r (n + 1) + r n :=
-    (nnDist_triangle_left _ _ t).trans (add_le_add (hdist (n + 1) t) (hdist n t))
-  have hterm (t : T) (n : ℕ) :
-      (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * nnDist (net (n + 1) t) (net n t) ≤
-        (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) :=
-    mul_le_mul_right (by exact_mod_cast hstep t n) _
-  exact mul_le_mul_right (iSup_le fun t => tsum_le_tsum (hterm t)) _
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  obtain ⟨τ, rfl⟩ := hs.exists_eq_range hne
+  let F (m : ℕ) : Finset T := (Finset.range m).image τ
+  have hF (m : ℕ) : ∀ t ∈ F m, t ∈ range τ := fun t ht => by
+    obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 ht
+    exact mem_range_self k
+  have hsup (ω : Ω) : ⨆ t ∈ range τ, ENNReal.ofReal (X t ω - X t₀ ω) =
+      ⨆ m, ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω) := by
+    refine le_antisymm (iSup₂_le ?_) (iSup_le fun m => iSup₂_le fun t ht => ?_)
+    · rintro t ⟨k, rfl⟩
+      exact le_iSup_of_le (k + 1) (le_iSup₂_of_le (τ k)
+        (Finset.mem_image_of_mem τ (Finset.self_mem_range_succ k)) le_rfl)
+    · exact le_iSup₂_of_le t (hF m t ht) le_rfl
+  have hmeas (m : ℕ) : AEMeasurable (fun ω => ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω)) μ :=
+    AEMeasurable.biSup (F m : Set T) (F m).countable_toSet fun t _ =>
+      (h t t₀).aemeasurable.ennreal_ofReal
+  have hmono (ω : Ω) : Monotone fun m => ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω) :=
+    fun a b hab => biSup_mono fun t ht =>
+      Finset.image_subset_image (Finset.range_mono hab) ht
+  simp only [hsup]
+  rw [lintegral_iSup' hmeas (ae_of_all _ hmono)]
+  exact iSup_le fun m => lintegral_iSup_mem_finset_le_tsum_radius (F m) h hcard h0
+    fun n t ht => hcov n t (hF m t ht)
 
 end ProbabilityTheory

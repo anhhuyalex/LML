@@ -628,6 +628,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Weigh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.CountablyGeneratedPi
@@ -1420,6 +1421,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuationCGF
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
+public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
