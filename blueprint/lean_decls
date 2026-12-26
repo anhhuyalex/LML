@@ -166,7 +166,6 @@ Approximation.Univariate.stepApprox_error
 Approximation.Multivariate.RectanglePartition
 Approximation.Multivariate.piecewiseConstApprox
 Approximation.Multivariate.rectIndicatorNet
-Approximation.Multivariate.softStep_eq_one
 Approximation.Multivariate.softStep_eq_zero
 Approximation.Multivariate.softStep_le_one
 Approximation.Multivariate.rectIndicatorNet_one
@@ -14203,3 +14202,7 @@ NeuralNetwork.map_preactivation_congr_normalizedGram
 NeuralNetwork.integral_layerVariance_pow
 RGFlow.orderOneLayer_def
 RGFlow.memLp_two_stochasticMetric_of_abs_le
+Approximation.OneHiddenLayer.UnboundedClass
+Approximation.Univariate.stepApprox_mem_FunctionClass
+Approximation.Multivariate.softStep_eq_one_iff
+Approximation.Multivariate.softStep_nonneg

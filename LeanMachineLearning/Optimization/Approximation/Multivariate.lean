@@ -143,208 +143,94 @@ theorem rectIndicatorNet_def (R : Rectangle d) (γ : ℝ) (x : EuclideanSpace �
       NeuralNetwork.relu (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j) - (d - 1 :
         ℝ)) := rfl
 
-/-- If γ > 0 and a ≤ z < b, then the soft step function equals 1. -/
-lemma softStep_eq_one {a b γ z : ℝ} (hγ : 0 < γ) (hz : a ≤ z ∧ z < b) : softStep a b γ z = 1 := by
-  rcases hz with ⟨hle, hlt⟩
-  dsimp [softStep, NeuralNetwork.relu]
-  -- The four ReLU terms: analyze sign of each argument
-  have hz_minus_a_nonneg : 0 ≤ z - a := by linarith
-  have hz_minus_b_neg : z - b < 0 := by linarith
-  have hz_minus_b_plus_γ_neg : z - (b + γ) < 0 := by linarith
-  -- Nonnegativity/negativity of the divided terms
-  have h_div1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-  have h_div2 : 0 ≤ (z - a) / γ := div_nonneg hz_minus_a_nonneg hγ.le
-  have h_div3 : (z - b) / γ < 0 := div_neg_of_neg_of_pos hz_minus_b_neg hγ
-  have h_div4 : (z - (b + γ)) / γ < 0 := div_neg_of_neg_of_pos hz_minus_b_plus_γ_neg hγ
-  -- Replace each max(z,0) by either z (when nonneg) or 0 (when negative)
-  rw [max_eq_left h_div1, max_eq_left h_div2, max_eq_right h_div3.le, max_eq_right h_div4.le]
-  -- Now it's a rational expression: (z-(a-γ))/γ - (z-a)/γ = 1
-  field_simp [hγ.ne.symm]
-  ring
+/-- The soft step in terms of `u = (z - a) / γ` and `v = (z - b) / γ`. -/
+private lemma softStep_eq_max {a b γ : ℝ} (hγ : 0 < γ) (z : ℝ) : softStep a b γ z =
+    max ((z - a) / γ + 1) 0 - max ((z - a) / γ) 0 - max ((z - b) / γ) 0
+      + max ((z - b) / γ - 1) 0 := by
+  have h₁ : (z - (a - γ)) / γ = (z - a) / γ + 1 := by field_simp; ring
+  have h₂ : (z - (b + γ)) / γ = (z - b) / γ - 1 := by field_simp; ring
+  simp only [softStep_def, NeuralNetwork.relu_def, h₁, h₂]
+
+/-- The soft step has the value `1` exactly on `[a, b]`. -/
+lemma softStep_eq_one_iff {a b γ z : ℝ} (hγ : 0 < γ) (hab : a ≤ b) :
+    softStep a b γ z = 1 ↔ a ≤ z ∧ z ≤ b := by
+  have hu : 0 ≤ (z - a) / γ ↔ a ≤ z := by rw [le_div_iff₀ hγ, zero_mul, sub_nonneg]
+  have hv : (z - b) / γ ≤ 0 ↔ z ≤ b := by rw [div_le_iff₀ hγ, zero_mul, sub_nonpos]
+  have huv : (z - b) / γ ≤ (z - a) / γ := by gcongr
+  rw [softStep_eq_max hγ, ← hu, ← hv]
+  grind
+
+/-- The soft step is `0` outside of `(a - γ, b + γ)`. -/
+lemma softStep_eq_zero {a b γ z : ℝ} (hγ : 0 < γ) (hab : a ≤ b) (hz : z ≤ a - γ ∨ b + γ ≤ z) :
+    softStep a b γ z = 0 := by
+  have hu : (z - a) / γ ≤ -1 ↔ z ≤ a - γ := by
+    rw [div_le_iff₀ hγ]
+    constructor <;> intro h <;> linarith
+  have hv : 1 ≤ (z - b) / γ ↔ b + γ ≤ z := by
+    rw [le_div_iff₀ hγ]
+    constructor <;> intro h <;> linarith
+  have huv : (z - b) / γ ≤ (z - a) / γ := by gcongr
+  rw [← hu, ← hv] at hz
+  rw [softStep_eq_max hγ]
+  grind
+
+/-- The values of the soft step are at most `1`. -/
+lemma softStep_le_one {a b γ z : ℝ} (hγ : 0 < γ) (hab : a ≤ b) : softStep a b γ z ≤ 1 := by
+  have huv : (z - b) / γ ≤ (z - a) / γ := by gcongr
+  rw [softStep_eq_max hγ]
+  grind
+
+/-- The values of the soft step are nonnegative. -/
+lemma softStep_nonneg {a b γ z : ℝ} (hγ : 0 < γ) (hab : a ≤ b) : 0 ≤ softStep a b γ z := by
+  have huv : (z - b) / γ ≤ (z - a) / γ := by gcongr
+  rw [softStep_eq_max hγ]
+  grind
+
+/-- The right endpoint of every side of a rectangle is at least the left one. -/
+private lemma Rectangle.left_le (R : Rectangle d) (j : Fin d) : R.left j ≤ R.left j + R.width j :=
+  le_add_of_nonneg_right (R.width_pos j).le
 
 /-- gγ = 1 inside R. -/
 lemma rectIndicatorNet_one {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ R.toSet) :
     rectIndicatorNet R γ x = 1 := by
-  -- hx gives: for all j, R.left j ≤ x j < R.left j + R.width j
-  dsimp [rectIndicatorNet]
-  have h_softstep : ∀ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j) = 1 := by
-    intro j
-    -- hx j : R.left j ≤ x j ∧ x j < R.left j + R.width j
-    exact softStep_eq_one hγ (hx j)
-  -- Sum of softStep over all coordinates equals d
-  have h_sum : (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j)) = (d : ℝ) := by
-    calc
-      (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j))
-          = (∑ j : Fin d, (1 : ℝ)) := by
-            refine Finset.sum_congr rfl fun j hj => ?_
-            rw [h_softstep j]
-      _ = (d : ℝ) := by simp
-  rw [h_sum]
-  -- Now: NeuralNetwork.relu ((d : ℝ) - (d - 1 : ℝ)) = 1
-  dsimp [NeuralNetwork.relu]
-  have h_sub : (d : ℝ) - (d - 1 : ℝ) = 1 := by
-    ring
-  rw [h_sub]
-  norm_num
-
-/-- If γ > 0, a ≤ b, and z is to the left of the γ-padded interval (z < a - γ)
-    or to the right (z ≥ b + γ), then the soft step function equals 0. -/
-lemma softStep_eq_zero {a b γ z : ℝ} (hγ : 0 < γ) (h_ab : a ≤ b) (hz : z < a - γ ∨ z ≥ b + γ) :
-    softStep a b γ z = 0 := by
-  rcases hz with (hz_lt | hz_ge)
-  · -- Case: z < a - γ  (all four ReLU arguments are negative → all max = 0)
-    dsimp [softStep, NeuralNetwork.relu]
-    have h_div1 : (z - (a - γ)) / γ < 0 := div_neg_of_neg_of_pos (by linarith) hγ
-    have h_div2 : (z - a) / γ < 0 := div_neg_of_neg_of_pos (by linarith) hγ
-    have h_div3 : (z - b) / γ < 0 := div_neg_of_neg_of_pos (by linarith) hγ
-    have h_div4 : (z - (b + γ)) / γ < 0 := div_neg_of_neg_of_pos (by linarith) hγ
-    rw [max_eq_right h_div1.le, max_eq_right h_div2.le, max_eq_right h_div3.le,
-      max_eq_right h_div4.le]
-    norm_num
-  · -- Case: z ≥ b + γ  (all four ReLU arguments are nonnegative → all max = argument)
-    dsimp [softStep, NeuralNetwork.relu]
-    have h_div1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-    have h_div2 : 0 ≤ (z - a) / γ := div_nonneg (by linarith) hγ.le
-    have h_div3 : 0 ≤ (z - b) / γ := div_nonneg (by linarith) hγ.le
-    have h_div4 : 0 ≤ (z - (b + γ)) / γ := div_nonneg (by linarith) hγ.le
-    rw [max_eq_left h_div1, max_eq_left h_div2, max_eq_left h_div3, max_eq_left h_div4]
-    field_simp [hγ.ne.symm]
-    ring_nf
-
-/-- If γ > 0 and a ≤ b, the soft step function is bounded above by 1 for all z. -/
-lemma softStep_le_one {a b γ z : ℝ} (hγ : 0 < γ) (h_ab : a ≤ b) : softStep a b γ z ≤ 1 := by
-  dsimp [softStep, NeuralNetwork.relu]
-  by_cases hz1 : z ≤ a - γ
-  · -- Region I: z ≤ a-γ  → all terms ≤ 0 → softStep = 0 ≤ 1
-    have h1 : (z - (a - γ)) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-    have h2 : (z - a) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-    have h3 : (z - b) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-    have h4 : (z - (b + γ)) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-    rw [max_eq_right h1, max_eq_right h2, max_eq_right h3, max_eq_right h4]
-    norm_num
-  · -- z > a-γ
-    by_cases hz2 : z ≤ a
-    · -- Region II: a-γ ≤ z ≤ a  → only first ReLU fires: softStep = (z-(a-γ))/γ ≤ 1
-      have h1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-      have h2 : (z - a) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-      have h3 : (z - b) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-      have h4 : (z - (b + γ)) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-      rw [max_eq_left h1, max_eq_right h2, max_eq_right h3, max_eq_right h4]
-      field_simp [hγ.ne.symm]
-      linarith
-    · -- z > a
-      by_cases hz3 : z ≤ b
-      · -- Region III: a ≤ z ≤ b  → first two ReLUs fire: softStep = 1
-        have h1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-        have h2 : 0 ≤ (z - a) / γ := div_nonneg (by linarith) hγ.le
-        have h3 : (z - b) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-        have h4 : (z - (b + γ)) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-        rw [max_eq_left h1, max_eq_left h2, max_eq_right h3, max_eq_right h4]
-        field_simp [hγ.ne.symm]
-        ring_nf
-        exact le_refl γ
-      · -- z > b
-        by_cases hz4 : z ≤ b + γ
-        · -- Region IV: b ≤ z ≤ b+γ  → first three ReLUs fire: softStep = 1 - (z-b)/γ ≤ 1
-          have h1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-          have h2 : 0 ≤ (z - a) / γ := div_nonneg (by linarith) hγ.le
-          have h3 : 0 ≤ (z - b) / γ := div_nonneg (by linarith) hγ.le
-          have h4 : (z - (b + γ)) / γ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hγ.le
-          rw [max_eq_left h1, max_eq_left h2, max_eq_left h3, max_eq_right h4]
-          field_simp [hγ.ne.symm]
-          linarith
-        · -- Region V: z ≥ b+γ  → all four ReLUs fire: softStep = 0 ≤ 1
-          have h1 : 0 ≤ (z - (a - γ)) / γ := div_nonneg (by linarith) hγ.le
-          have h2 : 0 ≤ (z - a) / γ := div_nonneg (by linarith) hγ.le
-          have h3 : 0 ≤ (z - b) / γ := div_nonneg (by linarith) hγ.le
-          have h4 : 0 ≤ (z - (b + γ)) / γ := div_nonneg (by linarith) hγ.le
-          rw [max_eq_left h1, max_eq_left h2, max_eq_left h3, max_eq_left h4]
-          field_simp [hγ.ne.symm]
-          ring_nf
-          exact hγ.le
+  have h (j) : softStep (R.left j) (R.left j + R.width j) γ (x j) = 1 :=
+    (softStep_eq_one_iff hγ (R.left_le j)).2 ⟨(hx j).1, (hx j).2.le⟩
+  simp [rectIndicatorNet_def, h]
 
 /-- gγ = 0 outside the γ-padded rectangle. -/
 lemma rectIndicatorNet_zero {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
     {x : EuclideanSpace ℝ (Fin d)}
-    (hx : ∃ j, x j < R.left j - γ ∨ x j ≥ R.left j + R.width j + γ) :
+    (hx : ∃ j, x j ≤ R.left j - γ ∨ R.left j + R.width j + γ ≤ x j) :
     rectIndicatorNet R γ x = 0 := by
   obtain ⟨j, hj⟩ := hx
-  have hab (k : Fin d) : R.left k ≤ R.left k + R.width k := by linarith [R.width_pos k]
   -- One soft step vanishes and the others are at most `1`, so the sum is at most `d - 1`.
   have hsum : ∑ k, softStep (R.left k) (R.left k + R.width k) γ (x k) ≤ d - 1 :=
     calc
       ∑ k, softStep (R.left k) (R.left k + R.width k) γ (x k) ≤ ∑ k, if k = j then 0 else 1 := by
         refine Finset.sum_le_sum fun k _ => ?_
         split_ifs with hk
-        · exact (hk ▸ softStep_eq_zero hγ (hab j) hj).le
-        · exact softStep_le_one hγ (hab k)
+        · exact (hk ▸ softStep_eq_zero hγ (R.left_le j) hj).le
+        · exact softStep_le_one hγ (R.left_le k)
       _ = (d : ℝ) - 1 := by
         have h := Finset.sum_erase_eq_sub (f := fun _ : Fin d => (1 : ℝ)) (Finset.mem_univ j)
         simp_all [Finset.sum_ite, Finset.filter_ne']
   rw [rectIndicatorNet_def, NeuralNetwork.relu_def]
   exact max_eq_right (sub_nonpos.2 hsum)
 
+/-- The values of gγ are nonnegative. -/
 lemma rectIndicatorNet_nonneg {R : Rectangle d} {γ : ℝ} (x : EuclideanSpace ℝ (Fin d)) :
-    0 ≤ rectIndicatorNet R γ x := by
-  dsimp [rectIndicatorNet, NeuralNetwork.relu]
-  exact le_max_right _ _
+    0 ≤ rectIndicatorNet R γ x :=
+  le_max_right _ _
 
+/-- The values of gγ are at most `1`. -/
 lemma rectIndicatorNet_le_one {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    rectIndicatorNet R γ x ≤ 1 := by
-  dsimp [rectIndicatorNet, NeuralNetwork.relu]
-  have h_sum :
-      (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j)) ≤
-        (d : ℝ) := by
-    calc
-      (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j))
-          ≤ (∑ j : Fin d, (1 : ℝ)) := by
-            refine Finset.sum_le_sum fun j hj => ?_
-            have h_ab : R.left j ≤ R.left j + R.width j := by
-              have := R.width_pos j
-              linarith
-            exact softStep_le_one hγ h_ab
-      _ = (d : ℝ) := by simp
-  have h_arg :
-      (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j))
-        - (d - 1 : ℝ) ≤ 1 := by
-    linarith
-  exact max_le h_arg zero_le_one
-
--- A half-open rectangle in ℝᵈ is measurable (finite intersection of half-open intervals)
-private lemma measurableSet_half_open_rectangle (l w : Fin d → ℝ) :
-    MeasurableSet {x : EuclideanSpace ℝ (Fin d) | ∀ j, l j ≤ x j ∧ x j < l j + w j} := by
-  have h_proj_measurable (j : Fin d) : Measurable (fun x : EuclideanSpace ℝ (Fin d) => x j) := by
-    have : (fun x : EuclideanSpace ℝ (Fin d) => x j) =
-        (fun f : Fin d → ℝ => f j) ∘ (@WithLp.ofLp 2 (Fin d → ℝ)) := rfl
-    rw [this]
-    exact (measurable_pi_apply j).comp (WithLp.measurable_ofLp 2 _)
-  have : {x | ∀ j, l j ≤ x j ∧ x j < l j + w j} = ⋂ j : Fin d,
-      {x : EuclideanSpace ℝ (Fin d) | l j ≤ x j} ∩
-      {x : EuclideanSpace ℝ (Fin d) | x j < l j + w j} := by
-    ext x; simp
-  rw [this]
-  refine MeasurableSet.iInter fun j => ?_
-  refine (measurableSet_le (measurable_const) (h_proj_measurable j)).inter ?_
-  exact measurableSet_lt (h_proj_measurable j) measurable_const
-
--- Volume of a half-open rectangle in ℝᵈ: {x | ∀ j, l j ≤ x j < l j + w j}
-private lemma volume_half_open_rectangle_eq_prod (l w : Fin d → ℝ) (hw_pos : ∀ j, 0 < w j) :
-    volume.real {x : EuclideanSpace ℝ (Fin d) | ∀ j, l j ≤ x j ∧ x j < l j + w j} = ∏ j, w j := by
-  have h_eq : {x | ∀ j, l j ≤ x j ∧ x j < l j + w j} =
-      (@WithLp.ofLp 2 (Fin d → ℝ)) ⁻¹' (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) := by
-    ext x; simp
-  have h_meas : MeasurableSet (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) :=
-    MeasurableSet.pi Set.countable_univ (fun i _ => measurableSet_Ico)
-  rw [h_eq, measureReal_def,
-    (PiLp.volume_preserving_ofLp (ι := Fin d)).measure_preimage h_meas.nullMeasurableSet]
-  have h_le : ∀ j, l j ≤ l j + w j := by
-    intro j; linarith [hw_pos j]
-  rw [volume_pi_Ico_toReal h_le]
-  apply Finset.prod_congr rfl
-  intro j _
-  ring
+    (x : EuclideanSpace ℝ (Fin d)) : rectIndicatorNet R γ x ≤ 1 := by
+  have h := Finset.sum_le_card_nsmul Finset.univ
+    (fun j => softStep (R.left j) (R.left j + R.width j) γ (x j)) 1
+    fun j _ => softStep_le_one hγ (R.left_le j)
+  rw [Finset.card_univ, Fintype.card_fin, nsmul_one] at h
+  exact max_le (by linarith) zero_le_one
 
 /-- `rectIndicatorNet` is continuous. -/
 lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
@@ -358,67 +244,46 @@ lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
   exact NeuralNetwork.continuous_relu.comp ((continuous_finsetSum _ fun j _ =>
     (hstep _ _).comp (by fun_prop)).sub continuous_const)
 
--- Pointwise bound: |gγ - 1_R| ≤ 1_S - 1_R when R ⊆ S and gγ = 0 outside S
+/-- If `R ⊆ S` and gγ vanishes outside of `S`, then `|gγ - 1_R| ≤ 1_S - 1_R`. -/
 private lemma rectIndicatorNet_pointwise_bound {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ)
     (S : Set (EuclideanSpace ℝ (Fin d))) (h_sub : R.toSet ⊆ S)
     (h_zero_outside : ∀ x, x ∉ S → rectIndicatorNet R γ x = 0) (x : EuclideanSpace ℝ (Fin d)) :
     |rectIndicatorNet R γ x - R.toSet.indicator (fun _ => (1 : ℝ)) x| ≤
-    (S.indicator (fun _ => (1 : ℝ)) x : ℝ) - (R.toSet.indicator (fun _ => (1 : ℝ)) x : ℝ) := by
+      S.indicator (fun _ => (1 : ℝ)) x - R.toSet.indicator (fun _ => (1 : ℝ)) x := by
+  by_cases hxR : x ∈ R.toSet
+  · simp [hxR, h_sub hxR, rectIndicatorNet_one hγ hxR]
   by_cases hxS : x ∈ S
-  · by_cases hxR : x ∈ R.toSet
-    · -- x ∈ R ⊆ S: both sides = 0
-      have h_rect_eq_one : rectIndicatorNet R γ x = 1 := rectIndicatorNet_one hγ hxR
-      have h_ind_R : R.toSet.indicator (fun _ => (1 : ℝ)) x = (1 : ℝ) :=
-        Set.indicator_of_mem hxR _
-      have h_ind_S : S.indicator (fun _ => (1 : ℝ)) x = (1 : ℝ) :=
-        Set.indicator_of_mem (h_sub hxR) _
-      rw [h_rect_eq_one, h_ind_R, h_ind_S]
-      simp
-    · -- x ∈ S \ R: 0 ≤ gγ ≤ 1, so |gγ| ≤ 1 = 1_S - 1_R
-      have h_ind_R : R.toSet.indicator (fun _ => (1 : ℝ)) x = (0 : ℝ) :=
-        Set.indicator_of_notMem hxR _
-      have h_ind_S : S.indicator (fun _ => (1 : ℝ)) x = (1 : ℝ) := Set.indicator_of_mem hxS _
-      have h_nonneg : 0 ≤ rectIndicatorNet R γ x := rectIndicatorNet_nonneg x
-      have h_le_one : rectIndicatorNet R γ x ≤ 1 := rectIndicatorNet_le_one hγ x
-      rw [h_ind_R, h_ind_S]
-      simp only [sub_zero, ge_iff_le]
-      rw [abs_of_nonneg h_nonneg]
-      exact h_le_one
-  · -- x ∉ S: both sides = 0
-    have h_rect_eq_zero : rectIndicatorNet R γ x = 0 := h_zero_outside x hxS
-    have h_ind_R : R.toSet.indicator (fun _ => (1 : ℝ)) x = (0 : ℝ) :=
-      Set.indicator_of_notMem (fun hxR => hxS (h_sub hxR)) _
-    have h_ind_S : S.indicator (fun _ => (1 : ℝ)) x = (0 : ℝ) := Set.indicator_of_notMem hxS _
-    rw [h_rect_eq_zero, h_ind_R, h_ind_S]
-    simp
+  · simpa [hxR, hxS, abs_of_nonneg (rectIndicatorNet_nonneg x)] using rectIndicatorNet_le_one hγ x
+  · simp [hxR, hxS, h_zero_outside x hxS]
 
--- Volume of a half-open rectangle in ℝᵈ is finite
-private lemma volume_half_open_rectangle_ne_top (l w : Fin d → ℝ) :
-    volume {x : EuclideanSpace ℝ (Fin d) | ∀ j, l j ≤ x j ∧ x j < l j + w j} ≠ ⊤ := by
-  have h_eq : {x | ∀ j, l j ≤ x j ∧ x j < l j + w j} =
-      (@WithLp.ofLp 2 (Fin d → ℝ)) ⁻¹' (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) := by
-    ext x; simp
-  have h_meas : MeasurableSet (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) :=
-    MeasurableSet.pi Set.countable_univ (fun i _ => measurableSet_Ico)
-  rw [h_eq, (PiLp.volume_preserving_ofLp (ι := Fin d)).measure_preimage h_meas.nullMeasurableSet]
-  have h_bdd : Bornology.IsBounded (Set.pi Set.univ (fun j => Set.Ico (l j) (l j + w j))) := by
-    rw [Bornology.isBounded_pi]
-    right; intro j; exact Metric.isBounded_Ico (l j) (l j + w j)
-  exact h_bdd.measure_lt_top.ne
+/-- A rectangle is the preimage of a product of half-open intervals. -/
+private lemma Rectangle.toSet_eq_preimage (R : Rectangle d) : R.toSet =
+    WithLp.ofLp ⁻¹' Set.univ.pi fun j => Set.Ico (R.left j) (R.left j + R.width j) := by
+  ext x
+  simp [Rectangle.toSet]
 
 /-- The rectangle of a `Rectangle` is measurable. -/
-lemma Rectangle.measurableSet_toSet (R : Rectangle d) : MeasurableSet R.toSet :=
-  measurableSet_half_open_rectangle _ _
+lemma Rectangle.measurableSet_toSet (R : Rectangle d) : MeasurableSet R.toSet := by
+  rw [R.toSet_eq_preimage]
+  exact WithLp.measurable_ofLp 2 _ (.univ_pi fun _ => measurableSet_Ico)
+
+private lemma Rectangle.volume_toSet (R : Rectangle d) :
+    volume R.toSet = ∏ j, ENNReal.ofReal (R.width j) := by
+  rw [R.toSet_eq_preimage, (PiLp.volume_preserving_ofLp (Fin d)).measure_preimage
+    (MeasurableSet.univ_pi fun _ => measurableSet_Ico).nullMeasurableSet, Real.volume_pi_Ico]
+  simp only [add_sub_cancel_left]
 
 /-- The volume of a rectangle is the product of its widths. -/
-lemma Rectangle.volume_real_toSet (R : Rectangle d) : volume.real R.toSet = ∏ j, R.width j :=
-  volume_half_open_rectangle_eq_prod _ _ R.width_pos
+lemma Rectangle.volume_real_toSet (R : Rectangle d) : volume.real R.toSet = ∏ j, R.width j := by
+  rw [measureReal_def, R.volume_toSet, ENNReal.toReal_prod]
+  exact Finset.prod_congr rfl fun j _ => ENNReal.toReal_ofReal (R.width_pos j).le
 
 /-- The indicator of a rectangle is integrable. -/
 lemma Rectangle.integrable_indicator_toSet (R : Rectangle d) :
     Integrable (R.toSet.indicator fun _ => (1 : ℝ)) :=
   (integrable_indicator_iff R.measurableSet_toSet).2
-    (integrableOn_const (volume_half_open_rectangle_ne_top _ _))
+    (integrableOn_const <|
+      R.volume_toSet ▸ ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top)
 
 /-- The error between the network gγ and the indicator of `R` is at most the difference of the
 indicators of a padded rectangle and of `R`. -/
@@ -432,7 +297,7 @@ private lemma exists_padded_rectangle (R : Rectangle d) {γ : ℝ} (hγ : 0 < γ
   · exact fun j => ⟨by have := (hy j).1; dsimp; linarith, by have := (hy j).2; dsimp; linarith⟩
   · refine rectIndicatorNet_zero hγ ?_
     by_contra! h
-    exact hy fun j => ⟨(h j).1, by have := (h j).2; dsimp; linarith⟩
+    exact hy fun j => ⟨(h j).1.le, by have := (h j).2; dsimp; linarith⟩
 
 /-- The error between the network gγ and the indicator of `R` is integrable on ℝᵈ. -/
 lemma integrable_abs_rectIndicatorNet_sub_indicator (R : Rectangle d) {γ : ℝ} (hγ : 0 < γ) :
@@ -466,33 +331,19 @@ lemma rectIndicatorNet_L1_error {R : Rectangle d} {γ : ℝ} (hγ : 0 < γ) :
 def unitCube (d : ℕ) : Set (EuclideanSpace ℝ (Fin d)) :=
   {x | ∀ j, (0 : ℝ) ≤ x j ∧ x j < 1}
 
+private lemma unitCube_eq_toSet : ∃ R : Rectangle d, unitCube d = R.toSet ∧ ∀ j, R.width j = 1 :=
+  ⟨⟨0, WithLp.toLp 2 fun _ => 1, fun _ => one_pos⟩, by simp [unitCube, Rectangle.toSet],
+    fun _ => rfl⟩
+
 /-- The unit cube is measurable. -/
 lemma measurableSet_unitCube : MeasurableSet (unitCube d) := by
-  dsimp [unitCube]
-  have h_proj (j : Fin d) : Measurable (fun x : EuclideanSpace ℝ (Fin d) => x j) := by
-    have : (fun x : EuclideanSpace ℝ (Fin d) => x j) =
-        (fun f : Fin d → ℝ => f j) ∘ (@WithLp.ofLp 2 (Fin d → ℝ)) := rfl
-    rw [this]
-    exact (measurable_pi_apply j).comp (WithLp.measurable_ofLp 2 _)
-  have : {x | ∀ j, (0 : ℝ) ≤ x j ∧ x j < 1} = ⋂ j : Fin d,
-      {x : EuclideanSpace ℝ (Fin d) | (0 : ℝ) ≤ x j} ∩
-      {x : EuclideanSpace ℝ (Fin d) | x j < 1} := by
-    ext x; simp
-  rw [this]
-  refine MeasurableSet.iInter fun j => ?_
-  refine (measurableSet_le measurable_const (h_proj j)).inter ?_
-  exact measurableSet_lt (h_proj j) measurable_const
+  obtain ⟨R, hR, -⟩ := unitCube_eq_toSet (d := d)
+  exact hR ▸ R.measurableSet_toSet
 
-/-- Volume of the unit cube is 1: it is the half-open rectangle with left `0`, width `1`. -/
+/-- The volume of the unit cube is 1. -/
 lemma volume_unitCube : volume.real (unitCube d) = 1 := by
-  have key := volume_half_open_rectangle_eq_prod (d := d)
-    (fun _ => (0 : ℝ)) (fun _ => (1 : ℝ)) (fun _ => zero_lt_one)
-  have h_eq : {x : EuclideanSpace ℝ (Fin d) |
-      ∀ j, (fun _ => (0 : ℝ)) j ≤ x j ∧ x j < (fun _ => (0 : ℝ)) j + (fun _ => (1 : ℝ)) j}
-      = unitCube d := by
-    ext x; simp only [unitCube, Set.mem_ofPred_eq, zero_add]
-  rw [h_eq] at key
-  rw [key]; simp
+  obtain ⟨R, hR, h⟩ := unitCube_eq_toSet (d := d)
+  simp [hR, R.volume_real_toSet, h]
 
 /-- Membership in a cell of the grid with mesh `1 / n`, in terms of the integer part. -/
 private lemma div_le_and_lt_iff_floor_eq {n : ℕ} (hn : 0 < n) (k : ℕ) (x : ℝ) :
@@ -552,9 +403,11 @@ lemma exists_unitCube_partition {δ : ℝ} (hδ : 0 < δ) :
 /-- A soft step of one coordinate is a combination of four first-layer neurons. -/
 private lemma softStep_eq_sum (a b γ : ℝ) (j : Fin d) (x : EuclideanSpace ℝ (Fin d)) :
     softStep a b γ (x j) = ∑ l : Fin 4, ![1, -1, -1, 1] l * NeuralNetwork.relu
-      (∑ k, EuclideanSpace.single j γ⁻¹ k * x k + -![a - γ, a, b, b + γ] l / γ) := by
-  have hin (c : ℝ) : ∑ k, EuclideanSpace.single j γ⁻¹ k * x k + -c / γ = (x j - c) / γ := by
-    simp only [PiLp.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      (OneHiddenLayer.affineMap (EuclideanSpace.single j γ⁻¹)
+        (-![a - γ, a, b, b + γ] l / γ) x) := by
+  have hin (c : ℝ) : OneHiddenLayer.affineMap (EuclideanSpace.single j γ⁻¹) (-c / γ) x =
+      (x j - c) / γ := by
+    rw [OneHiddenLayer.affineMap_def, EuclideanSpace.inner_single_left, conj_trivial]
     ring
   simp only [hin, softStep_def, Fin.sum_univ_four, Matrix.cons_val]
   ring
@@ -564,7 +417,7 @@ network. The first hidden layer has `4 * d` neurons for each rectangle and the s
 lemma sum_rectIndicatorNet_mem_FunctionClass {ι : Type*} [Fintype ι]
     (R : ι → Rectangle d) (γ : ℝ) (α : ι → ℝ) :
     (fun x => ∑ i : ι, α i * rectIndicatorNet (R i) γ x) ∈ TwoHiddenLayer.FunctionClass
-      NeuralNetwork.relu d (4 * d * Fintype.card ι) (Fintype.card ι) := by
+      NeuralNetwork.relu (EuclideanSpace ℝ (Fin d)) (4 * d * Fintype.card ι) (Fintype.card ι) := by
   classical
   have hcard : Fintype.card (ι × Fin d × Fin 4) = 4 * d * Fintype.card ι := by
     simp only [Fintype.card_prod, Fintype.card_fin]
@@ -585,7 +438,8 @@ lemma sum_rectIndicatorNet_mem_FunctionClass {ι : Type*} [Fintype ι]
 /-- The network gγ of one rectangle is a two-hidden-layer ReLU network with `4 * d` neurons in the
 first hidden layer and one neuron in the second. -/
 lemma rectIndicatorNet_mem_FunctionClass {R : Rectangle d} {γ : ℝ} :
-    rectIndicatorNet R γ ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d (4 * d) 1 := by
+    rectIndicatorNet R γ ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu
+      (EuclideanSpace ℝ (Fin d)) (4 * d) 1 := by
   simpa using sum_rectIndicatorNet_mem_FunctionClass (fun _ : Unit => R) γ fun _ => 1
 
 /-! ### Main theorem: multivariate folklore bound (Theorem 2.1) -/
@@ -610,7 +464,7 @@ distance is a lower Lebesgue integral. -/
 theorem exists_twoHiddenLayer_lintegral_eNorm_sub_le {δ ε η : ℝ} (hδ : 0 < δ) (hη : 0 < η)
     (g : EuclideanSpace ℝ (Fin d) → ℝ)
     (hω : ∀ x ∈ unitCube d, ∀ y ∈ unitCube d, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
-    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d
+    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu (EuclideanSpace ℝ (Fin d))
         (4 * d * ⌈1 / δ⌉₊ ^ d) (⌈1 / δ⌉₊ ^ d),
       ∫⁻ x in unitCube d, ‖f x - g x‖ₑ ≤ ENNReal.ofReal (ε + η) := by
   obtain ⟨P, hP⟩ := exists_unitCube_partition (d := d) hδ
@@ -668,7 +522,7 @@ they state only that the number of nodes is `Ω(1/δᵈ)`. If `g` is not measura
 theorem folkloreBound {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
     (g : (EuclideanSpace ℝ (Fin d)) → ℝ)
     (hω : ∀ x ∈ unitCube d, ∀ y ∈ unitCube d, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
-    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu d
+    ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu (EuclideanSpace ℝ (Fin d))
         (4 * d * ⌈1 / δ⌉₊ ^ d) (⌈1 / δ⌉₊ ^ d),
       ∫ x in unitCube d, |f x - g x| ≤ 2 * ε := by
   obtain ⟨f, hf, h⟩ := exists_twoHiddenLayer_lintegral_eNorm_sub_le hδ hε g hω
