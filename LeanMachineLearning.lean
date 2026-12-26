@@ -55,6 +55,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.PowerSeriesTauberian
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.ProdOneAdd
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
+public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
 public import LeanMachineLearning.ForMathlib.Analysis.BertrandSeries
@@ -1415,6 +1416,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit

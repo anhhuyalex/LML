@@ -198,7 +198,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C8 (Thm 4.4) | `C_n = (1-y)^n B_n`, `B_n ∈ ℤ[y]`, degree `≤ 2n` | Done: `Ising.exists_intPolynomial_highField_coefficient` |
 | C13 (Thm 6.1) | pressure series in a field, error bound | Done |
 | C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Partial: one large cube gives every coefficient; the root-average form of `a_{n,k}` is not stated |
-| C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Partial: the derivative series; not the limit `h ↓ 0` or the `m/√π` asymptotics |
+| C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
 | C16 (Thm 6.2) | pressure germ and recovery of `B_n` | To do |
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
 | C67 (§8.2) | error of second differences of the pressure | To do (needs C65) |
@@ -213,8 +213,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [ ] `TauCeti.isCompletelyMonotoneSeq_sum_pow_div` overlaps
   `TauCeti.Represents.isCompletelyMonotoneSeq` for empirical measures; the short direct proof is kept.
 - [x] The integrality lemmas hold over any commutative ring, field family or injective ring map.
-- [ ] C18: the right limit of the magnetization at `h = 0` and the two asymptotics, by a Tauberian
-  theorem for antitone coefficients.
+- [x] C18, in every dimension and for every summable ferromagnetic coupling:
+  `Ising.exists_spontaneous_magnetization`.
+- [ ] C18 extras: `m ≤ 1` and positivity of `m` at low temperature (needs a Peierls argument).
+- [ ] `tendsto_sqrt_mul_tsum_nat_add` is the case `3/2`; tails of order `n^(-α)`, `α > 1`, by the
+  same comparison, when a caller appears.
 - [ ] C16: analyticity of the series on the unit disc and uniqueness of the germ.
 - [ ] C9: the root-average form.
 - [ ] C65, C67, C106, C110: critical temperature and specific heat.

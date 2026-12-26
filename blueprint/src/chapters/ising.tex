@@ -865,6 +865,43 @@ $\sigma \in \{-1, 1\}^\iota$.
   $[n, \lambda n]$ and $[\mu n, n]$. Let $\lambda \downarrow 1$ and $\mu \uparrow 1$.
 \end{proof}
 
+\begin{lemma}[Tails of series of order $n^{-3/2}$]
+  \label{lem:series_tail_asymptotics}
+  \lean{Real.tendsto_tsum_nat_add_div, Real.tendsto_sqrt_mul_tsum_nat_add}
+  \leanok
+  If $b_n / d_n \to L$ with $d > 0$ summable, the ratio of the tails of $b$ and $d$ tends to $L$.
+  Consequently, if $n^{3/2} b_n \to c$ then $\sqrt N \sum_{n > N} b_n \to 2 c$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  Sum the bound $|b_n - L d_n| \le \varepsilon d_n$ over the tail. For the second statement take
+  $d_n = n^{-1/2} - (n+1)^{-1/2}$, whose tails telescope.
+\end{proof}
+
+\begin{theorem}[Spontaneous magnetization and the high-field coefficients]
+  \label{thm:ising_spontaneous_magnetization}
+  \lean{Ising.exists_magnetization_asymptotics, Ising.exists_magnetization_asymptotics_of_tendsto,
+    Ising.exists_spontaneous_magnetization}
+  \leanok
+  \uses{thm:power_series_tauberian, thm:monotone_density, lem:series_tail_asymptotics}
+  Let $J \ge 0$ be a translation invariant summable coupling on $\mathbb{Z}^d$, $p$ the pressure
+  and $\mu_n$ the coefficients of its high-field series. Then $p$ has a right derivative
+  $m \ge 0$ at $h = 0$, equal to $\lim_{h \downarrow 0} p'(h)$, and
+  \[
+    \sqrt n \, \mu_n \to \frac{m}{\sqrt \pi}, \qquad
+    \sqrt N \sum_{n > N} \frac{\mu_n}{2 n} \to \frac{m}{\sqrt \pi} .
+  \]
+  (arXiv 2612.02396, Theorem \texttt{thm:magnetizationintro}, states this for nearest neighbours
+  on the cubic lattice.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  $p$ is convex as a limit of convex functions, so $p'(h)$ decreases to a limit $m$. With
+  $w = 1 / \cosh^2 h$ one has $p'(h) = \sqrt{1 - w} \sum_{k \ge 0} \mu_k w^k$. The Tauberian
+  theorem with $\rho = 1/2$ gives $\sum_{k < n} \mu_k \sim 2 m \sqrt{n / \pi}$, and $\mu$ is
+  non-increasing.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]
