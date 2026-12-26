@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.Kernel.MeasurableLIntegral
+public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Finite products of sums of measures, and of random measures
@@ -25,6 +26,7 @@ applications.
 ## Main statements
 
 * `MeasureTheory.Measure.pi_sum`, `MeasureTheory.Measure.pi_sum_smul_dirac`
+* `MeasureTheory.Measure.pi_fintypeSum_smul`: finite weighted sums, the weights multiplying.
 * `MeasureTheory.Measure.measurable_pi_family`: the product of finite measures is measurable in the
   parameter.
 * `Measurable.lintegral_pi_kernel`, `MeasureTheory.Measure.measurable_pi_kernel`: the same for
@@ -34,7 +36,7 @@ applications.
 @[expose] public section
 
 open ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -74,6 +76,16 @@ theorem Measure.pi_sum_smul_dirac {ι : J → Type*} (c : ∀ j, ι j → ℝ≥
   · obtain ⟨j, hj⟩ := not_forall.1 h
     rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj])]
     simp [Set.indicator, h]
+
+/-- **Products of finite weighted sums.** The product over `j` of the measures `∑ i, c j i • ν j i`
+is the sum, over all choices `x` of one summand for every `j`, of the products `⨂ⱼ ν j (x j)` with
+weight `∏ j, c j (x j)`. -/
+theorem Measure.pi_fintypeSum_smul [DecidableEq J] {κ : J → Type*} [∀ j, Fintype (κ j)]
+    (c : ∀ j, κ j → ℝ≥0) (ν : ∀ j, κ j → Measure (S j)) [∀ j i, SigmaFinite (ν j i)] :
+    Measure.pi (fun j => ∑ i, c j i • ν j i) =
+      ∑ x : ∀ j, κ j, (∏ j, c j (x j)) • Measure.pi fun j => ν j (x j) := by
+  rw [Measure.pi_finsetSum, Fintype.piFinset_univ]
+  exact Finset.sum_congr rfl fun x _ => Measure.pi_smul _ _
 
 /-- The finite product of a measurable family of finite measures, possibly on different spaces, is
 measurable in the parameter. -/

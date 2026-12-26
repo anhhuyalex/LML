@@ -1,0 +1,378 @@
+\chapter{High-dimensional probability: multilinear extensions and sharp thresholds}
+\label{chap:vanhandel}
+
+This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
+December~21, 2016. It contains Section~8.1 (sharp transitions), Lemma~7.6, Corollary~7.7 and the Rademacher half of
+Lemma~7.4, and lists where other statements of the notes are already formalized.
+
+\section{Multilinear extensions and Russo's formula}
+
+\begin{definition}[Multilinear extension]\label{def:vanhandel:multilinear}
+  \lean{multilinearExtension, multilinearExtension_def}
+  \leanok
+\litsource{G.~Owen, Multilinear extensions of games, 1972}
+Let $\iota$ be a finite set, $R$ a commutative ring, $E$ an $R$-module and $c:\{0,1\}^\iota\to E$. The
+multilinear extension of $c$ is
+\[
+Mc(p)=\sum_{q\in\{0,1\}^\iota}\Big(\prod_{i\in\iota}p_i^{q_i}(1-p_i)^{1-q_i}\Big)\,c(q),\qquad p\in R^\iota .
+\]
+\end{definition}
+
+\begin{lemma}[Properties of the multilinear extension]\label{lem:vanhandel:multilinear}
+  \lean{multilinearExtension_vertex, multilinearExtension_update,
+        multilinearExtension_update_one_sub_update_zero, multilinearExtension_sub,
+        multilinearExtension_comp_update, multilinearExtension_ite_of_update_eq}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{G.~Owen, Multilinear extensions of games, 1972}
+At a vertex $q$ of the cube $Mc(q)=c(q)$. The function $Mc$ is affine in each coordinate, and
+$Mc(p)_{p_i=1}-Mc(p)_{p_i=0}=\sum_q\prod_{j\ne i}p_j^{q_j}(1-p_j)^{1-q_j}\,(\pm c(q))$ with sign $+$ if
+$q_i=1$. Fixing the $i$-th argument of $c$ to $b$ is the same as evaluating $Mc$ at $p_i=b$. If $d$ does not
+depend on its $i$-th argument, then $M(q\mapsto q_i\,d(q))(p)=p_i\,Md(p)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Split off the factor of the coordinate $i$ in the product.
+\end{proof}
+
+\begin{theorem}[Derivative of the multilinear extension]\label{thm:vanhandel:multilinear-deriv}
+  \lean{HasDerivWithinAt.multilinearExtension}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{G.~Owen, Multilinear extensions of games, 1972}
+Let $\mathbb K$ be a nontrivially normed field, $E$ a normed space over $\mathbb K$, and let
+$p:\mathbb K\to\mathbb K^\iota$ have derivative $p'$ at $x$ within a set $s$. Then $t\mapsto Mc(p(t))$ has the
+derivative $\sum_ip_i'\,\big(Mc(p(x))_{p_i=1}-Mc(p(x))_{p_i=0}\big)$ at $x$ within $s$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:multilinear}
+Differentiate the product of the weights and use the face formula of Lemma~\ref{lem:vanhandel:multilinear}.
+\end{proof}
+
+\begin{theorem}[Russo's formula for products of convex combinations]\label{thm:vanhandel:russo-general}
+  \lean{MeasureTheory.Measure.pi_fintypeSum_smul, MeasureTheory.integral_pi_eq_multilinearExtension,
+        MeasureTheory.hasDerivWithinAt_integral_pi_convexCombination,
+        MeasureTheory.integral_pi_bernoulliMeasure_eq_multilinearExtension}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{van Handel, Lemma~8.5; L.~Russo, 1981}
+Let $\nu^0_i,\nu^1_i$ be $\sigma$-finite measures, $p\in[0,1]^\iota$,
+$\mu_p=\bigotimes_i\big(p_i\nu^1_i+(1-p_i)\nu^0_i\big)$, and let $f$ take values in a Banach space and be
+integrable for every product $\bigotimes_i\nu_i^{q_i}$. Then $\int f\,d\mu_p=Mc(p)$ with
+$c(q)=\int f\,d\bigotimes_i\nu_i^{q_i}$. Consequently, along a curve $p(t)\in[0,1]^\iota$ differentiable at $x$
+within $s$, the derivative of $\int f\,d\mu_{p(t)}$ is
+$\sum_ip_i'\big(\int f\,d\mu_{p(x)}^{(i,1)}-\int f\,d\mu_{p(x)}^{(i,0)}\big)$, where $\mu^{(i,b)}$ replaces the
+$i$-th factor by $\nu^b_i$. For independent Bernoulli coordinates, $\int c\,d\mathbf P_p=Mc(p)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:multilinear-deriv}
+Expand the product of the sums into a sum over $q\in\{0,1\}^\iota$ of products, and apply
+Theorem~\ref{thm:vanhandel:multilinear-deriv}. At an isolated point of $s$ every derivative is allowed; at an
+accumulation point $p(x)$ lies in the cube by continuity.
+\end{proof}
+
+\begin{lemma}[Poincar\'e inequality on the biased cube]\label{lem:vanhandel:biased-poincare}
+  \lean{multilinearExtension_sq_sub_sq_le}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{van Handel, Corollary~2.4 and the proof of Corollary~8.6}
+For $c:\{0,1\}^\iota\to\mathbb R$ and $p\in[0,1]^\iota$,
+\[
+M(c^2)(p)-Mc(p)^2\le\sum_ip_i(1-p_i)\,M\big(q\mapsto(c(q_{q_i=1})-c(q_{q_i=0}))^2\big)(p).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:russo-general}
+The Efron--Stein inequality (van Handel, Theorem~2.3) bounds the variance by the sum of the conditional
+variances, and the variance of a Bernoulli variable taking values $a,b$ is $p(1-p)(a-b)^2$.
+\end{proof}
+
+\begin{lemma}[Birnbaum's formula]\label{lem:vanhandel:reliability}
+  \lean{TauCeti.Reliability.reliability_eq_multilinearExtension,
+        TauCeti.Reliability.hasDerivWithinAt_reliability,
+        TauCeti.Reliability.setBernoulli_real_image_coe_eq_reliability}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{Z.~W.~Birnbaum, On the importance of different components in a multicomponent system, 1969}
+For a family $W$ of subsets of $\iota$, the reliability function
+$h_W(p)=\sum_{s\in W}\prod_{i\in s}p_i\prod_{i\notin s}(1-p_i)$ is the multilinear extension of the indicator of
+$W$. Hence $\frac d{dt}h_W(p(t))=\sum_ip_i'\,\big(h_W(p)_{p_i=1}-h_W(p)_{p_i=0}\big)$, and $h_W(p,\dots,p)$ is the
+probability that the random set of parameter $p$ belongs to $W$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:multilinear-deriv}
+Identify vertices of the cube with subsets.
+\end{proof}
+
+\section{Sharp transitions (van Handel, Section~8.1)}
+
+Let $\iota$ be a countable set, $u\subseteq\iota$ finite, and let $\mathbf P_p$ be the law of the random subset
+of $u$ containing each element independently with probability $p$. A family $S$ of sets is increasing if it is
+closed under taking supersets; this is monotonicity of $f=1_S$ (van Handel, Definition~8.1). An element $i$ is
+pivotal at $s$ if exactly one of $s\cup\{i\}$ and $s\setminus\{i\}$ belongs to $S$; for increasing $S$ this is
+the event $D_if=1$.
+
+\begin{lemma}[Cube representation]\label{lem:vanhandel:setbernoulli-cube}
+  \lean{ProbabilityTheory.setBernoulli_real_eq_multilinearExtension, ProbabilityTheory.pivotalSet,
+        ProbabilityTheory.mem_pivotalSet, ProbabilityTheory.insert_mem_pivotalSet,
+        ProbabilityTheory.sdiff_singleton_mem_pivotalSet, IsUpperSet.pivotalSet_eq}
+  \leanok
+  \uses{def:vanhandel:multilinear}
+\litsource{van Handel, proof of Lemma~8.5}
+$\mathbf P_p[S]=M(q\mapsto1_S(\{i\in u:q_i=1\}))(p,\dots,p)$ for every family $S$, and pivotality of $i$ does not
+depend on whether $i$ belongs to the set.
+\end{lemma}
+\begin{proof}
+  \leanok
+The subsets of $u$ are the vertices of $\{0,1\}^u$, with probabilities $p^{|s|}(1-p)^{|u\setminus s|}$.
+\end{proof}
+
+\begin{theorem}[Margulis--Russo]\label{thm:vanhandel:margulis-russo}
+  \lean{ProbabilityTheory.hasDerivWithinAt_setBernoulli_real, IsUpperSet.hasDerivWithinAt_setBernoulli_real,
+        ProbabilityTheory.setBernoulli_real_mem_inter_pivotalSet,
+        ProbabilityTheory.setBernoulli_real_pivotalSet_sdiff_mem}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-cube}
+\litsource{van Handel, Lemma~8.5}
+For every $S$ and $p\in[0,1]$ (one-sided at the end points)
+\[
+\frac d{dp}\mathbf P_p[S]=\sum_{i\in u}\big(\mathbf P_p[s\cup\{i\}\in S]-\mathbf P_p[s\setminus\{i\}\in S]\big).
+\]
+If $S$ is increasing, the right side is $\sum_{i\in u}\mathbf P_p[i\text{ pivotal}]$. For $i\in u$,
+$\mathbf P_p[i\in s,\ i\text{ pivotal}]=p\,\mathbf P_p[i\text{ pivotal}]$ and
+$\mathbf P_p[i\notin s,\ i\text{ pivotal}]=(1-p)\,\mathbf P_p[i\text{ pivotal}]$, which are the second and third
+expressions of Lemma~8.5.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:multilinear-deriv}
+Apply Theorem~\ref{thm:vanhandel:multilinear-deriv} to the cube representation. Independence follows from
+$M(q\mapsto q_i\,d(q))=p_i\,Md$ for $d$ not depending on $q_i$.
+\end{proof}
+
+\begin{lemma}[Poincar\'e inequality for the random set]\label{lem:vanhandel:setbernoulli-poincare}
+  \lean{ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_pivotalSet}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-cube}
+\litsource{van Handel, proof of Corollary~8.6}
+$\mathbf P_p[S]\,(1-\mathbf P_p[S])\le p(1-p)\sum_{i\in u}\mathbf P_p[i\text{ pivotal}]$ for every $S$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:biased-poincare}
+Apply Lemma~\ref{lem:vanhandel:biased-poincare} to the indicator of $S$.
+\end{proof}
+
+\begin{theorem}[Critical probabilities exist and are unique]\label{thm:vanhandel:critical}
+  \lean{IsUpperSet.strictMono_setBernoulli_real, ProbabilityTheory.exists_setBernoulli_real_eq}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo}
+\litsource{van Handel, Section~8.1 (definition of $p_\varepsilon$ and $p_c$)}
+If $u\in S$ and $\emptyset\notin S$, then for every $c\in[0,1]$ some $p$ has $\mathbf P_p[S]=c$. If moreover $S$
+is increasing, $p\mapsto\mathbf P_p[S]$ is strictly increasing on $[0,1]$, so this $p$ is unique.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-poincare}
+Existence is the intermediate value theorem between $\mathbf P_0[S]=0$ and $\mathbf P_1[S]=1$. For $p\in(0,1)$
+the probability is strictly between $0$ and $1$, so the Poincar\'e inequality makes the derivative positive.
+\end{proof}
+
+\begin{theorem}[Odds inequality]\label{thm:vanhandel:odds}
+  \lean{IsUpperSet.setBernoulli_real_odds_le}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo}
+\litsource{Sharpening of van Handel, Corollary~8.6}
+For increasing $S$ and $p\le q$,
+\[
+\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}\cdot\frac{1-p}{p}\le\frac{\mathbf P_q[S]}{1-\mathbf P_q[S]}\cdot\frac{1-q}{q},
+\]
+stated in Lean with the denominators cleared, so that it holds for all $p\le q$ in $[0,1]$. Equality holds for
+$S=\{s:i\in s\}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-poincare}
+By the Margulis--Russo formula and the Poincar\'e inequality,
+$\frac d{dp}\big(\log\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}-\log\frac p{1-p}\big)\ge0$.
+\end{proof}
+
+\begin{theorem}[Bollob\'as--Thomason]\label{thm:vanhandel:bollobas-thomason}
+  \lean{IsUpperSet.sub_le_of_setBernoulli_real_mem_Icc, IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq}
+  \leanok
+  \uses{thm:vanhandel:odds, thm:vanhandel:critical}
+\litsource{van Handel, Corollary~8.6}
+Let $S$ be increasing and $\varepsilon>0$. If $p\le q$, $\mathbf P_p[S]\ge\varepsilon$ and
+$\mathbf P_q[S]\le1-\varepsilon$, then
+\[
+q-p\le\Big(\big(\tfrac{1-\varepsilon}\varepsilon\big)^2-1\Big)\,p(1-q).
+\]
+If $0<\varepsilon\le\frac12$ and $p_\varepsilon,p_c,p_{1-\varepsilon}$ have probabilities
+$\varepsilon,\frac12,1-\varepsilon$, then $p_\varepsilon\le p_c\le p_{1-\varepsilon}$ and
+\[
+p_{1-\varepsilon}-p_\varepsilon\le\Big(\big(\tfrac{1-\varepsilon}\varepsilon\big)^2-1\Big)\min(p_c,1-p_c).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:odds, thm:vanhandel:critical}
+The odds inequality gives $q(1-p)\le\big(\frac{1-\varepsilon}\varepsilon\big)^2p(1-q)$. For the second form use
+$p(1-q)\le\min(p_c,1-p_c)$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:bollobas-thomason}
+The notes state the bound with $C(\varepsilon)=\big(\frac{1-\varepsilon}\varepsilon\big)^{1/\varepsilon}-1$ and
+$\min(p_c,1-p_c)$. For $\varepsilon\le\frac12$ one has $1/\varepsilon\ge2$, so the constant above is at most
+$C(\varepsilon)$: the statement of the notes follows. The notes prove it from $\frac d{dp}\log\mathbf
+P_p[S]\ge\varepsilon/p$; keeping the whole factor $1-\mathbf P_p[S]$ and integrating the log-odds gives the
+smaller constant. The notes say ``for any monotone $f$''; a constant $f$ has no $p_\varepsilon$, and here the
+existence of $p_\varepsilon$ and $p_{1-\varepsilon}$ forces $f$ to be nonconstant. The order $p\le q$ in the first
+form cannot be dropped for $\varepsilon>\frac12$: majority of many coordinates with $p=0.51$, $q=0.49$
+satisfies both probability bounds for $\varepsilon$ close to $1$.
+\end{remark}
+
+\section{Passing tail bounds through symmetrization (van Handel, Lemma~7.6)}
+
+\begin{lemma}[Stop-loss of a variable with exponential tail]\label{lem:vanhandel:stop-loss}
+  \lean{MeasureTheory.lintegral_ofReal_sub_le_of_exponential_tail}
+  \leanok
+\litsource{van Handel, proof of Lemma~7.6}
+If $c_2>0$ and $\mathbf P[Y>s+u]\le c_1e^{-c_2(s+u)}$ for all $u>0$, then
+$\mathbf E[(Y-s)_+]\le c_1e^{-c_2s}/c_2$. No measurability of $Y$ is needed.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate the tail.
+\end{proof}
+
+\begin{theorem}[Panchenko's lemma]\label{thm:vanhandel:panchenko-tail}
+  \lean{MeasureTheory.measure_ge_le_of_lintegral_ofReal_sub_le,
+        MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le}
+  \leanok
+  \uses{lem:vanhandel:stop-loss}
+\litsource{van Handel, Lemma~7.6; D.~Panchenko, Ann.\ Probab.\ 31 (2003), Lemma~1}
+Let $c_1\ge1$, $c_2>0$, $\alpha>0$, let $\mathbf E[(X_+^\alpha-t)_+]\le\mathbf E[(Y_+^\alpha-t)_+]$ for all
+$t\ge0$, and $\mathbf P[Y\ge v]\le c_1e^{-c_2v^\alpha}$ for all $v>0$. Then
+$\mathbf P[X\ge v]\le c_1e^{1-c_2v^\alpha}$ for all $v\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:stop-loss}
+Reduce to $\alpha=1$. For $v\ge1/c_2$ apply Markov's inequality to $(X-(v-1/c_2))_+$; for smaller $v$ the bound
+exceeds $1$.
+\end{proof}
+
+\begin{remark}
+The notes assume $\mathbf E\,\Phi(X)\le\mathbf E\,\Phi(Y)$ for every increasing convex $\Phi$ and $\alpha\ge1$;
+for $\alpha\ge1$ this implies the stop-loss hypothesis used here.
+\end{remark}
+
+\section{Symmetrization (van Handel, Lemma~7.4 and Corollary~7.7)}
+
+Let $I$ be a finite set, let $z_i$, $i\in I$, be independent random variables in $Z$ with laws $\mu_i$, let
+$f_{t,i}:Z\to\mathbb R$, $t\in T$, $i\in I$, be measurable with $|f_{t,i}|\le C$, where $T$ is nonempty and
+countable, and let $\sigma_i$ be independent uniform signs, independent of $z$. The notes consider one function
+$f_t$ for all coordinates.
+
+\begin{theorem}[Symmetrization under a convex function]\label{thm:vanhandel:symmetrization-convex}
+  \lean{ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le}
+  \leanok
+\litsource{M.~Ledoux and M.~Talagrand, Lemma~6.3; van Handel, Lemma~7.4 and the proof of Corollary~7.7}
+For every convex nondecreasing $\Phi:\mathbb R\to\mathbb R$,
+\[
+\mathbf E\,\Phi\Big(\sup_t\sum_{i\in I}\Big(f_{t,i}(z_i)-\int f_{t,i}\,d\mu_i\Big)\Big)\le
+\mathbf E\,\Phi\Big(2\sup_t\sum_{i\in I}\sigma_if_{t,i}(z_i)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $z'$ be an independent copy of $z$. Jensen's inequality bounds the left side by
+$\mathbf E\,\Phi\big(\sup_t\sum_i(f_{t,i}(z_i)-f_{t,i}(z'_i))\big)$. Exchanging $z_i$ and $z'_i$ for the
+coordinates with $\sigma_i=-1$ preserves the law of $(z,z')$. After the exchange the supremum is at most the sum
+of the suprema of the signed sums over $z$ for $\sigma$ and over $z'$ for $-\sigma$, and
+$\Phi(a+b)\le\frac12\Phi(2a)+\frac12\Phi(2b)$. Average over $\sigma$.
+\end{proof}
+
+\begin{theorem}[Symmetrization tail bound]\label{thm:vanhandel:symmetrization-tail}
+  \lean{ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le}
+  \leanok
+  \uses{thm:vanhandel:symmetrization-convex, thm:vanhandel:panchenko-tail}
+\litsource{van Handel, Corollary~7.7}
+Let $c_1\ge1$, $c_2\ge0$ and $K\in\mathbb R$. Suppose that
+$\mathbf P\big[2\sup_t\sum_i\sigma_if_{t,i}(z_i)\ge K+v\big]\le c_1e^{-c_2v^2}$ for all $v>0$. Then for all
+$u\ge0$
+\[
+\mathbf P\Big[\sup_t\sum_{i\in I}\Big(f_{t,i}(z_i)-\int f_{t,i}\,d\mu_i\Big)\ge K+u\Big]\le c_1e^{1-c_2u^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:symmetrization-convex, thm:vanhandel:panchenko-tail}
+For $s\ge0$ the function $x\mapsto\big((x-K)_+^2-s\big)_+$ is convex and nondecreasing. Apply
+Theorem~\ref{thm:vanhandel:symmetrization-convex} with this function, and then
+Theorem~\ref{thm:vanhandel:panchenko-tail} with $\alpha=2$ to the positive parts of the two suprema minus $K$.
+For $c_2=0$ the bound exceeds $1$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:symmetrization}
+The case $\Phi(x)=x$ of Theorem~\ref{thm:vanhandel:symmetrization-convex} is the first inequality of Lemma~7.4;
+Theorem~\ref{thm:hdr:symmetrization} is its form for the empirical Rademacher complexity. The notes take
+independent identically distributed samples; equal laws are not needed. They state the tail bound with
+$3c_1e^{-c_2u^2}$ and $K\ge0$; since $e<3$, the bound above implies it. The class is assumed countable and
+uniformly bounded so that the suprema are measurable and integrable; the notes do not discuss this. The second
+inequality of Lemma~7.4, comparing Rademacher with Gaussian signs, is not yet formalized.
+\end{remark}
+
+\section{Statements of the notes formalized elsewhere}
+
+The following statements of the notes are available in Tau~Ceti, Mathlib or other chapters of this library.
+
+\begin{theorem}[Tensorization of variance]\label{thm:vanhandel:efron-stein}
+  \lean{TauCeti.Probability.efronStein, TauCeti.Probability.variance_pi_le_sum_integral_variance}
+  \leanok
+\litsource{van Handel, Theorem~2.3 and Corollary~2.4}
+The variance of a function of independent variables is at most the sum of the expected conditional variances.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Gaussian logarithmic Sobolev inequality]\label{thm:vanhandel:gaussian-lsi}
+  \lean{TauCeti.Probability.logSobolevInequality_stdGaussian}
+  \leanok
+\litsource{van Handel, Theorem~3.24}
+The standard Gaussian measure on a finite-dimensional inner product space satisfies the logarithmic Sobolev
+inequality with constant $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Sudakov--Fernique]\label{thm:vanhandel:sudakov-fernique}
+  \lean{Matrix.PosSemidef.sudakov_fernique}
+  \leanok
+\litsource{van Handel, Theorem~6.8}
+If the increments of a centred Gaussian vector $X$ have smaller second moments than those of $Y$, then
+$\mathbf E\max_iX_i\le\mathbf E\max_iY_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+Also available, outside the import closure of this library: the Gaussian Poincar\'e inequality
+(\texttt{TauCeti.Probability.poincareInequality\_stdGaussian}, Corollary~2.27), Bobkov--G\"otze
+(\texttt{TauCeti.satisfiesT1\_iff}, Theorem~4.8), Marton's inequality
+(\texttt{MeasureTheory.Measure.marton}), Slepian's inequality (\texttt{TauCeti.Probability.slepian}), Sudakov's
+minoration (\texttt{ProbabilityTheory.IsGaussianProcess.sudakov\_minoration}, Theorem~6.5), Dudley's bound
+(\texttt{TauCeti.dudley\_entropy\_bound}, Theorem~5.24), Lindeberg's replacement
+(\texttt{TauCeti.Probability.abs\_integral\_pi\_sub\_integral\_pi\_le}, Theorem~9.2), Pajor's lemma and
+Sauer--Shelah (\texttt{Finset.card\_le\_card\_shatterer}, \texttt{Finset.card\_shatterer\_le\_sum\_vcDim},
+Theorem~7.19 and Lemma~7.12), and a second-order Poincar\'e inequality
+(\texttt{ContDiff.tvDist\_map\_stdGaussian\_le}, Theorem~9.20).

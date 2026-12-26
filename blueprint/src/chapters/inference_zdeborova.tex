@@ -5599,9 +5599,9 @@ For $S=\pm1$ one has $e^{aS}=\cosh a+S\sinh a$; then use independence.
   \lean{MeasureTheory.isProbabilityMeasure_mixture, MeasureTheory.integral_mixture,
         MeasureTheory.integral_pi_update_eq_integral_insertNth,
         MeasureTheory.abs_integral_pi_piecewise_sub_le, MeasureTheory.integral_pi_mixture_sub,
-        MeasureTheory.tendsto_integral_pi_piecewise_mixture,
         MeasureTheory.hasDerivWithinAt_integral_pi_mixture}
   \leanok
+  \uses{thm:vanhandel:russo-general}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:population-derivative}}
 Let $Q_\varepsilon=(1-\varepsilon)Q+\varepsilon Q'$. For bounded measurable $G$ on $X^{n+1}$,
 \[
@@ -5617,9 +5617,8 @@ $Q_\varepsilon$ and the others law $Q$. Consequently
 \end{lemma}
 \begin{proof}
   \leanok
-Change the law of one coordinate at a time, from $Q$ to $Q_\varepsilon$, and integrate that coordinate first. For the
-derivative divide by $\varepsilon$: the integral of a bounded function against $\pi_k^\varepsilon$ differs from its integral
-against $Q^{\otimes n}$ by at most a constant times $\varepsilon n$.
+Change the law of one coordinate at a time, from $Q$ to $Q_\varepsilon$, and integrate that coordinate first. The
+derivative is Russo's formula (Theorem~\ref{thm:vanhandel:russo-general}) with identical laws at $\varepsilon=0$.
 \end{proof}
 
 \begin{theorem}[Derivative of the free entropy of a population]\label{thm:inference-zk:population-derivative}

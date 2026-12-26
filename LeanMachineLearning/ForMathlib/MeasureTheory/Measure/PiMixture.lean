@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 
@@ -26,8 +26,8 @@ mixtures.
 * `MeasureTheory.integral_pi_update_mixture_sub`: mixing the law of one coordinate;
 * `MeasureTheory.abs_integral_pi_piecewise_sub_le`: the linear bound;
 * `MeasureTheory.integral_pi_mixture_sub`: the telescoping identity;
-* `MeasureTheory.tendsto_integral_pi_piecewise_mixture`: the integral is continuous at `ε = 0`;
-* `MeasureTheory.hasDerivWithinAt_integral_pi_mixture`: the derivative at `ε = 0`.
+* `MeasureTheory.hasDerivWithinAt_integral_pi_mixture`: the derivative at `ε = 0`, a special case
+  of `MeasureTheory.hasDerivWithinAt_integral_pi_convexCombination`.
 -/
 
 @[expose] public section
@@ -218,32 +218,6 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
   rw [hIT _ _ hSk1, hIT _ _ hSk]
   exact h3
 
-/-- The integral of a bounded function against a product law tends to its value for the law `Q`
-of the coordinates when the coordinates of `S` have the law `(1 - ε) Q + ε Q'` and `ε → 0`. -/
-theorem tendsto_integral_pi_piecewise_mixture {n : ℕ} {G : (Fin n → X) → ℝ} (hG : Measurable G)
-    {B : ℝ} (hB : ∀ y, |G y| ≤ B) (S : Finset (Fin n)) :
-    Filter.Tendsto (fun ε : ℝ => ∫ y, G y ∂Measure.pi (S.piecewise
-        (fun _ => ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') fun _ => Q))
-      (𝓝[Icc 0 1] 0) (𝓝 (∫ y, G y ∂Measure.pi fun _ => Q)) := by
-  cases n with
-  | zero =>
-    refine tendsto_const_nhds.congr fun ε => ?_
-    rw [Subsingleton.elim (S.piecewise _ _) fun _ : Fin 0 => Q]
-  | succ n =>
-    have hC (i : Fin (n + 1)) y :
-        |(∫ x, G (i.insertNth x y) ∂Q') - ∫ x, G (i.insertNth x y) ∂Q| ≤ B + B := by
-      have hb (ν : Measure X) [IsProbabilityMeasure ν] : |∫ x, G (i.insertNth x y) ∂ν| ≤ B := by
-        simpa using norm_integral_le_of_norm_le_const (μ := ν)
-          (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hB (i.insertNth x y)))
-      exact (abs_sub _ _).trans (add_le_add (hb Q') (hb Q))
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-      (eventually_nhdsWithin_of_forall fun ε hε =>
-        abs_integral_pi_piecewise_sub_le hε hG hB hC S) ?_
-    have h : Filter.Tendsto (fun ε : ℝ => ε * (B + B) * #S) (𝓝 0) (𝓝 (0 * (B + B) * #S)) :=
-      (Filter.tendsto_id.mul_const _).mul_const _
-    simpa only [zero_mul] using h.mono_left nhdsWithin_le_nhds
-
 /-- **The derivative of a product integral along a mixture**: at `ε = 0` the derivative of the
 integral of `G` against the product of the laws `(1 - ε) Q + ε Q'` is the sum over the coordinates
 of the average change when that coordinate gets the law `Q'` instead of `Q`. -/
@@ -253,28 +227,36 @@ theorem hasDerivWithinAt_integral_pi_mixture {n : ℕ} {G : (Fin (n + 1) → X) 
         ∂Measure.pi fun _ => ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q')
       (∑ k : Fin (n + 1), ∫ y, ((∫ x, G (k.insertNth x y) ∂Q') - ∫ x, G (k.insertNth x y) ∂Q)
         ∂Measure.pi fun _ => Q) (Icc 0 1) 0 := by
-  have hm (k : Fin (n + 1)) (ν : Measure X) [IsProbabilityMeasure ν] :
-      Measurable (fun y => ∫ x, G (k.insertNth x y) ∂ν) ∧
-        ∀ y, |∫ x, G (k.insertNth x y) ∂ν| ≤ B := by
+  have hint (ν : Fin (n + 1) → Measure X) [∀ i, IsFiniteMeasure (ν i)] :
+      Integrable G (Measure.pi ν) :=
+    .of_bound hG.aestronglyMeasurable B
+      (ae_of_all _ fun y => (Real.norm_eq_abs _).trans_le (hB y))
+  have hvertex (q : Fin (n + 1) → Bool) :
+      Integrable G (Measure.pi fun i => if q i then Q' else Q) := by
+    have (i : Fin (n + 1)) : IsFiniteMeasure (if q i then Q' else Q) := by
+      split_ifs <;> infer_instance
+    exact hint _
+  have hmix (t : ℝ) : t.toNNReal • Q' + (1 - t).toNNReal • Q =
+      ENNReal.ofReal (1 - t) • Q + ENNReal.ofReal t • Q' := add_comm _ _
+  have h := hasDerivWithinAt_integral_pi_convexCombination (ν₀ := fun _ => Q)
+    (ν₁ := fun _ => Q') (p := fun t _ => t) (p' := fun _ => 1) (s := Icc (0 : ℝ) 1) (x := 0)
+    (fun _ ht _ => ht) (fun _ => hasDerivWithinAt_id 0 _) hvertex
+  have h0 : ENNReal.ofReal (1 - 0) • Q + ENNReal.ofReal 0 • Q' = Q := by simp
+  simp only [hmix, h0, one_smul] at h
+  refine h.congr_deriv (sum_congr rfl fun k _ => ?_)
+  have hface (ν : Measure X) [IsProbabilityMeasure ν] :
+      ∫ y, G y ∂Measure.pi (update (fun _ => Q) k ν) =
+        ∫ y, ∫ x, G (k.insertNth x y) ∂ν ∂Measure.pi fun _ => Q :=
+    integral_pi_update_eq_integral_insertNth _ k ν hG hB
+  have hi (ν : Measure X) [IsProbabilityMeasure ν] :
+      Integrable (fun y => ∫ x, G (k.insertNth x y) ∂ν) (Measure.pi fun _ : Fin n => Q) := by
     have hjoint : Measurable fun p : (Fin n → X) × X => G (k.insertNth p.2 p.1) :=
       hG.comp ((MeasurableEquiv.piFinSuccAbove (fun _ => X) k).symm.measurable.comp
         measurable_swap)
-    refine ⟨(hjoint.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable, fun y => ?_⟩
+    refine .of_bound (hjoint.stronglyMeasurable.integral_prod_right' (ν := ν)).aestronglyMeasurable
+      B (ae_of_all _ fun y => ?_)
     simpa using norm_integral_le_of_norm_le_const (μ := ν)
       (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hB (k.insertNth x y)))
-  rw [hasDerivWithinAt_iff_tendsto_slope]
-  refine (tendsto_finsetSum univ fun k _ => (tendsto_integral_pi_piecewise_mixture (Q := Q)
-    (Q' := Q') ((hm k Q').1.sub (hm k Q).1) (B := B + B) (fun y => (abs_sub _ _).trans
-      (add_le_add ((hm k Q').2 y) ((hm k Q).2 y)))
-        (univ.filter fun j => k.succAbove j < k)).mono_left
-          (nhdsWithin_mono _ Set.sdiff_subset)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  have h := integral_pi_mixture_sub (Q := Q) (Q' := Q') hε.1 hG hB
-  have h0 : (ENNReal.ofReal (1 - 0) • Q + ENNReal.ofReal 0 • Q' : Measure X) = Q := by simp
-  rw [slope_def_field, h0, h, sub_zero]
-  refine (sum_congr rfl fun k _ => ?_).trans (mul_div_cancel_left₀ _ hε.2).symm
-  congr 2
-  funext j
-  simp [Finset.piecewise]
+  rw [hface Q', hface Q, integral_sub (hi Q') (hi Q)]
 
 end MeasureTheory
