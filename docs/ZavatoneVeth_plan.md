@@ -1248,3 +1248,9 @@ and its two callers updated. Kept: bounded spectra (needed for negative roots; f
 a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsistent`, not done);
 `c < P` with unbounded spectra. The existence of the roots at large width for bounded spectra and
 `c > P` is not proved (hypothesis of the theorem).
+
+## Section 13.2.2, small prior scale
+
+Done: bound on every solution and non-existence for a thin upper edge
+(`RidgeSelfConsistentExpansion.lean`). Kept: existence of solutions under an infinite edge
+integral; the thermal bias-variance identity (13.73), a property of any posterior.

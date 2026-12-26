@@ -24,6 +24,9 @@ network and the corresponding term of the Gibbs estimator of the random feature 
 * `exists_abs_mul_sub_le_of_integral_div_add_eq`: the expansion of `y ν`.
 * `isBigO_sub_of_selfConsistentVariance`: (13.99) with its remainder.
 * `isBigO_selfConsistentVariance_sub_gibbs`: Corollary 13.1.1.
+* `pow_selfConsistentVariance_le_prod_scale`: at small prior scale every solution has
+  `q ^ (L + 1) ≤ K ∏ τ`.
+* `le_mul_of_neg_root_of_integral_div_sub`: with a thin upper spectral edge there is no solution.
 -/
 
 public section
@@ -419,3 +422,140 @@ theorem isBigO_selfConsistentVariance_sub_gibbs (hξ : ∀ i, 0 ≤ᵐ[μ i] ξ 
   ring
 
 end Variance
+
+section SmallScale
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ξ : Ω → ℝ} {τ B ν y : ℝ}
+
+/-- A positive root: `0 ≤ y` and `y ν ≤ τ ∫ ξ`. -/
+private lemma mul_le_of_pos_root (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ) (hτ : 0 ≤ τ) (hν : 0 < ν)
+    (h : ∫ x, τ * ξ x / (τ * ξ x + ν) ∂μ = y) : 0 ≤ y ∧ y * ν ≤ τ * ∫ x, ξ x ∂μ := by
+  have hnn : ∀ᵐ x ∂μ, 0 ≤ τ * ξ x := hξ.mono fun x hx => mul_nonneg hτ hx
+  refine ⟨h ▸ integral_nonneg_of_ae (hnn.mono fun x hx =>
+    div_nonneg hx (add_nonneg hx hν.le)), ?_⟩
+  have hle : ∀ᵐ x ∂μ, τ * ξ x / (τ * ξ x + ν) * ν ≤ τ * ξ x := by
+    filter_upwards [hnn] with x hx
+    rw [div_mul_eq_mul_div, div_le_iff₀ (add_pos_of_nonneg_of_pos hx hν)]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hx) hx
+  rw [← h, ← integral_mul_const, ← integral_const_mul]
+  refine integral_mono_of_nonneg ?_ (h1.const_mul _) hle
+  filter_upwards [hnn] with x hx
+  exact mul_nonneg (div_nonneg hx (add_nonneg hx hν.le)) hν.le
+
+/-- A root below the spectrum, (13.86)-(13.89): `y ≤ 0` and `y ν ≤ τ (∫ ξ + B |y|)`. -/
+private lemma mul_le_of_neg_root (hξ : 0 ≤ᵐ[μ] ξ) (hB : ∀ᵐ x ∂μ, ξ x ≤ B) (h1 : Integrable ξ μ)
+    (hτ : 0 < τ) (hν : ν < -(τ * B))
+    (h : ∫ x, τ * ξ x / (τ * ξ x + ν) ∂μ = y) :
+    y ≤ 0 ∧ y * ν ≤ τ * (∫ x, ξ x ∂μ + B * -y) := by
+  have hd : 0 < -ν - τ * B := by linarith
+  have hb : ∀ᵐ x ∂μ, τ * ξ x / (τ * ξ x + ν) ≤ 0 ∧
+      -(τ * ξ x / (τ * ξ x + ν)) ≤ τ * ξ x / (-ν - τ * B) := by
+    filter_upwards [hξ, hB] with x hx hxB
+    have hle : τ * ξ x ≤ τ * B := mul_le_mul_of_nonneg_left hxB hτ.le
+    refine ⟨div_nonpos_of_nonneg_of_nonpos (mul_nonneg hτ.le hx) (by linarith), ?_⟩
+    rw [← div_neg]
+    exact div_le_div_of_nonneg_left (mul_nonneg hτ.le hx) hd (by linarith)
+  have hy : y ≤ 0 := h ▸ integral_nonpos_of_ae (hb.mono fun x hx => hx.1)
+  have hbound : -y ≤ τ * (∫ x, ξ x ∂μ) / (-ν - τ * B) := by
+    rw [← h, ← integral_neg, ← integral_const_mul, ← integral_div]
+    refine integral_mono_of_nonneg (hb.mono fun x hx => neg_nonneg.2 hx.1)
+      ((h1.const_mul _).div_const _) (hb.mono fun x hx => hx.2)
+  refine ⟨hy, ?_⟩
+  rw [le_div_iff₀ hd] at hbound
+  linarith
+
+variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+  {μ : ∀ i, Measure (X i)} {ξ : ∀ i, X i → ℝ} {B τ α ν : ι → ℝ}
+
+/-- **Small prior scale**, Section 13.2.2 of Zavatone-Veth. If `a ∏ i, τ i ∫ ξ i < c`, every
+solution of the variance equation on the branches `ν i > 0` or `ν i < -τ i B i` has `q < c` and
+`q ^ (L + 1) ≤ a ∏ i, τ i c (∫ ξ i + B i / α i)`; hence `q → 0` as `∏ i, τ i → 0`. -/
+theorem pow_selfConsistentVariance_le_prod_scale (hξ : ∀ i, 0 ≤ᵐ[μ i] ξ i)
+    (hB : ∀ i, ∀ᵐ x ∂μ i, ξ i x ≤ B i) (h1 : ∀ i, Integrable (ξ i) (μ i)) (hB0 : ∀ i, 0 < B i)
+    (hτ : ∀ i, 0 < τ i) (hα : ∀ i, 0 < α i) {a c q : ℝ} (ha : 0 < a) (hq : 0 < q)
+    (hsmall : a * ∏ i, τ i * ∫ x, ξ i x ∂μ i < c)
+    (hν : ∀ i, 0 < ν i ∨ ν i < -(τ i * B i))
+    (h : ∀ i, ∫ x, τ i * ξ i x / (τ i * ξ i x + ν i) ∂μ i = (1 - c / q) / α i)
+    (hfix : q = a * ∏ i, (1 - c / q) / α i * ν i) :
+    q < c ∧ q ^ (Fintype.card ι + 1) ≤
+      a * ∏ i, τ i * (c * (∫ x, ξ i x ∂μ i + B i / α i)) := by
+  set y := fun i => (1 - c / q) / α i with hy
+  have hm (i : ι) : 0 ≤ ∫ x, ξ i x ∂μ i := integral_nonneg_of_ae (hξ i)
+  have hpos (i : ι) (hi : 0 < ν i) := mul_le_of_pos_root (hξ i) (h1 i) (hτ i).le hi (h i)
+  have hneg (i : ι) (hi : ν i < -(τ i * B i)) :=
+    mul_le_of_neg_root (hξ i) (hB i) (h1 i) (hτ i) hi (h i)
+  have hνneg (i : ι) (hi : ν i < -(τ i * B i)) : ν i ≤ 0 :=
+    hi.le.trans (neg_nonpos.2 (mul_pos (hτ i) (hB0 i)).le)
+  have hqc : q < c := by
+    by_contra hcq
+    have hy0 (i : ι) : 0 ≤ y i :=
+      div_nonneg (sub_nonneg.2 ((div_le_one hq).2 (not_lt.1 hcq))) (hα i).le
+    have hf (i : ι) : 0 ≤ y i * ν i ∧ y i * ν i ≤ τ i * ∫ x, ξ i x ∂μ i := by
+      rcases hν i with hi | hi
+      · exact ⟨mul_nonneg (hy0 i) hi.le, (hpos i hi).2⟩
+      · have h0 : y i = 0 := le_antisymm (hneg i hi).1 (hy0 i)
+        rw [h0, zero_mul]
+        exact ⟨le_rfl, mul_nonneg (hτ i).le (hm i)⟩
+    refine (hcq ?_)
+    refine lt_of_le_of_lt ?_ hsmall
+    rw [hfix]
+    exact mul_le_mul_of_nonneg_left
+      (Finset.prod_le_prod₀ (fun i _ => (hf i).1) fun i _ => (hf i).2) ha.le
+  have hf (i : ι) : 0 ≤ y i * ν i ∧ y i * ν i ≤ τ i * (c * (∫ x, ξ i x ∂μ i + B i / α i)) / q := by
+    have hylt : y i < 0 :=
+      div_neg_of_neg_of_pos (sub_neg.2 ((one_lt_div hq).2 hqc)) (hα i)
+    have hi : ν i < -(τ i * B i) :=
+      (hν i).resolve_left fun hi => hylt.not_ge (hpos i hi).1
+    refine ⟨mul_nonneg_of_nonpos_of_nonpos hylt.le (hνneg i hi), (hneg i hi).2.trans ?_⟩
+    rw [le_div_iff₀ hq, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (hτ i).le
+    have hyq : -y i * q = (c - q) / α i := by
+      simp only [hy]
+      field_simp
+      ring
+    rw [add_mul, mul_assoc, hyq, mul_add]
+    refine add_le_add ?_ ?_
+    · rw [mul_comm c]
+      exact mul_le_mul_of_nonneg_left hqc.le (hm i)
+    · rw [mul_div_assoc', mul_div_assoc', mul_comm c]
+      exact div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (sub_le_self c hq.le) (hB0 i).le) (hα i).le
+  refine ⟨hqc, ?_⟩
+  have hprod : q ≤ a * ∏ i, τ i * (c * (∫ x, ξ i x ∂μ i + B i / α i)) / q := by
+    conv_lhs => rw [hfix]
+    exact mul_le_mul_of_nonneg_left
+      (Finset.prod_le_prod₀ (fun i _ => (hf i).1) fun i _ => (hf i).2) ha.le
+  rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ] at hprod
+  rw [mul_div_assoc', le_div_iff₀ (pow_pos hq _), ← pow_succ'] at hprod
+  exact hprod
+
+/-- If moreover `∫ ξ i / (B i - ξ i)` is finite, the equation for `ν i` has no root below the
+spectrum at a large negative level, so `q` stays away from `0`: together with
+`pow_selfConsistentVariance_le_prod_scale` there is no solution at small scale. -/
+theorem le_mul_of_neg_root_of_integral_div_sub {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ξ
+  : Ω → ℝ}
+    {τ B ν α c q : ℝ} (hξ : 0 ≤ᵐ[μ] ξ) (hB : ∀ᵐ x ∂μ, ξ x < B)
+    (hG : Integrable (fun x => ξ x / (B - ξ x)) μ) (hτ : 0 < τ) (hα : 0 < α) (hq : 0 < q)
+    (hν : ν < -(τ * B)) (h : ∫ x, τ * ξ x / (τ * ξ x + ν) ∂μ = (1 - c / q) / α) :
+    c ≤ q * (1 + α * ∫ x, ξ x / (B - ξ x) ∂μ) := by
+  have hb : ∀ᵐ x ∂μ, 0 ≤ -(τ * ξ x / (τ * ξ x + ν)) ∧
+      -(τ * ξ x / (τ * ξ x + ν)) ≤ ξ x / (B - ξ x) := by
+    filter_upwards [hξ, hB] with x hx hxB
+    have hle : τ * ξ x < τ * B := mul_lt_mul_of_pos_left hxB hτ
+    refine ⟨neg_nonneg.2 (div_nonpos_of_nonneg_of_nonpos (mul_nonneg hτ.le hx) (by linarith)), ?_⟩
+    rw [← div_neg]
+    have e : ξ x / (B - ξ x) = τ * ξ x / (τ * (B - ξ x)) := by
+      rw [mul_div_mul_left _ _ hτ.ne']
+    rw [e]
+    exact div_le_div_of_nonneg_left (mul_nonneg hτ.le hx) (mul_pos hτ (sub_pos.2 hxB))
+      (by linarith)
+  have hle : -((1 - c / q) / α) ≤ ∫ x, ξ x / (B - ξ x) ∂μ := by
+    rw [← h, ← integral_neg]
+    exact integral_mono_of_nonneg (hb.mono fun x hx => hx.1) hG (hb.mono fun x hx => hx.2)
+  have e : -((1 - c / q) / α) = (c - q) / (q * α) := by
+    field_simp
+    ring
+  rw [e, div_le_iff₀ (mul_pos hq hα)] at hle
+  linarith
+
+end SmallScale

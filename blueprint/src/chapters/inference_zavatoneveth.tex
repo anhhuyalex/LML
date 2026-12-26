@@ -2404,6 +2404,50 @@ width is not proved here.
 $\mathbb E\tilde\sigma^2/\mathbb E[\tilde\sigma]^2$, as in (13.99).
 \end{remark}
 
+\begin{theorem}[The network variance at small prior scale; Section 13.2.2]
+\label{thm:zv:bnnSmallScale}
+\lean{pow_selfConsistentVariance_le_prod_scale,
+le_mul_of_neg_root_of_integral_div_sub}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.2.2, (13.82)--(13.89). The thesis argues
+that $q\downarrow0$ is self-consistent; the bound on every solution and the non-existence statement
+are ours.}
+Let $0\le\sigma_\ell\le B_\ell$, and let the weight spectrum of layer $\ell$ be scaled by
+$\tau_\ell>0$. Consider solutions $q>0$ of the system of
+Lemma~\ref{lem:zv:bnnLargeWeightScale} with $\nu_\ell>0$ or $\nu_\ell<-\tau_\ell B_\ell$.
+\begin{enumerate}
+\item If $a\prod_\ell\tau_\ell\,\mathbb E\sigma_\ell<c$, then $q<c$ and
+\[q^{L+1}\le a\prod_{\ell=1}^L\tau_\ell\,c\Big(\mathbb E\sigma_\ell+\frac{B_\ell}{\alpha_\ell}\Big),\]
+so $q\to0$ as $\prod_\ell\tau_\ell\to0$.
+\item If $\sigma_\ell<B_\ell$ almost surely, $G_\ell=\mathbb E\frac{\sigma_\ell}{B_\ell-\sigma_\ell}
+<\infty$ and $\nu_\ell<-\tau_\ell B_\ell$, then $c\le q(1+\alpha_\ell G_\ell)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale}
+Put $y_\ell=(1-c/q)/\alpha_\ell$. A positive root has $y_\ell\ge0$ and
+$y_\ell\nu_\ell\le\tau_\ell\mathbb E\sigma_\ell$; a root below the spectrum has $y_\ell\le0$ and,
+by (13.86)--(13.89), $y_\ell\nu_\ell\le\tau_\ell(\mathbb E\sigma_\ell+B_\ell|y_\ell|)$. If $q\ge c$
+the first bound applies to every layer and gives $q\le a\prod\tau_\ell\mathbb E\sigma_\ell<c$,
+a contradiction. Hence $q<c$, every root is negative, $|y_\ell|\le c/(q\alpha_\ell)$, and
+multiplying the bounds gives (1). For (2),
+$|y_\ell|\le\int\frac{\tau_\ell\sigma}{-\nu_\ell-\tau_\ell\sigma}\le G_\ell$.
+\end{proof}
+
+\begin{remark}[Missing hypothesis in Section 13.2.2: serious for small prior scale]
+\label{rem:zv:errorSmallScale}
+The thesis concludes from (13.89) that a bounded spectrum is enough for $q_0\downarrow0$. A bounded
+inverse $M^{-1}_{\tilde\Sigma_\ell}$ does not make it defined at every argument: if
+$G_\ell<\infty$, for instance when the density vanishes linearly at the upper edge, then
+$M_{\tilde\Sigma_\ell}(z)\le G_\ell$ for $z$ beyond the edge, and (1) and (2) together show that
+(13.2) has \emph{no} solution on these branches once $\prod_\ell\tau_\ell$ is small. A fix is to
+assume $\mathbb E\frac{\sigma_\ell}{B_\ell-\sigma_\ell}=\infty$, for instance an atom at $B_\ell$,
+as holds for the unstructured case $\sigma_\ell=1$. We have not proved existence under that
+assumption.
+\end{remark}
+
 \begin{theorem}[The second trace at the ridge parameter]
 \label{thm:zv:secondTrace}
 \lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,
