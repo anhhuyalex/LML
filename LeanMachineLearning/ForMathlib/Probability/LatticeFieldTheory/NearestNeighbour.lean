@@ -48,6 +48,48 @@ theorem nearestNeighbourCoupling_apply (x y : ι → ℤ) :
       ∑ i, if y - x = Pi.single i 1 ∨ x - y = Pi.single i 1 then K i else 0 := by
   rw [nearestNeighbourCoupling, Sym2.lift_mk]
 
+/-- On a finite set of sites, the energy of the nearest-neighbour model is the sum over the
+directions of the unit bonds `(x, x + eᵢ)`, each counted once. -/
+theorem hamiltonian_nearestNeighbourCoupling (Λ : Finset (ι → ℤ)) (φ : Λ → ℝ) :
+    hamiltonian (nearestNeighbourCoupling K ∘ Sym2.map ((↑) : Λ → ι → ℤ)) φ =
+      -∑ i, K i * ∑ x : Λ, ∑ y : Λ,
+        if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1 then φ x * φ y else 0 := by
+  have h (x y : Λ) :
+      (if x = y then 0
+        else (nearestNeighbourCoupling K ∘ Sym2.map ((↑) : Λ → ι → ℤ)) s(x, y) * (φ x * φ y)) =
+      ∑ i, (K i * (if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1 then φ x * φ y else 0) +
+        K i * (if (x : ι → ℤ) = (y : ι → ℤ) + Pi.single i 1 then φ y * φ x else 0)) := by
+    have hne (i : ι) (z : ι → ℤ) : z ≠ z + Pi.single i 1 := by simp
+    rcases eq_or_ne x y with rfl | hxy
+    · simp [hne]
+    rw [ite_eq_right hxy, Function.comp_apply, Sym2.map_mk, nearestNeighbourCoupling_apply, sum_mul]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have hex : ¬((y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1 ∧
+        (x : ι → ℤ) = (y : ι → ℤ) + Pi.single i 1) := by
+      rintro ⟨h1, h2⟩
+      have := congrFun (h1 ▸ h2) i
+      simp only [Pi.add_apply, Pi.single_eq_same] at this
+      lia
+    simp only [sub_eq_iff_eq_add', mul_comm (φ y)]
+    by_cases h1 : (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1
+    · rw [ite_eq_left (Or.inl h1), ite_eq_left h1, ite_eq_right fun h2 ↦ hex ⟨h1, h2⟩,
+        mul_zero, add_zero]
+    by_cases h2 : (x : ι → ℤ) = (y : ι → ℤ) + Pi.single i 1
+    · rw [ite_eq_left (Or.inr h2), ite_eq_right h1, ite_eq_left h2, mul_zero, zero_add]
+    · rw [ite_eq_right (not_or.2 ⟨h1, h2⟩), ite_eq_right h1, ite_eq_right h2, mul_zero,
+        zero_mul, add_zero]
+  have hsum (i : ι) : ∑ x : Λ, ∑ y : Λ,
+        (K i * (if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1 then φ x * φ y else 0) +
+          K i * (if (x : ι → ℤ) = (y : ι → ℤ) + Pi.single i 1 then φ y * φ x else 0)) =
+      2 * (K i * ∑ x : Λ, ∑ y : Λ,
+        if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1 then φ x * φ y else 0) := by
+    simp only [sum_add_distrib, ← mul_sum]
+    rw [two_mul]
+    exact congrArg _ (congrArg _ sum_comm)
+  simp only [hamiltonian_eq_sum_sum, h]
+  rw [sum_congr rfl fun x _ ↦ sum_comm, sum_comm, sum_congr rfl fun i _ ↦ hsum i, ← mul_sum]
+  ring
+
 /-- The nearest-neighbour coupling is translation invariant. -/
 theorem nearestNeighbourCoupling_map_add_right (v : ι → ℤ) (e : Sym2 (ι → ℤ)) :
     nearestNeighbourCoupling K (e.map (· + v)) = nearestNeighbourCoupling K e := by
