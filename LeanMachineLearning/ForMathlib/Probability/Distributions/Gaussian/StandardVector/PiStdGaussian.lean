@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Independent Gaussian coordinates as a scaled standard Gaussian
@@ -49,9 +50,7 @@ theorem integral_pi_gaussianReal_coord_mul [DecidableEq κ] (k l : κ) :
       (f := fun x : ℝ => x * x) (by fun_prop)
     simp only [ite_true]
     rw [this]
-    have hv := variance_id_gaussianReal (μ := 0) (v := 1)
-    rw [variance_of_integral_eq_zero aemeasurable_id (by simp)] at hv
-    simpa [sq] using hv
+    simpa [sq] using TauCeti.Probability.integral_sq_gaussianReal 0 1
   · have := TauCeti.integral_comp_eval_mul_comp_eval (fun _ : κ => gaussianReal 0 1) (i := l)
       (j := k) h (fun x : ℝ => x) (fun x : ℝ => x)
     simpa [h] using this

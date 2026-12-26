@@ -541,3 +541,96 @@ $\sigma \in \{-1, 1\}^\iota$.
   $n_0 \to \infty$ the cylinder of Theorem~\ref{thm:ising_cylinder_long} gives the pressure up to
   $|K_1| / n_1$. Then apply Lemma~\ref{lem:ising_momentum_limit}.
 \end{proof}
+
+\section{The high-field series in every dimension}
+
+\begin{theorem}[Lee--Yang circle theorem]
+  \label{thm:ising_lee_yang}
+  \lean{Ising.sum_prod_mul_prod_cut_ne_zero,
+    Ising.norm_eq_one_of_sum_pow_card_mul_prod_cut_eq_zero}
+  \leanok
+  [Lee--Yang 1952, by Asano contraction] Let $E$ be a finite set of bonds on a finite set $V$ and
+  $a_e \in [-1, 1]$. For $S \subset V$ let $c(S) = \prod_{e \in E \text{ cut by } S} a_e$. Then
+  $\sum_S c(S) \prod_{x \in S} z_x \ne 0$ whenever $|z_x| < 1$ for all $x$, and all zeros of
+  $t \mapsto \sum_S c(S) t^{|S|}$ lie on the unit circle.
+\end{theorem}
+\begin{proof}
+  \leanok
+  A single bond is checked directly, products preserve the property, and identifying two copies of
+  a site by Asano contraction preserves it.
+\end{proof}
+
+\begin{theorem}[Lee--Yang zero representation]
+  \label{thm:ising_lee_yang_zeros}
+  \lean{Ising.exists_sum_pow_card_mul_prod_cut_eq_prod,
+    Ising.exists_log_sum_pow_card_mul_prod_cut_eq, Ising.sum_exp_eq_mul_sum_prod_mul_prod_cut,
+    Ising.sum_exp_ne_zero_of_re_field_pos, Ising.exists_log_sum_exp_field_eq,
+    Ising.exists_log_sum_exp_field_eq_and_sum_inv_le}
+  \leanok
+  \uses{thm:ising_lee_yang}
+  For ferromagnetic couplings $J \ge 0$ and a uniform real field $h$ there are
+  $\lambda_x \in [0, 1]$, independent of $h$, with
+  \[
+    \log Z(h) = \sum_{e \in E} J_e + \sum_{x \in V} \Big( \log (2 \cosh h)
+      + \tfrac12 \log \big(1 - \lambda_x / \cosh^2 h\big) \Big).
+  \]
+  Since the magnetisation is at most one, $u \sum_x (1 - (1 - u^2) \lambda_x)^{-1} \le |V|$ for
+  $u \in (0, 1)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Factor the fugacity polynomial over its zeros on the unit circle and pair each zero with its
+  conjugate.
+\end{proof}
+
+\begin{lemma}[Series of moments]
+  \label{lem:ising_moment_series}
+  \lean{sum_div_le_sqrt_pi_div, summable_moment_series, tsum_moment_tail_le,
+    tendsto_tsum_moment_series, exists_tendsto_of_tendsto_sub_tsum_moments,
+    eq_zero_of_frequently_hasSum_mul_pow_zero}
+  \leanok
+  Let $a_k \in [0, 1]$ be non-increasing with $u \sum_{k < M} a_k (1 - u^2)^k \le 1$ for all
+  $u \in (0, 1)$ and $M$. Then $\sum_{k > N} a_k / k \le \sqrt{\pi / N}$. For sequences with
+  this tail bound and $a_0 = 1$, if $c_n - \sum_{k \ge 1} a_k(n) w^k / (2k)$ converges for every
+  $w \in (0, 1]$, then $c_n$ and every $a_k(n)$ converge.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The tail bound makes the series continuous in the moments, uniformly. Compactness gives limit
+  points of the moments, and the identity theorem for power series shows that they agree.
+\end{proof}
+
+\begin{theorem}[High-field series of the ferromagnetic Ising model]
+  \label{thm:ising_high_field}
+  \lean{Ising.exists_highField_series_of_tendsto, Ising.exists_highField_series}
+  \leanok
+  \uses{thm:ising_lee_yang_zeros, lem:ising_moment_series, thm:ising_pressure_exists}
+  Let $J \ge 0$ be a translation-invariant summable coupling on $\mathbb{Z}^\iota$. There are a
+  constant $c$, the limit of the bond energy per site, and a non-increasing sequence
+  $\mu_k \in [0, 1]$ with $\mu_0 = 1$ such that for every real $h$, with $w = 1 / \cosh^2 h$,
+  \[
+    \lim \frac{\log Z_\Lambda(h)}{|\Lambda|}
+      = c + \log (2 \cosh h) - \sum_{k \ge 1} \frac{\mu_k}{2k} w^k .
+  \]
+  The terms of order $> N$ add up to at most $w^{N+1} / \sqrt N$. The same holds for any sequence
+  of finite ferromagnetic graphs whose pressures converge.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Theorem~\ref{thm:ising_lee_yang_zeros} writes each finite-volume pressure in this form, with the
+  averages of $\lambda_x^k$ as coefficients; apply Lemma~\ref{lem:ising_moment_series}.
+\end{proof}
+
+\begin{theorem}[Nearest-neighbour high-field series]
+  \label{thm:ising_high_field_nn}
+  \lean{Ising.tendsto_sum_nearestNeighbourCoupling_div_card,
+    Ising.exists_highField_series_nearestNeighbour}
+  \leanok
+  \uses{thm:ising_high_field, lem:ising_bond_energy}
+  For nearest neighbours with couplings $K_i \ge 0$ on $\mathbb{Z}^\iota$ the constant of
+  Theorem~\ref{thm:ising_high_field} is $c = \sum_i K_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  A box of side lengths $n_j$ has $(n_i - 1) \prod_{j \ne i} n_j$ bonds in the direction $i$.
+\end{proof}

@@ -260,7 +260,7 @@ theorem exists_forall_integral_sq_log_max_sub_integral_le_of_tail {K r η : ℝ}
   refine (integral_sq_sub_integral_le_sum_of_update_eq P (hmem Finset.univ)
     (ψ := fun j x => Real.log (max b
       (∫ t, W t * ∏ i ∈ Finset.univ.erase j, w i (u i t (x i)) ∂ν)))
-    (fun j => (hall _).1) (fun j => hmem _) hinv).trans ?_
+    (fun j => hmem _) hinv).trans ?_
   refine (Finset.sum_le_card_nsmul _ _ (η * n) fun j _ => ?_).trans_eq
     (by rw [Finset.card_univ, nsmul_eq_mul])
   refine (integral_sq_sub_le_add_of_update P (hmem Finset.univ).aestronglyMeasurable

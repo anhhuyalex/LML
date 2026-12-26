@@ -26,8 +26,8 @@ averages of the covariance difference `U`.  This module proves it for the (smoot
 path `s ↦ cos s X + sin s Y + h` (see `GaussianComparison.lean`).
 
 The proof has three steps:
-1. `hasDerivAt_integral_pi_count_tilted_path`: at a fixed disorder the derivative of a replica
-   average along a path of energies `f_s` is `⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩`;
+1. `hasDerivAt_integral_pi_count_tilted_path_moving`: at a fixed disorder the derivative of a
+   replica average along a path of energies `f_s` is `⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩`;
 2. dominated differentiation under the expectation;
 3. two applications of the replica Gaussian integration by parts
    (`integral_gibbs_replica_average_gaussian_option`), one for each of the two kinds of terms.
@@ -46,21 +46,10 @@ namespace ProbabilityTheory
 
 variable {α R : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- **Derivative of a replica average along a path of energies.**  If the energies `f s a` have
-derivatives `f' a` at `t`, the derivative of `s ↦ ⟨Ψ⟩_{f s}` is
-`⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩`, where the average `⟨f'⟩` is over an extra independent replica. -/
-theorem hasDerivAt_integral_pi_count_tilted_path [Finite α] [Nonempty α] [Fintype R]
-    (Ψ : (R → α) → ℝ) (f : ℝ → α → ℝ) (f' : α → ℝ) (t : ℝ)
-    (hf : ∀ a, HasDerivAt (fun s => f s a) (f' a) t) :
-    HasDerivAt (fun s => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s)))
-      (∫ σ, Ψ σ * (∑ r, f' (σ r) - Fintype.card R * ∫ τ, f' τ ∂(Measure.count.tilted (f t)))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (f t))) t := by
-  simpa [mul_comm] using hasDerivAt_integral_pi_count_tilted_smul (Ψ := fun _ => Ψ) (Ψ' := 0)
-    (fun σ => hasDerivAt_const _ _) hf
-
-/-- **Derivative of a replica average of a moving observable along a path of energies.**
-If, in addition, the observable `Ψ s σ` has derivative `Ψ' σ` at `t`, the derivative of
-`s ↦ ⟨Ψ s⟩_{f s}` gains the term `⟨Ψ'⟩`. -/
+/-- **Derivative of a replica average of a moving observable along a path of energies.** If the
+energies `f s a` have the derivatives `f' a` at `t` and the observable `Ψ s σ` has the derivative
+`Ψ' σ`, the derivative of `s ↦ ⟨Ψ s⟩_{f s}` is `⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩ + ⟨Ψ'⟩`, where the average
+`⟨f'⟩` is over an extra independent replica. -/
 theorem hasDerivAt_integral_pi_count_tilted_path_moving [Finite α] [Nonempty α] [Fintype R]
     (Ψ : ℝ → (R → α) → ℝ) (Ψ' : (R → α) → ℝ) (f : ℝ → α → ℝ) (f' : α → ℝ) (t : ℝ)
     (hΨ : ∀ σ, HasDerivAt (fun s => Ψ s σ) (Ψ' σ) t)

@@ -14,20 +14,21 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.ConditionalExpectation
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Concentration.EfronStein
 
 /-!
 # The Efron-Stein inequality
 
-`MeasureTheory.integral_sq_sub_integral_le_sum_pi`: for `φ` square integrable on a finite product
-of probability spaces and any square integrable `ψ i` not depending on the coordinate `i`,
-`Var φ ≤ ∑_i ∫ (φ - ψ i)²` (the usual choice of `ψ i` integrates out the coordinate `i`).
+`MeasureTheory.integral_sq_sub_integral_le_sum_of_update_eq`: for `φ` square integrable on a
+finite product of probability spaces and any square integrable `ψ i` not depending on the
+coordinate `i`, `Var φ ≤ ∑_i ∫ (φ - ψ i)²` (the usual choice of `ψ i` integrates out the
+coordinate `i`).
 
 `MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` is the bounded form: if `ψ i` does not depend on
 the coordinate `i` and `|φ - ψ i| ≤ c i`, then `Var φ ≤ ∑_i (c i)²`, with no integrability
-assumption. `MeasureTheory.integral_sq_sub_integral_le_sum_of_update_eq` is the `L²` form, and
-`MeasureTheory.integral_sq_sub_le_add_of_update` bounds one term `∫ (φ - ψ i)²` when the mean over
-the coordinate `i` is only controlled on an event which does not depend on this coordinate.
+assumption. `MeasureTheory.integral_sq_sub_le_add_of_update` bounds one term `∫ (φ - ψ i)²` when the
+mean over the coordinate `i` is only controlled on an event which does not depend on this
+coordinate.
 `MeasureTheory.integral_integral_sq_sub_mean_le_of_update` is the version for the averages of a
 random probability measure.
 
@@ -47,12 +48,15 @@ cost: if `(φ ω - φ (update ω i c))² ≤ D i (ω i) c`, then `Var φ ≤ ½ 
 fixed point: if `|φ ω - φ (update ω i (c i))| ≤ D i (ω i)`, then `Var φ ≤ ∑_i 𝔼 (D i)²`. The file
 `EfronSteinThirdMoment.lean` bounds the third moment under the same hypothesis.
 
-The proof goes through the martingale form `integral_sq_sub_integral_le_sum_of_condExp_eq`: for an
-increasing family `F m` of σ-algebras, `F 0 = ⊥`, with `φ` measurable for `F n`, and `ψ m` whose
-conditional expectations given `F (m + 1)` and `F m` agree, `Var φ ≤ ∑_{m < n} ∫ (φ - ψ m)²`. It
-uses Pythagoras for nested conditional expectations
-(`integral_sq_condExp_sub_condExp_of_le`) and the fact that adding an independent σ-algebra does
-not change the conditional expectation (`ProbabilityTheory.Indep.condExp_sup_eq` in Tau Ceti).
+The first inequality follows from Tau Ceti's `variance_pi_le_sum_integral_variance`, the case where
+`ψ i` integrates out the coordinate `i`: a variance is at most the mean square distance to any other
+constant.
+
+`MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq` is the martingale form, for any
+filtration: for an increasing family `F m` of σ-algebras, `F 0 = ⊥`, with `φ` measurable for `F n`,
+and `ψ m` whose conditional expectations given `F (m + 1)` and `F m` agree,
+`Var φ ≤ ∑_{m < n} ∫ (φ - ψ m)²`. It uses Pythagoras for nested conditional expectations
+(`integral_sq_condExp_sub_condExp_of_le`).
 -/
 
 @[expose] public section
@@ -60,10 +64,6 @@ not change the conditional expectation (`ProbabilityTheory.Indep.condExp_sup_eq`
 open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
-
-variable {Ω : Type*} {C H : MeasurableSpace Ω} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
-  [IsFiniteMeasure μ]
-
 
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
 
@@ -119,109 +119,41 @@ theorem integral_sq_sub_integral_le_sum_of_condExp_eq {F : ℕ → MeasurableSpa
   calc a n - a 0 = ∑ m ∈ Finset.range n, (a (m + 1) - a m) := (Finset.sum_range_sub a n).symm
     _ ≤ _ := Finset.sum_le_sum fun m hm => hstep m (Finset.mem_range.1 hm)
 
-
-section Pi
-
-variable {ι : Type*} [Fintype ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
-  (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
-
-/-- On a product of probability spaces, one coordinate is independent of the other ones. -/
-theorem indep_comap_eval_iSup_ne (i : ι) :
-    Indep (MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω i) inferInstance)
-      (⨆ j, ⨆ (_ : j ≠ i), MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance)
-      (Measure.pi μ) := by
-  have hI : iIndepFun (fun j (ω : ∀ i, Ω i) => ω j) (Measure.pi μ) :=
-    iIndepFun_pi (X := fun j => (id : Ω j → Ω j)) fun j => aemeasurable_id
-  simpa using indep_iSup_of_disjoint (m := fun j => MeasurableSpace.comap
-    (fun ω : ∀ i, Ω i => ω j) inferInstance) (fun j => (measurable_pi_apply j).comap_le) hI
-    (S := {i}) (T := {j | j ≠ i}) (by simp [Set.disjoint_singleton_left])
-
-/-- The supremum of the first `m + 1` terms of a finite sequence. -/
-private theorem iSup_fin_lt_succ_eq_sup {α : Type*} [CompleteLattice α] {n : ℕ} (f : Fin n → α)
-    {m : ℕ} (hm : m < n) : ⨆ k : Fin n, ⨆ (_ : (k : ℕ) < m + 1), f k =
-      (⨆ k : Fin n, ⨆ (_ : (k : ℕ) < m), f k) ⊔ f ⟨m, hm⟩ := by
-  refine le_antisymm (iSup₂_le fun k hk => ?_) (sup_le (iSup₂_le fun k hk =>
-    le_iSup₂_of_le k (hk.trans m.lt_succ_self) le_rfl)
-      (le_iSup₂_of_le ⟨m, hm⟩ m.lt_succ_self le_rfl))
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hlt | rfl
-  · exact le_sup_of_le_left (le_iSup₂_of_le k hlt le_rfl)
-  · exact le_sup_right
-
-/-- **Efron-Stein inequality for a product measure.** Let `φ` be square integrable on
-`∏ i, Ω i` with the product of the probability measures `μ i`, and let `ψ i` be square integrable
-functions that do not depend on the coordinate `i` (they are measurable for the σ-algebra of the
-other coordinates). Then `Var φ ≤ ∑_i ∫ (φ - ψ i)²`. The best choice of `ψ i` integrates out the
-coordinate `i`; any other choice gives a larger right-hand side. -/
-theorem integral_sq_sub_integral_le_sum_pi {φ : (∀ i, Ω i) → ℝ} (hφ : MemLp φ 2 (Measure.pi μ))
-    {ψ : ι → (∀ i, Ω i) → ℝ}
-    (hψm : ∀ i, StronglyMeasurable[⨆ j, ⨆ (_ : j ≠ i),
-      MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance] (ψ i))
-    (hψ : ∀ i, MemLp (ψ i) 2 (Measure.pi μ)) :
-    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
-      ∑ i, ∫ ω, (φ ω - ψ i ω) ^ 2 ∂Measure.pi μ := by
-  set P := Measure.pi μ with hP
-  set n := Fintype.card ι with hn
-  let e : Fin n ≃ ι := (Fintype.equivFin ι).symm
-  let ev : ι → MeasurableSpace (∀ i, Ω i) := fun j =>
-    MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance
-  let F : ℕ → MeasurableSpace (∀ i, Ω i) := fun m => ⨆ k : Fin n, ⨆ (_ : (k : ℕ) < m), ev (e k)
-  have hev : ∀ j, ev j ≤ MeasurableSpace.pi := fun j => (measurable_pi_apply j).comap_le
-  have hFle : ∀ m, F m ≤ MeasurableSpace.pi := fun m =>
-    iSup_le fun k => iSup_le fun _ => hev _
-  have hmono : Monotone F := fun m m' h =>
-    iSup_mono fun k => iSup_mono' fun hk => ⟨hk.trans_le h, le_rfl⟩
-  have h0 : F 0 = ⊥ := by simp [F]
-  have hFn : F n = MeasurableSpace.pi := by
-    refine le_antisymm (hFle n) ?_
-    refine iSup_le fun j => ?_
-    refine le_iSup_of_le (e.symm j) (le_iSup_of_le (e.symm j).isLt ?_)
-    simp [ev, e]
-  let ψ' : ℕ → (∀ i, Ω i) → ℝ := fun m => if h : m < n then ψ (e ⟨m, h⟩) else 0
-  have hψ'm : ∀ m < n, MemLp (ψ' m) 2 P := fun m hm => by
-    simp only [ψ', hm, ↓reduceDIte]; exact hψ _
-  have hcond : ∀ m < n, P[ψ' m | F (m + 1)] =ᵐ[P] P[ψ' m | F m] := by
-    intro m hm
-    have hFs : F (m + 1) = F m ⊔ ev (e ⟨m, hm⟩) := iSup_fin_lt_succ_eq_sup (fun k => ev (e k)) hm
-    have hFH : F m ≤ ⨆ j, ⨆ (_ : j ≠ e ⟨m, hm⟩), ev j := by
-      refine iSup_le fun k => iSup_le fun hk => ?_
-      refine le_iSup_of_le (e k) (le_iSup_of_le ?_ le_rfl)
-      intro h
-      have := e.injective h
-      simp [Fin.ext_iff] at this
-      omega
-    simp only [ψ', hm, ↓reduceDIte]
-    rw [hFs]
-    exact (indep_comap_eval_iSup_ne μ _).symm.condExp_sup_eq hFH (iSup_le fun j => iSup_le fun _ =>
-        hev _) (hev _)
-      (hψm _).aestronglyMeasurable
-  have key := integral_sq_sub_integral_le_sum_of_condExp_eq hmono hFle h0 hφ
-    (by rw [hFn]; exact hφ.aestronglyMeasurable) hψ'm hcond
-  refine key.trans_eq ?_
-  rw [Finset.sum_range (fun m => ∫ ω, (φ ω - ψ' m ω) ^ 2 ∂P)]
-  rw [← Equiv.sum_comp e (fun i => ∫ ω, (φ ω - ψ i ω) ^ 2 ∂P)]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  simp [ψ', k.isLt]
-
-end Pi
-
 section Reset
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
 
-omit [Fintype ι] in
-/-- **Resetting the coordinate `i` forgets it.** The map `ω ↦ update ω i c` is measurable from the
-σ-algebra generated by the coordinates other than `i` to the product σ-algebra. -/
-theorem measurable_update_const (i : ι) (c : Ω i) :
-    Measurable[⨆ j, ⨆ (_ : j ≠ i), MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance,
-      MeasurableSpace.pi] fun ω : ∀ i, Ω i => Function.update ω i c := by
-  refine @measurable_pi_iff _ _ _ (⨆ j, ⨆ (_ : j ≠ i),
-    MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance) _ _ |>.2 fun k => ?_
-  by_cases hk : k = i
-  · subst hk; simp only [Function.update_self]; exact measurable_const
-  · simp only [Function.update_of_ne hk]
-    refine Measurable.mono (measurable_iff_comap_le.2 le_rfl) ?_ le_rfl
-    exact le_iSup_of_le k (le_iSup_of_le hk le_rfl)
+/-- **Efron-Stein inequality for a product measure.** Let `φ` be square integrable on `∏ i, Ω i`
+with the product of the probability measures `μ i`, and let `ψ i` be square integrable functions
+that do not change when the coordinate `i` changes. Then `Var φ ≤ ∑_i ∫ (φ - ψ i)²`. The best choice
+of `ψ i` integrates out the coordinate `i`, which is Tau Ceti's
+`variance_pi_le_sum_integral_variance`; any other choice gives a larger right-hand side. -/
+theorem integral_sq_sub_integral_le_sum_of_update_eq {φ : (∀ i, Ω i) → ℝ}
+    (hφ : MemLp φ 2 (Measure.pi μ)) {ψ : ι → (∀ i, Ω i) → ℝ}
+    (hψ : ∀ i, MemLp (ψ i) 2 (Measure.pi μ))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
+    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
+      ∑ i, ∫ ω, (φ ω - ψ i ω) ^ 2 ∂Measure.pi μ := by
+  wlog hφm : Measurable φ generalizing φ
+  · have hae := hφ.aestronglyMeasurable.ae_eq_mk
+    have h := this (hφ.ae_eq hae) hφ.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+    rw [← integral_congr_ae hae] at h
+    convert h using 1
+    · exact integral_congr_ae (hae.mono fun ω h => by simp only [h])
+    · exact Finset.sum_congr rfl fun i _ =>
+        integral_congr_ae (hae.mono fun ω h => by simp only [h])
+  have hint i : Integrable (fun ω => (φ ω - ψ i ω) ^ 2) (Measure.pi μ) :=
+    (hφ.sub (hψ i)).integrable_sq
+  rw [← variance_eq_integral hφm.aemeasurable]
+  refine (TauCeti.Probability.variance_pi_le_sum_integral_variance μ hφm hφ).trans
+    (Finset.sum_le_sum fun i _ => ?_)
+  rw [integral_pi_eq_integral_update μ i (hint i)]
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ => variance_nonneg _ _)
+    (integrable_update_pi μ i (hint i)).integral_prod_left (ae_of_all _ fun x => ?_)
+  simp only [hψi]
+  exact variance_le_integral_sub_const_sq
+    (hφm.comp (measurable_update x)).aestronglyMeasurable _
 
 /-- **Efron-Stein with a reset coordinate.** For a bounded measurable `Φ` on a product of
 probability spaces and any points `c i`,
@@ -234,25 +166,9 @@ theorem integral_sq_sub_integral_le_sum_update {Φ : (∀ i, Ω i) → ℝ} (hΦ
       MemLp ψ 2 (Measure.pi μ) := fun ψ hψ hb =>
     MemLp.of_bound hψ.aestronglyMeasurable B (ae_of_all _ fun ω => by
       simpa only [Real.norm_eq_abs] using hb ω)
-  refine integral_sq_sub_integral_le_sum_pi μ (hmem Φ hΦ hB)
-    (ψ := fun i ω => Φ (Function.update ω i (c i))) (fun i => ?_) (fun i => hmem _ ?_ fun ω => hB _)
-  · exact (hΦ.comp (measurable_update_const i (c i))).stronglyMeasurable
-  · exact hΦ.comp (measurable_update_left)
-
-/-- **Efron-Stein with functions that ignore one coordinate.** For square integrable `φ` and
-`ψ i`, where `ψ i` is measurable and does not change when the coordinate `i` changes,
-`Var φ ≤ ∑_i ∫ (φ - ψ i)²`. This is `integral_sq_sub_integral_le_sum_pi` with the independence of
-the coordinate stated through `Function.update`. -/
-theorem integral_sq_sub_integral_le_sum_of_update_eq {φ : (∀ i, Ω i) → ℝ}
-    (hφ : MemLp φ 2 (Measure.pi μ)) {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
-    (hψ2 : ∀ i, MemLp (ψ i) 2 (Measure.pi μ))
-    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
-    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
-      ∑ i, ∫ ω, (φ ω - ψ i ω) ^ 2 ∂Measure.pi μ := by
-  refine integral_sq_sub_integral_le_sum_pi μ hφ (ψ := ψ) (fun i => ?_) hψ2
-  obtain ⟨c₀⟩ : Nonempty (Ω i) := (μ i).nonempty_of_neZero
-  rw [show ψ i = ψ i ∘ fun ω => Function.update ω i c₀ from funext fun ω => (hψi i ω c₀).symm]
-  exact ((hψ i).comp (measurable_update_const i c₀)).stronglyMeasurable
+  exact integral_sq_sub_integral_le_sum_of_update_eq μ (hmem Φ hΦ hB)
+    (fun i => hmem _ (hΦ.comp measurable_update_left) fun ω => hB _)
+    fun i ω c' => by rw [Function.update_idem]
 
 /-- **A leave-one-out difference on a good event.** Let `ψ` and the event `S` not depend on the
 coordinate `i`. If on `S` the mean of `(φ - ψ)²` over the coordinate `i` is at most `c`, and
@@ -352,7 +268,7 @@ theorem integral_sq_sq_sub_sq_le_of_update {φ ψ : (∀ i, Ω i) → ℝ}
 with finite fourth moments, where `ψ i` does not depend on the coordinate `i`,
 `∫ φ⁴ ≤ (∫ φ²)² + ∑ i, ∫ (φ² - (ψ i)²)²`. -/
 theorem integral_pow_four_le_of_update_eq {φ : (∀ i, Ω i) → ℝ} (hφ : MemLp φ 4 (Measure.pi μ))
-    {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i)) (hψ4 : ∀ i, MemLp (ψ i) 4 (Measure.pi μ))
+    {ψ : ι → (∀ i, Ω i) → ℝ} (hψ4 : ∀ i, MemLp (ψ i) 4 (Measure.pi μ))
     (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
     ∫ ω, φ ω ^ 4 ∂Measure.pi μ ≤ (∫ ω, φ ω ^ 2 ∂Measure.pi μ) ^ 2 +
       ∑ i, ∫ ω, (φ ω ^ 2 - ψ i ω ^ 2) ^ 2 ∂Measure.pi μ := by
@@ -362,7 +278,7 @@ theorem integral_pow_four_le_of_update_eq {φ : (∀ i, Ω i) → ℝ} (hφ : Me
     have := hf.integrable_norm_pow (p := 4) (by norm_num)
     simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs, Pi.pow_apply, ← pow_mul] using this
   have h := integral_sq_sub_integral_le_sum_of_update_eq μ (hsq hφ)
-    (ψ := fun i ω => ψ i ω ^ 2) (fun i => (hψ i).pow_const 2) (fun i => hsq (hψ4 i))
+    (ψ := fun i ω => ψ i ω ^ 2) (fun i => hsq (hψ4 i))
     fun i ω c => by rw [hψi]
   rw [← variance_eq_integral (hsq hφ).aestronglyMeasurable.aemeasurable,
     variance_eq_sub (hsq hφ)] at h
@@ -380,7 +296,7 @@ theorem integral_integral_sq_sub_mean_le_of_update {Y : Type*} [MeasurableSpace 
     (hφ : AEStronglyMeasurable (fun ω => ∫ y, f ω y ∂G ω) (Measure.pi μ))
     (hvar : AEStronglyMeasurable (fun ω => Var[f ω; G ω]) (Measure.pi μ))
     {S : Set (∀ i, Ω i)} (hS : MeasurableSet S) {V : ℝ} (hV0 : 0 ≤ V)
-    (hV : ∀ ω ∈ S, Var[f ω; G ω] ≤ V) {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
+    (hV : ∀ ω ∈ S, Var[f ω; G ω] ≤ V) {ψ : ι → (∀ i, Ω i) → ℝ}
     (hψ2 : ∀ i, MemLp (ψ i) 2 (Measure.pi μ))
     (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
     ∫ ω, ∫ y, (f ω y - ∫ ω', ∫ y, f ω' y ∂G ω' ∂Measure.pi μ) ^ 2 ∂G ω ∂Measure.pi μ ≤
@@ -406,7 +322,7 @@ theorem integral_integral_sq_sub_mean_le_of_update {Y : Type*} [MeasurableSpace 
         integral_add hvi (hφ2.sub (memLp_const _)).integrable_sq
     _ ≤ (V + D ^ 2 * (Measure.pi μ).real Sᶜ) + _ := by
         refine add_le_add ((integral_mono hvi hind fun ω => ?_).trans_eq ?_)
-          (integral_sq_sub_integral_le_sum_of_update_eq μ hφ2 hψ hψ2 hψi)
+          (integral_sq_sub_integral_le_sum_of_update_eq μ hφ2 hψ2 hψi)
         · by_cases hω : ω ∈ S
           · simpa [hω] using hV ω hω
           · simpa [hω] using (hvD ω).2.trans (le_add_of_nonneg_left hV0)
@@ -431,7 +347,7 @@ theorem variance_pi_le_sum_sq_of_abs_sub_le {φ : (∀ i, Ω i) → ℝ} (hφ : 
     MemLp.of_bound (hφ.sub (hψ i)).aestronglyMeasurable (c i)
       (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hc i ω)
   rw [variance_eq_integral hφ.aemeasurable]
-  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hL hψ
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hL
     (fun i => (hL.sub (hb i)).ae_eq (ae_of_all _ fun ω => by simp)) hψi).trans
     (Finset.sum_le_sum fun i _ => ?_)
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const (c i ^ 2))
@@ -538,17 +454,10 @@ theorem integral_sq_sub_integral_le_half_sum_integral_update {φ : (∀ i, Ω i)
     (memLp_two_iff_integrable_sq (measurable_integral_update μ hφm i).aestronglyMeasurable).2
       (integrable_sq_integral_prod (μV := Measure.pi μ) (μX := μ i)
         (hφm.comp measurable_update') (integrable_update_pi μ i hφ.integrable_sq)).1
-  refine (integral_sq_sub_integral_le_sum_pi μ hφ
-    (ψ := fun i ω => ∫ c, φ (Function.update ω i c) ∂μ i) (fun i => ?_) hψ).trans_eq ?_
-  · obtain ⟨c₀⟩ : Nonempty (Ω i) := (μ i).nonempty_of_neZero
-    have : (fun ω => ∫ c, φ (Function.update ω i c) ∂μ i) =
-        (fun ω => ∫ c, φ (Function.update ω i c) ∂μ i) ∘ fun ω => Function.update ω i c₀ :=
-      funext fun ω => by simp [Function.update_idem]
-    rw [this]
-    exact ((measurable_integral_update μ hφm i).comp
-      (measurable_update_const i c₀)).stronglyMeasurable
-  · rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => integral_sq_sub_integral_update_eq μ hφm hφ i
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hφ hψ
+    fun i ω c => by simp only [Function.update_idem]).trans_eq ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => integral_sq_sub_integral_update_eq μ hφm hφ i
 
 /-- A pointwise cost `D (ω i) c` of resetting the coordinate `i` to `c` bounds the mean square
 change `∫ ω, ∫ c, (φ ω - φ (update ω i c))² ∂μ i ∂Measure.pi μ` by `∫ D d(μ i × μ i)`. -/
@@ -582,10 +491,10 @@ theorem integral_sq_sub_integral_le_sum_of_abs_sub_update_le {φ : (∀ i, Ω i)
   have hd (i : ι) : MemLp (fun ω => φ ω - φ (Function.update ω i (c i))) 2 (Measure.pi μ) :=
     ((hD2 i).comp_measurePreserving (measurePreserving_eval μ i)).mono'
       (hφ.sub (hφ.comp measurable_update_left)).aestronglyMeasurable (.of_forall fun ω => hD i ω)
-  refine (integral_sq_sub_integral_le_sum_pi μ hφ2 (ψ := fun i ω => φ (Function.update ω i (c i)))
-    (fun i => (hφ.comp (measurable_update_const i (c i))).stronglyMeasurable) (fun i =>
-      (hφ2.sub (hd i)).ae_eq (.of_forall fun ω => sub_sub_cancel _ _))).trans
-        (Finset.sum_le_sum fun i _ => ?_)
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hφ2
+    (ψ := fun i ω => φ (Function.update ω i (c i)))
+    (fun i => (hφ2.sub (hd i)).ae_eq (.of_forall fun ω => sub_sub_cancel _ _))
+    fun i ω c' => by rw [Function.update_idem]).trans (Finset.sum_le_sum fun i _ => ?_)
   rw [← integral_comp_eval (μ := μ) (f := fun t => D i t ^ 2)
     (hD2 i).integrable_sq.aestronglyMeasurable]
   exact integral_mono_of_nonneg (.of_forall fun ω => sq_nonneg _)

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Primitive
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.BoundedVariation
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Stein's identity for locally Lipschitz functions

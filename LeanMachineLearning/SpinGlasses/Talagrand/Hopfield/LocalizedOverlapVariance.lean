@@ -75,7 +75,7 @@ theorem integral_integral_sq_sub_mean_localizedGibbs_le
     (Set.toFinite _).measurableSet (by positivity)
     (fun ω hω => variance_localizedGibbs_le hB hκ hω F A hA hlip)
     (ψ := fun i ω => ∫ z, F z ∂localizedGibbs B β a h (Finset.univ.erase i) (fun j => r (ω j)))
-    (fun _ => .of_discrete) (fun _ => .of_discrete) fun i ω c => ?_).trans ?_
+    (fun _ => .of_discrete) fun i ω c => ?_).trans ?_
   · rw [localizedGibbs_congr fun j hj => by
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]]
   · refine (add_le_add_right (Finset.sum_le_sum fun i _ =>
@@ -119,7 +119,7 @@ private theorem integral_integral_sq_inner_sub_mean_le_of_update {H : Type*}
       (localizedGibbs B β a h Finset.univ (fun j => r (ω j))))
     (f := fun ω p => ⟪T ω p.1, T ω p.2⟫) (fun ω => ?_) (fun ω => ?_) .of_discrete .of_discrete
     (Set.toFinite S).measurableSet (V := 2 * (32 / κ * A ^ 2 * D ^ 2)) (by positivity)
-    (fun ω hω => ?_) (ψ := ψ) (fun _ => .of_discrete) (fun _ => .of_discrete) hψi).trans ?_
+    (fun ω hω => ?_) (ψ := ψ) (fun _ => .of_discrete) hψi).trans ?_
   · exact ((hT ω).comp continuous_fst |>.inner ((hT ω).comp continuous_snd)).aestronglyMeasurable
   · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (hae ω),
       Measure.quasiMeasurePreserving_snd.ae (hae ω)] with p h1 h2

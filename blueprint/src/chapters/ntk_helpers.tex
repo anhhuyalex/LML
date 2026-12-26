@@ -17,7 +17,7 @@ The NTK results are stated for inputs rescaled by $d^{-1/2}$, so that $\|x\|\le1
 
 \begin{lemma}[Inner products and scalings]\label{lem:ntkhelp:dotScaling}
   \lean{NTK.norm_sq_eq_dotProduct, NTK.dotProduct_eq_inner_toLp, NTK.dotProduct_mul_right,
-        NTK.dotProduct_mul_mul, NTK.sq_dotProduct_le, NTK.dotProduct_scaled_input,
+        NTK.dotProduct_mul_mul, Finset.sum_mul_sq_le_sq_mul_sq, NTK.dotProduct_scaled_input,
         NTK.dotProduct_scaled_input_div, NTK.dotProduct_scaled_dataset}
   \leanok
 \litsource{No source found for this form; elementary, it moves the factor $n_0^{-1/2}$ of Li, (2.4), into the input}

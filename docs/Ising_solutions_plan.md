@@ -168,3 +168,23 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
   `tendsto_sum_smul_intervalIntegral` (`RiemannSumMonotone.lean`: left endpoints, variation
   dominated by a monotone function) have different hypotheses; neither implies the other.
   Riemann integrability through `BoxIntegral` would cover both.
+
+## Stage 2 result: the high-field series in every dimension (2026-12-26)
+
+`Ising.exists_highField_series` proves the statement of the source's `pressure_in_magnetic_field`
+for every translation-invariant summable ferromagnetic coupling on `ℤ^ι`. The route replaces the
+source's cluster-expansion closure by: the Lee–Yang zero representation at finite volume,
+existence of the pressure, magnetisation at most one (which bounds the tail of the series), and
+compactness of the moments with uniqueness of power-series coefficients.
+
+What is not proved: the coefficients are limits of finite-volume moments, not the source's explicit
+polynomials.
+
+To do:
+- [ ] Locality: show the `k`-th moment on a torus is independent of the side once it exceeds `2k`,
+  and identify it with the source's polynomials. No caller yet.
+- [ ] Spins with a general Lee–Yang single-site law (Griffiths–Simon approximation), e.g. `φ⁴`.
+- [ ] Non-uniform fields `h_x ≥ 0` in the zero representation.
+- [ ] Uniform convergence of the finite-volume pressures in `h`.
+- [ ] Higher-order interactions and other graphs are covered by
+  `exists_highField_series_of_tendsto` only when they are pair bonds with convergent pressure.

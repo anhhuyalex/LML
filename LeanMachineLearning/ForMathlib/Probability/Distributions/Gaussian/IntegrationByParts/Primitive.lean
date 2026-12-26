@@ -126,7 +126,8 @@ LocallyIntegrable g)
   set p := gaussianPDFReal 0 v with hp
   have hdens {h : ℝ → ℝ} : Integrable h (gaussianReal 0 v) ↔ Integrable (fun x => p x * h x) :=
     TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv
-  have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := hasDerivAt_gaussianPDFReal_zero hv x
+  have hpd (x : ℝ) : HasDerivAt p (-(x / v) * p x) x := by
+    simpa only [sub_zero, neg_div] using TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x
   have hpc : Continuous p := by
     rw [hp, gaussianPDFReal_def]
     fun_prop
@@ -186,8 +187,10 @@ private lemma integral_Ioi_id_mul_gaussianPDFReal {v : ℝ≥0} (hv : v ≠ 0) (
     simpa only [smul_eq_mul, mul_comm] using h
   have hd (x : ℝ) : HasDerivAt (fun y => -(v * gaussianPDFReal 0 v y))
       (x * gaussianPDFReal 0 v x) x := by
-    refine ((hasDerivAt_gaussianPDFReal_zero hv x).const_mul (v : ℝ)).neg.congr_deriv ?_
+    refine ((TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x).const_mul
+      (v : ℝ)).neg.congr_deriv ?_
     have : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hv
+    rw [sub_zero]
     field_simp
   have h0 : Tendsto (fun y => -(v * gaussianPDFReal 0 v y)) atTop (𝓝 0) :=
     tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := t) (fun x _ => hd x) hi.integrableOn

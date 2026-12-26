@@ -283,6 +283,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLim
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
@@ -359,6 +360,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
 public import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
 public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.Flow
@@ -1410,8 +1412,10 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
@@ -1516,7 +1520,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Log
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment

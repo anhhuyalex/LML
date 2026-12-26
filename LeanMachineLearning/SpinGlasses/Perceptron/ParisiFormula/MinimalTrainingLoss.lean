@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 
@@ -144,7 +145,7 @@ theorem neg_inv_mul_randomPerceptronParisiValue_sub_neg_iInf_mem_Icc
       Icc 0 (β⁻¹ * Real.log 2) := by
   intro β hβ
   have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
-    (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
+    tendsto_natCeil_mul_natCast_div hα
   have h := inv_mul_sub_iInf_mem_Icc (C := Real.log 2)
     (F := fun β => randomPerceptronParisiValue ν (fun θ y => -(β * ℓ θ y)) α + Real.log 2)
     (fun β hβ => (eventually_ne_atTop 0).mono fun N hN =>
