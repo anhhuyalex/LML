@@ -15181,3 +15181,10 @@ MeasureTheory.Current.tsum_current_one_pos
 MeasureTheory.Current.tsum_current_subset_mul_le
 MeasureTheory.Current.tsum_pair_mul_tsum_eq
 MeasureTheory.Current.tsum_pair_mul_tsum_le
+Ising.reachable_of_current_ne_zero
+Ising.character_current_flip
+Ising.cluster_ne_zero_imp
+Ising.cluster_congr
+Ising.sum_cluster_mul_le
+Ising.truncated_eq_add
+Ising.sum_cluster_eq

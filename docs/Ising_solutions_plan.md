@@ -287,6 +287,12 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Correlations as ratios of current sums and the two claims of the proof of Lemma 2.6, for any
     characters (`RandomCurrentCorrelation.lean`). Griffiths' inequality is the existing
     `abs_integral_tilted_character_le`.
+  - [x] Lemma 2.6 on a finite graph (`IsingCurrentCluster.lean`, `IsingDifferentialInequality.lean`):
+    one orientation of an edge, the truncated correlation as two orientations, the total cluster weight.
+  - [ ] Combine the three into the differential inequality for `⟨σ_o⟩²` in `β`, then remove the finite volume.
+  - [ ] The local notations for the edge characters are repeated in `IsingCurrent.lean`,
+    `IsingCurrentCluster.lean` and `IsingDifferentialInequality.lean`; a shared definition of the edge
+    character would replace them (a one-line definition, so not added under the current rule).
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.

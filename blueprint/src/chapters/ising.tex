@@ -1300,6 +1300,49 @@ $\sigma \in \{-1, 1\}^\iota$.
   follow from the factorization theorem, and for the second from monotonicity.
 \end{proof}
 
+\begin{theorem}[Clusters of Ising currents]
+  \label{thm:ising_current_cluster}
+  \lean{Ising.reachable_of_current_ne_zero, Ising.character_current_flip,
+    Ising.cluster_ne_zero_imp, Ising.cluster_congr}
+  \uses{thm:ising_current_connectivity}
+  \leanok
+  Let $N$ be a current. The two ends of an edge with $N_e\ne0$ are connected. If a set $C$ of sites
+  avoids the ghost and no edge carrying a current $k$ leaves $C$, then the source of $k$ is trivial
+  on the configuration which flips the spins of $C$. If $S$ is the set of sites not connected to
+  $z$, then no edge with $N_e\ne0$ leaves $S$, and $S$ stays the same when the current on the edges
+  inside $S$ is changed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Each edge character is trivial on the flip when both ends or neither end lie in $C$. A path from $z$
+  never enters $S$.
+\end{proof}
+
+\begin{theorem}[The finite-volume differential inequality]
+  \label{thm:ising_differential_inequality}
+  \lean{Ising.sum_cluster_mul_le, Ising.truncated_eq_add, Ising.sum_cluster_eq}
+  \uses{thm:current_correlation_claims, thm:ising_current_cluster}
+  \leanok
+  Let $V$ be finite, $g$ a ghost site, $E$ a set of non-loop edges with couplings $J\ge0$, $o$ a site,
+  and $P_S$ the weight of the pairs of sourceless currents for which $S$ is the set of sites not
+  connected to $g$. For all $x,y$,
+  \[
+    Z(1)\sum_{S\ni o,x;\,S\not\ni y,g}P_S\,\langle\sigma_o\sigma_x\rangle_S\le
+      Z(\sigma_y)\,T(\sigma_o\sigma_x\sigma_y,1;\ o\text{ joined neither to }g\text{ nor to }y),
+  \]
+  where $\langle\cdot\rangle_S$ is the model on the edges inside $S$. The truncated correlation
+  $Z(\sigma_o\sigma_x\sigma_y)Z(1)-Z(\sigma_o)Z(\sigma_x\sigma_y)$ is the sum of the double current
+  on the right and the one with $x$ and $y$ exchanged, and
+  $\sum_{S\ni o,\,S\not\ni g}P_S=Z(1)^2-Z(\sigma_o)^2$. This is the finite-volume content of
+  Duminil-Copin and Tassion, Lemma 2.6, on an arbitrary finite graph.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Decompose once according to the sites not connected to $o$ and apply Claim 1, then according to
+  the sites not connected to $g$ and apply Claim 2. Flipping the cluster of $o$ shows that exactly
+  one of $x$, $y$ belongs to it.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
