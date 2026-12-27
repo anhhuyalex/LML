@@ -125,7 +125,7 @@ theorem HasSeparatedGrowthAt.mul_sqrt_log_externalCoveringNumber_add_le {a : ℝ
   set m : ℕ := ⌈Real.exp (((F A).toReal / (c * ε)) ^ 2)⌉₊ with hm
   have hpack : packingNumber ε B ≠ ⊤ := by
     have h1 : (packingNumber ε B : ℝ≥0∞) ≤ m := by
-      refine TauCeti.packingNumber_le_of_forall_finset_card_le (by simp) fun N hNB hsep => ?_
+      refine TauCeti.packingNumber_le_of_forall_finset_card_le fun N hNB hsep => ?_
       rcases N.eq_empty_or_nonempty with rfl | hN
       · simp
       have h2 := (ENNReal.ofReal_le_iff_le_toReal hF).1

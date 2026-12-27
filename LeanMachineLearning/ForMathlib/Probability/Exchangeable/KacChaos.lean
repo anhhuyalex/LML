@@ -483,7 +483,7 @@ theorem isKacChaotic_tfae [OpensMeasurableSpace (ProbabilityMeasure X)] {Ω' : T
   tfae_have 1 → 2 := fun h => h 2
   tfae_have 2 → 3 := tendsto_measure_empiricalMeasure_notMem_nhds_of_pair hY hcard
   tfae_have 3 → 1 := isKacChaotic_of_tendsto_empiricalMeasure hY hexch hcard
-  tfae_have 3 ↔ 4 := (tendstoInDistribution_const_iff fun i =>
+  tfae_have 3 ↔ 4 := (tendstoInDistribution_const_iff_forall_nhds fun i =>
     measurable_empiricalMeasureOfFintype.comp_aemeasurable (by fun_prop)).symm
   tfae_finish
 
