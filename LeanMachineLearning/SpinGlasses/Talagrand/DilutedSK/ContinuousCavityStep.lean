@@ -45,8 +45,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)],
+        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)],
       16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι), A.card < Fintype.card ι →
         q + 1 < Fintype.card ι →
@@ -90,7 +89,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   obtain ⟨K, hK0, hK⟩ :=
     exists_transportCost_gibbsSiteDensities_le.{0, w₁, w₂} (q + 1) (by omega) γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam γ γs hγ hγ₀ hγs d _ _
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 ι _ _ A hkN hpN _ lam γ γs hγ hγ₀ hγs d _ _
     μ μs _ _ hμ hμs hfix hfixs D hD X h646
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν

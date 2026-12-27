@@ -19,8 +19,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 # Gaussian processes from independent coordinates
 
 Independent Gaussian variables indexed by an arbitrary type form a Gaussian process
-(`isGaussianProcess_of_iIndepFun`, for any Gaussian laws and values in any finite-dimensional
-real Banach space). The file also gives the first two moments and the covariances of independent
+(`iIndepFun.isGaussianProcess_of_hasGaussianLaw` of Tau Ceti). The file gives the case of standard
+Gaussian variables. It also gives the first two moments and the covariances of independent
 standard Gaussian coordinates and of their scaled copies.  These are the Gaussian inputs of the
 countable Gaussian integration by parts used for the Poisson--Dirichlet process and the Ruelle
 cascades (Panchenko, *The Sherrington--Kirkpatrick Model*, §2.2–2.5); nothing here depends on
@@ -28,8 +28,7 @@ those models.
 
 ## Main declarations
 
-* `ProbabilityTheory.isGaussianProcess_of_iIndepFun`,
-  `ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal`,
+* `ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal`,
   `ProbabilityTheory.isGaussianProcess_pi_gaussianReal`;
 * `ProbabilityTheory.IsGaussianProcess.sum_clm_comp`: finite sums of linear images of the values of
   a Gaussian process form a Gaussian process;
@@ -48,16 +47,6 @@ those models.
 open MeasureTheory
 
 namespace ProbabilityTheory
-
-/-- **Independent Gaussian variables form a Gaussian process**, for any index type, any
-Gaussian laws (not necessarily centered or of equal variance) and values in any finite-dimensional
-real Banach space: every finite subfamily is jointly Gaussian by `iIndepFun.hasGaussianLaw`. -/
-theorem isGaussianProcess_of_iIndepFun {α Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [CompleteSpace E] [BorelSpace E]
-    [SecondCountableTopology E] {X : α → Ω → E} (hi : iIndepFun X P)
-    (hlaw : ∀ a, HasGaussianLaw (X a) P) :
-    IsGaussianProcess X P :=
-  iIndepFun.isGaussianProcess_of_hasGaussianLaw hlaw hi
 
 /-- **Finite sums of linear images of the values of a Gaussian process form a Gaussian process.**
 The `s`-th variable is `∑ i, L s i (X (c s i))`, where the values `X (c s i)` may repeat. -/
@@ -135,14 +124,14 @@ theorem integral_sum_comp_mul_sum_comp_of_iIndepFun {α Ω I J T : Type*} [Finty
 
 /-- Independent standard Gaussian coordinates form a Gaussian process even when the
 sample space is not itself a single-coordinate product (the case of standard Gaussian laws of
-`isGaussianProcess_of_iIndepFun`). This is the conditioning-friendly
+`iIndepFun.isGaussianProcess_of_hasGaussianLaw`). This is the conditioning-friendly
 version of `isGaussianProcess_pi_gaussianReal`. -/
 theorem isGaussianProcess_of_iIndepFun_gaussianReal
     {α Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : α → Ω → ℝ} (hi : iIndepFun X P)
     (hlaw : ∀ a, HasLaw (X a) (gaussianReal 0 1) P) :
     IsGaussianProcess X P :=
-  isGaussianProcess_of_iIndepFun hi fun a => (hlaw a).hasGaussianLaw
+  iIndepFun.isGaussianProcess_of_hasGaussianLaw (fun a => (hlaw a).hasGaussianLaw) hi
 
 /-- A standard Gaussian process remains jointly Gaussian with any fixed scaled copy. -/
 theorem IsGaussianProcess.sum_elim_scaled {α Ω : Type*} [MeasurableSpace Ω]

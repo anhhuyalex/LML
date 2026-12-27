@@ -126,8 +126,8 @@ theorem isGaussianProcess_sum_clm_leafLabel {S E : Type*} [NormedAddCommGroup E]
     IsGaussianProcess (fun (x : S × (Fin r → V)) (ℓ : (Σ p : ℕ, Fin p → V) → V → E) =>
       ∑ i, L x.1 i (leafLabel ℓ x.2 i)) (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V =>
         Measure.infinitePi fun _ : V => τ (Sigma.fst v)) :=
-  (isGaussianProcess_of_iIndepFun (iIndepFun_label τ) fun c =>
-    (hasLaw_label τ c).hasGaussianLaw).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
+  (iIndepFun.isGaussianProcess_of_hasGaussianLaw (fun c => (hasLaw_label τ c).hasGaussianLaw)
+    (iIndepFun_label τ)).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
       fun x i => (⟨i, Fin.take i i.isLt.le x.2⟩, x.2 i)
 
 section Vector

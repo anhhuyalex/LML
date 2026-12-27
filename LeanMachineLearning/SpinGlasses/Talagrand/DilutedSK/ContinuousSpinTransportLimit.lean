@@ -117,7 +117,7 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ} {E T : Type*} [Mea
   [MeasurableSpace T] {θ : T → (Fin p → E) → ℝ} {Sθ : T → ℝ} (η : Measure E)
   [IsProbabilityMeasure η]
   [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- The law of the Gibbs density of a spin is a probability measure. -/
 theorem isProbabilityMeasure_siteLaw (hθm : Measurable (Function.uncurry θ))

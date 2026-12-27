@@ -130,7 +130,7 @@ section Measurability
 
 variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : Measure α) [IsProbabilityMeasure η]
   [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **The Gibbs densities of the spins are measurable in the disorder.** -/
 theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
@@ -198,7 +198,7 @@ noncomputable def siteDensityLaw (θ : T → (Fin (q + 1) → α) → ℝ) (ν :
     fun ω i => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i
 
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} [IsProbabilityMeasure η]
-  [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- Reindexing the sites by a map `g : κ → ι`, for example the inclusion of a set of sites,
 commutes with taking the law of the vector of Gibbs densities. -/
@@ -247,8 +247,6 @@ theorem ae_siteDensityLaw_mem (hθm : Measurable (Function.uncurry θ))
   exact (ae_map_iff (measurable_gibbsSiteDensity η hθm hθ).aemeasurable hm).2
     (ae_of_all _ fun ω i => gibbsSiteDensity_mem η _ _ hθm' hθ i)
 
-variable [SecondCountableTopology (Lp ℝ 1 η)]
-
 /-- **The trivial bound `2 |A|`.** For a probability measure `μ` concentrated on the densities, the
 `ℓ¹(L¹(η))` transport cost on a set `A` of sites between the law of the Gibbs densities and
 `μ^{⊗ ι}` is at most `2 |A|`. -/
@@ -293,11 +291,9 @@ noncomputable def continuousSpinCost (η : Measure α) [MeasurableSpace (Lp ℝ 
         (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)).toReal}
 
 variable {θ : T → (Fin (q + 1) → α) → ℝ} {ν : Measure T} {Sθ : T → ℝ}
-  [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-  [SecondCountableTopology (Lp ℝ 1 η)]
+  [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
 
-omit [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-  [SecondCountableTopology (Lp ℝ 1 η)] in
+omit [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- `c` is nonnegative. -/
 theorem continuousSpinCost_nonneg (γ : ℝ≥0) (N k : ℕ) : 0 ≤ continuousSpinCost η θ ν γ N k := by
   refine Real.sSup_nonneg ?_

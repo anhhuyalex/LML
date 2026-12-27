@@ -443,11 +443,11 @@ end Oscillation
 section Parameter
 
 variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {W : Θ → (ι → α) → α → ℝ} {M : Θ → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {W : Θ → (ι → α) → α → ℝ} {M : Θ → ℝ}
   {X : ι → Lp ℝ 1 η}
 
 omit [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
+  [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- **Measurability in a parameter of the weight, for the normalization.** For a weight that is
 jointly measurable in `(θ, σ, ε)` and fixed densities `X`, the normalization
 `θ ↦ ∫ ε, ⟨W θ (·, ε)⟩_X dη(ε)` is measurable. -/

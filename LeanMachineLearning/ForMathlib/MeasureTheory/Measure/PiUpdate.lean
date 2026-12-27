@@ -8,14 +8,15 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Resampling one coordinate of a product measure
 
 Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
-`μ j`-distributed value does not change the law (`measurePreserving_update_pi`).  Consequently an
-integral against `Measure.pi μ` is an iterated integral that first integrates the `j`-th
-coordinate (`integral_pi_eq_integral_update`), which is the Fubini step behind coordinatewise
+`μ j`-distributed value does not change the law (`TauCeti.measurePreserving_update_prod_pi`).
+Consequently an integral against `Measure.pi μ` is an iterated integral that first integrates the
+`j`-th coordinate (`integral_pi_eq_integral_update`), which is the Fubini step behind coordinatewise
 integration by parts for Gaussian vectors
 (`ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianStein.lean`).
 `norm_integral_pi_sub_le_of_update` does the same for an identity that holds up to an error in one
@@ -70,19 +71,6 @@ theorem map_update_prod_pi (ν : Measure (X j)) [SigmaFinite ν] :
     Finset.prod_apply_update (Finset.mem_univ j) (fun i (ρ : Measure (X i)) => ρ (s i)) μ ν
   simp only [hpre, Measure.prod_prod, Measure.pi_pi, h1, h2, mul_comm]
 
-/-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
-`μ j`-distributed value does not change the law.  Only the resampled factor `μ j` has to be
-a probability measure; the other factors are merely σ-finite.  This is the hypothesis form of
-TauCeti's `measurePreserving_update_prod_pi`; the proof is `map_update_prod_pi` for `ν = μ j`
-(the discarded old coordinate contributes the total mass `μ j univ = 1`).
-
-Hypotheses weakened following TauCeti (`TauCeti/MeasureTheory/Constructions/Pi.lean`,
-`measurePreserving_update_prod_pi`, commit 5bbd0c67). -/
-theorem measurePreserving_update_pi :
-    MeasurePreserving (fun p : (∀ i, X i) × X j => update p.1 j p.2)
-      ((Measure.pi μ).prod (μ j)) (Measure.pi μ) :=
-  ⟨measurable_update', by simpa using map_update_prod_pi μ j (μ j)⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 omit [NormedSpace ℝ E] in
@@ -112,7 +100,7 @@ omit [NormedSpace ℝ E] in
 theorem integrable_update_pi {f : (∀ i, X i) → E} (hf : Integrable f (Measure.pi μ)) :
     Integrable (fun p : (∀ i, X i) × X j => f (update p.1 j p.2))
       ((Measure.pi μ).prod (μ j)) :=
-  (measurePreserving_update_pi μ j).integrable_comp_of_integrable hf
+  (TauCeti.measurePreserving_update_prod_pi μ j).integrable_comp_of_integrable hf
 
 /-- An integral against `Measure.pi μ` can be computed by first integrating out the `j`-th
 coordinate: `∫ f ∂π = ∫ x, ∫ t, f (update x j t) ∂μ j ∂π`. -/

@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Lemma 1.11.3: size of the iterated cavity derivatives (Talagrand, Eq. (1.334))
@@ -113,7 +113,7 @@ theorem skCavityPathMean_abs_mul_prod_truncDev_le {Θ : Set (ℝ × ℝ × ℝ)}
   have hdev : √(skCavityPathMean N R β q h 1
       (fun τ => (∏ r, skCavityTruncDev N q (τ (a r)) (τ (b r))) ^ 2)) ≤
       √K / ((N : ℝ) + 1) ^ ((m : ℝ) / 2) := by
-    rw [← Real.sqrt_pow_eq_rpow_div_two hN, ← Real.sqrt_div hK.le, skCavityPathMean_one]
+    rw [← Real.sqrt_pow_eq_rpow hN, ← Real.sqrt_div hK.le, skCavityPathMean_one]
     refine Real.sqrt_le_sqrt ?_
     simpa only [skCavityTruncDev, ← Finset.abs_prod, sq_abs, one_mul] using
       hKb β h q hx N R a b hab (fun _ => 1) fun _ => abs_one.le

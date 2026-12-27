@@ -112,7 +112,6 @@ theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} 
 The two operators can have different inputs since a unary clause uses no cavity spins. -/
 theorem tendsto_transportCost_continuousSpinOperator_unary [IsProbabilityMeasure η]
     [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
     {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (ν : Measure T) [IsProbabilityMeasure ν] (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
@@ -143,7 +142,7 @@ theorem tendsto_transportCost_continuousSpinOperator_unary [IsProbabilityMeasure
     tendsto_transportCost_map_poissonMeasure_prod (Measure.infinitePi fun _ : ℕ => ν)
       hF ENNReal.ofNat_ne_top hdiam hrate
 
-variable [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+variable [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **The law of the Gibbs densities of unary clauses is a product measure**, the one-site law
 being `continuousSpinOperator η θ ν lam μ` (which does not depend on `μ` when `q = 0`). -/

@@ -67,12 +67,6 @@ theorem Real.pow_mul_rpow_sub_div_le_add {x y : ℝ} {m n : ℕ}
   exact h.trans (add_le_add (mul_le_of_le_one_left (pow_nonneg hx n) hw)
     (mul_le_of_le_one_left hy ((div_le_one hnR).2 (Nat.cast_le.mpr (Nat.sub_le n m)))))
 
-/-- Square roots commute with natural powers on the nonnegative reals. -/
-theorem Real.sqrt_pow_nat {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    Real.sqrt (x ^ n) = Real.sqrt x ^ n := by
-  have h : x ^ n = (Real.sqrt x ^ n) ^ 2 := by rw [pow_right_comm, Real.sq_sqrt hx]
-  exact (congrArg Real.sqrt h).trans (Real.sqrt_sq (by positivity))
-
 /-- A uniform variance bound controls all powers of its square root at any positive scale. -/
 theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v ≤ B)
     (n : ℕ) : Real.sqrt (v / x) ^ n ≤ Real.sqrt B ^ n / x ^ ((n : ℝ) / 2) := by

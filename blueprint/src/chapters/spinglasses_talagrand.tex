@@ -5281,7 +5281,7 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
 \label{lem:sg-tal:hyperbolic}
   \lean{Real.cosh_add_eq_exp,
         Real.sinh_add_eq_exp,
-        Real.exp_le_two_cosh,
+        Real.exp_le_two_mul_cosh,
         Real.exp_neg_le_two_cosh,
         Real.abs_exp_mul_add_exp_neg_mul_div_two_le,
         Real.abs_exp_mul_sub_exp_neg_mul_div_two_le,
@@ -7797,7 +7797,7 @@ cross terms. Distributing the finite product gives the product version.
 \begin{lemma}[Positive-functional estimates and square-root scaling]
 \label{lem:sg-tal:positive-functional-square}
 \lean{LinearMap.abs_apply_le_apply_abs, LinearMap.sq_apply_le_apply_sq,
-Real.sqrt_pow_nat}
+Real.sqrt_pow}
 \leanok
 \talsource{Elementary inequalities used in Eqs.~(1.297)--(1.299) and (1.310)}
 Let $L:\mathbb R^X\to\mathbb R$ be a monotone real linear functional. Then

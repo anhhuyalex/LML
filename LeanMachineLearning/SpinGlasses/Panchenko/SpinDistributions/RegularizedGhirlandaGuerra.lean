@@ -74,7 +74,7 @@ private theorem measurePreserving_perturbedDisorder_prod {α Ω S : Type*} [Fint
     MeasurePreserving (fun q : ((ℕ × ℕ) × Ω × (ℕ → EuclideanSpace ℝ α) ×
       (ℕ → EuclideanSpace ℝ α)) × S => (q.1.1, (q.1.2.1, q.2), q.1.2.2))
       (perturbedDisorder[P, A, B; c].prod Q) perturbedDisorder[P.prod Q, A, B; c] :=
-  ((MeasurePreserving.id _).prod (measurePreserving_prod_right_comm _ _ _)).comp
+  ((MeasurePreserving.id _).prod (measurePreserving_prodRightComm _ _ _)).comp
     (measurePreserving_prodAssoc _ _ _)
 
 /-- **The deviation of the free energy of a system with both perturbations.** The weights of the

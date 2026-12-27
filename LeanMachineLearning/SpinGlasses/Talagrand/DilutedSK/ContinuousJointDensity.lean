@@ -335,7 +335,7 @@ theorem norm_toL1_dilutedJointDensity_sub_lpPiProduct (hθm : ∀ t, Measurable 
   simp only [hx, hy, hz]
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- Assemble the two bounds in the reduction from (6.165) to (6.152). The coupling has the
 original disorder as its first marginal and independent densities as its second marginal. -/

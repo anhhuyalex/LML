@@ -44,16 +44,16 @@ namespace SpinGlasses
 variable {ι T α : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace α] [MeasurableSpace T]
   {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} (η : Measure α) [IsProbabilityMeasure η]
   [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 omit [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
+  [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The field with clipped cavity densities is the field of the terms `j < r`. -/
 theorem fieldAt_clip_eq_termsDensityField (r : ℕ) (t : ℕ → T) (X : ℕ × ℕ → Lp ℝ 1 η) :
     fieldAt[η, θ, q, r, t, fun i => clipDensity η (X i)] =
       termsDensityField η θ (F := Fin r) (fun j => t j) fun i => X (i.1, i.2) := rfl
 
-omit [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
+omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The operator `T_γ` is the law of the field with clipped cavity densities. -/
 theorem continuousSpinOperator_eq_map_clip
     (ν : Measure T) (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η))
@@ -146,10 +146,8 @@ theorem pi_continuousSpinOperator_eq_map_counts
   exact pi_map_poissonMeasure_prod_eq_map_removedSites q A lam γ' hγ' _
     (measurable_fieldAt_clip η hθm hθ)
 
-variable [SecondCountableTopology (Lp ℝ 1 η)]
-
 omit [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] in
+  [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- **Two laws of vectors of densities are at transport cost at most `2 k`.** -/
 theorem exists_coupling_sum_edist_le_two_of_densities {L : Type*} [Fintype L]
     (m₁ m₂ : Measure (L → Lp ℝ 1 η)) [IsProbabilityMeasure m₁] [IsProbabilityMeasure m₂]
@@ -186,7 +184,6 @@ theorem map_fieldAt_clip_counts_eq (hθm : Measurable (Function.uncurry θ))
     map_fieldAt_clip_eq_map_pi_termsDensityField η hθm hθ ν μ (r ℓ)))
   exact h
 
-omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The fields of the removed sites with prescribed counts are measurable in the counts and the
 arrays. -/
 theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
@@ -209,7 +206,7 @@ theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
   exact h
 
 omit [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] in
+  [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- The field with clipped cavity densities is a probability density. -/
 theorem fieldAt_clip_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t) (r : ℕ)
     (t : ℕ → T) (X : ℕ × ℕ → Lp ℝ 1 η) :
@@ -218,7 +215,6 @@ theorem fieldAt_clip_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t 
   continuousSpinField_mem_of_le (η := η) hθm hθ r t (X := fun i => clipDensity η (X i))
     (fun _ => (clipDensity_mem η _).1) fun _ => (clipDensity_mem η _).2
 
-omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- For fixed counts, `w` is measurable in the marks and the cavity densities. -/
 theorem measurable_removedSitesDensity_fibre (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
@@ -235,7 +231,6 @@ theorem measurable_removedSitesDensity_fibre (hθm : Measurable (Function.uncurr
       (measurable_pi_iff.2 fun a => (measurable_pi_apply (I, a)).comp measurable_fst)
   exact measurable_removedSitesDensity η A d hθm hθ hω measurable_snd ℓ
 
-omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- For fixed counts of terms, the fields are measurable in the arrays. -/
 theorem measurable_fieldAt_clip_fibre (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) {L : Type*} (r : L → ℕ) :
@@ -249,7 +244,6 @@ theorem measurable_fieldAt_clip_fibre (hθm : Measurable (Function.uncurry θ))
   have h := hfa.comp hp
   exact h
 
-omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- **The fibre coupling, bad counts.** -/
 theorem exists_coupling_fibre_removedSitesDensity_bad
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)

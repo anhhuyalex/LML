@@ -977,7 +977,7 @@ For fixed $j$, the map $(x,t)\mapsto x[j:=t]$ from $\prod_iE_i\times E_j$ to $\p
 \end{definition}
 
 \begin{lemma}[Resampling one coordinate]\label{lem:sg:resample}
-  \lean{MeasureTheory.measurePreserving_update_pi, MeasureTheory.integrable_update_pi,
+  \lean{TauCeti.measurePreserving_update_prod_pi, MeasureTheory.integrable_update_pi,
         MeasureTheory.integral_pi_eq_integral_update}
   \leanok
   \uses{def:sg:update}
@@ -9560,7 +9560,7 @@ one are $\sum_aw_a=1$. The same holds for the coordinate $*$. (4) Bound $|\Phi|$
 
 \begin{lemma}[Independent Gaussian variables, and Fubini's theorem for two independent variables]
   \label{lem:sg:gauss-coordinates}
-  \lean{ProbabilityTheory.isGaussianProcess_of_iIndepFun,
+  \lean{ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw,
         ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal,
         ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
         ProbabilityTheory.IsGaussianProcess.sum_elim_scaled,

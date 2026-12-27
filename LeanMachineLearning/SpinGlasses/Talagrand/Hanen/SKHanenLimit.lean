@@ -79,7 +79,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
   simp only [Nat.cast_succ, add_assoc, one_add_one_eq_two] at hb
   rw [mul_comm ((n : ℝ) + 2), ← div_div, ← hv] at hb
   have hden' : ((n : ℝ) + 2) ^ (((k + 1 : ℕ) : ℝ) / 2) = √((n : ℝ) + 2) ^ k * √((n : ℝ) + 2) := by
-    rw [← Real.sqrt_pow_eq_rpow_div_two hM.le, Real.sqrt_pow hM.le, pow_succ]
+    rw [← Real.sqrt_pow_eq_rpow hM.le, Real.sqrt_pow hM.le, pow_succ]
   rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, norm_mul, Real.norm_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
   push_cast at hden' ⊢

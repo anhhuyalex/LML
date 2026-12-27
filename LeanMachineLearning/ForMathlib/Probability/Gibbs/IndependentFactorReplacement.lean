@@ -105,7 +105,8 @@ theorem integral_log_max_sub_log_max_prod_le_sum {P : ∀ a, Measure (Ω a)}
       refine add_le_add ih ?_
       rw [integral_pi_eq_integral_update P a h2]
       have h3 :=
-        ((measurePreserving_update_pi P a).integrable_comp_of_integrable h2).integral_prod_left
+        ((TauCeti.measurePreserving_update_prod_pi P a).integrable_comp_of_integrable
+          h2).integral_prod_left
       refine (integral_mono h3 (integrable_const (K a)) fun x => ?_).trans_eq (by simp)
       have e (r : Finset ι) (t : T) (y : Ω a) : W t * ∏ b, G r b t (update x a y b) =
           W t * (∏ b ∈ univ.erase a, G r b t (x b)) * G r a t y := by

@@ -95,13 +95,9 @@ theorem sinh_add_eq_exp (u h : ℝ) :
   rw [Real.sinh_eq, Real.exp_add, show -(u + h) = -h + -u by ring, Real.exp_add]
   ring
 
-/-- `exp h ≤ 2 cosh h`. -/
-theorem exp_le_two_cosh (h : ℝ) : Real.exp h ≤ 2 * Real.cosh h := by
-  rw [Real.cosh_eq]; linarith [Real.exp_pos (-h)]
-
 /-- `exp (-h) ≤ 2 cosh h`. -/
-theorem exp_neg_le_two_cosh (h : ℝ) : Real.exp (-h) ≤ 2 * Real.cosh h := by
-  rw [Real.cosh_eq]; linarith [Real.exp_pos h]
+theorem exp_neg_le_two_cosh (h : ℝ) : Real.exp (-h) ≤ 2 * Real.cosh h :=
+  Real.cosh_neg h ▸ exp_le_two_mul_cosh (-h)
 
 /-- `|(eʰ D₁ + e⁻ʰ D₂) / 2| ≤ cosh h (|D₁| + |D₂|)`. -/
 theorem abs_exp_mul_add_exp_neg_mul_div_two_le (h D₁ D₂ : ℝ) :
@@ -115,7 +111,7 @@ theorem abs_exp_mul_add_exp_neg_mul_div_two_le (h D₁ D₂ : ℝ) :
       _ = Real.exp h * |D₁| + Real.exp (-h) * |D₂| := by
         rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_pos (Real.exp_pos _)]
   refine h1.trans ?_
-  have he1 := exp_le_two_cosh h
+  have he1 := exp_le_two_mul_cosh h
   have he2 := exp_neg_le_two_cosh h
   calc (Real.exp h * |D₁| + Real.exp (-h) * |D₂|) / 2
     _ ≤ (2 * Real.cosh h * |D₁| + 2 * Real.cosh h * |D₂|) / 2 := by gcongr

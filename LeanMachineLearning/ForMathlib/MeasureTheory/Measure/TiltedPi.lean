@@ -38,19 +38,6 @@ theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [N
   Measure.measure_univ_eq_zero.mp (by
     simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
 
-/-- A finite product of measures each of which is zero or a probability measure is zero or a
-probability measure. Every tilted measure `μ.tilted E` is of this kind, so its replica products
-are too, with no normalization hypothesis on `E`. -/
-instance isZeroOrProbabilityMeasure_pi {J : Type*} [Fintype J] {β : J → Type*}
-    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) [∀ j, IsZeroOrProbabilityMeasure (ν j)] :
-    IsZeroOrProbabilityMeasure (Measure.pi ν) := by
-  rw [isZeroOrProbabilityMeasure_iff, Measure.pi_univ]
-  by_cases h : ∃ j, ν j Set.univ = 0
-  · obtain ⟨j, hj⟩ := h
-    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ j) hj)
-  · refine Or.inr (Finset.prod_eq_one fun j _ => ?_)
-    exact (IsZeroOrProbabilityMeasure.measure_univ (μ := ν j)).resolve_left fun hj => h ⟨j, hj⟩
-
 /-- The partition function of a product of replicas is the product of partition functions. -/
 theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
     ∫ σ : ι → α, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ => μ) =

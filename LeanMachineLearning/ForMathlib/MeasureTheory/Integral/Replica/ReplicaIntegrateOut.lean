@@ -45,7 +45,7 @@ theorem lintegral_pi_integrate_out_coordinate {R : Type*} [Fintype R] [Decidable
     ∫⁻ ρ, Φ ρ (ρ d) ∂(Measure.pi μ) = ∫⁻ ρ, (∫⁻ t, Φ ρ t ∂μ d) ∂(Measure.pi μ) := by
   have h : Measurable fun ρ : ∀ r, X r => Φ ρ (ρ d) :=
     hm.comp (show Measurable fun ρ : ∀ r, X r => (ρ, ρ d) by fun_prop)
-  rw [← (measurePreserving_update_pi μ d).lintegral_comp h]
+  rw [← (TauCeti.measurePreserving_update_prod_pi μ d).lintegral_comp h]
   simp only [Function.update_self, hΦ]
   exact lintegral_prod (f := Function.uncurry Φ) hm.aemeasurable
 

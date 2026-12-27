@@ -71,7 +71,7 @@ theorem integrable_pi_mul_of_update_eq {𝕜 : Type*} [RCLike 𝕜] (i : ι) {f 
   have hm : AEStronglyMeasurable (fun ω => f (ω i) * g ω) (Measure.pi μ) :=
     (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
       (measurePreserving_eval μ i).quasiMeasurePreserving).mul hg.aestronglyMeasurable
-  refine ((measurePreserving_update_pi μ i).integrable_comp hm).1 ?_
+  refine ((TauCeti.measurePreserving_update_prod_pi μ i).integrable_comp hm).1 ?_
   refine (hg.mul_prod hf).congr (.of_forall fun p => ?_)
   simp only [comp_apply, update_self, hgi]
   ring

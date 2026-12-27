@@ -182,7 +182,7 @@ theorem continuous_normalizedProductAverage
 section Measurability
 
 variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {W : Θ → (ι → α) → α → ℝ} {M : Θ → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {W : Θ → (ι → α) → α → ℝ} {M : Θ → ℝ}
 
 /-- **Joint measurability of the normalization.** For a weight that is jointly measurable in
 `(θ, σ, ε)` with `0 < W θ ≤ M θ`, the normalization `∫ ε, ⟨W θ (·, ε)⟩_X dη(ε)` is jointly

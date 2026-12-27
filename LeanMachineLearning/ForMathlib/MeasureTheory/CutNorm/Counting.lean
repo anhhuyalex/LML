@@ -86,8 +86,8 @@ theorem abs_integral_mul_prod_le_cutNorm {F : α × β → ℝ} (hF : Integrable
   let Φ : ((R → α) × (C → β)) × (α × β) → (R → α) × (C → β) := fun q =>
     (update q.1.1 e.1 q.2.1, update q.1.2 e.2 q.2.2)
   have hΦ : MeasurePreserving Φ ((P.prod Q).prod (μ.prod ν)) (P.prod Q) :=
-    ((measurePreserving_update_pi (fun _ : R => μ) e.1).prod
-      (measurePreserving_update_pi (fun _ : C => ν) e.2)).comp
+    ((TauCeti.measurePreserving_update_prod_pi (fun _ : R => μ) e.1).prod
+      (TauCeti.measurePreserving_update_prod_pi (fun _ : C => ν) e.2)).comp
         (measurePreserving_prodProdProdComm P Q μ ν)
   have hKm : Measurable fun p : (R → α) × (C → β) =>
       ∏ i ∈ s, (K i (p.1 i.1, p.2 i.2) : ℝ) :=

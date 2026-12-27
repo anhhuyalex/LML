@@ -12,10 +12,10 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 # First and second order bounds for `exp t - 1`
 
 These bounds hold for all real arguments. The bound `|exp a - exp b| ≤ exp M * |a - b|` for
-`a, b ≤ M`, from which the first-order bounds follow, is `Real.abs_exp_sub_exp_le` of Tau Ceti.
+`a, b ≤ M`, from which the first-order bounds follow, is `Real.abs_exp_sub_exp_le` of Tau Ceti. The
+bound `|exp t - 1| ≤ |t| * exp |t|` is `TauCeti.abs_exp_sub_one_le_mul_exp_abs`.
 
 * `Real.abs_exp_sub_exp_le_abs_sub_mul_add`: `|exp a - exp b| ≤ |a - b| * (exp a + exp b)`.
-* `Real.abs_exp_sub_one_le_abs_mul_exp_abs`: `|exp t - 1| ≤ |t| * exp |t|`.
 * `Real.abs_exp_sub_one_sub_le_sq_mul_exp_abs`: `|exp t - 1 - t| ≤ exp |t| / 2 * t ^ 2`.
 * `Real.abs_exp_sub_one_le_abs_add_sq_mul_exp`: `|exp t - 1| ≤ |t| + exp |t| / 2 * t ^ 2`.
 * `Real.sum_sum_exp_sub_one_mul_le`: the first-order bound for exponents that are sums over
@@ -34,10 +34,6 @@ theorem abs_exp_sub_exp_le_abs_sub_mul_add (a b : ℝ) :
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
   rcases max_choice a b with h | h <;> rw [h]
   exacts [le_add_of_nonneg_right (exp_pos b).le, le_add_of_nonneg_left (exp_pos a).le]
-
-/-- `|exp t - 1| ≤ |t| exp |t|`. -/
-theorem abs_exp_sub_one_le_abs_mul_exp_abs (t : ℝ) : |exp t - 1| ≤ |t| * exp |t| := by
-  simpa [mul_comm] using abs_exp_sub_exp_le (le_abs_self t) (abs_nonneg t)
 
 /-- `|exp t - 1 - t| ≤ t² exp |t| / 2`. -/
 theorem abs_exp_sub_one_sub_le_sq_mul_exp_abs (t : ℝ) :

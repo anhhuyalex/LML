@@ -209,7 +209,7 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
       (by simp [dist_eq_norm])
 
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 private theorem measurable_cavityWeight_param (hθm : Measurable (Function.uncurry θ)) (r : ℕ) :
     Measurable fun p : (ℕ → T) × (Fin r × Fin q → α) × α =>
