@@ -211,7 +211,7 @@ theorem exists_cascadePartition_add_le_teacherParisiValue
   have hV : IsPathContinuous 1 fun q => α * teacherEnergyValue[ν, f, s, q] := by
     refine .const_mul (V := fun q => teacherEnergyValue[ν, f, s, q]) (fun q p hq hp hlim => ?_) α
     exact isPathContinuous_integral_monotonePathRecursion (ν := ν.prod (gaussianReal 0 1)) hFm
-      (fun θ y => hC θ.1 θ.2 _) 1 (fun n => (hq n).max_sub_div hs) (hp.max_sub_div hs)
+      (fun θ y => hC θ.1 θ.2 _) (fun n => (hq n).max_sub_div hs) (hp.max_sub_div hs)
         (hlim.mono fun u hu => ((hu.sub_const _).div_const _).max tendsto_const_nhds)
   obtain ⟨k, ξ, p, hp, hp1, h⟩ := hV.exists_isStepPath_lt_one_add_lt _ hq₀ h
   obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq0, hqm, hql, hpath⟩ :=

@@ -481,8 +481,8 @@ theorem eventually_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (
         ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
           isingEntropy (stepPath k ζ q)) <
         ((randomPerceptronParisiValue ν f α + ε / 2 : ℝ) : EReal) := by
-      rw [iInf_isStepPath_lt_one_eq_random hf hC α,
-        ← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hαpos.le]
+      rw [← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue_eq_iInf_lt_one
+        (ae_of_all _ fun θ => isBigO_one_add_abs_of_forall_abs_le (hC θ)) hαpos.le]
       exact EReal.coe_lt_coe_iff.2 (by linarith)
     simp only [iInf_lt_iff] at hlt
     obtain ⟨k, ζ, q, hq, hql, hval⟩ := hlt

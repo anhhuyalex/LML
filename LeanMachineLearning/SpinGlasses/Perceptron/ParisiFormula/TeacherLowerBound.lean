@@ -483,9 +483,9 @@ theorem eventually_le_integral_isingPatternFreeEnergy_teacher {α : ℝ}
   have hαδ : |α| * (Real.exp (2 * B) * δ) ≤ ε / 5 := by
     linarith [mul_pos (Real.exp_pos (2 * B)) hδ]
   obtain ⟨ρ₁, hρ₁, hsρ, hcρ⟩ := exists_pos_forall_le_stepPathConjugate_magnetization
-    ((isPathContinuous_integral_monotonePathRecursion (ν := ν.prod (gaussianReal 0 1)) hum huB
-      1).const_mul α) hs (fun q hq => coe_sub_le_stepPathConjugate_of_integral_abs_sub_le hfm hf hum
-        huB hs hle.le hq (hc q hq)) (ε := ε / 5) (by positivity)
+    ((isPathContinuous_integral_monotonePathRecursion (ν := ν.prod (gaussianReal 0 1)) hum
+      huB).const_mul α) hs (fun q hq => coe_sub_le_stepPathConjugate_of_integral_abs_sub_le hfm hf
+        hum huB hs hle.le hq (hc q hq)) (ε := ε / 5) (by positivity)
   obtain ⟨K₁, hK₁⟩ := exists_forall_penalty_bounds ((|α| + 1) * C) (2 * (|α| + 1) * B)
     (by positivity : 0 < ε / 5) (by positivity) hρ
   obtain ⟨A, hA, h⟩ := exists_finset_eventually_exists_le_integral_log_sum_exp_penalty

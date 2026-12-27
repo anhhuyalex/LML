@@ -1897,6 +1897,9 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
 
 \begin{theorem}[The variational formula over monotone paths]\label{thm:pp:monotone-formula}
   \lean{SpinGlasses.isingEntropy_eq_iSup_isMonotonePath,
+        SpinGlasses.IsPathContinuous.iInf_isStepPath_lt_one_eq_iInf_isMonotonePath,
+        SpinGlasses.IsPathContinuous.iInf_isStepPath_eq_iInf_isMonotonePath,
+        SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt,
         SpinGlasses.iInf_isMonotonePath_eq,
         SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath}
   \leanok
@@ -1907,6 +1910,7 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
 \item Let $q$ be integrable and bounded on $(0,1)$. Then $S(q)$ is also the supremum of $\ell(h)+\frac12\int_0^1h(u)q(u)\,du$ over all bounded monotone paths $h$.
 \item Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over all nondecreasing $q:(0,1)\to[0,1]$ is equal to the infimum over step paths. So
 $\mathscr P_f(\alpha)$ is the number in (2.9).
+\item The first term can be any function $W$ of the monotone paths with values in $[0,1]$ such that $W(q_n)\to W(q)$ if $q_n\to q$ almost everywhere, and $S$ can be the conjugate $\sup_h(L(h)+\frac12\int hq)$ of any functional $L$ of step paths. The infimum of $W+S$ is the same over all monotone paths, over step paths, and over step paths with values less than $1$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1914,6 +1918,7 @@ $\mathscr P_f(\alpha)$ is the number in (2.9).
 (1) Let $p_n\to h$ be step paths. Then $\ell(p_n)+\frac12\int p_nq\to\ell(h)+\frac12\int hq$, because $q$ is bounded. Each term is at most $S(q)$.
 (2) Let $q$ be a monotone path with values in $[0,1]$, and let $S(q)<\infty$. Let $p_n\le q$ be step paths with $p_n\to q$. Then $S(p_n)\le S(q)$ by Theorem~\ref{thm:pp:entropy}, and $V_f(p_n)\to V_f(q)$. So the infimum over step
 paths is at most $\lim_n(\alpha V_f(p_n)+S(q))$. The other inequality holds because step paths are monotone paths with the same value.
+(3) The argument for (2) uses only the continuity of the first term and that $S$ is nondecreasing. To get values less than $1$ replace $p_n$ by $c_np_n$ with $c_n<1$ and $c_n\to1$. The Lean proof of Theorem~\ref{thm:pp:below-one} uses (3).
 \end{proof}
 
 \begin{theorem}[The conjugate below a lower bound of the first variation]\label{thm:pp:conjugate-above-level}
@@ -4443,8 +4448,6 @@ If $\nu$ is a point mass, or if $u_\theta$ does not depend on $\theta$, this is 
         SpinGlasses.randomPerceptronParisiValue_def,
         SpinGlasses.randomPerceptronParisiValue_const,
         SpinGlasses.randomPerceptronParisiValue_map,
-        SpinGlasses.randomPerceptronParisiValue_le_add_isingEntropy,
-        SpinGlasses.iInf_isStepPath_lt_one_eq_random,
         SpinGlasses.integral_monotonePathRecursion_le_of_forall_node}
   \leanok
   \uses{def:pp:functionals, thm:pp:monotone-formula}
@@ -4454,7 +4457,7 @@ Let
 \[
  \mathscr P_{\nu,u}(\alpha)=\inf_q\Big(\alpha\int V_{u_\theta}(q)\,\nu(d\theta)+S(q)\Big),
 \]
-over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $\mathscr P_{\nu,u}=\mathscr P_f$. For bounded $u$ the infimum over the paths with $q_k<1$ is the same, and $\mathscr P_{\nu,u}(\alpha)\le\alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)$ for every nondecreasing path $p$ with values in $[0,1]$ and $S(p)<\infty$, if $\alpha\ge0$.
+over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $\mathscr P_{\nu,u}=\mathscr P_f$.
 \end{definition}
 
 \begin{theorem}[The upper bound for random functions]\label{thm:pp:random-upper}
@@ -4545,7 +4548,6 @@ This holds for almost every sequence of independent types with the law $\nu$, by
 
 \begin{theorem}[Limiting overlaps for finitely many functions]\label{thm:pp:random-limiting-overlaps}
   \lean{SpinGlasses.tendsto_measureReal_familyOverlapLaw_mem_and_typedIncrement_le,
-        SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue,
         SpinGlasses.exists_sizes_forall_limiting_family_overlap_isMinimizer,
         SpinGlasses.exists_sizes_forall_tendsto_familyOverlapLaw_of_unique}
   \leanok
@@ -4586,6 +4588,29 @@ For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these
  \alpha\,\mathbb E\,u_\theta(G)\le\mathscr P_{\nu,u}(\alpha)\le\alpha\,\mathbb E_\theta\log\mathbb E_G\,e^{u_\theta(G)} .
 \]
 \end{definition}
+
+\begin{theorem}[The variational formula over monotone paths for random functions]\label{thm:pp:random-monotone}
+  \lean{SpinGlasses.IsIntegrableActivation.of_finite,
+        SpinGlasses.IsIntegrableActivation.isPathContinuous_integral_monotonePathRecursion,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_stepPath,
+        SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath,
+        SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_lt_one,
+        SpinGlasses.IsIntegrableActivation.randomPerceptronParisiValue_le_add_isingEntropy,
+        SpinGlasses.IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue}
+  \leanok
+  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:minimizer-exists}
+\litsource{No source found for random functions; for one function OpenAI 2026, Theorem~2.3, (2.9), and
+Corollary~3.3}
+Let $u$ satisfy~(\ref{eq:pp:random-conditions}), let almost every $u_\theta$ have linear growth, and let $\alpha\ge0$. The growth constants may depend on $\theta$. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
+\[
+ \alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)
+\]
+over all nondecreasing $p:(0,1)\to[0,1]$, and also over the step paths with values less than $1$. The infimum over the nondecreasing paths is attained. The conditions hold for finitely many measurable functions of linear growth.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta$ has linear growth. All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
+\end{proof}
 
 \begin{theorem}[Replacement of a random function]\label{thm:pp:random-replacement}
   \lean{SpinGlasses.IsActivationReplacement,
@@ -5606,7 +5631,6 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, wh
         SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
         SpinGlasses.bddAbove_range_teacherParisiValue,
         SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
-        SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt,
         SpinGlasses.IsStepPath.exists_cascadePartition,
         SpinGlasses.IsStepPath.exists_cascadePartition_max,
         SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
@@ -7626,9 +7650,7 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
 \begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
   \lean{SpinGlasses.isPathContinuous_integral_comp,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
-        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div,
-        SpinGlasses.isPathContinuous_integral_monotonePathRecursion_of_finite,
-        SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite}
+        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div}
   \leanok
   \uses{thm:pp:minimizer-exists, def:pp:random-value, thm:pp:monotone-formula}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
