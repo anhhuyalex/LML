@@ -7203,6 +7203,59 @@ $2\varepsilon$, so no two of them are in one ball of radius $\varepsilon$. For t
 $a_m=1/\sqrt{1+\log m}$. The integral is at least $\int_{a_m}^{1/4}\frac{d\varepsilon}{2\varepsilon}=\frac12\log\frac1{4a_m}$.
 \end{proof}
 
+\begin{theorem}[Entropy integrals of a space of clusters]\label{thm:vanhandel:cluster-entropy}
+  \lean{Metric.ofReal_div_four_le_lintegral_sqrt_log_externalCoveringNumber_of_cluster,
+        Metric.lintegral_sqrt_log_externalCoveringNumber_closedBall_le_of_cluster}
+  \leanok
+\litsource{metric part of van Handel, Problem~6.7(b)}
+Let a finite metric space $T$ be the union of clusters $T_0,\dots,T_{n-1}$.
+\begin{enumerate}
+\item If $|T_k|\ge\exp(4^k)$ and the points of $T_k$ have mutual distances of at least $2^{-k}$, then
+$\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\ge n/4$.
+\item If $\operatorname{diam}T\le2$, points of different clusters have distances of at least $1$,
+$\operatorname{diam}T_k\le2\cdot2^{-k}$ and $|T_k|\le2\exp(4^k)$, then for every $t\in T$ and $c\in\mathbb R$
+\[
+\int_0^\infty\sqrt{\log N(B(t,c\varepsilon),\varepsilon)}\,d\varepsilon\le3+2\sqrt{\log(n+K_c)},\qquad
+K_c=\sum_{0\le k<2c}2\exp(4^k).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For $2^{-k-2}<\varepsilon<2^{-k-1}$ no ball of radius $\varepsilon$ contains two points of $T_k$, so
+$\sqrt{\log N(T,\varepsilon)}\ge2^k$, and the integral over this interval is at least $\frac14$. The $n$ intervals are
+disjoint. For the second part let $t\in T_k$. The integrand is $0$ for $\varepsilon\ge2$. If $c\varepsilon<1$, then
+$B(t,c\varepsilon)\subseteq T_k$, so the integrand is $0$ for $\varepsilon\ge2\cdot2^{-k}$ and at most
+$\sqrt{\log2+4^k}\le\frac32 2^k$ otherwise; this contributes at most $3$. If $1/c\le\varepsilon<2$, then one point is enough
+for every cluster $T_j$ with $j\ge2c$, so $N(T,\varepsilon)\le n+K_c$.
+\end{proof}
+
+\begin{theorem}[Local covering numbers can improve the entropy integral]\label{thm:vanhandel:clustered-process}
+  \lean{ProbabilityTheory.exists_isGaussianProcess_local_entropy_sharp}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~6.7(b)}
+For every $c\ge8$ there is a constant $C$ with the following property. For every $n\ge2$ there is a centred Gaussian
+process $X$ on a finite set $T$ with its canonical distance such that
+\[
+\sup_{t\in T}\int_0^\infty\sqrt{\log N(B(t,c\varepsilon),\varepsilon)}\,d\varepsilon\le C\,\mathbf E\sup_{t\in T}X_t,\qquad
+\mathbf E\sup_{t\in T}X_t\le C\sqrt{\log n},\qquad
+\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\ge\frac n4 .
+\]
+So the bound of Theorem~\ref{thm:vanhandel:local-chaining} is sharp for these processes up to a constant, and the ratio of
+the entropy integral to the expected supremum is not bounded.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:cluster-entropy,thm:vanhandel:local-chaining,cor:vanhandel:sudakov}
+Let $T$ be the set of the pairs $(k,j)$ with $0\le k<n$ and $1\le j\le\lceil\exp(4^k)\rceil$, and let
+$X_{k,j}=g_k+2^{-k}h_{k,j}$ with independent standard Gaussian variables. These are the leaves of a tree of depth two whose
+vertices at the first level have different numbers of children. Then
+$d((k,j),(l,i))^2=2\cdot1_{k\ne l}+4^{-k}+4^{-l}$ for different points, so Theorem~\ref{thm:vanhandel:cluster-entropy}
+applies, and its bound is at most a constant times $\sqrt{\log n}$. Sudakov's inequality for one point of every cluster gives
+$\mathbf E\sup_tX_t\ge\frac18\sqrt{\log n}$. The upper bound is Theorem~\ref{thm:vanhandel:local-chaining}.
+\end{proof}
+
 \begin{theorem}[A labelled net for the sequence]\label{thm:vanhandel:logarithmic-net}
   \lean{Metric.chainingFunctional_le_of_dist_le_div_sqrt_log,
         ProbabilityTheory.chainingFunctional_logarithmicSequence_le}
@@ -7224,8 +7277,7 @@ $\alpha^k\sqrt{\log(n+1)}$ which are less than $1$ is at most $1/(1-\alpha)$.
 \begin{remark}\label{rem:vanhandel:logarithmic-sequence}
 In Lean the sequences start with the number $0$, so $\log n$ is written $\log(n+1)$. The index space of the metric
 statements is any space with an enumeration for which the distance is the canonical distance of $X$. The Gaussian law
-of the variables $g_n$ is not used. Independent standard Gaussian variables satisfy all hypotheses. Problem~6.7(b), which
-asks for a process on the leaves of an irregular tree, is not formalized.
+of the variables $g_n$ is not used. Independent standard Gaussian variables satisfy all hypotheses.
 \end{remark}
 
 \section{The dual Sudakov inequality (van Handel, Problem~6.3)}\label{sec:vanhandel:dual-sudakov}

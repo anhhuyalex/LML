@@ -1009,6 +1009,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoising
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoisingAppendix
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorMMSE
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ClusteredProcess
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
@@ -1912,6 +1913,7 @@ public import LeanMachineLearning.ForMathlib.Topology.DenseRangeCodRestrict
 public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.ClusterEntropy
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberImage
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberInterval
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberSmallRadius
