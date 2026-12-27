@@ -205,6 +205,31 @@ $\log g-\log(1-g)-h$ is nondecreasing.
 Differentiate.
 \end{proof}
 
+\begin{theorem}[Growth of the odds]\label{thm:vanhandel:odds-growth}
+  \lean{IsUpperSet.setBernoulli_real_odds_mul_exp_sub_le, IsUpperSet.sub_mul_le_of_le_sum_pivotalSet}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo}
+\litsource{the argument of van Handel, proofs of Corollaries~8.6 and~8.25, for an arbitrary lower bound of the influences}
+Let $S$ be increasing, $p\le q$, and let $h$ be differentiable on $(0,1)\cap[p,q]$ with
+\[
+h'(t)\,\mathbf P_t[S](1-\mathbf P_t[S])\le\sum_{i\in u}\mathbf P_t[i\text{ pivotal}]
+\]
+there. Then
+$\mathbf P_p[S](1-\mathbf P_q[S])\,e^{h(q)-h(p)}\le\mathbf P_q[S](1-\mathbf P_p[S])$. In particular, if the sum of the
+influences is at least $c$ times the variance between $p$ and $q$, $\varepsilon>0$, $\mathbf P_p[S]\ge\varepsilon$
+and $\mathbf P_q[S]\le1-\varepsilon$, then
+\[
+(q-p)\,c\le2\log\frac{1-\varepsilon}\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo, lem:vanhandel:log-odds, thm:vanhandel:critical}
+If $u\notin S$ or $\emptyset\in S$, the probability of $S$ is $0$ or $1$ for all parameters, and both sides are $0$. Otherwise
+$g(t)=\mathbf P_t[S]$ lies in $(0,1)$ for $t\in(0,1)$, and Lemma~\ref{lem:vanhandel:log-odds} applies on $[p,q]$ by the
+Margulis--Russo formula. For the second claim take $h(t)=ct$.
+\end{proof}
+
 \begin{theorem}[Odds inequality]\label{thm:vanhandel:odds}
   \lean{IsUpperSet.setBernoulli_real_odds_le}
   \leanok
@@ -215,11 +240,11 @@ For increasing $S$ and $p\le q$,
 \frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}\cdot\frac{1-p}{p}\le\frac{\mathbf P_q[S]}{1-\mathbf P_q[S]}\cdot\frac{1-q}{q},
 \]
 stated in Lean with the denominators cleared, so that it holds for all $p\le q$ in $[0,1]$. Equality holds for
-$S=\{s:i\in s\}$.
+$S=\{s:i\in s\}$. This is Theorem~\ref{thm:vanhandel:odds-growth} with $h(t)=\log\frac t{1-t}$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:setbernoulli-poincare}
+  \uses{lem:vanhandel:setbernoulli-poincare, thm:vanhandel:odds-growth}
 By the Margulis--Russo formula and the Poincar\'e inequality,
 $\frac d{dp}\big(\log\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}-\log\frac p{1-p}\big)\ge0$.
 \end{proof}
@@ -257,6 +282,138 @@ existence of $p_\varepsilon$ and $p_{1-\varepsilon}$ forces $f$ to be nonconstan
 form cannot be dropped for $\varepsilon>\frac12$: majority of many coordinates with $p=0.51$, $q=0.49$
 satisfies both probability bounds for $\varepsilon$ close to $1$.
 \end{remark}
+
+\subsection{Problems of Section 8.1}\label{sec:vanhandel:sharp-problems}
+
+The coupling of Problem~8.1(a) is in Tau~Ceti: with independent uniform variables $U_i$, the set $\{i:U_i\le p\}$ has
+the law $\mathbf P_p$ and increases with $p$
+(\texttt{ProbabilityTheory.map\_infinitePi\_volume\_eq\_setBernoulli},
+\texttt{ProbabilityTheory.stochasticLE\_setBernoulli}).
+
+\begin{lemma}[The probability as a polynomial]\label{lem:vanhandel:setbernoulli-polynomial}
+  \lean{ProbabilityTheory.setBernoulli_real_eq_sum_powerset, ProbabilityTheory.exists_setBernoulli_real_eq_sum}
+  \leanok
+\litsource{van Handel, hint to Problem~8.2(a)}
+Let $n=|u|$. For every family $S$,
+$\mathbf P_p[S]=\sum_{s\in S,\,s\subseteq u}p^{|s|}(1-p)^{n-|s|}$. Conversely, for integers
+$0\le a_k\le\binom nk$ some family $S$ has $\mathbf P_p[S]=\sum_ka_kp^k(1-p)^{n-k}$ for all $p$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The random set is almost surely one of the finitely many subsets of $u$. For the converse, let $S$ contain $a_k$ of the
+sets with $k$ elements.
+\end{proof}
+
+\begin{theorem}[Without monotonicity the probability is arbitrary]\label{thm:vanhandel:arbitrary-probability}
+  \lean{ProbabilityTheory.exists_abs_setBernoulli_real_sub_bernsteinApproximation_le,
+        ProbabilityTheory.exists_tendsto_setBernoulli_real}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-polynomial}
+\litsource{van Handel, Problem~8.1(b)}
+Let $h:[0,1]\to[0,1]$ be continuous, with the Bernstein polynomials $B_nh$. For every $n$ there is a family $S_n$ of
+subsets of $n$ points such that, for all $p\in[0,1]$,
+\[
+\big|\mathbf P_p[S_n]-B_nh(p)\big|\le(n+1)\max(p,1-p)^n .
+\]
+Consequently $\mathbf P_p[S_n]\to h(p)$ for every $p\in(0,1)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-polynomial}
+Take $a_k=\lfloor h(k/n)\binom nk\rfloor$ in Lemma~\ref{lem:vanhandel:setbernoulli-polynomial}. Rounding changes each of
+the $n+1$ coefficients by at most $1$, and $p^k(1-p)^{n-k}\le\max(p,1-p)^n$. The Bernstein polynomials converge
+uniformly to $h$.
+\end{proof}
+
+\begin{theorem}[Sets with many elements have the sharpest transition]\label{thm:vanhandel:cardinality-threshold}
+  \lean{ProbabilityTheory.setBernoulli_real_le_setOf_le_encard,
+        ProbabilityTheory.setBernoulli_real_setOf_le_encard_le}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-polynomial}
+\litsource{van Handel, Problem~8.2(a), for every cardinality instead of a majority}
+Let $T=\{s:|s|\ge k\}$, let $S$ be any family, and $p\le q$. If $p>0$ and $\mathbf P_p[S]\le\mathbf P_p[T]$, then
+$\mathbf P_q[S]\le\mathbf P_q[T]$. If $q<1$ and $\mathbf P_q[T]\le\mathbf P_q[S]$, then
+$\mathbf P_p[T]\le\mathbf P_p[S]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-polynomial}
+Changing the parameter from $p$ to $q$ multiplies the weight of $s$ by $\rho(|s|)$, where
+$\rho(a)=(q/p)^a\big(\tfrac{1-q}{1-p}\big)^{n-a}$ is nondecreasing. So, for every set $s$,
+$(1_T-1_S)(s)\,\rho(|s|)\ge(1_T-1_S)(s)\,\rho(k)$, and summing against the weights for $p$ gives
+$\mathbf P_q[T]-\mathbf P_q[S]\ge\rho(k)(\mathbf P_p[T]-\mathbf P_p[S])$. This is the argument of Neyman and Pearson.
+\end{proof}
+
+\begin{corollary}[Majority has the sharpest transition]\label{cor:vanhandel:majority-sharpest}
+  \lean{ProbabilityTheory.setBernoulli_half_real_setOf_lt_encard, ProbabilityTheory.setBernoulli_real_le_majority,
+        ProbabilityTheory.majority_le_setBernoulli_real}
+  \leanok
+  \uses{thm:vanhandel:cardinality-threshold}
+\litsource{van Handel, Problem~8.2(a)}
+Let $|u|=2m+1$ and $\mathrm{Maj}=\{s:|s|>m\}$. Then $\mathbf P_{1/2}[\mathrm{Maj}]=\frac12$. If
+$\mathbf P_{1/2}[S]=\frac12$, then $\mathbf P_p[S]\le\mathbf P_p[\mathrm{Maj}]$ for $p\ge\frac12$ and
+$\mathbf P_p[S]\ge\mathbf P_p[\mathrm{Maj}]$ for $p\le\frac12$. The family $S$ need not be increasing.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:cardinality-threshold}
+At $p=\frac12$ a set and its complement have the same probability, and exactly one of them is a majority.
+\end{proof}
+
+\begin{theorem}[Influences of the majority]\label{thm:vanhandel:majority-influences}
+  \lean{ProbabilityTheory.setBernoulli_real_pivotalSet_setOf_lt_encard, ProbabilityTheory.sum_pivotalSet_majority,
+        ProbabilityTheory.sum_pivotalSet_majority_le,
+        ProbabilityTheory.sqrt_mul_variance_le_sum_pivotalSet_majority}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-cube}
+\litsource{van Handel, Problem~8.2(b)}
+Let $n=|u|$. For the family $\{s:|s|>k\}$ every $i\in u$ has the influence $\binom{n-1}kp^k(1-p)^{n-1-k}$. For the
+majority of $n=2m+1$ points and every $p\in[0,1]$,
+\[
+\sqrt{2n}\;\mathbf P_p[\mathrm{Maj}](1-\mathbf P_p[\mathrm{Maj}])\le\sum_{i\in u}\mathbf P_p[i\text{ pivotal}]
+=n\binom{2m}m(p(1-p))^m\le\sqrt n .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{cor:vanhandel:majority-sharpest, lem:vanhandel:setbernoulli-polynomial}
+A point is pivotal if exactly $k$ of the other points are in the set. The upper bound follows from
+$p(1-p)\le\frac14$ and $\binom{2m}m\sqrt{2m+1}\le4^m$. For the lower bound let $p\le\frac12$. There are $4^m$ majority sets,
+because $\mathbf P_{1/2}[\mathrm{Maj}]=\frac12$, and each has weight at most
+$p^{m+1}(1-p)^m\le\frac12(p(1-p))^m$. So the variance is at most $\frac12\,4^m(p(1-p))^m$, and
+$4^m\le\sqrt{2n}\binom{2m}m$ gives the claim. For $p\ge\frac12$ bound the probability of the complement in the same way.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:majority-window}
+In the critical window, where $\mathbf P_p[\mathrm{Maj}]\in[\varepsilon,1-\varepsilon]$, the variance is at least
+$\varepsilon(1-\varepsilon)$, so that the two bounds are of the same order; this is the claim of Problem~8.2(b). The
+lower bound holds for all $p$, without a restriction to the window.
+\end{remark}
+
+\begin{theorem}[Width of the critical window of the majority]\label{thm:vanhandel:majority-window}
+  \lean{ProbabilityTheory.abs_setBernoulli_real_sub_le, ProbabilityTheory.setBernoulli_real_majority_sub_le,
+        ProbabilityTheory.setBernoulli_real_sub_le_sqrt_card_mul,
+        ProbabilityTheory.sub_mul_sqrt_le_of_setBernoulli_real_majority_mem_Icc}
+  \leanok
+  \uses{thm:vanhandel:majority-influences, cor:vanhandel:majority-sharpest}
+\litsource{van Handel, Problem~8.2(c)}
+Let $n$ be odd and $p\le q$. If $\varepsilon>0$, $\mathbf P_p[\mathrm{Maj}]\ge\varepsilon$ and
+$\mathbf P_q[\mathrm{Maj}]\le1-\varepsilon$, then
+\[
+(q-p)\sqrt{2n}\le2\log\frac{1-\varepsilon}\varepsilon .
+\]
+Conversely $\mathbf P_q[\mathrm{Maj}]-\mathbf P_p[\mathrm{Maj}]\le\sqrt n\,(q-p)$, so that the window between the
+probabilities $\varepsilon$ and $1-\varepsilon$ has a width of at least $(1-2\varepsilon)/\sqrt n$. The last bound holds
+with any family $S$ with $\mathbf P_{1/2}[S]=\frac12$ in the place of the majority, if $p\le\frac12\le q$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:majority-influences, cor:vanhandel:majority-sharpest, thm:vanhandel:odds-growth,
+        thm:vanhandel:margulis-russo}
+The first bound is Theorem~\ref{thm:vanhandel:odds-growth} with $c=\sqrt{2n}$. The second is the mean value inequality:
+for every family the derivative in $p$ is at most the sum of the influences in absolute value.
+Corollary~\ref{cor:vanhandel:majority-sharpest} extends it to other families.
+\end{proof}
 
 \section{Hypercontractivity (van Handel, Section~8.2)}
 
@@ -313,7 +470,7 @@ to $|f|+\varepsilon$. If every $g^2$ has entropy zero, $\pi$ is a point mass and
 \begin{lemma}[Stroock--Varopoulos inequality without reversibility]\label{lem:vanhandel:stroock-varopoulos}
   \lean{ProbabilityTheory.Kernel.Invariant.two_div_mul_dirichletForm_rpow_le}
   \leanok
-\litsource{After P.~Diaconis and L.~Saloff-Coste, Ann.\ Appl.\ Probab.\ 6 (1996); not checked against the paper}
+\litsource{van Handel, Problem~8.4(a)}
 For $g\ge0$ and $q\ge2$,
 \[
 \frac2q\,\mathcal E(g^{q/2})\le\langle g^{q-1},(1-P)g\rangle_\pi .
@@ -331,7 +488,7 @@ $\frac2q\,\mathcal E(g^{q/2})$.
   \lean{ProbabilityTheory.Kernel.Invariant.lpNorm_heatSemigroup_mulVec_le}
   \leanok
   \uses{lem:vanhandel:stroock-varopoulos}
-\litsource{After P.~Diaconis and L.~Saloff-Coste (1996), Theorem~3.5; not checked against the paper}
+\litsource{van Handel, Problem~8.4(b); after P.~Diaconis and L.~Saloff-Coste (1996)}
 Let $\pi$ be invariant, $c\ge0$ and $c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g)$ for all $g$. Then
 $\|H_tf\|_{pe^{2ct}}\le\|f\|_p$ for all $f$, $p\ge2$ and $t\ge0$.
 \end{theorem}
@@ -2567,60 +2724,369 @@ $\sum_i\mathbf E_p(D_if)^2/\big(1+\frac12\log(\cdots)\big)$, so the form of the 
 independent of $p$.
 \end{remark}
 
+\subsection{The logarithmic Sobolev inequality and martingale increments}\label{sec:vanhandel:falik-samorodnitsky}
+
+This is van Handel, Problem~8.12. The method is due to Falik and Samorodnitsky, and to Rossignol. It does not use
+hypercontractivity.
+
+\begin{lemma}[Entropy of a square]\label{lem:vanhandel:entropy-square}
+  \lean{MeasureTheory.integral_sq_mul_log_le_entropy_sq}
+  \leanok
+\litsource{van Handel, Problem~8.12(a)}
+For every measure and every $f$ such that $f$, $f^2$ and $f^2\log f^2$ are integrable,
+\[
+\|f\|_2^2\log\frac{\|f\|_2^2}{\|f\|_1^2}\le\mathrm{Ent}(f^2).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The log-sum inequality of Tau~Ceti for the densities $f^2$ and $|f|$ gives
+$\|f\|_2^2\log(\|f\|_2^2/\|f\|_1)\le\int f^2\log(f^2/|f|)=\frac12\int f^2\log f^2$. Multiply by $2$ and subtract
+$\|f\|_2^2\log\|f\|_2^2$.
+\end{proof}
+
+\begin{lemma}[Averages over coordinates]\label{lem:vanhandel:coordinate-average}
+  \lean{MeasureTheory.coordAverage, MeasureTheory.coordAverage_comm,
+    MeasureTheory.integral_sq_eq_integral_coordAverage_sq_add, MeasureTheory.integral_sub_coordAverage_sq,
+    MeasureTheory.integral_piecewise_insert, MeasureTheory.integral_integral_piecewise_mul,
+    MeasureTheory.integral_sub_integral_piecewise_sq}
+  \leanok
+\litsource{van Handel, proof of Theorem~2.3, for finite spaces}
+Let $\pi=\pi_1\otimes\dots\otimes\pi_n$ be a product of probability measures on finite spaces, and let $\mathbf E_if$ be the
+average of $f$ over the coordinate $i$. The operators $\mathbf E_i$ commute, and
+$\|f\|_2^2=\|\mathbf E_if\|_2^2+\|f-\mathbf E_if\|_2^2$. The product of the $\mathbf E_i$ over $i\in s$ is the average
+$\mathbf E_sf$ over all coordinates in $s$, which is the orthogonal projection of $L^2(\pi)$ onto the functions that do not
+depend on these coordinates.
+\end{lemma}
+\begin{proof}
+  \leanok
+Fubini's theorem, and induction over the set $s$.
+\end{proof}
+
+\begin{theorem}[Variance and martingale increments]\label{thm:vanhandel:martingale-log-sobolev}
+  \lean{ProbabilityTheory.mul_integral_sq_mul_log_le_sum_integral_sq,
+    ProbabilityTheory.mul_variance_mul_log_le_sum_integral_sq}
+  \leanok
+  \uses{lem:vanhandel:coordinate-average}
+\litsource{van Handel, Problem~8.12(b)--(d); D.~Falik and A.~Samorodnitsky (2007)}
+Suppose that $\alpha\,\mathrm{Ent}_{\pi_i}(g^2)\le\mathrm{Var}_{\pi_i}(g)$ for all $i$ and all $g$, with $\alpha\ge0$. Let
+$\delta_if=f-\mathbf E_if$. Then for every $f$
+\[
+\alpha\,\mathrm{Var}_\pi(f)\,\log\frac{\mathrm{Var}_\pi(f)}{\sum_i\|\delta_if\|_1^2}\le\sum_i\|\delta_if\|_2^2 .
+\]
+More generally, for a set $s$ of coordinates, $V=\|f-\mathbf E_sf\|_2^2$ and $b\ge\sum_{i\in s}\|\delta_if\|_1^2$, one has
+$\alpha V\log(V/b)\le\sum_{i\le n}\|\delta_if\|_2^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:entropy-square, lem:vanhandel:coordinate-average}
+Average over the coordinates $i\in s$ one after the other, and let $\Delta_i=g-\mathbf E_ig$, where $g$ is the function before
+the average over $i$. Since the averages commute and are contractions of $L^1$, $\|\Delta_i\|_1\le\|\delta_if\|_1$. By
+Pythagoras' theorem, $\sum_{i\in s}\|\Delta_i\|_2^2=V$. Let $\mathcal E(g)=\sum_j\|\delta_jg\|_2^2$. Pythagoras' theorem for
+$\delta_jg$ gives $\mathcal E(g)=\mathcal E(\mathbf E_ig)+\mathcal E(g-\mathbf E_ig)$, so
+$\sum_{i\in s}\mathcal E(\Delta_i)\le\mathcal E(f)$. The entropy of a product is at most the sum of the mean entropies of the
+factors, so $\alpha\,\mathrm{Ent}(\Delta_i^2)\le\mathcal E(\Delta_i)$. By Lemma~\ref{lem:vanhandel:entropy-square} and the
+log-sum inequality
+\[
+\alpha V\log\frac V{\sum_{i\in s}\|\Delta_i\|_1^2}\le
+\alpha\sum_{i\in s}\|\Delta_i\|_2^2\log\frac{\|\Delta_i\|_2^2}{\|\Delta_i\|_1^2}\le\mathcal E(f).
+\]
+\end{proof}
+
+\begin{theorem}[Many small influences]\label{thm:vanhandel:small-influences}
+  \lean{ProbabilityTheory.integral_abs_indicator_sub_integral_update,
+    ProbabilityTheory.mul_integral_indicator_sub_sq_mul_log_le}
+  \leanok
+  \uses{lem:vanhandel:coordinate-average}
+\litsource{van Handel, Problem~8.12(e) and Problem~8.13(b), (c), for finite product spaces}
+Under the assumption of Theorem~\ref{thm:vanhandel:martingale-log-sobolev}, let $A$ be an event, $f=1_A$ and
+$v_i=\|\delta_if\|_2^2$, the mean of the variance of $f$ in the coordinate $i$. Then $\|\delta_if\|_1=2v_i$. Let $m\ge1$,
+$\sum_{i\le n}v_i\le a$, and $mv_i\le a$ for all $i\in s$. Then
+\[
+\alpha\,\|f-\mathbf E_sf\|_2^2\,\log m\le2a .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:martingale-log-sobolev}
+In one coordinate, $f$ takes the value $1$ with some probability $\theta$; its variance is $\theta(1-\theta)$ and its mean absolute
+deviation is $2\theta(1-\theta)$. We can assume $\alpha\le\frac12$, since otherwise all variances vanish. By assumption
+$\sum_{i\in s}\|\delta_if\|_1^2\le4a^2/m$. Suppose that $V=\|f-\mathbf E_sf\|_2^2$ satisfies $\alpha V\log m>2a$. Since
+$V\le1$ and $(\log m)^2\le4\sqrt m$, this gives $4a^2\le V\sqrt m$. So $V/(4a^2/m)\ge\sqrt m$, and
+Theorem~\ref{thm:vanhandel:martingale-log-sobolev} yields $\frac12\alpha V\log m\le a$, a contradiction. (If $a=0$, use a
+larger $a$ and pass to the limit.)
+\end{proof}
+
+\begin{lemma}[Two-point logarithmic Sobolev inequality at every $p$]\label{lem:vanhandel:bernoulli-lsi}
+  \lean{ProbabilityTheory.exists_mul_entropy_sq_bernoulli_le_variance,
+    ProbabilityTheory.integral_variance_indicator_update}
+  \leanok
+  \uses{lem:vanhandel:setbernoulli-cube}
+\litsource{van Handel, proof of Corollary~8.19}
+For every $p\in[0,1]$ there is $\alpha>0$ with $2p(1-p)\le\alpha$ and $\alpha\,\mathrm{Ent}(g^2)\le\mathrm{Var}(g)$ for every
+$g$ on the two-point space with law $(1-p,p)$. For a family $S$ on the cube, $\|\delta_i1_S\|_2^2=p(1-p)I_i$ with
+$I_i=\mathbf P_p[i\text{ pivotal}]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:cube-fluctuation}
+For $p\in(0,1)$ take $\alpha=c(p)\ge\sqrt{p(1-p)}\ge2p(1-p)$. For $p\in\{0,1\}$ both sides vanish.
+\end{proof}
+
 \begin{theorem}[A large influence]\label{thm:vanhandel:large-influence}
   \lean{ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le}
   \leanok
-  \uses{thm:vanhandel:l1l2-cube, lem:vanhandel:setbernoulli-poincare}
 \litsource{van Handel, Problem~8.10 (Bourgain, Kahn, Kalai, Katznelson and Linial)}
 For $n\ge1$, every family $S$ and every $p\in[0,1]$ there is $i$ with
-$\mathbf P_p[S](1-\mathbf P_p[S])\log n\le4n\,I_i$.
+$\mathbf P_p[S](1-\mathbf P_p[S])\log n\le n\,I_i$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:l1l2-cube, lem:vanhandel:setbernoulli-poincare, lem:vanhandel:cube-fluctuation}
-Let $M$ be the largest influence. If $nM\ge\log n$ the claim is clear. Otherwise $-\log M\ge\frac12\log n$, and
-the $L^1$--$L^2$ inequality gives the bound.
+  \uses{thm:vanhandel:small-influences, lem:vanhandel:bernoulli-lsi}
+Let $I_i$ be the largest influence and $A=nI_i$. Then $\sum_jI_j\le A$ and $nI_j\le A$ for all $j$. Apply
+Theorem~\ref{thm:vanhandel:small-influences} with $m=n$ and all coordinates, where $v_j=p(1-p)I_j$ and $2p(1-p)\le\alpha$ by
+Lemma~\ref{lem:vanhandel:bernoulli-lsi}.
 \end{proof}
 
 \begin{theorem}[Invariant families]\label{thm:vanhandel:invariant}
-  \lean{ProbabilityTheory.map_image_setBernoulli,
+  \lean{ProbabilityTheory.map_image_setBernoulli, ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le,
+        ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard,
         ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet}
   \leanok
-  \uses{thm:vanhandel:large-influence}
-\litsource{van Handel, Theorem~8.24}
-If $S$ is invariant under a transitive family of permutations of $n$ points, then for every $p\in[0,1]$
+\litsource{van Handel, Theorem~8.24, Problem~8.12(e), and Problem~8.8 for orbits}
+Let $m\ge1$, and suppose that every point can be moved to at least $m$ points by permutations which preserve $S$. Then
+for every $p\in[0,1]$
 \[
-\mathbf P_p[S](1-\mathbf P_p[S])\log n\le4\sum_{i\le n}I_i .
+\mathbf P_p[S](1-\mathbf P_p[S])\log m\le\sum_{i\le n}I_i .
 \]
+If $S$ is invariant under a transitive family of permutations of $n$ points, then $m=n$. More generally, it suffices that
+$mI_i\le A$ for every $i$ and $\sum_iI_i\le A$; then $\mathbf P_p[S](1-\mathbf P_p[S])\log m\le A$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:large-influence}
+  \uses{thm:vanhandel:small-influences, lem:vanhandel:bernoulli-lsi}
 The image of the random set under an injective map is the random subset of the image, so the law is invariant
-under permutations and all influences are equal.
+under permutations and the influences are equal along an orbit. So $mI_i\le\sum_jI_j$, and it suffices to prove the
+last claim. It is Theorem~\ref{thm:vanhandel:small-influences} for all coordinates, with $v_i=p(1-p)I_i$ and
+$2p(1-p)\le\alpha$. This is the proof of Problem~8.12(e). The proof in the notes uses the $L^1$--$L^2$ inequality,
+Theorem~\ref{thm:vanhandel:l1l2-cube}, and gives larger constants here.
 \end{proof}
 
 \begin{theorem}[Friedgut--Kalai sharp threshold]\label{thm:vanhandel:friedgut-kalai}
-  \lean{IsUpperSet.setBernoulli_real_odds_mul_exp_le,
+  \lean{IsUpperSet.sub_mul_log_le_of_setBernoulli_real_mem_Icc,
         IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc}
   \leanok
-  \uses{thm:vanhandel:invariant, thm:vanhandel:margulis-russo, thm:vanhandel:critical, lem:vanhandel:log-odds}
-\litsource{van Handel, Corollary~8.25}
-Let $S$ be increasing and invariant under a transitive family of permutations of $n$ points, and $p\le q$. Then
+  \uses{thm:vanhandel:invariant, thm:vanhandel:odds-growth, thm:vanhandel:critical}
+\litsource{van Handel, Corollary~8.25, and Problem~8.8 for orbits}
+Let $S$ be increasing, and suppose that every point can be moved to at least $m$ points by permutations which preserve
+$S$. If $p\le q$, $\varepsilon>0$, $\mathbf P_p[S]\ge\varepsilon$ and $\mathbf P_q[S]\le1-\varepsilon$, then
 \[
-\mathbf P_p[S](1-\mathbf P_q[S])\,n^{(q-p)/4}\le\mathbf P_q[S](1-\mathbf P_p[S]).
+(q-p)\log m\le2\log\frac{1-\varepsilon}\varepsilon .
 \]
-Consequently, if $\varepsilon>0$, $\mathbf P_p[S]\ge\varepsilon$ and $\mathbf P_q[S]\le1-\varepsilon$, then
+If $S$ is invariant under a transitive family of permutations of $n$ points, then $m=n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:invariant, thm:vanhandel:odds-growth}
+Apply Theorem~\ref{thm:vanhandel:odds-growth} with $c=\log m$; its hypothesis is
+Theorem~\ref{thm:vanhandel:invariant}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:orbits}
+For a group $\Gamma$ of permutations which preserve $S$, the points to which $i$ can be moved contain the orbit
+$\Gamma(i)$. So one can take $m=\min_i|\Gamma(i)|$, as in Problem~8.8. In a voting scheme with two levels (voters in
+states of different sizes) $m$ is the number of voters which play the same role as the voter with the fewest equals: the
+transition is sharp if no voter has a special role shared with few others only.
+\end{remark}
+
+\subsection{Friedgut's junta theorem}\label{sec:vanhandel:junta}
+
+This is van Handel, Problem~8.13.
+
+\begin{lemma}[Rounding an average]\label{lem:vanhandel:rounding}
+  \lean{MeasureTheory.measureReal_symmDiff_half_le_two_mul_integral_sq,
+    MeasureTheory.measureReal_symmDiff_half_le_condExp_le,
+    ProbabilityTheory.measureReal_symmDiff_le_two_mul_integral_sq,
+    ProbabilityTheory.dependsOn_half_le_integral_piecewise_compl, IsUpperSet.half_le_integral_piecewise}
+  \leanok
+  \uses{lem:vanhandel:coordinate-average}
+\litsource{van Handel, Problem~8.13(a), with the constant $2$ instead of $4$}
+Let $h=\mathbf P(A\mid\mathcal G)$ be the conditional probability of an event given a $\sigma$-algebra, and
+$B=\{h\ge\frac12\}$. Then $\mathbf P(A\mathbin{\triangle}B)\le2\,\|1_A-h\|_2^2$. In particular, this holds in a product of
+probability measures on finite spaces for $h=\mathbf E_s1_A$. In this case the event $B$ depends on the coordinates outside $s$ only, and it is
+increasing if $A$ is increasing.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:coordinate-average}
+Since $B\in\mathcal G$, $\mathbf P(A\mathbin{\triangle}B)=\mathbf E[1_A+1_B-2\cdot1_A1_B]=\mathbf E[h+1_B-2h1_B]=
+\mathbf E\min(h,1-h)$. This is at most $2\,\mathbf E[h(1-h)]=2\,\|1_A-h\|_2^2$.
+\end{proof}
+
+\begin{theorem}[Junta theorem for product spaces]\label{thm:vanhandel:junta-product}
+  \lean{ProbabilityTheory.exists_card_le_mul_symmDiff_mul_log_le,
+    ProbabilityTheory.exists_dependsOn_mul_symmDiff_mul_log_le}
+  \leanok
+  \uses{lem:vanhandel:coordinate-average}
+\litsource{van Handel, Problem~8.13(d), for finite product spaces; E.~Friedgut (1998)}
+Under the assumption of Theorem~\ref{thm:vanhandel:martingale-log-sobolev}, let $A$ be an event with $v_i$ as in
+Theorem~\ref{thm:vanhandel:small-influences}. For every $k$ there is an event $B$ which depends on at most $k$ coordinates
+such that
 \[
-(q-p)\log n\le8\log\frac{1-\varepsilon}\varepsilon .
+\alpha\,\pi(A\mathbin{\triangle}B)\,\log k\le4\sum_{i\le n}v_i .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:invariant, thm:vanhandel:margulis-russo, lem:vanhandel:log-odds}
-By the Margulis--Russo formula and the last theorem,
-$\frac d{dp}\log\frac{\mathbf P_p[S]}{1-\mathbf P_p[S]}\ge\frac14\log n$.
+  \uses{thm:vanhandel:small-influences, lem:vanhandel:rounding}
+Let $a=\sum_iv_i$ and $J=\{i:kv_i>a\}$. Then $J$ has at most $k$ elements. Apply Theorem~\ref{thm:vanhandel:small-influences}
+with $m=k$ and Lemma~\ref{lem:vanhandel:rounding} to the set $s$ of the coordinates outside $J$.
 \end{proof}
+
+\begin{theorem}[Friedgut's junta theorem]\label{thm:vanhandel:junta}
+  \lean{ProbabilityTheory.exists_setBernoulli_real_symmDiff_mul_log_le,
+    ProbabilityTheory.exists_setBernoulli_real_symmDiff_lt}
+  \leanok
+\litsource{van Handel, Problem~8.13(d) and~(e); E.~Friedgut (1998)}
+Let $S$ be a family of subsets of $\{1,\dots,n\}$, $p\in[0,1]$, and $I_i=\mathbf P_p[i\text{ pivotal}]$.
+\begin{enumerate}
+\item For every $k$ there are a set $J$ of at most $k$ points and a family $S'$ such that $S''=\{s:s\cap J\in S'\}$ satisfies
+$\mathbf P_p[S\mathbin{\triangle}S'']\,\log k\le2\sum_iI_i$.
+\item If $\sum_iI_i\le a$ and $\delta>0$, there are such $J$ and $S'$ with $|J|\le e^{2a/\delta}+1$ and
+$\mathbf P_p[S\mathbin{\triangle}S'']<\delta$.
+\end{enumerate}
+If $S$ is increasing, then $S'$ can be chosen increasing.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:junta-product, lem:vanhandel:rounding, lem:vanhandel:bernoulli-lsi}
+In Theorem~\ref{thm:vanhandel:junta-product}, $v_i=p(1-p)I_i$ and $2p(1-p)\le\alpha$. For~(2) take
+$k=\lfloor e^{2a/\delta}\rfloor+1$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:junta}
+For an increasing family the sum of the influences is the derivative of $\mathbf P_p[S]$, by the Margulis--Russo formula. So if a
+voting scheme has no sharp transition, then at some $p$ in the critical window this derivative is bounded, and the scheme is
+determined up to probability $\delta$ by $e^{O(1/\delta)}$ voters. The notes assume that $S$ is increasing with
+$p_c=\frac12$, and that $J$ contains the most influential voters. The first two assumptions are not needed, and here $J$ is
+defined by a threshold for the influence.
+\end{remark}
+
+\subsection{The tribes function}\label{sec:vanhandel:tribes}
+
+Let $k$ tribes have $\ell$ members each, $n=k\ell$, and let $\mathrm{Tr}$ be the family of the sets of members which
+contain a whole tribe. This is van Handel, Problem~8.9.
+
+\begin{theorem}[Tribes]\label{thm:vanhandel:tribes}
+  \lean{ProbabilityTheory.tribes, ProbabilityTheory.mem_tribes, ProbabilityTheory.isUpperSet_tribes,
+        ProbabilityTheory.iIndepSet_setBernoulli_setOf_subset, ProbabilityTheory.setBernoulli_real_setOf_exists_subset,
+        ProbabilityTheory.setBernoulli_real_tribes, ProbabilityTheory.exists_perm_image_mem_tribes_iff,
+        ProbabilityTheory.sum_pivotalSet_tribes, ProbabilityTheory.iIndep.measureReal_biUnion_eq_one_sub_prod}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo}
+\litsource{van Handel, Problem~8.9 (definition and part~(c))}
+The family $\mathrm{Tr}$ is increasing, and every member is moved to every other member by a permutation which preserves
+$\mathrm{Tr}$. For $p\in[0,1]$
+\[
+\mathbf P_p[\mathrm{Tr}]=1-(1-p^\ell)^k,\qquad \sum_iI_i=k\ell\,p^{\ell-1}(1-p^\ell)^{k-1}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:margulis-russo}
+Exchange two tribes and two positions in all tribes. The events that a given tribe is contained in the random set are
+independent, because the tribes are disjoint. By the Margulis--Russo formula the sum of the influences is the derivative
+of the probability.
+\end{proof}
+
+\begin{theorem}[The critical window of the tribes]\label{thm:vanhandel:tribes-window}
+  \lean{ProbabilityTheory.tendsto_setBernoulli_real_tribes_of_tendsto_mul,
+        ProbabilityTheory.tendsto_card_mul_pow_of_tendsto, ProbabilityTheory.tendsto_setBernoulli_real_tribes,
+        ProbabilityTheory.tendsto_card_mul_two_mul_sub_one_of_tribes, ProbabilityTheory.tendsto_card_mul_sub_of_tribes}
+  \leanok
+  \uses{thm:vanhandel:tribes}
+\litsource{van Handel, Problem~8.9(b), with the condition on $k/2^\ell$ made explicit}
+Let $\ell\to\infty$ and $k/2^\ell\to r$.
+\begin{enumerate}
+\item If $\ell(2p-1)\to c$, then $\mathbf P_p[\mathrm{Tr}]\to1-\exp(-re^c)$.
+\item If $r>0$ and $\mathbf P_p[\mathrm{Tr}]\to\delta\in(0,1)$, then $\ell(2p-1)\to\log\big(\frac1r\log\frac1{1-\delta}\big)$.
+\item If $r>0$, $\mathbf P_p[\mathrm{Tr}]\to\delta$ and $\mathbf P_q[\mathrm{Tr}]\to\delta'$ with $\delta,\delta'\in(0,1)$, then
+\[
+\ell\,(q-p)\to\frac12\log\frac{\log(1-\delta')}{\log(1-\delta)} .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:tribes, thm:vanhandel:critical}
+The expected number of tribes contained in the set is $kp^\ell=\frac k{2^\ell}(1+(2p-1))^\ell\to re^c$, and
+$p^\ell\to0$; so $(1-p^\ell)^k\to\exp(-re^c)$. The second claim follows from the first by comparing $p$ with
+$\frac12(1+c'/\ell)$ for $c'$ near the limit, since the probability increases with $p$. The third is a difference of two
+instances of the second.
+\end{proof}
+
+\begin{theorem}[The size of the tribes]\label{thm:vanhandel:tribes-size}
+  \lean{ProbabilityTheory.tendsto_card_div_two_pow_of_logb, ProbabilityTheory.tendsto_setBernoulli_real_tribes_logb,
+        ProbabilityTheory.setBernoulli_real_tribes_le, ProbabilityTheory.card_mul_pow_le_of_setBernoulli_real_tribes_le,
+        ProbabilityTheory.tendsto_half_of_tribes, ProbabilityTheory.tendsto_half_of_tribes_logb}
+  \leanok
+  \uses{thm:vanhandel:tribes-window}
+\litsource{van Handel, Problem~8.9(a) and~(b)}
+Let $n=k\ell\to\infty$ and $\ell=\log_2n-\log_2\log n+e_n$, with the natural logarithm inside.
+\begin{enumerate}
+\item If $e_n$ is bounded, for example if $\ell$ is the number without $e_n$ rounded up, and
+$\mathbf P_p[\mathrm{Tr}]\in[\delta,1-\delta]$ for a fixed $\delta>0$, then $p\to\frac12$. In particular
+$p_c\to\frac12$.
+\item If $e_n\to0$, then $k/2^\ell\to\log2$. If moreover $(2p-1)\log_2n\to c$, then
+$\mathbf P_p[\mathrm{Tr}]\to1-2^{-e^c}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:tribes-window}
+Since $n=k\ell$, $k/2^\ell=\frac{\log n}\ell\,2^{-e_n}$, and $\log n/\ell\to\log2$. This gives the first claim of~(2), and
+the second follows from Theorem~\ref{thm:vanhandel:tribes-window} with $r=\log2$. For~(1),
+$\delta\le\mathbf P_p[\mathrm{Tr}]\le kp^\ell$ and
+$\delta\le(1-p^\ell)^k\le\exp(-kp^\ell)$. So $(2p)^\ell=2^\ell p^\ell$ stays between two positive constants, and
+$\ell\to\infty$ forces $2p\to1$.
+\end{proof}
+
+\begin{theorem}[The size cannot be rounded up in part (b)]\label{thm:vanhandel:tribes-ceil}
+  \lean{ProbabilityTheory.eventually_ceil_logb_eq_and_tendsto_tribes}
+  \leanok
+  \uses{thm:vanhandel:tribes-window}
+\litsource{Correction of van Handel, Problem~8.9(b), where $\ell=\lceil\log_2n-\log_2\log n\rceil$}
+Let $k=2^{\ell-1}$, so that $n=\ell2^{\ell-1}$. For large $\ell$ one has
+$\ell=\lceil\log_2n-\log_2\log n\rceil$, but $\mathbf P_{1/2}[\mathrm{Tr}]\to1-e^{-1/2}\ne\frac12=1-2^{-e^0}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:tribes-window}
+Here $\log_2n-\log_2\log n=\ell-1+\log_2(\ell/\log n)$ and $\log n/\ell\to\log2\in(\frac12,1)$, so the last term is in $(0,1)$
+for large $\ell$. The limit is Theorem~\ref{thm:vanhandel:tribes-window} with $r=\frac12$ and $c=0$.
+\end{proof}
+
+\begin{theorem}[Influences of the tribes]\label{thm:vanhandel:tribes-influences}
+  \lean{ProbabilityTheory.tendsto_sum_pivotalSet_tribes_div}
+  \leanok
+  \uses{thm:vanhandel:tribes-window}
+\litsource{van Handel, Problem~8.10(c)}
+If $\ell\to\infty$, $k/2^\ell\to r$ and $\ell(2p-1)\to c$, then
+$\frac1\ell\sum_iI_i\to2\theta e^{-\theta}$ with $\theta=re^c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:tribes, thm:vanhandel:tribes-window}
+By Theorem~\ref{thm:vanhandel:tribes} the left side is $\frac{kp^\ell}p\cdot\frac{(1-p^\ell)^k}{1-p^\ell}$, and $p\to\frac12$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:tribes-sharp}
+If $r>0$, then $\ell$ is asymptotic to $\log_2n$. By Theorem~\ref{thm:vanhandel:tribes-window}(3) the width of the
+critical window is of the exact order $1/\log n$, so the bound of Theorem~\ref{thm:vanhandel:friedgut-kalai} cannot be
+improved for transitive families. All $n$ influences are equal, so by Theorem~\ref{thm:vanhandel:tribes-influences} each of
+them is of the order $\frac{\log n}n$ and the variance is of order one. So
+Theorem~\ref{thm:vanhandel:large-influence} is sharp as well.
+\end{remark}
 
 \begin{corollary}[Small influences]\label{cor:vanhandel:l1l2-small}
   \lean{ProbabilityTheory.variance_pi_bernoulli_le_sum_div_one_add_log}
@@ -7374,6 +7840,73 @@ $\mathrm{Var}_\gamma(f)=\sum_i\int_0^\infty e^{-s}\|P_{s/2}\partial_if\|_2^2\,ds
 $\|P_{s/2}\partial_if\|_2\le\|\partial_if\|_{1+e^{-s}}$. Lemma~\ref{lem:vanhandel:time-integral} with $\alpha=\frac12$ bounds the time integral.
 \end{proof}
 
+\begin{lemma}[Concavity]\label{lem:vanhandel:log-concavity}
+  \lean{Real.concaveOn_inv_one_sub_log_div_two, Real.sum_sq_div_one_add_log_le,
+    MeasureTheory.sum_sq_lpNorm_two_div_log_le}
+  \leanok
+\litsource{van Handel, Problem~8.11(a)}
+The function $x\mapsto1/(1+\log x^{-1/2})$ is concave on $(0,1]$. Consequently, for functions $g_1,\dots,g_n$ in $L^2$ of a
+probability space, with $A=\sum_i\|g_i\|_1^2$ and $B=\sum_i\|g_i\|_2^2$,
+\[
+\sum_i\frac{\|g_i\|_2^2}{1+\log(\|g_i\|_2/\|g_i\|_1)}\le\frac B{1+\frac12\log(B/A)} .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative is $\frac12\big(x(1-\frac12\log x)^2\big)^{-1}$, and $x(1-\frac12\log x)^2$ has the derivative
+$(1-\frac12\log x)(-\frac12\log x)\ge0$. The second claim is Jensen's inequality for the points
+$x_i=\|g_i\|_1^2/\|g_i\|_2^2$ and the weights $\|g_i\|_2^2$.
+\end{proof}
+
+\begin{theorem}[When the Poincar\'e inequality can be improved]\label{thm:vanhandel:beat-poincare}
+  \lean{ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum}
+  \leanok
+\litsource{van Handel, Problem~8.11(b)}
+For a Lipschitz function $f$ on $\mathbb R^n$, let $A=\sum_i\|\partial_if\|_1^2$ and $B=\sum_i\|\partial_if\|_2^2$. Then
+\[
+\mathrm{Var}_\gamma(f)\le\frac{2B}{1+\frac12\log(B/A)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-l1l2, lem:vanhandel:log-concavity}
+Combine Theorem~\ref{thm:vanhandel:gaussian-l1l2} and Lemma~\ref{lem:vanhandel:log-concavity}.
+\end{proof}
+
+\begin{theorem}[A lower bound for the variance]\label{thm:vanhandel:variance-gradient-lower}
+  \lean{ProbabilityTheory.sq_norm_integral_fderiv_le_variance_stdGaussian,
+    ProbabilityTheory.sum_sq_integral_fderiv_le_variance_stdGaussian,
+    ProbabilityTheory.sum_sq_lpNorm_one_fderiv_le_variance_stdGaussian}
+  \leanok
+\litsource{van Handel, Problem~8.11(c) and~(d)}
+For a Lipschitz function $f$ on $\mathbb R^n$, $\sum_i(\mathbf E_\gamma\partial_if)^2\le\mathrm{Var}_\gamma(f)$. If
+$\partial_if\ge0$ almost everywhere for every $i$, then $\sum_i\|\partial_if\|_1^2\le\mathrm{Var}_\gamma(f)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:ou-variance, lem:vanhandel:ou-lipschitz-gradient}
+By Theorem~\ref{thm:vanhandel:ou-variance}, $\mathrm{Var}_\gamma(f)=2\int_0^\infty\mathbf E_\gamma\|\nabla P_tf\|^2\,dt$, and
+$\mathbf E_\gamma\|\nabla P_tf\|^2\ge\|\mathbf E_\gamma\nabla P_tf\|^2=e^{-2t}\|\mathbf E_\gamma\nabla f\|^2$.
+\end{proof}
+
+\begin{theorem}[The lower bound for Gaussian vectors]\label{thm:vanhandel:variance-gradient-lower-banach}
+  \lean{ProbabilityTheory.sq_integral_fderiv_apply_le_variance_mul_variance}
+  \leanok
+\litsource{After van Handel, Problem~8.11(c); the generalization to Banach spaces is not in the notes}
+Let $(W,X)$ be a Gaussian vector, where $W$ is real and centered and $X$ takes values in a separable Banach space. Let $F$ be
+differentiable with $F(X)\in L^2$, let $h=\mathbf E[WX]$, and let $DF(X)h$ be integrable. Then
+$(\mathbf E[DF(X)h])^2\le\mathrm{Var}(W)\,\mathrm{Var}(F(X))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integration by parts gives $\mathbf E[DF(X)h]=\mathrm{Cov}(W,F(X))$. Use the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:beat-poincare}
+So for functions with nonnegative partial derivatives the condition $A\ll B$ is necessary and sufficient for an improvement on
+the Poincar\'e inequality $\mathrm{Var}_\gamma(f)\le B$.
+\end{remark}
+
 \begin{theorem}[Maximum of Gaussian variables]\label{thm:vanhandel:gaussian-maximum}
   \lean{ProbabilityTheory.variance_iSup_stdGaussian_le}
   \leanok
@@ -8493,7 +9026,9 @@ Theorem~2.25), and the lower semicontinuity of the Wasserstein distances
 (\texttt{TauCeti.lowerSemicontinuous\_wassersteinEDist}, Lemma~4.35). From Chapters~5--7: the union bound for the maximum of
 subgaussian variables (\texttt{ProbabilityTheory.HasSubgaussianMGF.measureReal\_exists\_ge\_le}, compare Theorem~\ref{thm:vanhandel:cumulant-maximum}), the duality
 between covering and packing numbers (\texttt{Metric.packingNumber\_two\_mul\_le\_externalCoveringNumber},
-\texttt{Metric.coveringNumber\_le\_packingNumber}, Lemma~5.12),
+\texttt{Metric.coveringNumber\_le\_packingNumber}, Lemma~5.12), the comparison of covering numbers with centers in the
+set and arbitrary centers (\texttt{Metric.externalCoveringNumber\_le\_coveringNumber},
+\texttt{Metric.coveringNumber\_two\_mul\_le\_externalCoveringNumber}, Problem~5.6),
 the lower bound $(r/\varepsilon)^n$ for the covering numbers of a ball in any norm
 (\texttt{TauCeti.div\_pow\_finrank\_le\_externalCoveringNumber\_closedBall}, Lemma~5.13), the derivative along the interpolation between two Gaussian laws
 (\texttt{TauCeti.Probability.hasDerivAt\_integral\_multivariateGaussian\_interpolate}, Lemma~6.9), and the multivariate central
@@ -8533,6 +9068,9 @@ locally compact spaces).
   the statistic vanishes; see Theorem~\ref{thm:vanhandel:kolmogorov-smirnov-dirac}.
 \item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
   at most $1$ is needed; see Lemma~\ref{lem:vanhandel:tail-level}.
+\item Problem~8.9(b): with the tribe size $\lceil\log_2n-\log_2\log n\rceil$ of part~(a) the limit need not exist, or need not
+  be $1-2^{-e^c}$; the size must be $\log_2n-\log_2\log n+o(1)$. See Theorems~\ref{thm:vanhandel:tribes-size}
+  and~\ref{thm:vanhandel:tribes-ceil}.
 \item Proof of Proposition~9.25: the lower bound $n(n-1)\cdots(n-q+1)/n^q$ for the variance is $0$ when $n<q$, and the
   variance of a word with distinct letters is $2$, not $1$, when $q=2$. The proposition holds; see
   Remark~\ref{rem:vanhandel:wigner-variance}.

@@ -36,6 +36,9 @@ Bollobás and Thomason on the width of the critical window follows.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_pivotalSet`: the Poincaré inequality.
 * `IsUpperSet.strictMono_setBernoulli_real`, `ProbabilityTheory.exists_setBernoulli_real_eq`:
   existence and uniqueness of the parameter at which an increasing event has a given probability.
+* `IsUpperSet.setBernoulli_real_odds_mul_exp_sub_le`,
+  `IsUpperSet.sub_mul_le_of_le_sum_pivotalSet`: a lower bound for the influences in terms of the
+  variance makes the odds grow and bounds the width of the critical window.
 * `IsUpperSet.setBernoulli_real_odds_le`: the odds inequality.
 * `IsUpperSet.sub_le_of_setBernoulli_real_mem_Icc`,
   `IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq`: the Bollobás–Thomason bound.
@@ -391,35 +394,88 @@ theorem exists_setBernoulli_real_eq {S : Set (Set ι)} {u : Finset ι} (hu : (u 
   obtain ⟨t, -, ht⟩ := intermediate_value_Icc zero_le_one hcont (by rwa [hF0, hF1])
   exact ⟨_, ht⟩
 
-/-- The derivative of the log-odds of an increasing event, minus that of `p`, is nonnegative. -/
-private theorem monotoneOn_setBernoulli_logOdds {S : Set (Set ι)} (hS : IsUpperSet S)
-    {u : Finset ι} (hu : (u : Set ι) ∈ S) (h0 : ∅ ∉ S) :
-    MonotoneOn (fun t : ℝ => Real.log (setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S) -
-      Real.log (1 - setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S) -
-      (Real.log t - Real.log (1 - t))) (Ioo 0 1) := by
-  set F : ℝ → ℝ := fun t => setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S with hF
-  have hIcc {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht
-  refine monotoneOn_log_sub_log_one_sub_sub (convex_Ioo 0 1)
+/-- **The growth of the odds of an increasing event**: if the sum of the influences is at least
+`h' t` times the variance `ℙ_t(S) (1 - ℙ_t(S))`, where `h'` is the derivative of `h`, then between
+`p` and `q` the odds of `S` grow at least by the factor `exp (h q - h p)`. -/
+theorem _root_.IsUpperSet.setBernoulli_real_odds_mul_exp_sub_le {S : Set (Set ι)}
+    (hS : IsUpperSet S) (u : Finset ι) {p q : I} (hpq : p ≤ q) {h h' : ℝ → ℝ}
+    (hh : ∀ t ∈ Icc p q, (t : ℝ) ∈ Ioo (0 : ℝ) 1 → HasDerivAt h (h' t) t)
+    (hle : ∀ t ∈ Icc p q, (t : ℝ) ∈ Ioo (0 : ℝ) 1 →
+      h' t * (setBer((u : Set ι), t).real S * (1 - setBer((u : Set ι), t).real S)) ≤
+        ∑ i ∈ u, setBer((u : Set ι), t).real (pivotalSet S i)) :
+    setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), q).real S) * Real.exp (h q - h p) ≤
+      setBer((u : Set ι), q).real S * (1 - setBer((u : Set ι), p).real S) := by
+  have hnonneg : 0 ≤ setBer((u : Set ι), q).real S * (1 - setBer((u : Set ι), p).real S) :=
+    mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)
+  by_cases hu : (u : Set ι) ∈ S
+  swap
+  · simp [setBernoulli_real_eq_zero hS hu]
+  by_cases h0 : ∅ ∈ S
+  · have : S = univ := eq_univ_of_forall fun s => hS (Set.empty_subset s) h0
+    simp [this]
+  rcases eq_or_lt_of_le p.property.1 with hp0 | hp0
+  · refine Eq.trans_le ?_ hnonneg
+    have : p = 0 := Subtype.ext hp0.symm
+    simp [this, setBernoulli_zero, measureReal_def, h0]
+  rcases eq_or_lt_of_le q.property.2 with hq1 | hq1
+  · refine Eq.trans_le ?_ hnonneg
+    have : q = 1 := Subtype.ext hq1
+    simp [this, setBernoulli_one, measureReal_def, hu]
+  have hpq' : (p : ℝ) ≤ q := hpq
+  have hIoo {t : ℝ} (ht : t ∈ Icc (p : ℝ) q) : t ∈ Ioo (0 : ℝ) 1 :=
+    ⟨hp0.trans_le ht.1, ht.2.trans_lt hq1⟩
+  have hIcc {t : ℝ} (ht : t ∈ Icc (p : ℝ) q) : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self (hIoo ht)
+  have hmono := monotoneOn_log_sub_log_one_sub_sub (convex_Icc (p : ℝ) q)
+    (g := fun t => setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S)
     (g' := fun t => ∑ i ∈ u,
       setBer((u : Set ι), projIcc 0 1 zero_le_one t).real (pivotalSet S i))
-    (h' := fun t => 1 / (t * (1 - t))) (fun t ht => ?_) (fun t ht => ?_) (fun t ht => ?_)
-    fun t ht => ?_
-  · simp only [projIcc_of_mem _ (hIcc ht)]
-    exact (hS.hasDerivWithinAt_setBernoulli_real u ⟨t, hIcc ht⟩).hasDerivAt
-      (Icc_mem_nhds ht.1 ht.2)
-  · have h3 : t ≠ 0 := ht.1.ne'
-    have h4 : 1 - t ≠ 0 := (sub_pos.2 ht.2).ne'
-    refine (((hasDerivAt_id t).log h3).sub
-      (((hasDerivAt_id t).const_sub 1).log h4)).congr_deriv ?_
-    simp only [id_eq]
-    field_simp
-    ring
-  · simp only [projIcc_of_mem _ (hIcc ht)]
-    exact setBernoulli_real_mem_Ioo hu h0 (p := ⟨t, hIcc ht⟩) ht
-  · have ht0 : 0 < t * (1 - t) := mul_pos ht.1 (sub_pos.2 ht.2)
-    simp only [projIcc_of_mem _ (hIcc ht)]
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ ht0, mul_comm (∑ i ∈ u, _)]
-    exact setBernoulli_real_mul_one_sub_le_sum_pivotalSet u S ⟨t, hIcc ht⟩
+    (fun t ht => by
+      simp only [projIcc_of_mem _ (hIcc ht)]
+      exact (hS.hasDerivWithinAt_setBernoulli_real u ⟨t, hIcc ht⟩).hasDerivAt
+        (Icc_mem_nhds (hIoo ht).1 (hIoo ht).2))
+    (fun t ht => hh ⟨t, hIcc ht⟩ ht (hIoo ht))
+    (fun t ht => setBernoulli_real_mem_Ioo hu h0
+      (by simpa only [projIcc_of_mem _ (hIcc ht)] using hIoo ht))
+    (fun t ht => by
+      simpa only [projIcc_of_mem _ (hIcc ht)] using hle ⟨t, hIcc ht⟩ ht (hIoo ht))
+    (left_mem_Icc.2 hpq') (right_mem_Icc.2 hpq') hpq'
+  simp only [projIcc_val] at hmono
+  have hPp := setBernoulli_real_mem_Ioo hu h0 (hIoo (left_mem_Icc.2 hpq'))
+  have hPq := setBernoulli_real_mem_Ioo hu h0 (hIoo (right_mem_Icc.2 hpq'))
+  have ha1 := sub_pos.2 hPp.2
+  have hb1 := sub_pos.2 hPq.2
+  refine (Real.log_le_log_iff (mul_pos (mul_pos hPp.1 hb1) (Real.exp_pos _))
+    (mul_pos hPq.1 ha1)).1 ?_
+  rw [Real.log_mul (mul_pos hPp.1 hb1).ne' (Real.exp_pos _).ne', Real.log_mul hPp.1.ne' hb1.ne',
+    Real.log_exp, Real.log_mul hPq.1.ne' ha1.ne']
+  linarith only [hmono]
+
+/-- **The width of the critical window of an increasing event**: if between `p` and `q` the sum of
+the influences is at least `c` times the variance, `ℙ_p(S) ≥ ε` and `ℙ_q(S) ≤ 1 - ε`, then
+`(q - p) c ≤ 2 log ((1 - ε) / ε)`. -/
+theorem _root_.IsUpperSet.sub_mul_le_of_le_sum_pivotalSet {S : Set (Set ι)}
+    (hS : IsUpperSet S) (u : Finset ι) {p q : I} (hpq : p ≤ q) {c : ℝ}
+    (hle : ∀ t ∈ Icc p q, (t : ℝ) ∈ Ioo (0 : ℝ) 1 →
+      c * (setBer((u : Set ι), t).real S * (1 - setBer((u : Set ι), t).real S)) ≤
+        ∑ i ∈ u, setBer((u : Set ι), t).real (pivotalSet S i))
+    {ε : ℝ} (hε : 0 < ε) (hp : ε ≤ setBer((u : Set ι), p).real S)
+    (hq : setBer((u : Set ι), q).real S ≤ 1 - ε) :
+    ((q : ℝ) - p) * c ≤ 2 * Real.log ((1 - ε) / ε) := by
+  have h := hS.setBernoulli_real_odds_mul_exp_sub_le u hpq (h := fun t => c * t)
+    (h' := fun _ => c) (fun t _ _ => by simpa using (hasDerivAt_id (t : ℝ)).const_mul c) hle
+  have hb0 : 0 ≤ setBer((u : Set ι), q).real S := measureReal_nonneg
+  have ha1 : 0 ≤ 1 - setBer((u : Set ι), p).real S := sub_nonneg.2 measureReal_le_one
+  have h1 : ε * ε * Real.exp (c * q - c * p) ≤ (1 - ε) * (1 - ε) :=
+    ((mul_le_mul_of_nonneg_right (mul_le_mul hp (by linarith only [hq]) hε.le (hε.le.trans hp))
+      (Real.exp_pos _).le).trans h).trans
+        (mul_le_mul hq (by linarith only [hp]) ha1 (hb0.trans hq))
+  have h2 : Real.exp (c * q - c * p) ≤ ((1 - ε) / ε) ^ 2 := by
+    rw [div_pow, le_div_iff₀ (pow_pos hε 2)]
+    linarith only [h1]
+  have h3 := (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h2)).2 h2
+  rw [Real.log_pow] at h3
+  push_cast at h3
+  linarith only [h3]
 
 /-- **The odds inequality**: for an increasing family, the odds of `S` divided by the odds
 `p / (1 - p)` are nondecreasing in `p`. Equality holds for `S = {s | i ∈ s}`. -/
@@ -439,27 +495,29 @@ theorem _root_.IsUpperSet.setBernoulli_real_odds_le {S : Set (Set ι)} (hS : IsU
   rcases eq_or_lt_of_le q.property.2 with hq1 | hq1
   · have : q = 1 := Subtype.ext hq1
     simp [this, setBernoulli_one, measureReal_def, hu]
-  have hpq' : (p : ℝ) ≤ q := hpq
-  have hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1 := ⟨hp0, hpq'.trans_lt hq1⟩
-  have hq : (q : ℝ) ∈ Ioo (0 : ℝ) 1 := ⟨hp0.trans_le hpq', hq1⟩
-  have h := monotoneOn_setBernoulli_logOdds hS hu h0 hp hq hpq'
-  simp only [projIcc_val] at h
-  have hPp := setBernoulli_real_mem_Ioo hu h0 hp
-  have hPq := setBernoulli_real_mem_Ioo hu h0 hq
-  set a := setBer((u : Set ι), p).real S
-  set b := setBer((u : Set ι), q).real S
-  have ha1 : 0 < 1 - a := sub_pos.2 hPp.2
-  have hb1 : 0 < 1 - b := sub_pos.2 hPq.2
-  have hp1 : (0 : ℝ) < 1 - p := sub_pos.2 hp.2
-  have hq1' : (0 : ℝ) < 1 - q := sub_pos.2 hq.2
-  refine (Real.log_le_log_iff (mul_pos (mul_pos hPp.1 hb1) (mul_pos hq.1 hp1))
-    (mul_pos (mul_pos hPq.1 ha1) (mul_pos hp.1 hq1'))).1 ?_
-  have hlog {x y z w : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) (hw : 0 < w) :
-      Real.log (x * y * (z * w)) = Real.log x + Real.log y + (Real.log z + Real.log w) := by
-    rw [Real.log_mul (mul_pos hx hy).ne' (mul_pos hz hw).ne', Real.log_mul hx.ne' hy.ne',
-      Real.log_mul hz.ne' hw.ne']
-  rw [hlog hPp.1 hb1 hq.1 hp1, hlog hPq.1 ha1 hp.1 hq1']
-  linarith only [h]
+  have hp1 : (0 : ℝ) < 1 - p := sub_pos.2 (lt_of_le_of_lt hpq hq1)
+  have hq0 : (0 : ℝ) < q := hp0.trans_le hpq
+  have hq1' : (0 : ℝ) < 1 - q := sub_pos.2 hq1
+  have h := hS.setBernoulli_real_odds_mul_exp_sub_le u hpq
+    (h := fun t => Real.log t - Real.log (1 - t)) (h' := fun t => 1 / (t * (1 - t)))
+    (fun t _ ht => ?_) fun t _ ht => ?_
+  · have he : Real.exp (Real.log q - Real.log (1 - q) - (Real.log p - Real.log (1 - p))) =
+        q * (1 - p) / (p * (1 - q)) := by
+      simp only [Real.exp_sub, Real.exp_log hq0, Real.exp_log hq1', Real.exp_log hp0,
+        Real.exp_log hp1]
+      field_simp
+    rw [he, ← mul_div_assoc, div_le_iff₀ (mul_pos hp0 hq1')] at h
+    exact h
+  · have h3 : (t : ℝ) ≠ 0 := ht.1.ne'
+    have h4 : 1 - (t : ℝ) ≠ 0 := (sub_pos.2 ht.2).ne'
+    refine (((hasDerivAt_id (t : ℝ)).log h3).sub
+      (((hasDerivAt_id (t : ℝ)).const_sub 1).log h4)).congr_deriv ?_
+    simp only [id_eq]
+    field_simp
+    ring
+  · rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (mul_pos ht.1 (sub_pos.2 ht.2)),
+      mul_comm (∑ i ∈ u, _)]
+    exact setBernoulli_real_mul_one_sub_le_sum_pivotalSet u S t
 
 /-- **The Bollobás–Thomason bound** on the width of the critical window of an increasing event:
 if `ℙ_p(S) ≥ ε` and `ℙ_q(S) ≤ 1 - ε`, then `q - p ≤ (((1 - ε) / ε)² - 1) p (1 - q)`. -/

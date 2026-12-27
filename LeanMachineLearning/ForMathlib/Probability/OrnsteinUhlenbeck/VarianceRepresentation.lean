@@ -231,4 +231,13 @@ theorem variance_eq_integral_Ioi_ouSemigroup (hf : LipschitzWith K f) :
   simp only [integral_neg, ouSemigroup_zero, zero_sub, neg_inj] at h
   exact h.symm
 
+/-- The integrand of `variance_eq_integral_Ioi_ouSemigroup` is integrable. -/
+theorem integrableOn_Ioi_integral_sq_norm_fderiv_ouSemigroup (hf : LipschitzWith K f) :
+    IntegrableOn (fun t ↦ 2 * ∫ x, ‖fderiv ℝ (ouSemigroup t f) x‖ ^ 2
+      ∂stdGaussian (EuclideanSpace ℝ ι)) (Ioi 0) := by
+  have h := integrableOn_Ioi_deriv_of_nonpos (continuousWithinAt_variance_ouSemigroup hf)
+    (fun t ht ↦ hasDerivAt_variance_ouSemigroup hf ht)
+    (fun t _ ↦ neg_nonpos.2 (by positivity)) (tendsto_variance_ouSemigroup hf)
+  simpa only [neg_neg] using h.fun_neg
+
 end ProbabilityTheory

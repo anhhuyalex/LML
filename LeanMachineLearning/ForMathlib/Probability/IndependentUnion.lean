@@ -22,6 +22,7 @@ variables may have different laws.
 
 ## Main results
 
+* `ProbabilityTheory.iIndep.measureReal_biUnion_eq_one_sub_prod`: the probability of a union.
 * `ProbabilityTheory.iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion`: the lower bound for events
   of independent `σ`-algebras; `ProbabilityTheory.iIndepSet.mul_min_one_sum_le_measureReal_biUnion`:
   the form with the minimum, for independent events.
@@ -45,6 +46,19 @@ namespace ProbabilityTheory
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {s : Finset ι}
 
+/-- **The probability of a union of independent events** is `1 - ∏ i, (1 - P (A i))`, for events
+`A i` of independent `σ`-algebras. -/
+theorem iIndep.measureReal_biUnion_eq_one_sub_prod {m : ι → MeasurableSpace Ω}
+    (h : iIndep m P) {A : ι → Set Ω} (hAm : ∀ i ∈ s, MeasurableSet[m i] (A i))
+    (hA : ∀ i ∈ s, NullMeasurableSet (A i) P) :
+    P.real (⋃ i ∈ s, A i) = 1 - ∏ i ∈ s, (1 - P.real (A i)) := by
+  have := h.isProbabilityMeasure
+  have hinter : P.real (⋃ i ∈ s, A i)ᶜ = ∏ i ∈ s, (1 - P.real (A i)) := by
+    rw [compl_iUnion₂, measureReal_def, h.meas_biInter fun i hi ↦ (hAm i hi).compl,
+      ENNReal.toReal_prod]
+    exact Finset.prod_congr rfl fun i hi ↦ probReal_compl_eq_one_sub₀ (hA i hi)
+  rw [← hinter, probReal_compl_eq_one_sub₀ (s.nullMeasurableSet_biUnion hA), sub_sub_cancel]
+
 /-- **The union of independent events**: `P (⋃ i, A i) ≥ 1 - exp (-∑ i, P (A i))` for events `A i`
 of independent `σ`-algebras. -/
 theorem iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion {m : ι → MeasurableSpace Ω}
@@ -52,15 +66,8 @@ theorem iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion {m : ι → Measurable
     (hA : ∀ i ∈ s, NullMeasurableSet (A i) P) :
     1 - exp (-∑ i ∈ s, P.real (A i)) ≤ P.real (⋃ i ∈ s, A i) := by
   have := h.isProbabilityMeasure
-  have hunion : NullMeasurableSet (⋃ i ∈ s, A i) P := s.nullMeasurableSet_biUnion hA
-  have hinter : P.real (⋃ i ∈ s, A i)ᶜ = ∏ i ∈ s, (1 - P.real (A i)) := by
-    rw [compl_iUnion₂, measureReal_def, h.meas_biInter fun i hi ↦ (hAm i hi).compl,
-      ENNReal.toReal_prod]
-    exact Finset.prod_congr rfl fun i hi ↦ probReal_compl_eq_one_sub₀ (hA i hi)
-  have hle : ∏ i ∈ s, (1 - P.real (A i)) ≤ exp (-∑ i ∈ s, P.real (A i)) :=
-    Real.prod_one_sub_le_exp_neg_sum fun _ _ ↦ measureReal_le_one
-  rw [probReal_compl_eq_one_sub₀ hunion] at hinter
-  linarith
+  rw [h.measureReal_biUnion_eq_one_sub_prod hAm hA]
+  exact sub_le_sub_left (Real.prod_one_sub_le_exp_neg_sum fun _ _ ↦ measureReal_le_one) 1
 
 /-- `(1 - e⁻¹) min 1 x ≤ 1 - exp (-x)` for `x ≥ 0`, by convexity of the exponential function. -/
 theorem _root_.Real.one_sub_exp_neg_one_mul_min_le {x : ℝ} (hx : 0 ≤ x) :

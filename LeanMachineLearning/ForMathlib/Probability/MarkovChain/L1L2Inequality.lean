@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.MarkovChain.HeatSemigroup
 public import TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Probability.MarkovChain.Product.LogSobolev
@@ -151,42 +151,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ι → Type*} [∀ i, M
   [∀ i, MeasurableSingletonClass (T i)] [∀ i, Fintype (T i)]
   (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)]
 
-/-- The average of `g` over the coordinate `i`. -/
-private noncomputable def coordAverage (i : ι) : ((∀ i, T i) → ℝ) →ₗ[ℝ] ((∀ i, T i) → ℝ) where
-  toFun g x := ∫ y, g (update x i y) ∂π i
-  map_add' _ _ := funext fun _ => integral_add Integrable.of_finite Integrable.of_finite
-  map_smul' c g := funext fun x => integral_const_mul c fun y => g (update x i y)
-
-omit [Fintype ι] in
-private theorem coordAverage_apply (i : ι) (g : (∀ i, T i) → ℝ) (x : ∀ i, T i) :
-    coordAverage π i g x = ∫ y, g (update x i y) ∂π i := rfl
-
-omit [Fintype ι] in
-/-- Averages over two coordinates commute. -/
-private theorem coordAverage_comm (i j : ι) (g : (∀ i, T i) → ℝ) :
-    coordAverage π i (coordAverage π j g) = coordAverage π j (coordAverage π i g) := by
-  rcases eq_or_ne i j with rfl | hij
-  · rfl
-  funext x
-  simp only [coordAverage_apply]
-  rw [integral_integral_swap Integrable.of_finite]
-  simp only [update_comm hij]
-
-/-- The average over a coordinate has the same integral as the function. -/
-private theorem integral_coordAverage (i : ι) (g : (∀ i, T i) → ℝ) :
-    ∫ x, coordAverage π i g x ∂Measure.pi π = ∫ x, g x ∂Measure.pi π :=
-  (integral_pi_eq_integral_update π i Integrable.of_finite).symm
-
-/-- The squared `L²` distance from `g` to its average over the coordinate `i` is the mean of the
-variance of `g` in that coordinate. -/
-private theorem integral_sub_coordAverage_sq (i : ι) (g : (∀ i, T i) → ℝ) :
-    ∫ x, (g x - coordAverage π i g x) ^ 2 ∂Measure.pi π =
-      ∫ x, Var[fun y => g (update x i y); π i] ∂Measure.pi π := by
-  rw [integral_pi_eq_integral_update π i Integrable.of_finite]
-  refine integral_congr_ae (.of_forall fun x => ?_)
-  simp only [coordAverage_apply, update_idem]
-  rw [variance_eq_integral Measurable.of_discrete.aemeasurable]
-
 omit [∀ i, Fintype (T i)] in
 /-- The chain that redraws a coordinate from its law is reversible for the product measure. -/
 theorem Kernel.isReversible_coordinateKernel_const [∀ i, Countable (T i)] (w : ι → ℝ≥0) :
@@ -242,7 +206,7 @@ private theorem transitionMatrix_coordinateKernel_const_mulVec (w : ι → ℝ�
   rw [Kernel.transitionMatrix_mulVec]
   funext x
   rw [Kernel.integral_coordinateKernel_const, Finset.sum_apply]
-  rfl
+  simp only [Pi.smul_apply, coordAverage_apply, smul_eq_mul]
 
 /-- The redraw semigroup commutes with `g ↦ g - (average of g over the coordinate i)`. -/
 private theorem heatSemigroup_mulVec_sub_coordAverage [DecidableEq (∀ i, T i)] (w : ι → ℝ≥0)
@@ -350,8 +314,9 @@ private theorem variance_pi_eq_sum_integral [Nonempty ι] [DecidableEq (∀ i, T
   simp only [integral_const_mul] at hsub
   exact (mul_left_cancel₀ (inv_ne_zero hn0.ne') hsub).symm
 
+omit [∀ i, Fintype (T i)] in
 /-- The `L¹`–`L²` inequality when `α ≤ 1 / 2` and there is at least one coordinate. -/
-private theorem variance_pi_le_sum_of_le_half [Nonempty ι] {α : ℝ} (hα : 0 < α)
+private theorem variance_pi_le_sum_of_le_half [∀ i, Finite (T i)] [Nonempty ι] {α : ℝ} (hα : 0 < α)
     (hα2 : α ≤ 1 / 2)
     (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
     (f : (∀ i, T i) → ℝ) :
@@ -360,6 +325,7 @@ private theorem variance_pi_le_sum_of_le_half [Nonempty ι] {α : ℝ} (hα : 0 
         (α * (1 + log (lpNorm (f - coordAverage π i f) 2 (Measure.pi π) /
           lpNorm (f - coordAverage π i f) 1 (Measure.pi π))))) := by
   classical
+  have := fun i => Fintype.ofFinite (T i)
   set n : ℝ := (Fintype.card ι : ℝ) with hn
   have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   set w : ι → ℝ≥0 := fun _ => (Fintype.card ι : ℝ≥0)⁻¹ with hw
@@ -402,10 +368,9 @@ theorem variance_pi_le_sum_lpNorm_sq_div_log [∀ i, Finite (T i)] {α : ℝ} (h
         (1 + log (lpNorm (fun x => f x - ∫ y, f (update x i y) ∂π i) 2 (Measure.pi π) /
           lpNorm (fun x => f x - ∫ y, f (update x i y) ∂π i) 1 (Measure.pi π))) := by
   have := fun i => Fintype.ofFinite (T i)
-  change Var[f; Measure.pi π] ≤ 2 / α * ∑ i,
-    lpNorm (f - coordAverage π i f) 2 (Measure.pi π) ^ 2 /
-      (1 + log (lpNorm (f - coordAverage π i f) 2 (Measure.pi π) /
-        lpNorm (f - coordAverage π i f) 1 (Measure.pi π)))
+  have hδ (i : ι) : (fun x => f x - ∫ y, f (update x i y) ∂π i) = f - coordAverage π i f :=
+    funext fun x => by rw [Pi.sub_apply, coordAverage_apply]
+  simp only [hδ]
   have hterm (i : ι) : 0 ≤ lpNorm (f - coordAverage π i f) 2 (Measure.pi π) ^ 2 /
       (1 + log (lpNorm (f - coordAverage π i f) 2 (Measure.pi π) /
         lpNorm (f - coordAverage π i f) 1 (Measure.pi π))) := by

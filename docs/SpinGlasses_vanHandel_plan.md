@@ -32,7 +32,12 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Theorem 2.18 and Corollary 2.30 for finite chains | `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le`, `…integral_two_mul_dirichletForm_heatSemigroup_mulVec` | `ForMathlib/Probability/MarkovChain/Hypercontractivity.lean` |
 | Theorem 8.9 (Gross), both directions; Lemma 8.12 | `…IsReversible.lpNorm_heatSemigroup_mulVec_le`, `…mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le`, `…four_mul_mul_entropy_le_dirichletBilinForm_log` | same |
 | Theorem 8.17 on finite product spaces, constant `2/α` | `ProbabilityTheory.variance_pi_le_sum_lpNorm_sq_div_log` | `ForMathlib/Probability/MarkovChain/L1L2Inequality.lean` |
-| Corollary 8.19 (every function and influence forms), Problem 8.10, Theorem 8.24, Corollary 8.25 (constant `8 log((1-ε)/ε)`) | `…variance_pi_bernoulli_le_sum_div_log`, `…exists_setBernoulli_real_mul_log_card_le`, `…setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`, `IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc` | `ForMathlib/Probability/Combinatorics/FriedgutKalai.lean` |
+| Corollary 8.19 (every function and influence forms), Problem 8.10, Theorem 8.24, Corollary 8.25 and Problem 8.8 (constants `1` and `2 log((1-ε)/ε)`) | `…variance_pi_bernoulli_le_sum_div_log`, `…exists_setBernoulli_real_mul_log_card_le`, `…setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`, `IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc` | `ForMathlib/Probability/Combinatorics/FriedgutKalai.lean` |
+| Problem 8.12: the improved Poincaré inequality from the logarithmic Sobolev inequality and martingale increments, for products of finite spaces | `MeasureTheory.integral_sq_mul_log_le_entropy_sq`, `ProbabilityTheory.mul_integral_sq_mul_log_le_sum_integral_sq`, `ProbabilityTheory.mul_variance_mul_log_le_sum_integral_sq` | `ForMathlib/Probability/MartingaleLogSobolev.lean`, `ForMathlib/MeasureTheory/Integral/Pi/CoordinateAverage.lean` |
+| Problem 8.13: Friedgut's junta theorem, for products of finite spaces and for families of sets | `ProbabilityTheory.mul_integral_indicator_sub_sq_mul_log_le`, `ProbabilityTheory.exists_dependsOn_mul_symmDiff_mul_log_le`, `ProbabilityTheory.exists_setBernoulli_real_symmDiff_mul_log_le`, `ProbabilityTheory.exists_setBernoulli_real_symmDiff_lt` | `ForMathlib/Probability/JuntaApproximation.lean`, `ForMathlib/Probability/Combinatorics/FriedgutJunta.lean` |
+| Problem 8.1(b): every continuous function is a limit of probabilities | `ProbabilityTheory.exists_tendsto_setBernoulli_real`, `ProbabilityTheory.exists_abs_setBernoulli_real_sub_bernsteinApproximation_le` | `ForMathlib/Probability/Combinatorics/BernsteinFamilies.lean` |
+| Problem 8.2: the sets with at least `k` elements have the sharpest transition; influences and critical window of the majority | `ProbabilityTheory.setBernoulli_real_le_setOf_le_encard`, `ProbabilityTheory.sqrt_mul_variance_le_sum_pivotalSet_majority`, `ProbabilityTheory.sub_mul_sqrt_le_of_setBernoulli_real_majority_mem_Icc`, `ProbabilityTheory.setBernoulli_real_sub_le_sqrt_card_mul` | `ForMathlib/Probability/Combinatorics/{CardinalityThreshold,MajorityTransition}.lean` |
+| Problems 8.9 and 8.10(c): the tribes function, with the exact limit of the critical window; the size rounded up is a counterexample to 8.9(b) | `ProbabilityTheory.tendsto_setBernoulli_real_tribes`, `ProbabilityTheory.tendsto_card_mul_sub_of_tribes`, `ProbabilityTheory.tendsto_half_of_tribes_logb`, `ProbabilityTheory.eventually_ceil_logb_eq_and_tendsto_tribes` | `ForMathlib/Probability/Combinatorics/{Tribes,TribesTransition}.lean` |
 | Lemma 7.6 (Panchenko) | `MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le` | `ForMathlib/Probability/Moments/ConvexDomination.lean` |
 | Lemma 7.4, Rademacher half, under any convex increasing `Φ` | `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le` | `ForMathlib/Probability/Moments/Symmetrization.lean` |
 | Lemma 7.4, Gaussian half | `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian` | `ForMathlib/Probability/Moments/RademacherGaussian.lean` |
@@ -83,6 +88,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Derivative of an `Lᵖ` norm with a moving exponent, on any finite measure space; Gross's criterion; extension of kernel bounds from bounded functions to all functions | `MeasureTheory.hasDerivWithinAt_lpNorm_ofReal`, `…antitoneOn_lpNorm_ofReal`, `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc` | `ForMathlib/MeasureTheory/Function/LpNormDerivative.lean`, `ForMathlib/Probability/Kernel/HypercontractiveExtension.lean` |
 | Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
 | Gaussian `L¹`–`L²` inequality, constant 2 (Corollary 8.18), and the variance of the maximum, at most `4 / (2 + log n)` (Example 8.20) | `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log`, `…variance_iSup_stdGaussian_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/L1L2Inequality.lean`, `ForMathlib/Probability/Distributions/Gaussian/MaximumVariance.lean` |
+| Problem 8.11: when the Poincaré inequality can be improved; the variance is at least the squared norm of the mean gradient | `Real.concaveOn_inv_one_sub_log_div_two`, `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum`, `ProbabilityTheory.sq_norm_integral_fderiv_le_variance_stdGaussian`, `ProbabilityTheory.sum_sq_lpNorm_one_fderiv_le_variance_stdGaussian`, `ProbabilityTheory.sq_integral_fderiv_apply_le_variance_mul_variance` | `ForMathlib/Analysis/SpecialFunctions/InverseLogConcavity.lean`, `ForMathlib/Probability/OrnsteinUhlenbeck/L1L2Inequality.lean`, `ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/VarianceLowerBound.lean` |
 | Abstract `L¹`–`L²` inequality (Theorem 8.17) for every finite reversible chain, constant `4 / c` | `ProbabilityTheory.Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log`, `…_of_abs_le` | `ForMathlib/Probability/MarkovChain/L1L2Inequality.lean` |
 | Modulus of continuity of a sub-Gaussian process (Theorem 5.32, Remarks 5.33 and 5.34, Proposition 5.35), for all pairs at once and with no lower bound on covering numbers | `ProbabilityTheory.measure_exists_setLIntegral_coveringNumber_lt_sub_le`, `lintegral_iSup_ofReal_sub_div_setLIntegral_coveringNumber_le` | `ForMathlib/Probability/Moments/ModulusOfContinuity.lean` |
 | Lipschitz processes: maximal inequalities (Lemmas 5.1 and 5.7) and improved chaining (Theorem 5.31) | `ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log`, `…expectedSup_le_mul_lintegral_add_lintegral_sqrt_log` | `ForMathlib/Probability/Moments/LipschitzProcess.lean` |
@@ -487,6 +493,26 @@ LML: the mean form with the empirical Rademacher complexity
 * `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept beside the version for a.e. strongly
   measurable functions, because it has 13 callers. The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
   and `CombinatorialExpectedSup.lean` are kept apart: a common form would double a constant.
+
+* Problem 8.2(a): Tau Ceti's `integral_le_integral_thresholdTest_of_monotone_likelihood_ratio` is more general than the
+  comparison in `CardinalityThreshold.lean`. The direct proof for finite sums is kept: it includes the end points of the
+  parameter interval and needs no densities. The constants `√(2 n)` and `√n` of the majority are not optimal: the sum of the
+  influences at `p = 1/2` is asymptotic to `√(2 n / π)`.
+* The growth of the odds of an increasing event (`IsUpperSet.setBernoulli_real_odds_mul_exp_sub_le`) now has an arbitrary
+  lower bound for the influences; the Bollobás–Thomason, Friedgut–Kalai and majority windows are three cases.
+* `TauCeti.Reliability.setBernoulli_real_image_coe_eq_reliability` keeps its own short proof beside
+  `ProbabilityTheory.setBernoulli_real_eq_sum_powerset`: it is stated through a product over all components.
+* Problems 8.1(a) and 5.6 are in Tau Ceti and Mathlib, and are linked in the blueprint.
+
+* Problems 8.12 and 8.13 are stated for products of finite spaces. A logarithmic Sobolev inequality with a variance on the
+  right side, `α Ent (g²) ≤ Var g` for all `g`, forces the measure to be a finite sum of atoms, so finite spaces are the
+  natural generality. The averages over coordinates are shared with the proof of the `L¹`–`L²` inequality.
+* The constants in Theorem 8.24 and Corollary 8.25 come from Problem 8.12 instead of the `L¹`–`L²` inequality: `1` and `2`
+  instead of `4` and `8`. The junta theorem holds for all families and all `p`; monotonicity is only used to make the
+  approximating family increasing. Its rounding step is stated for every conditional probability
+  (`MeasureTheory.measureReal_symmDiff_half_le_condExp_le`).
+* Problem 8.11(c): `sq_norm_integral_fderiv_le_variance_stdGaussian` is for Lipschitz functions on Euclidean space, by the
+  semigroup; the version for Gaussian vectors in Banach spaces needs a differentiable function. Neither implies the other.
 
 ## To do
 
