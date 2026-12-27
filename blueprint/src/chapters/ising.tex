@@ -1256,9 +1256,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   \lean{MeasureTheory.Current.tsum_pair_eq_mul_of_disjoint}
   \uses{thm:random_current_switching}
   \leanok
-  Let $A,B\subseteq E$ be disjoint, such that the characters of $A$ and of $B$ generate subgroups
-  which meet only in $1$. Let $\alpha,\alpha'$ belong to the first subgroup and $\beta,\beta'$ to the
-  second. Let $F$ be bounded, zero on every current which uses an edge outside $A\cup B$, and
+  Let $A,B\subseteq E$ be disjoint, such that the characters of $A$ and of $B$ lie in subgroups $H$
+  and $K$ which meet only in $1$. Let $\alpha,\alpha'\in H$ and $\beta,\beta'\in K$. Let $F$ be bounded, zero on every current which uses an edge outside $A\cup B$, and
   independent of the current on $A$. Then
   \[
     \sum_{\partial n_1=\alpha\beta,\ \partial n_2=\alpha'\beta'}w(n_1)w(n_2)F(n_1+n_2)
@@ -1272,6 +1271,33 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Only currents supported on $A\cup B$ contribute. Their weights factorize, and their source is
   $\alpha\beta$ exactly when the two parts have sources $\alpha$ and $\beta$.
+\end{proof}
+
+\begin{theorem}[Correlations and currents]
+  \label{thm:current_correlation_claims}
+  \lean{MeasureTheory.Current.integral_tilted_count_character,
+    MeasureTheory.Current.tsum_current_one_pos,
+    MeasureTheory.Current.tsum_current_subset_mul_le,
+    MeasureTheory.Current.tsum_pair_mul_tsum_eq,
+    MeasureTheory.Current.tsum_pair_mul_tsum_le}
+  \uses{thm:random_current_switching, thm:current_factorization}
+  \leanok
+  Let $X$ be finite. The mean of a character $\psi$ under the Gibbs measure is $Z(\psi)/Z(1)$, with
+  $Z(1)>0$, and for $J\ge0$ it does not increase when the edges outside $A$ are left out
+  (Griffiths). In the setting of the factorization theorem, with double current
+  $T(\psi_1,\psi_2)=\sum_{\partial n_i=\psi_i}w(n_1)w(n_2)F(n_1+n_2)$,
+  \[
+    T(\alpha\beta,1)\,Z_A(1)=T(\beta,1)\,Z_A(\alpha),
+    \qquad
+    T(\alpha\beta,\alpha)\,Z(1)\le T(\alpha\beta,1)\,Z(\alpha),
+  \]
+  the second for $J\ge0$ and $F\ge0$. These are Claims 2 and 1 in Duminil-Copin and Tassion's proof
+  of Lemma 2.6, for arbitrary characters.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The first statement is the random current representation and Griffiths' inequality. The claims
+  follow from the factorization theorem, and for the second from monotonicity.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

@@ -342,23 +342,19 @@ private lemma prod_eq_mul_of_disjoint {M : Type*} [CommMonoid M] {A B : Finset E
 
 /-- A current supported on two sets of edges with independent characters has the source `γ δ` if
 and only if its two parts have the sources `γ` and `δ`. -/
-private lemma source_eq_mul_iff {A B : Finset E} (hAB : Disjoint A B)
-    (hχ : Disjoint (Subgroup.closure (χ '' A)) (Subgroup.closure (χ '' B))) {γ δ : X →* ℤˣ}
-    (hγ : γ ∈ Subgroup.closure (χ '' A)) (hδ : δ ∈ Subgroup.closure (χ '' B)) {n : E → ℕ}
+private lemma source_eq_mul_iff {A B : Finset E} (hAB : Disjoint A B) {H K : Subgroup (X →* ℤˣ)}
+    (hH : ∀ a ∈ A, χ a ∈ H) (hK : ∀ b ∈ B, χ b ∈ K) (hHK : Disjoint H K) {γ δ : X →* ℤˣ}
+    (hγ : γ ∈ H) (hδ : δ ∈ K) {n : E → ℕ}
     (hn : ∀ e ∉ A ∪ B, n e = 0) :
     (∂ n) = γ * δ ↔ ∏ a : A, χ a ^ n a = γ ∧ ∏ b : B, χ b ^ n b = δ := by
   classical
   rw [prod_eq_mul_of_disjoint hAB (fun e ↦ χ e ^ n e) fun e he ↦ by rw [hn e he, pow_zero]]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
-  have hm : ∏ a : A, χ a ^ n a ∈ Subgroup.closure (χ '' A) :=
-    prod_mem fun a _ ↦ pow_mem
-      (Subgroup.subset_closure (Set.mem_image_of_mem χ (mem_coe.2 a.property))) _
-  have hk : ∏ b : B, χ b ^ n b ∈ Subgroup.closure (χ '' B) :=
-    prod_mem fun b _ ↦ pow_mem
-      (Subgroup.subset_closure (Set.mem_image_of_mem χ (mem_coe.2 b.property))) _
+  have hm : ∏ a : A, χ a ^ n a ∈ H := prod_mem fun a _ ↦ pow_mem (hH a a.property) _
+  have hk : ∏ b : B, χ b ^ n b ∈ K := prod_mem fun b _ ↦ pow_mem (hK b b.property) _
   have hq : γ⁻¹ * ∏ a : A, χ a ^ n a = δ * (∏ b : B, χ b ^ n b)⁻¹ := by
     rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
-  have h1 := Subgroup.disjoint_def.1 hχ (mul_mem (inv_mem hγ) hm) (hq ▸ mul_mem hδ (inv_mem hk))
+  have h1 := Subgroup.disjoint_def.1 hHK (mul_mem (inv_mem hγ) hm) (hq ▸ mul_mem hδ (inv_mem hk))
   refine ⟨(inv_mul_eq_one.1 h1).symm, ?_⟩
   rw [hq] at h1
   exact (mul_inv_eq_one.1 h1).symm
@@ -401,16 +397,15 @@ private lemma tsum_pair_eq_tsum_restrict {A B : Finset E} (hAB : Disjoint A B)
   rw [← hinj.tsum_eq hrange]
   exact tsum_congr fun x ↦ (hfg (Φ x) (h0 _ _) (h0 _ _)).trans (congrArg g (hres x))
 
-/-- **Factorization of double currents.** Let the characters of the edges in `A` and in `B`
-generate disjoint subgroups. If `F` vanishes on the currents which use an edge outside `A ∪ B`, and
+/-- **Factorization of double currents.** Let the characters of the edges in `A` and in `B` lie
+in subgroups `H` and `K` which meet only in `1`. If `F` vanishes on the currents which use an edge
+    outside `A ∪ B`, and
 does not depend on the current on `A`, then the double current weighted by `F` is the product of the
 two sums over currents on `A` and a double current on `B`. -/
 theorem tsum_pair_eq_mul_of_disjoint [DecidableEq (X →* ℤˣ)] {A B : Finset E}
-    (hAB : Disjoint A B)
-    (hχ : Disjoint (Subgroup.closure (χ '' A)) (Subgroup.closure (χ '' B)))
-    {α α' β β' : X →* ℤˣ} (hα : α ∈ Subgroup.closure (χ '' A))
-    (hα' : α' ∈ Subgroup.closure (χ '' A)) (hβ : β ∈ Subgroup.closure (χ '' B))
-    (hβ' : β' ∈ Subgroup.closure (χ '' B)) {F : (E → ℕ) → ℝ} {C : ℝ} (hF : ∀ n, |F n| ≤ C)
+    (hAB : Disjoint A B) {H K : Subgroup (X →* ℤˣ)} (hH : ∀ a ∈ A, χ a ∈ H)
+    (hK : ∀ b ∈ B, χ b ∈ K) (hHK : Disjoint H K) {α α' β β' : X →* ℤˣ} (hα : α ∈ H)
+    (hα' : α' ∈ H) (hβ : β ∈ K) (hβ' : β' ∈ K) {F : (E → ℕ) → ℝ} {C : ℝ} (hF : ∀ n, |F n| ≤ C)
     (hsupp : ∀ n, F n ≠ 0 → ∀ e ∉ A ∪ B, n e = 0)
     (hdep : ∀ n n', (∀ e ∉ A, n e = n' e) → F n = F n') :
     ∑' p : (E → ℕ) × (E → ℕ), (if (∂ p.1) = α * β ∧ (∂ p.2) = α' * β' then
@@ -446,7 +441,8 @@ theorem tsum_pair_eq_mul_of_disjoint [DecidableEq (X →* ℤˣ)] {A B : Finset 
     · simp [h, h1 e (by simp [he, h]), h2 e (by simp [he, h])]
   dsimp only
   rw [hobs, hw p.1 h1, hw p.2 h2]
-  simp only [source_eq_mul_iff χ hAB hχ hα hβ h1, source_eq_mul_iff χ hAB hχ hα' hβ' h2]
+  simp only [source_eq_mul_iff χ hAB hH hK hHK hα hβ h1,
+    source_eq_mul_iff χ hAB hH hK hHK hα' hβ' h2]
   split_ifs <;> first | (exfalso; tauto) | ring
 
 end MeasureTheory.Current

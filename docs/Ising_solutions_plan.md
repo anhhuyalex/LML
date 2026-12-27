@@ -284,6 +284,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Truncated correlations as a double current, for any characters (`tsum_current_mul_sub`).
   - [x] Factorization of double currents over edge sets with independent characters
     (`tsum_pair_eq_mul_of_disjoint`). No graph is used; the cluster decomposition is a special case.
+  - [x] Correlations as ratios of current sums and the two claims of the proof of Lemma 2.6, for any
+    characters (`RandomCurrentCorrelation.lean`). Griffiths' inequality is the existing
+    `abs_integral_tilted_character_le`.
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
