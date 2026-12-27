@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
+public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 
@@ -40,6 +42,8 @@ functions `f t` have to be regular in the field, uniformly in `t`, but only meas
 * `SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add`: the limits of the two systems
   have the same averages of the bounded continuous functions of finitely many overlaps.
 * `SpinGlasses.eq_of_tendsto_overlapArray_patterns_add`: the two limits are equal.
+* `SpinGlasses.tendsto_asymptoticallyLikely_patterns_add`: convergence in probability for finitely
+  many replicas passes from the systems with `M` patterns to those with `M + m` patterns.
 -/
 
 @[expose] public section
@@ -243,5 +247,93 @@ theorem eq_of_tendsto_overlapArray_patterns_add [l.NeBot]
   ProbabilityMeasure.toMeasure_injective <| Measure.ext_of_forall_integral_block_eq fun _ F =>
     integral_eq_of_tendsto_overlapArray_patterns_add hg hf hfL hB hH hΛ hΛo hΓ hΛeq hΛoeq
       F.continuous fun Q => (Real.norm_eq_abs _).symm.trans_le (F.norm_coe_le_norm Q)
+
+/-! ### Likely events for finitely many replicas -/
+
+/-- **Finitely many patterns with bounded energies change the probabilities of replica events by a
+bounded factor.** If `|f| ≤ B`, the probability that the replicas `σ (e j)`, `j ∈ J`, are in `D` is
+at most `exp (2 |J| m B)` times larger with `M + m` patterns than with `M` patterns. -/
+theorem measureReal_replicas_patterns_add_le {S X Ω : Type*} [Finite S] [Nonempty S]
+    [MeasurableSpace S] [DiscreteMeasurableSpace S] [MeasurableSpace X] [MeasurableSpace Ω]
+    {κ : Measure X} [IsProbabilityMeasure κ] {θ : X → Θ} {g : S → X → ℝ} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {H : Ω → S → ℝ} (hf : Measurable (uncurry f)) (hθ : Measurable θ)
+    (hg : ∀ s, Measurable (g s)) (hH : ∀ s, Measurable fun z => H z s) {B : ℝ}
+    (hB : ∀ t x, |f t x| ≤ B) (M m : ℕ) {J : Type*} [Fintype J] {e : J → ℕ} (he : Injective e)
+    (D : Set (J → S)) :
+    (((Measure.pi fun _ : Fin (M + m) => κ).prod Q).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ, g, H, ω]).real
+          {σ | (fun j => σ (e j)) ∈ D} ≤
+      Real.exp (2 * Fintype.card J * (m * B)) *
+        (((Measure.pi fun _ : Fin M => κ).prod Q).bind fun ω =>
+          Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ, g, H, ω]).real
+            {σ | (fun j => σ (e j)) ∈ D} := by
+  have hD : MeasurableSet D := D.toFinite.measurableSet
+  have hE (n : ℕ) (s : S) : Measurable fun ω : (Fin n → X) × Ω =>
+      ∑ b, f (θ (ω.1 b)) (g s (ω.1 b)) + H ω.2 s :=
+    (Finset.measurable_fun_sum _ fun b _ => hf.comp (by fun_prop :
+      Measurable fun ω : (Fin n → X) × Ω => (θ (ω.1 b), g s (ω.1 b)))).add
+        ((hH s).comp measurable_snd)
+  have hprob (n : ℕ) (ω : (Fin n → X) × Ω) : IsProbabilityMeasure typedGibbs[f, θ, g, H, ω] :=
+    isProbabilityMeasure_tilted .of_finite
+  -- the probability is the mean of a replica average
+  have hreal (n : ℕ) : (((Measure.pi fun _ : Fin n => κ).prod Q).bind fun ω =>
+      Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ, g, H, ω]).real {σ | (fun j => σ (e j)) ∈ D} =
+        ∫ ω, ∫ τ : J → S, D.indicator 1 τ ∂Measure.pi (fun _ => typedGibbs[f, θ, g, H, ω])
+          ∂((Measure.pi fun _ : Fin n => κ).prod Q) := by
+    refine (integral_indicator_one (hD.preimage (by fun_prop : Measurable fun σ : ℕ → S =>
+      fun j => σ (e j)))).symm.trans ?_
+    exact Measure.integral_bind_infinitePi_comp (measurable_typedGibbs hf hθ hg hH) he
+      (stronglyMeasurable_one.indicator hD) (C := 1) fun τ => by
+        simpa using norm_indicator_le_norm_self (1 : (J → S) → ℝ) τ
+  -- the restriction to the first `M` patterns
+  have hmp : MeasurePreserving (fun ω : (Fin (M + m) → X) × Ω => (fun b => ω.1 (Fin.castAdd m b),
+      ω.2)) ((Measure.pi fun _ : Fin (M + m) => κ).prod Q)
+        ((Measure.pi fun _ : Fin M => κ).prod Q) :=
+    (measurePreserving_pi_comp_injective κ (Fin.castAdd_injective M m)).prod (.id Q)
+  rw [hreal, hreal, ← hmp.integral_comp_of_aestronglyMeasurable
+    (measurable_integral_pi_tilted (measurable_from_prod_countable_left (hE M))
+      ((stronglyMeasurable_one.indicator hD).measurable.comp measurable_snd)).aestronglyMeasurable]
+  refine integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp
+    (E₀ := fun (ω : (Fin (M + m) → X) × Ω) s =>
+      ∑ b, f (θ (ω.1 (Fin.castAdd m b))) (g s (ω.1 (Fin.castAdd m b))) + H ω.2 s)
+    (measurable_from_prod_countable_left fun s => (hE M s).comp hmp.measurable)
+    (measurable_from_prod_countable_left (hE (M + m))) (fun _ => .of_finite) (fun ω s => ?_)
+    ((stronglyMeasurable_one.indicator hD).measurable.comp measurable_snd) (M := 1)
+    (fun _ _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
+    fun _ _ => Set.indicator_le_self' (fun _ _ => zero_le_one) _
+  rw [Fin.sum_univ_add, add_sub_add_right_eq_sub, add_sub_cancel_left]
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_sum fun _ _ => hB _ _).trans_eq (by simp))
+
+/-- **Convergence in probability with finitely many more patterns.** Let the energies of the
+patterns be bounded. If a function `F i` of finitely many replicas converges in probability in the
+systems with `M i` patterns, then it has the same limit in the systems with `M i + m` patterns. -/
+theorem tendsto_asymptoticallyLikely_patterns_add [∀ i, IsProbabilityMeasure (κ i)]
+    (hf : Measurable (uncurry f)) (hθ : ∀ i, Measurable (θ i)) (hg : ∀ i s, Measurable (g i s))
+    (hH : ∀ i s, Measurable fun z => H i z s) {B : ℝ} (hB : ∀ t x, |f t x| ≤ B) {J Y : Type*}
+    [Finite J] {e : J → ℕ} (he : Injective e) {F : ∀ i, (J → S i) → Y} {L : Filter Y}
+    (h : Tendsto (fun x : Σ i, ℕ → S i => F x.1 fun j => x.2 (e j))
+      (asymptoticallyLikely l fun i =>
+      ((Measure.pi fun _ : Fin (M i) => κ i).prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ i, g i, H i, ω]) L) :
+    Tendsto (fun x : Σ i, ℕ → S i => F x.1 fun j => x.2 (e j)) (asymptoticallyLikely l fun i =>
+      ((Measure.pi fun _ : Fin (M i + m) => κ i).prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ i, g i, H i, ω]) L := by
+  have := Fintype.ofFinite J
+  have hprob (i) (n : ℕ) (ω : (Fin n → X i) × Ω i) :
+      IsProbabilityMeasure typedGibbs[f, θ i, g i, H i, ω] :=
+    isProbabilityMeasure_tilted .of_finite
+  have hbind (i) (n : ℕ) : IsProbabilityMeasure
+      (((Measure.pi fun _ : Fin n => κ i).prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ i, g i, H i, ω]) :=
+    isProbabilityMeasure_bind (Measure.measurable_infinitePi_const
+      (measurable_typedGibbs hf (hθ i) (hg i) (hH i))).aemeasurable (.of_forall fun _ =>
+        inferInstance)
+  refine fun A hA => eventually_asymptoticallyLikely_iff_measureReal.2 ?_
+  have h0 := eventually_asymptoticallyLikely_iff_measureReal.1 (h hA)
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun i => ?_)
+    (by simpa only [mul_zero] using h0.const_mul (Real.exp (2 * Fintype.card J * (m * B))))
+  exact measureReal_replicas_patterns_add_le hf (hθ i) (hg i) (hH i) hB (M i) m he
+    {τ | F i τ ∉ A}
 
 end SpinGlasses

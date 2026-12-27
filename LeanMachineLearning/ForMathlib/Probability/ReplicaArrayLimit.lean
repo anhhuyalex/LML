@@ -37,7 +37,11 @@ many replicas converge to the average of the observable in the limit.
 * `ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem`: if the mean mass of random sets
   tends to zero, then a replica is asymptotically not in these sets.
 * `ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist`: an observable that
-  concentrates at a point converges to this point along the samples.
+  concentrates at a point converges to this point along the samples;
+  `ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_sq_sub` is the version
+  for the mean square.
+* `MeasureTheory.Measure.map_uncurry_bind_map_prodMk`: the law of the array as an image of the joint
+  law of the randomness and of the sample.
 -/
 
 @[expose] public section
@@ -81,6 +85,17 @@ theorem map_bind_map_eq_map_bind {Ω Z Y W : Type*} [MeasurableSpace Ω] [Measur
   have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
   rw [map_map hg hΦω]
   exact congrArg (fun k => (κ ω).map k) (funext (hgh ω))
+
+/-- The law of the array `Φ ω z`, where `z` is a sample from the random measure `κ ω`, is the image
+under `Φ` of the joint law of `ω` and `z`. -/
+theorem map_uncurry_bind_map_prodMk {Ω Z Y : Type*} [MeasurableSpace Ω] [MeasurableSpace Z]
+    [MeasurableSpace Y] {P : Measure Ω} {κ : Ω → Measure Z} [∀ ω, IsFiniteMeasure (κ ω)]
+    (hκ : Measurable κ) {Φ : Ω → Z → Y} (hΦ : Measurable (uncurry Φ)) :
+    (P.bind fun ω => (κ ω).map (Prod.mk ω)).map (uncurry Φ) =
+      P.bind fun ω => (κ ω).map (Φ ω) := by
+  rw [map_bind (measurable_map_of_measurable_of_measurable_uncurry (Φ := Prod.mk) hκ
+    measurable_id).aemeasurable hΦ.aemeasurable]
+  exact congrArg _ (funext fun ω => map_map hΦ measurable_prodMk_left)
 
 /-- **Averages of observables of a sample from a random measure converge with the laws of the
 arrays.** Let `Λ i` be the law of the array `Φ i ω σ`, where `σ` is a sample from the random
@@ -275,5 +290,30 @@ theorem _root_.ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_in
     (integrable_const (1 : ℝ)).indicator (hB i)
   simpa only [integral_indicator_one (hB i), abs_dist] using
     Measure.integral_bind (hG i).aemeasurable h2
+
+/-- **An observable that concentrates in mean square converges along the samples.** If the mean of
+`(D i - c)²` for the bounded real observable `D i` tends to zero, first under the random measure
+`G i a` and then in `a`, then the values of `D i` at the points of a sample converge to `c` in
+probability. -/
+theorem _root_.ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_sq_sub
+    {ι : Type*} {l : Filter ι} {S A : ι → Type*} [∀ i, MeasurableSpace (S i)]
+    [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)} [∀ i, IsFiniteMeasure (μ i)]
+    {G : ∀ i, A i → Measure (S i)} [∀ i a, IsProbabilityMeasure (G i a)]
+    (hG : ∀ i, Measurable (G i)) {D : ∀ i, S i → ℝ} {c : ℝ} (hD : ∀ i, Measurable (D i)) {K : ℝ}
+    (hK : ∀ i s, |D i s| ≤ K)
+    (h : Tendsto (fun i => ∫ a, ∫ s, (D i s - c) ^ 2 ∂G i a ∂μ i) l (𝓝 0)) {T : Type*} (k : T) :
+    Tendsto (fun x : Σ i, T → S i => D x.1 (x.2 k)) (asymptoticallyLikely l fun i =>
+      (μ i).bind fun a => Measure.infinitePi fun _ : T => G i a) (𝓝 c) := by
+  have hdist (x : ℝ) : dist ((x - c) ^ 2) 0 = (x - c) ^ 2 := by rw [Real.dist_0_eq_abs, abs_sq]
+  have h1 := tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist hG
+    (D := fun i s => (D i s - c) ^ 2) (c := 0)
+    (fun i => by simpa only [hdist] using ((hD i).sub_const c).pow_const 2) (K := (K + |c|) ^ 2)
+    (fun i s => by
+      rw [hdist, ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by gcongr; exact hK i s)) 2)
+    (by simpa only [hdist] using h) k
+  have h2 := h1.sqrt
+  simp only [Real.sqrt_zero, Real.sqrt_sq_eq_abs] at h2
+  exact tendsto_iff_dist_tendsto_zero.2 h2
 
 end MeasureTheory.Measure

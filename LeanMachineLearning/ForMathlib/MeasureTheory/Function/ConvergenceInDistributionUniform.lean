@@ -18,7 +18,10 @@ generated uniformity, for example a countable product of metric spaces.
 
 ## Main results
 
-* `MeasureTheory.TendstoInDistribution.of_tendsto_asymptoticallyLikely_uniformity`.
+* `MeasureTheory.TendstoInDistribution.of_tendsto_asymptoticallyLikely_uniformity`: the theorem for
+  random elements.
+* `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity`: the theorem
+  for families of laws.
 -/
 
 public section
@@ -68,5 +71,30 @@ theorem TendstoInDistribution.of_tendsto_asymptoticallyLikely_uniformity {ι E �
     integral_map (hY i) hF.continuous.measurable.aestronglyMeasurable,
     integral_map (hX.forall_aemeasurable i) hF.continuous.measurable.aestronglyMeasurable,
     sub_add_cancel]
+
+/-- **Slutsky's theorem for laws.** Let `Λ i` and `Λ' i` be the laws of `X i` and of `Y i`, where
+`Y i` is close to `X i` with a probability that tends to one, for every entourage. If the laws `Λ i`
+converge weakly to `Γ`, then the laws `Λ' i` converge weakly to `Γ`. -/
+theorem ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity {ι E : Type*}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [UniformSpace E]
+    [(𝓤 E).IsCountablyGenerated] [MeasurableSpace E] [OpensMeasurableSpace E] {l : Filter ι}
+    [l.IsCountablyGenerated] {X Y : ∀ i, Ω i → E} (hX : ∀ i, AEMeasurable (X i) (P i))
+    (hY : ∀ i, AEMeasurable (Y i) (P i)) {Λ Λ' : ι → ProbabilityMeasure E}
+    (hΛ : ∀ i, (Λ i : Measure E) = (P i).map (X i))
+    (hΛ' : ∀ i, (Λ' i : Measure E) = (P i).map (Y i)) {Γ : ProbabilityMeasure E}
+    (hlim : Tendsto Λ l (𝓝 Γ))
+    (h : Tendsto (fun x : Σ i, Ω i => (X x.1 x.2, Y x.1 x.2)) (asymptoticallyLikely l P) (𝓤 E)) :
+    Tendsto Λ' l (𝓝 Γ) := by
+  have (i : ι) : IsProbabilityMeasure (P i) :=
+    (Measure.isProbabilityMeasure_map_iff (hX i)).1 (hΛ i ▸ inferInstance)
+  have hlim' : TendstoInDistribution X l (id : E → E) P (Γ : Measure E) := by
+    refine ⟨hX, aemeasurable_id, ?_⟩
+    convert hlim using 2
+    · exact Subtype.ext (hΛ _).symm
+    · exact Subtype.ext Measure.map_id
+  have hY' := (hlim'.of_tendsto_asymptoticallyLikely_uniformity hY h).tendsto
+  convert hY' using 2
+  · exact Subtype.ext (hΛ' _)
+  · exact Subtype.ext Measure.map_id.symm
 
 end MeasureTheory

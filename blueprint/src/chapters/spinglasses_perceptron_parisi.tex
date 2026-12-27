@@ -5038,6 +5038,43 @@ Let $p$ be the quantile path of $R_{12}$, and let $S^m(p)$ be the conjugate of t
 Here $C_0+em=\psi(m)+\frac c2$. By (c) the other terms cancel.
 \end{proof}
 
+\begin{theorem}[Restored covariances with a teacher]\label{thm:pp:teacher-restored-covariance}
+  \lean{SpinGlasses.measureReal_replicas_patterns_add_le,
+        SpinGlasses.tendsto_asymptoticallyLikely_patterns_add,
+        SpinGlasses.tendsto_typedArray_map_of_tendsto_sub,
+        SpinGlasses.isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub,
+        SpinGlasses.ae_restored_covariance_of_tendsto_sub,
+        SpinGlasses.ae_restored_covariance_of_teacher,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity,
+        MeasureTheory.Measure.map_uncurry_bind_map_prodMk,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_sq_sub}
+  \leanok
+  \uses{prop:pp:restored-covariance, thm:pp:teacher-residual, def:pp:typed-field}
+\litsource{No source found for this form; without a teacher OpenAI 2026, Proposition~6.2}
+Consider patterns with random types and centered Gaussian fields with the covariance $q_i$, $q_i(\sigma,\sigma)=1$ (Definition~\ref{def:pp:typed-field}). Let $u_t$ be the energy of a pattern of the type $t$ at its field, and let $u_t$, $u_t'$, $u_t''$ and $x\,u_t'(x)$ be bounded uniformly in $t$. Let $H_i$ be an additional energy that is independent of the patterns.
+
+(1) Let $|u_t|\le B$. The probability that finitely many replicas $\sigma^j$, $j\in J$, are in a given set is at most $e^{2|J|mB}$ times larger with $M+m$ patterns than with $M$ patterns. So a function of finitely many replicas that converges in probability in the systems with $M_i$ patterns has the same limit in the systems with $M_i+m$ patterns.
+
+(2) Let $N_i\to\infty$ and $(M_i+2)/N_i\to\alpha$. Let $R_i(\sigma,\sigma')$ be any numbers, and let $e$ be an increasing bijection of $\mathbb R$ with $e(1)=1$. Suppose that $q_i(\sigma^k,\sigma^l)-e(R_i(\sigma^k,\sigma^l))\to0$ in probability in the systems with $M_i$ patterns, that the arrays of the $R_i$ in these systems converge in law to a Ghirlanda--Guerra overlap law $\Gamma$ with the diagonal $1$, and that the arrays of $R_i$, $B_N$ and $C_N$ of Proposition~\ref{prop:pp:restored-covariance} in the systems with $M_i+2$ patterns converge in law. Then in the limit $R$ has the law $\Gamma$, and there are a nondecreasing function $a$ with values in $[0,\alpha\sup|u'|^2]$ and a number $c$ such that almost surely
+\[
+ B_{kl}=a(R_{kl})\quad(k\ne l),\qquad B_{kk}=a(1),\qquad C_k=c,\qquad c+a(1)=\mathbb E\,e(R_{12})a(R_{12}).
+\]
+
+(3) Let the fields be the residual fields of Theorem~\ref{thm:pp:teacher-residual} on sets of configurations $\sigma\ne\pm\tau$, and let $R_{kl}$ be the overlap. Suppose that the overlap $R(\sigma)$ with the teacher satisfies $\mathbb E\langle(R(\sigma)-m)^2\rangle\to0$ in the systems with $M_i$ patterns, where $m^2<1$. Under the assumptions on the convergence of the arrays in (2), there are a nondecreasing function $a\ge0$ and a number $c$ such that almost surely $B_{kl}=(1-m^2)a(R_{kl})$ for $k\ne l$, $B_{kk}=(1-m^2)a(1)$ and $C_k=c$, and
+\[
+ c=\mathbb E R_{12}a(R_{12})-a(1)+m^2\big(a(1)-\mathbb E a(R_{12})\big).
+\]
+This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The energies with and without the $m$ patterns differ by at most $mB$. So the density of one replica changes at most by the factor $e^{2mB}$, for every value of the patterns. The first $M$ of $M+m$ patterns have the law of $M$ patterns.
+
+(2) By (1), $q_i-e(R_i)\to0$ in probability also with $M_i+2$ patterns. By Slutsky's theorem the arrays with $q_i$ in place of $R_i$ converge in law to the image of the limit under $R\mapsto e(R)$, in both systems. The image of $\Gamma$ has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so it is positive semidefinite, and its diagonal is $e(1)=1$. Proposition~\ref{prop:pp:restored-covariance}, in its form for general covariances, gives a nondecreasing function $a'$ and $c$ with $B_{kl}=a'(e(R_{kl}))$ and $c+a'(1)=\mathbb E\,e(R_{12})a'(e(R_{12}))$. Take $a=a'\circ e$.
+
+(3) The assumption gives $R(\sigma^k)\to m$ in probability. By Theorem~\ref{thm:pp:teacher-residual} the condition of (2) holds with $e(r)=(r-m^2)/(1-m^2)$. Divide the function $a$ of (2) by $1-m^2$. The last identity in (2) becomes $c+(1-m^2)a(1)=\mathbb E(R_{12}-m^2)a(R_{12})$.
+\end{proof}
+
 \begin{theorem}[Exchangeability of the spins in the presence of a teacher]\label{thm:pp:teacher-exchangeability}
   \lean{SpinGlasses.map_replicas_with_teacher_comp_perm,
         SpinGlasses.identDistrib_residualEnergy_comp_perm,
