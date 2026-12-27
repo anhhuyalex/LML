@@ -416,9 +416,7 @@ theorem eventually_le_integral_teacher_increments [l.IsCountablyGenerated] {z₀
     simpa [add_mul, div_eq_mul_inv] using hα.add ((tendsto_inv_atTop_zero.comp hNr).const_mul 2)
   obtain ⟨C, -, hC⟩ := exists_forall_neg_le_teacher_spin_increment (ν := ν) hfm hf hR hD (α + 1) L b
   have hne (i) (hi : 4 ≤ N i) : Nonempty nonTeacher[N i, τ i] :=
-    (nonempty_awayTeacher (ρ := 1 / 2) (by
-      have : (4 : ℝ) ≤ N i := by exact_mod_cast hi
-      linarith) (by norm_num) (τ i)).map Subtype.val
+    nonempty_nonTeacher_of_four_le hi (τ i)
   have hne' (i) (hi : 4 ≤ N i) : Nonempty nonTeacher[N i + 1, addSpin[τ i, z₀ i]] :=
     nonempty_nonTeacher_addSpin (by omega) (hne i hi) (z₀ i)
   refine eventually_sub_le_integral_of_forall_seq (m := -C + α * -K)

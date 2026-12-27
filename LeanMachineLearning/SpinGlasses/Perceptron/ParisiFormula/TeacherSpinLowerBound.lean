@@ -304,6 +304,13 @@ theorem nonempty_awayTeacher {N : ℕ} {ρ : ℝ} (hN : 2 ≤ ρ * N) (hρ : ρ 
     exact h1.trans ((zero_add _).trans_le ((div_le_iff₀ (by positivity)).2 hN))
   exact ⟨⟨⟨σ, h2.trans_lt hρ⟩, h2⟩⟩
 
+/-- For at least four spins there are configurations other than `±` the teacher. -/
+theorem nonempty_nonTeacher_of_four_le {N : ℕ} (hN : 4 ≤ N) (τ : Fin N → ℤˣ) :
+    Nonempty nonTeacher[N, τ] :=
+  (nonempty_awayTeacher (ρ := 1 / 2) (by
+    have : (4 : ℝ) ≤ N := by exact_mod_cast hN
+    linarith) (by norm_num) τ).map Subtype.val
+
 /-- **The change of variables for one more spin with a teacher.** Let `Ψ` be a functional of the
 energies of the configurations `(σ x, ε x z₀)`, `x ∈ X`, of the system with `N + 1` spins, where
 `z₀` is the new spin of the teacher. The mean of `Ψ` for this system is at least the mean of `Ψ` for

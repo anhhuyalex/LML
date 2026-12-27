@@ -5408,6 +5408,45 @@ where the $y_q$ are independent and uniform on $[1,2]$.
 The perturbation gives sets of good parameters whose probability tends to $1$, such that for good parameters every limit law of the overlaps satisfies the Ghirlanda--Guerra identities. Let $p$ be the quantile path of a limit law. By Theorem~\ref{thm:pp:teacher-pattern-increment} the increment for one more pattern converges to $\mathbb E_\theta V_{f_\theta}((p-m^2)^+/(1-m^2))$, and by Theorem~\ref{thm:pp:teacher-spin-limit} the increment for one more spin is asymptotically at least $\log2+S^m(p)+\psi(m)$. So the sum is at least $c-\varepsilon$ for infinitely many systems of every sequence with good parameters. Both increments are bounded from below uniformly in $y$ (Theorem~\ref{thm:pp:teacher-bounded-increment}), so the other parameters do not matter in the limit. If the claim were false, there would be a sequence of systems with good parameters for which the sum is smaller than $c-\varepsilon/2$, which is a contradiction.
 \end{proof}
 
+\begin{theorem}[A lower bound for the free energy with a teacher and an additional energy]\label{thm:pp:teacher-averaged-lower-bound}
+  \lean{SpinGlasses.measureReal_lt_abs_overlap_teacher_le,
+        SpinGlasses.abs_deriv_teacher_free_energy_le,
+        SpinGlasses.abs_integral_teacherMeanLogZ_add_mul_sub_le,
+        SpinGlasses.eventually_le_integral_teacher_increments_of_differentiableAt,
+        SpinGlasses.continuous_integral_teacherMeanLogZ_add_mul,
+        SpinGlasses.integral_teacher_increments_eq,
+        SpinGlasses.continuous_integral_teacher_increments,
+        SpinGlasses.exists_forall_neg_le_integral_teacher_increments,
+        SpinGlasses.eventually_le_integral_integral_teacher_increments,
+        SpinGlasses.eventually_le_integral_log_sum_exp_nonTeacher,
+        MeasureTheory.real_count_tilted_le_card_mul_exp_neg,
+        MeasureTheory.abs_le_of_tendsto_integral_sq_sub_count_tilted}
+  \leanok
+  \uses{thm:pp:teacher-increment-sum, thm:pp:teacher-free-energy-limit, thm:pp:teacher-overlap-concentration, thm:pp:teacher-bounded-increment}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\psi$ and $\psi'$ satisfy $|\psi(x')-\psi(x)-\psi'(x)(x'-x)|\le L(x'-x)^2$ on $[-1,1]$. Suppose that there are numbers $|s_0|<\rho<1$ with
+\[
+ \psi(x)+2K(\alpha+1)+\log2+3\le\psi(s_0)\qquad\text{for }\rho<|x|\le1 .
+\]
+Let the teacher have all spins equal to $1$, and let $R$ be the overlap with the teacher. With $S^m$ as in Theorem~\ref{thm:pp:teacher-increment-sum}, let $c$ be a number with
+\[
+ c\le\log2+S^m(q)+\psi(m)+\alpha\,\mathbb E_\theta V_{f_\theta}\Big(\frac{(q-m^2)^+}{1-m^2}\Big)\qquad\text{for every path }q\text{ and every }|m|\le\rho .
+\]
+Then for every $\varepsilon>0$, for all large $N$ and all $M$ with $M/N$ close to $\alpha$,
+\[
+ \frac1N\,\mathbb E\log\sum_{\sigma\ne\pm\tau}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\psi(R(\sigma))\Big)\ge c-\varepsilon .
+\]
+Here $\tau$ is the teacher and $g_a$ is the residual field of Theorem~\ref{thm:pp:teacher-overlap-concentration}. No concentration of $R$ is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Add the further energy $N\delta uR$, where $0<\delta<1$ and $u$ is uniform on $[0,1]$, and the perturbation of Theorem~\ref{thm:pp:teacher-increment-sum}. We first bound the sum of the two increments, averaged over $u$ and over the parameters of the perturbation, from below by $c-\delta-\varepsilon$ for all large systems.
+
+If this were false, it would fail along a sequence. By Theorem~\ref{thm:pp:teacher-free-energy-limit} there are a subsequence and a convex function $p$ such that the free energies per spin with the further energy $NtR$ converge to $p(t)$ for all $0\le t\le\delta$, both for $(N,M)$ and for $(N+1,M+2)$. A convex function is differentiable except at countably many points, so $p$ is differentiable at $\delta u$ for almost every $u$. At such a point $R$ concentrates at $m=p'(\delta u)$ by Theorem~\ref{thm:pp:teacher-overlap-concentration}. The gap condition implies that the configurations with $|R|>\rho$ have at most the Gibbs mass $e^{2b-N}$, where $b$ is a Lipschitz constant of the additional energy, because there are at most $2^N$ configurations. So $|m|\le\rho$. Theorem~\ref{thm:pp:teacher-increment-sum} for the function $\psi(x)+\delta ux$ bounds the sum of the increments from below by $c-\delta$ asymptotically, because $\delta um\ge-\delta$. The increments are also bounded from below by a constant that does not depend on $u$ and $N$ (Theorem~\ref{thm:pp:teacher-bounded-increment}). Fatou's lemma gives the bound for the average over $u$, which is a contradiction.
+
+Now sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ of the free energies grow by at least $c-\delta-\varepsilon$ per spin. A change of $M$ by one changes them by at most $K$. The further energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. Take $\delta\le\varepsilon$ and rename $\varepsilon$.
+\end{proof}
+
 \begin{remark}[Why the two hypotheses on the overlaps are needed]\label{rem:pp:teacher-hypotheses}
 \litsource{These examples were computed by hand for this blueprint; they are not formalized}
 Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit} assume that the overlap with the teacher concentrates, and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. The following examples use $f(x)=c\,\mathrm{sign}(x)$ with $c=2$. A bounded smooth function that is close to $f$ shows the same effect.
@@ -5420,7 +5459,7 @@ We do not know an example that shows that the theorem for one more spin needs th
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher at a point where the limiting free energy is differentiable is the third; it is Theorem~\ref{thm:pp:teacher-overlap-concentration}. The increments for one more pattern and one more spin are Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit}, and their sum is bounded in Theorem~\ref{thm:pp:teacher-increment-sum}. Still missing are the choice of such a point for all subsequences (Theorem~\ref{thm:pp:teacher-free-energy-limit} prepares it), the bound for the free energy that follows from the increments, the removal of the additional energy that fixes the overlap, and the semicontinuity of the bound in the overlap $s$.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher at a point where the limiting free energy is differentiable is the third; it is Theorem~\ref{thm:pp:teacher-overlap-concentration}. The increments for one more pattern and one more spin are Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit}, and their sum is bounded in Theorem~\ref{thm:pp:teacher-increment-sum}. The bound for the free energy with an additional energy $N\psi(R)$ that follows from the increments is Theorem~\ref{thm:pp:teacher-averaged-lower-bound}. Still missing are the removal of the additional energy that fixes the overlap, and the semicontinuity of the bound in the overlap $s$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
