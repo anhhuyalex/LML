@@ -215,6 +215,19 @@ theorem Tendsto.div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b n : ι → �
     exact div_le_div_of_nonneg_right (hab i) hi.le
   simpa [sub_div] using h0.add h
 
+/-- A constant added to a denominator that tends to infinity does not change the limit of the
+quotient. -/
+theorem Filter.Tendsto.div_add_const {ι : Type*} {l : Filter ι} {a n : ι → ℝ} {p : ℝ}
+    (h : Tendsto (fun i => a i / n i) l (𝓝 p)) (hn : Tendsto n l atTop) (c : ℝ) :
+    Tendsto (fun i => a i / (n i + c)) l (𝓝 p) := by
+  have hnc := tendsto_atTop_add_const_right l c hn
+  have h1 := h.mul ((tendsto_const_nhds (x := (1 : ℝ))).sub (hnc.const_div_atTop c))
+  rw [sub_zero, mul_one] at h1
+  refine h1.congr' ?_
+  filter_upwards [hn.eventually_gt_atTop 0, hnc.eventually_gt_atTop 0] with i h h'
+  field_simp
+  ring
+
 /-- **Convergent increments give a convergent average** (Stolz–Cesàro): if `u (n+1) - u n → l`,
 then `u n / n → l`. The converse fails: `u n = (-1) ^ n` has `u n / n → 0`. -/
 theorem Tendsto.div_natCast_of_tendsto_sub {u : ℕ → ℝ} {l : ℝ}

@@ -15,8 +15,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 The free energy of a system with `n` sites and `m` interactions grows linearly along the rays
 `m ≈ α n`. A cavity argument gives a lower bound for the sum of the increment for one more site and
 `α` times the increment for one more interaction. This file deduces the lower bound for the growth
-rate. The two increments are needed only for the same pair `(n, m)`, so no comparison of the systems
-at successive steps is necessary.
+rate. The two increments are needed only for the same pair `(n, m)`, or for `(n, m + j)` and
+`(n, m)` with a fixed `j`, so no comparison of the systems at successive steps is necessary.
 
 The same window argument has a converse part. If the lower bound for the sum of the increments is
 also the growth rate, then the lower bound is almost an equality for most `n`, for at least one `m`
@@ -56,12 +56,13 @@ private theorem abs_integral_sub_mul_le {w : ℝ → ℝ} (hw : ∀ a b, Interva
 
 /-- **The two boundary terms cancel.** Over a window of any length `K`, the integral of the
 increment `w (x + α) - w x` and `α` times the integral of the increment `w (x + 1) - w x` differ by
-a bound that does not depend on `K`, since both are `α (w (a + K) - w a)` up to `O(B)`. -/
+a bound that does not depend on `K`, since both are `α (w (a + K) - w a)` up to `O(B)`. The two
+windows may be shifted by a number `j` against each other. -/
 private theorem mul_integral_sub_sub_integral_sub_le {w : ℝ → ℝ}
-    (hw : ∀ a b, IntervalIntegrable w volume a b) {B a α K : ℝ} (hB : 0 ≤ B) (hα : 0 ≤ α)
-    (hK : 0 ≤ K) (hwB : ∀ x, a ≤ x → ∀ y, a ≤ y → |w x - w y| ≤ B * (|x - y| + 1)) :
-    α * (∫ x in a + α..a + α + K, (w (x + 1) - w x)) - ∫ x in a..a + K, (w (x + α) - w x) ≤
-      4 * α * B * (α + 2) := by
+    (hw : ∀ a b, IntervalIntegrable w volume a b) {B a α j K : ℝ} (hB : 0 ≤ B) (hα : 0 ≤ α)
+    (hj : 0 ≤ j) (hK : 0 ≤ K) (hwB : ∀ x, a ≤ x → ∀ y, a ≤ y → |w x - w y| ≤ B * (|x - y| + 1)) :
+    α * (∫ x in a + α..a + α + K, (w (x + 1) - w x)) - ∫ x in a + j..a + j + K, (w (x + α) - w x) ≤
+      4 * α * B * (α + j + 2) := by
   have hinc (c d r : ℝ) : ∫ x in c..d, (w (x + r) - w x) =
       (∫ x in d..d + r, w x) - ∫ x in c..c + r, w x := by
     have hwr : IntervalIntegrable (fun x => w (x + r)) volume c d := by
@@ -71,17 +72,18 @@ private theorem mul_integral_sub_sub_integral_sub_le {w : ℝ → ℝ}
       intervalIntegral.integral_interval_sub_interval_comm (hw _ _) (hw _ _) (hw _ _)]
     rw [intervalIntegral.integral_symm c, intervalIntegral.integral_symm d]
     ring
-  have h1 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a + K) (r := 0) (by linarith)
-    le_rfl hα)
-  have h2 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a) (r := 0) le_rfl le_rfl hα)
+  have h1 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a + K) (r := j) (by linarith)
+    hj hα)
+  have h2 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a) (r := j) le_rfl hj hα)
   have h3 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a + K) (r := α) (by linarith) hα
     zero_le_one)
   have h4 := abs_le.1 (abs_integral_sub_mul_le hw hB hwB (s := a) (r := α) le_rfl hα zero_le_one)
-  simp only [add_zero, zero_add, one_mul] at h1 h2 h3 h4
-  rw [hinc, hinc, show a + α + K = a + K + α by ring]
+  simp only [one_mul] at h3 h4
+  rw [hinc, hinc, show a + α + K = a + K + α by ring, show a + j + K = a + K + j by ring]
   have h5 := mul_le_mul_of_nonneg_left h3.2 hα
   have h6 := mul_le_mul_of_nonneg_left h4.1 hα
-  have h7 : 0 ≤ α * B := mul_nonneg hα hB
+  have h7 : 0 ≤ α * B * j := mul_nonneg (mul_nonneg hα hB) hj
+  have h8 : 0 ≤ α * B := mul_nonneg hα hB
   linarith [h1.1, h2.2]
 
 /-- A sequence with increments of size at most `B`, as a function of the integer part of a real
@@ -131,33 +133,39 @@ private theorem eventually_forall_of_eventually_comap {α : ℝ} {p : ℕ × ℕ
 
 /-- **One step of the moving window.** Let `u` and `v` be the values of `F` for `n` and `n + 1`
 sites. If the inequality for the two increments holds at every integer part of the points of the
-shifted window, then the integral over the window of length `K` grows by at least `K P - O(1)`. -/
+shifted window, then the integral over the window of length `K` grows by at least `K P - O(1)`. The
+increment in the number of sites may be taken at `m + j` instead of `m`. -/
 private theorem mul_sub_le_integral_floor_sub {u v : ℕ → ℝ} {α P B a K : ℝ} (hα : 0 ≤ α)
-    (hB : ∀ m, |u (m + 1) - u m| ≤ B) (ha : 0 ≤ a) (hK : 0 ≤ K)
+    (hB : ∀ m, |u (m + 1) - u m| ≤ B) (ha : 0 ≤ a) (hK : 0 ≤ K) (j : ℕ)
     (h : ∀ x ∈ Icc (a + α) (a + α + K),
-      P ≤ v ⌊x⌋₊ - u ⌊x⌋₊ + α * (u (⌊x⌋₊ + 1) - u ⌊x⌋₊)) :
-    K * P - 4 * α * B * (α + 2) ≤
-      (∫ x in a + α..a + α + K, v ⌊x⌋₊) - ∫ x in a..a + K, u ⌊x⌋₊ := by
+      P ≤ v (⌊x⌋₊ + j) - u (⌊x⌋₊ + j) + α * (u (⌊x⌋₊ + 1) - u ⌊x⌋₊)) :
+    K * P - 4 * α * B * (α + j + 2) ≤
+      (∫ x in a + j + α..a + j + α + K, v ⌊x⌋₊) - ∫ x in a + j..a + j + K, u ⌊x⌋₊ := by
   have hint := intervalIntegrable_comp_floor
-  have hi1 : IntervalIntegrable (fun x => u ⌊x + 1⌋₊) volume (a + α) (a + α + K) := by
-    simpa using (hint u (a + α + 1) (a + α + K + 1)).comp_add_right 1
-  have hi2 : IntervalIntegrable (fun x => u ⌊x + α⌋₊) volume a (a + K) := by
-    simpa using (hint u (a + α) (a + K + α)).comp_add_right α
-  have h2 : ∫ x in a + α..a + α + K, (P + u ⌊x⌋₊ - α * (u ⌊x + 1⌋₊ - u ⌊x⌋₊)) ≤
-      ∫ x in a + α..a + α + K, v ⌊x⌋₊ := by
+  have hi (w : ℕ → ℝ) (r b c : ℝ) : IntervalIntegrable (fun x => w ⌊x + r⌋₊) volume b c := by
+    simpa using (hint w (b + r) (c + r)).comp_add_right r
+  have h2 : ∫ x in a + α..a + α + K,
+      (P + u ⌊x + (j : ℝ)⌋₊ - α * (u ⌊x + 1⌋₊ - u ⌊x⌋₊)) ≤
+        ∫ x in a + α..a + α + K, v ⌊x + (j : ℝ)⌋₊ := by
     refine intervalIntegral.integral_mono_on (by linarith)
-      ((intervalIntegrable_const.add (hint _ _ _)).sub ((hi1.sub (hint _ _ _)).const_mul _))
-      (hint _ _ _) fun x hx => ?_
-    rw [Nat.floor_add_one (by linarith [hx.1] : 0 ≤ x)]
+      ((intervalIntegrable_const.add (hi _ _ _ _)).sub (((hi _ _ _ _).sub (hint _ _ _)).const_mul
+        _)) (hi _ _ _ _) fun x hx => ?_
+    have hx0 : 0 ≤ x := by linarith [hx.1]
+    rw [Nat.floor_add_one hx0, Nat.floor_add_natCast hx0]
     linarith [h x hx]
-  rw [intervalIntegral.integral_sub (intervalIntegrable_const.add (hint _ _ _))
-    ((hi1.sub (hint _ _ _)).const_mul _), intervalIntegral.integral_add intervalIntegrable_const
-    (hint _ _ _), intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
+  rw [intervalIntegral.integral_sub (intervalIntegrable_const.add (hi _ _ _ _))
+    (((hi _ _ _ _).sub (hint _ _ _)).const_mul _), intervalIntegral.integral_add
+    intervalIntegrable_const (hi _ _ _ _)] at h2
+  simp only [intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
     add_sub_cancel_left, smul_eq_mul] at h2
-  have h3 := mul_integral_sub_sub_integral_sub_le (hint u) ((abs_nonneg _).trans (hB 0)) hα hK
-    fun x hx y hy => abs_comp_floor_sub_le hB (ha.trans hx) (ha.trans hy)
-  rw [intervalIntegral.integral_sub hi2 (hint _ _ _),
-    intervalIntegral.integral_comp_add_right (fun x => u ⌊x⌋₊), add_right_comm _ K α] at h3
+  have h3 := mul_integral_sub_sub_integral_sub_le (hint u) ((abs_nonneg _).trans (hB 0)) hα
+    j.cast_nonneg hK fun x hx y hy => abs_comp_floor_sub_le hB (ha.trans hx) (ha.trans hy)
+  rw [intervalIntegral.integral_sub (hi u α _ _) (hint _ _ _),
+    intervalIntegral.integral_comp_add_right (fun x => u ⌊x⌋₊) α] at h3
+  simp only [intervalIntegral.integral_comp_add_right (fun x => u ⌊x⌋₊),
+    intervalIntegral.integral_comp_add_right (fun x => v ⌊x⌋₊)] at h2
+  rw [show a + α + j = a + j + α by ring, show a + α + K + j = a + j + α + K by ring] at h2
+  rw [show a + j + K + α = a + j + α + K by ring] at h3
   linarith
 
 /-- The mean of `u ⌊x⌋` over the window `x ∈ [a, a + K]` is close to `u m` if `m` is close to
@@ -179,40 +187,43 @@ private theorem inv_mul_integral_floor_le {u : ℕ → ℝ} {B a K : ℝ}
 /-- **Growth along a ray from an inequality for the two increments.** Let `F n m` be real numbers
 with increments of size at most `B` in `m`. Let `l` be the filter of the pairs `(n, m)` with
 `n → ∞` and `m / n → α`, where `α ≥ 0`. Assume that eventually along `l`
-`P ≤ (F (n + 1) m - F n m) + α (F n (m + 1) - F n m)`.
+`P ≤ (F (n + 1) (m + j) - F n (m + j)) + α (F n (m + 1) - F n m)`,
+for a fixed integer `j ≥ 0`, for example `j = 0`.
 Then `F n m / n` is eventually at least `P - ε`, for every `ε > 0`. No bound on the increments in
 `n` is needed.
 
 If `α` is an integer and the increments in `m` do not depend on `n` and `m`, this is a telescoping
 sum along `m = α n`. In general, replace `F n m` by the mean `Φ n` of `F n ⌊x⌋` over the window
-`x ∈ [α n, α n + K]`, which moves at the real speed `α`. In the increment `Φ (n + 1) - Φ n` the term
-`α (F n (m + 1) - F n m)` of the hypothesis cancels the effect of the motion of the window up to
+`x ∈ [α n + j, α n + j + K]`, which moves at the real speed `α`. In the increment
+`Φ (n + 1) - Φ n` the term `α (F n (m + 1) - F n m)` of the hypothesis cancels the effect of the
+motion of the window up to
 `O(1 / K)`, so `Φ (n + 1) - Φ n ≥ P - O(1 / K)`. -/
 theorem Eventually.sub_le_inv_mul_of_le_add_mul {F : ℕ → ℕ → ℝ} {α P B : ℝ} (hα : 0 ≤ α)
     {l : Filter (ℕ × ℕ)}
     (hl : l = Filter.comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α))
-    (hB : ∀ n m, |F n (m + 1) - F n m| ≤ B)
-    (h : ∀ᶠ p in l, P ≤ F (p.1 + 1) p.2 - F p.1 p.2 + α * (F p.1 (p.2 + 1) - F p.1 p.2))
+    (hB : ∀ n m, |F n (m + 1) - F n m| ≤ B) (j : ℕ)
+    (h : ∀ᶠ p in l, P ≤
+      F (p.1 + 1) (p.2 + j) - F p.1 (p.2 + j) + α * (F p.1 (p.2 + 1) - F p.1 p.2))
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ p in l, P - ε ≤ (p.1 : ℝ)⁻¹ * F p.1 p.2 := by
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0 0)
   -- the length of the window
-  obtain ⟨K, hK⟩ := NoMaxOrder.exists_gt (4 * α * B * (α + 2) / (ε / 4))
-  have hK0 : 0 < K := (by positivity : 0 ≤ 4 * α * B * (α + 2) / (ε / 4)).trans_lt hK
-  let Φ : ℕ → ℝ := fun n => K⁻¹ * ∫ x in α * n..α * n + K, F n ⌊x⌋₊
+  obtain ⟨K, hK⟩ := NoMaxOrder.exists_gt (4 * α * B * (α + j + 2) / (ε / 4))
+  have hK0 : 0 < K := (by positivity : 0 ≤ 4 * α * B * (α + j + 2) / (ε / 4)).trans_lt hK
+  let Φ : ℕ → ℝ := fun n => K⁻¹ * ∫ x in α * n + j..α * n + j + K, F n ⌊x⌋₊
   have hstep : ∀ᶠ n in atTop, P - ε / 4 ≤ Φ (n + 1) - Φ n := by
     filter_upwards [eventually_forall_of_eventually_comap (hl ▸ h) (x := fun n => α * n)
       (tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn =>
         (mul_div_cancel_right₀ α (Nat.cast_ne_zero.2 hn)).symm)) (α + K + 1)] with n hn
     have ha : 0 ≤ α * n := by positivity
-    have h1 := mul_sub_le_integral_floor_sub hα (hB n) ha hK0.le fun x hx => hn ⌊x⌋₊ <| by
+    have h1 := mul_sub_le_integral_floor_sub hα (hB n) ha hK0.le j fun x hx => hn ⌊x⌋₊ <| by
       have h2 := Nat.floor_le ((by positivity : 0 ≤ α * n + α).trans hx.1)
       have h3 := Nat.lt_floor_add_one x
       exact abs_le.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩
     rw [div_lt_iff₀ (by positivity)] at hK
     refine le_of_mul_le_mul_left ?_ hK0
     simp only [Φ]
-    rw [mul_sub K, mul_sub K, mul_inv_cancel_left₀ hK0.ne', mul_inv_cancel_left₀ hK0.ne',
-      Nat.cast_succ, mul_add_one]
+    simp only [mul_sub K, mul_inv_cancel_left₀ hK0.ne']
+    rw [Nat.cast_succ, mul_add_one, add_right_comm _ α]
     linarith
   -- comparison of `Φ n` with `F n m`
   have hG := Eventually.sub_le_inv_mul_of_le_sub hstep (show 0 < ε / 4 by positivity)
@@ -221,21 +232,25 @@ theorem Eventually.sub_le_inv_mul_of_le_add_mul {F : ℕ → ℕ → ℝ} {α P 
   have hfst : Tendsto Prod.fst l atTop := (tendsto_fst (f := atTop) (g := 𝓝 α)).comp hl'
   have hrat : Tendsto (fun p : ℕ × ℕ => (p.2 : ℝ) / p.1) l (𝓝 α) :=
     (tendsto_snd (f := atTop) (g := 𝓝 α)).comp hl'
-  have h0 : Tendsto (fun p : ℕ × ℕ => B * |(p.2 : ℝ) / p.1 - α| + B * (K + 1) * (p.1 : ℝ)⁻¹)
+  have h0 : Tendsto (fun p : ℕ × ℕ => B * |(p.2 : ℝ) / p.1 - α| + B * (j + K + 1) * (p.1 : ℝ)⁻¹)
       l (𝓝 0) := by
     simpa using ((hrat.sub_const α).abs.const_mul B).add
-      ((tendsto_inv_atTop_nhds_zero_nat.comp hfst).const_mul (B * (K + 1)))
+      ((tendsto_inv_atTop_nhds_zero_nat.comp hfst).const_mul (B * (j + K + 1)))
   filter_upwards [hfst.eventually hG, hfst.eventually (eventually_gt_atTop 0),
     h0.eventually (gt_mem_nhds (show 0 < ε / 4 by positivity))] with p hp hp0 hpe
   have hp0' : (0 : ℝ) < p.1 := by exact_mod_cast hp0
-  have h1 : Φ p.1 ≤ F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (K + 1)) :=
-    inv_mul_integral_floor_le (hB p.1) (by positivity) hK0 p.2
+  have h1 : Φ p.1 ≤ F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (j + K + 1)) := by
+    refine (inv_mul_integral_floor_le (hB p.1) (by positivity) hK0 p.2).trans
+      (add_le_add_right (mul_le_mul_of_nonneg_left ?_ hB0) _)
+    have h5 := abs_sub (((p.2 : ℝ) - α * p.1)) j
+    rw [Nat.abs_cast, sub_sub] at h5
+    linarith
   have h2 : (p.1 : ℝ)⁻¹ * |(p.2 : ℝ) - α * p.1| = |(p.2 : ℝ) / p.1 - α| := by
     rw [div_sub' hp0'.ne', abs_div, abs_of_pos hp0', mul_comm (p.1 : ℝ), inv_mul_eq_div]
   have h3 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hp0'.le)
-  have h4 : (p.1 : ℝ)⁻¹ * (F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (K + 1))) =
+  have h4 : (p.1 : ℝ)⁻¹ * (F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (j + K + 1))) =
       (p.1 : ℝ)⁻¹ * F p.1 p.2 + (B * ((p.1 : ℝ)⁻¹ * |(p.2 : ℝ) - α * p.1|) +
-        B * (K + 1) * (p.1 : ℝ)⁻¹) := by ring
+        B * (j + K + 1) * (p.1 : ℝ)⁻¹) := by ring
   rw [h4, h2] at h3
   linarith
 
@@ -249,8 +264,8 @@ private theorem sub_le_inv_mul_integral_floor_sub {u v : ℕ → ℝ} {α P B x 
     P - (K⁻¹ * (4 * (y - x) * B * (y - x + 2)) + B * |y - x - α|) ≤
       K⁻¹ * (∫ z in y..y + K, v ⌊z⌋₊) - K⁻¹ * ∫ z in x..x + K, u ⌊z⌋₊ := by
   have h1 := mul_sub_le_integral_floor_sub (v := v) (P := P - B * |y - x - α|)
-    (sub_nonneg.2 hxy) hB hx hK.le fun z hz => ?_
-  · rw [add_sub_cancel] at h1
+    (sub_nonneg.2 hxy) hB hx hK.le 0 fun z hz => ?_
+  · simp only [Nat.cast_zero, add_zero, add_sub_cancel] at h1
     refine le_of_mul_le_mul_left ?_ hK
     rw [mul_sub K, mul_sub K, mul_inv_cancel_left₀ hK.ne', mul_inv_cancel_left₀ hK.ne', mul_add K,
       mul_inv_cancel_left₀ hK.ne']
@@ -260,6 +275,7 @@ private theorem sub_le_inv_mul_integral_floor_sub {u v : ℕ → ℝ} {α P B x 
     have h4 := h ⌊z⌋₊ (abs_le.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩)
     have h5 := (neg_abs_le ((y - x - α) * (u (⌊z⌋₊ + 1) - u ⌊z⌋₊)))
     rw [abs_mul] at h5
+    simp only [add_zero]
     linarith [mul_le_mul_of_nonneg_left (hB ⌊z⌋₊) (abs_nonneg (y - x - α))]
 
 /-- **The lower bound for the increments is tight for most `n`.** Let `F n m` be real numbers with

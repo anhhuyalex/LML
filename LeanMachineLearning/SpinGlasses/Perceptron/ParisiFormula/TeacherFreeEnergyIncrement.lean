@@ -183,7 +183,7 @@ theorem exists_forall_teacher_spin_increment_bounds [MeasurableSpace Θ] {R D : 
     linarith
 
 /-- The Lipschitz constant of a function on `[-1, 1]` is nonnegative. -/
-private theorem lipschitz_constant_nonneg {ψ : ℝ → ℝ} {L : ℝ}
+theorem lipschitz_constant_nonneg {ψ : ℝ → ℝ} {L : ℝ}
     (hψL : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1, |ψ x' - ψ x| ≤ L * |x' - x|) :
     0 ≤ L := by
   have h := (abs_nonneg _).trans (hψL 1 (by simp) (-1) (by simp))

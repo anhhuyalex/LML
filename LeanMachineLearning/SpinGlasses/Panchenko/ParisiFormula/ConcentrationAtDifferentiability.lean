@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDifference
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 
 /-!
@@ -18,9 +18,9 @@ then this term is concentrated for the Gibbs measure. If the term is Gaussian, t
 integration by parts gives the Ghirlanda–Guerra identities for the covariance of this term. The
 results hold for all random energies on finite sets, along any filter.
 
-The book first compares two replicas and then the Gibbs mean with its expectation. Here both steps
-are one inequality: for a step `y` the mean deviation, multiplied by `y`, is at most the second
-difference of the free energy, up to the fluctuations of the free energy and `log 2`.
+The book first compares two replicas and then the Gibbs mean with its expectation. Here the term is
+compared with the derivative of the limit, by the bounds of `ObservableDerivativeInterval.lean`.
+They do not need the convexity of the free energy.
 
 ## Main declarations
 
@@ -70,38 +70,23 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
       ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P₀ i) :
     Tendsto (fun i => (∫ ω, ∫ a, |b i ω a - m i|
       ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P₀ i) / n i) l (𝓝 0) := by
-  set V : ι → ℝ → ℝ := fun i x => (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P₀ i| ∂P₀ i) / n i
-  refine tendsto_zero_of_mul_le_second_difference (f := fun i x => (∫ ω, φ i x ω ∂P₀ i) / n i)
-    (e := fun i y => Real.log 2 / n i + 3 * (V i (t - y) + V i t + V i (t + y))) ?_
-    (eventually_mem_nhdsWithin.mono fun y hy => ?_) hp ?_ hd
-  · filter_upwards [hn.eventually_gt_atTop 0] with i hi
-    exact div_nonneg (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _) hi.le
-  · filter_upwards [hn.eventually_gt_atTop 0, hX, hb, hZ] with i hi hX hb hZ
-    have hV : ∀ x, 0 ≤ V i x := fun x =>
-      div_nonneg (integral_nonneg fun _ => abs_nonneg _) hi.le
-    rcases isEmpty_or_nonempty (α i) with _ | _
-    · have h1 := div_nonneg (Real.log_nonneg one_le_two) hi.le
-      have h2 := add_nonneg (add_nonneg (hV (t - y)) (hV t)) (hV (t + y))
-      simpa [hφ, integral_of_isEmpty] using add_nonneg h1 (mul_nonneg zero_le_three h2)
-    have h := mul_integral_integral_abs_sub_count_tilted_le hX hb hZ (hφ i) (hm i) hy
-      (v := n i * (V i (t - y) + V i t + V i (t + y))) fun s hs => by
-        rw [← div_le_iff₀' hi]
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hs
-        have h1 := hV (t - y)
-        have h2 := hV t
-        have h3 := hV (t + y)
-        obtain rfl | rfl | rfl := hs <;> simp only [V] at * <;> linarith
-    rw [← mul_div_assoc, div_le_iff₀ hi]
-    refine h.trans_eq ?_
+  have h := (tendsto_integral_integral_abs_div_sub_of_hasDerivAt hX hb hZ hφ hn hp hv
+    hd.hasDerivAt).const_mul 2
+  rw [mul_zero] at h
+  refine squeeze_zero' ?_ ?_ h
+  · filter_upwards [hn.eventually_ge_atTop 0] with i hi
+    exact div_nonneg (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _) hi
+  filter_upwards [hn.eventually_gt_atTop 0, hX, hb] with i hi hX hb
+  rw [div_le_iff₀ hi, hm]
+  refine (integral_integral_abs_sub_integral_count_tilted_le
+    (E := fun ω c => X i ω c + t * b i ω c)
+    (fun a => (hX a).add ((hb a).aemeasurable.const_mul t)) hb (n i * deriv p t)).trans_eq ?_
+  have hscale (z : ℝ) : |z - n i * deriv p t| = n i * |z / n i - deriv p t| := by
+    rw [← abs_of_pos hi, ← abs_mul, abs_of_pos hi]
+    congr 1
     field_simp
-    ring
-  · have hadd : Tendsto (fun y => t + y) (𝓝[>] 0) (𝓝 t) :=
-      (Continuous.tendsto' (by fun_prop) _ _ (add_zero t)).mono_left nhdsWithin_le_nhds
-    have hsub : Tendsto (fun y => t - y) (𝓝[>] 0) (𝓝 t) :=
-      (Continuous.tendsto' (by fun_prop) _ _ (sub_zero t)).mono_left nhdsWithin_le_nhds
-    filter_upwards [hadd.eventually hv, hsub.eventually hv] with y h2 h3
-    have h1 := (tendsto_const_nhds (x := Real.log 2)).div_atTop hn
-    simpa using h1.add (((h3.add hv.self_of_nhds).add h2).const_mul 3)
+  simp only [hscale, integral_const_mul]
+  rw [mul_left_comm, mul_comm (n i)]
 
 /-- **A Gaussian term of the energy is concentrated at a point of differentiability of the limiting
 free energy** (Panchenko, Theorem 3.8). For every `i` let `X i` be a Gaussian field on a finite set

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
 
 /-!
@@ -148,7 +148,8 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
   have hi (i) (hi : N i ≠ 0) (σ : Fin (N i) → ℤˣ) := integrable_residualEnergy_add hfm hK ν (M i)
     (τ i) σ ((integrable_perturbation hi (hs i) (hy i) σ).add
       (integrable_const (N i * ψ overlap[N i, τ i, σ])))
-  have h := tendsto_integral_integral_abs_div_sub_deriv (P := fun i => teacherLaw[ν, M i, N i])
+  have h := tendsto_integral_integral_abs_div_sub_of_hasDerivAt
+    (P := fun i => teacherLaw[ν, M i, N i])
     (X := fun i z (σ : nonTeacher[N i, τ i]) => teacherEnergy[N i, f, τ i, ψ, s i, y i, z, σ.val])
     (b := fun i _ σ => N i * overlap[N i, τ i, σ.val]) (n := fun i => N i) (φ := fun i x z =>
       Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (residualEnergy[N i, f, τ i, z.1, σ.val] +
@@ -161,7 +162,7 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
       · simp
       · exact integrable_log_sum_exp fun σ => hi i h σ.val)
     (fun i x z => congrArg Real.log (Finset.sum_congr rfl fun σ _ => congrArg Real.exp (by ring)))
-    hNr (hp.mono fun x hp => ?_) (.of_forall fun x => ?_) hd
+    hNr (hp.mono fun x hp => ?_) (.of_forall fun x => ?_) hd.hasDerivAt
   · -- the mean square is at most a constant times the mean distance
     refine squeeze_zero' (.of_forall fun i => integral_nonneg fun z => integral_nonneg fun σ =>
       sq_nonneg _) (h0.mono fun i h' => ?_)
