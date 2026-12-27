@@ -32,6 +32,7 @@ on the couplings is used.
 * `MeasureTheory.Current.hasSum_current`: the random current representation.
 * `MeasureTheory.Current.card_prod_eq`: subsets with a given product in a group of exponent two.
 * `MeasureTheory.Current.tsum_switching`: the switching lemma.
+* `MeasureTheory.Current.tsum_current_mul_sub`: truncated correlations as a double current.
 
 ## References
 
@@ -295,5 +296,40 @@ theorem tsum_switching [DecidableEq (X →* ℤˣ)] (ψ₁ ψ₂ : X →* ℤˣ)
     ((sum_Iic_switching χ J ψ₁ ψ₂ N (F N)).trans (sum_congr rfl fun m hm ↦ ?_))
   · rw [hN hm]
   · rw [hN hm]
+
+omit [DecidableEq E] in
+/-- A product of two sums over currents as a sum over pairs of currents. -/
+private lemma tsum_mul_tsum_eq_tsum_pair [DecidableEq (X →* ℤˣ)] (ψ₁ ψ₂ : X →* ℤˣ) :
+    (∑' n : E → ℕ, if (∂ n) = ψ₁ then w n else 0) *
+        ∑' n : E → ℕ, (if (∂ n) = ψ₂ then w n else 0) =
+      ∑' p : (E → ℕ) × (E → ℕ),
+        if (∂ p.1) = ψ₁ ∧ (∂ p.2) = ψ₂ then (w p.1) * (w p.2) * 1 else 0 := by
+  have h (ψ : X →* ℤˣ) : Summable fun n : E → ℕ ↦ ‖if (∂ n) = ψ then w n else 0‖ := by
+    refine (summable_weight J).abs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
+    split_ifs
+    · exact le_of_eq (Real.norm_eq_abs _)
+    · rw [norm_zero]
+      exact abs_nonneg _
+  rw [tsum_mul_tsum_of_summable_norm (h ψ₁) (h ψ₂)]
+  refine tsum_congr fun p ↦ ?_
+  split_ifs <;> simp_all
+
+/-- **Truncated correlations as a double current.** The difference
+`Z (ψ ρ) Z 1 - Z ψ Z ρ` is the weight of the pairs of currents with sources `ψ ρ` and `1` whose
+total current has no sub-current with source `ρ`. -/
+theorem tsum_current_mul_sub [DecidableEq (X →* ℤˣ)] (ψ ρ : X →* ℤˣ) :
+    (∑' n : E → ℕ, if (∂ n) = ψ * ρ then w n else 0) *
+          (∑' n : E → ℕ, if (∂ n) = 1 then w n else 0) -
+        (∑' n : E → ℕ, if (∂ n) = ψ then w n else 0) *
+          (∑' n : E → ℕ, if (∂ n) = ρ then w n else 0) =
+      ∑' p : (E → ℕ) × (E → ℕ), if (∂ p.1) = ψ * ρ ∧ (∂ p.2) = 1 then
+        (w p.1) * (w p.2) * (if ∃ k ∈ Iic (p.1 + p.2), (∂ k) = ρ then 0 else 1) else 0 := by
+  rw [tsum_mul_tsum_eq_tsum_pair, tsum_mul_tsum_eq_tsum_pair,
+    tsum_switching χ J ψ ρ (F := fun _ ↦ 1) (C := 1) (fun _ ↦ by simp),
+    ← Summable.tsum_sub (summable_pair J (F := fun _ ↦ 1) (C := 1) fun _ ↦ by simp)
+      (summable_pair J (F := fun n ↦ 1 * if ∃ k ∈ Iic n, (∂ k) = ρ then (1 : ℝ) else 0)
+        (C := 1) fun n ↦ by split_ifs <;> simp)]
+  refine tsum_congr fun p ↦ ?_
+  split_ifs <;> ring
 
 end MeasureTheory.Current

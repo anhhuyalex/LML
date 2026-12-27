@@ -1233,6 +1233,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   $u$ would have exactly one vertex of odd degree, contradicting double counting.
 \end{proof}
 
+\begin{theorem}[Truncated correlations as a double current]
+  \label{thm:current_truncated_correlation}
+  \lean{MeasureTheory.Current.tsum_current_mul_sub}
+  \uses{thm:random_current_switching}
+  \leanok
+  In the setting of the switching lemma put $Z(\psi)=\sum_{\partial n=\psi}w(n)$. For characters
+  $\psi$ and $\rho$,
+  \[
+    Z(\psi\rho)Z(1)-Z(\psi)Z(\rho)=\sum_{\partial n_1=\psi\rho,\ \partial n_2=1}w(n_1)w(n_2)
+      \,1[\text{no }k\le n_1+n_2\text{ has }\partial k=\rho].
+  \]
+  This is the first step of Duminil-Copin and Tassion's proof of Lemma 2.6.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Move the source $\rho$ in $Z(\psi)Z(\rho)$ by the switching lemma and subtract.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
