@@ -1204,6 +1204,40 @@ $\sigma \in \{-1, 1\}^\iota$.
   $u$ would have exactly one vertex of odd degree, contradicting double counting.
 \end{proof}
 
+\begin{lemma}[A finite set from its parity]
+  \label{lem:eq_of_erase_parity}
+  \lean{Finset.eq_of_erase_eq_of_even_card_iff}
+  \leanok
+  Two finite sets which agree away from one point and whose cardinalities have the same parity are
+  equal. This is elementary and taken from no source.
+\end{lemma}
+\begin{proof}
+  \leanok
+  The membership of the remaining point changes the parity of the cardinality.
+\end{proof}
+
+\begin{theorem}[Sources and connectivity of Ising currents]
+  \label{thm:ising_current_connectivity}
+  \lean{Ising.prod_spinCharacter_pow_eq_iff, Ising.exists_le_prod_spinCharacter_eq_iff_reachable}
+  \uses{thm:random_current_switching, lem:odd_degree_reachable, lem:eq_of_erase_parity}
+  \leanok
+  Let $V$ be finite, add a ghost site $g$ with spin $1$, and let $F$ be a set of non-loop edges of
+  $V\cup\{g\}$, with characters $\chi_{\{a,b\}}(s)=s_as_b$. For a current $k\colon F\to\mathbb{N}$
+  and $u\ne v$,
+  \[
+    \prod_{e\in F}\chi_e^{k_e}=s_us_v\iff
+    \{x:\ \deg_k x \text{ is odd}\}=\{u,v\}.
+  \]
+  A current $N$ has a sub-current $k\le N$ with $\prod_e\chi_e^{k_e}=s_us_v$ if and only if $u$ and
+  $v$ are joined by edges with $N_e\ne0$ (Aizenman; Duminil-Copin and Tassion, Section 2.3).
+\end{theorem}
+\begin{proof}
+  \leanok
+  Evaluate both characters on the configuration with a single flipped spin; the parity at the ghost
+  follows because the sum of the degrees is even. For the second statement, a sub-current exists
+  exactly when a set of edges with $N_e\ne0$ has odd degrees at $u$ and $v$ only.
+\end{proof}
+
 \section{The phase transition of the square lattice}
 
 \begin{theorem}[A logarithmic singularity is not twice differentiable]

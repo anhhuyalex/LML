@@ -14369,3 +14369,6 @@ MeasureTheory.Current.hasSum_current
 MeasureTheory.Current.card_prod_eq
 MeasureTheory.Current.tsum_switching
 SimpleGraph.exists_subset_odd_card_filter_iff_reachable
+Ising.prod_spinCharacter_pow_eq_iff
+Ising.exists_le_prod_spinCharacter_eq_iff_reachable
+Finset.eq_of_erase_eq_of_even_card_iff

@@ -279,6 +279,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     Haar measure and `±1` characters (no caller yet); replace the bounded observable in
     `tsum_switching` by a summability hypothesis (no caller needs it). Octo and LeanExplore found
     no duplicate of the switching lemma or of the parity lemma.
+  - [x] Sources and connectivity of Ising currents with a ghost site (`IsingCurrent.lean`). `[Finite V]`
+    is kept: a character is identified by its values on the single flips, which needs finitely many sites.
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
@@ -366,7 +368,9 @@ of `Formalization_Roadmap.md`):
   variables `y_i`; no caller, and the source is isotropic.
 - [ ] Cluster theorem and divisibility are nearest-neighbour; finite range would enlarge the cube
   and the relation radius.
-- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) computes spin parity characters; compare
-  with the Walsh basis of `SignSum` and merge if one is added for general finite sets.
+- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) and the source computation in
+  `IsingCurrent.lean` compute the same spin parity characters. The first is for sets of bonds and gives
+  an even set of bounded size, the second for currents and gives the set by degrees. Compare with the
+  Walsh basis of `SignSum` and merge if one is added for general finite sets.
 - [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
   `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.
