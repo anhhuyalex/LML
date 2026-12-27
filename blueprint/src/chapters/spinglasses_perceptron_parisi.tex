@@ -6010,6 +6010,40 @@ Suppose that $P(t)>P(s)+\varepsilon$ for some overlaps $t$ arbitrarily close to 
 \emph{(3).} The logarithm of $G_N(I)$ is $F_I$ minus the logarithm of the sum over all configurations. The mean of the second term, divided by $N$, tends to $\log2+L$.
 \end{proof}
 
+\begin{theorem}[The recursion at two starting points]\label{thm:pp:recursion-harnack}
+  \lean{MeasureTheory.inv_mul_log_integral_exp_mul_add_le,
+        ProbabilityTheory.inv_mul_log_integral_exp_gaussianReal_add_const_le,
+        ProbabilityTheory.logMeanExp_comp_add_mul_gaussianReal_le,
+        SpinGlasses.parisiRecursion_le_add_sq_of_lt_last_weight}
+  \leanok
+  \uses{lem:pp:integrable-recursion}
+\litsource{(2) is the dimension-free Harnack inequality of F.-Y. Wang (1997) for the heat semigroup on the line, in logarithmic form; no source found for (3)}
+Let $G$ be a standard Gaussian variable.
+\begin{enumerate}
+\item Let $\mu\ne0$ be a measure and let $0<p<q$. If $e^{qf}$ and $e^{\frac q{q-p}g}$ are integrable, then so is $e^{pf+g}$, and
+\[
+ \frac1p\log\int e^{pf+g}\,d\mu\le\frac1q\log\int e^{qf}\,d\mu+\Bigl(\frac1p-\frac1q\Bigr)\log\int e^{\frac q{q-p}g}\,d\mu .
+\]
+\item Let $0<p<q$, $\delta\ne0$ and $x,a\in\mathbb R$, and let $e^{qf(x+a+\delta G)}$ be integrable. Then
+\[
+ \frac1p\log\mathbb E\,e^{pf(x+\delta G)}\le\frac1q\log\mathbb E\,e^{qf(x+a+\delta G)}+\frac{a^2}{2\delta^2(q-p)} .
+\]
+\item Let $U(x)$ be the value at $x$ of the recursion of a measurable function $f$ with weights $\zeta_0,\dots,\zeta_r\in[0,1]$ and standard deviations $\delta_0,\dots,\delta_r$, where $\delta_r\ne0$. Let $U'(x)$ be the value if the last weight is replaced by a number $\zeta'_r\in(0,\zeta_r)$. Let $S^2=\sum_p\delta_p^2$, and let $f$ and $e^f$ be integrable at $x+SG$ and at $x+a+SG$. Then
+\[
+ U'(x)\le U(x+a)+\frac{a^2}{2\delta_r^2(\zeta_r-\zeta'_r)} .
+\]
+\end{enumerate}
+No regularity of $f$ is assumed, and the error does not depend on $f$ or on the number of levels.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1)} is H\"older's inequality for $e^{qf}$ and $e^{\frac q{q-p}g}$ with the exponents $\frac qp$ and $\frac q{q-p}$.
+
+\emph{(2).} Put $\tilde f(z)=f(x+a+\delta z)$ and $c=-a/\delta$. Then $f(x+\delta G)=\tilde f(G+c)$, and $\mathbb E\,e^{p\tilde f(G+c)}=\mathbb E\,e^{p\tilde f(G)+cG-c^2/2}$. Apply (1) with $g(z)=cz-c^2/2$. With $\rho=\frac q{q-p}$ we have $\log\mathbb E\,e^{\rho g(G)}=\frac{\rho(\rho-1)c^2}2$, and $(\frac1p-\frac1q)\frac{\rho(\rho-1)c^2}2=\frac{c^2}{2(q-p)}$.
+
+\emph{(3)} is an induction over the levels. For one level it is (2). An earlier level is nondecreasing in the function and commutes with the addition of a constant, so the error passes through it unchanged.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
