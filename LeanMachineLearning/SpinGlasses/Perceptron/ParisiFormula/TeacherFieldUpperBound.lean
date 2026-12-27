@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGibbsMass
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
 
 /-!
@@ -24,7 +25,9 @@ overlap `s N` with the teacher, where `s N → s₀` and `|s₀| < 1`. The compa
   configuration with the right overlap. Their Gibbs mass vanishes (`EnrichedGibbsMass.lean`).
 * The free energy of one more pattern has a limit that is given by the quantile path of the overlaps
   (`TeacherFreshPattern.lean`).
-* Without patterns, the restriction to the overlap `s N` is bounded with an external field `lam`.
+* Without patterns, the restriction to the overlap `s N` is bounded with an external field. The
+  field may depend on the path `h`, if it stays bounded. So the bound is given by the field
+  functional at the magnetization `s₀`.
 
 ## Main results
 
@@ -32,7 +35,11 @@ overlap `s N` with the teacher, where `s N → s₀` and `|s₀| < 1`. The compa
   have a vanishing Gibbs mass.
 * `SpinGlasses.eventually_integral_log_sum_mul_exp_sliceEnergy_le`: the comparison argument.
 * `SpinGlasses.cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one`: the model without
-  patterns.
+  patterns in one external field.
+* `SpinGlasses.exists_abs_le_isingFieldFunctionalWithField_add_le`: the external fields that are
+  needed for the paths `h` can be chosen bounded.
+* `SpinGlasses.eventually_cascadeTruncatedMeanLogPartition_zero_le_of_overlap_one`: the model
+  without patterns at the overlaps `s N`.
 * `SpinGlasses.eventually_integral_log_sum_overlap_one_le_cascade_stepPath`: the upper bound at a
   fixed overlap.
 -/
@@ -258,28 +265,194 @@ theorem cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one {r N : 
   rw [mul_add (N : ℝ), mul_sub (N : ℝ), mul_sub (N : ℝ), mul_inv_cancel_left₀ hN0]
   ring
 
+/-- **The growth of `ℓ(h) + ½ ∫₀¹ h q`** on a cascade partition: it is at most
+`√(h r) 𝔼|G| - c h r` plus a constant, where `h r` is the last value of `h`, `c = w (1 - q r) / 2`
+and `w` is the length of the last interval of the partition. -/
+theorem isingFieldFunctional_add_le_sqrt_mul_add_sub {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {h q : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0) (hm : Monotone h) (hqm : Monotone q) (hql : q (Fin.last r) ≤ 1) :
+    isingFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤
+      √(h (Fin.last r)) * ∫ y, |y| ∂gaussianReal 0 1 +
+        ∑ p ∈ Finset.Ico 1 (r + 1), Real.log 2 / cascadePartition[r, ζ] p -
+        (cascadePartition[r, ζ] (r + 1) - cascadePartition[r, ζ] r) * (1 - q (Fin.last r)) / 2 *
+          h (Fin.last r) := by
+  set w : Fin (r + 1) → ℝ := fun i =>
+    cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val with hw
+  have hh := isStepPath_extendFieldPath hζ0 hζ1 hmono h0 hm
+  have hw0 (i : Fin (r + 1)) : 0 ≤ w i := sub_nonneg.2 (hh.strictMonoOn_weight.monotoneOn
+    (Set.mem_Iic.2 i.isLt.le) (Set.mem_Iic.2 i.isLt) (Nat.le_succ _))
+  have hi0 (i : Fin (r + 1)) : 0 ≤ h i := h0.trans (hm (Fin.zero_le _))
+  have hint : ∫ u in (0 : ℝ)..1, stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath h) u =
+      ∑ i, w i * h i := by
+    have h1 := integral_stepPath_extendFieldPath_eq_sum hζ0 hζ1 hmono h0 hm 0
+    simpa only [Fin.val_zero, hh.weight_zero, Fin.zero_le, ↓reduceIte, mul_one] using h1
+  have hsum : ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+      (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i =
+        ∑ i, w i * q i * h i := rfl
+  have hle : ∑ i, w i * q i * h i ≤ q (Fin.last r) * ∑ i, w i * h i := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (hqm (Fin.le_last i)) (hw0 i)) (hi0 i)).trans_eq (by ring)
+  have hlast : w (Fin.last r) * h (Fin.last r) ≤ ∑ i, w i * h i :=
+    Finset.single_le_sum (f := fun i => w i * h i)
+      (fun i _ => mul_nonneg (hw0 i) (hi0 i)) (Finset.mem_univ _)
+  have hℓ := isingFieldFunctional_le_sqrt_mul_add_sub hh
+  have h1 : extendFieldPath h 1 = h 0 := extendFieldPath_succ h 0
+  rw [hint, h1] at hℓ
+  have hsqrt : √(h 0) * ∫ y, |y| ∂gaussianReal 0 1 ≤
+      √(h (Fin.last r)) * ∫ y, |y| ∂gaussianReal 0 1 := mul_le_mul_of_nonneg_right
+    (Real.sqrt_le_sqrt (hm (Fin.zero_le _))) (integral_nonneg fun _ => abs_nonneg _)
+  have hlast' := mul_le_mul_of_nonneg_left hlast
+    (show 0 ≤ (1 - q (Fin.last r)) / 2 by linarith)
+  have e1 : (cascadePartition[r, ζ] (r + 1) - cascadePartition[r, ζ] r) * (1 - q (Fin.last r)) / 2 *
+      h (Fin.last r) = (1 - q (Fin.last r)) / 2 * (w (Fin.last r) * h (Fin.last r)) := by
+    simp only [hw, Fin.val_last]
+    ring
+  rw [hsum, e1]
+  nlinarith
+
+/-- **Large paths do not count.** For a path `q` with `0 ≤ q` and `q (Fin.last r) < 1` and every
+number `S` there is `H` such that `ℓ(h) + ½ ∫₀¹ h q ≤ S` for all paths `h` whose last value is at
+least `H`. -/
+theorem exists_forall_isingFieldFunctional_add_le {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {q : Fin (r + 1) → ℝ}
+    (q0 : 0 ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1) (S : ℝ) :
+    ∃ H : ℝ, ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h → H ≤ h (Fin.last r) →
+      isingFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S := by
+  set c := (cascadePartition[r, ζ] (r + 1) - cascadePartition[r, ζ] r) *
+    (1 - q (Fin.last r)) / 2 with hcdef
+  have hc : 0 < c := by
+    have hw := (isStepPath_extendFieldPath hζ0 hζ1 hmono (h := q) q0 hqm).strictMonoOn_weight
+      (Set.mem_Iic.2 r.le_succ) (Set.mem_Iic.2 le_rfl) (Nat.lt_succ_self r)
+    exact div_pos (mul_pos (sub_pos.2 hw) (sub_pos.2 hql)) two_pos
+  set A := ∫ y, |y| ∂gaussianReal 0 1
+  set B := ∑ p ∈ Finset.Ico 1 (r + 1), Real.log 2 / cascadePartition[r, ζ] p
+  have hlim : Tendsto (fun x : ℝ => √x * (c * √x + -A)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.atTop_mul_atTop₀
+      (tendsto_atTop_add_const_right _ _ (Real.tendsto_sqrt_atTop.const_mul_atTop hc))
+  obtain ⟨H, hH⟩ := eventually_atTop.1 (hlim.eventually_ge_atTop (B - S))
+  refine ⟨H, fun h h0 hm hbig => ?_⟩
+  have hx : 0 ≤ h (Fin.last r) := h0.trans (hm (Fin.zero_le _))
+  have h1 := hH _ hbig
+  have h2 : √(h (Fin.last r)) * (c * √(h (Fin.last r)) + -A) =
+      c * h (Fin.last r) - √(h (Fin.last r)) * A := by
+    linear_combination c * Real.mul_self_sqrt hx
+  refine (isingFieldFunctional_add_le_sqrt_mul_add_sub hζ0 hζ1 hmono h0 hm hqm hql.le).trans ?_
+  rw [← hcdef]
+  linarith
+
+/-- **The fields can be chosen bounded.** Let `ℓ_m(h) + ½ ∫₀¹ h q ≤ S` for all paths `h`, where
+`ℓ_m` is the field functional at the magnetization `m`. Then there is `Λ` such that every path `h`
+has a field `lam` with `|lam| ≤ Λ` and `ℓ_lam(h) - lam m + ½ ∫₀¹ h q ≤ S`. -/
+theorem exists_abs_le_isingFieldFunctionalWithField_add_le {r : ℕ} {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1) {m S : ℝ}
+    (hm1 : m ∈ Set.Ioo (-1 : ℝ) 1)
+    (hS : ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+      magnetizationFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) m +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S) :
+    ∃ Λ : ℝ, ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h → ∃ lam : ℝ, |lam| ≤ Λ ∧
+      isingFieldFunctionalWithField (r + 1) cascadePartition[r, ζ] (extendFieldPath h) lam -
+          lam * m +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S := by
+  obtain ⟨H, hH⟩ := exists_forall_isingFieldFunctional_add_le hζ0 hζ1 hmono q0 hqm hql S
+  have hm' : 0 < 1 - |m| := sub_pos.2 (abs_lt.2 hm1)
+  refine ⟨max 0 ((Real.log 2 + H / 2) / (1 - |m|)), fun h h0 hm => ?_⟩
+  have hh := isStepPath_extendFieldPath hζ0 hζ1 hmono h0 hm
+  rcases le_total H (h (Fin.last r)) with hbig | hsmall
+  · refine ⟨0, by simp, ?_⟩
+    rw [isingFieldFunctionalWithField_zero hh, zero_mul, sub_zero]
+    exact hH h h0 hm hbig
+  · refine ⟨magnetizationField (r + 1) cascadePartition[r, ζ] (extendFieldPath h) m, ?_, ?_⟩
+    · have hlast : extendFieldPath h (r + 1) = h (Fin.last r) := extendFieldPath_succ h (Fin.last r)
+      refine le_max_of_le_right ((abs_magnetizationField_le hh hm1).trans ?_)
+      rw [hlast]
+      gcongr
+    · rw [← magnetizationFieldFunctional_eq _ _ _ hm1]
+      exact hS h h0 hm
+
+/-- **The model without patterns at the overlaps `s N`.** Let every path `h` have a field `lam` with
+`|lam| ≤ Λ` and `ℓ_lam(h) - lam s₀ + ½ ∫₀¹ h q ≤ S`, and let `s N → s₀`. Then for large `N`, the
+mean log-partition function without patterns is at most `N` times
+`S + log 2 - H(s₀) - ½ ∫₀¹ h q + η`, plus `𝔼[-log ∑_{β ∈ L} v_β]`, where `H(s₀)` is the binary
+entropy of `(1 + s₀) / 2`. -/
+theorem eventually_cascadeTruncatedMeanLogPartition_zero_le_of_overlap_one {r : ℕ} {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {s : ℕ → ℝ} {s₀ : ℝ} (hlims : Tendsto s atTop (𝓝 s₀))
+    (hs : ∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N)
+    {f : Θ → ℝ → ℝ → ℝ} (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {C : ℝ≥0}
+    (hC : ∀ θ z y, |f θ z y| ≤ C) {π : ∀ N, (Fin N → ℤˣ) → Fin N → ℤˣ}
+    {m₀ : ∀ N, (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ N, (∀ σ, 0 < m₀ N σ) ∧ ∑ σ, m₀ N σ = 1)
+    (hin : ∀ N, (∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N) →
+      ∀ σ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N →
+        m₀ N σ ≤ (#{σ : Fin N → ℤˣ | overlap[N, (1 : Fin N → ℤˣ), σ] = s N} : ℝ)⁻¹)
+    (hout : ∀ N, (∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N) →
+      ∀ σ, overlap[N, (1 : Fin N → ℤˣ), σ] ≠ s N → m₀ N σ ≤ Real.exp (-(N : ℝ) ^ 2))
+    {q : Fin (r + 1) → ℝ} {S Λ : ℝ}
+    (hΛ : ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h → ∃ lam : ℝ, |lam| ≤ Λ ∧
+      isingFieldFunctionalWithField (r + 1) cascadePartition[r, ζ] (extendFieldPath h) lam -
+          lam * s₀ +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S)
+    {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ N in atTop, ∀ L : Finset (Fin r → ℕ), (fun _ => 0) ∈ L → ∀ b : ℕ × ℕ → ℝ, Summable b →
+      (∀ p, 0 ≤ b p) → ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+      cascadeTruncatedMeanLogPartition typedPatternLaw[ν.prod (gaussianReal 0 1), N] ζ L
+          sliceEnergy[N, f, s N, π N] (m₀ N) b 0 h 0 ≤
+        N * (S + (Real.log 2 - Real.binEntropy ((1 + s₀) / 2) + η) -
+          (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+            (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i) +
+        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) := by
+  have hE := tendsto_inv_mul_log_card_filter_overlap_one hlims hs
+  have hc : Tendsto (fun N : ℕ => Real.log 2 + Λ * |s N - s₀| - (N : ℝ)⁻¹ * Real.log
+      (#{σ : Fin N → ℤˣ | overlap[N, (1 : Fin N → ℤˣ), σ] = s N} : ℝ)) atTop
+      (𝓝 (Real.log 2 - Real.binEntropy ((1 + s₀) / 2))) := by
+    simpa using (((hlims.sub_const s₀).abs.const_mul Λ).const_add (Real.log 2)).sub hE
+  filter_upwards [hs, eventually_ne_atTop 0, hc.eventually (ge_mem_nhds
+    (lt_add_of_pos_right _ hη)),
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop (Real.log 2 + 2 * Λ)]
+    with N hsN hN hcN hΛN L hL b hb hb0 h h0 hm
+  obtain ⟨lam, hlam, hle⟩ := hΛ h h0 hm
+  have hh := isStepPath_extendFieldPath hζ0 hζ1 hmono h0 hm
+  have hlast : extendFieldPath h (r + 1) = h (Fin.last r) := extendFieldPath_succ h (Fin.last r)
+  rw [isingFieldFunctionalWithField_eq_stepPathRecursion hh hlast.le] at hle
+  refine (cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one hN hζ0 hζ1 hmono hL
+    (fun σ => measurable_sliceEnergy hf (s N) (π N) σ) (fun _ _ => hC _ _ _) (hm₀ N) hsN
+    (by linarith : Real.log 2 + 2 * |lam| ≤ N) (hin N hsN) (hout N hsN) hb hb0 h0 hm).trans ?_
+  have h1 : lam * s₀ - lam * s N ≤ Λ * |s N - s₀| := by
+    refine (le_abs_self _).trans ?_
+    rw [← mul_sub, abs_mul, abs_sub_comm]
+    exact mul_le_mul_of_nonneg_right hlam (abs_nonneg _)
+  gcongr
+  linarith
+
 /-- **The upper bound for the free energy at a fixed overlap with the teacher.** Let the
 overlaps `s N` be attained, and let them converge to `s₀` with `|s₀| < 1`. Let `q` be a step path
-on a cascade partition with `s₀² ≤ q 0` and `q (Fin.last r) < 1`. For a real number `lam`, let `S`
-bound the model of one spin in the external field `lam`: the value of the recursion that starts from
-`log cosh (x + lam) - h_r / 2` is at most `S - ½ ∫₀¹ h(u) q(u) du` for every step path `h`. If
+on a cascade partition with `s₀² ≤ q 0` and `q (Fin.last r) < 1`. Let `S` be a bound with
+`ℓ_{s₀}(h) + ½ ∫₀¹ h(u) q(u) du ≤ S` for every step path `h` on the partition, where `ℓ_{s₀}` is
+the field functional at the magnetization `s₀` (`magnetizationFieldFunctional`). If
 `M N / N → α > 0`, then for every `η > 0`, eventually the mean free energy per spin of the
-configurations with the overlap `s N` with the teacher is at most
-`α 𝔼 V_{θ, z}(q) + S - lam s₀ + η`. Here `V_{θ, z}(q)` is the value of the recursion with the
-terminal function `y ↦ f θ z (s₀ z + √(1 - s₀²) y)` at the path `(q - s₀²) / (1 - s₀²)`, and `z` is
-a standard Gaussian variable. -/
+configurations with the overlap `s N` with the teacher is at most `α 𝔼 V_{θ, z}(q) + S + η`. Here
+`V_{θ, z}(q)` is the value of the recursion with the terminal function
+`y ↦ f θ z (s₀ z + √(1 - s₀²) y)` at the path `(q - s₀²) / (1 - s₀²)`, and `z` is a standard
+Gaussian variable. In the proof the external field depends on `h`. -/
 theorem eventually_integral_log_sum_overlap_one_le_cascade_stepPath {r : ℕ} {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {s : ℕ → ℝ} {s₀ : ℝ} (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s atTop (𝓝 s₀))
     (hs : ∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N)
     {q : Fin (r + 1) → ℝ} (q0 : s₀ ^ 2 ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1)
     {f : Θ → ℝ → ℝ → ℝ} (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {C : ℝ≥0}
-    (hC : ∀ θ z y, |f θ z y| ≤ C) {lam S : ℝ}
+    (hC : ∀ θ z y, |f θ z y| ≤ C) {S : ℝ}
     (hS : ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
-      stepPathRecursion (fun x => Real.log (Real.cosh (x + lam)) - h (Fin.last r) / 2)
-          (h (Fin.last r)) (r + 1) cascadePartition[r, ζ] (extendFieldPath h) ≤
-        S - (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
-            (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i)
+      magnetizationFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) s₀ +
+        (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+          (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S)
     {α : ℝ} (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     {η : ℝ} (hη : 0 < η) :
     ∀ᶠ N : ℕ in atTop,
@@ -288,7 +461,10 @@ theorem eventually_integral_log_sum_overlap_one_le_cascade_stepPath {r : ℕ} {�
         ∂patternSeqLaw[typedPatternLaw[ν.prod (gaussianReal 0 1), N]] ≤
         α * ∫ θ, stepPathRecursion (fun y => f θ.1 θ.2 (s₀ * θ.2 + √(1 - s₀ ^ 2) * y)) 1 (r + 1)
           cascadePartition[r, ζ] (extendFieldPath fun i => (q i - s₀ ^ 2) / (1 - s₀ ^ 2))
-            ∂ν.prod (gaussianReal 0 1) + (S - lam * s₀) + η := by
+            ∂ν.prod (gaussianReal 0 1) + S + η := by
+  have hs1 : s₀ ∈ Set.Ioo (-1 : ℝ) 1 := abs_lt.1 ((sq_lt_one_iff_abs_lt_one s₀).1 hs₀)
+  obtain ⟨Λ, hΛ⟩ := exists_abs_le_isingFieldFunctionalWithField_add_le hζ0 hζ1 hmono
+    ((sq_nonneg s₀).trans q0) hqm hql hs1 hS
   set E := Real.binEntropy ((1 + s₀) / 2)
   have hE := tendsto_inv_mul_log_card_filter_overlap_one hlims hs
   choose w hw hwA using fun N => exists_pos_sum_eq_one_overlap_one N (s N)
@@ -308,19 +484,10 @@ theorem eventually_integral_log_sum_overlap_one_le_cascade_stepPath {r : ℕ} {�
   have hmain := eventually_integral_log_sum_mul_exp_sliceEnergy_le (ν := ν) hζ0 hζ1 hmono hs₀ hlims
     q0 hqm hql hf hC (π := π) (hs.mono fun N h => (hπ N h).1) hw
     (hs.mono fun N h σ hσ => (hwA N h).2 σ fun h' => hσ ((hπ N h).2 σ h'))
-    (S_q := S + (Real.log 2 - lam * s₀ - E + η / 4)) (by
-      have hc : Tendsto (fun N : ℕ => Real.log 2 - lam * s N - (N : ℝ)⁻¹ * Real.log
-          (#{σ : Fin N → ℤˣ | overlap[N, (1 : Fin N → ℤˣ), σ] = s N} : ℝ)) atTop
-          (𝓝 (Real.log 2 - lam * s₀ - E)) := ((hlims.const_mul lam).const_sub _).sub hE
-      filter_upwards [hs, eventually_ne_atTop 0, hc.eventually (ge_mem_nhds
-        (lt_add_of_pos_right _ (by positivity : 0 < η / 4))),
-        tendsto_natCast_atTop_atTop.eventually_ge_atTop (Real.log 2 + 2 * |lam|)]
-        with N hsN hN hcN hlam L hL b hb hb0 h h0 hm
-      refine (cascadeTruncatedMeanLogPartition_zero_t_zero_u_le_of_overlap_one hN hζ0 hζ1 hmono hL
-        (fun σ => measurable_sliceEnergy hf (s N) (π N) σ) (fun _ _ => hC _ _ _) (hw N) hsN hlam
-        (fun σ hσ => ((hwA N hsN).1 σ hσ).2) (hwA N hsN).2 hb hb0 h0 hm).trans ?_
-      gcongr
-      linarith [hS h h0 hm]) hα hM (η := η / 4) (by positivity)
+    (S_q := S + (Real.log 2 - E + η / 4))
+    (eventually_cascadeTruncatedMeanLogPartition_zero_le_of_overlap_one (ν := ν) hζ0 hζ1 hmono
+      hlims hs hf hC (π := π) hw (fun N hN σ hσ => ((hwA N hN).1 σ hσ).2) (fun N hN => (hwA N hN).2)
+      hΛ (by positivity : 0 < η / 4)) hα hM (η := η / 4) (by positivity)
   have hc : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log 2 + (N : ℝ)⁻¹ * Real.log
       (#{σ : Fin N → ℤˣ | overlap[N, (1 : Fin N → ℤˣ), σ] = s N} : ℝ))
       atTop (𝓝 E) := by

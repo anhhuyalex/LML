@@ -19,8 +19,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 Architecture-independent facts about a matrix `G : ι → κ → ℝ` with i.i.d. `𝒩(0, 1)` entries
 (`Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1`, `ι, κ` finite):
 
-1. **Coordinate moments**: `integral_gaussianInit_entry`, `integral_gaussianInit_entry_sq`, and the
-   covariance tensor `integral_gaussianInit_entry_mul_entry` (`E[G_{ik} G_{jl}] = δ_{ij} δ_{kl}`).
+1. **Coordinate moments**: `integral_gaussianInit_entry` and the covariance tensor
+   `integral_gaussianInit_entry_mul_entry` (`E[G_{ik} G_{jl}] = δ_{ij} δ_{kl}`).
 2. **Linear forms** `u ⬝ᵥ (G v)`: finite combinations of the entries
    (`dotProduct_mulVec_of_eq_sum`), centered (`integral_linearForm_gaussianInit`), in `L²`
    (`memLp_linearForm_gaussianInit`) with bilinear covariance
@@ -43,22 +43,6 @@ namespace ProbabilityTheory
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-! ### Coordinate Expectations under the Gaussian Matrix Law -/
-
-/-- Every single coordinate `W i k` of a Gaussian matrix initialized by `𝒩(0,1)^{ι×κ}`
-has unit variance: `∫ (W i k)² = 1`. -/
-theorem integral_gaussianInit_entry_sq (i : ι) (k : κ) :
-    ∫ W : ι → κ → ℝ, (W i k) ^ 2 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
-        gaussianReal 0 1) = 1 := by
-  have h2 := variance_id_gaussianReal (μ := (0 : ℝ)) (v := (1 : NNReal))
-  rw [variance_eq_integral (X := id) measurable_id'.aemeasurable] at h2
-  rw [MeasureTheory.integral_comp_eval
-      (μ := fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) (i := i)
-      (f := fun a : κ → ℝ => a k ^ 2)
-      (by fun_prop : Measurable fun a : κ → ℝ => a k ^ 2).aestronglyMeasurable,
-    MeasureTheory.integral_comp_eval (μ := fun _ : κ => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => x ^ 2)
-      (by fun_prop : Measurable fun x : ℝ => x ^ 2).aestronglyMeasurable]
-  simpa [id] using h2
 
 /-- Every single coordinate `W i k` of a Gaussian matrix has zero mean: `∫ W i k = 0`. -/
 theorem integral_gaussianInit_entry (i : ι) (k : κ) :

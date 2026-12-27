@@ -71,7 +71,8 @@ theorem integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal
     congr 1
     ring
   rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) hm.aestronglyMeasurable,
-    stdGaussian_eq_withDensity, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+    TauCeti.Probability.stdGaussian_eq_withDensity_norm,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
   simp only [hdens]
   rw [integral_div, integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef _ hB b,

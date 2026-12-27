@@ -14,7 +14,6 @@ public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 Talagrand, Section 4.2, Lemma 4.2.5. Only the scalar equation `m = tanh (β m + h)` and the order
 properties of `tanh` are used.
 
-* `Real.one_sub_tanh_sq_le_four_mul_exp_neg`: `1 - tanh y ^ 2 ≤ 4 exp (-2 y)`.
 * `Real.le_of_tanh_root_of_le`: positive roots increase with `β` and `h` (4.39).
 * `Real.mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root` and
   `Real.mul_one_sub_sq_le_of_root`: `β (1 - m ^ 2)` is exponentially small in `β` (4.37).
@@ -29,11 +28,6 @@ properties of `tanh` are used.
 open Set
 
 namespace Real
-
-/-- `1 - tanh² y = cosh⁻² y ≤ 4 exp (-2 y)`, for every real `y`. -/
-theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
-    1 - Real.tanh y ^ 2 ≤ 4 * Real.exp (-(2 * y)) :=
-  (one_sub_tanh_sq_le y).trans (by gcongr; exact le_abs_self y)
 
 /-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m' > 0` is a root
 of `m' = tanh (β' m' + h')`, and `m` is a root of `m = tanh (β m + h)` with `β ≤ β'` and
@@ -58,7 +52,8 @@ theorem mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root {β h m m₂ : ℝ} (hβ 
     β * (1 - m ^ 2) ≤ 4 * β * Real.exp (-(2 * β * m₂)) := by
   have hβ0 : 0 < β := by linarith
   have hge : m₂ ≤ m := le_of_tanh_root_of_le hβ le_rfl hh hm hroot₂ hroot
-  have hb := one_sub_tanh_sq_le_four_mul_exp_neg (β * m + h)
+  have hb := (one_sub_tanh_sq_le (β * m + h)).trans
+    (by gcongr; exact le_abs_self _ : _ ≤ 4 * exp (-(2 * (β * m + h))))
   rw [hroot] at hb
   have hexp : Real.exp (-(2 * (β * m + h))) ≤ Real.exp (-(2 * β * m₂)) :=
     Real.exp_le_exp.2 (by nlinarith)

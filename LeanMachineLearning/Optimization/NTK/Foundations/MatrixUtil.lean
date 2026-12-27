@@ -332,12 +332,6 @@ lemma sum_prod_prod_mul {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → ι
       (∑ i, ∑ j, f i j) * ∑ k, ∑ l, g k l := by
   simp only [Fintype.sum_prod_type, Finset.sum_mul_sum]
 
-/-- Cauchy–Schwarz for the dot product over any finite index type. -/
-lemma dotProduct_sq_le_mul_self {p : Type*} [Fintype p] (u v : p → ℝ) :
-    (u ⬝ᵥ v) ^ 2 ≤ (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
-  have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
-  simpa [dotProduct, sq] using this
-
 /-- The uniform average over `Fin n` (Mathlib's `Finset.expect`) is `n⁻¹ * ∑`. This is the bridge
 used to compute with weighted averages `𝔼 j, F j`, whose size `n` stays implicit. -/
 lemma expect_fin_eq_inv_mul_sum {n : ℕ} (F : Fin n → ℝ) :

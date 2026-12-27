@@ -295,7 +295,8 @@ theorem one_sub_integral_tanh_sq_le (w h : ℝ) :
   have h1 := integral_mono (f := fun z => 1 - Real.tanh (w * z + h) ^ 2)
     ((integrable_const (1 : ℝ)).sub (integrable_tanh_sq_affine w h))
     (i1.const_mul (4 * Real.exp (-(2 * h)))) fun z => by
-      refine (Real.one_sub_tanh_sq_le_four_mul_exp_neg (w * z + h)).trans_eq ?_
+      refine (Real.one_sub_tanh_sq_le (w * z + h)).trans
+        ((by gcongr; exact le_abs_self _ : _ ≤ 4 * Real.exp (-(2 * (w * z + h)))).trans_eq ?_)
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
   rw [integral_one_sub_tanh_sq_mul_add_gaussianReal, integral_const_mul,

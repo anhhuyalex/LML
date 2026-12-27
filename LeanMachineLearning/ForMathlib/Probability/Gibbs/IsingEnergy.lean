@@ -365,6 +365,25 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
   simp only [mul_integral_count_tilted, mul_sum, ← sum_sub_distrib]
   exact sum_congr rfl fun x _ => by ring
 
+/-- If the fields vanish outside `S` and only the couplings of the edges inside `S` are kept,
+the energy is that of the induced graph. -/
+theorem isingEnergy_eq_induce [DecidableEq V] [DecidableRel G.Adj] (S : Finset V)
+    {h : V → ℝ} (J : Sym2 V → ℝ) (hh : ∀ v ∉ S, h v = 0) (x : V → ℤˣ) :
+    G.isingEnergy h (fun e => if e ∈ S.sym2 then J e else 0) x =
+      (G.induce (S : Set V)).isingEnergy (fun i => h i) (fun e => J (e.map Subtype.val))
+        (fun i => x i) := by
+  rw [isingEnergy_apply, isingEnergy_apply]
+  congr 1
+  · refine (sum_subset (subset_univ S) fun v _ hv => by rw [hh v hv, zero_mul]).symm.trans ?_
+    exact (sum_coe_sort S fun i => h i * (x i : ℝ)).symm
+  · have hS := map_edgeFinset_induce (G := G) (s := (S : Set V))
+    rw [toFinset_coe] at hS
+    simp only [ite_mul, zero_mul, sum_ite_mem]
+    refine (sum_congr (by convert hS.symm) fun _ _ => rfl).trans ((sum_map _ _ _).trans ?_)
+    refine sum_congr (by congr!) fun e _ => ?_
+    rw [Function.Embedding.sym2Map_apply, Sym2.map_map]
+    rfl
+
 /-- **Restricting to the spins of `S`.** If the fields vanish outside `S` and only the couplings
 of the edges inside `S` are kept, the spins in `S` form the Ising model on the induced graph. -/
 theorem integral_tilted_isingEnergy_induce [DecidableEq V] [DecidableRel G.Adj] (S : Finset V)
@@ -373,20 +392,7 @@ theorem integral_tilted_isingEnergy_induce [DecidableEq V] [DecidableRel G.Adj] 
         (G.isingEnergy h (fun e => if e ∈ S.sym2 then J e else 0)) =
       ∫ y, f y ∂Measure.count.tilted ((G.induce (S : Set V)).isingEnergy (fun i => h i)
         (fun e => J (e.map Subtype.val))) := by
-  have hE : ∀ x : V → ℤˣ, G.isingEnergy h (fun e => if e ∈ S.sym2 then J e else 0) x =
-      (G.induce (S : Set V)).isingEnergy (fun i => h i) (fun e => J (e.map Subtype.val))
-        (fun i => x i) := fun x => by
-    rw [isingEnergy_apply, isingEnergy_apply]
-    congr 1
-    · refine (sum_subset (subset_univ S) fun v _ hv => by rw [hh v hv, zero_mul]).symm.trans ?_
-      exact (sum_coe_sort S fun i => h i * (x i : ℝ)).symm
-    · have hS := map_edgeFinset_induce (G := G) (s := (S : Set V))
-      rw [toFinset_coe] at hS
-      simp only [ite_mul, zero_mul, sum_ite_mem]
-      refine (sum_congr (by convert hS.symm) fun _ _ => rfl).trans ((sum_map _ _ _).trans ?_)
-      refine sum_congr (by congr!) fun e _ => ?_
-      rw [Function.Embedding.sym2Map_apply, Sym2.map_map]
-      rfl
+  have hE := G.isingEnergy_eq_induce S J hh
   have hsplit : ∀ p : ({v // v ∈ S} → ℤˣ) × ({v // v ∉ S} → ℤˣ),
       (fun i : (S : Set V) => (Equiv.piEquivPiSubtypeProd (fun v => v ∈ S) fun _ => ℤˣ).symm p i) =
         p.1 := fun p => funext fun i => dite_eq_left i.property
@@ -394,5 +400,82 @@ theorem integral_tilted_isingEnergy_induce [DecidableEq V] [DecidableRel G.Adj] 
     (Equiv.piEquivPiSubtypeProd (fun v => v ∈ S) fun _ => ℤˣ).symm]
   simp only [hE, hsplit]
   exact integral_count_tilted_prod_fst _ f
+
+/-- The energy is invariant under isomorphisms of graphs. -/
+theorem isingEnergy_iso {W : Type*} [Fintype W] {H : SimpleGraph W} [Fintype H.edgeSet]
+    (φ : H ≃g G) (h : V → ℝ) (J : Sym2 V → ℝ) (x : V → ℤˣ) :
+    G.isingEnergy h J x =
+      H.isingEnergy (fun w => h (φ w)) (fun e => J (e.map φ)) (fun w => x (φ w)) := by
+  rw [isingEnergy_apply, isingEnergy_apply]
+  congr 1
+  · exact (Equiv.sum_comp φ.toEquiv fun v => h v * (x v : ℝ)).symm
+  refine (sum_bij (fun e _ => e.map φ) (fun e he => ?_)
+    (fun _ _ _ _ he => Sym2.map.injective φ.injective he) (fun e he => ?_) fun e _ => ?_).symm
+  · rw [mem_edgeFinset] at he ⊢
+    exact φ.map_mem_edgeSet_iff.2 he
+  · have hmap : (e.map φ.symm).map φ = e := by
+      rw [Sym2.map_map]
+      simp
+    refine ⟨e.map φ.symm, mem_edgeFinset.2 (φ.map_mem_edgeSet_iff.1 ?_), hmap⟩
+    rw [hmap]
+    exact mem_edgeFinset.1 he
+  · rw [Sym2.map_map]
+    rfl
+
+/-- **Boundary conditions are boundary fields.** Fixing the spins outside `S` to `z` gives, up to
+a constant factor, the Ising model on the graph induced on `S`, whose field at `i` is increased by
+`∑ J s(i, k) z k` over the neighbours `k` of `i` outside `S`. -/
+theorem exists_sum_piFinset_exp_isingEnergy_eq [DecidableEq V] [DecidableRel G.Adj]
+    (S : Finset V) (h : V → ℝ) (J : Sym2 V → ℝ) (z : V → ℤˣ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ f : (↥(S : Set V) → ℤˣ) → ℝ,
+      ∑ x ∈ Fintype.piFinset (fun i => if i ∈ S then univ else {z i}),
+          f (fun i => x i) * exp (G.isingEnergy h J x) =
+        C * ∑ y, f y * exp ((G.induce (S : Set V)).isingEnergy
+          (fun i => h i + ∑ k ∈ G.neighborFinset i.val with k ∉ S, J s(i.val, k) * (z k : ℝ))
+          (fun e => J (e.map Subtype.val)) y) := by
+  set hz : V → ℝ := fun i => if i ∈ S then
+    h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) * (z k : ℝ) else 0 with hhz
+  set R := (∑ i ∈ Sᶜ, h i * (z i : ℝ)) +
+    ∑ e ∈ G.edgeFinset with ∀ a ∈ e, a ∉ S, J e * (e.map fun v => (z v : ℝ)).mul with hR
+  refine ⟨exp R, exp_pos _, fun f => ?_⟩
+  set X : (↥(S : Set V) → ℤˣ) → V → ℤˣ :=
+    fun y i => if hi : i ∈ S then y ⟨i, hi⟩ else z i with hX
+  have hXin (y) (i : ↥(S : Set V)) : X y i = y i := dite_eq_left i.property
+  have hXout (y) (i : V) (hi : i ∉ S) : X y i = z i := dite_eq_right hi
+  have henergy (y : ↥(S : Set V) → ℤˣ) : G.isingEnergy h J (X y) =
+      (G.induce (S : Set V)).isingEnergy (fun i => hz i)
+        (fun e => J (e.map Subtype.val)) y + R := by
+    have h1 : (fun i => if i ∈ S then
+        h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) * (X y k : ℝ) else 0) = hz := by
+      funext i
+      refine ite_congr rfl (fun _ => ?_) fun _ => rfl
+      exact congrArg (h i + ·) (sum_congr rfl fun k hk => by rw [hXout y k (mem_filter.1 hk).2])
+    have h2 : G.isingEnergy hz (fun e => if e ∈ S.sym2 then J e else 0) (X y) =
+        (G.induce (S : Set V)).isingEnergy (fun i => hz i)
+          (fun e => J (e.map Subtype.val)) y := by
+      have := G.isingEnergy_eq_induce S J (h := hz) (fun v hv => ite_eq_right hv) (X y)
+      simpa only [hXin] using this
+    rw [G.isingEnergy_eq_inside_add_outside S h J (X y), h1, h2, hR]
+    refine congrArg _ (congrArg₂ (· + ·) (sum_congr rfl fun i hi => by
+      rw [hXout y i (mem_compl.1 hi)]) (sum_congr rfl fun e he => ?_))
+    rw [show e.map (fun v => (X y v : ℝ)) = e.map fun v => (z v : ℝ) from
+      Sym2.map_congr rfl fun a ha => by rw [hXout y a ((mem_filter.1 he).2 a ha)]]
+  rw [mul_sum]
+  refine (sum_bij (fun y _ => X y) (fun y _ => Fintype.mem_piFinset.2 fun i => ?_)
+    (fun y _ y' _ he => funext fun i => ?_) (fun x hx => ?_) fun y _ => ?_).symm
+  · split_ifs with hi
+    exacts [mem_univ _, mem_singleton.2 (hXout y i hi)]
+  · simpa only [hXin] using congrFun he i
+  · refine ⟨fun i => x i, mem_univ _, funext fun i => ?_⟩
+    by_cases hi : i ∈ S
+    · exact dite_eq_left hi
+    have := Fintype.mem_piFinset.1 hx i
+    rw [ite_eq_right hi, mem_singleton] at this
+    exact (hXout (fun i => x i) i hi).trans this.symm
+  · have hS : (fun i : (S : Set V) => hz i) = fun i : (S : Set V) =>
+        h i + ∑ k ∈ G.neighborFinset i.val with k ∉ S, J s(i.val, k) * (z k : ℝ) :=
+      funext fun i => ite_eq_left i.property
+    simp only [hXin, henergy, hS, exp_add]
+    ring
 
 end SimpleGraph

@@ -117,7 +117,7 @@ theorem parisiDerivSecondMoment_le_of_abs_le (hf : Differentiable ℝ f)
 
 /-- Two levels with the weights `t` and `t'` and the variances `u` and `b - u`: the derivative in
 `u` is `(t - t') / 2` times the second moment of the derivative at the second level. -/
-private theorem hasDerivAt_parisiRecursion_two_levels (hf : Differentiable ℝ f)
+theorem hasDerivAt_parisiRecursion_two_levels (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (ζ : ℕ → ℝ) {b u : ℝ} (hu : u ∈ Ioo 0 b) (x : ℝ) :
     HasDerivAt (fun u => parisiRecursion f 2 ζ (fun p => √(if p = 0 then u else b - u)) x)
@@ -289,12 +289,11 @@ theorem parisiRecursionMean_le_parisiRecursionMean (hfm : Measurable f)
     have hint : ∀ F : ℝ → ℝ, Integrable (fun y => parisiRecursionMean f A r (fun p => ζ (p + 1))
         (fun p => δ (p + 1)) (x + δ 0 * y)) ((gaussianReal 0 1).tilted F) := fun F =>
       .of_bound (hMm.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun y => hMC _)
-    have hd : ∀ a b, |a| ≤ |b| →
+    have hd (a b : ℝ) (hab : |a| ≤ |b|) :
         ζ 0 * parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) a -
             ζ' 0 * parisiRecursion f' r (fun p => ζ' (p + 1)) (fun p => δ (p + 1)) a ≤
           ζ 0 * parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) b -
-            ζ' 0 * parisiRecursion f' r (fun p => ζ' (p + 1)) (fun p => δ (p + 1)) b :=
-        fun a b hab => by
+            ζ' 0 * parisiRecursion f' r (fun p => ζ' (p + 1)) (fun p => δ (p + 1)) b := by
       have h1 := mul_le_mul_of_nonneg_left (hU a b hab) ((h0 0 r.succ_pos).trans (hζ 0 r.succ_pos))
       have h2 := mul_le_mul_of_nonneg_left (hc'.le_of_abs_le_of_even he hab)
         (sub_nonneg.2 (hζ 0 r.succ_pos))

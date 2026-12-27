@@ -69,18 +69,6 @@ theorem continuous_integral_tilted_linear [NeZero μ]
   continuous_iff_continuousAt.2 fun z =>
     (hasFDerivAt_integral_tilted_linear hD hX hY hDb hXb hYb z).continuousAt
 
-/-- **Derivative of a Gibbs average along a path of parameters.** If `t ↦ z t` has derivative
-`z'` at `t`, then `t ↦ ⟨Y⟩_{z t}` has derivative `∑ₗ z'ₗ (⟨Y Xₗ⟩ - ⟨Y⟩⟨Xₗ⟩)` at `t`. The path need
-be differentiable only at `t`. -/
-theorem hasDerivAt_integral_tilted_linear_path [NeZero μ]
-    (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hY : Measurable Y)
-    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hYb : ∀ a, |Y a| ≤ M)
-    {z : ℝ → K → ℝ} {z' : K → ℝ} {t : ℝ} (hz : HasDerivAt z z' t) :
-    HasDerivAt (fun s => ∫ a, Y a ∂ν[z s])
-      (∑ l, z' l * (∫ a, Y a * X l a ∂ν[z t] - (∫ a, Y a ∂ν[z t]) * ∫ a, X l a ∂ν[z t])) t :=
-  ((hasFDerivAt_integral_tilted_linear hD hX hY hDb hXb hYb (z t)).comp_hasDerivAt t
-    hz).congr_deriv (by simp [mul_comm])
-
 /-- **Derivative of an expected Gibbs average along a random parameter path.** Let `z s ω` be a
 random path of parameters, differentiable in `s` near `t` with derivative `z' s ω`, and dominated
 near `t` by an integrable function. Then `s ↦ 𝔼 ⟨Y⟩_{z s}` is differentiable at `t`, and its

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Radial moments of the standard Gaussian
@@ -16,8 +17,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real inner product space
 `E` of dimension `k > 0` (Muirhead, 1982; Vershynin, 2018, §3.3), this file proves
 
-* `stdGaussian_eq_withDensity`: `stdGaussian E` has Lebesgue density `(2π)^(-k/2) exp (-‖x‖²/2)`
-  (by matching characteristic functions with Mathlib's Gaussian Fourier integral);
 * `integral_comp_norm_stdGaussian`: polar-coordinate reduction
   `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with a constant `K` that never needs to be evaluated
   (`integral_comp_norm_stdGaussian_smul` for `f` valued in a normed space);
@@ -33,7 +32,9 @@ For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real i
 Since `‖x‖²` under `stdGaussian E` is a `χ²_k` variable, these are the chi-squared moments,
 including the inverse moments (`a < 0`) that the Wishart and inverse-Wishart calculations of
 random matrix theory need. The unit-ball volume appearing in the polar formula cancels against the
-normalization `∫ 1 = 1`, so no spherical measure is ever computed.
+normalization `∫ 1 = 1`, so no spherical measure is ever computed. The Lebesgue density
+`(2π)^(-k/2) exp (-‖x‖²/2)` of `stdGaussian E` is Tau Ceti's
+`TauCeti.Probability.stdGaussian_eq_withDensity_norm`.
 -/
 
 @[expose] public section
@@ -46,68 +47,13 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private lemma integrable_exp_neg_half_sq_norm :
-    Integrable (fun x : E => Real.exp (-‖x‖ ^ 2 / 2)) := by
-  have := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E)
-    (b := ((1 / 2 : ℝ) : ℂ)) (by simp) 0 0).norm
-  refine this.congr (Filter.Eventually.of_forall fun x => ?_)
-  simp only [Complex.norm_exp]
-  congr 1
-  simp [← Complex.ofReal_pow]
-  ring
-
-/-- **Density of the standard Gaussian.** On a `k`-dimensional real inner product space,
-`stdGaussian E` has Lebesgue density `x ↦ (2π)^(-k/2) exp (-‖x‖²/2)`.
-
-Proof: both sides are finite measures, so it suffices to compare characteristic functions
-(`Measure.ext_of_charFun`); the left one is `exp (-‖t‖²/2)` (`charFun_stdGaussian`), and the right
-one is Mathlib's Gaussian Fourier integral
-`GaussianFourier.integral_cexp_neg_mul_sq_norm_add` with `b = 1/2`. -/
-theorem stdGaussian_eq_withDensity :
-    stdGaussian E = (volume : Measure E).withDensity
-      (fun x => ENNReal.ofReal ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
-        Real.exp (-‖x‖ ^ 2 / 2))) := by
-  set c : ℝ := (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
-  have hnn : ∀ x : E, 0 ≤ c * Real.exp (-‖x‖ ^ 2 / 2) := fun x => by positivity
-  have hmeas : Measurable (fun x : E => ENNReal.ofReal (c * Real.exp (-‖x‖ ^ 2 / 2))) := by
-    fun_prop
-  have hfin : IsFiniteMeasure ((volume : Measure E).withDensity
-      (fun x => ENNReal.ofReal (c * Real.exp (-‖x‖ ^ 2 / 2)))) :=
-    isFiniteMeasure_withDensity_ofReal
-      (integrable_exp_neg_half_sq_norm.const_mul c).hasFiniteIntegral
-  refine (Measure.ext_of_charFun (funext fun t => ?_)).symm
-  rw [charFun_stdGaussian, charFun_apply, integral_withDensity_eq_integral_toReal_smul hmeas
-    (Filter.Eventually.of_forall fun x => ENNReal.ofReal_lt_top)]
-  simp_rw [ENNReal.toReal_ofReal (hnn _)]
-  have key : ∀ x : E, (c * Real.exp (-‖x‖ ^ 2 / 2)) • Complex.exp (↑⟪x, t⟫_ℝ * Complex.I) =
-      (c : ℂ) * Complex.exp (-((1 / 2 : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2 + Complex.I * ↑⟪t, x⟫_ℝ) := by
-    intro x
-    rw [Complex.real_smul, Complex.ofReal_mul, mul_assoc, Complex.ofReal_exp, ← Complex.exp_add]
-    congr 2
-    rw [real_inner_comm]
-    push_cast
-    ring_nf
-  simp_rw [key]
-  rw [integral_const_mul, GaussianFourier.integral_cexp_neg_mul_sq_norm_add
-    (b := ((1 / 2 : ℝ) : ℂ)) (by simp) Complex.I t]
-  have h2 : (c : ℂ) * ((π : ℂ) / ((1 / 2 : ℝ) : ℂ)) ^ ((Module.finrank ℝ E : ℂ) / 2) = 1 := by
-    have e1 : (π : ℂ) / ((1 / 2 : ℝ) : ℂ) = ((2 * π : ℝ) : ℂ) := by push_cast; ring
-    have e2 : ((Module.finrank ℝ E : ℂ) / 2) = (((Module.finrank ℝ E : ℝ) / 2 : ℝ) : ℂ) := by
-      push_cast; rfl
-    rw [e1, e2, ← Complex.ofReal_cpow (by positivity), ← Complex.ofReal_mul, hc,
-      ← Real.rpow_add (by positivity), neg_div, neg_add_cancel, Real.rpow_zero]
-    simp
-  rw [← mul_assoc, h2, one_mul, Complex.I_sq]
-  congr 1
-  push_cast
-  ring
-
 /-- **Polar-coordinate reduction**, for an integrand `f` valued in a real normed space `F`. For
 `x ~ stdGaussian E` with `E` nontrivial of dimension `k`,
 `E f ‖x‖ = K • ∫₀^∞ (r^(k-1) e^(-r²/2)) • f r dr` with the explicit constant
 `K = (2π)^(-k/2) · k · vol (B(0,1))`.
 
-Proof: `stdGaussian_eq_withDensity` followed by Mathlib's `integral_fun_norm_addHaar`. -/
+Proof: Tau Ceti's `stdGaussian_eq_withDensity_norm` followed by Mathlib's
+`integral_fun_norm_addHaar`. -/
 theorem integral_comp_norm_stdGaussian_smul [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (f : ℝ → F) :
     ∫ x, f ‖x‖ ∂stdGaussian E =
@@ -118,7 +64,8 @@ theorem integral_comp_norm_stdGaussian_smul [Nontrivial E] {F : Type*} [NormedAd
   have hnn : ∀ x : E, 0 ≤ c * Real.exp (-‖x‖ ^ 2 / 2) := fun x => by positivity
   have hmeas : Measurable (fun x : E => ENNReal.ofReal (c * Real.exp (-‖x‖ ^ 2 / 2))) := by
     fun_prop
-  rw [stdGaussian_eq_withDensity, integral_withDensity_eq_integral_toReal_smul hmeas
+  rw [TauCeti.Probability.stdGaussian_eq_withDensity_norm,
+    integral_withDensity_eq_integral_toReal_smul hmeas
     (Filter.Eventually.of_forall fun x => ENNReal.ofReal_lt_top)]
   simp_rw [ENNReal.toReal_ofReal (hnn _)]
   rw [integral_fun_norm_addHaar (volume : Measure E) (fun y => (c * Real.exp (-y ^ 2 / 2)) • f y)]
@@ -427,11 +374,11 @@ theorem pi_gaussianReal_eq_map_stdGaussian {κ : Type*} [Fintype κ] :
   simp [Function.comp_def]
 
 /-- **A proper subspace is `stdGaussian`-null.** The standard Gaussian has a Lebesgue density
-(`stdGaussian_eq_withDensity`) and proper subspaces are Lebesgue-null
+(`TauCeti.Probability.stdGaussian_eq_withDensity_norm`) and proper subspaces are Lebesgue-null
 (`MeasureTheory.Measure.addHaar_submodule`). -/
 theorem stdGaussian_submodule_eq_zero (K : Submodule ℝ E) (hK : K ≠ ⊤) :
     stdGaussian E K = 0 := by
-  rw [stdGaussian_eq_withDensity]
+  rw [TauCeti.Probability.stdGaussian_eq_withDensity_norm]
   exact withDensity_absolutelyContinuous _ _ (Measure.addHaar_submodule _ K hK)
 
 /-- A proper subspace of `ι → ℝ` is null for the product of standard normals. -/

@@ -86,49 +86,25 @@ theorem map_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) (u : Fin (q + 1) �
     rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
   rw [h2, hUe]
 
-/-- A random vector with i.i.d. coordinates of a law `ν` without an atom at `0`, indexed by a
-nonempty finite type, is almost surely nonzero. -/
-theorem ae_dotProduct_self_ne_zero_pi {ι : Type*} [Fintype ι] [Nonempty ι] (ν : Measure ℝ)
-    [SigmaFinite ν] (hν : ν {0} = 0) :
-    ∀ᵐ g ∂(Measure.pi fun _ : ι => ν), g ⬝ᵥ g ≠ 0 := by
-  rw [ae_iff]
-  have : {g : ι → ℝ | ¬ g ⬝ᵥ g ≠ 0} = Set.univ.pi fun _ => {0} := by
-    ext g; simp [dotProduct_self_eq_zero, funext_iff]
-  rw [this, Measure.pi_pi]
-  exact Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary ι)) hν
-
-/-- A Gaussian vector (any mean, nonzero variance) indexed by a nonempty finite type is almost
-surely nonzero. -/
-theorem ae_dotProduct_self_ne_zero_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι]
-    {μ : ℝ} {v : NNReal} (hv : v ≠ 0) :
-    ∀ᵐ g ∂(Measure.pi fun _ : ι => gaussianReal μ v), g ⬝ᵥ g ≠ 0 :=
-  ae_dotProduct_self_ne_zero_pi _ ((gaussianReal_absolutelyContinuous μ hv) (by simp))
-
-/-- **The Rayleigh quotient of the Gram matrix against a Gaussian vector is exactly `χ²`.**
-For `W` a `p × (q+1)` Gaussian matrix and an independent Gaussian vector `z ∈ ℝ^(q+1)`,
-`‖z‖² / (zᵀ (Wᵀ W)⁻¹ z)` has the law of `‖x‖²`, `x ~ stdGaussian (ℝ^(p-q))`, i.e. `χ²_(p-q)`.
-
-For fixed `z ≠ 0` this is `map_quadForm_inv_gram` applied to the unit vector `z / ‖z‖`, and
-`map_prod_eq_of_ae` assembles the product law, so no independence or polar decomposition of `z`
-is needed. -/
-theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
-    ((Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1)).map
-        (fun x => (x.2 ⬝ᵥ x.2) / (x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2))) =
-      (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => ‖x‖ ^ 2) := by
-  have hW : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
-      (Matrix.of x.1 : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
+private lemma measurable_quadForm_inv_gram {p q : ℕ} :
+    Measurable fun x : (Fin p → Fin q → ℝ) × (Fin q → ℝ) =>
+      x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2) := by
+  have hW : Measurable fun x : (Fin p → Fin q → ℝ) × (Fin q → ℝ) =>
+      (Matrix.of x.1 : Matrix (Fin p) (Fin q) ℝ) :=
     Measurable.of_eval_matrix _ fun i k =>
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
-  have hH : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
-      ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
-    TauCeti.measurable_matrix_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
-  have hF : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
-      (x.2 ⬝ᵥ x.2) / (x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2)) :=
-    (Measurable.dotProduct measurable_snd measurable_snd).div
-      (Measurable.dotProduct measurable_snd (Measurable.matrix_mulVec hH measurable_snd))
-  refine map_prod_eq_of_ae _ _ _ hF _ ?_
-  filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal one_ne_zero] with z hz
+  exact Measurable.dotProduct measurable_snd (Measurable.matrix_mulVec
+    (TauCeti.measurable_matrix_inv.comp
+      (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)) measurable_snd)
+
+/-- **The Rayleigh quotient of the Gram matrix in a fixed direction is exactly `χ²`.** For `W` a
+`p × (q+1)` Gaussian matrix and a vector `z ≠ 0`, `‖z‖² / (zᵀ (Wᵀ W)⁻¹ z)` has the law
+`χ²_(p-q)`. This is `map_quadForm_inv_gram` applied to the unit vector `z / ‖z‖`. -/
+theorem map_dotProduct_div_quadForm_inv_gram_fixed {p q : ℕ} (hqp : q + 1 ≤ p)
+    {z : Fin (q + 1) → ℝ} (hz : z ⬝ᵥ z ≠ 0) :
+    (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).map
+        (fun W => (z ⬝ᵥ z) / (z ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ z))) =
+      (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => ‖x‖ ^ 2) := by
   have hpos : 0 < z ⬝ᵥ z := lt_of_le_of_ne (by
     rw [← star_trivial z]; exact dotProduct_star_self_nonneg z) (Ne.symm hz)
   set s : ℝ := Real.sqrt (z ⬝ᵥ z) with hs
@@ -139,13 +115,8 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
     field_simp
   have hlaw := map_quadForm_inv_gram hqp _ hu
   have hmq : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
-      (s⁻¹ • z) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • z)) := by
-    have hW' : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
-        (Matrix.of W : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
-      Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-    exact Measurable.dotProduct measurable_const (Measurable.matrix_mulVec
-      (TauCeti.measurable_matrix_inv.comp
-        (Measurable.matrix_mul (Measurable.matrix_transpose hW') hW')) measurable_const)
+      (s⁻¹ • z) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • z)) :=
+    measurable_quadForm_inv_gram.comp (measurable_id.prodMk measurable_const)
   have e : (fun W : Fin p → Fin (q + 1) → ℝ => (z ⬝ᵥ z) /
       (z ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ z))) =
       (fun y : ℝ => y⁻¹) ∘ (fun W : Fin p → Fin (q + 1) → ℝ =>
@@ -163,6 +134,34 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
   congr 1
   funext x
   simp
+
+/-- **The Rayleigh quotient of the Gram matrix against a Gaussian vector is exactly `χ²`.**
+For `W` a `p × (q+1)` Gaussian matrix and an independent Gaussian vector `z ∈ ℝ^(q+1)`,
+`‖z‖² / (zᵀ (Wᵀ W)⁻¹ z)` has the law of `‖x‖²`, `x ~ stdGaussian (ℝ^(p-q))`, i.e. `χ²_(p-q)`.
+
+For fixed `z ≠ 0` this is `map_dotProduct_div_quadForm_inv_gram_fixed`, and
+`map_prod_eq_of_ae` assembles the product law, so no independence or polar decomposition of `z`
+is needed. -/
+theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
+    ((Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1)).map
+        (fun x => (x.2 ⬝ᵥ x.2) / (x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2))) =
+      (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => ‖x‖ ^ 2) := by
+  refine map_prod_eq_of_ae _ _ _ ((Measurable.dotProduct measurable_snd measurable_snd).div
+    measurable_quadForm_inv_gram) _ ?_
+  filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal one_ne_zero] with z hz
+  exact map_dotProduct_div_quadForm_inv_gram_fixed hqp hz
+
+private lemma div_mem_of_abs_div_sub_lt {a Q ν η : ℝ} (ha : 0 < a) (hν : 0 < ν) (hη : 0 < η)
+    (hη1 : η < 1) (h : |a / Q - ν| < η * ν) :
+    a / (ν * (1 + η)) ≤ Q ∧ Q ≤ a / (ν * (1 - η)) := by
+  obtain ⟨h1, h2⟩ := abs_lt.1 h
+  have hQ : 0 < Q := (div_pos_iff_of_pos_left ha).1 (by nlinarith)
+  constructor
+  · rw [div_le_iff₀ (by positivity), ← div_le_iff₀' hQ]
+    linarith
+  · rw [le_div_iff₀ (mul_pos hν (by linarith)), ← le_div_iff₀' hQ]
+    linarith
 
 /-- **Sandwich bound for the quadratic form of the inverse Gram matrix against a Gaussian
 vector.** For `W` a `p × (q+1)` Gaussian matrix and `z` an independent standard Gaussian vector,
@@ -191,17 +190,9 @@ theorem measure_quadForm_inv_gram_deviation_le {p q : ℕ} (hqp : q + 1 ≤ p) {
   have hn0 : 0 < n := by rw [hn]; positivity
   set Q : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) → ℝ := fun x =>
     x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2) with hQ
-  have hW : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
-      (Matrix.of x.1 : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
-    Measurable.of_eval_matrix _ fun i k =>
-      (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
-  have hH : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
-      ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
-    TauCeti.measurable_matrix_inv.comp (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
   have hz2 : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) => x.2 ⬝ᵥ x.2 :=
     Measurable.dotProduct measurable_snd measurable_snd
-  have hQm : Measurable Q :=
-    Measurable.dotProduct measurable_snd (Measurable.matrix_mulVec hH measurable_snd)
+  have hQm : Measurable Q := measurable_quadForm_inv_gram
   have hFm : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       (x.2 ⬝ᵥ x.2) / Q x := hz2.div hQm
   have hE1 := measure_dev_le_of_map_norm_sq (μ := μW.prod μz) hFm (k := p - q) (by omega)
@@ -223,30 +214,17 @@ theorem measure_quadForm_inv_gram_deviation_le {p q : ℕ} (hqp : q + 1 ≤ p) {
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hnot
   obtain ⟨h1, h2⟩ := hnot
   apply hx
-  have hF1 := abs_lt.1 h1
   have ha1 := abs_lt.1 h2
-  set a := x.2 ⬝ᵥ x.2 with ha
-  set F := a / Q x with hF
-  have hapos : 0 < a := by nlinarith [ha1.1]
-  have hFpos : 0 < F := by nlinarith [hF1.1]
-  have hQ0 : Q x ≠ 0 := by
-    intro h0; rw [hF, h0, div_zero] at hFpos; exact lt_irrefl _ hFpos
-  have hQeq : Q x = a / F := by
-    rw [hF, div_div_cancel₀ hapos.ne']
-  have hlo : n * (1 - η) / (ν * (1 + η)) ≤ Q x := by
-    rw [hQeq]
-    exact div_le_div₀ hapos.le (by linarith [ha1.1]) hFpos (by linarith [hF1.2])
-  have hhi : Q x ≤ n * (1 + η) / (ν * (1 - η)) := by
-    rw [hQeq]
-    exact div_le_div₀ (by positivity) (by linarith [ha1.2]) (by nlinarith [hF1.1])
-      (by linarith [hF1.1])
-  exact ⟨hlo, hhi⟩
+  obtain ⟨hlo, hhi⟩ := div_mem_of_abs_div_sub_lt (by nlinarith [ha1.1]) hν0 hη hη1 h1
+  have h1η : 0 < 1 - η := by linarith
+  exact ⟨(div_le_div_of_nonneg_right (by linarith [ha1.1]) (by positivity)).trans hlo,
+    hhi.trans (div_le_div_of_nonneg_right (by linarith [ha1.2]) (by positivity))⟩
 
 /-- **Quadratic form of the inverse Gram matrix in a fixed direction, tail bound.** For a
 `p × (q+1)` Gaussian matrix with `q + 1 ≤ p`, any fixed vector `ξ`, `ν = p - q` and `0 < η < 1`,
 `ξᵀ (Wᵀ W)⁻¹ ξ ∈ [‖ξ‖² / (ν (1+η)), ‖ξ‖² / (ν (1-η))]` except with probability at most
-`60 / (η⁴ ν²)`: for a unit direction `ξ / ‖ξ‖` the quadratic form is exactly `1 / χ²_ν`
-(`map_quadForm_inv_gram`). -/
+`60 / (η⁴ ν²)`: the quotient `‖ξ‖² / (ξᵀ (Wᵀ W)⁻¹ ξ)` has the law `χ²_ν`
+(`map_dotProduct_div_quadForm_inv_gram_fixed`). -/
 theorem measure_quadForm_inv_gram_fixed_mem_le {p q : ℕ} (hqp : q + 1 ≤ p)
     (ξ : Fin (q + 1) → ℝ) {η : ℝ} (hη : 0 < η) (hη1 : η < 1) :
     (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1)
@@ -268,65 +246,15 @@ theorem measure_quadForm_inv_gram_fixed_mem_le {p q : ℕ} (hqp : q + 1 ≤ p)
     rw [this]; simp
   have hpos : 0 < ξ ⬝ᵥ ξ := lt_of_le_of_ne (by
     rw [← star_trivial ξ]; exact dotProduct_star_self_nonneg ξ) (Ne.symm hξ)
-  set s : ℝ := Real.sqrt (ξ ⬝ᵥ ξ) with hs
-  have hs0 : 0 < s := Real.sqrt_pos.2 hpos
-  have hss : s * s = ξ ⬝ᵥ ξ := Real.mul_self_sqrt hpos.le
-  have hu : (s⁻¹ • ξ) ⬝ᵥ (s⁻¹ • ξ) = 1 := by
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← hss]
-    field_simp
-  have hlaw := map_quadForm_inv_gram hqp _ hu
-  have hW' : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
-      (Matrix.of W : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
-    Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-  have hmq : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
-      (s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)) :=
-    Measurable.dotProduct measurable_const (Measurable.matrix_mulVec
-      (TauCeti.measurable_matrix_inv.comp
-        (Measurable.matrix_mul (Measurable.matrix_transpose hW') hW')) measurable_const)
-  have hlaw' : (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).map
-      (fun W => ((s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)))⁻¹) =
-      (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => ‖x‖ ^ 2) := by
-    have e : (fun W : Fin p → Fin (q + 1) → ℝ =>
-        ((s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)))⁻¹) =
-        (fun y : ℝ => y⁻¹) ∘ (fun W => (s⁻¹ • ξ) ⬝ᵥ
-          (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ))) := rfl
-    rw [e, ← Measure.map_map (by fun_prop) hmq, hlaw, Measure.map_map (by fun_prop)
-      (by fun_prop)]
-    congr 1
-    funext x
-    simp
-  have hdev := measure_dev_le_of_map_norm_sq (f := fun W : Fin p → Fin (q + 1) → ℝ =>
-    ((s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)))⁻¹) hmq.inv (k := p - q)
-    (by omega) hlaw' hη
-  refine le_trans (measure_mono ?_) hdev
-  intro W hW
+  refine (measure_mono fun W hW => ?_).trans (measure_dev_le_of_map_norm_sq
+    (f := fun W : Fin p → Fin (q + 1) → ℝ =>
+      (ξ ⬝ᵥ ξ) / (ξ ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ ξ)))
+    (measurable_const.div (measurable_quadForm_inv_gram.comp
+      (measurable_id.prodMk measurable_const))) (k := p - q) (by omega)
+    (map_dotProduct_div_quadForm_inv_gram_fixed hqp hξ) hη)
   by_contra hnot
-  simp only [Set.mem_ofPred_eq, not_le] at hnot hW
-  apply hW
-  set a : ℝ := (s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)) with ha
-  have hfq : ξ ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ ξ) = (ξ ⬝ᵥ ξ) * a := by
-    rw [ha, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul,
-      ← mul_assoc, ← hss]
-    field_simp
-  obtain ⟨h1, h2⟩ := abs_lt.1 hnot
-  have hfa : 0 < a⁻¹ := by nlinarith [mul_pos hν0 hη]
-  have hapos : 0 < a := inv_pos.1 hfa
-  rw [hfq]
-  have hlo : ν * (1 - η) < a⁻¹ := by nlinarith
-  have hhi : a⁻¹ < ν * (1 + η) := by nlinarith
-  constructor
-  · rw [div_le_iff₀ (by positivity)]
-    have : a * (ν * (1 + η)) ≥ 1 := by
-      have := mul_lt_mul_of_pos_left hhi hapos
-      rw [mul_inv_cancel₀ hapos.ne'] at this
-      linarith
-    nlinarith [hpos]
-  · rw [le_div_iff₀ (by nlinarith)]
-    have : a * (ν * (1 - η)) ≤ 1 := by
-      have := mul_lt_mul_of_pos_left hlo hapos
-      rw [mul_inv_cancel₀ hapos.ne'] at this
-      linarith
-    nlinarith [hpos]
+  simp only [Set.mem_ofPred_eq, not_le] at hnot
+  exact hW (div_mem_of_abs_div_sub_lt hpos hν0 hη hη1 hnot)
 
 /-- **The least-squares fit of a Gaussian vector is a quadratic form in the Gram inverse.** If
 `G = Q R` with `Qᵀ Q = 1` and `R` symmetric invertible, then for every `ζ`,

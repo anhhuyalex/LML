@@ -167,7 +167,8 @@ private lemma exists_jacobian_linear_bound (hact : SmoothActivation φ C₁ C₂
       (mul_le_mul_of_nonneg_left ?_ (by positivity))
     have hblock := pow_le_pow_left₀ (norm_nonneg _) (norm_restrictCoords_neuronCoords_le i θ) 2
     rw [norm_sq_restrictCoords_neuronCoords] at hblock
-    have hu := (sq_dotProduct_le (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) (X α)).trans
+    have hu := (Finset.sum_mul_sq_le_sq_mul_sq _
+      (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) (X α)).trans
       (mul_le_mul_of_nonneg_right (le_of_add_le_of_nonneg_left hblock (sq_nonneg _)) (hS0 α))
     have ha := le_of_add_le_of_nonneg_right hblock (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     set u := (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α
@@ -177,7 +178,7 @@ private lemma exists_jacobian_linear_bound (hact : SmoothActivation φ C₁ C₂
     calc _ ≤ 2 * (φ 0 ^ 2 + C₁ ^ 2 * (‖θ‖ ^ 2 * S α)) + ‖θ‖ ^ 2 * C₁ ^ 2 * S α := by
           have := hS0 α
           gcongr
-          exact hφu.trans (by gcongr)
+          exact hφu.trans (by gcongr; exact hu)
       _ = _ := by ring
   have hsq : ‖outputJacobian (netFromParams φ n d) X θ‖ ^ 2 ≤
       2 * m * φ 0 ^ 2 + 3 * C₁ ^ 2 * (∑ α : Fin m, S α) * ‖θ‖ ^ 2 := by

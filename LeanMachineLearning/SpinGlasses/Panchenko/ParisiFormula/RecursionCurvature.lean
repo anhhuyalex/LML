@@ -23,6 +23,7 @@ and an upper bound of `V'' + (V')²` passes to `U'' + (U')²` if `t ≤ 1`.
 ## Main results
 
 * `SpinGlasses.le_deriv_deriv_parisiRecursion`: the lower bound of the second derivative.
+* `SpinGlasses.deriv_deriv_parisiRecursion_pos`: a positive second derivative stays positive.
 * `SpinGlasses.deriv_deriv_add_sq_deriv_parisiRecursion_le`: the upper bound of `U'' + (U')²`.
 * `SpinGlasses.concaveOn_parisiRecursion`: the recursion preserves concavity.
 * `SpinGlasses.abs_deriv_deriv_parisiRecursion_le`,
@@ -145,6 +146,30 @@ theorem concaveOn_parisiRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1
       (concaveOn_parisiRecursion hf hO hc _ fun p hp => hζ _ (Nat.succ_lt_succ hp)) (δ 0)
       (fun x => integrable_comp_gaussianReal_of_isBigO hm hO' x _)
       fun x => integrable_exp_mul_comp_gaussianReal_of_isBigO hm hO' _ x _
+
+/-- **A positive second derivative stays positive through the recursion,** for nonnegative
+weights. No uniform lower bound is needed. -/
+theorem deriv_deriv_parisiRecursion_pos (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
+    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (h0 : ∀ x, 0 < deriv (deriv f) x) :
+    ∀ (r : ℕ) {ζ : ℕ → ℝ} (δ : ℕ → ℝ), (∀ p < r, 0 ≤ ζ p) → ∀ x,
+      0 < deriv (deriv (parisiRecursion f r ζ δ)) x
+  | 0, _, _, _, x => by simpa only [parisiRecursion_zero] using h0 x
+  | r + 1, ζ, δ, hζ, x => by
+    obtain ⟨e1, e2, e3, e4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
+      (fun p => ζ (p + 1)) fun p => δ (p + 1)
+    have ih := deriv_deriv_parisiRecursion_pos hf hD hf' hD₂ h0 r (ζ := fun p => ζ (p + 1))
+      (fun p => δ (p + 1)) fun p hp => hζ (p + 1) (by omega)
+    have hL := e1.lipschitzWith_of_abs_deriv_le e2
+    have hexp := hL.integrable_exp_mul_gaussianReal (m := 0) (v := 1) (ζ 0) x (δ 0)
+    have := isProbabilityMeasure_tilted hexp
+    refine lt_of_lt_of_le ?_ (integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ hf hD hf' hD₂
+      r (hζ 0 r.succ_pos) δ x)
+    rw [integral_pos_iff_support_of_nonneg (fun z => (ih _).le) (Integrable.of_bound
+      ((measurable_deriv _).comp (by fun_prop)).aestronglyMeasurable _
+      (ae_of_all _ fun z => by rw [Real.norm_eq_abs]; exact e4 _)),
+      Function.support_eq_univ fun z => (ih _).ne', measure_univ]
+    exact one_pos
 
 /-- **A two-sided bound of the second derivative** for all functions of the recursion with weights
 in `[0, 1]`: if `-K ≤ f''` and `f'' + (f')² ≤ K`, then `|U''| ≤ K`. -/

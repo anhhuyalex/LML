@@ -25,6 +25,8 @@ follows from the heat identity for one step and the Markov property of the chain
   variation differ by a second moment.
 * `SpinGlasses.parisiDerivSecondMoment_le_succ`: the second moments are nondecreasing in the level.
 * `SpinGlasses.continuous_parisiDerivSecondMoment`: they are continuous, also at variances `0`.
+* `SpinGlasses.parisiDerivSecondMoment_comp_add_const`: a shift of the terminal function is a shift
+  of the starting point.
 -/
 
 @[expose] public section
@@ -381,11 +383,12 @@ theorem parisiDerivSecondMoment_le_succ (hf : Differentiable ℝ f) (hD : ∀ x,
   exact sq_parisiRecursionMean_le (hmU _ _ _) (hOU _ _ _) (measurable_deriv _) h2 1 _ _ z
 
 /-- **The second moments of the derivatives are continuous** in the standard deviations, which may
-be `0`. -/
+be `0`, and in the starting point of the chain. -/
 theorem continuous_parisiDerivSecondMoment {P : Type*} [TopologicalSpace P]
     [FirstCountableTopology P] (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
     (hf' : Continuous (deriv f)) (r : ℕ) (ζ : ℕ → ℝ) {δ : P → ℕ → ℝ} (hδ : Continuous δ) (p : ℕ)
-    (x : ℝ) : Continuous fun a => parisiDerivSecondMoment f r ζ (δ a) p x := by
+    {x : P → ℝ} (hx : Continuous x) :
+    Continuous fun a => parisiDerivSecondMoment f r ζ (δ a) p (x a) := by
   have hL := hf.lipschitzWith_of_abs_deriv_le hD
   have hder := fun a => deriv_parisiRecursion hf hD (r - p) (fun q => ζ (p + q))
     fun q => δ a (p + q)
@@ -406,6 +409,32 @@ theorem continuous_parisiDerivSecondMoment {P : Type*} [TopologicalSpace P]
       fun q => δ a (p + q)) z ^ 2) h1
     (fun a => lipschitzWith_parisiRecursion hL _ _ _) (h2.pow 2)
     (fun a z => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) ((hder a).2.1 z) 2) p ζ
-      hδ).comp (by fun_prop : Continuous fun a : P => (a, x))
+      hδ).comp (continuous_id.prodMk hx)
+
+/-! ### Shifting the starting point -/
+
+/-- **A shift of the terminal function is a shift of the starting point.** -/
+theorem parisiRecursion_comp_add_const (f : ℝ → ℝ) (e : ℝ) :
+    ∀ (r : ℕ) (ζ δ : ℕ → ℝ),
+      parisiRecursion (fun x => f (x + e)) r ζ δ = fun x => parisiRecursion f r ζ δ (x + e)
+  | 0, _, _ => rfl
+  | r + 1, ζ, δ => funext fun x => by
+    simp only [parisiRecursion_succ, parisiRecursion_comp_add_const f e r, add_right_comm]
+
+/-- A shift of both functions is a shift of the starting point of the tilted mean. -/
+theorem parisiRecursionMean_comp_add_const (f A : ℝ → ℝ) (e : ℝ) :
+    ∀ (r : ℕ) (ζ δ : ℕ → ℝ), parisiRecursionMean (fun x => f (x + e)) (fun x => A (x + e)) r ζ δ =
+      fun x => parisiRecursionMean f A r ζ δ (x + e)
+  | 0, _, _ => rfl
+  | r + 1, ζ, δ => funext fun x => by
+    simp only [parisiRecursionMean_succ, parisiRecursionMean_comp_add_const f A e r,
+      parisiRecursion_comp_add_const, add_right_comm]
+
+/-- The second moments of the derivatives for a shifted terminal function. -/
+theorem parisiDerivSecondMoment_comp_add_const (f : ℝ → ℝ) (e : ℝ) (r : ℕ) (ζ δ : ℕ → ℝ)
+    (p : ℕ) (x : ℝ) : parisiDerivSecondMoment (fun x => f (x + e)) r ζ δ p x =
+      parisiDerivSecondMoment f r ζ δ p (x + e) := by
+  simp only [parisiDerivSecondMoment_def, parisiRecursion_comp_add_const, deriv_comp_add_const]
+  exact congrFun (parisiRecursionMean_comp_add_const _ (fun z => deriv _ z ^ 2) e p ζ δ) x
 
 end SpinGlasses

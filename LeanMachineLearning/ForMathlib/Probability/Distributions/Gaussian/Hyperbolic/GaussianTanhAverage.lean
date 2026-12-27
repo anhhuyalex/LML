@@ -254,7 +254,8 @@ theorem integral_one_sub_tanh_sq_mul_add_gaussianReal_le {t a x c : ℝ} (ht : 0
     · have hy : c ≤ t * z + a := by linarith [mul_le_mul_of_nonneg_left hz ht]
       have h1 : Real.exp (-(2 * (t * z + a))) ≤ Real.exp (-(2 * c)) :=
         Real.exp_le_exp.2 (by linarith)
-      have h2 := Real.one_sub_tanh_sq_le_four_mul_exp_neg (t * z + a)
+      have h2 := (Real.one_sub_tanh_sq_le (t * z + a)).trans
+        (by gcongr; exact le_abs_self _ : _ ≤ 4 * Real.exp (-(2 * (t * z + a))))
       have h3 : 0 ≤ Real.exp (-x ^ 2) * Real.exp (-x * z) := by positivity
       linarith
     · rw [← Real.exp_add]

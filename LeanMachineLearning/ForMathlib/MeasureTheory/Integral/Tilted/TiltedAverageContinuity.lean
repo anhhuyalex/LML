@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Perturbation and continuity of tilted averages
@@ -25,6 +26,8 @@ A pointwise limit of potentials and observables gives a limit of tilted averages
 * `MeasureTheory.tendsto_integral_integral_tilted_of_dominated`: the outer mean of a tilted average.
 * `MeasureTheory.tendsto_integral_tilted_of_tendsto`: the case of a finite measure, potentials
   bounded above and bounded observables.
+* `MeasureTheory.tendsto_integral_tilted_of_tendsto_const`: observables with a constant limit, for
+  potentials that need not converge.
 -/
 
 @[expose] public section
@@ -236,5 +239,72 @@ theorem tendsto_integral_tilted_of_tendsto {V : Type*} [NormedAddCommGroup V] [N
   filter_upwards [hYG, hfC] with q h1 h2
   filter_upwards [h1, h2] with x h1 h2
   exact mul_le_mul (Real.exp_le_exp.2 h2) h1 (norm_nonneg _) (Real.exp_pos _).le
+
+/-- **A tilted average is near the value `a`** if the observable is near `a` in the mean with the
+weight `exp k`, where the potential is between `c - k` and `c + k`. -/
+theorem norm_integral_tilted_sub_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] {μ : Measure α} [NeZero μ] {f k : α → ℝ} {Y : α → V} {c C : ℝ}
+    (hf : AEMeasurable f μ) (hY : AEStronglyMeasurable Y μ)
+    (hk : Integrable (fun x => Real.exp (k x)) μ) (hfk : ∀ᵐ x ∂μ, |f x - c| ≤ k x)
+    (hC : ∀ᵐ x ∂μ, ‖Y x‖ ≤ C) (a : V) :
+    ‖(∫ x, Y x ∂μ.tilted f) - a‖ ≤
+      (∫ x, Real.exp (-k x) ∂μ)⁻¹ * ∫ x, Real.exp (k x) * ‖Y x - a‖ ∂μ := by
+  have hkm : AEMeasurable k μ := by simpa using hk.aemeasurable.log
+  have hi : Integrable (fun x => Real.exp (-k x)) μ :=
+    hk.mono' hkm.neg.exp.aestronglyMeasurable (hfk.mono fun x hx => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 (neg_le_self ((abs_nonneg _).trans hx)))
+  have hi' : Integrable (fun x => Real.exp (f x - c)) μ :=
+    hk.mono' (hf.sub_const _).exp.aestronglyMeasurable (hfk.mono fun x hx => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 (abs_le.1 hx).2)
+  have hP : IsProbabilityMeasure (μ.tilted fun x => f x - c) := isProbabilityMeasure_tilted hi'
+  have hYi : Integrable Y (μ.tilted fun x => f x - c) :=
+    .of_bound (hY.mono_ac (tilted_absolutelyContinuous _ _)) C
+      ((tilted_absolutelyContinuous _ _).ae_le hC)
+  have hsub : (∫ x, Y x ∂μ.tilted f) - a = ∫ x, (Y x - a) ∂μ.tilted fun x => f x - c := by
+    rw [integral_sub hYi (integrable_const a), integral_const, probReal_univ, one_smul]
+    simp only [sub_eq_add_neg, Measure.tilted_add_const]
+  have hint : Integrable (fun x => Real.exp (k x) * ‖Y x - a‖) μ := by
+    refine (hk.mul_const (C + ‖a‖)).mono' (hk.aestronglyMeasurable.mul
+      (hY.sub aestronglyMeasurable_const).norm) (hC.mono fun x hx => ?_)
+    rw [norm_mul, norm_norm, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add_left hx _))
+      (Real.exp_pos _).le
+  rw [hsub]
+  refine (norm_integral_le_integral_norm _).trans ?_
+  rw [integral_tilted_eq_inv_smul, smul_eq_mul]
+  refine mul_le_mul (inv_anti₀ (integral_exp_pos hi) (integral_mono_ae hi hi' ?_))
+    (integral_mono_of_nonneg (.of_forall fun x => by positivity) hint ?_)
+    (integral_nonneg fun x => by positivity) (inv_nonneg.2 (integral_nonneg fun x => by positivity))
+  · exact hfk.mono fun x hx => Real.exp_le_exp.2 (abs_le.1 hx).1
+  · exact hfk.mono fun x hx =>
+      mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (abs_le.1 hx).2) (norm_nonneg _)
+
+/-- **Tilted averages of observables with a constant limit.** Let `‖Y q‖ ≤ C` and let `Y q → a`
+almost everywhere, with a constant `a`. Then the averages of `Y q` for the tilts `f q` tend to `a`.
+The potentials need not converge. They only have to be between `c q - k` and `c q + k` for constants
+`c q` and a function `k` such that `exp k` is integrable. -/
+theorem tendsto_integral_tilted_of_tendsto_const {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {μ : Measure α} [NeZero μ] {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {f : ι → α → ℝ} {Y : ι → α → V} {k : α → ℝ} {c : ι → ℝ} {a : V} {C : ℝ}
+    (hf : ∀ᶠ q in l, AEMeasurable (f q) μ) (hY : ∀ᶠ q in l, AEStronglyMeasurable (Y q) μ)
+    (hk : Integrable (fun x => Real.exp (k x)) μ) (hfk : ∀ᶠ q in l, ∀ᵐ x ∂μ, |f q x - c q| ≤ k x)
+    (hC : ∀ᶠ q in l, ∀ᵐ x ∂μ, ‖Y q x‖ ≤ C) (hYt : ∀ᵐ x ∂μ, Tendsto (fun q => Y q x) l (𝓝 a)) :
+    Tendsto (fun q => ∫ x, Y q x ∂μ.tilted (f q)) l (𝓝 a) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
+    (g := fun q => (∫ x, Real.exp (-k x) ∂μ)⁻¹ * ∫ x, Real.exp (k x) * ‖Y q x - a‖ ∂μ) ?_ ?_)
+  · filter_upwards [hf, hY, hfk, hC] with q hf hY hfk hC
+    exact norm_integral_tilted_sub_le hf hY hk hfk hC a
+  rw [← mul_zero (∫ x, Real.exp (-k x) ∂μ)⁻¹, ← integral_zero α ℝ]
+  refine (tendsto_integral_filter_of_dominated_convergence (fun x => Real.exp (k x) * (C + ‖a‖))
+    (F := fun q x => Real.exp (k x) * ‖Y q x - a‖)
+    (hY.mono fun q hq => hk.aestronglyMeasurable.mul (hq.sub aestronglyMeasurable_const).norm)
+    (hC.mono fun q hq => hq.mono fun x hx => ?_) (hk.mul_const (C + ‖a‖))
+      (hYt.mono fun x hx => ?_)).const_mul _
+  · rw [norm_mul, norm_norm, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add_left hx _))
+      (Real.exp_pos _).le
+  · simpa using (hx.sub_const a).norm.const_mul (Real.exp (k x))
 
 end MeasureTheory

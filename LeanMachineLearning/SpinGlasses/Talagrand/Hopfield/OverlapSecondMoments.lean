@@ -55,55 +55,10 @@ theorem mul_exp_mul_sqrt_le {D x b Q : ℝ} (hD : 0 < D) (hx : 0 < x) (hQ : Q �
     D * Real.exp (-(x / D)) * √Q ≤ D ^ 2 * b ^ 2 / x := by
   simpa using Real.mul_exp_mul_sqrt_le_div_pow 1 hD hx (sq_nonneg b) (hQ.trans_eq (by ring))
 
-/-- **Second moments of a function of the magnetization, one replica.** Let `g` have quadratic
-growth, and let the Gaussian noise change its mean by a constant. If the mean square distance of `g`
-to `c` for the smoothed Gibbs measure is at most `S` up to an exponentially small multiple of the
-fourth moment, then the mean square fluctuations of `g (m(σ))` are at most `S + O(1 / N)`. -/
-private theorem integral_integral_sq_sub_mean_magnetizationGibbs_le (k₀ : κ)
-    (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
-    (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
-    (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
-    (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
-    (hgi : ∀ x, Integrable (fun y => g (x + y))
-      ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y))
-    (hmean : ∀ x, ∫ y, g (x + y) ∂(stdGaussian (EuclideanSpace ℝ κ)).map
-      (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) = g x + C) {S D c : ℝ} (hD : 0 < D)
-    (htrans : (∀ ω, MemLp (fun z => (g z - c) ^ 2) 2
-        (hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω])) →
-      ∫ ω, ∫ z, (g z - c) ^ 2 ∂hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω] ∂P ≤
-        S + D * Real.exp (-(Fintype.card ι / D)) *
-          √(∫ ω, ∫ z, ((g z - c) ^ 2) ^ 2
-            ∂hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω] ∂P)) :
-    ∫ ω, ∫ z, (g z - ∫ ω, ∫ z, g z
-          ∂hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω] ∂P) ^ 2
-        ∂hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω] ∂P ≤
-      S + D ^ 2 * (1536 * (c₀ + |c|)) ^ 2 / Fintype.card ι := by
-  have : Nonempty κ := ⟨k₀⟩
-  have hβ0 : 0 < β := one_pos.trans_le hβ
-  have hint := fun ω =>
-    integrable_sub_pow_hopfieldSmoothedGibbs mappedPatternRows[A; ζ, ω] hβ0 hN h hgm hg
-  have hω := integrable_comp_pivot_array (F := ℝ) k₀ hζ.apply_pivot hζ.aemeasurable
-  have hsq : ∀ z, ((g z - c) ^ 2) ^ 2 = (g z - c) ^ (4 * 1) := fun z => by ring
-  refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hζ.apply_pivot hζ.hasLaw A
-    hβ0 h hgm hg hgi hmean 1).trans ?_
-  have hmem : ∀ ω, MemLp g 2 (hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω]) := fun ω =>
-    (memLp_two_iff_integrable_sq hgm.aestronglyMeasurable).2 (by simpa using hint ω 0 2)
-  refine (integral_integral_sub_mean_sq_le_sub_const_sq (.of_forall hmem)
-    (hω fun a => ∫ z, g z ∂hopfieldSmoothedGibbs β h fun i =>
-      A (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))) c
-    (hω fun a => ∫ z, (g z - c) ^ 2 ∂hopfieldSmoothedGibbs β h fun i =>
-      A (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))).trans ?_
-  refine (htrans fun ω => (memLp_two_iff_integrable_sq
-    ((hgm.sub_const c).pow_const 2).aestronglyMeasurable).2 ?_).trans ?_
-  · simpa only [hsq] using hint ω c (4 * 1)
-  · simp only [hsq]
-    exact add_le_add_right (mul_exp_mul_sqrt_le hD (Nat.cast_pos.2 hN)
-      (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hζ hM hA hβ h hgm hg c
-        (j := 1) hN).2) _
-
-/-- **Second moments of a function of the magnetizations of two replicas.** This is
-`integral_integral_sq_sub_mean_magnetizationGibbs_le` for two replicas. -/
+/-- **Second moments of a function of the magnetizations of two replicas.** If the mean square
+distance of `g (m(σ¹), m(σ²))` to `c` for two replicas of the smoothed Gibbs measure is at most `S`
+up to an exponentially small multiple of the fourth moment, then the mean square fluctuations of
+`g (m(σ¹), m(σ²))` are at most `S + O(1 / N)`. -/
 private theorem integral_integral_sq_sub_mean_magnetizationGibbs_prod_le (k₀ : κ)
     (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
@@ -157,6 +112,50 @@ private theorem integral_integral_sq_sub_mean_magnetizationGibbs_prod_le (k₀ :
     exact add_le_add_right (mul_exp_mul_sqrt_le hD (Nat.cast_pos.2 hN)
       (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hζ hM hA hβ h
         hgm hg c (j := 1) hN).2) _
+
+/-- **Second moments of a function of the magnetization, one replica.** Let `g` have quadratic
+growth, and let the Gaussian noise change its mean by a constant. If the mean square distance of `g`
+to `c` for the smoothed Gibbs measure is at most `S` up to an exponentially small multiple of the
+fourth moment, then the mean square fluctuations of `g (m(σ))` are at most `S + O(1 / N)`. -/
+private theorem integral_integral_sq_sub_mean_magnetizationGibbs_le (k₀ : κ)
+    (hN : 0 < Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
+    (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
+    (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
+    {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
+    (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
+    (hgi : ∀ x, Integrable (fun y => g (x + y))
+      ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y))
+    (hmean : ∀ x, ∫ y, g (x + y) ∂(stdGaussian (EuclideanSpace ℝ κ)).map
+      (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) = g x + C) {S D c : ℝ} (hD : 0 < D)
+    (htrans : (∀ ω, MemLp (fun z => (g z - c) ^ 2) 2
+        (hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω])) →
+      ∫ ω, ∫ z, (g z - c) ^ 2 ∂hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω] ∂P ≤
+        S + D * Real.exp (-(Fintype.card ι / D)) *
+          √(∫ ω, ∫ z, ((g z - c) ^ 2) ^ 2
+            ∂hopfieldSmoothedGibbs β h mappedPatternRows[A; ζ, ω] ∂P)) :
+    ∫ ω, ∫ z, (g z - ∫ ω, ∫ z, g z
+          ∂hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω] ∂P) ^ 2
+        ∂hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω] ∂P ≤
+      S + D ^ 2 * (1536 * (c₀ + |c|)) ^ 2 / Fintype.card ι := by
+  have hβ0 : 0 < β := one_pos.trans_le hβ
+  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
+  have e (μ : Measure (EuclideanSpace ℝ κ)) [IsProbabilityMeasure μ]
+      (φ : EuclideanSpace ℝ κ → ℝ) :
+      ∫ z, φ z.1 ∂μ.prod μ = ∫ z, φ z ∂μ := by simp [integral_fun_fst]
+  have e₁ (μ : Measure (EuclideanSpace ℝ κ)) [IsProbabilityMeasure μ] (a : ℝ) :=
+    e μ fun z => (g z - a) ^ 2
+  have e₂ (μ : Measure (EuclideanSpace ℝ κ)) [IsProbabilityMeasure μ] :=
+    e μ fun z => ((g z - c) ^ 2) ^ 2
+  have hγ : IsProbabilityMeasure ((stdGaussian (EuclideanSpace ℝ κ)).map
+      fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) :=
+    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+  simpa only [e, e₁] using integral_integral_sq_sub_mean_magnetizationGibbs_prod_le k₀ hN hζ hM hA
+    hβ h (g := fun z => g z.1) (hgm.comp measurable_fst)
+    (fun z => (hg z.1).trans (by gcongr; exact norm_fst_le z)) (fun x => (hgi x.1).comp_fst _)
+    (fun x => (e _ fun y => g (x.1 + y)).trans (hmean x.1)) hD (c := c) (S := S) fun hm => by
+      simpa only [e₁, e₂] using htrans fun ω => ((memLp_map_measure_iff
+        ((hgm.sub_const c).pow_const 2).aestronglyMeasurable measurable_fst.aemeasurable).2
+          (hm ω)).mono_measure measurePreserving_fst.map_eq.ge
 
 /-- The integral of a function bounded by `C` for a probability measure is bounded by `C`. -/
 private theorem norm_integral_le_of_norm_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
