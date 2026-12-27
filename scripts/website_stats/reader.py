@@ -17,6 +17,10 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def in_library(module, root):
+    return module == root or module.startswith(root + ".")
+
+
 def decode(envelope):
     require(envelope.get("version") == DATA_VERSION,
             f"Unsupported legacy collected-data schema; expected {DATA_VERSION}.")
@@ -160,9 +164,16 @@ def catalog(data, site, project, repository, revision):
         require(info.get("commit") == revision, "Dataset and rendered site revisions differ")
         require(info.get("toolchain") == (project / "lean-toolchain").read_text().strip(),
                 "Rendered site and source checkout toolchains differ")
-        require(info.get("scope", {}).get("mode") == "full", "Stats needs a full-library site")
+        # A site of LML alone, or the LML slice of a dataset with further roots (Statlib). A slice
+        # also shows the declarations of the other roots, and the deprecated ones, that the
+        # statements of LML rest on. They are not counted here.
+        scope = info.get("scope", {})
+        slice_ = scope.get("mode") == "modules" and scope.get("modules") == [data["rootPrefix"]]
+        require(scope.get("mode") == "full" or slice_, "Stats needs a full-library site")
         rows = spa_rows(site)
         expected = {decl["name"] for decl in data["decls"] if not decl.get("deprecated")}
+        if slice_:
+            rows = {name: row for name, row in rows.items() if name in expected}
     else:
         parsed = BrowseData((site / "browse/index.html").read_text())
         require(parsed.parts, "Cannot find declaration links in Referee's Browse page")
@@ -181,7 +192,7 @@ def catalog(data, site, project, repository, revision):
         require(isinstance(decl.get("deps"), list) and
                 all(isinstance(dep, str) for dep in decl["deps"]), f"Missing references: {name}")
         module = decl["moduleName"]
-        require(module == data["rootPrefix"] or module.startswith(data["rootPrefix"] + "."),
+        require(in_library(module, data["rootPrefix"]),
                 f"Unexpected external declaration: {name}")
         # Lean's derived JSON codec drops the trailing '?' from optional field names.
         source = decl.get("source")
