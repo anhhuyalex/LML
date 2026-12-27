@@ -13,7 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 # The combinatorial dimension of a convex hull
 
 If a class of functions with values in `[-1, 1]` shatters at scale `ε` only sets of at most `d`
-points, then its convex hull shatters at scale `10000 ε` only sets of at most `d / ε ^ 2` points.
+points, then its convex hull shatters at scale `352 ε` only sets of at most `d / ε ^ 2` points.
 The convex hull of a class of finite dimension can have infinite dimension as `ε → 0`, so the bound
 has to grow. The statement contains no probability, but the proof does: the expected supremum of a
 sum with random signs is the same for a class and for its convex hull, and it is comparable with the
@@ -38,10 +38,10 @@ variable {X : Type*} {F : Set (X → ℝ)}
 
 /-- **The combinatorial dimension of a convex hull** (van Handel, Problem 7.13(f)): if the functions
 of `F` have values in `[-1, 1]` and `F` shatters at scale `ε` only sets of at most `d` points, then
-every set which the convex hull of `F` shatters at scale `10000 ε` has at most `d / ε ^ 2`
+every set which the convex hull of `F` shatters at scale `352 ε` has at most `d / ε ^ 2`
 points. -/
 theorem Shatters.card_le_div_sq_of_convexHull {I : Finset X} {ε : ℝ} {d : ℕ} (hε : 0 < ε)
-    (hI : Shatters (convexHull ℝ F) (10000 * ε) I) (hb : ∀ f ∈ F, ∀ x, |f x| ≤ 1)
+    (hI : Shatters (convexHull ℝ F) (352 * ε) I) (hb : ∀ f ∈ F, ∀ x, |f x| ≤ 1)
     (hd : ∀ J : Finset X, Shatters F ε J → #J ≤ d) : (#I : ℝ) ≤ d / ε ^ 2 := by
   set P := Measure.pi fun _ : I ↦ uniformOn (Set.univ : Set Bool) with hP
   set ξ : (I → Bool) → EuclideanSpace ℝ I := fun σ ↦ WithLp.toLp 2 fun i ↦ labelSign (σ i)

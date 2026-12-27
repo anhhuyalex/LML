@@ -11202,7 +11202,7 @@ No disorder-averaged differentiation or pressure limit is claimed here.
 \end{lemma}
 
 \begin{lemma}[Gaussian integration by parts for a Gibbs average with a linear Gaussian energy]\label{lem:sg-tal:gibbs-ibp-linear}
-\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path}
+\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path, MeasureTheory.hasDerivAt_integral_tilted_linear_path}
 \leanok
 \uses{lem:sg-tal:bounded-tilt}
 \talsource{Eqs.~(1.376)--(1.377); the Gaussian integration by parts inside the proof of Proposition~1.12.4}
@@ -11219,6 +11219,8 @@ More generally, let $G:\mathbb R\to\mathbb R$ be differentiable, let $G$ and $G'
 \[
 \mathbb E\bigl[Z_i\langle Y\rangle_Z\,G(L(Z))\bigr]=\sum_l\mathbb E[Z_iZ_l]\;\mathbb E\bigl[\bigl(\langle YX_l\rangle_Z-\langle Y\rangle_Z\langle X_l\rangle_Z\bigr)G(L(Z))+\langle Y\rangle_Z\langle X_l\rangle_Z\,G'(L(Z))\bigr].
 \]
+Along a path $t\mapsto z(t)$ in $\mathbb R^K$ differentiable at $t$, the chain rule gives
+$\frac d{dt}\langle Y\rangle_{z(t)}=\sum_lz_l'(t)\bigl(\langle YX_l\rangle_{z(t)}-\langle Y\rangle_{z(t)}\langle X_l\rangle_{z(t)}\bigr)$.
 \end{lemma}
 \begin{proof}
 \leanok

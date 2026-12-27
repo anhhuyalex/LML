@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Probability.Moments.SubGaussian.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralCountableSup
 
 /-!
 # Generic chaining
@@ -303,7 +304,6 @@ theorem exists_admissible_net_of_cover (F : Finset T) (hcard : ∀ n, (C n).card
     ∃ net : ℕ → F → T, (∀ n, (range (net n)).Finite) ∧ (∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n) ∧
       (∀ i, net 0 i = t₀) ∧ (∀ n ≥ F.card, ∀ i, net n i = i) ∧
       ∀ n (i : F), nnDist (i : T) (net n i) ≤ r n := by
-  classical
   choose c hcC hcr using fun (n : ℕ) (i : F) => hcov n i i.property
   let net (n : ℕ) (i : F) : T := if n < F.card then c n i else i
   have hsub (n : ℕ) : range (net n) ⊆ if n < F.card then (C n : Set T) else F := by
@@ -357,31 +357,9 @@ theorem lintegral_iSup_ofReal_sub_le_tsum_radius {s : Set T} (hs : s.Countable)
     (hcard : ∀ n, (C n).card ≤ 2 ^ 2 ^ n) (h0 : C 0 = {t₀})
     (hcov : ∀ n, ∀ t ∈ s, ∃ c ∈ C n, nnDist t c ≤ r n) :
     ∫⁻ ω, ⨆ t ∈ s, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
-      5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) := by
-  classical
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · simp
-  obtain ⟨τ, rfl⟩ := hs.exists_eq_range hne
-  let F (m : ℕ) : Finset T := (Finset.range m).image τ
-  have hF (m : ℕ) : ∀ t ∈ F m, t ∈ range τ := fun t ht => by
-    obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 ht
-    exact mem_range_self k
-  have hsup (ω : Ω) : ⨆ t ∈ range τ, ENNReal.ofReal (X t ω - X t₀ ω) =
-      ⨆ m, ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω) := by
-    refine le_antisymm (iSup₂_le ?_) (iSup_le fun m => iSup₂_le fun t ht => ?_)
-    · rintro t ⟨k, rfl⟩
-      exact le_iSup_of_le (k + 1) (le_iSup₂_of_le (τ k)
-        (Finset.mem_image_of_mem τ (Finset.self_mem_range_succ k)) le_rfl)
-    · exact le_iSup₂_of_le t (hF m t ht) le_rfl
-  have hmeas (m : ℕ) : AEMeasurable (fun ω => ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω)) μ :=
-    AEMeasurable.biSup (F m : Set T) (F m).countable_toSet fun t _ =>
-      (h t t₀).aemeasurable.ennreal_ofReal
-  have hmono (ω : Ω) : Monotone fun m => ⨆ t ∈ F m, ENNReal.ofReal (X t ω - X t₀ ω) :=
-    fun a b hab => biSup_mono fun t ht =>
-      Finset.image_subset_image (Finset.range_mono hab) ht
-  simp only [hsup]
-  rw [lintegral_iSup' hmeas (ae_of_all _ hmono)]
-  exact iSup_le fun m => lintegral_iSup_mem_finset_le_tsum_radius (F m) h hcard h0
-    fun n t ht => hcov n t (hF m t ht)
+      5 * ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * (r (n + 1) + r n) :=
+  lintegral_biSup_le_of_forall_finset hs (fun t _ => (h t t₀).aemeasurable.ennreal_ofReal)
+    fun F hF => lintegral_iSup_mem_finset_le_tsum_radius F h hcard h0 fun n t ht =>
+      hcov n t (hF ht)
 
 end ProbabilityTheory

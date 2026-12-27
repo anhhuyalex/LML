@@ -120,7 +120,7 @@ theorem expectedSup_iUnion_le {A : ι → Set T} {t₀ : T} {σ : ℝ≥0} (a : 
     have h1 : m k = ∫ ω, (G k).sup' (hGne k) (fun t => X t ω) ∂μ :=
       integral_sup'_sub_of_integral_eq_zero (hGne k) (fun t _ => hX t) (hX t₀) h0
     rw [h1]
-    exact le_iSup₂_of_le (G k) (hGne k) (le_iSup_of_le (hGA k) le_rfl)
+    exact ofReal_integral_sup'_le_expectedSup (hGne k) (hGA k)
   set B := ⨆ i, (σ * a i + expectedSup X μ (A i)) with hB
   set Z : Ω → ℝ≥0∞ := fun ω => ⨆ k : F.image i, ENNReal.ofReal ((M k ω - m k) / σ - a k) with hZ
   have hZm : AEMeasurable Z μ := AEMeasurable.iSup fun k =>

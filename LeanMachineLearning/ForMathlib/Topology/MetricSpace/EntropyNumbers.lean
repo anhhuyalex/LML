@@ -11,7 +11,6 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
 import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.MeasureTheory.Group.LIntegral
 
 /-!
 # Entropy numbers and the entropy integral
@@ -29,9 +28,6 @@ chaining arguments, with the entropy integral `∫ √(log N(ε)) dε`, and choo
 * `Metric.exists_nets_forall_exists_level_le`: nets of a finite set such that, for any two points at
   distance `δ`, the chaining sum from a suitable level on is at most a constant times
   `∫₀^δ √(log N(ε)) dε`, up to a multiple of `δ`.
-* `Metric.externalCoveringNumber_add_le_of_isCover`: covering numbers of a set near another one.
-* `Metric.exists_finset_cover_lintegral_sqrt_log_le`: a finite net of radius `2 δ` whose entropy
-  integral is at most `4 ∫_δ^∞ √(log N(ε)) dε`.
 
 ## References
 
@@ -428,117 +424,5 @@ theorem exists_nets_forall_exists_level_le (F : Finset T) {t₀ : T} (ht₀ : t�
       two_le_externalCoveringNumber hu (hε.trans_le (ENNReal.div_le_div_right ?_ 2))⟩
   rw [← eDist_nnDist]
   exact le_iSup₂ (f := fun t (_ : t ∈ (F : Set T)) ↦ edist t u) t ht
-
-/-- **Covering numbers and approximation**: if every point of `B` is within `η` of a point of `A`,
-then a cover of `A` by balls of radius `ε` gives a cover of `B` by as many balls of radius
-`ε + η`. -/
-theorem externalCoveringNumber_add_le_of_isCover {E : Type*} [PseudoEMetricSpace E] {A B : Set E}
-    {η : ℝ≥0} (h : IsCover η B A) (ε : ℝ≥0) :
-    externalCoveringNumber (ε + η) B ≤ externalCoveringNumber ε A := by
-  refine le_iInf₂ fun C hC ↦ IsCover.externalCoveringNumber_le_encard fun b hb ↦ ?_
-  obtain ⟨a, ha, hba⟩ := h hb
-  obtain ⟨c, hc, hac⟩ := hC ha
-  refine ⟨c, hc, (edist_triangle b a c).trans ?_⟩
-  rw [ENNReal.coe_add, add_comm (ε : ℝ≥0∞)]
-  exact add_le_add hba hac
-
-/-- The entropy term is monotone in the covering number. -/
-private theorem log_rpow_mono {n k : ℕ∞} (h : n ≤ k) :
-    (ENNReal.log (n : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
-      (ENNReal.log (k : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-  gcongr
-  exact EReal.toENNReal_le_toENNReal (ENNReal.log_le_log (ENat.toENNReal_mono h))
-
-/-- The entropy term at the radius `2 δ`, times `δ`, is at most the entropy integral over the radii
-above `δ`. -/
-theorem mul_log_externalCoveringNumber_rpow_le_setLIntegral (s : Set T) (δ : ℝ≥0) :
-    δ * (ENNReal.log (externalCoveringNumber (2 * δ) s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
-      ∫⁻ ε in Ioi (δ : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) :=
-  calc _ = ∫⁻ _ in Ioc (δ : ℝ) (2 * δ),
-        (ENNReal.log (externalCoveringNumber (2 * δ) s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-        have hvol : volume (Ioc (δ : ℝ) (2 * δ)) = δ := by simp [two_mul]
-        rw [setLIntegral_const, hvol, mul_comm]
-    _ ≤ ∫⁻ ε in Ioc (δ : ℝ) (2 * δ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) :=
-        setLIntegral_mono' measurableSet_Ioc fun ε hε ↦ log_rpow_mono
-          (externalCoveringNumber_anti (Real.toNNReal_le_iff_le_coe.2 (by simpa using hε.2)))
-    _ ≤ _ := lintegral_mono_set Ioc_subset_Ioi_self
-
-/-- If every point of `B` is within `η` of `A`, the entropy integral of `B` over the radii above
-`a + η` is at most that of `A` over the radii above `a ≥ 0`. -/
-theorem setLIntegral_sqrt_log_externalCoveringNumber_le_of_isCover {A B : Set T} {η : ℝ≥0}
-    (h : IsCover η B A) (a : ℝ≥0) :
-    ∫⁻ ε in Ioi (a + η : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal B : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
-      ∫⁻ ε in Ioi (a : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) :=
-  calc _ ≤ ∫⁻ ε in Ioi (a + η : ℝ), (ENNReal.log
-        (externalCoveringNumber (ε - η).toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-        refine setLIntegral_mono' measurableSet_Ioi fun ε hε ↦ log_rpow_mono ?_
-        have hε' : (0 : ℝ) ≤ ε - η := by linarith [mem_Ioi.1 hε, a.coe_nonneg]
-        have heq : ε.toNNReal = (ε - η).toNNReal + η := by
-          ext
-          rw [NNReal.coe_add, Real.coe_toNNReal _ hε', sub_add_cancel,
-            Real.coe_toNNReal _ (by linarith [η.coe_nonneg])]
-        rw [heq]
-        exact externalCoveringNumber_add_le_of_isCover h _
-    _ = _ := by
-        rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioi]
-        refine (lintegral_congr fun ε ↦ ?_).trans (lintegral_sub_right_eq_self _ (η : ℝ))
-        simp only [indicator, mem_Ioi, lt_sub_iff_add_lt]
-
-/-- **The entropy integral of a net.** At every radius `δ` at which `N(2 δ)` is finite, a nonempty
-set `s` has a finite net of radius `2 δ` whose whole entropy integral is at most four times that of
-`s` over the radii above `δ`. -/
-theorem exists_finset_cover_lintegral_sqrt_log_le (hs : s.Nonempty) {δ : ℝ≥0}
-    (hfin : externalCoveringNumber (2 * δ) s ≠ ⊤) :
-    ∃ P : Finset T, P.Nonempty ∧ (∀ t ∈ s, ∃ p ∈ P, nnDist t p ≤ 2 * δ) ∧
-      ∫⁻ ε in Ioi (0 : ℝ), (ENNReal.log
-        (externalCoveringNumber ε.toNNReal (P : Set T) : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
-      4 * ∫⁻ ε in Ioi (δ : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-  classical
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 hfin
-  obtain ⟨C, hCm, hC⟩ := exists_finset_cover_of_externalCoveringNumber_le hm.ge
-  set P := C.filter fun c ↦ ∃ t ∈ s, nnDist t c ≤ 2 * δ with hP
-  have hcov : ∀ t ∈ s, ∃ p ∈ P, nnDist t p ≤ 2 * δ := fun t ht ↦ by
-    obtain ⟨c, hc, htc⟩ := hC t ht
-    exact ⟨c, Finset.mem_filter.2 ⟨hc, t, ht, htc⟩, htc⟩
-  have hPs : IsCover (2 * δ) (P : Set T) s := fun p hp ↦ by
-    obtain ⟨t, ht, htp⟩ := (Finset.mem_filter.1 hp).2
-    refine ⟨t, ht, ?_⟩
-    change edist p t ≤ _
-    rw [edist_comm, eDist_nnDist]
-    exact_mod_cast htp
-  refine ⟨P, hs.elim fun t ht ↦ (hcov t ht).imp fun _ h ↦ h.1, hcov, ?_⟩
-  have hcard (ε : ℝ) : externalCoveringNumber ε.toNNReal (P : Set T) ≤
-      externalCoveringNumber (2 * δ) s := by
-    rw [← hm]
-    refine (externalCoveringNumber_le_encard_self _).trans ?_
-    rw [Set.encard_coe_eq_coe_finsetCard]
-    exact_mod_cast (Finset.card_filter_le _ _).trans hCm
-  have hsmall : ∫⁻ ε in Ioc (0 : ℝ) (δ + (2 * δ : ℝ≥0)), (ENNReal.log
-      (externalCoveringNumber ε.toNNReal (P : Set T) : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
-      3 * ∫⁻ ε in Ioi (δ : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-    refine (lintegral_mono fun ε ↦ log_rpow_mono (hcard ε)).trans ?_
-    have hvol : volume (Ioc (0 : ℝ) (δ + (2 * δ : ℝ≥0))) = (3 * δ : ℝ≥0) := by
-      rw [Real.volume_Ioc, sub_zero, ← NNReal.coe_add, ENNReal.ofReal_coe_nnreal]
-      congr 1
-      ring
-    rw [setLIntegral_const, hvol]
-    calc _ = 3 * (δ * (ENNReal.log
-          (externalCoveringNumber (2 * δ) s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ)) := by
-          push_cast
-          ring
-      _ ≤ _ := by
-          gcongr
-          exact mul_log_externalCoveringNumber_rpow_le_setLIntegral s δ
-  rw [← Ioc_union_Ioi_eq_Ioi (b := (δ + (2 * δ : ℝ≥0) : ℝ)) (by positivity),
-    lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
-  refine (add_le_add hsmall
-    (setLIntegral_sqrt_log_externalCoveringNumber_le_of_isCover hPs δ)).trans (le_of_eq ?_)
-  ring
 
 end Metric

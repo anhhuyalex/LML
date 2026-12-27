@@ -32,6 +32,7 @@ Lemmas 3.3.7--3.3.9).
 * `ProbabilityTheory.gaussianPDFReal_div_le_measureReal_Ici`,
   `ProbabilityTheory.neg_sq_div_two_sub_log_le_log_measureReal_Ici`: for `v ≥ 1`,
   `T v ≥ p v / (2 v)`, and its logarithm.
+* `ProbabilityTheory.exp_neg_mul_sq_div_le_measureReal_Ici`: a lower bound for `T v` at every `v`.
 * `ProbabilityTheory.hasDerivAt_measureReal_gaussianReal_Ici`: `T' = -p`.
 * `ProbabilityTheory.hasDerivAt_gaussianPDFReal_div_measureReal_Ici`: Eq. (3.134), `A' = A² - v A`,
   with `A' ≥ 0`.
@@ -251,37 +252,56 @@ theorem neg_sq_div_two_sub_log_le_log_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
   rwa [e, log_div (exp_pos _).ne' (by positivity), log_exp] at h
 
 open Real in
-/-- **A lower bound for the logarithm of the Gaussian tail at every point**, with the sharp constant
-`1 / 2` up to a factor `1 + s`: for `s > 0`,
+/-- **A lower bound for the Gaussian tail at every point**, with the sharp constant `1 / 2` in the
+exponent up to a factor `1 + s`: for `s > 0`,
+`ℙ (ξ ≥ v) ≥ exp (-(1 + s) v² / 2) / (2 √(1 + 1 / s))`. It is an equality in the limit `s → ∞` for
+`v = 0`. For `s = 1` it is van Handel, *Probability in High Dimension*, Problem 5.1(e). -/
+theorem exp_neg_mul_sq_div_le_measureReal_Ici {s : ℝ} (hs : 0 < s) (v : ℝ) :
+    exp (-((1 + s) * v ^ 2 / 2)) / (2 * √(1 + s⁻¹)) ≤ (gaussianReal 0 1).real (Ici v) := by
+  have hs' : 0 < 1 + s⁻¹ := by positivity
+  have hint : IntegrableOn (fun x ↦ gaussianPDFReal 0 1 (x + v)) (Ioi 0) :=
+    ((integrable_gaussianPDFReal 0 1).comp_add_right v).integrableOn
+  have hP : (gaussianReal 0 1).real (Ici v) = ∫ x in Ioi 0, gaussianPDFReal 0 1 (x + v) := by
+    have h := (measurePreserving_add_right volume v).setIntegral_preimage_emb
+      (measurableEmbedding_addRight v) (gaussianPDFReal 0 1) (Ioi v)
+    rw [preimage_add_const_Ioi, sub_self] at h
+    rw [h, measureReal_def, gaussianReal_apply_eq_integral _ one_ne_zero]
+    rw [integral_Ici_eq_integral_Ioi,
+      ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ gaussianPDFReal_nonneg _ _ _)]
+  have hle (x : ℝ) : (√(2 * π))⁻¹ * exp (-((1 + s) * v ^ 2 / 2)) *
+      exp (-((1 + s⁻¹) / 2) * x ^ 2) ≤ gaussianPDFReal 0 1 (x + v) := by
+    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
+    rw [mul_assoc, ← exp_add]
+    gcongr
+    have h : (1 + s) * v ^ 2 + (1 + s⁻¹) * x ^ 2 - (x + v) ^ 2 = s⁻¹ * (s * v - x) ^ 2 := by
+      field_simp
+      ring
+    linarith only [h, mul_nonneg (inv_pos.2 hs).le (sq_nonneg (s * v - x))]
+  have h := setIntegral_mono ((integrable_exp_neg_mul_sq (half_pos hs')).integrableOn.const_mul _)
+    hint hle
+  rw [integral_const_mul, integral_gaussian_Ioi] at h
+  refine le_trans (le_of_eq ?_) (h.trans_eq hP.symm)
+  rw [show π / ((1 + s⁻¹) / 2) = 2 * π / (1 + s⁻¹) by field_simp, sqrt_div (by positivity)]
+  field_simp
+
+open Real in
+/-- The logarithmic form of the lower bound for the Gaussian tail at every point: for `s > 0`,
 `log ℙ (ξ ≥ v) ≥ -(1 + s) v₊² / 2 - (1 + 1 / s) / 2 - log (2 π) / 2`. -/
 theorem neg_mul_max_sq_sub_le_log_measureReal_Ici {s : ℝ} (hs : 0 < s) (v : ℝ) :
     -((1 + s) * max v 0 ^ 2 / 2) - ((1 + s⁻¹) / 2 + log (2 * π) / 2) ≤
       log ((gaussianReal 0 1).real (Ici v)) := by
-  set w := max v 0
-  have hw : 0 ≤ w := le_max_right _ _
-  -- the density is at least its value at `w + 1` on `[w, w + 1]`
-  have h1 : gaussianPDFReal 0 1 (w + 1) ≤ (gaussianReal 0 1).real (Ici v) := by
-    refine le_trans ?_ (measureReal_mono (Icc_subset_Ici_self.trans
-      (Ici_subset_Ici.2 (le_max_left v 0)) : Icc w (w + 1) ⊆ Ici v))
-    rw [measureReal_def, gaussianReal_apply_eq_integral _ one_ne_zero,
-      ENNReal.toReal_ofReal (integral_nonneg fun _ => gaussianPDFReal_nonneg _ _ _)]
-    have h2 := setIntegral_mono_on (μ := volume) (s := Icc w (w + 1))
-      (f := fun _ => gaussianPDFReal 0 1 (w + 1)) (g := gaussianPDFReal 0 1)
-      (integrableOn_const (by simp)) (integrable_gaussianPDFReal 0 1).integrableOn
-      measurableSet_Icc fun x hx => by
-        simp only [gaussianPDFReal, sub_zero]
-        gcongr
-        exacts [hw.trans hx.1, hx.2]
-    simpa using h2
-  have h3 := log_le_log (gaussianPDFReal_pos 0 1 (w + 1) one_ne_zero) h1
-  have h4 : log (gaussianPDFReal 0 1 (w + 1)) = -(log (2 * π) / 2) - (w + 1) ^ 2 / 2 := by
-    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
-    rw [log_mul (by positivity) (exp_pos _).ne', log_exp, log_inv, log_sqrt (by positivity)]
-    ring
-  have h5 : (1 + s) * w ^ 2 + (1 + s⁻¹) - (w + 1) ^ 2 = s⁻¹ * (s * w - 1) ^ 2 := by
-    field_simp
-    ring
-  linarith only [h3, h4, h5, mul_nonneg (inv_pos.2 hs).le (sq_nonneg (s * w - 1))]
+  have hs' : 0 < s⁻¹ := inv_pos.2 hs
+  have h := log_le_log (by positivity) ((exp_neg_mul_sq_div_le_measureReal_Ici hs (max v 0)).trans
+    (measureReal_mono (Ici_subset_Ici.2 (le_max_left v 0))))
+  rw [log_div (exp_pos _).ne' (by positivity), log_exp, log_mul two_ne_zero (by positivity),
+    log_sqrt (by positivity)] at h
+  have h1 := log_le_sub_one_of_pos (by positivity : 0 < 1 + s⁻¹)
+  have h2 : 2 * log 2 ≤ log (2 * π) := by
+    rw [← log_rpow two_pos]
+    refine log_le_log (by positivity) ?_
+    norm_num
+    linarith [two_le_pi]
+  linarith
 
 /-- The derivative of the Gaussian tail is minus the density. -/
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :

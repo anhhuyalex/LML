@@ -13,6 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Basic
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
+import LeanMachineLearning.ForMathlib.Data.Finset.PowersetCardInter
 
 /-!
 # The clauses meeting the removed sites in exactly one site
@@ -41,50 +42,21 @@ namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
-omit [Fintype ι] in
-/-- A set of sites that meets `A` in `ℓ` alone consists of `ℓ` and its sites outside `A`. -/
-private theorem insert_map_subtype_eq_of_inter_eq {A I : Finset ι} {ℓ : ι} (h : I ∩ A = {ℓ}) :
-    insert ℓ ((I.subtype (· ∉ A)).map (Function.Embedding.subtype _)) = I := by
-  ext x
-  have hx : x ∈ I ∧ x ∈ A ↔ x = ℓ := by rw [← Finset.mem_inter, h, Finset.mem_singleton]
-  by_cases hxA : x ∈ A <;> simp [hxA] at hx ⊢ <;> grind
-
-omit [Fintype ι] in
-/-- Adding a site `ℓ ∈ A` to a set `J` of sites outside `A` gives a set that meets `A` in `ℓ`
-alone, and whose part outside `A` is `J`. -/
-private theorem insert_map_subtype_inter {A : Finset ι} {ℓ : ι} (hℓ : ℓ ∈ A)
-    (J : Finset {j // j ∉ A}) :
-    insert ℓ (J.map (Function.Embedding.subtype _)) ∩ A = {ℓ} ∧
-      (insert ℓ (J.map (Function.Embedding.subtype _))).subtype (· ∉ A) = J := by
-  constructor
-  · ext x
-    simp
-    grind
-  · ext ⟨x, hx⟩
-    simp
-    grind
-
 /-- **The clauses meeting `A` in exactly one site `ℓ`.** There are `C(N - |A|, q)` of them, one
 for each `q`-set of sites outside `A`. -/
 theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A) :
     (univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
       I.val.val ∩ A = {ℓ}).card = (Fintype.card {j // j ∉ A}).choose q := by
-  have hcard (J : Finset {j // j ∉ A}) :
-      (insert ℓ (J.map (Function.Embedding.subtype _))).card = J.card + 1 := by
-    rw [Finset.card_insert_of_notMem (by simp [hℓ]), Finset.card_map]
-  rw [← Finset.card_univ (α := {j // j ∉ A}), ← Finset.card_powersetCard]
-  refine Finset.card_bij' (fun I _ => I.val.val.subtype (· ∉ A))
-    (fun J hJ => ⟨⟨insert ℓ (J.map (Function.Embedding.subtype _)),
-      by rw [hcard, (Finset.mem_powersetCard.1 hJ).2]⟩,
-      Finset.not_disjoint_iff.2 ⟨ℓ, Finset.mem_insert_self ℓ _, hℓ⟩⟩)
-    (fun I hI => Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, ?_⟩)
-    (fun J _ => Finset.mem_filter.2 ⟨Finset.mem_univ _, (insert_map_subtype_inter hℓ J).1⟩)
-    (fun I hI => Subtype.ext (Subtype.ext
-      (insert_map_subtype_eq_of_inter_eq (Finset.mem_filter.1 hI).2)))
-    (fun J _ => (insert_map_subtype_inter hℓ J).2)
-  have h := hcard (I.val.val.subtype (· ∉ A))
-  rw [insert_map_subtype_eq_of_inter_eq (Finset.mem_filter.1 hI).2, I.val.property] at h
-  exact (Nat.succ.inj h).symm
+  have h := card_filter_powersetCard_inter_eq (s := univ) (t := A) (a := {ℓ}) (n := q + 1)
+    (by simpa using hℓ) (by simp)
+  rw [card_singleton, Nat.add_sub_cancel, ← compl_eq_univ_sdiff, card_compl] at h
+  rw [Fintype.card_subtype_compl, Fintype.card_coe, ← h]
+  refine card_nbij (fun I => I.val.val) (fun I hI => ?_)
+    (fun I _ J _ hIJ => Subtype.ext (Subtype.ext hIJ)) fun u hu => ?_
+  · simpa [I.val.property] using hI
+  · obtain ⟨hu, huA⟩ := mem_filter.1 hu
+    exact ⟨⟨⟨u, (mem_powersetCard.1 hu).2⟩, not_disjoint_iff.2
+      ⟨ℓ, mem_inter.1 (huA ▸ mem_singleton_self ℓ)⟩⟩, by simpa using huA, rfl⟩
 
 /-- **(6.75) for the rate of the clauses meeting a removed site in exactly one site.** Removing
 `k ≥ 1` of `N` sites lowers `C(N - 1, q)` to `C(N - k, q)`, and

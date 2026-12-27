@@ -101,14 +101,14 @@ theorem FunctionClass.shatters_strongDual_iff (x : ι → E) {I : Finset ι} {ε
 variable [Fintype ι]
 
 /-- **Elton's theorem for sub-Gaussian weights**: if `‖x i‖ ≤ 1` and `𝔼 ‖∑ ξᵢ x i‖ ≥ δ n` for a
-sub-Gaussian vector `ξ` with variance proxy `1`, then some set `I` of at least `(δ / 9600)² n`
+sub-Gaussian vector `ξ` with variance proxy `1`, then some set `I` of at least `(δ / 216)² n`
 indices satisfies `(δ / 272) ∑ |a i| ≤ ‖∑ a i • x i‖ ≤ ∑ |a i|` for all coefficients. -/
 theorem exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     {ξ : Ω → EuclideanSpace ℝ ι} (hξ : IsSubgaussianVector ξ 1 μ) {x : ι → E}
     (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 < δ)
     (h : δ * Fintype.card ι ≤ ∫ ω, ‖∑ i, ξ ω i • x i‖ ∂μ) :
-    ∃ I : Finset ι, (δ / 9600) ^ 2 * Fintype.card ι ≤ #I ∧
+    ∃ I : Finset ι, (δ / 216) ^ 2 * Fintype.card ι ≤ #I ∧
       ∀ a : ι → ℝ, δ / 272 * ∑ i ∈ I, |a i| ≤ ‖∑ i ∈ I, a i • x i‖ ∧
         ‖∑ i ∈ I, a i • x i‖ ≤ ∑ i ∈ I, |a i| := by
   classical
@@ -138,7 +138,7 @@ theorem exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector {Ω : 
     simp [map_sum]
   rw [heq, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hup
   have hn : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
-  have h1 : δ / 9600 * Fintype.card ι ≤ √(Fintype.card ι * #I) := by linarith only [h, hup]
+  have h1 : δ / 216 * Fintype.card ι ≤ √(Fintype.card ι * #I) := by linarith only [h, hup]
   have h2 := pow_le_pow_left₀ (by positivity) h1 2
   rw [Real.sq_sqrt (by positivity)] at h2
   rcases hn.eq_or_lt with h0 | h0
@@ -148,12 +148,12 @@ theorem exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector {Ω : 
   linarith only [h2]
 
 /-- **Elton's theorem** (van Handel, Problem 7.14): if `‖x i‖ ≤ 1` and the average of `‖∑ ± x i‖`
-over the `2 ^ n` sign vectors is at least `δ n`, then some set `I` of at least `(δ / 9600)² n`
+over the `2 ^ n` sign vectors is at least `δ n`, then some set `I` of at least `(δ / 216)² n`
 indices satisfies `(δ / 272) ∑ |a i| ≤ ‖∑ a i • x i‖ ≤ ∑ |a i|` for all coefficients. -/
 theorem exists_finset_mul_sum_abs_le_norm_sum_smul [DecidableEq ι] {x : ι → E}
     (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 < δ) (h : δ * Fintype.card ι ≤
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ‖∑ i, labelSign (σ i) • x i‖) :
-    ∃ I : Finset ι, (δ / 9600) ^ 2 * Fintype.card ι ≤ #I ∧
+    ∃ I : Finset ι, (δ / 216) ^ 2 * Fintype.card ι ≤ #I ∧
       ∀ a : ι → ℝ, δ / 272 * ∑ i ∈ I, |a i| ≤ ‖∑ i ∈ I, a i • x i‖ ∧
         ‖∑ i ∈ I, a i • x i‖ ≤ ∑ i ∈ I, |a i| := by
   refine exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector

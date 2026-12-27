@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzProcess
@@ -62,12 +63,12 @@ theorem TauCeti.IsSubgaussianVector.lintegral_enorm_le (h : IsSubgaussianVector 
 namespace ProbabilityTheory
 
 /-- **Chaining for the inner products with a sub-Gaussian vector** `x` with variance proxy `1`:
-`𝔼 sup_{u ∈ A} ⟪u, x⟫ ≤ 2 δ √(dim E) + 400 ∫_δ^∞ √(log N(ε)) dε` for every `δ`, where `N(ε)` is the
+`𝔼 sup_{u ∈ A} ⟪u, x⟫ ≤ 2 δ √(dim E) + 9 ∫_δ^∞ √(log N(ε)) dε` for every `δ`, where `N(ε)` is the
 external covering number of `A`. -/
 theorem expectedSup_inner_le_of_isSubgaussianVector (h : TauCeti.IsSubgaussianVector x 1 μ)
     (A : Set E) (δ : ℝ≥0) :
     expectedSup (fun u ω ↦ ⟪u, x ω⟫) μ A ≤ 2 * δ * ENNReal.ofReal √(finrank ℝ E) +
-      400 * ∫⁻ ε in Ioi (δ : ℝ),
+      9 * ∫⁻ ε in Ioi (δ : ℝ),
         (ENNReal.log (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
   have hE := h.lintegral_enorm_le
   rw [NNReal.coe_one, mul_one] at hE

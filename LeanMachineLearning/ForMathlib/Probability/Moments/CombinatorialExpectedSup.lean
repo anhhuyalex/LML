@@ -20,7 +20,7 @@ let `ξ` be a sub-Gaussian vector with variance proxy `1`, for example a vector 
 or a standard Gaussian vector. The expected supremum of `∑ᵢ ξᵢ f(zᵢ)` over `f ∈ F` is controlled
 from both sides by the combinatorial dimension:
 
-* it is at most `2 n δ + 4800 √(n d)` if `F` shatters at scale `δ / 34` only sets of at most `d`
+* it is at most `2 n δ + 108 √(n d)` if `F` shatters at scale `δ / 34` only sets of at most `d`
   points;
 * it is at least `(ε / 2) ∑ 𝔼 |ξ x|` over a set which is shattered at scale `ε`, for all integrable
   centred weights.
@@ -110,12 +110,12 @@ private lemma externalCoveringNumber_sampleVec_le_one [Nonempty ι] (z : ι → 
 /-- **The expected supremum of a random sum from the combinatorial dimension** (van Handel, Problem
 7.13(e), first bound): if `F` takes values in `[-1, 1]` on the sample `z` of `n` points and shatters
 at scale `ε / 34` only sets of at most `d ε` points for `δ < ε < 1`, then
-`𝔼 sup_{f ∈ F} ∑ᵢ ξᵢ f(zᵢ) ≤ 2 n δ + 400 √n ∫_δ^1 √(60 d(ε) log (4 / ε)) dε`. -/
+`𝔼 sup_{f ∈ F} ∑ᵢ ξᵢ f(zᵢ) ≤ 2 n δ + 9 √n ∫_δ^1 √(60 d(ε) log (4 / ε)) dε`. -/
 theorem expectedSup_sum_mul_le_of_shatters_integral (hξ : IsSubgaussianVector ξ 1 μ) (z : ι → X)
     (hb : ∀ f ∈ F, ∀ i, |f (z i)| ≤ 1) (δ : ℝ≥0) {d : ℝ → ℕ} (hd : ∀ ε ∈ Set.Ioo (δ : ℝ) 1,
       ∀ I : Finset X, FunctionClass.Shatters F (ε / 34) I → #I ≤ d ε) :
     expectedSup (fun f ω ↦ ∑ i, ξ ω i * f (z i)) μ F ≤
-      ENNReal.ofReal (2 * Fintype.card ι * δ) + ENNReal.ofReal (400 * √(Fintype.card ι)) *
+      ENNReal.ofReal (2 * Fintype.card ι * δ) + ENNReal.ofReal (9 * √(Fintype.card ι)) *
         ∫⁻ ε in Set.Ioo (δ : ℝ) 1, ENNReal.ofReal √(0 + 60 * d ε * log (4 / ε)) := by
   rcases F.eq_empty_or_nonempty with rfl | hF
   · exact (iSup₂_le fun G hG ↦ iSup_le fun h ↦ absurd (h hG.choose_spec) (Set.notMem_empty _)).trans
@@ -153,7 +153,7 @@ theorem expectedSup_sum_mul_le_of_shatters_integral (hξ : IsSubgaussianVector �
   refine (mul_le_mul_right (hmain.trans
     (add_le_add_right (mul_le_mul_right hint _) _)) _).trans_eq ?_
   rw [mul_add, finrank_euclideanSpace, ← hn]
-  rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 400), ENNReal.ofReal_ofNat]
+  rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 9), ENNReal.ofReal_ofNat]
   congr 1
   · rw [show 2 * n * δ = √n * (2 * δ * √n) by
         linear_combination (-2 * δ) * mul_self_sqrt hn0.le,
@@ -165,12 +165,12 @@ theorem expectedSup_sum_mul_le_of_shatters_integral (hξ : IsSubgaussianVector �
 /-- **The expected supremum of a random sum from the dimension at one scale** (van Handel, Problem
 7.13(e), second bound; Problem 7.14(b) for signs): if `F` takes values in `[-1, 1]` on the sample
 `z` of `n` points and shatters at scale `δ / 34` only sets of at most `d` points, then
-`𝔼 sup_{f ∈ F} ∑ᵢ ξᵢ f(zᵢ) ≤ 2 n δ + 4800 √(n d)`. -/
+`𝔼 sup_{f ∈ F} ∑ᵢ ξᵢ f(zᵢ) ≤ 2 n δ + 108 √(n d)`. -/
 theorem expectedSup_sum_mul_le_of_shatters (hξ : IsSubgaussianVector ξ 1 μ) (z : ι → X)
     (hb : ∀ f ∈ F, ∀ i, |f (z i)| ≤ 1) {δ : ℝ} (hδ : 0 ≤ δ) {d : ℕ}
     (hd : ∀ I : Finset X, FunctionClass.Shatters F (δ / 34) I → #I ≤ d) :
     expectedSup (fun f ω ↦ ∑ i, ξ ω i * f (z i)) μ F ≤
-      ENNReal.ofReal (2 * Fintype.card ι * δ + 4800 * √(Fintype.card ι * d)) := by
+      ENNReal.ofReal (2 * Fintype.card ι * δ + 108 * √(Fintype.card ι * d)) := by
   lift δ to ℝ≥0 using hδ
   refine (expectedSup_sum_mul_le_of_shatters_integral hξ z hb δ (d := fun _ ↦ d)
     fun ε hε I hI ↦ hd I (hI.anti (by linarith only [hε.1]))).trans ?_
@@ -191,7 +191,7 @@ theorem expectedSup_sum_mul_le_of_shatters (hξ : IsSubgaussianVector ξ 1 μ) (
       linarith only [h4, log_two_lt_d9]) (show (0 : ℝ) ≤ 60 * d by positivity)
     linarith only [this]
   rw [sqrt_mul (Nat.cast_nonneg _)]
-  have := mul_le_mul_of_nonneg_left h (show 0 ≤ 400 * √(Fintype.card ι : ℝ) by positivity)
+  have := mul_le_mul_of_nonneg_left h (show 0 ≤ 9 * √(Fintype.card ι : ℝ) by positivity)
   linarith only [this]
 
 end ProbabilityTheory
