@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import TauCeti.Analysis.Real.Sqrt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 
@@ -74,12 +75,9 @@ theorem abs_sqrt_div_sub_sqrt_div_le {β s₀ s₁ D₀ Q Q' : ℝ} (hβ : 0 ≤
   have hr' : s₀ ≤ √Q' := Real.le_sqrt_of_sq_le hQ'
   have hr₁ : √Q' ≤ s₁ := Real.sqrt_le_iff.2 ⟨hs₁, hQ₁⟩
   have hsub : |√Q - √Q'| ≤ 1 / (2 * s₀) * |Q - Q'| := by
-    have hid : Q - Q' = (√Q - √Q') * (√Q + √Q') := by
-      linear_combination -(Real.sq_sqrt hQ0) + Real.sq_sqrt hQ0'
-    have h2 : 2 * s₀ ≤ √Q + √Q' := by linarith
-    rw [hid, abs_mul, abs_of_pos (by linarith : 0 < √Q + √Q')]
-    calc |√Q - √Q'| = 1 / (2 * s₀) * (|√Q - √Q'| * (2 * s₀)) := by field_simp
-      _ ≤ _ := by gcongr
+    rw [one_div_mul_eq_div, le_div_iff₀ (by positivity),
+      ← Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt Q Q' hQ0 hQ0']
+    exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
   have hid : √Q / D - √Q' / D' = (√Q - √Q') / D + √Q' * (β * (Q' - Q)) / (D * D') := by
     field_simp
     rw [hDdef, hDdef']

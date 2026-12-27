@@ -69,7 +69,7 @@ theorem abs_mul_sqrt_sub_reduced_le (β q qm L : ℝ) (N : ℕ) (hqm : qm ∈ Se
   rw [show β * √q - β * √θ * √qm = β * (√q - √(θ * qm)) by
     rw [Real.sqrt_mul (by positivity)]; ring, abs_mul, mul_div_assoc, ← Real.sqrt_div' _ ht.le]
   exact mul_le_mul_of_nonneg_left
-    ((abs_sqrt_sub_sqrt_le_sqrt_abs_sub _ _).trans (Real.sqrt_le_sqrt h2)) (abs_nonneg _)
+    ((Real.abs_sqrt_sub_sqrt_le _ _).trans (Real.sqrt_le_sqrt h2)) (abs_nonneg _)
 
 /-- The reduced-system bracket, rescaled by `θ = (N+1)/(N+2)`, is the full-system bracket with
 `A` replaced by `θ A`. Pure algebra, kept apart so that no Gaussian average is unfolded. -/

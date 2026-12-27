@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
@@ -136,30 +137,6 @@ theorem eventually_forall_abs_integral_comp_patternField_sub_le
   rw [Real.dist_eq, hΛ N hf] at hN
   exact (hτ N σ).trans hN.le
 
-/-- **A smooth function that is close to a bounded function for the Gaussian law.** For a bounded
-measurable function `f` and `δ > 0` there is a smooth function with compact support and the same
-bound that is closer than `δ` to `f` in the mean. -/
-private theorem exists_contDiff_integral_gaussianReal_abs_sub_lt (hf : Measurable f)
-    (hK : ∀ x, |f x| ≤ K) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ (∀ x, |g x| ≤ K) ∧
-      ∫ y, |f y - g y| ∂gaussianReal 0 1 < δ := by
-  obtain ⟨g, hg, hgc, hgb, hglim⟩ := (((locallyIntegrable_const K).mono hf.aestronglyMeasurable
-    (ae_of_all _ fun x => (hK x).trans (le_abs_self K))) :
-      LocallyIntegrable f volume).exists_seq_contDiff_tendsto_ae
-  have hgK (n : ℕ) (x : ℝ) : |g n x| ≤ K := hgb n x K fun y _ => hK y
-  have h := tendsto_integral_of_dominated_convergence (μ := gaussianReal 0 1)
-    (F := fun n y => |f y - g n y|) (f := fun _ => 0) (fun _ => K + K)
-    (fun n => (continuous_abs.measurable.comp
-      (hf.sub (hg n).continuous.measurable)).aestronglyMeasurable) (integrable_const _)
-    (fun n => ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_abs]
-      exact (abs_sub _ _).trans (add_le_add (hK x) (hgK n x)))
-    (Eventually.mono ((gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le hglim)
-      fun y hy => by simpa using (hy.const_sub (f y)).abs)
-  rw [integral_zero] at h
-  obtain ⟨n, hn⟩ := (h.eventually (gt_mem_nhds hδ)).exists
-  exact ⟨g n, hg n, hgc n, hgK n, hn⟩
-
 /-- Two bounded functions whose means for the field of one pattern differ by at most `η`, uniformly
 in the configuration, have mean free energies that differ by at most `exp (2 K) m η`. -/
 private theorem abs_integral_perceptronFreeEnergy_sub_le_of_forall_integral_le {g : ℝ → ℝ}
@@ -201,7 +178,9 @@ theorem tendsto_integral_perceptronFreeEnergy_sub_gaussian
   set δ : ℝ := ε / (4 * (Real.exp (2 * K) * (r + 1))) with hδ
   have hδ0 : 0 < δ := by positivity
   -- a smooth function that is close to `f` for the Gaussian law
-  obtain ⟨g, hg, hgc, hgK, hn⟩ := exists_contDiff_integral_gaussianReal_abs_sub_lt hf hK hδ0
+  obtain ⟨g, hg, hgc, hgK, hn⟩ := exists_contDiff_norm_le_integral_norm_sub_lt
+    (gaussianReal_absolutelyContinuous 0 (v := 1) one_ne_zero) hf.stronglyMeasurable hK hδ0
+  simp only [Real.norm_eq_abs] at hgK hn
   have hgm : Measurable g := hg.continuous.measurable
   have hFm : Measurable fun x => |f x - g x| := continuous_abs.measurable.comp (hf.sub hgm)
   have hFK (x : ℝ) : |(|f x - g x|)| ≤ K + K := by

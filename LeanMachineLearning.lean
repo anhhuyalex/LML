@@ -316,6 +316,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPer
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSubLogMean
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
@@ -2363,6 +2364,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIn
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementSum
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance

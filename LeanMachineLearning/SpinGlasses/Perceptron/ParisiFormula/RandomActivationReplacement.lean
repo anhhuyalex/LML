@@ -29,6 +29,8 @@ pattern is independent of the other patterns.
 
 * `SpinGlasses.IsActivationReplacement.abs_randomPerceptronParisiValue_sub_le`: the error of the
   variational value.
+* `SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le`: the error of the
+  mean value of a monotone path.
 * `SpinGlasses.IsActivationReplacement.exists_integrable_abs_isingPatternFreeEnergy_sub_le`: the
   error of the free energy.
 * `SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp`,
@@ -86,6 +88,23 @@ theorem abs_randomPerceptronParisiValue_sub_le [SFinite ν] (h : IsActivationRep
       linarith [(abs_le.1 (key k ζ q hq hq1)).2]),
     sub_le_iff_le_add'.2 (isingParisiValue_le_add hF hG fun k ζ q hq hq1 => by
       linarith [(abs_le.1 (key k ζ q hq hq1)).1])⟩
+
+/-- **The error of the mean value of a monotone path** is at most the mean of the error function,
+for bounded activation functions. -/
+theorem abs_integral_monotonePathRecursion_sub_le [IsFiniteMeasure ν]
+    (h : IsActivationReplacement ν f g φ) (hf : Measurable (uncurry f))
+    (hg : Measurable (uncurry g)) (hfB : ∀ θ x, |f θ x| ≤ B) (hgB : ∀ θ x, |g θ x| ≤ B)
+    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
+    |(∫ θ, monotonePathRecursion (g θ) 1 q ∂ν) - ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν| ≤
+      ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) := by
+  rw [← integral_sub (integrable_monotonePathRecursion_left hg hgB hq)
+    (integrable_monotonePathRecursion_left hf hfB hq), integral_prod _ h.integrable]
+  refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) h.integrable.integral_prod_left
+      (h.ae_abs_stepPathRecursion_sub_le.mono fun θ hθ => ?_))
+  exact abs_monotonePathRecursion_sub_le_of_forall_stepPath hf.of_uncurry_left
+    (isBigO_one_add_abs_of_forall_abs_le (hfB θ)) hg.of_uncurry_left
+      (isBigO_one_add_abs_of_forall_abs_le (hgB θ)) hθ hq
 
 /-- **The error of the free energy** with `M` patterns is at most a random variable with a mean of
 at most `M 𝔼 φ`. -/
