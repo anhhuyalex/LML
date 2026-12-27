@@ -1132,11 +1132,11 @@ in Tau Ceti. The coupling $(F^{-1}(U),G^{-1}(U))$ is optimal for every exponent 
 \texttt{TauCeti.wassersteinEDist\_eq\_eLpNorm\_quantile\_sub}.
 \end{remark}
 
-\section{Positively associated measures (towards van Handel, Problem~2.11~(c))}\label{sec:vanhandel:association}
+\section{Positively associated measures (van Handel, Problem~2.11~(c))}\label{sec:vanhandel:association}
 
 Problem~2.11~(c) of van Handel asks for the positive association of Gaussian vectors with nonnegative covariances. This section
-defines the property and proves Harris' inequality, which is the case of independent coordinates. The Gaussian case with
-dependent coordinates is not formalized yet.
+defines the property, proves Harris' inequality, which is the case of independent coordinates, and then proves the statement
+for Gaussian vectors (Pitt's theorem, Theorem~\ref{thm:vanhandel:pitt}).
 
 \begin{definition}[Positive association]\label{def:vanhandel:positive-association}
   \lean{ProbabilityTheory.IsPositivelyAssociated}
@@ -1201,6 +1201,95 @@ Measurable sets are approximated by cylinders, which gives the density. Let $g$ 
 $\|f-g\|_1\le\varepsilon$. For $J\supseteq J_0$ we have $g_J=g$, and $\|f_J-g_J\|_1\le\|f-g\|_1$. Hence
 $\|f_J-f\|_1\le2\varepsilon$.
 \end{proof}
+
+\begin{theorem}[Criteria for positive association]\label{thm:vanhandel:association-criteria}
+  \lean{ProbabilityTheory.IsPositivelyAssociated.of_forall_isUpperSet,
+    ProbabilityTheory.IsPositivelyAssociated.of_forall_isClosed_isUpperSet,
+    ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous,
+    ProbabilityTheory.integral_mul_integral_le_of_tendsto}
+  \leanok
+  \uses{def:vanhandel:positive-association}
+\litsource{Esary, Proschan and Walkup (1967), Section~3, for random vectors; the statement for ordered spaces is an extension}
+Let $\mu$ be a probability measure on a measurable space with a preorder. Each of the following conditions implies that $\mu$ is
+positively associated.
+\begin{enumerate}
+\item $\mu(S)\,\mu(T)\le\mu(S\cap T)$ for all measurable increasing events $S$ and $T$.
+\item The space has a topology for which the preorder is closed, $\mu$ is inner regular with respect to compact sets, and the
+inequality in (1) holds for all closed increasing events.
+\item The space is an ordered normed group with a closed order, $\mu$ is inner regular with respect to compact sets, and
+$\int f\,d\mu\int g\,d\mu\le\int fg\,d\mu$ for all continuous increasing functions $f$ and $g$ with values in $[0,1]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The inequality $\int f\,d\mu\int g\,d\mu\le\int fg\,d\mu$ passes to pointwise limits of uniformly bounded functions, by dominated
+convergence.
+
+(1) By an affine change of both functions we may assume that they take values in $[0,1]$. Then
+$f=\lim_n\frac1n\sum_{k<n}\mathbf 1_{\{nf>k\}}$, because the sum is $\lceil nf\rceil$. The events $\{nf>k\}$ are increasing, and the
+inequality for averages of indicators is the average of the inequalities for the events.
+
+(2) Let $S$ be a measurable increasing event and $K\subseteq S$ compact with $\mu(S)\le\mu(K)+\varepsilon$. The set of all points
+above some point of $K$ is increasing, closed because $K$ is compact and the order is closed, and it lies between $K$ and $S$.
+
+(3) Let $S$ be closed and increasing. The functions $\max(0,1-d(x,S)/\delta)$ are continuous and decrease to $\mathbf 1_S$ as
+$\delta\to0$. They are increasing: if $x\le y$ and $z\in S$, then $z+(y-x)\in S$ has the same distance to $y$ as $z$ has to $x$.
+\end{proof}
+
+\begin{theorem}[Covariances of smooth functions of a Gaussian vector]\label{thm:vanhandel:gaussian-smooth-association}
+  \lean{ProbabilityTheory.integral_mul_integral_le_multivariateGaussian_of_sum_nonneg,
+    iteratedFDeriv_two_mul_apply, iteratedFDeriv_two_comp_continuousLinearMap_apply}
+  \leanok
+\litsource{Pitt (1982), proof of the theorem; compare van Handel, Problem~2.11~(c)}
+Let $X\sim N(0,\Sigma)$ in $\mathbf R^n$, where $\Sigma$ may be singular, and let $F$ and $G$ be bounded $C^2$ functions with bounded
+first and second derivatives. If $\sum_{i,j}\Sigma_{ij}\,\partial_iF(x)\,\partial_jG(y)\ge0$ for all $x$ and $y$, then
+$\mathbf E[F(X)]\,\mathbf E[G(X)]\le\mathbf E[F(X)G(X)]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $X'$ be an independent copy of $X$ and $H(x,y)=F(x)G(y)$. The claim is $\mathbf E[H(X,X')]\le\mathbf E[H(X,X)]$. The covariance
+matrices of the Gaussian vectors $(X,X')$ and $(X,X)$ have the same diagonal blocks $\Sigma$, and their off-diagonal blocks are
+$0$ and $\Sigma$. By Kahane's comparison inequality, which is \texttt{TauCeti.Probability.integral\_le\_integral\_multivariateGaussian\_of\_sum\_nonneg}
+in Tau Ceti, it suffices that
+\[
+  \sum_{i,j}\Sigma_{ij}\,\frac{\partial^2H}{\partial x_i\,\partial y_j}(x,y)+
+  \sum_{i,j}\Sigma_{ij}\,\frac{\partial^2H}{\partial y_i\,\partial x_j}(x,y)\ge0 .
+\]
+Both sums are equal to $\sum_{i,j}\Sigma_{ij}\,\partial_iF(x)\,\partial_jG(y)$, because $\Sigma$ is symmetric.
+\end{proof}
+
+\begin{theorem}[Pitt's theorem]\label{thm:vanhandel:pitt}
+  \lean{ProbabilityTheory.isPositivelyAssociated_map_ofLp_multivariateGaussian,
+    ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map,
+    ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff}
+  \leanok
+  \uses{def:vanhandel:positive-association}
+\litsource{van Handel, Problem~2.11~(c), for centered vectors; Pitt (1982). The converse is elementary}
+Let $X$ be a Gaussian vector in $\mathbf R^n$, with any mean and a covariance matrix that may be singular. The law of $X$ is
+positively associated if and only if $\operatorname{Cov}(X_i,X_j)\ge0$ for all $i$ and $j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:association-criteria, thm:vanhandel:gaussian-smooth-association, thm:vanhandel:harris,
+    cor:vanhandel:harris-events}
+If the law is positively associated, apply the inequality of Corollary~\ref{cor:vanhandel:harris-events} to the increasing functions
+$x\mapsto x_i$ and $x\mapsto x_j$, which are square integrable.
+
+For the converse we may assume that $X$ has mean zero, since translations are increasing maps. By
+Theorem~\ref{thm:vanhandel:association-criteria} it suffices to consider continuous increasing $f$ and $g$ with values in $[0,1]$. Let
+$Z$ be a standard Gaussian vector and $f_n(x)=\mathbf E[f(x+Z/n)]$, and define $g_n$ in the same way. These functions have values in
+$[0,1]$, they have bounded derivatives of every order because they are convolutions of bounded functions with a Gaussian density,
+and they converge pointwise to $f$ and $g$. They are increasing, so their partial derivatives are nonnegative, and
+$\sum_{i,j}\Sigma_{ij}\,\partial_if_n(x)\,\partial_jg_n(y)\ge0$. Theorem~\ref{thm:vanhandel:gaussian-smooth-association} gives the
+inequality for $f_n$ and $g_n$. Let $n\to\infty$.
+\end{proof}
+
+\begin{remark}[The hint of Problem~2.11~(c)]\label{rem:vanhandel:pitt-hint}
+The hint in van Handel's text is to write $X=\Sigma^{1/2}Y$ and to use a covariance identity for the Ornstein--Uhlenbeck semigroup.
+The proof here interpolates between the laws of $(X,X')$ and $(X,X)$ instead, which avoids the square root of $\Sigma$. The text states the
+result for all increasing $f$ and $g$; as for every covariance, $f(X)$, $g(X)$ and $f(X)g(X)$ must be integrable, and here $f$ and $g$
+are Borel measurable. Corollary~\ref{cor:vanhandel:harris-events} covers unbounded functions.
+\end{remark}
 
 \section{Sanov's theorem (van Handel, Section~4.4)}
 

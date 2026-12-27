@@ -63,6 +63,7 @@ namespace ProbabilityTheory
 
 /-- A measure on a preordered space is **positively associated** if bounded increasing functions are
 nonnegatively correlated: `∫ f * ∫ g ≤ ∫ f g`. -/
+@[expose]
 def IsPositivelyAssociated {α : Type*} [Preorder α] [MeasurableSpace α] (μ : Measure α) : Prop :=
   ∀ f g : α → ℝ, Monotone f → Monotone g → Measurable f → Measurable g →
     (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |g x| ≤ C) →

@@ -116,6 +116,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Sharpness of Hoeffding's lemma (Problem 3.2); moment bounds against Chernoff bounds (3.3); suprema of functions with bounded differences, uniform deviations (3.7, 3.8); balls and bins (4.7) | `ProbabilityTheory.hasSubgaussianMGF_two_point_iff`, `ProbabilityTheory.iInf_moment_le_exp_mul_mgf`, `ProbabilityTheory.hasSubgaussianMGF_iSup_of_bounded_differences`, `ProbabilityTheory.hasSubgaussianMGF_card_image`, `ProbabilityTheory.hasSubgaussianMGF_card_compl_image` | `ForMathlib/Probability/Moments/SubGaussian/HoeffdingSharp.lean`, `…/Moments/MomentChernoff.lean`, `…/SupremumBoundedDifferences.lean`, `…/Combinatorics/DistinctValues.lean` |
 | Isoperimetric inequalities and concentration of Lipschitz functions; tails about the mean and about a median (Problem 4.2) | `MeasureTheory.forall_measureReal_compl_thickening_le_iff`, `MeasureTheory.measureReal_integral_add_le_le_of_median`, `MeasureTheory.measureReal_median_add_le_le_of_integral` | `ForMathlib/Probability/Concentration/Isoperimetry.lean` |
 | Positive association and Harris' inequality for products over any index set (a step towards Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.infinitePi`, `ProbabilityTheory.IsPositivelyAssociated.measure_mul_le_of_isUpperSet`, `MeasureTheory.Integrable.tendsto_integral_norm_integral_piecewise_sub` | `ForMathlib/Probability/PositiveAssociation.lean`, `ForMathlib/MeasureTheory/Function/FiniteCoordinateApproximation.lean` |
+| Criteria for positive association; Pitt's theorem: a Gaussian vector is positively associated if and only if its covariances are nonnegative (Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous`, `ProbabilityTheory.integral_mul_integral_le_multivariateGaussian_of_sum_nonneg`, `ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff` | `ForMathlib/Probability/PositiveAssociationCriteria.lean`, `ForMathlib/Probability/Distributions/Gaussian/PositiveAssociation.lean` |
 
 ## Available already (not redone)
 
@@ -337,11 +338,13 @@ LML: the mean form with the empirical Rademacher complexity
 * To do: the number of distinct values is one example of a function with a certificate (`f x - f y` is at most the
   number of coordinates in a set `S x` in which `x` and `y` differ). Longest increasing subsequences are another one.
   Extract the general form when there is a second caller.
-* To do (Problem 2.11 (c)): Harris' inequality for monotone functions on a product of probability measures on linear
-  orders, from `MeasureTheory/Integral/ChebyshevAssociation.lean`, and association of Gaussian vectors with nonnegative
-  covariances, from the Gaussian interpolation formula.
 * `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
-  would be slightly more general. Open: Gaussian vectors with nonnegative covariances (Problem 2.11 (c)).
+  would be slightly more general. The
+  inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
+  bounded second derivatives, but no caller needs unbounded functions.
+* To do (small duplicate): `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of
+  two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
+* To do: Problem 2.11 (a) and (b), the covariance identities for reversible Markov semigroups.
 * The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
   The derivative of a Gaussian average in its location is on any finite-dimensional inner product space.
 * Higher derivatives of the potential: the derivatives of lower order are assumed bounded. They serve

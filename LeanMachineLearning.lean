@@ -114,6 +114,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RotationExpansion
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RpowDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDerivativeAlongPath
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDerivativeMul
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
@@ -1062,6 +1063,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlappingProductsNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RegressionDecomposition
@@ -1734,6 +1736,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.RankedSequenceLaw
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
+public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationCriteria
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
