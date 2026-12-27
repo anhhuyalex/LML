@@ -281,8 +281,59 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     no duplicate of the switching lemma or of the parity lemma.
   - [x] Sources and connectivity of Ising currents with a ghost site (`IsingCurrent.lean`). `[Finite V]`
     is kept: a character is identified by its values on the single flips, which needs finitely many sites.
-  - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
-  - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
+  - [x] Truncated correlations as a double current, for any characters (`tsum_current_mul_sub`).
+  - [x] Factorization of double currents over edge sets with independent characters
+    (`tsum_pair_eq_mul_of_disjoint`). No graph is used; the cluster decomposition is a special case.
+  - [x] Correlations as ratios of current sums and the two claims of the proof of Lemma 2.6, for any
+    characters (`RandomCurrentCorrelation.lean`). Griffiths' inequality is the existing
+    `abs_integral_tilted_character_le`.
+  - [x] Lemma 2.6 on a finite graph (`IsingCurrentCluster.lean`, `IsingDifferentialInequality.lean`):
+    one orientation of an edge, the truncated correlation as two orientations, the total cluster weight.
+  - [x] The differential inequality `c (1 - M²) ≤ m M'` on a finite graph, along couplings `J + t J'`
+    (`Ising.mul_one_sub_sq_le_mul_deriv`).
+  - [ ] Remove the finite volume on `ℤ^d`: compare the flux `c` with `inf_S φ_β(S)` up to the boundary term.
+    DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3).
+  - [x] The GHS inequality on a finite graph with nonnegative fields (`Ising.ghs_inequality`). Not found before in
+    LML, Tau Ceti or Mathlib (Octo, LeanExplore, 27 December).
+  - [x] Concavity of the magnetization in the field (`Ising.concaveOn_magnetization`) and the bound
+    `h ∑_x ⟨σ_o ; σ_x⟩ ≤ M` (`Ising.sum_mul_truncated_le`, with the increment of `M` on the right, as needed
+    for DCT Remark 2.3).
+  - [x] The differential inequality with the boundary term `∑_x b_x ⟨σ_x ; σ_o⟩`.
+  - [x] GHS, concavity, susceptibility and the differential inequality for `SimpleGraph.isingEnergy`
+    (`IsingGraphInequalities.lean`).
+  - [x] DCT Lemma 2.6 in a finite volume of any locally finite graph
+    (`SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce`). The restriction to `S` reuses
+    `integral_tilted_isingEnergy_induce`.
+  - [ ] Let the box in `ℤ^d` grow (the free-boundary magnetization increases with the box and is at most that of the
+    plus state, so uniqueness for `h ≠ 0` is not needed for the lower bound). Then integrate in `β`.
+  - [x] Lemma 2.6 for arbitrary couplings `J + t J'` and nonnegative fields, and volume monotonicity of
+    correlations on any graph (`IsingVolume.lean`).
+  - [ ] Duplicate: `integral_tilted_isingEnergy_comap` (constant coupling, pairs of spins) is the case of a
+    relabelling of `isingEnergy_iso` with `integral_count_tilted_equiv`; `IsingVolume.lean` does it for any
+    couplings, fields and observables. State the general relabelling lemma and derive both.
+  - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
+    `abs_integral_tilted_character_le`; no caller.
+  - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
+    directions of mixed sign need the second derivative as a quadratic form; no caller).
+  - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
+    Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
+    with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
+  - [ ] Generalize: the differential inequality holds on any finite graph. Many-body interactions are not covered,
+    because the cluster argument needs edges between two sites.
+  - [ ] The local notations for the edge characters are repeated in `IsingCurrent.lean`,
+    `IsingCurrentCluster.lean` and `IsingDifferentialInequality.lean`; a shared definition of the edge
+    character would replace them (a one-line definition, so not added under the current rule).
+  - [ ] DCT Lemma 2.6 in its stated form: `dM²/dβ ≥ 2 c(Λ) [β⁻¹ inf φ_β(S) (1 - M²) - ε(Λ)]`.
+  - [x] The Simon–Lieb inequality with weights `J` (`integral_spin_mul_spin_le_sum_boundary_isingEnergy`), from the
+    switching lemma with the second current on a subset of the edges (`tsum_switching_subset`). It holds in a
+    nonnegative field and for general `±1` characters. Kept: weights `J` and not `tanh J` (that needs a backbone
+    expansion), which is the flux that the differential inequality uses; `z` a site and not the ghost.
+  - [x] DCT Lemma 2.3 in finite volumes of any locally finite graph, with no transitivity
+    (`integral_spin_mul_spin_le_pow_induce`): a set of radius less than `L` and flux at most `q` around every
+    site gives `⟨σ_aσ_z⟩ ≤ q^⌊d(a,z)/L⌋`. On `ℤ^d` one set `S` serves every site by translation (not yet stated).
+  - [ ] Duplicate: Tau Ceti (#20834) has random currents, the switching lemma and sources on components.
+    `tsum_switching_subset` generalizes its `switching_lemma`; `IsingCurrent.lean` overlaps its
+    `RandomCurrent/Connectivity.lean`. Either derive LML's from theirs where possible, or offer the general forms.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
 - [ ] C69, and Paper I (differential transcendence).
 

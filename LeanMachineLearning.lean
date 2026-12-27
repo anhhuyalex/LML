@@ -368,6 +368,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
@@ -1317,6 +1318,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
@@ -1362,6 +1364,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintC
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
@@ -1530,9 +1533,13 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Cayl
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingLowTemperature
@@ -1540,6 +1547,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsagerIntegral
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField

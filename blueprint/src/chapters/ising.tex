@@ -1184,7 +1184,11 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Random currents and the switching lemma]
   \label{thm:random_current_switching}
   \lean{MeasureTheory.Current.hasSum_current, MeasureTheory.Current.card_prod_eq,
-    MeasureTheory.Current.tsum_switching}
+    MeasureTheory.Current.tsum_switching,
+    MeasureTheory.Current.character_mul_self, MeasureTheory.Current.current_weight_nonneg,
+    MeasureTheory.Current.summable_current_weight, MeasureTheory.Current.summable_current_pair,
+    MeasureTheory.Current.tsum_current_nonneg, MeasureTheory.Current.tsum_current_pair_nonneg,
+    MeasureTheory.Current.tsum_switching_subset}
   \leanok
   Let $X$ be a finite group, $\chi_e\colon X\to\{\pm1\}$ characters and $J_e$ real couplings,
   $e\in E$ finite. For a current $n\colon E\to\mathbb{N}$ put $w(n)=\prod_eJ_e^{n_e}/n_e!$ and
@@ -1231,6 +1235,341 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Take the edges of a path. Conversely, if $u$ and $v$ were not joined, the edges of the component of
   $u$ would have exactly one vertex of odd degree, contradicting double counting.
+\end{proof}
+
+\begin{theorem}[Truncated correlations as a double current]
+  \label{thm:current_truncated_correlation}
+  \lean{MeasureTheory.Current.tsum_current_mul_sub}
+  \uses{thm:random_current_switching}
+  \leanok
+  In the setting of the switching lemma put $Z(\psi)=\sum_{\partial n=\psi}w(n)$. For characters
+  $\psi$ and $\rho$,
+  \[
+    Z(\psi\rho)Z(1)-Z(\psi)Z(\rho)=\sum_{\partial n_1=\psi\rho,\ \partial n_2=1}w(n_1)w(n_2)
+      \,1[\text{no }k\le n_1+n_2\text{ has }\partial k=\rho].
+  \]
+  This is the first step of Duminil-Copin and Tassion's proof of Lemma 2.6.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Move the source $\rho$ in $Z(\psi)Z(\rho)$ by the switching lemma and subtract.
+\end{proof}
+
+\begin{theorem}[Factorization of double currents]
+  \label{thm:current_factorization}
+  \lean{MeasureTheory.Current.tsum_pair_eq_mul_of_disjoint}
+  \uses{thm:random_current_switching}
+  \leanok
+  Let $A,B\subseteq E$ be disjoint, such that the characters of $A$ and of $B$ lie in subgroups $H$
+  and $K$ which meet only in $1$. Let $\alpha,\alpha'\in H$ and $\beta,\beta'\in K$. Let $F$ be bounded, zero on every current which uses an edge outside $A\cup B$, and
+  independent of the current on $A$. Then
+  \[
+    \sum_{\partial n_1=\alpha\beta,\ \partial n_2=\alpha'\beta'}w(n_1)w(n_2)F(n_1+n_2)
+    =Z_A(\alpha)\,Z_A(\alpha')\sum_{\partial k_1=\beta,\ \partial k_2=\beta'}
+      w(k_1)w(k_2)F(k_1+k_2),
+  \]
+  where $Z_A$ and $k_1,k_2$ refer to the currents on $A$ and on $B$. This is the common form of
+  Claims 1 and 2 in Duminil-Copin and Tassion's proof of Lemma 2.6, stated for arbitrary characters.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Only currents supported on $A\cup B$ contribute. Their weights factorize, and their source is
+  $\alpha\beta$ exactly when the two parts have sources $\alpha$ and $\beta$.
+\end{proof}
+
+\begin{theorem}[Correlations and currents]
+  \label{thm:current_correlation_claims}
+  \lean{MeasureTheory.Current.hasDerivAt_integral_tilted_character,
+    MeasureTheory.Current.integral_tilted_count_character,
+    MeasureTheory.Current.tsum_current_one_pos,
+    MeasureTheory.Current.tsum_current_subset_mul_le,
+    MeasureTheory.Current.tsum_pair_mul_tsum_eq,
+    MeasureTheory.Current.tsum_pair_mul_tsum_le}
+  \uses{thm:random_current_switching, thm:current_factorization}
+  \leanok
+  Let $X$ be finite. The mean of a character $\psi$ under the Gibbs measure is $Z(\psi)/Z(1)$, with
+  $Z(1)>0$, and for $J\ge0$ it does not increase when the edges outside $A$ are left out
+  (Griffiths). In the setting of the factorization theorem, with double current
+  $T(\psi_1,\psi_2)=\sum_{\partial n_i=\psi_i}w(n_1)w(n_2)F(n_1+n_2)$,
+  \[
+    T(\alpha\beta,1)\,Z_A(1)=T(\beta,1)\,Z_A(\alpha),
+    \qquad
+    T(\alpha\beta,\alpha)\,Z(1)\le T(\alpha\beta,1)\,Z(\alpha),
+  \]
+  the second for $J\ge0$ and $F\ge0$. These are Claims 2 and 1 in Duminil-Copin and Tassion's proof
+  of Lemma 2.6, for arbitrary characters.
+  Along couplings $J+tJ'$ the derivative of the mean of $\psi$ is
+  $\sum_eJ'_e\bigl(\langle\chi_e\psi\rangle-\langle\psi\rangle\langle\chi_e\rangle\bigr)$, where
+  $\chi_e$ is the character of the edge $e$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The first statement is the random current representation and Griffiths' inequality. The claims
+  follow from the factorization theorem, and for the second from monotonicity.
+\end{proof}
+
+\begin{theorem}[Clusters of Ising currents]
+  \label{thm:ising_current_cluster}
+  \lean{Ising.reachable_of_current_ne_zero, Ising.character_current_flip,
+    Ising.cluster_ne_zero_imp, Ising.cluster_congr}
+  \uses{thm:ising_current_connectivity}
+  \leanok
+  Let $N$ be a current. The two ends of an edge with $N_e\ne0$ are connected. If a set $C$ of sites
+  avoids the ghost and no edge carrying a current $k$ leaves $C$, then the source of $k$ is trivial
+  on the configuration which flips the spins of $C$. If $S$ is the set of sites not connected to
+  $z$, then no edge with $N_e\ne0$ leaves $S$, and $S$ stays the same when the current on the edges
+  inside $S$ is changed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Each edge character is trivial on the flip when both ends or neither end lie in $C$. A path from $z$
+  never enters $S$.
+\end{proof}
+
+\begin{theorem}[The finite-volume differential inequality]
+  \label{thm:ising_differential_inequality}
+  \lean{Ising.sum_cluster_mul_le, Ising.truncated_eq_add, Ising.sum_cluster_eq}
+  \uses{thm:current_correlation_claims, thm:ising_current_cluster}
+  \leanok
+  Let $V$ be finite, $g$ a ghost site, $E$ a set of non-loop edges with couplings $J\ge0$, $o$ a site,
+  and $P_S$ the weight of the pairs of sourceless currents for which $S$ is the set of sites not
+  connected to $g$. For all $x,y$,
+  \[
+    Z(1)\sum_{S\ni o,x;\,S\not\ni y,g}P_S\,\langle\sigma_o\sigma_x\rangle_S\le
+      Z(\sigma_y)\,T(\sigma_o\sigma_x\sigma_y,1;\ o\text{ joined neither to }g\text{ nor to }y),
+  \]
+  where $\langle\cdot\rangle_S$ is the model on the edges inside $S$. The truncated correlation
+  $Z(\sigma_o\sigma_x\sigma_y)Z(1)-Z(\sigma_o)Z(\sigma_x\sigma_y)$ is the sum of the double current
+  on the right and the one with $x$ and $y$ exchanged, and
+  $\sum_{S\ni o,\,S\not\ni g}P_S=Z(1)^2-Z(\sigma_o)^2$. This is the finite-volume content of
+  Duminil-Copin and Tassion, Lemma 2.6, on an arbitrary finite graph.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Decompose once according to the sites not connected to $o$ and apply Claim 1, then according to
+  the sites not connected to $g$ and apply Claim 2. Flipping the cluster of $o$ shows that exactly
+  one of $x$, $y$ belongs to it.
+\end{proof}
+
+\begin{theorem}[The differential inequality on a finite graph]
+  \label{thm:ising_differential_inequality_derivative}
+  \lean{Ising.mul_one_sub_sq_le_mul_deriv}
+  \uses{thm:ising_differential_inequality, lem:sg-tal:gibbs-ibp-linear}
+  \leanok
+  Let $V$, $g$, $E$, $J\ge0$ be as above, $J'\ge0$ further couplings, $o$ a site and
+  $M(t)=\langle\sigma_o\rangle_{J+tJ'}$. Let $m$ bound $\langle\sigma_x\rangle_J$ at both ends $x$ of
+  every edge with $J'_e\ne0$, let $b_x\ge0$, and let
+  \[
+    c\le\sum_{\{x,y\}\in E}J'_{xy}\sum_{x\in S,\;y\notin S}\langle\sigma_o\sigma_x\rangle_{S,J}
+      +\sum_{x\in S}b_x\,\langle\sigma_x\sigma_o\rangle_{S,J}
+  \]
+  for every set $S$ of sites with $o\in S$ and $g\notin S$. Then
+  \[
+    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0)+\sum_xb_x\,\langle\sigma_x;\sigma_o\rangle_J,
+    \qquad\langle\sigma_x;\sigma_o\rangle=\langle\sigma_x\sigma_o\rangle-
+      \langle\sigma_x\rangle\langle\sigma_o\rangle.
+  \]
+  This is Duminil-Copin and Tassion, Lemma 2.6, before the flux $c$ is compared with
+  $\inf_S\varphi_\beta(S)$: there $J'$ is carried by the bonds, the edges to the ghost (the field) are
+  fixed, and $b_x$ counts the bonds from $x$ which leave the box, so that the last sum is the boundary
+  term $\epsilon(\Lambda,\beta,h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The derivative $M'(0)$ is the sum over the edges of $J'_e$ times a truncated correlation, which is a
+  double current by the switching lemma. Apply the two orientations of the previous theorem to each
+  edge, sum over $S$ and use the flux bound. The boundary terms, averaged over $S$, are at most the
+  truncated correlations.
+\end{proof}
+
+\begin{theorem}[The GHS inequality]
+  \label{thm:ising_ghs}
+  \lean{Ising.ghs_inequality}
+  \uses{thm:current_correlation_claims, thm:ising_current_cluster}
+  \leanok
+  Let $V$, $g$, $E$ and $J\ge0$ be as above (the edges to the ghost carry the field, so the field is
+  nonnegative). For all $o,x,y$,
+  \[
+    \langle\sigma_x\sigma_y\sigma_o\rangle-\langle\sigma_x\sigma_y\rangle\langle\sigma_o\rangle\le
+    \bigl(\langle\sigma_x\sigma_o\rangle-\langle\sigma_x\rangle\langle\sigma_o\rangle\bigr)
+      \langle\sigma_y\rangle+
+    \bigl(\langle\sigma_y\sigma_o\rangle-\langle\sigma_y\rangle\langle\sigma_o\rangle\bigr)
+      \langle\sigma_x\rangle .
+  \]
+  This is the inequality of Griffiths, Hurst and Sherman, in the form of Duminil-Copin and Tassion,
+  (2.13).
+\end{theorem}
+\begin{proof}
+  \leanok
+  The left side is a sum of two double currents, one for each of $x$, $y$ which is not connected
+  to $o$. For the one with $y$ not connected, group the currents by the set $S$ of sites not
+  connected to $o$: by the factorization theorem the source $\sigma_y$ contributes
+  $\langle\sigma_y\rangle_S$, which is at most $\langle\sigma_y\rangle$ by Griffiths' inequality.
+  The remaining sum is at most the truncated correlation of $x$ and $o$.
+\end{proof}
+
+\begin{theorem}[Concavity of the magnetization]
+  \label{thm:ising_concave_magnetization}
+  \lean{Ising.concaveOn_magnetization, Ising.sum_mul_truncated_le}
+  \uses{thm:ising_ghs, thm:current_correlation_claims}
+  \leanok
+  Let $V$, $g$, $E$, $J\ge0$ be as above and let $J'\ge0$ be carried by the edges to the ghost.
+  Then $t\mapsto\langle\sigma_o\rangle_{J+tJ'}$ is concave on $[0,\infty)$. Consequently, if
+  $0\le J'\le K$ and $J'$ is carried by the edges to the ghost,
+  \[
+    \sum_{e}J'_e\bigl(\langle\chi_e\sigma_o\rangle_K-\langle\sigma_o\rangle_K\langle\chi_e\rangle_K
+    \bigr)\le\langle\sigma_o\rangle_K-\langle\sigma_o\rangle_{K-J'} .
+  \]
+  For a uniform field $h$ this is $h\sum_x\langle\sigma_o;\sigma_x\rangle\le\langle\sigma_o\rangle$,
+  the bound of Duminil-Copin and Tassion, Remark 2.3.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The second derivative is a double sum over the field edges of the third truncated correlations,
+  which are nonpositive by the GHS inequality. A concave function has derivative at $1$ at most its
+  increment on $[0,1]$.
+\end{proof}
+
+\begin{theorem}[Correlation inequalities on a finite graph in a field]
+  \label{thm:ising_graph_inequalities}
+  \lean{SimpleGraph.ghs_inequality_isingEnergy, SimpleGraph.concaveOn_integral_spin_isingEnergy,
+    SimpleGraph.sum_mul_truncated_le_isingEnergy,
+    SimpleGraph.mul_one_sub_sq_le_mul_deriv_isingEnergy}
+  \uses{thm:ising_ghs, thm:ising_concave_magnetization,
+    thm:ising_differential_inequality_derivative}
+  \leanok
+  On a finite graph $G$ with couplings $J\ge0$ and fields $h\ge0$: the GHS inequality, concavity of
+  $t\mapsto\langle\sigma_o\rangle_{h+th',J}$ for $h'\ge0$, the bound
+  $\sum_vh'_v\langle\sigma_v;\sigma_o\rangle_{h,J}\le
+    \langle\sigma_o\rangle_{h,J}-\langle\sigma_o\rangle_{h-h',J}$ for $0\le h'\le h$, and the
+  differential inequality along $J+tJ'$, in which $\langle\cdot\rangle_S$ is the model without field
+  on the bonds inside $S$, as in Duminil-Copin and Tassion.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Join every vertex to a ghost site by an edge with coupling $h_v$.
+\end{proof}
+
+\begin{theorem}[The model in growing volumes]
+  \label{thm:ising_volume_monotone}
+  \lean{SimpleGraph.integral_tilted_isingEnergy_induce_of_subset,
+    SimpleGraph.integral_tilted_isingEnergy_induce_mono}
+  \leanok
+  Let $S\subseteq\Lambda$ be finite sets of vertices of a graph. The model on $\Lambda$ with the
+  fields and couplings outside $S$ removed is, for the spins in $S$, the model on $S$. Hence for
+  fields $h\ge0$ and couplings $J\ge0$ every correlation of spins in $S$ is at most as large in the
+  model on $S$ as in the model on $\Lambda$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Integrate out the spins outside $S$, which are free, and apply Ginibre's comparison inequality.
+\end{proof}
+
+\begin{theorem}[The differential inequality in a finite volume of a graph]
+  \label{thm:ising_sharpness_inequality}
+  \lean{SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce}
+  \uses{thm:ising_graph_inequalities, thm:ising_volume_monotone}
+  \leanok
+  Let $G$ be a locally finite graph, $\Lambda$ a finite set of vertices, $o\in\Lambda$, $h\ge0$ a field
+  and $J,J'\ge0$ couplings. Let $M(t)=\langle\sigma_o\rangle_{\Lambda,J+tJ',h}$, let $m$ bound every
+  magnetization in $\Lambda$ at $t=0$, and let
+  $c\le\sum_{x\in S}\sum_{y\sim x,\,y\notin S}J'_{xy}\langle\sigma_o\sigma_x\rangle_{S,J,0}$ for all
+  $o\in S\subseteq\Lambda$, where $\langle\cdot\rangle_{S,J,0}$ is the model on $S$ without field and
+  $y$ runs over the whole graph. Then
+  \[
+    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0)+\sum_{x\in\Lambda}
+      \Bigl(\sum_{y\sim x,\,y\notin\Lambda}J'_{xy}\Bigr)\langle\sigma_x;\sigma_o\rangle_{\Lambda,J,h}.
+  \]
+  This is Duminil-Copin and Tassion, Lemma 2.6, where $J+tJ'$ is $\beta J$, the field is constant and
+  the flux is compared with $\varphi_\beta(S)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply the correlation inequalities on the induced graph, with $b_x=\sum J'_{xy}$ over the
+  neighbours $y$ of $x$ outside $\Lambda$. The model with the couplings restricted to $S$ is the model
+  on $S$.
+\end{proof}
+
+\begin{lemma}[The first edge that leaves a set]
+  \label{lem:graph_first_exit}
+  \lean{SimpleGraph.Reachable.exists_adj_boundary}
+  \leanok
+  If $z \notin S$ is reachable from $a \in S$, then some edge $xy$ has $x \in S$ and $y \notin S$,
+  with $x$ reachable from $a$ along edges with both ends in $S$.
+\end{lemma}
+\begin{proof}\leanok
+  Induction on a walk from $a$ to $z$.
+\end{proof}
+
+\begin{theorem}[The Simon--Lieb inequality for currents]
+  \label{thm:current_simon_lieb}
+  \lean{MeasureTheory.Current.tsum_current_mul_le_sum_boundary,
+    MeasureTheory.Current.integral_tilted_count_character_le_sum_boundary}
+  \leanok
+  Let $J \ge 0$, let $A$ be a set of edges and let $e_i$, $i \in B$, be edges outside $A$.
+  Suppose that every current $n$ with source $\psi$ uses one of the edges $e_i$ such that $n$ has a
+  sub-current on $A$ with source $\tau_i$. Then
+  \[
+    \langle \psi \rangle \le \sum_{i \in B} J_{e_i} \, \langle \tau_i \rangle_A \,
+      \langle \psi \, \chi_{e_i} \tau_i \rangle ,
+  \]
+  where $\langle \cdot \rangle_A$ keeps only the couplings on $A$.
+\end{theorem}
+\begin{proof}\leanok
+  Add a sourceless current on $A$. Bound the indicator of the event by the sum over $i$, remove one
+  unit of current from $e_i$, which costs at most the factor $J_{e_i}$, and apply the switching lemma
+  with the second current on $A$.
+\end{proof}
+
+\begin{theorem}[The Simon--Lieb inequality for the Ising model]
+  \label{thm:ising_simon_lieb}
+  \lean{SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy}
+  \leanok
+  \uses{thm:current_simon_lieb, lem:graph_first_exit}
+  On a finite graph with couplings $J \ge 0$ and fields $h \ge 0$, for $a \in S$ and $z \notin S$,
+  \[
+    \langle \sigma_a \sigma_z \rangle \le \sum_{x \in S} \langle \sigma_a \sigma_x \rangle_{S,0}
+      \Bigl( h_x \langle \sigma_z \rangle +
+        \sum_{y \notin S, \, y \sim x} J_{xy} \langle \sigma_y \sigma_z \rangle \Bigr),
+  \]
+  where $\langle \cdot \rangle_{S,0}$ is the model without field on the bonds inside $S$
+  (B.~Simon 1980; E.~H.~Lieb 1980). The weights are $J_{xy}$ and not $\tanh J_{xy}$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:current_simon_lieb, lem:graph_first_exit}
+  Carry the field on the edges to a ghost site. A current with source $\sigma_a\sigma_z$ connects
+  $a$ to $z$, and the first edge that leaves $S$ gives the edge $e_i$ and the sub-current.
+\end{proof}
+
+\begin{lemma}[Correlations computed inside a part of a volume]
+  \label{lem:ising_correlation_inside}
+  \lean{SimpleGraph.integral_spin_mul_spin_inside_eq}
+  \leanok
+  \uses{thm:ising_volume_monotone}
+  For $S' \subseteq \Lambda$, the correlation in $\Lambda$ of two spins of $S'$, with the couplings
+  outside $S'$ removed, is their correlation in the model on $S'$.
+\end{lemma}
+\begin{proof}\leanok
+  Restriction of the model to a part of the volume.
+\end{proof}
+
+\begin{theorem}[Exponential decay from a finite set with small flux]
+  \label{thm:ising_exponential_decay}
+  \lean{SimpleGraph.integral_spin_mul_spin_le_pow_induce}
+  \leanok
+  \uses{thm:ising_simon_lieb, lem:ising_correlation_inside}
+  Let $G$ be locally finite, $J \ge 0$, and suppose that around every site $a$ there is a finite set
+  $S_a \ni a$ of radius less than $L$ with
+  $\sum_{x \in S_a} \sum_{y \notin S_a, \, y \sim x} J_{xy} \langle \sigma_a\sigma_x \rangle_{S_a} \le q$.
+  Then in every finite volume without field, $\langle \sigma_a\sigma_z \rangle \le q^n$ whenever
+  $d(a,z) \ge nL$. For $q < 1$ this is exponential decay (H.~Duminil-Copin and V.~Tassion, Lemma 2.3,
+  on $\mathbb Z^d$ with weights $\tanh J$).
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_simon_lieb, lem:ising_correlation_inside}
+  Induction on $n$. The Simon--Lieb inequality for $S_a \cap \Lambda$ leaves a correlation of a
+  neighbour of $S_a$ with $z$, at distance at least $(n-1)L$ from $z$. Griffiths' inequalities
+  bound the correlations inside $S_a \cap \Lambda$ by those inside $S_a$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]
