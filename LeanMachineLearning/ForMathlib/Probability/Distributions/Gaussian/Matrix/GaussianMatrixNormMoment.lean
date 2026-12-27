@@ -27,6 +27,7 @@ all its moments.
   standard Gaussian vector in a space of operators.
 * `ProbabilityTheory.integral_l2_opNorm_sq_pow_gaussian_le`: `𝔼 ‖G‖ ^ (2 k)` is at most a constant,
   depending on `k`, times `1 + (m + n) ^ k` for a standard Gaussian `m × n` matrix.
+* `ProbabilityTheory.integrable_and_integral_l2_opNorm_gaussian_le`: `𝔼 ‖G‖ ≤ 16 √(1 + m + n)`.
 -/
 
 public section
@@ -201,5 +202,27 @@ theorem integral_l2_opNorm_sq_pow_gaussian_le {ι κ : Type*} [Fintype ι] [Fint
       exact this) k
   simpa only [← Matrix.l2_opNorm_def, finrank_euclideanSpace, NNReal.coe_one, mul_one,
     div_eq_inv_mul, one_div] using h
+
+/-- **The mean operator norm of a standard Gaussian matrix** with `m` rows and `n` columns is at
+most `16 √(1 + n + m)`. -/
+theorem integrable_and_integral_l2_opNorm_gaussian_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] :
+    Integrable (fun g : κ → ι → ℝ => ‖Matrix.of g‖)
+        (Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1) ∧
+      ∫ g : κ → ι → ℝ, ‖Matrix.of g‖
+          ∂(Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+        16 * √(1 + Fintype.card ι + Fintype.card κ) := by
+  have hc : Continuous fun g : κ → ι → ℝ => ‖Matrix.of g‖ :=
+    continuous_norm.comp (continuous_matrix fun k i => (continuous_apply i).comp
+      (continuous_apply k))
+  have h := memLp_and_integral_opNorm_le_of_hasSubgaussianMGF (c := 1)
+    (P := Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1)
+    (G := fun g => (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) (Matrix.of g))
+    (by simpa only [← Matrix.l2_opNorm_def] using hc.aestronglyMeasurable) (fun x y hx hy => by
+      have := hasSubgaussianMGF_inner_toEuclideanLin_gaussian (κ := κ) (x := x) (y := y) hx hy
+      exact this)
+  simp only [← Matrix.l2_opNorm_def, finrank_euclideanSpace, NNReal.coe_one, Real.sqrt_one,
+    mul_one] at h
+  exact ⟨h.1.integrable one_le_two, h.2.2⟩
 
 end ProbabilityTheory

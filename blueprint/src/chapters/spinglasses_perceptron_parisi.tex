@@ -5621,20 +5621,66 @@ Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-
 Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:teacher-dyadic-penalty}, and sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ and $j$ of the free energies grow by at least $c-4B/J-\delta-\varepsilon'$ per spin. A change of $M$ by one changes them by at most $K$. The linear energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. So the average over $j$ of the free energies per spin with the penalties $2^{j+1}K_0(R-s_0)^2$ is at least $c-\varepsilon$, and one of the $J$ terms is at least as large as the average. This is (2). Since the penalty is not negative, the free energy without it is at least as large, which gives (1).
 \end{proof}
 
+\begin{theorem}[From overlaps near $s$ to the overlap $s$]\label{thm:pp:teacher-slice}
+  \lean{SpinGlasses.overlap_eq_one_sub_hammingDist,
+        SpinGlasses.exists_hammingDist_le_overlap_mem_Icc,
+        SpinGlasses.abs_sum_teacherEnergy_sub_le,
+        SpinGlasses.log_sum_exp_window_le_slice,
+        SpinGlasses.integrable_sum_teacherEnergy,
+        SpinGlasses.measurable_log_sum_exp_slice,
+        SpinGlasses.integral_log_sum_exp_window_le_slice,
+        SpinGlasses.integral_log_sum_exp_slice_resampled_eq,
+        SpinGlasses.integral_log_sum_exp_slice_teacher_eq,
+        Nat.hammingBallVolume_mul_pow_le,
+        Nat.hammingBallVolume_le_exp,
+        exists_hammingDist_eq_and_hammingDist_eq,
+        log_sum_exp_le_add_of_card_fiber_le,
+        ProbabilityTheory.integrable_and_integral_l2_opNorm_gaussian_le}
+  \leanok
+  \uses{thm:pp:teacher-reduction}
+\litsource{No source found for this form; it is a standard entropy estimate}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $|f(\theta,z,y)-f(\theta,z,y')|\le L|y-y'|$. For an interval $I$ let
+\[
+ F_I=\log\sum_{\sigma:\,R(\sigma)\in I}\exp\Big(\sum_{a\le M}f\big(\theta_a,N^{-1/2}\tau\cdot y_a,N^{-1/2}\sigma\cdot y_a\big)\Big),
+\]
+where $R(\sigma)$ is the overlap of $\sigma$ with the teacher $\tau$. Let $s\in[-1,1]$, $0<\rho\le1$ and $N\ge2/\rho$. Then
+\[
+ \mathbb EF_{[s-\rho,s+\rho]}\le\mathbb EF_{[s,s+2/N]}+N\rho(1-\log\rho)+32L\sqrt{M\rho\,(1+N+M)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The change of a configuration.} The overlap is $R(\sigma)=1-2d(\tau,\sigma)/N$, where $d$ is the number of different spins. Its values have the distance $2/N$, so one of them is in $[s,s+2/N]$. Let $m$ be the corresponding number of different spins. If $|R(\sigma)-s|\le\rho$, then a change of $|d(\tau,\sigma)-m|\le\frac12\rho N+1\le\rho N$ spins of $\sigma$ gives a configuration $\varphi(\sigma)$ with $d(\tau,\varphi(\sigma))=m$: change spins in which $\sigma$ and $\tau$ differ back to $\tau$, or change spins in which they agree.
+
+\emph{The number of configurations.} All $\sigma$ with the same $\varphi(\sigma)$ are in one Hamming ball of radius $k\le\rho N$. For $0<t\le1$ the number of points of this ball is at most $t^{-k}\sum_{\sigma'}t^{d(\sigma,\sigma')}=t^{-k}(1+t)^N$. For $t=\rho$ this is at most $\exp(N\rho(1-\log\rho))$.
+
+\emph{The energy.} Let $Y$ be the matrix with the rows $y_a$. By the Lipschitz bound and the Cauchy--Schwarz inequality, the energies of $\sigma$ and $\varphi(\sigma)$ differ by at most
+\[
+ L\sum_a\big|N^{-1/2}(\sigma-\varphi(\sigma))\cdot y_a\big|\le L\sqrt M\,\|Y\|\,N^{-1/2}\,|\sigma-\varphi(\sigma)|\le 2L\sqrt{M\rho}\,\|Y\| .
+\]
+So $F_{[s-\rho,s+\rho]}\le F_{[s,s+2/N]}+N\rho(1-\log\rho)+2L\sqrt{M\rho}\,\|Y\|$. The mean of the operator norm of a standard Gaussian matrix is at most $16\sqrt{1+N+M}$.
+\end{proof}
+
 \begin{theorem}[The lower bound at an overlap in $(-1,1)$ with the teacher]\label{thm:pp:teacher-lower}
-  \lean{SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
+  \lean{SpinGlasses.eventually_le_integral_log_sum_exp_slice,
+        log_sum_exp_le_add_of_injective_subtype,
+        SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.exists_pos_forall_le_stepPathConjugate_magnetization,
         SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le,
         exists_forall_abs_comp_correlation_sub_le,
         MeasureTheory.integral_log_sum_exp_le_add_of_injective}
   \leanok
-  \uses{thm:pp:teacher-averaged-lower-bound, thm:pp:teacher-reduction, thm:pp:teacher-upper, thm:pp:magnetization-partitions, thm:pp:entropy-semicontinuity, thm:pp:path-order, lem:pp:finite-labels}
+  \uses{thm:pp:teacher-slice, thm:pp:teacher-averaged-lower-bound, thm:pp:teacher-reduction, thm:pp:teacher-upper, thm:pp:magnetization-partitions, thm:pp:entropy-semicontinuity, thm:pp:path-order, lem:pp:finite-labels}
 \litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
 Let $f(\theta,z,y)$ be measurable with $|f|\le B$. Let $|s|<1$ and $f_{\theta,z,s}(y)=f(\theta,z,sz+\sqrt{1-s^2}\,y)$. Let $c$ be a real number such that for every nondecreasing path $q$ with values in $[0,1]$
 \[
  c\le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{(q-s^2)^+}{1-s^2}\Big)+S^s(q) .
 \]
-Then for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$, the free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction} satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+Then the following holds for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$.
+\begin{enumerate}
+\item \emph{Few overlaps are enough.} The sum $F_{[s,s+2/N]}$ of Theorem~\ref{thm:pp:teacher-slice} over the configurations with an overlap in $[s,s+2/N]$ satisfies $\frac1N\mathbb EF_{[s,s+2/N]}\ge\log2+c-\varepsilon$.
+\item The free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction}, which contains the factor $2^{-N}$, satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5648,9 +5694,13 @@ If $|R-s|\le\rho$, then $|\tilde u(\theta,z,w)-u_{\theta,z}(x)|\le C|R-s|$ with 
 \[
  rC\,|R-s|\le a(R-s)^2+\frac{r^2C^2}{4a} .
 \]
-If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, which is larger than any change of the energy. So the energy with the penalty is at most $Nr^2C^2/(4a)$ plus the energy with $\tilde u$ for the configurations with $|R-s|\le\rho$ and with $f$ for the others. In the first group, the replacement of $\tilde u$ by $f$ changes the mean free energy by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. The configurations $\pm\tau$ are missing in this sum, and they only make the free energy larger.
+If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large $a$. So the weight of such a configuration is at most $2^{-N}$ times the weight, for the energy $\tilde u$, of any configuration with $|R-s|\le\rho$, and all these weights together at most double the sum. Therefore the free energy with the penalty is at most $\log2+Nr^2C^2/(4a)$ plus the sum $F_{[s-\rho,s+\rho]}$ for $\tilde u$.
 
-\emph{All teachers.} The law of $F^\tau_{N,M}$ does not depend on $\tau$ (Theorem~\ref{thm:pp:teacher-reduction}).
+\emph{The overlap $s$.} The function $\tilde u(\theta,z,\cdot)$ is Lipschitz with a constant that does not depend on $\rho$. So Theorem~\ref{thm:pp:teacher-slice} bounds $F_{[s-\rho,s+\rho]}$ by $F_{[s,s+2/N]}$, with an error per spin that tends to $0$ as $\rho\to0$, uniformly in $N$. We choose first $u$, then $\rho$ and then $a$. For large $N$ the interval $[s,s+2/N]$ is inside $[s-\rho,s+\rho]$, so for these configurations the replacement of $\tilde u$ by $f$ changes the mean by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. This proves (1).
+
+\emph{All configurations.} The sum over all configurations is at least $F_{[s,s+2/N]}$, which gives (2).
+
+\emph{All teachers.} The laws of $F_I$ and $F^\tau_{N,M}$ do not depend on $\tau$: multiply the spins of the configurations and the entries of the patterns by the same signs.
 \end{proof}
 
 \begin{theorem}[The Parisi formula with a teacher]\label{thm:pp:teacher-formula}
@@ -5697,7 +5747,7 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 \end{proof}
 
 \begin{theorem}[The Parisi formula with a teacher for unbounded functions]\label{thm:pp:teacher-unbounded}
-  \lean{SpinGlasses.exists_measurePreserving_isingPatternFreeEnergy_resampled,
+  \lean{SpinGlasses.exists_measurePreserving_teacherEnergy_resampled,
         SpinGlasses.identDistrib_resampledField,
         SpinGlasses.identDistrib_resampledEnergy,
         SpinGlasses.IsIntegrableActivation.of_integrable_exp,
@@ -5852,7 +5902,7 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 
 \emph{What is left.} The example is a limit of the method, not a counterexample to the formula: a configuration can avoid rare patterns with a large cost. We do not know whether the formula holds whenever the conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. A rate of convergence in $N$ is also open.
 
-One observation supports the formula. The $M\le CN$ fields of one configuration are typically all of order $\sqrt{\log N}$. By Lemma~\ref{lem:pp:correlation-comparison} with $L^2$ of order $\log N$, the laws of the pairs $(z,w)$ are comparable for all overlaps at a distance of order $1/\log N$ from $s$. So for a lower bound at the overlap $s$ the conditions at this single overlap may be enough. This is not proved.
+One observation supports the formula. The $M\le CN$ fields of one configuration are typically all of order $\sqrt{\log N}$. By Lemma~\ref{lem:pp:correlation-comparison} with $L^2$ of order $\log N$, the laws of the pairs $(z,w)$ are comparable for all overlaps at a distance of order $1/\log N$ from $s$. The lower bound for bounded functions already holds for the configurations with an overlap in $[s,s+2/N]$, by Theorem~\ref{thm:pp:teacher-lower}(1). So for a lower bound at the overlap $s$ the conditions at this single overlap may be enough. This last step is not proved.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

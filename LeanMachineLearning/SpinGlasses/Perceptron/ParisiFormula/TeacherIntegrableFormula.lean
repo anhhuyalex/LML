@@ -97,7 +97,11 @@ theorem integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le
       ∫ x, |isingPatternFreeEnergy teacherEnergy[N, g, τ] x -
         isingPatternFreeEnergy teacherEnergy[N, f, τ] x|
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤ M * δ := by
-  obtain ⟨T, hT, hTe⟩ := exists_measurePreserving_isingPatternFreeEnergy_resampled ν hN τ M
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  have hTe (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)) :
+      isingPatternFreeEnergy teacherEnergy[N, f, τ] (T x) =
+        isingPatternFreeEnergy resampledEnergy[N, f, τ] x := by
+    simp only [isingPatternFreeEnergy_def, hTr]
   have hs (σ : Fin N → ℤˣ) : overlap[N, τ, σ] ∈ Icc (-1 : ℝ) 1 :=
     abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ)
   have hlaw (σ : Fin N → ℤˣ) := identDistrib_resampledEnergy (ν := ν) hφ hN τ σ

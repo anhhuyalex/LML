@@ -32,7 +32,7 @@ The limit of the restricted free energies is not proved here.
 
 * `SpinGlasses.isingPatternFreeEnergy_teacher_mul`,
   `SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher`: change of the teacher.
-* `SpinGlasses.exists_measurePreserving_isingPatternFreeEnergy_resampled`,
+* `SpinGlasses.exists_measurePreserving_teacherEnergy_resampled`,
   `SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled`: the independent type.
 * `SpinGlasses.log_sum_exp_mem_Icc_sup'_overlap`: the restriction to one overlap.
 -/
@@ -132,17 +132,17 @@ theorem patternField_smul_add_sub_smul (τ σ : Fin N → ℤˣ) (z : ℝ) (y : 
 
 /-- **The field of the teacher can be resampled.** There is a measure preserving map from the
 patterns `((θ, z), y)` with independent `θ`, `z` and `y` to the patterns `(θ, y)`, such that `z` is
-the field of the teacher in the new pattern. The map does not depend on the activation function. So
-the joint law of the free energies for several activation functions does not change. -/
-theorem exists_measurePreserving_isingPatternFreeEnergy_resampled (ν : Measure Θ)
-    [IsProbabilityMeasure ν] (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) :
+the field of the teacher in the new pattern. The map depends neither on the activation function nor
+on the configuration. So the joint law of the energies of all configurations, for several activation
+functions, does not change. -/
+theorem exists_measurePreserving_teacherEnergy_resampled (ν : Measure Θ) [IsProbabilityMeasure ν]
+    (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) :
     ∃ T : (Fin M → (Θ × ℝ) × (Fin N → ℝ)) → Fin M → Θ × (Fin N → ℝ),
       MeasurePreserving T
         (Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
         (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
-      ∀ (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)),
-        isingPatternFreeEnergy teacherEnergy[N, f, τ] (T x) =
-          isingPatternFreeEnergy resampledEnergy[N, f, τ] x := by
+      ∀ (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)) (σ : Fin N → ℤˣ) (i : Fin M),
+        teacherEnergy[N, f, τ] σ (T x i) = resampledEnergy[N, f, τ] σ (x i) := by
   have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
   have he : (fun i : Fin N => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) ⬝ᵥ
       (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) = 1 := by
@@ -150,10 +150,10 @@ theorem exists_measurePreserving_isingPatternFreeEnergy_resampled (ν : Measure 
     simpa [hself] using h
   refine ⟨_, measurePreserving_pi _ _ fun _ => ((MeasurePreserving.id ν).prod
     (measurePreserving_smul_add_sub_smul he)).comp (measurePreserving_prodAssoc _ _ _),
-      fun f x => ?_⟩
-  simp only [Function.comp_def, isingPatternFreeEnergy_def, MeasurableEquiv.prodAssoc,
-    MeasurableEquiv.coe_mk, Equiv.prodAssoc_apply, Prod.map_apply, id_eq,
-    patternField_smul_add_sub_smul, hself, one_mul, sub_self, add_zero]
+      fun f x σ i => ?_⟩
+  simp only [Function.comp_def, MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_mk,
+    Equiv.prodAssoc_apply, Prod.map_apply, id_eq, patternField_smul_add_sub_smul, hself, one_mul,
+    sub_self, add_zero]
 
 /-- **The field of the teacher as an independent type.** For Gaussian patterns, the free energy has
 the same law as the free energy of patterns `((θ, z), y)` with independent `θ`, `z` and `y`, where
@@ -165,8 +165,8 @@ theorem identDistrib_isingPatternFreeEnergy_resampled (hN : N ≠ 0)
       (fun x => isingPatternFreeEnergy teacherEnergy[N, f, τ] x)
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  obtain ⟨T, hT, h⟩ := exists_measurePreserving_isingPatternFreeEnergy_resampled ν hN τ M
-  simpa only [Function.comp_def, h] using
+  obtain ⟨T, hT, h⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  simpa only [Function.comp_def, isingPatternFreeEnergy_def, h] using
     hT.identDistrib_comp (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ))
 
 /-! ### Restriction to one overlap -/
