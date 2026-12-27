@@ -15196,3 +15196,4 @@ MeasureTheory.Current.summable_current_weight
 MeasureTheory.Current.summable_current_pair
 MeasureTheory.Current.tsum_current_nonneg
 MeasureTheory.Current.tsum_current_pair_nonneg
+Ising.ghs_inequality

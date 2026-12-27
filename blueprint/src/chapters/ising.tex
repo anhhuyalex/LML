@@ -1372,6 +1372,32 @@ $\sigma \in \{-1, 1\}^\iota$.
   edge, sum over $S$ and use the flux bound.
 \end{proof}
 
+\begin{theorem}[The GHS inequality]
+  \label{thm:ising_ghs}
+  \lean{Ising.ghs_inequality}
+  \uses{thm:current_correlation_claims, thm:ising_current_cluster}
+  \leanok
+  Let $V$, $g$, $E$ and $J\ge0$ be as above (the edges to the ghost carry the field, so the field is
+  nonnegative). For all $o,x,y$,
+  \[
+    \langle\sigma_x\sigma_y\sigma_o\rangle-\langle\sigma_x\sigma_y\rangle\langle\sigma_o\rangle\le
+    \bigl(\langle\sigma_x\sigma_o\rangle-\langle\sigma_x\rangle\langle\sigma_o\rangle\bigr)
+      \langle\sigma_y\rangle+
+    \bigl(\langle\sigma_y\sigma_o\rangle-\langle\sigma_y\rangle\langle\sigma_o\rangle\bigr)
+      \langle\sigma_x\rangle .
+  \]
+  This is the inequality of Griffiths, Hurst and Sherman, in the form of Duminil-Copin and Tassion,
+  (2.13).
+\end{theorem}
+\begin{proof}
+  \leanok
+  The left side is a sum of two double currents, one for each of $x$, $y$ which is not connected
+  to $o$. For the one with $y$ not connected, group the currents by the set $S$ of sites not
+  connected to $o$: by the factorization theorem the source $\sigma_y$ contributes
+  $\langle\sigma_y\rangle_S$, which is at most $\langle\sigma_y\rangle$ by Griffiths' inequality.
+  The remaining sum is at most the truncated correlation of $x$ and $o$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

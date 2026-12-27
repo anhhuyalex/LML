@@ -21,6 +21,7 @@ finite set of non-loop pairs.
 
 * `Ising.mul_one_sub_sq_le_mul_deriv`: the differential inequality
   `c (1 - ⟨σ_o⟩²) ≤ m · d⟨σ_o⟩/dt` along couplings `J + t J'`.
+* `Ising.ghs_inequality`: the GHS inequality on any finite graph with nonnegative fields.
 * `Ising.sum_cluster_mul_le`: the bound for one orientation of an edge.
 * `Ising.truncated_eq_add`: the truncated correlation as the sum of the two orientations.
 * `Ising.sum_cluster_eq`: the total weight of the clusters, `1 - ⟨σ_o⟩²` after division.
@@ -28,7 +29,9 @@ finite set of non-loop pairs.
 ## References
 
 * H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
-  percolation and the Ising model*, Comm. Math. Phys. 343 (2016), 725–745, Lemma 2.6.
+  percolation and the Ising model*, Comm. Math. Phys. 343 (2016), 725–745, Lemma 2.6 and (2.13).
+* R. B. Griffiths, C. A. Hurst, S. Sherman, *Concavity of magnetization of an Ising ferromagnet in
+  a positive external field*, J. Math. Phys. 11 (1970), 790–795.
 -/
 
 public section
@@ -255,19 +258,17 @@ private lemma reachable_of_source [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) {k N
   exact (exists_source_iff hF N u v).1 ⟨k, mem_Iic.2 hk, h⟩
 
 omit [Fintype V] in
-/-- **Claim 2 for a cluster**: the source `σ_o σ_x` inside the sites which are not connected to the
-ghost contributes the correlation of the model on the edges inside them. -/
-private lemma double_cluster_eq [Finite V] {o x : Option V} {S : Finset (Option V)}
-    (ho : o ∈ S) (hx : x ∈ S) :
-    (T ((χ₁ o) * χ₁ x) 1 (𝔼 none S)) =
-      (T 1 1 (𝔼 none S)) * ⟨(χ₁ o) * χ₁ x⟩ₛ S := by
+/-- **Claim 2 for a cluster**: a source `α` inside the sites which are not connected to `z`
+contributes the correlation of the model on the edges inside them. -/
+private lemma double_cluster_eq [Finite V] {z : Option V} {S : Finset (Option V)}
+    {α β : (V → ℤˣ) →* ℤˣ} (hα : α ∈ ℍ S) (hβ : β ∈ ℍ ((S : Set (Option V))ᶜ)) :
+    (T (α * β) 1 (𝔼 z S)) = (T β 1 (𝔼 z S)) * ⟨α⟩ₛ S := by
   have := Fintype.ofFinite V
   classical
-  obtain ⟨hAB, hH, hK, hsupp, hdep⟩ := factor_hyps (F := F) none S
+  obtain ⟨hAB, hH, hK, hsupp, hdep⟩ := factor_hyps (F := F) z S
   have h := tsum_pair_mul_tsum_eq (fun e : F ↦ χE e) J hAB hH hK
-    (disjoint_spin (S : Set (Option V))) (α := (χ₁ o) * χ₁ x) (β := 1)
-    (mul_mem (spin_mem ho) (spin_mem hx)) (one_mem _) (indicator_le_one (𝔼 none S)) hsupp hdep
-  rw [mul_one] at h
+    (disjoint_spin (S : Set (Option V))) (α := α) (β := β) hα hβ (indicator_le_one (𝔼 z S))
+    hsupp hdep
   rw [mul_div_assoc', eq_div_iff]
   · exact h
   · exact (tsum_current_one_pos (fun a : {e // e ∈ 𝔸 S} ↦ χE a.val) fun a ↦ J a.val).ne'
@@ -372,12 +373,48 @@ theorem sum_cluster_mul_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e
   have hleft : ∑ S ∈ 𝒮, (T 1 1 (𝔼 none S)) * ⟨β⟩ₛ S = ∑ S ∈ 𝒮, (T β 1 (𝔼 none S)) :=
     sum_congr rfl fun S hS ↦ by
       obtain ⟨ho, hx, -, -⟩ := (mem_filter_univ S).1 hS
-      exact (double_cluster_eq J ho hx).symm
+      have h := double_cluster_eq J (z := none) (α := β) (β := 1)
+        (mul_mem (spin_mem (S := (S : Set (Option V))) ho) (spin_mem hx)) (one_mem _)
+      rw [mul_one] at h
+      exact h.symm
   rw [hleft, hsum, sum_mul]
   refine (sum_le_sum fun S hS ↦ ?_).trans ((sum_mul _ _ _).symm.le.trans
     (mul_le_mul_of_nonneg_right hright hZy))
   obtain ⟨ho, hx, hy, -⟩ := (mem_filter_univ S).1 hS
   exact double_cluster_le J hF hJ ho hx hy
+
+omit [Fintype V] [DecidableEq V] in
+/-- A truncated correlation is the double current in which `o` is not connected to the ghost. -/
+private lemma sub_eq_double_ghost [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (o x y : Option V) :
+    (Z ((χ₁ x) * (χ₁ y) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) -
+        (Z ((χ₁ x) * χ₁ y)) * Z (χ₁ o) =
+      T ((χ₁ x) * (χ₁ y) * χ₁ o) 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
+  classical
+  rw [tsum_current_mul_sub (fun e : F ↦ χE e) J]
+  refine tsum_congr fun p ↦ if_congr Iff.rfl (congrArg _ ?_) rfl
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq,
+    exists_source_iff_none hF (p.1 + p.2) o, ite_not]
+
+omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- Flipping the cluster of `o` shows that, if `o` is not connected to the ghost and a current has
+source `σ_x σ_y σ_o`, then exactly one of `x`, `y` is connected to `o`. -/
+private lemma reachable_iff_not_reachable {k N : F → ℕ} (hk : k ≤ N) {o x y : Option V}
+    (hsrc : (∂ k) = (χ₁ x) * (χ₁ y) * χ₁ o) (hog : ¬SimpleGraph.Reachable (𝔾 N) o none) :
+    SimpleGraph.Reachable (𝔾 N) o x ↔ ¬SimpleGraph.Reachable (𝔾 N) o y := by
+  classical
+  set C : Set (Option V) := {u | SimpleGraph.Reachable (𝔾 N) o u} with hC
+  have h := character_current_flip k C hog fun e he a ha b hb haC ↦
+    haC.trans (reachable_of_current_ne_zero (N := N) (fun h0 ↦
+      he (Nat.eq_zero_of_le_zero (h0 ▸ hk e))) ha hb)
+  have hval (u : Option V) :
+      (χ₁ u) (fun v ↦ if some v ∈ C then -1 else 1) = if u ∈ C then -1 else 1 := by
+    cases u with
+    | none => simp [show none ∉ C from hog]
+    | some v => simp
+  have hoC : o ∈ C := SimpleGraph.Reachable.refl _
+  rw [hsrc, mul_apply, mul_apply, hval, hval, hval, ite_eq_left hoC] at h
+  change x ∈ C ↔ y ∉ C
+  by_cases hx : x ∈ C <;> by_cases hy : y ∈ C <;> simp [hx, hy] at h ⊢
 
 omit [Fintype V] [DecidableEq V] in
 /-- **The truncated correlation as a sum over the two orientations of an edge.** -/
@@ -389,14 +426,8 @@ theorem truncated_eq_add [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (o x y : Opti
         T ((χ₁ x) * (χ₁ y) * χ₁ o) 1
           (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none ∧ ¬SimpleGraph.Reachable (𝔾 N) o x) := by
   classical
-  set ψ := (χ₁ x) * (χ₁ y) * χ₁ o with hψ
-  have h1 : (Z ψ) * (Z (1 : (V → ℤˣ) →* ℤˣ)) - (Z ((χ₁ x) * χ₁ y)) * Z (χ₁ o) =
-      T ψ 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
-    rw [hψ, tsum_current_mul_sub (fun e : F ↦ χE e) J]
-    refine tsum_congr fun p ↦ if_congr Iff.rfl (congrArg _ ?_) rfl
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq,
-      exists_source_iff_none hF (p.1 + p.2) o, ite_not]
-  rw [h1, ← Summable.tsum_add (summable_double J _ _ _) (summable_double J _ _ _)]
+  rw [sub_eq_double_ghost J hF o x y,
+    ← Summable.tsum_add (summable_double J _ _ _) (summable_double J _ _ _)]
   refine tsum_congr fun p ↦ ?_
   split_ifs with hp
   swap
@@ -406,21 +437,7 @@ theorem truncated_eq_add [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (o x y : Opti
   set N := p.1 + p.2 with hN
   by_cases hog : SimpleGraph.Reachable (𝔾 N) o none
   · simp [hog]
-  -- flipping the cluster of `o` shows that exactly one of `x`, `y` belongs to it
-  have hxy : SimpleGraph.Reachable (𝔾 N) o x ↔ ¬SimpleGraph.Reachable (𝔾 N) o y := by
-    set C : Set (Option V) := {u | SimpleGraph.Reachable (𝔾 N) o u} with hC
-    have h := character_current_flip p.1 C hog fun e he a ha b hb haC ↦
-      haC.trans (reachable_of_current_ne_zero (N := N) (fun h0 ↦
-        he (Nat.add_eq_zero_iff.1 h0).1) ha hb)
-    have hval (u : Option V) :
-        (χ₁ u) (fun v ↦ if some v ∈ C then -1 else 1) = if u ∈ C then -1 else 1 := by
-      cases u with
-      | none => simp [show none ∉ C from hog]
-      | some v => simp
-    have hoC : o ∈ C := SimpleGraph.Reachable.refl _
-    rw [hp.1, hψ, mul_apply, mul_apply, hval, hval, hval, ite_eq_left hoC] at h
-    change x ∈ C ↔ y ∉ C
-    by_cases hx : x ∈ C <;> by_cases hy : y ∈ C <;> simp [hx, hy] at h ⊢
+  have hxy := reachable_iff_not_reachable (N := N) le_self_add hp.1 hog
   by_cases hx : SimpleGraph.Reachable (𝔾 N) o x
   · simp [hog, hx, hxy.1 hx]
   · have hy : SimpleGraph.Reachable (𝔾 N) o y := by rwa [hxy, not_not] at hx
@@ -602,5 +619,88 @@ theorem mul_one_sub_sq_le_mul_deriv (hF : ∀ e ∈ F, ¬e.IsDiag) (J' : F → �
   · field_simp
   rw [mul_sum, sum_mul]
   exact sum_congr rfl fun e _ ↦ by field_simp
+
+omit [Fintype V] [DecidableEq V] in
+/-- One orientation of the GHS inequality: grouping by the cluster of `o` and Griffiths'
+inequality outside it. -/
+private lemma double_orientation_le [Finite V] (hJ : ∀ e, 0 ≤ J e) (o x y : Option V) :
+    (T ((χ₁ x) * (χ₁ y) * χ₁ o) 1
+        (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none ∧ ¬SimpleGraph.Reachable (𝔾 N) o y)) *
+        (Z (1 : (V → ℤˣ) →* ℤˣ)) ≤
+      (T ((χ₁ x) * χ₁ o) 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none)) * Z (χ₁ y) := by
+  have := Fintype.ofFinite V
+  classical
+  set 𝒯 : Finset (Finset (Option V)) := {S | o ∉ S ∧ x ∉ S ∧ y ∈ S ∧ none ∈ S} with h𝒯
+  set ψ := (χ₁ x) * (χ₁ y) * χ₁ o with hψ
+  set β := (χ₁ x) * χ₁ o with hβ
+  have hsplit : (T ψ 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none ∧
+      ¬SimpleGraph.Reachable (𝔾 N) o y)) = ∑ S ∈ 𝒯, (T ψ 1 (𝔼 o S)) := by
+    have h1 := sum_double_cluster J ψ 1 o 𝒯 fun _ ↦ True
+    simp only [and_true] at h1
+    rw [h1]
+    refine double_congr J ψ 1 fun p hp _ ↦ ⟨fun ⟨hog, hoy⟩ ↦ ?_, fun ⟨S, hS, hE⟩ ↦ ?_⟩
+    · have hox := (reachable_iff_not_reachable (N := p.1 + p.2) le_self_add hp hog).2 hoy
+      set R : Finset (Option V) := {u | ¬SimpleGraph.Reachable (𝔾 (p.1 + p.2)) o u} with hR
+      have hmem (u) : u ∈ R ↔ ¬SimpleGraph.Reachable (𝔾 (p.1 + p.2)) o u := mem_filter_univ u
+      exact ⟨R, (mem_filter_univ R).2 ⟨fun h ↦ (hmem o).1 h .rfl, fun h ↦ (hmem x).1 h hox,
+        (hmem y).2 hoy, (hmem none).2 hog⟩, Set.ext hmem⟩
+    · obtain ⟨-, -, hy, hg⟩ := (mem_filter_univ S).1 hS
+      exact ⟨(Set.ext_iff.1 hE none).1 hg, (Set.ext_iff.1 hE y).1 hy⟩
+  have hsum : ∑ S ∈ 𝒯, (T β 1 (𝔼 o S)) ≤
+      T β 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
+    have h1 := sum_double_cluster J β 1 o 𝒯 fun _ ↦ True
+    simp only [and_true] at h1
+    rw [h1]
+    refine double_mono J hJ _ _ fun N ⟨S, hS, hE⟩ ↦ ?_
+    exact (Set.ext_iff.1 hE none).1 ((mem_filter_univ S).1 hS).2.2.2
+  rw [hsplit, sum_mul]
+  refine le_trans (sum_le_sum fun S hS ↦ ?_) ((sum_mul _ _ _).symm.le.trans
+    (mul_le_mul_of_nonneg_right hsum (tsum_current_nonneg J hJ _)))
+  obtain ⟨ho, hx, hy, -⟩ := (mem_filter_univ S).1 hS
+  have h := double_cluster_eq J (z := o) (α := χ₁ y) (β := β)
+    (spin_mem (S := (S : Set (Option V))) hy) (mul_mem (spin_mem (S := (S : Set (Option V))ᶜ)
+      hx) (spin_mem ho))
+  have hα : (χ₁ y) * β = ψ := by rw [hβ, hψ, ← mul_assoc, mul_comm (χ₁ y)]
+  rw [hα] at h
+  rw [h, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (tsum_current_pair_nonneg J hJ _ fun _ ↦
+    Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
+  rw [div_mul_eq_mul_div, div_le_iff₀]
+  · exact tsum_current_subset_mul_le (fun e : F ↦ χE e) J hJ (𝔸 S) (χ₁ y)
+  · exact tsum_current_one_pos (fun a : {e // e ∈ 𝔸 S} ↦ χE a.val) fun a ↦ J a.val
+
+omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- **The GHS inequality** (Griffiths, Hurst and Sherman), in the form of Duminil-Copin and
+Tassion, (2.13): for a ferromagnet with nonnegative fields, encoded by the edges to the ghost site,
+the truncated correlation `⟨σ_x σ_y σ_o⟩ - ⟨σ_x σ_y⟩ ⟨σ_o⟩` is at most the sum of the two
+products of a truncated two-point function and a magnetization. -/
+theorem ghs_inequality [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e) (o x y : Option V) :
+    𝔾𝔼[univ, J] ((χ₁ x) * (χ₁ y) * χ₁ o) -
+        𝔾𝔼[univ, J] ((χ₁ x) * χ₁ y) * 𝔾𝔼[univ, J] (χ₁ o) ≤
+      (𝔾𝔼[univ, J] ((χ₁ x) * χ₁ o) - 𝔾𝔼[univ, J] (χ₁ x) * 𝔾𝔼[univ, J] (χ₁ o)) *
+          𝔾𝔼[univ, J] (χ₁ y) +
+        (𝔾𝔼[univ, J] ((χ₁ y) * χ₁ o) - 𝔾𝔼[univ, J] (χ₁ y) * 𝔾𝔼[univ, J] (χ₁ o)) *
+          𝔾𝔼[univ, J] (χ₁ x) := by
+  have := Fintype.ofFinite V
+  classical
+  have hone := tsum_current_one_pos (fun e : F ↦ χE e) J
+  have hC (ψ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[univ, J] ψ = (Z ψ) / Z (1 : (V → ℤˣ) →* ℤˣ) :=
+    integral_tilted_count_character (fun e : F ↦ χE e) J ψ
+  have htwo (u : Option V) :
+      (Z ((χ₁ u) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) - (Z (χ₁ u)) * Z (χ₁ o) =
+        T ((χ₁ u) * χ₁ o) 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
+    have h := sub_eq_double_ghost J hF o u none
+    simp only [Option.elim_none, mul_one] at h
+    exact h
+  have hyx := double_orientation_le J hJ o y x
+  rw [mul_comm (χ₁ y) (χ₁ x), ← htwo y] at hyx
+  have hxy := double_orientation_le J hJ o x y
+  rw [← htwo x] at hxy
+  have key := add_le_add hxy hyx
+  rw [← add_mul, ← truncated_eq_add J hF o x y] at key
+  simp only [hC]
+  have hZ := hone.ne'
+  refine le_of_mul_le_mul_right ?_ (pow_pos hone 3)
+  refine le_trans (le_of_eq ?_) (key.trans (le_of_eq ?_)) <;> field_simp
 
 end Ising

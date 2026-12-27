@@ -293,9 +293,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     (`Ising.mul_one_sub_sq_le_mul_deriv`).
   - [ ] Remove the finite volume on `ℤ^d`: compare the flux `c` with `inf_S φ_β(S)` up to the boundary term.
     DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3).
-  - [ ] The GHS inequality (Griffiths–Hurst–Sherman 1970): not found in LML, Tau Ceti or Mathlib (Octo,
-    LeanExplore, 27 December). Prove it from the switching lemma. A possible substitute is the uniqueness of the
-    Gibbs measure for `h ≠ 0` (`IsingUniquenessField.lean`), not checked.
+  - [x] The GHS inequality on a finite graph with nonnegative fields (`Ising.ghs_inequality`). Not found before in
+    LML, Tau Ceti or Mathlib (Octo, LeanExplore, 27 December).
+  - [ ] Concavity of the magnetization in the field, from GHS, and the bound `∑_x ⟨σ_o ; σ_x⟩ ≤ M / h`.
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
     Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
     with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
