@@ -2430,6 +2430,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncre
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrementLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
@@ -2459,6 +2460,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOv
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages

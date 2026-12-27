@@ -6012,36 +6012,77 @@ Suppose that $P(t)>P(s)+\varepsilon$ for some overlaps $t$ arbitrarily close to 
 
 \begin{theorem}[The recursion at two starting points]\label{thm:pp:recursion-harnack}
   \lean{MeasureTheory.inv_mul_log_integral_exp_mul_add_le,
-        ProbabilityTheory.inv_mul_log_integral_exp_gaussianReal_add_const_le,
+        ProbabilityTheory.inv_mul_log_integral_exp_stdGaussian_add_const_le,
         ProbabilityTheory.logMeanExp_comp_add_mul_gaussianReal_le,
-        SpinGlasses.parisiRecursion_le_add_sq_of_lt_last_weight}
+        SpinGlasses.parisiRecursion_le_add_sum_sq,
+        SpinGlasses.parisiRecursion_one_sub_mul_le_add_sq_of_pos,
+        SpinGlasses.parisiRecursion_one_sub_mul_le_add_sq}
   \leanok
   \uses{lem:pp:integrable-recursion}
-\litsource{(2) is the dimension-free Harnack inequality of F.-Y. Wang (1997) for the heat semigroup on the line, in logarithmic form; no source found for (3)}
-Let $G$ be a standard Gaussian variable.
+\litsource{(2) is the dimension-free Harnack inequality of F.-Y. Wang (1997) for the heat semigroup, in logarithmic form; no source found for (3)--(5)}
 \begin{enumerate}
 \item Let $\mu\ne0$ be a measure and let $0<p<q$. If $e^{qf}$ and $e^{\frac q{q-p}g}$ are integrable, then so is $e^{pf+g}$, and
 \[
  \frac1p\log\int e^{pf+g}\,d\mu\le\frac1q\log\int e^{qf}\,d\mu+\Bigl(\frac1p-\frac1q\Bigr)\log\int e^{\frac q{q-p}g}\,d\mu .
 \]
-\item Let $0<p<q$, $\delta\ne0$ and $x,a\in\mathbb R$, and let $e^{qf(x+a+\delta G)}$ be integrable. Then
+\item Let $G$ be a standard Gaussian vector in a Euclidean space $E$, let $0<p<q$ and $c\in E$, and let $e^{qf(G)}$ be integrable. Then
 \[
- \frac1p\log\mathbb E\,e^{pf(x+\delta G)}\le\frac1q\log\mathbb E\,e^{qf(x+a+\delta G)}+\frac{a^2}{2\delta^2(q-p)} .
+ \frac1p\log\mathbb E\,e^{pf(G+c)}\le\frac1q\log\mathbb E\,e^{qf(G)}+\frac{\|c\|^2}{2(q-p)} .
 \]
-\item Let $U(x)$ be the value at $x$ of the recursion of a measurable function $f$ with weights $\zeta_0,\dots,\zeta_r\in[0,1]$ and standard deviations $\delta_0,\dots,\delta_r$, where $\delta_r\ne0$. Let $U'(x)$ be the value if the last weight is replaced by a number $\zeta'_r\in(0,\zeta_r)$. Let $S^2=\sum_p\delta_p^2$, and let $f$ and $e^f$ be integrable at $x+SG$ and at $x+a+SG$. Then
+\item Let $U_{\zeta,\delta}(x)$ be the value at $x$ of the recursion of a measurable function $f$ with weights $\zeta_0,\dots,\zeta_{r-1}$ and standard deviations $\delta_0,\dots,\delta_{r-1}$. Let $0<\zeta'_p<\zeta_p\le1$, let $a_p$ be numbers with $a_p=0$ if $\delta_p=0$, and let $a=\sum_pa_p$. Then
 \[
- U'(x)\le U(x+a)+\frac{a^2}{2\delta_r^2(\zeta_r-\zeta'_r)} .
+ U_{\zeta',\delta}(x)\le U_{\zeta,\delta}(x+a)+\sum_p\frac{a_p^2}{2\delta_p^2(\zeta_p-\zeta'_p)} .
+\]
+\item Let $0<\varepsilon<1$, $0<\zeta_p\le1$ and $A=\sum_p\zeta_p\delta_p^2>0$. Then
+\[
+ U_{(1-\varepsilon)\zeta,\delta}(x')\le U_{\zeta,\delta}(x)+\frac{(x-x')^2}{2\varepsilon A} .
+\]
+\item Let $\zeta_0=0$ and otherwise let the assumptions of (4) hold. Let $\delta'$ differ from $\delta$ only in the first entry. Then
+\[
+ U_{(1-\varepsilon)\zeta,\delta'}(x')\le U_{\zeta,\delta}(x)+\frac{(x-x')^2+(\delta_0-\delta_0')^2}{2\varepsilon A} .
 \]
 \end{enumerate}
-No regularity of $f$ is assumed, and the error does not depend on $f$ or on the number of levels.
+In (3)--(5) we assume for each of the two values that $f$ and $e^f$ are integrable for the law of the starting point plus $(\sum_p\delta_p^2)^{1/2}G$, with the standard deviations of that value. No regularity of $f$ is assumed, and the errors do not depend on $f$ or on the number of levels.
 \end{theorem}
 \begin{proof}
   \leanok
 \emph{(1)} is H\"older's inequality for $e^{qf}$ and $e^{\frac q{q-p}g}$ with the exponents $\frac qp$ and $\frac q{q-p}$.
 
-\emph{(2).} Put $\tilde f(z)=f(x+a+\delta z)$ and $c=-a/\delta$. Then $f(x+\delta G)=\tilde f(G+c)$, and $\mathbb E\,e^{p\tilde f(G+c)}=\mathbb E\,e^{p\tilde f(G)+cG-c^2/2}$. Apply (1) with $g(z)=cz-c^2/2$. With $\rho=\frac q{q-p}$ we have $\log\mathbb E\,e^{\rho g(G)}=\frac{\rho(\rho-1)c^2}2$, and $(\frac1p-\frac1q)\frac{\rho(\rho-1)c^2}2=\frac{c^2}{2(q-p)}$.
+\emph{(2).} By the density of $G+c$, $\mathbb E\,e^{pf(G+c)}=\mathbb E\,e^{pf(G)+\langle c,G\rangle-\|c\|^2/2}$. Apply (1) with $g(z)=\langle c,z\rangle-\|c\|^2/2$. With $\rho=\frac q{q-p}$ we have $\log\mathbb E\,e^{\rho g(G)}=\frac{\rho(\rho-1)\|c\|^2}2$, and $(\frac1p-\frac1q)\frac{\rho(\rho-1)\|c\|^2}2=\frac{\|c\|^2}{2(q-p)}$.
 
-\emph{(3)} is an induction over the levels. For one level it is (2). An earlier level is nondecreasing in the function and commutes with the addition of a constant, so the error passes through it unchanged.
+\emph{(3)} is an induction over the levels. At the level $p$ use (2) on the line with $c=\pm a_p/\delta_p$. A level is nondecreasing in the function and commutes with the addition of a constant, so the errors of the later levels pass through it unchanged.
+
+\emph{(4).} Take $\zeta'=(1-\varepsilon)\zeta$ and $a_p=(x-x')\zeta_p\delta_p^2/A$ in (3). The error is $\frac{(x-x')^2}{2\varepsilon A^2}\sum_p\zeta_p\delta_p^2$.
+
+\emph{(5).} The level with the weight $0$ is a mean over $G$. For each value of $G$ apply (4) to the other levels, with the starting points $x'+\delta'_0G$ and $x+\delta_0G$. The mean of the squared distance is $(x-x')^2+(\delta_0-\delta_0')^2$.
+\end{proof}
+
+\begin{theorem}[The value of a path at two overlaps with the teacher]\label{thm:pp:teacher-path-harnack}
+  \lean{SpinGlasses.stepPathRecursion_overlap_le_add_sq,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_antitone,
+        SpinGlasses.IsStepPath.sum_weight_mul_increment,
+        SpinGlasses.teacherEnergyValue_le_add_div_integral}
+  \leanok
+  \uses{thm:pp:recursion-harnack}
+\litsource{no source found}
+Let $V_s(q)$ be the mean over the type of the pattern and the field $z$ of the teacher of the value of the path $(q-s^2)^+/(1-s^2)$ for the function $y\mapsto f(\theta,z,sz+\sqrt{1-s^2}\,y)$. Let $|s|,|t|<1$, and let $f$ satisfy the integrability conditions~(\ref{eq:pp:random-conditions}) at the overlaps $s$ and $t$.
+\begin{enumerate}
+\item $V_s$ is nonincreasing in the path.
+\item Let $q$ be a nondecreasing path with values in $[0,1]$, with $q\ge\max(s^2,t^2)$ on $(0,1)$ and $\int_0^1q<1$. Let $0<\varepsilon<1$, and let $q^\varepsilon(u)=q(u/(1-\varepsilon))$ for $u<1-\varepsilon$ and $q^\varepsilon(u)=1$ for $u\ge1-\varepsilon$. Then
+\[
+ V_s(q^\varepsilon)\le V_t(q)+\frac{(t-s)^2+|s^2-t^2|}{2\varepsilon\,(1-\int_0^1q)} .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1)} holds because the value at a path is the infimum over the step paths below it.
+
+\emph{(2).} First let $q$ be a step path with values $q_1\le\dots\le q_k$ and $q_{k+1}=1$. For fixed $z$ the value at the overlap $t$ is the recursion of $f$ from the point $tz$. Its first level has the weight $0$ and the variance $q_1-t^2$, and the other levels have the variances $q_{p+1}-q_p$. A change of the overlap moves only the starting point and the first variance. The path $q^\varepsilon$ has the weights $(1-\varepsilon)\zeta_p$. By summation by parts, $\sum_p\zeta_p(q_{p+1}-q_p)=1-\int_0^1q$. So Theorem~\ref{thm:pp:recursion-harnack}(5) gives the error
+\[
+ \frac{(t-s)^2z^2+(\sqrt{q_1-t^2}-\sqrt{q_1-s^2})^2}{2\varepsilon(1-\int_0^1q)} .
+\]
+The second square is at most $|s^2-t^2|$, and $\mathbb Ez^2=1$. A general path is approximated from above by step paths, for which (1) bounds the right-hand side. The left-hand side converges by the continuity of $V_s$ along paths.
 \end{proof}
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}

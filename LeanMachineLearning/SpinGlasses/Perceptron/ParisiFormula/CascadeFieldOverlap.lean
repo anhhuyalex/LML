@@ -126,18 +126,14 @@ theorem sum_mul_sq_sqrt_sub_eq_sub_integral_stepPath (hζ0 : ∀ p < r, 0 < ζ p
     (hh0 : h 0 = 0) :
     ∑ p ∈ Finset.range r, ζ p * √(h (p + 1) - h p) ^ 2 =
       h r - ∫ u in (0 : ℝ)..1, stepPath (r + 1) cascadePartition[r, ζ] (fun i => h (i - 1)) u := by
-  have key := (isStepPath_cascade hζ0 hζ1 hmono hh hh0).integral_mul_eq_sum_tail
-    (q := fun _ => 1) (by simp)
-  have h1 := Finset.sum_range_sub h r
-  simp only [mul_one, intervalIntegral.integral_const, smul_eq_mul, Finset.sum_range_succ',
-    Nat.add_sub_cancel, Nat.zero_sub, sub_self, zero_mul, add_zero] at key
-  rw [hh0, sub_zero] at h1
-  rw [key, eq_sub_iff_add_eq, ← Finset.sum_add_distrib, ← h1]
+  have key := (isStepPath_cascade hζ0 hζ1 hmono hh hh0).sum_weight_mul_sub
+  rw [Finset.sum_range_succ'] at key
+  simp only [ite_true, zero_mul, add_zero, Nat.add_sub_cancel] at key
+  rw [← key]
   refine Finset.sum_congr rfl fun p hp => ?_
   have hp := Finset.mem_range.1 hp
   rw [Real.sq_sqrt (sub_nonneg.2 (hh hp.le hp p.le_succ))]
-  simp only [Nat.succ_le_of_lt hp, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
-  ring
+  simp [Nat.succ_le_of_lt hp]
 
 /-- The field functional of the path of a cascade as a recursion with `r` levels. -/
 theorem isingFieldFunctionalWithField_cascade (ζ h : ℕ → ℝ) (e : ℝ) :
