@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Poincare
@@ -111,34 +113,12 @@ theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
 /-- **The entropy of the constant path** `1` is infinite. -/
 theorem isingEntropy_const_one :
     isingEntropy (stepPath 1 (fun p => p) κ[1]) = ⊤ := by
-  have hi : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl).abs
-  have hpos : 0 < ∫ z, |z| ∂gaussianReal 0 1 :=
-    integral_pos_of_integrable_nonneg_ne_zero (x := 1) continuous_abs hi
-      (fun z => abs_nonneg z) (by simp)
-  refine (EReal.eq_top_iff_forall_lt _).2 fun y => ?_
-  obtain ⟨r, hy, hr⟩ := (((Real.tendsto_sqrt_atTop.atTop_mul_const hpos).eventually_gt_atTop
-    (y + Real.log 2)).and (eventually_ge_atTop 0)).exists
-  have h := le_isingEntropy (stepPath 1 (fun p => p) κ[1])
-    (isStepPath_const hr)
-  have hint : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) κ[r] u *
-      stepPath 1 (fun p => p) κ[1] u = r := by
-    rw [intervalIntegral.integral_congr (g := fun _ => r) fun u hu => by
-      rw [uIcc_of_le zero_le_one] at hu
-      simp only [stepPath_const _ hu.1, mul_one]]
-    simp
-  rw [hint, isingFieldFunctional_of_one_interval (isStepPath_const hr)] at h
-  refine (EReal.coe_lt_coe_iff.2 ?_).trans_le h
-  have h1 : ∫ z, (√r * |z| - Real.log 2) ∂gaussianReal 0 1 ≤
-      ∫ z, Real.log (Real.cosh (√r * z)) ∂gaussianReal 0 1 := by
-    refine integral_mono ((hi.const_mul _).sub (integrable_const _))
-      (by simpa using integrable_log_cosh_affine_gaussianReal √r 0) fun z => ?_
-    have h2 := Real.abs_le_log_two_mul_cosh (√r * z)
-    rw [Real.log_two_mul_cosh, abs_mul, abs_of_nonneg (Real.sqrt_nonneg r)] at h2
-    linarith
-  rw [integral_sub (hi.const_mul _) (integrable_const _), integral_const_mul] at h1
-  simp only [integral_const, probReal_univ, one_smul, one_ne_zero, ite_false] at h1 ⊢
-  linarith
+  rw [← stepPathConjugate_magnetizationFieldFunctional_zero]
+  refine stepPathConjugate_magnetization_eq_top (by simp) (le_of_eq ?_)
+  rw [intervalIntegral.integral_congr (g := fun _ => 1) fun u hu => by
+    rw [uIcc_of_le zero_le_one] at hu
+    exact stepPath_const _ hu.1]
+  simp
 
 /-- **For an even activation no constant path `q > 0` is a minimizer.** Let `f` be even, measurable
 and of bounded oscillation, for example bounded or Lipschitz. The value of the variational formula

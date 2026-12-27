@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Mean absolute deviations
@@ -17,7 +18,8 @@ mean zero, its integral over a set is at most half of its mean absolute value. A
 at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
 `∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
 deviation is continuous under bounded almost-everywhere convergence. Convergence in mean to a
-constant is stable under approximation, also if the probability spaces vary.
+constant is stable under approximation, also if the probability spaces vary. A shift of a symmetric
+law does not decrease the mean norm.
 -/
 
 @[expose] public section
@@ -210,5 +212,20 @@ theorem tendsto_integral_norm_sub_integral_of_ae_tendsto {Ω ι E : Type*} [Meas
   filter_upwards [hi] with ω hω
   rw [norm_norm]
   exact (norm_sub_le _ _).trans (add_le_add hω hmi)
+
+/-- **A shift does not decrease the mean norm of a symmetric law:** `∫ ‖x‖ ≤ ∫ ‖c + x‖`. -/
+theorem integral_norm_le_integral_norm_const_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    [μ.IsNegInvariant] (hμ : Integrable (fun x => x) μ) (c : E) :
+    ∫ x, ‖x‖ ∂μ ≤ ∫ x, ‖c + x‖ ∂μ := by
+  have h1 : Integrable (fun x => ‖c + x‖) μ := ((integrable_const c).add hμ).norm
+  have h2 : Integrable (fun x => ‖c + -x‖) μ := ((integrable_const c).add hμ.neg).norm
+  have h3 : ∫ x, ‖c + -x‖ ∂μ = ∫ x, ‖c + x‖ ∂μ := integral_neg_eq_self (fun x => ‖c + x‖) μ
+  have h4 : ∫ x, 2 * ‖x‖ ∂μ ≤ ∫ x, (‖c + x‖ + ‖c + -x‖) ∂μ :=
+    integral_mono (hμ.norm.const_mul 2) (h1.add h2) fun x => by
+      have h5 := norm_sub_le (c + x) (c + -x)
+      rwa [add_sub_add_left_eq_sub, sub_neg_eq_add, ← two_smul ℝ x, norm_smul, Real.norm_two] at h5
+  rw [integral_const_mul, integral_add h1 h2, h3] at h4
+  linarith
 
 end MeasureTheory
