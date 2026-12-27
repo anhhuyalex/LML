@@ -122,6 +122,23 @@ theorem of_abs_le [IsProbabilityMeasure ν] (hf : Measurable (uncurry f))
       (ae_of_all _ fun θ => abs_log_integral_exp_le_of_ae_abs_le hf.of_uncurry_left.aemeasurable
         (ae_of_all _ (hB θ)))
 
+/-- The integrability conditions hold if `f θ (G)` and `exp f θ (G)` are integrable over the pair
+`(θ, G)`. -/
+theorem of_integrable_exp [SFinite ν] (hf : Measurable (uncurry f))
+    (hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (he : Integrable (fun z => Real.exp (uncurry f z)) (ν.prod (gaussianReal 0 1))) :
+    IsIntegrableActivation ν f := by
+  refine ⟨hf, hi, he.prod_right_ae, (hi.integral_prod_left.abs.add he.integral_prod_left).mono'
+    (hf.exp.stronglyMeasurable.integral_prod_right'
+      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_⟩
+  filter_upwards [hi.prod_right_ae, he.prod_right_ae] with θ h1 h2
+  have h3 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
+    integral_le_log_integral_exp h1 h2
+  have h4 := Real.log_le_self (integral_exp_pos h2).le
+  have h5 := (integral_exp_pos h2).le
+  exact abs_le.2 ⟨(neg_le_neg (le_add_of_nonneg_right h5)).trans ((neg_abs_le _).trans h3),
+    h4.trans (le_add_of_nonneg_left (abs_nonneg _))⟩
+
 /-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
 square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
 Lipschitz constant and an integrable value at `0`. -/
@@ -285,6 +302,13 @@ theorem integrable_monotonePathRecursion {p : ℝ → ℝ} (hp : IsMonotonePath 
   (h.integrable.integral_prod_left.abs.add h.integrable_log.abs).mono'
     (aestronglyMeasurable_monotonePathRecursion_left_of_integrable h.measurable
       h.ae_integrable_sqrt_one hp)
+    (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
+
+/-- The mean value over the activation functions has a bound that does not depend on the path. -/
+theorem abs_integral_monotonePathRecursion_le {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    |∫ θ, monotonePathRecursion (f θ) 1 p ∂ν| ≤ ∫ θ, (|∫ y, f θ y ∂gaussianReal 0 1| +
+      |Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)|) ∂ν :=
+  norm_integral_le_of_norm_le (h.integrable.integral_prod_left.abs.add h.integrable_log.abs)
     (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
 
 /-- **The mean value over random activation functions is continuous along monotone paths,** under

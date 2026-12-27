@@ -5654,6 +5654,7 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, wh
 \begin{theorem}[The Parisi formula with a teacher]\label{thm:pp:teacher-formula}
   \lean{SpinGlasses.teacherParisiValue,
         SpinGlasses.teacherParisiValue_def,
+        SpinGlasses.coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le,
         SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
         SpinGlasses.bddAbove_range_teacherParisiValue,
         SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
@@ -5690,14 +5691,67 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
 \end{proof}
 
+\begin{theorem}[The Parisi formula with a teacher for unbounded functions]\label{thm:pp:teacher-unbounded}
+  \lean{SpinGlasses.exists_measurePreserving_isingPatternFreeEnergy_resampled,
+        SpinGlasses.identDistrib_resampledField,
+        SpinGlasses.identDistrib_resampledEnergy,
+        SpinGlasses.IsIntegrableActivation.of_integrable_exp,
+        SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le,
+        SpinGlasses.abs_teacherParisiValue_sub_le_of_forall_abs_le,
+        SpinGlasses.abs_teacherParisiValue_sub_le,
+        SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement,
+        SpinGlasses.isIntegrableActivation_atOverlap_of_le_add,
+        SpinGlasses.exists_replacement_atOverlap_of_le_add,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_of_le_add,
+        SpinGlasses.integrable_isingPatternFreeEnergy_teacher_of_le_add,
+        SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue_of_le_add,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_iSup_of_le_add,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_of_linear_growth}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-reduction, thm:pp:random-replacement, thm:pp:random-monotone, thm:pp:free-energy-l1, lem:pp:truncation}
+\litsource{No source found for a teacher; for the perceptron without a teacher compare OpenAI 2026,
+Theorem~8.3 and (8.8)--(8.11)}
+Let $\theta$ have the law $\nu$, let $G$ be an independent standard Gaussian variable, and let $M_N/N\to\alpha>0$. Let $f(\theta,z,y)$ be measurable with
+\[
+ -\big(c(\theta,z)+d(\theta,y)\big)\le f(\theta,z,y)\le a(\theta,z)+b(\theta,y)\qquad\text{for all $\theta,z,y$},
+\]
+where $c(\theta,G)$, $d(\theta,G)$, $e^{2a(\theta,G)}$ and $e^{2b(\theta,G)}$ are integrable.
+\begin{enumerate}
+\item The free energy per spin $\frac1NF^{\tau_N}_{N,M_N}$ converges in $L^1$ to the maximum of three numbers in Theorem~\ref{thm:pp:teacher-formula}(1), for every sequence of teachers.
+\item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
+\item Statement (1) holds if $|f(\theta,z,y)|\le k(\theta)+L(|z|+|y|)$ and $e^{2k(\theta)}$ is integrable.
+\end{enumerate}
+More generally, (1) holds if for every $\delta>0$ the function $f$ can be replaced by a bounded measurable function, in the sense of Theorem~\ref{thm:pp:random-replacement}, at every overlap $s\in[-1,1]$ and with a mean error of at most $\delta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the error of the free energy).} Let $s\in[-1,1]$. By Theorem~\ref{thm:pp:teacher-reduction} the teacher's field can be resampled. A configuration with the overlap $s$ with the teacher then has the energy $f_s=f(\theta,z,sz+\sqrt{1-s^2}\,y)$ with independent $\theta$ and standard Gaussian $z,y$. So $(\theta,z)$ is a random type, and $f_s$ is a random function of $y$. Suppose that $g$ replaces $f$ with an error function $\varphi$, and that $\mathbb E\varphi_s\le\delta$ for all $s\in[-1,1]$. The error for one pattern is at most the average of $\varphi$ over the configurations, and every configuration has some overlap $s\in[-1,1]$. So Theorem~\ref{thm:pp:free-energy-l1} bounds the mean difference of the free energies of $M$ patterns by $M\delta$.
+
+\emph{Step 2 (the error of the limit).} The value $P(s)$ is an infimum over paths. Its first term changes by at most $\alpha\delta$ for every path, by Theorem~\ref{thm:pp:random-replacement}. So $P(s)$ and $\sup_sP(s)$ change by at most $\alpha\delta$. The other two numbers are mean energies at $s=\pm1$, and $|g-f|\le\varphi$ everywhere. So they also change by at most $\alpha\delta$. For the bounded function $g$ the convergence is Theorem~\ref{thm:pp:teacher-formula}. Let $\delta\to0$.
+
+\emph{Step 3 (truncation).} Let $g=\min(\max(f,-J),K)$ with $J,K\ge0$. By Lemma~\ref{lem:pp:truncation} the error function is
+\[
+ \varphi=(-J-f)^++e^J\big(e^{\max(f,-J)}-e^{\min(\max(f,-J),K)}\big).
+\]
+The functions $t\mapsto(t-J)^+$ and $t\mapsto e^t-e^{\min(t,K)}$ are nonnegative and nondecreasing, and the second one is $0$ for $t\le0$. We have $a+b\le\max(2a,2b)$ and $c+d\le\max(2c,2d)$. So $\varphi\le H_{a,c}(\theta,z)+H_{b,d}(\theta,y)$ with
+\[
+ H_{a,c}=(2c-J)^++e^J\big(e^{2a}-e^{\min(2a,K)}\big).
+\]
+At every overlap $s$ the variable $sz+\sqrt{1-s^2}\,y$ is standard Gaussian and independent of $\theta$. So the bound for $\mathbb E\varphi_s$ does not depend on $s$. It tends to $0$ if first $K\to\infty$ and then $J\to\infty$. This proves (1), and (3) is a special case.
+
+\emph{Step 4.} In (2) the function $g$ is continuous wherever $f$ is continuous. So the last two numbers for $g$ are at most the supremum for $g$, by Theorem~\ref{thm:pp:teacher-formula}(2). By Step~2 the same holds for $f$, up to an error of $2\alpha\delta$.
+\end{proof}
+
 \begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
-  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
+  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_le_add,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_iSup_of_le_add,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
         SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt}
   \leanok
-  \uses{thm:pp:teacher-formula, thm:pp:min-loss-general}
-\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-formula}
+  \uses{thm:pp:teacher-unbounded, thm:pp:min-loss-general}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-unbounded}
 and~\ref{thm:pp:min-loss-general}}
-Let $\ell(\theta,z,y)$ be a bounded measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
+Let $\ell(\theta,z,y)$ be a measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. Let $-(a(\theta,z)+b(\theta,y))\le\ell(\theta,z,y)\le c(\theta,z)+d(\theta,y)$, where $c(\theta,G)$ and $d(\theta,G)$ are integrable and $e^{ta(\theta,G)}$ and $e^{tb(\theta,G)}$ are integrable for every $t>0$, with a standard Gaussian variable $G$ independent of $\theta$. This holds for bounded losses. For a nonnegative loss take $a=b=0$; an example is the squared error $\ell=(z+\theta-y)^2$ if $\mathbb E\theta^2<\infty$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
 \[
  L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell\big(\theta_a,N^{-1/2}\tau_N\cdot x_a,N^{-1/2}\sigma\cdot x_a\big),
  \qquad L=\inf_{\beta>0}\Big(-\frac{P(\beta)}\beta\Big).
@@ -5706,7 +5760,7 @@ Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for eve
 \end{theorem}
 \begin{proof}
   \leanok
-The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hypothesis is Theorem~\ref{thm:pp:teacher-formula} for the bounded function $-\beta\ell$.
+The function $-\beta\ell$ satisfies the conditions of Theorem~\ref{thm:pp:teacher-unbounded} with the bounds $\beta a+\beta b$ and $\beta c+\beta d$. So the free energies per spin converge in $L^1$ for every $\beta>0$, and Theorem~\ref{thm:pp:min-loss-general} applies.
 \end{proof}
 
 \begin{theorem}[Sharpness of the formula with a teacher]\label{thm:pp:teacher-sharp}
@@ -5738,13 +5792,13 @@ Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{
 If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activations. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
 \emph{How the conditions are removed.} The perturbation gives the identities, and the average over the strength $t$ of a linear energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. The penalty $NK(R-s)^2$ forces the overlap to be close to $s$. For one large $K$ its value at the limiting overlap need not be small, but it is small on average over dyadic values of $K$. The bound of Theorem~\ref{thm:pp:teacher-averaged-lower-bound}(2) also holds with a penalty of arbitrarily large strength, and this penalty makes it possible to replace the constant $s$ in the activation by $R$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-\emph{What is left.} Activations with linear growth and unbounded losses are open.
+\emph{What is left.} Theorem~\ref{thm:pp:teacher-unbounded} assumes bounds that separate the fields $z$ and $y$, and exponential moments of the upper bounds. Without a teacher the weaker conditions~(\ref{eq:pp:random-conditions}) are enough. We do not know whether these conditions at every overlap $s\in[-1,1]$ are enough with a teacher. The formalized proof needs one bounded function that replaces $f$ at all overlaps at the same time. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

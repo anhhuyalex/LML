@@ -2374,6 +2374,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFr
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementAverage
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementSum
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound

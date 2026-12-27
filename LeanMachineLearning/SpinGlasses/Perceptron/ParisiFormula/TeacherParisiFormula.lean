@@ -99,18 +99,17 @@ private theorem neg_log_two_le_stepPathConjugate_magnetization (hs : s ∈ Ioo (
   simp only [zero_mul, intervalIntegral.integral_zero, zero_div, sub_zero, add_zero] at h1 ⊢
   linarith
 
-/-- **The variational value at an overlap in `(-1, 1)` is finite.** It is the infimum in `[-∞, ∞]`,
-and it lies between `-α C - log 2` and `α C`. -/
-theorem coe_teacherParisiValue_and_mem_Icc
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hs : s ∈ Ioo (-1) 1) :
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value at an overlap in `(-1, 1)` is finite** if the mean value of the
+recursion is bounded by a constant `C` for all paths. It is the infimum in `[-∞, ∞]`, and it lies
+between `-α C - log 2` and `α C`. -/
+theorem coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le {C : ℝ} (hs : s ∈ Ioo (-1) 1)
+    (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C) :
     (teacherParisiValue ν f α s : EReal) = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
       ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q) ∧
         teacherParisiValue ν f α s ∈ Icc (-(|α| * C) - Real.log 2) (|α| * C) := by
-  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
   have hV {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) : |α * teacherEnergyValue[ν, f, s, q]| ≤ |α| * C :=
-    (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (abs_teacherEnergyValue_le hf hC hs2 hq)
-      (abs_nonneg α))
+    (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (hC q hq) (abs_nonneg α))
   have hzero := isStepPath_zero.isMonotonePath (zero_le_one (α := ℝ))
   have hup : conj[s] (stepPath 1 (fun p => p) fun _ => 0) ≤ 0 := by
     refine iSup₂_le fun k ζ => iSup₂_le fun h hh => EReal.coe_nonpos.2 ?_
@@ -131,6 +130,44 @@ theorem coe_teacherParisiValue_and_mem_Icc
     EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne ((EReal.bot_lt_coe _).trans_le h1).ne'
   exact ⟨h3, EReal.coe_le_coe_iff.1 (h1.trans_eq h3.symm),
     EReal.coe_le_coe_iff.1 (h3.trans_le h2)⟩
+
+/-- **The variational value at an overlap in `(-1, 1)` is finite** for bounded activation functions.
+It is the infimum in `[-∞, ∞]`, and it lies between `-α C - log 2` and `α C`. -/
+theorem coe_teacherParisiValue_and_mem_Icc
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) :
+    (teacherParisiValue ν f α s : EReal) = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q) ∧
+        teacherParisiValue ν f α s ∈ Icc (-(|α| * C) - Real.log 2) (|α| * C) :=
+  coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs fun _ hq =>
+    abs_teacherEnergyValue_le hf hC ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)) hq
+
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value depends continuously on the first term.** If the first terms for `f` and
+`g` differ by at most `d` for all paths, then the variational values differ by at most `d`. The
+bounds `C` and `C'` are only used to know that the values are finite. -/
+theorem abs_teacherParisiValue_sub_le_of_forall_abs_le {g : Θ → ℝ → ℝ → ℝ} {C C' d : ℝ}
+    (hs : s ∈ Ioo (-1) 1) (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
+    (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
+    (h : ∀ q, IsMonotonePath 1 q →
+      |α * teacherEnergyValue[ν, f, s, q] - α * teacherEnergyValue[ν, g, s, q]| ≤ d) :
+    |teacherParisiValue ν f α s - teacherParisiValue ν g α s| ≤ d := by
+  have key {f g : Θ → ℝ → ℝ → ℝ} {C C' : ℝ}
+      (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
+      (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
+      (h : ∀ q, IsMonotonePath 1 q →
+        α * teacherEnergyValue[ν, f, s, q] ≤ α * teacherEnergyValue[ν, g, s, q] + d) :
+      teacherParisiValue ν f α s - d ≤ teacherParisiValue ν g α s := by
+    rw [← EReal.coe_le_coe_iff, EReal.coe_sub,
+      (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC).1,
+      (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC').1]
+    refine le_iInf₂ fun q hq => (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+      (.inl (EReal.coe_ne_top _))).2 ((iInf₂_le q hq).trans ?_)
+    rw [add_right_comm, ← EReal.coe_add]
+    exact add_le_add_left (EReal.coe_le_coe_iff.2 (h q hq)) _
+  exact abs_sub_le_iff.2 ⟨sub_le_comm.1 (key hC hC' fun q hq => by
+      linarith [(abs_le.1 (h q hq)).2]),
+    sub_le_comm.1 (key hC' hC fun q hq => by linarith [(abs_le.1 (h q hq)).1])⟩
 
 /-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
 theorem bddAbove_range_teacherParisiValue
