@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
-import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Weights for finite sequences of natural numbers
@@ -45,6 +45,6 @@ theorem ENNReal.tsum_sigma_prod_fin_succ {κ : Type*} (f : κ → ℝ≥0∞) :
     ∑' x : Σ n : ℕ, Fin (n + 1) → κ, ∏ m, f (x.2 m) = (∑' k, f k) * (1 - ∑' k, f k)⁻¹ := by
   rw [tsum_sigma' fun x : Σ n : ℕ, Fin (n + 1) → κ => ∏ m, f (x.2 m)]
   have h (n : ℕ) : ∑' q : Fin (n + 1) → κ, ∏ m, f (q m) = (∑' k, f k) ^ (n + 1) := by
-    rw [ENNReal.tsum_pi_prod fun _ : Fin (n + 1) => f]
+    rw [← ENNReal.prod_tsum fun _ : Fin (n + 1) => f]
     simp
   simp only [h, ENNReal.tsum_geometric_add_one]
