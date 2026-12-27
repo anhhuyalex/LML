@@ -950,17 +950,18 @@ configurations need not be a power of two.
         ProbabilityTheory.tendsto_measureReal_forall_lt_gaussian,
         ProbabilityTheory.HasSubgaussianMGF.measureReal_exists_ge_le}
   \leanok
-  \uses{lem:inference-zk:rem-finite, lem:inference-zk:pi-hitting}
+  \uses{lem:inference-zk:rem-finite}
 \zksource{Chapter 15, Exercise~15.3, first part}
 With $g_i$ and $L$ as above, for $s>1$ the probability that some $g_i\ge s\sqrt{2L}$ tends to
-zero, and for $0<s<1$ the probability that all $g_i<s\sqrt{2L}$ tends to zero. Hence
+zero, and for $s<1$ the probability that all $g_i<s\sqrt{2L}$ tends to zero. Hence
 $\max_ig_i/\sqrt{2L}\to1$ in probability, and for variables of variance $\Delta$ the maximum
 divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
 \end{theorem}
 \begin{proof}
   \leanok
-The upper bound is the union bound. The lower bound is Lemma~\ref{lem:inference-zk:pi-hitting},
-since $|I|\,\mathbb P(g\ge s\sqrt{2L})\to\infty$ by the Gaussian tail lower bound.
+  \uses{lem:vanhandel:gaussian-maximum-lower}
+The upper bound is the union bound. The lower bound is
+Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}, which also gives a rate.
 \end{proof}
 
 \begin{theorem}[The replica formula for the moments, (15.14)--(15.19) and (15.62)]

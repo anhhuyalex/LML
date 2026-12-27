@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Pointwise
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
@@ -26,8 +27,7 @@ adaptive slopes.
 
 * `exists_forall_le_add_of_monotone_family`: a slope `r k` of the grid with
   `F ≤ A y - r k * y + b k + η + β` for all `y`.
-* `abs_iSup_sub_iSup_le`, `abs_iSup_iInf_sub_iSup_iInf_le`: suprema and sup-inf values are
-  `1`-Lipschitz in the uniform distance.
+* `abs_iSup_iInf_sub_iSup_iInf_le`: sup-inf values are `1`-Lipschitz in the uniform distance.
 -/
 
 @[expose] public section
@@ -70,23 +70,6 @@ theorem exists_forall_le_add_of_monotone_family {S : Set ℝ} (hS : ∀ y ∈ S,
     rcases le_total (x m) y with hxy | hxy
     · linarith [hright m le_rfl (hall m le_rfl) y hy hxy]
     · linarith [hleft m le_rfl hm y hy hxy]
-
-/-- Two families of reals that differ by at most `ε` have suprema that differ by at most `ε`. No
-bound is assumed: the suprema of unbounded families are both `0`. -/
-theorem abs_iSup_sub_iSup_le {α : Type*} [Nonempty α] {f g : α → ℝ} {ε : ℝ}
-    (h : ∀ a, |f a - g a| ≤ ε) : |(⨆ a, f a) - ⨆ a, g a| ≤ ε := by
-  have key {f g : α → ℝ} (h : ∀ a, |f a - g a| ≤ ε) (hf : BddAbove (range f)) :
-      (⨆ a, g a) ≤ (⨆ a, f a) + ε := ciSup_le fun a => by
-    linarith [le_ciSup hf a, (abs_le.1 (h a)).1]
-  have h' (a : α) : |g a - f a| ≤ ε := abs_sub_comm (f a) (g a) ▸ h a
-  have hbdd {f g : α → ℝ} (h : ∀ a, |f a - g a| ≤ ε) : BddAbove (range f) → BddAbove (range g) :=
-    fun ⟨M, hM⟩ => ⟨M + ε, forall_mem_range.2 fun a => by
-      linarith [hM (mem_range_self a), (abs_le.1 (h a)).1]⟩
-  by_cases hf : BddAbove (range f)
-  · exact abs_le.2 ⟨by linarith [key h hf], by linarith [key h' (hbdd h hf)]⟩
-  · rw [Real.iSup_of_not_bddAbove hf, Real.iSup_of_not_bddAbove fun hg => hf (hbdd h' hg), sub_zero,
-      abs_zero]
-    exact (abs_nonneg _).trans (h (Classical.arbitrary α))
 
 /-- Two functions that differ by at most `ε` have sup-inf values that differ by at most `ε`. -/
 theorem abs_iSup_iInf_sub_iSup_iInf_le {α β : Type*} [Nonempty α] [Nonempty β] {Φ Ψ : α → β → ℝ}
