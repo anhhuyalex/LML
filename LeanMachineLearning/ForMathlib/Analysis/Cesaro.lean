@@ -217,7 +217,7 @@ theorem Tendsto.div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b n : ι → �
 
 /-- A constant added to a denominator that tends to infinity does not change the limit of the
 quotient. -/
-theorem Filter.Tendsto.div_add_const {ι : Type*} {l : Filter ι} {a n : ι → ℝ} {p : ℝ}
+theorem Tendsto.div_add_const {ι : Type*} {l : Filter ι} {a n : ι → ℝ} {p : ℝ}
     (h : Tendsto (fun i => a i / n i) l (𝓝 p)) (hn : Tendsto n l atTop) (c : ℝ) :
     Tendsto (fun i => a i / (n i + c)) l (𝓝 p) := by
   have hnc := tendsto_atTop_add_const_right l c hn

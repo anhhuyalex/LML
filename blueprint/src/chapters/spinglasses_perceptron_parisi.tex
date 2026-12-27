@@ -5438,64 +5438,94 @@ where the $y_q$ are independent and uniform on $[1,2]$.
 The perturbation gives sets of good parameters whose probability tends to $1$, such that for good parameters every limit law of the overlaps satisfies the Ghirlanda--Guerra identities. Let $p$ be the quantile path of a limit law. By Theorem~\ref{thm:pp:teacher-pattern-increment} the increment for one more pattern converges to $\mathbb E_\theta V_{f_\theta}((p-m^2)^+/(1-m^2))$, and by Theorem~\ref{thm:pp:teacher-spin-limit} the increment for one more spin is asymptotically at least $\log2+S^m(p)+\psi(m)$. So the sum is at least $c-\varepsilon$ for infinitely many systems of every sequence with good parameters. Both increments are bounded from below uniformly in $y$ (Theorem~\ref{thm:pp:teacher-bounded-increment}), so the other parameters do not matter in the limit. If the claim were false, there would be a sequence of systems with good parameters for which the sum is smaller than $c-\varepsilon/2$, which is a contradiction.
 \end{proof}
 
-\begin{theorem}[A lower bound for the free energy with a teacher and an additional energy]\label{thm:pp:teacher-averaged-lower-bound}
-  \lean{SpinGlasses.measureReal_lt_abs_overlap_teacher_le,
-        SpinGlasses.abs_deriv_teacher_free_energy_le,
-        SpinGlasses.abs_integral_teacherMeanLogZ_add_mul_sub_le,
+\begin{theorem}[The increments at a strength where the limit is differentiable]\label{thm:pp:teacher-increments-differentiable}
+  \lean{SpinGlasses.measureReal_lt_abs_overlap_teacher_sub_le,
+        SpinGlasses.abs_deriv_teacher_free_energy_sub_le,
+        SpinGlasses.abs_residualEnergy_le,
+        SpinGlasses.log_card_nonTeacher_le,
         SpinGlasses.eventually_le_integral_teacher_increments_of_differentiableAt,
+        MeasureTheory.real_count_tilted_le_card_mul_exp_neg,
+        MeasureTheory.abs_le_of_tendsto_integral_sq_sub_count_tilted}
+  \leanok
+  \uses{thm:pp:teacher-increment-sum, thm:pp:teacher-free-energy-limit, thm:pp:teacher-overlap-concentration}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\psi$ and $\psi'$ satisfy $|\psi(x')-\psi(x)-\psi'(x)(x'-x)|\le L(x'-x)^2$ on $[-1,1]$. Let $R$ be the overlap with the teacher, let $\rho>0$ and $|s_0|+\rho<1$, and let $t$ be a number with
+\[
+ \psi(x)+tx+2K(\alpha+1)+\log2+1\le\psi(s_0)+ts_0\qquad\text{for }x\in[-1,1]\text{ with }|x-s_0|>\rho .
+\]
+Consider systems with $N\to\infty$ and $M/N\to\alpha$. Suppose that for $x$ near $t$ the free energies per spin with the additional energy $N(\psi(R)+xR)$ converge to $p(x)$, both for $(N,M)$ and for $(N+1,M+2)$, and that $p$ is differentiable at $t$. Then $|p'(t)-s_0|\le\rho$. With $S^m$ as in Theorem~\ref{thm:pp:teacher-increment-sum}, let $c$ be a number with
+\[
+ c\le\log2+S^m(q)+\alpha\,\mathbb E_\theta V_{f_\theta}\Big(\frac{(q-m^2)^+}{1-m^2}\Big)\qquad\text{for every path }q\text{ and every }m\text{ with }|m-s_0|\le\rho .
+\]
+Then for the additional energy $N(\psi(R)+tR)$ the increment for one more spin plus $\alpha$ times the increment for one more pattern, averaged over the parameters of the perturbation, is at least $c+\psi(p'(t))-|t|-\varepsilon$ for all large systems, for every $\varepsilon>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:teacher-overlap-concentration}, $R$ concentrates at $m=p'(t)$ in both systems. The gap condition implies that the configurations with $|R-s_0|>\rho$ have at most the Gibbs mass $e^{2b-N}$, where $b$ is a Lipschitz constant of $\psi(x)+tx$: there are at most $2^N$ configurations, and there is one with $|R-s_0|\le2/N$. So $|m-s_0|\le\rho$, and in particular $|m|<1$. Now apply Theorem~\ref{thm:pp:teacher-increment-sum} to the function $\psi(x)+tx$, and use $tm\ge-|t|$.
+\end{proof}
+
+\begin{theorem}[The increments on average over dyadic penalties]\label{thm:pp:teacher-dyadic-penalty}
+  \lean{SpinGlasses.eventually_le_sum_integral_teacher_increments,
         SpinGlasses.continuous_integral_teacherMeanLogZ_add_mul,
         SpinGlasses.integral_teacher_increments_eq,
         SpinGlasses.continuous_integral_teacher_increments,
         SpinGlasses.exists_forall_neg_le_integral_teacher_increments,
-        SpinGlasses.eventually_le_integral_integral_teacher_increments,
-        SpinGlasses.eventually_le_integral_log_sum_exp_nonTeacher,
-        MeasureTheory.real_count_tilted_le_card_mul_exp_neg,
-        MeasureTheory.abs_le_of_tendsto_integral_sq_sub_count_tilted}
+        SpinGlasses.exists_eventually_forall_neg_le_meanIncrement,
+        exists_strictMono_forall_of_finite}
   \leanok
-  \uses{thm:pp:teacher-increment-sum, thm:pp:teacher-free-energy-limit, thm:pp:teacher-overlap-concentration, thm:pp:teacher-bounded-increment}
+  \uses{thm:pp:teacher-increments-differentiable, thm:sg:dyadic-penalty, thm:pp:teacher-free-energy-limit, thm:pp:teacher-bounded-increment}
 \litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
-Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\psi$ and $\psi'$ satisfy $|\psi(x')-\psi(x)-\psi'(x)(x'-x)|\le L(x'-x)^2$ on $[-1,1]$. Suppose that there are numbers $|s_0|<\rho<1$ with
+Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-increments-differentiable}. Put $B=2K(\alpha+1)+\log2+3$, let $2K_0\rho^2\ge B$, and let $J\ge1$ and $0<\delta<1$. Give the configurations the additional energy
 \[
- \psi(x)+2K(\alpha+1)+\log2+3\le\psi(s_0)\qquad\text{for }\rho<|x|\le1 .
+ N\big(\delta uR-2^{j+1}K_0(R-s_0)^2\big),\qquad u\in[0,1],\quad j<J .
 \]
-Let the teacher have all spins equal to $1$, and let $R$ be the overlap with the teacher. With $S^m$ as in Theorem~\ref{thm:pp:teacher-increment-sum}, let $c$ be a number with
-\[
- c\le\log2+S^m(q)+\psi(m)+\alpha\,\mathbb E_\theta V_{f_\theta}\Big(\frac{(q-m^2)^+}{1-m^2}\Big)\qquad\text{for every path }q\text{ and every }|m|\le\rho .
-\]
-Then for every $\varepsilon>0$, for all large $N$ and all $M$ with $M/N$ close to $\alpha$,
-\[
- \frac1N\,\mathbb E\log\sum_{\sigma\ne\pm\tau}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\psi(R(\sigma))\Big)\ge c-\varepsilon .
-\]
-Here $\tau$ is the teacher and $g_a$ is the residual field of Theorem~\ref{thm:pp:teacher-overlap-concentration}. No concentration of $R$ is assumed.
+Consider the increment for one more spin plus $\alpha$ times the increment for one more pattern. Its average over the parameters of the perturbation, over $u\in[0,1]$ and over $j<J$ is at least $c-4B/J-\delta-\varepsilon$ for all large systems, for every $\varepsilon>0$. No concentration of $R$ is assumed.
 \end{theorem}
 \begin{proof}
   \leanok
-Add the further energy $N\delta uR$, where $0<\delta<1$ and $u$ is uniform on $[0,1]$, and the perturbation of Theorem~\ref{thm:pp:teacher-increment-sum}. We first bound the sum of the two increments, averaged over $u$ and over the parameters of the perturbation, from below by $c-\delta-\varepsilon$ for all large systems.
+If the claim were false, it would fail along a sequence. By Theorem~\ref{thm:pp:teacher-free-energy-limit}, used $J$ times, there are a subsequence and convex functions $p_j$ such that the free energies per spin with the penalty $2^{j+1}K_0(R-s_0)^2$ and the linear energy $NxR$ converge to $p_j(x)$. A convex function is differentiable except at countably many points. So for almost every $u$ all $p_j$ are differentiable at $t=\delta u$. By Theorem~\ref{thm:pp:teacher-increments-differentiable} the increments for the $j$-th penalty are at least $c-2^{j+1}K_0(p_j'(t)-s_0)^2-\delta-\varepsilon'$ asymptotically.
 
-If this were false, it would fail along a sequence. By Theorem~\ref{thm:pp:teacher-free-energy-limit} there are a subsequence and a convex function $p$ such that the free energies per spin with the further energy $NtR$ converge to $p(t)$ for all $0\le t\le\delta$, both for $(N,M)$ and for $(N+1,M+2)$. A convex function is differentiable except at countably many points, so $p$ is differentiable at $\delta u$ for almost every $u$. At such a point $R$ concentrates at $m=p'(\delta u)$ by Theorem~\ref{thm:pp:teacher-overlap-concentration}. The gap condition implies that the configurations with $|R|>\rho$ have at most the Gibbs mass $e^{2b-N}$, where $b$ is a Lipschitz constant of the additional energy, because there are at most $2^N$ configurations. So $|m|\le\rho$. Theorem~\ref{thm:pp:teacher-increment-sum} for the function $\psi(x)+\delta ux$ bounds the sum of the increments from below by $c-\delta$ asymptotically, because $\delta um\ge-\delta$. The increments are also bounded from below by a constant that does not depend on $u$ and $N$ (Theorem~\ref{thm:pp:teacher-bounded-increment}). Fatou's lemma gives the bound for the average over $u$, which is a contradiction.
+The sum over $j$ of these penalties is at most $4B$. Indeed, $R$ concentrates at $p_j'(t)$, so $(p_j'(t)-s_0)^2$ is at most twice the limit of $\mathbb E\langle(R-s_0)^2\rangle_j$. By Theorem~\ref{thm:sg:dyadic-penalty} the sum of $2^{j+1}K_0\,\mathbb E\langle(R-s_0)^2\rangle_j$ is at most $2/N$ times the difference of the mean free energies with the strengths $K_0$ and $2^JK_0$. The first one is at most $N(K(\alpha+1)+1+\log2)$, because the penalty is not negative. The second one is at least $-N(K(\alpha+1)+2)$ for large $N$, because there is a configuration with $|R-s_0|\le2/N$. The difference is at most $NB$.
 
-Now sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ of the free energies grow by at least $c-\delta-\varepsilon$ per spin. A change of $M$ by one changes them by at most $K$. The further energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. Take $\delta\le\varepsilon$ and rename $\varepsilon$.
+The increments are bounded from below by a constant that does not depend on $u$ and $N$ (Theorem~\ref{thm:pp:teacher-bounded-increment}). So Fatou's lemma gives the bound for the average over $u$, which is a contradiction.
+\end{proof}
+
+\begin{theorem}[A lower bound for the free energy with a teacher]\label{thm:pp:teacher-averaged-lower-bound}
+  \lean{SpinGlasses.eventually_le_integral_log_sum_exp_nonTeacher,
+        SpinGlasses.exists_finset_eventually_exists_le_integral_log_sum_exp_penalty,
+        SpinGlasses.abs_integral_teacherMeanLogZ_add_mul_sub_le,
+        SpinGlasses.integrable_integral_teacherMeanLogZ_add_mul,
+        SpinGlasses.integral_integral_teacher_increments_eq,
+        SpinGlasses.abs_integral_integral_teacherMeanLogZ_succ_pattern_sub_le,
+        SpinGlasses.integral_integral_teacherMeanLogZ_le}
+  \leanok
+  \uses{thm:pp:teacher-dyadic-penalty, thm:pp:teacher-overlap-concentration}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-increments-differentiable}. Let the teacher $\tau$ have all spins equal to $1$, and let $g_a$ be the residual field of Theorem~\ref{thm:pp:teacher-overlap-concentration}. Let $\varepsilon>0$.
+\begin{enumerate}
+\item For all large $N$ and all $M$ with $M/N$ close to $\alpha$,
+\[
+ \frac1N\,\mathbb E\log\sum_{\sigma\ne\pm\tau}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))\Big)\ge c-\varepsilon .
+\]
+\item For every $K_1$ there is a finite set $A\subset[K_1,\infty)$ such that for all large $N$ and all $M$ with $M/N$ close to $\alpha$ there is an $a\in A$ for which (1) holds with the additional energy $-Na(R(\sigma)-s_0)^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:teacher-dyadic-penalty}, and sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ and $j$ of the free energies grow by at least $c-4B/J-\delta-\varepsilon'$ per spin. A change of $M$ by one changes them by at most $K$. The linear energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. So the average over $j$ of the free energies per spin with the penalties $2^{j+1}K_0(R-s_0)^2$ is at least $c-\varepsilon$, and one of the $J$ terms is at least as large as the average. This is (2). Since the penalty is not negative, the free energy without it is at least as large, which gives (1).
 \end{proof}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap $s$ with the teacher is not formalized. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are its main ingredients. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
-\emph{What is formalized.} Keep the number $s$ in the activation $f_{\theta,z,s}$ fixed, and give $\sigma$ an additional energy $N\psi(R(\sigma))$. Theorem~\ref{thm:pp:teacher-averaged-lower-bound} is a lower bound for this free energy, without a hypothesis on the overlaps. The perturbation gives the identities, and the average over the strength $t$ of a further energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. For $\psi(r)=-K(r-s)^2$ the average over $t$ is the same as an average over the centre, because
-\[
- tR-K(R-s)^2=-K(R-s')^2+ts+\frac{t^2}{4K},\qquad s'=s+\frac t{2K} .
-\]
+\emph{What is formalized.} Keep the number $s$ in the activation $f_{\theta,z,s}$ fixed. Theorem~\ref{thm:pp:teacher-averaged-lower-bound} is a lower bound for this free energy, without a hypothesis on the overlaps. It is the infimum of the variational expression over the paths and over the overlaps $m$ with $|m-s|\le\rho$, for every $\rho>0$ with $|s|+\rho<1$. The perturbation gives the identities, and the average over the strength $t$ of a linear energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. The penalty $NK(R-s)^2$ forces the overlap to be close to $s$. For one large $K$ its value at the limiting overlap need not be small, but it is small on average over dyadic values of $K$. By part (2) the bound also holds with a penalty, and then $\mathbb E\langle(R-s)^2\rangle$ is at most a constant divided by the strength of the penalty.
 
 \emph{What is left after that.}
 \begin{enumerate}
-\item Restrict the numbers $m$ in Theorem~\ref{thm:pp:teacher-averaged-lower-bound}. It takes the infimum over all $|m|\le\rho$ of an expression that contains $\psi(m)$. For $\psi(r)=-K(r-s)^2$ this infimum tends to $-\infty$ for $K\to\infty$. Only the numbers $m$ at which $R$ can concentrate are needed.
-\item Remove the additional energy. Let $\varphi(K)$ be the mean free energy with $\psi(r)=-K(r-s)^2$. It is convex with $\varphi'(K)=-N\,\mathbb E\langle(R-s)^2\rangle_K$, so
-\[
- K\,\mathbb E\langle(R-s)^2\rangle_K\le\frac2N\big(\varphi(K/2)-\varphi(K)\big) .
-\]
-The sum of the right sides over $K=2K_0,4K_0,\dots,2^JK_0$ telescopes, and it is bounded by a constant that does not depend on $J$, for large $N$. So the average of the left side over these values of $K$ is at most $C/J$, and an average of the increments over them makes the terms $K(m-s)^2$ small. The additional energy is never positive, so the free energy without it is at least as large.
-\item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality.
+\item Let $\rho\to0$, by the lower semicontinuity of the bound in the overlap $m$.
+\item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality and part (2) of Theorem~\ref{thm:pp:teacher-averaged-lower-bound}.
 \item Pass from smooth activations with compact support to the bounded measurable ones of the upper bound.
-\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound, and use the semicontinuity of the bound in the overlap $s$.
+\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound.
 \end{enumerate}
 These steps are not formalized.
 

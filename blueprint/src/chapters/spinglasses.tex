@@ -11256,6 +11256,22 @@ The right side tends to $0$ for $y\downarrow0$. The second limit is the first on
 (4) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are Lipschitz with the constant $C$ and bounded at $0$. Use the theorem of Arzel\`a and Ascoli.
 \end{proof}
 
+\begin{theorem}[A penalty is small on average over dyadic strengths]\label{thm:sg:dyadic-penalty}
+  \lean{ProbabilityTheory.sum_integral_integral_count_tilted_two_pow_mul_le,
+        ProbabilityTheory.sq_sub_le_two_mul_integral_integral_add}
+  \leanok
+\litsource{No source found for this form; for each strength it is Jensen's inequality}
+Let $X$ be a random energy on a finite set $S$ such that $\log\sum_\sigma e^{X(\sigma)}$ is integrable, and let $D$ be a random function on $S$ with integrable values. Let $\langle\cdot\rangle_a$ be the Gibbs average for the energy $X-aD$, and let $\varphi(a)=\mathbb E\log\sum_\sigma e^{X(\sigma)-aD(\sigma)}$. Then for every $J\ge0$
+\[
+ \sum_{j<J}\mathbb E\big\langle2^{j+1}D\big\rangle_{2^{j+1}}\le2\big(\varphi(1)-\varphi(2^J)\big) .
+\]
+For an observable $D$ and numbers $m$ and $x$, every random Gibbs average satisfies $(m-x)^2\le2\,\mathbb E\langle(D-m)^2\rangle+2\,\mathbb E\langle(D-x)^2\rangle$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Jensen's inequality, $a'\,\mathbb E\langle D\rangle_{2a'}\le\varphi(a')-\varphi(2a')$ for every $a'$. Take $a'=2^j$, multiply by $2$ and sum over $j$: the right sides telescope. The second claim is the mean of the inequality $(m-x)^2\le2(D-m)^2+2(D-x)^2$.
+\end{proof}
+
 \begin{remark}[Every parameter, with an exponential rate]\label{rem:sg:observable-every-parameter}
 Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. It has a stronger form with an exponential rate. Let $n_i\to\infty$, and let $\varphi_{i,x}/n_i\to p(x)$ in probability for every $x$ in an open interval that contains $t$. This follows from the hypotheses of Theorem~\ref{thm:sg:observable-near-derivative}(2). The limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$. For every $\varepsilon>0$ there is a number $c>0$ such that, with a probability that tends to $1$,
 \[

@@ -242,11 +242,7 @@ theorem log_sum_exp_nonTeacher_succ_le {ψ : ℝ → ℝ} {L e ρ s₀ : ℝ}
   have hσ' : ρ < |overlap[N, τ, fun i => σ.val i.castSucc]| := not_le.1 (hιr.le hσ)
   have hcard : Real.log (Fintype.card nonTeacher[N + 1, addSpin[τ, z₀]]) ≤
       (N + 1) * Real.log 2 := by
-    have h2 : Fintype.card nonTeacher[N + 1, addSpin[τ, z₀]] ≤ 2 ^ (N + 1) :=
-      (Fintype.card_subtype_le _).trans_eq (by simp)
-    have h3 := Real.log_le_log (Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨σ⟩))
-      (Nat.cast_le (α := ℝ).2 h2)
-    simpa using h3
+    simpa using log_card_nonTeacher_le addSpin[τ, z₀]
   -- the energies of `ψ` for the two configurations
   have h2 : ψ overlap[N + 1, addSpin[τ, z₀], σ.val] ≤
       ψ overlap[N, τ, fun i => σ.val i.castSucc] + L * (2 * ((N : ℝ) + 1)⁻¹) := by

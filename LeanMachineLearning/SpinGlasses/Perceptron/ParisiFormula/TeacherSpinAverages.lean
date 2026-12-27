@@ -59,7 +59,7 @@ residual fields of the patterns `z.1`, the perturbation `z.2` of the size `s`, a
 overlap `R` with the teacher. -/
 scoped notation "teacherEnergy[" N ", " f ", " τ ", " ψ ", " s ", " y ", " z ", " σ "]" =>
   residualEnergy[N, f, τ, Prod.fst z, σ] +
-    (perturbation[N, s, y, σ, Prod.snd z] + ((N : ℕ) : ℝ) * ψ overlap[N, τ, σ])
+    (perturbation[N, (s : ℝ), (y : ℕ → ℝ), σ, Prod.snd z] + ((N : ℕ) : ℝ) * ψ overlap[N, τ, σ])
 
 /-- **The law of the energy with a teacher is invariant under the permutations of the sites that
 preserve the teacher.** The energy consists of the energy of the patterns, the perturbation and any

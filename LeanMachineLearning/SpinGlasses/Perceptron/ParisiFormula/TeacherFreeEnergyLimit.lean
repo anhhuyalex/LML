@@ -115,16 +115,10 @@ theorem abs_integral_log_sum_exp_nonTeacher_le {K r L : ℝ}
       N * ψ overlap[N, τ, σ.val])) ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])| ≤
         (Real.log 2 + (K * r + L)) * N := by
   have hN' : (0 : ℝ) < N := by positivity
-  have hcard : Real.log (Fintype.card nonTeacher[N, τ]) ≤ N * Real.log 2 := by
-    have h := log_card_spin_configurations (ι := Fin N)
-    rw [Fintype.card_fin] at h
-    exact (Real.log_le_log (Nat.cast_pos.2 Fintype.card_pos)
-      (Nat.cast_le.2 (Fintype.card_subtype_le _))).trans_eq h
   have h (z : Fin M → Θ × (Fin N → ℝ)) := abs_log_sum_exp_le_of_forall
       (M := M * K + N * L) (fun σ : nonTeacher[N, τ] =>
       residualEnergy[N, f, τ, z, σ.val] + N * ψ overlap[N, τ, σ.val]) fun σ =>
-    (abs_add_le _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_card_nsmul _ _ K fun _ _ => hK _ _).trans_eq (by simp))) (by
+    (abs_add_le _ _).trans (add_le_add (abs_residualEnergy_le hK _ _ z) (by
         rw [abs_mul, Nat.abs_cast]
         exact mul_le_mul_of_nonneg_left (hψ _ (overlap_mem_Icc _ _)) hN'.le))
   obtain ⟨θ⟩ := ν.nonempty_of_neZero
@@ -132,7 +126,7 @@ theorem abs_integral_log_sum_exp_nonTeacher_le {K r L : ℝ}
   have h1 := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin M =>
     typedPatternLaw[ν, N]) (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (h z))
   rw [probReal_univ, mul_one] at h1
-  exact h1.trans (by linarith)
+  exact h1.trans (by linarith [log_card_nonTeacher_le τ])
 
 /-- **One limit for the systems with `N` and with `N + 1` spins.** Let `N k → ∞` and let
 `M k / N k ≤ r` for large `k`. Along a subsequence, the free energies per spin of the perceptron

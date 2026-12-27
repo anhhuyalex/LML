@@ -170,6 +170,23 @@ fields. -/
 scoped notation "residualEnergy[" N ", " f ", " τ ", " x ", " σ "]" =>
   ∑ a, f (Prod.fst (x a)) residualField[N, τ, overlap[N, τ, σ], σ, Prod.snd (x a)]
 
+/-- If `|f| ≤ K`, then the energy of `M` patterns is at most `M K` in absolute value. -/
+theorem abs_residualEnergy_le {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {N M : ℕ} (τ σ : Fin N → ℤˣ)
+    (z : Fin M → Θ × (Fin N → ℝ)) : |residualEnergy[N, f, τ, z, σ]| ≤ M * K :=
+  (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_card_nsmul _ _ K fun _ _ => hK _ _).trans_eq (by simp))
+
+/-- The logarithm of the number of configurations different from `± τ` is at most `N log 2`. -/
+theorem log_card_nonTeacher_le {N : ℕ} (τ : Fin N → ℤˣ) :
+    Real.log (Fintype.card nonTeacher[N, τ]) ≤ N * Real.log 2 := by
+  rcases isEmpty_or_nonempty nonTeacher[N, τ] with _ | _
+  · rw [Fintype.card_eq_zero, Nat.cast_zero, Real.log_zero]
+    exact mul_nonneg N.cast_nonneg (Real.log_nonneg one_le_two)
+  · have h := log_card_spin_configurations (ι := Fin N)
+    rw [Fintype.card_fin] at h
+    exact (Real.log_le_log (Nat.cast_pos.2 Fintype.card_pos)
+      (Nat.cast_le.2 (Fintype.card_subtype_le _))).trans_eq h
+
 /-- The energy of the patterns is integrable. -/
 theorem integrable_residualEnergy [MeasurableSpace Θ] (hf : Measurable (uncurry f))
     {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) (ν : Measure Θ) [IsProbabilityMeasure ν] {N : ℕ} (M : ℕ)
