@@ -2804,6 +2804,43 @@ the domain of the generator. The extension to all $x$, where the integrand is de
 formalized.
 \end{remark}
 
+\begin{theorem}[Covariance identities]\label{thm:vanhandel:covariance-identities}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_inner_generator_add_inner_generator,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_inner_generator_add_inner_generator,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_inner_generator,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.antitone_norm_realOperator_apply}
+  \leanok
+  \uses{thm:vanhandel:energy-identity}
+\litsource{van Handel, Problem~2.11~(a), (b); the identity (1), without symmetry, is an extension}
+Let $X$ be a real Hilbert space, $S_t$ a strongly continuous semigroup of contractions with generator $A$, and $x,y\in D(A)$.
+Suppose that $\langle S_tx,S_ty\rangle\to L$ as $t\to\infty$. All integrands below are integrable on $(0,\infty)$.
+\begin{enumerate}
+\item $\displaystyle\int_0^\infty-\bigl(\langle S_tAx,S_ty\rangle+\langle S_tx,S_tAy\rangle\bigr)\,dt=\langle x,y\rangle-L$.
+\item If $A$ is symmetric, then $\displaystyle2\int_0^\infty-\langle S_tAx,S_ty\rangle\,dt=\langle x,y\rangle-L$.
+\item If $A$ is symmetric, then $\displaystyle\int_0^\infty-\langle Ax,S_ty\rangle\,dt=\langle x,y\rangle-L$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:energy-identity, thm:vanhandel:decay-dissipative}
+(1) The derivative of $\langle S_tx,S_ty\rangle$ is $\langle S_tAx,S_ty\rangle+\langle S_tx,S_tAy\rangle$. By polarization it is
+$\frac12(q_{x+y}-q_x-q_y)$ with $q_z(t)=2\langle S_tAz,S_tz\rangle$. The norms $\|S_tz\|$ decrease, so they converge, and $q_z$ is
+integrable by Theorem~\ref{thm:vanhandel:energy-identity}. Apply the fundamental theorem of calculus on $(0,\infty)$.
+
+(2) and (3) If $A$ is symmetric, then every $S_t$ is self-adjoint, and
+$\langle S_tAx,S_ty\rangle=\langle Ax,S_{2t}y\rangle=\langle x,S_{2t}Ay\rangle=\langle S_tx,S_tAy\rangle$. This turns (1) into (2), and the
+substitution $t\mapsto t/2$ turns (2) into (3).
+\end{proof}
+
+\begin{remark}
+For a reversible ergodic Markov semigroup with stationary measure $\mu$ take $X=L^2(\mu)$, $x=f$ and $y=g$. Then
+$L=\mu f\,\mu g$ by ergodicity, $-\langle Af,g\rangle=\mathcal E(f,g)$, and (2) and (3) are the formulas
+$\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b), for $f$
+and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
+\end{remark}
+
 \section{Local Poincar\'e inequalities (van Handel, Theorem~2.35)}\label{sec:vanhandel:bakry-emery}
 
 Let $A$ be a commutative real Banach algebra with a closed order, for example the bounded continuous functions on a space or all functions on
