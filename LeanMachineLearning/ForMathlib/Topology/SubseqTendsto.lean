@@ -15,6 +15,10 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 Mathlib's `tendsto_of_subseq_tendsto` quantifies over all sequences of indices that tend to
 infinity. The version here needs only the strictly increasing ones, which is the form that a
 compactness argument gives.
+
+The file also contains the diagonal step for finitely many properties of sequences
+(`exists_strictMono_forall_of_finite`): if each of them holds along some subsequence of every
+sequence, then one subsequence has all of them.
 -/
 
 public section
@@ -31,6 +35,27 @@ theorem tendsto_of_forall_strictMono_exists_tendsto {X : Type*} [TopologicalSpac
     obtain ⟨χ, -, hχ⟩ := strictMono_subseq_of_tendsto_atTop hns
     obtain ⟨φ, -, hφ⟩ := h _ hχ
     exact ⟨χ ∘ φ, hφ⟩
+
+/-- **A common subsequence for finitely many properties.** If each of finitely many properties of
+sequences is inherited by subsequences, and every sequence has a subsequence with this property,
+then one sequence has all the properties. -/
+theorem exists_strictMono_forall_of_finite {κ : Type*} [Finite κ] {P : κ → (ℕ → ℕ) → Prop}
+    (hP : ∀ j (n k : ℕ → ℕ), StrictMono k → P j n → P j (n ∘ k))
+    (h : ∀ j (n : ℕ → ℕ), StrictMono n → ∃ k : ℕ → ℕ, StrictMono k ∧ P j (n ∘ k)) :
+    ∃ n, StrictMono n ∧ ∀ j, P j n := by
+  cases nonempty_fintype κ
+  suffices ∀ s : Finset κ, ∃ n, StrictMono n ∧ ∀ j ∈ s, P j n by
+    simpa using this Finset.univ
+  intro s
+  induction s using Finset.cons_induction with
+  | empty => exact ⟨id, strictMono_id, by simp⟩
+  | cons j s _ ih =>
+    obtain ⟨n, hn, hs⟩ := ih
+    obtain ⟨k, hk, hj⟩ := h j n hn
+    refine ⟨n ∘ k, hn.comp hk, fun i hi => ?_⟩
+    rcases Finset.mem_cons.1 hi with rfl | hi
+    · exact hj
+    · exact hP i n k hk (hs i hi)
 
 /-- If `F n (r n)` tends to `x` along every sequence `r` in `s`, then `F n` tends to the constant
 `x` uniformly on `s`. -/

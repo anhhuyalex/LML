@@ -35,6 +35,8 @@ property (`SpinGlasses.IsPathContinuous`).
 * `SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq`,
   `SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue`,
   `SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue`: a minimizer exists.
+* `SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt`: step paths with values less than
+  `1` are enough for the infimum, with the conjugate of any functional in place of the entropy.
 * `SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_tendsto_overlapLaw`: lower semicontinuity in
   the overlap law.
 -/
@@ -45,77 +47,9 @@ open MeasureTheory ProbabilityTheory Filter Topology Set Asymptotics
 
 namespace SpinGlasses
 
-/-- Bounded monotone paths that converge almost everywhere converge in the mean. -/
-theorem tendsto_integral_abs_sub_of_ae_tendsto {T : ℝ} {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
-    (hq : ∀ n, IsMonotonePath T (q n))
-    (hp : IsMonotonePath T p)
-    (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, |q n u - p u|) atTop (𝓝 0) := by
-  simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  have h : Tendsto (fun n => ∫ u in Ioo (0 : ℝ) 1, |q n u - p u|) atTop
-      (𝓝 (∫ _ in Ioo (0 : ℝ) 1, (0 : ℝ))) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ => T) (fun n =>
-      ((hq n).aemeasurable.sub hp.aemeasurable).aestronglyMeasurable.norm) (integrable_const _)
-      (fun n => (ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-      (hlim.mono fun u hu => ?_)
-    · have h1 := (hq n).mem_Icc u hu
-      have h2 := hp.mem_Icc u hu
-      rw [Real.norm_eq_abs, abs_abs]
-      exact abs_le.2 ⟨by linarith [h1.1, h2.2], by linarith [h1.2, h2.1]⟩
-    · simpa using (hu.sub_const (p u)).abs
-  rwa [integral_zero] at h
-
-/-- A functional `V` of paths `(0, 1) → [0, T]` is **continuous along monotone paths** if
-`V (q n) → V p` whenever the monotone paths `q n` converge to the monotone path `p` almost
-everywhere. -/
-def IsPathContinuous (T : ℝ) (V : (ℝ → ℝ) → ℝ) : Prop :=
-  ∀ ⦃q : ℕ → ℝ → ℝ⦄ ⦃p : ℝ → ℝ⦄, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
-    (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
-      Tendsto (fun n => V (q n)) atTop (𝓝 (V p))
-
-theorem isPathContinuous_def (T : ℝ) (V : (ℝ → ℝ) → ℝ) : IsPathContinuous T V ↔
-    ∀ ⦃q : ℕ → ℝ → ℝ⦄ ⦃p : ℝ → ℝ⦄, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
-      (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
-        Tendsto (fun n => V (q n)) atTop (𝓝 (V p)) := Iff.rfl
-
-/-- **The value of the recursion is continuous** along monotone paths, for every measurable function
-of linear growth. -/
-theorem isPathContinuous_monotonePathRecursion {f : ℝ → ℝ} (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (T : ℝ) :
-    IsPathContinuous T fun p => monotonePathRecursion f T p := by
-  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_monotonePathRecursion_sub_lt hf hO T hε
-  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
-    with n hn
-  exact h hp (hq n) hn
-
-/-- **The mean value over random activation functions is continuous** along monotone paths, for
-uniformly bounded activation functions. -/
-theorem isPathContinuous_integral_monotonePathRecursion {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsFiniteMeasure ν] {f : Θ → ℝ → ℝ} (hf : Measurable (Function.uncurry f))
-    {C : ℝ} (hC : ∀ θ x, |f θ x| ≤ C) (T : ℝ) :
-    IsPathContinuous T fun p => ∫ θ, monotonePathRecursion (f θ) T p ∂ν := fun _ _ hq hp hlim =>
-  tendsto_integral_of_dominated_convergence (fun _ => C)
-    (fun n => (integrable_monotonePathRecursion_left hf hC (hq n)).aestronglyMeasurable)
-    (integrable_const C)
-    (fun n => ae_of_all _ fun θ => abs_monotonePathRecursion_le hf.of_uncurry_left (hC θ) (hq n))
-    (ae_of_all _ fun θ => isPathContinuous_monotonePathRecursion hf.of_uncurry_left
-      (isBigO_one_add_abs_of_forall_abs_le (hC θ)) T hq hp hlim)
-
 namespace IsPathContinuous
 
 variable {T : ℝ} {V : (ℝ → ℝ) → ℝ}
-
-/-- A constant multiple of a functional that is continuous along monotone paths. -/
-protected theorem const_mul (hV : IsPathContinuous T V) (a : ℝ) :
-    IsPathContinuous T fun p => a * V p :=
-  fun _ _ hq hp hlim => (hV hq hp hlim).const_mul a
-
-/-- The functional has the same value at monotone paths that are equal almost everywhere. -/
-theorem congr_ae (hV : IsPathContinuous T V) {p p' : ℝ → ℝ} (hp : IsMonotonePath T p)
-    (hp' : IsMonotonePath T p') (h : p =ᵐ[volume.restrict (Ioo 0 1)] p') : V p = V p' :=
-  tendsto_nhds_unique tendsto_const_nhds (hV (q := fun _ => p) (fun _ => hp) hp'
-    (h.mono fun u hu => by rw [hu]; exact tendsto_const_nhds))
 
 /-- **The functional `V(p) + S(p)` is lower semicontinuous** for the convergence almost everywhere
 of monotone paths, if `V` is continuous. -/
@@ -170,17 +104,16 @@ theorem exists_isMonotonePath_eq_perceptronParisiValue {f : ℝ → ℝ} (hf : M
   ((isPathContinuous_monotonePathRecursion hf hO 1).const_mul α).exists_isMonotonePath_eq
     ((iInf_isMonotonePath_eq hf hO α).trans (coe_perceptronParisiValue hf hO hα).symm)
 
-/-- **The variational problem for random activation functions has a minimizer,** if the activation
-functions are uniformly bounded and `α ≥ 0`. -/
-theorem exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ}
-    (hf : Measurable (Function.uncurry f)) {C : ℝ} (hC : ∀ θ x, |f θ x| ≤ C) {α : ℝ}
+/-- **The variational problem for random activation functions has a minimizer,** under the
+integrability conditions, if almost all activation functions have linear growth and `α ≥ 0`. -/
+theorem IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*}
+    [MeasurableSpace Θ] {ν : Measure Θ} [SFinite ν] {f : Θ → ℝ → ℝ}
+    (h : IsIntegrableActivation ν f) (hO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x|) {α : ℝ}
     (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α :=
-  ((isPathContinuous_integral_monotonePathRecursion hf hC 1).const_mul α).exists_isMonotonePath_eq
-    ((iInf_isMonotonePath_eq_random hf hC α).trans
-      ((IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hα).symm)
+  ((h.isPathContinuous_integral_monotonePathRecursion hO).const_mul α).exists_isMonotonePath_eq
+    (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hO hα).symm
 
 /-! ### The functional at the quantile path of an overlap law -/
 

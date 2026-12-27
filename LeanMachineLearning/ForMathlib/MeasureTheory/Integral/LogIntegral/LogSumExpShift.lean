@@ -35,6 +35,8 @@ Its derivative in a direction `v` is the mean of the Gibbs weights paired with `
 * `MeasureTheory.integral_log_sum_exp_add_add_const`, `lipschitzWith_integral_log_sum_exp_add`:
   behaviour of `Λ` under shifts.
 * `MeasureTheory.exists_integral_softmax_add_eq`: the gradient of `Λ` maps onto the open simplex.
+* `MeasureTheory.integral_log_sum_exp_le_add_of_injective`: fewer configurations with smaller
+  energies have a smaller mean log-partition function.
 -/
 
 @[expose] public section
@@ -304,5 +306,23 @@ theorem exists_integral_softmax_add_eq [IsProbabilityMeasure μ] (hg : Integrabl
       (g a t + (y₀ t + x * Pi.single (M := fun _ => ℝ) s 1 t))) ∂μ - x * m s - ∑ t, y₀ t * m t)
     (Eventually.of_forall fun x => by simp [Pi.sub_apply]))
   simpa [Pi.single_apply, sub_eq_zero] using h0
+
+omit [Nonempty S] in
+/-- **Fewer configurations with smaller energies.** If `ι : T → S` is injective and
+`E t ≤ H (ι t) + k` for all `t`, then `𝔼 log ∑ₜ exp (E t) ≤ 𝔼 log ∑ₛ exp (H s) + k`. -/
+theorem integral_log_sum_exp_le_add_of_injective {ν : Measure α} [IsProbabilityMeasure ν]
+    {T : Type*} [Fintype T] [Nonempty T] {E : α → T → ℝ} {H : α → S → ℝ}
+    (hE : ∀ t, Integrable (fun a => E a t) ν) (hH : ∀ s, Integrable (fun a => H a s) ν)
+    {ι : T → S} (hι : Function.Injective ι) {k : ℝ} (h : ∀ a t, E a t ≤ H a (ι t) + k) :
+    ∫ a, Real.log (∑ t, Real.exp (E a t)) ∂ν ≤
+      (∫ a, Real.log (∑ s, Real.exp (H a s)) ∂ν) + k := by
+  have hi := integrable_log_sum_exp fun t => hH (ι t)
+  have h1 := integral_mono (integrable_log_sum_exp hE) (hi.add (integrable_const k)) fun a => by
+    simp only [Pi.add_apply]
+    rw [← Finset.log_sum_exp_add_const _ Finset.univ_nonempty]
+    exact Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
+      (Finset.sum_le_sum fun t _ => Real.exp_le_exp.2 (h a t))
+  rw [integral_add' hi (integrable_const k), integral_const, probReal_univ, one_smul] at h1
+  exact h1.trans (add_le_add_left (integral_log_sum_exp_comp_le_of_injective hH hι) k)
 
 end MeasureTheory

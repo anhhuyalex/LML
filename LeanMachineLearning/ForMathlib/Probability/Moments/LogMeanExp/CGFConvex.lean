@@ -38,6 +38,8 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
   `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
 * `ProbabilityTheory.mul_integral_abs_le_log_two_add_max_cgf`: the bound
   `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for `t ≥ 0`.
+* `ProbabilityTheory.mul_integral_max_zero_le_log_two_add_max_cgf`: the bound
+  `t 𝔼 X⁺ ≤ log 2 + max (cgf X μ t) 0` for `t ≥ 0`.
 * `ProbabilityTheory.cgf_add_const`: translation `cgf (X + c) μ t = cgf X μ t + t * c`.
 * `ProbabilityTheory.cgf_sandwich_of_hasSubgaussianMGF`: quadratic sandwich
   `t * 𝔼 X ≤ cgf X μ t ≤ t * 𝔼 X + c * t² / 2` for centered sub-Gaussian variables.
@@ -127,6 +129,50 @@ theorem mul_integral_abs_le_log_two_add_max_cgf [IsProbabilityMeasure μ] {t : �
     exact le_max_left _ _
   · rw [← Real.log_le_iff_le_exp hp2]
     exact le_max_right _ _
+
+/-- **The mean of the positive part is bounded by the cumulant-generating function**, for every
+random variable with one exponential moment: `t 𝔼 X⁺ ≤ log 2 + max (cgf X μ t) 0` for `t ≥ 0`. This
+is Jensen's inequality for `exp (t X⁺) ≤ 1 + exp (t X)`. -/
+theorem mul_integral_max_zero_le_log_two_add_max_cgf [IsProbabilityMeasure μ] {t : ℝ} (ht : 0 ≤ t)
+    (h : Integrable (fun ω => Real.exp (t * X ω)) μ) :
+    t * ∫ ω, max (X ω) 0 ∂μ ≤ Real.log 2 + max (cgf X μ t) 0 := by
+  have hp := mgf_pos h
+  have hK : 0 < 1 + mgf X μ t := by linarith
+  have h1 : Integrable (fun ω => (1 + Real.exp (t * X ω)) / (1 + mgf X μ t)) μ :=
+    ((integrable_const (1 : ℝ)).add h).div_const _
+  have hi : Integrable (fun ω => (1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) μ :=
+    h1.sub (integrable_const _)
+  -- the tangent of the logarithm at the mean `1 + mgf X μ t`
+  have hle (ω : Ω) : t * max (X ω) 0 ≤ Real.log (1 + mgf X μ t) +
+      ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) := by
+    have h1 := Real.add_one_le_exp (t * max (X ω) 0 - Real.log (1 + mgf X μ t))
+    rw [Real.exp_sub, Real.exp_log hK] at h1
+    have h2 : Real.exp (t * max (X ω) 0) ≤ 1 + Real.exp (t * X ω) := by
+      rcases max_cases (X ω) 0 with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
+      · exact le_add_of_nonneg_left zero_le_one
+      · simpa using (Real.exp_pos (t * X ω)).le
+    linarith [div_le_div_of_nonneg_right h2 hK.le]
+  have hint : ∫ ω, ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) ∂μ = 0 := by
+    rw [integral_sub h1 (integrable_const _), integral_div, integral_add (integrable_const _) h]
+    have hmgf : ∫ ω, Real.exp (t * X ω) ∂μ = mgf X μ t := rfl
+    simp [hmgf, hK.ne']
+  calc t * ∫ ω, max (X ω) 0 ∂μ
+      = ∫ ω, t * max (X ω) 0 ∂μ := (integral_const_mul _ _).symm
+    _ ≤ ∫ ω, (Real.log (1 + mgf X μ t) +
+          ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1)) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ => mul_nonneg ht (le_max_right _ _))
+          ((integrable_const _).add hi) (ae_of_all _ hle)
+    _ = Real.log (1 + mgf X μ t) := by
+        rw [integral_add (integrable_const _) hi, hint]
+        simp
+    _ ≤ Real.log (2 * Real.exp (max (cgf X μ t) 0)) := by
+        refine Real.log_le_log hK ?_
+        rw [two_mul]
+        refine add_le_add (Real.one_le_exp (le_max_right _ _)) ?_
+        rw [← Real.log_le_iff_le_exp hp]
+        exact le_max_left _ _
+    _ = Real.log 2 + max (cgf X μ t) 0 := by
+        rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]
 
 /-- Shift property of the cumulant-generating function: `cgf (X + c) μ t = cgf X μ t + t * c`.
 It holds for every nonzero measure (not only probability measures) once `exp (t X)` is

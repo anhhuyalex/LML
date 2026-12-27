@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
 
 /-!
 # The step path of a hierarchical magnetic field
@@ -18,6 +19,9 @@ paths `ℕ → ℝ` that start at `0`. This file translates one into the other.
 
 * `SpinGlasses.extendFieldPath`: extension of `h : Fin (r + 1) → ℝ` to `ℕ → ℝ` with `h_ext 0 = 0`
   and `h_ext (i + 1) = h i` for `i ≤ r`.
+* `SpinGlasses.IsStepPath.exists_cascadePartition`,
+  `SpinGlasses.IsStepPath.exists_cascadePartition_max`: every step path has this form, and so has
+  its maximum with a constant.
 * `SpinGlasses.isStepPath_extendFieldPath`: it is a step path on the partition of the cascade.
 * `SpinGlasses.IsStepPath.integral_eq_sum_fin`: the integral of a step function over a tail
   `[ζ j, 1]` of the partition, as a sum over the levels `Fin (r + 1)`.
@@ -132,5 +136,57 @@ theorem integral_stepPath_extendFieldPath_mul {r : ℕ} {ζ : ℕ → ℝ} (hζ0
   rw [Fin.val_zero, hh.weight_zero] at h1
   rw [h1]
   exact sum_congr rfl fun i _ => by rw [ite_eq_left (Fin.zero_le i), mul_one, mul_assoc]
+
+/-- **Every step path is the path of the parameters of a cascade:** the interior nodes of the
+partition lie in `(0, 1)`, and the values are given by a nondecreasing function on `Fin (r + 1)`. -/
+theorem IsStepPath.exists_cascadePartition {k : ℕ} {ζ q : ℕ → ℝ}
+    (hq : IsStepPath k ζ q) :
+    ∃ (r : ℕ) (ζ' : ℕ → ℝ) (q' : Fin (r + 1) → ℝ), (∀ p < r, 0 < ζ' p) ∧ (∀ p < r, ζ' p < 1) ∧
+      StrictMonoOn ζ' (Set.Iio r) ∧ Monotone q' ∧ q' 0 = q 1 ∧ q' (Fin.last r) = q k ∧
+      stepPath (r + 1) cascadePartition[r, ζ'] (extendFieldPath q') = stepPath k ζ q := by
+  rcases Nat.exists_eq_succ_of_ne_zero (by have := hq.one_le; omega : k ≠ 0) with ⟨r, rfl⟩
+  refine ⟨r, fun p => ζ (p + 1), fun i => q (i.val + 1), fun p hp => hq.weight_pos p.succ_pos
+    (by omega), fun p hp => ?_, fun a ha b hb hab => ?_, fun a b hab => ?_, rfl, rfl, ?_⟩
+  · rw [← hq.weight_last]
+    exact hq.strictMonoOn_weight (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega)) (by omega)
+  · have ha := Set.mem_Iio.1 ha
+    have hb := Set.mem_Iio.1 hb
+    exact hq.strictMonoOn_weight (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega)) (by omega)
+  · exact hq.monotoneOn_value (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega)) (by omega)
+  · have hζ (i : ℕ) (hi : i < r + 1) :
+        (if i = 0 then (0 : ℝ) else if i ≤ r then ζ (i - 1 + 1) else 1) = ζ i := by
+      rcases eq_or_ne i 0 with rfl | hi0
+      · exact hq.weight_zero.symm
+      · simp [hi0, show i ≤ r by omega, Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
+    have hv (i : ℕ) (hi : i ≤ r + 1) :
+        extendFieldPath (fun i : Fin (r + 1) => q (i.val + 1)) i = q i := by
+      rcases eq_or_ne i 0 with rfl | hi0
+      · rw [extendFieldPath_zero, hq.value_zero]
+      · simp [extendFieldPath, hi0, hi, Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
+    funext u
+    simp only [stepPath_def]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi := Finset.mem_range.1 hi
+    rw [hζ i hi, hv i hi.le, hv (i + 1) hi]
+
+/-- **The maximum of a step path and a constant** `c ∈ [0, 1)`, as the path of the parameters of a
+cascade: if `p` has values less than `1`, then the values lie in `[c, 1)`. -/
+theorem IsStepPath.exists_cascadePartition_max {k : ℕ} {ζ p : ℕ → ℝ} (hp : IsStepPath k ζ p)
+    (hp1 : p k < 1) {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c < 1) :
+    ∃ (r : ℕ) (ζ' : ℕ → ℝ) (q : Fin (r + 1) → ℝ), (∀ p < r, 0 < ζ' p) ∧ (∀ p < r, ζ' p < 1) ∧
+      StrictMonoOn ζ' (Set.Iio r) ∧ c ≤ q 0 ∧ Monotone q ∧ q (Fin.last r) < 1 ∧
+      stepPath (r + 1) cascadePartition[r, ζ'] (extendFieldPath q)
+        =ᵐ[volume.restrict (Set.Ioo 0 1)] fun u => Max.max (stepPath k ζ p u) c := by
+  have hpm := hp.of_le_succ (ρ := fun i => Max.max (p i) c) (fun _ => hc0.trans (le_max_right _ _))
+    fun i hi => max_le_max_right _ (hp.value_le_succ hi)
+  obtain ⟨r, ζ', q, hζ0, hζ1, hmono, hqm, hq0, hql, hqp⟩ := hpm.exists_cascadePartition
+  have hk := hp.one_le
+  refine ⟨r, ζ', q, hζ0, hζ1, hmono, ?_, hqm, ?_, ae_eq_of_eqOn_Ico fun u hu => ?_⟩
+  · rw [hq0, ite_eq_right one_ne_zero]
+    exact le_max_right _ _
+  · rw [hql, ite_eq_right (by omega)]
+    exact max_lt hp1 hc1
+  · exact (congrFun hqp u).trans (hp.stepPath_eq_comp hpm (θ := fun x => Max.max x c)
+      (fun i _ => ite_eq_right i.succ_ne_zero) hu)
 
 end SpinGlasses

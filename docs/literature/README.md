@@ -237,6 +237,9 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
 | Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
+| Timar_2007_boundary_connectivity_via_graph_theory_0711.1713.pdf | Added 26 December: connected boundaries without topology; source of `EdgeBoundaryConnected.lean` (Peierls) |
+| Clisby_Jensen_2011_enumeration_self_avoiding_polygons_square_lattice_1111.5877.pdf | Added 26 December: exact numbers of contours, and the growth rate 2.638 that limits Peierls' argument |
+| Couronne_2022_upper_bound_connective_constant_square_lattice_2211.16146.pdf | Added 26 December: numerical upper bound 2.6623 for the growth rate of self-avoiding walks, by automata |
 
 ## Cited but not stored
 
@@ -244,6 +247,10 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 - T. M. Cover, *Geometrical and statistical properties of systems of linear inequalities* (IEEE Trans. Electronic
   Computers, 1965) and *The number of linearly inducible orderings of points in d-space* (SIAM J. Appl. Math., 1967):
   publisher copies.
+- S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, chapter 3 (Peierls' argument; Exercise 3.21 has
+  the bounds 0.88 and 0.493): on the web page of the authors, https://www.unige.ch/math/folks/velenik/smbook/
+- A. Pönitz and P. Tittmann, *Improved upper bounds for self-avoiding walks in Z^d* (Electron. J. Combin. 7, 2000, R21):
+  open access at the journal.
 - R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.
 
 ## STAT260_Mei2021

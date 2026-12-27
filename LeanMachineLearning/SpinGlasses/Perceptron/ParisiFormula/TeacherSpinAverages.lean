@@ -59,7 +59,7 @@ residual fields of the patterns `z.1`, the perturbation `z.2` of the size `s`, a
 overlap `R` with the teacher. -/
 scoped notation "teacherEnergy[" N ", " f ", " τ ", " ψ ", " s ", " y ", " z ", " σ "]" =>
   residualEnergy[N, f, τ, Prod.fst z, σ] +
-    (perturbation[N, s, y, σ, Prod.snd z] + ((N : ℕ) : ℝ) * ψ overlap[N, τ, σ])
+    (perturbation[N, (s : ℝ), (y : ℕ → ℝ), σ, Prod.snd z] + ((N : ℕ) : ℝ) * ψ overlap[N, τ, σ])
 
 /-- **The law of the energy with a teacher is invariant under the permutations of the sites that
 preserve the teacher.** The energy consists of the energy of the patterns, the perturbation and any
@@ -108,11 +108,6 @@ theorem abs_add_mul_spin_sub_overlap_le {ψ ψ' : ℝ → ℝ} {b : ℝ}
         rw [abs_mul]
         exact mul_le_mul h2 h3 (abs_nonneg _) ((abs_nonneg _).trans h2)))
     _ = 3 * b := by ring
-
-/-- The configurations whose overlap with the teacher `τ` is in `[-ρ, ρ]`, as a subset of those that
-are not `± τ`. -/
-scoped notation "awayTeacher[" N ", " τ ", " ρ "]" =>
-  {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ}
 
 /-- The derivatives of the energies of the patterns `x` at the residual fields of `σ`. -/
 scoped notation "derivField[" N ", " f ", " τ ", " x ", " σ "]" =>
