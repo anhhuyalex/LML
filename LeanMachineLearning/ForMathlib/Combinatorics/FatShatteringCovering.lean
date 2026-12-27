@@ -9,8 +9,6 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
-public import Mathlib.Analysis.Complex.ExponentialBounds
-public import TauCeti.Combinatorics.SetFamily.VCDimSet
 public import TauCeti.InformationTheory.Hamming.VarshamovGilbert
 
 /-!
@@ -31,12 +29,12 @@ separated functions.
 * `FunctionClass.exists_finset_cover_sample_of_shatters_card_le`: the covering number bound on a
   finite sample, without measurability.
 * `FunctionClass.exists_finset_separated_of_shatters`: the lower bound.
-* `Set.exists_finset_cover_of_vcDimSet_le`: covering numbers of classes of sets of
-  finite VC dimension (Dudley).
+
+For classes of sets, `Set.exists_finset_cover_of_vcDimSet_le` gives a better exponent.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, version of December 2016, Theorems 7.16, 7.30
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Theorems 7.30
   and 7.45, Lemma 7.40.
 * S. Mendelson and R. Vershynin, *Entropy and the combinatorial dimension*, Invent. Math. 152
   (2003).
@@ -499,55 +497,3 @@ theorem exists_finset_separated_of_shatters {I : Finset X} (hI : Shatters F ε I
   linarith only [this, hcount]
 
 end FunctionClass
-
-namespace Set
-
-open FunctionClass
-
-variable {X : Type*} {ε : ℝ} {d : ℕ}
-
-/-- **Covering numbers of VC classes** (Dudley; [van Handel], Theorem 7.16): a class of measurable
-sets of VC dimension at most `d` has, for every probability measure `μ` and `0 < ε ≤ 2`, a
-subfamily `G` with `log #G ≤ 60 d log (4 / ε)` such that every member of the class differs from
-one of `G` on a set of measure less than `ε²`. -/
-theorem exists_finset_cover_of_vcDimSet_le {mX : MeasurableSpace X} {μ : Measure X}
-    [IsProbabilityMeasure μ] {C : Set (Set X)} (hC : ∀ s ∈ C, MeasurableSet s)
-    (hvc : C.vcDimSet ≤ d) (hε : 0 < ε) (hε2 : ε ≤ 2) :
-    ∃ G : Finset (Set X), (G : Set (Set X)) ⊆ C ∧ log #G ≤ 60 * d * log (4 / ε) ∧
-      ∀ s ∈ C, ∃ t ∈ G, μ.real (symmDiff s t) < ε ^ 2 := by
-  set F : Set (X → ℝ) := (fun s => s.indicator 1) '' C with hF
-  have hbound : ∀ f ∈ F, ∀ x, |f x| ≤ 1 := by
-    rintro _ ⟨s, -, rfl⟩ x
-    by_cases hx : x ∈ s <;> simp [hx]
-  have hm : ∀ f ∈ F, AEMeasurable f μ := by
-    rintro _ ⟨s, hs, rfl⟩
-    exact (measurable_one.indicator (hC s hs)).aemeasurable
-  have hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ d := by
-    intro I hI
-    have h := (Set.vcDimSet_le_iff.1 hvc) I (hI.exists_mem_iff_of_indicator (by positivity))
-    exact_mod_cast h
-  obtain ⟨G, hGF, hcard, hcov⟩ := exists_finset_cover_of_shatters_card_le (μ := μ) le_rfl hε hε2
-    hm hbound hd
-  choose! set hsetC hseteq using fun g (hg : g ∈ G) => hGF hg
-  have hinj : Set.InjOn set G := fun a ha b hb hab => by
-    rw [← hseteq a ha, ← hseteq b hb, hab]
-  refine ⟨G.image set, ?_, ?_, fun s hs => ?_⟩
-  · rw [coe_image]
-    exact Set.image_subset_iff.2 fun g hg => hsetC g hg
-  · rw [card_image_of_injOn hinj]
-    exact hcard.trans_eq (by ring)
-  obtain ⟨g, hg, hlt⟩ := hcov _ ⟨s, hs, rfl⟩
-  refine ⟨set g, Finset.mem_image_of_mem set hg, ?_⟩
-  have hpt (x : X) :
-      ENNReal.ofReal (|s.indicator 1 x - (set g).indicator (1 : X → ℝ) x| ^ (2 : ℝ)) =
-        (symmDiff s (set g)).indicator 1 x := by
-    by_cases h1 : x ∈ s <;> by_cases h2 : x ∈ set g <;> simp [h1, h2, Set.mem_symmDiff]
-  replace hlt : ∫⁻ x, ENNReal.ofReal
-      (|s.indicator 1 x - (set g).indicator (1 : X → ℝ) x| ^ (2 : ℝ)) ∂μ <
-        ENNReal.ofReal (ε ^ (2 : ℝ)) := by
-    simpa only [hseteq g hg] using hlt
-  simp only [hpt] at hlt
-  rw [lintegral_indicator_one ((hC s hs).symmDiff (hC _ (hsetC g hg))), rpow_two] at hlt
-  exact (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top _ _)).1 hlt
-
-end Set

@@ -3744,6 +3744,144 @@ cubes meeting $\partial C$ have total measure at most $(1-3^{-d})^m$, uniformly 
 The compactness argument replaces it; it gives no rate, but it applies to every measure for which the boundaries are null sets.
 \end{remark}
 
+\section{Donsker's theorem for the empirical distribution function (van Handel, Problem~7.11)}\label{sec:vanhandel:donsker}
+
+Let $X_1,X_2,\dots$ be independent with law $\mu$ on $\mathbb R$ and distribution function $F$. Let $F_n$ be the empirical distribution function, $G_n=\sqrt n(F_n-F)$, and $B$ the standard Brownian
+bridge on $[0,1]$. The finite-dimensional laws of $G_n$ converge to those of $B\circ F$; this is part~(a), and it is in Tau~Ceti
+(\texttt{TauCeti.tendstoInDistribution\_sqrt\_mul\_empiricalCdf\_sub\_cdf}). Below, $\mathbf E$ is the outer expectation when the variable is not known to be measurable.
+
+\begin{theorem}[Uniform law with the radius of the class]\label{thm:vanhandel:uniform-law-radius}
+  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius}
+  \leanok
+\litsource{van Handel, Problem~7.11(b), there for the increments of $G_n$}
+In the setting of Theorem~\ref{thm:vanhandel:uniform-law-dimension} let $R=\sup_t\bigl(\frac1n\sum_{i\le n}f_t(X_i)^2\bigr)^{1/2}\le1$. Then
+\[
+\mathbf E\sup_t\Bigl|\sum_{i\le n}(f_t(X_i)-\mu f_t)\Bigr|\le18\sqrt n\;\mathbf E\int_0^R\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:rademacher-dudley, thm:vanhandel:covering-combinatorial}
+In the proof of Theorem~\ref{thm:vanhandel:uniform-law-dimension} all vectors $v_t$ have norm at most $R$. So one ball about $0$ covers them for $\varepsilon>R$, and the entropy integral ends at $R$.
+\end{proof}
+
+\begin{theorem}[Small sets of a VC class]\label{thm:vanhandel:vc-small-sets}
+  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le}
+  \leanok
+\litsource{van Handel, Problem~7.11(c), there for intervals}
+In the setting of Theorem~\ref{thm:vanhandel:vc-uniform-law} let $\mu(A)\le\delta$ for all $A\in C$. Then
+\[
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le270\sqrt{\frac{d+1}n}\Bigl(\delta+216\sqrt{\frac{d+1}n}\Bigr)^{1/4}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:uniform-law-radius, thm:vanhandel:vc-uniform-law}
+For indicators $R^2=\sup_A\mu_n(A)$. The entropy integral up to $R$ is at most $15\sqrt{(d+1)R}$. By Jensen's inequality $\mathbf E\sqrt R\le(\mathbf E R^2)^{1/4}$, and
+$\mathbf ER^2\le\delta+\mathbf E\sup_A|\mu_n(A)-\mu(A)|$, which is bounded by Theorem~\ref{thm:vanhandel:vc-uniform-law}.
+\end{proof}
+
+\begin{theorem}[Intervals]\label{thm:vanhandel:vc-intervals}
+  \lean{Set.vcDimSet_le_two_mul_card_of_forall_mem, Set.vcDimSet_le_two_of_ordConnected}
+  \leanok
+\litsource{van Handel, Example~7.14 (rectangles in the plane), the argument in general form}
+Let $\varphi_1,\dots,\varphi_d$ be functions on $\mathbb X$ with values in linear orders, and $C$ a class of sets such that each $A\in C$ contains every $x$ for which, for all $i$, $\varphi_i(x)$ is between two values of
+$\varphi_i$ on $A$. Then $\mathrm{vc}(C)\le2d$. In particular a class of intervals of a linear order, open or closed on either side, has VC dimension at most $2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+As for boxes (Theorem~\ref{thm:vanhandel:vc-boxes}): a set of $C$ which contains, for each $i$, a point of a finite set $s$ with the least and one with the greatest value of $\varphi_i$, contains $s$.
+\end{proof}
+
+\begin{theorem}[Asymptotic equicontinuity]\label{thm:vanhandel:empirical-equicontinuity}
+  \lean{ProbabilityTheory.exists_integrable_bound_empiricalProcess_indicator_Iic}
+  \leanok
+\litsource{van Handel, Problem~7.11(c)}
+For every law $\mu$ on $\mathbb R$, $\delta>0$ and $n\ge1$ there is an integrable random variable $D$ with
+$|G_n(x)-G_n(x')|\le D$ whenever $|F(x)-F(x')|<\delta$, and
+\[
+\mathbf ED\le270\sqrt3\,\bigl(\delta+216\sqrt{3/n}\bigr)^{1/4}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vc-small-sets, thm:vanhandel:vc-intervals}
+For $x<x'$ the difference $G_n(x')-G_n(x)$ is $\sqrt n(\mu_n-\mu)(\,]x,x'])$. Let $D$ be $\sqrt n$ times the supremum of $|\mu_n-\mu|$ over the intervals $]a,b]$ with rational ends and measure below $\delta$, and apply
+Theorem~\ref{thm:vanhandel:vc-small-sets} with $d=2$. Since $F$ and $F_n$ are right-continuous and the inequality $F(x')-F(x)<\delta$ is strict, the bound passes from rational to real ends.
+\end{proof}
+
+\begin{theorem}[Convergence from finite approximations]\label{thm:vanhandel:finite-approximation}
+  \lean{MeasureTheory.tendsto_outerIntegral_comp_of_marginal, MeasureTheory.tendstoInOuterDistribution_of_marginal,
+    MeasureTheory.abs_outerIntegral_sub_integral_le, MeasureTheory.lipschitzWith_ofCoeffs,
+    ProbabilityTheory.eLpNorm_empiricalProcess_le, ProbabilityTheory.tendsto_outerIntegral_empiricalProcess_of_approx,
+    ProbabilityTheory.tendstoInOuterDistribution_empiricalProcess_of_approx}
+  \leanok
+\litsource{van Handel, Problem~7.11(d), (e): the argument for the empirical distribution function, in general form}
+Let $Y_i$ be random elements of the space $\ell^\infty(T)$ of the bounded functions on a set $T$ whose values at the points of $T$ are measurable, with $\limsup_i\mathbf EY_i(t)^2<\infty$ for each $t$, and let $L$ be a law on $\ell^\infty(T)$. Suppose that the values of
+$Y_i$ at any finitely many points converge in distribution to those of $L$. Suppose also that for every $\varepsilon>0$ there is a map $q:T\to T$ with finitely many values such that
+$\sup_t|Y_i(t)-Y_i(q(t))|$ has, for large $i$, a measurable bound with expectation at most $\varepsilon$, and the same holds under $L$. Then
+\[
+\mathbf E\,H(Y_i)\longrightarrow\int H\,dL
+\]
+for every Lipschitz functional $H:\ell^\infty(T)\to\mathbb R$, bounded or not, and $Y_i$ converges weakly to $L$. The moment and the marginal conditions hold for the empirical process of every class of square-integrable
+functions which is pointwise bounded, if $L$ is its Brownian bridge law.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $H$ be $K$-Lipschitz. Replacing $Y_i$ by $Y_i\circ q$ changes $\mathbf EH(Y_i)$ by at most $K\varepsilon$, and similarly for $L$. The number $H(y\circ q)$ is a Lipschitz function of finitely many values of $y$. Its
+expectations converge, since second moments are bounded and so these variables are uniformly integrable. Weak convergence is the case of bounded Lipschitz functionals. For the empirical process the second moment
+at $f$ is the variance of $f$, and the marginals converge by the central limit theorem.
+\end{proof}
+
+\begin{theorem}[Donsker]\label{thm:vanhandel:donsker}
+  \lean{ProbabilityTheory.tendsto_outerIntegral_empiricalProcess_indicator_Iic, ProbabilityTheory.tendstoInOuterDistribution_empiricalProcess_indicator_Iic,
+    ProbabilityTheory.isDonsker_indicator_Iic, ProbabilityTheory.isBrownianBridgeLaw_indicator_Iic, ProbabilityTheory.empiricalProcess_indicator_Iic_apply}
+  \leanok
+\litsource{van Handel, Problem~7.11(e)}
+For every probability measure $\mu$ on $\mathbb R$ and every Lipschitz functional $H$ on the bounded functions on $\mathbb R$, bounded or not and without any assumption of measurability,
+\[
+\mathbf E\,H(G_n)\longrightarrow\mathbf E\,H(B\circ F).
+\]
+So $G_n$ converges weakly to $B\circ F$ in $\ell^\infty(\mathbb R)$, and the half-lines are a Donsker class.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:finite-approximation, thm:vanhandel:empirical-equicontinuity}
+The covariance of $B(F(s))$ and $B(F(t))$ is $F(\min(s,t))-F(s)F(t)$, that of the indicators of the half-lines. For $\delta>0$ choose finitely many points of $\mathbb R$ such that each $F(x)$ is within $\delta$ of the value of
+$F$ at one of them, $q(x)$. Theorem~\ref{thm:vanhandel:empirical-equicontinuity} is the approximation of $G_n$ in Theorem~\ref{thm:vanhandel:finite-approximation}. Under the limit,
+$\sup_x|B(F(x))-B(F(q(x)))|$ tends to $0$ as $\delta\to0$ because the paths of $B$ are uniformly continuous, and it is at most $2\|B\|_\infty$, which is integrable by Fernique's theorem.
+\end{proof}
+
+\begin{theorem}[Kolmogorov and Smirnov]\label{thm:vanhandel:kolmogorov-smirnov}
+  \lean{ProbabilityTheory.tendstoInDistribution_sqrt_mul_ksStatistic, ProbabilityTheory.tendstoInDistribution_sqrt_mul_ksStatistic_of_continuous}
+  \leanok
+\litsource{van Handel, Problem~7.11(d)}
+For every probability measure on $\mathbb R$, $\sqrt n\,\|F_n-F\|_\infty$ converges in distribution to $\sup_{x\in\mathbb R}|B(F(x))|$. If $F$ is continuous, the limit is
+$\|B\|_\infty=\sup_{0\le u\le1}|B(u)|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:donsker}
+The norm is continuous on $\ell^\infty(\mathbb R)$. If $F$ is continuous, its values contain $]0,1[$, which is dense in $[0,1]$.
+\end{proof}
+
+\begin{theorem}[The limit depends on the law if $F$ has jumps]\label{thm:vanhandel:kolmogorov-smirnov-dirac}
+  \lean{ProbabilityTheory.not_tendstoInDistribution_sqrt_mul_ksStatistic_dirac}
+  \leanok
+\litsource{van Handel, Problem~7.11(d), counterexample to the statement for every law}
+For the point mass at $0$, $\sqrt n\,\|F_n-F\|_\infty$ does not converge in distribution to $\|B\|_\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:kolmogorov-smirnov}
+$F$ takes only the values $0$ and $1$, and $B(0)=B(1)=0$ almost surely. So the limit in Theorem~\ref{thm:vanhandel:kolmogorov-smirnov} is $0$. But $\|B\|_\infty\ge|B(1/2)|$, and $B(1/2)$ has variance $1/4$.
+\end{proof}
+
+\begin{remark}
+The notes say that the limit law of $\sqrt n\,\|F_n-F\|_\infty$ is that of $\|B\|_\infty$ and does not depend on $\mu$. By Theorem~\ref{thm:vanhandel:kolmogorov-smirnov-dirac} this needs the continuity of $F$. The notes assume in
+part~(e) that $H(G_n)$ and $H(B\circ F)$ are measurable; with outer expectations no assumption is needed.
+\end{remark}
+
 \section{Decay of symmetric semigroups (van Handel, Section~2.4)}
 
 Let $M$ be a commutative monoid, written additively, let $H$ be a real or complex vector space with a
@@ -6097,19 +6235,57 @@ $|f_J-f_{J'}|\ge\varepsilon$ on $J\triangle J'$. Choose $2^{|I|/8}$ sets $J$ wit
 pairwise: the Varshamov--Gilbert bound (Tau~Ceti) for $|I|\ge8$, and $\emptyset$, $I$ below.
 \end{proof}
 
-\begin{theorem}[Covering numbers of VC classes]\label{thm:vanhandel:vc-covering}
-  \lean{Set.exists_finset_cover_of_vcDimSet_le}
+\begin{theorem}[A sample which distinguishes separated sets]\label{thm:vanhandel:vc-distinct-traces}
+  \lean{MeasureTheory.exists_forall_exists_mem_of_sum_prod_lt_one, Set.exists_forall_exists_mem_symmDiff_of_separated,
+    Set.card_traceFinset_le_of_vcDimSet_le, Set.card_le_of_vcDimSet_le_of_forall_exists_mem_symmDiff}
   \leanok
-\litsource{van Handel, Theorem~7.16 (Dudley)}
-Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure and
-$0<\varepsilon\le2$. There is a finite $G\subseteq C$ with $\log|G|\le60d\log(4/\varepsilon)$ such that every
-$s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$.
+\litsource{van Handel, Problem~7.6(a), (b)}
+Let $\mu$ be a probability measure, $0<\varepsilon\le1$, and let $G$ be a finite set of sets with $\mu(A\triangle B)\ge\varepsilon^2$ for distinct
+$A,B\in G$. If $r\varepsilon^2>2\log|G|$, there are points $x_1,\dots,x_r$ such that any two distinct sets of $G$ have distinct traces on
+$\{x_1,\dots,x_r\}$. If $G$ is contained in a class of VC dimension at most $d\le r$, then $|G|\le(er/d)^d$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:covering-combinatorial}
-If the indicators of $C$ shatter $I$ at a positive scale, then $C$ shatters $I$. Apply
-Theorem~\ref{thm:vanhandel:covering-combinatorial} with $p=2$ to the indicators.
+For independent points of law $\mu$, the probability that none of them is in $A\triangle B$ is at most $(1-\varepsilon^2)^r\le e^{-r\varepsilon^2}$. There are at
+most $|G|^2$ pairs and $|G|^2e^{-r\varepsilon^2}<1$. A point of $A\triangle B$ is in one of the two sets only, so the traces are distinct. By the
+Sauer--Shelah lemma the class has at most $\sum_{k\le d}\binom rk\le(er/d)^d$ traces on $r$ points.
+\end{proof}
+
+\begin{theorem}[Covering numbers of VC classes]\label{thm:vanhandel:vc-covering}
+  \lean{Set.exists_finset_cover_of_vcDimSet_le, Set.log_card_le_of_vcDimSet_le_of_separated}
+  \leanok
+\litsource{van Handel, Theorem~7.16 (Dudley) and Problem~7.6(c)}
+Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure,
+$0<\varepsilon\le2$ and $\delta>0$. There is a finite $G\subseteq C$ with
+\[
+|G|\le\Bigl(\frac{2\sqrt{1+2/\delta}}\varepsilon\Bigr)^{(2+\delta)d}
+\]
+such that every $s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$. For $\varepsilon\le1$ the same bound holds for the number of sets of $C$
+whose pairwise distances $\mu(s\triangle t)$ are at least $\varepsilon^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vc-distinct-traces}
+Let $G\subseteq C$ be finite with pairwise distances at least $\varepsilon^2$ and $L=\log|G|$. Take $r$ just above
+$\max(d,2L/\varepsilon^2)$ in Theorem~\ref{thm:vanhandel:vc-distinct-traces}. Then $L\le d\log(er/d)$, and since
+$\log u\le\eta u+\log(1/\eta)-1$ for every $\eta>0$, a suitable $\eta$ moves the term with $L$ to the left side with a factor $\delta/(2+\delta)$. This
+bounds $L$. A set $G$ of the largest size is a net; for $\varepsilon>1$ one set suffices.
+\end{proof}
+
+\begin{theorem}[The exponent is optimal]\label{thm:vanhandel:vc-covering-lower}
+  \lean{Set.exists_isProbabilityMeasure_rpow_le_card_of_cover, Set.vcDimSet_setOf_encard_le, Nat.hammingBallVolume_le_two_pow_mul_pow}
+  \leanok
+\litsource{van Handel, Problem~7.6(d)}
+Let $\mathbb X$ be an infinite space whose points are measurable sets. The class of the sets with at most $d$ points has VC dimension $d$. For all $0<\delta\le1$
+and $\varepsilon>0$ there is a probability measure $\mu$, uniform on finitely many points, such that every finite set $T$ of subsets of $\mathbb X$ (measurable or not) which
+contains, for each $s$ with at most $d$ points, some $t$ with $\mu(s\triangle t)\le\varepsilon^2$, satisfies
+$|T|\ge(\sqrt\delta/(4\varepsilon))^{(2-\delta)d}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $\mu$ uniform on a rectangle with $d$ columns of $n\approx\delta/(2\varepsilon^2)$ points. The sets with one point in each column are the words of length $d$ over an
+alphabet of $n$ letters, and $\mu(s\triangle t)$ is $2/(dn)$ times the Hamming distance. A Hamming ball of radius $\rho$ has at most $2^dn^\rho$ words. So by the
+Gilbert--Varshamov argument there are at least $n^{d-\rho}/2^d$ words with pairwise distances above $\rho\approx\delta d/2$, and one set $t$ is close to at most one of them.
 \end{proof}
 
 \begin{theorem}[Boxes]\label{thm:vanhandel:vc-boxes}
@@ -6315,6 +6491,110 @@ Corollary~7.18 of the notes states the bound $L\sqrt{\mathrm{vc}(C)/n}$, which f
 $\mathrm{vc}(C)=0$ by Theorem~\ref{thm:vanhandel:vc-zero}; with $\mathrm{vc}(C)+1$, or for
 $\mathrm{vc}(C)\ge1$, it holds. The notes leave the class arbitrary; here it is countable, so that the supremum
 is measurable.
+\end{remark}
+
+\section{VC dimensions, pseudodimension and compression (van Handel, Problems~7.5, 7.7, 7.8 and~7.12)}\label{sec:vanhandel:vc-examples}
+
+\begin{theorem}[Level sets]\label{thm:vanhandel:vc-level-sets}
+  \lean{Set.vcDimSet_image_setOf_nonneg_add, Set.vcDimSet_image_setOf_pos_add, Set.vcDimSet_image_compl}
+  \leanok
+\litsource{van Handel, Problem~7.5(e), stated there with $g=0$ and as an upper bound}
+Let $V$ be a space of functions on a set $\mathbb X$, of finite dimension $d$, with values in a linearly ordered field, and let $g$ be any function. The class of the
+sets $\{x:g(x)+f(x)\ge0\}$, $f\in V$, has VC dimension exactly $d$. The same holds with $>$. A class and the class of the complements have the same VC dimension.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:shatter-linear}
+There are $d$ points on which $V$ takes arbitrary values, so these are shattered. Let $I$ have more than $d$ points. The restrictions of $V$ to $I$ are a proper subspace, so there
+is $c\ne0$ in $\mathbb R^I$ with $\sum_{x\in I}c_xf(x)=0$ for all $f\in V$. Replacing $c$ by $-c$ we may assume $\gamma=\sum_xc_xg(x)\le0$. Then $\sum_xc_x(g+f)(x)=\gamma$ for
+all $f\in V$. Suppose that $I$ is shattered. For $f$ with $g+f\ge0$ exactly at the points with $c_x\ge0$ all terms are nonnegative; so $\gamma=0$ and all terms vanish, and hence no
+$c_x$ is negative. For $f$ with $g+f<0$ on $I$ all terms are at most $0$ with sum $0$, so $c=0$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Half-spaces and balls]\label{thm:vanhandel:vc-balls}
+  \lean{Set.vcDimSet_range_setOf_le_dual, Set.vcDimSet_range_setOf_le_inner, Set.vcDimSet_range_closedBall, Set.vcDimSet_setOf_closedBall}
+  \leanok
+\litsource{van Handel, Problem~7.5(b), (c), there for discs in the plane and for half-spaces in $\mathbb R^d$}
+The closed half-spaces of a vector space of dimension $d$ over a linearly ordered field have VC dimension $d+1$. The closed balls of a Euclidean space of dimension $d\ge1$ have
+VC dimension $d+1$; so the discs in the plane have VC dimension $3$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vc-level-sets}
+The half-spaces are the level sets of the affine functions, a space of dimension $d+1$. A point $x$ is in the ball with centre $z$ and radius $r\ge0$ if and only if
+$-|x|^2+(2\langle z,x\rangle+r^2-|z|^2)\ge0$. This is a level set with the fixed function $g(x)=-|x|^2$ and an affine function $f$. Conversely every such
+level set is a ball or empty, and on a finite set a small ball far away has the trace of the empty set.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:vc-discs}
+The hint of the notes for discs is to apply part~(e) to the functions $1,x_1,x_2,|x|^2$. This gives only the bound $4$, because the coefficient of $|x|^2$ is then
+free, and complements of discs and half-planes are included. With the fixed function $g$ of Theorem~\ref{thm:vanhandel:vc-level-sets} the space has dimension $3$, which is the exact value.
+\end{remark}
+
+\begin{theorem}[Convex sets]\label{thm:vanhandel:vc-convex}
+  \lean{ConvexIndependent.of_forall_exists_convex, ConvexIndependent.mem_convexHull_iff_mem_of_subset, convexIndependent_smul_add_sq_smul,
+    Set.vcDimSet_setOf_isCompact_convex_eq_top}
+  \leanok
+\litsource{van Handel, Problem~7.5(a), (f), there in the plane}
+If a class of convex sets shatters a finite set $I$, then no point of $I$ is in the convex hull of the others. In every real topological vector space of dimension at least $2$, of finite
+or infinite dimension, the compact convex sets have infinite VC dimension.
+\end{theorem}
+\begin{proof}
+  \leanok
+A convex set which contains $I\setminus\{x\}$ contains its convex hull; as some set of the class has the trace $I\setminus\{x\}$, the point $x$ is not in this hull. Conversely the
+convex hulls of the subsets of a convexly independent set shatter it. Let $a,b$ be linearly independent. The points $ta+t^2b$ are convexly independent, since a linear functional with the values $-2s$
+at $a$ and $1$ at $b$ has on them the values $(t-s)^2-s^2$, with the unique minimum at $t=s$.
+\end{proof}
+
+\begin{theorem}[Pseudodimension]\label{thm:vanhandel:pseudodimension}
+  \lean{FunctionClass.exists_shatters_subgraph_iff, FunctionClass.exists_shatters_subgraph_iff_exists_shatters,
+    FunctionClass.vcDimSet_subgraph_le_iff, FunctionClass.vcDimSet_subgraph_eq_iSup}
+  \leanok
+\litsource{van Handel, Problem~7.12(c)}
+Let $\mathcal F$ be a class of real functions on $\mathbb X$. The class of the subgraphs $\{(x,t):t<f(x)\}$, $f\in\mathcal F$, shatters a set of $n$ points if and only if $\mathcal F$
+$\varepsilon$-shatters a set of $n$ points for some $\varepsilon>0$. So the VC dimension of the subgraphs, the pseudodimension of $\mathcal F$, is the supremum over $\varepsilon>0$ of the
+combinatorial dimension of $\mathcal F$ at the scale $\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A shattered set $s\subseteq\mathbb X\times\mathbb R$ has at most one point over each $x$, since the subgraph which contains the higher of two such points contains the lower one. So it is the
+graph of a function $h$ on a set $I$, and each subset of $I$ is $\{x\in I:h(x)<f(x)\}$ for some $f\in\mathcal F$. Choose one $f$ for each of the finitely many subsets. The
+positive ones among the numbers $f(x)-h(x)$ have a positive minimum $2\varepsilon$, and the level $h+\varepsilon$ separates the functions by $\varepsilon$. The converse is clear.
+\end{proof}
+
+\begin{theorem}[Classes of finite and infinite pseudodimension]\label{thm:vanhandel:pseudodimension-examples}
+  \lean{FunctionClass.exists_finset_cover_of_vcDimSet_subgraph_le, FunctionClass.vcDimSet_subgraph_submodule, FunctionClass.vcDimSet_subgraph_eVariationOn_le}
+  \leanok
+\litsource{van Handel, Problem~7.12(a), there for $p=2$, and~(b)}
+Let $\mathcal F$ be a class of measurable functions with $|f|\le1$ and pseudodimension at most $d$, $\mu$ a probability measure, $p\ge2$ and $0<\varepsilon\le2$. There is a finite
+$G\subseteq\mathcal F$ with $|G|\le(4/\varepsilon)^{15p^2d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu<\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
+On an infinite linear order the functions of total variation at most $V>0$ have infinite pseudodimension, although their combinatorial dimension at every scale is finite.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:pseudodimension, thm:vanhandel:covering-combinatorial, thm:vanhandel:shatter-linear, thm:vanhandel:shatter-bv}
+By Theorem~\ref{thm:vanhandel:pseudodimension} the first statement is Theorem~\ref{thm:vanhandel:covering-combinatorial} with a dimension which does not depend on the scale, and the others follow
+from the values of the combinatorial dimension in Theorems~\ref{thm:vanhandel:shatter-linear} and~\ref{thm:vanhandel:shatter-bv}. The notes prove the covering bound by applying the bound for
+VC classes to the subgraphs under the product of $\mu$ and the uniform law.
+\end{proof}
+
+\begin{theorem}[Compression]\label{thm:vanhandel:down-compression}
+  \lean{Down.compression_eq_self_iff, Down.isLowerSet_iff_forall_compression_eq, Down.sum_card_compression_lt,
+    Down.exists_isLowerSet_foldr_compression, Finset.exists_isLowerSet_card_eq_shatterer_subset}
+  \leanok
+\litsource{van Handel, Problem~7.8}
+Let $\mathcal A$ be a finite family of finite sets. The compression at $a$ replaces each $s\in\mathcal A$ by $s\setminus\{a\}$ if this set is not in $\mathcal A$. The family is changed by no compression if and only if it is a
+lower set, that is, if it contains all subsets of its members; and then it shatters exactly its members. Finitely many compressions lead to a lower set. It has as many members as
+$\mathcal A$ and all its members are shattered by $\mathcal A$. So $\mathcal A$ shatters at least $|\mathcal A|$ sets.
+\end{theorem}
+\begin{proof}
+  \leanok
+A compression keeps the number of members and creates no shattered set (Mathlib: \texttt{Down.card\_compression}, \texttt{Finset.shatterer\_compress\_subset\_shatterer}; parts (b) and~(c)). If it changes the family,
+the sum of the sizes of the members decreases, so the procedure ends. A lower set shatters exactly its members (part~(a), Mathlib: \texttt{Finset.shatterer\_eq}).
+\end{proof}
+
+\begin{remark}
+Problem~7.7 asks for a proof by induction of the last statement, Pajor's theorem (Theorem~7.19 of the notes). This is Mathlib's \texttt{Finset.card\_le\_card\_shatterer}.
 \end{remark}
 
 \section{The combinatorial dimension of convex hulls and Elton's theorem (van Handel, Problems~7.13 and~7.14)}
@@ -8249,6 +8529,8 @@ locally compact spaces).
   set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
 \item Problem~7.9: the lower bound $K\sqrt{\mathrm{vc}(\mathcal C)}$ displayed before part~(e) is false when
   $\mathrm{vc}(\mathcal C)=1$, for the class $\{\varnothing,\mathbb X\}$; see Theorem~\ref{thm:vanhandel:vc-one-no-deviation}.
+\item Problem~7.11(d): the limit law of $\sqrt n\,\|F_n-F\|_\infty$ is that of $\|B\|_\infty$ only if $F$ is continuous. For a point mass
+  the statistic vanishes; see Theorem~\ref{thm:vanhandel:kolmogorov-smirnov-dirac}.
 \item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
   at most $1$ is needed; see Lemma~\ref{lem:vanhandel:tail-level}.
 \item Proof of Proposition~9.25: the lower bound $n(n-1)\cdots(n-q+1)/n^q$ for the variance is $0$ when $n<q$, and the

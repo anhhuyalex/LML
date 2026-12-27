@@ -26,6 +26,8 @@ distributed.
 ## Main results
 
 * `MeasureTheory.measureReal_pi_forall_notMem`: the probability that no sample hits.
+* `MeasureTheory.exists_forall_exists_mem_of_sum_prod_lt_one`: a point which hits each of finitely
+  many families of targets, by the union bound.
 * `MeasureTheory.tendsto_measureReal_pi_forall_notMem`,
   `MeasureTheory.tendsto_measureReal_pi_exists_mem`: the two limits.
 * `MeasureTheory.measureReal_pi_le_abs_ncard_sub_le`: the number of hits concentrates about its
@@ -56,6 +58,25 @@ theorem measureReal_pi_forall_notMem {ι : Type*} [Fintype ι] {X : ι → Type*
     simp
   rw [hset, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
   exact prod_congr rfl fun i _ => probReal_compl_eq_one_sub (hA i)
+
+/-- **A sample which hits each of finitely many families of targets.** If the probabilities
+`∏ i, μ i (D j i)ᶜ` that independent samples `x i ∼ μ i` miss all the targets `D j i` of the family
+`j` have a sum less than `1`, then some `x` hits a target of each family. The sets need not be
+measurable. -/
+theorem exists_forall_exists_mem_of_sum_prod_lt_one {ι κ : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {J : Finset κ} {D : κ → ∀ i, Set (X i)} (h : ∑ j ∈ J, ∏ i, (μ i).real (D j i)ᶜ < 1) :
+    ∃ x : ∀ i, X i, ∀ j ∈ J, ∃ i, x i ∈ D j i := by
+  by_contra! hcon
+  have huniv : (Set.univ : Set (∀ i, X i)) ⊆ ⋃ j ∈ J, Set.univ.pi fun i => (D j i)ᶜ := fun x _ => by
+    obtain ⟨j, hj, hx⟩ := hcon x
+    exact Set.mem_iUnion₂.2 ⟨j, hj, fun i _ => hx i⟩
+  have hle := (measureReal_mono huniv (measure_ne_top (Measure.pi μ) _)).trans
+    (measureReal_biUnion_finset_le J _)
+  rw [probReal_univ] at hle
+  simp only [measureReal_def (Measure.pi μ), Measure.pi_pi,
+    ENNReal.toReal_prod] at hle
+  exact h.not_ge hle
 
 variable {α : Type*} {l : Filter α} {ι : α → Type*} {X : ∀ n, ι n → Type*} [∀ n, Fintype (ι n)]
   [∀ n i, MeasurableSpace (X n i)] {μ : ∀ n i, Measure (X n i)}

@@ -355,6 +355,7 @@ public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
+public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
 public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringConvexHull
@@ -364,6 +365,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringIteratio
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
+public import LeanMachineLearning.ForMathlib.Combinatorics.Pseudodimension
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
@@ -377,7 +379,11 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
+public import LeanMachineLearning.ForMathlib.Combinatorics.SmallSetsCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
@@ -552,6 +558,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPertu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteApproximationOuterConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
@@ -1229,6 +1236,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMi
 public import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
+public import LeanMachineLearning.ForMathlib.Probability.EmpiricalDistributionDonsker
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalMeasureGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
@@ -1550,6 +1558,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogInt
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
+public import LeanMachineLearning.ForMathlib.Probability.KolmogorovSmirnovLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
