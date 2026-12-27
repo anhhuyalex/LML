@@ -282,6 +282,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Sources and connectivity of Ising currents with a ghost site (`IsingCurrent.lean`). `[Finite V]`
     is kept: a character is identified by its values on the single flips, which needs finitely many sites.
   - [x] Truncated correlations as a double current, for any characters (`tsum_current_mul_sub`).
+  - [x] Factorization of double currents over edge sets with independent characters
+    (`tsum_pair_eq_mul_of_disjoint`). No graph is used; the cluster decomposition is a special case.
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.

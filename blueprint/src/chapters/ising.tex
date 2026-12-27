@@ -1251,6 +1251,29 @@ $\sigma \in \{-1, 1\}^\iota$.
   Move the source $\rho$ in $Z(\psi)Z(\rho)$ by the switching lemma and subtract.
 \end{proof}
 
+\begin{theorem}[Factorization of double currents]
+  \label{thm:current_factorization}
+  \lean{MeasureTheory.Current.tsum_pair_eq_mul_of_disjoint}
+  \uses{thm:random_current_switching}
+  \leanok
+  Let $A,B\subseteq E$ be disjoint, such that the characters of $A$ and of $B$ generate subgroups
+  which meet only in $1$. Let $\alpha,\alpha'$ belong to the first subgroup and $\beta,\beta'$ to the
+  second. Let $F$ be bounded, zero on every current which uses an edge outside $A\cup B$, and
+  independent of the current on $A$. Then
+  \[
+    \sum_{\partial n_1=\alpha\beta,\ \partial n_2=\alpha'\beta'}w(n_1)w(n_2)F(n_1+n_2)
+    =Z_A(\alpha)\,Z_A(\alpha')\sum_{\partial k_1=\beta,\ \partial k_2=\beta'}
+      w(k_1)w(k_2)F(k_1+k_2),
+  \]
+  where $Z_A$ and $k_1,k_2$ refer to the currents on $A$ and on $B$. This is the common form of
+  Claims 1 and 2 in Duminil-Copin and Tassion's proof of Lemma 2.6, stated for arbitrary characters.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Only currents supported on $A\cup B$ contribute. Their weights factorize, and their source is
+  $\alpha\beta$ exactly when the two parts have sources $\alpha$ and $\beta$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

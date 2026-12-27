@@ -33,6 +33,7 @@ on the couplings is used.
 * `MeasureTheory.Current.card_prod_eq`: subsets with a given product in a group of exponent two.
 * `MeasureTheory.Current.tsum_switching`: the switching lemma.
 * `MeasureTheory.Current.tsum_current_mul_sub`: truncated correlations as a double current.
+* `MeasureTheory.Current.tsum_pair_eq_mul_of_disjoint`: factorization over independent edge sets.
 
 ## References
 
@@ -331,5 +332,121 @@ theorem tsum_current_mul_sub [DecidableEq (X →* ℤˣ)] (ψ ρ : X →* ℤˣ)
         (C := 1) fun n ↦ by split_ifs <;> simp)]
   refine tsum_congr fun p ↦ ?_
   split_ifs <;> ring
+
+/-- A product supported on two disjoint sets of edges. -/
+private lemma prod_eq_mul_of_disjoint {M : Type*} [CommMonoid M] {A B : Finset E}
+    (hAB : Disjoint A B) (f : E → M) (hf : ∀ e ∉ A ∪ B, f e = 1) :
+    ∏ e, f e = (∏ a : A, f a) * ∏ b : B, f b := by
+  rw [← prod_subset (subset_univ (A ∪ B)) fun e _ he ↦ hf e he, prod_union hAB,
+    ← prod_coe_sort A, ← prod_coe_sort B]
+
+/-- A current supported on two sets of edges with independent characters has the source `γ δ` if
+and only if its two parts have the sources `γ` and `δ`. -/
+private lemma source_eq_mul_iff {A B : Finset E} (hAB : Disjoint A B)
+    (hχ : Disjoint (Subgroup.closure (χ '' A)) (Subgroup.closure (χ '' B))) {γ δ : X →* ℤˣ}
+    (hγ : γ ∈ Subgroup.closure (χ '' A)) (hδ : δ ∈ Subgroup.closure (χ '' B)) {n : E → ℕ}
+    (hn : ∀ e ∉ A ∪ B, n e = 0) :
+    (∂ n) = γ * δ ↔ ∏ a : A, χ a ^ n a = γ ∧ ∏ b : B, χ b ^ n b = δ := by
+  classical
+  rw [prod_eq_mul_of_disjoint hAB (fun e ↦ χ e ^ n e) fun e he ↦ by rw [hn e he, pow_zero]]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
+  have hm : ∏ a : A, χ a ^ n a ∈ Subgroup.closure (χ '' A) :=
+    prod_mem fun a _ ↦ pow_mem
+      (Subgroup.subset_closure (Set.mem_image_of_mem χ (mem_coe.2 a.property))) _
+  have hk : ∏ b : B, χ b ^ n b ∈ Subgroup.closure (χ '' B) :=
+    prod_mem fun b _ ↦ pow_mem
+      (Subgroup.subset_closure (Set.mem_image_of_mem χ (mem_coe.2 b.property))) _
+  have hq : γ⁻¹ * ∏ a : A, χ a ^ n a = δ * (∏ b : B, χ b ^ n b)⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
+  have h1 := Subgroup.disjoint_def.1 hχ (mul_mem (inv_mem hγ) hm) (hq ▸ mul_mem hδ (inv_mem hk))
+  refine ⟨(inv_mul_eq_one.1 h1).symm, ?_⟩
+  rw [hq] at h1
+  exact (mul_inv_eq_one.1 h1).symm
+
+omit [Fintype E] in
+/-- A sum over pairs of currents supported on two disjoint sets of edges is a sum over pairs of
+currents on each of them. -/
+private lemma tsum_pair_eq_tsum_restrict {A B : Finset E} (hAB : Disjoint A B)
+    {f : (E → ℕ) × (E → ℕ) → ℝ} {g : ((A → ℕ) × (A → ℕ)) × ((B → ℕ) × (B → ℕ)) → ℝ}
+    (hsupp : ∀ p, f p ≠ 0 → ∀ e ∉ A ∪ B, p.1 e = 0 ∧ p.2 e = 0)
+    (hfg : ∀ p : (E → ℕ) × (E → ℕ), (∀ e ∉ A ∪ B, p.1 e = 0) → (∀ e ∉ A ∪ B, p.2 e = 0) →
+      f p = g ((fun a ↦ p.1 a, fun a ↦ p.2 a), (fun b ↦ p.1 b, fun b ↦ p.2 b))) :
+    ∑' p, f p = ∑' x, g x := by
+  set G : (A → ℕ) → (B → ℕ) → E → ℕ := fun m k e ↦
+    if h : e ∈ A then m ⟨e, h⟩ else if h : e ∈ B then k ⟨e, h⟩ else 0 with hG
+  have hA (m k) : (fun a : A ↦ G m k a) = m := funext fun a ↦ by simp [hG]
+  have hB (m k) : (fun b : B ↦ G m k b) = k := funext fun b ↦ by
+    simp [hG, disjoint_right.1 hAB b.property]
+  have h0 (m k) : ∀ e ∉ A ∪ B, G m k e = 0 := fun e he ↦ by
+    rw [mem_union, not_or] at he
+    simp [hG, he.1, he.2]
+  set Φ : ((A → ℕ) × (A → ℕ)) × ((B → ℕ) × (B → ℕ)) → (E → ℕ) × (E → ℕ) :=
+    fun x ↦ (G x.1.1 x.2.1, G x.1.2 x.2.2) with hΦ
+  have hres (x) : (((fun a : A ↦ (Φ x).1 a), fun a : A ↦ (Φ x).2 a),
+      ((fun b : B ↦ (Φ x).1 b), fun b : B ↦ (Φ x).2 b)) = x := by
+    simp only [hΦ, hA, hB]
+  have hinj : Function.Injective Φ := fun x y h ↦ by rw [← hres x, ← hres y, h]
+  have hrange : Function.support f ⊆ Set.range Φ := by
+    intro p hp
+    have hp0 := hsupp p hp
+    have hglue (n : E → ℕ) (hn : ∀ e ∉ A ∪ B, n e = 0) :
+        G (fun a ↦ n a) (fun b ↦ n b) = n := funext fun e ↦ by
+      by_cases ha : e ∈ A
+      · simp [hG, ha]
+      by_cases hb : e ∈ B
+      · simp [hG, ha, hb]
+      simp [hG, ha, hb, hn e (by simp [ha, hb])]
+    exact ⟨((fun a ↦ p.1 a, fun a ↦ p.2 a), (fun b ↦ p.1 b, fun b ↦ p.2 b)),
+      Prod.ext (hglue p.1 fun e he ↦ (hp0 e he).1) (hglue p.2 fun e he ↦ (hp0 e he).2)⟩
+  rw [← hinj.tsum_eq hrange]
+  exact tsum_congr fun x ↦ (hfg (Φ x) (h0 _ _) (h0 _ _)).trans (congrArg g (hres x))
+
+/-- **Factorization of double currents.** Let the characters of the edges in `A` and in `B`
+generate disjoint subgroups. If `F` vanishes on the currents which use an edge outside `A ∪ B`, and
+does not depend on the current on `A`, then the double current weighted by `F` is the product of the
+two sums over currents on `A` and a double current on `B`. -/
+theorem tsum_pair_eq_mul_of_disjoint [DecidableEq (X →* ℤˣ)] {A B : Finset E}
+    (hAB : Disjoint A B)
+    (hχ : Disjoint (Subgroup.closure (χ '' A)) (Subgroup.closure (χ '' B)))
+    {α α' β β' : X →* ℤˣ} (hα : α ∈ Subgroup.closure (χ '' A))
+    (hα' : α' ∈ Subgroup.closure (χ '' A)) (hβ : β ∈ Subgroup.closure (χ '' B))
+    (hβ' : β' ∈ Subgroup.closure (χ '' B)) {F : (E → ℕ) → ℝ} {C : ℝ} (hF : ∀ n, |F n| ≤ C)
+    (hsupp : ∀ n, F n ≠ 0 → ∀ e ∉ A ∪ B, n e = 0)
+    (hdep : ∀ n n', (∀ e ∉ A, n e = n' e) → F n = F n') :
+    ∑' p : (E → ℕ) × (E → ℕ), (if (∂ p.1) = α * β ∧ (∂ p.2) = α' * β' then
+        (w p.1) * (w p.2) * F (p.1 + p.2) else 0) =
+      (∑' m : A → ℕ, if ∏ a : A, χ a ^ m a = α then ∏ a : A, J a ^ m a / (m a)! else 0) *
+        (∑' m : A → ℕ, if ∏ a : A, χ a ^ m a = α' then ∏ a : A, J a ^ m a / (m a)! else 0) *
+        ∑' q : (B → ℕ) × (B → ℕ),
+          if ∏ b : B, χ b ^ q.1 b = β ∧ ∏ b : B, χ b ^ q.2 b = β' then
+            (∏ b : B, J b ^ q.1 b / (q.1 b)!) * (∏ b : B, J b ^ q.2 b / (q.2 b)!) *
+              F (fun e ↦ if h : e ∈ B then (q.1 + q.2) ⟨e, h⟩ else 0) else 0 := by
+  have hnorm {ι : Type _} {f : ι → ℝ} (h : Summable f) : Summable fun x ↦ ‖f x‖ := by
+    simpa only [Real.norm_eq_abs] using h.abs
+  have h1 := hnorm (summable_pair (fun a : A ↦ J a)
+    (P := fun x ↦ ∏ a : A, χ a ^ x.1 a = α ∧ ∏ a : A, χ a ^ x.2 a = α')
+    (F := fun _ ↦ 1) (C := 1) fun _ ↦ by simp)
+  have h2 := hnorm (summable_pair (fun b : B ↦ J b)
+    (P := fun x ↦ ∏ b : B, χ b ^ x.1 b = β ∧ ∏ b : B, χ b ^ x.2 b = β')
+    (F := fun n ↦ F (fun e ↦ if h : e ∈ B then n ⟨e, h⟩ else 0)) fun _ ↦ hF _)
+  rw [tsum_mul_tsum_eq_tsum_pair (fun a : A ↦ χ a) (fun a : A ↦ J a) α α',
+    tsum_mul_tsum_of_summable_norm h1 h2]
+  refine tsum_pair_eq_tsum_restrict hAB (fun p hp e he ↦ ?_) fun p h1 h2 ↦ ?_
+  · refine Nat.add_eq_zero_iff.1 (hsupp (p.1 + p.2) (fun h ↦ hp ?_) e he)
+    rw [h, mul_zero, ite_self]
+  have hw (n : E → ℕ) (hn : ∀ e ∉ A ∪ B, n e = 0) :
+      (w n) = (∏ a : A, J a ^ n a / (n a)!) * ∏ b : B, J b ^ n b / (n b)! :=
+    prod_eq_mul_of_disjoint hAB (fun e ↦ J e ^ n e / (n e)!) fun e he ↦ by simp [hn e he]
+  have hobs : F (p.1 + p.2) =
+      F (fun e ↦ if h : e ∈ B then
+        ((fun b : B ↦ p.1 b) + fun b : B ↦ p.2 b) ⟨e, h⟩ else 0) := by
+    refine hdep _ _ fun e he ↦ ?_
+    by_cases h : e ∈ B
+    · simp [h]
+    · simp [h, h1 e (by simp [he, h]), h2 e (by simp [he, h])]
+  dsimp only
+  rw [hobs, hw p.1 h1, hw p.2 h2]
+  simp only [source_eq_mul_iff χ hAB hχ hα hβ h1, source_eq_mul_iff χ hAB hχ hα' hβ' h2]
+  split_ifs <;> first | (exfalso; tauto) | ring
 
 end MeasureTheory.Current
