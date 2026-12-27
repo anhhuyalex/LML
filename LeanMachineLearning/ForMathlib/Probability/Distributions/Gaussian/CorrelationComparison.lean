@@ -24,6 +24,7 @@ signs is a multiple of `2 / N` up to a shift. So the comparison holds for all ov
 
 ## Main results
 
+* `ProbabilityTheory.gaussianReal_map_correlated`: the conditional law of the second variable.
 * `ProbabilityTheory.abs_sq_sub_mul_div_sub_le`: the difference of the exponents.
 * `ProbabilityTheory.restrict_gaussianReal_mul_le_smul`: the conditional laws given `z`.
 * `ProbabilityTheory.setLIntegral_correlated_gaussian_le`: the laws of the pairs, with a parameter.
@@ -35,6 +36,17 @@ open MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
+
+/-- **The conditional law** of the second variable of a standard Gaussian pair with the correlation
+`s`, given that the first variable is `z`. -/
+theorem gaussianReal_map_correlated (s z : ℝ) :
+    (gaussianReal 0 1).map (fun y => s * z + √(1 - s ^ 2) * y) =
+      gaussianReal (s * z) (1 - s ^ 2).toNNReal := by
+  rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul]
+  congr 1
+  · simp
+  · ext
+    simp [Real.sq_sqrt']
 
 /-- **The difference of the exponents** of the conditional densities of a standard Gaussian pair for
 two correlations `r` and `s` with `r ^ 2, s ^ 2 ≤ 1 - c`, at a point `(z, w)` with `|z|, |w| ≤ L`.
@@ -125,7 +137,7 @@ parameter `θ` of any law `ν`. Let `r ^ 2, s ^ 2 ≤ 1 - c` with `c > 0`. The i
 pairs with the correlation `r` for which both variables are in `[-L, L]` is at most `c ^ (-1 / 2)
 exp (4 L ^ 2 |s - r| / c ^ 2)` times the integral of `h` for the correlation `s`. -/
 theorem setLIntegral_correlated_gaussian_le {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
-    [SFinite ν] {r s L c : ℝ} (hc : 0 < c) (hr : c ≤ 1 - r ^ 2) (hs : c ≤ 1 - s ^ 2)
+    {r s L c : ℝ} (hc : 0 < c) (hr : c ≤ 1 - r ^ 2) (hs : c ≤ 1 - s ^ 2)
     {h : (Θ × ℝ) × ℝ → ℝ≥0∞} (hh : Measurable h) :
     ∫⁻ p in {p | |p.1.2| ≤ L ∧ |r * p.1.2 + √(1 - r ^ 2) * p.2| ≤ L},
         h (p.1, r * p.1.2 + √(1 - r ^ 2) * p.2)
@@ -144,22 +156,15 @@ theorem setLIntegral_correlated_gaussian_le {Θ : Type*} [MeasurableSpace Θ] {�
   rw [← lintegral_indicator hS, lintegral_prod _ ((hm r).indicator hS).aemeasurable,
     lintegral_prod _ (hm s).aemeasurable, ← lintegral_const_mul _ (hm s).lintegral_prod_right']
   refine lintegral_mono fun q => ?_
-  have hmap (t : ℝ) : (gaussianReal 0 1).map (fun y => t * q.2 + √(1 - t ^ 2) * y) =
-      gaussianReal (t * q.2) (1 - t ^ 2).toNNReal := by
-    rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul]
-    congr 1
-    · simp
-    · ext
-      simp [Real.sq_sqrt']
   by_cases hq : |q.2| ≤ L
   · have hhq : Measurable fun w => h (q, w) := by fun_prop
     have e (t : ℝ) : ∫⁻ w, h (q, w) ∂gaussianReal (t * q.2) (1 - t ^ 2).toNNReal =
         ∫⁻ y, h (q, t * q.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1 := by
-      rw [← hmap, lintegral_map hhq (by fun_prop)]
+      rw [← gaussianReal_map_correlated, lintegral_map hhq (by fun_prop)]
     have e' : ∫⁻ y, {p : (Θ × ℝ) × ℝ | |p.1.2| ≤ L ∧ |r * p.1.2 + √(1 - r ^ 2) * p.2| ≤ L}.indicator
         (fun p => h (p.1, r * p.1.2 + √(1 - r ^ 2) * p.2)) (q, y) ∂gaussianReal 0 1 =
           ∫⁻ w in Icc (-L) L, h (q, w) ∂gaussianReal (r * q.2) (1 - r ^ 2).toNNReal := by
-      rw [← lintegral_indicator measurableSet_Icc, ← hmap,
+      rw [← lintegral_indicator measurableSet_Icc, ← gaussianReal_map_correlated,
         lintegral_map (hhq.indicator measurableSet_Icc) (by fun_prop)]
       refine lintegral_congr fun y => ?_
       simp only [indicator, mem_ofPred_eq, hq, true_and, mem_Icc, ← abs_le]

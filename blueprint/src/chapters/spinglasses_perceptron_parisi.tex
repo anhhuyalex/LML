@@ -5785,6 +5785,7 @@ So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is 
         SpinGlasses.identDistrib_resampledEnergy,
         SpinGlasses.IsIntegrableActivation.of_integrable_exp,
         SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le,
+        SpinGlasses.integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le,
         SpinGlasses.abs_teacherParisiValue_sub_le_of_forall_abs_le,
         SpinGlasses.abs_teacherParisiValue_sub_le,
         SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement,
@@ -5794,6 +5795,8 @@ So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is 
         SpinGlasses.IsActivationReplacement.add_const,
         SpinGlasses.IsIntegrableActivation.exists_eq_add,
         SpinGlasses.IsTeacherActivation,
+        SpinGlasses.IsTeacherActivation.mono,
+        SpinGlasses.IsTeacherActivation.isIntegrableActivation,
         SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub,
         SpinGlasses.IsTeacherActivation.integrable_freeEnergy,
         SpinGlasses.IsTeacherActivation.mul_integral_sub_log_two_le_iSup,
@@ -5898,7 +5901,8 @@ Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{
 If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
 
 \begin{lemma}[Standard Gaussian pairs with nearby correlations]\label{lem:pp:correlation-comparison}
-  \lean{ProbabilityTheory.abs_sq_sub_mul_div_sub_le,
+  \lean{ProbabilityTheory.gaussianReal_map_correlated,
+        ProbabilityTheory.abs_sq_sub_mul_div_sub_le,
         ProbabilityTheory.gaussianPDFReal_mul_le,
         ProbabilityTheory.restrict_gaussianReal_mul_le_smul,
         ProbabilityTheory.setLIntegral_correlated_gaussian_le}
@@ -5918,6 +5922,57 @@ Given $z$, the variable $w_t$ has the density $(2\pi(1-t^2))^{-1/2}e^{-g(t)}$ at
 For $|z|,|w|\le L$ the second factor of the numerator is at most $4L^2$ in absolute value, and the denominator is at least $c^2$. So $|g(s)-g(r)|\le4L^2|r-s|/c^2$. The ratio of the normalizing factors is $\sqrt{(1-s^2)/(1-r^2)}\le1/\sqrt c$. Multiply the two bounds, and integrate over $w$ and then over $(\theta,z)$.
 \end{proof}
 
+\begin{lemma}[Pointwise limits are locally uniform near most points]\label{lem:pp:baire-uniform}
+  \lean{eventually_residual_tendsto_uncurry_nhds_zero,
+        dense_setOf_tendsto_uncurry_nhds_zero}
+  \leanok
+\litsource{No source found for this form; it is a standard application of Baire's theorem}
+Let $X$ be a Baire space, and let $c_n:X\to[0,\infty]$ be lower semicontinuous functions with $c_n(x)\to0$ for every $x\in X$. Then there is a residual set of points $x$, which is dense, with the following property. For every $\varepsilon>0$ there are $n_0$ and a neighborhood $U$ of $x$ such that $c_n(y)\le\varepsilon$ for all $n\ge n_0$ and $y\in U$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $\varepsilon>0$ the sets $\{x:c_n(x)\le\varepsilon\text{ for all }n\ge n_0\}$ are closed, and their union over $n_0$ is $X$. By Baire's theorem the union of their interiors is open and dense. Every point of it has the property for this $\varepsilon$. Take the intersection over $\varepsilon=1/k$, $k\ge1$.
+\end{proof}
+
+\begin{lemma}[Semicontinuity in the correlation of a Gaussian pair]\label{lem:pp:correlation-semicontinuous}
+  \lean{ProbabilityTheory.lintegral_correlated_gaussian_eq,
+        ProbabilityTheory.lowerSemicontinuous_lintegral_correlated_gaussian,
+        ProbabilityTheory.eventually_residual_tendsto_lintegral_correlated_gaussian}
+  \leanok
+  \uses{lem:pp:baire-uniform, lem:pp:correlation-comparison}
+\litsource{No source found for this form; it is Fatou's lemma for a Gaussian density}
+Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $h\ge0$ be measurable. Then $s\mapsto\mathbb Eh(\theta,z,w_s)$ is lower semicontinuous on $(-1,1)$. If $h_n\ge0$ are measurable and $\mathbb Eh_n(\theta,z,w_s)\to0$ for every $s\in(-1,1)$, then for all $s$ in a residual subset of $(-1,1)$ the mean $\mathbb Eh_n(\theta,z,w_r)$ tends to $0$ as $n\to\infty$ and $r\to s$ together.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write the mean as an integral of $h(\theta,z,w)$ against the law of $(\theta,z)$ and the conditional density of $w_s$ given $z$. The density is continuous in $s$, so the first statement is Fatou's lemma. The second statement is Lemma~\ref{lem:pp:baire-uniform}.
+\end{proof}
+
+\begin{theorem}[Activations that are integrable at every overlap]\label{thm:pp:teacher-most-overlaps}
+  \lean{SpinGlasses.eventually_residual_isTeacherActivation_nhds,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_sum_exp_overlap_mem_Icc,
+        SpinGlasses.integrable_sum_teacherEnergy_of_integrable,
+        SpinGlasses.IsTeacherActivation.eventually_le_integral_freeEnergy,
+        SpinGlasses.eventually_residual_eventually_le_integral_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, lem:pp:correlation-semicontinuous}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, and let $a(\theta,z)$ be integrable. Suppose that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, that is, $h_s$ and $e^{h_s}$ are integrable for $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. No uniformity in $s$ is assumed. Let $M_N/N\to\alpha>0$. Then there is a residual set $S\subset(-1,1)$, which is dense and does not depend on $\alpha$, $M_N$ and the teachers, such that the following holds for every $s\in S$.
+\begin{enumerate}
+\item For every $\delta>0$ one bounded measurable function replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all overlaps in a neighborhood of $s$, with a mean error of at most $\delta$.
+\item With $F_I$, $P$, $a_N$ and $b_N$ as in Theorem~\ref{thm:pp:teacher-overlap-limit}(2), $\frac1N\mathbb EF_{[a_N,b_N]}\to\log2+P(s)$.
+\item The free energy per spin satisfies $\liminf_N\frac1N\mathbb EF^{\tau_N}_{N,M_N}\ge P(s)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} The errors $\mathbb E(-J-h_s)^+$ and $\mathbb E(e^{h_s}-e^{\min(h_s,K)})$ tend to $0$ for every $s$ as $J\to\infty$ and $K\to\infty$. By Lemma~\ref{lem:pp:correlation-semicontinuous} they are uniformly small near every $s$ in a residual set. The truncation in Step~4 of the proof of Theorem~\ref{thm:pp:teacher-unbounded} then works near $s$: choose $J$, then $K$, and intersect the two neighborhoods.
+
+\emph{(2).} For large $N$ all overlaps in $[a_N,b_N]$ are in the neighborhood from (1). The mean difference of the free energies $F_{[a_N,b_N]}$ for $f$ and for the bounded function is at most $M_N\delta$, as in Step~1 of the proof of Theorem~\ref{thm:pp:teacher-unbounded}. The numbers $P(s)$ differ by at most $\alpha\delta$. Apply Theorem~\ref{thm:pp:teacher-overlap-limit}(2) to the bounded function, and let $\delta\to0$.
+
+\emph{(3).} The sum over all configurations is at least the sum over those with an overlap in $[s,s+2/N]$, and the free energy $F^{\tau_N}_{N,M_N}$ contains the additional term $-N\log2$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -5933,9 +5988,13 @@ The order of the infimum over the field and the supremum over the path matters. 
 \]
 where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed $s$ with $|s|<1$ and large $n$, the set $A_n$ requires $|G|\ge|s-1/n|\,n^2-1\ge n-1$ if $s=0$, and a larger bound of order $n^2$ if $s\ne0$. On the other hand $p_n(1/n)\ge\mathbb P(n^2\le z\le n^2+1)\,\mathbb P(|G|\le1)$. So $p_n(s)/p_n(1/n)$ is summable, and $f$ is integrable at the overlap $s$. For $s=\pm1$ the sets $A_n$ have probability $0$. Since $f\le0$, all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. But if $|g|\le B$ and $|g-f|\le\varphi$, then at the overlap $1/n$ the mean of $\varphi$ is at least $1-B\,p_n(1/n)$, which tends to $1$. So no bounded function replaces $f$ at all overlaps with a mean error less than $1$.
 
-\emph{What is left.} The example is a limit of the method, not a counterexample to the formula: a configuration can avoid rare patterns with a large cost. We do not know whether the formula holds whenever the conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. A rate of convergence in $N$ is also open.
+\emph{The limit at one overlap can fail.} Theorem~\ref{thm:pp:teacher-most-overlaps}(2) holds for most overlaps $s$, and not for all. The following example, for $s=0$, is not formalized. Let $p_n=\mathbb P(n^2\le z\le n^2+1)$ and
+\[
+ B_n=\{(z,y):n^2\le z\le n^2+1,\ |y-z/n|\le4\sqrt n\},\qquad f=-\sum_{n\ge n_0}\frac{\mathbf 1_{B_n}}{p_n} .
+\]
+For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large.
 
-One observation supports the formula. The $M\le CN$ fields of one configuration are typically all of order $\sqrt{\log N}$. By Lemma~\ref{lem:pp:correlation-comparison} with $L^2$ of order $\log N$, the laws of the pairs $(z,w)$ are comparable for all overlaps at a distance of order $1/\log N$ from $s$. The lower bound for bounded functions already holds for the configurations with an overlap in $[s,s+2/N]$, by Theorem~\ref{thm:pp:teacher-lower}(1). So for a lower bound at the overlap $s$ the conditions at this single overlap may be enough. This last step is not proved.
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for most $s$ are lower bounds. The lower bound of the formula follows if $\sup_sP(s)$ does not change when the supremum is restricted to a dense set, for example if $P$ is lower semicontinuous. This and the upper bound without uniform integrability are open. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

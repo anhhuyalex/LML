@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherTrainingLoss
-public import TauCeti.Probability.Distributions.Gaussian.Affine
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationComparison
 
 /-!
 # Sharpness of the Parisi formula with a teacher
@@ -67,12 +67,8 @@ theorem teacherParisiValue_congr_of_ae_eq
   have hq (z : ℝ) : QuasiMeasurePreserving (fun y : ℝ => s * z + √(1 - s ^ 2) * y)
       (gaussianReal 0 1) volume := by
     refine ⟨by fun_prop, ?_⟩
-    have e : (gaussianReal 0 1).map (fun y : ℝ => s * z + √(1 - s ^ 2) * y) =
-        gaussianReal (s * z) (.mk (√(1 - s ^ 2) ^ 2) (sq_nonneg _)) := by
-      simp
-    rw [e]
-    refine gaussianReal_absolutelyContinuous _ fun h0 => ?_
-    exact (pow_pos (Real.sqrt_pos.2 hs2) 2).ne' (congrArg NNReal.toReal h0)
+    rw [gaussianReal_map_correlated]
+    exact gaussianReal_absolutelyContinuous _ (Real.toNNReal_pos.2 hs2).ne'
   have hi (q : ℝ → ℝ) (hqm : IsMonotonePath 1 q) :
       ∫ θ, monotonePathRecursion (fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1
         (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) =

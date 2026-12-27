@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 
 /-!
@@ -41,7 +42,8 @@ the limit of the free energy per spin for bounded measurable `f`. Here `f` may b
 ## Main results
 
 * `SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le`: the error of the
-  free energy.
+  free energy. `SpinGlasses.integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le` is the
+  version for the configurations with an overlap in a set.
 * `SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement`: the formula for every `f`
   that can be replaced by bounded functions.
 * `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub`: the formula.
@@ -80,6 +82,75 @@ local notation "teacherLaw[" ν "]" =>
 
 /-! ### Replacement of the activation function -/
 
+/-- **The error of the free energy of the configurations with an overlap in a set.** Let `g` be a
+replacement of `f` with the error function `φ` at every overlap in a set `U` that contains some
+`s₀ ∈ (-1, 1)`, and let the mean error be at most `δ`. Then the free energies of the configurations
+with an overlap in `I ∩ U` differ in mean by at most `M δ`, for `M` patterns and every teacher. The
+condition `hI` says that all overlaps in `I` are in `U`. -/
+theorem integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2)
+    (hφ : Measurable fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2) {U : Set ℝ} {s₀ : ℝ} (hs₀ : s₀ ∈ U)
+    (hs₀' : s₀ ∈ Ioo (-1) 1)
+    (h : ∀ s ∈ U, IsActivationReplacement (ν.prod (gaussianReal 0 1))
+      atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
+        ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
+    {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) {I : Set ℝ} [DecidablePred (· ∈ I)]
+    (hI : ∀ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I → overlap[N, τ, σ] ∈ U) :
+    Integrable (fun x => Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
+      Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))))
+          (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
+      ∫ x, |Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+          Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
+        Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+          Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))|
+            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤ M * δ := by
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  have hlaw (σ : Fin N → ℤˣ) := identDistrib_resampledEnergy (ν := ν) hφ hN τ σ
+  have h0 := (h s₀ hs₀).1
+  have hr : √(1 - s₀ ^ 2) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 ((sq_lt_one_iff_abs_lt_one s₀).2
+    (abs_lt.2 hs₀')))).ne'
+  -- every field is a field at the overlap `s₀`
+  have hfield (z w : ℝ) : s₀ * z + √(1 - s₀ ^ 2) * ((w - s₀ * z) / √(1 - s₀ ^ 2)) = w := by
+    rw [mul_div_cancel₀ _ hr, add_sub_cancel]
+  have hφ0 (θ : Θ) (z w : ℝ) : 0 ≤ φ θ z w := by
+    have h1 := h0.nonneg (θ, z) ((w - s₀ * z) / √(1 - s₀ ^ 2))
+    dsimp only at h1
+    rwa [hfield] at h1
+  rcases isEmpty_or_nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I} with hne | hne
+  · have hδ : 0 ≤ δ := (integral_nonneg fun z => hφ0 _ _ _).trans (h s₀ hs₀).2
+    simpa using mul_nonneg M.cast_nonneg hδ
+  have hrep (θ : Θ) (z : ℝ) (u : (Fin N → ℤˣ) → ℝ)
+      (P : Measure {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}) [IsProbabilityMeasure P] :
+      |Real.log (∫ σ, Real.exp (g θ z (u σ.val)) ∂P) -
+        Real.log (∫ σ, Real.exp (f θ z (u σ.val)) ∂P)| ≤ ∫ σ, φ θ z (u σ.val) ∂P := by
+    have := (Measure.isProbabilityMeasure_map_iff
+      (measurable_subtypeVal.aemeasurable (μ := P))).2 ‹_›
+    have h1 := h0.abs_log_integral_exp_sub_le (θ, z)
+      (fun σ => (u σ - s₀ * z) / √(1 - s₀ ^ 2)) (P.map Subtype.val)
+    dsimp only at h1
+    simpa only [hfield, integral_map measurable_subtypeVal.aemeasurable
+      (Measurable.of_discrete (α := Fin N → ℤˣ)).aestronglyMeasurable] using h1
+  have key := integrable_and_integral_abs_log_sum_exp_sub_le
+    (S := {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I})
+    (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
+    (g := fun _ σ => resampledEnergy[N, f, τ] σ.val)
+    (g' := fun _ σ => resampledEnergy[N, g, τ] σ.val)
+    (φ := fun _ σ => resampledEnergy[N, φ, τ] σ.val) (δ := fun _ => δ)
+    (fun _ σ => measurable_resampledEnergy hf τ σ.val)
+    (fun _ σ => measurable_resampledEnergy hg τ σ.val) (fun _ σ x => hφ0 _ _ _)
+    (fun _ σ => (hlaw σ.val).integrable_iff.2 (h _ (hI _ σ.property)).1.integrable)
+    (fun _ σ => (hlaw σ.val).integral_eq.trans_le (h _ (hI _ σ.property)).2)
+    (fun _ x P _ => hrep x.1.1 x.1.2 (fun σ => overlap[N, τ, σ] * x.1.2 +
+      (patternField[N, σ, x.2] - overlap[N, τ, σ] * patternField[N, τ, x.2])) P) fun _ => 0
+  have hm := (measurable_log_sum_exp_mem (M := M) hg τ I).sub (measurable_log_sum_exp_mem hf τ I)
+  simp only [zero_add, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    ← hTr] at key
+  exact ⟨(hT.integrable_comp hm.aestronglyMeasurable).1 key.1,
+    (hT.integral_comp_of_aestronglyMeasurable hm.norm.aestronglyMeasurable).symm.trans_le key.2⟩
+
 /-- **The error of the free energy with a teacher.** Let `g` be a replacement of `f` with the error
 function `φ` at every overlap `s ∈ [-1, 1]`, and let the mean error be at most `δ`. Then the free
 energies of `M` patterns differ in mean by at most `M δ`, for every teacher. -/
@@ -97,33 +168,20 @@ theorem integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le
       ∫ x, |isingPatternFreeEnergy teacherEnergy[N, g, τ] x -
         isingPatternFreeEnergy teacherEnergy[N, f, τ] x|
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤ M * δ := by
-  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
-  have hTe (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)) :
-      isingPatternFreeEnergy teacherEnergy[N, f, τ] (T x) =
-        isingPatternFreeEnergy resampledEnergy[N, f, τ] x := by
-    simp only [isingPatternFreeEnergy_def, hTr]
-  have hs (σ : Fin N → ℤˣ) : overlap[N, τ, σ] ∈ Icc (-1 : ℝ) 1 :=
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ)
-  have hlaw (σ : Fin N → ℤˣ) := identDistrib_resampledEnergy (ν := ν) hφ hN τ σ
-  have h0 := (h 0 (by norm_num)).1
-  have key := integrable_and_integral_abs_isingPatternFreeEnergy_sub_le (δ := δ)
-    (ρ := typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (U := resampledEnergy[N, f, τ])
-    (U' := resampledEnergy[N, g, τ]) (φ := resampledEnergy[N, φ, τ])
-    (measurable_resampledEnergy hf τ) (measurable_resampledEnergy hg τ)
-    (fun σ x => by simpa using h0.nonneg x.1 _)
-    (fun σ => (hlaw σ).integrable_iff.2 (h _ (hs σ)).1.integrable)
-    (fun σ => (hlaw σ).integral_eq.trans_le (h _ (hs σ)).2)
-    (fun x P _ => by simpa using h0.abs_log_integral_exp_sub_le x.1 (fun σ =>
-      overlap[N, τ, σ] * x.1.2 +
-        (patternField[N, σ, x.2] - overlap[N, τ, σ] * patternField[N, τ, x.2])) P) M
-  have hm : Measurable fun x : Fin M → Θ × (Fin N → ℝ) =>
-      isingPatternFreeEnergy teacherEnergy[N, g, τ] x -
-        isingPatternFreeEnergy teacherEnergy[N, f, τ] x :=
-    (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hg τ)).sub
-      (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ))
-  simp only [← hTe] at key
-  exact ⟨(hT.integrable_comp hm.aestronglyMeasurable).1 key.1,
-    (hT.integral_comp_of_aestronglyMeasurable hm.norm.aestronglyMeasurable).symm.trans_le key.2⟩
+  have e (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → Θ × (Fin N → ℝ)) :
+      isingPatternFreeEnergy teacherEnergy[N, f, τ] x = -Real.log (2 ^ N) +
+        Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ (univ : Set ℝ)},
+          Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))) := by
+    have : Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ (univ : Set ℝ)} := ⟨⟨1, mem_univ _⟩⟩
+    rw [isingPatternFreeEnergy_eq_log_sum_exp, add_comm, ← Finset.log_sum_exp_add_const _
+      Finset.univ_nonempty]
+    simp only [add_comm (-Real.log (2 ^ N))]
+    exact congrArg Real.log (Fintype.sum_equiv (Equiv.subtypeUnivEquiv fun _ => mem_univ _) _ _
+      fun _ => rfl).symm
+  simp only [e, add_sub_add_left_eq_sub]
+  exact integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le hf hg hφ (s₀ := 0) (by norm_num)
+    (by norm_num) h hN τ M fun σ _ =>
+      abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ)
 
 /-- **The error of the variational value** at the overlap `s ∈ (-1, 1)` is at most `α δ`, if `g` is
 a replacement of `f` at this overlap and the mean error is at most `δ`. -/
@@ -229,29 +287,48 @@ theorem tendsto_integral_abs_teacher_of_forall_exists_replacement
 
 /-! ### Activation functions that are uniformly approximable at all overlaps -/
 
-/-- **An activation function for a perceptron with a teacher.** The measurable function `f`
-satisfies the integrability conditions at every overlap `s ∈ [-1, 1]` with the teacher. For every `δ
-> 0` it can be replaced by a bounded measurable function `g`, with an error of at most `δ` in mean
-at every overlap. The function `g` is continuous in the field of the student wherever `f` is.
-Sufficient conditions are `IsTeacherActivation.of_uniform_truncation`,
+/-- **An activation function for a perceptron with a teacher.** Let `l` be a filter on the overlaps
+with the teacher. The measurable function `f` satisfies the integrability conditions at every
+overlap `s` in a set of `l`. For every `δ > 0` it can be replaced by a bounded measurable function
+`g`, with an error of at most `δ` in mean at every overlap in a set of `l`, which may depend on `δ`.
+If `l` is not given, the conditions hold at all overlaps `s ∈ [-1, 1]`. For `l = 𝓝 s` they are
+conditions near one overlap. The function `g` is continuous in the field of the student wherever `f`
+is. Sufficient conditions are `IsTeacherActivation.of_uniform_truncation`,
 `IsTeacherActivation.of_le_add`, `IsTeacherActivation.of_linear_growth` and
 `IsTeacherActivation.of_abs_le`. -/
-structure IsTeacherActivation (ν : Measure Θ) (f : Θ → ℝ → ℝ → ℝ) : Prop where
+structure IsTeacherActivation (ν : Measure Θ) (f : Θ → ℝ → ℝ → ℝ)
+    (l : Filter ℝ := 𝓟 (Icc (-1) 1)) : Prop where
   /-- The function is measurable in all variables together. -/
   measurable : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2
-  /-- The integrability conditions hold at every overlap. -/
-  isIntegrableActivation : ∀ s ∈ Icc (-1 : ℝ) 1,
+  /-- The integrability conditions hold at the overlaps. -/
+  eventually_isIntegrableActivation : ∀ᶠ s in l,
     IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s]
-  /-- A bounded function approximates `f` at all overlaps at the same time. -/
+  /-- A bounded function approximates `f` at all overlaps in a set of `l` at the same time. -/
   exists_replacement : ∀ δ > 0, ∃ (g φ : Θ → ℝ → ℝ → ℝ) (C : ℝ≥0),
     (∀ θ z y, ContinuousAt (f θ z) y → ContinuousAt (g θ z) y) ∧
     Measurable (fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2) ∧ (∀ θ z y, |g θ z y| ≤ C) ∧
     Measurable (fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2) ∧
-    ∀ s ∈ Icc (-1 : ℝ) 1, IsActivationReplacement (ν.prod (gaussianReal 0 1))
+    ∀ᶠ s in l, IsActivationReplacement (ν.prod (gaussianReal 0 1))
       atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
         ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ
 
 namespace IsTeacherActivation
+
+omit [IsProbabilityMeasure ν] in
+/-- The condition for a finer filter, for example for a smaller set of overlaps. -/
+theorem mono {l l' : Filter ℝ} (hf : IsTeacherActivation ν f l) (h : l' ≤ l) :
+    IsTeacherActivation ν f l' where
+  measurable := hf.measurable
+  eventually_isIntegrableActivation := hf.eventually_isIntegrableActivation.filter_mono h
+  exists_replacement δ hδ := by
+    obtain ⟨g, φ, C, h1, h2, h3, h4, h5⟩ := hf.exists_replacement δ hδ
+    exact ⟨g, φ, C, h1, h2, h3, h4, h5.filter_mono h⟩
+
+omit [IsProbabilityMeasure ν] in
+/-- The integrability conditions hold at every overlap `s ∈ [-1, 1]`. -/
+theorem isIntegrableActivation (hf : IsTeacherActivation ν f) (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) :
+    IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s] :=
+  eventually_principal.1 hf.eventually_isIntegrableActivation s hs
 
 /-- **The Parisi formula with a teacher for unbounded activation functions.** The energy of `σ` for
 the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher. If
@@ -266,13 +343,15 @@ theorem tendsto_integral_abs_freeEnergy_sub (hf : IsTeacherActivation ν f) (hα
           (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
   tendsto_integral_abs_teacher_of_forall_exists_replacement hf.measurable hf.isIntegrableActivation
-    (fun δ hδ => let ⟨g, φ, C, _, h⟩ := hf.exists_replacement δ hδ; ⟨g, φ, C, h⟩) hα hM τ
+    (fun δ hδ => let ⟨g, φ, C, _, h⟩ := hf.exists_replacement δ hδ; ⟨g, φ, C, h.1, h.2.1, h.2.2.1,
+      eventually_principal.1 h.2.2.2⟩) hα hM τ
 
 /-- The free energy is integrable. -/
 theorem integrable_freeEnergy (hf : IsTeacherActivation ν f) {N : ℕ} (hN : N ≠ 0)
     (τ : Fin N → ℤˣ) (M : ℕ) : Integrable (fun x => isingPatternFreeEnergy teacherEnergy[N, f, τ] x)
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
   obtain ⟨g, φ, C, -, hg, hC, hφ, hr⟩ := hf.exists_replacement 1 one_pos
+  rw [eventually_principal] at hr
   have h1 := (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le
     (ρ := typedPatternLaw[ν, N]) (measurable_teacherEnergy hg τ)
       (fun σ y => hC _ _ _) M).1.integrable one_le_two
@@ -291,6 +370,7 @@ theorem mul_integral_sub_log_two_le_iSup (hf : IsTeacherActivation ν f) (hα : 
       ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s := by
   refine le_of_forall_pos_le_add fun ε hε => ?_
   obtain ⟨g, φ, C, hgc, hg, hC, hφ, hr⟩ := hf.exists_replacement (ε / (2 * α)) (by positivity)
+  rw [eventually_principal] at hr
   have hfi := hf.isIntegrableActivation
   have hgi (s : ℝ) : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s] :=
     .of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _
@@ -356,64 +436,69 @@ private theorem max_neg_sub_le_of_neg_add_le {t c d J : ℝ} (h : -(c + d) ≤ t
   · linarith [le_max_left (-J - -(2 * d)) 0, le_max_right (-J - -(2 * c)) 0]
   · linarith [le_max_left (-J - -(2 * c)) 0, le_max_right (-J - -(2 * d)) 0]
 
-/-- Truncation at all overlaps at the same time: the lower level is chosen first. -/
-private theorem exists_truncation (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
-    (hi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν])
-    (he : ∀ s ∈ Icc (-1 : ℝ) 1,
+/-- Truncation at all overlaps in a set of a filter at the same time: the lower level is chosen
+first. -/
+private theorem exists_truncation {l : Filter ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hi : ∀ᶠ s in l, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν])
+    (he : ∀ᶠ s in l,
       Integrable (fun z => Real.exp (uncurry atOverlap[f, s] z)) teacherLaw[ν])
-    (hl : ∀ δ > 0, ∃ J, ∀ s ∈ Icc (-1 : ℝ) 1,
+    (hl : ∀ δ > 0, ∃ J, ∀ᶠ s in l,
       ∫ z, max (-J - uncurry atOverlap[f, s] z) 0 ∂teacherLaw[ν] ≤ δ)
-    (hu : ∀ δ > 0, ∃ K, ∀ s ∈ Icc (-1 : ℝ) 1, ∫ z, (Real.exp (uncurry atOverlap[f, s] z) -
+    (hu : ∀ δ > 0, ∃ K, ∀ᶠ s in l, ∫ z, (Real.exp (uncurry atOverlap[f, s] z) -
       Real.exp (min (uncurry atOverlap[f, s] z) K)) ∂teacherLaw[ν] ≤ δ) (hδ : 0 < δ) :
     ∃ (J K : ℝ) (φ : Θ → ℝ → ℝ → ℝ), Measurable (fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2) ∧
-      ∀ s ∈ Icc (-1 : ℝ) 1, IsActivationReplacement (ν.prod (gaussianReal 0 1)) atOverlap[f, s]
+      ∀ᶠ s in l, IsActivationReplacement (ν.prod (gaussianReal 0 1)) atOverlap[f, s]
         (fun θ y => min (max (atOverlap[f, s] θ y) (-J)) K) atOverlap[φ, s] ∧
           ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ := by
   obtain ⟨J, hJ⟩ := hl (δ / 2) (half_pos hδ)
   obtain ⟨K, hK⟩ := hu (Real.exp (-J) * (δ / 2)) (by positivity)
   refine ⟨J, max K (-J), fun θ z y => max (-J - f θ z y) 0 + Real.exp J *
     (Real.exp (max (f θ z y) (-J)) - Real.exp (min (max (f θ z y) (-J)) (max K (-J)))),
-    by fun_prop, fun s hs => ?_⟩
+    by fun_prop, ?_⟩
+  filter_upwards [hi, he, hJ, hK] with s hi he hJ hK
   have hr := isActivationReplacement_truncation (.of_integrable_exp
-    (measurable_uncurry_overlap hf s) (hi s hs) (he s hs)) (he s hs) (le_max_right K (-J))
+    (measurable_uncurry_overlap hf s) hi he) he (le_max_right K (-J))
   have h1 : Integrable (fun z => max (-J - uncurry atOverlap[f, s] z) 0) teacherLaw[ν] :=
-    ((integrable_const _).sub (hi s hs)).sup (integrable_const 0)
-  have h2 := ((he s hs).sub (integrable_exp_min
-    (measurable_uncurry_overlap hf s).aemeasurable (he s hs) K)).const_mul (Real.exp J)
+    ((integrable_const _).sub hi).sup (integrable_const 0)
+  have h2 := (he.sub (integrable_exp_min
+    (measurable_uncurry_overlap hf s).aemeasurable he K)).const_mul (Real.exp J)
   refine ⟨hr, (integral_mono hr.integrable (h1.add h2) fun z => add_le_add_right
     (mul_le_mul_of_nonneg_left exp_max_sub_exp_min_le (Real.exp_pos J).le) _).trans ?_⟩
-  refine (integral_add h1 h2).trans_le ((add_le_add (hJ s hs) ?_).trans_eq (add_halves δ))
+  refine (integral_add h1 h2).trans_le ((add_le_add hJ ?_).trans_eq (add_halves δ))
   rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left (hK s hs) (Real.exp_pos J).le).trans_eq ?_
+  refine (mul_le_mul_of_nonneg_left hK (Real.exp_pos J).le).trans_eq ?_
   rw [← mul_assoc, ← Real.exp_add]
   simp
 
-/-- **Uniform integrability at all overlaps is sufficient.** Let `a θ z` be integrable, and let
-`h = f - a`. Suppose that at every overlap `s ∈ [-1, 1]` the function `h` and its exponential are
+/-- **Uniform integrability is sufficient.** Let `l` be a filter on the overlaps, for example
+the principal filter of `[-1, 1]` or `𝓝 s`. Let `a θ z` be integrable, and let `h = f - a`. Suppose
+that for the overlaps `s` in a set of `l` the function `h` and its exponential are
 integrable, and that the error of a truncation of `h` from below and the error of a truncation of
 `exp h` from above are small, uniformly in `s`. Then `f` is an activation function for the
 perceptron with a teacher. No exponential moment of `a` is needed, because `a` adds the same number
 to the energies of all configurations. The approximation is
 `min (max (f - a) (-J)) K + max (-T) (min a T)`. -/
-theorem of_uniform_truncation (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+theorem of_uniform_truncation {l : Filter ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
     {a : Θ × ℝ → ℝ} (hm : Measurable a) (ha : Integrable a (ν.prod (gaussianReal 0 1)))
     {h : Θ → ℝ → ℝ → ℝ} (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
-    (hi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
-    (he : ∀ s ∈ Icc (-1 : ℝ) 1,
+    (hi : ∀ᶠ s in l, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ᶠ s in l,
       Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
-    (hl : ∀ δ > 0, ∃ J, ∀ s ∈ Icc (-1 : ℝ) 1,
+    (hl : ∀ δ > 0, ∃ J, ∀ᶠ s in l,
       ∫ z, max (-J - uncurry atOverlap[h, s] z) 0 ∂teacherLaw[ν] ≤ δ)
-    (hu : ∀ δ > 0, ∃ K, ∀ s ∈ Icc (-1 : ℝ) 1, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+    (hu : ∀ δ > 0, ∃ K, ∀ᶠ s in l, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
       Real.exp (min (uncurry atOverlap[h, s] z) K)) ∂teacherLaw[ν] ≤ δ) :
-    IsTeacherActivation ν f := by
+    IsTeacherActivation ν f l := by
   obtain rfl : h = fun θ z y => f θ z y - a (θ, z) := by
     ext θ z y
     exact hh θ z y
   have hf' : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2 - a (x.1, x.2.1) := by fun_prop
-  have hI (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) := IsIntegrableActivation.of_integrable_exp
-    (measurable_uncurry_overlap (f := fun θ z y => f θ z y - a (θ, z)) hf' s) (hi s hs) (he s hs)
-  refine ⟨hf, fun s hs => by
-    simpa only [Prod.mk.eta, sub_add_cancel] using (hI s hs).add_const hm ha, fun δ hδ => ?_⟩
+  have hI := (hi.and he).mono fun s h => IsIntegrableActivation.of_integrable_exp
+    (measurable_uncurry_overlap (f := fun θ z y => f θ z y - a (θ, z)) hf' s) h.1 h.2
+  refine ⟨hf, hI.mono fun s hs => by
+    simpa only [Prod.mk.eta, sub_add_cancel] using hs.add_const hm ha, fun δ hδ => ?_⟩
   obtain ⟨J, K, φ, hφ, hr⟩ :=
     exists_truncation (f := fun θ z y => f θ z y - a (θ, z)) hf' hi he hl hu (half_pos hδ)
   obtain ⟨T, hT, hT0⟩ := (((tendsto_integral_max_neg_sub_atTop
@@ -434,13 +519,13 @@ theorem of_uniform_truncation (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1
     fun θ z y h => (((h.sub continuousAt_const).max continuousAt_const).min
       continuousAt_const).add continuousAt_const, by fun_prop,
     fun θ z y => (abs_add_le _ _).trans (add_le_add (abs_min_max_neg_le _ J K)
-      (abs_max_neg_min_right_le hT0 _)), by fun_prop, fun s hs => ?_⟩
-  obtain ⟨h1, h2⟩ := hr s hs
+      (abs_max_neg_min_right_le hT0 _)), by fun_prop, ?_⟩
+  filter_upwards [hI, hr] with s hI ⟨h1, h2⟩
   have hg : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) fun θ y =>
       min (max (f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) - a (θ.1, θ.2)) (-J)) K :=
-    .of_abs_le (((hI s hs).measurable.max measurable_const).min measurable_const)
+    .of_abs_le ((hI.measurable.max measurable_const).min measurable_const)
       fun _ _ => abs_min_max_neg_le _ J K
-  refine ⟨by simpa only [Prod.mk.eta, sub_add_cancel] using h1.add_const (hI s hs) hg ha hki, ?_⟩
+  refine ⟨by simpa only [Prod.mk.eta, sub_add_cancel] using h1.add_const hI hg ha hki, ?_⟩
   refine (integral_add h1.integrable (hki'.comp_fst _)).trans_le
     ((add_le_add h2 ?_).trans_eq (add_halves δ))
   exact (measurePreserving_fst.integral_comp_of_aestronglyMeasurable
@@ -568,8 +653,10 @@ theorem of_le_add (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2
     (f := fun θ z y => f θ z y - a' (θ, z)) (by fun_prop) hb hca hd hl' hu' hs
   have ht {δ : ℝ} (hδ : 0 < δ) := uniform_truncation_of_le
     (f := fun θ z y => f θ z y - a' (θ, z)) hb hca hd hl' hu' hδ
-  exact .of_uniform_truncation hf hm hai (fun _ _ _ => rfl) (fun s hs => (h s hs).1.integrable)
-    (fun s hs => (h s hs).2) (fun _ hδ => (ht hδ).1) fun _ hδ => (ht hδ).2
+  simp only [← eventually_principal] at ht
+  exact .of_uniform_truncation hf hm hai (fun _ _ _ => rfl)
+    (eventually_principal.2 fun s hs => (h s hs).1.integrable)
+    (eventually_principal.2 fun s hs => (h s hs).2) (fun _ hδ => (ht hδ).1) fun _ hδ => (ht hδ).2
 
 end SeparateBounds
 
