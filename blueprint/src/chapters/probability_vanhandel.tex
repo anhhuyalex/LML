@@ -5304,12 +5304,12 @@ carries $\mu_i$ has a point in $U$ and one in $V$, a contradiction.
   \lean{MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist}
   \leanok
 \litsource{used without comment in van Handel, Problem~9.8(f)}
-Let $p\ge1$. On a separable metric space, $W_p(\mu_i,\nu)\to0$ implies $\mu_i\to\nu$ weakly. No moment is assumed to be finite.
+Let $p\ge1$. On a metric space with a $\sigma$-algebra that contains the open sets, $W_p(\mu_i,\nu)\to0$ implies $\mu_i\to\nu$ weakly. No moment is assumed to be finite, and the space need not be separable.
 \end{lemma}
 \begin{proof}
   \leanok
-By Markov's inequality, $W_p(\mu_i,\nu)<\varepsilon^2$ implies that the L\'evy--Prokhorov distance is at most $\varepsilon$ (Tau Ceti's
-\texttt{TauCeti.levyProkhorovEDist\_le\_of\_wassersteinEDist\_lt\_mul\_self}), and this distance metrizes weak convergence.
+By Markov's inequality, $W_p(\mu_i,\nu)\le\varepsilon^2$ implies that the L\'evy--Prokhorov distance is at most $\varepsilon$ (Tau Ceti's
+\texttt{TauCeti.levyProkhorovEDist\_le\_of\_wassersteinEDist\_le\_mul\_self}), and convergence in this distance implies weak convergence.
 \end{proof}
 
 \begin{theorem}[The central limit theorem for triangles]\label{thm:vanhandel:triangle-clt-iff}
