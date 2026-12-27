@@ -10,6 +10,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
+import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Probability.Concentration.Poincare.Herbst
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
@@ -339,22 +340,17 @@ theorem entropy_exp_le_of_strongConvexOn (hH : StrongConvexOn C m H) (hm : m ≠
     have h1 := ((klDiv_ne_top_iff.1 hfin).2.congr (llr_tilted_self hef)).add
       (integrable_const (log (∫ y, exp (f y) ∂μ)))
     exact h1.congr (ae_of_all _ fun x ↦ sub_add_cancel _ _)
-  have hKL := toReal_klDiv_tilted_right hfi hef hfin
-  rw [klDiv_self, ENNReal.toReal_zero] at hKL
-  have hle' := ENNReal.toReal_le_of_le_ofReal (by positivity) hle
-  have hI (u : E → ℝ) :
-      ∫ x, u x ∂μ.tilted f = (∫ x, exp (f x) ∂μ)⁻¹ * ∫ x, u x * exp (f x) ∂μ := by
-    rw [integral_tilted, ← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ by simp only [smul_eq_mul]; ring)
-  rw [hI] at hKL hle'
-  have h2 : (∫ x, exp (f x) ∂μ)⁻¹ * ∫ x, f x * exp (f x) ∂μ - log (∫ x, exp (f x) ∂μ) ≤
-      (2 * m : ℝ)⁻¹ * ((∫ x, exp (f x) ∂μ)⁻¹ * ∫ x, g x ^ 2 * exp (f x) ∂μ) := by
-    push_cast at hle'
-    linarith
-  have h3 := mul_le_mul_of_nonneg_left h2 hM.le
-  rw [Measure.entropy_def]
-  simp only [log_exp, mul_comm (exp _)]
-  refine le_trans (le_of_eq ?_) (h3.trans_eq ?_) <;> field_simp
+  have hlog : Integrable (fun x ↦ exp (f x) * log (exp (f x))) μ := by
+    simpa only [integrable_tilted_iff hef, smul_eq_mul, log_exp] using hfi
+  rw [Measure.entropy_eq_mul_toReal_klDiv μ (ae_of_all _ fun x ↦ (exp_pos _).le) hef hlog]
+  refine (mul_le_mul_of_nonneg_left (ENNReal.toReal_le_of_le_ofReal (by positivity) hle)
+    hM.le).trans_eq ?_
+  rw [integral_tilted, mul_left_comm, ← integral_const_mul]
+  push_cast
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [smul_eq_mul]
+  field_simp
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The weighted squared gradient of `log (φ ^ 2 + ε)` is at most `4 ‖∇φ‖²`. -/

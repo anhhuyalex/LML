@@ -1274,6 +1274,100 @@ The corollary improves the bound of Corollary~\ref{cor:sg-tal:st-log-concave-her
 only. That corollary assumes strong convexity at midpoints only, and it is kept for this reason.
 \end{remark}
 
+\section{$T_2$ and logarithmic Sobolev inequalities (van Handel, Problem~4.13)}
+
+\begin{theorem}[Otto and Villani]\label{thm:vanhandel:otto-villani}
+  \lean{MeasureTheory.Measure.LogSobolevInequality.satisfiesT1,
+    MeasureTheory.Measure.LogSobolevInequality.sq_wassersteinEDist_two_le}
+  \leanok
+  \uses{thm:vanhandel:gozlan}
+\litsource{van Handel, Problem~4.13(a)}
+Let $\mu$ be a probability measure on a finite-dimensional real inner product space with
+$\mathrm{Ent}_\mu(f^2)\le2\sigma^2\int\|\nabla f\|^2\,d\mu$ for all smooth $f$, where $\sigma>0$. Then
+$W_2(\nu,\mu)^2\le2\sigma^2D(\nu\|\mu)$ for every probability measure $\nu$. The inequality for $W_1$ holds for every norm and
+$\sigma\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gozlan}
+By Herbst's argument a $1$-Lipschitz function is $\sigma^2$-subgaussian under $\mu$, which is $T_1$ by the Bobkov--G\"otze theorem.
+The logarithmic Sobolev inequality tensorizes: $\mu^{\otimes n}$ satisfies it with the same constant for the Euclidean norm. So
+$\mu^{\otimes n}$ satisfies $T_1$ with the same constant for all $n$, and Theorem~\ref{thm:vanhandel:gozlan} gives $T_2$ for $\mu$.
+The three ingredients before Gozlan's theorem are in Tau Ceti.
+\end{proof}
+
+\begin{lemma}[Increments of a mean]\label{lem:vanhandel:mean-increment}
+  \lean{TauCeti.klDiv_tilted_le_ofReal_integral_sub_integral,
+    TauCeti.ofReal_integral_sub_integral_le_eLpNorm_mul_wassersteinEDist}
+  \leanok
+\litsource{van Handel, Problem~4.13, parts~(a) and~(b) of the second list; part~(b) is stated
+there for convex and concave functions on $\mathbb R^d$ and $p=2$}
+\begin{enumerate}
+\item If $\mu$ is a probability measure, $d\mu_f=e^fd\mu/\int e^fd\mu$, and $f$ is integrable for $\mu$ and $\mu_f$, then
+$D(\mu_f\|\mu)\le\int f\,d\mu_f-\int f\,d\mu$. Note that $\mathrm{Ent}_\mu(e^f)=D(\mu_f\|\mu)\int e^f\,d\mu$.
+\item Let $\mu,\nu$ be probability measures on a separable pseudometric space and $\frac1p+\frac1q=1$. If $f$ is integrable for
+both, and $f(x)-f(y)\le g(x)d(x,y)$ for all $x,y$, then $\int f\,d\nu-\int f\,d\mu\le\|g\|_{L^q(\nu)}W_p(\nu,\mu)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $D(\mu_f\|\mu)=\int f\,d\mu_f-\log\int e^f\,d\mu$, and $\log\int e^f\,d\mu\ge\int f\,d\mu$ by Jensen's inequality.
+(2) For a coupling $\rho$ of $\nu$ and $\mu$ the left side is $\int(f(x)-f(y))\,d\rho\le\int g(x)d(x,y)\,d\rho$. Use H\"older's inequality
+and take the infimum over $\rho$.
+\end{proof}
+
+\begin{theorem}[$T_2$ implies logarithmic Sobolev inequalities for convex and concave functions]\label{thm:vanhandel:t2-convex-lsi}
+  \lean{TauCeti.klDiv_tilted_le_of_forall_sub_le_left_mul_dist,
+    TauCeti.klDiv_tilted_le_of_forall_sub_le_right_mul_dist,
+    TauCeti.klDiv_tilted_le_of_hasSubgradientWithinAt}
+  \leanok
+  \uses{lem:vanhandel:mean-increment, lem:vanhandel:transport-moment}
+\litsource{van Handel, Problem~4.13, part~(c) of the second list; the version on metric spaces is not in the notes}
+Let $\mu$ be a probability measure on a separable pseudometric space which is standard Borel and whose open sets are
+measurable, with $W_2(\nu,\mu)^2\le2\sigma^2D(\nu\|\mu)$ for every $\nu$ of finite relative entropy.
+\begin{enumerate}
+\item If $f(x)-f(y)\le g(x)d(x,y)$ for all $x,y$, the functions $e^f$ and $fe^f$ are $\mu$-integrable and $g\in L^2(\mu_f)$, then
+$D(\mu_f\|\mu)\le2\sigma^2\int g^2\,d\mu_f$. For a convex $f$ on a finite-dimensional normed space
+one can take for $g(x)$ the norm of any subgradient at $x$, so $g=\|\nabla f\|$ if $f$ is differentiable, and this is
+$\mathrm{Ent}_\mu(e^f)\le2\sigma^2\int\|\nabla f\|^2e^f\,d\mu$.
+\item If $f(x)-f(y)\le g(y)d(x,y)$ for all $x,y$ and $g\in L^2(\mu)$, then $D(\mu_f\|\mu)\le2\sigma^2\int g^2\,d\mu$, and the
+relative entropy is finite. For concave $f$ and $g=\|\nabla f\|$ this is
+$\mathrm{Ent}_\mu(e^f)\le2\sigma^2\int\|\nabla f\|^2\,d\mu\int e^f\,d\mu$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:mean-increment, lem:vanhandel:transport-moment}
+(1) Let $D=D(\mu_f\|\mu)$. Lemma~\ref{lem:vanhandel:mean-increment} with $p=q=2$ and the hypothesis give
+$D\le\|g\|_{L^2(\mu_f)}\sqrt{2\sigma^2D}$. As $D<\infty$, this is $D\le2\sigma^2\|g\|^2_{L^2(\mu_f)}$. The function $f$ is $\mu$-integrable, because
+$f\le e^f$ and $f(y)\ge f(x_0)-g(x_0)d(x_0,y)$, and $\mu$ has a second moment by Lemma~\ref{lem:vanhandel:transport-moment}.
+(2) Apply the lemma to $-f$ with the roles of $\mu$ and $\mu_f$ exchanged. Here $f$ grows at most linearly, and $\mu$ has all
+exponential moments of the distance because $T_2$ implies $T_1$, so all integrability conditions hold.
+\end{proof}
+
+\begin{corollary}[Concentration of concave functions]\label{cor:vanhandel:concave-concentration}
+  \lean{TauCeti.hasSubgammaMGF_of_forall_sub_le_right_mul_dist,
+    TauCeti.hasSubgammaMGF_of_hasSubgradientWithinAt_neg,
+    ConcaveOn.hasSubgammaMGF_of_forall_sq_wassersteinEDist_two_le}
+  \leanok
+  \uses{thm:vanhandel:t2-convex-lsi}
+\litsource{van Handel, Problem~4.13, part~(d) of the second list}
+In the situation of (2), $\int e^{\lambda(f-\int f\,d\mu)}\,d\mu\le e^{2\lambda^2\sigma^2\int g^2\,d\mu}$ for every $\lambda\ge0$. In particular, the upper
+tail of a differentiable concave $f$ is subgaussian with the variance proxy $4\sigma^2\int\|\nabla f\|^2\,d\mu$, if this is finite.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:t2-convex-lsi}
+Apply (2) to $\lambda f$ and $\lambda g$. This gives $\mathrm{Ent}_\mu(e^{\lambda f})\le2\lambda^2\sigma^2\int g^2d\mu\int e^{\lambda f}d\mu$, and Herbst's argument
+finishes the proof.
+\end{proof}
+
+\begin{remark}
+The variance proxy contains the mean of $\|\nabla f\|^2$, while the bound for Lipschitz functions contains its supremum. The price is a
+factor $4$. The notes also mention a measure on $\mathbb R$ which satisfies $T_2$ but no logarithmic Sobolev inequality, without
+the verification; this example is not formalized.
+\end{remark}
+
 \section{The $L^1$--$L^2$ inequality and sharp thresholds (van Handel, Section~8.3)}
 
 \begin{lemma}[Norms between $L^1$ and $L^2$]\label{lem:vanhandel:interpolation}

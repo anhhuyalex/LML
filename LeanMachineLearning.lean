@@ -1454,6 +1454,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+public import LeanMachineLearning.ForMathlib.Probability.LogSobolevTransport
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.BakryEmery
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity

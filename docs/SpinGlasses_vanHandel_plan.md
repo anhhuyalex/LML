@@ -90,6 +90,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Transport-entropy inequalities in dual form and as inf-convolution inequalities, for two measures and a general cost (Problem 4.14(b)) | `TauCeti.forall_transportCost_le_klDiv_iff`, `…_iff_iInf`, `TauCeti.forall_wassersteinEDist_rpow_le_iff_iInf` | `ForMathlib/Probability/InfConvolutionInequality.lean` |
 | `T₂` implies a Poincaré inequality, on metric spaces with any bound for the descending slope (Problem 4.14(d)) | `TauCeti.evariance_le_of_forall_sq_wassersteinEDist_two_le`, `TauCeti.poincareInequality_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/TransportPoincare.lean` |
 | Uniformly log-concave measures on a convex set, any norm: weighted Prékopa–Leindler, the `T₂` inequality, the log-Sobolev inequality and Gaussian concentration (Problem 3.19(d)) | `MeasureTheory.lintegral_exp_rpow_mul_lintegral_exp_rpow_le_of_strongConvexOn`, `MeasureTheory.sq_wassersteinEDist_two_le_of_strongConvexOn`, `MeasureTheory.logSobolevInequality_of_strongConvexOn`, `MeasureTheory.integrable_and_hasSubgaussianMGF_of_strongConvexOn` | `ForMathlib/Probability/Moments/LogConcave/{WeightedPrekopaLeindler,TransportInequality,LogSobolev}.lean` |
+| The Otto–Villani theorem by Gozlan's theorem; `T₂` implies logarithmic Sobolev inequalities for convex and concave functions, on metric spaces; concentration of concave functions (Problem 4.13) | `MeasureTheory.Measure.LogSobolevInequality.sq_wassersteinEDist_two_le`, `TauCeti.klDiv_tilted_le_of_forall_sub_le_left_mul_dist`, `…_right_mul_dist`, `ConcaveOn.hasSubgammaMGF_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/LogSobolevTransport.lean` |
 
 ## Available already (not redone)
 
@@ -275,6 +276,8 @@ LML: the mean form with the empirical Rademacher complexity
   abstract statement would have no examples; part (d) has a direct proof by Prékopa–Leindler.
 * `LogConcave/Poincare.lean` and `Herbst.lean` assume strong convexity at midpoints only, which is the hypothesis of Talagrand's Theorem 3.1.4.
   They are not corollaries of the new log-Sobolev inequality, which needs `StrongConvexOn`.
+* Problem 4.13(a) is for inner product spaces, because Tau Ceti's tensorization of the log-Sobolev inequality is. The
+  `T₂` inequality for uniformly log-concave measures has its own proof, which works for every norm.
 
 ## To do
 
