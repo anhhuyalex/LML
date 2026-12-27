@@ -92,10 +92,10 @@ theorem immigrationDeathLaw_add_one : immigrationDeathLaw r p (k + 1) =
   simp only [ENNReal.smul_def, Measure.conv_smul_left, Measure.conv_assoc, immigrationDeathLaw_def]
 
 /-- The generating function of the immigration-death law. -/
-theorem pgf_immigrationDeathLaw {t : ℝ} (ht : |t| ≤ 1) :
+theorem pgf_immigrationDeathLaw (t : ℝ) :
     TauCeti.Probability.pgf id (immigrationDeathLaw r p k) t =
       (1 - p + p * t) ^ k * Real.exp (r * (1 - p) * (t - 1)) := by
-  rw [immigrationDeathLaw_def, Measure.pgf_conv_of_abs_le_one _ _ ht,
+  rw [immigrationDeathLaw_def, Measure.pgf_conv,
     TauCeti.Probability.pgf_binomial, TauCeti.Probability.pgf_poissonMeasure]
   simp
 
@@ -109,19 +109,14 @@ theorem bind_immigrationDeathLaw : (immigrationDeathLaw r p k).bind (immigration
     isProbabilityMeasure_bind hm (ae_of_all _ fun _ ↦ inferInstance)
   refine TauCeti.Probability.measure_eq_of_pgf_eqOn fun t ht ↦ ?_
   have ht1 : |t| ≤ 1 := (abs_lt.2 ht).le
-  have hu : |1 - (q : ℝ) + q * t| ≤ 1 := by
-    have hq0 := q.property.1
-    have hq1 := q.property.2
-    rw [abs_le]
-    constructor <;> nlinarith [ht.1, ht.2]
   have hint : Integrable (fun n : ℕ ↦ t ^ n)
       ((immigrationDeathLaw r p k).bind (immigrationDeathLaw r q)) :=
     TauCeti.Probability.integrable_pow_of_abs_le_one aemeasurable_id ht1
   have hq (n : ℕ) : ∫ m, t ^ m ∂immigrationDeathLaw r q n =
       (1 - q + q * t) ^ n * Real.exp (r * (1 - q) * (t - 1)) := by
-    simpa only [TauCeti.Probability.pgf_def, id_eq] using pgf_immigrationDeathLaw ht1
-  have hp := pgf_immigrationDeathLaw (r := r) (p := p) (k := k) hu
-  rw [pgf_immigrationDeathLaw ht1]
+    simpa only [TauCeti.Probability.pgf_def, id_eq] using pgf_immigrationDeathLaw t
+  have hp := pgf_immigrationDeathLaw (r := r) (p := p) (k := k) (1 - q + q * t)
+  rw [pgf_immigrationDeathLaw t]
   simp only [TauCeti.Probability.pgf_def, id_eq] at hp ⊢
   rw [Measure.integral_bind hm hint]
   simp only [hq, integral_mul_const, hp]

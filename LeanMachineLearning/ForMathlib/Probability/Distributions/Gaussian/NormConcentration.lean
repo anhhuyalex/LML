@@ -27,8 +27,6 @@ range of the quadratic exponential moments: `∫ exp (α ‖x‖²) ∂μ < ∞`
 
 ## Main results
 
-* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_abs_sub_integral`: the Borell-TIS
-  inequality for `sup |f|`.
 * `ProbabilityTheory.IsGaussianProcess.abs_integral_iSup_sub_le_of_isMedian`: the mean and the
   medians of the supremum of a Gaussian field.
 * `ProbabilityTheory.IsGaussian.hasSubgaussianMGF_norm_sub_integral`: concentration of the norm.
@@ -50,42 +48,6 @@ namespace ProbabilityTheory
 section Field
 
 variable {Ω T : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Countable T] {f : T → Ω → ℝ}
-
-/-- **The Borell-TIS inequality for `sup |f|`.** For a Gaussian field on a countable set with
-almost surely bounded paths, `sup |f|` minus its mean is sub-Gaussian. The variance proxy is the
-largest variance. -/
-theorem IsGaussianProcess.hasSubgaussianMGF_iSup_abs_sub_integral (hf : IsGaussianProcess f P)
-    (hbdd : ∀ᵐ ω ∂P, BddAbove (range fun t ↦ |f t ω|)) :
-    HasSubgaussianMGF (fun ω ↦ (⨆ t, |f t ω|) - ∫ ω', ⨆ t, |f t ω'| ∂P)
-      (⨆ t, Var[f t; P]).toNNReal P := by
-  have := hf.isProbabilityMeasure
-  cases isEmpty_or_nonempty T
-  · simp
-  have hV := bddAbove_range_variance_of_bddAbove_abs hf.hasGaussianLaw_eval hbdd
-  -- `|f|` is the maximum of `f` and `-f`, so index the field by `T` and a sign.
-  set g : T × Bool → Ω → ℝ := fun p ω ↦ (if p.2 then 1 else -1 : ℝ) • f p.1 ω with hg
-  have hgG : IsGaussianProcess g P :=
-    (hf.comp_right Prod.fst).smul fun p : T × Bool ↦ if p.2 then 1 else -1
-  have hle (p : T × Bool) (ω : Ω) : g p ω ≤ |f p.1 ω| := by
-    rcases p with ⟨t, _ | _⟩ <;> simp [hg, neg_le_abs, le_abs_self]
-  have hvar (p : T × Bool) : Var[g p; P] = Var[f p.1; P] := by
-    rcases p with ⟨t, _ | _⟩ <;> simp [hg, variance_fun_neg]
-  have hgb : ∀ᵐ ω ∂P, BddAbove (range fun p ↦ g p ω) := hbdd.mono fun ω ⟨C, hC⟩ ↦
-    ⟨C, forall_mem_range.2 fun p ↦ (hle p ω).trans (hC (mem_range_self p.1))⟩
-  have hsup : (fun ω ↦ ⨆ p, g p ω) =ᵐ[P] fun ω ↦ ⨆ t, |f t ω| := by
-    filter_upwards [hbdd, hgb] with ω h1 h2
-    refine (ciSup_le fun p ↦ (hle p ω).trans (le_ciSup h1 p.1)).antisymm (ciSup_le fun t ↦ ?_)
-    exact abs_le'.2 ⟨by simpa [hg] using le_ciSup h2 (t, true),
-      by simpa [hg] using le_ciSup h2 (t, false)⟩
-  have hsupV : ⨆ p, Var[g p; P] = ⨆ t, Var[f t; P] := by
-    simp only [hvar]
-    exact Prod.fst_surjective.iSup_comp fun t ↦ Var[f t; P]
-  have hgV : BddAbove (range fun p ↦ Var[g p; P]) := by
-    simp only [hvar]
-    exact hV.mono (range_comp_subset_range Prod.fst fun t ↦ Var[f t; P])
-  have h := hgG.hasSubgaussianMGF_iSup_sub_integral hgb hgV
-  rw [hsupV, integral_congr_ae hsup] at h
-  exact h.congr (hsup.mono fun ω hω ↦ congrArg (· - _) hω)
 
 /-- **Mean and median of the supremum of a Gaussian field:** they differ by at most
 `√(2 σ² log 2)`, where `σ²` is the largest variance. -/
@@ -171,10 +133,10 @@ theorem hasSubgaussianMGF_norm_sub_integral :
   obtain ⟨D, hDc, hne, hD, hG, hsup⟩ := exists_countable_iSup_abs_eq_norm μ
   have := hDc.to_subtype
   have := hne.to_subtype
-  have h := hG.hasSubgaussianMGF_iSup_abs_sub_integral (ae_of_all _ fun x ↦ (hsup x).1)
-  simp only [(hsup _).2] at h
-  exact h.mono <| Real.toNNReal_le_toNNReal <| ciSup_le fun φ ↦
-    le_ciSup (bddAbove_range_variance_closedBall μ) ⟨φ, hD φ.property⟩
+  have h := hG.hasSubgaussianMGF_iSup_abs_sub_integral
+    (fun φ ↦ (le_ciSup (bddAbove_range_variance_closedBall μ) ⟨φ, hD φ.property⟩).trans
+      (le_coe_toNNReal _)) (ae_of_all _ fun x ↦ (hsup x).1)
+  simpa only [(hsup _).2] using h
 
 /-- **The Landau-Shepp-Marcus-Fernique theorem:** for a Gaussian measure on a separable Banach
 space, centred or not, `exp (α ‖x‖²)` is integrable if and only if `2 σ² α < 1`, where `σ²` is the

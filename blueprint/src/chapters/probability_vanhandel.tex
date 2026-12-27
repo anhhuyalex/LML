@@ -790,7 +790,8 @@ each of its medians.
 \begin{proof}
   \leanok
 The statement that $\sup_tX_t$ is $\tau^2$-sub-Gaussian about its mean, which is part (a) of the problem for a finite set $T$,
-is the Borell--TIS inequality, which is taken from Tau Ceti. (1) Apply it to the family consisting of all $X_t$ and all $-X_t$.
+is the Borell--TIS inequality, which is taken from Tau Ceti, together with (1): apply it to the family consisting of all $X_t$ and
+all $-X_t$.
 (2) Apply Lemma~\ref{lem:vanhandel:subgaussian-quantile}.
 \end{proof}
 
@@ -6455,7 +6456,7 @@ $P_tf(k)=\int f\,d\pi_{e^{-t}}(k,\cdot)$. The binomial variable counts the survi
 \end{theorem}
 \begin{proof}
   \leanok
-For $|x|\le1$ the generating function of $\pi_p(k,\cdot)$ is $(1-p+px)^k\,e^{\lambda(1-p)(x-1)}$. Inserting $1-q+qx$ for $x$ and
+The generating function of $\pi_p(k,\cdot)$ is $(1-p+px)^k\,e^{\lambda(1-p)(x-1)}$. Inserting $1-q+qx$ for $x$ and
 multiplying by $e^{\lambda(1-q)(x-1)}$ gives the function with the parameter $pq$. This is (1), and the case $p=0$ is (2). The first of
 $k+1$ individuals survives with probability $p$, so
 \[
