@@ -53,7 +53,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
 | Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
-| Covering numbers under an `L^{2p}` bound and the iteration method (Theorem 7.45, Corollaries 7.47 to 7.49) | `FunctionClass.log_card_le_of_separated_of_moment_le`, `…log_card_le_of_separated_iterate`, `…log_card_le_of_separated_of_decay`, `…lintegral_sqrt_log_card_le`, `…lintegral_sqrt_dim_le` | `ForMathlib/Combinatorics/FatShatteringIteration.lean` |
+| Covering numbers under an `L^{β p}` bound, `p ≥ 1`, `β > 1`, and the iteration method (Theorem 7.45, Remark 7.46, Example 7.44, Corollaries 7.47 to 7.49, Problems 7.15 and 7.16(e)) | `FunctionClass.log_card_le_of_separated_of_moment_le`, `…exists_card_eq_of_separated_of_moment_eq`, `…log_card_le_of_separated_iterate`, `…log_card_le_of_separated_of_decay`, `…lintegral_sqrt_log_card_le`, `…lintegral_sqrt_dim_le` | `ForMathlib/Combinatorics/{FatShatteringMomentCovering,FatShatteringIteration}.lean` |
 | Sanov's theorem: upper bound for compact sets with an explicit constant (Problem 4.12), and the full large deviation principle for tight laws (exponential tightness, good rate function) | `ProbabilityTheory.exists_forall_pi_empiricalMeasure_mem_le`, `…hasLDP_map_empiricalMeasure`, `…isGoodRateFunction_klDiv` | `ForMathlib/Probability/SanovUpperBound.lean`, `ForMathlib/Probability/Sanov.lean` |
 | Lower bound of Sanov's theorem (Theorem 4.32), second countable spaces; the change-of-measure bound behind it | `ProbabilityTheory.neg_iInf_klDiv_le_liminf_log_pi_empiricalMeasure`, `…eventually_exp_le_pi_of_klDiv_ne_top` | `ForMathlib/Probability/SanovLowerBound.lean` |
 | Gozlan's theorem (Theorem 4.31, all three equivalent conditions), Polish spaces, no moment assumption | `ProbabilityTheory.tfae_quadratic_transport_dimension_free_concentration`, `ProbabilityTheory.sq_wassersteinEDist_le_mul_klDiv_of_forall_measureReal_le` | `ForMathlib/Probability/DimensionFreeConcentration.lean` |
@@ -146,7 +146,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Problem 6.5(a),(b),(d): the corners of a rectangle: width, entropy integral, Sudakov's bound | `OrthonormalBasis.gaussianWidth_abs_inner_eq`, `….lintegral_sqrt_log_coveringNumber_abs_inner_eq_le`, `….mul_sqrt_log_coveringNumber_abs_inner_eq_le` | `ForMathlib/Probability/Distributions/Gaussian/RectangleProcess.lean` |
 | Problems 6.6, 6.7(c), 6.9: the sequence `g n / √(1 + log n)`: bounded supremum, infinite global and local entropy integrals, a labelled net | `ProbabilityTheory.expectedSup_logarithmicSequence_le`, `….iSup_lintegral_sqrt_log_externalCoveringNumber_logarithmicSequence_eq_top`, `….chainingFunctional_logarithmicSequence_le` | `ForMathlib/Probability/Distributions/Gaussian/LogarithmicSequence.lean`, `ForMathlib/Topology/MetricSpace/OrthogonalSequenceEntropy.lean` |
 | Problems 6.7(a), 6.8: chaining with local covering numbers; the chaining functional is bounded by entropy integrals | `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall`, `Metric.chainingFunctional_le_iSup_lintegral_externalCoveringNumber_closedBall` | `ForMathlib/Topology/MetricSpace/LocalEntropyChaining.lean`, `ForMathlib/Probability/Moments/LabelledChaining.lean` |
-| Problem 7.16(a),(b): covering numbers in the supremum norm from the fat-shattering dimension | `FunctionClass.log_card_le_of_forall_exists_le_abs_sub`, `FunctionClass.exists_finset_cover_forall_abs_sub_lt` | `ForMathlib/Combinatorics/FatShatteringSupNorm.lean` |
+| Problem 7.16(a)-(d): covering numbers in the supremum norm from the fat-shattering dimension | `FunctionClass.log_card_le_of_forall_exists_le_abs_sub`, `FunctionClass.exists_finset_cover_forall_abs_sub_lt`, `MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le` | `ForMathlib/Combinatorics/FatShatteringSupNorm.lean`, `ForMathlib/Probability/Moments/MedianSmallDeviation.lean` |
 | Problem 7.17: iteration of Sudakov's inequality over the scales | `Metric.HasSeparatedGrowthAt.log_externalCoveringNumber_le`, `ProbabilityTheory.IsGaussianProcess.log_externalCoveringNumber_le_sum_expectedSup`, `ProbabilityTheory.log_externalCoveringNumber_le_of_subset_closedBall` | `ForMathlib/Topology/MetricSpace/EntropyIteration.lean`, `ForMathlib/Probability/Distributions/Gaussian/LocalModulusEntropy.lean` |
 | Problem 9.4(a)-(d): convergence through subsequences, vague compactness | `tendsto_of_forall_strictMono_tendsto_eq`, `MeasureTheory.exists_strictMono_hasVagueLimit`, `MeasureTheory.hasVagueLimit_of_forall_strictMono` | `ForMathlib/Topology/SubseqTendsto.lean`, `ForMathlib/MeasureTheory/Measure/VagueSubsequence.lean` |
 | Lemma 9.21, Problem 9.10: the covariance identity for the Ornstein-Uhlenbeck potential | `ProbabilityTheory.covariance_eq_integral_inner_gradient_ouPotential`, `….lintegral_sq_enorm_fderiv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/CovariancePotential.lean` |
@@ -541,7 +541,9 @@ LML: the mean form with the empirical Rademacher complexity
 * Problems 6.6-6.9: orthonormal variables are enough, so no Gaussian law is assumed; the upper bound is for
   sub-Gaussian variables without independence. The metric statements are for a space with an enumeration
   `z : ℕ ≃ T`, because `ℕ` has its own metric.
-* Problem 7.16(b): the factor is `max 2 (log n)`, because the bound for the covering numbers in `L^p` needs `2 ≤ p`.
+* Problems 7.15, 7.16(c)-(e): the weights are `n ^ (1 / s)` with `s ≥ 2` and `p ≤ s ^ m`, `m` a natural number, in place of
+  `p ^ δ`; `s = p`, `m = 1` gives the constants of the notes back. The covering bound under an `L^{β p}` bound
+  comes from the bounded case by truncation; Proposition 7.54 is kept as a result but no longer used.
 * The constants 80, 256, 9, 2048 and 1024 in Problems 6.5, 6.7 and 7.17 are not optimized.
 * Problem 9.10: the Poincaré inequality is not stated again, because
   `memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian` has it for more functions.
@@ -584,13 +586,9 @@ LML: the mean form with the empirical Rademacher complexity
   of `T` for separable or continuous processes is not done (no caller). The index could be a
   pseudo-emetric space; no caller.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
-* Section 7.4: the constants `205`, `820`, `1640`, `13000`, `14` and the shattering scale `ε / 153`
-  are not optimized. Weak extraction takes `ε ≤ 2 a` (beyond that no two functions are separated).
-  Theorem 7.45 is stated for a finite separated set; the lower half of Corollary 7.49 needs, at each
-  scale, a shattered set of the size `d` which is integrated. Example 7.44 is not
-  formalized (it shows that an `L^2` bound does not suffice in Theorem 7.45).
-* The covering bounds for functions bounded by `1` are kept beside Theorem 7.45: their constants
-  `15` and `34` are far better than `205` and `153`.
+* Section 7.4: the constants `15`, `120`, `240`, `2856`, `14` and the shattering scales `ε / 34`, `ε / 68`
+  are not optimized. Theorem 7.45 is stated for a finite separated set; the lower half of Corollary 7.49
+  needs, at each scale, a shattered set of the size `d` which is integrated.
 * Cubes have levels in `ε ℤ`, as in Definition 7.31: the counting bound needs finitely many
   levels. The counting principle itself holds for any "lower/upper" sets with disjointness; no
   caller.

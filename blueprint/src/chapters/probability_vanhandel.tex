@@ -7354,17 +7354,21 @@ $f\le h$ on $J$ and $f\ge h+\varepsilon$ on $I\setminus J$.
 \begin{lemma}[Small deviations around the median]\label{lem:vanhandel:small-deviation}
   \lean{MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le, MeasureTheory.Measure.IsMedian.measureReal_setOf_lt_abs_sub_le}
   \leanok
-\litsource{van Handel, Lemmas~7.37 and~7.51}
-Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $p\ge2$, $\varepsilon>0$, and suppose that
-$\nu(-\infty,b]^{1/p}+\nu[b+\varepsilon,\infty)^{1/p}\le1$ for all $b$. Then
-$\nu\{|x-M|>k\varepsilon\}\le2\cdot2^{-p^k}$ for all $k$ and $\int|x-M|^p\,d\nu\le(3\varepsilon)^p$.
+\litsource{van Handel, Lemmas~7.37 and~7.51, Problem~7.16(c)}
+Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $s\ge2$, $\varepsilon>0$, and suppose that
+$\nu(-\infty,b]^{1/s}+\nu[b+\varepsilon,\infty)^{1/s}\le1$ for all $b$. Then
+$\nu\{|x-M|>k\varepsilon\}\le2\cdot2^{-s^k}$ for all $k$, and
+$\int|x-M|^p\,d\nu\le(\tfrac32(m+1)\varepsilon)^p$ whenever $2\le p\le s^m$. The lemmas of the notes are the case
+$s=p$, $m=1$, with $(3\varepsilon)^p$; for $\delta=1/m$ and $s=p^\delta$ this is Problem~7.16(c), with a constant
+of order $1/\delta$.
 \end{lemma}
 \begin{proof}
   \leanok
 With $q=\nu(M+k\varepsilon,\infty)$, the assumption at $b=M+k\varepsilon$ gives
-$\nu[b+\varepsilon,\infty)^{1/p}\le1-(1-q)^{1/p}\le q$, so $q$ is replaced by $q^p$ after a step of
+$\nu[b+\varepsilon,\infty)^{1/s}\le1-(1-q)^{1/s}\le q$, so $q$ is replaced by $q^s$ after a step of
 $\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. Then sum
-$|x-M|^p\le\varepsilon^p+\sum_{k\ge0}((k+2)\varepsilon)^p1_{|x-M|>(k+1)\varepsilon}$.
+$|x-M|^p\le(m\varepsilon)^p+\sum_{k\ge0}((m+k+1)\varepsilon)^p1_{|x-M|>(m+k)\varepsilon}$, where
+$s^{m+k}\ge p\,2^k$.
 \end{proof}
 
 \begin{theorem}[Counting principle for function classes]\label{thm:vanhandel:pajor-split}
@@ -7387,30 +7391,32 @@ shattered by $G$ is at least the sum of the numbers for $G_-$ and $G_+$.
   \lean{FunctionClass.exists_split_of_separated}
   \leanok
 \litsource{van Handel, Proposition~7.36 and proof of Theorem~7.50}
-Let $\mu$ be a probability measure on $X$, $p\ge2$, $\varepsilon>0$, and $G$ a finite class with $|G|\ge2$ and
-$\int|f-g|^p\,d\mu\ge(17\varepsilon)^p$ for distinct $f,g\in G$. Then there are $x$, $k$ with
-$|G|^{1/p}<|G_-|^{1/p}+|G_+|^{1/p}$.
+Let $\mu$ be a probability measure on $X$, $s\ge2$ and $2\le p\le s^m$ with $m\in\mathbb N$, $\varepsilon>0$, and $G$ a finite
+class with $|G|\ge2$ and $\int|f-g|^p\,d\mu\ge(\tfrac{17}2(m+1)\varepsilon)^p$ for distinct $f,g\in G$. Then there
+are $x$, $k$ with $|G|^{1/s}<|G_-|^{1/s}+|G_+|^{1/s}$. The notes have $s=p$, $m=1$, and then the separation is
+$17\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:small-deviation}
 Otherwise, for each $x$ the law of $f(x)$ for $f$ uniform in $G$ satisfies the hypothesis of
-Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that $\mathbf E|f(x)-M_x|^p\le(6\varepsilon)^p$
-and $\mathbf E|f(x)-g(x)|^p\le(12\varepsilon)^p$ for independent $f,g$. Integrating over $x$ contradicts the
-separation, since $f\ne g$ with probability at least $\frac12$ and $17^p>2\cdot12^p$.
+Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that, with $\eta=(m+1)\varepsilon$,
+$\mathbf E|f(x)-M_x|^p\le(3\eta)^p$ and $\mathbf E|f(x)-g(x)|^p\le(6\eta)^p$ for independent $f,g$. Integrating
+over $x$ contradicts the separation, since $f\ne g$ with probability at least $\frac12$ and
+$(\frac{17}2)^p>2\cdot6^p$.
 \end{proof}
 
 \begin{theorem}[A separated class shatters many cubes]\label{thm:vanhandel:separated-cubes}
   \lean{FunctionClass.exists_finset_shattersCube_of_separated}
   \leanok
 \litsource{van Handel, Theorems~7.32 and~7.50}
-Under the assumptions of Theorem~\ref{thm:vanhandel:controlled-splitting}, $G$ shatters at least $|G|^{1/p}$
+Under the assumptions of Theorem~\ref{thm:vanhandel:controlled-splitting}, $G$ shatters at least $|G|^{1/s}$
 $\varepsilon$-cubes.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:pajor-split, thm:vanhandel:controlled-splitting}
-Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/p}$.
+Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/s}$.
 \end{proof}
 
 \begin{theorem}[Sauer--Shelah analogue]\label{thm:vanhandel:sauer-shelah-cubes}
@@ -7420,9 +7426,9 @@ Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/p}$.
 In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting}, let $X$ be finite, $|f|\le1$ for $f\in G$,
 and suppose every $\varepsilon$-shattered set has at most $d$ points. Then
 \[
-|G|^{1/p}\le\sum_{j=0}^d\binom{|X|}{j}\Big(\frac2\varepsilon\Big)^j,
+|G|^{1/s}\le\sum_{j=0}^d\binom{|X|}{j}\Big(\frac2\varepsilon\Big)^j,
 \]
-and $|G|^{1/p}\le(2e|X|/(\varepsilon d))^d$ if moreover $\varepsilon\le2$ and $d\le|X|$.
+and $|G|^{1/s}\le(2e|X|/(\varepsilon d))^d$ if moreover $\varepsilon\le2$ and $d\le|X|$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -7460,13 +7466,15 @@ $\exp(-2r\gamma^2/(d-c)^2)$; take the union over $a\in A$.
 \begin{theorem}[Packing numbers and combinatorial dimension]\label{thm:vanhandel:packing-entropy}
   \lean{FunctionClass.log_card_le_of_separated}
   \leanok
-\litsource{van Handel, Theorem~7.30 and the bounded case of Theorem~7.45}
-Let $\mu$ be a probability measure, $p\ge2$, $0<\varepsilon\le2$, and $G$ a finite class of measurable functions
-with $|f|\le1$ and $\int|f-g|^p\,d\mu\ge\varepsilon^p$ for distinct $f,g$. If every $\varepsilon/34$-shattered set
-has at most $d$ points, then
+\litsource{van Handel, Theorem~7.30, the bounded case of Theorem~7.45, and Problem~7.16(e)}
+Let $\mu$ be a probability measure, $2\le s\le p\le s^m$, $0<\varepsilon\le2$, and $G$ a finite class of measurable
+functions with $|f|\le1$ and $\int|f-g|^p\,d\mu\ge\varepsilon^p$ for distinct $f,g$. If every
+$\varepsilon/(17(m+1))$-shattered set has at most $d$ points, then
 \[
-\log|G|\le15p^2d\log(4/\varepsilon).
+\log|G|\le15\,s\,p\,d\log\frac{2(m+1)}\varepsilon .
 \]
+For $s=p$, $m=1$ this is $15p^2d\log(4/\varepsilon)$ with the scale $\varepsilon/34$; for $s=p^{1/m}\ge2$ the bound
+grows like $p^{1+1/m}$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -7475,17 +7483,17 @@ Let $L=\log|G|>0$ and $r=\max(d,\lfloor2(2/\varepsilon)^{2p}L\rfloor+1)$.
 Lemma~\ref{lem:vanhandel:extraction}, applied to $|f-g|^p$ with $\delta=\varepsilon^p$ and
 $t=(\varepsilon/2)^p$, gives $r$ points on which the functions are $\varepsilon/2$-separated in $L^p$ of the
 uniform measure. A set of sample points which is shattered has distinct values in $X$ and is shattered there, so
-Theorem~\ref{thm:vanhandel:sauer-shelah-cubes} on the sample, with $\varepsilon/34$, gives
-$L\le pd\log(68er/(\varepsilon d))$. If $r=d$ this is at once the claim. Otherwise
-$r\le4(2/\varepsilon)^{2p}L$; with $u=L/d$ and $\log u\le u/(2p)-1+\log(2p)$ one solves for $u$.
+Theorem~\ref{thm:vanhandel:sauer-shelah-cubes} on the sample, with $\varepsilon/(17(m+1))$, gives
+$L\le sd\log(68er/(\eta d))$ with $\eta=2\varepsilon/(m+1)$. If $r=d$ this is at once the claim. Otherwise
+$r\le4(2/\varepsilon)^{2p}L$; with $u=L/d$ and $\log u\le u/(2s)-1+\log(2s)$ one solves for $u$.
 \end{proof}
 
 \begin{theorem}[Covering numbers and combinatorial dimension]\label{thm:vanhandel:covering-combinatorial}
   \lean{FunctionClass.exists_finset_cover_of_shatters_card_le}
   \leanok
 \litsource{van Handel, Theorem~7.30 (Mendelson--Vershynin)}
-Let $F$ be a class of measurable functions with $|f|\le1$, and $\mu$, $p$, $\varepsilon$, $d$ as in
-Theorem~\ref{thm:vanhandel:packing-entropy}. There is a finite $G\subseteq F$ with
+Let $F$ be a class of measurable functions with $|f|\le1$, $\mu$ a probability measure, $p\ge2$,
+$0<\varepsilon\le2$, and let every $\varepsilon/34$-shattered set have at most $d$ points. There is a finite $G\subseteq F$ with
 $\log|G|\le15p^2d\log(4/\varepsilon)$ such that every $f\in F$ has $g\in G$ with
 $\int|f-g|^p\,d\mu<\varepsilon^p$.
 \end{theorem}
@@ -8076,9 +8084,10 @@ $3^{-2}(\varepsilon/t)^{3p/2}$ for every pair.
     FunctionClass.card_le_sum_card_of_forall_mem}
   \leanok
 \litsource{van Handel, Corollary~7.52}
-Let $X$ be finite, $p\ge2$, $0<\varepsilon\le a$, and $G$ a finite class with $\sum_x|f(x)|\le a|X|$ whose
-elements are pairwise at least $17\varepsilon$ apart in $L^p(\mu)$. If the sets $\varepsilon$-shattered by $G$
-have at most $d\le|X|$ points, then $|G|^{1/p}\le(4e^2a|X|/(\varepsilon d))^{2d}$.
+Let $X$ be finite, $s\ge2$ and $2\le p\le s^m$ with $m\in\mathbb N$, $0<\varepsilon\le a$, and $G$ a finite class with
+$\sum_x|f(x)|\le a|X|$ whose elements are pairwise at least $\frac{17}2(m+1)\varepsilon$ apart in $L^p(\mu)$. If
+the sets $\varepsilon$-shattered by $G$ have at most $d\le|X|$ points, then
+$|G|^{1/s}\le(4e^2a|X|/(\varepsilon d))^{2d}$. In the notes $s=p$ and $m=1$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8088,19 +8097,64 @@ vectors of length $k$ with $\ell^1$ norm at most $N$. Count the cubes over $I$ a
 Theorem~\ref{thm:vanhandel:separated-cubes}.
 \end{proof}
 
-\begin{theorem}[Covering numbers under an $L^{2p}$ bound]\label{thm:vanhandel:packing-moment}
+\begin{lemma}[Shattering under a change of the values]\label{lem:vanhandel:shatters-image}
+  \lean{FunctionClass.Shatters.of_image_comp}
+  \leanok
+\litsource{not in van Handel; used for his Theorem~7.45 in place of Proposition~7.54}
+Let $\varphi_x:\mathbb R\to\mathbb R$, $x\in X$, be such that $\varphi_x(v)-\varphi_x(u)\ge\delta$ implies
+$v-u\ge\varepsilon$. If $\{x\mapsto\varphi_x(f(x)):f\in F\}$ $\delta$-shatters $I$, then $F$ $\varepsilon$-shatters
+$I$. In particular the truncations $\max(-M,\min(M,f))$ shatter nothing that $F$ does not shatter.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $h$ are the levels for the image, take the levels $\sup\{f(x):f\in F,\ \varphi_x(f(x))\le h(x)\}$.
+\end{proof}
+
+\begin{theorem}[Covering numbers under an $L^{\beta p}$ bound]\label{thm:vanhandel:packing-moment}
   \lean{FunctionClass.log_card_le_of_separated_of_moment_le}
   \leanok
-\litsource{van Handel, Theorem~7.45 (Rudelson--Vershynin)}
-Let $p\ge2$, $0<\varepsilon\le a$, and $G$ a finite class with $\|f\|_{L^{2p}(\mu)}\le a$ whose elements are
-pairwise more than $\varepsilon$ apart in $L^p(\mu)$. If the sets $\varepsilon/153$-shattered by $G$ have at
-most $d$ points, then $\log|G|\le205\,p^2d\log(2a/\varepsilon)$.
+\litsource{van Handel, Theorem~7.45 (Rudelson--Vershynin), Remark~7.46, Problems~7.15 and~7.16(e)}
+Let $p\ge1$, $\beta>1$, $0<\varepsilon\le4a$, and let $G$ be a finite class of measurable functions with
+$\|f\|_{L^{\beta p}(\mu)}\le a$ whose elements are pairwise at least $\varepsilon$ apart in $L^p(\mu)$, for a
+probability measure $\mu$. Put $q=\max(p,2)$ and let $2\le s\le q\le s^m$. If the sets
+$\varepsilon/(34(m+1))$-shattered by $G$ have at most $d$ points, then
+\[
+\log|G|\le15\,s\,q\,d\,\frac\beta{\beta-1}\log\frac{4(m+1)a}\varepsilon .
+\]
+For $s=q$, $m=1$, $\beta=2$ this is $\log|G|\le30q^2d\log(8a/\varepsilon)$, with the scale $\varepsilon/68$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:weak-extraction, thm:vanhandel:count-l1}
-Extract a sample by Theorem~\ref{thm:vanhandel:weak-extraction}, apply Theorem~\ref{thm:vanhandel:count-l1} on
-it with exponent $3p/2$, and solve the resulting inequality for $\log|G|$.
+  \uses{thm:vanhandel:packing-entropy, lem:vanhandel:shatters-image}
+Truncate the functions at the level $M=a(4a/\varepsilon)^{1/(\beta-1)}$. Since
+$|f|^p\le M^{-(\beta-1)p}|f|^{\beta p}$ where $|f|>M$, this moves $f$ by at most
+$M^{1-\beta}a^\beta=\varepsilon/4$ in $L^p(\mu)$. So the truncated functions are $\varepsilon/2$ apart in $L^p(\mu)$,
+hence in $L^q(\mu)$, and by Lemma~\ref{lem:vanhandel:shatters-image} they shatter nothing new. Apply
+Theorem~\ref{thm:vanhandel:packing-entropy} to them, divided by $M$, and use
+$\log\frac{4(m+1)M}\varepsilon\le\frac\beta{\beta-1}\log\frac{4(m+1)a}\varepsilon$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:truncation}
+The notes prove the case $\beta=2$ by extracting a sample from functions which are only bounded in $L^{2p}$
+(Theorem~\ref{thm:vanhandel:weak-extraction}), and say that the uniform bound is used in a fundamental manner
+in the simpler extraction lemma. The truncation reduces the statement to bounded functions, so the stronger
+extraction principle is not needed; it is kept because it is of interest in itself. Remark~7.46 announces the
+constants $C\beta/(\beta-1)$ and $\min(c(\beta-1),c)$; here the second one, the scale of shattering, does not
+depend on $\beta$. Problem~7.16(e) asks for the growth $p^{1+\delta}$: take $m\ge1/\delta$ and
+$s=\max(2,q^{1/m})$.
+\end{remark}
+
+\begin{theorem}[The case $\beta=1$ is false]\label{thm:vanhandel:moment-one}
+  \lean{FunctionClass.exists_card_eq_of_separated_of_moment_eq}
+  \leanok
+\litsource{van Handel, Example~7.44, there with intervals of length $\varepsilon^2$ in $[0,1]$ and $p=2$}
+Let $\mu$ be the uniform distribution on a set $X$ of $n$ points and $p>0$. The $n$ indicators of the points have
+$\int|f|^p\,d\mu=1/n$ and $\int|f-g|^p\,d\mu=2/n$ for $f\ne g$, and shatter no set of two points at any scale. So
+no bound for $\log|G|$ in terms of $d$ and $a/\varepsilon$ holds under a bound in $L^p$ only.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\{x,y\}$ were shattered, one indicator would be large at both points.
 \end{proof}
 
 \begin{theorem}[Iteration]\label{thm:vanhandel:iteration}
@@ -8109,8 +8163,8 @@ it with exponent $3p/2$, and solve the resulting inequality for $\log|G|$.
   \leanok
 \litsource{van Handel, Corollary~7.47}
 Let $\alpha\ge1$, $\varepsilon>0$, let $d_k$ bound the sets which $F$ shatters at scale
-$\alpha^k\varepsilon/153$ for $k\le n$, with $d_n=0$, and let $G\subseteq F$ be finite with elements pairwise
-more than $\varepsilon$ apart in $L^2(\mu)$. Then $\log|G|\le820\log(2\alpha)\sum_{k<n}4^kd_k$. No bound on the
+$\alpha^k\varepsilon/68$ for $k\le n$, with $d_n=0$, and let $G\subseteq F$ be finite with elements pairwise
+more than $\varepsilon$ apart in $L^2(\mu)$. Then $\log|G|\le120\log(8\alpha)\sum_{k<n}4^kd_k$. No bound on the
 functions is assumed.
 \end{theorem}
 \begin{proof}
@@ -8127,7 +8181,7 @@ Theorem~\ref{thm:vanhandel:packing-moment} bounds it. At $k=n$ there is at most 
 \litsource{van Handel, Corollary~7.48}
 Let $\xi\ge0$ bound the sizes of the sets shattered at each scale, with $\xi(\alpha\delta)\le\xi(\delta)/8$ for
 some $\alpha\ge1$. Then finite $G\subseteq F$ separated as above have
-$\log|G|\le1640\log(2\alpha)\,\xi(\varepsilon/153)$.
+$\log|G|\le240\log(8\alpha)\,\xi(\varepsilon/68)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8142,19 +8196,19 @@ $\sum_k4^k\xi(\alpha^k\delta)\le2\xi(\delta)$.
 Let $F$ be a class of measurable functions and $N(\varepsilon)$ the supremum of $|G|$ over probability measures
 $\mu$ and finite $G\subseteq F$ separated at $\varepsilon$ in $L^2(\mu)$. If $d$ is antitone and bounds the sizes
 of the shattered sets, then $\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon
-\le13000\int_0^\infty\sqrt{d(\varepsilon)}\,d\varepsilon$. If there is at every scale $\delta$ a shattered set
+\le2856\int_0^\infty\sqrt{d(\varepsilon)}\,d\varepsilon$. If there is at every scale $\delta$ a shattered set
 with at least $d(\delta)$ points, then $\int_0^\infty\sqrt d\le14\int_0^\infty\sqrt{\log N}$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:iteration, thm:vanhandel:combinatorial-lower}
 Take $\alpha=4$ in Theorem~\ref{thm:vanhandel:iteration}, so
-$\sqrt{\log N(\varepsilon)}\le\sqrt{820\log8}\sum_k2^k\sqrt{d(4^k\varepsilon/153)}$, and integrate; if the
+$\sqrt{\log N(\varepsilon)}\le\sqrt{120\log32}\sum_k2^k\sqrt{d(4^k\varepsilon/68)}$, and integrate; if the
 integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower bound is
 Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
 \end{proof}
 
-\section{Covering numbers in the supremum norm (van Handel, Problem~7.16(a) and~(b))}
+\section{Covering numbers in the supremum norm (van Handel, Problem~7.16)}
 \label{sec:vanhandel:sup-norm-covering}
 
 \begin{lemma}[The norm of $L^p$ and the supremum norm]\label{lem:vanhandel:lp-sup}
@@ -8174,26 +8228,30 @@ Integrate $\|f\|^p$ over $\{x\}$. For the uniform distribution $\mu\{x\}^{1/p}=n
 \begin{theorem}[Covering numbers in the supremum norm]\label{thm:vanhandel:sup-norm-covering}
   \lean{FunctionClass.log_card_le_of_forall_exists_le_abs_sub, FunctionClass.exists_finset_cover_forall_abs_sub_lt}
   \leanok
-\litsource{van Handel, Problem~7.16(b)}
+\litsource{van Handel, Problem~7.16(b) and~(d)}
 Let $F$ be a class of functions on a set of $n$ points with values in $[-a,a]$, let $0<\varepsilon\le a$, and let every set
-which $F$ shatters at the scale $\varepsilon$ have at most $d\le n$ points. Then there is a finite $G\subseteq F$ with
+which $F$ shatters at the scale $\varepsilon$ have at most $d\le n$ points. Let $s\ge2$ and $m\ge1$ be such that
+$\log n\le s^m$. Then there is a finite $G\subseteq F$ with
 \[
-  \log|G|\le2d\,\max(2,\log n)\,\log\frac{4e^2an}{\varepsilon d}
+  \log|G|\le2ds\,\log\frac{4e^2an}{\varepsilon d}
 \]
-such that every $f\in F$ satisfies $\max_x|f(x)-g(x)|<17e\,\varepsilon$ for some $g\in G$. The same bound holds for every
-finite $G\subseteq F$ whose elements have mutual distances of at least $17e\,\varepsilon$ in the supremum norm.
+such that every $f\in F$ satisfies $\max_x|f(x)-g(x)|<\frac{17}2(m+1)e\,\varepsilon$ for some $g\in G$. The same bound holds
+for every finite $G\subseteq F$ whose elements have mutual distances of at least $\frac{17}2(m+1)e\,\varepsilon$ in the
+supremum norm.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:lp-sup, thm:vanhandel:count-l1}
-Let $p=\max(2,\log n)$. By Lemma~\ref{lem:vanhandel:lp-sup} the elements of $G$ are at least $17\varepsilon$ apart in $L^p$ of the
-uniform distribution. Apply Theorem~\ref{thm:vanhandel:count-l1} and take logarithms. A maximal separated subset
-of $F$ is a net.
+Let $p=s^m\ge\log n$. By Lemma~\ref{lem:vanhandel:lp-sup} the elements of $G$ are at least $\frac{17}2(m+1)\varepsilon$ apart
+in $L^p$ of the uniform distribution. Apply Theorem~\ref{thm:vanhandel:count-l1} and take logarithms. A maximal
+separated subset of $F$ is a net.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:sup-norm-covering}
-The factor $\log n$ of the notes is replaced by $\max(2,\log n)$, because Theorem~\ref{thm:vanhandel:count-l1} needs
-$p\ge2$. The improvement to $(\log n)^{1+\delta}$ in Problem~7.16(c)--(e) is not formalized.
+For $m=1$ and $s=\max(2,\log n)$ this is Problem~7.16(b), with $\max(2,\log n)$ in place of $\log n$ because
+Theorem~\ref{thm:vanhandel:count-l1} needs $s\ge2$. For $s=\max(2,(\log n)^{1/m})$ the bound has the order
+$(\log n)^{1+1/m}$ for fixed $a$, $\varepsilon$ and $d$, which is Problem~7.16(d) with $\delta=1/m$; only the scale
+$\frac{17}2(m+1)e\,\varepsilon$ of the net depends on $m$.
 \end{remark}
 
 \section{Iteration of Sudakov's inequality (van Handel, Problem~7.17)}
