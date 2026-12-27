@@ -2873,8 +2873,8 @@ concave and increasing. The upper bound $1\wedge S$ of the notes is the union bo
 \end{proof}
 
 \begin{theorem}[Tail and mean of the maximum of independent variables]\label{thm:vanhandel:independent-maximum}
-  \lean{ProbabilityTheory.iIndepFun.one_sub_exp_neg_sum_le_measureReal_exists_ge,
-    ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge,
+  \lean{ProbabilityTheory.iIndepFun.one_sub_exp_neg_sum_le_measureReal_exists_mem,
+    ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_mem,
     ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge_of_convexOn,
     ProbabilityTheory.mul_measureReal_exists_ge_sub_le_integral_sup',
     ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_sum_sub_le_integral_sup'}
@@ -2883,7 +2883,8 @@ concave and increasing. The upper bound $1\wedge S$ of the notes is the union bo
 Let $(X_t)_{t\in T}$ be independent real random variables, $T$ finite and nonempty. The laws may be different.
 \begin{enumerate}
 \item If $\mathbf P[X_t\ge z]\ge e^{-a}$ for all $t$, and $a\le\log|T|+u$ with $u\ge0$, then
-$\mathbf P[\max_tX_t\ge z]\ge(1-e^{-1})e^{-u}$.
+$\mathbf P[\max_tX_t\ge z]\ge(1-e^{-1})e^{-u}$. More generally, let the $X_t$ be independent with values in any measurable spaces, and let $B_t$
+be measurable sets with $\mathbf P[X_t\in B_t]\ge e^{-a}$. Then $X_t\in B_t$ for some $t$ with probability at least $(1-e^{-1})e^{-u}$.
 \item Let $\eta$ be convex on $[0,\infty)$ with $\mathbf P[X_t\ge y]\ge e^{-\eta(y)}$ for all $t$ and $y\ge0$. If $x,z\ge0$,
 $\eta(z)\le2\log|T|$ and $\eta(2x)\ge0$, then
 $\mathbf P[\max_tX_t\ge\frac z2+x]\ge(1-e^{-1})e^{-\eta(2x)/2}$.
@@ -3443,11 +3444,14 @@ $\lceil4/\varepsilon\rceil\le\frac4\varepsilon+1\le\frac{9}{2\varepsilon}$. For 
 \end{proof}
 
 \begin{lemma}[Numbering a finite closed cover]\label{lem:vanhandel:closed-cover-numbering}
-  \lean{Finset.exists_nonempty_inter_of_iUnion_eq_univ, Finset.exists_enumeration_of_iUnion_eq_univ}
+  \lean{Finset.exists_enumeration_of_forall_ssubset, Finset.exists_nonempty_inter_of_iUnion_eq_univ,
+    Finset.exists_enumeration_of_iUnion_eq_univ}
   \leanok
 \litsource{not stated in the notes; used for van Handel, Problem~5.8(a)}
 Let $B_1,\dots,B_N$ be nonempty closed sets which cover a connected space. They can be numbered, starting with any one of them, such that each
-$B_k$, $k\ge2$, meets some $B_j$ with $j<k$.
+$B_k$, $k\ge2$, meets some $B_j$ with $j<k$. More generally, let $\sim$ be a relation on a finite set $S$ such that for every nonempty proper
+subset $A$ of $S$ some element of $A$ is related to some element of $S\setminus A$. Then $S$ can be numbered, starting with any element, such
+that each later element is related to an earlier one.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -5171,6 +5175,155 @@ $4\sqrt2/\sqrt n$. For $\sigma(i)=i+1$ modulo $n$, with $n\ge3$, this is the sta
   \uses{thm:vanhandel:quadratic-form-normal}
 Take for $C$ the permutation matrix. Then $\operatorname{Tr}C=0$, $\|S\|\le2$, and $\|S\|_F^2=2n$, since the entries of $C$ and
 $C^{\mathsf T}$ equal to $1$ are at different places.
+\end{proof}
+
+\section{Counting triangles in random graphs (van Handel, Problem~9.8)}\label{sec:vanhandel:triangles}
+
+The number of triangles of a random graph is a sum of products of independent variables over overlapping index sets. The first two results
+treat any such sum. Problem~9.8 follows the proof of Proposition~9.17; parts (b)--(d) for general sums are Tau Ceti's theorem
+\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le\_of\_dependencyNeighbourhoods}, which is used here.
+
+\begin{lemma}[Products over overlapping sets]\label{lem:vanhandel:overlapping-products}
+  \lean{Finset.prod_mul_prod_le_prod_union, Finset.prod_prod_le_prod_biUnion,
+    ProbabilityTheory.iIndepFun.integral_finsetProd, ProbabilityTheory.iIndepFun.indepFun_finset_prod_of_disjoint,
+    ProbabilityTheory.ae_prod_mem_Icc, ProbabilityTheory.memLp_prod_of_mem_Icc,
+    ProbabilityTheory.iIndepFun.integral_prod_prod_le, ProbabilityTheory.iIndepFun.integral_prod_abs_sub_le,
+    ProbabilityTheory.iIndepFun.covariance_prod_prod_eq, ProbabilityTheory.iIndepFun.variance_sum_prod_eq}
+  \leanok
+\litsource{the moment bounds needed for van Handel, Problem~9.8(a) and (e), for any index sets}
+Let $(\xi_e)_{e\in I}$ be independent random variables with values in $[0,1]$ and $p_e=\mathbf E\xi_e$. For finite sets $E_i\subseteq I$ let
+$Y_i=\prod_{e\in E_i}\xi_e$, and write $p(F)=\prod_{e\in F}p_e$. Let $A$ be a finite set of indices $i$.
+\begin{enumerate}
+\item $\mathbf EY_i=p(E_i)$ and $\mathbf E\prod_{i\in A}Y_i\le p(\bigcup_{i\in A}E_i)$.
+\item $\mathbf E\prod_{i\in A}|Y_i-\mathbf EY_i|\le2^{|A|}\,p(\bigcup_{i\in A}E_i)$.
+\item If $E_i\cap E_j=\emptyset$ for $i\in A$, $j\in B$, then the families $(Y_i)_{i\in A}$ and $(Y_j)_{j\in B}$ are independent.
+\item If the $\xi_e$ take the values $0$ and $1$ only, then $\mathrm{Cov}(Y_i,Y_j)=p(E_i\cup E_j)-p(E_i)p(E_j)$, and
+$\mathrm{Var}\big[\sum_{i\in A}Y_i\big]=\sum_{i,j\in A}\big(p(E_i\cup E_j)-p(E_i)p(E_j)\big)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $0\le\xi_e\le1$, repeated factors only decrease a product: $\prod_i\prod_{e\in E_i}\xi_e\le\prod_{e\in\bigcup_iE_i}\xi_e$. With
+independence this gives (1). For (2), $|Y_i-\mathbf EY_i|\le Y_i+\mathbf EY_i$. Expand the product over $A$ into $2^{|A|}$ terms. The term
+of $B\subseteq A$ is at most $p(\bigcup_{i\in B}E_i)\prod_{i\in A\setminus B}p(E_i)\le p(\bigcup_{i\in A}E_i)$. The families in (3) are
+functions of $(\xi_e)$ for $e$ in two disjoint sets. In (4), $\xi_e^2=\xi_e$ gives $Y_iY_j=\prod_{e\in E_i\cup E_j}\xi_e$.
+\end{proof}
+
+\begin{theorem}[Normal approximation for products over overlapping sets]\label{thm:vanhandel:overlapping-clt}
+  \lean{Finset.sum_prod_union_le, Finset.sum_sum_prod_union_le, ProbabilityTheory.iIndepFun.wassersteinEDist_map_sum_prod_le}
+  \leanok
+\litsource{van Handel, Problem~9.8(b)--(e), stated there for triangles; according to the notes the problem is taken from A.~D.~Barbour,
+M.~Karo\'nski and A.~Ruci\'nski, J.~Combin.\ Theory Ser.~B 47 (1989)}
+In the setting of Lemma~\ref{lem:vanhandel:overlapping-products} let the family $(E_i)$ be finite with $|E_i|\le k$, and suppose that
+\[
+\sum_{i:\,E_i\cap H\ne\emptyset}p(E_i\setminus H)\le D\qquad\text{for every }H\subseteq I\text{ with }|H|\le3k .
+\]
+Let $M=\sum_ip(E_i)$ be the mean of $S=\sum_iY_i$, and $\sigma^2=\mathrm{Var}[S]>0$. Then
+\[
+W_1\Big(\mathrm{Law}\Big(\frac{S-M}\sigma\Big),\gamma\Big)\le\frac{8MD^2}{\sigma^3}+\frac{8\sqrt{MD^3}}{\sigma^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:overlapping-products}
+Let $X_i=Y_i-\mathbf EY_i$ and $N_i=\{j:E_j\cap E_i\ne\emptyset\}$. By part (3) of Lemma~\ref{lem:vanhandel:overlapping-products}, $X_i$ is
+independent of $(X_j)_{j\notin N_i}$. Tau Ceti's theorem bounds the distance by
+\[
+\sigma^{-3}\sum_i\mathbf E\Big[|X_i|\Big(\sum_{j\in N_i}X_j\Big)^2\Big]+\sqrt{\tfrac2\pi}\,\sigma^{-2}\,
+\mathrm{Var}\Big[\sum_i\sum_{j\in N_i}X_iX_j\Big]^{1/2}.
+\]
+If $|H|\le3k$, then the hypothesis gives $\sum_{i:E_i\cap H\ne\emptyset}p(H\cup E_i)\le D\,p(H)$: adding to $H$ a set which meets it costs a
+factor $D$. By part (2) of the lemma, the first sum is at most $8\sum p(E_i\cup E_j\cup E_l)$ over the triples in which $E_j$ and
+$E_l$ meet $E_i$. Adding the sets one at a time, this is at most $8MD^2$. The covariance of $X_iX_j$ and $X_{i'}X_{j'}$ vanishes unless
+$E_i\cup E_j$ meets $E_{i'}$ or $E_{j'}$, and is at most $32\,p(E_i\cup E_j\cup E_{i'}\cup E_{j'})$. In both cases the four sets can be
+added one at a time such that each new set meets the earlier ones. So the variance is at most $64MD^3$.
+\end{proof}
+
+\begin{theorem}[Mean and variance of the number of cliques]\label{thm:vanhandel:clique-variance}
+  \lean{Finset.card_filter_powersetCard_card_inter, Finset.card_filter_not_isDiag_sym2, Finset.filter_not_isDiag_sym2_inter,
+    SimpleGraph.ncard_cliqueSet_eq_sum_prod, SimpleGraph.iIndepFun_indicator_edgeSet_binomialRandom,
+    SimpleGraph.integral_indicator_edgeSet_binomialRandom, SimpleGraph.prod_integral_indicator_edgeSet_binomialRandom,
+    SimpleGraph.integral_ncard_cliqueSet_binomialRandom, SimpleGraph.variance_ncard_cliqueSet_binomialRandom,
+    SimpleGraph.variance_ncard_cliqueSet_three_binomialRandom}
+  \leanok
+\litsource{van Handel, Problem~9.8(a), for $r=3$}
+Let $Z_r$ be the number of cliques with $r$ vertices in the random graph $G(n,p)$. Then $\mathbf EZ_r=\binom nrp^{\binom r2}$ and
+\[
+\mathrm{Var}[Z_r]=\binom nr\sum_{m=0}^r\binom rm\binom{n-r}{r-m}\Big(p^{2\binom r2-\binom m2}-p^{2\binom r2}\Big).
+\]
+For triangles, $n\ge3$: $\mathrm{Var}[Z_3]=\binom n3\big(p^3-p^6+3(n-3)(p^5-p^6)\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:overlapping-products}
+$Z_r$ is the sum over the sets $\tau$ of $r$ vertices of the products of the indicators of their $\binom r2$ edges. Apply
+parts (1) and (4) of Lemma~\ref{lem:vanhandel:overlapping-products}. Two sets with $m$ common vertices have $\binom m2$ common edges, and for a
+given $\tau$ there are $\binom rm\binom{n-r}{r-m}$ sets which have $m$ vertices in common with it.
+\end{proof}
+
+\begin{theorem}[Rate of convergence for triangles]\label{thm:vanhandel:triangle-clt}
+  \lean{SimpleGraph.wassersteinEDist_ncard_cliqueSet_three_le}
+  \leanok
+\litsource{van Handel, Problem~9.8(e) and (f); the notes assume $p\le\frac12$}
+Let $n\ge3$, $0<p<1$ and $np\ge1$. Let $\mu_{n,p}$ be the law of $(Z_3-\mathbf EZ_3)/\mathrm{Var}[Z_3]^{1/2}$. Then
+\[
+W_1(\mu_{n,p},\gamma)\le\frac{1.3\cdot10^7}{(1-p)^{3/2}\,np}.
+\]
+For $n<3$ there are no triangles, and $\mu_{n,p}$ is not defined.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:overlapping-clt, thm:vanhandel:clique-variance}
+Let $H$ be a set of $h$ pairs of vertices. A triangle which contains a given pair of $H$ is determined by its third vertex $v$. If $v$ belongs
+to a pair of $H$, bound the weight by $1$; there are at most $2h$ such $v$. Otherwise the two edges at $v$ are not in $H$, and the
+weight is at most $p^2$. So the hypothesis of Theorem~\ref{thm:vanhandel:overlapping-clt} holds with $k=3$ and
+$D=9(18+np^2)\le162\,q$, where $q=1+np^2$. Let $M=\binom n3p^3$. Theorem~\ref{thm:vanhandel:clique-variance} gives
+$\mathrm{Var}[Z_3]\ge\frac14M(1-p)q$. Hence the bound of Theorem~\ref{thm:vanhandel:overlapping-clt} is at most a constant times
+$(1-p)^{-3/2}\sqrt{q/M}$. Finally $q\le2np$ and $M\ge(np)^3/27$, so $\sqrt{q/M}\le7.36/(np)$.
+\end{proof}
+
+\begin{lemma}[Weak limits of laws on separated sets]\label{lem:vanhandel:separated-support}
+  \lean{MeasureTheory.ProbabilityMeasure.pairwise_le_edist_support_of_tendsto,
+    MeasureTheory.ProbabilityMeasure.not_tendsto_of_pairwise_le_edist}
+  \leanok
+\litsource{not stated in the notes; used for van Handel, Problem~9.8(g)}
+Let $\varepsilon>0$ and let $\mu_i\to\nu$ weakly on a metric space. If, for infinitely many $i$, the law $\mu_i$ is carried by a set whose
+points have distances at least $\varepsilon$ from each other, then the points of the support of $\nu$ have distances at least $\varepsilon$ from
+each other.
+\end{lemma}
+\begin{proof}
+  \leanok
+Suppose that $x\ne y$ are in the support and $d(x,y)<\varepsilon$. Choose disjoint open neighbourhoods $U$ of $x$ and $V$ of $y$ such that
+$d(a,b)<\varepsilon$ for $a\in U$, $b\in V$. Since $\nu(U)>0$ and $\nu(V)>0$, for large $i$ also $\mu_i(U)>0$ and $\mu_i(V)>0$. So the set that
+carries $\mu_i$ has a point in $U$ and one in $V$, a contradiction.
+\end{proof}
+
+\begin{lemma}[Wasserstein and weak convergence]\label{lem:vanhandel:wasserstein-weak}
+  \lean{MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist}
+  \leanok
+\litsource{used without comment in van Handel, Problem~9.8(f)}
+Let $p\ge1$. On a separable metric space, $W_p(\mu_i,\nu)\to0$ implies $\mu_i\to\nu$ weakly. No moment is assumed to be finite.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Markov's inequality, $W_p(\mu_i,\nu)<\varepsilon^2$ implies that the L\'evy--Prokhorov distance is at most $\varepsilon$ (Tau Ceti's
+\texttt{TauCeti.levyProkhorovEDist\_le\_of\_wassersteinEDist\_lt\_mul\_self}), and this distance metrizes weak convergence.
+\end{proof}
+
+\begin{theorem}[The central limit theorem for triangles]\label{thm:vanhandel:triangle-clt-iff}
+  \lean{SimpleGraph.tendstoInDistribution_ncard_cliqueSet_three_iff}
+  \leanok
+\litsource{van Handel, Problem~9.8(f) and (g)}
+Let $p_j\le c<1$ for a sequence of random graphs $G(n_j,p_j)$. The laws $\mu_{n_j,p_j}$ converge weakly to $\gamma$ if and only if
+$n_jp_j\to\infty$. The upper bound for $p_j$ is needed only for the direction from $n_jp_j\to\infty$ to convergence.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:triangle-clt, thm:vanhandel:clique-variance, lem:vanhandel:separated-support, lem:vanhandel:wasserstein-weak}
+If $n_jp_j\to\infty$, use Theorem~\ref{thm:vanhandel:triangle-clt} and Lemma~\ref{lem:vanhandel:wasserstein-weak}. Otherwise $n_jp_j\le K$ for
+infinitely many $j$, for some $K$, and then $\mathrm{Var}[Z_3]\le(n_jp_j)^3(1+3n_jp_j^2)\le K^3(1+3K)$. Since $Z_3$ is an integer, the law
+$\mu_{n_j,p_j}$ is carried by a set whose points have distances at least $\big(\sqrt{K^3(1+3K)}+1\big)^{-1}$. By
+Lemma~\ref{lem:vanhandel:separated-support} the limit is not $\gamma$, whose support is $\mathbb R$.
 \end{proof}
 
 \section{Statements of the notes formalized elsewhere}\label{sec:vanhandel:elsewhere}

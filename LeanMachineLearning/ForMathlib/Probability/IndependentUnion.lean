@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -24,7 +25,8 @@ variables may have different laws.
 * `ProbabilityTheory.iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion`: the lower bound for events
   of independent `σ`-algebras; `ProbabilityTheory.iIndepSet.mul_min_one_sum_le_measureReal_biUnion`:
   the form with the minimum, for independent events.
-* `ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge`: the tail of the maximum;
+* `ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_mem`: the probability that one
+  of the variables lies in its set, for example the tail of the maximum;
   `ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge_of_convexOn`: the form for a
   convex rate function.
 * `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_sum_sub_le_integral_sup'`: the expected maximum.
@@ -55,10 +57,8 @@ theorem iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion {m : ι → Measurable
     rw [compl_iUnion₂, measureReal_def, h.meas_biInter fun i hi ↦ (hAm i hi).compl,
       ENNReal.toReal_prod]
     exact Finset.prod_congr rfl fun i hi ↦ probReal_compl_eq_one_sub₀ (hA i hi)
-  have hle : ∏ i ∈ s, (1 - P.real (A i)) ≤ exp (-∑ i ∈ s, P.real (A i)) := by
-    rw [← Finset.sum_neg_distrib, Real.exp_sum]
-    exact Finset.prod_le_prod₀ (fun i _ ↦ sub_nonneg.2 measureReal_le_one)
-      fun i _ ↦ Real.one_sub_le_exp_neg _
+  have hle : ∏ i ∈ s, (1 - P.real (A i)) ≤ exp (-∑ i ∈ s, P.real (A i)) :=
+    Real.prod_one_sub_le_exp_neg_sum fun _ _ ↦ measureReal_le_one
   rw [probReal_compl_eq_one_sub₀ hunion] at hinter
   linarith
 
@@ -79,29 +79,34 @@ theorem iIndepSet.mul_min_one_sum_le_measureReal_biUnion {A : ι → Set Ω} (h 
     (iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion h
       (fun _ _ ↦ MeasurableSpace.measurableSet_generateFrom rfl) hA)
 
-variable {X : ι → Ω → ℝ}
+section Mem
 
-/-- The maximum of independent variables is at least `z` with probability at least
-`1 - exp (-∑ i, P (z ≤ X i))`. -/
-theorem iIndepFun.one_sub_exp_neg_sum_le_measureReal_exists_ge (hX : iIndepFun X P)
-    (hm : ∀ i ∈ s, AEMeasurable (X i) P) (z : ℝ) :
-    1 - exp (-∑ i ∈ s, P.real {ω | z ≤ X i ω}) ≤ P.real {ω | ∃ i ∈ s, z ≤ X i ω} := by
+variable {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {X : (i : ι) → Ω → β i}
+  {B : (i : ι) → Set (β i)}
+
+/-- One of the independent variables `X i` lies in its set `B i` with probability at least
+`1 - exp (-∑ i, P (X i ∈ B i))`. The variables may take values in different spaces. -/
+theorem iIndepFun.one_sub_exp_neg_sum_le_measureReal_exists_mem (hX : iIndepFun X P)
+    (hm : ∀ i ∈ s, AEMeasurable (X i) P) (hB : ∀ i ∈ s, MeasurableSet (B i)) :
+    1 - exp (-∑ i ∈ s, P.real {ω | X i ω ∈ B i}) ≤ P.real {ω | ∃ i ∈ s, X i ω ∈ B i} := by
   have h := iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion (s := s) hX.iIndep
-    (A := fun i ↦ {ω | z ≤ X i ω}) (fun i _ ↦ ⟨Ici z, measurableSet_Ici, rfl⟩)
-    fun i hi ↦ (hm i hi).nullMeasurableSet_preimage measurableSet_Ici
+    (A := fun i ↦ {ω | X i ω ∈ B i}) (fun i hi ↦ ⟨B i, hB i hi, rfl⟩)
+    fun i hi ↦ (hm i hi).nullMeasurableSet_preimage (hB i hi)
   convert h using 2
   ext ω
   simp
 
-/-- **The tail of the maximum of independent variables** (van Handel, Problem 5.1(b)): if
-`P (z ≤ X i) ≥ exp (-a)` for all `i ∈ s`, and `a ≤ log |s| + u` with `u ≥ 0`, then the maximum is at
-least `z` with probability at least `(1 - e⁻¹) exp (-u)`. -/
-theorem iIndepFun.mul_exp_neg_le_measureReal_exists_ge (hX : iIndepFun X P)
-    (hm : ∀ i ∈ s, AEMeasurable (X i) P) (hs : s.Nonempty) {z a u : ℝ} (hu : 0 ≤ u)
-    (htail : ∀ i ∈ s, exp (-a) ≤ P.real {ω | z ≤ X i ω}) (ha : a ≤ log s.card + u) :
-    (1 - exp (-1)) * exp (-u) ≤ P.real {ω | ∃ i ∈ s, z ≤ X i ω} := by
+/-- **One of many independent rare events**: if `P (X i ∈ B i) ≥ exp (-a)` for all `i ∈ s`, and
+`a ≤ log |s| + u` with `u ≥ 0`, then some `X i` lies in `B i` with probability at least
+`(1 - e⁻¹) exp (-u)`. For `B i = [z, ∞)` this is the tail of the maximum (van Handel, Problem
+5.1(b)). -/
+theorem iIndepFun.mul_exp_neg_le_measureReal_exists_mem (hX : iIndepFun X P)
+    (hm : ∀ i ∈ s, AEMeasurable (X i) P) (hB : ∀ i ∈ s, MeasurableSet (B i)) (hs : s.Nonempty)
+    {a u : ℝ} (hu : 0 ≤ u) (htail : ∀ i ∈ s, exp (-a) ≤ P.real {ω | X i ω ∈ B i})
+    (ha : a ≤ log s.card + u) :
+    (1 - exp (-1)) * exp (-u) ≤ P.real {ω | ∃ i ∈ s, X i ω ∈ B i} := by
   have hcard : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have hsum : exp (-u) ≤ ∑ i ∈ s, P.real {ω | z ≤ X i ω} := by
+  have hsum : exp (-u) ≤ ∑ i ∈ s, P.real {ω | X i ω ∈ B i} := by
     refine le_trans ?_ (s.card_nsmul_le_sum _ _ htail)
     rw [nsmul_eq_mul]
     nth_rw 1 [← Real.exp_log hcard]
@@ -109,8 +114,12 @@ theorem iIndepFun.mul_exp_neg_le_measureReal_exists_ge (hX : iIndepFun X P)
     linarith
   refine le_trans ?_ ((Real.one_sub_exp_neg_one_mul_min_le (Real.exp_nonneg (-u))).trans
     ((sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg hsum)) 1).trans
-      (hX.one_sub_exp_neg_sum_le_measureReal_exists_ge hm z)))
+      (hX.one_sub_exp_neg_sum_le_measureReal_exists_mem hm hB)))
   rw [min_eq_right (Real.exp_le_one_iff.2 (neg_nonpos.2 hu))]
+
+end Mem
+
+variable {X : ι → Ω → ℝ}
 
 /-- **A convex rate function** (van Handel, Problem 5.1(c)): suppose that `P (y ≤ X i) ≥ exp (-η y)`
 for `y ≥ 0`, where `η` is convex on `[0, ∞)`. If `z, x ≥ 0`, `η z ≤ 2 log |s|` and `η (2 x) ≥ 0`,
@@ -122,7 +131,8 @@ theorem iIndepFun.mul_exp_neg_le_measureReal_exists_ge_of_convexOn (hX : iIndepF
     (htail : ∀ i ∈ s, ∀ y, 0 ≤ y → exp (-η y) ≤ P.real {ω | y ≤ X i ω}) {z x : ℝ} (hz : 0 ≤ z)
     (hzs : η z ≤ 2 * log s.card) (hx : 0 ≤ x) (hηx : 0 ≤ η (2 * x)) :
     (1 - exp (-1)) * exp (-(η (2 * x) / 2)) ≤ P.real {ω | ∃ i ∈ s, z / 2 + x ≤ X i ω} := by
-  refine hX.mul_exp_neg_le_measureReal_exists_ge hm hs (by positivity)
+  refine hX.mul_exp_neg_le_measureReal_exists_mem (B := fun _ ↦ Ici (z / 2 + x)) hm
+    (fun _ _ ↦ measurableSet_Ici) hs (by positivity)
     (fun i hi ↦ htail i hi _ (by positivity)) ?_
   have h := hη.2 (Set.mem_Ici.2 hz) (Set.mem_Ici.2 (by positivity : 0 ≤ 2 * x))
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
@@ -166,7 +176,8 @@ theorem iIndepFun.mul_one_sub_exp_neg_sum_sub_le_integral_sup' (hX : iIndepFun X
       ∫ ω, s.sup' ⟨i₀, hi₀⟩ (fun i ↦ X i ω) ∂P := by
   have := hX.isProbabilityMeasure
   exact (sub_le_sub_right (mul_le_mul_of_nonneg_left
-    (hX.one_sub_exp_neg_sum_le_measureReal_exists_ge (fun i hi ↦ (hint i hi).aemeasurable) z) hz)
+    (hX.one_sub_exp_neg_sum_le_measureReal_exists_mem (B := fun _ ↦ Ici z)
+      (fun i hi ↦ (hint i hi).aemeasurable) fun _ _ ↦ measurableSet_Ici) hz)
       _).trans (mul_measureReal_exists_ge_sub_le_integral_sup' hint hi₀ z)
 
 end ProbabilityTheory

@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
+
 /-!
 # Whether one of many independent samples hits its target
 
@@ -65,10 +67,8 @@ theorem tendsto_measureReal_pi_forall_notMem (hA : ∀ n i, MeasurableSet (A n i
     Tendsto (fun n => (Measure.pi (μ n)).real {x | ∀ i, x i ∉ A n i}) l (𝓝 0) := by
   refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
     (tendsto_exp_neg_atTop_nhds_zero.comp h)
-  rw [measureReal_pi_forall_notMem (μ n) (hA n), Function.comp_apply, ← sum_neg_distrib,
-    exp_sum]
-  exact Finset.prod_le_prod₀ (fun _ _ => sub_nonneg.2 measureReal_le_one)
-    fun _ _ => one_sub_le_exp_neg _
+  rw [measureReal_pi_forall_notMem (μ n) (hA n)]
+  exact prod_one_sub_le_exp_neg_sum fun _ _ => measureReal_le_one
 
 /-- **Few expected hits**: if `∑ i, μ i (A i) → 0`, no sample hits with high probability. -/
 theorem tendsto_measureReal_pi_exists_mem
@@ -270,7 +270,6 @@ theorem measureReal_pi_forall_exists_mem {ι κ : Type*} [Fintype ι] {X : ι �
     {F : ∀ i, Set (X i)} (hF : ∀ i, MeasurableSet (F i)) :
     (Measure.pi μ).real {x | (∀ a ∈ S, ∃ i, x i ∈ A a i) ∧ ∀ i, x i ∉ F i} =
       ∑ T ∈ S.powerset, (-1) ^ #T * ∏ i, (1 - (μ i).real (F i ∪ ⋃ a ∈ T, A a i)) := by
-  classical
   have hU (T : Finset κ) (i : ι) : MeasurableSet (F i ∪ ⋃ a ∈ T, A a i) :=
     (hF i).union (T.measurableSet_biUnion fun a _ => hA a i)
   set N : Set (∀ i, X i) := {x | ∀ i, x i ∉ F i} with hN
