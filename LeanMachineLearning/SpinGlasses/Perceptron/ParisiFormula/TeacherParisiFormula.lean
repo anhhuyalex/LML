@@ -144,6 +144,24 @@ theorem coe_teacherParisiValue_and_mem_Icc
     abs_teacherEnergyValue_le hf hC ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)) hq
 
 omit [IsProbabilityMeasure ν] in
+/-- **The variational value is nondecreasing in the first term.** If the first term for `f` is at
+most the first term for `g` plus `d` for all paths, then the same holds for the variational values.
+The bounds `C` and `C'` are only used to know that the values are finite. -/
+theorem teacherParisiValue_le_add_of_forall_le {g : Θ → ℝ → ℝ → ℝ} {C C' d : ℝ}
+    (hs : s ∈ Ioo (-1) 1) (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
+    (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
+    (h : ∀ q, IsMonotonePath 1 q →
+      α * teacherEnergyValue[ν, f, s, q] ≤ α * teacherEnergyValue[ν, g, s, q] + d) :
+    teacherParisiValue ν f α s ≤ teacherParisiValue ν g α s + d := by
+  refine sub_le_iff_le_add.1 (EReal.coe_le_coe_iff.1 ?_)
+  rw [EReal.coe_sub, (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC).1,
+    (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC').1]
+  refine le_iInf₂ fun q hq => (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+    (.inl (EReal.coe_ne_top _))).2 ((iInf₂_le q hq).trans ?_)
+  rw [add_right_comm, ← EReal.coe_add]
+  exact add_le_add_left (EReal.coe_le_coe_iff.2 (h q hq)) _
+
+omit [IsProbabilityMeasure ν] in
 /-- **The variational value depends continuously on the first term.** If the first terms for `f` and
 `g` differ by at most `d` for all paths, then the variational values differ by at most `d`. The
 bounds `C` and `C'` are only used to know that the values are finite. -/
@@ -153,22 +171,10 @@ theorem abs_teacherParisiValue_sub_le_of_forall_abs_le {g : Θ → ℝ → ℝ �
     (h : ∀ q, IsMonotonePath 1 q →
       |α * teacherEnergyValue[ν, f, s, q] - α * teacherEnergyValue[ν, g, s, q]| ≤ d) :
     |teacherParisiValue ν f α s - teacherParisiValue ν g α s| ≤ d := by
-  have key {f g : Θ → ℝ → ℝ → ℝ} {C C' : ℝ}
-      (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
-      (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
-      (h : ∀ q, IsMonotonePath 1 q →
-        α * teacherEnergyValue[ν, f, s, q] ≤ α * teacherEnergyValue[ν, g, s, q] + d) :
-      teacherParisiValue ν f α s - d ≤ teacherParisiValue ν g α s := by
-    rw [← EReal.coe_le_coe_iff, EReal.coe_sub,
-      (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC).1,
-      (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC').1]
-    refine le_iInf₂ fun q hq => (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
-      (.inl (EReal.coe_ne_top _))).2 ((iInf₂_le q hq).trans ?_)
-    rw [add_right_comm, ← EReal.coe_add]
-    exact add_le_add_left (EReal.coe_le_coe_iff.2 (h q hq)) _
-  exact abs_sub_le_iff.2 ⟨sub_le_comm.1 (key hC hC' fun q hq => by
-      linarith [(abs_le.1 (h q hq)).2]),
-    sub_le_comm.1 (key hC' hC fun q hq => by linarith [(abs_le.1 (h q hq)).1])⟩
+  exact abs_sub_le_iff.2 ⟨sub_le_iff_le_add'.2 (teacherParisiValue_le_add_of_forall_le hs hC hC'
+      fun q hq => by linarith [(abs_le.1 (h q hq)).2]),
+    sub_le_iff_le_add'.2 (teacherParisiValue_le_add_of_forall_le hs hC' hC
+      fun q hq => by linarith [(abs_le.1 (h q hq)).1])⟩
 
 /-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
 theorem bddAbove_range_teacherParisiValue

@@ -18,8 +18,9 @@ functions approximate `f` at all overlaps `s` with the teacher at the same time
 (`IsTeacherActivation`). In this file `f` and `exp f` only have to be integrable at every single
 overlap, after an integrable function of the type and the field of the teacher is subtracted.
 
-* By Baire's theorem the approximation is then uniform near most overlaps: for all `s` in a residual
-  set of `(-1, 1)` the condition holds along the filter `𝓝 s`.
+* The approximation is then uniform near most overlaps: for all `s` in a residual set of `(-1, 1)`
+  the condition holds along the filter `𝓝 s`. By Baire's theorem this set is dense. The same holds
+  in every open set of overlaps.
 * At such an overlap `s` the free energy per spin of the configurations with an overlap near `s`
   converges to `log 2 + teacherParisiValue ν f α s`, as for bounded functions.
 * So the variational value at most overlaps is a lower bound for the limit of the free energy.
@@ -54,7 +55,7 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
-  {f : Θ → ℝ → ℝ → ℝ} {α s : ℝ}
+  {f : Θ → ℝ → ℝ → ℝ} {α s : ℝ} {U : Set ℝ}
 
 /-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
 of the type of the pattern and the field of the teacher. -/
@@ -68,59 +69,59 @@ local notation "teacherLaw[" ν "]" =>
 /-! ### Approximation near most overlaps -/
 
 omit [IsProbabilityMeasure ν] in
-/-- Errors `e n ≥ 0` which tend to `0` in mean at every overlap are small near most overlaps, at the
-same time for all overlaps in a neighbourhood. -/
+/-- Errors `e n ≥ 0` which tend to `0` in mean at every overlap in an open set `U` are small near
+most overlaps in `U`, at the same time for all overlaps in a neighbourhood. -/
 private theorem eventually_residual_forall_exists_eventually_integral_le
     {e : ℕ → (Θ × ℝ) × ℝ → ℝ} (hm : ∀ n, Measurable (e n)) (h0 : ∀ n x, 0 ≤ e n x)
-    (hi : ∀ n, ∀ s ∈ Ioo (-1 : ℝ) 1,
+    (hU : IsOpen U) (hU1 : U ⊆ Ioo (-1) 1) (hi : ∀ n, ∀ s ∈ U,
       Integrable (fun z => e n (z.1, s * z.1.2 + √(1 - s ^ 2) * z.2)) teacherLaw[ν])
-    (hlim : ∀ s ∈ Ioo (-1 : ℝ) 1, Tendsto (fun n =>
+    (hlim : ∀ s ∈ U, Tendsto (fun n =>
       ∫ z, e n (z.1, s * z.1.2 + √(1 - s ^ 2) * z.2) ∂teacherLaw[ν]) atTop (𝓝 0)) :
-    ∀ᶠ s : Ioo (-1 : ℝ) 1 in residual _, ∀ δ > 0, ∃ n, ∀ᶠ r in 𝓝 (s : ℝ),
+    ∀ᶠ s : U in residual _, ∀ δ > 0, ∃ n, ∀ᶠ r in 𝓝 (s : ℝ),
       ∫ z, e n (z.1, r * z.1.2 + √(1 - r ^ 2) * z.2) ∂teacherLaw[ν] ≤ δ := by
   have key := eventually_residual_tendsto_lintegral_correlated_gaussian (ν := ν)
-    (h := fun n x => ENNReal.ofReal (e n x)) (fun n => (hm n).ennreal_ofReal) fun s hs => by
+    (h := fun n x => ENNReal.ofReal (e n x)) (fun n => (hm n).ennreal_ofReal) hU1 fun s hs => by
       simp only [← ofReal_integral_eq_lintegral_ofReal (hi _ s hs) (ae_of_all _ fun _ => h0 _ _)]
       simpa using ENNReal.tendsto_ofReal (hlim s hs)
   filter_upwards [key] with s hs δ hδ
   obtain ⟨n, hn⟩ := (hs.eventually (ge_mem_nhds (ENNReal.ofReal_pos.2 hδ))).curry.exists
   refine ⟨n, ?_⟩
-  rw [← map_nhds_subtypeVal_eq_nhds s.property (isOpen_Ioo.mem_nhds s.property), eventually_map]
+  rw [← map_nhds_subtypeVal_eq_nhds s.property (hU.mem_nhds s.property), eventually_map]
   filter_upwards [hn] with r hr
   rw [← ofReal_integral_eq_lintegral_ofReal (hi n r r.property) (ae_of_all _ fun _ => h0 _ _)] at hr
   exact (ENNReal.ofReal_le_ofReal_iff hδ.le).1 hr
 
 /-- **Integrability at every overlap gives the approximation near most overlaps.** Let `a θ z` be
-integrable, and let `h = f - a`. Suppose that `h` and `exp h` are integrable at every overlap
-`s ∈ (-1, 1)`. Then for all `s` in a residual set of `(-1, 1)` the function `f` is an activation
-function near `s`: for every `δ > 0` one bounded function approximates `f` with an error of at most
-`δ` at all overlaps in a neighbourhood of `s`. -/
+integrable, and let `h = f - a`. Suppose that `h` and `exp h` are integrable at every overlap `s` in
+an open set `U ⊆ (-1, 1)`. Then for all `s` in a residual subset of `U` the function `f` is an
+activation function near `s`: for every `δ > 0` one bounded function approximates `f` with an error
+of at most `δ` at all overlaps in a neighbourhood of `s`. -/
 theorem eventually_residual_isTeacherActivation_nhds
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {a : Θ × ℝ → ℝ} (hm : Measurable a)
     (ha : Integrable a (ν.prod (gaussianReal 0 1))) {h : Θ → ℝ → ℝ → ℝ}
     (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
-    (hi : ∀ s ∈ Ioo (-1 : ℝ) 1, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
-    (he : ∀ s ∈ Ioo (-1 : ℝ) 1,
-      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν]) :
-    ∀ᶠ s : Ioo (-1 : ℝ) 1 in residual _, IsTeacherActivation ν f (𝓝 (s : ℝ)) := by
+    (hU : IsOpen U) (hU1 : U ⊆ Ioo (-1) 1)
+    (hi : ∀ s ∈ U, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ s ∈ U, Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν]) :
+    ∀ᶠ s : U in residual _, IsTeacherActivation ν f (𝓝 (s : ℝ)) := by
   have hhm : Measurable fun x : (Θ × ℝ) × ℝ => h x.1.1 x.1.2 x.2 := by
     simp only [hh]
     fun_prop
   have h1 := eventually_residual_forall_exists_eventually_integral_le (ν := ν)
     (e := fun n x => max (-(n : ℝ) - h x.1.1 x.1.2 x.2) 0)
     (fun n => (measurable_const.sub hhm).max measurable_const)
-    (fun _ _ => le_max_right _ _)
+    (fun _ _ => le_max_right _ _) hU hU1
     (fun n s hs => ((integrable_const _).sub (hi s hs)).sup (integrable_const 0))
     fun s hs => (tendsto_integral_max_neg_sub_atTop (hi s hs)).comp tendsto_natCast_atTop_atTop
   have h2 := eventually_residual_forall_exists_eventually_integral_le (ν := ν)
     (e := fun n x => Real.exp (h x.1.1 x.1.2 x.2) - Real.exp (min (h x.1.1 x.1.2 x.2) n))
     (fun n => hhm.exp.sub (hhm.min measurable_const).exp)
-    (fun _ _ => sub_nonneg.2 (Real.exp_le_exp.2 (min_le_left _ _)))
+    (fun _ _ => sub_nonneg.2 (Real.exp_le_exp.2 (min_le_left _ _))) hU hU1
     (fun n s hs => (he s hs).sub (integrable_exp_min (hi s hs).1.aemeasurable (he s hs) n))
     fun s hs => (tendsto_integral_exp_sub_exp_min_atTop (hi s hs).1.aemeasurable
       (he s hs)).comp tendsto_natCast_atTop_atTop
   filter_upwards [h1, h2] with s h1 h2
-  have hs := isOpen_Ioo.mem_nhds s.property
+  have hs := hU.mem_nhds s.property
   exact .of_uniform_truncation hf hm ha hh (mem_of_superset hs hi) (mem_of_superset hs he)
     (fun δ hδ => (h1 δ hδ).imp' (fun n : ℕ => (n : ℝ)) fun _ h => h)
     fun δ hδ => (h2 δ hδ).imp' (fun n : ℕ => (n : ℝ)) fun _ h => h
@@ -243,8 +244,9 @@ theorem eventually_residual_eventually_le_integral_freeEnergy
       teacherParisiValue ν f α s - ε ≤
         (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
           ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
-  filter_upwards [eventually_residual_isTeacherActivation_nhds hf hm ha hh
-    (fun s hs => hi s (Ioo_subset_Icc_self hs)) fun s hs => he s (Ioo_subset_Icc_self hs)]
+  filter_upwards [eventually_residual_isTeacherActivation_nhds hf hm ha hh isOpen_Ioo
+    subset_rfl (fun s hs => hi s (Ioo_subset_Icc_self hs)) fun s hs =>
+      he s (Ioo_subset_Icc_self hs)]
       with s hs ε hε
   refine hs.eventually_le_integral_freeEnergy (fun s hs => ?_) hα hM s.property τ hε
   exact ((hi s hs).add (ha.comp_fst _)).congr (.of_forall fun z => by simp [uncurry, hh])

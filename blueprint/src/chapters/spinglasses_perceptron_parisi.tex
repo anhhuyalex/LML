@@ -5927,11 +5927,11 @@ For $|z|,|w|\le L$ the second factor of the numerator is at most $4L^2$ in absol
         dense_setOf_tendsto_uncurry_nhds_zero}
   \leanok
 \litsource{No source found for this form; it is a standard application of Baire's theorem}
-Let $X$ be a Baire space, and let $c_n:X\to[0,\infty]$ be lower semicontinuous functions with $c_n(x)\to0$ for every $x\in X$. Then there is a residual set of points $x$, which is dense, with the following property. For every $\varepsilon>0$ there are $n_0$ and a neighborhood $U$ of $x$ such that $c_n(y)\le\varepsilon$ for all $n\ge n_0$ and $y\in U$.
+Let $X$ be a topological space, and let $c_n:X\to[0,\infty]$ be lower semicontinuous functions with $c_n(x)\to0$ for every $x\in X$. Then there is a residual set of points $x$ with the following property. If $X$ is a Baire space, this set is dense. For every $\varepsilon>0$ there are $n_0$ and a neighborhood $U$ of $x$ such that $c_n(y)\le\varepsilon$ for all $n\ge n_0$ and $y\in U$.
 \end{lemma}
 \begin{proof}
   \leanok
-For $\varepsilon>0$ the sets $\{x:c_n(x)\le\varepsilon\text{ for all }n\ge n_0\}$ are closed, and their union over $n_0$ is $X$. By Baire's theorem the union of their interiors is open and dense. Every point of it has the property for this $\varepsilon$. Take the intersection over $\varepsilon=1/k$, $k\ge1$.
+For $\varepsilon>0$ the sets $\{x:c_n(x)\le\varepsilon\text{ for all }n\ge n_0\}$ are closed, and their union over $n_0$ is $X$. The frontier of a closed set is closed and nowhere dense. A point outside all these frontiers is in the interior of one of the sets, so it has the property for this $\varepsilon$. Take the intersection over $\varepsilon=1/k$, $k\ge1$.
 \end{proof}
 
 \begin{lemma}[Semicontinuity in the correlation of a Gaussian pair]\label{lem:pp:correlation-semicontinuous}
@@ -5941,7 +5941,7 @@ For $\varepsilon>0$ the sets $\{x:c_n(x)\le\varepsilon\text{ for all }n\ge n_0\}
   \leanok
   \uses{lem:pp:baire-uniform, lem:pp:correlation-comparison}
 \litsource{No source found for this form; it is Fatou's lemma for a Gaussian density}
-Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $h\ge0$ be measurable. Then $s\mapsto\mathbb Eh(\theta,z,w_s)$ is lower semicontinuous on $(-1,1)$. If $h_n\ge0$ are measurable and $\mathbb Eh_n(\theta,z,w_s)\to0$ for every $s\in(-1,1)$, then for all $s$ in a residual subset of $(-1,1)$ the mean $\mathbb Eh_n(\theta,z,w_r)$ tends to $0$ as $n\to\infty$ and $r\to s$ together.
+Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $h\ge0$ be measurable. Then $s\mapsto\mathbb Eh(\theta,z,w_s)$ is lower semicontinuous on $(-1,1)$. If $h_n\ge0$ are measurable and $\mathbb Eh_n(\theta,z,w_s)\to0$ for every $s$ in a set $U\subseteq(-1,1)$, then for all $s$ in a residual subset of $U$ the mean $\mathbb Eh_n(\theta,z,w_r)$ tends to $0$ as $n\to\infty$ and $r\to s$ together, with $r\in U$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -6144,6 +6144,32 @@ By Helly's theorem we may assume that $q_n\to q$ on $(0,1)$. For fixed $\varepsi
 \emph{(2).} By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for $s$ in a dense set are lower bounds. By (1) the supremum of $P$ over a dense set is the supremum over $(-1,1)$.
 \end{proof}
 
+\begin{theorem}[Sets of overlaps without uniform lower tails]\label{thm:pp:teacher-integrable-upper-bound}
+  \lean{SpinGlasses.monotonePathRecursion_le_monotonePathRecursion_of_integrable,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_mono,
+        SpinGlasses.teacherParisiValue_le_add_of_forall_le,
+        SpinGlasses.teacherParisiValue_le_teacherParisiValue,
+        SpinGlasses.isActivationReplacement_max,
+        SpinGlasses.IsTeacherActivation.max_add_of_uniform_upper_tails,
+        SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le,
+        SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails}
+  \leanok
+  \uses{thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f-a$. For an overlap $s$ let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Let $K\subset(-1,1)$ be closed. Suppose that $h_s$ and $e^{h_s}$ are integrable for all $s$ near $K$, and that for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s$ near $K$. This holds for example if $h$ is bounded above. Nothing uniform is assumed about the lower tails of $h_s$. Let $M_N/N\to\alpha>0$, and let $P$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
+\begin{enumerate}
+\item Let $P(s)\le B$ for all $s\in K$, and let the sets $I_N$ be eventually in every neighborhood of $K$. Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$ for all teachers for which $I_N$ contains an overlap.
+\item Let $K$ be the closure of a nonempty set $I$ in which every point is a limit of interior points, for example an interval. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$ for all teachers.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $g_J=a+\max(h,-J)$. There is no error from a further lower truncation, so $g_J$ satisfies the uniform conditions of Theorem~\ref{thm:pp:teacher-unbounded} near $K$. Its values $P_{g_J}$ are therefore continuous near $K$ (Theorem~\ref{thm:pp:teacher-value-continuous}). They decrease as $J$ increases, because the value of every path is nondecreasing in the activation. At each $s\in K$ they converge to $P(s)$, because $0\le P_{g_J}(s)-P(s)\le\alpha\,\mathbb E(-J-h_s)^+$. So each $s\in K$ has a neighborhood and a number $J_0$ with $P_{g_J}<B+\eta/2$ on this neighborhood for all $J\ge J_0$. Since $K$ is compact, one $J$ is enough for all of $K$. The upper bound of Theorem~\ref{thm:pp:teacher-overlap-limit} for bounded functions extends to $g_J$ by approximation. Finally $f\le g_J$, so $F_{I_N}$ for $f$ is at most $F_{I_N}$ for $g_J$.
+
+\emph{(2).} The function $P$ is lower semicontinuous (Theorem~\ref{thm:pp:teacher-integrable-lower-bound}). Hence its supremum over $\overline I$ is its supremum over any dense subset of the interior of $I$. The upper bound is (1) with $B=\sup_IP$, which is finite because $P\le P_{g_0}$ and $P_{g_0}$ is continuous on $\overline I$. For the lower bound, Theorem~\ref{thm:pp:teacher-most-overlaps}(1) holds for every open set of overlaps in place of $(-1,1)$. So there is an overlap $t$ in the interior of $I$ with $P(t)$ close to the supremum near which $f$ has bounded approximations. The configurations with an overlap in $[t,t+2/N]$ give the limit $\log2+P(t)$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -6165,7 +6191,7 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 \]
 For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large.
 
-\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. The upper bound without uniform integrability is open. A rate of convergence in $N$ is also open.
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above. For overlaps close to $\pm1$ the upper bound is open: the truncation argument needs a compact set of overlaps in $(-1,1)$. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

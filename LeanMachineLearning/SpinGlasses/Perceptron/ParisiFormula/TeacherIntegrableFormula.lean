@@ -52,6 +52,8 @@ the limit of the free energy per spin for bounded measurable `f`. Here `f` may b
 * `SpinGlasses.IsTeacherActivation.of_uniform_truncation`,
   `SpinGlasses.IsTeacherActivation.of_le_add`,
   `SpinGlasses.IsTeacherActivation.of_linear_growth`: sufficient conditions.
+* `SpinGlasses.IsTeacherActivation.max_add_of_uniform_upper_tails`: a lower truncation satisfies the
+  conditions if only the upper tails are uniformly small.
 
 ## References
 
@@ -564,6 +566,44 @@ theorem of_uniform_truncation {l : Filter ℝ}
     ((add_le_add h2 ?_).trans_eq (add_halves δ))
   exact (measurePreserving_fst.integral_comp_of_aestronglyMeasurable
     hki'.aestronglyMeasurable).trans_le hk
+
+/-- **The lower truncation needs only uniform upper tails.** Let `l` be a filter on the overlaps,
+let `a θ z` be integrable, and let `h = f - a`. Suppose that for the overlaps `s` in a set of `l`
+the exponential of `h` is integrable, and that the error of a truncation of `exp h` from above is
+small, uniformly in `s`. Then `max h (-J) + a` is an activation function for the perceptron with a
+teacher, for every `J`. Nothing is assumed about the lower tails of `h`. -/
+theorem max_add_of_uniform_upper_tails {l : Filter ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    {a : Θ × ℝ → ℝ} (hm : Measurable a) (ha : Integrable a (ν.prod (gaussianReal 0 1)))
+    {h : Θ → ℝ → ℝ → ℝ} (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (he : ∀ᶠ s in l,
+      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hu : ∀ δ > 0, ∃ K, ∀ᶠ s in l, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) K)) ∂teacherLaw[ν] ≤ δ) (J : ℝ) :
+    IsTeacherActivation ν (fun θ z y => max (h θ z y) (-J) + a (θ, z)) l := by
+  have hhm : Measurable fun x : Θ × ℝ × ℝ => h x.1 x.2.1 x.2.2 := by
+    simp only [hh]
+    fun_prop
+  have he' : ∀ᶠ s in l, Integrable (fun z => Real.exp (max (uncurry atOverlap[h, s] z) (-J)))
+      teacherLaw[ν] := he.mono fun s hs => by
+    refine (hs.sup (integrable_const (Real.exp (-J)))).congr (.of_forall fun z => ?_)
+    exact (Real.exp_monotone.map_max).symm
+  refine of_uniform_truncation (by fun_prop) hm ha (h := fun θ z y => max (h θ z y) (-J))
+    (fun θ z y => (add_sub_cancel_right _ _).symm) (he'.mono fun s hs => ?_) he'
+    (fun δ hδ => ⟨J, .of_forall fun s => ?_⟩) fun δ hδ => ?_
+  · refine integrable_of_le_of_le ((measurable_uncurry_overlap hhm s).max
+      measurable_const).aestronglyMeasurable (.of_forall fun z => le_max_right _ _)
+        (.of_forall fun z => ?_) (integrable_const (-J)) hs
+    exact (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
+  · refine (integral_eq_zero_of_ae (.of_forall fun z => ?_)).trans_le hδ.le
+    exact max_eq_right (sub_nonpos.2 (le_max_right _ _))
+  · obtain ⟨K, hK⟩ := hu δ hδ
+    refine ⟨max K (-J), ?_⟩
+    filter_upwards [he, he', hK] with s h1 h2 h3
+    have hs := measurable_uncurry_overlap hhm s
+    exact (integral_mono (h2.sub (integrable_exp_min (hs.max measurable_const).aemeasurable h2 _))
+      (h1.sub (integrable_exp_min hs.aemeasurable h1 K))
+        fun z => exp_max_sub_exp_min_le).trans h3
 
 /-! ### Sufficient conditions with separate bounds for the two fields -/
 

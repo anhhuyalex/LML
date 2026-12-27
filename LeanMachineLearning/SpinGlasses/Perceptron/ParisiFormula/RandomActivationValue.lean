@@ -325,6 +325,16 @@ theorem abs_integral_monotonePathRecursion_le {p : ℝ → ℝ} (hp : IsMonotone
   norm_integral_le_of_norm_le (h.integrable.integral_prod_left.abs.add h.integrable_log.abs)
     (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
 
+/-- The mean value of a monotone path is nondecreasing in the activation function. -/
+theorem integral_monotonePathRecursion_mono {g : Θ → ℝ → ℝ} (hg : IsIntegrableActivation ν g)
+    (hle : ∀ θ y, f θ y ≤ g θ y) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν ≤ ∫ θ, monotonePathRecursion (g θ) 1 p ∂ν := by
+  refine integral_mono_ae (h.integrable_monotonePathRecursion hp)
+    (hg.integrable_monotonePathRecursion hp) ?_
+  filter_upwards [h.ae_integrable_sqrt_one, hg.ae_integrable_sqrt_one] with θ h1 h2
+  exact monotonePathRecursion_le_monotonePathRecursion_of_integrable
+    h.measurable.of_uncurry_left hg.measurable.of_uncurry_left (hle θ) h1.1 h1.2 h2.1 h2.2 hp
+
 /-- **The mean value over random activation functions is continuous along monotone paths,** under
 the integrability conditions. -/
 theorem isPathContinuous_integral_monotonePathRecursion :

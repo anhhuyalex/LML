@@ -11,7 +11,6 @@ public import Mathlib.Topology.Semicontinuity.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationComparison
 import LeanMachineLearning.ForMathlib.Topology.Baire.LocallyUniformLimit
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
-import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Semicontinuity in the correlation of a standard Gaussian pair
@@ -22,14 +21,14 @@ mean is a lower semicontinuous function of `s ∈ (-1, 1)`, although `h` need no
 the density of the pair is continuous in `s`, and Fatou's lemma applies.
 
 It follows that errors which tend to `0` for every correlation are uniformly small near most
-correlations, by Baire's theorem.
+correlations.
 
 ## Main results
 
 * `ProbabilityTheory.lintegral_correlated_gaussian_eq`: the mean as an integral with the density.
 * `ProbabilityTheory.lowerSemicontinuous_lintegral_correlated_gaussian`: the semicontinuity.
 * `ProbabilityTheory.eventually_residual_tendsto_lintegral_correlated_gaussian`: means that tend to
-  `0` for every correlation in `(-1, 1)` tend to `0` uniformly near most correlations.
+  `0` for every correlation in a subset of `(-1, 1)` tend to `0` uniformly near most of them.
 -/
 
 public section
@@ -86,20 +85,20 @@ theorem lowerSemicontinuous_lintegral_correlated_gaussian (hh : Measurable h) :
     exact ContinuousAt.mul (.inv₀ (by fun_prop) h1) (.rexp (.div (by fun_prop) (by fun_prop) h2))
 
 /-- **Errors that vanish for every correlation vanish uniformly near most correlations.** Let
-`h n ≥ 0` be measurable. If the mean of `h n` over the standard Gaussian pair with the correlation
-`s` tends to `0` for every `s ∈ (-1, 1)`, then for all `s` in a residual set the mean for the
-correlation `r` tends to `0` as `n → ∞` and `r → s` together. -/
+`h n ≥ 0` be measurable, and let `U ⊆ (-1, 1)`. If the mean of `h n` over the standard Gaussian pair
+with the correlation `s` tends to `0` for every `s ∈ U`, then for all `s` in a residual subset of
+`U` the mean for the correlation `r ∈ U` tends to `0` as `n → ∞` and `r → s` together. -/
 theorem eventually_residual_tendsto_lintegral_correlated_gaussian {ι : Type*} [Preorder ι]
     [IsDirectedOrder ι] [Nonempty ι] [Countable ι] {h : ι → (Θ × ℝ) × ℝ → ℝ≥0∞}
-    (hh : ∀ n, Measurable (h n))
-    (h0 : ∀ s ∈ Ioo (-1 : ℝ) 1, Tendsto (fun n =>
+    (hh : ∀ n, Measurable (h n)) {U : Set ℝ} (hU : U ⊆ Ioo (-1) 1)
+    (h0 : ∀ s ∈ U, Tendsto (fun n =>
       ∫⁻ p, h n (p.1, s * p.1.2 + √(1 - s ^ 2) * p.2)
         ∂(ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) atTop (𝓝 0)) :
-    ∀ᶠ s in residual (Ioo (-1 : ℝ) 1), Tendsto (fun x : ι × Ioo (-1 : ℝ) 1 =>
+    ∀ᶠ s in residual U, Tendsto (fun x : ι × U =>
       ∫⁻ p, h x.1 (p.1, x.2 * p.1.2 + √(1 - (x.2 : ℝ) ^ 2) * p.2)
-        ∂(ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) (atTop ×ˢ 𝓝 s) (𝓝 0) := by
-  have : BaireSpace (Ioo (-1 : ℝ) 1) := isOpen_Ioo.baireSpace
-  exact eventually_residual_tendsto_uncurry_nhds_zero
-    (fun n => lowerSemicontinuous_lintegral_correlated_gaussian (hh n)) fun s => h0 s s.property
+        ∂(ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) (atTop ×ˢ 𝓝 s) (𝓝 0) :=
+  eventually_residual_tendsto_uncurry_nhds_zero
+    (fun n => (lowerSemicontinuous_lintegral_correlated_gaussian (hh n)).comp
+      (continuous_inclusion hU)) fun s => h0 s s.property
 
 end ProbabilityTheory

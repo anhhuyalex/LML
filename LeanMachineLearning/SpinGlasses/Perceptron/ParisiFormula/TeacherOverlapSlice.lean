@@ -225,10 +225,12 @@ theorem measurable_log_sum_exp_mem (hf : Measurable fun p : Θ × ℝ × ℝ => 
       (measurable_pi_apply i)))
 
 /-- **The mean free energy is monotone in the set of the overlaps,** if the smaller set contains an
-overlap. -/
-theorem integral_log_sum_exp_mem_mono (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
-    (hB : ∀ θ z y, |f θ z y| ≤ B) {N : ℕ} (M : ℕ) (τ : Fin N → ℤˣ) {I J : Set ℝ}
-    [DecidablePred (· ∈ I)] [DecidablePred (· ∈ J)] (hIJ : I ⊆ J)
+overlap. The energies need to be integrable only for the configurations with an overlap in the
+larger set. -/
+theorem integral_log_sum_exp_mem_mono {N M : ℕ} {τ : Fin N → ℤˣ} {I J : Set ℝ}
+    [DecidablePred (· ∈ I)] [DecidablePred (· ∈ J)] (hE : ∀ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ J →
+      Integrable (fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i))
+        (Measure.pi fun _ => typedPatternLaw[ν, N])) (hIJ : I ⊆ J)
     [Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}] :
     ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
@@ -236,12 +238,12 @@ theorem integral_log_sum_exp_mem_mono (hf : Measurable fun p : Θ × ℝ × ℝ 
       ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have hE (σ : Fin N → ℤˣ) := integrable_sum_teacherEnergy (ν := ν) hf hB M τ σ
   have h := integral_log_sum_exp_le_add_of_injective (k := 0)
     (E := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}) =>
       ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
     (H := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J}) =>
-      ∑ i, teacherEnergy[N, f, τ] σ.val (x i)) (fun σ => hE σ.val) (fun σ => hE σ.val)
+      ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
+    (fun σ => hE _ (hIJ σ.property)) (fun σ => hE _ σ.property)
     (ι := Subtype.map id fun _ => @hIJ _) (Subtype.map_injective _ injective_id)
     fun _ _ => (add_zero _).ge
   rwa [add_zero] at h

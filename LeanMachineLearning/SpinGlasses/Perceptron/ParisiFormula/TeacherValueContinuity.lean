@@ -231,8 +231,9 @@ private theorem tendsto_integral_log_sum_exp_mem_of_abs_le
       eventually_overlapSlice_nonempty_of_mem_nhds (hI (subset_closure (interior_subset htI)))
         (mem_interior_iff_mem_nhds.1 htI)] with N hN ⟨hN1, hN2⟩
     have := hN2 (τ N)
-    exact hN.trans_le (mul_le_mul_of_nonneg_left (integral_log_sum_exp_mem_mono hf hC (M N) (τ N)
-      hN1) (inv_nonneg.2 N.cast_nonneg))
+    exact hN.trans_le (mul_le_mul_of_nonneg_left (integral_log_sum_exp_mem_mono
+      (fun σ _ => integrable_sum_teacherEnergy hf hC (M N) (τ N) σ) hN1)
+        (inv_nonneg.2 N.cast_nonneg))
   · obtain ⟨s, hs⟩ := closure_nonempty_iff.1 (hne.mono hI')
     filter_upwards [eventually_integral_log_sum_exp_mem_teacher_le (ν := ν) hf hC hα hM
       isClosed_closure hI (I := fun _ => I) (tendsto_smallSets_iff.2 fun U hU => .of_forall fun _ =>

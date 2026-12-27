@@ -122,7 +122,8 @@ private theorem tendsto_integral_log_sum_exp_overlap_mem_Icc_type_zero {Θ : Typ
         tendsto_comap_iff.2 (tendsto_id.prodMk hM)
       filter_upwards [hlim.eventually h, hex, has, hsb] with N hN hne haN hbN
       have := hne (τ N)
-      have hle := integral_log_sum_exp_mem_mono (ν := ν) hf hC (M N) (τ N) (Icc_subset_Icc haN hbN)
+      have hle := integral_log_sum_exp_mem_mono (fun σ _ =>
+        integrable_sum_teacherEnergy (ν := ν) hf hC (M N) (τ N) σ) (Icc_subset_Icc haN hbN)
       linarith [hN (τ N), mul_le_mul_of_nonneg_left hle (inv_nonneg.2 (N.cast_nonneg (α := ℝ)))]
     · rw [add_sub_add_left_eq_sub, EReal.coe_sub]
       refine (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).2 ?_

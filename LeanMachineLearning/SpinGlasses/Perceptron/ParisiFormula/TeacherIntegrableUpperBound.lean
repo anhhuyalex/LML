@@ -1,0 +1,338 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
+import Mathlib.Topology.Baire.CompleteMetrizable
+
+/-!
+# The upper bound at a closed set of overlaps without uniform lower tails
+
+Let `K ⊆ (-1, 1)` be a closed set of overlaps with the teacher. The free energy per spin of the
+configurations with an overlap in `K` is asymptotically at most `log 2` plus the supremum over `K`
+of the variational values. This file proves the bound for activation functions `f` with
+`h = f - a`, where `a θ z` is integrable, under these conditions on the overlaps near `K`:
+
+* `h` and `exp h` are integrable at each of these overlaps;
+* the upper tails of `exp h` are uniformly small. This holds for example if `h` is bounded above.
+
+There is no uniform condition on the lower tails of `h`. The proof replaces `h` by `max h (-J)`,
+which can only increase the free energy. The variational values of the truncated functions are
+continuous in the overlap and decrease to the variational value of `f` as `J → ∞`. Since `K` is
+compact, one number `J` is enough for all overlaps in `K`.
+
+## Main results
+
+* `SpinGlasses.teacherParisiValue_le_teacherParisiValue`: the variational value is nondecreasing in
+  the activation function.
+* `SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le`: the upper bound
+  for functions that are uniformly approximable near `K`.
+* `SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails`: the upper
+  bound under the conditions above.
+* `SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails`: the limit of the free
+  energy for a set of overlaps, for example an interval.
+
+## References
+
+* No source is known for these statements.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter Function Set Topology
+open scoped Matrix
+
+namespace SpinGlasses
+
+open scoped IsingPerturbation
+
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+  {f g h : Θ → ℝ → ℝ → ℝ} {a : Θ × ℝ → ℝ} {α s B η : ℝ} {K : Set ℝ}
+
+/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
+of the type of the pattern and the field of the teacher. -/
+local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
+  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
+
+/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
+local notation "teacherLaw[" ν "]" =>
+  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
+
+/-- **The variational value is nondecreasing in the activation function.** -/
+theorem teacherParisiValue_le_teacherParisiValue
+    (hf : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s])
+    (hg : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s])
+    (hle : ∀ θ z y, f θ z y ≤ g θ z y) (hs : s ∈ Ioo (-1) 1) (hα : 0 ≤ α) :
+    teacherParisiValue ν f α s ≤ teacherParisiValue ν g α s := by
+  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
+  simpa only [add_zero] using teacherParisiValue_le_add_of_forall_le (d := 0) hs
+    (fun q hq => hf.abs_integral_monotonePathRecursion_le (hq.max_sub_div hs2))
+    (fun q hq => hg.abs_integral_monotonePathRecursion_le (hq.max_sub_div hs2)) fun q hq => by
+      rw [add_zero]
+      exact mul_le_mul_of_nonneg_left (hf.integral_monotonePathRecursion_mono hg
+        (fun _ _ => hle _ _ _) (hq.max_sub_div hs2)) hα
+
+/-- **The upper bound for a closed set of overlaps,** for activation functions that can be
+approximated by bounded functions near `K`. This extends
+`eventually_integral_log_sum_exp_mem_teacher_le` from bounded functions to the condition
+`IsTeacherActivation` near `K ⊆ (-1, 1)`. -/
+theorem IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le
+    (hf : IsTeacherActivation ν f (𝓝ˢ K)) (hα : 0 < α) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hK : IsClosed K)
+    (hK1 : K ⊆ Ioo (-1) 1) {I : ℕ → Set ℝ} [∀ N, DecidablePred (· ∈ I N)]
+    (hI : Tendsto I atTop (𝓝ˢ K).smallSets) (hB : ∀ s ∈ K, teacherParisiValue ν f α s ≤ B)
+    (hη : 0 < η) :
+    ∀ᶠ N : ℕ in atTop, ∀ τ : Fin N → ℤˣ, (∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I N) →
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+          ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤ Real.log 2 + B + η := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨s₀, hs₀⟩
+  · rw [nhdsSet_empty, tendsto_smallSets_iff] at hI
+    filter_upwards [hI ∅ mem_bot] with N hN τ ⟨σ, hσ⟩
+    exact (hN hσ).elim
+  obtain ⟨g, φ, C, -, hg, hC, hφ, hr⟩ := hf.exists_replacement (η / (4 * (α + 1))) (by positivity)
+  have hδ : (α + 1) * (η / (4 * (α + 1))) = η / 4 := by field_simp
+  have hB' : ∀ s ∈ K, teacherParisiValue ν g α s ≤ B + η / 4 := fun s hs => by
+    have h1 := hr.self_of_nhdsSet s hs
+    have h2 := (abs_teacherParisiValue_sub_le (hf.eventually_isIntegrableActivation.self_of_nhdsSet
+      s hs) (.of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _) h1.1 h1.2 (hK1 hs)
+        hα.le).trans ((mul_le_mul_of_nonneg_right (lt_add_one α).le (by positivity)).trans_eq hδ)
+    linarith [(abs_le.1 h2).2, hB s hs]
+  filter_upwards [SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le (ν := ν) hg hC hα hM hK
+    hK1 hI hB' (by positivity : 0 < η / 4), eventually_ne_atTop 0,
+      hM.eventually_le_const (lt_add_one α), tendsto_smallSets_iff.1 hI _ hr]
+        with N h1 hN hMN hIN τ hτ
+  have h3 := (abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le (ν := ν) hf.measurable hg hC hφ
+    (hr.self_of_nhdsSet s₀ hs₀) (hK1 hs₀) (fun _ h => h) hN τ (M N) fun _ h => hIN h).trans
+      ((mul_le_mul_of_nonneg_right hMN (by positivity)).trans_eq hδ)
+  linarith [h1 τ hτ, (abs_le.1 h3).1]
+
+/-- **One truncation level is enough for a compact set of overlaps.** If the variational values of
+`f = h + a` are less than `B` on the compact set `K ⊆ (-1, 1)`, then the same holds for the function
+`max h (-J) + a`, for some `J`. -/
+private theorem exists_forall_teacherParisiValue_max_lt (hK : IsCompact K) (hK1 : K ⊆ Ioo (-1) 1)
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hi : ∀ s ∈ K, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ s ∈ K, Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hg : ∀ J : ℝ, IsTeacherActivation ν (fun θ z y => max (h θ z y) (-J) + a (θ, z)) (𝓝ˢ K))
+    (hα : 0 < α) (hB : ∀ s ∈ K, teacherParisiValue ν f α s < B) :
+    ∃ J : ℝ, ∀ s ∈ K,
+      teacherParisiValue ν (fun θ z y => max (h θ z y) (-J) + a (θ, z)) α s < B := by
+  have hgi (J : ℝ) (s : ℝ) (hs : s ∈ K) :=
+    (hg J).eventually_isIntegrableActivation.self_of_nhdsSet s hs
+  have hhm : Measurable fun x : Θ × ℝ × ℝ => h x.1 x.2.1 x.2.2 := by
+    simp only [hh]
+    fun_prop
+  suffices H : ∃ J₀ : ℝ, ∀ J ≥ J₀, ∀ s ∈ K,
+      teacherParisiValue ν (fun θ z y => max (h θ z y) (-J) + a (θ, z)) α s < B from
+    H.imp fun J hJ => hJ J le_rfl
+  refine hK.induction_on (p := fun S => ∃ J₀ : ℝ, ∀ J ≥ J₀, ∀ s ∈ S,
+      teacherParisiValue ν (fun θ z y => max (h θ z y) (-J) + a (θ, z)) α s < B) ⟨0, by simp⟩
+    (fun S T hST ⟨J₀, hJ₀⟩ => ⟨J₀, fun J hJ s hs => hJ₀ J hJ s (hST hs)⟩)
+    (fun S T ⟨J₁, h1⟩ ⟨J₂, h2⟩ => ⟨max J₁ J₂, fun J hJ s hs => hs.elim
+      (h1 J ((le_max_left _ _).trans hJ) s) (h2 J ((le_max_right _ _).trans hJ) s)⟩) fun s hs => ?_
+  -- the values at `s` converge
+  obtain ⟨J₀, δ, hJ₀, hδ⟩ : ∃ J₀ δ : ℝ, (∫ z, max (-J₀ - uncurry atOverlap[h, s] z) 0
+      ∂teacherLaw[ν]) ≤ δ ∧ α * δ < B - teacherParisiValue ν f α s :=
+    ((tendsto_integral_max_neg_sub_atTop (hi s hs)).eventually_lt_const
+      (div_pos (sub_pos.2 (hB s hs)) hα)).exists.imp fun _ h => ⟨_, le_rfl, (lt_div_iff₀' hα).1 h⟩
+  have h1 : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[h, s] :=
+    .of_integrable_exp (measurable_uncurry_overlap hhm s) (hi s hs) (he s hs)
+  have h2 : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) fun θ y =>
+      max (atOverlap[h, s] θ y) (-J₀) := by
+    simpa using (hgi J₀ s hs).add_const hm.neg ha.neg
+  have h3 := (isActivationReplacement_max h1 J₀).add_const h1 h2 ha ha
+  have h4 := abs_teacherParisiValue_sub_le (f := f)
+    (g := fun θ z y => max (h θ z y) (-J₀) + a (θ, z)) (φ := fun θ z y => max (-J₀ - h θ z y) 0 +
+      |a (θ, z) - a (θ, z)|) (isIntegrableActivation_atOverlap hf hm ha hh (hi s hs) (he s hs))
+    (hgi J₀ s hs) (by simpa only [hh, Prod.mk.eta, sub_add_cancel] using h3)
+    (by simpa [uncurry_def] using hJ₀) (hK1 hs) hα.le
+  have h5 : teacherParisiValue ν (fun θ z y => max (h θ z y) (-J₀) + a (θ, z)) α s < B := by
+    linarith [(abs_le.1 h4).2]
+  -- the bound at `s` for `J₀` extends to the overlaps near `s` and to `J ≥ J₀`
+  have h6 := ((hg J₀).mono (nhds_le_nhdsSet hs)).continuousAt_teacherParisiValue hα (hK1 hs)
+  refine ⟨_, inter_mem_nhdsWithin K (h6.eventually_lt_const h5), J₀, fun J hJ t ht => ?_⟩
+  exact (teacherParisiValue_le_teacherParisiValue (hgi J t ht.1) (hgi J₀ t ht.1) (fun θ z y =>
+    add_le_add_left (max_le_max_left _ (neg_le_neg hJ)) _) (hK1 ht.1) hα.le).trans_lt ht.2
+
+/-- The variational values on a closed set `K ⊆ (-1, 1)` are bounded above, if the upper tails are
+uniformly small near `K`: they are at most the values of the function `max h 0 + a`, which are
+continuous in the overlap. -/
+private theorem bddAbove_teacherParisiValue_of_uniform_upper_tails
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hK : IsClosed K) (hK1 : K ⊆ Ioo (-1) 1)
+    (hi : ∀ s ∈ K, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ᶠ s in 𝓝ˢ K,
+      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hu : ∀ δ > 0, ∃ L, ∀ᶠ s in 𝓝ˢ K, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] ≤ δ) (hα : 0 < α) :
+    BddAbove (teacherParisiValue ν f α '' K) := by
+  have hg := IsTeacherActivation.max_add_of_uniform_upper_tails hf hm ha hh he hu 0
+  obtain ⟨B, hB⟩ := (isCompact_Icc.of_isClosed_subset hK
+    (hK1.trans Ioo_subset_Icc_self)).bddAbove_image fun s hs =>
+      ((hg.mono (nhds_le_nhdsSet hs)).continuousAt_teacherParisiValue hα
+        (hK1 hs)).continuousWithinAt
+  refine ⟨B, forall_mem_image.2 fun s hs => (teacherParisiValue_le_teacherParisiValue
+    (isIntegrableActivation_atOverlap hf hm ha hh (hi s hs) (he.self_of_nhdsSet s hs))
+      (hg.eventually_isIntegrableActivation.self_of_nhdsSet s hs) (fun θ z y => ?_) (hK1 hs)
+        hα.le).trans (hB (mem_image_of_mem _ hs))⟩
+  rw [← sub_le_iff_le_add, ← hh]
+  exact le_max_left _ _
+
+/-- **The upper bound for a closed set of overlaps without uniform lower tails.** Let
+`K ⊆ (-1, 1)` be closed. Let `a θ z` be integrable and `h = f - a`. Suppose that for all overlaps
+`s` near `K` the functions `h` and `exp h` are integrable at `s`, and that the error of a truncation
+of `exp h` from above is small, uniformly in `s`. Let the variational values
+`teacherParisiValue ν f α s` be at most `B` for all `s ∈ K`, and let the sets `I N` be eventually in
+every neighbourhood of `K`. If `M N / N → α > 0`, then for every `η > 0`, eventually the mean free
+energy per spin of the configurations with an overlap in `I N` is at most `log 2 + B + η`, if there
+is such a configuration. This holds for all teachers. -/
+theorem eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hK : IsClosed K) (hK1 : K ⊆ Ioo (-1) 1)
+    (hi : ∀ᶠ s in 𝓝ˢ K, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ᶠ s in 𝓝ˢ K,
+      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hu : ∀ δ > 0, ∃ L, ∀ᶠ s in 𝓝ˢ K, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] ≤ δ)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    {I : ℕ → Set ℝ} [∀ N, DecidablePred (· ∈ I N)] (hI : Tendsto I atTop (𝓝ˢ K).smallSets)
+    (hB : ∀ s ∈ K, teacherParisiValue ν f α s ≤ B) (hη : 0 < η) :
+    ∀ᶠ N : ℕ in atTop, ∀ τ : Fin N → ℤˣ, (∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I N) →
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+          ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤ Real.log 2 + B + η := by
+  have hg := IsTeacherActivation.max_add_of_uniform_upper_tails hf hm ha hh he hu
+  have hKc : IsCompact K := isCompact_Icc.of_isClosed_subset hK (hK1.trans Ioo_subset_Icc_self)
+  obtain ⟨J, hJ⟩ := exists_forall_teacherParisiValue_max_lt hKc hK1 hf hm ha hh hi.self_of_nhdsSet
+    he.self_of_nhdsSet hg hα (B := B + η / 2) fun s hs => (hB s hs).trans_lt (by linarith)
+  have hfi : ∀ᶠ s in 𝓝ˢ K, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν] :=
+    hi.mono fun s hs => (hs.add (ha.comp_fst _)).congr (.of_forall fun z => by simp [uncurry, hh])
+  have hle (θ : Θ) (z y : ℝ) : f θ z y ≤ max (h θ z y) (-J) + a (θ, z) := by
+    rw [← sub_le_iff_le_add, ← hh]
+    exact le_max_left _ _
+  filter_upwards [(hg J).eventually_integral_log_sum_exp_mem_teacher_le hα hM hK hK1 hI
+    (fun s hs => (hJ s hs).le) (half_pos hη), eventually_ne_atTop 0,
+      tendsto_smallSets_iff.1 hI _ (hfi.and (hg J).eventually_isIntegrableActivation)]
+        with N h1 hN hIN τ hτ
+  have : Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} := nonempty_subtype.2 hτ
+  have h2 := integral_mono
+    (integrable_log_sum_exp fun σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} =>
+      integrable_sum_teacherEnergy_of_integrable hf hN (M N) τ σ.val (hIN σ.property).1)
+    (integrable_log_sum_exp fun σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} =>
+      integrable_sum_teacherEnergy_of_integrable (f := fun θ z y => max (h θ z y) (-J) + a (θ, z))
+        (hg J).measurable hN (M N) τ σ.val (hIN σ.property).2.integrable) fun x =>
+    Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
+      (Finset.sum_le_sum fun i _ => hle _ _ _))
+  linarith [h1 τ hτ, mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 (N.cast_nonneg (α := ℝ)))]
+
+/-! ### The limit for a set of overlaps -/
+
+/-- **Good overlaps with almost the same value.** Let `s ∈ (-1, 1)` be in the closure of the
+interior of `I ⊆ (-1, 1)`, and let `h = f - a` and `exp h` be integrable at every overlap in
+`closure I`. Then every number less than `teacherParisiValue ν f α s` is less than the value at some
+overlap `t` in the interior of `I` near which `f` satisfies the conditions of `IsTeacherActivation`.
+-/
+private theorem exists_mem_interior_isTeacherActivation_lt {I : Set ℝ} (hI : I ⊆ Ioo (-1) 1)
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hi : ∀ s ∈ closure I, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ s ∈ closure I, Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hα : 0 ≤ α) (hs : s ∈ closure (interior I)) (hs1 : s ∈ Ioo (-1) 1) {c : ℝ}
+    (hc : c < teacherParisiValue ν f α s) :
+    ∃ t ∈ interior I, IsTeacherActivation ν f (𝓝 t) ∧ c < teacherParisiValue ν f α t := by
+  have hA (t : ℝ) (ht : t ∈ closure I) :=
+    isIntegrableActivation_atOverlap hf hm ha hh (hi t ht) (he t ht)
+  have hlsc {t : ℝ} (ht : t ∈ closure I) (ht1 : t ∈ Ioo (-1) 1)
+      (h : c < teacherParisiValue ν f α t) :
+      ∀ᶠ r in 𝓝[interior I] t, c < teacherParisiValue ν f α r :=
+    nhdsWithin_mono t (fun r hr => hA r (subset_closure (interior_subset hr)))
+      (lowerSemicontinuousWithinAt_iff.1
+        (lowerSemicontinuousWithinAt_teacherParisiValue hf (hA t ht) ht1 hα) c h)
+  have := mem_closure_iff_nhdsWithin_neBot.1 hs
+  obtain ⟨t, h1, ht⟩ := ((hlsc (closure_mono interior_subset hs) hs1 hc).and
+    self_mem_nhdsWithin).exists
+  have : BaireSpace (interior I) := isOpen_interior.baireSpace
+  have h2 : ∀ᶠ r : interior I in 𝓝 ⟨t, ht⟩, c < teacherParisiValue ν f α r := by
+    rw [nhds_subtype_eq_comap_nhdsWithin]
+    exact (hlsc (subset_closure (interior_subset ht)) (hI (interior_subset ht)) h1).comap _
+  have h3 := dense_of_mem_residual (eventually_residual_isTeacherActivation_nhds hf hm ha hh
+    isOpen_interior (interior_subset.trans hI) (fun s hs => hi s (subset_closure
+      (interior_subset hs))) fun s hs => he s (subset_closure (interior_subset hs)))
+  obtain ⟨r, h3, h4⟩ := (h2.and_frequently (mem_closure_iff_frequently.1 (h3 ⟨t, ht⟩))).exists
+  exact ⟨r, r.property, h4, h3⟩
+
+/-- **The limit of the free energy for a set of overlaps without uniform lower tails.** Let `I` be a
+nonempty set with `closure I ⊆ (-1, 1)` in which every point is a limit of interior points, for
+example an interval `[b, c]` with `-1 < b < c < 1`. Let `a θ z` be integrable and `h = f - a`.
+Suppose that for all overlaps `s` near `closure I` the functions `h` and `exp h` are integrable at
+`s`, and that the error of a truncation of `exp h` from above is small, uniformly in `s`. If
+`M N / N → α > 0`, then the mean free energy per spin of the configurations with an overlap in `I`
+converges to `log 2` plus the supremum of `teacherParisiValue ν f α s` over `s ∈ I`, for all
+teachers `τ N`. -/
+theorem tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails {I : Set ℝ} [DecidablePred (· ∈ I)]
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hI : closure I ⊆ Ioo (-1) 1) (hI' : I ⊆ closure (interior I)) (hne : I.Nonempty)
+    (hi : ∀ᶠ s in 𝓝ˢ (closure I), Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (he : ∀ᶠ s in 𝓝ˢ (closure I),
+      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hu : ∀ δ > 0, ∃ L, ∀ᶠ s in 𝓝ˢ (closure I), ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] ≤ δ)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, Real.log (
+      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ N, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ N] σ.val (x i)))
+          ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
+            (𝓝 (Real.log 2 + ⨆ s : I, teacherParisiValue ν f α s)) := by
+  have hi0 := hi.self_of_nhdsSet
+  have he0 := he.self_of_nhdsSet
+  have key {s : ℝ} (hs : s ∈ closure I) {c : ℝ} (hc : c < teacherParisiValue ν f α s) :=
+    exists_mem_interior_isTeacherActivation_lt (subset_closure.trans hI) hf hm ha hh hi0 he0 hα.le
+      (closure_minimal hI' isClosed_closure hs) (hI hs) hc
+  have hbdd := bddAbove_teacherParisiValue_of_uniform_upper_tails hf hm ha hh isClosed_closure hI
+    hi0 he hu hα
+  have hbdd' : BddAbove (range fun s : I => teacherParisiValue ν f α s) :=
+    hbdd.mono (range_subset_iff.2 fun s => mem_image_of_mem _ (subset_closure s.property))
+  have hB : ∀ s ∈ closure I, teacherParisiValue ν f α s ≤ ⨆ s : I, teacherParisiValue ν f α s :=
+    fun s hs => le_of_forall_lt fun c hc => by
+      obtain ⟨t, ht, -, h⟩ := key hs hc
+      exact h.trans_le (le_ciSup hbdd' ⟨t, interior_subset ht⟩)
+  have : Nonempty I := hne.to_subtype
+  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
+  · obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup (sub_lt_iff_lt_add'.2 hc)
+    obtain ⟨t, htI, hft, ht⟩ := key (subset_closure s.property) hs
+    have hlim := hft.tendsto_integral_log_sum_exp_overlap_mem_Icc hα hM
+      (hI (subset_closure (interior_subset htI))) (a := fun _ => t) (b := fun N => t + 2 / N)
+      tendsto_const_nhds
+      (by simpa using (tendsto_const_div_atTop_nhds_zero_nat (2 : ℝ)).const_add t)
+      (.of_forall fun _ => le_rfl) (.of_forall fun _ => le_rfl) τ
+    filter_upwards [hlim.eventually_const_lt (sub_lt_iff_lt_add'.1 ht), eventually_ne_atTop 0,
+      eventually_overlapSlice_nonempty_of_mem_nhds (hI (subset_closure (interior_subset htI)))
+        (mem_interior_iff_mem_nhds.1 htI)] with N hN hN0 ⟨hN1, hN2⟩
+    have := hN2 (τ N)
+    refine hN.trans_le (mul_le_mul_of_nonneg_left (integral_log_sum_exp_mem_mono (fun σ hσ =>
+      integrable_sum_teacherEnergy_of_integrable hf hN0 (M N) (τ N) σ ?_) hN1)
+        (inv_nonneg.2 N.cast_nonneg))
+    exact (isIntegrableActivation_atOverlap hf hm ha hh (hi0 _ (subset_closure hσ))
+      (he0 _ (subset_closure hσ))).integrable
+  · obtain ⟨s, hs⟩ := closure_nonempty_iff.1 (hne.mono hI')
+    filter_upwards [eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails hf hm ha
+      hh isClosed_closure hI hi he hu hα hM (I := fun _ => I) (tendsto_smallSets_iff.2 fun U hU =>
+        .of_forall fun _ => subset_closure.trans (subset_of_mem_nhdsSet hU)) hB
+          (half_pos (sub_pos.2 hc)), eventually_overlapSlice_nonempty_of_mem_nhds
+            (hI (subset_closure (interior_subset hs))) (mem_interior_iff_mem_nhds.1 hs)]
+              with N hN ⟨hN1, hN2⟩
+    obtain ⟨σ⟩ := hN2 (τ N)
+    linarith [hN (τ N) ⟨σ.val, hN1 σ.property⟩]
+
+end SpinGlasses

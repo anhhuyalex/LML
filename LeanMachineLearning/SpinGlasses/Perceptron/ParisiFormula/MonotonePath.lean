@@ -562,6 +562,21 @@ theorem abs_monotonePathRecursion_sub_le_of_forall_stepPath {g : ℝ → ℝ} {C
     (r.property.1.value_le_of_forall_stepPath_le fun u hu =>
       (r.property.2 u hu).trans (h.mem_Icc u hu).2)
 
+/-- The value at a monotone path is nondecreasing in the function, for integrable functions. -/
+theorem monotonePathRecursion_le_monotonePathRecursion_of_integrable {g : ℝ → ℝ}
+    (hf : Measurable f) (hg : Measurable g) (hfg : ∀ x, f x ≤ g x)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (hgi : Integrable (fun y => g (√T * y)) (gaussianReal 0 1))
+    (hge : Integrable (fun y => Real.exp (g (√T * y))) (gaussianReal 0 1))
+    (h : IsMonotonePath T q) : monotonePathRecursion f T q ≤ monotonePathRecursion g T q := by
+  have := nonempty_stepPath_le fun u hu => (h.mem_Icc u hu).1
+  refine le_ciInf fun r => (monotonePathRecursion_le_stepPathRecursion hf hfi hfe
+    (fun u hu => (h.mem_Icc u hu).2) r.property.1 r.property.2).trans ?_
+  exact stepPathRecursion_le_stepPathRecursion_of_integrable hf hg hfg hfi hgi hge r.property.1
+    (r.property.1.value_le_of_forall_stepPath_le fun u hu =>
+      (r.property.2 u hu).trans (h.mem_Icc u hu).2)
+
 /-- **The value at a monotone path depends only on the terminal function up to null sets:** two
 measurable functions with `f(√T G) = g(√T G)` almost surely have the same value, if `f(√T G)` and
 `exp f(√T G)` are integrable. -/

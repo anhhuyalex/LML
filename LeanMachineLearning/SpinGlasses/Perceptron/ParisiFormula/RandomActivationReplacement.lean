@@ -33,7 +33,8 @@ other patterns.
   mean value of a monotone path.
 * `SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le`: the error of the free
   energy for general patterns.
-* `SpinGlasses.isActivationReplacement_truncation`: replacement by `min (max f (-J)) K`.
+* `SpinGlasses.isActivationReplacement_max`, `SpinGlasses.isActivationReplacement_truncation`:
+  replacement by `max f (-J)` and by `min (max f (-J)) K`.
 * `SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp`,
   `SpinGlasses.exists_replacement_bounded`: replacement by bounded functions.
 * `SpinGlasses.isActivationReplacement_of_abs_le`: replacement of a bounded function.
@@ -220,6 +221,19 @@ theorem isActivationReplacement_of_abs_le [IsProbabilityMeasure ν] (hf : Measur
   · rw [integral_const_mul]
     simpa only [Real.sqrt_one, one_mul] using abs_stepPathRecursion_sub_le_of_abs_le
       hf.of_uncurry_left hg.of_uncurry_left (hfB θ) (hgB θ) hq hq1
+
+/-- **Replacement by the lower truncation.** The function `f` can be replaced by `max f (-J)`, with
+the error function `(-J - f)⁺`. No integrability of `exp f θ (G)` over the types is needed. -/
+theorem isActivationReplacement_max [IsFiniteMeasure ν] (hf : IsIntegrableActivation ν f) (J : ℝ) :
+    IsActivationReplacement ν f (fun θ y => max (f θ y) (-J)) fun θ y => max (-J - f θ y) 0 := by
+  refine ⟨fun _ _ => le_max_right _ _,
+    ((integrable_const _).sub hf.integrable).sup (integrable_const 0), fun {N} θ v P _ => ?_, ?_⟩
+  · have h := log_integral_exp_max_sub_mem_Icc (μ := P) (f := fun σ => f θ (v σ))
+      Measurable.of_discrete.aemeasurable (J := J) .of_finite .of_finite
+    exact (abs_of_nonneg h.1).trans_le h.2
+  · filter_upwards [hf.ae_integrable_sqrt_one] with θ hθ k ζ q hq hq1
+    have h := stepPathRecursion_max_sub_mem_Icc hf.measurable.of_uncurry_left hθ.1 hθ.2 J hq hq1
+    simpa only [Real.sqrt_one, one_mul] using (abs_of_nonneg h.1).trans_le h.2
 
 /-- **Replacement by the truncated function.** If `exp f θ (G)` is integrable over `(θ, G)`, then
 `f` can be replaced by `min (max f (-J)) K`. The error function is the sum of the error `(-J - f)⁺`
