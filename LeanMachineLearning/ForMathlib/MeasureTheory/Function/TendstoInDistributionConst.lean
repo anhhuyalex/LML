@@ -71,7 +71,7 @@ theorem tendsto_integral_comp_of_tendsto_integral_dist {E F : Type*} [PseudoMetr
     fun i => ?_
   dsimp only
   rw [ofReal_measureReal]
-  refine measure_mono fun ω hω => mem_setOf_eq ▸ not_lt.1 fun hlt => hω (hεU ?_)
+  refine measure_mono fun ω hω => mem_ofPred_eq ▸ not_lt.1 fun hlt => hω (hεU ?_)
   exact Metric.mem_ball.2 hlt
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
