@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPa
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import TauCeti.MeasureTheory.Function.Monotone
 
 /-!
 # Lower semicontinuity of the variational value in the overlap with the teacher
@@ -41,11 +42,10 @@ namespace SpinGlasses
 theorem IsMonotonePath.ae_tendsto_ite_div {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q) (c : ℝ) :
     ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun ε : ℝ => if u < 1 - ε then q (u / (1 - ε)) else c) (𝓝 0) (𝓝 (q u)) := by
-  have h := hq.monotoneOn.countable_not_continuousWithinAt.ae_notMem volume
-  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioo] with u hu hu1
-  have hc : ContinuousAt q u :=
-    (not_not.1 fun hn => hu ⟨hu1, hn⟩ : ContinuousWithinAt q (Ioo 0 1) u).continuousAt
-      (isOpen_Ioo.mem_nhds hu1)
+  filter_upwards [hq.monotoneOn.ae_continuousWithinAt volume
+      measurableSet_Ioo.nullMeasurableSet,
+    ae_restrict_mem measurableSet_Ioo] with u hu hu1
+  have hc := hu.continuousAt (isOpen_Ioo.mem_nhds hu1)
   have h1 : Tendsto (fun ε : ℝ => 1 - ε) (𝓝 0) (𝓝 1) := by
     simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_sub 1
   have h2 : Tendsto (fun ε : ℝ => u / (1 - ε)) (𝓝 0) (𝓝 u) :=

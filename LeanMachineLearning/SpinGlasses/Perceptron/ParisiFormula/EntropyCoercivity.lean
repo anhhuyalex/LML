@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -40,46 +40,16 @@ variable: for `|m| ≤ 1` it is at least `e m + (1 - |m|) √(2 H / π) - log 2`
 theorem mul_add_sqrt_sub_log_two_le_integral_log_cosh {m H : ℝ} (hm : |m| ≤ 1) (hH : 0 ≤ H)
     (e : ℝ) : e * m + (1 - |m|) * √(2 * H / Real.pi) - Real.log 2 ≤
       ∫ y, Real.log (Real.cosh (e + √H * y)) ∂gaussianReal 0 1 := by
-  have hi : Integrable (fun y : ℝ => y) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 1).integrable le_rfl
-  have h1 : Integrable (fun y => e + √H * y) (gaussianReal 0 1) :=
-    (integrable_const e).add (hi.const_mul _)
-  -- the mean of the absolute value is at least `|e|` and at least the value for `e = 0`
-  have h2 : |e| ≤ ∫ y, |e + √H * y| ∂gaussianReal 0 1 := by
-    have := abs_integral_le_integral_abs (f := fun y => e + √H * y) (μ := gaussianReal 0 1)
-    rwa [integral_add (integrable_const e) (hi.const_mul _), integral_const_mul,
-      integral_id_gaussianReal, mul_zero, add_zero, integral_const, probReal_univ, one_smul] at this
-  have h3 : √(2 * H / Real.pi) ≤ ∫ y, |e + √H * y| ∂gaussianReal 0 1 := by
-    rcases hH.eq_or_lt with rfl | hH
-    · simp
-    have h4 := integral_norm_le_integral_norm_const_add hi (e / √H)
-    simp only [Real.norm_eq_abs, TauCeti.Probability.integral_abs_gaussianReal] at h4
-    calc √(2 * H / Real.pi) = √H * √(2 * ((1 : NNReal) : ℝ) / Real.pi) := by
-          rw [← Real.sqrt_mul hH.le]
-          congr 1
-          simp
-          ring
-      _ ≤ √H * ∫ y, |e / √H + y| ∂gaussianReal 0 1 := by gcongr
-      _ = ∫ y, |e + √H * y| ∂gaussianReal 0 1 := by
-          rw [← integral_const_mul]
-          congr 1 with y
-          have hs := Real.sqrt_pos.2 hH
-          nth_rw 1 [← abs_of_pos hs]
-          rw [← abs_mul, mul_add, mul_div_cancel₀ _ hs.ne']
-  have h5 : e * m ≤ |m| * |e| := by
-    rw [mul_comm, ← abs_mul]
-    exact le_abs_self _
-  have h6 : (∫ y, |e + √H * y| ∂gaussianReal 0 1) - Real.log 2 ≤
-      ∫ y, Real.log (Real.cosh (e + √H * y)) ∂gaussianReal 0 1 := by
-    have h7 : Integrable (fun y => |e + √H * y| - Real.log 2) (gaussianReal 0 1) :=
-      h1.abs.sub (integrable_const _)
-    have h8 := integral_mono h7 (Real.lipschitzWith_log_cosh.integrable_comp h1) fun y => by
-      have := Real.abs_le_log_two_mul_cosh (e + √H * y)
-      rw [Real.log_mul two_ne_zero (Real.cosh_pos _).ne'] at this
-      exact sub_le_iff_le_add'.2 this
-    simpa [integral_sub h1.abs (integrable_const _)] using h8
-  nlinarith [mul_le_mul_of_nonneg_left h2 (abs_nonneg m),
-    mul_le_mul_of_nonneg_left h3 (sub_nonneg.2 hm)]
+  lift H to NNReal using hH
+  have h := mul_add_integral_abs_sub_log_two_le_integral_log_cosh
+    (μ := gaussianReal 0 H) ((memLp_id_gaussianReal 1).integrable le_rfl) hm e
+  have e1 : gaussianReal 0 H = (gaussianReal 0 1).map (√(H : ℝ) * ·) := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    congr 1
+    exact NNReal.eq (Real.sq_sqrt H.2).symm
+  rw [TauCeti.Probability.integral_abs_gaussianReal, e1, integral_map (by fun_prop)
+    (Measurable.aestronglyMeasurable (by fun_prop))] at h
+  simpa only [add_comm e] using h
 
 end ProbabilityTheory
 

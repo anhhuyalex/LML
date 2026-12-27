@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegra
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # The mean of `log (2 cosh)` as a function of a shift
@@ -23,6 +25,8 @@ model with random fields (Krzakala--Zdeborová, Section 2.2; Curie--Weiss is `μ
 * `MeasureTheory.integral_log_two_mul_cosh_add_le`,
   `MeasureTheory.abs_sub_integral_abs_le_integral_log_two_mul_cosh_add`: for a probability measure,
   `|y| - ∫ |g| dμ ≤ Λ y ≤ log 2 + ∫ |g| dμ + |y|`.
+* `MeasureTheory.mul_add_integral_abs_sub_log_two_le_integral_log_cosh`: a lower bound for the mean
+  of `log (cosh (x + y))` for a symmetric law, with a linear term in `y`.
 * `MeasureTheory.exists_integral_tanh_add_eq`: `∫ tanh (g a + y) dμ` takes every value in `(-1, 1)`.
 -/
 
@@ -112,6 +116,39 @@ theorem abs_sub_integral_abs_le_integral_log_two_mul_cosh_add (hg : Integrable g
         have h := abs_sub_abs_le_abs_sub y (-g a)
         rw [abs_neg, sub_neg_eq_add, add_comm y] at h
         exact h.trans (Real.abs_le_log_two_mul_cosh _)
+
+/-- **A lower bound with a linear term for a symmetric law.** Let `μ` be a symmetric
+probability law on `ℝ` with a finite mean, and let `|m| ≤ 1`. Then
+`y m + (1 - |m|) ∫ |x| dμ - log 2 ≤ ∫ log (cosh (x + y)) dμ` for every `y`. -/
+theorem mul_add_integral_abs_sub_log_two_le_integral_log_cosh {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] [μ.IsNegInvariant] (hμ : Integrable (fun x => x) μ) {m : ℝ}
+    (hm : |m| ≤ 1) (y : ℝ) : y * m + (1 - |m|) * ∫ x, |x| ∂μ - Real.log 2 ≤
+      ∫ x, Real.log (Real.cosh (x + y)) ∂μ := by
+  have hi : Integrable (fun x => x + y) μ := hμ.add (integrable_const y)
+  -- the mean of `|x + y|` is at least `|y|` and at least the mean of `|x|`
+  have h1 : |y| ≤ ∫ x, |x + y| ∂μ := by
+    have h := abs_integral_le_integral_abs (f := fun x => x + y) (μ := μ)
+    have h0 : ∫ x, x ∂μ = 0 := by
+      have := integral_neg_eq_self (fun x : ℝ => x) μ
+      rw [integral_neg] at this
+      linarith
+    rwa [integral_add hμ (integrable_const y), h0, zero_add, integral_const, probReal_univ,
+      one_smul] at h
+  have h2 : ∫ x, |x| ∂μ ≤ ∫ x, |x + y| ∂μ := by
+    simpa only [Real.norm_eq_abs, add_comm y] using integral_norm_le_integral_norm_const_add hμ y
+  have h3 : ∫ x, |x + y| ∂μ ≤ Real.log 2 + ∫ x, Real.log (Real.cosh (x + y)) ∂μ := by
+    have h := integrable_log_two_mul_cosh_add hμ y
+    have h' : Integrable (fun x => Real.log (Real.cosh (x + y))) μ := by
+      refine (h.sub (integrable_const (Real.log 2))).congr (.of_forall fun x => ?_)
+      simp [Real.log_two_mul_cosh]
+    refine (integral_mono hi.abs h fun x => Real.abs_le_log_two_mul_cosh (x + y)).trans_eq ?_
+    simp only [Real.log_two_mul_cosh]
+    rw [integral_add (integrable_const _) h', integral_const, probReal_univ, one_smul]
+  have h4 : y * m ≤ |m| * |y| := by
+    rw [mul_comm, ← abs_mul]
+    exact le_abs_self _
+  linarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg m),
+    mul_le_mul_of_nonneg_left h2 (sub_nonneg.2 hm)]
 
 theorem tendsto_integral_tanh_add_atTop (hg : AEStronglyMeasurable g μ) :
     Tendsto (fun y => ∫ a, Real.tanh (g a + y) ∂μ) atTop (𝓝 1) := by

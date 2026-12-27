@@ -6087,6 +6087,7 @@ The second square is at most $|s^2-t^2|$, and $\mathbb Ez^2=1$. A general path i
 
 \begin{lemma}[The entropy of a path close to one]\label{lem:pp:entropy-coercive}
   \lean{MeasureTheory.integral_norm_le_integral_norm_const_add,
+        MeasureTheory.mul_add_integral_abs_sub_log_two_le_integral_log_cosh,
         ProbabilityTheory.mul_add_sqrt_sub_log_two_le_integral_log_cosh,
         SpinGlasses.sqrt_sub_le_stepPathConjugate_magnetization,
         SpinGlasses.sq_div_sub_le_stepPathConjugate_magnetization,
@@ -6106,7 +6107,7 @@ Let $S^m(q)=\sup_h\bigl[\inf_e(\ell_e(h)-em)+\frac12\int_0^1hq\bigr]$ be the ent
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{(1).} Take the constant field path $h=H$. Its field functional is $\mathbb E\log\cosh(e+\sqrt H\,G)-\frac H2$. We have $\log\cosh x\ge|x|-\log2$. The mean $\mathbb E|e+\sqrt H\,G|$ is at least $|e|$ by Jensen's inequality. It is also at least $\sqrt H\,\mathbb E|G|=\sqrt{2H/\pi}$, because $2|x|\le|c+x|+|c-x|$ and the law of $G$ is symmetric. The combination of the two bounds with the weights $|m|$ and $1-|m|$ gives $\mathbb E\log\cosh(e+\sqrt H\,G)-em\ge(1-|m|)\sqrt{2H/\pi}-\log2$ for every $e$.
+\emph{(1).} Take the constant field path $h=H$. Its field functional is $\mathbb E\log\cosh(e+\sqrt H\,G)-\frac H2$. We have $\log\cosh x\ge|x|-\log2$. The mean $\mathbb E|e+\sqrt H\,G|$ is at least $|e|$ by Jensen's inequality. It is also at least $\sqrt H\,\mathbb E|G|=\sqrt{2H/\pi}$, because $2|x|\le|c+x|+|c-x|$ and the law of $G$ is symmetric. The combination of the two bounds with the weights $|m|$ and $1-|m|$ gives $\mathbb E\log\cosh(e+\sqrt H\,G)-em\ge(1-|m|)\sqrt{2H/\pi}-\log2$ for every $e$. The same proof gives $\mathbb E\log\cosh(e+X)\ge em+(1-|m|)\,\mathbb E|X|-\log2$ for every random variable $X$ with a symmetric law and a finite mean.
 
 \emph{(2)} is (1) for $H=2(1-|m|)^2/(\pi(1-\int_0^1q)^2)$. \emph{(3)} is (1) for $H\to\infty$.
 \end{proof}
