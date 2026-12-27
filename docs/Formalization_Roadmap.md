@@ -10,6 +10,8 @@ Four headline results are formalized: the Parisi formula with ultrametricity (17
 
 **New since 25 December.** *Ising model:* Onsager’s formula for couplings of either sign, the phase transition on the critical curve, a finite critical temperature in every dimension d ≥ 2, a convergent series for the pressure in a field, and the finite-volume half of the proof that the transition is sharp. *Perceptron with a teacher (step 20):* a better upper bound, and the increments of the lower bound for one more pattern and one more spin. *High-dimensional probability:* van Handel’s lecture notes, 269 statements. The clean-up is nearly finished: no proof in `SpinGlasses/` is over 50 lines, and 8 sorries are left, all in `Optimization/`. **The headline target, the replica formula for generalized linear models (M10), has not moved since 23 December.** Its main tools are in place and four steps are missing. Three targets are closer to completion: sharpness of the Ising transition, the perceptron formula with a teacher, and interpolators up to the critical density.
 
+**Added on 27 December.** Phase 5 now covers two more families: restricted Boltzmann machines (5d) and two-layer networks (5e), with steps 30–37 of the to-do list.
+
 The blueprint holds all of Panchenko's book, Talagrand Volume I chapters 1–7, and chapters of its own for the perceptron formula and the AT line. The research frontier starts from here: GLMs and capacity (Phase 5), the structure of the Parisi measure (Phase 3b), algorithms built on AMP (Phase 4), and the independent tracks of Phases 6–9.
 
 General infrastructure comes from Mathlib and, since the 9 December audit, from TauCeti, an AI-authored Lean library downstream of Mathlib. LML ports TauCeti's critical-path files now and keeps the spin-glass theorems as its own contribution (see Dependency strategy).
@@ -39,6 +41,8 @@ Ordered by value for effort, after dependencies, as of 27 December 2026. The num
   - [x] The machine-checked Parisi and Gardner formulas, with the errata (`sec:sg:main-formulas`)
 - [x] **3. Rates of ridge regression under power-law spectra (S).** Done 24 December, for kernel and random-features ridge regression (`RidgeRates.lean`, `RidgeRatesAsymptotic.lean`; Theorems 2.3.1 and 2.3.2 of Loureiro’s notes). The spectrum and the target follow exact power laws. The theorems give the orders of the deterministic bias and variance, not of the random risk. For random features they need 2d₁ ≤ max(n, p), which excludes the interpolation peak; at p = n with ℓ > α the variance is proved to tend to infinity. Left: spectra that are only comparable to a power law, and rates in the logarithmic cases r = 1 and r = 1/2 (r = 1/2 only for random features).
 - [ ] **20. The Ising perceptron with a teacher (M14, now M).** Moved up on 26 December, because most of the ingredients are proved. The upper bound now chooses the external field after the field path (`TeacherFieldUpperBound.lean`). For the lower bound, the increments for one more pattern and one more spin are proved in the limit (`TeacherSpinIncrementLimit.lean`), provided that the overlap with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda–Guerra identities. This concentration is proved at every strength of an added linear energy where the limiting free energy is differentiable (`TeacherOverlapConcentration.lean`, not yet in `main`). Left: average over that strength, because the good values depend on the subsequence; combine the increments into a lower bound for the free energy; show that the free energy varies continuously with the overlap; remove the extra energy that fixes the overlap, by Jensen’s inequality and the limit in which it becomes strong; pass from smooth to general activations; and match the two bounds. The result would be a Parisi formula for ±1 weights with a teacher. After it comes the smallest training loss. The remaining work could turn out larger than M. See item H of the M14/M12 plan.
+- [ ] **30. Random restricted Boltzmann machines (M14, S, then M).** An RBM has visible and hidden units, coupled only across the two layers. With ±1 units and Gaussian weights, summing out the hidden units gives the Ising perceptron with f(x) = log cosh(βx + b), where b is the bias of the hidden units. So LML already has the limit of the free energy at every temperature. Without bias it also has the exact boundary: the free energy equals its annealed value αβ²/2 if and only if αβ⁴ ≤ 1, where α is the number of hidden units per visible unit (`perceptronParisiValue_log_cosh`, `perceptronParisiValue_lt_const_log_cosh`). The “if” is due to [Barra, Genovese and Guerra](https://arxiv.org/abs/1012.1261). *First (S):* state the results for the two-layer model; the symmetry between the layers, 𝒫(α, β) = α 𝒫(1/α, β√α); and, for hidden units of any law on an interval of length 2ℓ, replica symmetry if αβ⁴ℓ⁴ ≤ 1. *Then (M):* the exact boundary for symmetric hidden units with the GHS property, for example uniform ones: αβ⁴m² ≤ 1, where m is the second moment of a hidden unit in the annealed model. Both conditions are proved on paper, and we found no source for a proof. See item I of the [M14/M12 plan](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and Phase 5d.
+- [ ] **31. Counting bounds for the storage of two-layer networks (S).** Take K sign units and a fixed Boolean output. By Cover’s count, which LML has (`SignPatternCount.lean`), P patterns in general position get at most C(P, N)^K labelings, and random labels need 2^P. So no more than α patterns per input can be stored, where h(1/α) = 1/K and h is the binary entropy in bits. This gives α ≈ 16.26 for K = 3. If each unit sees its own block of inputs (a tree), the bounds are 5.42 for K = 3 and 6.43 for K = 5. With ±1 weights the bound is one pattern per weight, for every architecture. Stojnic has sharper bounds for the tree, 4.02 and then 3.43 for K = 3, by Gaussian comparison and numerical evaluation. See Phase 5e.
 - [ ] **2. Interpolators from density 1 up to the critical density (S–M).** The hard part is done: the max–min formula for soft constraints holds for all loads below 2, with a different penalty for each constraint. Left: pass to hard constraints and to the sphere, as was done below density 1. It would also settle Gardner’s formula for negative thresholds.
 - [x] **24. The phase transition of the two-dimensional Ising model (M13).** Done 26 December (`IsingCriticality.lean`). For positive couplings, the free energy is not twice continuously differentiable where sinh 2K₀ sinh 2K₁ = 1. For unequal couplings we found no earlier formal proof.
 - [x] **15. Depth and training time in deep linear networks: balanced weights (M9, M).** Done 24 December (`WeightFlowRate.lean`). For data with power laws and task exponent 0 < p < 1, gradient flow on L balanced layers has a loss of order t^(−pL/(1+p(L−1))), exactly when the loss gets below that of the zero predictor. So more depth is faster on hard tasks. For three or more balanced layers this excludes the exponent 2p/(1+p), which Bordelon and Pehlevan predict at every depth for random weights. The exponent is due to [Watanabe, Karakida and Teramae](https://arxiv.org/abs/2610.35514), for Gaussian weights in finite dimension. The team found no earlier formal proof, and no source for the version with a general convex loss. Next: step 21.
@@ -56,6 +60,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **6. Var log Z = O(n) for the Gaussian design (S).**
 - [ ] **7. The two end points, and the formula (S–M).**
 - [ ] **8. The optimal errors (M).** Do the spiked Wishart model first: the limits of its overlaps and of its minimal error are open too.
+- [ ] **33. The replica formula for committee machines (M–L, after step 7).** This is the GLM formula with K hidden neurons, so the overlap is a K×K matrix. [Aubin et al.](https://arxiv.org/abs/1806.05451) prove it under an unproved assumption (their Assumption 1), which they need to change variables in the perturbation. LML’s adaptive interpolation solves no differential equation, so check first whether it avoids this assumption. Missing too: the concentration of the overlap matrix ([Barbier](https://arxiv.org/abs/1904.02808)). State evolution with matrix iterates is proved.
 
 ### 3. Moderate return
 
@@ -64,7 +69,11 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **18. State evolution for multi-index models (S–M).** Lemma 4.1.1 of Loureiro’s thesis. Rectangular AMP with matrix iterates, self-tuned parameters and the teacher as a column are proved. Left: put in the denoisers of the model, and read off the overlaps. Together with the replica formula (steps 4–8) it would help show when AMP reaches the optimal error.
 - [ ] **19. Convex empirical risk minimization (M).** The convex Gaussian minimax theorem is proved, with the localization of the minimizers. So is Gordon’s escape through a mesh, with E σ\_min ≥ √m − √n. Next: the min–max form of the risk and its scalar reduction, for Theorems 2.5.1 and 2.5.2 of Loureiro’s thesis. It is the usual route to max-margin classifiers and logistic regression.
 - [ ] **9. The Parisi measure of SK, next results (M).** The first-order condition is proved, with first facts about the support. Next: the ground-state formula, and the [October preprint](https://arxiv.org/abs/2610.00127) on the support in a field.
-- [ ] **10. Mean-field limit of two-layer networks (Phase 8b, M).** Propagation of chaos is proved for Lipschitz interactions. A training dynamics that satisfies the hypothesis would link it to the network chapters.
+- [ ] **10. Mean-field limit of two-layer networks (Phase 8b, S then M).** Propagation of chaos is proved for Lipschitz interactions. *First (S):* gradient flow with fixed bounded output weights, bounded inputs and labels, and a bounded activation with a bounded Lipschitz derivative. The drift of a neuron is then Lipschitz in its weight and in the law of the neurons, so the theorems apply. *Then (M):* trained output weights, where the drift is only locally Lipschitz, with the bounds of [Mei, Misiakiewicz and Montanari](https://arxiv.org/abs/1902.06015).
+- [ ] **32. The landscape of networks with quadratic units (S–M).** With at least as many neurons as inputs, a convex C² loss and a ridge penalty, every local minimum is global ([Du and Lee](https://arxiv.org/abs/1803.01206), Theorem 3.1). The proof is linear algebra: the network is a quadratic form in the input, and the problem is convex in its matrix. It is the entry to the quadratic networks of Phase 5e, where the sharpest results on wide networks are proved.
+- [ ] **35. Influence in ferromagnetic RBMs (S).** With nonnegative couplings and fields, the mean of one spin given that a set S of other spins is +1 is a submodular function of S. [Bresler, Koehler, Moitra and Mossel](https://arxiv.org/abs/1805.10262) derive it from the GHS inequality, which LML has, and it makes a greedy learning algorithm work. The learning theorem itself is M.
+- [ ] **34. Learning an RBM with few hidden units (M).** For a bounded number of hidden units and any data, the log-likelihood per visible unit has the same limit as that of a model with an explicit penalty ([Xu, Krzakala and Zdeborová](https://arxiv.org/abs/2505.18046), Theorem 1). *First (S–M)* this theorem, a limit theorem for the normalization constant. *Then* the state evolution of its message passing, which shares its tools with step 18. For more than one hidden unit it is open whether the stationary points found this way are global maxima.
+- [ ] **37. Online SGD for two-layer networks (M).** With Gaussian inputs, a teacher and a fresh sample at each step, the overlaps of the neurons follow the ordinary differential equations of Saad and Solla. [Veiga et al.](https://arxiv.org/abs/2202.00293), Theorem 3.1, give the error under Lipschitz conditions. The proof is a stochastic approximation with a discrete Grönwall bound, and needs no stochastic calculus. It would be the first case of step 16.
 - [ ] **11. Give the Ising results to Tau Ceti (M13, S–M).** Offer Peierls’ argument first (target 5.2, with the bound β\_c(2) ≤ 0.88 of 5.3). Nobody had reserved it on 26 December. LML has the argument for every d ≥ 2, but its count of contours gives only β\_c(2) ≤ ½ log 2048 ≈ 3.81. Two steps sharpen it. *Step 1 (S):* in the plane a contour is a cycle of the dual lattice, and Tau Ceti already counts these cycles. This gives β\_c(2) ≤ ½ log(9/2) ≈ 0.752. *Step 2 (S–M):* flip a contour around a segment instead of one site. This gives β\_c(2) ≤ ½ log 3 ≈ 0.549, but step 29 would give the exact value 0.4407 as an upper bound, so do step 2 only if Tau Ceti wants it. The proofs are on paper in `Ising_solutions_plan.md`. The uniqueness criterion (4.3) is in another contributor’s open pull request, #70770. The roadmap’s proof of 5.2 uses it, but LML’s does not, so ask whether LML’s route is acceptable. No Tau Ceti roadmap covers Onsager’s formula and the phase transition, so propose one before offering them. The Lee–Yang port is off the list, because Tau Ceti has proved the theorem. New on 27 December: the Simon–Lieb and GHS inequalities, which LML’s list of candidates says Tau Ceti does not have. The lemmas to offer are in `TauCeti_improvement_candidates.md`. Yang’s magnetization in the Atlas fork still needs an audit.
 
 ### 4. Large or uncertain
@@ -72,6 +81,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **12. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure, its first-order condition, and AMP for Lipschitz denoisers with memory. Left: the zero-temperature functional, and regularity of the Parisi PDE.
 - [ ] **13. Full replica symmetry breaking (M16, L–XL).** After step 9. It shares the Parisi PDE with step 12.
 - [ ] **14. The larger Hopfield region (L).** Step 12c of the Volume II plan. Only large β is new.
+- [ ] **36. RBMs with biases on both layers, and deep ones (XL).** M14 allows a bias on the hidden units only. The general formula is in preprints of October 2026, [Boursier and Mourrat](https://arxiv.org/abs/2610.18350) for ±1 units with fields and [Boursier et al.](https://arxiv.org/abs/2610.18744) for bounded units; both are unrefereed. The proofs fix the magnetization and use a Hamilton–Jacobi equation (Phase 3a).
 - [ ] **23. The compute-optimal phase diagram of Paquette et al. (M9, L).**
 - [ ] **16. Rigorous DMFT for SGD (M11, XL).**
 - [x] **25. The field series of the cubic Ising lattice.** Done 26 December, in every dimension and with explicit coefficients (`IsingExplicitSeries.lean`), by a much shorter route than the source. Two parts of the source papers are open: computable bounds that converge to the critical temperature, which need step 28, and the differential transcendence.
@@ -511,6 +521,68 @@ One blueprint chapter formalizes Krzakala & Zdeborová’s lecture notes, *Stati
 
 These notes now play the role for Phases 4–5 that Panchenko’s book played for Phase 1. For each chapter, formalize the rigorous statements and record replica predictions as Prop-valued conjectures.
 
+**5d. Restricted Boltzmann machines**
+
+*Added 27 December 2026.* Summing out the hidden units of an RBM gives the visible units σ the weight ∏ₐ exp f(wₐ·σ/√N), where wₐ holds the couplings of hidden unit a and f(x) = log 𝔼ₕ exp(βxh). So the unit types decide the model: Gaussian hidden units give the Hopfield model, and ±1 hidden units give the Ising perceptron with f = log cosh. The hidden units play the part of the patterns.
+
+**What LML already has.** For random weights: the free energy for ±1 visible units and any bounded hidden unit, as a case of M14, and the exact boundary αβ⁴ = 1 of the annealed phase for ±1 units without bias. Beyond the boundary no constant path is optimal, so replica symmetry fails. For Gaussian hidden units: the Hopfield results at small load. Stating these facts for the two-layer model is step 30.
+
+**On paper since 27 December.** For hidden units h in an interval of length 2ℓ, a constant path is optimal if αβ⁴ℓ⁴ ≤ 1. For symmetric h with the GHS property the exact condition is αβ⁴m² ≤ 1, with m = 𝔼\[h² exp(β²h²/2)\] / 𝔼\[exp(β²h²/2)\]. This is the line that Barra et al. (2018) predict by the replica method. Without the GHS property it can fail: LML’s counterexample to the AT condition is a hidden unit that is almost always 0. The proofs and a numerical test are in item I of the [M14/M12 plan](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK).
+
+| Result | Reference | Tier | Effort | Status, or what it builds on |
+| --- | --- | --- | --- | --- |
+| Free energy with random weights and a bias on one layer | Fu & Sohn 2026 (hexagon:2610.00154), Corollary 1.3; M14 | A | S | Step 30 |
+| The annealed phase | [Barra, Genovese & Guerra 2011](https://arxiv.org/abs/1012.1261), Theorem 3 | A | S | Step 30; LML also has the converse |
+| Biases on both layers; deep machines; any bounded units | [Boursier & Mourrat 2026](https://arxiv.org/abs/2610.18350); [Boursier et al. 2026](https://arxiv.org/abs/2610.18744); without biases [Chen, Issa & Mourrat 2026](https://arxiv.org/abs/2606.16636) | A, unrefereed | XL | Step 36 |
+| Deep machines on the Nishimori line | [Alberici et al. 2021](https://arxiv.org/abs/2012.13987), Theorem 1 | A | M | Adaptive interpolation, as in the spiked Wishart model |
+| Retrieval and spin-glass phases for general units and weights | [Barra et al. 2017](https://arxiv.org/abs/1612.03132), [2018](https://arxiv.org/abs/1702.05882) | C | — | Replica-symmetric calculation |
+| Compositional phase with sparse weights | [Tubiana & Monasson 2017](https://arxiv.org/abs/1611.06759) | C | — | Replica calculation |
+| Likelihood, message passing and gradient descent with few hidden units | [Xu, Krzakala & Zdeborová 2025](https://arxiv.org/abs/2505.18046) | A; state evolution only sketched | M | Step 34 |
+| Learning as a cascade of phase transitions | [Bachtis et al. 2024](https://arxiv.org/abs/2405.14689) | C | — | — |
+| Learning ferromagnetic machines; hardness in general | [Bresler et al. 2018](https://arxiv.org/abs/1805.10262); [Goel, Klivans & Koehler 2020](https://arxiv.org/abs/2007.12815) | A, hardness conditional | S–M | Step 35 |
+| Mixing of the layerwise Gibbs sampler | Tosh 2016; [Kwon et al. 2024](https://arxiv.org/abs/2410.08423); [Feng, Guo & Yang 2026](https://arxiv.org/abs/2604.00963) | A | S for small weights | One-step contraction if ‖W‖₁‖Wᵀ‖₁ < 4 for 0/1 units (Tosh, quoted from Feng et al.) |
+| Universal approximation: 2^(n−1) − 1 hidden units suffice for n visible units | [Montúfar & Ay 2010](https://arxiv.org/abs/1005.1593) | A | S–M | Add one hidden unit at a time |
+
+**Open questions**
+
+- **Replica symmetry with biases or asymmetric units.** For a bias on the hidden units, αβ⁴ ≤ 1 is sufficient but not known to be necessary. For biases on both layers no exact region is known to us. [Genovese](https://arxiv.org/abs/2005.09424) conjectures a min–max formula in the replica-symmetric phase of deep machines.
+- **Learning.** For more than one hidden unit it is not proved that the stationary points are global. A number of hidden units proportional to the visible ones is not covered by the theorem.
+- **Retrieval with ±1 hidden units.** The phase diagram is a replica calculation. A proof at small load, as Talagrand’s for the Hopfield model, looks possible.
+- **Sampling with random weights.** We found no mixing theorem for the Gibbs sampler up to αβ⁴ = 1.
+- **Size for universal approximation.** The best general lower bound only counts parameters, 2^n/(n + 1) − 1 units. It is a factor of order log n below the best upper bound ([Montúfar’s review](https://arxiv.org/abs/1806.07066)).
+
+**5e. Two-layer networks**
+
+*Added 27 December 2026.* Several neurons share an input, and a second layer combines them. The results depend on the width K compared with the input dimension N. For a fixed K the network is a perceptron with a matrix-valued overlap. For K proportional to N the number of weights is of order N², and matrix models replace the perceptron. For K → ∞ at fixed N the neurons are particles (Phase 8b), or the network is a kernel method (chapter 12).
+
+**What LML already has.** Lazy training and the tangent kernel; the network as an average over its neurons; propagation of chaos for Lipschitz interactions; the first gradient step on a multi-index target; state evolution with matrix iterates; and the margin of a Hebbian committee machine.
+
+| Result | Reference | Tier | Effort | Status, or what it builds on |
+| --- | --- | --- | --- | --- |
+| Optimal learning of a committee machine, fixed K | [Aubin et al. 2018](https://arxiv.org/abs/1806.05451), Theorem 3.1; [Barbier 2020](https://arxiv.org/abs/1904.02808) | A, under an assumption | M–L | Step 33 |
+| Storage capacity: counting bounds | Mitchison & Durbin 1989 | A | S | Step 31 |
+| Storage capacity of trees: sharper upper bounds | [Stojnic 2023](https://arxiv.org/abs/2312.08244), [lifted](https://arxiv.org/abs/2312.08257) | A, evaluated numerically | M | Gaussian comparison, in LML |
+| Capacity of wide trees with ReLU and other units | [Baldassi, Malatesta & Zecchina 2019](https://arxiv.org/abs/1907.07578); [Stojnic 2024](https://arxiv.org/abs/2402.05719) | C for the first | — | — |
+| Quadratic units, K proportional to N: optimal error from order N² samples | [Maillard et al. 2024](https://arxiv.org/abs/2408.03733); proof by [Xu et al. 2025](https://arxiv.org/abs/2503.14121), Theorem 2.10 | A | XL | The GLM formula, plus denoising of matrices of extensive rank |
+| Quadratic units: training loss, gradient flow, SGD | [Erba et al. 2025](https://arxiv.org/abs/2505.17958); [Martin, Biroli & Bach 2026](https://arxiv.org/abs/2601.10483); [Ben Arous et al. 2025](https://arxiv.org/abs/2508.03688) | A | L | Steps 19 and 32 |
+| General units, K proportional to N | [Barbier et al. 2025](https://arxiv.org/abs/2505.24849) | C | — | Effective theory |
+| Landscape: no bad local minima for wide quadratic networks, bad ones for narrow ReLU networks | [Soltanolkotabi, Javanmard & Lee 2018](https://arxiv.org/abs/1707.04926); [Du & Lee 2018](https://arxiv.org/abs/1803.01206); [Safran & Shamir 2018](https://arxiv.org/abs/1712.08968) | A; the last with computer assistance | S–M | Step 32 |
+| Online SGD at finite width | [Goldt et al. 2019](https://arxiv.org/abs/1906.08632); [Veiga et al. 2022](https://arxiv.org/abs/2202.00293) | A | M | Step 37 |
+| Learning a low-dimensional target: leap and generative exponents | [Abbe et al. 2023](https://arxiv.org/abs/2302.11055); [Damian et al. 2025](https://arxiv.org/abs/2506.05500); [Zhang et al. 2026](https://arxiv.org/abs/2511.15120); [survey](https://arxiv.org/abs/2504.05426) | A | L | Phase 4; the first gradient step is in LML |
+| Mean-field limit and global convergence | Phase 8b; [Mei et al. 2019](https://arxiv.org/abs/1902.06015); [Bach & Chizat 2021](https://arxiv.org/abs/2110.08084) | A | S, then L | Step 10 |
+| Mean-field Langevin dynamics converges exponentially | [Chizat 2022](https://arxiv.org/abs/2202.01009); [Nitanda, Wu & Suzuki 2022](https://arxiv.org/abs/2201.10469); [Suzuki, Wu & Nitanda 2023](https://arxiv.org/abs/2306.07221) | B | L | Log-Sobolev inequalities and a Fokker–Planck equation |
+| Feature learning first, overfitting later | [Montanari & Urbani 2025](https://arxiv.org/abs/2502.21269) | C | — | Dynamical mean-field theory |
+| Gradient methods fail on some small networks | [Goel et al. 2020](https://arxiv.org/abs/2006.12011) | A | M | A family of nearly orthogonal networks |
+
+**Open questions**
+
+- **Committee machines without the assumption.** Aubin et al. call Assumption 1 unproved. We found no paper that says it is removed.
+- **The exact storage capacity** for two or more neurons. The replica values are predictions, and the proofs give upper bounds.
+- **General units at extensive width.** The optimal error is proved for quadratic units only.
+- **How fast training converges.** Noiseless mean-field training has global convergence only if it converges at all, and no general rate is known.
+- **The leap conjecture.** Abbe et al. conjecture that online SGD needs about N^max(leap − 1, 1) steps. They prove it for special targets with layerwise training.
+- **Training for a long time on proportional data** has no rigorous limit that covers both feature learning and overfitting (step 16).
+
 ## Phase 6: scaling laws, DMFT and transformers
 
 Most of this literature is Tier C, so the plan is to formalize the rigorous anchors and state the rest as definitions and conjectures. Paquette et al. and the dimension-free deterministic equivalents of Misiakiewicz and coauthors are the main Tier A targets; a deep-linear-network theorem can settle a live 2026 disagreement. This phase depends only on the existing ML chapters, not on Phases 1–5, so it can start any time.
@@ -919,6 +991,30 @@ Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`
 - [Pham et al., Memorization to generalization: diffusion models from associative memory](https://arxiv.org/abs/2505.21777)
 - [Fachechi et al., The thermodynamic limit in mean field neural networks (2024)](https://arxiv.org/abs/2409.10145)
 - [Ali, Boursier, Chen, Ho, Issa & Mourrat, Free energy of the Hopfield model (2026)](https://arxiv.org/abs/2611.03306)
+
+**Phase 5d (restricted Boltzmann machines)** — all stored papers are in `docs/literature/Restricted_Boltzmann_machines`
+
+- [Barra, Genovese & Guerra, Equilibrium statistical mechanics of bipartite spin systems (2011)](https://arxiv.org/abs/1012.1261)
+- [Barra et al., Phase transitions in RBMs with generic priors (2017)](https://arxiv.org/abs/1612.03132)
+- [Boursier & Mourrat, Non-convex multi-species Ising spin glasses with external fields (2026)](https://arxiv.org/abs/2610.18350)
+- [Boursier, Chen, Ho, Issa & Mourrat, Free energy of non-convex vector spin glasses (2026)](https://arxiv.org/abs/2610.18744)
+- [Alberici et al., The deep Boltzmann machine on the Nishimori line (2021)](https://arxiv.org/abs/2012.13987)
+- [Xu, Krzakala & Zdeborová, Learning with RBMs (2025)](https://arxiv.org/abs/2505.18046)
+- [Bresler, Koehler, Moitra & Mossel, Learning RBMs via influence maximization (2018)](https://arxiv.org/abs/1805.10262)
+- [Feng, Guo & Yang, Rapid mixing in positively weighted RBMs (2026)](https://arxiv.org/abs/2604.00963)
+- [Montúfar & Ay, Refinements of universal approximation results (2010)](https://arxiv.org/abs/1005.1593)
+
+**Phase 5e (two-layer networks)** — all stored papers are in `docs/literature/Two_layer_networks`
+
+- [Aubin et al., The committee machine (2018)](https://arxiv.org/abs/1806.05451)
+- [Barbier, Overlap matrix concentration in optimal Bayesian inference (2020)](https://arxiv.org/abs/1904.02808)
+- [Xu, Maillard, Zdeborová & Krzakala, Fundamental limits of matrix sensing (2025)](https://arxiv.org/abs/2503.14121)
+- [Stojnic, Capacity of the treelike sign perceptrons (2023)](https://arxiv.org/abs/2312.08244)
+- [Du & Lee, Over-parametrization in networks with quadratic activation (2018)](https://arxiv.org/abs/1803.01206)
+- [Veiga et al., Phase diagram of SGD in high-dimensional two-layer networks (2022)](https://arxiv.org/abs/2202.00293)
+- [Abbe, Boix-Adserà & Misiakiewicz, Leap complexity (2023)](https://arxiv.org/abs/2302.11055)
+- [Bruna & Hsu, Survey on algorithms for multi-index models (2025)](https://arxiv.org/abs/2504.05426)
+- [Mei, Misiakiewicz & Montanari, Dimension-free bounds and kernel limit (2019)](https://arxiv.org/abs/1902.06015)
 
 **Phase 6**
 
