@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
 
 /-!
@@ -24,6 +26,7 @@ the edges to a ghost site. Here they are stated for the Ising energy
 * `SimpleGraph.mul_one_sub_sq_le_mul_deriv_isingEnergy`: the differential inequality of
   Duminil-Copin and Tassion, in which the correlations inside a set `S` are those of the model
   without field on the edges inside `S`.
+* `SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy`: the Simon–Lieb inequality.
 
 ## References
 
@@ -31,6 +34,9 @@ the edges to a ghost site. Here they are stated for the Ising energy
   a positive external field*, J. Math. Phys. 11 (1970), 790–795.
 * H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
   percolation and the Ising model*, Comm. Math. Phys. 343 (2016), 725–745, Lemma 2.6.
+* B. Simon, *Correlation inequalities and the decay of correlations in ferromagnets*, Comm. Math.
+  Phys. 77 (1980), 111–126, and E. H. Lieb, *A refinement of Simon's correlation inequality*,
+  Comm. Math. Phys. 77 (1980), 127–135.
 -/
 
 public section
@@ -299,5 +305,116 @@ theorem mul_one_sub_sq_le_mul_deriv_isingEnergy [DecidableRel G.Adj] {h b : V �
     rw [hS', sum_ghost_flux, sum_image (Option.some_injective V).injOn]
     simpa only [Option.elim_some, mul_apply, Pi.evalMonoidHom_apply, Units.val_mul,
       Int.cast_mul] using h1
+
+/-- A current with source `σ_a σ_z` leaves every set `S` around `a` along an edge with positive
+current, before which it connects `a` to the inner end of the edge inside `S`. -/
+private lemma exists_current_exit (S : Finset (Option V)) {a z : Option V} (ha : a ∈ S)
+    (hz : z ∉ S) (n : ↥𝔉 → ℕ)
+    (hn : ∏ e : ↥𝔉, (χE e.val) ^ n e = (χ₁ a) * χ₁ z) :
+    ∃ x ∈ S, ∃ y ∉ S, (∃ e : ↥𝔉, e.val = s(x, y) ∧ n e ≠ 0) ∧
+      ∃ k ∈ Iic fun e ↦ if e.val ∈ S.sym2 then n e else 0,
+        ∏ e : ↥𝔉, (χE e.val) ^ k e = (χ₁ a) * χ₁ x := by
+  classical
+  have haz : a ≠ z := fun h ↦ hz (h ▸ ha)
+  have h1 := (Ising.exists_le_prod_spinCharacter_eq_iff_reachable (not_isDiag_of_mem G) n haz).1
+    ⟨n, le_rfl, hn⟩
+  obtain ⟨x, hx, y, hy, hxy, hr⟩ := h1.exists_adj_boundary (S := (S : Set (Option V))) ha hz
+  have hmem := (fromEdgeSet_adj _).1 hxy
+  obtain ⟨e, he, hexy⟩ := mem_image.1 (mem_coe.1 hmem.1)
+  refine ⟨x, hx, y, hy, ⟨e, hexy, (mem_filter.1 he).2⟩, ?_⟩
+  rcases eq_or_ne a x with rfl | hax
+  · refine ⟨0, mem_Iic.2 fun _ ↦ Nat.zero_le _, ?_⟩
+    simp [MeasureTheory.Current.character_mul_self]
+  refine (Ising.exists_le_prod_spinCharacter_eq_iff_reachable (not_isDiag_of_mem G) _ hax).2
+    (hr.mono fun u v huv ↦ ?_) |>.imp fun k hk ↦ ⟨mem_Iic.2 hk.1, hk.2⟩
+  obtain ⟨hG, hS⟩ := huv
+  have h2 := (fromEdgeSet_adj _).1 hG
+  obtain ⟨e, he, heuv⟩ := mem_image.1 (mem_coe.1 h2.1)
+  have hin : e.val ∈ S.sym2 := by
+    rw [heuv]
+    exact mk_mem_sym2_iff.2 (Set.mk_mem_sym2_iff.1 ((fromEdgeSet_adj _).1 hS).1)
+  refine (fromEdgeSet_adj _).2 ⟨mem_coe.2 (mem_image.2 ⟨e, mem_filter.2 ⟨mem_univ _, ?_⟩, heuv⟩),
+    h2.2⟩
+  simpa only [ite_eq_left hin] using (mem_filter.1 he).2
+
+/-- The sum over the pairs that leave the set of sites, in the graph with ghost, is the sum over
+the fields and the bonds that leave `S`. -/
+private lemma sum_ghost_exit [DecidableRel G.Adj] (h : V → ℝ) (J : Sym2 V → ℝ) (S : Finset V)
+    (C : Option V → ℝ) (Z : Option V → ℝ) :
+    ∑ p ∈ (S.image some ×ˢ (S.image some)ᶜ).subtype (fun p ↦ s(p.1, p.2) ∈ 𝔉),
+        Φ[h, J] s(p.val.1, p.val.2) * C p.val.1 * Z p.val.2 =
+      ∑ x ∈ S, C (some x) *
+        (h x * Z none + ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) * Z (some y) else 0) := by
+  have hc : (S.image some)ᶜ = insert none (Sᶜ.image some) := by
+    ext (_ | y) <;> simp
+  have hnone (x : V) : s(some x, none) ∈ 𝔉 :=
+    mem_union_right _ (mem_image_of_mem _ (mem_univ x))
+  have hmem (x y : V) : s(some x, some y) ∈ 𝔉 ↔ G.Adj x y := by
+    rw [mem_union, ← Sym2.map_mk, (Sym2.map.injective (Option.some_injective V)).mem_finset_image,
+      mem_edgeFinset, mem_edgeSet, or_iff_left]
+    simp
+  rw [sum_subtype_eq_sum_filter (f := fun p : Option V × Option V ↦
+    Φ[h, J] s(p.1, p.2) * C p.1 * Z p.2), sum_filter, sum_product,
+    sum_image (Option.some_injective V).injOn]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [hc, sum_insert (by simp), sum_image (Option.some_injective V).injOn, ite_eq_left (hnone x),
+    mul_add, mul_sum]
+  refine congrArg₂ _ (by simp; ring) (sum_congr rfl fun y _ ↦ ?_)
+  rw [if_congr (hmem x y) rfl rfl, mul_ite, mul_zero]
+  exact if_congr Iff.rfl (by simp; ring) rfl
+
+omit [Fintype V] [DecidableEq V] in
+/-- The source that remains after a boundary pair `xy` is removed. -/
+private lemma exit_source (a z x y : (V → ℤˣ) →* ℤˣ) : a * z * (x * y) * (a * x) = y * z := by
+  have h := MeasureTheory.Current.character_mul_self (M := V → ℤˣ)
+  rw [show a * z * (x * y) * (a * x) = a * a * (x * x) * (y * z) by ac_rfl, h, h, one_mul, one_mul]
+
+/-- **The Simon–Lieb inequality** for the Ising model on a finite graph with nonnegative
+couplings and fields. A correlation of spins at `a ∈ S` and `z ∉ S` passes through the boundary of
+`S`: along a bond `xy` that leaves `S`, or along the field at a site `x ∈ S`. The correlations
+inside `S` are those of the model without field on the bonds inside `S`. -/
+theorem integral_spin_mul_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] {h : V → ℝ}
+    {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) {a z : V}
+    (ha : a ∈ S) (hz : z ∉ S) :
+    ⟪σσ a z⟫[h, J] ≤ ∑ x ∈ S, ⟪σσ a x⟫[0, fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0] *
+      (h x * ⟪σ z⟫[h, J] + ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) * ⟪σσ y z⟫[h, J] else 0) := by
+  classical
+  have key := MeasureTheory.Current.integral_tilted_count_character_le_sum_boundary
+    (fun e : ↥𝔉 ↦ χE e.val) (fun e : ↥𝔉 ↦ Φ[h, J] e.val) (coupling_nonneg G hh hJ)
+    (A := {e : ↥𝔉 | e.val ∈ (S.image some).sym2})
+    (B := (S.image some ×ˢ (S.image some)ᶜ).subtype (fun p ↦ s(p.1, p.2) ∈ 𝔉))
+    (e := fun p ↦ ⟨s(p.val.1, p.val.2), p.property⟩) (fun p hp he ↦ ?_)
+    ((χ₁ (some a)) * χ₁ (some z)) (fun p ↦ (χ₁ (some a)) * χ₁ p.val.1) (fun n hn ↦ ?_)
+  rotate_left
+  · exact (mem_compl.1 (mem_product.1 (mem_subtype.1 hp)).2)
+      (mk_mem_sym2_iff.1 (mem_filter.1 he).2).2
+  · obtain ⟨x, hx, y, hy, ⟨e, he, hne⟩, k, hk, hk'⟩ := exists_current_exit G (S.image some)
+      (a := some a) (z := some z) (mem_image_of_mem _ ha) (by simpa using hz) n hn
+    refine ⟨⟨(x, y), he ▸ e.property⟩, mem_subtype.2 (mem_product.2 ⟨hx, mem_compl.2 hy⟩), ?_, k,
+      mem_Iic.2 fun e' ↦ (mem_Iic.1 hk e').trans_eq (by simp), hk'⟩
+    rwa [show (⟨s(x, y), he ▸ e.property⟩ : ↥𝔉) = e from Subtype.ext he.symm]
+  have hE : (fun x : V → ℤˣ ↦ ∑ e : ↥𝔉, Φ[h, J] e.val * (((χE e.val) x : ℤ) : ℝ)) =
+      G.isingEnergy h J := funext (sum_ghost_eq_isingEnergy G h J)
+  have hA : (fun x : V → ℤˣ ↦ ∑ e : ↥𝔉,
+      (if e ∈ ({e : ↥𝔉 | e.val ∈ (S.image some).sym2} : Finset ↥𝔉) then Φ[h, J] e.val else 0) *
+        (((χE e.val) x : ℤ) : ℝ)) =
+      G.isingEnergy 0 (fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0) := funext fun x ↦ by
+    rw [← sum_ghost_eq_isingEnergy]
+    refine sum_congr rfl fun e _ ↦ ?_
+    rw [← coupling_inside h]
+    exact congrArg (· * _) (if_congr (by simp) rfl rfl)
+  have hsrc (x y : Option V) :
+      (χ₁ (some a)) * (χ₁ (some z)) * (χE s(x, y)) * ((χ₁ (some a)) * χ₁ x) =
+        (χ₁ y) * χ₁ (some z) := by
+    rw [Sym2.lift_mk]
+    exact exit_source _ _ _ _
+  simp only [hE, hA, hsrc] at key
+  rw [sum_ghost_exit G h J S (fun u ↦ ∫ x, ((((χ₁ (some a)) * χ₁ u) x : ℤ) : ℝ)
+      ∂Measure.count.tilted (G.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0))
+    (fun u ↦ ∫ x, ((((χ₁ u) * χ₁ (some z)) x : ℤ) : ℝ)
+      ∂Measure.count.tilted (G.isingEnergy h J))] at key
+  simp only [Option.elim_none, Option.elim_some, mul_apply, Pi.evalMonoidHom_apply,
+    Units.val_mul, Int.cast_mul, one_mul] at key
+  exact key
 
 end SimpleGraph

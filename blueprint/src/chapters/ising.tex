@@ -1187,7 +1187,8 @@ $\sigma \in \{-1, 1\}^\iota$.
     MeasureTheory.Current.tsum_switching,
     MeasureTheory.Current.character_mul_self, MeasureTheory.Current.current_weight_nonneg,
     MeasureTheory.Current.summable_current_weight, MeasureTheory.Current.summable_current_pair,
-    MeasureTheory.Current.tsum_current_nonneg, MeasureTheory.Current.tsum_current_pair_nonneg}
+    MeasureTheory.Current.tsum_current_nonneg, MeasureTheory.Current.tsum_current_pair_nonneg,
+    MeasureTheory.Current.tsum_switching_subset}
   \leanok
   Let $X$ be a finite group, $\chi_e\colon X\to\{\pm1\}$ characters and $J_e$ real couplings,
   $e\in E$ finite. For a current $n\colon E\to\mathbb{N}$ put $w(n)=\prod_eJ_e^{n_e}/n_e!$ and
@@ -1487,6 +1488,57 @@ $\sigma \in \{-1, 1\}^\iota$.
   Apply the correlation inequalities on the induced graph, with $b_x=\sum J'_{xy}$ over the
   neighbours $y$ of $x$ outside $\Lambda$. The model with the couplings restricted to $S$ is the model
   on $S$.
+\end{proof}
+
+\begin{lemma}[The first edge that leaves a set]
+  \label{lem:graph_first_exit}
+  \lean{SimpleGraph.Reachable.exists_adj_boundary}
+  \leanok
+  If $z \notin S$ is reachable from $a \in S$, then some edge $xy$ has $x \in S$ and $y \notin S$,
+  with $x$ reachable from $a$ along edges with both ends in $S$.
+\end{lemma}
+\begin{proof}\leanok
+  Induction on a walk from $a$ to $z$.
+\end{proof}
+
+\begin{theorem}[The Simon--Lieb inequality for currents]
+  \label{thm:current_simon_lieb}
+  \lean{MeasureTheory.Current.tsum_current_mul_le_sum_boundary,
+    MeasureTheory.Current.integral_tilted_count_character_le_sum_boundary}
+  \leanok
+  Let $J \ge 0$, let $A$ be a set of edges and let $e_i$, $i \in B$, be edges outside $A$.
+  Suppose that every current $n$ with source $\psi$ uses one of the edges $e_i$ such that $n$ has a
+  sub-current on $A$ with source $\tau_i$. Then
+  \[
+    \langle \psi \rangle \le \sum_{i \in B} J_{e_i} \, \langle \tau_i \rangle_A \,
+      \langle \psi \, \chi_{e_i} \tau_i \rangle ,
+  \]
+  where $\langle \cdot \rangle_A$ keeps only the couplings on $A$.
+\end{theorem}
+\begin{proof}\leanok
+  Add a sourceless current on $A$. Bound the indicator of the event by the sum over $i$, remove one
+  unit of current from $e_i$, which costs at most the factor $J_{e_i}$, and apply the switching lemma
+  with the second current on $A$.
+\end{proof}
+
+\begin{theorem}[The Simon--Lieb inequality for the Ising model]
+  \label{thm:ising_simon_lieb}
+  \lean{SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy}
+  \leanok
+  \uses{thm:current_simon_lieb, lem:graph_first_exit}
+  On a finite graph with couplings $J \ge 0$ and fields $h \ge 0$, for $a \in S$ and $z \notin S$,
+  \[
+    \langle \sigma_a \sigma_z \rangle \le \sum_{x \in S} \langle \sigma_a \sigma_x \rangle_{S,0}
+      \Bigl( h_x \langle \sigma_z \rangle +
+        \sum_{y \notin S, \, y \sim x} J_{xy} \langle \sigma_y \sigma_z \rangle \Bigr),
+  \]
+  where $\langle \cdot \rangle_{S,0}$ is the model without field on the bonds inside $S$
+  (B.~Simon 1980; E.~H.~Lieb 1980). The weights are $J_{xy}$ and not $\tanh J_{xy}$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:current_simon_lieb, lem:graph_first_exit}
+  Carry the field on the edges to a ghost site. A current with source $\sigma_a\sigma_z$ connects
+  $a$ to $z$, and the first edge that leaves $S$ gives the edge $e_i$ and the sub-current.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

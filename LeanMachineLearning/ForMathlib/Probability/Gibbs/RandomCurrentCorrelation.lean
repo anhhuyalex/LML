@@ -30,6 +30,8 @@ proof of their differential inequality, for arbitrary characters.
   double current.
 * `MeasureTheory.Current.tsum_pair_mul_tsum_eq`: replacing a source on one side by the correlation
   on that side.
+* `MeasureTheory.Current.integral_tilted_count_character_le_sum_boundary`: the Simon–Lieb
+  inequality.
 
 ## References
 
@@ -197,5 +199,53 @@ theorem tsum_pair_mul_tsum_le (hJ : ∀ e, 0 ≤ J e) (hF0 : ∀ n, 0 ≤ F n) :
       exact mul_le_mul_of_nonneg_left hmono hT
 
 end TwoSides
+
+omit [Finite X] [DecidableEq (X →* ℤˣ)] in
+/-- Switching off the couplings outside `A` keeps the currents on `A`. -/
+private lemma weight_restrict [DecidableEq E] (A : Finset E) (n : E → ℕ) :
+    ∏ e, (if e ∈ A then J e else 0) ^ n e / (n e)! = if ∀ e ∉ A, n e = 0 then w n else 0 := by
+  split_ifs with h
+  · refine prod_congr rfl fun e _ ↦ ?_
+    by_cases he : e ∈ A
+    · rw [ite_eq_left he]
+    · rw [h e he, pow_zero, pow_zero]
+  · push Not at h
+    obtain ⟨e, he, hn⟩ := h
+    refine prod_eq_zero (mem_univ e) ?_
+    rw [ite_eq_right he, zero_pow hn, zero_div]
+
+omit [DecidableEq (X →* ℤˣ)] in
+/-- **The Simon–Lieb inequality** for `±1` characters. Let `A` be a set of edges and `e i`, `i ∈ B`,
+edges outside `A`. Suppose that for every current `n` with source `ψ`, the current `n` uses one of
+the edges `e i` such that `n` has a sub-current on `A` with source `τ i`. Then the mean of `ψ` is
+at most `∑_{i ∈ B} J (e i) ⟨τ i⟩_A ⟨ψ χ (e i) τ i⟩`, where `⟨·⟩_A` keeps the couplings of `A`. -/
+theorem integral_tilted_count_character_le_sum_boundary [MeasurableSpace X]
+    [MeasurableSingletonClass X] [DecidableEq E] (hJ : ∀ e, 0 ≤ J e) {ι : Type*} {A : Finset E}
+    {B : Finset ι} {e : ι → E} (hB : ∀ i ∈ B, e i ∉ A) (ψ : X →* ℤˣ) (τ : ι → X →* ℤˣ)
+    (h : ∀ n : E → ℕ, (∂ n) = ψ → ∃ i ∈ B, n (e i) ≠ 0 ∧
+      ∃ k ∈ Iic fun e' ↦ if e' ∈ A then n e' else 0, (∂ k) = τ i) :
+    ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (fun x ↦ ∑ e, J e * ((χ e x : ℤ) : ℝ)) ≤
+      ∑ i ∈ B, J (e i) *
+        (∫ x, ((τ i x : ℤ) : ℝ) ∂Measure.count.tilted
+          (fun x ↦ ∑ e, (if e ∈ A then J e else 0) * ((χ e x : ℤ) : ℝ))) *
+        ∫ x, (((ψ * χ (e i) * τ i) x : ℤ) : ℝ)
+          ∂Measure.count.tilted (fun x ↦ ∑ e, J e * ((χ e x : ℤ) : ℝ)) := by
+  classical
+  have hZA (ρ : X →* ℤˣ) :
+      (∑' n : E → ℕ, if (∂ n) = ρ then ∏ e, (if e ∈ A then J e else 0) ^ n e / (n e)! else 0) =
+        ∑' n : E → ℕ, if (∂ n) = ρ ∧ ∀ e ∉ A, n e = 0 then w n else 0 :=
+    tsum_congr fun n ↦ by rw [weight_restrict, ite_and]
+  have key := tsum_current_mul_le_sum_boundary χ J hJ hB ψ τ fun n m hn _ _ ↦ by
+    obtain ⟨i, hi, hne, k, hk, hk'⟩ := h n hn
+    refine ⟨i, hi, hne, k, mem_Iic.2 ((mem_Iic.1 hk).trans fun e' ↦ ?_), hk'⟩
+    by_cases he : e' ∈ A <;> simp [he]
+  have hZ := tsum_current_one_pos χ J
+  have hZ' := tsum_current_one_pos χ fun e ↦ if e ∈ A then J e else 0
+  simp only [← hZA] at key
+  rw [← le_div_iff₀ hZ', sum_div] at key
+  simp only [integral_tilted_count_character]
+  rw [div_le_iff₀ hZ, sum_mul]
+  refine key.trans_eq (sum_congr rfl fun i _ ↦ ?_)
+  field_simp
 
 end MeasureTheory.Current
