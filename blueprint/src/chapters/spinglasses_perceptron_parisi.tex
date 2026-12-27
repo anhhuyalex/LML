@@ -5710,13 +5710,15 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
         SpinGlasses.IsIntegrableActivation.add_const,
         SpinGlasses.IsActivationReplacement.add_const,
         SpinGlasses.IsIntegrableActivation.exists_eq_add,
-        SpinGlasses.isIntegrableActivation_atOverlap_of_le_add,
-        SpinGlasses.exists_replacement_atOverlap_of_le_add,
-        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_of_le_add,
-        SpinGlasses.integrable_isingPatternFreeEnergy_teacher_of_le_add,
-        SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue_of_le_add,
-        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_iSup_of_le_add,
-        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_of_linear_growth}
+        SpinGlasses.IsTeacherActivation,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub,
+        SpinGlasses.IsTeacherActivation.integrable_freeEnergy,
+        SpinGlasses.IsTeacherActivation.mul_integral_sub_log_two_le_iSup,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub_iSup,
+        SpinGlasses.IsTeacherActivation.of_uniform_truncation,
+        SpinGlasses.IsTeacherActivation.of_le_add,
+        SpinGlasses.IsTeacherActivation.of_linear_growth,
+        SpinGlasses.IsTeacherActivation.of_abs_le}
   \leanok
   \uses{thm:pp:teacher-formula, thm:pp:teacher-reduction, thm:pp:random-replacement, thm:pp:random-monotone, thm:pp:free-energy-l1, lem:pp:truncation}
 \litsource{No source found for a teacher; for the perceptron without a teacher compare OpenAI 2026,
@@ -5732,7 +5734,12 @@ where $a(\theta,G)$, $c(\theta,G)$, $d(\theta,G)$ and $e^{b(\theta,G)}$ are inte
 \item Statement (1) holds if $|f(\theta,z,y)|\le k(\theta)+L(|z|+|y|)$ and $k(\theta)$ is integrable.
 \item For $f(\theta,y)$ without the variable $z$, the conditions above follow from the conditions~(\ref{eq:pp:random-conditions}) of the theorem without a teacher: then $f(\theta,y)=k(\theta)+b(\theta,y)$ with integrable $k(\theta)$ and $e^{b(\theta,G)}$.
 \end{enumerate}
-More generally, (1) holds if for every $\delta>0$ the function $f$ can be replaced by a bounded measurable function, in the sense of Theorem~\ref{thm:pp:random-replacement}, at every overlap $s\in[-1,1]$ and with a mean error of at most $\delta$.
+More generally, (1) and (2) hold if $f$ satisfies the conditions~(\ref{eq:pp:random-conditions}) at every overlap $s\in[-1,1]$, and if for every $\delta>0$ one bounded measurable function $g$ replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all these overlaps with a mean error of at most $\delta$. For (2) the function $g(\theta,z,\cdot)$ must be continuous wherever $f(\theta,z,\cdot)$ is. Such functions $g$ exist under the following condition of uniform integrability. There is an integrable function $a(\theta,z)$ such that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, and
+\begin{equation}\label{eq:pp:teacher-uniform}
+ \lim_{J\to\infty}\sup_{|s|\le1}\mathbb E(-J-h_s)^+=0,\qquad
+ \lim_{K\to\infty}\sup_{|s|\le1}\mathbb E\big(e^{h_s}-e^{\min(h_s,K)}\big)=0,
+\end{equation}
+where $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$ with independent $\theta$ and standard Gaussian $z,G$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5740,31 +5747,34 @@ More generally, (1) holds if for every $\delta>0$ the function $f$ can be replac
 
 \emph{Step 2 (the error of the limit).} The value $P(s)$ is an infimum over paths. Its first term changes by at most $\alpha\delta$ for every path, by Theorem~\ref{thm:pp:random-replacement}. So $P(s)$ and $\sup_sP(s)$ change by at most $\alpha\delta$. The other two numbers are mean energies at $s=\pm1$, and $|g-f|\le\varphi$ everywhere. So they also change by at most $\alpha\delta$. For the bounded function $g$ the convergence is Theorem~\ref{thm:pp:teacher-formula}. Let $\delta\to0$.
 
-\emph{Step 3 (the function $a$).} The number $a(\theta,z)$ does not depend on the configuration. If it is added to the energy of a pattern, then the free energy of this pattern and the values of all paths increase by the same number. So if $g$ replaces $f-a$ with the error function $\varphi$, then $g+a'$ replaces $f$ with the error function $\varphi+|a'-a|$, for every integrable $a'(\theta,z)$. Take for $a'$ the truncation of $a$ at the levels $\pm T$. Then $\mathbb E|a'-a|\to0$ as $T\to\infty$. So we may replace $f$ by $f-a$, $c$ by $c+a$ and $a$ by $0$.
+\emph{Step 3 (the function $a$).} The number $a(\theta,z)$ does not depend on the configuration. If it is added to the energy of a pattern, then the free energy of this pattern and the values of all paths increase by the same number. So if $g$ replaces $h=f-a$ with the error function $\varphi$, then $g+a'$ replaces $f$ with the error function $\varphi+|a'-a|$, for every integrable $a'(\theta,z)$. Take for $a'$ the truncation of $a$ at the levels $\pm T$. Then $\mathbb E|a'-a|\to0$ as $T\to\infty$. So it is enough to replace $h$.
 
-\emph{Step 4 (truncation).} Let $a=0$ and $g=\min(\max(f,-J),K)$ with $J,K\ge0$. By Lemma~\ref{lem:pp:truncation} the error function is
+\emph{Step 4 (truncation).} Let $g=\min(\max(h,-J),K)$ with $K\ge-J$. By Lemma~\ref{lem:pp:truncation} the error function is
 \[
- \varphi=(-J-f)^++e^J\big(e^{\max(f,-J)}-e^{\min(\max(f,-J),K)}\big).
+ \varphi=(-J-h)^++e^J\big(e^{\max(h,-J)}-e^{\min(\max(h,-J),K)}\big)
+ \le(-J-h)^++e^J\big(e^h-e^{\min(h,K)}\big).
 \]
-The functions $t\mapsto(t-J)^+$ and $t\mapsto e^t-e^{\min(t,K)}$ are nonnegative and nondecreasing, and the second one is $0$ for $t\le0$. We have $f\le b$ and $c+d\le\max(2c,2d)$. So for $z$ outside a null set
+Under~(\ref{eq:pp:teacher-uniform}) choose first $J$ and then $K$, so that $\mathbb E\varphi_s\le\delta$ for all $s\in[-1,1]$.
+
+\emph{Separate bounds.} Let $f$ satisfy the bounds of the theorem. Then $h=f-a$ satisfies $-(c+a)-d\le h\le b$. The functions $t\mapsto(t-J)^+$ and $t\mapsto e^t-e^{\min(t,K)}$ are nondecreasing. With $c'=c+a$ and $c'+d\le\max(2c',2d)$ we get, for $(\theta,z)$ outside a null set,
 \[
- \varphi\le(2c(\theta,z)-J)^++(2d(\theta,y)-J)^++e^J\big(e^{b(\theta,y)}-e^{\min(b(\theta,y),K)}\big).
+ (-J-h)^+\le(2c'(\theta,z)-J)^++(2d(\theta,y)-J)^+,\qquad
+ e^h-e^{\min(h,K)}\le e^{b(\theta,y)}-e^{\min(b(\theta,y),K)}.
 \]
-At every overlap $s$ the variable $sz+\sqrt{1-s^2}\,y$ is standard Gaussian and independent of $\theta$. So the bound for $\mathbb E\varphi_s$ does not depend on $s$. It tends to $0$ if first $K\to\infty$ and then $J\to\infty$. This proves (1), and (3) is the case $a=c=k(\theta)+L|z|$, $b=d=L|y|$. For (4) let $k(\theta)=\log\mathbb E_Ge^{f(\theta,G)}$ and $b=f-k$. Then $\mathbb E_Ge^{b(\theta,G)}=1$.
+At every overlap $s$ the variable $sz+\sqrt{1-s^2}\,G$ is standard Gaussian and independent of $\theta$. So the expectations of the bounds do not depend on $s$. They tend to $0$ as $J\to\infty$ and $K\to\infty$, which is~(\ref{eq:pp:teacher-uniform}). This proves (1), and (3) is the case $a=c=k(\theta)+L|z|$, $b=d=L|y|$. For (4) let $k(\theta)=\log\mathbb E_Ge^{f(\theta,G)}$ and $b=f-k$. Then $\mathbb E_Ge^{b(\theta,G)}=1$.
 
 \emph{Step 5.} In (2) the function $g$ is continuous wherever $f$ is continuous. So the last two numbers for $g$ are at most the supremum for $g$, by Theorem~\ref{thm:pp:teacher-formula}(2). By Step~2 the same holds for $f$, up to an error of $2\alpha\delta$.
 \end{proof}
 
 \begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
-  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_le_add,
-        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_iSup_of_le_add,
+  \lean{SpinGlasses.IsTeacherActivation.neg_mul_of_le_add,
         SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
-        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt}
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_iSup}
   \leanok
   \uses{thm:pp:teacher-unbounded, thm:pp:min-loss-general}
 \litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-unbounded}
 and~\ref{thm:pp:min-loss-general}}
-Let $\ell(\theta,z,y)$ be a measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. Let $-(a(\theta,z)+b(\theta,y))\le\ell(\theta,z,y)\le c(\theta,z)+d(\theta,y)$, for almost all $(\theta,z)$ and all $y$, where $a(\theta,G)$, $c(\theta,G)$ and $d(\theta,G)$ are integrable and $e^{tb(\theta,G)}$ is integrable for every $t>0$, with a standard Gaussian variable $G$ independent of $\theta$. This holds for bounded losses. For a nonnegative loss take $a=b=0$; an example is the squared error $\ell=(z+\theta-y)^2$ if $\mathbb E\theta^2<\infty$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
+Let $\ell(\theta,z,y)$ be a measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. Suppose that for every $\beta>0$ the function $-\beta\ell$ satisfies the general condition of Theorem~\ref{thm:pp:teacher-unbounded}, that is, bounded functions replace it at all overlaps at the same time. This holds if $-(a(\theta,z)+b(\theta,y))\le\ell(\theta,z,y)\le c(\theta,z)+d(\theta,y)$, for almost all $(\theta,z)$ and all $y$, where $a(\theta,G)$, $c(\theta,G)$ and $d(\theta,G)$ are integrable and $e^{tb(\theta,G)}$ is integrable for every $t>0$, with a standard Gaussian variable $G$ independent of $\theta$. Bounded losses are an example. For a nonnegative loss take $a=b=0$; an example is the squared error $\ell=(z+\theta-y)^2$ if $\mathbb E\theta^2<\infty$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
 \[
  L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell\big(\theta_a,N^{-1/2}\tau_N\cdot x_a,N^{-1/2}\sigma\cdot x_a\big),
  \qquad L=\inf_{\beta>0}\Big(-\frac{P(\beta)}\beta\Big).
@@ -5773,7 +5783,7 @@ Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for eve
 \end{theorem}
 \begin{proof}
   \leanok
-The function $-\beta\ell$ satisfies the conditions of Theorem~\ref{thm:pp:teacher-unbounded} with the bounds $\beta a+\beta b$ and $\beta c+\beta d$. So the free energies per spin converge in $L^1$ for every $\beta>0$, and Theorem~\ref{thm:pp:min-loss-general} applies.
+If $\ell$ has the separate bounds, then $-\beta\ell$ satisfies the conditions of Theorem~\ref{thm:pp:teacher-unbounded} with the bounds $\beta a+\beta b$ and $\beta c+\beta d$. By that theorem the free energies per spin converge in $L^1$ for every $\beta>0$, and Theorem~\ref{thm:pp:min-loss-general} applies.
 \end{proof}
 
 \begin{theorem}[Sharpness of the formula with a teacher]\label{thm:pp:teacher-sharp}
@@ -5811,7 +5821,15 @@ Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activation
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-\emph{What is left.} Theorem~\ref{thm:pp:teacher-unbounded} assumes bounds that separate the fields $z$ and $y$. The bounds allow some products of the two fields: for $f=\lambda zy$ with any $\lambda>0$ take $a=\lambda^2z^2$ and $b=y^2/4$, since $\lambda zy\le\lambda^2z^2+y^2/4$ and $\mathbb Ee^{G^2/4}<\infty$. Here $e^{f}$ is not integrable at the overlap $s=1$ if $\lambda\ge\frac12$, so exponential moments of $f$ are not needed. If $f$ does not depend on $z$, the theorem needs only the conditions~(\ref{eq:pp:random-conditions}) without a teacher. We do not know whether these conditions at every overlap $s\in[-1,1]$ are enough for all $f$. The formalized proof needs one bounded function that replaces $f$ at all overlaps at the same time. A rate of convergence in $N$ is also open.
+\emph{Unbounded functions.} The simplest condition in Theorem~\ref{thm:pp:teacher-unbounded} consists of bounds that separate the fields $z$ and $y$. The bounds allow some products of the two fields: for $f=\lambda zy$ with any $\lambda>0$ take $a=\lambda^2z^2$ and $b=y^2/4$, since $\lambda zy\le\lambda^2z^2+y^2/4$ and $\mathbb Ee^{G^2/4}<\infty$. Here $e^{f}$ is not integrable at the overlap $s=1$ if $\lambda\ge\frac12$, so exponential moments of $f$ are not needed. If $f$ does not depend on $z$, the theorem needs only the conditions~(\ref{eq:pp:random-conditions}) without a teacher. For general $f$ the formalized proof needs one bounded function that replaces $f$ at all overlaps at the same time, and the uniform condition~(\ref{eq:pp:teacher-uniform}) gives it.
+
+\emph{Integrability at every single overlap does not give such a function.} The following example is not formalized. For $n\ge2$ let
+\[
+ A_n=\{(z,y):n^2\le z\le n^2+1,\ |y-z/n|\le1\},\qquad f=-\sum_{n\ge2}\frac{\mathbf 1_{A_n}}{p_n(1/n)},
+\]
+where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed $s$ with $|s|<1$ and large $n$, the set $A_n$ requires $|G|\ge|s-1/n|\,n^2-1\ge n-1$ if $s=0$, and a larger bound of order $n^2$ if $s\ne0$. On the other hand $p_n(1/n)\ge\mathbb P(n^2\le z\le n^2+1)\,\mathbb P(|G|\le1)$. So $p_n(s)/p_n(1/n)$ is summable, and $f$ is integrable at the overlap $s$. For $s=\pm1$ the sets $A_n$ have probability $0$. Since $f\le0$, all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. But if $|g|\le B$ and $|g-f|\le\varphi$, then at the overlap $1/n$ the mean of $\varphi$ is at least $1-B\,p_n(1/n)$, which tends to $1$. So no bounded function replaces $f$ at all overlaps with a mean error less than $1$.
+
+\emph{What is left.} The example is a limit of the method, not a counterexample to the formula: a configuration can avoid rare patterns with a large cost. We do not know whether the formula holds whenever the conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
