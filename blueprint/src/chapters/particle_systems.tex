@@ -51,14 +51,15 @@ By Lemma~\ref{lem:ps:tuples} with $F(y)=\prod_jh_j(y_j)$, the first mean is $\ma
 
 \begin{lemma}[Convergence in law to a constant]\label{lem:ps:constant}
   \lean{MeasureTheory.tendstoInDistribution_const_iff,
-        MeasureTheory.tendsto_integral_of_tendsto_measure_notMem_nhds}
+        MeasureTheory.tendsto_integral_of_tendsto_measure_notMem_nhds,
+        MeasureTheory.tendsto_integral_comp_of_tendsto_integral_dist}
   \leanok
 \litsource{Standard fact on weak convergence; no numbered source was checked}
-Let $Z_i$ be random variables in a completely regular space. They converge in law to the constant $c$ if and only if $P_i(Z_i\notin U)\to0$ for every neighbourhood $U$ of $c$.
+Let $Z_i$ be random variables in a completely regular space. They converge in law to the constant $c$ if and only if $P_i(Z_i\notin U)\to0$ for every neighbourhood $U$ of $c$. In this case $\mathbb Ef(Z_i)\to f(c)$ for every measurable $f$ with values in a Banach space that is bounded and continuous at the point $c$. In a metric space it is sufficient that $\mathbb E\,d(Z_i,c)\to0$.
 \end{lemma}
 \begin{proof}
   \leanok
-If $P_i(Z_i\notin U)\to0$ for all $U$ and $f$ is bounded and continuous, then $|\mathbb Ef(Z_i)-f(c)|\le\varepsilon+2\|f\|_\infty P_i(|f(Z_i)-f(c)|\ge\varepsilon)$. Conversely, let $U$ be a neighbourhood of $c$. By complete regularity there is a continuous $f:Z\to[0,1]$ with $f(c)=0$ and $f=1$ outside $U$. Then $P_i(Z_i\notin U)\le\mathbb Ef(Z_i)\to f(c)=0$.
+If $P_i(Z_i\notin U)\to0$ for all $U$ and $f$ is bounded and continuous at $c$, then $|\mathbb Ef(Z_i)-f(c)|\le\varepsilon+2\|f\|_\infty P_i(|f(Z_i)-f(c)|\ge\varepsilon)$. Conversely, let $U$ be a neighbourhood of $c$. By complete regularity there is a continuous $f:Z\to[0,1]$ with $f(c)=0$ and $f=1$ outside $U$. Then $P_i(Z_i\notin U)\le\mathbb Ef(Z_i)\to f(c)=0$. The last statement follows from Markov's inequality.
 \end{proof}
 
 \begin{theorem}[Sznitman--Tanaka]\label{thm:ps:sznitman-tanaka}

@@ -448,6 +448,8 @@ by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
 \begin{definition}[The functionals]\label{def:pp:functionals}
   \lean{SpinGlasses.isingFieldFunctional,
         SpinGlasses.isingFieldFunctional_def,
+        SpinGlasses.stepPathConjugate,
+        SpinGlasses.stepPathConjugate_def,
         SpinGlasses.isingEntropy,
         SpinGlasses.perceptronParisiValue}
   \leanok
@@ -458,7 +460,8 @@ by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
 \item The \emph{pattern functional} is $V_f(q)=\mathcal V_{f,1}(q)$, for step paths $q$ with $q_k\le1$.
 \item The \emph{field functional} is $\ell(h)=\mathcal V_{\lambda,h_k}(h)$ with $\lambda(x)=\log\cosh x-h_k/2$, for step paths $h$.
 \item The \emph{Ising entropy} of a function $q:[0,1]\to\mathbb R$ is
-$S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, over all step paths $h$.
+$S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, over all step paths $h$. For any real functional $L$ of step paths, the same
+supremum with $L$ in place of $\ell$ is called the \emph{conjugate} of $L$.
 \item The \emph{variational value} is $\mathscr P_f(\alpha)=\inf_q\big(\alpha V_f(q)+S(q)\big)$, over all step paths $q$ with $q_k\le1$.
 \end{enumerate}
 \end{definition}
@@ -493,7 +496,10 @@ Theorem~\ref{thm:pp:step-values}(2). (4) By Theorem~\ref{thm:pp:step-values}(3),
 \end{proof}
 
 \begin{theorem}[The entropy]\label{thm:pp:entropy}
-  \lean{SpinGlasses.le_isingEntropy,
+  \lean{SpinGlasses.le_stepPathConjugate,
+        SpinGlasses.stepPathConjugate_congr_ae,
+        SpinGlasses.stepPathConjugate_mono,
+        SpinGlasses.le_isingEntropy,
         SpinGlasses.isingEntropy_congr_ae,
         SpinGlasses.isingEntropy_nonneg,
         SpinGlasses.IsStepPath.intervalIntegrable_mul,
@@ -1687,12 +1693,48 @@ terminal function and $A=(U_{i+1}')^2$.
 (3) This is (2) for the field functional.
 \end{proof}
 
+\begin{theorem}[Functionals with ordered coefficients, for arbitrary partitions]\label{thm:pp:partition-invariant-variation}
+  \lean{SpinGlasses.IsStepPathVariation,
+        SpinGlasses.IsStepPath.of_le_succ,
+        SpinGlasses.stepPathVariation,
+        SpinGlasses.stepPathVariation_def,
+        SpinGlasses.IsStepPathVariation.isStepPath,
+        SpinGlasses.IsStepPathVariation.stepPathVariation_of_mem_Ico,
+        SpinGlasses.IsStepPathVariation.stepPathVariation_eq_of_ae_eq,
+        SpinGlasses.IsStepPathVariation.le_sub_integral,
+        SpinGlasses.IsStepPathVariation.intervalIntegrable_mul,
+        SpinGlasses.IsStepPathVariation.concave,
+        SpinGlasses.IsStepPathVariation.stepPathConjugate_eq}
+  \leanok
+  \uses{thm:pp:ordered-variation, lem:pp:refinement, def:pp:functionals}
+\litsource{No source found for this form; for the field functional it is OpenAI 2026, Theorem~3.5, (3.12), and
+the entropy identity after its proof}
+Let $L$ be a functional of step paths. Suppose that for every partition it satisfies the hypotheses of
+Theorem~\ref{thm:pp:ordered-variation} with coefficients $\rho_p(h)$, which are nonnegative and nondecreasing in
+$p$. Suppose also that $L(h)$ and the coefficients on the intervals of the partition depend only on $h$ as a function
+almost everywhere, and not on the partition. Let $\rho_h$ be the step path with the value $\rho_{i+1}(h)$ on
+$[\zeta_i,\zeta_{i+1})$. For step paths $h,h'$ with any two partitions:
+\begin{enumerate}
+\item $L(h')\le L(h)-\frac12\int_0^1(h'(u)-h(u))\,\rho_h(u)\,du$.
+\item If $g$ is a step path with $g=(1-a)h+ah'$ on $[0,1)$ and $a\in[0,1]$, then $(1-a)L(h)+a\,L(h')\le L(g)$.
+\item The conjugate of $L$ at $\rho_h$ is $L(h)+\frac12\int_0^1h(u)\rho_h(u)\,du$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take a common refinement (Lemma~\ref{lem:pp:refinement}). None of the terms changes, and the integral is the sum
+in the supporting inequality of Theorem~\ref{thm:pp:ordered-variation}. (2) Use (1) at $g$ for the paths $h$ and $h'$,
+with the factors $1-a$ and $a$, and add. (3) By (1), $L(h')+\frac12\int h'\rho_h\le L(h)+\frac12\int h\rho_h$ for
+every $h'$, with equality for $h'=h$.
+\end{proof}
+
 \begin{theorem}[Concavity and entropy for arbitrary partitions]\label{thm:pp:overlap-entropy}
-  \lean{SpinGlasses.isingFieldFunctional_le_sub_integral,
+  \lean{SpinGlasses.isStepPathVariation_isingFieldFunctional,
+        SpinGlasses.isingFieldFunctional_le_sub_integral,
         SpinGlasses.isingFieldFunctional_concave,
         SpinGlasses.isingEntropy_fieldOverlapPath}
   \leanok
-  \uses{thm:pp:concavity, thm:pp:overlap-partition, lem:pp:refinement, def:pp:functionals}
+  \uses{thm:pp:supermodular, thm:pp:overlap-partition, thm:pp:field-functional, thm:pp:partition-invariant-variation, def:pp:functionals}
 \litsource{OpenAI 2026, Theorem~3.5, (3.12), and the entropy identity after its proof}
 \textbf{[Theorem~3.5, (3.12), and the entropy identity after it]} Let $h,h'$ be step paths, with any two partitions.
 \begin{enumerate}
@@ -1703,9 +1745,48 @@ terminal function and $A=(U_{i+1}')^2$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Take a common refinement. None of the terms changes, by Theorem~\ref{thm:pp:field-functional}(2) and Theorem~\ref{thm:pp:overlap-partition}(3), and the integral is the sum in
-Theorem~\ref{thm:pp:concavity}. (2) As in Step~4 of the proof of Theorem~\ref{thm:pp:concavity}, use (1) at $g$. (3) By (1), $\ell(h')+\frac12\int h'\rho_h\le\ell(h)+\frac12\int h\rho_h$ for
-every $h'$, with equality for $h'=h$.
+The coefficients of $\ell$ satisfy the hypotheses of Theorem~\ref{thm:pp:ordered-variation} for every partition, as in the
+proof of Theorem~\ref{thm:pp:supermodular}. By Theorem~\ref{thm:pp:field-functional}(2) and
+Theorem~\ref{thm:pp:overlap-partition}, $\ell$ and $\rho_h$ do not depend on the partition. So
+Theorem~\ref{thm:pp:partition-invariant-variation} applies.
+\end{proof}
+
+\begin{theorem}[A fixed magnetization, for arbitrary partitions]\label{thm:pp:magnetization-partitions}
+  \lean{SpinGlasses.fieldDerivSecondMomentWithField,
+        SpinGlasses.fieldDerivSecondMomentWithField_def,
+        SpinGlasses.isingFieldFunctionalWithField_eq_of_ae_eq,
+        SpinGlasses.magnetizationField_eq_of_ae_eq,
+        SpinGlasses.magnetizationFieldFunctional_eq_of_ae_eq,
+        SpinGlasses.isStepPathVariation_magnetizationFieldFunctional,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_zero,
+        SpinGlasses.magnetizationFieldFunctional_sub_le,
+        SpinGlasses.tendsto_magnetizationFieldFunctional_sub,
+        SpinGlasses.sq_deriv_parisiRecursion_log_cosh_le}
+  \leanok
+  \uses{thm:pp:magnetization-functional, thm:pp:magnetization-concavity, thm:pp:overlap-partition, thm:pp:partition-invariant-variation}
+\litsource{No source found for this form; for $m=0$ parts (1) and (2) are in OpenAI 2026, Lemma~3.1 and
+Theorem~3.5}
+Let $m\in(-1,1)$, and let $S^m$ be the conjugate of $G_m$, that is,
+$S^m(q)=\sup_h\big(G_m(h)+\frac12\int_0^1hq\big)$.
+\begin{enumerate}
+\item The numbers $\ell_e(h)$, $e_m(h)$ and $G_m(h)$ and the path $\rho_{h,m}$ with the values
+$\rho_{i+1}(h,e_m(h))$ depend only on $h$ as a function almost everywhere. So the three statements of
+Theorem~\ref{thm:pp:partition-invariant-variation} hold for $L=G_m$ and $\rho_h=\rho_{h,m}$, and $S^m$ is its conjugate.
+\item $S^0=S$.
+\item $G_m(h)-G_{m'}(h)\le|e_{m'}(h)|\,|m'-m|$ for $m,m'\in(-1,1)$. So if $m_n\to m$ in $(-1,1)$ and the paths $h_n$ are
+uniformly bounded, then $G_{m_n}(h_n)-G_m(h_n)\to0$.
+\item If $h_k\le C$, then $\big((U_0^h)'(e)\big)^2\le1-e^{-C}(1-\tanh^2e)$ for every $e$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $\ell_e$ use the terminal function $x\mapsto\log\cosh(x+e)-T/2$ in the proof of
+Theorem~\ref{thm:pp:field-functional}(2). So for two equal paths the functions $U_0^h$ differ by a constant and have the same
+slope, and $e_m$ is the same. The coefficients are equal by Theorem~\ref{thm:pp:overlap-partition}(2) for this terminal
+function. (2) $G_0=\ell$. (3) Insert the field $e_{m'}(h)$ in the infimum that defines $G_m(h)$. The fields are bounded by
+Theorem~\ref{thm:pp:magnetization-functional}. (4) By Jensen's inequality the square of the slope is at most the second
+moment of $\tanh$ at the last level. This is at most $1-e^{-h_k}(1-\tanh^2e)$, because Gaussian smoothing with the total
+variance $h_k$ multiplies the mean of $1-\tanh^2$ by at least $e^{-h_k}$ (\texttt{parisiDerivSecondMoment\_log\_cosh\_le} in Lean).
 \end{proof}
 
 \section{Monotone paths}\label{sec:pp:monotone-paths}
@@ -1941,6 +2022,7 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
         SpinGlasses.exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron,
         MeasureTheory.exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
+        ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_of_tendsto,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms,
         SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron,
         MeasureTheory.tendsto_measureReal_inter_of_tendsto_univ,
@@ -1959,7 +2041,7 @@ with independent standard Gaussian variables $\xi$. Then there are parameters $y
 $(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
 $\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
 
-\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
+\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The form of the energy is not important. Let $A_i$ be finite sets of configurations with kernels $K_i$ such that $K_i(a,a')^p$, $p\ge1$, are the scalar products of vectors that define the perturbation, and let the energy be $h_i(a)+\sum_kg_{i,k}(a,x_k)$ with independent points $x_k$ of any probability spaces. Suppose that for all large $i$ one has $\mathbb E\,e^{|g_{i,k}(a,x_k)|}\le C_{i,k}$ and $K_i(a,a)=1$, and that $s_i\to\infty$ and $s_i^{-4}\sum_kC_{i,k}\to0$. Then the same conclusion holds for the arrays $K_i(\sigma^k,\sigma^{k'})$. For example, a point $x_k$ can be a pattern together with a random label. The statement behind the good sets: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2977,10 +3059,11 @@ The proof of the lower bound (Sections~6 and~7 of the paper) restores one patter
 \]
 for a continuous $\Psi$. With $\varphi(z)=z^{-|R|}$ this is the mean Gibbs average of $F$ under $G$ reweighted by $A$; with $R=\emptyset$, $F=1$ and $\varphi=\log$ it is $\mathbb E\log\int A\,dG$.
 \end{enumerate}
+The functions $F$ and $A$ can also depend on an independent random parameter $t$ with a law $\tau$, such as the random types of the fields. Then $F_t$ and $A_t$ are continuous for every $t$, jointly measurable, and bounded by constants that do not depend on $t$; the means include the mean over $t$. The paper has no parameter.
 \end{theorem}
 \begin{proof}
   \leanok
-For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous. The uniformity is a general fact: if $Z$ takes values in $[c,C]$, $\|W\|\le B$ ($W$ with values in any real normed space) and $|p-\varphi|\le\varepsilon$ on $[c,C]$, then $\|\mathbb E\,\varphi(Z)W-\sum_kp_k\,\mathbb E\,Z^kW\|\le\varepsilon B$.
+For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous. With a random parameter $t$, the bounded continuous function of the finite array is constructed for the mean over $t$ of the Gaussian integrals; the mean is continuous by dominated convergence, so continuity in $t$ is not needed. The uniformity is a general fact: if $Z$ takes values in $[c,C]$, $\|W\|\le B$ ($W$ with values in any real normed space) and $|p-\varphi|\le\varepsilon$ on $[c,C]$, then $\|\mathbb E\,\varphi(Z)W-\sum_kp_k\,\mathbb E\,Z^kW\|\le\varepsilon B$.
 \end{proof}
 
 \begin{lemma}[Helly's selection theorem]\label{lem:pp:helly}
@@ -3027,41 +3110,72 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
 For (3), the closed embedding of overlap laws into their two-replica marginals lifts the convergence in (2).
 \end{proof}
 
+\begin{definition}[Gaussian fields with an independent random type]\label{def:pp:typed-field}
+  \lean{ProbabilityTheory.IsTypedGaussianField,
+        ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure,
+        ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure_type,
+        ProbabilityTheory.IsTypedGaussianField.abs_covariance_le_one,
+        ProbabilityTheory.IsTypedGaussianField.comp_right,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_eq_zero,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_mul_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_pi_eq_integral_integral,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_pi_eq_integral_prod,
+        ProbabilityTheory.isTypedGaussianField_prod,
+        ProbabilityTheory.isTypedGaussianField_const,
+        SpinGlasses.isTypedGaussianField_patternField}
+  \leanok
+  \uses{lem:vanhandel:independent-copies}
+\litsource{No source found for this form; it is the common setting for the patterns of OpenAI 2026, Section~6, and for patterns with random labels}
+Let $S$ be a set, $q:S\times S\to\mathbb R$, and let $\nu$ be a probability measure on a measurable space $\Theta$. A \emph{Gaussian field with the type law $\nu$ and the covariance $q$} is a random point $x$ together with a measurable type $\theta(x)\in\Theta$ of law $\nu$ and random variables $g_s(x)$, $s\in S$, such that
+\begin{enumerate}
+\item $(g_s(x))_{s\in S}$ is a centred Gaussian process with $\mathbb E\,g_s(x)g_{s'}(x)=q(s,s')$;
+\item the type $\theta(x)$ is independent of the process $(g_s(x))_{s\in S}$.
+\end{enumerate}
+We call $x$ a \emph{pattern} and $s$ a \emph{configuration}. For independent copies $x_1,\dots,x_M$ of the pattern, a measurable family of functions $u_t:\mathbb R\to\mathbb R$, $t\in\Theta$, and an independent random function $H$ on $S$, the energy of $s$ is
+\[
+ \sum_{b\le M}u_{\theta(x_b)}\big(g_s(x_b)\big)+H(s).
+\]
+The fields of different copies are independent of each other and of all the types, and together they form a Gaussian process (Lemma~\ref{lem:vanhandel:independent-copies}). In particular they have mean $0$, and $\mathbb E\,g_s(x_a)g_{s'}(x_b)=\mathbf 1_{a=b}\,q(s,s')$. If $q(s,s)=1$ for all $s$, then $|q|\le1$.
+
+The perceptron with one activation is the case $S=\{-1,1\}^N$, $x$ standard Gaussian in $\mathbb R^N$, $g_\sigma(x)=N^{-1/2}\sigma\cdot x$ and a constant type; then $q(\sigma,\sigma')=N^{-1}\sigma\cdot\sigma'$ is the overlap. Labels that are independent of the field of the pattern are an example of a random type.
+\end{definition}
+
 \begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
         SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian,
         SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
         SpinGlasses.IsRestoredMean,
         SpinGlasses.isRestoredMean_def,
-        SpinGlasses.integral_integral_patterns_add_eq,
+        SpinGlasses.IsRestoredMean.eq_integral_integral_pi,
+        SpinGlasses.measurable_typedGibbs,
         SpinGlasses.tendsto_integral_integral_patterns_add,
         SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
         SpinGlasses.eq_of_tendsto_overlapArray_patterns_add}
   \leanok
-  \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+  \uses{def:pp:typed-field, thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
 \litsource{OpenAI 2026, proof of Proposition~6.2 (restoration preserves the overlap law)}
-Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
+Let $\nu$ be a probability measure on a measurable space $\Theta$, and let $(f_t)_{t\in\Theta}$ be functions on $\mathbb R$ that are bounded and Lipschitz with constants that do not depend on $t$, and jointly measurable. No continuity in $t$ is assumed. The paper has one function $f$. Let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
 \begin{enumerate}
-\item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
+\item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $t_i$, $i\in\iota$, be i.i.d.\ types with the law $\nu$, independent of $G$ and of the processes. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
 \[
- \Psi(\Lambda)=\mathbb E\,\frac{\big\langle F\big((q(\sigma^k,\sigma^{k'}))_{k,k'<n}\big)\prod_{k<n}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,n}} .
+ \Psi(\Lambda)=\mathbb E\,\frac{\big\langle F\big((q(\sigma^k,\sigma^{k'}))_{k,k'<n}\big)\prod_{k<n}e^{\sum_{i\in\iota}f_{t_i}(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f_{t_i}(g_i)}\big\rangle_G^{\,n}} .
 \]
 \item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
 \end{enumerate}
-In the perceptron with $M+m$ patterns, take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
-For a bounded continuous test of both the overlap matrix and the restored fields, part (1)
-still defines a continuous function of the array law. On each finite cascade its value is the
+Consider systems with $M+m$ patterns in the sense of Definition~\ref{def:pp:typed-field}, with a finite set of configurations; the perceptron is an example. Take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
+For a bounded test of the overlap matrix, the restored fields and their types, which is
+continuous in the overlaps and in the fields and measurable in the types, part (1) still defines a continuous function of the array law. On each finite cascade its value is the
 replica mean with the transformed fields from Theorem~\ref{thm:sg:gaussian-density}. The same
 transformation works simultaneously for any family of these tests, including the first- and
 second-moment tests used in Proposition~6.2. If such a $\Psi$ computes the restored mean of a
-bounded test $F$ of the overlaps and of the fields of the last $m$ patterns, and the overlap laws of
+bounded test $F$ of the overlaps and of the types and the fields of the last $m$ patterns, and the overlap laws of
 the systems with $M_i$ patterns converge to $\Gamma$, then the averages of $F$ in the systems with
 $M_i+m$ patterns converge to $\Psi(\Gamma)$.
 \end{theorem}
 \begin{proof}
   \leanok
-Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$ and the factor $A(y)=e^{\sum_if(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
-For the perceptron, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of each fresh row is $R$, and distinct rows have zero cross-covariance. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
+Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$, the random parameter $(t_i)$ and the factor $A(t,y)=e^{\sum_if_{t_i}(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f_t|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. Fix the types. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
+For the systems of patterns, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of the field of each fresh pattern is $q$, the fields of distinct patterns have zero cross-covariance, and the types are independent of the fields. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
 \end{proof}
 
 \begin{theorem}[Restored pair moments at a Ghirlanda--Guerra overlap law]\label{thm:pp:restored-pair-moment}
@@ -3069,6 +3183,8 @@ For the perceptron, split the independent pattern law into its first $M$ and las
         MeasureTheory.integral_prod_integral_eq_integral_integral_integral,
         SpinGlasses.integral_integral_prod_labelLaw_pi_pair_eq,
         SpinGlasses.integral_integral_prod_labelLaw_pi_visit_eq,
+        SpinGlasses.integral_integral_integral_prod_labelLaw_pi_pair_eq,
+        SpinGlasses.integral_integral_integral_prod_labelLaw_pi_visit_eq,
         SpinGlasses.exists_monotone_integral_prod_labelLaw_pi_pair_eq,
         SpinGlasses.floor_div_grid_one,
         SpinGlasses.tendsto_floor_div_grid,
@@ -3078,31 +3194,32 @@ For the perceptron, split the independent pattern law into its first $M$ and las
   \leanok
   \uses{thm:pp:restoration-overlap-law, thm:pp:prefix-second-moment, thm:pp:rounded-cascade, lem:pp:helly}
 \litsource{OpenAI 2026, proof of Proposition~6.2 (first and second moments of the restored marks)}
-Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bounded and continuous. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
+Let $\nu$ and $(f_t)_{t\in\Theta}$ be as in Theorem~\ref{thm:pp:restoration-overlap-law}, let $\iota$ be a finite set, and let $(h_t)_{t\in\Theta}$ be a jointly measurable family of continuous functions with $|h_t|\le C$. In the paper there is one type, $f_t=f$ and $h_t=h$. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
 \begin{enumerate}
 \item In the setting of Theorem~\ref{thm:pp:restoration-overlap-law}(1) with two replicas $\sigma^0,\sigma^1$,
 \[
- \Psi_{s,D,b}(\Lambda)=\mathbb E\,\frac{\big\langle D(q(\sigma^0,\sigma^b))\prod_{i\in s}h(g_i(\sigma^0))h(g_i(\sigma^b))\,\prod_{k=0,1}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,2}} .
+ \Psi_{s,D,b}(\Lambda)=\mathbb E\,\frac{\big\langle D(q(\sigma^0,\sigma^b))\prod_{i\in s}h_{t_i}(g_i(\sigma^0))h_{t_i}(g_i(\sigma^b))\,\prod_{k=0,1}e^{\sum_{i\in\iota}f_{t_i}(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f_{t_i}(g_i)}\big\rangle_G^{\,2}} .
 \]
-\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, there is one nondecreasing $a:\mathbb R\to[0,\|h\|_\infty^2]$, the same for all $s$ and $D$, with
+\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, there is one nondecreasing $a:\mathbb R\to[0,C^2]$, the same for all $s$ and $D$, with
 \[
  \Psi_{s,D,1}(\Gamma)=\int D(x)\,a(x)^{|s|}\,d\Gamma_{12}(x),\qquad \Psi_{s,D,0}(\Gamma)=D(1)\,a(1)^{|s|},
 \]
 where $\Gamma_{12}$ is the law of $R_{12}$ under $\Gamma$.
-\item For one replica and a bounded continuous $k$, the tilted mean of $\prod_{i\in s}k(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-\|k\|_\infty,\|k\|_\infty]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
+\item For one replica and a jointly measurable family of continuous functions $k_t$ with $|k_t|\le C$, the tilted mean of $\prod_{i\in s}k_{t_i}(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-C,C]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
 \end{enumerate}
 Two general facts are used. A nondecreasing function $d$ on a finite chain extends along a strictly increasing map $q$ to a nondecreasing step function $\varphi$ on the whole order with $\varphi(q_k)=d_k$ and values among those of $d$. If $\mu$ is carried by $[0,1]$, the functions $\varphi_m$ are nondecreasing with values in $[c,B]$, and the integrals of jointly continuous tests $\Phi_j(x,\varphi_m(x))$, bounded for second arguments in $[c,B]$, against the rounded measures $\mu_m$ of Theorem~\ref{thm:pp:rounded-cascade} converge to $v_j$, then $v_j=\int\Phi_j(x,a(x))\,d\mu(x)$ for one nondecreasing $a$ with values in $[c,B]$.
 In Proposition~6.2, $h=f'$ and $\iota$ indexes the two restored patterns; the sets $s=\{i\}$ and $s=\{i,i'\}$ give the first and second moments of the restored covariance ($b=1$) and of its diagonal ($b=0$), with $a_d=a(1)\ge a$ on $[0,1]$. The rounding lemma also returns the subsequence along which $\varphi_m\circ\rho_m\to a$ pointwise.
 \end{theorem}
 \begin{proof}
   \leanok
-Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the product over $s$ by $d(\alpha^1\wedge\alpha^2)^{|s|}$, where $d$ is the prefix second moment of $h\circ g'$; it is nondecreasing with values in $[0,\|h\|_\infty^2]$. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $(\int k\circ g'\,d\tau^r)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-\|k\|_\infty,\|k\|_\infty]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
+Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'_{t_i}$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the factor $i\in s$ by $d_{t_i}(\alpha^1\wedge\alpha^2)$, where $d_t$ is the prefix second moment of $h_t\circ g'_t$. The types are i.i.d.\ and independent of the replicas, so the mean over the types replaces the product by $d(\alpha^1\wedge\alpha^2)^{|s|}$ with $d=\int d_t\,\nu(dt)$. The function $d$ is nondecreasing with values in $[0,C^2]$, because every $d_t$ is. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $\big(\iint k_t\circ g'_t\,d\tau^r\,\nu(dt)\big)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-C,C]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
   \lean{SpinGlasses.joinPrefixSuffix,
         SpinGlasses.prefixCondMean,
         SpinGlasses.prefixSecondMoment,
+        SpinGlasses.measurable_prefixSecondMoment,
         SpinGlasses.prefixSecondMoment_nonneg,
         SpinGlasses.prefixSecondMoment_le,
         SpinGlasses.prefixSecondMoment_last,
@@ -3170,8 +3287,8 @@ In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of
         MeasureTheory.integral_integral_pi_tilted_comp_injective,
         MeasureTheory.sum_integral_integral_pi_tilted_eq_card_smul,
         MeasureTheory.sum_sum_integral_integral_pi_tilted_eq,
-        SpinGlasses.integral_sum_pattern_eq_card_mul,
-        SpinGlasses.integral_sum_sum_pattern_eq}
+        MeasureTheory.integral_integral_sum_pi_count_tilted_eq_card_mul,
+        MeasureTheory.integral_integral_sum_sum_pi_count_tilted_eq}
   \leanok
 \litsource{OpenAI 2026, proof of Proposition~6.2 (identification of the empirical observables)}
 \begin{enumerate}
@@ -3181,7 +3298,7 @@ In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of
  \sum_{a,b\in I}\mathbb E\langle G(y_a,y_b,q)\rangle=|I|(|I|-1)\,\mathbb E\langle G(y_{a_0},y_{a_1},q)\rangle+|I|\,\mathbb E\langle G(y_{a_0},y_{a_0},q)\rangle
 \]
 for $a_0\ne a_1$.
-\item For the perceptron energy $\sum_{b\le M}u(b_b(\sigma))+H(q,\sigma)$ and bounded observables $\Phi,\Psi$, measurable in the patterns,
+\item Let $x_1,\dots,x_M$ be i.i.d.\ points of any probability space. For an energy $\sum_{b\le M}u(\sigma,x_b)+H(q,\sigma)$ on a finite set of configurations and bounded observables $\Phi,\Psi$, measurable in the points,
 $\mathbb E\langle\sum_a\Phi(\tau,x_a)\rangle=M\,\mathbb E\langle\Phi(\tau,x_{a_0})\rangle$ and
 $\mathbb E\langle\sum_{a,b}\Psi(\tau,x_a,x_b)\rangle=M(M-1)\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_1})\rangle+M\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_0})\rangle$.
 \end{enumerate}
@@ -3189,13 +3306,15 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Permuting the i.i.d.\ coordinates preserves the law of the disorder and leaves the energy unchanged, so it transports the expected replica average. Two injections $f,g$ of a finite set differ by a permutation $\pi$ with $\pi\circ f=g$. For the sums, every term with $a=b$ equals the one with $a=b=a_0$, and every term with $a\ne b$ equals the one with $(a_0,a_1)$. (2) The perceptron energy is symmetric in the patterns; take the sums out of the finite averages, which is allowed for bounded observables, and apply (1).
+(1) Permuting the i.i.d.\ coordinates preserves the law of the disorder and leaves the energy unchanged, so it transports the expected replica average. Two injections $f,g$ of a finite set differ by a permutation $\pi$ with $\pi\circ f=g$. For the sums, every term with $a=b$ equals the one with $a=b=a_0$, and every term with $a\ne b$ equals the one with $(a_0,a_1)$. (2) The energy is symmetric in the points; take the sums out of the finite averages, which is allowed for bounded observables, and apply (1).
 \end{proof}
 
 \begin{lemma}[Gaussian integration by parts in the patterns]\label{lem:pp:pattern-ibp}
   \lean{hasDerivAt_dotProduct_update,
         ProbabilityTheory.integral_integral_tilted_field_mul_deriv_eq,
-        SpinGlasses.integral_patternField_mul_deriv_eq,
+        ProbabilityTheory.HasGaussianLaw.integral_integral_count_tilted_mul_deriv_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_mul_deriv_eq,
+        ProbabilityTheory.IsTypedGaussianField.integral_integral_pi_mul_deriv_eq,
         ProbabilityTheory.integral_sum_mul_mul_eq_sum_mul_integral,
         ProbabilityTheory.integrable_integral_tilted_field_mul,
         SpinGlasses.integral_patternCorrection_add_patternCovariance_eq,
@@ -3203,37 +3322,41 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
         MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry,
         MeasureTheory.Measure.ae_bind_map_iff,
         MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub,
+        SpinGlasses.measurable_typedArray,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq_of_tendsto}
   \leanok
+  \uses{def:pp:typed-field}
 \litsource{OpenAI 2026, proof of Proposition~6.2, the identity before (6.14)}
 \begin{enumerate}
 \item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ is bounded and has a bounded derivative $u''$, and the partition function is finite. Then
 \[
  \mathbb E\langle S\,u'(S)\rangle=\mathbb E\Big[\Big\langle\textstyle\sum_iw_i^2\,\big(u''(S)+u'(S)^2\big)\Big\rangle-\sum_i\langle w_i\,u'(S)\rangle^2\Big].
 \]
-\item For the perceptron, let $x_1,\dots,x_M\in\mathbb R^N$ be independent standard Gaussian patterns, $b_k(\sigma)=N^{-1/2}\sigma\cdot x_k$, and let the energy of $\sigma\in\{\pm1\}^N$ be $\sum_{k\le M}u(b_k(\sigma))+H(q,\sigma)$ with $q$ independent of the patterns. If $u',u''$ are bounded, then for every pattern $k$
+\item Let $x_1,\dots,x_M$ be independent patterns with random types and the covariance $q$ (Definition~\ref{def:pp:typed-field}) on a finite set of configurations, and write $t_k=\theta(x_k)$ and $b_k(\sigma)=g_\sigma(x_k)$. Let the energy of $\sigma$ be $\sum_{k\le M}u_{t_k}(b_k(\sigma))+H(\sigma)$ with $H$ random and independent of the patterns. If $u'_t$ and $u''_t$ are bounded, uniformly in $t$, then for every pattern $k$
 \[
- \mathbb E\langle b_k\,u'(b_k)\rangle=\mathbb E\langle u''(b_k)+u'(b_k)^2\rangle-\mathbb E\big\langle R_{12}\,u'(b_k(\sigma^1))\,u'(b_k(\sigma^2))\big\rangle .
+ \mathbb E\langle b_k\,u'_{t_k}(b_k)\rangle=\mathbb E\big\langle q(\sigma,\sigma)\big(u''_{t_k}(b_k)+u'_{t_k}(b_k)^2\big)\big\rangle-\mathbb E\big\langle q(\sigma^1,\sigma^2)\,u'_{t_k}(b_k(\sigma^1))\,u'_{t_k}(b_k(\sigma^2))\big\rangle .
 \]
-\item With $B_N(\sigma,\sigma')=N^{-1}\sum_{k\le M}u'(b_k(\sigma))u'(b_k(\sigma'))$ and $C_N(\sigma)=N^{-1}\sum_{k\le M}\big(u''(b_k(\sigma))-b_k(\sigma)u'(b_k(\sigma))\big)$, the paper's (6.4) and (6.5) with $u=f$, under the hypotheses of (2),
+For the perceptron $q(\sigma,\sigma)=1$ and $q(\sigma^1,\sigma^2)=R_{12}$.
+\item Let $q(\sigma,\sigma)=1$ for all $\sigma$, and write $R_{12}=q(\sigma^1,\sigma^2)$. With $B_N(\sigma,\sigma')=N^{-1}\sum_{k\le M}u'_{t_k}(b_k(\sigma))u'_{t_k}(b_k(\sigma'))$ and $C_N(\sigma)=N^{-1}\sum_{k\le M}\big(u''_{t_k}(b_k(\sigma))-b_k(\sigma)u'_{t_k}(b_k(\sigma))\big)$, which are the paper's (6.4) and (6.5) for one type and $u=f$, under the hypotheses of (2),
 \[
  \mathbb E\langle C_N(\sigma^1)+B_N(\sigma^1,\sigma^1)\rangle=\mathbb E\langle R_{12}\,B_N(\sigma^1,\sigma^2)\rangle .
 \]
-\item \emph{(On the arrays.)} Let $\Lambda_N$ be the law of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ for infinitely many replicas, and assume in addition that $x\,u'(x)$ is bounded (true when $u'$ has compact support). Then (3) reads $\mathbb E_{\Lambda_N}[C_1+B_{11}]=\mathbb E_{\Lambda_N}[R_{12}B_{12}]$. If $M_N/N$ is eventually bounded and $\Lambda_N\to\Lambda$ weakly along a filter, then $\mathbb E_\Lambda[C_1+B_{11}]=\mathbb E_\Lambda[R_{12}B_{12}]$.
+\item \emph{(On the arrays.)} Let $\Lambda_N$ be the law of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ for infinitely many replicas, and assume in addition that $x\,u'_t(x)$ is bounded, uniformly in $t$ (true when there is one $u$ and $u'$ has compact support). Then (3) reads $\mathbb E_{\Lambda_N}[C_1+B_{11}]=\mathbb E_{\Lambda_N}[R_{12}B_{12}]$. If $M_N/N$ is eventually bounded and $\Lambda_N\to\Lambda$ weakly along a filter, then $\mathbb E_\Lambda[C_1+B_{11}]=\mathbb E_\Lambda[R_{12}B_{12}]$.
 \end{enumerate}
 The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exact finite-size identity in the proof of Proposition~6.2, which gives (6.14) in the limit; (4) is that limit, the hypothesis on $C+B_d$ of Lemma~\ref{lem:pp:conditional-mean}~(4). Two general facts are used for (4): the average of an observable of a random sample that also depends on the randomness reduces to finitely many replicas when the observable does, and an identity between integrals of continuous functions that are almost surely bounded, with an error tending to $0$, passes to weak limits.
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$; moving $x_{k,i}$ changes only the term $u(b_k)$ of the energy, with slope $w_i\,u'(b_k)$. Then $\sum_iw_i^2=1$, and $\sum_i\langle w_iu'(b_k)\rangle^2$ is the two-replica average of $\sum_iw_i(\sigma^1)w_i(\sigma^2)\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))=R_{12}\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))$. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable: $\langle u''(b_k)+u'(b_k)^2\rangle$ and $\langle R_{12}u'(b_k(\sigma^1))u'(b_k(\sigma^2))\rangle$ are bounded, and $\langle b_k u'(b_k)\rangle=\sum_i x_{k,i}\langle w_iu'(b_k)\rangle$ is a finite sum of integrable coordinates times bounded averages.
+(1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Fix the type $t_k$, the other patterns and $H$; the field $b_k$ is independent of them. The vector $(b_k(\sigma))_\sigma$ is centred Gaussian and finite dimensional, so it has the law of $\big(\sum_ic_iw_i(\sigma)\big)_\sigma$ for independent standard Gaussian $c_i$ and a square root $w$ of the matrix $q$. Moving $c_i$ changes only the term $u_{t_k}(b_k)$ of the energy, with slope $w_i\,u'_{t_k}(b_k)$. Then $\sum_iw_i(\sigma)^2=q(\sigma,\sigma)$, and $\sum_i\langle w_iu'_{t_k}(b_k)\rangle^2$ is the two-replica average of $q(\sigma^1,\sigma^2)\,u'_{t_k}(b_k(\sigma^1))u'_{t_k}(b_k(\sigma^2))$. Integrate over the type, the other patterns and $H$. For the perceptron one can take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$, as in the paper. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable. The two terms on the right side of (2) are bounded, and $|\langle b_ku'_{t_k}(b_k)\rangle|\le\sup|u'|\sum_\sigma|b_k(\sigma)|$ is integrable.
 \end{proof}
 
 \begin{lemma}[Subsequential limits of the sampled arrays]\label{lem:pp:array-compactness}
   \lean{SpinGlasses.exists_tendsto_subseq_patternArray}
   \leanok
+  \uses{def:pp:typed-field}
 \litsource{OpenAI 2026, Proposition~6.2, the start of the proof}
-Consider a sequence of perceptrons with $N_i$ spins and $M_i\le A N_i$ patterns, and add to the energy any random term that is independent of the patterns. Suppose that $u'$ and $u''(x)-x\,u'(x)$ are bounded. Then the laws of the arrays
+Consider a sequence of systems with patterns as in Definition~\ref{def:pp:typed-field}, with finite sets of configurations and covariances $|q_i|\le1$. Let $M_i\le A N_i$ be the numbers of patterns, for example in perceptrons with $N_i$ spins, and add to the energy any random term that is independent of the patterns. Suppose that $u'_t$ and $u''_t(x)-x\,u'_t(x)$ are bounded, uniformly in $t$. The type laws can depend on $i$. Then the laws of the arrays
 \[
  \Big(\big(R_{lm},\,B_N(\sigma^l,\sigma^m)\big)_{l,m\ge1},\ \big(C_N(\sigma^l)\big)_{l\ge1}\Big)
 \]
@@ -3241,7 +3364,7 @@ of a sample $\sigma^1,\sigma^2,\dots$ from the Gibbs measure converge weakly alo
 \end{lemma}
 \begin{proof}
   \leanok
-The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'\|_\infty^2$ and $|C_N|\le A\sup_x|u''(x)-x\,u'(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
+The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\sup_{t,x}|u'_t(x)|^2$ and $|C_N|\le A\sup_{t,x}|u''_t(x)-x\,u'_t(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
 \end{proof}
 
 \begin{lemma}[With one spin the empirical covariance stays random]\label{lem:pp:one-spin}
@@ -3285,9 +3408,10 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
         SpinGlasses.exists_ae_empirical_covariance_eq,
         SpinGlasses.exists_ae_empirical_correction_eq,
         SpinGlasses.ae_restored_covariance_of_tendsto,
+        SpinGlasses.ae_restored_covariance_of_contDiff,
         SpinGlasses.exists_good_parameters_forall_restored_covariance}
   \leanok
-  \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
+  \uses{def:pp:typed-field, thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
 \litsource{OpenAI 2026, Proposition~6.2, (6.13) and (6.14)}
 Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
 
@@ -3300,13 +3424,13 @@ Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m)
 \]
 Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
 
-The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded. The two identifications need only a bounded Lipschitz function $f$, and no relation between $f$ and the functions that are averaged: for every bounded continuous $h$ the limits of the empirical covariances $N^{-1}\sum_ah(b_a(\sigma^l))h(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded continuous $w$ the limits of the empirical means $N^{-1}\sum_aw(b_a(\sigma^l))$ are one constant.
+The conclusion holds more generally for patterns with random types and any covariance with $q(\sigma,\sigma)=1$ (Definition~\ref{def:pp:typed-field}), and for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activations $f_t$ are then bounded and twice continuously differentiable, with $f_t$, $f_t'$, $f_t''$ and $x f_t'(x)$ bounded uniformly in the type $t$, and they are only measurable in $t$. The two identifications need only bounded Lipschitz functions $f_t$, and no relation between $f_t$ and the functions that are averaged: for every bounded family of continuous functions $h_t$ the limits of the empirical covariances $N^{-1}\sum_ah_{t_a}(b_a(\sigma^l))h_{t_a}(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded family of continuous functions $w_t$ the limits of the empirical means $N^{-1}\sum_aw_{t_a}(b_a(\sigma^l))$ are one constant.
 \end{proposition}
 \begin{proof}
   \leanok
 The sets $S_i$ are those of Theorem~\ref{thm:pp:finite-gg} for the systems with $M_i$ patterns, so $\Gamma$ is a Ghirlanda--Guerra overlap law. By Theorem~\ref{thm:pp:restoration-overlap-law} with $m=2$, the overlaps of the full systems have the same limit law $\Gamma$.
 
-\emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
+The computation is the same for random types; we write it for one type. \emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
 \[
  \mathbb E\langle D(R_{12})\,\bar A\rangle=\frac{P}{N}\,\mathbb E\langle D(R_{12})\,A_{P}\rangle,\qquad
  \mathbb E\langle\bar A^2\rangle=\frac{P(P-1)}{N^2}\,\mathbb E\langle A_{P-1}A_{P}\rangle+\frac{P}{N^2}\,\mathbb E\langle A_P^2\rangle .
@@ -3332,20 +3456,36 @@ and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vani
 
 The lower bound of the paper (Section~7) adds new spins to the system and computes the increment of $\mathbb E\log Z$. We add one spin at a time. The results of this section are the parts of that computation; Section~\ref{sec:pp:lower-bound} puts them together.
 
+\begin{lemma}[Uniform bounds for lower derivatives]\label{lem:pp:lower-derivatives}
+  \lean{iteratedDeriv_eq_zero_of_forall_lt_norm,
+        norm_le_mul_of_forall_lt_norm_of_norm_deriv_le,
+        norm_iteratedDeriv_le_of_forall_lt_norm,
+        HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le,
+        ProbabilityTheory.exists_forall_abs_le_of_norm_iteratedDeriv_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:pp:rotation}}
+Let $f$ be a function of class $C^n$ on $\mathbb R$ or $\mathbb C$ with values in a normed space. Suppose that $f(x)=0$ for $|x|>R$ and $\|f^{(n)}\|\le D$. Then $\|f^{(j)}\|\le D(2|R|+1)^{n-j}$ for all $j\le n$. For a finite family of $C^n$ functions with compact support there are a common $R$ and a common $D$. If a family of real functions on $\mathbb R$ has such $R$, $D$ and $n\ge2$, then the functions $f$, $f'$ and $f''-xf'$ have bounds that are uniform in the family.
+\end{lemma}
+\begin{proof}
+  \leanok
+All derivatives vanish for $|x|>R$. If $g$ vanishes there and $\|g'\|\le D$, compare $g(x)$ for $|x|\le R$ with $g(|R|+1)=0$: the distance of the two points is at most $2|R|+1$. Use this $n-j$ times. For a finite family take the largest constants. For $f''-xf'$ use that $f'(x)=0$ for $|x|>R$.
+\end{proof}
+
 \begin{lemma}[Expansion along a rotation]\label{lem:pp:rotation}
   \lean{norm_third_deriv_comp_rotation_le,
         exists_forall_abs_comp_rotation_sub_le}
   \leanok
+  \uses{lem:pp:lower-derivatives}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ising-rotation}; compare the
 Taylor expansion in the proof of Lemma~7.1 of OpenAI 2026}
-Let $f\in C^3(\mathbb R)$ have compact support. There is $C\ge0$ such that for all $\theta\in[0,1]$ and all real $s,w$
+Let $(f_\vartheta)$ be a family of functions in $C^3(\mathbb R)$ that vanish outside a common interval $[-R,R]$ and satisfy $|f_\vartheta'''|\le D$ for all $\vartheta$. The family can be infinite. There is $C\ge0$ such that for all $f=f_\vartheta$, all $\theta\in[0,1]$ and all real $s,w$
 \[
  \Big|f(\cos\theta\,s+\sin\theta\,w)-f(s)-\theta\,w f'(s)-\tfrac{\theta^2}2\big(w^2f''(s)-sf'(s)\big)\Big|\le C\theta^3(1+|w|^3).
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivative of $f(u(t))$ is $f'''(u)v^3-3f''(u)uv-f'(u)v$. It vanishes for $|u|>R$, where $[-R,R]$, $R\ge1$, contains the support of $f$. If $|u|\le R$, then $\cos t\,v=w-\sin t\,u$ and $\cos t\ge\frac12$ give $|v|\le2R(1+|w|)$. So the third derivative is at most a constant times $1+|w|^3$ for all $s$. Use Taylor's formula at $t=0$.
+Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivative of $f(u(t))$ is $f'''(u)v^3-3f''(u)uv-f'(u)v$. It vanishes for $|u|>R$, where we may assume $R\ge1$. By Lemma~\ref{lem:pp:lower-derivatives} the first three derivatives have bounds that do not depend on $\vartheta$. If $|u|\le R$, then $\cos t\,v=w-\sin t\,u$ and $\cos t\ge\frac12$ give $|v|\le2R(1+|w|)$. So the third derivative is at most a constant times $1+|w|^3$ for all $s$. Use Taylor's formula at $t=0$.
 \end{proof}
 
 \noindent With $\sin\theta=(N+1)^{-1/2}$ the field of a pattern with $N+1$ coordinates is $\cos\theta\,b_a+\sin\theta\,zy_a$, where $z$ is the new spin and $y_a$ is the new coordinate of the pattern. The expansion replaces the separate Taylor expansions in the scale and in the translation in the proof of Lemma~7.1.
@@ -3433,26 +3573,31 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
 (1) The probability that two replicas have exactly $p$ common vertices is $\zeta_p-\zeta_{p-1}$. (2) After the change of density the marks on a path form a Markov chain. The step at the level $p$ is Gaussian, tilted by $\zeta_p$ times the function at the next level of the recursion. The law of the tree of the overlaps does not change. By Theorem~\ref{thm:pp:prefix-second-moment} the pair average at the overlap $p$ is the second moment of the conditional mean of $A$ given the first $p$ steps, and this conditional mean is the mean over the last $r-p$ levels of the recursion.
 \end{proof}
 
-\begin{theorem}[The overlap path of a cascade field is a spin average]\label{thm:pp:cascade-field-overlap}
+\begin{theorem}[The second moments of a cascade field are a spin average]\label{thm:pp:cascade-field-overlap}
   \lean{SpinGlasses.parisiRecursionMean_succ_of_eq_zero,
         SpinGlasses.parisiDerivSecondMoment_succ_of_eq_zero,
         SpinGlasses.parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment,
-        SpinGlasses.fieldDerivSecondMoment_cascade,
-        SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade,
+        SpinGlasses.fieldDerivSecondMomentWithField_cascade,
+        SpinGlasses.integral_stepPath_mul_stepPathVariation_cascade,
         SpinGlasses.integral_cascade_overlap_eq_integral_stepPath,
-        SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath}
+        SpinGlasses.sum_mul_sq_sqrt_sub_eq_sub_integral_stepPath,
+        SpinGlasses.isingFieldFunctionalWithField_cascade,
+        SpinGlasses.integral_cascade_tilt_cosh_pair_eq,
+        SpinGlasses.integral_cascade_tilt_gaussian_mean_eq,
+        SpinGlasses.integral_cascade_tilt_cosh_mean_eq}
   \leanok
-  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path}
-\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18)}
-\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$ and tilt the weights by $\prod_i\cosh g_i(\alpha)$. For two different replicas and every function $D$,
+  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path, thm:pp:magnetization-functional, lem:sg:parisi-recursion-properties}
+\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18), for $e=b=0$; no source found for the general case}
+\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$, let $e,b\in\mathbb R$, and tilt the weights by $\prod_i\cosh(e+g_i(\alpha))\,e^{bg_i(\alpha)}$. Put $s=h_r-\int_0^1h$ and $e'=e+bs$. Let $\rho_{h}^e$ be the step path with the values $\rho_{i+1}(h,e)$ of Theorem~\ref{thm:pp:magnetization-functional}. For two different replicas and every function $D$,
 \[
- \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh g_i(\alpha)\tanh g_i(\beta)\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho_h(u)\,du .
+ \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh(e+g_i(\alpha))\tanh(e+g_i(\beta))\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho^{e'}_h(u)\,du ,\qquad
+ \mathbb E\big\langle\tanh(e+g_i(\alpha))\big\rangle_{\text{tilted}}=(U_0^h)'(e').
 \]
-Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$.
+Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$. For $e=0$ the path $\rho_h^e$ is the overlap path $\rho_h$. So the factor $e^{bg_i}$ acts only as an additional external field $bs$.
 \end{theorem}
 \begin{proof}
   \leanok
-Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$ and $A=f'=\tanh$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1).
+Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$, $A=f'=\tanh$ and $x_i=e$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h^e$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1). For one replica the same change of density gives the mean of $\tanh$ over all levels of the recursion, which is the derivative at the level $0$. For $b\ne0$ take $f(x)=\log\cosh x+bx$. By Lemma~\ref{lem:sg:parisi-recursion-properties}(3) the linear term shifts the starting point by $b\sum_p\zeta_p(h_{p+1}-h_p)$, and summation by parts shows that this sum is $s$.
 \end{proof}
 
 \begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
@@ -3487,31 +3632,38 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
 (1) The identities, applied to test functions of the form $\psi\circ\theta$, are the identities for $\theta(R)$. (2) Put $S=(R+B)/(1+a(1))$. This array is positive semidefinite, and it is a function of $R$, so (1) applies. Let $\varphi$ be the function of Lemma~\ref{lem:pp:comonotone} for the identity and $a$ on $[0,\infty)$, and put $\kappa=1+a(1)$, $\theta_1(t)=\varphi(\kappa t)$ and $\theta_2(t)=\kappa t-\varphi(\kappa t)$.
 \end{proof}
 
-\begin{theorem}[The entropy of a conditional mean]\label{thm:pp:entropy-semicontinuity}
+\begin{theorem}[The conjugate at a conditional mean]\label{thm:pp:entropy-semicontinuity}
   \lean{MeasureTheory.setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq,
         SpinGlasses.IsStepPath.integral_mul_eq_sum_tail,
-        SpinGlasses.isingEntropy_le_of_forall_integral_le,
+        SpinGlasses.stepPathConjugate_le_of_forall_integral_le,
         SpinGlasses.exists_subseq_isMonotonePath_tendsto,
-        SpinGlasses.isingEntropy_le_of_tendsto_comp}
+        SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
+        SpinGlasses.stepPathConjugate_le_of_tendsto_comp}
   \leanok
   \uses{def:pp:functionals, def:pp:monotone-path}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare OpenAI 2026,
 proof of Proposition~7.2}
+Let $L$ and $L_n$ be functionals of step paths with $L_n(h)\to L(h)$ for every step path $h$, and let $S$ and $S_n$ be
+their conjugates. A useful case is $L_n=L=\ell$, where $S_n=S$ is the Ising entropy.
 \begin{enumerate}
 \item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
 \item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
-\item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S(\rho_n)\to L$, then $S(p)\le L$.
+\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$.
+\item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S_n(\rho_n)\to c$, then $S(p)\le c$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$. As a supremum of continuous functions $S$ is lower semicontinuous, so $S(\rho)\le L$.
+(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
   \lean{MeasureTheory.integral_eq_integral_average_of_measurePreserving,
         MeasureTheory.Measure.isProbabilityMeasure_bind_infinitePi_count_tilted,
         SpinGlasses.integral_mul_spin_mul_spin_eq_integral_mul_overlap,
+        ProbabilityTheory.IdentDistrib.add_prod,
+        ProbabilityTheory.identDistrib_sum_comp_of_measurePreserving,
+        SpinGlasses.identDistrib_perturbation_comp_perm,
         SpinGlasses.identDistrib_perturbedPerceptronEnergy_comp_perm,
         SpinGlasses.integral_mul_spin_mul_spin_perturbedPerceptron}
   \leanok
@@ -3524,7 +3676,7 @@ The replicas of the perturbed perceptron have this invariance, for every measura
 \end{theorem}
 \begin{proof}
   \leanok
-The left side does not depend on $i$, because the overlaps are invariant under the transposition of two sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
+The left side does not depend on $i$, because the overlaps are invariant under the transposition of two sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change. The patterns and the tensors are independent, so the two parts of the energy can be treated separately.
 \end{proof}
 
 \begin{theorem}[The free energy of one fresh spin]\label{thm:pp:fresh-spin}
@@ -3535,43 +3687,54 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.tendsto_integral_mul_of_isMonotonePath,
         SpinGlasses.exists_subseq_tendsto_conditionalMean,
         SpinGlasses.tendsto_integral_mul_of_conditionalMean,
-        SpinGlasses.isingEntropy_eq_of_tendsto_isingFieldFunctional,
+        SpinGlasses.stepPathConjugate_eq_of_tendsto,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto,
+        SpinGlasses.exists_continuousMap_integral_log_integral_exp,
         SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
-        SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
+        SpinGlasses.exists_continuousMap_integral_cosh_tilt_mean,
+        SpinGlasses.exists_continuousMap_integral_exp_tilt,
+        SpinGlasses.exists_continuousMap_integral_exp_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
+        SpinGlasses.tendsto_sub_integral_stepPath_of_ae_tendsto,
         SpinGlasses.IsStepPath.comp,
         SpinGlasses.ae_tendsto_stepPath_comp,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin_dotProduct,
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_fresh_spin}
   \leanok
-  \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
-\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16)}
-\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
+  \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:magnetization-partitions, thm:pp:fresh-pattern}
+\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16), for $e=b=m=0$; no source found for the general case}
+\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $e\in\mathbb R$ be an external field on the new spin, let $b\in[-1,1]$, and let $w_n=\cosh(e+g_n)\,e^{bg_n}$ be the weight of the new spin. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
 \begin{enumerate}
 \item the law of $(R,B)$ converges, and in the limit $R$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$;
 \item in the limit $B_{kl}=a(R_{kl})$ for $k\ne l$ and $B_{kk}=a(1)$, where $a$ is nondecreasing and $a(0)\ge0$;
-\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $\cosh g_n$,
+\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $w_n$,
 \[
- \mathbb E\big\langle D(R_{12})\tanh g_n(\sigma^1)\tanh g_n(\sigma^2)\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12}.
+ \mathbb E\big\langle D(R_{12})\tanh(e+g_n(\sigma^1))\tanh(e+g_n(\sigma^2))\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12};
 \]
+\item the mean of the new spin, $\mathbb E\,\langle\tanh(e+g_n)\,w_n\rangle/\langle w_n\rangle$, converges to a number $m$.
 \end{enumerate}
-Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
+Then $\mathbb E\log\langle w_n\rangle$ converges to a number $L$. Put $s=a(1)-\mathbb E\,a(R_{12})$. The quantile path $p$ of $R_{12}$ satisfies
 \[
- S(p)=L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
+ S^m(p)=L-\tfrac12b^2s-(e+bs)m+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big),
 \]
-In particular $S(p)$ is finite.
+where $S^m$ is the conjugate of $G_m$ (Theorem~\ref{thm:pp:magnetization-partitions}). Here $|m|<1$ is not a hypothesis; the proof shows it. In particular $S^m(p)$ is finite. For $e=b=0$
+the law of $g_n$ is symmetric, so (4) holds with $m=0$, and $S^0=S$ is the Ising entropy.
 
 The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
+
+For every Lipschitz function $f$, the number $\mathbb E\log\langle e^{f(g_n)}\rangle$ is a continuous function of the law of $(R,B)$, and at a cascade it is the Parisi recursion of $f$ along the step path of the covariances. If $f$ is also bounded below, the averages of bounded continuous functions over replicas with the density proportional to $e^{f(g_n)}$ are continuous functions of the law of $(R,B)$. At a cascade, such a density does not change the law of the overlaps. The spin above is the case $f(x)=\log\cosh(e+x)+bx$, which is bounded below for $|b|\le1$. In a model with a teacher the new spin $z$ enters the linear energy as $(z-m)g_n$, where $m$ is the overlap with the teacher. This is the case $b=-m$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit $L+\frac12(\int a(p)p-a(1))$. Conversely, $S(p)$ is a supremum over step paths, so $S(p)\ge\ell(h_m)+\frac12\int h_mp$ for every $m$. The fields $h_m$ are bounded and converge to $a(p)$ almost everywhere, so the right-hand side has the same limit.
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle w_n\rangle$, the averages in (3) and the mean in (4) are continuous functions $\Phi$, $\Psi_D$ and $\Psi$ of the law of $(R,B)$. So the limits exist, and at the limit law $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ and $\Psi=m$. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of the array $S$ by cascades with step paths $s_n$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_n=\theta_1(s_n)\to p$ and $h_n=\theta_2(s_n)\to a(p)$. Put $s_n'=h_n(1)-\int_0^1h_n$ and $e_n=e+bs_n'$. The paths $h_n$ are bounded, so $s_n'\to s$ and $e_n\to e'=e+bs$. At the cascade, $\Phi=\ell_{e_n}(h_n)+\frac12(h_n(1)+b^2s_n')$ with $h_n(1)=a(1)$, and by Theorem~\ref{thm:pp:cascade-field-overlap} $\Psi_D=\int_0^1D(q_n)\rho^{e_n}_{h_n}$ and $\Psi=(U_0^{h_n})'(e_n)=:m_n$. Hence $\ell_{e_n}(h_n)\to L-\frac12(a(1)+b^2s)$, $\int D(q_n)\rho^{e_n}_{h_n}\to\int D(p)p$ and $m_n\to m$. By Theorem~\ref{thm:pp:magnetization-partitions}(4), $|m|<1$.
+
+The field of $h_n$ with the magnetization $m_n$ is $e_n$. So $G_{m_n}(h_n)=\ell_{e_n}(h_n)-e_nm_n\to c$ with $c=L-\frac12(a(1)+b^2s)-e'm$, and $\rho^{e_n}_{h_n}$ is the path $\rho_{h_n}$ of the functional $G_{m_n}$. By Theorem~\ref{thm:pp:magnetization-partitions}(1), $S^{m_n}(\rho^{e_n}_{h_n})=G_{m_n}(h_n)+\frac12\int h_n\rho^{e_n}_{h_n}$. The limit of $\int D(q_n)\rho^{e_n}_{h_n}$ gives $\int h_n\rho^{e_n}_{h_n}\to\int a(p)p$: a subsequence of $\rho^{e_n}_{h_n}$ converges to a path whose conditional mean given $p$ is $p$. So $S^{m_n}(\rho^{e_n}_{h_n})\to c+\frac12\int a(p)p$. By Theorem~\ref{thm:pp:magnetization-partitions}(3), $G_{m_n}(h)\to G_m(h)$ for every step path $h$, and Theorem~\ref{thm:pp:entropy-semicontinuity}(4) gives $S^m(p)\le c+\frac12\int a(p)p$. Conversely, $S^m(p)\ge G_m(h_n)+\frac12\int h_np$ for every $n$. The paths $h_n$ are bounded and converge to $a(p)$ almost everywhere, and $G_m(h_n)-G_{m_n}(h_n)\to0$ by Theorem~\ref{thm:pp:magnetization-partitions}(3), so the right-hand side has the same limit.
 \end{proof}
 
 \section{The lower bound}\label{sec:pp:lower-bound}
 
-Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ patterns with the perturbation of Theorem~\ref{thm:pp:finite-gg}, with the scale $s$ and the parameters $y$, and $U_{N,M}=\mathbb E\log\sum_\sigma e^{E_{N,M}(\sigma)}$. The function $f$ is three times continuously differentiable with compact support.
+Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ patterns with the perturbation of Theorem~\ref{thm:pp:finite-gg}, with the scale $s$ and the parameters $y$, and $U_{N,M}=\mathbb E\log\sum_\sigma e^{E_{N,M}(\sigma)}$. The function $f$ is three times continuously differentiable with compact support. The results on the increment for one more spin also hold if the pattern $a$ has its own function $f_{\tau_a}$ from a family of $C^3$ functions that vanish outside a common interval and whose third derivatives have a common bound. The family can be infinite, and the constants depend only on it, not on the choice of the types $\tau_a$. We write $f$ for $f_{\tau_a}$ in the sums over $a$.
 
 \begin{lemma}[Two random energies that are close in mean square]\label{lem:pp:mean-square-energies}
   \lean{Real.abs_exp_sub_exp_le_abs_sub_mul_add,
@@ -3603,23 +3766,62 @@ Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathb
         ProbabilityTheory.exists_forall_integral_sq_sum_rotation_sub_le,
         ProbabilityTheory.memLp_two_exp_dotProduct_and_integral_sq_eq,
         ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le,
-        ProbabilityTheory.exists_forall_ising_spin_rotation_le}
+        ProbabilityTheory.exists_forall_rotation_energy_le,
+        ProbabilityTheory.exists_forall_arctan_rotation_energy_le,
+        ProbabilityTheory.one_le_integral_cosh_count_tilted,
+        MeasureTheory.integrable_dotProduct_prod_pi_gaussianReal,
+        MeasureTheory.abs_integral_log_sum_exp_add_sub_le,
+        ProbabilityTheory.exists_forall_integral_rotation_energy_le,
+        ProbabilityTheory.exists_forall_integral_rotation_energy_proportional_le}
   \leanok
   \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
 \litsource{OpenAI 2026, Lemma~7.1, (7.7), here for one new spin}
-Let $H$ be an energy on a finite set $S$, and let every $\sigma\in S$ carry real fields $b_a(\sigma)$, $a\in I$. Add a spin $z\in\{-1,1\}$ and independent standard Gaussian variables $t_a$, and let
+Let $X$ be a finite set with an energy $H$, fields $b_a(x)$, $a\in I$, signs $z(x)=\pm1$, angles $0\le\theta(x)\le1$, and numbers $w(x)$, $c(x)$. Let $t_a$ be independent standard Gaussian variables, and let
 \[
- A(\sigma,z)=\sum_a\big(f(\cos\theta\,b_a(\sigma)+\sin\theta\,z\,t_a)-f(b_a(\sigma))\big),\qquad 0\le\theta\le1 .
+ A(x)=\sum_a\big(f(\cos\theta(x)\,b_a(x)+\sin\theta(x)\,z(x)\,t_a)-f(b_a(x))\big),\qquad
+ B(x)=z(x)w(x)\sum_af'(b_a(x))t_a+\tfrac12c(x) .
 \]
-For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the following property. Suppose that $|I|\theta^2$, $|I|w^2$ and $|c|$ are at most $r$, and that
+For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the following properties. Suppose that $|I|\theta^2$, $|I|w^2$ and $|c|$ are at most $r$, and that $\langle e^B\rangle_H\ge\kappa>0$ for all values of the $t_a$.
+\begin{enumerate}
+\item Suppose that the average for $H$ of
 \[
- C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big\langle\Big(\theta^2\sum_a(f''-xf')(b_a(\sigma))-c\Big)^2\Big\rangle_H\le\varepsilon^2 .
+ C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big(\theta^2\sum_a(f''-xf')(b_a)-c\Big)^2
 \]
-Then the mean of $\log\langle e^A\rangle$ differs from $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H$ by at most $C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
+is at most $\varepsilon^2$. Then the means of $\log\langle e^A\rangle_H$ and $\log\langle e^B\rangle_H$ differ by at most $C\varepsilon/\kappa$. The mean averages of an observable $|F|\le K$ of $n$ replicas for the energies $H+A$ and $H+B$ differ by at most $4nKC\varepsilon/\kappa$.
+\item Let $\theta(x)=\arctan w(x)$ with $0\le w(x)\le1$ and $w(x)^2\le\delta$. Let $H$, the fields $b_a$ and the functions $f=f_a$ also be random, independently of the $t_a$, where $H$ is integrable. Then the same bounds hold for the means over all the randomness, with
+\[
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(w^2\sum_a(f_a''-xf_a')(b_a)-c\Big)^2\Big\rangle_H+\delta\Big)^{1/2} .
+\]
+\item In (2) let $n>0$ and $k\ge0$ be numbers with $nw(x)^2\le k$ and $|I|\le rn$, and let $c(x)=nw(x)^2c_0$ with $|c_0|\le r$. Let $H_0$ be another random energy with $|H-H_0|\le r$. Then the same bounds hold with a constant that depends on $f$, $r$ and $k$ only, and with
+\[
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1n\sum_a(f_a''-xf_a')(b_a)-c_0\Big)^2\Big\rangle_{H_0}+\frac1n\Big)^{1/2} .
+\]
+\end{enumerate}
+The paper has the case of a product $X=S\times\{-1,1\}$, where $z$ is the new spin and $\theta$, $w$, $c$ are constant. There $\langle e^B\rangle_H=e^{c/2}\langle\cosh(w\sum_af'(b_a)t_a)\rangle\ge e^{-r/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. So by Hoeffding's lemma the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. The partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$. Apply Lemma~\ref{lem:pp:mean-square-energies}. The additive constant $c/2$ does not change the Gibbs averages.
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. The same holds for the functions $e^{\lambda f}-1$, which satisfy the same assumptions. So the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. These estimates hold for every configuration, with constants that do not depend on it. So the angle may depend on the configuration, and Lemma~\ref{lem:pp:mean-square-energies} gives (1). For (2), use $0\le\arctan w\le w$ and $w-\arctan w\le w^3$: the first terms in (1) are at most a constant times $\delta$, and $\theta^2$ may be replaced by $w^2$ with an error of the same order. Then take the mean over the disorder with the Cauchy--Schwarz inequality. For (3), the square in (2) is $(nw^2)^2\le k^2$ times the square in (3), and $w^2\le k/n$. Gibbs averages of nonnegative functions for $H$ are at most $e^{2r}$ times those for $H_0$.
+\end{proof}
+
+\begin{theorem}[Linear Gaussian energies depend continuously on the coefficients]\label{thm:pp:linear-energy-coefficients}
+  \lean{ProbabilityTheory.integral_sq_add_dotProduct_gaussianReal,
+        ProbabilityTheory.memLp_two_prod_and_integral_sq_le,
+        ProbabilityTheory.abs_linear_gaussian_energy_sub_le,
+        ProbabilityTheory.abs_integral_linear_gaussian_energy_sub_le}
+  \leanok
+  \uses{lem:pp:mean-square-energies}
+\litsource{OpenAI 2026, Section~7, used after Lemma~7.1; the general statement is ours}
+Let $X$ be a finite set with a random integrable energy $H$. Let $a(x),a'(x)$ be random numbers and $u(x),u'(x)$ random vectors with $|a|,|a'|,\|u\|^2,\|u'\|^2\le r$, and let $t$ be a standard Gaussian vector that is independent of all of them. Put
+\[
+ B(x)=a(x)+u(x)\cdot t,\qquad B'(x)=a'(x)+u'(x)\cdot t,\qquad
+ e^2=\mathbb E\big\langle(a-a')^2+\|u-u'\|^2\big\rangle_H .
+\]
+Suppose that $\langle e^{B'}\rangle_H\ge\kappa>0$ for all values of the randomness. Then the means of $\log\sum_xe^{H+B}$ and $\log\sum_xe^{H+B'}$ differ by at most $2e^{2r}e/\kappa$. The mean averages of an observable $|F|\le K$ of $n$ replicas for the energies $H+B$ and $H+B'$ differ by at most $4nKe^{2r}e/\kappa$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For fixed $x$ the second moment of $B(x)-B'(x)$ over $t$ is $(a-a')^2+\|u-u'\|^2$, and that of $e^{B(x)}$ is $e^{2a+2\|u\|^2}\le e^{4r}$. Lemma~\ref{lem:pp:mean-square-energies} gives both bounds for fixed $H$ and fixed coefficients. Take the mean over them with the Cauchy--Schwarz inequality.
 \end{proof}
 
 \begin{theorem}[One more spin]\label{thm:pp:spin-increment}
@@ -3631,7 +3833,6 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         SpinGlasses.exists_forall_abs_integral_perturbation_snoc_sub_le,
         SpinGlasses.abs_integral_energy_snoc_sub_le,
         MeasureTheory.integral_log_sum_exp_prod_add,
-        SpinGlasses.exists_forall_spin_rotation_sub_le,
         MeasureTheory.abs_integral_log_sum_exp_prod_add_sub_le,
         MeasureTheory.integral_exp_mul_count_tilted_prod_units,
         SpinGlasses.exists_forall_integral_spin_rotation_sub_le,
@@ -3655,7 +3856,7 @@ The step that adds the last spin does not use the form of the energy. Let $H$ an
 \end{theorem}
 \begin{proof}
   \leanok
-The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_a$ with $\theta=\arctan(N^{-1/2})$ and with the new Gaussian entry $t_a$ of the pattern. The covariances of the two perturbations differ by at most a constant times $|s'^2-s^2|+s^2/(N+1)$, because one more spin changes the overlap by at most $2/(N+1)$. The free energy and the mean Gibbs averages are Lipschitz functions of the covariance of a Gaussian field. So the perturbation of the larger system may be replaced by the one of the smaller system. Apply Theorem~\ref{thm:pp:ising-rotation} for fixed patterns and perturbation, with $w=N^{-1/2}$, and take the mean with the Cauchy--Schwarz inequality. The last statement is part (1) for $c=0$, since $\cosh\ge1$ and the mean square in $\varepsilon$ is bounded.
+The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_a$ with $\theta=\arctan(N^{-1/2})$ and with the new Gaussian entry $t_a$ of the pattern. The covariances of the two perturbations differ by at most a constant times $|s'^2-s^2|+s^2/(N+1)$, because one more spin changes the overlap by at most $2/(N+1)$. The free energy and the mean Gibbs averages are Lipschitz functions of the covariance of a Gaussian field. So the perturbation of the larger system may be replaced by the one of the smaller system. Apply Theorem~\ref{thm:pp:ising-rotation}(2) with $w=N^{-1/2}$ and a constant $c$. The sum over the last spin gives the hyperbolic cosine, and the additive constant $c/2$ does not change the Gibbs averages. The last statement is part (1) for $c=0$, since $\cosh\ge1$ and the mean square in $\varepsilon$ is bounded.
 \end{proof}
 
 \begin{theorem}[The last spin and the overlap]\label{thm:pp:last-spin}
@@ -3663,7 +3864,8 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
         MeasureTheory.integral_pi_count_tilted_units,
         SpinGlasses.integral_replicas_perturbedPerceptron_snoc,
         SpinGlasses.abs_integral_last_spin_mul_sub_le,
-        SpinGlasses.tendsto_integral_cosh_tilt_fresh_spin_sub}
+        SpinGlasses.tendsto_integral_last_spin_mul_sub,
+        SpinGlasses.tendsto_integral_cavity_spin_mul_sub}
   \leanok
   \uses{thm:pp:spin-exchangeability, thm:pp:spin-increment}
 \litsource{OpenAI 2026, (7.17) and (7.18)}
@@ -3674,7 +3876,26 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
 \end{theorem}
 \begin{proof}
   \leanok
-In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
+The statement in the limit holds for any random configurations of $N+1$ spins whose joint law is invariant under permutations of the sites. In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
+\end{proof}
+
+\begin{lemma}[Observables that are constant in the limit]\label{lem:pp:constant-observable}
+  \lean{MeasureTheory.Measure.tendsto_integral_integral_of_tendsto_bind_map_infinitePi,
+        MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_ae_eq,
+        MeasureTheory.Measure.integral_bind_prod,
+        MeasureTheory.Measure.tendsto_integral_comp_pair_of_tendsto_integral_sq_sub}
+  \leanok
+  \uses{lem:ps:constant}
+\litsource{Standard facts; no numbered source was checked. The first is used in OpenAI 2026, proof of Proposition~7.2}
+Let $G_i$ be random probability measures, and let $\Phi_i$ be an array computed from the randomness and from a sample $\sigma^1,\sigma^2,\dots$ of $G_i$. Write $\langle\cdot\rangle_i$ for the average over the sample.
+\begin{enumerate}
+\item Let the laws of $\Phi_i$ converge weakly to $\Lambda$. Let $g$ be a continuous function of the array that depends only on the randomness and on one replica, and let $g(\Phi_i)$ be uniformly bounded for large $i$. Then $\mathbb E\langle g(\Phi_i)\rangle_i\to\int g\,d\Lambda$. If $g=c$ almost surely under $\Lambda$, then $\mathbb E\langle(g(\Phi_i)-c)^2\rangle_i\to0$.
+\item Let $D_i(\sigma^1,\sigma^2)$ be uniformly bounded with $\mathbb E\langle(D_i-c)^2\rangle_i\to0$. Then $\mathbb E\langle g(D_i)\rangle_i\to g(c)$ for every continuous function $g$ with values in a Banach space.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The function $g$ is bounded $\Lambda$-almost surely by the same constant, so the first statement is weak convergence for a truncation of $g$. Apply it to $(g-c)^2$ for the second one. (2) The mean over the randomness and two replicas is an integral over one probability measure, and $\mathbb E\langle|D_i-c|\rangle_i\to0$ by the Cauchy--Schwarz inequality. Use Lemma~\ref{lem:ps:constant}.
 \end{proof}
 
 \begin{theorem}[The increment for one more spin in the limit]\label{thm:pp:spin-increment-limit}
@@ -3682,7 +3903,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
         SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field,
         SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment}
   \leanok
-  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
+  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:added-spin, thm:pp:spin-increment, thm:pp:last-spin, lem:pp:constant-observable}
 \litsource{OpenAI 2026, (7.15) and Proposition~7.2}
 \textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
 \[
@@ -3691,7 +3912,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
 \end{theorem}
 \begin{proof}
   \leanok
-The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds, so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$ by Lemma~\ref{lem:pp:constant-observable}(1), and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, the condition on the new spin in Theorem~\ref{thm:pp:added-spin}(2) holds without external field ($e=b=0$, $m=0$), so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
 \end{proof}
 
 \begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
@@ -3785,7 +4006,7 @@ The limit theorem gives the value of the infimum over the paths $p$. This sectio
 so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-formula}. For a set $A$ of natural numbers let $\#_N(A)$ be the number of its elements below $N$. The set $A$ has \emph{density zero} if $\#_N(A)/N\to0$.
 
 \begin{theorem}[Lower semicontinuity and existence of a minimizer]\label{thm:pp:minimizer-exists}
-  \lean{SpinGlasses.isingEntropy_le_of_ae_tendsto,
+  \lean{SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
         SpinGlasses.tendsto_integral_abs_sub_of_ae_tendsto,
         SpinGlasses.IsPathContinuous,
         SpinGlasses.isPathContinuous_monotonePathRecursion,
@@ -4545,13 +4766,440 @@ where $r$ runs over the values of $R$.
 (3) The sum over $\sigma$ is the sum over the values $r$ of the sums over $\{R=r\}$, and $R$ has at most $N+1$ values. A sum of at most $N+1$ positive terms is at least its largest term and at most $N+1$ times this term.
 \end{proof}
 
-\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+\begin{theorem}[The part of the fields that is independent of the teacher]\label{thm:pp:teacher-residual}
   \lean{SpinGlasses.patternField_inv_sqrt_mul,
         SpinGlasses.residualField_dotProduct,
-        SpinGlasses.tendsto_overlap_sub_sq_div_sub,
-        SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
-        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
+        SpinGlasses.sqrt_mul_residualField,
+        SpinGlasses.isTypedGaussianField_residualField,
+        SpinGlasses.residual_covariance_self,
+        SpinGlasses.tendsto_residual_covariance_sub,
+        SpinGlasses.sqrt_mul_residualField_snoc,
+        SpinGlasses.one_sub_sq_overlap_snoc,
+        SpinGlasses.residualField_snoc,
+        SpinGlasses.exists_measurePreserving_residualField_snoc,
+        SpinGlasses.exists_measurePreserving_typed_residualField_snoc,
+        ProbabilityTheory.measurePreserving_add_smul_prod,
+        ProbabilityTheory.IsGaussian.measurePreserving_rotation,
+        SpinGlasses.mul_one_sub_abs_overlap_le_snoc,
+        SpinGlasses.sq_rotation_slope_le}
+  \leanok
+  \uses{thm:pp:teacher-reduction, def:pp:typed-field}
+\litsource{No source found for this form; it prepares the lower bound for labels from a teacher}
+Let $N\ge1$, let $\tau\in\{-1,1\}^N$ be the teacher and $x$ a standard Gaussian vector in $\mathbb R^N$. For $\sigma\in\{-1,1\}^N$ let $R(\sigma)=N^{-1}\sigma\cdot\tau$ and, if $|R(\sigma)|<1$,
+\[
+ g(\sigma)=\frac{N^{-1/2}(\sigma-R(\sigma)\tau)\cdot x}{\sqrt{1-R(\sigma)^2}} .
+\]
+
+(1) The $g(\sigma)$ are a centered Gaussian field with the variance $1$ and the covariance
+\[
+ \mathbb E\,g(\sigma)g(\sigma')=\frac{N^{-1}\sigma\cdot\sigma'-R(\sigma)R(\sigma')}{\sqrt{1-R(\sigma)^2}\sqrt{1-R(\sigma')^2}} .
+\]
+Together with any independent type they satisfy Definition~\ref{def:pp:typed-field}. For the energies in Theorem~\ref{thm:pp:teacher-reduction}(2) the type is $(\theta,z)$, and the field of $\sigma$ is $R(\sigma)z+\sqrt{1-R(\sigma)^2}\,g(\sigma)$.
+
+(2) Let $r$ be bounded, and let $a,b\to m$ with $|m|<1$ along a filter. Then
+\[
+ \frac{r-ab}{\sqrt{1-a^2}\sqrt{1-b^2}}-\frac{r-m^2}{1-m^2}\longrightarrow0 .
+\]
+So if the overlap with the teacher converges to $m$ in probability, the covariance of $g$ is asymptotically the function $(r-m^2)/(1-m^2)$ of the overlap $r$.
+
+(3) Add a spin $\varepsilon_0$ to $\tau$, a spin $\varepsilon$ to $\sigma$ and an entry $x_{N+1}$ to $x$. Let $R=R(\sigma)$, let $R'=(NR+\varepsilon\varepsilon_0)/(N+1)$ be the new overlap and $g'$ the new field, and suppose $|R|,|R'|<1$. Then
+\[
+ \sqrt{1-R'^2}\,g'(\sigma,\varepsilon)=\sqrt{\tfrac N{N+1}}\Big(\sqrt{1-R^2}\,g(\sigma)+\frac{\varepsilon\varepsilon_0-R}{\sqrt{N+1}}\,\xi\Big),\qquad
+ \xi=\sqrt{\tfrac N{N+1}}\,\varepsilon_0x_{N+1}-\frac{N^{-1/2}\tau\cdot x}{\sqrt{N+1}} .
+\]
+
+(4) So the new field is a rotation of the old one. Put $e=\varepsilon\varepsilon_0$ and
+\[
+ w=\frac{1-eR}{\sqrt{N+1}\sqrt{1-R^2}}>0,\qquad\text{then}\qquad
+ g'(\sigma,\varepsilon)=\cos(\arctan w)\,g(\sigma)+\sin(\arctan w)\,e\,\xi .
+\]
+If $|R|\le\rho<1$, then $w^2\le2/((1-\rho)N)$. The quantity $N(1-|R|)$ does not decrease when a spin is added.
+
+(5) The variable $\xi$ is standard Gaussian and independent of all the fields $g(\sigma)$. More precisely, for a standard Gaussian vector $x$ in $\mathbb R^N$ and an independent standard Gaussian variable $t$ there is a measure preserving map $T$ such that $T(x,t)$ is a standard Gaussian vector in $\mathbb R^{N+1}$, the fields $g(\sigma)$ of its first $N$ entries are those of $x$, and its variable $\xi$ is $t$. The same holds for $M$ independent patterns with independent types: the types do not change, and the $M$ variables $\xi$ are independent of the types and of the old patterns.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The vectors $N^{-1/2}\sigma$ and $N^{-1/2}\tau$ are unit vectors with the scalar product $R(\sigma)$, and linear forms of a standard Gaussian vector are a Gaussian process whose covariance is the scalar product. Expand the scalar product of $\sigma-R(\sigma)\tau$ and $\sigma'-R(\sigma')\tau$.
+
+(2) The difference is $r\,(A-A_0)-(B-B_0)$ with $A=(1-a^2)^{-1/2}(1-b^2)^{-1/2}\to A_0=(1-m^2)^{-1}$ and $B=abA\to B_0=m^2A_0$, and $r$ is bounded.
+
+(3) Both sides are linear in $x$. Compare the coefficients of $N^{-1/2}\sigma\cdot x$, of $N^{-1/2}\tau\cdot x$ and of $x_{N+1}$, with $R'-R=(\varepsilon\varepsilon_0-R)/(N+1)$ and $\varepsilon_0^2=1$.
+
+(4) Since $(N+1)R'=NR+e$ and $e^2=1$, one has $1-R'^2=\frac N{N+1}(1-R^2)(1+w^2)$. In particular $|R'|<1$. Divide (3) by $\sqrt{1-R'^2}$, and use $e-R=e(1-eR)$, $\cos(\arctan w)=(1+w^2)^{-1/2}$ and $\sin(\arctan w)=w(1+w^2)^{-1/2}$. For the bound, $1-R^2=(1-eR)(1+eR)$ gives $w^2=(1-eR)/((N+1)(1+eR))$. The last statement is $(N+1)|R'|\le N|R|+1$.
+
+(5) Let $u=N^{-1/2}\tau$, a unit vector. The fields $g(\sigma)$ depend only on the part of $x$ that is orthogonal to $u$. The pair $(u\cdot x,t)$ is a standard Gaussian vector in the plane and independent of this part. Rotate the pair by the angle $\arctan N^{-1/2}$. The first new coordinate replaces $u\cdot x$, and the second one, multiplied by $\varepsilon_0$, is the new entry $x_{N+1}$. The inverse rotation gives $\xi=t$.
+\end{proof}
+
+\begin{theorem}[The increment on a set of configurations with large Gibbs weight]\label{thm:pp:restricted-increment}
+  \lean{ProbabilityTheory.integral_log_sum_exp_subtype_sub_le,
+        ProbabilityTheory.neg_le_integral_log_sum_exp_add_sub,
+        ProbabilityTheory.integral_log_sum_exp_add_sub_le_of_integral_exp_le}
+  \leanok
+\litsource{No source found for this form; it prepares the lower bound for labels from a teacher}
+Let $S$ and $U$ be finite sets, $H$ an energy on $S$, and $Q$ a random energy on $S\times U$ with integrable values. For $S'\subset S$ let
+\[
+ L(S')=\mathbb E\log\sum_{\sigma\in S',\,u\in U}e^{H(\sigma)+Q(\sigma,u)}-\log\sum_{\sigma\in S'}e^{H(\sigma)} .
+\]
+Let $C,C'\ge0$. Suppose that for every $\sigma\in S$ there is a $u$ with $\mathbb E\,Q(\sigma,u)\ge-C$, and that $\mathbb E\,e^{Q(\sigma,u)}\le e^{C'}$ for all $\sigma\in S'$ and all $u$. Then
+\[
+ L(S)\ge L(S')-2\,(1+C+\log|U|+C')\,\langle1_{S\setminus S'}\rangle_H .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Keep one good $u=u(\sigma)$ for every $\sigma$. Jensen's inequality for the Gibbs measure of $H$ gives $L(S)\ge\langle\mathbb E\,Q(\sigma,u(\sigma))\rangle_H\ge-C$. Jensen's inequality for the logarithm gives $L(S')\le\log|U|+C'$. Let $q$ be the Gibbs weight of $S\setminus S'$. If $q\le\frac12$, then $L(S)\ge L(S')+\log(1-q)$, because a sum over fewer configurations is smaller, and $\log(1-q)\ge-2q$. If $q>\frac12$, then $L(S)-L(S')\ge-C-\log|U|-C'\ge-2q\,(C+\log|U|+C')$.
+\end{proof}
+
+\begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}
+  \lean{SpinGlasses.exists_forall_integral_teacher_spin_rotation_le,
+        SpinGlasses.exists_units_rotation_slope_sq_le,
+        SpinGlasses.exists_forall_teacher_spin_increment_subtype_le,
+        ProbabilityTheory.exists_forall_abs_integral_sum_rotation_sub_le}
+  \leanok
+  \uses{thm:pp:ising-rotation, thm:pp:teacher-residual, thm:pp:restricted-increment}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
+(1) Let $\rho<1$, and let $r$ be a number. Let $S$ be a finite set, and let $m(\sigma)$, $\sigma\in S$, be numbers with $|m(\sigma)|\le\rho$. Let the energy $H(\sigma)$, the fields $b_a(\sigma)$ and the types $\tau_a$, $a\le M$, be random, with $H$ integrable, and let $t_a$ be standard Gaussian variables, independent of each other and of $H$, $b$ and $\tau$. Let $q(\sigma,\varepsilon)$ be numbers with $|q|\le r$, an additional energy of the new spin. Let $f_\theta$ be functions with three continuous derivatives, a common bounded support and a common bound for the third derivative. For a new spin $\varepsilon=\pm1$ put
+\[
+ w=\frac{1-\varepsilon m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}},\qquad
+ A(\sigma,\varepsilon)=\sum_a\big(f_{\tau_a}(\cos(\arctan w)\,b_a+\sin(\arctan w)\,\varepsilon t_a)-f_{\tau_a}(b_a)\big),
+\]
+\[
+ B(\sigma,\varepsilon)=\frac{\varepsilon-m(\sigma)}{\sqrt{N+1}\sqrt{1-m(\sigma)^2}}\sum_af_{\tau_a}'(b_a)\,t_a+\tfrac12Nw^2c .
+\]
+There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$ the mean free energies for $H+q+A$ and $H+q+B$ differ by at most $Ce$, where
+\[
+ e=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f_{\tau_a}''-xf_{\tau_a}')(b_a)-c\Big)^2\Big\rangle_H+\frac1N\Big)^{1/2} .
+\]
+The mean averages of an observable $|F|\le Q$ of $n$ replicas differ by at most $4nQCe$.
+
+(2) Suppose only that $|m(\sigma)|<1$, and let $H$, $b$ and $\tau$ be fixed. Let $S'=\{|m|\le\rho\}$. In the notation of Theorem~\ref{thm:pp:restricted-increment}, with $Q=q+A$, one has $L(S)\ge L(S')-C\,\langle1_{\{|m|>\rho\}}\rangle_H$ for $2\le(1-\rho)N$ and $M\le rN$. The constant depends only on the functions $f_\theta$, on $r$ and on $\rho$.
+
+Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the teacher is not stable when a spin is added. The set $\{|R|<1\}$ is.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Apply Theorem~\ref{thm:pp:ising-rotation}(3) with the sign $\varepsilon$ and $k=2/(1-\rho)$. By Theorem~\ref{thm:pp:teacher-residual}(4), $Nw^2\le k$ and $w^2\le1$, and $\varepsilon(1-\varepsilon m)=\varepsilon-m$ identifies the linear term of $B$. It remains to bound $\langle e^B\rangle$ from below. The quadratic term of $B$ is at least $-kr/2$. For every number $h$ the sum of $e^{(\varepsilon-m)h}$ over $\varepsilon=\pm1$ is at least $1$, because $|m|\le1$, so one of the two exponents is nonnegative. Hence $\langle e^B\rangle_H\ge e^{-kr/2}/2$, and $\langle e^B\rangle_{H+q}\ge e^{-2r}\langle e^B\rangle_H$. In Theorem~\ref{thm:pp:ising-rotation}(3) the energy is $H+q$, and $H_0=H$.
+
+(2) Let $\varepsilon$ be the sign of $m(\sigma)$. Then $w^2=(1-|m|)/((N+1)(1+|m|))\le1/(N+1)$, so the mean of $A(\sigma,\varepsilon)$ is at least $-CMw^2\ge-Cr$: the first-order terms are centered. For $|m(\sigma)|\le\rho$ one has $w^2\le2/((1-\rho)N)$ for both spins, and the exponential moment of $A$ is at most $e^{CMw^2}$. The energy $q$ changes these bounds by at most $r$. Apply Theorem~\ref{thm:pp:restricted-increment}.
+\end{proof}
+
+\begin{lemma}[Replicas on a subset of the configurations]\label{lem:pp:restricted-replicas}
+  \lean{MeasureTheory.Measure.pi_cond_eq_cond_pi,
+        MeasureTheory.norm_integral_cond_sub_le,
+        MeasureTheory.norm_integral_pi_cond_sub_le,
+        MeasureTheory.map_count_tilted_comp_eq_cond,
+        MeasureTheory.norm_integral_pi_count_tilted_comp_sub_le,
+        MeasureTheory.integrable_real_count_tilted,
+        MeasureTheory.abs_integral_integral_pi_count_tilted_comp_sub_le,
+        MeasureTheory.tendsto_integral_integral_pi_count_tilted_comp_sub,
+        MeasureTheory.exists_tendsto_map_pairArray_count_tilted_comp,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_block}
+  \leanok
+\litsource{Standard; no source found for this form. It is used for Theorem~\ref{thm:pp:teacher-spin-lower}(4)}
+Let $H$ be a random energy on a finite set $S$, and let $e\colon T\to S$ be injective. Let $F$ be an observable of $n$ replicas with $|F|\le K$. Then the mean averages of $F$ for the energy $H$ on $S$ and of $F\circ e$ for the energy $H\circ e$ on $T$ differ by at most $2nK\,\mathbb E\langle1_{S\setminus e(T)}\rangle_H$.
+
+Now let $H_i$, $S_i$, $T_i$ and $e_i$ depend on $i$, and suppose that $\mathbb E\langle1_{S_i\setminus e_i(T_i)}\rangle_{H_i}\to0$. Let $q_i$ be functions of two configurations with values in one compact set. If the laws of the arrays $(q_i(\sigma^k,\sigma^l))_{k,l}$ for independent samples from the Gibbs measures on $S_i$ converge weakly, then the laws for the Gibbs measures on $T_i$ converge to the same limit.
+\end{lemma}
+\begin{proof}
+  \leanok
+The image of the Gibbs measure of $H\circ e$ is the Gibbs measure $G$ of $H$ conditioned on $e(T)$. So $n$ replicas on $T$ are $n$ replicas on $S$, conditioned on the event that all of them are in $e(T)$. This event has the probability $G(e(T))^n\ge1-nG(S\setminus e(T))$. Conditioning a probability measure on an event $E$ changes the integral of a function bounded by $K$ by at most $2K(1-P(E))$. For the arrays, apply this bound to the continuous functions of finitely many entries. On a compact set they determine the weak limit.
+\end{proof}
+
+\begin{theorem}[A lower bound for one more spin in the presence of a teacher]\label{thm:pp:teacher-spin-lower}
+  \lean{SpinGlasses.exists_forall_teacher_spin_increment_ge,
+        SpinGlasses.exists_forall_residualField_spin_increment_ge,
+        SpinGlasses.exists_forall_abs_integral_perturbation_add_overlap_snoc_sub_le,
+        MeasureTheory.abs_integral_pi_tilted_sub_le_exp_sub_one,
+        ProbabilityTheory.abs_integral_pi_count_tilted_sub_le_of_covariance_of_bias,
+        SpinGlasses.exists_forall_abs_integral_residualField_replicas_sub_le}
+  \leanok
+  \uses{thm:pp:teacher-spin-rotation, thm:pp:teacher-residual, thm:pp:spin-increment, lem:pp:restricted-replicas}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Lemma~7.1, (7.7)}
+Let $\rho<1$ and $r\ge0$, and let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}.
+
+(1) Let $S$ be a finite set, and let $m(\sigma)$ be numbers with $|m(\sigma)|<1$. Let $H$, $b$, $\tau$, $q$, $w$, $A$ and $B$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}(1), but without the condition $|m|\le\rho$, and let $S'=\{|m|\le\rho\}$. Let $e$ be the error of that theorem for the Gibbs measure of $H$ on $S'$. There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$, $M\le rN$ and $|c|\le r$
+\[
+ \mathbb E\log\frac{\sum_{S\times\{\pm1\}}e^{H+q+A}}{\sum_Se^H}\ \ge\
+ \mathbb E\log\frac{\sum_{S'\times\{\pm1\}}e^{H+q+B}}{\sum_{S'}e^H}-C\big(e+\mathbb E\langle1_{\{|m|>\rho\}}\rangle_H\big).
+\]
+
+(2) Let $S_N$ be the set of the configurations of $N$ spins that are different from the teacher and from its opposite, and suppose that $S_N$ is not empty. Let $g_a(\sigma)$ be the residual fields of $M$ independent patterns with independent types $t_a$, and let $U$ and $U'$ be integrable random energies of the systems with $N$ and $N+1$ spins that are independent of the patterns. Put
+\[
+ F_N=\mathbb E\log\sum_{\sigma\in S_N}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+U(\sigma)\Big),
+\]
+and let $F_{N+1}$ be the same quantity for $N+1$ spins and $U'$. Suppose that for every nonrandom $h(\sigma,\varepsilon)$ the mean of $\log\sum\exp(U'+h)$ over $S_N\times\{\pm1\}$ is at least the mean of $\log\sum\exp(U+q+h)$ minus $\eta$. Then $F_{N+1}-F_N$ is at least the right-hand side of (1) minus $\eta$. Here $H$ is the energy of the system with $N$ spins, $b$ are the residual fields, and $m$ is the overlap with the teacher.
+
+(3) The assumption on $U'$ holds in the following case. Let $U=P_{N,s}+N\psi(R)$ and $U'=P_{N+1,s'}+(N+1)\psi(R)$, where $R$ is the overlap with the teacher and $P_{N,s}$ is the Gaussian perturbation of the size $s$ that gives the Ghirlanda--Guerra identities, with bounded parameters. Suppose that $|\psi(y)-\psi(x)-\psi'(x)(y-x)|\le L(y-x)^2$ on $[-1,1]$. Then one can take
+\[
+ q(\sigma,\varepsilon)=\psi(R)+\psi'(R)(\varepsilon-R),\qquad
+ \eta=K\Big(|s'^2-s^2|+\frac{s^2}{N+1}\Big)+\frac{4L}{N+1},
+\]
+with an absolute constant $K$. The mean averages of an observable $|F|\le A$ of $n$ replicas for the energies $U'+h$ and $U+q+h$ then differ by at most
+\[
+ n(2n+1)AK\Big(|s'^2-s^2|+\frac{s^2}{N+1}\Big)+2A\big(e^{8nL/(N+1)}-1\big).
+\]
+
+(4) In (2), let $S'=\{\sigma\in S_N:|m(\sigma)|\le\rho\}$, and suppose that $S'$ is not empty. Let $|F|\le A$ be an observable of $n$ replicas of the system with $N+1$ spins, and let $\eta$ bound the change of its mean average when $U'+h$ is replaced by $U+q+h$ on $S'\times\{\pm1\}$, for every nonrandom $h$. Let $\delta$ be the mean Gibbs weight, in the system with $N+1$ spins, of the configurations whose first $N$ spins are not in $S'$. Then the mean average of $F$ in the system with $N+1$ spins and its mean average for the energy $H+q+B$ on $S'\times\{\pm1\}$ differ by at most $2An\delta+\eta+4AnCe$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Apply Theorem~\ref{thm:pp:teacher-spin-rotation}(2) for every sample and take the mean. This replaces $S$ by $S'$. Then apply part (1) of that theorem on $S'$, where $|m|\le\rho$. If $S'$ is empty, both sums over $S'$ are zero and there is nothing to prove.
+
+(2) A configuration in $S_N$ stays different from the teacher and its opposite when a spin is added. So $S_N\times\{\pm1\}$ is mapped injectively into $S_{N+1}$, and a sum over fewer configurations is smaller. By Theorem~\ref{thm:pp:teacher-residual}(5) the residual fields of the larger system have the law of the rotated fields of the smaller system, with new Gaussian variables that are independent of the patterns. For fixed patterns use the assumption on $U'$ with $h$ equal to the energy of the rotated fields. The result is the left-hand side of (1), up to $\eta$.
+
+(3) The covariances of the two perturbations differ by at most $K(|s'^2-s^2|+s^2/(N+1))$, and the mean of $\log\sum\exp$ of a Gaussian field is Lipschitz in the covariance and in the bias. The new overlap $R'$ satisfies $R'-R=(\varepsilon-R)/(N+1)$, so $(N+1)\psi(R')-N\psi(R)-q=(N+1)\big(\psi(R')-\psi(R)-\psi'(R)(R'-R)\big)$. This is at most $L(\varepsilon-R)^2/(N+1)\le4L/(N+1)$. Averages of replicas are Lipschitz in the covariance too. If two energies differ by at most $c$, the averages of $F+A\ge0$ differ by a factor of at most $e^{2nc}$.
+
+(4) Remove the configurations whose first $N$ spins are not in $S'$ (Lemma~\ref{lem:pp:restricted-replicas}). The others are the configurations $(\sigma,\varepsilon)$ with $\sigma\in S'$. Change the variables as in (2), use the assumption on $U'$, and apply the estimate for replicas in Theorem~\ref{thm:pp:teacher-spin-rotation}(1).
+\end{proof}
+
+\begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
+  \lean{SpinGlasses.exists_forall_abs_integral_teacher_linear_energy_sub_le}
+  \leanok
+  \uses{thm:pp:linear-energy-coefficients}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Section~7}
+Let $\rho<1$ and $r\ge0$. Let $S$ be a finite set, let $R(\sigma)$ and $m$ be numbers in $[-\rho,\rho]$, and let $n>0$. Let $H(\sigma)$ be integrable random energies, and let $y(\sigma)$ be random vectors with $\|y(\sigma)\|^2\le rn$. Let $t$ be a standard Gaussian vector that is independent of $H$ and $y$. Let $|c|\le r$, and let $\psi$ and $\psi'$ be functions that are bounded by $r$ on $[-\rho,\rho]$ and satisfy $|\psi(x)-\psi(m)|\le r|x-m|$ and $|\psi'(x)-\psi'(m)|\le r|x-m|$ there. For $\sigma\in S$ and $\varepsilon=\pm1$ put
+\[
+ B=\psi(R)+\psi'(R)(\varepsilon-R)+\frac{(\varepsilon-R)\,y(\sigma)\cdot t}{\sqrt{n+1}\sqrt{1-R^2}}+\frac{n(1-\varepsilon R)^2}{(n+1)(1-R^2)}\,\frac c2,
+\]
+\[
+ B_0=\psi(m)+\psi'(m)(\varepsilon-m)+\frac{\varepsilon-m}{\sqrt{1-m^2}}\,\frac{y(\sigma)\cdot t}{\sqrt n}+\frac{(\varepsilon-m)^2}{1-m^2}\,\frac c2,
+\]
+where $R=R(\sigma)$. Let $e^2=\mathbb E\langle(R-m)^2\rangle_H+n^{-2}$ with $e\ge0$. There is a constant $C$ that depends only on $r$ and $\rho$ such that
+\[
+ \Big|\mathbb E\log\sum_{\sigma,\varepsilon}e^{H+B_0}-\mathbb E\log\sum_{\sigma,\varepsilon}e^{H+B}\Big|\le Ce,
+\]
+and the mean averages of an observable $|F|\le A$ of $k$ replicas for the energies $H+B$ and $H+B_0$ differ by at most $2AkCe$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Both energies are linear in $t$. The slope $x\mapsto(\varepsilon-x)/\sqrt{1-x^2}$ is bounded by a constant $L$ and Lipschitz with the constant $L$ on $[-\rho,\rho]$. Since $(1-\varepsilon x)^2=(\varepsilon-x)^2$, the coefficients of $B$ are those of $B_0$ with $m$ replaced by $R$ and with the slope multiplied by $s=\sqrt{n/(n+1)}$, and $1-s\le1/n$. So the square of the difference of the coefficients is at most a constant times $(R-m)^2+n^{-2}$. The mean of $e^{B_0}$ over $\sigma$ and $\varepsilon$ is bounded from below, because $\sum_\varepsilon e^{(\varepsilon-m)h}\ge1$ for every $h$. Now apply Theorem~\ref{thm:pp:linear-energy-coefficients}.
+\end{proof}
+
+\begin{theorem}[The free energy when a spin is added]\label{thm:pp:added-spin}
+  \lean{SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_added_spin,
+        SpinGlasses.integral_log_sum_exp_added_spin_sub,
+        SpinGlasses.integral_added_spin_eq_zero,
+        MeasureTheory.log_sum_exp_add_ising_spin,
+        MeasureTheory.integral_ising_spin_count_tilted_add,
+        MeasureTheory.integral_pi_count_tilted_add_ising_spin_mul,
+        MeasureTheory.integral_pi_count_tilted_add_ising_spin}
+  \leanok
+  \uses{thm:pp:fresh-spin}
+\litsource{OpenAI 2026, Proposition~7.2, (7.16), for $e=b=m=0$; no source found for the general case}
+(1) Let $A$, $V$ and $L$ be functions on a finite set, and let $\langle\cdot\rangle_A$ be the Gibbs average for the energy $A$. Add a spin $\varepsilon=\pm1$ with the energy $V+\varepsilon L$. Then
+\[
+ \log\sum_{\sigma,\varepsilon}e^{A+V+\varepsilon L}=\log\sum_\sigma e^A+\log2+\log\langle\cosh(L)\,e^V\rangle_A,\qquad
+ \langle\varepsilon\rangle=\frac{\langle\sinh(L)\,e^V\rangle_A}{\langle\cosh(L)\,e^V\rangle_A}.
+\]
+For two replicas, the average of $g(\sigma^1,\sigma^2)$ is the average of $g$ for $A$ with the density proportional to $\prod_k\cosh(L(\sigma^k))e^{V(\sigma^k)}$, and the average of $g(\sigma^1,\sigma^2)\varepsilon_1\varepsilon_2$ has the additional factor $\tanh(L(\sigma^1))\tanh(L(\sigma^2))$.
+
+(2) Consider finite systems with integrable random energies $H_n(\sigma)$ and random vectors $v_n(\sigma)$ of bounded length, and an independent standard Gaussian vector $t$. Let $|b|\le1$. Give the pair $(\sigma,\varepsilon)$ the energy $W_n=H_n+b\,v_n\cdot t+\varepsilon(e+v_n\cdot t)$. Suppose that the arrays of the overlaps $R$ and of the products $v_n(\sigma^k)\cdot v_n(\sigma^l)$ satisfy the conditions (1) and (2) of Theorem~\ref{thm:pp:fresh-spin}. Suppose that in the system with the energy $W_n$ the mean of $\varepsilon$ converges to $m$, and that
+\[
+ \mathbb E\langle D(R_{12})\,\varepsilon_1\varepsilon_2\rangle_{W_n}-\mathbb E\langle D(R_{12})R_{12}\rangle_{W_n}\longrightarrow0
+\]
+for every bounded continuous $D$. Then
+\[
+ \mathbb E\log\sum_{\sigma,\varepsilon}e^{W_n}-\mathbb E\log\sum_\sigma e^{H_n}\longrightarrow\log2+L
+\]
+for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:pp:fresh-spin}. A model with a teacher has $b=-m$. If $e=b=0$, then the mean of $\varepsilon$ is $0$ by symmetry.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
+\end{proof}
+
+\begin{theorem}[The free energy of a new spin with a teacher]\label{thm:pp:teacher-added-spin}
+  \lean{SpinGlasses.teacher_spin_energy_eq,
+        SpinGlasses.exists_forall_abs_teacher_spin_increment_sub_le,
+        SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_teacher_spin}
+  \leanok
+  \uses{thm:pp:teacher-linear-energy, thm:pp:added-spin}
+\litsource{No source found for this form; for a spin without a teacher OpenAI 2026, Proposition~7.2}
+(1) For $\varepsilon=\pm1$ and $m^2<1$ the energy $B_0$ of Theorem~\ref{thm:pp:teacher-linear-energy} is
+\[
+ B_0=\psi(m)-m\psi'(m)+\frac{(1+m^2)c}{2(1-m^2)}-m\,v\cdot t+\varepsilon(e+v\cdot t),\qquad
+ v=\frac{y}{\sqrt{n(1-m^2)}},\quad e=\psi'(m)-\frac{mc}{1-m^2}.
+\]
+
+(2) Let $\rho<1$ and $|m|\le\rho$. Consider finite systems with integrable random energies $H_i$, with overlaps $u_i(\sigma)\in[-\rho,\rho]$ with the teacher, and with random vectors $y_i(\sigma)$ with $\|y_i(\sigma)\|^2\le rn_i$, where $n_i\to\infty$. Let $\psi$ and $\psi'$ be bounded on $[-\rho,\rho]$ and Lipschitz at $m$. Give the pair $(\sigma,\varepsilon)$ the energy $H_i+B$ with the energy $B$ of Theorem~\ref{thm:pp:teacher-linear-energy} for $R=u_i$. Suppose the following.
+\begin{enumerate}
+\item[(a)] $\mathbb E\langle(u_i-m)^2\rangle_{H_i}\to0$.
+\item[(b)] The arrays of the overlaps $R_{kl}$ of independent samples and of the products $v_i(\sigma^k)\cdot v_i(\sigma^l)$ satisfy the conditions (1) and (2) of Theorem~\ref{thm:pp:fresh-spin}, with the nondecreasing function $a$.
+\item[(c)] $c=\mathbb E R_{12}a(R_{12})-a(1)+m^2\big(a(1)-\mathbb E a(R_{12})\big)$.
+\item[(d)] In the system with the energy $H_i+B$ the mean of $\varepsilon$ converges to $m$, and $\mathbb E\langle D(R_{12})\varepsilon_1\varepsilon_2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle\to0$ for every bounded continuous $D$.
+\end{enumerate}
+Let $p$ be the quantile path of $R_{12}$, and let $S^m(p)$ be the conjugate of the field functional at the magnetization $m$. Then $S^m(p)$ is finite and
+\[
+ \mathbb E\log\sum_{\sigma,\varepsilon}e^{H_i+B}-\mathbb E\log\sum_\sigma e^{H_i}\longrightarrow\log2+S^m(p)+\psi(m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Use $\varepsilon^2=1$. (2) By (a) and Theorem~\ref{thm:pp:teacher-linear-energy} the energy $B$ can be replaced by $B_0$ in the free energy and in the averages in (d). The constant in (1) does not change the averages. So Theorem~\ref{thm:pp:added-spin}(2) applies with $b=-m$, and the limit is $\log2+C_0+L$, where $C_0$ is the constant in (1) and
+\[
+ L=S^m(p)+\tfrac{m^2}2A+(e-mA)m+\tfrac12\big(a(1)-\mathbb E R_{12}a(R_{12})\big),\qquad A=a(1)-\mathbb E a(R_{12}).
+\]
+Here $C_0+em=\psi(m)+\frac c2$. By (c) the other terms cancel.
+\end{proof}
+
+\begin{theorem}[Restored covariances with a teacher]\label{thm:pp:teacher-restored-covariance}
+  \lean{SpinGlasses.measureReal_replicas_patterns_add_le,
+        SpinGlasses.tendsto_asymptoticallyLikely_patterns_add,
+        SpinGlasses.tendsto_typedArray_map_of_tendsto_sub,
+        SpinGlasses.isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub,
+        SpinGlasses.ae_restored_covariance_of_tendsto_sub,
+        SpinGlasses.ae_restored_covariance_of_teacher,
+        SpinGlasses.exists_isCompact_forall_typedArray_mem,
+        SpinGlasses.exists_tendsto_ultrafilter_typedArray,
+        SpinGlasses.tendsto_integral_typedCorrection_sub_sq,
+        SpinGlasses.exists_restored_covariance_of_teacher,
+        SpinGlasses.integral_integral_pi_patterns_add_le,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity,
+        MeasureTheory.Measure.map_uncurry_bind_map_prodMk,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_sq_sub}
+  \leanok
+  \uses{prop:pp:restored-covariance, thm:pp:teacher-residual, def:pp:typed-field}
+\litsource{No source found for this form; without a teacher OpenAI 2026, Proposition~6.2}
+Consider patterns with random types and centered Gaussian fields with the covariance $q_i$, $q_i(\sigma,\sigma)=1$ (Definition~\ref{def:pp:typed-field}). Let $u_t$ be the energy of a pattern of the type $t$ at its field, and let $u_t$, $u_t'$, $u_t''$ and $x\,u_t'(x)$ be bounded uniformly in $t$. Let $H_i$ be an additional energy that is independent of the patterns.
+
+(1) Let $|u_t|\le B$. The probability that finitely many replicas $\sigma^j$, $j\in J$, are in a given set is at most $e^{2|J|mB}$ times larger with $M+m$ patterns than with $M$ patterns. So a function of finitely many replicas that converges in probability in the systems with $M_i$ patterns has the same limit in the systems with $M_i+m$ patterns.
+
+(2) Let $N_i\to\infty$ and $(M_i+2)/N_i\to\alpha$. Let $R_i(\sigma,\sigma')$ be any numbers, and let $e$ be an increasing bijection of $\mathbb R$ with $e(1)=1$. Suppose that $q_i(\sigma^k,\sigma^l)-e(R_i(\sigma^k,\sigma^l))\to0$ in probability in the systems with $M_i$ patterns, that the arrays of the $R_i$ in these systems converge in law to a Ghirlanda--Guerra overlap law $\Gamma$ with the diagonal $1$, and that the arrays of $R_i$, $B_N$ and $C_N$ of Proposition~\ref{prop:pp:restored-covariance} in the systems with $M_i+2$ patterns converge in law. Then in the limit $R$ has the law $\Gamma$, and there are a nondecreasing function $a$ with values in $[0,\alpha\sup|u'|^2]$ and a number $c$ such that almost surely
+\[
+ B_{kl}=a(R_{kl})\quad(k\ne l),\qquad B_{kk}=a(1),\qquad C_k=c,\qquad c+a(1)=\mathbb E\,e(R_{12})a(R_{12}).
+\]
+
+(3) Let the fields be the residual fields of Theorem~\ref{thm:pp:teacher-residual} on sets of configurations $\sigma\ne\pm\tau$, and let $R_{kl}$ be the overlap. Suppose that the overlap $R(\sigma)$ with the teacher satisfies $\mathbb E\langle(R(\sigma)-m)^2\rangle\to0$ in the systems with $M_i$ patterns, where $m^2<1$. Under the assumptions on the convergence of the arrays in (2), there are a nondecreasing function $a\ge0$ and a number $c$ such that almost surely $B_{kl}=(1-m^2)a(R_{kl})$ for $k\ne l$, $B_{kk}=(1-m^2)a(1)$ and $C_k=c$, and
+\[
+ c=\mathbb E R_{12}a(R_{12})-a(1)+m^2\big(a(1)-\mathbb E a(R_{12})\big).
+\]
+This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
+
+(4) If the numbers $(M_i+2)/N_i$ are bounded, the laws of the arrays of $R_i$, $B_N$ and $C_N$ converge along every ultrafilter. So along an ultrafilter the assumption on these arrays in (3) can be dropped. Moreover the correction $C(\sigma)$ of one replica then satisfies $\mathbb E\langle(C(\sigma)-c)^2\rangle\to0$ in the systems with $M_i+2$ patterns.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The energies with and without the $m$ patterns differ by at most $mB$. So the density of one replica changes at most by the factor $e^{2mB}$, for every value of the patterns. The first $M$ of $M+m$ patterns have the law of $M$ patterns.
+
+(2) By (1), $q_i-e(R_i)\to0$ in probability also with $M_i+2$ patterns. By Slutsky's theorem the arrays with $q_i$ in place of $R_i$ converge in law to the image of the limit under $R\mapsto e(R)$, in both systems. The image of $\Gamma$ has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so it is positive semidefinite, and its diagonal is $e(1)=1$. Proposition~\ref{prop:pp:restored-covariance}, in its form for general covariances, gives a nondecreasing function $a'$ and $c$ with $B_{kl}=a'(e(R_{kl}))$ and $c+a'(1)=\mathbb E\,e(R_{12})a'(e(R_{12}))$. Take $a=a'\circ e$.
+
+(3) The assumption gives $R(\sigma^k)\to m$ in probability. By Theorem~\ref{thm:pp:teacher-residual} the condition of (2) holds with $e(r)=(r-m^2)/(1-m^2)$. Divide the function $a$ of (2) by $1-m^2$. The last identity in (2) becomes $c+(1-m^2)a(1)=\mathbb E(R_{12}-m^2)a(R_{12})$.
+
+(4) All entries of the arrays are bounded, so the arrays are in one compact set, and probability measures on a compact set converge along every ultrafilter. The correction of the first replica is a bounded continuous function of the array, and it is equal to $c$ in the limit.
+\end{proof}
+
+\begin{theorem}[Exchangeability of the spins in the presence of a teacher]\label{thm:pp:teacher-exchangeability}
+  \lean{SpinGlasses.map_replicas_with_teacher_comp_perm,
+        SpinGlasses.identDistrib_residualEnergy_comp_perm,
+        SpinGlasses.tendsto_integral_last_spin_teacher_sub,
+        SpinGlasses.tendsto_integral_last_spin_replicas_sub,
+        IsCompact.exists_boundedContinuousFunction_eqOn}
+  \leanok
+  \uses{thm:pp:spin-exchangeability, thm:pp:last-spin}
+\litsource{No source found for this form; for the case without a teacher OpenAI 2026, (7.17)}
+(1) Let the patterns be independent with the same law, each given by a type $\theta_a$ and an independent standard Gaussian vector, and let $\pi$ be a permutation of the sites with $\tau\circ\pi=\tau$. Then the energy $\sigma\mapsto\sum_af(\theta_a,b_a(\sigma))$ of the residual fields $b_a$ with respect to the teacher $\tau$ and the energy of $\sigma\circ\pi$ have the same law as random functions.
+
+(2) Let $\tau_n$ be a teacher with $N_n+1$ equal spins, and let $S_n$ be a nonempty set of configurations of $N_n+1$ spins that is invariant under the permutations of the sites. Let $H_n$ be a random energy on $S_n$ whose law has the same invariance. Write $z$ and $z_\tau$ for the last spins of $\sigma$ and of $\tau_n$, and $R(\sigma)$ and $R_{12}$ for the overlaps of the first $N_n$ spins with the teacher and between two replicas. If $N_n\to\infty$, then for every bounded continuous $D$
+\[
+ \mathbb E\langle z_\tau z\rangle-\mathbb E\langle R(\sigma)\rangle\longrightarrow0,\qquad
+ \mathbb E\langle D(R_{12})z^1z^2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle\longrightarrow0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The overlap with the teacher does not change under $\pi$. So the permutation only moves the coordinates of the Gaussian vectors, and their law is invariant. (2) The teacher and the replicas are random configurations, and their joint law is invariant under the permutations of the sites, because $\tau_n\circ\pi=\tau_n$. The limit in the proof of Theorem~\ref{thm:pp:last-spin} holds for any two configurations with such a joint law. For the first statement take the teacher and one replica with $D=1$, and for the second one take two replicas.
+\end{proof}
+
+\begin{theorem}[One more spin in the presence of a teacher]\label{thm:pp:teacher-spin-limit}
+  \lean{SpinGlasses.exists_tendsto_zero_and_forall_sub_le_teacher_increment,
+        SpinGlasses.identDistrib_teacherEnergy_comp_perm,
+        SpinGlasses.tendsto_integral_teacher_replicas_snoc_sub,
+        SpinGlasses.tendsto_teacher_new_spin_averages,
+        SpinGlasses.exists_overlap_mem_Icc_inv,
+        MeasureTheory.tendsto_integral_real_count_tilted_not_abs_le,
+        MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_abs_sub_le,
+        SpinGlasses.exists_stepPathConjugate_eq_and_forall_eventually_le_teacher_increment}
+  \leanok
+  \uses{thm:pp:teacher-spin-lower, thm:pp:teacher-added-spin, thm:pp:teacher-restored-covariance, thm:pp:teacher-exchangeability, lem:pp:restricted-replicas, def:pp:quantile-path}
+\litsource{No source found for this form; without a teacher OpenAI 2026, Proposition~7.2. Compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical weights at zero temperature}
+Let the teacher $\tau_N$ have $N$ equal spins. For $M$ patterns let $H_{N,M}$ be the energy
+\[
+ H_{N,M}(\sigma)=\sum_{a\le M}f_{t_a}(g_a(\sigma))+P_{N,s}(\sigma)+N\psi(R(\sigma)),\qquad \sigma\ne\pm\tau_N,
+\]
+where $R$ is the overlap with the teacher, $g_a$ are the residual fields of independent patterns, $t_a$ are independent types, and $P_{N,s}$ is the Gaussian perturbation of the size $s$ as in Theorem~\ref{thm:pp:teacher-spin-lower}(3). The functions $f_t$ are of class $C^3$ and vanish outside a common ball, and their third derivatives have a common bound. Suppose that $|\psi(y)-\psi(x)-\psi'(x)(y-x)|\le L(y-x)^2$ on $[-1,1]$. Put $F_{N,M}=\mathbb E\log\sum_\sigma e^{H_{N,M}(\sigma)}$.
+
+Let $N_i\to\infty$ and $M_i/N_i\to\alpha$. Let the sizes $s_i$ for $N_i$ spins and $s_i'$ for $N_i+1$ spins satisfy $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$. Let $|m|<1$, and suppose the following.
+\begin{enumerate}
+\item[(a)] $\mathbb E\langle(R-m)^2\rangle\to0$ in the systems with $N_i$ spins and $M_i$ patterns, and in the systems with $N_i+1$ spins and $M_i+2$ patterns.
+\item[(b)] The laws of the overlap arrays in the systems with $N_i$ spins and $M_i$ patterns converge to a law with the Ghirlanda--Guerra identities. Let $p$ be the quantile path of its overlap.
+\end{enumerate}
+Then the conjugate $S^m(p)$ of the field functional at the magnetization $m$ is finite, and
+\[
+ \liminf_i\big(F_{N_i+1,M_i+2}-F_{N_i,M_i+2}\big)\ \ge\ \log2+S^m(p)+\psi(m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+It suffices to prove the bound along every ultrafilter. Let $|m|<\rho<1$, and let $S_i$ be the configurations of $N_i$ spins with $|R|\le\rho$. For large $N_i$ this set is not empty: change every second spin of the teacher. By (a) and Chebyshev's inequality the configurations outside $S_i$ have a mean Gibbs weight that tends to $0$, also with $M_i+2$ patterns, by Theorem~\ref{thm:pp:teacher-restored-covariance}(1). So by Lemma~\ref{lem:pp:restricted-replicas} the assumptions (a) and (b) hold for the systems on $S_i$.
+
+By Theorem~\ref{thm:pp:teacher-restored-covariance}(3) and (4) for the sets $S_i$, the covariances of the derivatives of the energies converge to a nondecreasing function $a$ of the overlap, and the corrections converge in mean square to a constant $c$. This $c$ satisfies the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}. So the errors in Theorem~\ref{thm:pp:teacher-spin-lower}(1)--(3) tend to $0$, and the increment is asymptotically at least the increment when the pair $(\sigma,\varepsilon)$, $\sigma\in S_i$, has the energy $H+B$ with the energy $B$ of a separate new spin.
+
+It remains to check the condition (d) of Theorem~\ref{thm:pp:teacher-added-spin}. By Theorem~\ref{thm:pp:teacher-spin-lower}(4) the averages for the energy $H+B$ are asymptotically those of the system with $N_i+1$ spins. There the last spin satisfies the condition by Theorem~\ref{thm:pp:teacher-exchangeability}(2) and by (a). One more spin changes the overlap with the teacher by at most $2/(N_i+1)$. So Theorem~\ref{thm:pp:teacher-added-spin}(2) gives the limit $\log2+S^m(p)+\psi(m)$.
+\end{proof}
+
+\begin{remark}[The two conditions for one more spin]\label{rem:pp:teacher-spin-conditions}
+\emph{The concentration (a) cannot be dropped.} It says which number $m$ belongs to the system. Take $f=0$ and no perturbation, let $\psi(r)=tr$, and let $m_*=\tanh t$. Then $R$ concentrates at $m_*$, two independent samples have an overlap that converges to $m_*^2$, and (b) holds with the constant path $p=m_*^2$. The increment converges to $\log(2\cosh t)=\log2-\frac12\log(1-m_*^2)$. Now insert $m=0$ in place of $m_*$. For the constant field path $h$ the best external field is $0$, by symmetry. With $\log\cosh x\ge|x|-\log2$ and a standard Gaussian $G$ this gives
+\[
+ \log2+S^0(m_*^2)+\psi(0)\ \ge\ \sup_{h\ge0}\Big(\sqrt h\,\mathbb E|G|-\frac h2(1-m_*^2)\Big)=\frac1{\pi(1-m_*^2)} .
+\]
+For $m_*=0.9$ the right side is larger than $1.67$, but the increment converges to a number below $1.53$. So the conclusion is false for $m=0$.
+
+\emph{The part of (a) for $N_i+1$ spins} should follow from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems differ by $O(1)$, so they have the same limit per spin, and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
+
+\emph{The Ghirlanda--Guerra identities (b).} We do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
+
+This remark is not formalized.
+\end{remark}
+
+\begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
+  \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
+        SpinGlasses.tendsto_integral_log_integral_exp_typedResidualField,
+        SpinGlasses.tendsto_integral_log_sum_exp_succ_residualField_sub,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist}
+  \leanok
+  \uses{thm:pp:fresh-pattern, thm:pp:teacher-residual, thm:pp:path-order, def:pp:quantile-path}
+\litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
+Let $S_i$ be finite sets of configurations of $N_i\ge1$ spins with $|R(\sigma)|<1$, where $R(\sigma)$ is the overlap with the teacher $\tau$. Let $g_a(\sigma)$ be the residual fields of independent patterns (Theorem~\ref{thm:pp:teacher-residual}), let $t_a$ be independent types with the law $\nu$, and let $u$ be bounded and jointly measurable. Let $H_i$ be a random energy that is independent of the patterns. Consider the Gibbs measure on $S_i$ with the energy $\sum_{a\le M_i}u_{t_a}(g_a(\sigma))+H_i(\sigma)$. Suppose that $R(\sigma)$ converges in probability to $m$ with $m^2<1$, and that the laws of the overlap arrays of independent samples converge to a law with the Ghirlanda--Guerra identities. Let $p$ be the quantile path of its overlap. Then the increment of $\mathbb E\log\sum_{\sigma\in S_i}\exp(\cdot)$ from $M_i$ to $M_i+1$ patterns converges to
+\[
+ \mathbb E_t\,V_{u_t}\Big(\frac{(p-m^2)^+}{1-m^2}\Big).
+\]
+Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at the path $q$. No bound for $M_i$ is needed. The convergence of $R$ in probability follows from $\mathbb E\langle|R-m|\rangle\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The increment is the mean of $\log\langle\exp u_t(g(\sigma))\rangle$ for a fresh pattern. By Theorem~\ref{thm:pp:teacher-residual} the residual field has the variance $1$, and its covariance differs from $(R_{12}-m^2)/(1-m^2)$ by a quantity that tends to $0$ in probability. So the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-m^2)/(1-m^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-m^2)^+/(1-m^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed type $t$. Take the mean over $t$ by dominated convergence.
+\end{proof}
+
+\begin{remark}[Both conditions are needed for one more pattern]\label{rem:pp:teacher-pattern-conditions}
+Let $u(x)=c\operatorname{sign}(x)$ with $c>0$, for all types.
+
+\emph{Without the Ghirlanda--Guerra identities.} Let $N$ be a multiple of $4$, let $S=\{a,b\}$, where $a$, $b$ and the teacher are orthogonal to each other, and let $M=0$ and $H=0$. Then $R=0$ on $S$, so $R$ concentrates at $m=0$. The overlap of two samples is $0$ or $1$ with probability $\frac12$ each, and the residual fields of $a$ and $b$ are independent. The increment and the value in Theorem~\ref{thm:pp:teacher-pattern-increment} are
+\[
+ \mathbb E\log\frac{e^{u(g(a))}+e^{u(g(b))}}2=\frac12\log\cosh c,\qquad V_u(p)=2\log\mathbb E\,e^{u(G)/2}=\log\frac{1+\cosh c}2 .
+\]
+The first number is smaller, because $1+x>2\sqrt x$ for $x\ne1$. For $S=\{a,-a\}$ the path $p^+$ and the value $V_u(p^+)$ are the same, but the increment is $\log\cosh c$, which is larger. So without the identities neither inequality holds. For $c=2$ the three numbers are $0.663$, $0.868$ and $1.325$.
+
+\emph{Without the concentration of $R$.} Let $N$ be even and let $\tau'$ be a configuration that is orthogonal to the teacher $\tau$. Let $M=0$, let $S$ be the set of all $\sigma\ne\pm\tau$, and let $H(\sigma)=\kappa\sum_i\sigma_i\tau_i$ or $H(\sigma)=\kappa\sum_i\sigma_i\tau_i'$ with probability $\frac12$ each, where $\kappa>0$. Put $q=\tanh^2\kappa$. In both cases the overlap of two samples converges to $q$, so the limit of the overlap arrays is constant off the diagonal, and it satisfies the identities. But $R$ converges to $\tanh\kappa$ in the first case and to $0$ in the second one. The residual fields then have the limiting covariance $0$ and $q$, respectively. With $v(x)=\mathbb E_z\log\mathbb E_G\exp u(\sqrt x\,z+\sqrt{1-x}\,G)$ the increment converges to $\frac12(v(0)+v(q))$. The formula of the theorem gives $v(0)$ for $m=\tanh\kappa$ and $v(q)$ for $m=0$. By Jensen's inequality $v(q)<v(0)$, so both are wrong. For $c=2$ and $q=\frac12$ the increment tends to $1.200$, and the two values are $1.325$ and $1.075$.
+
+\emph{They are not conditions of a final formula.} A perturbation of lower order gives the identities (Theorem~\ref{thm:pp:finite-gg}), and an average over a parameter gives the concentration (Remark~\ref{rem:pp:teacher-labels}). Neither changes the limit of the free energy per spin.
+
+This remark is not formalized.
+\end{remark}
+
+\begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
+  \lean{SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
+        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_teacherField,
         SpinGlasses.IsMonotonePath.max_sub_div,
         SpinGlasses.integral_stepPath_le_integral_max_sub_div,
@@ -4563,7 +5211,7 @@ where $r$ runs over the values of $R$.
         ProbabilityTheory.tendsto_integral_comp_add_mul_gaussianReal,
         ProbabilityTheory.tendsto_integral_abs_comp_add_mul_sub_gaussianReal}
   \leanok
-  \uses{thm:pp:fresh-pattern, thm:pp:teacher-reduction, thm:pp:path-order, def:pp:quantile-path}
+  \uses{thm:pp:teacher-pattern-increment, thm:pp:teacher-reduction, thm:pp:teacher-residual}
 \litsource{No source found for this form; for a pattern without a teacher OpenAI 2026, Lemma~5.6}
 Let $G_i$ be random probability measures on $\{-1,1\}^{N_i}$, $N_i\ge1$. Let $s_i\to s$ with $s_i^2<1$ and $s^2<1$. Let $\pi_i$ map every configuration to one with the overlap $s_i$ with $\tau$, and suppose that the mean mass under $G_i$ of the $\sigma$ with $\pi_i(\sigma)\ne\sigma$ tends to $0$. Suppose that the laws of the overlap arrays of independent samples from $G_i$ converge to a law with the Ghirlanda--Guerra identities, and let $p$ be the quantile path of its overlap. Let $f$ be bounded and jointly measurable. For independent $\theta$ with the law $\nu$, a standard Gaussian variable $z$ and a standard Gaussian vector $x$,
 \[
@@ -4575,7 +5223,7 @@ Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at th
 \end{theorem}
 \begin{proof}
   \leanok
-The field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-s^2)/(1-s^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-s^2)^+/(1-s^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
+By Theorem~\ref{thm:pp:teacher-residual}, the field $N_i^{-1/2}(\pi_i(\sigma)-s_i\tau)\cdot x$ is $\sqrt{1-s_i^2}$ times a centered Gaussian field with variance $1$, and its covariance is $(R_{\sigma\sigma'}-s_i^2)/(1-s_i^2)$ if $\pi_i$ fixes $\sigma$ and $\sigma'$. The other configurations have a vanishing mass, so the argument of Theorem~\ref{thm:pp:teacher-pattern-increment} applies and gives the limit for every fixed function $g$ and $s_i=s$. If $s_i\ne s$, then $\mathbb E\,|g(s_iz+\sqrt{1-s_i^2}\,Y)-g(sz+\sqrt{1-s^2}\,Y)|\to0$ for bounded measurable $g$ and a standard Gaussian $Y$, because the Gaussian densities converge in $L^1$, and $\log\langle e^g\rangle$ depends on $g$ in a Lipschitz way in mean. Take the mean over $(\theta,z)$ by dominated convergence.
 \end{proof}
 
 \begin{theorem}[The upper bound at a fixed overlap with the teacher]\label{thm:pp:teacher-upper-fixed}
@@ -4669,7 +5317,23 @@ The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) b
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap $s$ with the teacher is not formalized. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are its main ingredients. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+
+\emph{How to get the concentration.} Keep the number $s$ in the activation $f_{\theta,z,s}$ fixed. Give $\sigma$ the additional energy $-NK(R(\sigma)-s')^2$ with a large number $K$, and average over the centre $s'$ in a short interval around $s$. A separate linear energy is not needed, because
+\[
+ tR-K(R-s)^2=-K(R-s')^2+ts+\frac{t^2}{4K},\qquad s'=s+\frac t{2K} .
+\]
+Let the activations be bounded and $M\le rN$. Then the free energies have fluctuations of the order $\sqrt N$, also with a perturbation of a size $s_N$ with $s_N^2=O(N)$. Theorem~\ref{thm:sg:observable-concentration}(2) for the observable $NR$ and $y=N^{-1/4}$ bounds the average of $\mathbb E\langle|R-\mathbb E\langle R\rangle|\rangle$ over $s'$ by $CN^{-1/4}$ for every $N$, where $C$ depends on $K$ and on the interval. So along a sufficiently sparse subsequence of sizes $R$ concentrates for almost every $s'$. The exceptional set depends on the subsequence, and the sizes at which the increment is smallest depend on $s'$. Therefore $s'$ cannot be chosen once. Instead, average the increments over $s'$, take a subsequence along which the average tends to its lower limit, and use Fatou's lemma. A version of the concentration for every value of the parameter is Remark~\ref{rem:sg:observable-every-parameter}.
+
+\emph{What is left after that.}
+\begin{enumerate}
+\item Add up the increments for $M/N\to\alpha$. This gives a lower bound for the free energy with the additional energy. The additional energy is never positive, so the free energy without it is at least as large.
+\item Show that the free energy of the configurations with a given overlap is continuous in the overlap, uniformly in $N$. Then $K(m-s')^2\to0$ for $K\to\infty$, where $m$ is the limit of $R$.
+\item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality.
+\item Pass from smooth activations with compact support to the bounded measurable ones of the upper bound.
+\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound, and use the semicontinuity of the bound in the overlap $s$.
+\end{enumerate}
+This argument is not formalized.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
@@ -6734,7 +7398,7 @@ The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref
         SpinGlasses.isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns,
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff}
   \leanok
-  \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric}
+  \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric, lem:pp:constant-observable}
 \litsource{No source found for the perceptron}
 Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin$, $u_j=\cos$, and $u_\theta=0$ for the other types. Let $c\in\mathbb R$.
 \begin{enumerate}
@@ -6751,7 +7415,7 @@ Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin
 \]
 By Lemma~\ref{lem:pp:gaussian-trigonometric} the functions $K_i$ and $K_j$ are $a^2e^{-1}\sinh$ and $b^2e^{-1}\cosh$. So by Theorem~\ref{thm:pp:weak-overlap}(2) the mean of the right side for $x=R_{12}$ converges to its value at $x=c$, which is $0$.
 
-(2) The means of $\sinh R_{12}$ and $\cosh R_{12}$ converge to $\sinh c$ and $\cosh c$ for all $v$. By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p_0$ with $\int_0^1\sinh p_0=\sinh c$ and $\int_0^1\cosh p_0=\cosh c$. The inequality in (1) gives $\int_0^1(p_0-c)^2\le0$. (3) follows from (1) and (2).
+(2) The means of $\sinh R_{12}$ and $\cosh R_{12}$ converge to $\sinh c$ and $\cosh c$ for all $v$, by Lemma~\ref{lem:pp:constant-observable}(2). By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p_0$ with $\int_0^1\sinh p_0=\sinh c$ and $\int_0^1\cosh p_0=\cosh c$. The inequality in (1) gives $\int_0^1(p_0-c)^2\le0$. (3) follows from (1) and (2).
 \end{proof}
 
 \begin{corollary}[A perturbation of the order $o(N)$]\label{cor:pp:weak-diagonal}

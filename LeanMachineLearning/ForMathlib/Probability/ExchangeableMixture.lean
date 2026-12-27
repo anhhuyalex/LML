@@ -13,6 +13,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Integral.Bind
 public import TauCeti.MeasureTheory.Measure.Measurability
 public import TauCeti.MeasureTheory.Measure.ProductKernel -- shake: keep
 import TauCeti.Probability.ProductMeasure
@@ -39,6 +40,9 @@ annealed law `𝔼 G^{⊗∞}`.
   `TauCeti.MeasureTheory.measurable_infinitePi`; finite products are in `Measure/PiSum.lean`.
 * `MeasureTheory.Measure.measurable_prod_const`, `MeasureTheory.Measure.bind_prod`: the product of
   a measurable family of measures, or of its mixture, with a fixed measure.
+* `MeasureTheory.Measure.measurable_prod_family`, `MeasureTheory.Measure.integral_bind_prod`: the
+  product of two measurable families of probability measures, and the integral of a function of two
+  independent samples.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
   probability measures, as a Markov kernel.
 * `MeasureTheory.Measure.map_infinitePi_pair_of_disjoint`: the joint law of two restrictions of an
@@ -85,6 +89,35 @@ theorem measurable_prod_const {A S Y : Type*} [MeasurableSpace A] [MeasurableSpa
   refine measurable_of_measurable_coe _ fun s hs => ?_
   simp only [Measure.prod_apply hs]
   exact (measurable_lintegral (measurable_measure_prodMk_left hs)).comp hG
+
+/-- The product of two measurable families of probability measures is a measurable family. -/
+theorem measurable_prod_family {A S Y : Type*} [MeasurableSpace A] [MeasurableSpace S]
+    [MeasurableSpace Y] {G : A → Measure S} {H : A → Measure Y} [∀ a, IsProbabilityMeasure (G a)]
+    [∀ a, IsProbabilityMeasure (H a)] (hG : Measurable G) (hH : Measurable H) :
+    Measurable fun a => (G a).prod (H a) := by
+  let κ : Kernel A S := ⟨G, hG⟩
+  let η : Kernel A Y := ⟨H, hH⟩
+  have : IsMarkovKernel κ := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (G a))⟩
+  have : IsMarkovKernel η := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (H a))⟩
+  have h : Measurable fun a => (κ ×ₖ η) a := (κ ×ₖ η).measurable
+  simp only [Kernel.prod_apply] at h
+  exact h
+
+/-- The mean of a bounded function of two independent samples, from two random probability measures,
+is an iterated integral. -/
+theorem integral_bind_prod {A S Y E : Type*} [MeasurableSpace A] [MeasurableSpace S]
+    [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure A} [IsFiniteMeasure P]
+    {G : A → Measure S} {H : A → Measure Y} [∀ a, IsProbabilityMeasure (G a)]
+    [∀ a, IsProbabilityMeasure (H a)] (hG : Measurable G) (hH : Measurable H) {f : S × Y → E}
+    (hf : StronglyMeasurable f) {C : ℝ} (hC : ∀ z, ‖f z‖ ≤ C) :
+    ∫ z, f z ∂(P.bind fun a => (G a).prod (H a)) = ∫ a, ∫ s, ∫ y, f (s, y) ∂H a ∂G a ∂P := by
+  have hGH := measurable_prod_family hG hH
+  have : IsFiniteMeasure (P.bind fun a => (G a).prod (H a)) :=
+    ⟨by rw [Measure.bind_apply .univ hGH.aemeasurable]; simp⟩
+  rw [Measure.integral_bind hGH.aemeasurable
+    (.of_bound hf.aestronglyMeasurable C (ae_of_all _ hC))]
+  exact integral_congr_ae (ae_of_all _ fun a => integral_prod _
+    (.of_bound hf.aestronglyMeasurable C (ae_of_all _ hC)))
 
 /-- Attaching an independent variable to a mixture of measures. -/
 theorem bind_prod {A S Y : Type*} [MeasurableSpace A] [MeasurableSpace S] [MeasurableSpace Y]

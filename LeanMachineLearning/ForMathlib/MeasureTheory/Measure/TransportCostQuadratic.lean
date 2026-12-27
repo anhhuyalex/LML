@@ -12,6 +12,7 @@ public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinWeakConvergence
 
 /-!
 # The quadratic transport cost
@@ -374,7 +375,7 @@ end Quadratic
 
 section Weak
 
-variable {ι : Type*} {L : Filter ι} [L.IsCountablyGenerated] [PseudoMetricSpace α] [BorelSpace α]
+variable {ι : Type*} {L : Filter ι} [PseudoMetricSpace α] [BorelSpace α]
   [SecondCountableTopology α]
 
 /-- **The quadratic transport cost controls weak convergence**: if `Δ(θs i, θ) → 0` then
@@ -383,17 +384,13 @@ theorem tendsto_probabilityMeasure_of_tendsto_transportCost_edist_sq
     {θs : ι → ProbabilityMeasure α} {θ : ProbabilityMeasure α}
     (hθ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (θs i : Measure α) θ)
       L (𝓝 0)) : Tendsto θs L (𝓝 θ) := by
-  rw [tendsto_iff_forall_lipschitz_integral_tendsto]
-  intro f hfb ⟨K, hK⟩
-  obtain ⟨C, hC⟩ := hfb
-  obtain ⟨x₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure (θ : Measure α)
-  have hint (ρ : Measure α) [IsProbabilityMeasure ρ] : Integrable f ρ :=
-    Integrable.of_bound hK.continuous.aestronglyMeasurable (C + ‖f x₀‖)
-      (ae_of_all _ fun x => by
-        have h := hC x x₀
-        rw [dist_eq_norm] at h
-        linarith [norm_sub_norm_le (f x) (f x₀)])
-  exact tendsto_integral_of_tendsto_transportCost_edist_sq hθ hK (fun i => hint _) (hint _)
+  refine tendsto_probabilityMeasure_of_tendsto_wassersteinEDist one_le_two ?_
+  have h : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (θs i : Measure α) θ ^
+      (2 : ℝ)⁻¹) L (𝓝 0) := by simpa using hθ.ennrpow_const (2 : ℝ)⁻¹
+  refine h.congr fun i => ?_
+  rw [TauCeti.wassersteinEDist_eq_transportCost_rpow measurable_edist two_ne_zero
+    ENNReal.ofNat_ne_top]
+  simp
 
 /-- **Bounds on open sets pass to `Δ`-limits** (portmanteau): if `Δ(θs i, θ) → 0` and eventually
 `θs i G ≤ c` for an open set `G`, then `θ G ≤ c`. -/

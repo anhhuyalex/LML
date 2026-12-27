@@ -264,6 +264,10 @@ Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, let
 \[
  \mathbb E\langle b\circ f\rangle\le B-\mathbb E\log\sum_se^{g(s)+\eta(s)}+\frac{\log|K|}\theta+V\theta .
 \]
+The first step holds without a Gaussian field: if $E$ and $b$ are random energies on $S$ such that every $E(s)$ is measurable, $\log\sum_se^{E(s)}$ is integrable and every $b(s)$ is integrable, then
+\[
+ \mathbb E\langle b\rangle_E\le\mathbb E\log\sum_se^{E(s)+b(s)}-\mathbb E\log\sum_se^{E(s)} .
+\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -858,7 +862,7 @@ The function $g_\theta$ is continuous on $[\xi'(q),\xi'(1)]$. Its value at $\xi'
 \end{proof}
 
 \begin{theorem}[Toninelli's theorem]\label{thm:at:toninelli}
-  \lean{SpinGlasses.log_integral_exp_log_two_mul_cosh_add,
+  \lean{ProbabilityTheory.log_integral_exp_log_two_mul_cosh_add,
         SpinGlasses.integral_parisiFunctionalOfLaw_log_cosh_dirac,
         SpinGlasses.exists_integral_parisiFunctionalOfLaw_log_cosh_lt,
         SpinGlasses.exists_lt_forall_mean_free_energy_le_of_one_lt,

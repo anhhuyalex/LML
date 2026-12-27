@@ -546,9 +546,9 @@ theorem exists_good_parameters_forall_family_restored_covariance [Finite Θ] {ι
             (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c := by
   have := Fintype.ofFinite Θ
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  have hd (θ : Θ) := measurable_deriv (f θ)
-  have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
-  obtain ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩ := exists_forall_abs_le_of_contDiff_two hf hfc
+  obtain ⟨R, D, hR, hD⟩ := HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le hfc hf
+  obtain ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le le_rfl hf hR hD
   obtain ⟨S, hS, hS1, hGG⟩ :=
     exists_good_parameters_forall_ghirlandaGuerra_types hN hfm hB τ hst hMs
   refine ⟨S, hS, hS1, fun y hy U hU Λ hΛ => ?_⟩

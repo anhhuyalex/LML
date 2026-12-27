@@ -133,8 +133,11 @@ theorem exists_tendsto_patternArray_one_spin_not_ae_eq_const (hM : M ≠ 0) (hu 
       Tendsto (Λ ∘ θ) atTop (𝓝 Λ') ∧
       ∀ c, ¬ ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), (X.1 0 0).2 = c := by
   obtain ⟨θ, Λ', hθ, hlim⟩ := exists_tendsto_subseq_patternArray (N := fun _ => 1)
-    (M := fun _ => M) (A := M) (fun _ => by simp) hH hu.measurable hu'c.measurable hu''m hu'b hgb
-    fun i => by simpa only [Nat.cast_one] using hΛ i
+    (M := fun _ => M) (A := M) (fun _ => isTypedGaussianField_patternField 1)
+    (fun _ σ σ' => abs_inv_mul_units_dotProduct_le_one (by simp) σ σ') (fun _ => by simp) hH
+    (u := fun _ => u) (u' := fun _ => u') (u'' := fun _ => u'')
+    (hu.measurable.comp measurable_snd) (hu'c.measurable.comp measurable_snd)
+    (hu''m.comp measurable_snd) (fun _ => hu'b) (fun _ => hgb) hΛ
   exact ⟨θ, Λ', hθ, hlim, fun c => not_ae_patternArray_one_spin_eq_const_of_tendsto hM hu hu'c hodd
     hne hu''m (fun i => hH (θ i)) (fun i => hΛ (θ i)) hlim c⟩
 

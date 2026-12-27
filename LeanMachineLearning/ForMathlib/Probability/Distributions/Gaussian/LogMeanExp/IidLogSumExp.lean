@@ -6,11 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
 
 /-!
 # Exponential sums and maxima of many independent Gaussians
@@ -276,36 +273,19 @@ theorem tendsto_measureReal_exists_ge_gaussian
   simp only [v, NNReal.coe_one, mul_pow, sq_sqrt (show 0 ≤ 2 * L by positivity)]
   ring
 
+omit [∀ n, Nonempty (κ n)] in
 /-- **Some Gaussian is almost as large as `√(2 log |ι|)`** (Exercise 15.3, lower half). -/
 theorem tendsto_measureReal_forall_lt_gaussian
-    (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
+    (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs1 : s < 1) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∀ i, g i < s * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
-  -- at `t = 1 / (1 - s)` the free entropy tends to `2 t`. On the event it is at most `1 + 2 t s`
-  have hs : 0 < 1 - s := sub_pos.2 hs1
-  have ht : 1 < (1 - s)⁻¹ := (one_lt_inv₀ hs).2 (by linarith)
-  have h := tendsto_measureReal_log_sum_exp_gaussian hκ (t := (1 - s)⁻¹) (by positivity) one_pos
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ h
-  filter_upwards [(tendsto_log_atTop.comp
-    (tendsto_natCast_atTop_atTop.comp hκ)).eventually_gt_atTop 0] with n hn
-  refine measureReal_mono fun g hg => ?_
-  set L := log (Fintype.card (κ n))
-  set t := (1 - s)⁻¹
-  have hL : 0 < L := hn
-  have hts : t * (1 - s) = 1 := inv_mul_cancel₀ hs.ne'
-  have h1 : log (∑ i, exp (t * √(2 * L) * g i)) ≤ L + 2 * t * s * L := by
-    have h2 : ∑ i, exp (t * √(2 * L) * g i) ≤ Fintype.card (κ n) * exp (2 * t * s * L) := by
-      refine (sum_le_card_nsmul _ _ (exp (2 * t * s * L)) fun i _ => exp_le_exp.2 ?_).trans_eq
-        (by rw [card_univ, nsmul_eq_mul])
-      calc t * √(2 * L) * g i ≤ t * √(2 * L) * (s * √(2 * L)) := by gcongr; exact (hg i).le
-        _ = 2 * t * s * L := by
-          linear_combination t * s * mul_self_sqrt (mul_pos two_pos hL).le
-    refine (log_le_log (by positivity) h2).trans_eq ?_
-    rw [log_mul (by positivity) (exp_pos _).ne', log_exp]
-  rw [Set.mem_ofPred_eq, ite_eq_right (not_le.2 ht), abs_sub_comm]
-  refine le_trans ?_ (le_abs_self _)
-  rw [le_sub_comm, div_le_iff₀ hL]
-  nlinarith
+  obtain ⟨b, hb, h⟩ := exists_measureReal_pi_gaussianReal_forall_lt_le (c := s * √2)
+    (mul_lt_of_lt_one_left (by positivity) hs1)
+  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_
+    (tendsto_exp_neg_atTop_nhds_zero.comp ((tendsto_rpow_atTop hb).comp
+      (tendsto_natCast_atTop_atTop.comp hκ)))
+  filter_upwards [hκ.eventually h] with n hn
+  simpa only [mul_assoc, ← sqrt_mul zero_le_two, Function.comp_apply] using hn (κ n) rfl
 
 omit [∀ n, Nonempty (κ n)] in
 /-- A single Gaussian is negligible at the scale `√(2 log |ι|)`. -/
@@ -357,6 +337,7 @@ theorem tendsto_measureReal_forall_lt_spike_gaussian
   rw [probReal_compl_eq_one_sub hS] at this
   linarith
 
+omit [∀ n, Nonempty (κ n)] in
 /-- **Denoising a spike by taking the maximum, failure** (Exercise 15.3): a spike of height
 `t √(2 log |ι|)`, `0 < t < 1`, is the maximum only with probability tending to zero. -/
 theorem tendsto_measureReal_forall_lt_spike_gaussian_zero
@@ -364,7 +345,7 @@ theorem tendsto_measureReal_forall_lt_spike_gaussian_zero
     (ht : t < 1) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∀ j, j ≠ i₀ n → g j < g (i₀ n) + t * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
-  have h := (tendsto_measureReal_forall_lt_gaussian hκ (s := (1 + t) / 2) (by linarith)
+  have h := (tendsto_measureReal_forall_lt_gaussian hκ (s := (1 + t) / 2)
     (by linarith)).add (tendsto_measureReal_abs_eval_ge hκ i₀ (c := (1 - t) / 2) (by linarith))
   rw [add_zero] at h
   refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_) h

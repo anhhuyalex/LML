@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
 
 /-!
 # The overlap path of a field path and the supporting inequality for all partitions
@@ -16,12 +17,14 @@ A field path `h` of the Ising perceptron gives the path `ρ_h` whose values are 
 `[0, 1]`. This file proves that `ρ_h` depends only on `h` as a function, and not on the partition.
 With it, the supporting inequality for the field functional `ℓ` has the form
 `ℓ(h') ≤ ℓ(h) - ½ ∫₀¹ (h' - h) ρ_h` for any two step paths, with different partitions. So `h` is a
-maximizer in the definition of the entropy `S(ρ_h)`.
+maximizer in the definition of the entropy `S(ρ_h)`. These results are the case of the field
+functional in the general theorems for functionals of step paths (`IsStepPathVariation`).
 
 ## Main declarations
 
 * `SpinGlasses.stepPathDerivSecondMoment_eq_of_ae_eq`: the second moments do not depend on the
   partition, for any terminal function with a bounded derivative.
+* `SpinGlasses.isStepPathVariation_isingFieldFunctional`: the assumptions of the general theorems.
 * `SpinGlasses.fieldOverlapPath`: the path `ρ_h`.
 * `SpinGlasses.isingFieldFunctional_le_sub_integral`: the supporting inequality.
 * `SpinGlasses.isingFieldFunctional_concave`: concavity for step paths with any partitions.
@@ -109,40 +112,34 @@ theorem stepPathDerivSecondMoment_eq_of_ae_eq (hf : Differentiable ℝ f)
 
 /-! ### The overlap path -/
 
+/-- **The field functional** and the second moments of the field recursion satisfy the assumptions
+of the general results for functionals of step paths with any partitions. -/
+theorem isStepPathVariation_isingFieldFunctional :
+    IsStepPathVariation isingFieldFunctional fieldDerivSecondMoment where
+  isOrdered := isOrderedStepPathVariation_isingFieldFunctional
+  eq_of_ae_eq := isingFieldFunctional_eq_of_ae_eq
+  coeff_eq_of_ae_eq {k k' ζ ζ' h h'} hh hh' hae i j u hi hj hu hu' := by
+    obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
+    rw [← stepPathDerivSecondMoment_log_cosh_sub hh hi,
+      ← stepPathDerivSecondMoment_log_cosh_sub hh' hj]
+    exact stepPathDerivSecondMoment_eq_of_ae_eq h1 h2 hh hh' (le_max_left _ _) (le_max_right _ _)
+      hae hi hj hu hu'
+  coeff_nonneg {k ζ h} _ p := (fieldDerivSecondMoment_mem_Icc k ζ h p).1
+  coeff_le_succ {k ζ h} _ p hp := fieldDerivSecondMoment_le_succ ζ h hp
+
 /-- **The overlap path `ρ_h` of a field path `h`** (Eq. (3.6)): on `[ζ i, ζ (i + 1))` it has the
 value `𝔼 (U (i + 1)' (Z (i + 1))) ^ 2`, the second moment of the derivative in the field
 recursion. -/
-noncomputable def fieldOverlapPath (k : ℕ) (ζ h : ℕ → ℝ) : ℝ → ℝ :=
-  stepPath k ζ fun p => if p = 0 then 0 else fieldDerivSecondMoment k ζ h p
+noncomputable def fieldOverlapPath : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℝ :=
+  stepPathVariation fieldDerivSecondMoment
 
 theorem fieldOverlapPath_def (k : ℕ) (ζ h : ℕ → ℝ) : fieldOverlapPath k ζ h =
     stepPath k ζ fun p => if p = 0 then 0 else fieldDerivSecondMoment k ζ h p := rfl
 
 /-- The overlap path is a step path with the partition of the field path. -/
 theorem isStepPath_fieldOverlapPath (hh : IsStepPath k ζ h) :
-    IsStepPath k ζ fun p => if p = 0 then 0 else fieldDerivSecondMoment k ζ h p where
-  weight_zero := hh.weight_zero
-  weight_last := hh.weight_last
-  strictMonoOn_weight := hh.strictMonoOn_weight
-  value_zero := ite_eq_left rfl
-  monotoneOn_value := by
-    have h0 := fun p => fieldDerivSecondMoment_mem_Icc k ζ h p
-    have key : ∀ p n : ℕ, p + n ≤ k →
-        fieldDerivSecondMoment k ζ h p ≤ fieldDerivSecondMoment k ζ h (p + n) := by
-      intro p n
-      induction n with
-      | zero => exact fun _ => le_rfl
-      | succ n ih =>
-        intro hn
-        exact (ih (by omega)).trans (fieldDerivSecondMoment_le_succ ζ h (by omega))
-    intro p hp r hr hpr
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hpr
-    dsimp only
-    split_ifs
-    · exact le_rfl
-    · exact (h0 _).1
-    · omega
-    · exact key p n hr
+    IsStepPath k ζ fun p => if p = 0 then 0 else fieldDerivSecondMoment k ζ h p :=
+  isStepPathVariation_isingFieldFunctional.isStepPath hh
 
 /-- The values of the overlap path are at most `1`. -/
 theorem fieldOverlapPath_le_one (hh : IsStepPath k ζ h) (u : ℝ) : fieldOverlapPath k ζ h u ≤ 1 :=
@@ -153,23 +150,15 @@ theorem fieldOverlapPath_le_one (hh : IsStepPath k ζ h) (u : ℝ) : fieldOverla
 /-- On the step `[ζ i, ζ (i + 1))` the overlap path is the second moment of level `i + 1`. -/
 theorem fieldOverlapPath_of_mem_Ico (hh : IsStepPath k ζ h) {i : ℕ} (hi : i < k)
     (hu : u ∈ Ico (ζ i) (ζ (i + 1))) :
-    fieldOverlapPath k ζ h u = fieldDerivSecondMoment k ζ h (i + 1) := by
-  rw [fieldOverlapPath_def, (isStepPath_fieldOverlapPath hh).stepPath_of_mem_Ico hi hu,
-    ite_eq_right i.succ_ne_zero]
+    fieldOverlapPath k ζ h u = fieldDerivSecondMoment k ζ h (i + 1) :=
+  isStepPathVariation_isingFieldFunctional.stepPathVariation_of_mem_Ico hh hi hu
 
 /-- **The overlap path depends only on the field path as a function.** -/
 theorem fieldOverlapPath_eq_of_ae_eq (hh : IsStepPath k ζ h) (hh' : IsStepPath k' ζ' h')
     (hae : stepPath k ζ h =ᵐ[volume.restrict (Ioo 0 1)] stepPath k' ζ' h')
     (hu : u ∈ Ico (0 : ℝ) 1) :
-    fieldOverlapPath k ζ h u = fieldOverlapPath k' ζ' h' u := by
-  obtain ⟨i, hi, hui⟩ := hh.exists_mem_Ico hu
-  obtain ⟨j, hj, huj⟩ := hh'.exists_mem_Ico hu
-  obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
-  rw [fieldOverlapPath_of_mem_Ico hh hi hui, fieldOverlapPath_of_mem_Ico hh' hj huj,
-    ← stepPathDerivSecondMoment_log_cosh_sub hh hi,
-    ← stepPathDerivSecondMoment_log_cosh_sub hh' hj]
-  exact stepPathDerivSecondMoment_eq_of_ae_eq h1 h2 hh hh' (le_max_left _ _) (le_max_right _ _) hae
-    hi hj hui huj
+    fieldOverlapPath k ζ h u = fieldOverlapPath k' ζ' h' u :=
+  isStepPathVariation_isingFieldFunctional.stepPathVariation_eq_of_ae_eq hh hh' hae hu
 
 /-! ### The supporting inequality -/
 
@@ -178,32 +167,8 @@ paths with any partitions: `ℓ(h') ≤ ℓ(h) - ½ ∫₀¹ (h' - h) ρ_h`. -/
 theorem isingFieldFunctional_le_sub_integral (hh : IsStepPath k ζ h) (hh' : IsStepPath k' ζ' h') :
     isingFieldFunctional k' ζ' h' ≤ isingFieldFunctional k ζ h -
       (∫ u in (0 : ℝ)..1, (stepPath k' ζ' h' u - stepPath k ζ h u) * fieldOverlapPath k ζ h u) /
-        2 := by
-  obtain ⟨K, ξ, b, b', hb, hb', -, -, he, he'⟩ := exists_common_refinement hh hh'
-  have hae := ae_eq_of_eqOn_Ico he
-  have e := isingFieldFunctional_le_sub_sum hb hb'
-  rw [isingFieldFunctional_eq_of_ae_eq hb hh hae, isingFieldFunctional_eq_of_ae_eq hb' hh'
-    (ae_eq_of_eqOn_Ico he')] at e
-  have h1 := integral_congr_of_eqOn_Ico
-    (g := fun u => (stepPath K ξ b' u - stepPath K ξ b u) * fieldOverlapPath K ξ b u)
-    (g' := fun u => (stepPath k' ζ' h' u - stepPath k ζ h u) * fieldOverlapPath k ζ h u)
-    (fun u hu => by rw [he u hu, he' u hu, fieldOverlapPath_eq_of_ae_eq hb hh hae hu])
-    (left_mem_Icc.2 zero_le_one)
-  have h2 := hb.integral_eq_sum
-    (g := fun u => (stepPath K ξ b' u - stepPath K ξ b u) * fieldOverlapPath K ξ b u)
-    (c := fun i => (b' (i + 1) - b (i + 1)) * fieldDerivSecondMoment K ξ b (i + 1))
-    (fun i hi u hu => by rw [hb.stepPath_of_mem_Ico hi hu, hb'.stepPath_of_mem_Ico hi hu,
-      fieldOverlapPath_of_mem_Ico hb hi hu]) K.zero_le
-  rw [hb.weight_zero, ← Finset.range_eq_Ico] at h2
-  rw [← h1, h2]
-  simpa only [mul_assoc] using e
-
-/-- The product of a step path with an overlap path is integrable. -/
-private theorem intervalIntegrable_stepPath_mul (hh : IsStepPath k ζ h)
-    (hh' : IsStepPath k' ζ' h') :
-    IntervalIntegrable (fun u => stepPath k' ζ' h' u * fieldOverlapPath k ζ h u) volume 0 1 :=
-  hh'.intervalIntegrable_mul
-    (isStepPath_fieldOverlapPath hh).monotone_stepPath.intervalIntegrable
+        2 :=
+  isStepPathVariation_isingFieldFunctional.le_sub_integral hh hh'
 
 /-- **The field functional is concave** (Theorem 3.5), for step paths with any partitions: if the
 step path `g` is equal to `(1 - a) h + a h'` as a function, with `0 ≤ a ≤ 1`, then
@@ -213,37 +178,15 @@ theorem isingFieldFunctional_concave {K : ℕ} {ξ g : ℕ → ℝ} (hh : IsStep
     (hgh : ∀ u ∈ Ico (0 : ℝ) 1,
       stepPath K ξ g u = (1 - a) * stepPath k ζ h u + a * stepPath k' ζ' h' u) :
     (1 - a) * isingFieldFunctional k ζ h + a * isingFieldFunctional k' ζ' h' ≤
-      isingFieldFunctional K ξ g := by
-  have h1 := mul_le_mul_of_nonneg_left (isingFieldFunctional_le_sub_integral hg hh)
-    (sub_nonneg.2 ha.2)
-  have h2 := mul_le_mul_of_nonneg_left (isingFieldFunctional_le_sub_integral hg hh') ha.1
-  have h3 := integral_congr_of_eqOn_Ico
-    (g := fun u => stepPath K ξ g u * fieldOverlapPath K ξ g u)
-    (g' := fun u => (1 - a) * (stepPath k ζ h u * fieldOverlapPath K ξ g u) +
-      a * (stepPath k' ζ' h' u * fieldOverlapPath K ξ g u))
-    (fun u hu => by rw [hgh u hu]; ring) (left_mem_Icc.2 zero_le_one)
-  have hi := intervalIntegrable_stepPath_mul hg hh
-  have hi' := intervalIntegrable_stepPath_mul hg hh'
-  have hig := intervalIntegrable_stepPath_mul hg hg
-  rw [intervalIntegral.integral_add (hi.const_mul _) (hi'.const_mul _),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at h3
-  simp only [sub_mul] at h1 h2
-  rw [intervalIntegral.integral_sub hi hig] at h1
-  rw [intervalIntegral.integral_sub hi' hig] at h2
-  linear_combination h1 + h2 + h3 / 2
+      isingFieldFunctional K ξ g :=
+  isStepPathVariation_isingFieldFunctional.concave hh hh' hg ha hgh
 
 /-- **The entropy of an overlap path:** `S(ρ_h) = ℓ(h) + ½ ∫₀¹ h ρ_h`. By the supporting inequality,
 the path `h` is a maximizer in the supremum that defines `S(ρ_h)`. In particular this entropy is
 finite. -/
 theorem isingEntropy_fieldOverlapPath (hh : IsStepPath k ζ h) :
     isingEntropy (fieldOverlapPath k ζ h) = ((isingFieldFunctional k ζ h +
-      (∫ u in (0 : ℝ)..1, stepPath k ζ h u * fieldOverlapPath k ζ h u) / 2 : ℝ) : EReal) := by
-  refine le_antisymm (iSup₂_le fun k' ζ' => iSup₂_le fun h' hh' => EReal.coe_le_coe_iff.2 ?_)
-    (le_isingEntropy _ hh)
-  have h1 := isingFieldFunctional_le_sub_integral hh hh'
-  simp only [sub_mul] at h1
-  rw [intervalIntegral.integral_sub (intervalIntegrable_stepPath_mul hh hh')
-    (intervalIntegrable_stepPath_mul hh hh)] at h1
-  linarith
+      (∫ u in (0 : ℝ)..1, stepPath k ζ h u * fieldOverlapPath k ζ h u) / 2 : ℝ) : EReal) :=
+  isStepPathVariation_isingFieldFunctional.stepPathConjugate_eq hh
 
 end SpinGlasses

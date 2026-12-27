@@ -440,7 +440,8 @@ theorem isKacChaotic_of_tendsto_empiricalMeasure (hY : ∀ i k, AEMeasurable (Y 
   refine tendsto_integral_marginal_of_tendsto_integral_pi_empiricalMeasure hY hexch hcard
     F.continuous.measurable F.norm_coe_le_norm ?_
   simp only [← hΦ]
-  refine tendsto_integral_of_tendsto_measure_notMem_nhds h Φ fun i => ?_
+  refine tendsto_integral_of_tendsto_measure_notMem_nhds h Φ.continuous.continuousAt (fun i => ?_)
+    (.of_forall fun i => ae_of_all _ fun ω => Φ.norm_coe_le_norm _)
   simp only [hΦ, integral_pi_empiricalMeasureOfFintype _ F.continuous.measurable.stronglyMeasurable]
   have hu (u : Fin m → κ i) : AEMeasurable (fun ω => F fun j => Y i (u j) ω) (P i) :=
     F.continuous.measurable.comp_aemeasurable (by fun_prop)

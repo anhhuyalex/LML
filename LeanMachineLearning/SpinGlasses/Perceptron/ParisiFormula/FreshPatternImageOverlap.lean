@@ -23,6 +23,8 @@ principle.
 ## Main results
 
 * `SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub`: the limit of the covariance arrays.
+* `SpinGlasses.isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub`: this limit is an overlap law
+  with the Ghirlanda–Guerra identities.
 * `SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub`: the limit of
   the mean free energy.
 -/
@@ -34,7 +36,7 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-variable {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {S : ι → Type*}
+variable {ι : Type*} {l : Filter ι} {S : ι → Type*}
   [∀ i, MeasurableSpace (S i)]
 
 /-- **Limits of arrays that are asymptotically a function of the overlaps.** Let `σ` be a random
@@ -56,23 +58,53 @@ theorem tendsto_overlapLaw_map_of_tendsto_sub {Q : ∀ i, Measure (ℕ → S i)}
   have hκ' : Continuous fun (B : ℕ → ℕ → ℝ) k k' => κ (B k k') := by fun_prop
   have hRm i := measurable_array_of_uncurry (ι := ℕ) (hR i)
   have hqm i := measurable_array_of_uncurry (ι := ℕ) (hq i)
-  have (i : ι) : IsProbabilityMeasure (Q i) :=
-    (Measure.isProbabilityMeasure_map_iff (hRm i).aemeasurable).1 (hΛ i ▸ inferInstance)
-  have hX : TendstoInDistribution (fun i (σ : ℕ → S i) k k' => κ (R i (σ k) (σ k'))) l
-      (fun (B : ℕ → ℕ → ℝ) k k' => κ (B k k'))
-      Q (Γ : Measure (ℕ → ℕ → ℝ)) := by
-    refine ⟨fun i => (hκ'.measurable.comp (hRm i)).aemeasurable, hκ'.measurable.aemeasurable, ?_⟩
-    refine (((ProbabilityMeasure.continuous_map hκ').tendsto Γ).comp hlim).congr fun i => ?_
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    rw [Function.comp_apply, ProbabilityMeasure.toMeasure_map, hΛ i,
-      Measure.map_map hκ'.measurable (hRm i)]
-    rfl
-  have hY := (hX.of_tendsto_asymptoticallyLikely_uniformity (fun i => (hqm i).aemeasurable) (by
-    simp only [Pi.uniformity, tendsto_iInf, tendsto_comap_iff]
+  refine ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity
+    (fun i => (hκ'.measurable.comp (hRm i)).aemeasurable) (fun i => (hqm i).aemeasurable)
+    (Λ := fun i => (Λ i).map fun B k k' => κ (B k k')) (fun i => ?_) hΛ'
+    (((ProbabilityMeasure.continuous_map hκ').tendsto Γ).comp hlim) ?_
+  · rw [ProbabilityMeasure.toMeasure_map, hΛ i, Measure.map_map hκ'.measurable (hRm i)]
+  · simp only [Pi.uniformity, tendsto_iInf, tendsto_comap_iff]
     intro k k'
     rw [uniformity_eq_comap_nhds_zero, tendsto_comap_iff]
-    exact hsub k k')).tendsto
-  refine hY.congr fun i => Subtype.ext (hΛ' i).symm
+    exact hsub k k'
+
+/-- **The limiting covariance has the Ghirlanda–Guerra identities.** Let `q` be the covariance of
+Gaussian processes `g`, and let `q (σ k) (σ k') - κ (R (σ k) (σ k'))` tend to zero in probability
+for a continuous `κ`. If the arrays of `R` converge to a Ghirlanda–Guerra overlap law `Γ` with the
+diagonal `d`, then the image of `Γ` under `κ` is a Ghirlanda–Guerra overlap law with the diagonal
+`κ d`. It is positive semidefinite as a limit of Gram arrays. -/
+theorem isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub [l.NeBot] {A Ω : ι → Type*}
+    [∀ i, MeasurableSpace (A i)] [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (A i)}
+    {G : ∀ i, A i → Measure (S i)} {R q : ∀ i, S i → S i → ℝ}
+    (hR : ∀ i, Measurable (uncurry (R i))) (hq : ∀ i, Measurable (uncurry (q i))) {κ : ℝ → ℝ}
+    (hκ : Continuous κ)
+    (hsub : ∀ k k', Tendsto
+      (fun x : Σ i, ℕ → S i => q x.1 (x.2 k) (x.2 k') - κ (R x.1 (x.2 k) (x.2 k')))
+      (asymptoticallyLikely l fun i => (μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a)
+      (𝓝 0))
+    {P : ∀ i, Measure (Ω i)} {g : ∀ i, S i → Ω i → ℝ} (hg : ∀ i, IsGaussianProcess (g i) (P i))
+    (hgq : ∀ i s t, ∫ ω, g i s ω * g i t ω ∂P i = q i s t)
+    {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
+        fun σ k k' => R i (σ k) (σ k'))
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ)) {d : ℝ}
+    (hΓ : IsGhirlandaGuerraOverlapLaw d (Γ : Measure (ℕ → ℕ → ℝ))) :
+    IsGhirlandaGuerraOverlapLaw (κ d)
+      ((Γ.map fun B k k' => κ (B k k') : ProbabilityMeasure (ℕ → ℕ → ℝ)) :
+        Measure (ℕ → ℕ → ℝ)) := by
+  have hκ' : Measurable fun (B : ℕ → ℕ → ℝ) k k' => κ (B k k') := by fun_prop
+  have (i : ι) : IsProbabilityMeasure ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a) :=
+    (Measure.isProbabilityMeasure_map_iff
+      (measurable_array_of_uncurry (ι := ℕ) (hR i)).aemeasurable).1 (hΛ i ▸ inferInstance)
+  let Λ' (i : ι) : ProbabilityMeasure (ℕ → ℕ → ℝ) :=
+    ⟨((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map fun σ k k' => q i (σ k) (σ k'),
+      (Measure.isProbabilityMeasure_map_iff
+        (measurable_array_of_uncurry (ι := ℕ) (hq i)).aemeasurable).2 inferInstance⟩
+  have hpsd := ae_posSemidef_of_tendsto_gaussian_covariance_array (C := id) (Λ := Λ') continuous_id
+    hq hg hgq (fun _ => rfl) (tendsto_overlapLaw_map_of_tendsto_sub hR hq hκ hsub hΛ (fun _ => rfl)
+      hlim)
+  exact hΓ.map hκ.measurable (ae_of_ae_map hκ'.aemeasurable hpsd)
 
 variable {S Ω : ι → Type} {A : ι → Type*} [∀ i, MeasurableSpace (S i)]
   [∀ i, MeasurableSpace (A i)] [∀ i, MeasurableSpace (Ω i)]
@@ -118,9 +150,7 @@ theorem tendsto_integral_log_integral_exp_monotonePathRecursion_of_tendsto_sub {
         (measurable_array_of_uncurry (ι := ℕ) (hq i)).aemeasurable).2 inferInstance⟩
   have hlim' : Tendsto Λ' l (𝓝 (Γ.map fun B k k' => κ (B k k'))) :=
     tendsto_overlapLaw_map_of_tendsto_sub hR hq hκ hsub hΛ (fun _ => rfl) hlim
-  have hpsd := ae_posSemidef_of_tendsto_gaussian_covariance_array (C := id) continuous_id hq hg
-    hgq (fun _ => rfl) hlim'
-  have hΓ' := hΓ.map hκm.measurable (ae_of_ae_map hκ'.aemeasurable hpsd)
+  have hΓ' := isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub hR hq hκ hsub hg hgq hΛ hlim hΓ
   rw [hκ1] at hΓ'
   refine tendsto_integral_log_integral_exp_monotonePathRecursion hf hO hq hq1 hG hgm hg hg0 hgq
     (fun _ => rfl) hlim' hΓ' (hp.comp (θ := fun x => max (κ x) 0)

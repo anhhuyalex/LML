@@ -109,7 +109,7 @@ private theorem measurePreserving_neg_stdGaussian :
 
 /-- A Lipschitz function is differentiable at `c + b • v` for almost every Gaussian `v`, if
 `b ≠ 0`. -/
-private theorem ae_differentiableAt_comp_add_smul_stdGaussian {f : E → ℝ} {K : ℝ≥0}
+theorem ae_differentiableAt_comp_add_smul_stdGaussian {f : E → ℝ} {K : ℝ≥0}
     (hf : LipschitzWith K f) (c : E) {b : ℝ} (hb : b ≠ 0) :
     ∀ᵐ v ∂stdGaussian E, DifferentiableAt ℝ f (c + b • v) := by
   have hsmul : QuasiMeasurePreserving (fun v : E => b • v) volume volume := by

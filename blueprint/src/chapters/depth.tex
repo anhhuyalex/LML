@@ -595,7 +595,7 @@ Let $k,d,r\in\mathbb N$.
 
 \begin{lemma}[The number of monomials]\label{lem:depth:monomial-count}
   \uses{def:multiIndex}
-  \lean{Depth.numMultiIndices_eq_card_piAntidiag, Depth.numMultiIndices_eq_choose, Depth.numMultiIndices_le}
+  \lean{Finset.card_biUnion_range_succ_piAntidiag, Depth.numMultiIndices_eq_choose, Depth.numMultiIndices_le}
 \litsource{It replaces the estimate $N\le d^r$ in the proof of Telgarsky, Lemma~5.4; see Remark~\ref{rem:depth:monomial-count}}
 The number of multi-indices of degree at most $r$ in $d$ variables is $\binom{d+r}r$, and $\binom{d+r}r\le(d+1)^r$.
 \end{lemma}

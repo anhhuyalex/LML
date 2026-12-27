@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpinLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
@@ -33,7 +33,7 @@ evaluated in `FreshSpin.lean`.
 * `SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field`: the limit of the free energy of the
   last spin in its cavity field, for every activation with a bounded derivative.
 * `SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment`: the limit of the increment,
-  for a finite family of activations.
+  for a family of activations with uniform bounds.
 * `SpinGlasses.exists_forall_neg_le_family_spin_increment`: a lower bound that is uniform in all
   parameters.
 
@@ -49,17 +49,9 @@ open scoped Matrix NNReal
 
 namespace SpinGlasses
 
-open scoped IsingPerturbation
+open scoped IsingPerturbation PerturbedPerceptron
 
 variable {Θ : Type*} {f : Θ → ℝ → ℝ}
-
-/-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
-local notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
-  ∑ a, f (τ a) patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
-
-/-- The cavity field `N^{-1/2} ∑ a, f'(field a) t a` of the last spin. -/
-local notation "cavity[" N ", " f ", " τ ", " σ ", " z ", " t "]" =>
-  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv (f (τ b)) patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
 
 /-- The sampled arrays of the patterns `x` and of the replicas `σ`, if the pattern `b` has the
 activation `f (τ b)`: the array of the overlaps and of the empirical covariances
@@ -93,35 +85,19 @@ theorem tendsto_integral_sq_cavity_correction_sub {ι : Type*} {l : Filter ι} {
         patternField[N i, σ, z.1 b] * deriv (f (τ i b)) patternField[N i, σ, z.1 b]) - c) ^ 2
           ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
             ∂(patternLaw[M i, N i].prod tensorField[N i])) l (𝓝 0) := by
-  rcases eq_or_neBot l with rfl | _
-  · exact tendsto_bot
   have hf1 (θ : Θ) := measurable_deriv (f θ)
   have hf2 (θ : Θ) := measurable_deriv (deriv (f θ))
-  have hms := (Measure.tendsto_integral_of_tendsto_bind_map_infinitePi
+  refine Measure.tendsto_integral_integral_sq_sub_of_ae_eq
     (fun i => measurable_count_tilted _
       (measurable_perturbedPerceptron_energy (fun b => hf (τ i b)) (s i) (y i)))
-    (fun i => by fun_prop) hΛ hlim (S := Unit) (e := fun _ => 0) (injective_of_subsingleton _)
-    (g := fun X => (X.2 0 - c) ^ 2) (by fun_prop)
-    (F := fun i ω ρ => ((N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, ρ (), ω.1 b]
-      - patternField[N i, ρ (), ω.1 b] * deriv (f (τ i b)) patternField[N i, ρ (), ω.1 b]) - c) ^ 2)
-    (fun i => measurable_from_prod_countable_left fun ρ => by
-      simp only [uncurry_apply_pair]; fun_prop) (fun i ω σ => rfl) (C := (r * max D 0 + |c|) ^ 2)
-    (.of_forall fun i ω ρ => by
-      rw [abs_pow]
-      refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans ?_) 2
-      gcongr
-      exact Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i) (le_max_right _ _)
-        fun _ _ => (hD _ _).trans (le_max_left _ _))).2
-  have hms0 : ∫ X, (X.2 0 - c) ^ 2 ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) = 0 := by
-    refine integral_eq_zero_of_ae (hc.mono fun X hX => ?_)
-    simp [hX]
-  rw [hms0] at hms
-  simp only [fun (i : ι) (z : disorder[M i, N i])
-    (ν : Measure (Fin (N i) → ℤˣ)) => integral_pi_unique (ι := Unit) ν fun σ =>
-      ((N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, σ, z.1 b] -
-        patternField[N i, σ, z.1 b] * deriv (f (τ i b)) patternField[N i, σ, z.1 b]) - c) ^ 2]
-      at hms
-  exact hms
+    (fun i => by fun_prop) hΛ hlim (g := fun X => X.2 0) (by fun_prop) 0
+    (F := fun i ω σ => (N i : ℝ)⁻¹ * ∑ b, (deriv (deriv (f (τ i b))) patternField[N i, σ, ω.1 b] -
+      patternField[N i, σ, ω.1 b] * deriv (f (τ i b)) patternField[N i, σ, ω.1 b]))
+    (fun i => measurable_from_prod_countable_left fun σ => by
+      simp only [uncurry_apply_pair]; fun_prop) (fun i ω σ => rfl) (C := r * max D 0)
+    (.of_forall fun i ω σ => ?_) hc
+  exact Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i) (le_max_right _ _)
+    fun _ _ => (hD _ _).trans (le_max_left _ _)
 
 /-- **The free energy of the last spin in the limit.** Let `f` be measurable with a bounded
 derivative. If the arrays of the overlaps and of the empirical covariances converge, if the
@@ -164,30 +140,45 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
           ∂(patternLaw[M i, N i].prod tensorField[N i])) l (𝓝 L) ∧
       isingEntropy p = ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
         EReal) := by
+  have hHm (i : ι) (σ : Fin (N i) → ℤˣ) : Measurable fun z : disorder[M i, N i] =>
+      energy[N i, f, τ i, s i, y i, σ, z] :=
+    measurable_perturbedPerceptron_energy (fun b => hfm (τ i b)) (s i) (y i) σ
   have hGm (i : ι) := measurable_count_tilted
     (fun (z : disorder[M i, N i]) (σ : Fin (N i) → ℤˣ) => energy[N i, f, τ i, s i, y i, σ, z])
-      (measurable_perturbedPerceptron_energy (fun b => hfm (τ i b)) (s i) (y i))
+      (hHm i)
   have hf1 (θ : Θ) := measurable_deriv (f θ)
   have hsq (i : ι) (c c' : Fin (M i) → ℝ) : ((√(N i : ℝ))⁻¹ • c) ⬝ᵥ ((√(N i : ℝ))⁻¹ • c') =
       (N i : ℝ)⁻¹ * ∑ b, c b * c' b := by
     rw [smul_dotProduct, dotProduct_smul, smul_smul]
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    rfl
-  have fresh := exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct (l := l)
+    exact congrArg (· * _) (by rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
+  -- without external field the mean of the new spin is zero by symmetry
+  have hmean (i : ι) (z : disorder[M i, N i]) := integral_added_spin_eq_zero
+    (fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
+      fun σ => (√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, σ, z.1 b]
+  simp only [smul_dotProduct, smul_eq_mul] at hmean
+  have fresh := exists_tendsto_stepPathConjugate_eq_of_added_spin (l := l)
+    (S := fun i => Fin (N i) → ℤˣ) (K := fun i => Fin (M i)) (e := 0) (b := 0) (m := 0)
+    (hb := by simp)
     (A := fun i => disorder[M i, N i]) (μ := fun i => patternLaw[M i, N i].prod tensorField[N i])
-    (R := fun i _ σ σ' => overlap[N i, σ, σ']) (fun i => by fun_prop)
+    (R := fun i _ σ σ' => overlap[N i, σ, σ']) (fun i σ σ' => measurable_const)
     (v := fun i z σ => (√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, σ, z.1 b])
-    (fun i => by simp only [uncurry_def]; fun_prop) (V := (r * (D₁ * D₁)).toNNReal)
-    (fun i z σ => ?_) hGm (Λ := fun i => (Λ i).map Prod.fst) (fun i => ?_) (Λ' := Λ'.map Prod.fst)
+    (fun i σ => by fun_prop) (V := (r * (D₁ * D₁)).toNNReal)
+    (H := fun i z σ => energy[N i, f, τ i, s i, y i, σ, z])
+    (W := fun i z t x => energy[N i, f, τ i, s i, y i, x.1, z] +
+      ((x.2 : ℤ) : ℝ) * cavity[N i, f, τ i, x.1, z, t])
+    (fun i z σ => ?_) hHm (Λ := fun i => (Λ i).map Prod.fst) (fun i => ?_) (Λ' := Λ'.map Prod.fst)
     (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim continuous_fst) hΓ ?_ ha ha0
-    ?_ (fun D E hE => ?_) hp
-  · simpa only [smul_dotProduct, smul_eq_mul] using fresh
+    ?_ (fun i z t x => by simp only [zero_mul, zero_add, smul_dotProduct, smul_eq_mul])
+    (by simp only [smul_dotProduct, smul_eq_mul, hmean, integral_zero]; exact tendsto_const_nhds)
+    (tendsto_integral_cavity_spin_mul_sub hN hfm hδ hexch) hp
+  · simpa only [stepPathConjugate_magnetizationFieldFunctional_zero, zero_add, zero_mul, sub_zero,
+      smul_dotProduct, smul_eq_mul, Real.exp_zero, mul_one, zero_pow two_ne_zero, zero_div]
+      using fresh
   · -- the variance of the cavity field
     rw [hsq]
     refine (le_abs_self _).trans ((Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le (hr i)
       (mul_self_nonneg D₁) fun b _ => ?_).trans (Real.le_coe_toNNReal _))
-    rw [abs_mul]
-    exact mul_le_mul (hD₁ _ _) (hD₁ _ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ (τ i b) 0))
+    exact abs_mul_le_mul_of_abs_le (hD₁ _ _) (hD₁ _ _)
   · simp only [hsq]
     rw [ProbabilityMeasure.toMeasure_map, hΛ i, Measure.map_bind
         (Measure.measurable_map_of_measurable_of_measurable_uncurry
@@ -199,16 +190,17 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
     rfl
   · exact (ae_map_iff measurable_fst.aemeasurable
       (measurableSet_setOf_snd_eq_comp_fst ha.measurable (a 1))).2 haΛ
-  · simpa only [smul_dotProduct, smul_eq_mul] using
-      tendsto_integral_cosh_tilt_fresh_spin_sub hN hfm hδ hexch D E hE
 
 /-- **The increment of the free energy in the number of spins converges to the Ising entropy**
 of the quantile path `p` of the overlap, plus `log 2`, if the pattern `b` has the activation
-`f (τ i b)` of a finite family. In particular the entropy of `p` is finite. -/
-theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : Type*} {l : Filter ι}
+`f (τ i b)`. The family `f` can be infinite: the functions are of class `C ^ 3`, they vanish outside
+a common ball, and their third derivatives have a common bound. In particular the entropy of `p` is
+finite. -/
+theorem exists_tendsto_isingEntropy_eq_family_spin_increment {R D : ℝ} {ι : Type*} {l : Filter ι}
     [l.NeBot] {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {r : ℝ}
     (hr : ∀ i, (M i : ℝ) / N i ≤ r) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {τ : ∀ i, Fin (M i) → Θ} {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {τ : ∀ i, Fin (M i) → Θ} {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
       (hs' : ∀ i, 0 ≤ s' i)
     (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
     (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0))
@@ -235,17 +227,16 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
           ∫ z, Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, f, τ i, s i, y i, σ, z])
             ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2) l (𝓝 S) := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
   have hr0 : 0 ≤ r := by
     obtain ⟨i⟩ := l.nonempty_of_neBot
     exact (by positivity : (0 : ℝ) ≤ M i / N i).trans (hr i)
+  -- the error of the comparison with a linear cavity field
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD (max r |c|)
+  obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   -- the cavity correction is close to `c` in mean square
   have hms := tendsto_integral_sq_cavity_correction_sub hr hfm hD hΛ hlim
     (haΛ.mono fun X hX => (hX 0).2.2)
-  -- the error of the comparison with a linear cavity field
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc (r := max r |c|)
-    (hr0.trans (le_max_left _ _))
   have key := fun i => hC (N i) (M i) (hN0 i) ((hr i).trans (le_max_left _ _)) (τ i) (s i) (s' i)
     (hs i) (hs' i) (y i) (hy i) c (le_max_right _ _) _ le_rfl
   have hδ := ((hms.add (tendsto_inv_atTop_nhds_zero_nat.comp hN)).sqrt.add
@@ -266,18 +257,21 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
   ring
 
 /-- One more spin decreases the mean of `log ∑ exp` by at most a constant that does not depend on
-the activations `f (τ b)` of the patterns, for a finite family `f`. -/
-theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {r : ℝ} (hr : 0 ≤ r) : ∃ C, ∀ (N M : ℕ), N ≠ 0 →
+the activations `f (τ b)` of the patterns, for a family `f`
+of functions of class `C ^ 3` that vanish outside a common ball and have a common bound for their
+third derivatives. -/
+theorem exists_forall_neg_le_family_spin_increment {R D : ℝ} (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r : ℝ} (hr : 0 ≤ r) : ∃ C, ∀ (N M : ℕ), N ≠ 0 →
       (M : ℝ) / N ≤ r → ∀ (τ : Fin M → Θ) (s s' : ℝ), 0 ≤ s → 0 ≤ s' → |s' ^ 2 - s ^ 2| ≤ 1 →
         s ^ 2 / (N + 1) ≤ 1 → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
           -C ≤ ∫ z, Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp energy[N + 1, f, τ, s', y, σ, z])
               ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
             ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, τ, s, y, σ, z])
               ∂(patternLaw[M, N].prod tensorField[N]) := by
-  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc hr
-  obtain ⟨-, -, D, -, -, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
-    (fun θ => (hf θ).of_le (by norm_num)) hfc
+  obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hR hD r
+  obtain ⟨-, -, D, -, -, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   refine ⟨C * (√((r * D) ^ 2 + 1) + (1 + 1)), fun N M hN hMN τ s s' hs hs' hss hsN y hy => ?_⟩
   have h := (abs_le.1 (hC N M hN hMN τ s s' hs hs' y hy 0 (by simpa using hr)
     (√((r * D) ^ 2 + 1) + (1 + 1)) ?_).1).1

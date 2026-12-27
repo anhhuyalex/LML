@@ -212,8 +212,8 @@ Lemma~\ref{lem:sg-tal:st-centering}(4). Now $X^k\le(Y+C)^k\le2^{k-1}(Y^k+C^k)$.
 \end{proof}
 
 \begin{lemma}[Operator norm of a Gaussian matrix]\label{lem:sg-tal:st-gaussian-norm}
-  \lean{card_le_of_pairwise_two_mul_le_norm_sub,
-        exists_finset_closedBall_net,
+  \lean{TauCeti.card_le_of_le_dist_of_subset_closedBall,
+        TauCeti.exists_finset_isCover_of_subset_closedBall,
         exists_finset_unitBall_net,
         ContinuousLinearMap.opNorm_le_four_mul_of_net,
         ContinuousLinearMap.exists_finset_opNorm_le_four_mul_abs_inner,
@@ -8095,6 +8095,10 @@ since $m_{\theta'}$ is decreasing. The bound from below is the same, so $\kappa$
         ProbabilityTheory.neg_mul_le_log_integral_exp_comp_shift,
         ProbabilityTheory.continuous_smoothedPotential,
         ProbabilityTheory.exists_confining_random_constraints,
+        SpinGlasses.ShcherbinaTirozzi.pathField,
+        SpinGlasses.ShcherbinaTirozzi.pathField_def,
+        SpinGlasses.ShcherbinaTirozzi.pathEnergy,
+        SpinGlasses.ShcherbinaTirozzi.pathEnergy_def,
         SpinGlasses.exists_confining_path,
         SpinGlasses.path_freeEnergy_add_mul_le_of_selfOverlap_eq,
         SpinGlasses.exists_path_confinement}

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RotationExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.DiagonalQuadraticForm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import Mathlib.Algebra.Order.Chebyshev
@@ -19,18 +21,19 @@ import Mathlib.Algebra.Order.Chebyshev
 Rotate every coordinate of a vector `b : ι → ℝ` by a small angle `θ` towards an independent
 standard Gaussian coordinate, up to a common sign `z`: the new field is
 `cos θ * b a + sin θ * (z * t a)`. This is how the field of a perceptron changes when one spin `z`
-is added, with `θ = arctan (1 / √N)`. Every coordinate has a function `f (τ a)` of a finite family
-of compactly supported functions of class `C ^ 3`. This file controls the increment
+is added, with `θ = arctan (1 / √N)`. Every coordinate has a function `f (τ a)` of a family of
+functions of class `C ^ 3` that vanish outside a common ball and have a common bound for their third
+derivatives. A finite family of functions with compact support has these bounds. This file controls
+the increment
 `A t = ∑ a, (f (τ a) (cos θ * b a + sin θ * (z * t a)) - f (τ a) (b a))`, with constants that do not
 depend on `τ`, on `b`, on the sign or on the number of coordinates. One function is the case of a
 family with one member.
 
-* `HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le`: `f'' - x f'` is bounded.
-* `exists_forall_abs_le_of_contDiff_two`: common bounds of `f`, `f'` and `f'' - x f'` for a finite
-  family.
+* `exists_forall_abs_le_of_norm_iteratedDeriv_le`: common bounds of `f`, `f'` and `f'' - x f'`.
 * `abs_integral_sub_le_of_abs_sub_quadratic_le`: the mean of a function that is close to a
   quadratic polynomial.
 * `exists_forall_abs_integral_comp_rotation_sub_le`: the mean of one summand is `O(θ ^ 2)`.
+* `exists_forall_abs_integral_sum_rotation_sub_le`: the mean of `A` is `O(card ι * θ ^ 2)`.
 * `exists_forall_integral_exp_sum_rotation_sub_le`: the exponential moments of `A` are at most
   `exp (C * card ι * θ ^ 2)`. They stay bounded when `card ι` is of order `θ⁻²`.
 * `sq_sum_rotation_sub_le`: the pointwise bound for the error of the second-order expansion.
@@ -45,31 +48,27 @@ family with one member.
 open MeasureTheory Set
 open scoped ENNReal Matrix
 
-/-- For a function of class `C ^ 2` with compact support, `f'' - x f'` is bounded. This is the
-generator of the Ornstein–Uhlenbeck semigroup applied to `f`. -/
-theorem HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le {f : ℝ → ℝ}
-    (hfc : HasCompactSupport f) (hf : ContDiff ℝ 2 f) :
-    ∃ D, ∀ x, |deriv (deriv f) x - x * deriv f x| ≤ D := by
-  have h1 : ContDiff ℝ 1 (deriv f) := (contDiff_succ_iff_deriv (n := 1).1 hf).2.2
-  exact (hfc.deriv.deriv.sub (hfc.deriv.mul_left (f := fun x : ℝ => x))).exists_bound_of_continuous
-    ((h1.continuous_deriv le_rfl).sub (continuous_id.mul h1.continuous))
-
 namespace ProbabilityTheory
 
-/-- Common bounds for a finite family of twice continuously differentiable functions with compact
-support, for their derivatives, and for the functions `f'' - x f'`. -/
-theorem exists_forall_abs_le_of_contDiff_two {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
-    (hf : ∀ θ, ContDiff ℝ 2 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ)) :
+/-- Common bounds for the functions of a family, for their derivatives, and for the functions
+`f'' - x f'`. The functions are of class `C ^ n` for some `n ≥ 2`, they vanish outside a common
+ball, and their `n`-th derivatives have a common bound. The function `f'' - x f'` is the generator
+of the Ornstein–Uhlenbeck semigroup applied to `f`. -/
+theorem exists_forall_abs_le_of_norm_iteratedDeriv_le {Θ : Type*} {f : Θ → ℝ → ℝ} {R D : ℝ} {n : ℕ}
+    (hn : 2 ≤ n) (hf : ∀ θ, ContDiff ℝ n (f θ)) (hR : ∀ θ x, R < ‖x‖ → f θ x = 0)
+    (hD : ∀ θ x, ‖iteratedDeriv n (f θ) x‖ ≤ D) :
     ∃ B D₁ D₂ : ℝ, (∀ θ x, |f θ x| ≤ B) ∧
       (∀ θ x, |deriv (f θ) x| ≤ D₁) ∧ 0 ≤ D₂ ∧
         ∀ θ x, |deriv (deriv (f θ)) x - x * deriv (f θ) x| ≤ D₂ := by
-  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  obtain ⟨D₁, hD₁⟩ := HasCompactSupport.exists_forall_norm_le (fun θ => (hfc θ).deriv)
-    fun θ => (hf θ).continuous_deriv (by norm_num)
-  obtain ⟨D₂, hD₂0, hD₂⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
-    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
-      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf θ)
-  exact ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩
+  have h0 := fun θ => norm_iteratedDeriv_le_of_forall_lt_norm (hf θ) (hR θ) (hD θ) n.zero_le
+  have h1 := fun θ => norm_iteratedDeriv_le_of_forall_lt_norm (hf θ) (hR θ) (hD θ)
+    (one_le_two.trans hn)
+  have h2 := fun θ => norm_iteratedDeriv_le_of_forall_lt_norm (hf θ) (hR θ) (hD θ) hn
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, iteratedDeriv_one, Real.norm_eq_abs]
+    at h0 h1 h2
+  refine ⟨_, _, |D * (2 * |R| + 1) ^ (n - 2) + |R| * (D * (2 * |R| + 1) ^ (n - 1))|, h0, h1,
+    abs_nonneg _, fun θ x => ((abs_sub _ _).trans (add_le_add (h2 θ x)
+      (norm_smul_deriv_le_of_forall_lt_norm (hR θ) (h1 θ) x))).trans (le_abs_self _)⟩
 
 /-- If a function is close to a quadratic polynomial, then its mean is close to the mean of the
 polynomial. -/
@@ -87,36 +86,37 @@ theorem abs_integral_sub_le_of_abs_sub_quadratic_le {μ : Measure ℝ} [IsProbab
   exact norm_integral_sub_integral_le_of_norm_sub_le hg (h12.add (integrable_const c)) hε
     (ae_of_all _ h)
 
-variable {f : ℝ → ℝ}
+variable {Θ : Type*} {f : Θ → ℝ → ℝ} {R D : ℝ}
 
-/-- **The mean increment under a small rotation** is of second order, uniformly in the point and in
-the sign: the first-order term is a centred Gaussian. -/
-theorem exists_forall_abs_integral_comp_rotation_sub_le (hf : ContDiff ℝ 3 f)
-    (hfc : HasCompactSupport f) : ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s z : ℝ, z ^ 2 = 1 →
-      |∫ w, (f (Real.cos θ * s + Real.sin θ * (z * w)) - f s) ∂gaussianReal 0 1| ≤ C * θ ^ 2 := by
-  obtain ⟨C, hC, h⟩ := exists_forall_abs_comp_rotation_sub_le hf hfc
-  obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
-  obtain ⟨D, hD⟩ := hfc.exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf.of_le (by norm_num))
-  simp only [Real.norm_eq_abs] at hB
+/-- **The mean increment under a small rotation** is of second order, uniformly in the function of
+the family, in the point and in the sign: the first-order term is a centred Gaussian. -/
+theorem exists_forall_abs_integral_comp_rotation_sub_le (hf : ∀ ϑ, ContDiff ℝ 3 (f ϑ))
+    (hR : ∀ ϑ x, R < ‖x‖ → f ϑ x = 0) (hD : ∀ ϑ x, ‖iteratedDeriv 3 (f ϑ) x‖ ≤ D) :
+    ∃ C, 0 ≤ C ∧ ∀ ϑ, ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s z : ℝ, z ^ 2 = 1 →
+      |∫ w, (f ϑ (Real.cos θ * s + Real.sin θ * (z * w)) - f ϑ s) ∂gaussianReal 0 1| ≤
+        C * θ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := exists_forall_abs_comp_rotation_sub_le hf hR hD
+  obtain ⟨B, -, D, hB, -, hD0, hD⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
   have hM : Integrable (fun w : ℝ => 1 + |w| ^ 3) (gaussianReal 0 1) :=
     (integrable_const 1).add integrable_abs_pow_three_gaussianReal_and_le.1
   have hE : 0 ≤ ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := integral_nonneg fun w => by positivity
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  refine ⟨D / 2 + C * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1, by positivity, fun θ hθ s z hz => ?_⟩
-  have hi : Integrable (fun w => f (Real.cos θ * s + Real.sin θ * (z * w)) - f s)
+  refine ⟨D / 2 + C * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1, by positivity,
+    fun ϑ θ hθ s z hz => ?_⟩
+  have hi : Integrable (fun w => f ϑ (Real.cos θ * s + Real.sin θ * (z * w)) - f ϑ s)
       (gaussianReal 0 1) :=
-    .of_bound (by have := hf.continuous; fun_prop) (B + B) (ae_of_all _ fun w =>
-      (norm_sub_le _ _).trans (add_le_add (hB _) (hB _)))
+    .of_bound (by have := (hf ϑ).continuous; fun_prop) (B + B) (ae_of_all _ fun w =>
+      (norm_sub_le _ _).trans (add_le_add (hB _ _) (hB _ _)))
   have h1 := abs_integral_sub_le_of_abs_sub_quadratic_le (memLp_id_gaussianReal 2) hi
-    (hM.const_mul (C * θ ^ 3)) (θ * (z * deriv f s)) (θ ^ 2 / 2 * deriv (deriv f) s)
-    (-(θ ^ 2 / 2 * (s * deriv f s))) fun w => by
-      have := h θ hθ s (z * w)
+    (hM.const_mul (C * θ ^ 3)) (θ * (z * deriv (f ϑ) s)) (θ ^ 2 / 2 * deriv (deriv (f ϑ)) s)
+    (-(θ ^ 2 / 2 * (s * deriv (f ϑ) s))) fun w => by
+      have := h ϑ θ hθ s (z * w)
       rw [abs_mul, (sq_eq_sq₀ (abs_nonneg z) zero_le_one).1 (by rw [sq_abs, hz, one_pow]),
         one_mul] at this
       convert this using 2
-      linear_combination θ ^ 2 / 2 * deriv (deriv f) s * w ^ 2 * hz
+      linear_combination θ ^ 2 / 2 * deriv (deriv (f ϑ)) s * w ^ 2 * hz
   rw [integral_const_mul, integral_id_gaussianReal, integral_sq_gaussianReal_zero_one] at h1
-  have h2 := mul_le_mul_of_nonneg_left (hD s) (show 0 ≤ θ ^ 2 / 2 by positivity)
+  have h2 := mul_le_mul_of_nonneg_left (hD ϑ s) (show 0 ≤ θ ^ 2 / 2 by positivity)
   rw [← abs_of_nonneg (show 0 ≤ θ ^ 2 / 2 by positivity), ← abs_mul,
     abs_of_nonneg (show 0 ≤ θ ^ 2 / 2 by positivity)] at h2
   have h3 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
@@ -125,28 +125,72 @@ theorem exists_forall_abs_integral_comp_rotation_sub_le (hf : ContDiff ℝ 3 f)
   have h5 := abs_le.1 h2
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
-variable {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
+/-- For a family of functions `f ϑ` of class `C ^ 3` that vanish outside a common ball, with a
+common bound for the third derivatives, the functions `exp (c * f ϑ) - 1` have the same property. -/
+private theorem exists_forall_norm_iteratedDeriv_exp_mul_sub_one_le
+    (hf : ∀ ϑ, ContDiff ℝ 3 (f ϑ)) (hR : ∀ ϑ x, R < ‖x‖ → f ϑ x = 0)
+    (hD : ∀ ϑ x, ‖iteratedDeriv 3 (f ϑ) x‖ ≤ D) (c : ℝ) :
+    ∃ C, ∀ ϑ x, ‖iteratedDeriv 3 (fun x => Real.exp (c * f ϑ x) - 1) x‖ ≤ C := by
+  have hj (j : ℕ) (hj : j ≤ 3) (ϑ : Θ) (x : ℝ) : ‖iteratedDeriv j (fun x => c * f ϑ x) x‖ ≤
+      |c| * (|D| * (2 * |R| + 1) ^ 3) := by
+    rw [iteratedDeriv_const_mul_field, norm_mul]
+    refine mul_le_mul_of_nonneg_left ((norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ)
+      (fun x => (hD ϑ x).trans (le_abs_self D)) hj x).trans ?_) (norm_nonneg c)
+    gcongr
+    · linarith [abs_nonneg R]
+    · exact Nat.sub_le _ _
+  obtain ⟨C, -, hC⟩ := exists_norm_iteratedDeriv_exp_comp_le_of_forall_le 3
+    (|c| * (|D| * (2 * |R| + 1) ^ 3))
+  refine ⟨C * Real.exp (|c| * (|D| * (2 * |R| + 1) ^ 3)), fun ϑ x => ?_⟩
+  have h := (hC (fun x => c * f ϑ x) _
+    (fun x => (le_abs_self _).trans (by simpa using hj 0 (by norm_num) ϑ x))
+    (fun j h3 => (contDiff_const.mul (hf ϑ)).differentiable_iteratedDeriv j (mod_cast h3))
+    fun j _ h3 x => hj j h3 ϑ x).2 3 le_rfl x
+  rw [iteratedDeriv_eq_iterate] at h ⊢
+  rwa [iterate_deriv_sub_const (by norm_num)]
+
+/-- **The mean of a sum of rotation increments** is at most `C |ι| θ²`. The first-order terms
+vanish, because the new variables are centered. -/
+theorem exists_forall_abs_integral_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D) :
+    ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ (ι : Type*) [Fintype ι] (τ : ι → Θ) (b : ι → ℝ) (z : ℝ),
+      z ^ 2 = 1 →
+      |∫ t : ι → ℝ, ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a))
+        ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤ C * Fintype.card ι * θ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := exists_forall_abs_integral_comp_rotation_sub_le hf hR hD
+  obtain ⟨B, -, -, hB, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  refine ⟨C, hC, fun θ hθ ι _ τ b z hz => ?_⟩
+  have hc (a : ι) : Continuous fun v =>
+      f (τ a) (Real.cos θ * b a + Real.sin θ * (z * v)) - f (τ a) (b a) := by
+    have := (hf (τ a)).continuous
+    fun_prop
+  have hi (a : ι) : Integrable (fun t : ι → ℝ =>
+      f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a))
+      (Measure.pi fun _ => gaussianReal 0 1) :=
+    .of_bound ((hc a).comp (continuous_apply a)).aestronglyMeasurable (B + B) (ae_of_all _ fun t =>
+      (norm_sub_le _ _).trans (add_le_add (hB _ _) (hB _ _)))
+  rw [integral_finsetSum _ fun a _ => hi a]
+  refine (Finset.abs_sum_le_card_mul_of_abs_le _ fun a => (congrArg abs (integral_comp_eval
+    (μ := fun _ : ι => gaussianReal 0 1) (hc a).aestronglyMeasurable)).trans_le
+      (h (τ a) θ hθ (b a) z hz)).trans_eq (by ring)
 
 /-- **The exponential moments of the total increment** under a small rotation of independent
-coordinates, where the coordinate `a` has the function `f (τ a)` of a finite family, are at most
+coordinates, where the coordinate `a` has the function `f (τ a)` of the family, are at most
 `exp (C * card ι * θ ^ 2)`. -/
 theorem exists_forall_integral_exp_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) (c : ℝ) :
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D) (c : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ (ι : Type*) [Fintype ι] (τ : ι → Θ) (b : ι → ℝ) (z : ℝ),
       z ^ 2 = 1 →
       ∫ t : ι → ℝ, Real.exp (c * ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a)
         (b a)))
         ∂(Measure.pi fun _ => gaussianReal 0 1) ≤ Real.exp (C * Fintype.card ι * θ ^ 2) := by
-  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  obtain ⟨C, hC, h⟩ := Finite.exists_ge_forall_of_monotone (c := (0 : ℝ)) (Q := fun ϑ C =>
-      ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s z : ℝ, z ^ 2 = 1 → |∫ w, (Real.exp (c * f ϑ (Real.cos θ * s +
-        Real.sin θ * (z * w))) - 1 - (Real.exp (c * f ϑ s) - 1)) ∂gaussianReal 0 1| ≤ C * θ ^ 2)
-    (fun ϑ C C' hCC h θ hθ s z hz => (h θ hθ s z hz).trans (by gcongr)) fun ϑ => by
-      have := hf ϑ
-      obtain ⟨C, -, h⟩ := exists_forall_abs_integral_comp_rotation_sub_le
-        (f := fun x => Real.exp (c * f ϑ x) - 1) (by fun_prop)
-        ((hfc ϑ).comp_left (g := fun y => Real.exp (c * y) - 1) (by simp))
-      exact ⟨C, h⟩
+  obtain ⟨B, -, -, hB, -⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le (by norm_num) hf hR hD
+  obtain ⟨D', hD'⟩ := exists_forall_norm_iteratedDeriv_exp_mul_sub_one_le hf hR hD c
+  obtain ⟨C, hC, h⟩ := exists_forall_abs_integral_comp_rotation_sub_le (R := R)
+    (f := fun ϑ x => Real.exp (c * f ϑ x) - 1) (fun ϑ => by have := hf ϑ; fun_prop)
+    (fun ϑ x hx => by simp [hR ϑ x hx]) hD'
   refine ⟨Real.exp (|c| * B) * C, by positivity, fun θ hθ ι _ τ b z hz => ?_⟩
   simp only [Finset.mul_sum, Real.exp_sum]
   rw [integral_fintype_prod_eq_prod (fun a x => Real.exp (c *
@@ -307,12 +351,13 @@ theorem integral_sq_sum_rotation_sub_le {ι : Type*} [Fintype ι] {f f₁ f₂ :
     sq (f₁ _ _)]
 
 /-- **The second-order expansion of the total increment, in mean square.** The
-coordinate `a` has the function `f (τ a)` of a finite family. The increment is the linear form
+coordinate `a` has the function `f (τ a)` of the family. The increment is the linear form
 `z * w * ∑ a, f (τ a)' (b a) * t a` plus the constant `c / 2`, up to three errors that vanish
 when `card ι` is of order `θ⁻²` and `w` is close to `θ`, and a last one that compares `c` with the
 empirical second-order coefficient. The last square is the only error that depends on `b`. -/
 theorem exists_forall_integral_sq_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) : ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ (ι : Type*)
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D) :
+    ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ (ι : Type*)
       [Fintype ι] (τ : ι → Θ) (b : ι → ℝ) (z w c : ℝ), z ^ 2 = 1 →
       MemLp (fun t : ι → ℝ => ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a)
         (b a)) - (z * (w * ((fun a => deriv (f (τ a)) (b a)) ⬝ᵥ t)) + c / 2)) 2
@@ -322,20 +367,15 @@ theorem exists_forall_integral_sq_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ
           ∂(Measure.pi fun _ => gaussianReal 0 1) ≤
         C * (Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 + Fintype.card ι * (θ - w) ^ 2) +
           (θ ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b a) - b a * deriv (f (τ a)) (b a)) - c) ^ 2 := by
-  have hf1 (ϑ : Θ) : ContDiff ℝ 2 (deriv (f ϑ)) := (contDiff_succ_iff_deriv (n := 2).1 (hf ϑ)).2.2
-  have hf2 (ϑ : Θ) : ContDiff ℝ 1 (deriv (deriv (f ϑ))) :=
-    (contDiff_succ_iff_deriv (n := 1).1 (hf1 ϑ)).2.2
-  obtain ⟨C, hC, h⟩ := Finite.exists_ge_forall_of_monotone (c := (0 : ℝ)) (Q := fun ϑ C =>
-      ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s w : ℝ, |f ϑ (Real.cos θ * s + Real.sin θ * w) - f ϑ s -
-        θ * (w * deriv (f ϑ) s) - θ ^ 2 / 2 * (w ^ 2 * deriv (deriv (f ϑ)) s -
-          s * deriv (f ϑ) s)| ≤ C * θ ^ 3 * (1 + |w| ^ 3))
-    (fun ϑ C C' hCC h θ hθ s w => (h θ hθ s w).trans (by have := hθ.1; gcongr)) fun ϑ =>
-      (exists_forall_abs_comp_rotation_sub_le (hf ϑ) (hfc ϑ)).imp fun _ h => h.2
-  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  obtain ⟨D₁, hD₁⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (f θ) x|) fun θ =>
-    (hfc θ).deriv.exists_bound_of_continuous (hf1 θ).continuous
-  obtain ⟨D₂, hD₂⟩ := HasCompactSupport.exists_forall_norm_le (fun θ => (hfc θ).deriv.deriv)
-    fun θ => (hf2 θ).continuous
+  obtain ⟨C, hC, h⟩ := exists_forall_abs_comp_rotation_sub_le hf hR hD
+  have hB := fun ϑ => norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ) (hD ϑ) (Nat.zero_le 3)
+  have hD₁ := fun ϑ => norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ) (hD ϑ) (j := 1)
+    (by norm_num)
+  have hD₂ := fun ϑ => norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ) (hD ϑ) (j := 2)
+    (by norm_num)
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, Real.norm_eq_abs] at hB hD₁ hD₂
+  set D₁ := D * (2 * |R| + 1) ^ (3 - 1)
+  set D₂ := D * (2 * |R| + 1) ^ (3 - 2)
   set E := ∫ w : ℝ, (1 + |w| ^ 3) ^ 2 ∂gaussianReal 0 1
   have hE0 : 0 ≤ E := integral_nonneg fun w => sq_nonneg _
   refine ⟨4 * (C ^ 2 * E + D₁ ^ 2 + D₂ ^ 2), by positivity, fun θ hθ ι _ τ b z w c hz => ?_⟩

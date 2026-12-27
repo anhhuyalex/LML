@@ -125,8 +125,9 @@ theorem add_isingEntropy_le_of_ae_tendsto (hV : IsPathContinuous T V) {q : ℕ �
     {c : ℕ → ℝ} {c' : ℝ} (hc : Tendsto c atTop (𝓝 c'))
     (h : ∀ᶠ n in atTop, (V (q n) : EReal) + isingEntropy (q n) ≤ c n) :
     (V p : EReal) + isingEntropy p ≤ c' := by
-  have h1 := isingEntropy_le_of_ae_tendsto hq hlim
-    (L := fun n => ((c n - V (q n) : ℝ) : EReal))
+  have h1 : isingEntropy p ≤ ((c' - V p : ℝ) : EReal) := stepPathConjugate_le_of_ae_tendsto
+    (Ln := fun _ => isingFieldFunctional) (fun _ => tendsto_const_nhds) hq hlim
+    (c := fun n => ((c n - V (q n) : ℝ) : EReal))
     ((continuous_coe_real_ereal.tendsto _).comp (hc.sub (hV hq hp hlim)))
     (h.mono fun n hn => by
       rw [EReal.coe_sub]

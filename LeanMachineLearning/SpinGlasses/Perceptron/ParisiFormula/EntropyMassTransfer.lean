@@ -55,7 +55,7 @@ theorem IsStepPath.exists_field_of_lt_isingEntropy (hq : IsStepPath k ζ q) {B :
     (hB : (B : EReal) < isingEntropy (stepPath k ζ q)) :
     ∃ h, IsStepPath k ζ h ∧ B < isingFieldFunctional k ζ h +
       (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h (p + 1) * q (p + 1))) / 2 := by
-  simp only [isingEntropy, lt_iSup_iff] at hB
+  simp only [isingEntropy, stepPathConjugate_def, lt_iSup_iff] at hB
   obtain ⟨k', ζ', h', hh', hB⟩ := hB
   have hqm := hq.isMonotonePath le_rfl
   obtain ⟨H, hH, hHT, he, hle⟩ := hqm.exists_monotone_comp_field (hh'.isMonotonePath le_rfl)

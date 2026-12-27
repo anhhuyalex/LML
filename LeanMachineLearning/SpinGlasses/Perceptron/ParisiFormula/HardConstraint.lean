@@ -47,20 +47,6 @@ open scoped IsingPerturbation
 
 variable {f : ℝ → ℝ} {C : Set ℝ} {N M : ℕ} {α τ : ℝ}
 
-/-- The fields of all configurations in one standard Gaussian pattern are a Gaussian process. -/
-theorem isGaussianProcess_patternField (N : ℕ) :
-    IsGaussianProcess (fun (σ : Fin N → ℤˣ) (x : Fin N → ℝ) => patternField[N, σ, x])
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-  isGaussianProcess_dotProduct_pi_gaussianReal _
-
-/-- The covariance of the fields of two configurations in one pattern is their overlap. -/
-theorem integral_patternField_mul_patternField (σ σ' : Fin N → ℤˣ) :
-    ∫ x, patternField[N, σ, x] * patternField[N, σ', x]
-      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = overlap[N, σ, σ'] := by
-  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, dotProduct, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [← Real.sqrt_inv, mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
-
 /-- **A uniform configuration rarely has a large overlap with a given one:** the overlap is at least
 `t` with probability at most `exp (-N t² / 2)`. -/
 theorem measureReal_uniformOn_le_overlap_le (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) (σ : Fin N → ℤˣ) :

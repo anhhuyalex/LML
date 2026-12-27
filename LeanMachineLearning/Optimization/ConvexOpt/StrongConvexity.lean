@@ -31,6 +31,7 @@ The key inequalities are:
 | `ConvexOpt.IsStronglyConvex.existsUnique_forall_le` | existence and uniqueness of the minimizer |
 | `ConvexOpt.gd_strongly_convex_convergence` | Theorem 7.5: linear rate `(1 - mu/β)ᵗ` for GD |
 | `ConvexOpt.gf_strongly_convex_convergence` | Theorem 7.6: exponential rate `exp(-2mut)` for GF |
+| `ConvexOpt.gf_obj_convergence_of_mul_sub_le_norm_gradient_sq` | rate under PL |
 | `ConvexOpt.gf_strongly_convex_exists_minimizer` | Theorem 7.6: the minimizer exists, both rates |
 | `ConvexOpt.gd_strongly_convex_ref` | Theorem 7.7: combined bound with reference point `z` |
 
@@ -177,6 +178,21 @@ theorem IsStronglyConvex.mul_sub_le_norm_gradient_sq {f : E → ℝ} {mu : ℝ} 
   have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (gradient f w) (v - w))
   nlinarith [sq_nonneg (‖gradient f w‖ - mu * ‖v - w‖)]
 
+/-- **Linear convergence under the Polyak–Łojasiewicz inequality**: if
+`c (f(w(s)) - f⋆) ≤ ‖∇f(w(s))‖²` along a gradient flow trajectory, then
+`f(w(t)) - f⋆ ≤ (f(w(0)) - f⋆) · exp(-c t)`. Neither convexity nor a minimizer is needed, and
+`f⋆` is any real number. -/
+theorem gf_obj_convergence_of_mul_sub_le_norm_gradient_sq {f : E → ℝ} {c fstar : ℝ} {w₀ : E}
+    {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) (hf : ∀ s, 0 ≤ s → DifferentiableAt ℝ f (w s))
+    (hpl : ∀ s, 0 < s → c * (f (w s) - fstar) ≤ ‖gradient f (w s)‖ ^ 2) {t : ℝ} (ht : 0 ≤ t) :
+    f (w t) - fstar ≤ (f w₀ - fstar) * exp (-c * t) := by
+  have h := gronwall_exponential_decay_Icc (E := fun s => f (w s) - fstar) (a := 0) (b := t)
+    (c := c)
+    ((hw.continuousOn_comp fun s hs => hf s hs.1).sub continuousOn_const)
+    (fun s hs => (hw.hasDerivAt_comp hs.1 (hf s hs.1.le)).sub_const fstar)
+    (fun s hs => by linarith [hpl s hs.1]) ⟨ht, le_rfl⟩
+  rwa [hw.init, sub_zero] at h
+
 /-- **Theorem 7.6** (Telgarsky 2021), objective value: under strong convexity,
 `f(w(t)) - f(z) ≤ (f(w(0)) - f(z)) · exp(-2 mu t)` along gradient flow. The source takes `z` to be
 the minimizer; the bound holds for every reference point. -/
@@ -184,12 +200,9 @@ theorem gf_strongly_convex_obj_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 <
     (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu)
     (z : E) {w₀ : E} {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     f (w t) - f z ≤ (f w₀ - f z) * exp (-2 * mu * t) := by
-  have h := gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (a := 0) (b := t)
-    (c := 2 * mu)
-    ((hw.continuousOn_comp fun s _ => hf _).sub continuousOn_const)
-    (fun s hs => (hw.hasDerivAt_comp hs.1 (hf _)).sub_const (f z))
-    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) ⟨ht, le_rfl⟩
-  rwa [hw.init, ← neg_mul, sub_zero] at h
+  rw [neg_mul 2 mu]
+  exact gf_obj_convergence_of_mul_sub_le_norm_gradient_sq hw (fun _ _ => hf _)
+    (fun s _ => hsc.mul_sub_le_norm_gradient_sq hmu (w s) z) ht
 
 /-- **Theorem 7.6** (Telgarsky 2021): a differentiable strongly convex function has a minimizer
 `z`, and along every gradient flow trajectory `‖w(t) - z‖²` and `f(w(t)) - f(z)` decay at the rate

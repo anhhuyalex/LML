@@ -88,7 +88,7 @@ lemma hoeffding_indicators_pi
       {ω : Fin m → Ω | (m : ℝ) * p + t < (Finset.univ.filter (fun j => ω j ∈ S)).card}
       ≤ Real.exp (- 2 * t ^ 2 / m) := by
   have hsub := hasSubgaussianMGF_sum_comp_pi (ι := Fin m) μ (ψ := S.indicator 1) (lo := 0) (hi := 1)
-    (measurable_one.indicator hS) (Eventually.of_forall fun x => by
+    (measurable_one.indicator hS).aemeasurable (Eventually.of_forall fun x => by
       by_cases hx : x ∈ S <;> simp [hx])
   refine (measureReal_mono fun ω hω => ?_).trans ((hsub.measure_ge_le ht).trans_eq ?_)
   · have hcard : ((Finset.univ.filter fun j => ω j ∈ S).card : ℝ) =

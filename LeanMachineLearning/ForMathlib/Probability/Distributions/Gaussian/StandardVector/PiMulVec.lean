@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
 /-!
@@ -18,6 +19,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 * `ProbabilityTheory.measurePreserving_smul_add_sub_smul`: the component of a standard Gaussian
   vector in the direction of a unit vector can be replaced by an independent standard Gaussian
   variable.
+* `ProbabilityTheory.measurePreserving_add_smul_prod`: a map that preserves the law of this
+  component and of an independent variable can be applied to the two, and the other components stay.
 -/
 
 public section
@@ -63,5 +66,39 @@ theorem measurePreserving_smul_add_sub_smul {κ : Type*} [Fintype κ] {e : κ �
   rw [← h1.map_eq, Measure.map_map (by fun_prop) h1.measurable, ← h.map_eq]
   refine congrArg (Measure.map · _) (funext fun p => ?_)
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- `measurePreserving_smul_add_sub_smul` with one more independent variable `t`. -/
+private theorem measurePreserving_smul_add_sub_smul_prod {κ β : Type*} [Fintype κ]
+    [MeasurableSpace β] {e : κ → ℝ} (he : e ⬝ᵥ e = 1) (μ : Measure β) [SFinite μ] :
+    MeasurePreserving (fun p : (ℝ × β) × (κ → ℝ) => (p.1.1 • e + (p.2 - (e ⬝ᵥ p.2) • e), p.1.2))
+      (((gaussianReal 0 1).prod μ).prod (Measure.pi fun _ : κ => gaussianReal 0 1))
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ) :=
+  ((measurePreserving_smul_add_sub_smul he).prod (.id μ)).comp
+    (measurePreserving_prod_right_comm _ μ _)
+
+/-- **Changing one component of a standard Gaussian vector together with an independent variable.**
+Let `e` be a unit vector, `x` a standard Gaussian vector and `t` an independent variable with the
+law `μ`. If the map `φ` sends the law of `(e · x, t)` to a law of the same form, then one can apply
+`φ` to this pair and keep the part of `x` that is orthogonal to `e`. -/
+theorem measurePreserving_add_smul_prod {κ β β' : Type*} [Fintype κ] [MeasurableSpace β]
+    [MeasurableSpace β'] {μ : Measure β} {μ' : Measure β'} [SFinite μ] [SFinite μ'] {e : κ → ℝ}
+    (he : e ⬝ᵥ e = 1) {φ : ℝ × β → ℝ × β'}
+    (hφ : MeasurePreserving φ ((gaussianReal 0 1).prod μ) ((gaussianReal 0 1).prod μ')) :
+    MeasurePreserving (fun p : (κ → ℝ) × β =>
+        (p.1 + ((φ (e ⬝ᵥ p.1, p.2)).1 - e ⬝ᵥ p.1) • e, (φ (e ⬝ᵥ p.1, p.2)).2))
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ)
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ') := by
+  have hS := measurePreserving_smul_add_sub_smul_prod he μ
+  have hφm := hφ.measurable
+  have h := (measurePreserving_smul_add_sub_smul_prod he μ').comp (hφ.prod (MeasurePreserving.id _))
+  refine ⟨by fun_prop, ?_⟩
+  rw [← hS.map_eq, Measure.map_map (by fun_prop) hS.measurable, ← h.map_eq]
+  refine congrArg (Measure.map · _) (funext fun p => ?_)
+  have h1 : e ⬝ᵥ (p.1.1 • e + (p.2 - (e ⬝ᵥ p.2) • e)) = p.1.1 := by
+    simp [dotProduct_add, dotProduct_sub, dotProduct_smul, he]
+  simp only [Function.comp_apply, h1, Prod.mk.eta]
+  refine Prod.ext ?_ rfl
+  simp only [Prod.map_fst, Prod.map_snd, id_eq]
+  module
 
 end ProbabilityTheory

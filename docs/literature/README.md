@@ -177,6 +177,7 @@ Added 24 December 2026. Sources for the convex-distance inequality.
 | --- | --- |
 | Talagrand_1995_concentration_isoperimetric_inequalities_product_spaces_math_9406212.pdf | The convex-distance inequality (Theorem 4.1.1), cited in the Hopfield chapter |
 | Pollard_2006_note_on_Talagrand_convex_hull_concentration_math_0611770.pdf | A short proof of the convex-distance inequality |
+| Boissard_LeGouic_2014_empirical_measures_Wasserstein_1105.5263.pdf | Rate of the Wasserstein law of large numbers from covering numbers (Proposition 1.1, Corollary 1.2); compare with van Handel, Problem 5.11. Added 26 December 2026 |
 
 ## Neural_networks
 
@@ -235,6 +236,7 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Kastening_2001_pedestrian_solution_2D_Ising_cond-mat_0104398.pdf | Self-contained transfer-matrix and fermion solution on the torus, two couplings |
 | Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
+| Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
 
 ## Cited but not stored
 

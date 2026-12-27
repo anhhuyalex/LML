@@ -174,6 +174,16 @@ theorem log_integral_exp_log_cosh_add_const_gaussianReal (x δ c : ℝ) :
   simp only [Real.exp_add, integral_mul_const]
   rw [Real.log_mul (integral_exp_pos hL).ne' (Real.exp_pos c).ne', h, Real.log_exp]
 
+/-- **Gaussian smoothing** with the weight `1` only adds half of the variance to
+`x ↦ log (2 cosh (x + h))`. -/
+theorem log_integral_exp_log_two_mul_cosh_add (h : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh (x + √s * y + h)))
+      ∂gaussianReal 0 1)) = fun x => Real.log (2 * Real.cosh (x + h)) + s / 2 := by
+  funext x
+  simp only [Real.log_two_mul_cosh, add_comm (Real.log 2), add_right_comm x,
+    log_integral_exp_log_cosh_add_const_gaussianReal, Real.sq_sqrt hs]
+  ring
+
 section Derivatives
 
 variable {U A : ℝ → ℝ} {D C C' : ℝ}

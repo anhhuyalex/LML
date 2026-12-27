@@ -207,8 +207,9 @@ theorem exists_continuousMap_integral_pi_tilted {ν : Measure E} [IsProbabilityM
       (by fun_prop)
   have hBX : BorelSpace ((R → R → X) × (R → E) × (R → E)) := inferInstance
   obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_log_integral_comp.{max u w w', u', v} hC'
-    ((Fintype.card R : ℝ≥0) ^ 2 * v) Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul
-    inv_exp_le_exp_abs_mul
+    ((Fintype.card R : ℝ≥0) ^ 2 * v) (K := 1) (K' := 1) (c := 1) Real.continuous_exp Real.exp_pos
+    (by simpa only [one_mul] using exp_le_exp_abs_mul)
+    (by simpa only [one_mul] using inv_exp_le_exp_abs_mul)
   choose T hT using fun t => exists_continuousMap_map_bind_infinitePi_pi_prod.{u, v} (X := X)
     (R := R) (ρ t) (j := id) continuous_id
   let t : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)
