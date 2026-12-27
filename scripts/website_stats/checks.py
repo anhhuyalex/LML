@@ -203,6 +203,36 @@ class DatasetChecks(unittest.TestCase):
             self.assertEqual((site / "index.html").read_text().count(
                 'data-lml-stats-navigation="true"'), 1)
 
+    def test_a_second_root_changes_no_count(self):
+        """A dataset that also has Statlib as a root, and the site of its LML slice."""
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            project, site, dataset, legacy = make_dataset_fixture(pathlib.Path(tmp))
+            expected = build(dataset, site, project, REPOSITORY, REVISION)
+            index = len(legacy["decls"])
+            with (dataset / "decls.jsonl").open("a") as nodes:
+                nodes.write(json.dumps({"id": index, "name": "Statlib.lemma", "kind": "theorem",
+                                        "module": "Statlib.Example", "scope": "project"}) + "\n")
+            with (dataset / "facets/source.jsonl").open("a") as sources:
+                sources.write(json.dumps({"decl": "Statlib.lemma", "path": "Statlib/Example.lean",
+                                          "keyword": "theorem", "start": [1, 0], "end": [1, 9]}) + "\n")
+            ids = {decl["name"]: i for i, decl in enumerate(legacy["decls"])}
+            with (dataset / "edges/term.bin").open("ab") as edges:
+                edges.write(struct.pack("<iiii", ids["A"], index, index, ids["A"]))
+            rows = json.loads((site / "data/decls.json").read_text())
+            (site / "data/decls.json").write_text(json.dumps(rows + [[index, "Statlib.lemma", "Theorem"]]))
+            info = json.loads((site / "data/site.json").read_text())
+            for modules in (["Statlib"], ["LeanMachineLearning"]):
+                info["scope"] = {"mode": "modules", "modules": modules}
+                (site / "data/site.json").write_text(json.dumps(info))
+                if modules == ["Statlib"]:
+                    with self.assertRaisesRegex(ValueError, "full-library"):
+                        build(dataset, site, project, REPOSITORY, REVISION)
+            bundle = build(dataset, site, project, REPOSITORY, REVISION)
+            self.assertEqual(bundle["declarations"], expected["declarations"])
+            self.assertEqual(bundle["metrics"], expected["metrics"])
+            self.assertEqual(bundle["population"], expected["population"])
+
     def test_schema_and_provenance_errors_are_explicit(self):
         from .dataset import load_dataset
         with tempfile.TemporaryDirectory() as tmp:

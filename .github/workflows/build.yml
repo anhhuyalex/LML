@@ -138,14 +138,8 @@ jobs:
       # Statlib whole, not only the modules LML imports: the referee site's dataset has it as a second
       # root, so that a review of any Statlib declaration filed in LeanMachineLearning/LML-evidence (the
       # library site, leanmachinelearning.org/library, sends them there) finds it in LML's dataset.
-      #
-      # Allowed to fail for now: three Statlib modules that LML does not import (Bernoulli,
-      # EValues/Utility/Log, Inference/QMD) do not compile at the Mathlib commit LML pins. The fix
-      # is stat-lib/statlib#100; once it is merged and LML's Statlib pin includes it, remove
-      # `continue-on-error` here and put Statlib back as a root of the referee site below.
       - name: Build Statlib
         if: github.event_name != 'pull_request'
-        continue-on-error: true
         run: lake build Statlib
 
       # The referee site, by referee-site (LeanTrustBuilders). The action extracts the dataset with
@@ -162,15 +156,12 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
-          # Normally two roots, `LeanMachineLearning Statlib`: LML and Statlib extracted as one
-          # project (Statlib's reviews are filed in LML-evidence). Statlib is left out until it
-          # builds whole at LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
-          #
-          # No `args: --modules LeanMachineLearning`: with one root it selects the same declarations,
-          # but it marks the site as a slice, and "Add exposition statistics" below accepts only a
-          # full-library site. With Statlib as a second root the flag keeps the site LML's, and
-          # scripts/website_stats/reader.py must then accept that scope.
-          root: LeanMachineLearning
+          # Two roots: LML and Statlib extracted as one project (Statlib's reviews are filed in
+          # LML-evidence). The site itself stays LML's, with what its statements rest on: that is
+          # `--modules`. `--full-graph` keeps the dependency graph through proofs, which a site of
+          # one root has by default. "Add exposition statistics" below counts LML only.
+          root: LeanMachineLearning Statlib
+          args: --modules LeanMachineLearning --full-graph
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.
           trust: mathlib

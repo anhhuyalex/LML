@@ -45,7 +45,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "8c95743db43600d829d675bf3f8675be65e1ef10",
+   "rev": "2f95b5d2b171874fe9bf89cf9c003a7c09289fee",
    "name": "Statlib",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",
