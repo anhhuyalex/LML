@@ -1916,6 +1916,31 @@ $\mathscr P_f(\alpha)$ is the number in (2.9).
 paths is at most $\lim_n(\alpha V_f(p_n)+S(q))$. The other inequality holds because step paths are monotone paths with the same value.
 \end{proof}
 
+\begin{theorem}[The conjugate below a lower bound of the first variation]\label{thm:pp:conjugate-above-level}
+  \lean{SpinGlasses.IsStepPathVariation.stepPathConjugate_max_eq,
+        SpinGlasses.sq_le_fieldDerivSecondMomentWithField_magnetizationField,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_max_sq,
+        SpinGlasses.IsStepPath.mul,
+        SpinGlasses.IsStepPath.exists_eq_ite_le,
+        SpinGlasses.stepPathConjugate_ne_bot}
+  \leanok
+  \uses{thm:pp:partition-invariant-variation, thm:pp:magnetization-partitions, def:pp:monotone-path}
+\litsource{No source found for this form}
+Let $L$ be a functional of step paths with ordered first variation $\rho$ as in Theorem~\ref{thm:pp:partition-invariant-variation}, and let $S(q)=\sup_h(L(h)+\frac12\int_0^1hq)$ be its conjugate. Suppose that $\rho_h\ge c$ on $[0,1)$ for every step path $h$. Then $S(\max(q,c))=S(q)$ for every bounded monotone path $q$.
+
+For $L=G_m$ with $m\in(-1,1)$ the assumption holds with $c=m^2$. So $S^m(\max(q,m^2))=S^m(q)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The conjugate is nondecreasing, so only $S(\max(q,c))\le S(q)$ has to be proved. Let $h$ be a step path, and let $g=h$ where $q>c$ and $g=0$ elsewhere. Since $q$ is monotone, $g$ is again a step path, up to one point. The supporting inequality at $g$ gives
+\[
+ L(h)\le L(g)-\tfrac12\int_0^1(h-g)\rho_g\le L(g)-\tfrac12\,c\int_0^1(h-g),
+\]
+because $h\ge g$. The integral on the right is over the points with $q\le c$, and there $\max(q,c)=c$. So $L(h)+\frac12\int h\max(q,c)\le L(g)+\frac12\int gq\le S(q)$.
+
+For $G_m$ the values of $\rho_h$ are second moments that are nondecreasing in the level. The value at the level $0$ is the square of the slope of the recursion at the field $e_m(h)$, which is $m^2$.
+\end{proof}
+
 \section{The free energy with finitely many spins}\label{sec:pp:finite}
 
 The perceptron has $N\ge1$ spins $\sigma\in\{-1,1\}^N$ and $M$ patterns $x_1,\dots,x_M\in\mathbb R^N$. The patterns are independent standard Gaussian vectors.
@@ -5349,6 +5374,8 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         SpinGlasses.integral_resampledEnergy,
         SpinGlasses.abs_meanEnergy_le,
         SpinGlasses.tendsto_meanEnergy,
+        SpinGlasses.tendsto_meanEnergy_of_continuousAt,
+        SpinGlasses.measurable_uncurry_overlap,
         SpinGlasses.sliceMean_mem_Icc,
         SpinGlasses.mul_meanEnergy_sub_log_two_le,
         SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
@@ -5550,21 +5577,54 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, wh
 \emph{All teachers.} The law of $F^\tau_{N,M}$ does not depend on $\tau$ (Theorem~\ref{thm:pp:teacher-reduction}).
 \end{proof}
 
-\begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound for bounded measurable activations. Theorem~\ref{thm:pp:teacher-lower} is a lower bound for the same activations, at every overlap $s\in(-1,1)$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are its main ingredients. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+\begin{theorem}[The Parisi formula with a teacher]\label{thm:pp:teacher-formula}
+  \lean{SpinGlasses.teacherParisiValue,
+        SpinGlasses.teacherParisiValue_def,
+        SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
+        SpinGlasses.bddAbove_range_teacherParisiValue,
+        SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
+        SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt,
+        SpinGlasses.IsStepPath.exists_cascadePartition,
+        SpinGlasses.IsStepPath.exists_cascadePartition_max,
+        SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
+        SpinGlasses.sub_log_two_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
+  \leanok
+  \uses{thm:pp:teacher-upper, thm:pp:teacher-lower, thm:pp:conjugate-above-level, thm:pp:teacher-reduction, thm:pp:path-order}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Theorem~2.3}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $M_N/N\to\alpha>0$. For $s\in(-1,1)$ let
+\[
+ P(s)=\inf_q\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{(q-s^2)^+}{1-s^2}\Big)+S^s(q)\Big)
+\]
+be the infimum over all nondecreasing paths $q$ with values in $[0,1]$. It is a finite number.
+\begin{enumerate}
+\item For every sequence of teachers $\tau_N\in\{-1,1\}^N$,
+\[
+ \lim_{N\to\infty}\frac1N\mathbb EF^{\tau_N}_{N,M_N}=\max\Big(\sup_{s\in(-1,1)}P(s),\;\alpha\,\mathbb Ef(\theta,z,z)-\log2,\;\alpha\,\mathbb Ef(\theta,z,-z)-\log2\Big).
+\]
+\item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
+\end{enumerate}
+The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(\mathrm{sign}(z)\,y)$ with functions $g_\theta$ that are continuous away from $0$. It cannot be left out: if $f(\theta,z,y)=c$ for $y=z$ and $f=0$ otherwise, then $P(s)$ is the value for $f=0$, so $\sup_sP(s)=0$. But $\alpha\,\mathbb Ef(\theta,z,z)-\log2=\alpha c-\log2$ is positive for large $c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Lower bound.} For $s\in(-1,1)$ apply Theorem~\ref{thm:pp:teacher-lower} with $c=P(s)$. The free energy is also at least the mean energy of one configuration minus $N\log2$. For the configurations $\pm\tau$ this gives the other two numbers.
+
+\emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
+
+\emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
+\end{proof}
+
+\begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
+Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activations. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
 \emph{How the conditions are removed.} The perturbation gives the identities, and the average over the strength $t$ of a linear energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. The penalty $NK(R-s)^2$ forces the overlap to be close to $s$. For one large $K$ its value at the limiting overlap need not be small, but it is small on average over dyadic values of $K$. The bound of Theorem~\ref{thm:pp:teacher-averaged-lower-bound}(2) also holds with a penalty of arbitrarily large strength, and this penalty makes it possible to replace the constant $s$ in the activation by $R$.
 
-\emph{What is left.}
-\begin{enumerate}
-\item Add the values at the overlaps $\pm1$, which come from the configurations $\pm\tau$ alone.
-\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound.
-\end{enumerate}
-These steps are not formalized.
-
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-As long as the two bounds are not matched, the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
+\emph{What is left.} The smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not formalized for a teacher. Activations with linear growth are open too.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

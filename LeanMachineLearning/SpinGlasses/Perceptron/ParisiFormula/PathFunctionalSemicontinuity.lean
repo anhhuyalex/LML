@@ -35,6 +35,8 @@ property (`SpinGlasses.IsPathContinuous`).
 * `SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq`,
   `SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue`,
   `SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue`: a minimizer exists.
+* `SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt`: step paths with values less than
+  `1` are enough for the infimum, with the conjugate of any functional in place of the entropy.
 * `SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_tendsto_overlapLaw`: lower semicontinuity in
   the overlap law.
 -/
@@ -157,6 +159,49 @@ theorem exists_isMonotonePath_eq (hV : IsPathContinuous T V) {P : ℝ}
     (.of_forall fun n => (hqn (φ n)).le)
   simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop |>.const_add
     P
+
+/-- **Step paths with values less than `1` are enough.** Let `V` be continuous along monotone paths,
+and let `S` be the conjugate of any functional. If `V(q) + S(q) < x` for a monotone path `q` with
+values in `[0, 1]`, then also `V(p) + S(p) < x` for a step path `p` with values less than `1`. -/
+theorem exists_isStepPath_lt_one_add_lt (hV : IsPathContinuous 1 V)
+    (L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) {x : ℝ}
+    (h : (V q : EReal) + stepPathConjugate L q < x) :
+    ∃ (k : ℕ) (ζ p : ℕ → ℝ), IsStepPath k ζ p ∧ p k < 1 ∧
+      (V (stepPath k ζ p) : EReal) + stepPathConjugate L (stepPath k ζ p) < x := by
+  have htop : stepPathConjugate L q ≠ ⊤ := fun ht => by
+    rw [ht, EReal.coe_add_top] at h
+    exact not_top_lt h
+  lift stepPathConjugate L q to ℝ using ⟨htop, stepPathConjugate_ne_bot L q⟩ with s hs
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
+  have hd (n : ℕ) : eLpNorm (stepPath (n + 1) (ξ n) (r n) - q) 1 (volume.restrict (Ioo 0 1)) =
+      ENNReal.ofReal (∫ u in (0 : ℝ)..1, |stepPath (n + 1) (ξ n) (r n) u - q u|) := by
+    have hi := ((hr n).1.isMonotonePath (hr n).2.1).integrableOn_Ioo.sub hq.integrableOn_Ioo
+    rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
+      ← ofReal_integral_norm_eq_lintegral_eNorm hi,
+      intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    rfl
+  obtain ⟨φ, hφ, hlim⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (g := q)
+    (f := fun n => stepPath (n + 1) (ξ n) (r n)) (μ := volume.restrict (Ioo 0 1)) one_ne_zero (by
+    simpa only [hd, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal hlr)).exists_seq_tendsto_ae
+  have hc (n : ℕ) : 1 - 1 / ((n : ℝ) + 2) ∈ Ioo (0 : ℝ) 1 :=
+    ⟨sub_pos.2 ((div_lt_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])),
+      sub_lt_self 1 (by positivity)⟩
+  have hclim : Tendsto (fun n : ℕ => 1 - 1 / ((n : ℝ) + 2)) atTop (𝓝 1) := by
+    simpa using ((tendsto_atTop_add_const_right _ 2
+      tendsto_natCast_atTop_atTop).const_div_atTop (1 : ℝ)).const_sub 1
+  have hp (n : ℕ) := (hr (φ n)).1.const_mul (hc n).1.le
+  have hp1 (n : ℕ) := (mul_le_of_le_one_right (hc n).1.le (hr (φ n)).2.1).trans_lt (hc n).2
+  have hVlim := hV (fun n => (hp n).isMonotonePath (hp1 n).le) hq (hlim.mono fun u hu => by
+    simpa only [stepPath_const_mul, one_mul] using hclim.mul hu)
+  have h' : V q + s < x := EReal.coe_lt_coe_iff.1 (by rwa [EReal.coe_add])
+  obtain ⟨n, hn⟩ := ((hVlim.add_const s).eventually (gt_mem_nhds h')).exists
+  refine ⟨_, _, _, hp n, hp1 n, lt_of_le_of_lt ?_ (EReal.coe_lt_coe_iff.2 hn)⟩
+  rw [EReal.coe_add, hs]
+  refine add_le_add_right (stepPathConjugate_mono L (hp n).monotone_stepPath.intervalIntegrable
+    hq.intervalIntegrable fun u hu => ?_) _
+  rw [stepPath_const_mul]
+  exact (mul_le_of_le_one_left ((hr (φ n)).1.stepPath_nonneg u) (hc n).2.le).trans
+    ((hr (φ n)).2.2 u hu)
 
 end IsPathContinuous
 

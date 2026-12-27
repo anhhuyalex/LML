@@ -201,14 +201,6 @@ private theorem residualEnergy_penalty_le {N M : ℕ} (hN : N ≠ 0)
 
 variable [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
 
-/-- The activation function at the overlap `s` is a measurable function of the type `(θ, z)` and of
-the residual field. -/
-private theorem measurable_overlap (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
-    (s : ℝ) :
-    Measurable (uncurry fun (p : Θ × ℝ) y => f p.1 p.2 (s * p.2 + √(1 - s ^ 2) * y)) :=
-  hf.comp (by fun_prop : Measurable fun p : (Θ × ℝ) × ℝ =>
-    (p.1.1, p.1.2, s * p.1.2 + √(1 - s ^ 2) * p.2))
-
 /-- The activation function `activationAt[u, s]` is measurable. -/
 private theorem measurable_activationAt (hu : Measurable (uncurry u)) (s : ℝ) :
     Measurable fun p : Θ × ℝ × ℝ => activationAt[u, s] p.1 p.2.1 p.2.2 :=
@@ -343,7 +335,7 @@ private theorem exists_contDiff_integral_overlap_sub_lt
       (∀ p : Θ × ℝ, Z < |p.2| → ∀ y, u p y = 0) ∧ (∀ p y, ‖iteratedDeriv 3 (u p) y‖ ≤ D) ∧
       (∀ p y, |u p y| ≤ B) ∧ ∫ p, ∫ y, |f p.1 p.2 (s * p.2 + √(1 - s ^ 2) * y) - u p y|
         ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) < δ := by
-  have hFm := measurable_overlap hfm s
+  have hFm := measurable_uncurry_overlap hfm s
   obtain ⟨K, τ, ψ, hτ, hψ, hψc, hψB, hle⟩ :=
     exists_measurable_label_contDiff_integral_integral_norm_sub_le (ν := ν.prod (gaussianReal 0 1))
       (gaussianReal_absolutelyContinuous 0 (v := 1) one_ne_zero) hFm.stronglyMeasurable
@@ -404,7 +396,7 @@ private theorem coe_sub_le_stepPathConjugate_of_integral_abs_sub_le {α c : ℝ}
       (fun t => max ((q t - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) : ℝ) : EReal) ≤
         stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h s) q := by
   refine le_trans (EReal.coe_le_coe_iff.2 ?_) hc
-  have hFm := measurable_overlap hfm s
+  have hFm := measurable_uncurry_overlap hfm s
   have hrep := isActivationReplacement_of_abs_le (ν := ν.prod (gaussianReal 0 1)) hFm hum
     (fun p y => hf _ _ _) hu
   have h1 := hrep.abs_integral_monotonePathRecursion_sub_le hFm hum (fun p y => hf _ _ _) hu
