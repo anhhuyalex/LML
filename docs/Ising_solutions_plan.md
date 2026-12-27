@@ -292,9 +292,10 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] The differential inequality `c (1 - M²) ≤ m M'` on a finite graph, along couplings `J + t J'`
     (`Ising.mul_one_sub_sq_le_mul_deriv`).
   - [ ] Remove the finite volume on `ℤ^d`: compare the flux `c` with `inf_S φ_β(S)` up to the boundary term.
-    DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3). GHS was not
-    searched for yet; it follows from the switching lemma. A possible substitute is the uniqueness of the Gibbs
-    measure for `h ≠ 0` (`IsingUniquenessField.lean`), not checked.
+    DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3).
+  - [ ] The GHS inequality (Griffiths–Hurst–Sherman 1970): not found in LML, Tau Ceti or Mathlib (Octo,
+    LeanExplore, 27 December). Prove it from the switching lemma. A possible substitute is the uniqueness of the
+    Gibbs measure for `h ≠ 0` (`IsingUniquenessField.lean`), not checked.
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
     Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
     with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
