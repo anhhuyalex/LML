@@ -348,9 +348,8 @@ theorem exists_continuousMap_eq_monotonePathRecursion (hf : Measurable f)
       (fun k => ae_of_all μ (hle k)) k
   · refine hΦ _ _ fun k => ?_
     rw [hF' k Γ hΓ p hp, dist_comm]
-    exact abs_monotonePathRecursion_sub_le_of_forall_stepPath hf hO (hum _)
-      (hLip k).choose_spec.isBigO_one_add_abs (fun k' ζ q h h' => (hn1 k k' ζ q h h').le)
-      hp.isMonotonePath
+    exact abs_monotonePathRecursion_sub_le_of_forall_stepPath
+      (fun k' ζ q h h' => (hn1 k k' ζ q h h').le) hp.isMonotonePath
 
 /-- **The covariance of independent copies of the cascade field.** For a nondecreasing `q` with
 `q 0 = 0`, the copies `∑ p, √(q (p + 1) - q p) * (label p of α) i` of the field on the leaves are

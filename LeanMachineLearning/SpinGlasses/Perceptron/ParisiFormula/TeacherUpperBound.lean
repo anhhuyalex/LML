@@ -79,14 +79,16 @@ theorem measurable_resampledEnergy {f : Θ → ℝ → ℝ → ℝ}
     overlap[N, τ, σ] * y.1.2 +
       (patternField[N, σ, y.2] - overlap[N, τ, σ] * patternField[N, τ, y.2])))
 
-/-- **The mean energy of a configuration** is a function of its overlap `s` with the teacher: it is
-the mean of `f θ z (s z + √(1 - s²) y)` for independent `θ` and standard Gaussian `z` and `y`. -/
-theorem integral_resampledEnergy {f : Θ → ℝ → ℝ → ℝ}
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {C : ℝ}
-    (hC : ∀ θ z y, |f θ z y| ≤ C) {N : ℕ} (hN : N ≠ 0) (τ σ : Fin N → ℤˣ) :
-    ∫ y, resampledEnergy[N, f, τ] σ y ∂typedPatternLaw[ν.prod (gaussianReal 0 1), N] =
-      ∫ θ, ∫ y, f θ.1 θ.2 (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y)
-        ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) := by
+omit [IsProbabilityMeasure ν] in
+/-- **The law of the type and the field of a configuration** with the overlap `s` with the teacher:
+the type, the field `z` of the teacher and the field of `σ` have the joint law of `θ`, `z` and
+`s z + √(1 - s²) y` for independent `θ` and standard Gaussian `z` and `y`. -/
+theorem identDistrib_resampledField {N : ℕ} (hN : N ≠ 0) (τ σ : Fin N → ℤˣ) :
+    IdentDistrib (fun y : (Θ × ℝ) × (Fin N → ℝ) => (y.1, overlap[N, τ, σ] * y.1.2 +
+        (patternField[N, σ, y.2] - overlap[N, τ, σ] * patternField[N, τ, y.2])))
+      (fun y : (Θ × ℝ) × ℝ => (y.1, overlap[N, τ, σ] * y.1.2 + √(1 - overlap[N, τ, σ] ^ 2) * y.2))
+      typedPatternLaw[ν.prod (gaussianReal 0 1), N]
+      ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) := by
   set s := overlap[N, τ, σ] with hs
   have hself (ρ : Fin N → ℤˣ) : overlap[N, ρ, ρ] = 1 :=
     inv_mul_units_dotProduct_self (by simp) (by positivity) ρ
@@ -106,18 +108,43 @@ theorem integral_resampledEnergy {f : Θ → ℝ → ℝ → ℝ}
     congr 1
     ext
     simp [Real.sq_sqrt h1, h1]
-  have hfm (θ : Θ × ℝ) : Measurable fun x => f θ.1 θ.2 (s * θ.2 + x) :=
-    hf.comp (by fun_prop : Measurable fun x : ℝ => (θ.1, θ.2, s * θ.2 + x))
-  rw [integral_prod _ (.of_bound (measurable_resampledEnergy hf τ σ).aestronglyMeasurable C
-    (ae_of_all _ fun _ => hC _ _ _))]
-  refine integral_congr_ae (ae_of_all _ fun θ => ?_)
-  calc ∫ y, resampledEnergy[N, f, τ] σ (θ, y) ∂Measure.pi (fun _ : Fin N => gaussianReal 0 1)
-      = ∫ y, f θ.1 θ.2 (s * θ.2 + w ⬝ᵥ y) ∂Measure.pi (fun _ : Fin N => gaussianReal 0 1) := by
-        simp only [w, sub_dotProduct, smul_dotProduct, smul_eq_mul, ← hs]
-    _ = ∫ x, f θ.1 θ.2 (s * θ.2 + x) ∂Measure.map (fun y => w ⬝ᵥ y)
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-        (integral_map (by fun_prop) (hfm θ).aestronglyMeasurable).symm
-    _ = _ := by rw [hlaw, integral_map (by fun_prop) (hfm θ).aestronglyMeasurable]
+  -- the residual field is independent of the type and of the field of the teacher
+  have h2 : IdentDistrib (Prod.map id fun y : Fin N → ℝ => w ⬝ᵥ y)
+      (Prod.map id fun y : ℝ => √(1 - s ^ 2) * y) typedPatternLaw[ν.prod (gaussianReal 0 1), N]
+        ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) := by
+    refine ⟨by fun_prop, by fun_prop, ?_⟩
+    rw [← Measure.map_prod_map _ _ measurable_id (by fun_prop),
+      ← Measure.map_prod_map _ _ measurable_id (by fun_prop), hlaw]
+  have h3 := h2.comp (by fun_prop : Measurable fun p : (Θ × ℝ) × ℝ => (p.1, s * p.1.2 + p.2))
+  simpa only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq, w, sub_dotProduct,
+    smul_dotProduct, smul_eq_mul] using h3
+
+omit [IsProbabilityMeasure ν] in
+/-- **The law of the energy of a configuration** is a function of its overlap `s` with the teacher:
+it is the law of `f θ z (s z + √(1 - s²) y)` for independent `θ` and standard Gaussian `z` and
+`y`. -/
+theorem identDistrib_resampledEnergy {f : Θ → ℝ → ℝ → ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {N : ℕ} (hN : N ≠ 0)
+    (τ σ : Fin N → ℤˣ) :
+    IdentDistrib (resampledEnergy[N, f, τ] σ) (fun y : (Θ × ℝ) × ℝ =>
+        f y.1.1 y.1.2 (overlap[N, τ, σ] * y.1.2 + √(1 - overlap[N, τ, σ] ^ 2) * y.2))
+      typedPatternLaw[ν.prod (gaussianReal 0 1), N]
+      ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)) :=
+  (identDistrib_resampledField (ν := ν) hN τ σ).comp
+    (hf.comp (by fun_prop : Measurable fun p : (Θ × ℝ) × ℝ => (p.1.1, p.1.2, p.2)))
+
+/-- **The mean energy of a configuration** is a function of its overlap `s` with the teacher: it is
+the mean of `f θ z (s z + √(1 - s²) y)` for independent `θ` and standard Gaussian `z` and `y`. -/
+theorem integral_resampledEnergy {f : Θ → ℝ → ℝ → ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {C : ℝ}
+    (hC : ∀ θ z y, |f θ z y| ≤ C) {N : ℕ} (hN : N ≠ 0) (τ σ : Fin N → ℤˣ) :
+    ∫ y, resampledEnergy[N, f, τ] σ y ∂typedPatternLaw[ν.prod (gaussianReal 0 1), N] =
+      ∫ θ, ∫ y, f θ.1 θ.2 (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y)
+        ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) :=
+  (identDistrib_resampledEnergy hf hN τ σ).integral_eq.trans (integral_prod _ (.of_bound
+    (hf.comp (by fun_prop : Measurable fun y : (Θ × ℝ) × ℝ => (y.1.1, y.1.2,
+      overlap[N, τ, σ] * y.1.2 + √(1 - overlap[N, τ, σ] ^ 2) * y.2))).aestronglyMeasurable C
+        (ae_of_all _ fun _ => hC _ _ _)))
 
 /-- The mean free energy of the configurations with the overlap `s` with the teacher `1`. The weight
 `2^{-N}` is a part of the energy. -/

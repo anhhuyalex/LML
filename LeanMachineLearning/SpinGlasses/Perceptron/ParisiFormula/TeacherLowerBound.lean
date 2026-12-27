@@ -399,7 +399,8 @@ private theorem coe_sub_le_stepPathConjugate_of_integral_abs_sub_le {α c : ℝ}
   have hFm := measurable_uncurry_overlap hfm s
   have hrep := isActivationReplacement_of_abs_le (ν := ν.prod (gaussianReal 0 1)) hFm hum
     (fun p y => hf _ _ _) hu
-  have h1 := hrep.abs_integral_monotonePathRecursion_sub_le hFm hum (fun p y => hf _ _ _) hu
+  have h1 := hrep.abs_integral_monotonePathRecursion_sub_le (.of_abs_le hFm fun p y => hf _ _ _)
+    (.of_abs_le hum hu)
     (hq.max_sub_div ((sq_lt_one_iff_abs_lt_one s).2 hs))
   rw [integral_prod _ hrep.integrable] at h1
   simp only [uncurry_apply_pair, integral_const_mul] at h1

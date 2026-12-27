@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
@@ -164,46 +165,28 @@ theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun η hη => ?_
-  set δ := η / (2 * α + 2) with hδ
-  have hδ0 : 0 < δ := by positivity
-  have hδη : (α + 1) * δ + δ + α * δ = η := by rw [hδ]; field_simp; ring
-  obtain ⟨g, φ, hg, hφ, hφδ, hgi, hlim⟩ := h δ hδ0
-  have hP := (hφ.abs_randomPerceptronParisiValue_sub_le hf hg hα).trans
-    (mul_le_mul_of_nonneg_left hφδ hα)
-  filter_upwards [eventually_ne_atTop 0, hlim.eventually_lt_const hδ0,
-    hM.eventually_le_const (lt_add_one α), hgi] with N hN h1 h2 h3
-  obtain ⟨Ψ, hΨ, h4, h5⟩ := hφ.exists_integrable_abs_isingPatternFreeEnergy_sub_le hf.measurable
-    hg.measurable hN (M N)
-  have hN0 : 0 ≤ (N : ℝ)⁻¹ := by positivity
-  have hD : Integrable (fun x => |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, g] x -
-      randomPerceptronParisiValue ν g α|) (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) :=
-    ((h3.const_mul (N : ℝ)⁻¹).sub
-    (integrable_const (randomPerceptronParisiValue ν g α))).abs
-  have h6 : (N : ℝ)⁻¹ * ∫ x, Ψ x ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤
-      (α + 1) * δ :=
-    calc _ ≤ (N : ℝ)⁻¹ * (M N * δ) := mul_le_mul_of_nonneg_left
-          (h5.trans (mul_le_mul_of_nonneg_left hφδ (Nat.cast_nonneg _))) hN0
-      _ = M N / N * δ := by ring
-      _ ≤ (α + 1) * δ := mul_le_mul_of_nonneg_right h2 hδ0.le
-  rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-    (((hΨ.const_mul (N : ℝ)⁻¹).add hD).add (integrable_const (α * δ)))
-      (ae_of_all _ fun x => ?_)).trans_lt ?_
-  · have h7 : |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
-        (N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, g] x| ≤ (N : ℝ)⁻¹ * Ψ x := by
-      rw [← mul_sub, abs_mul, abs_of_nonneg hN0, abs_sub_comm]
-      exact mul_le_mul_of_nonneg_left (h4 x) hN0
-    have h8 := abs_sub_le ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x)
-      ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, g] x) (randomPerceptronParisiValue ν f α)
-    have h9 := abs_sub_le ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, g] x)
-      (randomPerceptronParisiValue ν g α) (randomPerceptronParisiValue ν f α)
-    simp only [Pi.add_apply]
-    linarith
-  · rw [integral_add' ((hΨ.const_mul _).add hD) (integrable_const _),
-      integral_add' (hΨ.const_mul _) hD, integral_const_mul]
-    simp only [integral_const, probReal_univ, one_smul]
-    linarith
+  refine tendsto_integral_norm_sub_of_forall_exists (E := ℝ)
+    (P := fun N : ℕ => Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) fun ε hε => ?_
+  have hα1 : 0 < α + 1 := by positivity
+  obtain ⟨g, φ, hg, hφ, hφδ, hgi, hlim⟩ := h (ε / (α + 1)) (by positivity)
+  refine ⟨_, _, ?_, hlim, ?_⟩
+  · refine (hφ.abs_randomPerceptronParisiValue_sub_le hf hg hα).trans
+      ((mul_le_mul_of_nonneg_left hφδ hα).trans ?_)
+    rw [← mul_div_assoc, div_le_iff₀ hα1, mul_comm]
+    exact mul_le_mul_of_nonneg_left (lt_add_one α).le hε.le
+  · filter_upwards [eventually_ne_atTop 0, hM.eventually_le_const (lt_add_one α), hgi]
+      with N hN h1 h2
+    have hN0 : (0 : ℝ) < (N : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
+    obtain ⟨h3, h4⟩ := hφ.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le hf.measurable
+      hg.measurable hN (M N)
+    simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_pos hN0, integral_const_mul,
+      abs_sub_comm (isingPatternFreeEnergy typedEnergy[N, f] _)]
+    refine ⟨h2.const_mul _, (h3.neg.congr (.of_forall fun x => neg_sub _ _)).const_mul _, ?_⟩
+    calc _ ≤ (N : ℝ)⁻¹ * (M N * (ε / (α + 1))) := mul_le_mul_of_nonneg_left
+          (h4.trans (mul_le_mul_of_nonneg_left hφδ (Nat.cast_nonneg _))) hN0.le
+      _ = M N / N * (ε / (α + 1)) := by ring
+      _ ≤ (α + 1) * (ε / (α + 1)) := mul_le_mul_of_nonneg_right h1 (by positivity)
+      _ = ε := mul_div_cancel₀ ε hα1.ne'
 
 /-- **The convergence in `L¹` for bounded activation functions.** -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded (hf : Measurable (uncurry f))
@@ -246,15 +229,9 @@ theorem integrable_isingPatternFreeEnergy (hf : IsIntegrableActivation ν f) {N 
       (hi : Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, g] x)
         (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N])) :
       Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
-        (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) := by
-    obtain ⟨Ψ, hΨ, h1, -⟩ := h.exists_integrable_abs_isingPatternFreeEnergy_sub_le hf hg hN m
-    refine (hi.abs.add hΨ).mono' (measurable_isingPatternFreeEnergy
-      fun σ => measurable_typedEnergy hf σ).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    have h2 := abs_sub_abs_le_abs_sub (isingPatternFreeEnergy typedEnergy[N, f] x)
-      (isingPatternFreeEnergy typedEnergy[N, g] x)
-    rw [abs_sub_comm] at h2
-    rw [Real.norm_eq_abs, Pi.add_apply]
-    linarith [h1 x]
+        (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) :=
+    (hi.sub (h.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le hf hg hN m).1).congr
+      (.of_forall fun _ => sub_sub_cancel _ _)
   obtain ⟨g, φ, hg, he, hφ, -⟩ := hf.exists_replacement_integrable_exp one_pos
   obtain ⟨g', φ', C, hg', hC, hφ', -⟩ := exists_replacement_bounded hg he one_pos
   exact key hf.measurable hg.measurable hφ (key hg.measurable hg' hφ'

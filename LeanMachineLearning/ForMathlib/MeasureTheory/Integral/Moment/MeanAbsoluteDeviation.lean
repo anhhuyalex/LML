@@ -16,7 +16,8 @@ deviation for a fixed first variable plus the deviation of the conditional mean.
 mean zero, its integral over a set is at most half of its mean absolute value. A perturbation by
 at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
 `∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
-deviation is continuous under bounded almost-everywhere convergence.
+deviation is continuous under bounded almost-everywhere convergence. Convergence in mean to a
+constant is stable under approximation, also if the probability spaces vary.
 -/
 
 @[expose] public section
@@ -147,6 +148,32 @@ theorem integral_norm_sub_le_add_norm_sub {A E : Type*} [MeasurableSpace A]
       norm_sub_le_norm_sub_add_norm_sub _ _ _)).trans_eq
         ((integral_add hX.norm (integrable_const _)).trans ?_)
   simp
+
+open Filter Topology in
+/-- **Convergence in mean to a constant is stable under approximation,** on probability spaces that
+may vary with `i`. Suppose that for every `ε > 0` there are functions `Y i` that converge in mean to
+a point `q` with `‖q - p‖ ≤ ε`, and that `∫ ‖X i - Y i‖ ≤ ε` for almost all `i`. Then `X i`
+converges in mean to `p`. -/
+theorem tendsto_integral_norm_sub_of_forall_exists {ι E : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] [NormedAddCommGroup E] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {l : Filter ι} {X : ∀ i, Ω i → E} {p : E}
+    (h : ∀ ε > 0, ∃ (Y : ∀ i, Ω i → E) (q : E), ‖q - p‖ ≤ ε ∧
+      Tendsto (fun i => ∫ ω, ‖Y i ω - q‖ ∂P i) l (𝓝 0) ∧
+      ∀ᶠ i in l, Integrable (Y i) (P i) ∧ Integrable (fun ω => X i ω - Y i ω) (P i) ∧
+        ∫ ω, ‖X i ω - Y i ω‖ ∂P i ≤ ε) :
+    Tendsto (fun i => ∫ ω, ‖X i ω - p‖ ∂P i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  obtain ⟨Y, q, hq, hY, hXY⟩ := h (η / 4) (by positivity)
+  filter_upwards [hY.eventually_lt_const (by positivity : 0 < η / 4), hXY] with i h1 h2
+  obtain ⟨hYi, hD, h3⟩ := h2
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+  have hYq : Integrable (fun ω => ‖Y i ω - q‖) (P i) := (hYi.sub (integrable_const q)).norm
+  have hX : Integrable (fun ω => X i ω - q) (P i) :=
+    (hD.add (hYi.sub (integrable_const q))).congr (.of_forall fun ω => by simp)
+  have h4 : ∫ ω, ‖X i ω - q‖ ∂P i ≤ ∫ ω, ‖X i ω - Y i ω‖ ∂P i + ∫ ω, ‖Y i ω - q‖ ∂P i :=
+    (integral_mono hX.norm (hD.norm.add hYq) fun ω =>
+      norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_eq (integral_add hD.norm hYq)
+  linarith [integral_norm_sub_le_add_norm_sub hX p]
 
 open Filter Topology in
 /-- **The mean distance to a constant is continuous in `L¹`:** if `F i → G` in `L¹` and `c i → d`,

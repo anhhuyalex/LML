@@ -387,14 +387,23 @@ theorem stepPathRecursion_sub_le_of_integrable {g : ℝ → ℝ} {J : ℝ} (hf :
   rw [stepPathRecursion_def, stepPathRecursion_def]
   linarith
 
+/-- A measurable function of linear growth and its exponential are integrable at a Gaussian variable
+of any variance. -/
+theorem integrable_mul_and_integrable_exp_of_isBigO (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (c : ℝ) :
+    Integrable (fun y => f (c * y)) (gaussianReal 0 1) ∧
+      Integrable (fun y => Real.exp (f (c * y))) (gaussianReal 0 1) :=
+  ⟨by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 c,
+    by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 c⟩
+
 /-- **The annealed upper bound:** the value of a path is at most `log 𝔼 exp f(√T G)`, because all
 the weights are at most `1`. -/
 theorem stepPathRecursion_le_log_integral_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
     stepPathRecursion f T k ζ q ≤ Real.log (∫ y, Real.exp (f (√T * y)) ∂gaussianReal 0 1) :=
   (stepPathRecursion_mem_Icc_of_integrable hf
-    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
-    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).2
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).2 h hT).2
 
 /-- **The lower bound by the mean:** the value of a path is at least `𝔼 f(√T G)`, because all the
 weights are nonnegative. -/
@@ -402,8 +411,8 @@ theorem integral_le_stepPathRecursion (hf : Measurable f) (hO : f =O[⊤] fun x 
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
     ∫ y, f (√T * y) ∂gaussianReal 0 1 ≤ stepPathRecursion f T k ζ q :=
   (stepPathRecursion_mem_Icc_of_integrable hf
-    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
-    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).2 h hT).1
 
 /-- A bound of the function is a bound of the value of every path. -/
 theorem abs_stepPathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (T : ℝ) (k : ℕ)

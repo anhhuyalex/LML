@@ -330,9 +330,8 @@ theorem perceptronParisiValue_le_add_of_integrable {g : ℝ → ℝ} {ε : ℝ} 
 law. -/
 theorem integrable_and_integrable_exp_of_isBigO (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) : Integrable f (gaussianReal 0 1) ∧
-      Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1) :=
-  ⟨by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 1,
-    by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 1⟩
+      Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1) := by
+  simpa using integrable_mul_and_integrable_exp_of_isBigO hf hO 1
 
 /-- **The variational value is finite** for measurable functions of linear growth. -/
 theorem coe_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

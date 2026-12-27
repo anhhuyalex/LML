@@ -85,16 +85,26 @@ theorem isPathContinuous_def (T : ℝ) (V : (ℝ → ℝ) → ℝ) : IsPathConti
       (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
         Tendsto (fun n => V (q n)) atTop (𝓝 (V p)) := Iff.rfl
 
+/-- **The value of the recursion is continuous** along monotone paths, if `f(√T G)` and
+`exp f(√T G)` are integrable. -/
+theorem isPathContinuous_monotonePathRecursion_of_integrable {f : ℝ → ℝ} {T : ℝ} (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1)) :
+    IsPathContinuous T fun p => monotonePathRecursion f T p := by
+  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_pos_forall_abs_monotonePathRecursion_sub_lt_of_integrable hf hfi hfe hε
+  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
+    with n hn
+  exact h hp (hq n) hn
+
 /-- **The value of the recursion is continuous** along monotone paths, for every measurable function
 of linear growth. -/
 theorem isPathContinuous_monotonePathRecursion {f : ℝ → ℝ} (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) (T : ℝ) :
-    IsPathContinuous T fun p => monotonePathRecursion f T p := by
-  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_monotonePathRecursion_sub_lt hf hO T hε
-  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
-    with n hn
-  exact h hp (hq n) hn
+    IsPathContinuous T fun p => monotonePathRecursion f T p :=
+  have hi := integrable_mul_and_integrable_exp_of_isBigO hf hO √T
+  isPathContinuous_monotonePathRecursion_of_integrable hf hi.1 hi.2
 
 namespace IsPathContinuous
 

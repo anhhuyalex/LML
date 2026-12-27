@@ -30,6 +30,13 @@ Let `μ` be a probability measure and `f` an energy. This file bounds the change
 
 open ProbabilityTheory Filter Topology
 
+/-- The truncation of an element at the levels `-a` and `b` is bounded by `max |a| |b|`. -/
+theorem abs_min_max_neg_le {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+    (x a b : α) : |min (max x (-a)) b| ≤ max |a| |b| :=
+  abs_le.2 ⟨le_min ((neg_le_neg ((le_abs_self a).trans (le_max_left _ _))).trans
+    (le_max_right _ _)) ((neg_le_neg (le_max_right _ _)).trans (neg_abs_le b)),
+    (min_le_right _ _).trans ((le_abs_self b).trans (le_max_right _ _))⟩
+
 /-- The difference `a - min a b` is at most `|a - b|`. -/
 theorem _root_.sub_min_le_abs_sub {α : Type*} [AddCommGroup α] [LinearOrder α]
     [IsOrderedAddMonoid α] (a b : α) : a - min a b ≤ |a - b| := by
@@ -60,6 +67,14 @@ theorem integrable_max_and_integrable_exp_max [IsFiniteMeasure μ] (hi : Integra
       rw [Real.norm_of_nonneg (Real.exp_pos _).le, Pi.add_apply]
       rcases max_choice (f x) c with h | h <;> rw [h] <;>
         linarith [Real.exp_pos (f x), Real.exp_pos c])⟩
+
+omit [IsProbabilityMeasure μ] in
+/-- An upper truncation of `f` keeps the integrability of `exp f`, for every measure. -/
+theorem integrable_exp_min (hf : AEMeasurable f μ) (he : Integrable (fun x => Real.exp (f x)) μ)
+    (c : ℝ) : Integrable (fun x => Real.exp (min (f x) c)) μ :=
+  he.mono' (hf.min aemeasurable_const).exp.aestronglyMeasurable (ae_of_all _ fun x => by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (min_le_left _ _))
 
 /-- The increase `max a (-J) - a` is `0` where the truncated number is larger than `-J`. So it may
 be multiplied by any factor that is `1` at `-J`. -/

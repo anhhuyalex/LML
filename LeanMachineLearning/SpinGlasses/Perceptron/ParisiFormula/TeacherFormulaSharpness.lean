@@ -51,27 +51,16 @@ open scoped IsingPerturbation
 variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f g : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
 
-/-- **The value of the recursion at a monotone path depends only on the terminal function up to null
-sets,** for bounded measurable functions and the total variance `1`. -/
-theorem monotonePathRecursion_congr_of_ae_eq {f g : ℝ → ℝ} {B : ℝ} (hf : Measurable f)
-    (hg : Measurable g) (hfB : ∀ x, |f x| ≤ B) (hgB : ∀ x, |g x| ≤ B)
-    (h : f =ᵐ[gaussianReal 0 1] g) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
-    monotonePathRecursion f 1 q = monotonePathRecursion g 1 q := by
-  refine (sub_eq_zero.1 (abs_nonpos_iff.1 ?_)).symm
-  refine abs_monotonePathRecursion_sub_le_of_forall_stepPath hf
-    (isBigO_one_add_abs_of_forall_abs_le hfB) hg (isBigO_one_add_abs_of_forall_abs_le hgB)
-    (fun k ζ p hp hT => (abs_stepPathRecursion_sub_le_of_abs_le hf hg hfB hgB hp hT).trans_eq ?_) hq
-  rw [integral_eq_zero_of_ae (h.mono fun y hy => by simp [hy]), mul_zero]
-
-omit [IsProbabilityMeasure ν] in
 /-- **The variational value at an overlap `s ∈ (-1, 1)` depends only on the activation functions up
-to null sets:** two bounded measurable activations have the same value if `f θ z = g θ z` almost
-everywhere, for almost all `(θ, z)`. At the overlaps `1` and `-1` this is false, because there the
-field of the configuration is a function of the field `z` of the teacher. -/
+to null sets:** two measurable activations have the same value if `f θ z = g θ z` almost everywhere,
+for almost all `(θ, z)`, and `f` satisfies the integrability conditions at the overlap `s`. At the
+overlaps `1` and `-1` this is false, because there the field of the configuration is a function of
+the field `z` of the teacher. -/
 theorem teacherParisiValue_congr_of_ae_eq
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
-    (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hC' : ∀ θ z y, |g θ z y| ≤ C)
+    (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2)
+    (hfI : IsIntegrableActivation (ν.prod (gaussianReal 0 1))
+      fun θ y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y))
     (h : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), f θ.1 θ.2 =ᵐ[volume] g θ.1 θ.2)
     (α : ℝ) (hs : s ∈ Ioo (-1) 1) : teacherParisiValue ν f α s = teacherParisiValue ν g α s := by
   have hs2 : 0 < 1 - s ^ 2 := sub_pos.2 ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs))
@@ -89,10 +78,12 @@ theorem teacherParisiValue_congr_of_ae_eq
         (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) =
       ∫ θ, monotonePathRecursion (fun y => g θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1
         (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) :=
-    integral_congr_ae (h.mono fun θ hθ => monotonePathRecursion_congr_of_ae_eq (B := C)
+    integral_congr_ae (hfI.ae_integrable_sqrt_one.mp (h.mono fun θ hθ hi =>
+      monotonePathRecursion_congr_of_ae_eq
       ((measurable_uncurry_overlap hf s).of_uncurry_left (x := θ))
-      ((measurable_uncurry_overlap hg s).of_uncurry_left (x := θ)) (fun _ => hC _ _ _)
-      (fun _ => hC' _ _ _) ((hq θ.2).ae_eq_comp hθ) (hqm.max_sub_div (sub_pos.1 hs2)))
+      ((measurable_uncurry_overlap hg s).of_uncurry_left (x := θ)) hi.1 hi.2
+      (by simpa only [Real.sqrt_one, one_mul, comp_def] using (hq θ.2).ae_eq_comp hθ)
+      (hqm.max_sub_div (sub_pos.1 hs2))))
   rw [teacherParisiValue_def, teacherParisiValue_def]
   exact congrArg EReal.toReal (iInf_congr fun q => iInf_congr fun hqm => by rw [hi q hqm])
 
@@ -113,12 +104,13 @@ theorem iSup_teacherParisiValue_const (hα : 0 < α) (c : ℝ) :
 for almost all `(θ, z)`. -/
 theorem iSup_teacherParisiValue_eq_mul_of_ae_eq
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hα : 0 < α) {c : ℝ} (hc : |c| ≤ C)
+    (hα : 0 < α) {c : ℝ}
     (h : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ∀ᵐ y, f θ.1 θ.2 y = c) :
     ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s = α * c := by
   rw [← iSup_teacherParisiValue_const (ν := ν) hα c]
-  exact iSup_congr fun s => teacherParisiValue_congr_of_ae_eq hf measurable_const hC
-    (fun _ _ _ => hc) h α s.property
+  exact iSup_congr fun s => teacherParisiValue_congr_of_ae_eq (g := fun _ _ _ => c) hf
+    measurable_const
+    (.of_abs_le (measurable_uncurry_overlap hf s) fun _ _ => hC _ _ _) h α s.property
 
 /-- **The value of the teacher is needed in the Parisi formula.** Let `f θ z y = c` if `y = z`, and
 `f θ z y = 0` otherwise, and let `M N / N → α > 0`. The supremum of the variational values over the
@@ -138,7 +130,7 @@ theorem tendsto_integral_isingPatternFreeEnergy_teacher_indicator (hα : 0 < α)
     .ite (measurableSet_eq_fun (by fun_prop) (by fun_prop)) measurable_const measurable_const
   have hC (θ : Θ) (z y : ℝ) : |if y = z then (c : ℝ) else 0| ≤ c := by
     split_ifs <;> simp
-  have h1 := iSup_teacherParisiValue_eq_mul_of_ae_eq (ν := ν) hf hC hα (c := 0) (by simp)
+  have h1 := iSup_teacherParisiValue_eq_mul_of_ae_eq (ν := ν) hf hC hα (c := 0)
     (ae_of_all _ fun θ => (Measure.ae_ne volume θ.2).mono fun y hy => ite_eq_right hy)
   rw [mul_zero] at h1
   refine ⟨h1, ?_⟩
@@ -171,7 +163,6 @@ theorem inv_mul_sub_iInf_eq_of_teacher_indicator_loss (hα : 0 < α) {P : ℝ �
       ((Measurable.ite (measurableSet_eq_fun (by fun_prop) (by fun_prop)) measurable_const
         measurable_const).const_mul γ).neg
       (fun θ z y => by split_ifs <;> simp [abs_of_pos hγ, hγ.le]) hα (c := -γ)
-      (by simp [abs_of_pos hγ, hγ.le])
       (ae_of_all _ fun θ => (Measure.ae_ne volume θ.2).mono fun y hy => by simp [hy])
     have h2 : ∫ θ : Θ × ℝ, -(γ * if -θ.2 = θ.2 then (0 : ℝ) else 1) ∂ν.prod (gaussianReal 0 1) =
         -γ := by

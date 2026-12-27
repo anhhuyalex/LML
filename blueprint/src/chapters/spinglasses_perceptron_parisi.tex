@@ -1857,9 +1857,14 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
         SpinGlasses.abs_monotonePathRecursion_sub_le,
         SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt,
         SpinGlasses.monotonePathRecursion_mem_Icc,
-        SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath}
+        SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath,
+        SpinGlasses.monotonePathRecursion_stepPath_of_integrable,
+        SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion_of_integrable,
+        SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt_of_integrable,
+        SpinGlasses.monotonePathRecursion_mem_Icc_of_integrable,
+        SpinGlasses.monotonePathRecursion_congr_of_ae_eq}
   \leanok
-  \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values}
+  \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values, thm:pp:integrable-path}
 \litsource{OpenAI 2026, Proposition~3.2 and Lemma~8.1}
 \textbf{[Proposition~3.2 and Lemma~8.1]} Let $f,g$ be measurable with linear growth. All paths have values in $[0,T]$.
 \begin{enumerate}
@@ -1871,6 +1876,7 @@ path almost everywhere.
 \item $\mathbb Ef(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
 \item If $|\mathcal V_{g,T}-\mathcal V_{f,T}|\le C$ at all step paths, then the same holds at all monotone paths.
 \end{enumerate}
+Linear growth is not needed for (1), (2), (5) and the uniform continuity in (4): it is enough that $f$ is measurable and that $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable. Statement (6) holds for all functions $f$ and $g$. If $f$ satisfies these conditions and $g$ is measurable with $g(\sqrt TG)=f(\sqrt TG)$ almost surely, then $\mathcal V_{g,T}=\mathcal V_{f,T}$ at all monotone paths.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1881,7 +1887,9 @@ is finite by Theorem~\ref{thm:pp:step-values}(3). For the left one, every step p
 Step~1, $|\mathcal V_{f,T}(q)-\mathcal V_{f,T}(p)|\le\varepsilon$. For large $n$, $\int|p_n-p|<\delta$ and so $|\mathcal V_{f,T}(p_n)-\mathcal V_{f,T}(p)|<\varepsilon$.
 
 \emph{Step 3.} For (3) let $p_n\le q$ and $p'_n\ge q'$ be step paths that converge to $q$ and $q'$. Then $\int_s^1p_n\le\int_s^1q\le\int_s^1q'\le\int_s^1p'_n$, and Theorem~\ref{thm:pp:path-order}(3) gives
-$\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths that are equal almost everywhere have the same tail integrals. The statements (4), (5) and (6) are limits of the statements for step paths, by (2).
+$\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths that are equal almost everywhere have the same tail integrals. The statements (4) and (5) are limits of the statements for step paths, by (2). For (6) note that both sides are infima over the same set of step paths.
+
+\emph{Step 4.} If $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable, then Step~1 and Step~2 use Theorem~\ref{thm:pp:integrable-path} in place of the statements for linear growth. For the last claim, the truncations $\min(\max(f,-n),n)$ and $\min(\max(g,-n),n)$ have the same value at every step path, because the bound for the difference of bounded functions is a multiple of $\mathbb E|f(\sqrt TG)-g(\sqrt TG)|=0$. Let $n\to\infty$ and use (6) with $C=0$.
 \end{proof}
 
 \begin{theorem}[The field functional at monotone paths]\label{thm:pp:monotone-field}
@@ -4285,7 +4293,7 @@ In the particular case, the derivative of order $j$ of $H$ in $x_{p,i}$ is $w_i(
 \end{proof}
 
 \begin{theorem}[Replacement of independent energy terms]\label{thm:pp:free-energy-l1}
-  \lean{MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le,
+  \lean{MeasureTheory.integrable_and_integral_abs_log_sum_exp_sub_le,
         MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le,
         MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le}
   \leanok
@@ -4614,10 +4622,10 @@ For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these
         SpinGlasses.IsIntegrableActivation.randomPerceptronParisiValue_le_add_isingEntropy,
         SpinGlasses.IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue}
   \leanok
-  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:minimizer-exists}
+  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:monotone-recursion, thm:pp:minimizer-exists}
 \litsource{No source found for random functions; for one function OpenAI 2026, Theorem~2.3, (2.9), and
 Corollary~3.3}
-Let $u$ satisfy~(\ref{eq:pp:random-conditions}), let almost every $u_\theta$ have linear growth, and let $\alpha\ge0$. The growth constants may depend on $\theta$. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
+Let $u$ satisfy~(\ref{eq:pp:random-conditions}), and let $\alpha\ge0$. No bound on the growth of the functions $u_\theta$ is needed. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
 \[
  \alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)
 \]
@@ -4625,14 +4633,16 @@ over all nondecreasing $p:(0,1)\to[0,1]$, and also over the step paths with valu
 \end{theorem}
 \begin{proof}
   \leanok
-Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta$ has linear growth. All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
+Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta(G)$ and $e^{u_\theta(G)}$ are integrable (Theorem~\ref{thm:pp:monotone-recursion}). All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
 \end{proof}
 
 \begin{theorem}[Replacement of a random function]\label{thm:pp:random-replacement}
   \lean{SpinGlasses.IsActivationReplacement,
         SpinGlasses.IsActivationReplacement.abs_randomPerceptronParisiValue_sub_le,
-        SpinGlasses.IsActivationReplacement.exists_integrable_abs_isingPatternFreeEnergy_sub_le,
+        SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le,
+        SpinGlasses.IsActivationReplacement.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le,
         SpinGlasses.isActivationReplacement_of_abs_le,
+        SpinGlasses.isActivationReplacement_truncation,
         SpinGlasses.exists_replacement_bounded,
         SpinGlasses.abs_log_integral_exp_le_integral_add_div,
         SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp}
@@ -5700,26 +5710,25 @@ The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hy
 \end{proof}
 
 \begin{theorem}[Sharpness of the formula with a teacher]\label{thm:pp:teacher-sharp}
-  \lean{SpinGlasses.monotonePathRecursion_congr_of_ae_eq,
-        SpinGlasses.teacherParisiValue_congr_of_ae_eq,
+  \lean{SpinGlasses.teacherParisiValue_congr_of_ae_eq,
         SpinGlasses.iSup_teacherParisiValue_const,
         SpinGlasses.iSup_teacherParisiValue_eq_mul_of_ae_eq,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_indicator,
         SpinGlasses.inv_mul_sub_iInf_eq_of_teacher_indicator_loss}
   \leanok
-  \uses{thm:pp:teacher-formula, thm:pp:teacher-min-loss}
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-min-loss, thm:pp:monotone-recursion, def:pp:random-integrable}
 \litsource{No source found for these statements; they are examples for Theorems~\ref{thm:pp:teacher-formula}
 and~\ref{thm:pp:teacher-min-loss}}
 Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{thm:pp:teacher-formula}.
 \begin{enumerate}
-\item For $s\in(-1,1)$ the number $P(s)$ does not change if, for almost all $(\theta,z)$, the function $f(\theta,z,\cdot)$ is changed on a null set and the new function is again measurable and bounded.
+\item For $s\in(-1,1)$ the number $P(s)$ does not change if, for almost all $(\theta,z)$, the function $f(\theta,z,\cdot)$ is changed on a null set and the new function is again measurable. Here $f$ need not be bounded: it is enough that the functions $u_{(\theta,z)}(y)=f(\theta,z,sz+\sqrt{1-s^2}\,y)$ satisfy~(\ref{eq:pp:random-conditions}).
 \item \textbf{The value of the teacher is needed.} Let $c\ge0$, and let $f(\theta,z,y)=c$ if $y=z$ and $f(\theta,z,y)=0$ otherwise. Then $\sup_{s\in(-1,1)}P(s)=0$, but the free energy per spin tends to $\max(0,\alpha c-\log2)$.
 \item \textbf{The error bound for the minimal loss is optimal.} Let $\ell(\theta,z,y)=0$ if $y=z$ and $\ell(\theta,z,y)=1$ otherwise. In the notation of Theorem~\ref{thm:pp:teacher-min-loss}, $-P(\beta)/\beta-L=(\log2)/\beta$ for every $\beta>0$ with $\alpha\beta\ge\log2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) For $s^2<1$ the variable $sz+\sqrt{1-s^2}\,G$ has a density for every $z$. So the terminal functions $f(\theta,z,sz+\sqrt{1-s^2}\,\cdot)$ of the recursion change only on a null set. The difference of two values of the recursion is at most a constant times the mean absolute difference of the terminal functions at a standard Gaussian variable.
+(1) For $s^2<1$ the variable $sz+\sqrt{1-s^2}\,G$ has a density for every $z$. So the terminal functions $f(\theta,z,sz+\sqrt{1-s^2}\,\cdot)$ of the recursion change only on a null set, and by Theorem~\ref{thm:pp:monotone-recursion} the values of the recursion do not change.
 
 (2) By (1), $P(s)$ is the value for $f=0$. For a constant activation $f=c'$ the free energy per spin is $(M_N/N)c'$, and Theorem~\ref{thm:pp:teacher-formula}(2) gives $\sup_sP(s)=\alpha c'$. The other two numbers in Theorem~\ref{thm:pp:teacher-formula}(1) are $\alpha c-\log2$ and $-\log2$.
 
