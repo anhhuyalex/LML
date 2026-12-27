@@ -34,6 +34,9 @@ cubes of size at most the combinatorial dimension.
 * `FunctionClass.exists_split_of_separated`: controlled splitting.
 * `FunctionClass.exists_finset_shattersCube_of_separated`: a separated class shatters many cubes.
 * `FunctionClass.card_rpow_le_sum_choose_of_separated`: the Sauer–Shelah analogue.
+* `FunctionClass.shatters_image_indicator_iff`: classes of sets.
+* `FunctionClass.Shatters.exists_finset_forall_sum_mul_add_le`: a shattered set makes linear
+  functionals large.
 
 ## References
 
@@ -189,6 +192,16 @@ theorem Shatters.exists_of_comp {Y : Type*} {x : Y → X} {G : Set (Y → ℝ)} 
   obtain ⟨i, hi, rfl⟩ := mem_image.1 hz
   rw [hlevel i hi]
   exact hup i hi fun h => hzJ (mem_filter.1 h).2
+
+/-- If a class shatters the image of `I` under an embedding `e`, the class of the functions
+`f ∘ e` shatters `I`. -/
+theorem Shatters.image_comp {Y : Type*} (e : Y ↪ X) {I : Finset Y} (h : Shatters F ε (I.map e)) :
+    Shatters ((· ∘ e) '' F) ε I := by
+  obtain ⟨l, hl⟩ := h
+  refine ⟨l ∘ e, fun J hJ => ?_⟩
+  obtain ⟨f, hf, hlow, hup⟩ := hl (J.map e) (map_subset_map.2 hJ)
+  exact ⟨f ∘ e, ⟨f, hf, rfl⟩, fun x hx => hlow _ (mem_map_of_mem e hx), fun x hx hxJ =>
+    hup _ (mem_map_of_mem e hx) fun h => hxJ ((mem_map' e).1 h)⟩
 
 /-- If the lower and upper parts of a split shatter the families `SL` and `SU` of cubes, then the
 class shatters at least `#SL + #SU` cubes: a cube shattered by both parts extends by the point and
@@ -823,5 +836,61 @@ theorem Shatters.of_image_sub {I : Finset X} {g : X → ℝ}
   have h1 := hup x hx hxJ
   simp only [Pi.sub_apply, Pi.add_apply] at h1 ⊢
   linarith only [h1]
+
+/-- Shattering scales with the class. -/
+theorem Shatters.of_image_smul {I : Finset X} {c : ℝ} (hc : 0 < c)
+    (hI : Shatters ((c • ·) '' F) (c * ε) I) : Shatters F ε I := by
+  obtain ⟨h, hh⟩ := hI
+  refine ⟨c⁻¹ • h, fun J hJ => ?_⟩
+  obtain ⟨_, ⟨f, hf, rfl⟩, hlow, hup⟩ := hh J hJ
+  refine ⟨f, hf, fun x hx => (le_inv_mul_iff₀ hc).2 (hlow x hx), fun x hx hxJ => ?_⟩
+  have h1 : c * (c⁻¹ * h x + ε) ≤ c * f x := by
+    rw [mul_add, mul_inv_cancel_left₀ hc.ne']
+    exact hup x hx hxJ
+  exact le_of_mul_le_mul_left h1 hc
+
+/-- **The indicators of a class of sets shatter at every scale `0 < ε ≤ 1` exactly the sets which
+the class shatters**, i.e. those of which every subset is the trace of a member. -/
+theorem shatters_image_indicator_iff {C : Set (Set X)} {I : Finset X} (hε : 0 < ε) (hε1 : ε ≤ 1) :
+    Shatters ((fun s => s.indicator (1 : X → ℝ)) '' C) ε I ↔
+      ∀ u ⊆ I, ∃ A ∈ C, ∀ x ∈ I, x ∈ A ↔ x ∈ u := by
+  classical
+  refine ⟨fun hI => hI.exists_mem_iff_of_indicator hε, fun h => ⟨0, fun J hJ => ?_⟩⟩
+  obtain ⟨A, hA, hAJ⟩ := h (I \ J) sdiff_subset
+  refine ⟨_, ⟨A, hA, rfl⟩, fun x hx => ?_, fun x hx hxJ => ?_⟩
+  · have : x ∉ A := fun hxA => (mem_sdiff.1 ((hAJ x (hJ hx)).1 hxA)).2 hx
+    simp [this]
+  · simp [(hAJ x hx).2 (mem_sdiff.2 ⟨hx, hxJ⟩), hε1]
+
+/-- **A shattered set makes linear functionals large**: if `F` shatters `I` at scale `ε`, there are
+levels `h x` such that for all weights `w x`, `x ∈ I`, some `f ∈ F` satisfies
+`∑ x, w x * f x ≥ ∑ x, w x * h x + ε / 2 * ∑ x, |w x|`. Finitely many functions of the class
+suffice for all weights. -/
+theorem Shatters.exists_finset_forall_sum_mul_add_le {I : Finset X} (hI : Shatters F ε I) :
+    ∃ (h : X → ℝ) (G : Finset (X → ℝ)), (G : Set (X → ℝ)) ⊆ F ∧ ∀ w : I → ℝ, ∃ f ∈ G,
+      ∑ x, w x * h x + ε / 2 * ∑ x, |w x| ≤ ∑ x, w x * f x := by
+  classical
+  obtain ⟨h, hh⟩ := hI
+  choose! φ hφF hφ₁ hφ₂ using hh
+  refine ⟨fun x => h x + ε / 2, I.powerset.image φ, fun f hf => ?_, fun w => ?_⟩
+  · obtain ⟨J, hJ, rfl⟩ := mem_image.1 (mem_coe.1 hf)
+    exact hφF J (mem_powerset.1 hJ)
+  -- the function of the class which is small exactly where the weight is negative
+  set J : Finset X := (univ.filter fun x : I => w x < 0).map (Function.Embedding.subtype _)
+  have hJ : J ⊆ I := fun x hx => by
+    obtain ⟨y, -, rfl⟩ := mem_map.1 hx
+    exact y.property
+  refine ⟨φ J, mem_image_of_mem φ (mem_powerset.2 hJ), ?_⟩
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun x _ => ?_
+  rcases lt_or_ge (w x) 0 with hneg | hpos
+  · have h1 := hφ₁ J hJ x (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ x, hneg⟩))
+    rw [abs_of_neg hneg]
+    linarith only [mul_le_mul_of_nonpos_left h1 hneg.le]
+  · have h1 := hφ₂ J hJ x x.property fun hx => by
+      obtain ⟨y, hy, hyx⟩ := mem_map.1 hx
+      exact hpos.not_gt (Subtype.ext hyx ▸ (mem_filter.1 hy).2)
+    rw [abs_of_nonneg hpos]
+    linarith only [mul_le_mul_of_nonneg_left h1 hpos]
 
 end FunctionClass

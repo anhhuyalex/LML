@@ -184,6 +184,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Continu
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThreshold
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Thickening
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
@@ -415,6 +416,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
+public import LeanMachineLearning.ForMathlib.InformationTheory.HammingCovering
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
@@ -702,6 +704,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AbsolutelyContinuous
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexBrackets
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
@@ -859,6 +862,7 @@ public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.BoundedPerturbation
+public import LeanMachineLearning.ForMathlib.Probability.BracketingStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LevyModulus
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevinLaw
@@ -1470,6 +1474,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovaria
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeightedIsingSpin
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelli
+public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelliConvex
+public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelliShattering
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveGroundState
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
@@ -1632,6 +1638,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanVolume
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SumFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
@@ -1784,6 +1791,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationCriteria
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationMarginals
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
+public import LeanMachineLearning.ForMathlib.Probability.ProductCovering
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
 public import LeanMachineLearning.ForMathlib.Probability.RadialShell
@@ -1825,6 +1833,7 @@ public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.ForMathlib.Probability.Sanov
 public import LeanMachineLearning.ForMathlib.Probability.SanovLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.SanovUpperBound
+public import LeanMachineLearning.ForMathlib.Probability.ShatteringCoveringNumber
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawLintegral
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
@@ -1833,6 +1842,8 @@ public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.TransportPoincare
 public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.UniformDeviationConvergence
+public import LeanMachineLearning.ForMathlib.Probability.UniformGlivenkoCantelli
+public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea

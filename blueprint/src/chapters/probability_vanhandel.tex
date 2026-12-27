@@ -3395,6 +3395,355 @@ on $k$, the means $\mu_kf_t$ enter through $\sup_t|\sum_k\sigma_k\mu_kf_t|$. Thi
 masses $D_n=0$, while $R_n$ is a Rademacher average of arbitrary bounded vectors.
 \end{remark}
 
+\section{Finite VC dimension is necessary for distribution-free bounds (van Handel, Problem~7.9)}
+
+A class of sets of finite VC dimension has covering numbers and a rate in the uniform law of large numbers which do not depend
+on the law. This section shows the converse. Both proofs use the uniform law on a shattered set.
+
+\begin{theorem}[Coverings of a product space]\label{thm:vanhandel:product-covering}
+  \lean{ProbabilityTheory.exp_le_card_of_ae_exists_sum_le}
+  \leanok
+\litsource{van Handel, Problem~7.9(a), the volume argument in the hint}
+Let $X_1,\dots,X_n$ be independent, and for $c$ in a finite set $C$ let $\varphi_{c,i}$ be functions with values in $[a_i,b_i]$ such that
+$\sum_i\mathbf E\varphi_{c,i}(X_i)\ge m$. If almost surely some $c\in C$ satisfies $\sum_i\varphi_{c,i}(X_i)\le r$, where $r\le m$, then
+$|C|\ge\exp\bigl(2(m-r)^2/\sum_i(b_i-a_i)^2\bigr)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Hoeffding's inequality each of the events $\{\sum_i\varphi_{c,i}(X_i)\le r\}$ has probability at most
+$\exp(-2(m-r)^2/\sum_i(b_i-a_i)^2)$, and their union has probability $1$.
+\end{proof}
+
+\begin{theorem}[Gilbert--Varshamov]\label{thm:vanhandel:gilbert-varshamov}
+  \lean{Finset.exp_le_card_of_forall_exists_hammingDist_le, Finset.exp_div_eight_le_card_of_forall_exists_hammingDist_le}
+  \leanok
+  \uses{thm:vanhandel:product-covering}
+\litsource{van Handel, Lemma~7.24 (Problem~7.9(a)), stated there for the binary alphabet and the radius $n/4$}
+If Hamming balls of radius $r\le n(1-1/q)$ about the words of $C$ cover all words of length $n$ over an alphabet of $q$ letters, then
+$|C|\ge\exp\bigl(2(n(1-1/q)-r)^2/n\bigr)$. The alphabet
+may depend on the position; then $n(1-1/q)$ is replaced by the sum of $1-1/q_i$ over the positions. In particular at least $e^{n/8}$ balls of radius $n/4$ cover the binary words.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:vanhandel:product-covering} to uniformly distributed letters and $\varphi_{c,i}(y)=\mathbf 1_{y\ne c_i}$, whose
+mean is $1-1/q$.
+\end{proof}
+
+\begin{theorem}[Covering numbers of a class which shatters]\label{thm:vanhandel:shatter-covering}
+  \lean{FunctionClass.Shatters.exp_le_card_of_forall_exists_sum_sq_le, FunctionClass.Shatters.ofReal_exp_le_canonicalCoveringNumber}
+  \leanok
+  \uses{thm:vanhandel:product-covering}
+\litsource{van Handel, Problem~7.9(b), stated there for classes of sets}
+Let a class $\mathcal F$ of functions shatter a set $I$ of $N$ points at scale $\gamma$, and let $0\le\varepsilon\le\gamma/2$. Then at least
+$\exp\bigl(2N(\tfrac14-(\varepsilon/\gamma)^2)^2\bigr)$ balls of radius $\varepsilon$ in $L^2$ of the uniform law on $I$ cover $\mathcal F$. The
+centers of the balls may be any functions.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $h(x)$ and $h(x)+\gamma$ be the levels of the shattering. For every word $w\in\{0,1\}^I$ there is $f_w\in\mathcal F$ with
+$f_w(x)\le h(x)$ if $w_x=0$ and $f_w(x)\ge h(x)+\gamma$ if $w_x=1$. For a center $g$ let $t_x\in[0,1]$ be the position of $g(x)$ between the
+two levels, clipped to $[0,1]$. Then $(f_w(x)-g(x))^2/\gamma^2$ is at least $\varphi_{g,x}(w_x)$, where $\varphi_{g,x}(0)=t_x^2$ and
+$\varphi_{g,x}(1)=(1-t_x)^2$. For a uniform letter the mean of $\varphi_{g,x}$ is at least $\tfrac14$. So
+Theorem~\ref{thm:vanhandel:product-covering} applies with $m=N/4$ and $r=N(\varepsilon/\gamma)^2$.
+\end{proof}
+
+\begin{theorem}[Uniformly bounded covering numbers]\label{thm:vanhandel:vc-iff-covering}
+  \lean{Set.vcDimSet_ne_top_tfae_canonicalCoveringNumber}
+  \leanok
+  \uses{thm:vanhandel:shatter-covering, thm:vanhandel:vc-covering}
+\litsource{van Handel, Problem~7.9(a), (b), and Theorem~7.16 for the direct implication}
+For a class $\mathcal C$ of measurable sets the following are equivalent.
+\begin{enumerate}
+\item $\mathrm{vc}(\mathcal C)<\infty$.
+\item For every $\varepsilon>0$, $\sup_\mu N(\mathcal C,\|\cdot\|_{L^2(\mu)},\varepsilon)<\infty$.
+\item For some $\varepsilon<\frac12$, $\sup_\mu N(\mathcal C,\|\cdot\|_{L^2(\mu)},\varepsilon)<\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The first condition implies the second by Theorem~\ref{thm:vanhandel:vc-covering}. If $\mathrm{vc}(\mathcal C)=\infty$, there are shattered
+sets of every size $N$, and Theorem~\ref{thm:vanhandel:shatter-covering} with $\gamma=1$ contradicts the third condition.
+\end{proof}
+
+\begin{lemma}[Moments of a sum of independent variables]\label{lem:vanhandel:fourth-moment-sum}
+  \lean{ProbabilityTheory.iIndepFun.integral_sum_pow_four, ProbabilityTheory.integral_sq_pow_three_le, ProbabilityTheory.iIndepFun.div_sqrt_le_integral_abs_sum}
+  \leanok
+\litsource{not in van Handel's notes; used here for the lower bound in Problem~7.9(f)}
+Let $Y_1,\dots,Y_n$ be independent and centered with finite fourth moments, let $S$ be their sum and $v=\sum_i\mathbf EY_i^2$.
+\begin{enumerate}
+\item $\mathbf ES^4=3v^2+\sum_i\bigl(\mathbf EY_i^4-3(\mathbf EY_i^2)^2\bigr)$.
+\item $(\mathbf EX^2)^3\le(\mathbf E|X|)^2\,\mathbf EX^4$ for every $X\in L^4$.
+\item If $\sum_i\mathbf EY_i^4\le\kappa v$, then $\mathbf E|S|\ge v/\sqrt{\kappa+3v}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Add the variables one at a time; the terms with an odd power of a centered variable vanish. (2) For $c\ge0$ we have
+$|x|(|x|-c)^2(|x|+2c)\ge0$, that is, $3c^2x^2\le2c^3|x|+x^4$. Take expectations and $c=\mathbf EX^2/\mathbf E|X|$. (3) Combine the two.
+\end{proof}
+
+\begin{theorem}[The deviation over a shattered set]\label{thm:vanhandel:uniform-law-lower}
+  \lean{ProbabilityTheory.ofReal_sum_integral_abs_frequency_le_expectedSup, ProbabilityTheory.two_mul_measureReal_mul_pow_le_integral_abs, ProbabilityTheory.div_sqrt_le_integral_abs_sum_indicator_sub, ProbabilityTheory.ofReal_mul_pow_le_expectedSup_uniformOn, ProbabilityTheory.ofReal_mul_sqrt_le_expectedSup_uniformOn, ProbabilityTheory.exists_isProbabilityMeasure_le_expectedSup, FunctionClass.Shatters.image_comp}
+  \leanok
+  \uses{lem:vanhandel:fourth-moment-sum, thm:vanhandel:random-sum-lower}
+\litsource{van Handel, Problem~7.9(c), (d), (f), proved here without symmetrization and without the central limit theorem}
+Let a class $\mathcal F$ of measurable functions shatter a set $I$ of $N$ points at scale $\gamma$, let $\mu$ be the uniform law on $I$, and
+let $n\ge1$. Then
+\[\mathbf E\sup_{f\in\mathcal F}(\mu_nf-\mu f)\ge\gamma\Bigl(1-\frac1N\Bigr)^n,\qquad\text{and}\qquad
+\mathbf E\sup_{f\in\mathcal F}(\mu_nf-\mu f)\ge\gamma\sqrt{\frac{N}{40\,n}}\quad\text{if }2\le N\le n.\]
+\end{theorem}
+\begin{proof}
+  \leanok
+We have $\mu_nf-\mu f=\sum_{x\in I}\xi_xf(x)$ with $\xi_x=\mu_n\{x\}-\mu\{x\}$. Given the signs of the $\xi_x$, the shattering provides
+$f$ with $\sum_x\xi_xf(x)\ge\sum_x\xi_x(h(x)+\frac\gamma2)+\frac\gamma2\sum_x|\xi_x|$. Since the $\xi_x$ have mean zero, the expected supremum is at
+least $\frac\gamma2\sum_x\mathbf E|\xi_x|$. With probability $(1-1/N)^n$ no sample point is equal to $x$, and then $\xi_x=-1/N$; as $\xi_x$ is
+centered, $\mathbf E|\xi_x|\ge\frac2N(1-1/N)^n$. This is the first bound. For the second one, $n\xi_x$ is a sum of $n$ independent centered variables
+bounded by $1$ with variance $v=\frac nN(1-\frac1N)\ge\frac n{2N}\ge\frac12$, so that $\mathbf E|n\xi_x|\ge v/\sqrt{1+3v}\ge\sqrt{v/5}$ by
+Lemma~\ref{lem:vanhandel:fourth-moment-sum}.
+\end{proof}
+
+\begin{theorem}[Uniform Glivenko--Cantelli classes]\label{thm:vanhandel:vc-iff-uniform-gc}
+  \lean{ProbabilityTheory.vcDimSet_ne_top_tfae, ProbabilityTheory.exists_isProbabilityMeasure_le_integral_iSup_abs_average, ProbabilityTheory.exists_isProbabilityMeasure_sqrt_le_integral_iSup_abs_average}
+  \leanok
+  \uses{thm:vanhandel:uniform-law-lower, thm:vanhandel:vc-uniform-law}
+\litsource{van Handel, Problem~7.9(c)--(f), and Corollary~7.18 for the direct implication}
+Let $\mathcal C$ be a nonempty countable class of measurable sets and
+$\Delta_n=\sup_\mu\mathbf E\sup_{C\in\mathcal C}|\mu_n(C)-\mu(C)|$. The following are equivalent.
+\begin{enumerate}
+\item $\mathrm{vc}(\mathcal C)<\infty$.
+\item $\Delta_n\le K/\sqrt n$ for some $K$ and all $n\ge1$.
+\item $\Delta_n\to0$.
+\item $\Delta_n<1$ for some $n\ge1$.
+\end{enumerate}
+So $\Delta_n=1$ for all $n$ if $\mathrm{vc}(\mathcal C)=\infty$. If $2\le d\le\mathrm{vc}(\mathcal C)$ and $n\ge d$, then
+$\sqrt n\,\Delta_n\ge\sqrt{d/40}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first condition implies the second by Theorem~\ref{thm:vanhandel:vc-uniform-law}. If $\mathrm{vc}(\mathcal C)=\infty$, let
+$N\to\infty$ in the first bound of Theorem~\ref{thm:vanhandel:uniform-law-lower} with $\gamma=1$; this contradicts the last condition. The lower bound for
+$\Delta_n$ is the second one.
+\end{proof}
+
+\begin{theorem}[The lower bound fails for dimension one]\label{thm:vanhandel:vc-one-no-deviation}
+  \lean{ProbabilityTheory.vcDimSet_pair_and_iSup_abs_average_eq_zero}
+  \leanok
+\litsource{not in van Handel's notes; a counterexample to the lower bound displayed before Problem~7.9(e) in the case $\mathrm{vc}(\mathcal C)=1$}
+On a nonempty space $\mathbb X$ the class $\mathcal C=\{\varnothing,\mathbb X\}$ has VC dimension $1$, and $\mu_n(C)=\mu(C)$ for all $C\in\mathcal C$, all laws
+$\mu$ and all $n\ge1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The class is a chain with two members, and both sets have the same frequency as probability.
+\end{proof}
+
+\begin{remark}
+Erratum: the notes claim $K\sqrt{\mathrm{vc}(\mathcal C)}\le\liminf_n\sup_\mu\mathbf E\sup_{C}\sqrt n\,|\mu_n(C)-\mu(C)|$ with a universal constant
+$K>0$ for every class. By Theorem~\ref{thm:vanhandel:vc-one-no-deviation} this is false if $\mathrm{vc}(\mathcal C)=1$. By
+Theorem~\ref{thm:vanhandel:vc-iff-uniform-gc} it holds with $K=1/\sqrt{40}$ if $\mathrm{vc}(\mathcal C)\ge2$.
+\end{remark}
+
+\begin{remark}
+In part~(c) the notes show that the symmetrized deviation is at least $\frac12$. The argument here avoids the symmetrization and gives
+the largest possible value $1$ for the deviation itself. In parts~(e) and~(f) the notes compare the deviation with the supremum of a
+Gaussian process through the central limit theorem, for $n\to\infty$. This comparison is not formalized, since the direct bound holds
+already for every $n\ge\mathrm{vc}(\mathcal C)$.
+\end{remark}
+
+\section{Glivenko--Cantelli classes of sets and convex sets (van Handel, Problem~7.10)}
+
+The notation is that of the previous section. For a class $\mathcal C$ of sets and points $x_1,\dots,x_n$ let
+$\mathrm{vc}(\mathcal C\cap\{x_1,\dots,x_n\})$ be the largest number of the points which $\mathcal C$ shatters. A class of
+functions \emph{shatters} the points $x_k$, $k\in I$, \emph{at scale} $\gamma>0$ if there are levels $h_k$ such that for every
+$J\subseteq I$ some function of the class is at most $h_k$ at $x_k$ for $k\in J$ and at least $h_k+\gamma$ at $x_k$ for
+$k\in I\setminus J$.
+
+\begin{theorem}[Random signs and shattered sample points]\label{thm:vanhandel:gc-shatter-lower}
+  \lean{ProbabilityTheory.mul_card_le_average_iSup_abs_sum_of_shatters, FunctionClass.Shatters.exists_finset_forall_sum_mul_add_le, ProbabilityTheory.measureReal_exists_shatters_le}
+  \leanok
+\litsource{van Handel, Problem~7.10(b), stated there for classes of sets}
+Let $|f_t|\le C$. If the class shatters the points $x_k$, $k\in I$, at scale $\gamma$, then
+\[
+\mathbf E\sup_t\Big|\sum_{k\le n}\sigma_kf_t(x_k)\Big|\ge\frac{\gamma\,|I|}2 .
+\]
+Hence $\frac{\gamma m}2\,\mathbf P[\text{more than }m\text{ of the points }X_1,\dots,X_n\text{ are shattered at scale }\gamma]
+\le\mathbf ER_n$ for $m\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By convexity, the signs outside $I$ may be replaced by zero. Given signs $\sigma_k$, $k\in I$, choose the function which is
+small exactly where $\sigma_k=-1$. Then $\sigma_kf(x_k)\ge\sigma_k(h_k+\gamma/2)+\gamma/2$ for all $k\in I$, and the first term
+has mean zero. The second claim is Markov's inequality.
+\end{proof}
+
+\begin{theorem}[Entropy and shattered sample points]\label{thm:vanhandel:gc-shatter-upper}
+  \lean{ProbabilityTheory.canonicalCoveringNumber_le_of_shatters_card_le}
+  \leanok
+\litsource{van Handel, Problem~7.10(a), stated there for classes of sets}
+Let $|f_t|\le C$ and $0<\varepsilon\le2C$. If the class shatters at most $d$ of the points $x_1,\dots,x_n$ at scale
+$\varepsilon/34$, its covering number at scale $\varepsilon$ in $L^2$ of $\frac1n\sum_k\delta_{x_k}$ is at most
+$\exp\big(60\,d\log(4C/\varepsilon)\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+This is the covering bound for the combinatorial dimension (van Handel, Theorem~7.30) for the restriction of the class
+$\{f_t/C\}$ to the sample.
+\end{proof}
+
+\begin{theorem}[Glivenko--Cantelli classes and shattered sample points]\label{thm:vanhandel:gc-shatter}
+  \lean{ProbabilityTheory.glivenkoCantelli_iff_shatters, ProbabilityTheory.glivenkoCantelli_iff_vcDimSet, FunctionClass.shatters_image_indicator_iff}
+  \leanok
+  \uses{thm:vanhandel:glivenko-cantelli, thm:vanhandel:gc-shatter-lower, thm:vanhandel:gc-shatter-upper}
+\litsource{van Handel, Problem~7.10(a), (b) for classes of sets; the notes attribute it to Steele}
+\begin{enumerate}
+\item A countable class $\{f_t\}$ of uniformly bounded measurable functions satisfies
+$\sup_t|\mu_nf_t-\mu f_t|\to0$ almost surely if and only if for every $\gamma>0$ the largest number of the points
+$X_1,\dots,X_n$ which the class shatters at scale $\gamma$ is $o(n)$ in probability.
+\item A countable class $\mathcal C$ of measurable sets satisfies $\sup_{A\in\mathcal C}|\mu_n(A)-\mu(A)|\to0$ almost surely if
+and only if $\mathrm{vc}(\mathcal C\cap\{X_1,\dots,X_n\})/n\to0$ in probability.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+If the class is Glivenko--Cantelli, then $\frac1n\mathbf ER_n\to0$ by Theorem~\ref{thm:vanhandel:glivenko-cantelli}, and the
+condition follows from Theorem~\ref{thm:vanhandel:gc-shatter-lower}. Conversely, on the event that at most $\delta'n$ points
+are shattered at scale $\varepsilon/34$, Theorem~\ref{thm:vanhandel:gc-shatter-upper} gives
+$\frac1n\log N(\varepsilon)\le60\,\delta'\log(4C/\varepsilon)$, and $\delta'$ is arbitrary. This is the entropy condition of
+Theorem~\ref{thm:vanhandel:glivenko-cantelli}. For~(2), the indicators of the sets shatter at every scale
+$0<\gamma\le1$ exactly the sets of points which $\mathcal C$ shatters.
+\end{proof}
+
+\begin{theorem}[The uniform law of large numbers by bracketing]\label{thm:vanhandel:gc-bracketing}
+  \lean{ProbabilityTheory.ae_tendstoUniformly_inv_mul_sum_of_brackets, ProbabilityTheory.ae_tendstoUniformly_inv_mul_sum_indicator_of_brackets}
+  \leanok
+\litsource{not stated in van Handel's notes; a general form of the approximation argument of Problem~7.10(f)}
+Let $\{f_t\}$ be any class of $\mu$-integrable functions. Suppose that for every $\varepsilon>0$ there are finitely many pairs
+$l\le u$ of integrable functions with $\mu u-\mu l\le\varepsilon$ such that every $f_t$ satisfies $l\le f_t\le u$ for one of
+them. If $X_1,X_2,\dots$ are pairwise independent with law $\mu$, then almost surely $\mu_nf_t\to\mu f_t$ uniformly in $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the strong law of large numbers, almost surely $\mu_nl\to\mu l$ and $\mu_nu\to\mu u$ for the countably many functions in the
+brackets for $\varepsilon=1/m$. For large $n$ then
+$\mu_nf_t\le\mu_nu\le\mu u+\varepsilon\le\mu f_t+2\varepsilon$, and the lower bound is the same.
+\end{proof}
+
+\begin{theorem}[The classical Glivenko--Cantelli theorem]\label{thm:vanhandel:gc-classical}
+  \lean{ProbabilityTheory.ae_tendstoUniformly_inv_mul_sum_indicator_Iic, ProbabilityTheory.exists_finset_brackets_of_monotone}
+  \leanok
+  \uses{thm:vanhandel:gc-bracketing}
+\litsource{van Handel, Problem~7.11, where it is quoted for real variables}
+Let $X_1,X_2,\dots$ be pairwise independent with any law $\mu$ on $\mathbb R$, or on any second-countable linearly ordered space
+with its order topology. Almost surely the empirical distribution functions $F_n(x)=\mu_n(]-\infty,x])$ converge uniformly to
+$F(x)=\mu(]-\infty,x])$.
+\end{theorem}
+\begin{proof}
+  \leanok
+More generally, let $A_x$ be measurable sets, increasing in $x$. For $j\ge0$ let $S_j$ be the set of all $x$ with
+$j\varepsilon\le\mu(A_x)<(j+1)\varepsilon$. It is an interval, so the intersection $L_j$ and the union $U_j$ of the sets $A_x$,
+$x\in S_j$, are limits of monotone sequences. Hence $\mu(U_j\setminus L_j)\le\varepsilon$, and finitely many of the pairs
+$(L_j,U_j)$ bracket the class.
+\end{proof}
+
+\begin{lemma}[Cancellation and compactness for convex sets]\label{lem:vanhandel:radstrom}
+  \lean{Convex.subset_closure_of_add_subset_closure_add, Convex.mem_closure_of_ball_subset_thickening, Convex.compl_thickening_compl_subset_interior, TopologicalSpace.NonemptyCompacts.isClosed_setOf_convex, TopologicalSpace.NonemptyCompacts.isCompact_setOf_subset_convex}
+  \leanok
+\litsource{not in van Handel's notes; the cancellation law is due to R\aa dstr\"om and the compactness to Blaschke}
+\begin{enumerate}
+\item Let $D$ be a convex set in a locally convex space and $B$ a nonempty bounded set. If $A+B\subseteq\overline{D+B}$, then
+$A\subseteq\overline D$.
+\item The nonempty compact convex subsets of a compact subset of a normed space form a compact space in the Hausdorff metric.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $x\in A\setminus\overline D$, there is a continuous linear functional $u$ and a number $s$ with $u<s<u(x)$ on $D$. Then
+$u\le s+\sup_Bu$ on $\overline{D+B}$, but $u(x+b)>s+\sup_Bu$ for some $b\in B$. (2) The nonempty compact subsets form a compact
+space, and convexity is preserved by limits in the Hausdorff metric.
+\end{proof}
+
+\begin{theorem}[Finitely many brackets for the convex sets]\label{thm:vanhandel:convex-brackets}
+  \lean{MeasureTheory.exists_finset_brackets_convex, MeasureTheory.exists_pos_measureReal_thickening_inter_thickening_compl_lt, MeasureTheory.measure_frontier_eq_zero_of_convex}
+  \leanok
+  \uses{lem:vanhandel:radstrom}
+\litsource{not stated in van Handel's notes; it takes the place of Problem~7.10(f)--(h)}
+Let $\mu$ be a finite measure on a finite-dimensional normed space $E$ with $\mu(\partial C)=0$ for every compact convex set
+$C$. For every $\varepsilon>0$ there are finitely many pairs $L,U$ of measurable sets with $\mu(U\setminus L)\le\varepsilon$ such
+that every convex set $D\subseteq E$ satisfies $L\subseteq\operatorname{int}D$ and $\overline D\subseteq U$ for one of them.
+\end{theorem}
+\begin{proof}
+  \leanok
+Up to a set of measure $\varepsilon/2$ one may restrict to a closed ball $B$. For a compact convex $C\subseteq B$ let $U_r$ be the
+set of points at distance less than $r$ from $C$, and $L_r$ the set of points at distance at least $r$ from the complement of
+$C$. As $r\to0$, the sets $U_r\setminus L_r$ decrease to $\partial C$, so $\mu(U_r\setminus L_r)<\varepsilon/2$ for some
+$r=r_C$. If $D$ is convex with Hausdorff distance less than $r/2$ from $C$, then $\overline D\subseteq U_r$. Moreover
+$L_r\subseteq\operatorname{int}D$: if a ball of radius $\delta$ is contained in the $\delta$-neighbourhood of $D$, its center is
+in $\overline D$ by Lemma~\ref{lem:vanhandel:radstrom}(1). By part~(2) finitely many of the balls of radius
+$r_C/2$ about the sets $C$ cover all compact convex subsets of $B$.
+\end{proof}
+
+\begin{theorem}[The Glivenko--Cantelli theorem for convex sets]\label{thm:vanhandel:gc-convex}
+  \lean{ProbabilityTheory.ae_tendstoUniformlyOn_inv_mul_sum_indicator_convex, ProbabilityTheory.ae_tendstoUniformlyOn_inv_mul_sum_indicator_convex_of_absolutelyContinuous, ProbabilityTheory.ae_tendstoUniformlyOn_inv_mul_sum_indicator_frontier}
+  \leanok
+  \uses{thm:vanhandel:gc-bracketing, thm:vanhandel:convex-brackets}
+\litsource{van Handel, Problem~7.10(e), (f), (i), for compact convex subsets of $[0,1]^d$ and laws with a density}
+Let $\mu$ be a probability measure on a finite-dimensional normed space with $\mu(\partial C)=0$ for every compact convex set
+$C$; for example, let $\mu$ have a density. If $X_1,X_2,\dots$ are pairwise independent with law $\mu$, then almost surely
+\[
+\sup_{D\text{ convex}}|\mu_n(D)-\mu(D)|\to0,\qquad \sup_{D\text{ convex}}\mu_n(\partial D)\to0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:vanhandel:gc-bracketing} to the brackets $(L,U)$ of Theorem~\ref{thm:vanhandel:convex-brackets} for the
+sets $D$, and to $(\varnothing,U\setminus L)$ for the boundaries. If $\mu$ has a density, $\mu(\partial C)=0$ because the boundary
+of a convex set is a null set for Lebesgue measure.
+\end{proof}
+
+\begin{theorem}[Sample points in convex position]\label{thm:vanhandel:convex-position}
+  \lean{convexIndependent_iff_forall_exists_isCompact_convex, ConvexIndependent.mem_extremePoints_convexHull, ProbabilityTheory.ae_forall_eventually_card_le_of_convexIndependent, ProbabilityTheory.ae_forall_eventually_vcDimSet_le}
+  \leanok
+  \uses{thm:vanhandel:gc-convex}
+\litsource{van Handel, Problem~7.10(d), (i); the notes ask for convergence in probability}
+A finite set of points is shattered by the compact convex sets if and only if it is in \emph{convex position}, i.e.\ none of its
+points is a convex combination of the others. Under the assumptions of Theorem~\ref{thm:vanhandel:gc-convex}, the largest
+number of the points $X_1,\dots,X_n$ in convex position is almost surely $o(n)$. So the class $\mathcal C$ of compact convex
+sets satisfies $\mathrm{vc}(\mathcal C\cap\{X_1,\dots,X_n\})/n\to0$ almost surely.
+\end{theorem}
+\begin{proof}
+  \leanok
+If the points of $I$ are in convex position, the convex hull of a subset $J$ contains no point of $I\setminus J$. Conversely, a
+convex set containing $I\setminus\{x\}$ but not $x$ shows that $x$ is not a convex combination of the other points. Points in
+convex position are extreme points of their convex hull $D$, by the Krein--Milman theorem, hence they lie in $\partial D$ and
+their number is at most $n\mu_n(\partial D)$.
+\end{proof}
+
+\begin{theorem}[Failure for laws on a sphere]\label{thm:vanhandel:gc-sphere}
+  \lean{ProbabilityTheory.ae_not_tendstoUniformlyOn_inv_mul_sum_indicator_convex, ProbabilityTheory.exists_isCompact_convex_measure_eq_zero, ProbabilityTheory.exists_isProbabilityMeasure_nullSingletonClass_sphere}
+  \leanok
+\litsource{van Handel, Problem~7.10(c)}
+Let $\mu$ be a probability measure without point masses on the unit sphere of a strictly convex normed space, e.g.\ the law of
+$e^{iU}$ in the plane, with $U$ uniform on $[0,1]$. Let $X_1,X_2,\dots$ have law $\mu$. Almost surely $\mu_n(D)$ does not
+converge to $\mu(D)$ uniformly over the compact convex sets $D$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The convex hull $D$ of $X_1,\dots,X_n$ meets the sphere only in these points, since every point of the sphere is an extreme point
+of the ball. So $\mu_n(D)=1$ and $\mu(D)=0$.
+\end{proof}
+
+\begin{remark}
+The class of convex sets is uncountable, so Theorem~\ref{thm:vanhandel:gc-shatter} does not apply to it as stated. The proof
+here does not need it: the brackets give the uniform law directly, for all convex sets, and the combinatorial condition is a
+consequence. The notes argue in the other direction.
+\end{remark}
+
+\begin{remark}
+In parts~(f)--(h) the notes cover the boundary by the cubes of side $3^{-m}$ and show that for Lebesgue measure on $[0,1]^d$ the
+cubes meeting $\partial C$ have total measure at most $(1-3^{-d})^m$, uniformly in $C$. This explicit bound is not formalized.
+The compactness argument replaces it; it gives no rate, but it applies to every measure for which the boundaries are null sets.
+\end{remark}
+
 \section{Decay of symmetric semigroups (van Handel, Section~2.4)}
 
 Let $M$ be a commutative monoid, written additively, let $H$ be a real or complex vector space with a
@@ -7898,6 +8247,8 @@ locally compact spaces).
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single
   set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
+\item Problem~7.9: the lower bound $K\sqrt{\mathrm{vc}(\mathcal C)}$ displayed before part~(e) is false when
+  $\mathrm{vc}(\mathcal C)=1$, for the class $\{\varnothing,\mathbb X\}$; see Theorem~\ref{thm:vanhandel:vc-one-no-deviation}.
 \item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
   at most $1$ is needed; see Lemma~\ref{lem:vanhandel:tail-level}.
 \item Proof of Proposition~9.25: the lower bound $n(n-1)\cdots(n-q+1)/n^q$ for the variance is $0$ when $n<q$, and the
