@@ -2,7 +2,7 @@
 
 Dec 26, 2026 · @Alex Nguyen
 
-*Synced on 26 December 2026 with the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u. The full audit list in section 0 of the to-do list, and a few notes of the team, are only in this file. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Deep_linear_networks_plan.md`, `Deep_linear_depth_training_time_plan.md`, `STAT260_plan.md`, `Zdeborova_plan.md`, `ZavatoneVeth_plan.md`, `Loureiro_plan.md`, `Loureiro_HDR_plan.md`, `Atlas_3D_Ising_reuse_plan.md`, `Ising_solutions_plan.md` and `SpinGlasses_vanHandel_plan.md`. The papers are in `literature/`, with a list in its README.*
+*Synced on 26 December 2026 with the Claude Doc https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u. A few notes of the team are only in this file. The detailed plans are in this folder: `M14_M12_perceptron_AT_line_plan.md`, `Gardner_Hopfield_plan.md`, `Deep_linear_networks_plan.md`, `Deep_linear_depth_training_time_plan.md`, `STAT260_plan.md`, `Zdeborova_plan.md`, `ZavatoneVeth_plan.md`, `Loureiro_plan.md`, `Loureiro_HDR_plan.md`, `Atlas_3D_Ising_reuse_plan.md`, `Ising_solutions_plan.md` and `SpinGlasses_vanHandel_plan.md`. The papers are in `literature/`, with a list in its README.*
 
 ## Summary
 
@@ -29,21 +29,6 @@ How Panchenko’s methods apply to Talagrand’s other models, and which of thos
 ## To-do list
 
 Ordered by value for effort, after dependencies, as of 26 December 2026. The numbers are fixed names, so they need not appear in order. Value means what a result teaches and what it unlocks; the ranking is a judgment, not a score. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). M-numbers are the milestones under “Priorities, milestones and risks”. Two plans have their own detailed lists: [M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and [Volume II](https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23).
-
-### 0. Now: the review audits
-
-The audits read the commits of 23 December (up to `f328888e`) in waves, and have reached round 58. So far they found no headline theorem that is false or that assumes something its source derives. The list with file names and line numbers is in section 3 of the M14/M12 plan and in the two reviews dated 24 December. By our count, theorems with a proof over 50 lines fell from 1,211 at `f328888e` to 139 at `7976e1dd` and 62 at `d475d34f`. The team’s recount on 26 December, which leaves out the statements, found 20 and split 16 of them; the other four are in files by other authors. A search for hypotheses that follow from the other hypotheses removed 35 of them in its first batch (`61ae5d77d`), and a second batch followed. In order:
-
-- [x] **Merge the finished clean-up work.** Done 24 December: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results, shorter proofs for the limits of tilted measures, and no proof over 50 lines in the AT-line folder.
-- [x] **Delete the ten older Hopfield files (4,453 lines).** Done 24 December. They proved the replica-symmetric equations with error N^(−1/4). `ReplicaSymmetricRate.lean` and `NoiseEquationsRate.lean` prove them with error K/N under the same hypotheses, and the blueprint entry now points to these. The last commit that contains the files is `f328888e`.
-- [ ] **Repeated proofs.** Four overlap-row proofs for the SK model (about 220 lines) follow from three general lemmas. Three capacity bounds share one lemma. The criterion for a point mass follows from the first-order condition of the Parisi functional, without continuity of the terminal function.
-- [ ] **Similar proofs in the overlap files (about 790 lines less).** Four merges are written and compile: the concentration of the overlap and of the gradient in the Shcherbina–Tirozzi model, and the moments and the classification in the overlap central limit theorem. The files that import them must still be rebuilt.
-- [ ] **Weaker hypotheses.** Remove the redundant hypotheses in the deterministic equivalents of the resolvent and the countability instance in the Hopfield free-energy limit.
-- [ ] **Sharper statements.** *Done: both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) are in one theorem.* Left: state the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
-- [x] **One place for notation and hypotheses.** Done 24 December: the notation of the disorder and of `ℝ^n` (`DisorderNotation.lean`), and the structure `IsPivotSignArray` for the three hypotheses on the Hopfield patterns, in 118 statements.
-- [x] **Long proofs and files.** Done 26 December, also in the double-descent files. Four proofs over 50 lines are left on purpose, in files by other authors, and no file has more than 1,359 lines. The open items of the duplicate searches are closed too.
-- [ ] **`Optimization/`.** Remove the exact duplicates (fifteen were found; not checked again). *`Depth/` and `Approximation/` have no sorries and no false statements that we know of.*
-- [ ] **Second reader** for the theorems of the evening of 23 December. *Random activations were read on 26 December, and no error was found.*
 
 ### 1. Best return: days to a few weeks
 
