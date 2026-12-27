@@ -195,6 +195,19 @@ theorem of_finite [Finite Θ] [MeasurableSingletonClass Θ] [IsFiniteMeasure ν]
   exact ⟨hm, (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨ae_of_all _ fun θ => (h θ).1,
     .of_finite⟩, ae_of_all _ fun θ => (h θ).2, .of_finite⟩
 
+/-- **A function of the type can be added.** If `f` satisfies the integrability conditions and `k`
+is integrable, then `f θ y + k θ` satisfies them too. No exponential moment of `k` is needed. -/
+theorem add_const [SFinite ν] (hf : IsIntegrableActivation ν f)
+    {k : Θ → ℝ} (hkm : Measurable k) (hk : Integrable k ν) :
+    IsIntegrableActivation ν fun θ y => f θ y + k θ where
+  measurable := hf.measurable.add (hkm.comp measurable_fst)
+  integrable := hf.integrable.add (hk.comp_fst _)
+  ae_integrable_exp := hf.ae_integrable_exp.mono fun θ h => by
+    simpa only [Real.exp_add] using h.mul_const _
+  integrable_log := (hf.integrable_log.add hk).congr (hf.ae_integrable_exp.mono fun θ h => by
+    simp only [Pi.add_apply, Real.exp_add, integral_mul_const]
+    rw [Real.log_mul (integral_exp_pos h).ne' (Real.exp_ne_zero _), Real.log_exp])
+
 /-- For almost every type, the value of every step path lies between the mean of `f θ` and the
 annealed value. -/
 theorem ae_stepPathRecursion_mem_Icc [SFinite ν] (h : IsIntegrableActivation ν f) :

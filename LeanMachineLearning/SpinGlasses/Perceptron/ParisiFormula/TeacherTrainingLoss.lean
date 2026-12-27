@@ -17,7 +17,7 @@ of `σ` on the example is `ℓ θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`. For la
 the number of training errors is such a loss.
 
 Let `M / N → α > 0`. Let `ℓ` be measurable with `-(a θ z + b θ y) ≤ ℓ θ z y ≤ c θ z + d θ y`, where
-`c` and `d` are integrable, and `a` and `b` have exponential moments of all orders. This covers
+`a`, `c` and `d` are integrable, and `b` has exponential moments of all orders. This covers
 bounded losses, and nonnegative losses such as the squared error. The Parisi formula with a teacher
 gives the limits of the free energies of `-β ℓ` for all `β > 0`. So the smallest total loss, divided
 by `N`, converges in `L¹`, by the general theorem of `MinimalTrainingLoss.lean`. The limit does not
@@ -53,20 +53,22 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
 
 /-- **The minimal training loss with a teacher, for unbounded losses.** The weights `σ ∈ {±1}^N`
 have the loss `ℓ θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)` on the example `(θ, y)`, where `τ` is the
-teacher. Let `ℓ` be measurable with `-(a θ z + b θ y) ≤ ℓ θ z y ≤ c θ z + d θ y`, where `c` and `d`
-are integrable, and `a` and `b` have exponential moments of all orders, for the law of `θ` and an
-independent standard Gaussian variable. For a nonnegative loss `a = b = 0`. Let `M N / N → α > 0`,
-and let `P β` be the limit of the free energy per spin of the energies `-β ℓ`, that is, the largest
-of the supremum over the overlaps `s ∈ (-1, 1)` of `teacherParisiValue` and of the two values of the
-configurations `τ` and `-τ`. Then the smallest total loss, divided by `N`, converges in `L¹` to `⨅ β
-> 0, -β⁻¹ P β`, and `-β⁻¹ P β` is above this limit by at most `β⁻¹ log 2`. -/
+teacher. Let `ℓ` be measurable with `-(a θ z + b θ y) ≤ ℓ θ z y ≤ c θ z + d θ y` for almost all `(θ,
+z)` and all `y`, where `a`, `c` and `d` are integrable, and `b` has exponential moments of all
+orders, for the law of `θ` and an independent standard Gaussian variable. For a nonnegative loss `a
+= b = 0`. Let `M N / N → α > 0`, and let `P β` be the limit of the free energy per spin of the
+energies `-β ℓ`, that is, the largest of the supremum over the overlaps `s ∈ (-1, 1)` of
+`teacherParisiValue` and of the two values of the configurations `τ` and `-τ`. Then the smallest
+total loss, divided by `N`, converges in `L¹` to `⨅ β > 0, -β⁻¹ P β`, and `-β⁻¹ P β` is above this
+limit by at most `β⁻¹ log 2`. -/
 theorem tendsto_integral_abs_min_loss_teacher_sub_of_le_add
     (hℓ : Measurable fun x : Θ × ℝ × ℝ => ℓ x.1 x.2.1 x.2.2) {a b c d : Θ → ℝ → ℝ}
-    (ha : ∀ t > 0, Integrable (fun z => Real.exp (t * uncurry a z)) (ν.prod (gaussianReal 0 1)))
+    (ha : Integrable (uncurry a) (ν.prod (gaussianReal 0 1)))
     (hb : ∀ t > 0, Integrable (fun z => Real.exp (t * uncurry b z)) (ν.prod (gaussianReal 0 1)))
     (hc : Integrable (uncurry c) (ν.prod (gaussianReal 0 1)))
     (hd : Integrable (uncurry d) (ν.prod (gaussianReal 0 1)))
-    (hl : ∀ θ z y, -(a θ z + b θ y) ≤ ℓ θ z y) (hu : ∀ θ z y, ℓ θ z y ≤ c θ z + d θ y)
+    (hl : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y, -(a x.1 x.2 + b x.1 y) ≤ ℓ x.1 x.2 y)
+    (hu : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y, ℓ x.1 x.2 y ≤ c x.1 x.2 + d x.1 y)
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (τ : ∀ N, Fin N → ℤˣ)
     {P : ℝ → ℝ} (hP : ∀ β > 0, P β =
       max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν (fun θ z y => -(β * ℓ θ z y)) α s)
@@ -77,31 +79,28 @@ theorem tendsto_integral_abs_min_loss_teacher_sub_of_le_add
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * (fun σ => ∑ a, teacherEnergy[N, ℓ, τ N] σ (x a)).min -
       ⨅ γ : Ioi (0 : ℝ), -((γ : ℝ)⁻¹ * P γ)|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have hexp {a : Θ → ℝ → ℝ} (ha : ∀ t > 0, Integrable (fun z => Real.exp (t * uncurry a z))
-      (ν.prod (gaussianReal 0 1))) (β : ℝ) (hβ : 0 < β) :
-      Integrable (fun z => Real.exp (2 * uncurry (fun θ z => β * a θ z) z))
-        (ν.prod (gaussianReal 0 1)) := by
-    simpa only [uncurry, mul_assoc] using ha (2 * β) (by positivity)
   have hmul {c : Θ → ℝ → ℝ} (hc : Integrable (uncurry c) (ν.prod (gaussianReal 0 1))) (β : ℝ) :
       Integrable (uncurry fun θ z => β * c θ z) (ν.prod (gaussianReal 0 1)) := hc.const_mul β
-  have hl' (β : ℝ) (hβ : 0 < β) (θ : Θ) (z y : ℝ) :
-      -(β * c θ z + β * d θ y) ≤ -(β * ℓ θ z y) := by
-    linarith [mul_le_mul_of_nonneg_left (hu θ z y) hβ.le]
-  have hu' (β : ℝ) (hβ : 0 < β) (θ : Θ) (z y : ℝ) :
-      -(β * ℓ θ z y) ≤ β * a θ z + β * b θ y := by
-    linarith [mul_le_mul_of_nonneg_left (hl θ z y) hβ.le]
+  have hl' (β : ℝ) (hβ : 0 < β) : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y,
+      -(β * c x.1 x.2 + β * d x.1 y) ≤ -(β * ℓ x.1 x.2 y) := hu.mono fun x h y => by
+    linarith [mul_le_mul_of_nonneg_left (h y) hβ.le]
+  have hu' (β : ℝ) (hβ : 0 < β) : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y,
+      -(β * ℓ x.1 x.2 y) ≤ β * a x.1 x.2 + β * b x.1 y := hl.mono fun x h y => by
+    linarith [mul_le_mul_of_nonneg_left (h y) hβ.le]
   have hi : ∀ β > 0, ∀ᶠ N in atTop, Integrable
       (fun x => isingPatternFreeEnergy (fun σ y => -(β * teacherEnergy[N, ℓ, τ N] σ y)) x)
         (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) := fun β hβ =>
     (eventually_ne_atTop 0).mono fun N hN => integrable_isingPatternFreeEnergy_teacher_of_le_add
-      (f := fun θ z y => -(β * ℓ θ z y)) (hℓ.const_mul β).neg (hexp ha β hβ) (hexp hb β hβ)
+      (f := fun θ z y => -(β * ℓ θ z y)) (b := fun θ y => β * b θ y)
+        (hℓ.const_mul β).neg (hmul ha β) (hb β hβ)
         (hmul hc β) (hmul hd β) (hl' β hβ) (hu' β hβ) hN (τ N) (M N)
   have hlim : ∀ β > 0, Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ *
       isingPatternFreeEnergy (fun σ y => -(β * teacherEnergy[N, ℓ, τ N] σ y)) x - P β|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := fun β hβ => by
     rw [hP β hβ]
     exact tendsto_integral_abs_isingPatternFreeEnergy_teacher_sub_of_le_add
-      (f := fun θ z y => -(β * ℓ θ z y)) (hℓ.const_mul β).neg (hexp ha β hβ) (hexp hb β hβ)
+      (f := fun θ z y => -(β * ℓ θ z y)) (b := fun θ y => β * b θ y)
+        (hℓ.const_mul β).neg (hmul ha β) (hb β hβ)
         (hmul hc β) (hmul hd β) (hl' β hβ) (hu' β hβ) hα hM τ
   exact ⟨fun _ hβ => neg_inv_mul_sub_iInf_mem_Icc
       (U := fun N => teacherEnergy[N, ℓ, τ N]) hi hlim hβ,
@@ -114,11 +113,12 @@ continuous at `z` and at `-z` for almost all `(θ, z)`. Then `P β` is the supre
 `ℓ θ z y = (z + θ - y)²` for a noise `θ` with a finite second moment. -/
 theorem tendsto_integral_abs_min_loss_teacher_sub_iSup_of_le_add
     (hℓ : Measurable fun x : Θ × ℝ × ℝ => ℓ x.1 x.2.1 x.2.2) {a b c d : Θ → ℝ → ℝ}
-    (ha : ∀ t > 0, Integrable (fun z => Real.exp (t * uncurry a z)) (ν.prod (gaussianReal 0 1)))
+    (ha : Integrable (uncurry a) (ν.prod (gaussianReal 0 1)))
     (hb : ∀ t > 0, Integrable (fun z => Real.exp (t * uncurry b z)) (ν.prod (gaussianReal 0 1)))
     (hc : Integrable (uncurry c) (ν.prod (gaussianReal 0 1)))
     (hd : Integrable (uncurry d) (ν.prod (gaussianReal 0 1)))
-    (hl : ∀ θ z y, -(a θ z + b θ y) ≤ ℓ θ z y) (hu : ∀ θ z y, ℓ θ z y ≤ c θ z + d θ y)
+    (hl : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y, -(a x.1 x.2 + b x.1 y) ≤ ℓ x.1 x.2 y)
+    (hu : ∀ᵐ x ∂ν.prod (gaussianReal 0 1), ∀ y, ℓ x.1 x.2 y ≤ c x.1 x.2 + d x.1 y)
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (τ : ∀ N, Fin N → ℤˣ)
     (hcont : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (ℓ θ.1 θ.2) θ.2 ∧
       ContinuousAt (ℓ θ.1 θ.2) (-θ.2)) :
@@ -134,11 +134,9 @@ theorem tendsto_integral_abs_min_loss_teacher_sub_iSup_of_le_add
     mul_integral_sub_log_two_le_iSup_teacherParisiValue_of_le_add (ν := ν) (t := t)
       (f := fun θ z y => -(β * ℓ θ z y)) (a := fun θ z => β * a θ z) (b := fun θ z => β * b θ z)
       (c := fun θ z => β * c θ z) (d := fun θ z => β * d θ z) (hℓ.const_mul β).neg
-      (by simpa only [uncurry, mul_assoc] using ha (2 * β) (by positivity))
-      (by simpa only [uncurry, mul_assoc] using hb (2 * β) (by positivity))
-      (hc.const_mul β) (hd.const_mul β)
-      (fun θ z y => by linarith [mul_le_mul_of_nonneg_left (hu θ z y) hβ.le])
-      (fun θ z y => by linarith [mul_le_mul_of_nonneg_left (hl θ z y) hβ.le]) hα ht
+      (ha.const_mul β) (hb β hβ) (hc.const_mul β) (hd.const_mul β)
+      (hu.mono fun x h y => by linarith [mul_le_mul_of_nonneg_left (h y) hβ.le])
+      (hl.mono fun x h y => by linarith [mul_le_mul_of_nonneg_left (h y) hβ.le]) hα ht
       (hct.mono fun θ h => (h.const_mul β).neg)
   have h1 := h 1 (one_pow 2) (hcont.mono fun θ h => by simpa using h.1)
   have h2 := h (-1) (by norm_num) (hcont.mono fun θ h => by simpa using h.2)
@@ -166,10 +164,10 @@ theorem tendsto_integral_abs_min_loss_teacher_sub
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
   tendsto_integral_abs_min_loss_teacher_sub_of_le_add hℓ (a := fun _ _ => C)
     (b := fun _ _ => 0) (c := fun _ _ => C) (d := fun _ _ => 0)
-    (fun t _ => integrable_const (Real.exp (t * C)))
+    (integrable_const (C : ℝ))
     (fun t _ => by simp [uncurry]) (integrable_const (C : ℝ)) (integrable_zero _ _ _)
-    (fun θ z y => by simpa using neg_le_of_abs_le (hC θ z y))
-    (fun θ z y => by simpa using le_of_abs_le (hC θ z y)) hα hM τ hP
+    (ae_of_all _ fun x y => by simpa using neg_le_of_abs_le (hC x.1 x.2 y))
+    (ae_of_all _ fun x y => by simpa using le_of_abs_le (hC x.1 x.2 y)) hα hM τ hP
 
 /-- **The minimal training loss with a teacher, for losses that are continuous at** `± z`. If
 `ℓ θ z` is continuous at `z` and at `-z` for almost all `(θ, z)`, then the limit is
@@ -187,9 +185,9 @@ theorem tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt
           ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
   tendsto_integral_abs_min_loss_teacher_sub_iSup_of_le_add hℓ (a := fun _ _ => C)
     (b := fun _ _ => 0) (c := fun _ _ => C) (d := fun _ _ => 0)
-    (fun t _ => integrable_const (Real.exp (t * C)))
+    (integrable_const (C : ℝ))
     (fun t _ => by simp [uncurry]) (integrable_const (C : ℝ)) (integrable_zero _ _ _)
-    (fun θ z y => by simpa using neg_le_of_abs_le (hC θ z y))
-    (fun θ z y => by simpa using le_of_abs_le (hC θ z y)) hα hM τ hc
+    (ae_of_all _ fun x y => by simpa using neg_le_of_abs_le (hC x.1 x.2 y))
+    (ae_of_all _ fun x y => by simpa using le_of_abs_le (hC x.1 x.2 y)) hα hM τ hc
 
 end SpinGlasses

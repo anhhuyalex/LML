@@ -43,8 +43,7 @@ model-free form. The weights `ε k` are independent random variables; the sums a
 * `integral_sq_inv_sub_inv_le`: Lemma 7.5.11, (7.77).
 * `lintegral_sq_sum_div_sq_mul_sq_le_of_indep`: the diagonal plus off-diagonal bound for
   `E (∑ D(x_k))² / (S² S'²)` when `S`, `S'` have lower bounds that do not depend on one or two
-  coordinates (Talagrand, Propositions 7.6.7 and 7.6.8);
-  `MeasureTheory.lintegral_pi_mul_of_update_eq` integrates out one coordinate.
+  coordinates (Talagrand, Propositions 7.6.7 and 7.6.8).
 -/
 
 @[expose] public section
@@ -347,19 +346,6 @@ section IID
 
 variable {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
 
-/-- **Integrating out one coordinate, `lintegral` form.** If `g` does not depend on coordinate
-`k`, then `∫⁻ x, f (x k) * g x = (∫⁻ y, f y ∂ν) * ∫⁻ x, g x` under `Measure.pi fun _ => ν`. -/
-theorem _root_.MeasureTheory.lintegral_pi_mul_of_update_eq [DecidableEq ι]
-    (ν : Measure Ω) [IsProbabilityMeasure ν] (k : ι)
-    {f : Ω → ℝ≥0∞} (hf : Measurable f) {g : (ι → Ω) → ℝ≥0∞} (hg : Measurable g)
-    (hupd : ∀ x y, g (Function.update x k y) = g x) :
-    ∫⁻ x, f (x k) * g x ∂(Measure.pi fun _ : ι => ν) =
-      (∫⁻ y, f y ∂ν) * ∫⁻ x, g x ∂(Measure.pi fun _ : ι => ν) := by
-  rw [lintegral_pi_integrate_out_coordinate (fun _ : ι => ν) k (Φ := fun x t => f t * g x)
-    ((hf.comp measurable_snd).mul (hg.comp measurable_fst)) fun x s t => by simp only [hupd]]
-  simp only [lintegral_mul_const _ hf]
-  exact lintegral_const_mul _ hg
-
 /-- For `0 < a ≤ a'` and `0 < b ≤ b'`, the inverse of `a'² b'²` is at most the mean of `a⁻⁴` and
 `b⁻⁴`. -/
 private lemma inv_sq_mul_sq_le {a b a' b' : ℝ} (ha : 0 < a) (hb : 0 < b) (haa' : a ≤ a')
@@ -392,7 +378,7 @@ private lemma lintegral_ofReal_comp_eval_mul_le [DecidableEq ι] {ν : Measure �
     (hM : ∫⁻ x, g x ∂(Measure.pi fun _ : ι => ν) ≤ ENNReal.ofReal M) :
     ∫⁻ x, ENNReal.ofReal (f (x k)) * g x ∂(Measure.pi fun _ : ι => ν) ≤
       ENNReal.ofReal ((∫ y, f y ∂ν) * M) := by
-  rw [lintegral_pi_mul_of_update_eq ν k hfm.ennreal_ofReal hgm hg,
+  rw [lintegral_pi_mul_of_update_eq (fun _ : ι => ν) k hfm.ennreal_ofReal hgm hg,
     ← ofReal_integral_eq_lintegral_ofReal hf hf0, ENNReal.ofReal_mul (integral_nonneg_of_ae hf0)]
   exact mul_le_mul_right hM _
 

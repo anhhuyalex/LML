@@ -28,6 +28,7 @@ The two functionals of the Ising perceptron are values of this kind; see `Variat
   partition.
 * `SpinGlasses.stepPathRecursion_le_log_integral_exp`, `SpinGlasses.integral_le_stepPathRecursion`:
   the value is between `𝔼 f(√T G)` and `log 𝔼 exp f(√T G)`.
+* `SpinGlasses.stepPathRecursion_add_const_of_integrable`: an additive constant in the function.
 -/
 
 @[expose] public section
@@ -356,6 +357,18 @@ theorem stepPathRecursion_mem_Icc_of_integrable (hf : Measurable f)
     (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
   simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
   exact (this hi he).1
+
+/-- An additive constant in an integrable function is an additive constant in the value of a step
+path. -/
+theorem stepPathRecursion_add_const_of_integrable (hf : Measurable f)
+    (hi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) (c : ℝ) :
+    stepPathRecursion (fun x => f x + c) T k ζ q = stepPathRecursion f T k ζ q + c := by
+  have := parisiRecursion_add_const_of_integrable hf c (r := k + 1) (ζ := ζ) (x := 0)
+    (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
+  simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
+  exact this hi he
 
 /-- The value of a path is nondecreasing in the function, for integrable functions. -/
 theorem stepPathRecursion_le_stepPathRecursion_of_integrable {g : ℝ → ℝ} (hf : Measurable f)

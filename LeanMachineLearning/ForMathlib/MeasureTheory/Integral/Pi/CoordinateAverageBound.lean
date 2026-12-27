@@ -107,9 +107,9 @@ theorem integral_le_div_card_of_sum_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
     _ = c := by simp
 
 /-- Almost every matrix with i.i.d. entries of law `ρ` has every entry in a set of full
-`ρ`-measure. -/
+`ρ`-measure. The statement holds for every measure `ρ`, not only for probability measures. -/
 theorem ae_forall_forall_pi_pi {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
-    {ρ : Measure α} [IsProbabilityMeasure ρ] {p : α → Prop} (h : ∀ᵐ t ∂ρ, p t) :
+    {ρ : Measure α} {p : α → Prop} (h : ∀ᵐ t ∂ρ, p t) :
     ∀ᵐ g ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ), ∀ k l, p (g k l) :=
   Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae _ h)
 

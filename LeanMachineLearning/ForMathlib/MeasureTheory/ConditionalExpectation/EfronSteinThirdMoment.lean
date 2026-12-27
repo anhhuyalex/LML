@@ -79,11 +79,9 @@ theorem integrable_pi_mul_of_update_eq {𝕜 : Type*} [RCLike 𝕜] (i : ι) {f 
 /-- The mean absolute value is at most the square root of a bound for the second moment. -/
 private theorem integral_abs_le_of_integral_sq_le {X : Type*} [MeasurableSpace X] {P : Measure X}
     [IsProbabilityMeasure P] {f : X → ℝ} (hf : MemLp f 2 P) {S : ℝ} (hS : 0 ≤ S)
-    (h : ∫ x, f x ^ 2 ∂P ≤ S ^ 2) : ∫ x, |f x| ∂P ≤ S := by
-  have h1 := (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le (X := fun x => |f x|)
-    (Y := fun _ => 1) hf.abs (memLp_const 1) hS zero_le_one (by simpa only [sq_abs] using h)
-      (by simp))
-  simpa only [mul_one] using h1
+    (h : ∫ x, f x ^ 2 ∂P ≤ S ^ 2) : ∫ x, |f x| ∂P ≤ S :=
+  (sq_le_sq₀ (integral_nonneg fun x => abs_nonneg (f x)) hS).1
+    ((sq_integral_abs_le_integral_sq hf.integrable_sq).trans h)
 
 /-- The square root of a power `|f| ^ 3` is square integrable if `f` has a third moment. -/
 private theorem memLp_two_sqrt_abs_pow_three {X : Type*} [MeasurableSpace X] {P : Measure X}

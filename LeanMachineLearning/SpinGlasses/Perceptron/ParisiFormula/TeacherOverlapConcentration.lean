@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableExponentialConcentration
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
 
 /-!
@@ -27,6 +27,8 @@ change `p`. So one `t` serves for all parameters of the perturbation.
   free energy, and the fluctuations of the free energy.
 * `SpinGlasses.tendsto_integral_integral_sq_overlap_teacher_sub_deriv`: the overlap with the teacher
   converges to `p' t` in mean square.
+* `SpinGlasses.exists_tendsto_measure_overlap_teacher_sub_deriv`: the Gibbs mass of the overlaps
+  at a distance `ε` from `p' t` is exponentially small, with a probability that tends to `1`.
 
 ## References
 
@@ -121,6 +123,36 @@ private theorem tendsto_two_mul_add_sqrt_div {ι : Type*} {l : Filter ι} {N M :
   calc _ = (M i : ℝ) / N i * C / N i := by field_simp
     _ ≤ _ := by gcongr
 
+/-- **The perturbation does not change the limit of the free energies per spin,** and the
+fluctuations of the free energy are small compared with the number of spins. The additional energy
+`h` is not random. -/
+private theorem tendsto_perturbed_teacher_free_energy {ι : Type*} {l : Filter ι} {N M : ι → ℕ}
+    (hN : Tendsto N l atTop) {r : ℝ} (hM : ∀ᶠ i in l, (M i : ℝ) / N i ≤ r)
+    (hfm : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {τ : ∀ i, Fin (N i) → ℤˣ}
+    {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (hsN : Tendsto (fun i => s i ^ 2 / N i) l (𝓝 0))
+    {y : ι → ℕ → ℝ} (hy : ∀ i q, |y i q| ≤ 2) (h : ∀ i, nonTeacher[N i, τ i] → ℝ)
+    {φ : ∀ i, (Fin (M i) → Θ × (Fin (N i) → ℝ)) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ) → ℝ}
+    (hφ : ∀ i z, φ i z = Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (
+      residualEnergy[N i, f, τ i, z.1, σ.val] + (perturbation[N i, s i, y i, σ.val, z.2] + h i σ))))
+    {L : ℝ} (hL : Tendsto (fun i => (∫ z, Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (
+      residualEnergy[N i, f, τ i, z, σ.val] + h i σ))
+        ∂(Measure.pi fun _ : Fin (M i) => typedPatternLaw[ν, N i])) / N i) l (𝓝 L)) :
+    Tendsto (fun i => (∫ z, φ i z ∂teacherLaw[ν, M i, N i]) / N i) l (𝓝 L) ∧
+      Tendsto (fun i => (∫ z, |φ i z - ∫ z', φ i z' ∂teacherLaw[ν, M i, N i]|
+        ∂teacherLaw[ν, M i, N i]) / N i) l (𝓝 0) := by
+  have h0 : ∀ᶠ i in l, N i ≠ 0 := hN.eventually_ne_atTop 0
+  have hbd (i) (hi : N i ≠ 0) := teacher_free_energy_perturbation_bounds (ν := ν) hfm hK hi (M i)
+    (τ i) (fun σ : nonTeacher[N i, τ i] => σ.val) (h i) (hs i) (hy i) (hφ i)
+  constructor
+  · refine tendsto_of_tendsto_of_dist hL (squeeze_zero' (.of_forall fun _ => dist_nonneg)
+      (h0.mono fun i hi => ?_) hsN)
+    rw [dist_comm, Real.dist_eq, ← sub_div]
+    rw [abs_div, Nat.abs_cast]
+    exact div_le_div_of_nonneg_right (hbd i hi).1 (Nat.cast_nonneg _)
+  · exact squeeze_zero' (.of_forall fun i => div_nonneg (integral_nonneg fun _ => abs_nonneg _)
+      (Nat.cast_nonneg _)) (h0.mono fun i hi => div_le_div_of_nonneg_right (hbd i hi).2
+        (Nat.cast_nonneg _)) (tendsto_two_mul_add_sqrt_div hN hM hs hsN (Real.exp_pos K).le)
+
 /-- **The overlap with the teacher concentrates at the derivative of the limiting free energy.**
 Let `p x` be the limit of the free energies per spin with the additional energy `N (ψ(R) + x R)`,
 for `x` near `t`, where `R` is the overlap with the teacher. If `p` is differentiable at `t`, then
@@ -141,9 +173,9 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
         teacherEnergy[N i, f, τ i, fun r => ψ r + t * r, s i, y i, z, σ.val])
           ∂teacherLaw[ν, M i, N i]) l (𝓝 0) := by
   have hNr : Tendsto (fun i => (N i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hN
-  have hbd (i x) (hi : N i ≠ 0) := teacher_free_energy_perturbation_bounds (ν := ν) hfm hK hi (M i)
-    (τ i) (fun σ : nonTeacher[N i, τ i] => σ.val) (fun σ => N i * (ψ overlap[N i, τ i, σ.val] +
-      x * overlap[N i, τ i, σ.val])) (hs i) (hy i) fun _ => rfl
+  have hφ (x : ℝ) {L : ℝ} := tendsto_perturbed_teacher_free_energy (ν := ν) (τ := τ) hN hM hfm hK
+    hs hsN hy (fun i σ => N i * (ψ overlap[N i, τ i, σ.val] + x * overlap[N i, τ i, σ.val]))
+      (fun _ _ => rfl) (L := L)
   have h0 : ∀ᶠ i in l, N i ≠ 0 := hN.eventually_ne_atTop 0
   have hi (i) (hi : N i ≠ 0) (σ : Fin (N i) → ℤˣ) := integrable_residualEnergy_add hfm hK ν (M i)
     (τ i) σ ((integrable_perturbation hi (hs i) (hy i) σ).add
@@ -162,28 +194,69 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
       · simp
       · exact integrable_log_sum_exp fun σ => hi i h σ.val)
     (fun i x z => congrArg Real.log (Finset.sum_congr rfl fun σ _ => congrArg Real.exp (by ring)))
-    hNr (hp.mono fun x hp => ?_) (.of_forall fun x => ?_) hd.hasDerivAt
-  · -- the mean square is at most a constant times the mean distance
-    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun z => integral_nonneg fun σ =>
-      sq_nonneg _) (h0.mono fun i h' => ?_)
-        (by simpa only [mul_zero] using h.const_mul (1 + |deriv p t|))
-    have hE (z : (Fin (M i) → Θ × (Fin (N i) → ℝ)) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ)) :
-        (fun σ : nonTeacher[N i, τ i] =>
-          teacherEnergy[N i, f, τ i, fun r => ψ r + t * r, s i, y i, z, σ.val]) = fun σ =>
-          teacherEnergy[N i, f, τ i, ψ, s i, y i, z, σ.val] +
-            t * (N i * overlap[N i, τ i, σ.val]) := funext fun σ => by ring
-    simp only [hE]
-    refine (integral_integral_sq_sub_count_tilted_le (fun σ => ?_) (fun σ =>
-      abs_le.2 (overlap_mem_Icc _ _)) _).trans_eq ?_
-    · exact ((hi i h' σ.val).add (integrable_const _)).aemeasurable
-    · simp only [mul_div_cancel_left₀ _ (Nat.cast_ne_zero (R := ℝ).2 h')]
-  · refine tendsto_of_tendsto_of_dist hp (squeeze_zero' (.of_forall fun _ => dist_nonneg)
-      (h0.mono fun i hi => ?_) hsN)
-    rw [dist_comm, Real.dist_eq, ← sub_div]
-    rw [abs_div, Nat.abs_cast]
-    exact div_le_div_of_nonneg_right (hbd i x hi).1 (Nat.cast_nonneg _)
-  · exact squeeze_zero' (.of_forall fun i => div_nonneg (integral_nonneg fun _ => abs_nonneg _)
-      (Nat.cast_nonneg _)) (h0.mono fun i hi => div_le_div_of_nonneg_right (hbd i x hi).2
-        (Nat.cast_nonneg _)) (tendsto_two_mul_add_sqrt_div hN hM hs hsN (Real.exp_pos K).le)
+    hNr (hp.mono fun x hp => (hφ x hp).1) (hp.mono fun x hp => (hφ x hp).2) hd.hasDerivAt
+  -- the mean square is at most a constant times the mean distance
+  refine squeeze_zero' (.of_forall fun i => integral_nonneg fun z => integral_nonneg fun σ =>
+    sq_nonneg _) (h0.mono fun i h' => ?_)
+      (by simpa only [mul_zero] using h.const_mul (1 + |deriv p t|))
+  have hE (z : (Fin (M i) → Θ × (Fin (N i) → ℝ)) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ)) :
+      (fun σ : nonTeacher[N i, τ i] =>
+        teacherEnergy[N i, f, τ i, fun r => ψ r + t * r, s i, y i, z, σ.val]) = fun σ =>
+        teacherEnergy[N i, f, τ i, ψ, s i, y i, z, σ.val] +
+          t * (N i * overlap[N i, τ i, σ.val]) := funext fun σ => by ring
+  simp only [hE]
+  refine (integral_integral_sq_sub_count_tilted_le (fun σ => ?_) (fun σ =>
+    abs_le.2 (overlap_mem_Icc _ _)) _).trans_eq ?_
+  · exact ((hi i h' σ.val).add (integrable_const _)).aemeasurable
+  · simp only [mul_div_cancel_left₀ _ (Nat.cast_ne_zero (R := ℝ).2 h')]
+
+/-- **The overlap with the teacher is exponentially concentrated.** Under the hypotheses of
+`tendsto_integral_integral_sq_overlap_teacher_sub_deriv`, for every `ε > 0` there is a rate `c > 0`
+such that the Gibbs mass of `{ε ≤ |R - p' t|}` is at most `2 exp (-(N c))`, with a probability that
+tends to `1`. Here `R` is the overlap with the teacher. -/
+theorem exists_tendsto_measure_overlap_teacher_sub_deriv {ι : Type*} {l : Filter ι}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {r : ℝ} (hM : ∀ᶠ i in l, (M i : ℝ) / N i ≤ r)
+    (hfm : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {τ : ∀ i, Fin (N i) → ℤˣ}
+    (ψ : ℝ → ℝ) {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
+    (hsN : Tendsto (fun i => s i ^ 2 / N i) l (𝓝 0)) {y : ι → ℕ → ℝ} (hy : ∀ i q, |y i q| ≤ 2)
+    {p : ℝ → ℝ} {t : ℝ} (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i =>
+      (∫ z, Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (residualEnergy[N i, f, τ i, z, σ.val] +
+        N i * (ψ overlap[N i, τ i, σ.val] + x * overlap[N i, τ i, σ.val])))
+          ∂(Measure.pi fun _ : Fin (M i) => typedPatternLaw[ν, N i])) / N i) l (𝓝 (p x)))
+    (hd : DifferentiableAt ℝ p t) {ε : ℝ} (hε : 0 < ε) :
+    ∃ c > 0, Tendsto (fun i => teacherLaw[ν, M i, N i] {z | 2 * Real.exp (-(N i * c)) <
+      (Measure.count.tilted fun σ : nonTeacher[N i, τ i] =>
+        teacherEnergy[N i, f, τ i, fun r => ψ r + t * r, s i, y i, z, σ.val]).real
+          {σ | ε ≤ |overlap[N i, τ i, σ.val] - deriv p t|}}) l (𝓝 0) := by
+  have hφ (x : ℝ) {L : ℝ} := tendsto_perturbed_teacher_free_energy (ν := ν) (τ := τ) hN hM hfm hK
+    hs hsN hy (fun i σ => N i * (ψ overlap[N i, τ i, σ.val] + x * overlap[N i, τ i, σ.val]))
+      (fun _ _ => rfl) (L := L)
+  have h0 : ∀ᶠ i in l, N i ≠ 0 := hN.eventually_ne_atTop 0
+  have hi (i) (hi : N i ≠ 0) (σ : Fin (N i) → ℤˣ) := integrable_residualEnergy_add hfm hK ν (M i)
+    (τ i) σ ((integrable_perturbation hi (hs i) (hy i) σ).add
+      (integrable_const (N i * ψ overlap[N i, τ i, σ])))
+  obtain ⟨c, hc, h⟩ := exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_abs_of_hasDerivAt
+    (P := fun i => teacherLaw[ν, M i, N i])
+    (X := fun i z (σ : nonTeacher[N i, τ i]) => teacherEnergy[N i, f, τ i, ψ, s i, y i, z, σ.val])
+    (b := fun i _ σ => N i * overlap[N i, τ i, σ.val]) (n := fun i => N i) (φ := fun i x z =>
+      Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (residualEnergy[N i, f, τ i, z.1, σ.val] +
+        (perturbation[N i, s i, y i, σ.val, z.2] +
+          N i * (ψ overlap[N i, τ i, σ.val] + x * overlap[N i, τ i, σ.val])))))
+    (h0.mono fun i h σ => (hi i h σ.val).aemeasurable)
+    (.of_forall fun i σ => integrable_const _)
+    (h0.mono fun i h => by
+      rcases isEmpty_or_nonempty nonTeacher[N i, τ i] with _ | _
+      · simp
+      · exact integrable_log_sum_exp fun σ => hi i h σ.val)
+    (fun i x z => congrArg Real.log (Finset.sum_congr rfl fun σ _ => congrArg Real.exp (by ring)))
+    (h0.mono fun i h => Nat.cast_pos.2 (Nat.pos_of_ne_zero h))
+    (hp.mono fun x hp => (hφ x hp).1) (hp.mono fun x hp => (hφ x hp).2) hd.hasDerivAt hε
+  refine ⟨c, hc, h.congr' (h0.mono fun i hN => ?_)⟩
+  have hN : (0 : ℝ) < N i := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hset (R : ℝ) : N i * ε ≤ |N i * R - N i * deriv p t| ↔ ε ≤ |R - deriv p t| := by
+    rw [← mul_sub, abs_mul, abs_of_pos hN, mul_le_mul_iff_right₀ hN]
+  simp only [hset]
+  congr! 7
+  ring
 
 end SpinGlasses

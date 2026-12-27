@@ -11256,6 +11256,43 @@ The right side tends to $0$ for $y\downarrow0$. The second limit is the first on
 (4) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are Lipschitz with the constant $C$ and bounded at $0$. Use the theorem of Arzel\`a and Ascoli.
 \end{proof}
 
+\begin{theorem}[An observable is exponentially concentrated at the derivative of the limiting free energy]\label{thm:sg:observable-exponential-concentration}
+  \lean{ProbabilityTheory.exists_slope_add_rate_le,
+        ProbabilityTheory.measureReal_le_exp_neg_of_cgf_le,
+        ProbabilityTheory.exists_tendsto_measure_exp_neg_lt_measureReal_of_hasDerivWithinAt_Ioi,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_measureReal_abs_of_hasDerivAt,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_abs_of_hasDerivAt}
+  \leanok
+  \uses{thm:sg:observable-near-derivative}
+\litsource{No source found for this form with random measures. For measures that are not random it is a part of the upper bound of the G\"artner--Ellis theorem, Dembo and Zeitouni, Section~2.3}
+\begin{enumerate}
+\item Let $\nu_i$ be random finite measures, let $b_i$ be random functions, and let $n_i\ge0$ along a filter. Let $\Lambda$ be a function with $\Lambda(0)=0$ and the derivative $d$ at $0$. Suppose that for every $y$ near $0$ the functions $e^{yb_i}$ are $\nu_i$-integrable, and that for every $\delta>0$
+\[
+ \mathbb P\Big(\log\int e^{yb_i}\,d\nu_i>n_i\big(\Lambda(y)+\delta\big)\Big)\to0 .
+\]
+Then for every $\varepsilon>0$ there is a number $c>0$, which is not random, with
+\[
+ \mathbb P\Big(\nu_i\big(|b_i-n_id|\ge n_i\varepsilon\big)\le2e^{-cn_i}\Big)\to1 .
+\]
+If $\Lambda$ has only the right derivative $d$ at $0$, and the hypotheses hold for small $y>0$, then $\mathbb P(\nu_i(b_i\ge n_i(d+\varepsilon))\le e^{-cn_i})\to1$.
+\item Let $X_i,b_i,\varphi_{i,x}$ and $\langle\cdot\rangle$ be as in Theorem~\ref{thm:sg:observable-near-derivative}, and let $n_i>0$. Under the hypotheses of part (2) of that theorem for every $x$ near $t$, let $p$ be differentiable at $t$. Then for every $\varepsilon>0$ there is a number $c>0$ such that
+\[
+ \mathbb P\Big(\big\langle\mathbf 1\{|b_i/n_i-p'(t)|\ge\varepsilon\}\big\rangle\le2e^{-cn_i}\Big)\to1 .
+\]
+\end{enumerate}
+Almost sure convergence of the free energies is not needed. The probability of the exceptional event need not be exponentially small, because the hypotheses contain no rate for the fluctuations of the free energy.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Since $\Lambda(y)/y\to d$ for $y\downarrow0$, there are $y>0$ and $c>0$ with $\Lambda(y)+2c\le y(d+\varepsilon)$. On the event $\log\int e^{yb_i}d\nu_i\le n_i(\Lambda(y)+c)$ the exponential Chebyshev inequality gives
+\[
+ \nu_i\big(b_i\ge n_i(d+\varepsilon)\big)\le\exp\big(-yn_i(d+\varepsilon)+n_i(\Lambda(y)+c)\big)\le e^{-cn_i} .
+\]
+The probability of this event tends to $1$. The lower tail is the upper tail for $-b_i$. Only one slope on each side is used.
+
+(2) For the Gibbs measure at $t$, $\log\langle e^{yb_i}\rangle=\varphi_{i,t+y}-\varphi_{i,t}$. Put $\Lambda(y)=p(t+y)-p(t)$. Eventually the difference of the means is at most $n_i(\Lambda(y)+\delta/2)$. So the event in (1) implies that $|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+|\varphi_{i,t}-\mathbb E\varphi_{i,t}|\ge n_i\delta/2$, and Markov's inequality bounds its probability.
+\end{proof}
+
 \begin{theorem}[A penalty is small on average over dyadic strengths]\label{thm:sg:dyadic-penalty}
   \lean{ProbabilityTheory.sum_integral_integral_count_tilted_two_pow_mul_le,
         ProbabilityTheory.sq_sub_le_two_mul_integral_integral_add}

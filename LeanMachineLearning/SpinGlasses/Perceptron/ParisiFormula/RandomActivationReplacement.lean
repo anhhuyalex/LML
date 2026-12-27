@@ -137,6 +137,35 @@ theorem abs_sub_le (h : IsActivationReplacement ν f g φ) (θ : Θ) (y : ℝ) :
     |g θ y - f θ y| ≤ φ θ y := by
   simpa using h.abs_log_integral_exp_sub_le θ (fun _ : Fin 0 → ℤˣ => y) (Measure.dirac 1)
 
+/-- **Replacement and functions of the type.** If `g` replaces `f` with the error function `φ`, then
+`g θ y + k' θ` replaces `f θ y + k θ` with the error function `φ θ y + |k' θ - k θ|`. -/
+theorem add_const [SFinite ν] (h : IsActivationReplacement ν f g φ)
+    (hf : IsIntegrableActivation ν f) (hg : IsIntegrableActivation ν g) {k k' : Θ → ℝ}
+    (hk : Integrable k ν) (hk' : Integrable k' ν) :
+    IsActivationReplacement ν (fun θ y => f θ y + k θ) (fun θ y => g θ y + k' θ)
+      fun θ y => φ θ y + |k' θ - k θ| where
+  nonneg θ y := add_nonneg (h.nonneg θ y) (abs_nonneg _)
+  integrable := h.integrable.add ((hk'.sub hk).abs.comp_fst _)
+  abs_log_integral_exp_sub_le {N} θ u P _ := by
+    have hlog (F : (Fin N → ℤˣ) → ℝ) (c : ℝ) : Real.log (∫ σ, Real.exp (F σ + c) ∂P) =
+        Real.log (∫ σ, Real.exp (F σ) ∂P) + c := by
+      simp only [Real.exp_add, integral_mul_const]
+      rw [Real.log_mul (integral_exp_pos .of_finite).ne' (Real.exp_ne_zero _), Real.log_exp]
+    rw [hlog, hlog, add_sub_add_comm, integral_add .of_finite .of_finite]
+    simp only [integral_const, probReal_univ, one_smul]
+    exact (abs_add_le _ _).trans (add_le_add_left (h.abs_log_integral_exp_sub_le θ u P) _)
+  ae_abs_stepPathRecursion_sub_le := by
+    filter_upwards [h.ae_abs_stepPathRecursion_sub_le, h.integrable.prod_right_ae,
+      hf.integrable.prod_right_ae, hf.ae_integrable_exp, hg.integrable.prod_right_ae,
+      hg.ae_integrable_exp] with θ h1 h2 h3 h4 h5 h6 j ζ q hq hq1
+    rw [stepPathRecursion_add_const_of_integrable hf.measurable.of_uncurry_left (T := 1)
+        (by simpa using h3) (by simpa using h4) hq hq1,
+      stepPathRecursion_add_const_of_integrable hg.measurable.of_uncurry_left (T := 1)
+        (by simpa using h5) (by simpa using h6) hq hq1,
+      add_sub_add_comm, integral_add (f := φ θ) h2 (integrable_const _)]
+    simp only [integral_const, probReal_univ, one_smul]
+    exact (abs_add_le _ _).trans (add_le_add_left (h1 j ζ q hq hq1) _)
+
 /-- **The error of the free energy** with `M` patterns has a mean of at most `M 𝔼 φ`. -/
 theorem integrable_and_integral_abs_isingPatternFreeEnergy_sub_le [IsProbabilityMeasure ν]
     (h : IsActivationReplacement ν f g φ) (hf : Measurable (uncurry f))
@@ -322,6 +351,22 @@ theorem integrable_abs_add_div_add [IsProbabilityMeasure ν] (hf : IsIntegrableA
   refine (integral_add (h1.abs.add (h2.div_const (c θ))) (integrable_const _)).trans ?_
   rw [integral_add' h1.abs (h2.div_const (c θ)), h3]
   simp only [integral_const, probReal_univ, one_smul]
+
+/-- **The integrability conditions as a decomposition.** If `f` satisfies the integrability
+conditions, then `f θ y = k θ + b θ y`, where `k` is integrable, and `exp b θ (G)` is integrable
+over the type and the field. Here `k θ` is the annealed value of `f θ`. -/
+theorem exists_eq_add [IsProbabilityMeasure ν] (hf : IsIntegrableActivation ν f) :
+    ∃ (k : Θ → ℝ) (b : Θ → ℝ → ℝ), Integrable k ν ∧
+      Integrable (fun z => Real.exp (uncurry b z)) (ν.prod (gaussianReal 0 1)) ∧
+        ∀ θ y, f θ y = k θ + b θ y := by
+  obtain ⟨c, hcm, hc, hcc⟩ := hf.exists_measurable_pos_ae_eq
+  have hm := hf.measurable
+  refine ⟨fun θ => Real.log (c θ), fun θ y => f θ y - Real.log (c θ), hf.integrable_log.congr
+    (hcc.mono fun θ hθ => (congrArg Real.log hθ).symm), (hf.integrable_abs_add_div_add hcm hc
+      hcc).1.mono' (by fun_prop) (ae_of_all _ fun z => ?_), fun θ y => (add_sub_cancel _ _).symm⟩
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  simp only [uncurry, Real.exp_sub, Real.exp_log (hc _)]
+  linarith [abs_nonneg (f z.1 z.2), abs_nonneg (Real.log (c z.1))]
 
 /-- For almost every type, the value of every step path is at most `𝔼 |f θ (G)| + |log c θ|` in
 absolute value, where `c θ` is the exponential mean of `f θ`. -/

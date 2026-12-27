@@ -21,6 +21,7 @@ needed. The values at the intermediate levels are then finite for almost every p
 * `SpinGlasses.parisiRecursion_mem_Icc_of_integrable`: the value is between `𝔼 f(x + S y)` and
   `log 𝔼 exp f(x + S y)`.
 * `SpinGlasses.parisiRecursion_le_parisiRecursion_of_integrable`: monotonicity in `f`.
+* `SpinGlasses.parisiRecursion_add_const_of_integrable`: an additive constant in `f`.
 * `SpinGlasses.exp_parisiRecursion_sub_le_of_integrable`: the error of an upper truncation, for
   nondecreasing weights. The bound does not depend on the number of levels.
 * `SpinGlasses.parisiRecursion_sub_le_of_integrable`: the error of a lower truncation.
@@ -139,6 +140,29 @@ theorem parisiRecursion_le_parisiRecursion_of_integrable (hf : Measurable f) (hg
         hge).1.prod_right_ae] with y h5 h6 h7
     exact parisiRecursion_le_parisiRecursion_of_integrable hf hg hfg _
       (fun p hp => hζ _ (Nat.succ_lt_succ hp)) h5 h6 h7
+
+/-- **An additive constant in the recursion of an integrable function.** For weights in `[0, 1]`,
+the constant `c` is added to the value at `x` if `f(x + S y)` and `exp f(x + S y)` are integrable,
+where `S ^ 2` is the sum of the variances. -/
+theorem parisiRecursion_add_const_of_integrable (hf : Measurable f) (c : ℝ) :
+    ∀ {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ) {x : ℝ}, (∀ p < r, ζ p ∈ Set.Icc (0 : ℝ) 1) →
+      Integrable (fun y => f (x + √(∑ p ∈ Finset.range r, δ p ^ 2) * y)) (gaussianReal 0 1) →
+      Integrable (fun y => Real.exp (f (x + √(∑ p ∈ Finset.range r, δ p ^ 2) * y)))
+        (gaussianReal 0 1) →
+      parisiRecursion (fun x => f x + c) r ζ δ x = parisiRecursion f r ζ δ x + c
+  | 0, _, _, _, _, _, _ => rfl
+  | r + 1, ζ, δ, x, hζ, hi, he => by
+    have hsq := sq_sqrt_sum_range_succ r δ
+    have h0 := hζ 0 r.succ_pos
+    obtain ⟨h1, h2⟩ := (parisiRecursion_mem_Icc_of_integrable hf δ hζ hi he).2 r rfl
+    simp only [parisiRecursion_succ]
+    rw [← logMeanExp_add_const (fun _ => h1) (integrable_exp_mul_of_integrable_exp h2 h0) c]
+    refine logMeanExp_congr_ae ?_ _
+    filter_upwards [(integrable_and_integral_comp_add_mul_prod_gaussianReal hf hsq
+      hi).1.prod_right_ae, (integrable_and_integral_comp_add_mul_prod_gaussianReal hf.exp hsq
+        he).1.prod_right_ae] with y h3 h4
+    exact parisiRecursion_add_const_of_integrable hf c _ (fun p hp => hζ _ (Nat.succ_lt_succ hp))
+      h3 h4
 
 /-- **The error of an upper truncation in the recursion.** Let `-J ≤ g ≤ f`, and let the weights in
 `[0, 1]` be nondecreasing. Then
