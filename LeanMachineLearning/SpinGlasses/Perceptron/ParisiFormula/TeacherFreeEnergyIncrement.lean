@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 
 /-!
@@ -15,14 +16,21 @@ One more spin changes the mean of `log ∑ exp` of the perceptron with a teacher
 The lower bound holds for all configurations that are not `±` the teacher. The upper bound is proved
 for sets of configurations whose overlap with the teacher is at most `ρ < 1` in absolute value.
 
-So the free energies per spin of the systems with `N` and with `N + 1` spins have the same limits.
-These limits determine the value at which the overlap with the teacher concentrates.
+If the additional energy is `N ψ(R)` and `ψ` is small enough near `±1`, the configurations with an
+overlap larger than `ρ` in absolute value do not matter. Then both bounds hold for the system with
+all configurations except `±` the teacher. So the free energies per spin of the systems with `N` and
+with `N + 1` spins have the same limits. These limits determine the value at which the overlap with
+the teacher concentrates.
 
 ## Main results
 
 * `SpinGlasses.integrable_and_abs_integral_log_sum_exp_rotation_sub_le`: the change of variables.
 * `SpinGlasses.exists_forall_teacher_spin_increment_bounds`: both bounds, for any set of
   configurations.
+* `SpinGlasses.log_sum_exp_nonTeacher_succ_le`: the configurations with an overlap larger than `ρ`
+  carry at most one half of the partition function if `ψ` is small near `±1`.
+* `SpinGlasses.exists_forall_abs_teacher_free_energy_succ_sub_le`: the free energies of the systems
+  with `N` and `N + 1` spins differ by a bounded amount.
 
 ## References
 
@@ -173,5 +181,205 @@ theorem exists_forall_teacher_spin_increment_bounds [MeasurableSpace Θ] {R D : 
   · have h5 := integral_mono (hi1.sub hi0) (integrable_const _) fun z => (hbd z).2 h
     simp only [integral_const, probReal_univ, one_smul, Pi.sub_apply] at h5
     linarith
+
+/-- The Lipschitz constant of a function on `[-1, 1]` is nonnegative. -/
+private theorem lipschitz_constant_nonneg {ψ : ℝ → ℝ} {L : ℝ}
+    (hψL : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1, |ψ x' - ψ x| ≤ L * |x' - x|) :
+    0 ≤ L := by
+  have h := (abs_nonneg _).trans (hψL 1 (by simp) (-1) (by simp))
+  norm_num at h
+  exact h
+
+/-- One more spin changes `N ψ(R)` by a bounded amount if `ψ` is Lipschitz and bounded. -/
+theorem abs_succ_mul_overlap_addSpin_sub_le {ψ : ℝ → ℝ} {L B : ℝ}
+    (hψL : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1, |ψ x' - ψ x| ≤ L * |x' - x|)
+    (hψB : ∀ x ∈ Set.Icc (-1 : ℝ) 1, |ψ x| ≤ B) {N : ℕ} (τ σ : Fin N → ℤˣ) (z₀ z : ℤˣ) :
+    |(N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ, z]] - N * ψ overlap[N, τ, σ]| ≤
+      B + 2 * L := by
+  have hL := lipschitz_constant_nonneg hψL
+  have h1 := hψL _ (overlap_mem_Icc addSpin[τ, z₀] addSpin[σ, z]) _ (overlap_mem_Icc τ σ)
+  have h2 := h1.trans (mul_le_mul_of_nonneg_left (abs_overlap_sub_overlap_addSpin_le τ σ z₀ z) hL)
+  have h3 : N * (L * (2 * ((N : ℝ) + 1)⁻¹)) ≤ 2 * L := by
+    rw [← div_eq_mul_inv]
+    calc _ = 2 * L * (N / (N + 1)) := by ring
+      _ ≤ 2 * L := mul_le_of_le_one_right (by positivity) (div_le_one_of_le₀ (by linarith)
+        (by positivity))
+  calc _ = |ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ, z]] - N * (ψ overlap[N, τ, σ] -
+        ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ, z]])| := by congr 1; ring
+    _ ≤ B + N * (L * (2 * ((N : ℝ) + 1)⁻¹)) := (abs_sub _ _).trans (add_le_add
+        (hψB _ (overlap_mem_Icc _ _)) (by
+          rw [abs_mul, Nat.abs_cast]; exact mul_le_mul_of_nonneg_left h2 N.cast_nonneg))
+    _ ≤ _ := add_le_add_right h3 B
+
+/-- **The configurations with an overlap close to `±1` do not matter if `ψ` is small there.** Let
+`E` be an energy of the patterns with `|E| ≤ e N`, in the system with `N + 1` spins. If `ψ x` is
+smaller than `ψ s₀` by more than `2 e + log 2 + 1` for `ρ < |x| ≤ 1`, then the configurations whose
+first `N` spins have an overlap of at most `ρ` with the teacher carry at least one half of the
+partition function. -/
+theorem log_sum_exp_nonTeacher_succ_le {ψ : ℝ → ℝ} {L e ρ s₀ : ℝ}
+    (hψL : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1, |ψ x' - ψ x| ≤ L * |x' - x|)
+    (hρ : ρ < 1) (hgap : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ρ < |x| → ψ x + (2 * e + Real.log 2 + 1) ≤ ψ s₀)
+    {N : ℕ} (hN : 2 ≤ (ρ - |s₀|) * N) (hLN : 8 * L ≤ N) (τ : Fin N → ℤˣ) (z₀ : ℤˣ)
+    {E : (Fin (N + 1) → ℤˣ) → ℝ} (hE : ∀ σ, |E σ| ≤ e * N) :
+    Real.log (∑ σ : nonTeacher[N + 1, addSpin[τ, z₀]], Real.exp (E σ.val +
+      (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ.val])) ≤ Real.log 2 +
+        Real.log (∑ x : awayTeacher[N, τ, ρ] × ℤˣ, Real.exp (E addSpin[x.1.val.val, x.2 * z₀] +
+          (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[x.1.val.val, x.2 * z₀]])) := by
+  have hL := lipschitz_constant_nonneg hψL
+  have hN0 : N ≠ 0 := by rintro rfl; norm_num at hN
+  have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN0)
+  have hN2 : 2 / (N : ℝ) ≤ ρ - |s₀| := (div_le_iff₀ (by linarith)).2 hN
+  have hN3 : 0 < 2 / (N : ℝ) := by positivity
+  have hs : |s₀| ≤ 1 := by linarith
+  obtain ⟨σ₀, h0, h1⟩ := exists_overlap_mem_Icc hN0 τ (abs_le.1 hs)
+  have hσ₀ : |overlap[N, τ, σ₀]| ≤ ρ :=
+    abs_le.2 ⟨by linarith [neg_abs_le s₀], by linarith [le_abs_self s₀]⟩
+  obtain ⟨ι, hι, hιv, hιr⟩ := exists_injective_awayTeacher_addSpin hN0 τ z₀ hρ
+  have h := log_sum_exp_le_log_two_add_of_notMem_range hι (fun σ => E σ.val +
+    (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ.val]) (t₀ := (⟨⟨σ₀, hσ₀.trans_lt hρ⟩, hσ₀⟩, 1))
+      fun σ hσ => ?_
+  · simpa only [hιv] using h
+  have hσ' : ρ < |overlap[N, τ, fun i => σ.val i.castSucc]| := not_le.1 (hιr.le hσ)
+  have hcard : Real.log (Fintype.card nonTeacher[N + 1, addSpin[τ, z₀]]) ≤
+      (N + 1) * Real.log 2 := by
+    have h2 : Fintype.card nonTeacher[N + 1, addSpin[τ, z₀]] ≤ 2 ^ (N + 1) :=
+      (Fintype.card_subtype_le _).trans_eq (by simp)
+    have h3 := Real.log_le_log (Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨σ⟩))
+      (Nat.cast_le (α := ℝ).2 h2)
+    simpa using h3
+  -- the energies of `ψ` for the two configurations
+  have h2 : ψ overlap[N + 1, addSpin[τ, z₀], σ.val] ≤
+      ψ overlap[N, τ, fun i => σ.val i.castSucc] + L * (2 * ((N : ℝ) + 1)⁻¹) := by
+    have h3 := abs_overlap_sub_overlap_addSpin_le τ (fun i => σ.val i.castSucc) z₀
+      (σ.val (Fin.last N))
+    rw [show addSpin[fun i => σ.val i.castSucc, σ.val (Fin.last N)] = σ.val from
+      Fin.snoc_init_self σ.val, abs_sub_comm] at h3
+    linarith [le_of_abs_le (hψL _ (overlap_mem_Icc τ fun i => σ.val i.castSucc) _
+      (overlap_mem_Icc addSpin[τ, z₀] σ.val)), mul_le_mul_of_nonneg_left h3 hL]
+  have h4 : ψ s₀ ≤ ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ₀, 1 * z₀]] +
+      L * (2 / N + 2 * ((N : ℝ) + 1)⁻¹) := by
+    have h3 : |s₀ - overlap[N + 1, addSpin[τ, z₀], addSpin[σ₀, 1 * z₀]]| ≤
+        2 / N + 2 * ((N : ℝ) + 1)⁻¹ := (abs_sub_le _ overlap[N, τ, σ₀] _).trans (add_le_add
+      (abs_le.2 ⟨by linarith, by linarith⟩) (abs_overlap_sub_overlap_addSpin_le τ σ₀ z₀ _))
+    linarith [le_of_abs_le (hψL _ (overlap_mem_Icc addSpin[τ, z₀] addSpin[σ₀, 1 * z₀]) _
+      (abs_le.1 hs)), mul_le_mul_of_nonneg_left h3 hL]
+  have h5 := mul_le_mul_of_nonneg_left (add_le_add h2 (add_le_add h4
+    (hgap _ (overlap_mem_Icc τ _) hσ'))) (by positivity : (0 : ℝ) ≤ N + 1)
+  have h6 : (N + 1) * (L * (2 * ((N : ℝ) + 1)⁻¹)) = 2 * L := by field_simp
+  have h7 : (N + 1) * (L * (2 / N)) ≤ 4 * L := by
+    calc _ = 2 * L * (1 + 1 / N) := by field_simp
+      _ ≤ 2 * L * (1 + 1) := by gcongr; exact div_le_one_of_le₀ hN1 (by positivity)
+      _ = 4 * L := by ring
+  rw [hιv]
+  have he : 0 ≤ e := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hE σ.val)) (by linarith)
+  linarith [le_of_abs_le (hE σ.val), neg_le_of_abs_le (hE addSpin[σ₀, 1 * z₀])]
+
+/-- The bounds of `exists_forall_teacher_spin_increment_bounds` for the additional energy `N ψ(R)`,
+where `ψ` is Lipschitz and bounded on `[-1, 1]`. -/
+theorem exists_forall_teacher_spin_increment_bounds_of_overlap [MeasurableSpace Θ] {R D : ℝ}
+    (hfm : Measurable (uncurry f)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    {r ρ L B : ℝ} (hr : 0 ≤ r) (hρ : ρ < 1) : ∃ C, 0 ≤ C ∧
+      ∀ ψ : ℝ → ℝ, (∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1,
+          |ψ x' - ψ x| ≤ L * |x' - x|) → (∀ x ∈ Set.Icc (-1 : ℝ) 1, |ψ x| ≤ B) →
+        ∀ (N M : ℕ), 2 ≤ (1 - ρ) * N → (M : ℝ) / N ≤ r → ∀ (τ : Fin N → ℤˣ) (z₀ : ℤˣ)
+          (ν : Measure Θ) [IsProbabilityMeasure ν] (S : Type) [Fintype S] [Nonempty S]
+          (σ : S → Fin N → ℤˣ), (∀ x, |overlap[N, τ, σ x]| < 1) →
+        ∀ J, J = ∫ z, Real.log (∑ x : S × ℤˣ, Real.exp (
+              residualEnergy[N + 1, f, addSpin[τ, z₀], z, addSpin[σ x.1, x.2 * z₀]] +
+                (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ x.1, x.2 * z₀]]))
+              ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]) -
+            ∫ z, Real.log (∑ x, Real.exp (residualEnergy[N, f, τ, z, σ x] +
+              N * ψ overlap[N, τ, σ x])) ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) →
+          -C ≤ J ∧ ((∀ x, |overlap[N, τ, σ x]| ≤ ρ) → J ≤ C) := by
+  obtain ⟨C, hC, h⟩ := exists_forall_teacher_spin_increment_bounds hfm hf hR hD
+    (r := r) (ρ := ρ) hr hρ
+  refine ⟨C + |B + 2 * L|, by positivity,
+    fun ψ hψL hψB N M hN hMN τ z₀ ν _ S _ _ σ hσ J hJ => ?_⟩
+  -- the additional energies are not random
+  refine h N M hN hMN τ z₀ ν (Measure.dirac ()) (Measure.dirac ())
+    (fun _ σ => N * ψ overlap[N, τ, σ]) (fun _ σ => (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ])
+    (fun _ => integrable_const _) (fun _ => integrable_const _) S σ hσ 0
+    (fun _ => by simpa using hr) |B + 2 * L| (fun h => ?_) J (hJ.trans ?_)
+  · simp only [integral_const, probReal_univ, one_smul, Pi.zero_apply, add_zero]
+    rw [abs_sub_comm]
+    exact abs_log_sum_exp_sub_le_of_forall h _ _ fun x =>
+      (abs_succ_mul_overlap_addSpin_sub_le hψL hψB τ _ z₀ _).trans (le_abs_self _)
+  · refine congrArg₂ (· - ·) (Eq.symm ?_) (Eq.symm ?_)
+    · exact (integral_fun_fst (ν := Measure.dirac ()) fun z : Fin M → Θ × (Fin (N + 1) → ℝ) =>
+        Real.log (∑ x : S × ℤˣ, Real.exp (
+          residualEnergy[N + 1, f, addSpin[τ, z₀], z, addSpin[σ x.1, x.2 * z₀]] +
+            (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[σ x.1, x.2 * z₀]]))).trans (by
+              rw [probReal_univ, one_smul])
+    · exact (integral_fun_fst (ν := Measure.dirac ()) fun z : Fin M → Θ × (Fin N → ℝ) =>
+        Real.log (∑ x, Real.exp (residualEnergy[N, f, τ, z, σ x] +
+          N * ψ overlap[N, τ, σ x]))).trans (by rw [probReal_univ, one_smul])
+
+/-- **The free energies of the systems with `N` and `N + 1` spins differ by a bounded amount,** for
+the perceptron with a teacher and the additional energy `N ψ(R)`. The function `ψ` is Lipschitz and
+bounded on `[-1, 1]`, and it is smaller for `ρ < |x|` than at a point `s₀` with `|s₀| < ρ`, by an
+amount that depends on the bound `K` of `f` and on the bound `r` of `M / N`. -/
+theorem exists_forall_abs_teacher_free_energy_succ_sub_le [MeasurableSpace Θ] {R D K : ℝ}
+    (hfm : Measurable (uncurry f)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hR : ∀ θ x, R < ‖x‖ → f θ x = 0) (hD : ∀ θ x, ‖iteratedDeriv 3 (f θ) x‖ ≤ D)
+    (hK : ∀ θ x, |f θ x| ≤ K) {r ρ L B : ℝ} (hr : 0 ≤ r) (hρ : ρ < 1) : ∃ C, 0 ≤ C ∧
+      ∀ ψ : ℝ → ℝ, (∀ x ∈ Set.Icc (-1 : ℝ) 1, ∀ x' ∈ Set.Icc (-1 : ℝ) 1,
+          |ψ x' - ψ x| ≤ L * |x' - x|) → (∀ x ∈ Set.Icc (-1 : ℝ) 1, |ψ x| ≤ B) →
+        ∀ s₀, (∀ x ∈ Set.Icc (-1 : ℝ) 1, ρ < |x| → ψ x + (2 * (K * r) + Real.log 2 + 1) ≤ ψ s₀) →
+        ∀ (N M : ℕ), 2 ≤ (1 - ρ) * N → 2 ≤ (ρ - |s₀|) * N → 8 * L ≤ N → (M : ℝ) / N ≤ r →
+          ∀ (τ : Fin N → ℤˣ) (z₀ : ℤˣ) (ν : Measure Θ) [IsProbabilityMeasure ν],
+        |∫ z, Real.log (∑ σ : nonTeacher[N + 1, addSpin[τ, z₀]], Real.exp (
+              residualEnergy[N + 1, f, addSpin[τ, z₀], z, σ.val] +
+                (N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ.val]))
+              ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]) -
+          ∫ z, Real.log (∑ σ : nonTeacher[N, τ], Real.exp (residualEnergy[N, f, τ, z, σ.val] +
+            N * ψ overlap[N, τ, σ.val])) ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])| ≤
+          C := by
+  obtain ⟨C, hC, h⟩ := exists_forall_teacher_spin_increment_bounds_of_overlap hfm hf hR hD
+    (r := r) (ρ := ρ) (L := L) (B := B) hr hρ
+  refine ⟨Real.log 2 + C, by have := Real.log_nonneg one_le_two; positivity,
+    fun ψ hψL hψB s₀ hgap N M hN1 hN hLN hMN τ z₀ ν _ => ?_⟩
+  have hN0 : N ≠ 0 := by rintro rfl; norm_num at hN
+  have hN0' : (0 : ℝ) < N := by positivity
+  have hMN' : (M : ℝ) ≤ r * N := (div_le_iff₀ hN0').1 hMN
+  obtain ⟨θ⟩ := ν.nonempty_of_neZero
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK θ 0)
+  have hE {N' : ℕ} (τ' σ : Fin N' → ℤˣ) (z : Fin M → Θ × (Fin N' → ℝ)) :
+      |residualEnergy[N', f, τ', z, σ]| ≤ K * r * N := by
+    calc _ ≤ (Fintype.card (Fin M) : ℝ) * K :=
+          Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hK _ _
+      _ ≤ _ := by rw [Fintype.card_fin]; nlinarith
+  -- the configurations with an overlap of at most `ρ`
+  have hne := nonempty_awayTeacher (hN.trans (mul_le_mul_of_nonneg_right
+    (sub_le_self ρ (abs_nonneg s₀)) N.cast_nonneg)) hρ τ
+  have hne' : Nonempty nonTeacher[N, τ] := hne.map Subtype.val
+  obtain ⟨ι, hι, hιv⟩ := exists_injective_nonTeacher_addSpin hN0 τ z₀
+  have hne'' : Nonempty nonTeacher[N + 1, addSpin[τ, z₀]] := hne'.map fun σ => ι (σ, 1)
+  have hi {N' : ℕ} (τ' σ : Fin N' → ℤˣ) (u : ℝ) :=
+    (integrable_residualEnergy hfm hK ν M τ' σ).add (integrable_const u)
+  have h1 := (h ψ hψL hψB N M hN1 hMN τ z₀ ν awayTeacher[N, τ, ρ] (fun σ => σ.val.val)
+    (fun σ => σ.val.property) _ rfl).2 fun σ => σ.property
+  have h2 := (h ψ hψL hψB N M hN1 hMN τ z₀ ν nonTeacher[N, τ] (fun σ => σ.val)
+    (fun σ => σ.property) _ rfl).1
+  have h3 := integral_mono (integrable_log_sum_exp fun σ : nonTeacher[N + 1, addSpin[τ, z₀]] =>
+      hi addSpin[τ, z₀] σ.val ((N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ.val]))
+    ((integrable_const (Real.log 2)).add (integrable_log_sum_exp
+      fun x : awayTeacher[N, τ, ρ] × ℤˣ => hi addSpin[τ, z₀] addSpin[x.1.val.val, x.2 * z₀]
+        ((N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[x.1.val.val, x.2 * z₀]]))) fun z =>
+    log_sum_exp_nonTeacher_succ_le hψL hρ hgap hN hLN τ z₀ (E := fun σ =>
+      residualEnergy[N + 1, f, addSpin[τ, z₀], z, σ]) fun σ => hE _ _ _
+  have h4 := integral_log_sum_exp_comp_le_of_injective (fun σ : nonTeacher[N, τ] =>
+    hi τ σ.val (N * ψ overlap[N, τ, σ.val])) (ι := fun σ : awayTeacher[N, τ, ρ] => σ.val)
+      Subtype.val_injective
+  have h5 := integral_log_sum_exp_comp_le_of_injective (fun σ : nonTeacher[N + 1, addSpin[τ, z₀]] =>
+    hi addSpin[τ, z₀] σ.val ((N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], σ.val])) hι
+  simp only [Pi.add_apply, hιv] at h3 h4 h5
+  have h6 := integral_add (integrable_const (Real.log 2)) (integrable_log_sum_exp
+    fun x : awayTeacher[N, τ, ρ] × ℤˣ => hi addSpin[τ, z₀] addSpin[x.1.val.val, x.2 * z₀]
+      ((N + 1) * ψ overlap[N + 1, addSpin[τ, z₀], addSpin[x.1.val.val, x.2 * z₀]]))
+  simp only [Pi.add_apply, integral_const, probReal_univ, one_smul] at h6
+  rw [h6] at h3
+  have h7 := Real.log_nonneg one_le_two
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 end SpinGlasses

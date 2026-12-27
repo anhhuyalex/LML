@@ -43,7 +43,7 @@ open Filter Topology MeasureTheory Finset
 
 namespace ProbabilityTheory
 
-variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)]
+variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)]
   [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
   {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (P i)] {X b : ∀ i, Ω i → α i → ℝ} {φ : ∀ i, ℝ → Ω i → ℝ}
@@ -70,10 +70,14 @@ theorem tendsto_integral_integral_abs_div_sub_deriv
     refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (a := t - 1) (b := t + 1)
       (f := fun i x => (∫ ω, φ i x ω ∂P i) / n i) (by simp) ?_ ?_ (fun x _ => hp x) hd
     · filter_upwards [hn.eventually_gt_atTop 0, hX, hb, hZ] with i hi hX hb hZ
+      rcases isEmpty_or_nonempty (α i) with _ | _
+      · simpa [hφ] using convexOn_const (0 : ℝ) (convex_Ioo (t - 1) (t + 1))
       have h := (convexOn_integral_log_sum_exp_add_mul hX hb hZ).smul (inv_nonneg.2 hi.le)
       simp only [hφ, div_eq_inv_mul]
       exact h.subset (Set.subset_univ _) (convex_Ioo _ _)
     · filter_upwards [hX, hb, hZ] with i hX hb hZ
+      rcases isEmpty_or_nonempty (α i) with _ | _
+      · simpa [hφ, m, integral_of_isEmpty] using hasDerivAt_const t (0 : ℝ)
       simp only [hφ]
       exact (hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ t).2.div_const _
   have h0 := (tendsto_div_integral_integral_abs_sub_count_tilted hX hb hZ hφ hn hp hv hd
@@ -82,6 +86,8 @@ theorem tendsto_integral_integral_abs_div_sub_deriv
   refine squeeze_zero' (.of_forall fun _ => integral_nonneg fun _ => integral_nonneg fun _ =>
     abs_nonneg _) ?_ h0
   filter_upwards [hn.eventually_gt_atTop 0, hX, hb] with i hi hX hb
+  rcases isEmpty_or_nonempty (α i) with _ | _
+  · simpa [integral_of_isEmpty] using norm_nonneg (m i / n i - deriv p t)
   have hint : Integrable (fun ω => ∫ a, |b i ω a - m i|
       ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c)) (P i) :=
     integrable_integral_count_tilted_of_integrable
@@ -107,7 +113,7 @@ theorem tendsto_integral_integral_abs_div_sub_deriv
 /-- **The limit of the free energies along an ultrafilter.** If the mean free energy at `0` and the
 functions `b i` are of the order `n i`, then the mean free energies of `X i + x b i`, divided by
 `n i`, converge along an ultrafilter for every `x`, and the limit is convex in `x`. -/
-theorem exists_convexOn_tendsto_integral_log_sum_exp_div {U : Ultrafilter ι}
+theorem exists_convexOn_tendsto_integral_log_sum_exp_div [∀ i, Nonempty (α i)] {U : Ultrafilter ι}
     (hX : ∀ᶠ i in U, ∀ a, AEMeasurable (fun ω => X i ω a) (P i))
     (hb : ∀ᶠ i in U, ∀ a, AEMeasurable (fun ω => b i ω a) (P i))
     (hZ : ∀ᶠ i in U, Integrable (fun ω => Real.log (∑ a, Real.exp (X i ω a))) (P i))

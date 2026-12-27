@@ -157,6 +157,11 @@ theorem exists_forall_teacher_spin_increment_ge {R D : ℝ} (hf : ∀ θ, ContDi
 /-- The configurations that are different from the teacher `τ` and from `-τ`. -/
 scoped notation "nonTeacher[" N ", " τ "]" => {σ : Fin N → ℤˣ // |overlap[N, τ, σ]| < 1}
 
+/-- The configurations whose overlap with the teacher `τ` is in `[-ρ, ρ]`, as a subset of those that
+are not `± τ`. -/
+scoped notation "awayTeacher[" N ", " τ ", " ρ "]" =>
+  {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ}
+
 /-- The configuration `σ` with one more spin `e` at the end. -/
 scoped notation "addSpin[" σ ", " e "]" => Fin.snoc (α := fun _ => ℤˣ) σ e
 
@@ -166,16 +171,22 @@ scoped notation "residualEnergy[" N ", " f ", " τ ", " x ", " σ "]" =>
   ∑ a, f (Prod.fst (x a)) residualField[N, τ, overlap[N, τ, σ], σ, Prod.snd (x a)]
 
 /-- The energy of the patterns is integrable. -/
+theorem integrable_residualEnergy [MeasurableSpace Θ] (hf : Measurable (uncurry f))
+    {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) (ν : Measure Θ) [IsProbabilityMeasure ν] {N : ℕ} (M : ℕ)
+    (τ σ : Fin N → ℤˣ) : Integrable (fun z : Fin M → Θ × (Fin N → ℝ) =>
+      residualEnergy[N, f, τ, z, σ]) (Measure.pi fun _ => typedPatternLaw[ν, N]) :=
+  integrable_finsetSum _ fun a _ => .of_bound (hf.comp (g := uncurry f) (by fun_prop :
+    Measurable fun z : Fin M → Θ × (Fin N → ℝ) => ((z a).1, residualField[N, τ,
+      overlap[N, τ, σ], σ, (z a).2]))).aestronglyMeasurable K (.of_forall fun _ => hK _ _)
+
+/-- The energy of the patterns plus an independent random energy is integrable. -/
 theorem integrable_residualEnergy_add [MeasurableSpace Θ] (hf : Measurable (uncurry f))
     {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) (ν : Measure Θ) [IsProbabilityMeasure ν] {N : ℕ} (M : ℕ)
     (τ σ : Fin N → ℤˣ) {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q]
     {u : Ω → ℝ} (hu : Integrable u Q) :
     Integrable (fun z : (Fin M → Θ × (Fin N → ℝ)) × Ω => residualEnergy[N, f, τ, z.1, σ] + u z.2)
       ((Measure.pi fun _ => typedPatternLaw[ν, N]).prod Q) :=
-  .add (integrable_finsetSum _ fun a _ => .of_bound (hf.comp (g := uncurry f) (by fun_prop :
-    Measurable fun z : (Fin M → Θ × (Fin N → ℝ)) × Ω =>
-      ((z.1 a).1, residualField[N, τ, overlap[N, τ, σ], σ, (z.1 a).2]))).aestronglyMeasurable K
-        (.of_forall fun _ => hK _ _)) (hu.comp_snd _)
+  ((integrable_residualEnergy hf hK ν M τ σ).comp_fst _).add (hu.comp_snd _)
 
 /-- The energy of the rotated residual fields is integrable. -/
 private theorem integrable_rotatedEnergy [MeasurableSpace Θ] (hf : Measurable (uncurry f))
@@ -255,6 +266,43 @@ theorem abs_overlap_snoc_lt_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) 
       rw [succ_mul_overlap_addSpin, cast_units_mul_mul_self])
   have h1 : 0 < N * (1 - |overlap[N, τ, σ]|) := mul_pos hN' (sub_pos.2 hσ)
   exact sub_pos.1 (pos_of_mul_pos_right (h1.trans_le h) (by positivity))
+
+/-- The configurations `(σ, ε z₀)` for `σ` different from `±τ` are different from `±` the teacher
+with one more spin. -/
+theorem exists_injective_nonTeacher_addSpin {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ) :
+    ∃ ι : nonTeacher[N, τ] × ℤˣ → nonTeacher[N + 1, addSpin[τ, z₀]], Injective ι ∧
+      ∀ x, (ι x).val = addSpin[x.1.val, x.2 * z₀] := by
+  refine ⟨fun x => ⟨addSpin[x.1.val, x.2 * z₀], abs_overlap_snoc_lt_one hN τ z₀ x.2 x.1.property⟩,
+    fun x y h => ?_, fun _ => rfl⟩
+  have h1 := Fin.snoc_injective2 (α := fun _ => ℤˣ) (Subtype.ext_iff.1 h)
+  exact Prod.ext (Subtype.ext h1.1) (mul_right_cancel h1.2)
+
+/-- The configurations `(σ, ε z₀)` with `|m σ| ≤ ρ` in the system with one more spin: they are all
+configurations whose first `N` spins have an overlap of at most `ρ`. -/
+theorem exists_injective_awayTeacher_addSpin {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ)
+    {ρ : ℝ} (hρ : ρ < 1) : ∃ ι : awayTeacher[N, τ, ρ] × ℤˣ → nonTeacher[N + 1, addSpin[τ, z₀]],
+      Injective ι ∧ (∀ x, (ι x).val = addSpin[x.1.val.val, x.2 * z₀]) ∧
+        (Set.range ι)ᶜ = {σ | ¬ |overlap[N, τ, fun i => σ.val i.castSucc]| ≤ ρ} := by
+  obtain ⟨ι, hι, hιv⟩ := exists_injective_nonTeacher_addSpin hN τ z₀
+  refine ⟨ι ∘ Prod.map Subtype.val id, hι.comp (Subtype.val_injective.prodMap injective_id),
+    fun x => hιv _, Set.ext fun σ => not_congr ⟨?_, fun h => ?_⟩⟩
+  · rintro ⟨x, rfl⟩
+    simpa only [comp_apply, hιv, Prod.map_fst, Fin.snoc_castSucc] using x.1.property
+  · refine ⟨(⟨⟨fun i => σ.val i.castSucc, h.trans_lt hρ⟩, h⟩, σ.val (Fin.last N) * z₀),
+      Subtype.ext ?_⟩
+    simp only [comp_apply, hιv, Prod.map_fst, Prod.map_snd, id_eq, mul_assoc, Int.units_mul_self,
+      mul_one]
+    exact Fin.snoc_init_self σ.val
+
+/-- If `2 ≤ ρ N` and `ρ < 1`, some configurations have an overlap in `[-ρ, ρ]` with the teacher. -/
+theorem nonempty_awayTeacher {N : ℕ} {ρ : ℝ} (hN : 2 ≤ ρ * N) (hρ : ρ < 1) (τ : Fin N → ℤˣ) :
+    Nonempty awayTeacher[N, τ, ρ] := by
+  have hN0 : N ≠ 0 := by rintro rfl; norm_num at hN
+  obtain ⟨σ, h0, h1⟩ := exists_overlap_mem_Icc hN0 τ (s := 0) (by simp)
+  have h2 : |overlap[N, τ, σ]| ≤ ρ := by
+    rw [abs_of_nonneg h0]
+    exact h1.trans ((zero_add _).trans_le ((div_le_iff₀ (by positivity)).2 hN))
+  exact ⟨⟨⟨σ, h2.trans_lt hρ⟩, h2⟩⟩
 
 /-- **The change of variables for one more spin with a teacher.** Let `Ψ` be a functional of the
 energies of the configurations `(σ x, ε x z₀)`, `x ∈ X`, of the system with `N + 1` spins, where
@@ -351,11 +399,7 @@ private theorem integral_rotation_le_integral_log_sum_exp_residualEnergy [Measur
         Real.exp (residualEnergy[N + 1, f, addSpin[τ, z₀], z.1, σ.val] + U' z.2 σ))
           ∂((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N + 1]).prod Q') := by
   -- the configurations `(σ, ε z₀)` of the system with one more spin
-  let ι : nonTeacher[N, τ] × ℤˣ → nonTeacher[N + 1, addSpin[τ, z₀]] := fun x =>
-    ⟨addSpin[x.1.val, x.2 * z₀], abs_overlap_snoc_lt_one hN τ z₀ x.2 x.1.property⟩
-  have hι : Injective ι := fun x y h => by
-    have h1 := Fin.snoc_injective2 (α := fun _ => ℤˣ) (Subtype.ext_iff.1 h)
-    exact Prod.ext (Subtype.ext h1.1) (mul_right_cancel h1.2)
+  obtain ⟨ι, hι, hιv⟩ := exists_injective_nonTeacher_addSpin hN τ z₀
   have hI' (σ : nonTeacher[N + 1, addSpin[τ, z₀]]) :=
     integrable_residualEnergy_add hf hK ν M addSpin[τ, z₀] σ.val (hU' σ.val)
   have h0 := integral_log_sum_exp_comp_le_of_injective (ι := ι) hI' hι
@@ -368,6 +412,7 @@ private theorem integral_rotation_le_integral_log_sum_exp_residualEnergy [Measur
   have h1 := integral_comp_rotation_le_integral_comp_residualEnergy hf hK hN M τ z₀ ν
     (σ := fun x : nonTeacher[N, τ] × ℤˣ => x.1.val) (fun x => x.1.property) (fun x => x.2)
     (U' := fun z x => U' z addSpin[x.1.val, x.2 * z₀]) hq (fun x => hU' _) hΨ hΨc hη hw
+  simp only [hιv] at h0
   exact h1.trans h0
 
 /-- **A lower bound for one more spin in the perceptron with a teacher.** The energy of the system
@@ -447,25 +492,6 @@ theorem exists_forall_residualField_spin_increment_ge [MeasurableSpace Θ] {R D 
   simp only [hsum] at h2
   simp only [hg] at h2
   linarith
-
-/-- The configurations `(σ, ε z₀)` with `|m σ| ≤ ρ` in the system with one more spin: they are all
-configurations whose first `N` spins have an overlap of at most `ρ`. -/
-private theorem exists_injective_addSpin {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ : ℤˣ) {ρ : ℝ}
-    (hρ : ρ < 1) : ∃ ι : {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ →
-        nonTeacher[N + 1, addSpin[τ, z₀]], Injective ι ∧
-      (∀ x, (ι x).val = addSpin[x.1.val.val, x.2 * z₀]) ∧
-      (Set.range ι)ᶜ = {σ | ¬ |overlap[N, τ, fun i => σ.val i.castSucc]| ≤ ρ} := by
-  refine ⟨fun x => ⟨addSpin[x.1.val.val, x.2 * z₀],
-    abs_overlap_snoc_lt_one hN τ z₀ x.2 x.1.val.property⟩, fun x y h => ?_, fun _ => rfl, ?_⟩
-  · have h1 := Fin.snoc_injective2 (α := fun _ => ℤˣ) (Subtype.ext_iff.1 h)
-    exact Prod.ext (Subtype.ext (Subtype.ext h1.1)) (mul_right_cancel h1.2)
-  · refine Set.ext fun σ => not_congr ⟨?_, fun h => ?_⟩
-    · rintro ⟨x, rfl⟩
-      simpa only [Fin.snoc_castSucc] using x.1.property
-    · refine ⟨(⟨⟨fun i => σ.val i.castSucc, h.trans_lt hρ⟩, h⟩, σ.val (Fin.last N) * z₀),
-        Subtype.ext ?_⟩
-      simp only [mul_assoc, Int.units_mul_self, mul_one]
-      exact Fin.snoc_init_self σ.val
 
 /-- The change of variables for the averages of an observable of replicas. -/
 private theorem abs_integral_replicas_residualEnergy_sub_rotation_le [MeasurableSpace Θ]
@@ -581,7 +607,7 @@ theorem exists_forall_abs_integral_residualField_replicas_sub_le [MeasurableSpac
   refine ⟨C, hC, fun N M hN hMN τ z₀ _ ν _ Ω Ω' _ _ Q _ Q' _ U U' hU hU' q hq K _ F A hF η hη c hc w
     hw H hH H' hH' g hg B hB e he => ?_⟩
   have hN0 : N ≠ 0 := by rintro rfl; norm_num at hN
-  obtain ⟨ι, hι, hιv, hιr⟩ := exists_injective_addSpin hN0 τ z₀ hρ
+  obtain ⟨ι, hι, hιv, hιr⟩ := exists_injective_awayTeacher_addSpin hN0 τ z₀ hρ
   have hS : Nonempty nonTeacher[N + 1, addSpin[τ, z₀]] := (inferInstance : Nonempty
     ({σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ} × ℤˣ)).map ι
   -- the restriction to the configurations with `|m σ| ≤ ρ`

@@ -43,7 +43,7 @@ namespace ProbabilityTheory
 
 section
 
-variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)]
+variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)]
   [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
   {Ω₀ Ω : ι → Type*} [∀ i, MeasurableSpace (Ω₀ i)] [∀ i, MeasurableSpace (Ω i)]
   {P₀ : ∀ i, Measure (Ω₀ i)} [∀ i, IsProbabilityMeasure (P₀ i)] {P : ∀ i, Measure (Ω i)}
@@ -78,6 +78,10 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
   · filter_upwards [hn.eventually_gt_atTop 0, hX, hb, hZ] with i hi hX hb hZ
     have hV : ∀ x, 0 ≤ V i x := fun x =>
       div_nonneg (integral_nonneg fun _ => abs_nonneg _) hi.le
+    rcases isEmpty_or_nonempty (α i) with _ | _
+    · have h1 := div_nonneg (Real.log_nonneg one_le_two) hi.le
+      have h2 := add_nonneg (add_nonneg (hV (t - y)) (hV t)) (hV (t + y))
+      simpa [hφ, integral_of_isEmpty] using add_nonneg h1 (mul_nonneg zero_le_three h2)
     have h := mul_integral_integral_abs_sub_count_tilted_le hX hb hZ (hφ i) (hm i) hy
       (v := n i * (V i (t - y) + V i t + V i (t + y))) fun s hs => by
         rw [← div_le_iff₀' hi]
@@ -136,6 +140,8 @@ theorem tendsto_div_sqrt_integral_integral_abs_sub_gaussian [∀ i, IsProbabilit
     refine squeeze_zero' (hn.eventually_ge_atTop 0 |>.mono fun i hi =>
       div_nonneg (integral_nonneg fun _ => abs_nonneg _) hi) ?_ hlim
     filter_upwards [hX, hκ, hg, hg0, hg1, hn.eventually_gt_atTop 0] with i hX hκ hg hg0 hg1 hi
+    rcases isEmpty_or_nonempty (α i) with _ | _
+    · simpa using div_nonneg (Real.sqrt_nonneg (κ + x ^ 2)) (Real.sqrt_nonneg (n i))
     have hgx : HasGaussianLaw (fun ω a => x * (√(n i) * g i a ω)) (P i) :=
       (hg.mul fun _ => √(n i)).mul fun _ => x
     have hL := hX.add_prod hgx id id

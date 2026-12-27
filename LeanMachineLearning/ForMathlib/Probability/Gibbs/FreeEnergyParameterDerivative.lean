@@ -20,6 +20,8 @@ partial derivatives are the mean Gibbs averages of the observables. The inverse 
 
 * `MeasureTheory.integrable_integral_count_tilted_of_integrable`: the Gibbs average of an integrable
   observable is integrable.
+* `MeasureTheory.integral_integral_sq_sub_count_tilted_le`: the mean square distance of a bounded
+  observable to a number is at most a constant times the mean distance.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_sum_mul`: the derivative along a curve.
 -/
 
@@ -47,6 +49,25 @@ theorem integrable_integral_count_tilted_of_integrable [Finite α] {E Y : Ω →
   rw [Real.norm_of_nonneg (div_nonneg (Real.exp_pos _).le h1)]
   exact div_le_one_of_le₀ (Finset.single_le_sum (f := fun c => Real.exp (E ω c))
     (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ a)) h1
+
+/-- The mean square distance to `m` of an observable with values in `[-1, 1]` is at most `1 + |m|`
+times its mean distance to `m`, for a random Gibbs measure on a finite set. -/
+theorem integral_integral_sq_sub_count_tilted_le [Finite α] [IsFiniteMeasure μ] {E : Ω → α → ℝ}
+    (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {R : α → ℝ} (hR : ∀ a, |R a| ≤ 1)
+    (m : ℝ) : ∫ ω, ∫ a, (R a - m) ^ 2 ∂(Measure.count.tilted (E ω)) ∂μ ≤
+      (1 + |m|) * ∫ ω, ∫ a, |R a - m| ∂(Measure.count.tilted (E ω)) ∂μ := by
+  have h1 : Integrable (fun ω => ∫ a, |R a - m| ∂(Measure.count.tilted (E ω))) μ :=
+    integrable_integral_count_tilted_of_integrable hE fun a => integrable_const |R a - m|
+  have h2 (ω : Ω) : ∫ a, (R a - m) ^ 2 ∂(Measure.count.tilted (E ω)) ≤
+      (1 + |m|) * ∫ a, |R a - m| ∂(Measure.count.tilted (E ω)) := by
+    rw [← integral_const_mul]
+    refine integral_mono .of_finite .of_finite fun a => ?_
+    simp only
+    rw [← sq_abs, sq]
+    exact mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (add_le_add_left (hR a) _)) (abs_nonneg _)
+  rw [← integral_const_mul]
+  exact integral_mono_of_nonneg (.of_forall fun ω => integral_nonneg fun a => sq_nonneg (R a - m))
+    (h1.const_mul _) (.of_forall h2)
 
 /-- **The mean free energy along a curve of parameters.** Let `X k`, `k ∈ κ`, be finitely many
 random observables of a finite system with integrable values, and let the parameters `c r k` be

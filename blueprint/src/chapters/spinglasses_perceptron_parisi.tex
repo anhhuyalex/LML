@@ -4973,6 +4973,54 @@ If the overlap with the teacher is at most $\rho$ in absolute value on $S$, then
 By the change of variables in the proof of Theorem~\ref{thm:pp:teacher-spin-lower}(2), applied to $\log\sum\exp$ and to $-\log\sum\exp$, the quantity $F_{N+1}(S\times\{\pm1\})$ is, up to $\eta$, the mean of $\log\sum\exp(H+q+A)$. Here $H$ is the energy of the system with $N$ spins, and $A$ is the change of the energy of the patterns under the rotation. Fix the patterns of the smaller system. By the proof of Theorem~\ref{thm:pp:teacher-spin-rotation}(2), for every $\sigma$ there is a spin $\varepsilon$ for which the mean of $A(\sigma,\varepsilon)$ is at least $-C$, and for $|m(\sigma)|\le\rho$ the mean of $e^{A(\sigma,\varepsilon)}$ is at most $e^C$ for both spins. The two bounds follow from Jensen's inequality, as in the proof of Theorem~\ref{thm:pp:restricted-increment}.
 \end{proof}
 
+\begin{theorem}[The free energies for $N$ and $N+1$ spins, with a teacher]\label{thm:pp:teacher-free-energy-succ}
+  \lean{SpinGlasses.exists_forall_abs_teacher_free_energy_succ_sub_le,
+        SpinGlasses.exists_forall_teacher_spin_increment_bounds_of_overlap,
+        SpinGlasses.log_sum_exp_nonTeacher_succ_le,
+        SpinGlasses.abs_succ_mul_overlap_addSpin_sub_le,
+        SpinGlasses.exists_overlap_mem_Icc,
+        log_sum_exp_le_log_two_add_of_notMem_range}
+  \leanok
+  \uses{thm:pp:teacher-bounded-increment}
+\litsource{No source found for this form; for the perceptron without a teacher see OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\rho<1$, $r\ge0$, $L$ and $B$ be given. Let $\psi$ be a function with $|\psi|\le B$ on $[-1,1]$ that is Lipschitz there with the constant $L$. Suppose that there is a number $s_0$ such that
+\[
+ \psi(x)+2Kr+\log2+1\le\psi(s_0)\qquad\text{for }\rho<|x|\le1 .
+\]
+Let $F_N$ be the mean of $\log\sum_\sigma\exp(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\psi(R(\sigma)))$, where $\sigma$ runs over the configurations of $N$ spins that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. There is a constant $C$ that depends only on the functions $f_\theta$ and on $K$, $\rho$, $r$, $L$ and $B$, such that
+\[
+ |F_{N+1}-F_N|\le C
+\]
+if $2\le(1-\rho)N$, $2\le(\rho-|s_0|)N$, $8L\le N$ and $M\le rN$. Both systems have the same number $M$ of patterns.
+\end{theorem}
+\begin{proof}
+  \leanok
+One more spin changes the overlap by at most $2/(N+1)$, so it changes $N\psi(R)$ by at most $B+2L$. Theorem~\ref{thm:pp:teacher-bounded-increment} with $S$ the set of all configurations different from $\pm$ the teacher gives the lower bound, because the configurations $(\sigma,\varepsilon)$ with $\sigma\in S$ are among those of the system with $N+1$ spins.
+
+For the upper bound let $S$ be the set of configurations with $|R|\le\rho$. There is a configuration $\sigma_0$ of $N$ spins with $s_0\le R(\sigma_0)\le s_0+2/N$, and it is in $S$. The energy of the patterns is at most $KrN$ in absolute value. So the energy of a configuration whose first $N$ spins have an overlap larger than $\rho$ in absolute value is smaller than the energy of $\sigma_0$, with one of the two new spins, by at least $(N+1)\log2$. There are at most $2^{N+1}$ configurations. Hence the configurations $(\sigma,\varepsilon)$ with $\sigma\in S$ carry at least one half of the partition function of the system with $N+1$ spins, and the upper bound follows from Theorem~\ref{thm:pp:teacher-bounded-increment}, with the additional constant $\log2$.
+\end{proof}
+
+\begin{theorem}[The overlap with the teacher concentrates]\label{thm:pp:teacher-overlap-concentration}
+  \lean{SpinGlasses.tendsto_integral_integral_sq_overlap_teacher_sub_deriv,
+        SpinGlasses.teacher_free_energy_perturbation_bounds,
+        MeasureTheory.integral_integral_sq_sub_count_tilted_le}
+  \leanok
+  \uses{thm:sg:observable-near-derivative, thm:pp:teacher-residual}
+\litsource{No source found for this form; the argument is that of Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:observable-near-derivative}(1)}
+Let $f_\theta$ be measurable with $|f_\theta|\le K$, and let $\psi$ be any function. Let $N\to\infty$ with $M\le rN$. For $x\in\mathbb R$ let $F_N(x)$ be the mean of
+\[
+ \log\sum_\sigma\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\big(\psi(R(\sigma))+xR(\sigma)\big)\Big),
+\]
+where $\sigma$ runs over the configurations that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. Suppose that $F_N(x)/N\to p(x)$ for every $x$, and that $p$ is differentiable at $t$. Add to the energy at $x=t$ the perturbation of the size $s_N\ge0$ with any parameters $|y_q|\le2$, where $s_N^2/N\to0$. Then for the Gibbs average of this perturbed energy
+\[
+ \mathbb E\big\langle(R-p'(t))^2\big\rangle\to0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix $x$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(1) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$.
+\end{proof}
+
 \begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
   \lean{SpinGlasses.exists_forall_abs_integral_teacher_linear_energy_sub_le}
   \leanok
@@ -5308,7 +5356,7 @@ The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) b
 \end{remark}
 
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher is the third. It is Theorem~\ref{thm:sg:observable-near-derivative} for the observable $NR$; this application is not written out in Lean yet. Still missing are the covariances of the new spin for patterns whose activation depends on the teacher, and the semicontinuity of the bound in the overlap $s$.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher at a point where the limiting free energy is differentiable is the third; it is Theorem~\ref{thm:pp:teacher-overlap-concentration}. The increments for one more pattern and one more spin are Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit}. Still missing are the choice of such a point for all subsequences, the combination of the increments to a bound for the free energy, the removal of the additional energy that fixes the overlap, and the semicontinuity of the bound in the overlap $s$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 

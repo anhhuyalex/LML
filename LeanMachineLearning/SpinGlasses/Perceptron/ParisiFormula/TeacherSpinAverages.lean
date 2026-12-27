@@ -109,11 +109,6 @@ theorem abs_add_mul_spin_sub_overlap_le {ψ ψ' : ℝ → ℝ} {b : ℝ}
         exact mul_le_mul h2 h3 (abs_nonneg _) ((abs_nonneg _).trans h2)))
     _ = 3 * b := by ring
 
-/-- The configurations whose overlap with the teacher `τ` is in `[-ρ, ρ]`, as a subset of those that
-are not `± τ`. -/
-scoped notation "awayTeacher[" N ", " τ ", " ρ "]" =>
-  {σ : nonTeacher[N, τ] // |overlap[N, τ, σ.val]| ≤ ρ}
-
 /-- The derivatives of the energies of the patterns `x` at the residual fields of `σ`. -/
 scoped notation "derivField[" N ", " f ", " τ ", " x ", " σ "]" =>
   fun a => deriv (f (Prod.fst (x a))) residualField[N, τ, overlap[N, τ, σ], σ, Prod.snd (x a)]
