@@ -1204,6 +1204,7 @@ $\|f_J-f\|_1\le2\varepsilon$.
 
 \begin{theorem}[Criteria for positive association]\label{thm:vanhandel:association-criteria}
   \lean{ProbabilityTheory.IsPositivelyAssociated.of_forall_isUpperSet,
+    ProbabilityTheory.IsPositivelyAssociated.of_forall_isCompact,
     ProbabilityTheory.IsPositivelyAssociated.of_forall_isClosed_isUpperSet,
     ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous,
     ProbabilityTheory.integral_mul_integral_le_of_tendsto}
@@ -1258,19 +1259,46 @@ in Tau Ceti, it suffices that
 Both sums are equal to $\sum_{i,j}\Sigma_{ij}\,\partial_iF(x)\,\partial_jG(y)$, because $\Sigma$ is symmetric.
 \end{proof}
 
+\begin{theorem}[Finite-dimensional marginals determine positive association]\label{thm:vanhandel:association-marginals}
+  \lean{ProbabilityTheory.IsPositivelyAssociated.of_forall_map_restrict}
+  \leanok
+  \uses{def:vanhandel:positive-association}
+\litsource{compare Lindqvist (1988); the statement for arbitrary index sets is an extension}
+Let $E_t$, $t\in T$, be Polish spaces with closed preorders, for any index set $T$, and let $\mu$ be a probability measure on
+$\prod_{t\in T}E_t$. If the image of $\mu$ in $\prod_{t\in I}E_t$ is positively associated for every finite $I\subseteq T$, then
+$\mu$ is positively associated.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:association-criteria, thm:vanhandel:harris, cor:vanhandel:harris-events}
+Let $T$ be countable. For a compact set $K$ let $\hat K$ be the set of points above some point of $K$. By the proof of
+Theorem~\ref{thm:vanhandel:association-criteria}~(2) it suffices to consider the events $\hat K$. Let $K_I$ be the set of all $x$ such that
+some $k\in K$ satisfies $k_t\le x_t$ for all $t\in I$. The events $K_I$ are increasing, they depend on the coordinates in $I$, and they
+decrease in $I$. Their intersection is $\hat K$: if $x\in K_I$ for all finite $I$, then the closed sets $\{k\in K:k_t\le x_t\}$ have the
+finite intersection property, and a common point is below $x$. Hence $\mu(K_I)\,\mu(L_I)\le\mu(K_I\cap L_I)$, and the limit along the
+finite sets $I$ gives the inequality for $\hat K$ and $\hat L$.
+
+For general $T$ let $S$ and $S'$ be measurable increasing events. They depend on the coordinates in a countable set $J$. Fix a point
+$x^0$ and extend each $a\in\prod_{t\in J}E_t$ by the coordinates of $x^0$. This map is increasing and measurable, so the preimages of $S$
+and $S'$ are measurable increasing events in $\prod_{t\in J}E_t$. The countable case applies to them.
+\end{proof}
+
 \begin{theorem}[Pitt's theorem]\label{thm:vanhandel:pitt}
   \lean{ProbabilityTheory.isPositivelyAssociated_map_ofLp_multivariateGaussian,
     ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map,
-    ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff}
+    ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff,
+    ProbabilityTheory.IsGaussianProcess.isPositivelyAssociated_map}
   \leanok
   \uses{def:vanhandel:positive-association}
 \litsource{van Handel, Problem~2.11~(c), for centered vectors; Pitt (1982). The converse is elementary}
 Let $X$ be a Gaussian vector in $\mathbf R^n$, with any mean and a covariance matrix that may be singular. The law of $X$ is
-positively associated if and only if $\operatorname{Cov}(X_i,X_j)\ge0$ for all $i$ and $j$.
+positively associated if and only if $\operatorname{Cov}(X_i,X_j)\ge0$ for all $i$ and $j$. The law of a real Gaussian process
+$(X_t)_{t\in T}$ with nonnegative covariances is positively associated on $\mathbf R^T$, for any index set $T$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:association-criteria, thm:vanhandel:gaussian-smooth-association, thm:vanhandel:harris,
+    thm:vanhandel:association-marginals,
     cor:vanhandel:harris-events}
 If the law is positively associated, apply the inequality of Corollary~\ref{cor:vanhandel:harris-events} to the increasing functions
 $x\mapsto x_i$ and $x\mapsto x_j$, which are square integrable.
@@ -1281,7 +1309,7 @@ $Z$ be a standard Gaussian vector and $f_n(x)=\mathbf E[f(x+Z/n)]$, and define $
 $[0,1]$, they have bounded derivatives of every order because they are convolutions of bounded functions with a Gaussian density,
 and they converge pointwise to $f$ and $g$. They are increasing, so their partial derivatives are nonnegative, and
 $\sum_{i,j}\Sigma_{ij}\,\partial_if_n(x)\,\partial_jg_n(y)\ge0$. Theorem~\ref{thm:vanhandel:gaussian-smooth-association} gives the
-inequality for $f_n$ and $g_n$. Let $n\to\infty$.
+inequality for $f_n$ and $g_n$. Let $n\to\infty$. The case of a process follows from Theorem~\ref{thm:vanhandel:association-marginals}.
 \end{proof}
 
 \begin{remark}[The hint of Problem~2.11~(c)]\label{rem:vanhandel:pitt-hint}

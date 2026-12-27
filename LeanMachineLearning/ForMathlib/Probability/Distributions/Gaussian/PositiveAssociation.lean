@@ -8,9 +8,11 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDerivativeMul
 import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationCriteria
+import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationMarginals
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Independence.Integration
@@ -40,6 +42,8 @@ continuous increasing functions suffice.
   `S` possibly singular, is positively associated if the entries of `S` are nonnegative.
 * `ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff`: a Gaussian vector is positively
   associated if and only if its covariances are nonnegative.
+* `ProbabilityTheory.IsGaussianProcess.isPositivelyAssociated_map`: the same for Gaussian processes
+  over any index set.
 
 ## References
 
@@ -297,5 +301,18 @@ theorem HasGaussianLaw.isPositivelyAssociated_map_iff {ι Ω : Type*} [Finite ι
     integral_map hX' ((hc i).fun_mul (hc j))] at this
   rw [covariance_eq_sub (hm i) (hm j)]
   exact sub_nonneg.2 this
+
+/-- **Pitt's theorem for Gaussian processes** over any index set: if all covariances are
+nonnegative, then the law of the process is positively associated. -/
+theorem IsGaussianProcess.isPositivelyAssociated_map {T Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : T → Ω → ℝ} (hX : IsGaussianProcess X P)
+    (hXm : AEMeasurable (fun ω t ↦ X t ω) P) (h0 : ∀ s t, 0 ≤ cov[X s, X t; P]) :
+    IsPositivelyAssociated (P.map fun ω t ↦ X t ω) := by
+  have := (hX.hasGaussianLaw ∅).isProbabilityMeasure
+  have : IsProbabilityMeasure (P.map fun ω t ↦ X t ω) :=
+    (Measure.isProbabilityMeasure_map_iff hXm).2 this
+  refine .of_forall_map_restrict fun I ↦ ?_
+  rw [AEMeasurable.map_map_of_aemeasurable (Finset.measurable_restrict I).aemeasurable hXm]
+  exact (hX.hasGaussianLaw I).isPositivelyAssociated_map fun i j ↦ h0 i j
 
 end ProbabilityTheory

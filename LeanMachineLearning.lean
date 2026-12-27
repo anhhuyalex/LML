@@ -1738,6 +1738,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.RankedSequenceLaw
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationCriteria
+public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationMarginals
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences

@@ -21,6 +21,7 @@ events, closed increasing events, and continuous increasing functions with value
 
 * `ProbabilityTheory.integral_mul_integral_le_of_tendsto`: the inequality passes to limits.
 * `ProbabilityTheory.IsPositivelyAssociated.of_forall_isUpperSet`: increasing events.
+* `ProbabilityTheory.IsPositivelyAssociated.of_forall_isCompact`: increasing hulls of compact sets.
 * `ProbabilityTheory.IsPositivelyAssociated.of_forall_isClosed_isUpperSet`: closed increasing
   events, for measures that are inner regular with respect to compact sets.
 * `ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous`: continuous functions, in an
@@ -166,34 +167,46 @@ theorem of_forall_isUpperSet (h : ∀ S T : Set α, MeasurableSet S → Measurab
   rw [mul_mul_mul_comm, mul_le_mul_iff_right₀ h2] at key
   linarith
 
-/-- **Closed increasing events suffice** for a measure that is inner regular with respect to compact
-sets: the increasing hull of a compact set is closed. -/
-theorem of_forall_isClosed_isUpperSet [TopologicalSpace α] [OrderClosedTopology α]
-    [μ.InnerRegularCompactLTTop]
-    (h : ∀ S T : Set α, IsClosed S → IsClosed T → IsUpperSet S → IsUpperSet T →
-      μ.real S * μ.real T ≤ μ.real (S ∩ T)) : IsPositivelyAssociated μ := by
+/-- **Increasing hulls of compact sets suffice** for a measure that is inner regular with respect to
+compact sets. -/
+theorem of_forall_isCompact [TopologicalSpace α] [μ.InnerRegularCompactLTTop]
+    (h : ∀ K L : Set α, IsCompact K → IsCompact L →
+      μ.real (upperClosure K : Set α) * μ.real (upperClosure L : Set α) ≤
+        μ.real (upperClosure K ∩ upperClosure L : Set α)) : IsPositivelyAssociated μ := by
   refine of_forall_isUpperSet fun S T hS hT hSu hTu ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_
-  -- Approximate an increasing event from inside by a closed increasing event.
+  -- Approximate an increasing event from inside by the increasing hull of a compact set.
   have happ {S : Set α} (hS : MeasurableSet S) (hSu : IsUpperSet S) :
-      ∃ U ⊆ S, IsClosed U ∧ IsUpperSet U ∧ μ.real S ≤ μ.real U + ε / 2 := by
+      ∃ K : Set α, IsCompact K ∧ (upperClosure K : Set α) ⊆ S ∧
+        μ.real S ≤ μ.real (upperClosure K : Set α) + ε / 2 := by
     obtain ⟨K, hKS, hK, h⟩ := hS.exists_isCompact_lt_add (measure_ne_top μ S)
       (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
-    refine ⟨upperClosure K, upperClosure_min hKS hSu, hK.isClosed_upperClosure,
-      (upperClosure K).upper, ?_⟩
+    refine ⟨K, hK, upperClosure_min hKS hSu, ?_⟩
     have h1 : μ.real S ≤ μ.real K + ε / 2 := by
       rw [measureReal_def, measureReal_def, ← ENNReal.toReal_ofReal (half_pos hε).le,
         ← ENNReal.toReal_add (measure_ne_top _ _) ENNReal.ofReal_ne_top]
       exact ENNReal.toReal_mono (by finiteness) h.le
     exact h1.trans (add_le_add_left (measureReal_mono subset_upperClosure) _)
-  obtain ⟨U, hUS, hU, hUu, hU'⟩ := happ hS hSu
-  obtain ⟨V, hVT, hV, hVu, hV'⟩ := happ hT hTu
-  have h1 := h U V hU hV hUu hVu
-  have h2 : μ.real (U ∩ V) ≤ μ.real (S ∩ T) := measureReal_mono (inter_subset_inter hUS hVT)
-  have h3 : μ.real S * μ.real T ≤ (μ.real U + ε / 2) * μ.real T := by gcongr
-  have h4 : μ.real U * μ.real T ≤ μ.real U * (μ.real V + ε / 2) := by gcongr
-  have h5 : μ.real U * (ε / 2) ≤ ε / 2 := mul_le_of_le_one_left (by linarith) measureReal_le_one
+  obtain ⟨K, hK, hKS, hK'⟩ := happ hS hSu
+  obtain ⟨L, hL, hLT, hL'⟩ := happ hT hTu
+  have h1 := h K L hK hL
+  have h2 : μ.real (upperClosure K ∩ upperClosure L : Set α) ≤ μ.real (S ∩ T) :=
+    measureReal_mono (inter_subset_inter hKS hLT)
+  have h3 : μ.real S * μ.real T ≤ (μ.real (upperClosure K : Set α) + ε / 2) * μ.real T := by gcongr
+  have h4 : μ.real (upperClosure K : Set α) * μ.real T ≤
+      μ.real (upperClosure K : Set α) * (μ.real (upperClosure L : Set α) + ε / 2) := by gcongr
+  have h5 : μ.real (upperClosure K : Set α) * (ε / 2) ≤ ε / 2 :=
+    mul_le_of_le_one_left (by linarith) measureReal_le_one
   have h6 : ε / 2 * μ.real T ≤ ε / 2 := mul_le_of_le_one_right (by linarith) measureReal_le_one
   linarith
+
+/-- **Closed increasing events suffice** for a measure that is inner regular with respect to compact
+sets: the increasing hull of a compact set is closed. -/
+theorem of_forall_isClosed_isUpperSet [TopologicalSpace α] [OrderClosedTopology α]
+    [μ.InnerRegularCompactLTTop]
+    (h : ∀ S T : Set α, IsClosed S → IsClosed T → IsUpperSet S → IsUpperSet T →
+      μ.real S * μ.real T ≤ μ.real (S ∩ T)) : IsPositivelyAssociated μ :=
+  of_forall_isCompact fun K L hK hL ↦ h _ _ hK.isClosed_upperClosure hL.isClosed_upperClosure
+    (upperClosure K).upper (upperClosure L).upper
 
 /-- **Continuous functions suffice.** In an ordered normed group it is enough to check the
 inequality for continuous increasing functions with values in `[0, 1]`. -/

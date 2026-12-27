@@ -117,6 +117,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Isoperimetric inequalities and concentration of Lipschitz functions; tails about the mean and about a median (Problem 4.2) | `MeasureTheory.forall_measureReal_compl_thickening_le_iff`, `MeasureTheory.measureReal_integral_add_le_le_of_median`, `MeasureTheory.measureReal_median_add_le_le_of_integral` | `ForMathlib/Probability/Concentration/Isoperimetry.lean` |
 | Positive association and Harris' inequality for products over any index set (a step towards Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.infinitePi`, `ProbabilityTheory.IsPositivelyAssociated.measure_mul_le_of_isUpperSet`, `MeasureTheory.Integrable.tendsto_integral_norm_integral_piecewise_sub` | `ForMathlib/Probability/PositiveAssociation.lean`, `ForMathlib/MeasureTheory/Function/FiniteCoordinateApproximation.lean` |
 | Criteria for positive association; Pitt's theorem: a Gaussian vector is positively associated if and only if its covariances are nonnegative (Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous`, `ProbabilityTheory.integral_mul_integral_le_multivariateGaussian_of_sum_nonneg`, `ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff` | `ForMathlib/Probability/PositiveAssociationCriteria.lean`, `ForMathlib/Probability/Distributions/Gaussian/PositiveAssociation.lean` |
+| Positive association follows from the finite-dimensional marginals, any index set; Pitt's theorem for Gaussian processes | `ProbabilityTheory.IsPositivelyAssociated.of_forall_map_restrict`, `ProbabilityTheory.IsGaussianProcess.isPositivelyAssociated_map` | `ForMathlib/Probability/PositiveAssociationMarginals.lean` |
 ## Available already (not redone)
 
 Tau Ceti: Efron–Stein (Theorem 2.3), Gaussian Poincaré (Cor. 2.27), Gaussian log-Sobolev
@@ -343,6 +344,8 @@ LML: the mean form with the empirical Rademacher complexity
   bounded second derivatives, but no caller needs unbounded functions.
 * To do (small duplicate): `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of
   two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
+* `IsPositivelyAssociated.infinitePi` is kept next to `IsPositivelyAssociated.of_forall_map_restrict`: the first needs no
+  topology; the second needs no independence but needs ordered Polish factors, because its proof uses compact sets.
 * The covariance identities (Problem 2.11 (a), (b)) are for `x` and `y` in the domain of the generator. For general `x` the
   second one needs integrability of `⟪x, S t A y⟫` near `0`, hence the spectral theorem.
 * The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
