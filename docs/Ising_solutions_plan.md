@@ -279,6 +279,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     Haar measure and `±1` characters (no caller yet); replace the bounded observable in
     `tsum_switching` by a summability hypothesis (no caller needs it). Octo and LeanExplore found
     no duplicate of the switching lemma or of the parity lemma.
+  - [x] Sources and connectivity of Ising currents with a ghost site (`IsingCurrent.lean`). `[Finite V]`
+    is kept: a character is identified by its values on the single flips, which needs finitely many sites.
   - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
@@ -309,6 +311,13 @@ To do:
   coupling (shift θ or φ by π), so `not_contDiffAt_two_of_tendsto_pressure` needs neither `0 < K i` nor
   `0 < β₀`: the condition `|sinh (2 β₀ K₀) * sinh (2 β₀ K₁)| = 1` is enough. Checked numerically on
   26 December for mixed signs and for negative `β₀`.
+
+To do (details in the section "A sharper Peierls bound in the plane" of this plan, and in step 11
+of `Formalization_Roadmap.md`):
+- [ ] `β_c(2) ≤ ½ log (9/2)`: count planar contours as dual cycles (Tau Ceti's cycle count).
+- [ ] `β_c(2) ≤ ½ log 3`: flip the contour around a segment.
+- [ ] Optional: a better growth rate of self-avoiding walks.
+- [ ] Offer Peierls' argument to Tau Ceti (needs the user's approval to post anything upstream).
 
 ## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 
@@ -362,7 +371,9 @@ To do:
   variables `y_i`; no caller, and the source is isotropic.
 - [ ] Cluster theorem and divisibility are nearest-neighbour; finite range would enlarge the cube
   and the relation radius.
-- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) computes spin parity characters; compare
-  with the Walsh basis of `SignSum` and merge if one is added for general finite sets.
+- [ ] `exists_boundary` (in `IsingHighTemperature.lean`) and the source computation in
+  `IsingCurrent.lean` compute the same spin parity characters. The first is for sets of bonds and gives
+  an even set of bounded size, the second for currents and gives the set by degrees. Compare with the
+  Walsh basis of `SignSum` and merge if one is added for general finite sets.
 - [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
   `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.
