@@ -305,7 +305,10 @@ To do:
 - [ ] The rate `p'' ~ c log (1 / |β - β₀|)`; only the divergence is proved.
 - [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
   the order of the singularity changes; no caller.
-- [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.
+- [ ] Couplings of either sign (antiferromagnetic critical points). Onsager’s integral is even in each
+  coupling (shift θ or φ by π), so `not_contDiffAt_two_of_tendsto_pressure` needs neither `0 < K i` nor
+  `0 < β₀`: the condition `|sinh (2 β₀ K₀) * sinh (2 β₀ K₁)| = 1` is enough. Checked numerically on
+  26 December for mixed signs and for negative `β₀`.
 
 ## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 

@@ -6,7 +6,7 @@ Dec 26, 2026 · @Alex Nguyen
 
 This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. **Most of it was proved in Lean on 23 December** (LML commit `d69cc7c7`): the sphere formula with emptiness above the critical density, the cube formula at small density, the Hopfield free energy, and Hopfield overlaps with error K/N.
 
-Later the same day came the interpolator theorem (step 9), the Hopfield free energy with error K/N (12b), random signs on the sphere (14), a second reading (15), and negative thresholds at density below 1 (17). On 24 December a review read the main statements again and found no error, and the constant in Theorem 8.4.1 was shown to depend on ε (step 20). Two larger items are open: densities from 1 up to the critical one (step 16), and the larger Hopfield region (12c). As of 26 December (LML commit `7e1d4455`) nothing new was proved for this plan; the audits only shortened proofs and removed hypotheses that follow from others. We did not compile the library.
+Later the same day came the interpolator theorem (step 9), the Hopfield free energy with error K/N (12b), random signs on the sphere (14), a second reading (15), and negative thresholds at density below 1 (17). On 24 December a review read the main statements again and found no error, and the constant in Theorem 8.4.1 was shown to depend on ε (step 20). Two larger items are open: densities from 1 up to the critical one (step 16), and the larger Hopfield region (12c). As of 26 December (LML commit 3e9c56282) no new theorem was proved for this plan. The audits shortened proofs and closed the open items of the duplicate searches. We did not compile the library.
 
 **Checked against Volume II on 23 December.** The book is now in `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` (chapter 8 from line 191, chapter 9 from line 2047, chapter 10 from line 5148). A second reader compared every target below with it and checked the convexity argument for G4. The full report, with the complete proof and the order of the constants, is `docs/Gardner_G4_second_reading.md`.
 
@@ -17,7 +17,7 @@ Later the same day came the interpolator theorem (step 9), the Hopfield free ene
 
 ## To-do list
 
-Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. None of the three moved between 24 and 26 December. The audits no longer block them: 7 theorems in all of `SpinGlasses/` still have a proof over 50 lines. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: step 16 first, because its hard part is done; then the first item of step 21, which is short; then the larger Hopfield region (12c). The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. None of the three moved between 24 and 26 December. Nothing blocks them any more: by the team’s count, no proof in SpinGlasses/ is over 50 lines. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
