@@ -301,9 +301,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] The differential inequality with the boundary term `∑_x b_x ⟨σ_x ; σ_o⟩`.
   - [x] GHS, concavity, susceptibility and the differential inequality for `SimpleGraph.isingEnergy`
     (`IsingGraphInequalities.lean`).
-  - [ ] Apply them to boxes of `ℤ^d`: bound the flux by `inf_S φ_β(S) / β`, then let the box grow (the free-boundary
-    magnetization increases with the box and is at most that of the plus state, so uniqueness for `h ≠ 0` is not
-    needed for the lower bound).
+  - [x] DCT Lemma 2.6 in a finite volume of any locally finite graph
+    (`SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce`). The restriction to `S` reuses
+    `integral_tilted_isingEnergy_induce`.
+  - [ ] Let the box in `ℤ^d` grow (the free-boundary magnetization increases with the box and is at most that of the
+    plus state, so uniqueness for `h ≠ 0` is not needed for the lower bound). Then integrate in `β`.
+  - [ ] `integral_tilted_isingEnergy_comap` takes a constant coupling only; general couplings and fields would let
+    `IsingSharpnessInequality.lean` drop its graph rewrite.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of

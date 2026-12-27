@@ -1449,6 +1449,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   Join every vertex to a ghost site by an edge with coupling $h_v$.
 \end{proof}
 
+\begin{theorem}[The differential inequality in a finite volume of a graph]
+  \label{thm:ising_sharpness_inequality}
+  \lean{SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce}
+  \uses{thm:ising_graph_inequalities}
+  \leanok
+  Let $G$ be a locally finite graph, $\Lambda$ a finite set of vertices, $o\in\Lambda$, $\beta\ge0$,
+  $h\ge0$, and $M(\beta)=\langle\sigma_o\rangle_{\Lambda,\beta,h}$. Let $m$ bound every magnetization
+  in $\Lambda$, and let $c\le\sum_{x\in S}\sum_{y\sim x,\,y\notin S}\langle\sigma_o\sigma_x\rangle_{S,\beta,0}$
+  for all $o\in S\subseteq\Lambda$, where $\langle\cdot\rangle_{S,\beta,0}$ is the model on $S$ without
+  field and $y$ runs over the whole graph. Then
+  \[
+    c\,\bigl(1-M^2\bigr)\le m\,\partial_\beta M+\sum_{x\in\Lambda}\#\{y\sim x:y\notin\Lambda\}\,
+      \langle\sigma_x;\sigma_o\rangle_{\Lambda,\beta,h}.
+  \]
+  This is Duminil-Copin and Tassion, Lemma 2.6: the flux is $\varphi_\beta(S)/\tanh\beta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply the previous theorem on the induced graph, with $b_x$ the number of neighbours of $x$ outside
+  $\Lambda$. The model with the couplings restricted to $S$ is the model on $S$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
