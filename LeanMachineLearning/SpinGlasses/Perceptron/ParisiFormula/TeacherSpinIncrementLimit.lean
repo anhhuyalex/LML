@@ -496,13 +496,11 @@ private theorem tendsto_overlap_castSucc_teacher {l : Filter ι} (hN : Tendsto N
 the teacher. -/
 private theorem nonempty_awayTeacher {N : ℕ} (hN : 2 ≤ (1 - ρ) * N) (hρ2 : 1 / 2 < ρ) (hρ : ρ < 1)
     (τ : Fin N → ℤˣ) : Nonempty awayTeacher[N, τ, ρ] := by
-  obtain ⟨σ, h0, h1⟩ := exists_overlap_mem_Icc_inv N τ
   have hN0 : (0 : ℝ) < N := pos_of_mul_pos_right (two_pos.trans_le hN) (sub_nonneg.2 hρ.le)
-  have h2 : ((N : ℝ))⁻¹ < 1 / 2 := by
-    rw [inv_lt_comm₀ hN0 (by norm_num)]
-    nlinarith
+  obtain ⟨σ, h0, h1⟩ := exists_overlap_mem_Icc (Nat.cast_pos.1 hN0).ne' τ (s := 0) (by simp)
+  have h2 : 2 / (N : ℝ) ≤ 1 - ρ := (div_le_iff₀ hN0).2 hN
   have h3 : |overlap[N, τ, σ]| ≤ ρ := by
-    rw [abs_of_nonneg h0]; exact h1.trans (h2.trans hρ2).le
+    rw [abs_of_nonneg h0]; linarith
   exact ⟨⟨⟨σ, h3.trans_lt hρ⟩, h3⟩⟩
 
 /-- **One more spin in the perceptron with a teacher.** Let the number `N i` of spins tend to

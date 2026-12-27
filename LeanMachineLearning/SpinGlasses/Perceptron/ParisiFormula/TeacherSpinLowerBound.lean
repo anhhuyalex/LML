@@ -33,7 +33,10 @@ below by the free energy of a linear energy on the configurations with `|m σ| �
   the linear energy (`exists_forall_integral_teacher_spin_rotation_le`).
 * `SpinGlasses.abs_overlap_sub_overlap_addSpin_le`: one more spin changes an overlap by at most
   `2 / (N + 1)`.
-* `SpinGlasses.exists_overlap_mem_Icc_inv`: a configuration that is almost orthogonal to a teacher.
+* `SpinGlasses.exists_overlap_mem_Icc`: a configuration with a given overlap with a teacher, up to
+  an error of at most `2 / N`.
+* `SpinGlasses.integral_comp_rotation_le_integral_comp_residualEnergy`: the change of variables for
+  one more spin.
 * `SpinGlasses.exists_forall_residualField_spin_increment_ge`: the bound for the perceptron with a
   teacher. The additional energy may depend on the number of spins.
 * `SpinGlasses.exists_forall_abs_integral_residualField_replicas_sub_le`: the averages over replicas
@@ -212,21 +215,33 @@ theorem abs_overlap_sub_overlap_addSpin_le {N : ℕ} (τ σ : Fin N → ℤˣ) (
   exact (add_le_add (abs_inv_mul_units_dotProduct_le_one (by simp) _ _)
     (Int.abs_units_cast_le_one _)).trans_eq one_add_one_eq_two
 
-/-- For every teacher there is a configuration with overlap in `[0, 1 / N]`: change every second
-spin of the teacher. -/
-theorem exists_overlap_mem_Icc_inv (N : ℕ) (τ : Fin N → ℤˣ) :
-    ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ Set.Icc 0 (N : ℝ)⁻¹ := by
-  refine ⟨fun j => τ j * (-1) ^ (j : ℕ), ?_⟩
-  have h : (fun j => ((τ j : ℤ) : ℝ)) ⬝ᵥ (fun j => (((τ j * (-1) ^ (j : ℕ) : ℤˣ) : ℤ) : ℝ)) =
-      if Even N then 0 else 1 := by
-    rw [← neg_one_geom_sum, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    beta_reduce
-    have h1 : ((τ j : ℤ) : ℝ) * ((τ j : ℤ) : ℝ) = 1 := by
-      exact_mod_cast Int.units_coe_mul_self (τ j)
-    simp [← mul_assoc, h1]
-  rw [h]
-  split_ifs <;> simp
+/-- For every teacher and every `s ∈ [-1, 1]` there is a configuration whose overlap with the
+teacher is in `[s, s + 2 / N]`: change `⌊N (1 - s) / 2⌋` spins of the teacher. -/
+theorem exists_overlap_mem_Icc {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) {s : ℝ}
+    (hs : s ∈ Set.Icc (-1 : ℝ) 1) :
+    ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ Set.Icc s (s + 2 / N) := by
+  have hN' : (0 : ℝ) < N := by positivity
+  have h0 : 0 ≤ N * (1 - s) / 2 := div_nonneg (mul_nonneg hN'.le (sub_nonneg.2 hs.2)) two_pos.le
+  set k := ⌊N * (1 - s) / 2⌋₊
+  have hk1 : (k : ℝ) ≤ N * (1 - s) / 2 := Nat.floor_le h0
+  have hk2 : N * (1 - s) / 2 < k + 1 := Nat.lt_floor_add_one _
+  have hkN : k ≤ N := Nat.cast_le.1 (hk1.trans (by nlinarith [hs.1]))
+  refine ⟨fun j => τ j * if (j : ℕ) < k then -1 else 1, ?_⟩
+  have h : (fun j => ((τ j : ℤ) : ℝ)) ⬝ᵥ (fun j => (((τ j * if (j : ℕ) < k then -1 else 1 : ℤˣ) :
+      ℤ) : ℝ)) = N - 2 * k := by
+    have h1 (j : Fin N) : ((τ j : ℤ) : ℝ) * (((τ j * if (j : ℕ) < k then -1 else 1 : ℤˣ) :
+        ℤ) : ℝ) = 1 - 2 * if (j : ℕ) < k then 1 else 0 := by
+      have h2 : ((τ j : ℤ) : ℝ) * ((τ j : ℤ) : ℝ) = 1 := by
+        exact_mod_cast Int.units_coe_mul_self (τ j)
+      split_ifs <;> push_cast
+      · linear_combination -h2
+      · linear_combination h2
+    simp only [dotProduct, h1, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    simp [Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right hkN]
+  have h3 : (N : ℝ)⁻¹ * (N - 2 * k) = s + 2 / N * (N * (1 - s) / 2 - k) := by field_simp; ring
+  rw [h, h3]
+  exact ⟨le_add_of_nonneg_right (mul_nonneg (by positivity) (sub_nonneg.2 hk1)),
+    add_le_add_right (mul_le_of_le_one_right (by positivity) (by linarith)) s⟩
 
 /-- A configuration that is not `±τ` stays different from `±` the teacher if a spin is added. -/
 theorem abs_overlap_snoc_lt_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ e : ℤˣ)
@@ -247,7 +262,7 @@ energies of the configurations `(σ x, ε x z₀)`, `x ∈ X`, of the system wit
 the rotated fields of the system with `N` spins, if the additional energy `U'` is replaced by `U`.
 The error `η` bounds the effect of this replacement for every energy `h` that is independent of `U`
 and `U'`. The functional grows at most linearly. -/
-private theorem integral_comp_rotation_le_integral_comp_residualEnergy [MeasurableSpace Θ]
+theorem integral_comp_rotation_le_integral_comp_residualEnergy [MeasurableSpace Θ]
     (hf : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
     (τ : Fin N → ℤˣ) (z₀ : ℤˣ) (ν : Measure Θ) [IsProbabilityMeasure ν]
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {Q : Measure Ω} [IsProbabilityMeasure Q]
