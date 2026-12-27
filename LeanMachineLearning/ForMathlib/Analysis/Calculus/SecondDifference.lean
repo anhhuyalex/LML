@@ -43,20 +43,27 @@ theorem HasDerivAt.tendsto_inv_smul_second_difference {𝕜 E : Type*} [Nontrivi
   abel
 
 /-- **A quantity dominated by second differences tends to zero at a point of differentiability.**
-Let `D i ≥ 0` and, for every `y > 0`, let `y D i` be at most the second difference
+Let `D i ≥ 0` and, for every small `y > 0`, let `y D i` be at most the second difference
 `f i (t + y) + f i (t - y) - 2 f i t`, up to an error that tends to `0` for fixed `y`. If `f i`
-converges pointwise to a function that is differentiable at `t`, then `D i → 0`. -/
+converges pointwise near `t` to a function that is differentiable at `t`, then `D i → 0`. -/
 theorem tendsto_zero_of_mul_le_second_difference {ι : Type*} {l : Filter ι} {f e : ι → ℝ → ℝ}
     {p : ℝ → ℝ} {D : ι → ℝ} {t : ℝ} (hD : ∀ᶠ i in l, 0 ≤ D i)
-    (h : ∀ y, 0 < y → ∀ᶠ i in l, y * D i ≤ f i (t + y) + f i (t - y) - 2 * f i t + e i y)
-    (hf : ∀ s, Tendsto (fun i => f i s) l (𝓝 (p s)))
-    (he : ∀ y, 0 < y → Tendsto (fun i => e i y) l (𝓝 0)) (hp : DifferentiableAt ℝ p t) :
+    (h : ∀ᶠ y in 𝓝[>] 0, ∀ᶠ i in l,
+      y * D i ≤ f i (t + y) + f i (t - y) - 2 * f i t + e i y)
+    (hf : ∀ᶠ s in 𝓝 t, Tendsto (fun i => f i s) l (𝓝 (p s)))
+    (he : ∀ᶠ y in 𝓝[>] 0, Tendsto (fun i => e i y) l (𝓝 0)) (hp : DifferentiableAt ℝ p t) :
     Tendsto D l (𝓝 0) := by
   refine tendsto_order.2 ⟨fun a ha => hD.mono fun i hi => ha.trans_le hi, fun ε hε => ?_⟩
-  obtain ⟨y, hy, hy0⟩ := (((hp.hasDerivAt.tendsto_inv_smul_second_difference.mono_left
-    (nhdsGT_le_nhdsNE 0)).eventually_lt_const hε).and self_mem_nhdsWithin).exists
+  have hadd : Tendsto (fun y => t + y) (𝓝[>] 0) (𝓝 t) :=
+    (Continuous.tendsto' (by fun_prop) _ _ (add_zero t)).mono_left nhdsWithin_le_nhds
+  have hsub : Tendsto (fun y => t - y) (𝓝[>] 0) (𝓝 t) :=
+    (Continuous.tendsto' (by fun_prop) _ _ (sub_zero t)).mono_left nhdsWithin_le_nhds
+  have hlt := (hp.hasDerivAt.tendsto_inv_smul_second_difference.mono_left
+    (nhdsGT_le_nhdsNE 0)).eventually_lt_const hε
+  obtain ⟨y, hy, hy0, h, he, hf1, hf2⟩ := (hlt.and (eventually_mem_nhdsWithin.and
+    (h.and (he.and ((hadd.eventually hf).and (hsub.eventually hf)))))).exists
   rw [smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, inv_mul_lt_iff₀ hy0] at hy
-  have hlim := (((hf (t + y)).add (hf (t - y))).sub ((hf t).const_mul 2)).add (he y hy0)
+  have hlim := ((hf1.add hf2).sub (hf.self_of_nhds.const_mul 2)).add he
   rw [add_zero] at hlim
-  filter_upwards [h y hy0, hlim.eventually_lt_const hy] with i h1 h2
+  filter_upwards [h, hlim.eventually_lt_const hy] with i h1 h2
   exact lt_of_mul_lt_mul_left (h1.trans_lt h2) (le_of_lt hy0)

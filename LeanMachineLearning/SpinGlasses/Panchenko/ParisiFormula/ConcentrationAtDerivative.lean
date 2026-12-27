@@ -47,11 +47,11 @@ variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)
   [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
   {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (P i)] {X b : ∀ i, Ω i → α i → ℝ} {φ : ∀ i, ℝ → Ω i → ℝ}
-  {n : ι → ℝ} {p : ℝ → ℝ}
+  {n : ι → ℝ} {p : ℝ → ℝ} {t : ℝ}
 
 /-- **An observable is close to the derivative of the limiting free energy.** Let `φ i x` be the
-free energy of `X i + x b i`, and let `n i → ∞`. Suppose that `𝔼 φ i x / n i` converges to `p x` for
-every `x`, that `𝔼|φ i x - 𝔼 φ i x| = o(n i)` for every `x`, and that `p` is differentiable at `t`.
+free energy of `X i + x b i`, and let `n i → ∞`. Suppose that `𝔼 φ i x / n i` converges to `p x` and
+that `𝔼|φ i x - 𝔼 φ i x| = o(n i)` for every `x` near `t`, and that `p` is differentiable at `t`.
 Then `𝔼⟨|b i / n i - p' t|⟩ → 0` for the Gibbs measure with the coefficient `t`. -/
 theorem tendsto_integral_integral_abs_div_sub_deriv
     (hX : ∀ᶠ i in l, ∀ a, AEMeasurable (fun ω => X i ω a) (P i))
@@ -59,19 +59,21 @@ theorem tendsto_integral_integral_abs_div_sub_deriv
     (hZ : ∀ᶠ i in l, Integrable (fun ω => Real.log (∑ a, Real.exp (X i ω a))) (P i))
     (hφ : ∀ i x ω, φ i x ω = Real.log (∑ a, Real.exp (X i ω a + x * b i ω a)))
     (hn : Tendsto n l atTop)
-    (hp : ∀ x, Tendsto (fun i => (∫ ω, φ i x ω ∂P i) / n i) l (𝓝 (p x)))
-    (hv : ∀ x, Tendsto (fun i => (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P i| ∂P i) / n i) l (𝓝 0))
-    {t : ℝ} (hd : DifferentiableAt ℝ p t) :
+    (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i => (∫ ω, φ i x ω ∂P i) / n i) l (𝓝 (p x)))
+    (hv : ∀ᶠ x in 𝓝 t, Tendsto (fun i =>
+      (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P i| ∂P i) / n i) l (𝓝 0))
+    (hd : DifferentiableAt ℝ p t) :
     Tendsto (fun i => ∫ ω, ∫ a, |b i ω a / n i - deriv p t|
       ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P i) l (𝓝 0) := by
   set m : ι → ℝ := fun i => ∫ ω, ∫ a, b i ω a
     ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P i
   have hm : Tendsto (fun i => m i / n i) l (𝓝 (deriv p t)) := by
-    refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (a := t - 1) (b := t + 1)
-      (f := fun i x => (∫ ω, φ i x ω ∂P i) / n i) (by simp) ?_ ?_ (fun x _ => hp x) hd
+    obtain ⟨a, b, ht, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 hp
+    refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (a := a) (b := b)
+      (f := fun i x => (∫ ω, φ i x ω ∂P i) / n i) ht ?_ ?_ (fun x hx => hab hx) hd
     · filter_upwards [hn.eventually_gt_atTop 0, hX, hb, hZ] with i hi hX hb hZ
       rcases isEmpty_or_nonempty (α i) with _ | _
-      · simpa [hφ] using convexOn_const (0 : ℝ) (convex_Ioo (t - 1) (t + 1))
+      · simpa [hφ] using convexOn_const (0 : ℝ) (convex_Ioo a b)
       have h := (convexOn_integral_log_sum_exp_add_mul hX hb hZ).smul (inv_nonneg.2 hi.le)
       simp only [hφ, div_eq_inv_mul]
       exact h.subset (Set.subset_univ _) (convex_Ioo _ _)

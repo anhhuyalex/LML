@@ -61,10 +61,11 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
     (hZ : ∀ᶠ i in l, Integrable (fun ω => Real.log (∑ a, Real.exp (X i ω a))) (P₀ i))
     {φ : ∀ i, ℝ → Ω₀ i → ℝ}
     (hφ : ∀ i x ω, φ i x ω = Real.log (∑ a, Real.exp (X i ω a + x * b i ω a))) {n : ι → ℝ}
-    (hn : Tendsto n l atTop) {p : ℝ → ℝ}
-    (hp : ∀ x, Tendsto (fun i => (∫ ω, φ i x ω ∂P₀ i) / n i) l (𝓝 (p x)))
-    (hv : ∀ x, Tendsto (fun i => (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P₀ i| ∂P₀ i) / n i) l (𝓝 0))
-    {t : ℝ} (hd : DifferentiableAt ℝ p t) {m : ι → ℝ}
+    (hn : Tendsto n l atTop) {p : ℝ → ℝ} {t : ℝ}
+    (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i => (∫ ω, φ i x ω ∂P₀ i) / n i) l (𝓝 (p x)))
+    (hv : ∀ᶠ x in 𝓝 t, Tendsto (fun i =>
+      (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P₀ i| ∂P₀ i) / n i) l (𝓝 0))
+    (hd : DifferentiableAt ℝ p t) {m : ι → ℝ}
     (hm : ∀ i, m i = ∫ ω, ∫ a, b i ω a
       ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P₀ i) :
     Tendsto (fun i => (∫ ω, ∫ a, |b i ω a - m i|
@@ -72,7 +73,7 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
   set V : ι → ℝ → ℝ := fun i x => (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P₀ i| ∂P₀ i) / n i
   refine tendsto_zero_of_mul_le_second_difference (f := fun i x => (∫ ω, φ i x ω ∂P₀ i) / n i)
     (e := fun i y => Real.log 2 / n i + 3 * (V i (t - y) + V i t + V i (t + y))) ?_
-    (fun y hy => ?_) hp (fun y _ => ?_) hd
+    (eventually_mem_nhdsWithin.mono fun y hy => ?_) hp ?_ hd
   · filter_upwards [hn.eventually_gt_atTop 0] with i hi
     exact div_nonneg (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _) hi.le
   · filter_upwards [hn.eventually_gt_atTop 0, hX, hb, hZ] with i hi hX hb hZ
@@ -94,14 +95,19 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
     refine h.trans_eq ?_
     field_simp
     ring
-  · have h1 := (tendsto_const_nhds (x := Real.log 2)).div_atTop hn
-    simpa using h1.add ((((hv (t - y)).add (hv t)).add (hv (t + y))).const_mul 3)
+  · have hadd : Tendsto (fun y => t + y) (𝓝[>] 0) (𝓝 t) :=
+      (Continuous.tendsto' (by fun_prop) _ _ (add_zero t)).mono_left nhdsWithin_le_nhds
+    have hsub : Tendsto (fun y => t - y) (𝓝[>] 0) (𝓝 t) :=
+      (Continuous.tendsto' (by fun_prop) _ _ (sub_zero t)).mono_left nhdsWithin_le_nhds
+    filter_upwards [hadd.eventually hv, hsub.eventually hv] with y h2 h3
+    have h1 := (tendsto_const_nhds (x := Real.log 2)).div_atTop hn
+    simpa using h1.add (((h3.add hv.self_of_nhds).add h2).const_mul 3)
 
 /-- **A Gaussian term of the energy is concentrated at a point of differentiability of the limiting
 free energy** (Panchenko, Theorem 3.8). For every `i` let `X i` be a Gaussian field on a finite set
 with second moments at most `κ n i`, and let `g i` be an independent centered Gaussian field with
 the variance `1`. Let `n i → ∞`, and suppose that the mean free energy of `X i + x √(n i) g i`,
-divided by `n i`, converges to `p x` for every `x`. If `p` is differentiable at `t`, then
+divided by `n i`, converges to `p x` for every `x` near `t`. If `p` is differentiable at `t`, then
 `𝔼⟨|g i - 𝔼⟨g i⟩|⟩ = o(√(n i))` for the Gibbs measure with the coefficient `t`. -/
 theorem tendsto_div_sqrt_integral_integral_abs_sub_gaussian [∀ i, IsProbabilityMeasure (P i)]
     {X : ∀ i, Ω₀ i → α i → ℝ} {g : ∀ i, α i → Ω i → ℝ} {n : ι → ℝ} {κ : ℝ}
@@ -110,9 +116,9 @@ theorem tendsto_div_sqrt_integral_integral_abs_sub_gaussian [∀ i, IsProbabilit
     (hg : ∀ᶠ i in l, HasGaussianLaw (fun ω a => g i a ω) (P i))
     (hg0 : ∀ᶠ i in l, ∀ a, ∫ ω, g i a ω ∂P i = 0)
     (hg1 : ∀ᶠ i in l, ∀ a, ∫ ω, g i a ω ^ 2 ∂P i = 1) (hn : Tendsto n l atTop) {p : ℝ → ℝ}
-    (hp : ∀ x, Tendsto (fun i => (∫ ω, Real.log (∑ a, Real.exp (X i ω.1 a +
+    {t : ℝ} (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i => (∫ ω, Real.log (∑ a, Real.exp (X i ω.1 a +
       x * (√(n i) * g i a ω.2))) ∂(P₀ i).prod (P i)) / n i) l (𝓝 (p x)))
-    {t : ℝ} (hd : DifferentiableAt ℝ p t) {m : ι → ℝ}
+    (hd : DifferentiableAt ℝ p t) {m : ι → ℝ}
     (hm : ∀ i, m i = ∫ ω, ∫ a, g i a ω.2
       ∂(Measure.count.tilted fun c => X i ω.1 c + t * (√(n i) * g i c ω.2)) ∂(P₀ i).prod (P i)) :
     Tendsto (fun i => (∫ ω, ∫ a, |g i a ω.2 - m i|
@@ -121,7 +127,8 @@ theorem tendsto_div_sqrt_integral_integral_abs_sub_gaussian [∀ i, IsProbabilit
   -- the general theorem for the observables `√(n i) g i`
   have key := tendsto_div_integral_integral_abs_sub_count_tilted (l := l)
     (P₀ := fun i => (P₀ i).prod (P i)) (X := fun i ω a => X i ω.1 a)
-    (b := fun i ω a => √(n i) * g i a ω.2) ?_ ?_ ?_ (fun _ _ _ => rfl) hn hp (fun x => ?_) hd
+    (b := fun i ω a => √(n i) * g i a ω.2) ?_ ?_ ?_ (fun _ _ _ => rfl) hn hp
+    (.of_forall fun x => ?_) hd
     (m := fun i => √(n i) * m i) fun i => by simp only [hm, integral_const_mul]
   · refine key.congr' ?_
     filter_upwards [hn.eventually_gt_atTop 0] with i hi
@@ -231,7 +238,8 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
     (.of_forall fun i => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     (hC1.mono fun i h a => by
       simp only [sq]
-      rw [integral_mul_eval_multivariateGaussian (hC i), h]) hn (fun x => ?_) hd fun _ => rfl
+      rw [integral_mul_eval_multivariateGaussian (hC i), h]) hn
+    (.of_forall fun x => ?_) hd fun _ => rfl
   · rw [tendsto_zero_iff_abs_tendsto_zero]
     have hlim := key.div_const t
     rw [zero_div] at hlim

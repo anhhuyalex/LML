@@ -11215,12 +11215,12 @@ Theorem~\ref{thm:sg:covariance-derivative-limit}, and $\eta$ is continuous on $[
 \pansource{Theorem~3.8, (3.100), and Corollary~3.2, (3.101)}
 Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differentiable at $t$.
 \begin{enumerate}
-\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x\in\mathbb R$
+\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x$ in a neighborhood of $t$
 \[
  \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
 \]
 then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
-\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
+\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$ near $t$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
 \[
  \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
 \]
@@ -11233,7 +11233,7 @@ covariances $D_i+t^2n_iC_i$, all functions $\Phi_i$ of $n$ replicas with $|\Phi_
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $\Delta_i$ be the quantity in the conclusion and $F_i(x)=\mathbb E\varphi_{i,x}/n_i$. For every $y>0$ Theorem~\ref{thm:sg:observable-concentration}(1), divided by $n_i$, gives
+(1) Let $\Delta_i$ be the quantity in the conclusion and $F_i(x)=\mathbb E\varphi_{i,x}/n_i$. For every small $y>0$ Theorem~\ref{thm:sg:observable-concentration}(1), divided by $n_i$, gives
 \[
  y\,\Delta_i\le F_i(t+y)+F_i(t-y)-2F_i(t)+o(1),
 \]

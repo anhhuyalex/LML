@@ -5011,14 +5011,14 @@ Let $f_\theta$ be measurable with $|f_\theta|\le K$, and let $\psi$ be any funct
 \[
  \log\sum_\sigma\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\big(\psi(R(\sigma))+xR(\sigma)\big)\Big),
 \]
-where $\sigma$ runs over the configurations that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. Suppose that $F_N(x)/N\to p(x)$ for every $x$, and that $p$ is differentiable at $t$. Add to the energy at $x=t$ the perturbation of the size $s_N\ge0$ with any parameters $|y_q|\le2$, where $s_N^2/N\to0$. Then for the Gibbs average of this perturbed energy
+where $\sigma$ runs over the configurations that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. Suppose that $F_N(x)/N\to p(x)$ for every $x$ near $t$, and that $p$ is differentiable at $t$. Add to the energy at $x=t$ the perturbation of the size $s_N\ge0$ with any parameters $|y_q|\le2$, where $s_N^2/N\to0$. Then for the Gibbs average of this perturbed energy
 \[
  \mathbb E\big\langle(R-p'(t))^2\big\rangle\to0 .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-Fix $x$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(1) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$.
+Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(1) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$.
 \end{proof}
 
 \begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}

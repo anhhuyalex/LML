@@ -123,19 +123,19 @@ private theorem tendsto_two_mul_add_sqrt_div {ι : Type*} {l : Filter ι} {N M :
 
 /-- **The overlap with the teacher concentrates at the derivative of the limiting free energy.**
 Let `p x` be the limit of the free energies per spin with the additional energy `N (ψ(R) + x R)`,
-where `R` is the overlap with the teacher. If `p` is differentiable at `t`, then for the
-coefficient `t` the overlap `R` is close to `p' t` in mean square. The model may contain the
+for `x` near `t`, where `R` is the overlap with the teacher. If `p` is differentiable at `t`, then
+for the coefficient `t` the overlap `R` is close to `p' t` in mean square. The model may contain the
 perturbation of the size `s i`, with any parameters in `[-2, 2]`. -/
 theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l : Filter ι}
     {N M : ι → ℕ} (hN : Tendsto N l atTop) {r : ℝ} (hM : ∀ᶠ i in l, (M i : ℝ) / N i ≤ r)
     (hfm : Measurable (uncurry f)) {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) {τ : ∀ i, Fin (N i) → ℤˣ}
     (ψ : ℝ → ℝ) {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
     (hsN : Tendsto (fun i => s i ^ 2 / N i) l (𝓝 0)) {y : ι → ℕ → ℝ} (hy : ∀ i q, |y i q| ≤ 2)
-    {p : ℝ → ℝ} (hp : ∀ x, Tendsto (fun i =>
+    {p : ℝ → ℝ} {t : ℝ} (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i =>
       (∫ z, Real.log (∑ σ : nonTeacher[N i, τ i], Real.exp (residualEnergy[N i, f, τ i, z, σ.val] +
         N i * (ψ overlap[N i, τ i, σ.val] + x * overlap[N i, τ i, σ.val])))
           ∂(Measure.pi fun _ : Fin (M i) => typedPatternLaw[ν, N i])) / N i) l (𝓝 (p x)))
-    {t : ℝ} (hd : DifferentiableAt ℝ p t) :
+    (hd : DifferentiableAt ℝ p t) :
     Tendsto (fun i => ∫ z, ∫ σ : nonTeacher[N i, τ i], (overlap[N i, τ i, σ.val] - deriv p t) ^ 2
       ∂(Measure.count.tilted fun σ : nonTeacher[N i, τ i] =>
         teacherEnergy[N i, f, τ i, fun r => ψ r + t * r, s i, y i, z, σ.val])
@@ -161,7 +161,7 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
       · simp
       · exact integrable_log_sum_exp fun σ => hi i h σ.val)
     (fun i x z => congrArg Real.log (Finset.sum_congr rfl fun σ _ => congrArg Real.exp (by ring)))
-    hNr (fun x => ?_) (fun x => ?_) hd
+    hNr (hp.mono fun x hp => ?_) (.of_forall fun x => ?_) hd
   · -- the mean square is at most a constant times the mean distance
     refine squeeze_zero' (.of_forall fun i => integral_nonneg fun z => integral_nonneg fun σ =>
       sq_nonneg _) (h0.mono fun i h' => ?_)
@@ -176,7 +176,7 @@ theorem tendsto_integral_integral_sq_overlap_teacher_sub_deriv {ι : Type*} {l :
       abs_le.2 (overlap_mem_Icc _ _)) _).trans_eq ?_
     · exact ((hi i h' σ.val).add (integrable_const _)).aemeasurable
     · simp only [mul_div_cancel_left₀ _ (Nat.cast_ne_zero (R := ℝ).2 h')]
-  · refine tendsto_of_tendsto_of_dist (hp x) (squeeze_zero' (.of_forall fun _ => dist_nonneg)
+  · refine tendsto_of_tendsto_of_dist hp (squeeze_zero' (.of_forall fun _ => dist_nonneg)
       (h0.mono fun i hi => ?_) hsN)
     rw [dist_comm, Real.dist_eq, ← sub_div]
     rw [abs_div, Nat.abs_cast]
