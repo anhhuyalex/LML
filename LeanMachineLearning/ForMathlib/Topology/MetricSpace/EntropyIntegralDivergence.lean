@@ -24,6 +24,9 @@ functions on a set with nonempty interior in a space of dimension `d ≥ 2`, whe
 ## Main results
 
 * `Metric.setLIntegral_sqrt_log_externalCoveringNumber_eq_top`: the general statement.
+* `Metric.totallyBounded_iff_externalCoveringNumber_ne_top`: total boundedness by covering numbers.
+* `Metric.totallyBounded_of_setLIntegral_sqrt_log_ne_top`: a set with a finite entropy integral is
+  totally bounded.
 * `Metric.exists_finset_isSeparated_card_eq`, `Metric.exists_finset_isSeparated_card_eq_ceil`:
   separated sets with a given number of points.
 * `lintegral_sqrt_log_externalCoveringNumber_eq_top_of_lipschitzWith_subset` and
@@ -77,6 +80,38 @@ theorem setLIntegral_sqrt_log_externalCoveringNumber_eq_top {c p : ℝ} (hc : 0 
   dsimp only
   rw [ENNReal.sqrt_log_ofReal (Real.one_le_exp (by positivity)), Real.log_exp, Real.sqrt_mul hc.le]
   rw [Real.sqrt_eq_rpow (ε ^ (-p)), ← Real.rpow_mul hε0.le, mul_one_div]
+
+/-- A set is totally bounded if and only if its covering numbers at all positive radii are
+finite. -/
+theorem totallyBounded_iff_externalCoveringNumber_ne_top :
+    TotallyBounded A ↔ ∀ ε : ℝ≥0, 0 < ε → externalCoveringNumber ε A ≠ ⊤ := by
+  refine ⟨fun h ε hε => ?_, fun h => EMetric.totallyBounded_iff.2 fun ε hε => ?_⟩
+  · obtain ⟨N, -, hN, hcov⟩ := exists_finite_isCover_of_totallyBounded hε.ne' h
+    exact ne_top_of_le_ne_top hN.encard_lt_top.ne hcov.externalCoveringNumber_le_encard
+  · obtain ⟨δ, hδ0, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
+    have h1 := lt_top_iff_ne_top.2 (h δ (ENNReal.coe_pos.1 hδ0))
+    simp only [externalCoveringNumber, iInf_lt_iff] at h1
+    obtain ⟨C, hC, hCfin⟩ := h1
+    refine ⟨C, encard_lt_top_iff.1 hCfin, fun a ha => mem_iUnion₂.2 ?_⟩
+    obtain ⟨c, hc, hac⟩ := hC ha
+    exact ⟨c, hc, lt_of_le_of_lt hac hδε⟩
+
+/-- **A finite entropy integral gives a totally bounded set**, however small the interval of
+integration is. -/
+theorem totallyBounded_of_setLIntegral_sqrt_log_ne_top {r : ℝ} (hr : 0 < r)
+    (h : ∫⁻ ε in Ioo 0 r,
+      (ENNReal.log (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≠ ∞) :
+    TotallyBounded A := by
+  refine totallyBounded_iff_externalCoveringNumber_ne_top.2 fun δ hδ htop =>
+    h (top_le_iff.1 ?_)
+  have h1 : ∫⁻ _ in Ioo 0 (min r δ), ∞ = ∞ := by
+    simp [ENNReal.top_mul, hr, hδ.ne']
+  refine h1.ge.trans ((setLIntegral_mono' measurableSet_Ioo fun ε hε => ?_).trans
+    (lintegral_mono_set (Ioo_subset_Ioo_right (min_le_left r δ))))
+  have h2 : externalCoveringNumber ε.toNNReal A = ⊤ := top_le_iff.1 (htop.ge.trans
+    (externalCoveringNumber_anti (Real.toNNReal_le_iff_le_coe.2
+      (hε.2.le.trans (min_le_right r δ)))))
+  simp [h2]
 
 /-- A set whose packing number is at least `m` has separated subsets with exactly `m` points. -/
 theorem exists_finset_isSeparated_card_eq {ε : ℝ≥0} {m : ℕ} (h : m ≤ packingNumber ε A) :

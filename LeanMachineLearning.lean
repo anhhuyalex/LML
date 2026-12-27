@@ -1257,6 +1257,8 @@ public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalDistributionDonsker
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalMeasureGrowth
+public import LeanMachineLearning.ForMathlib.Probability.EmpiricalRiskMinimization
+public import LeanMachineLearning.ForMathlib.Probability.ExcessRisk
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Joint
@@ -1634,6 +1636,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialEx
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ContinuousProcessChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexFunctionalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuation

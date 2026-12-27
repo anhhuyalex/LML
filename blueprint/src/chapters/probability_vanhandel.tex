@@ -6140,6 +6140,127 @@ depend on the pair, and $C$ need not be measurable. The proof of Theorem~5.31 su
 scale $\delta$; applying the entropy bound to a net gives the same term $2\delta\,\mathbf EC$.
 \end{remark}
 
+\section{Empirical risk minimization (van Handel, Problems~5.12 and~5.13)}\label{sec:vanhandel:erm}
+Let $f_t$, $t\in T$, be functions on a probability space $(\mathbb X,\mu)$ and $R(t)=\int f_t\,d\mu$. The function $R$ is minimized
+through the means $\mu_nf_t=\frac1n\sum_kf_t(X_k)$ over a sample. We first treat the minimization of a function $R$ through any
+random approximation. In this section $N(\varepsilon)$ is the covering number of $T$ and
+$I=\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon$.
+
+\begin{lemma}[Finite entropy integral]\label{lem:vanhandel:entropy-totally-bounded}
+  \lean{Metric.totallyBounded_iff_externalCoveringNumber_ne_top, Metric.totallyBounded_of_setLIntegral_sqrt_log_ne_top}
+  \leanok
+\litsource{auxiliary result, used for van Handel, Problem~5.12(d)}
+A set is totally bounded if and only if its covering numbers at all positive radii are finite. If
+$\int_0^r\sqrt{\log N(\varepsilon)}\,d\varepsilon<\infty$ for some $r>0$, then the set is totally bounded, hence separable.
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $N$ is decreasing, so $N(\delta)=\infty$ implies $N=\infty$ on $(0,\delta)$ and the integral is infinite.
+\end{proof}
+
+\begin{theorem}[Chaining for continuous paths]\label{thm:vanhandel:continuous-chaining}
+  \lean{ProbabilityTheory.measure_exists_lintegral_coveringNumber_lt_sub_le_of_continuous,
+        ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber_of_continuous,
+        ProbabilityTheory.measure_exists_mul_lt_sub_le_of_continuous}
+  \leanok
+\litsource{van Handel, Corollary~5.25, Theorems~5.29 and~5.32, for processes with continuous paths}
+Let $(X_t)$ be subgaussian on $(T,d)$ with almost surely continuous paths, $t_0\in T$ and $x\ge1$.
+(a) If $d(t,t_0)\le D$ for all $t$, then $\mathbf P[\exists t:\ X_t-X_{t_0}>60I+15xD]\le e^{-x^2}$.
+(b) $\mathbf E\sup_t(X_t-X_{t_0})_+\le9I$.
+(c) If $w$ is continuous and $\int_0^{d(t,t_0)}\sqrt{\log N(\varepsilon)}\,d\varepsilon\le w(t)$ for all $t$, then
+$\mathbf P[\exists t:\ X_t-X_{t_0}>(360+60x)\,w(t)]\le e^{-x^2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:chaining-tail, thm:vanhandel:entropy-integral, thm:vanhandel:modulus,
+    lem:vanhandel:entropy-totally-bounded}
+We may assume that the integrals are finite. By Lemma~\ref{lem:vanhandel:entropy-totally-bounded} there is a countable dense set
+$S\ni t_0$. A strict inequality between continuous functions of $t$ holds at a point of $S$ if it holds anywhere. So the bounds
+for countable sets are enough.
+\end{proof}
+
+\begin{lemma}[Margin condition and modulus of continuity]\label{lem:vanhandel:margin}
+  \lean{Real.le_rpow_of_le_mul_rpow_of_div_rpow_le}
+  \leanok
+\litsource{van Handel, Problem~5.13(c)}
+Let $a,d\ge0$, $c>0$ and $0\le\beta<\alpha$. If $r\le a\,d^\beta$ and $(d/c)^\alpha\le r$, then $r\le(a\,c^\beta)^{\alpha/(\alpha-\beta)}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $d\le c\,r^{1/\alpha}$, so $r\le a\,c^\beta r^{\beta/\alpha}$. Solve for $r$.
+\end{proof}
+
+\begin{lemma}[Slicing]\label{lem:vanhandel:slicing}
+  \lean{ProbabilityTheory.measure_exists_le_le_tsum_slices}
+  \leanok
+\litsource{van Handel, Problem~5.12(c), for any function $r$ and any process $Y$}
+For $\delta>0$ we have
+$\mathbf P[\exists t:\ \delta\le r(t)\le Y_t]\le\sum_{k\ge0}\mathbf P[\exists t:\ r(t)\le\delta2^{k+1},\ Y_t\ge\delta2^k]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+There is a $k\ge0$ with $\delta2^k\le r(t)<\delta2^{k+1}$.
+\end{proof}
+
+\begin{theorem}[Excess risk for a random criterion]\label{thm:vanhandel:excess-risk}
+  \lean{ProbabilityTheory.measure_exists_excess_lt_le, ProbabilityTheory.lintegral_excess_le,
+        ProbabilityTheory.measure_exists_rpow_lt_excess_le}
+  \leanok
+\litsource{van Handel, Problems~5.12(d), (e) and~5.13(b), (d), for any subgaussian process}
+Let $(Z_t)$ be subgaussian on $(T,d)$ with almost surely continuous paths, $R:T\to\mathbb R$, $t_0\in T$ and $\sigma\ge0$. Call
+$t$ admissible if $R(t)-R(t_0)\le\sigma(Z_t-Z_{t_0})$. Let $x\ge1$.
+(a) If $d(t,t_0)\le D$ for all $t$, then with probability at least $1-e^{-x^2}$ all admissible $t$ satisfy
+$R(t)-R(t_0)\le\sigma(60I+15xD)$.
+(b) If $\hat t$ is a random point which is almost surely admissible, then $\mathbf E(R(\hat t)-R(t_0))_+\le9\sigma I$.
+(c) Let $c_1>0$, $c_2\ge0$ and $0\le\beta<\alpha$, and suppose that for all $t$, with $\delta=d(t,t_0)$,
+\[
+R(t)-R(t_0)\ge(\delta/c_1)^\alpha,\qquad\int_0^\delta\sqrt{\log N(\varepsilon)}\,d\varepsilon\le c_2\,\delta^\beta .
+\]
+With probability at least $1-e^{-x^2}$ all admissible $t$ satisfy
+$R(t)-R(t_0)\le\big(\sigma(360+60x)c_2c_1^\beta\big)^{\alpha/(\alpha-\beta)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:continuous-chaining, lem:vanhandel:margin}
+Parts (a) and (b) follow from Theorem~\ref{thm:vanhandel:continuous-chaining}(a), (b). For (c) use part (c) of that theorem with
+$w(t)=c_2\,d(t,t_0)^\beta$ and Lemma~\ref{lem:vanhandel:margin} with $a=\sigma(360+60x)c_2$.
+\end{proof}
+
+\begin{theorem}[Empirical risk minimization]\label{thm:vanhandel:erm}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_sqrt_mul_integral_sub_empiricalMean,
+        ProbabilityTheory.measure_pi_exists_excessRisk_lt_le, ProbabilityTheory.lintegral_excessRisk_le,
+        ProbabilityTheory.measure_pi_exists_rpow_lt_excessRisk_le}
+  \leanok
+\litsource{van Handel, Problems~5.12(b), (d), (e) and~5.13(a), (b), (d), with explicit constants}
+Let $f_t$ be integrable and $|f_s-f_t|\le d(s,t)$ everywhere, for example $d(s,t)=\|f_s-f_t\|_\infty$. Let $n\ge1$, $x\ge1$ and
+$t_0\in T$. The process $\sqrt n\,(R(t)-\mu_nf_t)$ is subgaussian on $(T,d)$.
+(a) If $d(t,t_0)\le D$ for all $t$, then with probability at least $1-e^{-x^2}$ every $t$ with $\mu_nf_t\le\mu_nf_{t_0}$ satisfies
+$R(t)-R(t_0)\le n^{-1/2}(60I+15xD)$.
+(b) If $\mu_nf_{\hat t}\le\mu_nf_{t_0}$ almost surely, then $\mathbf E(R(\hat t)-R(t_0))_+\le9\,n^{-1/2}I$.
+(c) Under the two conditions in Theorem~\ref{thm:vanhandel:excess-risk}(c), with probability at least $1-e^{-x^2}$ every $t$ with
+$\mu_nf_t\le\mu_nf_{t_0}$ satisfies
+\[
+R(t)-R(t_0)\le\big((360+60x)\,c_2c_1^\beta\big)^{\alpha/(\alpha-\beta)}\;n^{-\alpha/2(\alpha-\beta)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:excess-risk}
+The variables $f_s(X_k)-f_t(X_k)$ lie in $[-d(s,t),d(s,t)]$, so Hoeffding's lemma gives the variance proxy $d(s,t)^2$ for the
+normalized sum. The paths are $2\sqrt n$-Lipschitz. If $\mu_nf_t\le\mu_nf_{t_0}$, then
+$R(t)-R(t_0)\le n^{-1/2}(Z_t-Z_{t_0})$ for $Z_t=\sqrt n\,(R(t)-\mu_nf_t)$. Apply Theorem~\ref{thm:vanhandel:excess-risk} with
+$\sigma=n^{-1/2}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:erm}
+The bounds hold for all $t$ with $\mu_nf_t\le\mu_nf_{t_0}$ at once. So no minimizer has to exist, a minimizer need not be a
+measurable function of the sample, and $t_0$ need not minimize $R$ in (a) and (b). The notes assume that the process is
+separable; here separability follows from the finite entropy integral. As in Problem~5.13(d) of the notes, part (c) uses the
+modulus of continuity and not the slicing inequality (Lemma~\ref{lem:vanhandel:slicing}) directly. In our copy of the notes
+Problem~5.12(e) is stated with $o_P$. Part (c) proves the bound with $O_P$, and this is also what the hint of the notes gives;
+we do not know whether $o_P$ holds under these hypotheses.
+\end{remark}
+
 \section{Covering numbers (van Handel, Section~5.2)}\label{sec:vanhandel:covering}
 
 For $A$ in a metric space, $N(A,\varepsilon)$ is the least number of closed balls of radius $\varepsilon$ with centres in $A$ which cover $A$,

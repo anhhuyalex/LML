@@ -153,6 +153,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Problem 6.12: separated trees are equivalent to packing trees and to the chaining functional | `Metric.packingFunctional_le_separatedFunctional`, `Metric.separatedFunctional_le_chainingFunctional`, `Metric.separatedFunctional_le_packingFunctional` | `ForMathlib/Topology/MetricSpace/SeparatedTree.lean` |
 | Problem 6.13(a),(b): nested families of sets and ultrametrics | `PseudoMetric.exists_isUltra_of_nested`, `PseudoMetric.exists_isUltra_of_finite_nested`, `IsUltrametricDist.diam_closedBall_dist` | `ForMathlib/Topology/MetricSpace/UltrametricTree.lean` |
 | Problem 6.13(c): the size of a Gaussian process comes from a finite set close to an ultrametric space | `Metric.chainingFunctional_le_iSup_hasUltrametricDistortion`, `ProbabilityTheory.IsGaussianProcess.exists_hasUltrametricDistortion_le`, `ProbabilityTheory.iIndepFun.mul_expectedSup_finset_lt_expectedSup` | `ForMathlib/Topology/MetricSpace/UltrametricSubset.lean`, `ForMathlib/Probability/Distributions/Gaussian/UltrametricSubset.lean` |
+| Problems 5.12, 5.13: empirical risk minimization, excess risk under a margin condition | `ProbabilityTheory.measure_exists_excess_lt_le`, `ProbabilityTheory.measure_exists_rpow_lt_excess_le`, `ProbabilityTheory.measure_pi_exists_rpow_lt_excessRisk_le`, `ProbabilityTheory.lintegral_excessRisk_le` | `ForMathlib/Probability/ExcessRisk.lean`, `ForMathlib/Probability/EmpiricalRiskMinimization.lean`, `ForMathlib/Probability/Moments/ContinuousProcessChaining.lean` |
 ## Available already (not redone)
 
 Tau Ceti: Efron–Stein (Theorem 2.3), Gaussian Poincaré (Cor. 2.27), Gaussian log-Sobolev
@@ -553,6 +554,10 @@ LML: the mean form with the empirical Rademacher complexity
   distortion 16 are not optimized.
 * The growth condition of the partitioning scheme is needed only for sets of diameter at most `2 ε / α`
   (`Metric.HasSeparatedGrowthOn`); the version for all sets is a corollary.
+
+* Problems 5.12, 5.13: the sample points have the same law and are indexed by `Fin n`, as in
+  `TauCeti.empiricalMean`; different laws have no caller. Approximate minimizers are not treated.
+* Problem 5.12(e) has `o_P` in our copy of the notes; proved with `O_P` (explicit tail). Open: is `o_P` false?
 
 ## To do
 
