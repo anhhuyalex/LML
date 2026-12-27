@@ -131,8 +131,9 @@ theorem integral_sq_pow_three_le [IsFiniteMeasure P] {X : Ω → ℝ} (hX : MemL
   have hm0 : 0 ≤ m := integral_nonneg fun ω => abs_nonneg _
   -- `3 c² x² ≤ 2 c³ |x| + x⁴` for every `c ≥ 0`
   have key {c : ℝ} (hc : 0 ≤ c) : 3 * c ^ 2 * a ≤ 2 * c ^ 3 * m + b := by
-    rw [ha, hb, hm, ← integral_const_mul, ← integral_const_mul,
-      ← integral_add (hi1.const_mul _) hi4]
+    have h1 : ∫ ω, (2 * c ^ 3 * |X ω| + X ω ^ 4) ∂P = 2 * c ^ 3 * m + b := by
+      rw [integral_add (hi1.const_mul _) hi4, integral_const_mul]
+    rw [← h1, ha, ← integral_const_mul]
     refine integral_mono (hi2.const_mul _) ((hi1.const_mul _).add hi4) fun ω => ?_
     have h1 : 0 ≤ |X ω| * (|X ω| - c) ^ 2 * (|X ω| + 2 * c) := by positivity
     have h2 : X ω ^ 4 = |X ω| ^ 4 := (Even.pow_abs (by decide) _).symm
@@ -144,8 +145,8 @@ theorem integral_sq_pow_three_le [IsFiniteMeasure P] {X : Ω → ℝ} (hX : MemL
     rcases ha0.eq_or_lt with h' | ha0
     · simp [← h', ← h]
     have h1 := key (sqrt_nonneg ((b + 1) / a))
-    rw [sq_sqrt (by positivity), ← h, mul_zero, zero_add, mul_assoc,
-      div_mul_cancel₀ _ ha0.ne'] at h1
+    have h2 : 3 * ((b + 1) / a) * a = 3 * (b + 1) := by field_simp
+    rw [sq_sqrt (by positivity), h2, ← h, mul_zero] at h1
     linarith only [h1, hb0]
   -- the best choice is `c = a / m`
   have h1 := mul_le_mul_of_nonneg_left (key (c := a / m) (by positivity)) (sq_nonneg m)

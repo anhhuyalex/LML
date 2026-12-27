@@ -79,7 +79,8 @@ omit [IsProbabilityMeasure μ] in
 private lemma inv_mul_sum_indicator_sub [Nonempty ι] (A : Set Z) (z : ι → Z) :
     (Fintype.card ι : ℝ)⁻¹ * ∑ i, A.indicator (1 : Z → ℝ) (z i) - μ.real A =
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, (A.indicator 1 (z i) - μ.real A) := by
-  rw [sum_sub_distrib, mul_sub, sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ (by simp)]
+  have h : ∑ _i : ι, μ.real A = Fintype.card ι * μ.real A := by simp
+  rw [sum_sub_distrib, mul_sub, h, inv_mul_cancel_left₀ (by simp)]
 
 /-- The frequency of an event minus its probability is integrable with mean zero. -/
 private lemma integrable_and_integral_frequency_sub [Nonempty ι] (hA : MeasurableSet A) :
@@ -103,13 +104,14 @@ theorem two_mul_measureReal_mul_pow_le_integral_abs [Nonempty ι] (hA : Measurab
   set E : Set (ι → Z) := Set.univ.pi fun _ => Aᶜ with hE
   have hEm : MeasurableSet E := .univ_pi fun _ => hA.compl
   have hEμ : (Measure.pi fun _ : ι => μ).real E = (1 - μ.real A) ^ Fintype.card ι := by
-    rw [measureReal_def, hE, Measure.pi_pi, prod_const, card_univ, ENNReal.toReal_pow,
-      ← measureReal_def, probReal_compl_eq_one_sub hA]
+    simp only [measureReal_def, hE, Measure.pi_pi, prod_const, card_univ, ENNReal.toReal_pow]
+    exact congrArg (· ^ _) (probReal_compl_eq_one_sub hA)
   calc 2 * μ.real A * (1 - μ.real A) ^ Fintype.card ι
       = ∫ z : ι → Z, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, A.indicator 1 (z i) - μ.real A +
           E.indicator (fun _ => 2 * μ.real A) z) ∂Measure.pi fun _ => μ := by
         rw [integral_add hint ((integrable_const _).indicator hEm), h0,
-          integral_indicator_const _ hEm, hEμ, smul_eq_mul]
+          integral_indicator_const _ hEm, hEμ]
+        simp only [smul_eq_mul]
         ring
     _ ≤ _ := by
         refine integral_mono (hint.add ((integrable_const _).indicator hEm)) hint.abs fun z => ?_
@@ -264,7 +266,7 @@ theorem ofReal_mul_sqrt_le_expectedSup_uniformOn [Nontrivial Z] (hγ : 0 ≤ γ)
   have h3 : √(n / (10 * N)) = 2 * n / N * √(N / (40 * n)) := by
     rw [show n / (10 * N) = (2 * n / N) ^ 2 * (N / (40 * n)) by field_simp; norm_num,
       sqrt_mul (sq_nonneg _), sqrt_sq (by positivity)]
-  rw [sum_const, card_univ, nsmul_eq_mul, ← hN, h3]
+  simp only [sum_const, card_univ, nsmul_eq_mul, ← hN, h3]
   field_simp
 
 end Finite

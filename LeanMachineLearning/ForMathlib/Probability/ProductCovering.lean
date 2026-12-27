@@ -60,8 +60,7 @@ theorem exp_le_card_of_ae_exists_sum_le {ι κ : Type*} [Fintype ι] {Ω : ι �
     ring
   have h1 := measureReal_le_card_mul_of_forall_exists (P := Measure.pi μ) C
     (s := {x | ∃ c ∈ C, ∑ i, φ c i (x i) ≤ r}) (fun x hx => hx) hball
-  rw [measureReal_congr (Filter.eventuallyEqSet_univ.2 hcov), probReal_univ, exp_neg,
-    ← div_eq_mul_inv, one_le_div (exp_pos _)] at h1
-  exact h1
+  rw [measureReal_congr (Filter.eventuallyEqSet_univ.2 hcov), probReal_univ, exp_neg] at h1
+  exact (one_le_div (exp_pos _)).1 (h1.trans_eq (div_eq_mul_inv _ _).symm)
 
 end ProbabilityTheory

@@ -45,8 +45,9 @@ variable {X : Type*} {F : Set (X → ℝ)} {γ : ℝ}
 from `v`, in units of `γ`. -/
 private lemma clip_sq_le {h u v : ℝ} (hγ : 0 < γ) (hu : u ≤ h) :
     max 0 (min 1 ((v - h) / γ)) ^ 2 ≤ (u - v) ^ 2 / γ ^ 2 := by
-  rw [← div_pow, sq_le_sq, abs_of_nonneg (le_max_left _ _), abs_div, abs_of_pos hγ]
-  refine max_le (by positivity) ((min_le_right _ _).trans ?_)
+  rw [← div_pow, sq_le_sq, abs_of_nonneg (le_max_left _ _)]
+  refine max_le (abs_nonneg _) ((min_le_right _ _).trans ?_)
+  rw [abs_div, abs_of_pos hγ]
   gcongr
   rw [abs_sub_comm]
   exact (sub_le_sub_left hu _).trans (le_abs_self _)
@@ -54,10 +55,12 @@ private lemma clip_sq_le {h u v : ℝ} (hγ : 0 < γ) (hu : u ≤ h) :
 /-- Above the level `h + γ`, the same for the position counted from the upper level. -/
 private lemma one_sub_clip_sq_le {h u v : ℝ} (hγ : 0 < γ) (hu : h + γ ≤ u) :
     (1 - max 0 (min 1 ((v - h) / γ))) ^ 2 ≤ (u - v) ^ 2 / γ ^ 2 := by
-  rw [← div_pow, sq_le_sq, abs_of_nonneg (sub_nonneg.2 (max_le zero_le_one (min_le_left _ _))),
-    abs_div, abs_of_pos hγ, sub_le_comm]
+  have h0 : 0 ≤ 1 - max 0 (min 1 ((v - h) / γ)) :=
+    sub_nonneg.2 (max_le zero_le_one (min_le_left _ _))
+  rw [← div_pow, sq_le_sq, abs_of_nonneg h0, sub_le_comm]
   refine le_trans (le_min (sub_le_self _ (by positivity)) ?_) (le_max_right _ _)
-  rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ hγ, one_mul]
+  rw [abs_div, abs_of_pos hγ, sub_le_iff_le_add, ← add_div]
+  refine (one_le_div hγ).2 ?_
   linarith only [hu, le_abs_self (u - v)]
 
 /-- **Covering a class which shatters `N` points takes exponentially many balls**: let `F` shatter
@@ -141,8 +144,9 @@ theorem Shatters.ofReal_exp_le_canonicalCoveringNumber {T : Type*} [MeasurableSp
   obtain ⟨c, hc, h⟩ := hC t
   refine ⟨f c, mem_image_of_mem f hc, ?_⟩
   have hm : Measurable fun x => (f t x - f c x) ^ 2 := ((hf t).sub (hf c)).pow_const 2
-  rw [canonicalDist_def, sqrt_le_left hε, integral_empiricalFiniteMeasure hm.stronglyMeasurable,
-    Fintype.card_coe, smul_eq_mul, inv_mul_le_iff₀ hN] at h
+  rw [canonicalDist_def, sqrt_le_left hε,
+    integral_empiricalFiniteMeasure hm.stronglyMeasurable] at h
+  rw [Fintype.card_coe, smul_eq_mul, inv_mul_le_iff₀ hN] at h
   exact (Finset.sum_coe_sort I fun x => (f t x - f c x) ^ 2).symm.trans_le h
 
 end FunctionClass
