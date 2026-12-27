@@ -11260,37 +11260,49 @@ The right side tends to $0$ for $y\downarrow0$. The second limit is the first on
   \lean{ProbabilityTheory.exists_slope_add_rate_le,
         ProbabilityTheory.measureReal_le_exp_neg_of_cgf_le,
         ProbabilityTheory.exists_tendsto_measure_exp_neg_lt_measureReal_of_hasDerivWithinAt_Ioi,
+        ProbabilityTheory.exists_tendsto_measure_card_mul_exp_neg_lt_measureReal_iUnion,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_measureReal_of_hasDerivWithinAt,
         ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_measureReal_abs_of_hasDerivAt,
+        ProbabilityTheory.exists_tendsto_measure_card_mul_exp_neg_lt_exists_abs_of_hasDerivAt,
+        ProbabilityTheory.tendsto_measure_add_lt_cgf_count_tilted,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_of_hasDerivWithinAt,
         ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_abs_of_hasDerivAt}
   \leanok
   \uses{thm:sg:observable-near-derivative}
 \litsource{No source found for this form with random measures. For measures that are not random it is a part of the upper bound of the G\"artner--Ellis theorem, Dembo and Zeitouni, Section~2.3}
 \begin{enumerate}
-\item Let $\nu_i$ be random finite measures, let $b_i$ be random functions, and let $n_i\ge0$ along a filter. Let $\Lambda$ be a function with $\Lambda(0)=0$ and the derivative $d$ at $0$. Suppose that for every $y$ near $0$ the functions $e^{yb_i}$ are $\nu_i$-integrable, and that for every $\delta>0$
+\item Let $\nu_i$ be random finite measures, let $b_i$ be random functions, and let $n_i\ge0$ along a filter. Let $\Lambda$ be a function with $\Lambda(0)=0$, the left derivative $d_-$ and the right derivative $d_+$ at $0$. Suppose that for every $y$ near $0$ the functions $e^{yb_i}$ are $\nu_i$-integrable, and that for every $\delta>0$
 \[
  \mathbb P\Big(\log\int e^{yb_i}\,d\nu_i>n_i\big(\Lambda(y)+\delta\big)\Big)\to0 .
 \]
 Then for every $\varepsilon>0$ there is a number $c>0$, which is not random, with
 \[
- \mathbb P\Big(\nu_i\big(|b_i-n_id|\ge n_i\varepsilon\big)\le2e^{-cn_i}\Big)\to1 .
+ \mathbb P\Big(\nu_i\big\{b_i\le n_i(d_--\varepsilon)\text{ or }b_i\ge n_i(d_++\varepsilon)\big\}\le2e^{-cn_i}\Big)\to1 .
 \]
-If $\Lambda$ has only the right derivative $d$ at $0$, and the hypotheses hold for small $y>0$, then $\mathbb P(\nu_i(b_i\ge n_i(d+\varepsilon))\le e^{-cn_i})\to1$.
-\item Let $X_i,b_i,\varphi_{i,x}$ and $\langle\cdot\rangle$ be as in Theorem~\ref{thm:sg:observable-near-derivative}, and let $n_i>0$. Under the hypotheses of part (2) of that theorem for every $x$ near $t$, let $p$ be differentiable at $t$. Then for every $\varepsilon>0$ there is a number $c>0$ such that
+If $\Lambda$ has the derivative $d$ at $0$, the set is $\{|b_i-n_id|\ge n_i\varepsilon\}$. If $\Lambda$ has only the right derivative $d_+$ at $0$, and the hypotheses hold for small $y>0$, then $\mathbb P(\nu_i(b_i\ge n_i(d_++\varepsilon))\le e^{-cn_i})\to1$.
+\item Let $b_i^k$, for $k$ in a finite set $K$, satisfy the hypotheses of (1) with functions $\Lambda^k$ that have the derivatives $d^k$ at $0$. Then for every $\varepsilon>0$ there is one number $c>0$ with
 \[
- \mathbb P\Big(\big\langle\mathbf 1\{|b_i/n_i-p'(t)|\ge\varepsilon\}\big\rangle\le2e^{-cn_i}\Big)\to1 .
+ \mathbb P\Big(\nu_i\big\{|b_i^k-n_id^k|\ge n_i\varepsilon\text{ for some }k\in K\big\}\le2|K|e^{-cn_i}\Big)\to1 .
 \]
+\item Let $X_i,b_i,\varphi_{i,x}$ and $\langle\cdot\rangle$ be as in Theorem~\ref{thm:sg:observable-near-derivative}, and let $n_i>0$. Under the hypotheses of part (2) of that theorem for every $x$ near $t$, let $p$ have the left derivative $d_-$ and the right derivative $d_+$ at $t$. Then for every $\varepsilon>0$ there is a number $c>0$ such that
+\[
+ \mathbb P\Big(\big\langle\mathbf 1\{b_i/n_i\le d_--\varepsilon\text{ or }b_i/n_i\ge d_++\varepsilon\}\big\rangle\le2e^{-cn_i}\Big)\to1 .
+\]
+If $p$ is differentiable at $t$, the set is $\{|b_i/n_i-p'(t)|\ge\varepsilon\}$.
 \end{enumerate}
 Almost sure convergence of the free energies is not needed. The probability of the exceptional event need not be exponentially small, because the hypotheses contain no rate for the fluctuations of the free energy.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Since $\Lambda(y)/y\to d$ for $y\downarrow0$, there are $y>0$ and $c>0$ with $\Lambda(y)+2c\le y(d+\varepsilon)$. On the event $\log\int e^{yb_i}d\nu_i\le n_i(\Lambda(y)+c)$ the exponential Chebyshev inequality gives
+(1) Since $\Lambda(y)/y\to d_+$ for $y\downarrow0$, there are $y>0$ and $c>0$ with $\Lambda(y)+2c\le y(d_++\varepsilon)$. On the event $\log\int e^{yb_i}d\nu_i\le n_i(\Lambda(y)+c)$ the exponential Chebyshev inequality gives
 \[
- \nu_i\big(b_i\ge n_i(d+\varepsilon)\big)\le\exp\big(-yn_i(d+\varepsilon)+n_i(\Lambda(y)+c)\big)\le e^{-cn_i} .
+ \nu_i\big(b_i\ge n_i(d_++\varepsilon)\big)\le\exp\big(-yn_i(d_++\varepsilon)+n_i(\Lambda(y)+c)\big)\le e^{-cn_i} .
 \]
-The probability of this event tends to $1$. The lower tail is the upper tail for $-b_i$. Only one slope on each side is used.
+The probability of this event tends to $1$. The lower tail is the upper tail for $-b_i$. Only one slope on each side is used. Take the smaller one of the two rates.
 
-(2) For the Gibbs measure at $t$, $\log\langle e^{yb_i}\rangle=\varphi_{i,t+y}-\varphi_{i,t}$. Put $\Lambda(y)=p(t+y)-p(t)$. Eventually the difference of the means is at most $n_i(\Lambda(y)+\delta/2)$. So the event in (1) implies that $|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+|\varphi_{i,t}-\mathbb E\varphi_{i,t}|\ge n_i\delta/2$, and Markov's inequality bounds its probability.
+(2) Take the smallest of the rates in (1) for the observables $b_i^k$. If the union of the sets has a mass of more than $2|K|e^{-cn_i}$, then for some $k$ the set for $b_i^k$ has a mass of more than $2e^{-cn_i}$. Finitely many events whose probabilities tend to $0$ have a union whose probability tends to $0$.
+
+(3) For the Gibbs measure at $t$, $\log\langle e^{yb_i}\rangle=\varphi_{i,t+y}-\varphi_{i,t}$. Put $\Lambda(y)=p(t+y)-p(t)$. Eventually the difference of the means is at most $n_i(\Lambda(y)+\delta/2)$. So the event in (1) implies that $|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+|\varphi_{i,t}-\mathbb E\varphi_{i,t}|\ge n_i\delta/2$, and Markov's inequality bounds its probability.
 \end{proof}
 
 \begin{theorem}[A penalty is small on average over dyadic strengths]\label{thm:sg:dyadic-penalty}
@@ -11310,23 +11322,13 @@ By Jensen's inequality, $a'\,\mathbb E\langle D\rangle_{2a'}\le\varphi(a')-\varp
 \end{proof}
 
 \begin{remark}[Every parameter, with an exponential rate]\label{rem:sg:observable-every-parameter}
-Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. It has a stronger form with an exponential rate. Let $n_i\to\infty$, and let $\varphi_{i,x}/n_i\to p(x)$ in probability for every $x$ in an open interval that contains $t$. This follows from the hypotheses of Theorem~\ref{thm:sg:observable-near-derivative}(2). The limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$. For every $\varepsilon>0$ there is a number $c>0$ such that, with a probability that tends to $1$,
-\[
- \Big\langle\mathbf 1\Big\{\frac{b_i}{n_i}\notin\big(p'(t-)-\varepsilon,\,p'(t+)+\varepsilon\big)\Big\}\Big\rangle_t\le 2e^{-cn_i} .
-\]
-Here $\langle\cdot\rangle_t$ is the Gibbs average for the energy $X_i+tb_i$, and the filter is arbitrary.
+Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. Theorem~\ref{thm:sg:observable-exponential-concentration}(3) has an exponential rate, and it also holds for every $t$: the limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$.
 
-\emph{Proof.} Let $\lambda=p'(t+)+\varepsilon$. Choose $\eta>0$ so small that $p(t+\eta)-p(t)\le\eta(p'(t+)+\varepsilon/2)$. By Markov's inequality for $e^{\eta b_i}$,
-\[
- \big\langle\mathbf 1\{b_i\ge\lambda n_i\}\big\rangle_t\le e^{-\eta\lambda n_i}\big\langle e^{\eta b_i}\big\rangle_t=\exp\big(\varphi_{i,t+\eta}-\varphi_{i,t}-\eta\lambda n_i\big).
-\]
-The exponent divided by $n_i$ converges in probability to $p(t+\eta)-p(t)-\eta\lambda\le-\eta\varepsilon/2$. So the right side is at most $e^{-\eta\varepsilon n_i/4}$ with a probability that tends to $1$. The lower side is the same with $-\eta$ in place of $\eta$. This is the upper bound of the G\"artner--Ellis theorem, applied to a random Gibbs measure.
-
-\emph{Consequences.} If $p$ is differentiable at $t$, the interval shrinks to the point $p'(t)$ as $\varepsilon\to0$, and $b_i/n_i$ concentrates there. Two systems whose free energies differ by $o(n_i)$ in probability, for every parameter near $t$, have the same $p$, so their observables are close to the same interval. For finitely many observables, apply the statement to each of them.
+\emph{Consequences.} If $p$ is differentiable at $t$, the interval shrinks to the point $p'(t)$ as $\varepsilon\to0$, and $b_i/n_i$ concentrates there. Two systems whose free energies differ by $o(n_i)$ in probability, for every parameter near $t$, have the same $p$, so their observables are close to the same interval.
 
 \emph{The interval cannot be shortened in general.} Let $\sigma\in\{-1,1\}^N$ have the energy $N(\beta R^2/2+tR)$ with $R=N^{-1}\sum_i\sigma_i$ and $\beta>1$, let $b=NR$, and let $m_*>0$ solve $m_*=\tanh(\beta m_*)$. At $t=0$ the one-sided derivatives are $\pm m_*$. By symmetry, $R$ is close to $m_*$ and to $-m_*$ with Gibbs weights that tend to $\frac12$. If $p$ is not differentiable at $t$, the observable can still concentrate, because terms of the order $o(n_i)$ in the energy can select one of the end points.
 
-The exponential rate and the example are not formalized.
+The example is not formalized.
 \end{remark}
 
 \begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}

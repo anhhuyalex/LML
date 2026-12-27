@@ -5122,7 +5122,7 @@ Moreover, for every $\varepsilon>0$ there is a number $c>0$ such that $\langle\m
 \end{theorem}
 \begin{proof}
   \leanok
-Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(2) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$. The exponential bound is Theorem~\ref{thm:sg:observable-exponential-concentration}(2) under the same hypotheses.
+Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(2) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$. The exponential bound is Theorem~\ref{thm:sg:observable-exponential-concentration}(3) under the same hypotheses.
 \end{proof}
 
 \begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
