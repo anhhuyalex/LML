@@ -421,6 +421,31 @@ chapter 3, is on the web page of the authors.
 - [ ] Offer Peierls' argument to Tau Ceti (step 11 of `Formalization_Roadmap.md`; needs the user's approval to post
   anything upstream).
 
+## The critical point in the plane (planned, 2026-12-27)
+
+**Target.** `β_c(2) ≤ ½ log (1 + √2) ≈ 0.4407`, where `β_c` is `TauCeti.isingCriticalBeta 2`: half of the equality of the two
+critical points of LML in dimension 2. It needs sharpness for `isingCriticalBeta` first. The argument is on paper; nothing of it is in
+Lean yet. No source was looked up for this short form.
+
+- [ ] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
+  `⟨σ_u σ_v σ_o σ_w⟩ - ⟨σ_u σ_v⟩⟨σ_o σ_w⟩ ≤ ⟨σ_u σ_o⟩⟨σ_v σ_w⟩ + ⟨σ_v σ_o⟩⟨σ_u σ_w⟩`. It follows from
+  `SimpleGraph.ghs_inequality_isingEnergy`. Both sides of the GHS inequality are `0` without a field, so its right derivative in `h_w` at
+  `0` has the same sign, and this derivative is the inequality above. The sites need not be distinct.
+- [ ] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
+  `β > β₁`, and the flux is monotone in `β`. So `integral_spin_mul_spin_le_pow_induce` gives `⟨σ_a σ_z⟩ ≤ q^⌊d(a,z)/L⌋` for all `β ≤ β₁`
+  and all finite volumes with free boundary. Sum Lebowitz' inequality over pairs of edges: the second derivative in `β` of the
+  finite-volume pressure per site is at most a constant `C(β₁)`.
+- [ ] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
+  formula tends to `+∞` at `½ log (1 + √2)` (`tendsto_deriv_deriv_integral_log_atTop`, used in `IsingCriticality.lean`). So this
+  point is not in `(0, β_c)`.
+- The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
+- **It is sharper than every Peierls bound.** Steps 2 and 3 of the section above are then not needed in LML. Step 1 is still the short
+  route for Tau Ceti, which has neither Onsager's formula nor sharpness.
+- [ ] **The other half (longer): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
+  percolate at one temperature, or a direct computation with Onsager's method.
+
+Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
+
 ## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 
 `Ising.explicit_highField_series_nearestNeighbour`: on `ℤ^ι`, couplings `K i ≥ 0`,
