@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+public import TauCeti.Probability.ProductMeasure
 
 /-!
 # The upper bound for the free energy with labels given by a teacher
@@ -407,7 +407,7 @@ theorem integral_log_sum_overlap_one_eq_sliceMean
         ∑ a : Fin M, resampledEnergy[N, f, (1 : Fin N → ℤˣ)] σ (x a))) :=
     (Finset.measurable_sum _ fun σ _ => ((Finset.measurable_sum _ fun a _ =>
       (hU σ).comp (measurable_pi_apply a)).const_add _).exp).log
-  have hmp := measurePreserving_infinitePi_comp_injective
+  have hmp := TauCeti.measurePreserving_infinitePi_pi_comp_of_injective
     (fun _ : ℕ => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (Fin.val_injective (n := M))
   rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hm.aestronglyMeasurable]
   simp only [Real.exp_add, Real.exp_neg, Real.exp_log (by positivity : (0 : ℝ) < 2 ^ N),

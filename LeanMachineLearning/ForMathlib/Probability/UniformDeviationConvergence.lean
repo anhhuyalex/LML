@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.ProductMeasure
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 import LeanMachineLearning.ForMathlib.Probability.SupremumBoundedDifferences
 
@@ -74,7 +74,8 @@ theorem ae_tendsto_iSup_abs_sum_div_iff (hm : ∀ t i, Measurable (h t i))
         ∂Measure.pi fun i : Fin n => ν i) / n) atTop (𝓝 L) := by
   have hC0 : 0 ≤ C := (abs_nonneg _).trans <|
     hC (Classical.arbitrary T) 0 (Classical.choice (ν 0).nonempty_of_neZero)
-  have hpr (n : ℕ) := measurePreserving_infinitePi_comp_injective ν (Fin.val_injective (n := n))
+  have hpr (n : ℕ) := TauCeti.measurePreserving_infinitePi_pi_comp_of_injective ν
+    (Fin.val_injective (n := n))
   have hS (n : ℕ) (t : T) : Measurable fun z : (∀ i : Fin n, β i) => |∑ i : Fin n, h t i (z i)| :=
     continuous_abs.measurable.comp <| Finset.measurable_fun_sum _ fun i _ =>
       (hm t i).comp (measurable_pi_apply i)
