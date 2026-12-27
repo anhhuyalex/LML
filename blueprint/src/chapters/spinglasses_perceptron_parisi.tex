@@ -7982,6 +7982,28 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
 (2) Let $e_1,\dots,e_n$ be a basis and $v=\sum_jv_je_j$. The point $x\pm v$ is the mean of the $n$ points $x\pm nv_je_j$. By convexity the second difference in the direction $v$ is at most $\frac1n\sum_j$ of the second differences in the directions $nv_je_j$, and each of these is $o(|v_j|)$. A convex function on a finite-dimensional space is continuous in the interior of its domain, so (1) applies.
 \end{proof}
 
+\begin{lemma}[A convex function with small second differences has a Lipschitz derivative]\label{lem:pp:convex-smooth}
+  \lean{sub_sub_fderiv_le_of_add_sub_two_mul_le,
+        ConvexOn.lipschitzSmoothWith_of_add_sub_two_mul_le,
+        ConvexOn.lipschitzWith_fderiv,
+        ConvexOn.lipschitzSmoothWith_iff_add_sub_two_mul_le}
+  \leanok
+  \uses{lem:pp:second-difference}
+\litsource{Nesterov, Lectures on convex optimization, 2nd ed., Theorem~2.1.5, for the Euclidean space}
+Let $\varphi$ be a continuous convex function on a real normed space, and let $K\ge0$. The following are equivalent.
+\begin{enumerate}
+\item $\varphi(x+v)+\varphi(x-v)-2\varphi(x)\le K\|v\|^2$ for all $x$ and $v$.
+\item $\varphi$ is Fr\'echet differentiable, and $|\varphi(x+v)-\varphi(x)-\varphi'(x)v|\le\frac K2\|v\|^2$ for all $x$ and $v$.
+\end{enumerate}
+In this case $\|\varphi'(x)-\varphi'(y)\|\le K\|x-y\|$ for all $x$ and $y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1)$\Rightarrow$(2): By Lemma~\ref{lem:pp:second-difference}(1) $\varphi$ is differentiable. Fix $x$ and put $g(v)=\varphi(x+v)-\varphi(x)-\varphi'(x)v-\frac K2\|v\|^2$. The bound (1) at the point $x+v/2$ in the direction $v/2$ says that $g(v)\le2g(v/2)$. So $g(v)\le2^ng(2^{-n}v)$, and the right side tends to $0$, because $g(tv)=o(t)$. The lower bound is $0$, by convexity. (2)$\Rightarrow$(1): add the bounds for $v$ and $-v$.
+
+The last claim: put $D=\varphi'(x)-\varphi'(y)$. The tangent at $y$ is below the upper bound (2) at $x$, taken at the point $x-v$. The tangent at $x$ is below the upper bound at $y$, taken at the point $y+v$. The sum of the two inequalities is $2Dv\le D(x-y)+K\|v\|^2$. For $v=x-y$ this gives $D(x-y)\le K\|x-y\|^2$, so $2Dv\le K(\|x-y\|^2+\|v\|^2)$ for every $v$. Take $\|v\|=\|x-y\|$.
+\end{proof}
+
 \begin{theorem}[The variational value is differentiable in the activation]\label{thm:pp:pressure-differentiable}
   \lean{SpinGlasses.convexOn_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_mono,
@@ -7989,38 +8011,41 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
         SpinGlasses.perceptronParisiValue_add_add_sub_le,
         SpinGlasses.perceptronParisiValue_add_add_sub_sub_le,
         SpinGlasses.differentiable_perceptronParisiValue_add_smul,
-        SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction}
+        SpinGlasses.convexOn_and_lipschitzWith_perceptronParisiValue_add_linearMap,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_linearMap,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_boundedContinuousFunction,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_sum}
   \leanok
-  \uses{lem:pp:recursion-mixture, lem:pp:second-difference, thm:pp:limit, thm:pp:function-approximation}
-\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1, for bounded Lipschitz directions}
+  \uses{lem:pp:recursion-mixture, lem:pp:second-difference, lem:pp:convex-smooth, thm:pp:limit, thm:pp:function-approximation}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1, for finitely many bounded Lipschitz directions}
 Let $\alpha\ge0$.
 \begin{enumerate}
 \item The map $f\mapsto\mathscr P_f(\alpha)$ is convex and nondecreasing on the measurable functions of linear growth. If $|f_n(x)|\le C(1+|x|)$ for all $n$ and $f_n\to f$ almost everywhere, then $\mathscr P_{f_n}(\alpha)\to\mathscr P_f(\alpha)$.
-\item $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)\le2\,\mathscr P_{f+\log\cosh g}(\alpha)$ for measurable $f,g$ of linear growth. If $|g|\le C$, then $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)-2\mathscr P_f(\alpha)\le\alpha C^2$.
+\item $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)\le2\,\mathscr P_{f+\log\cosh g}(\alpha)$ for measurable $f,g$ of linear growth. If $\sup g-\inf g\le2C$, then $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)-2\mathscr P_f(\alpha)\le\alpha C^2$.
 \item For measurable $f,g$ of linear growth $t\mapsto\mathscr P_{f+tg}(\alpha)$ is differentiable on $\mathbb R$.
-\item On the Banach space of the bounded continuous functions $g\mapsto\mathscr P_g(\alpha)$ is Fr\'echet differentiable.
+\item Let $L$ be a linear map from a real normed space $E$ to the bounded measurable functions, with $\|Lv\|_\infty\le B\|v\|$ and $\sup Lv-\inf Lv\le2C\|v\|$, and let $f$ be measurable of linear growth. Then $v\mapsto\mathscr P_{f+Lv}(\alpha)$ is convex and Fr\'echet differentiable on $E$, and its derivative is Lipschitz with the constant $\alpha C^2$.
+\item On the Banach space of the bounded continuous functions $g\mapsto\mathscr P_g(\alpha)$ is Fr\'echet differentiable, and its derivative is Lipschitz with the constant $\alpha$.
+\item Let $g_1,\dots,g_k$ be measurable with $a_i\le g_i\le b_i$. On the Euclidean space $\mathbb R^k$ the function $\lambda\mapsto\mathscr P_{f+\sum_i\lambda_ig_i}(\alpha)$ is differentiable, and its gradient is Lipschitz with the constant $\frac\alpha4\sum_i(b_i-a_i)^2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) $\mathbb E\,p_N(f)$ is convex and nondecreasing in $f$, so convexity follows from Theorem~\ref{thm:pp:limit}. The recursion is nondecreasing in $f$, so $\mathscr P_f$ is as well. The convergence follows from Theorem~\ref{thm:pp:function-approximation}, since the recursion converges uniformly in the path.
 
-(2) Apply Lemma~\ref{lem:pp:recursion-mixture} to a fair coin and the functions $f\pm g$, with $\frac12(e^{f+g}+e^{f-g})=e^{f+\log\cosh g}$. If $|g|\le C$, then $\log\cosh g\le C^2/2$, and $\mathscr P_{f+c}(\alpha)=\mathscr P_f(\alpha)+\alpha c$ for constants $c$.
+(2) Apply Lemma~\ref{lem:pp:recursion-mixture} to a fair coin and the functions $f\pm g$, with $\frac12(e^{f+g}+e^{f-g})=e^{f+\log\cosh g}$. We have $\mathscr P_{f+c}(\alpha)=\mathscr P_f(\alpha)+\alpha c$ for constants $c$. So a constant can be subtracted from $g$, and we may assume $|g|\le C$. Then $\log\cosh g\le C^2/2$.
 
 (3) For $0<|t|\le1$ let $w_t=|t|^{-1}\log\cosh(tg)$. Then $0\le w_t\le|g|$, and $w_t\to0$ pointwise as $t\to0$. By (2) and convexity,
 \[
  \mathscr P_{f+tg}+\mathscr P_{f-tg}-2\mathscr P_f\le2\big(\mathscr P_{f+|t|w_t}-\mathscr P_f\big)\le2|t|\big(\mathscr P_{f+w_t}-\mathscr P_f\big)=o(t)
 \]
-by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference is at most $\alpha\|g\|_\infty^2$. The map is Lipschitz with the constant $\alpha$, so Lemma~\ref{lem:pp:second-difference}(1) applies.
+by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference in the direction $w$ is at most $\alpha C^2\|w\|^2$. The map is Lipschitz with the constant $\alpha B$, so Lemma~\ref{lem:pp:convex-smooth} applies.
+
+(5) is the case $Lg=g$ with $B=C=1$. (6) Take $L\lambda=\sum_i\lambda_ig_i$. By the Cauchy--Schwarz inequality its oscillation is at most $\sum_i|\lambda_i|(b_i-a_i)\le\|\lambda\|_2\big(\sum_i(b_i-a_i)^2\big)^{1/2}$, so (4) applies with $C=\frac12\big(\sum_i(b_i-a_i)^2\big)^{1/2}$.
 \end{proof}
 
-\begin{remark}[The Lipschitz bound of the gradient is not formalized]\label{rem:pp:gradient-lipschitz}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~7.1}
-Theorem~\ref{thm:pp:pressure-differentiable} is weaker than its source in one point. Let $\alpha>0$, let $f_1,\dots,f_k$ be bounded and Lipschitz, and let $\Lambda(\lambda)=\alpha^{-1}\mathscr P_{\sum_i\lambda_if_i}(\alpha)$ for $\lambda\in\mathbb R^k$. Proposition~7.1 of Fu and Sohn says that $\Lambda$ is convex and continuously differentiable, and that
-\[
- \|\nabla\Lambda(\lambda)-\nabla\Lambda(\lambda')\|_2\le C\,\|\lambda-\lambda'\|_2,\qquad C=\tfrac14\sum_{i=1}^k(\sup f_i-\inf f_i)^2 .
-\]
-The Lean statements give the convexity and the differentiability, for more general functions $f_i$. They do not state that the gradient is continuous, and they do not state its Lipschitz bound.
+\begin{remark}[Comparison with the source]\label{rem:pp:gradient-lipschitz}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1}
+Theorem~\ref{thm:pp:pressure-differentiable}(6) with $f=0$, divided by $\alpha>0$, is Proposition~7.1 of Fu and Sohn for Ising spins, with their constant $\frac14\sum_i(\sup f_i-\inf f_i)^2$. They assume that the functions $f_i$ are Lipschitz, which is not needed. The proofs are different: they compute the second derivative of the value of a path as the variance of a Gibbs average, and here the bound for the second differences comes from the concavity of $\varphi\mapsto\mathscr P_{\log\varphi}$. Their proposition also covers spherical spins, and that case is not formalized here.
 \end{remark}
 
 \begin{theorem}[Convergence for all activations on one event]\label{thm:pp:free-energy-almost-sure}

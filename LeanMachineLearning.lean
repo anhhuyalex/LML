@@ -152,6 +152,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq

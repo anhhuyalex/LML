@@ -364,6 +364,26 @@ theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| 
   refine mul_le_mul_of_nonneg_left (neg_le_of_abs_le ?_) hα
   simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
 
+/-- An additive constant in the activation is an additive constant in the value of a step path. -/
+theorem stepPathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (b T : ℝ)
+    (k : ℕ) (ζ q : ℕ → ℝ) :
+    stepPathRecursion (fun x => f x + b) T k ζ q = stepPathRecursion f T k ζ q + b :=
+  parisiRecursion_add_const hf hO b _ _ _ 0
+
+/-- An additive constant in the activation, for the variational value. -/
+theorem perceptronParisiValue_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (b : ℝ) (hα : 0 ≤ α) :
+    perceptronParisiValue (fun x => f x + b) α = perceptronParisiValue f α + α * b := by
+  have hO' : (fun x => f x + b) =O[⊤] fun x => 1 + |x| :=
+    hO.add (isBigO_one_add_abs_of_forall_abs_le fun _ => le_rfl)
+  obtain ⟨h1, h2⟩ := integrable_and_integrable_exp_of_isBigO hf hO
+  obtain ⟨h3, h4⟩ := integrable_and_integrable_exp_of_isBigO (hf.add_const b) hO'
+  refine le_antisymm (perceptronParisiValue_le_add_of_integrable (hf.add_const b) h3 h4 hf h1 h2 hα
+    fun k ζ q _ _ => (stepPathRecursion_add_const hf hO b 1 k ζ q).le) ?_
+  have h := perceptronParisiValue_le_add_of_integrable hf h1 h2 (hf.add_const b) h3 h4 hα
+    (ε := -b) fun k ζ q _ _ => by rw [stepPathRecursion_add_const hf hO]; linarith
+  linarith
+
 /-- **The annealed bound in (2.10):** `𝒫(α) ≤ α log 𝔼 exp f(G)`. -/
 theorem perceptronParisiValue_le (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hα : 0 ≤ α) :

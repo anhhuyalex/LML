@@ -400,12 +400,6 @@ private theorem coe_le_coe_add_of_add_const {a b d : ℝ} {S : EReal}
   rwa [add_right_comm, ← EReal.coe_add, ← EReal.coe_add, add_neg_cancel_right,
     add_neg_cancel_right] at h1
 
-/-- An additive constant in the activation is an additive constant in the value of a step path. -/
-theorem stepPathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (b T : ℝ)
-    (k : ℕ) (ζ q : ℕ → ℝ) :
-    stepPathRecursion (fun x => f x + b) T k ζ q = stepPathRecursion f T k ζ q + b :=
-  parisiRecursion_add_const hf hO b _ _ _ 0
-
 /-- An additive constant in the activation, for a monotone path. -/
 theorem monotonePathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (b : ℝ) {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q) :
@@ -417,20 +411,6 @@ theorem monotonePathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun 
   simp only [stepPathRecursion_add_const hf hO] at h
   exact tendsto_nhds_unique h ((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq
     (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).add_const b)
-
-/-- An additive constant in the activation, for the variational value. -/
-theorem perceptronParisiValue_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (b : ℝ) (hα : 0 ≤ α) :
-    perceptronParisiValue (fun x => f x + b) α = perceptronParisiValue f α + α * b := by
-  have hO' : (fun x => f x + b) =O[⊤] fun x => 1 + |x| :=
-    hO.add (isBigO_one_add_abs_of_forall_abs_le fun _ => le_rfl)
-  obtain ⟨h1, h2⟩ := integrable_and_integrable_exp_of_isBigO hf hO
-  obtain ⟨h3, h4⟩ := integrable_and_integrable_exp_of_isBigO (hf.add_const b) hO'
-  refine le_antisymm (perceptronParisiValue_le_add_of_integrable (hf.add_const b) h3 h4 hf h1 h2 hα
-    fun k ζ q _ _ => (stepPathRecursion_add_const hf hO b 1 k ζ q).le) ?_
-  have h := perceptronParisiValue_le_add_of_integrable hf h1 h2 (hf.add_const b) h3 h4 hα
-    (ε := -b) fun k ζ q _ _ => by rw [stepPathRecursion_add_const hf hO]; linarith
-  linarith
 
 /-- **The bound `L` for bounded functions:** if `|f| ≤ B`, then all functions in the recursion that
 starts from the smoothing of `f` with the variance `1 / 2`, with weights in `[0, 1]`, have a second
