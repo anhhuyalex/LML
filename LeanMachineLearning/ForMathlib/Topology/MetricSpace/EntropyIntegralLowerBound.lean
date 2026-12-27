@@ -38,7 +38,7 @@ so it is `∞` if there is no finite cover.
 
 ## Main results
 
-* `Metric.externalCoveringNumber_le_mul_iSup_closedEBall`: submultiplicativity of the covering
+* `Metric.externalCoveringNumber_le_mul_iSup_inter_closedEBall`: submultiplicativity of the covering
   numbers at two scales.
 * `Metric.HasSeparatedGrowthAt.mul_sqrt_log_externalCoveringNumber_add_le`: the growth condition
   for covering numbers.
@@ -61,38 +61,47 @@ public section
 
 namespace Metric
 
-/-- **Covering numbers at two scales.** If `A` is covered by `N` balls of radius `ε`, and every ball
-of radius `ε` is covered by `M` balls of radius `δ`, then `A` is covered by `N * M` balls of radius
-`δ`. -/
-theorem externalCoveringNumber_le_mul_iSup_closedEBall {X : Type*} [PseudoEMetricSpace X]
+/-- **Covering numbers at two scales.** If `A` is covered by `N` balls of radius `ε`, and the part
+of `A` in every ball of radius `ε` is covered by `M` balls of radius `δ`, then `A` is covered by
+`N * M` balls of radius `δ`. -/
+theorem externalCoveringNumber_le_mul_iSup_inter_closedEBall {X : Type*} [PseudoEMetricSpace X]
     (ε δ : ℝ≥0) (A : Set X) : externalCoveringNumber δ A ≤
-      externalCoveringNumber ε A * ⨆ x : X, externalCoveringNumber δ (closedEBall x ε) := by
+      externalCoveringNumber ε A * ⨆ x : X, externalCoveringNumber δ (A ∩ closedEBall x ε) := by
   classical
   obtain rfl | ⟨x₀, hx₀⟩ := A.eq_empty_or_nonempty
   · simp
   have hN : externalCoveringNumber ε A ≠ 0 := by simpa using ⟨x₀, hx₀⟩
-  have hM : ⨆ x : X, externalCoveringNumber δ (closedEBall x ε) ≠ 0 := by
+  have hM : ⨆ x : X, externalCoveringNumber δ (A ∩ closedEBall x ε) ≠ 0 := by
     refine (lt_of_lt_of_le ?_ (le_iSup _ x₀)).ne'
-    exact externalCoveringNumber_pos_iff.2 ⟨x₀, mem_closedEBall_self⟩
+    exact externalCoveringNumber_pos_iff.2 ⟨x₀, hx₀, mem_closedEBall_self⟩
   rcases eq_or_ne (externalCoveringNumber ε A) ⊤ with h | hNtop
   · rw [h, ENat.top_mul hM]
     exact le_top
-  rcases eq_or_ne (⨆ x : X, externalCoveringNumber δ (closedEBall x ε)) ⊤ with h | hMtop
+  rcases eq_or_ne (⨆ x : X, externalCoveringNumber δ (A ∩ closedEBall x ε)) ⊤ with h | hMtop
   · rw [h, ENat.mul_top hN]
     exact le_top
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hNtop
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 hMtop
   obtain ⟨C, hCn, hC⟩ := externalCoveringNumber_le_natCast_iff.1 hn.ge
   have h (x : X) := externalCoveringNumber_le_natCast_iff.1
-    ((le_iSup (fun x => externalCoveringNumber δ (closedEBall x ε)) x).trans hm.ge)
+    ((le_iSup (fun x => externalCoveringNumber δ (A ∩ closedEBall x ε)) x).trans hm.ge)
   choose D hDm hD using h
   rw [← hn, ← hm, ← Nat.cast_mul]
   refine externalCoveringNumber_le_natCast_iff.2 ⟨C.biUnion D,
     (Finset.card_biUnion_le_card_mul _ _ _ fun x _ => hDm x).trans (Nat.mul_le_mul_right m hCn),
     fun y hy => ?_⟩
   obtain ⟨x, hx, hxy⟩ := hC hy
-  obtain ⟨z, hz, hyz⟩ := hD x hxy
+  obtain ⟨z, hz, hyz⟩ := hD x ⟨hy, hxy⟩
   exact ⟨z, Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨x, hx, hz⟩), hyz⟩
+
+/-- Covering numbers at two scales, with entire balls: if `A` is covered by `N` balls of radius `ε`,
+and every ball of radius `ε` is covered by `M` balls of radius `δ`, then `A` is covered by `N * M`
+balls of radius `δ`. -/
+theorem externalCoveringNumber_le_mul_iSup_closedEBall {X : Type*} [PseudoEMetricSpace X]
+    (ε δ : ℝ≥0) (A : Set X) : externalCoveringNumber δ A ≤
+      externalCoveringNumber ε A * ⨆ x : X, externalCoveringNumber δ (closedEBall x ε) :=
+  (externalCoveringNumber_le_mul_iSup_inter_closedEBall ε δ A).trans <|
+    mul_le_mul_right (iSup_mono fun _ => externalCoveringNumber_mono_set inter_subset_right) _
 
 /-- The square root of the logarithm of an extended nonnegative number. -/
 local notation "sqrtLog(" x ")" => EReal.toENNReal (ENNReal.log x) ^ (2⁻¹ : ℝ)

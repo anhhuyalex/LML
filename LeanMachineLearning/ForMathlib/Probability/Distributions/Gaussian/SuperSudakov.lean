@@ -40,6 +40,8 @@ recorded for finite sets.
   maximum over a union of finite sets, for any Gaussian process.
 * `ProbabilityTheory.IsGaussianProcess.hasSeparatedGrowthAt_expectedSup`: the super-Sudakov
   inequality.
+* `ProbabilityTheory.IsGaussianProcess.expectedSup_eq_top_of_infinite`: infinitely many separated
+  indices.
 
 ## References
 
@@ -170,6 +172,22 @@ theorem hasSeparatedGrowthAt_expectedSup [PseudoMetricSpace T] (hX : IsGaussianP
   choose G hG hGA hlt using hF
   exact hstep hb'.ne_top hG hGA fun s =>
     ((ENNReal.lt_ofReal_iff_toReal_lt hb'.ne_top).1 (hlt s)).le
+
+/-- **Infinitely many separated indices.** If infinitely many indices of a centred Gaussian process
+have mutual canonical distances of at least `ε > 0`, then the expected supremum is infinite. -/
+theorem expectedSup_eq_top_of_infinite (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0)
+    {A : Set T} (hA : A.Infinite) {ε : ℝ} (hε : 0 < ε)
+    (hsep : A.Pairwise fun s t => ε ≤ canonicalDist X P s t) : expectedSup X P A = ∞ := by
+  have h (n : ℕ) : ENNReal.ofReal (ε * √(log (n + 1 : ℕ)) / 8) ≤ expectedSup X P A := by
+    obtain ⟨F, hFA, hF⟩ := hA.exists_subset_card_eq (n + 1)
+    have hne : F.Nonempty := Finset.card_pos.1 (by omega)
+    rw [← hF]
+    exact (ENNReal.ofReal_le_ofReal (hX.mul_sqrt_log_card_div_eight_le_integral_sup' h0 hne
+      fun s hs t ht => hsep (hFA hs) (hFA ht))).trans (ofReal_integral_sup'_le_expectedSup hne hFA)
+  have hlim : Filter.Tendsto (fun n : ℕ => ε * √(log (n + 1 : ℕ)) / 8) Filter.atTop Filter.atTop :=
+    ((Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp
+      (Filter.tendsto_add_atTop_nat 1)))).const_mul_atTop hε).atTop_div_const (by norm_num)
+  exact top_le_iff.1 (le_of_tendsto' (ENNReal.tendsto_ofReal_atTop.comp hlim) h)
 
 end ProbabilityTheory.IsGaussianProcess
 

@@ -5123,7 +5123,7 @@ Theorem~\ref{thm:vanhandel:gaussian-separated-union} for sets of one point, $\de
 \end{proof}
 
 \begin{definition}[Growth condition]\label{def:vanhandel:growth}
-  \lean{Metric.HasSeparatedGrowthAt, Metric.hasSeparatedGrowthAt_def}
+  \lean{Metric.HasSeparatedGrowthOn, Metric.HasSeparatedGrowthAt, Metric.hasSeparatedGrowthAt_def}
   \leanok
 \litsource{van Handel, Definition~6.37}
 A functional $F:2^T\to[0,\infty]$ satisfies the growth condition with constants $c,\alpha$ at the scale $\varepsilon$ if
@@ -5131,6 +5131,7 @@ for every $A\subseteq T$ and every finite nonempty $N\subseteq A$ with $d(s,t)>\
 \[
 F(A)\ge c\,\varepsilon\sqrt{\log|N|}+\min_{s\in N}F\big(A\cap B(s,\alpha\varepsilon)\big).
 \]
+We also use this condition for one set $A$ at a time.
 \end{definition}
 
 \begin{theorem}[Super-Sudakov inequality]\label{thm:vanhandel:super-sudakov}
@@ -5156,7 +5157,7 @@ Sudakov's inequality. The route of Problem~6.4 has no such restriction.
 \end{remark}
 
 \begin{theorem}[Super-Sudakov with sorted remainders]\label{thm:vanhandel:super-sudakov-sorted}
-  \lean{Metric.HasSeparatedGrowthAt.exists_equiv_fin}
+  \lean{Metric.HasSeparatedGrowthOn.exists_equiv_fin}
   \leanok
   \uses{def:vanhandel:growth}
 \litsource{van Handel, Corollary~6.17, for any functional with the growth condition}
@@ -5212,13 +5213,15 @@ $\mathrm{diam}(T)\le\sigma$; disjointness and the diameters of the $A_i$ are not
 \end{proof}
 
 \begin{theorem}[Partitioning scheme]\label{thm:vanhandel:partitioning-scheme}
-  \lean{Metric.HasSeparatedGrowthAt.exists_label, Metric.exists_labels_of_hasSeparatedGrowthAt,
+  \lean{Metric.HasSeparatedGrowthOn.exists_label, Metric.exists_labels_of_hasSeparatedGrowthOn,
+        Metric.chainingFunctional_le_of_hasSeparatedGrowthOn,
         Metric.chainingFunctional_le_of_hasSeparatedGrowthAt}
   \leanok
   \uses{def:vanhandel:growth, def:vanhandel:chaining-functional}
 \litsource{van Handel, Theorem~6.38}
 Let $F$ be monotone and satisfy the growth condition with $c>0$ and $0<\alpha\le\frac12$ at every scale. Then
-$\gamma_\alpha(T)\le\frac1c\big(2+\frac4\alpha\big)F(T)$.
+$\gamma_\alpha(T)\le\frac1c\big(2+\frac4\alpha\big)F(T)$. It is enough that the growth condition at the scale $\varepsilon$ holds for
+the sets of diameter at most $2\varepsilon/\alpha$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6527,6 +6530,222 @@ optimal for bounded densities when $d\ge3$. Problem~5.8(a) is Theorem~\ref{thm:v
 Problem~5.11(b),~(c) is Theorem~\ref{thm:vanhandel:entropy-divergence}.
 \end{remark}
 
+\section{Separated trees and ultrametric subsets (van Handel, Problems~6.12 and~6.13)}\label{sec:vanhandel:ultrametric}
+The lower bound of the majorizing measure theorem finds a tree in the index set. This section shows that the diameters of
+the nodes of the tree play no role, and that the leaves of the tree can be chosen such that they form almost an
+ultrametric space.
+
+\begin{lemma}[Pigeonhole principle for masses]\label{lem:vanhandel:mass-pigeonhole}
+  \lean{MeasureTheory.exists_measure_le_measure_univ_div_card}
+  \leanok
+\litsource{auxiliary result, used for van Handel, Problem~6.12}
+Among $n\ge1$ measurable sets which are almost disjoint for a measure $\mu$ there is one with mass at most $\mu(T)/n$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The sum of the masses is at most $\mu(T)$.
+\end{proof}
+
+\begin{definition}[Separated trees]\label{def:vanhandel:separated-tree}
+  \lean{Metric.HasSeparatedTree, Metric.separatedFunctional, Metric.separatedFunctional_def}
+  \leanok
+\litsource{van Handel, Problem~6.12, with real separations instead of the powers $\alpha^{\varkappa(A)}$}
+Finite separated trees of a set $A\subseteq T$ with separations of at most $\varepsilon$ are defined inductively. A single
+nonempty node has the value $0$. If $0<\delta\le\varepsilon$ and $C_1,\dots,C_n\subseteq A$, $n\ge1$, have mutual distances of at
+least $\delta$ and separated trees of the values $b_i$ with separations of at most $\alpha\delta$, then $A$ has a separated tree of
+the value $\delta\sqrt{\log n}+\min_ib_i$. Let $\gamma''_{0,\alpha}(A)$ be the supremum of the values of the separated trees of $A$.
+\end{definition}
+
+\begin{theorem}[Packing trees are separated trees]\label{thm:vanhandel:packing-separated}
+  \lean{Metric.HasPackingTree.hasSeparatedTree, Metric.packingFunctional_le_separatedFunctional}
+  \leanok
+  \uses{def:vanhandel:packing-tree, def:vanhandel:separated-tree}
+\litsource{van Handel, Problem~6.12(a), with an explicit constant}
+For $0\le\alpha<\frac12$ and $A\subseteq T$ we have $(1-2\alpha)\,\gamma''_\alpha(A)\le\gamma''_{0,2\alpha}(A)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The children $A\cap B(s,\alpha\varepsilon)$ of a node of a packing tree have distances of at least $(1-2\alpha)\varepsilon$. A node with
+two or more children which lies in a ball of radius $\rho$ has $\varepsilon\le2\rho$. So the separations below $A\cap B(s,\alpha\varepsilon)$ are at
+most $2\alpha(1-2\alpha)\varepsilon$. Nodes with one child are left out.
+\end{proof}
+
+\begin{theorem}[Separated trees and measures]\label{thm:vanhandel:separated-measure}
+  \lean{Metric.HasSeparatedTree.exists_mul_le_lintegral, Metric.separatedFunctional_le_iSup_lintegral_sqrt_log_measure}
+  \leanok
+  \uses{def:vanhandel:separated-tree}
+\litsource{van Handel, Problem~6.12(b), step in our proof}
+Let $0\le\alpha\le1$ and let $\mu$ be a measure on $T$ with $\mu(T)\le1$. Then for every $A\subseteq T$
+\[
+\frac{1-\alpha}2\,\gamma''_{0,\alpha}(A)\le\sup_{t\in A}\int_0^\infty\sqrt{\log\frac1{\mu(B(t,x))}}\,dx .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:mass-pigeonhole}
+We find for every separated tree of the value $b$ and separations of at most $\varepsilon$ a point $t\in A$ for which the integral
+over $(0,\varepsilon/2)$ is at least $\frac{1-\alpha}2b$. At a node with the children $C_1,\dots,C_n$ and the separation $\delta$ the sets
+$\{x:d(x,C_i)<\delta/2\}$ are disjoint. By Lemma~\ref{lem:vanhandel:mass-pigeonhole} one of them has mass at most $1/n$. For this $i$ take
+the point $t\in C_i$ given by the tree of $C_i$. The integral over $(0,\alpha\delta/2)$ is at least $\frac{1-\alpha}2b_i$. For
+$x<\delta/2$ the ball $B(t,x)$ has mass at most $1/n$, so the integral over $(\alpha\delta/2,\delta/2)$ is at least
+$\frac{1-\alpha}2\,\delta\sqrt{\log n}$.
+\end{proof}
+
+\begin{theorem}[Separated trees and chaining]\label{thm:vanhandel:separated-chaining}
+  \lean{Metric.separatedFunctional_le_chainingFunctional, Metric.separatedFunctional_le_packingFunctional}
+  \leanok
+  \uses{def:vanhandel:separated-tree, def:vanhandel:chaining-functional, def:vanhandel:packing-tree}
+\litsource{van Handel, Problem~6.12(b), (c), with explicit constants}
+Let $0\le\alpha<1$ and $A\subseteq T$. Then
+\[
+\gamma''_{0,\alpha}(A)\le\frac6{1-\alpha}\,\gamma_\beta(T)\quad(0<\beta<1),\qquad
+\gamma''_{0,\alpha}(A)\le\frac6{1-\alpha}\Big(2+\frac4\beta\Big)\gamma''_\beta(T)\quad\big(0<\beta\le\tfrac12\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:separated-measure, thm:vanhandel:measure-from-labels, thm:vanhandel:packing-growth}
+Theorem~\ref{thm:vanhandel:separated-measure} holds for every probability measure, and by
+Theorem~\ref{thm:vanhandel:measure-from-labels} there is a probability measure for which the right-hand side is almost at most $3\gamma_\beta(T)$. The
+second bound follows from $\gamma_\beta(T)\le(2+\frac4\beta)\gamma''_\beta(T)$ in Theorem~\ref{thm:vanhandel:packing-growth}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:separated-tree}
+The hint of the notes compares a separated tree with a labelled net directly. This needs the same parameter $\alpha$ and the
+same scales in both. The proof with a measure allows different parameters and arbitrary separations.
+\end{remark}
+
+\begin{theorem}[The ultrametric of a nested family]\label{thm:vanhandel:ultrametric-tree}
+  \lean{Set.sInter_mem_of_nested, PseudoMetric.exists_isUltra_of_nested, PseudoMetric.exists_isUltra_of_finite_nested}
+  \leanok
+\litsource{van Handel, Problem~6.13(a), also for infinite sets}
+Let $\mathcal T$ be a family of subsets of a set $U$ such that two sets of $\mathcal T$ with a common point are always comparable.
+For $u,v\in U$ let $A(u,v)=\bigcap\{C\in\mathcal T:u,v\in C\}$.
+(a) Suppose that $A(u,v)\in\mathcal T$ for all $u,v$. If $\delta$ is monotone on $\mathcal T$ and $\delta(A(u,u))=0$ for all $u$, then
+$d(u,v)=\delta(A(u,v))$ satisfies $d(u,w)\le\max\{d(u,v),d(v,w)\}$ and is a pseudometric.
+(b) If $\mathcal T$ is finite and contains $U$, then $A(u,v)\in\mathcal T$. If moreover $\{u\}\in\mathcal T$ and $\delta(\{u\})=0$ for all
+$u$, and $\delta$ is strictly monotone on $\mathcal T$, then $d$ is a metric.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sets $A(u,v)$ and $A(v,w)$ contain $v$, so one of them contains the other. The larger one contains $u$ and $w$, hence
+$A(u,w)$. In (b) a smallest set of $\mathcal T$ which contains $u$ and $v$ is contained in every other such set.
+\end{proof}
+
+\begin{theorem}[Every ultrametric comes from its balls]\label{thm:vanhandel:ultrametric-balls}
+  \lean{IsUltrametricDist.closedBall_subset_or_subset, IsUltrametricDist.sInter_closedBall_eq,
+        IsUltrametricDist.diam_closedBall_dist, IsUltrametricDist.strictMonoOn_diam}
+  \leanok
+\litsource{van Handel, Problem~6.13(b), also for infinite spaces}
+Let $(U,d)$ be an ultrametric space and let $\mathcal T$ be the family of the balls $B(u,d(u,v))$, $u,v\in U$. Two sets of
+$\mathcal T$ with a common point are comparable. The intersection of the sets in $\mathcal T$ which contain $u$ and $v$ is
+$B(u,d(u,v))$, and its diameter is $d(u,v)$. The diameter is strictly monotone on $\mathcal T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every point of a ball is a centre of the ball. So two balls with a common point have a common centre and are comparable, and a
+ball which contains $u$ and $v$ has the form $B(u,r)$ with $r\ge d(u,v)$. The points of $B(u,r)$ have distances of at most $r$.
+\end{proof}
+
+\begin{definition}[Embedding in an ultrametric space]\label{def:vanhandel:ultrametric-distortion}
+  \lean{Metric.HasUltrametricDistortion, Metric.hasUltrametricDistortion_def,
+        Metric.HasUltrametricDistortion.exists_metricSpace}
+  \leanok
+\litsource{van Handel, Problem~6.13, before part (c)}
+A subset $U$ of a metric space $(T,d)$ embeds with distortion $K$ in an ultrametric space if there is an ultrametric $d_u$ with
+$d_u\le K\,d$ and $d\le K\,d_u$ on $U$.
+\end{definition}
+
+\begin{lemma}[Gluing ultrametrics]\label{lem:vanhandel:ultrametric-glue}
+  \lean{PseudoMetric.exists_isUltra_glue, Metric.HasUltrametricDistortion.biUnion}
+  \leanok
+  \uses{def:vanhandel:ultrametric-distortion}
+\litsource{step in our proof of van Handel, Problem~6.13(c)}
+(a) Let $d_k$ be ultrametrics on the parts of a partition and $D\ge0$. Then $\min(d_k,D)$ on the part $k$, and $D$ for two points of
+different parts, define an ultrametric. (b) Let $0<\alpha\le\frac14$, let the points of $N\ne\emptyset$ have mutual distances of more
+than $\varepsilon>0$, and let the sets $V_s\subseteq B(s,\alpha\varepsilon)$, $s\in N$, embed with distortion $\frac1\alpha$ in ultrametric
+spaces. If the union of the $V_s$ has diameter at most $2\varepsilon/\alpha$, then it embeds with distortion $\frac1\alpha$ in an
+ultrametric space.
+\end{lemma}
+\begin{proof}
+  \leanok
+For (b) take $D=2\varepsilon$ in (a). On $V_s$ the ultrametric $d_s$ is at most $\frac1\alpha\cdot2\alpha\varepsilon=D$, so nothing changes there.
+Points of different sets have distances between $(1-2\alpha)\varepsilon\ge\alpha D$ and $2\varepsilon/\alpha=D/\alpha$.
+\end{proof}
+
+\begin{theorem}[Chaining and ultrametric subsets]\label{thm:vanhandel:ultrametric-chaining}
+  \lean{Metric.chainingFunctional_le_iSup_hasUltrametricDistortion}
+  \leanok
+  \uses{def:vanhandel:growth, def:vanhandel:chaining-functional, def:vanhandel:ultrametric-distortion}
+\litsource{van Handel, Problem~6.13(c), for any functional with the growth condition}
+Let $0<\alpha\le\frac14$, and let the monotone functional $G$ satisfy the growth condition with the constants $c>0$ and $4\alpha$ at
+every scale. Then
+\[
+\gamma_\alpha(T)\le\frac1c\Big(4+\frac8\alpha\Big)\sup_UG(U),
+\]
+where $U$ runs over the finite subsets of $T$ which embed with distortion $\frac1\alpha$ in an ultrametric space.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:partitioning-scheme, lem:vanhandel:ultrametric-glue}
+Let $F(A)$ be the supremum of $G(U)$ over these sets $U\subseteq A$. We show that $F$ satisfies the growth condition with the
+constants $\frac c2$ and $\alpha$ at the scale $\varepsilon$ for the sets $A$ of diameter at most $2\varepsilon/\alpha$. This is enough for
+Theorem~\ref{thm:vanhandel:partitioning-scheme}. Let $N\subseteq A$ have distances of more than $\varepsilon$, let
+$b<\min_{s\in N}F(A\cap B(s,\alpha\varepsilon))$, and choose sets $V_s\subseteq A\cap B(s,\alpha\varepsilon)$ with $G(V_s)>b$ and points
+$q_s\in V_s$. By Lemma~\ref{lem:vanhandel:ultrametric-glue} the union $V$ of the sets $V_s$ is one of the sets in the
+definition of $F(A)$. The points $q_s$ have distances of more than $\frac\varepsilon2$, and $V_s\subseteq B(q_s,4\alpha\frac\varepsilon2)$. The
+growth condition of $G$ for the set $V$ at the scale $\frac\varepsilon2$ gives $G(V)\ge\frac c2\varepsilon\sqrt{\log|N|}+b$.
+\end{proof}
+
+\begin{theorem}[Gaussian processes and ultrametric subsets]\label{thm:vanhandel:ultrametric-gaussian}
+  \lean{ProbabilityTheory.IsGaussianProcess.chainingFunctional_le_iSup_hasUltrametricDistortion,
+        ProbabilityTheory.IsGaussianProcess.expectedSup_le_iSup_hasUltrametricDistortion,
+        ProbabilityTheory.IsGaussianProcess.exists_hasUltrametricDistortion_lt,
+        ProbabilityTheory.IsGaussianProcess.exists_hasUltrametricDistortion_le}
+  \leanok
+  \uses{def:vanhandel:expected-sup, def:vanhandel:ultrametric-distortion}
+\litsource{van Handel, Problem~6.13(c), with explicit constants}
+Let $X$ be a centred Gaussian process on $T$ with its canonical distance. Then $G(T)\le11264\,\sup_UG(U)$, where $U$ runs over the
+finite subsets of $T$ which embed with distortion $16$ in an ultrametric space. If $T\ne\emptyset$ and $G(T)<\infty$, then there is one
+such $U\ne\emptyset$ with
+\[
+G(U)\le G(T)\le22528\,G(U).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:ultrametric-chaining, thm:vanhandel:super-sudakov, thm:vanhandel:majorizing}
+By Theorem~\ref{thm:vanhandel:super-sudakov} the functional $G$ satisfies the growth condition with $c=\frac1{16}$ and
+$4\alpha=\frac14$. Combine Theorem~\ref{thm:vanhandel:ultrametric-chaining} for $\alpha=\frac1{16}$ with the upper bound of
+Theorem~\ref{thm:vanhandel:majorizing}. For the last statement choose $U$ with $11264\,G(U)>\frac12G(T)$. If $G(T)=0$, one
+point is enough.
+\end{proof}
+
+\begin{theorem}[One finite set is not enough in general]\label{thm:vanhandel:ultrametric-infinite}
+  \lean{ProbabilityTheory.expectedSup_ne_top_of_finite, ProbabilityTheory.IsGaussianProcess.expectedSup_eq_top_of_infinite,
+        ProbabilityTheory.iIndepFun.mul_expectedSup_finset_lt_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{counterexample to van Handel, Problem~6.13(c), without $G(T)<\infty$}
+(a) $G(U)<\infty$ for every finite set $U$. (b) If infinitely many indices of a centred Gaussian process have mutual distances of
+at least $\varepsilon>0$, then $G(T)=\infty$. (c) Let $X_t$, $t\in T$, be infinitely many independent standard Gaussian variables. Then
+$K\,G(U)<G(T)$ for every constant $K$ and every finite $U\subseteq T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{cor:vanhandel:sudakov}
+A finite set has finitely many subsets. For (b) use Corollary~\ref{cor:vanhandel:sudakov} for sets of $n$ of these indices and let
+$n\to\infty$. In (c) the distance of two different indices is $\sqrt2$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:ultrametric-infinite}
+The notes state Problem~6.13(c) for every separable Gaussian process. By Theorem~\ref{thm:vanhandel:ultrametric-infinite} the
+hypothesis $G(T)<\infty$ is necessary for one finite set $U$. Without it there is for every number $b<G(T)$ a finite set $U$ which
+embeds with distortion $16$ and satisfies $11264\,G(U)>b$. The hint of the notes changes the definition of a packing tree. We
+apply the partitioning scheme directly to the supremum over the sets $U$, for which the growth condition is needed only for
+sets of small diameter.
+\end{remark}
+
 \section{Stationary Gaussian processes (van Handel, Theorem~6.16)}
 
 \begin{lemma}[Covering numbers at two scales]\label{lem:vanhandel:covering-two-scales}
@@ -6667,6 +6886,226 @@ Apply Theorem~\ref{thm:vanhandel:hull-partitions} to the partitions of
 Theorem~\ref{thm:vanhandel:majorizing-admissible}. For the second statement take $T=K$, $X_x=\langle x,g\rangle$ and the
 inclusion of $K$.
 \end{proof}
+
+\section{Rectangles, local entropy and a nonstationary sequence (van Handel, Problems~6.5--6.9)}
+\label{sec:vanhandel:local-entropy}
+
+\begin{theorem}[The width of a rectangle]\label{thm:vanhandel:rectangle-width}
+  \lean{OrthonormalBasis.iSup_inner_abs_inner_eq, OrthonormalBasis.gaussianWidth_abs_inner_eq}
+  \leanok
+\litsource{van Handel, Problem~6.5(a)}
+Let $b_1,\dots,b_n$ be an orthonormal basis of a Euclidean space, $a_1,\dots,a_n\ge0$, and let
+$A=\{x:|\langle b_i,x\rangle|=a_i\text{ for all }i\}$ be the set of the corners of the rectangle with the half sides $a_i$.
+For every vector $g$, $\sup_{x\in A}\langle g,x\rangle=\sum_ia_i|\langle g,b_i\rangle|$. For a standard Gaussian vector $g$,
+\[
+  \mathbf E\sup_{x\in A}\langle g,x\rangle=\sqrt{\tfrac2\pi}\,\sum_ia_i .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum is attained at the corner for which the coordinate $i$ has the sign of $\langle g,b_i\rangle$. The mean of
+$|\langle g,b_i\rangle|$ is $\sqrt{2/\pi}$.
+\end{proof}
+
+\begin{theorem}[The entropy integral of a rectangle]\label{thm:vanhandel:rectangle-entropy}
+  \lean{OrthonormalBasis.lintegral_sqrt_log_coveringNumber_abs_inner_eq_le,
+        OrthonormalBasis.ofReal_mul_sum_le_lintegral_sqrt_log_coveringNumber_abs_inner_eq}
+  \leanok
+  \uses{thm:vanhandel:rectangle-width}
+\litsource{van Handel, Problem~6.5(b)}
+For the corners $A$ of the rectangle in Theorem~\ref{thm:vanhandel:rectangle-width}, with covers of $A$ by balls about points
+of $A$,
+\[
+  \frac19\sqrt{\tfrac2\pi}\,\sum_ia_i\le\int_0^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon
+  \le256\sqrt{\tfrac2\pi}\,\sum_ia_i .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:rectangle-width, thm:vanhandel:fernique, thm:vanhandel:dudley-expected-sup, thm:vanhandel:width-hull}
+The lower bound is Theorem~\ref{thm:vanhandel:dudley-expected-sup}. For two corners, the reflections in the coordinates in
+which they differ compose to an isometry of $A$ which maps one to the other. So the process is stationary, and the upper
+bound is Theorem~\ref{thm:vanhandel:fernique}.
+\end{proof}
+
+\begin{theorem}[Sudakov's inequality is not sharp for rectangles]\label{thm:vanhandel:rectangle-sudakov}
+  \lean{OrthonormalBasis.coveringNumber_abs_inner_eq_le_two_pow,
+        OrthonormalBasis.mul_sqrt_log_coveringNumber_abs_inner_eq_le}
+  \leanok
+\litsource{van Handel, Problem~6.5(d), stated there for $a_k=1/k$}
+Let $A$ be the set of the corners of the rectangle with the half sides $a_i$.
+\begin{enumerate}
+\item If $\sum_{i\notin S}(2a_i)^2\le\varepsilon^2$ for a set $S$ of indices, then $N(A,\varepsilon)\le2^{|S|}$.
+\item If the half sides can be numbered such that the $k$-th one is at most $c/k$, $k\ge1$, then
+$\varepsilon\sqrt{\log N(A,\varepsilon)}\le3c$ for every $\varepsilon\ge0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first part, the corners whose coordinates outside of $S$ are positive form an $\varepsilon$-net. For the second
+part let $S$ contain the first $m=\lfloor8c^2/\varepsilon^2\rfloor$ half sides. Since
+$\sum_{k>m}k^{-2}\le2/(m+1)$, the other half sides satisfy the hypothesis of the first part. Therefore
+$\varepsilon^2\log N(A,\varepsilon)\le8c^2\log2\le9c^2$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:rectangle}
+For the half sides $1,\frac12,\dots,\frac1n$ the width is $\sqrt{2/\pi}\sum_{k\le n}\frac1k\ge\sqrt{2/\pi}\,\log(n+1)$. So the
+lower bound of Sudakov's inequality stays bounded while the width tends to infinity, and the entropy integral has the
+correct order. Problem~6.5(c) asks for an attempt to compute the entropy integral directly; it contains no statement.
+\end{remark}
+
+\begin{theorem}[Partitions from covers]\label{thm:vanhandel:partitions-from-covers}
+  \lean{Metric.exists_labels_of_forall_exists, Metric.exists_label_of_externalCoveringNumber_ne_top,
+        Metric.exists_labels_of_externalCoveringNumber_closedBall_ne_top,
+        Metric.chainingFunctional_le_tsum_add_iSup_tsum_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.8, construction of the labelled net}
+Let $\alpha>0$ and let $T$ have diameter at most $2r$. Then
+\[
+  \gamma_\alpha(T)\le\sum_{n\ge0}r\alpha^n+\sup_{t\in T}\ \sum_{n\ge0}r\alpha^n
+  \sqrt{\log N\big(B(t,2r\alpha^n),r\alpha^{n+1}\big)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+A part of level $n$ which contains $t$ has diameter at most $2r\alpha^n$, so it is contained in $B(t,2r\alpha^n)$. Cover it
+by balls of radius $r\alpha^{n+1}$, number the balls, and let $\ell_n(s)$ be the number of a ball which contains $s$. Two
+points of the part with the same label are at distance at most $2r\alpha^{n+1}$, so the construction can be repeated.
+The recursion over the levels is a general statement about partitions, which is also used for
+Theorem~\ref{thm:vanhandel:partitioning-scheme}.
+\end{proof}
+
+\begin{theorem}[The chaining functional and entropy integrals]\label{thm:vanhandel:chaining-functional-entropy}
+  \lean{Metric.chainingFunctional_le_iSup_lintegral_externalCoveringNumber_closedBall,
+        Metric.chainingFunctional_le_lintegral_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.8}
+Let $0<\alpha\le\frac12$ and $c\ge2\alpha^{-2}$. Then
+\[
+  \gamma_\alpha(T)\le\frac{2+1/\alpha}{1-\alpha}\ \sup_{t\in T}\int_0^\infty\sqrt{\log N(B(t,c\varepsilon),\varepsilon)}\,d\varepsilon
+  \le\frac{2+1/\alpha}{1-\alpha}\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:partitions-from-covers}
+Let $F$ be the supremum of the local entropy integrals. If $d(s,t)=d$ and $d/8<\varepsilon<d/2$, then $B(t,c\varepsilon)$
+contains $s$ and is not covered by one ball of radius $\varepsilon$. So $d\le4F$, and
+Theorem~\ref{thm:vanhandel:partitions-from-covers} applies with $r=2F$. For
+$r\alpha^{n+2}<\varepsilon\le r\alpha^{n+1}$ the covering number in this theorem is at most
+$N(B(t,c\varepsilon),\varepsilon)$, because $2r\alpha^n\le c\,r\alpha^{n+2}$. The length of this interval is
+$\alpha(1-\alpha)\,r\alpha^n$, so the sum over $n$ is at most $F/(\alpha(1-\alpha))$.
+\end{proof}
+
+\begin{theorem}[Chaining with local covering numbers]\label{thm:vanhandel:local-chaining}
+  \lean{ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~6.7(a), stated there for Gaussian processes}
+Let $(X_t)$ be centred and subgaussian. Then for every $A\subseteq T$
+\[
+  G(A)\le80\,\sup_{t\in T}\int_0^\infty\sqrt{\log N(B(t,8\varepsilon),\varepsilon)}\,d\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:labelled-chaining, thm:vanhandel:chaining-functional-entropy}
+Combine Theorems~\ref{thm:vanhandel:labelled-chaining} and~\ref{thm:vanhandel:chaining-functional-entropy} for
+$\alpha=\frac12$.
+\end{proof}
+
+\begin{lemma}[Variables with logarithmic decay]\label{lem:vanhandel:logarithmic-decay}
+  \lean{ProbabilityTheory.lintegral_iSup_ofReal_le_of_mul_sqrt_log_le,
+        ProbabilityTheory.expectedSup_univ_le_of_mul_sqrt_log_le}
+  \leanok
+\litsource{van Handel, proof of Lemma~6.31, without the process}
+Let $Y_k$, $k\ge0$, be centred and subgaussian with variance proxies $\sigma_k^2$, and let $\sigma_k\sqrt{\log(k+2)}\le a$ for
+all $k$. Then $\mathbf E\sup_k(Y_k)_+\le4a$. No independence is assumed.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:chaining-excess}
+Apply Lemma~\ref{lem:vanhandel:chaining-excess} with the levels $2\sqrt{\log(k+2)}$.
+\end{proof}
+
+\begin{theorem}[A nonstationary sequence]\label{thm:vanhandel:logarithmic-sequence}
+  \lean{ProbabilityTheory.expectedSup_logarithmicSequence_le,
+        ProbabilityTheory.canonicalDist_mul_sq_of_orthonormal,
+        ProbabilityTheory.lintegral_sqrt_log_externalCoveringNumber_logarithmicSequence_eq_top,
+        ProbabilityTheory.expectedSup_logarithmicSequence_ball_eq_zero}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~6.6}
+Let $X_n=g_n/\sqrt{1+\log n}$ for $n\ge1$.
+\begin{enumerate}
+\item If the variables $g_n$ are centred and subgaussian with variance proxy $1$, then $\mathbf E\sup_nX_n\le4$.
+\item If the variables $g_n$ are orthonormal in $L^2$, then
+$\int_0^\infty\sqrt{\log N(\mathbb N,d,\varepsilon)}\,d\varepsilon=\infty$ for the canonical distance $d$ of $X$.
+\item If they are also centred, then the expected supremum of $X$ over the ball
+$\{n:d(m,n)\le\varepsilon\}$ is $0$ for every $\varepsilon<1/\sqrt{1+\log m}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:logarithmic-decay, thm:vanhandel:local-orthogonal, thm:vanhandel:entropy-divergence}
+The first part is Lemma~\ref{lem:vanhandel:logarithmic-decay}, since $\log(n+1)\le1+\log n$. For $m\ne n$,
+$d(m,n)^2=\frac1{1+\log m}+\frac1{1+\log n}$. This is more than $\varepsilon^2$ in the third part, so the ball is $\{m\}$.
+For the second part, Theorem~\ref{thm:vanhandel:local-orthogonal} gives
+$N(\mathbb N,d,\varepsilon)\ge\exp(\frac13\varepsilon^{-2})$ for small $\varepsilon$, and
+Theorem~\ref{thm:vanhandel:entropy-divergence} applies.
+\end{proof}
+
+\begin{theorem}[Local covering numbers of the sequence]\label{thm:vanhandel:local-orthogonal}
+  \lean{Metric.ofReal_exp_le_externalCoveringNumber_closedBall_of_dist_sq_eq,
+        Metric.setLIntegral_sqrt_log_externalCoveringNumber_range_eq_top_of_dist_sq_eq,
+        Metric.iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall_eq_top_of_dist_sq_eq,
+        ProbabilityTheory.iSup_lintegral_sqrt_log_externalCoveringNumber_logarithmicSequence_eq_top}
+  \leanok
+\litsource{van Handel, Problem~6.7(c)}
+Let $z_1,z_2,\dots$ be points of a metric space with
+$d(z_m,z_n)^2=\frac1{1+\log m}+\frac1{1+\log n}$ for $m\ne n$, and let $Z$ be the set of these points.
+\begin{enumerate}
+\item If $15\varepsilon^2\le1$ and $1/\sqrt{1+\log m}\le\varepsilon$, then
+$N(Z\cap B(z_m,2\varepsilon),\varepsilon)\ge\exp(\frac13\varepsilon^{-2})$.
+\item For every $c\ge2$, $\sup_m\int_0^\infty\sqrt{\log N(Z\cap B(z_m,c\varepsilon),\varepsilon)}\,d\varepsilon=\infty$.
+\end{enumerate}
+In particular the bound of Theorem~\ref{thm:vanhandel:local-chaining} is infinite for the sequence in
+Theorem~\ref{thm:vanhandel:logarithmic-sequence}, whose expected supremum is finite.
+\end{theorem}
+\begin{proof}
+  \leanok
+There are more than $\exp(\frac13\varepsilon^{-2})$ numbers $n$ with $\frac13\varepsilon^{-2}\le1+\log n<\frac12\varepsilon^{-2}$.
+The points $z_n$ with these numbers are in $B(z_m,2\varepsilon)$, and their mutual distances are more than
+$2\varepsilon$, so no two of them are in one ball of radius $\varepsilon$. For the second part put
+$a_m=1/\sqrt{1+\log m}$. The integral is at least $\int_{a_m}^{1/4}\frac{d\varepsilon}{2\varepsilon}=\frac12\log\frac1{4a_m}$.
+\end{proof}
+
+\begin{theorem}[A labelled net for the sequence]\label{thm:vanhandel:logarithmic-net}
+  \lean{Metric.chainingFunctional_le_of_dist_le_div_sqrt_log,
+        ProbabilityTheory.chainingFunctional_logarithmicSequence_le}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.9}
+Let the points of $T$ be numbered by different integers $n\ge1$, and let the distance of two points with the smaller number
+$n$ be at most $K/\sqrt{\log(n+1)}$. Then $\gamma_\alpha(T)\le\frac{2K}{\alpha(1-\alpha)}$ for $0<\alpha<1$. For the sequence in
+Theorem~\ref{thm:vanhandel:logarithmic-sequence}, with orthonormal $g_n$, this holds with $K=2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+At the level $k$ give the point with the number $n$ the label $n$ if $\alpha^k\sqrt{\log(n+1)}<1$, and the label $0$
+otherwise. Two different points with the same labels at the levels below $k$ have a distance of at most
+$K\alpha^{k-1}$, so this is a labelling at the scale $r=K/\alpha$. For a fixed point, the sum of the numbers
+$\alpha^k\sqrt{\log(n+1)}$ which are less than $1$ is at most $1/(1-\alpha)$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:logarithmic-sequence}
+In Lean the sequences start with the number $0$, so $\log n$ is written $\log(n+1)$. The index space of the metric
+statements is any space with an enumeration for which the distance is the canonical distance of $X$. The Gaussian law
+of the variables $g_n$ is not used. Independent standard Gaussian variables satisfy all hypotheses. Problem~6.7(b), which
+asks for a process on the leaves of an irregular tree, is not formalized.
+\end{remark}
 
 \section{The dual Sudakov inequality (van Handel, Problem~6.3)}\label{sec:vanhandel:dual-sudakov}
 
@@ -7594,6 +8033,140 @@ integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower 
 Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
 \end{proof}
 
+\section{Covering numbers in the supremum norm (van Handel, Problem~7.16(a) and~(b))}
+\label{sec:vanhandel:sup-norm-covering}
+
+\begin{lemma}[The norm of $L^p$ and the supremum norm]\label{lem:vanhandel:lp-sup}
+  \lean{MeasureTheory.enorm_mul_measure_singleton_rpow_le_eLpNorm,
+        MeasureTheory.enorm_le_exp_one_mul_eLpNorm_uniformOn}
+  \leanok
+\litsource{van Handel, Problem~7.16(a)}
+Let $0<p<\infty$. For every measure $\mu$ and every function $f$ with values in a normed group,
+$\|f(x)\|\,\mu\{x\}^{1/p}\le\|f\|_{L^p(\mu)}$. If $\mu$ is the uniform distribution on a set of $n$ points and
+$p\ge\log n$, then $e^{-1}\|f(x)\|\le\|f\|_{L^p(\mu)}$ for every $x$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate $\|f\|^p$ over $\{x\}$. For the uniform distribution $\mu\{x\}^{1/p}=n^{-1/p}\ge e^{-1}$.
+\end{proof}
+
+\begin{theorem}[Covering numbers in the supremum norm]\label{thm:vanhandel:sup-norm-covering}
+  \lean{FunctionClass.log_card_le_of_forall_exists_le_abs_sub, FunctionClass.exists_finset_cover_forall_abs_sub_lt}
+  \leanok
+\litsource{van Handel, Problem~7.16(b)}
+Let $F$ be a class of functions on a set of $n$ points with values in $[-a,a]$, let $0<\varepsilon\le a$, and let every set
+which $F$ shatters at the scale $\varepsilon$ have at most $d\le n$ points. Then there is a finite $G\subseteq F$ with
+\[
+  \log|G|\le2d\,\max(2,\log n)\,\log\frac{4e^2an}{\varepsilon d}
+\]
+such that every $f\in F$ satisfies $\max_x|f(x)-g(x)|<17e\,\varepsilon$ for some $g\in G$. The same bound holds for every
+finite $G\subseteq F$ whose elements have mutual distances of at least $17e\,\varepsilon$ in the supremum norm.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:lp-sup, thm:vanhandel:count-l1}
+Let $p=\max(2,\log n)$. By Lemma~\ref{lem:vanhandel:lp-sup} the elements of $G$ are at least $17\varepsilon$ apart in $L^p$ of the
+uniform distribution. Apply Theorem~\ref{thm:vanhandel:count-l1} and take logarithms. A maximal separated subset
+of $F$ is a net.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:sup-norm-covering}
+The factor $\log n$ of the notes is replaced by $\max(2,\log n)$, because Theorem~\ref{thm:vanhandel:count-l1} needs
+$p\ge2$. The improvement to $(\log n)^{1+\delta}$ in Problem~7.16(c)--(e) is not formalized.
+\end{remark}
+
+\section{Iteration of Sudakov's inequality (van Handel, Problem~7.17)}
+\label{sec:vanhandel:sudakov-iteration}
+
+\begin{theorem}[Iteration over the scales]\label{thm:vanhandel:entropy-iteration}
+  \lean{Metric.externalCoveringNumber_le_mul_iSup_inter_closedEBall, Metric.log_externalCoveringNumber_le_sum}
+  \leanok
+\litsource{van Handel, Section~7.4, the iteration method for covering numbers}
+Let $A$ be a subset of a pseudometric space, $\rho_0,\rho_1,\dots\ge0$ and $n\ge0$. Then
+\[
+  \log N(A,\rho_0)\le\sum_{k<n}\log\sup_xN\big(A\cap B(x,\rho_{k+1}),\rho_k\big)+\log N(A,\rho_n).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $A$ be covered by balls of radius $\rho_{k+1}$, and cover the part of $A$ in each of them by balls of radius $\rho_k$.
+\end{proof}
+
+\begin{theorem}[Iteration of a growth condition]\label{thm:vanhandel:growth-iteration}
+  \lean{Metric.HasSeparatedGrowthAt.log_externalCoveringNumber_le,
+        Metric.HasSeparatedGrowthAt.log_iSup_externalCoveringNumber_le,
+        Metric.log_externalCoveringNumber_le_sum_localModulus,
+        Metric.log_externalCoveringNumber_le_lintegral_localModulus}
+  \leanok
+  \uses{def:vanhandel:growth}
+\litsource{van Handel, Problem~7.17(b), for a general functional}
+Let $F$ satisfy the growth condition with $c>0$ at every scale, let $A\subseteq T$ and
+$\omega(r)=\sup_{x\in T}F(A\cap B(x,r))$. If $A$ is contained in a ball of radius $2^n\varepsilon$, $\varepsilon>0$, then
+\[
+  \log N(A,\varepsilon)\le\sum_{k<n}\Big(\frac{\omega(2^{k+1}\varepsilon)}{c\,2^k\varepsilon}\Big)^2 .
+\]
+If $F$ is also monotone and $A$ is contained in a ball of radius $R$, then
+$\log N(A,\varepsilon)\le\frac8{c^2}\int_\varepsilon^{2R}\omega(2x)^2x^{-3}\,dx$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:entropy-iteration}
+The growth condition for a maximal separated subset gives $\log N(B,\varepsilon)\le(F(B)/(c\varepsilon))^2$ for every set $B$.
+Apply this to the sets $A\cap B(x,2^{k+1}\varepsilon)$ in Theorem~\ref{thm:vanhandel:entropy-iteration} with
+$\rho_k=2^k\varepsilon$. The function $\omega$ is increasing, so the term with the number $k$ is at most a constant times the
+integral over $(2^k\varepsilon,2^{k+1}\varepsilon]$.
+\end{proof}
+
+\begin{theorem}[Iteration of Sudakov's inequality]\label{thm:vanhandel:sudakov-iteration}
+  \lean{ProbabilityTheory.IsGaussianProcess.log_externalCoveringNumber_le_sum_expectedSup,
+        ProbabilityTheory.IsGaussianProcess.log_externalCoveringNumber_le_lintegral_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~7.17(b)}
+Let $X$ be a centred Gaussian process with the canonical distance, $A\subseteq T$ and
+$\omega(r)=\sup_{x\in T}G(A\cap B(x,r))$. Then the bounds of Theorem~\ref{thm:vanhandel:growth-iteration} hold for
+$F=G$ and $c=\frac1{16}$. The constant in front of the integral is $2048$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:growth-iteration, thm:vanhandel:super-sudakov}
+Theorem~\ref{thm:vanhandel:super-sudakov} is the growth condition.
+\end{proof}
+
+\begin{theorem}[The Euclidean ball]\label{thm:vanhandel:ball-entropy}
+  \lean{ProbabilityTheory.expectedSup_inner_stdGaussian_closedBall_zero_one,
+        ProbabilityTheory.sqrt_two_mul_finrank_div_pi_le_integral_norm_stdGaussian,
+        TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall}
+  \leanok
+\litsource{van Handel, Problem~7.17(a)}
+Let $E$ be a Euclidean space of dimension $n$ and $g$ a standard Gaussian vector in $E$. The expected supremum of
+$\langle x,g\rangle$ over the unit ball is $\mathbf E\|g\|\ge\sqrt{2n/\pi}$, so Sudakov's inequality for the unit ball gives at best a
+bound of the order $n/\varepsilon^2$ for $\log N(B(0,1),\varepsilon)$. In every normed space of dimension $n$,
+$N(B(x,r),\varepsilon)\ge(r/\varepsilon)^n$, that is $\log N(B(x,r),\varepsilon)\ge n\log(r/\varepsilon)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum of $\langle x,g\rangle$ over the unit ball is $\|g\|$. The lower bound of the covering number is a comparison
+of volumes, from Tau Ceti.
+\end{proof}
+
+\begin{theorem}[Iteration for subsets of a Euclidean space]\label{thm:vanhandel:ball-iteration}
+  \lean{ProbabilityTheory.expectedSup_inner_stdGaussian_closedBall_le,
+        ProbabilityTheory.log_externalCoveringNumber_le_of_subset_closedBall}
+  \leanok
+\litsource{van Handel, Problem~7.17(c), stated there for the unit ball}
+In a Euclidean space of dimension $n$, the expected supremum of $\langle x,g\rangle$ over a ball of radius $r$ is at most
+$r\,\mathbf E\|g\|\le r\sqrt n$. If $A$ is contained in a ball of radius $2^k\varepsilon$, then
+$\log N(A,\varepsilon)\le1024\,n\,k$. For the unit ball and $\varepsilon=2^{-k}$ this is a multiple of
+$n\log(1/\varepsilon)$, which is the order of the lower bound in Theorem~\ref{thm:vanhandel:ball-entropy}.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:sudakov-iteration}
+The centre of the ball contributes a centred variable, and $\langle x,g\rangle\le\|x\|\|g\|$. So every term of the sum in
+Theorem~\ref{thm:vanhandel:sudakov-iteration} is at most $(32\sqrt n)^2$.
+\end{proof}
+
 \section{Universality with any number of moments (van Handel, Problems~9.1--9.3)}\label{sec:vanhandel:lindeberg-moments}
 
 Theorem~9.2 of the notes, for independent variables with the same mean and variance, is Theorem~\ref{thm:sg:lindeberg}, where
@@ -7773,6 +8346,71 @@ vanishes, take a limit. For the second part, the minimum is the opposite of the 
 $b\le n^2\cdot n^{-9/2}\rho$.
 \end{proof}
 
+\section{Convergence through subsequences (van Handel, Problem~9.4)}\label{sec:vanhandel:vague}
+
+\begin{theorem}[Convergent subsequences with the same limit]\label{thm:vanhandel:subsequences}
+  \lean{tendsto_of_forall_strictMono_tendsto_eq,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_strictMono_tendsto_eq}
+  \leanok
+\litsource{van Handel, Problem~9.4(a), stated there for probability measures on $[-1,1]$}
+In a sequentially compact space, a sequence converges to $a$ if each of its convergent subsequences converges to $a$. In
+particular, a sequence of probability measures on a compact metrizable space converges weakly to $\sigma$ if each of its weakly
+convergent subsequences converges to $\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every subsequence has a convergent subsequence, whose limit is $a$. Therefore no subsequence stays outside of a neighbourhood
+of $a$.
+\end{proof}
+
+\begin{theorem}[Mass that escapes to infinity]\label{thm:vanhandel:escaping-mass}
+  \lean{MeasureTheory.hasVagueLimit_dirac_zero, MeasureTheory.not_tendsto_diracProba_of_tendsto_cocompact}
+  \leanok
+\litsource{van Handel, Problem~9.4(b)}
+If the points $x_n$ of a locally compact, second countable Hausdorff space leave every compact set, then
+$\delta_{x_n}\to0$ vaguely, and the sequence $\delta_{x_n}$ has no weak limit. This applies to every subsequence, so
+$\delta_{x_n}$ has no weakly convergent subsequence.
+\end{theorem}
+\begin{proof}
+  \leanok
+A continuous function of compact support vanishes at $x_n$ for all large $n$. A weak limit would also be the vague limit
+$0$, but it is a probability measure.
+\end{proof}
+
+\begin{theorem}[Vague compactness]\label{thm:vanhandel:vague-compactness}
+  \lean{MeasureTheory.exists_strictMono_hasVagueLimit}
+  \leanok
+\litsource{van Handel, Problem~9.4(c), stated there for measures on $\mathbb R$}
+Every sequence of probability measures on a locally compact, second countable Hausdorff space has a subsequence which converges
+vaguely to a regular measure of mass at most $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+This is the compactness of the weak topology on the one-point compactification. The limit on the compactification can
+have mass at the point at infinity, which is removed. The notes use the compactification of $\mathbb R$ by $\tanh$.
+\end{proof}
+
+\begin{theorem}[Vaguely convergent subsequences with the same limit]\label{thm:vanhandel:vague-subsequences}
+  \lean{MeasureTheory.HasVagueLimit.comp, MeasureTheory.hasVagueLimit_of_forall_eq,
+        MeasureTheory.hasVagueLimit_of_forall_strictMono}
+  \leanok
+\litsource{van Handel, Problem~9.4(d), stated there for measures on $\mathbb R$}
+Let $\mu_n$ be probability measures on a locally compact, second countable Hausdorff space. If each vaguely convergent
+subsequence converges to the same measure $\mu$, then $\mu_n\to\mu$ vaguely. The same holds for families of probability
+measures along any countably generated filter, with finer filters in place of subsequences.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vague-compactness}
+If $\mu_n(f)$ does not converge to $\mu(f)$ for a test function $f$, choose a subsequence along which $\mu_n(f)$ stays away from
+$\mu(f)$. By Theorem~\ref{thm:vanhandel:vague-compactness} it has a vaguely convergent subsequence, whose limit is not $\mu$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:vague}
+Problem~9.4(e), that a vague limit which is a probability measure is a weak limit, is
+Lemma~\ref{lem:inference-zk:vague-convergence}.
+\end{remark}
+
 \section{Stein's method in any dimension (van Handel, Section~9.2)}\label{sec:vanhandel:stein}
 
 Let $\gamma$ be the standard Gaussian law of $\mathbb R^n$ and
@@ -7896,6 +8534,33 @@ $\partial_vP_tg=e^{-t}P_t(\partial_vg)$, differentiation under the integral give
 $\partial_vR_ag=R_{a+1}(\partial_vg)$. By induction
 $\partial_{v_1}\cdots\partial_{v_k}\mathscr Gf=R_k(\partial_{v_1}\cdots\partial_{v_k}f)$.
 \end{proof}
+
+\begin{theorem}[The covariance identity]\label{thm:vanhandel:covariance-potential}
+  \lean{ProbabilityTheory.covariance_eq_integral_inner_gradient_ouPotential,
+        ProbabilityTheory.lintegral_sq_enorm_fderiv_ouPotential_le}
+  \leanok
+  \uses{def:vanhandel:potential}
+\litsource{van Handel, Lemma~9.21 and Problem~9.10}
+Let $\gamma$ be the standard Gaussian law on $\mathbb R^n$ and $h$ a Lipschitz function.
+\begin{enumerate}
+\item If $g$ is differentiable and $\|\nabla g\|$ grows at most polynomially, then
+$\mathrm{Cov}_\gamma(g,h)=\int\langle\nabla g,\nabla\mathscr Gh\rangle\,d\gamma$.
+\item $\int\|\nabla\mathscr Gh\|^2d\gamma\le\int\|\nabla h\|^2d\gamma$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:potential}
+Multiply the Poisson equation $L\,\mathscr Gh=\int h\,d\gamma-h$ by $g$ and integrate by parts. For the second part,
+$\nabla\mathscr Gh=\int_0^\infty e^{-t}\,P_t\nabla h\,dt$ is an average of values of $\nabla h$. Apply Jensen's inequality and
+the invariance of $\gamma$ under $P_t$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:covariance-potential}
+For $g=h$ the two parts and the Cauchy--Schwarz inequality give
+$\mathrm{Var}_\gamma(h)\le\int\|\nabla h\|^2d\gamma$, which answers Problem~9.10. The library proves this inequality for more
+functions; see Corollary~\ref{cor:sg-tal:st-gaussian-poincare}.
+\end{remark}
 
 \begin{lemma}[A dual bound on $W_1$ without a moment hypothesis]\label{lem:vanhandel:w1-dual}
   \lean{TauCeti.hasFiniteMoment_one_of_forall_integrable_lipschitzWith,
@@ -9310,6 +9975,8 @@ locally compact spaces).
 \item Problem~5.15(b): the condition $b_n\gtrsim\sqrt{\log n}$ is not sufficient, since $b_n=\sqrt{\log n}$ is too small;
   $b_n\ge\sqrt{2\log n}-C$ is needed. See Theorems~\ref{thm:vanhandel:penalty-false}
   and~\ref{thm:vanhandel:penalty-additive}.
+\item Problem~6.13(c): one finite set $U$ cannot be enough when the expected supremum is infinite, for example for
+  infinitely many independent standard Gaussian variables; see Theorem~\ref{thm:vanhandel:ultrametric-infinite}.
 \item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single

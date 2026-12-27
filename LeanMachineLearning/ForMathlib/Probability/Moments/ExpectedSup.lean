@@ -30,6 +30,7 @@ For a centred process with integrable increments it is bounded by the integrals 
 ## Main results
 
 * `ProbabilityTheory.expectedSup_mono`: it is monotone in `A`.
+* `ProbabilityTheory.expectedSup_ne_top_of_finite`: it is finite if `A` is finite.
 * `ProbabilityTheory.expectedSup_image`: the expected supremum over an image.
 * `ProbabilityTheory.expectedSup_congr`: almost surely equal processes.
 * `ProbabilityTheory.expectedSup_comp_measurePreserving`: it depends only on the law.
@@ -78,6 +79,25 @@ theorem ofReal_integral_sup'_le_expectedSup {F : Finset T} (hF : F.Nonempty) {A 
 
 theorem expectedSup_mono : Monotone (expectedSup X μ) := fun _ _ hAB =>
   iSup₂_mono fun _ _ => iSup_mono' fun h => ⟨h.trans hAB, le_rfl⟩
+
+/-- The expected supremum over the empty set is `0`. -/
+@[simp]
+theorem expectedSup_empty : expectedSup X μ ∅ = 0 :=
+  nonpos_iff_eq_zero.1 <| iSup₂_le fun _ hF => iSup_le fun hFA =>
+    absurd (Finset.coe_eq_empty.1 (subset_empty_iff.1 hFA)) hF.ne_empty
+
+/-- The expected supremum over a finite set is finite. -/
+theorem expectedSup_ne_top_of_finite {A : Set T} (hA : A.Finite) : expectedSup X μ A ≠ ∞ := by
+  classical
+  refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun F _ => ?_ :
+    ∑ F ∈ hA.toFinset.powerset, (if hF : F.Nonempty then
+      ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) else 0) ≠ ∞)
+    (iSup₂_le fun F hF => iSup_le fun hFA => ?_)
+  · split_ifs
+    exacts [ENNReal.ofReal_ne_top, ENNReal.zero_ne_top]
+  · refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le)
+      (Finset.mem_powerset.2 fun t ht => hA.mem_toFinset.2 (hFA ht)))
+    rw [dite_eq_left hF]
 
 /-- The expected supremum over the image of a map of index sets. -/
 theorem expectedSup_image {T' : Type*} (f : T' → T) (A : Set T') :

@@ -8,8 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
 public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LocalEntropyChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.MajorizingMeasure
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -32,13 +34,15 @@ by the sequences of `n + 1` labels, and the union bound with one weight for ever
 
 * `ProbabilityTheory.expectedSup_le_chainingFunctional`: the generic chaining bound.
 * `ProbabilityTheory.expectedSup_le_packingFunctional`: the bound by packing trees.
+* `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall`: the
+  bound by local covering numbers.
 * `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_measure`: the bound by a measure on the
   index set.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, lecture notes, Princeton University, 2016,
-  Problem 6.10 and Theorems 6.24 and 6.36.
+  Problems 6.7 and 6.10 and Theorems 6.24 and 6.36.
 * M. Talagrand, *Upper and Lower Bounds for Stochastic Processes*, second edition, Springer, 2021,
   Chapter 2.
 -/
@@ -293,6 +297,22 @@ theorem expectedSup_le_packingFunctional {α : ℝ≥0} (hα0 : 0 < α) (hα : �
   rw [ENNReal.ofReal_mul (by positivity), mul_assoc]
   exact (expectedSup_le_chainingFunctional hα1 h h0 A).trans
     (mul_le_mul_right (Metric.chainingFunctional_le_packingFunctional hα0 hα) _)
+
+/-- **Chaining with local covering numbers** (van Handel, Problem 6.7(a), for sub-Gaussian
+processes): `E sup_A X ≤ 80 sup_t ∫₀^∞ √(log N(B(t, 8 ε), ε)) dε`. -/
+theorem expectedSup_le_iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall
+    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
+    (h0 : ∀ t, ∫ ω, X t ω ∂μ = 0) (A : Set T) :
+    expectedSup X μ A ≤ 80 * ⨆ t : T, ∫⁻ ε in Ioi (0 : ℝ),
+      (ENNReal.log (Metric.externalCoveringNumber ε.toNNReal
+        (Metric.closedBall t (8 * ε)) : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
+  refine (expectedSup_le_chainingFunctional (α := 1 / 2) (by norm_num [div_lt_one]) h h0 A).trans
+    ((mul_le_mul_right
+      (Metric.chainingFunctional_le_iSup_lintegral_externalCoveringNumber_closedBall (α := 1 / 2)
+        (by simp) le_rfl (c := 8) (by norm_num)) _).trans_eq ?_)
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
+  congr 1
+  norm_num
 
 /-- **The majorizing measure bound** (van Handel, Problem 6.10, for sub-Gaussian processes): for
 every measure `ν` of mass at most `1` on the index set,
