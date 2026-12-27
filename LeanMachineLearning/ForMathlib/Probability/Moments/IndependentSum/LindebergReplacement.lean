@@ -8,8 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiReplacement
 
 /-!
 # The Lindeberg replacement method
@@ -27,6 +28,8 @@ means and of the second moments.
 
 * `ProbabilityTheory.norm_integral_smul_sub_integral_sq_smul_integral_deriv_le`: the approximate
   integration by parts formula `𝔼 x F(x) ≈ 𝔼 x² 𝔼 F'(x)` for a centered variable `x`.
+* `ProbabilityTheory.norm_integral_sub_integral_le_add_of_norm_sub_le`: the comparison of two laws
+  through an approximation of the function.
 * `ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_quadratic_le`: the comparison of two
   laws with the same first two moments.
 * `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul`: the
@@ -111,6 +114,25 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
             (norm_integral_le_of_norm_le (i1.abs.const_mul L) (ae_of_all _ hL)) hsq
     _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left hcheb hL0]
 
+/-- **Comparison of two laws through an approximation.** If `g` is equal to `P` up to the error `R`,
+then the averages of `g` against two measures differ by at most the difference of the averages of
+`P` plus the averages of `R` against both measures. -/
+theorem norm_integral_sub_integral_le_add_of_norm_sub_le {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} {g P : α → E} {R : α → ℝ} (hRμ : Integrable R μ) (hRν : Integrable R ν)
+    (hPμ : Integrable P μ) (hPν : Integrable P ν) (hgμ : Integrable g μ) (hgν : Integrable g ν)
+    (h : ∀ x, ‖g x - P x‖ ≤ R x) :
+    ‖(∫ x, g x ∂μ) - ∫ x, g x ∂ν‖ ≤
+      ‖(∫ x, P x ∂μ) - ∫ x, P x ∂ν‖ + ((∫ x, R x ∂μ) + ∫ x, R x ∂ν) := by
+  have k : ∀ ρ : Measure α, Integrable R ρ → Integrable P ρ → Integrable g ρ →
+      ‖(∫ x, g x ∂ρ) - ∫ x, P x ∂ρ‖ ≤ ∫ x, R x ∂ρ := fun ρ hR hP hg =>
+    norm_integral_sub_integral_le_of_norm_sub_le hg hP hR (ae_of_all _ h)
+  have kν := k ν hRν hPν hgν
+  rw [norm_sub_rev] at kν
+  calc _ = ‖((∫ x, P x ∂μ) - ∫ x, P x ∂ν) + (((∫ x, g x ∂μ) - ∫ x, P x ∂μ) +
+        ((∫ x, P x ∂ν) - ∫ x, g x ∂ν))‖ := by congr 1; abel
+    _ ≤ _ := (norm_add_le _ _).trans
+        (add_le_add_right ((norm_add_le _ _).trans (add_le_add (k μ hRμ hPμ hgμ) kν)) _)
+
 section Normed
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
   [SecondCountableTopology F]
@@ -127,36 +149,28 @@ theorem norm_integral_sub_integral_le_of_norm_sub_quadratic_le {μ ν : Measure 
     (hgμ : Integrable g μ) (hgν : Integrable g ν) {c : E} {ℓ : F →L[ℝ] E}
     {B : F →L[ℝ] F →L[ℝ] E} {C : ℝ} (hg : ∀ x, ‖g x - (c + ℓ x + B x x)‖ ≤ C * ‖x‖ ^ 3) :
     ‖(∫ x, g x ∂μ) - ∫ x, g x ∂ν‖ ≤ C * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
-  by_cases hE : CompleteSpace E; swap
-  · have : ∀ x : F, 0 ≤ C * ‖x‖ ^ 3 := fun x => (norm_nonneg _).trans (hg x)
-    simp only [integral_of_not_completeSpace hE, sub_zero, norm_zero]
-    rw [mul_add, ← integral_const_mul, ← integral_const_mul]
-    exact add_nonneg (integral_nonneg this) (integral_nonneg this)
   have key : ∀ ρ : Measure F, IsProbabilityMeasure ρ → Integrable (fun x => ‖x‖ ^ 3) ρ →
-      Integrable g ρ → ‖(∫ x, g x ∂ρ) - (c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ)‖ ≤
-        C * ∫ x, ‖x‖ ^ 3 ∂ρ := fun ρ _ hρ ig => by
+      Integrable (fun x => c + ℓ x) ρ ∧ Integrable (fun x => B x x) ρ ∧
+        Integrable (fun x => ℓ x) ρ := fun ρ _ hρ => by
     have hn : ∀ n ≤ 3, Integrable (fun x : F => ‖x‖ ^ n) ρ := fun n hn =>
       integrable_norm_pow_of_le (f := fun x => x) aestronglyMeasurable_id hn hρ
     have i1 : Integrable (fun x => ℓ x) ρ :=
       ((hn 1 (by norm_num)).const_mul ‖ℓ‖).mono' ℓ.continuous.aestronglyMeasurable
         (ae_of_all _ fun x => by simpa using ℓ.le_opNorm x)
-    have i2 : Integrable (fun x => B x x) ρ :=
-      ((hn 2 (by norm_num)).const_mul ‖B‖).mono' (by fun_prop)
-        (ae_of_all _ fun x => (B.le_opNorm₂ x x).trans_eq (by ring))
-    have hsum : c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ = ∫ x, (c + ℓ x + B x x) ∂ρ := by
-      rw [integral_add (by exact (integrable_const c).add i1) i2,
-        integral_add (integrable_const c) i1]
-      simp
-    rw [← integral_const_mul, hsum,
-      ← integral_sub ig (by exact ((integrable_const c).add i1).add i2)]
-    exact norm_integral_le_of_norm_le (hρ.const_mul _) (ae_of_all _ hg)
-  have kμ := key μ inferInstance hμ hgμ
-  have kν := key ν inferInstance hν hgν
-  rw [h1, h2] at kμ
-  rw [norm_sub_rev] at kν
-  calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ ≤ _ := add_le_add kμ kν
-    _ = _ := by ring
+    exact ⟨(integrable_const c).add i1, ((hn 2 (by norm_num)).const_mul ‖B‖).mono' (by fun_prop)
+      (ae_of_all _ fun x => (B.le_opNorm₂ x x).trans_eq (by ring)), i1⟩
+  obtain ⟨aμ, bμ, lμ⟩ := key μ inferInstance hμ
+  obtain ⟨aν, bν, lν⟩ := key ν inferInstance hν
+  refine (norm_integral_sub_integral_le_add_of_norm_sub_le (hμ.const_mul C) (hν.const_mul C)
+    (aμ.add bμ) (aν.add bν) hgμ hgν hg).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_add aμ bμ, integral_add aν bν, integral_add (integrable_const c) lμ,
+    integral_add (integrable_const c) lν]
+  have hc : ∫ _, c ∂μ = ∫ _, c ∂ν := by
+    by_cases hE : CompleteSpace E
+    · simp
+    · simp [integral_of_not_completeSpace hE]
+  simp [h1, h2, hc, integral_const_mul, mul_add]
 
 end Normed
 
@@ -210,14 +224,8 @@ theorem norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (ρ : ∀ i, Mea
       ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C x * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi (update ρ k μ)) - ∫ x, f x ∂Measure.pi (update ρ k ν)‖ ≤
       (∫ x, C x ∂Measure.pi ρ) * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
-  have iμ := integrable_update_pi_update ρ k μ hfμ
-  have iν := integrable_update_pi_update ρ k ν hfν
-  rw [integral_pi_update_eq_integral_update ρ k μ hfμ,
-    integral_pi_update_eq_integral_update ρ k ν hfν,
-    ← integral_sub iμ.integral_prod_left iν.integral_prod_left]
   rw [← integral_mul_const]
-  refine norm_integral_le_of_norm_le (hC.mul_const _) ?_
-  filter_upwards [iμ.prod_right_ae, iν.prod_right_ae] with x hxμ hxν
+  refine norm_integral_pi_update_sub_le_integral ρ k (hC.mul_const _) hfμ hfν fun x hxμ hxν => ?_
   obtain ⟨c, ℓ, B, h⟩ := hf x
   exact norm_integral_sub_integral_le_of_norm_sub_quadratic_le hμ hν h1 h2 hxμ hxν h
 
@@ -240,24 +248,14 @@ theorem norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul
       ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C k x * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi μ) - ∫ x, f x ∂Measure.pi ν‖ ≤
       ∑ k, K k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
-  suffices key : ∀ s : Finset ι, ‖(∫ x, f x ∂Measure.pi (s.piecewise μ ν)) -
-      ∫ x, f x ∂Measure.pi ν‖ ≤ ∑ k ∈ s, K k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) by
-    simpa using key Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert k s hk ih =>
-    have := isProbabilityMeasure_piecewise (μ := μ) (ν := ν) s
-    have e1 : (insert k s).piecewise μ ν = update (s.piecewise μ ν) k (μ k) :=
-      Finset.piecewise_insert ..
-    have e2 : update (s.piecewise μ ν) k (ν k) = s.piecewise μ ν := by
-      rw [← Finset.piecewise_eq_of_notMem s μ ν hk, update_eq_self]
-    have step := norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (s.piecewise μ ν) k (hμ k)
-      (hν k) (h1 k) (h2 k) (hC k s) (e1 ▸ hfi (insert k s)) (e2.symm ▸ hfi s) (hf k)
-    rw [← e1, e2] at step
-    rw [Finset.sum_insert hk]
-    refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add (step.trans ?_) ih)
+  refine norm_integral_pi_sub_integral_pi_le_sum
+    (B := fun k x => C k x * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k)) hfi
+    (fun k s => (hC k s).mul_const _) (fun k s => ?_) fun k x hxμ hxν => ?_
+  · rw [integral_mul_const]
     exact mul_le_mul_of_nonneg_right (hK k s) (by positivity)
+  · obtain ⟨c, ℓ, B, h⟩ := hf k x
+    exact norm_integral_sub_integral_le_of_norm_sub_quadratic_le (hμ k) (hν k) (h1 k) (h2 k)
+      hxμ hxν h
 
 /-- **The Lindeberg replacement theorem.** Let `x` and `y` be two families of independent random
 vectors, such that `x k` and `y k` have values in the normed space `F k`, the same first two moments

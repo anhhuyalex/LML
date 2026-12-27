@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Concentration.EfronStein
+import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
+
+/-!
+# One-sided Efron-Stein inequalities
+
+Let `f` be a function of independent coordinates, and replace the coordinate `x i` by an independent
+copy `y`. The Efron-Stein inequality bounds `Var f` by half the sum over `i` of the mean squared
+change of `f`. The change has a symmetric law, so its positive and its negative part have the same
+second moment, and it is enough to control the drops `max (f x - f (update x i y)) 0`.
+
+This is useful if `f` can only be bounded from below near `x`, as for a convex function, or for a
+supremum, where a maximizer at `x` is still available at the new point.
+
+## Main results
+
+* `ProbabilityTheory.evariance_pi_le_sum_lintegral_sq_max`: the one-sided inequality, without an
+  integrability assumption.
+* `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_max_le`: if the sum of the squared
+  drops of `f` at `x` is at most `V x`, then `Var f ≤ E V`.
+* `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le`: then also
+  `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for `s ≥ 0`.
+
+## References
+
+* R. van Handel, *Probability in High Dimension*, Corollary 2.4 and Lemma 3.16.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 3.1.
+-/
+
+open MeasureTheory ProbabilityTheory Function Filter Set
+open scoped ENNReal Topology
+
+public section
+
+namespace ProbabilityTheory
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+  {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)] {f V : (∀ i, α i) → ℝ}
+
+/-- The one-sided inequality for a square integrable function. -/
+private theorem evariance_pi_le_sum_lintegral_of_memLp (hf : Measurable f)
+    (hL : MemLp f 2 (Measure.pi P)) :
+    evariance f (Measure.pi P) ≤ ∑ i, ∫⁻ x, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ∂(Measure.pi P) := by
+  refine (TauCeti.Probability.efronStein P hf hL).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hu : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) := hf.comp measurable_update'
+  have hK : Measurable (uncurry fun x y ↦ ENNReal.ofReal ((f x - f (update x i y)) ^ 2)) := by
+    simp only [uncurry_def]
+    fun_prop
+  have hM : Measurable (uncurry fun x y ↦
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2)) := by
+    simp only [uncurry_def]
+    fun_prop
+  refine (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+    ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+  calc ∫⁻ x, 2 * evariance (fun y ↦ f (update x i y)) (P i) ∂Measure.pi P
+      = ∫⁻ x, ∫⁻ y, ∫⁻ z, ENNReal.ofReal ((f (update x i y) - f (update x i z)) ^ 2)
+          ∂P i ∂P i ∂Measure.pi P := by
+        refine lintegral_congr fun x ↦ ?_
+        have hx : Measurable fun y ↦ f (update x i y) := hf.comp (measurable_update x)
+        rw [← lintegral_prod_sq_sub_eq_two_mul_evariance hx.aemeasurable,
+          lintegral_prod _ (by fun_prop)]
+    _ = ∫⁻ x, ∫⁻ z, ENNReal.ofReal ((f x - f (update x i z)) ^ 2) ∂P i ∂Measure.pi P := by
+        rw [← TauCeti.lintegral_pi_update P hK.lintegral_prod_right i]
+        simp only [update_idem]
+    _ = ∫⁻ x, ∫⁻ y, 2 * ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2)
+          ∂P i ∂Measure.pi P := by
+        refine TauCeti.lintegral_lintegral_update_eq_of_add_eq P i hK (hM.const_mul 2) fun x z ↦ ?_
+        simp only [update_idem, update_eq_self]
+        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
+          ← ENNReal.ofReal_mul zero_le_two]
+        rw [← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        rcases le_total (f x) (f (update x i z)) with h | h
+        · rw [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+          ring
+        · rw [max_eq_left (sub_nonneg.2 h), max_eq_right (sub_nonpos.2 h)]
+          ring
+    _ = ∫⁻ x, 2 * ∫⁻ y, ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2)
+          ∂P i ∂Measure.pi P :=
+        lintegral_congr fun x ↦ lintegral_const_mul' _ _ ENNReal.ofNat_ne_top
+
+/-- **The one-sided Efron-Stein inequality.** The variance of a function of independent coordinates
+is at most the sum over the coordinates of the mean squared drop of the function when the coordinate
+is replaced by an independent copy. Both sides may be infinite. -/
+theorem evariance_pi_le_sum_lintegral_sq_max (hf : Measurable f) :
+    evariance f (Measure.pi P) ≤ ∑ i, ∫⁻ x, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ∂(Measure.pi P) := by
+  let g (n : ℕ) (x : ∀ i, α i) : ℝ := max (-n) (min n (f x))
+  have hg (n : ℕ) : Measurable (g n) := by fun_prop
+  have hlim (x : ∀ i, α i) : Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
+      (eventually_ge_atTop |f x|)] with n hn
+    simp only [g]
+    rw [min_eq_right ((le_abs_self _).trans hn), max_eq_right (abs_le.1 hn).1]
+  refine (evariance_le_liminf_of_ae_tendsto (fun n ↦ (hg n).aemeasurable)
+    (ae_of_all _ hlim)).trans (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ ?_))
+  refine (evariance_pi_le_sum_lintegral_of_memLp (hg n) ?_).trans
+    (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun x ↦ lintegral_mono fun y ↦ ?_)
+  · refine MemLp.of_bound (hg n).aestronglyMeasurable n (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_eq_abs, abs_le]
+    exact ⟨le_max_left _ _, max_le (by simp) (min_le_left _ _)⟩
+  · refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) ?_ 2)
+    simp only [g]
+    grind
+
+omit [DecidableEq ι] in
+/-- A sum of integrals over the coordinates is the integral of the sum over the product space. -/
+private theorem sum_lintegral_eq_lintegral_pi {h : ∀ i, α i → ℝ≥0∞} (hh : ∀ i, Measurable (h i)) :
+    ∑ i, ∫⁻ y, h i y ∂P i = ∫⁻ y, ∑ i, h i (y i) ∂Measure.pi P := by
+  rw [lintegral_finsetSum (f := fun i (y : ∀ i, α i) ↦ h i (y i)) _
+    fun i _ ↦ (hh i).comp (measurable_pi_apply i)]
+  exact Finset.sum_congr rfl fun i _ ↦
+    ((measurePreserving_eval P i).lintegral_comp (hh i)).symm
+
+/-- A bound for the sum of the squared drops of `f` towards a second point `y` bounds the mean drops
+under resampling. -/
+private theorem sum_lintegral_sq_max_le (hf : Measurable f) {x : ∀ i, α i} {v : ℝ}
+    (h : ∀ᵐ y ∂Measure.pi P, ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ v) :
+    ∑ i, ∫⁻ y, ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal v := by
+  have hu (i : ι) : Measurable fun y ↦ f (update x i y) := hf.comp (measurable_update x)
+  rw [sum_lintegral_eq_lintegral_pi fun i ↦ by have := hu i; fun_prop]
+  refine (lintegral_mono_ae (g := fun _ ↦ ENNReal.ofReal v) ?_).trans_eq (by simp)
+  filter_upwards [h] with y hy
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
+  exact ENNReal.ofReal_le_ofReal hy
+
+/-- **The variance under a bound for the squared drops.** Let the sum over the coordinates of the
+squared drops of `f`, when the coordinate `x i` is replaced by `y i`, be at most `V x` for almost
+all `x` and `y`. Then `f` is square integrable and `Var f ≤ E V`. -/
+theorem memLp_and_variance_pi_le_integral_of_sum_sq_max_le (hf : Measurable f)
+    (hV : Integrable V (Measure.pi P))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ᵐ y ∂Measure.pi P,
+      ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ V x) :
+    MemLp f 2 (Measure.pi P) ∧ Var[f; Measure.pi P] ≤ ∫ x, V x ∂Measure.pi P := by
+  have hV0 : 0 ≤ᵐ[Measure.pi P] V := by
+    filter_upwards [h] with x hx
+    obtain ⟨y, hy⟩ := hx.exists
+    exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hy
+  have key : evariance f (Measure.pi P) ≤ ENNReal.ofReal (∫ x, V x ∂Measure.pi P) := by
+    refine (evariance_pi_le_sum_lintegral_sq_max hf).trans ?_
+    rw [← lintegral_finsetSum _ fun i _ ↦ ?_, ofReal_integral_eq_lintegral_ofReal hV hV0]
+    · exact lintegral_mono_ae (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx)
+    · have hu : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) :=
+        hf.comp measurable_update'
+      exact Measurable.lintegral_prod_right (by simp only [uncurry_def]; fun_prop)
+  exact ⟨(evariance_lt_top_iff_memLp hf.aestronglyMeasurable).1
+    (key.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hV0) key⟩
+
+/-- **The entropy under a bound for the squared drops.** Under the assumptions of
+`memLp_and_variance_pi_le_integral_of_sum_sq_max_le`, `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for
+`s ≥ 0`. -/
+theorem entropy_exp_pi_le_of_sum_sq_max_le (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
+    (hfe : Integrable (fun x ↦ f x * Real.exp (s * f x)) (Measure.pi P))
+    (hVe : Integrable (fun x ↦ V x * Real.exp (s * f x)) (Measure.pi P))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ᵐ y ∂Measure.pi P,
+      ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ V x) :
+    (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
+      s ^ 2 * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
+  refine TauCeti.entropy_exp_le_of_resampling hf hs hfe ?_
+    (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx) hVe
+  filter_upwards [h] with x hx
+  obtain ⟨y, hy⟩ := hx.exists
+  exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hy
+
+end ProbabilityTheory

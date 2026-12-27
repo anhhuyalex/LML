@@ -24,6 +24,8 @@ For the Sherrington–Kirkpatrick model (`log |S| = N log 2` and `∑ A k ^ 3 = 
 ## Main results
 
 * `ProbabilityTheory.abs_integral_max_sum_mul_sub_gaussian_le`: the comparison.
+* `ProbabilityTheory.abs_integral_max_sum_mul_sub_gaussian_le_rpow`: the comparison with the best
+  `β`, up to a constant.
 
 ## References
 
@@ -32,6 +34,7 @@ For the Sherrington–Kirkpatrick model (`log |S| = N log 2` and `∑ A k ^ 3 = 
 * [S. Chatterjee, *A simple invariance theorem*, arXiv:math/0508213, 2005].
 * [S. Mei, *Mean field asymptotics in high-dimensional statistics*, STAT 260 lecture notes,
   UC Berkeley, 2021], Lecture 18.
+* [R. van Handel, *Probability in High Dimension*, version of December 2016, Problem 9.3].
 -/
 
 @[expose] public section
@@ -90,5 +93,43 @@ theorem abs_integral_max_sum_mul_sub_gaussian_le (hA : ∀ k σ, |a k σ| ≤ A 
   rw [hscale, ← abs_of_nonneg (inv_nonneg.2 hβ.le), ← abs_mul, mul_sub, abs_le] at hdiff
   rw [abs_le]
   exact ⟨by linarith [hdiff.1], by linarith [hdiff.2]⟩
+
+/-- If `x ≤ β⁻¹ a + β² b` for every `β > 0`, then `x ≤ 2 a ^ (2/3) b ^ (1/3)`. -/
+private lemma le_two_mul_rpow_mul_rpow {x a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : ∀ β : ℝ, 0 < β → x ≤ β⁻¹ * a + β ^ 2 * b) :
+    x ≤ 2 * (a ^ (2 / 3 : ℝ) * b ^ (1 / 3 : ℝ)) := by
+  suffices h' : ∀ u v : ℝ, a ^ (1 / 3 : ℝ) < u → b ^ (1 / 3 : ℝ) < v → x ≤ 2 * (u ^ 2 * v) by
+    have hc : Continuous fun ε : ℝ => 2 * ((a ^ (1 / 3 : ℝ) + ε) ^ 2 * (b ^ (1 / 3 : ℝ) + ε)) := by
+      fun_prop
+    have := ge_of_tendsto ((hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
+      (eventually_nhdsWithin_of_forall fun ε hε =>
+      h' _ _ (lt_add_of_pos_right _ hε) (lt_add_of_pos_right _ hε))
+    rwa [add_zero, add_zero, ← Real.rpow_mul_natCast ha,
+      show (1 / 3 : ℝ) * (2 : ℕ) = 2 / 3 by norm_num] at this
+  intro u v hu hv
+  have hu0 : 0 < u := (Real.rpow_nonneg ha _).trans_lt hu
+  have hv0 : 0 < v := (Real.rpow_nonneg hb _).trans_lt hv
+  have cube : ∀ {c w : ℝ}, 0 ≤ c → c ^ (1 / 3 : ℝ) < w → c ≤ w ^ 3 := fun {c w} hc hw => by
+    calc c = (c ^ (1 / 3 : ℝ)) ^ 3 := by rw [← Real.rpow_mul_natCast hc]; norm_num
+      _ ≤ w ^ 3 := pow_le_pow_left₀ (Real.rpow_nonneg hc _) hw.le 3
+  calc x ≤ (u / v)⁻¹ * a + (u / v) ^ 2 * b := h _ (by positivity)
+    _ ≤ (u / v)⁻¹ * u ^ 3 + (u / v) ^ 2 * v ^ 3 := by gcongr <;> exact cube ‹_› ‹_›
+    _ = _ := by field_simp; ring
+
+/-- **Universality of the expected maximum, with the best `β`.** Replacing independent variables
+`X k` with mean zero and variance one by standard Gaussian variables changes
+`𝔼 max_σ ∑ₖ X k * a k σ` by at most `2 (log |S|) ^ (2/3) (∑ₖ A k ^ 3 𝔼 |X k|³) ^ (1/3)`. -/
+theorem abs_integral_max_sum_mul_sub_gaussian_le_rpow (hA : ∀ k σ, |a k σ| ≤ A k)
+    (hX : iIndepFun X P) (hXm : ∀ k, AEMeasurable (X k) P)
+    (hX3 : ∀ k, Integrable (fun ω => |X k ω| ^ 3) P) (h1 : ∀ k, ∫ ω, X k ω ∂P = 0)
+    (h2 : ∀ k, ∫ ω, X k ω ^ 2 ∂P = 1) :
+    |∫ ω, (fun σ => ∑ k, X k ω * a k σ).max ∂P -
+        ∫ g, (fun σ => ∑ k, g k * a k σ).max ∂(Measure.pi fun _ : K => gaussianReal 0 1)| ≤
+      2 * (Real.log (Fintype.card S) ^ (2 / 3 : ℝ) *
+        (∑ k, A k ^ 3 * ∫ ω, |X k ω| ^ 3 ∂P) ^ (1 / 3 : ℝ)) := by
+  have hA0 : ∀ k, 0 ≤ A k := fun k => (abs_nonneg _).trans (hA k (Classical.arbitrary S))
+  exact le_two_mul_rpow_mul_rpow (Real.log_natCast_nonneg _)
+    (Finset.sum_nonneg fun k _ => mul_nonneg (pow_nonneg (hA0 k) 3) (by positivity))
+    fun β hβ => abs_integral_max_sum_mul_sub_gaussian_le hA hX hXm hX3 h1 h2 hβ
 
 end ProbabilityTheory

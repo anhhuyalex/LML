@@ -22,7 +22,8 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 The class is closed under sums, products, and composition with a scalar function that is `C²`
 near the range; in particular a quotient of such functions with denominator bounded below.
 
-* `BoundedC2`, `BoundedC2.add`, `BoundedC2.mul`, `BoundedC2.comp`, `BoundedC2.inv`.
+* `BoundedC2`, `BoundedC2.add`, `BoundedC2.mul`, `BoundedC2.comp`, `BoundedC2.inv`,
+  `BoundedC2.comp_continuousLinearMap`, `BoundedC2.of_norm_iteratedFDeriv_le`.
 -/
 
 @[expose] public section
@@ -54,6 +55,51 @@ theorem exists_bound (hf : BoundedC2 f) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x, |f x| ≤ C ∧ ‖fderiv ℝ f x‖ ≤ C ∧ ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ C := by
   obtain ⟨C, hC⟩ := hf.2
   exact ⟨C, (abs_nonneg _).trans (hC 0).1, hC⟩
+
+/-- A `C²` function whose iterated derivatives of the orders `0`, `1` and `2` are bounded. -/
+theorem of_norm_iteratedFDeriv_le (hf : ContDiff ℝ 2 f)
+    (hb : ∀ m ≤ 2, ∃ C, ∀ x, ‖iteratedFDeriv ℝ m f x‖ ≤ C) : BoundedC2 f := by
+  choose! C hC using hb
+  refine ⟨hf, max (C 0) (max (C 1) (C 2)), fun x => ⟨?_, ?_, ?_⟩⟩
+  · exact (by simpa using hC 0 (by norm_num) x : |f x| ≤ C 0).trans (le_max_left _ _)
+  · exact (by simpa using hC 1 (by norm_num) x : ‖fderiv ℝ f x‖ ≤ C 1).trans
+      ((le_max_left _ _).trans (le_max_right _ _))
+  · have h : ‖fderiv ℝ (fderiv ℝ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
+      rw [← norm_iteratedFDeriv_fderiv, ← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_zero]
+    exact h.trans_le ((hC 2 le_rfl x).trans ((le_max_right _ _).trans (le_max_right _ _)))
+
+/-- The second iterated derivative of a `BoundedC2` function is bounded. -/
+theorem exists_norm_iteratedFDeriv_two_le (hf : BoundedC2 f) :
+    ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hf.2
+  refine ⟨C, fun x => ?_⟩
+  rw [← norm_iteratedFDeriv_fderiv, ← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_zero]
+  exact (hC x).2.2
+
+/-- The class is closed under composition with continuous linear maps. -/
+theorem comp_continuousLinearMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (hf : BoundedC2 f) (L : Y →L[ℝ] X) : BoundedC2 (fun y => f (L y)) := by
+  obtain ⟨C, hC0, hC⟩ := hf.exists_bound
+  have hd : fderiv ℝ (fun y => f (L y)) = fun y => (fderiv ℝ f (L y)).comp L :=
+    funext fun y => ((hf.differentiable _).hasFDerivAt.comp y L.hasFDerivAt).fderiv
+  refine ⟨hf.1.comp L.contDiff, max C (max (C * ‖L‖) (‖L‖ * (C * ‖L‖))), fun y => ⟨?_, ?_, ?_⟩⟩
+  · exact (hC _).1.trans (le_max_left _ _)
+  · rw [hd]
+    exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right (hC _).2.1 (norm_nonneg _))).trans
+      ((le_max_left _ _).trans (le_max_right _ _))
+  · refine le_trans ?_ ((le_max_right _ _).trans (le_max_right _ _))
+    have h2 := (((ContinuousLinearMap.compL ℝ Y X ℝ).flip L).hasFDerivAt.comp y
+      ((hf.differentiable_fderiv _).hasFDerivAt.comp y L.hasFDerivAt)).fderiv
+    rw [hd]
+    refine (congrArg norm h2).trans_le ?_
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+    refine (ContinuousLinearMap.opNorm_comp_le (fderiv ℝ (fderiv ℝ f) (L y) (L v)) L).trans ?_
+    calc _ ≤ C * (‖L‖ * ‖v‖) * ‖L‖ := by
+          gcongr
+          exact (ContinuousLinearMap.le_opNorm _ _).trans
+            (mul_le_mul (hC _).2.2 (L.le_opNorm v) (norm_nonneg _) hC0)
+      _ = ‖L‖ * (C * ‖L‖) * ‖v‖ := by ring
 
 theorem const (c : ℝ) : BoundedC2 (fun _ : X => c) := by
   refine ⟨contDiff_const, |c|, fun x => ⟨le_rfl, ?_, ?_⟩⟩

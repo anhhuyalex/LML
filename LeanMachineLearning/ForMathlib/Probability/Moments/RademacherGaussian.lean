@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
-public import Mathlib.MeasureTheory.Integral.Pi
-public import Mathlib.MeasureTheory.SpecificCodomains.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Probability.Distributions.Gaussian.Moments
+
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SupNormMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Random signs are dominated by symmetric random variables
@@ -27,14 +30,25 @@ For standard Gaussians `𝔼|g i| = √(2 / π)`, which compares Rademacher and 
 ## Main results
 
 * `ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi`
+* `ProbabilityTheory.average_labelSign_le_sqrt_mul_integral_gaussian`,
+  `ProbabilityTheory.integral_gaussian_le_sqrt_mul_average_labelSign`: for a sublinear functional of
+  `n` variables, the Rademacher and the Gaussian averages agree up to the factors `√(π / 2)` and
+  `√(2 log (2 n))`.
 * `ProbabilityTheory.inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian`: the Rademacher
-  average of a bounded countable class of vectors is at most `√(π / 2)` times its Gaussian average.
+  average of a bounded class of vectors is at most `√(π / 2)` times its Gaussian average.
+* `ProbabilityTheory.integral_iSup_gaussian_le_sqrt_mul_inv_two_pow_mul_sum_iSup`: the converse,
+  with the factor `√(2 log (2 n))`.
+* `ProbabilityTheory.inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian_add`: the same for
+  a class within a given `ℓ¹` distance of a class with a small Gaussian average.
+* `ProbabilityTheory.inv_two_pow_mul_sum_iSup_l1_ball_eq_one`: the unit ball of `ℓ¹`, for which the
+  factor `√(2 log n)` is needed.
 * `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian`: Gaussian
   symmetrization of an empirical process, with the factor `√(2 π)`.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, version of December 2016, Lemma 7.4.
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Lemma 7.4 and
+  Problem 7.1.
 * M. Ledoux and M. Talagrand, *Probability in Banach Spaces* (1991), Lemma 4.5.
 -/
 
@@ -43,26 +57,6 @@ public section
 open MeasureTheory ProbabilityTheory Real Set TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- Multiplying the coordinates by signs preserves a product of symmetric laws. -/
-private lemma measurePreserving_labelSign_mul (ν : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ν i)]
-    [∀ i, (ν i).IsNegInvariant] (σ : ι → Bool) :
-    MeasurePreserving (fun g i => labelSign (σ i) * g i) (Measure.pi ν) (Measure.pi ν) := by
-  convert measurePreserving_units_zsmul_pi ν (fun i => bif σ i then 1 else -1) using 1
-  funext g i
-  cases σ i <;> simp [labelSign_true, labelSign_false]
-
-/-- Summed over all signs, `F` of the signed absolute values is `F` of the signed values. -/
-private lemma sum_comp_labelSign_mul_abs [DecidableEq ι] (F : (ι → ℝ) → ℝ) (g : ι → ℝ) :
-    ∑ σ : ι → Bool, F (fun i => labelSign (σ i) * |g i|) =
-      ∑ σ : ι → Bool, F (fun i => labelSign (σ i) * g i) := by
-  set e : (ι → Bool) ≃ (ι → Bool) := Equiv.piCongrRight fun i =>
-    if 0 ≤ g i then Equiv.refl Bool else Function.Involutive.toPerm _ Bool.involutive_not with he
-  refine Fintype.sum_equiv e _ _ fun σ => congrArg F (funext fun i => ?_)
-  by_cases h : 0 ≤ g i
-  · simp [he, h, abs_of_nonneg h]
-  · cases hσ : σ i <;>
-      simp [he, h, hσ, labelSign_true, labelSign_false, abs_of_neg (not_le.1 h)]
 
 /-- **Random signs are dominated by symmetric variables**: for independent integrable real
 variables `g i` with symmetric laws `ν i` and convex `F`, the mean of `F` at the signed mean
@@ -75,27 +69,16 @@ theorem ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi [DecidableEq 
         ∑ σ : ι → Bool, F (fun i => labelSign (σ i) * ∫ x, |x| ∂ν i) ≤
       ∫ g, F g ∂Measure.pi ν := by
   have hFc : Continuous F := continuousOn_univ.1 (hF.continuousOn isOpen_univ)
-  have hmp (σ : ι → Bool) := measurePreserving_labelSign_mul ν σ
-  have hint' (σ : ι → Bool) :
-      Integrable (fun g => F (fun i => labelSign (σ i) * g i)) (Measure.pi ν) :=
-    (hmp σ).integrable_comp_of_integrable hint
-  have heq (σ : ι → Bool) :
-      ∫ g, F (fun i => labelSign (σ i) * g i) ∂Measure.pi ν = ∫ g, F g ∂Measure.pi ν := by
-    conv_rhs => rw [← (hmp σ).map_eq]
-    exact (integral_map (hmp σ).aemeasurable hFc.aestronglyMeasurable).symm
   have habs (σ : ι → Bool) :
       Integrable (fun g => F (fun i => labelSign (σ i) * |g i|)) (Measure.pi ν) := by
-    refine (integrable_finsetSum Finset.univ fun τ _ => (hint' τ).abs).mono'
+    refine hint.abs.sum_comp_labelSign_mul_abs.mono'
       (hFc.comp (continuous_pi fun i => by fun_prop)).aestronglyMeasurable (ae_of_all _ fun g => ?_)
-    refine le_trans ?_ (sum_comp_labelSign_mul_abs (fun u => abs (F u)) g).le
-    exact Finset.single_le_sum (f := fun τ : ι → Bool => abs (F fun i => labelSign (τ i) * |g i|))
+    exact Finset.single_le_sum (f := fun τ : ι → Bool => |F (fun i => labelSign (τ i) * |g i|)|)
       (fun τ _ => abs_nonneg _) (Finset.mem_univ σ)
-  have hg (i : ι) : Integrable (fun g : ι → ℝ => |g i|) (Measure.pi ν) :=
-    integrable_comp_eval (i := i) (hν i).abs
   have hJ (σ : ι → Bool) : F (fun i => labelSign (σ i) * ∫ x, |x| ∂ν i) ≤
       ∫ g, F (fun i => labelSign (σ i) * |g i|) ∂Measure.pi ν := by
     have hv (i : ι) : Integrable (fun g : ι → ℝ => labelSign (σ i) * |g i|) (Measure.pi ν) :=
-      (hg i).const_mul _
+      (integrable_comp_eval (i := i) (hν i).abs).const_mul _
     have hmean : ∫ g, (fun i => labelSign (σ i) * |g i|) ∂Measure.pi ν =
         fun i => labelSign (σ i) * ∫ x, |x| ∂ν i := by
       funext i
@@ -104,21 +87,172 @@ theorem ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi [DecidableEq 
     rw [← hmean]
     exact hF.map_integral_le hFc.continuousOn isClosed_univ (ae_of_all _ fun _ => mem_univ _)
       (Integrable.of_eval hv) (habs σ)
-  rw [inv_mul_le_iff₀ (by positivity)]
-  refine (Finset.sum_le_sum fun σ _ => hJ σ).trans_eq ?_
-  rw [← integral_finsetSum _ fun σ _ => habs σ]
-  simp only [sum_comp_labelSign_mul_abs]
-  rw [integral_finsetSum _ fun σ _ => hint' σ]
-  simp [heq]
+  rw [ProbabilityTheory.integral_pi_eq_integral_average_labelSign_mul_abs hint, integral_smul,
+    integral_finsetSum _ fun σ _ => habs σ]
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun σ _ => hJ σ) (by positivity)
 
 namespace ProbabilityTheory
+
+section Sublinear
+
+variable [DecidableEq ι] {F : (ι → ℝ) → ℝ}
+
+/-- **The Rademacher average is at most `√(π / 2)` times the Gaussian average**, for every sublinear
+functional `F`: `𝔼 F(σ) ≤ √(π / 2) 𝔼 F(g)` for uniform signs `σ` and standard Gaussians `g`. -/
+theorem average_labelSign_le_sqrt_mul_integral_gaussian
+    (hsmul : ∀ c : ℝ, 0 < c → ∀ x, F (c • x) = c * F x) (hadd : ∀ x y, F (x + y) ≤ F x + F y) :
+    ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, F (fun i => labelSign (σ i)) ≤
+      √(π / 2) * ∫ g, F g ∂Measure.pi fun _ : ι => gaussianReal 0 1 := by
+  have hconv := convexOn_univ_of_sublinear hsmul hadd
+  have hF : Continuous F := continuousOn_univ.1 (hconv.continuousOn isOpen_univ)
+  have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have hint : Integrable F (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+    (Integrable.of_eval fun i => integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
+      (f := fun x : ℝ => x) hid).comp_of_sublinear hF hsmul
+  have h := hconv.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi (fun _ => gaussianReal 0 1)
+    (fun _ => hid) hint
+  have hm : ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) := by
+    simpa using TauCeti.Probability.integral_abs_gaussianReal 1
+  have hpos : 0 < √(2 / π) := by positivity
+  have hσ (σ : ι → Bool) : F (fun i => labelSign (σ i) * √(2 / π)) =
+      √(2 / π) * F fun i => labelSign (σ i) := by
+    rw [← hsmul _ hpos]
+    exact congrArg F (funext fun i => mul_comm _ _)
+  have hone : √(π / 2) * √(2 / π) = 1 := by
+    rw [← sqrt_mul (by positivity), show π / 2 * (2 / π) = 1 by field_simp, sqrt_one]
+  simp only [hm, hσ, ← Finset.mul_sum] at h
+  rw [mul_left_comm] at h
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left h (sqrt_nonneg (π / 2)))
+  rw [← mul_assoc, hone, one_mul]
+
+/-- **The Gaussian average is at most `√(2 log (2 n))` times the Rademacher average**, for every
+sublinear functional `F` of `n` variables. -/
+theorem integral_gaussian_le_sqrt_mul_average_labelSign
+    (hsmul : ∀ c : ℝ, 0 < c → ∀ x, F (c • x) = c * F x) (hadd : ∀ x y, F (x + y) ≤ F x + F y) :
+    ∫ g, F g ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤ √(2 * log (2 * Fintype.card ι)) *
+      (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, F (fun i => labelSign (σ i))) := by
+  refine (integral_pi_le_integral_norm_mul_average_labelSign hsmul hadd fun _ =>
+    (memLp_id_gaussianReal 1).integrable le_rfl).trans
+      (mul_le_mul_of_nonneg_right (integral_norm_pi_gaussianReal_le ι)
+        (average_labelSign_nonneg hsmul hadd))
+
+end Sublinear
+
+section Supremum
+
+variable {T : Type*} {a : T → ι → ℝ} {C : ℝ}
+
+/-- The supremum over a class of vectors is positively homogeneous. -/
+theorem iSup_sum_smul_mul (a : T → ι → ℝ) {c : ℝ} (hc : 0 < c) (u : ι → ℝ) :
+    ⨆ t, ∑ i, (c • u) i * a t i = c * ⨆ t, ∑ i, u i * a t i := by
+  simp only [mul_iSup_of_nonneg hc.le, Finset.mul_sum, Pi.smul_apply, smul_eq_mul, mul_assoc]
+
+/-- The sums over a bounded class of vectors are bounded above. -/
+theorem bddAbove_range_sum_mul (ha : ∀ t i, |a t i| ≤ C) (u : ι → ℝ) :
+    BddAbove (range fun t => ∑ i, u i * a t i) :=
+  bddAbove_range_of_abs_le (C := ∑ i, |u i| * C) fun t =>
+    Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (ha t i) (abs_nonneg _)
+
+/-- The supremum over a bounded class of vectors is subadditive. -/
+theorem iSup_sum_add_mul_le (ha : ∀ t i, |a t i| ≤ C) (u v : ι → ℝ) :
+    ⨆ t, ∑ i, (u + v) i * a t i ≤ (⨆ t, ∑ i, u i * a t i) + ⨆ t, ∑ i, v i * a t i := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp
+  refine ciSup_le fun t => ?_
+  simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
+  exact add_le_add (le_ciSup (bddAbove_range_sum_mul ha u) t)
+    (le_ciSup (bddAbove_range_sum_mul ha v) t)
+
+variable [DecidableEq ι]
+
+/-- **Rademacher averages are dominated by Gaussian averages**: for a bounded class of vectors
+`a t`, the mean of `⨆ t, ∑ i, σ i a t i` over uniform signs is at most `√(π / 2)` times the mean of
+`⨆ t, ∑ i, g i a t i` for independent standard Gaussians `g i`. -/
+theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian (ha : ∀ t i, |a t i| ≤ C) :
+    ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ⨆ t, ∑ i, labelSign (σ i) * a t i ≤
+      √(π / 2) * ∫ g, ⨆ t, ∑ i, g i * a t i ∂Measure.pi fun _ : ι => gaussianReal 0 1 :=
+  average_labelSign_le_sqrt_mul_integral_gaussian (F := fun u => ⨆ t, ∑ i, u i * a t i)
+    (fun _ hc u => iSup_sum_smul_mul a hc u) (iSup_sum_add_mul_le ha)
+
+/-- **Gaussian averages are at most `√(2 log (2 n))` times Rademacher averages**, for a bounded
+class of vectors in dimension `n`. -/
+theorem integral_iSup_gaussian_le_sqrt_mul_inv_two_pow_mul_sum_iSup (ha : ∀ t i, |a t i| ≤ C) :
+    ∫ g, ⨆ t, ∑ i, g i * a t i ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+      √(2 * log (2 * Fintype.card ι)) *
+        (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ⨆ t, ∑ i, labelSign (σ i) * a t i) :=
+  integral_gaussian_le_sqrt_mul_average_labelSign (F := fun u => ⨆ t, ∑ i, u i * a t i)
+    (fun _ hc u => iSup_sum_smul_mul a hc u) (iSup_sum_add_mul_le ha)
+
+/-- **Small Rademacher averages from an approximating class**: if every vector `a t` is within `ℓ¹`
+distance `r` of some vector `b s` of a bounded class, the Rademacher average of the class `a` is at
+most `√(π / 2)` times the Gaussian average of the class `b`, plus `r`. -/
+theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian_add [Nonempty T] {S : Type*}
+    {b : S → ι → ℝ} (hb : ∀ s i, |b s i| ≤ C) {r : ℝ}
+    (hab : ∀ t, ∃ s, ∑ i, |a t i - b s i| ≤ r) :
+    ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ⨆ t, ∑ i, labelSign (σ i) * a t i ≤
+      √(π / 2) * (∫ g, ⨆ s, ∑ i, g i * b s i ∂Measure.pi fun _ : ι => gaussianReal 0 1) + r := by
+  have h (σ : ι → Bool) : ⨆ t, ∑ i, labelSign (σ i) * a t i ≤
+      (⨆ s, ∑ i, labelSign (σ i) * b s i) + r := by
+    refine ciSup_le fun t => ?_
+    obtain ⟨s, hs⟩ := hab t
+    have h1 : ∑ i, labelSign (σ i) * (a t i - b s i) ≤ r := (Finset.sum_le_sum fun i _ => by
+      refine (le_abs_self _).trans_eq ?_
+      cases σ i <;> simp [abs_sub_comm]).trans hs
+    have h2 := le_ciSup (bddAbove_range_sum_mul hb fun i => labelSign (σ i)) s
+    simp only [mul_sub, Finset.sum_sub_distrib] at h1
+    linarith
+  refine le_trans ?_ (add_le_add_left (inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian
+    hb) r)
+  rw [inv_mul_le_iff₀ (by positivity), mul_add, mul_inv_cancel_left₀ (by positivity)]
+  refine (Finset.sum_le_sum fun σ _ => h σ).trans_eq ?_
+  simp [Finset.sum_add_distrib]
+
+omit [DecidableEq ι] in
+/-- **Duality of `ℓ¹` and `ℓ^∞`**: the supremum of `∑ i, u i t i` over the unit ball of `ℓ¹` is the
+largest absolute value of a coordinate of `u`. -/
+theorem iSup_sum_mul_eq_norm (u : ι → ℝ) :
+    ⨆ t : {t : ι → ℝ // ∑ i, |t i| ≤ 1}, ∑ i, u i * t.val i = ‖u‖ := by
+  classical
+  have : Nonempty {t : ι → ℝ // ∑ i, |t i| ≤ 1} := ⟨⟨0, by simp⟩⟩
+  have hle (t : {t : ι → ℝ // ∑ i, |t i| ≤ 1}) : ∑ i, u i * t.val i ≤ ‖u‖ := by
+    calc ∑ i, u i * t.val i ≤ ∑ i, ‖u‖ * |t.val i| := Finset.sum_le_sum fun i _ =>
+          (le_abs_self _).trans ((abs_mul _ _).trans_le
+            (mul_le_mul_of_nonneg_right (norm_le_pi_norm u i) (abs_nonneg _)))
+      _ ≤ ‖u‖ := by
+          rw [← Finset.mul_sum]
+          exact mul_le_of_le_one_right (norm_nonneg _) t.property
+  refine le_antisymm (ciSup_le hle) ((pi_norm_le_iff_of_nonneg ?_).2 fun i => ?_)
+  · exact (le_ciSup ⟨‖u‖, forall_mem_range.2 hle⟩ ⟨0, by simp⟩).trans' (by simp)
+  · refine le_trans ?_ (le_ciSup ⟨‖u‖, forall_mem_range.2 hle⟩
+      ⟨Pi.single i (SignType.sign (u i) : ℝ), ?_⟩)
+    · simp [Pi.single_apply, Real.norm_eq_abs]
+    · rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp), Pi.single_eq_same]
+      rcases lt_trichotomy (u i) 0 with h | h | h <;> simp [h]
+
+/-- **The Rademacher average of the unit ball of `ℓ¹` is `1`.** Its Gaussian average is
+`𝔼 max_i |g i|`, by `iSup_sum_mul_eq_norm`, and this is asymptotic to `√(2 log n)`. -/
+theorem inv_two_pow_mul_sum_iSup_l1_ball_eq_one [Nonempty ι] :
+    ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+      ⨆ t : {t : ι → ℝ // ∑ i, |t i| ≤ 1}, ∑ i, labelSign (σ i) * t.val i = 1 := by
+  have h (σ : ι → Bool) : ‖fun i => labelSign (σ i)‖ = 1 := by
+    have h1 (i : ι) : ‖labelSign (σ i)‖ = 1 := by cases σ i <;> simp
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => (h1 i).le) ?_
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    exact (h1 i).ge.trans (norm_le_pi_norm (fun i => labelSign (σ i)) i)
+  simp only [iSup_sum_mul_eq_norm, h]
+  simp
+
+end Supremum
 
 variable {T : Type*} [Countable T] [Nonempty T]
 
 omit [Nonempty T] in
 /-- The supremum of the sums with coefficients `g i` over a bounded countable class is integrable
 under a product of integrable probability laws of the `g i`. -/
-private lemma integrable_iSup_sum_mul {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+theorem integrable_iSup_sum_mul {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
     {a : T → ι → Ω → ℝ} {g B : ι → Ω → ℝ} (ham : ∀ t i, Measurable (a t i))
     (ha : ∀ᵐ ω ∂ρ, ∀ t i, |a t i ω| ≤ B i ω) (hgm : ∀ i, Measurable (g i))
     (hg : ∀ i, Integrable (fun ω => |g i ω| * B i ω) ρ) :
@@ -134,44 +268,6 @@ private lemma integrable_eval_pi_gaussianReal (i : ι) :
     Integrable (fun g : ι → ℝ => g i) (Measure.pi fun _ : ι => gaussianReal 0 1) :=
   integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := fun x : ℝ => x)
     ((memLp_id_gaussianReal 1).integrable le_rfl)
-
-/-- **Rademacher averages are dominated by Gaussian averages**: for a countable bounded class of
-vectors `a t`, the mean of `⨆ t, ∑ i, σ i a t i` over uniform signs is at most `√(π / 2)` times
-the mean of `⨆ t, ∑ i, g i a t i` for independent standard Gaussians `g i`. -/
-theorem inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian [DecidableEq ι]
-    {a : T → ι → ℝ} {C : ℝ} (ha : ∀ t i, |a t i| ≤ C) :
-    ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ⨆ t, ∑ i, labelSign (σ i) * a t i ≤
-      √(π / 2) * ∫ g, ⨆ t, ∑ i, g i * a t i ∂Measure.pi fun _ : ι => gaussianReal 0 1 := by
-  set F : (ι → ℝ) → ℝ := fun u => √(π / 2) * ⨆ t, ∑ i, u i * a t i with hF
-  have hbdd (u : ι → ℝ) : BddAbove (range fun t => ∑ i, u i * a t i) :=
-    bddAbove_range_of_abs_le (C := ∑ i, |u i| * C) fun t =>
-      Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (ha t i) (abs_nonneg _)
-  have hconv : ConvexOn ℝ univ F := by
-    refine (convexOn_ciSup (fun t => ?_) fun u _ => hbdd u).smul (sqrt_nonneg _)
-    exact ((∑ i, a t i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).convexOn convex_univ).congr
-      fun u _ => by simp [mul_comm]
-  have hint : Integrable F (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    (integrable_iSup_sum_mul (a := fun t i _ => a t i) (g := fun i (u : ι → ℝ) => u i)
-      (B := fun _ _ => C) (fun _ _ => measurable_const) (ae_of_all _ fun _ => ha)
-      measurable_pi_apply fun i => (integrable_eval_pi_gaussianReal i).abs.mul_const C).const_mul _
-  have h := hconv.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi
-    (fun _ => gaussianReal 0 1) (fun _ => (memLp_id_gaussianReal 1).integrable le_rfl) hint
-  have hone : √(π / 2) * √(2 / π) = 1 := by
-    have h1 : π / 2 * (2 / π) = 1 := by field_simp
-    rw [← sqrt_mul (by positivity), h1, sqrt_one]
-  have hsig (σ : ι → Bool) : F (fun i => labelSign (σ i) * ∫ x, |x| ∂gaussianReal 0 1) =
-      ⨆ t, ∑ i, labelSign (σ i) * a t i := by
-    have hm : ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) := by
-      simpa using TauCeti.Probability.integral_abs_gaussianReal 1
-    have hsum (t : T) : ∑ i, labelSign (σ i) * √(2 / π) * a t i =
-        √(2 / π) * ∑ i, labelSign (σ i) * a t i := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    simp only [hF, hm, hsum]
-    rw [← mul_iSup_of_nonneg (sqrt_nonneg _), ← mul_assoc, hone, one_mul]
-  simp only [hsig] at h
-  exact h.trans_eq (integral_const_mul _ _)
 
 /-- **Gaussian symmetrization**: for a countable family with integrable envelopes and independent
 samples, the expected supremum of the centered sums is at most `√(2 π)` times the expected supremum

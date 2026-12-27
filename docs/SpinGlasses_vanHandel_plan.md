@@ -36,6 +36,10 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lemma 7.6 (Panchenko) | `MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le` | `ForMathlib/Probability/Moments/ConvexDomination.lean` |
 | Lemma 7.4, Rademacher half, under any convex increasing `Φ` | `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le` | `ForMathlib/Probability/Moments/Symmetrization.lean` |
 | Lemma 7.4, Gaussian half | `ProbabilityTheory.integral_iSup_sum_sub_integral_le_sqrt_mul_integral_iSup_gaussian` | `ForMathlib/Probability/Moments/RademacherGaussian.lean` |
+| Problem 7.1: contraction principle for any convex function; `r(T)` and `g(T)` agree up to `√(log n)`, sharp for the `ℓ¹` ball; sums of sets; equal rates for random signs and symmetric multipliers | `ConvexOn.sum_comp_labelSign_mul_le_of_abs_le`, `ProbabilityTheory.integral_gaussian_le_sqrt_mul_average_labelSign`, `ProbabilityTheory.integral_pi_le_integral_concaveOn`, `ProbabilityTheory.integral_iSup_sum_mul_le_mul_rpow` | `ForMathlib/Analysis/Convex/SignAverage.lean`, `ForMathlib/MeasureTheory/Integral/SublinearJensen.lean`, `ForMathlib/Probability/Moments/{SymmetricSublinear,RademacherGaussian,SymmetricMultiplierRate}.lean`, `ForMathlib/Probability/Distributions/Gaussian/SupNormMean.lean` |
+| Self-normalized sums (Problem 7.3 (a)–(c)); conditional Cauchy–Schwarz inequality; conditional expectations in the convex order and on a product space | `ProbabilityTheory.iIndepFun.measureReal_mul_sqrt_sum_le_sum_le_exp`, `MeasureTheory.measure_sqrt_mul_condExp_le_condExp_le`, `MeasureTheory.sq_condExp_le_condExp_mul_condExp`, `MeasureTheory.condExp_prod_comap_fst` | `ForMathlib/Probability/Moments/SelfNormalizedSum.lean`, `ForMathlib/MeasureTheory/ConditionalExpectation/{CauchySchwarz,ConvexOrder,Product}.lean` |
+| Contraction principle (Problem 7.4): Gaussian case for any coefficients with smaller Euclidean distances; Rademacher case for any convex increasing function of the supremum; empirical process of squares | `ProbabilityTheory.expectedSup_dotProduct_pi_gaussianReal_le`, `ConvexOn.sum_comp_iSup_sum_labelSign_mul_le`, `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le`, `ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le`; parts (b)–(d) are `TauCeti.sum_iSup_sum_labelSign_mul_le` | `ForMathlib/Probability/Moments/RademacherContraction.lean`, `ForMathlib/Probability/Distributions/Gaussian/StandardVector/LinearFormComparison.lean` |
+| Glivenko–Cantelli classes (Problem 7.2): weak ⇔ strong, random signs, Gaussian multipliers, and random entropy, with inequalities for every sample size | `ProbabilityTheory.glivenkoCantelli_tfae`, `ProbabilityTheory.ae_tendsto_iSup_abs_sum_div_iff`, `ProbabilityTheory.integral_iSup_abs_sum_labelSign_mul_le`, `ProbabilityTheory.integral_pi_le_mul_average_labelSign_add` | `ForMathlib/Probability/{GlivenkoCantelli,UniformDeviationConvergence}.lean`, `ForMathlib/Probability/Moments/{SignedSumEntropy,SymmetricTruncation,Desymmetrization,Symmetrization}.lean` |
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
 | Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
@@ -106,7 +110,25 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Sums of products of independent variables over overlapping index sets: joint moments, variance, normal approximation (Problem 9.8(a)–(e), stated there for triangles) | `ProbabilityTheory.iIndepFun.integral_prod_abs_sub_le`, `…variance_sum_prod_eq`, `…wassersteinEDist_map_sum_prod_le` | `ForMathlib/Probability/Moments/OverlappingProducts.lean`, `ForMathlib/Probability/Distributions/Gaussian/OverlappingProductsNormalApproximation.lean` |
 | Cliques of `G(n, p)`: mean and variance for any size; triangles: rate `C / (n p)`, and the central limit theorem holds if and only if `n p → ∞` (Problem 9.8(a), (e)–(g)) | `SimpleGraph.variance_ncard_cliqueSet_binomialRandom`, `SimpleGraph.wassersteinEDist_ncard_cliqueSet_three_le`, `SimpleGraph.tendstoInDistribution_ncard_cliqueSet_three_iff` | `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, `…/TriangleCountNormalApproximation.lean` |
 | Weak limits of laws on separated sets; convergence in `W_p` implies weak convergence, without moments | `MeasureTheory.ProbabilityMeasure.not_tendsto_of_pairwise_le_edist`, `MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist` | `ForMathlib/MeasureTheory/Measure/SeparatedSupport.lean`, `…/WassersteinWeakConvergence.lean` |
-
+| Stein–Chen method (Problem 9.9): law and generator of the immigration-death process, Stein equation for sequences with bounded increments, Poisson approximation in `W₁` and total variation, law of small numbers | `ProbabilityTheory.immigrationDeathLaw`, `…hasDerivAt_integral_immigrationDeathLaw_exp_neg`, `…exists_poisson_stein_solution`, `…iIndepFun.wassersteinEDist_one_sum_bernoulli_le` | `ForMathlib/Probability/Distributions/Poisson/ImmigrationDeath.lean`, `…/SteinLipschitz.lean` |
+| Normal approximation under local dependence with third moments; multilinear sums of independent variables; Problem 9.11(b), (c) for any permutation without short cycles | `ProbabilityTheory.wassersteinEDist_map_sum_le_of_isDependencyGraph`, `…iIndepFun.wassersteinEDist_map_sum_mul_finsetProd_le`, `…tendstoInDistribution_sum_mul_comp_perm` | `ForMathlib/Probability/Distributions/Gaussian/LocalDependenceThirdMoment.lean`, `…/MultilinearNormalApproximation.lean`, `ForMathlib/Probability/Moments/MultilinearMonomials.lean` |
+| Bounded perturbations (Problem 3.20): entropy and variance under a change of measure, Holley–Stroock theorem on any normed space, potentials close to a quadratic function in any dimension | `MeasureTheory.Measure.entropy_le_mul_entropy_of_le_smul`, `…LogSobolevInequality.tilted`, `…PoincareInequality.tilted`, `MeasureTheory.logSobolevInequality_tilted_volume_of_mem_Icc` | `ForMathlib/Probability/BoundedPerturbation.lean`, `ForMathlib/MeasureTheory/Measure/TiltedComparison.lean` |
+| One-sided Efron–Stein inequality; convex Poincaré and modified log-Sobolev inequalities (Problems 2.5, 3.15) for vectors in convex sets of any normed spaces; Lipschitz functions of sums of independent vectors and Hoeffding's inequality in a Hilbert space (Problems 2.1, 3.9) | `ProbabilityTheory.evariance_pi_le_sum_lintegral_sq_max`, `ConvexOn.memLp_and_variance_pi_le_sum_integral`, `ConvexOn.memLp_and_variance_pi_le`, `ProbabilityTheory.iIndepFun.variance_comp_sum_le`, `…iIndepFun.measureReal_le_norm_sum_le` | `ForMathlib/Probability/OneSidedEfronStein.lean`, `…/ConvexPoincare.lean`, `…/Moments/IndependentSum/NormSumConcentration.lean` |
+| Azuma–Hoeffding with random widths, also uniformly in time (Problem 3.11); converse of Herbst's argument (3.12); modified log-Sobolev inequality with the constant 1/8 and bounded differences in quadratic mean (3.13 (d)); exponential Poincaré inequality (3.16) | `ProbabilityTheory.measureReal_exists_le_sum_range_and_sum_sq_le_le`, `ProbabilityTheory.HasSubgaussianMGF.entropy_exp_mul_le`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_pi_of_mem_Icc`, `ProbabilityTheory.integral_exp_sub_integral_le_of_entropy_le` | `ForMathlib/Probability/Moments/SubGaussian/AzumaPredictable.lean`, `…/Moments/EntropyExpBounds.lean`, `…/QuadraticMeanDifferences.lean` |
+| Norms of Gaussian vectors in a separable Banach space: sub-Gaussian with the largest variance as proxy, exact exponent in the Landau–Shepp–Marcus–Fernique theorem, mean and medians (Problem 3.18) | `ProbabilityTheory.IsGaussian.hasSubgaussianMGF_norm_sub_integral`, `ProbabilityTheory.IsGaussian.integrable_exp_mul_sq_norm_iff`, `ProbabilityTheory.HasSubgaussianMGF.abs_sub_le_of_isMedian` | `ForMathlib/Probability/Distributions/Gaussian/NormConcentration.lean`, `…/Moments/MaximalVariance.lean`, `…/Moments/SubGaussian/Quantile.lean` |
+| Tail bounds, quadratic exponential moments and the sub-Gaussian property (Problem 3.1); maxima of sub-Gaussian variables (3.5); order statistics and spacings (2.4); bin packing (2.3, 3.6) | `MeasureTheory.integral_exp_mul_le_of_measureReal_le`, `ProbabilityTheory.hasSubgaussianMGF_of_integral_exp_sq_div_le`, `ProbabilityTheory.tendsto_measureReal_exists_ge_of_hasSubgaussianMGF`, `ProbabilityTheory.memLp_and_variance_orderStatistic_le`, `ProbabilityTheory.hasSubgaussianMGF_binPackingNumber` | `ForMathlib/Probability/Moments/IntegrableExpOfTail.lean`, `…/Moments/SubGaussian/QuadraticExponentialMoment.lean`, `…/Moments/SubGaussian/MaximumTail.lean`, `…/OrderStatisticVariance.lean`, `…/Combinatorics/BinPacking.lean` |
+| Sharpness of Hoeffding's lemma (Problem 3.2); moment bounds against Chernoff bounds (3.3); suprema of functions with bounded differences, uniform deviations (3.7, 3.8); balls and bins (4.7) | `ProbabilityTheory.hasSubgaussianMGF_two_point_iff`, `ProbabilityTheory.iInf_moment_le_exp_mul_mgf`, `ProbabilityTheory.hasSubgaussianMGF_iSup_of_bounded_differences`, `ProbabilityTheory.hasSubgaussianMGF_card_image`, `ProbabilityTheory.hasSubgaussianMGF_card_compl_image` | `ForMathlib/Probability/Moments/SubGaussian/HoeffdingSharp.lean`, `…/Moments/MomentChernoff.lean`, `…/SupremumBoundedDifferences.lean`, `…/Combinatorics/DistinctValues.lean` |
+| Isoperimetric inequalities and concentration of Lipschitz functions; tails about the mean and about a median (Problem 4.2) | `MeasureTheory.forall_measureReal_compl_thickening_le_iff`, `MeasureTheory.measureReal_integral_add_le_le_of_median`, `MeasureTheory.measureReal_median_add_le_le_of_integral` | `ForMathlib/Probability/Concentration/Isoperimetry.lean` |
+| Positive association and Harris' inequality for products over any index set (a step towards Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.infinitePi`, `ProbabilityTheory.IsPositivelyAssociated.measure_mul_le_of_isUpperSet`, `MeasureTheory.Integrable.tendsto_integral_norm_integral_piecewise_sub` | `ForMathlib/Probability/PositiveAssociation.lean`, `ForMathlib/MeasureTheory/Function/FiniteCoordinateApproximation.lean` |
+| Criteria for positive association; Pitt's theorem: a Gaussian vector is positively associated if and only if its covariances are nonnegative (Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous`, `ProbabilityTheory.integral_mul_integral_le_multivariateGaussian_of_sum_nonneg`, `ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff` | `ForMathlib/Probability/PositiveAssociationCriteria.lean`, `ForMathlib/Probability/Distributions/Gaussian/PositiveAssociation.lean` |
+| Positive association follows from the finite-dimensional marginals, any index set; Pitt's theorem for Gaussian processes | `ProbabilityTheory.IsPositivelyAssociated.of_forall_map_restrict`, `ProbabilityTheory.IsGaussianProcess.isPositivelyAssociated_map` | `ForMathlib/Probability/PositiveAssociationMarginals.lean` |
+| Convexity is needed for dimension-free concentration of random signs: the distance to a half cube has variance at least `3/64 √n` (Problem 4.9) | `ProbabilityTheory.le_variance_infDist_halfCube`, `ProbabilityTheory.not_exists_forall_lipschitzWith_hasSubgaussianMGF` | `ForMathlib/Probability/Concentration/DistanceToHalfCube.lean` |
+| Sub-Gaussian variables under a mixture; Azuma's inequality and the martingale method along a trajectory; bounded differences for Markov chains, with time-dependent weights and contraction rates (Problem 4.5) | `ProbabilityTheory.HasSubgaussianMGF.comp_of_ae`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_partialTraj`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath`, `…_of_doeblin` | `ForMathlib/Probability/Moments/SubGaussian/Mixture.lean`, `ForMathlib/Probability/Kernel/IonescuTulcea/PartialTrajStep.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
+| The dual logarithmic Sobolev inequality characterizes sub-Gaussian variables, with the optimal constant (Problem 4.1) | `ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le` | `ForMathlib/Probability/Moments/EntropyExpBounds.lean` |
+| Dual Sudakov inequality for bounded sets, covering by translates of a convex body, mean width; Sudakov's inequality from it with the constant 27 (Problem 6.3); norms of Gaussian matrices from below (6.1 (a)) | `ProbabilityTheory.exists_finset_subset_add_smul_log_card_le`, `ProbabilityTheory.exists_finset_forall_norm_sub_le_log_card_le`, `TauCeti.Probability.sqrt_card_add_card_div_pi_le_integral_l2_opNorm_toMatrix` | `ForMathlib/Probability/Distributions/Gaussian/DualSudakov.lean`, `ForMathlib/MeasureTheory/Measure/MaximalDisjointFamily.lean`, `ForMathlib/Probability/RandomMatrix/GaussianSingularValues.lean` |
+| `L^q` Poincaré inequalities from the logarithmic Sobolev inequality, for measures on normed spaces, reversible chains, products and the cube (Problem 8.5); concentration of functions with a bounded higher derivative (8.6) | `MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sub_integral_sq_le`, `ProbabilityTheory.lpNorm_sub_integral_pi_bool_sq_le`, `ProbabilityTheory.measureReal_le_abs_sub_integral_le_exp_of_iteratedDeriv` | `ForMathlib/Probability/LogSobolevMoments.lean`, `ForMathlib/Probability/MarkovChain/LogSobolevMoments.lean`, `ForMathlib/Probability/HigherOrderConcentration.lean` |
+| Replacement of the factors of a product measure on any measurable spaces; the Lindeberg method of any order, with moments which need not be equal (Problems 9.1 (a), 9.2 (a)); fast rates in the central limit theorem (9.2 (b)); integrability from the pure partial derivatives of order `m` | `MeasureTheory.norm_integral_pi_sub_integral_pi_le_sum`, `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_iteratedDeriv_le`, `ProbabilityTheory.norm_integral_comp_inv_sqrt_mul_sum_sub_integral_gaussianReal_le`, `exists_forall_norm_le_mul_prod_one_add_abs_pow` | `ForMathlib/MeasureTheory/Measure/PiReplacement.lean`, `ForMathlib/Probability/Moments/IndependentSum/LindebergMoments.lean`, `ForMathlib/Probability/Distributions/Gaussian/MomentMatchingCLT.lean`, `ForMathlib/Analysis/Calculus/SeparateGrowth.lean` |
+| Universality of the ground state energy of the Sherrington–Kirkpatrick model with the rate `n^(-1/6)` (Problem 9.3 (b)) | `SpinGlasses.abs_integral_min_sk_sub_gaussian_le` | `SpinGlasses/GroundStateUniversality.lean` |
 ## Available already (not redone)
 
 Tau Ceti: Efron–Stein (Theorem 2.3), Gaussian Poincaré (Cor. 2.27), Gaussian log-Sobolev
@@ -278,6 +300,72 @@ LML: the mean form with the empirical Rademacher complexity
 * The constants `16` and `36` of the operator norm bounds come from the net argument.
 * Problem 9.11(a) excludes cycles of length `1` and `2`: they change the mean or the variance. The
   general quadratic form theorem covers them.
+* Problem 9.9: the process is given by its laws at fixed times, not constructed, and no coupling is used.
+  The sequences take values in a normed space of finite dimension, since the derivative of a Poisson
+  mean in the rate is known there only.
+* Third-moment bound for dependency graphs: the variables are real, as in Tau Ceti's definition of a
+  dependency graph. The constant `135` in Problem 9.11(c) is `5 D³` with `D = 3`. For Gaussian
+  variables the quadratic form theorem has the smaller constant `4 √2`, so both are kept.
+* `MultilinearMonomials.lean` contains the orthonormality of coordinates (`integral_mul_eval_pi`) and
+  of Walsh functions (`expect_walsh_mul_walsh`) as special cases. These two are stated for product
+  measures and for averages over signs, and have short proofs, so they stay.
+* Problem 3.20: `integral_tilted_le_exp_mul_of_abs_sub_le` and
+  `abs_integral_tilted_le_mul_integral_of_exp_le_mul` (`ForMathlib/Probability/Gibbs/`) also bound tilted
+  integrals. The first one compares two energies and is a case of the statement for several replicas. The second
+  one treats signed functions. Neither proof would become shorter with `tilted_le_smul`, so they stay.
+* Problem 3.9(c) of the notes is false for small levels (random sign, `n = 1`); see the errata in the blueprint.
+* `NormSumConcentration.lean` is stated for normed groups, not seminormed ones: the subtraction lemma for `MemLp`
+  asks for a norm, and there is no caller. Separability makes the sums measurable.
+* `MeasureTheory.variance_le_half_sum_integral_sq_sub` (`EfronSteinLindeberg.lean`, coordinates in `Fin n` with one
+  space) is contained in `integral_sq_sub_integral_le_half_sum_integral_update`. It is kept, because it is the
+  proof of an exercise by another method, with an own blueprint entry.
+* `cgf_le_of_entropy_le_integral_mul` repeats an argument inside `TauCeti.log_mgf_le_of_efronStein_of_le`. It cannot
+  be derived from it, since that theorem is for product measures and assumes a bound on differences, not on
+  the entropy. A general form in Tau Ceti would remove the repetition; it is in the candidates file.
+* `entropy_exp_le_of_mem_Icc` and `log_integral_exp_add_le_of_mem_Icc` (`Gibbs/LogPartitionConvexity.lean`) both use
+  Hoeffding's lemma for a tilted measure. For `g = -f` the second gives the first, but the first is five lines from
+  its sub-Gaussian form, which is more general than both, so both stay.
+* `integral_exp_sub_integral_le_of_entropy_le` assumes that `exp X` is integrable. The entropy hypothesis is about
+  one fixed function, so the truncation argument that removes this for product measures is not available.
+* Problem 3.18 is stated for a measure `μ` with `IsGaussian μ`, centred or not. Separability of the space stays: it
+  gives the countable norming set and the weak-* compactness that the notes assume or use. The largest variance is
+  written as a supremum over the unit ball of the dual, and not as `‖covarianceBilinDual μ‖`, because Lean does not find
+  the norm on that type.
+* `integral_exp_mul_le_of_tail_le` (a bounded variable, the constant `3 C`) was deleted. Its caller uses
+  `integral_exp_mul_le_of_measureReal_le`, which needs no bound and has the constant `μ univ + C c / (η - c)`.
+  `tendsto_measureReal_exists_ge_gaussian` is now the Gaussian case of the sub-Gaussian statement.
+* `binPackingNumber` stays real-valued with bins of size 1: the sizes are divided by the size of a bin otherwise.
+* The bounds for order statistics use `Fin n` and real variables, as Tau Ceti's `orderStatistic` is indexed by `Fin n`.
+  The combinatorial lemmas are for any linear order.
+* Problem 4.7 is stated for the number of distinct values of independent variables in a standard Borel space, which
+  Talagrand's inequality needs here; the bound from McDiarmid's inequality needs a measurable diagonal only. All
+  variables have values in the same space, since values of different variables are compared.
+* `iInf_moment_le_exp_mul_mgf` is for `s > 0` and exponents `p > 0`; for `s = 0` the Chernoff bound is trivial.
+* Problem 4.5: the martingale method replaces the coupling of the notes, with the same constant. The transportation
+  inequality of part (c) is not formalized. It follows from Tau Ceti's `satisfiesT1_iff` for a countable state space only,
+  because that theorem needs a separable metric. The state space `E` does not depend on the time, as in `chainPath`; the
+  martingale method (`hasSubgaussianMGF_sub_integral_partialTraj`) allows a different space for every time. The
+  hypothesis `α ≤ 1` is needed for `T = 0` only, where there are no transitions.
+* Problem 4.9 is for uniform signs on any finite index set. The probability bound `3/32` holds for every `n ≥ 1`, by the
+  Paley–Zygmund inequality for symmetric variables, instead of a lower limit by the central limit theorem.
+* Problem 4.2 (a), (b) are proved for every rate function and pseudometric space, and (c), (d) for every random
+  variable. The neighbourhoods are open (`Metric.thickening`), which gives the bound for `t ≤ f - m` without a
+  continuity assumption on the rate.
+* `Real.le_sqrt_two_mul_log_of_le_mul_exp` inverts a Gaussian tail bound; the quantiles in Problems 3.18 (b) and
+  4.2 (d) are both derived from it.
+* To do: the number of distinct values is one example of a function with a certificate (`f x - f y` is at most the
+  number of coordinates in a set `S x` in which `x` and `y` differ). Longest increasing subsequences are another one.
+  Extract the general form when there is a second caller.
+* `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
+  would be slightly more general. The
+  inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
+  bounded second derivatives, but no caller needs unbounded functions.
+* To do (small duplicate): `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of
+  two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
+* `IsPositivelyAssociated.infinitePi` is kept next to `IsPositivelyAssociated.of_forall_map_restrict`: the first needs no
+  topology; the second needs no independence but needs ordered Polish factors, because its proof uses compact sets.
+* The covariance identities (Problem 2.11 (a), (b)) are for `x` and `y` in the domain of the generator. For general `x` the
+  second one needs integrability of `⟪x, S t A y⟫` near `0`, hence the spectral theorem.
 * The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
   The derivative of a Gaussian average in its location is on any finite-dimensional inner product space.
 * Higher derivatives of the potential: the derivatives of lower order are assumed bounded. They serve
@@ -338,6 +426,35 @@ LML: the mean form with the empirical Rademacher complexity
   (`expectedSup_const_mul`). `CombinatorialUniformLaw.lean` keeps its own chaining step, because it treats absolute
   values without the term with the Lipschitz constant; the covering and integral lemmas are now shared.
 
+* Problem 8.5: `0 ≤ C` is kept, a negative constant is degenerate. The logarithmic Sobolev inequality implies the
+  Poincaré inequality on every normed space (`memLp_two_and_variance_le`); Tau Ceti's version needs finite dimension.
+* Problem 8.6 is for the line, as in the notes. In higher dimension the iteration needs the `L^q` inequality for functions
+  with values in a Hilbert space.
+* Problem 9.2: the replacement theorem for random vectors keeps the hypothesis that `f` is integrable. For real
+  variables it is proved from the pure partial derivatives of order `m`, by interpolation at `m` nodes. In infinite
+  dimension finitely many nodes do not suffice. Blocks in `ℝ^d` would need interpolation on a grid; no caller.
+* `LindebergReplacement.lean` (order 3, equal moments) is kept beside the general theorem, because its callers
+  use a quadratic approximation with an error constant that depends on the other blocks. Both use `PiReplacement.lean`.
+
+* Problem 7.1: the results are stated for sublinear functionals on `ι → ℝ`, so no index set and no countability appear.
+  Only the empirical process form needs a countable class with an integrable envelope, for measurability. The integrability
+  of `φ (n ℙ(|g| ≥ x))` is kept: it fails if `φ 0 > 0`. The theorem of Bednorz and Latała is not formalized.
+
+* Problem 7.3: part (a) needs only a law invariant under sign changes, and part (b) any sub-σ-algebra. The event that the
+  normalization is positive is kept, because the printed inequality fails for zero variables. The variables are real: a
+  version with values in a Hilbert space has no caller.
+
+* Problem 7.4: the coefficients are arbitrary families, compared through their increments, so no Lipschitz function appears.
+  The condition `|u t i| ≤ |v t i|` is needed for a convex function of the supremum (one-point class, `Φ = exp`). The
+  classes in the symmetrized form are countable, for measurability.
+
+* Problem 7.2: the class is countable, for measurability. Part (a) holds for independent samples with any laws; the
+  desymmetrized bound needs one law, because the means would otherwise form a new class of vectors.
+  `integral_iSup_sum_filter_le` could be stated for a convex increasing function of the supremum; it has no caller.
+  `hasSubgaussianMGF_iSup_abs_sum` is kept next to `hasSubgaussianMGF_iSup_abs_average_sub`: the first allows functions
+  and bounds that depend on the coordinate, the second has the constant for the oscillation of one function.
+  In the (de)symmetrization lemmas the samples have one state space, because Tau Ceti's `swapCoords` is stated for it.
+
 ## To do
 
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
@@ -349,9 +466,7 @@ LML: the mean form with the empirical Rademacher complexity
 3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
    Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
-   limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`). Problem 9.11(c), for other laws,
-   should follow from Tau Ceti's `wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`, which
-   asks for fourth moments where the notes ask for third moments.
+   limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`).
 4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
    contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
    several areas and one blueprint entry, so it is replaced in a separate change on `main`.
