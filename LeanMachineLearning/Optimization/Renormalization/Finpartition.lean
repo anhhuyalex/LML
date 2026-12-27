@@ -14,6 +14,7 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.Equiv
 
 /-!
 # Finite-partition algebra for renormalization
@@ -175,8 +176,8 @@ theorem partitionTransform_map [DecidableEq β] [CommSemiring R] (e : α ↪ β)
     (f : Finset β → R) (s : Finset α) :
     partitionTransform f (s.map e) = partitionTransform (fun B ↦ f (B.map e)) s := by
   rw [Finset.map_eq_image]
-  exact Fintype.sum_bijective _ (comap_bijective_of_injOn e.injective.injOn) _ _
-    fun Q ↦ (blockProduct_comap e Q f).symm
+  refine Fintype.sum_equiv (comapOrderIso e e.injective.injOn rfl).toEquiv _ _ fun Q ↦ ?_
+  rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap]
 
 /-- The cumulant transform commutes with reindexing along an injective map.
 
@@ -189,8 +190,9 @@ theorem cumulantTransform_map [DecidableEq β] [CommRing R] (e : α ↪ β)
   simp only [Finset.image_eq_empty]
   split_ifs
   · rfl
-  · exact Fintype.sum_bijective _ (comap_bijective_of_injOn e.injective.injOn) _ _ fun Q ↦ by
-      rw [blockProduct_comap, cumulantCoefficient_def, cumulantCoefficient_def, card_parts_comap]
+  · refine Fintype.sum_equiv (comapOrderIso e e.injective.injOn rfl).toEquiv _ _ fun Q ↦ ?_
+    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap,
+      cumulantCoefficient_def, cumulantCoefficient_def, card_parts_comap]
 
 /-- The block product of a bound partition factors over the outer partition.
 

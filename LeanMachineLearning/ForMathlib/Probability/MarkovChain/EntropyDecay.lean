@@ -70,7 +70,8 @@ theorem Invariant.hasDerivAt_entropy_heatSemigroup_mulVec [IsFiniteMeasure π] (
       (fun s => ∑ x, π.real {x} * ((κ.heatSemigroup s *ᵥ g) x * log ((κ.heatSemigroup s *ᵥ g) x)))
       (∑ x, π.real {x} * ((log (h x) + 1) * (Ph x - h x))) t :=
     HasDerivAt.fun_sum fun x _ =>
-      ((Real.hasDerivAt_mul_log (heatSemigroup_mulVec_pos ht hg x).ne').comp t
+      ((Real.hasDerivAt_mul_log
+        (κ.heatSemigroup_mulVec_pos ht (fun y => (hg y).le) (hg x)).ne').comp t
         (hasDerivAt_pi.1 (κ.hasDerivAt_heatSemigroup_mulVec g t) x)).const_mul _
   refine (hd.sub_const _).congr_deriv ?_
   have hinv : ∑ x, π.real {x} * Ph x = ∑ x, π.real {x} * h x := by
@@ -94,7 +95,7 @@ theorem Invariant.forall_mul_entropy_le_iff_entropy_heatSemigroup_mulVec_le [IsF
   forall_mul_le_iff_forall_apply_flow_le_exp_mul (T := fun t g => κ.heatSemigroup t *ᵥ g)
     (s := {g : S → ℝ | ∀ x, 0 < g x}) (Φ := π.entropy)
     (I := fun g => ∫ x, (g x - (κ.transitionMatrix *ᵥ g) x) * log (g x) ∂π)
-    (fun t ht _ hg => heatSemigroup_mulVec_pos ht hg)
+    (fun t ht _ hg x => κ.heatSemigroup_mulVec_pos ht (fun y => (hg y).le) (hg x))
     (fun g _ => by simp only [heatSemigroup_zero, one_mulVec])
     (fun _ hg _ ht => (hπ.hasDerivAt_entropy_heatSemigroup_mulVec hg ht).hasDerivWithinAt)
 

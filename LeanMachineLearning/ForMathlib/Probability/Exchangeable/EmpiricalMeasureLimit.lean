@@ -188,7 +188,7 @@ theorem ae_map_eq_of_isKacChaotic [PseudoMetrizableSpace X] [PseudoMetrizableSpa
   have h1 := h.probabilityMeasure_map hf hη
   simp only [map_empiricalMeasureOfFintype hf, Function.comp_def] at h1
   have h2 : TendstoInDistribution (fun i ω => empiricalMeasureOfFintype fun k => f (Y i k ω)) l
-      (fun _ : Ω' => ν) P P' := (tendstoInDistribution_const_iff fun i =>
+      (fun _ : Ω' => ν) P P' := (tendstoInDistribution_const_iff_forall_nhds fun i =>
     measurable_empiricalMeasureOfFintype.comp_aemeasurable (by fun_prop)).2
     (tendsto_measure_empiricalMeasure_notMem_nhds_of_pair hfY hcard (hν 2))
   have h3 := tendstoInDistribution_unique _ h1 h2

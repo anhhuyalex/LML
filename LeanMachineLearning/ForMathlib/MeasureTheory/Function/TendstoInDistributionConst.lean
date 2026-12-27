@@ -25,7 +25,7 @@ the point mass at `ν`" is proved and used.
   topological space and for functions that are only continuous at the point.
 * `MeasureTheory.tendsto_integral_comp_of_tendsto_integral_dist`: the same conclusion from
   convergence in mean.
-* `MeasureTheory.tendstoInDistribution_const_iff`: the equivalence.
+* `MeasureTheory.tendstoInDistribution_const_iff_forall_nhds`: the equivalence.
 -/
 
 public section
@@ -80,7 +80,7 @@ variable [MeasurableSpace E] [OpensMeasurableSpace E] {mΩ' : MeasurableSpace Ω
 /-- **Convergence in distribution to a constant is convergence in probability.** Random elements
 of a completely regular space, on possibly different probability spaces, converge in distribution to
 the point `c` if and only if every neighbourhood of `c` has probability tending to one. -/
-theorem tendstoInDistribution_const_iff [CompletelyRegularSpace E]
+theorem tendstoInDistribution_const_iff_forall_nhds [CompletelyRegularSpace E]
     (hY : ∀ i, AEMeasurable (Y i) (P i)) :
     TendstoInDistribution Y l (fun _ : Ω' => c) P P' ↔
       ∀ U ∈ 𝓝 c, Tendsto (fun i => P i {ω | Y i ω ∉ U}) l (𝓝 0) := by
