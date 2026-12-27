@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps along the cavity path as functions of the disorder
@@ -95,37 +96,15 @@ private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 
         WithLp.toLp 2 fun k => deriv u cfield[N, t, g, k, τ]‖ ≤
       D * ((Real.sqrt (N + 1))⁻¹ * ‖Matrix.of g‖) * ‖σ - τ‖ := by
   have hD0 : 0 ≤ D := by simpa using (abs_nonneg _).trans (hD 1 0)
-  have hlip : LipschitzWith D.toNNReal (deriv u) := LipschitzWith.of_dist_le_mul fun a b => by
-    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal D hD0]
-    exact hD a b
-  have h := (PiLp.lipschitzWith_toLp_comp (p := 2) fun _ : Fin M => hlip).dist_le_mul
-    (WithLp.toLp 2 fun k => cfield[N, t, g, k, σ])
-    (WithLp.toLp 2 fun k => cfield[N, t, g, k, τ])
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal D hD0] at h
-  have hfield : ‖(WithLp.toLp 2 fun k => cfield[N, t, g, k, σ] : ℝ^M) -
-      WithLp.toLp 2 fun k => cfield[N, t, g, k, τ]‖ ≤
-      (Real.sqrt (N + 1))⁻¹ * (‖Matrix.of g‖ * ‖σ - τ‖) := by
-    rw [EuclideanSpace.norm_eq]
-    have hsq : ∑ k : Fin M, (cfield[N, t, g, k, σ] - cfield[N, t, g, k, τ]) ^ 2 ≤
-        ((Real.sqrt (N + 1))⁻¹ * (‖Matrix.of g‖ * ‖lastScale t (σ - τ)‖)) ^ 2 := by
-      have hmv := pow_le_pow_left₀ (norm_nonneg _)
-        (Matrix.l2_opNorm_mulVec (Matrix.of g) (lastScale t (σ - τ))) 2
-      rw [EuclideanSpace.real_norm_sq_eq] at hmv
-      have hterm : ∀ k : Fin M, (cfield[N, t, g, k, σ] - cfield[N, t, g, k, τ]) ^ 2 =
-          ((Real.sqrt (N + 1))⁻¹) ^ 2 *
-            (∑ i : Fin (N + 1), g k i * lastScale t (σ - τ) i) ^ 2 := fun k => by
-        simp only [cfield_eq_mul_sum_lastScale, ← mul_sub, ← Finset.sum_sub_distrib, mul_pow,
-          ← lastScale_sub, PiLp.sub_apply]
-      simp_rw [hterm]
-      rw [← Finset.mul_sum, mul_pow]
-      exact mul_le_mul_of_nonneg_left hmv (sq_nonneg _)
-    have h1 : Real.sqrt (∑ k : Fin M, ‖cfield[N, t, g, k, σ] - cfield[N, t, g, k, τ]‖ ^ 2) ≤
-        (Real.sqrt (N + 1))⁻¹ * (‖Matrix.of g‖ * ‖lastScale t (σ - τ)‖) := by
-      refine (Real.sqrt_le_sqrt (le_of_eq_of_le (Finset.sum_congr rfl fun k _ => by
-        rw [Real.norm_eq_abs, sq_abs]) hsq)).trans_eq (Real.sqrt_sq (by positivity))
-    exact h1.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (norm_lastScale_le ht0 ht1 _) (norm_nonneg _)) (by positivity))
-  exact h.trans ((mul_le_mul_of_nonneg_left hfield hD0).trans_eq (by ring))
+  have hc (_ : Fin M) (a b : ℝ) : |deriv u ((√(N + 1))⁻¹ * a) - deriv u ((√(N + 1))⁻¹ * b)| ≤
+      D * (√(N + 1))⁻¹ * |a - b| := by
+    refine (hD _ _).trans_eq ?_
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity), mul_assoc]
+  simp only [cfield_eq_mul_sum_lastScale]
+  refine (Matrix.norm_toLp_comp_mulVec_sub_le hc (Matrix.of g) (lastScale t σ)
+    (lastScale t τ)).trans ?_
+  rw [lastScale_sub, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_left (norm_lastScale_le ht0 ht1 _) (by positivity)
 
 /-- The cavity field of the `k`-th constraint is the inner product of the configuration with the
 `k`-th row, whose last entry is multiplied by `√t`. -/

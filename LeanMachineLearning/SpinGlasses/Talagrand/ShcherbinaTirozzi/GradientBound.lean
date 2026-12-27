@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps as functions of the disorder
@@ -74,50 +75,24 @@ theorem norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ 
     (fun σ τ => (one_mul _).ge) hf
   rwa [one_mul] at key
 
-/-- The difference of the constraint fields of two configurations is the image of their
-difference under the disorder matrix. -/
-private theorem sum_sq_field_le (g : Fin M → Fin N → ℝ) (v : ℝ^N) :
-    ∑ k, ((Real.sqrt N)⁻¹ * ∑ i, g k i * v i) ^ 2 ≤
-      ((Real.sqrt N)⁻¹ * (‖Matrix.of g‖ * ‖v‖)) ^ 2 := by
-  have h := Matrix.l2_opNorm_mulVec (Matrix.of g) v
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-  rw [EuclideanSpace.real_norm_sq_eq] at h2
-  rw [mul_pow]
-  simp_rw [mul_pow]
-  rw [← Finset.mul_sum]
-  refine mul_le_mul_of_nonneg_left ((Finset.sum_le_sum fun k _ => le_of_eq ?_).trans
-    (h2.trans_eq (mul_pow _ _ _))) (sq_nonneg _)
-  rfl
-
 /-- With `U σ = (u' (S_k σ))_k` and `u'` `D`-Lipschitz, the map `U` is
 `D ‖g‖ / √N`-Lipschitz. -/
-private theorem norm_deriv_field_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ} (hD0 : 0 ≤ D)
+private theorem norm_deriv_field_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
     (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) (g : Fin M → Fin N → ℝ)
     (σ τ : ℝ^N) :
     ‖(WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M) -
         WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * τ i)‖ ≤
       D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * ‖σ - τ‖ := by
-  have hlip (k : Fin M) : LipschitzWith D.toNNReal (deriv (u k)) :=
-      LipschitzWith.of_dist_le_mul fun a b => by
-    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal D hD0]
-    exact hD k a b
-  have h := (PiLp.lipschitzWith_toLp_comp (p := 2) hlip).dist_le_mul
-    (WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)
-    (WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * τ i)
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal D hD0] at h
-  have hfield : ‖(WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i : ℝ^M) -
-      WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * τ i‖ ≤
-        (Real.sqrt N)⁻¹ * (‖Matrix.of g‖ * ‖σ - τ‖) := by
-    rw [EuclideanSpace.norm_eq]
-    refine (Real.sqrt_le_sqrt (le_of_eq_of_le (Finset.sum_congr rfl fun k _ => ?_)
-      (sum_sq_field_le g (σ - τ)))).trans_eq (Real.sqrt_sq (by positivity))
-    simp only [PiLp.sub_apply, mul_sub, Finset.sum_sub_distrib, Real.norm_eq_abs, sq_abs]
-  exact h.trans ((mul_le_mul_of_nonneg_left hfield hD0).trans_eq (by ring))
+  have hc (k : Fin M) (a b : ℝ) : |deriv (u k) ((√N)⁻¹ * a) - deriv (u k) ((√N)⁻¹ * b)| ≤
+      D * (√N)⁻¹ * |a - b| := by
+    refine (hD k _ _).trans_eq ?_
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity), mul_assoc]
+  exact (Matrix.norm_toLp_comp_mulVec_sub_le hc (Matrix.of g) σ τ).trans_eq (by ring)
 
 /-- **Lemma 3.1.14:** if `u'` is `D`-Lipschitz, then `σ ↦ ∑_k u'(S_k σ) y_k` is Lipschitz with
 constant `D ‖g‖ ‖y‖ / √N`, where `‖g‖` is the operator norm of the disorder matrix. -/
 theorem abs_sum_deriv_field_mul_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
-    (hD0 : 0 ≤ D) (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
+    (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
     (g : Fin M → Fin N → ℝ) (y : Fin M → ℝ)
     (σ τ : ℝ^N) :
     |(∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k) -
@@ -133,7 +108,7 @@ theorem abs_sum_deriv_field_mul_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
     simp only [Real.norm_eq_abs, sq_abs]
   rw [hinner, hinner, ← inner_sub_left, ← hy]
   refine (abs_real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_right
-    (norm_deriv_field_sub_le hD0 hD g σ τ) (norm_nonneg _)).trans_eq ?_)
+    (norm_deriv_field_sub_le hD g σ τ) (norm_nonneg _)).trans_eq ?_)
   ring
 
 /-- **Lemma 3.1.15:** with `U σ = (u'(S_k σ))_k` and `u'` `D`-Lipschitz, every `f ∈ L²(G)`
@@ -153,7 +128,7 @@ theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {
   have hL0 : 0 ≤ L := by positivity
   have hUnorm : ∀ σ τ, ‖U σ - U τ‖ ≤ L * ‖σ - τ‖ := fun σ τ => by
     rw [hU, hU]
-    exact norm_deriv_field_sub_le hD0 hD g σ τ
+    exact norm_deriv_field_sub_le hD g σ τ
   exact norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu g g₀ G hG
     hL0 hUnorm hf
 

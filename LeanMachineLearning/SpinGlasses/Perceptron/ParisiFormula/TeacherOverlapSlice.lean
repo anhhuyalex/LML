@@ -8,10 +8,10 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
-import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 
 /-!
 # The free energy at one overlap with the teacher
@@ -116,42 +116,29 @@ theorem abs_sum_teacherEnergy_sub_le {Θ : Type*} {f : Θ → ℝ → ℝ → �
     (hd : (hammingDist σ σ' : ℝ) ≤ d) (x : Fin M → Θ × (Fin N → ℝ)) :
     |∑ i, teacherEnergy[N, f, τ] σ (x i) - ∑ i, teacherEnergy[N, f, τ] σ' (x i)| ≤
       2 * L * (√M * √(d / N)) * ‖Matrix.of fun i => (x i).2‖ := by
-  set v : Fin N → ℝ := fun j => (√(N : ℝ))⁻¹ * ((σ j : ℤ) : ℝ) - (√(N : ℝ))⁻¹ * ((σ' j : ℤ) : ℝ)
-    with hv
-  have hv2 : ∑ j, v j ^ 2 ≤ 4 * (d / N) := by
-    have h1 (j) : v j ^ 2 = (N : ℝ)⁻¹ * (4 * if σ j ≠ σ' j then 1 else 0) := by
+  set v : (Fin N → ℤˣ) → EuclideanSpace ℝ (Fin N) := fun σ =>
+    WithLp.toLp 2 fun j => (√(N : ℝ))⁻¹ * ((σ j : ℤ) : ℝ) with hv
+  have hv2 : ‖v σ - v σ'‖ ≤ 2 * √(d / N) := by
+    have h1 (j) : (v σ - v σ') j ^ 2 = (N : ℝ)⁻¹ * (4 * if σ j ≠ σ' j then 1 else 0) := by
       have hs : (√(N : ℝ))⁻¹ ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt N.cast_nonneg]
-      rw [hv]
-      beta_reduce
+      simp only [hv, PiLp.sub_apply]
       rw [← mul_sub, mul_pow, hs]
       rcases Int.units_eq_one_or (σ j) with h | h <;> rcases Int.units_eq_one_or (σ' j) with h' | h'
         <;> simp [h, h'] <;> norm_num
+    refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+    rw [EuclideanSpace.real_norm_sq_eq, mul_pow, Real.sq_sqrt
+      (div_nonneg ((Nat.cast_nonneg _).trans hd) N.cast_nonneg)]
     simp only [h1, ← Finset.mul_sum, Finset.sum_boole]
     calc _ = 4 * ((hammingDist σ σ' : ℝ) / N) := by rw [hammingDist]; ring
-      _ ≤ _ := by gcongr
-  have hfield (i) : patternField[N, σ, (x i).2] - patternField[N, σ', (x i).2] =
-      ((Matrix.of fun i => (x i).2) *ᵥ v) i := by
-    rw [← sub_dotProduct, dotProduct_comm]
-    rfl
-  have h2 : √(∑ i, ((Matrix.of fun i => (x i).2) *ᵥ v) i ^ 2) ≤
-      ‖Matrix.of fun i => (x i).2‖ * (2 * √(d / N)) := by
-    have h3 := Matrix.l2_opNorm_mulVec (Matrix.of fun i => (x i).2) (WithLp.toLp 2 v)
-    rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq] at h3
-    simp only [Real.norm_eq_abs, sq_abs] at h3
-    refine h3.trans (mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt hv2).trans_eq ?_)
-      (norm_nonneg _))
-    rw [Real.sqrt_mul (by norm_num), (by norm_num : (4 : ℝ) = 2 ^ 2), Real.sqrt_sq (by norm_num)]
-  rw [← Finset.sum_sub_distrib]
-  calc _ ≤ ∑ i, L * |((Matrix.of fun i => (x i).2) *ᵥ v) i| :=
-        (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-          rw [← hfield]
-          exact hL _ _ _ _)
-    _ ≤ L * (√M * (‖Matrix.of fun i => (x i).2‖ * (2 * √(d / N)))) := by
-        rw [← Finset.mul_sum]
-        refine mul_le_mul_of_nonneg_left (((Finset.univ : Finset (Fin M))
-          |>.sum_abs_le_sqrt_card_mul_sqrt_sum_sq _).trans ?_) hL0
-        rw [Finset.card_univ, Fintype.card_fin]
-        exact mul_le_mul_of_nonneg_left h2 (Real.sqrt_nonneg _)
+      _ ≤ 4 * (d / N) := by gcongr
+      _ = _ := by norm_num
+  have h := Matrix.abs_sum_comp_mulVec_sub_le (φ := fun i => f (x i).1 patternField[N, τ, (x i).2])
+    (fun i => hL _ _) (Matrix.of fun i => (x i).2) (v σ) (v σ')
+  have hfield (σ : Fin N → ℤˣ) (i) : patternField[N, σ, (x i).2] =
+      ((Matrix.of fun i => (x i).2) *ᵥ (v σ).ofLp) i := dotProduct_comm _ _
+  simp only [← hfield, Fintype.card_fin] at h
+  refine h.trans ?_
+  calc _ ≤ √M * (L * ‖Matrix.of fun i => (x i).2‖ * (2 * √(d / N))) := by gcongr
     _ = _ := by ring
 
 /-! ### The comparison of the free energies -/
