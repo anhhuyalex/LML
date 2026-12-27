@@ -9,6 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Higher moments of the overlap (Talagrand's Proposition 1.6.7)

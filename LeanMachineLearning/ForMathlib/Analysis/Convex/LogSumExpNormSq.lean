@@ -8,6 +8,11 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.Normed.Module.Convex
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The log of a sum of exponentials of squared norms of affine maps

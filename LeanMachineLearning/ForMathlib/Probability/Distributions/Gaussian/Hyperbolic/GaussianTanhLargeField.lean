@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The mean of `tanh²` of a Gaussian variable with a large mean

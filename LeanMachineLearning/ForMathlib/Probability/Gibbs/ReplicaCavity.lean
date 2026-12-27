@@ -11,6 +11,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The cavity derivative for a replica Gibbs average

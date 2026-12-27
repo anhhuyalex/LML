@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The last constraint along the `(s, t)`-smart path

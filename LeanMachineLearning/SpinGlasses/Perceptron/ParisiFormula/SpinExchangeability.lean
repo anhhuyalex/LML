@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Exchangeability of the spins in the perceptron

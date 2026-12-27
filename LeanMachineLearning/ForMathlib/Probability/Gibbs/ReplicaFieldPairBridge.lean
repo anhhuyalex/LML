@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # The cross-replica term of a field-independent observable is a replica pair average

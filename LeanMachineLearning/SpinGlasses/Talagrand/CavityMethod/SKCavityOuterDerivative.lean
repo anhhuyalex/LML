@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The derivative of a replica average along the cavity path

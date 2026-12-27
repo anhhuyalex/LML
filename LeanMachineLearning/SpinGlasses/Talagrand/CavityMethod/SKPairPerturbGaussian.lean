@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 
 /-!
 # Gaussian inputs for the pair-perturbation interpolation (Talagrand Eq. 1.182)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
@@ -13,6 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDeriva
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Corollary 5.5.3 for the interpolating system: averaging over the external field

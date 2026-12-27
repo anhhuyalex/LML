@@ -9,8 +9,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Contraction of the overlap variance (Talagrand's Proposition 1.6.6)

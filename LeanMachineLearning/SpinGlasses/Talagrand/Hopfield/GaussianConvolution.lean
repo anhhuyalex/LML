@@ -13,6 +13,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Hubbard--Stratonovitch transform: the density of the smoothed Gibbs measure

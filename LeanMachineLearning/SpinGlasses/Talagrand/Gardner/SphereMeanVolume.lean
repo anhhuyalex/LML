@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # The mean Gardner volume, and the constant in Talagrand's Theorem 8.4.1

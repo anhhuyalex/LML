@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Order.FixedPoints
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe

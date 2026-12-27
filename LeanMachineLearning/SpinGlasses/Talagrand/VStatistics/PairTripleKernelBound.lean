@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterp
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Proposition 5.5.2: the pair-triple kernel against `r* ν_t(ε_a ε_b F)`

@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 
 /-!
 # Moments of a bounded random variable

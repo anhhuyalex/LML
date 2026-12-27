@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Conc
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import Mathlib.Analysis.Convex.Continuous
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # A Gaussian tilted by a concave function has variance of the Gaussian order

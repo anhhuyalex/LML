@@ -18,6 +18,10 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeSt
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The finite-leaf enriched model for the upper bound on the Ising perceptron

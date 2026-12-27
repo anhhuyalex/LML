@@ -9,6 +9,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationSpeed
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Proposition 5.5.1: the cavity interpolation bound

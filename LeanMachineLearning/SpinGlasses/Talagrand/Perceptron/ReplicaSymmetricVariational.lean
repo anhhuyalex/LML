@@ -13,6 +13,11 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # Variational stationary structure and envelope formula (Talagrand Section 2.4)

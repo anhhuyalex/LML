@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Gibbs measure is asymptotically a product measure (Talagrand, Theorem 1.4.15)

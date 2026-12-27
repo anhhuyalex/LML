@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
@@ -16,6 +16,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Auxili
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 
 /-!
 # The Shcherbina--Tirozzi model: overlap tail bounds along `ν_{t,v}`

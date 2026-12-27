@@ -14,6 +14,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fres
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # The Shcherbina--Tirozzi model: Grönwall comparison along `ν_{t,v}`

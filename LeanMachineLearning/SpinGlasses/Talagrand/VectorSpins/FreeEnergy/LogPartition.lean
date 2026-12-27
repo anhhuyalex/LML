@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 
 /-!
 # The replica-symmetric free energy for vector spins (Talagrand Eqs. (1.371), (1.387), (1.393))

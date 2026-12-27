@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseBetheFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseFreeEntropy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The coupling derivative of the Bethe free entropy along the invariant laws

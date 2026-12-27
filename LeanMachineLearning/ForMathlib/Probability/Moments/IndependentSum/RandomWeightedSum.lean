@@ -6,15 +6,15 @@ Authors: LML Contributors
 module
 
 import TauCeti.Probability.Moments.IntegrableExpMul
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv

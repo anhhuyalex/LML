@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 
 /-!
 # The semicircle law for a symmetrized Gaussian matrix

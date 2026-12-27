@@ -13,6 +13,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Generic mixed `p`-spin models

@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The entropy integral of a set with polynomial covering numbers

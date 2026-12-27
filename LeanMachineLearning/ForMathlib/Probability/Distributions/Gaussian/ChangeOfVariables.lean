@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # The Shcherbina--Tirozzi model: concentration of the free energy

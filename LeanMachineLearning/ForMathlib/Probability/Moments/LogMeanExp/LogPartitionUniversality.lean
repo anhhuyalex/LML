@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Universality of the log-partition function

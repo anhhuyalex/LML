@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # The pathwise `s`-derivative of the cavity average

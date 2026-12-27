@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Gaussian concentration from a convex set of large measure

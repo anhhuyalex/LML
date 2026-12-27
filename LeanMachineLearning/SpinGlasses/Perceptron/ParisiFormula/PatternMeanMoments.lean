@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ExchangeableDisorder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternRestoration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # Limits of the moments of the empirical means over the patterns

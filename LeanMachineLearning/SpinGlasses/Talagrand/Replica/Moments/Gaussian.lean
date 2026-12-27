@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Algebra
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # The moments `𝔼 Z_N^n` as a Gaussian integral (Talagrand, Eqs. (1.398)-(1.399))

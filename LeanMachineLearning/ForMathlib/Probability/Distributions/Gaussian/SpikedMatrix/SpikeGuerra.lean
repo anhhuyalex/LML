@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # Guerra interpolation for the spike-Wigner free entropy

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergySubsequence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Subsequential limits of the free energy with a teacher

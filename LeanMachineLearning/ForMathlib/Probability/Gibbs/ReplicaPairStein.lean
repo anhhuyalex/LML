@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Gaussian integration by parts along a covariance-preserving path

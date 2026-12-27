@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.NoisyLogMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The capacity of the Ising perceptron is below the first moment threshold

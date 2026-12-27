@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoov
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 
 /-!
 # The Dovbysh–Sudakov representation (Panchenko §1.5, Theorem 1.7)

@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The fluctuation (4.138) of the free energy of the diluted model

@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.PartitionMomentComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Existence of the limits of the real moments of the SK partition function

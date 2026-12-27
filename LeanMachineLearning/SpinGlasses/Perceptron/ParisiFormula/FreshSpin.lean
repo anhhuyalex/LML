@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.C
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The mean free energy of one fresh spin

@@ -12,9 +12,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Gaus
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The overlap concentrates under the replica Gibbs measure and in the disorder

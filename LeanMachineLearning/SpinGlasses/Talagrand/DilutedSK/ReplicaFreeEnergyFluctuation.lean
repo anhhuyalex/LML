@@ -12,6 +12,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The free energy of the replica Gibbs measure and the effect of one clause

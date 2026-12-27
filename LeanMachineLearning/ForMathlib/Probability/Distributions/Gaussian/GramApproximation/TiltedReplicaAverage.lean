@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Replica averages for a Gaussian energy as functionals of the law of the overlap array

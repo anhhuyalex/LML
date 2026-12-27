@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import Mathlib.Data.Matrix.Mul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # The third absolute central moment of a function of independent variables

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OffAxisMass
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The smoothed Gibbs measure near the selected state (Talagrand (4.125))

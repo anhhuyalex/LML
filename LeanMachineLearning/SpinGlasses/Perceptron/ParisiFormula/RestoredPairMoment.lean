@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawRounding
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RandomTreePairMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # Restored pair moments at a Ghirlanda–Guerra overlap law

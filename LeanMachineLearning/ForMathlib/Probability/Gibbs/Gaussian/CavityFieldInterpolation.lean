@@ -7,6 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Interpolation between two new Gaussian fields

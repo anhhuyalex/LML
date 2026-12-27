@@ -7,9 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The Gaussian field on the leaves of a tree

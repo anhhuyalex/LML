@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasur
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # Free energy of a Gaussian field tilted by a deterministic observable

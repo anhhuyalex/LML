@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrati
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 public import TauCeti.MeasureTheory.Integral.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Integration by parts in one entry of the pattern matrix of the Hopfield model

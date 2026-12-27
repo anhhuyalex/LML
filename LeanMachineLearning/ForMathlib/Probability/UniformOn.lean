@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!

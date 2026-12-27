@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFC
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
 public import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
+import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 
 /-!
 # The Parisi recursion for a Ruelle probability cascade

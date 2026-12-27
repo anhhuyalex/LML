@@ -11,7 +11,12 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # A fresh factor `a (1 + b R)` seen through a Gibbs average

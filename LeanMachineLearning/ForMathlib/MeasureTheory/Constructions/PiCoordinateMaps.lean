@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Relabelling the coordinates of a product measure and transforming each coordinate

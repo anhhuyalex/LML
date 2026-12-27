@@ -16,6 +16,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Signed sums and covering numbers at one scale

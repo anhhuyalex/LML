@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedMeans
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # The equations for the mean magnetization and the mean spin overlap, with error `K / N`

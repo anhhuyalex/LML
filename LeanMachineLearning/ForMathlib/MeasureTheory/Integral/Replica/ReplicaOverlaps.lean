@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Integrating out replicas in products of overlaps

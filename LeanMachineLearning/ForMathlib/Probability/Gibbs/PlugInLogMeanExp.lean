@@ -12,6 +12,8 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Plugging the mean into a log-mean-exponential

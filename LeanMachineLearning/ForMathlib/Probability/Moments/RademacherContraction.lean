@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 import TauCeti.Logic.Equiv.BitFlip
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # The contraction principle for Rademacher processes

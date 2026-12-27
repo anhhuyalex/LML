@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Lasso.Bounds.Energy
 public import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!

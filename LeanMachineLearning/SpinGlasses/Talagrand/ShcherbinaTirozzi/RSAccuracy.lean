@@ -15,6 +15,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSPara
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 
 /-!
 # The Shcherbina--Tirozzi model: RS equation accuracy at rate `K / √N` (Proposition 3.2.12)

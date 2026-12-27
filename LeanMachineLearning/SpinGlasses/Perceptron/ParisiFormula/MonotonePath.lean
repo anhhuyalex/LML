@@ -8,6 +8,7 @@ module
 import TauCeti.Topology.Order.Monotone.Helly
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The recursion at monotone paths

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # Splitting Gaussian variance in a marked Gibbs replica average

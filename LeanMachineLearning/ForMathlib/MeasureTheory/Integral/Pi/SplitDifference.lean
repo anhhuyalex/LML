@@ -15,6 +15,9 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Differences of integrals through a product splitting

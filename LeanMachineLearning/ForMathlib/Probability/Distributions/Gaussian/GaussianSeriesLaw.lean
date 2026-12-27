@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import TauCeti.Probability.Distributions.Gaussian.Limit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The law of a Gaussian series

@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntito
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeField
 import TauCeti.MeasureTheory.Integral.Cosh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The mean of `tanh²` after a Gaussian step with the density `cosh`

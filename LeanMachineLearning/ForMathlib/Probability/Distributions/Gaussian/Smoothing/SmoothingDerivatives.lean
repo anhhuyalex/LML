@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.AffineTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMeasureExpContinuity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # Relative derivative bounds for Gaussian smoothing

@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Overlap fluctuations are controlled by the fluctuations of the side-channel derivative

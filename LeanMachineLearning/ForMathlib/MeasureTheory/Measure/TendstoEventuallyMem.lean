@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Continuity
 public import Mathlib.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Measures of sets which almost every point eventually belongs to

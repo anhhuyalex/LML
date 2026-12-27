@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.LogAverageTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
 /-!
 # The free energy of a Gaussian field as a function of the covariances of finitely many replicas

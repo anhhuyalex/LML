@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import TauCeti.Probability.Gibbs.Ising.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Ising Gibbs distribution with plus boundary condition as a finite graph model

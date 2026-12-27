@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Desymmetrization
