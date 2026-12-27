@@ -19,7 +19,7 @@ the marginal laws).
 
 `iIndepFun.integral_finset_prod_fiber`: for a mutually independent family grouped into the fibers
 of a map `b : ι → κ`, the expectation of a product of functions of distinct blocks is the product
-of the expectations.
+of the expectations. `iIndepFun.integral_finsetProd` is the case of single variables.
 -/
 
 @[expose] public section
@@ -111,5 +111,17 @@ theorem iIndepFun.integral_finset_prod_fiber {𝕜 Ω ι κ β : Type*} [RCLike 
     have e : ∀ ω, ψ (fun i => X i ω) = ∏ j ∈ s, F j (fun i => X i ω) := fun ω =>
       Finset.prod_attach s (fun j => F j fun i => X i ω)
     simpa only [Function.comp_apply, e] using h
+
+/-- The mean of a product of independent variables over a finite set of indices is the product
+of the means. Only the variables of the product need to be measurable, and integrability is not
+needed. -/
+theorem iIndepFun.integral_finsetProd {𝕜 Ω ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : ι → Ω → 𝕜} (hX : iIndepFun X μ) (s : Finset ι)
+    (hm : ∀ i ∈ s, AEMeasurable (X i) μ) :
+    ∫ ω, ∏ i ∈ s, X i ω ∂μ = ∏ i ∈ s, ∫ ω, X i ω ∂μ := by
+  simp only [← Finset.prod_coe_sort s]
+  exact (hX.precomp (g := ((↑) : s → ι))
+    Subtype.val_injective).integral_fun_prod_eq_prod_integral
+      fun i ↦ (hm i i.property).aestronglyMeasurable
 
 end ProbabilityTheory

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
@@ -15,7 +16,7 @@ import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 # Uniform laws of large numbers from the combinatorial dimension
 
 For `n` independent points of law `μ` and a countable class of functions bounded by `1`, the
-expected largest deviation of a sample sum from its mean is at most `200 √n` times an entropy
+expected largest deviation of a sample sum from its mean is at most `18 √n` times an entropy
 integral in which the covering numbers are replaced by the combinatorial dimension. For a class of
 sets of VC dimension `d` this is the optimal rate `√((d + 1) / n)`.
 
@@ -142,7 +143,7 @@ private lemma sum_iSup_abs_sum_labelSign_le [DecidableEq ι] [Nonempty ι] [Coun
       Shatters (Set.range f) (ε / 34) I → #I ≤ d ε) :
     ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
         ∑ σ : ι → Bool, ENNReal.ofReal (⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) ≤
-      ENNReal.ofReal √(Fintype.card ι) * (100 * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
+      ENNReal.ofReal √(Fintype.card ι) * (9 * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
         ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε))) := by
   set s : Set (EuclideanSpace ℝ ι) := insert 0 (Set.range (fun t => sampleVec z (f t)) ∪
     Set.range fun t => -sampleVec z (f t)) with hs
@@ -189,7 +190,7 @@ private lemma sum_iSup_abs_sum_labelSign_le [DecidableEq ι] [Nonempty ι] [Coun
 
 /-- **The uniform law from the combinatorial dimension**: for a countable class of functions
 bounded by `1` which shatters at scale `ε / 34` only sets of at most `d ε` points, the expected
-largest deviation of a sum over `n` independent points from its mean is at most `200 √n` times
+largest deviation of a sum over `n` independent points from its mean is at most `18 √n` times
 `∫₀¹ √(log 3 + 60 d(ε) log (4 / ε)) dε`. -/
 theorem lintegral_iSup_abs_sum_sub_integral_le_of_shatters [Countable T] [Nonempty T]
     {mX : MeasurableSpace X} (μ : Measure X) [IsProbabilityMeasure μ]
@@ -198,7 +199,7 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_of_shatters [Countable T] [Nonemp
       Shatters (Set.range f) (ε / 34) I → #I ≤ d ε) :
     ∫⁻ z, ENNReal.ofReal (⨆ t, |∑ i : ι, (f t (z i) - ∫ x, f t x ∂μ)|)
         ∂Measure.pi (fun _ : ι => μ) ≤
-      ENNReal.ofReal (200 * √(Fintype.card ι)) * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
+      ENNReal.ofReal (18 * √(Fintype.card ι)) * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
         ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε)) := by
   classical
   rcases isEmpty_or_nonempty ι with hι | hι
@@ -233,12 +234,12 @@ private lemma lintegral_sqrt_log_le (d : ℕ) :
 /-- **The uniform law of large numbers for VC classes** ([van Handel], Corollary 7.18): for a
 countable class of measurable sets of VC dimension at most `d` and `n` independent points, the
 expected largest deviation of the empirical frequencies from the probabilities is at most
-`2400 √((d + 1) / n)`. -/
+`216 √((d + 1) / n)`. -/
 theorem integral_iSup_abs_average_indicator_sub_le [Nonempty ι] {mX : MeasurableSpace X}
     (μ : Measure X) [IsProbabilityMeasure μ] {C : Set (Set X)} (hC : C.Countable)
     (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ} (hvc : C.vcDimSet ≤ d) :
     ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
-        ∂Measure.pi (fun _ : ι => μ) ≤ 2400 * √((d + 1) / Fintype.card ι) := by
+        ∂Measure.pi (fun _ : ι => μ) ≤ 216 * √((d + 1) / Fintype.card ι) := by
   have : Countable C := hC.to_subtype
   have : Nonempty C := hne.to_subtype
   set n : ℝ := (Fintype.card ι : ℝ) with hn
@@ -277,7 +278,7 @@ theorem integral_iSup_abs_average_indicator_sub_le [Nonempty ι] {mX : Measurabl
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hbound.trans_eq (congrArg _ ?_))
   have hs : (√n)⁻¹ * n = √n := by rw [inv_mul_eq_div, div_sqrt]
   rw [sqrt_div (by positivity), ← hn]
-  linear_combination (-2400 * √(d + 1)) * hs
+  linear_combination (-216 * √(d + 1)) * hs
 
 /-- **A single set has VC dimension `0` and a positive expected deviation**: with one point drawn
 uniformly from two, the frequency of one of them differs from its probability by `1 / 2`. So the
@@ -315,13 +316,13 @@ private lemma exists_countable_iSup_labelSign_eq [Nonempty T] (hb : ∀ t x, |f 
     simpa [abs_mul] using hb t (z i)).trans_eq (by simp)
 
 /-- **Rademacher complexity from the combinatorial dimension**: for any class of functions bounded
-by `1` and any `n` points, the empirical Rademacher complexity is at most `100 / √n` times
+by `1` and any `n` points, the empirical Rademacher complexity is at most `9 / √n` times
 `∫₀¹ √(log 3 + 60 d(ε) log (4 / ε)) dε`. No measurability or countability is needed. -/
 theorem empiricalRademacherComplexity_le_of_shatters [Nonempty T] (hb : ∀ t x, |f t x| ≤ 1)
     (hd : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∀ I : Finset X,
       Shatters (Set.range f) (ε / 34) I → #I ≤ d ε) {n : ℕ} (hn : 0 < n) (z : Fin n → X) :
     ENNReal.ofReal (empiricalRademacherComplexity f z).toReal ≤
-      ENNReal.ofReal (100 / √n) * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
+      ENNReal.ofReal (9 / √n) * ∫⁻ ε in Set.Ioo (0 : ℝ) 1,
         ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε)) := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   obtain ⟨s, hsc, hsne, hsup⟩ := exists_countable_iSup_labelSign_eq hb z
@@ -355,18 +356,18 @@ theorem empiricalRademacherComplexity_le_of_shatters [Nonempty T] (hb : ∀ t x,
   have hs : (n : ℝ)⁻¹ * √n = (√n)⁻¹ := by
     rw [inv_mul_eq_div, sqrt_div_self']
     exact one_div _
-  have hc : ENNReal.ofReal (n : ℝ)⁻¹ * ENNReal.ofReal √n * 100 = ENNReal.ofReal (100 / √n) := by
+  have hc : ENNReal.ofReal (n : ℝ)⁻¹ * ENNReal.ofReal √n * 9 = ENNReal.ofReal (9 / √n) := by
     rw [← ENNReal.ofReal_mul (by positivity), hs, div_eq_inv_mul,
       ENNReal.ofReal_mul (by positivity)]
     simp
   rw [← hc]
   ring
 
-/-- **The Rademacher complexity of a VC class** is at most `1200 √((d + 1) / n)`. -/
+/-- **The Rademacher complexity of a VC class** is at most `108 √((d + 1) / n)`. -/
 theorem empiricalRademacherComplexity_indicator_le {C : Set (Set X)} (hne : C.Nonempty) {d : ℕ}
     (hvc : C.vcDimSet ≤ d) {n : ℕ} (hn : 0 < n) (z : Fin n → X) :
     (empiricalRademacherComplexity (fun A : C => A.val.indicator 1) z).toReal ≤
-      1200 * √((d + 1) / n) := by
+      108 * √((d + 1) / n) := by
   have : Nonempty C := hne.to_subtype
   set f : C → X → ℝ := fun A => A.val.indicator 1 with hf
   have hf1 (A : C) (x : X) : |f A x| ≤ 1 := by

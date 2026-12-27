@@ -11256,8 +11256,24 @@ The right side tends to $0$ for $y\downarrow0$. The second limit is the first on
 (4) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are Lipschitz with the constant $C$ and bounded at $0$. Use the theorem of Arzel\`a and Ascoli.
 \end{proof}
 
-\begin{remark}[The interval cannot be made smaller]\label{rem:sg:observable-interval-sharp}
-Consider the Curie--Weiss energy $\frac{\beta N}2R(\sigma)^2$ with $\beta>1$, where $R(\sigma)$ is the mean of the spins, and take $b=NR$, $n=N$ and $t=0$ in Theorem~\ref{thm:sg:observable-near-derivative}. The one-sided derivatives of the limit at $0$ are $\pm m^*$, where $m^*>0$ solves $m^*=\tanh(\beta m^*)$. By the symmetry $\sigma\mapsto-\sigma$ the mean $R$ is close to $m^*$ and to $-m^*$ with the probability $\frac12$ each. So both ends of the interval occur. This example is not formalized.
+\begin{remark}[Every parameter, with an exponential rate]\label{rem:sg:observable-every-parameter}
+Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. It has a stronger form with an exponential rate. Let $n_i\to\infty$, and let $\varphi_{i,x}/n_i\to p(x)$ in probability for every $x$ in an open interval that contains $t$. This follows from the hypotheses of Theorem~\ref{thm:sg:observable-near-derivative}(2). The limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$. For every $\varepsilon>0$ there is a number $c>0$ such that, with a probability that tends to $1$,
+\[
+ \Big\langle\mathbf 1\Big\{\frac{b_i}{n_i}\notin\big(p'(t-)-\varepsilon,\,p'(t+)+\varepsilon\big)\Big\}\Big\rangle_t\le 2e^{-cn_i} .
+\]
+Here $\langle\cdot\rangle_t$ is the Gibbs average for the energy $X_i+tb_i$, and the filter is arbitrary.
+
+\emph{Proof.} Let $\lambda=p'(t+)+\varepsilon$. Choose $\eta>0$ so small that $p(t+\eta)-p(t)\le\eta(p'(t+)+\varepsilon/2)$. By Markov's inequality for $e^{\eta b_i}$,
+\[
+ \big\langle\mathbf 1\{b_i\ge\lambda n_i\}\big\rangle_t\le e^{-\eta\lambda n_i}\big\langle e^{\eta b_i}\big\rangle_t=\exp\big(\varphi_{i,t+\eta}-\varphi_{i,t}-\eta\lambda n_i\big).
+\]
+The exponent divided by $n_i$ converges in probability to $p(t+\eta)-p(t)-\eta\lambda\le-\eta\varepsilon/2$. So the right side is at most $e^{-\eta\varepsilon n_i/4}$ with a probability that tends to $1$. The lower side is the same with $-\eta$ in place of $\eta$. This is the upper bound of the G\"artner--Ellis theorem, applied to a random Gibbs measure.
+
+\emph{Consequences.} If $p$ is differentiable at $t$, the interval shrinks to the point $p'(t)$ as $\varepsilon\to0$, and $b_i/n_i$ concentrates there. Two systems whose free energies differ by $o(n_i)$ in probability, for every parameter near $t$, have the same $p$, so their observables are close to the same interval. For finitely many observables, apply the statement to each of them.
+
+\emph{The interval cannot be shortened in general.} Let $\sigma\in\{-1,1\}^N$ have the energy $N(\beta R^2/2+tR)$ with $R=N^{-1}\sum_i\sigma_i$ and $\beta>1$, let $b=NR$, and let $m_*>0$ solve $m_*=\tanh(\beta m_*)$. At $t=0$ the one-sided derivatives are $\pm m_*$. By symmetry, $R$ is close to $m_*$ and to $-m_*$ with Gibbs weights that tend to $\frac12$. If $p$ is not differentiable at $t$, the observable can still concentrate, because terms of the order $o(n_i)$ in the energy can select one of the end points.
+
+The exponential rate and the example are not formalized.
 \end{remark}
 
 \begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}

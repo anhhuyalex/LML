@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
 

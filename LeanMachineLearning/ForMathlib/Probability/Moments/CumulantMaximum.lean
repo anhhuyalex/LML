@@ -26,6 +26,8 @@ function of `ψ⋆` bounds the maximum. No convexity of `ψ` is needed, because 
 * `ProbabilityTheory.integral_sup'_le_of_log_card_lt`,
   `ProbabilityTheory.measureReal_exists_ge_le_of_log_card_add_lt`: the bounds with the dual
   function.
+* `ProbabilityTheory.iInf_coe_lt_iSup_sub_eq_iInf_div`: the inverse function of `ψ⋆` at `u` is the
+  infimum of `(u + ψ l) / l` over `l > 0`.
 
 ## References
 
@@ -33,6 +35,7 @@ function of `ψ⋆` bounds the maximum. No convexity of `ψ` is needed, because 
 -/
 
 open MeasureTheory Finset Real
+open scoped ENNReal NNReal
 
 public section
 
@@ -88,6 +91,28 @@ private theorem exists_lt_of_lt_iSup {ψ : ℝ → ℝ} {z a : ℝ}
     (h : (a : EReal) < ⨆ l ∈ Set.Ioi (0 : ℝ), ((l * z - ψ l : ℝ) : EReal)) :
     ∃ l, 0 < l ∧ a < l * z - ψ l := by
   simpa only [lt_iSup_iff, Set.mem_Ioi, EReal.coe_lt_coe_iff, exists_prop] using h
+
+/-- **The inverse function of a Legendre dual**: the infimum of the `z ≥ 0` with `u < ψ⋆ z` is the
+infimum of the positive parts of `(u + ψ l) / l` over `l > 0`. No convexity of `ψ` is needed. -/
+theorem iInf_coe_lt_iSup_sub_eq_iInf_div (ψ : ℝ → ℝ) (u : ℝ) :
+    ⨅ (z : ℝ≥0) (_ : (u : EReal) < ⨆ l ∈ Set.Ioi (0 : ℝ), ((l * z - ψ l : ℝ) : EReal)),
+      (z : ℝ≥0∞) = ⨅ l ∈ Set.Ioi (0 : ℝ), ENNReal.ofReal ((u + ψ l) / l) := by
+  refine le_antisymm (le_iInf₂ fun l hl ↦ ?_) (le_iInf₂ fun z hz ↦ ?_)
+  · refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
+    refine (iInf₂_le (((u + ψ l) / l).toNNReal + η) ?_).trans_eq (by push_cast; rfl)
+    simp only [lt_iSup_iff]
+    refine ⟨l, hl, ?_⟩
+    have hl0 : 0 < l := hl
+    have h1 : u + ψ l ≤ ((u + ψ l) / l).toNNReal * l :=
+      (div_le_iff₀ hl0).1 (le_coe_toNNReal _)
+    have h2 : 0 < l * η := mul_pos hl0 (by exact_mod_cast hη)
+    rw [EReal.coe_lt_coe_iff]
+    push_cast at h1 ⊢
+    linarith
+  · obtain ⟨l, hl, h⟩ := exists_lt_of_lt_iSup hz
+    refine iInf₂_le_of_le l hl ((ENNReal.ofReal_le_ofReal ?_).trans_eq ENNReal.ofReal_coe_nnreal)
+    rw [div_le_iff₀ hl]
+    linarith
 
 /-- **Maximal inequality** (van Handel, Lemma 5.1): if `log E exp (l Zᵢ) ≤ ψ l` for all `l > 0` and
 `i ∈ s`, then `E maxᵢ Zᵢ ≤ z` for every `z` with `log |s| < ψ⋆ z`. -/

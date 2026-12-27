@@ -15,7 +15,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
 | Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
 | Entropy number form of Dudley's bound on any pseudometric space (§6.4) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
-| Dudley's entropy integral on any pseudometric space, constant 100 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/DudleyEntropyIntegral.lean` |
+| Dudley's entropy integral on any pseudometric space, constant 9 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/EntropyChaining.lean` |
+| Chaining with any maximal inequality for the increments, and with a cumulant bound (Problem 5.10) | `ProbabilityTheory.expectedSup_le_lintegral_externalCoveringNumber`, `…expectedSup_le_lintegral_iInf_log_externalCoveringNumber` | `ForMathlib/Probability/Moments/EntropyChaining.lean` |
 | Chaining tail inequality (Theorem 5.29), along nets and in entropy integral form | `ProbabilityTheory.measure_exists_lt_sub_le_of_admissible`, `measure_exists_lintegral_coveringNumber_lt_sub_le` | `ForMathlib/Probability/Moments/ChainingTail.lean`, `DudleyEntropyIntegral.lean` |
 | Small deviations around the median (Lemmas 7.37, 7.51) | `MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le` | `ForMathlib/Probability/Moments/MedianSmallDeviation.lean` |
 | Separated classes shatter many `ε`-cubes (Theorems 7.32, 7.50, Corollary 7.33) | `FunctionClass.exists_finset_shattersCube_of_separated`, `card_rpow_le_sum_choose_of_separated` | `ForMathlib/Combinatorics/FatShattering.lean` |
@@ -96,6 +97,15 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Expected maximum of i.i.d. variables, Gaussian constant `1/4` (Lemma 6.4); Sudakov's inequality with `1/8` (Theorem 6.5) | `ProbabilityTheory.iIndepFun.mul_one_sub_exp_sub_integral_negPart_le_integral_sup'`, `…sqrt_log_card_div_four_le_integral_sup'`, `…IsGaussianProcess.mul_sqrt_log_card_div_eight_le_integral_sup'` | `ForMathlib/Probability/Distributions/Gaussian/ExpectedMaximum.lean`, `…/SeparatedUnion.lean` |
 | Majorizing measures in discrete and integral form (Problem 6.10) | `Metric.chainingFunctional_le_iSup_tsum_sqrt_log_measure`, `…chainingFunctional_le_iSup_lintegral_sqrt_log_measure`, `…iInf_iSup_lintegral_sqrt_log_measure_le_chainingFunctional`, `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_measure`, `…IsGaussianProcess.iInf_iSup_lintegral_sqrt_log_measure_le_expectedSup` | `ForMathlib/Topology/MetricSpace/MajorizingMeasure.lean`, `ForMathlib/Probability/Moments/LabelledChaining.lean`, `ForMathlib/Probability/Distributions/Gaussian/MajorizingMeasure.lean` |
 | Super-Sudakov inequality for all radii up to a quarter of the separation (Problem 6.4), with sorted remainders (Corollary 6.17); super-chaining (Proposition 6.18, Lemma 6.19) | `ProbabilityTheory.IsGaussianProcess.mul_integral_sup'_add_le_integral_sup'_biUnion`, `…hasSeparatedGrowthAt_expectedSup`, `Metric.HasSeparatedGrowthAt.exists_equiv_fin`, `ProbabilityTheory.expectedSup_iUnion_le`, `…IsGaussianProcess.expectedSup_iUnion_le_iSup_sqrt_log` | `ForMathlib/Probability/Distributions/Gaussian/SeparatedUnion.lean`, `…/SuperSudakov.lean`, `ForMathlib/Topology/MetricSpace/PartitioningScheme.lean`, `ForMathlib/Probability/Moments/SuperChaining.lean` |
+| Wasserstein law of large numbers in any dimension, upper bounds (Problem 5.11(d)) and lower bounds (Problem 5.11(e), (f)) | `MeasureTheory.wassersteinEDist_one_le_sum_mul_sum_abs_sub`, `…lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_setLIntegral`, `…_le_of_two_lt`, `…rpow_mul_rpow_le_wassersteinQuantizationError` | `ForMathlib/MeasureTheory/Measure/WassersteinMultiscale.lean`, `…EmpiricalCovering.lean`, `…EmpiricalDimension.lean`, `…QuantizationLowerBound.lean` |
+| Covering numbers of intervals and images (Problems 5.5(b), 5.7), necessity of the dimension in Johnson-Lindenstrauss (5.4), entropy integral and sum (5.9) | `Real.coveringNumber_Icc`, `Metric.coveringNumber_image_le`, `Orthonormal.log_card_le_finrank_mul_log`, `MeasureTheory.mul_tsum_zpow_mul_le_setLIntegral_Ioi_and_le` | `ForMathlib/Topology/MetricSpace/CoveringNumberInterval.lean`, `…/CoveringNumberImage.lean`, `ForMathlib/Analysis/Normed/Module/DistortionLowerBound.lean`, `ForMathlib/MeasureTheory/Integral/GeometricRiemannSum.lean` |
+| Maxima of independent variables with any laws: union, tail, mean (Problem 5.1(a)–(d)), Gaussian tail (e), limit in probability (g) | `ProbabilityTheory.iIndepSet.mul_min_one_sum_le_measureReal_biUnion`, `…iIndepFun.mul_one_sub_exp_neg_sum_sub_le_integral_sup'`, `…exp_neg_mul_sq_div_le_measureReal_Ici`, `…tendstoInMeasure_sup'_div_sqrt_two_mul_log` | `ForMathlib/Probability/IndependentUnion.lean`, `ForMathlib/Probability/Distributions/Gaussian/MaximumConvergence.lean` |
+| Johnson–Lindenstrauss lemma in any real inner product space (Problem 5.3), from Tau Ceti's lemma for vectors | `exists_continuousLinearMap_forall_norm_sub_le` | `ForMathlib/Analysis/InnerProductSpace/JohnsonLindenstrauss.lean` |
+| Entropy of the Lipschitz functions on a connected space and in dimension `d` (Problem 5.8(a)); numbering of a finite closed cover | `BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le_exp`, `Finset.exists_enumeration_of_iUnion_eq_univ` | `ForMathlib/Topology/MetricSpace/LipschitzEntropy.lean`, `ForMathlib/Topology/Connected/FiniteClosedCover.lean` |
+| Covering numbers at small radii and divergence of the entropy integral (Problem 5.11(b), (c)) | `Metric.tendsto_externalCoveringNumber_nhdsGT_zero`, `BoundedContinuousFunction.lintegral_sqrt_log_externalCoveringNumber_lipschitzWith_eq_zero_eq_top` | `ForMathlib/Topology/MetricSpace/CoveringNumberSmallRadius.lean`, `…/EntropyIntegralDivergence.lean` |
+| Sums of products of independent variables over overlapping index sets: joint moments, variance, normal approximation (Problem 9.8(a)–(e), stated there for triangles) | `ProbabilityTheory.iIndepFun.integral_prod_abs_sub_le`, `…variance_sum_prod_eq`, `…wassersteinEDist_map_sum_prod_le` | `ForMathlib/Probability/Moments/OverlappingProducts.lean`, `ForMathlib/Probability/Distributions/Gaussian/OverlappingProductsNormalApproximation.lean` |
+| Cliques of `G(n, p)`: mean and variance for any size; triangles: rate `C / (n p)`, and the central limit theorem holds if and only if `n p → ∞` (Problem 9.8(a), (e)–(g)) | `SimpleGraph.variance_ncard_cliqueSet_binomialRandom`, `SimpleGraph.wassersteinEDist_ncard_cliqueSet_three_le`, `SimpleGraph.tendstoInDistribution_ncard_cliqueSet_three_iff` | `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, `…/TriangleCountNormalApproximation.lean` |
+| Weak limits of laws on separated sets; convergence in `W_p` implies weak convergence, without moments | `MeasureTheory.ProbabilityMeasure.not_tendsto_of_pairwise_le_edist`, `MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist` | `ForMathlib/MeasureTheory/Measure/SeparatedSupport.lean`, `…/WassersteinWeakConvergence.lean` |
 
 ## Available already (not redone)
 
@@ -162,8 +172,41 @@ LML: the mean form with the empirical Rademacher complexity
 * Differentiation under the integral with a global bound (`DominatedFDeriv.lean`) uses
   `contDiff_one_integral_of_dominated`, and the growth bound of Lipschitz functions uses
   `LipschitzWith.norm_le_max_mul_one_add_norm`.
+* `UnitBallNet.lean`: the packing bound and the net of a ball are deleted, since Tau Ceti has both
+  (`card_le_of_le_dist_of_subset_closedBall`, `exists_finset_isCover_of_subset_closedBall`); the
+  net of `5 ^ d` points and the operator norm bounds are derived from them.
+* The covering number of a snowflaked space in `HolderModulusOfContinuity.lean` is a case of
+  `Metric.coveringNumber_image_le`.
+* The numbering of a finite cover (`FiniteClosedCover.lean`) is a case of a lemma on relations,
+  `Finset.exists_enumeration_of_forall_ssubset`.
+* The bound for the maximum of independent variables holds for events `X t ∈ B t` in any measurable
+  spaces. `Real.prod_one_sub_le_exp_neg_sum`, for factors `1 - p i` with `p i ≤ 1`, replaces the
+  same estimate in `IndependentUnion.lean` and `PiHitting.lean`.
+* `iIndepFun.integral_finsetProd`, the mean of a finite product of independent variables, now
+  also proves `integral_prod_infinitePi`.
+* `tendsto_probabilityMeasure_of_tendsto_transportCost_edist_sq` is the case `p = 2` of the statement
+  for `W_p`, and no longer needs a countably generated filter.
+* The number of clauses that meet the removed sites in one site (Talagrand, Section 6.4) follows
+  from `Finset.card_filter_powersetCard_inter_eq`, which counts the subsets with a given trace.
 
 ## Kept, with reasons
+
+* The normal approximation for overlapping products applies to the copies of any fixed graph; only
+  triangles are carried out. Weights in front of the products have no caller. The constants are not
+  optimized, and the condition uses sets of at most `3 k` indices, which the proof needs.
+* The factors have values in `[0, 1]`, since the proof compares a product with the product over a
+  larger set. The exact covariance needs the values `0` and `1`, for which `ξ ^ 2 = ξ`.
+* `integral_ncard_edgeSet_binomialRandom` (number of edges) is close to the case `r = 2` of the
+  mean number of cliques. It is kept with its own short proof, because edges are not stated as cliques.
+* The numbering of a finite cover is for closed sets, which the closed balls of the covering numbers
+  need. The version for open sets has no caller.
+* The constant `18` in the entropy of the Lipschitz functions in dimension `d` is not optimized.
+
+* The multi-scale Wasserstein bound is for `W_1`, by duality. Boissard and Le Gouic (Proposition
+  1.1) have `W_p`, which needs an explicit coupling along the tree; no caller.
+* The one-scale bound `lintegral_transportCost_edist_empiricalMeasure_le`
+  (`TransportCostEmpiricalLLN.lean`) is kept: it is for pseudo-emetric spaces and has callers. In a
+  metric space the multi-scale bound improves its factor `m` (number of cells) to `√m`.
 
 * Symmetrization: the class is countable (measurability of the suprema). The functions have
   integrable envelopes, and `Φ` of the signed suprema must be integrable for the right-hand side to
@@ -253,8 +296,12 @@ LML: the mean form with the empirical Rademacher complexity
 * Modulus of continuity: the index set is countable, for the measurability of the event and to pass
   from finite sets. The constants `360`, `60` and `480` are not optimized, and `x ≥ 1` (for smaller
   `x` a constant in front of the exponential is needed).
-* Improved chaining: the constant `400` is four times that of Dudley's bound. The process is
-  centred, as for the expected supremum in Dudley's bound.
+* Improved chaining: the process is centred, as for the expected supremum in Dudley's bound. The
+  constant is `9` (the notes: `12`), and any maximal inequality for the increments is allowed.
+* Chaining with a maximal inequality is on a pseudometric space, since the radii are finite; a
+  pseudo-emetric version has no caller. The sub-Gaussian case assumes a probability measure or the
+  zero measure, because the maximal inequality it uses does. In Problem 5.10 `ψ` is only increasing,
+  not convex.
 * `tendsto_measureReal_forall_lt_gaussian` (random energy model) is now a corollary of the bound with
   a rate, without its hypothesis `0 < s`.
 * Wasserstein law of large numbers: through the distribution functions, not through the entropy of the
@@ -289,7 +336,7 @@ LML: the mean form with the empirical Rademacher complexity
   `T₂` inequality for uniformly log-concave measures has its own proof, which works for every norm.
 * The bounds for sums with weights assume variance proxy `1`; other proxies follow by scaling
   (`expectedSup_const_mul`). `CombinatorialUniformLaw.lean` keeps its own chaining step, because it treats absolute
-  values with the constant 100 instead of 400; the covering and integral lemmas are now shared.
+  values without the term with the Lipschitz constant; the covering and integral lemmas are now shared.
 
 ## To do
 
@@ -313,8 +360,8 @@ LML: the mean form with the empirical Rademacher complexity
 
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.
-* Dudley's entropy integral (done) keeps the constant `100`; the notes and Tau Ceti have `12` for
-  a second-order field, by a dyadic chaining. It takes suprema over countable sets; passing to all
+* Dudley's entropy integral (done) has the constant `9`; the notes and Tau Ceti have `12` for
+  a second-order field. It takes suprema over countable sets; passing to all
   of `T` for separable or continuous processes is not done (no caller). The index could be a
   pseudo-emetric space; no caller.
 * Chaining: countably many links. Uncountably many values of a net are not needed by any caller.
@@ -332,7 +379,7 @@ LML: the mean form with the empirical Rademacher complexity
 * Covering bounds for bounded functions take the bound `1`; a bound `a` is the same statement for
   `F / a`. `p ≥ 2`: smaller `p` is bounded by the `p = 2` case.
 * Uniform law (done): the class is countable (measurability of the supremum) and bounded by `1`;
-  the constant `2400` comes from `100` in the entropy integral and is not optimized.
+  the constant `216` comes from `9` in the entropy integral and is not optimized.
 * The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes
   `e^{n/8}`.
 

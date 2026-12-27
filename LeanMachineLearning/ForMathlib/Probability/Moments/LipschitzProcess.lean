@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
+import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Probability.Moments.SubGaussian.Maximum
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # The expected supremum of an almost surely Lipschitz process
@@ -27,12 +30,12 @@ assumed almost surely for each pair of points, not simultaneously for all pairs.
 
 * `ProbabilityTheory.expectedSup_le_expectedSup_add_lintegral`: replacing an index set by a finite
   one which approximates it, with no distance on the indices.
-* `ProbabilityTheory.expectedSup_le_sqrt_log_of_encard_le`: the maximal inequality for sub-Gaussian
-  variables.
 * `ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log`: the Lipschitz maximal inequality,
   `𝔼 sup X ≤ ε 𝔼 C + √(2 σ² log N(ε))`.
+* `ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral`: chaining down to a positive scale,
+  with any maximal inequality for the increments.
 * `ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral_sqrt_log`: the improved chaining
-  bound, `𝔼 sup X ≤ 2 δ 𝔼 C + 400 ∫_δ^∞ √(log N(ε)) dε`.
+  bound, `𝔼 sup X ≤ 2 δ 𝔼 C + 9 ∫_δ^∞ √(log N(ε)) dε`.
 
 ## References
 
@@ -86,41 +89,12 @@ theorem expectedSup_le_expectedSup_add_lintegral {A : Set T} {P : Finset T} {D :
       simp
     rw [heq]
     refine ENNReal.ofReal_add_le.trans (add_le_add ?_ ?_)
-    · exact le_iSup₂_of_le P hP (le_iSup_of_le subset_rfl le_rfl)
+    · exact ofReal_integral_sup'_le_expectedSup hP subset_rfl
     · exact TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans (lintegral_mono_ae hle)
   · have hundef : ¬ Integrable (fun ω ↦ F.sup' hF fun t ↦ X t ω) μ := fun h ↦
       hi ((h.sub hdiff).congr (ae_of_all _ fun ω ↦ by simp))
     rw [integral_undef hundef, ENNReal.ofReal_zero]
     exact zero_le
-
-/-- **The maximal inequality for the expected supremum** (van Handel, Lemma 5.1, for sub-Gaussian
-variables): if `X t` is sub-Gaussian with variance proxy `σ2` for `t ∈ A`, and `A` has at most `n`
-elements, then `𝔼 sup_{t ∈ A} X t ≤ √(2 σ2 log n)`. No independence is assumed. Here `n` may be `∞`,
-and then the bound is `0` if `σ2 = 0`. -/
-theorem expectedSup_le_sqrt_log_of_encard_le [IsZeroOrProbabilityMeasure μ] {A : Set T}
-    {σ2 : ℝ≥0} (h : ∀ t ∈ A, HasSubgaussianMGF (X t) σ2 μ) {n : ℕ∞} (hn : A.encard ≤ n) :
-    expectedSup X μ A ≤ (2 * σ2 * (ENNReal.log (n : ℝ≥0∞)).toENNReal) ^ (2⁻¹ : ℝ) := by
-  refine iSup₂_le fun F hF ↦ iSup_le fun hFA ↦ ?_
-  have hF1 : (1 : ℝ) ≤ F.card := by exact_mod_cast hF.card_pos
-  have hlog : ENNReal.ofReal (Real.log F.card) ≤ (ENNReal.log (n : ℝ≥0∞)).toENNReal := by
-    have h1 : ENNReal.log (ENNReal.ofReal F.card) = (Real.log F.card : EReal) :=
-      ENNReal.log_ofReal_of_pos (by linarith)
-    rw [← EReal.real_coe_toENNReal, ← h1, ENNReal.ofReal_natCast]
-    refine EReal.toENNReal_le_toENNReal (ENNReal.log_le_log ?_)
-    have h2 : (F.card : ℕ∞) ≤ n :=
-      (Set.encard_coe_eq_coe_finsetCard F).ge.trans ((encard_le_encard hFA).trans hn)
-    exact_mod_cast ENat.toENNReal_mono h2
-  calc ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ X t ω) ∂μ)
-      ≤ ENNReal.ofReal (√(2 * σ2 * Real.log F.card)) :=
-        ENNReal.ofReal_le_ofReal
-          (TauCeti.integral_sup'_le_of_hasSubgaussianMGF hF fun t ht ↦ h t (hFA ht))
-    _ = (2 * σ2 * ENNReal.ofReal (Real.log F.card)) ^ (2⁻¹ : ℝ) := by
-        rw [Real.sqrt_eq_rpow, one_div, ← ENNReal.ofReal_rpow_of_nonneg
-          (mul_nonneg (by positivity) (Real.log_nonneg hF1)) (by norm_num)]
-        congr 1
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_two]
-        simp
-    _ ≤ _ := by gcongr
 
 variable [PseudoMetricSpace T] {C : Ω → ℝ≥0∞}
 
@@ -159,40 +133,57 @@ theorem expectedSup_le_mul_lintegral_add_sqrt_log [IsZeroOrProbabilityMeasure μ
   rw [Set.encard_coe_eq_coe_finsetCard]
   exact_mod_cast hPm
 
+/-- **Chaining for a Lipschitz process**, with a maximal inequality for the increments: let `X` be a
+centred process with `X t - X u ≤ C · dist t u` almost surely, and let the expected maximum of `m`
+increments of length at most `r` be at most `r Φ(m)`. Then
+`𝔼 sup_{t ∈ A} X t ≤ 2 δ 𝔼 C + 6 ∫_δ^∞ Φ(N(ε)) dε` for every `δ`, where `N(ε)` is the external
+covering number of `A`. The integral may diverge at `0`. -/
+theorem expectedSup_le_mul_lintegral_add_lintegral {Φ : ℕ∞ → ℝ≥0∞} (hΦ : Monotone Φ)
+    (hΦtop : ∀ n : ℕ, Φ n ≠ ∞) (hX : ∀ t, Integrable (X t) μ) (h0 : ∀ t, ∫ ω, X t ω ∂μ = 0)
+    (hmax : ∀ r : ℝ≥0, 0 < r → ∀ (F : Finset T) (hF : F.Nonempty) (π : T → T),
+      (∀ t ∈ F, nnDist t (π t) ≤ r) →
+        ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ X t ω - X (π t) ω) ∂μ) ≤ r * Φ F.card)
+    (hC : ∀ t u, ∀ᵐ ω ∂μ, ENNReal.ofReal (X t ω - X u ω) ≤ C ω * nnDist t u)
+    (A : Set T) (δ : ℝ≥0) :
+    expectedSup X μ A ≤ 2 * δ * ∫⁻ ω, C ω ∂μ +
+      6 * ∫⁻ ε in Ioi (δ : ℝ), Φ (externalCoveringNumber ε.toNNReal A) := by
+  rcases eq_zero_or_pos δ with rfl | hδ
+  · exact (expectedSup_le_lintegral_externalCoveringNumber hΦ hΦtop hX h0 hmax A).trans
+      le_add_self
+  refine iSup₂_le fun F hF ↦ iSup_le fun hFA ↦ ?_
+  obtain ⟨P, hFP, hP⟩ := exists_finset_cover_expectedSup_le hΦ hX h0 hmax F hδ
+  refine (ofReal_integral_sup'_le_expectedSup hF subset_rfl).trans
+    ((expectedSup_le_expectedSup_add_mul_lintegral (fun t u ↦ (hX t).sub (hX u)) hC hFP).trans ?_)
+  rw [add_comm, ENNReal.coe_mul, ENNReal.coe_ofNat]
+  gcongr
+  refine hP.trans ?_
+  gcongr
+  exact hΦ (externalCoveringNumber_mono_set hFA)
+
 /-- **The improved chaining bound** (van Handel, Theorem 5.31): if the process is centred, its
 increments `X t - X u` are sub-Gaussian with variance proxy `dist t u ^ 2`, and
 `X t - X u ≤ C · dist t u` almost surely, then
-`𝔼 sup_{t ∈ A} X t ≤ 2 δ 𝔼 C + 400 ∫_δ^∞ √(log N(ε)) dε` for every `δ`. The entropy integral may
+`𝔼 sup_{t ∈ A} X t ≤ 2 δ 𝔼 C + 9 ∫_δ^∞ √(log N(ε)) dε` for every `δ`. The entropy integral may
 diverge at `0`. -/
-theorem expectedSup_le_mul_lintegral_add_lintegral_sqrt_log
+theorem expectedSup_le_mul_lintegral_add_lintegral_sqrt_log [IsZeroOrProbabilityMeasure μ]
     (h : ∀ t u, HasSubgaussianMGF (fun ω ↦ X t ω - X u ω) (nnDist t u ^ 2) μ)
     (h0 : ∀ t, ∫ ω, X t ω ∂μ = 0)
     (hC : ∀ t u, ∀ᵐ ω ∂μ, ENNReal.ofReal (X t ω - X u ω) ≤ C ω * nnDist t u)
     (A : Set T) (δ : ℝ≥0) :
-    expectedSup X μ A ≤ 2 * δ * ∫⁻ ω, C ω ∂μ + 400 * ∫⁻ ε in Ioi (δ : ℝ),
+    expectedSup X μ A ≤ 2 * δ * ∫⁻ ω, C ω ∂μ + 9 * ∫⁻ ε in Ioi (δ : ℝ),
       (ENNReal.log (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-  rcases A.eq_empty_or_nonempty with rfl | hA
-  · refine le_trans (iSup₂_le fun F hF ↦ iSup_le fun hFA ↦ ?_) (zero_le)
-    exact absurd (hFA hF.choose_spec) (notMem_empty _)
-  rcases eq_or_ne (externalCoveringNumber (2 * δ) A) ⊤ with htop | htop
-  · rcases eq_or_ne δ 0 with rfl | hδ
-    · refine (expectedSup_le_lintegral_sqrt_log_externalCoveringNumber h h0 A).trans
-        (le_add_left ?_)
-      rw [NNReal.coe_zero]
-      gcongr
-      norm_num
-    · have hint := mul_log_externalCoveringNumber_rpow_le_setLIntegral A δ
-      have hlog : (ENNReal.log ((⊤ : ℕ∞) : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) = ⊤ := by simp
-      rw [htop, hlog, ENNReal.mul_top (by simpa using hδ), top_le_iff] at hint
-      simp [hint]
-  obtain ⟨P, -, hP, hint⟩ := exists_finset_cover_lintegral_sqrt_log_le hA htop
-  rw [add_comm]
-  refine (expectedSup_le_expectedSup_add_mul_lintegral (fun t u ↦ (h t u).integrable) hC
-    hP).trans (add_le_add ?_ (by push_cast; rfl))
-  refine (expectedSup_le_lintegral_sqrt_log_externalCoveringNumber h h0 P).trans ?_
-  calc _ ≤ 100 * (4 * ∫⁻ ε in Ioi (δ : ℝ), (ENNReal.log
-        (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ)) := by gcongr
-    _ = _ := by rw [← mul_assoc]; norm_num
+  rcases A.eq_empty_or_nonempty with rfl | ⟨t₀, ht₀⟩
+  · exact iSup₂_le fun F hF ↦ iSup_le fun hFA ↦ absurd (hFA hF.choose_spec) (notMem_empty _)
+  have hsub (t u : T) (ω : Ω) : X t ω - X t₀ ω - (X u ω - X t₀ ω) = X t ω - X u ω :=
+    sub_sub_sub_cancel_right _ _ _
+  refine (expectedSup_le_expectedSup_sub (fun t _ ↦ (h t t₀).integrable) (h0 t₀)).trans ?_
+  refine (expectedSup_le_mul_lintegral_add_lintegral monotone_two_mul_log_rpow
+    two_mul_log_natCast_rpow_ne_top (fun t ↦ (h t t₀).integrable)
+    (fun t ↦ (h t t₀).integral_eq_zero) (fun r _ F hF π hπ ↦ ?_) (fun t u ↦ ?_) A δ).trans
+    (add_le_add_right (six_mul_lintegral_two_mul_rpow_le _ _) _)
+  · exact ofReal_integral_sup'_sub_le_mul_sqrt_log (X := fun t ω ↦ X t ω - X t₀ ω)
+      (fun s t ↦ by simpa only [hsub] using h s t) hF hπ
+  · simpa only [hsub] using hC t u
 
 end ProbabilityTheory
 

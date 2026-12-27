@@ -6,12 +6,11 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
-public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralCountableSup
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Moments.SubGaussian.Maximum
 
 /-!
 # The expected supremum of a process
@@ -38,8 +37,10 @@ For a centred process with integrable increments it is bounded by the integrals 
   not change an expected maximum.
 * `ProbabilityTheory.ofReal_integral_sup'_le_lintegral_iSup_sub`: the expected maximum of a
   centred process is at most the integral of the maximal increment from a point.
-* `ProbabilityTheory.expectedSup_le_lintegral_sqrt_log_externalCoveringNumber`: Dudley's
-  inequality for the expected supremum.
+* `ProbabilityTheory.lintegral_iSup_ofReal_sub_eq_expectedSup`: over a countable set, the integral
+  of the largest increment from a point of the set is an expected supremum.
+* `ProbabilityTheory.expectedSup_le_sqrt_log_of_encard_le`: the maximal inequality for sub-Gaussian
+  variables.
 
 ## References
 
@@ -66,6 +67,12 @@ noncomputable def expectedSup (X : T → Ω → ℝ) (μ : Measure Ω) (A : Set 
 theorem expectedSup_def (X : T → Ω → ℝ) (μ : Measure Ω) (A : Set T) : expectedSup X μ A =
     ⨆ (F : Finset T) (hF : F.Nonempty) (_ : (F : Set T) ⊆ A),
       ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) := rfl
+
+/-- The expected maximum over a finite subset is at most the expected supremum. -/
+theorem ofReal_integral_sup'_le_expectedSup {F : Finset T} (hF : F.Nonempty) {A : Set T}
+    (hFA : (F : Set T) ⊆ A) :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) ≤ expectedSup X μ A :=
+  le_iSup₂_of_le F hF (le_iSup_of_le hFA le_rfl)
 
 theorem expectedSup_mono : Monotone (expectedSup X μ) := fun _ _ hAB =>
   iSup₂_mono fun _ _ => iSup_mono' fun h => ⟨h.trans hAB, le_rfl⟩
@@ -130,57 +137,107 @@ theorem integral_sup'_sub_of_integral_eq_zero {F : Finset T} (hF : F.Nonempty)
   simp only [h]
   rw [integral_sub (integrable_finset_sup' hF hX) hY, h0, sub_zero]
 
-/-- The expected maximum of a centred process with integrable increments is at most the integral of
-the largest increment from any fixed point. The variables themselves need not be integrable: the
+/-- The expected maximum of a centred process with integrable increments is at most the expected
+maximum of the increments from any fixed point. The variables themselves need not be integrable: the
 integral of a function that is not integrable is `0`. -/
-theorem ofReal_integral_sup'_le_lintegral_iSup_sub {F : Finset T} (hF : F.Nonempty) {t₀ : T}
+theorem ofReal_integral_sup'_le_ofReal_integral_sup'_sub {F : Finset T} (hF : F.Nonempty) {t₀ : T}
     (h : ∀ t ∈ F, Integrable (fun ω => X t ω - X t₀ ω) μ) (h0 : ∫ ω, X t₀ ω ∂μ = 0) :
     ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) ≤
-      ∫⁻ ω, ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ := by
+      ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω - X t₀ ω) ∂μ) := by
   have hsub (ω : Ω) : F.sup' hF (fun t => X t ω) =
       F.sup' hF (fun t => X t ω - X t₀ ω) + X t₀ ω := by
     rw [Finset.sup'_add]
     simp
   have hint : Integrable (fun ω => F.sup' hF fun t => X t ω - X t₀ ω) μ :=
     integrable_finset_sup' hF h
-  have hle : ∫ ω, F.sup' hF (fun t => X t ω) ∂μ ≤
-      max (∫ ω, F.sup' hF (fun t => X t ω - X t₀ ω) ∂μ) 0 := by
-    simp only [hsub]
-    by_cases hi : Integrable (X t₀) μ
-    · rw [integral_add hint hi, h0, add_zero]
-      exact le_max_left _ _
-    · have hundef : ¬ Integrable (fun ω => F.sup' hF (fun t => X t ω - X t₀ ω) + X t₀ ω) μ :=
-        fun h1 => hi ((integrable_add_iff_integrable_right hint).1 h1)
-      rw [integral_undef hundef]
-      exact le_max_right _ _
-  calc _ ≤ ENNReal.ofReal (max (∫ ω, F.sup' hF (fun t => X t ω - X t₀ ω) ∂μ) 0) :=
-        ENNReal.ofReal_le_ofReal hle
-    _ = ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω - X t₀ ω) ∂μ) := by simp
-    _ ≤ ∫⁻ ω, ENNReal.ofReal (F.sup' hF fun t => X t ω - X t₀ ω) ∂μ :=
-        TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
-    _ ≤ _ := by
-        refine lintegral_mono fun ω => ?_
-        obtain ⟨t, ht, htmax⟩ := F.exists_mem_eq_sup' hF fun t => X t ω - X t₀ ω
-        rw [htmax]
-        exact le_iSup₂ (f := fun t (_ : t ∈ F) => ENNReal.ofReal (X t ω - X t₀ ω)) t ht
+  simp only [hsub]
+  by_cases hi : Integrable (X t₀) μ
+  · rw [integral_add hint hi, h0, add_zero]
+  · have hundef : ¬ Integrable (fun ω => F.sup' hF (fun t => X t ω - X t₀ ω) + X t₀ ω) μ :=
+      fun h1 => hi ((integrable_add_iff_integrable_right hint).1 h1)
+    rw [integral_undef hundef, ENNReal.ofReal_zero]
+    exact zero_le
 
-/-- **Dudley's inequality** (van Handel, Corollary 5.25) for the expected supremum of a centred
-process whose increments are sub-Gaussian for the distance of the index space. -/
-theorem expectedSup_le_lintegral_sqrt_log_externalCoveringNumber [PseudoMetricSpace T]
-    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
-    (h0 : ∀ t, ∫ ω, X t ω ∂μ = 0) (A : Set T) :
-    expectedSup X μ A ≤ 100 * ∫⁻ ε in Ioi (0 : ℝ),
-      (ENNReal.log (Metric.externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^
-        (2⁻¹ : ℝ) := by
-  refine iSup₂_le fun F hF => iSup_le fun hFA => ?_
-  obtain ⟨t₀, ht₀⟩ := id hF
-  refine (ofReal_integral_sup'_le_lintegral_iSup_sub hF
-    (fun t _ => (h t t₀).integrable) (h0 t₀)).trans ?_
-  refine (lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber F.countable_toSet
-    (Finset.mem_coe.2 ht₀) h).trans ?_
-  gcongr
-  exact EReal.toENNReal_le_toENNReal (ENNReal.log_le_log (ENat.toENNReal_mono
-    (Metric.externalCoveringNumber_mono_set hFA)))
+/-- An expected maximum of increments is at most the integral of the largest positive part. -/
+private lemma ofReal_integral_sup'_sub_le_lintegral_iSup {F : Finset T} (hF : F.Nonempty)
+    {t₀ : T} :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω - X t₀ ω) ∂μ) ≤
+      ∫⁻ ω, ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ := by
+  refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+    (lintegral_mono fun ω => ?_)
+  obtain ⟨t, ht, htmax⟩ := F.exists_mem_eq_sup' hF fun t => X t ω - X t₀ ω
+  rw [htmax]
+  exact le_iSup₂ (f := fun t (_ : t ∈ F) => ENNReal.ofReal (X t ω - X t₀ ω)) t ht
+
+/-- The expected maximum of a centred process with integrable increments is at most the integral of
+the largest increment from any fixed point. -/
+theorem ofReal_integral_sup'_le_lintegral_iSup_sub {F : Finset T} (hF : F.Nonempty) {t₀ : T}
+    (h : ∀ t ∈ F, Integrable (fun ω => X t ω - X t₀ ω) μ) (h0 : ∫ ω, X t₀ ω ∂μ = 0) :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) ≤
+      ∫⁻ ω, ⨆ t ∈ F, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ :=
+  (ofReal_integral_sup'_le_ofReal_integral_sup'_sub hF h h0).trans
+    (ofReal_integral_sup'_sub_le_lintegral_iSup hF)
+
+/-- Subtracting a centred variable from the process does not make the expected supremum smaller.
+Only the increments need to be integrable. -/
+theorem expectedSup_le_expectedSup_sub {A : Set T} {t₀ : T}
+    (h : ∀ t ∈ A, Integrable (fun ω => X t ω - X t₀ ω) μ) (h0 : ∫ ω, X t₀ ω ∂μ = 0) :
+    expectedSup X μ A ≤ expectedSup (fun t ω => X t ω - X t₀ ω) μ A :=
+  iSup₂_mono fun _ hF => iSup_mono fun hFA =>
+    ofReal_integral_sup'_le_ofReal_integral_sup'_sub hF (fun t ht => h t (hFA ht)) h0
+
+/-- **The expected supremum over a countable set** of the increments from a point of the set is the
+integral of the largest increment. -/
+theorem lintegral_iSup_ofReal_sub_eq_expectedSup {A : Set T} (hA : A.Countable) {t₀ : T}
+    (ht₀ : t₀ ∈ A) (h : ∀ t ∈ A, Integrable (fun ω => X t ω - X t₀ ω) μ) :
+    ∫⁻ ω, ⨆ t ∈ A, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ =
+      expectedSup (fun t ω => X t ω - X t₀ ω) μ A := by
+  classical
+  refine le_antisymm (lintegral_biSup_le_of_forall_finset hA
+    (fun t ht => (h t ht).aemeasurable.ennreal_ofReal) fun F hFA => ?_)
+    (iSup₂_le fun F hF => iSup_le fun hFA => ?_)
+  · have hG : (insert t₀ F).Nonempty := Finset.insert_nonempty _ _
+    have hGA : ((insert t₀ F : Finset T) : Set T) ⊆ A := by
+      rw [Finset.coe_insert]
+      exact insert_subset ht₀ hFA
+    refine le_trans ?_ (ofReal_integral_sup'_le_expectedSup hG hGA)
+    rw [ofReal_integral_eq_lintegral_ofReal (integrable_finset_sup' hG fun t ht => h t (hGA ht))]
+    · refine lintegral_mono fun ω => iSup₂_le fun t ht => ENNReal.ofReal_le_ofReal ?_
+      exact Finset.le_sup' (fun t => X t ω - X t₀ ω) (Finset.mem_insert_of_mem ht)
+    · refine ae_of_all _ fun ω => ?_
+      exact (sub_self _).ge.trans
+        (Finset.le_sup' (fun t => X t ω - X t₀ ω) (Finset.mem_insert_self t₀ F))
+  · refine (ofReal_integral_sup'_sub_le_lintegral_iSup hF).trans (lintegral_mono fun ω => ?_)
+    exact biSup_mono fun t ht => hFA ht
+
+/-- **The maximal inequality for the expected supremum** (van Handel, Lemma 5.1, for sub-Gaussian
+variables): if `X t` is sub-Gaussian with variance proxy `σ2` for `t ∈ A`, and `A` has at most `n`
+elements, then `𝔼 sup_{t ∈ A} X t ≤ √(2 σ2 log n)`. No independence is assumed. Here `n` may be `∞`,
+and then the bound is `0` if `σ2 = 0`. -/
+theorem expectedSup_le_sqrt_log_of_encard_le [IsZeroOrProbabilityMeasure μ] {A : Set T}
+    {σ2 : ℝ≥0} (h : ∀ t ∈ A, HasSubgaussianMGF (X t) σ2 μ) {n : ℕ∞} (hn : A.encard ≤ n) :
+    expectedSup X μ A ≤ (2 * σ2 * (ENNReal.log (n : ℝ≥0∞)).toENNReal) ^ (2⁻¹ : ℝ) := by
+  refine iSup₂_le fun F hF ↦ iSup_le fun hFA ↦ ?_
+  have hF1 : (1 : ℝ) ≤ F.card := by exact_mod_cast hF.card_pos
+  have hlog : ENNReal.ofReal (Real.log F.card) ≤ (ENNReal.log (n : ℝ≥0∞)).toENNReal := by
+    have h1 : ENNReal.log (ENNReal.ofReal F.card) = (Real.log F.card : EReal) :=
+      ENNReal.log_ofReal_of_pos (by linarith)
+    rw [← EReal.real_coe_toENNReal, ← h1, ENNReal.ofReal_natCast]
+    refine EReal.toENNReal_le_toENNReal (ENNReal.log_le_log ?_)
+    have h2 : (F.card : ℕ∞) ≤ n :=
+      (Set.encard_coe_eq_coe_finsetCard F).ge.trans ((encard_le_encard hFA).trans hn)
+    exact_mod_cast ENat.toENNReal_mono h2
+  calc ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ X t ω) ∂μ)
+      ≤ ENNReal.ofReal (√(2 * σ2 * Real.log F.card)) :=
+        ENNReal.ofReal_le_ofReal
+          (TauCeti.integral_sup'_le_of_hasSubgaussianMGF hF fun t ht ↦ h t (hFA ht))
+    _ = (2 * σ2 * ENNReal.ofReal (Real.log F.card)) ^ (2⁻¹ : ℝ) := by
+        rw [Real.sqrt_eq_rpow, one_div, ← ENNReal.ofReal_rpow_of_nonneg
+          (mul_nonneg (by positivity) (Real.log_nonneg hF1)) (by norm_num)]
+        congr 1
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_two]
+        simp
+    _ ≤ _ := by gcongr
 
 end ProbabilityTheory
 

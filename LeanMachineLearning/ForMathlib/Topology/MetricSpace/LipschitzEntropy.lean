@@ -7,8 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+import LeanMachineLearning.ForMathlib.Topology.Connected.FiniteClosedCover
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Algebra.Order.Floor.Abs
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
 # The metric entropy of the Lipschitz functions
@@ -21,11 +23,22 @@ multiple of `ε / 2`, and by the increments of the rounded values, which are `-1
 Conversely, `F` contains `2 ^ m` functions with distances at least `ε`, if `X` has `m` points with
 distances at least `ε / L`. For the unit interval both bounds are exponential in `1 / ε`.
 
+If `X` is connected, the points of any net of radius `η` can be numbered so that each is within `2
+η` of an earlier one. So the `L`-Lipschitz functions which vanish at a given point are covered by `3
+^ N(η)` balls of radius `8 L η`. For a connected set in dimension `d` this is `exp (C / ε ^ d)`.
+
 ## Main results
 
 * `Metric.coveringNumber_le_card_of_forall_mem`: a set is covered by as many balls as there are
   values of a code which determines its points up to `ε`.
-* `BoundedContinuousFunction.coveringNumber_lipschitzWith_le`: the bound for a net linked in a tree.
+* `BoundedContinuousFunction.coveringNumber_le_card_mul_three_pow`: the bound for a net linked in a
+  tree and any class of Lipschitz functions;
+  `BoundedContinuousFunction.coveringNumber_lipschitzWith_le`: the functions with values in
+  `[0, M]`.
+* `BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le`: the functions on a connected
+  space which vanish at a point.
+* `BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le_exp`: at most
+  `exp (2 (18 L r / ε) ^ d)` balls for a connected subset of a ball of radius `r` in dimension `d`.
 * `BoundedContinuousFunction.coveringNumber_lipschitzWith_Icc_le`: the bound for an interval.
 * `BoundedContinuousFunction.coveringNumber_lipschitzWith_unitInterval_le_exp`: at most
   `exp (8 / ε)` balls for `[0, 1]`, `L = M = 1` and `ε < 1 / 2`;
@@ -34,11 +47,14 @@ distances at least `ε / L`. For the unit interval both bounds are exponential i
   points has a packing of `2 ^ m` functions;
   `BoundedContinuousFunction.two_pow_card_le_packingNumber_lipschitzWith` and
   `BoundedContinuousFunction.two_pow_le_packingNumber_lipschitzWith_Icc`: the lower bounds for the
-  Lipschitz functions.
+  Lipschitz functions;
+  `BoundedContinuousFunction.two_pow_card_sub_one_le_packingNumber_of_lipschitzWith_subset`: for
+  the functions which vanish at a point.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, Lemma 5.16 and Remark 5.17.
+* R. van Handel, *Probability in High Dimension*, Lemma 5.16, Remark 5.17 and
+  Problem 5.8(a).
 -/
 
 open Finset Metric
@@ -65,15 +81,16 @@ section Upper
 
 variable {X : Type*} [PseudoMetricSpace X] {L ε : ℝ≥0} {M : ℝ}
 
-/-- **The metric entropy of the Lipschitz functions.** Let `p 0, …, p n` be points of `X` such that
-`p (i + 1)` is at distance at most `ε / (4 L)` from an earlier point `p (q i)`, and every point of
-`X` is at distance at most `ε / (4 L)` from some `p i`. Then the `L`-Lipschitz functions
-`X → [0, M]` are covered by `(⌊2 M / ε⌋ + 1) 3 ^ n` balls of radius `ε`. -/
-theorem coveringNumber_lipschitzWith_le (hε : 0 < ε) (p : ℕ → X) (q : ℕ → ℕ) {n : ℕ}
+/-- **Lipschitz functions are determined by rounded values along a tree.** Let `p 0, …, p n` be
+points of `X` such that `p (i + 1)` is at distance at most `ε / (4 L)` from an earlier point
+`p (q i)`, and every point of `X` is at distance at most `ε / (4 L)` from some `p i`. Let `A` be a
+class of `L`-Lipschitz functions whose values at `p 0`, rounded to multiples of `ε / 2`, take at
+most `|Z|` values. Then `A` is covered by `|Z| 3 ^ n` balls of radius `ε`. -/
+theorem coveringNumber_le_card_mul_three_pow (hε : 0 < ε) (p : ℕ → X) (q : ℕ → ℕ) {n : ℕ}
     (hq : ∀ i < n, q i ≤ i) (hp : ∀ i < n, 4 * L * dist (p (i + 1)) (p (q i)) ≤ ε)
-    (hcover : ∀ x, ∃ i ≤ n, 4 * L * dist x (p i) ≤ ε) :
-    coveringNumber ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ ∀ x, f x ∈ Set.Icc 0 M} ≤
-      ((⌊2 * M / ε⌋₊ + 1) * 3 ^ n : ℕ) := by
+    (hcover : ∀ x, ∃ i ≤ n, 4 * L * dist x (p i) ≤ ε) {A : Set (X →ᵇ ℝ)}
+    (hA : ∀ f ∈ A, LipschitzWith L f) (Z : Finset ℤ) (hZ : ∀ f ∈ A, ⌊2 * f (p 0) / ε⌋ ∈ Z) :
+    coveringNumber ε A ≤ (Z.card * 3 ^ n : ℕ) := by
   have hε' : (0 : ℝ) < ε := hε
   let r (f : X →ᵇ ℝ) (i : ℕ) : ℤ := ⌊2 * f (p i) / ε⌋
   have hlip {f : X →ᵇ ℝ} (hf : LipschitzWith L f) {x y : X} (h : 4 * L * dist x y ≤ ε) :
@@ -86,21 +103,14 @@ theorem coveringNumber_lipschitzWith_le (hε : 0 < ε) (p : ℕ → X) (q : ℕ 
     simp
   refine (coveringNumber_le_card_of_forall_mem
     (fun f ↦ (r f 0, fun i : Fin n ↦ r f (i + 1) - r f (q i)))
-    (Icc 0 (⌊2 * M / ε⌋₊ : ℤ) ×ˢ Fintype.piFinset fun _ ↦ Icc (-1) 1)
+    (Z ×ˢ Fintype.piFinset fun _ ↦ Icc (-1) 1)
     (fun f hf ↦ ?_) fun f hf g hg hfg ↦ ?_).trans_eq ?_
   · simp only [mem_product, mem_Icc, Fintype.mem_piFinset]
-    refine ⟨⟨Int.floor_nonneg.2 (by have := (hf.2 (p 0)).1; positivity), ?_⟩, fun i ↦ ?_⟩
-    · have h0 : 0 ≤ 2 * M / ε := by
-        have := (hf.2 (p 0)).1.trans (hf.2 (p 0)).2
-        positivity
-      rw [Int.natCast_floor_eq_floor h0]
-      refine Int.floor_le_floor ?_
-      gcongr
-      exact (hf.2 (p 0)).2
-    · refine abs_le.1 (Int.abs_floor_sub_floor_le_one (le_trans ?_ one_half_lt_one.le))
-      have h1 := hlip hf.1 (hp i i.isLt)
-      rw [hscale, div_le_iff₀ hε']
-      linarith
+    refine ⟨hZ f hf, fun i ↦ ?_⟩
+    refine abs_le.1 (Int.abs_floor_sub_floor_le_one (le_trans ?_ one_half_lt_one.le))
+    have h1 := hlip (hA f hf) (hp i i.isLt)
+    rw [hscale, div_le_iff₀ hε']
+    linarith
   · have hr (i : ℕ) (hi : i ≤ n) : r f i = r g i := by
       induction i using Nat.strong_induction_on with
       | _ i ih =>
@@ -113,14 +123,178 @@ theorem coveringNumber_lipschitzWith_le (hε : 0 < ε) (p : ℕ → X) (q : ℕ 
     rw [edist_le_coe, ← NNReal.coe_le_coe, coe_nnDist, dist_le hε'.le]
     intro x
     obtain ⟨i, hi, hx⟩ := hcover x
-    have h1 := abs_le.1 (hlip hf.1 hx)
-    have h2 := abs_le.1 (hlip hg.1 hx)
+    have h1 := abs_le.1 (hlip (hA f hf) hx)
+    have h2 := abs_le.1 (hlip (hA g hg) hx)
     have h3 : |2 * f (p i) / ε - 2 * g (p i) / ε| < 1 :=
       Int.abs_sub_lt_one_of_floor_eq_floor (hr i hi)
     rw [hscale, div_lt_one hε', ← lt_div_iff₀' two_pos, abs_lt] at h3
     rw [Real.dist_eq, abs_le]
     constructor <;> linarith
   · simp [card_product, Fintype.card_piFinset]
+
+/-- A number of `[0, M]`, rounded to a multiple of `ε / 2`, has `⌊2 M / ε⌋ + 1` possible values. -/
+private lemma floor_mem_Icc {u : ℝ} (hu : u ∈ Set.Icc 0 M) :
+    ⌊2 * u / ε⌋ ∈ Icc 0 (⌊2 * M / ε⌋₊ : ℤ) := by
+  have hM : 0 ≤ M := hu.1.trans hu.2
+  have hu0 := hu.1
+  rw [mem_Icc, Int.natCast_floor_eq_floor (by positivity)]
+  refine ⟨Int.floor_nonneg.2 (by positivity), Int.floor_le_floor ?_⟩
+  gcongr
+  exact hu.2
+
+/-- **The metric entropy of the Lipschitz functions.** Let `p 0, …, p n` be points of `X` such that
+`p (i + 1)` is at distance at most `ε / (4 L)` from an earlier point `p (q i)`, and every point of
+`X` is at distance at most `ε / (4 L)` from some `p i`. Then the `L`-Lipschitz functions
+`X → [0, M]` are covered by `(⌊2 M / ε⌋ + 1) 3 ^ n` balls of radius `ε`. -/
+theorem coveringNumber_lipschitzWith_le (hε : 0 < ε) (p : ℕ → X) (q : ℕ → ℕ) {n : ℕ}
+    (hq : ∀ i < n, q i ≤ i) (hp : ∀ i < n, 4 * L * dist (p (i + 1)) (p (q i)) ≤ ε)
+    (hcover : ∀ x, ∃ i ≤ n, 4 * L * dist x (p i) ≤ ε) :
+    coveringNumber ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ ∀ x, f x ∈ Set.Icc 0 M} ≤
+      ((⌊2 * M / ε⌋₊ + 1) * 3 ^ n : ℕ) :=
+  (coveringNumber_le_card_mul_three_pow hε p q hq hp hcover
+    (A := {f : X →ᵇ ℝ | LipschitzWith L f ∧ ∀ x, f x ∈ Set.Icc 0 M}) (fun _ hf ↦ hf.1)
+    (Icc 0 (⌊2 * M / ε⌋₊ : ℤ)) fun _ hf ↦ floor_mem_Icc (hf.2 (p 0))).trans_eq (by simp)
+
+/-- **Lipschitz functions on a connected space**: let `X` be connected and covered by `N` balls of
+radius `η`, and `8 L η ≤ ε`. A class of `L`-Lipschitz functions whose values at a point `x₀`,
+rounded to multiples of `ε / 2`, take at most `|Z|` values, is covered by `|Z| 3 ^ N` balls of
+radius `ε`. The points of a net of a connected space can be numbered such that each is within `2 η`
+of an earlier one. -/
+theorem coveringNumber_le_card_mul_three_pow_of_preconnectedSpace [PreconnectedSpace X] {η : ℝ≥0}
+    {N : ℕ} (hN : coveringNumber η (Set.univ : Set X) ≤ N) (hε : 0 < ε) (h : 8 * L * η ≤ ε)
+    {A : Set (X →ᵇ ℝ)} (hA : ∀ f ∈ A, LipschitzWith L f) (x₀ : X) (Z : Finset ℤ)
+    (hZ : ∀ f ∈ A, ⌊2 * f x₀ / ε⌋ ∈ Z) : coveringNumber ε A ≤ (Z.card * 3 ^ N : ℕ) := by
+  classical
+  have h' : 8 * L * η ≤ (ε : ℝ) := by exact_mod_cast h
+  have htop := ne_top_of_le_ne_top (ENat.natCast_ne_top N) hN
+  set C : Finset X := insert x₀ finite_minimalCover.toFinset with hC
+  have hcard : C.card ≤ N + 1 := by
+    refine (card_insert_le _ _).trans (Nat.add_le_add_right ?_ 1)
+    have := (encard_minimalCover htop).trans_le hN
+    rw [finite_minimalCover.encard_eq_coe_toFinset_card] at this
+    exact_mod_cast this
+  have hnet (x : X) : ∃ c ∈ C, dist x c ≤ η := by
+    obtain ⟨c, hc, hxc⟩ := isCover_minimalCover htop (Set.mem_univ x)
+    exact ⟨c, mem_insert_of_mem (finite_minimalCover.mem_toFinset.2 hc), by
+      change edist x c ≤ η at hxc
+      rwa [edist_le_coe, ← NNReal.coe_le_coe, coe_nnDist] at hxc⟩
+  obtain ⟨p, q, hp0, hpC, hpq⟩ := exists_enumeration_of_iUnion_eq_univ
+    (B := fun c : X ↦ closedBall c (η : ℝ)) (s := C) (fun _ _ ↦ isClosed_closedBall)
+    (fun c _ ↦ ⟨c, mem_closedBall_self η.coe_nonneg⟩)
+    (Set.eq_univ_of_forall fun x ↦ by simpa using hnet x) (mem_insert_self x₀ _)
+  have hpos : 0 < C.card := card_pos.2 ⟨x₀, mem_insert_self x₀ _⟩
+  refine (coveringNumber_le_card_mul_three_pow (n := C.card - 1) hε p q
+    (fun i hi ↦ (hpq i (by lia)).1) (fun i hi ↦ ?_) (fun x ↦ ?_) hA Z
+    fun f hf ↦ hp0 ▸ hZ f hf).trans ?_
+  · obtain ⟨-, x, hx1, hx2⟩ := hpq i (by lia)
+    have h1 : dist (p (i + 1)) (p (q i)) ≤ 2 * η := by
+      have := dist_triangle_left (p (i + 1)) (p (q i)) x
+      rw [mem_closedBall] at hx1 hx2
+      linarith
+    have := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 4 * (L : ℝ))
+    linarith
+  · obtain ⟨c, hc, hxc⟩ := hnet x
+    obtain ⟨k, hk, rfl⟩ := hpC c hc
+    refine ⟨k, by lia, (mul_le_mul_of_nonneg_left hxc (by positivity)).trans ?_⟩
+    have : 0 ≤ (L : ℝ) * η := by positivity
+    linarith
+  · exact_mod_cast Nat.mul_le_mul_left _ (Nat.pow_le_pow_right three_pos (by lia))
+
+/-- **The Lipschitz functions which vanish at a point**: if a connected space is covered by `N`
+balls of radius `η`, then the `L`-Lipschitz functions which vanish at `x₀` are covered by `3 ^ N`
+balls of radius `ε ≥ 8 L η`. -/
+theorem coveringNumber_lipschitzWith_eq_zero_le [PreconnectedSpace X] {η : ℝ≥0} {N : ℕ}
+    (hN : coveringNumber η (Set.univ : Set X) ≤ N) (hε : 0 < ε) (h : 8 * L * η ≤ ε) (x₀ : X) :
+    coveringNumber ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0} ≤ (3 ^ N : ℕ) :=
+  (coveringNumber_le_card_mul_three_pow_of_preconnectedSpace hN hε h
+    (A := {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0}) (fun _ hf ↦ hf.1) x₀ {0}
+    fun f hf ↦ by simp [hf.2]).trans_eq (by simp)
+
+/-- The `L`-Lipschitz functions from a connected space to `[0, M]` are covered by
+`(⌊2 M / ε⌋ + 1) 3 ^ N` balls of radius `ε`, if the space is covered by `N` balls of radius `η` and
+`8 L η ≤ ε`. -/
+theorem coveringNumber_lipschitzWith_le_of_preconnectedSpace [PreconnectedSpace X] [Nonempty X]
+    {η : ℝ≥0} {N : ℕ} (hN : coveringNumber η (Set.univ : Set X) ≤ N) (hε : 0 < ε)
+    (h : 8 * L * η ≤ ε) :
+    coveringNumber ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ ∀ x, f x ∈ Set.Icc 0 M} ≤
+      ((⌊2 * M / ε⌋₊ + 1) * 3 ^ N : ℕ) :=
+  (coveringNumber_le_card_mul_three_pow_of_preconnectedSpace hN hε h
+    (A := {f : X →ᵇ ℝ | LipschitzWith L f ∧ ∀ x, f x ∈ Set.Icc 0 M}) (fun _ hf ↦ hf.1)
+    (Classical.arbitrary X) (Icc 0 (⌊2 * M / ε⌋₊ : ℤ))
+    fun _ hf ↦ floor_mem_Icc (hf.2 _)).trans_eq (by simp)
+
+/-- For `ε ≥ L diam X` one ball, around the function `0`, covers the `L`-Lipschitz functions which
+vanish at `x₀`. -/
+theorem coveringNumber_lipschitzWith_eq_zero_le_one {x₀ : X} (h : ∀ x, L * dist x x₀ ≤ ε) :
+    coveringNumber ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0} ≤ 1 := by
+  have hcov : IsCover ε {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0} {0} := fun f hf ↦ by
+    refine ⟨0, rfl, ?_⟩
+    change edist f 0 ≤ ε
+    rw [edist_le_coe, ← NNReal.coe_le_coe, coe_nnDist, dist_le ε.coe_nonneg]
+    intro x
+    have h1 := hf.1.dist_le_mul x x₀
+    rw [hf.2] at h1
+    exact h1.trans (h x)
+  have h0 : (0 : X →ᵇ ℝ) ∈ {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0} :=
+    ⟨LipschitzWith.const' 0, rfl⟩
+  exact (hcov.coveringNumber_le_encard (Set.singleton_subset_iff.2 h0)).trans_eq
+    (Set.encard_singleton _)
+
+/-- **The metric entropy of the Lipschitz functions in dimension `d`**: let `K` be a connected
+subset of a ball of radius `r` in a normed space of dimension `d`. For every `ε > 0` the
+`L`-Lipschitz functions on `K` which vanish at a point `x₀` are covered by
+`exp (2 (18 L r / ε) ^ d)` balls of radius `ε`. -/
+theorem coveringNumber_lipschitzWith_eq_zero_le_exp {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} (hK : IsPreconnected K) {c : E} {r : ℝ≥0}
+    (hKr : K ⊆ closedBall c r) (hε : 0 < ε) (x₀ : K) :
+    (coveringNumber ε {f : K →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0} : ℝ≥0∞) ≤
+      ENNReal.ofReal (Real.exp (2 * (18 * L * r / ε) ^ Module.finrank ℝ E)) := by
+  have hε' : (0 : ℝ) < ε := hε
+  have := isPreconnected_iff_preconnectedSpace.1 hK
+  rcases le_or_gt (2 * L * r) ε with hs | hs
+  · have hs' : 2 * L * r ≤ (ε : ℝ) := by exact_mod_cast hs
+    refine (ENat.toENNReal_le.2 (coveringNumber_lipschitzWith_eq_zero_le_one fun x ↦ ?_)).trans ?_
+    · have h2 : dist x x₀ ≤ 2 * r := by
+        have h3 := mem_closedBall.1 (hKr x.property)
+        have h4 := mem_closedBall.1 (hKr x₀.property)
+        rw [Subtype.dist_eq]
+        linarith [dist_triangle_right (x : E) x₀ c]
+      exact (mul_le_mul_of_nonneg_left h2 L.coe_nonneg).trans (by linarith)
+    · rw [ENat.toENNReal_one, ENNReal.one_le_ofReal]
+      exact Real.one_le_exp (by positivity)
+  · have hs' : (ε : ℝ) < 2 * L * r := by exact_mod_cast hs
+    have hL : 0 < L := pos_of_ne_zero fun h ↦ by simp [h] at hs
+    have hL' : (0 : ℝ) < L := hL
+    have hη0 : 0 < ε / (8 * L) := by positivity
+    have hcov : (coveringNumber (ε / (8 * L)) (Set.univ : Set K) : ℝ≥0∞) ≤
+        ENNReal.ofReal ((18 * L * r / ε) ^ Module.finrank ℝ E) := by
+      rw [← isometry_subtypeVal.coveringNumber_image' Subtype.val_injective.injOn,
+        Set.image_univ, Subtype.range_coe, ENNReal.ofReal_pow (by positivity)]
+      refine (TauCeti.coveringNumber_le_of_subset_closedBall hKr).trans ?_
+      gcongr
+      rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, ← ENNReal.coe_div hη0.ne']
+      rw [← ENNReal.coe_one, ← ENNReal.coe_add, ← ENNReal.ofReal_coe_nnreal]
+      refine ENNReal.ofReal_le_ofReal ?_
+      push_cast
+      rw [div_div_eq_mul_div, ← sub_nonneg]
+      have : 18 * L * r / ε - (1 + 2 * r * (8 * L) / ε) = (2 * L * r - ε) / (ε : ℝ) := by
+        field_simp
+        ring
+      rw [this]
+      exact div_nonneg (sub_nonneg.2 hs'.le) hε'.le
+    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
+      (ENat.toENNReal_ne_top.1 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hcov))
+    rw [← hm, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at hcov
+    refine (ENat.toENNReal_le.2 (coveringNumber_lipschitzWith_eq_zero_le hm.ge hε
+      (mul_div_cancel₀ ε (by positivity)).le x₀)).trans ?_
+    rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h3 : (3 : ℝ) ≤ Real.exp 2 := by linarith [Real.add_one_le_exp (2 : ℝ)]
+    push_cast
+    refine (pow_le_pow_left₀ three_pos.le h3 m).trans ?_
+    rw [← Real.exp_natCast_mul, Real.exp_le_exp, mul_comm]
+    gcongr
 
 /-- For `ε ≥ M / 2` one ball of radius `ε`, around the constant `M / 2`, covers all functions with
 values in `[0, M]`. -/
@@ -197,6 +371,37 @@ theorem two_pow_card_le_packingNumber_lipschitzWith {X : Type*} [PseudoMetricSpa
   refine two_pow_card_le_packingNumber_of_shatters hδ ?_
   rw [image_coe_lipschitzWith]
   exact (FunctionClass.shatters_lipschitzWith_Icc_iff (δ.coe_nonneg.trans hδ.le) hM).2 hI
+
+/-- **The lower bound for the functions which vanish at a point**: if `m` points of `X` have
+distances at least `2 ε / L`, `0 ≤ δ < ε ≤ M`, and `A` contains the `L`-Lipschitz functions
+`X → [0, M]` which vanish at `x₀`, then there are `2 ^ (m - 1)` functions in `A` with distances
+more than `δ`. -/
+theorem two_pow_card_sub_one_le_packingNumber_of_lipschitzWith_subset {X : Type*}
+    [PseudoMetricSpace X] {L δ : ℝ≥0} {M ε : ℝ} (hδ : δ < ε) (hM : ε ≤ M) {x₀ : X}
+    {A : Set (X →ᵇ ℝ)}
+    (hA : {f : X →ᵇ ℝ | LipschitzWith L f ∧ f x₀ = 0 ∧ ∀ x, f x ∈ Set.Icc 0 M} ⊆ A) {I : Finset X}
+    (hI : ∀ x ∈ I, ∀ y ∈ I, x ≠ y → 2 * ε ≤ L * dist x y) :
+    (2 ^ (I.card - 1) : ℕ) ≤ packingNumber δ A := by
+  have hε : 0 < ε := δ.coe_nonneg.trans_lt hδ
+  -- at most one point is close to `x₀`
+  have hclose : (I.filter fun x ↦ ¬ ε ≤ L * dist x x₀).card ≤ 1 := by
+    refine card_le_one.2 fun x hx y hy ↦ by_contra fun hxy ↦ ?_
+    obtain ⟨hxI, hx⟩ := mem_filter.1 hx
+    obtain ⟨hyI, hy⟩ := mem_filter.1 hy
+    have h1 := mul_le_mul_of_nonneg_left (dist_triangle_right x y x₀) L.coe_nonneg
+    linarith [hI x hxI y hyI hxy]
+  have hcard := card_filter_add_card_filter_not (s := I) fun x ↦ ε ≤ L * dist x x₀
+  have hsh := FunctionClass.shatters_lipschitzWith_eq_zero_of_le_mul_dist
+    (I := I.filter fun x ↦ ε ≤ L * dist x x₀) hε.le (x₀ := x₀)
+    (fun x hx y hy hxy ↦ by linarith [hI x (mem_filter.1 hx).1 y (mem_filter.1 hy).1 hxy])
+    fun x hx ↦ (mem_filter.1 hx).2
+  refine le_trans ?_ (two_pow_card_le_packingNumber_of_shatters hδ (A := A) (hsh.mono ?_))
+  · exact_mod_cast Nat.pow_le_pow_right two_pos (by lia)
+  · rintro f ⟨hf, hf0, hfε⟩
+    refine ⟨ofNormedAddCommGroup f hf.continuous ε fun x ↦ ?_, hA ⟨hf, hf0, fun x ↦ ?_⟩, rfl⟩
+    · rw [Real.norm_of_nonneg (hfε x).1]
+      exact (hfε x).2
+    · exact Set.Icc_subset_Icc_right hM (hfε x)
 
 /-- **The lower bound on an interval**: if `n ε ≤ L (b - a)` and `0 ≤ δ < ε ≤ M`, then `2 ^ (n + 1)`
 of the `L`-Lipschitz functions `[a, b] → [0, M]` have distances more than `δ`. -/

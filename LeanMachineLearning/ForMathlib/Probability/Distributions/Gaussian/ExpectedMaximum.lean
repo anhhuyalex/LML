@@ -6,11 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Probability.Independence.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Maximum
-import TauCeti.Probability.Distributions.Relations
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -53,36 +52,19 @@ theorem iIndepFun.mul_one_sub_exp_sub_integral_negPart_le_integral_sup' {μ : Me
     (hδ : 0 ≤ δ) :
     δ * (1 - exp (-(Fintype.card ι * μ.real (Ioi δ)))) - ∫ x, x⁻ ∂μ ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i => X i ω) ∂P := by
-  have := hX.isProbabilityMeasure
   obtain ⟨i₀⟩ := ‹Nonempty ι›
-  set M : Ω → ℝ := fun ω => Finset.univ.sup' Finset.univ_nonempty fun i => X i ω with hM
-  have hint (i : ι) : Integrable (X i) P := (hlaw i).integrable hμ
-  have hX₀ : Integrable (fun ω => (X i₀ ω)⁻) P := (hint i₀).neg_part
-  have hMint : Integrable M P := integrable_finset_sup' _ fun i _ => hint i
+  have h := hX.mul_one_sub_exp_neg_sum_sub_le_integral_sup' (s := Finset.univ)
+    (fun i _ => (hlaw i).integrable hμ) (Finset.mem_univ i₀) hδ
   have hneg : ∫ ω, (X i₀ ω)⁻ ∂P = ∫ x, x⁻ ∂μ :=
     (hlaw i₀).integral_comp (f := fun x : ℝ => x⁻) (by fun_prop)
-  have hset : NullMeasurableSet {ω | M ω ≤ δ} P :=
-    nullMeasurableSet_le hMint.aemeasurable aemeasurable_const
-  have hle (ω : Ω) : {ω | M ω ≤ δ}ᶜ.indicator (fun _ => δ) ω - (X i₀ ω)⁻ ≤ M ω := by
-    have h1 : X i₀ ω ≤ M ω := Finset.le_sup' (fun i => X i ω) (Finset.mem_univ i₀)
-    have h2 := negPart_nonneg (X i₀ ω)
-    have h3 := neg_le_negPart (X i₀ ω)
-    by_cases h : M ω ≤ δ
-    · simp only [mem_compl_iff, mem_ofPred_eq, h, not_true_eq_false, not_false_eq_true,
-        indicator_of_notMem]
-      linarith
-    · rw [indicator_of_mem (show ω ∈ {ω | M ω ≤ δ}ᶜ from h)]
-      linarith [not_le.1 h]
-  have hind : Integrable ({ω | M ω ≤ δ}ᶜ.indicator fun _ => δ) P :=
-    (integrable_const δ).indicator₀ hset.compl
-  calc _ ≤ δ * P.real {ω | M ω ≤ δ}ᶜ - ∫ ω, (X i₀ ω)⁻ ∂P := by
-        rw [hneg, probReal_compl_eq_one_sub₀ hset]
-        gcongr
-        exact hX.measureReal_setOf_max_le_iid_le_exp hlaw δ
-    _ = ∫ ω, ({ω | M ω ≤ δ}ᶜ.indicator (fun _ => δ) ω - (X i₀ ω)⁻) ∂P := by
-        rw [integral_sub hind hX₀, integral_indicator₀ hset.compl]
-        simp [mul_comm]
-    _ ≤ _ := integral_mono (hind.sub hX₀) hMint hle
+  rw [hneg] at h
+  refine le_trans ?_ h
+  have := hX.isProbabilityMeasure
+  gcongr
+  rw [← nsmul_eq_mul, Fintype.card, ← Finset.sum_const]
+  refine Finset.sum_le_sum fun i _ => ?_
+  refine ((hlaw i).measureReal_eq (p := (δ < ·)) measurableSet_Ioi).ge.trans ?_
+  exact measureReal_mono fun ω (hω : δ < X i ω) => hω.le
 
 /-- The mean negative part of a standard Gaussian variable is the density at `0`. -/
 theorem integral_negPart_gaussianReal : ∫ x, x⁻ ∂(gaussianReal 0 1) = gaussianPDFReal 0 1 0 := by

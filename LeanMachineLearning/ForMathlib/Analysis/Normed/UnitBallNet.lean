@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
 # Finite nets of the unit ball and operator norms
@@ -18,9 +19,9 @@ value of `|⟪b, T a⟫|` over two such nets (Talagrand, *Spin Glasses*, Vol. I,
 
 ## Main declarations
 
-* `card_le_of_pairwise_two_mul_le_norm_sub`: packing bound `(1 + ρ / ε) ^ d`;
-* `exists_finset_closedBall_net`: a `2 ε`-net of `closedBall 0 ρ` of that size;
-* `exists_finset_unitBall_net`: the `1 / 2`-net of the unit ball (`5 ^ d` points).
+* `exists_finset_unitBall_net`: the `1 / 2`-net of the unit ball (`5 ^ d` points). The packing bound
+  and the nets of balls of any radius are Tau Ceti's `card_le_of_le_dist_of_subset_closedBall` and
+  `exists_finset_isCover_of_subset_closedBall`.
 * `ContinuousLinearMap.opNorm_le_four_mul_of_net`: the operator norm bound.
 * `ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net`: for a symmetric operator, the
   bound needs only the quadratic form at the midpoints `(a ± b) / 2` of net pairs;
@@ -36,99 +37,22 @@ open Module Finset MeasureTheory
 open scoped ENNReal
 open scoped RealInnerProductSpace
 
-/-- **Packing bound in a finite-dimensional normed space.** Finitely many points of
-`closedBall 0 ρ` with pairwise distances at least `2 ε > 0` number at most `(1 + ρ / ε) ^ d`,
-`d = finrank ℝ V`: the open balls of radius `ε` around them are disjoint and lie in
-`closedBall 0 (ρ + ε)`; compare Haar measures. -/
-theorem card_le_of_pairwise_two_mul_le_norm_sub (V : Type*) [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) (A : Finset V)
-    (hA : ∀ a ∈ A, ‖a‖ ≤ ρ) (hsep : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖) :
-    (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V := by
-  classical
-  let : MeasurableSpace V := borel V
-  have : BorelSpace V := ⟨rfl⟩
-  let μ : Measure V := Measure.addHaar
-  have hpos : 0 < μ (Metric.ball (0 : V) 1) := Metric.measure_ball_pos μ 0 one_pos
-  have hfin : μ (Metric.ball (0 : V) 1) < ⊤ := measure_ball_lt_top
-  have hdisj : (A : Set V).PairwiseDisjoint fun a => Metric.ball a ε := fun a ha b hb hab =>
-    Metric.ball_disjoint_ball (by
-      rw [dist_eq_norm]
-      exact hsep a ha b hb hab |>.trans_eq' (by ring))
-  have hsub : (⋃ a ∈ A, Metric.ball a ε) ⊆ Metric.closedBall (0 : V) (ρ + ε) := fun y hy => by
-    obtain ⟨a, ha, hya⟩ := Set.mem_iUnion₂.1 hy
-    rw [mem_closedBall_zero_iff]
-    have := Metric.mem_ball.1 hya
-    rw [dist_eq_norm] at this
-    calc ‖y‖ = ‖a + (y - a)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖a‖ + ‖y - a‖ := norm_add_le _ _
-      _ ≤ ρ + ε := add_le_add (hA a ha) this.le
-  have h1 : μ (⋃ a ∈ A, Metric.ball a ε) = ∑ a ∈ A, μ (Metric.ball a ε) :=
-    measure_biUnion_finset hdisj fun a _ => Metric.isOpen_ball.measurableSet
-  have h2 := measure_mono (μ := μ) hsub
-  rw [h1, Measure.addHaar_closedBall μ _ (by positivity)] at h2
-  simp only [Measure.addHaar_ball_of_pos μ _ hε, Finset.sum_const, nsmul_eq_mul] at h2
-  have hμ0 : 0 < (μ (Metric.ball (0 : V) 1)).toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
-  have h4 : (A.card : ℝ) * ε ^ finrank ℝ V ≤ (ρ + ε) ^ finrank ℝ V := by
-    have h5 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin.ne) h2
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofReal
-      (pow_nonneg hε.le _), ENNReal.toReal_ofReal (pow_nonneg (add_nonneg hρ hε.le) _)] at h5
-    nlinarith [h5]
-  rw [show 1 + ρ / ε = (ρ + ε) / ε by field_simp; ring, div_pow, le_div_iff₀ (by positivity)]
-  exact h4
-
-/-- **A `2 ε`-net of the closed ball `closedBall 0 ρ`** of a `d`-dimensional real normed space
-with at most `(1 + ρ / ε) ^ d` points: a separated set of maximal cardinality. -/
-theorem exists_finset_closedBall_net (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) :
-    ∃ A : Finset V, (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ (A.card : ℝ) ≤ (1 + ρ / ε) ^ finrank ℝ V ∧
-      ∀ x : V, ‖x‖ ≤ ρ → ∃ a ∈ A, ‖x - a‖ ≤ 2 * ε := by
-  classical
-  let sep : Finset V → Prop := fun A =>
-    (∀ a ∈ A, ‖a‖ ≤ ρ) ∧ ∀ a ∈ A, ∀ b ∈ A, a ≠ b → 2 * ε ≤ ‖a - b‖
-  have hcard : ∀ A, sep A → A.card ≤ ⌊(1 + ρ / ε) ^ finrank ℝ V⌋₊ := fun A hA =>
-    Nat.le_floor (card_le_of_pairwise_two_mul_le_norm_sub V hρ hε A hA.1 hA.2)
-  set S : Finset ℕ := (range (⌊(1 + ρ / ε) ^ finrank ℝ V⌋₊ + 1)).filter fun n =>
-    ∃ A, sep A ∧ A.card = n with hS
-  have hmem : ∀ A, sep A → A.card ∈ S := fun A hA =>
-    mem_filter.2 ⟨mem_range.2 (Nat.lt_succ_of_le (hcard A hA)), A, hA, rfl⟩
-  have hne : S.Nonempty := ⟨_, hmem ∅ ⟨by simp, by simp⟩⟩
-  obtain ⟨-, A, hA, hAc⟩ := mem_filter.1 (S.max'_mem hne)
-  refine ⟨A, hA.1, card_le_of_pairwise_two_mul_le_norm_sub V hρ hε A hA.1 hA.2, fun x hx => ?_⟩
-  by_contra h
-  push Not at h
-  replace h : ∀ a ∈ A, 2 * ε < ‖x - a‖ := h
-  have hxA : x ∉ A := fun hxA => by
-    have := h x hxA
-    rw [sub_self, norm_zero] at this
-    linarith
-  have hins : sep (insert x A) := by
-    refine ⟨fun a ha => ?_, fun a ha b hb hab => ?_⟩
-    · rcases mem_insert.1 ha with rfl | ha
-      exacts [hx, hA.1 a ha]
-    · rcases mem_insert.1 ha with h1 | h1 <;> rcases mem_insert.1 hb with h2 | h2
-      · exact absurd (h1.trans h2.symm) hab
-      · rw [h1]; exact (h b h2).le
-      · rw [h2, norm_sub_rev]; exact (h a h1).le
-      · exact hA.2 a h1 b h2 hab
-  have hle : (insert x A).card ≤ A.card := (S.le_max' _ (hmem _ hins)).trans_eq hAc.symm
-  rw [card_insert_of_notMem hxA] at hle
-  exact Nat.not_succ_le_self _ hle
-
 /-- **A `1 / 2`-net of the closed unit ball** of a `d`-dimensional real normed space with at most
-`5 ^ d` points: `exists_finset_closedBall_net` at `ρ = 1`, `ε = 1 / 4`. -/
+`5 ^ d` points, from the packing bound `(1 + 2 r / ε) ^ d` at `r = 1`, `ε = 1 / 2`. -/
 theorem exists_finset_unitBall_net (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] :
     ∃ A : Finset V, (∀ a ∈ A, ‖a‖ ≤ 1) ∧ A.card ≤ 5 ^ finrank ℝ V ∧
       ∀ x : V, ‖x‖ ≤ 1 → ∃ a ∈ A, ‖x - a‖ ≤ 1 / 2 := by
-  obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_closedBall_net V (ρ := 1) (ε := 1 / 4) zero_le_one
-    (by norm_num)
-  refine ⟨A, hA1, ?_, fun x hx => ?_⟩
-  · have : (A.card : ℝ) ≤ 5 ^ finrank ℝ V := by
-      refine hAc.trans_eq ?_
-      norm_num
+  obtain ⟨A, hA1, hAn, hAc⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall (E := V) (x := 0)
+    (r := 1) (ε := 2⁻¹) (by norm_num) Set.Subset.rfl
+  refine ⟨A, fun a ha => by simpa using hA1 ha, ?_, fun x hx => ?_⟩
+  · have : (A.card : ℝ) ≤ 5 ^ finrank ℝ V := hAc.trans_eq (by norm_num)
     exact_mod_cast this
-  · obtain ⟨a, ha, hxa⟩ := hAn x hx
-    exact ⟨a, ha, by linarith⟩
+  · obtain ⟨a, ha, hxa⟩ := hAn (show x ∈ Metric.closedBall (0 : V) (1 : NNReal) by simpa using hx)
+    refine ⟨a, ha, ?_⟩
+    have h : edist x a ≤ (2⁻¹ : NNReal) := hxa
+    rw [edist_dist, ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, dist_eq_norm] at h
+    simpa using h
 
 /-- **Operator norm from two nets:** if every point of each unit ball is within `1 / 2` of the
 set `A`, respectively `B`, and `|⟪b, T a⟫| ≤ S` for all `a ∈ A`, `b ∈ B`, then `‖T‖ ≤ 4 S`.

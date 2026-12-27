@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Independence.Integration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 
 /-!
 # Integrals of coordinate products under product measures
@@ -47,13 +48,9 @@ theorem integral_prod_infinitePi {ι 𝕜 : Type*} {X : ι → Type*} [∀ i, Me
     [RCLike 𝕜] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] (s : Finset ι)
     {φ : ∀ i, X i → 𝕜} (hφ : ∀ i, Measurable (φ i)) :
     ∫ x, ∏ i ∈ s, φ i (x i) ∂Measure.infinitePi μ = ∏ i ∈ s, ∫ y, φ i y ∂μ i := by
-  have hind : iIndepFun (fun (i : s) (x : ∀ i, X i) => φ i (x i)) (Measure.infinitePi μ) :=
-    (iIndepFun_infinitePi (X := φ) hφ).precomp Subtype.val_injective
-  have hl : ∀ i, ∫ x, φ i (x i) ∂Measure.infinitePi μ = ∫ y, φ i y ∂μ i := fun i =>
+  rw [(iIndepFun_infinitePi hφ).integral_finsetProd s fun i _ =>
+    ((hφ i).comp (measurable_pi_apply i)).aemeasurable]
+  exact prod_congr rfl fun i _ =>
     (measurePreserving_eval_infinitePi μ i).hasLaw.integral_comp (hφ i).aestronglyMeasurable
-  simp_rw [← Finset.prod_coe_sort s]
-  rw [hind.integral_fun_prod_eq_prod_integral fun i =>
-    ((hφ i).comp (measurable_pi_apply _)).aestronglyMeasurable]
-  simp [hl]
 
 end MeasureTheory

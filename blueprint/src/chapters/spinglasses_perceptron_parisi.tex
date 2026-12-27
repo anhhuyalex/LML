@@ -5216,6 +5216,20 @@ By Theorem~\ref{thm:pp:teacher-restored-covariance}(3) and (4) for the sets $S_i
 It remains to check the condition (d) of Theorem~\ref{thm:pp:teacher-added-spin}. By Theorem~\ref{thm:pp:teacher-spin-lower}(4) the averages for the energy $H+B$ are asymptotically those of the system with $N_i+1$ spins. There the last spin satisfies the condition by Theorem~\ref{thm:pp:teacher-exchangeability}(2) and by (a). One more spin changes the overlap with the teacher by at most $2/(N_i+1)$. So Theorem~\ref{thm:pp:teacher-added-spin}(2) gives the limit $\log2+S^m(p)+\psi(m)$.
 \end{proof}
 
+\begin{remark}[The two conditions for one more spin]\label{rem:pp:teacher-spin-conditions}
+\emph{The concentration (a) cannot be dropped.} It says which number $m$ belongs to the system. Take $f=0$ and no perturbation, let $\psi(r)=tr$, and let $m_*=\tanh t$. Then $R$ concentrates at $m_*$, two independent samples have an overlap that converges to $m_*^2$, and (b) holds with the constant path $p=m_*^2$. The increment converges to $\log(2\cosh t)=\log2-\frac12\log(1-m_*^2)$. Now insert $m=0$ in place of $m_*$. For the constant field path $h$ the best external field is $0$, by symmetry. With $\log\cosh x\ge|x|-\log2$ and a standard Gaussian $G$ this gives
+\[
+ \log2+S^0(m_*^2)+\psi(0)\ \ge\ \sup_{h\ge0}\Big(\sqrt h\,\mathbb E|G|-\frac h2(1-m_*^2)\Big)=\frac1{\pi(1-m_*^2)} .
+\]
+For $m_*=0.9$ the right side is larger than $1.67$, but the increment converges to a number below $1.53$. So the conclusion is false for $m=0$.
+
+\emph{The part of (a) for $N_i+1$ spins} follows from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems have the same limit per spin (Theorem~\ref{thm:pp:teacher-free-energy-limit}), and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
+
+\emph{The Ghirlanda--Guerra identities (b).} We do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
+
+The counterexample is not formalized.
+\end{remark}
+
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
   \lean{SpinGlasses.tendsto_overlap_sub_mul_div_sub,
         SpinGlasses.tendsto_integral_log_integral_exp_residualField,
@@ -5235,6 +5249,22 @@ Here $V_g(q)$ is the value of the recursion with the terminal function $g$ at th
   \leanok
 The increment is the mean of $\log\langle\exp u_t(g(\sigma))\rangle$ for a fresh pattern. By Theorem~\ref{thm:pp:teacher-residual} the residual field has the variance $1$, and its covariance differs from $(R_{12}-m^2)/(1-m^2)$ by a quantity that tends to $0$ in probability. So the covariance arrays converge in law to the image of the limiting overlap array under $x\mapsto(x-m^2)/(1-m^2)$. This image has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so by the positivity principle its off-diagonal entries are nonnegative almost surely. Hence the quantile path of these entries is $(p-m^2)^+/(1-m^2)$, and Theorem~\ref{thm:pp:fresh-pattern} gives the limit for every fixed type $t$. Take the mean over $t$ by dominated convergence.
 \end{proof}
+
+\begin{remark}[Both conditions are needed for one more pattern]\label{rem:pp:teacher-pattern-conditions}
+Let $u(x)=c\operatorname{sign}(x)$ with $c>0$, for all types.
+
+\emph{Without the Ghirlanda--Guerra identities.} Let $N$ be a multiple of $4$, let $S=\{a,b\}$, where $a$, $b$ and the teacher are orthogonal to each other, and let $M=0$ and $H=0$. Then $R=0$ on $S$, so $R$ concentrates at $m=0$. The overlap of two samples is $0$ or $1$ with probability $\frac12$ each, and the residual fields of $a$ and $b$ are independent. The increment and the value in Theorem~\ref{thm:pp:teacher-pattern-increment} are
+\[
+ \mathbb E\log\frac{e^{u(g(a))}+e^{u(g(b))}}2=\frac12\log\cosh c,\qquad V_u(p)=2\log\mathbb E\,e^{u(G)/2}=\log\frac{1+\cosh c}2 .
+\]
+The first number is smaller, because $1+x>2\sqrt x$ for $x\ne1$. For $S=\{a,-a\}$ the path $p^+$ and the value $V_u(p^+)$ are the same, but the increment is $\log\cosh c$, which is larger. So without the identities neither inequality holds. For $c=2$ the three numbers are $0.663$, $0.868$ and $1.325$.
+
+\emph{Without the concentration of $R$.} Let $N$ be even and let $\tau'$ be a configuration that is orthogonal to the teacher $\tau$. Let $M=0$, let $S$ be the set of all $\sigma\ne\pm\tau$, and let $H(\sigma)=\kappa\sum_i\sigma_i\tau_i$ or $H(\sigma)=\kappa\sum_i\sigma_i\tau_i'$ with probability $\frac12$ each, where $\kappa>0$. Put $q=\tanh^2\kappa$. In both cases the overlap of two samples converges to $q$, so the limit of the overlap arrays is constant off the diagonal, and it satisfies the identities. But $R$ converges to $\tanh\kappa$ in the first case and to $0$ in the second one. The residual fields then have the limiting covariance $0$ and $q$, respectively. With $v(x)=\mathbb E_z\log\mathbb E_G\exp u(\sqrt x\,z+\sqrt{1-x}\,G)$ the increment converges to $\frac12(v(0)+v(q))$. The formula of the theorem gives $v(0)$ for $m=\tanh\kappa$ and $v(q)$ for $m=0$. By Jensen's inequality $v(q)<v(0)$, so both are wrong. For $c=2$ and $q=\frac12$ the increment tends to $1.200$, and the two values are $1.325$ and $1.075$.
+
+\emph{They are not conditions of a final formula.} A perturbation of lower order gives the identities (Theorem~\ref{thm:pp:finite-gg}), and an average over a parameter gives the concentration (Remark~\ref{rem:pp:teacher-labels}). Neither changes the limit of the free energy per spin.
+
+This remark is not formalized.
+\end{remark}
 
 \begin{theorem}[A fresh pattern at a fixed overlap with the teacher]\label{thm:pp:teacher-fresh-pattern}
   \lean{SpinGlasses.tendsto_overlapLaw_map_of_tendsto_sub,
@@ -5447,19 +5477,23 @@ If this were false, it would fail along a sequence. By Theorem~\ref{thm:pp:teach
 Now sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ of the free energies grow by at least $c-\delta-\varepsilon$ per spin. A change of $M$ by one changes them by at most $K$. The further energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. Take $\delta\le\varepsilon$ and rename $\varepsilon$.
 \end{proof}
 
-\begin{remark}[Why the two hypotheses on the overlaps are needed]\label{rem:pp:teacher-hypotheses}
-\litsource{These examples were computed by hand for this blueprint; they are not formalized}
-Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit} assume that the overlap with the teacher concentrates, and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. The following examples use $f(x)=c\,\mathrm{sign}(x)$ with $c=2$. A bounded smooth function that is close to $f$ shows the same effect.
-\begin{enumerate}
-\item \emph{One more pattern without the identities.} Give the weight $\frac12$ to each of two configurations that are orthogonal to each other and to the teacher. The two fields of a new pattern are independent, so the increment is $\frac12\log\cosh c\approx0.663$. The overlap is $0$ or $1$ with the probability $\frac12$ each, and the recursion for this path has the value $2\log\cosh(c/2)\approx0.868$.
-\item \emph{One more pattern without concentration.} Let $\tau'$ be orthogonal to the teacher $\tau$, and let the energy be $h\sum_i\sigma_i\tau_i$ or $h\sum_i\sigma_i\tau_i'$ with the probability $\frac12$ each, where $\tanh^2h=\frac12$. The overlap of two replicas is $\frac12$ in both cases, so the identities hold. The increment is the mean of $\log\cosh c\approx1.325$ and of $\mathbb E\log\mathbb E'e^{f((z+z')/\sqrt2)}\approx1.075$, that is, about $1.200$. The formula gives $1.075$ for $m=0$ and $1.325$ for $m=\tanh h$.
-\item \emph{One more spin without concentration.} Take $f=0$ and $\psi(x)=tx$ with $\tanh t=0.9$. The spins are independent, so the increment is $\log(2\cosh t)\approx1.524$ and the overlap of two replicas is $0.81$. With $m=0.29$ instead of the true overlap $0.9$, the value $\log2+S^m(p)+\psi(m)$ is about $1.96$ (a numerical value), so it is not a lower bound. With $m=0.9$ it equals the increment.
-\end{enumerate}
-We do not know an example that shows that the theorem for one more spin needs the Ghirlanda--Guerra identities.
-\end{remark}
-
 \begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap with the teacher is not formalized. It needs the scheme of Section~\ref{sec:pp:lower-bound} for configurations that are restricted to $\{R(\sigma)=s_N\}$. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) is one ingredient of it. The free energy of one more spin with an external field and a given magnetization is another; it is Theorem~\ref{thm:pp:fresh-spin}. The concentration of the overlap with the teacher at a point where the limiting free energy is differentiable is the third; it is Theorem~\ref{thm:pp:teacher-overlap-concentration}. The increments for one more pattern and one more spin are Theorems~\ref{thm:pp:teacher-pattern-increment} and~\ref{thm:pp:teacher-spin-limit}, and their sum is bounded in Theorem~\ref{thm:pp:teacher-increment-sum}. The bound for the free energy with an additional energy $N\psi(R)$ that follows from the increments is Theorem~\ref{thm:pp:teacher-averaged-lower-bound}. Still missing are the removal of the additional energy that fixes the overlap, and the semicontinuity of the bound in the overlap $s$.
+Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap $s$ with the teacher is not formalized. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are its main ingredients. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+
+\emph{What is formalized.} Keep the number $s$ in the activation $f_{\theta,z,s}$ fixed, and give $\sigma$ an additional energy $N\psi(R(\sigma))$. Theorem~\ref{thm:pp:teacher-averaged-lower-bound} is a lower bound for this free energy, without a hypothesis on the overlaps. The perturbation gives the identities, and the average over the strength $t$ of a further energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. For $\psi(r)=-K(r-s)^2$ the average over $t$ is the same as an average over the centre, because
+\[
+ tR-K(R-s)^2=-K(R-s')^2+ts+\frac{t^2}{4K},\qquad s'=s+\frac t{2K} .
+\]
+
+\emph{What is left after that.}
+\begin{enumerate}
+\item Restrict the numbers $m$ in Theorem~\ref{thm:pp:teacher-averaged-lower-bound}. It takes the infimum over all $|m|\le\rho$ of an expression that contains $\psi(m)$. For $\psi(r)=-K(r-s)^2$ this infimum tends to $-\infty$ for $K\to\infty$. Only the numbers $m$ at which $R$ can concentrate are needed.
+\item Show that the free energy of the configurations with a given overlap is continuous in the overlap, uniformly in $N$. Then $K(m-s)^2\to0$ for $K\to\infty$, where $m$ is the limit of $R$. The additional energy is never positive, so the free energy without it is at least as large.
+\item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality.
+\item Pass from smooth activations with compact support to the bounded measurable ones of the upper bound.
+\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound, and use the semicontinuity of the bound in the overlap $s$.
+\end{enumerate}
+These steps are not formalized.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
