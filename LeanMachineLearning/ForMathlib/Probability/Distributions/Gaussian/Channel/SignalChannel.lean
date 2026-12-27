@@ -112,9 +112,6 @@ theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν
     rw [hκ x, hpi]
     refine congrArg (volume.withDensity ·) (funext fun y => ?_)
     exact (ENNReal.ofReal_prod_of_nonneg fun k _ => gaussianPDFReal_nonneg (g x k) 1 (y k)).symm
-  have hf_meas (y : κ → ℝ) :
-      Measurable fun x => ENNReal.ofReal (exp (∑ k, (y k * g x k - g x k ^ 2 / 2)) / Z y) :=
-    ((hEm y).exp.div_const _).ennreal_ofReal
   have hZ_pos (y : κ → ℝ) : 0 < Z y :=
     integral_exp_pos_of_ae_le (hEm y).aemeasurable (ae_of_all _ (gaussianSignalEnergy_le g y))
   have hη_dens (y : κ → ℝ) :
@@ -127,7 +124,8 @@ theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν
     (p := fun _ => 1) (L := L)
     (f := fun y x => ENNReal.ofReal (exp (∑ k, (y k * g x k - g x k ^ 2 / 2)) / Z y))
     (q := fun y => pre y * ENNReal.ofReal (Z y))
-    measurable_const hL_meas hf_meas (by simp) hκ_dens hη_dens fun y => .of_forall fun x => ?_
+    aemeasurable_const hL_meas.aemeasurable (by simp) (.of_forall hκ_dens) (.of_forall hη_dens)
+    (.of_forall fun y => .of_forall fun x => ?_)
   have hpre : 0 ≤ (√(2 * π))⁻¹ ^ Fintype.card κ * exp (-(∑ k : κ, y k ^ 2) / 2) := by
     positivity
   simp only [one_mul, L, prod_gaussianPDFReal_signal_eq g x y, pre]

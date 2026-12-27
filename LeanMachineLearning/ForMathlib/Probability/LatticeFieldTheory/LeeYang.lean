@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Sym.Sym2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Complex.AsanoContraction
 
 /-!
 # The Lee–Yang circle theorem
@@ -21,8 +23,13 @@ For an Ising model on a finite set of sites, with ferromagnetic couplings on any
 the partition function does not vanish when all the fields have positive real part. In the
 fugacity of a uniform field, all the zeros lie on the unit circle.
 
-The proof is by Asano contraction, one bond at a time: the polynomial
-`∑_S (∏_{x ∈ S} z x) ∏_{e cut by S} a e`, with `|a e| ≤ 1`, has no zero on the open polydisc.
+The proof is by Asano contraction: the polynomial `∑_S (∏_{x ∈ S} z x) ∏_{e cut by S} a e`, with
+`|a e| ≤ 1`, has no zero on the open polydisc, because this holds for each single bond and is
+preserved by coefficientwise products (`TauCeti.sum_powerset_prod_mul_prod_ne_zero`).
+
+Tau Ceti's `TauCeti.LatticeFieldTheory.leeYang` is the nonvanishing in fields of positive real part
+for nonnegative pair couplings. Here the weights of the bonds may also be negative, and the zeros in
+the fugacity of a uniform field are described.
 
 ## Main results
 
@@ -42,11 +49,11 @@ The proof is by Asano contraction, one bond at a time: the polynomial
 * T. Asano, *Theorems on the partition functions of the Heisenberg ferromagnets*, J. Phys. Soc.
   Japan 29 (1970), 350–359.
 
-Adapted from <https://github.com/DavetheSlayer/3d-ising-formalization-evidence> at commit
+The statement of the multivariate theorem is adapted from
+<https://github.com/DavetheSlayer/3d-ising-formalization-evidence> at commit
 `3c6e9293e33e4cb5f704ebbdc4cbae9515d0adb4`, file
-`Ising/Shared/Pressure/LeeYang/LeeYangCircle.lean` (`edge_poly_ne_zero`, `asano_contraction`,
-`asano_step`, `gasMv_ne_zero`), generalised from one bond weight on the cubic lattice to
-arbitrary bonds and weights.
+`Ising/Shared/Pressure/LeeYang/LeeYangCircle.lean` (`gasMv_ne_zero`), generalised from one bond
+weight on the cubic lattice to arbitrary bonds and weights.
 -/
 
 public section
@@ -55,114 +62,7 @@ open Finset Polynomial
 
 namespace Ising
 
-/-- The edge polynomial `1 + a z + a w + z w` has no zero on the open bidisc when `|a| ≤ 1`. -/
-private lemma edge_poly_ne_zero {a : ℝ} (ha : |a| ≤ 1) {z w : ℂ} (hz : ‖z‖ < 1) (hw : ‖w‖ < 1) :
-    1 + a * z + a * w + z * w ≠ 0 := by
-  intro h
-  have h1 : w * (a + z) = -(1 + a * z) := by linear_combination h
-  have hn : Complex.normSq w * Complex.normSq (a + z) = Complex.normSq (1 + a * z) := by
-    rw [← map_mul, h1, Complex.normSq_neg]
-  have hid : Complex.normSq (1 + a * z) - Complex.normSq (a + z) =
-      (1 - a ^ 2) * (1 - Complex.normSq z) := by
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im]
-    ring
-  have hnz : Complex.normSq z < 1 := by
-    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
-  have hnw : Complex.normSq w < 1 := by
-    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg w]
-  have ha2 : a ^ 2 ≤ 1 := by nlinarith [abs_nonneg a, sq_abs a]
-  have hN2 : 0 ≤ Complex.normSq (a + z) := Complex.normSq_nonneg _
-  have hN0 : Complex.normSq (a + z) = 0 := by nlinarith
-  have ha1 : a ^ 2 = 1 := by nlinarith
-  have hza : z = -a := by
-    rw [Complex.normSq_eq_zero] at hN0; linear_combination hN0
-  rw [hza, Complex.normSq_neg, Complex.normSq_ofReal] at hnz
-  nlinarith
-
-/-- **Asano contraction.** If `α + β z + γ w + δ z w` has no zero on the open bidisc, then
-`α + δ z` has no zero on the open disc. -/
-private lemma asano_contraction {α β γ δ : ℂ}
-    (h : ∀ z w : ℂ, ‖z‖ < 1 → ‖w‖ < 1 → α + β * z + γ * w + δ * (z * w) ≠ 0)
-    {z : ℂ} (hz : ‖z‖ < 1) : α + δ * z ≠ 0 := by
-  have hα : α ≠ 0 := by simpa using h 0 0 (by simp) (by simp)
-  intro hz0
-  have hδ : δ ≠ 0 := by
-    rintro rfl
-    exact hα (by simpa using hz0)
-  have hroot : ∀ w : ℂ, δ * (w * w) + (β + γ) * w + α = 0 → 1 ≤ ‖w‖ := by
-    intro w hw
-    by_contra hlt
-    exact h w w (not_le.1 hlt) (not_le.1 hlt) (by linear_combination hw)
-  obtain ⟨w₁, hw₁⟩ := exists_quadratic_eq_zero hδ (IsAlgClosed.isSquare (discrim δ (β + γ) α))
-  have hw₁0 : w₁ ≠ 0 := by
-    rintro rfl
-    exact hα (by simpa using hw₁)
-  have hw₂ : δ * (α / (δ * w₁) * (α / (δ * w₁))) + (β + γ) * (α / (δ * w₁)) + α = 0 := by
-    field_simp
-    linear_combination α * hw₁
-  have h12 : w₁ * (α / (δ * w₁)) = -z := by
-    field_simp
-    linear_combination hz0
-  have hzn : 1 ≤ ‖z‖ := by
-    rw [← norm_neg, ← h12, norm_mul]
-    nlinarith [hroot w₁ hw₁, hroot _ hw₂]
-  linarith
-
-/-- **Asano step.** Multiplying the coefficients of `s` and `t`, but not those of `1` and `s t`,
-by `a ∈ [-1, 1]` preserves nonvanishing on the open bidisc. -/
-private lemma asano_step {A B C D : ℂ} {a : ℝ} (ha : |a| ≤ 1)
-    (h : ∀ s t : ℂ, ‖s‖ < 1 → ‖t‖ < 1 → A + B * s + C * t + D * s * t ≠ 0)
-    {s t : ℂ} (hs : ‖s‖ < 1) (ht : ‖t‖ < 1) :
-    A + a * B * s + a * C * t + D * s * t ≠ 0 := by
-  have h1 : ∀ t t' : ℂ, ‖t‖ < 1 → ‖t'‖ < 1 → ∀ s : ℂ, ‖s‖ < 1 →
-      (A + C * t) * (1 + a * t') + (B + D * t) * (a + t') * s ≠ 0 := by
-    intro t t' ht ht' s hs
-    have key := asano_contraction (α := (A + C * t) * (1 + a * t'))
-      (β := (B + D * t) * (1 + a * t')) (γ := (A + C * t) * (a + t'))
-      (δ := (B + D * t) * (a + t')) ?_ hs
-    · exact key
-    intro z w hz hw
-    have e := mul_ne_zero (h z t hz ht) (edge_poly_ne_zero ha ht' hw)
-    convert e using 1
-    ring
-  have key := asano_contraction (α := A + a * B * s) (β := C + a * D * s)
-    (γ := a * A + B * s) (δ := a * C + D * s) ?_ ht
-  · convert key using 1
-    ring
-  intro z w hz hw
-  convert h1 z w hz hw s hs using 1
-  ring
-
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- Weighting by `k` the configurations with exactly one of two properties gives a function that
-is affine in each of the two variables `s`, `t`, with `k` on the linear terms. -/
-private lemma exists_biaffine_form {ι : Type*} (T : Finset ι) (c : ι → ℂ) (p q : ι → Prop)
-    [DecidablePred p] [DecidablePred q] :
-    ∃ A B C D : ℂ, ∀ s t k : ℂ, ∑ i ∈ T, c i * (if p i then s else 1) *
-      (if q i then t else 1) * (if (p i ↔ q i) then 1 else k) =
-      A + k * B * s + k * C * t + D * s * t := by
-  refine ⟨∑ i ∈ T, if ¬p i ∧ ¬q i then c i else 0, ∑ i ∈ T, if p i ∧ ¬q i then c i else 0,
-    ∑ i ∈ T, if ¬p i ∧ q i then c i else 0, ∑ i ∈ T, if p i ∧ q i then c i else 0,
-    fun s t k ↦ ?_⟩
-  simp only [mul_sum, sum_mul, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  by_cases hp : p i <;> by_cases hq : q i <;> simp [hp, hq] <;> ring
-
-omit [Fintype V] in
-/-- Pulling the factors at two distinct sites out of a product over a set of sites. -/
-private lemma prod_eq_ite_mul_ite_mul (S : Finset V) (w : V → ℂ) {u v : V} (huv : u ≠ v) :
-    ∏ x ∈ S, w x = (if u ∈ S then w u else 1) * (if v ∈ S then w v else 1) *
-      ∏ x ∈ S, (if x = u ∨ x = v then 1 else w x) := by
-  rw [← prod_ite_eq' S u w, ← prod_ite_eq' S v w, ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun x _ ↦ ?_
-  by_cases hu : x = u
-  · subst hu
-    simp [huv]
-  · by_cases hv : x = v
-    · simp [hv, huv.symm]
-    · simp [hu, hv]
 
 omit [Fintype V] [DecidableEq V] in
 /-- A bond `s(u, v)` is not cut by `S` exactly when `u` and `v` are on the same side. -/
@@ -171,61 +71,59 @@ private lemma forall_mem_iff_mem_iff (S : Finset V) (u v : V) :
   simp only [Sym2.mem_iff, forall_eq_or_imp, forall_eq]
   tauto
 
+omit [Fintype V] [DecidableEq V] in
+/-- The generating polynomial without bonds has no zero on the open polydisc. -/
+private lemma prod_one_add_ne_zero (t : Finset V) {z : V → ℂ} (hz : ∀ x, ‖z x‖ < 1) :
+    ∏ x ∈ t, (1 + z x) ≠ 0 := by
+  refine prod_ne_zero_iff.2 fun x _ h0 ↦ ?_
+  have h1 : z x = -1 := by linear_combination h0
+  simpa [h1] using hz x
+
+/-- The generating polynomial of one bond has no zero on the open polydisc. -/
+private lemma sum_cut_mul_prod_ne_zero (e : Sym2 V) {a : ℝ} (ha : |a| ≤ 1) {z : V → ℂ}
+    (hz : ∀ x, ‖z x‖ < 1) :
+    ∑ S ∈ (univ : Finset V).powerset,
+      (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else (a : ℂ)) * ∏ x ∈ S, z x ≠ 0 := by
+  induction e using Sym2.ind with
+  | _ u v =>
+  simp only [forall_mem_iff_mem_iff _ u v]
+  rcases eq_or_ne u v with rfl | huv
+  · simpa only [iff_self, ite_true, one_mul, prod_one_add] using prod_one_add_ne_zero univ hz
+  set t : Finset V := (univ.erase v).erase u with ht
+  have hvt : v ∉ t := by simp [ht]
+  have hut : u ∉ insert v t := by simp [ht, huv]
+  have huniv : (univ : Finset V) = insert u (insert v t) := by
+    ext w
+    simp only [ht, mem_univ, mem_insert, mem_erase, and_true, true_iff]
+    tauto
+  have hfactor : ∑ S ∈ (univ : Finset V).powerset,
+      (if (u ∈ S ↔ v ∈ S) then 1 else (a : ℂ)) * ∏ x ∈ S, z x =
+      (1 + a * z u + a * z v + z u * z v) * ∏ x ∈ t, (1 + z x) := by
+    rw [huniv, sum_powerset_insert hut, sum_powerset_insert hvt, sum_powerset_insert hvt,
+      prod_one_add, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun S hS ↦ ?_
+    have hvS : v ∉ S := fun h ↦ hvt (mem_powerset.1 hS h)
+    have huS : u ∉ S := fun h ↦ hut (mem_insert_of_mem (mem_powerset.1 hS h))
+    have huS' : u ∉ insert v S := by simp [huv, huS]
+    rw [prod_insert hvS, prod_insert huS, prod_insert huS', prod_insert hvS]
+    simp only [huS, hvS, huv, huv.symm, mem_insert, or_false, or_true, iff_true, iff_false,
+      not_true, ite_true, ite_false]
+    ring
+  rw [hfactor]
+  exact mul_ne_zero (TauCeti.one_add_mul_add_mul_add_mul_ne_zero ha (hz u) (hz v))
+    (prod_one_add_ne_zero t hz)
+
 /-- **The Lee–Yang theorem, multivariate form.** With weights `a e ∈ [-1, 1]` on the bonds cut by
 `S`, the generating polynomial of the sets of sites has no zero on the open polydisc. -/
 theorem sum_prod_mul_prod_cut_ne_zero (E : Finset (Sym2 V)) (a : Sym2 V → ℝ)
     (ha : ∀ e ∈ E, |a e| ≤ 1) (z : V → ℂ) (hz : ∀ x, ‖z x‖ < 1) :
     ∑ S : Finset V, (∏ x ∈ S, z x) *
       ∏ e ∈ E, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else (a e : ℂ)) ≠ 0 := by
-  induction E using Finset.induction_on generalizing z with
-  | empty =>
-    simp only [prod_empty, mul_one, ← powerset_univ, ← prod_one_add]
-    refine prod_ne_zero_iff.2 fun x _ h0 ↦ ?_
-    have h1 : z x = -1 := by linear_combination h0
-    simpa [h1] using hz x
-  | insert e E he ih =>
-    have ih' := ih fun c hc ↦ ha c (mem_insert_of_mem hc)
-    simp only [prod_insert he]
-    induction e using Sym2.ind with
-    | _ u v =>
-    simp only [forall_mem_iff_mem_iff _ u v]
-    rcases eq_or_ne u v with rfl | huv
-    · simpa using ih' z hz
-    set W : Finset V → ℂ := fun S ↦
-      ∏ c ∈ E, (if ∀ x ∈ c, ∀ y ∈ c, (x ∈ S ↔ y ∈ S) then 1 else (a c : ℂ)) with hW
-    obtain ⟨A, B, C, D, hABCD⟩ := exists_biaffine_form univ
-      (fun S ↦ (∏ x ∈ S, if x = u ∨ x = v then 1 else z x) * W S) (u ∈ ·) (v ∈ ·)
-    have key (s t : ℂ) : ∑ S : Finset V,
-        (∏ x ∈ S, Function.update (Function.update z u s) v t x) * W S =
-        A + B * s + C * t + D * s * t := by
-      have h := hABCD s t 1
-      simp only [ite_self, mul_one, one_mul] at h
-      rw [← h]
-      refine sum_congr rfl fun S _ ↦ ?_
-      have hp : (∏ x ∈ S, if x = u ∨ x = v then 1 else
-          Function.update (Function.update z u s) v t x) =
-          ∏ x ∈ S, if x = u ∨ x = v then 1 else z x := by
-        refine prod_congr rfl fun x _ ↦ ?_
-        split_ifs with hx
-        · rfl
-        · rw [Function.update_of_ne (not_or.1 hx).2, Function.update_of_ne (not_or.1 hx).1]
-      rw [prod_eq_ite_mul_ite_mul S _ huv, Function.update_self, Function.update_of_ne huv,
-        Function.update_self, hp]
-      ring
-    have key' : ∑ S : Finset V,
-        (∏ x ∈ S, z x) * ((if (u ∈ S ↔ v ∈ S) then 1 else (a s(u, v) : ℂ)) * W S) =
-        A + a s(u, v) * B * z u + a s(u, v) * C * z v + D * z u * z v := by
-      rw [← hABCD]
-      refine sum_congr rfl fun S _ ↦ ?_
-      rw [prod_eq_ite_mul_ite_mul S _ huv]
-      ring
-    rw [key']
-    refine asano_step (ha _ (mem_insert_self _ _)) (fun s t hs ht ↦ ?_) (hz u) (hz v)
-    rw [← key]
-    refine ih' _ fun x ↦ ?_
-    simp only [Function.update_apply]
-    split_ifs
-    exacts [ht, hs, hz x]
+  have h := TauCeti.sum_powerset_prod_mul_prod_ne_zero (s := univ) E
+    (c := fun e S ↦ if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1 else (a e : ℂ))
+    (fun e he _ hw ↦ sum_cut_mul_prod_ne_zero e (ha e he) fun x ↦ hw x (mem_univ x))
+    fun x _ ↦ hz x
+  simpa only [powerset_univ, mul_comm] using h
 
 /-- **The Lee–Yang circle theorem.** With a common fugacity `t` on all the sites, every zero lies
 on the unit circle. -/

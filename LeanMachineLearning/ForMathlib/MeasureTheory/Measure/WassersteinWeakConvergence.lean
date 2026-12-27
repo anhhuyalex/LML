@@ -27,8 +27,8 @@ open scoped Topology ENNReal
 
 namespace MeasureTheory
 
-variable {X ι : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
-  [SecondCountableTopology X] {l : Filter ι} {μ : ι → ProbabilityMeasure X}
+variable {X ι : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+  [OpensMeasurableSpace X] {l : Filter ι} {μ : ι → ProbabilityMeasure X}
   {ν : ProbabilityMeasure X} {p : ℝ≥0∞}
 
 /-- **Convergence in a Wasserstein distance `W_p`, `p ≥ 1`, implies weak convergence.** -/
@@ -41,7 +41,7 @@ theorem tendsto_probabilityMeasure_of_tendsto_wassersteinEDist (hp : 1 ≤ p)
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   have hε2 : 0 < ENNReal.ofReal (ε / 2) := ENNReal.ofReal_pos.2 (half_pos hε)
   filter_upwards [h.eventually_lt_const (ENNReal.mul_pos hε2.ne' hε2.ne')] with i hi
-  have hLP := levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self measurable_edist hp hi
+  have hLP := levyProkhorovEDist_le_of_wassersteinEDist_le_mul_self hp hi.le
   rw [LevyProkhorov.dist_probabilityMeasure_def, levyProkhorovDist]
   refine (ENNReal.toReal_mono ENNReal.ofReal_ne_top hLP).trans_lt ?_
   rw [ENNReal.toReal_ofReal (half_pos hε).le]

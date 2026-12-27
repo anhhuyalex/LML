@@ -27,7 +27,7 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
 - [x] **8. The phase transition: non-analyticity where sinh 2K₀ sinh 2K₁ = 1.** Done 26 December in LML (`Ising.not_contDiffAt_two_of_tendsto_pressure`): the free energy is not C² there, equal couplings or not.
 - [x] **1. Claim Lee–Yang.** Closed 26 December: Tau Ceti has proved it itself (`leeYang`), with one complex field per site.
 - [x] **2. Audit Atlas’s Lee–Yang theorem.** Closed 26 December: not needed any more.
-- [x] **3. Contribute Lee–Yang.** Closed 26 December. LML’s circle theorem can follow from Tau Ceti’s once the pin is updated (step 27 of the Formalization Roadmap).
+- [x] **3. Contribute Lee–Yang.** Closed 26 December. The pin was updated on 27 December. LML keeps its circle theorem, which allows weights in `[-1, 1]`, and proves it with Tau Ceti’s Asano contraction.
 - [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
 - [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
 - [ ] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
@@ -225,7 +225,7 @@ Tau Ceti accepts new mathematics only when it advances a roadmap in [TauCetiRoad
 | --- | --- | --- | --- |
 | Plus and minus states, uniqueness criterion | GibbsMeasuresAndTheIsingModel, 4.2–4.3 | 4.2 done (status of 22 December); 4.3 not begun | LML has 4.3, and uniqueness in every nonzero field. Register an intention and offer it |
 | Peierls bound, spontaneous magnetization in 2D | GibbsMeasuresAndTheIsingModel, 5.2–5.3 | 5.2 not begun; of 5.3, only β\_c(2) ≤ 0.88 is left | LML has 5.2 for every d ≥ 2: offer it after 4.3. The bound 0.88 needs a sharper count of contours; LML’s is ½ log 2048 ≈ 3.8 |
-| Lee–Yang, Griffiths inequalities | ConstructiveFieldTheoryPhi4, Layers 2–3 | Lee–Yang, Griffiths (3.1) and the switching lemma (3.4) done (status of 26 December). Next there: Lebowitz and Simon–Lieb (3.5) | Nothing to port. Update LML’s pin and compare with LML’s own versions |
+| Lee–Yang, Griffiths inequalities | ConstructiveFieldTheoryPhi4, Layers 2–3 | Lee–Yang, Griffiths (3.1) and the switching lemma (3.4) done (status of 26 December). Next there: Lebowitz and Simon–Lieb (3.5) | Nothing to port. Compared on 27 December: neither library’s versions contain the other’s, so LML keeps its own |
 | Onsager’s β\_c(2), Yang’s magnetization | Listed under “Beyond this roadmap” | No roadmap | Propose one, then offer LML’s proofs of Onsager’s formula and the phase transition |
 | 4D triviality | Goals 8.1–8.2 of ConstructiveFieldTheoryPhi4, assigned to a Part II | Part II is named (ConstructiveFieldTheoryPhi4PartII), but we found no folder for it yet | Ask before starting |
 | 3D pressure series | None | No roadmap | Do not propose yet |
