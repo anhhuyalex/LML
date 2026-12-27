@@ -39,6 +39,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Problem 7.1: contraction principle for any convex function; `r(T)` and `g(T)` agree up to `√(log n)`, sharp for the `ℓ¹` ball; sums of sets; equal rates for random signs and symmetric multipliers | `ConvexOn.sum_comp_labelSign_mul_le_of_abs_le`, `ProbabilityTheory.integral_gaussian_le_sqrt_mul_average_labelSign`, `ProbabilityTheory.integral_pi_le_integral_concaveOn`, `ProbabilityTheory.integral_iSup_sum_mul_le_mul_rpow` | `ForMathlib/Analysis/Convex/SignAverage.lean`, `ForMathlib/MeasureTheory/Integral/SublinearJensen.lean`, `ForMathlib/Probability/Moments/{SymmetricSublinear,RademacherGaussian,SymmetricMultiplierRate}.lean`, `ForMathlib/Probability/Distributions/Gaussian/SupNormMean.lean` |
 | Self-normalized sums (Problem 7.3 (a)–(c)); conditional Cauchy–Schwarz inequality; conditional expectations in the convex order and on a product space | `ProbabilityTheory.iIndepFun.measureReal_mul_sqrt_sum_le_sum_le_exp`, `MeasureTheory.measure_sqrt_mul_condExp_le_condExp_le`, `MeasureTheory.sq_condExp_le_condExp_mul_condExp`, `MeasureTheory.condExp_prod_comap_fst` | `ForMathlib/Probability/Moments/SelfNormalizedSum.lean`, `ForMathlib/MeasureTheory/ConditionalExpectation/{CauchySchwarz,ConvexOrder,Product}.lean` |
 | Contraction principle (Problem 7.4): Gaussian case for any coefficients with smaller Euclidean distances; Rademacher case for any convex increasing function of the supremum; empirical process of squares | `ProbabilityTheory.expectedSup_dotProduct_pi_gaussianReal_le`, `ConvexOn.sum_comp_iSup_sum_labelSign_mul_le`, `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le`, `ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le`; parts (b)–(d) are `TauCeti.sum_iSup_sum_labelSign_mul_le` | `ForMathlib/Probability/Moments/RademacherContraction.lean`, `ForMathlib/Probability/Distributions/Gaussian/StandardVector/LinearFormComparison.lean` |
+| Glivenko–Cantelli classes (Problem 7.2): weak ⇔ strong, random signs, Gaussian multipliers, and random entropy, with inequalities for every sample size | `ProbabilityTheory.glivenkoCantelli_tfae`, `ProbabilityTheory.ae_tendsto_iSup_abs_sum_div_iff`, `ProbabilityTheory.integral_iSup_abs_sum_labelSign_mul_le`, `ProbabilityTheory.integral_pi_le_mul_average_labelSign_add` | `ForMathlib/Probability/{GlivenkoCantelli,UniformDeviationConvergence}.lean`, `ForMathlib/Probability/Moments/{SignedSumEntropy,SymmetricTruncation,Desymmetrization,Symmetrization}.lean` |
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
 | Cube counting for classes bounded in `L^1` (Corollary 7.52) | `FunctionClass.card_rpow_le_of_separated_of_sum_abs_le` | `ForMathlib/Combinatorics/FatShattering.lean` |
@@ -446,6 +447,13 @@ LML: the mean form with the empirical Rademacher complexity
 * Problem 7.4: the coefficients are arbitrary families, compared through their increments, so no Lipschitz function appears.
   The condition `|u t i| ≤ |v t i|` is needed for a convex function of the supremum (one-point class, `Φ = exp`). The
   classes in the symmetrized form are countable, for measurability.
+
+* Problem 7.2: the class is countable, for measurability. Part (a) holds for independent samples with any laws; the
+  desymmetrized bound needs one law, because the means would otherwise form a new class of vectors.
+  `integral_iSup_sum_filter_le` could be stated for a convex increasing function of the supremum; it has no caller.
+  `hasSubgaussianMGF_iSup_abs_sum` is kept next to `hasSubgaussianMGF_iSup_abs_average_sub`: the first allows functions
+  and bounds that depend on the coordinate, the second has the constant for the oscillation of one function.
+  In the (de)symmetrization lemmas the samples have one state space, because Tau Ceti's `swapCoords` is stated for it.
 
 ## To do
 

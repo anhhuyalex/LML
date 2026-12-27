@@ -3265,6 +3265,136 @@ On $[-M,M]$ we have $|x^2-y^2|\le2M|x-y|$ and $x^2\le2M|x|$. Apply
 Theorem~\ref{thm:vanhandel:symmetrization-contraction} with $h_{t,i}=2Mf_{t,i}$ and $\Phi(x)=x$.
 \end{proof}
 
+\section{Glivenko--Cantelli classes (van Handel, Problem~7.2)}
+
+Let $f_t$, $t\in T$, be a countable class of measurable functions on a measurable space $\mathbb X$ with $|f_t|\le C$, and
+let $\mu$ be a probability measure on $\mathbb X$. The samples $X_1,X_2,\dots$ are independent with law $\mu$, and
+$\mu_n=\frac1n\sum_{k\le n}\delta_{X_k}$. The signs $\sigma_k$ are independent and uniform, and the $g_k$ are independent
+standard Gaussians, all independent of the samples. Put
+\[
+D_n=\sup_t\Big|\sum_{k\le n}\{f_t(X_k)-\mu f_t\}\Big|,\qquad
+R_n=\sup_t\Big|\sum_{k\le n}\sigma_kf_t(X_k)\Big|,\qquad
+G_n=\sup_t\Big|\sum_{k\le n}g_kf_t(X_k)\Big| .
+\]
+The notes assume that all suprema are measurable; a countable class ensures this.
+
+\begin{theorem}[Mean and almost sure convergence]\label{thm:vanhandel:gc-strong}
+  \lean{ProbabilityTheory.ae_tendsto_iSup_abs_sum_div_iff, ProbabilityTheory.hasSubgaussianMGF_iSup_abs_sum}
+  \leanok
+\litsource{van Handel, Problem~7.2(a), for $h_{t,k}=f_t-\mu f_t$ and $L=0$; the notes ask for one implication}
+Let $X_k$ be independent with values in any measurable spaces and any laws, and let $h_{t,k}$, $t\in T$, be measurable
+with $|h_{t,k}|\le C$. Let $L\in\mathbb R$. Then $\frac1n\sup_t|\sum_{k\le n}h_{t,k}(X_k)|\to L$ almost surely if and only
+if $\frac1n\mathbf E\sup_t|\sum_{k\le n}h_{t,k}(X_k)|\to L$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A change of one sample changes the supremum by at most $2C$, so by the bounded difference inequality it is sub-Gaussian
+about its mean with variance proxy $nC^2$. The probability of a deviation $\varepsilon n$ is at most
+$2e^{-\varepsilon^2n/2C^2}$, which is summable. By the Borel--Cantelli lemma the difference of
+$\frac1n\sup_t|\cdot|$ and its mean tends to zero almost surely. The converse is dominated convergence.
+\end{proof}
+
+\begin{theorem}[Symmetrization and desymmetrization]\label{thm:vanhandel:gc-signs}
+  \lean{ProbabilityTheory.integral_iSup_abs_sum_sub_le_two_mul_average, ProbabilityTheory.integral_average_le_two_mul_add, ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul, ProbabilityTheory.integral_iSup_abs_sum_labelSign_mul_le, ProbabilityTheory.integral_iSup_sum_filter_le, ProbabilityTheory.integral_iSup_abs_sum_filter_le}
+  \leanok
+\litsource{van Handel, Problem~7.2(b)}
+For every $n$,
+\[
+\mathbf E D_n\le2\,\mathbf E R_n,\qquad \mathbf E R_n\le2\,\mathbf E D_n+C\sqrt{2n\log2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The first inequality is the symmetrization lemma for the class $\{\pm f_t\}$; it holds for independent samples with any laws
+and for functions with integrable envelopes. For the second, let $h_t=f_t-\mu f_t$. Independent centered terms can be
+omitted from the supremum without increasing its mean: by Jensen's inequality,
+$\mathbf E\sup_t|\sum_{k\in S}h_t(X_k)|\le\mathbf E D_n$ for every set $S$ of indices. Given the signs, apply this to the
+indices with $\sigma_k=1$ and to those with $\sigma_k=-1$; this gives $\mathbf E\sup_t|\sum_k\sigma_kh_t(X_k)|\le2\mathbf ED_n$.
+The means contribute at most $C\,\mathbf E|\sum_k\sigma_k|\le C\sqrt{2n\log2}$.
+\end{proof}
+
+\begin{theorem}[Random signs and Gaussian multipliers]\label{thm:vanhandel:gc-gaussian}
+  \lean{ProbabilityTheory.integral_integral_gaussian_le_mul_add, ProbabilityTheory.integral_average_le_sqrt_mul_integral_integral_gaussian, ProbabilityTheory.integral_iSup_abs_sum_gaussian_le_mul_average_add, ProbabilityTheory.average_iSup_abs_sum_le_sqrt_mul_integral_gaussian, ProbabilityTheory.integral_pi_le_mul_average_labelSign_add}
+  \leanok
+  \uses{thm:vanhandel:gc-signs}
+\litsource{van Handel, Problem~7.2(c), and the first inequality of Problem~7.1(a) for part (d)}
+For every $n$ and every $M>0$,
+\[
+\mathbf E G_n\le M\,\mathbf E R_n+\frac{nC}M,\qquad \mathbf E R_n\le\sqrt{\pi/2}\;\mathbf E G_n .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Both hold for a fixed sample. Write $g_k=g_k1_{|g_k|\le M}+g_k1_{|g_k|>M}$. The first terms are independent, symmetric and at
+most $M$ in absolute value, so by the contraction principle they contribute at most $M\,\mathbf ER_n$. The second terms
+contribute at most $C\sum_k\mathbf E|g_k|1_{|g_k|>M}\le C\sum_k\mathbf E g_k^2/M=nC/M$. The Lean statement is for any
+sublinear functional and any independent symmetric variables with bounded second moments. The second inequality is Jensen's
+inequality, since $\mathbf E|g_k|=\sqrt{2/\pi}$.
+\end{proof}
+
+\begin{theorem}[Averages and random entropy]\label{thm:vanhandel:gc-entropy}
+  \lean{ProbabilityTheory.average_iSup_abs_sum_le_of_coveringNumber_le_exp, ProbabilityTheory.mul_card_le_integral_gaussian_of_exp_lt_coveringNumber, ProbabilityTheory.average_iSup_abs_sum_labelSign_mul_le_of_cover, ProbabilityTheory.mul_sqrt_log_card_le_integral_iSup_abs_sum_gaussian, ProbabilityTheory.sqrt_card_mul_canonicalDist_empiricalFiniteMeasure, ProbabilityTheory.measureReal_exp_lt_coveringNumber_le, ProbabilityTheory.integral_average_iSup_abs_sum_le_of_coveringNumber}
+  \leanok
+\litsource{van Handel, the estimates behind Problem~7.2(e) and~(f); the notes refer to Lemma~5.7 and to Sudakov's inequality}
+Let $N(\varepsilon)$ be the covering number of the class at scale $\varepsilon$ in $L^2(\mu_n)$, for a fixed sample, and let
+$\varepsilon,\delta\ge0$.
+\begin{enumerate}
+\item If $N(\varepsilon)\le e^{\delta n}$, then
+$\mathbf E_\sigma R_n\le n\varepsilon+C\sqrt{2n(\log2+\delta n)}$.
+\item If $N(\varepsilon)>e^{\delta n}$, then $\mathbf E_gG_n\ge\varepsilon\sqrt\delta\,n/156$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The Euclidean distance of the vectors $(f_s(X_k))_k$ and $(f_t(X_k))_k$ is $\sqrt n$ times the distance of $f_s$ and $f_t$ in
+$L^2(\mu_n)$. For the first part take a cover with $N(\varepsilon)$ elements. By the Cauchy--Schwarz inequality, replacing
+$f_t$ by the nearest element of the cover changes the signed sum by at most $n\varepsilon$. The mean of the largest of
+$2N(\varepsilon)$ sub-Gaussian variables with variance proxy $nC^2$ is at most $\sqrt{2nC^2\log(2N(\varepsilon))}$. For the
+second part, there are at least $e^{\delta n}$ functions at pairwise distances larger than $\varepsilon$ in $L^2(\mu_n)$, and
+Sudakov's inequality gives the bound, with Tau Ceti's constant $1/156$.
+\end{proof}
+
+\begin{theorem}[Characterizations of Glivenko--Cantelli classes]\label{thm:vanhandel:glivenko-cantelli}
+  \lean{ProbabilityTheory.glivenkoCantelli_tfae}
+  \leanok
+  \uses{thm:vanhandel:gc-strong, thm:vanhandel:gc-signs, thm:vanhandel:gc-gaussian, thm:vanhandel:gc-entropy}
+\litsource{van Handel, Problem~7.2(a), (b), (d), (e) and~(f)}
+The following are equivalent.
+\begin{enumerate}
+\item $\frac1n\mathbf E D_n\to0$, that is, the class is weak Glivenko--Cantelli.
+\item $\frac1nD_n\to0$ almost surely, that is, the class is strong Glivenko--Cantelli.
+\item $\frac1n\mathbf E R_n\to0$.
+\item $\frac1n\mathbf E G_n\to0$.
+\item $\frac1n\log N(\varepsilon)\to0$ in probability for every $\varepsilon>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The equivalence of (1) and (2) is Theorem~\ref{thm:vanhandel:gc-strong}, and that of (1), (3) and (4) follows from
+Theorems~\ref{thm:vanhandel:gc-signs} and~\ref{thm:vanhandel:gc-gaussian}; for (4), let $n\to\infty$ and then $M\to\infty$. If
+(4) holds, then by Markov's inequality and the second part of Theorem~\ref{thm:vanhandel:gc-entropy},
+$\mathbf P[N(\varepsilon)>e^{\delta n}]\le156\,\mathbf EG_n/(\varepsilon\sqrt\delta\,n)\to0$. If (5) holds, then the first part
+gives $\frac1n\mathbf ER_n\le\varepsilon+C\sqrt{2(\log2/n+\delta)}+C\,\mathbf P[N(\varepsilon)>e^{\delta n}]$. Let
+$n\to\infty$, then $\varepsilon,\delta\to0$.
+\end{proof}
+
+\begin{remark}
+In Lean, (5) says that $\mathbf P[N(\varepsilon)>e^{\delta n}]\to0$ for all $\varepsilon,\delta>0$. The covering number need not
+be a measurable function of the sample, and the probability is then the outer measure of the event; the proof uses only
+monotonicity and a measurable set of the same measure.
+\end{remark}
+
+\begin{remark}
+In part~(c) the notes allow $M\ge0$. For $M=0$ the right-hand side contains $\|\mathcal F\|_\infty/M$, so the inequality is
+meant for $M>0$.
+\end{remark}
+
+\begin{remark}
+The second inequality of Theorem~\ref{thm:vanhandel:gc-signs} is stated for samples with one law. If the laws $\mu_k$ depend
+on $k$, the means $\mu_kf_t$ enter through $\sup_t|\sum_k\sigma_k\mu_kf_t|$. This need not be of lower order than $n$: for point
+masses $D_n=0$, while $R_n$ is a Rademacher average of arbitrary bounded vectors.
+\end{remark}
+
 \section{Decay of symmetric semigroups (van Handel, Section~2.4)}
 
 Let $M$ be a commutative monoid, written additively, let $H$ be a real or complex vector space with a

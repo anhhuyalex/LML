@@ -1469,6 +1469,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogParti
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeightedIsingSpin
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
+public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelli
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveGroundState
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
@@ -1598,6 +1599,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
@@ -1706,6 +1708,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTransfer
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignedSumEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
@@ -1728,6 +1731,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVect
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricMultiplierRate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetrizationTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
@@ -1828,6 +1832,7 @@ public import LeanMachineLearning.ForMathlib.Probability.SupremumBoundedDifferen
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.TransportPoincare
 public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
+public import LeanMachineLearning.ForMathlib.Probability.UniformDeviationConvergence
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
