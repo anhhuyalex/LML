@@ -86,7 +86,9 @@ local notation "∂ " n:max => ∏ e, χ e ^ (n : E → ℕ) e
 /-- The weight of a current. -/
 local notation "w " n:max => ∏ e, J e ^ (n : E → ℕ) e / ((n : E → ℕ) e)!
 
-private lemma mul_self_eq_one (ρ : X →* ℤˣ) : ρ * ρ = 1 :=
+omit [Group X] in
+/-- A character with values `±1` is its own inverse. -/
+theorem character_mul_self {M : Type*} [MulOneClass M] (ρ : M →* ℤˣ) : ρ * ρ = 1 :=
   MonoidHom.ext fun x ↦ Int.units_mul_self (ρ x)
 
 /-- Counting the sub-currents `m ≤ N` with a given source, with their multiplicities, is counting
@@ -133,7 +135,8 @@ private lemma sum_Iic_prod_choose_eq_card [DecidableEq (X →* ℤˣ)] (N : E �
   simp
 
 omit [DecidableEq E] in
-private lemma summable_weight : Summable fun n : E → ℕ ↦ w n :=
+/-- The weights of the currents are summable. -/
+theorem summable_current_weight : Summable fun n : E → ℕ ↦ w n :=
   summable_prod_pi (f := fun e k ↦ J e ^ k / k !) fun e ↦ Real.summable_pow_div_factorial (J e)
 
 omit [DecidableEq E] in
@@ -173,9 +176,9 @@ theorem hasSum_current [Fintype X] [DecidableEq (X →* ℤˣ)] (ψ : X →* ℤ
   have hiff : (∂ n) = ψ ↔ ψ * (∂ n) = 1 := by
     constructor
     · intro h
-      rw [h, mul_self_eq_one]
+      rw [h, character_mul_self]
     · intro h
-      exact mul_left_cancel (h.trans (mul_self_eq_one ψ).symm)
+      exact mul_left_cancel (h.trans (character_mul_self ψ).symm)
   rw [hsum]
   split_ifs with hn
   · have h1 : ρ = 1 := by
@@ -187,6 +190,31 @@ theorem hasSum_current [Fintype X] [DecidableEq (X →* ℤˣ)] (ψ : X →* ℤ
       rw [one_apply]
       exact Units.ext (Int.cast_injective (α := ℝ) (h2.trans Int.cast_one.symm))
     rw [sum_hom_units_eq_zero ρ h1, mul_zero]
+
+omit [DecidableEq E] in
+/-- With nonnegative couplings, the weight of a current is nonnegative. -/
+theorem current_weight_nonneg (hJ : ∀ e, 0 ≤ J e) (n : E → ℕ) : 0 ≤ w n :=
+  prod_nonneg fun e _ ↦ div_nonneg (pow_nonneg (hJ e) _) (Nat.cast_nonneg _)
+
+omit [DecidableEq E] in
+/-- With nonnegative couplings, a sum over currents is nonnegative. -/
+theorem tsum_current_nonneg (hJ : ∀ e, 0 ≤ J e) (P : (E → ℕ) → Prop) [DecidablePred P] :
+    0 ≤ ∑' n : E → ℕ, if P n then w n else 0 :=
+  tsum_nonneg fun n ↦ by
+    split_ifs
+    · exact current_weight_nonneg J hJ n
+    · exact le_rfl
+
+omit [DecidableEq E] in
+/-- With nonnegative couplings, a double current of a nonnegative function is nonnegative. -/
+theorem tsum_current_pair_nonneg (hJ : ∀ e, 0 ≤ J e) (P : (E → ℕ) × (E → ℕ) → Prop)
+    [DecidablePred P] {F : (E → ℕ) → ℝ} (hF : ∀ n, 0 ≤ F n) :
+    0 ≤ ∑' p : (E → ℕ) × (E → ℕ), if P p then (w p.1) * (w p.2) * F (p.1 + p.2) else 0 :=
+  tsum_nonneg fun p ↦ by
+    split_ifs
+    · exact mul_nonneg (mul_nonneg (current_weight_nonneg J hJ _)
+        (current_weight_nonneg J hJ _)) (hF _)
+    · exact le_rfl
 
 /-- The switching lemma at a fixed total current. -/
 private lemma sum_Iic_switching [DecidableEq (X →* ℤˣ)] (ψ₁ ψ₂ : X →* ℤˣ) (N : E → ℕ) (c : ℝ) :
@@ -238,7 +266,7 @@ private lemma sum_Iic_switching [DecidableEq (X →* ℤˣ)] (ψ₁ ψ₂ : X �
     · rintro ⟨k, hk, hk2⟩
       refine sum_pos' (fun _ _ ↦ Nat.zero_le _) ⟨k, mem_filter.2 ⟨hk, hk2⟩, ?_⟩
       exact prod_pos fun e _ ↦ Nat.choose_pos (mem_Iic.1 hk e)
-  rw [hside, hside, card_prod_eq mul_self_eq_one (fun a : Σ e, Fin (N e) ↦ χ a.1) ψ₂,
+  rw [hside, hside, card_prod_eq character_mul_self (fun a : Σ e, Fin (N e) ↦ χ a.1) ψ₂,
     mul_one, if_congr hex rfl rfl]
   split_ifs <;> simp
 
@@ -258,11 +286,12 @@ private lemma tsum_prod_eq_tsum_sum_Iic {f : (E → ℕ) × (E → ℕ) → ℝ}
   · exact (Equiv.summable_iff e).2 hf
 
 omit [DecidableEq E] in
-private lemma summable_pair {P : (E → ℕ) × (E → ℕ) → Prop} [DecidablePred P]
+/-- A double current weighted by a bounded function converges. -/
+theorem summable_current_pair {P : (E → ℕ) × (E → ℕ) → Prop} [DecidablePred P]
     {F : (E → ℕ) → ℝ} {C : ℝ} (hF : ∀ n, |F n| ≤ C) :
     Summable fun p : (E → ℕ) × (E → ℕ) ↦
       if P p then (w p.1) * (w p.2) * F (p.1 + p.2) else 0 := by
-  have h := (summable_weight J).abs.mul_of_nonneg (summable_weight J).abs
+  have h := (summable_current_weight J).abs.mul_of_nonneg (summable_current_weight J).abs
     (fun _ ↦ abs_nonneg _) fun _ ↦ abs_nonneg _
   refine Summable.of_norm_bounded (h.mul_right C) fun p ↦ ?_
   have hC : 0 ≤ C := (abs_nonneg _).trans (hF 0)
@@ -287,8 +316,8 @@ theorem tsum_switching [DecidableEq (X →* ℤˣ)] (ψ₁ ψ₂ : X →* ℤˣ)
     split_ifs
     · simpa using hF n
     · simpa using (abs_nonneg _).trans (hF n)
-  rw [tsum_prod_eq_tsum_sum_Iic (summable_pair J hF),
-    tsum_prod_eq_tsum_sum_Iic (summable_pair J
+  rw [tsum_prod_eq_tsum_sum_Iic (summable_current_pair J hF),
+    tsum_prod_eq_tsum_sum_Iic (summable_current_pair J
       (F := fun n ↦ F n * if ∃ k ∈ Iic n, (∂ k) = ψ₂ then (1 : ℝ) else 0) hF')]
   refine tsum_congr fun N ↦ ?_
   have hN {m : E → ℕ} (hm : m ∈ Iic N) : N - m + m = N :=
@@ -306,7 +335,7 @@ private lemma tsum_mul_tsum_eq_tsum_pair [DecidableEq (X →* ℤˣ)] (ψ₁ ψ�
       ∑' p : (E → ℕ) × (E → ℕ),
         if (∂ p.1) = ψ₁ ∧ (∂ p.2) = ψ₂ then (w p.1) * (w p.2) * 1 else 0 := by
   have h (ψ : X →* ℤˣ) : Summable fun n : E → ℕ ↦ ‖if (∂ n) = ψ then w n else 0‖ := by
-    refine (summable_weight J).abs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
+    refine (summable_current_weight J).abs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
     split_ifs
     · exact le_of_eq (Real.norm_eq_abs _)
     · rw [norm_zero]
@@ -327,8 +356,8 @@ theorem tsum_current_mul_sub [DecidableEq (X →* ℤˣ)] (ψ ρ : X →* ℤˣ)
         (w p.1) * (w p.2) * (if ∃ k ∈ Iic (p.1 + p.2), (∂ k) = ρ then 0 else 1) else 0 := by
   rw [tsum_mul_tsum_eq_tsum_pair, tsum_mul_tsum_eq_tsum_pair,
     tsum_switching χ J ψ ρ (F := fun _ ↦ 1) (C := 1) (fun _ ↦ by simp),
-    ← Summable.tsum_sub (summable_pair J (F := fun _ ↦ 1) (C := 1) fun _ ↦ by simp)
-      (summable_pair J (F := fun n ↦ 1 * if ∃ k ∈ Iic n, (∂ k) = ρ then (1 : ℝ) else 0)
+    ← Summable.tsum_sub (summable_current_pair J (F := fun _ ↦ 1) (C := 1) fun _ ↦ by simp)
+      (summable_current_pair J (F := fun n ↦ 1 * if ∃ k ∈ Iic n, (∂ k) = ρ then (1 : ℝ) else 0)
         (C := 1) fun n ↦ by split_ifs <;> simp)]
   refine tsum_congr fun p ↦ ?_
   split_ifs <;> ring
@@ -418,10 +447,10 @@ theorem tsum_pair_eq_mul_of_disjoint [DecidableEq (X →* ℤˣ)] {A B : Finset 
               F (fun e ↦ if h : e ∈ B then (q.1 + q.2) ⟨e, h⟩ else 0) else 0 := by
   have hnorm {ι : Type _} {f : ι → ℝ} (h : Summable f) : Summable fun x ↦ ‖f x‖ := by
     simpa only [Real.norm_eq_abs] using h.abs
-  have h1 := hnorm (summable_pair (fun a : A ↦ J a)
+  have h1 := hnorm (summable_current_pair (fun a : A ↦ J a)
     (P := fun x ↦ ∏ a : A, χ a ^ x.1 a = α ∧ ∏ a : A, χ a ^ x.2 a = α')
     (F := fun _ ↦ 1) (C := 1) fun _ ↦ by simp)
-  have h2 := hnorm (summable_pair (fun b : B ↦ J b)
+  have h2 := hnorm (summable_current_pair (fun b : B ↦ J b)
     (P := fun x ↦ ∏ b : B, χ b ^ x.1 b = β ∧ ∏ b : B, χ b ^ x.2 b = β')
     (F := fun n ↦ F (fun e ↦ if h : e ∈ B then n ⟨e, h⟩ else 0)) fun _ ↦ hF _)
   rw [tsum_mul_tsum_eq_tsum_pair (fun a : A ↦ χ a) (fun a : A ↦ J a) α α',

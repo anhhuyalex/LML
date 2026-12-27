@@ -1184,7 +1184,10 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Random currents and the switching lemma]
   \label{thm:random_current_switching}
   \lean{MeasureTheory.Current.hasSum_current, MeasureTheory.Current.card_prod_eq,
-    MeasureTheory.Current.tsum_switching}
+    MeasureTheory.Current.tsum_switching,
+    MeasureTheory.Current.character_mul_self, MeasureTheory.Current.current_weight_nonneg,
+    MeasureTheory.Current.summable_current_weight, MeasureTheory.Current.summable_current_pair,
+    MeasureTheory.Current.tsum_current_nonneg, MeasureTheory.Current.tsum_current_pair_nonneg}
   \leanok
   Let $X$ be a finite group, $\chi_e\colon X\to\{\pm1\}$ characters and $J_e$ real couplings,
   $e\in E$ finite. For a current $n\colon E\to\mathbb{N}$ put $w(n)=\prod_eJ_e^{n_e}/n_e!$ and
@@ -1341,6 +1344,32 @@ $\sigma \in \{-1, 1\}^\iota$.
   Decompose once according to the sites not connected to $o$ and apply Claim 1, then according to
   the sites not connected to $g$ and apply Claim 2. Flipping the cluster of $o$ shows that exactly
   one of $x$, $y$ belongs to it.
+\end{proof}
+
+\begin{theorem}[The differential inequality on a finite graph]
+  \label{thm:ising_differential_inequality_derivative}
+  \lean{Ising.mul_one_sub_sq_le_mul_deriv}
+  \uses{thm:ising_differential_inequality, lem:sg-tal:gibbs-ibp-linear}
+  \leanok
+  Let $V$, $g$, $E$, $J\ge0$ be as above, $J'\ge0$ further couplings, $o$ a site and
+  $M(t)=\langle\sigma_o\rangle_{J+tJ'}$. Let $m$ bound $\langle\sigma_x\rangle_J$ at both ends $x$ of
+  every edge with $J'_e\ne0$, and let
+  \[
+    c\le\sum_{\{x,y\}\in E}J'_{xy}\sum_{x\in S,\;y\notin S}\langle\sigma_o\sigma_x\rangle_{S,J}
+  \]
+  for every set $S$ of sites with $o\in S$ and $g\notin S$. Then
+  \[
+    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0).
+  \]
+  This is Duminil-Copin and Tassion, Lemma 2.6, before the flux $c$ is compared with
+  $\inf_S\varphi_\beta(S)$: there $J'$ is carried by the bonds, the edges to the ghost (the field) are
+  fixed, and the comparison produces the boundary term $\epsilon(\Lambda,\beta,h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The derivative $M'(0)$ is the sum over the edges of $J'_e$ times a truncated correlation, which is a
+  double current by the switching lemma. Apply the two orientations of the previous theorem to each
+  edge, sum over $S$ and use the flux bound.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

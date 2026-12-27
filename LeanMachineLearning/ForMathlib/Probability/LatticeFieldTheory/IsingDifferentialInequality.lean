@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
 
 /-!
@@ -17,6 +19,8 @@ finite set of non-loop pairs.
 
 ## Main results
 
+* `Ising.mul_one_sub_sq_le_mul_deriv`: the differential inequality
+  `c (1 - ⟨σ_o⟩²) ≤ m · d⟨σ_o⟩/dt` along couplings `J + t J'`.
 * `Ising.sum_cluster_mul_le`: the bound for one orientation of an edge.
 * `Ising.truncated_eq_add`: the truncated correlation as the sum of the two orientations.
 * `Ising.sum_cluster_eq`: the total weight of the clusters, `1 - ⟨σ_o⟩²` after division.
@@ -86,29 +90,14 @@ local notation "⟨" ψ "⟩ₛ " S:max =>
       (∏ a, J (Subtype.val a) ^ m a / (m a)!) 0
 
 omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
-private lemma character_mul_self (ψ : (V → ℤˣ) →* ℤˣ) : ψ * ψ = 1 :=
-  MonoidHom.ext fun x ↦ Int.units_mul_self (ψ x)
-
-omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
 private lemma indicator_le_one (P : (F → ℕ) → Prop) (n : F → ℕ) : |(𝟙 P) n| ≤ 1 := by
   by_cases h : n ∈ Set.ofPred P <;> simp [h]
 
 omit [Fintype V] [DecidableEq V] in
 private lemma summable_double (ψ₁ ψ₂ : (V → ℤˣ) →* ℤˣ) (P : (F → ℕ) → Prop) :
     Summable fun p : (F → ℕ) × (F → ℕ) ↦ ite (And (Eq (∂ p.1) ψ₁) (Eq (∂ p.2) ψ₂))
-      ((w p.1) * (w p.2) * (𝟙 P) (p.1 + p.2)) 0 := by
-  have h : Summable fun n : F → ℕ ↦ |w n| :=
-    (summable_prod_pi (f := fun e k ↦ J e ^ k / k !)
-      fun e ↦ Real.summable_pow_div_factorial (J e)).abs
-  refine Summable.of_norm_bounded
-    (h.mul_of_nonneg h (fun _ ↦ abs_nonneg _) fun _ ↦ abs_nonneg _) fun p ↦ ?_
-  rw [Real.norm_eq_abs]
-  split_ifs
-  · rw [abs_mul, abs_mul]
-    exact mul_le_of_le_one_right (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-      (indicator_le_one P _)
-  · rw [abs_zero]
-    exact mul_nonneg (abs_nonneg _) (abs_nonneg _)
+      ((w p.1) * (w p.2) * (𝟙 P) (p.1 + p.2)) 0 :=
+  summable_current_pair J (indicator_le_one P)
 
 omit [Fintype V] [DecidableEq V] in
 /-- Events which agree on the currents with the given sources give the same double current. -/
@@ -229,12 +218,11 @@ private lemma double_mono (hJ : ∀ e, 0 ≤ J e) (ψ₁ ψ₂ : (V → ℤˣ) �
     [DecidableEq ((V → ℤˣ) →* ℤˣ)] (h : ∀ N, P N → Q N) : (T ψ₁ ψ₂ P) ≤ T ψ₁ ψ₂ Q := by
   refine Summable.tsum_le_tsum (fun p ↦ ?_) (summable_double J ψ₁ ψ₂ P)
     (summable_double J ψ₁ ψ₂ Q)
-  have hw (n : F → ℕ) : 0 ≤ w n :=
-    prod_nonneg fun e _ ↦ div_nonneg (pow_nonneg (hJ e) _) (Nat.cast_nonneg _)
   split_ifs
   swap
   · exact le_rfl
-  refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hw _) (hw _))
+  refine mul_le_mul_of_nonneg_left ?_
+    (mul_nonneg (current_weight_nonneg J hJ _) (current_weight_nonneg J hJ _))
   exact Set.indicator_le_indicator_of_subset (s := Set.ofPred P) (t := Set.ofPred Q) h
     (fun _ ↦ zero_le_one) _
 
@@ -249,6 +237,14 @@ private lemma exists_source_iff [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (N : F
     exact prod_eq_one fun _ _ ↦ pow_zero _
   simp only [mem_Iic]
   rw [exists_le_prod_spinCharacter_eq_iff_reachable hF N huv, coe_image, coe_filter_univ]
+
+omit [Fintype V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- A current has a sub-current with source `σ_u` if and only if `u` is connected to the ghost. -/
+private lemma exists_source_iff_none [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (N : F → ℕ)
+    (u : Option V) :
+    (∃ k ∈ Iic N, (∂ k) = χ₁ u) ↔ SimpleGraph.Reachable (𝔾 N) u none := by
+  rw [← exists_source_iff hF N u none]
+  simp only [Option.elim_none, mul_one]
 
 omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
 /-- The sources of one current connect them in the total current. -/
@@ -299,10 +295,7 @@ private lemma double_cluster_le [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : 
   have hind (n : F → ℕ) :
       (𝟙 (𝔼 o S)) n * (if ∃ k ∈ Iic n, (∂ k) = χ₁ y then 1 else 0) =
         (𝟙 (fun N ↦ (𝔼 o S) N ∧ SimpleGraph.Reachable (𝔾 N) y none)) n := by
-    have hex : (∃ k ∈ Iic n, (∂ k) = χ₁ y) ↔ SimpleGraph.Reachable (𝔾 n) y none := by
-      rw [← exists_source_iff hF n y none]
-      simp only [Option.elim_none, mul_one]
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, hex, ite_and]
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq, exists_source_iff_none hF n y, ite_and]
     split_ifs <;> simp
   simp only [hψ, hind] at hsw
   rwa [hsw] at h
@@ -375,10 +368,7 @@ theorem sum_cluster_mul_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e
     refine double_mono J hJ _ _ fun N ⟨S, hS, hE⟩ ↦ ?_
     obtain ⟨-, -, hy, hg⟩ := (mem_filter_univ S).1 hS
     exact ⟨(hnr hE none).1 hg, (hnr hE y).1 hy⟩
-  have hZy : 0 ≤ Z (χ₁ y) := tsum_nonneg fun n ↦ by
-    split_ifs
-    · exact prod_nonneg fun e _ ↦ div_nonneg (pow_nonneg (hJ e) _) (Nat.cast_nonneg _)
-    · exact le_rfl
+  have hZy : 0 ≤ Z (χ₁ y) := tsum_current_nonneg J hJ _
   have hleft : ∑ S ∈ 𝒮, (T 1 1 (𝔼 none S)) * ⟨β⟩ₛ S = ∑ S ∈ 𝒮, (T β 1 (𝔼 none S)) :=
     sum_congr rfl fun S hS ↦ by
       obtain ⟨ho, hx, -, -⟩ := (mem_filter_univ S).1 hS
@@ -404,11 +394,8 @@ theorem truncated_eq_add [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (o x y : Opti
       T ψ 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
     rw [hψ, tsum_current_mul_sub (fun e : F ↦ χE e) J]
     refine tsum_congr fun p ↦ if_congr Iff.rfl (congrArg _ ?_) rfl
-    have hex : (∃ k ∈ Iic (p.1 + p.2), (∂ k) = χ₁ o) ↔
-        SimpleGraph.Reachable (𝔾 (p.1 + p.2)) o none := by
-      rw [← exists_source_iff hF (p.1 + p.2) o none]
-      simp only [Option.elim_none, mul_one]
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, hex, ite_not]
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq,
+      exists_source_iff_none hF (p.1 + p.2) o, ite_not]
   rw [h1, ← Summable.tsum_add (summable_double J _ _ _) (summable_double J _ _ _)]
   refine tsum_congr fun p ↦ ?_
   split_ifs with hp
@@ -452,9 +439,6 @@ theorem sum_cluster_eq (hF : ∀ e ∈ F, ¬e.IsDiag) (o : Option V) :
   rw [h1, h2]
   refine tsum_congr fun p ↦ if_congr Iff.rfl (congrArg _ ?_) rfl
   set N := p.1 + p.2
-  have hex : (∃ k ∈ Iic N, (∂ k) = χ₁ o) ↔ SimpleGraph.Reachable (𝔾 N) o none := by
-    rw [← exists_source_iff hF N o none]
-    simp only [Option.elim_none, mul_one]
   have hev : (∃ S ∈ ({S | o ∈ S ∧ none ∉ S} : Finset (Finset (Option V))), (𝔼 none S) N) ↔
       ¬SimpleGraph.Reachable (𝔾 N) o none := by
     constructor
@@ -465,6 +449,158 @@ theorem sum_cluster_eq (hF : ∀ e ∈ F, ¬e.IsDiag) (o : Option V) :
       have hmem (u) : u ∈ R ↔ ¬SimpleGraph.Reachable (𝔾 N) none u := mem_filter_univ u
       exact ⟨R, (mem_filter_univ R).2 ⟨(hmem o).2 fun h' ↦ h h'.symm, fun h' ↦
         (hmem none).1 h' .rfl⟩, Set.ext hmem⟩
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, hex, hev, ite_not]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, exists_source_iff_none hF N o, hev, ite_not]
+
+omit [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- The crossing terms of an edge `s(a, b)`: one for each end lying in `S` with the other end
+outside. -/
+private lemma sum_sum_ite_mk_eq {a b : Option V} (hab : a ≠ b)
+    (S : Finset (Option V)) (v : Option V → ℝ) :
+    ∑ x ∈ S, ∑ y ∈ Sᶜ, (if s(a, b) = s(x, y) then v x else 0) =
+      (if a ∈ S ∧ b ∉ S then v a else 0) + if b ∈ S ∧ a ∉ S then v b else 0 := by
+  have h (x y : Option V) : (if s(a, b) = s(x, y) then v x else 0) =
+      (if a = x then if b = y then v x else 0 else 0) +
+        if b = x then if a = y then v x else 0 else 0 := by
+    simp only [Sym2.eq_iff]
+    by_cases h1 : a = x
+    · subst h1
+      have h2 : b ≠ a := hab.symm
+      simp [h2]
+    · by_cases h2 : b = x <;> simp [h1, h2, and_comm]
+  simp only [h, sum_add_distrib, sum_ite_irrel, sum_const_zero, sum_ite_eq, mem_compl, ite_and]
+
+/-- The Gibbs average of a character for the couplings `K` on the edges `E`. -/
+local notation "𝔾𝔼[" E ", " K "] " ψ:max => ∫ x, (((ψ : (V → ℤˣ) →* ℤˣ) x : ℤ) : ℝ)
+  ∂MeasureTheory.Measure.tilted MeasureTheory.Measure.count
+    (fun x ↦ ∑ e ∈ E, (K : F → ℝ) e * (((χE e) x : ℤ) : ℝ))
+
+/-- The per-edge form of the differential inequality, between sums over currents. -/
+private lemma sum_cluster_edge_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e)
+    (o : Option V) (e : F) {m : ℝ} (hm : ∀ x ∈ e.val, Z (χ₁ x) ≤ m * Z (1 : (V → ℤˣ) →* ℤˣ)) :
+    ∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S, (T 1 1 (𝔼 none S)) *
+        ∑ x ∈ S, ∑ y ∈ Sᶜ, (if e.val = s(x, y) then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0) ≤
+      m * ((Z ((χE e) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) - (Z (χE e)) * Z (χ₁ o)) := by
+  obtain ⟨e, he⟩ := e
+  induction e using Sym2.ind with
+  | _ a b =>
+  have hab : a ≠ b := fun h ↦ hF _ he (Sym2.mk_isDiag_iff.2 h)
+  have hone := tsum_current_one_pos (fun e : F ↦ χE e) J
+  have hside (x y : Option V) (hy : y ∈ s(a, b)) :
+      ∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S,
+          (T 1 1 (𝔼 none S)) * (if x ∈ S ∧ y ∉ S then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0) ≤
+        m * (T ((χ₁ x) * (χ₁ y) * χ₁ o) 1
+          (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none ∧
+            ¬SimpleGraph.Reachable (𝔾 N) o y)) := by
+    have h := sum_cluster_mul_le J hF hJ o x y
+    have hψ : (χ₁ y) * ((χ₁ o) * χ₁ x) = (χ₁ x) * (χ₁ y) * χ₁ o := by
+      rw [mul_comm (χ₁ o), ← mul_assoc, mul_comm (χ₁ y)]
+    rw [hψ] at h
+    have hT : 0 ≤ T ((χ₁ x) * (χ₁ y) * χ₁ o) 1
+        (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none ∧
+          ¬SimpleGraph.Reachable (𝔾 N) o y) :=
+      tsum_current_pair_nonneg J hJ _ fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
+    have hsets : ({S | o ∈ S ∧ none ∉ S} : Finset (Finset (Option V))).filter
+        (fun S ↦ x ∈ S ∧ y ∉ S) =
+          ({S | o ∈ S ∧ x ∈ S ∧ y ∉ S ∧ none ∉ S} : Finset (Finset (Option V))) := by
+      rw [filter_filter]
+      exact filter_congr fun S _ ↦ by tauto
+    simp only [mul_ite, mul_zero]
+    rw [← sum_filter, hsets]
+    refine le_of_mul_le_mul_right (h.trans ?_) hone
+    exact (mul_le_mul_of_nonneg_left (hm y hy) hT).trans_eq (by ring)
+  have h1 := hside a b (Sym2.mem_mk_right _ _)
+  have h2 := hside b a (Sym2.mem_mk_left _ _)
+  rw [mul_comm (χ₁ b)] at h2
+  have htr := truncated_eq_add J hF o a b
+  simp only [sum_sum_ite_mk_eq hab, mul_add, sum_add_distrib]
+  refine (add_le_add h1 h2).trans_eq ?_
+  rw [← mul_add, ← htr]
+  rfl
+
+omit [Fintype V] [DecidableEq V] in
+/-- The derivative of a correlation along the couplings `J + t J'`, between sums over currents. -/
+private lemma deriv_correlation (J' : F → ℝ) (ψ : (V → ℤˣ) →* ℤˣ)
+    [Finite V] :
+    deriv (fun t : ℝ ↦ 𝔾𝔼[univ, fun e ↦ J e + t * J' e] ψ) 0 =
+      ∑ e, J' e * ((Z ((χE e) * ψ)) / Z (1 : (V → ℤˣ) →* ℤˣ) -
+        (Z ψ) / (Z (1 : (V → ℤˣ) →* ℤˣ)) * ((Z (χE e)) / Z (1 : (V → ℤˣ) →* ℤˣ))) := by
+  have := Fintype.ofFinite V
+  have hC (ρ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[univ, J] ρ = (Z ρ) / Z (1 : (V → ℤˣ) →* ℤˣ) :=
+    integral_tilted_count_character (fun e : F ↦ χE e) J ρ
+  have hz : HasDerivAt (fun t : ℝ ↦ fun e ↦ J e + t * J' e) J' 0 := hasDerivAt_pi.2 fun e ↦ by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (J' e)).const_add (J e)
+  have h := (MeasureTheory.hasDerivAt_integral_tilted_linear_path (μ := MeasureTheory.Measure.count)
+    (D := fun _ : V → ℤˣ ↦ 0) (Y := fun x ↦ ((ψ x : ℤ) : ℝ))
+    (X := fun (e : F) x ↦ (((χE e) x : ℤ) : ℝ)) (Eb := 0) (B := 1) (M := 1) measurable_const
+    (fun _ ↦ measurable_of_finite _) (measurable_of_finite _) (by simp)
+    (fun e x ↦ by rcases Int.units_eq_one_or ((χE e) x) with h | h <;> simp [h])
+    (fun x ↦ by rcases Int.units_eq_one_or (ψ x) with h | h <;> simp [h]) hz).deriv
+  have hmul (e : F) (x : V → ℤˣ) : ((ψ x : ℤ) : ℝ) * (((χE e) x : ℤ) : ℝ) =
+      ((((χE e) * ψ) x : ℤˣ) : ℤ) := by
+    rw [mul_apply, Units.val_mul, Int.cast_mul, mul_comm]
+  simp only [zero_add, zero_mul, add_zero, hmul] at h
+  rw [h]
+  exact sum_congr rfl fun e _ ↦ by rw [← hC, ← hC, ← hC]
+
+/-- The flux inequality summed over the edges, between sums over currents. -/
+private lemma sum_cluster_flux_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e) (J' : F → ℝ)
+    (hJ' : ∀ e, 0 ≤ J' e) (o : Option V) {c m : ℝ}
+    (hm : ∀ e, J' e ≠ 0 → ∀ x ∈ e.val, Z (χ₁ x) ≤ m * Z (1 : (V → ℤˣ) →* ℤˣ))
+    (hc : ∀ S : Finset (Option V), o ∈ S → none ∉ S →
+      c ≤ ∑ e, J' e * ∑ x ∈ S, ∑ y ∈ Sᶜ,
+        (if e.val = s(x, y) then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0)) :
+    (∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S, (T 1 1 (𝔼 none S))) * c ≤
+      ∑ e, J' e * (m * ((Z ((χE e) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) -
+        (Z (χE e)) * Z (χ₁ o))) := by
+  rw [sum_mul]
+  refine (sum_le_sum (g := fun S ↦ ∑ e, J' e * ((T 1 1 (𝔼 none S)) *
+    ∑ x ∈ S, ∑ y ∈ Sᶜ, (if e.val = s(x, y) then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0))) fun S h ↦ ?_).trans
+    ?_
+  · obtain ⟨ho, hg⟩ := (mem_filter_univ S).1 h
+    have hP : 0 ≤ T 1 1 (𝔼 none S) :=
+      tsum_current_pair_nonneg J hJ _ fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
+    refine (mul_le_mul_of_nonneg_left (hc S ho hg) hP).trans_eq ?_
+    rw [mul_sum]
+    exact sum_congr rfl fun e _ ↦ mul_left_comm _ _ _
+  rw [sum_comm]
+  refine sum_le_sum fun e _ ↦ ?_
+  rw [← mul_sum]
+  rcases eq_or_ne (J' e) 0 with h0 | h0
+  · simp [h0]
+  exact mul_le_mul_of_nonneg_left (sum_cluster_edge_le J hF hJ o e (hm e h0)) (hJ' e)
+
+omit [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- **The differential inequality of Duminil-Copin and Tassion** on a finite graph (Lemma 2.6).
+The couplings move along `J + t J'`, `m` bounds the magnetizations at the ends of the moving edges,
+and `c` bounds from below the flux out of every set of sites which contains `o` and not the ghost.
+-/
+theorem mul_one_sub_sq_le_mul_deriv (hF : ∀ e ∈ F, ¬e.IsDiag) (J' : F → ℝ)
+    (hJ : ∀ e, 0 ≤ J e) (hJ' : ∀ e, 0 ≤ J' e) (o : Option V) {c m : ℝ}
+    (hm : ∀ e, J' e ≠ 0 → ∀ x ∈ e.val, 𝔾𝔼[univ, J] (χ₁ x) ≤ m)
+    (hc : ∀ S : Finset (Option V), o ∈ S → none ∉ S →
+      c ≤ ∑ e, J' e * ∑ x ∈ S, ∑ y ∈ Sᶜ,
+        (if e.val = s(x, y) then 𝔾𝔼[𝔸 S, J] ((χ₁ o) * χ₁ x) else 0)) :
+    c * (1 - (𝔾𝔼[univ, J] (χ₁ o)) ^ 2) ≤
+      m * deriv (fun t : ℝ ↦ 𝔾𝔼[univ, fun e ↦ J e + t * J' e] (χ₁ o)) 0 := by
+  classical
+  have hone := tsum_current_one_pos (fun e : F ↦ χE e) J
+  have hC (ψ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[univ, J] ψ = (Z ψ) / Z (1 : (V → ℤˣ) →* ℤˣ) :=
+    integral_tilted_count_character (fun e : F ↦ χE e) J ψ
+  have hS (S : Finset (Option V)) (ψ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[𝔸 S, J] ψ = ⟨ψ⟩ₛ S := by
+    simp only [← sum_coe_sort (𝔸 S)]
+    exact integral_tilted_count_character (fun a : {e // e ∈ 𝔸 S} ↦ χE a.val)
+      (fun a ↦ J a.val) ψ
+  simp only [hS] at hc
+  have hsum := sum_cluster_flux_le J hF hJ J' hJ' o (fun e h x hx ↦ by
+    have := hm e h x hx
+    rwa [hC, div_le_iff₀ hone] at this) hc
+  rw [sum_cluster_eq J hF o] at hsum
+  rw [deriv_correlation J J' (χ₁ o), hC]
+  have hZ := hone.ne'
+  refine le_of_mul_le_mul_right ?_ (mul_pos hone hone)
+  refine le_trans (le_of_eq ?_) (hsum.trans (le_of_eq ?_))
+  · field_simp
+  rw [mul_sum, sum_mul]
+  exact sum_congr rfl fun e _ ↦ by field_simp
 
 end Ising

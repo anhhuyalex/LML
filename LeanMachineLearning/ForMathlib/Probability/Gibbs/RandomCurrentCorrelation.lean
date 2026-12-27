@@ -147,12 +147,7 @@ theorem tsum_pair_mul_tsum_le (hJ : ∀ e, 0 ≤ J e) (hF0 : ∀ n, 0 ≤ F n) :
   simp only [mul_one] at h1 h2
   have hmono := tsum_current_subset_mul_le χ J hJ A α
   have hZA := tsum_current_one_pos (fun a : A ↦ χ a) (fun a : A ↦ J a)
-  have hT : 0 ≤ T (α * β) 1 := tsum_nonneg fun p ↦ by
-    have hw (n : E → ℕ) : 0 ≤ w n :=
-      prod_nonneg fun e _ ↦ div_nonneg (pow_nonneg (hJ e) _) (Nat.cast_nonneg _)
-    split_ifs
-    · exact mul_nonneg (mul_nonneg (hw _) (hw _)) (hF0 _)
-    · exact le_rfl
+  have hT : 0 ≤ T (α * β) 1 := tsum_current_pair_nonneg J hJ _ hF0
   have hex : (T (α * β) α) *
         (∑' m : A → ℕ, if ∏ a : A, χ a ^ m a = 1 then ∏ a : A, J a ^ m a / (m a)! else 0) =
       (T (α * β) 1) *

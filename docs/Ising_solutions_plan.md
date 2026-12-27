@@ -289,11 +289,21 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     `abs_integral_tilted_character_le`.
   - [x] Lemma 2.6 on a finite graph (`IsingCurrentCluster.lean`, `IsingDifferentialInequality.lean`):
     one orientation of an edge, the truncated correlation as two orientations, the total cluster weight.
-  - [ ] Combine the three into the differential inequality for `⟨σ_o⟩²` in `β`, then remove the finite volume.
+  - [x] The differential inequality `c (1 - M²) ≤ m M'` on a finite graph, along couplings `J + t J'`
+    (`Ising.mul_one_sub_sq_le_mul_deriv`).
+  - [ ] Remove the finite volume on `ℤ^d`: compare the flux `c` with `inf_S φ_β(S)` up to the boundary term.
+    DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3). GHS was not
+    searched for yet; it follows from the switching lemma. A possible substitute is the uniqueness of the Gibbs
+    measure for `h ≠ 0` (`IsingUniquenessField.lean`), not checked.
+  - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
+    Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
+    with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
+  - [ ] Generalize: the differential inequality holds on any finite graph. Many-body interactions are not covered,
+    because the cluster argument needs edges between two sites.
   - [ ] The local notations for the edge characters are repeated in `IsingCurrent.lean`,
     `IsingCurrentCluster.lean` and `IsingDifferentialInequality.lean`; a shared definition of the edge
     character would replace them (a one-line definition, so not added under the current rule).
-  - [ ] DCT Lemma 2.6: `dM²/dβ ≥ (2/β) inf φ_β(S) (1 - M²)` in finite volume.
+  - [ ] DCT Lemma 2.6 in its stated form: `dM²/dβ ≥ 2 c(Λ) [β⁻¹ inf φ_β(S) (1 - M²) - ε(Λ)]`.
   - [ ] DCT Lemma 2.3 (Simon–Lieb type): `φ_β(S) < 1` gives exponential decay.
   - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
 - [ ] C69, and Paper I (differential transcendence).

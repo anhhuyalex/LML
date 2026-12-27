@@ -15188,3 +15188,11 @@ Ising.cluster_congr
 Ising.sum_cluster_mul_le
 Ising.truncated_eq_add
 Ising.sum_cluster_eq
+Ising.mul_one_sub_sq_le_mul_deriv
+MeasureTheory.hasDerivAt_integral_tilted_linear_path
+MeasureTheory.Current.character_mul_self
+MeasureTheory.Current.current_weight_nonneg
+MeasureTheory.Current.summable_current_weight
+MeasureTheory.Current.summable_current_pair
+MeasureTheory.Current.tsum_current_nonneg
+MeasureTheory.Current.tsum_current_pair_nonneg
