@@ -15200,3 +15200,7 @@ Ising.ghs_inequality
 Ising.concaveOn_magnetization
 Ising.sum_mul_truncated_le
 MeasureTheory.Current.hasDerivAt_integral_tilted_character
+SimpleGraph.ghs_inequality_isingEnergy
+SimpleGraph.concaveOn_integral_spin_isingEnergy
+SimpleGraph.sum_mul_truncated_le_isingEnergy
+SimpleGraph.mul_one_sub_sq_le_mul_deriv_isingEnergy

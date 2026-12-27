@@ -1429,6 +1429,26 @@ $\sigma \in \{-1, 1\}^\iota$.
   increment on $[0,1]$.
 \end{proof}
 
+\begin{theorem}[Correlation inequalities on a finite graph in a field]
+  \label{thm:ising_graph_inequalities}
+  \lean{SimpleGraph.ghs_inequality_isingEnergy, SimpleGraph.concaveOn_integral_spin_isingEnergy,
+    SimpleGraph.sum_mul_truncated_le_isingEnergy,
+    SimpleGraph.mul_one_sub_sq_le_mul_deriv_isingEnergy}
+  \uses{thm:ising_ghs, thm:ising_concave_magnetization,
+    thm:ising_differential_inequality_derivative}
+  \leanok
+  On a finite graph $G$ with couplings $J\ge0$ and fields $h\ge0$: the GHS inequality, concavity of
+  $t\mapsto\langle\sigma_o\rangle_{h+th',J}$ for $h'\ge0$, the bound
+  $\sum_vh'_v\langle\sigma_v;\sigma_o\rangle_{h,J}\le
+    \langle\sigma_o\rangle_{h,J}-\langle\sigma_o\rangle_{h-h',J}$ for $0\le h'\le h$, and the
+  differential inequality along $J+tJ'$, in which $\langle\cdot\rangle_S$ is the model without field
+  on the bonds inside $S$, as in Duminil-Copin and Tassion.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Join every vertex to a ghost site by an edge with coupling $h_v$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

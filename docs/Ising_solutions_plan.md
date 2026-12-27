@@ -299,6 +299,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     `h ∑_x ⟨σ_o ; σ_x⟩ ≤ M` (`Ising.sum_mul_truncated_le`, with the increment of `M` on the right, as needed
     for DCT Remark 2.3).
   - [x] The differential inequality with the boundary term `∑_x b_x ⟨σ_x ; σ_o⟩`.
+  - [x] GHS, concavity, susceptibility and the differential inequality for `SimpleGraph.isingEnergy`
+    (`IsingGraphInequalities.lean`).
+  - [ ] Apply them to boxes of `ℤ^d`: bound the flux by `inf_S φ_β(S) / β`, then let the box grow (the free-boundary
+    magnetization increases with the box and is at most that of the plus state, so uniqueness for `h ≠ 0` is not
+    needed for the lower bound).
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
