@@ -46,7 +46,7 @@ local notation "⟪" a ", " b "⟫[" S ", " J "]" =>
 
 /-- The correlation of the model inside a subset `S'` of the finite volume `Λ`, computed in `Λ` with
 the couplings outside `S'` removed, is the correlation of the model on `S'`. -/
-private lemma integral_inside_eq (Λ : Finset α) (S' : Finset (SetLike.coe Λ : Set α))
+theorem integral_spin_mul_spin_inside_eq (Λ : Finset α) (S' : Finset (SetLike.coe Λ : Set α))
     (J : Sym2 α → ℝ) {a b : (SetLike.coe Λ : Set α)} (ha : a ∈ S') (hb : b ∈ S') :
     ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x b : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
         ((G.induce (SetLike.coe Λ : Set α)).isingEnergy 0
@@ -114,7 +114,7 @@ private lemma flux_eq [G.LocallyFinite] (Λ : Finset α) (S' : Finset (SetLike.c
     rw [show (fun z : Set.Elem (SetLike.coe Λ) → ℤˣ ↦
         (((z x : ℤˣ) : ℤ) : ℝ) * (((z o : ℤˣ) : ℤ) : ℝ)) =
       fun z ↦ (((z o : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) from
-        funext fun _ ↦ mul_comm _ _, integral_inside_eq G Λ S' J hoS hx,
+        funext fun _ ↦ mul_comm _ _, integral_spin_mul_spin_inside_eq G Λ S' J hoS hx,
       sum_neighbor_sdiff G Λ S' x fun y ↦ J' s(x.val, y), add_mul]
     congr 1
     rw [sum_filter, sum_mul]
