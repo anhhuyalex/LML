@@ -306,8 +306,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     `integral_tilted_isingEnergy_induce`.
   - [ ] Let the box in `ℤ^d` grow (the free-boundary magnetization increases with the box and is at most that of the
     plus state, so uniqueness for `h ≠ 0` is not needed for the lower bound). Then integrate in `β`.
-  - [ ] `integral_tilted_isingEnergy_comap` takes a constant coupling only; general couplings and fields would let
-    `IsingSharpnessInequality.lean` drop its graph rewrite.
+  - [x] Lemma 2.6 for arbitrary couplings `J + t J'` and nonnegative fields, and volume monotonicity of
+    correlations on any graph (`IsingVolume.lean`).
+  - [ ] Duplicate: `integral_tilted_isingEnergy_comap` (constant coupling, pairs of spins) is the case of a
+    relabelling of `isingEnergy_iso` with `integral_count_tilted_equiv`; `IsingVolume.lean` does it for any
+    couplings, fields and observables. State the general relabelling lemma and derive both.
+  - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
+    `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of

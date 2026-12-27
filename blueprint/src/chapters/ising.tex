@@ -1449,26 +1449,44 @@ $\sigma \in \{-1, 1\}^\iota$.
   Join every vertex to a ghost site by an edge with coupling $h_v$.
 \end{proof}
 
-\begin{theorem}[The differential inequality in a finite volume of a graph]
-  \label{thm:ising_sharpness_inequality}
-  \lean{SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce}
-  \uses{thm:ising_graph_inequalities}
+\begin{theorem}[The model in growing volumes]
+  \label{thm:ising_volume_monotone}
+  \lean{SimpleGraph.integral_tilted_isingEnergy_induce_of_subset,
+    SimpleGraph.integral_tilted_isingEnergy_induce_mono}
   \leanok
-  Let $G$ be a locally finite graph, $\Lambda$ a finite set of vertices, $o\in\Lambda$, $\beta\ge0$,
-  $h\ge0$, and $M(\beta)=\langle\sigma_o\rangle_{\Lambda,\beta,h}$. Let $m$ bound every magnetization
-  in $\Lambda$, and let $c\le\sum_{x\in S}\sum_{y\sim x,\,y\notin S}\langle\sigma_o\sigma_x\rangle_{S,\beta,0}$
-  for all $o\in S\subseteq\Lambda$, where $\langle\cdot\rangle_{S,\beta,0}$ is the model on $S$ without
-  field and $y$ runs over the whole graph. Then
-  \[
-    c\,\bigl(1-M^2\bigr)\le m\,\partial_\beta M+\sum_{x\in\Lambda}\#\{y\sim x:y\notin\Lambda\}\,
-      \langle\sigma_x;\sigma_o\rangle_{\Lambda,\beta,h}.
-  \]
-  This is Duminil-Copin and Tassion, Lemma 2.6: the flux is $\varphi_\beta(S)/\tanh\beta$.
+  Let $S\subseteq\Lambda$ be finite sets of vertices of a graph. The model on $\Lambda$ with the
+  fields and couplings outside $S$ removed is, for the spins in $S$, the model on $S$. Hence for
+  fields $h\ge0$ and couplings $J\ge0$ every correlation of spins in $S$ is at most as large in the
+  model on $S$ as in the model on $\Lambda$.
 \end{theorem}
 \begin{proof}
   \leanok
-  Apply the previous theorem on the induced graph, with $b_x$ the number of neighbours of $x$ outside
-  $\Lambda$. The model with the couplings restricted to $S$ is the model on $S$.
+  Integrate out the spins outside $S$, which are free, and apply Ginibre's comparison inequality.
+\end{proof}
+
+\begin{theorem}[The differential inequality in a finite volume of a graph]
+  \label{thm:ising_sharpness_inequality}
+  \lean{SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce}
+  \uses{thm:ising_graph_inequalities, thm:ising_volume_monotone}
+  \leanok
+  Let $G$ be a locally finite graph, $\Lambda$ a finite set of vertices, $o\in\Lambda$, $h\ge0$ a field
+  and $J,J'\ge0$ couplings. Let $M(t)=\langle\sigma_o\rangle_{\Lambda,J+tJ',h}$, let $m$ bound every
+  magnetization in $\Lambda$ at $t=0$, and let
+  $c\le\sum_{x\in S}\sum_{y\sim x,\,y\notin S}J'_{xy}\langle\sigma_o\sigma_x\rangle_{S,J,0}$ for all
+  $o\in S\subseteq\Lambda$, where $\langle\cdot\rangle_{S,J,0}$ is the model on $S$ without field and
+  $y$ runs over the whole graph. Then
+  \[
+    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0)+\sum_{x\in\Lambda}
+      \Bigl(\sum_{y\sim x,\,y\notin\Lambda}J'_{xy}\Bigr)\langle\sigma_x;\sigma_o\rangle_{\Lambda,J,h}.
+  \]
+  This is Duminil-Copin and Tassion, Lemma 2.6, where $J+tJ'$ is $\beta J$, the field is constant and
+  the flux is compared with $\varphi_\beta(S)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Apply the correlation inequalities on the induced graph, with $b_x=\sum J'_{xy}$ over the
+  neighbours $y$ of $x$ outside $\Lambda$. The model with the couplings restricted to $S$ is the model
+  on $S$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]
