@@ -12,8 +12,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.M
 # Poisson averages of functions with bounded increments are Lipschitz in the mean
 
 Coupling `Po(a + d)` with `Po(a) + Po(d)` shows `‖∫ g dPo(a) - ∫ g dPo(b)‖ ≤ C |a - b|` if
-`‖g (n + 1) - g n‖ ≤ C` for all `n`; for `‖g‖ ≤ C` this gives the constant `2 C`. Used in the last step of the
-proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
+`‖g (n + 1) - g n‖ ≤ C` for all `n`; for `‖g‖ ≤ C` this gives the constant `2 C`. Used in the last
+step of the proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
 
 ## Main declarations
 
@@ -21,8 +21,8 @@ proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
   increments is Lipschitz.
 * `ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le`: such a sequence is integrable
   for every Poisson law.
-* `ProbabilityTheory.norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le`:
-  its mean is `C`-Lipschitz in the Poisson parameter.
+* `norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le` (namespace
+  `ProbabilityTheory`): its mean is `C`-Lipschitz in the Poisson parameter.
 * `ProbabilityTheory.norm_integral_poissonMeasure_sub_le`: the case of a bounded function.
 * `ProbabilityTheory.tendsto_integral_poissonMeasure_sub_of_tendsto`: the limit form.
 * `ProbabilityTheory.norm_integral_integral_poissonMeasure_sub_le`: the same for a mixture over an

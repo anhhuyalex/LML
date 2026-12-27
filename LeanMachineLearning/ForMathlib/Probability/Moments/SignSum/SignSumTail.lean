@@ -157,15 +157,19 @@ theorem measurePreserving_coe_uniformOn_pi_rademacherMeasure :
   exact measurePreserving_pi (f := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) _ _ fun _ =>
     measurePreserving_coe_uniformOn_rademacherMeasure
 
+omit [Fintype κ] in
 /-- The coordinates of a uniform point of the discrete cube are independent. -/
-theorem iIndepFun_coe_uniformOn_units :
+theorem iIndepFun_coe_uniformOn_units [Finite κ] :
     iIndepFun (fun i (δ : κ → ℤˣ) => ((δ i : ℤ) : ℝ)) (uniformOn (Set.univ : Set (κ → ℤˣ))) := by
+  have := Fintype.ofFinite κ
   rw [uniformOn_univ_pi]
   exact iIndepFun_pi (X := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) fun _ => by fun_prop
 
+omit [Fintype κ] in
 /-- A coordinate of a uniform point of the discrete cube is a uniform sign. -/
-theorem hasLaw_coe_uniformOn_units (i : κ) :
+theorem hasLaw_coe_uniformOn_units [Finite κ] (i : κ) :
     HasLaw (fun δ : κ → ℤˣ => ((δ i : ℤ) : ℝ)) rademacherMeasure (uniformOn Set.univ) :=
+  have := Fintype.ofFinite κ
   let h := (measurePreserving_eval (fun _ : κ => rademacherMeasure) i).comp
     measurePreserving_coe_uniformOn_pi_rademacherMeasure
   ⟨h.measurable.aemeasurable, h.map_eq⟩

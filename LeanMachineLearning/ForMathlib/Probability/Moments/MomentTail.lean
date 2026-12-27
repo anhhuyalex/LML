@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Exponential tails from moments of Gaussian growth
@@ -19,6 +18,11 @@ It is the converse direction of the bounds in
 ## Main results
 
 * `ProbabilityTheory.measureReal_abs_ge_le_exp_of_integral_pow_le`: the tail bound.
+* `ProbabilityTheory.measureReal_le_exp_neg_of_exp_one_mul_lpNorm_le`: `P (|X| ≥ e ‖X‖_q) ≤ e^{-q}`.
+
+## References
+
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Problem 8.6.
 -/
 
 public section
@@ -58,5 +62,27 @@ theorem measureReal_abs_ge_le_exp_of_integral_pow_le {Ω : Type*} [MeasurableSpa
     rw [mul_pow, ← pow_mul, ← Real.exp_natCast_mul, mul_neg_one]
   refine hmain.trans (Real.exp_le_exp.2 ?_)
   linarith only [Nat.lt_floor_add_one (c * n)]
+
+/-- **Markov's inequality for the `q`-th moment**: if `e ‖X‖_q ≤ t`, then `P (t ≤ |X|) ≤ e^{-q}`. -/
+theorem measureReal_le_exp_neg_of_exp_one_mul_lpNorm_le {Ω F : Type*} {mΩ : MeasurableSpace Ω}
+    [NormedAddCommGroup F] {μ : Measure Ω} {X : Ω → F} {q t : ℝ} (hq : 0 < q) (ht : 0 < t)
+    (hX : MemLp X (ENNReal.ofReal q) μ) (h : Real.exp 1 * lpNorm X (ENNReal.ofReal q) μ ≤ t) :
+    μ.real {x | t ≤ ‖X x‖} ≤ Real.exp (-q) := by
+  have h1 := mul_meas_ge_le_pow_eLpNorm' μ (by simpa using hq) ENNReal.ofReal_ne_top (f := X)
+    (ENNReal.ofReal t)
+  have h2 := ENNReal.toReal_mono
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) hX.eLpNorm_ne_top) h1
+  simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hq.le,
+    ENNReal.toReal_ofReal ht.le, toReal_eLpNorm] at h2
+  have h3 : {x | ENNReal.ofReal t ≤ ‖X x‖ₑ} = {x | t ≤ ‖X x‖} := by
+    ext x
+    simp [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)]
+  rw [h3] at h2
+  have h4 : lpNorm X (ENNReal.ofReal q) μ ^ q ≤ (Real.exp (-1) * t) ^ q := by
+    refine Real.rpow_le_rpow lpNorm_nonneg ?_ hq.le
+    rwa [Real.exp_neg, ← div_eq_inv_mul, le_div_iff₀' (Real.exp_pos 1)]
+  rw [Real.mul_rpow (Real.exp_pos _).le ht.le, ← Real.exp_mul, neg_one_mul] at h4
+  have h5 : 0 < t ^ q := by positivity
+  exact le_of_mul_le_mul_left ((h2.trans h4).trans_eq (mul_comm _ _)) h5
 
 end ProbabilityTheory

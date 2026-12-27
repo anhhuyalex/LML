@@ -2825,7 +2825,7 @@ $\mathbf E\,F((\sigma_i|g_i|)_i)$. Apply Jensen's inequality for each fixed $\si
   \leanok
   \uses{lem:vanhandel:signs-le-symmetric}
 \litsource{van Handel, proof of Lemma~7.4}
-For a nonempty countable set $T$ and bounded vectors $a_t\in\mathbb R^I$, with $g_i$ independent standard
+For any set $T$ and bounded vectors $a_t\in\mathbb R^I$, with $g_i$ independent standard
 Gaussians,
 \[
 \mathbf E\sup_t\sum_i\sigma_ia_{t,i}\le\sqrt{\frac\pi2}\;\mathbf E\sup_t\sum_ig_ia_{t,i}.
@@ -2854,6 +2854,415 @@ In the setting above, with $g_i$ independent standard Gaussians independent of $
   \uses{thm:vanhandel:symmetrization-convex, thm:vanhandel:rademacher-gaussian}
 Take $\Phi(x)=x$ in Theorem~\ref{thm:vanhandel:symmetrization-convex} and apply
 Theorem~\ref{thm:vanhandel:rademacher-gaussian} conditionally on $z$.
+\end{proof}
+
+\section{Rademacher and Gaussian processes (van Handel, Problem~7.1)}
+
+For a set $T\subseteq\mathbb R^n$ let
+\[
+r(T)=\mathbf E\sup_{t\in T}\sum_{i}\sigma_it_i,\qquad g(T)=\mathbf E\sup_{t\in T}\sum_ig_it_i,
+\]
+with independent uniform signs $\sigma_i$ and independent standard Gaussians $g_i$. By
+Theorem~\ref{thm:vanhandel:rademacher-gaussian}, $r(T)\le\sqrt{\pi/2}\,g(T)$. This section proves the converse up to a
+factor $\sqrt{\log n}$, shows that this factor is needed, and shows that it is absent when the rates of growth in $n$ are
+compared. Most statements use only that $F(u)=\sup_{t\in T}\sum_iu_it_i$ is \emph{sublinear}: $F(u+v)\le F(u)+F(v)$, and
+$F(cu)=cF(u)$ for $c>0$. Another example is $F(u)=\mathbf E\sup_f\sum_iu_if(X_i)$ for random samples $X_i$.
+
+\begin{theorem}[Contraction principle for convex functions]\label{thm:vanhandel:sign-contraction}
+  \lean{ConvexOn.sum_comp_labelSign_mul_le_of_abs_le, ConvexOn.sum_comp_sum_labelSign_mul_smul_le_of_abs_le, Finset.sum_comp_labelSign_mul_eq_of_abs_eq}
+  \leanok
+\litsource{van Handel, Problem~7.1(c), for the supremum of a Rademacher process}
+Let $F:\mathbb R^n\to\mathbb R$ be convex and let $|a_i|\le|b_i|$ for all $i$. Then
+\[
+\mathbf E\,F\big((\sigma_ia_i)_i\big)\le\mathbf E\,F\big((\sigma_ib_i)_i\big),
+\]
+with equality if $|a_i|=|b_i|$ for all $i$. The same holds for $\mathbf E\,F(\sum_i\sigma_ia_ix_i)$ with vectors $x_i$ of a
+real vector space $E$ and a convex function $F$ on $E$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Changing the sign of $b_i$ permutes the sign vectors, which gives the case of equality. The left-hand side is a convex
+function of $a$, and $a$ lies in the convex hull of the points with coordinates $\pm|b_i|$; so it is at most the value at
+one of these points, and all these values are equal. The second statement is the first one for the convex function
+$u\mapsto F(\sum_iu_ix_i)$ on $\mathbb R^n$.
+\end{proof}
+
+\begin{theorem}[Jensen's inequality for sublinear functionals]\label{thm:vanhandel:sublinear-jensen}
+  \lean{MeasureTheory.map_integral_le_integral_of_sublinear, exists_clm_apply_eq_of_sublinear, convexOn_univ_of_sublinear, exists_forall_abs_le_mul_norm_of_sublinear}
+  \leanok
+\litsource{This statement is not in the notes; the hint of Problem~7.1(e) uses it for the Lebesgue measure and a supremum of
+linear functions}
+Let $N$ be a continuous sublinear functional on a real Banach space, let $\mu$ be any measure, finite or not, and let $f$ be
+$\mu$-integrable. Then $N\circ f$ is $\mu$-integrable and $N(\int f\,d\mu)\le\int N(f)\,d\mu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Hahn--Banach theorem there is a continuous linear functional $\ell\le N$ with $\ell(v)=N(v)$ at $v=\int f\,d\mu$.
+Hence $N(v)=\ell(v)=\int\ell(f)\,d\mu\le\int N(f)\,d\mu$. Continuity and homogeneity give $|N(x)|\le C\|x\|$, hence the
+integrability.
+\end{proof}
+
+\begin{theorem}[Symmetric variables and random signs]\label{thm:vanhandel:symmetric-le-signs}
+  \lean{ProbabilityTheory.integral_pi_le_integral_norm_mul_average_labelSign, ConvexOn.integral_pi_le_integral_average_labelSign_mul_norm, ProbabilityTheory.integral_pi_eq_integral_average_labelSign_mul_abs}
+  \leanok
+  \uses{thm:vanhandel:sign-contraction}
+\litsource{van Handel, Problem~7.1(d), for Gaussian variables and a supremum of linear functions}
+Let $\xi_1,\dots,\xi_n$ be independent integrable random variables with symmetric laws, which may differ. For every sublinear
+$F:\mathbb R^n\to\mathbb R$,
+\[
+\mathbf E\,F(\xi)\le\mathbf E\max_i|\xi_i|\;\mathbf E\,F(\sigma).
+\]
+More generally, if $F$ is convex, then $\mathbf E\,F(\xi)\le\mathbf E\,F\big((\sigma_i\max_j|\xi_j|)_i\big)$, provided that
+both sides are integrable; here $\sigma$ is independent of $\xi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:sign-contraction}
+By symmetry $\xi$ has the law of $(\sigma_i|\xi_i|)_i$. Apply Theorem~\ref{thm:vanhandel:sign-contraction} for fixed $\xi$,
+with $a_i=|\xi_i|$ and $b_i=\max_j|\xi_j|$.
+\end{proof}
+
+\begin{theorem}[The largest of $n$ Gaussian variables in absolute value]\label{thm:vanhandel:gaussian-sup-norm}
+  \lean{ProbabilityTheory.integral_norm_pi_gaussianReal_le, ProbabilityTheory.tendsto_integral_norm_pi_gaussianReal_div_sqrt}
+  \leanok
+\litsource{van Handel, Problem~7.1(a), the Gaussian half}
+For independent standard Gaussians, $\mathbf E\max_{i\le n}|g_i|\le\sqrt{2\log(2n)}$ for every $n$, and
+$\mathbf E\max_{i\le n}|g_i|/\sqrt{2\log n}\to1$ as $n\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the maximal inequality for the $2n$ sub-Gaussian variables $\pm g_i$
+(\texttt{TauCeti.integral\_sup'\_abs\_le\_of\_hasSubgaussianMGF}). For the lower bound let $c<1$. The probability that some
+$g_i$ is at least $c\sqrt{2\log n}$ tends to $1$, and Markov's inequality bounds the mean from below by $c\sqrt{2\log n}$ times
+this probability.
+\end{proof}
+
+\begin{theorem}[Gaussian averages are at most $\sqrt{2\log(2n)}$ times Rademacher averages]\label{thm:vanhandel:gaussian-le-log-rademacher}
+  \lean{ProbabilityTheory.integral_iSup_gaussian_le_sqrt_mul_inv_two_pow_mul_sum_iSup, ProbabilityTheory.integral_gaussian_le_sqrt_mul_average_labelSign, ProbabilityTheory.average_labelSign_le_sqrt_mul_integral_gaussian}
+  \leanok
+  \uses{thm:vanhandel:symmetric-le-signs, thm:vanhandel:gaussian-sup-norm}
+\litsource{van Handel, Problem~7.1(d)}
+For every bounded set $T\subseteq\mathbb R^n$, $g(T)\le\sqrt{2\log(2n)}\;r(T)$. More generally
+$\sqrt{2/\pi}\;\mathbf E\,F(\sigma)\le\mathbf E\,F(g)\le\sqrt{2\log(2n)}\;\mathbf E\,F(\sigma)$ for every sublinear
+$F:\mathbb R^n\to\mathbb R$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:symmetric-le-signs, thm:vanhandel:gaussian-sup-norm, lem:vanhandel:signs-le-symmetric}
+The upper bound is Theorem~\ref{thm:vanhandel:symmetric-le-signs} with Theorem~\ref{thm:vanhandel:gaussian-sup-norm}; note
+that $\mathbf E\,F(\sigma)\ge F(0)=0$. The lower bound is Lemma~\ref{lem:vanhandel:signs-le-symmetric}.
+\end{proof}
+
+\begin{proposition}[The unit ball of $\ell^1$]\label{prop:vanhandel:l1-ball-rademacher}
+  \lean{ProbabilityTheory.inv_two_pow_mul_sum_iSup_l1_ball_eq_one, ProbabilityTheory.iSup_sum_mul_eq_norm}
+  \leanok
+  \uses{thm:vanhandel:gaussian-sup-norm}
+\litsource{van Handel, Problem~7.1(a)}
+For $T=\{t\in\mathbb R^n:\|t\|_1\le1\}$ with $n\ge1$, $\sup_{t\in T}\sum_iu_it_i=\max_i|u_i|$ for every $u$. Hence $r(T)=1$,
+while $g(T)=\mathbf E\max_i|g_i|$ is asymptotic to $\sqrt{2\log n}$. The factor in
+Theorem~\ref{thm:vanhandel:gaussian-le-log-rademacher} is therefore sharp, with the constant $\sqrt2$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The sum is at most $\max_i|u_i|\,\|t\|_1$, with equality for a suitable vector $\pm e_i$. For $u=\sigma$ the maximum is $1$.
+\end{proof}
+
+\begin{proposition}[Two reasons for a small Rademacher average]\label{prop:vanhandel:rademacher-sumset}
+  \lean{ProbabilityTheory.inv_two_pow_mul_sum_iSup_le_sqrt_mul_integral_iSup_gaussian_add}
+  \leanok
+  \uses{thm:vanhandel:rademacher-gaussian}
+\litsource{van Handel, Problem~7.1(b), with explicit constants}
+Let $T_1\subseteq\mathbb R^n$ be bounded, and let every point of the nonempty set $T$ be within $\ell^1$-distance $a$ of some
+point of $T_1$. Then $r(T)\le\sqrt{\pi/2}\;g(T_1)+a$.
+\end{proposition}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:rademacher-gaussian}
+If $\|t-s\|_1\le a$, then $\sum_i\sigma_it_i\le\sum_i\sigma_is_i+a$. Take suprema and means, and use
+Theorem~\ref{thm:vanhandel:rademacher-gaussian} for $T_1$.
+\end{proof}
+
+\begin{remark}
+In the notes $T\subseteq T_1+T_2$ with $\sup_{t\in T_2}\|t\|_1\le a$. This is the hypothesis above. The converse, that every
+set with a small Rademacher average has this form, is the theorem of Bednorz and Lata\l a. The notes state it without proof,
+and it is not formalized.
+\end{remark}
+
+\begin{theorem}[Layers of the multipliers]\label{thm:vanhandel:multiplier-layers}
+  \lean{ProbabilityTheory.integral_pi_le_integral_average_labelSign_indicator}
+  \leanok
+  \uses{thm:vanhandel:sublinear-jensen, thm:vanhandel:symmetric-le-signs}
+\litsource{van Handel, Problem~7.1(e), for Gaussian multipliers and an empirical process}
+Let $\xi_1,\dots,\xi_n$ be independent integrable random variables with symmetric laws, independent of the signs $\sigma$, and
+let $F:\mathbb R^n\to\mathbb R$ be sublinear. Then
+\[
+\mathbf E\,F(\xi)\le\int_0^\infty\mathbf E\,F\big((\sigma_i\mathbf 1_{|\xi_i|\ge x})_i\big)\,dx.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:sublinear-jensen, thm:vanhandel:symmetric-le-signs}
+The vector $\xi$ has the law of $(\sigma_i|\xi_i|)_i=\int_0^\infty(\sigma_i\mathbf 1_{|\xi_i|\ge x})_i\,dx$. Apply
+Theorem~\ref{thm:vanhandel:sublinear-jensen} to the Lebesgue measure on $(0,\infty)$, and exchange the integrals: since
+$|F(u)|\le C\max_i|u_i|$, the integrand is at most $C\sum_i\mathbf 1_{|\xi_i|\ge x}$, whose integral is
+$C\sum_i\mathbf E|\xi_i|$.
+\end{proof}
+
+\begin{theorem}[Random signs and symmetric multipliers give the same rate]\label{thm:vanhandel:multiplier-rate}
+  \lean{ProbabilityTheory.integral_pi_le_integral_concaveOn, ProbabilityTheory.integral_iSup_sum_mul_le_integral_concaveOn, ConcaveOn.integral_simpleFunc_le_map}
+  \leanok
+  \uses{thm:vanhandel:multiplier-layers}
+\litsource{van Handel, Problem~7.1(f), for Gaussian multipliers}
+Let $\varphi$ be concave on $[0,\infty)$, let $\xi_1,\dots,\xi_n$ be independent integrable variables with symmetric laws, and
+let $F:\mathbb R^n\to\mathbb R$ be sublinear with $\mathbf E\,F\big((\sigma_i\mathbf 1_{i\in s})_i\big)\le\varphi(|s|)$ for
+every set $s$ of indices. If the right-hand side is integrable, then
+\[
+\mathbf E\,F(\xi)\le\int_0^\infty\varphi\Big(\sum_i\mathbf P(|\xi_i|\ge x)\Big)\,dx.
+\]
+In particular, let $X_1,X_2,\dots$ be independent with a common law, let $\mathcal F$ be a countable class of functions with
+an integrable envelope, and suppose that $\mathbf E\sup_{f\in\mathcal F}\sum_{i\le k}\sigma_if(X_i)\le\varphi(k)$ for all $k$.
+Then, for multipliers $\xi_i$ with the law of $\xi$, independent of the samples,
+\[
+\mathbf E\sup_{f\in\mathcal F}\sum_{i\le n}\xi_if(X_i)\le\int_0^\infty\varphi\big(n\,\mathbf P(|\xi|\ge x)\big)\,dx .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:multiplier-layers}
+In Theorem~\ref{thm:vanhandel:multiplier-layers} the inner mean, for fixed $\xi$, is at most $\varphi(N_x)$, where
+$N_x$ is the number of indices with $|\xi_i|\ge x$. By Jensen's inequality $\mathbf E\,\varphi(N_x)\le\varphi(\mathbf E N_x)$.
+Since $N_x$ has finitely many values, no continuity of $\varphi$ at $0$ is needed. For the second statement take
+$F(u)=\mathbf E\sup_f\sum_iu_if(X_i)$; as the samples have a common law, $\mathbf E\,F((\sigma_i\mathbf 1_{i\in s})_i)$ is the
+Rademacher average for $|s|$ samples.
+\end{proof}
+
+\begin{corollary}[Power rates]\label{cor:vanhandel:multiplier-power-rate}
+  \lean{ProbabilityTheory.integral_iSup_sum_mul_le_mul_rpow, ProbabilityTheory.integrableOn_measureReal_abs_ge_gaussianReal_rpow}
+  \leanok
+  \uses{thm:vanhandel:multiplier-rate}
+\litsource{van Handel, Problem~7.1(f), the final remark, for $\tfrac12\le\alpha<1$}
+If the Rademacher averages for $k$ samples are at most $ck^\alpha$ for all $k$, with $c\ge0$ and $0\le\alpha\le1$, then the
+averages for $n$ samples with symmetric multipliers are at most $cn^\alpha\int_0^\infty\mathbf P(|\xi|\ge x)^\alpha\,dx$,
+provided that this integral converges. It converges for Gaussian multipliers if $\alpha>0$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:multiplier-rate}
+Take $\varphi(x)=cx^\alpha$ in Theorem~\ref{thm:vanhandel:multiplier-rate}. For Gaussians
+$\mathbf P(|g|\ge x)\le2e^{-x^2/2}$.
+\end{proof}
+
+\begin{remark}
+The notes also assume that $\varphi$ is increasing and has nonnegative values; the proof does not use this. If $\varphi(0)>0$,
+the integral diverges and the theorem says nothing.
+\end{remark}
+
+\section{Self-normalized sums (van Handel, Problem~7.3)}
+
+A sum of independent centered variables has a Gaussian tail without any assumption on the tails of the variables, if it
+is compared with a random quantity in place of its standard deviation.
+
+\begin{theorem}[Self-normalized sums of symmetric variables]\label{thm:vanhandel:self-normalized-symmetric}
+  \lean{MeasureTheory.measureReal_mul_sqrt_sum_sq_le_sum_le_exp, MeasureTheory.measurePreserving_units_zsmul_map_sub_pi}
+  \leanok
+\litsource{van Handel, Problem~7.3(a), for independent symmetric variables}
+Let $X=(X_1,\dots,X_n)$ be a random vector whose law is invariant under every change of the signs of the coordinates.
+Then for all $t\ge0$
+\[
+\mathbf P\Big[\sum_iX_i\ge t\Big(\sum_iX_i^2\Big)^{1/2},\ X\ne0\Big]\le e^{-t^2/2}.
+\]
+The coordinates need not be independent, and no moment is assumed. The hypothesis holds for independent symmetric
+variables, and for $X_i=Z_i-Z_i'$ with two independent copies $Z,Z'$ of a family of independent variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+By invariance, $X$ may be replaced by $(\sigma_iX_i)_i$ with independent uniform signs $\sigma_i$ that are independent of
+$X$. This does not change $\sum_iX_i^2$. For a fixed value $x\ne0$ of $X$, Hoeffding's inequality for
+$\sum_i\sigma_ix_i$ at the level $t(\sum_ix_i^2)^{1/2}$ gives the bound. Integrate over $x$.
+\end{proof}
+
+\begin{theorem}[The normalization must be positive]\label{thm:vanhandel:self-normalized-zero}
+  \lean{MeasureTheory.measureReal_dirac_zero_mul_sqrt_sum_sq_le_sum}
+  \leanok
+\litsource{This statement is not in the notes; it is a counterexample to Problem~7.3(a) as printed}
+If all $X_i$ vanish, then $\mathbf P\big[\sum_iX_i\ge t(\sum_iX_i^2)^{1/2}\big]=1$ for every real $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Both sides of the inequality are $0$.
+\end{proof}
+
+\begin{remark}
+The notes omit the condition $X\ne0$ in part~(a), and the inequality is then false for $t>0$ by
+Theorem~\ref{thm:vanhandel:self-normalized-zero}. For the same reason the inequality of part~(c) fails for $t>\sqrt2$ if
+all $\sigma_i$ are zero; it holds as printed as soon as one $\sigma_i$ is positive.
+\end{remark}
+
+\begin{lemma}[Conditional Cauchy--Schwarz inequality]\label{lem:vanhandel:conditional-cauchy-schwarz}
+  \lean{MeasureTheory.sq_condExp_le_condExp_mul_condExp}
+  \leanok
+\litsource{This statement is not in the notes; it replaces the hint of Problem~7.3(b)}
+Let $X,Y,V$ be integrable with $Y,V\ge0$ and $X^2\le VY$ almost surely, and let $\mathcal G$ be a $\sigma$-algebra. Then
+$\mathbf E[X\mid\mathcal G]^2\le\mathbf E[V\mid\mathcal G]\,\mathbf E[Y\mid\mathcal G]$ almost surely.
+\end{lemma}
+\begin{proof}
+  \leanok
+For every rational $a$ we have $2aX\le V+a^2Y$, so
+$\mathbf E[V\mid\mathcal G]-2a\,\mathbf E[X\mid\mathcal G]+a^2\,\mathbf E[Y\mid\mathcal G]\ge0$ almost surely. On the event
+where this holds for all rational $a$ it holds for all real $a$ by continuity, and the discriminant is not positive.
+\end{proof}
+
+\begin{theorem}[Tail bounds pass to conditional expectations]\label{thm:vanhandel:conditional-tail}
+  \lean{MeasureTheory.measure_sqrt_mul_condExp_le_condExp_le, MeasureTheory.lintegral_ofReal_condExp_sub_le, ConvexOn.integral_comp_condExp_le, MeasureTheory.ae_nonpos_of_eq_zero_of_exponential_tail}
+  \leanok
+  \uses{thm:vanhandel:panchenko-tail, lem:vanhandel:conditional-cauchy-schwarz}
+\litsource{van Handel, Problem~7.3(b), for the $\sigma$-algebra generated by a random variable $Z$}
+Let $c_1\ge1$ and $c_2>0$, let $X$ and $Y\ge0$ be integrable, and let
+\[
+\mathbf P[X>\sqrt{tY}]\le c_1e^{-c_2t}\qquad\text{for all }t>0.
+\]
+Then for every $\sigma$-algebra $\mathcal G$ and every real $t$
+\[
+\mathbf P\Big[\mathbf E[X\mid\mathcal G]\ge\sqrt{t\,\mathbf E[Y\mid\mathcal G]},\ \mathbf E[X\mid\mathcal G]>0\Big]
+\le c_1e^{1-c_2t}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:stop-loss, thm:vanhandel:panchenko-tail, lem:vanhandel:conditional-cauchy-schwarz}
+Letting $t\to\infty$ shows that $X\le0$ almost surely where $Y=0$. Put $V=X_+^2/Y$, with $V=0$ where $Y=0$. Then
+$X_+^2\le VY$, and $\{V>t\}\subseteq\{X>\sqrt{tY}\}$, so $V$ has an exponential tail and is integrable. By the conditional
+Jensen inequality $\mathbf E(\mathbf E[V\mid\mathcal G]-s)_+\le\mathbf E(V-s)_+$ for all $s$, and
+Theorem~\ref{thm:vanhandel:panchenko-tail} gives $\mathbf P[\mathbf E[V\mid\mathcal G]\ge t]\le c_1e^{1-c_2t}$. On the event
+in the statement, Lemma~\ref{lem:vanhandel:conditional-cauchy-schwarz} gives
+$t\,\mathbf E[Y\mid\mathcal G]\le\mathbf E[X_+\mid\mathcal G]^2\le\mathbf E[V\mid\mathcal G]\,\mathbf E[Y\mid\mathcal G]$ with
+$\mathbf E[Y\mid\mathcal G]>0$, so $\mathbf E[V\mid\mathcal G]\ge t$.
+\end{proof}
+
+\begin{remark}
+The hypothesis of the notes has the event $X\ge\sqrt{tY}$. The strict inequality is a weaker hypothesis, and part~(c)
+needs it: there $X=Y=0$ can have positive probability, and then the hypothesis of the notes fails for large $t$.
+\end{remark}
+
+\begin{theorem}[The self-normalized inequality]\label{thm:vanhandel:self-normalized}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_mul_sqrt_sum_le_sum_le_exp, MeasureTheory.measureReal_pi_mul_sqrt_sum_le_sum_le_exp, MeasureTheory.measure_pi_prod_sqrt_mul_sum_sub_sq_lt_le, MeasureTheory.condExp_prod_comap_fst, MeasureTheory.integral_pi_sum_sub, MeasureTheory.integral_pi_sum_sub_sq}
+  \leanok
+  \uses{thm:vanhandel:self-normalized-symmetric, thm:vanhandel:conditional-tail}
+\litsource{van Handel, Problem~7.3(c)}
+Let $X_1,\dots,X_n$ be independent with $\mathbf E X_i=0$ and $\mathbf E X_i^2=\sigma_i^2<\infty$. Then for all $t\ge0$
+\[
+\mathbf P\Big[\sum_iX_i\ge t\Big(\sum_i(X_i^2+\sigma_i^2)\Big)^{1/2},\ \sum_i(X_i^2+\sigma_i^2)>0\Big]\le e^{1-t^2/2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:self-normalized-symmetric, thm:vanhandel:conditional-tail}
+Let $X'$ be an independent copy of $X$. By Theorem~\ref{thm:vanhandel:self-normalized-symmetric} the variables
+$\sum_i(X_i-X_i')$ and $\sum_i(X_i-X_i')^2$ satisfy the hypothesis of Theorem~\ref{thm:vanhandel:conditional-tail} with
+$c_1=1$ and $c_2=1/2$. Their conditional expectations given $X$ are $\sum_iX_i$ and $\sum_i(X_i^2+\sigma_i^2)$. Apply the
+conclusion with $t^2$ in place of $t$; for $t=0$ the bound exceeds $1$.
+\end{proof}
+
+\section{The contraction principle (van Handel, Problem~7.4)}
+
+Let $g_1,\dots,g_n$ be independent standard Gaussians and let $\sigma_1,\dots,\sigma_n$ be independent uniform signs.
+
+\begin{theorem}[Comparison of linear forms of a Gaussian vector]\label{thm:vanhandel:gaussian-contraction}
+  \lean{ProbabilityTheory.expectedSup_dotProduct_pi_gaussianReal_le, ProbabilityTheory.expectedSup_dotProduct_pi_gaussianReal_comp_le, ProbabilityTheory.canonicalDist_dotProduct_pi_gaussianReal}
+  \leanok
+\litsource{van Handel, Problem~7.4(a), for $u_t=(|t_1|,\dots,|t_n|)$ and $v_t=t$}
+Let $u_t,v_t\in\mathbb R^n$, $t\in T$, with $\|u_s-u_t\|\le\|v_s-v_t\|$ in the Euclidean norm for all $s,t\in T$. Then
+\[
+\mathbf E\sup_{t\in T}\sum_ig_iu_{t,i}\le\mathbf E\sup_{t\in T}\sum_ig_iv_{t,i}.
+\]
+In particular this holds for $u_{t,i}=\varphi_i(v_{t,i})$ with $1$-Lipschitz functions $\varphi_i$. The expected supremum is
+the supremum of the expected maxima over finite subsets of $T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The canonical distance of the process $t\mapsto\sum_ig_iu_{t,i}$ is $\|u_s-u_t\|$, so this is the Sudakov--Fernique
+inequality.
+\end{proof}
+
+\begin{theorem}[Contraction principle for Rademacher processes]\label{thm:vanhandel:rademacher-contraction}
+  \lean{TauCeti.sum_iSup_sum_labelSign_mul_le, TauCeti.sum_bool_iSup_add_labelSign_mul_le}
+  \leanok
+\litsource{van Handel, Problem~7.4(b), (c) and~(d)}
+Let $u_t,v_t\in\mathbb R^n$, $t\in T$, with $|u_{s,i}-u_{t,i}|\le|v_{s,i}-v_{t,i}|$ for all $s,t\in T$ and all $i$. Then
+\[
+\mathbf E\sup_{t\in T}\sum_i\sigma_iu_{t,i}\le\mathbf E\sup_{t\in T}\sum_i\sigma_iv_{t,i}.
+\]
+In particular this holds for $u_{t,i}=\varphi_i(v_{t,i})$ with $1$-Lipschitz functions $\varphi_i$, and for
+$u_{t,i}=|v_{t,i}|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+This is proved in the library Tau Ceti. Replace the coordinates one at a time. For one coordinate, part~(b) of the problem
+says that $\sup_t(a_t+u_t)+\sup_t(a_t-u_t)\le\sup_t(a_t+v_t)+\sup_t(a_t-v_t)$: for points $s,t$ of $T$ the sum
+$a_s+u_s+a_t-u_t$ is at most $a_s+a_t+|v_s-v_t|$, which is one of the two sums $a_s+v_s+a_t-v_t$ and $a_t+v_t+a_s-v_s$.
+\end{proof}
+
+\begin{theorem}[Contraction principle for convex functions of the supremum]\label{thm:vanhandel:convex-contraction}
+  \lean{ConvexOn.sum_comp_iSup_sum_labelSign_mul_le, ConvexOn.add_comp_iSup_le, ConvexOn.add_le_add_of_le_max, Equiv.Perm.two_mul_sum_eq_sum_add}
+  \leanok
+\litsource{This statement is not in the notes; van Handel mentions after Problem~7.4 that such a version exists, and credits
+the contraction principle to M.~Ledoux and M.~Talagrand, \emph{Probability in Banach Spaces}}
+Let $\Phi:\mathbb R\to\mathbb R$ be convex and increasing. Let $v_{t,i}$, $t\in T$, be bounded for every $i$, and let
+$|u_{s,i}-u_{t,i}|\le|v_{s,i}-v_{t,i}|$ and $|u_{t,i}|\le|v_{t,i}|$. Then
+\[
+\mathbf E\,\Phi\Big(\sup_{t\in T}\sum_i\sigma_iu_{t,i}\Big)\le\mathbf E\,\Phi\Big(\sup_{t\in T}\sum_i\sigma_iv_{t,i}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Again replace the coordinates one at a time. For one coordinate put $x=\sup_t(a_t+u_t)$, $y=\sup_t(a_t-u_t)$, and define
+$z,w$ in the same way with $v$ in place of $u$. Then $x+y\le z+w$ as in Theorem~\ref{thm:vanhandel:rademacher-contraction},
+and $\max(x,y)\le\sup_t(a_t+|v_t|)=\max(z,w)$. For a convex increasing function these two inequalities imply
+$\Phi(x)+\Phi(y)\le\Phi(z)+\Phi(w)$.
+\end{proof}
+
+\begin{remark}
+The condition $|u_{t,i}|\le|v_{t,i}|$ cannot be omitted here. If $T$ is one point, $n=1$, $u=1$, $v=0$ and $\Phi(x)=e^x$,
+then the left-hand side is $\cosh1>1$ and the right-hand side is $1$. For $u_{t,i}=\varphi_i(v_{t,i})$ the condition holds
+if $\varphi_i(0)=0$.
+\end{remark}
+
+\begin{theorem}[Symmetrization and contraction]\label{thm:vanhandel:symmetrization-contraction}
+  \lean{ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le}
+  \leanok
+  \uses{thm:vanhandel:convex-contraction, thm:vanhandel:symmetrization-convex}
+\litsource{This statement is not in the notes; it combines the symmetrization of Lemma~7.4 with Problem~7.4(c)}
+Let $X_1,\dots,X_n$ be independent, let $f_{t,i}$ and $h_{t,i}$, $t\in T$, be countable families of functions with
+$|f_{s,i}-f_{t,i}|\le|h_{s,i}-h_{t,i}|$ and $|f_{t,i}|\le|h_{t,i}|\le F_i$ almost surely, where the $f_{t,i}$ are measurable
+and the $F_i$ are integrable, and let $\Phi$ be convex and increasing. Then
+\[
+\mathbf E\,\Phi\Big(\sup_{t}\sum_i\big(f_{t,i}(X_i)-\mathbf Ef_{t,i}(X_i)\big)\Big)
+\le\mathbf E\,\Phi\Big(2\sup_t\sum_i\sigma_ih_{t,i}(X_i)\Big),
+\]
+provided that the variables on the right-hand side are integrable for every value of $\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Symmetrize, and apply Theorem~\ref{thm:vanhandel:convex-contraction} to the convex increasing function $x\mapsto\Phi(2x)$
+for fixed values of the $X_i$. The integrability for the family $f$ follows from
+$\sup_t\sum_i\sigma_if_{t,i}\le\max_\tau\sup_t\sum_i\tau_ih_{t,i}$, where $\tau$ runs over all signs.
+\end{proof}
+
+\begin{theorem}[Squares of a bounded class]\label{thm:vanhandel:square-class}
+  \lean{ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le}
+  \leanok
+  \uses{thm:vanhandel:symmetrization-contraction}
+\litsource{van Handel, Problem~7.4(e)}
+Let $X_1,\dots,X_n$ be independent and let $f_{t,i}$ be measurable with $|f_{t,i}|\le M$, where $t$ runs over a countable
+set. Then
+\[
+\mathbf E\sup_t\sum_i\big(f_{t,i}(X_i)^2-\mathbf Ef_{t,i}(X_i)^2\big)\le4M\,\mathbf E\sup_t\sum_i\sigma_if_{t,i}(X_i).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+On $[-M,M]$ we have $|x^2-y^2|\le2M|x-y|$ and $x^2\le2M|x|$. Apply
+Theorem~\ref{thm:vanhandel:symmetrization-contraction} with $h_{t,i}=2Mf_{t,i}$ and $\Phi(x)=x$.
 \end{proof}
 
 \section{Decay of symmetric semigroups (van Handel, Section~2.4)}
@@ -4927,6 +5336,121 @@ Theorem~\ref{thm:vanhandel:majorizing-admissible}. For the second statement take
 inclusion of $K$.
 \end{proof}
 
+\section{The dual Sudakov inequality (van Handel, Problem~6.3)}\label{sec:vanhandel:dual-sudakov}
+
+Sudakov's inequality bounds the covering numbers of a set $T$ by Euclidean balls in terms of the Gaussian width
+$w(T)=\mathbf E\sup_{t\in T}\langle t,g\rangle$. The notes give a second proof, which uses no comparison of Gaussian
+processes. It first bounds the number of translates of a convex set that cover a ball, by a volume argument with the
+Gaussian measure in place of the volume. In this section $E$ is a finite-dimensional Euclidean space with its standard
+Gaussian measure $\gamma$, and $g$ has law $\gamma$.
+
+\begin{lemma}[Volume argument]\label{lem:vanhandel:volume-argument}
+  \lean{MeasureTheory.exists_finset_pairwiseDisjoint_card_mul_le}
+  \leanok
+\litsource{van Handel, Lemma~5.13 and Problem~6.3(e) and~(f), where the argument is used for translates of one set}
+Let $\mu$ be a finite measure and $V_x$, $x\in K$, sets with $\mu(V_x)\ge c>0$. Then there is a finite $F\subseteq K$ with
+$|F|\,c\le\mu(\Omega)$ such that the sets $V_y$, $y\in F$, are disjoint and every $V_x$, $x\in K$, meets one of them.
+\end{lemma}
+\begin{proof}
+  \leanok
+A family of disjoint sets among the $V_x$ has at most $\mu(\Omega)/c$ members. Take a family with the largest number of
+members.
+\end{proof}
+
+\begin{lemma}[Translates of symmetric sets]\label{lem:vanhandel:gaussian-translate}
+  \lean{ProbabilityTheory.integral_comp_add_right_stdGaussian_of_even,
+        ProbabilityTheory.exp_neg_mul_integral_le_integral_comp_add_right,
+        ProbabilityTheory.exp_neg_mul_measureReal_stdGaussian_le_vadd}
+  \leanok
+\litsource{van Handel, Problem~6.3(d)}
+Let $G$ be an even function on $E$ with values in a normed space, such that $x\mapsto G(x+v)$ is integrable. Then
+\[
+\mathbf E\,G(g+v)=e^{-\|v\|^2/2}\,\mathbf E\big[\cosh\langle g,v\rangle\,G(g)\big].
+\]
+If $G\ge0$, then $\mathbf E\,G(g+v)\ge e^{-\|v\|^2/2}\,\mathbf E\,G(g)$. In particular $\gamma(v+A)\ge e^{-\|v\|^2/2}\gamma(A)$ if
+$A=-A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the Cameron--Martin formula, $\mathbf E\,G(g+v)=\mathbf E[e^{\langle g,v\rangle-\|v\|^2/2}G(g)]$. Replace $g$ by $-g$ and
+take the mean of the two expressions. For the inequality use $\cosh\ge1$.
+\end{proof}
+
+\begin{theorem}[Covering a ball by translates of a convex set]\label{thm:vanhandel:convex-covering}
+  \lean{ProbabilityTheory.exists_finset_subset_add_smul_log_card_le}
+  \leanok
+  \uses{lem:vanhandel:volume-argument, lem:vanhandel:gaussian-translate}
+\litsource{van Handel, Problem~6.3(e)--(g)}
+Let $A\subseteq E$ be convex with $A=-A$ and $\gamma(A)\ge\frac23$, let $K$ be a subset of a ball of radius $R$, and let
+$\varepsilon>0$. Then there is a finite $F\subseteq K$ with $K\subseteq F+\varepsilon A$ and
+$\log|F|\le5R^2/\varepsilon^2$. The bound does not depend on the dimension.
+\end{theorem}
+\begin{proof}
+  \leanok
+We may assume that the ball has centre $0$. Put $V_x=\frac2\varepsilon x+A$. By
+Lemma~\ref{lem:vanhandel:gaussian-translate}, $\gamma(V_x)\ge\frac23e^{-2R^2/\varepsilon^2}$ for $x\in K$. Let $F$ be the set of
+Lemma~\ref{lem:vanhandel:volume-argument}. If $V_x$ meets $V_y$, then $\frac2\varepsilon(x-y)\in A-A=2A$, so
+$x\in y+\varepsilon A$. Moreover $|F|\le\frac32e^{2R^2/\varepsilon^2}$. If $|F|\ge2$, this gives
+$\log|F|\le5R^2/\varepsilon^2$, and otherwise $\log|F|\le0$.
+\end{proof}
+
+\begin{lemma}[Mean width]\label{lem:vanhandel:mean-width}
+  \lean{Bornology.IsBounded.integrable_realSupportFunction_stdGaussian,
+        Bornology.IsBounded.integrable_and_integral_widthFunction_stdGaussian}
+  \leanok
+\litsource{van Handel, Problem~6.3(c), where the consequence $\mathbf E\sup_{t}|\langle t-t_0,g\rangle|\le2w(T)$ is used}
+For a bounded set $T\subseteq E$ the function $z\mapsto\sup_{t\in T}\langle t,z\rangle$ is integrable for $\gamma$, and
+$\mathbf E\sup_{s,t\in T}\langle s-t,g\rangle=2w(T)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The supremum is a Lipschitz function of $z$. The width in the direction $z$ is the sum of the suprema for $z$ and $-z$,
+and $g$ and $-g$ have the same law.
+\end{proof}
+
+\begin{theorem}[Dual Sudakov inequality]\label{thm:vanhandel:dual-sudakov}
+  \lean{ProbabilityTheory.exists_finset_forall_inner_sub_le_log_card_le}
+  \leanok
+  \uses{thm:vanhandel:convex-covering, lem:vanhandel:mean-width}
+\litsource{van Handel, Problem~6.3, inequality between parts~(g) and~(h), stated there for a symmetric convex set $T$ and the
+unit ball}
+Let $T\subseteq E$ be bounded, $K$ a subset of a ball of radius $R$, and $\varepsilon>0$. Then there is a finite
+$F\subseteq K$ with $\log|F|\le180\,R^2w(T)^2/\varepsilon^2$ such that for every $x\in K$ there is $y\in F$ with
+$\langle s-t,x-y\rangle\le\varepsilon$ for all $s,t\in T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $a\ge6w(T)$, $a>0$, and $A=\{z:\langle s-t,z\rangle\le a\text{ for all }s,t\in T\}$. This set is convex and symmetric. By
+Lemma~\ref{lem:vanhandel:mean-width} and Markov's inequality, $\gamma(A)\ge\frac23$. Apply
+Theorem~\ref{thm:vanhandel:convex-covering} with $\varepsilon/a$ in place of $\varepsilon$, which gives the bound
+$5R^2a^2/\varepsilon^2$. If $w(T)>0$, take $a=6w(T)$. If $w(T)=0$, take $a$ so small that the bound is less than $\log2$.
+\end{proof}
+
+\begin{theorem}[Sudakov's inequality from the dual inequality]\label{thm:vanhandel:sudakov-dual}
+  \lean{ProbabilityTheory.exists_finset_forall_norm_sub_le_log_card_le}
+  \leanok
+  \uses{thm:vanhandel:dual-sudakov}
+\litsource{van Handel, Problem~6.3(h)--(k) and Theorem~6.5}
+Let $T\subseteq E$ be bounded and $\varepsilon>0$. Then there is a finite $F\subseteq T$ such that every point of $T$ has
+distance at most $\varepsilon$ to $F$, and $\log|F|\le720\,w(T)^2/\varepsilon^2$. Thus
+$\varepsilon\sqrt{\log|F|}\le27\,w(T)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F_0$ be a $\sqrt2\,\varepsilon$-net of $T$. For $y\in F_0$ apply
+Theorem~\ref{thm:vanhandel:dual-sudakov} to the points of $T$ in the ball of radius $\sqrt2\,\varepsilon$ around $y$, with
+$\varepsilon^2$ in place of $\varepsilon$. It gives at most $\exp(360\,w(T)^2/\varepsilon^2)$ points such that every $x$ in
+this part of $T$ satisfies $\langle x-y',x-y'\rangle\le\varepsilon^2$ for one of them, $y'$. So the logarithm of the size of
+a net increases by at most $360\,w(T)^2/\varepsilon^2$ when the scale decreases from $\sqrt2\,\varepsilon$ to
+$\varepsilon$. Repeat this, starting at the scale $2^{n/2}\varepsilon$, where one point is a net if $n$ is large. The
+bounds form a geometric series with ratio $\frac12$.
+\end{proof}
+
+The notes compare the covering numbers of $T$ through the polar set $T^\circ$ in parts~(h)--(j). The argument above works
+with the condition $\langle s-t,x-y\rangle\le\varepsilon$ directly, so the reductions to convex and to symmetric sets in
+parts~(b) and~(c) are not needed. The
+inequality for a Gaussian process, Corollary~\ref{cor:vanhandel:sudakov}, has its own proof.
+
 \section{Combinatorial dimension}
 
 A class $F$ of real functions on a set $X$ \emph{shatters the $\varepsilon$-cube} $s$, a finite set of pairs
@@ -5596,6 +6120,185 @@ integral of $\sqrt d$ is finite then $d$ vanishes from some point on. The lower 
 Theorem~\ref{thm:vanhandel:combinatorial-lower} at scale $4\varepsilon$, integrated.
 \end{proof}
 
+\section{Universality with any number of moments (van Handel, Problems~9.1--9.3)}\label{sec:vanhandel:lindeberg-moments}
+
+Theorem~9.2 of the notes, for independent variables with the same mean and variance, is Theorem~\ref{thm:sg:lindeberg}, where
+the variables have values in normed spaces. This section treats the exercises: moments which need not be equal, any number
+of equal moments, and the ground state of the Sherrington--Kirkpatrick model.
+
+\begin{theorem}[Replacing the factors of a product measure]\label{thm:vanhandel:pi-replacement}
+  \lean{MeasureTheory.norm_integral_pi_update_sub_le_integral,
+        MeasureTheory.norm_integral_pi_sub_integral_pi_le_sum}
+  \leanok
+\litsource{van Handel, proof of Theorem~9.2, in general form}
+Let $(\mu_k)$ and $(\nu_k)$ be two finite families of probability measures, $\mu_k$ and $\nu_k$ on a measurable space $F_k$, and
+let $f$ be a function on $\prod_kF_k$ with values in a normed space, integrable when each coordinate has the law $\mu_k$ or
+$\nu_k$. Suppose that, for all values $x$ of the other coordinates, the averages of $f$ over the coordinate $k$ with the laws
+$\mu_k$ and $\nu_k$ differ by at most $B_k(x)$, and that the mean of $B_k$ is at most $K_k$ for all choices of the laws of the
+coordinates from the two families. Then
+\[
+\Big\|\int f\,d\bigotimes_k\mu_k-\int f\,d\bigotimes_k\nu_k\Big\|\le\sum_kK_k .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace the factors one after the other. In each step integrate first over the coordinate that changes, and then over the
+others.
+\end{proof}
+
+\begin{lemma}[Taylor polynomials]\label{lem:vanhandel:taylor-norm}
+  \lean{ContDiff.norm_sub_sum_iteratedFDeriv_le}
+  \leanok
+\litsource{standard}
+Let $f$ be a $C^m$ function between real normed spaces, and let $\|D^mf\|\le M$ on the segment from $v$ to $v+y$. Then
+\[
+\Big\|f(v+y)-\sum_{j<m}\frac1{j!}D^jf(v)(y,\dots,y)\Big\|\le\frac M{m!}\|y\|^m .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For real $f$ this is the Lagrange form of the remainder. In general apply it to $\ell\circ f$ for the continuous linear
+functionals $\ell$ of norm at most one. So the space of values need not be complete.
+\end{proof}
+
+\begin{theorem}[The replacement method of order $m$]\label{thm:vanhandel:lindeberg-order}
+  \lean{ProbabilityTheory.norm_integral_sub_integral_le_add_of_norm_sub_le,
+        ProbabilityTheory.integrable_continuousMultilinearMap_apply_const,
+        ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_partialSum_le,
+        ProbabilityTheory.norm_integral_sub_integral_le_of_norm_iteratedFDeriv_le,
+        ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_iteratedFDeriv_le}
+  \leanok
+\litsource{van Handel, Problems~9.1(a) and~9.2(a), for random vectors}
+Let $(x_k)$ and $(y_k)$ be two families of independent random vectors, $x_k$ and $y_k$ with values in a separable normed space
+$F_k$, with $\mathbf E\|x_k\|^m<\infty$ and $\mathbf E\|y_k\|^m<\infty$. Let $f$ be a function on $\prod_kF_k$ which is $C^m$ in each block, with
+$\|D_k^mf\|\le L_k$. For all values of the other blocks and all $j<m$ let
+\[
+\big\|\mathbf E\,D^j_kf(x_k=0)(x_k,\dots,x_k)-\mathbf E\,D^j_kf(x_k=0)(y_k,\dots,y_k)\big\|\le\Delta_{k,j},
+\]
+where the averages are over the block $k$ only. If $f$ is integrable for each choice of the laws of the blocks, then
+\[
+\|\mathbf Ef(x)-\mathbf Ef(y)\|\le\sum_k\Big(\sum_{j<m}\frac{\Delta_{k,j}}{j!}
+  +\frac{L_k}{m!}\big(\mathbf E\|x_k\|^m+\mathbf E\|y_k\|^m\big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:pi-replacement, lem:vanhandel:taylor-norm}
+For one block, replace $f$ by its Taylor polynomial at $0$ of degree $m-1$. The error is at most $\frac{L_k}{m!}\|u\|^m$ by
+Lemma~\ref{lem:vanhandel:taylor-norm}, and the averages of the terms of the polynomial differ by at most $\Delta_{k,j}/j!$. Then
+use Theorem~\ref{thm:vanhandel:pi-replacement}.
+\end{proof}
+
+\begin{theorem}[Growth from the pure partial derivatives]\label{thm:vanhandel:separate-growth}
+  \lean{Polynomial.abs_eval_le_sum_abs_coeff_mul,
+        exists_forall_norm_le_mul_one_add_abs_pow,
+        exists_forall_norm_le_mul_prod_one_add_abs_pow,
+        MeasureTheory.stronglyMeasurable_of_forall_continuous_update,
+        ProbabilityTheory.integrable_pi_of_norm_iteratedDeriv_le}
+  \leanok
+\litsource{not in the notes, where the integrability of $f(X)$ is implicit}
+Let $f$ be a function on $\mathbb R^n$ which is $C^m$ in each coordinate separately, with
+$|\partial^mf/\partial x_k^m|\le L_k$. Nothing is assumed about the other derivatives, or about continuity of $f$ in all variables together. Then
+\[
+|f(x)|\le C\prod_k(1+|x_k|)^m
+\]
+for some constant $C$. In particular $f(X)$ is measurable and integrable if $X$ has independent coordinates with
+moments of order $m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:taylor-norm}
+For a function $g$ of one variable with $|g^{(m)}|\le L$, the Taylor polynomial $P$ of degree $m-1$ is determined by its values
+at the nodes $0,\dots,m-1$, by Lagrange interpolation. Hence
+\[
+|g(y)|\le c_m\Big(L+\sum_{a<m}|g(a)|\Big)(1+|y|)^m
+\]
+with a constant $c_m$ that depends only on $m$. This bound uses the values of $g$ at finitely many points, so it can be
+applied to one coordinate after the other: by induction over the set $S$ of free coordinates, $f$ is at most a multiple of
+$\prod_{k\in S}(1+|x_k|)^m$ when the coordinates outside $S$ are nodes. A function which is continuous in each coordinate is
+measurable, by induction over the coordinates.
+\end{proof}
+
+\begin{theorem}[Moments which need not be equal]\label{thm:vanhandel:lindeberg-real}
+  \lean{ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_iteratedDeriv_le,
+        ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_integral_pow_eq}
+  \leanok
+\litsource{van Handel, Problem~9.1(a) for $m=3$, and Problem~9.2(a)}
+Let $X$ and $Y$ be random vectors in $\mathbb R^n$ with independent coordinates and finite moments of order $m$. Let
+$f$ be $C^m$ in each coordinate with $|\partial^mf/\partial x_k^m|\le L_k$. For each $k$ and $j<m$ suppose that
+$\mathbf EX_k^j=\mathbf EY_k^j$, or that $|\partial^jf/\partial x_k^j|\le M_{k,j}$ where $x_k=0$. Then
+\[
+|\mathbf Ef(X)-\mathbf Ef(Y)|\le\sum_{k}\Big(\sum_{j<m}\frac{M_{k,j}}{j!}\big|\mathbf EX_k^j-\mathbf EY_k^j\big|
+ +\frac{L_k}{m!}\,\mathbf E\big[|X_k|^m+|Y_k|^m\big]\Big).
+\]
+If all moments of order less than $m$ are equal, only the terms with $L_k$ remain, and nothing is needed about the lower
+derivatives.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:lindeberg-order, thm:vanhandel:separate-growth}
+On the line, $D^jg(0)(u,\dots,u)=u^jg^{(j)}(0)$. Use Theorem~\ref{thm:vanhandel:lindeberg-order}. The integrability of $f$ is
+Theorem~\ref{thm:vanhandel:separate-growth}.
+\end{proof}
+
+\begin{theorem}[Fast rates in the central limit theorem]\label{thm:vanhandel:clt-fast}
+  \lean{ProbabilityTheory.norm_integral_comp_sum_smul_sub_integral_comp_sum_smul_le,
+        ProbabilityTheory.norm_integral_comp_sum_mul_sub_integral_gaussianReal_le,
+        ProbabilityTheory.norm_integral_comp_inv_sqrt_mul_sum_sub_integral_gaussianReal_le}
+  \leanok
+\litsource{van Handel, Problem~9.2(b), with arbitrary weights}
+\begin{enumerate}
+\item Let $X_i$ and $Y_i$, $i\le n$, be two families of independent real variables with the same moments of order less
+than $m$ and finite moments of order $m$. Let $w_1,\dots,w_n$ be vectors of a normed space $G$, and let $g$ be a $C^m$ function on
+$G$ with $\|D^mg\|\le L$. Then
+\[
+\Big\|\mathbf Eg\Big(\sum_iX_iw_i\Big)-\mathbf Eg\Big(\sum_iY_iw_i\Big)\Big\|
+ \le\frac L{m!}\sum_i\|w_i\|^m\,\mathbf E\big[|X_i|^m+|Y_i|^m\big].
+\]
+\item Let $\xi\sim N(0,1)$, and let $X_1,\dots,X_n$ be independent with $\mathbf EX_i^j=\mathbf E\xi^j$ for $j<m$ and
+$\mathbf E|X_i|^m<\infty$. Let $g$ be $C^m$ with $|g^{(m)}|\le L$, and $w\in\mathbb R^n$. Then
+\[
+\Big|\mathbf Eg\Big(\sum_iw_iX_i\Big)-\mathbf Eg\big(|w|\xi\big)\Big|\le\frac L{m!}\sum_i|w_i|^m\,\mathbf E\big[|X_i|^m+|\xi|^m\big].
+\]
+In particular, for identically distributed $X_i$ and $n\ge1$,
+\[
+\Big|\mathbf Eg\Big(\frac{X_1+\dots+X_n}{\sqrt n}\Big)-\mathbf Eg(\xi)\Big|\le n^{1-m/2}\,\frac L{m!}\,\mathbf E\big[|X_1|^m+|\xi|^m\big].
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:lindeberg-real}
+Apply Theorem~\ref{thm:vanhandel:lindeberg-real} to $f(x)=g(\sum_ix_iw_i)$, for which
+$\partial^mf/\partial x_i^m=D^mg(\sum_ix_iw_i)(w_i,\dots,w_i)$. For the second part, the sum $\sum_iw_i\xi_i$ of independent standard Gaussian variables has the law of $|w|\xi$.
+\end{proof}
+
+\begin{theorem}[Universality of the ground state energy]\label{thm:vanhandel:sk-ground-state}
+  \lean{ProbabilityTheory.abs_integral_max_sum_mul_sub_gaussian_le_rpow,
+        SpinGlasses.abs_integral_min_sk_sub_gaussian_le}
+  \leanok
+\litsource{van Handel, Problem~9.3(b), with a rate}
+\begin{enumerate}
+\item In the situation of Theorem~\ref{thm:mei:ground-state}, the difference of the two expected maxima is at most
+\[
+2\,(\log|S|)^{2/3}\Big(\sum_kA_k^3\,\mathbf E|X_k|^3\Big)^{1/3}.
+\]
+\item Let $X_{ij}$, $1\le i<j\le n$, be independent with mean zero, variance one and $\mathbf E|X_{ij}|^3\le\rho$, and let
+$g_{ij}$ be independent standard Gaussian variables. Then the expected ground state energies satisfy
+\[
+\Big|\mathbf E\min_{\sigma\in\{-1,1\}^n}n^{-3/2}\sum_{i<j}X_{ij}\sigma_i\sigma_j
+ -\mathbf E\min_{\sigma\in\{-1,1\}^n}n^{-3/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j\Big|\le2\rho^{1/3}n^{-1/6}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:mei:ground-state}
+Choose $\beta=(a/b)^{1/3}$ in $\beta^{-1}a+\beta^2b$, where $a=\log|S|$ and $b=\sum_kA_k^3\,\mathbf E|X_k|^3$. If $a$ or $b$
+vanishes, take a limit. For the second part, the minimum is the opposite of the maximum of $-H$, and $a=n\log2$, $A_k=n^{-3/2}$ and
+$b\le n^2\cdot n^{-9/2}\rho$.
+\end{proof}
+
 \section{Stein's method in any dimension (van Handel, Section~9.2)}\label{sec:vanhandel:stein}
 
 Let $\gamma$ be the standard Gaussian law of $\mathbb R^n$ and
@@ -6017,6 +6720,180 @@ which this theorem gives, because its proof keeps the decay of $H_t\delta_if$ fr
 The notes state Corollary~8.18 without conditions on $f$ and with an unspecified constant. Here $f$ is Lipschitz, which covers
 the maximum, and the constant is $2$. The lower bound of Example~8.20,
 which the notes state without proof, is Theorem~\ref{thm:vanhandel:gaussian-maximum-variance-lower}.
+\end{remark}
+
+\section{$L^q$ Poincar\'e inequalities and functions that are not Lipschitz (van Handel, Problems~8.5 and~8.6)}\label{sec:vanhandel:lq-poincare}
+
+A probability measure $\mu$ on a normed space satisfies the logarithmic Sobolev inequality with constant $C$ if
+$\mathrm{Ent}_\mu(f^2)\le2C\,\mathbf E_\mu\|\nabla f\|^2$ for smooth $f$. The standard Gaussian measure satisfies it with
+$C=1$ (Theorem~\ref{thm:vanhandel:gaussian-lsi}), and the notes treat this case. We write
+$\|\nabla f\|_q=(\mathbf E_\mu\|\nabla f\|^q)^{1/q}$.
+
+\begin{lemma}[Moments from entropy bounds]\label{lem:vanhandel:moments-entropy}
+  \lean{ProbabilityTheory.lpNorm_exp_sq_le_of_entropy_le}
+  \leanok
+\litsource{van Handel, Problem~8.5(a), in integrated form and for an abstract length of the gradient}
+Let $X$ be a bounded random variable, $q\ge2$, $C\ge0$ and $W\in L^q$ with $W\ge0$. Suppose that
+\[
+\mathrm{Ent}(e^{pX})\le\tfrac12Cp^2\,\mathbf E\big[e^{(p-2)X}W^2\big]\qquad\text{for }2<p<q.
+\]
+Then $f=e^X$ satisfies $\|f\|_q^2\le\|f\|_2^2+C(q-2)\|W\|_q^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $G(p)=\|f\|_p^2=(\mathbf Ee^{pX})^{2/p}$ has the derivative
+$G'(p)=2G(p)\,\mathrm{Ent}(e^{pX})/(p^2\,\mathbf Ee^{pX})$. By H\"older's inequality with the exponents $p/(p-2)$ and $p/2$,
+$\mathbf E[e^{(p-2)X}W^2]\le(\mathbf Ee^{pX})^{1-2/p}\|W\|_p^2$. Therefore $G'(p)\le C\|W\|_p^2\le C\|W\|_q^2$. Integrate from
+$2$ to $q$.
+\end{proof}
+
+\begin{theorem}[Square integrability from the gradient]\label{thm:vanhandel:poincare-memlp}
+  \lean{MeasureTheory.Measure.PoincareInequality.memLp_two}
+  \leanok
+\litsource{not stated in the notes; needed because $f$ is not assumed to be integrable below}
+Let $\mu$ be a probability measure that satisfies a Poincar\'e inequality for smooth functions in $L^2(\mu)$. Then every
+smooth $f$ with $\nabla f\in L^2(\mu)$ belongs to $L^2(\mu)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The functions $f_n=n\arctan(f/n)$ are bounded and smooth, $|\nabla f_n|\le|\nabla f|$, and $f_n\to f$. Their variances are
+bounded. The variance is half the mean of $(f_n(x)-f_n(y))^2$ over two independent points, so Fatou's lemma shows that $f$
+has finite variance.
+\end{proof}
+
+\begin{theorem}[The logarithmic Sobolev inequality implies the Poincar\'e inequality]\label{thm:vanhandel:lsi-poincare}
+  \lean{MeasureTheory.Measure.LogSobolevInequality.memLp_two_and_variance_le}
+  \leanok
+\litsource{standard; van Handel, Problem~8.5(c) uses the Gaussian Poincar\'e inequality at this place}
+Let $\mu$ be a probability measure on a normed space, of any dimension, that satisfies the logarithmic Sobolev inequality
+with constant $C$. If $f$ is smooth and $\nabla f\in L^2(\mu)$, then $f\in L^2(\mu)$ and
+$\mathrm{Var}_\mu(f)\le C\,\mathbf E_\mu\|\nabla f\|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:poincare-memlp}
+Let $f$ be bounded. The inequality for $1+tf$ is $\mathrm{Ent}_\mu((1+tf)^2)\le2Ct^2\,\mathbf E_\mu\|\nabla f\|^2$. Divide
+by $2t^2$ and let $t\to0$: the left side converges to $\mathrm{Var}_\mu(f)$. For general $f$ use the truncations of
+Theorem~\ref{thm:vanhandel:poincare-memlp}.
+\end{proof}
+
+\begin{theorem}[$L^q$ Poincar\'e inequalities]\label{thm:vanhandel:lq-poincare}
+  \lean{MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sq_le,
+        MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sub_integral_sq_le}
+  \leanok
+\litsource{van Handel, Problem~8.5(b) and~(c), stated there for the standard Gaussian measure}
+Let $\mu$ satisfy the logarithmic Sobolev inequality with constant $C\ge0$, let $q\ge2$, and let $f$ be smooth with
+$\nabla f\in L^q(\mu)$.
+\begin{enumerate}
+\item If $f\in L^2(\mu)$, then $f\in L^q(\mu)$ and $\|f\|_q^2\le\|f\|_2^2+C(q-2)\|\nabla f\|_q^2$.
+\item Without assuming $f\in L^2(\mu)$, $f\in L^q(\mu)$ and $\|f-\mathbf E_\mu f\|_q\le\sqrt{C(q-1)}\,\|\nabla f\|_q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:moments-entropy, thm:vanhandel:lsi-poincare}
+Let $f$ be bounded and $\delta>0$. Apply Lemma~\ref{lem:vanhandel:moments-entropy} to $X=\frac12\log(f^2+\delta)$ and
+$W=\|\nabla f\|$. Its hypothesis is the logarithmic Sobolev inequality for $e^{pX/2}$, since
+$\|\nabla X\|\le e^{-X}\|\nabla f\|$. As $|f|\le e^X$ and $\mathbf Ee^{2X}=\mathbf Ef^2+\delta$, the limit $\delta\to0$ gives
+the first part. For general $f$ use the truncations $n\arctan(f/n)$ and Fatou's lemma.
+
+For the second part, Theorem~\ref{thm:vanhandel:lsi-poincare} gives $f\in L^2(\mu)$ and
+$\|f-\mathbf E_\mu f\|_2^2\le C\|\nabla f\|_2^2\le C\|\nabla f\|_q^2$. Apply the first part to $f-\mathbf E_\mu f$.
+\end{proof}
+
+\begin{theorem}[Reversible chains, product spaces and the cube]\label{thm:vanhandel:lq-poincare-chain}
+  \lean{ProbabilityTheory.Kernel.IsReversible.lpNorm_sq_le,
+        ProbabilityTheory.Kernel.IsReversible.lpNorm_sub_integral_sq_le,
+        ProbabilityTheory.Kernel.isReversible_coordinateKernel_const,
+        ProbabilityTheory.Kernel.integral_coordinateKernel_const,
+        ProbabilityTheory.lpNorm_sub_integral_pi_sq_le,
+        ProbabilityTheory.lpNorm_sub_integral_pi_bool_sq_le}
+  \leanok
+\litsource{van Handel, Problem~8.5(d), stated there for the uniform measure on the cube}
+\begin{enumerate}
+\item Let $\kappa$ be a kernel on a finite set, reversible for the probability measure $\pi$, with
+$c\,\mathrm{Ent}_\pi(g^2)\le\mathcal E(g,g)$ for all $g$ and some $c>0$. Put
+$(\Gamma f)(x)^2=\sum_y\kappa(x,y)(f(x)-f(y))^2$. Then for $q\ge2$
+\[
+\|f\|_q^2\le\|f\|_2^2+\frac{q-2}{2c}\|\Gamma f\|_q^2,\qquad
+\|f-\mathbf E_\pi f\|_q^2\le\frac{q-1}{2c}\|\Gamma f\|_q^2 .
+\]
+\item Let $\pi=\bigotimes_i\pi_i$ on a finite product of finite sets, and $c\,\mathrm{Ent}_{\pi_i}(g^2)\le\mathrm{Var}_{\pi_i}(g)$
+for all $i$ and $g$. Then the second inequality holds with
+$(\Gamma f)(x)^2=\sum_i\int(f(x)-f(x_1,\dots,y_i,\dots,x_n))^2\,\pi_i(dy_i)$.
+\item For the uniform measure on $\{0,1\}^n$ and $D_if=f(x_i=1)-f(x_i=0)$,
+\[
+\|f-\mathbf Ef\|_q\le\sqrt{\tfrac{q-1}2}\,\Big\|\Big(\sum_i(D_if)^2\Big)^{1/2}\Big\|_q .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:moments-entropy}
+The chain rule is replaced by the inequality
+$(e^{pa/2}-e^{pb/2})^2\le\frac{p^2}4e^{(p-2)a}(e^a-e^b)^2$ for $b\le a$ and $p\ge2$, which follows from Bernoulli's
+inequality. In the sum $\mathcal E(e^{pX/2},e^{pX/2})$ the pairs $(x,y)$ and $(y,x)$ have the same weight, since the chain is
+reversible. So it is enough to sum over the pairs with $X(y)\le X(x)$, with weight $1$ in place of $\frac12$, and
+\[
+c\,\mathrm{Ent}_\pi(e^{pX})\le\tfrac{p^2}4\,\mathbf E_\pi\big[e^{(p-2)X}(\Gamma e^X)^2\big].
+\]
+Apply Lemma~\ref{lem:vanhandel:moments-entropy} with constant $1/(2c)$ to $e^X=|f|+\delta$, for which
+$\Gamma e^X\le\Gamma f$, and let $\delta\to0$. For the second inequality use
+$2c\,\mathrm{Var}_\pi(f)\le\mathcal E(f,f)=\frac12\|\Gamma f\|_2^2$. Part~2 is the chain that redraws each coordinate
+at rate $1$. Its logarithmic Sobolev constant is not smaller than that of the factors. For part~3 the constant of a fair
+coin is $c=\frac12$, and redrawing a coordinate changes it with probability $\frac12$.
+\end{proof}
+
+\begin{lemma}[Markov's inequality for a moment]\label{lem:vanhandel:moment-markov}
+  \lean{ProbabilityTheory.measureReal_le_exp_neg_of_exp_one_mul_lpNorm_le}
+  \leanok
+\litsource{van Handel, hint to Problem~8.6(b)}
+If $q>0$, $t>0$ and $e\|X\|_q\le t$, then $\mathbf P[|X|\ge t]\le e^{-q}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$\mathbf P[|X|\ge t]\le t^{-q}\,\mathbf E|X|^q\le e^{-q}$.
+\end{proof}
+
+\begin{theorem}[Concentration of functions with a bounded higher derivative]\label{thm:vanhandel:higher-order}
+  \lean{ProbabilityTheory.memLp_and_lpNorm_sub_integral_le_sum_iteratedDeriv,
+        ProbabilityTheory.measureReal_le_abs_sub_integral_le_exp_of_iteratedDeriv}
+  \leanok
+\litsource{van Handel, Problem~8.6, stated there for the standard Gaussian measure}
+Let $\mu$ be a probability measure on $\mathbb R$ that satisfies the logarithmic Sobolev inequality with constant $C$, let
+$f$ be smooth, and $d\ge1$.
+\begin{enumerate}
+\item If $q\ge2$ and $f^{(d)}\in L^q(\mu)$, then $f\in L^q(\mu)$ and, with $r=\sqrt{C(q-1)}$,
+\[
+\|f-\mathbf E_\mu f\|_q\le\sum_{k=1}^{d-1}r^k\,\big|\mathbf E_\mu f^{(k)}\big|+r^d\,\|f^{(d)}\|_q .
+\]
+\item Let $C>0$, $|f^{(d)}|\le M$, $t>0$ and $u\ge0$. If $|\mathbf E_\mu f^{(k)}|\,u^k\le t$ for $1\le k\le d-1$ and
+$Mu^d\le t$, then
+\[
+\mathbf P_\mu\big[|f-\mathbf E_\mu f|\ge t\big]\le\exp\Big(1-\frac{u^2}{C\,e^2d^2}\Big).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:lq-poincare, lem:vanhandel:moment-markov}
+For the first part, $\|f-\mathbf E_\mu f\|_q\le r\|f'\|_q\le r|\mathbf E_\mu f'|+r\|f'-\mathbf E_\mu f'\|_q$ by
+Theorem~\ref{thm:vanhandel:lq-poincare}. Use induction on $d$, applied to $f'$.
+
+For the second part put $s=u^2/(Ce^2d^2)$. If $s\le1$, the bound is at least $1$. Otherwise take $q=1+s\ge2$, so that
+$r=u/(ed)$. Each of the $d$ terms of the first part is at most $(ed)^{-k}t\le t/(ed)$, so
+$e\|f-\mathbf E_\mu f\|_q\le t$, and Lemma~\ref{lem:vanhandel:moment-markov} gives the bound $e^{-1-s}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:higher-order}
+The largest $u$ allowed in the second part satisfies
+\[
+u^2=\min_{1\le k\le d-1}\Big(\frac t{|\mathbf E_\mu f^{(k)}|}\Big)^{2/k}\wedge\Big(\frac t{\|f^{(d)}\|_\infty}\Big)^{2/d},
+\]
+which is the quantity $\eta_{f,d}(t)$ of the notes. Terms with a zero denominator impose no condition; the form with $u$
+avoids the convention $t/0=\infty$. The constant is $C_d=e^2d^2$ for the Gaussian measure. The result is for
+the line, as in the notes. In higher dimension the iteration needs the first inequality of
+Theorem~\ref{thm:vanhandel:lq-poincare} for functions with values in a Hilbert space.
 \end{remark}
 
 \section{Normal approximation of eigenvalue statistics (van Handel, Section~9.3)}\label{sec:vanhandel:trace-clt}
@@ -6862,17 +7739,33 @@ the lower bound $(r/\varepsilon)^n$ for the covering numbers of a ball in any no
 (\texttt{TauCeti.div\_pow\_finrank\_le\_externalCoveringNumber\_closedBall}, Lemma~5.13), the derivative along the interpolation between two Gaussian laws
 (\texttt{TauCeti.Probability.hasDerivAt\_integral\_multivariateGaussian\_interpolate}, Lemma~6.9), and the multivariate central
 limit theorem under Lindeberg's condition (\texttt{TauCeti.tendstoInDistribution\_sum\_of\_lindeberg}, which contains
-Lemma~7.1), and the VC dimension $1$ of a chain of sets (\texttt{Set.vcDimSet\_eq\_one\_of\_isChain}, Example~7.13). From Chapter~8: the logarithmic Sobolev inequality of a law on two points with its optimal constant
+Lemma~7.1), and the VC dimension $1$ of a chain of sets (\texttt{Set.vcDimSet\_eq\_one\_of\_isChain}, Example~7.13). Also from Chapter~6: the norm of a Gaussian matrix is at most
+$\sqrt m+\sqrt n$ in the mean
+(\texttt{TauCeti.Probability.integral\_l2\_opNorm\_toMatrix\_le}, Problem~6.1(b) and~(c); the lower bound of part~(a) is in
+Section~\ref{sec:vanhandel:dual-sudakov}), Gordon's comparison theorem
+(\texttt{TauCeti.Probability.gordon}, \texttt{TauCeti.Probability.gordon\_integral}, Problem~6.2(a) and~(b); see
+Theorem~\ref{thm:gordon-compact} for compact index sets), and the smallest singular value of a Gaussian matrix
+(Theorem~\ref{thm:mei:least-singular-value}, Problem~6.2(c)). From Chapter~8: the logarithmic Sobolev inequality of a law on two points with its optimal constant
 (\texttt{MeasureTheory.Measure.twoPointConstant\_mul\_entropy\_sq\_le\_variance}, Lemma~8.15 and Problem~8.3; the constant is
 $(1-2p)/\log((1-p)/p)$, and the one of Lemma~8.15 is weaker) and its tensorization
-(\texttt{ProbabilityTheory.Kernel.logSobolevConstant\_coordinateKernel}, Example~8.14). From Chapter~9: the rate of the central limit theorem in $W_1$ for independent summands
-(\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le}, compare Example~9.16).
+(\texttt{ProbabilityTheory.Kernel.logSobolevConstant\_coordinateKernel}, Example~8.14), and the Khintchine inequalities with the constant $\sqrt{q-1}$
+(\texttt{TauCeti.rademacherMoment\_le\_sqrt\_mul}, Problem~8.7). From Chapter~9: the rate of the central limit theorem in $W_1$ for independent summands
+(\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le}, compare Example~9.16),
+the semicircle law for Wigner matrices whose diagonal entries have any mean and variance, as long as their mean squares are
+$o(n)$ on average
+(\texttt{TauCeti.Probability.wigner\_semicircle\_in\_probability\_of\_lindeberg}, Problem~9.1(b)), the comparison of the minimum with the
+log-partition function (Theorem~\ref{thm:mei:ground-state}, Problem~9.3(a)), and the fact that vague convergence to a
+probability measure is weak convergence
+(\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_of\_forall\_integral\_tendsto\_of\_hasCompactSupport}, Problem~9.4(e), on
+locally compact spaces).
 
 \section{Errata of the source}\label{sec:vanhandel:errata}
 
 \begin{itemize}
 \item Problem~3.9(c): the bound $e^{-nt^2/8C^2}$ is false for $t=Cn^{-1/2}$, $n=1$ and a random sign. It holds for
   $t\ge2Cn^{-1/2}$; see Theorem~\ref{thm:vanhandel:hilbert-hoeffding-false}.
+\item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
+  normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single
   set of probability in $(0,1)$; see Theorem~\ref{thm:vanhandel:vc-zero}.
 \item Lemma~7.53: stated for an arbitrary measure space, it fails for a measure of mass $8$ on one point; a mass
