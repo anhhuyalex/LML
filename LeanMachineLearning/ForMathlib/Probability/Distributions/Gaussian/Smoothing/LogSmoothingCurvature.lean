@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianSmoothingLogDeriv
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The second derivative of the logarithm of a Gaussian smoothing
@@ -105,8 +106,7 @@ theorem neg_one_div_sq_le_deriv_deriv_log_integral_comp_add_gaussianReal {g : �
   let v : NNReal := .mk (s ^ 2) (sq_nonneg s)
   have e (x : ℝ) : ∫ ξ, g (x + s * ξ) ∂gaussianReal 0 1 = ∫ z, g z ∂gaussianReal x v := by
     have h : (gaussianReal 0 1).map (fun ξ => x + s * ξ) = gaussianReal x v := by
-      rw [show (fun ξ => x + s * ξ) = (x + ·) ∘ (s * ·) from rfl, ← Measure.map_map (by fun_prop)
-        (by fun_prop), gaussianReal_map_const_mul, gaussianReal_map_const_add]
+      rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul]
       simp [v]
     rw [← h, integral_map (by fun_prop) hg.aestronglyMeasurable]
   have hv : v ≠ 0 := fun h => hs (pow_eq_zero_iff two_ne_zero |>.1 (congrArg NNReal.toReal h))

@@ -5814,6 +5814,27 @@ Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{
 
 If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
 
+\begin{lemma}[Standard Gaussian pairs with nearby correlations]\label{lem:pp:correlation-comparison}
+  \lean{ProbabilityTheory.abs_sq_sub_mul_div_sub_le,
+        ProbabilityTheory.gaussianPDFReal_mul_le,
+        ProbabilityTheory.restrict_gaussianReal_mul_le_smul,
+        ProbabilityTheory.setLIntegral_correlated_gaussian_le}
+  \leanok
+\litsource{No source found for this form; it is a direct comparison of two Gaussian densities}
+Let $c>0$ and let $r,s$ be numbers with $r^2,s^2\le1-c$. Let $\theta$ have any $\sigma$-finite law, and let $z,G$ be independent standard Gaussian variables, independent of $\theta$. For $t\in\{r,s\}$ put $w_t=tz+\sqrt{1-t^2}\,G$. Then for every $L$ and every measurable $h\ge0$, with values in $[0,\infty]$,
+\[
+ \mathbb E\big[h(\theta,z,w_r)\,\mathbf 1_{\{|z|\le L,\,|w_r|\le L\}}\big]\le\frac1{\sqrt c}\,\exp\Big(\frac{4L^2|r-s|}{c^2}\Big)\,\mathbb E\,h(\theta,z,w_s).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Given $z$, the variable $w_t$ has the density $(2\pi(1-t^2))^{-1/2}e^{-g(t)}$ at $w$, with $g(t)=\frac{(w-tz)^2}{2(1-t^2)}$. A computation gives
+\[
+ g(s)-g(r)=\frac{(s-r)\big(\frac12(w^2+z^2)(s+r)-zw(1+rs)\big)}{(1-s^2)(1-r^2)}.
+\]
+For $|z|,|w|\le L$ the second factor of the numerator is at most $4L^2$ in absolute value, and the denominator is at least $c^2$. So $|g(s)-g(r)|\le4L^2|r-s|/c^2$. The ratio of the normalizing factors is $\sqrt{(1-s^2)/(1-r^2)}\le1/\sqrt c$. Multiply the two bounds, and integrate over $w$ and then over $(\theta,z)$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -5830,6 +5851,8 @@ The order of the infimum over the field and the supremum over the path matters. 
 where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed $s$ with $|s|<1$ and large $n$, the set $A_n$ requires $|G|\ge|s-1/n|\,n^2-1\ge n-1$ if $s=0$, and a larger bound of order $n^2$ if $s\ne0$. On the other hand $p_n(1/n)\ge\mathbb P(n^2\le z\le n^2+1)\,\mathbb P(|G|\le1)$. So $p_n(s)/p_n(1/n)$ is summable, and $f$ is integrable at the overlap $s$. For $s=\pm1$ the sets $A_n$ have probability $0$. Since $f\le0$, all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. But if $|g|\le B$ and $|g-f|\le\varphi$, then at the overlap $1/n$ the mean of $\varphi$ is at least $1-B\,p_n(1/n)$, which tends to $1$. So no bounded function replaces $f$ at all overlaps with a mean error less than $1$.
 
 \emph{What is left.} The example is a limit of the method, not a counterexample to the formula: a configuration can avoid rare patterns with a large cost. We do not know whether the formula holds whenever the conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. A rate of convergence in $N$ is also open.
+
+One observation supports the formula. The $M\le CN$ fields of one configuration are typically all of order $\sqrt{\log N}$. By Lemma~\ref{lem:pp:correlation-comparison} with $L^2$ of order $\log N$, the laws of the pairs $(z,w)$ are comparable for all overlaps at a distance of order $1/\log N$ from $s$. So for a lower bound at the overlap $s$ the conditions at this single overlap may be enough. This is not proved.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
