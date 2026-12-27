@@ -64,16 +64,11 @@ theorem exists_forall_abs_le_of_norm_iteratedDeriv_le {Θ : Type*} {f : Θ → �
   have h1 := fun θ => norm_iteratedDeriv_le_of_forall_lt_norm (hf θ) (hR θ) (hD θ)
     (one_le_two.trans hn)
   have h2 := fun θ => norm_iteratedDeriv_le_of_forall_lt_norm (hf θ) (hR θ) (hD θ) hn
-  have hz := fun θ x => iteratedDeriv_eq_zero_of_forall_lt_norm (hR θ) 1 (x := x)
   simp only [iteratedDeriv_succ, iteratedDeriv_zero, iteratedDeriv_one, Real.norm_eq_abs]
-    at h0 h1 h2 hz
+    at h0 h1 h2
   refine ⟨_, _, |D * (2 * |R| + 1) ^ (n - 2) + |R| * (D * (2 * |R| + 1) ^ (n - 1))|, h0, h1,
-    abs_nonneg _, fun θ x => ((abs_sub _ _).trans (add_le_add (h2 θ x) ?_)).trans (le_abs_self _)⟩
-  have h3 := (abs_nonneg _).trans (h1 θ x)
-  rw [abs_mul]
-  by_cases hx : R < |x|
-  · rw [hz θ x hx, abs_zero, mul_zero]; positivity
-  · exact mul_le_mul ((not_lt.1 hx).trans (le_abs_self R)) (h1 θ x) (abs_nonneg _) (abs_nonneg _)
+    abs_nonneg _, fun θ x => ((abs_sub _ _).trans (add_le_add (h2 θ x)
+      (norm_smul_deriv_le_of_forall_lt_norm (hR θ) (h1 θ) x))).trans (le_abs_self _)⟩
 
 /-- If a function is close to a quadratic polynomial, then its mean is close to the mean of the
 polynomial. -/

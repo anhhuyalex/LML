@@ -32,8 +32,14 @@ many replicas converge to the average of the observable in the limit.
   that is constant in the limit converges in mean square.
 * `MeasureTheory.Measure.tendsto_integral_comp_pair_of_tendsto_integral_sq_sub`: continuous
   functions of an observable of two replicas that concentrates at a point.
+* `MeasureTheory.Measure.tendsto_integral_integral_of_tendsto_integral_sq_sub`: the mean of an
+  observable of one replica that concentrates at a point.
+* `MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_abs_sub_le`: the concentration in mean
+  square of an observable that is uniformly close to a concentrated observable.
 * `MeasureTheory.Measure.exists_tendsto_ultrafilter_bind_map_infinitePi`: the laws of arrays with
   values in a compact set converge along every ultrafilter.
+* `ProbabilityTheory.tendsto_integral_measureReal_le_abs_sub`: if a bounded observable concentrates
+  in mean square, then the mean mass of the points far from the limit tends to zero.
 * `ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem`: if the mean mass of random sets
   tends to zero, then a replica is asymptotically not in these sets.
 * `ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_dist`: an observable that
@@ -218,6 +224,56 @@ theorem tendsto_integral_comp_pair_of_tendsto_integral_sq_sub {ι E : Type*} {l 
         (.of_forall fun i => ae_of_all _ (hgC i))).congr fun i => ?_
   exact integral_bind_prod (hG i) (hG i) (hgm i) (hgC i)
 
+/-- If the observables `D i` of one replica are uniformly bounded and the mean of `(D i - c) ^ 2`
+under the random probability measures `G i ω` tends to `0`, then the mean of `D i` tends to `c`. -/
+theorem tendsto_integral_integral_of_tendsto_integral_sq_sub {ι : Type*} {l : Filter ι}
+    {Ω S : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [∀ i, MeasurableSpace (S i)]
+    {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {G : ∀ i, Ω i → Measure (S i)}
+    [∀ i ω, IsProbabilityMeasure (G i ω)] (hG : ∀ i, Measurable (G i)) {D : ∀ i, S i → ℝ}
+    (hD : ∀ i, Measurable (D i)) {K : ℝ} (hK : ∀ i s, |D i s| ≤ K) {c : ℝ}
+    (h : Tendsto (fun i => ∫ ω, ∫ s, (D i s - c) ^ 2 ∂G i ω ∂P i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, ∫ s, D i s ∂G i ω ∂P i) l (𝓝 c) := by
+  have h1 := tendsto_integral_comp_pair_of_tendsto_integral_sq_sub hG (D := fun i s _ => D i s)
+    (fun i => (hD i).comp measurable_fst) (fun i s _ => hK i s) continuous_id
+    (by simpa only [integral_const, probReal_univ, one_smul] using h)
+  simpa only [integral_const, probReal_univ, one_smul, id_eq] using h1
+
+/-- **Observables that are uniformly close concentrate at the same point.** If the mean of
+`(D' i - c) ^ 2` under the random probability measures `G i ω` tends to `0`, and if
+`|D i - D' i| ≤ δ i` for numbers `δ i → 0`, then the mean of `(D i - c) ^ 2` tends to `0`. -/
+theorem tendsto_integral_integral_sq_sub_of_abs_sub_le {ι : Type*} {l : Filter ι} {Ω S : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] [∀ i, MeasurableSpace (S i)] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {G : ∀ i, Ω i → Measure (S i)}
+    [∀ i ω, IsProbabilityMeasure (G i ω)] (hG : ∀ i, Measurable (G i)) {D D' : ∀ i, S i → ℝ}
+    (hD : ∀ i, Measurable (D i)) (hD' : ∀ i, Measurable (D' i)) {K : ℝ} (hK : ∀ i s, |D i s| ≤ K)
+    (hK' : ∀ i s, |D' i s| ≤ K) {δ : ι → ℝ} (hδ : Tendsto δ l (𝓝 0))
+    (hle : ∀ i s, |D i s - D' i s| ≤ δ i) {c : ℝ}
+    (h : Tendsto (fun i => ∫ ω, ∫ s, (D' i s - c) ^ 2 ∂G i ω ∂P i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, ∫ s, (D i s - c) ^ 2 ∂G i ω ∂P i) l (𝓝 0) := by
+  have hprob (i) : IsProbabilityMeasure ((P i).bind (G i)) :=
+    isProbabilityMeasure_bind (hG i).aemeasurable (ae_of_all _ fun ω => inferInstance)
+  have hint (i) {E : S i → ℝ} (hE : Measurable E) (hEK : ∀ s, |E s| ≤ K) :
+      Integrable (fun s => (E s - c) ^ 2) ((P i).bind (G i)) :=
+    .of_bound (by fun_prop) ((K + |c|) ^ 2) (ae_of_all _ fun s => by
+      rw [norm_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) ((abs_sub _ _).trans (by grw [hEK s])) 2)
+  have e (i) {E : S i → ℝ} (hE : Measurable E) (hEK : ∀ s, |E s| ≤ K) :=
+    Measure.integral_bind (hG i).aemeasurable (hint i hE hEK)
+  replace h := h.congr fun i => (e i (hD' i) (hK' i)).symm
+  refine Tendsto.congr (fun i => e i (hD i) (hK i)) ?_
+  refine squeeze_zero (fun i => integral_nonneg fun s => sq_nonneg _) (fun i => ?_)
+    (by simpa using (h.const_mul 2).add ((hδ.pow 2).const_mul 2))
+  calc _ ≤ ∫ s, (2 * (D' i s - c) ^ 2 + 2 * δ i ^ 2) ∂(P i).bind (G i) := by
+        refine integral_mono (hint i (hD i) (hK i))
+          (((hint i (hD' i) (hK' i)).const_mul 2).add (integrable_const _)) fun s => ?_
+        have h1 : (D i s - D' i s) ^ 2 ≤ δ i ^ 2 :=
+          sq_le_sq' (abs_le.1 (hle i s)).1 (abs_le.1 (hle i s)).2
+        dsimp only
+        linarith [sq_nonneg ((D i s - D' i s) - (D' i s - c))]
+    _ = _ := by
+        rw [integral_add ((hint i (hD' i) (hK' i)).const_mul 2) (integrable_const _)]
+        simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
+
 /-- **The laws of bounded arrays converge along every ultrafilter.** If the arrays `Φ i ω σ`
 eventually take their values in one compact set, their laws converge weakly along the ultrafilter.
 -/
@@ -263,6 +319,53 @@ theorem _root_.ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem {ι
   rw [ofReal_measureReal, ← Measure.map_apply (by fun_prop) (hB i),
     (measurePreserving_eval_infinitePi (fun _ : T => G i a) k).map_eq]
 
+/-- **Markov's inequality for random measures, in the limit.** If the mean distance of the bounded
+observable `D i` to `c` tends to zero, first under the random measure `G i a` and then in `a`, then
+so does the mean mass of the points at which this distance is at least `ε`. -/
+theorem _root_.ProbabilityTheory.tendsto_integral_measureReal_le_dist
+    {ι E : Type*} {l : Filter ι} {S A : ι → Type*} [∀ i, MeasurableSpace (S i)]
+    [∀ i, MeasurableSpace (A i)] [PseudoMetricSpace E] {μ : ∀ i, Measure (A i)}
+    [∀ i, IsFiniteMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
+    [∀ i a, IsProbabilityMeasure (G i a)] (hG : ∀ i, Measurable (G i)) {D : ∀ i, S i → E} {c : E}
+    (hD : ∀ i, Measurable fun s => dist (D i s) c) {K : ℝ} (hK : ∀ i s, dist (D i s) c ≤ K)
+    (h : Tendsto (fun i => ∫ a, ∫ s, dist (D i s) c ∂G i a ∂μ i) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => ∫ a, (G i a).real {s | ε ≤ dist (D i s) c} ∂μ i) l (𝓝 0) := by
+  have (i : ι) : IsFiniteMeasure ((μ i).bind (G i)) :=
+    ⟨by rw [Measure.bind_apply .univ (hG i).aemeasurable]; simp⟩
+  have hint (i : ι) : Integrable (fun s => dist (D i s) c) ((μ i).bind (G i)) :=
+    .of_bound (hD i).aestronglyMeasurable K (ae_of_all _ fun s => by simpa using hK i s)
+  have hB (i : ι) : MeasurableSet {s | ε ≤ dist (D i s) c} :=
+    measurableSet_le measurable_const (hD i)
+  have h1 := tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall hint)
+    (by simpa only [abs_dist, Measure.integral_bind (hG _).aemeasurable (hint _)] using h) hε
+  refine h1.congr fun i => ?_
+  have h2 : Integrable ({s | ε ≤ dist (D i s) c}.indicator (1 : S i → ℝ)) ((μ i).bind (G i)) :=
+    (integrable_const (1 : ℝ)).indicator (hB i)
+  simpa only [integral_indicator_one (hB i), abs_dist] using
+    Measure.integral_bind (hG i).aemeasurable h2
+
+/-- **Chebyshev's inequality for random measures, in the limit.** If the mean of `(D i - c)²` for
+the bounded real observable `D i` tends to zero, first under the random measure `G i a` and then in
+`a`, then so does the mean mass of the points with `ε ≤ |D i - c|`. -/
+theorem _root_.ProbabilityTheory.tendsto_integral_measureReal_le_abs_sub
+    {ι : Type*} {l : Filter ι} {S A : ι → Type*} [∀ i, MeasurableSpace (S i)]
+    [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)} [∀ i, IsFiniteMeasure (μ i)]
+    {G : ∀ i, A i → Measure (S i)} [∀ i a, IsProbabilityMeasure (G i a)]
+    (hG : ∀ i, Measurable (G i)) {D : ∀ i, S i → ℝ} {c : ℝ} (hD : ∀ i, Measurable (D i)) {K : ℝ}
+    (hK : ∀ i s, |D i s| ≤ K)
+    (h : Tendsto (fun i => ∫ a, ∫ s, (D i s - c) ^ 2 ∂G i a ∂μ i) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => ∫ a, (G i a).real {s | ε ≤ |D i s - c|} ∂μ i) l (𝓝 0) := by
+  have hdist (x : ℝ) : dist ((x - c) ^ 2) 0 = (x - c) ^ 2 := by rw [Real.dist_0_eq_abs, abs_sq]
+  have hsq (x : ℝ) : ε ^ 2 ≤ (x - c) ^ 2 ↔ ε ≤ |x - c| := by
+    rw [sq_le_sq, abs_of_pos hε]
+  have h1 := tendsto_integral_measureReal_le_dist hG (D := fun i s => (D i s - c) ^ 2) (c := 0)
+    (fun i => by simpa only [hdist] using ((hD i).sub_const c).pow_const 2) (K := (K + |c|) ^ 2)
+    (fun i s => by
+      rw [hdist, ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by gcongr; exact hK i s)) 2)
+    (by simpa only [hdist] using h) (pow_pos hε 2)
+  simpa only [hdist, hsq] using h1
+
 /-- **An observable that concentrates converges along the samples.** If the mean distance of the
 bounded observable `D i` to `c` tends to zero, first under the random measure `G i a` and then in
 `a`, then the values of `D i` at the points of a sample converge to `c` in probability. -/
@@ -275,21 +378,10 @@ theorem _root_.ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_in
     (h : Tendsto (fun i => ∫ a, ∫ s, dist (D i s) c ∂G i a ∂μ i) l (𝓝 0)) {T : Type*} (k : T) :
     Tendsto (fun x : Σ i, T → S i => D x.1 (x.2 k)) (asymptoticallyLikely l fun i =>
       (μ i).bind fun a => Measure.infinitePi fun _ : T => G i a) (𝓝 c) := by
-  have (i : ι) : IsFiniteMeasure ((μ i).bind (G i)) :=
-    ⟨by rw [Measure.bind_apply .univ (hG i).aemeasurable]; simp⟩
-  have hint (i : ι) : Integrable (fun s => dist (D i s) c) ((μ i).bind (G i)) :=
-    .of_bound (hD i).aestronglyMeasurable K (ae_of_all _ fun s => by simpa using hK i s)
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  have hB (i : ι) : MeasurableSet {s | ε ≤ dist (D i s) c} :=
-    measurableSet_le measurable_const (hD i)
-  have h1 := tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall hint)
-    (by simpa only [abs_dist, Measure.integral_bind (hG _).aemeasurable (hint _)] using h) hε
-  refine (eventually_asymptoticallyLikely_eval_notMem hG hB (h1.congr fun i => ?_) k).mono
-    fun x hx => not_le.1 fun hle => hx (Set.mem_setOf_eq ▸ hle)
-  have h2 : Integrable ({s | ε ≤ dist (D i s) c}.indicator (1 : S i → ℝ)) ((μ i).bind (G i)) :=
-    (integrable_const (1 : ℝ)).indicator (hB i)
-  simpa only [integral_indicator_one (hB i), abs_dist] using
-    Measure.integral_bind (hG i).aemeasurable h2
+  exact Metric.tendsto_nhds.2 fun ε hε => (eventually_asymptoticallyLikely_eval_notMem hG
+    (fun i => measurableSet_le measurable_const (hD i))
+    (tendsto_integral_measureReal_le_dist hG hD hK h hε) k).mono
+      fun x hx => not_le.1 fun hle => hx (Set.mem_ofPred_eq ▸ hle)
 
 /-- **An observable that concentrates in mean square converges along the samples.** If the mean of
 `(D i - c)²` for the bounded real observable `D i` tends to zero, first under the random measure

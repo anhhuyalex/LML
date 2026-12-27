@@ -184,6 +184,19 @@ theorem iteratedDeriv_eq_zero_of_forall_lt_norm [NontriviallyNormedField 𝕜] [
     (continuous_norm.continuousAt.eventually_const_lt hx).mono hR
   rw [h.iteratedDeriv_eq j, iteratedDeriv_const, ite_self]
 
+/-- If `f` vanishes outside the closed ball of radius `R` and its derivative is at most `D`, then
+`x f' x` is at most `|R| D`. -/
+theorem norm_smul_deriv_le_of_forall_lt_norm [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    {f : 𝕜 → F} {R D : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0) (hD : ∀ x, ‖deriv f x‖ ≤ D) (x : 𝕜) :
+    ‖x • deriv f x‖ ≤ |R| * D := by
+  rw [norm_smul]
+  by_cases hx : R < ‖x‖
+  · have h := iteratedDeriv_eq_zero_of_forall_lt_norm hR 1 hx
+    rw [iteratedDeriv_one] at h
+    rw [h, norm_zero, mul_zero]
+    exact mul_nonneg (abs_nonneg _) ((norm_nonneg _).trans (hD x))
+  · exact mul_le_mul ((not_lt.1 hx).trans (le_abs_self R)) (hD x) (norm_nonneg _) (abs_nonneg _)
+
 /-- A differentiable function that vanishes outside the closed ball of radius `R` and has a
 derivative bounded by `D` is bounded by `D * (2 * |R| + 1)`. -/
 theorem norm_le_mul_of_forall_lt_norm_of_norm_deriv_le [RCLike 𝕜] [NormedSpace 𝕜 F] {g : 𝕜 → F}

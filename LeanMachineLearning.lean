@@ -1320,6 +1320,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
@@ -2197,7 +2198,9 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrementLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors

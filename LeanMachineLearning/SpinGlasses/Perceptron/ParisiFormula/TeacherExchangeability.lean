@@ -25,6 +25,7 @@ that the mean of the last spin is asymptotically the mean overlap with the teach
 
 * `SpinGlasses.map_replicas_with_teacher_comp_perm`: the symmetry of the joint law of the teacher
   and the replicas, for a random energy on a set of configurations.
+* `SpinGlasses.overlap_comp_perm`: a permutation that preserves the teacher preserves the overlap.
 * `SpinGlasses.identDistrib_residualEnergy_comp_perm`: the symmetry of the law of the energy of the
   residual fields.
 * `SpinGlasses.tendsto_integral_last_spin_teacher_sub`: the mean of the last spin and the mean
@@ -176,6 +177,15 @@ theorem tendsto_integral_last_spin_replicas_sub (hN : Tendsto N l atTop)
 
 end Limit
 
+/-- The overlap with a configuration `τ` that the permutation `π` of the sites preserves does not
+change if `π` permutes the sites of the other configuration. -/
+theorem overlap_comp_perm {N : ℕ} {τ : Fin N → ℤˣ} {π : Equiv.Perm (Fin N)} (hτ : τ ∘ π = τ)
+    (σ : Fin N → ℤˣ) : overlap[N, τ, σ ∘ π] = overlap[N, τ, σ] := by
+  have h1 := Equiv.sum_comp π fun i : Fin N => ((τ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)
+  have h2 (i) : τ (π i) = τ i := congrFun hτ i
+  simp only [h2] at h1
+  exact congrArg _ h1
+
 /-- **The law of the energy of the residual fields is invariant under the permutations of the sites
 that preserve the teacher** `τ`: the random functions `σ ↦ E (σ ∘ π)` and `σ ↦ E σ` have the same
 law, where `E σ` is the sum over the patterns of `f` of the residual field of `σ`. -/
@@ -188,11 +198,6 @@ theorem identDistrib_residualEnergy_comp_perm {Θ : Type*} [MeasurableSpace Θ] 
         ∑ a, f (x a).1 residualField[N, τ, overlap[N, τ, σ], σ, (x a).2])
       (Measure.pi fun _ => typedPatternLaw[ν, N]) (Measure.pi fun _ => typedPatternLaw[ν, N]) := by
   obtain ⟨c, hc, hcp⟩ := exists_measurePreserving_comp_perm_pi (gaussianReal 0 1) π.symm
-  have hR (σ : Fin N → ℤˣ) : overlap[N, τ, σ ∘ π] = overlap[N, τ, σ] := by
-    have h1 := Equiv.sum_comp π fun i : Fin N => ((τ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)
-    have h2 (i) : τ (π i) = τ i := congrFun hτ i
-    simp only [h2] at h1
-    exact congrArg _ h1
   refine identDistrib_sum_comp_of_measurePreserving (K := Fin M)
     (X := fun _ => Θ × (Fin N → ℝ)) (P := fun _ => typedPatternLaw[ν, N])
     (c := fun _ => Prod.map id c) (f := fun _ (σ : Fin N → ℤˣ) (x : Θ × (Fin N → ℝ)) =>
@@ -200,7 +205,7 @@ theorem identDistrib_residualEnergy_comp_perm {Θ : Type*} [MeasurableSpace Θ] 
     (fun _ σ => hf.comp (g := uncurry f) (by fun_prop :
       Measurable fun x : Θ × (Fin N → ℝ) => (x.1, residualField[N, τ, overlap[N, τ, σ], σ, x.2])))
     (fun _ => (MeasurePreserving.id ν).prod hcp) fun _ σ x => ?_
-  simp only [hR]
+  simp only [overlap_comp_perm hτ]
   have h2 (i) : τ (π i) = τ i := congrFun hτ i
   exact congrArg (f x.1) (Fintype.sum_equiv π _ _ fun i => by simp [hc, h2])
 

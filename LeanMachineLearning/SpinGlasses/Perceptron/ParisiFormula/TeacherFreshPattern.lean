@@ -48,7 +48,7 @@ open scoped IsingPerturbation
 
 /-- The residual fields of the configurations `x` with the spins `spin x`, as functions of a pattern
 with a type. The type is the first component of `y`. -/
-local notation "teacherField[" N ", " τ ", " spin "]" => fun x y =>
+scoped notation "teacherField[" N ", " τ ", " spin "]" => fun x y =>
   residualField[N, τ, overlap[N, τ, spin x], spin x, Prod.snd y]
 
 variable {ι : Type*} {l : Filter ι} {N : ι → ℕ} {s : ι → ℝ} {s₀ : ℝ} {S : ι → Type} {A : ι → Type*}
@@ -217,7 +217,8 @@ if all spins `spin' i x` have the overlap `s i` with the teacher and `s i → s�
 function is `y ↦ h (s₀ z + √(1 - s₀²) y)`. -/
 private theorem tendsto_integral_log_integral_exp_teacherField_const [l.IsCountablyGenerated]
     (hN : ∀ i, N i ≠ 0) (hs : ∀ i, s i ^ 2 < 1) (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s l (𝓝 s₀))
-    {h : ℝ → ℝ} (hh : Measurable h) {C : ℝ} (hC : ∀ x, |h x| ≤ C) (z : ℝ) (hG : ∀ i, Measurable (G i))
+    {h : ℝ → ℝ} (hh : Measurable h) {C : ℝ} (hC : ∀ x, |h x| ≤ C) (z : ℝ)
+    (hG : ∀ i, Measurable (G i))
     (hspin' : ∀ i x, overlap[N i, τ i, spin' i x] = s i)
     (hmass : Tendsto (fun i => ∫ a, (G i a).real {x | spin' i x ≠ spin i x} ∂μ i) l (𝓝 0))
     (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =

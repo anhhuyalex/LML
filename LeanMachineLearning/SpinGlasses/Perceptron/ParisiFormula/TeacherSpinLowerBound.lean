@@ -31,6 +31,9 @@ below by the free energy of a linear energy on the configurations with `|m σ| �
   fields on a finite set. It combines the restriction to `|m σ| ≤ ρ`
   (`exists_forall_teacher_spin_increment_subtype_le`) with the comparison of the rotated fields and
   the linear energy (`exists_forall_integral_teacher_spin_rotation_le`).
+* `SpinGlasses.abs_overlap_sub_overlap_addSpin_le`: one more spin changes an overlap by at most
+  `2 / (N + 1)`.
+* `SpinGlasses.exists_overlap_mem_Icc_inv`: a configuration that is almost orthogonal to a teacher.
 * `SpinGlasses.exists_forall_residualField_spin_increment_ge`: the bound for the perceptron with a
   teacher. The additional energy may depend on the number of spins.
 * `SpinGlasses.exists_forall_abs_integral_residualField_replicas_sub_le`: the averages over replicas
@@ -149,18 +152,18 @@ theorem exists_forall_teacher_spin_increment_ge {R D : ℝ} (hf : ∀ θ, ContDi
   linarith [mul_nonneg hC₁ hG0, mul_nonneg hC₂ he0]
 
 /-- The configurations that are different from the teacher `τ` and from `-τ`. -/
-local notation "nonTeacher[" N ", " τ "]" => {σ : Fin N → ℤˣ // |overlap[N, τ, σ]| < 1}
+scoped notation "nonTeacher[" N ", " τ "]" => {σ : Fin N → ℤˣ // |overlap[N, τ, σ]| < 1}
 
 /-- The configuration `σ` with one more spin `e` at the end. -/
-local notation "addSpin[" σ ", " e "]" => Fin.snoc (α := fun _ => ℤˣ) σ e
+scoped notation "addSpin[" σ ", " e "]" => Fin.snoc (α := fun _ => ℤˣ) σ e
 
 /-- The energy of the patterns `x` at the configuration `σ`: the sum of `f` of the residual
 fields. -/
-local notation "residualEnergy[" N ", " f ", " τ ", " x ", " σ "]" =>
+scoped notation "residualEnergy[" N ", " f ", " τ ", " x ", " σ "]" =>
   ∑ a, f (Prod.fst (x a)) residualField[N, τ, overlap[N, τ, σ], σ, Prod.snd (x a)]
 
 /-- The energy of the patterns is integrable. -/
-private theorem integrable_residualEnergy_add [MeasurableSpace Θ] (hf : Measurable (uncurry f))
+theorem integrable_residualEnergy_add [MeasurableSpace Θ] (hf : Measurable (uncurry f))
     {K : ℝ} (hK : ∀ θ x, |f θ x| ≤ K) (ν : Measure Θ) [IsProbabilityMeasure ν] {N : ℕ} (M : ℕ)
     (τ σ : Fin N → ℤˣ) {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q]
     {u : Ω → ℝ} (hu : Integrable u Q) :
@@ -185,7 +188,7 @@ private theorem integrable_rotatedEnergy [MeasurableSpace Θ] (hf : Measurable (
         Real.sin θ * (e * p.2 a)))).aestronglyMeasurable K (.of_forall fun _ => hK _ _)
 
 /-- The product of a sign with the square of another sign. -/
-private theorem cast_units_mul_mul_self (e z : ℤˣ) :
+theorem cast_units_mul_mul_self (e z : ℤˣ) :
     (((e * z : ℤˣ) : ℤ) : ℝ) * ((z : ℤ) : ℝ) = ((e : ℤ) : ℝ) := by
   rcases Int.units_eq_one_or z with rfl | rfl <;> simp
 
@@ -195,8 +198,38 @@ private theorem succ_mul_overlap_addSpin {N : ℕ} (τ σ : Fin N → ℤˣ) (z�
       N * overlap[N, τ, σ] + ((z : ℤ) : ℝ) * ((z₀ : ℤ) : ℝ) := by
   rw [overlap_snoc, mul_div_cancel₀ _ (by positivity), mul_comm ((z₀ : ℤ) : ℝ)]
 
+/-- One more spin changes the overlap by at most `2 / (N + 1)`. -/
+theorem abs_overlap_sub_overlap_addSpin_le {N : ℕ} (τ σ : Fin N → ℤˣ) (z₀ z : ℤˣ) :
+    |overlap[N, τ, σ] - overlap[N + 1, addSpin[τ, z₀], addSpin[σ, z]]| ≤ 2 * ((N : ℝ) + 1)⁻¹ := by
+  have hN : (0 : ℝ) < N + 1 := by positivity
+  have h1 : overlap[N, τ, σ] - overlap[N + 1, addSpin[τ, z₀], addSpin[σ, z]] =
+      (overlap[N, τ, σ] - (((z * z₀ : ℤˣ) : ℤ) : ℝ)) * ((N : ℝ) + 1)⁻¹ := by
+    have h2 := succ_mul_overlap_addSpin τ σ z₀ z
+    rw [← div_eq_mul_inv, eq_div_iff hN.ne', Units.val_mul, Int.cast_mul]
+    linear_combination -h2
+  rw [h1, abs_mul, abs_of_pos (inv_pos.2 hN)]
+  refine mul_le_mul_of_nonneg_right ((abs_sub _ _).trans ?_) (inv_pos.2 hN).le
+  exact (add_le_add (abs_inv_mul_units_dotProduct_le_one (by simp) _ _)
+    (Int.abs_units_cast_le_one _)).trans_eq one_add_one_eq_two
+
+/-- For every teacher there is a configuration with overlap in `[0, 1 / N]`: change every second
+spin of the teacher. -/
+theorem exists_overlap_mem_Icc_inv (N : ℕ) (τ : Fin N → ℤˣ) :
+    ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ Set.Icc 0 (N : ℝ)⁻¹ := by
+  refine ⟨fun j => τ j * (-1) ^ (j : ℕ), ?_⟩
+  have h : (fun j => ((τ j : ℤ) : ℝ)) ⬝ᵥ (fun j => (((τ j * (-1) ^ (j : ℕ) : ℤˣ) : ℤ) : ℝ)) =
+      if Even N then 0 else 1 := by
+    rw [← neg_one_geom_sum, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    beta_reduce
+    have h1 : ((τ j : ℤ) : ℝ) * ((τ j : ℤ) : ℝ) = 1 := by
+      exact_mod_cast Int.units_coe_mul_self (τ j)
+    simp [← mul_assoc, h1]
+  rw [h]
+  split_ifs <;> simp
+
 /-- A configuration that is not `±τ` stays different from `±` the teacher if a spin is added. -/
-private theorem abs_overlap_snoc_lt_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ e : ℤˣ)
+theorem abs_overlap_snoc_lt_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (z₀ e : ℤˣ)
     {σ : Fin N → ℤˣ} (hσ : |overlap[N, τ, σ]| < 1) :
     |overlap[N + 1, addSpin[τ, z₀], addSpin[σ, e * z₀]]| < 1 := by
   have hN' : (0 : ℝ) < N := by positivity

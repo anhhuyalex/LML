@@ -4891,14 +4891,19 @@ Part (2) is needed because the set $\{|R|\le\rho\}$ for the overlap $R$ with the
         MeasureTheory.map_count_tilted_comp_eq_cond,
         MeasureTheory.norm_integral_pi_count_tilted_comp_sub_le,
         MeasureTheory.integrable_real_count_tilted,
-        MeasureTheory.abs_integral_integral_pi_count_tilted_comp_sub_le}
+        MeasureTheory.abs_integral_integral_pi_count_tilted_comp_sub_le,
+        MeasureTheory.tendsto_integral_integral_pi_count_tilted_comp_sub,
+        MeasureTheory.exists_tendsto_map_pairArray_count_tilted_comp,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_block}
   \leanok
 \litsource{Standard; no source found for this form. It is used for Theorem~\ref{thm:pp:teacher-spin-lower}(4)}
 Let $H$ be a random energy on a finite set $S$, and let $e\colon T\to S$ be injective. Let $F$ be an observable of $n$ replicas with $|F|\le K$. Then the mean averages of $F$ for the energy $H$ on $S$ and of $F\circ e$ for the energy $H\circ e$ on $T$ differ by at most $2nK\,\mathbb E\langle1_{S\setminus e(T)}\rangle_H$.
+
+Now let $H_i$, $S_i$, $T_i$ and $e_i$ depend on $i$, and suppose that $\mathbb E\langle1_{S_i\setminus e_i(T_i)}\rangle_{H_i}\to0$. Let $q_i$ be functions of two configurations with values in one compact set. If the laws of the arrays $(q_i(\sigma^k,\sigma^l))_{k,l}$ for independent samples from the Gibbs measures on $S_i$ converge weakly, then the laws for the Gibbs measures on $T_i$ converge to the same limit.
 \end{lemma}
 \begin{proof}
   \leanok
-The image of the Gibbs measure of $H\circ e$ is the Gibbs measure $G$ of $H$ conditioned on $e(T)$. So $n$ replicas on $T$ are $n$ replicas on $S$, conditioned on the event that all of them are in $e(T)$. This event has the probability $G(e(T))^n\ge1-nG(S\setminus e(T))$. Conditioning a probability measure on an event $E$ changes the integral of a function bounded by $K$ by at most $2K(1-P(E))$.
+The image of the Gibbs measure of $H\circ e$ is the Gibbs measure $G$ of $H$ conditioned on $e(T)$. So $n$ replicas on $T$ are $n$ replicas on $S$, conditioned on the event that all of them are in $e(T)$. This event has the probability $G(e(T))^n\ge1-nG(S\setminus e(T))$. Conditioning a probability measure on an event $E$ changes the integral of a function bounded by $K$ by at most $2K(1-P(E))$. For the arrays, apply this bound to the continuous functions of finitely many entries. On a compact set they determine the weak limit.
 \end{proof}
 
 \begin{theorem}[A lower bound for one more spin in the presence of a teacher]\label{thm:pp:teacher-spin-lower}
@@ -5045,6 +5050,11 @@ Here $C_0+em=\psi(m)+\frac c2$. By (c) the other terms cancel.
         SpinGlasses.isGhirlandaGuerraOverlapLaw_map_of_tendsto_sub,
         SpinGlasses.ae_restored_covariance_of_tendsto_sub,
         SpinGlasses.ae_restored_covariance_of_teacher,
+        SpinGlasses.exists_isCompact_forall_typedArray_mem,
+        SpinGlasses.exists_tendsto_ultrafilter_typedArray,
+        SpinGlasses.tendsto_integral_typedCorrection_sub_sq,
+        SpinGlasses.exists_restored_covariance_of_teacher,
+        SpinGlasses.integral_integral_pi_patterns_add_le,
         MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_asymptoticallyLikely_uniformity,
         MeasureTheory.Measure.map_uncurry_bind_map_prodMk,
         ProbabilityTheory.tendsto_asymptoticallyLikely_eval_of_tendsto_integral_sq_sub}
@@ -5065,6 +5075,8 @@ Consider patterns with random types and centered Gaussian fields with the covari
  c=\mathbb E R_{12}a(R_{12})-a(1)+m^2\big(a(1)-\mathbb E a(R_{12})\big).
 \]
 This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
+
+(4) If the numbers $(M_i+2)/N_i$ are bounded, the laws of the arrays of $R_i$, $B_N$ and $C_N$ converge along every ultrafilter. So along an ultrafilter the assumption on these arrays in (3) can be dropped. Moreover the correction $C(\sigma)$ of one replica then satisfies $\mathbb E\langle(C(\sigma)-c)^2\rangle\to0$ in the systems with $M_i+2$ patterns.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5073,6 +5085,8 @@ This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
 (2) By (1), $q_i-e(R_i)\to0$ in probability also with $M_i+2$ patterns. By Slutsky's theorem the arrays with $q_i$ in place of $R_i$ converge in law to the image of the limit under $R\mapsto e(R)$, in both systems. The image of $\Gamma$ has the Ghirlanda--Guerra identities. It is a limit of Gram arrays, so it is positive semidefinite, and its diagonal is $e(1)=1$. Proposition~\ref{prop:pp:restored-covariance}, in its form for general covariances, gives a nondecreasing function $a'$ and $c$ with $B_{kl}=a'(e(R_{kl}))$ and $c+a'(1)=\mathbb E\,e(R_{12})a'(e(R_{12}))$. Take $a=a'\circ e$.
 
 (3) The assumption gives $R(\sigma^k)\to m$ in probability. By Theorem~\ref{thm:pp:teacher-residual} the condition of (2) holds with $e(r)=(r-m^2)/(1-m^2)$. Divide the function $a$ of (2) by $1-m^2$. The last identity in (2) becomes $c+(1-m^2)a(1)=\mathbb E(R_{12}-m^2)a(R_{12})$.
+
+(4) All entries of the arrays are bounded, so the arrays are in one compact set, and probability measures on a compact set converge along every ultrafilter. The correction of the first replica is a bounded continuous function of the array, and it is equal to $c$ in the limit.
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins in the presence of a teacher]\label{thm:pp:teacher-exchangeability}
@@ -5095,6 +5109,43 @@ This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
 \begin{proof}
   \leanok
 (1) The overlap with the teacher does not change under $\pi$. So the permutation only moves the coordinates of the Gaussian vectors, and their law is invariant. (2) The teacher and the replicas are random configurations, and their joint law is invariant under the permutations of the sites, because $\tau_n\circ\pi=\tau_n$. The limit in the proof of Theorem~\ref{thm:pp:last-spin} holds for any two configurations with such a joint law. For the first statement take the teacher and one replica with $D=1$, and for the second one take two replicas.
+\end{proof}
+
+\begin{theorem}[One more spin in the presence of a teacher]\label{thm:pp:teacher-spin-limit}
+  \lean{SpinGlasses.exists_tendsto_zero_and_forall_sub_le_teacher_increment,
+        SpinGlasses.identDistrib_teacherEnergy_comp_perm,
+        SpinGlasses.tendsto_integral_teacher_replicas_snoc_sub,
+        SpinGlasses.tendsto_teacher_new_spin_averages,
+        SpinGlasses.exists_overlap_mem_Icc_inv,
+        MeasureTheory.tendsto_integral_real_count_tilted_not_abs_le,
+        MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_abs_sub_le,
+        SpinGlasses.exists_stepPathConjugate_eq_and_forall_eventually_le_teacher_increment}
+  \leanok
+  \uses{thm:pp:teacher-spin-lower, thm:pp:teacher-added-spin, thm:pp:teacher-restored-covariance, thm:pp:teacher-exchangeability, lem:pp:restricted-replicas, def:pp:quantile-path}
+\litsource{No source found for this form; without a teacher OpenAI 2026, Proposition~7.2. Compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical weights at zero temperature}
+Let the teacher $\tau_N$ have $N$ equal spins. For $M$ patterns let $H_{N,M}$ be the energy
+\[
+ H_{N,M}(\sigma)=\sum_{a\le M}f_{t_a}(g_a(\sigma))+P_{N,s}(\sigma)+N\psi(R(\sigma)),\qquad \sigma\ne\pm\tau_N,
+\]
+where $R$ is the overlap with the teacher, $g_a$ are the residual fields of independent patterns, $t_a$ are independent types, and $P_{N,s}$ is the Gaussian perturbation of the size $s$ as in Theorem~\ref{thm:pp:teacher-spin-lower}(3). The functions $f_t$ are of class $C^3$ and vanish outside a common ball, and their third derivatives have a common bound. Suppose that $|\psi(y)-\psi(x)-\psi'(x)(y-x)|\le L(y-x)^2$ on $[-1,1]$. Put $F_{N,M}=\mathbb E\log\sum_\sigma e^{H_{N,M}(\sigma)}$.
+
+Let $N_i\to\infty$ and $M_i/N_i\to\alpha$. Let the sizes $s_i$ for $N_i$ spins and $s_i'$ for $N_i+1$ spins satisfy $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$. Let $|m|<1$, and suppose the following.
+\begin{enumerate}
+\item[(a)] $\mathbb E\langle(R-m)^2\rangle\to0$ in the systems with $N_i$ spins and $M_i$ patterns, and in the systems with $N_i+1$ spins and $M_i+2$ patterns.
+\item[(b)] The laws of the overlap arrays in the systems with $N_i$ spins and $M_i$ patterns converge to a law with the Ghirlanda--Guerra identities. Let $p$ be the quantile path of its overlap.
+\end{enumerate}
+Then the conjugate $S^m(p)$ of the field functional at the magnetization $m$ is finite, and
+\[
+ \liminf_i\big(F_{N_i+1,M_i+2}-F_{N_i,M_i+2}\big)\ \ge\ \log2+S^m(p)+\psi(m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+It suffices to prove the bound along every ultrafilter. Let $|m|<\rho<1$, and let $S_i$ be the configurations of $N_i$ spins with $|R|\le\rho$. For large $N_i$ this set is not empty: change every second spin of the teacher. By (a) and Chebyshev's inequality the configurations outside $S_i$ have a mean Gibbs weight that tends to $0$, also with $M_i+2$ patterns, by Theorem~\ref{thm:pp:teacher-restored-covariance}(1). So by Lemma~\ref{lem:pp:restricted-replicas} the assumptions (a) and (b) hold for the systems on $S_i$.
+
+By Theorem~\ref{thm:pp:teacher-restored-covariance}(3) and (4) for the sets $S_i$, the covariances of the derivatives of the energies converge to a nondecreasing function $a$ of the overlap, and the corrections converge in mean square to a constant $c$. This $c$ satisfies the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}. So the errors in Theorem~\ref{thm:pp:teacher-spin-lower}(1)--(3) tend to $0$, and the increment is asymptotically at least the increment when the pair $(\sigma,\varepsilon)$, $\sigma\in S_i$, has the energy $H+B$ with the energy $B$ of a separate new spin.
+
+It remains to check the condition (d) of Theorem~\ref{thm:pp:teacher-added-spin}. By Theorem~\ref{thm:pp:teacher-spin-lower}(4) the averages for the energy $H+B$ are asymptotically those of the system with $N_i+1$ spins. There the last spin satisfies the condition by Theorem~\ref{thm:pp:teacher-exchangeability}(2) and by (a). One more spin changes the overlap with the teacher by at most $2/(N_i+1)$. So Theorem~\ref{thm:pp:teacher-added-spin}(2) gives the limit $\log2+S^m(p)+\psi(m)$.
 \end{proof}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}

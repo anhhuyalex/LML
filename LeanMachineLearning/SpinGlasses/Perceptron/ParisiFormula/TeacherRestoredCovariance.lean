@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovarianceImage
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
 
 /-!
 # The restored covariances in the presence of a teacher
@@ -25,6 +26,8 @@ limit. The correction `c` satisfies the relation that the free energy of a new s
 
 * `SpinGlasses.ae_restored_covariance_of_teacher`: the theorem. Its conclusion is the hypothesis on
   the arrays in `SpinGlasses.exists_tendsto_stepPathConjugate_eq_of_teacher_spin`.
+* `SpinGlasses.exists_restored_covariance_of_teacher`: the existence of the limits along every
+  ultrafilter, and the convergence of the corrections in mean square.
 
 ## References
 
@@ -40,10 +43,6 @@ open scoped Matrix
 namespace SpinGlasses
 
 open scoped IsingPerturbation
-
-/-- The residual fields of the configurations `spin x` for the teacher `τ`. -/
-local notation "teacherField[" N ", " τ ", " spin "]" => fun x y =>
-  residualField[N, τ, overlap[N, τ, spin x], spin x, Prod.snd y]
 
 /-- The relation between the correction `c` and the function `a`, after the division of `a` by
 `1 - m²`. -/
@@ -159,5 +158,92 @@ theorem ae_restored_covariance_of_teacher {Θ : Type} [MeasurableSpace Θ] {ν :
     hd.le, fun x => ⟨div_nonneg (hab x).1 hd.le, div_le_div_of_nonneg_right (hab x).2 hd.le⟩,
     correction_eq_of_add_eq hΓ hm ha hab (by simpa only [he] using hca),
     haΛ.mono fun X hX k => ⟨fun k' hk => by rw [(hX k).1 k' hk], by rw [(hX k).2.1], (hX k).2.2⟩⟩
+
+/-- **The limits of the covariances and of the corrections along an ultrafilter.** In the setting
+of `ae_restored_covariance_of_teacher` the laws of the arrays of the overlaps `R` and of the
+covariances `B / (1 - m²)` in the systems with `M i + 2` patterns converge along every ultrafilter.
+In the limit `R` has the law `Γ` and `B / (1 - m²)` is a nondecreasing function `a` of `R`. The
+corrections converge in mean square to `c = ∫ R₁₂ a(R₁₂) dΓ - a(1) + m² (a(1) - ∫ a(R₁₂) dΓ)`. -/
+theorem exists_restored_covariance_of_teacher {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ}
+    [IsProbabilityMeasure ν] {ι : Type*} {U : Ultrafilter ι}
+    {S Ω : ι → Type} [∀ i, Finite (S i)] [∀ i, Nonempty (S i)] [∀ i, MeasurableSpace (S i)]
+    [∀ i, DiscreteMeasurableSpace (S i)] [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → S i → ℝ} {N M : ι → ℕ}
+    (hN : Tendsto N U atTop) (hN0 : ∀ i, N i ≠ 0) {τ : ∀ i, Fin (N i) → ℤˣ}
+    {spin : ∀ i, S i → Fin (N i) → ℤˣ} (hspin : ∀ i s, overlap[N i, τ i, spin i s] ^ 2 < 1)
+    {m : ℝ} (hm : m ^ 2 < 1) {α r : ℝ} (hMN : ∀ i, ((M i + 2 : ℕ) : ℝ) / N i ≤ r)
+    (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) U (𝓝 α))
+    (hH : ∀ i s, Measurable fun z => H i z s) {u u' u'' : Θ → ℝ → ℝ} (hum : Measurable (uncurry u))
+    (hu : ∀ t x, HasDerivAt (u t) (u' t x) x) (hu' : ∀ t x, HasDerivAt (u' t) (u'' t x) x)
+    (hu''c : ∀ t, Continuous (u'' t)) {B D₁ D₂ D₃ : ℝ} (huB : ∀ t x, |u t x| ≤ B)
+    (hu'b : ∀ t x, |u' t x| ≤ D₁) (hu''b : ∀ t x, |u'' t x| ≤ D₂)
+    (hxu' : ∀ t x, |x * u' t x| ≤ D₃)
+    (hconc : Tendsto (fun i => ∫ ω, ∫ s, (overlap[N i, τ i, spin i s] - m) ^ 2
+      ∂typedGibbs[u, Prod.fst, teacherField[N i, τ i, spin i], H i, ω]
+      ∂((Measure.pi fun _ : Fin (M i) => typedPatternLaw[ν, N i]).prod (Q i))) U (𝓝 0))
+    {Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛo : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+      (((Measure.pi fun _ : Fin (M i) => typedPatternLaw[ν, N i]).prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ =>
+          typedGibbs[u, Prod.fst, teacherField[N i, τ i, spin i], H i, ω]).map
+            fun σ k k' => overlap[N i, spin i (σ k), spin i (σ k')])
+    (hlimo : Tendsto Λo U (𝓝 Γ))
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
+    ∃ (Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)) (Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ))
+      (a : ℝ → ℝ) (c : ℝ),
+      (∀ i, (Λ i : Measure (ℕ → ℕ → ℝ × ℝ)) =
+        ((Measure.pi fun _ : Fin (M i + 2) => typedPatternLaw[ν, N i]).prod (Q i)).bind fun ω =>
+          (Measure.infinitePi fun _ : ℕ =>
+            typedGibbs[u, Prod.fst, teacherField[N i, τ i, spin i], H i, ω]).map fun σ k k' =>
+              (overlap[N i, spin i (σ k), spin i (σ k')],
+                ((fun b => u' (ω.1 b).1 (teacherField[N i, τ i, spin i] (σ k) (ω.1 b))) ⬝ᵥ
+                  fun b => u' (ω.1 b).1 (teacherField[N i, τ i, spin i] (σ k') (ω.1 b))) /
+                    (N i * (1 - m ^ 2)))) ∧
+      Tendsto Λ U (𝓝 Λ') ∧
+      (Λ' : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun X k k' => (X k k').1) = Γ ∧
+      Monotone a ∧ (∀ x, 0 ≤ a x ∧ a x ≤ α * D₁ ^ 2 / (1 - m ^ 2)) ∧
+      c = ∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1 +
+          m ^ 2 * (a 1 - ∫ R, a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ))) ∧
+      (∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ k,
+        (∀ k', k ≠ k' → (X k k').2 = a (X k k').1) ∧ (X k k).2 = a 1) ∧
+      Tendsto (fun i => ∫ ω, ∫ s, ((N i : ℝ)⁻¹ * ∑ b, (u'' (ω.1 b).1
+          (teacherField[N i, τ i, spin i] s (ω.1 b)) - teacherField[N i, τ i, spin i] s (ω.1 b) *
+            u' (ω.1 b).1 (teacherField[N i, τ i, spin i] s (ω.1 b))) - c) ^ 2
+        ∂typedGibbs[u, Prod.fst, teacherField[N i, τ i, spin i], H i, ω]
+        ∂((Measure.pi fun _ : Fin (M i + 2) => typedPatternLaw[ν, N i]).prod (Q i))) U (𝓝 0) := by
+  have hg (i : ι) := isTypedGaussianField_residualField (hN0 i) (τ i) ν (spin i)
+  have hu'm := (stronglyMeasurable_uncurry_of_hasDerivAt hum.stronglyMeasurable hu).measurable
+  have hu''m := (stronglyMeasurable_uncurry_of_hasDerivAt hu'm.stronglyMeasurable hu').measurable
+  have hθm (i) := (hg i).measurable_type
+  have hgm (i) := (hg i).measurable_field
+  have hb (t x) : |u'' t x - x * u' t x| ≤ D₂ + D₃ :=
+    (abs_sub _ _).trans (add_le_add (hu''b t x) (hxu' t x))
+  obtain ⟨Λ, Λ', hΛ, hlim⟩ := exists_tendsto_ultrafilter_typedArray (Q := Q)
+    (κ := fun i => typedPatternLaw[ν, N i]) U hθm hgm hH
+    (q := fun i s s' => overlap[N i, spin i s, spin i s'])
+    (fun i s s' => abs_inv_mul_units_dotProduct_le_one (by simp) _ _) hMN hum hu'm hu''m hu'b hb
+  obtain ⟨hR, a, c, ha, hab, hc, haΛ⟩ := ae_restored_covariance_of_teacher hN hN0 hspin hm hα hH hum
+    hu hu' hu''c huB hu'b hu''b hxu' hconc hΛ hΛo hlim hlimo hΓ
+  have hΨ : Continuous fun (X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)) (k k' : ℕ) =>
+      ((X.1 k k').1, (X.1 k k').2 / (1 - m ^ 2)) := by fun_prop
+  refine ⟨fun i => (Λ i).map _, Λ'.map _, a, c, fun i => ?_,
+    ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim hΨ, ?_, ha, hab,
+    hc, ?_, tendsto_integral_typedCorrection_sub_sq
+      (q := fun i s s' => overlap[N i, spin i s, spin i s']) hθm hgm hH hMN hum hu'm hu''m hb hΛ
+      hlim (haΛ.mono fun X hX => (hX 0).2.2)⟩
+  · rw [ProbabilityMeasure.toMeasure_map, hΛ i]
+    exact map_typedArray_div (N := N) (M := fun i => M i + 2) (Q := Q)
+      (κ := fun i => typedPatternLaw[ν, N i]) (q := fun i s s' => overlap[N i, spin i s, spin i s'])
+      hθm hgm hH hum hu'm hu''m (1 - m ^ 2) i
+  · rw [ProbabilityMeasure.toMeasure_map, Measure.map_map (by fun_prop) hΨ.measurable]
+    exact hR
+  · have ham := ha.measurable
+    rw [ProbabilityMeasure.toMeasure_map]
+    refine (ae_map_iff hΨ.measurable.aemeasurable ?_).2 (haΛ.mono fun X hX k =>
+      ⟨fun k' hk => (hX k).1 k' hk, (hX k).2.1⟩)
+    simp only [Set.ofPred_forall, Set.ofPred_and]
+    exact .iInter fun k => .inter (.iInter fun k' => .iInter fun _ =>
+      measurableSet_eq_fun (by fun_prop) (by fun_prop)) (measurableSet_eq_fun (by fun_prop)
+        measurable_const)
 
 end SpinGlasses

@@ -42,6 +42,8 @@ functions `f t` have to be regular in the field, uniformly in `t`, but only meas
 * `SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add`: the limits of the two systems
   have the same averages of the bounded continuous functions of finitely many overlaps.
 * `SpinGlasses.eq_of_tendsto_overlapArray_patterns_add`: the two limits are equal.
+* `SpinGlasses.integral_integral_pi_patterns_add_le`: the average of a nonnegative function of
+  finitely many replicas increases at most by a constant factor if `m` patterns are added.
 * `SpinGlasses.tendsto_asymptoticallyLikely_patterns_add`: convergence in probability for finitely
   many replicas passes from the systems with `M` patterns to those with `M + m` patterns.
 -/
@@ -250,6 +252,45 @@ theorem eq_of_tendsto_overlapArray_patterns_add [l.NeBot]
 
 /-! ### Likely events for finitely many replicas -/
 
+/-- **Finitely many patterns with bounded energies change the mean of a nonnegative observable by a
+bounded factor.** If `|f| ≤ B`, the mean of a nonnegative observable of the replicas `j ∈ J` is at
+most `exp (2 |J| m B)` times larger with `M + m` patterns than with `M` patterns. -/
+theorem integral_integral_pi_patterns_add_le {S X Ω : Type*} [Finite S] [Nonempty S]
+    [MeasurableSpace S] [DiscreteMeasurableSpace S] [MeasurableSpace X] [MeasurableSpace Ω]
+    {κ : Measure X} [IsProbabilityMeasure κ] {θ : X → Θ} {g : S → X → ℝ} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {H : Ω → S → ℝ} (hf : Measurable (uncurry f)) (hθ : Measurable θ)
+    (hg : ∀ s, Measurable (g s)) (hH : ∀ s, Measurable fun z => H z s) {B : ℝ}
+    (hB : ∀ t x, |f t x| ≤ B) (M m : ℕ) {J : Type*} [Fintype J] {F : (J → S) → ℝ}
+    (hF : ∀ τ, 0 ≤ F τ) :
+    ∫ ω, ∫ τ, F τ ∂Measure.pi (fun _ => typedGibbs[f, θ, g, H, ω])
+        ∂((Measure.pi fun _ : Fin (M + m) => κ).prod Q) ≤
+      Real.exp (2 * Fintype.card J * (m * B)) *
+        ∫ ω, ∫ τ, F τ ∂Measure.pi (fun _ => typedGibbs[f, θ, g, H, ω])
+          ∂((Measure.pi fun _ : Fin M => κ).prod Q) := by
+  obtain ⟨K, hK⟩ := Finite.exists_le F
+  have hE (n : ℕ) (s : S) : Measurable fun ω : (Fin n → X) × Ω =>
+      ∑ b, f (θ (ω.1 b)) (g s (ω.1 b)) + H ω.2 s :=
+    (Finset.measurable_fun_sum _ fun b _ => hf.comp (by fun_prop :
+      Measurable fun ω : (Fin n → X) × Ω => (θ (ω.1 b), g s (ω.1 b)))).add
+        ((hH s).comp measurable_snd)
+  -- the restriction to the first `M` patterns
+  have hmp : MeasurePreserving (fun ω : (Fin (M + m) → X) × Ω => (fun b => ω.1 (Fin.castAdd m b),
+      ω.2)) ((Measure.pi fun _ : Fin (M + m) => κ).prod Q)
+        ((Measure.pi fun _ : Fin M => κ).prod Q) :=
+    (measurePreserving_pi_comp_injective κ (Fin.castAdd_injective M m)).prod (.id Q)
+  rw [← hmp.integral_comp_of_aestronglyMeasurable
+    (measurable_integral_pi_tilted (measurable_from_prod_countable_left (hE M))
+      ((measurable_of_finite F).comp measurable_snd)).aestronglyMeasurable]
+  refine integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp
+    (E₀ := fun (ω : (Fin (M + m) → X) × Ω) s =>
+      ∑ b, f (θ (ω.1 (Fin.castAdd m b))) (g s (ω.1 (Fin.castAdd m b))) + H ω.2 s)
+    (measurable_from_prod_countable_left fun s => (hE M s).comp hmp.measurable)
+    (measurable_from_prod_countable_left (hE (M + m))) (fun _ => .of_finite) (fun ω s => ?_)
+    ((measurable_of_finite F).comp measurable_snd) (M := K) (fun _ _ => hF _) fun _ _ => hK _
+  rw [Fin.sum_univ_add, add_sub_add_right_eq_sub, add_sub_cancel_left]
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_sum fun _ _ => hB _ _).trans_eq (by simp))
+
 /-- **Finitely many patterns with bounded energies change the probabilities of replica events by a
 bounded factor.** If `|f| ≤ B`, the probability that the replicas `σ (e j)`, `j ∈ J`, are in `D` is
 at most `exp (2 |J| m B)` times larger with `M + m` patterns than with `M` patterns. -/
@@ -268,11 +309,6 @@ theorem measureReal_replicas_patterns_add_le {S X Ω : Type*} [Finite S] [Nonemp
           Measure.infinitePi fun _ : ℕ => typedGibbs[f, θ, g, H, ω]).real
             {σ | (fun j => σ (e j)) ∈ D} := by
   have hD : MeasurableSet D := D.toFinite.measurableSet
-  have hE (n : ℕ) (s : S) : Measurable fun ω : (Fin n → X) × Ω =>
-      ∑ b, f (θ (ω.1 b)) (g s (ω.1 b)) + H ω.2 s :=
-    (Finset.measurable_fun_sum _ fun b _ => hf.comp (by fun_prop :
-      Measurable fun ω : (Fin n → X) × Ω => (θ (ω.1 b), g s (ω.1 b)))).add
-        ((hH s).comp measurable_snd)
   have hprob (n : ℕ) (ω : (Fin n → X) × Ω) : IsProbabilityMeasure typedGibbs[f, θ, g, H, ω] :=
     isProbabilityMeasure_tilted .of_finite
   -- the probability is the mean of a replica average
@@ -285,25 +321,9 @@ theorem measureReal_replicas_patterns_add_le {S X Ω : Type*} [Finite S] [Nonemp
     exact Measure.integral_bind_infinitePi_comp (measurable_typedGibbs hf hθ hg hH) he
       (stronglyMeasurable_one.indicator hD) (C := 1) fun τ => by
         simpa using norm_indicator_le_norm_self (1 : (J → S) → ℝ) τ
-  -- the restriction to the first `M` patterns
-  have hmp : MeasurePreserving (fun ω : (Fin (M + m) → X) × Ω => (fun b => ω.1 (Fin.castAdd m b),
-      ω.2)) ((Measure.pi fun _ : Fin (M + m) => κ).prod Q)
-        ((Measure.pi fun _ : Fin M => κ).prod Q) :=
-    (measurePreserving_pi_comp_injective κ (Fin.castAdd_injective M m)).prod (.id Q)
-  rw [hreal, hreal, ← hmp.integral_comp_of_aestronglyMeasurable
-    (measurable_integral_pi_tilted (measurable_from_prod_countable_left (hE M))
-      ((stronglyMeasurable_one.indicator hD).measurable.comp measurable_snd)).aestronglyMeasurable]
-  refine integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp
-    (E₀ := fun (ω : (Fin (M + m) → X) × Ω) s =>
-      ∑ b, f (θ (ω.1 (Fin.castAdd m b))) (g s (ω.1 (Fin.castAdd m b))) + H ω.2 s)
-    (measurable_from_prod_countable_left fun s => (hE M s).comp hmp.measurable)
-    (measurable_from_prod_countable_left (hE (M + m))) (fun _ => .of_finite) (fun ω s => ?_)
-    ((stronglyMeasurable_one.indicator hD).measurable.comp measurable_snd) (M := 1)
-    (fun _ _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-    fun _ _ => Set.indicator_le_self' (fun _ _ => zero_le_one) _
-  rw [Fin.sum_univ_add, add_sub_add_right_eq_sub, add_sub_cancel_left]
-  exact (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_sum fun _ _ => hB _ _).trans_eq (by simp))
+  rw [hreal, hreal]
+  exact integral_integral_pi_patterns_add_le hf hθ hg hH hB M m fun _ =>
+    Set.indicator_nonneg (fun _ _ => zero_le_one) _
 
 /-- **Convergence in probability with finitely many more patterns.** Let the energies of the
 patterns be bounded. If a function `F i` of finitely many replicas converges in probability in the
