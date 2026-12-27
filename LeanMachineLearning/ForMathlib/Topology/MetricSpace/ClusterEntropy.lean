@@ -94,8 +94,8 @@ theorem ofReal_div_four_le_lintegral_sqrt_log_externalCoveringNumber_of_cluster
     rw [ENNReal.sqrt_log_ofReal (Real.one_le_exp (by positivity)), Real.log_exp]
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, pow_right_comm, Real.sqrt_sq (by positivity)]
   refine le_trans (le_of_eq ?_) (Finset.sum_le_sum fun k _ => hterm k)
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring
 
