@@ -7,13 +7,16 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Section 5.5, free energy: the terminal endpoint `t = 1` of the interpolating smart path

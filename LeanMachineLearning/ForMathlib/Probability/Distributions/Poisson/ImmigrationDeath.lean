@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import Mathlib.Probability.Distributions.Binomial
 import TauCeti.Probability.Distributions.Binomial.Basic
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # The semigroup of the immigration-death process

@@ -7,10 +7,14 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Stationarity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.LogPartition
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Temperature
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The replica-symmetric pressure (Talagrand Eq. (1.387))

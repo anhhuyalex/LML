@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-! # Transposing an iterated product measure
 

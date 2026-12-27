@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingFieldStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The derivative of the interpolating pressure for a general field energy (Theorem 5.5.8)

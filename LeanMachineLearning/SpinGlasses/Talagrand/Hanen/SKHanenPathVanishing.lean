@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embed
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Vanishing of the iterated cavity derivatives at the decoupled endpoint

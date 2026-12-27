@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Splitting the free energy of a Gaussian field into a common part and a small part

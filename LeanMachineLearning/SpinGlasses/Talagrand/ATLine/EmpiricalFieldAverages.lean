@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 public import TauCeti.Statistics.Samples.Concentration
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # Averages over a random sample of the external fields

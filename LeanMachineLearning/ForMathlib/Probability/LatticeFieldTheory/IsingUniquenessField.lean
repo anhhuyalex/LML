@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Uniqueness of the Ising Gibbs measure in a nonzero field

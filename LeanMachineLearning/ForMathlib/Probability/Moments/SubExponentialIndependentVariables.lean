@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 import Mathlib.Logic.Function.DependsOn
 import TauCeti.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # Functions of independent variables with exponential moments of the differences

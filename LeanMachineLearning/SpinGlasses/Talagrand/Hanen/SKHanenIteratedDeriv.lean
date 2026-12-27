@@ -17,6 +17,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCon
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTStep
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # Iterated cavity derivatives and Taylor bounds

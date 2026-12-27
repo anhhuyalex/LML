@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The Ghirlanda–Guerra identities for energies with independent terms

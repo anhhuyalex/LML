@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Probability.Independence.InfinitePi

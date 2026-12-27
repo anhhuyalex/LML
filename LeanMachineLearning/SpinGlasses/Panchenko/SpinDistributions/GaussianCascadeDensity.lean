@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TriplePro
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.DensityWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RecursionChain
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # Gaussian fields on a Ruelle cascade after a change of density

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovarianceImage
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
 # The restored covariances in the presence of a teacher

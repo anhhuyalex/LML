@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt

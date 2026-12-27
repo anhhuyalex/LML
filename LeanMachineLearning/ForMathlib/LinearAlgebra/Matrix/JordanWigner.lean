@@ -12,6 +12,7 @@ public import Mathlib.Order.Max
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Finset.Basic
 
 /-!
 # The Jordan–Wigner representation of fermions

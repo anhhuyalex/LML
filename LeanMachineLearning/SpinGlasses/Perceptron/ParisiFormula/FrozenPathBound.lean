@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunc
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The bound from the overlap path with the values `0` and `1`

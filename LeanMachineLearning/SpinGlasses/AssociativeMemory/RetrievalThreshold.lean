@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Closed forms of the retrieval threshold of a dense associative memory

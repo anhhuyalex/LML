@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
@@ -16,6 +16,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductLogPartiti
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.IntegrableFiniteFunctional
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # One more spin in the perturbed perceptron

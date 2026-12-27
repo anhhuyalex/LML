@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # The variance of the log-partition function of a separable Gaussian channel

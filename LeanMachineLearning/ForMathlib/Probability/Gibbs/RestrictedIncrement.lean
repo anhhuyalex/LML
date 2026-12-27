@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The increment of the free energy on a set of configurations with large Gibbs weight

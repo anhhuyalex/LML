@@ -7,17 +7,18 @@ module
 
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # The Shcherbina--Tirozzi model: the cavity path and its decoupled endpoint

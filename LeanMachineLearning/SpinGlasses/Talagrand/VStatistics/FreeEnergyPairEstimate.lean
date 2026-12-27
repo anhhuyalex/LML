@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDerivativeQ
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 
 /-!
 # Section 5.5: the pair product estimate (5.102)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
@@ -13,6 +13,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSe
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NoiseEquationsRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricStability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Convergence of the overlaps of the Hopfield model to the replica-symmetric solution

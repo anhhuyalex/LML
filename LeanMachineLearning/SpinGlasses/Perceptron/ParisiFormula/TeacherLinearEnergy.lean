@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The linear energy of a new spin when the overlap with the teacher is constant

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # Reweighting by square-integrable functions of Gaussian fields

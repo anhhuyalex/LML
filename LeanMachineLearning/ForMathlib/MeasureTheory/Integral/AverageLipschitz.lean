@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecouplin
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # Averages of Lipschitz functions of random variables

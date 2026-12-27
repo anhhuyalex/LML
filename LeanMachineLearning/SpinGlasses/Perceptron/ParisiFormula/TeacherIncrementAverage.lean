@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The increments of the free energy with a teacher and a linear energy

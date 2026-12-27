@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfStepWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiMeasureOptimality

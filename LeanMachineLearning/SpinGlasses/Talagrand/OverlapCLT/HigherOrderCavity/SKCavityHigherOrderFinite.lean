@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTStep
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # Uniform cavity comparison over finite factor and replica sets

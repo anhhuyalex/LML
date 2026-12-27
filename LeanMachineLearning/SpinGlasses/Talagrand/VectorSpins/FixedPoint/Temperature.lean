@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Interpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Dependence of the fixed-point map on the inverse temperature

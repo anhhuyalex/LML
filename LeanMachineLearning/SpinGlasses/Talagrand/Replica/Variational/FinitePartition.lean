@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # Finite spin sum behind the replica variational problem

@@ -5,14 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Products of functions of independent Gaussian processes: replacing the factors

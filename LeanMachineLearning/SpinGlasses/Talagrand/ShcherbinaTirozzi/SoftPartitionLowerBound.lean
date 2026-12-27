@@ -11,6 +11,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyCon
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftConstraintTypicalDisorder
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Slightly violated constraints have the volume given by the free energy

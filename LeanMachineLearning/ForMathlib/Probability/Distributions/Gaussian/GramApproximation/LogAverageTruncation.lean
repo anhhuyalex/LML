@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian

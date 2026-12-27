@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSem
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 public import Mathlib.Analysis.Convex.FunctionTopology
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The Parisi formula is differentiable in the parameters of the model

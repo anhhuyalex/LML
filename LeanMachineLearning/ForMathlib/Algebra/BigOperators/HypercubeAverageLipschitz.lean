@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Averages over the hypercube of a bounded function: range and Lipschitz bound

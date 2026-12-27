@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Uniform lower tail of the truncated penalty for the Hopfield patterns

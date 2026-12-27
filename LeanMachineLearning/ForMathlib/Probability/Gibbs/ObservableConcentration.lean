@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFC
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # Concentration of an observable under a random Gibbs measure

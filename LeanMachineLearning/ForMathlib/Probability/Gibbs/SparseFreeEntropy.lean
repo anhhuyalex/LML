@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseFerromagnet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The free entropy of a sparse ferromagnet

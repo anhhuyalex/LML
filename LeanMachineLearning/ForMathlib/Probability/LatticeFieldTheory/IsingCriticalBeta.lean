@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
 public import TauCeti.Probability.Gibbs.Ising.PlusState
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Ising model on `ℤ^d`, `d ≥ 2`, has a phase transition

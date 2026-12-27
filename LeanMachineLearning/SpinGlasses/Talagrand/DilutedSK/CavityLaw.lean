@@ -8,7 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The cavity law `⟨Av ·⟩`: the Gibbs measure of the smaller system times free spins

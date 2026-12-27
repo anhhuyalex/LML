@@ -12,6 +12,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The free entropy of the ferromagnet on random regular graphs

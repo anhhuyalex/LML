@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Gaussian integration by parts for a product of functions of a field

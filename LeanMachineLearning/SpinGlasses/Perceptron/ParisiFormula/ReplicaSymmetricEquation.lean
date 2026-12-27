@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionC
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The second replica-symmetric equation

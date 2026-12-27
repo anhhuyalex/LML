@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
 public import Mathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.MeanInequalities
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 
 /-!

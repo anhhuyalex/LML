@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Symmetry between the active constraints in the proof of Theorem 5.4.3

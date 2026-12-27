@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
 
 /-!

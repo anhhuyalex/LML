@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityFieldInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityDecomposition
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The derivative of the cavity in `M` (Lemma 2.3.2)

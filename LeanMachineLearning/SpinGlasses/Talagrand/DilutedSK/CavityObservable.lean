@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The cavity observable of Lemma 6.4.9

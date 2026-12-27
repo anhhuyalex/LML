@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Comparison of Parisi recursions with different weights

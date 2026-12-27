@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetr
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Lemma 6.4.12: the derivative of the free energy against the replica-symmetric pressure term

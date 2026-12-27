@@ -10,6 +10,9 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapMom
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetryBreaking
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.HamiltonianBridge
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The overlap of the SK model without an external field at low temperature

@@ -13,6 +13,8 @@ public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Aizenman–Sims–Starr representation of a perturbed mixed model

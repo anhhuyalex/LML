@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # The stochastic metric at an arbitrary layer

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The diluted SK model: the pure-state lemmas of Section 6.2

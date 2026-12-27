@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # The replica-symmetric formula is exact for the free entropy

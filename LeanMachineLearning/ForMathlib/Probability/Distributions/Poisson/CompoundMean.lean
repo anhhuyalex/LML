@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import Mathlib.Probability.ProductMeasure

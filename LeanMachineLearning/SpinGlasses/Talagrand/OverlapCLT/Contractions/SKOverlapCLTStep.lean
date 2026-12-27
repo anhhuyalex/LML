@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
 # The last-site expansion of products of overlap factors (Talagrand, Eqs. (1.309)-(1.311))

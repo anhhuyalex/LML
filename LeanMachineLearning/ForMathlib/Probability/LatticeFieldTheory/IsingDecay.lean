@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Exponential decay of Ising correlations from a finite set with small boundary flux

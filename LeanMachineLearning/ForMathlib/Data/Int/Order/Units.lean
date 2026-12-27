@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Basic.Real.Basic

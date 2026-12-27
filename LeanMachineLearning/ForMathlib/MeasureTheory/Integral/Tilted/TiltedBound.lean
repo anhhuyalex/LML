@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import Mathlib.Probability.Moments.Tilted
 
 /-!

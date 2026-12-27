@@ -7,10 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Confined Gibbs states with an auxiliary Gaussian coordinate

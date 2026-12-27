@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativ
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 import all LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Overlap concentration from a Gaussian side channel

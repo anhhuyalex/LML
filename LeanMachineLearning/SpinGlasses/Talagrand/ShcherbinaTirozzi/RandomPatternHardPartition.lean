@@ -17,7 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionCon
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyLimit
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection

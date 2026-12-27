@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.ProbabilityMassFunction.Integrals
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Gram-matrix approximation for countably many atoms (Panchenko, Theorem 1.3)

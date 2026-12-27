@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpTangent
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # The log-mean-exponential of a Lipschitz function of a Gaussian variable, in the weight

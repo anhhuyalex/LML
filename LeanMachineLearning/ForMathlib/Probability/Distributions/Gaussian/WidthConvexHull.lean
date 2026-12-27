@@ -14,8 +14,11 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Majoriz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!

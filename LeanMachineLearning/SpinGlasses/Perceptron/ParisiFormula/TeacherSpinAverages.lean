@@ -10,6 +10,9 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSp
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The averages of a new spin in the perceptron with a teacher

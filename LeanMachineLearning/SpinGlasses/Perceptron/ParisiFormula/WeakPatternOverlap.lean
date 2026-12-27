@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The overlap of two replicas and the derivative of the free energy in weak patterns

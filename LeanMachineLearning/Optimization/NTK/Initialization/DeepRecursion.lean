@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Theorem 2.13 (deep NNGP recursion): construction and lemmas

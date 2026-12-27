@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Independent blocks of coordinates under an averaged Gibbs measure

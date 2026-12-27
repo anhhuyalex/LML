@@ -13,6 +13,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # One Gaussian constraint under a measure with concentrated overlaps

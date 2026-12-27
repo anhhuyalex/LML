@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Lemma 4.5.1: disorder fluctuations of the restricted pressure

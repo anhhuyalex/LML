@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfiniteP
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The upper bound for the free energy with labels given by a teacher

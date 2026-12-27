@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldExponential
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # The magnetization of one spin in a random sign field

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PoissonExtraClausesWeight
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # Comparing the operators `T_γ` and `T_{γ'}`: Talagrand's Exercise 6.3.6

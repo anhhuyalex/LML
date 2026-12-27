@@ -13,6 +13,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # From the Gaussian confinement to the sphere

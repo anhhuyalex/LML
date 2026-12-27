@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Pressure
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # The pressure is `O(β)` at small `β`

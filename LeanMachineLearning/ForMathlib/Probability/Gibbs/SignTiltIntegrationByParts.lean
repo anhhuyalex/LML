@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Integration by parts in a sign that tilts a Gibbs measure, with a fourth-moment error

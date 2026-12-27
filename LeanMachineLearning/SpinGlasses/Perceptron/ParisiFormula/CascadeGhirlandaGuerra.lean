@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeJointDeviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Ghirlanda–Guerra identities for the model with truncated cascade weights

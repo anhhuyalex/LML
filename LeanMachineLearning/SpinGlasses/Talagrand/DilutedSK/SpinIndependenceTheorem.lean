@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Theorem 6.7.8: asymptotic independence of finitely many spins

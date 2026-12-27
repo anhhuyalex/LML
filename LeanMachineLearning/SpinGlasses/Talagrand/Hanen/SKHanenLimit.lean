@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Hanen's theorem as a limit, and the moments of the limit law (Talagrand, Eq. (1.329)-(1.330))

@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteRepli
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # An Ising spin coupled to a small rotation of Gaussian fields

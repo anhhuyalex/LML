@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Probability.Moments.IntegrableExpMul
 

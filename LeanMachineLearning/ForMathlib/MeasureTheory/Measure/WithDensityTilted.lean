@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Tilting a measure with an exponential density

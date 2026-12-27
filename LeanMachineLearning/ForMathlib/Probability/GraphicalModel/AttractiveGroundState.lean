@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Attracti
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Ground states of attractive binary models: threshold rounding and zero temperature

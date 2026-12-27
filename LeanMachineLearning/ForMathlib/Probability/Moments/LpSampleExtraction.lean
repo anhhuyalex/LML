@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
 public import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 public import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Extraction of a sample from functions bounded in `L^{2p}`

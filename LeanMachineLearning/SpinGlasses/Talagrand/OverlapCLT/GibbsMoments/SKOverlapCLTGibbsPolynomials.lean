@@ -12,6 +12,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import Mathlib.Order.Sum.Order
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Conditional moments of products of finite linear combinations

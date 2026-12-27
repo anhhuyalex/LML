@@ -13,6 +13,8 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapCo
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 
 /-!
 # Quantitative comparison for the Shcherbina--Tirozzi free-energy increment

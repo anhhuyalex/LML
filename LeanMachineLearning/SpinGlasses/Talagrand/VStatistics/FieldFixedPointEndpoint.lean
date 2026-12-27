@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # The decoupled endpoint of the proof of Theorem 5.4.3

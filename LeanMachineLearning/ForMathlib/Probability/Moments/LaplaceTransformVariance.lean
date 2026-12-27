@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.Variance
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The Laplace transform of a nonnegative variable and its variance

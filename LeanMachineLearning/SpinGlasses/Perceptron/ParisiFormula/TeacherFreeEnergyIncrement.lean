@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # The increment of the free energy for one more spin is bounded, with a teacher

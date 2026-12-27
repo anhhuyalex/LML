@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Ising
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Two-component vector spins and two coupled Ising copies

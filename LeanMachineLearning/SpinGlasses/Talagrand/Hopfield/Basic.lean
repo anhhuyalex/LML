@@ -12,6 +12,7 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The Hopfield Hamiltonian and the change of signs

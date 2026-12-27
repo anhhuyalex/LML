@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
 # Beyond the AT line: the deduction of Proposition 1.9.2 from Lemma 1.9.4 (Talagrand, Section 1.9)

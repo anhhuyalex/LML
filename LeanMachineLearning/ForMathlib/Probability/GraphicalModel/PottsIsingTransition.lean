@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsStability
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The second order transition of the Ising model as the `q = 2` Potts model

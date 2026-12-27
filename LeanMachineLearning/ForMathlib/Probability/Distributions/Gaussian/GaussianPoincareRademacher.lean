@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import Mathlib.Analysis.Calculus.MeanValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem

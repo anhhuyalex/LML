@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVarianceLowerBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 import TauCeti.Probability.Moments.SubGaussian.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The distance of random signs to a half cube

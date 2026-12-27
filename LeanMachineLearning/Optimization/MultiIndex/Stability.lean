@@ -14,6 +14,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import TauCeti.Analysis.Matrix.Frobenius
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Stability of the uninformed fixed point of multi-index state evolution

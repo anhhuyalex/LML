@@ -10,6 +10,8 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBoun
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # Weighted bounds for second derivatives of marked Gaussian Gibbs paths

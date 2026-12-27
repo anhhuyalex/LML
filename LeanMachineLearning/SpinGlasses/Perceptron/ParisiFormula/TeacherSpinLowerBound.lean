@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # A lower bound for the increment of the free energy for one more spin, with a teacher
