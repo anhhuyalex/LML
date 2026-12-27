@@ -50,10 +50,9 @@ variable {ι E E' F Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace
   {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
   {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
   {mE : MeasurableSpace E} [SeminormedAddCommGroup E]
-  [SecondCountableTopology E] [BorelSpace E]
-  {l : Filter ι} [l.IsCountablyGenerated]
+  [BorelSpace E] {l : Filter ι}
 
-omit [SecondCountableTopology E] [BorelSpace E] [l.IsCountablyGenerated] in
+omit [BorelSpace E] in
 /-- If `X n` converges in distribution to `Z` along `l`, `Y n - X n` converges in measure to 0
 under varying spaces `(Ω n, μ n)`, and `Y n` is almost everywhere measurable, then `Y n`
 converges in distribution to `Z`. This is
@@ -69,7 +68,6 @@ lemma tendstoInDistribution_of_tendsto_measure_norm_sub [OpensMeasurableSpace E]
   refine eventually_asymptoticallyLikely_iff.2 ((hXY ε hε).congr fun i => ?_)
   simp [dist_eq_norm_sub']
 
-omit [SecondCountableTopology E] in
 /-- **Varying-space Slutsky's theorem**: if `X n` converges in distribution to `Z` along `l`
 under `μ n`, and `Y n` converges in measure to a deterministic constant `c` under `μ n`, then
 the joint pair `(X n, Y n)` converges in distribution to `(Z, c)`. -/
@@ -92,7 +90,6 @@ theorem TendstoInDistribution.prodMk_of_tendsto_measure_norm_sub_const
     simp_rw [h_norm]
     exact hY ε hε
 
-omit [SecondCountableTopology E] [l.IsCountablyGenerated] in
 /-- Subtraction of a deterministic constant preserves convergence in distribution. -/
 theorem TendstoInDistribution.sub_const
     (X : (i : ι) → Ω i → E) (Z : Ω' → E) (c : E)
