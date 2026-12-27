@@ -39,10 +39,11 @@ variable {Ω Ω' T E : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace
   {Q : Measure Ω'} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [SecondCountableTopology E]
 
-omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The composition of a Gaussian process with a measure preserving map is a Gaussian process. -/
-theorem IsGaussianProcess.comp_measurePreserving {X : T → Ω → E} (hX : IsGaussianProcess X P)
-    {f : Ω' → Ω} (hf : MeasurePreserving f Q P) : IsGaussianProcess (fun t ω => X t (f ω)) Q where
+theorem IsGaussianProcess.comp_measurePreserving {F : Type*} [MeasurableSpace F]
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] {X : T → Ω → F}
+    (hX : IsGaussianProcess X P) {f : Ω' → Ω} (hf : MeasurePreserving f Q P) :
+    IsGaussianProcess (fun t ω => X t (f ω)) Q where
   hasGaussianLaw I := by
     have h := hX.hasGaussianLaw I
     have hm : AEMeasurable (fun ω => I.restrict (X · ω)) (Q.map f) :=

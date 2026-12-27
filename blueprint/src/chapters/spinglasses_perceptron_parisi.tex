@@ -3112,8 +3112,6 @@ For (3), the closed embedding of overlap laws into their two-replica marginals l
 
 \begin{definition}[Gaussian fields with an independent random type]\label{def:pp:typed-field}
   \lean{ProbabilityTheory.IsTypedGaussianField,
-        ProbabilityTheory.IsGaussianProcess.comp_measurePreserving,
-        ProbabilityTheory.IsGaussianProcess.comp_eval_pi,
         ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure,
         ProbabilityTheory.IsTypedGaussianField.isProbabilityMeasure_type,
         ProbabilityTheory.IsTypedGaussianField.abs_covariance_le_one,
@@ -3126,6 +3124,7 @@ For (3), the closed embedding of overlap laws into their two-replica marginals l
         ProbabilityTheory.isTypedGaussianField_const,
         SpinGlasses.isTypedGaussianField_patternField}
   \leanok
+  \uses{lem:vanhandel:independent-copies}
 \litsource{No source found for this form; it is the common setting for the patterns of OpenAI 2026, Section~6, and for patterns with random labels}
 Let $S$ be a set, $q:S\times S\to\mathbb R$, and let $\nu$ be a probability measure on a measurable space $\Theta$. A \emph{Gaussian field with the type law $\nu$ and the covariance $q$} is a random point $x$ together with a measurable type $\theta(x)\in\Theta$ of law $\nu$ and random variables $g_s(x)$, $s\in S$, such that
 \begin{enumerate}
@@ -3136,7 +3135,7 @@ We call $x$ a \emph{pattern} and $s$ a \emph{configuration}. For independent cop
 \[
  \sum_{b\le M}u_{\theta(x_b)}\big(g_s(x_b)\big)+H(s).
 \]
-The fields of different copies are independent of each other and of all the types. In particular they have mean $0$, and $\mathbb E\,g_s(x_a)g_{s'}(x_b)=\mathbf 1_{a=b}\,q(s,s')$. If $q(s,s)=1$ for all $s$, then $|q|\le1$.
+The fields of different copies are independent of each other and of all the types, and together they form a Gaussian process (Lemma~\ref{lem:vanhandel:independent-copies}). In particular they have mean $0$, and $\mathbb E\,g_s(x_a)g_{s'}(x_b)=\mathbf 1_{a=b}\,q(s,s')$. If $q(s,s)=1$ for all $s$, then $|q|\le1$.
 
 The perceptron with one activation is the case $S=\{-1,1\}^N$, $x$ standard Gaussian in $\mathbb R^N$, $g_\sigma(x)=N^{-1/2}\sigma\cdot x$ and a constant type; then $q(\sigma,\sigma')=N^{-1}\sigma\cdot\sigma'$ is the overlap. Labels that are independent of the field of the pattern are an example of a random type.
 \end{definition}

@@ -53,7 +53,7 @@ variable {ι E E' F Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace
   [SecondCountableTopology E] [BorelSpace E]
   {l : Filter ι} [l.IsCountablyGenerated]
 
-omit [SecondCountableTopology E] [BorelSpace E] in
+omit [SecondCountableTopology E] [BorelSpace E] [l.IsCountablyGenerated] in
 /-- If `X n` converges in distribution to `Z` along `l`, `Y n - X n` converges in measure to 0
 under varying spaces `(Ω n, μ n)`, and `Y n` is almost everywhere measurable, then `Y n`
 converges in distribution to `Z`. This is

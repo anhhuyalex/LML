@@ -134,7 +134,8 @@ theorem IsRestoredMean.eq_integral_integral_pi {I : Type} {R : Type*} [Fintype I
       abs_inv_pow_mul_integral_pi_le (fun _ => (Real.exp_pos _).le) hK0 fun _ => hK _ _).symm
   exact hΨ S q (measurable_of_countable _) Y ρ G hG _ (Measure.pi fun _ : I => κ)
     (fun p (x : I → X) => g p.1 (x p.2)) (measurable_from_prod_countable_right fun p =>
-      (hgm p.1).comp (measurable_pi_apply p.2)) hg.isGaussianProcess.comp_eval_pi
+      (hgm p.1).comp (measurable_pi_apply p.2))
+    ((IsGaussianProcess.pi_eval fun _ : I => hg.isGaussianProcess).comp_right Prod.swap)
     (fun p => hg.integral_pi_eq_zero _ _) (fun s s' j j' => hg.integral_pi_mul_eq s s' j j') Λ hΛ
 
 variable {ι : Type*} {l : Filter ι} {S X Ω : ι → Type} [∀ i, Finite (S i)] [∀ i, Nonempty (S i)]

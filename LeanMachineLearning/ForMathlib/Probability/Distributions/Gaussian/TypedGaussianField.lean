@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 public import TauCeti.Probability.Independence.Pi
@@ -27,7 +28,6 @@ patterns is an iterated mean over the types and over the fields.
 
 ## Main declarations
 
-* `ProbabilityTheory.IsGaussianProcess.comp_eval_pi`: independent copies of a Gaussian process.
 * `ProbabilityTheory.IsTypedGaussianField`: the structure.
 * `ProbabilityTheory.IsTypedGaussianField.integral_pi_mul_eq`: the covariance of the fields of
   independent patterns.
@@ -46,46 +46,6 @@ open MeasureTheory Function
 namespace ProbabilityTheory
 
 variable {X S Θ ι : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [Fintype ι]
-
-/-- A Gaussian process, composed with a measure preserving map, is a Gaussian process. -/
-theorem IsGaussianProcess.comp_measurePreserving {Ω Ω' T E : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'} [MeasurableSpace E]
-    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] {Z : T → Ω → E} (hZ : IsGaussianProcess Z P)
-    {φ : Ω' → Ω} (hφ : MeasurePreserving φ P' P) :
-    IsGaussianProcess (fun t ω => Z t (φ ω)) P' := by
-  refine ⟨fun I => ?_⟩
-  have h := hZ.hasGaussianLaw I
-  have hm : AEMeasurable (fun ω => I.restrict fun t => Z t ω) (P'.map φ) :=
-    hφ.map_eq.symm ▸ h.aemeasurable
-  refine ⟨hm.comp_measurable hφ.measurable, ?_⟩
-  have hc := AEMeasurable.map_map_of_aemeasurable hm hφ.measurable.aemeasurable
-  rw [hφ.map_eq] at hc
-  exact hc ▸ h.isGaussian_map
-
-/-- **Independent copies of a Gaussian process.** If `g` is a Gaussian process on `S`, then the
-fields `g s (x i)` of independent points `x i`, `i ∈ ι`, are a Gaussian process on `S × ι`. -/
-theorem IsGaussianProcess.comp_eval_pi {κ : Measure X} {g : S → X → ℝ}
-    (hg : IsGaussianProcess g κ) :
-    IsGaussianProcess (fun (p : S × ι) (x : ι → X) => g p.1 (x p.2)) (Measure.pi fun _ => κ) := by
-  classical
-  have := hg.isProbabilityMeasure
-  refine ⟨fun I => ?_⟩
-  -- the values of the process at the finitely many points that occur in `I`
-  let J : Finset S := I.image Prod.fst
-  have hJ : HasGaussianLaw (fun x => J.restrict fun s => g s x) κ := hg.hasGaussianLaw J
-  have hX : IsGaussianProcess (fun (i : ι) (x : ι → X) => J.restrict fun s => g s (x i))
-      (Measure.pi fun _ => κ) :=
-    isGaussianProcess_of_iIndepFun (iIndepFun_pi fun _ => hJ.aemeasurable) fun i =>
-      (IsGaussianProcess.comp_measurePreserving (T := Unit) (Z := fun _ => _)
-        (isGaussianProcess_of_iIndepFun (α := Unit) (iIndepFun.of_subsingleton) fun _ => hJ)
-        (measurePreserving_eval (fun _ : ι => κ) i)).hasGaussianLaw_eval ()
-  have h := (hX.sum_clm_comp (I := Unit) (fun (p : S × ι) _ => if hp : p.1 ∈ J then
-    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J => ℝ) ⟨p.1, hp⟩ else 0)
-      fun p _ => p.2).hasGaussianLaw I
-  convert h using 1
-  ext x p
-  have hp : p.val.1 ∈ J := Finset.mem_image_of_mem _ p.property
-  simp [hp]
 
 /-- **A Gaussian field with an independent random type.** A point `x` with the law `κ` gives the
 type `θ x` with the law `ν` and the field `g s x`, `s ∈ S`. The field is a centred Gaussian process
