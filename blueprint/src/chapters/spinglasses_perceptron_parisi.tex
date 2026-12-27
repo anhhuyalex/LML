@@ -5488,7 +5488,11 @@ Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound a
 \emph{What is left after that.}
 \begin{enumerate}
 \item Restrict the numbers $m$ in Theorem~\ref{thm:pp:teacher-averaged-lower-bound}. It takes the infimum over all $|m|\le\rho$ of an expression that contains $\psi(m)$. For $\psi(r)=-K(r-s)^2$ this infimum tends to $-\infty$ for $K\to\infty$. Only the numbers $m$ at which $R$ can concentrate are needed.
-\item Show that the free energy of the configurations with a given overlap is continuous in the overlap, uniformly in $N$. Then $K(m-s)^2\to0$ for $K\to\infty$, where $m$ is the limit of $R$. The additional energy is never positive, so the free energy without it is at least as large.
+\item Remove the additional energy. Let $\varphi(K)$ be the mean free energy with $\psi(r)=-K(r-s)^2$. It is convex with $\varphi'(K)=-N\,\mathbb E\langle(R-s)^2\rangle_K$, so
+\[
+ K\,\mathbb E\langle(R-s)^2\rangle_K\le\frac2N\big(\varphi(K/2)-\varphi(K)\big) .
+\]
+The sum of the right sides over $K=2K_0,4K_0,\dots,2^JK_0$ telescopes, and it is bounded by a constant that does not depend on $J$, for large $N$. So the average of the left side over these values of $K$ is at most $C/J$, and an average of the increments over them makes the terms $K(m-s)^2$ small. The additional energy is never positive, so the free energy without it is at least as large.
 \item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality.
 \item Pass from smooth activations with compact support to the bounded measurable ones of the upper bound.
 \item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound, and use the semicontinuity of the bound in the overlap $s$.
