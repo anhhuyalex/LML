@@ -304,8 +304,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] DCT Lemma 2.6 in a finite volume of any locally finite graph
     (`SimpleGraph.mul_one_sub_sq_le_mul_deriv_induce`). The restriction to `S` reuses
     `integral_tilted_isingEnergy_induce`.
-  - [ ] Let the box in `ℤ^d` grow (the free-boundary magnetization increases with the box and is at most that of the
-    plus state, so uniqueness for `h ≠ 0` is not needed for the lower bound). Then integrate in `β`.
+  - [x] The magnetization lower bound `(1 - m²) log(β₂/β₁) ≤ m²` for `φ_β ≥ 1` (`one_sub_sq_mul_log_le_sq`),
+    on any countable graph of bounded degree, uniformly in `h > 0`. One integration of the finite-volume
+    inequality and dominated convergence replace the differential equation. Kept: countable vertex set (dominated
+    convergence along the finite volumes), bounded degree (the boundary term), constant coupling.
+  - [ ] Conclude on `ℤ^d`: translation invariance gives the two hypotheses on `m`; then the plus state has
+    magnetization at least `√(L/(1+L))`, `L = log(β/β₁)`, so `isingCriticalBeta ≤ β₁`. With the decay, this gives
+    sharpness for `isingCriticalBeta`.
   - [x] Lemma 2.6 for arbitrary couplings `J + t J'` and nonnegative fields, and volume monotonicity of
     correlations on any graph (`IsingVolume.lean`).
   - [ ] Duplicate: `integral_tilted_isingEnergy_comap` (constant coupling, pairs of spins) is the case of a

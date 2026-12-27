@@ -15214,3 +15214,4 @@ SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy
 MeasureTheory.Current.tsum_switching_subset
 SimpleGraph.integral_spin_mul_spin_inside_eq
 SimpleGraph.integral_spin_mul_spin_le_pow_induce
+SimpleGraph.one_sub_sq_mul_log_le_sq

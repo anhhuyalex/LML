@@ -1572,6 +1572,30 @@ $\sigma \in \{-1, 1\}^\iota$.
   bound the correlations inside $S_a \cap \Lambda$ by those inside $S_a$.
 \end{proof}
 
+\begin{theorem}[The magnetization lower bound]
+  \label{thm:ising_magnetization_lower}
+  \lean{SimpleGraph.one_sub_sq_mul_log_le_sq}
+  \leanok
+  Let $G$ be a countable graph of bounded degree, $o$ a site, $h > 0$ and $0 < \beta_1 \le \beta_2$.
+  Suppose that $\varphi_\beta(S) \ge 1$ for every finite $S \ni o$ and $\beta \in [\beta_1,\beta_2]$,
+  where $\beta^{-1}\varphi_\beta(S) = \sum_{x \in S} |\{y \sim x : y \notin S\}|
+  \langle \sigma_o\sigma_x \rangle_{S,\beta}$. Let $m$ bound the magnetizations of all finite volumes
+  at $\beta_2$ and be the least bound at $o$. Then
+  \[
+    (1 - m^2) \log (\beta_2/\beta_1) \le m^2 .
+  \]
+  The bound does not depend on $h$. H.~Duminil-Copin and V.~Tassion prove
+  $M^2 \ge (\beta^2 - \tilde\beta^2)/\beta^2$ on $\mathbb Z^d$ from a differential inequality.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_volume_monotone}
+  In a finite volume $\Lambda$ the differential inequality gives
+  $m \, \partial_\beta M_\Lambda \ge (1-m^2)/\beta - \varepsilon_\Lambda$, and the susceptibility bound
+  shows that $\varepsilon_\Lambda$ is at most $\Delta/h$ times the difference of the magnetizations in
+  $\Lambda$ and in its interior. Integrate over $[\beta_1,\beta_2]$ and let $\Lambda$ grow; by
+  dominated convergence the error vanishes.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
