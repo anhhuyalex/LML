@@ -307,6 +307,13 @@ To do:
   the order of the singularity changes; no caller.
 - [ ] Couplings of either sign (antiferromagnetic critical points) by the gauge transformation.
 
+To do (details in the section "A sharper Peierls bound in the plane" of this plan, and in step 11
+of `Formalization_Roadmap.md`):
+- [ ] `β_c(2) ≤ ½ log (9/2)`: count planar contours as dual cycles (Tau Ceti's cycle count).
+- [ ] `β_c(2) ≤ ½ log 3`: flip the contour around a segment.
+- [ ] Optional: a better growth rate of self-avoiding walks.
+- [ ] Offer Peierls' argument to Tau Ceti (needs the user's approval to post anything upstream).
+
 ## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 
 `Ising.explicit_highField_series_nearestNeighbour`: on `ℤ^ι`, couplings `K i ≥ 0`,
@@ -363,36 +370,3 @@ To do:
   with the Walsh basis of `SignSum` and merge if one is added for general finite sets.
 - [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
   `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.
-
-## To do: sharper contour bounds for `β_c(2)`
-
-Source: a note from a parallel analysis, checked there on paper and numerically, not yet in Lean.
-The named lemmas exist in LML and Tau Ceti; the threshold arithmetic of Step 1 was rechecked here.
-
-LML proves `β_c(d) < ∞` by counting contours as connected edge sets (`card_contour_le`,
-`BoxContours.lean`), which gives only `β_c(2) ≤ ½ log 2048 ≈ 3.81`. In the plane a contour is a
-closed dual loop, with at most 3 choices per step.
-
-- [ ] **Step 1 (small): `β_c(2) ≤ log 2`, or `½ log (9/2) ≈ 0.752` with the `1/4` bound that the
-  later files use.** A `d = 2` version of `card_contour_le` and `sum_contour_exp_le`:
-  - a contour bounds a finite region; Tau Ceti's `exists_isCycle_surrounds_of_finite` gives a dual
-    cycle of boundary edges, and `exists_eq_boundary_of_even_plaquettes` with
-    `eq_edgeBoundary_of_subset` shows that it is the whole boundary;
-  - a cycle of length `k` meets the ray at index `j` with `k ≥ 2j + 4`, and at most `3^(k-2)` do so
-    (`encard_surroundingCyclesAt_le`), so `N_k ≤ (⌊k/2⌋ - 1) 3^(k-2)`;
-  - with `q = 3 e^(-2β) < 1` the Peierls sum is at most `q⁴ / (9 (1 - q) (1 - q²))`.
-  Expose two private lemmas: `exists_eq_boundary_of_even_plaquettes` (LML) and
-  `exists_mem_surroundingCyclesAt` (Tau Ceti, needs an upstream change). The fiddly parts are the
-  translation to a general site and the plaquette parity of a cycle.
-- [ ] **Step 2 (small to medium): `β_c(2) ≤ ½ log 3 ≈ 0.549`** (Friedli–Velenik, Exercise 3.21).
-  Compare the events that the sites `(0,0), …, (m,0)` are all minus or all plus: one contour
-  surrounds the segment, so `P⁺(all minus) ≤ q^(2m+4) / (9 (1 - q) (1 - q²)) P⁺(all plus)`, which
-  contradicts spin-flip symmetry of a unique measure for large `m`.
-- [ ] Optional: a 3-state automaton for self-avoiding loops (growth rate `2.8312`) would give `0.520`.
-  Couronné's `2.6623` (`0.490`) needs a very large computation and is not planned. No contour count
-  reaches Onsager's `0.4407`.
-- Literature: Timár, Clisby–Jensen and Couronné are in `docs/literature/Ising` of the main checkout
-  (not yet committed there); Friedli–Velenik and Pönitz–Tittmann are not stored.
-- Tau Ceti: PR #70770 (uniqueness through the magnetization) is open. The non-uniqueness argument
-  does not need it (`not_existsUnique_isIsingGibbs_of_le`). The Tau Ceti roadmap's series
-  `δ(β) = ⅔ Σ k 3^k e^(-2βk)` follows from the count above, term by term.
