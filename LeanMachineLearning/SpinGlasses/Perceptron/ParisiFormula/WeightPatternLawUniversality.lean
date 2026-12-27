@@ -135,8 +135,8 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_moments
     (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_le_const hε] with n hn
   have hlim := tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq (b := fun N => -(κ * N))
     (κ := -κ) (fun N hN => by field_simp)
-    (fun N _ => (memLp_two_and_variance_perceptronFreeEnergy_le (Measure.pi fun _ : Fin N => μ)
-      (hF n).1 (hF n).2.1 (M N)).1)
+    (fun N _ => memLp_two_perceptronFreeEnergy_of_abs_le (Measure.pi fun _ : Fin N => μ)
+      (hF n).1 (hF n).2.1 (M N))
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 (hF n).1 (hF n).2.1
       (ae_continuousAt_log_max_exp_neg hc n) hα hM)
   filter_upwards [hcomp, hlim.eventually_le_const (half_pos ha),

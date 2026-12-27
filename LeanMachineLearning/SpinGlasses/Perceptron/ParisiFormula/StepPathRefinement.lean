@@ -29,6 +29,16 @@ namespace SpinGlasses
 
 variable {k k' : ℕ} {ζ ζ' q q' : ℕ → ℝ}
 
+/-- The product of two step paths with the same partition is a step path. -/
+theorem IsStepPath.mul (h : IsStepPath k ζ q) (h' : IsStepPath k ζ q') :
+    IsStepPath k ζ fun p => q p * q' p where
+  weight_zero := h.weight_zero
+  weight_last := h.weight_last
+  strictMonoOn_weight := h.strictMonoOn_weight
+  value_zero := by rw [h.value_zero, zero_mul]
+  monotoneOn_value _ ha _ hb hab := mul_le_mul (h.monotoneOn_value ha hb hab)
+    (h'.monotoneOn_value ha hb hab) (h'.value_nonneg ha) (h.value_nonneg hb)
+
 /-- Every point of `[0, 1)` is in one of the intervals of the partition. -/
 theorem IsStepPath.exists_mem_Ico (h : IsStepPath k ζ q) {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 1) :
     ∃ i < k, u ∈ Ico (ζ i) (ζ (i + 1)) := by

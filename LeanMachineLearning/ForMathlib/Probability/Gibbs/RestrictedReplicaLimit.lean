@@ -24,6 +24,8 @@ configurations with an atypical overlap with the teacher are removed.
 
 * `MeasureTheory.tendsto_integral_real_count_tilted_not_abs_le`: if an observable concentrates in
   mean square, the mean Gibbs weight of the configurations far from the limit tends to zero.
+* `MeasureTheory.abs_le_of_tendsto_integral_sq_sub_count_tilted`: an observable cannot concentrate
+  in a region with at most half of the Gibbs mass.
 * `MeasureTheory.tendsto_integral_integral_pi_count_tilted_comp_sub`: the averages of an observable
   of finitely many replicas for the restricted systems.
 * `MeasureTheory.exists_tendsto_map_pairArray_count_tilted_comp`: the limits of the laws of the
@@ -63,6 +65,35 @@ theorem tendsto_integral_real_count_tilted_not_abs_le [∀ i, Nonempty (S i)]
     (integrable_real_count_tilted (fun s => (hH i s).aemeasurable) _) fun z =>
       measureReal_mono fun s hs => Set.mem_ofPred_eq ▸
         (sub_le_sub_right (not_le.1 hs).le _).trans (abs_sub_abs_le_abs_sub _ _)
+
+/-- **The limit of an observable is not in a region of small mass.** If the mean Gibbs average of
+`(D i - m)²` tends to zero and the configurations with `ρ < |D i - x₀|` have at most half of the
+Gibbs mass, then `|m - x₀| ≤ ρ`. The observables `D i` are uniformly bounded. -/
+theorem abs_le_of_tendsto_integral_sq_sub_count_tilted [l.NeBot] [∀ i, Nonempty (S i)]
+    (hH : ∀ i s, Measurable fun ω => H i ω s) {D : ∀ i, S i → ℝ} {K : ℝ} (hK : ∀ i s, |D i s| ≤ K)
+    {m x₀ ρ : ℝ} (h : Tendsto (fun i =>
+      ∫ ω, ∫ s, (D i s - m) ^ 2 ∂Measure.count.tilted (H i ω) ∂P i) l (𝓝 0))
+    (hρ : ∀ᶠ i in l, ∀ ω, (Measure.count.tilted (H i ω)).real {s | ρ < |D i s - x₀|} ≤ 1 / 2) :
+    |m - x₀| ≤ ρ := by
+  by_contra! hm
+  have h0 := tendsto_integral_measureReal_le_abs_sub (fun i => measurable_count_tilted _ (hH i))
+    (fun i => measurable_of_countable _) hK h (sub_pos.2 hm)
+  obtain ⟨i, hi, hρi⟩ := ((h0.eventually_lt_const one_half_pos).and hρ).exists
+  refine hi.not_ge ?_
+  have hle (ω : Ω i) :
+      1 / 2 ≤ (Measure.count.tilted (H i ω)).real {s | |m - x₀| - ρ ≤ |D i s - m|} := by
+    have hcover : (Set.univ : Set (S i)) ⊆
+        {s | ρ < |D i s - x₀|} ∪ {s | |m - x₀| - ρ ≤ |D i s - m|} := by
+      refine fun s _ => or_iff_not_imp_left.2 fun hs => ?_
+      have h1 := abs_sub_abs_le_abs_sub (m - x₀) (D i s - x₀)
+      rw [sub_sub_sub_cancel_right, abs_sub_comm m (D i s)] at h1
+      exact (sub_le_sub_left (not_lt.1 hs) _).trans h1
+    have h1 := (measureReal_mono (μ := Measure.count.tilted (H i ω)) hcover).trans
+      (measureReal_union_le _ _)
+    rw [probReal_univ] at h1
+    linarith [hρi ω]
+  simpa using integral_mono (integrable_const (μ := P i) (1 / 2 : ℝ))
+    (integrable_real_count_tilted (fun s => (hH i s).aemeasurable) _) hle
 
 /-- **The averages of replicas of the restricted systems.** Let the injective maps
 `e i : T i → S i` select configurations such that the mean Gibbs weight of the other configurations

@@ -37,6 +37,8 @@ randomness separately. Nothing about the law of `X` and `b` is needed.
 
 * `ProbabilityTheory.hasDerivAt_integral_log_sum_exp_add_mul_random`,
   `ProbabilityTheory.convexOn_integral_log_sum_exp_add_mul`: `F` is convex, with derivative `m`.
+* `ProbabilityTheory.abs_integral_log_sum_exp_add_mul_sub_le`: `F` is Lipschitz with the constant
+  `sup |b|`.
 * `ProbabilityTheory.mul_integral_integral_abs_sub_count_tilted_le`: the bound above.
 * `ProbabilityTheory.intervalIntegral_integral_abs_sub_count_tilted_le`: the bound on average over
   `t` in an interval.
@@ -83,6 +85,27 @@ theorem convexOn_integral_log_sum_exp_add_mul
   integral_convexOn_of_integrand_ae convex_univ
     (ae_of_all _ fun ω => convexOn_log_sum_exp_add_mul (X ω) (b ω)) fun s _ =>
       (hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ s).1
+
+/-- The mean free energy `𝔼 log ∑ₐ exp (X a + t b a)` is a Lipschitz function of `t` with the
+constant `C` if `|b| ≤ C`. -/
+theorem abs_integral_log_sum_exp_add_mul_sub_le (hX : ∀ a, AEMeasurable (fun ω => X ω a) P)
+    (hb : ∀ a, AEMeasurable (fun ω => b ω a) P)
+    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P) {C : ℝ}
+    (hC : ∀ ω a, |b ω a| ≤ C) (x y : ℝ) :
+    |∫ ω, Real.log (∑ a, Real.exp (X ω a + x * b ω a)) ∂P -
+      ∫ ω, Real.log (∑ a, Real.exp (X ω a + y * b ω a)) ∂P| ≤ C * |x - y| := by
+  have hbi (a : α) : Integrable (fun ω => b ω a) P :=
+    .of_bound (hb a).aestronglyMeasurable C (ae_of_all _ fun ω => hC ω a)
+  have hi (x : ℝ) := (hasDerivAt_integral_log_sum_exp_add_mul_random hX hbi hZ x).1
+  rw [← integral_sub (hi x) (hi y)]
+  have h (ω : Ω) : ‖Real.log (∑ a, Real.exp (X ω a + x * b ω a)) -
+      Real.log (∑ a, Real.exp (X ω a + y * b ω a))‖ ≤ C * |x - y| := by
+    have h := abs_log_sum_exp_sub_le_of_forall (X ω) (fun a => x * b ω a) (fun a => y * b ω a)
+      (M := C * |x - y|) fun a => by
+        rw [← sub_mul, abs_mul, mul_comm]
+        exact mul_le_mul_of_nonneg_right (hC ω a) (abs_nonneg _)
+    simpa [add_comm] using h
+  simpa using norm_integral_le_of_norm_le_const (μ := P) (ae_of_all _ h)
 
 /-- **An observable is concentrated under a random Gibbs measure** (the argument of Panchenko,
 Theorems 3.3 and 3.8).  Let `φ t = log ∑ₐ exp (X a + t b a)`, and let `𝔼 φ` have the derivative `m`

@@ -168,6 +168,11 @@ theorem stepPath_const_zero (k : ℕ) (ζ : ℕ → ℝ) : stepPath k ζ (fun _ 
 theorem isStepPath_zero : IsStepPath 1 (fun p => p) fun _ => 0 := by
   simpa using isStepPath_const le_rfl
 
+/-- The conjugate is never `-∞`, because the zero path gives a finite lower bound. -/
+theorem stepPathConjugate_ne_bot (L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) (q : ℝ → ℝ) :
+    stepPathConjugate L q ≠ ⊥ :=
+  ((EReal.bot_lt_coe _).trans_le (le_stepPathConjugate L q isStepPath_zero)).ne'
+
 /-- **The entropy is nonnegative,** by the trial path `h = 0`. -/
 theorem isingEntropy_nonneg (q : ℝ → ℝ) : 0 ≤ isingEntropy q := by
   refine le_trans (le_of_eq ?_) (le_isingEntropy q isStepPath_zero)

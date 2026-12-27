@@ -98,7 +98,8 @@ theorem integrable_parisiFunctionalOfLaw_left (hf : ∀ θ, LipschitzWith K (f �
     Integrable (fun θ => parisiFunctionalOfLaw (f θ) Cz Cy μ) ν := by
   obtain ⟨B, hB⟩ := exists_forall_abs_parisiFunctionalOfLaw_le (Cy := Cy) K hzm hz0 hCy
   refine (h0.abs.add (integrable_const B)).mono' ?_ (ae_of_all _ fun θ => hB (hf θ) ⟨μ, ‹_›⟩)
-  exact (aestronglyMeasurable_monotonePathRecursion_left hm (fun θ => (hf θ).isBigO_one_add_abs)
+  exact (aestronglyMeasurable_monotonePathRecursion_left hm
+    (ae_of_all _ fun θ => (hf θ).isBigO_one_add_abs)
     ((isMonotonePath_quantile μ).comp_monotoneOn hzm hz0)).sub aestronglyMeasurable_const
 
 /-- **The mean Parisi functional is continuous** in the order parameter. -/

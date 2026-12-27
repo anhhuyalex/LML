@@ -394,8 +394,9 @@ theorem eventually_le_integral_min_familyIncrement [DecidableEq Θ] {ι : Type*}
   obtain ⟨Γ, hlim⟩ := exists_tendsto_ultrafilter_overlapArray (U := Ultrafilter.of atTop) hΛ
   obtain ⟨hΓ, h⟩ := hgood y hyS hU hlim hΛ
   obtain ⟨p, hp⟩ := exists_isQuantilePath hΓ
-  have h1 := (randomPerceptronParisiValue_le_add_isingEntropy (ν := ν)
-    (measurable_from_prod_countable_right hfm) hB hα0 hp.isMonotonePath).trans
+  have h1 := ((IsIntegrableActivation.of_abs_le (ν := ν)
+    (measurable_from_prod_countable_right hfm) hB).randomPerceptronParisiValue_le_add_isingEntropy
+      (ae_of_all _ fun θ => isBigO_one_add_abs_of_forall_abs_le (hB θ)) hα0 hp.isMonotonePath).trans
       (h p hp (randomPerceptronParisiValue ν f α - ε) ((Eventually.filter_mono hU hcon).mono
         fun j hj => ((min_lt_iff.1 (not_le.1 hj)).resolve_right
           (not_lt.2 ((sub_le_self _ hε.le).trans hc))).le).frequently)

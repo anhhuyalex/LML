@@ -351,7 +351,7 @@ theorem eventually_le_integral_isingPatternFreeEnergy_of_contDiff (hf : ∀ θ, 
   have hpair : Tendsto (fun N => (N, M N))
       atTop (comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α)) :=
     tendsto_comap_iff.2 (tendsto_id.prodMk hM)
-  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB
+  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB 0
       (hF _ (by positivity : 0 < ε / 3)) (by positivity : 0 < ε / 3)), eventually_ne_atTop 0,
     (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2).eventually_le_const
       (by positivity : 0 < ε / 3)] with N hN hN0 hs

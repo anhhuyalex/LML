@@ -166,4 +166,24 @@ theorem abs_integral_log_sum_exp_succ_sub_le (M : ℕ) (ρ : Measure X) [IsProba
     abs_log_integral_exp_le_of_ae_abs_le (measurable_of_finite _).aemeasurable
       (ae_of_all _ fun s => hB s x)
 
+/-- `m` more independent terms that are at most `B` in absolute value change the mean of `log ∑ exp`
+by at most `m B`. The additional energy `h` is not random. -/
+theorem abs_integral_log_sum_exp_add_terms_sub_le (M m : ℕ) (ρ : Measure X) [IsProbabilityMeasure ρ]
+    {u : S → X → ℝ} (hu : ∀ s, Measurable (u s)) {B : ℝ} (hB : ∀ s x, |u s x| ≤ B) (h : S → ℝ) :
+    |∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b a) + h s)) ∂(Measure.pi fun _ : Fin (M + m) => ρ) -
+      ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b a) + h s)) ∂(Measure.pi fun _ : Fin M => ρ)| ≤
+        m * B := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have h1 := abs_integral_log_sum_exp_succ_sub_le (M + m) ρ (Measure.dirac ()) hu hB
+      (H := fun _ => h) fun _ => integrable_const _
+    have h2 (n : ℕ) := integral_fun_fst (μ := Measure.pi fun _ : Fin n => ρ)
+      (ν := Measure.dirac ()) fun b => Real.log (∑ s, Real.exp (∑ a, u s (b a) + h s))
+    simp only [probReal_univ, one_smul] at h2
+    rw [h2, h2] at h1
+    refine (abs_sub_le _ _ _).trans ((add_le_add h1 ih).trans_eq ?_)
+    push_cast
+    ring
+
 end ProbabilityTheory
