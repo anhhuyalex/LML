@@ -36,7 +36,7 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-variable {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {S : ι → Type*}
+variable {ι : Type*} {l : Filter ι} {S : ι → Type*}
   [∀ i, MeasurableSpace (S i)]
 
 /-- **Limits of arrays that are asymptotically a function of the overlaps.** Let `σ` be a random

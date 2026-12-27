@@ -39,7 +39,7 @@ open scoped Uniformity
 namespace SpinGlasses
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {ι : Type*} {l : Filter ι} [l.NeBot]
-  [l.IsCountablyGenerated] {S X Ω : ι → Type} [∀ i, Finite (S i)] [∀ i, Nonempty (S i)]
+  {S X Ω : ι → Type} [∀ i, Finite (S i)] [∀ i, Nonempty (S i)]
   [∀ i, MeasurableSpace (S i)] [∀ i, DiscreteMeasurableSpace (S i)] [∀ i, MeasurableSpace (X i)]
   [∀ i, MeasurableSpace (Ω i)] {κ : ∀ i, Measure (X i)} {θ : ∀ i, X i → Θ} {g : ∀ i, S i → X i → ℝ}
   {R q : ∀ i, S i → S i → ℝ} {Q : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (Q i)]

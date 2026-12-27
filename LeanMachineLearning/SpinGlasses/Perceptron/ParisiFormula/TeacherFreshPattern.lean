@@ -80,7 +80,7 @@ theorem tendsto_overlap_sub_mul_div_sub (hs₀ : s₀ ^ 2 < 1) (hG : ∀ i, Meas
   filter_upwards [hev k, hev k'] with x h1 h2
   rw [← not_not.1 h1, ← not_not.1 h2]
 
-variable [l.IsCountablyGenerated] [∀ i, Finite (S i)] [∀ i, MeasurableSingletonClass (S i)]
+variable [∀ i, Finite (S i)] [∀ i, MeasurableSingletonClass (S i)]
   {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
 
 /-- **A fresh pattern whose energy depends on the residual field.** Let `G i a` be random
@@ -131,8 +131,9 @@ theorem tendsto_integral_log_integral_exp_residualField (hN : ∀ i, N i ≠ 0) 
 on a type `t` with the law `ν`. For a teacher the type contains the label noise and the field of the
 teacher. The mean free energy converges to the mean of the values of the recursion with the terminal
 functions `u t`. -/
-theorem tendsto_integral_log_integral_exp_typedResidualField {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsProbabilityMeasure ν] (hN : ∀ i, N i ≠ 0) (hs₀ : s₀ ^ 2 < 1)
+theorem tendsto_integral_log_integral_exp_typedResidualField [l.IsCountablyGenerated]
+    {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν] (hN : ∀ i, N i ≠ 0)
+    (hs₀ : s₀ ^ 2 < 1)
     {u : Θ → ℝ → ℝ} (hu : Measurable (uncurry u)) {C : ℝ} (hC : ∀ t x, |u t x| ≤ C)
     (hG : ∀ i, Measurable (G i)) (hspin' : ∀ i x, overlap[N i, τ i, spin' i x] ^ 2 < 1)
     (hmass : Tendsto (fun i => ∫ a, (G i a).real {x | spin' i x ≠ spin i x} ∂μ i) l (𝓝 0))
@@ -166,8 +167,9 @@ and of any energy `H i` that is independent of the patterns. If the overlap with
 converges to `s₀` in probability, and the laws of the spin overlaps converge to a Ghirlanda–Guerra
 law with the quantile path `p`, then the increment for one more pattern converges to the mean of the
 values of the recursion at the path `max ((p - s₀²) / (1 - s₀²)) 0`. -/
-theorem tendsto_integral_log_sum_exp_succ_residualField_sub {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsProbabilityMeasure ν] {S : ι → Type} [∀ i, Fintype (S i)]
+theorem tendsto_integral_log_sum_exp_succ_residualField_sub [l.IsCountablyGenerated]
+    {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+    {S : ι → Type} [∀ i, Fintype (S i)]
     [∀ i, Nonempty (S i)] [∀ i, MeasurableSpace (S i)] [∀ i, DiscreteMeasurableSpace (S i)]
     {spin : ∀ i, S i → Fin (N i) → ℤˣ} (hN : ∀ i, N i ≠ 0) (hs₀ : s₀ ^ 2 < 1) {u : Θ → ℝ → ℝ}
     (hu : Measurable (uncurry u)) {C : ℝ} (hC : ∀ t x, |u t x| ≤ C) {M : ι → ℕ} {Ω : ι → Type*}
@@ -213,9 +215,9 @@ theorem tendsto_integral_log_sum_exp_succ_residualField_sub {Θ : Type*} [Measur
 is `tendsto_integral_log_integral_exp_residualField` for the energy `h (s i z + √(1 - (s i)²) g)`,
 if all spins `spin' i x` have the overlap `s i` with the teacher and `s i → s₀`. The terminal
 function is `y ↦ h (s₀ z + √(1 - s₀²) y)`. -/
-private theorem tendsto_integral_log_integral_exp_teacherField_const (hN : ∀ i, N i ≠ 0)
-    (hs : ∀ i, s i ^ 2 < 1) (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s l (𝓝 s₀)) {h : ℝ → ℝ}
-    (hh : Measurable h) {C : ℝ} (hC : ∀ x, |h x| ≤ C) (z : ℝ) (hG : ∀ i, Measurable (G i))
+private theorem tendsto_integral_log_integral_exp_teacherField_const [l.IsCountablyGenerated]
+    (hN : ∀ i, N i ≠ 0) (hs : ∀ i, s i ^ 2 < 1) (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s l (𝓝 s₀))
+    {h : ℝ → ℝ} (hh : Measurable h) {C : ℝ} (hC : ∀ x, |h x| ≤ C) (z : ℝ) (hG : ∀ i, Measurable (G i))
     (hspin' : ∀ i x, overlap[N i, τ i, spin' i x] = s i)
     (hmass : Tendsto (fun i => ∫ a, (G i a).real {x | spin' i x ≠ spin i x} ∂μ i) l (𝓝 0))
     (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
@@ -255,8 +257,9 @@ field `z` of the teacher). Let all spins `spin' i x` have the overlap `s i` with
 let `s i → s₀` with `|s₀| < 1`. Under the other hypotheses of
 `tendsto_integral_log_integral_exp_residualField`, the mean free energy converges to the mean of the
 values of the recursion with the terminal functions `y ↦ f θ z (s₀ z + √(1 - s₀²) y)`. -/
-theorem tendsto_integral_log_integral_exp_teacherField {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsProbabilityMeasure ν] (hN : ∀ i, N i ≠ 0) (hs : ∀ i, s i ^ 2 < 1)
+theorem tendsto_integral_log_integral_exp_teacherField [l.IsCountablyGenerated]
+    {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν] (hN : ∀ i, N i ≠ 0)
+    (hs : ∀ i, s i ^ 2 < 1)
     (hs₀ : s₀ ^ 2 < 1) (hlims : Tendsto s l (𝓝 s₀)) {f : Θ → ℝ → ℝ → ℝ}
     (hf : Measurable fun q : Θ × ℝ × ℝ => f q.1 q.2.1 q.2.2) {C : ℝ}
     (hC : ∀ θ z x, |f θ z x| ≤ C) (hG : ∀ i, Measurable (G i))

@@ -90,7 +90,7 @@ Then `R` has the law `Γ` under `Λ'`, and there are a nondecreasing function `a
 `B_kk' / (1 - m²) = a(R_kk')` for `k ≠ k'`, `B_kk / (1 - m²) = a(1)` and `C_k = c`. Moreover
 `c = ∫ R₁₂ a(R₁₂) dΓ - a(1) + m² (a(1) - ∫ a(R₁₂) dΓ)`. -/
 theorem ae_restored_covariance_of_teacher {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ}
-    [IsProbabilityMeasure ν] {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    [IsProbabilityMeasure ν] {ι : Type*} {l : Filter ι} [l.NeBot]
     {S Ω : ι → Type} [∀ i, Finite (S i)] [∀ i, Nonempty (S i)] [∀ i, MeasurableSpace (S i)]
     [∀ i, DiscreteMeasurableSpace (S i)] [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → S i → ℝ} {N M : ι → ℕ}
