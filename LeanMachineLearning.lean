@@ -303,8 +303,10 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSubLogMean
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
@@ -333,7 +335,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
+public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringConvexHull
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringIteration
@@ -515,6 +519,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HomogeneousFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
@@ -926,6 +931,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpectedMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianBilinearVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
@@ -954,6 +960,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshHalfLine
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPrice
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -1010,11 +1017,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MultivariateGaussianTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RegressionDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
@@ -1464,6 +1473,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoinc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialExpectedSup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
@@ -1477,6 +1487,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpSecondOrder
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedNorm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
@@ -1585,6 +1596,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Par
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetrizationTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
@@ -1711,6 +1724,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzEntropy
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.MajorizingMeasure
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz

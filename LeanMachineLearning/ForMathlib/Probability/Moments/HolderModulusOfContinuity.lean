@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.CoveringExponent
 public import Mathlib.Topology.MetricSpace.Snowflaking
 import LeanMachineLearning.ForMathlib.Probability.Moments.ModulusOfContinuity
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The modulus of continuity on a set with a covering exponent
@@ -79,7 +80,7 @@ private theorem setLIntegral_sqrt_log_image_toSnowflaking_le (hα₀ : 0 < α) (
     congr 1
     field_simp
   refine (setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow (C := c) (p := d / α)
-    ⟨_, mem_image_of_mem _ ht⟩ (by positivity) fun ε hε hεδ ↦ ?_).trans_eq ?_
+    ⟨_, mem_image_of_mem _ ht⟩ (by positivity) fun ε hε hεδ ↦ ?_).trans ?_
   · have hle : ε ^ α⁻¹ ≤ nnDist t u := by
       rwa [NNReal.rpow_inv_le_iff hα₀]
     have hdiam : ((ε ^ α⁻¹ : ℝ≥0) : ℝ≥0∞) ≤ ediam A :=
@@ -100,6 +101,8 @@ private theorem setLIntegral_sqrt_log_image_toSnowflaking_le (hα₀ : 0 < α) (
     congr 2
     field_simp
   · rw [hpow, NNReal.coe_rpow, coe_nnDist]
+    gcongr
+    exact Real.sqrt_add_le_add_sqrt _ _
 
 /-- **The modulus of continuity on a set with a covering exponent.** Let the increments
 `X a - X b` be sub-Gaussian with variance proxy `dist a b ^ (2 α)`, `0 < α ≤ 1`, and let the

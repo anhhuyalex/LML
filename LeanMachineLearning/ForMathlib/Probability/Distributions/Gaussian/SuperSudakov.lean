@@ -8,13 +8,12 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.RandomField.CanonicalDist
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Maximum
-import TauCeti.Probability.RandomField.GaussianField.Basic
 import TauCeti.Probability.RandomField.GaussianField.BorellTIS
-import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
 
 /-!
 # The super-Sudakov inequality
@@ -25,10 +24,15 @@ The super-Sudakov inequality says that the smallest expected supremum over the p
 `A ∩ B(s, α ε)`, `s ∈ N`, can be added to this lower bound. This is the growth condition
 `Metric.HasSeparatedGrowthAt` of the partitioning scheme.
 
-The maximum over a piece about `s` is `X s` plus the maximum of the increments `X t - X s`. The
-latter has a mean which is bounded below, and it is concentrated about its mean at the scale `α ε`
-by the Borell–TIS inequality. The error of replacing all these maxima by their means is therefore
-at most `α ε √(2 log |N|)`, which is a small part of the lower bound in Sudakov's inequality.
+The points of `N` are far apart compared with the radius `α ε` of the pieces. So the pieces may be
+replaced by independent copies, shifted by independent Gaussian variables of standard deviation
+`ε / 4` (`ProbabilityTheory.IsGaussianProcess.mul_integral_sup'_add_le_integral_sup'_biUnion`). This
+allows every `α ≤ 1 / 4`.
+
+A second route is to replace the maxima of the increments over the pieces by their means. By the
+Borell–TIS inequality the error is at most `α ε √(2 log |N|)`, which is a small part of the lower
+bound in Sudakov's inequality if `α` is small. It needs no separation and no centring, and is
+recorded for finite sets.
 
 ## Main results
 
@@ -40,7 +44,7 @@ at most `α ε √(2 log |N|)`, which is a small part of the lower bound in Suda
 ## References
 
 * R. van Handel, *Probability in High Dimension*, lecture notes, Princeton University, 2016,
-  Theorem 6.11.
+  Theorem 6.11 and Problem 6.4.
 * M. Talagrand, *Upper and Lower Bounds for Stochastic Processes*, second edition, Springer, 2021,
   Chapter 2.
 -/
@@ -55,18 +59,6 @@ public section
 namespace ProbabilityTheory.IsGaussianProcess
 
 variable {Ω T ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : T → Ω → ℝ}
-
-/-- Subtracting a centred variable does not change the expectation of a finite maximum. -/
-private lemma integral_sup'_sub {F : Finset T} (hX : ∀ t ∈ F, Integrable (X t) P)
-    (hF : F.Nonempty) {Y : Ω → ℝ} (hY : Integrable Y P) (h0 : ∫ ω, Y ω ∂P = 0) :
-    ∫ ω, F.sup' hF (fun t => X t ω - Y ω) ∂P = ∫ ω, F.sup' hF (fun t => X t ω) ∂P := by
-  have h (ω : Ω) : F.sup' hF (fun t => X t ω) = F.sup' hF (fun t => X t ω - Y ω) + Y ω := by
-    rw [Finset.sup'_add]
-    simp
-  have hint : Integrable (fun ω => F.sup' hF fun t => X t ω - Y ω) P :=
-    integrable_finset_sup' hF fun t ht => (hX t ht).sub hY
-  simp only [h]
-  rw [integral_add hint hY, h0, add_zero]
 
 /-- **The maximum of a Gaussian process over a union.** If the increments `X t - X (p s)` for `t`
 in `G s` have variance at most `σ` and `E max_{t ∈ G s} (X t - X (p s)) ≥ m` for every `s ∈ N`, then
@@ -116,95 +108,68 @@ theorem integral_sup'_add_le_integral_sup'_biUnion [DecidableEq T] (hX : IsGauss
 /-- The super-Sudakov inequality for a choice of finite subsets of the small balls. -/
 private lemma ofReal_add_le_expectedSup [PseudoMetricSpace T] (hX : IsGaussianProcess X P)
     (h0 : ∀ t, P[X t] = 0) (hd : ∀ s t, dist s t = canonicalDist X P s t) {ε α : ℝ} (hε : 0 < ε)
-    (hα0 : 0 ≤ α) (hα : α ≤ 1 / 500) {A : Set T} {N : Finset T} (hN : N.Nonempty)
+    (hα : α ≤ 1 / 4) {A : Set T} {N : Finset T} (hN : N.Nonempty)
     (hsep : (N : Set T).Pairwise fun s t => ε < dist s t) {b : ℝ≥0∞} (hb : b ≠ ∞)
-    (h : ∀ s ∈ N, ∃ G : Finset T, s ∈ G ∧ (G : Set T) ⊆ A ∩ Metric.closedBall s (α * ε) ∧
-      ∀ hG : G.Nonempty, b ≤ ENNReal.ofReal (∫ ω, G.sup' hG (fun t => X t ω) ∂P)) :
-    ENNReal.ofReal (1 / 300 * ε * √(log N.card)) + b ≤ expectedSup X P A := by
+    {G : N → Finset T} (hG : ∀ s, (G s).Nonempty)
+    (hGA : ∀ s, (G s : Set T) ⊆ A ∩ Metric.closedBall (s : T) (α * ε))
+    (hbG : ∀ s, b.toReal ≤ ∫ ω, (G s).sup' (hG s) (fun t => X t ω) ∂P) :
+    ENNReal.ofReal (1 / 16 * ε * √(log N.card)) + b ≤ expectedSup X P A := by
   classical
-  have := hX.isProbabilityMeasure
-  have hint (t : T) : Integrable (X t) P := (hX.hasGaussianLaw_eval t).integrable
-  choose! G hsG hGA hbG using h
-  -- Outside `N` the sets are irrelevant; replace them by singletons.
-  set H : T → Finset T := fun s => insert s (G s) with hH
-  have hHG (s : T) (hs : s ∈ N) : H s = G s := Finset.insert_eq_of_mem (hsG s hs)
-  have hHne (s : T) : (H s).Nonempty := Finset.insert_nonempty _ _
-  have hvar (s : T) (hs : s ∈ N) (t : T) (ht : t ∈ H s) :
-      Var[fun ω => X t ω - X (id s) ω; P] ≤ (((α * ε) ^ 2).toNNReal : ℝ) := by
-    have h1 : dist t s ≤ α * ε := (hGA s hs (hHG s hs ▸ ht)).2
-    have h2 := hX.isSecondOrderField.canonicalDist_sq_eq_variance_add t s
-    rw [Real.coe_toNNReal _ (sq_nonneg _)]
-    refine le_trans ?_ (pow_le_pow_left₀ dist_nonneg h1 2)
-    rw [hd, h2]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have hmean (s : T) (hs : s ∈ N) :
-      b.toReal ≤ ∫ ω, (H s).sup' (hHne s) (fun t => X t ω - X (id s) ω) ∂P := by
-    have h3 : 0 ≤ ∫ ω, (H s).sup' (hHne s) (fun t => X t ω) ∂P :=
-      (h0 s).symm.le.trans (integral_mono (hint s) (integrable_finset_sup' _ fun t _ => hint t)
-        fun ω => Finset.le_sup' (fun t => X t ω) (Finset.mem_insert_self s (G s)))
-    refine le_of_le_of_eq ?_
-      (integral_sup'_sub (fun t _ => hint t) (hHne s) (hint s) (h0 s)).symm
-    refine (ENNReal.le_ofReal_iff_toReal_le hb h3).1 ?_
-    simp only [hHG s hs]
-    exact hbG s hs _
-  have key := hX.integral_sup'_add_le_integral_sup'_biUnion hN hHne id hvar hmean
-  have hsud := hX.sudakov_minoration h0 hN (ε := ε) fun s hs t ht hst =>
-    (hsep hs ht hst).le.trans_eq (hd s t)
-  have hsqrt : √(2 * (((α * ε) ^ 2).toNNReal : ℝ) * log N.card) ≤
-      3 / 1000 * ε * √(log N.card) := by
-    rw [Real.coe_toNNReal _ (sq_nonneg _), Real.sqrt_mul (by positivity)]
-    gcongr
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    have : (α * ε) ^ 2 ≤ (1 / 500 * ε) ^ 2 := by gcongr
-    nlinarith [sq_nonneg ε]
-  have hsubset : ((N.biUnion H : Finset T) : Set T) ⊆ A := by
-    intro t ht
-    obtain ⟨s, hs, hts⟩ := Finset.mem_biUnion.1 (Finset.mem_coe.1 ht)
-    exact (hGA s hs (hHG s hs ▸ hts)).1
+  have : Nonempty N := hN.to_subtype
+  have hball (s : N) (t : T) (ht : t ∈ G s) : dist t s ≤ ε / 4 :=
+    (hGA s ht).2.trans (by nlinarith)
+  have key := hX.mul_sqrt_log_card_add_le_integral_sup'_biUnion h0 hG (fun s : N => (s : T))
+    (by positivity : 0 ≤ ε / 4) (fun s t ht => (hd t s).symm.trans_le (hball s t ht))
+    (fun s s' hss' t ht t' ht' => by
+      rw [← hd]
+      have h1 := hsep s.property s'.property (Subtype.coe_injective.ne hss')
+      have h2 := dist_triangle4 (s : T) t t' s'
+      rw [dist_comm (s : T) t] at h2
+      linarith [hball s t ht, hball s' t' ht']) hbG
+  rw [Fintype.card_coe] at key
   rw [← ENNReal.ofReal_toReal hb, ← ENNReal.ofReal_add (by positivity) ENNReal.toReal_nonneg]
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (le_iSup₂_of_le _ (hN.biUnion fun s _ => hHne s)
-    (le_iSup_of_le hsubset le_rfl))
-  have hnn : 0 ≤ ε * √(log N.card) := by positivity
-  simp only [id] at key
-  linarith
+  refine (ENNReal.ofReal_le_ofReal (by linarith)).trans (le_iSup₂_of_le _
+    (Finset.univ_nonempty.biUnion fun s _ => hG s) (le_iSup_of_le ?_ le_rfl))
+  intro t ht
+  obtain ⟨s, -, hts⟩ := Finset.mem_biUnion.1 (Finset.mem_coe.1 ht)
+  exact (hGA s hts).1
 
-/-- **The super-Sudakov inequality** (van Handel, Theorem 6.11). Let the points of a finite set
-`N ⊆ A` be at mutual distance more than `ε` for the canonical distance of a centred Gaussian
-process. Then
+/-- **The super-Sudakov inequality** (van Handel, Theorem 6.11 and Problem 6.4). Let the points of a
+finite set `N ⊆ A` be at mutual distance more than `ε` for the canonical distance of a centred
+Gaussian process. Then
 
-`E sup_A X ≥ ε / 300 * √(log |N|) + min_{s ∈ N} E sup_{A ∩ B(s, α ε)} X` for every `α ≤ 1 / 500`.
+`E sup_A X ≥ ε / 16 * √(log |N|) + min_{s ∈ N} E sup_{A ∩ B(s, α ε)} X` for every `α ≤ 1 / 4`.
 
 Sudakov's inequality is the case in which the second term is replaced by `0`. -/
 theorem hasSeparatedGrowthAt_expectedSup [PseudoMetricSpace T] (hX : IsGaussianProcess X P)
     (h0 : ∀ t, P[X t] = 0) (hd : ∀ s t, dist s t = canonicalDist X P s t) {ε α : ℝ} (hε : 0 < ε)
-    (hα0 : 0 ≤ α) (hα : α ≤ 1 / 500) :
-    Metric.HasSeparatedGrowthAt (expectedSup X P) (1 / 300) α ε := by
-  classical
+    (hα0 : 0 ≤ α) (hα : α ≤ 1 / 4) :
+    Metric.HasSeparatedGrowthAt (expectedSup X P) (1 / 16) α ε := by
   intro A N hN hNA hsep b hb
-  have hstep := fun {b' : ℝ≥0∞} =>
-    ofReal_add_le_expectedSup hX h0 hd hε hα0 hα (A := A) hN hsep (b := b')
-  have hball (s : T) (hs : s ∈ N) : s ∈ A ∩ Metric.closedBall s (α * ε) :=
-    ⟨hNA hs, Metric.mem_closedBall_self (by positivity)⟩
-  have hzero := hstep (b' := 0) ENNReal.zero_ne_top fun s hs =>
-    ⟨{s}, Finset.mem_singleton_self s, by simpa using hball s hs, fun _ => zero_le⟩
+  have := hX.isProbabilityMeasure
+  have hint (t : T) : Integrable (X t) P := (hX.hasGaussianLaw_eval t).integrable
+  have hmem (s : N) : (s : T) ∈ A ∩ Metric.closedBall (s : T) (α * ε) :=
+    ⟨hNA s.property, Metric.mem_closedBall_self (by positivity)⟩
+  have hstep {b' : ℝ≥0∞} (hb' : b' ≠ ∞) {G : N → Finset T} (hG : ∀ s, (G s).Nonempty) :=
+    ofReal_add_le_expectedSup hX h0 hd hε hα (A := A) hN hsep hb' hG
+  have hzero := hstep (b' := 0) ENNReal.zero_ne_top (fun s => Finset.singleton_nonempty (s : T))
+    (fun s => by simpa using hmem s) fun s => by simp [h0]
   rw [add_zero] at hzero
   rw [add_comm]
   refine (ENNReal.le_sub_iff_add_le_right ENNReal.ofReal_ne_top hzero).1
     (le_of_forall_lt_imp_le_of_dense fun b' hb' => ?_)
   refine (ENNReal.le_sub_iff_add_le_right ENNReal.ofReal_ne_top hzero).2 ?_
   rw [add_comm]
-  refine hstep hb'.ne_top fun s hs => ?_
-  have h1 := hb'.trans_le (hb s hs)
-  simp only [expectedSup_def, lt_iSup_iff] at h1
-  obtain ⟨F, hF, hFA, hlt⟩ := h1
-  have := hX.isProbabilityMeasure
-  have hint (t : T) : Integrable (X t) P := (hX.hasGaussianLaw_eval t).integrable
-  refine ⟨insert s F, Finset.mem_insert_self s F, ?_, fun hG => hlt.le.trans ?_⟩
-  · rw [Finset.coe_insert]
-    exact insert_subset (hball s hs) hFA
-  · exact ENNReal.ofReal_le_ofReal (integral_mono (integrable_finset_sup' _ fun t _ => hint t)
-      (integrable_finset_sup' _ fun t _ => hint t)
-      fun ω => Finset.sup'_mono _ (Finset.subset_insert s F) hF)
+  have hF (s : N) : ∃ F : Finset T, ∃ hF : F.Nonempty,
+      (F : Set T) ⊆ A ∩ Metric.closedBall (s : T) (α * ε) ∧
+        b' < ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂P) := by
+    have h1 := hb'.trans_le (hb s s.property)
+    simp only [expectedSup_def, lt_iSup_iff] at h1
+    obtain ⟨F, hF, hFA, hlt⟩ := h1
+    exact ⟨F, hF, hFA, hlt⟩
+  choose G hG hGA hlt using hF
+  exact hstep hb'.ne_top hG hGA fun s =>
+    ((ENNReal.lt_ofReal_iff_toReal_lt hb'.ne_top).1 (hlt s)).le
 
 end ProbabilityTheory.IsGaussianProcess
 

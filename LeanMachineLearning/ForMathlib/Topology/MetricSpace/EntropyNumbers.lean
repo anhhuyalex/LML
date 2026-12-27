@@ -48,6 +48,20 @@ namespace Metric
 
 variable {T : Type*} [PseudoMetricSpace T] {s : Set T}
 
+/-- The entropy term `√(log N)` of a covering number `N ≤ m` with `log m ≤ L` is at most `√L`. -/
+theorem log_rpow_le_ofReal_sqrt {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) (hm : 0 < m)
+    (hL : Real.log m ≤ L) :
+    (ENNReal.log (N : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤ ENNReal.ofReal (√L) := by
+  have h0 : 0 ≤ Real.log m := Real.log_nonneg (by exact_mod_cast hm)
+  have h1 : (ENNReal.log (N : ℝ≥0∞)).toENNReal ≤ ENNReal.ofReal L := by
+    have h2 : (N : ℝ≥0∞) ≤ (m : ℝ≥0∞) := by exact_mod_cast hN
+    refine (EReal.toENNReal_le_toENNReal (ENNReal.log_le_log h2)).trans ?_
+    rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hm),
+      EReal.real_coe_toENNReal]
+    exact ENNReal.ofReal_le_ofReal hL
+  refine (ENNReal.rpow_le_rpow h1 (by norm_num)).trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_nonneg (h0.trans hL) (by norm_num), Real.sqrt_eq_rpow, one_div]
+
 /-- At a radius with covering number at least `2 ^ 2 ^ n`, the entropy term is at least
 `(4 / 5) √(2 ^ n)`. -/
 theorem sqrt_two_pow_le_log_rpow {N : ℕ∞} {n : ℕ} (h : ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ N) :

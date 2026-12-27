@@ -10,10 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
 import Mathlib.Algebra.Order.Floor.Extended
-import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Topology.Instances.ENNReal.ENatENNReal
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -98,29 +97,11 @@ theorem externalCoveringNumber_le_mul_iSup_closedEBall {X : Type*} [PseudoEMetri
 /-- The square root of the logarithm of an extended nonnegative number. -/
 local notation "sqrtLog(" x ")" => EReal.toENNReal (ENNReal.log x) ^ (2⁻¹ : ℝ)
 
-private lemma monotone_sqrtLog : Monotone fun x : ℝ≥0∞ => sqrtLog(x) := fun _ _ h =>
-  ENNReal.rpow_le_rpow (EReal.toENNReal_le_toENNReal (ENNReal.log_le_log h)) (by norm_num)
-
 private lemma sqrtLog_iSup {ι : Type*} (f : ι → ℕ∞) :
     sqrtLog((⨆ i, f i : ℕ∞)) = ⨆ i, sqrtLog((f i : ℕ∞)) := by
-  have hc : Continuous fun x : ℝ≥0∞ => sqrtLog(x) := ENNReal.continuous_rpow_const.comp
-    (EReal.continuous_toENNReal.comp ENNReal.continuous_log)
   rw [ENat.toENNReal_iSup]
-  exact Monotone.map_iSup_of_continuousAt hc.continuousAt monotone_sqrtLog
-    (by simp [ENNReal.zero_rpow_of_pos])
-
-private lemma sqrtLog_mul_le (x y : ℝ≥0∞) : sqrtLog(x * y) ≤ sqrtLog(x) + sqrtLog(y) := by
-  rw [ENNReal.log_mul_add]
-  exact (ENNReal.rpow_le_rpow EReal.toENNReal_add_le (by norm_num)).trans
-    (ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num))
-
-private lemma sqrtLog_natCast {n : ℕ} (hn : 0 < n) :
-    sqrtLog((n : ℝ≥0∞)) = ENNReal.ofReal √(Real.log n) := by
-  have h : (0 : ℝ) ≤ Real.log n := Real.log_natCast_nonneg n
-  have hlog : ENNReal.log (n : ℝ≥0∞) = (Real.log n : ℝ) := by
-    rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hn)]
-  rw [hlog, EReal.real_coe_toENNReal, ENNReal.ofReal_rpow_of_nonneg h (by norm_num)]
-  simp only [Real.sqrt_eq_rpow, one_div]
+  exact Monotone.map_iSup_of_continuousAt ENNReal.continuous_sqrt_log.continuousAt
+    ENNReal.monotone_sqrt_log (by simp [ENNReal.zero_rpow_of_pos])
 
 variable {T : Type*} [PseudoMetricSpace T] {F : Set T → ℝ≥0∞} {c : ℝ} {α : ℝ≥0}
 
@@ -161,8 +142,8 @@ theorem HasSeparatedGrowthAt.mul_sqrt_log_externalCoveringNumber_add_le {a : ℝ
     obtain ⟨y, hy, -⟩ := hcov hx
     exact ⟨y, hy⟩
   refine le_trans ?_ (hstep N hN hNB hsep)
-  rw [ENNReal.ofReal_mul hcε.le, ← sqrtLog_natCast hN.card_pos]
-  refine add_le_add_left (mul_le_mul_right (monotone_sqrtLog ?_) _) b
+  rw [ENNReal.ofReal_mul hcε.le, ← ENNReal.sqrt_log_natCast hN.card_pos]
+  refine add_le_add_left (mul_le_mul_right (ENNReal.monotone_sqrt_log ?_) _) b
   have h3 := hcov.externalCoveringNumber_le_encard
   rw [Set.encard_coe_eq_coe_finsetCard] at h3
   exact_mod_cast h3
@@ -281,51 +262,13 @@ theorem tsum_mul_sqrt_log_externalCoveringNumber_le (hF : Monotone F) (hc : 0 < 
     field_simp
     ring
   · intro n
-    refine (monotone_sqrtLog ?_).trans (sqrtLog_mul_le _ _)
+    refine (ENNReal.monotone_sqrt_log ?_).trans (ENNReal.sqrt_log_mul_le _ _)
     rw [← ENat.toENNReal_mul]
     exact ENat.toENNReal_mono (externalCoveringNumber_le_mul_iSup_closedEBall _ _ _)
   · have h1 := (h (ρ 0) (hρ0 0)).mul_sqrt_log_externalCoveringNumber_add_le hc (hρ0 0)
       (subset_univ univ) ⟨t₀, mem_univ _⟩ (b := 0) fun _ _ => zero_le
     rwa [add_zero, ENNReal.ofReal_mul hc.le, ENNReal.ofReal_coe_nnreal] at h1
   · exact fun n => growth_step hF hc hα hα2 h hball t₀ hρ0 hρs n
-
-/-- The integral of an antitone function is at most a geometric Riemann sum. -/
-private lemma setLIntegral_Ioc_le_tsum {g : ℝ≥0 → ℝ≥0∞} (hg : Antitone g) (hα : 0 < α)
-    (hα1 : α < 1) (r : ℝ≥0) :
-    ∫⁻ ε in Ioc (0 : ℝ) r, g ε.toNNReal ≤
-      (α : ℝ≥0∞)⁻¹ * ∑' n : ℕ, ((r * α ^ n : ℝ≥0) : ℝ≥0∞) * g (r * α ^ n) := by
-  have hsub : Ioc (0 : ℝ) r ⊆ ⋃ n : ℕ, Ioc ((r * α ^ (n + 1) : ℝ≥0) : ℝ) (r * α ^ n : ℝ≥0) := by
-    intro x hx
-    have hr : (0 : ℝ) < r := hx.1.trans_le hx.2
-    obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near_of_lt_one (div_pos hx.1 hr)
-      ((div_le_one hr).2 hx.2) (by exact_mod_cast hα) (by exact_mod_cast hα1)
-    refine mem_iUnion.2 ⟨n, ?_, ?_⟩
-    · push_cast
-      rwa [lt_div_iff₀' hr] at hn
-    · push_cast
-      rwa [div_le_iff₀' hr] at hn'
-  refine (lintegral_mono_set hsub).trans ((lintegral_iUnion_le _ _).trans ?_)
-  rw [← ENNReal.tsum_mul_left]
-  have hterm (n : ℕ) : ∫⁻ ε in Ioc ((r * α ^ (n + 1) : ℝ≥0) : ℝ) (r * α ^ n : ℝ≥0),
-      g ε.toNNReal ≤ (α : ℝ≥0∞)⁻¹ * (((r * α ^ (n + 1) : ℝ≥0) : ℝ≥0∞) * g (r * α ^ (n + 1))) := by
-    calc _ ≤ ∫⁻ _ in Ioc ((r * α ^ (n + 1) : ℝ≥0) : ℝ) (r * α ^ n : ℝ≥0), g (r * α ^ (n + 1)) :=
-          setLIntegral_mono' measurableSet_Ioc fun x hx =>
-            hg (NNReal.le_toNNReal_of_coe_le hx.1.le)
-      _ ≤ g (r * α ^ (n + 1)) * ((r * α ^ n : ℝ≥0) : ℝ≥0∞) := by
-          rw [setLIntegral_const, Real.volume_Ioc]
-          gcongr
-          rw [← ENNReal.ofReal_coe_nnreal]
-          exact ENNReal.ofReal_le_ofReal (sub_le_self _ (NNReal.coe_nonneg _))
-      _ = _ := by
-          have h1 : ((r * α ^ (n + 1) : ℝ≥0) : ℝ≥0∞) = α * (r * α ^ n : ℝ≥0) := by
-            rw [← ENNReal.coe_mul]
-            congr 1
-            ring
-          simp only [h1, ← mul_assoc]
-          rw [ENNReal.inv_mul_cancel (by simpa using hα.ne') ENNReal.coe_ne_top, one_mul, mul_comm]
-  refine (tsum_le_tsum hterm).trans ?_
-  exact tsum_comp_le_tsum_of_injective (add_left_injective 1)
-    fun n => (α : ℝ≥0∞)⁻¹ * (((r * α ^ n : ℝ≥0) : ℝ≥0∞) * g (r * α ^ n))
 
 /-- **Lower bound by the entropy integral.** If a monotone functional satisfies the growth condition
 at every scale and has the same value on all balls of the same radius, then its value on the whole
@@ -334,7 +277,7 @@ theorem lintegral_sqrt_log_externalCoveringNumber_le (hF : Monotone F) (hc : 0 <
     (hα2 : α ≤ 1 / 2) (h : ∀ ε : ℝ, 0 < ε → HasSeparatedGrowthAt F c α ε)
     (hball : ∀ s t r, F (closedBall s r) = F (closedBall t r)) :
     ∫⁻ ε in Ioi (0 : ℝ), sqrtLog((externalCoveringNumber ε.toNNReal (univ : Set T) : ℕ∞)) ≤
-      ENNReal.ofReal (4 / (c * α * (1 - α))) * F univ := by
+      ENNReal.ofReal (4 / (c * α)) * F univ := by
   have hα1 : α < 1 := hα2.trans_lt (by norm_num [div_lt_one])
   have hα1' : (0 : ℝ) < 1 - α := sub_pos.2 (by exact_mod_cast hα1)
   have hU : Ioi (0 : ℝ) = ⋃ k : ℕ, Ioc (0 : ℝ) ((k : ℝ≥0) : ℝ) := by
@@ -345,14 +288,36 @@ theorem lintegral_sqrt_log_externalCoveringNumber_le (hF : Monotone F) (hc : 0 <
     Ioc_subset_Ioc_right (by simpa using hab)
   rw [hU, setLIntegral_iUnion_of_directed _ hmono.directed_le]
   refine iSup_le fun k => ?_
-  have hg : Antitone fun ε : ℝ≥0 => sqrtLog((externalCoveringNumber ε (univ : Set T) : ℕ∞)) :=
-    fun _ _ hab => monotone_sqrtLog (ENat.toENNReal_mono (externalCoveringNumber_anti hab))
-  refine (setLIntegral_Ioc_le_tsum hg hα hα1 k).trans ((mul_le_mul_right
-    (tsum_mul_sqrt_log_externalCoveringNumber_le hF hc hα hα2 h hball k) _).trans_eq ?_)
-  rw [← mul_assoc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_inv_of_pos (by exact_mod_cast hα),
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 2
-  field_simp
+  have hg : Antitone fun ε : ℝ =>
+      sqrtLog((externalCoveringNumber ε.toNNReal (univ : Set T) : ℕ∞)) := fun _ _ hab =>
+    ENNReal.monotone_sqrt_log
+      (ENat.toENNReal_mono (externalCoveringNumber_anti (Real.toNNReal_le_toNNReal hab)))
+  refine (setLIntegral_Ioc_le_mul_tsum_geometric (hg.antitoneOn _) hα hα1 k).trans ?_
+  simp only [Real.toNNReal_coe]
+  calc _ ≤ ENNReal.ofReal (1 - α) * (ENNReal.ofReal α⁻¹ * ∑' n : ℕ,
+          ((k * α ^ n : ℝ≥0) : ℝ≥0∞) *
+            sqrtLog((externalCoveringNumber (k * α ^ n) (univ : Set T) : ℕ∞))) := by
+        rw [ENNReal.ofReal_sub _ α.coe_nonneg, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
+        rw [← ENNReal.tsum_mul_left (a := ENNReal.ofReal α⁻¹)]
+        refine mul_le_mul_right ((tsum_le_tsum fun n => ?_).trans
+          (tsum_comp_le_tsum_of_injective (add_left_injective 1)
+            fun n => ENNReal.ofReal α⁻¹ * (((k * α ^ n : ℝ≥0) : ℝ≥0∞) *
+              sqrtLog((externalCoveringNumber (k * α ^ n) (univ : Set T) : ℕ∞))))) _
+        have h1 : (k : ℝ≥0) * α ^ n = α⁻¹ * (k * α ^ (n + 1)) := by
+          field_simp
+          ring
+        beta_reduce
+        rw [← mul_assoc, ← NNReal.coe_inv, ENNReal.ofReal_coe_nnreal]
+        rw [← ENNReal.coe_mul, ← h1]
+    _ ≤ ENNReal.ofReal (1 - α) * (ENNReal.ofReal α⁻¹ *
+          (ENNReal.ofReal (4 / (c * (1 - α))) * F univ)) := by
+        gcongr
+        exact tsum_mul_sqrt_log_externalCoveringNumber_le hF hc hα hα2 h hball k
+    _ = _ := by
+        rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul hα1'.le,
+          ← ENNReal.ofReal_mul (by positivity)]
+        congr 2
+        field_simp
 
 end Metric
 

@@ -60,12 +60,7 @@ private lemma tsum_exp_sqrt_log_le {b : ℕ → ℝ≥0}
     (hb : ∀ k, (b k : ℝ) = 2 * √(Real.log ((k + 2 : ℕ) : ℝ))) :
     ENNReal.ofReal √(Real.pi / 2) * ∑' k, ENNReal.ofReal (Real.exp (-(b k : ℝ) ^ 2 / 2)) ≤ 1 := by
   have hterm (k : ℕ) : Real.exp (-(b k : ℝ) ^ 2 / 2) = 1 / ((k + 2 : ℕ) : ℝ) ^ 2 := by
-    have h1 : (0 : ℝ) < ((k + 2 : ℕ) : ℝ) := by positivity
-    have h2 : -(b k : ℝ) ^ 2 / 2 = -Real.log (((k + 2 : ℕ) : ℝ) ^ 2) := by
-      rw [hb, mul_pow, Real.sq_sqrt (Real.log_natCast_nonneg _), Real.log_pow]
-      push_cast
-      ring
-    rw [h2, Real.exp_neg, Real.exp_log (by positivity), one_div]
+    rw [hb, exp_neg_sq_two_mul_sqrt_log_div_two (Nat.succ_ne_zero _), one_div]
   have h := (hasSum_nat_add_iff' 2).2 hasSum_zeta_two
   simp only [hterm]
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) h.summable, h.tsum_eq,
@@ -227,16 +222,16 @@ theorem IsGaussianProcess.exists_seq_range_subset_closure_convexHull {Ω T V : T
     (hd : ∀ s t, dist s t = TauCeti.canonicalDist X P s t) (hfin : expectedSup X P univ ≠ ∞)
     {x : T → V} (hx : LipschitzWith 1 x) (t₀ : T) :
     ∃ z : ℕ → V, (∀ k, ‖z k - x t₀‖ * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤
-        100000000 * (expectedSup X P univ).toReal) ∧
+        62000 * (expectedSup X P univ).toReal) ∧
       range x ⊆ closure (convexHull ℝ (range z)) := by
   obtain ⟨p, hp, hpr, hpt⟩ := hX.exists_admissible_partitions_le_expectedSup h0 hd
-  set M : ℝ≥0 := 20000000 * (expectedSup X P univ).toNNReal with hM
-  have hMe : (M : ℝ≥0∞) = 20000000 * expectedSup X P univ := by
+  set M : ℝ≥0 := 12400 * (expectedSup X P univ).toNNReal with hM
+  have hMe : (M : ℝ≥0∞) = 12400 * expectedSup X P univ := by
     rw [hM, ENNReal.coe_mul, ENNReal.coe_toNNReal hfin, ENNReal.coe_ofNat]
   have hdist (t : T) : ‖x t - x t₀‖ ≤ M := by
-    have h1 := (Metric.edist_le_two_mul_chainingFunctional (1 / 500) t t₀).trans
+    have h1 := (Metric.edist_le_two_mul_chainingFunctional (1 / 4) t t₀).trans
       (mul_le_mul_right (hX.chainingFunctional_le_expectedSup h0 hd (by norm_num) le_rfl) 2)
-    have h2 : (2 : ℝ≥0∞) * ENNReal.ofReal (600 + 1200 / ((1 / 500 : ℝ≥0) : ℝ)) ≤ 20000000 := by
+    have h2 : (2 : ℝ≥0∞) * ENNReal.ofReal (32 + 64 / ((1 / 4 : ℝ≥0) : ℝ)) ≤ 12400 := by
       rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le]
       refine ENNReal.ofReal_le_of_le_toReal ?_
       norm_num
@@ -261,7 +256,7 @@ universal constant. By `ProbabilityTheory.gaussianWidth_le_of_subset_closure_con
 optimal up to the constant. -/
 theorem exists_seq_subset_closure_convexHull {T : Set E} (hT : Bornology.IsBounded T) {s : E}
     (hs : s ∈ T) :
-    ∃ z : ℕ → E, (∀ k, ‖z k - s‖ * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ 100000000 * T.gaussianWidth) ∧
+    ∃ z : ℕ → E, (∀ k, ‖z k - s‖ * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ 62000 * T.gaussianWidth) ∧
       T ⊆ closure (convexHull ℝ (range z)) := by
   have hw : expectedSup (fun (t : T) (g : E) => ⟪(t : E), g⟫) (stdGaussian E) univ =
       ENNReal.ofReal T.gaussianWidth := by

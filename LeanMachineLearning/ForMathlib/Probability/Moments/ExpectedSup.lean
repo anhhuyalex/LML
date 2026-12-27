@@ -32,6 +32,10 @@ For a centred process with integrable increments it is bounded by the integrals 
 
 * `ProbabilityTheory.expectedSup_mono`: it is monotone in `A`.
 * `ProbabilityTheory.expectedSup_image`: the expected supremum over an image.
+* `ProbabilityTheory.expectedSup_const_mul`: a constant factor comes out.
+* `ProbabilityTheory.expectedSup_convexHull`: the convex hull has the same expected supremum.
+* `ProbabilityTheory.integral_sup'_sub_of_integral_eq_zero`: subtracting a centred variable does
+  not change an expected maximum.
 * `ProbabilityTheory.ofReal_integral_sup'_le_lintegral_iSup_sub`: the expected maximum of a
   centred process is at most the integral of the maximal increment from a point.
 * `ProbabilityTheory.expectedSup_le_lintegral_sqrt_log_externalCoveringNumber`: Dudley's
@@ -80,6 +84,51 @@ theorem expectedSup_image {T' : Type*} (f : T' → T) (A : Set T') :
     · rw [Finset.coe_image]
       exact image_mono hFA
     · simp only [Finset.sup'_image, Function.comp_def]
+
+/-- A nonnegative constant factor comes out of the expected supremum. -/
+theorem expectedSup_const_mul {c : ℝ} (hc : 0 ≤ c) (A : Set T) :
+    expectedSup (fun t ω => c * X t ω) μ A = ENNReal.ofReal c * expectedSup X μ A := by
+  simp only [expectedSup_def, ENNReal.mul_iSup, ← ENNReal.ofReal_mul hc, ← integral_const_mul,
+    Finset.mul₀_sup' hc]
+
+/-- **The convex hull has the same expected supremum**, for a process whose paths are convex on the
+hull and whose variables are integrable. -/
+theorem expectedSup_convexHull [AddCommGroup T] [Module ℝ T] {A : Set T}
+    (hX : ∀ t ∈ convexHull ℝ A, Integrable (X t) μ)
+    (hconv : ∀ᵐ ω ∂μ, ConvexOn ℝ (convexHull ℝ A) fun t => X t ω) :
+    expectedSup X μ (convexHull ℝ A) = expectedSup X μ A := by
+  classical
+  refine le_antisymm (iSup₂_le fun F hF => iSup_le fun hFA => ?_)
+    (expectedSup_mono (subset_convexHull ℝ A))
+  have hG (t : T) (ht : t ∈ F) : ∃ G : Finset T, (G : Set T) ⊆ A ∧
+      t ∈ convexHull ℝ (G : Set T) := by
+    have := hFA ht
+    rw [convexHull_eq_union_convexHull_finite_subsets] at this
+    simpa using this
+  choose! G hGA hG using hG
+  have hUA : ((F.biUnion G : Finset T) : Set T) ⊆ A := by
+    simpa using hGA
+  have hmem {t : T} (ht : t ∈ F) : t ∈ convexHull ℝ ((F.biUnion G : Finset T) : Set T) :=
+    convexHull_mono (by exact_mod_cast Finset.subset_biUnion_of_mem G ht) (hG t ht)
+  have hne : (F.biUnion G).Nonempty := by
+    obtain ⟨t, ht⟩ := hF
+    exact_mod_cast convexHull_nonempty_iff.1 ⟨t, hmem ht⟩
+  refine le_iSup₂_of_le _ hne (le_iSup_of_le hUA (ENNReal.ofReal_le_ofReal ?_))
+  refine integral_mono_ae (integrable_finset_sup' hF fun t ht => hX t (hFA ht))
+    (integrable_finset_sup' hne fun t ht => hX t (subset_convexHull ℝ A (hUA ht))) ?_
+  filter_upwards [hconv] with ω hω
+  exact Finset.sup'_le _ _ fun t ht =>
+    hω.le_sup_of_mem_convexHull (hUA.trans (subset_convexHull ℝ A)) (hmem ht)
+
+/-- Subtracting a centred variable does not change the expectation of a finite maximum. -/
+theorem integral_sup'_sub_of_integral_eq_zero {F : Finset T} (hF : F.Nonempty)
+    (hX : ∀ t ∈ F, Integrable (X t) μ) {Y : Ω → ℝ} (hY : Integrable Y μ) (h0 : ∫ ω, Y ω ∂μ = 0) :
+    ∫ ω, F.sup' hF (fun t => X t ω - Y ω) ∂μ = ∫ ω, F.sup' hF (fun t => X t ω) ∂μ := by
+  have h (ω : Ω) : F.sup' hF (fun t => X t ω - Y ω) = F.sup' hF (fun t => X t ω) - Y ω := by
+    simp only [sub_eq_add_neg]
+    rw [Finset.sup'_add]
+  simp only [h]
+  rw [integral_sub (integrable_finset_sup' hF hX) hY, h0, sub_zero]
 
 /-- The expected maximum of a centred process with integrable increments is at most the integral of
 the largest increment from any fixed point. The variables themselves need not be integrable: the

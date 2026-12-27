@@ -91,6 +91,11 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | `T₂` implies a Poincaré inequality, on metric spaces with any bound for the descending slope (Problem 4.14(d)) | `TauCeti.evariance_le_of_forall_sq_wassersteinEDist_two_le`, `TauCeti.poincareInequality_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/TransportPoincare.lean` |
 | Uniformly log-concave measures on a convex set, any norm: weighted Prékopa–Leindler, the `T₂` inequality, the log-Sobolev inequality and Gaussian concentration (Problem 3.19(d)) | `MeasureTheory.lintegral_exp_rpow_mul_lintegral_exp_rpow_le_of_strongConvexOn`, `MeasureTheory.sq_wassersteinEDist_two_le_of_strongConvexOn`, `MeasureTheory.logSobolevInequality_of_strongConvexOn`, `MeasureTheory.integrable_and_hasSubgaussianMGF_of_strongConvexOn` | `ForMathlib/Probability/Moments/LogConcave/{WeightedPrekopaLeindler,TransportInequality,LogSobolev}.lean` |
 | The Otto–Villani theorem by Gozlan's theorem; `T₂` implies logarithmic Sobolev inequalities for convex and concave functions, on metric spaces; concentration of concave functions (Problem 4.13) | `MeasureTheory.Measure.LogSobolevInequality.sq_wassersteinEDist_two_le`, `TauCeti.klDiv_tilted_le_of_forall_sub_le_left_mul_dist`, `…_right_mul_dist`, `ConcaveOn.hasSubgammaMGF_of_forall_sq_wassersteinEDist_two_le` | `ForMathlib/Probability/LogSobolevTransport.lean` |
+| Expected supremum of a sum with sub-Gaussian weights and the combinatorial dimension, both directions (Problem 7.13(d), (e)); the dimension of a convex hull (Problem 7.13(f)) and of the hull of the point indicators (Problem 7.13(c)) | `ProbabilityTheory.expectedSup_sum_mul_le_of_shatters`, `FunctionClass.Shatters.ofReal_sum_integral_abs_le_expectedSup`, `…card_le_div_sq_of_convexHull`, `FunctionClass.shatters_convexHull_indicator_singleton_iff` | `ForMathlib/Probability/Moments/CombinatorialExpectedSup.lean`, `ForMathlib/Combinatorics/FatShatteringConvexHull.lean`, `…/FatShatteringExamples.lean` |
+| Elton's theorem (Problem 7.14), for signs and for any sub-Gaussian vector of weights | `exists_finset_mul_sum_abs_le_norm_sum_smul`, `FunctionClass.shatters_strongDual_iff`, `ProbabilityTheory.expectedSup_strongDual_closedBall` | `ForMathlib/Combinatorics/EltonTheorem.lean`, `ForMathlib/Probability/Moments/ExpectedNorm.lean` |
+| Expected maximum of i.i.d. variables, Gaussian constant `1/4` (Lemma 6.4); Sudakov's inequality with `1/8` (Theorem 6.5) | `ProbabilityTheory.iIndepFun.mul_one_sub_exp_sub_integral_negPart_le_integral_sup'`, `…sqrt_log_card_div_four_le_integral_sup'`, `…IsGaussianProcess.mul_sqrt_log_card_div_eight_le_integral_sup'` | `ForMathlib/Probability/Distributions/Gaussian/ExpectedMaximum.lean`, `…/SeparatedUnion.lean` |
+| Majorizing measures in discrete and integral form (Problem 6.10) | `Metric.chainingFunctional_le_iSup_tsum_sqrt_log_measure`, `…chainingFunctional_le_iSup_lintegral_sqrt_log_measure`, `…iInf_iSup_lintegral_sqrt_log_measure_le_chainingFunctional`, `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_measure`, `…IsGaussianProcess.iInf_iSup_lintegral_sqrt_log_measure_le_expectedSup` | `ForMathlib/Topology/MetricSpace/MajorizingMeasure.lean`, `ForMathlib/Probability/Moments/LabelledChaining.lean`, `ForMathlib/Probability/Distributions/Gaussian/MajorizingMeasure.lean` |
+| Super-Sudakov inequality for all radii up to a quarter of the separation (Problem 6.4), with sorted remainders (Corollary 6.17); super-chaining (Proposition 6.18, Lemma 6.19) | `ProbabilityTheory.IsGaussianProcess.mul_integral_sup'_add_le_integral_sup'_biUnion`, `…hasSeparatedGrowthAt_expectedSup`, `Metric.HasSeparatedGrowthAt.exists_equiv_fin`, `ProbabilityTheory.expectedSup_iUnion_le`, `…IsGaussianProcess.expectedSup_iUnion_le_iSup_sqrt_log` | `ForMathlib/Probability/Distributions/Gaussian/SeparatedUnion.lean`, `…/SuperSudakov.lean`, `ForMathlib/Topology/MetricSpace/PartitioningScheme.lean`, `ForMathlib/Probability/Moments/SuperChaining.lean` |
 
 ## Available already (not redone)
 
@@ -212,8 +217,12 @@ LML: the mean form with the empirical Rademacher complexity
   hold on Polish spaces; exponential tightness itself needs only a Hausdorff Borel space.
 * Gozlan's theorem is for `W₂` only: the Sanov rate is linear in `n`, which matches the Gaussian
   tail only for the exponent `2`. The concentration hypothesis is for every `n`, as it must be.
-* Growth condition: the scale ratio `α ≤ 1/500` in the super-Sudakov inequality comes from the constant
-  in Sudakov's minoration, and `α ≤ 1/2` in the partitioning scheme from the geometric sums. The scale
+* Growth condition: the scale ratio `α ≤ 1/4` and the constant `1/16` in the super-Sudakov inequality come
+  from separated pieces (Problem 6.4) and the bound `√(log n) / 4` for the maximum of `n` Gaussian
+  variables (Tau Ceti has `√(log n) / 110`); the best constant there is below `0.68`, so at most a factor
+  3 is left. The older route by concentration (`integral_sup'_add_le_integral_sup'_biUnion`,
+  `α ≤ 1/500`) is kept, since it needs neither centring nor separation. The bound
+  `α ≤ 1/2` in the partitioning scheme comes from the geometric sums. The scale
   is a free real number, so no integer powers appear in the statements.
 * Majorizing measures: the metric is the canonical metric of the process. Labels start at `0` and the
   functional has the weight `1 + √(log (label + 1))`, which changes constants only. Packing trees are finite.
@@ -278,6 +287,9 @@ LML: the mean form with the empirical Rademacher complexity
   They are not corollaries of the new log-Sobolev inequality, which needs `StrongConvexOn`.
 * Problem 4.13(a) is for inner product spaces, because Tau Ceti's tensorization of the log-Sobolev inequality is. The
   `T₂` inequality for uniformly log-concave measures has its own proof, which works for every norm.
+* The bounds for sums with weights assume variance proxy `1`; other proxies follow by scaling
+  (`expectedSup_const_mul`). `CombinatorialUniformLaw.lean` keeps its own chaining step, because it treats absolute
+  values with the constant 100 instead of 400; the covering and integral lemmas are now shared.
 
 ## To do
 
@@ -309,8 +321,8 @@ LML: the mean form with the empirical Rademacher complexity
 * Section 7.4: the constants `205`, `820`, `1640`, `13000`, `14` and the shattering scale `ε / 153`
   are not optimized. Weak extraction takes `ε ≤ 2 a` (beyond that no two functions are separated).
   Theorem 7.45 is stated for a finite separated set; the lower half of Corollary 7.49 needs, at each
-  scale, a shattered set of the size `d` which is integrated. Examples 7.41, 7.42 and 7.44 are not
-  formalized (7.44 shows that an `L^2` bound does not suffice in Theorem 7.45).
+  scale, a shattered set of the size `d` which is integrated. Example 7.44 is not
+  formalized (it shows that an `L^2` bound does not suffice in Theorem 7.45).
 * The covering bounds for functions bounded by `1` are kept beside Theorem 7.45: their constants
   `15` and `34` are far better than `205` and `153`.
 * Cubes have levels in `ε ℤ`, as in Definition 7.31: the counting bound needs finitely many

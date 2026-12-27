@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Talagrand's partitioning scheme
@@ -41,14 +42,15 @@ the centres bounds all remainder terms from below by the value of `F` on any sma
 
 ## Main results
 
+* `Metric.HasSeparatedGrowthAt.exists_equiv_fin`: the growth condition with sorted remainders.
 * `Metric.HasSeparatedGrowthAt.exists_label`: one step of the construction.
 * `Metric.exists_labels_of_hasSeparatedGrowthAt`: the sequence of numbered partitions.
 * `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt`: the bound of the chaining functional.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, Definitions 6.20 and 6.37, Theorem 6.38 and the
-  proof of the lower bound in Theorem 6.21.
+* R. van Handel, *Probability in High Dimension*, Definitions 6.20 and 6.37, Corollary 6.17,
+  Theorem 6.38 and the proof of the lower bound in Theorem 6.21.
 -/
 
 open Filter Set
@@ -159,6 +161,33 @@ private lemma sum_le_of_add_le_add {a G δ : ℕ → ℝ≥0∞} {M : ℝ≥0∞
         _ = ∑ n ∈ Finset.range N, a n + (G N + G (N + 1) + G (N + 2)) + δ N := by ring
         _ ≤ _ := by grw [ih]; rw [add_assoc]
   exact le_self_add.trans key
+
+/-- **The growth condition with sorted remainders.** The points of the separated set `N` can be
+numbered by `0, 1, …, |N| - 1` so that `F A` is at least `c ε √(log (k + 1))` plus the value of `F`
+near the `k`-th point, for *every* `k`: number them by decreasing values of `F (A ∩ B(s, α ε))`. -/
+theorem HasSeparatedGrowthAt.exists_equiv_fin (h : HasSeparatedGrowthAt F c α ε) {A : Set T}
+    {N : Finset T} (hNA : (N : Set T) ⊆ A) (hN : (N : Set T).Pairwise fun s t => ε < dist s t) :
+    ∃ e : N ≃ Fin N.card, ∀ s : N, ENNReal.ofReal (c * ε * √(Real.log ((e s + 1 : ℕ) : ℝ))) +
+      F (A ∩ closedBall s (α * ε)) ≤ F A := by
+  classical
+  let g (k : Fin N.card) : ℝ≥0∞ᵒᵈ :=
+    OrderDual.toDual (F (A ∩ closedBall (N.equivFin.symm k) (α * ε)))
+  have hg : Monotone (g ∘ Tuple.sort g) := Tuple.monotone_sort g
+  let e : N ≃ Fin N.card := N.equivFin.trans (Tuple.sort g).symm
+  refine ⟨e, fun s => ?_⟩
+  let v (k : Fin N.card) : T := e.symm k
+  have hv : Function.Injective v := Subtype.val_injective.comp e.symm.injective
+  have hvN (k : Fin N.card) : v k ∈ N := (e.symm k).property
+  have hcard : ((Finset.Iic (e s)).image v).card = e s + 1 := by
+    rw [Finset.card_image_of_injective _ hv, Fin.card_Iic]
+  have hsub : ((Finset.Iic (e s)).image v : Set T) ⊆ N := by
+    rw [Finset.coe_image]
+    exact image_subset_iff.2 fun k _ => hvN k
+  rw [← hcard]
+  refine h A _ (Finset.nonempty_Iic.image v) (hsub.trans hNA) (hN.mono hsub) _ fun t ht => ?_
+  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 ht
+  have h1 := hg (Finset.mem_Iic.1 hk)
+  simpa [g, e, v] using h1
 
 /-- **One step of the partitioning scheme.** The set `A` is numbered so that points with the same
 number are at distance at most `2 ε`, and `F A` is, up to `δ`, at least `c ε √(log (ℓ t + 1))` plus

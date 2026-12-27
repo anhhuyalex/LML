@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Moments.SubGaussian.LinearForms
 public import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
@@ -21,6 +21,9 @@ of its supremum over a countable set of vectors is at most an entropy integral o
 
 * `ProbabilityTheory.sum_iSup_labelSign_le_lintegral_coveringNumber`: the entropy integral bound
   for the Rademacher width of a countable set.
+* `ProbabilityTheory.isSubgaussianVector_labelSign`: a vector of independent uniform signs is a
+  sub-Gaussian vector with variance proxy `1`.
+* `ProbabilityTheory.integral_pi_uniformOn_bool`: an expectation over uniform signs is an average.
 
 ## References
 
@@ -55,26 +58,36 @@ private lemma lintegral_signLaw [DecidableEq ι] (F : (ι → Bool) → ℝ≥0�
   rw [lintegral_fintype, Finset.mul_sum]
   exact Finset.sum_congr rfl fun σ _ => by rw [h, mul_comm]
 
-/-- A sum with independent uniform signs is sub-Gaussian with variance proxy the sum of the
-squared coefficients. -/
-private lemma hasSubgaussianMGF_sum_labelSign_mul (a : ι → ℝ) :
-    HasSubgaussianMGF (fun σ : ι → Bool => ∑ i, labelSign (σ i) * a i)
-      (∑ i, ‖a i‖₊ ^ 2) signLaw := by
-  have hsq (i : ι) : (a i ^ 2).toNNReal = ‖a i‖₊ ^ 2 :=
-    NNReal.eq (by simp [sq_nonneg, sq_abs])
+/-- The expectation of a function of a uniform sign vector is its average over the sign vectors. -/
+theorem integral_pi_uniformOn_bool [DecidableEq ι] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (F : (ι → Bool) → E) :
+    ∫ σ, F σ ∂signLaw = ((2 : ℝ) ^ Fintype.card ι)⁻¹ • ∑ σ, F σ := by
+  have h (σ : ι → Bool) : (signLaw).real {σ} = ((2 : ℝ) ^ Fintype.card ι)⁻¹ := by
+    simp only [measureReal_def, Measure.pi_singleton, uniformOn_bool_singleton, Finset.prod_const,
+      Finset.card_univ, ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, inv_pow]
+  rw [integral_fintype .of_finite, Finset.smul_sum]
+  simp only [h]
+
+/-- **A vector of independent uniform signs** is a sub-Gaussian vector with variance proxy `1`. -/
+theorem isSubgaussianVector_labelSign : IsSubgaussianVector
+    (fun σ : ι → Bool => (WithLp.toLp 2 fun i => labelSign (σ i) : EuclideanSpace ℝ ι)) 1
+      signLaw := by
   have hmean : ∫ b, labelSign b ∂uniformOn (Set.univ : Set Bool) = 0 := by
     rw [integral_fintype .of_finite]
     simp only [Fintype.sum_bool, measureReal_def, uniformOn_bool_singleton, labelSign_true,
       labelSign_false, smul_eq_mul]
     ring
-  have h := hasSubgaussianMGF_sum_const_mul_of_mem_Icc_of_integral_eq_zero (μ := signLaw)
+  refine iIndepFun.isSubgaussianVector
     (iIndepFun_pi (X := fun _ b => labelSign b) fun _ => (measurable_of_finite _).aemeasurable)
-    (s := Finset.univ) a
-    (fun i _ => ((measurable_of_finite labelSign).comp (measurable_pi_apply i)).aemeasurable)
-    (fun i _ => ae_of_all _ fun σ => abs_le.1 (abs_labelSign (σ i)).le)
-    fun i _ => (integral_comp_eval (μ := fun _ : ι => uniformOn (Set.univ : Set Bool))
-      (measurable_of_finite _).aestronglyMeasurable).trans hmean
-  simpa only [mul_comm, hsq] using h
+    fun i => ?_
+  have h := hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (μ := signLaw) (a := -1) (b := 1)
+    (X := fun σ : ι → Bool => labelSign (σ i)) (measurable_of_finite _).aemeasurable
+    (ae_of_all _ fun σ => abs_le.1 (abs_labelSign (σ i)).le)
+    ((integral_comp_eval (μ := fun _ : ι => uniformOn (Set.univ : Set Bool))
+      (measurable_of_finite _).aestronglyMeasurable).trans hmean)
+  convert h using 1
+  refine NNReal.eq ?_
+  norm_num
 
 /-- **Dudley's entropy integral for Rademacher sums**: for a countable set `s` of vectors and
 `v₀ ∈ s`, the average over the signs of `sup_{v ∈ s} ∑ i, σᵢ (v - v₀)ᵢ` is at most
@@ -88,13 +101,9 @@ theorem sum_iSup_labelSign_le_lintegral_coveringNumber [DecidableEq ι]
   have hsub (a b : EuclideanSpace ℝ ι) : HasSubgaussianMGF
       (fun σ : ι → Bool => (∑ i, labelSign (σ i) * a i) - ∑ i, labelSign (σ i) * b i)
       (nnDist a b ^ 2) signLaw := by
-    have hdist : ∑ i, ‖a i - b i‖₊ ^ 2 = nnDist a b ^ 2 := by
-      refine NNReal.eq ?_
-      push_cast
-      rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq]
-      simp [sq_abs]
-    have h := hasSubgaussianMGF_sum_labelSign_mul fun i => a i - b i
-    simpa only [hdist, mul_sub, Finset.sum_sub_distrib] using h
+    have h := (isSubgaussianVector_labelSign (ι := ι)).hasSubgaussianMGF_inner (a - b)
+    simpa only [one_mul, ← nnDist_eq_nnNorm, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+      PiLp.sub_apply, mul_sub, Finset.sum_sub_distrib] using h
   have h := lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber
     (X := fun (v : EuclideanSpace ℝ ι) (σ : ι → Bool) => ∑ i, labelSign (σ i) * v i) hs hv₀ hsub
   rw [lintegral_signLaw] at h

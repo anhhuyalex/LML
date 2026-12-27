@@ -23,6 +23,8 @@ nets of given radii the entropy number bound.
 ## Main results
 
 * `ProbabilityTheory.lintegral_iSup_ofReal_div_sub_le`: the excess over the levels.
+* `ProbabilityTheory.ae_forall_ofReal_le_mul_add`: every variable is bounded by its level and the
+  excess.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sum_le`: the chaining bound for sets of links.
 * `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius`: the entropy number form of
   Dudley's bound on a pseudometric space.
@@ -91,6 +93,15 @@ private lemma lintegral_ofReal_div_sub_le {X : Ω → ℝ} {s b : ℝ≥0}
   rw [← ofReal_integral_eq_lintegral_ofReal (hint.const_mul _).integrableOn
     (ae_of_all _ fun _ => by positivity), hprod, ENNReal.ofReal_mul (sqrt_nonneg _)]
 
+/-- The Gaussian weight of the level `2 √(log n)` is `n⁻²`. -/
+theorem exp_neg_sq_two_mul_sqrt_log_div_two {n : ℕ} (hn : n ≠ 0) :
+    exp (-(2 * √(log n)) ^ 2 / 2) = ((n : ℝ) ^ 2)⁻¹ := by
+  have h : -(2 * √(log n)) ^ 2 / 2 = -log ((n : ℝ) ^ 2) := by
+    rw [mul_pow, sq_sqrt (log_natCast_nonneg _), log_pow]
+    push_cast
+    ring
+  rw [h, exp_neg, exp_log (by positivity)]
+
 variable [Countable E]
 
 /-- **The excess over the levels**: for countably many sub-Gaussian variables `Y e` with variance
@@ -106,7 +117,7 @@ theorem lintegral_iSup_ofReal_div_sub_le (h : ∀ e, HasSubgaussianMGF (Y e) (σ
   exact tsum_le_tsum fun e => lintegral_ofReal_div_sub_le (h e)
 
 /-- Almost surely every link is at most `σ e (a e + Z)`, where `Z` is the largest excess. -/
-private lemma ae_ofReal_le_mul_add (h : ∀ e, HasSubgaussianMGF (Y e) (σ e ^ 2) μ) :
+theorem ae_forall_ofReal_le_mul_add (h : ∀ e, HasSubgaussianMGF (Y e) (σ e ^ 2) μ) :
     ∀ᵐ ω ∂μ, ∀ e, ENNReal.ofReal (Y e ω) ≤
       σ e * a e + σ e * ⨆ e, ENNReal.ofReal (Y e ω / σ e - a e) := by
   refine ae_all_iff.2 fun e => ?_
@@ -146,7 +157,7 @@ theorem lintegral_iSup_ofReal_sum_le {T : Type*} (h : ∀ e, HasSubgaussianMGF (
   have hZm : AEMeasurable Z μ := AEMeasurable.iSup fun e =>
     (((h e).aemeasurable.div_const _).sub_const _).ennreal_ofReal
   have hle : ∀ᵐ ω ∂μ, (⨆ t, ENNReal.ofReal (∑ e ∈ P t, Y e ω)) ≤ A + B * Z ω := by
-    filter_upwards [ae_ofReal_le_mul_add (a := a) h] with ω hω
+    filter_upwards [ae_forall_ofReal_le_mul_add (a := a) h] with ω hω
     refine iSup_le fun t => ?_
     have h1 : ENNReal.ofReal (∑ e ∈ P t, Y e ω) ≤ ∑ e ∈ P t, ENNReal.ofReal (Y e ω) :=
       Finset.le_sum_of_subadditive ENNReal.ofReal ENNReal.ofReal_zero.le

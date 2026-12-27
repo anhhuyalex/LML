@@ -111,6 +111,12 @@ theorem shatters_iff {I : Finset X} :
 theorem Shatters.mono {I : Finset X} (h : Shatters F ε I) (hF : F ⊆ F') : Shatters F' ε I :=
   h.imp fun _ h J hJ => (h J hJ).imp fun _ hf => ⟨hF hf.1, hf.2⟩
 
+/-- A set shattered at some scale is shattered at every smaller scale. -/
+theorem Shatters.anti {I : Finset X} {ε' : ℝ} (h : Shatters F ε I) (hε : ε' ≤ ε) :
+    Shatters F ε' I :=
+  h.imp fun _ h J hJ => (h J hJ).imp fun _ hf =>
+    ⟨hf.1, hf.2.1, fun x hx hxJ => (add_le_add_right hε _).trans (hf.2.2 x hx hxJ)⟩
+
 /-- Two functions of the class which differ by at least `ε` at `x` shatter `{x}`. -/
 theorem shatters_singleton_of_add_le {f g : X → ℝ} {x : X} (hf : f ∈ F) (hg : g ∈ F)
     (h : f x + ε ≤ g x) : Shatters F ε {x} := by

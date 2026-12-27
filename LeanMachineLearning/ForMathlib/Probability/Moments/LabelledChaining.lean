@@ -8,11 +8,11 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
-import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.MajorizingMeasure
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.NumberTheory.ZetaValues
 
 /-!
 # The chaining functional bounds the expected supremum of a sub-Gaussian process
@@ -32,6 +32,8 @@ by the sequences of `n + 1` labels, and the union bound with one weight for ever
 
 * `ProbabilityTheory.expectedSup_le_chainingFunctional`: the generic chaining bound.
 * `ProbabilityTheory.expectedSup_le_packingFunctional`: the bound by packing trees.
+* `ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_measure`: the bound by a measure on the
+  index set.
 
 ## References
 
@@ -62,17 +64,6 @@ private lemma sum_geom_mul_sum (x : ℝ) (w : ℕ → ℝ) (N : ℕ) :
       Finset.sum_range_succ w N]
     ring
 
-/-- The weights `(q + 1)⁻²` are summable with sum at most `2`. -/
-private lemma tsum_inv_sq_le : Summable (fun k : ℕ => (((k : ℝ) + 1) ^ 2)⁻¹) ∧
-    ∑' k : ℕ, (((k : ℝ) + 1) ^ 2)⁻¹ ≤ 2 := by
-  have h := hasSum_zeta_two
-  have h1 := (hasSum_nat_add_iff' 1).2 h
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, Nat.cast_add, Nat.cast_one,
-    one_div] at h1
-  norm_num at h1
-  refine ⟨h1.summable, h1.tsum_eq.trans_le ?_⟩
-  nlinarith [Real.pi_lt_d2, Real.pi_pos]
-
 /-- The total weight of all sequences of numbers. -/
 private lemma tsum_exp_label_le {a : (Σ n : ℕ, Fin (n + 1) → ℕ) → ℝ≥0}
     (ha : ∀ e, (a e : ℝ) = 2 * ∑ m, (1 + √(log ((e.2 m + 1 : ℕ) : ℝ)))) :
@@ -99,31 +90,28 @@ private lemma tsum_exp_label_le {a : (Σ n : ℕ, Fin (n + 1) → ℕ) → ℝ�
       have h2 : 0 ≤ log ((e.2 m + 1 : ℕ) : ℝ) := Real.log_natCast_nonneg _
       nlinarith [Real.sq_sqrt h2, Real.sqrt_nonneg (log ((e.2 m + 1 : ℕ) : ℝ))]
     linarith
-  obtain ⟨hs, hs2⟩ := tsum_inv_sq_le
-  have hsum (n : ℕ) : ∑' q : Fin (n + 1) → ℕ,
-      ENNReal.ofReal (∏ m, exp (-2) * (((q m : ℝ) + 1) ^ 2)⁻¹) ≤
-        ENNReal.ofReal 0.2708 ^ (n + 1) := by
-    have hs' := hs.mul_left (exp (-2))
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun q => by positivity) (summable_prod_pi fun _ => hs'),
-      tsum_prod_pi fun _ => hs', ← ENNReal.ofReal_pow (by norm_num)]
+  obtain ⟨hs, hs2⟩ := summable_and_tsum_inv_add_one_sq_le_two
+  have hsum : ∑' k : ℕ, ENNReal.ofReal (exp (-2) * (((k : ℝ) + 1) ^ 2)⁻¹) ≤
+      ENNReal.ofReal 0.2708 := by
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) (hs.mul_left _), tsum_mul_left]
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, tsum_mul_left]
-    have h0 : 0 ≤ ∑' k : ℕ, (((k : ℝ) + 1) ^ 2)⁻¹ := tsum_nonneg fun k => by positivity
-    gcongr
     nlinarith [Real.exp_pos (-2)]
   have hπ : √(π / 2) ≤ 1.2534 := Real.sqrt_le_iff.2 ⟨by norm_num, by
     norm_num; linarith [Real.pi_lt_d4]⟩
-  calc _ ≤ ENNReal.ofReal 1.2534 * ∑' n : ℕ, ENNReal.ofReal 0.2708 ^ (n + 1) := by
-        refine mul_le_mul' (ENNReal.ofReal_le_ofReal hπ) ?_
-        rw [tsum_sigma fun (n : ℕ) (q : Fin (n + 1) → ℕ) =>
-          ENNReal.ofReal (exp (-(a ⟨n, q⟩ : ℝ) ^ 2 / 2))]
-        exact tsum_le_tsum fun n => (tsum_le_tsum fun q =>
-          ENNReal.ofReal_le_ofReal (hle ⟨n, q⟩)).trans (hsum n)
+  calc _ ≤ ENNReal.ofReal 1.2534 * ∑' e : Σ n : ℕ, Fin (n + 1) → ℕ,
+          ∏ m, ENNReal.ofReal (exp (-2) * (((e.2 m : ℝ) + 1) ^ 2)⁻¹) := by
+        refine mul_le_mul' (ENNReal.ofReal_le_ofReal hπ) (tsum_le_tsum fun e => ?_)
+        rw [← ENNReal.ofReal_prod_of_nonneg fun m _ => by positivity]
+        exact ENNReal.ofReal_le_ofReal (hle e)
+    _ ≤ ENNReal.ofReal 1.2534 * (ENNReal.ofReal 0.2708 * (1 - ENNReal.ofReal 0.2708)⁻¹) := by
+        rw [ENNReal.tsum_sigma_prod_fin_succ
+          fun k : ℕ => ENNReal.ofReal (exp (-2) * (((k : ℝ) + 1) ^ 2)⁻¹)]
+        gcongr
     _ ≤ 1 / 2 := by
-        rw [ENNReal.tsum_geometric_add_one, ← ENNReal.ofReal_one,
-          ← ENNReal.ofReal_sub _ (by norm_num), ← ENNReal.ofReal_inv_of_pos (by norm_num)]
-        rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
-          ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_div_of_pos (by norm_num)]
+        rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by norm_num),
+          ← ENNReal.ofReal_inv_of_pos (by norm_num), ← ENNReal.ofReal_mul (by norm_num)]
+        rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_ofNat,
+          ← ENNReal.ofReal_div_of_pos (by norm_num)]
         exact ENNReal.ofReal_le_ofReal (by norm_num)
 
 /-- The chain of approximations of the points of a finite set which belongs to a sequence of
@@ -305,6 +293,22 @@ theorem expectedSup_le_packingFunctional {α : ℝ≥0} (hα0 : 0 < α) (hα : �
   rw [ENNReal.ofReal_mul (by positivity), mul_assoc]
   exact (expectedSup_le_chainingFunctional hα1 h h0 A).trans
     (mul_le_mul_right (Metric.chainingFunctional_le_packingFunctional hα0 hα) _)
+
+/-- **The majorizing measure bound** (van Handel, Problem 6.10, for sub-Gaussian processes): for
+every measure `ν` of mass at most `1` on the index set,
+`E sup_A X ≤ 120 sup_t ∫₀^∞ √(log (1 / ν (B(t, ε)))) dε`. -/
+theorem expectedSup_le_iSup_lintegral_sqrt_log_measure [MeasurableSpace T] [OpensMeasurableSpace T]
+    {ν : Measure T} (hν : ν univ ≤ 1)
+    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
+    (h0 : ∀ t, ∫ ω, X t ω ∂μ = 0) (A : Set T) :
+    expectedSup X μ A ≤ 120 * ⨆ t, ∫⁻ ε in Ioi (0 : ℝ),
+      (ENNReal.log (ν (Metric.closedBall t ε))⁻¹).toENNReal ^ (2⁻¹ : ℝ) := by
+  have hα : (1 / 4 : ℝ≥0) < 1 := by norm_num [div_lt_one]
+  refine (expectedSup_le_chainingFunctional hα h h0 A).trans ((mul_le_mul_right
+    (Metric.chainingFunctional_le_iSup_lintegral_sqrt_log_measure hν (by positivity) hα)
+      _).trans_eq ?_)
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_ofNat 120]
+  norm_num
 
 end ProbabilityTheory
 

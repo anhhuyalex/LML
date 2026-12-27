@@ -28,6 +28,8 @@ separated functions.
 
 * `FunctionClass.log_card_le_of_separated`: the packing number bound.
 * `FunctionClass.exists_finset_cover_of_shatters_card_le`: the covering number bound.
+* `FunctionClass.exists_finset_cover_sample_of_shatters_card_le`: the covering number bound on a
+  finite sample, without measurability.
 * `FunctionClass.exists_finset_separated_of_shatters`: the lower bound.
 * `Set.exists_finset_cover_of_vcDimSet_le`: covering numbers of classes of sets of
   finite VC dimension (Dudley).
@@ -405,6 +407,40 @@ private lemma exists_finset_hammingDist (n : ℕ) :
   · rwa [hdist]
   · rwa [hammingDist_comm, hdist]
   exact absurd rfl hab
+
+/-- **Covering a class on a sample**: for finitely many points `z i`, a class which takes values in
+`[-1, 1]` at the points and shatters at scale `ε / 34` only sets of at most `d` points has an
+`ε`-net for the averaged `L^p` distance on the sample, with the same bound as
+`exists_finset_cover_of_shatters_card_le`. No measurability is needed. -/
+theorem exists_finset_cover_sample_of_shatters_card_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    (z : ι → X) (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2) (hbound : ∀ f ∈ F, ∀ i, |f (z i)| ≤ 1)
+    (hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ d) :
+    ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧ log #G ≤ 15 * p ^ 2 * d * log (4 / ε) ∧
+      ∀ f ∈ F, ∃ g ∈ G, ∑ i, |f (z i) - g (z i)| ^ p < Fintype.card ι * ε ^ p := by
+  classical
+  let mι : MeasurableSpace ι := ⊤
+  have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_cover_of_shatters_card_le (F := (· ∘ z) '' F)
+    (μ := (empiricalFiniteMeasure (id : ι → ι) : Measure ι)) hp hε hε2
+    (fun f _ => (measurable_of_finite f).aemeasurable) (Set.forall_mem_image.2 hbound)
+    (d := d) fun I hI => by
+      obtain ⟨I', hI', h⟩ := hI.exists_of_comp (F := F) (by positivity) fun _ hg => hg
+      exact hI' ▸ hd I' h
+  choose! s hsF hs using fun g (hg : g ∈ (· ∘ z) '' F) => hg
+  have hinj : Set.InjOn s G := fun g hg g' hg' h => by
+    rw [← hs g (hG hg), h, hs g' (hG hg')]
+  refine ⟨G.image s, ?_, by rwa [card_image_of_injOn hinj], fun f hf => ?_⟩
+  · rw [coe_image]
+    exact Set.image_subset_iff.2 fun g hg => hsF g (hG hg)
+  obtain ⟨g, hg, hlt⟩ := hcov _ (Set.mem_image_of_mem _ hf)
+  refine ⟨s g, mem_image_of_mem s hg, ?_⟩
+  have hgz (i : ι) : s g (z i) = g i := congr_fun (hs g (hG hg)) i
+  rw [lintegral_empiricalFiniteMeasure_of_measurableSingletonClass,
+    ← ENNReal.ofReal_sum_of_nonneg fun i _ => by positivity, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_inv_of_pos hn] at hlt
+  rw [← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_lt_ofReal_iff (by positivity),
+    inv_mul_lt_iff₀ hn] at hlt
+  simpa only [hgz, id, Function.comp_apply] using hlt
 
 /-- **The lower bound** ([van Handel], Lemma 7.40): if `F` shatters the set `I` at scale `ε`, then
 `F` contains at least `2 ^ (#I / 8)` functions which pairwise differ by at least `ε` on an eighth

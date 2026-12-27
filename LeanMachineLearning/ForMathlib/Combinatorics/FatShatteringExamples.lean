@@ -37,11 +37,13 @@ A convex class shatters a set `I` if and only if its restrictions to `I` contain
 * `FunctionClass.shatters_indicator_singleton_iff`: the indicators of points shatter only sets with
   at most one point; `FunctionClass.card_le_card_of_forall_exists_sum_sq_indicator_singleton_le`:
   but their covering numbers are not bounded.
+* `FunctionClass.shatters_convexHull_indicator_singleton_iff`: the convex hull of the indicators of
+  points shatters the sets of at most `1 / ε` points.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Examples 7.28, 7.29, 7.41 and 7.42,
-  and Problem 7.13(a), (b).
+  and Problem 7.13(a), (b), (c).
 -/
 
 public section
@@ -434,6 +436,60 @@ theorem shatters_indicator_singleton_iff {X : Type*} [Nontrivial X] {I : Finset 
     · refine ⟨_, ⟨x, rfl⟩, fun z hz ↦ ?_, fun z hz _ ↦ ?_⟩
       · exact absurd (mem_singleton.1 (hx (hJ hz)) ▸ hz) hxJ
       · simp [mem_singleton.1 (hx hz), hε1]
+
+/-- **The convex hull of the indicators of points** (van Handel, Problem 7.13(c)) shatters at scale
+`ε` exactly the sets of at most `1 / ε` points, while the indicators themselves shatter at most one
+point. So the convex hull of a class of finite dimension can have infinite dimension as `ε → 0`. The
+set must not be the whole space. -/
+theorem shatters_convexHull_indicator_singleton_iff {X : Type*} {I : Finset X} {y : X} (hy : y ∉ I)
+    (hε : 0 ≤ ε) :
+    Shatters (convexHull ℝ (Set.range fun i : X ↦ ({i} : Set X).indicator (1 : X → ℝ))) ε I ↔
+      I.card * ε ≤ 1 := by
+  classical
+  set F := Set.range fun i : X ↦ ({i} : Set X).indicator (1 : X → ℝ) with hF
+  refine ⟨fun hI ↦ ?_, fun h ↦ shatters_iff.2 ⟨0, fun J _ ↦ ?_⟩⟩
+  · have hsub : convexHull ℝ F ⊆ {f | (∀ x, 0 ≤ f x) ∧ ∑ x ∈ I, f x ≤ 1} := by
+      refine convexHull_min ?_ fun f hf g hg a b ha hb hab ↦ ⟨fun x ↦ ?_, ?_⟩
+      · rintro _ ⟨i, rfl⟩
+        refine ⟨fun x ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x, ?_⟩
+        simp only [Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply, sum_ite_eq']
+        split_ifs <;> simp
+      · exact add_nonneg (mul_nonneg ha (hf.1 x)) (mul_nonneg hb (hg.1 x))
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum]
+        linarith only [mul_le_mul_of_nonneg_left hf.2 ha, mul_le_mul_of_nonneg_left hg.2 hb, hab]
+    obtain ⟨h, hh⟩ := shatters_iff.1 hI
+    obtain ⟨f, hf, hfh, -⟩ := hh I Subset.rfl
+    obtain ⟨g, hg, -, hgh⟩ := hh ∅ (empty_subset I)
+    refine le_trans ?_ (hsub hg).2
+    rw [← nsmul_eq_mul]
+    exact card_nsmul_le_sum I g ε fun x hx ↦ by
+      linarith only [(hsub hf).1 x, hfh x hx, hgh x hx (notMem_empty x)]
+  · -- weight `ε` at the points outside `J`, and the remaining weight at `y`
+    set K := I \ J with hK
+    have hyK : y ∉ K := fun h' ↦ hy (mem_sdiff.1 h').1
+    have hKI : (#K : ℝ) * ε ≤ 1 := le_trans (mul_le_mul_of_nonneg_right
+      (by exact_mod_cast card_le_card sdiff_subset) hε) h
+    have hval (x : X) (hx : x ∈ I) : (∑ i ∈ insert y K, (if i = y then 1 - #K * ε else ε) •
+        ({i} : Set X).indicator (1 : X → ℝ)) x = if x ∈ K then ε else 0 := by
+      have hxy : x ≠ y := fun h' ↦ hy (h' ▸ hx)
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Set.indicator_apply,
+        Set.mem_singleton_iff, Pi.one_apply, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_insert,
+        hxy, false_or, ite_false]
+    refine ⟨_, (convex_convexHull ℝ F).sum_mem (t := insert y K)
+      (w := fun i ↦ if i = y then 1 - #K * ε else ε)
+      (z := fun i ↦ ({i} : Set X).indicator (1 : X → ℝ)) (fun i _ ↦ ?_) ?_ fun i _ ↦
+        subset_convexHull ℝ F ⟨i, rfl⟩, fun x hx ↦ ?_, fun x hx hxJ ↦ ?_⟩
+    · split_ifs
+      exacts [sub_nonneg.2 hKI, hε]
+    · rw [sum_insert hyK, ite_eq_left rfl,
+        sum_congr rfl fun i hi ↦ ite_eq_right fun h' : i = y ↦ hyK (h' ▸ hi)]
+      rw [sum_const, nsmul_eq_mul, sub_add_cancel]
+    · by_cases hxI : x ∈ I
+      · rw [hval x hxI, ite_eq_right fun h' ↦ (mem_sdiff.1 h').2 hx]
+        rfl
+      · exact absurd (‹J ⊆ I› hx) hxI
+    · rw [hval x hx, ite_eq_left (mem_sdiff.2 ⟨hx, hxJ⟩)]
+      simp
 
 /-- **The covering numbers of the indicators of points** (van Handel, Example 7.41): in the space
 `L²` of the uniform probability on `s`, at least `|s|` functions are needed to approximate the

@@ -6,11 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
-public import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
+import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 
 /-!
 # Uniform laws of large numbers from the combinatorial dimension
@@ -49,20 +48,6 @@ namespace ProbabilityTheory
 
 variable {X T ι : Type*} [Fintype ι] {f : T → X → ℝ} {d : ℝ → ℕ}
 
-/-- The square root of the logarithm of a covering number of size at most `m`. -/
-private lemma toENNReal_log_rpow_le {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) (hm : 0 < m)
-    (hL : log m ≤ L) :
-    (ENNReal.log (N : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤ ENNReal.ofReal (√L) := by
-  have h0 : 0 ≤ log m := log_nonneg (by exact_mod_cast hm)
-  have h1 : (ENNReal.log (N : ℝ≥0∞)).toENNReal ≤ ENNReal.ofReal L := by
-    have h2 : (N : ℝ≥0∞) ≤ (m : ℝ≥0∞) := by exact_mod_cast hN
-    refine (EReal.toENNReal_le_toENNReal (ENNReal.log_le_log h2)).trans ?_
-    rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by exact_mod_cast hm),
-      EReal.real_coe_toENNReal]
-    exact ENNReal.ofReal_le_ofReal hL
-  refine (ENNReal.rpow_le_rpow h1 (by norm_num)).trans_eq ?_
-  rw [ENNReal.ofReal_rpow_of_nonneg (h0.trans hL) (by norm_num), sqrt_eq_rpow, one_div]
-
 /-- The vector of values of a function on a sample, scaled by `√n`: its Euclidean distance is the
 `L²` distance of the empirical measure. -/
 local notation "sampleVec" => fun (z : ι → X) (g : X → ℝ) =>
@@ -76,32 +61,22 @@ private lemma dist_sampleVec_sq (z : ι → X) (g h : X → ℝ) :
   rw [PiLp.sub_apply, div_sub_div_same, div_pow, sq_sqrt (Nat.cast_nonneg _)]
 
 /-- An `ε`-net of the class under the empirical measure gives a net of the sample vectors. -/
-private lemma exists_finset_sampleVec_net [Nonempty ι] {F : Set (X → ℝ)} {mX : MeasurableSpace X}
-    (z : ι → X) (hm : ∀ g ∈ F, Measurable g)
+private lemma exists_finset_sampleVec_net [Nonempty ι] {F : Set (X → ℝ)} (z : ι → X)
     (hb : ∀ g ∈ F, ∀ x, |g x| ≤ 1) {ε : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2) {k : ℕ}
     (hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ k) :
     ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧ log #G ≤ 60 * k * log (4 / ε) ∧
       ∀ g ∈ F, ∃ h ∈ G, dist (sampleVec z g) (sampleVec z h) < ε := by
   have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  set ν : Measure X := (empiricalFiniteMeasure z : Measure X)
-  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_cover_of_shatters_card_le (μ := ν) le_rfl hε hε2
-    (fun g hg => (hm g hg).aemeasurable) hb hd
+  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_cover_sample_of_shatters_card_le z le_rfl hε hε2
+    (fun g hg i => hb g hg (z i)) hd
   refine ⟨G, hG, hcard.trans_eq (by ring), fun g hg => ?_⟩
   obtain ⟨h, hhG, hlt⟩ := hcov g hg
   refine ⟨h, hhG, lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
-  rw [lintegral_empiricalFiniteMeasure (by
-    have := hm g hg
-    have := hm h (hG hhG)
-    fun_prop)] at hlt
-  simp only [rpow_two, sq_abs] at hlt
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_inv_of_pos hn, ← ENNReal.ofReal_mul (by positivity)] at hlt
-  rw [ENNReal.ofReal_lt_ofReal_iff (by positivity), inv_mul_eq_div] at hlt
-  rwa [dist_sampleVec_sq]
+  rw [dist_sampleVec_sq, div_lt_iff₀' hn]
+  simpa only [rpow_two, sq_abs] using hlt
 
 /-- The vectors of the class and their negatives, together with `0`. -/
-private lemma externalCoveringNumber_sampleVec_le [Nonempty ι] [Nonempty T]
-    {mX : MeasurableSpace X} (z : ι → X) (hm : ∀ t, Measurable (f t))
+private lemma externalCoveringNumber_sampleVec_le [Nonempty ι] [Nonempty T] (z : ι → X)
     (hb : ∀ t x, |f t x| ≤ 1) {ε : ℝ} (hε : ε ∈ Set.Ioo (0 : ℝ) 1) {k : ℕ}
     (hd : ∀ I : Finset X, Shatters (Set.range f) (ε / 34) I → #I ≤ k) :
     ∃ m : ℕ, 0 < m ∧ log m ≤ log 3 + 60 * k * log (4 / ε) ∧
@@ -109,7 +84,7 @@ private lemma externalCoveringNumber_sampleVec_le [Nonempty ι] [Nonempty T]
         (insert 0 (Set.range (fun t => sampleVec z (f t)) ∪
           Set.range fun t => -sampleVec z (f t))) ≤ m := by
   obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_sampleVec_net (F := Set.range f) z
-    (Set.forall_mem_range.2 hm) (Set.forall_mem_range.2 hb) hε.1 (by linarith only [hε.2]) hd
+    (Set.forall_mem_range.2 hb) hε.1 (by linarith only [hε.2]) hd
   have hG0 : 0 < #G := by
     obtain ⟨h, hh, -⟩ := hcov _ (Set.mem_range_self (Classical.arbitrary T))
     exact card_pos.2 ⟨h, hh⟩
@@ -162,8 +137,7 @@ private lemma externalCoveringNumber_sampleVec_le_one (z : ι → X) (hb : ∀ t
 
 /-- The Rademacher sums on a fixed sample, bounded by the entropy integral of the dimension. -/
 private lemma sum_iSup_abs_sum_labelSign_le [DecidableEq ι] [Nonempty ι] [Countable T]
-    [Nonempty T] {mX : MeasurableSpace X} (z : ι → X)
-    (hm : ∀ t, Measurable (f t)) (hb : ∀ t x, |f t x| ≤ 1)
+    [Nonempty T] (z : ι → X) (hb : ∀ t x, |f t x| ≤ 1)
     (hd : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∀ I : Finset X,
       Shatters (Set.range f) (ε / 34) I → #I ≤ d ε) :
     ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
@@ -206,10 +180,10 @@ private lemma sum_iSup_abs_sum_labelSign_le [DecidableEq ι] [Nonempty ι] [Coun
   refine lintegral_mono (Set.indicator_le' (fun ε hε0 => ?_) fun _ _ => zero_le)
   by_cases hε1 : ε < 1
   · rw [Set.indicator_of_mem (show ε ∈ Set.Ioo (0 : ℝ) 1 from ⟨hε0, hε1⟩)]
-    obtain ⟨m, hm0, hlog, hN⟩ := externalCoveringNumber_sampleVec_le z hm hb ⟨hε0, hε1⟩
+    obtain ⟨m, hm0, hlog, hN⟩ := externalCoveringNumber_sampleVec_le z hb ⟨hε0, hε1⟩
       (hd ε ⟨hε0, hε1⟩)
-    exact toENNReal_log_rpow_le hN hm0 hlog
-  refine (toENNReal_log_rpow_le (L := 0) (externalCoveringNumber_sampleVec_le_one z hb
+    exact Metric.log_rpow_le_ofReal_sqrt hN hm0 hlog
+  refine (Metric.log_rpow_le_ofReal_sqrt (L := 0) (externalCoveringNumber_sampleVec_le_one z hb
     (not_lt.1 hε1)) one_pos (by simp)).trans ?_
   simp
 
@@ -231,19 +205,10 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_of_shatters [Countable T] [Nonemp
   · simp
   refine (lintegral_iSup_abs_sum_sub_integral_le_two_mul μ hm hb).trans ?_
   refine (mul_le_mul_right (lintegral_mono fun z =>
-    sum_iSup_abs_sum_labelSign_le z hm hb hd) _).trans_eq ?_
+    sum_iSup_abs_sum_labelSign_le z hb hd) _).trans_eq ?_
   simp only [lintegral_const, measure_univ, mul_one]
   rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   ring
-
-private lemma integrableOn_log_unit : IntegrableOn log (Set.Ioo (0 : ℝ) 1) :=
-  (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-    intervalIntegral.intervalIntegrable_log'
-
-private lemma integral_log_unit : ∫ ε in Set.Ioo (0 : ℝ) 1, log ε = -1 := by
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
-    integral_log]
-  simp
 
 private lemma log_three_add_le (d : ℕ) : log 3 + 60 * d * (log 4 + 1) ≤ 144 * (d + 1) := by
   have h4 : log 4 = 2 * log 2 := by
@@ -258,51 +223,12 @@ private lemma log_three_add_le (d : ℕ) : log 3 + 60 * d * (log 4 + 1) ≤ 144 
 private lemma lintegral_sqrt_log_le (d : ℕ) :
     ∫⁻ ε in Set.Ioo (0 : ℝ) 1, ENNReal.ofReal √(log 3 + 60 * d * log (4 / ε)) ≤
       ENNReal.ofReal (12 * √(d + 1)) := by
-  set c : ℝ := 12 * √(d + 1) with hc
-  have hc0 : 0 < c := by positivity
-  have hc2 : c ^ 2 = 144 * (d + 1) := by
-    rw [hc, mul_pow, sq_sqrt (by positivity)]
-    ring
-  set a : ℝ → ℝ := fun ε => log 3 + 60 * d * (log 4 - log ε) with ha
-  have hae : ∀ᵐ ε ∂volume.restrict (Set.Ioo (0 : ℝ) 1),
-      ENNReal.ofReal √(log 3 + 60 * d * log (4 / ε)) ≤ ENNReal.ofReal ((a ε / c + c) / 2) ∧
-        0 ≤ (a ε / c + c) / 2 := by
-    refine (ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun ε hε => ?_)
-    have hlog : log (4 / ε) = log 4 - log ε := log_div four_ne_zero hε.1.ne'
-    have h0 : 0 ≤ a ε := by
-      have h1 : 0 ≤ log (4 / ε) := log_nonneg ((one_le_div hε.1).2 (by linarith only [hε.2]))
-      rw [hlog] at h1
-      exact add_nonneg (log_nonneg (by norm_num)) (mul_nonneg (by positivity) h1)
-    refine ⟨ENNReal.ofReal_le_ofReal ?_, div_nonneg (add_nonneg (div_nonneg h0 hc0.le) hc0.le)
-      zero_le_two⟩
-    rw [hlog, div_add' _ _ _ hc0.ne', div_div, le_div_iff₀ (by positivity)]
-    have h := sq_nonneg (√(a ε) - c)
-    rw [sub_sq, sq_sqrt h0] at h
-    change √(a ε) * (c * 2) ≤ a ε + c * c
-    linarith only [h]
-  have hconst (b : ℝ) : IntegrableOn (fun _ : ℝ => b) (Set.Ioo (0 : ℝ) 1) :=
-    integrableOn_const (by simp)
-  have h2 : IntegrableOn (fun ε => 60 * d * (log 4 - log ε)) (Set.Ioo (0 : ℝ) 1) :=
-    ((hconst (log 4)).sub integrableOn_log_unit).const_mul _
-  have hai : IntegrableOn a (Set.Ioo (0 : ℝ) 1) := (hconst (log 3)).add h2
-  have hint : ∫ ε in Set.Ioo (0 : ℝ) 1, a ε = log 3 + 60 * d * (log 4 + 1) := by
-    simp only [ha]
-    rw [integral_add (hconst (log 3)) h2, integral_const_mul,
-      integral_sub (hconst (log 4)) integrableOn_log_unit, integral_log_unit]
-    simp
-  have hbi : IntegrableOn (fun ε => (a ε / c + c) / 2) (Set.Ioo (0 : ℝ) 1) :=
-    ((hai.div_const c).add (hconst c)).div_const 2
-  refine (lintegral_mono_ae (hae.mono fun _ h => h.1)).trans ?_
-  have hval : ∫ ε in Set.Ioo (0 : ℝ) 1, (a ε / c + c) =
-      (log 3 + 60 * d * (log 4 + 1)) / c + ∫ _ in Set.Ioo (0 : ℝ) 1, c := by
-    rw [integral_add (hai.div_const c) (hconst c), integral_div, hint]
-  rw [← ofReal_integral_eq_lintegral_ofReal hbi (hae.mono fun _ h => h.2), integral_div, hval]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hsum : log 3 + 60 * d * (log 4 + 1) ≤ c ^ 2 := hc2 ▸ log_three_add_le d
-  have h := div_le_div_of_nonneg_right hsum hc0.le
-  rw [sq, mul_self_div_self] at h
-  rw [show ∫ _ in Set.Ioo (0 : ℝ) 1, c = c by simp]
-  linarith only [h]
+  refine (lintegral_mono_set Set.Ioo_subset_Ioc_self).trans ((lintegral_sqrt_add_mul_log_div_le
+    (log_nonneg (by norm_num)) (by positivity) one_pos (by norm_num)).trans ?_)
+  rw [one_mul, div_one]
+  refine ENNReal.ofReal_le_ofReal (sqrt_le_iff.2 ⟨by positivity, ?_⟩)
+  rw [mul_pow, sq_sqrt (by positivity)]
+  linarith only [log_three_add_le d]
 
 /-- **The uniform law of large numbers for VC classes** ([van Handel], Corollary 7.18): for a
 countable class of measurable sets of VC dimension at most `d` and `n` independent points, the
@@ -401,8 +327,8 @@ theorem empiricalRademacherComplexity_le_of_shatters [Nonempty T] (hb : ∀ t x,
   obtain ⟨s, hsc, hsne, hsup⟩ := exists_countable_iSup_labelSign_eq hb z
   have : Countable s := hsc.to_subtype
   have : Nonempty s := hsne.to_subtype
-  have h := sum_iSup_abs_sum_labelSign_le (mX := ⊤) (f := fun t : s => f t.val) (d := d) z
-    (fun _ => measurable_from_top) (fun t x => hb t.val x) fun ε hε I hI =>
+  have h := sum_iSup_abs_sum_labelSign_le (f := fun t : s => f t.val) (d := d) z
+    (fun t x => hb t.val x) fun ε hε I hI =>
       hd ε hε I (hI.mono (Set.range_subset_iff.2 fun t => Set.mem_range_self t.val))
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   set I := ∫⁻ ε in Set.Ioo (0 : ℝ) 1, ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε))

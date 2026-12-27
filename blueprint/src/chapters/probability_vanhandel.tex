@@ -2202,8 +2202,8 @@ A process $(X_t)_{t\in T}$ is \emph{subgaussian} on $(T,d)$ if $X_s-X_t$ is $d(s
 $s,t$. For a centred Gaussian process, $d$ is always the canonical distance
 $d(s,t)=\big(\mathbf E(X_s-X_t)^2\big)^{1/2}$. Section~6.1 of the notes is available elsewhere: Slepian's
 inequality is Theorem~\ref{thm:sg-tal:slepian}, the Sudakov--Fernique inequality is
-Theorem~\ref{thm:vanhandel:sudakov-fernique}, and Sudakov's inequality is listed in
-Section~\ref{sec:vanhandel:elsewhere}.
+Theorem~\ref{thm:vanhandel:sudakov-fernique}, and Sudakov's inequality is
+Corollary~\ref{cor:vanhandel:sudakov}.
 
 \begin{definition}[Expected supremum]\label{def:vanhandel:expected-sup}
   \lean{ProbabilityTheory.expectedSup, ProbabilityTheory.expectedSup_def, ProbabilityTheory.expectedSup_mono,
@@ -2288,6 +2288,75 @@ concentration. Hence $\mathbf E\max_s(\mathbf EY_s-Y_s)\le\sqrt{2\sigma\log|N|}$
 $X_{p(s)}+m\le\max_{t\in G_s}X_t+(\mathbf EY_s-Y_s)$ for every $s$.
 \end{proof}
 
+\begin{theorem}[Expected maximum of independent variables]\label{thm:vanhandel:iid-expected-max}
+  \lean{ProbabilityTheory.iIndepFun.mul_one_sub_exp_sub_integral_negPart_le_integral_sup',
+    ProbabilityTheory.iIndepFun.sqrt_log_card_div_four_le_integral_sup'}
+  \leanok
+\litsource{van Handel, Lemma~6.4 and its proof, with an explicit constant}
+Let $X_1,\dots,X_n$ be independent with common law $\mu$, where $\int|x|\,d\mu<\infty$. For every $\delta\ge0$
+\[
+\mathbf E\max_{i\le n}X_i\ge\delta\big(1-e^{-n\mu((\delta,\infty))}\big)-\int x^-\,d\mu .
+\]
+If $\mu=N(0,1)$, then $\mathbf E\max_{i\le n}X_i\ge\frac14\sqrt{\log n}$ for every $n\ge1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The maximum is at least $\delta\mathbf 1_{\max_iX_i>\delta}-X_1^-$, and $\mathbf P[\max_iX_i\le\delta]\le e^{-n\mu((\delta,\infty))}$ by
+independence. Let $\mu=N(0,1)$ and $\delta=\sqrt{\log n}$. If $\delta\le\frac94$, use $\mathbf E\max(X_1,X_2)=\pi^{-1/2}\ge\frac9{16}$. If
+$\delta\ge\frac94$, the lower bound for Mills' ratio gives $n\mu((\delta,\infty))\ge\frac9{10}$, hence
+$\mathbf E\max_iX_i\ge\frac9{19}\delta-\frac25\ge\frac\delta4$.
+\end{proof}
+
+\begin{lemma}[Processes on product spaces]\label{lem:vanhandel:independent-copies}
+  \lean{ProbabilityTheory.IsGaussianProcess.comp_measurePreserving, ProbabilityTheory.IsGaussianProcess.pi_eval,
+    ProbabilityTheory.variance_sub_eval_pi}
+  \leanok
+\litsource{used without comment in van Handel, Problem~6.4(a)}
+Let $X^{(i)}$ be Gaussian processes on probability spaces $\Omega_i$, $i$ in a finite set, with an arbitrary index set $T$. The process
+$(i,t)\mapsto X^{(i)}_t(\omega_i)$ on $\prod_i\Omega_i$ is Gaussian. For $i\ne j$ and square integrable $f$, $h$,
+$\mathrm{Var}[f(\omega_i)-h(\omega_j)]=\mathrm{Var}[f]+\mathrm{Var}[h]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The factors are independent, and independent Gaussian vectors are jointly Gaussian. Only finitely many indices matter at a time, so no
+measurability of the paths is needed.
+\end{proof}
+
+\begin{theorem}[Maximum over separated pieces]\label{thm:vanhandel:gaussian-separated-union}
+  \lean{ProbabilityTheory.IsGaussianProcess.mul_integral_sup'_add_le_integral_sup'_biUnion,
+    ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_add_le_integral_sup'_biUnion}
+  \leanok
+\litsource{van Handel, Problem~6.4(a)--(c)}
+Let $X$ be a centred Gaussian process with canonical distance $d$, $p_i\in T$ and $G_i\subseteq T$ finite and nonempty for $i$ in a finite
+nonempty set. Let $d(t,p_i)\le\delta$ for $t\in G_i$, let $d(s,t)\ge2\delta$ for $s\in G_i$, $t\in G_j$, $i\ne j$, and let
+$\mathbf E\max_{G_i}X\ge m$ for all $i$. Then
+\[
+\mathbf E\max_{t\in\bigcup_iG_i}X_t\ge\delta\,\mathbf E\max_ig_i+m
+\]
+for independent standard Gaussian variables $g_i$. In particular the left side is at least $\frac\delta4\sqrt{\log n}+m$ for $n$ sets.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:iid-expected-max, lem:vanhandel:independent-copies, thm:vanhandel:sudakov-fernique}
+Let $X^{(i)}$ be independent copies of $X$, independent of the $g_i$, and $Z_{i,t}=\delta g_i+X^{(i)}_t-X^{(i)}_{p_i}$ for $t\in G_i$.
+For equal $i$ the increments of $Z$ have the variance of those of $X$. For $i\ne j$,
+$\mathbf E|Z_{i,s}-Z_{j,t}|^2=2\delta^2+d(s,p_i)^2+d(t,p_j)^2\le4\delta^2\le d(s,t)^2$. By the Sudakov--Fernique inequality
+$\mathbf E\max X\ge\mathbf E\max Z$. Given the $g_i$, the mean of the maximum of $Z$ is at least $\delta\max_ig_i+m$.
+\end{proof}
+
+\begin{corollary}[Sudakov's inequality]\label{cor:vanhandel:sudakov}
+  \lean{ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_div_eight_le_integral_sup'}
+  \leanok
+\litsource{van Handel, Theorem~6.5, with an explicit constant}
+Let $X$ be a centred Gaussian process and $F$ a finite nonempty set of indices with $d(s,t)\ge\varepsilon$ for distinct $s,t\in F$. Then
+$\mathbf E\max_FX\ge\frac18\,\varepsilon\sqrt{\log|F|}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-separated-union}
+Theorem~\ref{thm:vanhandel:gaussian-separated-union} for sets of one point, $\delta=\frac\varepsilon2$ and $m=0$.
+\end{proof}
+
 \begin{definition}[Growth condition]\label{def:vanhandel:growth}
   \lean{Metric.HasSeparatedGrowthAt, Metric.hasSeparatedGrowthAt_def}
   \leanok
@@ -2303,17 +2372,78 @@ F(A)\ge c\,\varepsilon\sqrt{\log|N|}+\min_{s\in N}F\big(A\cap B(s,\alpha\varepsi
   \lean{ProbabilityTheory.IsGaussianProcess.hasSeparatedGrowthAt_expectedSup}
   \leanok
   \uses{def:vanhandel:growth, def:vanhandel:expected-sup}
-\litsource{van Handel, Theorem~6.11}
-For a centred Gaussian process, $G$ satisfies the growth condition with $c=\frac1{300}$ and every
-$0\le\alpha\le\frac1{500}$, at every scale $\varepsilon>0$.
+\litsource{van Handel, Theorem~6.11 and Problem~6.4(c)}
+For a centred Gaussian process, $G$ satisfies the growth condition with $c=\frac1{16}$ and every
+$0\le\alpha\le\frac14$, at every scale $\varepsilon>0$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:gaussian-union}
-Let $m$ be smaller than the minimum on the right and choose finite sets $G_s\subseteq A\cap B(s,\alpha\varepsilon)$
-which contain $s$ and satisfy $\mathbf E\max_{G_s}X\ge m$. Theorem~\ref{thm:vanhandel:gaussian-union} with $p(s)=s$ and
-$\sigma=\alpha^2\varepsilon^2$, and Sudakov's inequality for $N$, give the bound with the constant of Sudakov's
-inequality minus $\alpha\sqrt2$.
+  \uses{thm:vanhandel:gaussian-separated-union}
+Let $m$ be smaller than the minimum on the right and choose finite sets $G_s\subseteq A\cap B(s,\alpha\varepsilon)$ with
+$\mathbf E\max_{G_s}X\ge m$. Points of different sets have distance at least $\varepsilon-2\cdot\frac\varepsilon4=\frac\varepsilon2$. Apply
+Theorem~\ref{thm:vanhandel:gaussian-separated-union} with $\delta=\frac\varepsilon4$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:super-sudakov}
+The proof of Theorem~6.11 in the notes goes through Theorem~\ref{thm:vanhandel:gaussian-union} and Sudakov's inequality. The error
+$\alpha\varepsilon\sqrt{2\log|N|}$ has to be a small part of the lower bound, which forces $\alpha$ to be small compared with the constant in
+Sudakov's inequality. The route of Problem~6.4 has no such restriction.
+\end{remark}
+
+\begin{theorem}[Super-Sudakov with sorted remainders]\label{thm:vanhandel:super-sudakov-sorted}
+  \lean{Metric.HasSeparatedGrowthAt.exists_equiv_fin}
+  \leanok
+  \uses{def:vanhandel:growth}
+\litsource{van Handel, Corollary~6.17, for any functional with the growth condition}
+Let $F$ satisfy the growth condition at the scale $\varepsilon$ and let $N\subseteq A$ be finite with $d(s,t)>\varepsilon$ for distinct
+$s,t\in N$. There is a numbering $\sigma:N\to\{1,\dots,|N|\}$, one to one and onto, with
+\[
+F(A)\ge\max_{s\in N}\Big\{c\,\varepsilon\sqrt{\log\sigma(s)}+F\big(A\cap B(s,\alpha\varepsilon)\big)\Big\}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Number the points by decreasing values of $F(A\cap B(s,\alpha\varepsilon))$, and apply the growth condition to the first $k$ points for
+every $k$.
+\end{proof}
+
+\begin{lemma}[Excess of numbered variables]\label{lem:vanhandel:numbered-excess}
+  \lean{ProbabilityTheory.exp_neg_sq_two_mul_sqrt_log_div_two, ProbabilityTheory.lintegral_iSup_ofReal_div_sub_sqrt_log_le}
+  \leanok
+\litsource{van Handel, Lemma~6.19, for countably many variables with different variance proxies}
+Let $Y_i$ be $\sigma_i^2$-subgaussian and $\ell(i)\ge1$ different integers. Then
+$\mathbf E\sup_i\big(Y_i/\sigma_i-2\sqrt{\log\ell(i)}\big)_+\le3$. No independence is needed.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:chaining-excess}
+Lemma~\ref{lem:vanhandel:chaining-excess} with the levels $a_i=2\sqrt{\log\ell(i)}$, for which $e^{-a_i^2/2}=\ell(i)^{-2}$ and
+$\sqrt{\pi/2}\,\sum_k k^{-2}\le3$.
+\end{proof}
+
+\begin{theorem}[Super-chaining]\label{thm:vanhandel:super-chaining}
+  \lean{ProbabilityTheory.expectedSup_iUnion_le, ProbabilityTheory.IsGaussianProcess.expectedSup_iUnion_le_iSup_sqrt_log}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Proposition~6.18}
+Let $A_i\subseteq T$, $i$ in any index set, $t_0\in T$ and $\sigma\ge0$.
+(a) Let $X$ be a process with integrable variables and $\mathbf EX_{t_0}=0$, for which $\max_{t\in F}(X_t-X_{t_0})$ is $\sigma^2$-subgaussian
+about its mean for all finite $F\subseteq A_i$ and all $i$. For any levels $a_i\ge0$,
+\[
+G\Big(\bigcup_iA_i\Big)\le\sup_i\big\{\sigma a_i+G(A_i)\big\}+\sigma\sqrt{\pi/2}\,\sum_ie^{-a_i^2/2}.
+\]
+(b) Let $X$ be a centred Gaussian process with $\mathrm{Var}[X_t-X_{t_0}]\le\sigma^2$ on $\bigcup_iA_i$ and $\ell(i)\ge1$ different integers. Then
+\[
+G\Big(\bigcup_iA_i\Big)\le\sup_i\Big\{3\sigma\big(1+\sqrt{\log\ell(i)}\big)+G(A_i)\Big\}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:chaining-excess, lem:vanhandel:numbered-excess}
+Let $F\subseteq\bigcup_iA_i$ be finite, divided into sets $F_i\subseteq A_i$. The variables $M_i=\max_{F_i}(X-X_{t_0})$ satisfy
+$M_i\le G(A_i)+\sigma a_i+\sigma\sup_j\big((M_j-\mathbf EM_j)/\sigma-a_j\big)_+$. Lemma~\ref{lem:vanhandel:chaining-excess} bounds the mean of the last
+term. In (b) the concentration of $M_i$ is the Borell--TIS inequality. The notes state (b) for a partition of $T$ with
+$\mathrm{diam}(T)\le\sigma$; disjointness and the diameters of the $A_i$ are not used.
 \end{proof}
 
 \begin{theorem}[Partitioning scheme]\label{thm:vanhandel:partitioning-scheme}
@@ -2347,7 +2477,7 @@ The growth condition for two points bounds the diameter of $T$ by a multiple of 
 \litsource{van Handel, Theorem~6.21}
 Let $X$ be a centred Gaussian process on $T$. Then
 \[
-\gamma_\alpha(T)\le\Big(600+\frac{1200}\alpha\Big)G(T)\quad\big(0<\alpha\le\tfrac1{500}\big),\qquad
+\gamma_\alpha(T)\le\Big(32+\frac{64}\alpha\Big)G(T)\quad\big(0<\alpha\le\tfrac14\big),\qquad
 G(T)\le\frac5{1-\alpha}\,\gamma_\alpha(T)\quad(0\le\alpha<1).
 \]
 \end{theorem}
@@ -2365,21 +2495,146 @@ Theorem~\ref{thm:vanhandel:super-sudakov}. The upper bound is Theorem~\ref{thm:v
 \litsource{van Handel, Corollary~6.26}
 Let $X$ be a centred Gaussian process and $Y$ a centred process on another probability space which is subgaussian for the
 canonical distance of $X$. Then
-$\sup_F\mathbf E\max_{t\in F}Y_t\le4\cdot10^6\,\sup_F\mathbf E\max_{t\in F}X_t$.
+$\sup_F\mathbf E\max_{t\in F}Y_t\le1920\,\sup_F\mathbf E\max_{t\in F}X_t$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:majorizing, thm:vanhandel:labelled-chaining}
 Theorem~\ref{thm:vanhandel:labelled-chaining} for $Y$ and the lower bound of Theorem~\ref{thm:vanhandel:majorizing} for
-$X$, with $\alpha=\frac1{500}$.
+$X$, with $\alpha=\frac14$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:majorizing}
 The notes assume that the processes are separable and leave the constants open. With the supremum over finite sets no
-separability is needed. The restriction $\alpha\le\frac1{500}$ comes from the constant in Sudakov's inequality;
-Problem~6.4 of the notes proves the super-Sudakov inequality for $\alpha=\frac14$, which is not formalized. Also not
-formalized are the improved forms with sorted packings (Corollary~6.17, Proposition~6.18, Lemma~6.19), which the proofs
-above do not need, and majorizing measures (Problem~6.10).
+separability is needed. The proofs above do not need the improved forms with sorted packings
+(Theorems~\ref{thm:vanhandel:super-sudakov-sorted} and~\ref{thm:vanhandel:super-chaining}).
+\end{remark}
+
+\begin{lemma}[Numbering by mass]\label{lem:vanhandel:numbering}
+  \lean{exists_injective_forall_le_of_card_le, exists_injective_add_one_mul_le_one}
+  \leanok
+\litsource{van Handel, hint in Problem~6.10(a), without the assumption that the family is finite}
+Let $K$ be a set. (a) Let $c:K\to\{0,1,2,\dots\}$ be such that for every $m$ at most $m+1$ elements satisfy $c(k)\le m$. Then there
+is an injective $\ell:K\to\{0,1,2,\dots\}$ with $\ell\le c$. (b) Let $m_k>0$ for $k\in K$ and $\sum_{k\in F}m_k\le1$ for every finite
+$F\subseteq K$. Then there is an injective $\ell$ with $m_k\le1/(\ell(k)+1)$ for all $k$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) is Hall's theorem for the sets $\{0,\dots,c(k)\}$: a finite set of $k$ with largest value $c(k_0)$ has at most $c(k_0)+1$
+elements. For (b) let $c(k)=\lfloor1/m_k\rfloor-1$. If $c(k)\le n$, then $m_k>1/(n+2)$, so there are at most $n+1$ such $k$.
+\end{proof}
+
+\begin{theorem}[Majorizing measures, discrete form]\label{thm:vanhandel:majorizing-discrete}
+  \lean{Metric.chainingFunctional_le_iSup_tsum_sqrt_log_measure}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.10(a), for partitions which need not refine each other}
+Let $0<\alpha$, $r>0$, $d(s,t)\le2r$ for all $s,t\in T$, and let $\mathcal A_1,\mathcal A_2,\dots$ be partitions of $T$ into measurable
+sets of diameter at most $2r\alpha^n$ for $\mathcal A_n$. Let $A_n(t)$ be the piece of $t$ in $\mathcal A_n$. For every measure $\mu$ on $T$
+with $\mu(T)\le1$
+\[
+\gamma_\alpha(T)\le\sup_{t\in T}\sum_{n\ge0}r\alpha^n\Big(1+\sqrt{\log\tfrac1{\mu(A_{n+1}(t))}}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:numbering}
+If a piece has mass $0$, the right side is infinite. Otherwise number the pieces of each partition by
+Lemma~\ref{lem:vanhandel:numbering}(b) with $m_A=\mu(A)$.
+\end{proof}
+
+\begin{lemma}[Geometric Riemann sums]\label{lem:vanhandel:riemann}
+  \lean{MeasureTheory.mul_tsum_geometric_mul_le_setLIntegral_Ioc,
+    MeasureTheory.setLIntegral_Ioc_le_mul_tsum_geometric, ENNReal.tsum_pow_mul_sum_range_succ}
+  \leanok
+\litsource{van Handel, Problem~6.10(b) for the second statement; the first is used without comment in Section~5.3}
+Let $0<\alpha<1$, $r\ge0$ and let $g:(0,\infty)\to[0,\infty]$ be decreasing. Then
+\[
+(1-\alpha)\sum_{n\ge0}r\alpha^ng(r\alpha^n)\le\int_0^rg(\varepsilon)\,d\varepsilon\le(1-\alpha)\sum_{n\ge0}r\alpha^ng(r\alpha^{n+1}).
+\]
+For $b_n\in[0,\infty]$, $\sum_n\alpha^n\sum_{m\le n}b_m=(1-\alpha)^{-1}\sum_n\alpha^nb_n$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Divide $(0,r]$ into the intervals $(r\alpha^{n+1},r\alpha^n]$. Exchange the sums over $m\le n$ in the second statement.
+\end{proof}
+
+\begin{theorem}[Majorizing measures, integral form]\label{thm:vanhandel:majorizing-integral}
+  \lean{Metric.exists_label_add_one_le_mul_inv_measure_closedBall,
+    Metric.chainingFunctional_le_iSup_lintegral_sqrt_log_measure}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.10(h),(i), with a direct construction in place of the partitioning scheme}
+Let $0<\alpha<1$ and let $\mu$ be a Borel measure on $T$ with $\mu(T)\le1$. Then
+\[
+\gamma_\alpha(T)\le\frac{\frac{11}2+\frac2\alpha}{1-\alpha}\,\sup_{t\in T}\int_0^\infty\sqrt{\log\tfrac1{\mu(B(t,\varepsilon))}}\,d\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:numbering, lem:vanhandel:riemann}
+Let $I$ be the supremum and let $I<\infty$. Then all balls of positive radius have positive mass. If $\varepsilon<\frac12d(s,t)$, the balls
+$B(s,\varepsilon)$ and $B(t,\varepsilon)$ are disjoint, and one of them has mass at most $\frac12$. Hence $d(s,t)\le5I$.
+
+Fix $\varepsilon>0$. Let $T_j$ be the set of all $t$ with $2^{-j-1}<\mu(B(t,\varepsilon))\le2^{-j}$ and $N_j\subseteq T_j$ a maximal set of points at
+distance more than $2\varepsilon$. The balls $B(s,\varepsilon)$, $s\in N_j$, are disjoint, so $|N_j|\le2^{j+1}$, and every $t\in T_j$ has distance at
+most $2\varepsilon$ from some $s\in N_j$. This divides $T$ into pieces of diameter at most $4\varepsilon$. At most $2^{j+2}$ pieces belong to
+$T_0,\dots,T_j$. By Lemma~\ref{lem:vanhandel:numbering}(a) they can be numbered by $0,1,\dots$ such that the number of the piece of $t$ is less than
+$4/\mu(B(t,\varepsilon))$. Use this for $\varepsilon=\frac12r\alpha^{n+1}$ with $r=\frac52I$ and all $n\ge0$, and compare the sum with the integral by
+Lemma~\ref{lem:vanhandel:riemann}.
+\end{proof}
+
+\begin{theorem}[From partitions to a measure]\label{thm:vanhandel:measure-from-labels}
+  \lean{Metric.exists_isProbabilityMeasure_sqrt_log_inv_measure_le,
+    Metric.exists_isProbabilityMeasure_lintegral_sqrt_log_le,
+    Metric.iInf_iSup_lintegral_sqrt_log_measure_le_chainingFunctional}
+  \leanok
+  \uses{def:vanhandel:chaining-functional}
+\litsource{van Handel, Problem~6.10(d)--(g)}
+Let $T$ be nonempty and $\ell_n:T\to\{0,1,\dots\}$ for $n\ge0$. Let $A_n(t)$ be the set of all $s$ with $\ell_m(s)=\ell_m(t)$ for all $m<n$. There
+is a probability measure $\mu$ on $T$ with
+$\sqrt{\log(1/\mu(A_n(t)))}\le\frac32\sum_{m<n}\big(1+\sqrt{\log(\ell_m(t)+1)}\big)$ for all $n$ and $t$. For $0<\alpha<1$
+\[
+\inf_\mu\sup_{t\in T}\int_0^\infty\sqrt{\log\tfrac1{\mu(B(t,\varepsilon))}}\,d\varepsilon\le3\,\gamma_\alpha(T),
+\]
+where the infimum is over all probability measures on $T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:riemann}
+Choose a point in each nonempty piece at each level $n\ge1$ and give it the weight $\prod_{m<n}\frac14(\ell_m+1)^{-2}$. The sum of the weights at the
+level $n$ is at most $2^{-n}$, since $\sum_{k\ge1}k^{-2}\le2$. Put the missing mass at any point. The first bound follows from
+$\log(4x^2)\le\big(\frac32(1+\sqrt{\log x})\big)^2$ for $x\ge1$. If the pieces $A_n(t)$ have diameter at most $2r\alpha^n$, then
+$A_n(t)\subseteq B(t,2r\alpha^n)$, and $B(t,2r)=T$. The two statements of Lemma~\ref{lem:vanhandel:riemann} bound the integral by
+$3\sum_nr\alpha^n(1+\sqrt{\log(\ell_n(t)+1)})$.
+\end{proof}
+
+\begin{theorem}[Majorizing measure theorem, original form]\label{thm:vanhandel:majorizing-original}
+  \lean{ProbabilityTheory.expectedSup_le_iSup_lintegral_sqrt_log_measure,
+    ProbabilityTheory.IsGaussianProcess.iInf_iSup_lintegral_sqrt_log_measure_le_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~6.10; Talagrand, \emph{Regularity of Gaussian processes}, 1987 (from memory, the numbering was not checked)}
+Let $X$ be a centred process on $T$ which is subgaussian for $d$, and let $G(T)=\sup_F\mathbf E\max_{t\in F}X_t$. For every Borel measure $\mu$ on $T$
+with $\mu(T)\le1$
+\[
+G(T)\le120\,\sup_{t\in T}\int_0^\infty\sqrt{\log\tfrac1{\mu(B(t,\varepsilon))}}\,d\varepsilon .
+\]
+If $X$ is Gaussian, $d$ its canonical distance and $T$ nonempty, then the infimum of the right-hand supremum over all probability measures $\mu$ is at most
+$864\,G(T)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:majorizing, thm:vanhandel:labelled-chaining, thm:vanhandel:majorizing-integral, thm:vanhandel:measure-from-labels}
+Theorems~\ref{thm:vanhandel:majorizing-integral} and~\ref{thm:vanhandel:measure-from-labels} for $\alpha=\frac14$, with the bounds for $\gamma_\alpha(T)$ in
+Theorems~\ref{thm:vanhandel:labelled-chaining} and~\ref{thm:vanhandel:majorizing}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:majorizing-measures}
+The notes prove the lower bound for the integral form by the partitioning scheme for the functional
+$F(A)=\inf_\mu\sup_{t\in A}\int_0^{\mathrm{diam}A}\sqrt{\log(1/\mu(B(t,\varepsilon)))}\,d\varepsilon$, for which they show a super-Sudakov inequality. The
+partitions in the proof above are constructed for each scale separately. This is possible because the definition of $\gamma_\alpha(T)$ does not ask for
+a relation between the numbers at different levels, and the partitions generated by the first $n$ numbers refine each other.
 \end{remark}
 
 \begin{definition}[Packing trees]\label{def:vanhandel:packing-tree}
@@ -2509,12 +2764,12 @@ $\frac2\alpha2^{m/2}\mathrm{diam}(A_m(t))$. Different $k$ give different $m$.
   \uses{def:vanhandel:expected-sup}
 \litsource{van Handel, Theorems~6.21 and~6.30}
 For a centred Gaussian process on $T$ there are finer and finer partitions with $|\mathcal A_n|<2^{2^n}$ and
-$\sum_n2^{n/2}\,\mathrm{diam}(A_n(t))\le2\cdot10^7\,G(T)$ for all $t$.
+$\sum_n2^{n/2}\,\mathrm{diam}(A_n(t))\le12400\,G(T)$ for all $t$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:majorizing, thm:vanhandel:admissible}
-Combine Theorems~\ref{thm:vanhandel:majorizing} and~\ref{thm:vanhandel:admissible} for $\alpha=\frac1{500}$.
+Combine Theorems~\ref{thm:vanhandel:majorizing} and~\ref{thm:vanhandel:admissible} for $\alpha=\frac14$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:admissible}
@@ -2711,16 +2966,18 @@ over the integers.
 \end{proof}
 
 \begin{lemma}[Entropy integral and covering exponent]\label{lem:vanhandel:entropy-covering-exponent}
-  \lean{lintegral_sqrt_log_div_le, Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow}
+  \lean{lintegral_sqrt_add_mul_log_div_le, Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow}
   \leanok
 \litsource{van Handel, Example~5.37 (the estimate of $\omega$ there), for a general exponent}
-Let $A\ne\emptyset$ and $N(A,\varepsilon)\le K\varepsilon^{-p}$ for $0<\varepsilon\le\delta$, with $p\ge0$. Then
-$\omega_A(\delta)\le\delta\big(\sqrt{\log(K\delta^{-p})}+\sqrt p\big)$.
+Let $a,b\ge0$ and $0<\delta\le c$. Then
+$\int_0^\delta\sqrt{a+b\log(c/\varepsilon)}\,d\varepsilon\le\delta\sqrt{a+b(\log(c/\delta)+1)}$. Consequently, if $A\ne\emptyset$ and
+$N(A,\varepsilon)\le K\varepsilon^{-p}$ for $0<\varepsilon\le\delta$, with $p\ge0$, then
+$\omega_A(\delta)\le\delta\sqrt{\log(K\delta^{-p})+p}$.
 \end{lemma}
 \begin{proof}
   \leanok
-Here $\log(K\varepsilon^{-p})=\log(K\delta^{-p})+p\log(\delta/\varepsilon)$, both terms are nonnegative, and
-$\int_0^\delta\sqrt{\log(\delta/\varepsilon)}\,d\varepsilon\le\int_0^\delta\frac12(1+\log(\delta/\varepsilon))\,d\varepsilon=\delta$.
+The first bound is the Cauchy--Schwarz inequality with $\int_0^\delta\log(c/\varepsilon)\,d\varepsilon=\delta(\log(c/\delta)+1)$. For the second,
+$\log(K\varepsilon^{-p})=\log(K\delta^{-p})+p\log(\delta/\varepsilon)$, and both terms are nonnegative.
 \end{proof}
 
 \begin{lemma}[Bounded sets in finite dimension]\label{lem:vanhandel:covering-exponent-ball}
@@ -2987,7 +3244,7 @@ $\alpha^{-1}$ times this sum; let $r\to\infty$.
 Let $X$ be a centred Gaussian process such that for all $s,t\in T$ there is a map $g:T\to T$ which preserves the
 canonical distance and satisfies $g(s)=t$. Then
 \[
-\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\le7\cdot10^5\,G(T).
+\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\le256\,G(T).
 \]
 The matching upper bound is Theorem~\ref{thm:vanhandel:dudley-expected-sup}.
 \end{theorem}
@@ -3067,10 +3324,10 @@ $k=2^{2^n}+i$, $i<2^{2^n}$; then $\sqrt{\log(k+2)}\le\frac32\,2^{n/2}$, and $\fr
 \litsource{van Handel, Theorem~6.33, stated there for the Gaussian width}
 Let $X$ be a centred Gaussian process on $T$ with $G(T)<\infty$, $V$ a real normed space, $x:T\to V$ with
 $\|x(t)-x(t')\|\le d(t,t')$, and $t_0\in T$. Then there are $z_k\in V$, $k\ge0$, with
-$\|z_k-x(t_0)\|\sqrt{\log(k+2)}\le10^8\,G(T)$ and $x(T)\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
+$\|z_k-x(t_0)\|\sqrt{\log(k+2)}\le62000\,G(T)$ and $x(T)\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
 
 In particular, for a bounded subset $K$ of a finite-dimensional Euclidean space and $s\in K$ there are $z_k$ with
-$\|z_k-s\|\sqrt{\log(k+2)}\le10^8\,w(K)$ and $K\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
+$\|z_k-s\|\sqrt{\log(k+2)}\le62000\,w(K)$ and $K\subseteq\overline{\mathrm{conv}}\{z_k:k\ge0\}$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3465,6 +3722,163 @@ Corollary~7.18 of the notes states the bound $L\sqrt{\mathrm{vc}(C)/n}$, which f
 $\mathrm{vc}(C)=0$ by Theorem~\ref{thm:vanhandel:vc-zero}; with $\mathrm{vc}(C)+1$, or for
 $\mathrm{vc}(C)\ge1$, it holds. The notes leave the class arbitrary; here it is countable, so that the supremum
 is measurable.
+\end{remark}
+
+\section{The combinatorial dimension of convex hulls and Elton's theorem (van Handel, Problems~7.13 and~7.14)}
+
+\begin{lemma}[Chaining for a sub-Gaussian vector]\label{lem:vanhandel:subgaussian-width}
+  \lean{TauCeti.IsSubgaussianVector.lintegral_enorm_le,
+    ProbabilityTheory.expectedSup_inner_le_of_isSubgaussianVector}
+  \leanok
+  \uses{def:vanhandel:expected-sup, thm:vanhandel:improved-chaining}
+\litsource{van Handel, Theorem~5.31, for a linear process; used in Problem~7.13(e)}
+Let $x$ be a random vector of a Euclidean space $E$ of dimension $m$ such that $\langle u,x\rangle$ is sub-Gaussian with variance
+proxy $\|u\|^2$ for every $u\in E$. Then $\mathbf E\|x\|\le\sqrt m$, and for every $A\subseteq E$ and $\delta\ge0$
+\[
+\mathbf E\sup_{u\in A}\langle u,x\rangle\le2\delta\sqrt m+400\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
+\]
+The coordinates of $x$ need not be independent. Independent signs and independent standard Gaussian variables are examples.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:improved-chaining}
+A sub-Gaussian variable has second moment at most its variance proxy (Tau Ceti), so $\mathbf E\|x\|^2\le m$. The process
+$u\mapsto\langle u,x\rangle$ is Lipschitz with constant $\|x\|$. Apply Theorem~\ref{thm:vanhandel:improved-chaining}.
+\end{proof}
+
+\begin{theorem}[Upper bound by the combinatorial dimension]\label{thm:vanhandel:random-sum-upper}
+  \lean{FunctionClass.exists_finset_cover_sample_of_shatters_card_le,
+    ProbabilityTheory.expectedSup_sum_mul_le_of_shatters_integral,
+    ProbabilityTheory.expectedSup_sum_mul_le_of_shatters}
+  \leanok
+  \uses{lem:vanhandel:subgaussian-width, thm:vanhandel:covering-combinatorial}
+\litsource{van Handel, Problem~7.13(e), for Gaussian weights; Problem~7.14(b), for signs}
+Let $z_1,\dots,z_n$ be points, $\mathcal F$ a class of functions with $|f(z_i)|\le1$, and $\xi$ a random vector of $\mathbb R^n$ as in
+Lemma~\ref{lem:vanhandel:subgaussian-width}. If $\mathcal F$ shatters at scale $\varepsilon/34$ only sets of at most $d(\varepsilon)$ points, then
+for $\delta\ge0$
+\[
+\mathbf E\sup_{f\in\mathcal F}\sum_{i=1}^n\xi_if(z_i)
+\le2n\delta+400\sqrt n\int_\delta^1\sqrt{60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon
+\le2n\delta+4800\sqrt{n\,d(\delta)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:subgaussian-width, thm:vanhandel:covering-combinatorial}
+Theorem~\ref{thm:vanhandel:covering-combinatorial} for the uniform measure on the sample gives
+$\log N\le60\,d(\varepsilon)\log(4/\varepsilon)$ for the set of the vectors $n^{-1/2}(f(z_i))_i$ if $\varepsilon<1$. For $\varepsilon\ge1$ one ball is enough.
+Lemma~\ref{lem:vanhandel:subgaussian-width} gives the first bound. For the second, $d(\varepsilon)\le d(\delta)$ for $\varepsilon\ge\delta$, and
+$\int_0^1\sqrt{\log(4/\varepsilon)}\,d\varepsilon\le(\log4+1)^{1/2}$ by Lemma~\ref{lem:vanhandel:entropy-covering-exponent}.
+\end{proof}
+
+\begin{theorem}[Lower bound by a shattered set]\label{thm:vanhandel:random-sum-lower}
+  \lean{FunctionClass.Shatters.ofReal_sum_integral_abs_le_expectedSup}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~7.13(d), for independent standard Gaussian weights}
+Let $\mathcal F$ shatter the finite set $I$ at scale $\varepsilon$, and let $\xi_x$, $x\in I$, be integrable variables with mean zero. Then
+$\mathbf E\sup_{f\in\mathcal F}\sum_{x\in I}\xi_xf(x)\ge\frac\varepsilon2\sum_{x\in I}\mathbf E|\xi_x|$. No independence is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $h$ be the level of the shattered set. Since the weights have mean zero, $f(x)$ may be replaced by $f(x)-h(x)-\varepsilon/2$. For each outcome
+choose $f$ with $f\le h$ where $\xi_x<0$ and $f\ge h+\varepsilon$ elsewhere. Each term is then at least $\frac\varepsilon2|\xi_x|$. Only
+finitely many functions are used, one for each subset of $I$.
+\end{proof}
+
+\begin{theorem}[The dimension of a convex hull]\label{thm:vanhandel:shatter-convex-hull}
+  \lean{ProbabilityTheory.expectedSup_convexHull, ProbabilityTheory.isSubgaussianVector_labelSign,
+    FunctionClass.Shatters.card_le_div_sq_of_convexHull}
+  \leanok
+  \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:random-sum-lower}
+\litsource{van Handel, Problem~7.13(f), with $L=10000$}
+Let $\mathcal F$ be a class of functions with values in $[-1,1]$ which shatters at scale $\varepsilon>0$ only sets of at most $d$ points. Then
+the convex hull of $\mathcal F$ shatters at scale $10000\,\varepsilon$ only sets of at most $d/\varepsilon^2$ points.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:random-sum-lower}
+Let the convex hull shatter $I$, $|I|=n$, at scale $10000\,\varepsilon$, and take independent signs as weights, so $\mathbf E|\xi_x|=1$. The sum is
+linear in $f$, so its expected supremum is the same over $\mathcal F$ and over the convex hull. With $\delta=34\varepsilon$ the two bounds give
+$5000\,\varepsilon n\le68\,\varepsilon n+4800\sqrt{nd}$. Hence $\varepsilon n\le\sqrt{nd}$, which is the claim.
+\end{proof}
+
+\begin{theorem}[The convex hull of the indicators of points]\label{thm:vanhandel:shatter-hull-points}
+  \lean{FunctionClass.shatters_convexHull_indicator_singleton_iff}
+  \leanok
+  \uses{thm:vanhandel:shatter-points}
+\litsource{van Handel, Problem~7.13(c), which states only that the dimension diverges}
+Let $\varepsilon\ge0$ and let $I$ be a finite subset of $X$ with $I\ne X$. The convex hull of $\{\mathbf 1_{\{i\}}:i\in X\}$ $\varepsilon$-shatters $I$ if
+and only if $\varepsilon|I|\le1$. By Theorem~\ref{thm:vanhandel:shatter-points} the indicators themselves shatter only sets of at most one point. So
+for infinite $X$ the dimension of the hull is $\lfloor1/\varepsilon\rfloor$, which is not bounded as $\varepsilon\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The functions $f$ of the hull are nonnegative with $\sum_{x\in I}f(x)\le1$. If the hull shatters $I$ at the level $h$, some $f\le h$ on $I$, so $h\ge0$
+there, and some $g\ge h+\varepsilon$ on $I$, so $\varepsilon|I|\le1$. Conversely take $h=0$. For $J\subseteq I$ put weight $\varepsilon$ on each point of $I\setminus J$ and
+the remaining weight on a point outside $I$.
+\end{proof}
+
+\begin{remark}
+In this example the dimension of the hull grows like $1/\varepsilon$, while Theorem~\ref{thm:vanhandel:shatter-convex-hull} gives a bound of order
+$1/\varepsilon^2$. The example therefore does not show that the power $\varepsilon^{-2}$ is needed, and the notes do not claim that it is.
+\end{remark}
+
+\begin{theorem}[A lower $\ell_1$ bound is shattering]\label{thm:vanhandel:l1-shattering}
+  \lean{FunctionClass.shatters_strongDual_iff}
+  \leanok
+  \uses{thm:vanhandel:shatter-convex}
+\litsource{van Handel, Problem~7.14(a)}
+Let $x_i$, $i\in\iota$, be vectors of a real normed space $E$, $I\subseteq\iota$ finite and $\varepsilon\ge0$. The class of the functions $i\mapsto\varphi(x_i)$,
+$\varphi\in E^*$, $\|\varphi\|\le1$, shatters $I$ at scale $2\varepsilon$ if and only if $\varepsilon\sum_{i\in I}|a_i|\le\|\sum_{i\in I}a_ix_i\|$ for all real $a$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:shatter-convex}
+The class is convex and symmetric. By Theorem~\ref{thm:vanhandel:shatter-convex} it shatters $I$ if and only if every $p$ with $|p_i|\le\varepsilon$ on $I$
+is attained by some $\varphi$. If so, take $p_i=\varepsilon\,\mathrm{sign}(a_i)$ and apply $\varphi$ to $\sum a_ix_i$. Conversely
+$|\sum a_ip_i|\le\varepsilon\sum|a_i|\le\|\sum a_ix_i\|$, and Helly's criterion, a consequence of the Hahn--Banach theorem which is in Tau~Ceti
+(\texttt{TauCeti.exists\_strongDual\_norm\_le\_and\_forall\_apply\_eq\_iff}), gives $\varphi$.
+\end{proof}
+
+\begin{lemma}[The expected norm]\label{lem:vanhandel:expected-norm}
+  \lean{ProbabilityTheory.expectedSup_strongDual_closedBall}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~7.14(a), where it is used for a random vector with finitely many values}
+Let $Y$ be an integrable random vector of a real normed space $E$, not necessarily separable. Then
+$\mathbf E\|Y\|=\mathbf E\sup_{\|\varphi\|\le1}\varphi(Y)$, the expected supremum of Definition~\ref{def:vanhandel:expected-sup}.
+\end{lemma}
+\begin{proof}
+  \leanok
+The bound $\ge$ is clear. For $\le$ take a random vector $s$ with finitely many values and $\mathbf E\|Y-s\|\le\eta/2$, and for each value $v$ of $s$ a
+functional $\varphi_v$ of norm at most one with $\varphi_v(v)=\|v\|$. Then $\|Y\|\le\max_v\varphi_v(Y)+2\|Y-s\|$.
+\end{proof}
+
+\begin{theorem}[Elton]\label{thm:vanhandel:elton}
+  \lean{exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector,
+    ProbabilityTheory.integral_pi_uniformOn_bool, exists_finset_mul_sum_abs_le_norm_sum_smul}
+  \leanok
+  \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:l1-shattering, lem:vanhandel:expected-norm}
+\litsource{van Handel, Problem~7.14, with explicit constants; the theorem is due to Elton}
+Let $x_1,\dots,x_n$ be vectors of norm at most one in a real normed space, $\delta>0$, and let $\sigma$ be a uniform sign vector with
+$\mathbf E\|\sum_i\sigma_ix_i\|\ge\delta n$. Then there is $I\subseteq\{1,\dots,n\}$ with $|I|\ge(\delta/9600)^2n$ such that
+\[
+\frac\delta{272}\sum_{i\in I}|a_i|\le\Bigl\|\sum_{i\in I}a_ix_i\Bigr\|\le\sum_{i\in I}|a_i|\qquad\text{for all }a.
+\]
+The same holds if $\sigma$ is any random vector as in Lemma~\ref{lem:vanhandel:subgaussian-width}, for example a standard Gaussian vector.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:l1-shattering, lem:vanhandel:expected-norm}
+Let $\mathcal F$ be the class of Theorem~\ref{thm:vanhandel:l1-shattering} and $I$ a largest set which it shatters at scale $2\delta/272=(\delta/4)/34$. By
+Lemma~\ref{lem:vanhandel:expected-norm} and Theorem~\ref{thm:vanhandel:random-sum-upper} with $\delta/4$ in place of $\delta$,
+$\delta n\le\frac12\delta n+4800\sqrt{n|I|}$, so $|I|\ge(\delta/9600)^2n$. Theorem~\ref{thm:vanhandel:l1-shattering} gives the lower bound, and the upper bound is
+the triangle inequality.
+\end{proof}
+
+\begin{remark}
+The notes assume that the space is complete and that the weights are signs. Completeness is not used.
 \end{remark}
 
 \section{The iteration method}
