@@ -1541,6 +1541,37 @@ $\sigma \in \{-1, 1\}^\iota$.
   $a$ to $z$, and the first edge that leaves $S$ gives the edge $e_i$ and the sub-current.
 \end{proof}
 
+\begin{lemma}[Correlations computed inside a part of a volume]
+  \label{lem:ising_correlation_inside}
+  \lean{SimpleGraph.integral_spin_mul_spin_inside_eq}
+  \leanok
+  \uses{thm:ising_volume_monotone}
+  For $S' \subseteq \Lambda$, the correlation in $\Lambda$ of two spins of $S'$, with the couplings
+  outside $S'$ removed, is their correlation in the model on $S'$.
+\end{lemma}
+\begin{proof}\leanok
+  Restriction of the model to a part of the volume.
+\end{proof}
+
+\begin{theorem}[Exponential decay from a finite set with small flux]
+  \label{thm:ising_exponential_decay}
+  \lean{SimpleGraph.integral_spin_mul_spin_le_pow_induce}
+  \leanok
+  \uses{thm:ising_simon_lieb, lem:ising_correlation_inside}
+  Let $G$ be locally finite, $J \ge 0$, and suppose that around every site $a$ there is a finite set
+  $S_a \ni a$ of radius less than $L$ with
+  $\sum_{x \in S_a} \sum_{y \notin S_a, \, y \sim x} J_{xy} \langle \sigma_a\sigma_x \rangle_{S_a} \le q$.
+  Then in every finite volume without field, $\langle \sigma_a\sigma_z \rangle \le q^n$ whenever
+  $d(a,z) \ge nL$. For $q < 1$ this is exponential decay (H.~Duminil-Copin and V.~Tassion, Lemma 2.3,
+  on $\mathbb Z^d$ with weights $\tanh J$).
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_simon_lieb, lem:ising_correlation_inside}
+  Induction on $n$. The Simon--Lieb inequality for $S_a \cap \Lambda$ leaves a correlation of a
+  neighbour of $S_a$ with $z$, at distance at least $(n-1)L$ from $z$. Griffiths' inequalities
+  bound the correlations inside $S_a \cap \Lambda$ by those inside $S_a$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

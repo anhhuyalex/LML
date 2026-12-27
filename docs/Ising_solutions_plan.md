@@ -328,7 +328,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     switching lemma with the second current on a subset of the edges (`tsum_switching_subset`). It holds in a
     nonnegative field and for general `±1` characters. Kept: weights `J` and not `tanh J` (that needs a backbone
     expansion), which is the flux that the differential inequality uses; `z` a site and not the ghost.
-  - [ ] DCT Lemma 2.3: iterate Simon–Lieb on the lattice; `φ_β(S) < 1` gives exponential decay.
+  - [x] DCT Lemma 2.3 in finite volumes of any locally finite graph, with no transitivity
+    (`integral_spin_mul_spin_le_pow_induce`): a set of radius less than `L` and flux at most `q` around every
+    site gives `⟨σ_aσ_z⟩ ≤ q^⌊d(a,z)/L⌋`. On `ℤ^d` one set `S` serves every site by translation (not yet stated).
   - [ ] Duplicate: Tau Ceti (#20834) has random currents, the switching lemma and sources on components.
     `tsum_switching_subset` generalizes its `switching_lemma`; `IsingCurrent.lean` overlaps its
     `RandomCurrent/Connectivity.lean`. Either derive LML's from theirs where possible, or offer the general forms.
