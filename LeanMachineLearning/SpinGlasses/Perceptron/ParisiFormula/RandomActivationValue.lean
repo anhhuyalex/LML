@@ -81,14 +81,15 @@ theorem randomPerceptronParisiValue_const (ν : Measure Θ) [IsProbabilityMeasur
 variable {ν : Measure Θ} {f : Θ → ℝ → ℝ} {B C α : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
 /-- The variational value depends only on the law of the activation function: it does not change if
-the type is a finite label `τ θ`, and the activation function depends only on the label. -/
-theorem randomPerceptronParisiValue_map {T : Type*} [Countable T] [MeasurableSpace T]
-    [MeasurableSingletonClass T] {τ : Θ → T} (hτ : Measurable τ) (g : T → ℝ → ℝ) (α : ℝ) :
+the type `θ` is replaced by a label `τ θ`, and the activation function depends only on the label. -/
+theorem randomPerceptronParisiValue_map {T : Type*} [MeasurableSpace T] {τ : Θ → T}
+    (hτ : Measurable τ) {g : T → ℝ → ℝ} (hg : Measurable (uncurry g)) (α : ℝ) :
     randomPerceptronParisiValue (ν.map τ) g α =
       randomPerceptronParisiValue ν (fun θ => g (τ θ)) α := by
   simp only [randomPerceptronParisiValue_def]
   congr! 5
-  exact integral_map hτ.aemeasurable (measurable_of_countable _).aestronglyMeasurable
+  exact integral_map hτ.aemeasurable
+    (measurable_stepPathRecursion_left hg _ _ _ _).aestronglyMeasurable
 
 /-! ### The integrability conditions -/
 

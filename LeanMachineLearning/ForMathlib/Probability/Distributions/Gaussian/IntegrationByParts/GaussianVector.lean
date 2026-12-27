@@ -728,6 +728,26 @@ theorem IsGaussian.measurePreserving_smul_add_smul {E : Type*} [NormedAddCommGro
     MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ :=
   measurePreserving_fst.comp (IsGaussian.measurePreserving_rotation hμ h)
 
+/-- **A linear combination of two independent copies** of a centered Gaussian measure: if
+`c² = a² + b²`, then `a x + b y` has the law of `c x`. The sign of `c` is arbitrary. -/
+theorem IsGaussian.map_smul_add_smul_prod {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {a b c : ℝ}
+    (h : c ^ 2 = a ^ 2 + b ^ 2) :
+    (μ.prod μ).map (fun p => a • p.1 + b • p.2) = μ.map (c • ·) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg a) (sq_nonneg b)).1
+      (h.symm.trans (zero_pow two_ne_zero))
+    simp [pow_eq_zero_iff two_ne_zero |>.1 ha, pow_eq_zero_iff two_ne_zero |>.1 hb,
+      Measure.map_const]
+  · have h1 : (a / c) ^ 2 + (b / c) ^ 2 = 1 := by
+      field_simp
+      exact h.symm
+    rw [← (IsGaussian.measurePreserving_smul_add_smul hμ h1).map_eq,
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    simp only [Function.comp_def, smul_add, smul_smul, mul_div_cancel₀ _ hc,
+      (IsGaussian.measurePreserving_smul_add_smul hμ h1).map_eq]
+
 /-- **Rotating two independent copies of a centered Gaussian measure.**  For a Gaussian measure
 `ρ` on a separable Banach space with mean `m = ρ[id]` and centered version `ρ₀ = ρ.map (· - m)`,
 `(ξ, ξ') ↦ m + cos s • ξ + sin s • ξ'` maps `ρ₀ ⊗ ρ₀` to `ρ` for every `s`. -/

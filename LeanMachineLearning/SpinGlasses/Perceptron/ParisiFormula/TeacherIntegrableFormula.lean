@@ -54,7 +54,7 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f g φ : Θ → ℝ → ℝ → ℝ} {α δ s : ℝ}
 
 /-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`

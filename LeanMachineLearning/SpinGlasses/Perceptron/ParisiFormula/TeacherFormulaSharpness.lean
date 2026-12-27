@@ -48,7 +48,7 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f g : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
 
 /-- **The variational value at an overlap `s ∈ (-1, 1)` depends only on the activation functions up

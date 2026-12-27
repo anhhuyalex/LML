@@ -322,30 +322,21 @@ theorem map_dotProduct_add_dotProduct_prod (a₁ : K₁ → ℝ) (a₂ : K₂ �
   have h0₂ : 0 ≤ a₂ ⬝ᵥ a₂ := Finset.sum_nonneg fun i _ => mul_self_nonneg (a₂ i)
   rw [map_prod_add_gaussianReal h₁ h₂, add_zero, ← Real.toNNReal_add h0₁ h0₂]
 
-/-- **Finite Gaussian two-block rotation.**  A coordinatewise linear combination of two
-independent standard Gaussian vectors has the same law as a scaled standard Gaussian vector
-when the squared coefficients agree.  This is stated entirely in terms of product Gaussian
-measures, so it is reusable without an orthogonal-matrix wrapper. -/
+/-- **Finite Gaussian two-block rotation.** A linear combination of two independent standard
+Gaussian vectors has the law of a multiple of one standard Gaussian vector, if the squares of the
+coefficients agree. This is `IsGaussian.map_smul_add_smul_prod` in coordinates. -/
 theorem map_pi_gaussianReal_scale_eq_prod_linear_combo
     {ι : Type*} [Fintype ι] (a b c : ℝ) (h : c ^ 2 = a ^ 2 + b ^ 2) :
     (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x i => c * x i) =
       ((Measure.pi fun _ : ι => gaussianReal 0 1).prod
         (Measure.pi fun _ : ι => gaussianReal 0 1)).map
-          (fun q i => a * q.1 i + b * q.2 i) := by
-  have hγ : (gaussianReal 0 1).map (c * ·) =
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)).map fun p => a * p.1 + b * p.2 := by
-    have hlaw (t : ℝ) := (⟨by fun_prop, gaussianReal_map_const_mul t⟩ :
-      HasLaw (t * ·) (gaussianReal (t * 0) (.mk (t ^ 2) (sq_nonneg t) * 1)) (gaussianReal 0 1))
-    rw [map_prod_add_gaussianReal (hlaw a) (hlaw b), (hlaw c).map_eq]
-    congr 1
-    · simp
-    · exact NNReal.eq (by simpa using h)
-  rw [Measure.pi_map_pi (f := fun _ : ι => (c * ·)) fun _ => by fun_prop, hγ]
-  rw [← Measure.pi_map_pi (f := fun (_ : ι) (p : ℝ × ℝ) => a * p.1 + b * p.2) fun _ => by fun_prop,
-    ← (measurePreserving_arrowProdEquivProdArrow ℝ ℝ ι (fun _ => gaussianReal 0 1)
-      fun _ => gaussianReal 0 1).map_eq,
-    Measure.map_map (by fun_prop) (MeasurableEquiv.measurable _)]
-  rfl
+          (fun q i => a * q.1 i + b * q.2 i) :=
+  (IsGaussian.map_smul_add_smul_prod (μ := Measure.pi fun _ : ι => gaussianReal 0 1)
+    (funext fun i => by
+      rw [eval_integral fun j => (IsGaussian.integrable_id (μ := Measure.pi
+        fun _ : ι => gaussianReal 0 1)).eval j]
+      simpa using integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := id)
+        aestronglyMeasurable_id) h).symm
 
 /-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable, valued in
 any real Banach space, of a scaled standard Gaussian vector has the same expectation after

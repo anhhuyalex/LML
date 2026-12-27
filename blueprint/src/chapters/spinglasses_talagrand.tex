@@ -3347,7 +3347,8 @@ logarithm of its factor $2$.
 
 \begin{lemma}[Gaussian coefficient split (Proposition 1.6.8, Eq.~(1.174))]
 \label{lem:sg-tal:cavity-beta-plus-law}
-  \lean{ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
+  \lean{ProbabilityTheory.IsGaussian.map_smul_add_smul_prod,
+        ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
         SpinGlasses.map_pi_gaussianReal_sk_beta_plus}
   \leanok
 \talsource{Proposition~1.6.8, Eq.~(1.174)}
@@ -3355,15 +3356,16 @@ For independent standard Gaussian edge arrays $g,g'$, the edge field
 \[
   \frac\beta{\sqrt{N+1}}g+\frac\beta{\sqrt{N(N+1)}}g'
 \]
-has the same law as $(\beta/\sqrt N)g$.  The first Lean lemma proves the reusable statement
-for every finite coordinate type and coefficients $a,b,c$ with $c^2=a^2+b^2$; the second
-instantiates it for \texttt{FinPairs (N+1)}.
+has the same law as $(\beta/\sqrt N)g$.  More generally, let $X,X'$ be independent copies of a
+centered Gaussian variable in a separable Banach space, and let $c^2=a^2+b^2$. Then $aX+bX'$ has the
+law of $cX$. The first Lean lemma is this statement, the second is the case of a standard Gaussian
+vector, and the third is the edge field above.
 \end{lemma}
 \begin{proof}
   \leanok
-Use the existing two-block Gaussian Gram-transfer theorem.  The coefficient of coordinate $i$
-is represented by the Kronecker vector $c\,\mathbf1_{\{i\}}$; its covariance is diagonal and
-agrees with the two independent coefficient vectors precisely when $c^2=a^2+b^2$.
+If $c=0$, then $a=b=0$ and both sides are $0$. Otherwise $(a/c)^2+(b/c)^2=1$. The law of the pair
+$(X,X')$ is invariant under rotations, so $(a/c)X+(b/c)X'$ has the law of $X$. Multiply by $c$.
+For the edge field, $\frac{\beta^2}{N+1}+\frac{\beta^2}{N(N+1)}=\frac{\beta^2}N$.
 \end{proof}
 
 \begin{lemma}[Log-partition transport (Proposition 1.6.8, Eq.~(1.175))]

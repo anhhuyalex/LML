@@ -142,7 +142,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
     (ρ := fun N => typedPatternLaw[ν.map τ, N]) (U := fun N => typedEnergy[N, ψ])
     (fun N σ => measurable_typedEnergy hψm σ) (fun N σ y => hB _ _) hM
     (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hα hM)
-  rw [randomPerceptronParisiValue_map hτ] at h
+  rw [randomPerceptronParisiValue_map hτ hψm] at h
   refine h.congr fun N => ?_
   exact (integral_comp_isingPatternFreeEnergy_map hτ hψm N (M N) (F := fun t => |(N : ℝ)⁻¹ * t -
     randomPerceptronParisiValue ν (fun θ => ψ (τ θ)) α|) (by fun_prop)).symm

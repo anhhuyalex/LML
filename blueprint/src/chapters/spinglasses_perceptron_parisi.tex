@@ -5662,6 +5662,7 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, wh
         SpinGlasses.IsStepPath.exists_cascadePartition_max,
         SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
         SpinGlasses.sub_log_two_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.teacherParisiValue_map,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
@@ -5687,6 +5688,8 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 \emph{Lower bound.} For $s\in(-1,1)$ apply Theorem~\ref{thm:pp:teacher-lower} with $c=P(s)$. The free energy is also at least the mean energy of one configuration minus $N\log2$. For the configurations $\pm\tau$ this gives the other two numbers.
 
 \emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
+
+\emph{The space of the types.} The space of the types $\theta$ is an arbitrary probability space. A measurable function $f(\theta,z,y)$ depends on $\theta$ only through a measurable sequence of bits $t(\theta)\in\{0,1\}^{\mathbb N}$ (in Tau Ceti, \texttt{Measurable.exists\_eq\_measurable\_comp\_prodMap}). The free energy and $P(s)$ depend only on the law of $t(\theta)$. So it is enough to prove the theorem for types in $\{0,1\}^{\mathbb N}$.
 
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
 \end{proof}

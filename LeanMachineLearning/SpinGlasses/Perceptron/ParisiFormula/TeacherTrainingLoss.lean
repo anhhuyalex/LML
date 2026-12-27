@@ -48,7 +48,7 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {ℓ : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α : ℝ} {M : ℕ → ℕ}
 
 /-- **The minimal training loss with a teacher, for unbounded losses.** The weights `σ ∈ {±1}^N`
