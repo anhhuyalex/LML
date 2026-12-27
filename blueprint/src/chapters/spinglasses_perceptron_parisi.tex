@@ -5751,17 +5751,22 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 
 \begin{theorem}[The free energy at one overlap with the teacher]\label{thm:pp:teacher-overlap-limit}
   \lean{SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le,
-        SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc}
+        SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc,
+        SpinGlasses.integral_isingPatternFreeEnergy_teacher_eq,
+        SpinGlasses.exists_pos_eventually_integral_gibbs_overlap_mem_le_exp,
+        MeasureTheory.integral_real_count_tilted_le_exp,
+        ProbabilityTheory.integral_le_exp_of_le_exp_sub_of_hasSubgaussianMGF}
   \leanok
   \uses{thm:pp:teacher-formula, thm:pp:teacher-slice, thm:pp:teacher-lower, thm:pp:teacher-upper, thm:pp:teacher-upper-fixed}
 \litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Theorem~2.3}
 Let $f(\theta,z,y)$ be measurable and bounded, and let $M_N/N\to\alpha>0$. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula}. For a set $I$ of overlaps let $F_I$ be the logarithm of the sum over the configurations with an overlap in $I$, as in Theorem~\ref{thm:pp:teacher-slice}. The teachers are arbitrary.
 \begin{enumerate}
-\item Let $K\subset(-1,1)$ be closed. Let the sets $I_N$ contain an overlap, and let every neighborhood of $K$ contain $I_N$ for all large $N$. If $P\le B$ on $K$, then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$.
+\item Let $K\subset(-1,1)$ be closed. Let every neighborhood of $K$ contain the set $I_N$ for all large $N$. If $P\le B$ on $K$, then for every $\eta>0$ and all large $N$ such that $I_N$ contains an overlap, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$.
 \item Let $s\in(-1,1)$, let $a_N\to s$ and $b_N\to s$, and let $a_N\le s$ and $b_N\ge s+2/N$ for all large $N$. Then
 \[
  \lim_{N\to\infty}\frac1N\mathbb EF_{[a_N,b_N]}=\log2+P(s) .
 \]
+\item In (1) suppose that $B$ is less than the limit of the free energy in Theorem~\ref{thm:pp:teacher-formula}. Then there is $d>0$ such that for all large $N$ the mean Gibbs mass of the configurations with an overlap in $I_N$ is at most $e^{-dN}$.
 \end{enumerate}
 So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is a limit of free energies.
 \end{theorem}
@@ -5770,6 +5775,8 @@ So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is 
 \emph{(1).} There are at most $N+1$ overlaps, and the free energy at each of them is sub-Gaussian with the variance proxy $C^2M_N$. So $\mathbb EF_{I_N}$ is at most the largest mean free energy at one overlap in $I_N$, up to $O(\sqrt{N\log N})$. By compactness of $K$ it is enough to bound the mean free energies along every sequence of overlaps that converges to some $s\in K$. This is Theorem~\ref{thm:pp:teacher-upper-fixed}, with a path whose value is close to $P(s)$ as in the proof of Theorem~\ref{thm:pp:teacher-formula}.
 
 \emph{(2).} The upper bound is (1) for $K=\{s\}$. The lower bound is Theorem~\ref{thm:pp:teacher-lower}(1) with $c=P(s)$, because $F_{[s,s+2/N]}\le F_{[a_N,b_N]}$. The reduction to types in $\{0,1\}^{\mathbb N}$ is the same as for Theorem~\ref{thm:pp:teacher-formula}.
+
+\emph{(3).} Let $F$ be the free energy of all configurations, without the factor $2^{-N}$, and let $g>0$ be the difference of the limit and $B$. By (1) and Theorem~\ref{thm:pp:teacher-formula}, $\mathbb EF_{I_N}-\mathbb EF\le-\frac12gN$ for all large $N$. The Gibbs mass of the configurations is $p=e^{F_{I_N}-F}\le1$, so $p\le p^l=e^{l(F_{I_N}-F)}$ for $0\le l\le1$. Both free energies are sub-Gaussian with the variance proxy $C^2M_N$. Hence $\mathbb Ep\le\exp(-\frac12lgN+2C^2M_Nl^2)$. Choose $l$ small.
 \end{proof}
 
 \begin{theorem}[The Parisi formula with a teacher for unbounded functions]\label{thm:pp:teacher-unbounded}

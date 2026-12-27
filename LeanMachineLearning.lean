@@ -1722,6 +1722,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AzumaPredictable
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingSharp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp

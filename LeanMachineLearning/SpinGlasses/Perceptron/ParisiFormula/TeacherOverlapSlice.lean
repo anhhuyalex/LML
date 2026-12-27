@@ -212,6 +212,20 @@ theorem integrable_sum_teacherEnergy (hf : Measurable fun p : Θ × ℝ × ℝ =
   integrable_finsetSum _ fun i _ => .of_bound (((measurable_teacherEnergy hf τ σ).comp
     (measurable_pi_apply i)).aestronglyMeasurable) B (.of_forall fun _ => hB _ _ _)
 
+/-- The mean free energy with the weight `2 ^ (-N)` and the mean of `log ∑ exp`. -/
+theorem integral_isingPatternFreeEnergy_teacher_eq
+    (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2) (hB : ∀ θ z y, |f θ z y| ≤ B) {N M : ℕ}
+    (τ : Fin N → ℤˣ) :
+    ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ] x
+        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) =
+      (∫ x, Real.log (∑ σ, Real.exp (∑ i, teacherEnergy[N, f, τ] σ (x i)))
+        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])) - N * Real.log 2 := by
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp, add_comm (-Real.log (2 ^ N)),
+    Finset.log_sum_exp_add_const _ Finset.univ_nonempty]
+  rw [integral_add (integrable_log_sum_exp fun σ => integrable_sum_teacherEnergy hf hB M τ σ)
+    (integrable_const _), Real.log_pow, sub_eq_add_neg]
+  simp only [integral_const, probReal_univ, one_smul]
+
 /-- The free energy of the configurations with an overlap in a set is a measurable function of the
 patterns. -/
 theorem measurable_log_sum_exp_mem (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)

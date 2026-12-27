@@ -28,6 +28,9 @@ spin of the configurations whose overlap with the teacher is close to `s`.
 * `SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc`: the limit for intervals of overlaps
   that shrink to `s ∈ (-1, 1)`.
 
+* `SpinGlasses.exists_pos_eventually_integral_gibbs_overlap_mem_le_exp`: the overlaps with a smaller
+  variational value have an exponentially small Gibbs mass.
+
 ## References
 
 * OpenAI, *The free energy of the Ising random perceptron*, 2026, Theorem 2.3, is the formula
@@ -48,26 +51,27 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
 
 /-- **The upper bound for a closed set of overlaps with the teacher.** Let `K ⊆ (-1, 1)` be closed,
 and let the variational values `teacherParisiValue ν f α s` be at most `B` for all `s ∈ K`. Let the
-sets `I N` be eventually in every neighbourhood of `K`, for example `I N = K`, and let them contain
-an overlap. If `f` is bounded and measurable, and `M N / N → α > 0`, then for every `η > 0`,
-eventually the mean free energy per spin of the configurations with an overlap in `I N` is at most
-`log 2 + B + η`, for all teachers. -/
+sets `I N` be eventually in every neighbourhood of `K`, for example `I N = K`. If `f` is bounded and
+measurable, and `M N / N → α > 0`, then for every `η > 0`, eventually the mean free energy per spin
+of the configurations with an overlap in `I N` is at most `log 2 + B + η`, if there is such a
+configuration. This holds for all teachers. -/
 theorem eventually_integral_log_sum_exp_mem_teacher_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
     (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {K : Set ℝ}
     (hK : IsClosed K) (hK1 : K ⊆ Ioo (-1) 1) {I : ℕ → Set ℝ} [∀ N, DecidablePred (· ∈ I N)]
-    (hI : Tendsto I atTop (𝓝ˢ K).smallSets)
-    (hne : ∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N) {B : ℝ}
+    (hI : Tendsto I atTop (𝓝ˢ K).smallSets) {B : ℝ}
     (hB : ∀ s ∈ K, teacherParisiValue ν f α s ≤ B) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ N : ℕ in atTop, ∀ τ : Fin N → ℤˣ, (N : ℝ)⁻¹ * ∫ x, Real.log (
-      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N},
+    ∀ᶠ N : ℕ in atTop, ∀ τ : Fin N → ℤˣ, (∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I N) →
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤ Real.log 2 + B + η := by
   have h := eventually_integral_log_sum_exp_mem_resampled_le (ν := ν) (B := B) hf hC hM hK
-    (hK1.trans Ioo_subset_Icc_self) hI hne (fun s₀ hs₀ s hs hlim ε hε => ?_) hη
-  · filter_upwards [h, hne, eventually_ne_atTop 0] with N hN ⟨σ₀, hσ₀⟩ hN0 τ
+    (hK1.trans Ioo_subset_Icc_self) hI (fun s₀ hs₀ s hs hlim ε hε => ?_) hη
+  · filter_upwards [h, eventually_ne_atTop 0] with N hN hN0 τ ⟨σ, hσ⟩
     have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-    have : Nonempty {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N} := ⟨⟨σ₀, hσ₀⟩⟩
+    have : Nonempty {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N} :=
+      ⟨⟨τ * σ, by simpa [dotProduct] using hσ⟩⟩
+    replace hN := hN ⟨this.some.val, this.some.property⟩
     rw [integral_log_sum_exp_mem_teacher_eq hf (M N) τ 1,
       ← integral_log_sum_exp_mem_resampled_eq hf hN0]
     have hE : Integrable (fun x : Fin (M N) → (Θ × ℝ) × (Fin N → ℝ) => Real.log (
@@ -129,12 +133,9 @@ private theorem tendsto_integral_log_sum_exp_overlap_mem_Icc_type_zero {Θ : Typ
       exact ha.Icc hb
     filter_upwards [eventually_integral_log_sum_exp_mem_teacher_le (ν := ν)
       (B := teacherParisiValue ν f α s) hf hC hα hM isClosed_singleton (singleton_subset_iff.2 hs)
-        hI (by
-          filter_upwards [hex, has, hsb] with N hne haN hbN
-          obtain ⟨σ⟩ := hne 1
-          exact ⟨σ.val, Icc_subset_Icc haN hbN σ.property⟩)
-        (fun t ht => ht ▸ le_rfl) (half_pos (sub_pos.2 hc))] with N hN
-    linarith [hN (τ N)]
+        hI (fun t ht => ht ▸ le_rfl) (half_pos (sub_pos.2 hc)), hex, has, hsb] with N hN hne haN hbN
+    obtain ⟨σ⟩ := hne (τ N)
+    linarith [hN (τ N) ⟨σ.val, Icc_subset_Icc haN hbN σ.property⟩]
 
 /-- **The limit of the free energy at one overlap with the teacher.** Let `f` be bounded and
 measurable, let `M N / N → α > 0`, and let `s ∈ (-1, 1)`. Let the intervals `[a N, b N]` shrink to
@@ -161,5 +162,62 @@ theorem tendsto_integral_log_sum_exp_overlap_mem_Icc
     (ht.measurePreserving ν).prod (.id (Measure.pi fun _ : Fin N =>
       gaussianReal 0 1))).integral_comp_of_aestronglyMeasurable
         (measurable_log_sum_exp_mem hgm (τ N) (Icc (a N) (b N))).aestronglyMeasurable).symm
+
+/-- **The overlaps with a smaller variational value have an exponentially small Gibbs mass.** Let
+`K ⊆ (-1, 1)` be closed, and let the variational values `teacherParisiValue ν f α s`, `s ∈ K`, be at
+most a number `B` that is less than the limit of the free energy. Let the sets `I N` be eventually
+in every neighbourhood of `K`, for example `I N = K`. Then for some `d > 0` the mean Gibbs mass of
+the configurations with an overlap in `I N` is eventually at most `exp (- d N)`, for all
+teachers. -/
+theorem exists_pos_eventually_integral_gibbs_overlap_mem_le_exp
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {K : Set ℝ}
+    (hK : IsClosed K) (hK1 : K ⊆ Ioo (-1) 1) {I : ℕ → Set ℝ}
+    (hI : Tendsto I atTop (𝓝ˢ K).smallSets) {B : ℝ}
+    (hB : ∀ s ∈ K, teacherParisiValue ν f α s ≤ B)
+    (hBL : B < max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
+      (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
+        (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))) :
+    ∃ d > 0, ∀ᶠ N : ℕ in atTop, ∀ τ : Fin N → ℤˣ,
+      ∫ x, (Measure.count.tilted fun σ => ∑ i, teacherEnergy[N, f, τ] σ (x i)).real
+        {σ | overlap[N, τ, σ] ∈ I N} ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤
+          Real.exp (-(d * N)) := by
+  classical
+  set L := max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s) _ with hL
+  have hg : 0 < L - B := sub_pos.2 hBL
+  obtain ⟨l, hl0, hl1, hl⟩ : ∃ l > 0, l ≤ 1 ∧ 8 * (α + 1) * (C : ℝ) ^ 2 * l ≤ L - B := by
+    have h : 0 < 8 * (α + 1) * (C : ℝ) ^ 2 + 1 := by positivity
+    refine ⟨min 1 ((L - B) / (8 * (α + 1) * (C : ℝ) ^ 2 + 1)), by positivity, min_le_left _ _, ?_⟩
+    have h1 := (le_div_iff₀' h).1 (min_le_right 1 ((L - B) / (8 * (α + 1) * (C : ℝ) ^ 2 + 1)))
+    have h2 : 0 ≤ min 1 ((L - B) / (8 * (α + 1) * (C : ℝ) ^ 2 + 1)) := by positivity
+    linarith
+  refine ⟨l * ((L - B) / 4), by positivity, ?_⟩
+  have hlim := tendsto_integral_isingPatternFreeEnergy_teacher (ν := ν) hf hC hα hM fun _ => 1
+  filter_upwards [eventually_integral_log_sum_exp_mem_teacher_le (ν := ν) hf hC hα hM hK hK1 hI hB
+    (by positivity : 0 < (L - B) / 4), hlim.eventually (lt_mem_nhds (by linarith :
+      L - (L - B) / 4 < L)), hM.eventually (gt_mem_nhds (lt_add_one α)), eventually_ne_atTop 0]
+        with N hup hlow hMN hN0 τ
+  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
+  by_cases hne : ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I N
+  swap
+  · have h0 : {σ : Fin N → ℤˣ | overlap[N, τ, σ] ∈ I N} = ∅ :=
+      eq_empty_of_forall_notMem fun σ hσ => hne ⟨σ, hσ⟩
+    simpa [h0] using (Real.exp_pos _).le
+  have : Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} := nonempty_subtype.2 hne
+  have h1 := (inv_mul_le_iff₀ hN).1 (hup τ hne)
+  rw [← (identDistrib_isingPatternFreeEnergy_teacher (ν := ν) (M := M N) hf τ 1).integral_eq,
+    integral_isingPatternFreeEnergy_teacher_eq hf hC, lt_inv_mul_iff₀ hN] at hlow
+  have h := integral_real_count_tilted_le_exp (v := M N * C ^ 2) (h := fun _ => 0)
+    (Δ := -(N * ((L - B) / 2)))
+    (μ := fun _ : Fin (M N) => typedPatternLaw[ν, N]) (C := fun _ => (C : ℝ))
+    (fun _ σ => measurable_teacherEnergy hf τ σ) (fun _ _ _ => hC _ _ _) (by simp)
+    (fun σ => overlap[N, τ, σ] ∈ I N) (by simp only [zero_add]; linarith) hl0.le hl1
+  simp only [zero_add] at h
+  refine h.trans (Real.exp_le_exp.2 ?_)
+  push_cast
+  have h3 := (div_lt_iff₀ hN).1 hMN
+  have h4 := mul_le_mul_of_nonneg_right h3.le (by positivity : 0 ≤ 2 * (C : ℝ) ^ 2 * l ^ 2)
+  have h5 := mul_le_mul_of_nonneg_left hl (by positivity : 0 ≤ N * l / 4)
+  linarith
 
 end SpinGlasses

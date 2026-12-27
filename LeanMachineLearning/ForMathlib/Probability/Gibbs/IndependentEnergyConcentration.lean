@@ -7,9 +7,11 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import TauCeti.Probability.McDiarmid.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
 
 /-!
 # Concentration of the free energy of independent bounded energy terms
@@ -31,6 +33,8 @@ classes is not exponentially large.
   classes.
 * `MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral`: the case of one configuration in
   each class.
+* `MeasureTheory.integral_real_count_tilted_le_exp`: a set of configurations with a smaller mean
+  free energy has an exponentially small Gibbs mass.
 
 ## References
 
@@ -153,5 +157,31 @@ theorem integral_log_sum_exp_sum_le_of_forall_integral [Nonempty S]
     have hs : (univ.filter fun s' => id s' = s) = {s} := by ext; simp
     simp only [hs, sum_singleton, Real.log_exp]
     exact (integrable_and_integral_add_sum_eval hg hC h s).2
+
+/-- **A set of configurations with a small mean free energy has a small Gibbs mass.** If the mean
+free energy of the configurations in `T` is at most the mean free energy of all configurations plus
+`Δ`, then the mean Gibbs mass of `T` is at most `exp (l Δ + 2 v l²)` for every `l ∈ [0, 1]`. This is
+useful for negative `Δ`. -/
+theorem integral_real_count_tilted_le_exp [MeasurableSpace S] [MeasurableSingletonClass S]
+    (hg : ∀ a s, Measurable (g a s)) (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ)
+    (hv : ∑ a, C a ^ 2 ≤ v) (T : S → Prop) [DecidablePred T] [Nonempty {s // T s}] {Δ : ℝ}
+    (hΔ : ∫ x, Real.log (∑ s : {s // T s}, Real.exp (h s.val + ∑ a, g a s.val (x a)))
+      ∂Measure.pi μ - ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ ≤ Δ)
+    {l : ℝ} (hl : 0 ≤ l) (hl1 : l ≤ 1) :
+    ∫ x, (Measure.count.tilted fun s => h s + ∑ a, g a s (x a)).real {s | T s} ∂Measure.pi μ ≤
+      Real.exp (l * Δ + 2 * v * l ^ 2) := by
+  have : Nonempty S := Nonempty.map Subtype.val ‹Nonempty {s // T s}›
+  have hprob (x : ∀ a, X a) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
+    (f := fun s => h s + ∑ a, g a s (x a)) .of_finite
+  refine (integral_le_exp_of_le_exp_sub_of_hasSubgaussianMGF (x := 0)
+    (hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral (μ := μ) (S := {s // T s})
+      (g := fun a s => g a s.val) (fun a s => hg a s.val) (fun a s => hC a s.val)
+        (fun s => h s.val) hv)
+    (hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral hg hC h hv)
+    (ae_of_all _ fun _ => measureReal_nonneg) (ae_of_all _ fun _ => measureReal_le_one)
+    (ae_of_all _ fun x => le_of_eq ?_) hΔ hl hl1).trans_eq (by ring_nf)
+  have hT := real_count_tilted_finset (fun s => h s + ∑ a, g a s (x a)) (univ.filter T)
+  rw [coe_filter_univ, sum_subtype (p := T) (univ.filter T) (by simp)] at hT
+  rw [hT, sub_zero, ← Real.log_div (by positivity) (by positivity), Real.exp_log (by positivity)]
 
 end MeasureTheory

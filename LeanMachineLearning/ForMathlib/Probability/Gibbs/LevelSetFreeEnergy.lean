@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
 
 /-!
 # The free energies of the level sets of a statistic
@@ -168,52 +169,25 @@ theorem integral_tilted_real_setOf_le_le_exp [MeasurableSpace S] [MeasurableSing
       Real.exp (-(l * (x - Δ)) + 4 * v * l ^ 2) := by
   have hP := hg.isProbabilityMeasure
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary S))
-  set F : Ω → ℝ := fun ω => Real.log (∑ s, Real.exp (g s ω + (d s + b s))) with hF
-  set G : Ω → ℝ := fun ω => Real.log (∑ s, Real.exp (g s ω + d s)) with hG
-  have hsub := (hasSubgaussianMGF_log_sum_exp hg hv fun s => d s + b s).add
-    (hasSubgaussianMGF_log_sum_exp hg hv d).neg
-  have hc : (((NNReal.sqrt (2 * v.toNNReal) + NNReal.sqrt (2 * v.toNNReal)) ^ 2 : NNReal) : ℝ) =
-      8 * v := by
-    rw [← two_mul, mul_pow, NNReal.sq_sqrt]
-    push_cast [Real.coe_toNNReal v hv0]
-    ring
-  have hmgf := hsub.mgf_le l
-  rw [hc, mgf] at hmgf
-  set m := ∫ ω, F ω ∂P - ∫ ω, G ω ∂P with hm
-  have hΔ' : m ≤ Δ := by simpa only [hm, hF, hG, add_assoc] using hΔ
+  have hprob (ω : Ω) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
+    (f := fun s => g s ω + d s) .of_finite
   have hpt (ω : Ω) : (Measure.count.tilted fun s => g s ω + d s).real {s | x ≤ b s} ≤
-      Real.exp (-(l * (x - m))) * Real.exp (l * ((F ω - ∫ ω, F ω ∂P) + -(G ω - ∫ ω, G ω ∂P))) := by
-    have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
-      (f := fun s => g s ω + d s) .of_finite
-    have h1 : (Measure.count.tilted fun s => g s ω + d s).real {s | x ≤ b s} ≤
-        Real.exp (F ω - G ω - x) := by
-      have h2 := mul_meas_ge_le_integral_of_nonneg (μ := Measure.count.tilted fun s => g s ω + d s)
-        (f := fun s => Real.exp (b s)) (ae_of_all _ fun _ => (Real.exp_pos _).le) .of_finite
-        (Real.exp x)
-      simp only [Real.exp_le_exp] at h2
-      have h3 : ∫ s, Real.exp (b s) ∂Measure.count.tilted (fun s => g s ω + d s) =
-          Real.exp (F ω - G ω) := by
-        rw [Real.exp_sub, Real.exp_log (by positivity), Real.exp_log (by positivity),
-          integral_exp_tilted]
-        simp only [integral_count, Pi.add_apply, add_assoc]
-      rw [h3] at h2
-      rw [Real.exp_sub _ x, le_div_iff₀' (Real.exp_pos _)]
-      exact h2
-    rw [← Real.exp_add]
-    have e : -(l * (x - m)) + l * ((F ω - ∫ ω, F ω ∂P) + -(G ω - ∫ ω, G ω ∂P)) =
-        l * (F ω - G ω - x) := by rw [hm]; ring
-    rw [e]
-    rcases le_total 0 (F ω - G ω - x) with h | h
-    · exact measureReal_le_one.trans (Real.one_le_exp (mul_nonneg hl h))
-    · exact h1.trans (Real.exp_le_exp.2 (by nlinarith))
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
-    ((hsub.integrable_exp_mul l).const_mul _) (ae_of_all _ hpt)).trans ?_
-  rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left hmgf (Real.exp_pos _).le).trans ?_
-  rw [← Real.exp_add]
-  refine Real.exp_le_exp.2 ?_
-  have := mul_le_mul_of_nonneg_left hΔ' hl
-  linarith
+      Real.exp (Real.log (∑ s, Real.exp (g s ω + (d s + b s))) -
+        Real.log (∑ s, Real.exp (g s ω + d s)) - x) := by
+    have h2 := mul_meas_ge_le_integral_of_nonneg (μ := Measure.count.tilted fun s => g s ω + d s)
+      (f := fun s => Real.exp (b s)) (ae_of_all _ fun _ => (Real.exp_pos _).le) .of_finite
+      (Real.exp x)
+    simp only [Real.exp_le_exp] at h2
+    rw [Real.exp_sub _ x, Real.exp_sub, le_div_iff₀' (Real.exp_pos _)]
+    refine h2.trans_eq ?_
+    rw [integral_exp_tilted, Real.exp_log (by positivity), Real.exp_log (by positivity)]
+    simp only [integral_count, Pi.add_apply, add_assoc]
+  refine (integral_le_exp_of_le_exp_sub_of_hasSubgaussianMGF
+    (hasSubgaussianMGF_log_sum_exp hg hv fun s => d s + b s) (hasSubgaussianMGF_log_sum_exp hg hv d)
+    (ae_of_all _ fun _ => measureReal_nonneg) (ae_of_all _ fun _ => measureReal_le_one)
+    (ae_of_all _ hpt) (by simpa only [add_assoc] using hΔ) hl hl1).trans_eq ?_
+  push_cast [Real.coe_toNNReal v hv0]
+  ring_nf
 
 /-- **Gibbs averages from the free energies of level sets.** In the setting of
 `ProbabilityTheory.integral_log_sum_exp_add_comp_le_of_forall_level`, the mean Gibbs average of the

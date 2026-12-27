@@ -342,17 +342,17 @@ theorem eventually_integral_log_sum_exp_mem_resampled_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {K : Set ℝ}
     (hK : IsClosed K) (hK1 : K ⊆ Icc (-1) 1) {I : ℕ → Set ℝ} [∀ N, DecidablePred (· ∈ I N)]
-    (hI : Tendsto I atTop (𝓝ˢ K).smallSets)
-    (hne : ∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N) {B : ℝ}
+    (hI : Tendsto I atTop (𝓝ˢ K).smallSets) {B : ℝ}
     (hB : ∀ s₀ ∈ K, ∀ s : ℕ → ℝ,
       (∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N) →
       Tendsto s atTop (𝓝 s₀) → ∀ η > 0, ∀ᶠ N : ℕ in atTop,
         (N : ℝ)⁻¹ * sliceMean[ν, N, M N, f, s N] ≤ B + η) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ N : ℕ in atTop, (N : ℝ)⁻¹ * ∫ x, Real.log (
-      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N}, Real.exp (-Real.log (2 ^ N) +
-        ∑ a : Fin (M N), resampledEnergy[N, f, (1 : Fin N → ℤˣ)] σ.val (x a)))
-        ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) ≤
-          B + η := by
+    ∀ᶠ N : ℕ in atTop, (∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N) →
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N},
+        Real.exp (-Real.log (2 ^ N) +
+          ∑ a : Fin (M N), resampledEnergy[N, f, (1 : Fin N → ℤˣ)] σ.val (x a)))
+            ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) ≤
+              B + η := by
   have hall := (isCompact_Icc.of_isClosed_subset hK hK1).eventually_forall_mem_of_forall_tendsto hI
     (W := fun N => Set.range fun σ : Fin N → ℤˣ => overlap[N, (1 : Fin N → ℤˣ), σ])
     (P := fun N s => (N : ℝ)⁻¹ * sliceMean[ν, N, M N, f, s] ≤ B + η / 2) (fun a ha => by
@@ -364,7 +364,7 @@ theorem eventually_integral_log_sum_exp_mem_resampled_le
     simp [div_eq_inv_mul]
   obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hlog
     (hM.mul_const ((C : ℝ) ^ 2)) (half_pos hη)
-  filter_upwards [hall, ht, eventually_ne_atTop 0, hne] with N hN htN hN0 ⟨σ₀, hσ₀⟩
+  filter_upwards [hall, ht, eventually_ne_atTop 0] with N hN htN hN0 ⟨σ₀, hσ₀⟩
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
   have : Nonempty {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N} := ⟨⟨σ₀, hσ₀⟩⟩
   have hmain := integral_log_sum_exp_add_sum_le_of_forall_fiber
@@ -429,12 +429,11 @@ theorem eventually_integral_isingPatternFreeEnergy_resampled_le
   have hI : Tendsto (fun _ : ℕ => Icc (-1 : ℝ) 1) atTop (𝓝ˢ (Icc (-1 : ℝ) 1)).smallSets :=
     tendsto_smallSets_iff.2 fun _ ht => .of_forall fun _ => subset_of_mem_nhdsSet ht
   have h := eventually_integral_log_sum_exp_mem_resampled_le (ν := ν) (B := B) hf hC hM
-    isClosed_Icc subset_rfl hI (.of_forall fun N => ⟨1, hmem N 1⟩)
-      (fun a ha s hs hlim η hη => ?_) hη
+    isClosed_Icc subset_rfl hI (fun a ha s hs hlim η hη => ?_) hη
   · filter_upwards [h] with N hN
     simp only [isingPatternFreeEnergy_eq_log_sum_exp]
     refine le_trans (le_of_eq (congrArg _ (integral_congr_ae (ae_of_all _ fun x =>
-      congrArg Real.log ?_)))) hN
+      congrArg Real.log ?_)))) (hN ⟨1, hmem N 1⟩)
     exact (Fintype.sum_equiv (Equiv.subtypeUnivEquiv (hmem N)) _ _ fun _ => rfl).symm
   · rcases ((sq_le_one_iff_abs_le_one a).2 (abs_le.2 ha)).lt_or_eq with h | h
     · exact hB a h s hs hlim _ hη
