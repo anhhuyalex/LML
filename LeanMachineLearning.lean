@@ -989,6 +989,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoisingAppendix
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationComparison
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationHolder
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz

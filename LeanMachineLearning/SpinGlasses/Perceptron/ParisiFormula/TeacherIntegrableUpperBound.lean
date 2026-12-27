@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationHolder
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
 import Mathlib.Topology.Baire.CompleteMetrizable
@@ -19,7 +20,8 @@ of the variational values. This file proves the bound for activation functions `
 `h = f - a`, where `a θ z` is integrable, under these conditions on the overlaps near `K`:
 
 * `h` and `exp h` are integrable at each of these overlaps;
-* the upper tails of `exp h` are uniformly small. This holds for example if `h` is bounded above.
+* the upper tails of `exp h` are uniformly small. This holds for example if `h` is bounded above, or
+  if `exp (q h)` is integrable at every single overlap in `K` for some `q > 1`.
 
 There is no uniform condition on the lower tails of `h`. The proof replaces `h` by `max h (-J)`,
 which can only increase the free energy. The variational values of the truncated functions are
@@ -36,6 +38,8 @@ compact, one number `J` is enough for all overlaps in `K`.
   bound under the conditions above.
 * `SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails`: the limit of the free
   energy for a set of overlaps, for example an interval.
+* `SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul`: the same limit if
+  `exp (q h)` is integrable for some `q > 1` at every single overlap.
 
 ## References
 
@@ -334,5 +338,81 @@ theorem tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails {I : Set ℝ} [D
               with N hN ⟨hN1, hN2⟩
     obtain ⟨σ⟩ := hN2 (τ N)
     linarith [hN (τ N) ⟨σ.val, hN1 σ.property⟩]
+
+/-! ### Exponential moments at every single overlap -/
+
+omit [IsProbabilityMeasure ν] in
+/-- **Exponential moments at every single overlap are enough for uniform upper tails.** Let
+`K ⊆ (-1, 1)` be compact. Suppose that for every `s ∈ K` the function `exp (q h)` is integrable at
+the overlap `s` for some `q > 1`, which may depend on `s`. Then `exp h` is integrable at all
+overlaps near `K`, and the errors of the truncations of `exp h` from above are small, uniformly near
+`K`. -/
+theorem eventually_nhdsSet_integrable_exp_and_uniform_upper_tails [IsFiniteMeasure ν]
+    (hhm : Measurable fun x : Θ × ℝ × ℝ => h x.1 x.2.1 x.2.2) (hK : IsCompact K)
+    (hK1 : K ⊆ Ioo (-1) 1) (hq : ∀ s ∈ K, ∃ q > 1,
+      Integrable (fun z => Real.exp (q * uncurry atOverlap[h, s] z)) teacherLaw[ν]) :
+    (∀ᶠ s in 𝓝ˢ K, Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν]) ∧
+    ∀ δ > 0, ∃ L, ∀ᶠ s in 𝓝ˢ K, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] ≤ δ := by
+  have key (s : ℝ) (hs : s ∈ K) := (hq s hs).elim fun q hq =>
+    eventually_integrable_exp_and_exists_integral_exp_sub_exp_min_le (ν := ν)
+      (h := fun x => h x.1.1 x.1.2 x.2) (by fun_prop) hq.1 (hK1 hs) hq.2
+  have he : ∀ᶠ s in 𝓝ˢ K, Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z))
+      teacherLaw[ν] := eventually_nhdsSet_iff_forall.2 fun s hs => (key s hs).1
+  refine ⟨he, fun δ hδ => ?_⟩
+  have hmono {s : ℝ} (h1 : Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z))
+      teacherLaw[ν]) {L L' : ℝ} (hL : L ≤ L') :
+      ∫ z, (Real.exp (uncurry atOverlap[h, s] z) - Real.exp (min (uncurry atOverlap[h, s] z) L'))
+        ∂teacherLaw[ν] ≤ ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+          Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] := by
+    have hm := (measurable_uncurry_overlap hhm s).aemeasurable (μ := teacherLaw[ν])
+    exact integral_mono (h1.sub (integrable_exp_min hm h1 _)) (h1.sub (integrable_exp_min hm h1 _))
+      fun z => sub_le_sub_left (Real.exp_le_exp.2 (min_le_min_left _ hL)) _
+  obtain ⟨L, hL⟩ : ∃ L, ∀ᶠ s in 𝓝ˢ K, ∀ L' ≥ L, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
+      Real.exp (min (uncurry atOverlap[h, s] z) L')) ∂teacherLaw[ν] ≤ δ := by
+    refine hK.induction_on (p := fun S => ∃ L, ∀ᶠ s in 𝓝ˢ S, ∀ L' ≥ L, ∫ z,
+      (Real.exp (uncurry atOverlap[h, s] z) - Real.exp (min (uncurry atOverlap[h, s] z) L'))
+        ∂teacherLaw[ν] ≤ δ) ⟨0, by simp⟩
+      (fun S T hST ⟨L, hL⟩ => ⟨L, hL.filter_mono (nhdsSet_mono hST)⟩)
+      (fun S T ⟨L₁, h1⟩ ⟨L₂, h2⟩ => ⟨max L₁ L₂, ?_⟩) fun s hs => ?_
+    · rw [nhdsSet_union, eventually_sup]
+      exact ⟨h1.mono fun s hs L' hL => hs L' ((le_max_left _ _).trans hL),
+        h2.mono fun s hs L' hL => hs L' ((le_max_right _ _).trans hL)⟩
+    · obtain ⟨L, hL⟩ := (key s hs).2 δ hδ
+      obtain ⟨U, hU, hUo, hsU⟩ := eventually_nhds_iff.1 ((key s hs).1.and hL)
+      refine ⟨U, mem_nhdsWithin_of_mem_nhds (hUo.mem_nhds hsU), L, ?_⟩
+      rw [hUo.nhdsSet_eq, eventually_principal]
+      exact fun t ht L' hL' => (hmono (hU t ht).1 hL').trans (hU t ht).2
+  exact ⟨L, hL.mono fun s hs => hs L le_rfl⟩
+
+/-- **The limit of the free energy for a set of overlaps, with conditions at every single overlap.**
+Let `I` be a nonempty set with `closure I ⊆ (-1, 1)` in which every point is a limit of interior
+points. Let `a θ z` be integrable and `h = f - a`. Suppose that `h` is integrable at the overlaps
+near `closure I`, and that for every `s ∈ closure I` the function `exp (q h)` is integrable at `s`
+for some `q > 1`, which may depend on `s`. If `M N / N → α > 0`, then the mean free energy per spin
+of the configurations with an overlap in `I` converges to `log 2` plus the supremum of
+`teacherParisiValue ν f α s` over `s ∈ I`, for all teachers `τ N`. -/
+theorem tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul {I : Set ℝ}
+    [DecidablePred (· ∈ I)]
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hI : closure I ⊆ Ioo (-1) 1) (hI' : I ⊆ closure (interior I)) (hne : I.Nonempty)
+    (hi : ∀ᶠ s in 𝓝ˢ (closure I), Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
+    (hq : ∀ s ∈ closure I, ∃ q > 1,
+      Integrable (fun z => Real.exp (q * uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, Real.log (
+      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ N, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ N] σ.val (x i)))
+          ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
+            (𝓝 (Real.log 2 + ⨆ s : I, teacherParisiValue ν f α s)) := by
+  have hhm : Measurable fun x : Θ × ℝ × ℝ => h x.1 x.2.1 x.2.2 := by
+    simp only [hh]
+    fun_prop
+  obtain ⟨he, hu⟩ := eventually_nhdsSet_integrable_exp_and_uniform_upper_tails (ν := ν) hhm
+    (isCompact_Icc.of_isClosed_subset isClosed_closure (hI.trans Ioo_subset_Icc_self)) hI hq
+  exact tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails hf hm ha hh hI hI' hne hi he hu hα
+    hM τ
 
 end SpinGlasses

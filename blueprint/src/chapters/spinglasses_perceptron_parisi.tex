@@ -6144,6 +6144,27 @@ By Helly's theorem we may assume that $q_n\to q$ on $(0,1)$. For fixed $\varepsi
 \emph{(2).} By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for $s$ in a dense set are lower bounds. By (1) the supremum of $P$ over a dense set is the supremum over $(-1,1)$.
 \end{proof}
 
+\begin{lemma}[Hoelder's inequality for nearby correlations]\label{lem:pp:correlation-holder}
+  \lean{MeasureTheory.lintegral_mul_le_Lp_mul_of_le_rpow_mul,
+        ProbabilityTheory.exists_eventually_lintegral_correlated_gaussian_le,
+        ProbabilityTheory.eventually_integrable_exp_and_exists_integral_exp_sub_exp_min_le,
+        SpinGlasses.eventually_nhdsSet_integrable_exp_and_uniform_upper_tails}
+  \leanok
+  \uses{lem:pp:correlation-comparison, lem:pp:correlation-semicontinuous}
+\litsource{No source found for this form; it is Hoelder's inequality for the ratio of two Gaussian densities}
+Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $s\in(-1,1)$ and $q>1$.
+\begin{enumerate}
+\item There is $C<\infty$ such that $\mathbb Eg(\theta,z,w_t)\le C\,(\mathbb Eg(\theta,z,w_s)^q)^{1/q}$ for all $t$ near $s$ and all measurable $g\ge0$.
+\item Let $h(\theta,z,w)$ be measurable, and let $K\subset(-1,1)$ be compact. Suppose that for every $s\in K$ there is $q>1$ with $\mathbb Ee^{qh(\theta,z,w_s)}<\infty$. Then $\mathbb Ee^{h(\theta,z,w_t)}<\infty$ for all $t$ near $K$. For every $\delta>0$ there is $L$ such that $\mathbb E(e^{h}-e^{\min(h,L)})\le\delta$ at $(\theta,z,w_t)$ for all $t$ near $K$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $k_t(z,w)$ be the density of $w_t$ given $z$, and let $\frac1p+\frac1q=1$. Write $k_tg=(k_tk_s^{-1/q})(k_s^{1/q}g)$ and apply Hoelder's inequality. It remains to bound the integral of $(k_tk_s^{-1/q})^p=k_t^pk_s^{1-p}$ over $w$ and the Gaussian law of $z$. Let $E_t=(w-tz)^2/(2(1-t^2))$. The exponent is $-pE_t+(p-1)E_s=-E_s+p(E_s-E_t)$. By Lemma~\ref{lem:pp:correlation-comparison}, $|E_s-E_t|$ is at most a constant times $|s-t|(z^2+w^2)$. Since $1-s^2\le1$, we have $E_s\ge\frac18(w-sz)^2\ge\frac1{16}w^2-\frac18z^2$. So for $t$ near $s$ the exponent is at most $\frac14z^2-\frac1{32}w^2$, and $e^{z^2/4}$ is integrable for the standard Gaussian law.
+
+\emph{(2).} The first claim is (1) with $g=e^h$. For one $s\in K$ take $g_L=e^h-e^{\min(h,L)}$ in (1). Then $g_L^q\le e^{qh}$ and $g_L\to0$ as $L\to\infty$, so the bound tends to $0$ by dominated convergence. Finitely many neighborhoods cover $K$, and $g_L$ decreases in $L$, so the largest of finitely many levels is enough.
+\end{proof}
+
 \begin{theorem}[Sets of overlaps without uniform lower tails]\label{thm:pp:teacher-integrable-upper-bound}
   \lean{SpinGlasses.monotonePathRecursion_le_monotonePathRecursion_of_integrable,
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_mono,
@@ -6153,11 +6174,12 @@ By Helly's theorem we may assume that $q_n\to q$ on $(0,1)$. For fixed $\varepsi
         SpinGlasses.IsTeacherActivation.max_add_of_uniform_upper_tails,
         SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le,
         SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails,
-        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails}
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul}
   \leanok
-  \uses{thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
+  \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
 \litsource{No source found for this statement}
-Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f-a$. For an overlap $s$ let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Let $K\subset(-1,1)$ be closed. Suppose that $h_s$ and $e^{h_s}$ are integrable for all $s$ near $K$, and that for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s$ near $K$. This holds for example if $h$ is bounded above. Nothing uniform is assumed about the lower tails of $h_s$. Let $M_N/N\to\alpha>0$, and let $P$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
+Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f-a$. For an overlap $s$ let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Let $K\subset(-1,1)$ be closed. Suppose that $h_s$ and $e^{h_s}$ are integrable for all $s$ near $K$, and that for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s$ near $K$. This holds for example if $h$ is bounded above. By Lemma~\ref{lem:pp:correlation-holder}(2) it is also enough that for every single $s\in K$ there is $q>1$ with $\mathbb Ee^{qh_s}<\infty$. Nothing uniform is assumed about the lower tails of $h_s$. Let $M_N/N\to\alpha>0$, and let $P$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
 \begin{enumerate}
 \item Let $P(s)\le B$ for all $s\in K$, and let the sets $I_N$ be eventually in every neighborhood of $K$. Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$ for all teachers for which $I_N$ contains an overlap.
 \item Let $K$ be the closure of a nonempty set $I$ in which every point is a limit of interior points, for example an interval. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$ for all teachers.
@@ -6191,7 +6213,7 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 \]
 For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large.
 
-\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above. For overlaps close to $\pm1$ the upper bound is open: the truncation argument needs a compact set of overlaps in $(-1,1)$. A rate of convergence in $N$ is also open.
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. For overlaps close to $\pm1$ the upper bound is open: the truncation argument needs a compact set of overlaps in $(-1,1)$. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
