@@ -180,8 +180,7 @@ theorem integral_real_count_tilted_le_exp [MeasurableSpace S] [MeasurableSinglet
     (hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral hg hC h hv)
     (ae_of_all _ fun _ => measureReal_nonneg) (ae_of_all _ fun _ => measureReal_le_one)
     (ae_of_all _ fun x => le_of_eq ?_) hΔ hl hl1).trans_eq (by ring_nf)
-  have hT := real_count_tilted_finset (fun s => h s + ∑ a, g a s (x a)) (univ.filter T)
-  rw [coe_filter_univ, sum_subtype (p := T) (univ.filter T) (by simp)] at hT
-  rw [hT, sub_zero, ← Real.log_div (by positivity) (by positivity), Real.exp_log (by positivity)]
+  rw [real_count_tilted_setOf, sub_zero, ← Real.log_div (by positivity) (by positivity),
+    Real.exp_log (by positivity)]
 
 end MeasureTheory

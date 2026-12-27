@@ -151,6 +151,40 @@ theorem integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le
   exact ⟨(hT.integrable_comp hm.aestronglyMeasurable).1 key.1,
     (hT.integral_comp_of_aestronglyMeasurable hm.norm.aestronglyMeasurable).symm.trans_le key.2⟩
 
+/-- **The error of the mean free energy per spin** of the configurations with an overlap in a set
+`I`, for a bounded replacement `g` of `f`: it is at most `(M / N) δ`. The conditions are those of
+`integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le`. -/
+theorem abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le {C : ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |g θ z y| ≤ C)
+    (hφ : Measurable fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2) {U : Set ℝ} {s₀ : ℝ} (hs₀ : s₀ ∈ U)
+    (hs₀' : s₀ ∈ Ioo (-1) 1)
+    (h : ∀ s ∈ U, IsActivationReplacement (ν.prod (gaussianReal 0 1))
+      atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
+        ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
+    {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) {I : Set ℝ} [DecidablePred (· ∈ I)]
+    (hI : ∀ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I → overlap[N, τ, σ] ∈ U) :
+    |(N : ℝ)⁻¹ * (∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i)))
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])) -
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])| ≤ M / N * δ := by
+  obtain ⟨h2, h3⟩ := integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le hf hg hφ hs₀ hs₀' h
+    hN τ M hI
+  have hG : Integrable (fun x => Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+      Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))))
+        (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
+    rcases isEmpty_or_nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I} with hne | hne
+    · simp
+    · exact integrable_log_sum_exp fun σ => integrable_sum_teacherEnergy hg hC M τ σ.val
+  rw [← mul_sub, ← integral_sub hG ((hG.sub h2).congr (.of_forall fun _ => sub_sub_cancel _ _))]
+  calc _ ≤ (N : ℝ)⁻¹ * (M * δ) := by
+        rw [abs_mul, abs_of_nonneg (inv_nonneg.2 N.cast_nonneg)]
+        exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans h3)
+          (inv_nonneg.2 N.cast_nonneg)
+    _ = M / N * δ := by ring
+
 /-- **The error of the free energy with a teacher.** Let `g` be a replacement of `f` with the error
 function `φ` at every overlap `s ∈ [-1, 1]`, and let the mean error be at most `δ`. Then the free
 energies of `M` patterns differ in mean by at most `M δ`, for every teacher. -/

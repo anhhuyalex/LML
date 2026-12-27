@@ -156,26 +156,11 @@ theorem IsTeacherActivation.tendsto_integral_log_sum_exp_overlap_mem_Icc
   filter_upwards [Metric.tendsto_nhds.1 hlim (ε / 4) (by positivity), eventually_ne_atTop 0,
     hM.eventually_le_const (lt_add_one α), (ha.Icc hb).eventually (eventually_smallSets.2
       ⟨_, hr, fun t ht => ht⟩)] with N h1 hN0 hMN hI
-  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  obtain ⟨h2, h3⟩ := integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le hf.measurable hg hφ
+  have h6 := (abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le hf.measurable hg hC hφ
     (U := {r | IsActivationReplacement (ν.prod (gaussianReal 0 1)) atOverlap[f, r] atOverlap[g, r]
       atOverlap[φ, r] ∧ ∫ z, uncurry atOverlap[φ, r] z ∂teacherLaw[ν] ≤ δ}) hr.self_of_nhds hs
-    (fun r hr => hr) hN0 (τ N) (M N) (I := Icc (a N) (b N)) fun σ hσ => hI hσ
-  have hG := integrable_log_sum_exp fun σ : overlapSlice[N, τ N, a N, b N] =>
-    integrable_sum_teacherEnergy (ν := ν) hg hC (M N) (τ N) σ.val
-  have h4 : |(∫ x, Real.log (∑ σ : overlapSlice[N, τ N, a N, b N],
-      Real.exp (∑ i, teacherEnergy[N, g, τ N] σ.val (x i)))
-        ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) -
-      ∫ x, Real.log (∑ σ : overlapSlice[N, τ N, a N, b N],
-        Real.exp (∑ i, teacherEnergy[N, f, τ N] σ.val (x i)))
-          ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])| ≤ M N * δ := by
-    rw [← integral_sub hG ((hG.sub h2).congr (.of_forall fun _ => sub_sub_cancel _ _))]
-    exact abs_integral_le_integral_abs.trans h3
-  have h5 : (N : ℝ)⁻¹ * (M N * δ) ≤ ε / 4 := by
-    rw [← hδε, ← mul_assoc, inv_mul_eq_div]
-    exact mul_le_mul_of_nonneg_right hMN hδ0.le
-  have h6 := (mul_le_mul_of_nonneg_left h4 (inv_nonneg.2 hN.le)).trans h5
-  rw [← abs_of_pos (inv_pos.2 hN), ← abs_mul, abs_of_pos (inv_pos.2 hN), mul_sub] at h6
+    (fun r hr => hr) hN0 (τ N) (M N) (I := Icc (a N) (b N)) fun σ hσ => hI hσ).trans
+      ((mul_le_mul_of_nonneg_right hMN hδ0.le).trans_eq hδε)
   have h7 : α * δ ≤ ε / 4 := by rw [← hδε]; gcongr; linarith
   rw [Real.dist_eq] at h1 ⊢
   rw [abs_lt] at h1 ⊢

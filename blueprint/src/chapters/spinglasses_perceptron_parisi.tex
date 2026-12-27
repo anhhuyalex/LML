@@ -5973,6 +5973,43 @@ Let $f(\theta,z,y)$ be measurable, and let $a(\theta,z)$ be integrable. Suppose 
 \emph{(3).} The sum over all configurations is at least the sum over those with an overlap in $[s,s+2/N]$, and the free energy $F^{\tau_N}_{N,M_N}$ contains the additional term $-N\log2$.
 \end{proof}
 
+\begin{theorem}[The variational value is continuous in the overlap]\label{thm:pp:teacher-value-continuous}
+  \lean{SpinGlasses.tendsto_integral_abs_teacher_sub,
+        SpinGlasses.IsTeacherActivation.continuousAt_teacherParisiValue,
+        SpinGlasses.IsTeacherActivation.continuousOn_teacherParisiValue,
+        SpinGlasses.abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le,
+        SpinGlasses.eventually_overlapSlice_nonempty_of_mem_nhds,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_sum_exp_mem,
+        MeasureTheory.real_count_tilted_setOf,
+        ProbabilityTheory.integral_log_real_count_tilted_setOf,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_gibbs_overlap_mem}
+  \leanok
+  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, thm:pp:teacher-most-overlaps}
+\litsource{No source found for this statement}
+Let $f$ be an activation as in Theorem~\ref{thm:pp:teacher-unbounded}, for example a bounded measurable function, and let $M_N/N\to\alpha>0$. Let $P(s)$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
+\begin{enumerate}
+\item The function $P$ is continuous on $(-1,1)$. For the continuity at one overlap $s$ it is enough that for every $\delta>0$ one bounded function replaces $f$ at all overlaps near $s$, with a mean error of at most $\delta$.
+\item Let $I\ne\emptyset$ be a set with $\overline I\subset(-1,1)$ and $I\subset\overline{\operatorname{int}I}$, for example an interval $[a,b]$ with $-1<a<b<1$. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$, for all teachers. Here the replacement is needed only at the overlaps in $I$.
+\item Let $L$ be the limit of the free energy per spin in Theorem~\ref{thm:pp:teacher-unbounded}, and let $G_N(I)$ be the Gibbs mass of the configurations with an overlap in $I$. For $I$ as in (2),
+\[
+ \frac1N\,\mathbb E\log G_N(I)\longrightarrow-\inf_{s\in I}\bigl(L-P(s)\bigr).
+\]
+So $L-P$ is the rate function of the overlap with the teacher, for the mean logarithm of the Gibbs mass and for such sets $I$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1) for bounded $f$.} Put $f_t=f(\theta,z,tz+\sqrt{1-t^2}\,G)$. Then $\mathbb E|f_t-f_s|\to0$ as $t\to s$. This holds for continuous functions by dominated convergence, and for measurable functions because the law of $tz+\sqrt{1-t^2}\,G$ for fixed $z$ converges in total variation. So the mean values of the recursion at the overlaps $t$ and $s$ differ by at most $e^{2\|f\|_\infty}\mathbb E|f_t-f_s|$, uniformly in the path. For a fixed function of the residual field, the infimum over the paths is lower semicontinuous in the magnetization, by compactness of the set of monotone paths. Together this gives $\liminf_{t\to s}P(t)\ge P(s)$.
+
+Suppose that $P(t)>P(s)+\varepsilon$ for some overlaps $t$ arbitrarily close to $s$. For each of them, Theorem~\ref{thm:pp:teacher-overlap-limit}(2) gives $\frac1N\mathbb EF_{[t,t+2/N]}\ge\log2+P(t)-\varepsilon/2$ for large $N$. By a diagonal argument there are $t_N\to s$ of this kind with this inequality at the size $N$, for all large $N$. This contradicts Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for the closed set $\{s\}$ and the sets $[t_N,t_N+2/N]$.
+
+\emph{(1) in general.} If a bounded function replaces $f$ near $s$ with a mean error of at most $\delta$, then the two variational values differ by at most $\alpha\delta$ at all overlaps near $s$.
+
+\emph{(2).} Let $f$ be bounded. By (1) the supremum of $P$ over $\overline I$ is equal to the supremum over $I$, and to the supremum over the interior of $I$. The upper bound is Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for $\overline I$. For the lower bound choose an interior point $s$ of $I$ with $P(s)$ close to the supremum. Then $[s,s+2/N]\subset I$ for large $N$. The general case follows by replacement, as in Theorem~\ref{thm:pp:teacher-unbounded}.
+
+\emph{(3).} The logarithm of $G_N(I)$ is $F_I$ minus the logarithm of the sum over all configurations. The mean of the second term, divided by $N$, tends to $\log2+L$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -5994,7 +6031,7 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 \]
 For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large.
 
-\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for most $s$ are lower bounds. The lower bound of the formula follows if $\sup_sP(s)$ does not change when the supremum is restricted to a dense set, for example if $P$ is lower semicontinuous. This and the upper bound without uniform integrability are open. A rate of convergence in $N$ is also open.
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for most $s$ are lower bounds. The lower bound of the formula follows if $\sup_sP(s)$ does not change when the supremum is restricted to a dense set, for example if $P$ is lower semicontinuous. By Theorem~\ref{thm:pp:teacher-value-continuous}(1) the function $P$ is continuous at every overlap $s$ in the residual set, but the values at the other overlaps are not controlled by this. This and the upper bound without uniform integrability are open. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

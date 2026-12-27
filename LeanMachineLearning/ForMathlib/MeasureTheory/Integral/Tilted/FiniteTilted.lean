@@ -141,6 +141,13 @@ theorem real_count_tilted_finset (f : α → ℝ) (A : Finset α) :
   rw [← sum_measureReal_singleton A, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
 
+/-- **The Gibbs mass of a property is a ratio of sums:** the numerator is the sum of the weights
+over the subtype of the points with the property `p`. -/
+theorem real_count_tilted_setOf (f : α → ℝ) (p : α → Prop) [DecidablePred p] :
+    (Measure.count.tilted f).real {a | p a} =
+      (∑ a : {a // p a}, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
+  rw [← Finset.coe_filter_univ, real_count_tilted_finset, Finset.sum_subtype _ (p := p) (by simp)]
+
 omit [Fintype α] in
 /-- The mean of a single Ising spin with energy `s y` is `tanh y`. -/
 theorem integral_count_tilted_units_int_eq_tanh (y : ℝ) :
