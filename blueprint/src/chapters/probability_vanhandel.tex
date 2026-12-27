@@ -625,6 +625,81 @@ By Lemma~\ref{lem:vanhandel:mlsi}, $4c\,\mathrm{Ent}_\pi g\le\mathcal E(g,\log g
 reversible chain.
 \end{proof}
 
+\begin{theorem}[The output density is the posterior mean]\label{thm:vanhandel:posterior-density}
+  \lean{ProbabilityTheory.comp_withDensity_eq_withDensity_posterior}
+  \leanok
+\litsource{van Handel, Problem~3.17(a), for one step of any kernel}
+Let $\mu$ be a finite measure on a standard Borel space, let $\kappa$ be a finite kernel, and let
+$\kappa^\dagger_\mu$ be its posterior kernel. If $h\ge0$ is measurable, then the measure $(h\mu)\kappa$ has the density
+$y\mapsto\int h\,d\kappa^\dagger_\mu(y)$ with respect to $\mu\kappa$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The joint law of input and output is $\mu\otimes\kappa$. It is also $(\mu\kappa)\otimes\kappa^\dagger_\mu$ with the
+coordinates exchanged. Integrate $h(x)\mathbf 1_{y\in B}$ against both.
+\end{proof}
+
+\begin{lemma}[The semigroup of the reversed chain]\label{lem:vanhandel:reversed-semigroup}
+  \lean{ProbabilityTheory.Kernel.Invariant.measureReal_mul_posterior,
+        ProbabilityTheory.Kernel.Invariant.measureReal_mul_heatSemigroup_posterior,
+        ProbabilityTheory.Kernel.Invariant.vecMul_heatSemigroup_mul,
+        ProbabilityTheory.Kernel.Invariant.integral_sub_posterior_mulVec_mul}
+  \leanok
+\litsource{van Handel, Problem~3.17(a)}
+Let $\pi$ be an invariant measure of the kernel $P$ on a finite space, let $P^*$ be the posterior kernel of $P$ and
+$\pi$, and let $H_t$ and $H^*_t$ be the semigroups of $P$ and $P^*$. Then $\pi(y)P^*(y,x)=\pi(x)P(x,y)$ and
+$\pi(y)H^*_t(y,x)=\pi(x)H_t(x,y)$. So $H_t^*$ is the adjoint of $H_t$ in $L^2(\pi)$, and if $\nu=h\pi$, then
+$\nu H_t=(H^*_th)\pi$. Moreover $\int(g-P^*g)f\,d\pi=\int g(f-Pf)\,d\pi$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first identity is Bayes' rule with $\pi P=\pi$. In matrix form it reads $DP^*=P^{\mathsf T}D$, where $D$ is
+the diagonal matrix of $\pi$. This relation passes to powers of the matrices, and so to the exponentials.
+\end{proof}
+
+\begin{theorem}[Relative entropy at time $t$]\label{thm:vanhandel:relative-entropy-time}
+  \lean{MeasureTheory.Measure.klDiv_withDensity_ofReal_eq_ofReal_entropy,
+        ProbabilityTheory.Kernel.Invariant.klDiv_eq_ofReal_entropy_heatSemigroup_posterior}
+  \leanok
+  \uses{lem:vanhandel:reversed-semigroup}
+\litsource{van Handel, Problem~3.17(a)}
+If $g$ is a probability density with respect to a probability measure $\mu$ and $g\log g$ is integrable, then
+$D(g\mu\,\|\,\mu)=\mathrm{Ent}_\mu g$. If $\pi$ is an invariant probability measure on a finite space and
+$\nu=h\pi$ is a probability measure, then $D(\nu H_t\,\|\,\pi)=\mathrm{Ent}_\pi(H^*_th)$ for $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:reversed-semigroup}
+The first claim is the definition of both sides, because $\int g\,d\mu=1$. By
+Lemma~\ref{lem:vanhandel:reversed-semigroup}, $H^*_th$ is the density of $\nu H_t$, so the second claim follows.
+\end{proof}
+
+\begin{theorem}[Decay of the relative entropy]\label{thm:vanhandel:relative-entropy-decay}
+  \lean{MeasureTheory.Measure.continuous_entropy,
+        ProbabilityTheory.Kernel.Invariant.forall_mul_entropy_le_iff_klDiv_le}
+  \leanok
+  \uses{thm:vanhandel:relative-entropy-time, thm:vanhandel:entropy-decay}
+\litsource{van Handel, Problem~3.17(b)}
+Let $\pi$ be an invariant probability measure of $P$ on a finite space and $a\in\mathbf R$. The inequality
+$a\,\mathrm{Ent}_\pi g\le\int g\,(\log g-P\log g)\,d\pi$ holds for all $g>0$ if and only if
+\[
+  D(\nu H_t\,\|\,\pi)\le e^{-at}D(\nu\,\|\,\pi)\qquad\text{for all probability measures $\nu$ and all $t\ge0$.}
+\]
+The chain does not have to be reversible.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:relative-entropy-time, thm:vanhandel:entropy-decay, lem:vanhandel:reversed-semigroup}
+By Lemma~\ref{lem:vanhandel:reversed-semigroup}, the right side of the inequality is $\int(g-P^*g)\log g\,d\pi$.
+Theorem~\ref{thm:vanhandel:entropy-decay} for the reversed chain says that the inequality is equivalent to
+$\mathrm{Ent}_\pi(H^*_tg)\le e^{-at}\,\mathrm{Ent}_\pi g$ for all $g>0$ and $t\ge0$.
+Theorem~\ref{thm:vanhandel:relative-entropy-time} translates this into relative entropies. Two points remain. A
+probability density $h$ may vanish at some points, and then we use $h+\varepsilon$ and let $\varepsilon\to0$; the entropy
+is a continuous function of $g\in\mathbf R^S$ on a finite space. In the other direction a positive function $g$ is
+divided by its integral, since both sides are homogeneous. If $\nu$ is not absolutely continuous with respect to
+$\pi$, the right side is infinite.
+\end{proof}
+
 \begin{remark}\label{rem:vanhandel:mlsi}
 The notes write the inequality as $\mathrm{Ent}_\mu f\le c\,\mathcal E(\log f,f)$, so $a=1/c$ and
 Lemma~3.28 reads $\mathrm{Var}_\mu f\le2c\,\mathcal E(f,f)$. Theorem~3.20 is stated for general Markov
@@ -5590,6 +5665,180 @@ $\varepsilon^2/2-\varepsilon^3/3\ge\varepsilon^2/6$. The notes obtain this const
 chi-squared tails.
 \end{remark}
 
+\section{The law of the iterated logarithm and penalized maxima (van Handel, Problems~5.14 and~5.15)}
+\label{sec:vanhandel:iterated-logarithm}
+
+\begin{theorem}[Convex functions of martingales]\label{thm:vanhandel:convex-martingale}
+  \lean{MeasureTheory.Martingale.submartingale_comp_convexOn,
+        MeasureTheory.Submartingale.comp_convexOn_of_monotone,
+        MeasureTheory.Submartingale.integrable_comp_convexOn_of_le}
+  \leanok
+\litsource{van Handel, hint of Problem~5.14(b)}
+Let $M$ be a martingale with values in a Banach space, indexed by any preorder, and let $\varphi$ be a continuous convex
+function such that all $\varphi(M_i)$ are integrable. Then $\varphi(M)$ is a submartingale. If $M$ is a real submartingale
+and $\varphi$ is also increasing, then $\varphi(M)$ is a submartingale. If moreover $\varphi\ge0$ and
+$\varphi(M_j)$ is integrable, then $\varphi(M_i)$ is integrable for every $i\le j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+This is the conditional Jensen inequality. For the last claim it gives
+$0\le\varphi(M_i)\le\mathbf E[\varphi(M_j)\mid\mathcal F_i]$ almost surely.
+\end{proof}
+
+\begin{theorem}[The maximal inequality for sub-Gaussian submartingales]\label{thm:vanhandel:subgaussian-maximal}
+  \lean{MeasureTheory.Submartingale.measureReal_exists_mem_le_le_exp_mul_mgf,
+        MeasureTheory.Submartingale.measureReal_exists_mem_le_le_exp,
+        ProbabilityTheory.iIndepFun.measureReal_exists_le_sum_range_le_exp}
+  \leanok
+  \uses{thm:vanhandel:convex-martingale}
+\litsource{van Handel, Problem~5.14(b)}
+Let $M$ be a submartingale and $S$ a countable set of times $t\le T$. For $r\ge0$ with
+$\mathbf E e^{rM_T}<\infty$, $\mathbf P[\exists t\in S:M_t\ge x]\le e^{-rx}\,\mathbf E e^{rM_T}$. If $M_T$ is sub-Gaussian
+with variance proxy $c$ and $x\ge0$, then the probability is at most $e^{-x^2/2c}$. In particular, for independent centred
+variables $X_i$ that are sub-Gaussian with variance proxies $c_i$,
+\[
+  \mathbf P\Big[\max_{k\le n}\sum_{i\le k}X_i\ge x\Big]\le\exp\Big(-\frac{x^2}{2\sum_{i\le n}c_i}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:convex-martingale}
+By Theorem~\ref{thm:vanhandel:convex-martingale}, $e^{rM}$ is a submartingale up to the time $T$. Apply Doob's maximal
+inequality to it and optimize over $r$.
+\end{proof}
+
+\begin{theorem}[Upper half of the law of the iterated logarithm]\label{thm:vanhandel:lil-upper}
+  \lean{MeasureTheory.ae_eventually_lt_mul_sqrt_log_log,
+        MeasureTheory.Submartingale.ae_eventually_lt_mul_sqrt_log_log,
+        ProbabilityTheory.iIndepFun.ae_eventually_sum_lt_mul_sqrt_log_log}
+  \leanok
+  \uses{thm:vanhandel:subgaussian-maximal}
+\litsource{van Handel, Problem~5.14(a) and~(c)}
+Let $v>0$ and suppose that $\mathbf P[\max_{k\le n}S_k\ge x]\le Ce^{-x^2/2nv}$ for all $n$ and $x\ge0$. Then almost
+surely, for every $c>\sqrt v$, $S_n<c\sqrt{2n\log\log n}$ for all large $n$. This holds, for every $v\ge0$, for
+submartingales such that $S_n$ is sub-Gaussian with variance proxy $nv$, and for sums of independent centred
+sub-Gaussian variables with variance proxy $v$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:subgaussian-maximal}
+Fix $\beta>1$ with $\beta v<c^2$. If $S_n\ge c\sqrt{2n\log\log n}$ for some $n$ in the block
+$\beta^\ell\le n<\beta^{\ell+1}$, then the maximum of $S$ up to the time $\beta^{\ell+1}$ is at least
+$c\sqrt{2\beta^\ell\log(\ell\log\beta)}$. The probability of this event is at most a constant times
+$\ell^{-c^2/\beta v}$, which is summable. Apply the Borel--Cantelli lemma. For submartingales and sums, use
+Theorem~\ref{thm:vanhandel:subgaussian-maximal}; if $v=0$, use it with small positive variance proxies.
+\end{proof}
+
+\begin{theorem}[The law of the iterated logarithm]\label{thm:vanhandel:lil}
+  \lean{ProbabilityTheory.iIndepFun.ae_frequently_mul_sqrt_log_log_lt_sum_gaussian,
+        ProbabilityTheory.iIndepFun.ae_limsup_sum_gaussian_div_sqrt_log_log_eq_one}
+  \leanok
+  \uses{thm:vanhandel:lil-upper}
+\litsource{van Handel, Problem~5.14; the equality is stated there without proof}
+Let $X_1,X_2,\dots$ be independent standard Gaussian variables. Almost surely, for every $c<1$,
+$\sum_{k\le n}X_k>c\sqrt{2n\log\log n}$ for infinitely many $n$. Consequently
+\[
+  \limsup_{n\to\infty}\frac1{\sqrt{2n\log\log n}}\sum_{k=1}^nX_k=1\qquad\text{almost surely.}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:lil-upper}
+Let $S_n$ be the partial sums, let $c<y<1$ and let $q$ be an integer with $y^2<1-1/q$ and $2q^{-1/2}\le y-c$. The
+increments $S_{q^{j+1}}-S_{q^j}$ are independent Gaussian variables with variance $q^{j+1}(1-1/q)$. By the lower bound
+for the Gaussian tail, the probabilities that they are at least $y\sqrt{2q^{j+1}\log\log q^{j+1}}$ are not summable, so
+this happens for infinitely many $j$. By Theorem~\ref{thm:vanhandel:lil-upper} for $-X$, almost surely
+$S_{q^j}>-2\sqrt{2q^j\log\log q^j}\ge-2q^{-1/2}\sqrt{2q^{j+1}\log\log q^{j+1}}$ for all large $j$. Add the two bounds.
+\end{proof}
+
+\begin{theorem}[Almost sure bounds for independent sequences]\label{thm:vanhandel:as-bounded}
+  \lean{MeasureTheory.ae_bddAbove_range_of_summable,
+        ProbabilityTheory.iIndepFun.ae_not_bddAbove_range,
+        ProbabilityTheory.iIndepFun.ae_bddAbove_range_iff}
+  \leanok
+\litsource{van Handel, the principle behind Problem~5.15}
+Let $X_n$ be independent variables with values in a linear order that has a countable cofinal set. The sequence is
+almost surely bounded above if and only if $\sum_n\mathbf P[X_n>K]<\infty$ for some $K$. If there is no such $K$, the
+sequence is almost surely unbounded. The condition is sufficient without independence.
+\end{theorem}
+\begin{proof}
+  \leanok
+These are the two Borel--Cantelli lemmas. For the second one, consider a cofinal sequence of levels $K$.
+\end{proof}
+
+\begin{lemma}[The series of Gaussian tails]\label{lem:vanhandel:gaussian-tail-series}
+  \lean{ProbabilityTheory.exists_sqrt_two_mul_log_le_add_of_summable,
+        ProbabilityTheory.summable_exp_neg_add_one_sq_div_two}
+  \leanok
+\litsource{van Handel, Problem~5.15}
+Let $\xi\sim N(0,1)$ and let $t_n$ be increasing. If $\sum_n\mathbf P[\xi\ge t_n]<\infty$, then
+$t_n\ge\sqrt{2\log(n+1)}-C$ for some constant $C$ and all $n\ge0$. Conversely, if $t_n\ge\sqrt{2\log(n+1)}$ for all
+$n$, then $\sum_ne^{-(t_n+1)^2/2}<\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Since the tails decrease, $(n+1)\,\mathbf P[\xi\ge t_n]$ is bounded by the sum of the series, and the lower bound for the
+Gaussian tail gives the first claim. For the second claim,
+$e^{-(t_n+1)^2/2}\le(n+1)^{-1}e^{-\sqrt{2\log(n+1)}}$, which is summable.
+\end{proof}
+
+\begin{theorem}[Multiplicative penalties]\label{thm:vanhandel:penalty-multiplicative}
+  \lean{ProbabilityTheory.ae_bddAbove_range_div_of_hasSubgaussianMGF,
+        ProbabilityTheory.iIndepFun.ae_bddAbove_range_gaussian_div_iff}
+  \leanok
+  \uses{thm:vanhandel:as-bounded, lem:vanhandel:gaussian-tail-series}
+\litsource{van Handel, Problem~5.15(a)}
+Let $X_n$ be independent standard Gaussian variables and let $a_n$ be increasing and positive for large $n$. Then
+$\sup_nX_n/a_n<\infty$ almost surely if and only if $\sqrt{\log n}=O(a_n)$. The condition is sufficient for all
+sub-Gaussian variables with a common variance proxy, without independence or monotonicity.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:as-bounded, lem:vanhandel:gaussian-tail-series}
+If $a_n\ge\delta\sqrt{\log n}$, then $\mathbf P[X_n>Ka_n]\le n^{-K^2\delta^2/2v}$, which is summable for large $K$. In
+the other direction, Theorem~\ref{thm:vanhandel:as-bounded} gives a $K$ with $\sum_n\mathbf P[X_n>Ka_n]<\infty$. Apply
+Lemma~\ref{lem:vanhandel:gaussian-tail-series} to $t_n=Ka_n$.
+\end{proof}
+
+\begin{theorem}[Additive penalties]\label{thm:vanhandel:penalty-additive}
+  \lean{ProbabilityTheory.ae_bddAbove_range_sub_of_hasSubgaussianMGF,
+        ProbabilityTheory.iIndepFun.ae_bddAbove_range_gaussian_sub_iff}
+  \leanok
+  \uses{thm:vanhandel:as-bounded, lem:vanhandel:gaussian-tail-series}
+\litsource{van Handel, Problem~5.15(b), with a corrected condition}
+Let $X_n$, $n\ge0$, be independent standard Gaussian variables and let $b_n$ be increasing. Then
+$\sup_n\{X_n-b_n\}<\infty$ almost surely if and only if there is a constant $C$ with $b_n\ge\sqrt{2\log(n+1)}-C$ for all
+$n$. For sub-Gaussian variables with variance proxy $v$, not necessarily independent, the condition
+$b_n\ge\sqrt{2v\log(n+1)}-C$ is sufficient.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:as-bounded, lem:vanhandel:gaussian-tail-series}
+By Theorem~\ref{thm:vanhandel:as-bounded}, the supremum is finite if and only if $\sum_n\mathbf P[X_n>b_n+K]<\infty$ for
+some $K$. Apply Lemma~\ref{lem:vanhandel:gaussian-tail-series} to $t_n=b_n+K$.
+\end{proof}
+
+\begin{theorem}[The penalty $\sqrt{\log n}$ is too small]\label{thm:vanhandel:penalty-false}
+  \lean{ProbabilityTheory.iIndepFun.not_ae_bddAbove_range_gaussian_sub_sqrt_log}
+  \leanok
+  \uses{thm:vanhandel:penalty-additive}
+\litsource{counterexample to van Handel, Problem~5.15(b)}
+Let $X_n$ be independent standard Gaussian variables. It is not true that $\sup_n\{X_n-\sqrt{\log(n+1)}\}<\infty$ almost
+surely.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:penalty-additive}
+Otherwise $(\sqrt2-1)\sqrt{\log(n+1)}\le C$ for all $n$, by Theorem~\ref{thm:vanhandel:penalty-additive}.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:penalty}
+Problem~5.15(b) states the condition $b_n\gtrsim\sqrt{\log n}$, where $\gtrsim$ allows a constant factor. For additive
+penalties the factor matters, and $b_n=\sqrt{\log n}$ is a counterexample. The leading term has to be
+$\sqrt{2\log n}$, and only an additive constant is free. For the multiplicative penalties of part~(a) the constant factor
+is absorbed by the supremum.
+\end{remark}
+
 \section{Lipschitz processes and the modulus of continuity (van Handel, Sections~5.2 and~5.4)}
 \label{sec:vanhandel:modulus}
 
@@ -9058,6 +9307,9 @@ locally compact spaces).
 \begin{itemize}
 \item Problem~3.9(c): the bound $e^{-nt^2/8C^2}$ is false for $t=Cn^{-1/2}$, $n=1$ and a random sign. It holds for
   $t\ge2Cn^{-1/2}$; see Theorem~\ref{thm:vanhandel:hilbert-hoeffding-false}.
+\item Problem~5.15(b): the condition $b_n\gtrsim\sqrt{\log n}$ is not sufficient, since $b_n=\sqrt{\log n}$ is too small;
+  $b_n\ge\sqrt{2\log n}-C$ is needed. See Theorems~\ref{thm:vanhandel:penalty-false}
+  and~\ref{thm:vanhandel:penalty-additive}.
 \item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single

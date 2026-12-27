@@ -140,6 +140,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | `L^q` Poincaré inequalities from the logarithmic Sobolev inequality, for measures on normed spaces, reversible chains, products and the cube (Problem 8.5); concentration of functions with a bounded higher derivative (8.6) | `MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sub_integral_sq_le`, `ProbabilityTheory.lpNorm_sub_integral_pi_bool_sq_le`, `ProbabilityTheory.measureReal_le_abs_sub_integral_le_exp_of_iteratedDeriv` | `ForMathlib/Probability/LogSobolevMoments.lean`, `ForMathlib/Probability/MarkovChain/LogSobolevMoments.lean`, `ForMathlib/Probability/HigherOrderConcentration.lean` |
 | Replacement of the factors of a product measure on any measurable spaces; the Lindeberg method of any order, with moments which need not be equal (Problems 9.1 (a), 9.2 (a)); fast rates in the central limit theorem (9.2 (b)); integrability from the pure partial derivatives of order `m` | `MeasureTheory.norm_integral_pi_sub_integral_pi_le_sum`, `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_iteratedDeriv_le`, `ProbabilityTheory.norm_integral_comp_inv_sqrt_mul_sum_sub_integral_gaussianReal_le`, `exists_forall_norm_le_mul_prod_one_add_abs_pow` | `ForMathlib/MeasureTheory/Measure/PiReplacement.lean`, `ForMathlib/Probability/Moments/IndependentSum/LindebergMoments.lean`, `ForMathlib/Probability/Distributions/Gaussian/MomentMatchingCLT.lean`, `ForMathlib/Analysis/Calculus/SeparateGrowth.lean` |
 | Universality of the ground state energy of the Sherrington–Kirkpatrick model with the rate `n^(-1/6)` (Problem 9.3 (b)) | `SpinGlasses.abs_integral_min_sk_sub_gaussian_le` | `SpinGlasses/GroundStateUniversality.lean` |
+| Problem 3.17: the relative entropy at time `t` through the reversed chain, and the equivalence of a modified logarithmic Sobolev inequality with its decay, without reversibility; the output density of a kernel is the posterior mean | `ProbabilityTheory.Kernel.Invariant.forall_mul_entropy_le_iff_klDiv_le`, `ProbabilityTheory.comp_withDensity_eq_withDensity_posterior`, `MeasureTheory.Measure.klDiv_withDensity_ofReal_eq_ofReal_entropy` | `ForMathlib/Probability/MarkovChain/RelativeEntropyDecay.lean`, `ForMathlib/Probability/Kernel/PosteriorDensity.lean`, `ForMathlib/InformationTheory/KullbackLeibler/Entropy.lean` |
+| Problem 5.14: the law of the iterated logarithm, upper half for sub-Gaussian submartingales and equality for Gaussian variables; the sub-Gaussian maximal inequality; convex functions of Banach-valued martingales | `MeasureTheory.ae_eventually_lt_mul_sqrt_log_log`, `ProbabilityTheory.iIndepFun.ae_limsup_sum_gaussian_div_sqrt_log_log_eq_one`, `MeasureTheory.Submartingale.measureReal_exists_mem_le_le_exp`, `MeasureTheory.Martingale.submartingale_comp_convexOn` | `ForMathlib/Probability/IteratedLogarithm.lean`, `ForMathlib/Probability/Martingale/{SubGaussianMaximal,ConvexFunction}.lean` |
+| Problem 5.15: penalized maxima, with the exact condition for additive penalties (part (b) is false as stated) | `ProbabilityTheory.iIndepFun.ae_bddAbove_range_gaussian_div_iff`, `…ae_bddAbove_range_gaussian_sub_iff`, `…not_ae_bddAbove_range_gaussian_sub_sqrt_log`, `…ae_bddAbove_range_iff` | `ForMathlib/Probability/Distributions/Gaussian/PenalizedMaximum.lean`, `ForMathlib/Probability/Independence/AlmostSureUpperBound.lean` |
 ## Available already (not redone)
 
 Tau Ceti: Efron–Stein (Theorem 2.3), Gaussian Poincaré (Cor. 2.27), Gaussian log-Sobolev
@@ -513,6 +516,15 @@ LML: the mean form with the empirical Rademacher complexity
   (`MeasureTheory.measureReal_symmDiff_half_le_condExp_le`).
 * Problem 8.11(c): `sq_norm_integral_fderiv_le_variance_stdGaussian` is for Lipschitz functions on Euclidean space, by the
   semigroup; the version for Gaussian vectors in Banach spaces needs a differentiable function. Neither implies the other.
+
+* Problem 5.14: the lower half of the law of the iterated logarithm is for Gaussian variables, because it needs a lower
+  bound for the tail that is exact on the exponential scale. The upper half needs only a maximal inequality.
+  The bound of `AzumaPredictable` for random widths, uniform in time, does not follow from the sub-Gaussian maximal
+  inequality, so both are kept.
+* Problem 5.15: the exact conditions are for independent Gaussian variables, for the same reason; the sufficient
+  conditions are for sub-Gaussian variables without independence.
+* Problem 3.17(b) is on finite spaces because `heatSemigroup` is a matrix. The law `ν P_t` is given by its point
+  masses instead of a new definition. Part (a) for one step holds for every finite kernel.
 
 ## To do
 
