@@ -33,7 +33,8 @@ A convex class shatters a set `I` if and only if its restrictions to `I` contain
   variation at most `V`.
 * `FunctionClass.shatters_lipschitzWith_iff`, `FunctionClass.shatters_lipschitzWith_Icc_iff`: the
   sets shattered by Lipschitz functions; `FunctionClass.exists_shatters_lipschitzWith_Icc_iff`:
-  their sizes on an interval.
+  their sizes on an interval; `FunctionClass.shatters_lipschitzWith_eq_zero_of_le_mul_dist`: the
+  Lipschitz functions which vanish at a point.
 * `FunctionClass.shatters_indicator_singleton_iff`: the indicators of points shatter only sets with
   at most one point; `FunctionClass.card_le_card_of_forall_exists_sum_sq_indicator_singleton_le`:
   but their covering numbers are not bounded.
@@ -338,6 +339,34 @@ theorem shatters_lipschitzWith_of_le_mul_dist (hε : 0 ≤ ε)
   · obtain ⟨y, hy, hxy⟩ := J.finite_toSet.isCompact.exists_infDist_eq_dist hne.to_set x
     have := hI x hx y (hJ hy) fun h ↦ hxJ (h ▸ hy)
     simp [hxy, this]
+
+/-- The Lipschitz functions which vanish at a given point `x₀` shatter a set whose points have
+distances at least `ε / L` from each other and from `x₀`. -/
+theorem shatters_lipschitzWith_eq_zero_of_le_mul_dist (hε : 0 ≤ ε) {x₀ : X}
+    (hI : ∀ x ∈ I, ∀ y ∈ I, x ≠ y → ε ≤ L * dist x y) (hx₀ : ∀ x ∈ I, ε ≤ L * dist x x₀) :
+    Shatters {f : X → ℝ | LipschitzWith L f ∧ f x₀ = 0 ∧ ∀ x, f x ∈ Set.Icc 0 ε} ε I := by
+  classical
+  obtain ⟨h, hh⟩ := shatters_iff.1 (shatters_lipschitzWith_of_le_mul_dist (I := insert x₀ I) hε
+    fun x hx y hy hxy ↦ by
+      rcases mem_insert.1 hx with rfl | hxI <;> rcases mem_insert.1 hy with rfl | hyI
+      · exact absurd rfl hxy
+      · exact dist_comm y x ▸ hx₀ y hyI
+      · exact hx₀ x hxI
+      · exact hI x hxI y hyI hxy)
+  -- the level at `x₀` is at most zero
+  have h0 : h x₀ ≤ 0 := by
+    obtain ⟨f, hf, -, hf2⟩ := hh ∅ (empty_subset _)
+    linarith [hf2 x₀ (mem_insert_self _ _) (notMem_empty _), (hf.2 x₀).2]
+  refine shatters_iff.2 ⟨h, fun J hJ ↦ ?_⟩
+  obtain ⟨f, hf, hf1, hf2⟩ := hh (insert x₀ J) (insert_subset_insert _ hJ)
+  have hf0 : f x₀ = 0 := le_antisymm ((hf1 x₀ (mem_insert_self _ _)).trans h0) (hf.2 x₀).1
+  refine ⟨f, ⟨hf.1, hf0, hf.2⟩, fun x hx ↦ hf1 x (mem_insert_of_mem hx), fun x hx hxJ ↦ ?_⟩
+  by_cases hxx : x = x₀
+  · subst hxx
+    have := hx₀ x hx
+    rw [dist_self, mul_zero] at this
+    linarith
+  · exact hf2 x (mem_insert_of_mem hx) (by simp [hxx, hxJ])
 
 /-- **The sets shattered by Lipschitz functions**: the `L`-Lipschitz functions on a metric space
 `ε`-shatter a finite set if and only if its points have distances at least `ε / L`. -/

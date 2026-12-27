@@ -336,7 +336,7 @@ private lemma tsum_scales_le (hα : 0 < α) (hα1 : α < 1) {I : ℝ≥0} {g : �
   have h1 : ∑' n : ℕ, ((ρ * α ^ n : ℝ≥0) : ℝ≥0∞) * g (ρ * α ^ n : ℝ≥0) ≤
       (1 - α : ℝ≥0∞)⁻¹ * I :=
     (ENNReal.mul_le_iff_le_inv hK0 hKt).1
-      ((mul_tsum_geometric_mul_le_setLIntegral_Ioc (hg.antitoneOn _) hα1 ρ).trans
+      ((mul_tsum_geometric_mul_le_setLIntegral_Ioc (hg.antitoneOn _) hα1.le ρ).trans
         ((lintegral_mono_set Ioc_subset_Ioi_self).trans hI))
   have hterm (n : ℕ) : ((5 / 2 * I * α ^ n : ℝ≥0) : ℝ≥0∞) *
       (1 + (ENNReal.ofReal (6 / 5) + g (5 / 2 * I * α ^ (n + 1) / 2 : ℝ≥0))) =

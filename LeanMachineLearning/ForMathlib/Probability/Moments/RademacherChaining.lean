@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
 public import TauCeti.Probability.Moments.SubGaussian.LinearForms
 public import TauCeti.Statistics.Learning.Risk.Basic
 
@@ -91,12 +90,12 @@ theorem isSubgaussianVector_labelSign : IsSubgaussianVector
 
 /-- **Dudley's entropy integral for Rademacher sums**: for a countable set `s` of vectors and
 `v₀ ∈ s`, the average over the signs of `sup_{v ∈ s} ∑ i, σᵢ (v - v₀)ᵢ` is at most
-`100 ∫ √(log N(ε)) dε`, where `N(ε)` is the external covering number of `s`. -/
+`9 ∫ √(log N(ε)) dε`, where `N(ε)` is the external covering number of `s`. -/
 theorem sum_iSup_labelSign_le_lintegral_coveringNumber [DecidableEq ι]
     {s : Set (EuclideanSpace ℝ ι)} (hs : s.Countable) {v₀ : EuclideanSpace ℝ ι} (hv₀ : v₀ ∈ s) :
     ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
         ∑ σ : ι → Bool, ⨆ v ∈ s, ENNReal.ofReal (∑ i, labelSign (σ i) * (v i - v₀ i)) ≤
-      100 * ∫⁻ ε in Ioi (0 : ℝ),
+      9 * ∫⁻ ε in Ioi (0 : ℝ),
         (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
   have hsub (a b : EuclideanSpace ℝ ι) : HasSubgaussianMGF
       (fun σ : ι → Bool => (∑ i, labelSign (σ i) * a i) - ∑ i, labelSign (σ i) * b i)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Topology.MetricSpace.CoveringExponent
 public import Mathlib.Topology.MetricSpace.Snowflaking
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberImage
 import LeanMachineLearning.ForMathlib.Probability.Moments.ModulusOfContinuity
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import TauCeti.Analysis.Real.Sqrt
@@ -48,16 +49,9 @@ variable {T : Type*} [PseudoMetricSpace T] {α : ℝ} {hα₀ : 0 < α} {hα₁ 
 theorem externalCoveringNumber_image_toSnowflaking_le (A : Set T) (ε : ℝ≥0) :
     externalCoveringNumber ε ((toSnowflaking : T → Snowflaking T α hα₀ hα₁) '' A) ≤
       externalCoveringNumber (ε ^ α⁻¹) A := by
-  refine le_iInf₂ fun C hC ↦ ?_
-  refine le_trans (IsCover.externalCoveringNumber_le_encard
-    (C := (toSnowflaking : T → Snowflaking T α hα₀ hα₁) '' C) ?_) (encard_image_le _ _)
-  rintro _ ⟨a, ha, rfl⟩
-  obtain ⟨c, hc, hac⟩ := hC ha
-  refine ⟨_, mem_image_of_mem _ hc, ?_⟩
-  change edist (toSnowflaking a) (toSnowflaking c) ≤ _
-  change edist a c ≤ _ at hac
+  refine externalCoveringNumber_image_le fun x _ y hxy ↦ ?_
   rw [edist_toSnowflaking_toSnowflaking]
-  refine (ENNReal.rpow_le_rpow hac hα₀.le).trans_eq ?_
+  refine (ENNReal.rpow_le_rpow hxy hα₀.le).trans_eq ?_
   rw [← ENNReal.coe_rpow_of_nonneg _ hα₀.le, NNReal.rpow_inv_rpow hα₀.ne']
 
 end Metric.Snowflaking

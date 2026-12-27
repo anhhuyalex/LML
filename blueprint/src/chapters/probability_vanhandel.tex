@@ -2098,22 +2098,15 @@ Let $(T,d)$ be a pseudometric space, $X_s-X_t$ $d(s,t)^2$-subgaussian, $S\subset
 Let $N(\varepsilon)$ be the least number of closed balls of radius $\varepsilon$, with centres in $T$, that
 cover $S$. Then
 \[
-\mathbf E\sup_{t\in S}(X_t-X_{t_0})_+\le100\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon,
+\mathbf E\sup_{t\in S}(X_t-X_{t_0})_+\le9\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon,
 \]
 where the integrand is $\infty$ if there is no finite cover.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:entropy-numbers, lem:vanhandel:weighted-measure-sum}
-We may assume that the integral is finite. Put $\sigma_0=\frac12\sup_{t\in S}d(t,t_0)$, and for $n\ge1$ let
-$\sigma_n$ be the infimum of the $\varepsilon$ with $N(\varepsilon)\le2^{2^n}$. Then $N(\varepsilon)\ge2^{2^n}$
-for $\varepsilon<\sigma_n$, since a single ball of radius $\varepsilon<\sigma_0$ does not cover $S$. Hence
-$2^{n/2}\le\frac54\sqrt{\log N(\varepsilon)}$ there, and
-Lemma~\ref{lem:vanhandel:weighted-measure-sum} with $w_n=2^{n/2}$, $K=4$ and $A_n=(0,\sigma_n)$ gives
-$\sum_n2^{n/2}\sigma_n\le5\int_0^\infty\sqrt{\log N}$. In particular every $\sigma_n$ is finite. For $\eta>0$
-there are nets $C_n$ as in Theorem~\ref{thm:vanhandel:entropy-numbers} with radii
-$r_n\le2\sigma_n+\eta4^{-n}$, and then
-$5\sum_n2^{n/2}(r_{n+1}+r_n)\le10\sum_n2^{n/2}r_n\le20\sum_n2^{n/2}\sigma_n+20\eta$.
+  \uses{lem:vanhandel:countable-sup, thm:vanhandel:dudley-expected-sup}
+By Lemma~\ref{lem:vanhandel:countable-sup} the left side is the expected supremum of the centred process $X_t-X_{t_0}$ over $S$, which has the same
+increments as $X$. Apply Theorem~\ref{thm:vanhandel:dudley-expected-sup}.
 \end{proof}
 
 \begin{lemma}[Admissible nets from coverings]\label{lem:vanhandel:nets-of-cover}
@@ -2175,10 +2168,20 @@ for $x\ge1$
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:chaining-tail-nets, lem:vanhandel:nets-of-cover, thm:vanhandel:entropy-integral}
-For a finite $F\subseteq S$ take the nets of Lemma~\ref{lem:vanhandel:nets-of-cover} with the radii of the proof
-of Theorem~\ref{thm:vanhandel:entropy-integral}. Then $r_n\le2D+\eta$ for $n\ge1$, so that
-$d(\pi_ni,t_0)\le3D+\eta$, and $S\le20\int_0^\infty\sqrt{\log N}+4\eta$. Apply
+  \uses{thm:vanhandel:chaining-tail-nets, lem:vanhandel:nets-of-cover, thm:vanhandel:entropy-numbers,
+    lem:vanhandel:weighted-measure-sum}
+We may assume that the integral is finite. Put $\sigma_0=\frac12\sup_{t\in S}d(t,t_0)$, and for $n\ge1$ let
+$\sigma_n$ be the infimum of the $\varepsilon$ with $N(\varepsilon)\le2^{2^n}$. Then $N(\varepsilon)\ge2^{2^n}$
+for $\varepsilon<\sigma_n$, since a single ball of radius $\varepsilon<\sigma_0$ does not cover $S$. Hence
+$2^{n/2}\le\frac54\sqrt{\log N(\varepsilon)}$ there, and
+Lemma~\ref{lem:vanhandel:weighted-measure-sum} with $w_n=2^{n/2}$, $K=4$ and $A_n=(0,\sigma_n)$ gives
+$\sum_n2^{n/2}\sigma_n\le5\int_0^\infty\sqrt{\log N}$. In particular every $\sigma_n$ is finite. For $\eta>0$
+there are nets $C_n$ as in Theorem~\ref{thm:vanhandel:entropy-numbers} with radii
+$r_n\le2\sigma_n+\eta4^{-n}$.
+
+For a finite $F\subseteq S$ take the maps of Lemma~\ref{lem:vanhandel:nets-of-cover} for these nets. Then $r_n\le2D+\eta$ for $n\ge1$, so that
+$d(\pi_ni,t_0)\le3D+\eta$, and
+$\sum_n2^{n/2}(r_{n+1}+r_n)\le2\sum_n2^{n/2}r_n\le20\int_0^\infty\sqrt{\log N}+4\eta$. Apply
 Theorem~\ref{thm:vanhandel:chaining-tail-nets}, let $\eta\to0$ and let $F$ increase to $S$.
 \end{proof}
 
@@ -2187,7 +2190,7 @@ The notes state Theorem~6.24 with labelled nets and an unspecified constant, for
 version above is the admissible-net form of Definition~6.29, with representatives $\pi_nt\in A_n(t)$ and
 $d(\pi_{n+1}t,\pi_nt)\le\mathrm{diam}(A_n(t))$. For labelled nets see
 Section~\ref{sec:vanhandel:majorizing}. Corollary~5.25 of the notes has the constant $12$, for
-separable processes; Theorem~\ref{thm:vanhandel:entropy-integral} has the weaker constant $100$, for suprema
+separable processes; Theorem~\ref{thm:vanhandel:entropy-integral} has the constant $9$, for suprema
 over countable sets and on any pseudometric space. Theorem~\ref{thm:vanhandel:chaining-tail} is stated for
 $x\ge1$ and in terms of the radius $D$ around $t_0$; with $x=u/(15D)$ it is the bound of Theorem~5.29 of the
 notes for $u\ge15D$.
@@ -2217,20 +2220,88 @@ negative expectations count as $0$. It is monotone in $A$, and no separability o
 needed. For a centred process $\mathbf E\max_{t\in F}X_t\ge0$.
 \end{definition}
 
-\begin{theorem}[Entropy integral for the expected supremum]\label{thm:vanhandel:dudley-expected-sup}
-  \lean{ProbabilityTheory.ofReal_integral_sup'_le_lintegral_iSup_sub,
-        ProbabilityTheory.expectedSup_le_lintegral_sqrt_log_externalCoveringNumber}
+\begin{lemma}[Countable suprema by finite ones]\label{lem:vanhandel:countable-sup}
+  \lean{MeasureTheory.lintegral_iSup_eq_iSup_finset, MeasureTheory.lintegral_biSup_le_of_forall_finset,
+    ProbabilityTheory.lintegral_iSup_ofReal_sub_eq_expectedSup,
+    ProbabilityTheory.ofReal_integral_sup'_le_lintegral_iSup_sub}
   \leanok
   \uses{def:vanhandel:expected-sup}
-\litsource{van Handel, Corollary~5.25}
-Let $(X_t)$ be centred and subgaussian. Then
-$G(A)\le100\int_0^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon$ for every $A\subseteq T$.
+\litsource{van Handel, Section~5.1, where the supremum of a separable process is reduced to finite sets; no statement number}
+For countably many measurable $f_i\ge0$, $\int\sup_if_i\,d\mu$ is the supremum of $\int\max_{i\in F}f_i\,d\mu$ over the finite sets $F$. If
+$S\subseteq T$ is countable, $t_0\in S$ and the variables $X_t-X_{t_0}$, $t\in S$, are integrable, then $\mathbf E\sup_{t\in S}(X_t-X_{t_0})_+$ is
+the expected supremum over $S$ of the process $(X_t-X_{t_0})_{t}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Monotone convergence along the directed family of the finite sets. For the second part, finite sets which contain $t_0$ are enough, and for these
+the maximum of $X_t-X_{t_0}$ is nonnegative.
+\end{proof}
+
+\begin{theorem}[Chaining with a maximal inequality]\label{thm:vanhandel:chaining-maximal}
+  \lean{ProbabilityTheory.expectedSup_le_expectedSup_add_of_mapsTo,
+    ProbabilityTheory.exists_finset_cover_expectedSup_le,
+    ProbabilityTheory.expectedSup_le_lintegral_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Theorem~5.24 and Problem~5.10; the statement for a general $\Phi$ is not in the notes}
+Let $(X_t)$ be centred and integrable, and let $\Phi:\{0,1,\dots,\infty\}\to[0,\infty]$ be increasing and finite at finite numbers. Suppose that
+$\mathbf E\max_{t\in F}(X_t-X_{\pi(t)})\le r\,\Phi(|F|)$ for every $r>0$, every finite nonempty $F\subseteq T$ and every map $\pi:T\to T$ with
+$d(t,\pi(t))\le r$ on $F$. Then for every $A\subseteq T$
+\[
+G(A)\le6\int_0^\infty\Phi(N(A,\varepsilon))\,d\varepsilon .
+\]
+Moreover, for $\delta>0$ every finite $F$ has a finite net $P$ of radius $2\delta$ with
+$G(P)\le6\int_\delta^\infty\Phi(N(F,\varepsilon))\,d\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:entropy-integral}
-For a finite $F\subseteq A$ and $t_0\in F$, $\mathbf E\max_FX_t=\mathbf E\max_F(X_t-X_{t_0})$. Apply
-Theorem~\ref{thm:vanhandel:entropy-integral} to $F$ and use $N(F,\varepsilon)\le N(A,\varepsilon)$.
+Let $F$ be finite, and for $\varepsilon=2\delta,4\delta,8\delta,\dots$ let $P_\varepsilon$ be a net of $F$ of radius $\varepsilon$ with at most
+$N(F,\varepsilon)$ points, each within $\varepsilon$ of $F$. Every point of $P_\varepsilon$ is within $\varepsilon$ of a point of $F$, which is within
+$2\varepsilon$ of a point of $P_{2\varepsilon}$. Link the first point to this last one. The link has length at most $3\varepsilon$, and there are only
+$N(F,\varepsilon)$ links, not $N(F,\varepsilon)N(F,2\varepsilon)$. So
+\[
+G(P_\varepsilon)\le G(P_{2\varepsilon})+3\varepsilon\,\Phi(N(F,\varepsilon))
+\le G(P_{2\varepsilon})+6\int_{\varepsilon/2}^{\varepsilon}\Phi(N(F,u))\,du ,
+\]
+because $u\mapsto\Phi(N(F,u))$ decreases. When one ball covers $F$ the net has at most one point and $G=0$, since the process is centred. Add up the
+levels. For the first statement, pass from $F$ to its net at the cost of $2\delta\,\Phi(|F|)$ and let $\delta\to0$.
+\end{proof}
+
+\begin{theorem}[Entropy integral for the expected supremum]\label{thm:vanhandel:dudley-expected-sup}
+  \lean{ProbabilityTheory.ofReal_integral_sup'_sub_le_mul_sqrt_log,
+        ProbabilityTheory.expectedSup_le_lintegral_sqrt_log_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Corollary~5.25, with the constant $9$ in place of $12$}
+Let $(X_t)$ be centred and subgaussian. Then
+$G(A)\le9\int_0^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon$ for every $A\subseteq T$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:chaining-maximal}
+By the maximal inequality the assumption of Theorem~\ref{thm:vanhandel:chaining-maximal} holds with $\Phi(m)=\sqrt{2\log m}$, and
+$6\sqrt2\le9$.
+\end{proof}
+
+\begin{theorem}[Chaining with arbitrary tails]\label{thm:vanhandel:chaining-cumulant}
+  \lean{ProbabilityTheory.expectedSup_le_lintegral_iInf_log_externalCoveringNumber}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Problem~5.10}
+Let $(X_t)$ be centred and integrable, and let $\psi$ be increasing on $[0,\infty)$ with
+$\log\mathbf E\,e^{\lambda(X_s-X_t)}\le\psi(\lambda\,d(s,t))<\infty$ for all $s,t$ and $\lambda>0$. Then for every $A\subseteq T$
+\[
+G(A)\le6\int_0^\infty\inf_{\lambda>0}\frac{\log N(A,\varepsilon)+\psi(\lambda)_+}\lambda\,d\varepsilon .
+\]
+If $\psi\ge0$, the integrand is $\psi^{*-1}(\log N(A,\varepsilon))$ by part (3) of Theorem~\ref{thm:vanhandel:cumulant-maximum}. Convexity of $\psi$ is not
+needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:chaining-maximal, thm:vanhandel:cumulant-maximum}
+Let $\Phi(m)$ be the infimum with $\log m$ in place of $\log N$. For increments of length at most $r$, use the first bound of
+Theorem~\ref{thm:vanhandel:cumulant-maximum} at $\lambda/r$. It gives
+$\mathbf E\max\le r(\log m+\psi(\lambda))/\lambda$, and $\lambda>0$ is arbitrary. Apply Theorem~\ref{thm:vanhandel:chaining-maximal}.
 \end{proof}
 
 \begin{definition}[Chaining functional]\label{def:vanhandel:chaining-functional}
@@ -2301,8 +2372,9 @@ If $\mu=N(0,1)$, then $\mathbf E\max_{i\le n}X_i\ge\frac14\sqrt{\log n}$ for eve
 \end{theorem}
 \begin{proof}
   \leanok
-The maximum is at least $\delta\mathbf 1_{\max_iX_i>\delta}-X_1^-$, and $\mathbf P[\max_iX_i\le\delta]\le e^{-n\mu((\delta,\infty))}$ by
-independence. Let $\mu=N(0,1)$ and $\delta=\sqrt{\log n}$. If $\delta\le\frac94$, use $\mathbf E\max(X_1,X_2)=\pi^{-1/2}\ge\frac9{16}$. If
+  \uses{thm:vanhandel:independent-maximum}
+The first inequality is part (3) of Theorem~\ref{thm:vanhandel:independent-maximum} with $z=\delta$, since
+$\mu([\delta,\infty))\ge\mu((\delta,\infty))$. Let $\mu=N(0,1)$ and $\delta=\sqrt{\log n}$. If $\delta\le\frac94$, use $\mathbf E\max(X_1,X_2)=\pi^{-1/2}\ge\frac9{16}$. If
 $\delta\ge\frac94$, the lower bound for Mills' ratio gives $n\mu((\delta,\infty))\ge\frac9{10}$, hence
 $\mathbf E\max_iX_i\ge\frac9{19}\delta-\frac25\ge\frac\delta4$.
 \end{proof}
@@ -2780,6 +2852,125 @@ Theorem~\ref{thm:vanhandel:admissible-converse} needs: two points in two parts h
 diameters vanish.
 \end{remark}
 
+\section{Maxima of independent variables and random projections (van Handel, Problems~5.1--5.3)}
+\label{sec:vanhandel:independent-maxima}
+
+\begin{theorem}[The union bound for independent events]\label{thm:vanhandel:independent-union}
+  \lean{ProbabilityTheory.iIndep.one_sub_exp_neg_sum_le_measureReal_biUnion,
+    Real.one_sub_exp_neg_one_mul_min_le,
+    ProbabilityTheory.iIndepSet.mul_min_one_sum_le_measureReal_biUnion}
+  \leanok
+\litsource{van Handel, Problem~5.1(a)}
+Let $A_1,\dots,A_n$ be independent events and $S=\sum_k\mathbf P[A_k]$. Then
+\[
+(1-e^{-1})\,(1\wedge S)\le1-e^{-S}\le\mathbf P\Big[\bigcup_kA_k\Big].
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By independence $\mathbf P[\bigcap_kA_k^c]=\prod_k(1-\mathbf P[A_k])\le e^{-S}$. The first inequality holds because $x\mapsto1-e^{-x}$ is
+concave and increasing. The upper bound $1\wedge S$ of the notes is the union bound.
+\end{proof}
+
+\begin{theorem}[Tail and mean of the maximum of independent variables]\label{thm:vanhandel:independent-maximum}
+  \lean{ProbabilityTheory.iIndepFun.one_sub_exp_neg_sum_le_measureReal_exists_ge,
+    ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge,
+    ProbabilityTheory.iIndepFun.mul_exp_neg_le_measureReal_exists_ge_of_convexOn,
+    ProbabilityTheory.mul_measureReal_exists_ge_sub_le_integral_sup',
+    ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_sum_sub_le_integral_sup'}
+  \leanok
+\litsource{van Handel, Problem~5.1(b)--(d); the lower bounds, with explicit constants}
+Let $(X_t)_{t\in T}$ be independent real random variables, $T$ finite and nonempty. The laws may be different.
+\begin{enumerate}
+\item If $\mathbf P[X_t\ge z]\ge e^{-a}$ for all $t$, and $a\le\log|T|+u$ with $u\ge0$, then
+$\mathbf P[\max_tX_t\ge z]\ge(1-e^{-1})e^{-u}$.
+\item Let $\eta$ be convex on $[0,\infty)$ with $\mathbf P[X_t\ge y]\ge e^{-\eta(y)}$ for all $t$ and $y\ge0$. If $x,z\ge0$,
+$\eta(z)\le2\log|T|$ and $\eta(2x)\ge0$, then
+$\mathbf P[\max_tX_t\ge\frac z2+x]\ge(1-e^{-1})e^{-\eta(2x)/2}$.
+\item If the $X_t$ are integrable, then for every $z\ge0$ and $s\in T$
+\[
+\mathbf E\max_tX_t\ge z\Big(1-e^{-\sum_t\mathbf P[X_t\ge z]}\Big)-\mathbf E X_s^- .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:independent-union}
+For (1), $\sum_t\mathbf P[X_t\ge z]\ge|T|e^{-a}\ge e^{-u}$, and $e^{-u}\le1$. For (2), convexity gives
+$\eta(\frac z2+x)\le\frac12\eta(z)+\frac12\eta(2x)\le\log|T|+\frac12\eta(2x)$, so (1) applies with $u=\frac12\eta(2x)$. For (3), the maximum is at
+least $z\mathbf 1_{\max_tX_t\ge z}-X_s^-$.
+\end{proof}
+
+\begin{remark}
+If $\eta$ is continuous and strictly increasing with $\eta(z)=\log|T|+u$, part (1) with $a=\eta(z)$ is the inequality of Problem~5.1(b). It
+needs neither convexity nor an inverse function. For Problem~5.1(d) take $\eta(z)=\log|T|$ in part (3); the sum is then at least $1$, and
+$\mathbf E\max_tX_t\ge(1-e^{-1})z+\sup_s\mathbf E[0\wedge X_s]$. The notes integrate the tail bound of part (2) instead. The upper bounds are
+Theorem~\ref{thm:vanhandel:cumulant-maximum}. Problem~5.1(f) is the second statement of Theorem~\ref{thm:vanhandel:iid-expected-max},
+which holds for every $n\ge1$.
+\end{remark}
+
+\begin{lemma}[The Gaussian tail from below]\label{lem:vanhandel:gaussian-tail-below}
+  \lean{ProbabilityTheory.exp_neg_mul_sq_div_le_measureReal_Ici}
+  \leanok
+\litsource{van Handel, Problem~5.1(e), which is $s=1$, and the hint of Problem~5.1(g)}
+Let $\xi\sim N(0,1)$ and $s>0$. For every $v\in\mathbb R$
+\[
+\mathbf P[\xi\ge v]\ge\frac{e^{-(1+s)v^2/2}}{2\sqrt{1+s^{-1}}} .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Write the probability as $\int_0^\infty\varphi(x+v)\,dx$ and use $(x+v)^2\le(1+s^{-1})x^2+(1+s)v^2$.
+\end{proof}
+
+\begin{theorem}[The maximum of independent Gaussian variables]\label{thm:vanhandel:gaussian-maximum-limit}
+  \lean{ProbabilityTheory.measureReal_exists_mul_sqrt_log_card_le,
+    ProbabilityTheory.tendstoInMeasure_sup'_div_sqrt_two_mul_log}
+  \leanok
+\litsource{van Handel, Problem~5.1(g)}
+Let the vector $Y^{(n)}$ have $N_n$ independent standard Gaussian coordinates, where $N_n\to\infty$. Then
+\[
+\frac{\max_{i\le N_n}Y^{(n)}_i}{\sqrt{2\log N_n}}\longrightarrow1\qquad\text{in probability,}
+\]
+whatever the joint law of the vectors. For $c\ge0$ and $N$ variables with $\mathbf Ee^{\lambda Z_i}\le e^{\lambda^2/2}$, which may be dependent,
+$\mathbf P[\max_iZ_i\ge c\sqrt{\log N}]\le N^{1-c^2/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:gaussian-maximum-lower}
+The second statement is the union bound with the Chernoff bound. For $c>\sqrt2$ it shows that the ratio is rarely above $c/\sqrt2$. For
+$c<\sqrt2$, Lemma~\ref{lem:vanhandel:gaussian-maximum-lower} shows that it is rarely below $c/\sqrt2$.
+\end{proof}
+
+\begin{remark}
+Problem~5.2, the comparison of $\max_tX_t$ with $\frac1\lambda\log\sum_te^{\lambda X_t}$, is Lemma~\ref{lem:sg:lse}.
+\end{remark}
+
+\begin{theorem}[Johnson--Lindenstrauss lemma]\label{thm:vanhandel:johnson-lindenstrauss}
+  \lean{exists_continuousLinearMap_forall_norm_sub_le}
+  \leanok
+\litsource{van Handel, Problem~5.3, for any real inner product space and with an explicit constant}
+Let $x_1,\dots,x_n$ be points of a real inner product space $H$, let $\varepsilon>0$ and
+$k\ge4\log n/(\varepsilon^2/2-\varepsilon^3/3)$. There is a continuous linear map $T:H\to\mathbb R^k$ with
+\[
+(1-\varepsilon)\|x_i-x_j\|\le\|Tx_i-Tx_j\|\le(1+\varepsilon)\|x_i-x_j\|\qquad\text{for all }i,j .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The span of the points has finite dimension. Project $H$ orthogonally onto it and take coordinates in an orthonormal basis; this preserves
+the distances of the points. For vectors of $\mathbb R^m$ the lemma is \texttt{TauCeti.Probability.exists\_jl\_embedding}, whose proof uses a
+random Gaussian matrix and the tail bounds of the chi-squared law. It gives
+$(1-\varepsilon)\|y\|^2\le\|Ly\|^2\le(1+\varepsilon)\|y\|^2$. For $\varepsilon\le1$ this implies the claim, since $(1-\varepsilon)^2\le1-\varepsilon$ and
+$1+\varepsilon\le(1+\varepsilon)^2$. For $\varepsilon\ge1$ the lower bound is trivial.
+\end{proof}
+
+\begin{remark}
+For $0<\varepsilon<1$ the condition on $k$ holds if $k\ge24\varepsilon^{-2}\log n$, as in Problem~5.3(d), because
+$\varepsilon^2/2-\varepsilon^3/3\ge\varepsilon^2/6$. The notes obtain this constant from Gaussian concentration of $\|Tz\|$ instead of the
+chi-squared tails.
+\end{remark}
+
 \section{Lipschitz processes and the modulus of continuity (van Handel, Sections~5.2 and~5.4)}
 \label{sec:vanhandel:modulus}
 
@@ -2810,7 +3001,8 @@ integrable, take expectations. Otherwise $\max_FX$ is not integrable either, and
   \lean{ProbabilityTheory.integral_sup'_le_of_mgf_le,
     ProbabilityTheory.measureReal_exists_ge_le_of_mgf_le,
     ProbabilityTheory.integral_sup'_le_of_log_card_lt,
-    ProbabilityTheory.measureReal_exists_ge_le_of_log_card_add_lt}
+    ProbabilityTheory.measureReal_exists_ge_le_of_log_card_add_lt,
+    ProbabilityTheory.iInf_coe_lt_iSup_sub_eq_iInf_div}
   \leanok
 \litsource{van Handel, Lemmas~5.1 and~5.2, for any function $\psi$}
 Let $Z_i$, $i\in s$, be finitely many random variables, $s\ne\emptyset$, with $\log\mathbf E\,e^{\lambda Z_i}\le\psi(\lambda)<\infty$ for all
@@ -2820,13 +3012,16 @@ $\lambda>0$, and let $\psi^*(z)=\sup_{\lambda>0}(\lambda z-\psi(\lambda))$.
 $\mathbf E\max_iZ_i\le z$ for every $z$ with $\log|s|<\psi^*(z)$.
 \item $\mathbf P[\max_iZ_i\ge z]\le|s|\,e^{\psi(\lambda)-\lambda z}$ for every $\lambda>0$, and $\mathbf P[\max_iZ_i\ge z]\le e^{-u}$ for every
 $z$ with $\log|s|+u<\psi^*(z)$.
+\item For every function $\psi$ and every $u$, $\inf\{z\ge0:\ u<\psi^*(z)\}=\inf_{\lambda>0}\big((u+\psi(\lambda))/\lambda\big)_+$. This is the inverse
+function of $\psi^*$ at $u$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 For (1), Jensen's inequality gives $e^{\lambda\mathbf E\max Z}\le\mathbf E\,e^{\lambda\max Z}\le\sum_i\mathbf E\,e^{\lambda Z_i}\le|s|e^{\psi(\lambda)}$. If
 $\log|s|<\psi^*(z)$, then $\log|s|<\lambda z-\psi(\lambda)$ for some $\lambda>0$, so the bound is at most $z$. For (2) use the union bound and the
-Chernoff bound, and choose $\lambda$ in the same way.
+Chernoff bound, and choose $\lambda$ in the same way. For (3), $u<\psi^*(z)$ holds if and only if $z>(u+\psi(\lambda))/\lambda$ for some
+$\lambda>0$.
 \end{proof}
 
 \begin{remark}
@@ -2856,45 +3051,25 @@ The first statement is Tau~Ceti's maximal inequality for each finite subset of $
 of radius $\varepsilon$ with $N(A,\varepsilon)$ points and use Lemma~\ref{lem:vanhandel:expected-sup-approx}.
 \end{proof}
 
-\begin{lemma}[Entropy integral of a net]\label{lem:vanhandel:net-entropy}
-  \lean{Metric.externalCoveringNumber_add_le_of_isCover,
-    Metric.mul_log_externalCoveringNumber_rpow_le_setLIntegral,
-    Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_isCover,
-    Metric.exists_finset_cover_lintegral_sqrt_log_le}
-  \leanok
-\litsource{auxiliary; replaces the truncated chaining suggested in van Handel, Problem~5.11}
-If every point of $B$ is within $\eta$ of $A$, then $N(B,\varepsilon+\eta)\le N(A,\varepsilon)$. If
-$N(A,2\delta)<\infty$ and $A\neq\emptyset$, there is a finite $P$ such that every point of $A$ is within $2\delta$ of
-$P$ and
-\[
-\int_0^\infty\sqrt{\log N(P,\varepsilon)}\,d\varepsilon\le4\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
-\]
-\end{lemma}
-\begin{proof}
-  \leanok
-Take a net of radius $2\delta$ with $N(A,2\delta)$ points, and keep the points within $2\delta$ of $A$. For
-$\varepsilon\le3\delta$ use $N(P,\varepsilon)\le|P|\le N(A,2\delta)$ and
-$\delta\sqrt{\log N(A,2\delta)}\le\int_\delta^{2\delta}\sqrt{\log N(A,\varepsilon)}\,d\varepsilon$. For
-$\varepsilon>3\delta$ use $N(P,\varepsilon)\le N(A,\varepsilon-2\delta)$.
-\end{proof}
-
 \begin{theorem}[Improved chaining]\label{thm:vanhandel:improved-chaining}
-  \lean{ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral_sqrt_log}
+  \lean{ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral,
+    ProbabilityTheory.expectedSup_le_mul_lintegral_add_lintegral_sqrt_log}
   \leanok
-  \uses{def:vanhandel:expected-sup}
-\litsource{van Handel, Theorem~5.31 (Problem~5.11), with the constant $400$ in place of $12$}
+  \uses{def:vanhandel:expected-sup, thm:vanhandel:chaining-maximal}
+\litsource{van Handel, Theorem~5.31 (Problem~5.11(a)), with the constant $9$ in place of $12$}
 Let $(X_t)$ be centred and subgaussian on $(T,d)$, with $X_t-X_u\le C\,d(t,u)$ almost surely for each pair $t,u$. Then for
 every $A\subseteq T$ and $\delta\ge0$
 \[
-G(A)\le2\delta\,\mathbf EC+400\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
+G(A)\le2\delta\,\mathbf EC+9\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
 \]
+More generally, under the assumptions of Theorem~\ref{thm:vanhandel:chaining-maximal} and the same Lipschitz bound,
+$G(A)\le2\delta\,\mathbf EC+6\int_\delta^\infty\Phi(N(A,\varepsilon))\,d\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:expected-sup-approx, lem:vanhandel:net-entropy, thm:vanhandel:dudley-expected-sup}
-Apply Theorem~\ref{thm:vanhandel:dudley-expected-sup} to the net $P$ of Lemma~\ref{lem:vanhandel:net-entropy}, and
-Lemma~\ref{lem:vanhandel:expected-sup-approx} with $\varepsilon=2\delta$. If $N(A,2\delta)=\infty$ and $\delta>0$ the right-hand
-side is infinite.
+  \uses{lem:vanhandel:expected-sup-approx, thm:vanhandel:chaining-maximal}
+For a finite $F\subseteq A$ take the net $P$ of radius $2\delta$ of Theorem~\ref{thm:vanhandel:chaining-maximal}, and apply
+Lemma~\ref{lem:vanhandel:expected-sup-approx} with $\varepsilon=2\delta$.
 \end{proof}
 
 For the rest of the section put $\omega_S(\delta)=\int_0^\delta\sqrt{\log N(S,\varepsilon)}\,d\varepsilon$.
@@ -2917,7 +3092,7 @@ satisfies
 A ball of radius less than $\delta/2$ does not contain both points, so $N\ge2$ below $\delta/2$. For the nets, let
 $\sigma_n$ be the entropy numbers of $F$ and take $r_n\le2\sigma_n+\eta4^{-n}$. Let $K$ be the first level $\ge k$ such
 that $\sigma_n\le\delta$ for all $n\ge K$. The numbers $\sigma_n$, $n\ge K$, are at most $\delta$ and their weighted sum is bounded by
-$\omega_F(\delta)$ as in Theorem~\ref{thm:vanhandel:entropy-integral}. If $K>k$, then $\sigma_{K-1}>\delta$, so
+$\omega_F(\delta)$ as in the proof of Theorem~\ref{thm:vanhandel:chaining-tail}. If $K>k$, then $\sigma_{K-1}>\delta$, so
 $2^{K/2}\delta$ is bounded by $\omega_F(\delta)$ as well.
 \end{proof}
 
@@ -3094,6 +3269,96 @@ depend on the pair, and $C$ need not be measurable. The proof of Theorem~5.31 su
 scale $\delta$; applying the entropy bound to a net gives the same term $2\delta\,\mathbf EC$.
 \end{remark}
 
+\section{Covering numbers (van Handel, Section~5.2)}\label{sec:vanhandel:covering}
+
+For $A$ in a metric space, $N(A,\varepsilon)$ is the least number of closed balls of radius $\varepsilon$ with centres in $A$ which cover $A$,
+and $N^{\mathrm{ext}}(A,\varepsilon)$ is the same number for arbitrary centres. The notes write $N_{\mathrm{pr}}$ for the first and $N$ for
+the second.
+
+\begin{lemma}[Covering numbers of balls and proper covering numbers]\label{lem:vanhandel:covering-ball}
+  \lean{TauCeti.coveringNumber_le_of_subset_closedBall,
+    TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall,
+    Metric.externalCoveringNumber_le_coveringNumber, Metric.coveringNumber_two_mul_le_externalCoveringNumber}
+  \leanok
+\litsource{van Handel, Lemma~5.13 and Problems~5.5(a) and~5.6}
+\begin{enumerate}
+\item Let $B$ be a closed ball of radius $r$ in a normed space of dimension $k$. Then
+$(r/\varepsilon)^k\le N^{\mathrm{ext}}(B,\varepsilon)$, and $N(A,\varepsilon)\le(1+2r/\varepsilon)^k$ for every $A\subseteq B$. For $r=1$ and
+$\varepsilon<1$ the last number is at most $(3/\varepsilon)^k$.
+\item $N^{\mathrm{ext}}(A,\varepsilon)\le N(A,\varepsilon)$ and $N(A,2\varepsilon)\le N^{\mathrm{ext}}(A,\varepsilon)$ in every metric space.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+See Tau~Ceti for (1) and Mathlib for (2).
+\end{proof}
+
+\begin{theorem}[Covering numbers of an interval]\label{thm:vanhandel:covering-interval}
+  \lean{Real.externalCoveringNumber_Icc, Real.coveringNumber_Icc}
+  \leanok
+\litsource{van Handel, Problem~5.5(b), for any interval}
+For $a<b$ and $\varepsilon>0$,
+\[
+N([a,b],\varepsilon)=N^{\mathrm{ext}}([a,b],\varepsilon)=\Big\lceil\frac{b-a}{2\varepsilon}\Big\rceil .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Balls of radius $\varepsilon$ have length $2\varepsilon$, so $n$ of them cover $[a,b]$ only if $2n\varepsilon\ge b-a$. If $n$ is the number on the
+right, the midpoints of $n$ intervals of length $(b-a)/n\le2\varepsilon$ are the centres of a cover.
+\end{proof}
+
+\begin{lemma}[Covering numbers of images]\label{lem:vanhandel:covering-image}
+  \lean{Metric.externalCoveringNumber_image_le, Metric.coveringNumber_image_le,
+    LipschitzWith.externalCoveringNumber_image_le, LipschitzOnWith.coveringNumber_image_le}
+  \leanok
+\litsource{van Handel, Problem~5.7, for maps between any two metric spaces}
+If $f$ is $K$-Lipschitz on $A$, then $N(f(A),K\varepsilon)\le N(A,\varepsilon)$. More generally $N(f(A),\eta)\le N(A,\varepsilon)$ whenever
+$d(x,y)\le\varepsilon$ implies $d(f(x),f(y))\le\eta$ for $x,y\in A$. For $N^{\mathrm{ext}}$ the condition is needed for $x\in A$ and all $y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The image of a net is a net. In Problem~5.7 the map is $\theta\mapsto f_\theta$, with the supremum distance on the functions.
+\end{proof}
+
+\begin{theorem}[The dimension in the Johnson--Lindenstrauss lemma is necessary]\label{thm:vanhandel:jl-tight}
+  \lean{card_le_one_add_pow_finrank_of_dist_mem_Icc, Orthonormal.log_card_le_finrank_mul_log}
+  \leanok
+\litsource{van Handel, Problem~5.4, with an explicit constant and for any norm on the target}
+\begin{enumerate}
+\item A normed space of dimension $k$ contains at most $(1+2M/m)^k$ points with mutual distances in $[m,M]$, where $0<m\le M$.
+\item Let $v_1,\dots,v_n$ be orthonormal vectors of an inner product space, let $T$ be any map into a normed space of dimension $k$, and let
+$0\le\delta<1$. If $(1-\delta)\|v_i-v_j\|\le\|T(v_i)-T(v_j)\|\le(1+\delta)\|v_i-v_j\|$ for all $i,j$, then
+\[
+k\,\log\frac{3+\delta}{1-\delta}\ge\log n .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:covering-ball}
+The points in (1) lie in a ball of radius $M$ around one of them and are $m$-separated; the volume argument behind
+Lemma~\ref{lem:vanhandel:covering-ball}(1) bounds their number. In (2) all distances $\|v_i-v_j\|$ are $\sqrt2$, so (1) applies with
+$M/m=(1+\delta)/(1-\delta)$.
+\end{proof}
+
+\begin{lemma}[The entropy integral and sum]\label{lem:vanhandel:entropy-sum}
+  \lean{AntitoneOn.measure_Ioc_mul_le_setLIntegral, MeasureTheory.mul_tsum_zpow_mul_le_setLIntegral_Ioi_and_le, MeasureTheory.mul_sum_range_geometric_mul_le_setLIntegral_Ioc}
+  \leanok
+\litsource{van Handel, Problem~5.9, for any decreasing function and any ratio}
+Let $g:(0,\infty)\to[0,\infty]$ be decreasing and $\beta>1$. Then
+\[
+(1-\beta^{-1})\sum_{k\in\mathbb Z}\beta^kg(\beta^k)\le\int_0^\infty g(\varepsilon)\,d\varepsilon\le(\beta-1)\sum_{k\in\mathbb Z}\beta^kg(\beta^k).
+\]
+For $0<\alpha\le1$ and $r\ge0$,
+$(1-\alpha)\sum_{k<K}r\alpha^kg(r\alpha^k)\le\int_{r\alpha^K}^rg(\varepsilon)\,d\varepsilon$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Compare $g$ with its values at the end points of $(\beta^k,\beta^{k+1}]$. The problem in the notes is $\beta=2$ and
+$g(\varepsilon)=\sqrt{\log N(T,d,\varepsilon)}$.
+\end{proof}
+
 \section{The Wasserstein law of large numbers on the line (van Handel, Examples~5.15 and~5.28)}
 \label{sec:vanhandel:wasserstein-lln}
 
@@ -3147,6 +3412,7 @@ Theorem~\ref{thm:vanhandel:lipschitz-entropy}.
 
 \begin{theorem}[Metric entropy of the Lipschitz functions]\label{thm:vanhandel:lipschitz-entropy}
   \lean{Metric.coveringNumber_le_card_of_forall_mem,
+    BoundedContinuousFunction.coveringNumber_le_card_mul_three_pow,
     BoundedContinuousFunction.coveringNumber_lipschitzWith_le,
     BoundedContinuousFunction.coveringNumber_lipschitzWith_Icc_le,
     BoundedContinuousFunction.coveringNumber_lipschitzWith_unitInterval_le_exp,
@@ -3176,25 +3442,219 @@ For (2) take an equally spaced grid. For (3) use $1+2/\varepsilon\le e^{2/\varep
 $\lceil4/\varepsilon\rceil\le\frac4\varepsilon+1\le\frac{9}{2\varepsilon}$. For (4) the constant $M/2$ is a centre.
 \end{proof}
 
+\begin{lemma}[Numbering a finite closed cover]\label{lem:vanhandel:closed-cover-numbering}
+  \lean{Finset.exists_nonempty_inter_of_iUnion_eq_univ, Finset.exists_enumeration_of_iUnion_eq_univ}
+  \leanok
+\litsource{not stated in the notes; used for van Handel, Problem~5.8(a)}
+Let $B_1,\dots,B_N$ be nonempty closed sets which cover a connected space. They can be numbered, starting with any one of them, such that each
+$B_k$, $k\ge2$, meets some $B_j$ with $j<k$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Suppose that some of the sets are numbered, but not all. The union of the numbered sets and the union of the others are closed, nonempty, and
+cover the space. By connectedness they meet, so one of the other sets meets a numbered set. Give it the next number.
+\end{proof}
+
+\begin{theorem}[Lipschitz functions on a connected space]\label{thm:vanhandel:lipschitz-entropy-connected}
+  \lean{BoundedContinuousFunction.coveringNumber_le_card_mul_three_pow_of_preconnectedSpace,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_le_of_preconnectedSpace,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le_one,
+    BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le_exp}
+  \leanok
+\litsource{van Handel, Problem~5.8(a), for any connected space, and with an explicit constant}
+Let $X$ be a connected metric space which is covered by $N$ balls of radius $\eta$ with centres in $X$, let $x_0\in X$ and
+$\varepsilon\ge8L\eta$, $\varepsilon>0$.
+\begin{enumerate}
+\item The $L$-Lipschitz functions $f$ on $X$ with $f(x_0)=0$ are covered by $3^N$ balls of radius $\varepsilon$, and those with values in
+$[0,M]$ by $(\lfloor2M/\varepsilon\rfloor+1)3^N$ balls.
+\item Let $X$ be a connected subset of a ball of radius $r$ in a normed space of dimension $d$. For every $\varepsilon>0$ the
+$L$-Lipschitz functions with $f(x_0)=0$ are covered by $\exp\big(2(18Lr/\varepsilon)^d\big)$ balls of radius $\varepsilon$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:closed-cover-numbering, thm:vanhandel:lipschitz-entropy}
+For (1), number the balls as in Lemma~\ref{lem:vanhandel:closed-cover-numbering}, starting with one that contains $x_0$. The centres of
+two balls which meet have distance at most $2\eta$, so $4L\cdot2\eta\le\varepsilon$ gives the assumption of part (1) of
+Theorem~\ref{thm:vanhandel:lipschitz-entropy}, with $x_0$ as the first point. If $f(x_0)=0$, the first rounded value is always $0$.
+
+For (2), if $\varepsilon\ge2Lr$ then the function $0$ is a net with one element. Let $\varepsilon<2Lr$ and $\eta=\varepsilon/(8L)$. A set in a
+ball of radius $r$ is covered by $N\le(1+2r/\eta)^d$ balls of radius $\eta$ with centres in the set. Here
+$1+2r/\eta=1+16Lr/\varepsilon\le18Lr/\varepsilon$, and $3^N\le e^{2N}$.
+\end{proof}
+
 \begin{theorem}[Lower bound for the entropy]\label{thm:vanhandel:lipschitz-entropy-lower}
   \lean{BoundedContinuousFunction.two_pow_card_le_packingNumber_of_shatters,
     BoundedContinuousFunction.image_coe_lipschitzWith,
     BoundedContinuousFunction.two_pow_card_le_packingNumber_lipschitzWith,
-    BoundedContinuousFunction.two_pow_le_packingNumber_lipschitzWith_Icc}
+    BoundedContinuousFunction.two_pow_le_packingNumber_lipschitzWith_Icc,
+    FunctionClass.shatters_lipschitzWith_eq_zero_of_le_mul_dist,
+    BoundedContinuousFunction.two_pow_card_sub_one_le_packingNumber_of_lipschitzWith_subset}
   \leanok
 \litsource{the exponential growth stated in van Handel, Remark~5.17, which gives no proof}
-Let $0\le\delta<\varepsilon$. If a class of bounded continuous functions $\varepsilon$-shatters a set of $m$ points, then it contains $2^m$
+\begin{enumerate}
+\item Let $0\le\delta<\varepsilon$. If a class of bounded continuous functions $\varepsilon$-shatters a set of $m$ points, then it contains $2^m$
 functions with distances more than $\delta$. So if $\varepsilon\le M$ and $X$ has $m$ points with distances at least $\varepsilon/L$,
 then $\mathcal F$ contains $2^m$ functions with distances more than $\delta$. For $X=[a,b]$ there are $2^{n+1}$ such functions whenever
 $n\varepsilon\le L(b-a)$.
+\item If $\varepsilon\le M$, $x_0\in X$ and $X$ has $m$ points with distances at least $2\varepsilon/L$, then $2^{m-1}$ of the functions
+$f\in\mathcal F$ with $f(x_0)=0$ have distances more than $\delta$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 Let $h$ be the level function of the shattered set $I$. For $J\subseteq I$ choose $f_J$ in the class which is on the upper side of $h$
 on $J$ and on the lower side on $I\setminus J$, with gap $\varepsilon$. If $J\ne K$, then $f_J$ and $f_K$ differ by at least $\varepsilon$ at a
 point which belongs to exactly one of $J$ and $K$. The Lipschitz functions shatter every set of points with distances at least
-$\varepsilon/L$ (van Handel, Example~7.42).
+$\varepsilon/L$ (van Handel, Example~7.42). For (2), at most one of the $m$ points has distance less than $\varepsilon/L$ from $x_0$. Leave
+it out. Add $x_0$ to the others; this set is shattered by the $L$-Lipschitz functions with values in $[0,\varepsilon]$. The levels must be
+$0$, so a function on the lower side at $x_0$ vanishes there.
 \end{proof}
+
+\begin{theorem}[Small radii and the divergence of the entropy integral]\label{thm:vanhandel:entropy-divergence}
+  \lean{Metric.eventually_le_externalCoveringNumber,
+    Metric.tendsto_externalCoveringNumber_nhdsGT_zero,
+    Metric.tendsto_coveringNumber_nhdsGT_zero,
+    Metric.exists_finset_isSeparated_card_eq,
+    Metric.exists_finset_isSeparated_card_eq_ceil,
+    Metric.setLIntegral_sqrt_log_externalCoveringNumber_eq_top,
+    BoundedContinuousFunction.setLIntegral_sqrt_log_externalCoveringNumber_eq_top_of_lipschitzWith_subset,
+    BoundedContinuousFunction.lintegral_sqrt_log_externalCoveringNumber_eq_top_of_lipschitzWith_subset,
+    BoundedContinuousFunction.lintegral_sqrt_log_externalCoveringNumber_lipschitzWith_eq_zero_eq_top}
+  \leanok
+\litsource{van Handel, Problem~5.11(b),~(c)}
+\begin{enumerate}
+\item For every set $A$ in a metric space, $N(A,\varepsilon)\to|A|$ as $\varepsilon\downarrow0$, where $|A|\in\{0,1,\dots,\infty\}$.
+\item If $N(A,\varepsilon)\ge\exp(c\,\varepsilon^{-p})$ for all small $\varepsilon>0$, with $c>0$ and $p\ge2$, then
+$\int_0^\delta\sqrt{\log N(A,\varepsilon)}\,d\varepsilon=\infty$ for every $\delta>0$.
+\item Let $K$ be a set with nonempty interior in a normed space of finite dimension $d\ge2$, let $x_0\in K$ and $L,M>0$. The entropy
+integral is infinite for every class of functions on $K$ which contains the $L$-Lipschitz functions $f:K\to[0,M]$ with $f(x_0)=0$. In particular
+this holds for all $L$-Lipschitz functions with $f(x_0)=0$, and for all those with values in $[0,M]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:lipschitz-entropy-lower}
+For (1), $n$ points of $A$ with distances more than $2\varepsilon$ need $n$ balls of radius $\varepsilon$. For (2), the integrand is at least
+$\sqrt c\,\varepsilon^{-p/2}$ and $p/2\ge1$. For (3), $K$ contains a ball, so by volume it has $m\ge c\,\varepsilon^{-d}$ points with distances
+more than $6\varepsilon/L$. By part (2) of Theorem~\ref{thm:vanhandel:lipschitz-entropy-lower} the class contains $2^{m-1}$ functions with
+distances more than $2\varepsilon$, so $N(\varepsilon)\ge2^{m-1}$, and (2) applies with $p=d$.
+\end{proof}
+
+\begin{remark}
+By part (3), the entropy integral over the whole range (Corollary~5.25 of the notes) says nothing about the Wasserstein law of large numbers
+in dimension $d\ge2$. The bound of Theorem~\ref{thm:vanhandel:improved-chaining} stops the integral at $\delta>0$.
+\end{remark}
+
+\section{The Wasserstein law of large numbers in higher dimension (van Handel, Problems~5.8 and~5.11)}
+\label{sec:vanhandel:wasserstein-lln-dimension}
+
+Let $X_1,\dots,X_n$ be pairwise independent random points with the same law $\mu$, and $\mu_n=\frac1n\sum_k\delta_{X_k}$. The space is a
+standard Borel space with a (pseudo)metric whose open sets are measurable and which is separable.
+
+\begin{theorem}[Multi-scale bound]\label{thm:vanhandel:wasserstein-multiscale}
+  \lean{MeasureTheory.integral_comp_eq_sum_measureReal_preimage_smul, MeasureTheory.exists_measurable_labels,
+    MeasureTheory.wassersteinEDist_one_le_sum_mul_sum_abs_sub}
+  \leanok
+\litsource{the chaining behind van Handel, Theorem~5.31, applied to partitions of the space; the same idea is in
+Boissard and Le~Gouic, \emph{On the mean speed of convergence of empirical and occupation measures in Wasserstein distance}, Proposition~1.1}
+For $k\le K$ let $p_k$ be a measurable label of the points with finitely many values, and let the value $i$ of $p_k$ stand for a point
+$c_k(i)$. Let $p_0$ be constant, and for $k<K$ let $p_k=T_k\circ p_{k+1}$ with $d(c_{k+1}(i),c_k(T_k(i)))\le\varepsilon_k$. If $\mu$ and $\nu$
+are probability laws and $d(x,c_K(p_K(x)))\le\varepsilon_K$ for almost all $x$ under both, then
+\[
+W_1(\mu,\nu)\le2\varepsilon_K+\sum_{k<K}\varepsilon_k\sum_i\big|\mu(p_{k+1}=i)-\nu(p_{k+1}=i)\big| .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By the duality of Kantorovich and Rubinstein it is enough to bound $\int f\,d\mu-\int f\,d\nu$ for a $1$-Lipschitz $f$. Replacing $f(x)$ by
+$f(c_K(p_K(x)))$ costs $2\varepsilon_K$. Then write $f(c_K(p_K))$ as $f(c_0(p_0))$, which is constant, plus the sum over $k<K$ of
+$h_k(p_{k+1})$ with $h_k(i)=f(c_{k+1}(i))-f(c_k(T_k(i)))$ and $|h_k|\le\varepsilon_k$.
+\end{proof}
+
+\begin{theorem}[Wasserstein law of large numbers and covering numbers]\label{thm:vanhandel:wasserstein-lln-covering}
+  \lean{MeasureTheory.lintegral_sum_enorm_measureReal_empiricalFiniteMeasure_preimage_sub_le,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_labels,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_sum_coveringNumber,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_setLIntegral}
+  \leanok
+\litsource{compare Boissard and Le~Gouic, Proposition~1.1, which treats $W_p$ for all $p\ge1$ with other constants}
+Let $\mu(A)=1$ and let one ball of radius $D$ with centre in $A$ cover $A$. Then for $0<\delta\le D$
+\[
+\mathbf E\,W_1(\mu_n,\mu)\le8\delta+4\int_\delta^D\sqrt{\frac{N(A,\varepsilon)}n}\,d\varepsilon .
+\]
+More precisely, for all scales $\varepsilon_0,\dots,\varepsilon_K$ with $N(A,\varepsilon_0)\le1$ and $\varepsilon_k>0$ for $k<K$,
+$\mathbf E\,W_1(\mu_n,\mu)\le2\varepsilon_K+\sum_{k<K}\varepsilon_k\sqrt{N(A,\varepsilon_{k+1})/n}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:wasserstein-multiscale, lem:vanhandel:empirical-variance, lem:vanhandel:entropy-sum}
+Let $C_k$ be a smallest net of $A$ at scale $\varepsilon_k$. Label $x$ at level $K$ by a point of $C_K$ close to $x$, and at level $k<K$ by a
+point of $C_k$ close to its label at level $k+1$. For a label with $m$ values, Lemma~\ref{lem:vanhandel:empirical-variance} and the
+Cauchy--Schwarz inequality give $\mathbf E\sum_i|\mu_n(p=i)-\mu(p=i)|\le\sum_i\sqrt{\mu(p=i)/n}\le\sqrt{m/n}$. Insert this in
+Theorem~\ref{thm:vanhandel:wasserstein-multiscale}. For the integral take $\varepsilon_k=2^{-k}D$ and compare the sum with the integral.
+\end{proof}
+
+\begin{theorem}[Rates by dimension]\label{thm:vanhandel:wasserstein-lln-dimension}
+  \lean{MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_lt_two,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_eq_two,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_two_lt,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_finrank_eq_two,
+    MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le_of_two_lt_finrank}
+  \leanok
+\litsource{van Handel, Problem~5.11(d), with explicit constants and for metric spaces of any dimension; compare Boissard and Le~Gouic,
+Corollary~1.2}
+Let $\mu(A)=1$, let one ball of radius $D$ with centre in $A$ cover $A$, and let $N(A,\varepsilon)\le C(D/\varepsilon)^d$ for
+$0<\varepsilon\le D$, with real $C\ge0$ and $d$. Then
+\[
+\mathbf E\,W_1(\mu_n,\mu)\le
+\begin{cases}
+\dfrac{8\sqrt C}{2-d}\,D\,n^{-1/2},&d<2,\\[2mm]
+(8+2\sqrt C\log n)\,D\,n^{-1/2},&d=2,\\[1mm]
+\Big(8+\dfrac{8\sqrt C}{d-2}\Big)D\,n^{-1/d},&d>2.
+\end{cases}
+\]
+If $\mu$ is carried by a ball of radius $r$ in a normed space of dimension $m$, the last two bounds hold with $d=m$, $D=2r$ and $C=2^m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:wasserstein-lln-covering, lem:vanhandel:covering-ball}
+In Theorem~\ref{thm:vanhandel:wasserstein-lln-covering} let $\delta\to0$ for $d<2$, and take $\delta=Dn^{-1/2}$ for $d=2$ and $\delta=Dn^{-1/d}$ for
+$d>2$. For a ball use Lemma~\ref{lem:vanhandel:covering-ball}(1): $1+2r/\varepsilon\le4r/\varepsilon$ for $\varepsilon\le2r$.
+\end{proof}
+
+\begin{theorem}[The rate $n^{-1/d}$ is optimal]\label{thm:vanhandel:wasserstein-lln-lower}
+  \lean{MeasureTheory.measure_infEDist_lt_le_card_mul, MeasureTheory.mul_one_sub_mul_rpow_le_wassersteinQuantizationError,
+    MeasureTheory.rpow_mul_rpow_le_wassersteinQuantizationError,
+    MeasureTheory.rpow_mul_rpow_le_wassersteinEDist_empiricalFiniteMeasure,
+    MeasureTheory.mul_one_sub_mul_le_lintegral_iInf_edist, MeasureTheory.measure_eball_le_of_le_smul_addHaar}
+  \leanok
+\litsource{van Handel, Problem~5.11(e) and~(f), for $W_p$ and for any $n$ points}
+Let $d>0$ and let every ball of radius $\varepsilon$ have $\mu$-mass at most $C\varepsilon^d$, for all $\varepsilon\ge0$.
+\begin{enumerate}
+\item Every law $\nu$ carried by $n$ points satisfies $W_p(\mu,\nu)\ge2^{-1/p}(2nC)^{-1/d}$ for $0<p<\infty$. In particular this
+holds for the empirical measure of any $n$ points, random or not.
+\item If $\mu$ has density at most $M$ with respect to a Haar measure $\lambda$ on a normed space of dimension $d$, the assumption holds with
+$C=M\lambda(B(0,1))$.
+\item If the points $X_1,\dots,X_n$ have law $\mu$, then $\mathbf E\min_kd(x,X_k)\ge r(1-n\,\mu(B(x,r)))$ for all $x$ and $r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s$ be a set of $n$ points. The points at distance less than $r$ from $s$ have mass at most $nCr^d$. In a coupling of $\mu$ with a law on
+$s$ the other points move at least $r$, so $W_p(\mu,\nu)\ge r(1-nCr^d)^{1/p}$. Take $nCr^d=\frac12$. For (3) use Markov's
+inequality for $\min_kd(x,X_k)$ and a union bound. No independence is needed.
+\end{proof}
+
+\begin{remark}
+Problem~5.11(d) suggests to combine Theorem~\ref{thm:vanhandel:improved-chaining} with the entropy of the Lipschitz functions on the cube
+(Problem~5.8(a)). Here the space is partitioned instead of the class of functions, so that the entropy of the class is not needed, and
+pairwise independence is enough. The one-scale method of Lemma~5.7, asked for in Problem~5.8(b), minimizes
+$\varepsilon+n^{-1/2}\varepsilon^{-d/2}$ and gives only the rate $n^{-1/(d+2)}$; it is not formalized. The lower bound shows that $n^{-1/d}$ is
+optimal for bounded densities when $d\ge3$. Problem~5.8(a) is Theorem~\ref{thm:vanhandel:lipschitz-entropy-connected}, and
+Problem~5.11(b),~(c) is Theorem~\ref{thm:vanhandel:entropy-divergence}.
+\end{remark}
 
 \section{Stationary Gaussian processes (van Handel, Theorem~6.16)}
 
@@ -3631,7 +4091,7 @@ bound, and Corollaries~7.47--7.49, are in the next section.
 \litsource{van Handel, Corollary~5.25, as used in the proof of Corollary~7.18}
 Let $S\subseteq\mathbb R^n$ be countable, $v_0\in S$ and $\sigma$ a uniform sign vector. Then
 \[
-\mathbf E\sup_{v\in S}\langle\sigma,v-v_0\rangle\le100\int_0^\infty\sqrt{\log N(S,\varepsilon)}\,d\varepsilon,
+\mathbf E\sup_{v\in S}\langle\sigma,v-v_0\rangle\le9\int_0^\infty\sqrt{\log N(S,\varepsilon)}\,d\varepsilon,
 \]
 where $N(S,\varepsilon)$ is the external covering number for the Euclidean distance.
 \end{lemma}
@@ -3651,7 +4111,7 @@ of law $\mu$, and suppose that every $\varepsilon/34$-shattered set has at most 
 $0<\varepsilon<1$. Then
 \[
 \mathbf E\sup_t\Big|\sum_{i\le n}(f_t(X_i)-\mu f_t)\Big|
-\le200\sqrt n\int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon.
+\le18\sqrt n\int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon.
 \]
 \end{theorem}
 \begin{proof}
@@ -3673,11 +4133,11 @@ Let $\mathcal F$ be any non-empty class of functions with $|f|\le1$ and $d$ as i
 Theorem~\ref{thm:vanhandel:uniform-law-dimension}. For all $x_1,\dots,x_n$, $n\ge1$, the empirical Rademacher
 complexity satisfies
 \[
-\widehat{\mathfrak R}_x(\mathcal F)\le\frac{100}{\sqrt n}
+\widehat{\mathfrak R}_x(\mathcal F)\le\frac9{\sqrt n}
 \int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
 \]
 For the indicators of any non-empty class of sets of VC dimension at most $d$,
-$\widehat{\mathfrak R}_x\le1200\sqrt{(d+1)/n}$. No measurability or countability is assumed.
+$\widehat{\mathfrak R}_x\le108\sqrt{(d+1)/n}$. No measurability or countability is assumed.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3694,7 +4154,7 @@ Theorem~\ref{thm:vanhandel:uniform-law-dimension}, with every set measurable.
 Let $C$ be a countable non-empty class of measurable sets of VC dimension at most $d$, $\mu_n$ the empirical
 measure of $n\ge1$ independent points of law $\mu$. Then
 \[
-\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le2400\sqrt{\frac{d+1}n}.
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le216\sqrt{\frac{d+1}n}.
 \]
 \end{theorem}
 \begin{proof}
@@ -3735,7 +4195,7 @@ is measurable.
 Let $x$ be a random vector of a Euclidean space $E$ of dimension $m$ such that $\langle u,x\rangle$ is sub-Gaussian with variance
 proxy $\|u\|^2$ for every $u\in E$. Then $\mathbf E\|x\|\le\sqrt m$, and for every $A\subseteq E$ and $\delta\ge0$
 \[
-\mathbf E\sup_{u\in A}\langle u,x\rangle\le2\delta\sqrt m+400\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
+\mathbf E\sup_{u\in A}\langle u,x\rangle\le2\delta\sqrt m+9\int_\delta^\infty\sqrt{\log N(A,\varepsilon)}\,d\varepsilon.
 \]
 The coordinates of $x$ need not be independent. Independent signs and independent standard Gaussian variables are examples.
 \end{lemma}
@@ -3758,8 +4218,8 @@ Lemma~\ref{lem:vanhandel:subgaussian-width}. If $\mathcal F$ shatters at scale $
 for $\delta\ge0$
 \[
 \mathbf E\sup_{f\in\mathcal F}\sum_{i=1}^n\xi_if(z_i)
-\le2n\delta+400\sqrt n\int_\delta^1\sqrt{60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon
-\le2n\delta+4800\sqrt{n\,d(\delta)}.
+\le2n\delta+9\sqrt n\int_\delta^1\sqrt{60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon
+\le2n\delta+108\sqrt{n\,d(\delta)}.
 \]
 \end{theorem}
 \begin{proof}
@@ -3791,16 +4251,16 @@ finitely many functions are used, one for each subset of $I$.
     FunctionClass.Shatters.card_le_div_sq_of_convexHull}
   \leanok
   \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:random-sum-lower}
-\litsource{van Handel, Problem~7.13(f), with $L=10000$}
+\litsource{van Handel, Problem~7.13(f), with $L=352$}
 Let $\mathcal F$ be a class of functions with values in $[-1,1]$ which shatters at scale $\varepsilon>0$ only sets of at most $d$ points. Then
-the convex hull of $\mathcal F$ shatters at scale $10000\,\varepsilon$ only sets of at most $d/\varepsilon^2$ points.
+the convex hull of $\mathcal F$ shatters at scale $352\,\varepsilon$ only sets of at most $d/\varepsilon^2$ points.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:random-sum-lower}
-Let the convex hull shatter $I$, $|I|=n$, at scale $10000\,\varepsilon$, and take independent signs as weights, so $\mathbf E|\xi_x|=1$. The sum is
+Let the convex hull shatter $I$, $|I|=n$, at scale $352\,\varepsilon$, and take independent signs as weights, so $\mathbf E|\xi_x|=1$. The sum is
 linear in $f$, so its expected supremum is the same over $\mathcal F$ and over the convex hull. With $\delta=34\varepsilon$ the two bounds give
-$5000\,\varepsilon n\le68\,\varepsilon n+4800\sqrt{nd}$. Hence $\varepsilon n\le\sqrt{nd}$, which is the claim.
+$176\,\varepsilon n\le68\,\varepsilon n+108\sqrt{nd}$. Hence $\varepsilon n\le\sqrt{nd}$, which is the claim.
 \end{proof}
 
 \begin{theorem}[The convex hull of the indicators of points]\label{thm:vanhandel:shatter-hull-points}
@@ -3862,7 +4322,7 @@ functional $\varphi_v$ of norm at most one with $\varphi_v(v)=\|v\|$. Then $\|Y\
   \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:l1-shattering, lem:vanhandel:expected-norm}
 \litsource{van Handel, Problem~7.14, with explicit constants; the theorem is due to Elton}
 Let $x_1,\dots,x_n$ be vectors of norm at most one in a real normed space, $\delta>0$, and let $\sigma$ be a uniform sign vector with
-$\mathbf E\|\sum_i\sigma_ix_i\|\ge\delta n$. Then there is $I\subseteq\{1,\dots,n\}$ with $|I|\ge(\delta/9600)^2n$ such that
+$\mathbf E\|\sum_i\sigma_ix_i\|\ge\delta n$. Then there is $I\subseteq\{1,\dots,n\}$ with $|I|\ge(\delta/216)^2n$ such that
 \[
 \frac\delta{272}\sum_{i\in I}|a_i|\le\Bigl\|\sum_{i\in I}a_ix_i\Bigr\|\le\sum_{i\in I}|a_i|\qquad\text{for all }a.
 \]
@@ -3873,7 +4333,7 @@ The same holds if $\sigma$ is any random vector as in Lemma~\ref{lem:vanhandel:s
   \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:l1-shattering, lem:vanhandel:expected-norm}
 Let $\mathcal F$ be the class of Theorem~\ref{thm:vanhandel:l1-shattering} and $I$ a largest set which it shatters at scale $2\delta/272=(\delta/4)/34$. By
 Lemma~\ref{lem:vanhandel:expected-norm} and Theorem~\ref{thm:vanhandel:random-sum-upper} with $\delta/4$ in place of $\delta$,
-$\delta n\le\frac12\delta n+4800\sqrt{n|I|}$, so $|I|\ge(\delta/9600)^2n$. Theorem~\ref{thm:vanhandel:l1-shattering} gives the lower bound, and the upper bound is
+$\delta n\le\frac12\delta n+108\sqrt{n|I|}$, so $|I|\ge(\delta/216)^2n$. Theorem~\ref{thm:vanhandel:l1-shattering} gives the lower bound, and the upper bound is
 the triangle inequality.
 \end{proof}
 

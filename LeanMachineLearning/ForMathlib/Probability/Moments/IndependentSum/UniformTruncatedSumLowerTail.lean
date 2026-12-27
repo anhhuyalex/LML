@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
 # Uniform lower tail of a truncated sum over a ball
@@ -39,16 +39,20 @@ private theorem exists_finset_net_closedBall (z₀ : E) {ρ ε : ℝ} (hρ : 0 �
     ∃ A : Finset E, (∀ v ∈ A, v ∈ Metric.closedBall z₀ ρ) ∧
       (∀ z ∈ Metric.closedBall z₀ ρ, ∃ v ∈ A, ‖z - v‖ ≤ 2 * ε) ∧
         Real.log A.card ≤ finrank ℝ E * Real.log (1 + ρ / ε) := by
-  classical
-  obtain ⟨A, hAr, hAc, hAn⟩ := exists_finset_closedBall_net E hρ hε
-  refine ⟨A.image (· + z₀), fun v hv => ?_, fun z hz => ?_, ?_⟩
-  · obtain ⟨a, ha, rfl⟩ := mem_image.1 hv
-    simpa [dist_eq_norm] using hAr a ha
-  · obtain ⟨a, ha, haz⟩ := hAn (z - z₀) (by simpa [dist_eq_norm] using hz)
-    exact ⟨a + z₀, mem_image_of_mem _ ha, by rwa [show z - (a + z₀) = z - z₀ - a by abel]⟩
-  · obtain ⟨a, ha, -⟩ := hAn 0 (by simpa using hρ)
-    rw [card_image_of_injective _ (add_left_injective z₀), ← Real.log_pow]
-    exact Real.log_le_log (by exact_mod_cast card_pos.2 ⟨a, ha⟩) hAc
+  obtain ⟨A, hAr, hAn, hAc⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall (E := E) (x := z₀)
+    (r := ⟨ρ, hρ⟩) (ε := ⟨2 * ε, by positivity⟩) (NNReal.coe_ne_zero.1 (mul_pos two_pos hε).ne')
+    Set.Subset.rfl
+  have hval : 1 + 2 * ρ / (2 * ε) = 1 + ρ / ε := by rw [mul_div_mul_left _ _ two_ne_zero]
+  refine ⟨A, fun v hv => hAr hv, fun z hz => ?_, ?_⟩
+  · obtain ⟨v, hv, hzv⟩ := hAn hz
+    refine ⟨v, hv, ?_⟩
+    have h : edist z v ≤ ENNReal.ofReal (2 * ε) := by
+      rw [ENNReal.ofReal_eq_coe_nnreal (by positivity)]
+      exact hzv
+    rwa [edist_dist, ENNReal.ofReal_le_ofReal_iff (by positivity), dist_eq_norm] at h
+  · obtain ⟨v, hv, -⟩ := hAn (Metric.mem_closedBall_self hρ)
+    rw [← Real.log_pow, ← hval]
+    exact Real.log_le_log (by exact_mod_cast card_pos.2 ⟨v, hv⟩) hAc
 
 /-- **Uniform lower tail over a ball (Talagrand, Proposition 4.3.8).** Let `η i` be independent
 random vectors with `E ⟪η i, w⟫² ≤ q ‖w‖²`, `0 ≤ d ≤ 1`, and suppose that `∑ ⟪η i ω, w⟫² ≤ Λ ‖w‖²`

@@ -10,32 +10,26 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 
 /-!
-# Dudley's entropy integral on a pseudometric space
+# The tail of a supremum and the entropy integral
 
 Let `X t`, `t : T`, be indexed by a pseudometric space, with sub-Gaussian increments of variance
-proxy `dist s t ^ 2`, and let `s` be a countable set of points. Then
-`𝔼 sup_{t ∈ s} (X t - X t₀)₊ ≤ 100 ∫ √(log N(ε)) dε`, where `N(ε)` is the external covering number
-of `s`. The increments need no Gaussian process behind them: only the metric and the tail of each
-increment enter. The integrand is `⊤` where there is no finite cover.
+proxy `dist s t ^ 2`, and let `s` be a countable set of points within distance `D` of `t₀ ∈ s`. Then
+`ℙ(sup_{t ∈ s} (X t - X t₀) > 60 ∫ √(log N(ε)) dε + 15 x D) ≤ exp (-x²)` for `x ≥ 1`, where `N(ε)`
+is the external covering number of `s`. Dudley's bound for the expected supremum is in
+`LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining`.
 
 The proof compares the chaining sum over the entropy numbers `e n`, the least radii at which `s`
 is covered by `2 ^ 2 ^ n` balls, with the integral: `√(2 ^ n) ≤ (5 / 4) √(log N(ε))` for
 `ε < e n`.
 
-The same radii give the tail: `ℙ(sup (X t - X t₀) > 60 ∫ √(log N) + 15 x D) ≤ exp (-x²)` for
-`x ≥ 1`, where `D` bounds the distance to `t₀`.
-
 ## Main results
 
-* `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber`
 * `ProbabilityTheory.measure_exists_lintegral_coveringNumber_lt_sub_le`
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 5.25 and
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Theorem 5.29 and
   Section 6.4.
-* R. M. Dudley, *The sizes of compact subsets of Hilbert space and continuity of Gaussian
-  processes*, J. Functional Analysis 1 (1967).
 -/
 
 public section
@@ -46,22 +40,6 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 variable {T : Type*} [PseudoMetricSpace T] {s : Set T}
-
-/-- The radius of `s` around one of its points is at most ten times the entropy integral. -/
-private lemma iSup_edist_le_lintegral_coveringNumber {t₀ : T} (ht₀ : t₀ ∈ s) :
-    ⨆ t ∈ s, edist t t₀ ≤ 10 * ∫⁻ ε in Ioi (0 : ℝ),
-      (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-  let σ (n : ℕ) : ℝ≥0∞ := if n = 0 then (⨆ t ∈ s, edist t t₀) / 2 else 0
-  have hσ (n : ℕ) (ε : ℝ≥0) (hε : (ε : ℝ≥0∞) < σ n) :
-      ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε s := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact two_le_externalCoveringNumber ht₀ hε
-    simp [σ, hn] at hε
-  have h := (le_tsum _ 0).trans (tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log hσ)
-  simp only [σ, pow_zero, NNReal.sqrt_one, ENNReal.coe_one, one_mul, ite_eq_left] at h
-  have h2 := mul_le_mul_right h 2
-  rwa [ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top, ← mul_assoc,
-    show (2 : ℝ≥0∞) * 5 = 10 by norm_num] at h2
 
 /-- The radii of the chaining nets, with the sum controlled by the entropy integral and each
 radius by the radius of `s` around `t₀`. -/
@@ -111,36 +89,6 @@ private lemma exists_nets_of_lintegral_coveringNumber {t₀ : T} (ht₀ : t₀ �
     _ = 20 * I + 4 * η := by ring
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : T → Ω → ℝ}
-
-/-- **Dudley's entropy integral** ([van Handel], Corollary 5.25 and Section 6.4) on a pseudometric
-space: if the increments `X s - X t` are sub-Gaussian with variance proxy `dist s t ^ 2`, then for
-a countable set `s` of points containing `t₀`, the expected supremum of `X t - X t₀` over `t ∈ s`
-is at most `100 ∫ √(log N(ε)) dε`, where `N(ε)` is the external covering number of `s`. -/
-theorem lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber (hs : s.Countable) {t₀ : T}
-    (ht₀ : t₀ ∈ s) (h : ∀ a b, HasSubgaussianMGF (fun ω => X a ω - X b ω) (nnDist a b ^ 2) μ) :
-    ∫⁻ ω, ⨆ t ∈ s, ENNReal.ofReal (X t ω - X t₀ ω) ∂μ ≤
-      100 * ∫⁻ ε in Ioi (0 : ℝ),
-        (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
-  set I := ∫⁻ ε in Ioi (0 : ℝ),
-    (ENNReal.log (externalCoveringNumber ε.toNNReal s : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) with hI
-  rcases eq_or_ne I ∞ with hItop | hItop
-  · simp [hItop]
-  refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  have hDtop : ⨆ t ∈ s, edist t t₀ ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hItop)
-      (iSup_edist_le_lintegral_coveringNumber ht₀)
-  have hD (t : T) (ht : t ∈ s) : nnDist t t₀ ≤ (⨆ t ∈ s, edist t t₀).toNNReal := by
-    rw [← ENNReal.coe_le_coe, ← eDist_nnDist, ENNReal.coe_toNNReal hDtop]
-    exact le_iSup₂ (f := fun t (_ : t ∈ s) => edist t t₀) t ht
-  obtain ⟨r, C, hcard, h0, hcov, -, hsum⟩ := exists_nets_of_lintegral_coveringNumber ht₀ hD
-    (div_pos hη (by norm_num : (0 : ℝ≥0) < 20)) hItop
-  refine (lintegral_iSup_ofReal_sub_le_tsum_radius hs h hcard h0 hcov).trans ?_
-  refine (mul_le_mul_right hsum 5).trans_eq ?_
-  have h20 : (20 : ℝ≥0∞) * (η / 20 : ℝ≥0) = η := by
-    rw [ENNReal.coe_div (by norm_num), ENNReal.coe_ofNat,
-      ENNReal.mul_div_cancel (by norm_num) ENNReal.ofNat_ne_top]
-  rw [← hI, ← h20]
-  ring
 
 /-- A strict inequality in `ℝ≥0∞` leaves room for a small multiple of any constant. -/
 private lemma exists_nnreal_add_lt_of_lt (c : ℝ≥0) {a b : ℝ≥0∞} (h : a < b) :

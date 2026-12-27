@@ -95,6 +95,6 @@ theorem expectedSup_strongDual_closedBall (hY : Integrable Y μ) :
     mem_closedBall_zero_iff.2 (hball φ (Finset.mem_coe.1 hφ))
   refine add_le_add_left ?_ _
   rw [expectedSup_def]
-  exact le_iSup₂_of_le G hG (le_iSup_of_le hGB le_rfl)
+  exact ofReal_integral_sup'_le_expectedSup hG hGB
 
 end ProbabilityTheory
