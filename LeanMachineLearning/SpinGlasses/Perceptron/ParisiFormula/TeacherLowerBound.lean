@@ -248,7 +248,7 @@ private theorem integral_log_sum_exp_penalty_le {N M : ℕ} (hN : N ≠ 0)
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])) +
             (Real.log 2 + N * ((r * C) ^ 2 / (4 * a))) := by
   have hgm := measurable_activationAt hum s
-  rw [← integral_log_sum_exp_slice_resampled_eq (f := activationAt[u, s]) hgm hN]
+  rw [← integral_log_sum_exp_mem_resampled_eq (f := activationAt[u, s]) hgm hN M τ (Icc _ _)]
   have hI := integrable_log_sum_exp fun σ : overlapSlice[N, τ, s - ρ, s + ρ] =>
     integrable_finsetSum (μ := Measure.pi fun _ : Fin M =>
       typedPatternLaw[ν.prod (gaussianReal 0 1), N]) Finset.univ fun i _ =>
@@ -277,8 +277,8 @@ private theorem integral_log_sum_exp_slice_le_of_meanDist_le {g : Θ → ℝ →
       (∫ x, Real.log (∑ σ : overlapSlice[N, τ, b, b'],
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])) + Real.exp (2 * B) * (M * δ) := by
-  rw [← integral_log_sum_exp_slice_resampled_eq hgm hN,
-    ← integral_log_sum_exp_slice_resampled_eq hfm hN]
+  rw [← integral_log_sum_exp_mem_resampled_eq hgm hN M τ (Icc _ _),
+    ← integral_log_sum_exp_mem_resampled_eq hfm hN M τ (Icc _ _)]
   have h := abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le
     (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
     (g := fun _ (σ : overlapSlice[N, τ, b, b']) => resampledEnergy[N, f, τ] σ.val)
@@ -439,7 +439,7 @@ private theorem sub_le_integral_log_sum_exp_slice {N M : ℕ} {c ε : ℝ} (hN :
   have hN' : (0 : ℝ) < N := by positivity
   have hr0 : 0 ≤ r := (by positivity : 0 ≤ (M : ℝ) / N).trans hM
   have := nonempty_nonTeacher_of_four_le hN (fun _ : Fin N => (1 : ℤˣ))
-  rw [integral_log_sum_exp_slice_teacher_eq hfm M τ fun _ => 1]
+  rw [integral_log_sum_exp_mem_teacher_eq hfm M τ (fun _ => 1) (Icc _ _)]
   obtain ⟨σ₀, hσ₀⟩ := exists_overlap_mem_Icc hN0 (fun _ => 1) hs
   have : Nonempty overlapSlice[N, fun _ => (1 : ℤˣ), s, s + 2 / N] := ⟨⟨σ₀, hσ₀⟩⟩
   have hNρ : 2 / (N : ℝ) ≤ ρ := (div_le_iff₀ hN').2 hρ

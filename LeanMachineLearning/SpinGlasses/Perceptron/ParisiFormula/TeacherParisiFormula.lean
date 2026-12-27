@@ -384,6 +384,23 @@ theorem teacherParisiValue_map [IsProbabilityMeasure ν] {T : Type*} [Measurable
   rw [teacherParisiValue_def, teacherParisiValue_def]
   exact congrArg EReal.toReal (iInf_congr fun q => iInf_congr fun hq => by rw [h q hq])
 
+omit [IsProbabilityMeasure ν] in
+/-- **The type of a pattern can be replaced by a sequence of bits:** a bounded measurable activation
+function depends on the type only through a measurable sequence of bits. -/
+theorem exists_eq_comp_bool_sequence (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hC : ∀ θ z y, |f θ z y| ≤ C) :
+    ∃ (t : Θ → ℕ → Bool) (g : (ℕ → Bool) → ℝ → ℝ → ℝ), Measurable t ∧
+      (Measurable fun x : (ℕ → Bool) × ℝ × ℝ => g x.1 x.2.1 x.2.2) ∧ (∀ b z y, |g b z y| ≤ C) ∧
+        f = fun θ => g (t θ) := by
+  obtain ⟨t, r, F, ht, hr, hF, he⟩ := hf.exists_eq_measurable_comp_prodMap
+  refine ⟨t, fun b z y => max (min (F (b, r (z, y))) C) (-C), ht,
+    ((hF.comp (by fun_prop)).min measurable_const).max measurable_const, fun b z y =>
+      abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (neg_le_self C.coe_nonneg)⟩, ?_⟩
+  funext θ z y
+  have h := abs_le.1 (hC θ z y)
+  have h' : F (t θ, r (z, y)) = f θ z y := (congrFun he (θ, z, y)).symm
+  simp only [h', min_eq_left h.2, max_eq_left h.1]
+
 /-- **The Parisi formula for the Ising perceptron with labels given by a teacher.** The energy of
 `σ` for the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher,
 `f` is bounded and measurable, and `M N / N → α > 0`. Then the mean free energy per spin converges
@@ -399,18 +416,7 @@ theorem tendsto_integral_isingPatternFreeEnergy_teacher
         (𝓝 (max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
           (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
             (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)))) := by
-  -- the type can be replaced by a sequence of bits
-  obtain ⟨t, r, F, ht, hr, hF, he⟩ := hf.exists_eq_measurable_comp_prodMap
-  set g : (ℕ → Bool) → ℝ → ℝ → ℝ := fun b z y => max (min (F (b, r (z, y))) C) (-C) with hg
-  have hgm : Measurable fun x : (ℕ → Bool) × ℝ × ℝ => g x.1 x.2.1 x.2.2 :=
-    ((hF.comp (by fun_prop)).min measurable_const).max measurable_const
-  have hgC (b : ℕ → Bool) (z y : ℝ) : |g b z y| ≤ C :=
-    abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (neg_le_self C.coe_nonneg)⟩
-  have hfg : f = fun θ => g (t θ) := by
-    funext θ z y
-    have h := abs_le.1 (hC θ z y)
-    have h' : F (t θ, r (z, y)) = f θ z y := (congrFun he (θ, z, y)).symm
-    simp only [hg, h', min_eq_left h.2, max_eq_left h.1]
+  obtain ⟨t, g, ht, hgm, hgC, hfg⟩ := exists_eq_comp_bool_sequence hf hC
   subst hfg
   have := (Measure.isProbabilityMeasure_map_iff ht.aemeasurable).2 ‹IsProbabilityMeasure ν›
   have hend (u : ℝ) : ∫ b, g b.1 b.2 (u * b.2) ∂(ν.map t).prod (gaussianReal 0 1) =

@@ -31,6 +31,8 @@ bounds are combined to a bound for all configurations.
 
 ## Main results
 
+* `SpinGlasses.eventually_integral_log_sum_exp_mem_resampled_le`: from the free energies at fixed
+  overlaps to the configurations with an overlap in a set.
 * `SpinGlasses.eventually_integral_isingPatternFreeEnergy_resampled_le`: from the free energies at
   fixed overlaps to the total free energy.
 * `SpinGlasses.eventually_integral_isingPatternFreeEnergy_teacher_le`: the upper bound for all
@@ -331,6 +333,73 @@ theorem eventually_inv_mul_sliceMean_le_of_sq_eq_one
         ring
     _ ≤ B + η := by linarith [hB (s N) hmem]
 
+/-- **From the free energies at fixed overlaps to a set of overlaps.** Let `K ⊆ [-1, 1]` be closed,
+and let the sets `I N` be eventually in every neighbourhood of `K`, for example `I N = K`. Suppose
+that the free energy per spin at overlaps that converge to a number in `K` is eventually at most
+`B + η` for every `η > 0`. Then the same holds for the free energy of all configurations with an
+overlap in `I N`, if there is one. -/
+theorem eventually_integral_log_sum_exp_mem_resampled_le
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C) {α : ℝ}
+    {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {K : Set ℝ}
+    (hK : IsClosed K) (hK1 : K ⊆ Icc (-1) 1) {I : ℕ → Set ℝ} [∀ N, DecidablePred (· ∈ I N)]
+    (hI : Tendsto I atTop (𝓝ˢ K).smallSets)
+    (hne : ∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N) {B : ℝ}
+    (hB : ∀ s₀ ∈ K, ∀ s : ℕ → ℝ,
+      (∀ᶠ N in atTop, ∃ σ : Fin N → ℤˣ, overlap[N, (1 : Fin N → ℤˣ), σ] = s N) →
+      Tendsto s atTop (𝓝 s₀) → ∀ η > 0, ∀ᶠ N : ℕ in atTop,
+        (N : ℝ)⁻¹ * sliceMean[ν, N, M N, f, s N] ≤ B + η) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ N : ℕ in atTop, (N : ℝ)⁻¹ * ∫ x, Real.log (
+      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N}, Real.exp (-Real.log (2 ^ N) +
+        ∑ a : Fin (M N), resampledEnergy[N, f, (1 : Fin N → ℤˣ)] σ.val (x a)))
+        ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) ≤
+          B + η := by
+  have hall := (isCompact_Icc.of_isClosed_subset hK hK1).eventually_forall_mem_of_forall_tendsto hI
+    (W := fun N => Set.range fun σ : Fin N → ℤˣ => overlap[N, (1 : Fin N → ℤˣ), σ])
+    (P := fun N s => (N : ℝ)⁻¹ * sliceMean[ν, N, M N, f, s] ≤ B + η / 2) (fun a ha => by
+      obtain ⟨s, hs, hlim⟩ := exists_tendsto_overlap_one (hK1 ha)
+      exact ⟨s, .of_forall hs, hlim⟩) fun a ha s hs hlim => hB a ha s hs hlim _ (half_pos hη)
+  have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (N + 1)) atTop (𝓝 0) := by
+    refine ((Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 1 one_ne_zero).comp
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).congr fun N => ?_
+    simp [div_eq_inv_mul]
+  obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hlog
+    (hM.mul_const ((C : ℝ) ^ 2)) (half_pos hη)
+  filter_upwards [hall, ht, eventually_ne_atTop 0, hne] with N hN htN hN0 ⟨σ₀, hσ₀⟩
+  have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
+  have : Nonempty {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N} := ⟨⟨σ₀, hσ₀⟩⟩
+  have hmain := integral_log_sum_exp_add_sum_le_of_forall_fiber
+    (S := {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N})
+    (μ := fun _ : Fin (M N) => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
+    (C := fun _ => (C : ℝ)) (v := M N * C ^ 2)
+    (fun _ σ => measurable_resampledEnergy hf (1 : Fin N → ℤˣ) σ.val) (fun _ _ _ => hC _ _ _)
+    (fun _ => -Real.log (2 ^ N)) (by simp) (fun σ => overlap[N, (1 : Fin N → ℤˣ), σ.val])
+    (B := N * (B + η / 2)) (fun s hs => ?_) ht0 ht1
+  · rw [inv_mul_le_iff₀ hN1]
+    refine hmain.trans ?_
+    have hcard : Real.log (((Finset.univ : Finset {σ : Fin N → ℤˣ //
+        overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N}).image fun σ =>
+          overlap[N, (1 : Fin N → ℤˣ), σ.val]).card : ℝ) ≤ Real.log (N + 1) := by
+      refine Real.log_le_log (Nat.cast_pos.2 (Finset.univ_nonempty.image _).card_pos) ?_
+      refine le_trans (Nat.cast_le.2 (Finset.card_le_card fun s hs => ?_))
+        (by exact_mod_cast card_image_overlap_le (1 : Fin N → ℤˣ))
+      obtain ⟨σ, -, rfl⟩ := Finset.mem_image.1 hs
+      exact Finset.mem_image_of_mem _ (Finset.mem_univ σ.val)
+    have h1 := div_le_div_of_nonneg_right hcard ht0.le
+    have h2 := mul_le_mul_of_nonneg_left htN.le hN1.le
+    have h3 : (N : ℝ) * ((N : ℝ)⁻¹ * Real.log (N + 1) / t + (M N : ℝ) / N * C ^ 2 * t / 2) =
+        Real.log (N + 1) / t + M N * C ^ 2 * t / 2 := by field_simp
+    push_cast
+    linarith
+  · obtain ⟨σ, -, rfl⟩ := Finset.mem_image.1 hs
+    refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun x => congrArg Real.log ?_)))
+      ((inv_mul_le_iff₀ hN1).1 (hN _ σ.property ⟨σ.val, rfl⟩))
+    refine Finset.sum_nbij Subtype.val (fun ρ hρ => ?_) Subtype.val_injective.injOn (fun ρ hρ => ?_)
+      fun _ _ => rfl
+    · simpa using hρ
+    · have hρ' : overlap[N, (1 : Fin N → ℤˣ), ρ] = overlap[N, (1 : Fin N → ℤˣ), σ.val] := by
+        simpa using hρ
+      exact ⟨⟨ρ, hρ' ▸ σ.property⟩, by simpa using hρ', rfl⟩
+
 /-- **From the free energies at fixed overlaps to the total free energy.** Suppose that the free
 energy per spin at overlaps that converge to a number in `(-1, 1)` is eventually at most `B + η`
 for every `η > 0`, and that `α 𝔼 f θ z (± z) - log 2 ≤ B`. Then the mean free energy per spin of all
@@ -355,45 +424,21 @@ theorem eventually_integral_isingPatternFreeEnergy_resampled_le
     · rcases eq_or_eq_neg_of_sq_eq_sq s 1 (by rw [h, one_pow]) with rfl | rfl
       · simpa using hB1
       · simpa using hB2
-  have hall : ∀ᶠ N : ℕ in atTop, ∀ s ∈ Set.range fun σ : Fin N → ℤˣ =>
-      overlap[N, (1 : Fin N → ℤˣ), σ], (N : ℝ)⁻¹ * sliceMean[ν, N, M N, f, s] ≤ B + η / 2 := by
-    refine isCompact_Icc.isSeqCompact.eventually_forall_mem_of_forall_tendsto (K := Icc (-1 : ℝ) 1)
-      (fun N => ?_) (fun a ha => ?_) fun a ha s hs hlim => ?_
-    · rintro _ ⟨σ, rfl⟩
-      exact abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) (1 : Fin N → ℤˣ) σ)
-    · obtain ⟨s, hs, hlim⟩ := exists_tendsto_overlap_one ha
-      exact ⟨s, .of_forall hs, hlim⟩
-    · rcases ((sq_le_one_iff_abs_le_one a).2 (abs_le.2 ha)).lt_or_eq with h | h
-      · exact hB a h s hs hlim _ (half_pos hη)
-      · exact eventually_inv_mul_sliceMean_le_of_sq_eq_one hf hC hM hmean h hlim hs (half_pos hη)
-  have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (N + 1)) atTop (𝓝 0) := by
-    refine ((Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 1 one_ne_zero).comp
-      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).congr fun N => ?_
-    simp [div_eq_inv_mul]
-  obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hlog
-    (hM.mul_const ((C : ℝ) ^ 2)) (half_pos hη)
-  filter_upwards [hall, ht, eventually_ne_atTop 0] with N hN htN hN0
-  have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  have hmain := integral_log_sum_exp_add_sum_le_of_forall_fiber
-    (μ := fun _ : Fin (M N) => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
-    (C := fun _ => (C : ℝ)) (v := M N * C ^ 2)
-    (fun _ σ => measurable_resampledEnergy hf (1 : Fin N → ℤˣ) σ) (fun _ _ _ => hC _ _ _)
-    (fun _ => -Real.log (2 ^ N)) (by simp) (fun σ => overlap[N, (1 : Fin N → ℤˣ), σ])
-    (B := N * (B + η / 2)) (fun s hs => (inv_mul_le_iff₀ hN1).1 (hN s (by simpa using hs))) ht0 ht1
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-  rw [inv_mul_le_iff₀ hN1]
-  refine hmain.trans ?_
-  have hcard : Real.log ((Finset.univ.image fun σ : Fin N → ℤˣ =>
-      overlap[N, (1 : Fin N → ℤˣ), σ]).card : ℝ) ≤ Real.log (N + 1) :=
-    Real.log_le_log (Nat.cast_pos.2 (Finset.univ_nonempty.image _).card_pos)
-      (by exact_mod_cast card_image_overlap_le (1 : Fin N → ℤˣ))
-  have h1 : Real.log ((Finset.univ.image fun σ : Fin N → ℤˣ =>
-      overlap[N, (1 : Fin N → ℤˣ), σ]).card : ℝ) / t ≤ Real.log (N + 1) / t := by gcongr
-  have h2 := mul_le_mul_of_nonneg_left htN.le hN1.le
-  have h3 : (N : ℝ) * ((N : ℝ)⁻¹ * Real.log (N + 1) / t + (M N : ℝ) / N * C ^ 2 * t / 2) =
-      Real.log (N + 1) / t + M N * C ^ 2 * t / 2 := by field_simp
-  push_cast
-  linarith
+  have hmem (N : ℕ) (σ : Fin N → ℤˣ) : overlap[N, (1 : Fin N → ℤˣ), σ] ∈ Icc (-1 : ℝ) 1 :=
+    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) (1 : Fin N → ℤˣ) σ)
+  have hI : Tendsto (fun _ : ℕ => Icc (-1 : ℝ) 1) atTop (𝓝ˢ (Icc (-1 : ℝ) 1)).smallSets :=
+    tendsto_smallSets_iff.2 fun _ ht => .of_forall fun _ => subset_of_mem_nhdsSet ht
+  have h := eventually_integral_log_sum_exp_mem_resampled_le (ν := ν) (B := B) hf hC hM
+    isClosed_Icc subset_rfl hI (.of_forall fun N => ⟨1, hmem N 1⟩)
+      (fun a ha s hs hlim η hη => ?_) hη
+  · filter_upwards [h] with N hN
+    simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+    refine le_trans (le_of_eq (congrArg _ (integral_congr_ae (ae_of_all _ fun x =>
+      congrArg Real.log ?_)))) hN
+    exact (Fintype.sum_equiv (Equiv.subtypeUnivEquiv (hmem N)) _ _ fun _ => rfl).symm
+  · rcases ((sq_le_one_iff_abs_le_one a).2 (abs_le.2 ha)).lt_or_eq with h | h
+    · exact hB a h s hs hlim _ hη
+    · exact eventually_inv_mul_sliceMean_le_of_sq_eq_one hf hC hM hmean h hlim hs hη
 
 /-- The mean free energy at a fixed overlap, for the first patterns of an infinite sequence. -/
 theorem integral_log_sum_overlap_one_eq_sliceMean

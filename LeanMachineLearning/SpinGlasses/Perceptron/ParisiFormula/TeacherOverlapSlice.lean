@@ -37,8 +37,8 @@ Both costs per spin tend to zero as `ρ → 0`, uniformly in `N`, if `M / N` is 
 * `SpinGlasses.exists_hammingDist_le_overlap_mem_Icc`: the change of a configuration.
 * `SpinGlasses.abs_sum_teacherEnergy_sub_le`: the change of the energy.
 * `SpinGlasses.integral_log_sum_exp_window_le_slice`: the comparison of the free energies.
-* `SpinGlasses.integral_log_sum_exp_slice_teacher_eq`: the free energy at one overlap does not
-  on the teacher.
+* `SpinGlasses.integral_log_sum_exp_mem_teacher_eq`: the free energy of the configurations with an
+  overlap in a set does not depend on the teacher.
 
 ## References
 
@@ -212,14 +212,38 @@ theorem integrable_sum_teacherEnergy (hf : Measurable fun p : Θ × ℝ × ℝ =
   integrable_finsetSum _ fun i _ => .of_bound (((measurable_teacherEnergy hf τ σ).comp
     (measurable_pi_apply i)).aestronglyMeasurable) B (.of_forall fun _ => hB _ _ _)
 
-/-- The free energy at one overlap is a measurable function of the patterns. -/
-theorem measurable_log_sum_exp_slice (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
-    {N M : ℕ} (τ : Fin N → ℤˣ) (a b : ℝ) :
-    Measurable fun x : Fin M → Θ × (Fin N → ℝ) => Real.log (∑ σ : overlapSlice[N, τ, a, b],
-      Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))) :=
+/-- The free energy of the configurations with an overlap in a set is a measurable function of the
+patterns. -/
+theorem measurable_log_sum_exp_mem (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
+    {N M : ℕ} (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)] :
+    Measurable fun x : Fin M → Θ × (Fin N → ℝ) => Real.log (
+      ∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))) :=
   Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp
     (Finset.measurable_sum _ fun i _ => (measurable_teacherEnergy hf τ σ.val).comp
       (measurable_pi_apply i)))
+
+/-- **The mean free energy is monotone in the set of the overlaps,** if the smaller set contains an
+overlap. -/
+theorem integral_log_sum_exp_mem_mono (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
+    (hB : ∀ θ z y, |f θ z y| ≤ B) {N : ℕ} (M : ℕ) (τ : Fin N → ℤˣ) {I J : Set ℝ}
+    [DecidablePred (· ∈ I)] [DecidablePred (· ∈ J)] (hIJ : I ⊆ J)
+    [Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}] :
+    ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤
+      ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J},
+        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
+  have hE (σ : Fin N → ℤˣ) := integrable_sum_teacherEnergy (ν := ν) hf hB M τ σ
+  have h := integral_log_sum_exp_le_add_of_injective (k := 0)
+    (E := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}) =>
+      ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
+    (H := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J}) =>
+      ∑ i, teacherEnergy[N, f, τ] σ.val (x i)) (fun σ => hE σ.val) (fun σ => hE σ.val)
+    (ι := Subtype.map id fun _ => @hIJ _) (Subtype.map_injective _ injective_id)
+    fun _ _ => (add_zero _).ge
+  rwa [add_zero] at h
 
 /-- **The mean free energy near an overlap.** Let `f` be bounded, and Lipschitz in the field of the
 configuration with the constant `L`. Then the mean free energy of the configurations with
@@ -258,29 +282,31 @@ theorem integral_log_sum_exp_window_le_slice
         mul_le_mul_of_nonneg_left (h3.trans_le h2) (by positivity)
     _ = _ := by ring
 
-/-- **The field of the teacher as an independent type,** for the free energy at one overlap. -/
-theorem integral_log_sum_exp_slice_resampled_eq
+/-- **The field of the teacher as an independent type,** for the free energy of the configurations
+with an overlap in a set. -/
+theorem integral_log_sum_exp_mem_resampled_eq
     (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
-    (τ : Fin N → ℤˣ) (a b : ℝ) :
-    ∫ x, Real.log (∑ σ : overlapSlice[N, τ, a, b],
+    (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)] :
+    ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
         Real.exp (∑ i, resampledEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) =
-      ∫ x, Real.log (∑ σ : overlapSlice[N, τ, a, b],
+      ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
   obtain ⟨T, hT, h⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
   rw [← hT.integral_comp_of_aestronglyMeasurable
-    (measurable_log_sum_exp_slice hf τ a b).aestronglyMeasurable]
+    (measurable_log_sum_exp_mem hf τ I).aestronglyMeasurable]
   simp only [h]
 
-/-- **The free energy at one overlap does not depend on the teacher,** for Gaussian patterns. -/
-theorem integral_log_sum_exp_slice_teacher_eq
+/-- **The free energy of the configurations with an overlap in a set does not depend on the
+teacher,** for Gaussian patterns. -/
+theorem integral_log_sum_exp_mem_teacher_eq
     (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2) {N : ℕ} (M : ℕ) (τ τ' : Fin N → ℤˣ)
-    (a b : ℝ) :
-    ∫ x, Real.log (∑ σ : overlapSlice[N, τ, a, b],
+    (I : Set ℝ) [DecidablePred (· ∈ I)] :
+    ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) =
-      ∫ x, Real.log (∑ σ : overlapSlice[N, τ', a, b],
+      ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ', σ] ∈ I},
         Real.exp (∑ i, teacherEnergy[N, f, τ'] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
   set r := τ * τ'⁻¹ with hr
@@ -292,7 +318,7 @@ theorem integral_log_sum_exp_slice_teacher_eq
       simpa only [zsmul_eq_mul] using
         measurePreserving_units_zsmul_pi (fun _ => gaussianReal 0 1) r)
   rw [← h.integral_comp_of_aestronglyMeasurable
-    (measurable_log_sum_exp_slice hf τ' a b).aestronglyMeasurable]
+    (measurable_log_sum_exp_mem hf τ' I).aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun x => congrArg Real.log ?_)
   have ho (σ : Fin N → ℤˣ) : overlap[N, r * τ', r * σ] = overlap[N, τ', σ] := by
     refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)

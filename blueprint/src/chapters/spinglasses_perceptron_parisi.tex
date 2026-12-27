@@ -5456,6 +5456,7 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         SpinGlasses.mul_meanEnergy_sub_log_two_le,
         SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
         SpinGlasses.integral_log_sum_overlap_one_eq_sliceMean,
+        SpinGlasses.eventually_integral_log_sum_exp_mem_resampled_le,
         SpinGlasses.eventually_integral_isingPatternFreeEnergy_resampled_le,
         SpinGlasses.eventually_integral_isingPatternFreeEnergy_teacher_le,
         MeasureTheory.hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral,
@@ -5465,7 +5466,7 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral,
         TauCeti.measurePreserving_infinitePi_pi_comp_of_injective,
         Filter.Tendsto.exists_tendsto_extend_of_strictMono,
-        IsSeqCompact.eventually_forall_mem_of_forall_tendsto}
+        IsCompact.eventually_forall_mem_of_forall_tendsto}
   \leanok
   \uses{thm:pp:teacher-upper-fixed, thm:pp:teacher-reduction}
 \litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical
@@ -5627,10 +5628,11 @@ Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:t
         SpinGlasses.abs_sum_teacherEnergy_sub_le,
         SpinGlasses.log_sum_exp_window_le_slice,
         SpinGlasses.integrable_sum_teacherEnergy,
-        SpinGlasses.measurable_log_sum_exp_slice,
+        SpinGlasses.measurable_log_sum_exp_mem,
         SpinGlasses.integral_log_sum_exp_window_le_slice,
-        SpinGlasses.integral_log_sum_exp_slice_resampled_eq,
-        SpinGlasses.integral_log_sum_exp_slice_teacher_eq,
+        SpinGlasses.integral_log_sum_exp_mem_resampled_eq,
+        SpinGlasses.integral_log_sum_exp_mem_teacher_eq,
+        SpinGlasses.integral_log_sum_exp_mem_mono,
         Nat.hammingBallVolume_mul_pow_le,
         Nat.hammingBallVolume_le_exp,
         exists_hammingDist_eq_and_hammingDist_eq,
@@ -5715,6 +5717,7 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large 
         SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
         SpinGlasses.sub_log_two_le_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.teacherParisiValue_map,
+        SpinGlasses.exists_eq_comp_bool_sequence,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
@@ -5744,6 +5747,29 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 \emph{The space of the types.} The space of the types $\theta$ is an arbitrary probability space. A measurable function $f(\theta,z,y)$ depends on $\theta$ only through a measurable sequence of bits $t(\theta)\in\{0,1\}^{\mathbb N}$ (in Tau Ceti, \texttt{Measurable.exists\_eq\_measurable\_comp\_prodMap}). The free energy and $P(s)$ depend only on the law of $t(\theta)$. So it is enough to prove the theorem for types in $\{0,1\}^{\mathbb N}$.
 
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
+\end{proof}
+
+\begin{theorem}[The free energy at one overlap with the teacher]\label{thm:pp:teacher-overlap-limit}
+  \lean{SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le,
+        SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-slice, thm:pp:teacher-lower, thm:pp:teacher-upper, thm:pp:teacher-upper-fixed}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Theorem~2.3}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $M_N/N\to\alpha>0$. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula}. For a set $I$ of overlaps let $F_I$ be the logarithm of the sum over the configurations with an overlap in $I$, as in Theorem~\ref{thm:pp:teacher-slice}. The teachers are arbitrary.
+\begin{enumerate}
+\item Let $K\subset(-1,1)$ be closed. Let the sets $I_N$ contain an overlap, and let every neighborhood of $K$ contain $I_N$ for all large $N$. If $P\le B$ on $K$, then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$.
+\item Let $s\in(-1,1)$, let $a_N\to s$ and $b_N\to s$, and let $a_N\le s$ and $b_N\ge s+2/N$ for all large $N$. Then
+\[
+ \lim_{N\to\infty}\frac1N\mathbb EF_{[a_N,b_N]}=\log2+P(s) .
+\]
+\end{enumerate}
+So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is a limit of free energies.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} There are at most $N+1$ overlaps, and the free energy at each of them is sub-Gaussian with the variance proxy $C^2M_N$. So $\mathbb EF_{I_N}$ is at most the largest mean free energy at one overlap in $I_N$, up to $O(\sqrt{N\log N})$. By compactness of $K$ it is enough to bound the mean free energies along every sequence of overlaps that converges to some $s\in K$. This is Theorem~\ref{thm:pp:teacher-upper-fixed}, with a path whose value is close to $P(s)$ as in the proof of Theorem~\ref{thm:pp:teacher-formula}.
+
+\emph{(2).} The upper bound is (1) for $K=\{s\}$. The lower bound is Theorem~\ref{thm:pp:teacher-lower}(1) with $c=P(s)$, because $F_{[s,s+2/N]}\le F_{[a_N,b_N]}$. The reduction to types in $\{0,1\}^{\mathbb N}$ is the same as for Theorem~\ref{thm:pp:teacher-formula}.
 \end{proof}
 
 \begin{theorem}[The Parisi formula with a teacher for unbounded functions]\label{thm:pp:teacher-unbounded}
