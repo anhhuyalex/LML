@@ -79,29 +79,6 @@ theorem memLp_two_and_variance_typed_isingPatternFreeEnergy_le (hf : Measurable 
     (fun σ => (hmp σ).integrable_comp_of_integrable he)
     (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable he.1).le) m
 
-/-- If the mean free energy per spin converges, then the free energy per spin converges in mean
-square to the same limit, provided that `exp |f θ (G)|` is integrable. -/
-theorem tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral
-    (hf : Measurable (uncurry f))
-    (he : Integrable (fun z => Real.exp |uncurry f z|) (ν.prod (gaussianReal 0 1)))
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P : ℝ}
-    (hP : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
-      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 P)) :
-    Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x - P) ^ 2
-      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have hV (N : ℕ) (hN : N ≠ 0) :=
-    memLp_two_and_variance_typed_isingPatternFreeEnergy_le hf he hN (M N)
-  have hlim := (hM.mul tendsto_inv_atTop_nhds_zero_nat).mul_const
-    (∫ z, Real.exp |uncurry f z| ∂(ν.prod (gaussianReal 0 1)))
-  rw [mul_zero, zero_mul] at hlim
-  refine tendsto_integral_sq_sub_of_tendsto_variance
-    ((eventually_ne_atTop 0).mono fun N hN => (hV N hN).1.const_mul (N : ℝ)⁻¹)
-    (by simpa only [integral_const_mul] using hP)
-    (squeeze_zero' (.of_forall fun N => variance_nonneg _ _)
-      ((eventually_ne_atTop 0).mono fun N hN => ?_) hlim)
-  rw [variance_const_mul]
-  exact (mul_le_mul_of_nonneg_left (hV N hN).2 (sq_nonneg _)).trans_eq (by ring)
-
 /-- The exponential of the absolute value of a bounded random activation function is integrable. -/
 theorem integrable_exp_abs_uncurry_of_abs_le (hf : Measurable (uncurry f))
     (hB : ∀ θ x, |f θ x| ≤ B) :
@@ -110,19 +87,6 @@ theorem integrable_exp_abs_uncurry_of_abs_le (hf : Measurable (uncurry f))
     (ae_of_all _ fun z => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.2 (hB z.1 z.2))
-
-/-- For bounded activation functions, convergence in mean implies convergence in `L¹`. -/
-theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le (hf : Measurable (uncurry f))
-    (hB : ∀ θ x, |f θ x| ≤ B) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P : ℝ}
-    (hP : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
-      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 P)) :
-    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x - P|
-      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have he := integrable_exp_abs_uncurry_of_abs_le (ν := ν) hf hB
-  exact tendsto_integral_abs_of_tendsto_integral_sq ((eventually_ne_atTop 0).mono fun N hN =>
-    ((memLp_two_and_variance_typed_isingPatternFreeEnergy_le hf he hN (M N)).1.const_mul _).sub
-      (memLp_const _))
-    (tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral hf he hM hP)
 
 /-! ### Finitely many smooth functions -/
 
@@ -173,7 +137,9 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
   have hψm : Measurable (uncurry ψ) :=
     measurable_from_prod_countable_right fun t => (hψ t).continuous.measurable
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hψc fun t => (hψ t).continuous
-  have h := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le (ν := ν.map τ) hψm hB hM
+  have h := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
+    (ρ := fun N => typedPatternLaw[ν.map τ, N]) (U := fun N => typedEnergy[N, ψ])
+    (fun N σ => measurable_typedEnergy hψm σ) (fun N σ y => hB _ _) hM
     (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hα hM)
   rw [randomPerceptronParisiValue_map hτ] at h
   refine h.congr fun N => ?_
@@ -348,7 +314,9 @@ theorem tendsto_integral_sq_isingPatternFreeEnergy_sub (hf : IsIntegrableActivat
     Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α) ^ 2
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
-  tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral hf.measurable he hM
+  tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral
+    (U := fun N => typedEnergy[N, f]) ((eventually_ne_atTop 0).mono fun N hN =>
+      memLp_two_and_variance_typed_isingPatternFreeEnergy_le hf.measurable he hN (M N)) hM
     (hf.tendsto_integral_isingPatternFreeEnergy hα hM)
 
 end SpinGlasses

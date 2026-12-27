@@ -238,26 +238,14 @@ theorem tendsto_integral_perceptronFreeEnergy_of_moments
       (tendsto_integral_perceptronFreeEnergy hf
         (isBigO_one_add_abs_of_forall_abs_le hK) hα hM)
 
-/-- The free energy of a bounded activation function is square integrable, with a variance of at
-most `K² M`, for independent patterns of any law. -/
-theorem memLp_two_and_variance_perceptronFreeEnergy_le {N : ℕ} (ν : Measure (Fin N → ℝ))
+/-- The free energy of a bounded activation function is square integrable, for independent patterns
+of any law. -/
+theorem memLp_two_perceptronFreeEnergy_of_abs_le {N : ℕ} (ν : Measure (Fin N → ℝ))
     [IsProbabilityMeasure ν] (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (m : ℕ) :
-    MemLp (fun x => perceptronFreeEnergy f x) 2 (Measure.pi fun _ : Fin m => ν) ∧
-      Var[fun x => perceptronFreeEnergy f x; Measure.pi fun _ : Fin m => ν] ≤ K ^ 2 * m := by
-  have hg (a : Fin m) (σ : Fin N → ℤˣ) : Measurable fun x => f patternField[N, σ, x] :=
-    hf.comp (by fun_prop)
-  have hm (σ : Fin N → ℤˣ) (a : Fin m) : MemLp (fun x : Fin m → Fin N → ℝ =>
-      f patternField[N, σ, x a]) 2 (Measure.pi fun _ : Fin m => ν) :=
-    .of_bound ((hg a σ).comp (measurable_pi_apply a)).aestronglyMeasurable K
-      (ae_of_all _ fun x => hK _)
-  have h1 := memLp_two_log_sum_exp (μ := Measure.pi fun _ : Fin m => ν) fun σ : Fin N → ℤˣ =>
-    (memLp_const (-Real.log (2 ^ N))).add (memLp_finsetSum Finset.univ fun a _ => hm σ a)
-  have h2 := variance_log_sum_exp_add_sum_le_of_abs_le (μ := fun _ : Fin m => ν)
-    (g := fun _ (σ : Fin N → ℤˣ) x => f patternField[N, σ, x]) hg (fun _ _ _ => hK _)
-    fun _ => -Real.log (2 ^ N)
-  rw [Fintype.card_fin] at h2
-  have e := funext (perceptronFreeEnergy_eq_log_sum_exp (N := N) (M := m) f)
-  exact ⟨by rw [e]; exact h1, by rw [e]; exact h2⟩
+    MemLp (fun x => perceptronFreeEnergy f x) 2 (Measure.pi fun _ : Fin m => ν) :=
+  (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le
+    (U := fun σ x => f patternField[N, σ, x]) (fun _ => hf.comp (by fun_prop))
+    (fun _ _ => hK _) m).1
 
 /-- The free energy per spin converges in mean square for general patterns. -/
 theorem tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments
@@ -266,17 +254,11 @@ theorem tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments
     (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * perceptronFreeEnergy f x -
       perceptronParisiValue f α) ^ 2 ∂(Measure.pi fun _ : Fin (M N) =>
-        Measure.pi fun _ : Fin N => μ)) atTop (𝓝 0) := by
-  have hV (N : ℕ) := memLp_two_and_variance_perceptronFreeEnergy_le
-    (Measure.pi fun _ : Fin N => μ) hf hK (M N)
-  refine tendsto_integral_sq_sub_of_tendsto_variance
-    (.of_forall fun N => (hV N).1.const_mul (N : ℝ)⁻¹)
-    (by simpa only [integral_const_mul] using
-      tendsto_integral_perceptronFreeEnergy_of_moments h3 h1 h2 hf hK hc hα hM)
-    (squeeze_zero (fun N => variance_nonneg _ _) (fun N => ?_)
-      (by simpa using (hM.mul tendsto_inv_atTop_nhds_zero_nat).const_mul (K ^ 2)))
-  rw [variance_const_mul]
-  exact (mul_le_mul_of_nonneg_left (hV N).2 (sq_nonneg _)).trans_eq (by ring)
+        Measure.pi fun _ : Fin N => μ)) atTop (𝓝 0) :=
+  tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le (ρ := fun N => Measure.pi fun _ => μ)
+    (U := fun N σ x => f patternField[N, σ, x]) (fun N σ => hf.comp (by fun_prop))
+    (fun N σ x => hK _) hM
+    (tendsto_integral_perceptronFreeEnergy_of_moments h3 h1 h2 hf hK hc hα hM)
 
 /-- The free energy per spin converges in probability for general patterns. -/
 theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
@@ -286,8 +268,8 @@ theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
     Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => μ).real
       {x | ε ≤ |(N : ℝ)⁻¹ * perceptronFreeEnergy f x - perceptronParisiValue f α|}) atTop (𝓝 0) :=
   tendsto_measureReal_le_abs_of_tendsto_integral_sq (.of_forall fun N =>
-    ((memLp_two_and_variance_perceptronFreeEnergy_le (Measure.pi fun _ : Fin N => μ) hf hK
-      (M N)).1.const_mul (N : ℝ)⁻¹).sub (memLp_const _))
+    ((memLp_two_perceptronFreeEnergy_of_abs_le (Measure.pi fun _ : Fin N => μ) hf hK
+      (M N)).const_mul (N : ℝ)⁻¹).sub (memLp_const _))
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 hf hK hc hα hM) hε
 
 /-- The third moment, the mean and the variance of a random sign. -/

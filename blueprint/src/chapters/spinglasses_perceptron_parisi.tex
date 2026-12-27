@@ -4311,7 +4311,7 @@ The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2
 \begin{theorem}[The limit for general patterns]\label{thm:pp:pattern-universality}
   \lean{SpinGlasses.tendsto_integral_perceptronFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments,
-        SpinGlasses.memLp_two_and_variance_perceptronFreeEnergy_le,
+        SpinGlasses.memLp_two_perceptronFreeEnergy_of_abs_le,
         MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance,
         SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments,
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_moments,
@@ -4678,8 +4678,7 @@ Use this three times: for bounded $u$ with Lemma~\ref{lem:pp:finite-labels} and 
 \begin{lemma}[Linear growth with random constants]\label{lem:pp:random-linear-growth}
   \lean{SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs,
         SpinGlasses.IsIntegrableActivation.of_lipschitzWith,
-        SpinGlasses.integrable_exp_abs_uncurry_of_abs_le,
-        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le}
+        SpinGlasses.integrable_exp_abs_uncurry_of_abs_le}
   \leanok
   \uses{def:pp:random-integrable}
 \litsource{No source found; it compares the hypotheses of Theorem~\ref{thm:pp:random-limit} with those of Fu
@@ -4710,21 +4709,53 @@ and both bounds are integrable.
 This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which does not depend on $\theta$.
 \end{proof}
 
+\begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}
+  \lean{SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral,
+        SpinGlasses.memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le,
+        SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le,
+        SpinGlasses.min_loss_eq_neg_max,
+        SpinGlasses.isingPatternFreeEnergy_neg_mul,
+        SpinGlasses.inv_mul_log_card_configurations_le,
+        SpinGlasses.integrable_log_sum_exp_neg_loss,
+        SpinGlasses.tendsto_integral_abs_log_sum_exp_neg_loss_sub,
+        SpinGlasses.neg_inv_mul_sub_iInf_mem_Icc,
+        SpinGlasses.tendsto_integral_abs_min_sum_sub_iInf,
+        SpinGlasses.tendsto_integral_abs_min_sum_sub_iInf_of_abs_le}
+  \leanok
+  \uses{thm:pp:independent-terms, thm:sg:zerotemp-l1}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:independent-terms}
+and~\ref{thm:sg:zerotemp-l1}}
+For every $N$ let $x_1,\dots,x_{M_N}$ be independent random points with a common law on any space, and let a point $x$ give the loss $U_N(\sigma,x)$ to $\sigma\in\{-1,1\}^N$. For $\beta>0$ put
+\[
+ p_{N,\beta}=\frac1N\log\Big(2^{-N}\sum_\sigma\exp\Big(-\beta\sum_{a\le M_N}U_N(\sigma,x_a)\Big)\Big),\qquad
+ L_N=\frac1N\min_\sigma\sum_{a\le M_N}U_N(\sigma,x_a).
+\]
+\begin{enumerate}
+\item Let every $p_{N,\beta}$ be integrable for large $N$, and let $\mathbb E|p_{N,\beta}-P(\beta)|\to0$ for every $\beta>0$. Put $L=\inf_{\beta>0}(-P(\beta)/\beta)$. Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for every $\beta>0$.
+\item Let $U_N$ be measurable with $|U_N|\le B$ for all $N$, and let $M_N/N$ converge. Then it is enough that $\mathbb E\,p_{N,\beta}\to P(\beta)$ for every $\beta>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Put $H_N(\sigma)=-\sum_{a\le M_N}U_N(\sigma,x_a)$, so that $L_N=-N^{-1}\max_\sigma H_N(\sigma)$. By definition $N^{-1}\log\sum_\sigma e^{\beta H_N(\sigma)}=p_{N,\beta}+\log2$, and this converges in $L^1$ to $F(\beta)=P(\beta)+\log2$. Theorem~\ref{thm:sg:zerotemp-l1} with $c_N=1/N$ and $C=\log2$ shows that $L_N\to-E_0$ in $L^1$, and $0\le F(\beta)/\beta-E_0\le(\log2)/\beta$. The last bounds are the same as
+\[
+ 0\le-\frac{P(\beta)}\beta+E_0\le\frac{\log2}\beta .
+\]
+Let $\beta\to\infty$ to see that $-E_0=L$.
+
+(2) Leaving out one point changes $Np_{N,\beta}$ by at most $\beta B$. By the inequality of Efron and Stein the variance of $p_{N,\beta}$ is at most $M_NN^{-2}(\beta B)^2$, which tends to $0$. So the convergence of the means implies the convergence in mean square, and hence in $L^1$. Use (1).
+\end{proof}
+
 \begin{theorem}[The minimal training loss with random labels]\label{thm:pp:min-loss}
   \lean{SpinGlasses.tendsto_integral_abs_min_loss_sub,
         SpinGlasses.tendsto_measureReal_min_loss_sub,
         SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_iInf_mem_Icc,
-        SpinGlasses.min_loss_eq_neg_max,
-        SpinGlasses.isingPatternFreeEnergy_neg_mul_loss,
-        SpinGlasses.IsIntegrableActivation.integrable_log_sum_exp_neg_loss,
-        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_log_sum_exp_neg_loss_sub,
-        SpinGlasses.inv_mul_log_card_configurations_le,
-        SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_neg_iInf_mem_Icc,
         SpinGlasses.IsIntegrableActivation.neg_mul_of_le}
   \leanok
-  \uses{def:pp:random-value, def:pp:random-integrable, thm:pp:random-limit, thm:sg:zerotemp-l1}
+  \uses{def:pp:random-value, def:pp:random-integrable, thm:pp:random-limit, thm:pp:min-loss-general}
 \litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:random-limit}
-and~\ref{thm:sg:zerotemp-l1}}
+and~\ref{thm:pp:min-loss-general}}
 Let $\ell:\Theta\times\mathbb R\to\mathbb R$, $(\theta,y)\mapsto\ell_\theta(y)$ be a loss, not necessarily convex, such that for every $\beta>0$ the functions $u=-\beta\ell$ satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Put
 \[
  L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell_{\theta_a}\big(N^{-1/2}\sigma\cdot x_a\big),
@@ -4739,15 +4770,7 @@ The condition on $\ell$ holds if $\ell$ is jointly measurable, $\mathbb E|\ell_\
 \end{theorem}
 \begin{proof}
   \leanok
-Put $H_N(\sigma)=-\sum_{a\le M_N}\ell_{\theta_a}(N^{-1/2}\sigma\cdot x_a)$, so that $L_N=-N^{-1}\max_\sigma H_N(\sigma)$. By definition,
-\[
- \frac1N\log\sum_\sigma e^{\beta H_N(\sigma)}=p_N(-\beta\ell)+\log2 ,
-\]
-and this converges in $L^1$ to $F(\beta)=\mathscr P_{\nu,-\beta\ell}(\alpha)+\log2$ by Theorem~\ref{thm:pp:random-limit}. Theorem~\ref{thm:sg:zerotemp-l1} with $c_N=1/N$ and $C=\log2$ shows that $L_N\to-E_0$ in $L^1$, and $0\le F(\beta)/\beta-E_0\le(\log2)/\beta$. The last bounds are the same as
-\[
- 0\le-\frac1\beta\,\mathscr P_{\nu,-\beta\ell}(\alpha)+E_0\le\frac{\log2}\beta .
-\]
-Let $\beta\to\infty$ to see that $-E_0=L$.
+The loss of the example $(\theta,x)$ is $U_N(\sigma,(\theta,x))=\ell_\theta(N^{-1/2}\sigma\cdot x)$, and $p_{N,\beta}=p_N(-\beta\ell)$ converges in $L^1$ to $\mathscr P_{\nu,-\beta\ell}(\alpha)$ by Theorem~\ref{thm:pp:random-limit}. So Theorem~\ref{thm:pp:min-loss-general}(1) applies.
 
 For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jensen's inequality $-\beta\,\mathbb E_G\,\ell_\theta(G)\le\log\mathbb E_G\,e^{-\beta\ell_\theta(G)}\le-\beta k(\theta)$ for almost every $\theta$, and both bounds are integrable.
 \end{proof}
@@ -5617,6 +5640,27 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
 \end{proof}
 
+\begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
+  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:min-loss-general}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-formula}
+and~\ref{thm:pp:min-loss-general}}
+Let $\ell(\theta,z,y)$ be a bounded measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
+\[
+ L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell\big(\theta_a,N^{-1/2}\tau_N\cdot x_a,N^{-1/2}\sigma\cdot x_a\big),
+ \qquad L=\inf_{\beta>0}\Big(-\frac{P(\beta)}\beta\Big).
+\]
+Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for every $\beta>0$. If $\ell(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then $P(\beta)$ is the supremum over $s\in(-1,1)$ in Theorem~\ref{thm:pp:teacher-formula}(2).
+\end{theorem}
+\begin{proof}
+  \leanok
+The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hypothesis is Theorem~\ref{thm:pp:teacher-formula} for the bounded function $-\beta\ell$.
+\end{proof}
+
+If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activations. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -5624,7 +5668,7 @@ Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activa
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-\emph{What is left.} The smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not formalized for a teacher. Activations with linear growth are open too.
+\emph{What is left.} Activations with linear growth and unbounded losses are open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
