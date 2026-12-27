@@ -296,7 +296,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] The GHS inequality on a finite graph with nonnegative fields (`Ising.ghs_inequality`). Not found before in
     LML, Tau Ceti or Mathlib (Octo, LeanExplore, 27 December).
   - [x] Concavity of the magnetization in the field (`Ising.concaveOn_magnetization`) and the bound
-    `h ∑_x ⟨σ_o ; σ_x⟩ ≤ M` (`Ising.sum_mul_truncated_le`).
+    `h ∑_x ⟨σ_o ; σ_x⟩ ≤ M` (`Ising.sum_mul_truncated_le`, with the increment of `M` on the right, as needed
+    for DCT Remark 2.3).
+  - [x] The differential inequality with the boundary term `∑_x b_x ⟨σ_x ; σ_o⟩`.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of

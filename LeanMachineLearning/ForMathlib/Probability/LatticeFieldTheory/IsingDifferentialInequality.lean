@@ -23,7 +23,8 @@ finite set of non-loop pairs.
   `c (1 - ⟨σ_o⟩²) ≤ m · d⟨σ_o⟩/dt` along couplings `J + t J'`.
 * `Ising.ghs_inequality`: the GHS inequality on any finite graph with nonnegative fields.
 * `Ising.concaveOn_magnetization`: the magnetization is concave in the field.
-* `Ising.sum_mul_truncated_le`: the bound `h ∑ₓ ⟨σ_o ; σ_x⟩ ≤ ⟨σ_o⟩`.
+* `Ising.sum_mul_truncated_le`: the truncated correlations with the field edges are at most the
+  increment of the magnetization.
 * `Ising.sum_cluster_mul_le`: the bound for one orientation of an edge.
 * `Ising.truncated_eq_add`: the truncated correlation as the sum of the two orientations.
 * `Ising.sum_cluster_eq`: the total weight of the clusters, `1 - ⟨σ_o⟩²` after division.
@@ -550,17 +551,41 @@ private lemma deriv_correlation (J' : F → ℝ) (ψ : (V → ℤˣ) →* ℤˣ)
   simp only [zero_mul, add_zero]
   exact sum_congr rfl fun e _ ↦ by rw [← hC, ← hC, ← hC]
 
+/-- The correlations of `o` and `x` inside the clusters average to at most the truncated
+correlation. -/
+private lemma sum_cluster_correlation_le [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e)
+    (o x : Option V) :
+    ∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S,
+        (T 1 1 (𝔼 none S)) * (if x ∈ S then ⟨(χ₁ x) * χ₁ o⟩ₛ S else 0) ≤
+      (Z ((χ₁ x) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) - (Z (χ₁ x)) * Z (χ₁ o) := by
+  classical
+  have h := sub_eq_double_ghost J hF o x none
+  simp only [Option.elim_none, mul_one] at h
+  rw [h]
+  simp only [mul_ite, mul_zero]
+  rw [← sum_filter, filter_filter]
+  set 𝒮 : Finset (Finset (Option V)) := {S | (o ∈ S ∧ none ∉ S) ∧ x ∈ S} with h𝒮
+  have h1 := sum_double_cluster J ((χ₁ x) * χ₁ o) 1 none 𝒮 fun _ ↦ True
+  simp only [and_true] at h1
+  refine le_of_eq_of_le (sum_congr rfl fun S hS ↦ ?_) (h1.le.trans
+    (double_mono J hJ _ _ fun N ⟨S, hS, hE⟩ ↦ ?_))
+  · obtain ⟨⟨ho, -⟩, hx⟩ := (mem_filter_univ S).1 hS
+    have h2 := double_cluster_eq J (z := none) (α := (χ₁ x) * χ₁ o) (β := 1)
+      (mul_mem (spin_mem (S := (S : Set (Option V))) hx) (spin_mem ho)) (one_mem _)
+    rw [mul_one] at h2
+    exact h2.symm
+  · exact fun h ↦ (Set.ext_iff.1 hE o).1 ((mem_filter_univ S).1 hS).1.1 h.symm
+
 /-- The flux inequality summed over the edges, between sums over currents. -/
 private lemma sum_cluster_flux_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e) (J' : F → ℝ)
-    (hJ' : ∀ e, 0 ≤ J' e) (o : Option V) {c m : ℝ}
+    (hJ' : ∀ e, 0 ≤ J' e) (o : Option V) {c : Finset (Option V) → ℝ} {m : ℝ}
     (hm : ∀ e, J' e ≠ 0 → ∀ x ∈ e.val, Z (χ₁ x) ≤ m * Z (1 : (V → ℤˣ) →* ℤˣ))
     (hc : ∀ S : Finset (Option V), o ∈ S → none ∉ S →
-      c ≤ ∑ e, J' e * ∑ x ∈ S, ∑ y ∈ Sᶜ,
+      c S ≤ ∑ e, J' e * ∑ x ∈ S, ∑ y ∈ Sᶜ,
         (if e.val = s(x, y) then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0)) :
-    (∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S, (T 1 1 (𝔼 none S))) * c ≤
+    ∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S, (T 1 1 (𝔼 none S)) * c S ≤
       ∑ e, J' e * (m * ((Z ((χE e) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) -
         (Z (χE e)) * Z (χ₁ o))) := by
-  rw [sum_mul]
   refine (sum_le_sum (g := fun S ↦ ∑ e, J' e * ((T 1 1 (𝔼 none S)) *
     ∑ x ∈ S, ∑ y ∈ Sᶜ, (if e.val = s(x, y) then ⟨(χ₁ o) * χ₁ x⟩ₛ S else 0))) fun S h ↦ ?_).trans
     ?_
@@ -580,16 +605,20 @@ private lemma sum_cluster_flux_le (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 
 omit [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
 /-- **The differential inequality of Duminil-Copin and Tassion** on a finite graph (Lemma 2.6).
 The couplings move along `J + t J'`, `m` bounds the magnetizations at the ends of the moving edges,
-and `c` bounds from below the flux out of every set of sites which contains `o` and not the ghost.
--/
+and `c` bounds from below the flux out of every set of sites `S` which contains `o` and not the
+ghost, up to the boundary term `∑_{x ∈ S} b_x ⟨σ_x σ_o⟩_S`. The boundary term then appears with the
+truncated correlations `⟨σ_x ; σ_o⟩`. -/
 theorem mul_one_sub_sq_le_mul_deriv (hF : ∀ e ∈ F, ¬e.IsDiag) (J' : F → ℝ)
     (hJ : ∀ e, 0 ≤ J e) (hJ' : ∀ e, 0 ≤ J' e) (o : Option V) {c m : ℝ}
+    (b : Option V → ℝ) (hb : ∀ x, 0 ≤ b x)
     (hm : ∀ e, J' e ≠ 0 → ∀ x ∈ e.val, 𝔾𝔼[univ, J] (χ₁ x) ≤ m)
     (hc : ∀ S : Finset (Option V), o ∈ S → none ∉ S →
       c ≤ ∑ e, J' e * ∑ x ∈ S, ∑ y ∈ Sᶜ,
-        (if e.val = s(x, y) then 𝔾𝔼[𝔸 S, J] ((χ₁ o) * χ₁ x) else 0)) :
+          (if e.val = s(x, y) then 𝔾𝔼[𝔸 S, J] ((χ₁ o) * χ₁ x) else 0) +
+        ∑ x ∈ S, b x * 𝔾𝔼[𝔸 S, J] ((χ₁ x) * χ₁ o)) :
     c * (1 - (𝔾𝔼[univ, J] (χ₁ o)) ^ 2) ≤
-      m * deriv (fun t : ℝ ↦ 𝔾𝔼[univ, fun e ↦ J e + t * J' e] (χ₁ o)) 0 := by
+      m * deriv (fun t : ℝ ↦ 𝔾𝔼[univ, fun e ↦ J e + t * J' e] (χ₁ o)) 0 +
+        ∑ x, b x * (𝔾𝔼[univ, J] ((χ₁ x) * χ₁ o) - 𝔾𝔼[univ, J] (χ₁ x) * 𝔾𝔼[univ, J] (χ₁ o)) := by
   classical
   have hone := tsum_current_one_pos (fun e : F ↦ χE e) J
   have hC (ψ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[univ, J] ψ = (Z ψ) / Z (1 : (V → ℤˣ) →* ℤˣ) :=
@@ -599,17 +628,42 @@ theorem mul_one_sub_sq_le_mul_deriv (hF : ∀ e ∈ F, ¬e.IsDiag) (J' : F → �
     exact integral_tilted_count_character (fun a : {e // e ∈ 𝔸 S} ↦ χE a.val)
       (fun a ↦ J a.val) ψ
   simp only [hS] at hc
-  have hsum := sum_cluster_flux_le J hF hJ J' hJ' o (fun e h x hx ↦ by
-    have := hm e h x hx
-    rwa [hC, div_le_iff₀ hone] at this) hc
-  rw [sum_cluster_eq J hF o] at hsum
-  rw [deriv_correlation J J' (χ₁ o), hC]
+  have hsum := sum_cluster_flux_le J hF hJ J' hJ' o
+    (c := fun S ↦ c - ∑ x ∈ S, b x * ⟨(χ₁ x) * χ₁ o⟩ₛ S) (fun e h x hx ↦ by
+      have := hm e h x hx
+      rwa [hC, div_le_iff₀ hone] at this) fun S ho hg ↦ sub_le_iff_le_add.2 (hc S ho hg)
+  have hbdry : ∑ S : Finset (Option V) with o ∈ S ∧ none ∉ S,
+        (T 1 1 (𝔼 none S)) * ∑ x ∈ S, b x * ⟨(χ₁ x) * χ₁ o⟩ₛ S ≤
+      ∑ x, b x * ((Z ((χ₁ x) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) -
+        (Z (χ₁ x)) * Z (χ₁ o)) := by
+    refine le_of_eq_of_le ?_ (sum_le_sum fun x _ ↦
+      mul_le_mul_of_nonneg_left (sum_cluster_correlation_le J hF hJ o x) (hb x))
+    simp only [mul_sum]
+    rw [sum_comm' (t' := univ) (s' := fun x ↦
+      {S : Finset (Option V) | (o ∈ S ∧ none ∉ S) ∧ x ∈ S})]
+    swap
+    · simp
+    refine sum_congr rfl fun x _ ↦ ?_
+    simp only [mul_ite, mul_zero]
+    rw [← sum_filter, filter_filter]
+    exact sum_congr rfl fun S _ ↦ mul_left_comm _ _ _
+  have hsplit (P X : Finset (Option V) → ℝ) (A : Finset (Finset (Option V))) :
+      ∑ S ∈ A, P S * (c - X S) = (∑ S ∈ A, P S) * c - ∑ S ∈ A, P S * X S := by
+    simp only [mul_sub, sum_sub_distrib, sum_mul]
+  rw [hsplit, sum_cluster_eq J hF o] at hsum
+  have key := (sub_le_sub_left hbdry _).trans hsum
+  rw [deriv_correlation J J' (χ₁ o)]
+  simp only [hC]
   have hZ := hone.ne'
+  rw [← sub_le_iff_le_add]
   refine le_of_mul_le_mul_right ?_ (mul_pos hone hone)
-  refine le_trans (le_of_eq ?_) (hsum.trans (le_of_eq ?_))
-  · field_simp
-  rw [mul_sum, sum_mul]
-  exact sum_congr rfl fun e _ ↦ by field_simp
+  refine le_trans (le_of_eq ?_) (key.trans (le_of_eq ?_))
+  · rw [sub_mul, sum_mul]
+    congr 1
+    · field_simp
+    · exact sum_congr rfl fun x _ ↦ by field_simp
+  · rw [mul_sum, sum_mul]
+    exact sum_congr rfl fun e _ ↦ by field_simp
 
 omit [Fintype V] [DecidableEq V] in
 /-- One orientation of the GHS inequality: grouping by the cluster of `o` and Griffiths'
@@ -742,27 +796,23 @@ theorem concaveOn_magnetization [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : 
 
 omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
 /-- **The susceptibility bound.** If `J'` is the part of the couplings `K` carried by the edges to
-the ghost site, or less, then `∑ₑ J'ₑ ⟨σ_o ; σₑ⟩ ≤ ⟨σ_o⟩`. For a uniform field `h` this is
-`h ∑ₓ ⟨σ_o ; σ_x⟩ ≤ ⟨σ_o⟩`. -/
+the ghost site, or less, then `∑ₑ J'ₑ ⟨σ_o ; σₑ⟩_K ≤ ⟨σ_o⟩_K - ⟨σ_o⟩_{K - J'}`. For a uniform
+field `h` this gives `h ∑ₓ ⟨σ_o ; σ_x⟩ ≤ ⟨σ_o⟩`. -/
 theorem sum_mul_truncated_le [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (K J' : F → ℝ)
     (hJ' : ∀ e, 0 ≤ J' e) (hle : ∀ e, J' e ≤ K e) (hfield : ∀ e, J' e ≠ 0 → none ∈ e.val)
     (o : Option V) :
     ∑ e, J' e * (𝔾𝔼[univ, K] ((χE e) * χ₁ o) - 𝔾𝔼[univ, K] (χ₁ o) * 𝔾𝔼[univ, K] (χE e)) ≤
-      𝔾𝔼[univ, K] (χ₁ o) := by
+      𝔾𝔼[univ, K] (χ₁ o) - 𝔾𝔼[univ, fun e ↦ K e - J' e] (χ₁ o) := by
   have := Fintype.ofFinite V
   classical
   set J : F → ℝ := fun e ↦ K e - J' e with hJdef
   have hJ (e : F) : 0 ≤ J e := sub_nonneg.2 (hle e)
   have hK (e : F) : J e + 1 * J' e = K e := by rw [hJdef, one_mul, sub_add_cancel]
   have hd := hasDerivAt_integral_tilted_character (fun e : F ↦ χE e) J J' (χ₁ o) 1
-  have h0 : 0 ≤ 𝔾𝔼[univ, fun e ↦ J e + 0 * J' e] (χ₁ o) := by
-    simp only [zero_mul, add_zero]
-    rw [integral_tilted_count_character (fun e : F ↦ χE e) J]
-    exact div_nonneg (tsum_current_nonneg J hJ _) (tsum_current_nonneg J hJ _)
   have hs := (concaveOn_magnetization J hF hJ J' hJ' hfield o).le_slope_of_hasDerivAt
     (Set.self_mem_Ici (a := (0 : ℝ))) (Set.mem_Ici.2 zero_le_one) zero_lt_one hd
   rw [slope_def_field, sub_zero, div_one] at hs
-  simp only [hK] at hs
-  linarith
+  simp only [hK, zero_mul, add_zero] at hs
+  exact hs
 
 end Ising

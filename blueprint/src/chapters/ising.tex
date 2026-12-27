@@ -1357,23 +1357,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Let $V$, $g$, $E$, $J\ge0$ be as above, $J'\ge0$ further couplings, $o$ a site and
   $M(t)=\langle\sigma_o\rangle_{J+tJ'}$. Let $m$ bound $\langle\sigma_x\rangle_J$ at both ends $x$ of
-  every edge with $J'_e\ne0$, and let
+  every edge with $J'_e\ne0$, let $b_x\ge0$, and let
   \[
     c\le\sum_{\{x,y\}\in E}J'_{xy}\sum_{x\in S,\;y\notin S}\langle\sigma_o\sigma_x\rangle_{S,J}
+      +\sum_{x\in S}b_x\,\langle\sigma_x\sigma_o\rangle_{S,J}
   \]
   for every set $S$ of sites with $o\in S$ and $g\notin S$. Then
   \[
-    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0).
+    c\,\bigl(1-M(0)^2\bigr)\le m\,M'(0)+\sum_xb_x\,\langle\sigma_x;\sigma_o\rangle_J,
+    \qquad\langle\sigma_x;\sigma_o\rangle=\langle\sigma_x\sigma_o\rangle-
+      \langle\sigma_x\rangle\langle\sigma_o\rangle.
   \]
   This is Duminil-Copin and Tassion, Lemma 2.6, before the flux $c$ is compared with
   $\inf_S\varphi_\beta(S)$: there $J'$ is carried by the bonds, the edges to the ghost (the field) are
-  fixed, and the comparison produces the boundary term $\epsilon(\Lambda,\beta,h)$.
+  fixed, and $b_x$ counts the bonds from $x$ which leave the box, so that the last sum is the boundary
+  term $\epsilon(\Lambda,\beta,h)$.
 \end{theorem}
 \begin{proof}
   \leanok
   The derivative $M'(0)$ is the sum over the edges of $J'_e$ times a truncated correlation, which is a
   double current by the switching lemma. Apply the two orientations of the previous theorem to each
-  edge, sum over $S$ and use the flux bound.
+  edge, sum over $S$ and use the flux bound. The boundary terms, averaged over $S$, are at most the
+  truncated correlations.
 \end{proof}
 
 \begin{theorem}[The GHS inequality]
@@ -1412,7 +1417,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   $0\le J'\le K$ and $J'$ is carried by the edges to the ghost,
   \[
     \sum_{e}J'_e\bigl(\langle\chi_e\sigma_o\rangle_K-\langle\sigma_o\rangle_K\langle\chi_e\rangle_K
-    \bigr)\le\langle\sigma_o\rangle_K .
+    \bigr)\le\langle\sigma_o\rangle_K-\langle\sigma_o\rangle_{K-J'} .
   \]
   For a uniform field $h$ this is $h\sum_x\langle\sigma_o;\sigma_x\rangle\le\langle\sigma_o\rangle$,
   the bound of Duminil-Copin and Tassion, Remark 2.3.
@@ -1421,7 +1426,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   The second derivative is a double sum over the field edges of the third truncated correlations,
   which are nonpositive by the GHS inequality. A concave function has derivative at $1$ at most its
-  increment on $[0,1]$, and the magnetization at $0$ is nonnegative.
+  increment on $[0,1]$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]
