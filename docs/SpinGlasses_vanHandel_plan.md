@@ -103,6 +103,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Johnson–Lindenstrauss lemma in any real inner product space (Problem 5.3), from Tau Ceti's lemma for vectors | `exists_continuousLinearMap_forall_norm_sub_le` | `ForMathlib/Analysis/InnerProductSpace/JohnsonLindenstrauss.lean` |
 | Entropy of the Lipschitz functions on a connected space and in dimension `d` (Problem 5.8(a)); numbering of a finite closed cover | `BoundedContinuousFunction.coveringNumber_lipschitzWith_eq_zero_le_exp`, `Finset.exists_enumeration_of_iUnion_eq_univ` | `ForMathlib/Topology/MetricSpace/LipschitzEntropy.lean`, `ForMathlib/Topology/Connected/FiniteClosedCover.lean` |
 | Covering numbers at small radii and divergence of the entropy integral (Problem 5.11(b), (c)) | `Metric.tendsto_externalCoveringNumber_nhdsGT_zero`, `BoundedContinuousFunction.lintegral_sqrt_log_externalCoveringNumber_lipschitzWith_eq_zero_eq_top` | `ForMathlib/Topology/MetricSpace/CoveringNumberSmallRadius.lean`, `…/EntropyIntegralDivergence.lean` |
+| Sums of products of independent variables over overlapping index sets: joint moments, variance, normal approximation (Problem 9.8(a)–(e), stated there for triangles) | `ProbabilityTheory.iIndepFun.integral_prod_abs_sub_le`, `…variance_sum_prod_eq`, `…wassersteinEDist_map_sum_prod_le` | `ForMathlib/Probability/Moments/OverlappingProducts.lean`, `ForMathlib/Probability/Distributions/Gaussian/OverlappingProductsNormalApproximation.lean` |
+| Cliques of `G(n, p)`: mean and variance for any size; triangles: rate `C / (n p)`, and the central limit theorem holds if and only if `n p → ∞` (Problem 9.8(a), (e)–(g)) | `SimpleGraph.variance_ncard_cliqueSet_binomialRandom`, `SimpleGraph.wassersteinEDist_ncard_cliqueSet_three_le`, `SimpleGraph.tendstoInDistribution_ncard_cliqueSet_three_iff` | `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, `…/TriangleCountNormalApproximation.lean` |
+| Weak limits of laws on separated sets; convergence in `W_p` implies weak convergence, without moments | `MeasureTheory.ProbabilityMeasure.not_tendsto_of_pairwise_le_edist`, `MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist` | `ForMathlib/MeasureTheory/Measure/SeparatedSupport.lean`, `…/WassersteinWeakConvergence.lean` |
 
 ## Available already (not redone)
 
@@ -174,9 +177,27 @@ LML: the mean form with the empirical Rademacher complexity
   net of `5 ^ d` points and the operator norm bounds are derived from them.
 * The covering number of a snowflaked space in `HolderModulusOfContinuity.lean` is a case of
   `Metric.coveringNumber_image_le`.
+* The numbering of a finite cover (`FiniteClosedCover.lean`) is a case of a lemma on relations,
+  `Finset.exists_enumeration_of_forall_ssubset`.
+* The bound for the maximum of independent variables holds for events `X t ∈ B t` in any measurable
+  spaces. `Real.prod_one_sub_le_exp_neg_sum`, for factors `1 - p i` with `p i ≤ 1`, replaces the
+  same estimate in `IndependentUnion.lean` and `PiHitting.lean`.
+* `iIndepFun.integral_finsetProd`, the mean of a finite product of independent variables, now
+  also proves `integral_prod_infinitePi`.
+* `tendsto_probabilityMeasure_of_tendsto_transportCost_edist_sq` is the case `p = 2` of the statement
+  for `W_p`, and no longer needs a countably generated filter.
+* The number of clauses that meet the removed sites in one site (Talagrand, Section 6.4) follows
+  from `Finset.card_filter_powersetCard_inter_eq`, which counts the subsets with a given trace.
 
 ## Kept, with reasons
 
+* The normal approximation for overlapping products applies to the copies of any fixed graph; only
+  triangles are carried out. Weights in front of the products have no caller. The constants are not
+  optimized, and the condition uses sets of at most `3 k` indices, which the proof needs.
+* The factors have values in `[0, 1]`, since the proof compares a product with the product over a
+  larger set. The exact covariance needs the values `0` and `1`, for which `ξ ^ 2 = ξ`.
+* `integral_ncard_edgeSet_binomialRandom` (number of edges) is close to the case `r = 2` of the
+  mean number of cliques. It is kept with its own short proof, because edges are not stated as cliques.
 * The numbering of a finite cover is for closed sets, which the closed balls of the covering numbers
   need. The version for open sets has no caller.
 * The constant `18` in the entropy of the Lipschitz functions in dimension `d` is not optimized.
