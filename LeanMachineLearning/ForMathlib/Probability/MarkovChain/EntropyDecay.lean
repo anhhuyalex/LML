@@ -48,7 +48,7 @@ public section
 namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
-  {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
+  {κ : Kernel S S} {π : Measure S}
 
 /-- **The derivative of the entropy along the semigroup** is minus the entropy production. -/
 theorem Invariant.hasDerivAt_entropy_heatSemigroup_mulVec [IsFiniteMeasure π] (hπ : κ.Invariant π)
@@ -115,6 +115,8 @@ theorem Invariant.mul_entropy_le_of_entropyProduction_heatSemigroup_mulVec_le [I
     (by simp only [heatSemigroup_zero, one_mulVec])
     (fun _ ht => (hπ.hasDerivAt_entropy_heatSemigroup_mulVec hg ht).hasDerivWithinAt) ha h hlim
   rwa [sub_zero] at key
+
+variable [IsMarkovKernel κ]
 
 omit [DecidableEq S] in
 /-- **The modified logarithmic Sobolev inequality implies the Poincaré inequality** (van Handel,

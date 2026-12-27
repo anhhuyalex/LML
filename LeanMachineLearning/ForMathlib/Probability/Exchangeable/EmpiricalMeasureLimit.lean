@@ -38,8 +38,8 @@ open scoped Topology BoundedContinuousFunction ENNReal
 
 namespace MeasureTheory
 
-variable {X X' : Type*} [TopologicalSpace X] [PseudoMetrizableSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X] [TopologicalSpace X'] [MeasurableSpace X'] [BorelSpace X']
+variable {X X' : Type*} [TopologicalSpace X] [PseudoMetrizableSpace X] [MeasurableSpace X]
+  [BorelSpace X] [TopologicalSpace X'] [MeasurableSpace X'] [BorelSpace X']
 
 /-- The image of a probability measure under `f` depends continuously on the measure at every
 measure for which `f` is continuous at almost every point. -/
@@ -48,10 +48,10 @@ theorem ProbabilityMeasure.continuousAt_map {f : X → X'} (hf : Measurable f)
     ContinuousAt (fun m : ProbabilityMeasure X => m.map f) m :=
   tendsto_map_of_ae_continuousAt tendsto_id (fun _ => hf.aemeasurable) hm
 
-variable [PseudoMetrizableSpace X'] [SecondCountableTopology X']
+variable [SecondCountableTopology X] [PseudoMetrizableSpace X'] [SecondCountableTopology X']
   {ι Ω' : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω']
   {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {P' : Measure Ω'}
-  [IsProbabilityMeasure P'] {l : Filter ι} [l.IsCountablyGenerated]
+  [IsProbabilityMeasure P'] {l : Filter ι}
   [OpensMeasurableSpace (ProbabilityMeasure X)]
   {μ : ∀ i, Ω i → ProbabilityMeasure X} {η : Ω' → ProbabilityMeasure X}
 
@@ -147,8 +147,7 @@ end Tight
 section Map
 
 variable {ι X X' : Type*} {κ : ι → Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
-  {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {l : Filter ι}
-  [l.IsCountablyGenerated] [TopologicalSpace X]
+  {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {l : Filter ι} [TopologicalSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X] [TopologicalSpace X']
   [SecondCountableTopology X'] [MeasurableSpace X'] [BorelSpace X']
   {Y : ∀ i, κ i → Ω i → X} {f : X → X'}
