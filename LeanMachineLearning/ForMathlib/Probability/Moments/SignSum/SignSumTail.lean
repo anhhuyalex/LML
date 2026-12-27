@@ -169,7 +169,7 @@ omit [Fintype κ] in
 /-- A coordinate of a uniform point of the discrete cube is a uniform sign. -/
 theorem hasLaw_coe_uniformOn_units [Finite κ] (i : κ) :
     HasLaw (fun δ : κ → ℤˣ => ((δ i : ℤ) : ℝ)) rademacherMeasure (uniformOn Set.univ) :=
-  let := Fintype.ofFinite κ
+  have := Fintype.ofFinite κ
   let h := (measurePreserving_eval (fun _ : κ => rademacherMeasure) i).comp
     measurePreserving_coe_uniformOn_pi_rademacherMeasure
   ⟨h.measurable.aemeasurable, h.map_eq⟩

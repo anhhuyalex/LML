@@ -8768,10 +8768,9 @@ This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the
   \lean{ProbabilityTheory.hasSubexponentialMGF_sub_integral_of_integral_exp_le,
         ProbabilityTheory.hasSubexponentialMGF_sub_integral_pi,
         ProbabilityTheory.exists_forall_measureReal_abs_sub_integral_pi_le_exp,
-        MeasureTheory.integral_sq_le_of_tail_le,
-        MeasureTheory.integral_exp_mul_le_of_tail_le}
+        MeasureTheory.integral_sq_le_of_tail_le}
   \leanok
-  \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln}
+  \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln, thm:vanhandel:tail-exponential-moment}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:truncated-concentration}}
 \begin{enumerate}
 \item Let $\theta>0$, $c\in\mathbb R$ and $\mathbb Ee^{\theta|X-c|}\le C$. Then $\mathbb Ee^{t(X-\mathbb EX)}\le\exp(4C^2\theta^{-2}t^2)$ for $|t|\le\theta/2$.
@@ -8780,7 +8779,7 @@ This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the
 \[
  \mathbb EV^2\le L^2+K\Big(C\frac r{r-1}L^{1-r}+K\,C\,T^{-r}\Big).
 \]
-If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, then $\mathbb Ee^{\theta V}\le3C$.
+If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, then $\mathbb Ee^{\theta V}\le1+C$. This is the case $c=\theta$, $b=2\theta$ of Theorem~\ref{thm:vanhandel:tail-exponential-moment}(1), and it does not need the bound $V\le K$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -8793,7 +8792,7 @@ If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, the
 \]
 The last claim is the exponential Markov inequality for both signs.
 
-(3) On $\{V<L\}$ the square is at most $L^2$, and on $\{V\ge L\}$ it is at most $KV$. Apply Lemma~\ref{lem:pp:truncated-tail-mean}. For the second claim $\mathbb Ee^{\theta V}\le1+\int_0^\infty\theta e^{\theta l}\,\mathbb P(V\ge l)\,dl\le1+C$, and $C\ge\mathbb P(V\ge0)=1$.
+(3) On $\{V<L\}$ the square is at most $L^2$, and on $\{V\ge L\}$ it is at most $KV$. Apply Lemma~\ref{lem:pp:truncated-tail-mean}. The second claim is $\mathbb Ee^{\theta V}\le1+\int_0^\infty\theta e^{\theta l}\,\mathbb P(V\ge l)\,dl\le1+C$.
 \end{proof}
 
 \begin{theorem}[Concentration of a truncated log-partition function]\label{thm:pp:truncated-concentration}

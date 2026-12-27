@@ -22,7 +22,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 13 | Sudakov–Fernique, `E‖A‖ ≤ √m + √n` | covered by Tau Ceti |
 | 13 | Kahane's lemma | covered; new unbounded-Hessian form |
 | 14 | Gordon inequality, CGMT | covered |
-| 14 | `E σ_min ≥ √m − √n` | new: `GordonEscape.lean` |
+| 14 | `E σ_min ≥ √m − √n` | new: `GaussianSingularValues.lean` |
 | 15, 16 | CGMT analysis of the LASSO, double descent | ridge and ridgeless limits covered |
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
@@ -46,7 +46,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 6. [x] Generalize (3) from the whole sphere to any compact set of unit vectors: Gordon's escape
    through a mesh, with Tau Ceti's `Set.gaussianWidth`. The restriction lemma it needs is now public
    (`measurePreserving_stdGaussian_comp_of_injective`).
-7. [ ] Upstream to Tau Ceti: `GordonEscape.lean` and `StandardVector/Restrict.lean`.
+7. [ ] Upstream to Tau Ceti: `GaussianSingularValues.lean` and `StandardVector/Restrict.lean`.
 8. [x] The fixed point theorem of (Lecture 12) holds for a signal in any space with a continuous
    real scalar action and any bounded continuous `ρ` increasing along rays (group lasso and
    matrix-valued AMP have this shape).
