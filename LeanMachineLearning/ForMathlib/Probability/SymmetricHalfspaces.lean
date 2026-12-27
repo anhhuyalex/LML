@@ -229,7 +229,7 @@ theorem sum_range_choose_div_two_pow_le {n N : ℕ} (h : 2 * N ≤ n) :
   refine h1.trans ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 n)
     (Real.exp_pos _).le).trans_eq ?_)
   have h3 (x y : ℝ) : Real.exp x * (2 * Real.exp y) ^ n = Real.exp (x + n * y) * 2 ^ n := by
-    rw [mul_pow, Real.exp_add, Real.exp_nat_mul, mul_assoc, mul_comm (_ ^ n)]
+    rw [mul_pow, Real.exp_add, Real.exp_natCast_mul, mul_assoc, mul_comm (_ ^ n)]
   rw [h3]
   congr 2
   rw [hl]

@@ -6032,6 +6032,17 @@ For $K\ge0$, $\langle\psi\rangle_K\ge0$ by expanding the exponential into charac
 Writing the second copy of the system as $x'=xy$ turns both inequalities into averages over $y$ of this one.
 \end{proof}
 
+\begin{remark}[Comparison with Tau Ceti]\label{rem:inference-zk:gks-tauceti}
+Tau Ceti proves the two Griffiths inequalities for real-valued spins
+(\texttt{integral\_prod\_pow\_gibbsMeasure\_nonneg} and
+\texttt{integral\_prod\_pow\_gibbsMeasure\_mul\_integral\_prod\_pow\_gibbsMeasure\_le} in
+\texttt{LatticeFieldTheory}): the law of a single spin is any even measure $\rho$ with
+$\int e^{c\varphi^2}\,d\rho(\varphi)<\infty$ for all real $c$, the interaction is $\sum_{\{x,y\}}J_{xy}\varphi_x\varphi_y$ with $J\ge0$, and the observables are the monomials
+$\prod_x\varphi_x^{A_x}$. Neither statement contains the other. Theorem~\ref{thm:inference-zk:gks} is for spins
+$\pm1$, but it allows interactions of any number of spins and external fields, and it contains the comparison
+$|\langle\psi\rangle_{K'}|\le\langle\psi\rangle_K$ for $|K'|\le K$.
+\end{remark}
+
 \section{The local limit of sparse random graphs}\label{sec:inference-zk:local}
 
 \begin{lemma}[Recursions along self-avoiding paths]\label{lem:inference-zk:saw-recursion}

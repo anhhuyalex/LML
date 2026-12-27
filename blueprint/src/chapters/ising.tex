@@ -576,9 +576,27 @@ $\sigma \in \{-1, 1\}^\iota$.
 \end{theorem}
 \begin{proof}
   \leanok
-  A single bond is checked directly, products preserve the property, and identifying two copies of
-  a site by Asano contraction preserves it.
+  For a single bond $\{u, v\}$ the polynomial is
+  $(1 + a z_u + a z_v + z_u z_v) \prod_{x \ne u, v} (1 + z_x)$, which has no zero in the open unit
+  polydisc when $|a| \le 1$. The coefficients $c(S)$ are the products over the bonds of the
+  coefficients of these polynomials. Asano contraction shows that the coefficientwise product of
+  polynomials of degree at most one in each variable, without zeros in the open unit polydisc, has no
+  zero there either; this step is Tau Ceti's
+  \texttt{sum\_powerset\_prod\_mul\_prod\_ne\_zero}. For the second claim, a zero $t$ with $|t| < 1$ is
+  excluded by the first with $z_x = t$ for all $x$, and one with $|t| > 1$ by exchanging $S$ and its
+  complement, which replaces $t$ by $1/t$.
 \end{proof}
+
+\begin{remark}[Comparison with Tau Ceti]
+  \label{rem:ising_lee_yang_tauceti}
+  Tau Ceti's \texttt{LatticeFieldTheory.leeYang} states that the partition function
+  $Z(h) = \sum_\sigma \exp\big(\sum_{\{x,y\}} J_{xy} \sigma_x \sigma_y + \sum_x h_x \sigma_x\big)$ with $J \ge 0$ is
+  nonzero when every field $h_x$ has positive real part. This is the case $a_e = e^{-2 J_e} \in (0, 1]$,
+  $z_x = e^{-2 h_x}$ of Theorem~\ref{thm:ising_lee_yang}, which also allows negative weights $a_e$ and
+  describes the zeros for a uniform field. In the other direction, Tau Ceti also proves that the
+  Laplace transform of an Ising-block measure, the law of a nonnegative combination of the spins of a
+  finite ferromagnet, has all its zeros on the imaginary axis.
+\end{remark}
 
 \begin{theorem}[Lee--Yang zero representation]
   \label{thm:ising_lee_yang_zeros}
@@ -1190,6 +1208,17 @@ $\sigma \in \{-1, 1\}^\iota$.
   subsets of the multiset of edges of $N$. In a group of exponent two, symmetric difference with a
   fixed subset of product $\psi_2$ maps the subsets of product $\psi_2$ onto those of product $1$.
 \end{proof}
+
+\begin{remark}[Comparison with Tau Ceti]
+  \label{rem:random_current_tauceti}
+  Tau Ceti has the same two results for the Ising model with pair couplings
+  (\texttt{randomCurrent\_representation} and \texttt{switching\_lemma} in
+  \texttt{LatticeFieldTheory}), where the source of a current is a set of sites. Its switching lemma
+  assumes $J \ge 0$ and allows any function $F$ with values in $[0, \infty]$; the one above allows
+  couplings of any sign, fields and many-body interactions, and assumes that $F$ is bounded. Tau Ceti
+  also relates the sources to the connected components of the graph of a current, and defines the
+  probability law of a current with given sources.
+\end{remark}
 
 \begin{lemma}[Sources and connectivity]
   \label{lem:odd_degree_reachable}

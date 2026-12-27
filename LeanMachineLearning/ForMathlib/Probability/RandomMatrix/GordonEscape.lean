@@ -29,7 +29,7 @@ sphere this is the lower bound `√m - √n ≤ 𝔼 σ_min(G)` of Davidson and 
 
 ## Main results
 
-* `TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf_norm`:
+* `TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf` (Tau Ceti):
   `𝔼 ‖h‖ - w(K) ≤ 𝔼 min_{u ∈ K} ‖G u‖`.
 * `TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch`:
   `𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`.

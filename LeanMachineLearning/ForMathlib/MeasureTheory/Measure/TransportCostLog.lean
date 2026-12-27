@@ -63,8 +63,7 @@ for every `t > 0` eventually `θ_N (Iio t) ≤ K t`, then `θ (Iic t) ≤ K t` f
 Quadratic transport convergence implies weak convergence, so
 `θ (Iic t) ≤ θ (Iio s) ≤ liminf θ_N (Iio s) ≤ K s` for every `s > t`; let `s ↓ t`. -/
 theorem measure_Iic_le_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι} [L.NeBot]
-    [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
-    {θ : Measure ℝ} [IsProbabilityMeasure θ]
+    {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)] {θ : Measure ℝ} [IsProbabilityMeasure θ]
     (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0))
     {K : ℝ} (htail : ∀ t : ℝ, 0 < t → ∀ᶠ N in L, θs N (Iio t) ≤ ENNReal.ofReal (K * t))
     {t : ℝ} (ht : 0 < t) : θ (Iic t) ≤ ENNReal.ofReal (K * t) := by
@@ -78,8 +77,7 @@ theorem measure_Iic_le_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filte
 closed set `F`, then `θ` is carried by `F`. -/
 theorem measure_eq_one_of_tendsto_transportCost_edist_sq {α ι : Type*} [PseudoMetricSpace α]
     [MeasurableSpace α] [BorelSpace α] [SecondCountableTopology α] {L : Filter ι} [L.NeBot]
-    [L.IsCountablyGenerated] {θs : ι → Measure α} [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α}
-    [IsProbabilityMeasure θ]
+    {θs : ι → Measure α} [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α} [IsProbabilityMeasure θ]
     (hΔ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (θs i) θ) L (𝓝 0))
     {F : Set α} (hF : IsClosed F) (h : ∀ᶠ i in L, θs i F = 1) : θ F = 1 := by
   have h0 : θ Fᶜ ≤ 0 := measure_le_of_tendsto_transportCost_edist_sq hΔ hF.isOpen_compl (c := 0)
@@ -157,7 +155,7 @@ theorem ae_pos_and_integrable_log_of_smallBall {θ : Measure ℝ} [IsProbability
 satisfy `θs N [0, t) ≤ K t` for large `N` and converge to `θ` in the quadratic transport cost, then
 `θ` is carried by `(0, b]` and `log x` is integrable for `θ`. -/
 theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost {ι : Type*} {L : Filter ι}
-    [L.NeBot] [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
+    [L.NeBot] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
     (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0))
     {b : ℝ} (hsupp : ∀ᶠ N in L, θs N (Icc 0 b) = 1) {K : ℝ}
@@ -294,7 +292,7 @@ bound.** Let `θs N` be probability measures on `[0, ∞)` and `θ` a probabilit
 `θs N [0, t) ≤ (t / x₀) ^ c` for all `0 < t ≤ x₀`, where `x₀ > 0` and `c > 0`. Then
 `∫ log x ∂(θs N) → ∫ log x ∂θ`. -/
 theorem tendsto_integral_log_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι}
-    [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
+    {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
     (hθs_supp : ∀ᶠ N in L, θs N (Ici (0 : ℝ)) = 1)
     {C₂ : ℝ} (hθs_mom2 : ∀ᶠ N in L, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs N) ≤ ENNReal.ofReal C₂)
@@ -331,7 +329,7 @@ theorem tendsto_integral_log_of_tendsto_transportCost_edist_sq {ι : Type*} {L :
 /-- **Convergence of `∫ log` from a linear small-ball bound `θs N [0, t) ≤ K t`**: the case `c = 1`
 of `tendsto_integral_log_of_tendsto_transportCost_edist_sq`. -/
 theorem tendsto_integral_log_of_measure_Iio_le_mul {ι : Type*} {L : Filter ι}
-    [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
+    {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
     (hθs_supp : ∀ᶠ N in L, θs N (Ici (0 : ℝ)) = 1)
     {C₂ : ℝ} (hθs_mom2 : ∀ᶠ N in L, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs N) ≤ ENNReal.ofReal C₂)

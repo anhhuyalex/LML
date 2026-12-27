@@ -268,7 +268,7 @@ $\mathcal E(f)=\frac12\sum_{x,y}\pi(x)\,\kappa(x,y)\,(f(x)-f(y))^2$.
   \lean{ProbabilityTheory.variance_eq_sq_lpNorm_two_of_integral_eq_zero,
         ProbabilityTheory.Kernel.Invariant.integral_heatSemigroup_mulVec,
         ProbabilityTheory.Kernel.Invariant.hasDerivAt_variance_heatSemigroup_mulVec,
-        ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le,
+        ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le,
         ProbabilityTheory.Kernel.Invariant.sq_lpNorm_two_heatSemigroup_mulVec_le,
         ProbabilityTheory.Kernel.Invariant.integral_two_mul_dirichletForm_heatSemigroup_mulVec,
         ProbabilityTheory.Kernel.Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le,
@@ -285,7 +285,9 @@ $\|H_tf\|_2^2\le e^{-2\lambda t}\|f\|_2^2$ for $\int f\,d\pi=0$; and if $\lambda
 \]
 For every $a\in\mathbf R$, the inequality $a\,\mathrm{Var}_\pi g\le2\,\mathcal E(g)$ holds for all $g$ if and
 only if $\mathrm{Var}_\pi(H_tf)\le e^{-at}\,\mathrm{Var}_\pi f$ for all $f$ and $t\ge0$. For $t\ge0$ the
-function $H_tg$ is positive if $g$ is. Reversibility is not needed.
+function $H_tg$ is positive if $g$ is. Reversibility is not needed. The identities for the integral and
+for the derivative of the variance, and the positivity, are theorems of Tau Ceti, which needs only that
+$\pi$ is finite. Its version of the decay of the variance has the spectral gap as the constant $\lambda$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5302,12 +5304,12 @@ carries $\mu_i$ has a point in $U$ and one in $V$, a contradiction.
   \lean{MeasureTheory.tendsto_probabilityMeasure_of_tendsto_wassersteinEDist}
   \leanok
 \litsource{used without comment in van Handel, Problem~9.8(f)}
-Let $p\ge1$. On a separable metric space, $W_p(\mu_i,\nu)\to0$ implies $\mu_i\to\nu$ weakly. No moment is assumed to be finite.
+Let $p\ge1$. On a metric space with a $\sigma$-algebra that contains the open sets, $W_p(\mu_i,\nu)\to0$ implies $\mu_i\to\nu$ weakly. No moment is assumed to be finite, and the space need not be separable.
 \end{lemma}
 \begin{proof}
   \leanok
-By Markov's inequality, $W_p(\mu_i,\nu)<\varepsilon^2$ implies that the L\'evy--Prokhorov distance is at most $\varepsilon$ (Tau Ceti's
-\texttt{TauCeti.levyProkhorovEDist\_le\_of\_wassersteinEDist\_lt\_mul\_self}), and this distance metrizes weak convergence.
+By Markov's inequality, $W_p(\mu_i,\nu)\le\varepsilon^2$ implies that the L\'evy--Prokhorov distance is at most $\varepsilon$ (Tau Ceti's
+\texttt{TauCeti.levyProkhorovEDist\_le\_of\_wassersteinEDist\_le\_mul\_self}), and convergence in this distance implies weak convergence.
 \end{proof}
 
 \begin{theorem}[The central limit theorem for triangles]\label{thm:vanhandel:triangle-clt-iff}

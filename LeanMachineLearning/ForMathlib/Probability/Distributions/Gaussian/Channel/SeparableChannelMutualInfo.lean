@@ -68,7 +68,7 @@ theorem gaussianChannelFreeEntropy_map_toLp [DecidableEq K] [IsProbabilityMeasur
   have hγ : multivariateGaussian 0 (lam⁻¹ • (1 : Matrix K K ℝ)) =
       (stdGaussian (EuclideanSpace ℝ K)).map fun z => (√lam)⁻¹ • z := by
     have h := TauCeti.Probability.map_add_smul_multivariateGaussian (ι := K) 0
-      Matrix.PosSemidef.one 0 (√lam)⁻¹
+      1 0 (√lam)⁻¹
     simpa [multivariateGaussian_zero_one, inv_pow, sq_sqrt hlam.le] using h.symm
   have hint := integrable_log_gaussianChannelZ (ν.map fun x => WithLp.toLp 2 fun k => u k x)
     (inv_pos.2 hlam) ((memLp_map_measure_iff aestronglyMeasurable_id hsm.aemeasurable).2

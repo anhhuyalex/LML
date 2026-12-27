@@ -107,7 +107,6 @@ theorem ae_eq_posterior_gaussianObs_of_mul_eq_mul
     (hκ : ∀ x, κ x = Measure.pi fun _ : ι => gaussianReal x Δ)
     {η : Kernel (ι → ℝ) ℝ} [IsMarkovKernel η]
     {f : (ι → ℝ) → ℝ → ℝ≥0∞} {c : (ι → ℝ) → ℝ≥0∞}
-    (hf : ∀ y, Measurable (f y))
     (hη : ∀ y, η y = μ.withDensity (f y))
     (heq : ∀ y, ∀ᵐ x ∂μ,
       ENNReal.ofReal (exp (x * (∑ i : ι, y i) / Δ - (Fintype.card ι : ℝ) * x ^ 2 / (2 * Δ))) =
@@ -125,7 +124,8 @@ theorem ae_eq_posterior_gaussianObs_of_mul_eq_mul
     rw [hκ x, pi_gaussianReal_eq_withDensity hΔ x]
   refine ae_eq_posterior_of_mul_eq_mul (ν := μ) (ρ := volume)
     (p := fun _ => 1) (L := L) (f := f) (q := fun y => pre y * c y)
-    measurable_const hL_meas hf (by simp) hκ_dens hη fun y => ?_
+    aemeasurable_const hL_meas.aemeasurable (by simp) (.of_forall hκ_dens) (.of_forall hη)
+    (.of_forall fun y => ?_)
   filter_upwards [heq y] with x hx
   have hpre : 0 ≤ (√(2 * π * Δ))⁻¹ ^ Fintype.card ι * exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)) := by
     positivity
@@ -184,7 +184,7 @@ theorem posterior_rademacher_gaussianObs {Δ : ℝ≥0} (hΔ : Δ ≠ 0)
     (hη : ∀ y, η y = rademacherMeasure.withDensity fun x =>
       ENNReal.ofReal (2 * sigmoid (2 * x * (∑ i : ι, y i) / Δ))) :
     η =ᵐ[κ ∘ₘ rademacherMeasure] κ†rademacherMeasure := by
-  refine ae_eq_posterior_gaussianObs_of_mul_eq_mul hΔ hκ (fun y => by fun_prop) hη
+  refine ae_eq_posterior_gaussianObs_of_mul_eq_mul hΔ hκ hη
     (c := fun y => ENNReal.ofReal
       (exp (-(Fintype.card ι : ℝ) / (2 * Δ)) * cosh ((∑ i : ι, y i) / Δ))) fun y => ?_
   filter_upwards [ae_eq_one_or_eq_neg_one_rademacherMeasure] with x hx
@@ -267,15 +267,14 @@ theorem posterior_gaussian_gaussianObs {m : ℝ} {u Δ : ℝ≥0} (hu : u ≠ 0)
     (p := gaussianPDF m u) (L := L)
     (f := fun y x => gaussianPDF ((u * ∑ i : ι, y i + Δ * m) / ((Fintype.card ι : ℝ) * u + Δ))
       vpost x) (q := c)
-    (measurable_gaussianPDF m u)
-    (measurable_uncurry_gaussianObsLikelihood Δ)
-    (fun y => measurable_gaussianPDF _ _)
+    (measurable_gaussianPDF m u).aemeasurable
+    (measurable_uncurry_gaussianObsLikelihood Δ).aemeasurable
     (gaussianReal_of_var_ne_zero m hu)
-    (fun x => by rw [hκ x, pi_gaussianReal_eq_withDensity hΔ x])
-    (fun y => by
+    (.of_forall fun x => by rw [hκ x, pi_gaussianReal_eq_withDensity hΔ x])
+    (.of_forall fun y => by
       rw [hη y, show u * Δ / (⟨(Fintype.card ι : ℝ), Nat.cast_nonneg _⟩ * u + Δ) = vpost from by
         apply NNReal.eq; rw [hv_coe]; push_cast; rfl,
-        gaussianReal_of_var_ne_zero _ hv_ne]) fun y => .of_forall fun x => ?_
+        gaussianReal_of_var_ne_zero _ hv_ne]) (.of_forall fun y => .of_forall fun x => ?_)
   have hpre_nn : 0 ≤ (√(2 * π * Δ))⁻¹ ^ Fintype.card ι * exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)) := by
     positivity
   have hfac_nn : 0 ≤ √(u * Δ / ((Fintype.card ι : ℝ) * u + Δ) / u) *

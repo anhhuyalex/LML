@@ -85,7 +85,7 @@ theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log (hrev : κ.IsRever
   have hT0 : 0 ≤ T := div_nonneg (Real.log_nonneg one_le_two) hb.le
   have hbT : 4 * c * T = log 2 := mul_div_cancel₀ _ hb.ne'
   have hhalf : Var[κ.heatSemigroup T *ᵥ f; π] ≤ 2⁻¹ * Var[f; π] := by
-    refine (hπ.variance_heatSemigroup_mulVec_le
+    refine (hπ.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le
       (κ.two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le π fun g _ => hc g) f
       hT0).trans_eq ?_
     rw [show 2 * (2 * c) * T = log 2 by rw [← hbT]; ring, Real.exp_neg, Real.exp_log two_pos]
