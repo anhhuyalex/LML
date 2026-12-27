@@ -48,6 +48,15 @@ theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
   rw [e, deriv_sub_const_fun]
   exact ⟨h1.sub_const _, h2, h3, h4⟩
 
+/-- **The second moments of a field path with the external field** `e`: the second moments of the
+slopes in the recursion of `log cosh` along the path `h` that starts at `e`. -/
+noncomputable def fieldDerivSecondMomentWithField (e : ℝ) (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) : ℝ :=
+  parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ (fun p => √(h (p + 1) - h p)) p e
+
+theorem fieldDerivSecondMomentWithField_def (e : ℝ) (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
+    fieldDerivSecondMomentWithField e k ζ h p = parisiDerivSecondMoment
+      (fun x => Real.log (Real.cosh x)) k ζ (fun p => √(h (p + 1) - h p)) p e := rfl
+
 /-- **The second moments `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path** (Eq. (3.6)), where `U i` is
 the function at level `i` of the recursion of `log cosh` and `Z i` is the chain that starts at `0`.
 The path `ρ` of the paper has the value `ρ (i + 1)` on `[ζ i, ζ (i + 1))`. -/

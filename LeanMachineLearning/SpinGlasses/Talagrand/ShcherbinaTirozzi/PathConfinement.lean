@@ -28,6 +28,7 @@ potentials. So the bounds for the self-overlap follow from those for random pote
 
 ## Main results
 
+* `SpinGlasses.ShcherbinaTirozzi.pathEnergy`: the energy on the path.
 * `SpinGlasses.exists_confining_path`: the energy of the path is confined uniformly in `θ` and `κ`,
   and continuous in both.
 * `SpinGlasses.exists_path_confinement`: the function `κ`.
@@ -42,26 +43,51 @@ namespace SpinGlasses
 
 variable {N M : ℕ}
 
+namespace ShcherbinaTirozzi
+
+/-- The argument of the constraint `k` at the point `θ = (t, Q, r)` of the path, without the
+variable that is averaged inside the partition function:
+`√((1 - t) / N) ∑ i, g k i σ i + √Q v k`. -/
+noncomputable def pathField (θ : ℝ × ℝ × ℝ) (ω : PathDis[N, M]) (σ : ℝ^N) (k : Fin M) :
+    ℝ :=
+  (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k
+
+theorem pathField_def (θ : ℝ × ℝ × ℝ) (ω : PathDis[N, M]) (σ : ℝ^N) (k : Fin M) :
+    pathField θ ω σ k =
+      (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k := rfl
+
+/-- **The energy on the path** from the model at `θ = 0` to independent spins and constraints at
+`θ = (1, q, r)`: the potentials are averaged over a Gaussian variable of variance `t ρ - Q`, and the
+spins have a Gaussian field of variance `h² + r` and the confinement `κ ‖σ‖²`. -/
+noncomputable def pathEnergy (u : Fin M → ℝ → ℝ) (h ρ : ℝ) (θ : ℝ × ℝ × ℝ) (κ : ℝ)
+    (ω : PathDis[N, M]) (σ : ℝ^N) : ℝ :=
+  (∑ k, Real.log (∫ ξ, Real.exp (u k (pathField θ ω σ k + √(θ.1 * ρ - θ.2.1) * ξ))
+    ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i - κ * ‖σ‖ ^ 2
+
+theorem pathEnergy_def (u : Fin M → ℝ → ℝ) (h ρ : ℝ) (θ : ℝ × ℝ × ℝ) (κ : ℝ)
+    (ω : PathDis[N, M]) (σ : ℝ^N) : pathEnergy u h ρ θ κ ω σ =
+      (∑ k, Real.log (∫ ξ, Real.exp (u k (pathField θ ω σ k + √(θ.1 * ρ - θ.2.1) * ξ))
+        ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i - κ * ‖σ‖ ^ 2 := rfl
+
+end ShcherbinaTirozzi
+
+open ShcherbinaTirozzi
+
 /-- **Uniform confinement and continuity on the path.** The energy of the path, as a function of the
 point `θ = (t, Q, r)` and of the confinement `κ ∈ [κ₀, κ₁]`, satisfies the hypotheses of the
 continuity theorems for disorder averages of Gibbs averages. -/
 theorem exists_confining_path (hN : 0 < N) {κ₀ κ₁ h ρ r₁ D : ℝ} (hκ₀ : 0 < κ₀) (hρ : 0 ≤ ρ)
     (hr₁ : 0 ≤ r₁) (hD : 0 ≤ D) {l : NNReal} {u : Fin M → ℝ → ℝ} (hu : ∀ k, LipschitzWith l (u k))
-    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    {Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ}
-    (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
-    {e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ}
-    (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
-      √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-        κ * ‖σ‖ ^ 2) :
+    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) :
     ∃ (C : ℝ) (S : PathDis[N, M] → ℝ), 0 ≤ C ∧ (∀ ω, 1 ≤ S ω) ∧
       (∀ n : ℕ, Integrable (fun ω => S ω ^ n) pathLaw[N, M]) ∧
-      (∀ θ κ, Measurable (uncurry (e θ κ))) ∧
-      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ,
-        e p.1 p.2 ω σ ≤ C * S ω * ‖σ‖ - κ₀ * ‖σ‖ ^ 2) ∧
-      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ ω σ, ‖σ‖ ≤ 1 → -(C * S ω) ≤ e p.1 p.2 ω σ) ∧
-      ∀ ω σ, ContinuousOn (fun p : (ℝ × ℝ × ℝ) × ℝ => e p.1 p.2 ω σ)
-        (adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) := by
+      (∀ θ κ, Measurable (uncurry (pathEnergy (N := N) u h ρ θ κ))) ∧
+      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ (ω : PathDis[N, M]) σ,
+        pathEnergy u h ρ p.1 p.2 ω σ ≤ C * S ω * ‖σ‖ - κ₀ * ‖σ‖ ^ 2) ∧
+      (∀ p ∈ adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁, ∀ (ω : PathDis[N, M]) σ,
+        ‖σ‖ ≤ 1 → -(C * S ω) ≤ pathEnergy u h ρ p.1 p.2 ω σ) ∧
+      ∀ (ω : PathDis[N, M]) σ, ContinuousOn (fun p : (ℝ × ℝ × ℝ) × ℝ =>
+        pathEnergy u h ρ p.1 p.2 ω σ) (adaptiveRegion 0 ρ r₁ ×ˢ Icc κ₀ κ₁) := by
   have hN1 : (√N)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by exact_mod_cast hN))
   have b1 := Real.sqrt_nonneg ρ
   have b2 := Real.sqrt_nonneg (h ^ 2 + r₁)
@@ -91,27 +117,31 @@ theorem exists_confining_path (hN : 0 < N) {κ₀ κ₁ h ρ r₁ D : ℝ} (hκ�
     (δ := fun p => √(p.1.1 * ρ - p.1.2.1)) (γ := fun p => √(h ^ 2 + p.1.2.2)) (κ := fun p => p.2)
     ⟨by fun_prop, fun p hp => (hb p hp).1⟩ ⟨by fun_prop, fun p hp => (hb p hp).2.1⟩
     ⟨by fun_prop, fun p hp => (hb p hp).2.2.1⟩ ⟨by fun_prop, fun p hp => (hb p hp).2.2.2⟩
-    ⟨by fun_prop, fun p hp => hp.2⟩ (Y := fun p => Y p.1) (fun p ω σ k => hY p.1 ω σ k)
-    (e := fun p => e p.1 p.2) fun p ω σ => he p.1 p.2 ω σ
+    ⟨by fun_prop, fun p hp => hp.2⟩ (Y := fun p => pathField p.1)
+    (fun p ω σ k => pathField_def p.1 ω σ k)
+    (e := fun p => pathEnergy u h ρ p.1 p.2)
+    fun p ω σ => pathEnergy_def u h ρ p.1 p.2 ω σ
   exact ⟨C, S, hC, hS1, hSm, fun θ κ => hem (θ, κ), hc, hl, hcont⟩
 
 /-- **The self-overlap on the path is the self-overlap for random potentials.** For a fixed side
 information `v` the potentials are `x ↦ log 𝔼 exp u k (√(1 - t) x + √Q v k + √(t ρ - Q) ξ)`. -/
 private theorem integral_path_selfOverlap_eq {κ h ρ : ℝ} {θ : ℝ × ℝ × ℝ} {u : Fin M → ℝ → ℝ}
-    {e : PathDis[N, M] → ℝ^N → ℝ} {W : (Fin M → ℝ) → Fin M → ℝ → ℝ}
+    {W : (Fin M → ℝ) → Fin M → ℝ → ℝ}
     (hW : ∀ v k x, W v k x = Real.log (∫ ξ, Real.exp (u k (√(1 - θ.1) * x + √θ.2.1 * v k +
       √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1))
-    (he : ∀ ω σ, e ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k ((√N)⁻¹ * √(1 - θ.1) *
-      ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k + √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) +
-        h * ∑ i, ω.2.2 i * σ i - κ * ‖σ‖ ^ 2)
-    (hi : Integrable (fun ω => ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e ω)) pathLaw[N, M]) :
-    ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e ω) ∂pathLaw[N, M] =
-      ∫ v, selfOverlap[N, M, κ, h, W v] ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
+    (hi : Integrable (fun ω => ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2
+      ∂volume.tilted (pathEnergy u h ρ θ κ ω)) pathLaw[N, M]) :
+    ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (pathEnergy u h ρ θ κ ω)
+        ∂pathLaw[N, M] =
+      ∫ v, selfOverlap[N, M, κ, √(h ^ 2 + θ.2.2), W v]
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
   rw [integral_prod _ hi, hi.integral_integral_prod_left_comm]
   refine integral_congr_ae (ae_of_all _ fun v => integral_congr_ae (ae_of_all _ fun d => ?_))
-  have h1 : e (d.1, v, d.2) = fun σ => -shcherbinaTirozziHamiltonian κ h (W v) d.1 d.2 σ := by
+  have h1 : pathEnergy u h ρ θ κ (d.1, v, d.2) =
+      fun σ => -shcherbinaTirozziHamiltonian κ √(h ^ 2 + θ.2.2) (W v) d.1 d.2 σ := by
     funext σ
-    simp only [he, shcherbinaTirozziHamiltonian, hW, mul_left_comm (√(1 - θ.1)), mul_assoc]
+    simp only [pathEnergy_def, pathField_def, shcherbinaTirozziHamiltonian, hW,
+      mul_left_comm (√(1 - θ.1)), mul_assoc]
     ring
   simp only [h1]
 
@@ -204,24 +234,23 @@ private theorem exists_confinement_of_mean_bounds {κ₀ κ₁ ρ C : ℝ} {K : 
 theorem path_freeEnergy_add_mul_le_of_selfOverlap_eq (hN : 0 < N) {h ρ r₁ D κ κ' : ℝ} (hρ : 0 ≤ ρ)
     (hr₁ : 0 ≤ r₁) (hD : 0 ≤ D) {l : NNReal} {u : Fin M → ℝ → ℝ} (hu : ∀ k, LipschitzWith l (u k))
     (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    {Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ}
-    (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
-    {e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ}
-    (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
-      √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-        κ * ‖σ‖ ^ 2) {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (hκ : 0 < κ) (hκ' : 0 < κ')
-    (hm : ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω) ∂pathLaw[N, M] = ρ) :
-    (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ ≤
-      (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
+    {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (hκ : 0 < κ) (hκ' : 0 < κ')
+    (hm : ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (pathEnergy u h ρ θ κ ω)
+      ∂pathLaw[N, M] = ρ) :
+    (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ ≤
+      (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ θ κ' ω σ)) ∂pathLaw[N, M]) +
+        κ' * ρ := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, -⟩ := exists_confining_path (κ₀ := min κ κ')
-    (κ₁ := max κ κ') hN (lt_min hκ hκ') hρ hr₁ hD hu hu0 huD hY he
-  have he0 (κ ω σ) : e θ κ ω σ = e θ 0 ω σ - κ * ‖σ‖ ^ 2 := by simp only [he]; ring
+    (κ₁ := max κ κ') (h := h) hN (lt_min hκ hκ') hρ hr₁ hD hu hu0 huD
+  have he0 (κ : ℝ) (ω : PathDis[N, M]) (σ : ℝ^N) : pathEnergy u h ρ θ κ ω σ =
+      pathEnergy u h ρ θ 0 ω σ - κ * ‖σ‖ ^ 2 := by
+    simp only [pathEnergy_def]; ring
   have key := (strictAntiOn_integral_second_moment_and_sub_mul_le
     (μ := (volume : Measure (ℝ^N))) (P := pathLaw[N, M])
     (s := Icc (min κ κ') (max κ κ')) (lt_min hκ hκ') hC hS1 (by simpa only [pow_one] using hSm 1)
-    (hSm 2) (e₀ := e θ 0) (hem θ 0)
+    (hSm 2) (e₀ := pathEnergy u h ρ θ 0) (hem θ 0)
     (fun κ hκ ω σ => (he0 κ ω σ).symm.trans_le (hc (θ, κ) ⟨hθ, hκ⟩ ω σ))
     (fun κ hκ ω σ hσ => (hl (θ, κ) ⟨hθ, hκ⟩ ω σ hσ).trans_eq (he0 κ ω σ))).2 κ
     ⟨min_le_left _ _, le_max_left _ _⟩ κ' ⟨min_le_right _ _, le_max_right _ _⟩
@@ -243,34 +272,32 @@ continuous, and `κ θ` minimizes the mean free energy plus `κ ρ` over all `κ
 theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) (h₀ ρ₁ : ℝ) {r₁ ρ₀ : ℝ}
     (hr₁ : 0 ≤ r₁) (hρ₀ : 0 < ρ₀) :
     ∃ κ₀ κ₁ : ℝ, 0 < κ₀ ∧ κ₀ ≤ κ₁ ∧ ∃ N₀ : ℕ, 0 < N₀ ∧ ∀ (N M : ℕ) (h ρ : ℝ) (l : NNReal)
-      (u : Fin M → ℝ → ℝ) (Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ)
-      (e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ),
+      (u : Fin M → ℝ → ℝ),
       N₀ ≤ N → (M : ℝ) ≤ a * N → |h| ≤ h₀ → ρ ∈ Icc ρ₀ ρ₁ → (∀ k, LipschitzWith l (u k)) →
       (∀ k y, u k y ≤ 0) → (∀ k y, -D * (1 + |y|) ≤ u k y) →
       (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
-      (∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k) →
-      (∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
-        √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
-          κ * ‖σ‖ ^ 2) →
       ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptiveRegion 0 ρ r₁) ∧
         ∀ θ ∈ adaptiveRegion 0 ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
-          ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
+          ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (pathEnergy u h ρ θ (κ θ) ω)
+            ∂pathLaw[N, M] = ρ ∧
           ∀ κ', 0 < κ' →
-            (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ (κ θ) ω σ)) ∂pathLaw[N, M]) + κ θ * ρ ≤
-            (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
+            (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ θ (κ θ) ω σ))
+              ∂pathLaw[N, M]) + κ θ * ρ ≤
+            (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (pathEnergy u h ρ θ κ' ω σ)) ∂pathLaw[N, M]) +
+              κ' * ρ := by
   obtain ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, H⟩ := exists_lt_integral_selfOverlap_lt.{0} ha
     (D := D * (1 + 2 * √ρ₁)) (by positivity) (√(h₀ ^ 2 + r₁)) ρ₁ hρ₀
-  refine ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, fun N M h ρ l u Y e hN hM hh hρ hu hu0 huD hu1 hY he => ?_⟩
+  refine ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, fun N M h ρ l u hN hM hh hρ hu hu0 huD hu1 => ?_⟩
   have hN1 : 0 < N := hN₀.trans_le hN
   have hρ0 : 0 ≤ ρ := hρ₀.le.trans hρ.1
   obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, hcont⟩ := exists_confining_path (κ₁ := κ₁) hN1 hκ₀ hρ0
-    hr₁ hD hu hu0 huD hY he
+    hr₁ hD hu hu0 huD
   have hend (θ) (hθ : θ ∈ adaptiveRegion 0 ρ r₁) (κ) (hκ : κ ∈ Icc κ₀ κ₁) :
-      ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω) ∂pathLaw[N, M] =
+      ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (pathEnergy u h ρ θ κ ω) ∂pathLaw[N, M] =
         ∫ v, selfOverlap[N, M, κ, √(h ^ 2 + θ.2.2), fun k x => Real.log (∫ ξ, Real.exp
           (u k (√(1 - θ.1) * x + √θ.2.1 * v k + √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)]
           ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    integral_path_selfOverlap_eq (fun _ _ _ => rfl) (fun ω σ => by rw [he]; simp only [hY])
+    integral_path_selfOverlap_eq (fun _ _ _ => rfl)
       (integrable_integral_tilted_of_confining (m := 2) (L := (N : ℝ)⁻¹) hκ₀ hC hS1 (hSm 2)
         (hem θ κ) (hc (θ, κ) ⟨hθ, hκ⟩) (hl (θ, κ) ⟨hθ, hκ⟩) (Y := fun _ σ => (N : ℝ)⁻¹ * ‖σ‖ ^ 2)
         (((measurable_snd.norm.pow_const 2).const_mul _).stronglyMeasurable) fun ω σ => by
@@ -296,10 +323,10 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
     (hend θ hθ κ₁ ⟨hκ, le_rfl⟩).symm ▸ (hends θ hθ).2
   obtain ⟨κ, hκc, hκm⟩ := exists_confinement_of_mean_bounds hN1 hκ₀ hκ hC hS1
     (by simpa only [pow_one] using hSm 1) (hSm 2) hem hc hl hcont
-    (fun θ κ ω σ => by simp only [he]; ring) (fun θ hθ => hρ.2.trans (hc₀ θ hθ).le)
+    (fun θ κ ω σ => by simp only [pathEnergy_def]; ring) (fun θ hθ => hρ.2.trans (hc₀ θ hθ).le)
     fun θ hθ => (hc₁ θ hθ).le.trans hρ.1
   exact ⟨κ, hκc, fun θ hθ => ⟨(hκm θ hθ).1, (hκm θ hθ).2, fun κ' hκ' =>
-    path_freeEnergy_add_mul_le_of_selfOverlap_eq hN1 hρ0 hr₁ hD hu hu0 huD hY he hθ
+    path_freeEnergy_add_mul_le_of_selfOverlap_eq hN1 hρ0 hr₁ hD hu hu0 huD hθ
       (hκ₀.trans_le (hκm θ hθ).1.1) hκ' (hκm θ hθ).2⟩⟩
 
 end SpinGlasses

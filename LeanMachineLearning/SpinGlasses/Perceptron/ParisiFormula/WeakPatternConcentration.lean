@@ -196,26 +196,6 @@ theorem exists_seq_tendsto_integral_sq_overlap_sub_weak_patterns
     ((tendsto_integral_sq_overlap_sub_weak_patterns hf hfi hfj hi hj h0 ha hb hνi hνj hα hM
       h).mono_left h1)
 
-/-- A continuous function on `[-1, 1]` differs from its value at `c` by at most `η + C (x - c)²`. -/
-private theorem exists_forall_abs_sub_le_add_mul_sq {g : ℝ → ℝ} (hg : Continuous g) (c : ℝ) {η : ℝ}
-    (hη : 0 < η) : ∃ C, 0 ≤ C ∧ ∀ x ∈ Icc (-1 : ℝ) 1, |g x - g c| ≤ η + C * (x - c) ^ 2 := by
-  obtain ⟨A, hA⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-1 : ℝ) 1)
-    (hg.sub continuous_const : Continuous fun x => g x - g c).continuousOn
-  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 (by norm_num))
-  obtain ⟨δ, hδ, h⟩ := Metric.continuousAt_iff.1 (hg.continuousAt (x := c)) η hη
-  refine ⟨A / δ ^ 2, by positivity, fun x hx => ?_⟩
-  rcases lt_or_ge |x - c| δ with h1 | h1
-  · have h2 := (h (by rwa [Real.dist_eq])).le
-    rw [Real.dist_eq] at h2
-    exact h2.trans (le_add_of_nonneg_right (by positivity))
-  · have h2 : δ ^ 2 ≤ (x - c) ^ 2 := by
-      rw [← sq_abs (x - c)]
-      exact pow_le_pow_left₀ hδ.le h1 2
-    have h3 : A ≤ A / δ ^ 2 * (x - c) ^ 2 := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      exact mul_le_mul_of_nonneg_left h2 hA0
-    exact (hA x hx).trans (h3.trans (le_add_of_nonneg_left hη.le))
-
 omit [Finite Θ] [MeasurableSingletonClass Θ] in
 /-- **If the overlap concentrates at `c`, then the means of continuous functions of the overlap
 converge** to their values at `c`. The activation functions may depend on the index. -/
@@ -228,26 +208,12 @@ theorem tendsto_integral_comp_overlap_of_tendsto_integral_sq_sub {ι : Type*} {l
     Tendsto (fun n => ∫ x, ∫ σ, ∫ σ', g overlap[N n, σ, σ'] ∂typedGibbs[N n, F n, x]
       ∂typedGibbs[N n, F n, x] ∂(Measure.pi fun _ : Fin (m n) => typedPatternLaw[ν, N n])) l
         (𝓝 (g c)) := by
-  refine Metric.tendsto_nhds.2 fun η hη => ?_
-  obtain ⟨C, hC, hb⟩ := exists_forall_abs_sub_le_add_mul_sq hg c (half_pos hη)
-  have h1 : Tendsto (fun n => C * ∫ x, ∫ σ, ∫ σ', (overlap[N n, σ, σ'] - c) ^ 2
-      ∂typedGibbs[N n, F n, x] ∂typedGibbs[N n, F n, x]
-        ∂(Measure.pi fun _ : Fin (m n) => typedPatternLaw[ν, N n])) l (𝓝 0) := by
-    simpa using h.const_mul C
-  filter_upwards [h1.eventually_lt_const (half_pos hη)] with n hn
-  have h2 := integral_typedGibbs_le_add (ν := ν) (hF n) (N := N n)
-    (κ := fun σ σ' => g overlap[N n, σ, σ']) (κ₁ := fun σ σ' => (overlap[N n, σ, σ'] - c) ^ 2)
-    (κ₂ := fun _ _ => 0) (a := g c + η / 2) (b := C) (c := 0) (fun σ σ' => by
-      have := (abs_le.1 (hb _ (overlap_mem_Icc σ σ'))).2
-      linarith) (m n)
-  have h3 := integral_typedGibbs_le_add (ν := ν) (hF n) (N := N n)
-    (κ := fun _ _ => g c - η / 2) (κ₁ := fun σ σ' => (overlap[N n, σ, σ'] - c) ^ 2)
-    (κ₂ := fun σ σ' => g overlap[N n, σ, σ']) (a := 0) (b := C) (c := 1) (fun σ σ' => by
-      have := (abs_le.1 (hb _ (overlap_mem_Icc σ σ'))).1
-      linarith) (m n)
-  simp only [integral_const, probReal_univ, one_smul, zero_mul, add_zero, one_mul] at h2 h3
-  rw [Real.dist_eq, abs_lt]
-  constructor <;> linarith
+  have hG (n : ι) : Measurable fun x : Fin (m n) → Θ × (Fin (N n) → ℝ) => typedGibbs[N n, F n, x] :=
+    measurable_count_tilted _ fun σ => Finset.measurable_fun_sum _ fun a _ =>
+      (measurable_typedEnergy (hF n) σ).comp (measurable_pi_apply a)
+  exact Measure.tendsto_integral_comp_pair_of_tendsto_integral_sq_sub hG
+    (D := fun n σ σ' => overlap[N n, σ, σ']) (fun n => measurable_of_finite _)
+    (fun n σ σ' => abs_le.2 (overlap_mem_Icc σ σ')) hg h
 
 /-- A path with the same means of `sinh` and `cosh` as the constant `c` is equal to `c`. -/
 private theorem IsMonotonePath.ae_eq_of_integral_sinh_cosh {T : ℝ} {p : ℝ → ℝ}

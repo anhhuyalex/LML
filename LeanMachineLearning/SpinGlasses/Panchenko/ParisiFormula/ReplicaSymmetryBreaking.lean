@@ -69,16 +69,6 @@ theorem deriv_tanh_add (h : ℝ) :
     (deriv fun x => Real.tanh (x + h)) = fun x => 1 - Real.tanh (x + h) ^ 2 :=
   funext fun x => ((Real.hasDerivAt_tanh_one_sub_sq _).comp_add_const x h).deriv
 
-/-- **Gaussian smoothing** with the weight `1` only adds half of the variance to
-`x ↦ log (2 cosh (x + h))`. -/
-theorem log_integral_exp_log_two_mul_cosh_add (h : ℝ) {s : ℝ} (hs : 0 ≤ s) :
-    (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh (x + √s * y + h)))
-      ∂gaussianReal 0 1)) = fun x => Real.log (2 * Real.cosh (x + h)) + s / 2 := by
-  funext x
-  simp only [Real.log_two_mul_cosh, add_comm (Real.log 2), add_right_comm x,
-    log_integral_exp_log_cosh_add_const_gaussianReal, Real.sq_sqrt hs]
-  ring
-
 /-- **The replica-symmetric value of a mixed `p`-spin model with a random field:** it is the value
 of the mean Parisi functional at the point mass at `q`. -/
 theorem integral_parisiFunctionalOfLaw_log_cosh_dirac (hν : Integrable (fun y => y) ν)

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetryBreaking
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
 
 /-!
 # The second moment of the derivative at the final time

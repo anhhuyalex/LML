@@ -144,8 +144,7 @@ private theorem exists_pos_forall_parisiRecursion_add_le (hf : Differentiable �
   linarith [sum_error_le ha hb hab hT0.le (D₂ + D ^ 2) hN he (fun p hp => (hζ p hp).1)
     fun p hp => (hζ' p hp).1]
 
-/-- The law of the path `q` at a uniform point of `(0, 1)`. -/
-local notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))
+open scoped PathLaw
 
 /-- A value of the distribution function of a path, moved away from `0` by `e`. -/
 private theorem IsMonotonePath.mix_mem_Icc {p : ℝ → ℝ} (hp : IsMonotonePath T p) {e : ℝ}

@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!
 # Gibbs averages and free energies as functions of the covariance
@@ -28,6 +30,8 @@ nonincreasing.
 
 * `ProbabilityTheory.abs_integral_pi_count_tilted_sub_le_of_covariance`: mean Gibbs averages of a
   bounded function of several replicas are Lipschitz in the covariance.
+* `ProbabilityTheory.abs_integral_pi_count_tilted_sub_le_of_covariance_of_bias`: the same for two
+  different biases.
 * `ProbabilityTheory.integral_pi_count_tilted_eq_of_covariance`: they depend only on the covariance.
 * `ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance`: for the
   covariances `C + t² K` the mean free energy is convex in `t`, and its derivative is
@@ -100,6 +104,31 @@ theorem abs_integral_pi_count_tilted_sub_le_of_covariance {R : Type*} [Fintype R
     hfst fun ω => ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => X a ω + h a)]
     at key
   linarith
+
+/-- **Replica averages for close covariances and close biases.** The covariances of the two centered
+Gaussian fields differ by at most `δ`, and the biases `h` and `h'` by at most `ε`. The difference of
+the biases adds `2 M (e^{2 n ε} - 1)` to the bound for equal biases. -/
+theorem abs_integral_pi_count_tilted_sub_le_of_covariance_of_bias {R : Type*} [Fintype R]
+    (hX : HasGaussianLaw (fun ω a => X a ω) P₁) (hY : HasGaussianLaw (fun ω a => Y a ω) P₂)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂P₂ = 0)
+    (hδ : ∀ a b, |∫ ω, Y a ω * Y b ω ∂P₂ - ∫ ω, X a ω * X b ω ∂P₁| ≤ δ) {h h' : α → ℝ} {ε : ℝ}
+    (hε : ∀ a, |h' a - h a| ≤ ε) {Φ : (R → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    |∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => Y a ω + h' a) ∂P₂ -
+      ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => X a ω + h a) ∂P₁| ≤
+      Fintype.card R * (2 * Fintype.card R + 1) * M * δ +
+        2 * M * (Real.exp (2 * Fintype.card R * ε) - 1) := by
+  have := hX.isProbabilityMeasure
+  have hi (b : α → ℝ) := integrable_integral_pi_count_tilted_det (P := P₁) (R := R)
+    (g := fun a ω => X a ω + b a) (fun a => (hX.eval a).aemeasurable.add_const _) Φ
+  have hb (ω : Ω₁) := abs_integral_pi_tilted_sub_le_exp_sub_one (ι := R) (μ := Measure.count)
+    (E₀ := fun a => X a ω + h a) (E₁ := fun a => X a ω + h' a) .of_finite .of_finite
+    (measurable_of_finite _) (fun a => by rw [add_sub_add_left_eq_sub]; exact hε a)
+    (measurable_of_finite _) hΦ
+  have key := norm_integral_sub_integral_le_of_norm_sub_le (hi h') (hi h) (integrable_const _)
+    (ae_of_all _ hb)
+  rw [integral_const, probReal_univ, one_smul] at key
+  exact (abs_sub_le _ _ _).trans (add_le_add
+    (abs_integral_pi_count_tilted_sub_le_of_covariance hX hY hX0 hY0 hδ h' hΦ) key)
 
 /-- **The mean Gibbs averages depend only on the covariance** of the Gaussian field. -/
 theorem integral_pi_count_tilted_eq_of_covariance {R : Type*} [Fintype R]

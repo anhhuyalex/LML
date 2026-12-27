@@ -263,15 +263,12 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
   have hEm : ∀ N, 0 < N → AEMeasurable energy[H, s, x; N] ((P N).prod tensorField[N]) :=
     fun N hN => aemeasurable_pi_iff.2 fun σ => ((hH N hN).aemeasurable.eval σ).comp_fst.add
       ((measurable_tsum_dotProduct _).comp measurable_snd).aemeasurable
-  have hsym := exchangeable_array_of_tendsto (Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ)
-    (B := fun _ : ℕ => {1}) fun _ => isCompact_singleton) hΛ' (by
+  have hΛg : IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) :=
+    (hGG hφ hΛ' hΛ).isGhirlandaGuerraOverlapLaw_of_tendsto hΛ' (by
       filter_upwards [hΛ, hφ.eventually_gt_atTop 0] with k hk hk0
       have := (hH _ hk0).isProbabilityMeasure
       have h := gram_array_overlapLaw hk0 (hEm _ hk0) _ _ _ hk
       exact ⟨h.1, fun e _ => h.2 e e.injective⟩)
-  have hΛg : IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) :=
-    ⟨hGG hφ hΛ' hΛ, fun e _ => hsym.2 e e.injective, hsym.1.mono fun _ h => h.1,
-      hsym.1.mono fun _ h => h.2⟩
   obtain ⟨Φ, hΦ, hΦc⟩ := exists_continuousMap_cavityMean_eq_cascadeSpinMean hξc
     hξm hξ0
   refine ⟨hΛg, fun {Γ r ζ q} hΓ h => ?_⟩

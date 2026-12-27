@@ -76,6 +76,24 @@ variable {X O κ : Type*} [Finite κ]
   [TopologicalSpace O] [TopologicalSpace.MetrizableSpace O] [SecondCountableTopology O]
   [MeasurableSpace O] [BorelSpace O]
 
+omit [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
+  [TopologicalSpace.MetrizableSpace O] [SecondCountableTopology O] in
+/-- The normalized replica averages are measurable in the random measure and the fields. -/
+private theorem stronglyMeasurable_normalized_replicaAverage {R S D Ω : Type*} [Fintype R]
+    [MeasurableSpace S] [MeasurableSpace D] [MeasurableSpace Ω] {obs : X → O}
+    (hobs : Continuous obs) {A : (κ → ℝ) → ℝ} (hA : Continuous A)
+    {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Measurable F) {q : S → S → X}
+    (hq : Measurable (uncurry q)) {G : D → Measure S} [∀ d, IsProbabilityMeasure (G d)]
+    (hG : Measurable G) {g : S × κ → Ω → ℝ} (hgm : Measurable (uncurry g)) :
+    StronglyMeasurable fun p : D × Ω => (∫ s, A (fun i => g (s, i) p.2) ∂G p.1)⁻¹ ^ Fintype.card R *
+      ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
+        ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1) := by
+  obtain ⟨h1, h2⟩ := stronglyMeasurable_normalizer_replicaAverage
+    (A := fun _ : Unit => A) (F := fun _ => F) hobs (hA.measurable.comp measurable_snd)
+    (hF.comp measurable_snd) hq hG hgm
+  exact ((h1.measurable.inv.pow_const _).mul h2.measurable).stronglyMeasurable.comp_measurable
+    (g := fun p : D × Ω => (((), p.1), p.2)) (by fun_prop)
+
 /-- **Reweighting with an unbounded weight.** This is
 `exists_continuousMap_integral_tilted_pi_gaussian` for a weight `A ≥ c > 0` that is not bounded
 from above. Instead, its second moments under the Gaussian field are bounded by a fixed constant
@@ -110,7 +128,9 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
   have hAnc (n : ℕ) (y) : c ≤ An n y := le_min (hAc y) (by linarith [n.cast_nonneg (α := ℝ)])
   have hA0 (y) : 0 < A y := hc.trans_le (hAc y)
   choose Ψn hΨn using fun n : ℕ => exists_continuousMap_integral_tilted_pi_gaussian.{u, u', v}
-    (R := R) hobs hcovK (hAn n) hc (hAnc n) (fun y => min_le_right _ _) hF hM0 hM
+    (R := R) (Measure.dirac ()) hobs hcovK (A := fun _ => An n) (F := fun _ => F)
+    ((hAn n).measurable.comp measurable_snd) (fun _ => hAn n) hc (fun _ => hAnc n)
+    (fun _ y => min_le_right _ _) (hF.measurable.comp measurable_snd) (fun _ => hF) hM0 fun _ => hM
   let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure (ℕ → ℕ → X))
   obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_forall_eq_of_dist_le Ψn
     (ε := fun n => M * (Fintype.card R * (2 / c * B)) / (c + n))
@@ -118,17 +138,15 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
   refine ⟨Ψ, fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK hAi hAB Λ hΛ =>
     hΨ _ _ fun n => ?_⟩
   have hP := hg.isProbabilityMeasure
-  rw [hΨn n S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ]
+  rw [hΨn n S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ, Measure.dirac_prod,
+    (measurableEmbedding_prodMk_left ()).integral_map]
   -- the normalized averages, as functions of `(d, ω)`
   let X : ((κ → ℝ) → ℝ) → D × Ω → ℝ := fun A p =>
     (∫ s, A (fun i => g (s, i) p.2) ∂G p.1)⁻¹ ^ Fintype.card R *
       ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
         ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1)
-  have hXm {A : (κ → ℝ) → ℝ} (hA : Continuous A) : StronglyMeasurable (X A) := by
-    obtain ⟨h1, h2⟩ := stronglyMeasurable_normalizer_replicaAverage hobs hA hF hq hG hgm
-    exact ((h1.measurable.inv.pow_const _).mul h2.measurable).stronglyMeasurable
-  have hgs : Measurable fun x : Ω × S => fun i => g (x.2, i) x.1 := by fun_prop
-  have hgd (ω : Ω) : Measurable fun s => fun i => g (s, i) ω := by fun_prop
+  have hXm {A : (κ → ℝ) → ℝ} (hA : Continuous A) : StronglyMeasurable (X A) :=
+    stronglyMeasurable_normalized_replicaAverage hobs hA hF.measurable hq hG hgm
   have hXb (d : D) (ω : Ω) : ‖X A (d, ω)‖ ≤ M :=
     abs_inv_pow_mul_integral_pi_le (fun _ => (hA0 _).le) hM0 fun _ => hM _
   have hXnb (d : D) (ω : Ω) : ‖X (An n) (d, ω)‖ ≤ M :=
@@ -137,7 +155,7 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
       F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω)) (Measure.pi fun _ => G d) :=
     (hF.measurable.comp ((measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun r' =>
       hobs.measurable.comp (hq.comp (f := fun σ : R → S => (σ r, σ r')) (by fun_prop))).prodMk
-        (measurable_pi_iff.2 fun r => (hgd ω).comp (measurable_pi_apply r)))).aestronglyMeasurable
+        (by fun_prop))).aestronglyMeasurable
   have hXi {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d ω, ‖X A (d, ω)‖ ≤ M) (d : D) :
       Integrable (fun ω => X A (d, ω)) P :=
     .of_bound ((hXm hA).comp_measurable measurable_prodMk_left).aestronglyMeasurable M
@@ -146,8 +164,8 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
   have hd (d : D) : ‖∫ ω, X A (d, ω) ∂P - ∫ ω, X (An n) (d, ω) ∂P‖ ≤
       M * (Fintype.card R * (2 / c * B)) / (c + n) :=
     norm_integral_normalized_average_sub_min_le (W := fun ω s => A fun i => g (s, i) ω)
-      (hA.measurable.comp hgs) hc (by linarith [n.cast_nonneg (α := ℝ)]) (fun _ _ => hAc _) hAi hAB
-      (fun _ _ => hM _) (hFm · d) (hXi hA hXb d) (hXi (hAn n) hXnb d)
+      (hA.measurable.comp (by fun_prop)) hc (by linarith [n.cast_nonneg (α := ℝ)])
+      (fun _ _ => hAc _) hAi hAB (fun _ _ => hM _) (hFm · d) (hXi hA hXb d) (hXi (hAn n) hXnb d)
   have hI {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d ω, ‖X A (d, ω)‖ ≤ M) :
       Integrable (fun d => ∫ ω, X A (d, ω) ∂P) μ :=
     .of_bound (hXm hA).integral_prod_right'.aestronglyMeasurable M <| ae_of_all _ fun d => by

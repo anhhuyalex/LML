@@ -35,6 +35,10 @@ expectation
 is the value of a continuous functional on the law of the infinite array
 `l, l' ↦ q (σ l) (σ l')` of an i.i.d. sample `σ` from `G`.
 
+The functions `F` and `A` can also depend on an independent random parameter `t` with a law `τ`.
+They are continuous for each `t`, jointly measurable, and bounded uniformly in `t`; no continuity in
+`t` is needed. The expectation is then also over `t`.
+
 Setting:
 * `φ = 1`, `A = 1` gives unweighted tests (part 1 of Lemma 4.7);
 * `φ z = z⁻¹ ^ |R|` gives reweighted `R`-replica tests under `G` tilted by `A` (part 2);
@@ -201,8 +205,8 @@ end MatrixHelpers
 
 section ContinuousFunctionals
 
-variable {X O κ : Type*} [Finite κ]
-  [MeasurableSpace κ]
+variable {X O κ T : Type*} [Finite κ]
+  [MeasurableSpace κ] [MeasurableSpace T]
   [TopologicalSpace X] [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X]
   [TopologicalSpace O] [TopologicalSpace.MetrizableSpace O] [SecondCountableTopology O]
@@ -266,17 +270,81 @@ theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R]
   exact integral_congr_ae (ae_of_all _ fun σ =>
     hφ_eq _ _ (posSemidef_blockMatrix_of_isGaussianProcess hg hg0 hgK σ))
 
+/-- **Fubini for a random parameter of a replica average.** The parameter `t` of a bounded function
+can be averaged first, before the average over the replicas. -/
+private theorem integral_integral_integral_pi_eq_integral_prod {R S D Ω : Type*} [Fintype R]
+    [MeasurableSpace S] [MeasurableSpace D] [MeasurableSpace Ω] {τ : Measure T}
+    [IsProbabilityMeasure τ] {μ : Measure D} [IsProbabilityMeasure μ] {P : Measure Ω}
+    [IsProbabilityMeasure P] {G : D → Measure S} [∀ d, IsProbabilityMeasure (G d)]
+    (hG : Measurable G) {H : T × (Ω × (R → S)) → ℝ} (hH : Measurable H) {M : ℝ}
+    (hM : ∀ x, |H x| ≤ M) :
+    ∫ d, ∫ ω, ∫ σ, ∫ t, H (t, ω, σ) ∂τ ∂(Measure.pi fun _ : R => G d) ∂P ∂μ =
+      ∫ p, ∫ ω, ∫ σ, H (p.1, ω, σ) ∂(Measure.pi fun _ : R => G p.2) ∂P ∂(τ.prod μ) := by
+  have hM' (x) : ‖H x‖ ≤ M := (Real.norm_eq_abs _).trans_le (hM x)
+  have : ∀ x : (T × D) × Ω, IsZeroOrProbabilityMeasure (Measure.pi fun _ : R => G x.1.2) :=
+    fun _ => inferInstance
+  have h1 : StronglyMeasurable fun x : (T × D) × Ω =>
+      ∫ σ, H (x.1.1, x.2, σ) ∂(Measure.pi fun _ : R => G x.1.2) :=
+    StronglyMeasurable.integral_of_measurable
+      (m := fun x : (T × D) × Ω => Measure.pi fun _ : R => G x.1.2)
+      ((Measure.measurable_pi_family fun _ => hG).comp measurable_fst.snd)
+      (f := fun (x : (T × D) × Ω) σ => H (x.1.1, x.2, σ))
+      (hH.comp (by fun_prop)).stronglyMeasurable
+  have hb (x : (T × D) × Ω) : ‖∫ σ, H (x.1.1, x.2, σ) ∂(Measure.pi fun _ : R => G x.1.2)‖ ≤ M := by
+    simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : R => G x.1.2)
+      (ae_of_all _ fun σ => hM' (x.1.1, x.2, σ))
+  have hb' (p : T × D) :
+      ‖∫ ω, ∫ σ, H (p.1, ω, σ) ∂(Measure.pi fun _ : R => G p.2) ∂P‖ ≤ M := by
+    simpa using norm_integral_le_of_norm_le_const (μ := P) (ae_of_all _ fun ω => hb (p, ω))
+  rw [integral_prod_symm _ (.of_bound h1.integral_prod_right'.aestronglyMeasurable M
+    (ae_of_all _ hb'))]
+  refine integral_congr_ae (ae_of_all _ fun d => ?_)
+  dsimp only
+  rw [integral_integral_swap (f := fun t ω => ∫ σ, H (t, ω, σ) ∂(Measure.pi fun _ : R => G d))
+    (.of_bound (h1.comp_measurable (g := fun x : T × Ω => ((x.1, d), x.2))
+      (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun x => hb ((x.1, d), x.2)))]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  exact (integral_integral_swap (f := fun t σ => H (t, ω, σ))
+    (.of_bound (hH.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun x => hM' _))).symm
+
+/-- **More replicas give powers of the normalizer.** The mean over `|R| + k` replicas of a function
+of the first `|R|` replicas times the product of the weights `a` of all replicas is the `k`-th power
+of the mean of `a` times the mean over `|R|` replicas. -/
+private theorem integral_pi_sum_mul_prod {R S : Type*} [Fintype R] [MeasurableSpace S]
+    (G : Measure S) [IsProbabilityMeasure G] {k : ℕ} (f : (R → S) → ℝ) (a : S → ℝ) :
+    ∫ σ : R ⊕ Fin k → S, f (fun r => σ (Sum.inl r)) * ∏ j, a (σ j) ∂(Measure.pi fun _ => G) =
+      (∫ s, a s ∂G) ^ k * ∫ σ : R → S, f σ * ∏ r, a (σ r) ∂(Measure.pi fun _ => G) := by
+  have hpow : (∫ s, a s ∂G) ^ k = ∫ σ : Fin k → S, ∏ j, a (σ j) ∂(Measure.pi fun _ => G) := by
+    rw [integral_fintype_prod_eq_pow, Fintype.card_fin]
+  rw [← (measurePreserving_sumPiEquivProdPi_symm fun _ : R ⊕ Fin k => G).integral_comp', mul_comm,
+    hpow, ← integral_prod_mul]
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  dsimp only
+  rw [Fintype.prod_sum_type]
+  exact (mul_assoc _ _ _).symm
+
+/-- A bound for a function times a product of bounded weights. -/
+private theorem abs_mul_prod_le {R : Type*} [Fintype R] {x M C : ℝ} {a : R → ℝ} (hx : |x| ≤ M)
+    (ha : ∀ r, |a r| ≤ C) : |x * ∏ r, a r| ≤ M * C ^ Fintype.card R := by
+  rw [abs_mul]
+  exact mul_le_mul hx (Finset.univ.abs_prod_le_pow_card fun r _ => ha r) (abs_nonneg _)
+    ((abs_nonneg _).trans hx)
+
 omit [TopologicalSpace.MetrizableSpace X] in
-/-- **Power-moment representation of fresh Gaussian integrals.** For any continuous `A` bounded by
-`C`, any bounded continuous `F` on `R` replicas, and any `k : ℕ`, the expectation
-`𝔼_{G, g} [(∫ A(g(s, ·)) dG(s))^k · ∫ F(obs(q|_σ), g|_σ) · ∏_r A(g(σ_r, ·)) dG^R(σ)]`
+/-- **Power-moment representation of fresh Gaussian integrals.** Let `t` be a random parameter with
+the law `τ`. For any continuous `A t` bounded by `C`, any bounded continuous `F t` on `R` replicas,
+and any `k : ℕ`, the expectation
+`𝔼_{t, G, g} [(∫ A t (g(s, ·)) dG(s))^k · ∫ F t (obs(q|_σ), g|_σ) · ∏_r A t (g(σ_r, ·)) dG^R(σ)]`
 is a continuous functional of the law of the infinite array `q`, obtained by applying
-`exists_continuousMap_integral_pi_gaussian` to `R ⊕ Fin k` replicas. -/
+`exists_continuousMap_integral_pi_gaussian` to `R ⊕ Fin k` replicas and to the mean of the test
+function over `t`. -/
 theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [Fintype R]
-    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
-    (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {C : ℝ} (hC0 : 0 ≤ C)
-    (hA_bd : ∀ x, |A x| ≤ C) {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ}
-    (hM0 : 0 ≤ M) (hM : ∀ p, |F p| ≤ M) (k : ℕ) :
+    (τ : Measure T) [IsProbabilityMeasure τ] {obs : X → O} (hobs : Continuous obs)
+    {covK : X → κ → κ → ℝ} (hcovK : Continuous covK) {A : T → (κ → ℝ) → ℝ}
+    (hAm : Measurable (uncurry A)) (hA : ∀ t, Continuous (A t)) {C : ℝ} (hC0 : 0 ≤ C)
+    (hA_bd : ∀ t x, |A t x| ≤ C) {F : T → (R → R → O) × (R → κ → ℝ) → ℝ}
+    (hFm : Measurable (uncurry F)) (hF : ∀ t, Continuous (F t)) {M : ℝ}
+    (hM0 : 0 ≤ M) (hM : ∀ t p, |F t p| ≤ M) (k : ℕ) :
     ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → X), ℝ),
       ∀ (S : Type u) [MeasurableSpace S] (q : S → S → X), Measurable (uncurry q) →
         ∀ (D : Type v) [MeasurableSpace D] (μ : Measure D) [IsProbabilityMeasure μ]
@@ -289,115 +357,100 @@ theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [
           (Λ : Measure (ℕ → ℕ → X)) =
             (μ.bind fun d => Measure.infinitePi fun _ : ℕ => G d).map
               (fun σ l l' => q (σ l) (σ l')) →
-          Φ Λ = ∫ d, ∫ ω,
-            (∫ s, A (fun i => g (s, i) ω) ∂G d) ^ k *
-              ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
-                ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
+          Φ Λ = ∫ p, ∫ ω,
+            (∫ s, A p.1 (fun i => g (s, i) ω) ∂G p.2) ^ k *
+              ∫ σ : R → S, F p.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
+                ∏ r : R, A p.1 (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G p.2) ∂P
+              ∂(τ.prod μ) := by
   have := Fintype.ofFinite κ
-  let Fk : ((R ⊕ Fin k) → (R ⊕ Fin k) → O) × ((R ⊕ Fin k) → κ → ℝ) → ℝ := fun p =>
-    F (fun r r' => p.1 (Sum.inl r) (Sum.inl r'), fun r => p.2 (Sum.inl r)) *
-      ∏ t : R ⊕ Fin k, A (p.2 t)
-  have hFk_cont : Continuous Fk :=
-    (hF.comp (Continuous.prodMk
+  let Fk : T → ((R ⊕ Fin k) → (R ⊕ Fin k) → O) × ((R ⊕ Fin k) → κ → ℝ) → ℝ := fun t p =>
+    F t (fun r r' => p.1 (Sum.inl r) (Sum.inl r'), fun r => p.2 (Sum.inl r)) *
+      ∏ j : R ⊕ Fin k, A t (p.2 j)
+  have hFk_cont (t : T) : Continuous (Fk t) :=
+    ((hF t).comp (Continuous.prodMk
       (continuous_pi fun r => continuous_pi fun r' => by fun_prop)
-      (continuous_pi fun r => by fun_prop))).mul (by fun_prop)
-  have hFk_bd : ∀ p, |Fk p| ≤ M * C ^ (Fintype.card R + k) := fun p => by
-    dsimp only [Fk]
-    rw [abs_mul]
-    exact mul_le_mul (hM _) ((Finset.univ.abs_prod_le_pow_card fun t _ => hA_bd _).trans_eq
-      (by simp [Fintype.card_sum])) (abs_nonneg _) hM0
+      (continuous_pi fun r => by fun_prop))).mul (by have := hA t; fun_prop)
+  have hFkm : Measurable (uncurry Fk) :=
+    (hFm.comp (by fun_prop : Measurable fun x : T × (((R ⊕ Fin k) → (R ⊕ Fin k) → O) ×
+      ((R ⊕ Fin k) → κ → ℝ)) => (x.1, (fun r r' => x.2.1 (Sum.inl r) (Sum.inl r') : R → R → O),
+        (fun r => x.2.2 (Sum.inl r) : R → κ → ℝ)))).mul
+      (Finset.measurable_prod _ fun j _ => hAm.comp (by fun_prop :
+        Measurable fun x : T × (((R ⊕ Fin k) → (R ⊕ Fin k) → O) × ((R ⊕ Fin k) → κ → ℝ)) =>
+          (x.1, x.2.2 j)))
+  have hFk_bd (t p) : |Fk t p| ≤ M * C ^ Fintype.card (R ⊕ Fin k) :=
+    abs_mul_prod_le (hM _ _) fun _ => hA_bd _ _
   obtain ⟨Φ, hΦ⟩ := exists_continuousMap_integral_pi_gaussian.{u, u', v} (R := R ⊕ Fin k)
-    hobs hcovK hFk_cont (by positivity) hFk_bd
+    hobs hcovK (F := fun p => ∫ t, Fk t p ∂τ)
+    (continuous_of_dominated (fun p => (hFkm.comp measurable_prodMk_right).aestronglyMeasurable)
+      (fun p => ae_of_all _ fun t => (Real.norm_eq_abs _).trans_le (hFk_bd t p))
+      (integrable_const _) (ae_of_all _ hFk_cont)) (by positivity)
+    fun p => abs_integral_le_of_forall_abs_le _ fun t => hFk_bd t p
   refine ⟨Φ, fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK Λ hΛ => ?_⟩
-  rw [hΦ S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ]
-  refine integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun ω => ?_))
-  have hsplit := MeasureTheory.measurePreserving_sumPiEquivProdPi_symm
-    (fun _ : R ⊕ Fin k => G d)
-  have hrew := hsplit.integral_comp' (g := fun τ : R ⊕ Fin k → S =>
-    Fk (fun t t' => obs (q (τ t) (τ t')), fun t i => g (τ t, i) ω))
-  dsimp only
-  rw [← hrew]
-  have hprod_eq : ∀ p : (R → S) × (Fin k → S),
-      Fk (fun t t' => obs (q ((MeasurableEquiv.sumPiEquivProdPi (fun _ => S)).symm p t)
-            ((MeasurableEquiv.sumPiEquivProdPi (fun _ => S)).symm p t')),
-          fun t i => g ((MeasurableEquiv.sumPiEquivProdPi (fun _ => S)).symm p t, i) ω) =
-        (F (fun r r' => obs (q (p.1 r) (p.1 r')), fun r i => g (p.1 r, i) ω) *
-          ∏ r : R, A (fun i => g (p.1 r, i) ω)) *
-          ∏ j : Fin k, A (fun i => g (p.2 j, i) ω) := fun p => by
-    dsimp only [Fk]
-    rw [Fintype.prod_sum_type]
-    have h1 : ∀ r : R, (MeasurableEquiv.sumPiEquivProdPi (fun _ => S)).symm p (Sum.inl r) =
-        p.1 r := fun _ => rfl
-    have h2 : ∀ j : Fin k, (MeasurableEquiv.sumPiEquivProdPi (fun _ => S)).symm p (Sum.inr j) =
-        p.2 j := fun _ => rfl
-    simp only [h1, h2]
-    ring
-  simp_rw [hprod_eq]
-  rw [MeasureTheory.integral_prod_mul
-    (f := fun p1 : R → S => F (fun r r' => obs (q (p1 r) (p1 r')), fun r i => g (p1 r, i) ω) *
-      ∏ r : R, A (fun i => g (p1 r, i) ω))
-    (g := fun p2 : Fin k → S => ∏ j : Fin k, A (fun i => g (p2 j, i) ω)), mul_comm]
-  congr 1
-  have hpow := MeasureTheory.integral_fintype_prod_eq_pow (μ := G d)
-    (f := fun s : S => A (fun i => g (s, i) ω)) (ι := Fin k)
-  rw [Fintype.card_fin] at hpow
-  exact hpow
-
-/-- A continuous function of the values of a jointly measurable field at the points `(s, i)`, for
-all `i` in a countable set, is jointly measurable. -/
-private theorem measurable_comp_curry_left {κ S Ω : Type*} [Countable κ] [MeasurableSpace S]
-    [MeasurableSpace κ] [MeasurableSpace Ω] {A : (κ → ℝ) → ℝ} (hA : Continuous A)
-    {g : S × κ → Ω → ℝ} (hgm : Measurable (uncurry g)) :
-    Measurable fun x : S × Ω => A (fun i => g (x.1, i) x.2) :=
-  hA.measurable.comp (measurable_pi_iff.2 fun _ =>
-    hgm.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd))
+  have hP := hg.isProbabilityMeasure
+  rw [hΦ S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ,
+    integral_integral_integral_pi_eq_integral_prod hG
+      (H := fun x : T × (Ω × (R ⊕ Fin k → S)) => Fk x.1 (fun j j' => obs (q (x.2.2 j) (x.2.2 j')),
+        fun j i => g (x.2.2 j, i) x.2.1))
+      (hFkm.comp (measurable_fst.prodMk (.prodMk (measurable_pi_iff.2 fun r =>
+        measurable_pi_iff.2 fun r' => hobs.measurable.comp (hq.comp
+          (f := fun x : T × (Ω × (R ⊕ Fin k → S)) => (x.2.2 r, x.2.2 r')) (by fun_prop)))
+        (by fun_prop)))) fun x => hFk_bd _ _]
+  refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun ω => ?_))
+  exact integral_pi_sum_mul_prod (G p.2) (fun σ : R → S =>
+    F p.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω))
+      fun s => A p.1 fun i => g (s, i) ω
 
 omit [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
-  [TopologicalSpace.MetrizableSpace O] in
-/-- The normalizer `(d, ω) ↦ ∫ A(g(s, ·)(ω)) dG_d(s)` and the weighted replica average
-`(d, ω) ↦ ∫ F(obs(q|_σ), g|_σ(ω)) ∏_r A(g(σ_r, ·)(ω)) dG_d^R(σ)` are strongly measurable. -/
+  [TopologicalSpace.MetrizableSpace O] [SecondCountableTopology O] in
+/-- The normalizer `(t, d, ω) ↦ ∫ A t (g(s, ·)(ω)) dG_d(s)` and the weighted replica average
+`(t, d, ω) ↦ ∫ F t (obs(q|_σ), g|_σ(ω)) ∏_r A t (g(σ_r, ·)(ω)) dG_d^R(σ)` are strongly
+measurable. -/
 theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype R]
     [MeasurableSpace S] [MeasurableSpace D] [MeasurableSpace Ω] {obs : X → O}
-    (hobs : Continuous obs) {A : (κ → ℝ) → ℝ} (hA : Continuous A)
-    {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {q : S → S → X}
+    (hobs : Continuous obs) {A : T → (κ → ℝ) → ℝ} (hA : Measurable (uncurry A))
+    {F : T → (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Measurable (uncurry F)) {q : S → S → X}
     (hq : Measurable (uncurry q)) {G : D → Measure S} [∀ d, IsProbabilityMeasure (G d)]
     (hG : Measurable G) {g : S × κ → Ω → ℝ} (hgm : Measurable (uncurry g)) :
-    StronglyMeasurable (fun p : D × Ω => ∫ s, A (fun i => g (s, i) p.2) ∂G p.1) ∧
-      StronglyMeasurable (fun p : D × Ω =>
-        ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
-          ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1)) := by
+    StronglyMeasurable (fun p : (T × D) × Ω => ∫ s, A p.1.1 (fun i => g (s, i) p.2) ∂G p.1.2) ∧
+      StronglyMeasurable (fun p : (T × D) × Ω =>
+        ∫ σ : R → S, F p.1.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
+          ∏ r : R, A p.1.1 (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1.2)) := by
   have := Fintype.ofFinite κ
-  have hAg := measurable_comp_curry_left hA hgm
-  have : ∀ p : D × Ω, IsZeroOrProbabilityMeasure (G p.1) := fun _ => inferInstance
-  have : ∀ p : D × Ω, IsZeroOrProbabilityMeasure (Measure.pi fun _ : R => G p.1) :=
+  have : ∀ p : (T × D) × Ω, IsZeroOrProbabilityMeasure (G p.1.2) := fun _ => inferInstance
+  have : ∀ p : (T × D) × Ω, IsZeroOrProbabilityMeasure (Measure.pi fun _ : R => G p.1.2) :=
     fun _ => inferInstance
-  refine ⟨StronglyMeasurable.integral_of_measurable (m := fun p : D × Ω => G p.1)
-    (hG.comp measurable_fst) (f := fun (p : D × Ω) (s : S) => A (fun i => g (s, i) p.2))
-    (hAg.comp (measurable_snd.prodMk measurable_fst.snd)).stronglyMeasurable,
-    StronglyMeasurable.integral_of_measurable (m := fun p : D × Ω => Measure.pi fun _ : R => G p.1)
-    ((Measure.measurable_pi_family fun _ => hG).comp measurable_fst) ?_⟩
-  refine Measurable.stronglyMeasurable (f := fun x : (D × Ω) × (R → S) =>
-    F (fun r r' => obs (q (x.2 r) (x.2 r')), fun r i => g (x.2 r, i) x.1.2) *
-      ∏ r : R, A (fun i => g (x.2 r, i) x.1.2)) ?_
-  refine (hF.measurable.comp ((measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun r' =>
-    hobs.measurable.comp (hq.comp (f := fun x : (D × Ω) × (R → S) => (x.2 r, x.2 r'))
-      (by fun_prop))).prodMk (measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun i =>
-        hgm.comp (f := fun x : (D × Ω) × (R → S) => ((x.2 r, i), x.1.2)) (by fun_prop)))).mul
-    (Finset.measurable_prod _ fun r _ => hAg.comp
-      (f := fun x : (D × Ω) × (R → S) => (x.2 r, x.1.2))
-      ((measurable_pi_apply r |>.comp measurable_snd).prodMk measurable_fst.snd))
+  refine ⟨StronglyMeasurable.integral_of_measurable (m := fun p : (T × D) × Ω => G p.1.2)
+    (hG.comp measurable_fst.snd)
+    (f := fun (p : (T × D) × Ω) (s : S) => A p.1.1 (fun i => g (s, i) p.2))
+    (hA.comp (by fun_prop : Measurable fun x : ((T × D) × Ω) × S =>
+      (x.1.1.1, fun i => g (x.2, i) x.1.2))).stronglyMeasurable,
+    StronglyMeasurable.integral_of_measurable
+      (m := fun p : (T × D) × Ω => Measure.pi fun _ : R => G p.1.2)
+      ((Measure.measurable_pi_family fun _ => hG).comp measurable_fst.snd)
+      (Measurable.stronglyMeasurable (f := fun x : ((T × D) × Ω) × (R → S) =>
+        F x.1.1.1 (fun r r' => obs (q (x.2 r) (x.2 r')), fun r i => g (x.2 r, i) x.1.2) *
+          ∏ r : R, A x.1.1.1 (fun i => g (x.2 r, i) x.1.2)) ?_)⟩
+  refine (hF.comp (measurable_fst.fst.fst.prodMk ((measurable_pi_iff.2 fun r =>
+    measurable_pi_iff.2 fun r' => hobs.measurable.comp (hq.comp
+      (f := fun x : ((T × D) × Ω) × (R → S) => (x.2 r, x.2 r')) (by fun_prop))).prodMk
+        (by fun_prop)))).mul (Finset.measurable_prod _ fun r _ => hA.comp
+          (by fun_prop : Measurable fun x : ((T × D) × Ω) × (R → S) =>
+            (x.1.1.1, fun i => g (x.2 r, i) x.1.2)))
 
-/-- **Lemma 4.7, unified form:** for any continuous positive factor `A : (κ → ℝ) → ℝ` bounded
-between `c` and `C` (`0 < c ≤ C`), any continuous `φ : ℝ → ℝ` on `[c, C]`, and any bounded
-continuous `F` on `R` replicas, the expectation
-`𝔼_{G, g} [φ(∫ A(g(s, ·)) dG(s)) · ∫ F(obs(q|_σ), g|_σ) · ∏_r A(g(σ_r, ·)) dG^R(σ)]`
-is a continuous functional of the law of the infinite array `q`. -/
+/-- **Lemma 4.7, unified form, with a random parameter.** Let `t` be a random parameter with the law
+`τ`, independent of the random measure and of the fields. For any continuous positive factors
+`A t : (κ → ℝ) → ℝ` bounded between `c` and `C` (`0 < c ≤ C`), any continuous `φ : ℝ → ℝ` on
+`[c, C]`, and any continuous `F t` on `R` replicas with a common bound, the expectation
+`𝔼_{t, G, g} [φ(∫ A t (g(s, ·)) dG(s)) · ∫ F t (obs(q|_σ), g|_σ) · ∏_r A t (g(σ_r, ·)) dG^R(σ)]`
+is a continuous functional of the law of the infinite array `q`. In `t` the functions need only be
+measurable. -/
 theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fintype R]
-    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
-    (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {c C : ℝ} (hc : 0 < c)
-    (hAc : ∀ x, c ≤ A x) (hAC : ∀ x, A x ≤ C) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc c C))
-    {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ∀ p, |F p| ≤ M) :
+    (τ : Measure T) [IsProbabilityMeasure τ] {obs : X → O} (hobs : Continuous obs)
+    {covK : X → κ → κ → ℝ} (hcovK : Continuous covK) {A : T → (κ → ℝ) → ℝ}
+    (hAm : Measurable (uncurry A)) (hA : ∀ t, Continuous (A t)) {c C : ℝ} (hc : 0 < c)
+    (hAc : ∀ t x, c ≤ A t x) (hAC : ∀ t x, A t x ≤ C) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc c C))
+    {F : T → (R → R → O) × (R → κ → ℝ) → ℝ} (hFm : Measurable (uncurry F))
+    (hF : ∀ t, Continuous (F t)) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ t p, |F t p| ≤ M) :
     ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → X), ℝ),
       ∀ (S : Type u) [MeasurableSpace S] (q : S → S → X), Measurable (uncurry q) →
         ∀ (D : Type v) [MeasurableSpace D] (μ : Measure D) [IsProbabilityMeasure μ]
@@ -410,21 +463,24 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
           (Λ : Measure (ℕ → ℕ → X)) =
             (μ.bind fun d => Measure.infinitePi fun _ : ℕ => G d).map
               (fun σ l l' => q (σ l) (σ l')) →
-          Ψ Λ = ∫ d, ∫ ω,
-            φ (∫ s, A (fun i => g (s, i) ω) ∂G d) *
-              ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
-                ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
+          Ψ Λ = ∫ p, ∫ ω,
+            φ (∫ s, A p.1 (fun i => g (s, i) ω) ∂G p.2) *
+              ∫ σ : R → S, F p.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
+                ∏ r : R, A p.1 (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G p.2) ∂P
+              ∂(τ.prod μ) := by
   have := Fintype.ofFinite κ
-  have hcC : c ≤ C := le_trans (hAc 0) (hAC 0)
+  obtain ⟨t⟩ := nonempty_of_isProbabilityMeasure τ
+  have hcC : c ≤ C := (hAc t 0).trans (hAC t 0)
   have hC0 : 0 ≤ C := hc.le.trans hcC
-  have hA_bd : ∀ x, |A x| ≤ C := fun x => (abs_of_pos (hc.trans_le (hAc x))).trans_le (hAC x)
+  have hA_bd : ∀ t x, |A t x| ≤ C := fun t x =>
+    (abs_of_pos (hc.trans_le (hAc t x))).trans_le (hAC t x)
   have hε_pos : ∀ n : ℕ, 0 < 1 / ((n : ℝ) + 1) := fun _ => Nat.one_div_pos_of_nat
   have hscale : 0 < M * C ^ Fintype.card R + 1 := by positivity
   choose poly hpoly_err using fun n : ℕ =>
     exists_polynomial_near_of_continuousOn c C φ hφ _ (div_pos (hε_pos n) hscale)
   choose Φterm hΦterm using fun k : ℕ =>
     exists_continuousMap_integral_pow_mul_integral_pi_gaussian.{u, u', v}
-      hobs hcovK hA hC0 hA_bd hF hM0 hM k
+      τ hobs hcovK hAm hA hC0 hA_bd hFm hF hM0 hM k
   let Ψn : ℕ → C(ProbabilityMeasure (ℕ → ℕ → X), ℝ) := fun n =>
     ⟨fun Λ => ∑ k ∈ Finset.range ((poly n).natDegree + 1), (poly n).coeff k * Φterm k Λ,
       by fun_prop⟩
@@ -433,45 +489,45 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
     (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   refine ⟨Ψ, fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK Λ hΛ => hΨ _ _ fun n => ?_⟩
   have hP := hg.isProbabilityMeasure
-  -- the normalizer `Z` and the weighted replica average `W`, as functions of `(d, ω)`
-  let Z : D × Ω → ℝ := fun p => ∫ s, A (fun i => g (s, i) p.2) ∂G p.1
-  let W : D × Ω → ℝ := fun p =>
-    ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
-      ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1)
-  have hAg := measurable_comp_curry_left hA hgm
-  obtain ⟨hZ_m, hW_m⟩ := stronglyMeasurable_normalizer_replicaAverage hobs hA hF hq hG hgm
+  -- the normalizer `Z` and the weighted replica average `W`, as functions of `(t, d, ω)`
+  let Z : (T × D) × Ω → ℝ := fun p => ∫ s, A p.1.1 (fun i => g (s, i) p.2) ∂G p.1.2
+  let W : (T × D) × Ω → ℝ := fun p =>
+    ∫ σ : R → S, F p.1.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
+      ∏ r : R, A p.1.1 (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1.2)
+  obtain ⟨hZ_m, hW_m⟩ := stronglyMeasurable_normalizer_replicaAverage hobs hAm hFm hq hG hgm
   have hZ_mem (p) : Z p ∈ Icc c C := integral_mem_Icc_of_ae_mem_Icc
-    (hAg.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable
-      (ae_of_all _ fun s => ⟨hAc _, hAC _⟩)
+    (hAm.comp (by fun_prop :
+      Measurable fun s => (p.1.1, fun i => g (s, i) p.2))).aestronglyMeasurable
+      (ae_of_all _ fun s => ⟨hAc _ _, hAC _ _⟩)
   have hW_bd : ∀ p, |W p| ≤ M * C ^ Fintype.card R := fun p =>
-    abs_integral_le_of_forall_abs_le _ fun σ => (abs_mul _ _).trans_le <|
-      mul_le_mul (hM _) ((Finset.univ.abs_prod_le_pow_card fun r _ => hA_bd _).trans_eq
-        (by simp)) (abs_nonneg _) hM0
+    abs_integral_le_of_forall_abs_le _ fun σ => abs_mul_prod_le (hM _ _) fun _ => hA_bd _ _
   have hint := fun {ψ : ℝ → ℝ} (hψ : ContinuousOn ψ (Icc c C)) =>
-    integrable_comp_smul_of_continuousOn (ν := μ.prod P) hcC hZ_m.aestronglyMeasurable
+    integrable_comp_smul_of_continuousOn (ν := (τ.prod μ).prod P) hcC hZ_m.aestronglyMeasurable
       hW_m.aestronglyMeasurable hZ_mem hW_bd hψ
   have hval : Ψn n Λ = ∑ k ∈ Finset.range ((poly n).natDegree + 1),
-      (poly n).coeff k • ∫ p, Z p ^ k • W p ∂(μ.prod P) := by
+      (poly n).coeff k • ∫ p, Z p ^ k • W p ∂((τ.prod μ).prod P) := by
     dsimp only [Ψn, ContinuousMap.coe_mk]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [hΦterm k S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ,
       integral_prod _ (hint (continuous_pow k).continuousOn)]
     rfl
-  have htarget : ∫ p, φ (Z p) • W p ∂(μ.prod P) = ∫ d, ∫ ω, φ (Z (d, ω)) * W (d, ω) ∂P ∂μ :=
-    integral_prod _ (hint hφ)
+  have htarget : ∫ p, φ (Z p) • W p ∂((τ.prod μ).prod P) =
+      ∫ d, ∫ ω, φ (Z (d, ω)) * W (d, ω) ∂P ∂(τ.prod μ) := integral_prod _ (hint hφ)
   rw [dist_eq_norm, hval, ← htarget]
   refine (norm_integral_comp_smul_sub_sum_coeff_smul_le hcC hZ_m.aestronglyMeasurable
     hW_m.aestronglyMeasurable hZ_mem hW_bd hφ fun z hz => (hpoly_err n z hz).le).trans ?_
   rw [probReal_univ, mul_one, div_mul_eq_mul_div, div_le_iff₀ hscale]
   nlinarith [hε_pos n]
 
-/-- **Lemma 4.7, part (2): reweighted `R`-replica expectations** under `G` tilted by `A`. -/
+/-- **Lemma 4.7, part (2): reweighted `R`-replica expectations** under `G` tilted by `A t`, for a
+random parameter `t` with the law `τ`. -/
 theorem exists_continuousMap_integral_tilted_pi_gaussian {R : Type*} [Fintype R]
-    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
-    (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {c C : ℝ} (hc : 0 < c)
-    (hAc : ∀ x, c ≤ A x) (hAC : ∀ x, A x ≤ C)
-    {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ∀ p, |F p| ≤ M) :
+    (τ : Measure T) [IsProbabilityMeasure τ] {obs : X → O} (hobs : Continuous obs)
+    {covK : X → κ → κ → ℝ} (hcovK : Continuous covK) {A : T → (κ → ℝ) → ℝ}
+    (hAm : Measurable (uncurry A)) (hA : ∀ t, Continuous (A t)) {c C : ℝ} (hc : 0 < c)
+    (hAc : ∀ t x, c ≤ A t x) (hAC : ∀ t x, A t x ≤ C)
+    {F : T → (R → R → O) × (R → κ → ℝ) → ℝ} (hFm : Measurable (uncurry F))
+    (hF : ∀ t, Continuous (F t)) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ t p, |F t p| ≤ M) :
     ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → X), ℝ),
       ∀ (S : Type u) [MeasurableSpace S] (q : S → S → X), Measurable (uncurry q) →
         ∀ (D : Type v) [MeasurableSpace D] (μ : Measure D) [IsProbabilityMeasure μ]
@@ -484,19 +540,21 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian {R : Type*} [Fintype R]
           (Λ : Measure (ℕ → ℕ → X)) =
             (μ.bind fun d => Measure.infinitePi fun _ : ℕ => G d).map
               (fun σ l l' => q (σ l) (σ l')) →
-          Ψ Λ = ∫ d, ∫ ω,
-            (∫ s, A (fun i => g (s, i) ω) ∂G d)⁻¹ ^ Fintype.card R *
-              ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
-                ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ :=
-  exists_continuousMap_integral_mul_integral_pi_gaussian hobs hcovK hA hc hAc hAC
+          Ψ Λ = ∫ p, ∫ ω,
+            (∫ s, A p.1 (fun i => g (s, i) ω) ∂G p.2)⁻¹ ^ Fintype.card R *
+              ∫ σ : R → S, F p.1 (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
+                ∏ r : R, A p.1 (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G p.2) ∂P
+              ∂(τ.prod μ) :=
+  exists_continuousMap_integral_mul_integral_pi_gaussian τ hobs hcovK hAm hA hc hAc hAC
     ((continuousOn_inv₀.mono fun z (hz : z ∈ Icc c C) => (hc.trans_le hz.1).ne').pow
-      (Fintype.card R)) hF hM0 hM
+      (Fintype.card R)) hFm hF hM0 hM
 
-/-- **Lemma 4.7, part (3): expected logarithm of the normalizing integral** `𝔼 log ∫ A dG`. -/
-theorem exists_continuousMap_integral_log_integral_gaussian {obs : X → O} (hobs : Continuous obs)
-    {covK : X → κ → κ → ℝ} (hcovK : Continuous covK)
-    {A : (κ → ℝ) → ℝ} (hA : Continuous A) {c C : ℝ} (hc : 0 < c)
-    (hAc : ∀ x, c ≤ A x) (hAC : ∀ x, A x ≤ C) :
+/-- **Lemma 4.7, part (3): expected logarithm of the normalizing integral** `𝔼 log ∫ A t dG`, for a
+random parameter `t` with the law `τ`. -/
+theorem exists_continuousMap_integral_log_integral_gaussian (τ : Measure T) [IsProbabilityMeasure τ]
+    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ} (hcovK : Continuous covK)
+    {A : T → (κ → ℝ) → ℝ} (hAm : Measurable (uncurry A)) (hA : ∀ t, Continuous (A t)) {c C : ℝ}
+    (hc : 0 < c) (hAc : ∀ t x, c ≤ A t x) (hAC : ∀ t x, A t x ≤ C) :
     ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → X), ℝ),
       ∀ (S : Type u) [MeasurableSpace S] (q : S → S → X), Measurable (uncurry q) →
         ∀ (D : Type v) [MeasurableSpace D] (μ : Measure D) [IsProbabilityMeasure μ]
@@ -509,11 +567,12 @@ theorem exists_continuousMap_integral_log_integral_gaussian {obs : X → O} (hob
           (Λ : Measure (ℕ → ℕ → X)) =
             (μ.bind fun d => Measure.infinitePi fun _ : ℕ => G d).map
               (fun σ l l' => q (σ l) (σ l')) →
-          Ψ Λ = ∫ d, ∫ ω, Real.log (∫ s, A (fun i => g (s, i) ω) ∂G d) ∂P ∂μ := by
+          Ψ Λ = ∫ p, ∫ ω, Real.log (∫ s, A p.1 (fun i => g (s, i) ω) ∂G p.2) ∂P ∂(τ.prod μ) := by
   obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_mul_integral_pi_gaussian.{u, u', v}
-    (X := X) (O := O) (R := Fin 0) hobs hcovK hA hc hAc hAC
+    (X := X) (O := O) (R := Fin 0) τ hobs hcovK hAm hA hc hAc hAC
     (Real.continuousOn_log.mono fun z hz => (hc.trans_le hz.1).ne')
-    (F := fun _ => (1 : ℝ)) continuous_const zero_le_one (fun _ => by simp)
+    (F := fun _ _ => (1 : ℝ)) measurable_const (fun _ => continuous_const) zero_le_one
+    (fun _ _ => by simp)
   exact ⟨Ψ, fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK Λ hΛ => by
     simpa [MeasureTheory.integral_const, probReal_univ] using
       hΨ S q hq D μ G hG Ω P g hgm hg hg0 hgK Λ hΛ⟩

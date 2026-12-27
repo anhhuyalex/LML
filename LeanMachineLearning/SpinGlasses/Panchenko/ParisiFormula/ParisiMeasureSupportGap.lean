@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MixedPSpinParisiMeasure
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 
 /-!
 # The gap above zero in the support of a Parisi measure

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolyn
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The coefficient of the fresh replica in Eq. (2.41)
@@ -177,11 +178,9 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
       (deriv u (Sₕ[p, a (some 0)]) * deriv u (Sₕ[p, a (some 1)]) * deriv u (Sₕ[p, a none]))) =
     ∫ w, J[u, w.1, w.2] ∂γ₂ := by
   have hdu := measurable_deriv u
-  have hrot := IsGaussian.map_rotation_eq_self_of_forall_strongDual_eq_zero (μ := gaussianReal 0 1)
-    (fun L => by
-      have h (x : ℝ) : L x = x * L 1 := by simpa using L.map_smul x 1
-      rw [integral_congr_ae (ae_of_all _ h), integral_mul_const]
-      simp) (Real.pi / 4)
+  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
+  have hrot := IsGaussian.measurePreserving_rotation (μ := gaussianReal 0 1) (by simp)
+    (by linear_combination h2 / 2 : (√2 / 2) ^ 2 + (√2 / 2) ^ 2 = 1)
   have hsq : √(1 / 2) = √2 / 2 := by
     rw [Real.sqrt_div zero_le_one, Real.sqrt_one, div_eq_div_iff (by positivity) two_ne_zero]
     simp
@@ -190,14 +189,13 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
     fun_prop
   rw [integral_cavity_eq_integral_spins hu.measurable variance (Ψ := fun s' s =>
     s' none * (deriv u (s (some 0)) * deriv u (s (some 1)) * deriv u (s none))) (by fun_prop)]
-  conv_rhs => rw [← hrot]
+  conv_rhs => rw [← hrot.map_eq]
   rw [integral_map (by fun_prop) hJ.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun w => ?_)
   have hx : s[w, 1] = √2 / 2 * w.1 + √2 / 2 * w.2 := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq]; simp
   have hy : s[w, -1] = -(√2 / 2) * w.1 + √2 / 2 * w.2 := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq]; simp
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   have hinv : 1 / (2 * (√2 / 2)) = √2 / 2 := by field_simp; nlinarith
   have hx' : s'[w, 1] = -(-(√2 / 2) * w.1 + √2 / 2 * w.2) := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq, hinv]; simp; ring
@@ -209,8 +207,7 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
     integral_count_tilted_units, hx, hy, hx', hy'] at hprod
   refine Eq.trans (integral_congr_ae (ae_of_all _ fun τ => ?_)) (hprod.trans ?_)
   · ring
-  · simp only [ContinuousLinearMap.rotation_apply, Real.cos_pi_div_four, Real.sin_pi_div_four,
-      smul_eq_mul]
+  · simp only [smul_eq_mul]
     generalize √2 / 2 * w.1 + √2 / 2 * w.2 = x
     generalize -(√2 / 2) * w.1 + √2 / 2 * w.2 = y
     field_simp

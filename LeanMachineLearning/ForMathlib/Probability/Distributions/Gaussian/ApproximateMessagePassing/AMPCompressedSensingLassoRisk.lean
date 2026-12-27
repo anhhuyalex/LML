@@ -195,14 +195,12 @@ theorem tendsto_measureReal_lasso_risk [∀ N, DecidableEq (κ N)] (hα : 0 < α
   have hclose := tendsto_measureReal_lasso_sub_csAmp (ι := ι) (κ := κ) hα hn hmn hμx hμw hw ha
     hτ hfix hcontr hlam hlamP hδ hρ hRIP (ε := α * d ^ 2 / 2) (by positivity)
   have hshift := tendsto_add_atTop_nat 1
-  obtain ⟨t, ht, htψ, htM⟩ := (hclose.and ((hshift.eventually
-    (Metric.tendsto_nhds.1 (tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT hψm hC hψC
-          hψL) (ε / 3) (by positivity))).and
-      (hshift.eventually (Metric.tendsto_nhds.1
-        (tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT
-          (ψ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2)
-          (1 / 2)
-          one_half_pos)))).exists
+  have hψlim := tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT hψm hC hψC hψL
+  have hMlim := tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT
+    (ψ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2
+  obtain ⟨t, ht, htψ, htM⟩ := (hclose.and
+    ((hshift.eventually (Metric.tendsto_nhds.1 hψlim (ε / 3) (by positivity))).and
+      (hshift.eventually (Metric.tendsto_nhds.1 hMlim (1 / 2) one_half_pos)))).exists
   have h1 := tendsto_measureReal_average_estimate (ι := ι) (κ := κ) hα hn hmn hμx hμw hw hlam0
     (t + 1) hψm hC hψC hψL (e := ε / 3) (by positivity)
   have h2 := tendsto_measureReal_average_estimate (ι := ι) (κ := κ) hα hn hmn hμx hμw hw hlam0

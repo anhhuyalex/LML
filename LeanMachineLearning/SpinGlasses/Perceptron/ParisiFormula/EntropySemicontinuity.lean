@@ -12,22 +12,24 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ConditionalM
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 
 /-!
-# Semicontinuity of the Ising entropy
+# Semicontinuity of the conjugate of a functional of step paths
 
-The lower bound for the free energy evaluates the entropy along approximating paths `q n`, for which
-a maximizing field is known. The limit of the paths `q n` is not known, but it has a known
+The Ising entropy is the conjugate `S q = sup_h (L h + ½ ∫₀¹ h q)` of the field functional `L`. The
+lower bound for the free energy evaluates it along approximating paths `q n`, for which a maximizing
+field is known. The limit of the paths `q n` is not known, but it has a known
 conditional mean `p`: the integrals of `D(p n) q n` converge to `∫ D(p) p` for every bounded
-continuous `D`. This is enough, because the entropy is nondecreasing in the order of the tail
-integrals, and the tails of a monotone path are at least those of its conditional mean.
+continuous `D`. This is enough, because the conjugate is nondecreasing in the order of the
+tail integrals, and the tails of a monotone path are at least those of its conditional mean. The
+results hold for any functional `L`, which may also be a limit of functionals `Ln n`.
 
-* `SpinGlasses.isingEntropy_le_of_ae_tendsto`: the entropy is lower semicontinuous.
+* `SpinGlasses.stepPathConjugate_le_of_ae_tendsto`: the conjugate is lower semicontinuous.
 * `SpinGlasses.exists_subseq_tendsto_conditionalMean`: a limit point of the paths `q n` with the
   conditional mean `p`.
 * `SpinGlasses.tendsto_integral_mul_of_conditionalMean`: limits of `∫ H n q n` if `H n → a(p)`.
-* `SpinGlasses.isingEntropy_le_of_tendsto_comp`: `S(p) ≤ lim S(q n)`.
-* `SpinGlasses.isingEntropy_eq_of_tendsto_isingFieldFunctional`: `S(p) = lim ℓ(h n) + ½ ∫ a(p) p` if
-  the `q n` are the overlap paths of fields `h n → a(p)`. The inequality `≥` holds because `S(p)` is
-  a supremum over step fields, and the `h n` are step fields.
+* `SpinGlasses.stepPathConjugate_le_of_tendsto_comp`: `S p ≤ lim S (q n)`.
+* `SpinGlasses.stepPathConjugate_eq_of_tendsto`: `S p = lim L (h n) + ½ ∫ a(p) p` if the `q n` are
+  the paths of the first variation at step paths `h n → a(p)`. The inequality `≥` holds because
+  `S p` is a supremum over step paths, and the `h n` are step paths.
 
 ## References
 
@@ -67,13 +69,15 @@ theorem tendsto_integral_mul_of_isMonotonePath {ρ : ℕ → ℝ → ℝ} {ρ' :
   · filter_upwards [hae, hG] with u hu hu'
     exact hu'.mul (hlim u hu)
 
-/-- **The entropy is lower semicontinuous** on bounded monotone paths, for the convergence almost
-everywhere on `(0, 1)`. -/
-theorem isingEntropy_le_of_ae_tendsto {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
-    (hq : ∀ n, IsMonotonePath T (q n))
+/-- **The conjugate is lower semicontinuous** on bounded monotone paths, for the convergence almost
+everywhere on `(0, 1)`. The functional may depend on `n`, if it converges at every step path. -/
+theorem stepPathConjugate_le_of_ae_tendsto {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    {Ln : ℕ → ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (hLn : ∀ {k ζ g}, IsStepPath k ζ g → Tendsto (fun n => Ln n k ζ g) atTop (𝓝 (L k ζ g)))
+    {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ} (hq : ∀ n, IsMonotonePath T (q n))
     (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u)))
-    {L : ℕ → EReal} {L' : EReal} (hL : Tendsto L atTop (𝓝 L'))
-    (h : ∀ᶠ n in atTop, isingEntropy (q n) ≤ L n) : isingEntropy p ≤ L' := by
+    {c : ℕ → EReal} {c' : EReal} (hc : Tendsto c atTop (𝓝 c'))
+    (h : ∀ᶠ n in atTop, stepPathConjugate (Ln n) (q n) ≤ c n) : stepPathConjugate L p ≤ c' := by
   refine iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_
   have h1 := tendsto_integral_mul_of_isMonotonePath (T := 1) (ρ := fun _ _ => 1) (ρ' := fun _ => 1)
     (fun _ => ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩)
@@ -89,7 +93,7 @@ theorem isingEntropy_le_of_ae_tendsto {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ
     (hlim.mono fun u hu => hu.const_mul _)
   simp only [mul_one] at h1
   exact le_of_tendsto_of_tendsto ((continuous_coe_real_ereal.tendsto _).comp
-    ((h1.div_const 2).const_add _)) hL (h.mono fun n hn => (le_isingEntropy _ hg).trans hn)
+    ((hLn hg).add (h1.div_const 2))) hc (h.mono fun n hn => (le_stepPathConjugate _ _ hg).trans hn)
 
 /-- **A limit point of the paths has the given conditional mean.** Let `q n` be monotone paths, let
 `p' n → p` almost everywhere on `(0, 1)`, and let `∫ D(p' n) q n → ∫ D(p) p` for every bounded
@@ -153,27 +157,31 @@ theorem tendsto_integral_mul_of_conditionalMean {T' : ℝ} {q p' : ℕ → ℝ �
     hp.aemeasurable hρ.integrableOn_Ioo hp.integrableOn_Ioo
     hid hb hbC).symm
 
-/-- **The entropy of a conditional mean is at most the limit of the entropies.** Let `q n` be
-monotone paths, let `p' n` converge to a monotone path `p` almost everywhere on `(0, 1)`, and let
-`∫ D(p' n) q n → ∫ D(p) p` for every bounded continuous function `D`. If `S(q n)` converges to `L`,
-then `S(p) ≤ L`.
+/-- **The conjugate at a conditional mean is at most the limit of the conjugates.** Let `S` be
+the conjugate of `L`, and `S n` the conjugate of `Ln n`, where `Ln n → L` at every step path. Let
+`q n` be monotone paths, let `p' n` converge to a monotone path `p` almost everywhere on `(0, 1)`,
+and let `∫ D(p' n) q n → ∫ D(p) p` for every bounded continuous function `D`. If `S n (q n)`
+converges to `c`, then `S p ≤ c`.
 
 A subsequence of `q n` converges to a monotone path `ρ`. The hypothesis says that `p` is the
 conditional mean of `ρ` given `p`. So the tail integrals of `p` are at most those of `ρ`, and
-`S(p) ≤ S(ρ)`. The inequality `S(ρ) ≤ L` is the lower semicontinuity of a supremum. -/
-theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
+`S p ≤ S ρ`. The inequality `S ρ ≤ c` is the lower semicontinuity of a supremum. -/
+theorem stepPathConjugate_le_of_tendsto_comp {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    {Ln : ℕ → ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (hLn : ∀ {k ζ g}, IsStepPath k ζ g → Tendsto (fun n => Ln n k ζ g) atTop (𝓝 (L k ζ g)))
+    {T' : ℝ} {q p' : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
     (hq : ∀ n, IsMonotonePath T (q n)) (hp : IsMonotonePath T' p)
     (hpm : ∀ n, AEMeasurable (p' n) (volume.restrict (Ioo 0 1)))
     (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => p' n u) atTop (𝓝 (p u)))
     (h : ∀ D : ℝ →ᵇ ℝ, Tendsto (fun n => ∫ u in (0 : ℝ)..1, D (p' n u) * q n u) atTop
       (𝓝 (∫ u in (0 : ℝ)..1, D (p u) * p u)))
-    {L : EReal} (hL : Tendsto (fun n => isingEntropy (q n)) atTop (𝓝 L)) :
-    isingEntropy p ≤ L := by
+    {c : EReal} (hc : Tendsto (fun n => stepPathConjugate (Ln n) (q n)) atTop (𝓝 c)) :
+    stepPathConjugate L p ≤ c := by
   obtain ⟨φ, ρ, hφ, hρ, hφlim, hid⟩ := exists_subseq_tendsto_conditionalMean hq hpm hlim h
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at hid
-  have htail : isingEntropy p ≤ isingEntropy ρ := by
-    refine isingEntropy_le_of_forall_integral_le hp.intervalIntegrable hρ.intervalIntegrable
-      fun s hs => ?_
+  have htail : stepPathConjugate L p ≤ stepPathConjugate L ρ := by
+    refine stepPathConjugate_le_of_forall_integral_le L hp.intervalIntegrable
+      hρ.intervalIntegrable fun s hs => ?_
     simp only [intervalIntegral.integral_of_le hs.2, integral_Ioc_eq_integral_Ioo]
     rcases hs.1.eq_or_lt with rfl | hs0
     · have h1 := hid 1
@@ -185,42 +193,53 @@ theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} 
       (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn hp.integrableOn_Ioo
       hρ.integrableOn_Ioo hid (s := s) ⟨hs0, hs1⟩
     rwa [Ioo_inter_Ioi, max_eq_right hs0.le] at this
-  exact htail.trans (isingEntropy_le_of_ae_tendsto (fun n => hq (φ n))
-    ((ae_restrict_mem measurableSet_Ioo).mono hφlim) (hL.comp hφ.tendsto_atTop)
+  exact htail.trans (stepPathConjugate_le_of_ae_tendsto
+    (fun hg => (hLn hg).comp hφ.tendsto_atTop) (fun n => hq (φ n))
+    ((ae_restrict_mem measurableSet_Ioo).mono hφlim) (hc.comp hφ.tendsto_atTop)
     (.of_forall fun _ => le_rfl))
 
-/-- **The entropy of a limiting spin overlap** (OpenAI, Proposition 7.2). Let
-`h n` be step paths, the fields, with the overlap paths `ρ n`, and let `p' n → p` almost everywhere
-with `∫ D(p' n) ρ n → ∫ D(p) p` for every bounded continuous `D`. If `h n → a(p)` almost everywhere,
-boundedly, for a measurable function `a`, and if the values `ℓ(h n)` of the field functional
-converge to `L`, then `S(p) = L + ½ ∫ a(p) p`. In particular the entropy is finite. -/
-theorem isingEntropy_eq_of_tendsto_isingFieldFunctional {T' C L : ℝ} {k : ℕ → ℕ} {ζ h : ℕ → ℕ → ℝ}
-    {p' : ℕ → ℝ → ℝ} {p a : ℝ → ℝ} (hh : ∀ n, IsStepPath (k n) (ζ n) (h n))
-    (hC : ∀ n, h n (k n) ≤ C) (hp : IsMonotonePath T' p)
+/-- **The conjugate at a limiting spin overlap** (OpenAI, Proposition 7.2, for the field
+functional). Let `Ln n` be functionals of step paths with ordered first variations `ρ n`, and let
+`Ln n → L` at every step path. Let `h n` be step paths with the variation paths `q n`, and let
+`p' n → p` almost everywhere with `∫ D(p' n) q n → ∫ D(p) p` for every bounded continuous `D`. If
+`h n → a(p)` almost everywhere, boundedly, for a measurable function `a`, and if both `Ln n (h n)`
+and `L (h n)` converge to `c`, then the conjugate of `L` at `p` is `c + ½ ∫ a(p) p`. In particular
+it is finite. -/
+theorem stepPathConjugate_eq_of_tendsto {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    {Ln : ℕ → ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {ρ : ℕ → ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ}
+    (H : ∀ n, IsStepPathVariation (Ln n) (ρ n))
+    (hLn : ∀ {k ζ g}, IsStepPath k ζ g → Tendsto (fun n => Ln n k ζ g) atTop (𝓝 (L k ζ g)))
+    {T' C c : ℝ} {k : ℕ → ℕ} {ζ h : ℕ → ℕ → ℝ} {p' : ℕ → ℝ → ℝ} {p a : ℝ → ℝ}
+    (hh : ∀ n, IsStepPath (k n) (ζ n) (h n)) (hC : ∀ n, h n (k n) ≤ C)
+    (hT : ∀ n i, ρ n (k n) (ζ n) (h n) i ≤ T) (hp : IsMonotonePath T' p)
     (hpm : ∀ n, AEMeasurable (p' n) (volume.restrict (Ioo 0 1)))
     (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => p' n u) atTop (𝓝 (p u)))
     (hD : ∀ D : ℝ →ᵇ ℝ, Tendsto (fun n => ∫ u in (0 : ℝ)..1,
-      D (p' n u) * fieldOverlapPath (k n) (ζ n) (h n) u) atTop
+      D (p' n u) * stepPathVariation (ρ n) (k n) (ζ n) (h n) u) atTop
         (𝓝 (∫ u in (0 : ℝ)..1, D (p u) * p u))) (ha : Measurable a)
     (hH : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun n => stepPath (k n) (ζ n) (h n) u) atTop (𝓝 (a (p u))))
-    (hL : Tendsto (fun n => isingFieldFunctional (k n) (ζ n) (h n)) atTop (𝓝 L)) :
-    isingEntropy p = ((L + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
-  have hq (n : ℕ) : IsMonotonePath 1 (fieldOverlapPath (k n) (ζ n) (h n)) :=
-    ⟨(isStepPath_fieldOverlapPath (hh n)).monotone_stepPath.monotoneOn _, fun u _ =>
-      ⟨(isStepPath_fieldOverlapPath (hh n)).stepPath_nonneg u, fieldOverlapPath_le_one (hh n) u⟩⟩
+    (hc : Tendsto (fun n => Ln n (k n) (ζ n) (h n)) atTop (𝓝 c))
+    (hc' : Tendsto (fun n => L (k n) (ζ n) (h n)) atTop (𝓝 c)) :
+    stepPathConjugate L p = ((c + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
+  have hq (n : ℕ) : IsMonotonePath T (stepPathVariation (ρ n) (k n) (ζ n) (h n)) := by
+    have hs := (H n).isStepPath (hh n)
+    refine ⟨hs.monotone_stepPath.monotoneOn _, fun u _ => ⟨hs.stepPath_nonneg u,
+      (hs.stepPath_le u).trans ?_⟩⟩
+    split_ifs
+    exacts [((H n).coeff_nonneg (hh n) 0).trans (hT n 0), hT n _]
   have hm (n : ℕ) : AEStronglyMeasurable (stepPath (k n) (ζ n) (h n)) (volume.restrict (Ioo 0 1)) :=
     (measurable_stepPath _ _ _).aestronglyMeasurable
   have hb (n : ℕ) (u : ℝ) (_ : u ∈ Ioo (0 : ℝ) 1) : |stepPath (k n) (ζ n) (h n) u| ≤ C := by
     rw [abs_of_nonneg ((hh n).stepPath_nonneg u)]
     exact ((hh n).stepPath_le u).trans (hC n)
-  refine le_antisymm (isingEntropy_le_of_tendsto_comp hq hp hpm hlim hD ?_) ?_
-  · simp only [isingEntropy_fieldOverlapPath (hh _)]
-    exact (continuous_coe_real_ereal.tendsto _).comp (hL.add
+  refine le_antisymm (stepPathConjugate_le_of_tendsto_comp hLn hq hp hpm hlim hD ?_) ?_
+  · simp only [(H _).stepPathConjugate_eq (hh _)]
+    exact (continuous_coe_real_ereal.tendsto _).comp (hc.add
       ((tendsto_integral_mul_of_conditionalMean hq hp hpm hlim hD ha hm hb hH).div_const 2))
-  · -- the fields `h n` are allowed in the supremum
-    exact le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp (hL.add
+  · -- the paths `h n` are allowed in the supremum
+    exact le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp (hc'.add
       ((tendsto_integral_mul_of_isMonotonePath (fun _ => hp) (fun _ _ => tendsto_const_nhds) hm hb
-        hH).div_const 2))) fun n => le_isingEntropy p (hh n)
+        hH).div_const 2))) fun n => le_stepPathConjugate L p (hh n)
 
 end SpinGlasses

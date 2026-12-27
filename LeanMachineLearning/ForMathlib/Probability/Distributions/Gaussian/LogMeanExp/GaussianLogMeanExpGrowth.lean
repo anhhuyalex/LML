@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The log-mean-exponential over Gaussian noise for functions of linear growth
@@ -24,6 +25,8 @@ The growth hypothesis is written `U =O[⊤] fun x => 1 + |x|`.
   `isBigO_of_oscillation`: Lipschitz functions, bounded functions, and functions of bounded
   oscillation.
 * `ProbabilityTheory.integrable_exp_mul_comp_gaussianReal_of_isBigO`: all exponential moments.
+* `ProbabilityTheory.logMeanExp_comp_add_linear_gaussianReal`: a linear term shifts the starting
+  point.
 * `ProbabilityTheory.measurable_logMeanExp_prod_right`: measurability in a parameter.
 * `ProbabilityTheory.measurable_logMeanExp_comp_gaussianReal`,
   `ProbabilityTheory.isBigO_logMeanExp_comp_gaussianReal`: the class is closed under the operator.
@@ -96,6 +99,53 @@ theorem integrable_comp_gaussianReal_of_isBigO (hU : Measurable U)
   exact (((integrable_const 1).add
     (LipschitzWith.id.integrable_comp_add_mul_gaussianReal x δ).abs).const_mul C).mono'
       (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun y => h _)
+
+/-- **A linear term in a Gaussian log-mean-exponential** shifts the starting point. This is the
+change of the mean of a Gaussian variable under an exponential tilt. -/
+theorem logMeanExp_comp_add_linear_gaussianReal (hU : Measurable U)
+    (hO : U =O[⊤] fun x => 1 + |x|) (t x δ b c : ℝ) :
+    logMeanExp (fun y => U (x + δ * y) + (b * y + c)) (gaussianReal 0 1) t =
+      logMeanExp (fun y => U (x + δ * (t * b) + δ * y)) (gaussianReal 0 1) t +
+        (t * b ^ 2 / 2 + c) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · have hy : Integrable (fun y : ℝ => b * y) (gaussianReal 0 1) :=
+      ((memLp_id_gaussianReal 1).integrable le_rfl).const_mul b
+    simp only [logMeanExp_zero, zero_mul, mul_zero, add_zero, zero_div, zero_add]
+    have h1 : ∫ y, (b * y + c) ∂gaussianReal 0 1 = c := by
+      rw [integral_add hy (integrable_const c), integral_const_mul, integral_id_gaussianReal]
+      simp
+    exact (integral_add (integrable_comp_gaussianReal_of_isBigO hU hO x δ)
+      (hy.add (integrable_const c))).trans (congrArg _ h1)
+  · have h1 (y : ℝ) : Real.exp (t * (U (x + δ * y) + (b * y + c))) =
+        Real.exp (t * (t * b ^ 2 / 2 + c)) *
+          (Real.exp (t * U (x + δ * y)) * Real.exp (t * b * y - (t * b) ^ 2 / 2)) := by
+      simp only [← Real.exp_add]
+      ring_nf
+    have h2 := integral_gaussianReal_add_const_eq (fun u => Real.exp (t * U (x + δ * u))) (t * b)
+    have h3 (y : ℝ) : x + δ * (y + t * b) = x + δ * (t * b) + δ * y := by ring
+    simp only [h3] at h2
+    simp only [logMeanExp_of_ne_zero ht, h1]
+    rw [integral_const_mul, ← h2, Real.log_mul (Real.exp_pos _).ne' (integral_exp_pos
+      (integrable_exp_mul_comp_gaussianReal_of_isBigO hU hO t _ δ)).ne', Real.log_exp]
+    field_simp
+    ring
+
+/-- **A linear term in the density of a tilted Gaussian mean** shifts the variable. This is the
+change of the mean of a Gaussian variable under an exponential tilt. No measurability is needed. -/
+theorem integral_tilted_add_linear_gaussianReal {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (U : ℝ → ℝ) (Y : ℝ → F) (b c : ℝ) :
+    ∫ y, Y y ∂(gaussianReal 0 1).tilted (fun y => U y + (b * y + c)) =
+      ∫ y, Y (y + b) ∂(gaussianReal 0 1).tilted fun y => U (y + b) := by
+  have h1 := integral_gaussianReal_add_const_eq_smul (fun u => Real.exp (U u) • Y u) b
+  have h2 := integral_gaussianReal_add_const_eq (fun u => Real.exp (U u)) b
+  have h3 (y : ℝ) : Real.exp (U y + (b * y + c)) =
+      Real.exp (c + b ^ 2 / 2) * (Real.exp (U y) * Real.exp (b * y - b ^ 2 / 2)) := by
+    simp only [← Real.exp_add]
+    ring_nf
+  rw [integral_tilted_eq_inv_smul, integral_tilted_eq_inv_smul, h1, h2]
+  simp only [h3, mul_smul, integral_const_mul, integral_smul, mul_inv]
+  rw [smul_comm (∫ y, _ ∂_)⁻¹, inv_smul_smul₀ (Real.exp_pos _).ne']
+  simp only [smul_comm (Real.exp (U _))]
 
 /-- **The vector space of measurable functions of linear growth** on the line. It contains the
 bounded measurable functions and the Lipschitz functions. -/

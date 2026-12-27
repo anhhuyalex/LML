@@ -22,6 +22,8 @@ and let `Z 0 = x, Z 1, …, Z r` be the Markov chain whose step from level `p` h
 
 * `SpinGlasses.parisiRecursionMean`: the mean of `A(Z r)` for the chain that starts at `x`.
 * `SpinGlasses.parisiRecursionMean_add_levels`: the Markov property.
+* `SpinGlasses.parisiRecursionMean_terminal_add_affine`: an affine term in `f` shifts the starting
+  point.
 * `SpinGlasses.parisiRecursion_derivative_bounds`: bounds of the first two derivatives.
 * `SpinGlasses.deriv_parisiRecursion`: the derivative of the recursion is the mean of `f'`.
 * `SpinGlasses.sq_parisiRecursionMean_le`: Jensen's inequality.
@@ -92,6 +94,29 @@ theorem parisiRecursionMean_terminal_add_const (hf : Measurable f) (hO : f =O[�
   | r + 1, ζ, δ => funext fun x => by
     simp only [parisiRecursionMean_succ, parisiRecursion_add_const hf hO, mul_add,
       Measure.tilted_add_const, parisiRecursionMean_terminal_add_const hf hO A c r]
+
+/-- **An affine term in the terminal function shifts the starting point** of the tilted mean by
+`a ∑ p, ζ p * δ p ^ 2`, as for the recursion itself (`parisiRecursion_add_affine`). -/
+theorem parisiRecursionMean_terminal_add_affine (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (A : ℝ → ℝ) (a c : ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
+      parisiRecursionMean (fun x => f x + (a * x + c)) A r ζ δ x =
+        parisiRecursionMean f A r ζ δ (x + a * ∑ p ∈ Finset.range r, ζ p * δ p ^ 2)
+  | 0, _, _, _ => by simp [parisiRecursionMean_zero]
+  | r + 1, ζ, δ, x => by
+    simp only [parisiRecursionMean_succ, parisiRecursionMean_terminal_add_affine hf hO A a c r,
+      parisiRecursion_add_affine hf hO a c r, Finset.sum_range_succ']
+    set S := ∑ p ∈ Finset.range r, ζ (p + 1) * δ (p + 1) ^ 2
+    have h := integral_tilted_add_linear_gaussianReal
+      (fun y => ζ 0 * parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1))
+        (x + δ 0 * y + a * S))
+      (fun y => parisiRecursionMean f A r (fun p => ζ (p + 1)) (fun p => δ (p + 1))
+        (x + δ 0 * y + a * S)) (ζ 0 * a * δ 0) (ζ 0 * (a * x + (a ^ 2 * S / 2 + c)))
+    have h1 (y : ℝ) : x + δ 0 * (y + ζ 0 * a * δ 0) + a * S =
+        x + a * (S + ζ 0 * δ 0 ^ 2) + δ 0 * y := by ring
+    simp only [h1] at h
+    rw [← h]
+    congr! 3 with y
+    ring
 
 /-- A bound of `A` is a bound of its mean. -/
 theorem abs_parisiRecursionMean_le (f : ℝ → ℝ) (hC : ∀ x, |A x| ≤ C) :

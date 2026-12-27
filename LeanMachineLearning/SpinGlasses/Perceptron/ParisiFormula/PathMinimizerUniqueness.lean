@@ -38,8 +38,7 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 
 namespace SpinGlasses
 
-/-- The law of the path `q` at a uniform point of `(0, 1)`. -/
-local notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))
+open scoped PathLaw
 
 variable {T P : ℝ} {V : (ℝ → ℝ) → ℝ}
 
