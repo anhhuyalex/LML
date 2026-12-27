@@ -27,6 +27,7 @@ Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and Hölder-type
   and `B`.
 * `MeasureTheory.one_le_integral_abs_pow_of_integral_sq_eq_one`: a variable with second moment one
   has absolute moments of all orders `p ≥ 2` at least one.
+* `MeasureTheory.integral_sq_mul_integral_rpow_sub_two_le`: `𝔼 f ^ 2 𝔼 f ^ (p - 2) ≤ 𝔼 f ^ p`.
 
 These are the Hölder steps of Talagrand, *Spin Glasses* Vol. I, proof of Theorem 2.5.3,
 Eq. (2.109). The first two bounds need only the moments that appear on the right-hand sides, not
@@ -233,5 +234,24 @@ theorem one_le_integral_abs_pow_of_integral_sq_eq_one {Ω : Type*} [MeasurableSp
   simp only [Real.rpow_natCast, Real.rpow_ofNat, sq_abs, h2] at h
   by_contra! hlt
   exact h.not_gt (Real.rpow_lt_one (integral_nonneg fun _ => by positivity) hlt (by positivity))
+
+/-- **The moments of the orders `2` and `p - 2`** of a nonnegative function: their product is at
+most the moment of the order `p`, for `p ≥ 2` and a probability measure. -/
+theorem integral_sq_mul_integral_rpow_sub_two_le {X : Type*} [MeasurableSpace X] {P : Measure X}
+    [IsProbabilityMeasure P] {f : X → ℝ} {p : ℝ} (hp : 2 ≤ p) (hf0 : ∀ x, 0 ≤ f x)
+    (hf : Integrable (fun x => f x ^ p) P) :
+    (∫ x, f x ^ 2 ∂P) * ∫ x, f x ^ (p - 2) ∂P ≤ ∫ x, f x ^ p ∂P := by
+  have h1 := (integral_rpow_le_integral_rpow_rpow zero_le_two hp (.of_forall hf0) hf).2
+  have h2 := (integral_rpow_le_integral_rpow_rpow (sub_nonneg.2 hp) (by linarith)
+    (.of_forall hf0) hf).2
+  simp only [Real.rpow_two] at h1
+  have h0 : 0 ≤ ∫ x, f x ^ p ∂P := integral_nonneg fun x => Real.rpow_nonneg (hf0 x) p
+  refine (mul_le_mul h1 h2 (integral_nonneg fun x => Real.rpow_nonneg (hf0 x) _)
+    (Real.rpow_nonneg h0 _)).trans_eq ?_
+  have e : 2 / p + (p - 2) / p = 1 := by
+    field_simp
+    ring
+  rw [← Real.rpow_add_of_nonneg h0 (by positivity) (div_nonneg (by linarith) (by linarith)), e,
+    Real.rpow_one]
 
 end MeasureTheory

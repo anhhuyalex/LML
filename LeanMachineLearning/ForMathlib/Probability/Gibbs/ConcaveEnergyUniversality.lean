@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinThirdMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCoordinateMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
@@ -61,7 +61,7 @@ theorem integral_abs_dotProduct_pow_three_prod_le {Q R : Type*} [Fintype Q] [Mea
     {c : R → Q → ℝ} {d M : ℝ} (hd : ∀ r, c r ⬝ᵥ c r ≤ d) (hM : 0 ≤ M)
     (h : ∀ q, MemLp (fun z => z) 3 (κ q)) (h1 : ∀ q, ∫ z, z ∂κ q = 0)
     (h2 : ∀ q, ∫ z, z ^ 2 ∂κ q ≤ 1) (h3 : ∀ q, ∫ z, |z| ^ 3 ∂κ q ≤ M) :
-    ∫ p, |c p.2 ⬝ᵥ p.1| ^ 3 ∂(Measure.pi κ).prod ρ ≤ (9 + 2 * M) * √d ^ 3 := by
+    ∫ p, |c p.2 ⬝ᵥ p.1| ^ 3 ∂(Measure.pi κ).prod ρ ≤ 19 * (1 + M) * √d ^ 3 := by
   by_cases hi : Integrable (fun p : (Q → ℝ) × R => |c p.2 ⬝ᵥ p.1| ^ 3) ((Measure.pi κ).prod ρ)
   · rw [integral_prod_symm _ hi]
     have hle (r : R) := integral_abs_dotProduct_pow_three_le (hd r) hM h h1 h2 h3
@@ -80,7 +80,7 @@ theorem integral_abs_dotProduct_pow_three_le_of_forall_eq {Q B : Type*} [Fintype
     (hd : ∀ x, c x ⬝ᵥ c x ≤ d) (hM : 0 ≤ M) (h : ∀ q, MemLp (fun z => z) 3 (κ (φ q)))
     (h1 : ∀ q, ∫ z, z ∂κ (φ q) = 0) (h2 : ∀ q, ∫ z, z ^ 2 ∂κ (φ q) ≤ 1)
     (h3 : ∀ q, ∫ z, |z| ^ 3 ∂κ (φ q) ≤ M) :
-    ∫ x, |c x ⬝ᵥ fun q => x (φ q)| ^ 3 ∂Measure.pi κ ≤ (9 + 2 * M) * √d ^ 3 := by
+    ∫ x, |c x ⬝ᵥ fun q => x (φ q)| ^ 3 ∂Measure.pi κ ≤ 19 * (1 + M) * √d ^ 3 := by
   classical
   have hT := measurePreserving_pi_comp_prod_compl κ hφ
   -- extend the other variables by zero
@@ -352,7 +352,7 @@ private theorem integral_abs_columnForce_pow_three_le [DecidableEq P] {γ : Meas
       Integrable (fun x => |columnForceCoeff γ u u₁ l k x ⬝ᵥ fun p => x (p, k.2)| ^ 3)
         (Measure.pi κ) ∧
       ∫ x, |columnForceCoeff γ u u₁ l k x ⬝ᵥ fun p => x (p, k.2)| ^ 3 ∂Measure.pi κ ≤
-        (9 + 2 * M) * (D * |l| * √(Fintype.card P)) ^ 3 := by
+        19 * (1 + M) * (D * |l| * √(Fintype.card P)) ^ 3 := by
   have hRb (x : P × I → ℝ) (p : P) : |columnForceCoeff γ u u₁ l k x p| ≤ |l| * D := by
     simp only [columnForceCoeff]
     split_ifs
@@ -401,7 +401,7 @@ private theorem integral_entryError_le [DecidableEq P] {γ : Measure (I → ℝ)
     (hK : 0 ≤ K) (hD₁ : ∀ p t, |u₁ p t| ≤ D) (l m : ℝ) (k : P × I) :
     Integrable (entryError γ u u₁ l D K m k) (Measure.pi κ) ∧
       ∫ x, entryError γ u u₁ l D K m k x ∂Measure.pi κ ≤ 468 * K ^ 3 * D ^ 6 * |l| ^ 3 *
-        (1 + |m| ^ 3 + (9 + 2 * M) * (D * |l| * √(Fintype.card P)) ^ 3) := by
+        (1 + |m| ^ 3 + 19 * (1 + M) * (D * |l| * √(Fintype.card P)) ^ 3) := by
   obtain ⟨hWm, hW3, hW3'⟩ := integral_abs_columnForce_pow_three_le (γ := γ) hM hκ hκ1 hκ2 hκ3 hu hu₁
     hD0 hD₁ l k
   have hpt (x : P × I → ℝ) : entryError γ u u₁ l D K m k x ≤ 468 * K ^ 3 * D ^ 6 * |l| ^ 3 *
@@ -483,13 +483,12 @@ private theorem exists_clm_norm_log_integral_exp_update_sub_le [DecidableEq P] {
 end Expansion
 
 /-- **Universality of the free energy for Gaussian spins and concave energies.** The coordinates of
-`σ` are independent with the laws `𝒩(m i, v)`, and the energy is
-`∑ p, u p (l * ∑ i, x (p, i) * σ i)`. The functions `u p` are concave and bounded above, and their
-first three derivatives are at most `D ≥ 1`. The entries `x (p, i)` are independent with mean `0`,
-second moment at most `1` and third absolute moment at most `M`. If two families of laws of the
-entries have the same second moments, then the mean free energies differ by at most
-`K D ^ 6 M |l| ^ 3 |P| ∑ i, (1 + |m i| ^ 3 + (9 + 2 M) (D |l| √|P|) ^ 3)`, where `K` depends only on
-the variance `v`. -/
+`σ` are independent with the laws `𝒩(m i, v)`, and the energy is `∑ p, u p (l * ∑ i, x (p, i) * σ
+i)`. The functions `u p` are concave and bounded above, and their first three derivatives are at
+most `D ≥ 1`. The entries `x (p, i)` are independent with mean `0`, second moment at most `1` and
+third absolute moment at most `M`. If two families of laws of the entries have the same second
+moments, then the mean free energies differ by at most `K D ^ 6 M |l| ^ 3 |P| ∑ i, (1 + |m i| ^ 3 +
+19 (1 + M) (D |l| √|P|) ^ 3)`, where `K` depends only on the variance `v`. -/
 theorem exists_abs_integral_log_integral_exp_concave_sub_le {v : ℝ≥0} (hv : v ≠ 0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {P I : Type*} [Fintype P] [Fintype I] {m : I → ℝ}
       {μ ν : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (μ k)]
@@ -507,7 +506,7 @@ theorem exists_abs_integral_log_integral_exp_concave_sub_le {v : ℝ≥0} (hv : 
         ∫ x, Real.log (∫ σ, Real.exp (∑ p, u p (l * ∑ i, x (p, i) * σ i))
           ∂Measure.pi fun i => gaussianReal (m i) v) ∂Measure.pi ν| ≤
         K * D ^ 6 * M * |l| ^ 3 * Fintype.card P *
-          ∑ i, (1 + |m i| ^ 3 + (9 + 2 * M) * (D * |l| * √(Fintype.card P)) ^ 3) := by
+          ∑ i, (1 + |m i| ^ 3 + 19 * (1 + M) * (D * |l| * √(Fintype.card P)) ^ 3) := by
   classical
   obtain ⟨K, hK, hKmom⟩ := exists_integral_abs_apply_pow_three_tilted_pi_le.{u_1, u_2} hv
   refine ⟨936 * K ^ 3, by positivity, fun {P I} _ _ {m μ ν} _ _ {M u u₁ u₂ u₃ A D} l hμ hν hμ1 hν1

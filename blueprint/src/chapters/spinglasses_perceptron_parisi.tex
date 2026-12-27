@@ -8191,33 +8191,55 @@ Fu and Sohn take the supremum over the bounded Lipschitz functions $g$. The rate
 
 The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass of a random half-space, Lemma~\ref{lem:pp:halfspace-negative-moment}, which is a statement on Gaussian processes. This section proves a weaker bound, which is still sufficient for hard constraints, for a row with independent entries of any laws with mean $0$, variance $1$ and a bounded third absolute moment. For bounded entries the bound is exponential.
 
-\begin{theorem}[A third moment for functions of independent variables]\label{thm:pp:third-moment}
+\begin{theorem}[Moments of functions of independent variables]\label{thm:pp:independent-moments}
   \lean{MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le,
         MeasureTheory.integrable_pi_mul_of_update_eq, MeasureTheory.integral_pi_mul_of_update_eq,
-        MeasureTheory.integral_abs_sub_integral_pow_three_le}
+        Real.rpow_sub_rpow_le_mul_sub, Real.add_rpow_le_two_rpow_mul,
+        Real.sq_abs_rpow_half_sub_le, Real.le_rpow_add_of_le_mul_rpow_add,
+        MeasureTheory.integral_sq_mul_integral_rpow_sub_two_le,
+        MeasureTheory.sq_integral_abs_rpow_half_le,
+        MeasureTheory.integral_abs_sub_integral_rpow_le_mul_add,
+        MeasureTheory.integral_abs_sub_integral_rpow_le,
+        MeasureTheory.integral_abs_sub_integral_rpow_le_of_le_four,
+        MeasureTheory.sum_abs_rpow_le_of_dotProduct_self_le,
+        MeasureTheory.integral_abs_dotProduct_rpow_le,
+        MeasureTheory.integral_abs_dotProduct_rpow_le_of_le_four}
   \leanok
   \uses{thm:sg-tal:convex-efron-stein}
 \litsource{The Efron--Stein method, a classical one; no source found for this form, auxiliary for
 Lemma~\ref{lem:pp:bounded-part}}
-Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $S^2=\sum_i\mathbb E D_i^2$.
+Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $V=\sum_i\mathbb E D_i^2$.
 \begin{enumerate}
-\item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le S^2$.
-\item If $\varphi$ and all $D_i$ have a third moment, then $\mathbb E|\varphi-\mathbb E\varphi|^3\le9S^3+2\sum_i\mathbb E D_i^3$.
+\item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le V$.
+\item Let $p\ge2$ be real, let $\varphi$ and all $D_i$ have a moment of the order $p$, and put $H=\varphi-\mathbb E\varphi$, $T=\sum_i\mathbb E D_i^p$ and $K=\frac{p^2}2\,4^{p-2}+1$. Then
+\[
+ \mathbb E|H|^p\le K\big(V\,\mathbb E|H|^{p-2}+T\big)\qquad\text{and}\qquad \mathbb E|H|^p\le(2KV)^{p/2}+2KT .
+\]
+\item If $2\le p\le4$, then $\mathbb E|H|^p\le K(V^{p/2}+T)$. For $p=3$ the constant is $K=19$.
+\item Let $z_i$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^p\le m$, and let $|x|^2\le d$. Then $\mathbb E|x\cdot z|^p\le\big((2K)^{p/2}+2Km\big)d^{p/2}$, and $\mathbb E|x\cdot z|^p\le K(1+m)d^{p/2}$ if $p\le4$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $\varphi_i$ be $\varphi$ with the coordinate $i$ changed to $c_i$. It does not depend on $\omega_i$, so the inequality of Efron and Stein, Theorem~\ref{thm:sg-tal:convex-efron-stein}, gives $\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\varphi_i)^2\le S^2$.
+(1) Let $\varphi_i$ be $\varphi$ with the coordinate $i$ changed to $c_i$. It does not depend on $\omega_i$, so the inequality of Efron and Stein, Theorem~\ref{thm:sg-tal:convex-efron-stein}, gives $\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\varphi_i)^2\le V$.
 
-(2) Let $H=\varphi-\mathbb E\varphi$ and $H_i=\varphi_i-\mathbb E\varphi$. By (1), $\mathbb E|H|\le S$. Also $\mathbb E D_i\le S$, so $\mathbb E|H_i|\le2S$. For real $a,b$ with $|a-b|\le d$
+(2) Let $H_i=\varphi_i-\mathbb E\varphi$. For real $a,b$ with $|a-b|\le d$ the tangent bound for $t\mapsto t^{p/2}$ gives
 \[
- \big(|a|^{3/2}-|b|^{3/2}\big)^2\le2(|a|-|b|)^2(|a|+|b|)\le4d^2|b|+2d^3 .
+ \big(|a|^{p/2}-|b|^{p/2}\big)^2\le\frac{p^2}4d^2(|b|+d)^{p-2}\le\frac{p^2}4\,2^{p-2}\big(d^2|b|^{p-2}+d^p\big).
 \]
-Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Stein for $|H|^{3/2}$ gives
+Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Stein for $|H|^{p/2}$ gives
 \[
- \operatorname{Var}|H|^{3/2}\le\sum_i\Big(4\,\mathbb E D_i^2\,\mathbb E|H_i|+2\,\mathbb E D_i^3\Big)\le8S^3+2\sum_i\mathbb E D_i^3 .
+ \operatorname{Var}|H|^{p/2}\le\frac{p^2}4\,2^{p-2}\sum_i\big(\mathbb E D_i^2\,\mathbb E|H_i|^{p-2}+\mathbb E D_i^p\big).
 \]
-Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and by the inequality of Cauchy and Schwarz $(\mathbb E|H|^{3/2})^2\le\mathbb E|H|\,\mathbb E H^2\le S^3$.
+Here $\mathbb E|H_i|^{p-2}\le2^{p-2}(\mathbb E|H|^{p-2}+\mathbb E D_i^{p-2})$, because $|H_i|\le|H|+D_i$. By Lyapunov's inequality $\mathbb E D_i^2\,\mathbb E D_i^{p-2}\le\mathbb E D_i^p$. So $\operatorname{Var}|H|^{p/2}\le(K-1)(V\,\mathbb E|H|^{p-2}+T)$. By the inequality of Cauchy and Schwarz and (1),
+\[
+ \big(\mathbb E|H|^{p/2}\big)^2=\big(\mathbb E|H|\,|H|^{p/2-1}\big)^2\le\mathbb EH^2\,\mathbb E|H|^{p-2}\le V\,\mathbb E|H|^{p-2}.
+\]
+The sum of the two bounds is the first claim. For the second claim let $X=\mathbb E|H|^p$. By Lyapunov's inequality $\mathbb E|H|^{p-2}\le X^{1-2/p}$. If $X>2KT$, then the first claim gives $X\le2KVX^{1-2/p}$, that is, $X\le(2KV)^{p/2}$.
+
+(3) If $p\le4$, then $p-2\le2$, and Lyapunov's inequality gives $\mathbb E|H|^{p-2}\le(\mathbb EH^2)^{(p-2)/2}\le V^{(p-2)/2}$. Use this in the first claim of (2).
+
+(4) If $z_i$ is changed to $0$, then $x\cdot z$ changes by $|x_iz_i|$. So $V\le\sum_ix_i^2\le d$ and $T\le m\sum_i|x_i|^p\le m\,d^{p/2}$, because $\sum_i(x_i^2)^{p/2}\le(\sum_ix_i^2)^{p/2}$.
 \end{proof}
 
 \begin{lemma}[A change of the mean controls a variance]\label{lem:pp:tilted-mean-variance}
@@ -8359,14 +8381,14 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
         MeasureTheory.measureReal_setOf_le_measureReal_section_le,
         ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le}
   \leanok
-  \uses{thm:pp:third-moment, lem:pp:product-balls}
+  \uses{thm:pp:independent-moments, lem:pp:product-balls}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:halfspace-lower-tail}}
 \begin{enumerate}
 \item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge8m$ (then $m\ge1$ and $B\ge8$, since $3x^2\le1+2|x|^3$). Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
-\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
+\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le19(1+m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
 \[
- \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac{(9+2m)d^{3/2}}{r\,b^3}.
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac{19(1+m)d^{3/2}}{r\,b^3}.
 \]
 \end{enumerate}
 \end{lemma}
@@ -8376,7 +8398,7 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
 
 (2) Let $S$ be the number of the events and $\lambda=2/\rho$. The mean of $e^{\lambda\mathbf 1_{A_i}}$ is at most $1+e^{-2/\rho}e^\lambda=2\le e$ for every event $A_i$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$ by Lemma~\ref{lem:pp:product-balls}(1).
 
-(3) If $z_i$ is changed to $0$, then $a\cdot z$ changes by $|a_iz_i|$. So Theorem~\ref{thm:pp:third-moment}(2) gives the first bound, since $\sum_i|a_i|^3\le d^{3/2}$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le(9+2m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
+(3) The first bound is Theorem~\ref{thm:pp:independent-moments}(4) for $p=3$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le19(1+m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
 \end{proof}
 
 \begin{lemma}[Sub-Gaussian coefficients]\label{lem:pp:subgaussian-fixed-part}
@@ -8794,7 +8816,7 @@ Let $v>0$. There is $K\ge0$, depending only on $v$, such that the following hold
 \]
 Then
 \[
- |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+(9+2M)\big(D|l|\sqrt{|P|}\big)^3\Big).
+ |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+19(1+M)\big(D|l|\sqrt{|P|}\big)^3\Big).
 \]
 In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, the mean of $\frac1nF$ changes by at most a constant times $n^{-1/2}$.
 \end{theorem}
@@ -8802,7 +8824,7 @@ In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, th
   \leanok
 Fix an entry $k=(q,i)$ and the values of all other entries, and let $w$ be the value of the entry $k$. The derivatives of the energy in $t=lw$ are $\sigma_i^ju_q^{(j)}$, so Lemma~\ref{lem:pp:unbounded-expansion} applies with $G=D|\sigma_i|$. By Lemma~\ref{lem:pp:concave-coordinate-moment}(2) the third moment of $\sigma_i$ for the parameter $t$ is at most $(K_1(1+|m_i|+|W|+D|t|))^3$. Here $W=l\sum_{p\ne q}x_{p,i}c_p$, where $c_p$ is the average of $u_p'$ in the system without the coordinate $\sigma_i$, and the entry $k$ contributes at most $D|t|$ to the force. So the hypothesis of Lemma~\ref{lem:pp:unbounded-expansion}(2) holds with $\beta=D^2K_1(1+|m_i|+|W|)$, and $F$ is a quadratic polynomial in $w$ up to the error $52\,\beta^3|l|^3|w|^3$.
 
-The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le(9+2M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
+The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le19(1+M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:pp:concave-energy-scope}

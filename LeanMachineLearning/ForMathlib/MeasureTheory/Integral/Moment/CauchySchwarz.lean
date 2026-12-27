@@ -28,6 +28,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHo
   `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}` when `X ≤ K₀` off `{χ = 1}`.
 * `ProbabilityTheory.norm_setIntegral_le_mul_of_integral_sq_le`: Cauchy–Schwarz on a small set.
 * `ProbabilityTheory.abs_integral_pow_mul_le`: a mixed-power Cauchy–Schwarz bound.
+* `MeasureTheory.sq_integral_abs_rpow_half_le`: `(𝔼 |f| ^ (p / 2)) ^ 2 ≤ 𝔼 f ^ 2 𝔼 |f| ^ (p - 2)`.
 * Nested integrals `∫ ∫ … ∂(G ω) ∂P`: `abs_integral_integral_inner_le_of_integral_norm_sq_le`,
   `norm_integral_integral_le_mul_sqrt_of_norm_le`,
   `integral_integral_norm_le_of_norm_sub_le_of_sq_le` (a first absolute moment from a second
@@ -643,5 +644,23 @@ theorem abs_integral_mul_sub_integral_mul_integral_le {β : Type*} [MeasurableSp
     (Real.sqrt_le_sqrt ((variance_le_expectation_sq hΦ).trans hΦsq))
     (Real.sqrt_le_sqrt (variance_le_expectation_sq hG.aestronglyMeasurable))
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
+
+/-- **A moment between two others.** By the inequality of Cauchy and Schwarz the square of
+`𝔼 |f| ^ (p / 2)` is at most `𝔼 f ^ 2` times `𝔼 |f| ^ (p - 2)`. -/
+theorem sq_integral_abs_rpow_half_le {X : Type*} [MeasurableSpace X] {P : Measure X} {f : X → ℝ}
+    {p : ℝ} (hp : 2 ≤ p) (hf : MemLp f 2 P) (hfp : Integrable (fun x => |f x| ^ (p - 2)) P) :
+    (∫ x, |f x| ^ (p / 2) ∂P) ^ 2 ≤ (∫ x, f x ^ 2 ∂P) * ∫ x, |f x| ^ (p - 2) ∂P := by
+  have h1 (x : X) : (|f x| ^ (p / 2 - 1)) ^ 2 = |f x| ^ (p - 2) := by
+    rw [← Real.rpow_mul_natCast (abs_nonneg _)]
+    congr 1
+    push_cast
+    ring
+  have h2 (x : X) : |f x| * |f x| ^ (p / 2 - 1) = |f x| ^ (p / 2) := by
+    rw [← Real.rpow_one_add' (abs_nonneg _) (by linarith), add_sub_cancel]
+  have h3 : MemLp (fun x => |f x| ^ (p / 2 - 1)) 2 P :=
+    (memLp_two_iff_integrable_sq (hf.abs.aestronglyMeasurable.aemeasurable.pow_const
+      _).aestronglyMeasurable).2 (by simpa only [Pi.abs_apply, h1] using hfp)
+  have h := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hf.abs h3
+  simpa only [Pi.abs_apply, h1, h2, sq_abs] using h
 
 end MeasureTheory

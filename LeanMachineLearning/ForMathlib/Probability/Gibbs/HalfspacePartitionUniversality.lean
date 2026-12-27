@@ -252,7 +252,7 @@ theorem exists_forall_abs_integral_log_integral_exp_penalty_sub_le {η : ℝ} (m
   set M : ℝ := max m 0
   set E : ℝ := max D 1
   set A : ℝ := max α 0
-  set B : ℝ := K * E ^ 6 * M * A * (1 + (9 + 2 * M) * (E * √A) ^ 3) with hB
+  set B : ℝ := K * E ^ 6 * M * A * (1 + 19 * (1 + M) * (E * √A) ^ 3) with hB
   have hM : 0 ≤ M := le_max_right _ _
   have hA : 0 ≤ A := le_max_right _ _
   have hE : 1 ≤ E := le_max_right _ _
@@ -287,14 +287,14 @@ theorem exists_forall_abs_integral_log_integral_exp_penalty_sub_le {η : ℝ} (m
   have h2 : B ≤ η * √n := by
     rw [← div_le_iff₀' hη]
     exact Real.le_sqrt_of_sq_le (by linarith)
-  calc _ ≤ K * E ^ 6 * M * (√n)⁻¹ ^ 3 * (A * n) * (n * (1 + (9 + 2 * M) * (E * √A) ^ 3)) := by
+  calc _ ≤ K * E ^ 6 * M * (√n)⁻¹ ^ 3 * (A * n) * (n * (1 + 19 * (1 + M) * (E * √A) ^ 3)) := by
         gcongr
     _ = B * √n := by
         have h3 (r : ℝ) (hr : 0 < r) : r⁻¹ ^ 3 * (r * r) * (r * r) = r := by field_simp
         replace h3 := h3 _ hsn
         rw [Real.mul_self_sqrt hn0.le] at h3
         rw [hB]
-        linear_combination (K * E ^ 6 * M * A * (1 + (9 + 2 * M) * (E * √A) ^ 3)) * h3
+        linear_combination (K * E ^ 6 * M * A * (1 + 19 * (1 + M) * (E * √A) ^ 3)) * h3
     _ ≤ η * √n * √n := mul_le_mul_of_nonneg_right h2 hsn.le
     _ = η * n := by rw [mul_assoc, Real.mul_self_sqrt hn0.le]
 
