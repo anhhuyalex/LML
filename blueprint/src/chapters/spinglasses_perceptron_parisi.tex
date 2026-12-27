@@ -1103,6 +1103,22 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
 (2) Only the variance $h_1$ of the level $0$ changes, and $\zeta_0=0$. Use Theorem~\ref{thm:pp:variance-order}(2).
 \end{proof}
 
+\begin{theorem}[Evenness is needed]\label{thm:pp:moment-order-even}
+  \lean{SpinGlasses.exists_convex_stepPathDerivSecondMoment_lt}
+  \leanok
+  \uses{thm:pp:moment-order}
+\litsource{No source found for this counterexample; it concerns the statement for even functions behind OpenAI 2026, (3.13)}
+Theorem~\ref{thm:pp:moment-order}(1) is false for functions $f$ that are not even. Let $f(x)=\log\cosh(3x+s)-2x$ with $s=6+\frac12\log5$. This function is convex, with $|f'|\le5$ and
+$|f''|\le9$. For one interval and the total variance $1$, the constant path $0$ has $\rho_0=0$ and the constant path $1$ has $\rho_0>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $G$ be a standard Gaussian variable. At the path $0$ the whole variance has the weight $1$, so $\rho_0=(U'(0))^2$ with
+$U(x)=\log\mathbb E\,e^{f(x+G)}$. By the choice of $s$, $\mathbb E\,e^{f(x+G)}$ is a constant times $e^x+\frac15e^{-5x}$. The derivative of this function at $0$ is $0$. At the path $1$ the
+whole variance has the weight $0$, so $\rho_0=(\mathbb E f'(G))^2$. Here $f'(x)=3\tanh(3x+s)-2$, and $\tanh(3x+s)\ge1-2e^{-4-2x}$ because $s\ge6$. So
+$\mathbb E f'(G)\ge1-6e^{-2}>0$.
+\end{proof}
+
 \section{Second moments as functions of the slope}\label{sec:pp:slope-convexity}
 
 Theorem~\ref{thm:pp:moment-order} needs an even convex terminal function, because its proof compares functions in $|x|$. This section has a comparison without
@@ -5681,6 +5697,33 @@ Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for eve
 \begin{proof}
   \leanok
 The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hypothesis is Theorem~\ref{thm:pp:teacher-formula} for the bounded function $-\beta\ell$.
+\end{proof}
+
+\begin{theorem}[Sharpness of the formula with a teacher]\label{thm:pp:teacher-sharp}
+  \lean{SpinGlasses.monotonePathRecursion_congr_of_ae_eq,
+        SpinGlasses.teacherParisiValue_congr_of_ae_eq,
+        SpinGlasses.iSup_teacherParisiValue_const,
+        SpinGlasses.iSup_teacherParisiValue_eq_mul_of_ae_eq,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_indicator,
+        SpinGlasses.inv_mul_sub_iInf_eq_of_teacher_indicator_loss}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-min-loss}
+\litsource{No source found for these statements; they are examples for Theorems~\ref{thm:pp:teacher-formula}
+and~\ref{thm:pp:teacher-min-loss}}
+Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{thm:pp:teacher-formula}.
+\begin{enumerate}
+\item For $s\in(-1,1)$ the number $P(s)$ does not change if, for almost all $(\theta,z)$, the function $f(\theta,z,\cdot)$ is changed on a null set and the new function is again measurable and bounded.
+\item \textbf{The value of the teacher is needed.} Let $c\ge0$, and let $f(\theta,z,y)=c$ if $y=z$ and $f(\theta,z,y)=0$ otherwise. Then $\sup_{s\in(-1,1)}P(s)=0$, but the free energy per spin tends to $\max(0,\alpha c-\log2)$.
+\item \textbf{The error bound for the minimal loss is optimal.} Let $\ell(\theta,z,y)=0$ if $y=z$ and $\ell(\theta,z,y)=1$ otherwise. In the notation of Theorem~\ref{thm:pp:teacher-min-loss}, $-P(\beta)/\beta-L=(\log2)/\beta$ for every $\beta>0$ with $\alpha\beta\ge\log2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $s^2<1$ the variable $sz+\sqrt{1-s^2}\,G$ has a density for every $z$. So the terminal functions $f(\theta,z,sz+\sqrt{1-s^2}\,\cdot)$ of the recursion change only on a null set. The difference of two values of the recursion is at most a constant times the mean absolute difference of the terminal functions at a standard Gaussian variable.
+
+(2) By (1), $P(s)$ is the value for $f=0$. For a constant activation $f=c'$ the free energy per spin is $(M_N/N)c'$, and Theorem~\ref{thm:pp:teacher-formula}(2) gives $\sup_sP(s)=\alpha c'$. The other two numbers in Theorem~\ref{thm:pp:teacher-formula}(1) are $\alpha c-\log2$ and $-\log2$.
+
+(3) For $f=-\beta\ell$ the same argument gives $\sup_sP(s)=-\alpha\beta$, and the values of $\tau$ and $-\tau$ are $-\log2$ and $-\alpha\beta-\log2$. So $P(\beta)=\max(-\alpha\beta,-\log2)$. Hence $L=0$, and $-P(\beta)/\beta=(\log2)/\beta$ if $\alpha\beta\ge\log2$.
 \end{proof}
 
 If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
