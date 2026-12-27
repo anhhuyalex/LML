@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDerivativeMul

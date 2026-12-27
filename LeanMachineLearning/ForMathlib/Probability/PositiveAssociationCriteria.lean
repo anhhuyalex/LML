@@ -6,8 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
-public import Mathlib.MeasureTheory.Measure.Regular
-import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Topology.Order.OrderClosed
 
 /-!

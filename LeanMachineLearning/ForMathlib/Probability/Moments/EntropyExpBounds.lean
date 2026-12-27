@@ -25,6 +25,8 @@ Herbst's argument for a random variance proxy.
   for `p > 1`, by convexity of `K`.
 * `ProbabilityTheory.HasSubgaussianMGF.entropy_exp_mul_le`: the converse of Herbst's argument for
   sub-Gaussian variables.
+* `ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le`: a dual logarithmic
+  Sobolev inequality characterizes sub-Gaussian variables, with the same variance proxy.
 * `ProbabilityTheory.entropy_exp_le_of_hasSubgaussianMGF_tilted`,
   `ProbabilityTheory.entropy_exp_le_of_mem_Icc`: if `X ∈ [a, b]`, then
   `Ent (exp X) ≤ (b - a)² / 8 E exp X`. This is Hoeffding's lemma for the tilted measure at `-1`.
@@ -35,7 +37,8 @@ Herbst's argument for a random variance proxy.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, Problems 3.12, 3.13 and 3.16.
+* R. van Handel, *Probability in High Dimension*, Problems 3.12, 3.13, 3.16
+  and 4.1.
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
   (2013), Theorem 6.16. The proof of the exponential Poincaré inequality is the one of
   `TauCeti.log_mgf_le_of_efronStein_of_le`, without the product structure.
@@ -100,6 +103,104 @@ theorem HasSubgaussianMGF.entropy_exp_mul_le [IsProbabilityMeasure μ] {c : ℝ�
   have h2 := (cgf_sandwich_of_hasSubgaussianMGF h t).1
   norm_num
   linarith
+
+/-- **The dual logarithmic Sobolev inequality of a sub-Gaussian variable.** If `X - m` is
+sub-Gaussian with the variance proxy `c`, then
+`(E (X - m) exp (t X))² ≤ 2 c Ent (exp (t X)) E exp (t X)`. This is the Gibbs variational principle
+for the law with density proportional to `exp (t X)`, optimized over the test functions
+`s (X - m)`. -/
+theorem HasSubgaussianMGF.sq_integral_sub_mul_exp_le [IsProbabilityMeasure μ] {c : ℝ≥0} {m : ℝ}
+    (h : HasSubgaussianMGF (fun ω ↦ X ω - m) c μ) (t : ℝ) :
+    (∫ ω, (X ω - m) * exp (t * X ω) ∂μ) ^ 2 ≤
+      2 * c * μ.entropy (fun ω ↦ exp (t * X ω)) * mgf X μ t := by
+  have hexp (s : ℝ) (ω : Ω) : exp (s * X ω) = exp (s * m) * exp (s * (X ω - m)) := by
+    rw [← exp_add]
+    ring_nf
+  have hi : Integrable (fun ω ↦ exp (t * X ω)) μ := by
+    simpa only [hexp t] using (h.integrable_exp_mul t).const_mul (exp (t * m))
+  have hXi : Integrable (fun ω ↦ (X ω - m) * exp (t * X ω)) μ := by
+    have := integrable_pow_mul_exp_of_mem_interior_integrableExpSet (X := fun ω ↦ X ω - m)
+      (μ := μ) (v := t) (by simp [h.integrableExpSet_eq_univ]) 1
+    refine (this.const_mul (exp (t * m))).congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [hexp t, pow_one]
+    ring
+  have key (s : ℝ) : 0 ≤ c / 2 * mgf X μ t * (s * s) +
+      -(∫ ω, (X ω - m) * exp (t * X ω) ∂μ) * s + μ.entropy fun ω ↦ exp (t * X ω) := by
+    have h1 := μ.integral_mul_le_entropy_add_mul_log_integral_exp
+      (g := fun ω ↦ exp (t * X ω)) (W := fun ω ↦ s * (X ω - m))
+      (ae_of_all _ fun ω ↦ (exp_pos _).le) hi
+      (((hXi.const_mul t).add (hi.const_mul (t * m))).congr
+        (ae_of_all _ fun ω ↦ by simp only [Pi.add_apply, log_exp]; ring))
+      (h.integrable_exp_mul s) ((hXi.const_mul s).congr (ae_of_all _ fun ω ↦ by ring))
+    have h2 : log (∫ ω, exp (s * (X ω - m)) ∂μ) ≤ c * s ^ 2 / 2 := h.cgf_le s
+    have h3 := mul_le_mul_of_nonneg_left h2 (mgf_nonneg (X := X) (μ := μ) (t := t))
+    simp only [mul_assoc s, integral_const_mul] at h1
+    rw [mgf] at h3 ⊢
+    linarith
+  have := discrim_le_zero key
+  rw [discrim, neg_sq] at this
+  linarith
+
+/-- **From the dual logarithmic Sobolev inequality to the exponential moment**, for a single `t`. If
+`(E (X - m) exp (t X))² ≤ 2 c Ent (exp (t X)) E exp (t X)`, then
+`E exp (t (X - m)) ≤ exp (c t² / 2)`. With `K` the cumulant generating function of `X - m`, the
+assumption says `K'(t)² ≤ 2 c (t K'(t) - K(t))`. So `K(t) ≤ t u - u² / (2 c) ≤ c t² / 2` for
+`u = K'(t)`. -/
+theorem mgf_sub_le_of_sq_integral_sub_mul_exp_le [IsProbabilityMeasure μ] {c : ℝ≥0} {m : ℝ}
+    (ht : t ∈ interior (integrableExpSet X μ))
+    (h : (∫ ω, (X ω - m) * exp (t * X ω) ∂μ) ^ 2 ≤
+      2 * c * μ.entropy (fun ω ↦ exp (t * X ω)) * mgf X μ t) :
+    mgf (fun ω ↦ X ω - m) μ t ≤ exp (c * t ^ 2 / 2) := by
+  have hi : Integrable (fun ω ↦ exp (t * X ω)) μ := interior_subset ht
+  have hXi : Integrable (fun ω ↦ X ω * exp (t * X ω)) μ := by
+    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet ht 1
+  have hM : 0 < mgf X μ t := mgf_pos hi
+  have hE : 0 ≤ μ.entropy fun ω ↦ exp (t * X ω) :=
+    Measure.entropy_nonneg μ (ae_of_all _ fun ω ↦ (exp_pos _).le) hi
+      ((hXi.const_mul t).congr (ae_of_all _ fun ω ↦ by simp only [log_exp]; ring))
+  obtain ⟨u, hu⟩ : ∃ u, ∫ ω, (X ω - m) * exp (t * X ω) ∂μ = mgf X μ t * u :=
+    ⟨_, (mul_div_cancel₀ _ hM.ne').symm⟩
+  have hA : ∫ ω, X ω * exp (t * X ω) ∂μ = mgf X μ t * (u + m) := by
+    simp only [sub_mul] at hu
+    rw [integral_sub hXi (hi.const_mul m), integral_const_mul, ← mgf] at hu
+    linarith
+  obtain ⟨k, hk⟩ : ∃ k, k = t * u - (log (mgf X μ t) - t * m) := ⟨_, rfl⟩
+  have hEk : μ.entropy (fun ω ↦ exp (t * X ω)) = mgf X μ t * k := by
+    rw [TauCeti.entropy_exp_mul_eq, hA, hk]
+    ring
+  rw [hu, hEk] at h
+  rw [hEk] at hE
+  have hk0 : 0 ≤ k := nonneg_of_mul_nonneg_right hE hM
+  have hle : u ^ 2 ≤ 2 * c * k := by
+    refine le_of_mul_le_mul_left (a := mgf X μ t ^ 2) ?_ (by positivity)
+    linarith
+  have hs : mgf (fun ω ↦ X ω - m) μ t = mgf X μ t * exp (t * -m) := by
+    simp only [sub_eq_add_neg, mgf_add_const]
+  rw [hs, ← exp_log hM, ← exp_add, exp_le_exp]
+  suffices t * u - k ≤ c * t ^ 2 / 2 by linarith
+  rcases c.coe_nonneg.eq_or_lt with hc | hc
+  · have : u = 0 := by nlinarith
+    rw [this, ← hc]
+    linarith
+  · have : 0 ≤ c * (c * t ^ 2 / 2 - (t * u - k)) := by nlinarith [sq_nonneg (c * t - u)]
+    linarith [nonneg_of_mul_nonneg_right this hc]
+
+/-- **Sub-Gaussian variables are characterized by the dual logarithmic Sobolev inequality.** If
+all exponential moments of `X` are finite, then `X - m` is sub-Gaussian with the variance proxy
+`c` if and only if `(E (X - m) exp (t X))² ≤ 2 c Ent (exp (t X)) E exp (t X)` for all `t`. For
+`m = E X` the left-hand side is the square of the covariance of `X` and `exp (t X)`. -/
+theorem hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le [IsProbabilityMeasure μ] {c : ℝ≥0}
+    {m : ℝ} (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ) :
+    HasSubgaussianMGF (fun ω ↦ X ω - m) c μ ↔
+      ∀ t, (∫ ω, (X ω - m) * exp (t * X ω) ∂μ) ^ 2 ≤
+        2 * c * μ.entropy (fun ω ↦ exp (t * X ω)) * mgf X μ t := by
+  refine ⟨fun h ↦ h.sq_integral_sub_mul_exp_le, fun h ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩⟩
+  · refine ((hX t).const_mul (exp (-(t * m)))).congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [← exp_add]
+    ring_nf
+  · refine mgf_sub_le_of_sq_integral_sub_mul_exp_le ?_ (h t)
+    rw [show integrableExpSet X μ = univ from eq_univ_of_forall hX, interior_univ]
+    trivial
 
 /-- **Entropy from the tilted measure.** If `X` is sub-Gaussian about its mean under the measure
 with density proportional to `exp X`, with variance proxy `c`, then

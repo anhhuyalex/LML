@@ -6,9 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
-public import Mathlib.MeasureTheory.Measure.Regular
 import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationCriteria
-import Mathlib.MeasureTheory.Constructions.Cylinders
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.Topology.Order.OrderClosed
 

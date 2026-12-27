@@ -118,6 +118,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Positive association and Harris' inequality for products over any index set (a step towards Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.infinitePi`, `ProbabilityTheory.IsPositivelyAssociated.measure_mul_le_of_isUpperSet`, `MeasureTheory.Integrable.tendsto_integral_norm_integral_piecewise_sub` | `ForMathlib/Probability/PositiveAssociation.lean`, `ForMathlib/MeasureTheory/Function/FiniteCoordinateApproximation.lean` |
 | Criteria for positive association; Pitt's theorem: a Gaussian vector is positively associated if and only if its covariances are nonnegative (Problem 2.11 (c)) | `ProbabilityTheory.IsPositivelyAssociated.of_forall_continuous`, `ProbabilityTheory.integral_mul_integral_le_multivariateGaussian_of_sum_nonneg`, `ProbabilityTheory.HasGaussianLaw.isPositivelyAssociated_map_iff` | `ForMathlib/Probability/PositiveAssociationCriteria.lean`, `ForMathlib/Probability/Distributions/Gaussian/PositiveAssociation.lean` |
 | Positive association follows from the finite-dimensional marginals, any index set; Pitt's theorem for Gaussian processes | `ProbabilityTheory.IsPositivelyAssociated.of_forall_map_restrict`, `ProbabilityTheory.IsGaussianProcess.isPositivelyAssociated_map` | `ForMathlib/Probability/PositiveAssociationMarginals.lean` |
+| Convexity is needed for dimension-free concentration of random signs: the distance to a half cube has variance at least `3/64 √n` (Problem 4.9) | `ProbabilityTheory.le_variance_infDist_halfCube`, `ProbabilityTheory.not_exists_forall_lipschitzWith_hasSubgaussianMGF` | `ForMathlib/Probability/Concentration/DistanceToHalfCube.lean` |
+| Sub-Gaussian variables under a mixture; Azuma's inequality and the martingale method along a trajectory; bounded differences for Markov chains, with time-dependent weights and contraction rates (Problem 4.5) | `ProbabilityTheory.HasSubgaussianMGF.comp_of_ae`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_partialTraj`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath`, `…_of_doeblin` | `ForMathlib/Probability/Moments/SubGaussian/Mixture.lean`, `ForMathlib/Probability/Kernel/IonescuTulcea/PartialTrajStep.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
+| The dual logarithmic Sobolev inequality characterizes sub-Gaussian variables, with the optimal constant (Problem 4.1) | `ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le` | `ForMathlib/Probability/Moments/EntropyExpBounds.lean` |
 ## Available already (not redone)
 
 Tau Ceti: Efron–Stein (Theorem 2.3), Gaussian Poincaré (Cor. 2.27), Gaussian log-Sobolev
@@ -330,6 +333,13 @@ LML: the mean form with the empirical Rademacher complexity
   Talagrand's inequality needs here; the bound from McDiarmid's inequality needs a measurable diagonal only. All
   variables have values in the same space, since values of different variables are compared.
 * `iInf_moment_le_exp_mul_mgf` is for `s > 0` and exponents `p > 0`; for `s = 0` the Chernoff bound is trivial.
+* Problem 4.5: the martingale method replaces the coupling of the notes, with the same constant. The transportation
+  inequality of part (c) is not formalized. It follows from Tau Ceti's `satisfiesT1_iff` for a countable state space only,
+  because that theorem needs a separable metric. The state space `E` does not depend on the time, as in `chainPath`; the
+  martingale method (`hasSubgaussianMGF_sub_integral_partialTraj`) allows a different space for every time. The
+  hypothesis `α ≤ 1` is needed for `T = 0` only, where there are no transitions.
+* Problem 4.9 is for uniform signs on any finite index set. The probability bound `3/32` holds for every `n ≥ 1`, by the
+  Paley–Zygmund inequality for symmetric variables, instead of a lower limit by the central limit theorem.
 * Problem 4.2 (a), (b) are proved for every rate function and pseudometric space, and (c), (d) for every random
   variable. The neighbourhoods are open (`Metric.thickening`), which gives the bound for `t ≤ f - m` without a
   continuity assumption on the rate.

@@ -643,7 +643,7 @@ problem, which is (4) above, holds as stated.
 Let $X_1=\pm1$ with probability $\frac12$ each. Then $\mathbf P[|X_1|\ge1]=1$.
 \end{proof}
 
-\section{Bounds on the entropy of an exponential (van Handel, Problems~3.11, 3.12, 3.13 and 3.16)}
+\section{Bounds on the entropy of an exponential (van Handel, Problems~3.11, 3.12, 3.13, 3.16 and~4.1)}
 
 \begin{theorem}[Azuma--Hoeffding with random widths]\label{thm:vanhandel:azuma-random-width}
   \lean{MeasureTheory.condExp_exp_sub_sq_le_one,
@@ -694,6 +694,39 @@ $\mathrm{Ent}[e^{\lambda X}]\le\frac{\lambda^2\sigma^2}2\,\mathbf E[e^{\lambda X
 $\lambda X$ with $p=2$. We may assume that $X$ has mean zero. Then $K(\lambda)\ge0$ by Jensen's inequality, and
 $K(2\lambda)\le\frac{\sigma^2}8(2\lambda)^2$.
 \end{proof}
+
+\begin{theorem}[The dual logarithmic Sobolev inequality]\label{thm:vanhandel:dual-log-sobolev}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.sq_integral_sub_mul_exp_le,
+    ProbabilityTheory.mgf_sub_le_of_sq_integral_sub_mul_exp_le,
+    ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le}
+  \leanok
+\litsource{van Handel, Problem~4.1, for a single random variable; the notes obtain the variance proxy $4\sigma^2$ in part~(b)}
+Let $X$ have finite exponential moments. Then $X$ is $\sigma^2$-sub-Gaussian about its mean if and only if
+\[
+\mathrm{Cov}\bigl[X,e^{\lambda X}\bigr]^2\le2\sigma^2\,\mathrm{Ent}\bigl[e^{\lambda X}\bigr]\,\mathbf E\bigl[e^{\lambda X}\bigr]
+\qquad\text{for all }\lambda\in\mathbb R.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m=\mathbf EX$, let $K(\lambda)=\log\mathbf E\,e^{\lambda(X-m)}$, and let $\nu$ have the density $e^{\lambda X}/\mathbf E\,e^{\lambda X}$. Then
+$\mathrm{Ent}[e^{\lambda X}]/\mathbf E[e^{\lambda X}]=D(\nu\|\mu)$ and $\mathrm{Cov}[X,e^{\lambda X}]/\mathbf E[e^{\lambda X}]=\nu(X-m)=K'(\lambda)$.
+If $X$ is $\sigma^2$-sub-Gaussian, then the variational formula for the entropy gives
+$s\,\nu(X-m)\le D(\nu\|\mu)+\sigma^2s^2/2$ for all $s$, and the discriminant of this polynomial in $s$ is not positive. This is the
+inequality. For the converse, $D(\nu\|\mu)=\lambda K'(\lambda)-K(\lambda)$. So the inequality is
+$K'(\lambda)^2\le2\sigma^2(\lambda K'(\lambda)-K(\lambda))$, and
+\[
+K(\lambda)\le\lambda K'(\lambda)-\frac{K'(\lambda)^2}{2\sigma^2}\le\frac{\sigma^2\lambda^2}2 .
+\]
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:dual-log-sobolev}
+In Problem~4.1 the measure $\mu$ satisfies $W_1(\nu,\mu)\le\sqrt{2\sigma^2D(\nu\|\mu)}$ for all $\nu$, and $X=f$ is a $1$-Lipschitz function. By
+the Bobkov--G\"otze theorem (Theorem~4.8 of the notes, which is in Tau Ceti) this assumption says that all these functions are
+$\sigma^2$-sub-Gaussian. So part~(a) is one direction of Theorem~\ref{thm:vanhandel:dual-log-sobolev}. For part~(b) the notes
+use $\mathrm{Ent}[e^{\lambda f}]\le\mathrm{Cov}[\lambda f,e^{\lambda f}]$, which loses the factor $4$. The square is completed here
+instead, for each $\lambda$ separately, and there is no loss.
+\end{remark}
 
 \begin{theorem}[Two-sided differences with the optimal constant]\label{thm:vanhandel:two-sided-mls}
   \lean{ProbabilityTheory.entropy_exp_le_of_hasSubgaussianMGF_tilted,
@@ -1073,6 +1106,81 @@ Poisson variables in terms of the relative entropy are in Tau Ceti:
 \texttt{iIndepFun.measureReal\_sum\_ge\_le\_exp\_klBin} and \texttt{HasPoissonUpperMGF.measureReal\_ge\_le\_exp\_neg\_mul\_klFun}. For
 Problem~3.7, Theorem~\ref{thm:vanhandel:supremum-bounded-differences}(1) with $c_i=2\sup_t|t_i|$ gives the variance proxy
 $\sum_i\sup_tt_i^2$ for $\sup_{t\in T}\sum_i\varepsilon_it_i$, which can be much larger than $\sup_t\sum_it_i^2$.
+\end{remark}
+
+\section{Concentration for Markov chains (van Handel, Problem~4.5)}\label{sec:vanhandel:markov-chains}
+
+\begin{lemma}[Sub-Gaussian variables under a mixture]\label{lem:vanhandel:subgaussian-mixture}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.comp_of_ae, ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_abs_sub_le}
+  \leanok
+\litsource{the step of the martingale method in the proof of van Handel, Lemma~3.7, and Lemma~3.6 for the oscillation}
+\begin{enumerate}
+\item Let $Y$ have the law $\nu$, and let $Z$ have the law $\eta(y,\cdot)$ given $Y=y$. If $g(Y)$ is $c_1$-sub-Gaussian, and
+$F(Z)-g(y)$ is $c_2$-sub-Gaussian under $\eta(y,\cdot)$ for almost every $y$, then $F(Z)$ is $(c_1+c_2)$-sub-Gaussian.
+\item If $|X-X'|\le c$ for any two values $X$, $X'$ of a random variable, then it is $c^2/4$-sub-Gaussian about its mean.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $\mathbf E[e^{\lambda F(Z)}\mid Y]\le e^{\lambda g(Y)}e^{c_2\lambda^2/2}$. Take the expectation. (2) The values are in an interval
+of length $c$, so this is Hoeffding's lemma.
+\end{proof}
+
+\begin{theorem}[The martingale method for dependent variables]\label{thm:vanhandel:dependent-bounded-differences}
+  \lean{ProbabilityTheory.Kernel.partialTraj_succ_self_apply,
+    ProbabilityTheory.Kernel.integral_partialTraj_eq_integral_succ,
+    ProbabilityTheory.hasSubgaussianMGF_partialTraj, ProbabilityTheory.hasSubgaussianMGF_sub_integral_partialTraj}
+  \leanok
+  \uses{lem:vanhandel:subgaussian-mixture}
+\litsource{the method of van Handel, Theorem~3.11, for dependent variables; this form is not stated in the notes}
+Let $X_0,\dots,X_T$ be random variables with given conditional laws of $X_{n+1}$ given $X_0,\dots,X_n$, and let $F(X_0,\dots,X_T)$
+be integrable for every starting path. Suppose that $\mathbf E[F\mid X_0=x_0,\dots,X_n=x_n]$ changes by at most $d_n$ when $x_n$
+changes. Then $F(X_0,\dots,X_T)$ is $\frac14\sum_{n=0}^Td_n^2$-sub-Gaussian about its mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $g_n(x_0,\dots,x_n)$ be the conditional expectation. Then $g_n(x_0,\dots,x_n)$ is the mean of
+$x\mapsto g_{n+1}(x_0,\dots,x_n,x)$ under the law of $X_{n+1}$ given $x_0,\dots,x_n$. This function has the oscillation $d_{n+1}$. So
+Lemma~\ref{lem:vanhandel:subgaussian-mixture} applies to every step, and it applies to $g_0(X_0)$.
+\end{proof}
+
+\begin{theorem}[Bounded differences for Markov chains]\label{thm:vanhandel:markov-bounded-differences}
+  \lean{ProbabilityTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_abs_sub_le,
+    ProbabilityTheory.abs_integral_partialTraj_chainStep_sub_le_of_lt,
+    ProbabilityTheory.abs_integral_partialTraj_chainStep_sub_le,
+    ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath,
+    ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath_of_doeblin}
+  \leanok
+  \uses{thm:vanhandel:dependent-bounded-differences}
+\litsource{van Handel, Problem~4.5(c), the extension of McDiarmid's inequality, which is due to Marton; (1) is for general weights}
+Let $X_0,\dots,X_T$ be a Markov chain in a measurable space with transition probabilities
+$\mathbf P[X_{n+1}\in A\mid X_n]=P_n(X_n,A)$, and let $F(x_0,\dots,x_T)$ change by at most $c_i$ when $x_i$ changes.
+\begin{enumerate}
+\item Let $\|P_n(x,\cdot)-P_n(x',\cdot)\|_{\mathrm{TV}}\le r_n$ for all $x$, $x'$. If $d_T\ge c_T$ and $d_n\ge c_n+r_nd_{n+1}$ for
+$n<T$, then $F(X_0,\dots,X_T)$ is $\frac14\sum_{n=0}^Td_n^2$-sub-Gaussian about its mean.
+\item Let $r_n=1-\alpha$ with $0<\alpha\le1$, and $c_i=c$ for all $i$. For the number $N=T+1$ of states, $F(X_0,\dots,X_T)$ is
+$Nc^2/(4\alpha^2)$-sub-Gaussian about its mean.
+\end{enumerate}
+Here $\|\cdot\|_{\mathrm{TV}}$ is the largest difference of the probabilities of an event.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:dependent-bounded-differences}
+(1) Let $g_n(x_0,\dots,x_n)=\mathbf E[F\mid X_0=x_0,\dots,X_n=x_n]$. If $x_i$ changes for an $i<n$, then the law of the later states stays
+the same, so $g_n$ changes by at most $c_i$. If $x_n$ changes to $x_n'$, then
+\[
+g_n(x)-g_n(x')=\int\bigl(g_{n+1}(x,y)-g_{n+1}(x',y)\bigr)P_n(x_n,dy)+\int g_{n+1}(x',y)\,\bigl(P_n(x_n,dy)-P_n(x_n',dy)\bigr).
+\]
+The first term is at most $c_n$. By induction $g_{n+1}(x',\cdot)$ has the oscillation $d_{n+1}$, so the second term is at most
+$r_nd_{n+1}$. Now apply Theorem~\ref{thm:vanhandel:dependent-bounded-differences}. (2) The numbers $d_n=c/\alpha$ satisfy the conditions.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:markov-coupling}
+The notes construct a coupling of the chain with an arbitrary law $\nu$ in parts~(a) and~(b), and prove in part~(c) that
+$\frac\alpha{\sqrt n}\inf_{\mathbf M}\sum_k\mathbf M[X_k\ne Y_k]\le\sqrt{\frac12D(\nu\|\mu)}$. The extension of McDiarmid's inequality is
+deduced from it. The martingale method gives the same constant without a coupling, and it allows weights and contraction rates
+that depend on the time. The transportation inequality itself is not formalized. For a countable state space it is equivalent to part~(2)
+of the theorem by the Bobkov--G\"otze theorem.
 \end{remark}
 
 \section{Isoperimetric inequalities and concentration (van Handel, Problem~4.2)}\label{sec:vanhandel:isoperimetry}
@@ -1743,6 +1851,55 @@ everywhere and have norm at most $L$.
 For quasiconvex Lipschitz functions the tail bound $4e^{-t^2/256w^2L^2}$ follows from Talagrand's convex distance
 inequality (\texttt{ProbabilityTheory.measureReal\_le\_abs\_sub\_integral\_le\_of\_quasiconvexOn}). For convex functions
 Theorem~\ref{thm:vanhandel:convex-subgaussian} gives $2e^{-t^2/2w^2L^2}$.
+\end{remark}
+
+\begin{lemma}[Paley--Zygmund inequality for a symmetric variable]\label{lem:vanhandel:symmetric-paley-zygmund}
+  \lean{ProbabilityTheory.one_sub_sq_mul_sq_integral_sq_le_of_identDistrib_neg}
+  \leanok
+\litsource{the Paley--Zygmund inequality for $X^2$; the form for symmetric variables is not stated in van Handel's notes}
+Let $\mathbf EX^4<\infty$, and let $X$ and $-X$ have the same law. Then
+$(1-\theta)^2(\mathbf EX^2)^2\le2\,\mathbf EX^4\;\mathbf P\bigl[X>\sqrt{\theta\,\mathbf EX^2}\bigr]$ for $0\le\theta\le1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The Paley--Zygmund inequality for $X^2$ is $(1-\theta)^2(\mathbf EX^2)^2\le\mathbf EX^4\,\mathbf P[X^2>\theta\,\mathbf EX^2]$. By symmetry
+the probability on the right is at most $2\,\mathbf P[X>\sqrt{\theta\,\mathbf EX^2}]$.
+\end{proof}
+
+\begin{theorem}[Convexity is needed for random signs]\label{thm:vanhandel:half-cube}
+  \lean{halfCube, sqrt_two_mul_sum_le_infDist_halfCube, ProbabilityTheory.half_le_measureReal_infDist_halfCube_eq_zero,
+    ProbabilityTheory.measureReal_le_infDist_halfCube_ge, ProbabilityTheory.le_variance_infDist_halfCube,
+    ProbabilityTheory.HasSubgaussianMGF.le_of_infDist_halfCube,
+    ProbabilityTheory.not_exists_forall_lipschitzWith_hasSubgaussianMGF}
+  \leanok
+  \uses{lem:vanhandel:symmetric-paley-zygmund}
+\litsource{van Handel, Problem~4.9; Talagrand (1988)}
+Let $X_1,\dots,X_n$ be independent uniform signs, $A=\{y\in\{-1,1\}^n:\sum_iy_i\le0\}$ and
+$f(x)=\inf_{y\in A}\|x-y\|$, which is $1$-Lipschitz.
+\begin{enumerate}
+\item If $x\in\{-1,1\}^n$, then $f(x)\ge\sqrt{2\sum_ix_i}$, where the root of a negative number is $0$.
+\item $\mathbf P[f(X)=0]\ge\frac12$, so $0$ is a median of $f(X)$.
+\item $\mathbf P[f(X)\ge n^{1/4}]\ge\frac3{32}$ for every $n\ge1$.
+\item $\operatorname{Var}f(X)\ge\frac3{64}\sqrt n$. If $f(X)$ is $v$-sub-Gaussian about its mean, then $v\ge\frac3{64}\sqrt n$.
+\item There is no $v$ such that $g(X)$ is $v$-sub-Gaussian about its mean for all $n$ and all $1$-Lipschitz functions $g$ on
+$\mathbf R^n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:symmetric-paley-zygmund}
+For $x,y\in\{-1,1\}^n$ we have $(x_i-y_i)^2=2|x_i-y_i|$, so $\|x-y\|^2\ge2\sum_i(x_i-y_i)\ge2\sum_ix_i$ if $y\in A$. This is (1).
+If $\sum_iX_i\le0$, then $X\in A$ and $f(X)=0$; by symmetry this has probability at least $\frac12$. Let $S=\sum_iX_i$. Then
+$\mathbf ES^2=n$ and $\mathbf ES^4\le3n^2$ by Khintchine's inequality, so Lemma~\ref{lem:vanhandel:symmetric-paley-zygmund} with $\theta=\frac14$ gives
+$\mathbf P[S>\frac12\sqrt n]\ge\frac3{32}$. On this event $f(X)\ge\sqrt{\sqrt n}$ by (1). The variance is at least
+$\mathbf P[f(X)\le0]\,\mathbf P[f(X)\ge n^{1/4}]\,(n^{1/4})^2$, and it is at most every variance proxy. This proves (4), and
+(5) follows with $n\to\infty$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:half-cube}
+Part~(e) of the problem is Theorem~\ref{thm:vanhandel:convex-subgaussian}~(2): convex $1$-Lipschitz functions of random signs are
+$4$-sub-Gaussian for every $n$. In part~(d) the notes ask for a positive lower limit of the probability in (3). The bound here holds for every
+$n\ge1$ and does not use the central limit theorem. It uses the factor $2$ in $(x_i-y_i)^2=2|x_i-y_i|$, which the hint of part~(c) drops.
 \end{remark}
 
 \begin{theorem}[Suprema of linear forms]\label{thm:vanhandel:sup-linear}

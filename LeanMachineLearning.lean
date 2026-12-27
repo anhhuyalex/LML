@@ -881,8 +881,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.DistanceToHalfCube
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Isoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.MarkovChainBoundedDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductSmallBall
@@ -1513,6 +1515,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.With
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.DensityRepresentation
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.HypercontractiveExtension
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
@@ -1683,6 +1686,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Hoe
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingSharp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.QuadraticExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Quantile

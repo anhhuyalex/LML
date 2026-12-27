@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
+import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 
 /-!
 # Products of Rademacher laws
@@ -56,6 +57,13 @@ theorem measurePreserving_mul_pi_rademacherMeasure {σ : ι → ℝ} (hσ : ∀ 
     rcases hσ j with h | h
     · simp [h]
     · simpa only [h, mul_neg, mul_one] using rademacherMeasure_map_neg⟩
+
+/-- The product of Rademacher laws is invariant under the change of all signs. -/
+theorem measurePreserving_neg_pi_rademacherMeasure :
+    MeasurePreserving (fun x : ι → ℝ => -x) (Measure.pi fun _ : ι => rademacherMeasure)
+      (Measure.pi fun _ : ι => rademacherMeasure) := by
+  simpa [Pi.neg_def] using
+    measurePreserving_mul_pi_rademacherMeasure (ι := ι) (σ := fun _ => -1) fun _ => .inr rfl
 
 /-- Under the product of Rademacher laws almost every point has the coordinates `1` and `-1`. -/
 theorem ae_eq_one_or_eq_neg_one_pi_rademacherMeasure :
@@ -134,6 +142,14 @@ theorem measureReal_pi_rademacherMeasure_lt_sum_le (s : Finset ι) {θ : ℝ} (h
     (h.trans (exp_le_exp.2 ?_))
   have h1 : (s.card : ℝ) ≤ Fintype.card ι := Nat.cast_le.2 (card_le_univ s)
   linarith [mul_le_mul_of_nonneg_right h1 (log_nonneg (one_le_cosh θ))]
+
+/-- The second moment of a sum of independent signs is the number of signs. -/
+theorem integral_sum_sq_pi_rademacherMeasure (s : Finset ι) :
+    ∫ y, (∑ j ∈ s, y j) ^ 2 ∂(Measure.pi fun _ : ι => rademacherMeasure) = s.card := by
+  simpa using integral_norm_sum_smul_sq_eq_sum_norm_sq
+    (μ := Measure.pi fun _ : ι => rademacherMeasure) (ε := fun j (y : ι → ℝ) => y j) (s := s)
+    (fun i _ j _ hij => iIndepFun_eval_pi_rademacherMeasure.indepFun hij)
+    (fun j _ => hasLaw_eval_pi_rademacherMeasure j) fun _ => (1 : ℝ)
 
 /-- The even moments of a sum of independent signs are at most the moments of a centred Gaussian
 variable with variance `|ι|`, by Khintchine's inequality. -/
