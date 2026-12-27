@@ -22,6 +22,8 @@ finite set of non-loop pairs.
 * `Ising.mul_one_sub_sq_le_mul_deriv`: the differential inequality
   `c (1 - ⟨σ_o⟩²) ≤ m · d⟨σ_o⟩/dt` along couplings `J + t J'`.
 * `Ising.ghs_inequality`: the GHS inequality on any finite graph with nonnegative fields.
+* `Ising.concaveOn_magnetization`: the magnetization is concave in the field.
+* `Ising.sum_mul_truncated_le`: the bound `h ∑ₓ ⟨σ_o ; σ_x⟩ ≤ ⟨σ_o⟩`.
 * `Ising.sum_cluster_mul_le`: the bound for one orientation of an edge.
 * `Ising.truncated_eq_add`: the truncated correlation as the sum of the two orientations.
 * `Ising.sum_cluster_eq`: the total weight of the clusters, `1 - ⟨σ_o⟩²` after division.
@@ -544,19 +546,8 @@ private lemma deriv_correlation (J' : F → ℝ) (ψ : (V → ℤˣ) →* ℤˣ)
   have := Fintype.ofFinite V
   have hC (ρ : (V → ℤˣ) →* ℤˣ) : 𝔾𝔼[univ, J] ρ = (Z ρ) / Z (1 : (V → ℤˣ) →* ℤˣ) :=
     integral_tilted_count_character (fun e : F ↦ χE e) J ρ
-  have hz : HasDerivAt (fun t : ℝ ↦ fun e ↦ J e + t * J' e) J' 0 := hasDerivAt_pi.2 fun e ↦ by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (J' e)).const_add (J e)
-  have h := (MeasureTheory.hasDerivAt_integral_tilted_linear_path (μ := MeasureTheory.Measure.count)
-    (D := fun _ : V → ℤˣ ↦ 0) (Y := fun x ↦ ((ψ x : ℤ) : ℝ))
-    (X := fun (e : F) x ↦ (((χE e) x : ℤ) : ℝ)) (Eb := 0) (B := 1) (M := 1) measurable_const
-    (fun _ ↦ measurable_of_finite _) (measurable_of_finite _) (by simp)
-    (fun e x ↦ by rcases Int.units_eq_one_or ((χE e) x) with h | h <;> simp [h])
-    (fun x ↦ by rcases Int.units_eq_one_or (ψ x) with h | h <;> simp [h]) hz).deriv
-  have hmul (e : F) (x : V → ℤˣ) : ((ψ x : ℤ) : ℝ) * (((χE e) x : ℤ) : ℝ) =
-      ((((χE e) * ψ) x : ℤˣ) : ℤ) := by
-    rw [mul_apply, Units.val_mul, Int.cast_mul, mul_comm]
-  simp only [zero_add, zero_mul, add_zero, hmul] at h
-  rw [h]
+  rw [(hasDerivAt_integral_tilted_character (fun e : F ↦ χE e) J J' ψ 0).deriv]
+  simp only [zero_mul, add_zero]
   exact sum_congr rfl fun e _ ↦ by rw [← hC, ← hC, ← hC]
 
 /-- The flux inequality summed over the edges, between sums over currents. -/
@@ -702,5 +693,76 @@ theorem ghs_inequality [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 
   have hZ := hone.ne'
   refine le_of_mul_le_mul_right ?_ (pow_pos hone 3)
   refine le_trans (le_of_eq ?_) (key.trans (le_of_eq ?_)) <;> field_simp
+
+omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- An edge ending at the ghost carries the character of a single spin. -/
+private lemma exists_spin_of_ghost {e : F} (h : none ∈ e.val) : ∃ a : Option V, (χE e) = χ₁ a := by
+  obtain ⟨a, ha⟩ := Sym2.mem_iff_exists.1 h
+  exact ⟨a, by rw [ha, Sym2.lift_mk]; exact one_mul _⟩
+
+omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- **The magnetization is concave in the field.** The couplings move along `J + t J'`, where `J'`
+is carried by the edges to the ghost site. -/
+theorem concaveOn_magnetization [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 ≤ J e)
+    (J' : F → ℝ) (hJ' : ∀ e, 0 ≤ J' e) (hfield : ∀ e, J' e ≠ 0 → none ∈ e.val) (o : Option V) :
+    ConcaveOn ℝ (Set.Ici 0) (fun t : ℝ ↦ 𝔾𝔼[univ, fun e ↦ J e + t * J' e] (χ₁ o)) := by
+  have := Fintype.ofFinite V
+  classical
+  have h1 := fun (ψ : (V → ℤˣ) →* ℤˣ) (t : ℝ) ↦
+    hasDerivAt_integral_tilted_character (fun e : F ↦ χE e) J J' ψ t
+  have h2 := fun t : ℝ ↦ HasDerivAt.fun_sum (u := univ) fun (e : F) _ ↦
+    ((h1 ((χE e) * χ₁ o) t).fun_sub ((h1 (χ₁ o) t).fun_mul (h1 (χE e) t))).const_mul (J' e)
+  have hd := funext fun t ↦ (h1 (χ₁ o) t).deriv
+  refine concaveOn_of_deriv2_nonpos (convex_Ici 0)
+    (fun t _ ↦ (h1 (χ₁ o) t).continuousAt.continuousWithinAt)
+    (fun t _ ↦ (h1 (χ₁ o) t).differentiableAt.differentiableWithinAt) ?_ fun t ht ↦ ?_
+  · rw [hd]
+    exact fun t _ ↦ (h2 t).differentiableAt.differentiableWithinAt
+  rw [Function.iterate_succ_apply, Function.iterate_one, hd, (h2 t).deriv]
+  have ht' : 0 ≤ t := (interior_subset ht : t ∈ Set.Ici (0 : ℝ))
+  refine sum_nonpos fun e _ ↦ ?_
+  rcases eq_or_ne (J' e) 0 with he | he
+  · simp [he]
+  refine mul_nonpos_of_nonneg_of_nonpos (hJ' e) ?_
+  rw [sum_mul, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_nonpos fun f _ ↦ ?_
+  rcases eq_or_ne (J' f) 0 with hf | hf
+  · simp [hf]
+  obtain ⟨x, hx⟩ := exists_spin_of_ghost (hfield e he)
+  obtain ⟨y, hy⟩ := exists_spin_of_ghost (hfield f hf)
+  have h := ghs_inequality (fun e ↦ J e + t * J' e) hF
+    (fun e ↦ add_nonneg (hJ e) (mul_nonneg ht' (hJ' e))) o x y
+  rw [hx, hy, show (χ₁ y) * ((χ₁ x) * χ₁ o) = (χ₁ x) * (χ₁ y) * χ₁ o by
+    rw [← mul_assoc, mul_comm (χ₁ y)], mul_comm (χ₁ y) (χ₁ x)]
+  have key (A B c d C : ℝ) (h : A - (B * d + c * C) ≤ 0) :
+      J' f * A - (J' f * B * d + c * (J' f * C)) ≤ 0 := by
+    linarith [mul_nonpos_of_nonneg_of_nonpos (hJ' f) h]
+  refine key _ _ _ _ _ ?_
+  linarith
+
+omit [Fintype V] [DecidableEq V] [DecidableEq ((V → ℤˣ) →* ℤˣ)] in
+/-- **The susceptibility bound.** If `J'` is the part of the couplings `K` carried by the edges to
+the ghost site, or less, then `∑ₑ J'ₑ ⟨σ_o ; σₑ⟩ ≤ ⟨σ_o⟩`. For a uniform field `h` this is
+`h ∑ₓ ⟨σ_o ; σ_x⟩ ≤ ⟨σ_o⟩`. -/
+theorem sum_mul_truncated_le [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (K J' : F → ℝ)
+    (hJ' : ∀ e, 0 ≤ J' e) (hle : ∀ e, J' e ≤ K e) (hfield : ∀ e, J' e ≠ 0 → none ∈ e.val)
+    (o : Option V) :
+    ∑ e, J' e * (𝔾𝔼[univ, K] ((χE e) * χ₁ o) - 𝔾𝔼[univ, K] (χ₁ o) * 𝔾𝔼[univ, K] (χE e)) ≤
+      𝔾𝔼[univ, K] (χ₁ o) := by
+  have := Fintype.ofFinite V
+  classical
+  set J : F → ℝ := fun e ↦ K e - J' e with hJdef
+  have hJ (e : F) : 0 ≤ J e := sub_nonneg.2 (hle e)
+  have hK (e : F) : J e + 1 * J' e = K e := by rw [hJdef, one_mul, sub_add_cancel]
+  have hd := hasDerivAt_integral_tilted_character (fun e : F ↦ χE e) J J' (χ₁ o) 1
+  have h0 : 0 ≤ 𝔾𝔼[univ, fun e ↦ J e + 0 * J' e] (χ₁ o) := by
+    simp only [zero_mul, add_zero]
+    rw [integral_tilted_count_character (fun e : F ↦ χE e) J]
+    exact div_nonneg (tsum_current_nonneg J hJ _) (tsum_current_nonneg J hJ _)
+  have hs := (concaveOn_magnetization J hF hJ J' hJ' hfield o).le_slope_of_hasDerivAt
+    (Set.self_mem_Ici (a := (0 : ℝ))) (Set.mem_Ici.2 zero_le_one) zero_lt_one hd
+  rw [slope_def_field, sub_zero, div_one] at hs
+  simp only [hK] at hs
+  linarith
 
 end Ising

@@ -1278,7 +1278,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Correlations and currents]
   \label{thm:current_correlation_claims}
-  \lean{MeasureTheory.Current.integral_tilted_count_character,
+  \lean{MeasureTheory.Current.hasDerivAt_integral_tilted_character,
+    MeasureTheory.Current.integral_tilted_count_character,
     MeasureTheory.Current.tsum_current_one_pos,
     MeasureTheory.Current.tsum_current_subset_mul_le,
     MeasureTheory.Current.tsum_pair_mul_tsum_eq,
@@ -1296,6 +1297,9 @@ $\sigma \in \{-1, 1\}^\iota$.
   \]
   the second for $J\ge0$ and $F\ge0$. These are Claims 2 and 1 in Duminil-Copin and Tassion's proof
   of Lemma 2.6, for arbitrary characters.
+  Along couplings $J+tJ'$ the derivative of the mean of $\psi$ is
+  $\sum_eJ'_e\bigl(\langle\chi_e\psi\rangle-\langle\psi\rangle\langle\chi_e\rangle\bigr)$, where
+  $\chi_e$ is the character of the edge $e$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1396,6 +1400,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   connected to $o$: by the factorization theorem the source $\sigma_y$ contributes
   $\langle\sigma_y\rangle_S$, which is at most $\langle\sigma_y\rangle$ by Griffiths' inequality.
   The remaining sum is at most the truncated correlation of $x$ and $o$.
+\end{proof}
+
+\begin{theorem}[Concavity of the magnetization]
+  \label{thm:ising_concave_magnetization}
+  \lean{Ising.concaveOn_magnetization, Ising.sum_mul_truncated_le}
+  \uses{thm:ising_ghs, thm:current_correlation_claims}
+  \leanok
+  Let $V$, $g$, $E$, $J\ge0$ be as above and let $J'\ge0$ be carried by the edges to the ghost.
+  Then $t\mapsto\langle\sigma_o\rangle_{J+tJ'}$ is concave on $[0,\infty)$. Consequently, if
+  $0\le J'\le K$ and $J'$ is carried by the edges to the ghost,
+  \[
+    \sum_{e}J'_e\bigl(\langle\chi_e\sigma_o\rangle_K-\langle\sigma_o\rangle_K\langle\chi_e\rangle_K
+    \bigr)\le\langle\sigma_o\rangle_K .
+  \]
+  For a uniform field $h$ this is $h\sum_x\langle\sigma_o;\sigma_x\rangle\le\langle\sigma_o\rangle$,
+  the bound of Duminil-Copin and Tassion, Remark 2.3.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The second derivative is a double sum over the field edges of the third truncated correlations,
+  which are nonpositive by the GHS inequality. A concave function has derivative at $1$ at most its
+  increment on $[0,1]$, and the magnetization at $0$ is nonnegative.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

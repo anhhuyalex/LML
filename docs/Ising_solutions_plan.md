@@ -295,7 +295,10 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     DCT remove this term with translation invariance and the GHS inequality (Remarks 2.2 and 2.3).
   - [x] The GHS inequality on a finite graph with nonnegative fields (`Ising.ghs_inequality`). Not found before in
     LML, Tau Ceti or Mathlib (Octo, LeanExplore, 27 December).
-  - [ ] Concavity of the magnetization in the field, from GHS, and the bound `∑_x ⟨σ_o ; σ_x⟩ ≤ M / h`.
+  - [x] Concavity of the magnetization in the field (`Ising.concaveOn_magnetization`) and the bound
+    `h ∑_x ⟨σ_o ; σ_x⟩ ≤ M` (`Ising.sum_mul_truncated_le`).
+  - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
+    directions of mixed sign need the second derivative as a quadratic form; no caller).
   - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
     Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
     with LeanExplore. Check that the pinned Tau Ceti has it, then replace.

@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
@@ -21,6 +23,8 @@ proof of their differential inequality, for arbitrary characters.
 
 * `MeasureTheory.Current.integral_tilted_count_character`: a correlation as a ratio of sums over
   currents.
+* `MeasureTheory.Current.hasDerivAt_integral_tilted_character`: the derivative of a correlation
+  along a line of couplings.
 * `MeasureTheory.Current.tsum_current_subset_mul_le`: leaving out edges decreases a correlation.
 * `MeasureTheory.Current.tsum_pair_mul_tsum_le`: removing a source on one side of a factorized
   double current.
@@ -83,6 +87,34 @@ theorem integral_tilted_count_character [MeasurableSpace X] [MeasurableSingleton
   simp only [integral_tilted, integral_count, smul_eq_mul]
   rw [h1, ← mul_div_mul_left (Z ψ) (Z 1) hc, ← sum_character_mul_exp χ J ψ, sum_div]
   exact sum_congr rfl fun x _ ↦ by ring
+
+omit [DecidableEq (X →* ℤˣ)] in
+/-- **The derivative of a correlation along the couplings** `J + t J'` is the sum of the truncated
+correlations with the characters `χ e`, weighted by `J'`. -/
+theorem hasDerivAt_integral_tilted_character [MeasurableSpace X] [MeasurableSingletonClass X]
+    (J' : E → ℝ) (ψ : X →* ℤˣ) (t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ ∫ x, ((ψ x : ℤ) : ℝ)
+        ∂Measure.count.tilted (fun x ↦ ∑ e, (J e + s * J' e) * ((χ e x : ℤ) : ℝ)))
+      (∑ e, J' e *
+        (∫ x, (((χ e * ψ) x : ℤ) : ℝ)
+            ∂Measure.count.tilted (fun x ↦ ∑ e, (J e + t * J' e) * ((χ e x : ℤ) : ℝ)) -
+          (∫ x, ((ψ x : ℤ) : ℝ)
+              ∂Measure.count.tilted (fun x ↦ ∑ e, (J e + t * J' e) * ((χ e x : ℤ) : ℝ))) *
+            ∫ x, ((χ e x : ℤ) : ℝ)
+              ∂Measure.count.tilted (fun x ↦ ∑ e, (J e + t * J' e) * ((χ e x : ℤ) : ℝ)))) t := by
+  have := Fintype.ofFinite X
+  have hz : HasDerivAt (fun s : ℝ ↦ fun e ↦ J e + s * J' e) J' t := hasDerivAt_pi.2 fun e ↦ by
+    simpa using ((hasDerivAt_id t).mul_const (J' e)).const_add (J e)
+  have h := MeasureTheory.hasDerivAt_integral_tilted_linear_path (μ := Measure.count)
+    (D := fun _ : X ↦ 0) (Y := fun x ↦ ((ψ x : ℤ) : ℝ))
+    (X := fun (e : E) x ↦ ((χ e x : ℤ) : ℝ)) (Eb := 0) (B := 1) (M := 1) measurable_const
+    (fun _ ↦ measurable_of_finite _) (measurable_of_finite _) (by simp)
+    (fun e x ↦ by rcases Int.units_eq_one_or (χ e x) with h | h <;> simp [h])
+    (fun x ↦ by rcases Int.units_eq_one_or (ψ x) with h | h <;> simp [h]) hz
+  have hmul (e : E) (x : X) : ((ψ x : ℤ) : ℝ) * ((χ e x : ℤ) : ℝ) =
+      (((χ e * ψ) x : ℤˣ) : ℤ) := by
+    rw [mul_apply, Units.val_mul, Int.cast_mul, mul_comm]
+  simpa only [zero_add, hmul] using h
 
 /-- **Leaving out edges decreases a correlation**, if the couplings are nonnegative (Griffiths). -/
 theorem tsum_current_subset_mul_le (hJ : ∀ e, 0 ≤ J e) (A : Finset E) (ψ : X →* ℤˣ) :

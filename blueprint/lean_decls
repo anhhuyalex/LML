@@ -15197,3 +15197,6 @@ MeasureTheory.Current.summable_current_pair
 MeasureTheory.Current.tsum_current_nonneg
 MeasureTheory.Current.tsum_current_pair_nonneg
 Ising.ghs_inequality
+Ising.concaveOn_magnetization
+Ising.sum_mul_truncated_le
+MeasureTheory.Current.hasDerivAt_integral_tilted_character
