@@ -164,6 +164,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.OrthantSeparation
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseDense
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseUniform
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.PolygonDiagonals
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
@@ -387,6 +388,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimPolygons
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm

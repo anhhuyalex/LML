@@ -10,13 +10,13 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Probability.RandomField.CanonicalDist
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MajorizingMeasure
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WidthConvexHull
 import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.ClusterEntropy
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.RandomField.GaussianField.Dudley
 
 /-!
 # A Gaussian process for which local covering numbers improve the entropy integral
@@ -140,12 +140,10 @@ private lemma expectedSup_le_iSup_lintegral (hX : IsGaussianProcess X P)
     (hc : 8 ≤ c) : expectedSup X P univ ≤ 80 * ⨆ t : T, ∫⁻ ε in Ioi (0 : ℝ),
       sqrtLog((externalCoveringNumber ε.toNNReal (closedBall t (c * ε)) : ℕ∞)) := by
   refine (expectedSup_le_iSup_lintegral_sqrt_log_externalCoveringNumber_closedBall
-    (fun s t => ?_) h0 univ).trans (mul_le_mul_right (iSup_mono fun t =>
+    (hX.hasSubgaussianMGF_fun_sub_nnDist h0 hd) h0 univ).trans (mul_le_mul_right (iSup_mono fun t =>
       setLIntegral_mono' measurableSet_Ioi fun ε hε => ENNReal.monotone_sqrt_log
         (ENat.toENNReal_mono (externalCoveringNumber_mono_set (closedBall_subset_closedBall
           (mul_le_mul_of_nonneg_right hc (le_of_lt hε)))))) _)
-  have h := hX.hasSubgaussianMGF_fun_sub (s := s) (t := t) ((h0 s).trans (h0 t).symm)
-  rwa [← hd, ← coe_nnDist, ← NNReal.coe_pow, Real.toNNReal_coe] at h
 
 /-- The three bounds for a Gaussian process whose index space has the distances of the example. -/
 private lemma cluster_bounds [Fintype T] (hX : IsGaussianProcess X P)

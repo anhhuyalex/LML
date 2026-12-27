@@ -104,8 +104,11 @@ private lemma ofReal_rpow_le_lintegral_truncate [IsProbabilityMeasure μ] (hp : 
       ext x
       simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       field_simp
-    rw [e, eLpNorm_const_smul, Real.eNorm_eq_ofReal hM.le,
-      show ε / 2 = M * (ε / (2 * M)) by field_simp, ENNReal.ofReal_mul hM.le]
+    have hε2 : ENNReal.ofReal (ε / 2) = ENNReal.ofReal M * ENNReal.ofReal (ε / (2 * M)) := by
+      rw [← ENNReal.ofReal_mul hM.le]
+      congr 1
+      field_simp
+    rw [e, eLpNorm_const_smul, Real.eNorm_eq_ofReal hM.le, hε2]
     refine ENNReal.mul_lt_mul_right (by simpa using hM) ENNReal.ofReal_ne_top ?_
     exact (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal hpq)).trans_lt h1
   have h4 {f : X → ℝ} (hf : AEMeasurable f μ) (hfM : ∫⁻ x, ENNReal.ofReal (|f x - T f x| ^ p) ∂μ ≤
@@ -164,8 +167,10 @@ private lemma lintegral_abs_sub_truncate_rpow_le_of_moment_le (hp : 0 < p) (hβ 
   rw [← ENNReal.ofReal_mul (by positivity)]
   congr 1
   have e : s ^ (1 - β) = ε / (4 * a) := by
-    rw [hs, ← rpow_mul (by positivity), show 1 / (β - 1) * (1 - β) = -1 by field_simp; ring,
-      rpow_neg_one, inv_div]
+    have hexp : 1 / (β - 1) * (1 - β) = -1 := by
+      field_simp
+      ring
+    rw [hs, ← rpow_mul (by positivity), hexp, rpow_neg_one, inv_div]
   rw [show p - β * p = (1 - β) * p by ring, rpow_mul hM0.le, rpow_mul ha.le,
     ← mul_rpow (by positivity) (by positivity)]
   congr 1
@@ -240,8 +245,8 @@ theorem log_card_le_of_separated_of_moment_le [IsProbabilityMeasure μ] {s : ℝ
     exact (aemeasurable_const.max (aemeasurable_const.min (hm f hf))).const_mul _
   · simp only [mem_image]
     rintro _ ⟨f, -, rfl⟩ x
-    rw [hS, abs_mul, abs_of_pos (inv_pos.2 hM), inv_mul_le_iff₀ hM, mul_one]
-    exact abs_max_neg_min_left_le hM.le _
+    rw [hS, abs_mul, abs_of_pos (inv_pos.2 hM)]
+    exact inv_mul_le_one_of_le₀ (abs_max_neg_min_left_le hM.le _) hM.le
   · simp only [mem_image]
     rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩ hne
     exact hsep' f hf g hg fun h => hne (by rw [h])

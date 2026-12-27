@@ -7866,6 +7866,52 @@ The hint of the notes for discs is to apply part~(e) to the functions $1,x_1,x_2
 free, and complements of discs and half-planes are included. With the fixed function $g$ of Theorem~\ref{thm:vanhandel:vc-level-sets} the space has dimension $3$, which is the exact value.
 \end{remark}
 
+\begin{lemma}[The cyclic order of points in convex position]\label{lem:vanhandel:polygon-diagonals}
+  \lean{ConvexIndependent.exists_fin_segment_inter_segment_nonempty,
+        ConvexIndependent.exists_segment_inter_convexHull_nonempty}
+  \leanok
+\litsource{standard facts of plane geometry, used here for van Handel, Problem~7.5(d)}
+Let $I$ be a set of $n$ points in convex position in a real vector space of dimension $2$. Then $I=\{x_1,\dots,x_n\}$ with a
+numbering such that the segments $[x_a,x_b]$ and $[x_c,x_d]$ intersect whenever $a<c<b<d$. So if $n\ge2m$, there are
+disjoint $S,A\subseteq I$ with $m$ points each such that $\operatorname{conv}S$ meets every segment between two points of~$A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $p\in I$. By the separation theorem there is a linear functional $f$ with $f(p)<f(x)$ for the other points $x$ of $I$. Let $g$
+be a second linear functional which together with $f$ gives coordinates, and sort the other points by the slope
+$g(x-p)/f(x-p)$. Two slopes are never equal, because otherwise one point is on the segment from $p$ to another one. With
+this order, and $p$ first, every triangle $x_i,x_j,x_k$ with $i<j<k$ has positive orientation: otherwise $x_j$ is in the
+triangle $p,x_i,x_k$. Four points for which all these triangles have positive orientation form a convex quadrilateral, and the
+intersection of its diagonals is a convex combination with the areas of the triangles as weights. For the second statement take the points with even
+numbers for $S$ and the points with odd numbers for~$A$.
+\end{proof}
+
+\begin{theorem}[Triangles and intersections of half-planes]\label{thm:vanhandel:vc-triangles}
+  \lean{Set.vcDimSet_setOf_iInter_convex_le, Set.vcDimSet_setOf_convexHull_range_eq_seven}
+  \leanok
+\litsource{van Handel, Problem~7.5(d), there for triangles in the plane}
+Let $E$ be a real vector space of dimension $2$.
+\begin{enumerate}
+\item The intersections of $k$ half-planes have VC dimension at most $2k+1$. The same holds for intersections of any $k$
+convex sets with convex complements.
+\item The class of all triangles in $E$, that is, of the convex hulls of three points, has VC dimension $7$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:polygon-diagonals,thm:vanhandel:vc-convex}
+Suppose that $2k+2$ points are shattered. They are in convex position by Theorem~\ref{thm:vanhandel:vc-convex}. Take $S$ and $A$ with
+$k+1$ points each as in Lemma~\ref{lem:vanhandel:polygon-diagonals}, and an intersection $\bigcap_iH_i$ which contains $S$ and
+no point of $A$. Two points of $A$ are outside the same $H_i$. The complement of $H_i$ is convex, so it contains the segment
+between them. This segment meets $\operatorname{conv}S\subseteq H_i$, a contradiction.
+
+A triangle is an intersection of three half-planes. If the three points are on a line, their convex hull contains at most two points of a
+set in convex position, so it does not contain $S$, which has four points. This gives the upper bound $7$. For the lower bound take the points
+$(10,0)$, $(6,8)$, $(-2,10)$, $(-9,4)$, $(-9,-4)$, $(-2,-10)$, $(6,-8)$ in the coordinates of a basis. For each of the $128$ subsets there is a triangle with integer
+coordinates which contains exactly the points of the subset. The triangles were found by a computer search, and the proof
+checks them with the signs of the oriented areas.
+\end{proof}
+
 \begin{theorem}[Convex sets]\label{thm:vanhandel:vc-convex}
   \lean{ConvexIndependent.of_forall_exists_convex, ConvexIndependent.mem_convexHull_iff_mem_of_subset, convexIndependent_smul_add_sq_smul,
     Set.vcDimSet_setOf_isCompact_convex_eq_top}

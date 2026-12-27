@@ -17,7 +17,6 @@ import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Probability.RandomField.GaussianField.Dudley
 
 /-!
 # The Gaussian width and convex hulls of sequences
@@ -210,12 +209,10 @@ theorem isGaussianProcess_inner_stdGaussian {ι : Type*} (f : ι → E) :
 /-- The increments of the Gaussian process of the inner products are sub-Gaussian for the distance
 of the index space. -/
 theorem hasSubgaussianMGF_inner_sub_stdGaussian (u v : E) :
-    HasSubgaussianMGF (fun g : E => ⟪u, g⟫ - ⟪v, g⟫) (nnDist u v ^ 2) (stdGaussian E) := by
-  have h := (isGaussianProcess_inner_stdGaussian (id : E → E)).hasSubgaussianMGF_fun_sub
-    (s := u) (t := v) ((integral_strongDual_stdGaussian (innerSL ℝ u)).trans
-      (integral_strongDual_stdGaussian (innerSL ℝ v)).symm)
-  simp only [id] at h
-  rwa [canonicalDist_inner_stdGaussian, ← coe_nnDist, ← NNReal.coe_pow, Real.toNNReal_coe] at h
+    HasSubgaussianMGF (fun g : E => ⟪u, g⟫ - ⟪v, g⟫) (nnDist u v ^ 2) (stdGaussian E) :=
+  (isGaussianProcess_inner_stdGaussian (id : E → E)).hasSubgaussianMGF_fun_sub_nnDist
+    (fun w => integral_strongDual_stdGaussian (innerSL ℝ w))
+    (fun s t => (canonicalDist_inner_stdGaussian s t).symm) u v
 
 /-- **The Gaussian width of convex hulls of convergent sequences** (van Handel, Corollary 6.32): if
 `T` is contained in the closed convex hull of a sequence which converges to `s` at the rate
