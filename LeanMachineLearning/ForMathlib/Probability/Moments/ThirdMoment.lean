@@ -6,8 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
-
-public import TauCeti.Data.ENNReal.Holder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 
 /-!
 # The third mixed moment of sums of independent centred variables
@@ -19,6 +18,9 @@ For independent copies `x_1, …, x_n` and centred `f`, `g`, `h`,
 ## Main results
 
 * `Finset.sum_mul_pow_four_le`
+* `MeasureTheory.MemLp.integrable_mul_mul`
+* `MeasureTheory.integral_abs_mul_mul_le`
+* `MeasureTheory.integral_abs_mul_mul_integral_abs_le`
 * `MeasureTheory.integral_pi_sum_mul_sum_mul_sum`
 * `MeasureTheory.integral_add_const_mul_add_const_mul_add_const`
 * `MeasureTheory.abs_integral_mul_le_of_integral_pow_four_le`
@@ -47,26 +49,53 @@ theorem Finset.sum_mul_pow_four_le {ι : Type*} {s : Finset ι} {w : ι → ℝ}
 
 namespace MeasureTheory
 
+/-- **Hölder's inequality for three functions**: the product of three functions with finite third
+moments is integrable. -/
+theorem MemLp.integrable_mul_mul {α 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [NormedRing 𝕜]
+    {x y z : α → 𝕜} (hx : MemLp x 3 μ) (hy : MemLp y 3 μ) (hz : MemLp z 3 μ) :
+    Integrable (fun a ↦ x a * y a * z a) μ := by
+  have : ENNReal.HolderTriple 3 3 (3 / 2) := .div_two 3
+  have : ENNReal.HolderConjugate (3 / 2) 3 := ⟨by
+    rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, inv_one,
+      ← ENNReal.mul_inv_cancel (a := 3) (by simp) (by simp)]
+    ring⟩
+  exact memLp_one_iff_integrable.1 ((hx.fun_mul hy (r := 3 / 2)).fun_mul hz)
+
+/-- The mean of `|x y z|` is at most the arithmetic mean of the third absolute moments. -/
+theorem integral_abs_mul_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {x y z : α → ℝ}
+    (hx : MemLp x 3 μ) (hy : MemLp y 3 μ) (hz : MemLp z 3 μ) :
+    ∫ a, |x a * y a * z a| ∂μ ≤
+      (∫ a, |x a| ^ 3 ∂μ + ∫ a, |y a| ^ 3 ∂μ + ∫ a, |z a| ^ 3 ∂μ) / 3 := by
+  have h {u : α → ℝ} (hu : MemLp u 3 μ) : Integrable (fun a ↦ |u a| ^ 3) μ := by
+    simpa using hu.integrable_norm_pow three_ne_zero
+  have h3 := abs_integral_prod_le_sum_integral_pow_div (μ := μ)
+    ![fun a ↦ |x a|, fun a ↦ |y a|, fun a ↦ |z a|]
+    (by simpa [Fin.forall_fin_succ] using ⟨h hx, h hy, h hz⟩)
+  refine (le_abs_self _).trans ?_
+  simpa [Fin.prod_univ_three, Fin.sum_univ_three, abs_mul] using h3
+
+/-- The product of the means of `|x y|` and `|z|` is at most the arithmetic mean of the third
+absolute moments. -/
+theorem integral_abs_mul_mul_integral_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsProbabilityMeasure μ] {x y z : α → ℝ} (hx : MemLp x 3 μ) (hy : MemLp y 3 μ)
+    (hz : MemLp z 3 μ) : (∫ a, |x a * y a| ∂μ) * ∫ a, |z a| ∂μ ≤
+      (∫ a, |x a| ^ 3 ∂μ + ∫ a, |y a| ^ 3 ∂μ + ∫ a, |z a| ^ 3 ∂μ) / 3 := by
+  have h := integral_abs_mul_mul_le hx hy (memLp_const (∫ a, |z a| ∂μ))
+  have h0 : 0 ≤ ∫ a, |z a| ∂μ := integral_nonneg fun a ↦ abs_nonneg _
+  have hJ := norm_integral_rpow_le_integral_norm_rpow (p := 3) (by norm_num) (by norm_num) hz.abs
+  norm_num [abs_of_nonneg h0] at hJ
+  simp only [abs_mul _ (∫ a, |z a| ∂μ), abs_of_nonneg h0, integral_mul_const, integral_const,
+    probReal_univ, one_smul] at h
+  linarith
+
 private lemma integrable_mul_mul_eval_pi {ι X : Type*} [Fintype ι] [MeasurableSpace X]
     {μ : Measure X} [IsProbabilityMeasure μ] {f g h : X → ℝ} (hf : MemLp f 3 μ)
     (hg : MemLp g 3 μ) (hh : MemLp h 3 μ) (i j k : ι) :
     Integrable (fun w : ι → X => f (w i) * g (w j) * h (w k)) (Measure.pi fun _ => μ) := by
-  have hw : ∀ {u : X → ℝ}, MemLp u 3 μ → ∀ l : ι,
-      MemLp (fun w : ι → X => u (w l)) 3 (Measure.pi fun _ => μ) := fun hu l =>
+  have hw {u : X → ℝ} (hu : MemLp u 3 μ) (l : ι) :
+      MemLp (fun w : ι → X => u (w l)) 3 (Measure.pi fun _ => μ) :=
     hu.comp_measurePreserving (measurePreserving_eval (fun _ : ι => μ) l)
-  have h3 : ∀ {u : X → ℝ}, MemLp u 3 μ → ∀ l : ι,
-      Integrable (fun w : ι → X => ‖u (w l)‖ ^ 3) (Measure.pi fun _ => μ) := fun hu l =>
-    (hw hu l).integrable_norm_pow three_ne_zero
-  refine ((h3 hf i).add ((h3 hg j).add (h3 hh k))).mono'
-    (((hw hf i).aestronglyMeasurable.mul (hw hg j).aestronglyMeasurable).mul
-      (hw hh k).aestronglyMeasurable) (.of_forall fun w => ?_)
-  have key : ∀ a b c : ℝ, 0 ≤ a → 0 ≤ b → 0 ≤ c → a * b * c ≤ a ^ 3 + (b ^ 3 + c ^ 3) := by
-    intro a b c ha hb hc
-    nlinarith [mul_nonneg (add_nonneg (add_nonneg ha hb) hc)
-      (add_nonneg (add_nonneg (sq_nonneg (a - b)) (sq_nonneg (b - c))) (sq_nonneg (c - a))),
-      mul_nonneg (mul_nonneg ha hb) hc]
-  rw [norm_mul, norm_mul]
-  exact key _ _ _ (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
+  exact (hw hf i).integrable_mul_mul (hw hg j) (hw hh k)
 
 /-- **Additivity of the third mixed moment** for independent copies of centred variables. -/
 theorem integral_pi_sum_mul_sum_mul_sum {ι X : Type*} [Fintype ι] [MeasurableSpace X]
