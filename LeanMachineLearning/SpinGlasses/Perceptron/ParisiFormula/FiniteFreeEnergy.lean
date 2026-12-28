@@ -115,6 +115,15 @@ theorem isingPatternFreeEnergy_mono {U V : (Fin N → ℤˣ) → 𝒳 → ℝ} {
   exact Finset.log_sum_exp_mono fun σ _ =>
     add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _
 
+/-- **One configuration gives a lower bound:** the free energy is at least the energy of the
+configuration `σ` minus `N log 2`. -/
+theorem sum_sub_mul_log_two_le_isingPatternFreeEnergy (U : (Fin N → ℤˣ) → 𝒳 → ℝ) (x : Fin M → 𝒳)
+    (σ : Fin N → ℤˣ) : ∑ a, U σ (x a) - N * Real.log 2 ≤ isingPatternFreeEnergy U x := by
+  rw [isingPatternFreeEnergy_eq_log_sum_exp, ← Real.log_pow, sub_eq_neg_add]
+  exact (Real.log_exp _).symm.trans_le (Real.log_le_log (Real.exp_pos _)
+    (Finset.single_le_sum (f := fun σ => Real.exp (-Real.log (2 ^ N) + ∑ a, U σ (x a)))
+      (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ σ)))
+
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]
 theorem measurable_isingPatternFreeEnergy [MeasurableSpace 𝒳] (hU : ∀ σ, Measurable (U σ)) :

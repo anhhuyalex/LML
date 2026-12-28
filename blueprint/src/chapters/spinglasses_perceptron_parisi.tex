@@ -6292,39 +6292,8 @@ For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,
 
 \emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. Theorem~\ref{thm:pp:teacher-upper-tails-formula} gives the full formula if the upper tails are uniformly small on $[-1,1]$ and $f(\theta,z,\cdot)$ is continuous at $\pm z$. The functions in the two examples satisfy these conditions: they are at most $0$, and they vanish near $y=\pm z$ for almost every $z$.
 
-The last two numbers in the maximum of Theorem~\ref{thm:pp:teacher-upper-tails-formula} cannot be left out, by Theorem~\ref{thm:pp:teacher-endpoint-needed}. The continuity at $\pm z$ cannot be left out either; Remark~\ref{rem:pp:teacher-endpoint-example} gives an example. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is open.
+The last two numbers in the maximum of Theorem~\ref{thm:pp:teacher-upper-tails-formula} cannot be left out, by Theorem~\ref{thm:pp:teacher-endpoint-needed}. The continuity at $\pm z$ cannot be left out either, by Theorem~\ref{thm:pp:teacher-continuity-needed}. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is open.
 \end{remark}
-
-\begin{theorem}[The values at the overlaps $\pm1$ are needed]\label{thm:pp:teacher-endpoint-needed}
-  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy}
-  \leanok
-  \uses{thm:pp:teacher-upper-tails-formula, thm:pp:teacher-endpoint-value}
-\litsource{No source found for this example}
-For all $\alpha>0$ and $K\in\mathbb R$ there are a law $\nu$ on $\mathbb N$ and a measurable function $f_j(z,y)\le0$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$, and $f_j(z,\cdot)$ is continuous at $z$ and at $-z$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$. If $M/N\to\alpha$, then the free energy per spin converges to $-\log2$ in $L^1$, for all teachers.
-\end{theorem}
-\begin{proof}
-  \leanok
-Let $\nu(\{j\})=2^{-j-1}$ and let $C\ge\log4$. Put $a_j=C2^j$ and
-\[
- r_j=\frac{e^{-a_j}}{2\cdot8^{j+1}},\qquad u_j=\frac{1+\sqrt{2C}}{2^j},\qquad
- f_j(z,y)=-a_j\,\mathbf 1\{r_j\le\bigl||y|-|z|\bigr|\le u_j\} .
-\]
-Then $f\le0$, and $f_j(z,\cdot)$ vanishes near $\pm z$ because $r_j>0$. Let $G$ be a standard Gaussian variable, $s\in(-1,1)$ and $y=sz+\sqrt{1-s^2}\,G$.
-
-\emph{Integrability.} The density of $G$ is at most $\frac12$, so $\mathbb P(||y|-|z||<r)\le2r/\sqrt{1-s^2}$ for every $z$ and $r\ge0$. Hence the mean of $|f|$ at the overlap $s$ is at most $\sum_j2^{-j-1}a_j\cdot4u_j/\sqrt{1-s^2}=2C\sum_ju_j/\sqrt{1-s^2}<\infty$. For $s=\pm1$ we have $|y|=|z|$, so $f=0$.
-
-\emph{The annealed bound.} Choose $j$ with $8^{-j-1}<1-s^2\le8^{-j}$, and let $|z|\le1$. First, $\mathbb P(||y|-|z||<r_j)\le2r_j/\sqrt{1-s^2}\le e^{-a_j}$, because $\sqrt{1-s^2}\ge1-s^2$. Second, $||y|-|z||\le(1-|s|)|z|+\sqrt{1-s^2}\,|G|\le(1-s^2)+\sqrt{1-s^2}\,|G|$, and $(1-s^2)+\sqrt{1-s^2}\sqrt{2a_j}\le u_j$. So $||y|-|z||>u_j$ implies $|G|>\sqrt{2a_j}$, which has a probability of at most $2e^{-a_j}$. Together,
-\[
- \mathbb E_Ge^{f_j(z,y)}\le e^{-a_j}+e^{-a_j}+2e^{-a_j}=4e^{-a_j} .
-\]
-For all other types and all other $z$ the annealed mean is at most $1$. With $p=\mathbb P(|z|\le1)$ this gives
-\[
- \mathbb E\log\mathbb E_Ge^{f}\le2^{-j-1}p\,(\log4-C2^j)\le\tfrac p2(\log4-C) .
-\]
-By Theorem~\ref{thm:pp:teacher-endpoint-value}(3) and $H(s)\le\log2$ we get $P(s)\le\frac{\alpha p}2(\log4-C)$. For $C=\log4+2(|K|+\log2)/(\alpha p)$ this is $-|K|-\log2$.
-
-\emph{The free energy.} By Theorem~\ref{thm:pp:teacher-upper-tails-formula} the limit is the maximum of $\sup_{s\in(-1,1)}P(s)\le-\log2$ and of the two numbers $\alpha\,\mathbb Ef(z,\pm z)-\log2=-\log2$.
-\end{proof}
 
 \begin{theorem}[A bound by a higher temperature]\label{thm:pp:teacher-temperature-bound}
   \lean{Finset.rpow_sum_exp_le_sum_exp_mul,
@@ -6350,28 +6319,150 @@ The function $x\mapsto x^t$ is subadditive on $[0,\infty)$. So $(\sum_\sigma e^{
 The conditions of that theorem hold for $f$ and for $tf$, because $f-a\le0$. The function $P_{tf}$ is continuous at $s$, so the first inequality follows as $r\to0$. The second one is Theorem~\ref{thm:pp:teacher-endpoint-value}(3) for $tf$.
 \end{proof}
 
-\begin{remark}[The continuity at the teacher is needed]\label{rem:pp:teacher-endpoint-example}
-The following example is not formalized. It shows that the formula of Theorem~\ref{thm:pp:teacher-upper-tails-formula} can fail if $f(z,\cdot)$ is not continuous at $z$. The function of Theorem~\ref{thm:pp:teacher-endpoint-needed} is too simple for this: its shells must be so rare that the configurations next to the teacher do not meet them for certain large $N$. For $D,c>0$, disjoint intervals $A_j\subset[1,2]$ with $\mathbb P(z\in A_j)=p_j$, and $0<r_j<u_j$, let
-\[
- f(z,y)=-D\min\bigl(1,\sqrt{|y-z|}\bigr)-\sum_{j\ge1}\frac c{p_j}\,\mathbf 1\{z\in A_j,\ r_j\le|y-z|\le u_j\} .
-\]
-Let $\epsilon_0>0$ be small, and define in turn
-\[
- p_j=\epsilon_{j-1}^{3/2},\qquad u_j=\epsilon_{j-1}^{1/8},\qquad r_j=e^{-1/p_j},\qquad\epsilon_j=100\,r_j^2 .
-\]
-Then $f\le0$, and $f(z,\cdot)$ is continuous at $\pm z$. For fixed $s\in(-1,1)$ the density of $y-z$ given $z$ is bounded, so the $j$-th term has a mean of at most a constant times $u_j$, and $\sum_ju_j<\infty$. For $s=\pm1$ all these terms vanish, because $r_j>0$ and $u_j<2$. So $f$ satisfies all conditions of Theorem~\ref{thm:pp:teacher-upper-tails-formula}. We have $f(z,z)=0$, so the value at the overlap $1$ is $-\log2$. We claim that $\sup_sP(s)<-\log2$ for a suitable choice of $D$, $c$ and $\epsilon_0$.
+\begin{lemma}[The distance of the absolute values]\label{lem:pp:correlated-absolute-values}
+  \lean{ProbabilityTheory.measureReal_abs_add_mul_lt_le,
+        ProbabilityTheory.measureReal_abs_abs_add_mul_sub_abs_lt_le,
+        ProbabilityTheory.abs_abs_correlated_sub_abs_le,
+        ProbabilityTheory.measureReal_lt_abs_abs_correlated_sub_abs_le,
+        ProbabilityTheory.measureReal_prod_le_abs_abs_correlated_sub_abs_le,
+        ProbabilityTheory.ae_abs_correlated_ne_abs}
+  \leanok
+\litsource{No source found for this form; the estimates are elementary}
+Let $s^2<1$, let $G$ be a standard Gaussian variable, $y=sz+\sqrt{1-s^2}\,G$ and $d=\bigl||y|-|z|\bigr|$. Let $r,t\ge0$.
+\begin{enumerate}
+\item For every number $z$ we have $\mathbb P(d<r)\le2r/\sqrt{1-s^2}$.
+\item If $|z|\le1$, then $\mathbb P\bigl(d>1-s^2+\sqrt{1-s^2}\,t\bigr)\le2e^{-t^2/2}$.
+\item If $z$ is a standard Gaussian variable that is independent of $G$, then $d>0$ almost surely, and $\mathbb P(d\ge u)\le4e^{-t^2/2}$ for every $u>0$ with $u\ge2\sqrt{1-s^2}\,t$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2\sqrt{1-s^2})$, so each of these two events has a probability of at most $r/\sqrt{1-s^2}$. (2) We have $d\le\bigl||y|-|sz|\bigr|+(1-|s|)|z|\le\sqrt{1-s^2}\,|G|+(1-s^2)|z|$, and $\mathbb P(|G|\ge t)\le2e^{-t^2/2}$. (3) Since $1-s^2\le\sqrt{1-s^2}$, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
+\end{proof}
 
-\emph{Overlaps close to one.} Let $s=1-\epsilon$ with $\epsilon_j\le\epsilon\le\epsilon_{j-1}$. About $n=\alpha Np_j$ patterns have $z\in A_j$. For a fixed configuration with the overlap $s$ the numbers $y-z$ for these patterns are independent given the values $z$, with the means $-\epsilon z$ and the variance $1-s^2$, which is between $\epsilon$ and $2\epsilon$. So $|y-z|<r_j$ has a probability of at most $r_j/\sqrt\epsilon\le\frac1{10}$, and $|y-z|>u_j$ has a probability of at most $2e^{-u_j^2/(16\epsilon)}$. If fewer than $n/4$ of the patterns satisfy $r_j\le|y-z|\le u_j$, then one of these two events holds for at least $3n/8$ patterns. The probability of this is at most $2^n(r_j/\sqrt\epsilon)^{3n/8}+2^n(2e^{-u_j^2/(16\epsilon)})^{3n/8}$. The number of configurations with an overlap near $s$ is $e^{N(H(s)+o(1))}$, where $H(s)$ is of the order $\epsilon\log\frac1\epsilon$. For small $\epsilon_0$ the number of configurations times the probability tends to $0$ as $N\to\infty$, because each of the following numbers is much larger than $\epsilon\log\frac1\epsilon$:
+\begin{lemma}[A square-root bound for the entropy]\label{lem:pp:entropy-sqrt}
+  \lean{Real.negMulLog_le_two_mul_sqrt_sub,
+        Real.binEntropy_le_two_mul_sqrt,
+        Real.binEntropy_one_add_div_two_le_sqrt}
+  \leanok
+\litsource{No source found for this form; the proof is elementary}
+Let $h(p)=-p\log p-(1-p)\log(1-p)$. Then $h(p)\le2\sqrt{p(1-p)}$. For the entropy $H(s)=h(\frac{1+s}2)$ in Theorem~\ref{thm:pp:teacher-endpoint-value} this gives $H(s)\le\sqrt{1-s^2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inequality $\log x\le x-1$ for $x=1/\sqrt p$ gives $-p\log p\le2(\sqrt p-p)$. Hence $h(p)\le2(\sqrt p+\sqrt{1-p}-1)$. Since $(1-\sqrt p)(1-\sqrt{1-p})\ge0$, the right-hand side is at most $2\sqrt{p(1-p)}$.
+\end{proof}
+
+\begin{theorem}[An energy on a shell]\label{thm:pp:teacher-shell-activation}
+  \lean{SpinGlasses.shellActivation,
+        SpinGlasses.integrable_shellActivation,
+        SpinGlasses.teacherParisiValue_shellActivation_le}
+  \leanok
+  \uses{thm:pp:teacher-temperature-bound, lem:pp:correlated-absolute-values, lem:pp:entropy-sqrt}
+\litsource{No source found for these functions}
+Let the type of a pattern be a number $j\in\mathbb N$ with the law $\nu$. Let $a_j\ge0$, $r_j>0$, $u_j>0$ and $L\ge0$, and put
+\[
+ f_j(z,y)=-a_j\,\mathbf 1\{r_j\le d\le u_j\}-L\,\mathbf 1\{d=0\},\qquad d=\bigl||y|-|z|\bigr| .
+\]
+\begin{enumerate}
+\item If $\sum_j\nu(\{j\})\,a_ju_j<\infty$, then $f$ is integrable at every overlap in $[-1,1]$.
+\item Suppose that $f$ is integrable at every overlap. Let $\alpha>0$, $s\in(-1,1)$ and $\sqrt{1-s^2}\le t\le1$. Suppose that some $j$ satisfies
+\[
+ \frac{r_j}{\sqrt{1-s^2}}\le\tfrac12e^{-ta_j},\qquad 1-s^2+\sqrt{1-s^2}\,\sqrt{2ta_j}\le u_j .
+\]
+Then
+\[
+ P(s)\le\frac\alpha t\,\nu(\{j\})\,\mathbb P(|z|\le1)\,(\log4-ta_j)+1-\log2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $s=\pm1$ we have $d=0$, so $f=-L$. For $s\in(-1,1)$ the mean of $|f|$ is at most $L+\sum_j\nu(\{j\})\,a_j\cdot4u_j/\sqrt{1-s^2}$ by Lemma~\ref{lem:pp:correlated-absolute-values}(1). (2) Let $|z|\le1$. By Lemma~\ref{lem:pp:correlated-absolute-values} the event $d<r_j$ has a probability of at most $e^{-ta_j}$, and the event $d>u_j$ has a probability of at most $2e^{-ta_j}$. So $\mathbb E_Ge^{tf_j}\le4e^{-ta_j}$ for this type $j$. For all other types and all other $z$ this mean is at most $1$. By Theorem~\ref{thm:pp:teacher-temperature-bound},
+\[
+ \log2+P(s)\le\frac1t\Bigl(\alpha\,\nu(\{j\})\,\mathbb P(|z|\le1)\,(\log4-ta_j)+H(s)\Bigr),
+\]
+and $H(s)\le\sqrt{1-s^2}\le t$ by Lemma~\ref{lem:pp:entropy-sqrt}.
+\end{proof}
+
+\begin{theorem}[The values at the overlaps $\pm1$ are needed]\label{thm:pp:teacher-endpoint-needed}
+  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-upper-tails-formula, thm:pp:teacher-shell-activation}
+\litsource{No source found for this example}
+For all $\alpha>0$ and $K\in\mathbb R$ there are a law $\nu$ on $\mathbb N$ and a measurable function $f_j(z,y)\le0$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$, and $f_j(z,\cdot)$ is continuous at $z$ and at $-z$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$. If $M/N\to\alpha$, then the free energy per spin converges to $-\log2$ in $L^1$, for all teachers.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $C\ge\log4$. Define numbers $\delta_j$ by $\delta_0=1$ and
+\[
+ \delta_{j+1}=\tfrac12\,w_je^{-C/w_j},\qquad w_j=\delta_j^{10} .
+\]
+So $0<\delta_{j+1}\le\delta_j/2$. Let $\nu(\{j\})=w_j/\sum_iw_i$. Since $1\le\sum_iw_i\le2$, we have $w_j/2\le\nu(\{j\})\le w_j$. Take the function $f$ of Theorem~\ref{thm:pp:teacher-shell-activation} with
+\[
+ a_j=\frac C{w_j},\qquad r_j=\tfrac12e^{-C}\delta_{j+1}^4,\qquad u_j=(1+\sqrt{2C})\,\delta_j,\qquad L=0 .
+\]
+It is integrable at every overlap, because $\sum_j\nu(\{j\})\,a_ju_j\le C(1+\sqrt{2C})\sum_j\delta_j<\infty$. Near $\pm z$ it vanishes, because $r_j>0$.
+
+\emph{The variational value.} Let $s\in(-1,1)$ and $x=\sqrt{1-s^2}\in(0,1]$. Choose $j$ with $\delta_{j+1}^4<x\le\delta_j^4$, and let $t=\max(w_j,x)$. Then $t\le\delta_j^4\le1$ and $ta_j\ge C$. We check the two conditions of Theorem~\ref{thm:pp:teacher-shell-activation}(2).
 \begin{itemize}
-\item $p_ju_j^2/\epsilon=\epsilon_{j-1}^{7/4}/\epsilon\ge\epsilon^{3/4}$;
-\item $p_j\log(\sqrt\epsilon/r_j)\ge\frac12$ if $\epsilon\ge r_j$, and $p_j\log(\sqrt\epsilon/r_j)\ge2p_j$ if $100r_j^2\le\epsilon<r_j=e^{-1/p_j}$.
+\item If $x\le w_j$, then $ta_j=C$ and $r_j/x\le\frac12e^{-C}$. If $x>w_j$, then $ta_j=Cx/w_j\le C/w_j$ and $r_j\le\frac12\delta_{j+1}^4\le\frac12w_je^{-C/w_j}\le\frac12xe^{-ta_j}$.
+\item We have $x^2\le\delta_j^8\le\delta_j$ and $x\sqrt{2ta_j}\le\delta_j^4\sqrt{2\delta_j^4\cdot C\delta_j^{-10}}=\sqrt{2C}\,\delta_j$.
 \end{itemize}
-The factors $2^n$ are absorbed: $\log 2$ is less than $\frac38\log10$, and $u_j^2/\epsilon\to\infty$ as $\epsilon_0\to0$. So with a probability that tends to $1$ every configuration with an overlap near $s$ has at least $n/4$ such patterns, and its energy is at most $-\frac c{p_j}\cdot\frac n4\approx-\frac{c\alpha}4N$. The logarithm of the sum over these configurations is never larger than the logarithm of their number, because $f\le0$. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} it follows that $P(s)\le H(s)-\frac{c\alpha}4-\log2$, which is at most $-1-\log2$ for $c=8/\alpha$ and small $\epsilon_0$.
+Let $p=\mathbb P(|z|\le1)$. Since $\log4-ta_j\le0$, $\nu(\{j\})\ge w_j/2$ and $w_j\le t$, the theorem gives $P(s)\le\frac{\alpha p}2(\log4-C)+1-\log2$. For $C=\log4+2(|K|+1)/(\alpha p)$ this is $-|K|-\log2$.
 
-\emph{The other overlaps.} For $s\in[-1,1-\epsilon_0]$ Theorem~\ref{thm:pp:teacher-endpoint-value}(3) gives $P(s)\le\alpha\,\mathbb E_z\log\mathbb E_Ge^{-D\min(1,\sqrt{|y-z|})}+H(s)-\log2$ for $s\neq-1$. The first term is continuous in $s$ and decreases to $-\infty$ as $D\to\infty$. By compactness it is at most $-1-\log2$ for all these $s$ if $D$ is large. This proves the claim.
+\emph{The free energy.} By Theorem~\ref{thm:pp:teacher-upper-tails-formula} the limit is the maximum of $\sup_{s\in(-1,1)}P(s)\le-\log2$ and of the two numbers $\alpha\,\mathbb Ef(z,\pm z)-\log2=-\log2$.
+\end{proof}
 
-\emph{The continuity.} Now change $f$ to $-L$ for $y=z$, with $L=1/\alpha$. This changes neither $P$ on $(-1,1)$ nor the integrability conditions, but $f(z,\cdot)$ is no longer continuous at $z$. The maximum of the three numbers is now less than $-\log2$ if $D$ is large, since the value at the overlap $-1$ is $\alpha\,\mathbb Ef(z,-z)-\log2$. But the free energy per spin is close to $-\log2$ for a sequence of $N$. To see this, let $N$ be the integer part of $\epsilon_{j-1}^{-6/5}$, and let $\sigma$ differ from the teacher in one spin. Then $y-z=-2g/\sqrt N$, where $g$ is a standard Gaussian variable that is different for each pattern. The expected number of patterns with $z\in A_i$ for some $i\ge j$ is at most a constant times $N\epsilon_{j-1}^{3/2}$, which tends to $0$. For $i<j$ we have $r_i\ge r_{j-1}=\sqrt{\epsilon_{j-1}}/10$, while $2/\sqrt N$ is of the order $\epsilon_{j-1}^{3/5}$. So with a probability that tends to $1$ all patterns satisfy $|y-z|<r_i$ for all $i<j$. Then the energy of $\sigma$ is $-D\sum\min(1,\sqrt{|y-z|})$, which is of the order $N^{3/4}$. So the free energy per spin is at least $-\log2-o(1)$ with a probability that tends to $1$. Hence it does not converge to the maximum of the three numbers.
-\end{remark}
+\begin{lemma}[Bounds from one configuration]\label{lem:pp:teacher-one-configuration}
+  \lean{SpinGlasses.sum_sub_mul_log_two_le_isingPatternFreeEnergy,
+        SpinGlasses.integrable_isingPatternFreeEnergy_teacher,
+        SpinGlasses.measureReal_exists_teacherEnergy_mem_le,
+        SpinGlasses.measureReal_freeEnergy_lt_neg_log_two_le,
+        SpinGlasses.exists_overlap_eq_one_sub_two_div}
+  \leanok
+\litsource{No source found for this form; the estimates are elementary}
+Let $F$ be the free energy for $N\ge1$ spins, $M$ patterns and a teacher $\tau$.
+\begin{enumerate}
+\item If $f$ is integrable at every overlap in $[-1,1]$, then $F$ is integrable.
+\item For every configuration $\sigma$, $F$ is at least the energy of $\sigma$ minus $N\log2$.
+\item Let $s$ be the overlap of $\sigma$ and $\tau$. Then $\mathbb P(F/N<-\log2)\le M\,\mathbb P\bigl(f(\theta,z,sz+\sqrt{1-s^2}\,G)\ne0\bigr)$.
+\item If $\sigma$ differs from $\tau$ in one spin, then $s=1-2/N$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The logarithm of a finite sum of exponentials of integrable functions is integrable. (2) All terms of the partition function are positive. (3) The energy of $\sigma$ for one pattern has the law of $f(\theta,z,sz+\sqrt{1-s^2}\,G)$. If it is zero for all $M$ patterns, then $F\ge-N\log2$ by (2). (4) The overlap is $1-2k/N$, where $k$ is the number of different spins.
+\end{proof}
+
+\begin{theorem}[The continuity at the teacher is needed]\label{thm:pp:teacher-continuity-needed}
+  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_measureReal_freeEnergy,
+        SpinGlasses.exists_not_tendsto_integral_abs_freeEnergy_sub}
+  \leanok
+  \uses{thm:pp:teacher-endpoint-needed, lem:pp:teacher-one-configuration}
+\litsource{No source found for this example}
+For all $\alpha>0$ and $K\ge0$ there are a law $\nu$ on $\mathbb N$, a measurable function $f_j(z,y)\le0$ and numbers $N_j\to\infty$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$, and the two values $\alpha\,\mathbb Ef(z,\pm z)-\log2$ are equal to $-K-\log2$. If $M/N\to\alpha$, then for all teachers the free energy per spin of the system with $N_j$ spins is at least $-\log2$ with a probability that tends to $1$ as $j\to\infty$.
+
+So the conclusion of Theorem~\ref{thm:pp:teacher-upper-tails-formula} is false for this $f$ if $K>0$. All its conditions hold, except that $f_j(z,\cdot)$ is continuous at $\pm z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take the function in the proof of Theorem~\ref{thm:pp:teacher-endpoint-needed} for this $K$, but with $L=K/\alpha$ instead of $L=0$. The integrability and the bound for $P(s)$ hold for every $L\ge0$, and $f_j(z,\pm z)=-K/\alpha$.
+
+Write $\epsilon=\delta_{j+1}$, and let $N_j$ be the smallest integer with $N_j\ge\epsilon^{-9}$, so $N_j\le2\epsilon^{-9}$. Let $\sigma$ differ from the teacher in one spin. Its overlap is $s=1-2/N_j$, so $1-s^2\le4/N_j\le4\epsilon^9$. The energy of $\sigma$ for one pattern is zero unless one of three events occurs:
+\begin{itemize}
+\item The type is larger than $j$. This has a probability of at most $\sum_{i>j}\delta_i^{10}\le2\epsilon^{10}$.
+\item The type is $i\le j$ and $d\ge r_i$. Since $r_i\ge r_j=\frac12e^{-C}\epsilon^4$, Lemma~\ref{lem:pp:correlated-absolute-values}(3) with $t=e^{-C}/(8\sqrt\epsilon)$ shows that $d\ge r_i$ has a probability of at most $4e^{-c/\epsilon}$, where $c=e^{-2C}/128$. The lemma applies because $2\sqrt{1-s^2}\,t\le4\epsilon^{9/2}t=r_j$.
+\item We have $d=0$. This has probability zero.
+\end{itemize}
+By Lemma~\ref{lem:pp:teacher-one-configuration}(3) the free energy per spin is less than $-\log2$ with a probability of at most
+\[
+ M(2\epsilon^{10}+4e^{-c/\epsilon})\le\frac M{N_j}\,(4\epsilon+8\epsilon^{-9}e^{-c/\epsilon}) .
+\]
+This tends to $0$ as $j\to\infty$, because $M/N_j\to\alpha$ and $\epsilon\to0$.
+
+For the last claim let $K=1$. The maximum of the three numbers in Theorem~\ref{thm:pp:teacher-upper-tails-formula} is $-1-\log2$. If the free energy per spin converged to it in $L^1$, then by Markov's inequality the probability that it is at least $-\log2$ would tend to $0$.
+\end{proof}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
 

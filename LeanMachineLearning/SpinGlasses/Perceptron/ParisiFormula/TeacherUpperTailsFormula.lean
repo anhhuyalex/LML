@@ -124,9 +124,6 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
     exact le_max_left _ _
   have hfi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν] :=
     fun s hs => (isIntegrableActivation_atOverlap hf hm ha hh (hi s hs) (he s hs)).integrable
-  have hE (N : ℕ) (hN : N ≠ 0) (σ : Fin N → ℤˣ) := (integrable_and_integral_sum_teacherEnergy hf hN
-    (M N) (τ N) σ (hfi _ (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp)
-      (τ N) σ)))).1
   set e₁ := α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 with he₁
   set e₂ := α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 with he₂
   -- the variational values of one truncation are bounded, so those of `f` are bounded
@@ -135,8 +132,7 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
       (he s (Ioo_subset_Icc_self hs))) (hle 0)
   refine tendsto_integral_abs_sub_of_forall_exists_le ?_ (fun ε hε => ?_) fun ε hε => ?_
   · filter_upwards [eventually_ne_atTop 0] with N hN
-    simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-    exact (integrable_log_sum_exp fun σ => (integrable_const _).add (hE N hN σ)).const_mul _
+    exact (integrable_isingPatternFreeEnergy_teacher hf hfi hN (M N) (τ N)).const_mul _
   · filter_upwards [eventually_iSup_teacherParisiValue_sub_le_integral_freeEnergy hf hm ha hh hi he
       hα hM τ hε, eventually_mul_integral_sub_log_two_le hf hfi hM τ (t := 1) (one_pow 2) hε,
       eventually_mul_integral_sub_log_two_le hf hfi hM τ (t := -1) (by norm_num) hε] with N h1 h2 h3

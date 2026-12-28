@@ -266,6 +266,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBou
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropySqrt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialFourierIntegral
@@ -1020,6 +1021,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoisingAppendix
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ClusteredProcess
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelatedAbsoluteValues
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationHolder
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationSemicontinuity
@@ -2543,6 +2545,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherShellActivation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrementLimit

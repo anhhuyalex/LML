@@ -6,50 +6,60 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperTailsFormula
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherEndpointValues
-import Mathlib.Probability.Distributions.Geometric
-import TauCeti.Probability.Distributions.Gaussian.SmallBall
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelatedAbsoluteValues
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherShellActivation
 
 /-!
-# The overlaps `1` and `-1` are needed in the Parisi formula with a teacher
+# The conditions at the overlaps `1` and `-1` in the Parisi formula with a teacher
 
 The theorem `tendsto_integral_abs_freeEnergy_sub_of_le` gives the limit of the free energy per spin
 of a perceptron with a teacher as the largest of three numbers: the supremum of the variational
 value `teacherParisiValue ν f α s` over the overlaps `s ∈ (-1, 1)`, and the values
-`α 𝔼 f θ z (± z) - log 2` of the two configurations `± τ`. This file gives an example in which the
-last two numbers are larger than the supremum, by as much as we like. So they cannot be left out.
+`α 𝔼 f θ z (± z) - log 2` of the two configurations `± τ`. It assumes that `f θ z` is continuous at
+`± z`. This file gives two examples:
 
-In the example a pattern has the type `j ∈ ℕ` with probability `2 ^ (-j - 1)`. Its energy is
-`-C 2 ^ j` if the distance between `|y|` and `|z|` is in an interval `[r j, u j]`, and zero
-otherwise. Since `r j > 0`, the teacher has the energy zero. For an overlap `s ∈ (-1, 1)` let `j` be
-the number with `8 ^ (-j - 1) < 1 - s ^ 2 ≤ 8 ^ (-j)`. Then the distance is in `[r j, u j]` with a
-probability so close to one that the annealed mean of the exponential of the energy is at most
-`4 exp (-C 2 ^ j)`. These patterns alone lower the variational value by a multiple of `C`. The
-energy is integrable at every overlap, because `∑ j, u j` is finite.
+* The last two numbers cannot be left out. They can be larger than the supremum, by as much as we
+  like.
+* The continuity at `± z` cannot be left out. Without it the free energy per spin can be larger than
+  all three numbers, by as much as we like, with a probability that tends to one along a sequence of
+  values of `N`.
+
+Both examples are functions `shellActivation`. Let `d = ||y| - |z||` be the distance between the
+absolute values of the fields of the student and of the teacher. A pattern has the type `j ∈ ℕ` with
+a probability of the order `w j = δ j ^ 10`. Its energy is `-C / w j` if `r j ≤ d ≤ u j`, it is `-L`
+if `d = 0`, and it is zero otherwise. Here `r j` is a multiple of `δ (j + 1) ^ 4`, `u j` is a
+multiple of `δ j`, and the numbers `δ j` decrease very fast to zero.
+
+At an overlap `s` with `δ (j + 1) ^ 4 < √(1 - s ^ 2) ≤ δ j ^ 4` nearly all patterns of type `j` have
+the energy `-C / w j`. This makes the variational value small. For `L = 0` the configurations `± τ`
+have the energy zero, which is the first example. For `L > 0` they have a low energy, and `f` is not
+continuous at `± z`. But for `N` near `δ (j + 1) ^ (-9)` there is a much better configuration:
+change one spin of `τ`. Its distances `d` are of the order `N ^ (-1/2)`, which is much smaller than
+`r j`, and they are not zero. No pattern has a type larger than `j`, with a probability close to
+one. So the energy of this configuration is zero.
 
 ## Main results
 
-* `SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy`: for every number `K` there is
-  an activation function `f ≤ 0` that satisfies all conditions of the Parisi formula, for which the
-  variational value is at most `-K - log 2` at every overlap in `(-1, 1)`, while the free energy per
-  spin converges to `-log 2`.
+* `SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy`: the first example.
+* `SpinGlasses.exists_teacherParisiValue_le_and_tendsto_measureReal_freeEnergy`: the second example.
+* `SpinGlasses.exists_not_tendsto_integral_abs_freeEnergy_sub`: the Parisi formula with a teacher is
+  false without the continuity at `± z`.
 
 ## References
 
-* No source is known for this example.
+* No source is known for these examples.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter Function Set Topology
-open scoped Matrix NNReal
+open scoped Matrix NNReal ENNReal
 
 namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {r u a s t z σ : ℝ}
+variable {δ : ℕ → ℝ} {C L s t α : ℝ} {j : ℕ}
 
 /-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
 of the type of the pattern and the field of the teacher. -/
@@ -60,298 +70,239 @@ local notation "atOverlap[" f ", " s "]" => fun (θ : ℕ × ℝ) (y : ℝ) =>
 local notation "teacherLaw[" ν "]" =>
   Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
-/-- For a standard Gaussian variable `G` the number `c + σ G` is in `(-r, r)` with probability at
-most `r / σ`. -/
-private theorem measureReal_abs_add_mul_lt_le (hσ : 0 < σ) (hr : 0 ≤ r) (c : ℝ) :
-    (gaussianReal 0 1).real {y | |c + σ * y| < r} ≤ r / σ := by
-  have hsub : {y | |c + σ * y| < r} ⊆ Metric.closedBall (-c / σ) (r / σ) := fun y hy => by
-    have h : y - -c / σ = (c + σ * y) / σ := by
-      field_simp
-      ring
-    rw [Metric.mem_closedBall, Real.dist_eq, h]
-    rw [abs_div, abs_of_pos hσ]
-    exact div_le_div_of_nonneg_right (le_of_lt hy) hσ.le
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ((measure_mono hsub).trans
-    ((TauCeti.Probability.gaussianReal_closedBall_le 0 one_ne_zero _ _).trans
-      (ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) ?_))))
-  rw [NNReal.coe_one, mul_one]
-  exact Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
+/-- The shell activation of the examples: the energy `-C / δ j ^ 10` on the shell with the radii
+`exp (-C) δ (j + 1) ^ 4 / 2` and `(1 + √(2 C)) δ j`. -/
+local notation "shells[" C ", " δ ", " L "]" => shellActivation (fun j => C / δ j ^ 10)
+  (fun j => Real.exp (-C) * δ (j + 1) ^ 4 / 2) (fun j => (1 + √(2 * C)) * δ j) L
 
-/-- The absolute values `|c + σ G|` and `|z|` differ by less than `r` with probability at most
-`2 r / σ`. -/
-private theorem measureReal_abs_abs_sub_abs_lt_le (hσ : 0 < σ) (hr : 0 ≤ r) (c z : ℝ) :
-    (gaussianReal 0 1).real {y | |(|c + σ * y| - |z|)| < r} ≤ 2 * (r / σ) := by
-  have hsub : {y | |(|c + σ * y| - |z|)| < r} ⊆
-      {y | |(c - |z|) + σ * y| < r} ∪ {y | |(c + |z|) + σ * y| < r} := by
-    intro y hy
-    rw [mem_ofPred_eq] at hy
-    rcases abs_cases (c + σ * y) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] at hy
-    · refine Or.inl ?_
-      rw [mem_ofPred_eq]
-      convert hy using 2
-      ring
-    · refine Or.inr ?_
-      rw [mem_ofPred_eq, ← abs_neg]
-      convert hy using 2
-      ring
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ _ := measureReal_union_le _ _
-    _ ≤ r / σ + r / σ := add_le_add (measureReal_abs_add_mul_lt_le hσ hr _)
-        (measureReal_abs_add_mul_lt_le hσ hr _)
-    _ = 2 * (r / σ) := by ring
+/-! ### The scales -/
 
-/-- For `|z| ≤ 1` the absolute values `|s z + √(1 - s²) G|` and `|z|` differ by more than
-`1 - s² + √(1 - s²) t` with probability at most `2 exp (-t² / 2)`. -/
-private theorem measureReal_lt_abs_abs_sub_abs_le (hs : s ^ 2 ≤ 1) (hz : |z| ≤ 1) (ht : 0 ≤ t)
-    (hu : 1 - s ^ 2 + √(1 - s ^ 2) * t ≤ u) :
-    (gaussianReal 0 1).real {y | u < |(|s * z + √(1 - s ^ 2) * y| - |z|)|} ≤
-      2 * Real.exp (-t ^ 2 / 2) := by
-  have htail := (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le ht
-  refine (measureReal_mono (s₂ := {y | t ≤ |id y|}) fun y hy => ?_).trans (by simpa using htail)
-  rw [mem_ofPred_eq] at hy
-  by_contra hty
-  have hty' : |y| < t := by simpa using hty
-  have hs1 : |s| ≤ 1 := abs_le_one_iff_mul_self_le_one.2 (by nlinarith)
-  have h1 : |(|s * z + √(1 - s ^ 2) * y| - |s * z|)| ≤ √(1 - s ^ 2) * |y| := by
-    refine (abs_abs_sub_abs_le _ _).trans_eq ?_
-    rw [add_sub_cancel_left, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-  have h2 : |(|s * z| - |z|)| ≤ 1 - s ^ 2 := by
-    rw [abs_mul, abs_sub_comm, abs_of_nonneg (by nlinarith [abs_nonneg z]), ← sq_abs s]
-    nlinarith [abs_nonneg z, abs_nonneg s]
-  have h3 := abs_sub_le |s * z + √(1 - s ^ 2) * y| |s * z| |z|
-  have h4 := mul_le_mul_of_nonneg_left hty'.le (Real.sqrt_nonneg (1 - s ^ 2))
-  linarith
+/-- The conditions on the scales `δ j` of the examples: they start at `1` and are positive, each is
+at most half of the one before, and `δ (j + 1) ^ 4 ≤ w exp (-C / w)` for `w = δ j ^ 10`. -/
+private structure IsShellScale (C : ℝ) (δ : ℕ → ℝ) : Prop where
+  zero : δ 0 = 1
+  pos (j : ℕ) : 0 < δ j
+  succ_le (j : ℕ) : δ (j + 1) ≤ δ j / 2
+  pow_succ_le (j : ℕ) : δ (j + 1) ^ 4 ≤ δ j ^ 10 * Real.exp (-(C / δ j ^ 10))
 
-/-- The annealed mean of `exp f` for the function `f` with the value `-a` on a shell. -/
-private theorem integral_exp_shell_le (hr : 0 ≤ r) (hs : s ^ 2 < 1) (hz : |z| ≤ 1)
-    (ht : 0 ≤ t) (hu : 1 - s ^ 2 + √(1 - s ^ 2) * t ≤ u) :
-    ∫ y, Real.exp ((Icc r u).indicator (fun _ => -a) |(|s * z + √(1 - s ^ 2) * y| - |z|)|)
-      ∂gaussianReal 0 1 ≤
-      Real.exp (-a) + 2 * (r / √(1 - s ^ 2)) + 2 * Real.exp (-t ^ 2 / 2) := by
-  set A := {y | |(|s * z + √(1 - s ^ 2) * y| - |z|)| < r}
-  set B := {y | u < |(|s * z + √(1 - s ^ 2) * y| - |z|)|}
-  have hA : MeasurableSet A := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hB : MeasurableSet B := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hle (y : ℝ) : Real.exp ((Icc r u).indicator (fun _ => -a)
-      |(|s * z + √(1 - s ^ 2) * y| - |z|)|) ≤
-      Real.exp (-a) + A.indicator 1 y + B.indicator 1 y := by
-    have h1 : 0 ≤ A.indicator (1 : ℝ → ℝ) y := indicator_nonneg (fun _ _ => zero_le_one) y
-    have h2 : 0 ≤ B.indicator (1 : ℝ → ℝ) y := indicator_nonneg (fun _ _ => zero_le_one) y
-    by_cases h : |(|s * z + √(1 - s ^ 2) * y| - |z|)| ∈ Icc r u
-    · rw [indicator_of_mem h]
-      linarith
-    · rw [indicator_of_notMem h, Real.exp_zero]
-      have h3 := Real.exp_pos (-a)
-      by_cases hyA : y ∈ A
-      · rw [indicator_of_mem hyA, Pi.one_apply]
-        linarith
-      · have hyB : y ∈ B := lt_of_not_ge fun hy => h ⟨not_lt.1 hyA, hy⟩
-        rw [indicator_of_mem hyB, Pi.one_apply]
-        linarith
-  have hiA : Integrable (A.indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
-    (integrable_const 1).indicator hA
-  have hiB : Integrable (B.indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
-    (integrable_const 1).indicator hB
-  calc _ ≤ ∫ y, (Real.exp (-a) + A.indicator 1 y + B.indicator 1 y) ∂gaussianReal 0 1 :=
-        integral_mono_of_nonneg (ae_of_all _ fun y => (Real.exp_pos _).le)
-          (((integrable_const _).add hiA).add hiB) (ae_of_all _ hle)
-    _ = Real.exp (-a) + (gaussianReal 0 1).real A + (gaussianReal 0 1).real B := by
-        rw [integral_add (by exact (integrable_const _).add hiA) hiB,
-          integral_add (integrable_const _) hiA,
-          integral_indicator_one hA,
-          integral_indicator_one hB]
-        simp
-    _ ≤ _ := by
-        gcongr
-        · exact measureReal_abs_abs_sub_abs_lt_le (Real.sqrt_pos.2 (by linarith)) hr _ _
-        · exact measureReal_lt_abs_abs_sub_abs_le hs.le hz ht hu
+private theorem exists_isShellScale (hC : 0 ≤ C) : ∃ δ, IsShellScale C δ := by
+  let g (x : ℝ) : ℝ := x ^ 10 * Real.exp (-(C / x ^ 10)) / 2
+  have hg {x : ℝ} (h0 : 0 < x) (h1 : x ≤ 1) : 0 < g x ∧ g x ≤ x / 2 ∧ g x ≤ 1 := by
+    have h2 : x ^ 10 * Real.exp (-(C / x ^ 10)) ≤ x :=
+      (mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2
+        (neg_nonpos.2 (by positivity)))).trans (pow_le_of_le_one h0.le h1 (by norm_num))
+    exact ⟨by positivity, div_le_div_of_nonneg_right h2 zero_le_two, by simp only [g]; linarith⟩
+  let δ : ℕ → ℝ := fun j => g^[j] 1
+  have hs (j : ℕ) : δ (j + 1) = g (δ j) := iterate_succ_apply' g j 1
+  have h (j : ℕ) : 0 < δ j ∧ δ j ≤ 1 := by
+    induction j with
+    | zero => exact ⟨one_pos, le_rfl⟩
+    | succ j ih =>
+      rw [hs]
+      exact ⟨(hg ih.1 ih.2).1, (hg ih.1 ih.2).2.2⟩
+  refine ⟨δ, rfl, fun j => (h j).1, fun j => ?_, fun j => ?_⟩
+  · rw [hs]
+    exact (hg (h j).1 (h j).2).2.1
+  · refine (pow_le_of_le_one (h (j + 1)).1.le (h (j + 1)).2 (by norm_num)).trans ?_
+    rw [hs]
+    exact half_le_self (mul_nonneg (pow_nonneg (h j).1.le _) (Real.exp_pos _).le)
 
-/-- The mean energy of a shell is at most a constant times `u / √(1 - s²)`. -/
-private theorem lintegral_enorm_shell_le (ha : 0 ≤ a) (hu : 0 < u) (hs : s ^ 2 < 1) (z : ℝ) :
-    ∫⁻ y, ‖(Icc r u).indicator (fun _ => -a) |(|s * z + √(1 - s ^ 2) * y| - |z|)|‖ₑ
-      ∂gaussianReal 0 1 ≤ ENNReal.ofReal (a * (4 * u / √(1 - s ^ 2))) := by
-  set B := {y | |(|s * z + √(1 - s ^ 2) * y| - |z|)| < 2 * u}
-  have hB : MeasurableSet B := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hle (y : ℝ) : ‖(Icc r u).indicator (fun _ => -a)
-      |(|s * z + √(1 - s ^ 2) * y| - |z|)|‖ₑ ≤ B.indicator (fun _ => ENNReal.ofReal a) y := by
-    by_cases h : |(|s * z + √(1 - s ^ 2) * y| - |z|)| ∈ Icc r u
-    · have hy : y ∈ B := h.2.trans_lt (by linarith)
-      rw [indicator_of_mem h, indicator_of_mem hy, eNorm_neg, Real.eNorm_of_nonneg ha]
-    · simp [indicator_of_notMem h]
-  calc _ ≤ ∫⁻ y, B.indicator (fun _ => ENNReal.ofReal a) y ∂gaussianReal 0 1 := lintegral_mono hle
-    _ = ENNReal.ofReal a * ENNReal.ofReal ((gaussianReal 0 1).real B) := by
-        rw [lintegral_indicator_const hB, ofReal_measureReal]
-    _ ≤ ENNReal.ofReal a * ENNReal.ofReal (2 * (2 * u / √(1 - s ^ 2))) := by
-        gcongr
-        exact measureReal_abs_abs_sub_abs_lt_le (Real.sqrt_pos.2 (by linarith)) (by positivity) _ _
-    _ = ENNReal.ofReal (a * (4 * u / √(1 - s ^ 2))) := by
-        rw [← ENNReal.ofReal_mul ha]
-        congr 1
-        ring
+namespace IsShellScale
 
-/-- **One shell for the overlaps in one interval.** For `8⁻¹ ^ (j + 1) < 1 - s² ≤ 8⁻¹ ^ j` and
-`|z| ≤ 1` the annealed mean of `exp f` is at most `4 exp (-C 2 ^ j)`, if `f` is `-C 2 ^ j` on the
-shell with the radii `exp (-C 2 ^ j) / (2 * 8 ^ (j + 1))` and `(1 + √(2 C)) / 2 ^ j`. -/
-private theorem integral_exp_shell_le_four_mul_exp {C : ℝ} (hC : 0 ≤ C) {j : ℕ}
-    (h1 : (8⁻¹ : ℝ) ^ (j + 1) < 1 - s ^ 2) (h2 : 1 - s ^ 2 ≤ (8⁻¹ : ℝ) ^ j) (hz : |z| ≤ 1) :
-    ∫ y, Real.exp ((Icc (Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1)))
-      ((1 + √(2 * C)) / 2 ^ j)).indicator (fun _ => -(C * 2 ^ j))
-        |(|s * z + √(1 - s ^ 2) * y| - |z|)|) ∂gaussianReal 0 1 ≤
-          4 * Real.exp (-(C * 2 ^ j)) := by
-  have h0 : 0 < 1 - s ^ 2 := lt_trans (by positivity) h1
-  have hsq : 1 - s ^ 2 ≤ √(1 - s ^ 2) :=
-    Real.le_sqrt_of_sq_le (pow_le_of_le_one h0.le (by linarith [sq_nonneg s]) two_ne_zero)
-  have hu : 1 - s ^ 2 + √(1 - s ^ 2) * √(2 * (C * 2 ^ j)) ≤ (1 + √(2 * C)) / 2 ^ j := by
-    rw [add_div]
-    refine add_le_add (h2.trans ?_) ?_
-    · rw [one_div, ← inv_pow]
+private theorem add_le (h : IsShellScale C δ) (j k : ℕ) : δ (j + k) ≤ δ j * (1 / 2) ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    refine (h.succ_le (j + k)).trans ?_
+    rw [pow_succ]
+    linarith
+
+private theorem antitone (h : IsShellScale C δ) : Antitone δ :=
+  antitone_nat_of_succ_le fun j => (h.succ_le j).trans (half_le_self (h.pos j).le)
+
+private theorem le_half_pow (h : IsShellScale C δ) (j : ℕ) : δ j ≤ (1 / 2) ^ j := by
+  simpa [h.zero] using h.add_le 0 j
+
+private theorem le_one (h : IsShellScale C δ) (j : ℕ) : δ j ≤ 1 :=
+  (h.antitone (Nat.zero_le j)).trans_eq h.zero
+
+private theorem tendsto_zero (h : IsShellScale C δ) : Tendsto δ atTop (𝓝 0) :=
+  squeeze_zero (fun j => (h.pos j).le) h.le_half_pow
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
+
+private theorem summable (h : IsShellScale C δ) : Summable δ :=
+  summable_geometric_two.of_nonneg_of_le (fun j => (h.pos j).le) h.le_half_pow
+
+/-- Every number in `(0, 1]` is between two consecutive scales, to the fourth power. -/
+private theorem exists_pow_lt_le (h : IsShellScale C δ) {x : ℝ} (h0 : 0 < x) (h1 : x ≤ 1) :
+    ∃ j, δ (j + 1) ^ 4 < x ∧ x ≤ δ j ^ 4 := by
+  by_contra! hn
+  have hle (j : ℕ) : x ≤ δ j ^ 4 := by
+    induction j with
+    | zero => simpa [h.zero] using h1
+    | succ j ih => exact not_lt.1 fun h2 => (hn j h2).not_ge ih
+  exact h0.not_ge (ge_of_tendsto' (by simpa using h.tendsto_zero.pow 4) hle)
+
+/-- A law of the types with probabilities of the order `δ j ^ 10`. -/
+private theorem exists_typeLaw (h : IsShellScale C δ) : ∃ ν : Measure ℕ, IsProbabilityMeasure ν ∧
+    ∀ j, δ j ^ 10 / 2 ≤ ν.real {j} ∧ ν.real {j} ≤ δ j ^ 10 := by
+  have h0 (j : ℕ) : 0 ≤ δ j ^ 10 := pow_nonneg (h.pos j).le _
+  have hle (j : ℕ) : δ j ^ 10 ≤ (1 / 2) ^ j :=
+    (pow_le_of_le_one (h.pos j).le (h.le_one j) (by norm_num)).trans (h.le_half_pow j)
+  have hsum : Summable fun j => δ j ^ 10 := summable_geometric_two.of_nonneg_of_le h0 hle
+  set S := ∑' j, δ j ^ 10
+  have hS1 : 1 ≤ S := by simpa [h.zero] using hsum.le_tsum 0 fun j _ => h0 j
+  have hS2 : S ≤ 2 := (hsum.tsum_le_tsum hle summable_geometric_two).trans_eq tsum_geometric_two
+  have hS0 : 0 < S := one_pos.trans_le hS1
+  have hw (j : ℕ) : 0 ≤ δ j ^ 10 / S := div_nonneg (h0 j) hS0.le
+  refine ⟨Measure.sum fun j => ENNReal.ofReal (δ j ^ 10 / S) • Measure.dirac j,
+    HasSum.isProbabilityMeasure_sum_dirac hw (by
+      rw [← div_self hS0.ne']
+      exact hsum.hasSum.div_const S), fun j => ?_⟩
+  rw [measureReal_def, Measure.sum_smul_dirac_singleton, ENNReal.toReal_ofReal (hw j)]
+  exact ⟨div_le_div_of_nonneg_left (h0 j) hS0 hS2, div_le_self (h0 j) hS1⟩
+
+/-- The probability of a type larger than `j`. -/
+private theorem measureReal_Ioi_le (h : IsShellScale C δ) {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hν : ∀ j, ν.real {j} ≤ δ j ^ 10) (j : ℕ) : ν.real (Ioi j) ≤ 2 * δ (j + 1) ^ 10 := by
+  have h0 := pow_nonneg (h.pos (j + 1)).le 10
+  have hsub : Ioi j ⊆ ⋃ k, {j + 1 + k} := fun i hi =>
+    mem_iUnion.2 ⟨i - (j + 1), (Nat.add_sub_cancel' (Nat.succ_le_of_lt hi)).symm⟩
+  have hle (k : ℕ) : ν {j + 1 + k} ≤ ENNReal.ofReal (δ (j + 1) ^ 10 * (1 / 2) ^ k) := by
+    rw [← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal ((hν _).trans ?_)
+    refine (pow_le_pow_left₀ (h.pos _).le (h.add_le (j + 1) k) 10).trans ?_
+    rw [mul_pow]
+    exact mul_le_mul_of_nonneg_left
+      (pow_le_of_le_one (by positivity) (pow_le_one₀ (by norm_num) (by norm_num)) (by norm_num)) h0
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  calc ν (Ioi j) ≤ ∑' k, ν {j + 1 + k} := (measure_mono hsub).trans (measure_iUnion_le _)
+    _ ≤ ∑' k, ENNReal.ofReal (δ (j + 1) ^ 10 * (1 / 2) ^ k) := tsum_le_tsum hle
+    _ = ENNReal.ofReal (2 * δ (j + 1) ^ 10) := by
+        rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity)
+          (summable_geometric_two.mul_left _), tsum_mul_left, tsum_geometric_two, mul_comm]
+
+/-! ### The variational value -/
+
+private theorem integrable_shells (h : IsShellScale C δ) (hC : 0 ≤ C) {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (hν : ∀ j, ν.real {j} ≤ δ j ^ 10) (L : ℝ) :
+    ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[shells[C, δ, L], s]) teacherLaw[ν] := by
+  have hδ := h.pos
+  refine fun s hs => integrable_shellActivation (fun j => by have := hδ j; positivity)
+    (fun j => by have := hδ (j + 1); positivity) (fun j => by have := hδ j; positivity) ?_ hs
+  refine (h.summable.mul_left (C * (1 + √(2 * C)))).of_nonneg_of_le (fun j => ?_) fun j => ?_
+  · have := hδ j
+    positivity
+  · have h0 := hδ j
+    calc _ ≤ δ j ^ 10 * (C / δ j ^ 10) * ((1 + √(2 * C)) * δ j) := by
+          gcongr
+          exact hν j
+      _ = C * (1 + √(2 * C)) * δ j := by field_simp
+
+/-- **The type and the temperature for an overlap.** Write `x = √(1 - s ^ 2)`. For `x ∈ (0, 1]`
+there are a type `j` and an inverse temperature `t` (the larger of `δ j ^ 10` and `x`) such that the
+shell `j` satisfies the conditions of `teacherParisiValue_shellActivation_le`. -/
+private theorem exists_type_temperature (h : IsShellScale C δ) (hC : 0 ≤ C) {x : ℝ} (hx : 0 < x)
+    (hx1 : x ≤ 1) : ∃ j t, δ j ^ 10 ≤ t ∧ x ≤ t ∧ t ≤ 1 ∧
+      Real.exp (-C) * δ (j + 1) ^ 4 / 2 / x ≤ Real.exp (-(t * (C / δ j ^ 10))) / 2 ∧
+      x ^ 2 + x * √(2 * (t * (C / δ j ^ 10))) ≤ (1 + √(2 * C)) * δ j := by
+  obtain ⟨j, hj1, hj2⟩ := h.exists_pow_lt_le hx hx1
+  have hd := h.pos j
+  have hd1 := h.le_one j
+  set w := δ j ^ 10 with hw
+  have hw0 : 0 < w := pow_pos hd _
+  have htd : max w x ≤ δ j ^ 4 := max_le (pow_le_pow_of_le_one hd.le hd1 (by norm_num)) hj2
+  have ht0 : 0 < max w x := hw0.trans_le (le_max_left _ _)
+  refine ⟨j, max w x, le_max_left _ _, le_max_right _ _, htd.trans (pow_le_one₀ hd.le hd1), ?_, ?_⟩
+  · rw [div_right_comm]
+    refine div_le_div_of_nonneg_right ((div_le_iff₀ hx).2 ?_) zero_le_two
+    rcases le_total x w with hxw | hxw
+    · rw [max_eq_left hxw, mul_div_cancel₀ _ hw0.ne']
       gcongr
-      norm_num
-    · rw [← Real.sqrt_mul h0.le]
-      refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-      calc (1 - s ^ 2) * (2 * (C * 2 ^ j)) ≤ 8⁻¹ ^ j * (2 * (C * 2 ^ j)) := by gcongr
-        _ = 2 * C * (8⁻¹ * 2) ^ j := by rw [mul_pow]; ring
-        _ = (√(2 * C) / 2 ^ j) ^ 2 := by
-          have h4 : ((2 : ℝ) ^ j) ^ 2 = 4 ^ j := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-          rw [div_pow, Real.sq_sqrt (by positivity), h4, div_eq_mul_inv]
-          norm_num [← inv_pow]
-  have hr : Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1)) / √(1 - s ^ 2) ≤
-      Real.exp (-(C * 2 ^ j)) / 2 := by
-    rw [div_le_iff₀ (h0.trans_le hsq), ← div_div, div_eq_mul_inv _ ((8 : ℝ) ^ (j + 1)), ← inv_pow]
-    gcongr
-    exact h1.le.trans hsq
-  have h3 := integral_exp_shell_le (a := C * 2 ^ j)
-    (r := Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1))) (by positivity) (by linarith) hz
-    (Real.sqrt_nonneg _) hu
-  rw [Real.sq_sqrt (by positivity), show -(2 * (C * 2 ^ j)) / 2 = -(C * 2 ^ j) by ring] at h3
-  linarith
+    · rw [max_eq_right hxw]
+      have h1 : x * (C / w) ≤ C / w := mul_le_of_le_one_left (by positivity) hx1
+      calc _ ≤ 1 * (w * Real.exp (-(C / w))) := mul_le_mul
+            (Real.exp_le_one_iff.2 (neg_nonpos.2 hC)) (h.pow_succ_le j)
+              (pow_nonneg (h.pos _).le _) zero_le_one
+        _ ≤ Real.exp (-(x * (C / w))) * x := by
+          rw [one_mul, mul_comm]
+          gcongr
+  · have h1 : x * √(2 * (max w x * (C / w))) ≤ √(2 * C) * δ j := by
+      refine le_of_sq_le_sq ?_ (by positivity)
+      rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+      calc x ^ 2 * (2 * (max w x * (C / w))) ≤ (δ j ^ 4) ^ 2 * (2 * (δ j ^ 4 * (C / w))) := by
+            gcongr
+        _ = 2 * C * δ j ^ 2 := by
+          rw [hw]
+          field_simp
+    have h2 : x ^ 2 ≤ δ j := calc
+      x ^ 2 ≤ (δ j ^ 4) ^ 2 := by gcongr
+      _ = δ j ^ 8 := by ring
+      _ ≤ δ j := pow_le_of_le_one hd.le hd1 (by norm_num)
+    linarith
 
-/-- The activation function of the example: for a pattern of type `j` it has the value `-C 2 ^ j` if
-`|y|` and `|z|` differ by a number between two radii, and is zero otherwise. -/
-private noncomputable def shells (C : ℝ) (j : ℕ) (z y : ℝ) : ℝ :=
-  (Icc (Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1))) ((1 + √(2 * C)) / 2 ^ j)).indicator
-    (fun _ => -(C * 2 ^ j)) |(|y| - |z|)|
-
-private theorem shells_def (C : ℝ) (j : ℕ) (z y : ℝ) : shells C j z y =
-    (Icc (Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1))) ((1 + √(2 * C)) / 2 ^ j)).indicator
-      (fun _ => -(C * 2 ^ j)) |(|y| - |z|)| := rfl
-
-private theorem measurable_shells (C : ℝ) :
-    Measurable fun x : ℕ × ℝ × ℝ => shells C x.1 x.2.1 x.2.2 :=
-  measurable_from_prod_countable_right fun j => by
-    simp only [shells_def]
-    exact (measurable_const.indicator measurableSet_Icc).comp
-      (show Measurable fun x : ℝ × ℝ => |(|x.2| - |x.1|)| by fun_prop)
-
-private theorem shells_nonpos {C : ℝ} (hC : 0 ≤ C) (j : ℕ) (z y : ℝ) : shells C j z y ≤ 0 :=
-  indicator_nonpos (fun _ _ => neg_nonpos.2 (by positivity)) _
-
-/-- The function vanishes near the points `± z`. -/
-private theorem shells_eventuallyEq_zero (C : ℝ) (j : ℕ) {z y : ℝ} (hy : |y| = |z|) :
-    shells C j z =ᶠ[𝓝 y] 0 := by
-  have hc : ContinuousAt (fun y : ℝ => |(|y| - |z|)|) y := by fun_prop
-  filter_upwards [hc.eventually_lt continuousAt_const (by
-    rw [hy, sub_self, abs_zero]
-    exact show 0 < Real.exp (-(C * 2 ^ j)) / (2 * 8 ^ (j + 1)) by positivity)] with x hx
-  rw [shells_def]
-  exact indicator_of_notMem (fun h : _ ∈ Icc _ _ => hx.not_ge h.1) _
-
-/-- The function is integrable at every overlap: the shells have summable widths. -/
-private theorem integrable_shells {C : ℝ} (hC : 0 ≤ C) {ν : Measure ℕ}
-    (hν : ∀ j, ν {j} = ENNReal.ofReal ((1 / 2) ^ j * (1 / 2))) (hs : s ∈ Icc (-1 : ℝ) 1) :
-    Integrable (uncurry atOverlap[shells C, s]) teacherLaw[ν] := by
-  have hm := measurable_uncurry_overlap (measurable_shells C) s
-  rcases eq_or_ne (s ^ 2) 1 with h1 | h1
-  · refine (integrable_zero _ _ _).congr (ae_of_all _ fun x => ?_)
-    have h2 : |s * x.1.2 + √(1 - s ^ 2) * x.2| = |x.1.2| := by
-      have h3 : |s| = 1 := by rw [← Real.sqrt_sq_eq_abs, h1, Real.sqrt_one]
-      simp [h1, abs_mul, h3]
-    exact (shells_eventuallyEq_zero C x.1.1 h2).eq_of_nhds.symm
-  have hs2 : s ^ 2 < 1 := lt_of_le_of_ne ((sq_le_one_iff_abs_le_one s).2 (abs_le.2 hs)) h1
-  have hsum : Summable fun j : ℕ => C * (2 * (1 + √(2 * C)) / √(1 - s ^ 2)) * (1 / 2 : ℝ) ^ j :=
-    summable_geometric_two.mul_left _
-  refine ⟨hm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm, lintegral_prod _ hm.eNorm.aemeasurable,
-    lintegral_prod _ hm.eNorm.lintegral_prod_right'.aemeasurable, lintegral_countable']
-  refine lt_of_le_of_lt (tsum_le_tsum fun j => ?_) hsum.tsum_ofReal_lt_top
-  calc _ ≤ (∫⁻ _z : ℝ, ENNReal.ofReal (C * 2 ^ j * (4 * ((1 + √(2 * C)) / 2 ^ j) / √(1 - s ^ 2)))
-        ∂gaussianReal 0 1) * ν {j} := by
-        gcongr with z
-        simp only [uncurry_apply_pair, shells_def]
-        exact lintegral_enorm_shell_le (a := C * 2 ^ j) (u := (1 + √(2 * C)) / 2 ^ j)
-          (by positivity) (by positivity) hs2 z
-    _ = ENNReal.ofReal (C * (2 * (1 + √(2 * C)) / √(1 - s ^ 2)) * (1 / 2) ^ j) := by
-        simp only [lintegral_const, measure_univ, mul_one, hν]
-        rw [← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        field_simp
-        norm_num
-
-/-- The annealed value of the function is at most `(log 4 - C) ℙ(|z| ≤ 1) / 2` at every overlap in
-`(-1, 1)`. -/
-private theorem integral_log_integral_exp_shells_le {C : ℝ} (hC : Real.log 4 ≤ C) {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hν : ∀ j, ν {j} = ENNReal.ofReal ((1 / 2) ^ j * (1 / 2)))
-    (hs : s ^ 2 < 1) (hf : IsIntegrableActivation (ν.prod (gaussianReal 0 1))
-      atOverlap[shells C, s]) :
-    ∫ θ, Real.log (∫ y, Real.exp (atOverlap[shells C, s] θ y) ∂gaussianReal 0 1)
-      ∂ν.prod (gaussianReal 0 1) ≤
-        (Real.log 4 - C) * ((gaussianReal 0 1).real (Icc (-1) 1) / 2) := by
+/-- **The variational value of the examples** is at most
+`α (log 4 - C) ℙ(|z| ≤ 1) / 2 + 1 - log 2` at every overlap in `(-1, 1)`. -/
+private theorem teacherParisiValue_shells_le (h : IsShellScale C δ) (hC : Real.log 4 ≤ C)
+    {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hν : ∀ j, δ j ^ 10 / 2 ≤ ν.real {j} ∧ ν.real {j} ≤ δ j ^ 10) (hL : 0 ≤ L) (hα : 0 < α)
+    (hs : s ∈ Ioo (-1) 1) :
+    teacherParisiValue ν shells[C, δ, L] α s ≤
+      α * ((gaussianReal 0 1).real (Icc (-1) 1) * ((Real.log 4 - C) / 2)) + 1 - Real.log 2 := by
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   have hC0 := h4.trans hC
-  obtain ⟨j, hj1, hj2⟩ := exists_nat_pow_near_of_lt_one (x := 1 - s ^ 2) (y := (8⁻¹ : ℝ))
-    (by linarith) (by linarith [sq_nonneg s]) (by norm_num) (by norm_num)
-  have hpos (θ : ℕ × ℝ) : 0 < ∫ y, Real.exp (atOverlap[shells C, s] θ y) ∂gaussianReal 0 1 :=
-    integral_exp_pos (.of_bound ((hf.measurable.of_uncurry_left (x := θ)).exp.aestronglyMeasurable)
-      1 (ae_of_all _ fun y => by
-        rw [Real.norm_eq_abs, Real.abs_exp]
-        exact Real.exp_le_one_iff.2 (shells_nonpos hC0 ..)))
-  set S : Set (ℕ × ℝ) := {j} ×ˢ Icc (-1) 1
-  have hS : MeasurableSet S := (measurableSet_singleton j).prod measurableSet_Icc
-  calc _ ≤ ∫ θ, S.indicator (fun _ => Real.log 4 - C * 2 ^ j) θ ∂ν.prod (gaussianReal 0 1) := by
-        refine integral_mono hf.integrable_log ((integrable_const _).indicator hS) fun θ => ?_
-        by_cases hθ : θ ∈ S
-        · obtain ⟨i, z⟩ := θ
-          obtain ⟨rfl : i = j, hz⟩ := hθ
-          rw [indicator_of_mem (show (i, z) ∈ S from ⟨rfl, hz⟩)]
-          have h := Real.log_le_log (hpos (i, z))
-            (integral_exp_shell_le_four_mul_exp hC0 hj1 hj2 (abs_le.2 hz))
-          rwa [Real.log_mul (by norm_num) (Real.exp_pos _).ne', Real.log_exp,
-            ← sub_eq_add_neg] at h
-        · rw [indicator_of_notMem hθ]
-          refine Real.log_nonpos (hpos θ).le ?_
-          refine (integral_mono_of_nonneg (ae_of_all _ fun y => (Real.exp_pos _).le)
-            (integrable_const 1) (ae_of_all _ fun y =>
-              Real.exp_le_one_iff.2 (shells_nonpos hC0 ..))).trans_eq (by simp)
-    _ = (Real.log 4 * (1 / 2) ^ j - C * (2 * (1 / 2)) ^ j) *
-          ((gaussianReal 0 1).real (Icc (-1) 1) / 2) := by
-        have hj : ν.real {j} = (1 / 2) ^ j * (1 / 2) := by
-          rw [measureReal_def, hν, ENNReal.toReal_ofReal (by positivity)]
-        rw [integral_indicator_const _ hS, measureReal_prod_prod, hj, smul_eq_mul]
-        simp only [mul_pow]
-        ring
-    _ ≤ _ := by
-        rw [mul_one_div_cancel two_ne_zero, one_pow, mul_one]
-        gcongr
-        exact mul_le_of_le_one_right h4 (pow_le_one₀ (by norm_num) (by norm_num))
+  have hx0 : 0 < 1 - s ^ 2 := sub_pos.2 ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs))
+  have hx := Real.sqrt_pos.2 hx0
+  obtain ⟨j, t, hwt, hxt, ht1, hr, hu⟩ := h.exists_type_temperature hC0 hx
+    (Real.sqrt_le_one.2 (sub_le_self 1 (sq_nonneg s)))
+  rw [Real.sq_sqrt hx0.le] at hu
+  have hd := h.pos j
+  have hw0 : 0 < δ j ^ 10 := pow_pos hd _
+  have ht0 : 0 < t := hx.trans_le hxt
+  have htC : C ≤ t * (C / δ j ^ 10) := by
+    rw [mul_div_assoc', le_div_iff₀ hw0, mul_comm]
+    exact mul_le_mul_of_nonneg_right hwt hC0
+  refine (teacherParisiValue_shellActivation_le (fun j => by have := h.pos j; positivity) hL
+    (by have := h.pos (j + 1); positivity) (h.integrable_shells hC0 (fun j => (hν j).2) L) hα hs
+      hxt ht1 hr hu).trans ?_
+  have h5 : ν.real {j} * (Real.log 4 - t * (C / δ j ^ 10)) / t ≤ (Real.log 4 - C) / 2 := calc
+    _ ≤ δ j ^ 10 / 2 * (Real.log 4 - t * (C / δ j ^ 10)) / t :=
+        div_le_div_of_nonneg_right
+          (mul_le_mul_of_nonpos_right (hν j).1 (by linarith)) ht0.le
+    _ = (δ j ^ 10 / t * Real.log 4 - C) / 2 := by field_simp
+    _ ≤ _ := by linarith [mul_le_of_le_one_left h4 ((div_le_one ht0).2 hwt)]
+  have h6 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h5
+    (measureReal_nonneg (μ := gaussianReal 0 1) (s := Icc (-1) 1))) hα.le
+  calc _ = α * ((gaussianReal 0 1).real (Icc (-1) 1) *
+        (ν.real {j} * (Real.log 4 - t * (C / δ j ^ 10)) / t)) + 1 - Real.log 2 := by ring
+    _ ≤ _ := by linarith
 
-/-- The variational value of the function is at most `α (log 4 - C) ℙ(|z| ≤ 1) / 2` at every overlap
-in `(-1, 1)`. -/
-private theorem teacherParisiValue_shells_le {α C : ℝ} (hC : Real.log 4 ≤ C) {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hν : ∀ j, ν {j} = ENNReal.ofReal ((1 / 2) ^ j * (1 / 2)))
-    (hα : 0 < α) (hs : s ∈ Ioo (-1) 1) :
-    teacherParisiValue ν (shells C) α s ≤
-      α * ((Real.log 4 - C) * ((gaussianReal 0 1).real (Icc (-1) 1) / 2)) := by
-  have hC0 : 0 ≤ C := (Real.log_nonneg (by norm_num)).trans hC
-  have hm := measurable_uncurry_overlap (measurable_shells C) s
-  have hf := IsIntegrableActivation.of_integrable_exp hm
-    (integrable_shells hC0 hν (Ioo_subset_Icc_self hs))
-    (.of_bound hm.exp.aestronglyMeasurable 1 (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, Real.abs_exp]
-      exact Real.exp_le_one_iff.2 (shells_nonpos hC0 ..)))
-  have h := mul_le_mul_of_nonneg_left (integral_log_integral_exp_shells_le hC hν
-    ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)) hf) hα.le
-  linarith [teacherParisiValue_le_annealed hf hα hs,
-    Real.binEntropy_le_log_two (p := (1 + s) / 2)]
+end IsShellScale
+
+/-- **The examples with a small variational value.** For every `α > 0` and `K` there are scales and
+a law of the types such that the variational value is at most `-K - log 2` at every overlap in
+`(-1, 1)`, for all `L ≥ 0`. -/
+private theorem exists_shells_teacherParisiValue_le (hα : 0 < α) (K : ℝ) :
+    ∃ (C : ℝ) (δ : ℕ → ℝ) (ν : Measure ℕ), 0 ≤ C ∧ IsShellScale C δ ∧ IsProbabilityMeasure ν ∧
+      (∀ j, ν.real {j} ≤ δ j ^ 10) ∧ ∀ L ≥ 0, ∀ s ∈ Ioo (-1 : ℝ) 1,
+        teacherParisiValue ν shells[C, δ, L] α s ≤ -K - Real.log 2 := by
+  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  have hq : 0 < (gaussianReal 0 1).real (Icc (-1) 1) :=
+    ENNReal.toReal_pos (fun h => by
+      have h' := gaussianReal_absolutelyContinuous' 0 one_ne_zero h
+      norm_num [Real.volume_Icc] at h') (measure_ne_top _ _)
+  set q := (gaussianReal 0 1).real (Icc (-1) 1)
+  set C := Real.log 4 + 2 * (|K| + 1) / (α * q) with hC
+  have hC4 : Real.log 4 ≤ C := le_add_of_nonneg_right (by positivity)
+  obtain ⟨δ, h⟩ := exists_isShellScale (h4.trans hC4)
+  obtain ⟨ν, hν0, hν⟩ := h.exists_typeLaw
+  refine ⟨C, δ, ν, h4.trans hC4, h, hν0, fun j => (hν j).2, fun L hL s hs => ?_⟩
+  refine (h.teacherParisiValue_shells_le hC4 hν hL hα hs).trans ?_
+  have h1 : α * (q * ((Real.log 4 - C) / 2)) = -(|K| + 1) := by
+    rw [hC]
+    field_simp
+    ring
+  linarith [le_abs_self K]
 
 /-- **The values at the overlaps `± 1` are needed.** For every load `α > 0` and every number `K`
 there are a law `ν` of the types and an activation function `f ≤ 0` with these properties:
@@ -363,7 +314,7 @@ there are a law `ν` of the types and an activation function `f ≤ 0` with thes
 
 So the limit in `tendsto_integral_abs_freeEnergy_sub_of_le` is not the supremum over the overlaps in
 `(-1, 1)`: only the two configurations `± τ` contribute. -/
-theorem exists_teacherParisiValue_le_and_tendsto_freeEnergy {α : ℝ} (hα : 0 < α) (K : ℝ) :
+theorem exists_teacherParisiValue_le_and_tendsto_freeEnergy (hα : 0 < α) (K : ℝ) :
     ∃ (ν : Measure ℕ) (f : ℕ → ℝ → ℝ → ℝ), IsProbabilityMeasure ν ∧
       Measurable (fun x : ℕ × ℝ × ℝ => f x.1 x.2.1 x.2.2) ∧ (∀ j z y, f j z y ≤ 0) ∧
       (∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν]) ∧
@@ -372,48 +323,235 @@ theorem exists_teacherParisiValue_le_and_tendsto_freeEnergy {α : ℝ} (hα : 0 
       ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) → ∀ τ : ∀ N, Fin N → ℤˣ,
         Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[N, f, τ N] x -
           -Real.log 2| ∂Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) atTop (𝓝 0) := by
-  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  have h2 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
-  have hq : 0 < (gaussianReal 0 1).real (Icc (-1) 1) :=
-    ENNReal.toReal_pos (fun h => by
-      have h' := gaussianReal_absolutelyContinuous' 0 one_ne_zero h
-      norm_num [Real.volume_Icc] at h') (measure_ne_top _ _)
-  set q := (gaussianReal 0 1).real (Icc (-1) 1)
-  set C := Real.log 4 + 2 * (|K| + Real.log 2) / (α * q) with hC
-  have hC4 : Real.log 4 ≤ C := le_add_of_nonneg_right (by positivity)
-  have hC0 := h4.trans hC4
-  set p : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hp : p ≠ 0 := fun h => by simpa [p] using congr_arg Subtype.val h
-  set ν := geometricMeasure p
-  have hν (j : ℕ) : ν {j} = ENNReal.ofReal ((1 / 2) ^ j * (1 / 2)) := by
-    rw [geometricMeasure_singleton hp]
-    norm_num [p]
-  have hi (s) (hs : s ∈ Icc (-1 : ℝ) 1) := integrable_shells hC0 hν hs
-  have hc (j : ℕ) (z : ℝ) : ContinuousAt (shells C j z) z ∧ ContinuousAt (shells C j z) (-z) :=
-    ⟨continuousAt_const.congr (shells_eventuallyEq_zero C j rfl).symm,
-      continuousAt_const.congr (shells_eventuallyEq_zero C j (abs_neg z)).symm⟩
-  have hP (s) (hs : s ∈ Ioo (-1 : ℝ) 1) :
-      teacherParisiValue ν (shells C) α s ≤ -|K| - Real.log 2 := by
-    refine (teacherParisiValue_shells_le hC4 hν hα hs).trans_eq ?_
-    rw [hC]
-    field_simp
-    ring
-  refine ⟨ν, shells C, inferInstance, measurable_shells C, shells_nonpos hC0, hi, hc,
-    fun s hs => (hP s hs).trans (by linarith [le_abs_self K]), fun M hM τ => ?_⟩
-  have h0 {t : ℝ} (ht : |t| = 1) :
-      ∫ θ, shells C θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) = 0 :=
-    integral_eq_zero_of_ae (ae_of_all _ fun θ =>
-      (shells_eventuallyEq_zero C θ.1 (by rw [abs_mul, ht, one_mul])).eq_of_nhds)
-  have hsup : ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν (shells C) α s ≤ -Real.log 2 := by
+  obtain ⟨C, δ, ν, hC, h, hν0, hν, hP⟩ := exists_shells_teacherParisiValue_le hα |K|
+  have hr (j : ℕ) : 0 < Real.exp (-C) * δ (j + 1) ^ 4 / 2 := by have := h.pos (j + 1); positivity
+  have hm := measurable_shellActivation (fun j => C / δ j ^ 10)
+    (fun j => Real.exp (-C) * δ (j + 1) ^ 4 / 2) (fun j => (1 + √(2 * C)) * δ j) 0
+  have h0 (j : ℕ) (z y : ℝ) : shells[C, δ, 0] j z y ≤ 0 :=
+    shellActivation_nonpos (by have := h.pos j; positivity) le_rfl z y
+  have hi := h.integrable_shells hC hν 0
+  have hc (j : ℕ) (z : ℝ) :
+      ContinuousAt (shells[C, δ, 0] j z) z ∧ ContinuousAt (shells[C, δ, 0] j z) (-z) :=
+    ⟨continuousAt_const.congr (shellActivation_zero_eventuallyEq (hr j) rfl).symm,
+      continuousAt_const.congr (shellActivation_zero_eventuallyEq (hr j) (abs_neg z)).symm⟩
+  refine ⟨ν, shells[C, δ, 0], hν0, hm, h0, hi, hc, fun s hs =>
+    (hP 0 le_rfl s hs).trans (by linarith [le_abs_self K]), fun M hM τ => ?_⟩
+  have h1 (j : ℕ) (z : ℝ) : shells[C, δ, 0] j z z = -0 := shellActivation_of_abs_eq (hr j) rfl
+  have h2 (j : ℕ) (z : ℝ) : shells[C, δ, 0] j z (-z) = -0 :=
+    shellActivation_of_abs_eq (hr j) (abs_neg z)
+  have hsup : ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν shells[C, δ, 0] α s ≤ -Real.log 2 := by
     have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨0, by norm_num⟩
-    exact ciSup_le fun s => (hP s s.property).trans (by linarith [abs_nonneg K])
-  have h := tendsto_integral_abs_freeEnergy_sub_of_le (a := 0) (measurable_shells C)
-    measurable_zero (integrable_zero _ _ _) (shells_nonpos hC0) hi (ae_of_all _ fun θ => hc _ _)
-    hα hM τ
-  have h1 := h0 (t := 1) (by simp)
-  have h2 := h0 (t := -1) (by simp)
-  simp only [one_mul] at h1
-  simp only [neg_one_mul] at h2
-  rwa [h1, h2, mul_zero, zero_sub, max_self, max_eq_right hsup] at h
+    exact ciSup_le fun s => (hP 0 le_rfl s s.property).trans (by linarith [abs_nonneg K])
+  have h3 := tendsto_integral_abs_freeEnergy_sub_of_le (a := 0) hm measurable_zero
+    (integrable_zero _ _ _) h0 hi (ae_of_all _ fun θ => hc _ _) hα hM τ
+  simp only [h1, h2, neg_zero, integral_zero, mul_zero, zero_sub, max_self,
+    max_eq_right hsup] at h3
+  exact h3
+
+/-! ### One changed spin -/
+
+/-- **The energy of one pattern at an overlap very close to `1` is probably zero.** It is not zero
+only if the type is larger than `j`, or if the distance is at least the inner radius of the shell
+`j`, or if the distance is zero. -/
+private theorem IsShellScale.measureReal_shells_ne_zero_le (h : IsShellScale C δ) {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (hν : ∀ j, ν.real {j} ≤ δ j ^ 10) (hs : s ^ 2 < 1) (ht : 0 ≤ t)
+    (hst : 2 * √(1 - s ^ 2) * t ≤ Real.exp (-C) * δ (j + 1) ^ 4 / 2) :
+    teacherLaw[ν].real {y | shells[C, δ, L] y.1.1 y.1.2 (s * y.1.2 + √(1 - s ^ 2) * y.2) ∈
+      ({0} : Set ℝ)ᶜ} ≤ 2 * δ (j + 1) ^ 10 + 4 * Real.exp (-t ^ 2 / 2) := by
+  set ρ := Real.exp (-C) * δ (j + 1) ^ 4 / 2 with hρ
+  have hρ0 : 0 < ρ := by have := h.pos (j + 1); positivity
+  -- the type, and the pair of the field of the teacher and the independent variable
+  have hT1 : MeasurePreserving (fun y : (ℕ × ℝ) × ℝ => y.1.1) teacherLaw[ν] ν :=
+    measurePreserving_fst.comp measurePreserving_fst
+  have hT2 : MeasurePreserving (fun y : (ℕ × ℝ) × ℝ => (y.1.2, y.2)) teacherLaw[ν]
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+    (measurePreserving_snd (μ := ν)).prod (.id _)
+  set B : Set (ℝ × ℝ) := {x | ρ ≤ |(|s * x.1 + √(1 - s ^ 2) * x.2| - |x.1|)|}
+  have hB : MeasurableSet B := measurableSet_le (by fun_prop) (by fun_prop)
+  have hsub : {y : (ℕ × ℝ) × ℝ | shells[C, δ, L] y.1.1 y.1.2 (s * y.1.2 + √(1 - s ^ 2) * y.2) ∈
+      ({0} : Set ℝ)ᶜ} ≤ᵐ[teacherLaw[ν]] ((fun y : (ℕ × ℝ) × ℝ => y.1.1) ⁻¹' Ioi j ∪
+        (fun y : (ℕ × ℝ) × ℝ => (y.1.2, y.2)) ⁻¹' B : Set ((ℕ × ℝ) × ℝ)) := by
+    filter_upwards [hT2.quasiMeasurePreserving.ae (ae_abs_correlated_ne_abs hs)] with y hy hne
+    by_contra hn
+    simp only [mem_union, mem_preimage, mem_Ioi, mem_ofPred_eq, not_or, not_lt, not_le, B] at hn
+    refine hne (shellActivation_of_lt (fun h0 => hy (sub_eq_zero.1 (abs_eq_zero.1 h0)))
+      (hn.2.trans_le ?_))
+    rw [hρ]
+    have := h.antitone (Nat.succ_le_succ hn.1)
+    have := h.pos (j + 1)
+    gcongr
+  calc _ ≤ _ := ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)
+    _ ≤ _ := measureReal_union_le _ _
+    _ = ν.real (Ioi j) + ((gaussianReal 0 1).prod (gaussianReal 0 1)).real B := by
+        rw [hT1.measureReal_preimage measurableSet_Ioi.nullMeasurableSet,
+          hT2.measureReal_preimage hB.nullMeasurableSet]
+    _ ≤ _ := add_le_add (h.measureReal_Ioi_le hν j)
+        (measureReal_prod_le_abs_abs_correlated_sub_abs_le hs.le ht hρ0 hst)
+
+/-- **The free energy is probably not small.** For `N ≈ δ (j + 1) ^ (-9)` the free energy per spin
+is less than `-log 2` with a probability that is small for large `j`. -/
+private theorem IsShellScale.measureReal_freeEnergy_lt_le (h : IsShellScale C δ) {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (hν : ∀ j, ν.real {j} ≤ δ j ^ 10) {N : ℕ}
+    (hN1 : (δ (j + 1) ^ 9)⁻¹ ≤ N) (hN2 : N ≤ 2 * (δ (j + 1) ^ 9)⁻¹) (M : ℕ) (τ : Fin N → ℤˣ) :
+    (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]).real
+      {x | (N : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[N, shells[C, δ, L], τ] x <
+        -Real.log 2} ≤ (M : ℝ) / N * (4 * δ (j + 1) +
+          8 * ((δ (j + 1))⁻¹ ^ 9 * Real.exp (-(Real.exp (-C) ^ 2 / 128 * (δ (j + 1))⁻¹)))) := by
+  set e := δ (j + 1)
+  have he : 0 < e := h.pos _
+  have he2 : e ≤ 1 / 2 := (h.succ_le j).trans (by linarith [h.le_one j])
+  have hN0 : (0 : ℝ) < N := (inv_pos.2 (pow_pos he 9)).trans_le hN1
+  have hN : N ≠ 0 := by rintro rfl; simp at hN0
+  have hNe : 1 ≤ (N : ℝ) * e ^ 9 := (inv_le_iff_one_le_mul₀ (pow_pos he 9)).1 hN1
+  have hN3 : (N : ℝ)⁻¹ ≤ e ^ 9 := (inv_le_iff_one_le_mul₀' hN0).2 hNe
+  have hN4 : (N : ℝ)⁻¹ ≤ 1 / 2 :=
+    hN3.trans ((pow_le_of_le_one he.le (by linarith) (by norm_num)).trans he2)
+  have hNi : 0 < (N : ℝ)⁻¹ := inv_pos.2 hN0
+  obtain ⟨σ, hσ⟩ := exists_overlap_eq_one_sub_two_div hN τ
+  set s : ℝ := 1 - 2 / N with hs
+  have hs1 : 1 - s ^ 2 = 4 * (N : ℝ)⁻¹ * (1 - (N : ℝ)⁻¹) := by rw [hs, div_eq_mul_inv]; ring
+  have hs2 : s ^ 2 < 1 := by
+    have : 0 < 4 * (N : ℝ)⁻¹ * (1 - (N : ℝ)⁻¹) := mul_pos (by positivity) (by linarith)
+    linarith
+  have he0 : 0 < √e := Real.sqrt_pos.2 he
+  have hsqrt : √(1 - s ^ 2) ≤ 2 * e ^ 4 * √e := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    calc 1 - s ^ 2 ≤ 4 * (N : ℝ)⁻¹ := by
+          rw [hs1]
+          exact mul_le_of_le_one_right (by positivity) (by linarith)
+      _ ≤ 4 * e ^ 9 := by gcongr
+      _ = (2 * e ^ 4 * √e) ^ 2 := by
+          rw [mul_pow, Real.sq_sqrt he.le]
+          ring
+  set t := Real.exp (-C) / (8 * √e) with ht
+  have h1 := h.measureReal_shells_ne_zero_le (L := L) hν hs2 (by positivity : 0 ≤ t) (j := j) (by
+    calc 2 * √(1 - s ^ 2) * t ≤ 2 * (2 * e ^ 4 * √e) * t := by gcongr
+      _ = Real.exp (-C) * e ^ 4 / 2 := by
+        rw [ht]
+        field_simp
+        norm_num)
+  have h2 : -t ^ 2 / 2 = -(Real.exp (-C) ^ 2 / 128 * e⁻¹) := by
+    rw [ht, div_pow, mul_pow, Real.sq_sqrt he.le]
+    field_simp
+    norm_num
+  have h3 := measureReal_freeEnergy_lt_neg_log_two_le (ν := ν)
+    (measurable_shellActivation (fun j => C / δ j ^ 10)
+      (fun j => Real.exp (-C) * δ (j + 1) ^ 4 / 2) (fun j => (1 + √(2 * C)) * δ j) L) hN M τ σ
+  rw [hσ] at h3
+  rw [h2] at h1
+  set E := Real.exp (-(Real.exp (-C) ^ 2 / 128 * e⁻¹))
+  calc _ ≤ (M : ℝ) * (2 * e ^ 10 + 4 * E) := h3.trans (by gcongr)
+    _ = (M : ℝ) / N * (N * (2 * e ^ 10 + 4 * E)) := by field_simp
+    _ ≤ (M : ℝ) / N * (2 * (e ^ 9)⁻¹ * (2 * e ^ 10 + 4 * E)) := by gcongr
+    _ = _ := by
+      field_simp
+      ring
+
+/-- **The Parisi formula with a teacher needs the continuity at `± z`: a quantitative form.** For
+every load `α > 0` and every number `K ≥ 0` there are a law `ν` of the types, an activation function
+`f ≤ 0` and a sequence `φ j → ∞` of numbers of spins with these properties:
+
+* `f` is integrable at every overlap in `[-1, 1]`;
+* `f j z z = f j z (-z) = - K / α`, so the configurations `± τ` have the value `-K - log 2`;
+* the variational value `teacherParisiValue ν f α s` is at most `-K - log 2` for every overlap
+  `s ∈ (-1, 1)`;
+* if `M N / N → α`, then the free energy per spin of the system with `N = φ j` spins is at least
+  `-log 2` with a probability that tends to one as `j → ∞`.
+
+So `f` satisfies all conditions of `tendsto_integral_abs_freeEnergy_sub_of_le` except the continuity
+of `f j z` at `± z`, and the free energy is not close to the limit in that theorem. -/
+theorem exists_teacherParisiValue_le_and_tendsto_measureReal_freeEnergy (hα : 0 < α) {K : ℝ}
+    (hK : 0 ≤ K) :
+    ∃ (ν : Measure ℕ) (f : ℕ → ℝ → ℝ → ℝ) (φ : ℕ → ℕ), IsProbabilityMeasure ν ∧
+      Measurable (fun x : ℕ × ℝ × ℝ => f x.1 x.2.1 x.2.2) ∧ (∀ j z y, f j z y ≤ 0) ∧
+      (∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν]) ∧
+      (∀ j z, f j z z = -(K / α) ∧ f j z (-z) = -(K / α)) ∧
+      (∀ s ∈ Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s ≤ -K - Real.log 2) ∧
+      Tendsto φ atTop atTop ∧
+      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) → ∀ τ : ∀ N, Fin N → ℤˣ,
+        Tendsto (fun j => (Measure.pi fun _ : Fin (M (φ j)) => typedPatternLaw[ν, φ j]).real
+          {x | -Real.log 2 ≤
+            (φ j : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[φ j, f, τ (φ j)] x})
+          atTop (𝓝 1) := by
+  obtain ⟨C, δ, ν, hC, h, hν0, hν, hP⟩ := exists_shells_teacherParisiValue_le hα K
+  have hr (j : ℕ) : 0 < Real.exp (-C) * δ (j + 1) ^ 4 / 2 := by have := h.pos (j + 1); positivity
+  have hL : 0 ≤ K / α := by positivity
+  have hm := measurable_shellActivation (fun j => C / δ j ^ 10)
+    (fun j => Real.exp (-C) * δ (j + 1) ^ 4 / 2) (fun j => (1 + √(2 * C)) * δ j) (K / α)
+  have hinv : Tendsto (fun j => (δ (j + 1))⁻¹) atTop atTop :=
+    (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2
+      ⟨h.tendsto_zero, .of_forall h.pos⟩)).comp (tendsto_add_atTop_nat 1)
+  have hφ : Tendsto (fun j => ⌈(δ (j + 1) ^ 9)⁻¹⌉₊) atTop atTop := by
+    refine tendsto_nat_ceil_atTop.comp ?_
+    simpa only [comp_def, inv_pow] using (tendsto_pow_atTop (by norm_num : 9 ≠ 0)).comp hinv
+  refine ⟨ν, shells[C, δ, K / α], fun j => ⌈(δ (j + 1) ^ 9)⁻¹⌉₊, hν0, hm, fun j z y =>
+    shellActivation_nonpos (by have := h.pos j; positivity) hL z y, h.integrable_shells hC hν _,
+    fun j z => ⟨shellActivation_of_abs_eq (hr j) rfl,
+      shellActivation_of_abs_eq (hr j) (abs_neg z)⟩, hP _ hL, hφ, fun M hM τ => ?_⟩
+  -- the bound for the probability of a small free energy tends to zero
+  have hc : 0 < Real.exp (-C) ^ 2 / 128 := by positivity
+  have h1 : Tendsto (fun j => (δ (j + 1))⁻¹ ^ 9 *
+      Real.exp (-(Real.exp (-C) ^ 2 / 128 * (δ (j + 1))⁻¹))) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 9 _ hc).comp hinv
+  have h2 := (hM.comp hφ).mul (((h.tendsto_zero.comp (tendsto_add_atTop_nat 1)).const_mul 4).add
+    (h1.const_mul 8))
+  simp only [mul_zero, add_zero] at h2
+  have h5 := h2.const_sub 1
+  rw [sub_zero] at h5
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le h5
+    tendsto_const_nhds (fun j => ?_) fun j => measureReal_le_one
+  have he := h.pos (j + 1)
+  have hge : 1 ≤ (δ (j + 1) ^ 9)⁻¹ :=
+    (one_le_inv₀ (pow_pos he 9)).2 (pow_le_one₀ he.le (h.le_one _))
+  have h3 := h.measureReal_freeEnergy_lt_le (L := K / α) hν (Nat.le_ceil _)
+    (by linarith [Nat.ceil_lt_add_one (zero_le_one.trans hge)])
+    (M ⌈(δ (j + 1) ^ 9)⁻¹⌉₊) (τ ⌈(δ (j + 1) ^ 9)⁻¹⌉₊)
+  have hS : MeasurableSet {x | (⌈(δ (j + 1) ^ 9)⁻¹⌉₊ : ℝ)⁻¹ * isingPatternFreeEnergy
+      teacherEnergy[⌈(δ (j + 1) ^ 9)⁻¹⌉₊, shells[C, δ, K / α], τ ⌈(δ (j + 1) ^ 9)⁻¹⌉₊]
+        (M := M ⌈(δ (j + 1) ^ 9)⁻¹⌉₊) x < -Real.log 2} :=
+    measurableSet_lt ((measurable_isingPatternFreeEnergy
+      (measurable_teacherEnergy hm _)).const_mul _) measurable_const
+  have h4 := probReal_compl_eq_one_sub (μ := Measure.pi fun _ : Fin (M ⌈(δ (j + 1) ^ 9)⁻¹⌉₊) =>
+    typedPatternLaw[ν, ⌈(δ (j + 1) ^ 9)⁻¹⌉₊]) hS
+  simp only [compl_ofPred, not_lt] at h4
+  rw [h4]
+  exact sub_le_sub_left h3 1
+
+/-- **The Parisi formula with a teacher is false without the continuity at `± z`.** For every load
+`α > 0` there are a law `ν` of the types and an activation function `f ≤ 0` that is integrable at
+every overlap in `[-1, 1]`, such that the conclusion of `tendsto_integral_abs_freeEnergy_sub_of_le`
+is false for all teachers `τ N` and all numbers `M N` of patterns with `M N / N → α`. -/
+theorem exists_not_tendsto_integral_abs_freeEnergy_sub (hα : 0 < α) :
+    ∃ (ν : Measure ℕ) (f : ℕ → ℝ → ℝ → ℝ), IsProbabilityMeasure ν ∧
+      Measurable (fun x : ℕ × ℝ × ℝ => f x.1 x.2.1 x.2.2) ∧ (∀ j z y, f j z y ≤ 0) ∧
+      (∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν]) ∧
+      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) → ∀ τ : ∀ N, Fin N → ℤˣ,
+        ¬ Tendsto (fun N : ℕ => ∫ x,
+          |(N : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[N, f, τ N] x -
+          max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
+            (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
+              (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
+          ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  obtain ⟨ν, f, φ, hν, hm, h0, hi, hz, hP, hφ, hlim⟩ :=
+    exists_teacherParisiValue_le_and_tendsto_measureReal_freeEnergy hα zero_le_one
+  refine ⟨ν, f, hν, hm, h0, hi, fun M hM τ hcon => ?_⟩
+  have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨0, by norm_num⟩
+  have hsup : ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s ≤ -1 - Real.log 2 :=
+    ciSup_le fun s => hP s s.property
+  have hval : α * -(1 / α) - Real.log 2 = -1 - Real.log 2 := by field_simp
+  simp only [(hz _ _).1, (hz _ _).2, integral_const, probReal_univ, one_smul, hval, max_self,
+    max_eq_right hsup] at hcon
+  refine absurd (le_of_tendsto_of_tendsto (hlim M hM τ) (hcon.comp hφ) ?_) one_pos.not_ge
+  filter_upwards [hφ.eventually_ne_atTop 0] with j hj
+  have hF := ((integrable_isingPatternFreeEnergy_teacher hm hi hj (M (φ j)) (τ (φ j))).const_mul
+    (φ j : ℝ)⁻¹).sub (integrable_const (-1 - Real.log 2))
+  have h1 := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x => abs_nonneg _) hF.abs 1
+  rw [one_mul] at h1
+  refine (measureReal_mono fun x hx => ?_).trans h1
+  have hx' : -Real.log 2 ≤ (φ j : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[φ j, f, τ (φ j)] x :=
+    hx
+  rw [mem_ofPred_eq, Pi.sub_apply]
+  exact le_abs.2 (Or.inl (by linarith))
 
 end SpinGlasses
