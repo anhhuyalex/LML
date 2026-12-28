@@ -99,7 +99,7 @@ theorem tendsto_card_filter_add_notMem_div (a : Site d) :
 
 /-- The nearest-neighbour partition function on a finite set of sites, as an Ising model on the
 induced graph. -/
-private lemma sum_exp_nearestNeighbour_eq (Δ : Finset (Site d)) (β h : ℝ) :
+theorem sum_exp_nearestNeighbour_eq (Δ : Finset (Site d)) (β h : ℝ) :
     ∑ s : Δ → ℤˣ, exp (∑ e ∈ univ.filter (fun e : Sym2 Δ ↦ ¬e.IsDiag),
         (nearestNeighbourCoupling (fun _ ↦ β) ∘ Sym2.map Subtype.val) e *
           Sym2.mul (Sym2.map (fun x ↦ ((s x : ℤ) : ℝ)) e) + h * ∑ x, ((s x : ℤ) : ℝ)) =

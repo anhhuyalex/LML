@@ -1900,6 +1900,35 @@ $\sigma \in \{-1, 1\}^\iota$.
   This is the expansion of the Pfaffian along its first row.
 \end{proof}
 
+\begin{theorem}[The critical temperature from the high-field coefficients]
+  \label{thm:ising_critical_series}
+  \lean{TauCeti.tendsto_sInf_highField_partialSum, Ising.tendsto_sInf_explicit_partialSum,
+    TauCeti.exists_pressure_sub_le_mul_sq_of_lt_criticalBeta,
+    MomentSeries.tsum_mul_natCast_div_succ_pow_le_sum_range}
+  \leanok
+  On $\mathbb{Z}^d$, $d \ge 2$, write the pressure of the Ising model at inverse temperature $\beta$ as
+  $c_\beta + \log(2 \cosh h) - \sum_{k \ge 1} \mu_k(\beta) w^k / (2k)$ with $w = 1/\cosh^2 h$, and let
+  $X_N(\beta) = \sum_{k \le N} \mu_k(\beta)$. For every $a_N \to \infty$ with $a_N = o(\sqrt N)$, the first
+  $\beta \ge 0$ with $X_N(\beta) \ge a_N$ tends to $\beta_c$. The coefficients $\mu_k$ are explicit.
+  For $d = 3$ and $a_N = (N+1)^{1/4}$ this is Theorem~8.1 of B.~Li, H.~Li, Y.~Qi and C.~Sun,
+  arXiv 2612.31314; the proof below is different.
+\end{theorem}
+\begin{proof}\leanok
+  The derivative of the pressure is $p'(h) = \tanh h \sum_k \mu_k w^k$, and $p$ is convex and even.
+
+  Below $\beta_c$, sharpness gives $p(h) - p(0) \le K h^2$, uniformly for smaller $\beta$. Then
+  \begin{align*}
+    \tanh h \, w^N X_N &\le p'(h) && \text{since } w^k \ge w^N \text{ for } k \le N \\
+    &\le (p(2h) - p(h))/h && \text{convexity} \\
+    &\le 4 K h && \text{since } p(h) \ge p(0),
+  \end{align*}
+  and $h \to 0$ gives $X_N \le 4K$. So the first root is eventually larger than any $\beta < \beta_c$.
+
+  Above $\beta_c$, $p$ is not differentiable at $0$, so $p'(h) \ge m > 0$ for all $h > 0$. Take
+  $\tanh h = 1/\sqrt{N+1}$, so that $w = N/(N+1)$. Since $\mu_k$ is nonnegative and decreasing,
+  $\sum_k \mu_k w^k \le X_N$. Hence $X_N \ge m \sqrt{N+1} \ge a_N$ for large $N$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

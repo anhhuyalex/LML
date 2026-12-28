@@ -200,8 +200,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C9 (Thm 4.5, eq. 1.6) | finite periodic cube: spin polynomial and coefficient traces | Done: one large cube gives every coefficient, and the root average of `a_{n,k}` is `Polynomial.sum_pow_mul_eval_pow_mul` with `q = 2n+1` (the field-trace phrasing is not restated) |
 | C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
 | C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
-| C65 (Thm 8.1) | polynomial bounds converging to `K_c` | To do |
-| C67 (§8.2) | error of second differences of the pressure | To do (needs C65) |
+| C65 (Thm 8.1) | polynomial bounds converging to `K_c` | Done for every `d ≥ 2` and every `a_N → ∞`, `a_N = o(√N)`: `Ising.tendsto_sInf_explicit_partialSum` |
+| C67 (§8.2) | error of second differences of the pressure | To do |
 | C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
 | C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
 | C69 (Thm 6.6) | differential transcendence, block supports | To do |
@@ -350,7 +350,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [ ] Duplicate: Tau Ceti (#20834) has random currents, the switching lemma and sources on components.
     `tsum_switching_subset` generalizes its `switching_lemma`; `IsingCurrent.lean` overlaps its
     `RandomCurrent/Connectivity.lean`. Either derive LML's from theirs where possible, or offer the general forms.
-  - [ ] Sharpness for `isingCriticalBeta d`, then the moment bound and the roots `y_N` of C65.
+  - [x] Sharpness for `isingCriticalBeta d`; the roots of C65 (`IsingCriticalSeries.lean`, 27 December). The source's
+    analyticity near zero field and its magnetization bound are not needed.
 - [ ] C69, and Paper I (differential transcendence).
 
 To do:
@@ -515,3 +516,18 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
   Walsh basis of `SignSum` and merge if one is added for general finite sets.
 - [ ] `Finset` Möbius transform in `ClusterDecomposition.lean` versus the partition cumulants of
   `Optimization/Renormalization` (`Finpartition.cumulantTransform`): related, different lattices.
+
+## After C65 (27 December): generalizations and what was kept
+
+- [ ] `tendsto_sInf_highField_partialSum` uses only: a convex even pressure with the series form, a quadratic bound
+  below the threshold and a corner above it. A statement for a family of such pressures would give the same for any
+  amenable transitive graph; kept on `ℤ^d`, where Tau Ceti's `β_c` and the sharpness results live.
+- [ ] Anisotropic couplings along a ray `β K`: same proof once sharpness is stated for them.
+- [ ] C65: each `β_N` is a root of `X_N β = a_N` (continuity of `X_N` from `exists_polynomial_highField_coefficient`).
+- [ ] The source's running-minimum upper bounds `β_N √(1 - (N+1)^(-1/2))` for `β_c` need the lower bound
+  `M ≥ √(1 - (β_c/β)²)`.
+- [ ] `partition_nearestNeighbour_relabel` (private) is invariance of the partition function under a relabelling of
+  the sites; `isingEnergy_comap` is its graph form. State it once for arbitrary couplings if a second caller appears.
+- [ ] `apply_zero_le_of_convexOn` (a convex even function is minimal at `0`) and
+  `exists_le_deriv_of_not_differentiableAt` (private, `IsingCriticalSeries`) are general convex analysis: move to
+  `ForMathlib/Analysis/Convex` when a second caller appears; compare with `Analysis/Calculus/EvenKink`.
