@@ -377,7 +377,19 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     the fugacity. Kept: coefficients of bounded degree in `t`, as in the criterion, and the series is the
     formal free energy built from the cluster coefficients. Its analytic identification with the pressure
     at low temperature is not proved.
-  - [ ] Identify this formal series with the pressure near zero temperature.
+  - [x] The series is the pressure (`IsingFugacitySeries.lean`, 28 December): for `K_i ≥ 0` and `h > 0`,
+    `p = ∑ K_i + h + ∑_m c_m t^m / m` with `|c_m| ≤ 1`, at every temperature, so the coefficients
+    `c_m (y)` of the transcendence theorem are those of the pressure.
+  - [ ] Generalize the fugacity series: complex `t` in the unit disc (analyticity); pair couplings on any
+    transitive graph (the moment form holds by `exists_highField_series_of_tendsto`; only the cluster
+    formula for `c_m` is special to nearest neighbours); non-abelian Cayley graphs (the abelian group is
+    used by `coeff_logDeriv_cayley_eq`).
+  - [ ] Conclude for the analytic function `t ↦ p`: by the identity theorem a differential equation on
+    an interval is one for the formal series.
+  - [ ] Duplicate: the box, torus, partition-polynomial and cluster-coefficient local notations are
+    repeated in `IsingExplicitSeries.lean`, `IsingFugacitySeries.lean` and `IsingDropletDegree.lean`.
+    Shared definitions would be one-line definitions, which the current rule excludes; decide on a
+    definition of the cluster coefficient with API.
   - [x] Specialized to every `y` transcendental over `ℚ`
     (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
     the pressure at all but countably many temperatures.

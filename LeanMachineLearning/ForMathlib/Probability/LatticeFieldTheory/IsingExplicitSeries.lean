@@ -220,7 +220,7 @@ private lemma map_partition_eq_prod (a : ι → ℝ) {r : V → ℂ}
 
 omit [DecidableEq ι] in
 /-- **The Lee–Yang zeros of a Cayley graph have power sums given by the cluster coefficients.** -/
-private lemma sum_pow_eq_neg_coeff (a : ι → ℝ) {r : V → ℂ}
+lemma sum_pow_eq_neg_coeff (a : ι → ℝ) {r : V → ℂ}
     (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S * ((wV[a, S] : ℝ) : ℂ) = ∏ x, (t - r x)) {m : ℕ}
     (hm : 0 < m) : ∑ x, r x ^ m = -((H[(fun S ↦ wV[a, S]), m, univ] : ℝ) : ℂ) := by
   set F : ℝ⟦X⟧ := E[(fun S ↦ wV[a, S]), univ] with hF
@@ -299,7 +299,7 @@ local notation "𝔍" => Function.extend bond (fun p ↦ K (Prod.snd p)) 0
 
 omit [DecidableEq ι] [Fintype V] [DecidableEq V] in
 /-- Without short relations distinct pairs `(x, i)` give distinct bonds. -/
-private lemma injective_bond
+lemma injective_bond
     (hg : ∀ k : ι → ℤ, (∀ i, |k i| ≤ 2) → ∑ i, k i • g i = 0 → k = 0) :
     Function.Injective bond := by
   classical
@@ -346,7 +346,7 @@ private lemma sum_bond (hinj : Function.Injective bond) (F : Sym2 V → ℝ) :
 
 omit [DecidableEq ι] in
 /-- The cut weight of the bonds of the Cayley graph. -/
-private lemma prod_bond (hinj : Function.Injective bond) (S : Finset V) :
+lemma prod_bond (hinj : Function.Injective bond) (S : Finset V) :
     ∏ e ∈ 𝔈, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1
       else (Real.exp (-2 * 𝔍 e) : ℂ)) =
     ((∏ i, ∏ x, ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (Real.exp (-2 * K i)) : ℝ) : ℂ) := by
@@ -371,7 +371,7 @@ private lemma sum_bond_one (hinj : Function.Injective bond) :
 
 omit [DecidableEq ι] in
 /-- The pressure of a Cayley graph through the moments of its Lee–Yang zeros `r x`. -/
-private lemma cayley_pressure_eq (hinj : Function.Injective bond) {r : V → ℂ}
+lemma cayley_pressure_eq (hinj : Function.Injective bond) {r : V → ℂ}
     (hr1 : ∀ x, ‖r x‖ = 1) (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S *
       ∏ e ∈ 𝔈, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1
         else (Real.exp (-2 * 𝔍 e) : ℂ)) = ∏ x, (t - r x)) (h : ℝ) :
@@ -544,7 +544,7 @@ private lemma abs_energy_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (φ : Λ k ≃
     card_univ, Int.card_Ico, sub_zero, Int.toNat_natCast, Nat.cast_mul, mul_comm]
 
 /-- The pressures of the box and of the periodic lattice differ by at most `∑ i, K i / (k + 3)`. -/
-private lemma abs_pressure_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (h : ℝ) :
+lemma abs_pressure_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (h : ℝ) :
     |log Z[𝔈 k, 𝔍 k, h] / Fintype.card (𝕋 k) - log Z[E□ k, J□ k, h] / Fintype.card (Λ k)| ≤
       (∑ i, K i) / (k + 3 : ℕ) := by
   set φ : Λ k ≃ 𝕋 k := Equiv.ofBijective _ (bijective_box_periodic k) with hφ

@@ -2118,6 +2118,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   increments tending to infinity, so the degree growth criterion applies.
 \end{proof}
 
+\begin{theorem}[The fugacity series of the pressure]
+  \label{thm:ising_fugacity_series}
+  \lean{Ising.hasSum_fugacity_series_pressure, Ising.exists_hasSum_fugacity_series_cayley}
+  \leanok
+  \uses{thm:ising_cayley_cluster}
+  Let $K_i \ge 0$, $h > 0$ and $t = e^{-2h}$. The pressure of the nearest neighbour model on $\mathbb{Z}^d$ is
+  \[
+    p(h) = \sum_i K_i + h + \sum_{m \ge 1} c_m \frac{t^m}{m}, \qquad |c_m| \le 1,
+  \]
+  with the cluster coefficients $c_m$, at every temperature. The series is that of Lee and Yang in the fugacity;
+  Li--Li--Qi--Sun use it for the cubic lattice.
+\end{theorem}
+\begin{proof}\leanok
+  On a large Cayley graph the partition function in $t$ is $\prod_x (t - r_x)$ with $|r_x| = 1$, so the
+  coefficient of $t^m / m$ per site is $-|V|^{-1} \sum_x \mathrm{Re}\, r_x^m \in [-1, 1]$, and it is $c_m$ for
+  large side. Dominated convergence gives the limit, and periodic and free boundaries have the same pressure.
+\end{proof}
+
 \begin{lemma}[Exchanging the two variables]
   \label{lem:power_series_transpose}
   \lean{PowerSeries.algebraicIndependent_iterate_derivative_of_transpose}
