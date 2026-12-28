@@ -481,6 +481,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction

@@ -55,8 +55,11 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       - [x] the infinite determinant is multiplicative (`Matrix.tendsto_det_one_add_mul`);
       - [x] `det (1 + X Y) = det (1 + Y X)` (`Matrix.tendsto_det_one_add_tsum_mul_comm`), hence conjugation
         invariance for any invertible `T` with summable rows and columns (the fork: unit triangular only);
-      - [ ] the determinant is multiplicative in each Wiener–Hopf factor, so it is `exp (c s t)` along
-        `F = exp (s f)`, `G = exp (t g)`;
+      - [x] the limit is multiplicative in the factor `ψ` (`PowerSeries.tendsto_det_toeplitz_factorized_mul`);
+        the matrices are series in the shifts on `ℓ¹(ℕ)` (Tau Ceti `lp.rightShift`, `lp.leftShift`), so no
+        ring of infinite matrices is needed. Kept: `𝕜` a complete nontrivially normed field (operator
+        norms), while the Wiener–Hopf identity holds over normed commutative rings;
+      - [ ] the same in `φ` (by transposition), so it is `exp (c s t)` along `F = exp (s f)`, `G = exp (t g)`;
       - [ ] the second-order expansion at `s, t = 0` gives `c = ∑ k f_k g_k`.
     - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
       Mathlib's `fourierCoeffOn`).
