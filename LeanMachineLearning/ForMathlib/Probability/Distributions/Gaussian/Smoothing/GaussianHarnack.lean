@@ -115,8 +115,8 @@ theorem inv_mul_log_integral_exp_stdGaussian_add_const_le {E : Type*} [NormedAdd
   · rw [TauCeti.Probability.integral_comp_add_right_stdGaussian (fun z => Real.exp (p * f z))]
     simp only [smul_eq_mul, ← Real.exp_add, add_comm (⟪_, c⟫ - ‖c‖ ^ 2 / 2)]
     refine h2.trans_eq ?_
-    rw [← hr, integral_congr_ae (ae_of_all _ e1), integral_mul_const, hone, one_mul, Real.log_exp,
-      hr]
+    simp only [← hr, e1, integral_mul_const, hone, one_mul, Real.log_exp]
+    rw [hr]
     field_simp
     ring
 

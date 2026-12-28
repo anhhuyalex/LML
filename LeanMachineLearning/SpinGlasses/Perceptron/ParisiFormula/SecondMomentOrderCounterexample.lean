@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldSecondMomentOrder
+import Mathlib.Analysis.Complex.ExponentialBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The order of the second moments needs an even function

@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCa
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The last-site expansion of products of overlap factors (Talagrand, Eqs. (1.309)-(1.311))

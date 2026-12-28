@@ -46,7 +46,7 @@ theorem mul_add_sqrt_sub_log_two_le_integral_log_cosh {m H : ℝ} (hm : |m| ≤ 
   have e1 : gaussianReal 0 H = (gaussianReal 0 1).map (√(H : ℝ) * ·) := by
     rw [gaussianReal_map_const_mul, mul_zero, mul_one]
     congr 1
-    exact NNReal.eq (Real.sq_sqrt H.2).symm
+    exact NNReal.eq (Real.sq_sqrt H.coe_nonneg).symm
   rw [TauCeti.Probability.integral_abs_gaussianReal, e1, integral_map (by fun_prop)
     (Measurable.aestronglyMeasurable (by fun_prop))] at h
   simpa only [add_comm e] using h

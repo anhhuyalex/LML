@@ -51,11 +51,12 @@ configurations with the property `p`, with `E a ≤ H (φ a) + D`. If the weight
 configuration is at most the weight of one `b`, divided by the number of configurations, then
 `log ∑ₐ exp (E a) ≤ log ∑_b exp (H b) + (log 2 + D)`. -/
 theorem log_sum_exp_le_add_of_injective_subtype {α β : Type*} [Fintype α] [Nonempty α] [Fintype β]
-    {p : α → Prop} [DecidablePred p] {φ : Subtype p → β} (hφ : Function.Injective φ) {D : ℝ}
+    {p : α → Prop} {φ : Subtype p → β} (hφ : Function.Injective φ) {D : ℝ}
     (hD : 0 ≤ D) {E : α → ℝ} {H : β → ℝ} (h : ∀ a : Subtype p, E a ≤ H (φ a) + D)
     {b : β}
     (hb : ∀ a, ¬p a → E a ≤ H b - Real.log (Fintype.card α)) :
     Real.log (∑ a, Real.exp (E a)) ≤ Real.log (∑ b, Real.exp (H b)) + (Real.log 2 + D) := by
+  classical
   have hbS : Real.exp (H b) ≤ ∑ b, Real.exp (H b) :=
     Finset.single_le_sum (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ b)
   have hpos := (Real.exp_pos (H b)).trans_le hbS

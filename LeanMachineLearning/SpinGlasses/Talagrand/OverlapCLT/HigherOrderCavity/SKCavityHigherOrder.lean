@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmet
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)

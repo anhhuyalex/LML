@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermM
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Higher moments of the empirical variance of `u'` (Talagrand Section 2.5, Theorem 2.5.2)
