@@ -141,8 +141,7 @@ theorem le_randomPerceptronParisiValue_of_forall_exists_le :
       (∫ u in (0 : ℝ)..1, h u * p u) / 2 ≤ randomPerceptronParisiValue ν f α := by
   have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
   have hI := IsIntegrableActivation.of_lipschitzWith hm hL h0
-  rw [← EReal.coe_le_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_lt_one
-      (ae_of_all _ fun θ => (hL θ).isBigO_one_add_abs) hα]
+  rw [← EReal.coe_le_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_lt_one hα]
   refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
   refine hq.le_add_isingEntropy_of_isMonotonePath hh (A := fun v => α *
     (∫ θ, (∫ s in 0..v, parisiDerivSecondMomentOfWeight (f θ) 1 𝔽[p] s) ∂ν -
@@ -167,8 +166,7 @@ theorem randomPerceptronParisiValue_eq_of_forall_exists_le
   refine le_antisymm ?_ ((add_le_add_right hS _).trans ?_)
   · have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
     exact (IsIntegrableActivation.of_lipschitzWith hm hL
-      h0).randomPerceptronParisiValue_le_add_isingEntropy
-        (ae_of_all _ fun θ => (hL θ).isBigO_one_add_abs) hα hp
+      h0).randomPerceptronParisiValue_le_add_isingEntropy hα hp
   · rw [← EReal.coe_add]
     refine EReal.coe_le_coe_iff.2 (le_of_eq_of_le ?_
       (le_randomPerceptronParisiValue_of_forall_exists_le hm hf hD h0 hf' hD₂ hconv hα hp hh hcond))

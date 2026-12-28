@@ -201,7 +201,7 @@ end Moments
 `u ~ ν^r` and the cavity densities `X ~ μ^{r × q}`, of the moments of the field of the `r` terms. -/
 theorem integral_continuousSpinOperator_prod_eq {α : Type*} [MeasurableSpace α] (η : Measure α)
     [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ}
+    [SecondCountableTopology (Lp ℝ 1 η)] {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ}
     {Sθ : T → ℝ} (hθm : Measurable (uncurry θ)) (hθ : ∀ t s, θ t s ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) {R : Type*} [Fintype R] {f : R → α → ℝ}

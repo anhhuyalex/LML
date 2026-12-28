@@ -161,7 +161,7 @@ theorem norm_marginalDensity_sub_eq {f f' : (L → α) → ℝ}
 section Param
 
 variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **Measurability of the marginal density in a parameter.** -/
 theorem measurable_marginalDensity {F : Θ → (L → α) → ℝ}

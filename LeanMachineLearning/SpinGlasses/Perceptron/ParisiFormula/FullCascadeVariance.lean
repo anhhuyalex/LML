@@ -314,9 +314,9 @@ theorem measurePreserving_assembleFullDisorder_prod {S T : Type*} [MeasurableSpa
       (κ.prod (fullDisorderLaw[r, N].prod μ)) :=
   ((MeasurePreserving.id κ).prod
     (((measurePreserving_assembleFullDisorder r N).prod (MeasurePreserving.id μ)).comp
-      ((measurePreserving_prodAssoc _ _ _).symm.comp (measurePreserving_prod_left_comm
-        vertexMarkLaw[N] labelLaw(fun _ => vertexMarkLaw[N]) μ)))).comp
-    (measurePreserving_prod_left_comm _ _ _)
+      ((measurePreserving_prodAssoc _ _ _).symm.comp (measurePreserving_prodLeftComm
+        labelLaw(fun _ => vertexMarkLaw[N]) vertexMarkLaw[N] μ)))).comp
+    (measurePreserving_prodLeftComm _ _ _)
 
 /-- **The cascade part of Lemma 5.2 of OpenAI (2026), averaged over the root data.** The variance,
 over the cascade, of the full-cascade mean log-partition function is at most

@@ -19,10 +19,10 @@ Let `f θ` be a random activation function, where `θ` has the law `ν`, and whi
 integrability conditions `SpinGlasses.IsIntegrableActivation` of `RandomActivationValue.lean`.
 
 If `f` is replaced by `g`, and the one-pattern free energies differ by at most a Gibbs average of an
-error function `φ`, then the free energies of `M` patterns differ by at most a random variable with
-the mean `M 𝔼 φ`, and the variational values at `α` differ by at most `α 𝔼 φ`. The error function
-is needed, and not only the bound: the Gibbs average of `φ` has the mean `𝔼 φ`, because the
-pattern is independent of the other patterns.
+error function `φ`, then the free energies of `M` patterns differ in mean by at most `M 𝔼 φ`, and
+the variational values at `α` differ by at most `α 𝔼 φ`. The error function is needed, and not only
+the bound: the Gibbs average of `φ` has the mean `𝔼 φ`, because the pattern is independent of the
+other patterns.
 
 ## Main definitions
 
@@ -34,8 +34,10 @@ pattern is independent of the other patterns.
   variational value.
 * `SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le`: the error of the
   mean value of a monotone path.
-* `SpinGlasses.IsActivationReplacement.exists_integrable_abs_isingPatternFreeEnergy_sub_le`: the
-  error of the free energy.
+* `SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le`: the error of the free
+  energy for general patterns.
+* `SpinGlasses.isActivationReplacement_max`, `SpinGlasses.isActivationReplacement_truncation`:
+  replacement by `max f (-J)` and by `min (max f (-J)) K`.
 * `SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp`,
   `SpinGlasses.exists_replacement_bounded`: replacement by bounded functions.
 * `SpinGlasses.isActivationReplacement_of_abs_le`: replacement of a bounded function.
@@ -50,6 +52,27 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {f g φ : Θ → ℝ → ℝ} {α B δ : ℝ}
+
+/-- **Replacement of the energies of the patterns.** Let the patterns be independent with the law
+`ρ`, and let the energies `U` be replaced by `U'`. If the error for one pattern is at most the
+average of `φ` over the configurations, for every law of the configurations, and `𝔼 φ σ ≤ δ` for
+every `σ`, then the free energies of `M` patterns differ in mean by at most `M δ`. -/
+theorem integrable_and_integral_abs_isingPatternFreeEnergy_sub_le {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ρ : Measure 𝒳} [IsProbabilityMeasure ρ] {N : ℕ} {U U' φ : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hU : ∀ σ, Measurable (U σ)) (hU' : ∀ σ, Measurable (U' σ)) (hφ0 : ∀ σ x, 0 ≤ φ σ x)
+    (hφ : ∀ σ, Integrable (φ σ) ρ) (hδ : ∀ σ, ∫ x, φ σ x ∂ρ ≤ δ)
+    (h : ∀ x (P : Measure (Fin N → ℤˣ)) [IsProbabilityMeasure P],
+      |Real.log (∫ σ, Real.exp (U' σ x) ∂P) - Real.log (∫ σ, Real.exp (U σ x) ∂P)| ≤
+        ∫ σ, φ σ x ∂P) (M : ℕ) :
+    Integrable (fun x => isingPatternFreeEnergy U' x - isingPatternFreeEnergy U x)
+        (Measure.pi fun _ : Fin M => ρ) ∧
+      ∫ x, |isingPatternFreeEnergy U' x - isingPatternFreeEnergy U x|
+        ∂(Measure.pi fun _ : Fin M => ρ) ≤ M * δ := by
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
+    integrable_and_integral_abs_log_sum_exp_sub_le (μ := fun _ : Fin M => ρ) (g := fun _ => U)
+      (g' := fun _ => U') (fun _ => hU) (fun _ => hU') (φ := fun _ => φ) (fun _ => hφ0)
+      (fun _ => hφ) (δ := fun _ => δ) (fun _ => hδ) (fun _ => h) fun _ => -Real.log (2 ^ N)
 
 /-- **Replacement of a random activation function.** The function `φ ≥ 0` is integrable, and it
 controls the error if `f` is replaced by `g`: for one pattern and every probability measure on the
@@ -92,48 +115,79 @@ theorem abs_randomPerceptronParisiValue_sub_le [SFinite ν] (h : IsActivationRep
     sub_le_iff_le_add'.2 (isingParisiValue_le_add hF hG fun k ζ q hq hq1 => by
       linarith [(abs_le.1 (key k ζ q hq hq1)).1])⟩
 
-/-- **The error of the mean value of a monotone path** is at most the mean of the error function,
-for bounded activation functions. -/
-theorem abs_integral_monotonePathRecursion_sub_le [IsFiniteMeasure ν]
-    (h : IsActivationReplacement ν f g φ) (hf : Measurable (uncurry f))
-    (hg : Measurable (uncurry g)) (hfB : ∀ θ x, |f θ x| ≤ B) (hgB : ∀ θ x, |g θ x| ≤ B)
-    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
+/-- For almost every type, the error of the value of every monotone path is at most the Gaussian
+mean of the error function. -/
+theorem ae_abs_monotonePathRecursion_sub_le (h : IsActivationReplacement ν f g φ) :
+    ∀ᵐ θ ∂ν, ∀ q : ℝ → ℝ, IsMonotonePath 1 q →
+      |monotonePathRecursion (g θ) 1 q - monotonePathRecursion (f θ) 1 q| ≤
+        ∫ y, φ θ y ∂gaussianReal 0 1 :=
+  h.ae_abs_stepPathRecursion_sub_le.mono fun _ hθ _ hq =>
+    abs_monotonePathRecursion_sub_le_of_forall_stepPath hθ hq
+
+/-- **The error of the mean value of a monotone path** is at most the mean of the error function. -/
+theorem abs_integral_monotonePathRecursion_sub_le [SFinite ν] (h : IsActivationReplacement ν f g φ)
+    (hf : IsIntegrableActivation ν f) (hg : IsIntegrableActivation ν g) {q : ℝ → ℝ}
+    (hq : IsMonotonePath 1 q) :
     |(∫ θ, monotonePathRecursion (g θ) 1 q ∂ν) - ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν| ≤
       ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) := by
-  rw [← integral_sub (integrable_monotonePathRecursion_left hg hgB hq)
-    (integrable_monotonePathRecursion_left hf hfB hq), integral_prod _ h.integrable]
-  refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+  rw [← integral_sub (hg.integrable_monotonePathRecursion hq)
+    (hf.integrable_monotonePathRecursion hq), integral_prod _ h.integrable]
+  exact abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
     (ae_of_all _ fun _ => abs_nonneg _) h.integrable.integral_prod_left
-      (h.ae_abs_stepPathRecursion_sub_le.mono fun θ hθ => ?_))
-  exact abs_monotonePathRecursion_sub_le_of_forall_stepPath hf.of_uncurry_left
-    (isBigO_one_add_abs_of_forall_abs_le (hfB θ)) hg.of_uncurry_left
-      (isBigO_one_add_abs_of_forall_abs_le (hgB θ)) hθ hq
+      (h.ae_abs_monotonePathRecursion_sub_le.mono fun θ hθ => hθ q hq))
 
-/-- **The error of the free energy** with `M` patterns is at most a random variable with a mean of
-at most `M 𝔼 φ`. -/
-theorem exists_integrable_abs_isingPatternFreeEnergy_sub_le [IsProbabilityMeasure ν]
+/-- The error function controls the difference of the two activation functions at every point. -/
+theorem abs_sub_le (h : IsActivationReplacement ν f g φ) (θ : Θ) (y : ℝ) :
+    |g θ y - f θ y| ≤ φ θ y := by
+  simpa using h.abs_log_integral_exp_sub_le θ (fun _ : Fin 0 → ℤˣ => y) (Measure.dirac 1)
+
+/-- **Replacement and functions of the type.** If `g` replaces `f` with the error function `φ`, then
+`g θ y + k' θ` replaces `f θ y + k θ` with the error function `φ θ y + |k' θ - k θ|`. -/
+theorem add_const [SFinite ν] (h : IsActivationReplacement ν f g φ)
+    (hf : IsIntegrableActivation ν f) (hg : IsIntegrableActivation ν g) {k k' : Θ → ℝ}
+    (hk : Integrable k ν) (hk' : Integrable k' ν) :
+    IsActivationReplacement ν (fun θ y => f θ y + k θ) (fun θ y => g θ y + k' θ)
+      fun θ y => φ θ y + |k' θ - k θ| where
+  nonneg θ y := add_nonneg (h.nonneg θ y) (abs_nonneg _)
+  integrable := h.integrable.add ((hk'.sub hk).abs.comp_fst _)
+  abs_log_integral_exp_sub_le {N} θ u P _ := by
+    have hlog (F : (Fin N → ℤˣ) → ℝ) (c : ℝ) : Real.log (∫ σ, Real.exp (F σ + c) ∂P) =
+        Real.log (∫ σ, Real.exp (F σ) ∂P) + c := by
+      simp only [Real.exp_add, integral_mul_const]
+      rw [Real.log_mul (integral_exp_pos .of_finite).ne' (Real.exp_ne_zero _), Real.log_exp]
+    rw [hlog, hlog, add_sub_add_comm, integral_add .of_finite .of_finite]
+    simp only [integral_const, probReal_univ, one_smul]
+    exact (abs_add_le _ _).trans (add_le_add_left (h.abs_log_integral_exp_sub_le θ u P) _)
+  ae_abs_stepPathRecursion_sub_le := by
+    filter_upwards [h.ae_abs_stepPathRecursion_sub_le, h.integrable.prod_right_ae,
+      hf.integrable.prod_right_ae, hf.ae_integrable_exp, hg.integrable.prod_right_ae,
+      hg.ae_integrable_exp] with θ h1 h2 h3 h4 h5 h6 j ζ q hq hq1
+    rw [stepPathRecursion_add_const_of_integrable hf.measurable.of_uncurry_left (T := 1)
+        (by simpa using h3) (by simpa using h4) hq hq1,
+      stepPathRecursion_add_const_of_integrable hg.measurable.of_uncurry_left (T := 1)
+        (by simpa using h5) (by simpa using h6) hq hq1,
+      add_sub_add_comm, integral_add (f := φ θ) h2 (integrable_const _)]
+    simp only [integral_const, probReal_univ, one_smul]
+    exact (abs_add_le _ _).trans (add_le_add_left (h1 j ζ q hq hq1) _)
+
+/-- **The error of the free energy** with `M` patterns has a mean of at most `M 𝔼 φ`. -/
+theorem integrable_and_integral_abs_isingPatternFreeEnergy_sub_le [IsProbabilityMeasure ν]
     (h : IsActivationReplacement ν f g φ) (hf : Measurable (uncurry f))
     (hg : Measurable (uncurry g)) {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
-    ∃ Ψ : (Fin M → Θ × (Fin N → ℝ)) → ℝ,
-      Integrable Ψ (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
-      (∀ x, |isingPatternFreeEnergy typedEnergy[N, g] x -
-        isingPatternFreeEnergy typedEnergy[N, f] x| ≤ Ψ x) ∧
-      ∫ x, Ψ x ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤
+    Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, g] x -
+        isingPatternFreeEnergy typedEnergy[N, f] x)
+          (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
+      ∫ x, |isingPatternFreeEnergy typedEnergy[N, g] x -
+        isingPatternFreeEnergy typedEnergy[N, f] x|
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤
         M * ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) := by
   have hmp (σ : Fin N → ℤˣ) := (MeasurePreserving.id ν).prod (measurePreserving_patternField hN σ)
-  have key := exists_integrable_abs_log_sum_exp_sub_le
-    (μ := fun _ : Fin M => typedPatternLaw[ν, N])
-    (g := fun _ (σ : Fin N → ℤˣ) x => typedEnergy[N, f] σ x)
-    (g' := fun _ σ x => typedEnergy[N, g] σ x) (fun _ σ => measurable_typedEnergy hf σ)
-    (fun _ σ => measurable_typedEnergy hg σ) (φ := fun _ σ x => typedEnergy[N, φ] σ x)
-    (fun _ _ _ => h.nonneg _ _)
-    (fun _ σ => (hmp σ).integrable_comp_of_integrable h.integrable)
-    (δ := fun _ => ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)))
-    (fun _ σ => ((hmp σ).integral_comp_of_aestronglyMeasurable h.integrable.1).le)
-    (fun _ x P _ => h.abs_log_integral_exp_sub_le x.1 (fun σ => patternField[N, σ, x.2]) P)
-    fun _ => -Real.log (2 ^ N)
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using key
+  exact SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le
+    (fun σ => measurable_typedEnergy hf σ) (fun σ => measurable_typedEnergy hg σ)
+    (φ := typedEnergy[N, φ]) (fun _ _ => h.nonneg _ _)
+    (fun σ => (hmp σ).integrable_comp_of_integrable h.integrable)
+    (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable h.integrable.1).le)
+    (fun x P _ => h.abs_log_integral_exp_sub_le x.1 (fun σ => patternField[N, σ, x.2]) P) M
 
 end IsActivationReplacement
 
@@ -171,6 +225,50 @@ theorem isActivationReplacement_of_abs_le [IsProbabilityMeasure ν] (hf : Measur
     simpa only [Real.sqrt_one, one_mul] using abs_stepPathRecursion_sub_le_of_abs_le
       hf.of_uncurry_left hg.of_uncurry_left (hfB θ) (hgB θ) hq hq1
 
+/-- **Replacement by the lower truncation.** The function `f` can be replaced by `max f (-J)`, with
+the error function `(-J - f)⁺`. No integrability of `exp f θ (G)` over the types is needed. -/
+theorem isActivationReplacement_max [IsFiniteMeasure ν] (hf : IsIntegrableActivation ν f) (J : ℝ) :
+    IsActivationReplacement ν f (fun θ y => max (f θ y) (-J)) fun θ y => max (-J - f θ y) 0 := by
+  refine ⟨fun _ _ => le_max_right _ _,
+    ((integrable_const _).sub hf.integrable).sup (integrable_const 0), fun {N} θ v P _ => ?_, ?_⟩
+  · have h := log_integral_exp_max_sub_mem_Icc (μ := P) (f := fun σ => f θ (v σ))
+      Measurable.of_discrete.aemeasurable (J := J) .of_finite .of_finite
+    exact (abs_of_nonneg h.1).trans_le h.2
+  · filter_upwards [hf.ae_integrable_sqrt_one] with θ hθ k ζ q hq hq1
+    have h := stepPathRecursion_max_sub_mem_Icc hf.measurable.of_uncurry_left hθ.1 hθ.2 J hq hq1
+    simpa only [Real.sqrt_one, one_mul] using (abs_of_nonneg h.1).trans_le h.2
+
+/-- **Replacement by the truncated function.** If `exp f θ (G)` is integrable over `(θ, G)`, then
+`f` can be replaced by `min (max f (-J)) K`. The error function is the sum of the error `(-J - f)⁺`
+of the lower truncation and `exp J` times the error of the upper truncation for the exponentials. -/
+theorem isActivationReplacement_truncation [IsProbabilityMeasure ν]
+    (hf : IsIntegrableActivation ν f)
+    (he : Integrable (fun z => Real.exp (uncurry f z)) (ν.prod (gaussianReal 0 1))) {J K : ℝ}
+    (hJK : -J ≤ K) :
+    IsActivationReplacement ν f (fun θ y => min (max (f θ y) (-J)) K) fun θ y =>
+      max (-J - f θ y) 0 +
+        Real.exp J * (Real.exp (max (f θ y) (-J)) - Real.exp (min (max (f θ y) (-J)) K)) := by
+  obtain ⟨hui, hue⟩ := integrable_max_and_integrable_exp_max hf.integrable he (-J)
+  refine ⟨fun θ y => add_nonneg (le_max_right _ _) (mul_nonneg (Real.exp_pos _).le
+    (sub_nonneg.2 (Real.exp_le_exp.2 (min_le_left _ _)))),
+    (((integrable_const _).sub hf.integrable).sup (integrable_const 0)).add
+      ((hue.sub (integrable_exp_min hui.aemeasurable hue K)).const_mul _),
+    fun {N} θ v P _ => ?_, ?_⟩
+  · have h1 := log_integral_exp_max_sub_mem_Icc (μ := P) (f := fun σ => f θ (v σ))
+      Measurable.of_discrete.aemeasurable (J := J) .of_finite .of_finite
+    have h2 := log_integral_exp_sub_mem_Icc_of_le (μ := P) (f := fun σ => max (f θ (v σ)) (-J))
+      (g := fun σ => min (max (f θ (v σ)) (-J)) K) Measurable.of_discrete.aemeasurable .of_finite
+      (fun _ => le_min (le_max_right _ _) hJK) fun _ => min_le_left _ _
+    rw [integral_add .of_finite .of_finite, integral_const_mul, abs_le]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  · filter_upwards [hf.integrable.prod_right_ae, hf.ae_integrable_exp] with θ h1 h2 k ζ q hq hq1
+    have h5 := abs_stepPathRecursion_truncation_sub_le (hf.measurable.of_uncurry_left (x := θ))
+      (T := 1) (by simpa using h1) (by simpa using h2) hJK hq hq1
+    obtain ⟨h3, h4⟩ := integrable_max_and_integrable_exp_max h1 h2 (-J)
+    simp only [Real.sqrt_one, one_mul, ← integral_const_mul (Real.exp J)] at h5
+    exact h5.trans_eq (integral_add (((integrable_const _).sub h1).sup (integrable_const 0))
+      ((h4.sub (integrable_exp_min h3.aemeasurable h4 K)).const_mul _)).symm
+
 /-- **Bounded activation functions are enough** if `exp f θ (G)` is integrable over `(θ, G)`: the
 function `f` is replaced by `min (max f (-J)) K` for large `J` and `K`. -/
 theorem exists_replacement_bounded [IsProbabilityMeasure ν] (hf : IsIntegrableActivation ν f)
@@ -178,54 +276,19 @@ theorem exists_replacement_bounded [IsProbabilityMeasure ν] (hf : IsIntegrableA
     (hδ : 0 < δ) :
     ∃ (g φ : Θ → ℝ → ℝ) (C : ℝ), Measurable (uncurry g) ∧ (∀ θ x, |g θ x| ≤ C) ∧
       IsActivationReplacement ν f g φ ∧ ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) ≤ δ := by
-  -- the lower truncation
-  obtain ⟨J, hJ, hJ0⟩ := (((tendsto_integral_max_neg_sub_atTop
-    hf.integrable).eventually_le_const (half_pos hδ)).and (eventually_ge_atTop 0)).exists
-  let u (θ : Θ) (y : ℝ) : ℝ := max (f θ y) (-J)
-  have hum : Measurable (uncurry u) := hf.measurable.max measurable_const
-  obtain ⟨hui, hue⟩ := integrable_max_and_integrable_exp_max hf.integrable he (-J)
-  -- the upper truncation
-  obtain ⟨K, hK, hK0⟩ := ((((tendsto_integral_exp_sub_exp_min_atTop hum.aemeasurable
+  obtain ⟨J, hJ⟩ := ((tendsto_integral_max_neg_sub_atTop
+    hf.integrable).eventually_le_const (half_pos hδ)).exists
+  have hum : Measurable fun z => max (uncurry f z) (-J) := hf.measurable.max measurable_const
+  have hue := (integrable_max_and_integrable_exp_max hf.integrable he (-J)).2
+  obtain ⟨K, hK, hJK⟩ := ((((tendsto_integral_exp_sub_exp_min_atTop hum.aemeasurable
     hue).const_mul (Real.exp J)).eventually_le_const (u := δ / 2) (by simpa using hδ)).and
-      (eventually_ge_atTop 0)).exists
-  let g (θ : Θ) (y : ℝ) : ℝ := min (u θ y) K
-  have hgm : Measurable (uncurry g) := hum.min measurable_const
-  have hgu (θ : Θ) (y : ℝ) : g θ y ≤ u θ y := min_le_left _ _
-  have hgJ (θ : Θ) (y : ℝ) : -J ≤ g θ y := le_min (le_max_right _ _) (by linarith)
-  have hgC (θ : Θ) (y : ℝ) : |g θ y| ≤ J + K :=
-    abs_le.2 ⟨by linarith [hgJ θ y], by linarith [min_le_right (u θ y) K]⟩
-  have hge : Integrable (fun z => Real.exp (uncurry g z)) (ν.prod (gaussianReal 0 1)) :=
-    hue.mono' hgm.exp.aestronglyMeasurable (ae_of_all _ fun z => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_exp.2 (hgu _ _))
-  let φ (θ : Θ) (y : ℝ) : ℝ := max (-J - f θ y) 0 +
-    Real.exp J * (Real.exp (u θ y) - Real.exp (g θ y))
-  have hri : Integrable (fun z => max (-J - uncurry f z) 0) (ν.prod (gaussianReal 0 1)) :=
-    ((integrable_const _).sub hf.integrable).sup (integrable_const 0)
-  have hφi : Integrable (uncurry φ) (ν.prod (gaussianReal 0 1)) :=
-    hri.add ((hue.sub hge).const_mul _)
-  refine ⟨g, φ, J + K, hgm, hgC, ⟨fun θ y => add_nonneg (le_max_right _ _)
-    (mul_nonneg (Real.exp_pos _).le (sub_nonneg.2 (Real.exp_le_exp.2 (hgu θ y)))), hφi,
-      fun {N} θ v P _ => ?_, ?_⟩, ?_⟩
-  · have h1 := log_integral_exp_max_sub_mem_Icc (μ := P) (f := fun σ => f θ (v σ))
-      Measurable.of_discrete.aemeasurable (J := J) .of_finite .of_finite
-    have h2 := log_integral_exp_sub_mem_Icc_of_le (μ := P) (f := fun σ => u θ (v σ))
-      (g := fun σ => g θ (v σ)) Measurable.of_discrete.aemeasurable .of_finite
-      (fun _ => hgJ _ _) fun _ => hgu _ _
-    rw [integral_add .of_finite .of_finite, integral_const_mul, abs_le]
-    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-  · filter_upwards [hf.integrable.prod_right_ae, hf.ae_integrable_exp] with θ h1 h2 k ζ q hq hq1
-    have h5 := abs_stepPathRecursion_truncation_sub_le (hf.measurable.of_uncurry_left (x := θ))
-      (T := 1) (by simpa using h1) (by simpa using h2) (J := J) (K := K) (by linarith) hq hq1
-    obtain ⟨-, h4⟩ := integrable_max_and_integrable_exp_max h1 h2 (-J)
-    have h6 : Integrable (fun y => Real.exp (g θ y)) (gaussianReal 0 1) :=
-      h4.mono' hgm.of_uncurry_left.exp.aestronglyMeasurable (ae_of_all _ fun y => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_exp.2 (hgu _ _))
-    simp only [Real.sqrt_one, one_mul, ← integral_const_mul (Real.exp J)] at h5
-    exact h5.trans_eq (integral_add (((integrable_const _).sub h1).sup (integrable_const 0))
-      ((h4.sub h6).const_mul _)).symm
-  · refine (integral_add hri ((hue.sub hge).const_mul (Real.exp J))).trans_le ?_
-    rw [integral_const_mul]
-    exact (add_le_add hJ hK).trans_eq (add_halves δ)
+      (eventually_ge_atTop (-J))).exists
+  refine ⟨_, _, max |J| |K|, hum.min measurable_const, fun θ x => abs_min_max_neg_le (f θ x) J K,
+    isActivationReplacement_truncation hf he hJK, ?_⟩
+  refine (integral_add (((integrable_const _).sub hf.integrable).sup (integrable_const 0))
+    ((hue.sub (integrable_exp_min hum.aemeasurable hue K)).const_mul (Real.exp J))).trans_le ?_
+  rw [integral_const_mul]
+  exact (add_le_add hJ hK).trans_eq (add_halves δ)
 
 /-- The logarithm of an exponential mean is controlled by the mean of `|F|`, by the exponential mean
 divided by a number `c > 0`, and by `|log c|`. The bound is an average, for every law `P`. -/
@@ -305,6 +368,22 @@ theorem integrable_abs_add_div_add [IsProbabilityMeasure ν] (hf : IsIntegrableA
   refine (integral_add (h1.abs.add (h2.div_const (c θ))) (integrable_const _)).trans ?_
   rw [integral_add' h1.abs (h2.div_const (c θ)), h3]
   simp only [integral_const, probReal_univ, one_smul]
+
+/-- **The integrability conditions as a decomposition.** If `f` satisfies the integrability
+conditions, then `f θ y = k θ + b θ y`, where `k` is integrable, and `exp b θ (G)` is integrable
+over the type and the field. Here `k θ` is the annealed value of `f θ`. -/
+theorem exists_eq_add [IsProbabilityMeasure ν] (hf : IsIntegrableActivation ν f) :
+    ∃ (k : Θ → ℝ) (b : Θ → ℝ → ℝ), Integrable k ν ∧
+      Integrable (fun z => Real.exp (uncurry b z)) (ν.prod (gaussianReal 0 1)) ∧
+        ∀ θ y, f θ y = k θ + b θ y := by
+  obtain ⟨c, hcm, hc, hcc⟩ := hf.exists_measurable_pos_ae_eq
+  have hm := hf.measurable
+  refine ⟨fun θ => Real.log (c θ), fun θ y => f θ y - Real.log (c θ), hf.integrable_log.congr
+    (hcc.mono fun θ hθ => (congrArg Real.log hθ).symm), (hf.integrable_abs_add_div_add hcm hc
+      hcc).1.mono' (by fun_prop) (ae_of_all _ fun z => ?_), fun θ y => (add_sub_cancel _ _).symm⟩
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  simp only [uncurry, Real.exp_sub, Real.exp_log (hc _)]
+  linarith [abs_nonneg (f z.1 z.2), abs_nonneg (Real.log (c z.1))]
 
 /-- For almost every type, the value of every step path is at most `𝔼 |f θ (G)| + |log c θ|` in
 absolute value, where `c θ` is the exponential mean of `f θ`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Continuity
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -68,7 +69,7 @@ theorem tendsto_pi_measure_of_ae_eventually_mem {X κ : Type*} [MeasurableSpace 
     (fun k => prob_le_one)
   have hr : MeasurePreserving (fun (ω : ℕ → X) (i : Fin (N k)) => ω i) P
       (Measure.pi fun _ => ν) :=
-    measurePreserving_infinitePi_comp_injective (fun _ => ν) Fin.val_injective
+    TauCeti.measurePreserving_infinitePi_pi_comp_of_injective (fun _ => ν) Fin.val_injective
   rw [← hr.map_eq]
   exact Measure.le_map_apply hr.aemeasurable _
 

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Replica Gibbs averages against the second moment of a dominating observable

@@ -30,6 +30,8 @@ of the second moments of `h`. For `m = 0` the conjugate is the Ising entropy.
   for bounded paths.
 * `SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto`: the conjugate at a
   limit of paths, for a fixed external field.
+* `SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto`: lower semicontinuity
+  in the magnetization and the path.
 
 ## References
 
@@ -244,5 +246,20 @@ theorem stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto {T' C c e' 
     (fun D => (hD D).congr fun n => ?_) ha hH hc1 ?_
   · simp only [stepPathVariation_def, he']
   · simpa using hc1.sub (tendsto_magnetizationFieldFunctional_sub hh hC hm hmn hslope)
+
+/-- **The conjugate is lower semicontinuous in the magnetization and the path together.** Let the
+magnetizations `m n` converge to `m' ∈ (-1, 1)`, and let the bounded monotone paths `q n` converge
+to `p` almost everywhere on `(0, 1)`. If the conjugate at `m n` and `q n` is at most `c n`, and
+`c n → c'`, then the conjugate at `m'` and `p` is at most `c'`. -/
+theorem stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto {T m' : ℝ} {m : ℕ → ℝ}
+    (hm' : m' ∈ Ioo (-1) 1) (hm : Tendsto m atTop (𝓝 m')) {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
+    (hq : ∀ n, IsMonotonePath T (q n))
+    (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u)))
+    {c : ℕ → EReal} {c' : EReal} (hc : Tendsto c atTop (𝓝 c')) (h : ∀ᶠ n in atTop,
+      stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h (m n)) (q n) ≤ c n) :
+    stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h m') p ≤ c' :=
+  stepPathConjugate_le_of_ae_tendsto (Ln := fun n k ζ h => magnetizationFieldFunctional k ζ h (m n))
+    (fun {k ζ g} _ => ((continuousOn_magnetizationFieldFunctional k ζ g).continuousAt
+      (isOpen_Ioo.mem_nhds hm')).tendsto.comp hm) hq hlim hc h
 
 end SpinGlasses

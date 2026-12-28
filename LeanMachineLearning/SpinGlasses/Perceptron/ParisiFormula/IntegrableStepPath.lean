@@ -25,6 +25,7 @@ decreases in the order of the tail integrals.
 * `SpinGlasses.eventually_forall_abs_stepPathRecursion_truncation_sub_le`: the uniform limit.
 * `SpinGlasses.abs_stepPathRecursion_sub_le_of_abs_le`: for functions with values in `[-B, B]`, the
   value is Lipschitz in `L¹` with the constant `exp (2 B)`.
+* `SpinGlasses.stepPathRecursion_congr_of_ae_eq`: the value depends on `f` only up to null sets.
 * `SpinGlasses.exists_pos_forall_abs_stepPathRecursion_sub_lt_of_integrable`: uniform continuity.
 * `SpinGlasses.stepPathRecursion_le_of_forall_integral_le_of_integrable`: the tail order.
 
@@ -138,6 +139,35 @@ theorem abs_stepPathRecursion_sub_le_of_abs_le {g : ℝ → ℝ} {B : ℝ} (hf :
     simpa only [min_comm, abs_sub_comm] using sub_min_le_abs_sub (g y) (f y)
   exact abs_le.2 ⟨by linarith [h1.2, h2.1], by linarith [h1.1, h2.2]⟩
 
+/-- **The value of a step path depends only on the function up to null sets:** two measurable
+functions with `f(√T G) = g(√T G)` almost surely have the same value, if `f(√T G)` and
+`exp f(√T G)` are integrable. -/
+theorem stepPathRecursion_congr_of_ae_eq {g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (hfg : (fun y => f (√T * y)) =ᵐ[gaussianReal 0 1] fun y => g (√T * y))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    stepPathRecursion f T k ζ q = stepPathRecursion g T k ζ q := by
+  have hgi := hfi.congr hfg
+  have hge := hfe.congr (hfg.mono fun y hy => congrArg Real.exp hy)
+  refine eq_of_forall_dist_le fun ε hε => ?_
+  have hev := (eventually_forall_abs_stepPathRecursion_truncation_sub_le hf hfi hfe
+    (half_pos hε)).and (eventually_forall_abs_stepPathRecursion_truncation_sub_le hg hgi hge
+      (half_pos hε))
+  obtain ⟨J, hJf, hJg⟩ := hev.exists
+  obtain ⟨K, hKf, hKg⟩ := (hJf.and hJg).exists
+  have hb (x : ℝ) : |min (max x (-J)) K| ≤ max |J| |K| :=
+    abs_min_max_neg_le x J K
+  have h3 := abs_stepPathRecursion_sub_le_of_abs_le (B := max |J| |K|)
+    ((hf.max measurable_const).min measurable_const) ((hg.max measurable_const).min
+      measurable_const) (fun x => hb (f x)) (fun x => hb (g x)) h hT
+  rw [integral_eq_zero_of_ae (hfg.mono fun y hy => by simp [hy]), mul_zero] at h3
+  rw [Real.dist_eq]
+  have h1 := abs_le.1 (hKf k ζ q h hT)
+  have h2 := abs_le.1 (hKg k ζ q h hT)
+  have h3 := abs_le.1 h3
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 /-- For every `ε > 0` there is a bounded measurable function such that its values differ from the
 values for `f` by at most `ε`, for all step paths. -/
 theorem exists_bounded_forall_abs_stepPathRecursion_sub_le (hf : Measurable f)
@@ -148,10 +178,8 @@ theorem exists_bounded_forall_abs_stepPathRecursion_sub_le (hf : Measurable f)
         |stepPathRecursion g T k ζ q - stepPathRecursion f T k ζ q| ≤ ε := by
   obtain ⟨J, hJ⟩ := (eventually_forall_abs_stepPathRecursion_truncation_sub_le hf hfi hfe hε).exists
   obtain ⟨K, hK⟩ := hJ.exists
-  refine ⟨_, max |J| |K|, (hf.max measurable_const).min measurable_const, fun x => ?_, hK⟩
-  exact abs_le.2 ⟨le_min ((neg_le_neg ((le_abs_self J).trans (le_max_left _ _))).trans
-    (le_max_right _ _)) ((neg_le_neg (le_max_right _ _)).trans (neg_abs_le K)),
-    (min_le_right _ _).trans ((le_abs_self K).trans (le_max_right _ _))⟩
+  refine ⟨_, max |J| |K|, (hf.max measurable_const).min measurable_const,
+    fun x => abs_min_max_neg_le (f x) J K, hK⟩
 
 /-- **The value of the recursion is uniformly continuous in `L¹`** if `f(√T G)` and `exp f(√T G)`
 are integrable. The modulus of continuity does not depend on the step paths or their partitions. -/

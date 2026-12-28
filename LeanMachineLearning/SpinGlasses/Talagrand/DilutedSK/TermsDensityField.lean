@@ -122,7 +122,7 @@ theorem termsDensityField_mem (hθm : ∀ s, Measurable (θ s)) {Sθ : T → ℝ
 section Measurability
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {Sθ : T → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {Sθ : T → ℝ}
 
 /-- **The field is measurable in the marks and the cavity densities.** -/
 theorem measurable_termsDensityField (hθm : Measurable (Function.uncurry θ))
@@ -209,7 +209,7 @@ end Measurability
 section Prefix
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {Sθ : T → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {Sθ : T → ℝ}
 
 /-- **The law of the field of `r` clauses under the i.i.d. arrays.** -/
 theorem map_fieldAt_clip_eq_map_pi_termsDensityField (hθm : Measurable (Function.uncurry θ))

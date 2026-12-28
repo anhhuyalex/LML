@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityBelowFirstMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveMaxBound
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The capacity bound for hard constraints
@@ -67,12 +68,9 @@ theorem measureReal_gaussianReal_add_mul_mem_eq_zero_iff (hC : MeasurableSet C) 
     (hc : c ≠ 0) : (gaussianReal 0 1).real {ξ | a + c * ξ ∈ C} = 0 ↔ gaussianReal 0 1 C = 0 := by
   obtain ⟨m, v, hv, hm⟩ : ∃ m v, v ≠ 0 ∧
       (gaussianReal 0 1).map (fun ξ => a + c * ξ) = gaussianReal m v := by
-    refine ⟨c * 0 + a, .mk (c ^ 2) (sq_nonneg _) * 1, ?_, ?_⟩
-    · rw [mul_one, ne_eq, ← NNReal.coe_eq_zero]
-      exact pow_ne_zero 2 hc
-    · rw [← gaussianReal_map_const_add, ← gaussianReal_map_const_mul, Measure.map_map (by fun_prop)
-        (by fun_prop)]
-      rfl
+    refine ⟨_, _, ?_, TauCeti.Probability.gaussianReal_map_const_add_const_mul 0 1 a c⟩
+    rw [mul_one, ne_eq, ← NNReal.coe_eq_zero]
+    exact pow_ne_zero 2 hc
   have e : gaussianReal 0 1 {ξ | a + c * ξ ∈ C} = gaussianReal m v C := by
     rw [← hm, Measure.map_apply (by fun_prop) hC]
     rfl

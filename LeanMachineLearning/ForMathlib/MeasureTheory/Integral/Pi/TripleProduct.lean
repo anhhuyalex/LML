@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals over a product of three measures
@@ -45,15 +46,6 @@ theorem integral_prod_prod_eq_smul {𝕜 E : Type*} [RCLike 𝕜] [NormedAddComm
   rw [integral_congr_ae h, integral_prod_smul F (fun x : α₂ × α₃ => G x.1 • H x.2),
     integral_prod_smul G H]
 
-/-- The exchange of the last two factors in a product of three measures. -/
-theorem measurePreserving_prod_right_comm (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃)
-    [SFinite μ₁] [SFinite μ₂] [SFinite μ₃] :
-    MeasurePreserving (fun p : (α₁ × α₂) × α₃ => ((p.1.1, p.2), p.1.2)) ((μ₁.prod μ₂).prod μ₃)
-      ((μ₁.prod μ₃).prod μ₂) :=
-  (measurePreserving_prodAssoc μ₁ μ₃ μ₂).symm.comp
-    (((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap).comp
-      (measurePreserving_prodAssoc μ₁ μ₂ μ₃))
-
 /-- **Dropping the last of three independent variables.** The integrand is arbitrary. -/
 theorem integral_prod_prod_fst_fst {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃) [SFinite μ₁] [SFinite μ₂]
@@ -80,7 +72,7 @@ theorem measurePreserving_prod_prod_right_comm {α₄ : Type*} [MeasurableSpace 
     MeasurePreserving (fun p : α₁ × (α₂ × α₃) × α₄ => ((p.1, p.2.1.2, p.2.2), p.2.1.1))
       (μ₁.prod ((μ₂.prod μ₃).prod μ₄)) ((μ₁.prod (μ₃.prod μ₄)).prod μ₂) :=
   (measurePreserving_prodAssoc μ₁ (μ₃.prod μ₄) μ₂).symm.comp
-    ((MeasurePreserving.id μ₁).prod ((measurePreserving_prod_right_comm μ₃ μ₂ μ₄).comp
+    ((MeasurePreserving.id μ₁).prod ((measurePreserving_prodRightComm μ₃ μ₂ μ₄).comp
       (Measure.measurePreserving_swap.prod (MeasurePreserving.id μ₄))))
 
 /-- **Fubini's theorem for three variables, with the first one integrated last.**  If `f` is
@@ -102,26 +94,17 @@ theorem Integrable.integral_prod_prod_right_comm {E : Type*} [NormedAddCommGroup
     [NormedSpace ℝ E] {f : (α₁ × α₂) × α₃ → E} (hf : Integrable f ((μ₁.prod μ₂).prod μ₃)) :
     ∫ x, f x ∂((μ₁.prod μ₂).prod μ₃) =
       ∫ y, ∫ x, f ((y.1, x), y.2) ∂μ₂ ∂(μ₁.prod μ₃) := by
-  have h := measurePreserving_prod_right_comm μ₁ μ₃ μ₂
+  have h := measurePreserving_prodRightComm μ₁ μ₃ μ₂
   rw [← h.map_eq] at hf ⊢
   rw [integral_map h.aemeasurable hf.aestronglyMeasurable]
   exact integral_prod _ (hf.comp_measurable h.measurable)
-
-/-- The exchange of the first two factors in a product of three measures. -/
-theorem measurePreserving_prod_left_comm (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃)
-    [SFinite μ₁] [SFinite μ₂] [SFinite μ₃] :
-    MeasurePreserving (fun p : α₂ × α₁ × α₃ => (p.2.1, p.1, p.2.2)) (μ₂.prod (μ₁.prod μ₃))
-      (μ₁.prod (μ₂.prod μ₃)) :=
-  (measurePreserving_prodAssoc μ₁ μ₂ μ₃).comp
-    ((Measure.measurePreserving_swap.prod (MeasurePreserving.id μ₃)).comp
-      (measurePreserving_prodAssoc μ₂ μ₁ μ₃).symm)
 
 /-- **Fubini's theorem for three variables: exchanging the outer variable with the first inner
 one.** -/
 theorem Integrable.integral_integral_prod_left_comm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f : α₁ × α₂ × α₃ → E} (hf : Integrable f (μ₁.prod (μ₂.prod μ₃))) :
     ∫ a, ∫ z, f (a, z) ∂(μ₂.prod μ₃) ∂μ₁ = ∫ b, ∫ z, f (z.1, b, z.2) ∂(μ₁.prod μ₃) ∂μ₂ := by
-  have h := measurePreserving_prod_left_comm μ₁ μ₂ μ₃
+  have h := measurePreserving_prodLeftComm μ₂ μ₁ μ₃
   rw [← integral_prod _ hf]
   rw [← h.map_eq] at hf ⊢
   rw [integral_map h.aemeasurable hf.aestronglyMeasurable]

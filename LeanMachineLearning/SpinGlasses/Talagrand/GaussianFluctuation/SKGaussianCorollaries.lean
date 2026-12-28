@@ -34,22 +34,6 @@ open scoped BigOperators ContDiff Matrix
 
 attribute [local instance] Fintype.ofFinite
 
-theorem integral_exp_scaled_gaussianReal_zero_one (c v : ℝ) :
-    ∫ t, Real.exp (c * (v * t)) ∂(gaussianReal 0 1) = Real.exp (c ^ 2 * v ^ 2 / 2) := by
-  have heq : (fun t => Real.exp (c * (v * t))) = fun t => Real.exp ((c * v) * t) := by
-    ext t; ring_nf
-  rw [heq, integral_exp_mul_gaussianReal_zero_one]
-  ring_nf
-
-theorem integral_id_mul_exp_scaled_gaussianReal_zero_one (c v : ℝ) :
-    ∫ t, (v * t) * Real.exp (c * (v * t)) ∂(gaussianReal 0 1) =
-      c * v ^ 2 * Real.exp (c ^ 2 * v ^ 2 / 2) := by
-  have heq : (fun t => (v * t) * Real.exp (c * (v * t))) =
-      fun t => v * (t * Real.exp ((c * v) * t)) := by
-    ext t; ring_nf
-  rw [heq, integral_const_mul, integral_id_mul_exp_mul_gaussianReal_zero_one]
-  ring_nf
-
 theorem dotProduct_ising_split (N : ℕ) (β ε : ℝ) (y : Fin N → ℝ)
     (a : Fin N → ℤˣ) (m : Fin N → ℝ) :
     ε * β * ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) +
@@ -110,7 +94,9 @@ theorem fluctuation_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) 
       (∫ a, Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
         Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
-  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, integral_exp_scaled_gaussianReal_zero_one]
+  have h := integral_exp_mul_gaussianReal_zero_one (ε * β * √(1 - q))
+  simp only [mul_assoc (ε * β)] at h
+  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, h]
   simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
 
 /-- The analogue of `fluctuation_exp_mul_exp_eq` with the extra centered factor `Ṡ`. -/
@@ -125,9 +111,14 @@ theorem fluctuation_id_mul_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
         ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
-  rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq,
-    integral_id_mul_exp_scaled_gaussianReal_zero_one]
-  simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
+  have h := integral_id_mul_exp_mul_gaussianReal_zero_one (ε * β * √(1 - q))
+  simp only [mul_assoc (ε * β)] at h
+  rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq]
+  simp only [mul_assoc √(1 - q), integral_const_mul, h]
+  have hs := Real.sq_sqrt (sub_nonneg.2 hq)
+  simp only [hs, mul_pow, hε, one_mul, dotProduct_ising_mul_left]
+  linear_combination -(ε * β * Real.exp (β ^ 2 * (1 - q) / 2) *
+    Real.exp (ε * ((fun i => (√N)⁻¹ * (β * m i)) ⬝ᵥ y))) * hs
 
 theorem integrable_prod_derivProd_zero {m N : ℕ} (hm : 0 < m)
     {V : ℝ → ℝ} (hV : ExpTame V) (u : Fin m → Fin N → ℝ) :

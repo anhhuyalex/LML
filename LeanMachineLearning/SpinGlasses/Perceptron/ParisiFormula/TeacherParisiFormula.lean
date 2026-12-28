@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
+public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # The Parisi formula for the Ising perceptron with a teacher
@@ -46,7 +49,7 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} {f : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {f : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
 
 /-- **The mean value of the recursion at the overlap** `s` **with the teacher,** for the path `q`:
 the pattern has the type `θ` and the field `z` of the teacher, and the residual overlaps are
@@ -99,18 +102,17 @@ private theorem neg_log_two_le_stepPathConjugate_magnetization (hs : s ∈ Ioo (
   simp only [zero_mul, intervalIntegral.integral_zero, zero_div, sub_zero, add_zero] at h1 ⊢
   linarith
 
-/-- **The variational value at an overlap in `(-1, 1)` is finite.** It is the infimum in `[-∞, ∞]`,
-and it lies between `-α C - log 2` and `α C`. -/
-theorem coe_teacherParisiValue_and_mem_Icc
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hs : s ∈ Ioo (-1) 1) :
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value at an overlap in `(-1, 1)` is finite** if the mean value of the
+recursion is bounded by a constant `C` for all paths. It is the infimum in `[-∞, ∞]`, and it lies
+between `-α C - log 2` and `α C`. -/
+theorem coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le {C : ℝ} (hs : s ∈ Ioo (-1) 1)
+    (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C) :
     (teacherParisiValue ν f α s : EReal) = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
       ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q) ∧
         teacherParisiValue ν f α s ∈ Icc (-(|α| * C) - Real.log 2) (|α| * C) := by
-  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
   have hV {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) : |α * teacherEnergyValue[ν, f, s, q]| ≤ |α| * C :=
-    (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (abs_teacherEnergyValue_le hf hC hs2 hq)
-      (abs_nonneg α))
+    (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (hC q hq) (abs_nonneg α))
   have hzero := isStepPath_zero.isMonotonePath (zero_le_one (α := ℝ))
   have hup : conj[s] (stepPath 1 (fun p => p) fun _ => 0) ≤ 0 := by
     refine iSup₂_le fun k ζ => iSup₂_le fun h hh => EReal.coe_nonpos.2 ?_
@@ -131,6 +133,50 @@ theorem coe_teacherParisiValue_and_mem_Icc
     EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne ((EReal.bot_lt_coe _).trans_le h1).ne'
   exact ⟨h3, EReal.coe_le_coe_iff.1 (h1.trans_eq h3.symm),
     EReal.coe_le_coe_iff.1 (h3.trans_le h2)⟩
+
+/-- **The variational value at an overlap in `(-1, 1)` is finite** for bounded activation functions.
+It is the infimum in `[-∞, ∞]`, and it lies between `-α C - log 2` and `α C`. -/
+theorem coe_teacherParisiValue_and_mem_Icc
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) :
+    (teacherParisiValue ν f α s : EReal) = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q) ∧
+        teacherParisiValue ν f α s ∈ Icc (-(|α| * C) - Real.log 2) (|α| * C) :=
+  coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs fun _ hq =>
+    abs_teacherEnergyValue_le hf hC ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)) hq
+
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value is nondecreasing in the first term.** If the first term for `f` is at
+most the first term for `g` plus `d` for all paths, then the same holds for the variational values.
+The bounds `C` and `C'` are only used to know that the values are finite. -/
+theorem teacherParisiValue_le_add_of_forall_le {g : Θ → ℝ → ℝ → ℝ} {C C' d : ℝ}
+    (hs : s ∈ Ioo (-1) 1) (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
+    (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
+    (h : ∀ q, IsMonotonePath 1 q →
+      α * teacherEnergyValue[ν, f, s, q] ≤ α * teacherEnergyValue[ν, g, s, q] + d) :
+    teacherParisiValue ν f α s ≤ teacherParisiValue ν g α s + d := by
+  refine sub_le_iff_le_add.1 (EReal.coe_le_coe_iff.1 ?_)
+  rw [EReal.coe_sub, (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC).1,
+    (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs hC').1]
+  refine le_iInf₂ fun q hq => (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+    (.inl (EReal.coe_ne_top _))).2 ((iInf₂_le q hq).trans ?_)
+  rw [add_right_comm, ← EReal.coe_add]
+  exact add_le_add_left (EReal.coe_le_coe_iff.2 (h q hq)) _
+
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value depends continuously on the first term.** If the first terms for `f` and
+`g` differ by at most `d` for all paths, then the variational values differ by at most `d`. The
+bounds `C` and `C'` are only used to know that the values are finite. -/
+theorem abs_teacherParisiValue_sub_le_of_forall_abs_le {g : Θ → ℝ → ℝ → ℝ} {C C' d : ℝ}
+    (hs : s ∈ Ioo (-1) 1) (hC : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, f, s, q]| ≤ C)
+    (hC' : ∀ q, IsMonotonePath 1 q → |teacherEnergyValue[ν, g, s, q]| ≤ C')
+    (h : ∀ q, IsMonotonePath 1 q →
+      |α * teacherEnergyValue[ν, f, s, q] - α * teacherEnergyValue[ν, g, s, q]| ≤ d) :
+    |teacherParisiValue ν f α s - teacherParisiValue ν g α s| ≤ d := by
+  exact abs_sub_le_iff.2 ⟨sub_le_iff_le_add'.2 (teacherParisiValue_le_add_of_forall_le hs hC hC'
+      fun q hq => by linarith [(abs_le.1 (h q hq)).2]),
+    sub_le_iff_le_add'.2 (teacherParisiValue_le_add_of_forall_le hs hC' hC
+      fun q hq => by linarith [(abs_le.1 (h q hq)).1])⟩
 
 /-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
 theorem bddAbove_range_teacherParisiValue
@@ -239,38 +285,81 @@ theorem exists_cascadePartition_add_le_teacherParisiValue
     simp only [hrec]
     exact (EReal.coe_lt_coe_iff.1 (by rwa [EReal.coe_add])).le
 
-omit [IsProbabilityMeasure ν] in
-/-- **The free energy is at least the mean energy of one configuration** `σ₀`, for every teacher. -/
-theorem sub_log_two_le_integral_isingPatternFreeEnergy_teacher [IsProbabilityMeasure ν]
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+/-- The configurations `± τ` have the overlaps `± 1` with `τ`. -/
+theorem exists_overlap_eq_of_sq_eq_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) {t : ℝ}
+    (ht : t ^ 2 = 1) : ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] = t := by
+  have hself := inv_mul_units_dotProduct_self (c := (N : ℝ)) (by simp) (Nat.cast_ne_zero.2 hN) τ
+  rcases eq_or_eq_neg_of_sq_eq_sq t 1 (by rw [ht, one_pow]) with rfl | rfl
+  · exact ⟨τ, hself⟩
+  · refine ⟨fun i => -τ i, ?_⟩
+    rw [← hself, ← mul_neg, ← dotProduct_neg]
+    congr 2
+    funext i
+    simp
+
+/-- **The mean energy of a configuration.** If `f` is integrable at the overlap `t` of `σ` and the
+teacher `τ`, then the energy of `σ` for `M` patterns is integrable, and its mean is `M` times the
+mean of `f θ z (t z + √(1 - t²) y)`. -/
+theorem integrable_and_integral_sum_teacherEnergy
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
+    (τ σ : Fin N → ℤˣ) (h : Integrable (uncurry fun (θ : Θ × ℝ) y => f θ.1 θ.2
+      (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y))
+        ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1))) :
+    Integrable (fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i))
+      (Measure.pi fun _ => typedPatternLaw[ν, N]) ∧
+    ∫ x, ∑ i, teacherEnergy[N, f, τ] σ (x i) ∂Measure.pi (fun _ : Fin M => typedPatternLaw[ν, N]) =
+      M * ∫ θ, ∫ y, f θ.1 θ.2 (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y)
+        ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) := by
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  have hm : Measurable fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i) :=
+    Finset.measurable_sum _ fun i _ =>
+      (measurable_teacherEnergy hf τ σ).comp (measurable_pi_apply i)
+  have hid := identDistrib_resampledEnergy (ν := ν) hf hN τ σ
+  have h1 := hid.integrable_iff.2 h
+  constructor
+  · refine (hT.integrable_comp hm.aestronglyMeasurable).1 ?_
+    simp only [comp_def, hTr]
+    exact integrable_sum_comp_eval fun _ => h1
+  · rw [← hT.integral_comp_of_aestronglyMeasurable hm.aestronglyMeasurable]
+    simp only [hTr]
+    refine (integral_pi_sum_eval_eq_card_smul _ _ h1).trans ?_
+    rw [hid.integral_eq, Fintype.card_fin, smul_eq_mul]
+    exact congrArg _ (integral_prod _ h)
+
+/-- **The free energy is at least the value of one configuration** `σ`, which has the overlap `t`
+with the teacher `τ`. The function `f` is integrable at every overlap in `[-1, 1]`. -/
+theorem sub_log_two_le_integral_isingPatternFreeEnergy_teacher
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry fun (θ : Θ × ℝ) y =>
+      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)))
     {N : ℕ} (hN : N ≠ 0) (M : ℕ) (τ σ : Fin N → ℤˣ) {t : ℝ}
     (ht : (N : ℝ)⁻¹ * ((fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) :
     (M : ℝ) / N * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
         ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ] x
         ∂Measure.pi (fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have h := add_sum_integral_le_integral_log_sum_exp
-    (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (C := fun _ => (C : ℝ))
-    (fun _ σ => measurable_resampledEnergy hf τ σ) (fun _ _ _ => hC _ _ _)
-    (fun _ => -Real.log (2 ^ N)) σ
-  have hE := integral_resampledEnergy (ν := ν) hf hC hN τ σ
-  simp only [ht] at h hE
-  simp only [hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  rw [← (identDistrib_isingPatternFreeEnergy_resampled hN hf τ).integral_eq]
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  subst ht
+  have hE (σ' : Fin N → ℤˣ) := integrable_and_integral_sum_teacherEnergy (ν := ν) hf hN M τ σ'
+    (hi _ (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ')))
+  have h := integral_mono ((integrable_const (-Real.log (2 ^ N))).add (hE σ).1)
+    (integrable_log_sum_exp fun σ' => (integrable_const (-Real.log (2 ^ N))).add (hE σ').1)
+      fun x => (Real.log_exp _).symm.trans_le (Real.log_le_log (Real.exp_pos _)
+        (Finset.single_le_sum (f := fun σ' => Real.exp (-Real.log (2 ^ N) +
+          ∑ i, teacherEnergy[N, f, τ] σ' (x i))) (fun _ _ => (Real.exp_pos _).le)
+            (Finset.mem_univ σ)))
+  simp only [Pi.add_apply] at h
+  rw [integral_add (integrable_const _) (hE σ).1, (hE σ).2] at h
+  simp only [integral_const, probReal_univ, one_smul, Real.log_pow] at h
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp, Real.log_pow]
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (inv_pos.2 hN0).le)
-  rw [Real.log_pow]
   field_simp
   ring
 
-/-- **The Parisi formula for the Ising perceptron with labels given by a teacher.** The energy of
-`σ` for the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher,
-`f` is bounded and measurable, and `M N / N → α > 0`. Then the mean free energy per spin converges
-to the largest of three numbers: the supremum over the overlaps `s ∈ (-1, 1)` of the variational
-value `teacherParisiValue ν f α s`, and the values `α 𝔼 f θ z z - log 2` and
-`α 𝔼 f θ z (-z) - log 2` of the configurations `τ` and `-τ`. The teachers `τ N` are arbitrary. -/
-theorem tendsto_integral_isingPatternFreeEnergy_teacher
+/-- The Parisi formula with a teacher, if the types of the patterns are in a space in `Type`. The
+general case follows from `Measurable.exists_eq_measurable_comp_prodMap`. -/
+private theorem tendsto_integral_isingPatternFreeEnergy_teacher_type_zero {Θ : Type}
+    [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ → ℝ}
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
     (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     (τ : ∀ N, Fin N → ℤˣ) :
@@ -280,18 +369,17 @@ theorem tendsto_integral_isingPatternFreeEnergy_teacher
           (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
             (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)))) := by
   have hbdd := bddAbove_range_teacherParisiValue (ν := ν) hf hC α
-  have hone (t : ℝ) (ht : ∀ N ≠ 0, ∃ σ : Fin N → ℤˣ, (N : ℝ)⁻¹ *
-      ((fun i => ((τ N i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) (a : ℝ)
+  have hone (t : ℝ) (ht : t ^ 2 = 1) (a : ℝ)
       (ha : a < α * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
         ∂ν.prod (gaussianReal 0 1) - Real.log 2) : ∀ᶠ N : ℕ in atTop, a < (N : ℝ)⁻¹ *
           ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
             ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
     filter_upwards [((hM.mul_const _).sub_const _).eventually (lt_mem_nhds ha),
       eventually_ne_atTop 0] with N hN hN0
-    obtain ⟨σ, hσ⟩ := ht N hN0
-    exact hN.trans_le (sub_log_two_le_integral_isingPatternFreeEnergy_teacher hf hC hN0 _ _ σ hσ)
-  have hself (N : ℕ) (hN : N ≠ 0) := inv_mul_units_dotProduct_self (c := (N : ℝ)) (by simp)
-    (Nat.cast_ne_zero.2 hN) (τ N)
+    obtain ⟨σ, hσ⟩ := exists_overlap_eq_of_sq_eq_one hN0 (τ N) ht
+    exact hN.trans_le (sub_log_two_le_integral_isingPatternFreeEnergy_teacher hf (fun s _ =>
+      .of_bound (measurable_uncurry_overlap hf s).aestronglyMeasurable C
+        (ae_of_all _ fun _ => hC _ _ _)) hN0 _ _ σ hσ)
   refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
   · rcases lt_max_iff.1 ha with ha | ha
     · have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
@@ -311,12 +399,8 @@ theorem tendsto_integral_isingPatternFreeEnergy_teacher
         rw [hc, add_comm]
         exact iInf₂_le q hq
     · rcases lt_max_iff.1 ha with ha | ha
-      · exact hone 1 (fun N hN => ⟨τ N, hself N hN⟩) a (by simpa using ha)
-      · refine hone (-1) (fun N hN => ⟨fun i => -τ N i, ?_⟩) a (by simpa using ha)
-        rw [← hself N hN, ← mul_neg, ← dotProduct_neg]
-        congr 2
-        funext i
-        simp
+      · exact hone 1 (one_pow 2) a (by simpa using ha)
+      · exact hone (-1) (by norm_num) a (by simpa using ha)
   · have h := eventually_integral_isingPatternFreeEnergy_teacher_le (ν := ν)
       (B := max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s) _) hf hC hα hM
       (fun s hs ε hε => ?_) ((le_max_left _ _).trans (le_max_right _ _))
@@ -328,6 +412,79 @@ theorem tendsto_integral_isingPatternFreeEnergy_teacher
       refine ⟨r, ζ, q, S, h1, h2, h3, h4, h5, h6, h7, h8.trans (add_le_add_left ?_ _)⟩
       exact (le_ciSup hbdd ⟨s, abs_lt.1 ((sq_lt_one_iff_abs_lt_one s).1 hs)⟩).trans
         (le_max_left _ _)
+
+omit [IsProbabilityMeasure ν] in
+/-- **The variational value depends only on the law of the activation function:** it does not change
+if the type `θ` is replaced by a label `t θ`, and the activation function depends only on the
+label. -/
+theorem teacherParisiValue_map [IsProbabilityMeasure ν] {T : Type*} [MeasurableSpace T] {t : Θ → T}
+    (ht : Measurable t) {g : T → ℝ → ℝ → ℝ}
+    (hg : Measurable fun x : T × ℝ × ℝ => g x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |g θ z y| ≤ C) (α : ℝ)
+    (hs : s ∈ Ioo (-1) 1) :
+    teacherParisiValue (ν.map t) g α s = teacherParisiValue ν (fun θ => g (t θ)) α s := by
+  have := (Measure.isProbabilityMeasure_map_iff ht.aemeasurable).2 ‹IsProbabilityMeasure ν›
+  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
+  have h (q : ℝ → ℝ) (hq : IsMonotonePath 1 q) : teacherEnergyValue[ν.map t, g, s, q] =
+      teacherEnergyValue[ν, fun θ => g (t θ), s, q] :=
+    (((ht.measurePreserving ν).prod
+      (.id (gaussianReal 0 1))).integral_comp_of_aestronglyMeasurable
+        (integrable_monotonePathRecursion_left (measurable_uncurry_overlap hg s)
+          (fun θ y => hC θ.1 θ.2 _) (hq.max_sub_div hs2)).aestronglyMeasurable).symm
+  rw [teacherParisiValue_def, teacherParisiValue_def]
+  exact congrArg EReal.toReal (iInf_congr fun q => iInf_congr fun hq => by rw [h q hq])
+
+omit [IsProbabilityMeasure ν] in
+/-- **The type of a pattern can be replaced by a sequence of bits:** a bounded measurable activation
+function depends on the type only through a measurable sequence of bits. -/
+theorem exists_eq_comp_bool_sequence (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hC : ∀ θ z y, |f θ z y| ≤ C) :
+    ∃ (t : Θ → ℕ → Bool) (g : (ℕ → Bool) → ℝ → ℝ → ℝ), Measurable t ∧
+      (Measurable fun x : (ℕ → Bool) × ℝ × ℝ => g x.1 x.2.1 x.2.2) ∧ (∀ b z y, |g b z y| ≤ C) ∧
+        f = fun θ => g (t θ) := by
+  obtain ⟨t, r, F, ht, hr, hF, he⟩ := hf.exists_eq_measurable_comp_prodMap
+  refine ⟨t, fun b z y => max (min (F (b, r (z, y))) C) (-C), ht,
+    ((hF.comp (by fun_prop)).min measurable_const).max measurable_const, fun b z y =>
+      abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (neg_le_self C.coe_nonneg)⟩, ?_⟩
+  funext θ z y
+  have h := abs_le.1 (hC θ z y)
+  have h' : F (t θ, r (z, y)) = f θ z y := (congrFun he (θ, z, y)).symm
+  simp only [h', min_eq_left h.2, max_eq_left h.1]
+
+/-- **The Parisi formula for the Ising perceptron with labels given by a teacher.** The energy of
+`σ` for the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher,
+`f` is bounded and measurable, and `M N / N → α > 0`. Then the mean free energy per spin converges
+to the largest of three numbers: the supremum over the overlaps `s ∈ (-1, 1)` of the variational
+value `teacherParisiValue ν f α s`, and the values `α 𝔼 f θ z z - log 2` and
+`α 𝔼 f θ z (-z) - log 2` of the configurations `τ` and `-τ`. The teachers `τ N` are arbitrary. -/
+theorem tendsto_integral_isingPatternFreeEnergy_teacher
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
+      ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
+        (𝓝 (max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
+          (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
+            (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)))) := by
+  obtain ⟨t, g, ht, hgm, hgC, hfg⟩ := exists_eq_comp_bool_sequence hf hC
+  subst hfg
+  have := (Measure.isProbabilityMeasure_map_iff ht.aemeasurable).2 ‹IsProbabilityMeasure ν›
+  have hend (u : ℝ) : ∫ b, g b.1 b.2 (u * b.2) ∂(ν.map t).prod (gaussianReal 0 1) =
+      ∫ θ, g (t θ.1) θ.2 (u * θ.2) ∂ν.prod (gaussianReal 0 1) :=
+    (((ht.measurePreserving ν).prod
+      (.id (gaussianReal 0 1))).integral_comp_of_aestronglyMeasurable (hgm.comp (by fun_prop :
+        Measurable fun b : (ℕ → Bool) × ℝ => (b.1, b.2, u * b.2))).aestronglyMeasurable).symm
+  have h := tendsto_integral_isingPatternFreeEnergy_teacher_type_zero (ν := ν.map t) hgm hgC hα hM τ
+  have h1 := hend 1
+  have h2 := hend (-1)
+  simp only [one_mul, neg_mul] at h1 h2
+  rw [h1, h2, iSup_congr fun s : Ioo (-1 : ℝ) 1 =>
+    teacherParisiValue_map (ν := ν) ht hgm hgC α s.property] at h
+  refine h.congr fun N => congrArg _ ?_
+  exact ((measurePreserving_pi _ (fun _ : Fin (M N) => typedPatternLaw[ν.map t, N]) fun _ =>
+    (ht.measurePreserving ν).prod (.id (Measure.pi fun _ : Fin N =>
+      gaussianReal 0 1))).integral_comp_of_aestronglyMeasurable
+        (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hgm
+          (τ N))).aestronglyMeasurable).symm
 
 /-- **The end conditions for a continuous activation function.** If `f θ z` is continuous at `s₀ z`
 for almost all `(θ, z)`, where `s₀ = ± 1`, then the value `α 𝔼 f θ z (s₀ z) - log 2` of the

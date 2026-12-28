@@ -37,7 +37,7 @@ of the output to the NNGP at initialization (Theorem 3).
   define the scalar random variables
   $$Y_i := \varphi(\mathbf{w}_i^\top \mathbf{x}^\alpha)
     \varphi(\mathbf{w}_i^\top \mathbf{x}^\beta)$$
-  for $i \in \{1, \dots, n\}$ (`NTK.measurable_cov_summand`).
+  for $i \in \{1, \dots, n\}$ (`NTK.measurable_ntkSummand`).
 * Step 3: Under square-integrability of $\varphi$, the expectation exists and is finite by
   Cauchy-Schwarz:
   $$\mathbb{E}_{\mathbf{w}_i}\left[ |Y_i| \right] \le
@@ -134,14 +134,6 @@ section Theorem2
 
 /-! ## Theorem 2: Asymptotic Kernel Convergence and the NNGP Limit -/
 
-/-! ### Step 1: Summand Measurability -/
-
-/-- Step 1 (Measurability): For measurable `φ`, the product `w ↦ φ(w ⬝ᵥ x) * φ(w ⬝ᵥ x')` is
-measurable. -/
-lemma measurable_cov_summand (φ : ℝ → ℝ) (hφ : Measurable φ) (x x' : Fin d → ℝ) :
-    Measurable (fun w : Fin d → ℝ => φ (w ⬝ᵥ x) * φ (w ⬝ᵥ x')) :=
-  (hφ.comp (measurable_dotProduct_left x)).mul (hφ.comp (measurable_dotProduct_left x'))
-
 /-! ### Step 3: Integrability via Cauchy-Schwarz -/
 
 /-- Step 3 (Integrability via Cauchy-Schwarz): If `φ(· ⬝ᵥ x)` and `φ(· ⬝ᵥ x')` are square-integrable
@@ -180,7 +172,7 @@ theorem empiricalCovariance_tendsto_integral
       (nhds (∫ w, φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d =>
           gaussianReal 0 1))) := by
   set g := fun w : Fin d → ℝ => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)
-  have hg_meas : Measurable g := measurable_cov_summand φ hφ_meas (X α) (X β)
+  have hg_meas : Measurable g := measurable_ntkSummand hφ_meas (X α) (X β)
   have hg_int : Integrable g (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_cov_summand_of_memLp φ (X α) (X β) (hφ_L2 α) (hφ_L2 β)
   refine (ae_tendsto_mean_infinitePi _ hg_meas hg_int).mono fun rows h => h.congr fun n => ?_
@@ -436,7 +428,7 @@ lemma measurable_exp_quadratic_empiricalCovariance
       refine Measurable.const_mul ?_ _
       refine Finset.measurable_sum _ fun i _ => ?_
       have h_summand : Measurable (fun w : Fin d → ℝ => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)) :=
-        measurable_cov_summand φ hφ (X α) (X β)
+        measurable_ntkSummand hφ (X α) (X β)
       exact h_summand.comp (measurable_pi_apply i)
     exact (measurable_const.mul h_cov).mul measurable_const
   exact Complex.measurable_exp.comp

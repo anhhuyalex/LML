@@ -1103,6 +1103,22 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
 (2) Only the variance $h_1$ of the level $0$ changes, and $\zeta_0=0$. Use Theorem~\ref{thm:pp:variance-order}(2).
 \end{proof}
 
+\begin{theorem}[Evenness is needed]\label{thm:pp:moment-order-even}
+  \lean{SpinGlasses.exists_convex_stepPathDerivSecondMoment_lt}
+  \leanok
+  \uses{thm:pp:moment-order}
+\litsource{No source found for this counterexample; it concerns the statement for even functions behind OpenAI 2026, (3.13)}
+Theorem~\ref{thm:pp:moment-order}(1) is false for functions $f$ that are not even. Let $f(x)=\log\cosh(3x+s)-2x$ with $s=6+\frac12\log5$. This function is convex, with $|f'|\le5$ and
+$|f''|\le9$. For one interval and the total variance $1$, the constant path $0$ has $\rho_0=0$ and the constant path $1$ has $\rho_0>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $G$ be a standard Gaussian variable. At the path $0$ the whole variance has the weight $1$, so $\rho_0=(U'(0))^2$ with
+$U(x)=\log\mathbb E\,e^{f(x+G)}$. By the choice of $s$, $\mathbb E\,e^{f(x+G)}$ is a constant times $e^x+\frac15e^{-5x}$. The derivative of this function at $0$ is $0$. At the path $1$ the
+whole variance has the weight $0$, so $\rho_0=(\mathbb E f'(G))^2$. Here $f'(x)=3\tanh(3x+s)-2$, and $\tanh(3x+s)\ge1-2e^{-4-2x}$ because $s\ge6$. So
+$\mathbb E f'(G)\ge1-6e^{-2}>0$.
+\end{proof}
+
 \section{Second moments as functions of the slope}\label{sec:pp:slope-convexity}
 
 Theorem~\ref{thm:pp:moment-order} needs an even convex terminal function, because its proof compares functions in $|x|$. This section has a comparison without
@@ -1841,9 +1857,14 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
         SpinGlasses.abs_monotonePathRecursion_sub_le,
         SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt,
         SpinGlasses.monotonePathRecursion_mem_Icc,
-        SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath}
+        SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath,
+        SpinGlasses.monotonePathRecursion_stepPath_of_integrable,
+        SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion_of_integrable,
+        SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt_of_integrable,
+        SpinGlasses.monotonePathRecursion_mem_Icc_of_integrable,
+        SpinGlasses.monotonePathRecursion_congr_of_ae_eq}
   \leanok
-  \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values}
+  \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values, thm:pp:integrable-path}
 \litsource{OpenAI 2026, Proposition~3.2 and Lemma~8.1}
 \textbf{[Proposition~3.2 and Lemma~8.1]} Let $f,g$ be measurable with linear growth. All paths have values in $[0,T]$.
 \begin{enumerate}
@@ -1855,6 +1876,7 @@ path almost everywhere.
 \item $\mathbb Ef(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
 \item If $|\mathcal V_{g,T}-\mathcal V_{f,T}|\le C$ at all step paths, then the same holds at all monotone paths.
 \end{enumerate}
+Linear growth is not needed for (1), (2), (5) and the uniform continuity in (4): it is enough that $f$ is measurable and that $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable. Statement (6) holds for all functions $f$ and $g$. If $f$ satisfies these conditions and $g$ is measurable with $g(\sqrt TG)=f(\sqrt TG)$ almost surely, then $\mathcal V_{g,T}=\mathcal V_{f,T}$ at all monotone paths.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1865,7 +1887,9 @@ is finite by Theorem~\ref{thm:pp:step-values}(3). For the left one, every step p
 Step~1, $|\mathcal V_{f,T}(q)-\mathcal V_{f,T}(p)|\le\varepsilon$. For large $n$, $\int|p_n-p|<\delta$ and so $|\mathcal V_{f,T}(p_n)-\mathcal V_{f,T}(p)|<\varepsilon$.
 
 \emph{Step 3.} For (3) let $p_n\le q$ and $p'_n\ge q'$ be step paths that converge to $q$ and $q'$. Then $\int_s^1p_n\le\int_s^1q\le\int_s^1q'\le\int_s^1p'_n$, and Theorem~\ref{thm:pp:path-order}(3) gives
-$\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths that are equal almost everywhere have the same tail integrals. The statements (4), (5) and (6) are limits of the statements for step paths, by (2).
+$\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths that are equal almost everywhere have the same tail integrals. The statements (4) and (5) are limits of the statements for step paths, by (2). For (6) note that both sides are infima over the same set of step paths.
+
+\emph{Step 4.} If $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable, then Step~1 and Step~2 use Theorem~\ref{thm:pp:integrable-path} in place of the statements for linear growth. For the last claim, the truncations $\min(\max(f,-n),n)$ and $\min(\max(g,-n),n)$ have the same value at every step path, because the bound for the difference of bounded functions is a multiple of $\mathbb E|f(\sqrt TG)-g(\sqrt TG)|=0$. Let $n\to\infty$ and use (6) with $C=0$.
 \end{proof}
 
 \begin{theorem}[The field functional at monotone paths]\label{thm:pp:monotone-field}
@@ -3670,9 +3694,10 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
         SpinGlasses.stepPathConjugate_le_of_forall_integral_le,
         SpinGlasses.exists_subseq_isMonotonePath_tendsto,
         SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto,
         SpinGlasses.stepPathConjugate_le_of_tendsto_comp}
   \leanok
-  \uses{def:pp:functionals, def:pp:monotone-path}
+  \uses{def:pp:functionals, def:pp:monotone-path, thm:pp:magnetization-partitions}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare OpenAI 2026,
 proof of Proposition~7.2}
 Let $L$ and $L_n$ be functionals of step paths with $L_n(h)\to L(h)$ for every step path $h$, and let $S$ and $S_n$ be
@@ -3680,13 +3705,13 @@ their conjugates. A useful case is $L_n=L=\ell$, where $S_n=S$ is the Ising entr
 \begin{enumerate}
 \item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
 \item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
-\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$.
+\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$. In particular, let $S^m$ be the conjugate at the magnetization $m$ of Theorem~\ref{thm:pp:magnetization-partitions}. If $m_n\to m\in(-1,1)$, then $S^m(q)\le\lim c_n$ for all convergent $c_n\ge S^{m_n}(q_n)$.
 \item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S_n(\rho_n)\to c$, then $S(p)\le c$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
+(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. For the case $L_n=G_{m_n}$ use that $G_m(h)$ is continuous in $m$ (Theorem~\ref{thm:pp:magnetization-partitions}(3)). (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
@@ -4269,7 +4294,7 @@ In the particular case, the derivative of order $j$ of $H$ in $x_{p,i}$ is $w_i(
 \end{proof}
 
 \begin{theorem}[Replacement of independent energy terms]\label{thm:pp:free-energy-l1}
-  \lean{MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le,
+  \lean{MeasureTheory.integrable_and_integral_abs_log_sum_exp_sub_le,
         MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le,
         MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le}
   \leanok
@@ -4511,7 +4536,7 @@ If $\alpha_t=0$, then $B^t$ and $C^t$ are at most a constant times $N^{-1}\#\{b:
         ProbabilityTheory.ae_forall_tendsto_card_filter_div,
         MeasureTheory.eventually_sub_le_integral_of_ae_forall_eventually,
         MeasureTheory.integral_pi_prod_prod,
-        Filter.Tendsto.atTop_of_tendsto_div,
+        Filter.Tendsto.num,
         Filter.Tendsto.atTop_of_tendsto_natCast_div}
   \leanok
 \litsource{The strong law of large numbers; used for Theorem~\ref{thm:pp:random-lower}}
@@ -4598,10 +4623,10 @@ For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these
         SpinGlasses.IsIntegrableActivation.randomPerceptronParisiValue_le_add_isingEntropy,
         SpinGlasses.IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue}
   \leanok
-  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:minimizer-exists}
+  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:monotone-recursion, thm:pp:minimizer-exists}
 \litsource{No source found for random functions; for one function OpenAI 2026, Theorem~2.3, (2.9), and
 Corollary~3.3}
-Let $u$ satisfy~(\ref{eq:pp:random-conditions}), let almost every $u_\theta$ have linear growth, and let $\alpha\ge0$. The growth constants may depend on $\theta$. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
+Let $u$ satisfy~(\ref{eq:pp:random-conditions}), and let $\alpha\ge0$. No bound on the growth of the functions $u_\theta$ is needed. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
 \[
  \alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)
 \]
@@ -4609,14 +4634,16 @@ over all nondecreasing $p:(0,1)\to[0,1]$, and also over the step paths with valu
 \end{theorem}
 \begin{proof}
   \leanok
-Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta$ has linear growth. All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
+Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta(G)$ and $e^{u_\theta(G)}$ are integrable (Theorem~\ref{thm:pp:monotone-recursion}). All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
 \end{proof}
 
 \begin{theorem}[Replacement of a random function]\label{thm:pp:random-replacement}
   \lean{SpinGlasses.IsActivationReplacement,
         SpinGlasses.IsActivationReplacement.abs_randomPerceptronParisiValue_sub_le,
-        SpinGlasses.IsActivationReplacement.exists_integrable_abs_isingPatternFreeEnergy_sub_le,
+        SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le,
+        SpinGlasses.IsActivationReplacement.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le,
         SpinGlasses.isActivationReplacement_of_abs_le,
+        SpinGlasses.isActivationReplacement_truncation,
         SpinGlasses.exists_replacement_bounded,
         SpinGlasses.abs_log_integral_exp_le_integral_add_div,
         SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp}
@@ -5078,10 +5105,11 @@ For the upper bound let $S$ be the set of configurations with $|R|\le\rho$. Ther
 
 \begin{theorem}[The overlap with the teacher concentrates]\label{thm:pp:teacher-overlap-concentration}
   \lean{SpinGlasses.tendsto_integral_integral_sq_overlap_teacher_sub_deriv,
+        SpinGlasses.exists_tendsto_measure_overlap_teacher_sub_deriv,
         SpinGlasses.teacher_free_energy_perturbation_bounds,
         MeasureTheory.integral_integral_sq_sub_count_tilted_le}
   \leanok
-  \uses{thm:sg:observable-near-derivative, thm:pp:teacher-residual}
+  \uses{thm:sg:observable-near-derivative, thm:sg:observable-exponential-concentration, thm:pp:teacher-residual}
 \litsource{No source found for this form; the argument is that of Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:observable-near-derivative}(2)}
 Let $f_\theta$ be measurable with $|f_\theta|\le K$, and let $\psi$ be any function. Let $N\to\infty$ with $M\le rN$. For $x\in\mathbb R$ let $F_N(x)$ be the mean of
 \[
@@ -5091,10 +5119,11 @@ where $\sigma$ runs over the configurations that are different from the teacher 
 \[
  \mathbb E\big\langle(R-p'(t))^2\big\rangle\to0 .
 \]
+Moreover, for every $\varepsilon>0$ there is a number $c>0$ such that $\langle\mathbf 1\{|R-p'(t)|\ge\varepsilon\}\rangle\le2e^{-cN}$ with a probability that tends to $1$.
 \end{theorem}
 \begin{proof}
   \leanok
-Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(2) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$.
+Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(2) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$. The exponential bound is Theorem~\ref{thm:sg:observable-exponential-concentration}(3) under the same hypotheses.
 \end{proof}
 
 \begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
@@ -5428,6 +5457,7 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         SpinGlasses.mul_meanEnergy_sub_log_two_le,
         SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
         SpinGlasses.integral_log_sum_overlap_one_eq_sliceMean,
+        SpinGlasses.eventually_integral_log_sum_exp_mem_resampled_le,
         SpinGlasses.eventually_integral_isingPatternFreeEnergy_resampled_le,
         SpinGlasses.eventually_integral_isingPatternFreeEnergy_teacher_le,
         MeasureTheory.hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral,
@@ -5435,9 +5465,9 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         MeasureTheory.add_sum_integral_le_integral_log_sum_exp,
         MeasureTheory.integral_log_sum_exp_add_sum_le_of_forall_fiber,
         MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral,
-        MeasureTheory.measurePreserving_infinitePi_comp_injective,
+        TauCeti.measurePreserving_infinitePi_pi_comp_of_injective,
         Filter.Tendsto.exists_tendsto_extend_of_strictMono,
-        IsSeqCompact.eventually_forall_mem_of_forall_tendsto}
+        IsCompact.eventually_forall_mem_of_forall_tendsto}
   \leanok
   \uses{thm:pp:teacher-upper-fixed, thm:pp:teacher-reduction}
 \litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical
@@ -5593,20 +5623,67 @@ Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-
 Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:teacher-dyadic-penalty}, and sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ and $j$ of the free energies grow by at least $c-4B/J-\delta-\varepsilon'$ per spin. A change of $M$ by one changes them by at most $K$. The linear energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. So the average over $j$ of the free energies per spin with the penalties $2^{j+1}K_0(R-s_0)^2$ is at least $c-\varepsilon$, and one of the $J$ terms is at least as large as the average. This is (2). Since the penalty is not negative, the free energy without it is at least as large, which gives (1).
 \end{proof}
 
+\begin{theorem}[From overlaps near $s$ to the overlap $s$]\label{thm:pp:teacher-slice}
+  \lean{SpinGlasses.overlap_eq_one_sub_hammingDist,
+        SpinGlasses.exists_hammingDist_le_overlap_mem_Icc,
+        SpinGlasses.abs_sum_teacherEnergy_sub_le,
+        SpinGlasses.log_sum_exp_window_le_slice,
+        SpinGlasses.integrable_sum_teacherEnergy,
+        SpinGlasses.measurable_log_sum_exp_mem,
+        SpinGlasses.integral_log_sum_exp_window_le_slice,
+        SpinGlasses.integral_log_sum_exp_mem_resampled_eq,
+        SpinGlasses.integral_log_sum_exp_mem_teacher_eq,
+        SpinGlasses.integral_log_sum_exp_mem_mono,
+        Nat.hammingBallVolume_mul_pow_le,
+        Nat.hammingBallVolume_le_exp,
+        exists_hammingDist_eq_and_hammingDist_eq,
+        log_sum_exp_le_add_of_card_fiber_le,
+        ProbabilityTheory.integrable_and_integral_l2_opNorm_gaussian_le}
+  \leanok
+  \uses{thm:pp:teacher-reduction}
+\litsource{No source found for this form; it is a standard entropy estimate}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $|f(\theta,z,y)-f(\theta,z,y')|\le L|y-y'|$. For an interval $I$ let
+\[
+ F_I=\log\sum_{\sigma:\,R(\sigma)\in I}\exp\Big(\sum_{a\le M}f\big(\theta_a,N^{-1/2}\tau\cdot y_a,N^{-1/2}\sigma\cdot y_a\big)\Big),
+\]
+where $R(\sigma)$ is the overlap of $\sigma$ with the teacher $\tau$. Let $s\in[-1,1]$, $0<\rho\le1$ and $N\ge2/\rho$. Then
+\[
+ \mathbb EF_{[s-\rho,s+\rho]}\le\mathbb EF_{[s,s+2/N]}+N\rho(1-\log\rho)+32L\sqrt{M\rho\,(1+N+M)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The change of a configuration.} The overlap is $R(\sigma)=1-2d(\tau,\sigma)/N$, where $d$ is the number of different spins. Its values have the distance $2/N$, so one of them is in $[s,s+2/N]$. Let $m$ be the corresponding number of different spins. If $|R(\sigma)-s|\le\rho$, then a change of $|d(\tau,\sigma)-m|\le\frac12\rho N+1\le\rho N$ spins of $\sigma$ gives a configuration $\varphi(\sigma)$ with $d(\tau,\varphi(\sigma))=m$: change spins in which $\sigma$ and $\tau$ differ back to $\tau$, or change spins in which they agree.
+
+\emph{The number of configurations.} All $\sigma$ with the same $\varphi(\sigma)$ are in one Hamming ball of radius $k\le\rho N$. For $0<t\le1$ the number of points of this ball is at most $t^{-k}\sum_{\sigma'}t^{d(\sigma,\sigma')}=t^{-k}(1+t)^N$. For $t=\rho$ this is at most $\exp(N\rho(1-\log\rho))$.
+
+\emph{The energy.} Let $Y$ be the matrix with the rows $y_a$. By the Lipschitz bound and the Cauchy--Schwarz inequality, the energies of $\sigma$ and $\varphi(\sigma)$ differ by at most
+\[
+ L\sum_a\big|N^{-1/2}(\sigma-\varphi(\sigma))\cdot y_a\big|\le L\sqrt M\,\|Y\|\,N^{-1/2}\,|\sigma-\varphi(\sigma)|\le 2L\sqrt{M\rho}\,\|Y\| .
+\]
+So $F_{[s-\rho,s+\rho]}\le F_{[s,s+2/N]}+N\rho(1-\log\rho)+2L\sqrt{M\rho}\,\|Y\|$. The mean of the operator norm of a standard Gaussian matrix is at most $16\sqrt{1+N+M}$.
+\end{proof}
+
 \begin{theorem}[The lower bound at an overlap in $(-1,1)$ with the teacher]\label{thm:pp:teacher-lower}
-  \lean{SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
+  \lean{SpinGlasses.eventually_le_integral_log_sum_exp_slice,
+        log_sum_exp_le_add_of_injective_subtype,
+        SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.exists_pos_forall_le_stepPathConjugate_magnetization,
         SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le,
         exists_forall_abs_comp_correlation_sub_le,
         MeasureTheory.integral_log_sum_exp_le_add_of_injective}
   \leanok
-  \uses{thm:pp:teacher-averaged-lower-bound, thm:pp:teacher-reduction, thm:pp:teacher-upper, thm:pp:magnetization-partitions, thm:pp:entropy-semicontinuity, thm:pp:path-order, lem:pp:finite-labels}
+  \uses{thm:pp:teacher-slice, thm:pp:teacher-averaged-lower-bound, thm:pp:teacher-reduction, thm:pp:teacher-upper, thm:pp:magnetization-partitions, thm:pp:entropy-semicontinuity, thm:pp:path-order, lem:pp:finite-labels}
 \litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
 Let $f(\theta,z,y)$ be measurable with $|f|\le B$. Let $|s|<1$ and $f_{\theta,z,s}(y)=f(\theta,z,sz+\sqrt{1-s^2}\,y)$. Let $c$ be a real number such that for every nondecreasing path $q$ with values in $[0,1]$
 \[
  c\le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{(q-s^2)^+}{1-s^2}\Big)+S^s(q) .
 \]
-Then for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$, the free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction} satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+Then the following holds for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$.
+\begin{enumerate}
+\item \emph{Few overlaps are enough.} The sum $F_{[s,s+2/N]}$ of Theorem~\ref{thm:pp:teacher-slice} over the configurations with an overlap in $[s,s+2/N]$ satisfies $\frac1N\mathbb EF_{[s,s+2/N]}\ge\log2+c-\varepsilon$.
+\item The free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction}, which contains the factor $2^{-N}$, satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5620,14 +5697,19 @@ If $|R-s|\le\rho$, then $|\tilde u(\theta,z,w)-u_{\theta,z}(x)|\le C|R-s|$ with 
 \[
  rC\,|R-s|\le a(R-s)^2+\frac{r^2C^2}{4a} .
 \]
-If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, which is larger than any change of the energy. So the energy with the penalty is at most $Nr^2C^2/(4a)$ plus the energy with $\tilde u$ for the configurations with $|R-s|\le\rho$ and with $f$ for the others. In the first group, the replacement of $\tilde u$ by $f$ changes the mean free energy by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. The configurations $\pm\tau$ are missing in this sum, and they only make the free energy larger.
+If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large $a$. So the weight of such a configuration is at most $2^{-N}$ times the weight, for the energy $\tilde u$, of any configuration with $|R-s|\le\rho$, and all these weights together at most double the sum. Therefore the free energy with the penalty is at most $\log2+Nr^2C^2/(4a)$ plus the sum $F_{[s-\rho,s+\rho]}$ for $\tilde u$.
 
-\emph{All teachers.} The law of $F^\tau_{N,M}$ does not depend on $\tau$ (Theorem~\ref{thm:pp:teacher-reduction}).
+\emph{The overlap $s$.} The function $\tilde u(\theta,z,\cdot)$ is Lipschitz with a constant that does not depend on $\rho$. So Theorem~\ref{thm:pp:teacher-slice} bounds $F_{[s-\rho,s+\rho]}$ by $F_{[s,s+2/N]}$, with an error per spin that tends to $0$ as $\rho\to0$, uniformly in $N$. We choose first $u$, then $\rho$ and then $a$. For large $N$ the interval $[s,s+2/N]$ is inside $[s-\rho,s+\rho]$, so for these configurations the replacement of $\tilde u$ by $f$ changes the mean by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. This proves (1).
+
+\emph{All configurations.} The sum over all configurations is at least $F_{[s,s+2/N]}$, which gives (2).
+
+\emph{All teachers.} The laws of $F_I$ and $F^\tau_{N,M}$ do not depend on $\tau$: multiply the spins of the configurations and the entries of the patterns by the same signs.
 \end{proof}
 
 \begin{theorem}[The Parisi formula with a teacher]\label{thm:pp:teacher-formula}
   \lean{SpinGlasses.teacherParisiValue,
         SpinGlasses.teacherParisiValue_def,
+        SpinGlasses.coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le,
         SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
         SpinGlasses.bddAbove_range_teacherParisiValue,
         SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
@@ -5635,6 +5717,8 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, wh
         SpinGlasses.IsStepPath.exists_cascadePartition_max,
         SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
         SpinGlasses.sub_log_two_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.teacherParisiValue_map,
+        SpinGlasses.exists_eq_comp_bool_sequence,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
         SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
@@ -5661,17 +5745,123 @@ The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(
 
 \emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
 
+\emph{The space of the types.} The space of the types $\theta$ is an arbitrary probability space. A measurable function $f(\theta,z,y)$ depends on $\theta$ only through a measurable sequence of bits $t(\theta)\in\{0,1\}^{\mathbb N}$ (in Tau Ceti, \texttt{Measurable.exists\_eq\_measurable\_comp\_prodMap}). The free energy and $P(s)$ depend only on the law of $t(\theta)$. So it is enough to prove the theorem for types in $\{0,1\}^{\mathbb N}$.
+
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
 \end{proof}
 
-\begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
-  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
-        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt}
+\begin{theorem}[The free energy at one overlap with the teacher]\label{thm:pp:teacher-overlap-limit}
+  \lean{SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le,
+        SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc,
+        SpinGlasses.integral_isingPatternFreeEnergy_teacher_eq,
+        SpinGlasses.exists_pos_eventually_integral_gibbs_overlap_mem_le_exp,
+        MeasureTheory.integral_real_count_tilted_le_exp,
+        ProbabilityTheory.integral_le_exp_of_le_exp_sub_of_hasSubgaussianMGF}
   \leanok
-  \uses{thm:pp:teacher-formula, thm:pp:min-loss-general}
-\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-formula}
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-slice, thm:pp:teacher-lower, thm:pp:teacher-upper, thm:pp:teacher-upper-fixed}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Theorem~2.3}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $M_N/N\to\alpha>0$. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula}. For a set $I$ of overlaps let $F_I$ be the logarithm of the sum over the configurations with an overlap in $I$, as in Theorem~\ref{thm:pp:teacher-slice}. The teachers are arbitrary.
+\begin{enumerate}
+\item Let $K\subset(-1,1)$ be closed. Let every neighborhood of $K$ contain the set $I_N$ for all large $N$. If $P\le B$ on $K$, then for every $\eta>0$ and all large $N$ such that $I_N$ contains an overlap, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$.
+\item Let $s\in(-1,1)$, let $a_N\to s$ and $b_N\to s$, and let $a_N\le s$ and $b_N\ge s+2/N$ for all large $N$. Then
+\[
+ \lim_{N\to\infty}\frac1N\mathbb EF_{[a_N,b_N]}=\log2+P(s) .
+\]
+\item In (1) suppose that $B$ is less than the limit of the free energy in Theorem~\ref{thm:pp:teacher-formula}. Then there is $d>0$ such that for all large $N$ the mean Gibbs mass of the configurations with an overlap in $I_N$ is at most $e^{-dN}$.
+\end{enumerate}
+So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is a limit of free energies.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} There are at most $N+1$ overlaps, and the free energy at each of them is sub-Gaussian with the variance proxy $C^2M_N$. So $\mathbb EF_{I_N}$ is at most the largest mean free energy at one overlap in $I_N$, up to $O(\sqrt{N\log N})$. By compactness of $K$ it is enough to bound the mean free energies along every sequence of overlaps that converges to some $s\in K$. This is Theorem~\ref{thm:pp:teacher-upper-fixed}, with a path whose value is close to $P(s)$ as in the proof of Theorem~\ref{thm:pp:teacher-formula}.
+
+\emph{(2).} The upper bound is (1) for $K=\{s\}$. The lower bound is Theorem~\ref{thm:pp:teacher-lower}(1) with $c=P(s)$, because $F_{[s,s+2/N]}\le F_{[a_N,b_N]}$. The reduction to types in $\{0,1\}^{\mathbb N}$ is the same as for Theorem~\ref{thm:pp:teacher-formula}.
+
+\emph{(3).} Let $F$ be the free energy of all configurations, without the factor $2^{-N}$, and let $g>0$ be the difference of the limit and $B$. By (1) and Theorem~\ref{thm:pp:teacher-formula}, $\mathbb EF_{I_N}-\mathbb EF\le-\frac12gN$ for all large $N$. The Gibbs mass of the configurations is $p=e^{F_{I_N}-F}\le1$, so $p\le p^l=e^{l(F_{I_N}-F)}$ for $0\le l\le1$. Both free energies are sub-Gaussian with the variance proxy $C^2M_N$. Hence $\mathbb Ep\le\exp(-\frac12lgN+2C^2M_Nl^2)$. Choose $l$ small.
+\end{proof}
+
+\begin{theorem}[The Parisi formula with a teacher for unbounded functions]\label{thm:pp:teacher-unbounded}
+  \lean{SpinGlasses.exists_measurePreserving_teacherEnergy_resampled,
+        SpinGlasses.identDistrib_resampledField,
+        SpinGlasses.identDistrib_resampledEnergy,
+        SpinGlasses.IsIntegrableActivation.of_integrable_exp,
+        SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le,
+        SpinGlasses.integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le,
+        SpinGlasses.abs_teacherParisiValue_sub_le_of_forall_abs_le,
+        SpinGlasses.abs_teacherParisiValue_sub_le,
+        SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement,
+        SpinGlasses.parisiRecursion_add_const_of_integrable,
+        SpinGlasses.stepPathRecursion_add_const_of_integrable,
+        SpinGlasses.IsIntegrableActivation.add_const,
+        SpinGlasses.IsActivationReplacement.add_const,
+        SpinGlasses.IsIntegrableActivation.exists_eq_add,
+        SpinGlasses.IsTeacherActivation,
+        SpinGlasses.IsTeacherActivation.mono,
+        SpinGlasses.IsTeacherActivation.isIntegrableActivation,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub,
+        SpinGlasses.IsTeacherActivation.integrable_freeEnergy,
+        SpinGlasses.IsTeacherActivation.mul_integral_sub_log_two_le_iSup,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub_iSup,
+        SpinGlasses.IsTeacherActivation.of_uniform_truncation,
+        SpinGlasses.IsTeacherActivation.of_le_add,
+        SpinGlasses.IsTeacherActivation.of_linear_growth,
+        SpinGlasses.IsTeacherActivation.of_abs_le}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-reduction, thm:pp:random-replacement, thm:pp:random-monotone, thm:pp:free-energy-l1, lem:pp:truncation}
+\litsource{No source found for a teacher; for the perceptron without a teacher compare OpenAI 2026,
+Theorem~8.3 and (8.8)--(8.11)}
+Let $\theta$ have the law $\nu$, let $G$ be an independent standard Gaussian variable, and let $M_N/N\to\alpha>0$. Let $f(\theta,z,y)$ be measurable with
+\[
+ -\big(c(\theta,z)+d(\theta,y)\big)\le f(\theta,z,y)\le a(\theta,z)+b(\theta,y)\qquad\text{for almost all $(\theta,z)$ and all $y$},
+\]
+where $a(\theta,G)$, $c(\theta,G)$, $d(\theta,G)$ and $e^{b(\theta,G)}$ are integrable.
+\begin{enumerate}
+\item The free energy per spin $\frac1NF^{\tau_N}_{N,M_N}$ converges in $L^1$ to the maximum of three numbers in Theorem~\ref{thm:pp:teacher-formula}(1), for every sequence of teachers.
+\item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
+\item Statement (1) holds if $|f(\theta,z,y)|\le k(\theta)+L(|z|+|y|)$ and $k(\theta)$ is integrable.
+\item For $f(\theta,y)$ without the variable $z$, the conditions above follow from the conditions~(\ref{eq:pp:random-conditions}) of the theorem without a teacher: then $f(\theta,y)=k(\theta)+b(\theta,y)$ with integrable $k(\theta)$ and $e^{b(\theta,G)}$.
+\end{enumerate}
+More generally, (1) and (2) hold if $f$ satisfies the conditions~(\ref{eq:pp:random-conditions}) at every overlap $s\in[-1,1]$, and if for every $\delta>0$ one bounded measurable function $g$ replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all these overlaps with a mean error of at most $\delta$. For (2) the function $g(\theta,z,\cdot)$ must be continuous wherever $f(\theta,z,\cdot)$ is. Such functions $g$ exist under the following condition of uniform integrability. There is an integrable function $a(\theta,z)$ such that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, and
+\begin{equation}\label{eq:pp:teacher-uniform}
+ \lim_{J\to\infty}\sup_{|s|\le1}\mathbb E(-J-h_s)^+=0,\qquad
+ \lim_{K\to\infty}\sup_{|s|\le1}\mathbb E\big(e^{h_s}-e^{\min(h_s,K)}\big)=0,
+\end{equation}
+where $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$ with independent $\theta$ and standard Gaussian $z,G$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the error of the free energy).} Let $s\in[-1,1]$. By Theorem~\ref{thm:pp:teacher-reduction} the teacher's field can be resampled. A configuration with the overlap $s$ with the teacher then has the energy $f_s=f(\theta,z,sz+\sqrt{1-s^2}\,y)$ with independent $\theta$ and standard Gaussian $z,y$. So $(\theta,z)$ is a random type, and $f_s$ is a random function of $y$. Suppose that $g$ replaces $f$ with an error function $\varphi$, and that $\mathbb E\varphi_s\le\delta$ for all $s\in[-1,1]$. The error for one pattern is at most the average of $\varphi$ over the configurations, and every configuration has some overlap $s\in[-1,1]$. So Theorem~\ref{thm:pp:free-energy-l1} bounds the mean difference of the free energies of $M$ patterns by $M\delta$.
+
+\emph{Step 2 (the error of the limit).} The value $P(s)$ is an infimum over paths. Its first term changes by at most $\alpha\delta$ for every path, by Theorem~\ref{thm:pp:random-replacement}. So $P(s)$ and $\sup_sP(s)$ change by at most $\alpha\delta$. The other two numbers are mean energies at $s=\pm1$, and $|g-f|\le\varphi$ everywhere. So they also change by at most $\alpha\delta$. For the bounded function $g$ the convergence is Theorem~\ref{thm:pp:teacher-formula}. Let $\delta\to0$.
+
+\emph{Step 3 (the function $a$).} The number $a(\theta,z)$ does not depend on the configuration. If it is added to the energy of a pattern, then the free energy of this pattern and the values of all paths increase by the same number. So if $g$ replaces $h=f-a$ with the error function $\varphi$, then $g+a'$ replaces $f$ with the error function $\varphi+|a'-a|$, for every integrable $a'(\theta,z)$. Take for $a'$ the truncation of $a$ at the levels $\pm T$. Then $\mathbb E|a'-a|\to0$ as $T\to\infty$. So it is enough to replace $h$.
+
+\emph{Step 4 (truncation).} Let $g=\min(\max(h,-J),K)$ with $K\ge-J$. By Lemma~\ref{lem:pp:truncation} the error function is
+\[
+ \varphi=(-J-h)^++e^J\big(e^{\max(h,-J)}-e^{\min(\max(h,-J),K)}\big)
+ \le(-J-h)^++e^J\big(e^h-e^{\min(h,K)}\big).
+\]
+Under~(\ref{eq:pp:teacher-uniform}) choose first $J$ and then $K$, so that $\mathbb E\varphi_s\le\delta$ for all $s\in[-1,1]$.
+
+\emph{Separate bounds.} Let $f$ satisfy the bounds of the theorem. Then $h=f-a$ satisfies $-(c+a)-d\le h\le b$. The functions $t\mapsto(t-J)^+$ and $t\mapsto e^t-e^{\min(t,K)}$ are nondecreasing. With $c'=c+a$ and $c'+d\le\max(2c',2d)$ we get, for $(\theta,z)$ outside a null set,
+\[
+ (-J-h)^+\le(2c'(\theta,z)-J)^++(2d(\theta,y)-J)^+,\qquad
+ e^h-e^{\min(h,K)}\le e^{b(\theta,y)}-e^{\min(b(\theta,y),K)}.
+\]
+At every overlap $s$ the variable $sz+\sqrt{1-s^2}\,G$ is standard Gaussian and independent of $\theta$. So the expectations of the bounds do not depend on $s$. They tend to $0$ as $J\to\infty$ and $K\to\infty$, which is~(\ref{eq:pp:teacher-uniform}). This proves (1), and (3) is the case $a=c=k(\theta)+L|z|$, $b=d=L|y|$. For (4) let $k(\theta)=\log\mathbb E_Ge^{f(\theta,G)}$ and $b=f-k$. Then $\mathbb E_Ge^{b(\theta,G)}=1$.
+
+\emph{Step 5.} In (2) the function $g$ is continuous wherever $f$ is continuous. So the last two numbers for $g$ are at most the supremum for $g$, by Theorem~\ref{thm:pp:teacher-formula}(2). By Step~2 the same holds for $f$, up to an error of $2\alpha\delta$.
+\end{proof}
+
+\begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
+  \lean{SpinGlasses.IsTeacherActivation.neg_mul_of_le_add,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_iSup}
+  \leanok
+  \uses{thm:pp:teacher-unbounded, thm:pp:min-loss-general}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-unbounded}
 and~\ref{thm:pp:min-loss-general}}
-Let $\ell(\theta,z,y)$ be a bounded measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
+Let $\ell(\theta,z,y)$ be a measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. Suppose that for every $\beta>0$ the function $-\beta\ell$ satisfies the general condition of Theorem~\ref{thm:pp:teacher-unbounded}, that is, bounded functions replace it at all overlaps at the same time. This holds if $-(a(\theta,z)+b(\theta,y))\le\ell(\theta,z,y)\le c(\theta,z)+d(\theta,y)$, for almost all $(\theta,z)$ and all $y$, where $a(\theta,G)$, $c(\theta,G)$ and $d(\theta,G)$ are integrable and $e^{tb(\theta,G)}$ is integrable for every $t>0$, with a standard Gaussian variable $G$ independent of $\theta$. Bounded losses are an example. For a nonnegative loss take $a=b=0$; an example is the squared error $\ell=(z+\theta-y)^2$ if $\mathbb E\theta^2<\infty$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
 \[
  L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell\big(\theta_a,N^{-1/2}\tau_N\cdot x_a,N^{-1/2}\sigma\cdot x_a\big),
  \qquad L=\inf_{\beta>0}\Big(-\frac{P(\beta)}\beta\Big).
@@ -5680,19 +5870,429 @@ Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for eve
 \end{theorem}
 \begin{proof}
   \leanok
-The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hypothesis is Theorem~\ref{thm:pp:teacher-formula} for the bounded function $-\beta\ell$.
+If $\ell$ has the separate bounds, then $-\beta\ell$ satisfies the conditions of Theorem~\ref{thm:pp:teacher-unbounded} with the bounds $\beta a+\beta b$ and $\beta c+\beta d$. By that theorem the free energies per spin converge in $L^1$ for every $\beta>0$, and Theorem~\ref{thm:pp:min-loss-general} applies.
+\end{proof}
+
+\begin{theorem}[Sharpness of the formula with a teacher]\label{thm:pp:teacher-sharp}
+  \lean{SpinGlasses.teacherParisiValue_congr_of_ae_eq,
+        SpinGlasses.iSup_teacherParisiValue_const,
+        SpinGlasses.iSup_teacherParisiValue_eq_mul_of_ae_eq,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_indicator,
+        SpinGlasses.inv_mul_sub_iInf_eq_of_teacher_indicator_loss}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-min-loss, thm:pp:monotone-recursion, def:pp:random-integrable}
+\litsource{No source found for these statements; they are examples for Theorems~\ref{thm:pp:teacher-formula}
+and~\ref{thm:pp:teacher-min-loss}}
+Let $M_N/N\to\alpha>0$, and let $P(s)$ be the variational value of Theorem~\ref{thm:pp:teacher-formula}.
+\begin{enumerate}
+\item For $s\in(-1,1)$ the number $P(s)$ does not change if, for almost all $(\theta,z)$, the function $f(\theta,z,\cdot)$ is changed on a null set and the new function is again measurable. Here $f$ need not be bounded: it is enough that the functions $u_{(\theta,z)}(y)=f(\theta,z,sz+\sqrt{1-s^2}\,y)$ satisfy~(\ref{eq:pp:random-conditions}).
+\item \textbf{The value of the teacher is needed.} Let $c\ge0$, and let $f(\theta,z,y)=c$ if $y=z$ and $f(\theta,z,y)=0$ otherwise. Then $\sup_{s\in(-1,1)}P(s)=0$, but the free energy per spin tends to $\max(0,\alpha c-\log2)$.
+\item \textbf{The error bound for the minimal loss is optimal.} Let $\ell(\theta,z,y)=0$ if $y=z$ and $\ell(\theta,z,y)=1$ otherwise. In the notation of Theorem~\ref{thm:pp:teacher-min-loss}, $-P(\beta)/\beta-L=(\log2)/\beta$ for every $\beta>0$ with $\alpha\beta\ge\log2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $s^2<1$ the variable $sz+\sqrt{1-s^2}\,G$ has a density for every $z$. So the terminal functions $f(\theta,z,sz+\sqrt{1-s^2}\,\cdot)$ of the recursion change only on a null set, and by Theorem~\ref{thm:pp:monotone-recursion} the values of the recursion do not change.
+
+(2) By (1), $P(s)$ is the value for $f=0$. For a constant activation $f=c'$ the free energy per spin is $(M_N/N)c'$, and Theorem~\ref{thm:pp:teacher-formula}(2) gives $\sup_sP(s)=\alpha c'$. The other two numbers in Theorem~\ref{thm:pp:teacher-formula}(1) are $\alpha c-\log2$ and $-\log2$.
+
+(3) For $f=-\beta\ell$ the same argument gives $\sup_sP(s)=-\alpha\beta$, and the values of $\tau$ and $-\tau$ are $-\log2$ and $-\alpha\beta-\log2$. So $P(\beta)=\max(-\alpha\beta,-\log2)$. Hence $L=0$, and $-P(\beta)/\beta=(\log2)/\beta$ if $\alpha\beta\ge\log2$.
 \end{proof}
 
 If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
 
+\begin{lemma}[Standard Gaussian pairs with nearby correlations]\label{lem:pp:correlation-comparison}
+  \lean{ProbabilityTheory.gaussianReal_map_correlated,
+        ProbabilityTheory.abs_sq_sub_mul_div_sub_le,
+        ProbabilityTheory.gaussianPDFReal_mul_le,
+        ProbabilityTheory.restrict_gaussianReal_mul_le_smul,
+        ProbabilityTheory.setLIntegral_correlated_gaussian_le}
+  \leanok
+\litsource{No source found for this form; it is a direct comparison of two Gaussian densities}
+Let $c>0$ and let $r,s$ be numbers with $r^2,s^2\le1-c$. Let $\theta$ have any $\sigma$-finite law, and let $z,G$ be independent standard Gaussian variables, independent of $\theta$. For $t\in\{r,s\}$ put $w_t=tz+\sqrt{1-t^2}\,G$. Then for every $L$ and every measurable $h\ge0$, with values in $[0,\infty]$,
+\[
+ \mathbb E\big[h(\theta,z,w_r)\,\mathbf 1_{\{|z|\le L,\,|w_r|\le L\}}\big]\le\frac1{\sqrt c}\,\exp\Big(\frac{4L^2|r-s|}{c^2}\Big)\,\mathbb E\,h(\theta,z,w_s).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Given $z$, the variable $w_t$ has the density $(2\pi(1-t^2))^{-1/2}e^{-g(t)}$ at $w$, with $g(t)=\frac{(w-tz)^2}{2(1-t^2)}$. A computation gives
+\[
+ g(s)-g(r)=\frac{(s-r)\big(\frac12(w^2+z^2)(s+r)-zw(1+rs)\big)}{(1-s^2)(1-r^2)}.
+\]
+For $|z|,|w|\le L$ the second factor of the numerator is at most $4L^2$ in absolute value, and the denominator is at least $c^2$. So $|g(s)-g(r)|\le4L^2|r-s|/c^2$. The ratio of the normalizing factors is $\sqrt{(1-s^2)/(1-r^2)}\le1/\sqrt c$. Multiply the two bounds, and integrate over $w$ and then over $(\theta,z)$.
+\end{proof}
+
+\begin{lemma}[Pointwise limits are locally uniform near most points]\label{lem:pp:baire-uniform}
+  \lean{eventually_residual_tendsto_uncurry_nhds_zero,
+        dense_setOf_tendsto_uncurry_nhds_zero}
+  \leanok
+\litsource{No source found for this form; it is a standard application of Baire's theorem}
+Let $X$ be a topological space, and let $c_n:X\to[0,\infty]$ be lower semicontinuous functions with $c_n(x)\to0$ for every $x\in X$. Then there is a residual set of points $x$ with the following property. If $X$ is a Baire space, this set is dense. For every $\varepsilon>0$ there are $n_0$ and a neighborhood $U$ of $x$ such that $c_n(y)\le\varepsilon$ for all $n\ge n_0$ and $y\in U$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $\varepsilon>0$ the sets $\{x:c_n(x)\le\varepsilon\text{ for all }n\ge n_0\}$ are closed, and their union over $n_0$ is $X$. The frontier of a closed set is closed and nowhere dense. A point outside all these frontiers is in the interior of one of the sets, so it has the property for this $\varepsilon$. Take the intersection over $\varepsilon=1/k$, $k\ge1$.
+\end{proof}
+
+\begin{lemma}[Semicontinuity in the correlation of a Gaussian pair]\label{lem:pp:correlation-semicontinuous}
+  \lean{ProbabilityTheory.lintegral_correlated_gaussian_eq,
+        ProbabilityTheory.lowerSemicontinuous_lintegral_correlated_gaussian,
+        ProbabilityTheory.eventually_residual_tendsto_lintegral_correlated_gaussian}
+  \leanok
+  \uses{lem:pp:baire-uniform, lem:pp:correlation-comparison}
+\litsource{No source found for this form; it is Fatou's lemma for a Gaussian density}
+Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $h\ge0$ be measurable. Then $s\mapsto\mathbb Eh(\theta,z,w_s)$ is lower semicontinuous on $(-1,1)$. If $h_n\ge0$ are measurable and $\mathbb Eh_n(\theta,z,w_s)\to0$ for every $s$ in a set $U\subseteq(-1,1)$, then for all $s$ in a residual subset of $U$ the mean $\mathbb Eh_n(\theta,z,w_r)$ tends to $0$ as $n\to\infty$ and $r\to s$ together, with $r\in U$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write the mean as an integral of $h(\theta,z,w)$ against the law of $(\theta,z)$ and the conditional density of $w_s$ given $z$. The density is continuous in $s$, so the first statement is Fatou's lemma. The second statement is Lemma~\ref{lem:pp:baire-uniform}.
+\end{proof}
+
+\begin{theorem}[Activations that are integrable at every overlap]\label{thm:pp:teacher-most-overlaps}
+  \lean{SpinGlasses.eventually_residual_isTeacherActivation_nhds,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_sum_exp_overlap_mem_Icc,
+        SpinGlasses.integrable_and_integral_sum_teacherEnergy,
+        SpinGlasses.IsTeacherActivation.eventually_le_integral_freeEnergy,
+        SpinGlasses.eventually_residual_eventually_le_integral_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, lem:pp:correlation-semicontinuous}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, and let $a(\theta,z)$ be integrable. Suppose that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, that is, $h_s$ and $e^{h_s}$ are integrable for $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. No uniformity in $s$ is assumed. Let $M_N/N\to\alpha>0$. Then there is a residual set $S\subset(-1,1)$, which is dense and does not depend on $\alpha$, $M_N$ and the teachers, such that the following holds for every $s\in S$.
+\begin{enumerate}
+\item For every $\delta>0$ one bounded measurable function replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all overlaps in a neighborhood of $s$, with a mean error of at most $\delta$.
+\item With $F_I$, $P$, $a_N$ and $b_N$ as in Theorem~\ref{thm:pp:teacher-overlap-limit}(2), $\frac1N\mathbb EF_{[a_N,b_N]}\to\log2+P(s)$.
+\item The free energy per spin satisfies $\liminf_N\frac1N\mathbb EF^{\tau_N}_{N,M_N}\ge P(s)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} The errors $\mathbb E(-J-h_s)^+$ and $\mathbb E(e^{h_s}-e^{\min(h_s,K)})$ tend to $0$ for every $s$ as $J\to\infty$ and $K\to\infty$. By Lemma~\ref{lem:pp:correlation-semicontinuous} they are uniformly small near every $s$ in a residual set. The truncation in Step~4 of the proof of Theorem~\ref{thm:pp:teacher-unbounded} then works near $s$: choose $J$, then $K$, and intersect the two neighborhoods.
+
+\emph{(2).} For large $N$ all overlaps in $[a_N,b_N]$ are in the neighborhood from (1). The mean difference of the free energies $F_{[a_N,b_N]}$ for $f$ and for the bounded function is at most $M_N\delta$, as in Step~1 of the proof of Theorem~\ref{thm:pp:teacher-unbounded}. The numbers $P(s)$ differ by at most $\alpha\delta$. Apply Theorem~\ref{thm:pp:teacher-overlap-limit}(2) to the bounded function, and let $\delta\to0$.
+
+\emph{(3).} The sum over all configurations is at least the sum over those with an overlap in $[s,s+2/N]$, and the free energy $F^{\tau_N}_{N,M_N}$ contains the additional term $-N\log2$.
+\end{proof}
+
+\begin{theorem}[The variational value is continuous in the overlap]\label{thm:pp:teacher-value-continuous}
+  \lean{SpinGlasses.IsTeacherActivation.continuousAt_teacherParisiValue,
+        SpinGlasses.IsTeacherActivation.continuousOn_teacherParisiValue,
+        SpinGlasses.abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le,
+        SpinGlasses.eventually_overlapSlice_nonempty_of_mem_nhds,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_sum_exp_mem,
+        MeasureTheory.real_count_tilted_setOf,
+        ProbabilityTheory.integral_log_real_count_tilted_setOf,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_log_gibbs_overlap_mem}
+  \leanok
+  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, thm:pp:teacher-most-overlaps, thm:pp:teacher-integrable-lower-bound}
+\litsource{No source found for this statement}
+Let $f$ be an activation as in Theorem~\ref{thm:pp:teacher-unbounded}, for example a bounded measurable function, and let $M_N/N\to\alpha>0$. Let $P(s)$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
+\begin{enumerate}
+\item The function $P$ is continuous on $(-1,1)$. For the continuity at one overlap $s$ it is enough that for every $\delta>0$ one bounded function replaces $f$ at all overlaps near $s$, with a mean error of at most $\delta$.
+\item Let $I\ne\emptyset$ be a set with $\overline I\subset(-1,1)$ and $I\subset\overline{\operatorname{int}I}$, for example an interval $[a,b]$ with $-1<a<b<1$. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$, for all teachers. Here the replacement is needed only at the overlaps in $I$.
+\item Let $L$ be the limit of the free energy per spin in Theorem~\ref{thm:pp:teacher-unbounded}, and let $G_N(I)$ be the Gibbs mass of the configurations with an overlap in $I$. For $I$ as in (2),
+\[
+ \frac1N\,\mathbb E\log G_N(I)\longrightarrow-\inf_{s\in I}\bigl(L-P(s)\bigr).
+\]
+So $L-P$ is the rate function of the overlap with the teacher, for the mean logarithm of the Gibbs mass and for such sets $I$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} By Theorem~\ref{thm:pp:teacher-integrable-lower-bound}(1), $P$ is lower semicontinuous at $s$. It remains to show that $\limsup_{t\to s}P(t)\le P(s)$. First let $f$ be bounded.
+
+Suppose that $P(t)>P(s)+\varepsilon$ for some overlaps $t$ arbitrarily close to $s$. For each of them, Theorem~\ref{thm:pp:teacher-overlap-limit}(2) gives $\frac1N\mathbb EF_{[t,t+2/N]}\ge\log2+P(t)-\varepsilon/2$ for large $N$. By a diagonal argument there are $t_N\to s$ of this kind with this inequality at the size $N$, for all large $N$. This contradicts Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for the closed set $\{s\}$ and the sets $[t_N,t_N+2/N]$.
+
+If $f$ is not bounded, but a bounded function replaces $f$ near $s$ with a mean error of at most $\delta$, then the two variational values differ by at most $\alpha\delta$ at all overlaps near $s$.
+
+\emph{(2).} Let $f$ be bounded. By (1) the supremum of $P$ over $\overline I$ is equal to the supremum over $I$, and to the supremum over the interior of $I$. The upper bound is Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for $\overline I$. For the lower bound choose an interior point $s$ of $I$ with $P(s)$ close to the supremum. Then $[s,s+2/N]\subset I$ for large $N$. The general case follows by replacement, as in Theorem~\ref{thm:pp:teacher-unbounded}.
+
+\emph{(3).} The logarithm of $G_N(I)$ is $F_I$ minus the logarithm of the sum over all configurations. The mean of the second term, divided by $N$, tends to $\log2+L$.
+\end{proof}
+
+\begin{theorem}[The recursion at two starting points]\label{thm:pp:recursion-harnack}
+  \lean{MeasureTheory.inv_mul_log_integral_exp_mul_add_le,
+        ProbabilityTheory.inv_mul_log_integral_exp_stdGaussian_add_const_le,
+        ProbabilityTheory.logMeanExp_comp_add_mul_gaussianReal_le,
+        SpinGlasses.parisiRecursion_le_add_sum_sq,
+        SpinGlasses.parisiRecursion_one_sub_mul_le_add_sq_of_pos,
+        SpinGlasses.parisiRecursion_one_sub_mul_le_add_sq}
+  \leanok
+  \uses{lem:pp:integrable-recursion}
+\litsource{(2) is the dimension-free Harnack inequality of F.-Y. Wang (1997) for the heat semigroup, in logarithmic form; no source found for (3)--(5)}
+\begin{enumerate}
+\item Let $\mu\ne0$ be a measure and let $0<p<q$. If $e^{qf}$ and $e^{\frac q{q-p}g}$ are integrable, then so is $e^{pf+g}$, and
+\[
+ \frac1p\log\int e^{pf+g}\,d\mu\le\frac1q\log\int e^{qf}\,d\mu+\Bigl(\frac1p-\frac1q\Bigr)\log\int e^{\frac q{q-p}g}\,d\mu .
+\]
+\item Let $G$ be a standard Gaussian vector in a Euclidean space $E$, let $0<p<q$ and $c\in E$, and let $e^{qf(G)}$ be integrable. Then
+\[
+ \frac1p\log\mathbb E\,e^{pf(G+c)}\le\frac1q\log\mathbb E\,e^{qf(G)}+\frac{\|c\|^2}{2(q-p)} .
+\]
+\item Let $U_{\zeta,\delta}(x)$ be the value at $x$ of the recursion of a measurable function $f$ with weights $\zeta_0,\dots,\zeta_{r-1}$ and standard deviations $\delta_0,\dots,\delta_{r-1}$. Let $0<\zeta'_p<\zeta_p\le1$, let $a_p$ be numbers with $a_p=0$ if $\delta_p=0$, and let $a=\sum_pa_p$. Then
+\[
+ U_{\zeta',\delta}(x)\le U_{\zeta,\delta}(x+a)+\sum_p\frac{a_p^2}{2\delta_p^2(\zeta_p-\zeta'_p)} .
+\]
+\item Let $0<\varepsilon<1$, $0<\zeta_p\le1$ and $A=\sum_p\zeta_p\delta_p^2>0$. Then
+\[
+ U_{(1-\varepsilon)\zeta,\delta}(x')\le U_{\zeta,\delta}(x)+\frac{(x-x')^2}{2\varepsilon A} .
+\]
+\item Let $\zeta_0=0$ and otherwise let the assumptions of (4) hold. Let $\delta'$ differ from $\delta$ only in the first entry. Then
+\[
+ U_{(1-\varepsilon)\zeta,\delta'}(x')\le U_{\zeta,\delta}(x)+\frac{(x-x')^2+(\delta_0-\delta_0')^2}{2\varepsilon A} .
+\]
+\end{enumerate}
+In (3)--(5) we assume for each of the two values that $f$ and $e^f$ are integrable for the law of the starting point plus $(\sum_p\delta_p^2)^{1/2}G$, with the standard deviations of that value. No regularity of $f$ is assumed, and the errors do not depend on $f$ or on the number of levels.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1)} is H\"older's inequality for $e^{qf}$ and $e^{\frac q{q-p}g}$ with the exponents $\frac qp$ and $\frac q{q-p}$.
+
+\emph{(2).} By the density of $G+c$, $\mathbb E\,e^{pf(G+c)}=\mathbb E\,e^{pf(G)+\langle c,G\rangle-\|c\|^2/2}$. Apply (1) with $g(z)=\langle c,z\rangle-\|c\|^2/2$. With $\rho=\frac q{q-p}$ we have $\log\mathbb E\,e^{\rho g(G)}=\frac{\rho(\rho-1)\|c\|^2}2$, and $(\frac1p-\frac1q)\frac{\rho(\rho-1)\|c\|^2}2=\frac{\|c\|^2}{2(q-p)}$.
+
+\emph{(3)} is an induction over the levels. At the level $p$ use (2) on the line with $c=\pm a_p/\delta_p$. A level is nondecreasing in the function and commutes with the addition of a constant, so the errors of the later levels pass through it unchanged.
+
+\emph{(4).} Take $\zeta'=(1-\varepsilon)\zeta$ and $a_p=(x-x')\zeta_p\delta_p^2/A$ in (3). The error is $\frac{(x-x')^2}{2\varepsilon A^2}\sum_p\zeta_p\delta_p^2$.
+
+\emph{(5).} The level with the weight $0$ is a mean over $G$. For each value of $G$ apply (4) to the other levels, with the starting points $x'+\delta'_0G$ and $x+\delta_0G$. The mean of the squared distance is $(x-x')^2+(\delta_0-\delta_0')^2$.
+\end{proof}
+
+\begin{theorem}[The value of a path at two overlaps with the teacher]\label{thm:pp:teacher-path-harnack}
+  \lean{SpinGlasses.stepPathRecursion_overlap_le_add_sq,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_antitone,
+        SpinGlasses.IsStepPath.sum_weight_mul_increment,
+        SpinGlasses.teacherEnergyValue_le_add_div_integral}
+  \leanok
+  \uses{thm:pp:recursion-harnack}
+\litsource{no source found}
+Let $V_s(q)$ be the mean over the type of the pattern and the field $z$ of the teacher of the value of the path $(q-s^2)^+/(1-s^2)$ for the function $y\mapsto f(\theta,z,sz+\sqrt{1-s^2}\,y)$. Let $|s|,|t|<1$, and let $f$ satisfy the integrability conditions~(\ref{eq:pp:random-conditions}) at the overlaps $s$ and $t$.
+\begin{enumerate}
+\item $V_s$ is nonincreasing in the path.
+\item Let $q$ be a nondecreasing path with values in $[0,1]$, with $q\ge\max(s^2,t^2)$ on $(0,1)$ and $\int_0^1q<1$. Let $0<\varepsilon<1$, and let $q^\varepsilon(u)=q(u/(1-\varepsilon))$ for $u<1-\varepsilon$ and $q^\varepsilon(u)=1$ for $u\ge1-\varepsilon$. Then
+\[
+ V_s(q^\varepsilon)\le V_t(q)+\frac{(t-s)^2+|s^2-t^2|}{2\varepsilon\,(1-\int_0^1q)} .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1)} holds because the value at a path is the infimum over the step paths below it.
+
+\emph{(2).} First let $q$ be a step path with values $q_1\le\dots\le q_k$ and $q_{k+1}=1$. For fixed $z$ the value at the overlap $t$ is the recursion of $f$ from the point $tz$. Its first level has the weight $0$ and the variance $q_1-t^2$, and the other levels have the variances $q_{p+1}-q_p$. A change of the overlap moves only the starting point and the first variance. The path $q^\varepsilon$ has the weights $(1-\varepsilon)\zeta_p$. By summation by parts, $\sum_p\zeta_p(q_{p+1}-q_p)=1-\int_0^1q$. So Theorem~\ref{thm:pp:recursion-harnack}(5) gives the error
+\[
+ \frac{(t-s)^2z^2+(\sqrt{q_1-t^2}-\sqrt{q_1-s^2})^2}{2\varepsilon(1-\int_0^1q)} .
+\]
+The second square is at most $|s^2-t^2|$, and $\mathbb Ez^2=1$. A general path is approximated from above by step paths, for which (1) bounds the right-hand side. The left-hand side converges by the continuity of $V_s$ along paths.
+\end{proof}
+
+\begin{lemma}[The entropy of a path close to one]\label{lem:pp:entropy-coercive}
+  \lean{MeasureTheory.integral_norm_le_integral_norm_const_add,
+        MeasureTheory.mul_add_integral_abs_sub_log_two_le_integral_log_cosh,
+        ProbabilityTheory.mul_add_sqrt_sub_log_two_le_integral_log_cosh,
+        SpinGlasses.sqrt_sub_le_stepPathConjugate_magnetization,
+        SpinGlasses.sq_div_sub_le_stepPathConjugate_magnetization,
+        SpinGlasses.stepPathConjugate_magnetization_eq_top}
+  \leanok
+  \uses{thm:pp:magnetization-concavity}
+\litsource{no source found}
+Let $S^m(q)=\sup_h\bigl[\inf_e(\ell_e(h)-em)+\frac12\int_0^1hq\bigr]$ be the entropy of the path $q$ at the magnetization $m$, where $\ell_e(h)$ is the field functional with the external field $e$. Let $|m|\le1$.
+\begin{enumerate}
+\item For every $H\ge0$, $S^m(q)\ge(1-|m|)\sqrt{2H/\pi}-\log2-\frac H2\bigl(1-\int_0^1q\bigr)$.
+\item If $\int_0^1q<1$, then
+\[
+ S^m(q)\ge\frac{(1-|m|)^2}{\pi\,(1-\int_0^1q)}-\log2 .
+\]
+\item If $\int_0^1q\ge1$ and $|m|<1$, then $S^m(q)=\infty$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{(1).} Take the constant field path $h=H$. Its field functional is $\mathbb E\log\cosh(e+\sqrt H\,G)-\frac H2$. We have $\log\cosh x\ge|x|-\log2$. The mean $\mathbb E|e+\sqrt H\,G|$ is at least $|e|$ by Jensen's inequality. It is also at least $\sqrt H\,\mathbb E|G|=\sqrt{2H/\pi}$, because $2|x|\le|c+x|+|c-x|$ and the law of $G$ is symmetric. The combination of the two bounds with the weights $|m|$ and $1-|m|$ gives $\mathbb E\log\cosh(e+\sqrt H\,G)-em\ge(1-|m|)\sqrt{2H/\pi}-\log2$ for every $e$. The same proof gives $\mathbb E\log\cosh(e+X)\ge em+(1-|m|)\,\mathbb E|X|-\log2$ for every random variable $X$ with a symmetric law and a finite mean.
+
+\emph{(2)} is (1) for $H=2(1-|m|)^2/(\pi(1-\int_0^1q)^2)$. \emph{(3)} is (1) for $H\to\infty$.
+\end{proof}
+
+\begin{theorem}[The lower bound without uniform integrability]\label{thm:pp:teacher-integrable-lower-bound}
+  \lean{SpinGlasses.IsMonotonePath.ae_tendsto_ite_div,
+        SpinGlasses.teacherEnergyValue_sub_le,
+        SpinGlasses.lowerSemicontinuousWithinAt_teacherParisiValue,
+        SpinGlasses.lowerSemicontinuousOn_teacherParisiValue_of_integrable,
+        SpinGlasses.eventually_iSup_teacherParisiValue_sub_le_integral_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-path-harnack, lem:pp:entropy-coercive, thm:pp:teacher-most-overlaps, thm:pp:entropy-semicontinuity}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, and let $P(s)$ be the variational value at the overlap $s$.
+\begin{enumerate}
+\item Let $s\in(-1,1)$ and $\alpha\ge0$, and let $f$ satisfy the integrability conditions~(\ref{eq:pp:random-conditions}) at the overlap $s$. Then $P$ is lower semicontinuous at $s$ along the overlaps $t$ at which $f$ satisfies these conditions.
+\item Let $f$ be as in Theorem~\ref{thm:pp:teacher-most-overlaps}: after an integrable function $a(\theta,z)$ is subtracted, $f$ and its exponential are integrable at every single overlap in $[-1,1]$. Let $M_N/N\to\alpha>0$. Then for all teachers
+\[
+ \liminf_N\frac1N\,\mathbb EF^{\tau_N}_{N,M_N}\ge\sup_{-1<s<1}P(s) .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} Otherwise there are $c<P(s)$, overlaps $t_n\to s$ and paths $q_n$ with $\alpha V_{t_n}(q_n)+S^{t_n}(q_n)\le c$, where $V_t$ is as in Theorem~\ref{thm:pp:teacher-path-harnack} and $S^t$ as in Lemma~\ref{lem:pp:entropy-coercive}. Let $R_n=\max(s^2,t_n^2)$ and $\eta_n=(t_n-s)^2+|s^2-t_n^2|$, so $\eta_n\to0$. Since $V_{t_n}$ is nonincreasing and $1-\int_0^1\max(q_n,R_n)\ge(1-R_n)(1-\int_0^1q_n)$, Theorem~\ref{thm:pp:teacher-path-harnack} gives for $0<\varepsilon<1$
+\[
+ V_{t_n}(q_n)\ge V_s\bigl(\max(q_n,R_n)^\varepsilon\bigr)-\frac{\eta_n}{2\varepsilon(1-R_n)(1-\int_0^1q_n)} .
+\]
+
+The numbers $1-\int_0^1q_n$ are bounded below by a positive constant for large $n$. To see this, take $\varepsilon=\frac12$. The values of $V_s$ are bounded below, and by Lemma~\ref{lem:pp:entropy-coercive}(2) the entropy is at least $(1-|t_n|)^2/(\pi(1-\int_0^1q_n))-\log2$. Since $\eta_n\to0$, half of this term is larger than the error above.
+
+By Helly's theorem we may assume that $q_n\to q$ on $(0,1)$. For fixed $\varepsilon$ the error now tends to $0$, and $V_s$ is continuous along paths. The entropy is lower semicontinuous, also if the magnetization varies. So $\alpha V_s(\max(q,s^2)^\varepsilon)+S^s(q)\le c$. For $\varepsilon\to0$ the paths $\max(q,s^2)^\varepsilon$ converge to $\max(q,s^2)$ at the points of continuity of $q$, hence almost everywhere. Since $V_s(\max(q,s^2))=V_s(q)$, we get $P(s)\le\alpha V_s(q)+S^s(q)\le c$, a contradiction.
+
+\emph{(2).} By Theorem~\ref{thm:pp:teacher-most-overlaps}(3) the values $P(s)$ for $s$ in a dense set are lower bounds. By (1) the supremum of $P$ over a dense set is the supremum over $(-1,1)$.
+\end{proof}
+
+\begin{lemma}[Hoelder's inequality for nearby correlations]\label{lem:pp:correlation-holder}
+  \lean{MeasureTheory.lintegral_mul_le_Lp_mul_of_le_rpow_mul,
+        ProbabilityTheory.exists_eventually_lintegral_correlated_gaussian_le,
+        ProbabilityTheory.eventually_integrable_exp_and_exists_integral_exp_sub_exp_min_le,
+        SpinGlasses.eventually_nhdsSet_integrable_exp_and_uniform_upper_tails}
+  \leanok
+  \uses{lem:pp:correlation-comparison, lem:pp:correlation-semicontinuous}
+\litsource{No source found for this form; it is Hoelder's inequality for the ratio of two Gaussian densities}
+Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:correlation-comparison}, and let $s\in(-1,1)$ and $q>1$.
+\begin{enumerate}
+\item There is $C<\infty$ such that $\mathbb Eg(\theta,z,w_t)\le C\,(\mathbb Eg(\theta,z,w_s)^q)^{1/q}$ for all $t$ near $s$ and all measurable $g\ge0$.
+\item Let $h(\theta,z,w)$ be measurable, and let $K\subset(-1,1)$ be compact. Suppose that for every $s\in K$ there is $q>1$ with $\mathbb Ee^{qh(\theta,z,w_s)}<\infty$. Then $\mathbb Ee^{h(\theta,z,w_t)}<\infty$ for all $t$ near $K$. For every $\delta>0$ there is $L$ such that $\mathbb E(e^{h}-e^{\min(h,L)})\le\delta$ at $(\theta,z,w_t)$ for all $t$ near $K$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $k_t(z,w)$ be the density of $w_t$ given $z$, and let $\frac1p+\frac1q=1$. Write $k_tg=(k_tk_s^{-1/q})(k_s^{1/q}g)$ and apply Hoelder's inequality. It remains to bound the integral of $(k_tk_s^{-1/q})^p=k_t^pk_s^{1-p}$ over $w$ and the Gaussian law of $z$. Let $E_t=(w-tz)^2/(2(1-t^2))$. The exponent is $-pE_t+(p-1)E_s=-E_s+p(E_s-E_t)$. By Lemma~\ref{lem:pp:correlation-comparison}, $|E_s-E_t|$ is at most a constant times $|s-t|(z^2+w^2)$. Since $1-s^2\le1$, we have $E_s\ge\frac18(w-sz)^2\ge\frac1{16}w^2-\frac18z^2$. So for $t$ near $s$ the exponent is at most $\frac14z^2-\frac1{32}w^2$, and $e^{z^2/4}$ is integrable for the standard Gaussian law.
+
+\emph{(2).} The first claim is (1) with $g=e^h$. For one $s\in K$ take $g_L=e^h-e^{\min(h,L)}$ in (1). Then $g_L^q\le e^{qh}$ and $g_L\to0$ as $L\to\infty$, so the bound tends to $0$ by dominated convergence. Finitely many neighborhoods cover $K$, and $g_L$ decreases in $L$, so the largest of finitely many levels is enough.
+\end{proof}
+
+\begin{theorem}[Sets of overlaps without uniform lower tails]\label{thm:pp:teacher-integrable-upper-bound}
+  \lean{SpinGlasses.monotonePathRecursion_le_monotonePathRecursion_of_integrable,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_mono,
+        SpinGlasses.teacherParisiValue_le_add_of_forall_le,
+        SpinGlasses.teacherParisiValue_le_teacherParisiValue,
+        SpinGlasses.isActivationReplacement_max,
+        SpinGlasses.IsTeacherActivation.max_add_of_uniform_upper_tails,
+        SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le,
+        SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul,
+        SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails,
+        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul}
+  \leanok
+  \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f-a$. For an overlap $s$ let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Let $K\subset(-1,1)$ be closed. Suppose that $h_s$ and $e^{h_s}$ are integrable for all $s$ near $K$, and that for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s$ near $K$. This holds for example if $h$ is bounded above. By Lemma~\ref{lem:pp:correlation-holder}(2) it is also enough that for every single $s\in K$ there is $q>1$ with $\mathbb Ee^{qh_s}<\infty$. Nothing uniform is assumed about the lower tails of $h_s$. Let $M_N/N\to\alpha>0$, and let $P$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
+\begin{enumerate}
+\item Let $P(s)\le B$ for all $s\in K$, and let the sets $I_N$ be eventually in every neighborhood of $K$. Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$ for all teachers for which $I_N$ contains an overlap.
+\item Let $K$ be the closure of a nonempty set $I$ in which every point is a limit of interior points, for example an interval. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$ for all teachers.
+\item The function $P$ is continuous at every $s\in K$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $g_J=a+\max(h,-J)$. There is no error from a further lower truncation, so $g_J$ satisfies the uniform conditions of Theorem~\ref{thm:pp:teacher-unbounded} near $K$. Its values $P_{g_J}$ are therefore continuous near $K$ (Theorem~\ref{thm:pp:teacher-value-continuous}). They decrease as $J$ increases, because the value of every path is nondecreasing in the activation. At each $s\in K$ they converge to $P(s)$, because $0\le P_{g_J}(s)-P(s)\le\alpha\,\mathbb E(-J-h_s)^+$. So each $s\in K$ has a neighborhood and a number $J_0$ with $P_{g_J}<B+\eta/2$ on this neighborhood for all $J\ge J_0$. Since $K$ is compact, one $J$ is enough for all of $K$. The upper bound of Theorem~\ref{thm:pp:teacher-overlap-limit} for bounded functions extends to $g_J$ by approximation. Finally $f\le g_J$, so $F_{I_N}$ for $f$ is at most $F_{I_N}$ for $g_J$.
+
+\emph{(3).} The function $P$ is lower semicontinuous (Theorem~\ref{thm:pp:teacher-integrable-lower-bound}). It is also upper semicontinuous. By the proof of (1), for $s\in K$ and $c>P(s)$ there is $J$ with $P_{g_J}(s)<c$, and then $P(t)\le P_{g_J}(t)<c$ for all $t$ near $s$.
+
+\emph{(2).} By (3) the supremum of $P$ over $\overline I$ is finite, and it is the supremum over any dense subset of the interior of $I$. The upper bound is (1) with $B=\sup_IP$. For the lower bound, Theorem~\ref{thm:pp:teacher-most-overlaps}(1) holds for every open set of overlaps in place of $(-1,1)$. So there is an overlap $t$ in the interior of $I$ with $P(t)$ close to the supremum near which $f$ has bounded approximations. The configurations with an overlap in $[t,t+2/N]$ give the limit $\log2+P(t)$.
+\end{proof}
+
+\begin{theorem}[The variational value at the overlaps one and minus one]\label{thm:pp:teacher-endpoint-value}
+  \lean{SpinGlasses.card_overlapSlice_one_le_exp,
+        SpinGlasses.tendsto_inv_mul_log_card_overlapSlice_one,
+        SpinGlasses.teacherParisiValue_const,
+        SpinGlasses.teacherParisiValue_le_annealed,
+        SpinGlasses.tendsto_integral_comp_overlap_of_continuousAt,
+        SpinGlasses.IsTeacherActivation.tendsto_teacherParisiValue_of_sq_eq_one}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit}
+\litsource{No source found for this statement}
+Let $\alpha>0$, let $P(s)$ be the variational value at the overlap $s\in(-1,1)$, and let $H(s)=-\frac{1+s}2\log\frac{1+s}2-\frac{1-s}2\log\frac{1-s}2$.
+\begin{enumerate}
+\item For $N\ge1$ and $\delta\in\mathbb R$, at most $\exp\bigl(N(H(s)+|\mathrm{artanh}\,s|\,\delta)\bigr)$ configurations have an overlap with the teacher $(1,\dots,1)$ in $[s,s+\delta]$. The number of configurations with an overlap in $[s,s+2/N]$ grows at the rate $H(s)$.
+\item If $f$ is a constant $c$, then $P(s)=\alpha c+H(s)-\log2$.
+\item If $f$ satisfies the integrability conditions~(\ref{eq:pp:random-conditions}) at the overlap $s$, then
+\[
+ P(s)\le\alpha\,\mathbb E_{\theta,z}\log\mathbb E_Ge^{f(\theta,z,sz+\sqrt{1-s^2}\,G)}+H(s)-\log2 .
+\]
+\item Let $t=\pm1$. Suppose that for every $\delta>0$ one bounded measurable function replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all overlaps in $[-1,1]$ near $t$ with a mean error of at most $\delta$, and that this function is continuous wherever $f(\theta,z,\cdot)$ is. If $f(\theta,z,\cdot)$ is continuous at $tz$ for almost all $(\theta,z)$, then
+\[
+ \lim_{s\to t}P(s)=\alpha\,\mathbb Ef(\theta,z,tz)-\log2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $y=\mathrm{artanh}\,s$. Then $H(s)=-ys+\log(2\cosh y)$. If the overlap $R(\sigma)$ is in $[s,s+\delta]$, then $1\le e^{N(-ys+|y|\delta)}e^{y\sum_i\sigma_i}$. The sum of $e^{y\sum_i\sigma_i}$ over all $\sigma$ is $(2\cosh y)^N$. For the rate, the configurations with one fixed overlap that converges to $s$ give the lower bound.
+
+\emph{(2).} The free energy of the configurations with an overlap in $[s,s+2/N]$ is $M_Nc$ plus the logarithm of their number. By (1) and Theorem~\ref{thm:pp:teacher-overlap-limit}(2) its limit per spin is both $\alpha c+H(s)$ and $\log2+P(s)$.
+
+\emph{(3).} The value of $f$ at every path is at most the annealed value $\mathbb E_{\theta,z}\log\mathbb E_Ge^f$. So $P(s)$ is at most $\alpha$ times this number plus the variational value of the function $0$, which is $H(s)-\log2$ by (2).
+
+\emph{(4).} First let $f$ be bounded. The value $P(s)$ is at least $\alpha\,\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,G)-\log2$, and (3) is an upper bound. As $s\to t$, the argument $sz+\sqrt{1-s^2}\,G$ converges to $tz$ and $H(s)\to0$, so both bounds converge to the claimed limit by dominated convergence. In general, replace $f$ by a bounded function. This changes both sides by at most $\alpha\delta$.
+\end{proof}
+
+\begin{theorem}[The Parisi formula with a teacher without uniform lower tails]\label{thm:pp:teacher-upper-tails-formula}
+  \lean{MeasureTheory.tendsto_integral_abs_sub_of_forall_exists_le,
+        SpinGlasses.IsTeacherActivation.bddAbove_range_teacherParisiValue,
+        SpinGlasses.IsTeacherActivation.bddAbove_range_teacherParisiValue_of_le,
+        SpinGlasses.isingPatternFreeEnergy_mono,
+        SpinGlasses.exists_overlap_eq_of_sq_eq_one,
+        SpinGlasses.exists_forall_teacherParisiValue_max_lt,
+        SpinGlasses.tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_abs_freeEnergy_sub_of_le}
+  \leanok
+  \uses{thm:pp:teacher-endpoint-value, thm:pp:teacher-unbounded, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-integrable-upper-bound, thm:pp:teacher-most-overlaps}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, let $h=f-a$, and let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Suppose that
+\begin{itemize}
+\item $h_s$ and $e^{h_s}$ are integrable for every $s\in[-1,1]$;
+\item for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s\in[-1,1]$;
+\item $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$.
+\end{itemize}
+Let $M_N/N\to\alpha>0$. Then, for every sequence of teachers, the free energy per spin $\frac1NF^{\tau_N}_{N,M_N}$ converges in $L^1$ to
+\[
+ \max\Big(\sup_{s\in(-1,1)}P(s),\;\alpha\,\mathbb Ef(\theta,z,z)-\log2,\;\alpha\,\mathbb Ef(\theta,z,-z)-\log2\Big).
+\]
+Nothing uniform in $s$ is assumed about the lower tails of $h_s$. In particular, let $f\le a$ for an integrable function $a(\theta,z)$, for example $f=-\ell$ for a loss function $\ell\ge0$. Then the first two conditions hold if $f(\theta,z,sz+\sqrt{1-s^2}\,G)$ is integrable for every $s\in[-1,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $L^*$ be the maximum in the statement.
+
+\emph{Lower bound.} By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the mean free energy per spin is eventually at least $\sup_sP(s)-\varepsilon$. The configurations $\pm\tau_N$ give the other two numbers: the mean free energy is at least the mean energy of one configuration minus $N\log2$.
+
+\emph{Upper bound.} Let $g_J=a+\max(h,-J)$. As in the proof of Theorem~\ref{thm:pp:teacher-integrable-upper-bound}, $g_J$ satisfies the uniform conditions of Theorem~\ref{thm:pp:teacher-unbounded}, the values $P_{g_J}$ are continuous on $(-1,1)$ and nonincreasing in $J$, and they converge to $P$. The function $g_J(\theta,z,\cdot)$ is continuous at $\pm z$ for almost all $(\theta,z)$. By Theorem~\ref{thm:pp:teacher-endpoint-value}(4), $P_{g_J}(s)$ converges to $\alpha\,\mathbb Eg_J(\theta,z,tz)-\log2$ as $s\to t=\pm1$. For $J\to\infty$ these numbers decrease to $\alpha\,\mathbb Ef(\theta,z,tz)-\log2\le L^*$. So every $s\in[-1,1]$ has a neighborhood on which $P_{g_J}<L^*+\varepsilon$ for all large $J$. Since $[-1,1]$ is compact, one $J$ gives $\sup_sP_{g_J}(s)\le L^*+\varepsilon$. By Theorem~\ref{thm:pp:teacher-unbounded}(2) the free energy per spin of $g_J$ converges in $L^1$ to $\sup_sP_{g_J}(s)$, and it is at least that of $f$ because $f\le g_J$.
+
+\emph{Convergence in $L^1$.} Let $X_N$ be the free energy per spin for $f$. By the upper bound $\mathbb E(X_N-L^*)^+$ tends to $0$. By the lower bound $\liminf_N\mathbb EX_N\ge L^*$. Hence $\mathbb E|X_N-L^*|=2\,\mathbb E(X_N-L^*)^+-\mathbb E(X_N-L^*)\to0$.
+
+\emph{The last claim.} If $h\le0$, then $e^{h_s}\le1$, and $e^{h_s}-e^{\min(h_s,0)}=0$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activations. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
 \emph{How the conditions are removed.} The perturbation gives the identities, and the average over the strength $t$ of a linear energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. The penalty $NK(R-s)^2$ forces the overlap to be close to $s$. For one large $K$ its value at the limiting overlap need not be small, but it is small on average over dyadic values of $K$. The bound of Theorem~\ref{thm:pp:teacher-averaged-lower-bound}(2) also holds with a penalty of arbitrarily large strength, and this penalty makes it possible to replace the constant $s$ in the activation by $R$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-\emph{What is left.} Activations with linear growth and unbounded losses are open.
+\emph{Unbounded functions.} The simplest condition in Theorem~\ref{thm:pp:teacher-unbounded} consists of bounds that separate the fields $z$ and $y$. The bounds allow some products of the two fields: for $f=\lambda zy$ with any $\lambda>0$ take $a=\lambda^2z^2$ and $b=y^2/4$, since $\lambda zy\le\lambda^2z^2+y^2/4$ and $\mathbb Ee^{G^2/4}<\infty$. Here $e^{f}$ is not integrable at the overlap $s=1$ if $\lambda\ge\frac12$, so exponential moments of $f$ are not needed. If $f$ does not depend on $z$, the theorem needs only the conditions~(\ref{eq:pp:random-conditions}) without a teacher. For general $f$ the formalized proof needs one bounded function that replaces $f$ at all overlaps at the same time, and the uniform condition~(\ref{eq:pp:teacher-uniform}) gives it.
+
+\emph{Integrability at every single overlap does not give such a function.} The following example is not formalized. For $n\ge2$ let
+\[
+ A_n=\{(z,y):n^2\le z\le n^2+1,\ |y-z/n|\le1\},\qquad f=-\sum_{n\ge2}\frac{\mathbf 1_{A_n}}{p_n(1/n)},
+\]
+where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed $s$ with $|s|<1$ and large $n$, the set $A_n$ requires $|G|\ge|s-1/n|\,n^2-1\ge n-1$ if $s=0$, and a larger bound of order $n^2$ if $s\ne0$. On the other hand $p_n(1/n)\ge\mathbb P(n^2\le z\le n^2+1)\,\mathbb P(|G|\le1)$. So $p_n(s)/p_n(1/n)$ is summable, and $f$ is integrable at the overlap $s$. For $s=\pm1$ the sets $A_n$ have probability $0$. Since $f\le0$, all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. But if $|g|\le B$ and $|g-f|\le\varphi$, then at the overlap $1/n$ the mean of $\varphi$ is at least $1-B\,p_n(1/n)$, which tends to $1$. So no bounded function replaces $f$ at all overlaps with a mean error less than $1$.
+
+\emph{The limit at one overlap can fail.} Theorem~\ref{thm:pp:teacher-most-overlaps}(2) holds for most overlaps $s$, and not for all. The following example, for $s=0$, is not formalized. Let $p_n=\mathbb P(n^2\le z\le n^2+1)$ and
+\[
+ B_n=\{(z,y):n^2\le z\le n^2+1,\ |y-z/n|\le4\sqrt n\},\qquad f=-\sum_{n\ge n_0}\frac{\mathbf 1_{B_n}}{p_n} .
+\]
+For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound}(3) the function $P$ is continuous at $0$. So the limit fails here for the sets $[0,2/N]$, although $P$ has no jump.
+
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. Theorem~\ref{thm:pp:teacher-upper-tails-formula} gives the full formula if the upper tails are uniformly small on $[-1,1]$ and $f(\theta,z,\cdot)$ is continuous at $\pm z$. The functions in the two examples satisfy these conditions: they are at most $0$, and they vanish near $y=\pm z$ for almost every $z$.
+
+The proof uses the continuity at $\pm z$ for the limit of $P_{g_J}$ at $\pm1$. We do not know whether the formula holds without it, or whether the last two numbers in the maximum are always at most $\sup_sP(s)$ under the conditions of Theorem~\ref{thm:pp:teacher-upper-tails-formula}. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
@@ -7863,6 +8463,28 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
 (2) Let $e_1,\dots,e_n$ be a basis and $v=\sum_jv_je_j$. The point $x\pm v$ is the mean of the $n$ points $x\pm nv_je_j$. By convexity the second difference in the direction $v$ is at most $\frac1n\sum_j$ of the second differences in the directions $nv_je_j$, and each of these is $o(|v_j|)$. A convex function on a finite-dimensional space is continuous in the interior of its domain, so (1) applies.
 \end{proof}
 
+\begin{lemma}[A convex function with small second differences has a Lipschitz derivative]\label{lem:pp:convex-smooth}
+  \lean{sub_sub_fderiv_le_of_add_sub_two_mul_le,
+        ConvexOn.lipschitzSmoothWith_of_add_sub_two_mul_le,
+        ConvexOn.lipschitzWith_fderiv,
+        ConvexOn.lipschitzSmoothWith_iff_add_sub_two_mul_le}
+  \leanok
+  \uses{lem:pp:second-difference}
+\litsource{Nesterov, Lectures on convex optimization, 2nd ed., Theorem~2.1.5, for the Euclidean space}
+Let $\varphi$ be a continuous convex function on a real normed space, and let $K\ge0$. The following are equivalent.
+\begin{enumerate}
+\item $\varphi(x+v)+\varphi(x-v)-2\varphi(x)\le K\|v\|^2$ for all $x$ and $v$.
+\item $\varphi$ is Fr\'echet differentiable, and $|\varphi(x+v)-\varphi(x)-\varphi'(x)v|\le\frac K2\|v\|^2$ for all $x$ and $v$.
+\end{enumerate}
+In this case $\|\varphi'(x)-\varphi'(y)\|\le K\|x-y\|$ for all $x$ and $y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1)$\Rightarrow$(2): By Lemma~\ref{lem:pp:second-difference}(1) $\varphi$ is differentiable. Fix $x$ and put $g(v)=\varphi(x+v)-\varphi(x)-\varphi'(x)v-\frac K2\|v\|^2$. The bound (1) at the point $x+v/2$ in the direction $v/2$ says that $g(v)\le2g(v/2)$. So $g(v)\le2^ng(2^{-n}v)$, and the right side tends to $0$, because $g(tv)=o(t)$. The lower bound is $0$, by convexity. (2)$\Rightarrow$(1): add the bounds for $v$ and $-v$.
+
+The last claim: put $D=\varphi'(x)-\varphi'(y)$. The tangent at $y$ is below the upper bound (2) at $x$, taken at the point $x-v$. The tangent at $x$ is below the upper bound at $y$, taken at the point $y+v$. The sum of the two inequalities is $2Dv\le D(x-y)+K\|v\|^2$. For $v=x-y$ this gives $D(x-y)\le K\|x-y\|^2$, so $2Dv\le K(\|x-y\|^2+\|v\|^2)$ for every $v$. Take $\|v\|=\|x-y\|$.
+\end{proof}
+
 \begin{theorem}[The variational value is differentiable in the activation]\label{thm:pp:pressure-differentiable}
   \lean{SpinGlasses.convexOn_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_mono,
@@ -7870,38 +8492,41 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
         SpinGlasses.perceptronParisiValue_add_add_sub_le,
         SpinGlasses.perceptronParisiValue_add_add_sub_sub_le,
         SpinGlasses.differentiable_perceptronParisiValue_add_smul,
-        SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction}
+        SpinGlasses.convexOn_and_lipschitzWith_perceptronParisiValue_add_linearMap,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_linearMap,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_boundedContinuousFunction,
+        SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_sum}
   \leanok
-  \uses{lem:pp:recursion-mixture, lem:pp:second-difference, thm:pp:limit, thm:pp:function-approximation}
-\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1, for bounded Lipschitz directions}
+  \uses{lem:pp:recursion-mixture, lem:pp:second-difference, lem:pp:convex-smooth, thm:pp:limit, thm:pp:function-approximation}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1, for finitely many bounded Lipschitz directions}
 Let $\alpha\ge0$.
 \begin{enumerate}
 \item The map $f\mapsto\mathscr P_f(\alpha)$ is convex and nondecreasing on the measurable functions of linear growth. If $|f_n(x)|\le C(1+|x|)$ for all $n$ and $f_n\to f$ almost everywhere, then $\mathscr P_{f_n}(\alpha)\to\mathscr P_f(\alpha)$.
-\item $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)\le2\,\mathscr P_{f+\log\cosh g}(\alpha)$ for measurable $f,g$ of linear growth. If $|g|\le C$, then $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)-2\mathscr P_f(\alpha)\le\alpha C^2$.
+\item $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)\le2\,\mathscr P_{f+\log\cosh g}(\alpha)$ for measurable $f,g$ of linear growth. If $\sup g-\inf g\le2C$, then $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)-2\mathscr P_f(\alpha)\le\alpha C^2$.
 \item For measurable $f,g$ of linear growth $t\mapsto\mathscr P_{f+tg}(\alpha)$ is differentiable on $\mathbb R$.
-\item On the Banach space of the bounded continuous functions $g\mapsto\mathscr P_g(\alpha)$ is Fr\'echet differentiable.
+\item Let $L$ be a linear map from a real normed space $E$ to the bounded measurable functions, with $\|Lv\|_\infty\le B\|v\|$ and $\sup Lv-\inf Lv\le2C\|v\|$, and let $f$ be measurable of linear growth. Then $v\mapsto\mathscr P_{f+Lv}(\alpha)$ is convex and Fr\'echet differentiable on $E$, and its derivative is Lipschitz with the constant $\alpha C^2$.
+\item On the Banach space of the bounded continuous functions $g\mapsto\mathscr P_g(\alpha)$ is Fr\'echet differentiable, and its derivative is Lipschitz with the constant $\alpha$.
+\item Let $g_1,\dots,g_k$ be measurable with $a_i\le g_i\le b_i$. On the Euclidean space $\mathbb R^k$ the function $\lambda\mapsto\mathscr P_{f+\sum_i\lambda_ig_i}(\alpha)$ is differentiable, and its gradient is Lipschitz with the constant $\frac\alpha4\sum_i(b_i-a_i)^2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) $\mathbb E\,p_N(f)$ is convex and nondecreasing in $f$, so convexity follows from Theorem~\ref{thm:pp:limit}. The recursion is nondecreasing in $f$, so $\mathscr P_f$ is as well. The convergence follows from Theorem~\ref{thm:pp:function-approximation}, since the recursion converges uniformly in the path.
 
-(2) Apply Lemma~\ref{lem:pp:recursion-mixture} to a fair coin and the functions $f\pm g$, with $\frac12(e^{f+g}+e^{f-g})=e^{f+\log\cosh g}$. If $|g|\le C$, then $\log\cosh g\le C^2/2$, and $\mathscr P_{f+c}(\alpha)=\mathscr P_f(\alpha)+\alpha c$ for constants $c$.
+(2) Apply Lemma~\ref{lem:pp:recursion-mixture} to a fair coin and the functions $f\pm g$, with $\frac12(e^{f+g}+e^{f-g})=e^{f+\log\cosh g}$. We have $\mathscr P_{f+c}(\alpha)=\mathscr P_f(\alpha)+\alpha c$ for constants $c$. So a constant can be subtracted from $g$, and we may assume $|g|\le C$. Then $\log\cosh g\le C^2/2$.
 
 (3) For $0<|t|\le1$ let $w_t=|t|^{-1}\log\cosh(tg)$. Then $0\le w_t\le|g|$, and $w_t\to0$ pointwise as $t\to0$. By (2) and convexity,
 \[
  \mathscr P_{f+tg}+\mathscr P_{f-tg}-2\mathscr P_f\le2\big(\mathscr P_{f+|t|w_t}-\mathscr P_f\big)\le2|t|\big(\mathscr P_{f+w_t}-\mathscr P_f\big)=o(t)
 \]
-by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference is at most $\alpha\|g\|_\infty^2$. The map is Lipschitz with the constant $\alpha$, so Lemma~\ref{lem:pp:second-difference}(1) applies.
+by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference in the direction $w$ is at most $\alpha C^2\|w\|^2$. The map is Lipschitz with the constant $\alpha B$, so Lemma~\ref{lem:pp:convex-smooth} applies.
+
+(5) is the case $Lg=g$ with $B=C=1$. (6) Take $L\lambda=\sum_i\lambda_ig_i$. By the Cauchy--Schwarz inequality its oscillation is at most $\sum_i|\lambda_i|(b_i-a_i)\le\|\lambda\|_2\big(\sum_i(b_i-a_i)^2\big)^{1/2}$, so (4) applies with $C=\frac12\big(\sum_i(b_i-a_i)^2\big)^{1/2}$.
 \end{proof}
 
-\begin{remark}[The Lipschitz bound of the gradient is not formalized]\label{rem:pp:gradient-lipschitz}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~7.1}
-Theorem~\ref{thm:pp:pressure-differentiable} is weaker than its source in one point. Let $\alpha>0$, let $f_1,\dots,f_k$ be bounded and Lipschitz, and let $\Lambda(\lambda)=\alpha^{-1}\mathscr P_{\sum_i\lambda_if_i}(\alpha)$ for $\lambda\in\mathbb R^k$. Proposition~7.1 of Fu and Sohn says that $\Lambda$ is convex and continuously differentiable, and that
-\[
- \|\nabla\Lambda(\lambda)-\nabla\Lambda(\lambda')\|_2\le C\,\|\lambda-\lambda'\|_2,\qquad C=\tfrac14\sum_{i=1}^k(\sup f_i-\inf f_i)^2 .
-\]
-The Lean statements give the convexity and the differentiability, for more general functions $f_i$. They do not state that the gradient is continuous, and they do not state its Lipschitz bound.
+\begin{remark}[Comparison with the source]\label{rem:pp:gradient-lipschitz}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1}
+Theorem~\ref{thm:pp:pressure-differentiable}(6) with $f=0$, divided by $\alpha>0$, is Proposition~7.1 of Fu and Sohn for Ising spins, with their constant $\frac14\sum_i(\sup f_i-\inf f_i)^2$. They assume that the functions $f_i$ are Lipschitz, which is not needed. The proofs are different: they compute the second derivative of the value of a path as the variance of a Gibbs average, and here the bound for the second differences comes from the concavity of $\varphi\mapsto\mathscr P_{\log\varphi}$. Their proposition also covers spherical spins, and that case is not formalized here.
 \end{remark}
 
 \begin{theorem}[Convergence for all activations on one event]\label{thm:pp:free-energy-almost-sure}
@@ -8029,33 +8654,55 @@ Fu and Sohn take the supremum over the bounded Lipschitz functions $g$. The rate
 
 The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass of a random half-space, Lemma~\ref{lem:pp:halfspace-negative-moment}, which is a statement on Gaussian processes. This section proves a weaker bound, which is still sufficient for hard constraints, for a row with independent entries of any laws with mean $0$, variance $1$ and a bounded third absolute moment. For bounded entries the bound is exponential.
 
-\begin{theorem}[A third moment for functions of independent variables]\label{thm:pp:third-moment}
+\begin{theorem}[Moments of functions of independent variables]\label{thm:pp:independent-moments}
   \lean{MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le,
         MeasureTheory.integrable_pi_mul_of_update_eq, MeasureTheory.integral_pi_mul_of_update_eq,
-        MeasureTheory.integral_abs_sub_integral_pow_three_le}
+        Real.rpow_sub_rpow_le_mul_sub, Real.add_rpow_le_two_rpow_mul,
+        Real.sq_abs_rpow_half_sub_le, Real.le_rpow_add_of_le_mul_rpow_add,
+        MeasureTheory.integral_sq_mul_integral_rpow_sub_two_le,
+        MeasureTheory.sq_integral_abs_rpow_half_le,
+        MeasureTheory.integral_abs_sub_integral_rpow_le_mul_add,
+        MeasureTheory.integral_abs_sub_integral_rpow_le,
+        MeasureTheory.integral_abs_sub_integral_rpow_le_of_le_four,
+        MeasureTheory.sum_abs_rpow_le_of_dotProduct_self_le,
+        MeasureTheory.integral_abs_dotProduct_rpow_le,
+        MeasureTheory.integral_abs_dotProduct_rpow_le_of_le_four}
   \leanok
   \uses{thm:sg-tal:convex-efron-stein}
 \litsource{The Efron--Stein method, a classical one; no source found for this form, auxiliary for
 Lemma~\ref{lem:pp:bounded-part}}
-Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $S^2=\sum_i\mathbb E D_i^2$.
+Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $V=\sum_i\mathbb E D_i^2$.
 \begin{enumerate}
-\item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le S^2$.
-\item If $\varphi$ and all $D_i$ have a third moment, then $\mathbb E|\varphi-\mathbb E\varphi|^3\le9S^3+2\sum_i\mathbb E D_i^3$.
+\item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le V$.
+\item Let $p\ge2$ be real, let $\varphi$ and all $D_i$ have a moment of the order $p$, and put $H=\varphi-\mathbb E\varphi$, $T=\sum_i\mathbb E D_i^p$ and $K=\frac{p^2}2\,4^{p-2}+1$. Then
+\[
+ \mathbb E|H|^p\le K\big(V\,\mathbb E|H|^{p-2}+T\big)\qquad\text{and}\qquad \mathbb E|H|^p\le(2KV)^{p/2}+2KT .
+\]
+\item If $2\le p\le4$, then $\mathbb E|H|^p\le K(V^{p/2}+T)$. For $p=3$ the constant is $K=19$.
+\item Let $z_i$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^p\le m$, and let $|x|^2\le d$. Then $\mathbb E|x\cdot z|^p\le\big((2K)^{p/2}+2Km\big)d^{p/2}$, and $\mathbb E|x\cdot z|^p\le K(1+m)d^{p/2}$ if $p\le4$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $\varphi_i$ be $\varphi$ with the coordinate $i$ changed to $c_i$. It does not depend on $\omega_i$, so the inequality of Efron and Stein, Theorem~\ref{thm:sg-tal:convex-efron-stein}, gives $\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\varphi_i)^2\le S^2$.
+(1) Let $\varphi_i$ be $\varphi$ with the coordinate $i$ changed to $c_i$. It does not depend on $\omega_i$, so the inequality of Efron and Stein, Theorem~\ref{thm:sg-tal:convex-efron-stein}, gives $\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\varphi_i)^2\le V$.
 
-(2) Let $H=\varphi-\mathbb E\varphi$ and $H_i=\varphi_i-\mathbb E\varphi$. By (1), $\mathbb E|H|\le S$. Also $\mathbb E D_i\le S$, so $\mathbb E|H_i|\le2S$. For real $a,b$ with $|a-b|\le d$
+(2) Let $H_i=\varphi_i-\mathbb E\varphi$. For real $a,b$ with $|a-b|\le d$ the tangent bound for $t\mapsto t^{p/2}$ gives
 \[
- \big(|a|^{3/2}-|b|^{3/2}\big)^2\le2(|a|-|b|)^2(|a|+|b|)\le4d^2|b|+2d^3 .
+ \big(|a|^{p/2}-|b|^{p/2}\big)^2\le\frac{p^2}4d^2(|b|+d)^{p-2}\le\frac{p^2}4\,2^{p-2}\big(d^2|b|^{p-2}+d^p\big).
 \]
-Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Stein for $|H|^{3/2}$ gives
+Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Stein for $|H|^{p/2}$ gives
 \[
- \operatorname{Var}|H|^{3/2}\le\sum_i\Big(4\,\mathbb E D_i^2\,\mathbb E|H_i|+2\,\mathbb E D_i^3\Big)\le8S^3+2\sum_i\mathbb E D_i^3 .
+ \operatorname{Var}|H|^{p/2}\le\frac{p^2}4\,2^{p-2}\sum_i\big(\mathbb E D_i^2\,\mathbb E|H_i|^{p-2}+\mathbb E D_i^p\big).
 \]
-Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and by the inequality of Cauchy and Schwarz $(\mathbb E|H|^{3/2})^2\le\mathbb E|H|\,\mathbb E H^2\le S^3$.
+Here $\mathbb E|H_i|^{p-2}\le2^{p-2}(\mathbb E|H|^{p-2}+\mathbb E D_i^{p-2})$, because $|H_i|\le|H|+D_i$. By Lyapunov's inequality $\mathbb E D_i^2\,\mathbb E D_i^{p-2}\le\mathbb E D_i^p$. So $\operatorname{Var}|H|^{p/2}\le(K-1)(V\,\mathbb E|H|^{p-2}+T)$. By the inequality of Cauchy and Schwarz and (1),
+\[
+ \big(\mathbb E|H|^{p/2}\big)^2=\big(\mathbb E|H|\,|H|^{p/2-1}\big)^2\le\mathbb EH^2\,\mathbb E|H|^{p-2}\le V\,\mathbb E|H|^{p-2}.
+\]
+The sum of the two bounds is the first claim. For the second claim let $X=\mathbb E|H|^p$. By Lyapunov's inequality $\mathbb E|H|^{p-2}\le X^{1-2/p}$. If $X>2KT$, then the first claim gives $X\le2KVX^{1-2/p}$, that is, $X\le(2KV)^{p/2}$.
+
+(3) If $p\le4$, then $p-2\le2$, and Lyapunov's inequality gives $\mathbb E|H|^{p-2}\le(\mathbb EH^2)^{(p-2)/2}\le V^{(p-2)/2}$. Use this in the first claim of (2).
+
+(4) If $z_i$ is changed to $0$, then $x\cdot z$ changes by $|x_iz_i|$. So $V\le\sum_ix_i^2\le d$ and $T\le m\sum_i|x_i|^p\le m\,d^{p/2}$, because $\sum_i(x_i^2)^{p/2}\le(\sum_ix_i^2)^{p/2}$.
 \end{proof}
 
 \begin{lemma}[A change of the mean controls a variance]\label{lem:pp:tilted-mean-variance}
@@ -8197,14 +8844,14 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
         MeasureTheory.measureReal_setOf_le_measureReal_section_le,
         ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le}
   \leanok
-  \uses{thm:pp:third-moment, lem:pp:product-balls}
+  \uses{thm:pp:independent-moments, lem:pp:product-balls}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:halfspace-lower-tail}}
 \begin{enumerate}
 \item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge8m$ (then $m\ge1$ and $B\ge8$, since $3x^2\le1+2|x|^3$). Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
-\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
+\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le19(1+m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
 \[
- \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac{(9+2m)d^{3/2}}{r\,b^3}.
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac{19(1+m)d^{3/2}}{r\,b^3}.
 \]
 \end{enumerate}
 \end{lemma}
@@ -8214,7 +8861,7 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
 
 (2) Let $S$ be the number of the events and $\lambda=2/\rho$. The mean of $e^{\lambda\mathbf 1_{A_i}}$ is at most $1+e^{-2/\rho}e^\lambda=2\le e$ for every event $A_i$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$ by Lemma~\ref{lem:pp:product-balls}(1).
 
-(3) If $z_i$ is changed to $0$, then $a\cdot z$ changes by $|a_iz_i|$. So Theorem~\ref{thm:pp:third-moment}(2) gives the first bound, since $\sum_i|a_i|^3\le d^{3/2}$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le(9+2m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
+(3) The first bound is Theorem~\ref{thm:pp:independent-moments}(4) for $p=3$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le19(1+m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
 \end{proof}
 
 \begin{lemma}[Sub-Gaussian coefficients]\label{lem:pp:subgaussian-fixed-part}
@@ -8632,7 +9279,7 @@ Let $v>0$. There is $K\ge0$, depending only on $v$, such that the following hold
 \]
 Then
 \[
- |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+(9+2M)\big(D|l|\sqrt{|P|}\big)^3\Big).
+ |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+19(1+M)\big(D|l|\sqrt{|P|}\big)^3\Big).
 \]
 In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, the mean of $\frac1nF$ changes by at most a constant times $n^{-1/2}$.
 \end{theorem}
@@ -8640,7 +9287,7 @@ In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, th
   \leanok
 Fix an entry $k=(q,i)$ and the values of all other entries, and let $w$ be the value of the entry $k$. The derivatives of the energy in $t=lw$ are $\sigma_i^ju_q^{(j)}$, so Lemma~\ref{lem:pp:unbounded-expansion} applies with $G=D|\sigma_i|$. By Lemma~\ref{lem:pp:concave-coordinate-moment}(2) the third moment of $\sigma_i$ for the parameter $t$ is at most $(K_1(1+|m_i|+|W|+D|t|))^3$. Here $W=l\sum_{p\ne q}x_{p,i}c_p$, where $c_p$ is the average of $u_p'$ in the system without the coordinate $\sigma_i$, and the entry $k$ contributes at most $D|t|$ to the force. So the hypothesis of Lemma~\ref{lem:pp:unbounded-expansion}(2) holds with $\beta=D^2K_1(1+|m_i|+|W|)$, and $F$ is a quadratic polynomial in $w$ up to the error $52\,\beta^3|l|^3|w|^3$.
 
-The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le(9+2M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
+The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le19(1+M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:pp:concave-energy-scope}

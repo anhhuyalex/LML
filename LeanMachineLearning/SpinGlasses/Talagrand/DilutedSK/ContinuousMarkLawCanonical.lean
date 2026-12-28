@@ -53,7 +53,7 @@ variable (η : Measure α) [MeasurableSpace (Lp ℝ 1 η)] [MeasurableSpace T] [
 
 /-- **The law of the Gibbs densities only depends on the law of the function-valued mark.** -/
 theorem siteDensityLaw_comp_marks [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    [SecondCountableTopology (Lp ℝ 1 η)]
     {θ : T → (Fin (q + 1) → α) → ℝ} {θ' : T' → (Fin (q + 1) → α) → ℝ} {f : T → T'}
     (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t)) (hθ'm : Measurable (uncurry θ'))
     {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]
@@ -105,7 +105,7 @@ theorem continuousSpinOperator_comp_marks [IsProbabilityMeasure η] [BorelSpace 
 /-- **The cost `continuousSpinCost` only depends on the law of the function-valued mark**: it is
 the same for `(T, ν, θ)` and for `(T', ν.map f, θ')` when `θ = θ' ∘ f`. -/
 theorem continuousSpinCost_comp_marks [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)]
-    [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    [SecondCountableTopology (Lp ℝ 1 η)]
     {θ : T → (Fin (q + 1) → α) → ℝ} {θ' : T' → (Fin (q + 1) → α) → ℝ} {f : T → T'}
     (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t)) (hθ'm : Measurable (uncurry θ'))
     {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]

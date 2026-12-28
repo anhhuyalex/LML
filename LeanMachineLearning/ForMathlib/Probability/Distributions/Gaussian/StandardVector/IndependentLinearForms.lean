@@ -51,8 +51,8 @@ theorem isGaussianProcess_dotProduct_pi_gaussianReal {P : Type*} (a : P → ν �
 theorem isGaussianProcess_dotProduct_pi_pi {P : Type*} (a : P → ν → ℝ) (c : P → κ) :
     IsGaussianProcess (fun p (x : κ → ν → ℝ) => a p ⬝ᵥ x (c p)) gaussianVectors := by
   have hX : IsGaussianProcess (fun (j : κ) (x : κ → ν → ℝ) => x j) gaussianVectors := by
-    refine isGaussianProcess_of_iIndepFun (iIndepFun_pi fun _ => aemeasurable_id) fun j =>
-      ⟨(measurable_pi_apply j).aemeasurable, ?_⟩
+    refine iIndepFun.isGaussianProcess_of_hasGaussianLaw
+      (fun j => ⟨(measurable_pi_apply j).aemeasurable, ?_⟩) (iIndepFun_pi fun _ => aemeasurable_id)
     rw [(measurePreserving_eval (fun _ : κ => Measure.pi fun _ : ν => gaussianReal 0 1)
       j).map_eq]
     infer_instance

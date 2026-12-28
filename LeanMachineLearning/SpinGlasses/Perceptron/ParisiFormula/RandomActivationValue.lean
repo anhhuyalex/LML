@@ -42,9 +42,8 @@ finite. No exponential moment over `θ` is needed.
   finite, and it is the infimum in `[-∞, ∞]`.
 * `SpinGlasses.randomPerceptronParisiValue_const`: the case of one activation function.
 * `SpinGlasses.randomPerceptronParisiValue_map`: the value depends only on the law of `f θ`.
-* `SpinGlasses.IsIntegrableActivation.isPathContinuous_integral_monotonePathRecursion`: if almost
-  all activation functions have linear growth, then the mean value is continuous along monotone
-  paths.
+* `SpinGlasses.IsIntegrableActivation.isPathContinuous_integral_monotonePathRecursion`: the
+  mean value is continuous along monotone paths.
 * `SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath`,
   `SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_lt_one`: the
   variational value as an infimum over monotone paths, and over the step paths with values less than
@@ -85,14 +84,15 @@ theorem randomPerceptronParisiValue_const (ν : Measure Θ) [IsProbabilityMeasur
 variable {ν : Measure Θ} {f : Θ → ℝ → ℝ} {B C α : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
 /-- The variational value depends only on the law of the activation function: it does not change if
-the type is a finite label `τ θ`, and the activation function depends only on the label. -/
-theorem randomPerceptronParisiValue_map {T : Type*} [Countable T] [MeasurableSpace T]
-    [MeasurableSingletonClass T] {τ : Θ → T} (hτ : Measurable τ) (g : T → ℝ → ℝ) (α : ℝ) :
+the type `θ` is replaced by a label `τ θ`, and the activation function depends only on the label. -/
+theorem randomPerceptronParisiValue_map {T : Type*} [MeasurableSpace T] {τ : Θ → T}
+    (hτ : Measurable τ) {g : T → ℝ → ℝ} (hg : Measurable (uncurry g)) (α : ℝ) :
     randomPerceptronParisiValue (ν.map τ) g α =
       randomPerceptronParisiValue ν (fun θ => g (τ θ)) α := by
   simp only [randomPerceptronParisiValue_def]
   congr! 5
-  exact integral_map hτ.aemeasurable (measurable_of_countable _).aestronglyMeasurable
+  exact integral_map hτ.aemeasurable
+    (measurable_stepPathRecursion_left hg _ _ _ _).aestronglyMeasurable
 
 /-! ### The integrability conditions -/
 
@@ -125,6 +125,23 @@ theorem of_abs_le [IsProbabilityMeasure ν] (hf : Measurable (uncurry f))
     (hf.exp.stronglyMeasurable.integral_prod_right').measurable.log.aestronglyMeasurable B
       (ae_of_all _ fun θ => abs_log_integral_exp_le_of_ae_abs_le hf.of_uncurry_left.aemeasurable
         (ae_of_all _ (hB θ)))
+
+/-- The integrability conditions hold if `f θ (G)` and `exp f θ (G)` are integrable over the pair
+`(θ, G)`. -/
+theorem of_integrable_exp [SFinite ν] (hf : Measurable (uncurry f))
+    (hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (he : Integrable (fun z => Real.exp (uncurry f z)) (ν.prod (gaussianReal 0 1))) :
+    IsIntegrableActivation ν f := by
+  refine ⟨hf, hi, he.prod_right_ae, (hi.integral_prod_left.abs.add he.integral_prod_left).mono'
+    (hf.exp.stronglyMeasurable.integral_prod_right'
+      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_⟩
+  filter_upwards [hi.prod_right_ae, he.prod_right_ae] with θ h1 h2
+  have h3 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
+    integral_le_log_integral_exp h1 h2
+  have h4 := Real.log_le_self (integral_exp_pos h2).le
+  have h5 := (integral_exp_pos h2).le
+  exact abs_le.2 ⟨(neg_le_neg (le_add_of_nonneg_right h5)).trans ((neg_abs_le _).trans h3),
+    h4.trans (le_add_of_nonneg_left (abs_nonneg _))⟩
 
 /-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
 square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
@@ -181,6 +198,19 @@ theorem of_finite [Finite Θ] [MeasurableSingletonClass Θ] [IsFiniteMeasure ν]
   exact ⟨hm, (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨ae_of_all _ fun θ => (h θ).1,
     .of_finite⟩, ae_of_all _ fun θ => (h θ).2, .of_finite⟩
 
+/-- **A function of the type can be added.** If `f` satisfies the integrability conditions and `k`
+is integrable, then `f θ y + k θ` satisfies them too. No exponential moment of `k` is needed. -/
+theorem add_const (hf : IsIntegrableActivation ν f)
+    {k : Θ → ℝ} (hkm : Measurable k) (hk : Integrable k ν) :
+    IsIntegrableActivation ν fun θ y => f θ y + k θ where
+  measurable := hf.measurable.add (hkm.comp measurable_fst)
+  integrable := hf.integrable.add (hk.comp_fst _)
+  ae_integrable_exp := hf.ae_integrable_exp.mono fun θ h => by
+    simpa only [Real.exp_add] using h.mul_const _
+  integrable_log := (hf.integrable_log.add hk).congr (hf.ae_integrable_exp.mono fun θ h => by
+    simp only [Pi.add_apply, Real.exp_add, integral_mul_const]
+    rw [Real.log_mul (integral_exp_pos h).ne' (Real.exp_ne_zero _), Real.log_exp])
+
 /-- For almost every type, the value of every step path lies between the mean of `f θ` and the
 annealed value. -/
 theorem ae_stepPathRecursion_mem_Icc [SFinite ν] (h : IsIntegrableActivation ν f) :
@@ -231,55 +261,111 @@ end IsIntegrableActivation
 
 /-! ### Monotone paths -/
 
-/-- The value of a monotone path is a measurable function of the type. -/
-theorem aestronglyMeasurable_monotonePathRecursion_left (hf : Measurable (Function.uncurry f))
-    (hO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x|) {T : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
+/-- The value of a monotone path is a measurable function of the type, if `f θ (√T G)` and
+`exp f θ (√T G)` are integrable for almost every type. -/
+theorem aestronglyMeasurable_monotonePathRecursion_left_of_integrable
+    (hf : Measurable (Function.uncurry f)) {T : ℝ}
+    (hi : ∀ᵐ θ ∂ν, Integrable (fun y => f θ (√T * y)) (gaussianReal 0 1) ∧
+      Integrable (fun y => Real.exp (f θ (√T * y))) (gaussianReal 0 1)) {p : ℝ → ℝ}
+    (hp : IsMonotonePath T p) :
     AEStronglyMeasurable (fun θ => monotonePathRecursion (f θ) T p) ν := by
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hp.exists_seq_isStepPath
   exact aestronglyMeasurable_of_tendsto_ae atTop (fun _ =>
-    (measurable_stepPathRecursion_left hf _ _ _ _).aestronglyMeasurable) (hO.mono fun θ hθ =>
-      tendsto_stepPathRecursion_monotonePathRecursion (hf.of_uncurry_left (x := θ)) hθ hp
-        (fun n => (hr n).1) (fun n => (hr n).2.1) hlr)
+    (measurable_stepPathRecursion_left hf _ _ _ _).aestronglyMeasurable) (hi.mono fun θ hθ =>
+      tendsto_stepPathRecursion_monotonePathRecursion_of_integrable (hf.of_uncurry_left (x := θ))
+        hθ.1 hθ.2 hp (fun n => (hr n).1) (fun n => (hr n).2.1) hlr)
+
+/-- The value of a monotone path is a measurable function of the type, for activation functions of
+linear growth. -/
+theorem aestronglyMeasurable_monotonePathRecursion_left (hf : Measurable (Function.uncurry f))
+    (hO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x|) {T : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
+    AEStronglyMeasurable (fun θ => monotonePathRecursion (f θ) T p) ν :=
+  aestronglyMeasurable_monotonePathRecursion_left_of_integrable hf (hO.mono fun _ hθ =>
+    integrable_mul_and_integrable_exp_of_isBigO hf.of_uncurry_left hθ √T) hp
 
 namespace IsIntegrableActivation
 
-variable (h : IsIntegrableActivation ν f) (hO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x|)
-include h hO
+variable [SFinite ν] (h : IsIntegrableActivation ν f)
+include h
+
+/-- For almost every type, `f θ (√1 G)` and `exp f θ (√1 G)` are integrable. This is the condition
+for the recursion with the total variance `1`. -/
+theorem ae_integrable_sqrt_one : ∀ᵐ θ ∂ν, Integrable (fun y => f θ (√1 * y)) (gaussianReal 0 1) ∧
+    Integrable (fun y => Real.exp (f θ (√1 * y))) (gaussianReal 0 1) := by
+  simp only [Real.sqrt_one, one_mul]
+  exact h.integrable.prod_right_ae.and h.ae_integrable_exp
+
+/-- For almost every type, the value of every monotone path lies between the mean of `f θ` and the
+annealed value. -/
+theorem ae_monotonePathRecursion_mem_Icc : ∀ᵐ θ ∂ν, ∀ q : ℝ → ℝ, IsMonotonePath 1 q →
+    monotonePathRecursion (f θ) 1 q ∈ Set.Icc (∫ y, f θ y ∂gaussianReal 0 1)
+      (Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)) :=
+  h.ae_integrable_sqrt_one.mono fun θ hθ q hq => by
+    simpa using monotonePathRecursion_mem_Icc_of_integrable h.measurable.of_uncurry_left hθ.1 hθ.2
+      hq
+
+/-- The value of a monotone path is bounded by an integrable function of the type, which does not
+depend on the path. -/
+theorem ae_norm_monotonePathRecursion_le : ∀ᵐ θ ∂ν, ∀ q : ℝ → ℝ, IsMonotonePath 1 q →
+    ‖monotonePathRecursion (f θ) 1 q‖ ≤ |∫ y, f θ y ∂gaussianReal 0 1| +
+      |Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)| :=
+  h.ae_monotonePathRecursion_mem_Icc.mono fun _ hθ q hq =>
+    (abs_le_max_abs_abs (hθ q hq).1 (hθ q hq).2).trans
+      (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+
+/-- The value of a monotone path is an integrable function of the type. -/
+theorem integrable_monotonePathRecursion {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    Integrable (fun θ => monotonePathRecursion (f θ) 1 p) ν :=
+  (h.integrable.integral_prod_left.abs.add h.integrable_log.abs).mono'
+    (aestronglyMeasurable_monotonePathRecursion_left_of_integrable h.measurable
+      h.ae_integrable_sqrt_one hp)
+    (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
+
+/-- The mean value over the activation functions has a bound that does not depend on the path. -/
+theorem abs_integral_monotonePathRecursion_le {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    |∫ θ, monotonePathRecursion (f θ) 1 p ∂ν| ≤ ∫ θ, (|∫ y, f θ y ∂gaussianReal 0 1| +
+      |Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)|) ∂ν :=
+  norm_integral_le_of_norm_le (h.integrable.integral_prod_left.abs.add h.integrable_log.abs)
+    (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
+
+/-- The mean value of a monotone path is nondecreasing in the activation function. -/
+theorem integral_monotonePathRecursion_mono {g : Θ → ℝ → ℝ} (hg : IsIntegrableActivation ν g)
+    (hle : ∀ θ y, f θ y ≤ g θ y) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν ≤ ∫ θ, monotonePathRecursion (g θ) 1 p ∂ν := by
+  refine integral_mono_ae (h.integrable_monotonePathRecursion hp)
+    (hg.integrable_monotonePathRecursion hp) ?_
+  filter_upwards [h.ae_integrable_sqrt_one, hg.ae_integrable_sqrt_one] with θ h1 h2
+  exact monotonePathRecursion_le_monotonePathRecursion_of_integrable
+    h.measurable.of_uncurry_left hg.measurable.of_uncurry_left (hle θ) h1.1 h1.2 h2.1 h2.2 hp
 
 /-- **The mean value over random activation functions is continuous along monotone paths,** under
-the integrability conditions, if almost all activation functions have linear growth. The growth
-constants may depend on the type. -/
+the integrability conditions. -/
 theorem isPathContinuous_integral_monotonePathRecursion :
     IsPathContinuous 1 fun p => ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν := fun _ _ hq hp hlim =>
   tendsto_integral_of_dominated_convergence (fun θ => |∫ y, f θ y ∂gaussianReal 0 1| +
       |Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)|)
-    (fun n => aestronglyMeasurable_monotonePathRecursion_left h.measurable hO (hq n))
+    (fun n => (h.integrable_monotonePathRecursion (hq n)).aestronglyMeasurable)
     (h.integrable.integral_prod_left.abs.add h.integrable_log.abs)
-    (fun n => hO.mono fun θ hθ => by
-      have hb := monotonePathRecursion_mem_Icc h.measurable.of_uncurry_left hθ (hq n)
-      simp only [Real.sqrt_one, one_mul] at hb
-      exact (abs_le_max_abs_abs hb.1 hb.2).trans
-        (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _)))
-    (hO.mono fun θ hθ => isPathContinuous_monotonePathRecursion h.measurable.of_uncurry_left hθ 1
-      hq hp hlim)
+    (fun n => h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ _ (hq n))
+    (h.ae_integrable_sqrt_one.mono fun _ hθ =>
+      isPathContinuous_monotonePathRecursion_of_integrable h.measurable.of_uncurry_left hθ.1 hθ.2
+        hq hp hlim)
 
 /-- The mean value of a step path is the mean value of the corresponding monotone path. -/
 theorem integral_monotonePathRecursion_stepPath (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1) :
     ∫ θ, monotonePathRecursion (f θ) 1 (stepPath k ζ q) ∂ν =
       ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν :=
-  integral_congr_ae (hO.mono fun _ hθ =>
-    monotonePathRecursion_stepPath h.measurable.of_uncurry_left hθ hq hq1)
-
-variable [SFinite ν]
+  integral_congr_ae (h.ae_integrable_sqrt_one.mono fun _ hθ =>
+    monotonePathRecursion_stepPath_of_integrable h.measurable.of_uncurry_left hθ.1 hθ.2 hq hq1)
 
 /-- **The variational value is the infimum over monotone paths,** in `[-∞, ∞]`. -/
 theorem coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath (hα : 0 ≤ α) :
     (randomPerceptronParisiValue ν f α : EReal) = ⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν : ℝ) : EReal) + isingEntropy q :=
   (h.coe_randomPerceptronParisiValue hα).trans
-    (((h.isPathContinuous_integral_monotonePathRecursion hO).const_mul
+    ((h.isPathContinuous_integral_monotonePathRecursion.const_mul
       α).iInf_isStepPath_eq_iInf_isMonotonePath isingFieldFunctional fun _ _ _ hq hq1 => by
-        rw [h.integral_monotonePathRecursion_stepPath hO hq hq1])
+        rw [h.integral_monotonePathRecursion_stepPath hq hq1])
 
 /-- **The variational value is the infimum over step paths with the largest value less than `1`,**
 in `[-∞, ∞]`. -/
@@ -288,16 +374,16 @@ theorem coe_randomPerceptronParisiValue_eq_iInf_lt_one (hα : 0 ≤ α) :
       ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k < 1),
         ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
           isingEntropy (stepPath k ζ q) :=
-  (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hO hα).trans
-    (((h.isPathContinuous_integral_monotonePathRecursion hO).const_mul
+  (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα).trans
+    ((h.isPathContinuous_integral_monotonePathRecursion.const_mul
       α).iInf_isStepPath_lt_one_eq_iInf_isMonotonePath isingFieldFunctional fun _ _ _ hq hq1 => by
-        rw [h.integral_monotonePathRecursion_stepPath hO hq hq1]).symm
+        rw [h.integral_monotonePathRecursion_stepPath hq hq1]).symm
 
 /-- **The variational value is at most the value of the functional at any monotone path.** -/
 theorem randomPerceptronParisiValue_le_add_isingEntropy (hα : 0 ≤ α) {p : ℝ → ℝ}
     (hp : IsMonotonePath 1 p) : (randomPerceptronParisiValue ν f α : EReal) ≤
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p :=
-  (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hO hα).trans_le (iInf₂_le p hp)
+  (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα).trans_le (iInf₂_le p hp)
 
 end IsIntegrableActivation
 
@@ -328,7 +414,6 @@ theorem isPathContinuous_integral_monotonePathRecursion [IsProbabilityMeasure ν
     (hf : Measurable (Function.uncurry f)) (hC : ∀ θ x, |f θ x| ≤ C) :
     IsPathContinuous 1 fun p => ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν :=
   (IsIntegrableActivation.of_abs_le hf hC).isPathContinuous_integral_monotonePathRecursion
-    (ae_of_all _ fun θ => isBigO_one_add_abs_of_forall_abs_le (hC θ))
 
 section Bounded
 

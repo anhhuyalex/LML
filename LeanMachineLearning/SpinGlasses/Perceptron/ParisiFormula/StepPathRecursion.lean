@@ -28,6 +28,7 @@ The two functionals of the Ising perceptron are values of this kind; see `Variat
   partition.
 * `SpinGlasses.stepPathRecursion_le_log_integral_exp`, `SpinGlasses.integral_le_stepPathRecursion`:
   the value is between `𝔼 f(√T G)` and `log 𝔼 exp f(√T G)`.
+* `SpinGlasses.stepPathRecursion_add_const_of_integrable`: an additive constant in the function.
 -/
 
 @[expose] public section
@@ -357,6 +358,18 @@ theorem stepPathRecursion_mem_Icc_of_integrable (hf : Measurable f)
   simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
   exact (this hi he).1
 
+/-- An additive constant in an integrable function is an additive constant in the value of a step
+path. -/
+theorem stepPathRecursion_add_const_of_integrable (hf : Measurable f)
+    (hi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) (c : ℝ) :
+    stepPathRecursion (fun x => f x + c) T k ζ q = stepPathRecursion f T k ζ q + c := by
+  have := parisiRecursion_add_const_of_integrable hf c (r := k + 1) (ζ := ζ) (x := 0)
+    (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
+  simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
+  exact this hi he
+
 /-- The value of a path is nondecreasing in the function, for integrable functions. -/
 theorem stepPathRecursion_le_stepPathRecursion_of_integrable {g : ℝ → ℝ} (hf : Measurable f)
     (hg : Measurable g) (hfg : ∀ x, f x ≤ g x)
@@ -387,14 +400,23 @@ theorem stepPathRecursion_sub_le_of_integrable {g : ℝ → ℝ} {J : ℝ} (hf :
   rw [stepPathRecursion_def, stepPathRecursion_def]
   linarith
 
+/-- A measurable function of linear growth and its exponential are integrable at a Gaussian variable
+of any variance. -/
+theorem integrable_mul_and_integrable_exp_of_isBigO (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (c : ℝ) :
+    Integrable (fun y => f (c * y)) (gaussianReal 0 1) ∧
+      Integrable (fun y => Real.exp (f (c * y))) (gaussianReal 0 1) :=
+  ⟨by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 c,
+    by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 c⟩
+
 /-- **The annealed upper bound:** the value of a path is at most `log 𝔼 exp f(√T G)`, because all
 the weights are at most `1`. -/
 theorem stepPathRecursion_le_log_integral_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
     stepPathRecursion f T k ζ q ≤ Real.log (∫ y, Real.exp (f (√T * y)) ∂gaussianReal 0 1) :=
   (stepPathRecursion_mem_Icc_of_integrable hf
-    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
-    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).2
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).2 h hT).2
 
 /-- **The lower bound by the mean:** the value of a path is at least `𝔼 f(√T G)`, because all the
 weights are nonnegative. -/
@@ -402,8 +424,8 @@ theorem integral_le_stepPathRecursion (hf : Measurable f) (hO : f =O[⊤] fun x 
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
     ∫ y, f (√T * y) ∂gaussianReal 0 1 ≤ stepPathRecursion f T k ζ q :=
   (stepPathRecursion_mem_Icc_of_integrable hf
-    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
-    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).1
+    (integrable_mul_and_integrable_exp_of_isBigO hf hO √T).2 h hT).1
 
 /-- A bound of the function is a bound of the value of every path. -/
 theorem abs_stepPathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (T : ℝ) (k : ℕ)

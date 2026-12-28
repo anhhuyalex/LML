@@ -576,6 +576,8 @@ proved for every probability measure with these two properties, and are applied 
 
 \begin{lemma}[Covariance control and gradient bound]\label{lem:sg-tal:st-gradient}
   \lean{PiLp.lipschitzWith_toLp_comp,
+        Matrix.norm_toLp_comp_mulVec_sub_le,
+        Matrix.abs_sum_comp_mulVec_sub_le,
         ProbabilityTheory.integral_smul_apply_eq_apply_integral_smul_sub_add,
         SpinGlasses.memLp_id_shcherbinaTirozziGibbs,
         SpinGlasses.norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le,
@@ -606,7 +608,9 @@ d^2\le K\Bigl(\frac{B^*}{N^2}+\frac{B^{*2}\|g\|^2}{N^4}\Bigr)\bigl(\|\Delta\|^2+
   \leanok
   \uses{thm:sg-tal:st-gibbs-overlaps, lem:sg-tal:st-differentiation, thm:sg-tal:st-maurey}
 (1) and (2) are the covariance bound of Theorem~\ref{thm:sg-tal:st-maurey} for $F=\sigma$, which is
-$1$-Lipschitz, and for $F=U$. (3): by Lemma~\ref{lem:sg-tal:st-differentiation} the
+$1$-Lipschitz, and for $F=U$. The map $\sigma\mapsto U$ is Lipschitz with constant $D\|g\|/\sqrt N$, because for
+every matrix $A$ and all $D$-Lipschitz functions $\varphi_k$ the map $v\mapsto(\varphi_k((Av)_k))_k$ is
+$D\|A\|$-Lipschitz; this is applied to $A=g$ and $\varphi_k(a)=u'(a/\sqrt N)$. (3): by Lemma~\ref{lem:sg-tal:st-differentiation} the
 derivative is $\langle fX\rangle$ with $\langle f\rangle=0$, where $f=R_{1,1}-\langle R_{1,1}\rangle$, respectively
 $f=2(\langle\sigma\rangle\cdot\sigma-\|\langle\sigma\rangle\|^2)/N$. Splitting
 $\sigma=(\sigma-\langle\sigma\rangle)+\langle\sigma\rangle$ and using (1), (2) and

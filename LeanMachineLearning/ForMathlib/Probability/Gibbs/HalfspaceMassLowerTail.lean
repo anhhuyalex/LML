@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinThirdMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
@@ -82,7 +82,7 @@ theorem measureReal_le_measureReal_dotProduct_lt_le (ha : Measurable a)
     (hμ1 : ∀ i, ∫ z, z ∂μ i = 0) (hμ2 : ∀ i, ∫ z, z ^ 2 ∂μ i ≤ 1)
     (hμ3 : ∀ i, ∫ z, |z| ^ 3 ∂μ i ≤ m) {b r : ℝ} (hb : 0 < b) (hr : 0 < r) :
     (Measure.pi μ).real {z | r ≤ G.real {t | a t ⬝ᵥ z < -b}} ≤
-      (9 + 2 * m) * √d ^ 3 / b ^ 3 / r := by
+      19 * (1 + m) * √d ^ 3 / b ^ 3 / r := by
   refine measureReal_setOf_le_measureReal_section_le (S := {p | a p.2 ⬝ᵥ p.1 < -b})
     (measurableSet_lt ((ha.comp measurable_snd).dotProduct measurable_fst) measurable_const) hr
     fun t => ?_
@@ -567,7 +567,7 @@ theorem exists_forall_measureReal_halfspace_le_rpow {d θ δ ρ : ℝ} (τ R m :
           K * l ^ (-(3 / 2) : ℝ) := by
   obtain ⟨B, hB1, hB, hBρ⟩ := exists_forall_measureReal_lt_abs_le |m| ρ
   obtain ⟨K₁, K₀, hK₁, hK₀, key⟩ := exists_forall_measureReal_halfspace_le_add τ R hd hB1 hθ hδ hρ
-  set C : ℝ := 2 * ((9 + 2 * (|m| + 1)) * √d ^ 3) with hC
+  set C : ℝ := 2 * (19 * (1 + (|m| + 1)) * √d ^ 3) with hC
   obtain ⟨q1, q2⟩ : 0 ≤ 8 * K₁ ^ 3 ∧ 0 ≤ 32 * C * K₁ ^ 3 := ⟨by positivity, by positivity⟩
   refine ⟨K₀ + (2 + 8 * K₁ ^ 3 + 32 * C * K₁ ^ 3), by linarith, ?_⟩
   intro T _ G _ ι _ a μ _ g ha hH1 hg hgr hH2 hμ hμ1 hμ2 hμ3 l hl

@@ -43,7 +43,6 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
     (d : ℕ × (ℕ → T)) [MeasurableSpace (Finset {j // j ∉ A})]
     [MeasurableSingletonClass (Finset {j // j ∉ A})] (η : Measure α) [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
     (νY : Measure ({j // j ∉ A} → Lp ℝ 1 η)) [IsProbabilityMeasure νY]
     (hνY : ∀ᵐ x ∂νY, ∀ i, x i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
     (μ' : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ']

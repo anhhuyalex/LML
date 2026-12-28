@@ -107,6 +107,14 @@ theorem isingPatternFreeEnergy_eq_log_sum_exp (U : (Fin N → ℤˣ) → 𝒳 �
     ← Finset.mul_sum]
   exact isingPatternFreeEnergy_def U x
 
+/-- The free energy is nondecreasing in the energies of the patterns. -/
+theorem isingPatternFreeEnergy_mono {U V : (Fin N → ℤˣ) → 𝒳 → ℝ} {x : Fin M → 𝒳}
+    (h : ∀ σ a, U σ (x a) ≤ V σ (x a)) :
+    isingPatternFreeEnergy U x ≤ isingPatternFreeEnergy V x := by
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  exact Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
+    (add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _))
+
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]
 theorem measurable_isingPatternFreeEnergy [MeasurableSpace 𝒳] (hU : ∀ σ, Measurable (U σ)) :

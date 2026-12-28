@@ -74,12 +74,5 @@ theorem exists_forall_le_add_of_monotone_family {S : Set ℝ} (hS : ∀ y ∈ S,
 /-- Two functions that differ by at most `ε` have sup-inf values that differ by at most `ε`. -/
 theorem abs_iSup_iInf_sub_iSup_iInf_le {α β : Type*} [Nonempty α] [Nonempty β] {Φ Ψ : α → β → ℝ}
     {ε : ℝ} (h : ∀ a b, |Φ a b - Ψ a b| ≤ ε) :
-    |(⨆ a, ⨅ b, Φ a b) - ⨆ a, ⨅ b, Ψ a b| ≤ ε := by
-  refine abs_iSup_sub_iSup_le fun a => ?_
-  have h1 := abs_iSup_sub_iSup_le (f := fun b => -1 * Φ a b) (g := fun b => -1 * Ψ a b) (ε := ε)
-    fun b => by
-      rw [← mul_sub, abs_mul, abs_neg, abs_one, one_mul]
-      exact h a b
-  rw [← Real.mul_iInf_of_nonpos (by norm_num), ← Real.mul_iInf_of_nonpos (by norm_num),
-    ← mul_sub, abs_mul] at h1
-  simpa using h1
+    |(⨆ a, ⨅ b, Φ a b) - ⨆ a, ⨅ b, Ψ a b| ≤ ε :=
+  abs_iSup_sub_iSup_le fun a => abs_iInf_sub_iInf_le (h a)

@@ -100,7 +100,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le_of_random_weights (hN : N ≠ 0)
       ((MeasurePreserving.id μ).prod
         ((measurePreserving_prodAssoc (poissonMeasure rPo) (PF.prod PX) PJ).symm.comp
           ((MeasurePreserving.id (poissonMeasure rPo)).prod
-            (measurePreserving_prod_right_comm PF PJ PX))))
+            (measurePreserving_prodRightComm PF PJ PX))))
   let H : (Ω × (ℕ × (FieldDisorder N L × (ℕ → 𝒳)))) → ((Fin N → ℤˣ) × L) → ℝ :=
     fun ω₀ x => Real.log (w ω₀.1 x) - N * h (Fin.last r) / 2 +
       hierarchicalFieldVec h x ⬝ᵥ ω₀.2.2.1 +

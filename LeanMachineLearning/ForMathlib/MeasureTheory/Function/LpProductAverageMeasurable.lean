@@ -30,7 +30,7 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {η : Measure α} [IsProbabilityMeasure η]
   {ι : Type*} [Fintype ι] {Θ : Type*} [MeasurableSpace Θ]
   [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- A positive weight, bounded above for each parameter, gives a jointly measurable normalized
 average on the probability densities. The normalization is continuous and positive at each

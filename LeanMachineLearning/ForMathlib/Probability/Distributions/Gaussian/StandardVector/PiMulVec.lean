@@ -74,7 +74,7 @@ private theorem measurePreserving_smul_add_sub_smul_prod {κ β : Type*} [Fintyp
       (((gaussianReal 0 1).prod μ).prod (Measure.pi fun _ : κ => gaussianReal 0 1))
       ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ) :=
   ((measurePreserving_smul_add_sub_smul he).prod (.id μ)).comp
-    (measurePreserving_prod_right_comm _ μ _)
+    (measurePreserving_prodRightComm _ μ _)
 
 /-- **Changing one component of a standard Gaussian vector together with an independent variable.**
 Let `e` be a unit vector, `x` a standard Gaussian vector and `t` an independent variable with the

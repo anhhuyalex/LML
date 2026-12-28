@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
@@ -31,8 +32,8 @@ by the infimum over the paths. For the two functions `f + g` and `f - g` it give
 `0 ≤ 𝒫(f + g) + 𝒫(f - g) - 2 𝒫(f) ≤ 2 (𝒫(f + log cosh g) - 𝒫(f))`.
 
 So the second differences are small, and `𝒫` is differentiable in every direction of linear growth
-at every activation of linear growth. On the bounded continuous functions with the supremum norm it
-is Fréchet differentiable. The argument uses neither a minimizing path nor the derivative of the
+at every activation of linear growth. For bounded directions it is Fréchet differentiable, and the
+derivative is Lipschitz. The argument uses neither a minimizing path nor the derivative of the
 recursion.
 
 ## Main results
@@ -40,20 +41,22 @@ recursion.
 * `SpinGlasses.convexOn_perceptronParisiValue`: convexity in the activation.
 * `SpinGlasses.integral_perceptronParisiValue_le`: the bound for mixtures.
 * `SpinGlasses.differentiable_perceptronParisiValue_add_smul`: differentiability along lines.
-* `SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction`: Fréchet
-  differentiability in the supremum norm.
+* `SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_linearMap`: a Lipschitz derivative for
+  bounded directions that depend linearly on a point of a normed space. The supremum norm
+  (`SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_boundedContinuousFunction`) and finitely
+  many directions (`SpinGlasses.lipschitzSmoothWith_perceptronParisiValue_add_sum`) are special
+  cases.
 
 ## References
 
 * D. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Proposition 7.1, for
-  finitely many bounded Lipschitz directions. The proposition also gives a Lipschitz constant of the
-  gradient; that bound is not stated here.
+  finitely many bounded Lipschitz directions.
 -/
 
 @[expose] public section
 
-open Asymptotics Filter MeasureTheory ProbabilityTheory Set Topology
-open scoped BoundedContinuousFunction
+open Asymptotics Filter MeasureTheory ProbabilityTheory Set TauCeti Topology
+open scoped BoundedContinuousFunction NNReal
 
 namespace SpinGlasses
 
@@ -212,24 +215,45 @@ theorem perceptronParisiValue_add_add_sub_le (hf : f ∈ measurableLinearGrowth)
       ← Real.cosh_eq]
     rw [Real.log_mul (Real.exp_pos _).ne' (Real.cosh_pos _).ne', Real.log_exp]
 
-/-- For a bounded `g` the second difference is at most `α C²`, if `|g| ≤ C`. -/
+/-- **The second differences in a bounded direction:** if the oscillation of `g` is at most `2 C`,
+then `𝒫(f + g) + 𝒫(f - g) - 2 𝒫(f) ≤ α C²`. In particular this holds for `|g| ≤ C`. -/
 theorem perceptronParisiValue_add_add_sub_sub_le (hf : f ∈ measurableLinearGrowth)
-    (hg : Measurable g) {C : ℝ} (hC : ∀ x, |g x| ≤ C) (hα : 0 ≤ α) :
+    (hg : Measurable g) {C : ℝ} (hC : ∀ x y, g x - g y ≤ 2 * C) (hα : 0 ≤ α) :
     perceptronParisiValue (f + g) α + perceptronParisiValue (f - g) α -
       2 * perceptronParisiValue f α ≤ α * C ^ 2 := by
-  have hg' : g ∈ measurableLinearGrowth := ⟨hg, isBigO_one_add_abs_of_forall_abs_le hC⟩
-  have h1 := perceptronParisiValue_add_add_sub_le hf hg' hα
-  have hle (x : ℝ) : Real.log (Real.cosh (g x)) ≤ C ^ 2 / 2 := by
+  -- subtract the constant `m`, so that the absolute value is at most `C`
+  obtain ⟨m, hm⟩ : ∃ m, ∀ x, |g x - m| ≤ C := by
+    have hb : BddAbove (range g) := ⟨2 * C + g 0, by rintro _ ⟨x, rfl⟩; linarith [hC x 0]⟩
+    refine ⟨(⨆ x, g x) - C, fun x => abs_le.2 ⟨?_, by linarith [le_ciSup hb x]⟩⟩
+    linarith [ciSup_le fun y => sub_le_iff_le_add.1 (hC y x)]
+  obtain ⟨h, hh⟩ : ∃ h : ℝ → ℝ, ∀ x, h x = g x - m := ⟨_, fun _ => rfl⟩
+  simp only [← hh] at hm
+  have hhm : Measurable h := by simpa only [← funext hh] using hg.sub_const m
+  have hh' : h ∈ measurableLinearGrowth := ⟨hhm, isBigO_one_add_abs_of_forall_abs_le hm⟩
+  have e1 : f + g = fun x => (f + h) x + m := by
+    ext x
+    simp only [Pi.add_apply, hh]
+    ring
+  have e2 : f - g = fun x => (f - h) x + -m := by
+    ext x
+    simp only [Pi.sub_apply, hh]
+    ring
+  have hp := add_mem hf hh'
+  have hq := sub_mem hf hh'
+  rw [e1, e2, perceptronParisiValue_add_const hp.1 hp.2 _ hα,
+    perceptronParisiValue_add_const hq.1 hq.2 _ hα]
+  have h1 := perceptronParisiValue_add_add_sub_le hf hh' hα
+  have hle (x : ℝ) : Real.log (Real.cosh (h x)) ≤ C ^ 2 / 2 := by
     rw [Real.log_le_iff_le_exp (Real.cosh_pos _)]
     refine (Real.cosh_le_exp_half_sq _).trans (Real.exp_le_exp.2 ?_)
-    have := sq_le_sq' (abs_le.1 (hC x)).1 (abs_le.1 (hC x)).2
+    have := sq_le_sq' (abs_le.1 (hm x)).1 (abs_le.1 (hm x)).2
     linarith
-  have hG := add_mem hf (log_cosh_mem_measurableLinearGrowth hg')
-  have h2 := abs_perceptronParisiValue_sub_le (ε := C ^ 2 / 2) hG.1 hG.2 hf.1 hf.2 hα
-    fun k ζ q _ _ => abs_stepPathRecursion_sub_le_of_forall_abs_sub_le hG.1 hG.2 hf.1 hf.2
-      (fun x => by simpa [abs_of_nonneg (Real.log_cosh_nonneg _)] using hle x) 1 k ζ q
-  have h3 : perceptronParisiValue (fun x => f x + Real.log (Real.cosh (g x))) α - _ ≤ _ :=
-    (abs_le.1 h2).2
+  have hG := add_mem hf (log_cosh_mem_measurableLinearGrowth hh')
+  have h2 := perceptronParisiValue_mono (g := fun x => f x + C ^ 2 / 2) hG
+    (add_mem hf ⟨measurable_const, isBigO_one_add_abs_of_forall_abs_le fun _ => le_rfl⟩) hα
+    fun x => add_le_add_right (hle x) (f x)
+  rw [perceptronParisiValue_add_const hf.1 hf.2 _ hα] at h2
+  replace h2 : perceptronParisiValue (fun x => f x + Real.log (Real.cosh (h x))) α ≤ _ := h2
   linarith
 
 /-! ### Differentiability -/
@@ -326,27 +350,106 @@ theorem differentiable_perceptronParisiValue_add_smul (hf : f ∈ measurableLine
     ((isLittleO_perceptronParisiValue_secondDifference (hmem t) hg hα).congr_left fun s => ?_)
   rw [add_smul, sub_smul, ← add_assoc f, ← add_sub_assoc f]
 
-/-- **The variational value is Fréchet differentiable on the bounded continuous functions,** with
-the supremum norm. -/
-theorem differentiable_perceptronParisiValue_boundedContinuousFunction (hα : 0 ≤ α) :
-    Differentiable ℝ fun g : ℝ →ᵇ ℝ => perceptronParisiValue g α := by
-  have hmem (g : ℝ →ᵇ ℝ) : ⇑g ∈ measurableLinearGrowth :=
-    ⟨g.continuous.measurable, isBigO_one_add_abs_of_forall_abs_le g.norm_coe_le_norm⟩
-  have hconv : ConvexOn ℝ univ fun g : ℝ →ᵇ ℝ => perceptronParisiValue g α :=
-    ⟨convex_univ, fun g _ h _ a b ha hb hab =>
-      (convexOn_perceptronParisiValue hα).2 (hmem g) (hmem h) ha hb hab⟩
-  have hlip : LipschitzWith α.toNNReal fun g : ℝ →ᵇ ℝ => perceptronParisiValue g α :=
-    .of_dist_le_mul fun g h => by
-      rw [Real.coe_toNNReal _ hα, Real.dist_eq, dist_eq_norm]
-      exact abs_perceptronParisiValue_sub_le (hmem g).1 (hmem g).2 (hmem h).1 (hmem h).2 hα
-        fun k ζ q _ _ => abs_stepPathRecursion_sub_le_of_forall_abs_sub_le (hmem g).1 (hmem g).2
-          (hmem h).1 (hmem h).2 (g - h).norm_coe_le_norm 1 k ζ q
-  intro f
-  refine hconv.differentiableAt_of_isLittleO univ_mem hlip.continuous.continuousAt
-    (IsBigO.trans_isLittleO (g := fun g : ℝ →ᵇ ℝ => ‖g‖ ^ 2) (.of_bound α (.of_forall fun g => ?_))
-      ((isLittleO_norm_pow_id one_lt_two)))
-  have h1 := hconv.two_mul_le_add_sub (mem_univ (f + g)) (mem_univ (f - g))
-  rw [Real.norm_of_nonneg (by linarith), norm_pow, norm_norm]
-  exact perceptronParisiValue_add_add_sub_sub_le (hmem f) (hmem g).1 g.norm_coe_le_norm hα
+section Directions
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {L : E →ₗ[ℝ] ℝ → ℝ}
+
+/-- For bounded directions that depend linearly on `v`, the function `v ↦ 𝒫(f + L v)` is convex and
+Lipschitz continuous. -/
+theorem convexOn_and_lipschitzWith_perceptronParisiValue_add_linearMap
+    (hf : f ∈ measurableLinearGrowth) (hL : ∀ v, Measurable (L v)) {B : ℝ≥0}
+    (hB : ∀ v x, |L v x| ≤ B * ‖v‖) (hα : 0 ≤ α) :
+    ConvexOn ℝ univ (fun v => perceptronParisiValue (f + L v) α) ∧
+      LipschitzWith (α.toNNReal * B) fun v => perceptronParisiValue (f + L v) α := by
+  have hmem (v : E) : f + L v ∈ measurableLinearGrowth :=
+    add_mem hf ⟨hL v, isBigO_one_add_abs_of_forall_abs_le (hB v)⟩
+  refine ⟨⟨convex_univ, fun v _ w _ a b ha hb hab => ?_⟩, .of_dist_le_mul fun v w => ?_⟩
+  · have h := (convexOn_perceptronParisiValue hα).2 (hmem v) (hmem w) ha hb hab
+    rwa [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul, ← map_smul, ← map_smul,
+      ← map_add] at h
+  · simp only [NNReal.coe_mul, Real.coe_toNNReal _ hα, dist_eq_norm, mul_assoc]
+    refine abs_perceptronParisiValue_sub_le (hmem v).1 (hmem v).2 (hmem w).1 (hmem w).2 hα
+      fun k ζ q _ _ => abs_stepPathRecursion_sub_le_of_forall_abs_sub_le (hmem v).1 (hmem v).2
+        (hmem w).1 (hmem w).2 (fun x => ?_) 1 k ζ q
+    simpa using hB (v - w) x
+
+/-- **The variational value has a Lipschitz derivative in bounded directions.** Let `L` be a linear
+map from a normed space `E` to the bounded measurable functions, such that the oscillation of `L v`
+is at most `2 C ‖v‖`. If `α C² ≤ K`, then `v ↦ 𝒫(f + L v)` is Fréchet differentiable on `E`, and
+its derivative is `K`-Lipschitz. -/
+theorem lipschitzSmoothWith_perceptronParisiValue_add_linearMap (hf : f ∈ measurableLinearGrowth)
+    (hL : ∀ v, Measurable (L v)) {B : ℝ≥0} (hB : ∀ v x, |L v x| ≤ B * ‖v‖) {C : ℝ}
+    (hC : ∀ v x y, L v x - L v y ≤ 2 * (C * ‖v‖)) (hα : 0 ≤ α) {K : ℝ≥0} (hK : α * C ^ 2 ≤ K) :
+    LipschitzSmoothWith ℝ K (fun v => perceptronParisiValue (f + L v) α) ∧
+      LipschitzWith K (fderiv ℝ fun v => perceptronParisiValue (f + L v) α) := by
+  obtain ⟨hconv, hlip⟩ :=
+    convexOn_and_lipschitzWith_perceptronParisiValue_add_linearMap hf hL hB hα
+  have h := hconv.lipschitzSmoothWith_of_add_sub_two_mul_le (K := K) hlip.continuous fun v w => by
+    have h1 := perceptronParisiValue_add_add_sub_sub_le
+      (add_mem hf ⟨hL v, isBigO_one_add_abs_of_forall_abs_le (hB v)⟩) (hL w) (hC w) hα
+    simp only [add_assoc f, add_sub_assoc f, ← map_add, ← map_sub] at h1
+    refine h1.trans (le_of_eq_of_le (by ring) (mul_le_mul_of_nonneg_right hK (sq_nonneg _)))
+  exact ⟨h, hconv.lipschitzWith_fderiv h⟩
+
+/-- **The variational value on the bounded continuous functions** with the supremum norm is Fréchet
+differentiable, and its derivative is `α`-Lipschitz. -/
+theorem lipschitzSmoothWith_perceptronParisiValue_boundedContinuousFunction (hα : 0 ≤ α) :
+    LipschitzSmoothWith ℝ α.toNNReal (fun g : ℝ →ᵇ ℝ => perceptronParisiValue g α) ∧
+      LipschitzWith α.toNNReal (fderiv ℝ fun g : ℝ →ᵇ ℝ => perceptronParisiValue g α) := by
+  obtain ⟨L, hL⟩ : ∃ L : (ℝ →ᵇ ℝ) →ₗ[ℝ] ℝ → ℝ, ∀ g, L g = ⇑g :=
+    ⟨{ toFun := fun g => ⇑g, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl },
+      fun _ => rfl⟩
+  have h := lipschitzSmoothWith_perceptronParisiValue_add_linearMap (L := L) (B := 1) (C := 1)
+    (K := α.toNNReal) (zero_mem measurableLinearGrowth)
+    (fun g => by simpa only [hL] using g.continuous.measurable)
+    (fun g x => by simpa only [hL, NNReal.coe_one, one_mul, Real.norm_eq_abs] using
+      g.norm_coe_le_norm x)
+    (fun g x y => by
+      rw [hL]
+      linarith [(abs_le.1 (g.norm_coe_le_norm x)).2, (abs_le.1 (g.norm_coe_le_norm y)).1])
+    hα (by rw [one_pow, mul_one, Real.coe_toNNReal _ hα])
+  simpa only [hL, zero_add] using h
+
+/-- **Proposition 7.1 of Fu and Sohn.** Let `g i`, for `i` in a finite type, be measurable functions
+with values in `[a i, b i]`. The function `c ↦ 𝒫(f + ∑ i, c i g i)` on the Euclidean space is
+differentiable, and its derivative is Lipschitz with the constant `α / 4 ∑ i, (b i - a i) ^ 2`. -/
+theorem lipschitzSmoothWith_perceptronParisiValue_add_sum {ι : Type*} [Fintype ι]
+    (hf : f ∈ measurableLinearGrowth) {g : ι → ℝ → ℝ} (hg : ∀ i, Measurable (g i)) {a b : ι → ℝ}
+    (hab : ∀ i x, g i x ∈ Icc (a i) (b i)) (hα : 0 ≤ α) {K : ℝ≥0}
+    (hK : α / 4 * ∑ i, (b i - a i) ^ 2 ≤ K) :
+    LipschitzSmoothWith ℝ K (fun c : EuclideanSpace ℝ ι =>
+        perceptronParisiValue (f + ∑ i, c i • g i) α) ∧
+      LipschitzWith K (fderiv ℝ fun c : EuclideanSpace ℝ ι =>
+        perceptronParisiValue (f + ∑ i, c i • g i) α) := by
+  obtain ⟨L, hL⟩ : ∃ L : EuclideanSpace ℝ ι →ₗ[ℝ] ℝ → ℝ, ∀ c, L c = ∑ i, c i • g i :=
+    ⟨(Fintype.linearCombination ℝ g).comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap,
+      fun c => by simp [Fintype.linearCombination_apply]⟩
+  -- the Cauchy-Schwarz inequality for a sum of bounded functions
+  have hcs (c : EuclideanSpace ℝ ι) (w r : ι → ℝ) (hw : ∀ i, |w i| ≤ r i) :
+      ∑ i, c i * w i ≤ √(∑ i, r i ^ 2) * ‖c‖ := by
+    rw [EuclideanSpace.norm_eq, mul_comm]
+    refine (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans ?_
+    simp only [Real.norm_eq_abs, sq_abs]
+    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ =>
+      sq_le_sq' (abs_le.1 (hw i)).1 (abs_le.1 (hw i)).2)) (Real.sqrt_nonneg _)
+  simp only [← hL]
+  refine lipschitzSmoothWith_perceptronParisiValue_add_linearMap hf (fun c => ?_)
+    (B := (√(∑ i, max |a i| |b i| ^ 2)).toNNReal) (fun c x => ?_)
+    (C := √(∑ i, (b i - a i) ^ 2) / 2) (fun c x y => ?_) hα ?_
+  · rw [hL]
+    fun_prop
+  · have hle (i : ι) := abs_le_max_abs_abs (hab i x).1 (hab i x).2
+    rw [Real.coe_toNNReal _ (Real.sqrt_nonneg _), hL, Finset.sum_apply, abs_le']
+    refine ⟨hcs c (fun i => g i x) _ hle, ?_⟩
+    simpa using hcs (-c) (fun i => g i x) _ hle
+  · rw [hL, Finset.sum_apply, Finset.sum_apply, ← Finset.sum_sub_distrib]
+    simp only [Pi.smul_apply, smul_eq_mul, ← mul_sub]
+    refine (hcs c (fun i => g i x - g i y) (fun i => b i - a i) fun i => ?_).trans_eq (by ring)
+    exact abs_sub_le_iff.2 ⟨by linarith [(hab i x).2, (hab i y).1],
+      by linarith [(hab i x).1, (hab i y).2]⟩
+  · rw [div_pow, Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _)]
+    linarith
+
+end Directions
 
 end SpinGlasses

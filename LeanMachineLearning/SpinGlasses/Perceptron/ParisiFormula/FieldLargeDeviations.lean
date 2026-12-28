@@ -206,7 +206,7 @@ private theorem perceptronParisiValue_zero_div_le {M : ℕ → ℕ} {x : ∀ N, 
 
 private theorem differentiableAt_perceptronParisiValue_div (hα : 0 ≤ α) (g h : ℝ →ᵇ ℝ) :
     DifferentiableAt ℝ (fun t : ℝ => perceptronParisiValue (g + t • h : ℝ →ᵇ ℝ) α / α) 0 :=
-  ((differentiable_perceptronParisiValue_boundedContinuousFunction hα).comp
+  ((lipschitzSmoothWith_perceptronParisiValue_boundedContinuousFunction hα).1.differentiable.comp
     ((differentiable_const g).add (differentiable_id.smul_const h)) 0).div_const α
 
 /-- **Large deviations of the fields for a sequence of patterns.** Let `M N / N → α > 0`, let the
