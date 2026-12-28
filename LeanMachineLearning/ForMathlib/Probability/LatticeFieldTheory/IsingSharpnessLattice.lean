@@ -325,4 +325,15 @@ theorem exists_integral_spin_mul_spin_le_pow_of_lt_criticalBeta (hβ : 0 ≤ β)
   exact (latticeGraph d).exists_integral_spin_mul_spin_le_pow_of_flux_lt_one (o := 0)
     connected_latticeGraph exists_iso_apply_zero hβ S ho hflux
 
+/-- **Finite susceptibility of the Ising model on `ℤ^d` below `β_c`.** -/
+theorem exists_sum_integral_spin_mul_spin_le_of_lt_criticalBeta (hβ : 0 ≤ β)
+    (hc : ENNReal.ofReal β < isingCriticalBeta d) :
+    ∃ C : ℝ, ∀ (Λ : Finset (Fin d → ℤ)) (a : (SetLike.coe Λ : Set (Fin d → ℤ))),
+      ∑ z, ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x z : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (SimpleGraph.isingEnergy
+          (SimpleGraph.induce (SetLike.coe Λ) (latticeGraph d)) 0 fun _ ↦ β) ≤ C := by
+  obtain ⟨S, ho, hflux⟩ := exists_flux_lt_one_of_lt_criticalBeta hβ hc
+  exact ⟨_, (latticeGraph d).sum_integral_spin_mul_spin_le_div_of_flux_lt_one (o := 0)
+    exists_iso_apply_zero hβ S ho hflux⟩
+
 end TauCeti

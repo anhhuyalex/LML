@@ -433,21 +433,21 @@ chapter 3, is on the web page of the authors.
 - [ ] Offer Peierls' argument to Tau Ceti (step 11 of `Formalization_Roadmap.md`; needs the user's approval to post
   anything upstream).
 
-## The critical point in the plane (planned, 2026-12-27)
+## The critical point in the plane (upper bound done, 2026-12-27)
 
 **Target.** `β_c(2) ≤ ½ log (1 + √2) ≈ 0.4407`, where `β_c` is `TauCeti.isingCriticalBeta 2`: half of the equality of the two
-critical points of LML in dimension 2. It needs sharpness for `isingCriticalBeta` first. The argument is on paper; nothing of it is in
-Lean yet. No source was looked up for this short form.
+critical points of LML in dimension 2. Proved as `TauCeti.isingCriticalBeta_two_le` (`IsingCriticalPointPlane.lean`). No source was looked up for this short form.
+The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, on any vertex-transitive graph.
 
-- [ ] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
+- [x] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
   `⟨σ_u σ_v σ_o σ_w⟩ - ⟨σ_u σ_v⟩⟨σ_o σ_w⟩ ≤ ⟨σ_u σ_o⟩⟨σ_v σ_w⟩ + ⟨σ_v σ_o⟩⟨σ_u σ_w⟩`. It follows from
   `SimpleGraph.ghs_inequality_isingEnergy`. Both sides of the GHS inequality are `0` without a field, so its right derivative in `h_w` at
   `0` has the same sign, and this derivative is the inequality above. The sites need not be distinct.
-- [ ] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
+- [x] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
   `β > β₁`, and the flux is monotone in `β`. So `integral_spin_mul_spin_le_pow_induce` gives `⟨σ_a σ_z⟩ ≤ q^⌊d(a,z)/L⌋` for all `β ≤ β₁`
   and all finite volumes with free boundary. Sum Lebowitz' inequality over pairs of edges: the second derivative in `β` of the
   finite-volume pressure per site is at most a constant `C(β₁)`.
-- [ ] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
+- [x] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
   formula tends to `+∞` at `½ log (1 + √2)` (`tendsto_deriv_deriv_integral_log_atTop`, used in `IsingCriticality.lean`). So this
   point is not in `(0, β_c)`.
 - The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
@@ -531,3 +531,12 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 - [ ] `apply_zero_le_of_convexOn` (a convex even function is minimal at `0`) and
   `exists_le_deriv_of_not_differentiableAt` (private, `IsingCriticalSeries`) are general convex analysis: move to
   `ForMathlib/Analysis/Convex` when a second caller appears; compare with `Analysis/Calculus/EvenKink`.
+
+## After the bound `β_c(2) ≤ ½ log (1+√2)` (27 December): generalizations and duplicates
+
+- [ ] Anisotropic couplings `K₀, K₁ > 0` on the line `β ↦ βK`: needs sharpness for them. Kept: equal couplings,
+  because Tau Ceti's `β_c` has one parameter.
+- [ ] `variance_sum_edges_isingEnergy_le`: equal couplings and no field; state it for couplings bounded by `β`.
+- [ ] Replace `convexOn_of_tendsto_inv_mul_cgf` and `convexOn_of_tendsto_log_lintegral_exp` proofs by
+  `TauCeti.convexOn_of_tendsto` where it fits (done for the two pressure lemmas of the Ising files).
+- [ ] `lake lint` on many modules in one call is killed (exit 137) on a 16 GB machine; lint one module per call.

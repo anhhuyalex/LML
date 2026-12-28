@@ -1929,6 +1929,37 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\sum_k \mu_k w^k \le X_N$. Hence $X_N \ge m \sqrt{N+1} \ge a_N$ for large $N$.
 \end{proof}
 
+\begin{theorem}[An upper bound for the critical point of the square lattice]
+  \label{thm:ising_critical_two_le}
+  \lean{TauCeti.isingCriticalBeta_two_le, TauCeti.exists_sum_integral_spin_mul_spin_le_of_lt_criticalBeta,
+    SimpleGraph.sum_integral_spin_mul_spin_le_div_induce,
+    SimpleGraph.sum_integral_spin_mul_spin_le_div_of_flux_lt_one,
+    SimpleGraph.lebowitz_inequality_isingEnergy, SimpleGraph.integral_spin_mul_spin_mem_Icc_isingEnergy,
+    SimpleGraph.variance_sum_edges_isingEnergy_le, MeasureTheory.integral_tilted_count_pin,
+    deriv_deriv_le_of_concaveOn_sub, MeasureTheory.tendsto_deriv_deriv_integral_integral_log_atTop,
+    Ising.tendsto_deriv_deriv_onsager_integral_atTop}
+  \leanok
+  On $\mathbb{Z}^2$, $\beta_c \le \tfrac12 \log(1 + \sqrt 2)$.
+\end{theorem}
+\begin{proof}\leanok
+  Suppose $\beta_0 = \tfrac12 \log(1 + \sqrt 2) < \beta_2 < \beta_c$. By sharpness a finite set has boundary
+  flux $\varphi < 1$ at $\beta_2$, so by the Simon--Lieb inequality the susceptibility
+  $\sum_z \langle \sigma_a \sigma_z \rangle$ is at most $\chi = |S|/(1-\varphi)$ in every finite volume, and by
+  Griffiths' inequality also at every $\beta \le \beta_2$. The GHS inequality, with one site taken as the ghost,
+  gives Lebowitz' inequality
+  \[ \langle \sigma_u\sigma_v ; \sigma_o\sigma_w \rangle \le \langle\sigma_u\sigma_o\rangle\langle\sigma_v\sigma_w\rangle
+    + \langle\sigma_u\sigma_w\rangle\langle\sigma_v\sigma_o\rangle . \]
+  Summing over pairs of bonds of a square $\Lambda$,
+  \begin{align*}
+    \partial_\beta^2 \frac{\log Z_\Lambda}{|\Lambda|}
+      &= \frac{1}{|\Lambda|} \sum_{e, e'} \langle \sigma_e ; \sigma_{e'} \rangle && \text{variance of the energy} \\
+      &\le 16 \chi && \text{Lebowitz, at most 4 neighbours.}
+  \end{align*}
+  Hence $p(\beta) - 8 \chi \beta^2$ is concave on $(0, \beta_2)$, where $p$ is the limit of the pressures, given by
+  Onsager's formula. So $p'' \le 16 \chi$ wherever $p'$ is differentiable near the point. But $p'' \to +\infty$
+  at $\beta_0$, a contradiction.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
