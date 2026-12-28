@@ -6292,11 +6292,42 @@ For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,
 
 \emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. Theorem~\ref{thm:pp:teacher-upper-tails-formula} gives the full formula if the upper tails are uniformly small on $[-1,1]$ and $f(\theta,z,\cdot)$ is continuous at $\pm z$. The functions in the two examples satisfy these conditions: they are at most $0$, and they vanish near $y=\pm z$ for almost every $z$.
 
-Neither the continuity at $\pm z$ nor the last two numbers in the maximum can be left out of Theorem~\ref{thm:pp:teacher-upper-tails-formula}; Remark~\ref{rem:pp:teacher-endpoint-example} gives an example. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is open.
+The last two numbers in the maximum of Theorem~\ref{thm:pp:teacher-upper-tails-formula} cannot be left out, by Theorem~\ref{thm:pp:teacher-endpoint-needed}. The continuity at $\pm z$ cannot be left out either; Remark~\ref{rem:pp:teacher-endpoint-example} gives an example. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is open.
 \end{remark}
 
-\begin{remark}[The conditions at the overlap one are needed]\label{rem:pp:teacher-endpoint-example}
-The following example is not formalized. For $D,c>0$, disjoint intervals $A_j\subset[1,2]$ with $\mathbb P(z\in A_j)=p_j$, and $0<r_j<u_j$, let
+\begin{theorem}[The values at the overlaps $\pm1$ are needed]\label{thm:pp:teacher-endpoint-needed}
+  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-upper-tails-formula, thm:pp:teacher-endpoint-value}
+\litsource{No source found for this example}
+For all $\alpha>0$ and $K\in\mathbb R$ there are a law $\nu$ on $\mathbb N$ and a measurable function $f_j(z,y)\le0$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$, and $f_j(z,\cdot)$ is continuous at $z$ and at $-z$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$. If $M/N\to\alpha$, then the free energy per spin converges to $-\log2$ in $L^1$, for all teachers.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\nu(\{j\})=2^{-j-1}$ and let $C\ge\log4$. Put $a_j=C2^j$ and
+\[
+ r_j=\frac{e^{-a_j}}{2\cdot8^{j+1}},\qquad u_j=\frac{1+\sqrt{2C}}{2^j},\qquad
+ f_j(z,y)=-a_j\,\mathbf 1\{r_j\le\bigl||y|-|z|\bigr|\le u_j\} .
+\]
+Then $f\le0$, and $f_j(z,\cdot)$ vanishes near $\pm z$ because $r_j>0$. Let $G$ be a standard Gaussian variable, $s\in(-1,1)$ and $y=sz+\sqrt{1-s^2}\,G$.
+
+\emph{Integrability.} The density of $G$ is at most $\frac12$, so $\mathbb P(||y|-|z||<r)\le2r/\sqrt{1-s^2}$ for every $z$ and $r\ge0$. Hence the mean of $|f|$ at the overlap $s$ is at most $\sum_j2^{-j-1}a_j\cdot4u_j/\sqrt{1-s^2}=2C\sum_ju_j/\sqrt{1-s^2}<\infty$. For $s=\pm1$ we have $|y|=|z|$, so $f=0$.
+
+\emph{The annealed bound.} Choose $j$ with $8^{-j-1}<1-s^2\le8^{-j}$, and let $|z|\le1$. First, $\mathbb P(||y|-|z||<r_j)\le2r_j/\sqrt{1-s^2}\le e^{-a_j}$, because $\sqrt{1-s^2}\ge1-s^2$. Second, $||y|-|z||\le(1-|s|)|z|+\sqrt{1-s^2}\,|G|\le(1-s^2)+\sqrt{1-s^2}\,|G|$, and $(1-s^2)+\sqrt{1-s^2}\sqrt{2a_j}\le u_j$. So $||y|-|z||>u_j$ implies $|G|>\sqrt{2a_j}$, which has a probability of at most $2e^{-a_j}$. Together,
+\[
+ \mathbb E_Ge^{f_j(z,y)}\le e^{-a_j}+e^{-a_j}+2e^{-a_j}=4e^{-a_j} .
+\]
+For all other types and all other $z$ the annealed mean is at most $1$. With $p=\mathbb P(|z|\le1)$ this gives
+\[
+ \mathbb E\log\mathbb E_Ge^{f}\le2^{-j-1}p\,(\log4-C2^j)\le\tfrac p2(\log4-C) .
+\]
+By Theorem~\ref{thm:pp:teacher-endpoint-value}(3) and $H(s)\le\log2$ we get $P(s)\le\frac{\alpha p}2(\log4-C)$. For $C=\log4+2(|K|+\log2)/(\alpha p)$ this is $-|K|-\log2$.
+
+\emph{The free energy.} By Theorem~\ref{thm:pp:teacher-upper-tails-formula} the limit is the maximum of $\sup_{s\in(-1,1)}P(s)\le-\log2$ and of the two numbers $\alpha\,\mathbb Ef(z,\pm z)-\log2=-\log2$.
+\end{proof}
+
+\begin{remark}[The continuity at the teacher is needed]\label{rem:pp:teacher-endpoint-example}
+The following example is not formalized. It shows that the formula of Theorem~\ref{thm:pp:teacher-upper-tails-formula} can fail if $f(z,\cdot)$ is not continuous at $z$. The function of Theorem~\ref{thm:pp:teacher-endpoint-needed} is too simple for this: its shells must be so rare that the configurations next to the teacher do not meet them for certain large $N$. For $D,c>0$, disjoint intervals $A_j\subset[1,2]$ with $\mathbb P(z\in A_j)=p_j$, and $0<r_j<u_j$, let
 \[
  f(z,y)=-D\min\bigl(1,\sqrt{|y-z|}\bigr)-\sum_{j\ge1}\frac c{p_j}\,\mathbf 1\{z\in A_j,\ r_j\le|y-z|\le u_j\} .
 \]
@@ -6314,8 +6345,6 @@ Then $f\le0$, and $f(z,\cdot)$ is continuous at $\pm z$. For fixed $s\in(-1,1)$ 
 The factors $2^n$ are absorbed: $\log 2$ is less than $\frac38\log10$, and $u_j^2/\epsilon\to\infty$ as $\epsilon_0\to0$. So with a probability that tends to $1$ every configuration with an overlap near $s$ has at least $n/4$ such patterns, and its energy is at most $-\frac c{p_j}\cdot\frac n4\approx-\frac{c\alpha}4N$. The logarithm of the sum over these configurations is never larger than the logarithm of their number, because $f\le0$. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} it follows that $P(s)\le H(s)-\frac{c\alpha}4-\log2$, which is at most $-1-\log2$ for $c=8/\alpha$ and small $\epsilon_0$.
 
 \emph{The other overlaps.} For $s\in[-1,1-\epsilon_0]$ Theorem~\ref{thm:pp:teacher-endpoint-value}(3) gives $P(s)\le\alpha\,\mathbb E_z\log\mathbb E_Ge^{-D\min(1,\sqrt{|y-z|})}+H(s)-\log2$ for $s\neq-1$. The first term is continuous in $s$ and decreases to $-\infty$ as $D\to\infty$. By compactness it is at most $-1-\log2$ for all these $s$ if $D$ is large. This proves the claim.
-
-\emph{The maximum.} So $\sup_sP(s)\le-1-\log2$, although the free energy per spin converges to $-\log2$ by Theorem~\ref{thm:pp:teacher-upper-tails-formula}. The value at the overlap $1$ cannot be left out of the maximum.
 
 \emph{The continuity.} Now change $f$ to $-L$ for $y=z$, with $L=1/\alpha$. This changes neither $P$ on $(-1,1)$ nor the integrability conditions, but $f(z,\cdot)$ is no longer continuous at $z$. The maximum of the three numbers is now less than $-\log2$ if $D$ is large, since the value at the overlap $-1$ is $\alpha\,\mathbb Ef(z,-z)-\log2$. But the free energy per spin is close to $-\log2$ for a sequence of $N$. To see this, let $N$ be the integer part of $\epsilon_{j-1}^{-6/5}$, and let $\sigma$ differ from the teacher in one spin. Then $y-z=-2g/\sqrt N$, where $g$ is a standard Gaussian variable that is different for each pattern. The expected number of patterns with $z\in A_i$ for some $i\ge j$ is at most a constant times $N\epsilon_{j-1}^{3/2}$, which tends to $0$. For $i<j$ we have $r_i\ge r_{j-1}=\sqrt{\epsilon_{j-1}}/10$, while $2/\sqrt N$ is of the order $\epsilon_{j-1}^{3/5}$. So with a probability that tends to $1$ all patterns satisfy $|y-z|<r_i$ for all $i<j$. Then the energy of $\sigma$ is $-D\sum\min(1,\sqrt{|y-z|})$, which is of the order $N^{3/4}$. So the free energy per spin is at least $-\log2-o(1)$ with a probability that tends to $1$. Hence it does not converge to the maximum of the three numbers.
 \end{remark}

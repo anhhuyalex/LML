@@ -16092,3 +16092,4 @@ Matrix.norm_toLp_comp_mulVec_sub_le
 Matrix.abs_sum_comp_mulVec_sub_le
 TauCeti.abs_exp_sub_one_le_mul_exp_abs
 Finset.log_sum_exp_mono
+SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy
