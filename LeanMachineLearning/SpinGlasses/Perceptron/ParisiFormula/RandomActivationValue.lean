@@ -200,7 +200,7 @@ theorem of_finite [Finite Θ] [MeasurableSingletonClass Θ] [IsFiniteMeasure ν]
 
 /-- **A function of the type can be added.** If `f` satisfies the integrability conditions and `k`
 is integrable, then `f θ y + k θ` satisfies them too. No exponential moment of `k` is needed. -/
-theorem add_const [SFinite ν] (hf : IsIntegrableActivation ν f)
+theorem add_const (hf : IsIntegrableActivation ν f)
     {k : Θ → ℝ} (hkm : Measurable k) (hk : Integrable k ν) :
     IsIntegrableActivation ν fun θ y => f θ y + k θ where
   measurable := hf.measurable.add (hkm.comp measurable_fst)
