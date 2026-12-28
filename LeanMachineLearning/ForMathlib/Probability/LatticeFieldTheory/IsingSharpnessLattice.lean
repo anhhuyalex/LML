@@ -167,6 +167,34 @@ private lemma exists_even_pressure (hβ : 0 ≤ β) :
   refine ⟨p, hp', fun h ↦ tendsto_nhds_unique (hp' (-h)) ((hp' h).congr fun n ↦ ?_), hiff 0⟩
   rw [partition_neg_field]
 
+/-- **A flux below `1` bounds the pressure quadratically** in the field. -/
+private lemma pressure_sub_mem_Icc_of_flux_lt_one (hβ : 0 ≤ β) (S : Finset (Fin d → ℤ))
+    (ho : 0 ∈ S) (hflux : φ[β] S ho < 1) {p : ℝ → ℝ}
+    (hp : ∀ h, Tendsto (fun n : ℕ ↦ log Z[C[n], β, h] / #(C[n])) atTop (𝓝 (p h))) {h : ℝ}
+    (hh : 0 ≤ h) : p h - p 0 ∈ Set.Icc 0 (#S / (1 - φ[β] S ho) * h ^ 2) := by
+  set K : ℝ := #S / (1 - φ[β] S ho) with hK
+  have hK0 : 0 ≤ K := div_nonneg (by positivity) (sub_pos.2 hflux).le
+  have hn (n : ℕ) : 0 ≤ log Z[C[n], β, h] - log Z[C[n], β, 0] ∧
+      log Z[C[n], β, h] - log Z[C[n], β, 0] ≤ K * h ^ 2 * #(C[n]) := by
+    constructor
+    · refine le_trans ?_ (mul_sum_integral_spin_le (C[n]) β 0 h)
+      rw [sub_zero]
+      exact mul_nonneg hh (sum_nonneg fun a _ ↦ integral_spin_nonneg _ hβ le_rfl a)
+    · have h1 := mul_sum_integral_spin_le (C[n]) β h 0
+      have h2 := sum_le_card_nsmul univ _ (K * h) fun a _ ↦
+        ((latticeGraph d).integral_spin_le_div_of_flux_lt_one (o := 0)
+          exists_iso_apply_zero hβ hh S ho hflux (C[n]) a).trans_eq
+          (show (#S : ℝ) * h / (1 - φ[β] S ho) = K * h by rw [hK, div_mul_eq_mul_div])
+      rw [card_univ, show Fintype.card (SetLike.coe (C[n]) : Set (Fin d → ℤ)) = #(C[n]) from
+        Fintype.card_coe _, nsmul_eq_mul] at h2
+      nlinarith [mul_le_mul_of_nonneg_left h2 hh]
+  have hlim := (hp h).sub (hp 0)
+  refine ⟨ge_of_tendsto' hlim fun n ↦ ?_, le_of_tendsto' hlim fun n ↦ ?_⟩
+  · rw [div_sub_div_same]
+    exact div_nonneg (hn n).1 (by positivity)
+  · rw [div_sub_div_same]
+    exact div_le_of_le_mul₀ (by positivity) (by positivity) (hn n).2
+
 /-- **A flux below `1` gives uniqueness** of the Gibbs measure in zero field. -/
 theorem existsUnique_isIsingGibbs_of_flux_lt_one (hβ : 0 ≤ β) (S : Finset (Fin d → ℤ))
     (ho : 0 ∈ S) (hflux : φ[β] S ho < 1) : ∃! ν, IsIsingGibbs d β 0 ν := by
@@ -174,27 +202,8 @@ theorem existsUnique_isIsingGibbs_of_flux_lt_one (hβ : 0 ≤ β) (S : Finset (F
   refine hiff.1 ?_
   set K : ℝ := #S / (1 - φ[β] S ho) with hK
   have hK0 : 0 ≤ K := div_nonneg (by positivity) (sub_pos.2 hflux).le
-  have key (h : ℝ) (hh : 0 ≤ h) : 0 ≤ p h - p 0 ∧ p h - p 0 ≤ K * h ^ 2 := by
-    have hn (n : ℕ) : 0 ≤ log Z[C[n], β, h] - log Z[C[n], β, 0] ∧
-        log Z[C[n], β, h] - log Z[C[n], β, 0] ≤ K * h ^ 2 * #(C[n]) := by
-      constructor
-      · refine le_trans ?_ (mul_sum_integral_spin_le (C[n]) β 0 h)
-        rw [sub_zero]
-        exact mul_nonneg hh (sum_nonneg fun a _ ↦ integral_spin_nonneg _ hβ le_rfl a)
-      · have h1 := mul_sum_integral_spin_le (C[n]) β h 0
-        have h2 := sum_le_card_nsmul univ _ (K * h) fun a _ ↦
-          ((latticeGraph d).integral_spin_le_div_of_flux_lt_one (o := 0)
-            exists_iso_apply_zero hβ hh S ho hflux (C[n]) a).trans_eq
-            (show (#S : ℝ) * h / (1 - φ[β] S ho) = K * h by rw [hK, div_mul_eq_mul_div])
-        rw [card_univ, show Fintype.card (SetLike.coe (C[n]) : Set (Fin d → ℤ)) = #(C[n]) from
-          Fintype.card_coe _, nsmul_eq_mul] at h2
-        nlinarith [mul_le_mul_of_nonneg_left h2 hh]
-    have hlim := (hp h).sub (hp 0)
-    refine ⟨ge_of_tendsto' hlim fun n ↦ ?_, le_of_tendsto' hlim fun n ↦ ?_⟩
-    · rw [div_sub_div_same]
-      exact div_nonneg (hn n).1 (by positivity)
-    · rw [div_sub_div_same]
-      exact div_le_of_le_mul₀ (by positivity) (by positivity) (hn n).2
+  have key (h : ℝ) (hh : 0 ≤ h) : 0 ≤ p h - p 0 ∧ p h - p 0 ≤ K * h ^ 2 :=
+    pressure_sub_mem_Icc_of_flux_lt_one hβ S ho hflux hp hh
   have hbound (h : ℝ) : |p h - p 0| ≤ K * h ^ 2 := by
     obtain hh | hh := le_total 0 h
     · exact (abs_of_nonneg (key h hh).1).le.trans (key h hh).2
@@ -286,6 +295,20 @@ theorem exists_flux_lt_one_of_lt_criticalBeta (hβ : 0 ≤ β)
   refine hc.not_ge (isingCriticalBeta_le_iff.2 fun b hb huniq ↦ ENNReal.ofReal_le_ofReal ?_)
   by_contra! hlt
   exact not_existsUnique_isIsingGibbs_of_one_le_flux hβ0 hlt hflux huniq
+
+/-- **The pressure is quadratic in the field below the critical temperature**, uniformly in the
+coupling: there is `K` with `p h - p 0 ≤ K h²` for every `0 ≤ β' ≤ β` and `h ≥ 0`. -/
+theorem exists_pressure_sub_le_mul_sq_of_lt_criticalBeta (hβ : 0 ≤ β)
+    (hc : ENNReal.ofReal β < isingCriticalBeta d) :
+    ∃ K : ℝ, ∀ β' ∈ Set.Icc 0 β, ∀ p : ℝ → ℝ,
+      (∀ h, Tendsto (fun n : ℕ ↦ log Z[C[n], β', h] / #(C[n])) atTop (𝓝 (p h))) →
+      ∀ h, 0 ≤ h → p h - p 0 ≤ K * h ^ 2 := by
+  obtain ⟨S, ho, hflux⟩ := exists_flux_lt_one_of_lt_criticalBeta hβ hc
+  refine ⟨#S / (1 - φ[β] S ho), fun β' hβ' p hp h hh ↦ ?_⟩
+  have hmono := flux_mono S ho hβ'.1 hβ'.2
+  refine (pressure_sub_mem_Icc_of_flux_lt_one hβ'.1 S ho (hmono.trans_lt hflux) hp hh).2.trans
+    (mul_le_mul_of_nonneg_right ?_ (sq_nonneg h))
+  exact div_le_div_of_nonneg_left (by positivity) (sub_pos.2 hflux) (by linarith)
 
 /-- **Sharpness of the phase transition** (Aizenman–Barsky–Fernández; the proof of
 Duminil-Copin and Tassion): below the critical inverse temperature the pair correlations of every

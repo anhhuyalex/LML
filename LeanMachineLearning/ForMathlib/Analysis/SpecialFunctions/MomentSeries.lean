@@ -129,6 +129,43 @@ private lemma sum_range_moment_tail_le (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
   exact div_le_div_of_nonneg_right
     (mul_le_of_le_one_right (ha _).1 (pow_le_one₀ hw.1 hw.2)) (by positivity)
 
+/-- **A power series of a decreasing sequence at `N / (N + 1)`** is at most the `N`-th partial sum
+of its coefficients. -/
+theorem tsum_mul_natCast_div_succ_pow_le_sum_range {a : ℕ → ℝ} (ha0 : ∀ k, 0 ≤ a k)
+    (ha : Antitone a) (N : ℕ) :
+    ∑' k : ℕ, a k * ((N : ℝ) / (N + 1)) ^ k ≤ ∑ k ∈ range (N + 1), a k := by
+  set w : ℝ := (N : ℝ) / (N + 1) with hw
+  have hw0 : 0 ≤ w := by positivity
+  have hw1 : w < 1 := by
+    rw [hw, div_lt_one (by positivity)]
+    exact lt_add_one _
+  have h1w : (1 - w)⁻¹ = N + 1 := by
+    rw [hw, one_sub_div (by positivity), add_sub_cancel_left, one_div, inv_inv]
+  have hs : Summable fun k ↦ a k * w ^ k :=
+    .of_nonneg_of_le (fun k ↦ mul_nonneg (ha0 k) (pow_nonneg hw0 k))
+      (fun k ↦ mul_le_mul_of_nonneg_right (ha (Nat.zero_le k)) (pow_nonneg hw0 k))
+      ((summable_geometric_of_lt_one hw0 hw1).mul_left _)
+  have htail : ∑' k, a (k + (N + 1)) * w ^ (k + (N + 1)) ≤ a N * w ^ (N + 1) * (N + 1) := by
+    rw [← h1w, ← tsum_geometric_of_lt_one hw0 hw1, ← tsum_mul_left]
+    refine ((summable_nat_add_iff (N + 1)).2 hs).tsum_le_tsum (fun k ↦ ?_)
+      ((summable_geometric_of_lt_one hw0 hw1).mul_left _)
+    rw [pow_add, mul_comm (w ^ k), ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (ha (by omega))
+      (pow_nonneg hw0 _)) (pow_nonneg hw0 _)
+  have hhead : a N * w ^ (N + 1) * (N + 1) ≤ ∑ k ∈ range (N + 1), a k * (1 - w ^ k) := by
+    have e : ∑ k ∈ range (N + 1), a N * (1 - w ^ k) = a N * w ^ (N + 1) * (N + 1) := by
+      rw [← mul_sum, sum_sub_distrib, sum_const, card_range, nsmul_one, geom_sum_eq hw1.ne,
+        ← neg_div_neg_eq, neg_sub, neg_sub, div_eq_mul_inv, h1w]
+      push_cast
+      ring
+    rw [← e]
+    refine sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_right (ha ?_)
+      (sub_nonneg.2 (pow_le_one₀ hw0 hw1.le))
+    exact Nat.lt_succ_iff.1 (mem_range.1 hk)
+  simp only [mul_sub, mul_one, sum_sub_distrib] at hhead
+  rw [← hs.sum_add_tsum_nat_add (N + 1)]
+  linarith
+
 /-- The series converges on all of `[0, 1]`. -/
 theorem summable_moment_series (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
     (htail : ∀ N, 0 < N → ∀ M, ∑ k ∈ range M, a (N + 1 + k) / (N + 1 + k : ℕ) ≤ √(π / N))

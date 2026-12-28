@@ -487,6 +487,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQua
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Wick
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
@@ -1627,6 +1628,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMe
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster

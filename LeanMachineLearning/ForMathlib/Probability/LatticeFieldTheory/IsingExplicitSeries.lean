@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
 public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
@@ -26,6 +28,8 @@ equals this number.
 
 ## Main results
 
+* `Ising.tendsto_sInf_explicit_partialSum`: partial sums of the coefficients locate the critical
+  inverse temperature.
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
 * `Ising.explicit_highField_series_nearestNeighbour`: the series with explicit coefficients.
 * `Ising.exists_polynomial_highField_coefficient`: for isotropic coupling the `n`-th coefficient is
@@ -861,8 +865,7 @@ theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
       set K := -(log y) / 4 with hK
       have hK0 : 0 ≤ K := by
         have := log_nonpos hy.1.le hy.2
-        rw [hK]
-        linarith
+        rw [hK]; linarith
       have hyK : Real.exp (-4 * K) = y := by
         rw [hK, show -4 * (-(log y) / 4) = log y by ring, exp_log hy.1]
       have h1 := (hM K).symm.trans (hQ K hK0)
@@ -878,5 +881,78 @@ theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
   ring
 
 end Lattice
+
+/-- With equal couplings the partition function of a box does not change when the coordinates are
+renamed. -/
+private lemma partition_nearestNeighbour_relabel {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (e : ι ≃ κ) (β h : ℝ) (m : ℕ) :
+    Z[Finset.filter (fun b : Sym2 (Fintype.piFinset fun _ : ι ↦ Ico (0 : ℤ) m) ↦ ¬b.IsDiag)
+        Finset.univ, nearestNeighbourCoupling (fun _ ↦ β) ∘ Sym2.map Subtype.val, h] =
+      Z[Finset.filter (fun b : Sym2 (Fintype.piFinset fun _ : κ ↦ Ico (0 : ℤ) m) ↦ ¬b.IsDiag)
+        Finset.univ, nearestNeighbourCoupling (fun _ ↦ β) ∘ Sym2.map Subtype.val, h] := by
+  set f : (ι → ℤ) ≃ (κ → ℤ) := Equiv.arrowCongr e (Equiv.refl ℤ) with hf
+  set g := f.subtypeEquiv (p := (· ∈ Fintype.piFinset fun _ : ι ↦ Ico (0 : ℤ) m))
+    (q := (· ∈ Fintype.piFinset fun _ : κ ↦ Ico (0 : ℤ) m)) fun x ↦ by
+      rw [Fintype.mem_piFinset, Fintype.mem_piFinset]
+      refine ⟨fun hx j ↦ hx (e.symm j), fun hx i ↦ ?_⟩
+      have h := hx (e i)
+      change x (e.symm (e i)) ∈ _ at h
+      rwa [e.symm_apply_apply] at h
+  have hstep (i : ι) : f (Pi.single i 1) = Pi.single (e i) 1 := by
+    funext j
+    change Pi.single (M := fun _ ↦ ℤ) i 1 (e.symm j) = Pi.single (M := fun _ ↦ ℤ) (e i) 1 j
+    simp only [Pi.single_apply, e.symm_apply_eq]
+  have hsub (x y : ι → ℤ) : f x - f y = f (x - y) := rfl
+  have hJ (x y : ι → ℤ) : nearestNeighbourCoupling (fun _ ↦ β) s(f x, f y) =
+      nearestNeighbourCoupling (fun _ ↦ β) s(x, y) := by
+    rw [nearestNeighbourCoupling_apply, nearestNeighbourCoupling_apply, ← e.sum_comp]
+    simp only [← hstep, hsub, f.apply_eq_iff_eq]
+  refine Fintype.sum_equiv (Equiv.arrowCongr g (Equiv.refl ℤˣ)) _ _ fun s ↦ congrArg Real.exp ?_
+  congr 1
+  · refine sum_equiv ⟨Sym2.map g, Sym2.map g.symm, fun b ↦ by simp [Sym2.map_map],
+      fun b ↦ by simp [Sym2.map_map]⟩ (fun b ↦ ?_) fun b _ ↦ ?_
+    · simp [Sym2.isDiag_map g.injective]
+    induction b using Sym2.ind with
+    | _ x y =>
+      simp only [Equiv.coe_fn_mk, Sym2.map_mk, Function.comp_apply, Sym2.mul_mk,
+        Equiv.arrowCongr_apply, Equiv.coe_refl, g.symm_apply_apply]
+      exact congrArg (· * _) (hJ x y).symm
+  · refine congrArg _ (Fintype.sum_equiv g _ _ fun x ↦ ?_)
+    simp
+
+/-- The explicit coefficients satisfy the hypotheses of
+`TauCeti.tendsto_sInf_highField_partialSum`. -/
+private lemma explicit_representation {d : ℕ} (e : ι ≃ Fin d) {β : ℝ} (hβ : 0 ≤ β)
+    (μ : ℕ → ℝ) (hμ : μ = fun n ↦ M[(fun _ : ι ↦ β), n]) :
+    μ 0 = 1 ∧ (∀ k, μ k ∈ Set.Icc (0 : ℝ) 1) ∧ Antitone μ ∧
+      ∃ c, ∀ h, Tendsto (fun n : ℕ ↦ Real.log (∫ s, Real.exp (SimpleGraph.isingEnergy
+          (SimpleGraph.induce (SetLike.coe (Fintype.piFinset fun _ : Fin d ↦ Ico (0 : ℤ) n))
+            (TauCeti.latticeGraph d)) (fun _ ↦ h) (fun _ ↦ β) s) ∂MeasureTheory.Measure.count) /
+          #(Fintype.piFinset fun _ : Fin d ↦ Ico (0 : ℤ) n)) atTop
+        (𝓝 (c + Real.log (2 * Real.cosh h) - S[μ, 1 / Real.cosh h ^ 2])) := by
+  obtain ⟨hI, hcm, hp, -⟩ :=
+    explicit_highField_series_nearestNeighbour (fun _ : ι ↦ β) fun _ ↦ hβ
+  subst hμ
+  refine ⟨by simp, hI, hcm.antitone, ∑ _ : ι, β, fun h ↦ ?_⟩
+  refine (tendsto_add_atTop_iff_nat 3).1 ((hp h).congr fun k ↦ ?_)
+  rw [partition_nearestNeighbour_relabel e, TauCeti.sum_exp_nearestNeighbour_eq,
+    Fintype.card_coe]
+  simp only [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_congr e]
+  rfl
+
+/-- **The critical inverse temperature from the explicit coefficients.** On `ℤ^ι` with at least
+two coordinates, let `X_N β` be the sum of the first `N + 1` coefficients `μ n` of the high-field
+series with all couplings equal to `β`, and let `a N → ∞` with `a N = o(√N)`. Then the first
+`β ≥ 0` with `a N ≤ X_N β` tends to the critical inverse temperature. -/
+theorem tendsto_sInf_explicit_partialSum (hd : 2 ≤ Fintype.card ι) {a : ℕ → ℝ}
+    (ha : Tendsto a atTop atTop) (ha' : Tendsto (fun N : ℕ ↦ a N / √(N + 1)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ ↦ sInf {β : ℝ | 0 ≤ β ∧
+        a N ≤ ∑ n ∈ Finset.range (N + 1), M[(fun _ : ι ↦ β), n]}) atTop
+      (𝓝 (TauCeti.isingCriticalBeta (Fintype.card ι)).toReal) := by
+  obtain ⟨μ, hμ⟩ : ∃ μ : ℝ → ℕ → ℝ, ∀ β, μ β = fun n ↦ M[(fun _ : ι ↦ β), n] :=
+    ⟨_, fun _ ↦ rfl⟩
+  simp only [← fun β n ↦ congrFun (hμ β) n]
+  exact TauCeti.tendsto_sInf_highField_partialSum hd
+    (fun β hβ ↦ explicit_representation (Fintype.equivFin ι) hβ (μ β) (hμ β)) ha ha'
 
 end Ising
