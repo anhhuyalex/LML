@@ -2013,6 +2013,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   value theorem shows that $p(d) - 2 p(2d) + p(3d)$ is asymptotic to a nonzero multiple of $d^{2-\alpha}$.
 \end{proof}
 
+\begin{theorem}[The three-term formula; Li--Li--Qi--Sun, equation (8.13)]
+  \label{thm:ising_series_three_term}
+  \lean{Ising.exists_tendsto_threeTerm_truncated_pressure,
+    Real.tendsto_threeTerm_secondDifference, Real.exists_tendsto_threeTerm_secondDifference_of_tendsto,
+    Real.lt_one_of_tendsto_rpow_mul_deriv}
+  \leanok
+  \uses{thm:ising_series_exponent}
+  In the setting of Theorem~\ref{thm:ising_series_exponent} one has $\alpha < 1$, and with $b_N(x) = x^{-1} H_N(1/x)$,
+  \[ \alpha = \lim_{x \to \infty} \lim_{N \to \infty}
+    \frac{x^2 b_N(x)^2 - (x^2 - 1)\, b_N(x-1)\, b_N(x+1)}{(x+1)\, b_N(x-1)\, b_N(x+1) - x\, b_N(x)^2} . \]
+  Neither $\alpha > 0$ nor the sign of $A$ is assumed.
+\end{theorem}
+\begin{proof}\leanok
+  The pressure for $(1-d) K$ is Lipschitz in $d$, so $p'$ is bounded near $0$, while $d^\alpha p''(d) \to A \ne 0$ with
+  $\alpha \ge 1$ would make $p'$ unbounded. Put $D(d) = p(d) - 2 p(2d) + p(3d)$ and $b(x) = x D(1/x)$. Since $\alpha < 1$,
+  both $D$ and $D'$ tend to $0$, and L'H\^opital's rule applied twice to $d^\alpha D''(d) \to C \ne 0$, where
+  $C = A (1 - 2^{3-\alpha} + 3^{2-\alpha})$, gives $x^2 (\log |b|)''(x) \to 1 - \alpha$. By the mean value theorem for second
+  differences, $r(x) = b(x-1) b(x+1) / b(x)^2$ satisfies $x^2 (r(x) - 1) \to 1 - \alpha$. The quotient is
+  $(x^2 - (x^2-1) r) / ((x+1) r - x)$, whose numerator tends to $\alpha$ and whose denominator tends to $1$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

@@ -34,6 +34,7 @@ equals this number.
 * `Ising.abs_secondDifference_truncated_pressure_sub_le`: the error of the second differences.
 * `Ising.exists_tendsto_logb_secondDifference_truncated_pressure`: the exponent of the second
   derivative of the pressure, if there is one, from the series.
+* `Ising.exists_tendsto_threeTerm_truncated_pressure`: the three-term formula for that exponent.
 * `Ising.tendsto_sInf_explicit_partialSum`: partial sums of the coefficients locate the critical
   inverse temperature.
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
@@ -978,6 +979,31 @@ theorem abs_secondDifference_truncated_pressure_sub_le (L K' : Fin 3 → ι → 
   rw [abs_le]
   constructor <;> linarith
 
+/-- The series truncated after `N` terms for couplings `(1 - d) K' N`, with `K' N → K`, tends to
+the pressure for the couplings `(1 - d) K`. -/
+private lemma tendsto_truncated_pressure (K' : ℕ → ι → ℝ) (hK' : ∀ N i, 0 ≤ K' N i)
+    (hlim : Tendsto K' atTop (𝓝 K)) {d p : ℝ} (hd : d ≤ 1)
+    (hp : Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 p)) :
+    Tendsto (fun N ↦ T[(1 - d) • K' N, N]) atTop (𝓝 p) := by
+  have herr : Tendsto (fun N ↦ ∑ i, |((1 - d) • K' N) i - ((1 - d) • K) i|) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
+      (((tendsto_pi_nhds.1 hlim i).const_mul (1 - d)).sub_const ((1 - d) * K i)).abs
+    simpa only [Pi.smul_apply, smul_eq_mul, sub_self, abs_zero, sum_const_zero] using h
+  have hsqrt : Tendsto (fun N : ℕ ↦ 1 / √N) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  -- the truncated series is only used through its error bound
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  have hN := fun N (hN : 0 < N) ↦ truncated_pressure_sub_mem_Icc ((1 - d) • K) ((1 - d) • K' N)
+    (fun i ↦ mul_nonneg (sub_nonneg.2 hd) (hK' N i)) hp hN
+  simp only [hS] at hN ⊢
+  have h0 := tendsto_of_tendsto_of_tendsto_of_le_of_le' (neg_zero (G := ℝ) ▸ herr.neg)
+    (add_zero (0 : ℝ) ▸ hsqrt.add herr)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).1)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).2)
+  exact tendsto_sub_nhds_zero_iff.1 h0
+
 /-- **The exponent of the second derivative of the pressure from the series.** Let `p d` be the
 zero-field pressure for the couplings `(1 - d) K`, and let `K' N → K` be nonnegative. Suppose that
 `d^α p'' d → A ≠ 0` as `d → 0⁺`. Then `α` is the iterated limit, first in the number `N` of terms
@@ -1008,20 +1034,65 @@ theorem exists_tendsto_logb_secondDifference_truncated_pressure (K' : ℕ → ι
   refine Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto
     (G := fun N d ↦ S ((1 - d) • K' N) N) hA0 ?_ hd1 hd2 hA
   filter_upwards [hp, Ioo_mem_nhdsGT zero_lt_one] with d hpd hd
-  have herr : Tendsto (fun N ↦ ∑ i, |((1 - d) • K' N) i - ((1 - d) • K) i|) atTop (𝓝 0) := by
-    have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
-      (((tendsto_pi_nhds.1 hlim i).const_mul (1 - d)).sub_const ((1 - d) * K i)).abs
-    simpa only [Pi.smul_apply, smul_eq_mul, sub_self, abs_zero, sum_const_zero] using h
-  have hsqrt : Tendsto (fun N : ℕ ↦ 1 / √N) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hN := fun N (hN : 0 < N) ↦ truncated_pressure_sub_mem_Icc ((1 - d) • K) ((1 - d) • K' N)
-    (fun i ↦ mul_nonneg (sub_nonneg.2 hd.2.le) (hK' N i)) hpd hN
-  simp only [hS] at hN
-  have h0 := tendsto_of_tendsto_of_tendsto_of_le_of_le' (neg_zero (G := ℝ) ▸ herr.neg)
-    (add_zero (0 : ℝ) ▸ hsqrt.add herr)
-    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).1)
-    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).2)
-  exact tendsto_sub_nhds_zero_iff.1 h0
+  simp only [← hS]
+  exact tendsto_truncated_pressure K K' hK' hlim hd.2.le hpd
+
+/-- The pressure for the couplings `(1 - d) K` is Lipschitz in `d`, so its derivative is bounded
+near `0` wherever it exists. -/
+private lemma eventually_abs_deriv_pressure_le {p p' : ℝ → ℝ}
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d) :
+    ∀ᶠ d in 𝓝[>] 0, |p' d| ≤ ∑ i, |K i| := by
+  obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hp
+  have hC : (0 : ℝ) ≤ ∑ i, |K i| := sum_nonneg fun i _ ↦ abs_nonneg _
+  have hlip : LipschitzOnWith (∑ i, |K i|).toNNReal p (Set.Ioo 0 u) := by
+    refine LipschitzOnWith.of_dist_le_mul fun d hdu d' hd'u ↦ ?_
+    rw [Real.coe_toNNReal _ hC, Real.dist_eq, Real.dist_eq]
+    have h := le_of_tendsto' (Filter.Tendsto.abs ((hsub hdu).sub (hsub hd'u)))
+      (abs_pressure_coupling_sub_le ((1 - d') • K) ((1 - d) • K))
+    refine h.trans_eq ?_
+    rw [sum_mul]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+      show (1 - d) * K i - (1 - d') * K i = -(K i * (d - d')) by ring, abs_neg, abs_mul]
+  filter_upwards [hd, Ioo_mem_nhdsGT (show (0 : ℝ) < u from hu)] with d hdd hdu
+  have := hdd.le_of_lipschitzOn (isOpen_Ioo.mem_nhds hdu) hlip
+  rwa [Real.norm_eq_abs, Real.coe_toNNReal _ hC] at this
+
+/-- **The three-term formula for the exponent from the series.** In the setting of
+`exists_tendsto_logb_secondDifference_truncated_pressure`, one has `α < 1`, and `α` is the iterated
+limit, first in `N` and then as `x → ∞`, of
+`(x² b x² - (x² - 1) b (x-1) b (x+1)) / ((x+1) b (x-1) b (x+1) - x b x²)`, where `b x` is `x` times
+the second difference of the truncated series with step `x⁻¹`. -/
+theorem exists_tendsto_threeTerm_truncated_pressure (K' : ℕ → ι → ℝ)
+    (hK' : ∀ N i, 0 ≤ K' N i) (hlim : Tendsto K' atTop (𝓝 K)) {p p' p'' : ℝ → ℝ} {α A : ℝ}
+    (hA0 : A ≠ 0)
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd1 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d)
+    (hd2 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p' (p'' d) d)
+    (hA : Tendsto (fun d ↦ d ^ α * p'' d) (𝓝[>] 0) (𝓝 A)) :
+    α < 1 ∧ ∃ L : ℝ → ℝ, (∀ᶠ x in atTop, Tendsto (fun N ↦
+        let b : ℝ → ℝ := fun y ↦ y *
+          (T[(1 - y⁻¹) • K' N, N] - 2 * T[(1 - 2 * y⁻¹) • K' N, N] +
+            T[(1 - 3 * y⁻¹) • K' N, N])
+        (x ^ 2 * b x ^ 2 - (x ^ 2 - 1) * b (x - 1) * b (x + 1)) /
+          ((x + 1) * b (x - 1) * b (x + 1) - x * b x ^ 2)) atTop (𝓝 (L x))) ∧
+      Tendsto L atTop (𝓝 α) := by
+  have hα : α < 1 := Real.lt_one_of_tendsto_rpow_mul_deriv hA0 hd2
+    (eventually_abs_deriv_pressure_le K hp hd1) hA
+  refine ⟨hα, ?_⟩
+  -- the truncated series is only used through its convergence
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  simp only [hS]
+  refine Real.exists_tendsto_threeTerm_secondDifference_of_tendsto
+    (G := fun N d ↦ S ((1 - d) • K' N) N) hα hA0 ?_ hd1 hd2 hA
+  filter_upwards [hp, Ioo_mem_nhdsGT zero_lt_one] with d hpd hd
+  simp only [← hS]
+  exact tendsto_truncated_pressure K K' hK' hlim hd.2.le hpd
 
 end Lattice
 
