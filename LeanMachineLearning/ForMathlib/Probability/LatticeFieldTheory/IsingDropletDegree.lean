@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import Mathlib.Analysis.MeanInequalitiesPow
 import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Isoperimetry and the orders of the cluster coefficients
@@ -19,15 +21,21 @@ inequality `R` has no terms below `y^(d m^((d-1)/d))`, and for `m = ℓ^d` the t
 `y^(d ℓ^(d-1))` of the cubes is present. So the coefficient of `y^s` in the low temperature series
 has degree at most `(s/d)^(d/(d-1))` in the fugacity, with equality at `s = d ℓ^(d-1)`.
 
+Rewriting `∑ m, c m (y) t^m / m`, the free energy per site as a series in the fugacity `t`, as a
+series `g` in `y` with polynomial coefficients in `t`, the degrees grow fast enough in dimension
+`d ≥ 2` for `g` to satisfy no algebraic differential equation in `t`.
+
 ## Main results
 
 * `Ising.exists_intPolynomial_cluster_isoperimetric`: the lowest terms of the cluster polynomials.
+* `Ising.exists_differentiallyTranscendental_lowTemperature`: the low temperature series is
+  differentially transcendental in the fugacity.
 
 ## References
 
 * J. Li, Y. Li, Y. Qi, H.-Y. Sun, *An exact solution to the three-dimensional Ising model: the
-  arithmetic construction*, arXiv:2612.31314 (2026), Lemma G.1, for the cubic lattice. The proof
-  here is on large periodic lattices and in every dimension.
+  arithmetic construction*, arXiv:2612.31314 (2026), Lemma G.1 and Theorem 6.6, for the cubic
+  lattice. The proofs here are on large periodic lattices and in every dimension.
 -/
 
 public section
@@ -362,5 +370,148 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
   · have h := hcube ℓ hℓ
     rw [hcoeff] at h
     exact pos_of_mul_pos_right h hVpos.le
+
+/-- `s ↦ (s/d)^p` has nondecreasing increments which tend to infinity, for `p > 1`. -/
+private lemma monotone_and_tendsto_increments_rpow {d p : ℝ} (hd : 0 < d) (hp : 1 < p) :
+    (Monotone fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p) ∧
+      Filter.Tendsto (fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p)
+        Filter.atTop Filter.atTop := by
+  set φ : ℕ → ℝ := fun n ↦ ((n : ℝ) / d) ^ p with hφ
+  have hmono : Monotone fun n ↦ φ (n + 1) - φ n := by
+    refine monotone_nat_of_le_succ fun n ↦ ?_
+    have h := (convexOn_rpow hp.le).2
+      (show (n : ℝ) / d ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
+      (show ((n + 2 : ℕ) : ℝ) / d ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
+      (show (0 : ℝ) ≤ 1 / 2 by norm_num) (show (0 : ℝ) ≤ 1 / 2 by norm_num)
+      (show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num)
+    have hmid : (1 / 2 : ℝ) • ((n : ℝ) / d) + (1 / 2 : ℝ) • (((n + 2 : ℕ) : ℝ) / d) =
+        ((n + 1 : ℕ) : ℝ) / d := by
+      simp only [smul_eq_mul]
+      push_cast
+      ring
+    rw [hmid] at h
+    simp only [smul_eq_mul] at h
+    change φ (n + 1) - φ n ≤ φ (n + 1 + 1) - φ (n + 1)
+    simp only [hφ, show n + 1 + 1 = n + 2 from rfl]
+    linarith
+  refine ⟨hmono, ?_⟩
+  -- the `n`-th increment is at least the mean of the earlier ones
+  have hge (n : ℕ) : φ n / n ≤ φ (n + 1) - φ n := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp only [hφ, Nat.cast_zero, div_zero, zero_div, zero_add]
+      rw [Real.zero_rpow (by linarith), sub_zero]
+      positivity
+    have h := Finset.sum_le_sum fun k (hk : k ∈ range n) ↦ hmono (mem_range.1 hk).le
+    rw [sum_range_sub φ, sum_const, card_range, nsmul_eq_mul] at h
+    have h0 : φ 0 = 0 := by simp [hφ, Real.zero_rpow (show p ≠ 0 by linarith)]
+    rw [h0, sub_zero] at h
+    rw [div_le_iff₀ (Nat.cast_pos.2 hn), mul_comm]
+    exact h
+  have heq : (fun n : ℕ ↦ φ n / n) =ᶠ[Filter.atTop] fun n ↦ (n : ℝ) ^ (p - 1) / d ^ p := by
+    filter_upwards [Filter.eventually_gt_atTop 0] with n hn
+    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+    simp only [hφ]
+    rw [Real.div_rpow hn'.le hd.le, Real.rpow_sub_one hn'.ne']
+    ring
+  refine Filter.tendsto_atTop_mono hge (Filter.Tendsto.congr' heq.symm ?_)
+  exact ((tendsto_rpow_atTop (by linarith)).comp tendsto_natCast_atTop_atTop).atTop_div_const
+    (Real.rpow_pos_of_pos hd _)
+
+/-- The series with polynomial coefficients in `t` obtained from a family of polynomials with
+lowest degrees at least `d m^((d-1)/d)`, by exchanging the two variables. -/
+private lemma exists_transpose {d : ℕ} (hd : 2 ≤ d) (c : ℕ → ℤ[X])
+    (hlow : ∀ m : ℕ, 1 ≤ m → ∀ j : ℕ, (j : ℝ) < d * (m : ℝ) ^ (((d : ℝ) - 1) / d) →
+      (c m).coeff j = 0)
+    (hcube : ∀ ℓ, 0 < ℓ → 0 < (c (ℓ ^ d)).coeff (d * ℓ ^ (d - 1))) :
+    ∃ g : (ℚ[X])⟦X⟧, (∀ s m, (coeff s g).coeff m = ((c m).coeff s : ℚ) / m) ∧
+      (∀ s, ((coeff s g).natDegree : ℝ) ≤ ((s : ℝ) / d) ^ ((d : ℝ) / (d - 1))) ∧
+      ∃ᶠ s in Filter.atTop,
+        ((coeff s g).natDegree : ℝ) = ((s : ℝ) / d) ^ ((d : ℝ) / (d - 1)) := by
+  have hd0 : (0 : ℝ) < d := Nat.cast_pos.2 (by omega)
+  have hd1 : (0 : ℝ) < (d : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  set p : ℝ := (d : ℝ) / (d - 1) with hp
+  set N : ℕ → ℕ := fun s ↦ ⌊((s : ℝ) / d) ^ p⌋₊ with hN
+  have hvan (s m : ℕ) (hm : N s < m) : (c m).coeff s = 0 := by
+    have hm1 : 1 ≤ m := by omega
+    refine hlow m hm1 s ?_
+    have h1 := (Nat.floor_lt (by positivity)).1 hm
+    have h2 := Real.rpow_lt_rpow (by positivity) h1
+      (show (0 : ℝ) < ((d : ℝ) - 1) / d from div_pos hd1 hd0)
+    have he : p * (((d : ℝ) - 1) / d) = 1 := by
+      rw [hp]
+      field_simp [hd1.ne', hd0.ne']
+    rw [← Real.rpow_mul (by positivity), he, Real.rpow_one, div_lt_iff₀ hd0, mul_comm] at h2
+    exact h2
+  set g : (ℚ[X])⟦X⟧ := PowerSeries.mk fun s ↦
+    ∑ m ∈ range (N s + 1), Polynomial.monomial m (((c m).coeff s : ℚ) / m) with hg
+  have hcoeff (s m : ℕ) : (coeff s g).coeff m = ((c m).coeff s : ℚ) / m := by
+    rw [hg, coeff_mk, Polynomial.finsetSum_coeff]
+    have h : ∑ k ∈ range (N s + 1), (Polynomial.monomial k (((c k).coeff s : ℚ) / k)).coeff m =
+        if m ∈ range (N s + 1) then ((c m).coeff s : ℚ) / m else 0 := by
+      simp only [Polynomial.coeff_monomial, Finsupp.single_apply, sum_ite_eq]
+    rw [h]
+    split_ifs with h
+    · rfl
+    · rw [mem_range] at h
+      rw [hvan s m (by omega), Int.cast_zero, zero_div]
+  have hle (s : ℕ) : (coeff s g).natDegree ≤ N s := by
+    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun m hm ↦ ?_
+    rw [hcoeff, hvan s m hm, Int.cast_zero, zero_div]
+  refine ⟨g, hcoeff, fun s ↦ (Nat.cast_le.2 (hle s)).trans (Nat.floor_le (by positivity)), ?_⟩
+  refine Filter.frequently_atTop.2 fun b ↦ ?_
+  set ℓ := b + 1 with hℓ
+  refine ⟨d * ℓ ^ (d - 1), ?_, ?_⟩
+  · have h1 := Nat.le_self_pow (show d - 1 ≠ 0 by omega) ℓ
+    exact (show b ≤ ℓ ^ (d - 1) by omega).trans (Nat.le_mul_of_pos_left _ (by omega))
+  have hφ : (((d * ℓ ^ (d - 1) : ℕ) : ℝ) / d) ^ p = (ℓ ^ d : ℕ) := by
+    rw [Nat.cast_mul, mul_div_cancel_left₀ _ hd0.ne', Nat.cast_pow, Nat.cast_pow,
+      ← Real.rpow_natCast_mul (Nat.cast_nonneg _), Nat.cast_pred (show 0 < d by omega), hp,
+      mul_div_cancel₀ _ hd1.ne', Real.rpow_natCast]
+  have hdeg : (coeff (d * ℓ ^ (d - 1)) g).natDegree = ℓ ^ d := by
+    refine le_antisymm ((hle _).trans_eq ?_) (Polynomial.le_natDegree_of_ne_zero ?_)
+    · simp only [hN, hφ, Nat.floor_natCast]
+    · rw [hcoeff]
+      refine div_ne_zero (Int.cast_ne_zero.2 (hcube ℓ (by omega)).ne') (Nat.cast_ne_zero.2 ?_)
+      exact (pow_pos (by omega : 0 < ℓ) d).ne'
+  rw [hdeg, hφ]
+
+/-- **The low temperature series of the Ising model is differentially transcendental in the
+fugacity** (Li, Li, Qi and Sun, Theorem 6.6, for `d = 3`). Let `c m` be the cluster polynomials in
+dimension `d ≥ 2`, so that `∑ m, c m (y) t^m / m` is the free energy per site, and `g` the same
+series in `y`, with polynomial coefficients in `t`. Then no nonzero polynomial in `g` and its
+derivatives in `t`, with coefficients of bounded degree in `t`, vanishes. -/
+theorem exists_differentiallyTranscendental_lowTemperature (hd : 2 ≤ Fintype.card ι) :
+    ∃ (c : ℕ → ℤ[X]) (g : (ℚ[X])⟦X⟧),
+      (∀ m, 1 ≤ m → ∀ K : ℝ, C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        (c m).eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K))) ∧
+      (∀ s m, (coeff s g).coeff m = ((c m).coeff s : ℚ) / m) ∧
+      ∀ (r : ℕ) (P : MvPolynomial (Fin (r + 1)) (ℚ[X])⟦X⟧), P ≠ 0 →
+        (∃ D, ∀ e n, (coeff n (P.coeff e)).natDegree ≤ D) →
+        MvPolynomial.aeval (fun j : Fin (r + 1) ↦ (fun f : (ℚ[X])⟦X⟧ ↦ PowerSeries.mk fun n ↦
+          Polynomial.derivative (coeff n f))^[(j : ℕ)] g) P ≠ 0 := by
+  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+  choose! c _ hc hlow hcube using fun m (hm : 1 ≤ m) ↦
+    exists_intPolynomial_cluster_isoperimetric (ι := ι) hm
+  set c' : ℕ → ℤ[X] := fun m ↦ if 1 ≤ m then c m else 0 with hc'
+  obtain ⟨g, hg, hle, heq⟩ := exists_transpose hd c'
+    (fun m hm j hj ↦ by simpa only [hc', hm, ite_true] using hlow m hm j hj)
+    fun ℓ hℓ ↦ by
+      have h1 : 1 ≤ ℓ ^ Fintype.card ι := Nat.one_le_pow _ _ hℓ
+      simpa only [hc', h1, ite_true] using hcube _ h1 ℓ rfl
+  refine ⟨c', g, fun m hm K ↦ by simpa only [hc', hm, ite_true] using hc m hm K, hg,
+    fun r P hP hPdeg ↦ ?_⟩
+  have hd0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (by omega)
+  have hd1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hd
+    linarith
+  obtain ⟨hmono, hinc⟩ := monotone_and_tendsto_increments_rpow (p := (Fintype.card ι : ℝ) /
+    (Fintype.card ι - 1)) hd0 ((one_lt_div hd1).2 (sub_one_lt _))
+  refine PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth
+    (φ := fun s ↦ ((s : ℝ) / Fintype.card ι) ^ ((Fintype.card ι : ℝ) / (Fintype.card ι - 1)))
+    ?_ hmono hinc hle heq P hP hPdeg
+  simp only [Nat.cast_zero, zero_div]
+  exact Real.zero_rpow (div_pos hd0 hd1).ne'
 
 end Ising

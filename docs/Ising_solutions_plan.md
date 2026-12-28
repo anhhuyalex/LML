@@ -373,8 +373,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     and state the conclusion of G.2 as `AlgebraicIndependent`.
   - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
   - [x] The private `tendsto_const_mul_nhdsGT_zero` is replaced by Tau Ceti's theorem of the same name.
-  - [ ] Identify the low temperature series with the pressure: the cluster polynomials are its
-    coefficients in the fugacity; transpose them into a series in `y` with coefficients in the fugacity.
+  - [x] Theorem 6.6 of the source in every dimension `d ≥ 2`, for the low temperature series in `y`
+    (`Ising.exists_differentiallyTranscendental_lowTemperature`): no algebraic differential equation in
+    the fugacity. Kept: coefficients of bounded degree in `t`, as in the criterion, and the series is the
+    formal free energy built from the cluster coefficients. Its analytic identification with the pressure
+    at low temperature is not proved.
+  - [ ] Identify this formal series with the pressure near zero temperature.
+  - [ ] Specialize `y` to a transcendental number with G.3.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
