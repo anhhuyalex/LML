@@ -53,7 +53,8 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       nothing: constants scale the determinant by `(F 0 · G 0)^(n+1)`.
     - [ ] Identify the limit (the Szegő constant `exp (∑ k c_k c_{-k})`). Yang's formula needs it. Steps:
       - [x] the infinite determinant is multiplicative (`Matrix.tendsto_det_one_add_mul`);
-      - [ ] `det (1 + T A T⁻¹) = det (1 + A)` for triangular `T` with bounded row and column sums;
+      - [x] `det (1 + X Y) = det (1 + Y X)` (`Matrix.tendsto_det_one_add_tsum_mul_comm`), hence conjugation
+        invariance for any invertible `T` with summable rows and columns (the fork: unit triangular only);
       - [ ] the determinant is multiplicative in each Wiener–Hopf factor, so it is `exp (c s t)` along
         `F = exp (s f)`, `G = exp (t g)`;
       - [ ] the second-order expansion at `s, t = 0` gives `c = ∑ k f_k g_k`.

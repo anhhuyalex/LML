@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -28,6 +29,7 @@ exponential in the norm. Hence for an absolutely summable infinite matrix `K` th
 * `Matrix.exists_tendsto_det_one_add`: the determinants of the finite truncations converge.
 * `Matrix.tendsto_det_one_add_of_sum_norm_sub_le`: the limit is stable under `ℓ¹` perturbations.
 * `Matrix.tendsto_det_one_add_mul`: the determinant of the infinite matrix is multiplicative.
+* `Matrix.tendsto_det_one_add_tsum_mul_comm`: Sylvester's identity, hence conjugation invariance.
 
 ## References
 
@@ -233,44 +235,43 @@ theorem exists_tendsto_det_one_add [CompleteSpace 𝕜] [DecidableEq κ] (K : κ
   cauchySeq_tendsto_of_complete (cauchySeq_det_one_add K hK)
 
 omit [NormOneClass 𝕜] in
-/-- The entries of `(1 + A) (1 + B) - 1` for infinite matrices `A`, `B` differ from those of the
-product of the truncations to `s` by a sum over the indices outside `s`, which is small in `ℓ¹`. -/
-private lemma sum_norm_tsum_sub_sum_mul_le [CompleteSpace 𝕜] {A B : κ → κ → 𝕜}
-    (hA : Summable fun p : κ × κ ↦ ‖A p.1 p.2‖) (hB : Summable fun p : κ × κ ↦ ‖B p.1 p.2‖)
-    (s : Finset κ) :
-    ∑ i : s, ∑ j : s, ‖∑' k, A i k * B k j - ∑ k : s, A i k * B k j‖ ≤
-      (∑' k : {k // k ∉ s}, ∑' i, ‖A i k‖) * ∑' p : κ × κ, ‖B p.1 p.2‖ := by
-  have hA' : Summable fun p : κ × κ ↦ ‖A p.2 p.1‖ := hA.prod_symm
-  have hBk (k : κ) : Summable fun j ↦ ‖B k j‖ := hB.prod_factor k
-  have hBle (k : κ) (t : Finset κ) : ∑ j ∈ t, ‖B k j‖ ≤ ∑' p : κ × κ, ‖B p.1 p.2‖ :=
-    ((hBk k).sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans
-      (tsum_comp_le_tsum_of_inj hB (fun _ ↦ norm_nonneg _) (Prod.mk_right_injective k))
-  have hsum (i j : κ) : Summable fun k ↦ ‖A i k‖ * ‖B k j‖ :=
+/-- Truncating after multiplying an `ℓ¹` matrix by one with bounded rows, against multiplying the
+truncations: the `ℓ¹` distance is at most the mass of the omitted columns. -/
+private lemma sum_norm_tsum_sub_sum_le [CompleteSpace 𝕜] {X Y : κ → κ → 𝕜} {M : ℝ}
+    (hX : Summable fun p : κ × κ ↦ ‖X p.1 p.2‖) (hY : ∀ k, Summable fun j ↦ ‖Y k j‖)
+    (hM : ∀ k, ∑' j, ‖Y k j‖ ≤ M) (s : Finset κ) :
+    ∑ i : s, ∑ j : s, ‖∑' k, X i k * Y k j - ∑ k : s, X i k * Y k j‖ ≤
+      (∑' k : {k // k ∉ s}, ∑' i, ‖X i k‖) * M := by
+  have hX' : Summable fun p : κ × κ ↦ ‖X p.2 p.1‖ := hX.prod_symm
+  have hYle (k : κ) (t : Finset κ) : ∑ j ∈ t, ‖Y k j‖ ≤ M :=
+    ((hY k).sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans (hM k)
+  have hsum (i j : κ) : Summable fun k ↦ ‖X i k‖ * M := (hX.prod_factor i).mul_right M
+  have hle (i j k : κ) : ‖X i k * Y k j‖ ≤ ‖X i k‖ * ‖Y k j‖ := norm_mul_le _ _
+  have hsum₁ (i j : κ) : Summable fun k ↦ ‖X i k‖ * ‖Y k j‖ :=
     .of_nonneg_of_le (fun _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _))
-      (fun k ↦ mul_le_mul_of_nonneg_left
-        (by simpa using hBle k {j}) (norm_nonneg _)) ((hA.prod_factor i).mul_right _)
-  have hsum' (i j : κ) : Summable fun k ↦ A i k * B k j :=
-    .of_norm_bounded (hsum i j) fun _ ↦ norm_mul_le _ _
-  have htail (i j : κ) : ‖∑' k, A i k * B k j - ∑ k : s, A i k * B k j‖ ≤
-      ∑' k : {k // k ∉ s}, ‖A i k‖ * ‖B k j‖ := by
-    rw [sum_coe_sort s fun k ↦ A i k * B k j, ← (hsum' i j).sum_add_tsum_subtype_compl s,
+      (fun k ↦ mul_le_mul_of_nonneg_left (by simpa using hYle k {j}) (norm_nonneg _)) (hsum i j)
+  have hsum' (i j : κ) : Summable fun k ↦ X i k * Y k j :=
+    .of_norm_bounded (hsum₁ i j) (hle i j)
+  have h1 (i j : κ) : Summable fun k : {k // k ∉ s} ↦ ‖X i k‖ * ‖Y k j‖ := (hsum₁ i j).subtype _
+  have htail (i j : κ) : ‖∑' k, X i k * Y k j - ∑ k : s, X i k * Y k j‖ ≤
+      ∑' k : {k // k ∉ s}, ‖X i k‖ * ‖Y k j‖ := by
+    rw [sum_coe_sort s fun k ↦ X i k * Y k j, ← (hsum' i j).sum_add_tsum_subtype_compl s,
       add_sub_cancel_left]
-    exact tsum_of_norm_bounded ((hsum i j).subtype _).hasSum fun _ ↦ norm_mul_le _ _
-  have h1 (i j : κ) : Summable fun k : {k // k ∉ s} ↦ ‖A i k‖ * ‖B k j‖ := (hsum i j).subtype _
+    exact tsum_of_norm_bounded (h1 i j).hasSum fun k ↦ hle i j k
   refine (sum_le_sum fun (i : s) _ ↦ sum_le_sum fun (j : s) _ ↦ htail i j).trans ?_
   simp_rw [← Summable.tsum_finsetSum fun (j : s) _ ↦ h1 _ j]
   rw [← Summable.tsum_finsetSum fun (i : s) _ ↦ summable_sum fun (j : s) _ ↦ h1 i j,
     ← tsum_mul_right]
   refine Summable.tsum_le_tsum (fun k ↦ ?_)
     (summable_sum fun (i : s) _ ↦ summable_sum fun (j : s) _ ↦ h1 i j)
-    ((hA'.prod.subtype _).mul_right _)
+    ((hX'.prod.subtype _).mul_right _)
   simp_rw [← mul_sum]
   rw [← sum_mul]
   refine mul_le_mul ?_ ?_ (sum_nonneg fun _ _ ↦ norm_nonneg _) (tsum_nonneg fun _ ↦ norm_nonneg _)
-  · rw [sum_coe_sort s fun i ↦ ‖A i k‖]
-    exact (hA'.prod_factor k.val).sum_le_tsum s fun _ _ ↦ norm_nonneg _
-  · rw [sum_coe_sort s fun j ↦ ‖B k j‖]
-    exact hBle k s
+  · rw [sum_coe_sort s fun i ↦ ‖X i k‖]
+    exact (hX'.prod_factor k.val).sum_le_tsum s fun _ _ ↦ norm_nonneg _
+  · rw [sum_coe_sort s fun j ↦ ‖Y k j‖]
+    exact hYle k s
 
 omit [NormOneClass 𝕜] in
 /-- The entrywise `ℓ¹` norm of a truncation is at most that of the infinite matrix. -/
@@ -282,9 +283,10 @@ private lemma sum_norm_truncation_le {K : κ → κ → 𝕜}
   exact hK.sum_le_tsum _ fun _ _ ↦ norm_nonneg _
 
 omit [NormOneClass 𝕜] in
-/-- The entrywise `ℓ¹` norm of matrices is submultiplicative. -/
-private lemma sum_norm_mul_le {ι : Type*} [Fintype ι] (M N : Matrix ι ι 𝕜) :
-    ∑ i, ∑ j, ‖(M * N) i j‖ ≤ (∑ i, ∑ j, ‖M i j‖) * ∑ i, ∑ j, ‖N i j‖ := by
+/-- The entrywise `ℓ¹` norm of `A * B` is at most that of `A` times a bound on the rows of `B`. -/
+private lemma sum_norm_mul_le_of_row {ι : Type*} [Fintype ι] (A B : Matrix ι ι 𝕜) {M : ℝ}
+    (hB : ∀ k, ∑ j, ‖B k j‖ ≤ M) :
+    ∑ i, ∑ j, ‖(A * B) i j‖ ≤ (∑ i, ∑ j, ‖A i j‖) * M := by
   rw [sum_mul]
   refine sum_le_sum fun i _ ↦ ?_
   simp_rw [Matrix.mul_apply]
@@ -293,8 +295,25 @@ private lemma sum_norm_mul_le {ι : Type*} [Fintype ι] (M N : Matrix ι ι 𝕜
   rw [sum_comm, sum_mul]
   refine sum_le_sum fun k _ ↦ ?_
   rw [← mul_sum]
-  exact mul_le_mul_of_nonneg_left (single_le_sum (f := fun k ↦ ∑ j, ‖N k j‖)
-    (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) (mem_univ k)) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left (hB k) (norm_nonneg _)
+
+omit [NormOneClass 𝕜] in
+/-- The entrywise `ℓ¹` norm of `A * B` is at most a bound on the columns of `A` times that of
+`B`. -/
+private lemma sum_norm_mul_le_of_col {ι : Type*} [Fintype ι] (A B : Matrix ι ι 𝕜) {M : ℝ}
+    (hA : ∀ k, ∑ i, ‖A i k‖ ≤ M) :
+    ∑ i, ∑ j, ‖(A * B) i j‖ ≤ (∑ i, ∑ j, ‖B i j‖) * M := by
+  have h := sum_norm_mul_le_of_row Bᵀ Aᵀ hA
+  rw [← transpose_mul] at h
+  simp only [transpose_apply] at h
+  rwa [sum_comm, sum_comm (f := fun i j ↦ ‖B j i‖)] at h
+
+omit [NormOneClass 𝕜] in
+/-- The entrywise `ℓ¹` norm of matrices satisfies `‖C‖ ≤ ‖P‖ + ‖C - P‖`. -/
+private lemma sum_norm_le_add_sum_norm_sub {ι : Type*} [Fintype ι] (C P : Matrix ι ι 𝕜) :
+    ∑ i, ∑ j, ‖C i j‖ ≤ (∑ i, ∑ j, ‖P i j‖) + ∑ i, ∑ j, ‖C i j - P i j‖ := by
+  simp only [← sum_add_distrib]
+  exact sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ norm_le_norm_add_norm_sub' _ _
 
 /-- **Perturbation of the determinant of `1 + K`**: if `det (1 + P s)` converges, `P s` stays
 bounded in the entrywise `ℓ¹` norm and `C s - P s` tends to `0` in it, then `det (1 + C s)` has
@@ -310,11 +329,8 @@ theorem tendsto_det_one_add_of_sum_norm_sub_le {α : Type*} {l : Filter α} {ι 
     refine squeeze_zero_norm (fun a ↦ ?_) hg
     refine (norm_det_one_add_sub_le _ _).trans (mul_le_mul (hCP a) (exp_le_exp.2 ?_)
       (exp_pos _).le ((sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _).trans (hCP a)))
-    have hC : ∑ i, ∑ j, ‖C a i j‖ ≤ M + T a := by
-      refine le_trans (sum_le_sum (g := fun i ↦ ∑ j, (‖P a i j‖ + ‖C a i j - P a i j‖))
-        fun i _ ↦ sum_le_sum fun j _ ↦ norm_le_norm_add_norm_sub' _ _) ?_
-      simp only [sum_add_distrib]
-      exact add_le_add (hPM a) (hCP a)
+    have hC : ∑ i, ∑ j, ‖C a i j‖ ≤ M + T a :=
+      (sum_norm_le_add_sum_norm_sub _ _).trans (add_le_add (hPM a) (hCP a))
     simp only [sum_add_distrib]
     exact add_le_add hC (hPM a)
   simpa using h0.add hP
@@ -340,9 +356,12 @@ theorem tendsto_det_one_add_mul [CompleteSpace 𝕜] [DecidableEq κ] {A B : κ 
     rw [mul_add, mul_one, add_mul, one_mul]
     simp only [add_assoc]
   have hPM (s : Finset κ) : ∑ i, ∑ j, ‖P s i j‖ ≤ NA + NB + NA * NB := by
-    have hmul := (sum_norm_mul_le (of fun i j : s ↦ A i j) (of fun i j : s ↦ B i j)).trans
-      (mul_le_mul (sum_norm_truncation_le hA s) (sum_norm_truncation_le hB s)
-        (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _)
+    have hBrow (k : s) : ∑ j : s, ‖B k j‖ ≤ NB :=
+      (single_le_sum (f := fun k : s ↦ ∑ j : s, ‖B k j‖)
+        (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) (mem_univ k)).trans
+        (sum_norm_truncation_le hB s)
+    have hmul := (sum_norm_mul_le_of_row (of fun i j : s ↦ A i j) (of fun i j : s ↦ B i j)
+      hBrow).trans (mul_le_mul_of_nonneg_right (sum_norm_truncation_le hA s)
         (tsum_nonneg fun _ ↦ norm_nonneg _))
     refine le_trans (sum_le_sum (g := fun i : s ↦ ∑ j : s, (‖A i j‖ + ‖B i j‖ +
       ‖(of (fun i j : s ↦ A i j) * of (fun i j : s ↦ B i j)) i j‖))
@@ -352,9 +371,72 @@ theorem tendsto_det_one_add_mul [CompleteSpace 𝕜] [DecidableEq κ] {A B : κ 
   refine tendsto_det_one_add_of_sum_norm_sub_le hPdet hPM
     (T := fun s ↦ (∑' k : {k // k ∉ s}, ∑' i, ‖A i k‖) * NB) (fun s ↦ ?_)
     (by simpa using (tendsto_tsum_compl_atTop_zero fun k ↦ ∑' i, ‖A i k‖).mul_const NB)
+  have hBk (k : κ) : Summable fun j ↦ ‖B k j‖ := hB.prod_factor k
   refine le_of_eq_of_le (sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_)
-    (sum_norm_tsum_sub_sum_mul_le hA hB s)
+    (sum_norm_tsum_sub_sum_le hA hBk (fun k ↦ tsum_comp_le_tsum_of_inj hB (fun _ ↦ norm_nonneg _)
+      (Prod.mk_right_injective k)) s)
   simp only [hP, of_apply, Matrix.add_apply, Matrix.mul_apply]
   rw [add_sub_add_left_eq_sub]
+
+/-- **Sylvester's identity for the determinant of `1 + K`**: `det (1 + X Y) = det (1 + Y X)` for an
+absolutely summable infinite matrix `X` and a matrix `Y` with uniformly summable rows and columns.
+In particular the determinant is invariant under conjugation by such invertible matrices. -/
+theorem tendsto_det_one_add_tsum_mul_comm [CompleteSpace 𝕜] [DecidableEq κ] {X Y : κ → κ → 𝕜}
+    {M : ℝ} {L : 𝕜} (hX : Summable fun p : κ × κ ↦ ‖X p.1 p.2‖)
+    (hr : ∀ k, Summable fun j ↦ ‖Y k j‖) (hrM : ∀ k, ∑' j, ‖Y k j‖ ≤ M)
+    (hc : ∀ k, Summable fun i ↦ ‖Y i k‖) (hcM : ∀ k, ∑' i, ‖Y i k‖ ≤ M) (hM : 0 ≤ M)
+    (h : Tendsto (fun s : Finset κ ↦ (1 + of fun i j : s ↦ ∑' k, X i k * Y k j).det) atTop
+      (𝓝 L)) :
+    Tendsto (fun s : Finset κ ↦ (1 + of fun i j : s ↦ ∑' k, Y i k * X k j).det) atTop (𝓝 L) := by
+  set N := ∑' p : κ × κ, ‖X p.1 p.2‖ with hN
+  set T : Finset κ → ℝ := fun s ↦ (∑' k : {k // k ∉ s}, ∑' i, ‖X i k‖) * M with hT
+  set T' : Finset κ → ℝ := fun s ↦ (∑' k : {k // k ∉ s}, ∑' j, ‖X k j‖) * M with hT'
+  have hT0 : Tendsto T atTop (𝓝 0) := by
+    simpa using (tendsto_tsum_compl_atTop_zero fun k ↦ ∑' i, ‖X i k‖).mul_const M
+  have hT0' : Tendsto T' atTop (𝓝 0) := by
+    simpa using (tendsto_tsum_compl_atTop_zero fun k ↦ ∑' j, ‖X k j‖).mul_const M
+  have hXt : Summable fun p : κ × κ ↦ ‖X p.2 p.1‖ := hX.prod_symm
+  set P : (s : Finset κ) → Matrix s s 𝕜 := fun s ↦
+    of (fun i j : s ↦ X i j) * of (fun i j : s ↦ Y i j) with hP
+  set Q : (s : Finset κ) → Matrix s s 𝕜 := fun s ↦
+    of (fun i j : s ↦ Y i j) * of (fun i j : s ↦ X i j) with hQ
+  have hYs (s : Finset κ) (i : s) : ∑ j : s, ‖Y i j‖ ≤ M := by
+    rw [sum_coe_sort s fun j ↦ ‖Y i j‖]
+    exact ((hr i).sum_le_tsum s fun _ _ ↦ norm_nonneg _).trans (hrM i)
+  have hYs' (s : Finset κ) (j : s) : ∑ i : s, ‖Y i j‖ ≤ M := by
+    rw [sum_coe_sort s fun i ↦ ‖Y i j‖]
+    exact ((hc j).sum_le_tsum s fun _ _ ↦ norm_nonneg _).trans (hcM j)
+  have hPN (s : Finset κ) : ∑ i, ∑ j, ‖P s i j‖ ≤ N * M :=
+    (sum_norm_mul_le_of_row _ _ (hYs s)).trans
+      (mul_le_mul_of_nonneg_right (sum_norm_truncation_le hX s) hM)
+  have hPC (s : Finset κ) :
+      ∑ i : s, ∑ j : s, ‖(∑' k, X i k * Y k j) - P s i j‖ ≤ T s := by
+    simp only [hP, Matrix.mul_apply, of_apply]
+    exact sum_norm_tsum_sub_sum_le hX hr hrM s
+  have hQC (s : Finset κ) :
+      ∑ i : s, ∑ j : s, ‖(∑' k, Y i k * X k j) - Q s i j‖ ≤ T' s := by
+    have := sum_norm_tsum_sub_sum_le (X := fun i k ↦ X k i) (Y := fun k j ↦ Y j k) hXt hc hcM s
+    rw [sum_comm] at this
+    simpa only [hQ, hT', Matrix.mul_apply, of_apply, mul_comm] using this
+  have hP' : Tendsto (fun s ↦ (1 + P s).det) atTop (𝓝 L) := by
+    refine tendsto_det_one_add_of_sum_norm_sub_le
+      (P := fun s : Finset κ ↦ of fun i j : s ↦ ∑' k, X i k * Y k j) h
+      (M := N * M + N * M) (T := T) (fun s ↦ ?_) (fun s ↦ ?_) hT0
+    · refine (sum_norm_le_add_sum_norm_sub (of fun i j : s ↦ ∑' k, X i k * Y k j) (P s)).trans
+        (add_le_add (hPN s) ((hPC s).trans (mul_le_mul_of_nonneg_right ?_ hM)))
+      refine (tsum_comp_le_tsum_of_inj hXt.prod (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
+        Subtype.val_injective).trans_eq ?_
+      rw [← hXt.tsum_prod, hN]
+      exact (Equiv.prodComm κ κ).tsum_eq fun p ↦ ‖X p.1 p.2‖
+    · simp only [of_apply, norm_sub_rev (P s _ _)]
+      exact hPC s
+  have hQ' : Tendsto (fun s ↦ (1 + Q s).det) atTop (𝓝 L) := by
+    refine hP'.congr fun s ↦ ?_
+    rw [hP, hQ]
+    exact Matrix.det_one_add_mul_comm _ _
+  refine tendsto_det_one_add_of_sum_norm_sub_le hQ' (M := N * M) (T := T') (fun s ↦ ?_)
+    hQC hT0'
+  exact (sum_norm_mul_le_of_col _ _ (hYs' s)).trans
+    (mul_le_mul_of_nonneg_right (sum_norm_truncation_le hX s) hM)
 
 end Matrix

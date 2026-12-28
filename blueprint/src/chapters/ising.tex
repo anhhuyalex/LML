@@ -1790,6 +1790,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   indices outside the truncation, which is small in $\ell^1$.
 \end{proof}
 
+\begin{theorem}[Sylvester's identity for the infinite determinant]
+  \label{thm:det_one_add_sylvester}
+  \lean{Matrix.tendsto_det_one_add_tsum_mul_comm}
+  \leanok
+  If $X$ is an absolutely summable infinite matrix and $Y$ has uniformly summable rows and columns,
+  then $\det(1 + XY) = \det(1 + YX)$. Hence the determinant is invariant under conjugation by such
+  invertible matrices.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:det_one_add_mul}
+  Both products differ from the products of the truncations by a tail that is small in $\ell^1$, and
+  the finite identity is Sylvester's.
+\end{proof}
+
 \begin{theorem}[The finite Wiener--Hopf identity]
   \label{thm:toeplitz_wiener_hopf}
   \lean{PowerSeries.det_coeffToeplitzRingHom, PowerSeries.summable_norm_wienerHopf,
