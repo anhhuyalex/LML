@@ -186,16 +186,10 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_le
         (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
           (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have hm' (s : ℝ) : Measurable (uncurry atOverlap[fun θ z y => f θ z y - a (θ, z), s]) :=
-    measurable_uncurry_overlap (f := fun θ z y => f θ z y - a (θ, z)) (by fun_prop) s
-  refine tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
-    (h := fun θ z y => f θ z y - a (θ, z)) hf hm ha (fun _ _ _ => rfl)
-    (fun s hs => (hi s hs).sub (ha.comp_fst _)) (fun s _ => ?_) (fun δ hδ => ⟨0, fun s _ => ?_⟩) hc
-      hα hM τ
-  · exact .of_bound (hm' s).exp.aestronglyMeasurable 1 (.of_forall fun z => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.2 (sub_nonpos.2 (hle _ _ _)))
-  · refine (integral_eq_zero_of_ae (.of_forall fun z => ?_)).trans_le hδ.le
-    exact sub_eq_zero.2 (congrArg Real.exp (min_eq_left (sub_nonpos.2 (hle _ _ _))).symm)
+  obtain ⟨h1, h2, h3⟩ := eventually_integrable_sub_and_upper_tails_of_le hf hm ha hle
+    (l := 𝓟 (Icc (-1) 1)) (eventually_principal.2 hi)
+  simp only [eventually_principal] at h1 h2 h3
+  exact tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails hf hm ha (fun _ _ _ => rfl)
+    h1 h2 h3 hc hα hM τ
 
 end SpinGlasses

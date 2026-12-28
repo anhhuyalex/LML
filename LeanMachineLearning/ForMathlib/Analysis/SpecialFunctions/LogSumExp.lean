@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
@@ -24,6 +25,8 @@ import Mathlib.Probability.Moments.Variance
 
 This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `Finset.log_sum_exp_mono`: `log ∑ exp u` is nondecreasing in `u`.
+* `Finset.rpow_sum_exp_le_sum_exp_mul`, `Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul`: for
+  `0 < t ≤ 1` we have `(∑ exp u) ^ t ≤ ∑ exp (t u)` and `log ∑ exp u ≤ t⁻¹ log ∑ exp (t u)`.
 * `abs_log_sum_exp_sub_le_of_forall`: `log ∑ exp (u + h)` is 1-Lipschitz for the supremum norm
   (the counting-measure case of `MeasureTheory.abs_log_integral_exp_sub_le`); in the `ℓ¹` form,
   `abs_log_sum_exp_sub_le`.
@@ -53,6 +56,26 @@ theorem Finset.log_sum_exp_mono {ι : Type*} {s : Finset ι} {u v : ι → ℝ}
   · simp
   · exact Real.log_le_log (sum_pos (fun _ _ => Real.exp_pos _) hs)
       (sum_le_sum fun a ha => Real.exp_le_exp.2 (h a ha))
+
+/-- **A power of a sum of exponentials.** For `0 < t ≤ 1` we have
+`(∑ a, exp (u a)) ^ t ≤ ∑ a, exp (t u a)`, because `x ↦ x ^ t` is subadditive. -/
+theorem Finset.rpow_sum_exp_le_sum_exp_mul {ι : Type*} (s : Finset ι) (u : ι → ℝ) {t : ℝ}
+    (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (∑ a ∈ s, Real.exp (u a)) ^ t ≤ ∑ a ∈ s, Real.exp (t * u a) :=
+  (Real.rpow_sum_le_sum_rpow s (fun _ _ => (Real.exp_pos _).le) ht0 ht1).trans_eq
+    (Finset.sum_congr rfl fun a _ => by rw [← Real.exp_mul, mul_comm])
+
+/-- **The free energy at a higher temperature is an upper bound.** For `0 < t ≤ 1` we have
+`log ∑ a, exp (u a) ≤ t⁻¹ log ∑ a, exp (t u a)`. The finite set `s` may be empty; then both sides
+are `0`. -/
+theorem Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul {ι : Type*} (s : Finset ι) (u : ι → ℝ)
+    {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    Real.log (∑ a ∈ s, Real.exp (u a)) ≤ t⁻¹ * Real.log (∑ a ∈ s, Real.exp (t * u a)) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hpos := Finset.sum_pos (fun a _ => Real.exp_pos (u a)) hs
+  rw [le_inv_mul_iff₀ ht0, ← Real.log_rpow hpos]
+  exact Real.log_le_log (Real.rpow_pos_of_pos hpos t) (s.rpow_sum_exp_le_sum_exp_mul u ht0 ht1)
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 

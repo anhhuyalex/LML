@@ -26,6 +26,7 @@ part integrates this sandwich for a random function with integrable coordinates.
 * `MeasureTheory.integrable_max`, `MeasureTheory.integrable_log_sum_exp`,
   `MeasureTheory.integrable_log_sum_exp_add_of_integrable`,
   `MeasureTheory.integral_max_le_inv_mul_integral_log_sum_exp`,
+  `MeasureTheory.integral_log_sum_exp_le_inv_mul`,
   `MeasureTheory.inv_mul_integral_log_sum_exp_le`,
   `MeasureTheory.abs_inv_mul_integral_log_sum_exp_sub_integral_max_le`.
 
@@ -114,6 +115,20 @@ theorem integrable_log_sum_exp [IsFiniteMeasure μ]
     (integrable_finsetSum _ fun a _ => (hint a).abs)
     (ae_of_all _ fun ω a => Finset.single_le_sum (f := fun a => |H ω a|)
       (fun _ _ => abs_nonneg _) (Finset.mem_univ a))
+
+omit [Nonempty α] in
+/-- **The mean free energy at a higher temperature is an upper bound.** For integrable functions
+`H · a` and `0 < t ≤ 1` we have `𝔼 log ∑ a, exp (H a) ≤ t⁻¹ 𝔼 log ∑ a, exp (t H a)`. -/
+theorem integral_log_sum_exp_le_inv_mul [IsFiniteMeasure μ]
+    (hH : ∀ a, Integrable (fun ω => H ω a) μ) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂μ ≤
+      t⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (t * H ω a)) ∂μ := by
+  rcases isEmpty_or_nonempty α with hι | hι
+  · simp
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_log_sum_exp hH)
+    ((integrable_log_sum_exp fun a => (hH a).const_mul t).const_mul _)
+    fun ω => Finset.univ.log_sum_exp_le_inv_mul_log_sum_exp_mul (H ω) ht0 ht1
 
 omit [Nonempty α] in
 /-- Adding integrable functions `b a` to a random energy `H` keeps the log-partition function

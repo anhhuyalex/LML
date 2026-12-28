@@ -6326,6 +6326,30 @@ By Theorem~\ref{thm:pp:teacher-endpoint-value}(3) and $H(s)\le\log2$ we get $P(s
 \emph{The free energy.} By Theorem~\ref{thm:pp:teacher-upper-tails-formula} the limit is the maximum of $\sup_{s\in(-1,1)}P(s)\le-\log2$ and of the two numbers $\alpha\,\mathbb Ef(z,\pm z)-\log2=-\log2$.
 \end{proof}
 
+\begin{theorem}[A bound by a higher temperature]\label{thm:pp:teacher-temperature-bound}
+  \lean{Finset.rpow_sum_exp_le_sum_exp_mul,
+        Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul,
+        MeasureTheory.integral_log_sum_exp_le_inv_mul,
+        SpinGlasses.eventually_integrable_sub_and_upper_tails_of_le,
+        SpinGlasses.teacherParisiValue_le_inv_mul_sub_log_two,
+        SpinGlasses.teacherParisiValue_le_inv_mul_annealed}
+  \leanok
+  \uses{thm:pp:teacher-integrable-upper-bound, thm:pp:teacher-endpoint-value}
+\litsource{No source found for this form; the subadditivity of $x\mapsto x^t$ is standard}
+Let $\alpha>0$, $0<t\le1$ and $s\in(-1,1)$. Suppose that $f(\theta,z,y)\le a(\theta,z)$ for an integrable function $a$, and that $f$ is integrable at all overlaps near $s$. Let $P_f(s)$ be the variational value of $f$, and let $H(s)$ be the entropy in Theorem~\ref{thm:pp:teacher-endpoint-value}. Then
+\[
+ \log2+P_f(s)\le\frac1t\bigl(\log2+P_{tf}(s)\bigr)\le\frac1t\Bigl(\alpha\,\mathbb E_{\theta,z}\log\mathbb E_Ge^{t f(\theta,z,sz+\sqrt{1-s^2}\,G)}+H(s)\Bigr) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $x\mapsto x^t$ is subadditive on $[0,\infty)$. So $(\sum_\sigma e^{E(\sigma)})^t\le\sum_\sigma e^{tE(\sigma)}$, and $\log\sum_\sigma e^{E(\sigma)}\le t^{-1}\log\sum_\sigma e^{tE(\sigma)}$ for every finite set of configurations. Apply this to the configurations with an overlap in $I=[s-r,s+r]$ and take the mean. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the free energies per spin converge as $N\to\infty$, so
+\[
+ \log2+P_f(s)\le\log2+\sup_IP_f\le\frac1t\bigl(\log2+\sup_IP_{tf}\bigr) .
+\]
+The conditions of that theorem hold for $f$ and for $tf$, because $f-a\le0$. The function $P_{tf}$ is continuous at $s$, so the first inequality follows as $r\to0$. The second one is Theorem~\ref{thm:pp:teacher-endpoint-value}(3) for $tf$.
+\end{proof}
+
 \begin{remark}[The continuity at the teacher is needed]\label{rem:pp:teacher-endpoint-example}
 The following example is not formalized. It shows that the formula of Theorem~\ref{thm:pp:teacher-upper-tails-formula} can fail if $f(z,\cdot)$ is not continuous at $z$. The function of Theorem~\ref{thm:pp:teacher-endpoint-needed} is too simple for this: its shells must be so rare that the configurations next to the teacher do not meet them for certain large $N$. For $D,c>0$, disjoint intervals $A_j\subset[1,2]$ with $\mathbb P(z\in A_j)=p_j$, and $0<r_j<u_j$, let
 \[
