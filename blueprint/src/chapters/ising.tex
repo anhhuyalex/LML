@@ -1751,7 +1751,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le}
   \leanok
-  Over a normed field, for finite square matrices,
+  Over a normed commutative ring with $\|1\| = 1$, for finite square matrices,
   $\|\det(1+A) - \det(1+B)\| \le \|A-B\|_1 \exp(\|A\|_1 + \|B\|_1)$, where
   $\|A\|_1 = \sum_{ij} \|A_{ij}\|$.
 \end{theorem}
@@ -1766,13 +1766,31 @@ $\sigma \in \{-1, 1\}^\iota$.
     Matrix.exists_tendsto_det_one_add}
   \leanok
   Let $K$ be an infinite matrix on any index set with $\sum_{ij}\|K_{ij}\| < \infty$, over a complete
-  normed field. The determinants of $1+K$ restricted to finite sets of indices converge along the
+  normed commutative ring. The determinants of $1+K$ restricted to finite sets of indices converge along the
   finite sets.
 \end{theorem}
 \begin{proof}\leanok
   \uses{thm:det_one_add_lipschitz}
   Padding by zeros does not change the determinant, so two truncations differ by at most the tail
   of $K$.
+\end{proof}
+
+\begin{theorem}[The finite Wiener--Hopf identity]
+  \label{thm:toeplitz_wiener_hopf}
+  \lean{PowerSeries.toeplitz_mul, PowerSeries.det_toeplitz_lower,
+    PowerSeries.toeplitz_mul_of_mul_eq_one, PowerSeries.summable_norm_wienerHopf,
+    PowerSeries.det_toeplitz_factorized, PowerSeries.exists_tendsto_det_toeplitz_factorized}
+  \leanok
+  Let $\varphi, \psi$ be power series over a complete normed commutative ring, with inverses,
+  constant coefficient $1$ and geometrically decaying coefficients (also those of the inverses).
+  Then the $N \times N$ Toeplitz determinant of the symbol $\psi(1/z)\varphi(z)$ is the determinant of
+  $1 + K$ on $\{0, \dots, N-1\}$ for one summable infinite matrix $K$, and it converges as
+  $N \to \infty$. The lower triangular Toeplitz matrices of power series multiply as the series.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:det_one_add_infinite}
+  The Toeplitz matrix is the product of its triangular factors plus a tail. Conjugating the tail by
+  the inverse factors gives $K$ in reversed indices.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

@@ -36,7 +36,7 @@ Adapted from `PhyslibExt/CondensedMatter/IsingModel/Onsager/StrongSzegoKreinAlge
 Atlas fork https://github.com/ChironTheCentaur/atlas-lean at commit
 `241a235c5b3ce5a9c3cf6b18248aa24dae28845d`, Copyright (c) Meta Platforms, Inc. and affiliates,
 released under the Apache 2.0 license. The statements are generalized from `ℂ` and `Fin n` to
-normed fields and arbitrary index types.
+normed commutative rings and arbitrary index types.
 -/
 
 public section
@@ -46,22 +46,21 @@ open scoped Topology
 
 /-- The difference of two products is at most the sum over the factors of the difference of the
 factor times the bounds of the others. -/
-theorem Finset.norm_prod_sub_prod_le {ι 𝕜 : Type*} [DecidableEq ι] [NormedField 𝕜] (s : Finset ι)
-    (x y : ι → 𝕜) (m : ι → ℝ) (hx : ∀ k, ‖x k‖ ≤ m k) (hy : ∀ k, ‖y k‖ ≤ m k) :
+theorem Finset.norm_prod_sub_prod_le {ι 𝕜 : Type*} [DecidableEq ι] [NormedCommRing 𝕜]
+    [NormOneClass 𝕜] (s : Finset ι) (x y : ι → 𝕜) (m : ι → ℝ) (hx : ∀ k, ‖x k‖ ≤ m k) (hy
+        : ∀ k, ‖y k‖ ≤ m k) :
     ‖∏ k ∈ s, x k - ∏ k ∈ s, y k‖ ≤ ∑ j ∈ s, ‖x j - y j‖ * ∏ k ∈ s.erase j, m k := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     rw [prod_insert ha, prod_insert ha, sum_insert ha, erase_insert ha]
     have hys : ‖∏ k ∈ s, y k‖ ≤ ∏ k ∈ s, m k := by
-      rw [norm_prod]
-      exact prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ hy k
+      exact (s.norm_prod_le _).trans (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ hy k)
     rw [show x a * ∏ k ∈ s, x k - y a * ∏ k ∈ s, y k =
       (x a - y a) * ∏ k ∈ s, y k + x a * (∏ k ∈ s, x k - ∏ k ∈ s, y k) by ring]
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left hys (norm_nonneg _)
-    · rw [norm_mul]
+    · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hys (norm_nonneg _))
+    · refine (norm_mul_le _ _).trans ?_
       refine (mul_le_mul (hx a) ih (norm_nonneg _) ((norm_nonneg _).trans (hx a))).trans_eq ?_
       rw [mul_sum]
       refine sum_congr rfl fun j hj ↦ ?_
@@ -71,7 +70,7 @@ theorem Finset.norm_prod_sub_prod_le {ι 𝕜 : Type*} [DecidableEq ι] [NormedF
 
 namespace Matrix
 
-variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [NormedField 𝕜]
+variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [NormedCommRing 𝕜] [NormOneClass 𝕜]
 
 /-- **A column-wise Lipschitz bound for determinants**: if `‖X i k‖` and `‖Y i k‖` are at most
 `m i k`, then `‖det X - det Y‖ ≤ ∑ j, (∑ i, ‖X i j - Y i j‖) ∏ k ≠ j, ∑ i, m i k`. -/

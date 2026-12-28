@@ -16112,3 +16112,9 @@ Nat.choose_le_exp_one_mul_div_pow
 Matrix.norm_toLp_comp_mulVec_sub_le
 Matrix.abs_sum_comp_mulVec_sub_le
 TauCeti.abs_exp_sub_one_le_mul_exp_abs
+PowerSeries.toeplitz_mul
+PowerSeries.det_toeplitz_lower
+PowerSeries.toeplitz_mul_of_mul_eq_one
+PowerSeries.summable_norm_wienerHopf
+PowerSeries.det_toeplitz_factorized
+PowerSeries.exists_tendsto_det_toeplitz_factorized

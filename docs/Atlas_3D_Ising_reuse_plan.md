@@ -45,7 +45,15 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     finite sections.
     - [x] `LinearAlgebra/Matrix/DetOneAdd.lean`: the `ℓ¹` continuity of `det (1 + A)` and the determinant of a
       summable infinite matrix, over normed fields and any index set (the fork: `ℂ`, initial segments of `ℕ`).
-    - [ ] The finite Wiener–Hopf identity and the factors of an exponential symbol.
+    - [x] `LinearAlgebra/Matrix/ToeplitzWienerHopf.lean`: the finite Wiener–Hopf identity and convergence, for
+      power series over complete normed commutative rings (the fork: sequences in `ℂ` on `ℤ`).
+    - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
+      Mathlib's `fourierCoeffOn`).
+    - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case): `toeplitz_mul`
+      needs only a semiring, so state it there, and keep commutativity for the determinant identity;
+      (ii) `PowerSeries.toeplitz_mul` over a semiring is a ring hom from `PowerSeries R ⧸ (X^N)`: check
+      against Mathlib's `AdjoinRoot` left multiplication matrix; (iii) `ρ < 1` geometric bounds could be
+      weighted `ℓ¹` conditions `∑ n ‖φ_n‖² < ∞` (Krein algebra), no caller yet.
     - [ ] Multiplicativity of the infinite determinant and the limit theorem.
     The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
     on Mathlib's notions as it comes in.
