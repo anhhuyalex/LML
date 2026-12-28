@@ -1775,6 +1775,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   of $K$.
 \end{proof}
 
+\begin{theorem}[The infinite determinant is multiplicative]
+  \label{thm:det_one_add_mul}
+  \lean{Matrix.tendsto_det_one_add_of_sum_norm_sub_le, Matrix.tendsto_det_one_add_mul}
+  \leanok
+  For absolutely summable infinite matrices $A, B$ over a complete normed commutative ring with
+  $\lVert 1 \rVert = 1$, $\det((1 + A)(1 + B)) = \det(1 + A)\,\det(1 + B)$ (Simon, \emph{Trace Ideals},
+  Theorem~3.5). The determinant of a perturbation that tends to $0$ in the entrywise $\ell^1$ norm has
+  the same limit.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:det_one_add_infinite}
+  The truncation of $(1 + A)(1 + B) - 1$ differs from the product of the truncations by a sum over the
+  indices outside the truncation, which is small in $\ell^1$.
+\end{proof}
+
 \begin{theorem}[The finite Wiener--Hopf identity]
   \label{thm:toeplitz_wiener_hopf}
   \lean{PowerSeries.det_coeffToeplitzRingHom, PowerSeries.summable_norm_wienerHopf,

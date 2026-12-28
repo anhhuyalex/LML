@@ -16117,3 +16117,5 @@ PowerSeries.det_toeplitz_factorized
 PowerSeries.exists_tendsto_det_toeplitz_factorized
 PowerSeries.det_coeffToeplitzRingHom
 Complex.exists_tendsto_det_toeplitz_fourierCoeffOn
+Matrix.tendsto_det_one_add_of_sum_norm_sub_le
+Matrix.tendsto_det_one_add_mul

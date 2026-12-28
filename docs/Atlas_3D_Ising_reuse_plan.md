@@ -51,8 +51,12 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       `F(e^{iθ}) G(e^{-iθ})` with `F`, `G` holomorphic and nonvanishing on a disc of radius `> 1` and
       `F 0 = G 0 = 1` (the fork: only exponentials of a geometrically decaying series). `F 0 = G 0 = 1` loses
       nothing: constants scale the determinant by `(F 0 · G 0)^(n+1)`.
-    - [ ] Identify the limit (multiplicativity of the infinite determinant, then the Szegő constant
-      `exp (∑ k c_k c_{-k})`). Yang's formula needs it.
+    - [ ] Identify the limit (the Szegő constant `exp (∑ k c_k c_{-k})`). Yang's formula needs it. Steps:
+      - [x] the infinite determinant is multiplicative (`Matrix.tendsto_det_one_add_mul`);
+      - [ ] `det (1 + T A T⁻¹) = det (1 + A)` for triangular `T` with bounded row and column sums;
+      - [ ] the determinant is multiplicative in each Wiener–Hopf factor, so it is `exp (c s t)` along
+        `F = exp (s f)`, `G = exp (t g)`;
+      - [ ] the second-order expansion at `s, t = 0` gives `c = ∑ k f_k g_k`.
     - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
       Mathlib's `fourierCoeffOn`).
       The triangular Toeplitz matrices are Tau Ceti's `coeffToeplitzRingHom` (a search after writing the file
