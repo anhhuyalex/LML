@@ -79,6 +79,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenKink
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
@@ -1569,6 +1570,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField

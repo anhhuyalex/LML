@@ -320,9 +320,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     coupling and field (the flux and the differential inequality are stated for them), and vertex-transitivity
     (quasi-transitive graphs need a flux at each orbit; no caller). `DecidableEq` on the sites is used for the
     finite sets.
-  - [ ] Next, on `latticeGraph d`: translate the two bounds into the pressure (quadratic in `h` when some flux
-    is below `1`, at least `c h / 2` when all are at least `1`), and conclude sharpness for Tau Ceti's
-    `isingCriticalBeta`.
+  - [x] **Sharpness on `ℤ^d`** for Tau Ceti's `isingCriticalBeta` (`IsingSharpnessLattice.lean`): below the
+    critical point some flux is below `1` and the correlations decay exponentially, in every finite volume.
+    No plus state and no susceptibility: the pressure's differentiability does the identification. Kept:
+    nearest-neighbour coupling (the uniqueness criterion is stated for it); exponential decay is for the
+    free boundary condition.
+  - [ ] Not done: exponential decay for the plus and infinite-volume states; finiteness of the susceptibility
+    below `β_c`; continuity of the magnetization at `β_c` in `d = 3`.
   - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with

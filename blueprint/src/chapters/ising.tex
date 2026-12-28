@@ -1638,10 +1638,10 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[The flux under automorphisms]
   \label{lem:ising_flux_invariant}
-  \lean{SimpleGraph.sum_flux_map_iso}
+  \lean{SimpleGraph.sum_flux_map_iso, SimpleGraph.integral_spin_map_iso}
   \leanok
   For an automorphism $\psi$ of a locally finite graph, the flux of $\psi(S)$ around $\psi(o)$ is the
-  flux of $S$ around $o$.
+  flux of $S$ around $o$, and the magnetization of $\psi(S)$ at $\psi(o)$ is that of $S$ at $o$.
 \end{lemma}
 \begin{proof}\leanok
   \uses{lem:ising_relabel}
@@ -1674,6 +1674,77 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_magnetization_lower, lem:ising_relabel}
   Otherwise the supremum $m$ of the magnetizations at $o$ is at most $c$. By transitivity it bounds
   the magnetizations at every site, and $(1-m^2)L \le m^2$.
+\end{proof}
+
+\begin{theorem}[Exponential decay below the flux threshold]
+  \label{thm:ising_transitive_decay}
+  \lean{SimpleGraph.exists_integral_spin_mul_spin_le_pow_of_flux_lt_one}
+  \leanok
+  On a connected, locally finite, vertex-transitive graph let one finite $S \ni o$ have
+  $\varphi_\beta(S) < 1$. Then there are $q < 1$ and $L > 0$ with
+  $\langle\sigma_a\sigma_z\rangle_{\Lambda,\beta} \le q^n$ in every finite volume, whenever $a$ and
+  $z$ are at distance at least $nL$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_exponential_decay, lem:ising_flux_invariant}
+  Surround every site by a translate of $S$.
+\end{proof}
+
+\begin{lemma}[The gradient inequality for the log-partition function]
+  \label{lem:log_partition_gradient}
+  \lean{MeasureTheory.integral_tilted_sub_le_log_integral_exp_sub}
+  \leanok
+  Let $\mu \ne 0$, $e^f, e^g \in L^1(\mu)$ and $g - f$ integrable under the Gibbs measure $\mu_f$ of
+  $f$. Then $\int (g - f) \, d\mu_f \le \log\int e^g \, d\mu - \log\int e^f \, d\mu$.
+\end{lemma}
+\begin{proof}\leanok
+  Jensen's inequality under $\mu_f$.
+\end{proof}
+
+\begin{lemma}[An even function with a linear lower bound]
+  \label{lem:even_kink}
+  \lean{Function.Even.not_differentiableAt_zero}
+  \leanok
+  Let $f : \mathbb R \to \mathbb R$ be even with $f(x) - f(0) \ge c x$ for all $x > 0$, where $c > 0$.
+  Then $f$ is not differentiable at $0$.
+\end{lemma}
+\begin{proof}\leanok
+  The derivative of an even function at $0$ vanishes, and the slopes from the right are at least $c$.
+\end{proof}
+
+\begin{theorem}[The flux criterion on $\mathbb Z^d$]
+  \label{thm:ising_flux_criterion}
+  \lean{TauCeti.existsUnique_isIsingGibbs_of_flux_lt_one,
+    TauCeti.not_existsUnique_isIsingGibbs_of_one_le_flux}
+  \leanok
+  Let $\beta \ge 0$. If some finite $S \ni 0$ has $\varphi_\beta(S) < 1$, then there is one Gibbs
+  measure in zero field. If $\beta_1 > 0$ and every finite $S \ni 0$ has
+  $\varphi_{\beta_1}(S) \ge 1$, then there are several at every $\beta > \beta_1$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_transitive_small_flux, thm:ising_transitive_large_flux, lem:log_partition_gradient, lem:even_kink, thm:ising_volume_monotone}
+  The pressure is differentiable at $h = 0$ exactly when the Gibbs measure is unique, and it is even.
+  By the gradient inequality, small flux gives $|p(h) - p(0)| \le C h^2$. Large flux gives, by
+  translation invariance and monotonicity in the volume, a magnetization at least $c > 0$ at all but
+  a vanishing fraction of the sites of a large cube, so $p(h) - p(0) \ge c h / 2$. The flux is
+  nondecreasing in $\beta$.
+\end{proof}
+
+\begin{theorem}[Sharpness of the phase transition]
+  \label{thm:ising_sharpness}
+  \lean{TauCeti.exists_flux_lt_one_of_lt_criticalBeta,
+    TauCeti.exists_integral_spin_mul_spin_le_pow_of_lt_criticalBeta}
+  \leanok
+  Let $0 \le \beta < \beta_c(d)$. Then some finite $S \ni 0$ has $\varphi_\beta(S) < 1$, and there are
+  $q < 1$, $L > 0$ with $\langle\sigma_a\sigma_z\rangle_{\Lambda,\beta} \le q^n$ in every finite
+  volume, whenever $a$ and $z$ are at distance at least $nL$.
+  Aizenman, Barsky and Fern\'andez proved sharpness; the argument by the flux is that of
+  H.~Duminil-Copin and V.~Tassion.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_flux_criterion, thm:ising_transitive_decay}
+  Otherwise every flux is at least $1$, and then the Gibbs measure is not unique above $\beta$, so
+  $\beta_c(d) \le \beta$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

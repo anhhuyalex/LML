@@ -21,7 +21,8 @@ positive field some finite volume has a magnetization close to `√(L / (1 + L))
 ## Main results
 
 * `SimpleGraph.sum_flux_map_iso`: the flux is invariant under automorphisms.
-* `SimpleGraph.integral_spin_le_div_of_flux_lt_one`: small flux.
+* `SimpleGraph.integral_spin_le_div_of_flux_lt_one`,
+  `SimpleGraph.exists_integral_spin_mul_spin_le_pow_of_flux_lt_one`: small flux.
 * `SimpleGraph.exists_lt_integral_spin_of_one_le_flux`: large flux.
 
 ## References
@@ -85,8 +86,8 @@ theorem sum_flux_map_iso [G.LocallyFinite] (ψ : G ≃g G) (S : Finset α) {o : 
     simp only [h1, RelIso.symm_apply_apply, show e.toEquiv x = e x from rfl]
 
 omit [DecidableEq α] in
-/-- The magnetization is invariant under automorphisms of the graph. -/
-private lemma integral_spin_map_iso (ψ : G ≃g G) (S : Finset α) {o : α} (ho : o ∈ S) (β h : ℝ) :
+/-- **The magnetization is invariant under automorphisms** of the graph. -/
+theorem integral_spin_map_iso (ψ : G ≃g G) (S : Finset α) {o : α} (ho : o ∈ S) (β h : ℝ) :
     ∫ x, (((x ⟨ψ o, mem_map_of_mem ψ.toEquiv.toEmbedding ho⟩ : ℤˣ) : ℤ) : ℝ)
         ∂μ[S.map ψ.toEquiv.toEmbedding, β, h] =
       ∫ x, (((x ⟨o, ho⟩ : ℤˣ) : ℤ) : ℝ) ∂μ[S, β, h] := by
@@ -112,6 +113,46 @@ theorem integral_spin_le_div_of_flux_lt_one [G.LocallyFinite] {o : α}
     mem_map.2 ⟨o, ho, hψ b⟩
   refine G.integral_spin_le_div_induce Λ (J := fun _ ↦ β) (fun _ _ ↦ hβ) hh hflux
     (fun b ↦ S.map (ψ b).toEquiv.toEmbedding) hmem (fun _ ↦ (card_map _).le) (fun b ↦ ?_) a
+  have h1 := sum_flux_map_iso G (ψ b) S ho β
+  refine le_of_eq (Eq.trans ?_ h1)
+  have h2 : (⟨b, mem_coe.2 (hmem b)⟩ : Set.Elem (SetLike.coe (S.map (ψ b).toEquiv.toEmbedding) :
+      Set α)) = ⟨ψ b o, mem_coe.2 (mem_map_of_mem (ψ b).toEquiv.toEmbedding ho)⟩ :=
+    Subtype.ext (hψ b).symm
+  rw [h2]
+
+/-- **Exponential decay below the threshold.** On a connected vertex-transitive graph, if one
+finite set around `o` has flux below `1`, then the pair correlations of every finite volume decay
+exponentially in the graph distance. -/
+theorem exists_integral_spin_mul_spin_le_pow_of_flux_lt_one [G.LocallyFinite] {o : α}
+    (hconn : G.Connected) (htr : ∀ a, ∃ ψ : G ≃g G, ψ o = a) {β : ℝ} (hβ : 0 ≤ β)
+    (S : Finset α) (ho : o ∈ S) (hflux : φ[β] S o ho < 1) :
+    ∃ q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∃ L : ℕ, 0 < L ∧ ∀ (Λ : Finset α) (n : ℕ)
+      (a z : Set.Elem (SetLike.coe Λ : Set α)), ((n * L : ℕ) : ℕ∞) ≤ G.edist a z →
+      ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x z : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (SimpleGraph.isingEnergy (SimpleGraph.induce (SetLike.coe Λ) G) 0 fun _ ↦ β) ≤ q ^ n := by
+  choose ψ hψ using htr
+  have hmem (b : α) : b ∈ S.map (ψ b).toEquiv.toEmbedding := mem_map.2 ⟨o, ho, hψ b⟩
+  set L := (S.sup fun x ↦ G.dist o x) + 1 with hL
+  have hrad (b : α) : ∀ x ∈ S.map (ψ b).toEquiv.toEmbedding, G.edist b x < L := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := mem_map.1 hx
+    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist o y
+    have hle : G.edist (ψ b o) (ψ b y) ≤ G.dist o y :=
+      (edist_le (p.map (ψ b).toHom)).trans_eq (by rw [Walk.length_map, hp])
+    rw [hψ b] at hle
+    exact hle.trans_lt (ENat.natCast_lt_natCast.2
+      (Nat.lt_succ_of_le (le_sup (f := fun x ↦ G.dist o x) hy)))
+  have h0 : 0 ≤ φ[β] S o ho := sum_nonneg fun x _ ↦ by
+    refine mul_nonneg (sum_nonneg fun _ _ ↦ hβ) ?_
+    refine (abs_nonneg _).trans <|
+      ((G.induce (SetLike.coe S : Set α)).abs_integral_tilted_isingEnergy_le
+      le_rfl (h := 0) (h' := 0) (J := fun _ ↦ β) (J' := fun _ ↦ β) (fun _ ↦ abs_zero.le)
+      (fun _ _ ↦ hβ) (fun _ _ ↦ (abs_of_nonneg hβ).le)
+      (Pi.evalMonoidHom (fun _ ↦ ℤˣ) ⟨o, ho⟩ * Pi.evalMonoidHom (fun _ ↦ ℤˣ) x))
+      |>.trans_eq (integral_congr_ae (.of_forall fun y ↦ by simp))
+  refine ⟨_, h0, hflux, L, Nat.succ_pos _, fun Λ n a z h ↦ ?_⟩
+  refine G.integral_spin_mul_spin_le_pow_induce Λ (J := fun _ ↦ β) (fun _ _ ↦ hβ)
+    (fun b ↦ S.map (ψ b).toEquiv.toEmbedding) hmem hrad (fun b ↦ ?_) n a z h
   have h1 := sum_flux_map_iso G (ψ b) S ho β
   refine le_of_eq (Eq.trans ?_ h1)
   have h2 : (⟨b, mem_coe.2 (hmem b)⟩ : Set.Elem (SetLike.coe (S.map (ψ b).toEquiv.toEmbedding) :
