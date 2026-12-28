@@ -176,6 +176,19 @@ theorem det_one_add_ite_mem {R : Type*} [CommRing R] {s t : Finset κ} [Decidabl
     have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
     simp [hij, hi]
 
+/-- The determinant of `1 + K` on `range n` is that on `Fin n`. -/
+theorem det_one_add_range {R : Type*} [CommRing R] (K : ℕ → ℕ → R) (n : ℕ) :
+    (1 + of fun i j : range n ↦ K i j).det = (1 + of fun i j : Fin n ↦ K i j).det := by
+  let e : Fin n ≃ range n :=
+    { toFun := fun i ↦ ⟨i, mem_range.2 i.isLt⟩
+      invFun := fun i ↦ ⟨i, mem_range.1 i.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  rw [← det_submatrix_equiv_self e]
+  refine congrArg det ?_
+  rw [← submatrix_one_equiv e]
+  rfl
+
 /-- **The determinants of `1 + K` on finite sets form a Cauchy net** when the infinite matrix `K`
 is absolutely summable. -/
 theorem cauchySeq_det_one_add [DecidableEq κ] (K : κ → κ → 𝕜)

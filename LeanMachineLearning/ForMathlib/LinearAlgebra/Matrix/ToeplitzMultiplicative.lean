@@ -362,15 +362,7 @@ private lemma tendsto_det_finset_of_tendsto_det_fin [CompleteSpace 𝕜] {K : �
   obtain ⟨L, hL⟩ := exists_tendsto_det_one_add K hK
   refine (tendsto_nhds_unique ?_ h) ▸ hL
   refine (hL.comp (tendsto_finset_range.comp (tendsto_add_atTop_nat 1))).congr fun n ↦ ?_
-  let f : Fin (n + 1) ≃ range (n + 1) :=
-    { toFun := fun i ↦ ⟨i, mem_range.2 i.isLt⟩
-      invFun := fun i ↦ ⟨i, mem_range.1 i.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  rw [Function.comp_apply, Function.comp_apply, ← det_submatrix_equiv_self f]
-  refine congrArg det ?_
-  rw [← submatrix_one_equiv f]
-  rfl
+  rw [Function.comp_apply, Function.comp_apply, det_one_add_range]
 
 /-- The commutator `a⁻¹ U a U⁻¹` for a product `a = a₁ b` is composed of the commutators of the
 factors. -/
@@ -547,14 +539,7 @@ theorem tendsto_det_toeplitz_factorized_mul {φ' ψ₁ ψ₁' ψ₂ ψ₂' : Pow
       (ht₂.congr hd₂))
   rw [← hcocycle] at hlim
   refine (hlim.comp (tendsto_finset_range.comp (tendsto_add_atTop_nat 1))).congr fun n ↦ ?_
-  let f : Fin (n + 1) ≃ range (n + 1) :=
-    { toFun := fun i ↦ ⟨i, mem_range.2 i.isLt⟩
-      invFun := fun i ↦ ⟨i, mem_range.1 i.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  rw [Function.comp_apply, Function.comp_apply, hd, ← det_submatrix_equiv_self f]
-  refine congrArg det ?_
-  rw [← submatrix_one_equiv f]
-  rfl
+  rw [Function.comp_apply, Function.comp_apply, hd]
+  exact det_one_add_range (fun i j ↦ M[X] i j) (n + 1)
 
 end PowerSeries

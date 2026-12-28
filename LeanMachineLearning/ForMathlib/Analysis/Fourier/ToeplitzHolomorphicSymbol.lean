@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWiener
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 
 /-!
@@ -54,15 +55,15 @@ geometrically. -/
 private lemma exists_norm_coeff_taylorSeries_le (hR : 1 < R)
     (hF : DifferentiableOn ℂ F (ball 0 R)) :
     ∃ C ρ : ℝ, 0 ≤ C ∧ 0 ≤ ρ ∧ ρ < 1 ∧ ∀ n, ‖coeff n (TauCeti.taylorSeries F 0)‖ ≤ C * ρ ^ n := by
-  obtain ⟨r, hr1, hp⟩ := exists_hasFPowerSeriesOnBall_of_one_lt hR hF
-  refine ⟨(2 * π)⁻¹ * ∫ θ : ℝ in 0..2 * π, ‖F (circleMap 0 r θ)‖, (r : ℝ)⁻¹, ?_, by positivity,
+  obtain ⟨r, hr1, hrR⟩ := exists_between hR
+  have hr0 : 0 < r := zero_lt_one.trans hr1
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) r).exists_bound_of_continuousOn
+    (hF.continuousOn.mono (closedBall_subset_ball hrR))
+  refine ⟨M, r⁻¹, (norm_nonneg _).trans (hM 0 (mem_closedBall_self hr0.le)), by positivity,
     inv_lt_one_of_one_lt₀ hr1, fun n ↦ ?_⟩
-  · exact mul_nonneg (by positivity)
-      (intervalIntegral.integral_nonneg (by positivity) fun _ _ ↦ norm_nonneg _)
-  · rw [hp.hasFPowerSeriesAt.coeff_taylorSeries, FormalMultilinearSeries.coeff,
-      ← abs_of_nonneg r.coe_nonneg]
-    refine (ContinuousMultilinearMap.le_opNorm _ _).trans ?_
-    simpa using norm_cauchyPowerSeries_le F 0 r n
+  rw [inv_pow, ← div_eq_mul_inv]
+  exact (hF.mono (ball_subset_ball hrR.le)).norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le
+    hr0 (fun z hz ↦ hM z (ball_subset_closedBall hz)) n
 
 /-- The Taylor series at `0` sums to the function on the closed unit disc. -/
 private lemma hasSum_coeff_taylorSeries (hR : 1 < R) (hF : DifferentiableOn ℂ F (ball 0 R))

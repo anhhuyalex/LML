@@ -234,16 +234,8 @@ theorem exists_tendsto_det_toeplitz_factorized [NormOneClass R] (hφφ' : φ * �
   obtain ⟨l, hl⟩ := exists_tendsto_det_one_add (K[φ, φ', ψ, ψ'])
     (summable_norm_wienerHopf hφ hφ' hψ hψ' hρ hρ1)
   refine ⟨l, (hl.comp (tendsto_finset_range.comp (tendsto_add_atTop_nat 1))).congr fun n ↦ ?_⟩
-  let e : Fin (n + 1) ≃ range (n + 1) :=
-    { toFun := fun i ↦ ⟨i, mem_range.2 i.isLt⟩
-      invFun := fun i ↦ ⟨i, mem_range.1 i.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
   rw [Function.comp_apply, Function.comp_apply, det_toeplitz_factorized
-      hφφ' hψψ' hφ0 hψ0 hφ hψ hρ hρ1,
-    ← det_submatrix_equiv_self e]
-  refine congrArg det ?_
-  rw [← submatrix_one_equiv e]
-  rfl
+    hφφ' hψψ' hφ0 hψ0 hφ hψ hρ hρ1]
+  exact det_one_add_range (fun i j ↦ K[φ, φ', ψ, ψ'] i j) (n + 1)
 
 end PowerSeries

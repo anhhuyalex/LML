@@ -16121,3 +16121,4 @@ Matrix.tendsto_det_one_add_of_sum_norm_sub_le
 Matrix.tendsto_det_one_add_mul
 Matrix.tendsto_det_one_add_tsum_mul_comm
 PowerSeries.tendsto_det_toeplitz_factorized_mul
+Matrix.det_one_add_range

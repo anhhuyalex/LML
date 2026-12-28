@@ -59,6 +59,15 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
         the matrices are series in the shifts on `ℓ¹(ℕ)` (Tau Ceti `lp.rightShift`, `lp.leftShift`), so no
         ring of infinite matrices is needed. Kept: `𝕜` a complete nontrivially normed field (operator
         norms), while the Wiener–Hopf identity holds over normed commutative rings;
+      - Generalizations and upstreaming to do (searches of 2026-12-27):
+        - the matrix of a composition of operators on `ℓ^p` (`p ≠ ∞`) is the matrix product, for any index type
+          (`hasSum_entry_mul`, now private and on `ℓ¹(ℕ)`); "`ℓ¹` times row-bounded is `ℓ¹`" likewise
+          (`summable_norm_entry_mul`);
+        - `rightShift ^ n` on a single and `leftShift ^ n` entrywise belong in Tau Ceti's `Lp/Shift`;
+        - `entry_kernel`, `det_toeplitz_factorized` and the multiplicativity could take weighted `ℓ¹` series
+          (Krein algebra) instead of geometric bounds; no caller;
+        - `ToeplitzMultiplicative` needs `𝕜` a field only for operator norms; a normed commutative ring version
+          would need the algebra of row-bounded matrices; no caller.
       - [ ] the same in `φ` (by transposition), so it is `exp (c s t)` along `F = exp (s f)`, `G = exp (t g)`;
       - [ ] the second-order expansion at `s, t = 0` gives `c = ∑ k f_k g_k`.
     - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
