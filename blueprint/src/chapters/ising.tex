@@ -2055,6 +2055,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   contradiction.
 \end{proof}
 
+\begin{theorem}[Isoperimetry of the integer lattice; Loomis--Whitney]
+  \label{thm:lattice_isoperimetry}
+  \lean{Finset.pow_mul_card_pow_le_sum_card_exit_pow}
+  \leanok
+  A nonempty finite $S \subset \mathbb{Z}^d$ with edge boundary $\partial S$ satisfies
+  $(2d)^d\, |S|^{d-1} \le |\partial S|^d$. This is the degree bound of Li--Li--Qi--Sun, Lemma G.1, for the
+  low temperature series.
+\end{theorem}
+\begin{proof}\leanok
+  Let $a_j$ be the size of the projection of $S$ along the axis $j$. Every line parallel to that axis that meets $S$
+  leaves it in both directions, so $|\partial S| \ge 2 \sum_j a_j$. Shearer's lemma for the sets of all coordinates but
+  one is the Loomis--Whitney inequality $|S|^{d-1} \le \prod_j a_j$, and $d^d \prod_j a_j \le (\sum_j a_j)^d$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

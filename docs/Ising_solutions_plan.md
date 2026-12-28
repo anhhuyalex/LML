@@ -359,8 +359,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     analyticity near zero field and its magnetization bound are not needed.
 - [ ] C69, and Paper I (differential transcendence).
   - [x] Lemma G.2, the degree growth criterion (`DifferentialTranscendence.lean`).
-  - [ ] Lemma G.1: `p(S) ≥ d |S|^((d-1)/d)` from the discrete Loomis–Whitney inequality, and the
-    degrees of the coefficients of the low temperature series, with equality on cubes.
+  - [x] Lemma G.1, isoperimetry: `Finset.pow_mul_card_pow_le_sum_card_exit_pow`, from Tau Ceti's
+    Shearer lemma. Stated on `ℤ^ι`; it holds for steps in any linearly ordered group (no caller).
+  - [ ] The degrees of the coefficients of the low temperature series, with equality on cubes
+    (cluster coefficients with polynomial bond weights; `natDegree_coeff_mul_le` closes the bound
+    under products).
   - [ ] Lemma G.3: extension of constants and specialization of `y` to a transcendental number.
   - [ ] Identify the low temperature series with the pressure.
 
