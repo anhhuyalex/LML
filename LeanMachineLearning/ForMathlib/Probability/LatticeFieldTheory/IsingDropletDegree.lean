@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import Mathlib.Analysis.MeanInequalitiesPow
 import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
+import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
+import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
@@ -30,6 +33,8 @@ series `g` in `y` with polynomial coefficients in `t`, the degrees grow fast eno
 * `Ising.exists_intPolynomial_cluster_isoperimetric`: the lowest terms of the cluster polynomials.
 * `Ising.exists_differentiallyTranscendental_lowTemperature`: the low temperature series is
   differentially transcendental in the fugacity.
+* `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`: the same at every
+  temperature for which `y` is transcendental.
 
 ## References
 
@@ -513,5 +518,40 @@ theorem exists_differentiallyTranscendental_lowTemperature (hd : 2 ≤ Fintype.c
     ?_ hmono hinc hle heq P hP hPdeg
   simp only [Nat.cast_zero, zero_div]
   exact Real.zero_rpow (div_pos hd0 hd1).ne'
+
+/-- **The free energy at a transcendental temperature is differentially transcendental in the
+fugacity** (Li, Li, Qi and Sun, Theorem 6.6, for `d = 3`). Let `d ≥ 2`, `c m` the cluster
+polynomials and `y` transcendental over `ℚ`, as for all but countably many real `y`. Then the series
+`∑ m, c m (y) t^m / m` and its derivatives of any order are algebraically independent over the
+polynomials in `t`. -/
+theorem exists_algebraicIndependent_iterate_derivative_lowTemperature (hd : 2 ≤ Fintype.card ι) :
+    ∃ c : ℕ → ℤ[X],
+      (∀ m, 1 ≤ m → ∀ K : ℝ, C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        (c m).eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K))) ∧
+      ∀ (L : Type*) [Field L] [CharZero L] (y : L), Transcendental ℚ y → ∀ r : ℕ,
+        AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j]
+          (PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m) := by
+  obtain ⟨c, g, hc, hg, htr⟩ := exists_differentiallyTranscendental_lowTemperature (ι := ι) hd
+  refine ⟨c, hc, fun L _ _ y hy r ↦ ?_⟩
+  set F : (ℚ[X])⟦X⟧ := PowerSeries.mk fun m ↦
+    Polynomial.C ((m : ℚ)⁻¹) * (c m).map (Int.castRingHom ℚ) with hF
+  have hFg (s m : ℕ) : (coeff m F).coeff s = (coeff s g).coeff m := by
+    rw [hF, coeff_mk, Polynomial.coeff_C_mul, Polynomial.coeff_map, hg, inv_mul_eq_div]
+    rfl
+  have hind := (PowerSeries.algebraicIndependent_iterate_derivative_of_transpose hFg
+    (htr r)).comp _ (Fin.castSucc_injective r)
+  set f : ℚ[X] →+* L := (Polynomial.aeval (R := ℚ) y).toRingHom with hf
+  have hmap : PowerSeries.map f F =
+      PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m := by
+    ext m
+    rw [PowerSeries.coeff_map, hF, coeff_mk, coeff_mk, map_mul, div_eq_inv_mul]
+    congr 1
+    · simp [hf]
+    · change Polynomial.aeval y ((c m).map (Int.castRingHom ℚ)) = _
+      rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+      congr 1
+      exact Subsingleton.elim _ _
+  exact hmap ▸ PowerSeries.algebraicIndependent_iterate_derivative_map hind
+    (transcendental_iff_injective.1 hy)
 
 end Ising

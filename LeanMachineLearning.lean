@@ -1932,6 +1932,7 @@ public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficien
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
 public import LeanMachineLearning.ForMathlib.Statistics.LassoStability

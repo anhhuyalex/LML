@@ -368,9 +368,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     boundary.
   - [x] Lemma G.3, for any injective homomorphism of domains and any family of series
     (`ChangeOfConstants.lean`).
-  - [ ] Transposition: the criterion G.2 treats `g` in `R[t][[y]]`, and G.3 treats it in
-    `R[y][[t]]`. Exchange the variables when each power of `y` meets finitely many powers of `t`,
-    and state the conclusion of G.2 as `AlgebraicIndependent`.
+  - [x] Transposition (`Transpose.lean`, 28 December): from the criterion in `R[t][[y]]` to algebraic
+    independence of the derivatives in `R[y][[t]]`.
   - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
   - [x] The private `tendsto_const_mul_nhdsGT_zero` is replaced by Tau Ceti's theorem of the same name.
   - [x] Theorem 6.6 of the source in every dimension `d ≥ 2`, for the low temperature series in `y`
@@ -379,7 +378,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     formal free energy built from the cluster coefficients. Its analytic identification with the pressure
     at low temperature is not proved.
   - [ ] Identify this formal series with the pressure near zero temperature.
-  - [ ] Specialize `y` to a transcendental number with G.3.
+  - [x] Specialized to every `y` transcendental over `ℚ`
+    (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
+    the pressure at all but countably many temperatures.
+  - [ ] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`, and its Theorem 6.6 part
+    on the difference with the regular tree of degree six.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
