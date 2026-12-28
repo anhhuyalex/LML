@@ -121,7 +121,8 @@ private theorem integrable_iSup_abs_sum_mul (hf : ∀ t, Measurable (f t)) (hC :
       (abs_sum_mul_le (a := fun t i => f t (z i)) (fun t i => hC t (z i)) u t))
 
 omit [Nonempty T] in
-private theorem integrable_average_iSup_abs_sum [DecidableEq ι] (hf : ∀ t, Measurable (f t))
+/-- The average with random signs is an integrable function of the sample. -/
+theorem integrable_average_iSup_abs_sum [DecidableEq ι] (hf : ∀ t, Measurable (f t))
     (hC : ∀ t x, |f t x| ≤ C) :
     Integrable (fun z : ι → Z => ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
       ⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) (Measure.pi fun _ : ι => μ) :=

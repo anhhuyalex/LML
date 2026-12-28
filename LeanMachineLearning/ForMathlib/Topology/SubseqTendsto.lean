@@ -36,6 +36,16 @@ theorem tendsto_of_forall_strictMono_exists_tendsto {X : Type*} [TopologicalSpac
     obtain ⟨φ, -, hφ⟩ := h _ hχ
     exact ⟨χ ∘ φ, hφ⟩
 
+/-- In a sequentially compact space, a sequence converges to `a` if every convergent subsequence has
+the limit `a`. -/
+theorem tendsto_of_forall_strictMono_tendsto_eq {X : Type*} [TopologicalSpace X] [SeqCompactSpace X]
+    {f : ℕ → X} {a : X}
+    (h : ∀ φ : ℕ → ℕ, StrictMono φ → ∀ b, Tendsto (f ∘ φ) atTop (𝓝 b) → b = a) :
+    Tendsto f atTop (𝓝 a) :=
+  tendsto_of_forall_strictMono_exists_tendsto fun ψ hψ => by
+    obtain ⟨b, φ, hφ, hb⟩ := SeqCompactSpace.tendsto_subseq (f ∘ ψ)
+    exact ⟨φ, hφ, h _ (hψ.comp hφ) b hb ▸ hb⟩
+
 /-- **A common subsequence for finitely many properties.** If each of finitely many properties of
 sequences is inherited by subsequences, and every sequence has a subsequence with this property,
 then one sequence has all the properties. -/

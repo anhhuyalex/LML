@@ -42,10 +42,13 @@ the centres bounds all remainder terms from below by the value of `F` on any sma
 
 ## Main results
 
-* `Metric.HasSeparatedGrowthAt.exists_equiv_fin`: the growth condition with sorted remainders.
-* `Metric.HasSeparatedGrowthAt.exists_label`: one step of the construction.
-* `Metric.exists_labels_of_hasSeparatedGrowthAt`: the sequence of numbered partitions.
-* `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt`: the bound of the chaining functional.
+* `Metric.HasSeparatedGrowthOn.exists_equiv_fin`: the growth condition with sorted remainders.
+* `Metric.HasSeparatedGrowthOn.exists_label`: one step of the construction.
+* `Metric.exists_labels_of_forall_exists`: finer and finer partitions from one step.
+* `Metric.exists_labels_of_hasSeparatedGrowthOn`: the sequence of numbered partitions.
+* `Metric.chainingFunctional_le_of_hasSeparatedGrowthOn`: the bound of the chaining functional, from
+  the growth condition at the scale `ε` for the sets of diameter at most `2 ε / α`.
+* `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt`: the same from the condition for all sets.
 
 ## References
 
@@ -78,14 +81,19 @@ theorem chainingFunctional_def (α : ℝ≥0) : chainingFunctional α T =
       ⨆ t, ∑' n, ((r * α ^ n : ℝ≥0) : ℝ≥0∞) *
         ENNReal.ofReal (1 + √(Real.log ((ℓ n t + 1 : ℕ) : ℝ))) := rfl
 
-/-- The growth condition at the scale `ε`: if `N ⊆ A` is a finite set of points at mutual distance
-more than `ε`, then `F A` is at least `c ε √(log |N|)` plus the smallest value of `F` on the sets
-`A ∩ B(s, α ε)`, `s ∈ N`. The smallest value is expressed through its lower bounds `b`. -/
-def HasSeparatedGrowthAt (F : Set T → ℝ≥0∞) (c α ε : ℝ) : Prop :=
-  ∀ (A : Set T) (N : Finset T), N.Nonempty → (N : Set T) ⊆ A →
+/-- The growth condition for the set `A` at the scale `ε`: if `N ⊆ A` is a finite set of points at
+mutual distance more than `ε`, then `F A` is at least `c ε √(log |N|)` plus the smallest value of
+`F` on the sets `A ∩ B(s, α ε)`, `s ∈ N`. The smallest value is expressed through its lower bounds
+`b`. -/
+def HasSeparatedGrowthOn (F : Set T → ℝ≥0∞) (c α ε : ℝ) (A : Set T) : Prop :=
+  ∀ N : Finset T, N.Nonempty → (N : Set T) ⊆ A →
     (N : Set T).Pairwise (fun s t => ε < dist s t) →
       ∀ b : ℝ≥0∞, (∀ s ∈ N, b ≤ F (A ∩ closedBall s (α * ε))) →
         ENNReal.ofReal (c * ε * √(Real.log N.card)) + b ≤ F A
+
+/-- The growth condition at the scale `ε`, for all sets. -/
+def HasSeparatedGrowthAt (F : Set T → ℝ≥0∞) (c α ε : ℝ) : Prop :=
+  ∀ A : Set T, HasSeparatedGrowthOn F c α ε A
 
 theorem hasSeparatedGrowthAt_def : HasSeparatedGrowthAt F c α ε ↔
     ∀ (A : Set T) (N : Finset T), N.Nonempty → (N : Set T) ⊆ A →
@@ -116,8 +124,8 @@ private lemma exists_lt_ofReal_mul_sqrt_log {x : ℝ} (hx : 0 < x) {M : ℝ≥0�
   exact ((ENNReal.tendsto_ofReal_atTop.comp h).eventually_const_lt hM.lt_top).exists
 
 /-- The growth condition for a finite sequence of points. -/
-private lemma HasSeparatedGrowthAt.le_of_seq (h : HasSeparatedGrowthAt F c α ε) (hε : 0 < ε)
-    {A : Set T} {x : ℕ → T} {n : ℕ} (hxA : ∀ i ≤ n, x i ∈ A)
+private lemma HasSeparatedGrowthOn.le_of_seq {A : Set T} (h : HasSeparatedGrowthOn F c α ε A)
+    (hε : 0 < ε) {x : ℕ → T} {n : ℕ} (hxA : ∀ i ≤ n, x i ∈ A)
     (hx : ∀ i j, i < j → j ≤ n → ε < dist (x j) (x i)) {b : ℝ≥0∞}
     (hb : ∀ i ≤ n, b ≤ F (A ∩ closedBall (x i) (α * ε))) :
     ENNReal.ofReal (c * ε * √(Real.log ((n + 1 : ℕ) : ℝ))) + b ≤ F A := by
@@ -131,7 +139,7 @@ private lemma HasSeparatedGrowthAt.le_of_seq (h : HasSeparatedGrowthAt F c α ε
     have h1 := hpair (Finset.mem_range_succ_iff.1 hi) (Finset.mem_range_succ_iff.1 hj) hne
     rw [hij, dist_self] at h1
     exact h1.not_gt hε
-  have h1 := h A ((Finset.range (n + 1)).image x) (by simp) (fun y hy => ?_)
+  have h1 := h ((Finset.range (n + 1)).image x) (by simp) (fun y hy => ?_)
     (fun y hy z hz hyz => ?_) b fun y hy => ?_
   · rwa [Finset.card_image_of_injOn hinj, Finset.card_range] at h1
   · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
@@ -165,7 +173,7 @@ private lemma sum_le_of_add_le_add {a G δ : ℕ → ℝ≥0∞} {M : ℝ≥0∞
 /-- **The growth condition with sorted remainders.** The points of the separated set `N` can be
 numbered by `0, 1, …, |N| - 1` so that `F A` is at least `c ε √(log (k + 1))` plus the value of `F`
 near the `k`-th point, for *every* `k`: number them by decreasing values of `F (A ∩ B(s, α ε))`. -/
-theorem HasSeparatedGrowthAt.exists_equiv_fin (h : HasSeparatedGrowthAt F c α ε) {A : Set T}
+theorem HasSeparatedGrowthOn.exists_equiv_fin {A : Set T} (h : HasSeparatedGrowthOn F c α ε A)
     {N : Finset T} (hNA : (N : Set T) ⊆ A) (hN : (N : Set T).Pairwise fun s t => ε < dist s t) :
     ∃ e : N ≃ Fin N.card, ∀ s : N, ENNReal.ofReal (c * ε * √(Real.log ((e s + 1 : ℕ) : ℝ))) +
       F (A ∩ closedBall s (α * ε)) ≤ F A := by
@@ -184,7 +192,7 @@ theorem HasSeparatedGrowthAt.exists_equiv_fin (h : HasSeparatedGrowthAt F c α �
     rw [Finset.coe_image]
     exact image_subset_iff.2 fun k _ => hvN k
   rw [← hcard]
-  refine h A _ (Finset.nonempty_Iic.image v) (hsub.trans hNA) (hN.mono hsub) _ fun t ht => ?_
+  refine h _ (Finset.nonempty_Iic.image v) (hsub.trans hNA) (hN.mono hsub) _ fun t ht => ?_
   obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 ht
   have h1 := hg (Finset.mem_Iic.1 hk)
   simpa [g, e, v] using h1
@@ -193,8 +201,8 @@ theorem HasSeparatedGrowthAt.exists_equiv_fin (h : HasSeparatedGrowthAt F c α �
 number are at distance at most `2 ε`, and `F A` is, up to `δ`, at least `c ε √(log (ℓ t + 1))` plus
 the value of `F` on any set of points which have the number of `t` and distance at most `α ε`
 from `t`. -/
-theorem HasSeparatedGrowthAt.exists_label (h : HasSeparatedGrowthAt F c α ε) (hF : Monotone F)
-    (hc : 0 < c) (hε : 0 < ε) {A : Set T} (hA : F A ≠ ∞) {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
+theorem HasSeparatedGrowthOn.exists_label {A : Set T} (h : HasSeparatedGrowthOn F c α ε A)
+    (hF : Monotone F) (hc : 0 < c) (hε : 0 < ε) (hA : F A ≠ ∞) {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
     ∃ ℓ : T → ℕ, (∀ s ∈ A, ∀ t ∈ A, ℓ s = ℓ t → dist s t ≤ 2 * ε) ∧
       ∀ t ∈ A, ∀ H ⊆ A, (∀ s ∈ H, ℓ s = ℓ t) → H ⊆ closedBall t (α * ε) →
         ENNReal.ofReal (c * ε * √(Real.log ((ℓ t + 1 : ℕ) : ℝ))) + F H ≤ F A + δ := by
@@ -248,13 +256,55 @@ theorem HasSeparatedGrowthAt.exists_label (h : HasSeparatedGrowthAt F c α ε) (
       gcongr
       exact hF (inter_subset_inter_left _ (hRA i))
 
-/-- **The partitions of Talagrand's partitioning scheme.** If a monotone functional `F` with
-`F(T) < ∞` satisfies the growth condition at the scales `r α ^ (n + 1)`, then the points of `T` have
+omit [PseudoMetricSpace T] in
+/-- **Finer and finer partitions from one step.** Suppose that at every level `n` every set `A` has
+a labelling `f` with the property `Q n A f`. Then there are labels `ℓ n t` such that, for every `n`
+and `t`, the points whose labels agree with those of `t` up to the level `n` form a set on which
+`ℓ n` is such a labelling of this set. -/
+theorem exists_labels_of_forall_exists {κ : Type*} {Q : ℕ → Set T → (T → κ) → Prop}
+    (h : ∀ n A, ∃ f, Q n A f) :
+    ∃ ℓ : ℕ → T → κ, ∀ n t, ∃ f, Q n {s | ∀ m < n, ℓ m s = ℓ m t} f ∧
+      ∀ s, (∀ m < n, ℓ m s = ℓ m t) → ℓ n s = f s := by
+  choose L hL using h
+  -- `C n t` is the part of `t` at the level `n`.
+  let C : ℕ → T → Set T :=
+    Nat.rec (fun _ => univ) fun n D t => {s ∈ D t | L n (D t) s = L n (D t) t}
+  have hCs (n : ℕ) (t : T) : C (n + 1) t = {s ∈ C n t | L n (C n t) s = L n (C n t) t} := rfl
+  have heq (n : ℕ) {s t : T} (hs : s ∈ C n t) : C n s = C n t := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      obtain ⟨h1, h2⟩ := hs
+      rw [hCs, hCs, ih h1, h2]
+  have hcyl (n : ℕ) (t : T) : C n t = {s | ∀ m < n, L m (C m s) s = L m (C m t) t} := by
+    ext s
+    induction n with
+    | zero => exact ⟨fun _ m hm => absurd hm m.not_lt_zero, fun _ => mem_univ s⟩
+    | succ n ih =>
+      refine ⟨fun ⟨h1, h2⟩ m hm => ?_, fun hs => ?_⟩
+      · rcases Nat.lt_succ_iff_lt_or_eq.1 hm with hm | rfl
+        · exact ih.1 h1 m hm
+        · rw [heq m h1, h2]
+      · have h1 := ih.2 fun m hm => hs m (hm.trans n.lt_succ_self)
+        have h2 := hs n n.lt_succ_self
+        rw [heq n h1] at h2
+        exact ⟨h1, h2⟩
+  refine ⟨fun n t => L n (C n t) t, fun n t => ⟨L n (C n t), ?_, fun s hs => ?_⟩⟩
+  · rw [← hcyl]
+    exact hL n _
+  · change L n (C n s) s = _
+    rw [heq n ((hcyl n t).symm.subset hs)]
+
+/-- **The partitions of Talagrand's partitioning scheme.** Let the monotone functional `F` with
+`F(T) < ∞` satisfy the growth condition for `T` at the scale `r α`, and for the sets of diameter at
+most `2 r α ^ (n + 1)` at the scale `r α ^ (n + 2)`, for every `n`. Then the points of `T` have
 numbers `ℓ n t` such that points whose numbers agree up to `n` are at distance at most
 `2 r α ^ (n + 1)`, and `∑ n, c r α ^ (n + 1) √(log (ℓ n t + 1)) ≤ 3 F(T)` for every `t`, up to an
 arbitrary error. -/
-theorem exists_labels_of_hasSeparatedGrowthAt (hF : Monotone F) (hc : 0 < c) {r : ℝ} (hr : 0 < r)
-    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h : ∀ n : ℕ, HasSeparatedGrowthAt F c α (r * α ^ (n + 1)))
+theorem exists_labels_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c) {r : ℝ} (hr : 0 < r)
+    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h0 : HasSeparatedGrowthOn F c α (r * α) univ)
+    (h : ∀ (n : ℕ) (A : Set T), (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 2 * (r * α ^ (n + 1))) →
+      HasSeparatedGrowthOn F c α (r * α ^ (n + 2)) A)
     (hfin : F univ ≠ ∞) {δ : ℕ → ℝ≥0∞} (hδ : ∀ n, δ n ≠ 0) :
     ∃ ℓ : ℕ → T → ℕ,
       (∀ n s t, (∀ m ≤ n, ℓ m s = ℓ m t) → dist s t ≤ 2 * (r * α ^ (n + 1))) ∧
@@ -262,56 +312,65 @@ theorem exists_labels_of_hasSeparatedGrowthAt (hF : Monotone F) (hc : 0 < c) {r 
         ENNReal.ofReal (c * (r * α ^ (n + 1)) * √(Real.log ((ℓ n t + 1 : ℕ) : ℝ))) ≤
           3 * F univ + ∑ n ∈ Finset.range N, δ n := by
   have hε (n : ℕ) : 0 < r * α ^ (n + 1) := by positivity
-  choose L hLdist hLF using fun (n : ℕ) (A : Set T) => (h n).exists_label hF hc (hε n)
-    (ne_top_of_le_ne_top hfin (hF (subset_univ A))) (hδ n)
-  -- `C n t` is the part of `t` at the level `n`.
-  let C : ℕ → T → Set T :=
-    Nat.rec (fun _ => univ) fun n D t => {s ∈ D t | L n (D t) s = L n (D t) t}
-  have hCs (n : ℕ) (t : T) : C (n + 1) t = {s ∈ C n t | L n (C n t) s = L n (C n t) t} := rfl
-  have hself (n : ℕ) (t : T) : t ∈ C n t := by
-    induction n with
-    | zero => exact mem_univ t
-    | succ n ih => exact ⟨ih, rfl⟩
-  have hanti (t : T) : Antitone fun n => C n t := antitone_nat_of_succ_le fun n s hs => hs.1
-  have heq (n : ℕ) {s t : T} (hs : s ∈ C n t) : C n s = C n t := by
-    induction n with
-    | zero => rfl
+  -- The growth condition is used only for sets with the property `G n`.
+  let G (n : ℕ) (A : Set T) : Prop := HasSeparatedGrowthOn F c α (r * α ^ (n + 1)) A
+  have himp {p : Prop} {q : (T → ℕ) → Prop} (hq : p → ∃ f, q f) : ∃ f, p → q f := by
+    by_cases hp : p
+    · exact (hq hp).imp fun _ hf _ => hf
+    · exact ⟨fun _ => 0, fun h => absurd h hp⟩
+  obtain ⟨ℓ, hℓ'⟩ := exists_labels_of_forall_exists fun (n : ℕ) (A : Set T) =>
+    himp fun hA : G n A => hA.exists_label hF hc (hε n)
+      (ne_top_of_le_ne_top hfin (hF (subset_univ A))) (hδ n)
+  have hG (n : ℕ) (t : T) : G n {s | ∀ m < n, ℓ m s = ℓ m t} := by
+    induction n generalizing t with
+    | zero => simpa [G] using h0
     | succ n ih =>
-      obtain ⟨h1, h2⟩ := hs
-      rw [hCs, hCs, ih h1, h2]
-  have hcyl (n : ℕ) {s t : T} (hs : ∀ m < n, L m (C m s) s = L m (C m t) t) : s ∈ C n t := by
-    induction n with
-    | zero => exact mem_univ s
-    | succ n ih =>
-      have h1 := ih fun m hm => hs m (hm.trans n.lt_succ_self)
-      have h2 := hs n n.lt_succ_self
-      rw [heq n h1] at h2
-      exact ⟨h1, h2⟩
-  have hdist (n : ℕ) {s t : T} (hs : s ∈ C (n + 1) t) : dist s t ≤ 2 * (r * α ^ (n + 1)) :=
-    hLdist n _ s hs.1 t (hself n t) hs.2
-  refine ⟨fun n t => L n (C n t) t, fun n s t hst => hdist n (hcyl _ fun m hm => hst m
-    (Nat.lt_succ_iff.1 hm)), fun t N => ?_⟩
-  refine sum_le_of_add_le_add (G := fun n => F (C n t)) (fun n => hF (subset_univ _))
-    (fun n => ?_) N
-  refine hLF n _ t (hself n t) _ (hanti t (Nat.le_add_right n 3)) (fun s hs => (hanti t
-    (Nat.add_le_add_left (by norm_num : 1 ≤ 3) n) hs).2) fun s hs =>
-      mem_closedBall.2 ((hdist (n + 2) hs).trans ?_)
+      refine h n _ fun s hs s' hs' => ?_
+      obtain ⟨f, hf, hℓf⟩ := hℓ' n t
+      have hlt {u : T} (hu : ∀ m < n + 1, ℓ m u = ℓ m t) (m : ℕ) (hm : m < n) : ℓ m u = ℓ m t :=
+        hu m (hm.trans n.lt_succ_self)
+      refine (hf (ih t)).1 s (hlt hs) s' (hlt hs') ?_
+      rw [← hℓf s (hlt hs), ← hℓf s' (hlt hs'), hs n n.lt_succ_self, hs' n n.lt_succ_self]
+  have hℓ (n : ℕ) (t : T) := (hℓ' n t).imp fun f hf => And.imp_left (fun hf => hf (hG n t)) hf
+  have hdist (n : ℕ) (s t : T) (hst : ∀ m ≤ n, ℓ m s = ℓ m t) :
+      dist s t ≤ 2 * (r * α ^ (n + 1)) := by
+    obtain ⟨f, ⟨hf, -⟩, hℓf⟩ := hℓ n t
+    have hs (m : ℕ) (hm : m < n) : ℓ m s = ℓ m t := hst m hm.le
+    exact hf s hs t (fun _ _ => rfl) (by rw [← hℓf s hs, ← hℓf t fun _ _ => rfl, hst n le_rfl])
+  refine ⟨ℓ, hdist, fun t N => ?_⟩
+  refine sum_le_of_add_le_add (G := fun n => F {s | ∀ m < n, ℓ m s = ℓ m t})
+    (fun n => hF (subset_univ _)) (fun n => ?_) N
+  obtain ⟨f, ⟨-, hf⟩, hℓf⟩ := hℓ n t
+  have ht : ℓ n t = f t := hℓf t fun _ _ => rfl
+  have hsub : {s | ∀ m < n + 3, ℓ m s = ℓ m t} ⊆ {s | ∀ m < n, ℓ m s = ℓ m t} :=
+    fun s hs m hm => hs m (by omega)
+  rw [ht]
+  refine hf t (fun _ _ => rfl) _ hsub (fun s hs => ?_) fun s hs => mem_closedBall.2
+    ((hdist (n + 2) s t fun m hm => hs m (by omega)).trans ?_)
+  · rw [← hℓf s (hsub hs), ← ht, hs n (by omega)]
   have h1 : 0 < r * α ^ (n + 2) := by positivity
   calc 2 * (r * α ^ (n + 2 + 1)) = 2 * α * (r * α ^ (n + 2)) := by ring
     _ ≤ 1 * (r * α ^ (n + 2)) := by gcongr; linarith
     _ = α * (r * α ^ (n + 1)) := by ring
 
-/-- A functional with the growth condition controls the diameter. -/
-private lemma dist_le_of_hasSeparatedGrowthAt (hc : 0 < c)
-    (h : ∀ ε, 0 < ε → HasSeparatedGrowthAt F c α ε) (hfin : F univ ≠ ∞) (s t : T) :
+/-- A monotone functional with the growth condition controls the diameter. -/
+private lemma dist_le_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c)
+    (h : ∀ ε, 0 < ε → ∀ A : Set T, (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 4 / 3 * ε) →
+      HasSeparatedGrowthOn F c α ε A) (hfin : F univ ≠ ∞) (s t : T) :
     dist s t ≤ 2 * ((F univ).toReal / c) := by
   by_contra! hcon
   set M := (F univ).toReal with hM
   have hd : 0 < dist s t := lt_of_le_of_lt (by positivity) hcon
   have hε : 0 < 3 / 4 * dist s t := by positivity
-  have h1 := (h _ hε).le_of_seq hε (x := fun i => if i = 0 then s else t) (n := 1) (A := univ)
-    (b := 0) (fun _ _ => mem_univ _) (fun i j hij hj => ?_) fun _ _ => zero_le
-  · rw [add_zero, ENNReal.ofReal_le_iff_le_toReal hfin] at h1
+  have hA : HasSeparatedGrowthOn F c α (3 / 4 * dist s t) {s, t} := by
+    refine h _ hε _ fun x hx y hy => ?_
+    have h43 : 4 / 3 * (3 / 4 * dist s t) = dist s t := by ring
+    rw [h43]
+    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp [dist_comm]
+  have h1 := hA.le_of_seq hε (x := fun i => if i = 0 then s else t) (n := 1) (b := 0)
+    (fun i _ => by split_ifs <;> simp) (fun i j hij hj => ?_) fun _ _ => zero_le
+  · replace h1 := h1.trans (hF (subset_univ _))
+    rw [add_zero, ENNReal.ofReal_le_iff_le_toReal hfin] at h1
     have h2 : (4 / 5 : ℝ) ≤ √(Real.log ((1 + 1 : ℕ) : ℝ)) := by
       refine Real.le_sqrt_of_sq_le ?_
       have h2 := Real.log_two_gt_d9
@@ -367,17 +426,21 @@ private lemma sum_mul_one_add_le {M : ℝ} {α : ℝ≥0} {u : ℕ → ℝ} {N :
           ENNReal.ofReal_ofNat]
         ring
 
-/-- **Talagrand's partitioning scheme** (van Handel, Theorem 6.38). If a monotone functional `F`
-satisfies the growth condition at all scales, then `γ_α(T) ≤ (2 + 4 / α) / c * F(T)`. -/
-theorem chainingFunctional_le_of_hasSeparatedGrowthAt {α : ℝ≥0} (hF : Monotone F) (hc : 0 < c)
-    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h : ∀ ε, 0 < ε → HasSeparatedGrowthAt F c α ε) :
+/-- **Talagrand's partitioning scheme for sets of comparable diameter.** If a monotone functional
+`F` satisfies the growth condition at every scale `ε` for the sets of diameter at most `2 ε / α`,
+then `γ_α(T) ≤ (2 + 4 / α) / c * F(T)`. -/
+theorem chainingFunctional_le_of_hasSeparatedGrowthOn {α : ℝ≥0} (hF : Monotone F) (hc : 0 < c)
+    (hα : 0 < α) (hα2 : α ≤ 1 / 2)
+    (h : ∀ ε, 0 < ε → ∀ A : Set T, (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 2 * ε / α) →
+      HasSeparatedGrowthOn F c α ε A) :
     chainingFunctional α T ≤ ENNReal.ofReal ((2 + 4 / α) / c) * F univ := by
   have hα' : (0 : ℝ) < α := hα
   have hα2' : (α : ℝ) ≤ 1 / 2 := by exact_mod_cast hα2
   rcases eq_or_ne (F univ) ∞ with htop | hfin
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
-  have hdist := dist_le_of_hasSeparatedGrowthAt hc h hfin
+  have hdist := dist_le_of_hasSeparatedGrowthOn hF hc (fun ε hε A hA => h ε hε A fun s hs t ht =>
+    (hA s hs t ht).trans (by rw [le_div_iff₀ hα']; nlinarith only [hε, hα2'])) hfin
   rcases eq_or_ne (F univ) 0 with h0 | h0
   · refine (iInf₂_le_of_le 0 (fun _ _ => 0) (iInf_le _ fun n s t _ => ?_)).trans (by simp)
     have h1 : dist s t ≤ 0 := by simpa [h0] using hdist s t
@@ -387,8 +450,11 @@ theorem chainingFunctional_le_of_hasSeparatedGrowthAt {α : ℝ≥0} (hF : Monot
   have hM0 : 0 < M := ENNReal.toReal_pos h0 hfin
   have hFM : F univ = ENNReal.ofReal M := (ENNReal.ofReal_toReal hfin).symm
   have hr : 0 < M / c := by positivity
-  obtain ⟨ℓ, hℓ, hsum⟩ := exists_labels_of_hasSeparatedGrowthAt hF hc hr hα' hα2'
-    (fun n => h _ (by positivity)) hfin (δ := fun n => ENNReal.ofReal (M * (1 / 2) ^ (n + 1)))
+  obtain ⟨ℓ, hℓ, hsum⟩ := exists_labels_of_hasSeparatedGrowthOn hF hc hr hα' hα2'
+    (h _ (by positivity) _ fun s _ t _ => (hdist s t).trans_eq (by field_simp))
+    (fun n A hA => h _ (by positivity) A fun s hs t ht =>
+      (hA s hs t ht).trans_eq (by field_simp; ring)) hfin
+    (δ := fun n => ENNReal.ofReal (M * (1 / 2) ^ (n + 1)))
     fun n => (ENNReal.ofReal_pos.2 (by positivity)).ne'
   refine iInf₂_le_of_le (M / c).toNNReal ℓ
     (iInf_le_of_le (fun n s t hst => ?_) (iSup_le fun t => ?_))
@@ -401,6 +467,13 @@ theorem chainingFunctional_le_of_hasSeparatedGrowthAt {α : ℝ≥0} (hF : Monot
   refine ENNReal.tsum_le_of_sum_range_le fun N => ?_
   rw [hFM]
   exact sum_mul_one_add_le hc hα hα2' hM0 (fun _ => Real.sqrt_nonneg _) (hFM ▸ hsum t N)
+
+/-- **Talagrand's partitioning scheme** (van Handel, Theorem 6.38). If a monotone functional `F`
+satisfies the growth condition at all scales, then `γ_α(T) ≤ (2 + 4 / α) / c * F(T)`. -/
+theorem chainingFunctional_le_of_hasSeparatedGrowthAt {α : ℝ≥0} (hF : Monotone F) (hc : 0 < c)
+    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h : ∀ ε, 0 < ε → HasSeparatedGrowthAt F c α ε) :
+    chainingFunctional α T ≤ ENNReal.ofReal ((2 + 4 / α) / c) * F univ :=
+  chainingFunctional_le_of_hasSeparatedGrowthOn hF hc hα hα2 fun ε hε A _ => h ε hε A
 
 end Metric
 

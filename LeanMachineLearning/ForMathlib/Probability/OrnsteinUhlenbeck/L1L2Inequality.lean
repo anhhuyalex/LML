@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Hypercontractivity
 import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.VarianceRepresentation
@@ -23,10 +24,16 @@ the variance as an integral along the Ornstein–Uhlenbeck semigroup and bounds
 ## Main results
 
 * `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log`: the inequality.
+* `ProbabilityTheory.variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum`: the improvement on the
+  Poincaré inequality in terms of the ratio of `∑ᵢ ‖∂ᵢ f‖₁²` and `∑ᵢ ‖∂ᵢ f‖₂²`.
+* `ProbabilityTheory.sq_norm_integral_fderiv_le_variance_stdGaussian`: the lower bound
+  `‖∫ Df dγ‖² ≤ Var f`, and `ProbabilityTheory.sum_sq_lpNorm_one_fderiv_le_variance_stdGaussian`,
+  its form for functions with nonnegative partial derivatives.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, Corollary 8.18.
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 8.18 and
+  Problem 8.11.
 -/
 
 public section
@@ -126,5 +133,92 @@ theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : Lip
     (fun s _ ↦ hG0 i s) (hGle i)).trans_eq ?_
   rw [← div_div]
   ring
+
+/-- **When the Poincaré inequality can be improved** (van Handel, Problem 8.11(b), with the constant
+`2`): if `A = ∑ᵢ ‖∂ᵢ f‖₁²` is much smaller than `B = ∑ᵢ ‖∂ᵢ f‖₂²`, then the bound
+`Var f ≤ 2 B / (1 + log (B / A) / 2)` improves on the Poincaré inequality `Var f ≤ B`. -/
+theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum [DecidableEq ι]
+    (hf : LipschitzWith K f) :
+    Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤
+      2 * ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
+          (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
+        (1 + log ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
+            (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
+          ∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 1
+            (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) / 2)) := by
+  refine (variance_stdGaussian_le_sum_lpNorm_sq_div_log hf).trans
+    (mul_le_mul_of_nonneg_left (sum_sq_lpNorm_two_div_log_le _ fun i _ ↦ ?_) zero_le_two)
+  refine .of_bound (measurable_fderiv_apply_const ℝ f _).aestronglyMeasurable K (.of_forall
+    fun x ↦ ((fderiv ℝ f x).le_opNorm _).trans ?_)
+  simpa using norm_fderiv_le_of_lipschitz ℝ hf
+
+/-- **A lower bound for the variance** (van Handel, Problem 8.11(c)): for a Lipschitz function `f`,
+`‖∫ Df dγ‖² ≤ Var_γ f`, so `∑ᵢ (E ∂ᵢ f)² ≤ Var_γ f`. -/
+theorem sq_norm_integral_fderiv_le_variance_stdGaussian (hf : LipschitzWith K f) :
+    ‖∫ x, fderiv ℝ f x ∂stdGaussian (EuclideanSpace ℝ ι)‖ ^ 2 ≤
+      Var[f; stdGaussian (EuclideanSpace ℝ ι)] := by
+  set γ := stdGaussian (EuclideanSpace ℝ ι)
+  set v := ∫ x, fderiv ℝ f x ∂γ
+  have hi : Integrable (fderiv ℝ f) γ := .of_bound (measurable_fderiv ℝ f).aestronglyMeasurable K
+    (.of_forall fun y ↦ norm_fderiv_le_of_lipschitz ℝ hf)
+  have hle {t : ℝ} (ht : 0 < t) : 2 * exp (-2 * t) * ‖v‖ ^ 2 ≤
+      2 * ∫ x, ‖fderiv ℝ (ouSemigroup t f) x‖ ^ 2 ∂γ := by
+    have hb (x : EuclideanSpace ℝ ι) : ‖fderiv ℝ (ouSemigroup t f) x‖ ≤ K := by
+      have h : ‖∫ y, fderiv ℝ f y ∂ouKernel t x‖ ≤ K := by
+        simpa using norm_integral_le_of_norm_le_const (μ := ouKernel t x)
+          (.of_forall fun y ↦ norm_fderiv_le_of_lipschitz ℝ hf)
+      rw [(hasFDerivAt_ouSemigroup_of_lipschitzWith hf ht x).fderiv, norm_smul,
+        Real.norm_of_nonneg (exp_nonneg _)]
+      exact (mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.2 (by linarith))).trans h
+    have hm := (measurable_fderiv ℝ (ouSemigroup t f)).aestronglyMeasurable (μ := γ)
+    have hv : ∫ x, fderiv ℝ (ouSemigroup t f) x ∂γ = exp (-t) • v := by
+      ext w
+      rw [ContinuousLinearMap.integral_apply (.of_bound hm K (.of_forall hb)), smul_apply,
+        ContinuousLinearMap.integral_apply hi]
+      simp only [fderiv_ouSemigroup_apply_of_lipschitzWith hf ht]
+      rw [integral_const_mul, integral_ouSemigroup ht.le (hi.apply_continuousLinearMap w),
+        smul_eq_mul]
+    have h1 := norm_integral_le_integral_norm (μ := γ) (fderiv ℝ (ouSemigroup t f))
+    rw [hv, norm_smul, Real.norm_of_nonneg (exp_nonneg _)] at h1
+    have h2 := (pow_le_pow_left₀ (by positivity) h1 2).trans
+      (sq_integral_le_integral_sq (.of_bound (hm.norm.pow 2) (K ^ 2) (.of_forall fun x ↦ by
+        simpa using pow_le_pow_left₀ (norm_nonneg _) (hb x) 2)))
+    rw [mul_pow, ← exp_natCast_mul] at h2
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h2 zero_le_two)
+    push_cast
+    ring_nf
+  have hexp : IntegrableOn (fun t : ℝ ↦ exp (-2 * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by norm_num) 0
+  rw [variance_eq_integral_Ioi_ouSemigroup hf]
+  refine le_of_eq_of_le ?_ (setIntegral_mono_on ((hexp.const_mul 2).mul_const (‖v‖ ^ 2))
+    (integrableOn_Ioi_integral_sq_norm_fderiv_ouSemigroup hf) measurableSet_Ioi
+      fun t ht ↦ hle ht)
+  rw [integral_mul_const, integral_const_mul, integral_exp_mul_Ioi (by norm_num)]
+  norm_num
+
+/-- The lower bound for the variance in coordinates (van Handel, Problem 8.11(c)):
+`∑ᵢ (E ∂ᵢ f)² ≤ Var_γ f` for a Lipschitz function `f`. -/
+theorem sum_sq_integral_fderiv_le_variance_stdGaussian [DecidableEq ι] (hf : LipschitzWith K f) :
+    ∑ i, (∫ x, fderiv ℝ f x (EuclideanSpace.single i 1) ∂stdGaussian (EuclideanSpace ℝ ι)) ^ 2 ≤
+      Var[f; stdGaussian (EuclideanSpace ℝ ι)] := by
+  have hi : Integrable (fderiv ℝ f) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    .of_bound (measurable_fderiv ℝ f).aestronglyMeasurable K
+      (.of_forall fun y ↦ norm_fderiv_le_of_lipschitz ℝ hf)
+  refine le_of_eq_of_le ?_ (sq_norm_integral_fderiv_le_variance_stdGaussian hf)
+  simp only [EuclideanSpace.norm_sq_eq_sum_apply_single_sq, ContinuousLinearMap.integral_apply hi]
+
+/-- **Monotone functions** (van Handel, Problem 8.11(d)): if all partial derivatives are
+nonnegative, then `∑ᵢ ‖∂ᵢ f‖₁² ≤ Var_γ f`. So for monotone functions the condition
+`∑ᵢ ‖∂ᵢ f‖₁² ≪ ∑ᵢ ‖∂ᵢ f‖₂²` is necessary for an improvement on the Poincaré inequality. -/
+theorem sum_sq_lpNorm_one_fderiv_le_variance_stdGaussian [DecidableEq ι] (hf : LipschitzWith K f)
+    (h : ∀ i, ∀ᵐ x ∂stdGaussian (EuclideanSpace ℝ ι),
+      0 ≤ fderiv ℝ f x (EuclideanSpace.single i 1)) :
+    ∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 1
+      (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 ≤ Var[f; stdGaussian (EuclideanSpace ℝ ι)] := by
+  refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ ↦ ?_)
+    (sum_sq_integral_fderiv_le_variance_stdGaussian hf)
+  rw [lpNorm_one_eq_integral_norm (measurable_fderiv_apply_const ℝ f _).aestronglyMeasurable]
+  congr 1
+  exact integral_congr_ae ((h i).mono fun x hx ↦ Real.norm_of_nonneg hx)
 
 end ProbabilityTheory

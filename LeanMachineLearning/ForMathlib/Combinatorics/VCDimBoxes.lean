@@ -20,7 +20,11 @@ dimension is `2 d` if the factors are nontrivial and densely ordered, for exampl
 
 ## Main results
 
-* `Set.vcDimSet_range_Icc_pi_le`: the upper bound.
+* `Set.vcDimSet_le_two_mul_card_of_forall_mem`: the upper bound `2 d` for classes of sets which are
+  convex with respect to `d` functions with values in linear orders.
+* `Set.vcDimSet_range_Icc_pi_le`: the upper bound for boxes.
+* `Set.vcDimSet_le_two_of_ordConnected`: a class of order-connected sets has VC dimension at most
+  `2`.
 * `Set.vcDimSet_range_Icc_pi`: the value for densely ordered factors.
 
 ## References
@@ -34,29 +38,50 @@ namespace Set
 
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, LinearOrder (α i)]
 
-/-- The boxes in a product of `d` linear orders have VC dimension at most `2 d`. -/
-theorem vcDimSet_range_Icc_pi_le :
-    (range fun p : (∀ i, α i) × ∀ i, α i ↦ Icc p.1 p.2).vcDimSet ≤ 2 * Fintype.card ι := by
+/-- Let `φ i` be `d` functions with values in linear orders, and let `C` be a class of sets such
+that every `A ∈ C` contains each point `x` for which every `φ i x` lies between two values of `φ i`
+on `A`. Then the VC dimension of `C` is at most `2 d`: a set of `C` which contains, for each `i`, a
+point of a finite set `s` with the least and one with the greatest value of `φ i`, contains `s`. -/
+theorem vcDimSet_le_two_mul_card_of_forall_mem {X : Type*} (φ : ∀ i, X → α i) {C : Set (Set X)}
+    (hC : ∀ A ∈ C, ∀ x, (∀ i, ∃ a ∈ A, ∃ b ∈ A, φ i a ≤ φ i x ∧ φ i x ≤ φ i b) → x ∈ A) :
+    C.vcDimSet ≤ 2 * Fintype.card ι := by
+  classical
   refine vcDimSet_le_iff.2 fun s hs ↦ ?_
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simp
-  choose m hm hmle using fun i ↦ s.exists_min_image (fun x ↦ x i) hne
-  choose M hM hleM using fun i ↦ s.exists_max_image (fun x ↦ x i) hne
+  choose m hm hmle using fun i ↦ s.exists_min_image (φ i) hne
+  choose M hM hleM using fun i ↦ s.exists_max_image (φ i) hne
   let u := Finset.univ.image m ∪ Finset.univ.image M
   have hmu (i : ι) : m i ∈ u :=
     Finset.mem_union_left _ (Finset.mem_image_of_mem m (Finset.mem_univ i))
   have hMu (i : ι) : M i ∈ u :=
     Finset.mem_union_right _ (Finset.mem_image_of_mem M (Finset.mem_univ i))
-  obtain ⟨_, ⟨p, rfl⟩, hp⟩ := hs u (Finset.union_subset (Finset.image_subset_iff.2 fun i _ ↦ hm i)
+  obtain ⟨A, hA, hp⟩ := hs u (Finset.union_subset (Finset.image_subset_iff.2 fun i _ ↦ hm i)
     (Finset.image_subset_iff.2 fun i _ ↦ hM i))
-  have hsu : s ⊆ u := fun x hx ↦ (hp x hx).1
-    ⟨fun i ↦ (((hp _ (hm i)).2 (hmu i)).1 i).trans (hmle i x hx),
-      fun i ↦ (hleM i x hx).trans (((hp _ (hM i)).2 (hMu i)).2 i)⟩
+  have hsu : s ⊆ u := fun x hx ↦ (hp x hx).1 <| hC A hA x fun i ↦
+    ⟨m i, (hp _ (hm i)).2 (hmu i), M i, (hp _ (hM i)).2 (hMu i), hmle i x hx, hleM i x hx⟩
   have hcard : s.card ≤ 2 * Fintype.card ι := by
     refine (Finset.card_le_card hsu).trans ((Finset.card_union_le _ _).trans ?_)
     rw [two_mul]
     exact add_le_add Finset.card_image_le Finset.card_image_le
   exact_mod_cast hcard
+
+/-- The boxes in a product of `d` linear orders have VC dimension at most `2 d`. -/
+theorem vcDimSet_range_Icc_pi_le :
+    (range fun p : (∀ i, α i) × ∀ i, α i ↦ Icc p.1 p.2).vcDimSet ≤ 2 * Fintype.card ι := by
+  refine vcDimSet_le_two_mul_card_of_forall_mem (fun i x ↦ x i) ?_
+  rintro _ ⟨p, rfl⟩ x hx
+  choose a ha b hb hax hxb using hx
+  exact ⟨fun i ↦ ((ha i).1 i).trans (hax i), fun i ↦ (hxb i).trans ((hb i).2 i)⟩
+
+/-- A class of order-connected sets in a linear order, for example of intervals of any kind, has VC
+dimension at most `2`. -/
+theorem vcDimSet_le_two_of_ordConnected {X : Type*} [LinearOrder X] {C : Set (Set X)}
+    (hC : ∀ A ∈ C, A.OrdConnected) : C.vcDimSet ≤ 2 := by
+  refine (vcDimSet_le_two_mul_card_of_forall_mem (fun _ : Unit ↦ id) fun A hA x hx ↦ ?_).trans
+    (by simp)
+  obtain ⟨a, ha, b, hb, hx⟩ := hx ()
+  exact (hC A hA).out ha hb hx
 
 /-- If each factor has three points `l i < m i < u i`, the boxes shatter a set of `2 d` points. -/
 theorem le_vcDimSet_range_Icc_pi {l m u : ∀ i, α i} (hl : ∀ i, l i < m i) (hu : ∀ i, m i < u i) :

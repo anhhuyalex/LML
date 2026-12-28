@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Interpolation of `Lᵖ` norms between `L¹` and `L²`
@@ -24,6 +26,8 @@ Talagrand's `L¹`–`L²` inequality.
 * `MeasureTheory.lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow`: interpolation between `L¹` and
   `L²`.
 * `MeasureTheory.sq_lpNorm_two_eq_integral_norm_sq`: the square of the `L²` norm.
+* `MeasureTheory.sum_sq_lpNorm_two_div_log_le`: Jensen's inequality for the sums in Talagrand's
+  `L¹`–`L²` inequality.
 * `MeasureTheory.sq_lpNorm_le_sq_lpNorm_two_mul_exp`: on a probability space,
   `‖f‖_p² ≤ ‖f‖₂² exp (-(2 - p) log (‖f‖₂ / ‖f‖₁))` for `p ∈ [1, 2]`.
 * `MeasureTheory.integral_Ioi_le_lpNorm_two_sq_div_log`: if
@@ -35,7 +39,7 @@ Talagrand's `L¹`–`L²` inequality.
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, proof of
-  Theorem 8.17, where the constant is `e²`.
+  Theorem 8.17, where the constant is `e²`, and Problem 8.11.
 -/
 
 public section
@@ -78,21 +82,29 @@ theorem lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow [IsFiniteMeasure μ] {f : 
 
 /-- The square of the `L²` norm is the integral of the square of the norm. -/
 theorem sq_lpNorm_two_eq_integral_norm_sq {f : Ω → F} (hf : AEStronglyMeasurable f μ) :
-    lpNorm f 2 μ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
-  rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-  rw [← Real.rpow_natCast, ← Real.rpow_mul (integral_nonneg fun x => sq_nonneg _)]
-  norm_num
+    lpNorm f 2 μ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ :=
+  lpNorm_natCast_pow_eq_integral_norm_pow hf two_ne_zero
 
 /-- On a probability space, `log (‖f‖₂ / ‖f‖₁)` is nonnegative, also when `f = 0`. -/
 theorem log_lpNorm_two_div_lpNorm_one_nonneg [IsProbabilityMeasure μ] {f : Ω → F}
     (hf : MemLp f 2 μ) : 0 ≤ log (lpNorm f 2 μ / lpNorm f 1 μ) := by
-  have hle : lpNorm f 1 μ ≤ lpNorm f 2 μ := by
-    rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-    exact ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
+  have hle := lpNorm_le_lpNorm_of_exponent_le one_le_two hf
   rcases (lpNorm_nonneg (f := f) (p := 1) (μ := μ)).eq_or_lt with h | h
   · rw [← h, div_zero, log_zero]
   · exact log_nonneg ((one_le_div h).2 hle)
+
+/-- **Jensen's inequality for the bound in the `L¹`–`L²` inequality** (van Handel,
+Problem 8.11(b)): on a probability space, `∑ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))` is at most
+`B / (1 + log (B / A) / 2)`, where `A = ∑ ‖gᵢ‖₁²` and `B = ∑ ‖gᵢ‖₂²`. -/
+theorem sum_sq_lpNorm_two_div_log_le [IsProbabilityMeasure μ] {ι : Type*} (s : Finset ι)
+    {g : ι → Ω → F} (hg : ∀ i ∈ s, MemLp (g i) 2 μ) :
+    ∑ i ∈ s, lpNorm (g i) 2 μ ^ 2 / (1 + log (lpNorm (g i) 2 μ / lpNorm (g i) 1 μ)) ≤
+      (∑ i ∈ s, lpNorm (g i) 2 μ ^ 2) /
+        (1 + log ((∑ i ∈ s, lpNorm (g i) 2 μ ^ 2) / ∑ i ∈ s, lpNorm (g i) 1 μ ^ 2) / 2) := by
+  refine sum_sq_div_one_add_log_le s (fun i _ => lpNorm_nonneg)
+    (fun i hi => lpNorm_le_lpNorm_of_exponent_le one_le_two (hg i hi)) fun i hi h => ?_
+  rw [lpNorm_eq_zero (hg i hi) two_ne_zero]
+  exact (lpNorm_eq_zero ((hg i hi).mono_exponent one_le_two) one_ne_zero).1 h
 
 /-- **The gain of an `Lᵖ` norm over the `L²` norm** on a probability space: for `p ∈ [1, 2]`,
 `‖f‖_p² ≤ ‖f‖₂² exp (-(2 - p) log (‖f‖₂ / ‖f‖₁))`. -/
@@ -111,9 +123,7 @@ theorem sq_lpNorm_le_sq_lpNorm_two_mul_exp [IsProbabilityMeasure μ] {f : Ω →
     rw [ENNReal.toReal_zero, zero_pow two_ne_zero]
     positivity
   rw [← hA] at hApos
-  have hBpos : 0 < B := hApos.trans_le <| by
-    rw [hA, hB, ← toReal_eLpNorm, ← toReal_eLpNorm]
-    exact ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
+  have hBpos : 0 < B := hApos.trans_le (lpNorm_le_lpNorm_of_exponent_le one_le_two hf)
   set L := log (B / A) with hLdef
   have hAeq : A = B * exp (-L) := by
     rw [exp_neg, hLdef, exp_log (div_pos hBpos hApos)]

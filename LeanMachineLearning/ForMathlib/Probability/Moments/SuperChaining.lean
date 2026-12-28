@@ -25,7 +25,7 @@ then each piece can be given its own level `a i`, and
 Any injective numbering `ℓ` of the pieces gives the levels `a i = 2 √(log (ℓ i + 1))`, for which the
 sum is bounded. So a piece with a large expected supremum can have a small number, and pays a small
 price. This is the upper bound which matches the super-Sudakov inequality with sorted remainders,
-`Metric.HasSeparatedGrowthAt.exists_equiv_fin`.
+`Metric.HasSeparatedGrowthOn.exists_equiv_fin`.
 
 ## Main results
 

@@ -14,12 +14,12 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Majoriz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Probability.RandomField.GaussianField.Dudley
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The Gaussian width and convex hulls of sequences
@@ -35,6 +35,8 @@ in every normed space.
 
 ## Main results
 
+* `ProbabilityTheory.lintegral_iSup_ofReal_le_of_mul_sqrt_log_le`: the union bound, for a sequence
+  of sub-Gaussian variables.
 * `ProbabilityTheory.expectedSup_range_le_of_dist_mul_sqrt_log_le`: the union bound, for centred
   processes with sub-Gaussian increments.
 * `ProbabilityTheory.expectedSup_inner_stdGaussian`: the Gaussian width as an expected supremum.
@@ -86,42 +88,66 @@ private lemma le_two_mul_of_mul_sqrt_log_le {d a : ℝ} (hd : 0 ≤ d) {k : ℕ}
     linarith [Real.log_two_gt_d9]
   linarith [mul_le_mul_of_nonneg_left h1 hd]
 
-/-- **The expected supremum along a convergent sequence** (van Handel, Lemma 6.31): if the points
-`z k` converge to `s` at the rate `a / √(log (k + 2))`, then the expected supremum over these points
-of a centred process with sub-Gaussian increments is at most `4 a`. -/
-theorem expectedSup_range_le_of_dist_mul_sqrt_log_le {Ω T : Type*} [PseudoMetricSpace T]
-    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : T → Ω → ℝ}
-    (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
-    {z : ℕ → T} {s : T} (h0 : ∫ ω, X s ω ∂μ = 0) {a : ℝ}
-    (hz : ∀ k, dist (z k) s * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ a) :
-    expectedSup X μ (range z) ≤ ENNReal.ofReal (4 * a) := by
-  have ha : 0 ≤ a := (mul_nonneg dist_nonneg (Real.sqrt_nonneg _)).trans (hz 0)
+section Sequence
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **The largest value of a sequence of sub-Gaussian variables with logarithmic decay.** If the
+variance proxies `σ k ^ 2` satisfy `σ k √(log (k + 2)) ≤ a`, then `E sup_k (Y k)₊ ≤ 4 a`. No
+independence is assumed. -/
+theorem lintegral_iSup_ofReal_le_of_mul_sqrt_log_le {Y : ℕ → Ω → ℝ} {σ : ℕ → ℝ≥0}
+    (h : ∀ k, HasSubgaussianMGF (Y k) (σ k ^ 2) μ) {a : ℝ}
+    (hσ : ∀ k, σ k * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ a) :
+    ∫⁻ ω, ⨆ k, ENNReal.ofReal (Y k ω) ∂μ ≤ ENNReal.ofReal (4 * a) := by
+  have ha : 0 ≤ a := (mul_nonneg (σ 0).coe_nonneg (Real.sqrt_nonneg _)).trans (hσ 0)
   set b : ℕ → ℝ≥0 := fun k => ⟨2 * √(Real.log ((k + 2 : ℕ) : ℝ)), by positivity⟩
-  have key := lintegral_iSup_ofReal_sum_le (μ := μ) (Y := fun k ω => X (z k) ω - X s ω)
-    (σ := fun k => nnDist (z k) s) (fun k => h _ _) (fun k : ℕ => {k}) b
+  have key := lintegral_iSup_ofReal_sum_le h (fun k : ℕ => {k}) b
   simp only [Finset.sum_singleton] at key
-  refine iSup₂_le fun F hF => iSup_le fun hFz => ?_
-  refine (ofReal_integral_sup'_le_lintegral_iSup_sub hF (fun t _ => (h t s).integrable) h0).trans ?_
-  refine (lintegral_mono fun ω => iSup₂_le fun t ht => ?_).trans (key.trans ?_)
-  · obtain ⟨k, rfl⟩ := hFz ht
-    exact le_iSup (fun k => ENNReal.ofReal (X (z k) ω - X s ω)) k
   calc _ ≤ ENNReal.ofReal (2 * a) + ENNReal.ofReal (2 * a) * 1 := by
-        refine add_le_add (iSup_le fun k => ?_) (mul_le_mul' (iSup_le fun k => ?_)
-          (tsum_exp_sqrt_log_le fun k => rfl))
+        refine key.trans (add_le_add (iSup_le fun k => ?_) (mul_le_mul' (iSup_le fun k => ?_)
+          (tsum_exp_sqrt_log_le fun k => rfl)))
         · rw [← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
           refine ENNReal.ofReal_le_ofReal ?_
-          have h1 : ((nnDist (z k) s * b k : ℝ≥0) : ℝ) =
-              2 * (dist (z k) s * √(Real.log ((k + 2 : ℕ) : ℝ))) := by
-            rw [NNReal.coe_mul, coe_nnDist]
-            exact mul_left_comm _ _ _
+          have h1 : ((σ k * b k : ℝ≥0) : ℝ) = 2 * (σ k * √(Real.log ((k + 2 : ℕ) : ℝ))) :=
+            (NNReal.coe_mul _ _).trans (mul_left_comm _ _ _)
           rw [h1]
-          linarith [hz k]
-        · rw [← ENNReal.ofReal_coe_nnreal, coe_nnDist]
-          exact ENNReal.ofReal_le_ofReal (le_two_mul_of_mul_sqrt_log_le dist_nonneg (hz k))
+          linarith [hσ k]
+        · rw [← ENNReal.ofReal_coe_nnreal]
+          exact ENNReal.ofReal_le_ofReal
+            (le_two_mul_of_mul_sqrt_log_le (σ k).coe_nonneg (hσ k))
     _ = _ := by
         rw [mul_one, ← ENNReal.ofReal_add (by positivity) (by positivity)]
         congr 1
         ring
+
+/-- The expected supremum of a sequence of sub-Gaussian variables with logarithmic decay. -/
+theorem expectedSup_univ_le_of_mul_sqrt_log_le {Y : ℕ → Ω → ℝ} {σ : ℕ → ℝ≥0}
+    (h : ∀ k, HasSubgaussianMGF (Y k) (σ k ^ 2) μ) {a : ℝ}
+    (hσ : ∀ k, σ k * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ a) :
+    expectedSup Y μ univ ≤ ENNReal.ofReal (4 * a) := by
+  refine iSup₂_le fun F hF => iSup_le fun _ => ?_
+  refine (TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+    (lintegral_mono fun ω => ?_)).trans (lintegral_iSup_ofReal_le_of_mul_sqrt_log_le h hσ)
+  obtain ⟨k, _, hk⟩ := F.exists_mem_eq_sup' hF fun k => Y k ω
+  rw [hk]
+  exact le_iSup (fun k => ENNReal.ofReal (Y k ω)) k
+
+/-- **The expected supremum along a convergent sequence** (van Handel, Lemma 6.31): if the points
+`z k` converge to `s` at the rate `a / √(log (k + 2))`, then the expected supremum over these points
+of a centred process with sub-Gaussian increments is at most `4 a`. -/
+theorem expectedSup_range_le_of_dist_mul_sqrt_log_le {T : Type*} [PseudoMetricSpace T]
+    {X : T → Ω → ℝ} (h : ∀ s t, HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) μ)
+    {z : ℕ → T} {s : T} (h0 : ∫ ω, X s ω ∂μ = 0) {a : ℝ}
+    (hz : ∀ k, dist (z k) s * √(Real.log ((k + 2 : ℕ) : ℝ)) ≤ a) :
+    expectedSup X μ (range z) ≤ ENNReal.ofReal (4 * a) := by
+  refine iSup₂_le fun F hF => iSup_le fun hFz => ?_
+  refine (ofReal_integral_sup'_le_lintegral_iSup_sub hF (fun t _ => (h t s).integrable) h0).trans ?_
+  refine (lintegral_mono fun ω => iSup₂_le fun t ht => ?_).trans
+    (lintegral_iSup_ofReal_le_of_mul_sqrt_log_le (fun k => h (z k) s) hz)
+  obtain ⟨k, rfl⟩ := hFz ht
+  exact le_iSup (fun k => ENNReal.ofReal (X (z k) ω - X s ω)) k
+
+end Sequence
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -178,9 +204,18 @@ theorem canonicalDist_inner_stdGaussian (s t : E) :
     exact integral_congr_ae (.of_forall fun g => by simp [inner_sub_left, sq])
   rw [TauCeti.canonicalDist_def, h1, Real.sqrt_sq (norm_nonneg _), dist_eq_norm]
 
-private lemma isGaussianProcess_inner_stdGaussian {ι : Type*} (f : ι → E) :
+/-- The inner products with a standard Gaussian vector are a Gaussian process. -/
+theorem isGaussianProcess_inner_stdGaussian {ι : Type*} (f : ι → E) :
     IsGaussianProcess (fun i (g : E) => ⟪f i, g⟫) (stdGaussian E) := by
   simpa using isGaussianProcess_strongDual (μ := stdGaussian E) fun i => innerSL ℝ (f i)
+
+/-- The increments of the Gaussian process of the inner products are sub-Gaussian for the distance
+of the index space. -/
+theorem hasSubgaussianMGF_inner_sub_stdGaussian (u v : E) :
+    HasSubgaussianMGF (fun g : E => ⟪u, g⟫ - ⟪v, g⟫) (nnDist u v ^ 2) (stdGaussian E) :=
+  (isGaussianProcess_inner_stdGaussian (id : E → E)).hasSubgaussianMGF_fun_sub_nnDist
+    (fun w => integral_strongDual_stdGaussian (innerSL ℝ w))
+    (fun s t => (canonicalDist_inner_stdGaussian s t).symm) u v
 
 /-- **The Gaussian width of convex hulls of convergent sequences** (van Handel, Corollary 6.32): if
 `T` is contained in the closed convex hull of a sequence which converges to `s` at the rate
@@ -195,13 +230,6 @@ theorem gaussianWidth_le_of_subset_closure_convexHull {T : Set E} {z : ℕ → E
     exact mem_closedBall_iff_norm.2 (le_two_mul_of_mul_sqrt_log_le (norm_nonneg _) (hz k))
   have hbc : Bornology.IsBounded (closure (convexHull ℝ (range z))) :=
     (isBounded_convexHull.2 hb).closure
-  have hsub (u v : E) : HasSubgaussianMGF (fun g : E => ⟪u, g⟫ - ⟪v, g⟫) (nnDist u v ^ 2)
-      (stdGaussian E) := by
-    have h := (isGaussianProcess_inner_stdGaussian (id : E → E)).hasSubgaussianMGF_fun_sub
-      (s := u) (t := v) ((integral_strongDual_stdGaussian (innerSL ℝ u)).trans
-        (integral_strongDual_stdGaussian (innerSL ℝ v)).symm)
-    simp only [id] at h
-    rwa [canonicalDist_inner_stdGaussian, ← coe_nnDist, ← NNReal.coe_pow, Real.toNNReal_coe] at h
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ?_
   calc ENNReal.ofReal T.gaussianWidth
       ≤ ENNReal.ofReal (closure (convexHull ℝ (range z))).gaussianWidth := by
@@ -209,7 +237,7 @@ theorem gaussianWidth_le_of_subset_closure_convexHull {T : Set E} {z : ℕ → E
         exact expectedSup_mono hT
     _ = expectedSup (fun u g : E => ⟪u, g⟫) (stdGaussian E) (range z) := by
         rw [gaussianWidth_closure, gaussianWidth_convexHull, expectedSup_inner_stdGaussian hb]
-    _ ≤ _ := expectedSup_range_le_of_dist_mul_sqrt_log_le hsub
+    _ ≤ _ := expectedSup_range_le_of_dist_mul_sqrt_log_le hasSubgaussianMGF_inner_sub_stdGaussian
         (integral_strongDual_stdGaussian (innerSL ℝ s)) fun k => by
           rw [dist_eq_norm]
           exact hz k

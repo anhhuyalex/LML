@@ -30,6 +30,8 @@ process, so that the results apply to a given metric as well as to
 
 ## Main results
 
+* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub_nnDist`: the increments are
+  sub-Gaussian for the canonical distance.
 * `ProbabilityTheory.IsGaussianProcess.chainingFunctional_le_expectedSup` and
   `ProbabilityTheory.IsGaussianProcess.expectedSup_le_chainingFunctional`: the two bounds in the
   majorizing measure theorem.
@@ -59,6 +61,13 @@ namespace ProbabilityTheory.IsGaussianProcess
 
 variable {Ω T : Type*} [PseudoMetricSpace T] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X : T → Ω → ℝ}
+
+/-- The increments of a centred Gaussian process are sub-Gaussian for the canonical distance. -/
+theorem hasSubgaussianMGF_fun_sub_nnDist (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0)
+    (hd : ∀ s t, dist s t = canonicalDist X P s t) (s t : T) :
+    HasSubgaussianMGF (fun ω => X s ω - X t ω) (nnDist s t ^ 2) P := by
+  have h := hX.hasSubgaussianMGF_fun_sub (s := s) (t := t) ((h0 s).trans (h0 t).symm)
+  rwa [← hd, ← coe_nnDist, ← NNReal.coe_pow, Real.toNNReal_coe] at h
 
 /-- **The majorizing measure theorem, lower bound** (van Handel, Theorem 6.21): the chaining
 functional of the canonical distance of a centred Gaussian process is at most a constant times the
@@ -93,10 +102,9 @@ theorem packingFunctional_le_expectedSup (hX : IsGaussianProcess X P) (h0 : ∀ 
 `α < 1`. -/
 theorem expectedSup_le_chainingFunctional (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0)
     (hd : ∀ s t, dist s t = canonicalDist X P s t) {α : ℝ≥0} (hα : α < 1) (A : Set T) :
-    expectedSup X P A ≤ ENNReal.ofReal (5 / (1 - α)) * Metric.chainingFunctional α T := by
-  refine ProbabilityTheory.expectedSup_le_chainingFunctional hα (fun s t => ?_) h0 A
-  have h := hX.hasSubgaussianMGF_fun_sub (s := s) (t := t) ((h0 s).trans (h0 t).symm)
-  rwa [← hd, ← coe_nnDist, ← NNReal.coe_pow, Real.toNNReal_coe] at h
+    expectedSup X P A ≤ ENNReal.ofReal (5 / (1 - α)) * Metric.chainingFunctional α T :=
+  ProbabilityTheory.expectedSup_le_chainingFunctional hα (hX.hasSubgaussianMGF_fun_sub_nnDist h0 hd)
+    h0 A
 
 /-- **Talagrand's comparison theorem** (van Handel, Corollary 6.26): the expected supremum of a
 centred process whose increments are sub-Gaussian for the canonical distance of a centred Gaussian

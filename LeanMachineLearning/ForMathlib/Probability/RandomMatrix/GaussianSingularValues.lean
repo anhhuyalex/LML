@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
 import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
 
@@ -70,10 +70,8 @@ theorem sqrt_two_mul_finrank_div_pi_le_integral_norm_stdGaussian (E : Type*)
   let b := stdOrthonormalBasis ℝ E
   have hid := IsGaussian.integrable_id (μ := stdGaussian E)
   have habs (i) : ∫ x, |⟪x, b i⟫| ∂stdGaussian E = √(2 / Real.pi) := by
-    have h := TauCeti.Probability.map_inner_stdGaussian_of_norm_eq_one (b.norm_eq_one i)
-    rw [← integral_map (φ := fun x : E => ⟪x, b i⟫) (f := fun y => |y|) (by fun_prop)
-      (by fun_prop), h, TauCeti.Probability.integral_abs_gaussianReal]
-    simp
+    simp only [real_inner_comm (b i), TauCeti.Probability.integral_abs_inner_stdGaussian,
+      b.norm_eq_one, mul_one]
   have hsum (x : E) : ∑ i, |⟪x, b i⟫| ≤ √(Module.finrank ℝ E) * ‖x‖ := by
     refine (Real.le_sqrt_of_sq_le ?_).trans_eq (by
       rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq (norm_nonneg x)])
