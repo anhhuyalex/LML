@@ -297,6 +297,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralS
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
@@ -1140,6 +1141,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.EvenSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianCovarianceMap
@@ -1817,6 +1819,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.AffineTi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.ConvexityAlongTilts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
@@ -2336,6 +2339,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionC
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDominatedConvergence
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionEvenCurvature
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionHarnack
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
@@ -2501,6 +2505,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetrySymmetricUnit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryThreeValuedUnit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovarianceImage
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment

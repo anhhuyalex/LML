@@ -157,7 +157,8 @@ theorem affine_sub_cosh_le_parisiRecursion_succ (hf : Differentiable ℝ f)
     ((hd.const_mul s).add (integrable_const c)) hR h
   have hw := parisiDerivSecondMoment_succ_eq_integral f r.zero_le ζ₀ δ y
   simp only [parisiDerivSecondMoment_zero] at hw
-  have hinc := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂ hL r.succ_pos hζ₀ δ y
+  have hinc := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂
+    (fun r ζ δ hζ _ => hL r ζ δ hζ) r.succ_pos hζ₀ (δ := δ) le_rfl y
   rw [integral_add (hd.const_mul s) (integrable_const c)] at hstep
   simp only [integral_const_mul, hu, integral_const, probReal_univ, one_smul, ← hw,
     ← parisiRecursion_succ] at hstep

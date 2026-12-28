@@ -258,7 +258,7 @@ private theorem exists_stepPathDerivSecondMoment_const_sub_le (hf : Differentiab
         ∫ y, deriv V (z + √(b - a) * y) ^ 2 ∂gaussianReal 0 1 + K * √(b - a) ^ 3 := by
     have h5 := hK h1 h2 h3 (hL _) √(b - a) ⟨Real.sqrt_nonneg _, Real.sqrt_le_one.2 hba⟩ z
     have h6 := (parisiRecursionMean_sq_deriv_sub_sq_mem_Icc_of_forall h1 h2 h3 h4
-      (right_mem_Icc.2 zero_le_one) hV √(b - a) z).2
+      (right_mem_Icc.2 zero_le_one) (s := √(b - a)) (fun u _ => hV u) z).2
     rw [hW, (deriv_parisiRecursion h1 h2 1 _ _).2.2]
     simp only [Real.sq_sqrt hba0, parisiRecursionMean_succ, parisiRecursionMean_zero,
       parisiRecursion_zero, one_mul] at h5 h6 ⊢

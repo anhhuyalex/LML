@@ -20,9 +20,9 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 /-!
 # The variance of an even Gaussian tilt decreases with the field
 
-Let `u` be an even function on `ℝ`, and consider the law with the density proportional to
-`exp (u z + x z)` with respect to the standard Gaussian measure. If `u'` is concave on `[0, ∞)`, then
-the variance of this law is a decreasing function of the field `x ≥ 0`. This is the inequality of
+Let `u` be an even function on `ℝ`, and consider the law with the density proportional to `exp (u z
++ x z)` with respect to the standard Gaussian measure. If `u'` is concave on `[0, ∞)`, then the
+variance of this law is a decreasing function of the field `x ≥ 0`. This is the inequality of
 Griffiths, Hurst and Sherman for one variable: the third cumulant is nonpositive.
 
 The proof uses two independent copies `z, z'` and no third moment. The sum `p` and the difference
@@ -33,14 +33,14 @@ variance, decreases.
 
 ## Main results
 
-* `ProbabilityTheory.antitoneOn_variance_tilted_add_mul_gaussianReal`: the inequality. The hypothesis
-  on `u` is an inequality for eight values of `u`, which needs no derivatives;
+* `ProbabilityTheory.antitoneOn_variance_tilted_add_mul_gaussianReal`: the inequality. The
+  hypothesis on `u` is an inequality for eight values of `u`, which needs no derivatives;
   `Function.Even.add_add_le_of_antitoneOn_deriv_deriv` proves it if `u''` decreases on `[0, ∞)`.
 
 ## References
 
-* R. S. Ellis, J. L. Monroe and C. M. Newman, *The GHS and other correlation inequalities for a class
-  of even ferromagnets*, Communications in Mathematical Physics 46 (1976).
+* R. S. Ellis, J. L. Monroe and C. M. Newman, *The GHS and other correlation inequalities for a
+  class of even ferromagnets*, Communications in Mathematical Physics 46 (1976).
 -/
 
 public section
@@ -120,8 +120,8 @@ private theorem integral_rotated (hu : LipschitzWith K u) (x : ℝ) {Φ : ℝ �
     rw [show (√2)⁻¹ * ((√2)⁻¹ * w.1 + (√2)⁻¹ * w.2 - ((√2)⁻¹ * w.1 + -(√2)⁻¹ * w.2)) = w.2 by
         linear_combination 2 * w.2 * hc,
       show (√2)⁻¹ * w.1 + -(√2)⁻¹ * w.2 = (√2)⁻¹ * (w.1 - w.2) by ring,
-      show (√2)⁻¹ * w.1 + (√2)⁻¹ * w.2 = (√2)⁻¹ * (w.1 + w.2) by ring, ← Real.exp_add, mul_assoc,
-      ← Real.exp_add]
+      show (√2)⁻¹ * w.1 + (√2)⁻¹ * w.2 = (√2)⁻¹ * (w.1 + w.2) by ring]
+    rw [← Real.exp_add, mul_assoc, ← Real.exp_add]
     have h3 : √2 = 2 * (√2)⁻¹ := by field_simp; linarith
     congr 2
     linear_combination -(x * w.1) * h3
@@ -179,9 +179,9 @@ private theorem integral_rotated_sq (hu : LipschitzWith K u) (x : ℝ) :
   have h := integral_rotated hu x (Φ := fun q => q ^ 2) (by fun_prop)
     (((i1.fun_add i2).sub i3).congr (ae_of_all _ fun z => (e z).symm))
   refine ⟨h.1, h.2.trans ?_⟩
-  rw [integral_congr_ae (ae_of_all _ e), integral_sub (i1.fun_add i2) i3, integral_add i1 i2,
-    integral_const_mul, integral_const_mul,
-    integral_prod_mul (fun z => Real.exp (u z + x * z)) fun z => z ^ 2 * Real.exp (u z + x * z),
+  rw [integral_congr_ae (ae_of_all _ e), integral_sub (i1.fun_add i2) i3, integral_add i1 i2]
+  simp only [integral_const_mul]
+  rw [integral_prod_mul (fun z => Real.exp (u z + x * z)) fun z => z ^ 2 * Real.exp (u z + x * z),
     integral_prod_mul (fun z => z ^ 2 * Real.exp (u z + x * z)) fun z => Real.exp (u z + x * z),
     integral_prod_mul (fun z => z * Real.exp (u z + x * z)) fun z => z * Real.exp (u z + x * z)]
   ring
@@ -250,7 +250,8 @@ theorem antitoneOn_variance_tilted_add_mul_gaussianReal (hu : LipschitzWith K u)
     exact integral_exp_pos (hi1 p)
   have hk (p q : ℝ) : pairExp[u, -p, q] = pairExp[u, p, q] := by
     rw [show (√2)⁻¹ * (-p - q) = -((√2)⁻¹ * (p + q)) by ring,
-      show (√2)⁻¹ * (-p + q) = -((√2)⁻¹ * (p - q)) by ring, heven, heven, add_comm]
+      show (√2)⁻¹ * (-p + q) = -((√2)⁻¹ * (p - q)) by ring]
+    rw [heven, heven, add_comm]
   have hAn (p : ℝ) : A (-p) = A p := by simp only [hA, hk]
   have hBn (p : ℝ) : B (-p) = B p := by simp only [hB, hk]
   have hV (p : ℝ) : A p / B p = ∫ q, q ^ 2 ∂Measure.tilted γ fun q => pairExp[u, p, q] := by
@@ -268,7 +269,8 @@ theorem antitoneOn_variance_tilted_add_mul_gaussianReal (hu : LipschitzWith K u)
     rw [Real.exp_add, Real.exp_log (hB0 p)]
   have eA (x p : ℝ) : A p / B p * Real.exp (Real.log (B p) + x * p) = A p * Real.exp (x * p) := by
     rw [eB, ← mul_assoc, div_mul_cancel₀ _ (hB0 p).ne']
-  have h := antitoneOn_integral_tilted_add_mul (ν := gaussianReal 0 1) (g := fun p => Real.log (B p))
+  have h := antitoneOn_integral_tilted_add_mul (ν := gaussianReal 0 1)
+    (g := fun p => Real.log (B p))
     (fun p => by rw [hAn, hBn]) (fun p => by rw [hBn]) hanti
     (fun x => by simpa only [eB] using (hiA x).2) fun x => by simpa only [eA] using (hiA x).1
   have e (x : ℝ) : Var[id; (gaussianReal 0 1).tilted fun z => u z + x * z] =

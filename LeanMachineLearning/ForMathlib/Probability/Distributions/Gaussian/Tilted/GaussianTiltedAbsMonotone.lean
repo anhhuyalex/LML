@@ -8,6 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.SymmetricTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
@@ -28,6 +30,8 @@ exp (W y)`, and the ratio of these densities at two starting points is monotone 
   `x`, as a mean around `0` with an exponential density.
 * `ProbabilityTheory.integral_comp_add_mul_gaussianReal_of_even`: the Gaussian mean of an even
   function around `x`, as a mean around `0` with the density `cosh`.
+* `ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal`: the starting point of a tilted
+  Gaussian step as a field.
 * `ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le`: the preservation.
 * `ProbabilityTheory.logMeanExp_sub_logMeanExp_le_of_abs_le`: if `V - V'` is nondecreasing in the
   absolute value, then the difference of their log-mean-exponentials has the same property.
@@ -92,31 +96,16 @@ theorem integral_comp_add_mul_gaussianReal_of_even (hB : B.Even) (hs : s ≠ 0) 
         simp only [Real.cosh_eq, neg_mul]
         ring
 
-private theorem exp_add_log_cosh (a b : ℝ) :
-    Real.exp (a + Real.log (Real.cosh b)) = Real.cosh b * Real.exp a := by
-  rw [Real.exp_add, Real.exp_log (Real.cosh_pos _), mul_comm]
-
-/-- The mean of an even function `A` under a Gaussian step from `x`, tilted by the even function
-`W`, is a mean around `0` with the additional tilt `log (cosh ((x / s) y))`. -/
-private theorem integral_tilted_comp_add_mul_eq (hA : A.Even) (hW : W.Even)
-    (hs : s ≠ 0)
-    (hi : ∀ a, Integrable (fun y => Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
-    (hiA : ∀ a, Integrable (fun y => A (s * y) * Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
-    (x : ℝ) :
+/-- **The starting point as a field.** The mean of `A` under a Gaussian step from `x` that is tilted
+by `W` is a mean around `0`, with the additional exponent `(x / s) y`. -/
+theorem integral_tilted_comp_add_mul_gaussianReal (A W : ℝ → ℝ) (hs : s ≠ 0) (x : ℝ) :
     ∫ y, A (x + s * y) ∂(gaussianReal 0 1).tilted (fun y => W (x + s * y)) =
-      ∫ y, A (s * y) ∂(gaussianReal 0 1).tilted fun y =>
-        W (s * y) + Real.log (Real.cosh (x / s * y)) := by
-  have hdiv : ∀ (f g : ℝ → ℝ) (c : ℝ), ∫ y, f y / c * g y ∂gaussianReal 0 1 =
-      (∫ y, f y * g y ∂gaussianReal 0 1) / c := fun f g c => by
-    simp only [div_mul_eq_mul_div, integral_div]
-  have h1 := integral_comp_add_mul_gaussianReal_of_even (B := fun y => Real.exp (W y))
-    (fun x => by simp only [hW.eq]) hs x fun a => by simpa only [Real.exp_add] using hi a
-  have h2 := integral_comp_add_mul_gaussianReal_of_even (B := fun y => Real.exp (W y) * A y)
-    (fun x => by simp only [hW.eq, hA.eq]) hs x fun a => (hiA a).congr (.of_forall fun y => by
-      simp only [Real.exp_add]; ring)
-  simp only [integral_tilted, smul_eq_mul, exp_add_log_cosh, hdiv]
-  rw [h1, h2, mul_div_mul_left _ _ (Real.exp_pos _).ne']
-  simp only [mul_assoc]
+      ∫ y, A (s * y) ∂(gaussianReal 0 1).tilted fun y => W (s * y) + x / s * y := by
+  simp only [integral_tilted_eq_div]
+  rw [integral_comp_add_mul_gaussianReal (fun y => A y * Real.exp (W y)) hs,
+    integral_comp_add_mul_gaussianReal (fun y => Real.exp (W y)) hs,
+    mul_div_mul_left _ _ (Real.exp_pos _).ne']
+  simp only [Real.exp_add, mul_comm (Real.exp (x / s * _)), mul_assoc]
 
 /-- **The Gaussian mean of an odd function around `x`** is a mean around `0` with a density that is
 proportional to `sinh ((x / s) y)`. -/
@@ -222,41 +211,20 @@ theorem integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le
   · simpa using hA _ _ h
   have hAe : A.Even := fun x =>
     le_antisymm (hA _ _ (abs_neg x).le) (hA _ _ (abs_neg x).ge)
-  have hc : ∀ x : ℝ, Integrable (fun y => Real.exp (W (s * y) + Real.log (Real.cosh (x / s * y))))
-      (gaussianReal 0 1) := fun x => by
-    refine (((hi (x / s)).add (hi (-(x / s)))).div_const 2).congr (.of_forall fun y => ?_)
-    simp only [Pi.add_apply, exp_add_log_cosh]
-    simp only [Real.exp_add, Real.cosh_eq, neg_mul]
-    ring
-  have hcA : ∀ x : ℝ, Integrable (fun y => A (s * y)) ((gaussianReal 0 1).tilted fun y =>
-      W (s * y) + Real.log (Real.cosh (x / s * y))) := fun x => by
-    refine (integrable_tilted_iff (hc x) _).2
-      ((((hiA (x / s)).add (hiA (-(x / s)))).div_const 2).congr (.of_forall fun y => ?_))
-    simp only [Pi.add_apply, smul_eq_mul, exp_add_log_cosh]
-    simp only [Real.exp_add, Real.cosh_eq, neg_mul]
-    ring
-  rw [integral_tilted_comp_add_mul_eq hAe hW hs hi hiA,
-    integral_tilted_comp_add_mul_eq hAe hW hs hi hiA]
   have hab : |x / s| ≤ |x' / s| := by
     rw [abs_div, abs_div]
     exact div_le_div_of_nonneg_right h (abs_nonneg s)
-  have hlog : ∀ y w, |y| ≤ |w| →
-      Real.log (Real.cosh (x' / s * y)) - Real.log (Real.cosh (x / s * y)) ≤
-        Real.log (Real.cosh (x' / s * w)) - Real.log (Real.cosh (x / s * w)) := by
-    intro y w hyw
-    have := Real.log_le_log (mul_pos (Real.cosh_pos _) (Real.cosh_pos _))
-      (Real.cosh_mul_cosh_le_cosh_mul_cosh hab hyw)
-    rw [Real.log_mul (Real.cosh_pos _).ne' (Real.cosh_pos _).ne',
-      Real.log_mul (Real.cosh_pos _).ne' (Real.cosh_pos _).ne'] at this
-    linarith
-  have hsA : ∀ y w, |y| ≤ |w| → A (s * y) ≤ A (s * w) := fun y w hyw => hA _ _ (by
-    rw [abs_mul, abs_mul]
-    exact mul_le_mul_of_nonneg_left hyw (abs_nonneg s))
-  refine integral_tilted_le_integral_tilted (hc x) (hc x') (hcA x) (hcA x') fun y w => ?_
-  rcases le_total |y| |w| with hyw | hyw
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hsA _ _ hyw)) (by
-      linarith [hlog _ _ hyw])
-  · exact mul_nonneg (sub_nonneg.2 (hsA _ _ hyw)) (by linarith [hlog _ _ hyw])
+  have h1 := integral_tilted_add_mul_le_of_abs_le (ν := gaussianReal 0 1)
+    (φ := fun y => -A (s * y)) (g := fun y => W (s * y))
+    (fun y => by simp only [mul_neg, hAe.eq]) (fun y => by simp only [mul_neg, hW.eq])
+    (fun y hy w _ hyw => neg_le_neg (hA _ _ (by
+      rw [abs_mul, abs_mul]
+      exact mul_le_mul_of_nonneg_left (abs_le_abs_of_nonneg hy hyw) (abs_nonneg s))))
+    (fun a => by simpa only [add_comm] using hi a)
+    (fun a => by simpa only [add_comm, neg_mul] using (hiA a).fun_neg) hab
+  rw [integral_tilted_comp_add_mul_gaussianReal A W hs,
+    integral_tilted_comp_add_mul_gaussianReal A W hs]
+  simpa only [integral_neg, neg_le_neg_iff] using h1
 
 /-- A function of at most linear growth has all exponential moments under a Gaussian measure, also
 with an additional linear term. -/

@@ -117,7 +117,7 @@ theorem stepPathRecursion_const_sub_le_of_oscillation {T : ℝ} (hf : Measurable
     (s := √(1 - T)) (Real.sqrt_pos.2 (by linarith)).ne'
   rw [stepPathRecursion_eq_of_smoothing hf hO h hq hT.le, stepPathRecursion_eq_of_smoothing hf hO
     (isStepPath_const hcm.1) (T := T) (by simpa using hcm.2.trans hq) hT.le]
-  exact stepPathRecursion_integral_sub_le h3 hD h5 hD₂ hL h hq hc
+  exact stepPathRecursion_integral_sub_le h3 hD h5 hD₂ (fun r ζ δ hζ _ => hL r ζ δ hζ) h hq hc
 
 /-- The value of the recursion is nonpositive if `f ≤ 0`. -/
 theorem stepPathRecursion_nonpos {T : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

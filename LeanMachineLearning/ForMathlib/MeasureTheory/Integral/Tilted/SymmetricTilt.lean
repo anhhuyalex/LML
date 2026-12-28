@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Group.Integral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
@@ -17,18 +18,18 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 # Symmetric measures in a field
 
 Let `ν` be a measure on `ℝ` that is invariant under `z ↦ -z`, and let `g` be an even function. The
-tilted measure with the exponent `g z + x z` describes a symmetric variable in the field `x`. For the
-means of even functions the exponent can be replaced by the even exponent `g z + log cosh (x z)`. An
-odd function `φ z` has to be replaced by `φ z tanh (x z)`. This reduces statements about fields
-`x ≥ 0` to monotonicity in `|z|`, and the association inequality for tilted measures applies.
+tilted measure with the exponent `g z + x z` describes a symmetric variable in the field `x`. For
+the means of even functions the exponent can be replaced by the even exponent `g z + log cosh (x
+z)`. An odd function `φ z` has to be replaced by `φ z tanh (x z)`. This reduces statements about
+fields `x ≥ 0` to monotonicity in `|z|`, and the association inequality for tilted measures applies.
 
 ## Main results
 
-* `Real.cosh_mul_cosh_le_cosh_mul_cosh`: `cosh (t x) / cosh (s x)` increases with `|x|`.
 * `MeasureTheory.integral_tilted_add_mul_of_even`, `MeasureTheory.integral_tilted_add_mul_of_odd`:
   the even exponent.
-* `MeasureTheory.antitoneOn_integral_tilted_add_mul`: the mean of an even function that decreases
-  on `[0, ∞)` is a decreasing function of the field `x ≥ 0`.
+* `MeasureTheory.integral_tilted_add_mul_le_of_abs_le`,
+  `MeasureTheory.antitoneOn_integral_tilted_add_mul`: the mean of an even function that decreases on
+  `[0, ∞)` decreases with the absolute value of the field.
 * `MeasureTheory.integral_tilted_add_mul_le`: the comparison of the means of two odd functions under
   two tilts.
 -/
@@ -36,34 +37,6 @@ odd function `φ z` has to be replaced by `φ z tanh (x z)`. This reduces statem
 public section
 
 open MeasureTheory Set
-
-namespace Real
-
-/-- For `0 ≤ s ≤ t` the quotient `cosh (t x) / cosh (s x)` increases with `|x|`. -/
-theorem cosh_mul_cosh_le_cosh_mul_cosh {s t x y : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (hxy : |x| ≤ |y|) :
-    cosh (t * x) * cosh (s * y) ≤ cosh (t * y) * cosh (s * x) := by
-  have h (a b : ℝ) : 2 * (cosh a * cosh b) = cosh (a + b) + cosh (a - b) := by
-    rw [cosh_add, cosh_sub]; ring
-  wlog hx : 0 ≤ x generalizing x
-  · simpa using this (x := -x) (by simpa using hxy) (by linarith)
-  wlog hy : 0 ≤ y generalizing y
-  · simpa using this (y := -y) (by simpa using hxy) (by linarith)
-  rw [abs_of_nonneg hx, abs_of_nonneg hy] at hxy
-  have h1 := mul_nonneg (sub_nonneg.2 hst) (sub_nonneg.2 hxy)
-  have h2 := mul_nonneg hs hx
-  have h3 := mul_nonneg hs hy
-  have h4 := mul_nonneg (sub_nonneg.2 hst) hx
-  have h5 := mul_nonneg (sub_nonneg.2 hst) hy
-  have h6 : cosh (t * x + s * y) ≤ cosh (t * y + s * x) :=
-    cosh_le_cosh.2 (by rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]; linarith)
-  have h7 : cosh (t * x - s * y) ≤ cosh (t * y - s * x) := by
-    have h8 := mul_nonneg hs (sub_nonneg.2 hxy)
-    refine cosh_le_cosh.2 ?_
-    rw [abs_of_nonneg (show 0 ≤ t * y - s * x by linarith)]
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  linarith [h (t * x) (s * y), h (t * y) (s * x)]
-
-end Real
 
 namespace MeasureTheory
 
@@ -134,7 +107,8 @@ theorem integral_tilted_add_mul_of_even (hφ : ∀ z, φ (-z) = φ z) (hg : ∀ 
   rw [integral_tilted_eq_div, integral_tilted_eq_div, h, integral_mul_exp_add_mul_of_even hφ hg hi]
 
 /-- For a symmetric measure, an odd function `φ` and an even function `g`, the mean of `φ` under the
-tilt by `g z + x z` is the mean of `φ z tanh (x z)` under the even tilt by `g z + log cosh (x z)`. -/
+tilt by `g z + x z` is the mean of `φ z tanh (x z)` under the even tilt by `g z + log cosh (x z)`.
+-/
 theorem integral_tilted_add_mul_of_odd (hφ : ∀ z, φ (-z) = -φ z) (hg : ∀ z, g (-z) = g z)
     (he : Integrable (fun z => Real.exp (g z + x * z)) ν)
     (hi : Integrable (fun z => φ z * Real.exp (g z + x * z)) ν) :
@@ -155,18 +129,17 @@ theorem integrable_mul_exp_add_log_cosh (hg : ∀ z, g (-z) = g z)
   rw [Real.cosh_eq]
   ring
 
-/-- **The mean of an even function decreases with the field.** Let `ν` be a symmetric measure, let
-`g` be even, and let `φ` be even and decreasing on `[0, ∞)`. Then the mean of `φ` under the tilt by
-`g z + x z` is a decreasing function of `x ≥ 0`. -/
-theorem antitoneOn_integral_tilted_add_mul (hφ : ∀ z, φ (-z) = φ z) (hg : ∀ z, g (-z) = g z)
+/-- **The mean of an even function decreases with the strength of the field.** Let `ν` be a
+symmetric measure, let `g` be even, and let `φ` be even and decreasing on `[0, ∞)`. If `|x| ≤ |y|`,
+then the mean of `φ` under the tilt by `g z + y z` is at most its mean under the tilt by
+`g z + x z`. -/
+theorem integral_tilted_add_mul_le_of_abs_le (hφ : ∀ z, φ (-z) = φ z) (hg : ∀ z, g (-z) = g z)
     (hanti : AntitoneOn φ (Ici 0)) (he : ∀ x, Integrable (fun z => Real.exp (g z + x * z)) ν)
-    (hi : ∀ x, Integrable (fun z => φ z * Real.exp (g z + x * z)) ν) :
-    AntitoneOn (fun x => ∫ z, φ z ∂ν.tilted fun z => g z + x * z) (Ici 0) := by
-  intro x hx y hy hxy
-  dsimp only
+    (hi : ∀ x, Integrable (fun z => φ z * Real.exp (g z + x * z)) ν) (hxy : |x| ≤ |y|) :
+    ∫ z, φ z ∂ν.tilted (fun z => g z + y * z) ≤ ∫ z, φ z ∂ν.tilted fun z => g z + x * z := by
   rw [integral_tilted_add_mul_of_even hφ hg (he x) (hi x),
-    integral_tilted_add_mul_of_even hφ hg (he y) (hi y), ← neg_le_neg_iff, ← integral_neg,
-    ← integral_neg]
+    integral_tilted_add_mul_of_even hφ hg (he y) (hi y)]
+  rw [← neg_le_neg_iff, ← integral_neg, ← integral_neg]
   have he' (x : ℝ) : Integrable (fun z => Real.exp (g z + Real.log (Real.cosh (x * z)))) ν := by
     simpa only [one_mul] using integrable_mul_exp_add_log_cosh (φ := fun _ => 1) hg
       (by simpa only [one_mul] using he x) (by simpa only [one_mul] using he x)
@@ -186,17 +159,26 @@ theorem antitoneOn_integral_tilted_add_mul (hφ : ∀ z, φ (-z) = φ z) (hg : �
     rw [← Real.log_mul (Real.cosh_pos _).ne' (Real.cosh_pos _).ne',
       ← Real.log_mul (Real.cosh_pos _).ne' (Real.cosh_pos _).ne']
     exact Real.log_le_log (mul_pos (Real.cosh_pos _) (Real.cosh_pos _))
-      (Real.cosh_mul_cosh_le_cosh_mul_cosh hx hxy hab)
+      (Real.cosh_mul_cosh_le_cosh_mul_cosh hxy hab)
   rcases le_total |a| |b| with hab | hab
   · obtain ⟨h1, h2⟩ := key hab
     exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
   · obtain ⟨h1, h2⟩ := key hab
     exact mul_nonneg (by linarith) (by linarith)
 
-/-- **Comparison of two even tilts in a field.** Let `ν` be a symmetric measure, let `g₁` and `g₂` be
-even with `g₂ - g₁` increasing on `[0, ∞)`, and let `φ` and `ψ` be odd with `0 ≤ φ ≤ ψ` on `[0, ∞)`,
-where `φ` is increasing. For a field `x ≥ 0` the mean of `φ` under the tilt by `g₁ z + x z` is at
-most the mean of `ψ` under the tilt by `g₂ z + x z`. -/
+/-- The mean of an even function `φ` that decreases on `[0, ∞)` under the tilt by `g z + x z` is a
+decreasing function of the field `x ≥ 0`. -/
+theorem antitoneOn_integral_tilted_add_mul (hφ : ∀ z, φ (-z) = φ z) (hg : ∀ z, g (-z) = g z)
+    (hanti : AntitoneOn φ (Ici 0)) (he : ∀ x, Integrable (fun z => Real.exp (g z + x * z)) ν)
+    (hi : ∀ x, Integrable (fun z => φ z * Real.exp (g z + x * z)) ν) :
+    AntitoneOn (fun x => ∫ z, φ z ∂ν.tilted fun z => g z + x * z) (Ici 0) :=
+  fun _ hx _ _ hxy =>
+    integral_tilted_add_mul_le_of_abs_le hφ hg hanti he hi (abs_le_abs_of_nonneg hx hxy)
+
+/-- **Comparison of two even tilts in a field.** Let `ν` be a symmetric measure, let `g₁` and `g₂`
+be even with `g₂ - g₁` increasing on `[0, ∞)`, and let `φ` and `ψ` be odd with `0 ≤ φ ≤ ψ` on `[0,
+∞)`, where `φ` is increasing. For a field `x ≥ 0` the mean of `φ` under the tilt by `g₁ z + x z` is
+at most the mean of `ψ` under the tilt by `g₂ z + x z`. -/
 theorem integral_tilted_add_mul_le (hφ : ∀ z, φ (-z) = -φ z) (hψ : ∀ z, ψ (-z) = -ψ z)
     (hg₁ : ∀ z, g₁ (-z) = g₁ z) (hg₂ : ∀ z, g₂ (-z) = g₂ z) (hφm : MonotoneOn φ (Ici 0))
     (hφψ : ∀ z, 0 ≤ z → φ z ≤ ψ z) (hgm : MonotoneOn (fun z => g₂ z - g₁ z) (Ici 0)) (hx : 0 ≤ x)

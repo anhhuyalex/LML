@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Algebra.Group.EvenFunction
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.Parity
 
 /-!
 # A rectangle inequality for even functions
@@ -45,11 +46,8 @@ theorem Function.Even.add_add_le_of_antitoneOn_deriv_deriv {u : ℝ → ℝ} (he
   rw [← e p₂ q₂, ← e p₁ q₁, ← e p₂ q₁, ← e p₁ q₂]
   have e2 (x : ℝ) : deriv (deriv u) |x| = deriv (deriv u) x := by
     rcases abs_choice x with h | h <;> rw [h]
-    have h1 : deriv u = fun x => -deriv u (-x) := by
-      conv_lhs => rw [show u = fun x => u (-x) from funext fun x => (heven x).symm]
-      exact funext fun x => deriv_comp_neg u x
-    conv_rhs => rw [h1]
-    rw [deriv.fun_neg, deriv_comp_neg, neg_neg]
+    exact TauCeti.deriv_neg_eq_of_eventually_odd (.of_forall fun y =>
+      TauCeti.deriv_neg_eq_neg_of_eventually_even (.of_forall heven))
   -- the difference of `u'` at two points with the distance `2 q`
   have h1 {q : ℝ} (hq0 : 0 ≤ q) :
       AntitoneOn (fun p => deriv u (p + q) - deriv u (p - q)) (Ici 0) := by

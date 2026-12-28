@@ -62,7 +62,7 @@ theorem isingFieldFunctional_integral_sub_le (hh : IsStepPath k ζ h)
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (h k / 2)
   have hcm : c ∈ Icc 0 (h k) := hc ▸ hh.integral_mem_Icc
   have hV := stepPathRecursion_integral_sub_le h1 h2 h3 h4
-    (abs_deriv_deriv_parisiRecursion_log_cosh_sub_le _) hh le_rfl hc
+    (fun r ζ δ hζ _ => abs_deriv_deriv_parisiRecursion_log_cosh_sub_le _ r ζ δ hζ) hh le_rfl hc
   rw [isingFieldFunctional_eq_stepPathRecursion (isStepPath_const hcm.1) (T := h k)
     (by simpa using hcm.2), isingFieldFunctional_eq_stepPathRecursion hh le_rfl]
   linarith

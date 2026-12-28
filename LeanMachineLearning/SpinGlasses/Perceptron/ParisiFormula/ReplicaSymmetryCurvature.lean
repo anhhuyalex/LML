@@ -17,11 +17,12 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 /-!
 # Replica symmetry from a bound of the curvature
 
-Let `L` bound the second derivatives of all functions in the recursion that starts from the
-activation `f` of the Ising perceptron. A path `q` with the mean `c` loses at most `L² / 4` times
-its variance in the pattern term, and it gains `1 / 4` of its variance in the entropy. So for
-`α L² ≤ 1` the constant path `c` is at least as good as `q`, and a constant path attains the infimum
-in the variational formula. The function `f` does not have to be convex, bounded or nonpositive.
+Let `L` bound the second derivatives of all functions in the recursions with a total variance of at
+most `1` that start from the activation `f` of the Ising perceptron. A path `q` with the mean `c`
+loses at most `L² / 4` times its variance in the pattern term, and it gains `1 / 4` of its variance
+in the entropy. So for `α L² ≤ 1` the constant path `c` is at least as good as `q`, and a constant
+path attains the infimum in the variational formula. The function `f` does not have to be convex,
+bounded or nonpositive.
 
 For a variable `X` with values in `[A, B]` the function `f x = log 𝔼 exp ((β x + b) X)` satisfies
 `0 ≤ f''` and `f'' + (f' - β m)² ≤ (β (B - A) / 2)²`, where `m` is the midpoint of the interval. The
@@ -57,13 +58,14 @@ namespace SpinGlasses
 variable {f : ℝ → ℝ} {D D₂ L α β b c : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
 /-- **The variational functional at a path and at its mean.** Let `L` bound the second derivatives
-in the recursion that starts from `f`. If the mean `c` of the path `q` is less than `1`, then
-`α V(q) + S(q)` exceeds `α V(c) + S(c)` by at least `(1 - α L²) / 4` times the variance of `q`. -/
+in the recursions that start from `f` and have a total variance of at most `1`. If the mean `c` of
+the path `q` is less than `1`, then `α V(q) + S(q)` exceeds `α V(c) + S(c)` by at least `(1 - α L²)
+/ 4` times the variance of `q`. -/
 theorem stepPathRecursion_const_add_variance_le_of_curvature (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1)
     (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) (hc1 : c < 1) :
     ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] + (1 - α * L ^ 2) / 4 *
@@ -93,13 +95,13 @@ theorem exists_isMinOn_const_of_lipschitzWith {K : NNReal} (hf : LipschitzWith K
       (h.const_mul α).continuousOn)
 
 /-- **Replica symmetry from a bound of the curvature.** Let `L` bound the second derivatives of all
-functions in the recursion that starts from `f`. If `α L² ≤ 1`, then a constant path attains the
-infimum in the variational formula of the Ising perceptron. -/
+functions in the recursions that start from `f` and have a total variance of at most `1`. If `α L² ≤
+1`, then a constant path attains the infimum in the variational formula of the Ising perceptron. -/
 theorem exists_const_minimizer_of_curvature (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) :
     ∃ c ∈ Icc (0 : ℝ) 1, (perceptronParisiValue f α : EReal) =
       ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
@@ -125,7 +127,7 @@ theorem perceptronParisiValue_eq_of_even_of_curvature (hf : Differentiable ℝ f
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (heven : ∀ x, f (-x) = f x) (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) :
     perceptronParisiValue f α = α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
   obtain ⟨c, hc, h⟩ := exists_const_minimizer_of_curvature hf hD hf' hD₂ hL hα hαL
@@ -146,7 +148,7 @@ private theorem coe_add_variance_le_of_curvature (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) (h : IsStepPath k ζ q) (hq : q k ≤ 1)
     (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
     ((perceptronParisiValue f α + (1 - α * L ^ 2) / 4 *
@@ -173,14 +175,15 @@ private theorem coe_add_variance_le_of_curvature (hf : Differentiable ℝ f)
       (perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hm hO hα h hq)
     linarith [mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ (1 - α * L ^ 2) / 4 by linarith) h1]
 
-/-- **Growth of the variational functional.** Let `L` bound the second derivatives in the recursion
-that starts from `f`, and let `α L² ≤ 1`. The variational functional at a monotone path `q` exceeds
-the variational value by at least `(1 - α L²) / 4` times the variance of `q`. -/
+/-- **Growth of the variational functional.** Let `L` bound the second derivatives in the recursions
+that start from `f` and have a total variance of at most `1`, and let `α L² ≤ 1`. The variational
+functional at a monotone path `q` exceeds the variational value by at least `(1 - α L²) / 4` times
+the variance of `q`. -/
 theorem IsMonotonePath.coe_add_variance_le_of_curvature (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
     ((perceptronParisiValue f α + (1 - α * L ^ 2) / 4 *
         ∫ u in (0 : ℝ)..1, (q u - ∫ v in (0 : ℝ)..1, q v) ^ 2 : ℝ) : EReal) ≤
@@ -215,7 +218,7 @@ theorem IsMonotonePath.ae_eq_const_of_curvature (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (hα : 0 ≤ α) (hαL : α * L ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q =
       perceptronParisiValue f α) :
@@ -229,7 +232,7 @@ theorem IsMonotonePath.ae_eq_zero_of_even_of_curvature (hf : Differentiable ℝ 
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (heven : ∀ x, f (-x) = f x) (hα : 0 ≤ α) (hαL : α * L ^ 2 < 1) {q : ℝ → ℝ}
     (hq : IsMonotonePath 1 q) (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue f α) :
@@ -311,7 +314,8 @@ theorem exists_const_minimizer_cgf_mul_add (hX : AEMeasurable X μ) (hb : ∀ᵐ
       ((α * stepPathRecursion (fun x => cgf X μ (β * x + b)) 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
         isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := curvature_cgf_mul_add hX hb β b
-  exact exists_const_minimizer_of_curvature h1 h2 h3 h4 h5 hα (by rwa [← pow_mul])
+  exact exists_const_minimizer_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ _ => h5 r ζ δ hζ) hα
+    (by rwa [← pow_mul])
 
 /-- **All minimizers are constant for a bounded unit:** let `X` have values in `[A, B]`, and let
 `α (β (B - A) / 2)⁴ < 1`. A monotone path that attains the infimum in the variational formula for
@@ -323,7 +327,8 @@ theorem IsMonotonePath.ae_eq_const_cgf_mul_add (hX : AEMeasurable X μ)
       isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x + b)) α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = ∫ v in (0 : ℝ)..1, q v := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := curvature_cgf_mul_add hX hb β b
-  exact hq.ae_eq_const_of_curvature h1 h2 h3 h4 h5 hα (by rwa [← pow_mul]) hqP
+  exact hq.ae_eq_const_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ _ => h5 r ζ δ hζ) hα
+    (by rwa [← pow_mul]) hqP
 
 end BoundedUnit
 
@@ -361,7 +366,7 @@ theorem perceptronParisiValue_log_cosh (hα : 0 ≤ α) (hαβ : α * β ^ 4 ≤
     (μ := TauCeti.Probability.rademacherMeasure) aemeasurable_id ae_rademacherMeasure_mem_Icc β 0
   rw [← log_cosh_mul_add_eq_cgf] at h1 h2 h3 h4 h5
   simp only [add_zero] at h1 h2 h3 h4 h5
-  rw [perceptronParisiValue_eq_of_even_of_curvature h1 h2 h3 h4 h5
+  rw [perceptronParisiValue_eq_of_even_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ _ => h5 r ζ δ hζ)
     (fun x => by rw [mul_neg, Real.cosh_neg]) hα (by rw [← pow_mul]; norm_num; exact hαβ)]
   have h := logMeanExp_log_cosh_gaussianReal 0 β
   simp only [logMeanExp_one, zero_add, Real.cosh_zero, Real.log_one] at h

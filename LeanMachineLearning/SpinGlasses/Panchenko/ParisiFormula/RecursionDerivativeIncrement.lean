@@ -93,7 +93,7 @@ theorem ProbabilityTheory.memLp_and_variance_tilted_gaussianReal_comp_add_mul_le
 
 namespace SpinGlasses
 
-variable {f A : ℝ → ℝ} {C D D₂ L : ℝ}
+variable {f A : ℝ → ℝ} {C D D₂ L T : ℝ}
 
 /-- **Levels with equal weights are one level, for the averages along the chain.** -/
 theorem parisiRecursionMean_of_forall_weight_eq (hf : Measurable f)
@@ -195,8 +195,9 @@ standard deviation `e`, if `e ^ 2 * L < 1`. -/
 private theorem parisiDerivSecondMoment_succ_sub_le_of_common_weight {V : ℝ → ℝ}
     (hV : Differentiable ℝ V) (hD : ∀ x, |deriv V x| ≤ D) (hV' : Differentiable ℝ (deriv V))
     (hD₂ : ∀ x, |deriv (deriv V) x| ≤ D₂) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1)
-    (hL : ∀ s x, |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => s)) x| ≤ L)
-    {e : ℝ} (he : e ^ 2 * L < 1) {n j : ℕ} (hj : j < n) (z : ℝ) :
+    {e : ℝ} {n j : ℕ} (hL : ∀ u, u ^ 2 ≤ n * e ^ 2 → ∀ x,
+      |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => u)) x| ≤ L)
+    (he : e ^ 2 * L < 1) (hj : j < n) (z : ℝ) :
     parisiDerivSecondMoment V n (fun _ => t) (fun _ => e) (j + 1) z -
         parisiDerivSecondMoment V n (fun _ => t) (fun _ => e) j z ≤
       e ^ 2 * L ^ 2 / (1 - e ^ 2 * L) := by
@@ -208,7 +209,10 @@ private theorem parisiDerivSecondMoment_succ_sub_le_of_common_weight {V : ℝ �
       (δ' := fun _ => √(∑ p ∈ Finset.range (n - (j + 1)), e ^ 2)) hV.continuous.measurable
       (hV.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs (fun _ _ => rfl) (fun _ _ => rfl)
       (by rw [Finset.sum_range_one, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)])]
-    exact hL _ x
+    refine hL _ ?_ x
+    rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _), Finset.sum_const,
+      Finset.card_range, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Nat.sub_le _ _)) (sq_nonneg e)
   have h3 := parisiRecursionMean_sq_deriv_sub_sq_mem_Icc e1 e2 e3 h2 (ζ := fun _ => t)
     (δ := fun _ => e) ht he
   exact parisiDerivSecondMoment_succ_sub_le_of_forall_mem_Icc hV hD hj (fun _ => t) (fun _ => e)
@@ -216,12 +220,13 @@ private theorem parisiDerivSecondMoment_succ_sub_le_of_common_weight {V : ℝ �
 
 /-- The increment of the second moment for one level, by a subdivision of the level into `n`
 levels with the same weight. The second derivative is bounded by `L` for all standard deviations of
-the level. -/
+the level whose square is at most `s ^ 2`. -/
 private theorem parisiRecursionMean_sq_deriv_sub_sq_le_mul {V : ℝ → ℝ} (hV : Differentiable ℝ V)
     (hD : ∀ x, |deriv V x| ≤ D) (hV' : Differentiable ℝ (deriv V))
     (hD₂ : ∀ x, |deriv (deriv V) x| ≤ D₂) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1)
-    (hL : ∀ s x, |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => s)) x| ≤ L)
-    {n : ℕ} {s e : ℝ} (hs : s ^ 2 = n * e ^ 2) (he : e ^ 2 * L < 1) (z : ℝ) :
+    {n : ℕ} {s e : ℝ} (hL : ∀ u, u ^ 2 ≤ s ^ 2 → ∀ x,
+      |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => u)) x| ≤ L)
+    (hs : s ^ 2 = n * e ^ 2) (he : e ^ 2 * L < 1) (z : ℝ) :
     parisiRecursionMean V (fun x => deriv V x ^ 2) 1 (fun _ => t) (fun _ => s) z -
         parisiRecursionMean V (deriv V) 1 (fun _ => t) (fun _ => s) z ^ 2 ≤
       n * (e ^ 2 * L ^ 2 / (1 - e ^ 2 * L)) := by
@@ -246,16 +251,18 @@ private theorem parisiRecursionMean_sq_deriv_sub_sq_le_mul {V : ℝ → ℝ} (hV
   rw [← h0, ← h1, ← Finset.sum_range_sub (fun j =>
     parisiDerivSecondMoment V n (fun _ => t) (fun _ => e) j z)]
   exact (Finset.sum_le_card_nsmul _ _ _ fun j hj =>
-    parisiDerivSecondMoment_succ_sub_le_of_common_weight hV hD hV' hD₂ ht hL he
+    parisiDerivSecondMoment_succ_sub_le_of_common_weight hV hD hV' hD₂ ht (hs ▸ hL) he
       (Finset.mem_range.1 hj) z).trans_eq (by rw [Finset.card_range, nsmul_eq_mul])
 
 /-- **The variance of the derivative for one level.** If the functions after one level with the
-weight `t` have a second derivative bounded by `L`, for all standard deviations of this level, then
-the variance of `V'` for the tilted Gaussian measure is at most `s² L²`. -/
+weight `t` have a second derivative bounded by `L`, for all standard deviations `u` of this level
+with `u ^ 2 ≤ s ^ 2`, then the variance of `V'` for the tilted Gaussian measure is at most `s² L²`.
+-/
 theorem parisiRecursionMean_sq_deriv_sub_sq_mem_Icc_of_forall {V : ℝ → ℝ}
     (hV : Differentiable ℝ V) (hD : ∀ x, |deriv V x| ≤ D) (hV' : Differentiable ℝ (deriv V))
     (hD₂ : ∀ x, |deriv (deriv V) x| ≤ D₂) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1)
-    (hL : ∀ s x, |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => s)) x| ≤ L) (s z : ℝ) :
+    {s : ℝ} (hL : ∀ u, u ^ 2 ≤ s ^ 2 → ∀ x,
+      |deriv (deriv (parisiRecursion V 1 (fun _ => t) fun _ => u)) x| ≤ L) (z : ℝ) :
     parisiRecursionMean V (fun x => deriv V x ^ 2) 1 (fun _ => t) (fun _ => s) z -
         parisiRecursionMean V (deriv V) 1 (fun _ => t) (fun _ => s) z ^ 2 ∈
       Set.Icc 0 (s ^ 2 * L ^ 2) := by
@@ -277,27 +284,35 @@ theorem parisiRecursionMean_sq_deriv_sub_sq_mem_Icc_of_forall {V : ℝ → ℝ}
   rw [he, ← mul_div_assoc, ← mul_assoc, mul_div_cancel₀ _ hn']
 
 /-- **The increments of the second moments of the derivative.** Let `L` bound the second derivative
-of every function of the recursion with terminal function `f` and weights in `[0, 1]`. Then the
-second moments of the derivatives at two consecutive levels differ by at most `L²` times the
-variance of the level. -/
+of every function of the recursion with terminal function `f`, weights in `[0, 1]` and a total
+variance of at most `T`. For a recursion with a total variance of at most `T`, the second moments of
+the derivatives at two consecutive levels differ by at most `L²` times the variance of the level. -/
 theorem parisiDerivSecondMoment_succ_sub_le (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
     (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Set.Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L) {r p : ℕ} (hp : p < r) {ζ : ℕ → ℝ}
-    (hζ : ∀ q < r, ζ q ∈ Set.Icc (0 : ℝ) 1) (δ : ℕ → ℝ) (x : ℝ) :
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ T → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+    {r p : ℕ} (hp : p < r) {ζ δ : ℕ → ℝ} (hζ : ∀ q < r, ζ q ∈ Set.Icc (0 : ℝ) 1)
+    (hT : ∑ p ∈ Finset.range r, δ p ^ 2 ≤ T) (x : ℝ) :
     parisiDerivSecondMoment f r ζ δ (p + 1) x - parisiDerivSecondMoment f r ζ δ p x ≤
       δ p ^ 2 * L ^ 2 := by
   obtain ⟨e1, e2, e3, e4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ (r - (p + 1))
     (fun q => ζ (p + 1 + q)) fun q => δ (p + 1 + q)
   have hQ := parisiRecursionMean_sq_deriv_sub_sq_mem_Icc_of_forall e1 e2 e3 e4 (hζ p hp)
-    (fun s x => by
+    (s := δ p) (fun s hs x => by
       have h := hL (1 + (r - (p + 1))) (fun q => ζ (p + q))
-        (fun q => if q = 0 then s else δ (p + q)) (fun q hq => hζ _ (by omega)) x
+        (fun q => if q = 0 then s else δ (p + q)) (fun q hq => hζ _ (by omega)) (by
+          obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hp
+          refine le_trans ?_ hT
+          rw [show p + m + 1 = p + (m + 1) by omega, show 1 + (p + (m + 1) - (p + 1)) = m + 1 by
+            omega]
+          rw [Finset.sum_range_succ', Finset.sum_range_add, Finset.sum_range_succ' _ m]
+          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, ite_true, add_zero]
+          linarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.range p) => sq_nonneg (δ j)]) x
       rw [parisiRecursion_add_levels] at h
       simp only [add_eq_zero, one_ne_zero, false_and, ite_false, ← add_assoc] at h
       rwa [parisiRecursion_congr _ (ζ' := fun _ => ζ p) (δ' := fun _ => s)
         (fun q hq => by simp [Nat.lt_one_iff.1 hq])
-        (fun q hq => by simp [Nat.lt_one_iff.1 hq])] at h) (δ p)
+        (fun q hq => by simp [Nat.lt_one_iff.1 hq])] at h)
   refine parisiDerivSecondMoment_succ_sub_le_of_forall_mem_Icc hf hD hp ζ δ (fun z => ?_) x
   have h1 : ∀ q < 1, ζ (p + q) = ζ p := fun q hq => by rw [Nat.lt_one_iff.1 hq, add_zero]
   have h2 : ∀ q < 1, δ (p + q) = δ p := fun q hq => by rw [Nat.lt_one_iff.1 hq, add_zero]
