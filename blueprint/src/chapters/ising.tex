@@ -1792,6 +1792,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   the inverse factors gives $K$ in reversed indices.
 \end{proof}
 
+\begin{theorem}[Toeplitz determinants of a holomorphically factorized symbol converge]
+  \label{thm:toeplitz_holomorphic_symbol}
+  \lean{Complex.exists_tendsto_det_toeplitz_fourierCoeffOn}
+  \leanok
+  Let $F, G$ be holomorphic and nonvanishing on a disc of radius $R > 1$ with $F(0) = G(0) = 1$, and let
+  $a_k$ be the Fourier coefficients of $\theta \mapsto F(e^{i\theta}) G(e^{-i\theta})$. Then
+  $\det (a_{i-j})_{0 \le i, j \le n}$ converges as $n \to \infty$. This is the existence part of the strong
+  Szegő limit theorem (B\"ottcher and Silbermann, Chapter~10). The limit is not identified here.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:toeplitz_wiener_hopf}
+  The Taylor coefficients of $F, G, 1/F, 1/G$ decay geometrically by the Cauchy estimate, the series of
+  $F$ and $1/F$ are inverse, and $a_k = \sum_q \psi_q \varphi_{k+q}$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

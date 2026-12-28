@@ -16116,3 +16116,4 @@ PowerSeries.summable_norm_wienerHopf
 PowerSeries.det_toeplitz_factorized
 PowerSeries.exists_tendsto_det_toeplitz_factorized
 PowerSeries.det_coeffToeplitzRingHom
+Complex.exists_tendsto_det_toeplitz_fourierCoeffOn
