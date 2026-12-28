@@ -1181,7 +1181,8 @@ If $t^2K>1$, use $tX\le\frac{t^2K}4+\frac{X^2}K$, which gives $\mathbf E\,e^{tX}
 
 \begin{remark}[The equivalent forms of the sub-Gaussian property]\label{rem:vanhandel:subgaussian-forms}
 For $K=6\sigma^2$ and $A=2$ the constant is $(3+12\log2)\sigma^2<11.4\,\sigma^2$, which is smaller than the $18\sigma^2$ of the
-problem. The other parts of Problem~3.1 were proved before. Parts (a) and (c) are \texttt{HasSubgaussianMGF.integral\_sq\_le} and
+problem. The other parts of Problem~3.1 were proved before. Part (a) is in
+Theorem~\ref{thm:vanhandel:gaussian-sup-variance}. Parts (a), for a centered variable, and (c) are \texttt{HasSubgaussianMGF.integral\_sq\_le} and
 \texttt{HasSubgaussianMGF.measureReal\_abs\_ge\_le} in Tau Ceti. Part (f) follows from (c) and
 Lemma~\ref{lem:sg-tal:hop-tail-moment}. For (g), Tau Ceti bounds $\mathbf E\,e^{\delta\|Z\|^2}$ by $(1-\delta c)^{-1}$ if
 $\mathbf E\|Z\|^{2k}\le k!\,c^k$ for all $k$; with $c=4\sigma^2$ and $\delta=1/8\sigma^2$ the bound is $2$. If $X$ is
@@ -4650,6 +4651,215 @@ $L=\mu f\,\mu g$ by ergodicity, $-\langle Af,g\rangle=\mathcal E(f,g)$, and (2) 
 $\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b), for $f$
 and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
 \end{remark}
+
+\section{Generators, exponential laws and weak dependence (van Handel, Problems~2.6 and 2.8--2.10)}\label{sec:vanhandel:exponential-poincare}
+
+\begin{theorem}[Convex functions and the generator]\label{thm:vanhandel:convex-generator}
+  \lean{ProbabilityTheory.Kernel.ae_map_integral_le_integral,
+    ProbabilityTheory.Kernel.ae_hasSubgradientWithinAt_apply_le_of_tendstoInMeasure,
+    ProbabilityTheory.Kernel.ae_deriv_mul_le_of_tendstoInMeasure}
+  \leanok
+\litsource{van Handel, Problem~2.6(b) and~(c); the values in a Banach space and the subgradients are an extension}
+Let $E$ be a real Banach space, $s\subseteq E$ a closed set and $\varphi:s\to\mathbb R$ convex and continuous. Let $\mu$ be a measure and $f$ a function with
+values in $s$.
+\begin{enumerate}
+\item If $\kappa$ is a Markov kernel and $f$ and $\varphi\circ f$ are integrable for the measure $\mu\kappa$, then $\varphi(\kappa f)\le\kappa(\varphi\circ f)$
+  $\mu$-almost everywhere.
+\item Let $\kappa_n$ be Markov kernels and $a_n\ge0$ numbers, with the integrability in (1) for every $\kappa_n$. Suppose that
+  $a_n(\kappa_nf-f)\to F$ and $a_n(\kappa_n(\varphi\circ f)-\varphi\circ f)\to G$ in $\mu$-measure. Then for $\mu$-almost every $x$ we have $g(F(x))\le G(x)$
+  for every subgradient $g$ of $\varphi$ at the point $f(x)$.
+\item If in addition $E=s=\mathbb R$ and $\varphi$ is differentiable, then $\varphi'(f)\,F\le G$ $\mu$-almost everywhere.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) is Jensen's inequality for the probability measures $\kappa(x,\cdot)$. For (2) pass to a subsequence along which both sequences converge almost
+everywhere. By the definition of a subgradient and by (1),
+\[
+g\bigl(a_n(\kappa_nf-f)(x)\bigr)\le a_n\bigl(\varphi(\kappa_nf(x))-\varphi(f(x))\bigr)\le a_n\bigl(\kappa_n(\varphi\circ f)-\varphi\circ f\bigr)(x).
+\]
+Let $n\to\infty$. For (3) take $g=\varphi'(f(x))$.
+\end{proof}
+
+\begin{remark}
+For a Markov semigroup $P_t$ with generator $\mathscr L$ on $L^p(\mu)$ take $\kappa_n=P_{t_n}$ and $a_n=1/t_n$ with $t_n\downarrow0$. If $f$ and $\varphi(f)$ are in
+the domain, then both limits exist in $L^p(\mu)$, hence in measure, and (3) is the inequality $\mathscr L\varphi(f)\ge\varphi'(f)\mathscr Lf$ of
+Problem~2.6(c). Problem~2.6(a), $\mu(\mathscr Lf)=0$, is part of Theorem~\ref{thm:vanhandel:stationary-generator}.
+\end{remark}
+
+\begin{theorem}[The martingale of a Markov process]\label{thm:vanhandel:generator-martingale}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.sub_eq_integral_generator,
+    ProbabilityTheory.martingale_sub_integral_generator,
+    ProbabilityTheory.martingale_comp_sub_integral_generator_of_measurePreserving,
+    ProbabilityTheory.martingale_comp_sub_integral_generator_zeroAtInfty}
+  \leanok
+\litsource{van Handel, Problem~2.6(d); part (b) for Feller processes is an extension}
+Let $(X_t)_{t\ge0}$ be a progressively measurable process with the Markov property $\mathbf E[f(X_t)\mid\mathcal F_s]=(P_{t-s}f)(X_s)$ for $s\le t$, where $P_t$
+is a strongly continuous semigroup with generator $\mathscr L$. Assume one of the following.
+\begin{enumerate}
+\item[(a)] $X_t$ has the law $\mu$ for every $t$, and $P_t$ acts on $L^p(\mu)$, where $1\le p\le\infty$.
+\item[(b)] $P_t$ acts on the space $C_0(E)$ of continuous functions vanishing at infinity.
+\end{enumerate}
+Then $f(X_t)-\int_0^t\mathscr Lf(X_s)\,ds$ is a martingale for every $f\in\operatorname{Dom}(\mathscr L)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a continuous linear map $\varphi$ and $f\in\operatorname{Dom}(\mathscr L)$ the function $s\mapsto\varphi(P_sf)$ has the continuous derivative
+$\varphi(P_s\mathscr Lf)$, so $\varphi(P_tf-f)=\int_0^t\varphi(P_s\mathscr Lf)\,ds$. Let $s\le t$ and $A\in\mathcal F_s$, and take
+$\varphi(g)=\mathbf E[1_A\,g(X_s)]$. By the Markov property and Fubini's theorem
+\[
+\mathbf E\bigl[1_A(f(X_t)-f(X_s))\bigr]=\varphi(P_{t-s}f-f)=\int_0^{t-s}\varphi(P_u\mathscr Lf)\,du=\mathbf E\Bigl[1_A\int_s^t\mathscr Lf(X_u)\,du\Bigr].
+\]
+The proof uses only that the maps $f\mapsto f(X_t)$ from the space of observables to $L^1(\mathbf P)$ are uniformly bounded. The Lean statement
+\texttt{martingale\_sub\_integral\_generator} has this form and contains both cases.
+\end{proof}
+
+\begin{theorem}[The variance of the maximum of a Gaussian vector]\label{thm:vanhandel:gaussian-sup-variance}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.variance_le, ProbabilityTheory.IsGaussianProcess.variance_iSup_le,
+    LipschitzWith.variance_comp_multivariateGaussian_le}
+  \leanok
+\litsource{van Handel, Problem~2.8(a) and~(b), with Problem~3.1(a); countable index sets, the uniform norm and vectors which are not centered are an extension}
+\begin{enumerate}
+\item If $X-\mathbf EX$ is $\sigma^2$-subgaussian, then $\mathrm{Var}[X]\le\sigma^2$.
+\item Let $(X_t)_{t\in T}$ be a Gaussian process on a countable set $T$ whose paths are almost surely bounded above. If $\mathrm{Var}[X_t]\le c$ for every $t$,
+  then $\mathrm{Var}[\sup_tX_t]\le c$.
+\item Let $X$ be a Gaussian vector in $\mathbb R^n$ whose coordinates have variance at most $a$. If $|f(x)-f(y)|\le K\max_i|x_i-y_i|$, then
+  $\mathrm{Var}[f(X)]\le K^2a$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Compare the terms of second order in $\mathbf Ee^{\lambda(X-\mathbf EX)}\le e^{\lambda^2\sigma^2/2}$ at $\lambda=0$. (2) and (3) follow from (1), because the
+supremum and $f(X)$ are subgaussian with the variance proxies $c$ and $K^2a$. This is the Borell--TIS inequality, proved in Tau~Ceti.
+\end{proof}
+
+\begin{remark}[Problem~2.8]
+The notes derive Problem~2.8 from the Gaussian Poincar\'e inequality, Corollary~2.27, instead of concentration. That inequality is
+\texttt{ProbabilityTheory.memLp\_and\_variance\_le\_integral\_norm\_fderiv\_sq\_stdGaussian} for locally Lipschitz functions. Part (a) of the problem, for
+a function which is $L$-Lipschitz for the Euclidean norm, follows from it because $\|\nabla f\|\le L$. The proof in part (c), by the central limit theorem and
+random signs, is \texttt{ProbabilityTheory.variance\_gaussianReal\_le\_integral\_sq\_deriv\_of\_bounded} in dimension one. For independent standard
+Gaussian variables the variance of the maximum is much smaller than in (2): it is at most $4/(2+\log n)$, by \texttt{ProbabilityTheory.variance\_iSup\_stdGaussian\_le}.
+\end{remark}
+
+\begin{theorem}[A weighted Poincar\'e inequality on the line]\label{thm:vanhandel:weighted-poincare}
+  \lean{ProbabilityTheory.evariance_le_lintegral_sq_mul_tail, ProbabilityTheory.evariance_le_setLIntegral_deriv_sq_mul}
+  \leanok
+\litsource{not stated in van Handel; it is used here for Problem~2.9(a)}
+Let $\mu$ be a probability measure on $\mathbb R$ with a finite first moment and mean $m$, which lives on an interval $I$. Put
+$w(s)=\int_{[s,\infty)}(x-m)\,\mu(dx)$. If $f$ is differentiable on $I$ and $w\le v$ for a positive continuous function $v$ on $I$, then
+\[
+\mathrm{Var}_\mu[f]\le\int_If'(s)^2\,v(s)\,ds .
+\]
+Both sides may be infinite.
+\end{theorem}
+\begin{proof}
+  \leanok
+If the right side is finite, then $f'$ is integrable on compact subintervals of $I$. By the Cauchy--Schwarz inequality
+$(f(x)-f(y))^2\le|x-y|\int_{[x\wedge y,x\vee y]}f'(s)^2\,ds$. Integrate over $x$ and $y$ with respect to $\mu\otimes\mu$. The left side becomes
+$2\,\mathrm{Var}_\mu[f]$, and $\iint_{y\le s\le x}(x-y)\,\mu(dx)\,\mu(dy)=w(s)$ up to the choice of the end points, which matters only for countably many $s$.
+\end{proof}
+
+\begin{theorem}[Gamma and exponential laws, with a weight]\label{thm:vanhandel:gamma-poincare}
+  \lean{ProbabilityTheory.setIntegral_Ici_sub_mean_gammaMeasure,
+    ProbabilityTheory.evariance_le_lintegral_id_mul_deriv_sq_gammaMeasure,
+    ProbabilityTheory.evariance_le_lintegral_id_mul_deriv_sq_expMeasure,
+    ProbabilityTheory.integral_mul_generator_gammaMeasure}
+  \leanok
+  \uses{thm:vanhandel:weighted-poincare}
+\litsource{van Handel, Problem~2.9(a) and~(c), for the exponential law and with the constant $2$ in part (a)}
+Let $\xi$ have the Gamma law with shape $a>0$ and rate $r>0$; the exponential law is the case $a=1$.
+\begin{enumerate}
+\item For every function $f$ which is differentiable on $(0,\infty)$,
+\[
+\mathrm{Var}[f(\xi)]\le\frac1r\,\mathbf E\bigl[\xi f'(\xi)^2\bigr],
+\]
+with equality for $f(x)=x$.
+\item Let $\mathscr Lg=xg''+(a-rx)g'$. If $f$, $f'$, $g'$ and $g''$ are bounded on $(0,\infty)$, then $\mathbf E[f(\xi)\mathscr Lg(\xi)]=-\mathbf E[\xi f'(\xi)g'(\xi)]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p$ be the density. Then $(s\,p(s))'=(a-rs)\,p(s)$. So the weight in Theorem~\ref{thm:vanhandel:weighted-poincare} is
+$w(s)=\int_s^\infty(x-a/r)\,p(x)\,dx=s\,p(s)/r$, which gives (1). For (2) integrate $f\,(xpg')'$ by parts; the boundary terms vanish.
+\end{proof}
+
+\begin{remark}[The constant in Problem~2.9(a)]
+The notes have $\mathrm{Var}[f(\xi)]\le2\,\mathbf E[\xi f'(\xi)^2]$ for the exponential law with rate one. The constant $1$ is enough, and it is the best one, because
+$\mathrm{Var}[\xi]=1=\mathbf E[\xi]$. The generator in Problem~2.9(c) is $2\mathscr L$ for $a=r=1$, so its Dirichlet form is $\mathcal E(f,f)=2\,\mathbf E[\xi f'(\xi)^2]$.
+\end{remark}
+
+\begin{theorem}[A lower bound on the hazard rate]\label{thm:vanhandel:hazard-poincare}
+  \lean{ProbabilityTheory.setLIntegral_sub_sq_le_of_measure_Ici_le, ProbabilityTheory.evariance_le_lintegral_deriv_sq_of_tail_le}
+  \leanok
+\litsource{generalization of van Handel, Problem~2.9(b)}
+Let $\mu$ be a probability measure on an interval $I$ with a density of at least $q$, and let $m\in I$ and $c<\infty$. Suppose that $\mu([s,\infty))\le c\,q(s)$ for
+$s>m$ and $\mu((-\infty,s])\le c\,q(s)$ for $s<m$, where $s\in I$. Then
+\[
+\mathrm{Var}_\mu[f]\le4c^2\int f'(x)^2\,\mu(dx)
+\]
+for every $f$ which is continuous on $I$ and differentiable at the points of $I$ other than $m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $g=f-f(m)$. It is enough to bound $\int g^2\,d\mu$, separately above and below $m$. Above $m$ we have $g(x)^2\le2\int_m^x|gg'|\,ds$, so
+\[
+\int_{x>m}g^2\,d\mu\le2\int_{s>m}|gg'|\,\mu([s,\infty))\,ds\le2c\int_{s>m}|gg'|\,d\mu\le2c\Bigl(\int_{x>m}g^2\,d\mu\Bigr)^{1/2}\Bigl(\int_{x>m}g'^2\,d\mu\Bigr)^{1/2} .
+\]
+If $\int_{x>m}g^2\,d\mu$ is finite, divide by its square root. In general apply the argument on bounded parts of $I$ first.
+\end{proof}
+
+\begin{theorem}[Exponential laws, without a weight]\label{thm:vanhandel:exponential-poincare}
+  \lean{ProbabilityTheory.evariance_le_lintegral_deriv_sq_expMeasure, ProbabilityTheory.evariance_le_lintegral_deriv_sq_laplaceMeasure,
+    MeasureTheory.integral_Ioi_mul_deriv_mul_add_of_abs_le, ProbabilityTheory.integral_mul_generator_expMeasure,
+    ProbabilityTheory.integral_mul_generator_laplaceMeasure}
+  \leanok
+  \uses{thm:vanhandel:hazard-poincare}
+\litsource{van Handel, Problem~2.9(b) and~(d), for $r=1$, $b=1$ and $a=0$}
+\begin{enumerate}
+\item If $\xi$ has the exponential law with rate $r$, then $\mathrm{Var}[f(\xi)]\le\frac4{r^2}\,\mathbf E[f'(\xi)^2]$ for every $f$ which is continuous on
+  $[0,\infty)$ and differentiable on $(0,\infty)$.
+\item If $\xi$ has the density $\frac1{2b}e^{-|x-a|/b}$, then $\mathrm{Var}[f(\xi)]\le4b^2\,\mathbf E[f'(\xi)^2]$ for every continuous $f$ which is
+  differentiable away from $a$.
+\item Let $f$ and $h$ be bounded and continuous, with bounded derivatives away from the points $0$ in (1) and $a$ in (2). For the law in (1),
+  $\mathbf E[f(\xi)(h'(\xi)-rh(\xi))]=-rf(0)h(0)-\mathbf E[f'(\xi)h(\xi)]$. For the law in (2),
+  $\mathbf E[f(\xi)(h'(\xi)-\tfrac1b\operatorname{sign}(\xi-a)h(\xi))]=-\mathbf E[f'(\xi)h(\xi)]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1) and (2) apply Theorem~\ref{thm:vanhandel:hazard-poincare} with $c=1/r$ and $c=b$: both tails are equal to $c$ times the density. For (3) integrate by parts on
+each half-line. For the law in (2) the boundary terms at $a$ cancel.
+\end{proof}
+
+\begin{remark}
+With $h=g'$ part (3) shows that the Dirichlet form of the generator $\mathscr Lg=g''-\operatorname{sign}(x)g'$ of Problem~2.9(d) is $\mathbf E[f'g']$. For the
+one-sided law it is the Dirichlet form of the Brownian motion with drift $-r$ which is reflected at $0$; the condition $g'(0)=0$ removes the boundary term. The
+existence of the diffusions is not formalized: the statements concern their generators.
+\end{remark}
+
+\begin{theorem}[Poincar\'e inequality for weakly dependent variables]\label{thm:vanhandel:dobrushin-poincare}
+  \lean{MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_of_abs_sub_le, Real.le_mul_of_sq_le_mul_two_mul,
+    ProbabilityTheory.one_sub_mul_variance_le_sum_integral_variance,
+    ProbabilityTheory.one_sub_spectralRadius_mul_variance_le_sum_integral_variance}
+  \leanok
+\litsource{van Handel, Problem~2.10, for random signs; the general spaces and the weights are an extension}
+Let $X=(X_1,\dots,X_n)$ be a random vector with values in a product of measurable spaces, and let $\kappa_i(x,\cdot)$ be the conditional law of $X_i$ given the other
+coordinates. Suppose that $\sup_A|\kappa_i(x,A)-\kappa_i(y,A)|\le C_{ij}$ whenever $x$ and $y$ differ only in the coordinate $j$. Then
+\[
+\bigl(1-\rho(C)\bigr)\,\mathrm{Var}[f(X)]\le\mathbf E\Bigl[\sum_{i=1}^n\mathrm{Var}\bigl[f(X)\mid(X_k)_{k\ne i}\bigr]\Bigr]
+\]
+for every square-integrable $f$, where $\rho(C)$ is the spectral radius. More generally $\rho(C)$ can be replaced by any $r$ for which there are weights $v_i>0$ with
+$\sum_iv_iC_{ij}\le rv_j$ for every $j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K_if(x)=\int f\,\kappa_i(x,dx_i)$ be the conditional mean and $T=\sum_iK_i$. The operator $T$ is symmetric in $L^2(\mu)$, and the right side is
+$\langle nf-Tf,f\rangle$. Let $f$ be bounded with mean zero, and let $d_j(f)$ be the largest change of $f$ when the coordinate $j$ changes. Then
+$d_j(K_if)\le d_j(f)+C_{ij}d_i(f)$ for $j\ne i$ and $d_i(K_if)=0$. So if $d_j(f)\le Mv_j$ for every $j$, then $d_j(Tf)\le(n-1+r)Mv_j$ for every $j$. By
+induction $a_m=\langle T^mf,f\rangle\le K(n-1+r)^m$ with a constant $K$ that depends on $f$. Since $T$ is symmetric, $a_m^2\le a_0a_{2m}$, and this removes the
+constant: $a_1\le(n-1+r)a_0$, which is the claim. Truncation gives the statement for every square-integrable $f$. For the spectral radius take
+$r>\rho(C)$ with weights from the Neumann series of $C$, and let $r\to\rho(C)$.
+\end{proof}
 
 \section{Local Poincar\'e inequalities (van Handel, Theorem~2.35)}\label{sec:vanhandel:bakry-emery}
 
@@ -10335,6 +10545,22 @@ The entropy under a product measure is at most the sum of the expected entropies
 \begin{proof}
   \leanok
 See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Kantorovich--Rubinstein duality]\label{thm:vanhandel:kantorovich-rubinstein}
+  \lean{TauCeti.wassersteinEDist_one_eq_iSup, TauCeti.wassersteinEDist_triangle, TauCeti.wassersteinEDist_comm,
+    TauCeti.wassersteinEDist_eq_zero_iff}
+  \leanok
+\litsource{van Handel, Theorem~4.13 and Problem~4.3, which are stated for every separable metric space}
+Let $X$ be a separable metric space whose Borel sets form a standard Borel space, for example a Polish space. For probability measures $\mu$ and $\nu$ on $X$ with finite first moments
+\[
+\inf_{M\in\mathcal C(\mu,\nu)}\mathbf E_M[d(X,Y)]=\sup_f\Bigl(\int f\,d\mu-\int f\,d\nu\Bigr),
+\]
+where the supremum is over the $1$-Lipschitz functions. The left side is a metric on these measures.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti. As in the notes, the proof approximates the two measures by measures on finite sets.
 \end{proof}
 
 Also available, outside the import closure of this library: the Herbst argument

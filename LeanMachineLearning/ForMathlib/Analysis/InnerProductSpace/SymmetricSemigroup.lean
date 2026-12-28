@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
 
 /-!
 # Semigroups of symmetric operators
@@ -64,33 +65,10 @@ theorem norm_apply_le_norm_mul_exp (hS : ∀ a b x, S (a + b) x = S a (S b x))
     have key : inner 𝕜 (S u x) (S u x) = inner 𝕜 x (S (u + u) x) := by rw [hsymm, ← hS]
     rw [norm_sq_eq_re_inner (𝕜 := 𝕜), key]
     exact (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
-  rcases (norm_nonneg x).eq_or_lt with hx | hx
-  · have h0 : ‖S t x‖ ^ 2 ≤ 0 := (hdouble t).trans_eq (by rw [← hx, zero_mul])
-    rw [← hx, zero_mul]
-    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm h0 (sq_nonneg _)) |>.le
-  have hiter (n : ℕ) : (‖S t x‖ / ‖x‖) ^ 2 ^ n ≤ ‖S (2 ^ n • t) x‖ / ‖x‖ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, pow_mul]
-      refine (pow_le_pow_left₀ (by positivity) ih 2).trans ?_
-      rw [div_pow, div_le_div_iff₀ (by positivity) hx]
-      refine (mul_le_mul_of_nonneg_right (hdouble (2 ^ n • t)) hx.le).trans_eq ?_
-      rw [← add_nsmul, ← mul_two]
-      ring
-  have hr : ‖S t x‖ / ‖x‖ * exp (φ t) ≤ 1 := by
-    by_contra! hr
-    obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (K / ‖x‖) hr
-    refine (hm.trans_le (pow_le_pow_right₀ hr.le Nat.lt_two_pow_self.le)).not_ge ?_
-    rw [mul_pow, ← exp_natCast_mul]
-    refine (mul_le_mul_of_nonneg_right (hiter m) (exp_nonneg _)).trans ?_
-    rw [div_mul_eq_mul_div]
-    gcongr
-    refine (mul_le_mul_of_nonneg_right (h _) (exp_nonneg _)).trans_eq ?_
-    have hcancel : exp (-φ (2 ^ m • t)) * exp (((2 ^ m : ℕ) : ℝ) * φ t) = 1 := by
-      simp [← exp_add]
-    rw [mul_assoc, hcancel, mul_one]
-  rw [div_mul_eq_mul_div, div_le_one hx, ← le_div_iff₀ (exp_pos _)] at hr
-  simpa [div_eq_mul_inv, exp_neg] using hr
+  have h1 := Real.le_mul_of_sq_le_mul_two_mul (a := fun m : ℕ => ‖S (m • t) x‖) (c := ‖x‖) (K := K)
+    (r := exp (-φ t)) (norm_nonneg x) (exp_nonneg _)
+    (fun m => (hdouble (m • t)).trans_eq (by rw [two_mul, add_nsmul]))
+    fun m => (h _).trans_eq (by rw [map_nsmul, nsmul_eq_mul, ← mul_neg, exp_natCast_mul])
+  simpa [mul_comm] using h1
 
 end LinearMap

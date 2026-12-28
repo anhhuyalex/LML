@@ -88,6 +88,11 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
 | The Gaussian law is the only law invariant under `P_t`, for one `t > 0` (Problem 9.6(a)) | `ProbabilityTheory.invariant_ouKernel_iff_eq_stdGaussian`, `…Kernel.Invariant.eq_of_forall_tendsto` | `ForMathlib/Probability/OrnsteinUhlenbeck/Stationary.lean` |
 | A measure is stationary iff `∫ L f dμ = 0` on the domain of the generator, for Feller semigroups (Problem 9.6(b)); invariant continuous linear maps of a semigroup | `ProbabilityTheory.Kernel.forall_invariant_iff_integral_generator_eq_zero`, `…StronglyContinuousSemigroup.comp_eq_iff_forall_generator` | `ForMathlib/Probability/Kernel/FellerStationary.lean`, `ForMathlib/Analysis/Semigroups/InvariantMap.lean` |
+| Jensen's inequality for Markov kernels and the generator, every subgradient, values in a Banach space (Problem 2.6(b), (c)) | `ProbabilityTheory.Kernel.ae_hasSubgradientWithinAt_apply_le_of_tendstoInMeasure`, `…ae_deriv_mul_le_of_tendstoInMeasure` | `ForMathlib/Probability/Kernel/ConvexGenerator.lean` |
+| The martingale `f (X t) - ∫ L f (X s) ds` for stationary and Feller processes (Problem 2.6(d)) | `ProbabilityTheory.martingale_sub_integral_generator` and two corollaries | `ForMathlib/Probability/Martingale/Generator.lean` |
+| Variance of the supremum of a Gaussian process (Problem 2.8(b)); variance at most the variance proxy (Problem 3.1(a)) | `ProbabilityTheory.IsGaussianProcess.variance_iSup_le`, `…HasSubgaussianMGF.variance_le` | `ForMathlib/Probability/Distributions/Gaussian/SupremumVariance.lean`, `…/Moments/SubGaussian/Variance.lean` |
+| Poincaré inequalities of the Gamma, exponential and Laplace laws and the Dirichlet forms (Problem 2.9), from a weighted inequality on the line and from a bound on the hazard rate | `ProbabilityTheory.evariance_le_setLIntegral_deriv_sq_mul`, `…evariance_le_lintegral_deriv_sq_of_tail_le` | `ForMathlib/Probability/Moments/{WeightedPoincareReal,HazardRatePoincare}.lean`, `…/Distributions/{GammaPoincare,LaplacePoincare}.lean` |
+| Poincaré inequality for weakly dependent variables (Problem 2.10), any measurable spaces | `ProbabilityTheory.one_sub_spectralRadius_mul_variance_le_sum_integral_variance` | `ForMathlib/Probability/DobrushinPoincare.lean` |
 | Nelson's theorem (Theorem 8.9 with Example 8.13) for every function, real or with values in a normed space | `ProbabilityTheory.eLpNorm_integral_ouKernel_le_eLpNorm`, `…eLpNorm_ouSemigroup_le_eLpNorm_of_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Hypercontractivity.lean` |
 | Derivative of an `Lᵖ` norm with a moving exponent, on any finite measure space; Gross's criterion; extension of kernel bounds from bounded functions to all functions | `MeasureTheory.hasDerivWithinAt_lpNorm_ofReal`, `…antitoneOn_lpNorm_ofReal`, `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc` | `ForMathlib/MeasureTheory/Function/LpNormDerivative.lean`, `ForMathlib/Probability/Kernel/HypercontractiveExtension.lean` |
 | Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
@@ -579,6 +584,18 @@ LML: the mean form with the empirical Rademacher complexity
   false: `exists_isCompact_rpow_le_integral_of_isMinOn_empiricalMean` has a compact class and a probability which tends to one.
   Sample sizes along a sequence are enough for this; a lower bound for every large `n` would need scales which are not so sparse.
 
+* Problem 2.6(d) is proved for any Banach space of observables which is mapped to `L¹(P)` by uniformly bounded maps; the
+  stationary and the Feller case are corollaries.
+* Problem 2.9(a) has the constant `2` in the notes; `1` is enough and is sharp (`f x = x`).
+* Problem 2.9(c), (d): only the generators are used; the diffusions need stochastic calculus.
+* Problem 2.10: Tau Ceti's Glauber kernel is for countable alphabets, so the conditional laws are given as Markov kernels.
+  The bound for the total variation has a factor `2`, because `tvDist` is the total mass of the difference.
+* `lintegral_prod_sq_sub_eq_two_mul_evariance` already gives twice the variance as a double integral; the weighted inequality uses it.
+* `HasSubgaussianMGF.variance_le` replaced the same three lines in `BinPacking.lean`, `DistanceToHalfCube.lean` and
+  `SideChannelVariance.lean`.
+* Octo and Lean Explore searches on 2026-12-27 for the exponential Poincaré inequality, integration by parts for densities, the
+  martingale of a generator, Jensen for kernels and the variance of a Gaussian maximum found no duplicates.
+
 ## To do
 
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
@@ -596,6 +613,10 @@ LML: the mean form with the empirical Rademacher complexity
    several areas and one blueprint entry, so it is replaced in a separate change on `main`.
 
 ## Duplicates and generalizations still open
+
+* `tendsto_variance_clamp` (private, `DobrushinPoincare.lean`) overlaps `MeasureTheory.tendsto_integral_sq_sub_truncation` and a
+  private lemma of `AMPCompressedSensingTruncation.lean` (the last file belongs to another project).
+* The private `memLp_two_of_lipschitzWith` of `VarianceRepresentation.lean` has a counterpart in the covariance potential file.
 
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.
