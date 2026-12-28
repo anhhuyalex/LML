@@ -9,9 +9,11 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -101,11 +103,7 @@ theorem exists_pos_forall_le_stepPathConjugate_magnetization {V : (ℝ → ℝ) 
     ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
       (((hlim u hu).sub (hmφ.pow 2)).div (tendsto_const_nhds.sub (hmφ.pow 2))
         (sub_pos.2 hs1).ne').max tendsto_const_nhds)
-  have hle := stepPathConjugate_le_of_ae_tendsto
-    (Ln := fun n k ζ h => magnetizationFieldFunctional k ζ h (m (φ n)))
-    (L := fun k ζ h => magnetizationFieldFunctional k ζ h s)
-    (fun {k ζ g} _ => ((continuousOn_magnetizationFieldFunctional k ζ g).continuousAt
-      (isOpen_Ioo.mem_nhds (abs_lt.1 hs))).tendsto.comp hmφ)
+  have hle := stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto (abs_lt.1 hs) hmφ
     (fun n => hq (φ n)) ((ae_restrict_mem measurableSet_Ioo).mono hlim)
     ((continuous_coe_real_ereal.tendsto _).comp (hVlim.const_sub (c - ε)))
     (.of_forall fun n => (hlt (φ n)).le)
@@ -160,15 +158,6 @@ private theorem exists_forall_abs_activationAt_sub_le (hu : ∀ p, Differentiabl
     rw [h1, h1, sub_zero, abs_zero]
     positivity
 
-/-- Young's inequality `b |x| ≤ a x² + b² / (4 a)`. -/
-private theorem mul_abs_le_mul_sq_add (ha : 0 < a) (b x : ℝ) :
-    b * |x| ≤ a * x ^ 2 + b ^ 2 / (4 * a) := by
-  have h : a * x ^ 2 + b ^ 2 / (4 * a) - b * |x| = (2 * a * |x| - b) ^ 2 / (4 * a) := by
-    rw [← sq_abs x]
-    field_simp
-    ring
-  linarith [(by positivity : 0 ≤ (2 * a * |x| - b) ^ 2 / (4 * a))]
-
 /-- **The free energy at the overlap `s`, with a penalty, is a lower bound for the free energy of
 the configurations with an overlap `R` near `s`,** for given patterns. For `|R - s| ≤ ρ` the penalty
 `a (R - s)²` per spin compensates the change of the overlap in the Lipschitz function `u`. For the
@@ -209,7 +198,10 @@ private theorem log_sum_exp_penalty_le {N M : ℕ} (hN : N ≠ 0)
     have h3 : (M : ℝ) * (C * |t - s|) ≤ N * (a * (t - s) ^ 2 + (r * C) ^ 2 / (4 * a)) := by
       calc _ ≤ r * N * (C * |t - s|) := mul_le_mul_of_nonneg_right hM' (by positivity)
         _ = N * (r * C * |t - s|) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left (mul_abs_le_mul_sq_add ha _ _) hN'.le
+        _ ≤ N * ((2 * a * |t - s| ^ 2 + (2 * a)⁻¹ * (r * C) ^ 2) / 2) := by
+            rw [mul_comm (r * C)]
+            exact mul_le_mul_of_nonneg_left (mul_le_half_mul_add_inv_mul (by positivity)) hN'.le
+        _ = _ := by rw [sq_abs]; field_simp; ring
     linarith
   · have h1 := le_of_abs_le (abs_residualEnergy_le hu τ σ.val x)
     have h2 : -(M * B) ≤ ∑ i, resampledEnergy[N, activationAt[u, s], τ] σ₀ (x i) := by

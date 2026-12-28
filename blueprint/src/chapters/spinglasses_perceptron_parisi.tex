@@ -3694,9 +3694,10 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
         SpinGlasses.stepPathConjugate_le_of_forall_integral_le,
         SpinGlasses.exists_subseq_isMonotonePath_tendsto,
         SpinGlasses.stepPathConjugate_le_of_ae_tendsto,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto,
         SpinGlasses.stepPathConjugate_le_of_tendsto_comp}
   \leanok
-  \uses{def:pp:functionals, def:pp:monotone-path}
+  \uses{def:pp:functionals, def:pp:monotone-path, thm:pp:magnetization-partitions}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare OpenAI 2026,
 proof of Proposition~7.2}
 Let $L$ and $L_n$ be functionals of step paths with $L_n(h)\to L(h)$ for every step path $h$, and let $S$ and $S_n$ be
@@ -3704,13 +3705,13 @@ their conjugates. A useful case is $L_n=L=\ell$, where $S_n=S$ is the Ising entr
 \begin{enumerate}
 \item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
 \item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
-\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$.
+\item If nondecreasing paths $q_n$ with values in $[0,T]$ converge to $q$ almost everywhere on $(0,1)$, then $S(q)\le\lim c_n$ for all convergent $c_n\ge S_n(q_n)$. In particular, let $S^m$ be the conjugate at the magnetization $m$ of Theorem~\ref{thm:pp:magnetization-partitions}. If $m_n\to m\in(-1,1)$, then $S^m(q)\le\lim c_n$ for all convergent $c_n\ge S^{m_n}(q_n)$.
 \item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S_n(\rho_n)\to c$, then $S(p)\le c$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
+(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) For every step path $h$, $L(h)+\frac12\int hq$ is the limit of $L_n(h)+\frac12\int hq_n\le c_n$. Take the supremum over $h$. For the case $L_n=G_{m_n}$ use that $G_m(h)$ is continuous in $m$ (Theorem~\ref{thm:pp:magnetization-partitions}(3)). (4) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$, and $S(\rho)\le c$ by (3).
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
@@ -5974,8 +5975,7 @@ Let $f(\theta,z,y)$ be measurable, and let $a(\theta,z)$ be integrable. Suppose 
 \end{proof}
 
 \begin{theorem}[The variational value is continuous in the overlap]\label{thm:pp:teacher-value-continuous}
-  \lean{SpinGlasses.tendsto_integral_abs_teacher_sub,
-        SpinGlasses.IsTeacherActivation.continuousAt_teacherParisiValue,
+  \lean{SpinGlasses.IsTeacherActivation.continuousAt_teacherParisiValue,
         SpinGlasses.IsTeacherActivation.continuousOn_teacherParisiValue,
         SpinGlasses.abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le,
         SpinGlasses.eventually_overlapSlice_nonempty_of_mem_nhds,
@@ -5984,7 +5984,7 @@ Let $f(\theta,z,y)$ be measurable, and let $a(\theta,z)$ be integrable. Suppose 
         ProbabilityTheory.integral_log_real_count_tilted_setOf,
         SpinGlasses.IsTeacherActivation.tendsto_integral_log_gibbs_overlap_mem}
   \leanok
-  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, thm:pp:teacher-most-overlaps}
+  \uses{thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit, thm:pp:teacher-most-overlaps, thm:pp:teacher-integrable-lower-bound}
 \litsource{No source found for this statement}
 Let $f$ be an activation as in Theorem~\ref{thm:pp:teacher-unbounded}, for example a bounded measurable function, and let $M_N/N\to\alpha>0$. Let $P(s)$ and $F_I$ be as in Theorem~\ref{thm:pp:teacher-overlap-limit}.
 \begin{enumerate}
@@ -5999,11 +5999,11 @@ So $L-P$ is the rate function of the overlap with the teacher, for the mean loga
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{(1) for bounded $f$.} Put $f_t=f(\theta,z,tz+\sqrt{1-t^2}\,G)$. Then $\mathbb E|f_t-f_s|\to0$ as $t\to s$. This holds for continuous functions by dominated convergence, and for measurable functions because the law of $tz+\sqrt{1-t^2}\,G$ for fixed $z$ converges in total variation. So the mean values of the recursion at the overlaps $t$ and $s$ differ by at most $e^{2\|f\|_\infty}\mathbb E|f_t-f_s|$, uniformly in the path. For a fixed function of the residual field, the infimum over the paths is lower semicontinuous in the magnetization, by compactness of the set of monotone paths. Together this gives $\liminf_{t\to s}P(t)\ge P(s)$.
+\emph{(1).} By Theorem~\ref{thm:pp:teacher-integrable-lower-bound}(1), $P$ is lower semicontinuous at $s$. It remains to show that $\limsup_{t\to s}P(t)\le P(s)$. First let $f$ be bounded.
 
 Suppose that $P(t)>P(s)+\varepsilon$ for some overlaps $t$ arbitrarily close to $s$. For each of them, Theorem~\ref{thm:pp:teacher-overlap-limit}(2) gives $\frac1N\mathbb EF_{[t,t+2/N]}\ge\log2+P(t)-\varepsilon/2$ for large $N$. By a diagonal argument there are $t_N\to s$ of this kind with this inequality at the size $N$, for all large $N$. This contradicts Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for the closed set $\{s\}$ and the sets $[t_N,t_N+2/N]$.
 
-\emph{(1) in general.} If a bounded function replaces $f$ near $s$ with a mean error of at most $\delta$, then the two variational values differ by at most $\alpha\delta$ at all overlaps near $s$.
+If $f$ is not bounded, but a bounded function replaces $f$ near $s$ with a mean error of at most $\delta$, then the two variational values differ by at most $\alpha\delta$ at all overlaps near $s$.
 
 \emph{(2).} Let $f$ be bounded. By (1) the supremum of $P$ over $\overline I$ is equal to the supremum over $I$, and to the supremum over the interior of $I$. The upper bound is Theorem~\ref{thm:pp:teacher-overlap-limit}(1) for $\overline I$. For the lower bound choose an interior point $s$ of $I$ with $P(s)$ close to the supremum. Then $[s,s+2/N]\subset I$ for large $N$. The general case follows by replacement, as in Theorem~\ref{thm:pp:teacher-unbounded}.
 

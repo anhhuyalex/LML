@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLo
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
 
 /-!
 # The variational value is a continuous function of the overlap with the teacher
@@ -17,8 +18,8 @@ The Parisi formula with a teacher contains the variational value `teacherParisiV
 each overlap `s ∈ (-1, 1)` with the teacher. This file shows that it is continuous in `s`, also if
 the activation function `f` is discontinuous. The two halves of the proof are different.
 
-* *Lower semicontinuity.* The energy of one pattern is continuous in the mean as a function of the
-  overlap, because the field of a configuration has a density. The infimum over the paths is lower
+* *Lower semicontinuity.* This is `lowerSemicontinuousWithinAt_teacherParisiValue`, which holds for
+  all activation functions with the integrability conditions. The infimum over the paths is lower
   semicontinuous by a compactness argument.
 * *Upper semicontinuity.* The value at `t` is the limit of the free energy of the configurations
   with an overlap in `[t, t + 2 / N]`. If the values at `t → s` stayed above the value at `s`, then
@@ -53,72 +54,6 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
-
-/-- **The energy of one pattern is continuous in the mean as a function of the overlap.** The type
-`θ`, the field `z` of the teacher and the residual field `y` are fixed, and the overlap `t` tends to
-`s ∈ (-1, 1)`. The bounded function `f` need not be continuous. -/
-theorem tendsto_integral_abs_teacher_sub
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hs : s ∈ Ioo (-1) 1) :
-    Tendsto (fun t => ∫ θ, ∫ y, |f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) -
-      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)| ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1))
-        (𝓝 s) (𝓝 0) := by
-  have hs0 : √(1 - s ^ 2) ≠ 0 :=
-    (Real.sqrt_pos.2 (sub_pos.2 ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)))).ne'
-  have hb (θ : Θ × ℝ) (t y : ℝ) : ‖|f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) -
-      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)|‖ ≤ C + C := by
-    rw [Real.norm_eq_abs, abs_abs]
-    exact (abs_sub _ _).trans (add_le_add (hC _ _ _) (hC _ _ _))
-  have h := tendsto_integral_filter_of_dominated_convergence (μ := ν.prod (gaussianReal 0 1))
-    (l := 𝓝 s) (f := fun _ => 0) (fun _ => (C : ℝ) + C)
-    (F := fun t θ => ∫ y, |f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) -
-      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)| ∂gaussianReal 0 1)
-    (.of_forall fun t => (continuous_abs.measurable.comp ((measurable_uncurry_overlap hf t).sub
-      (measurable_uncurry_overlap hf s))).stronglyMeasurable
-        |>.integral_prod_right'.aestronglyMeasurable)
-    (.of_forall fun t => ae_of_all _ fun θ => by
-      simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (ae_of_all _ (hb θ t)))
-    (integrable_const _) (ae_of_all _ fun θ => ?_)
-  · simpa using h
-  · refine tendsto_integral_abs_comp_add_mul_sub_gaussianReal
-      ((tendsto_id (x := 𝓝 s)).mul_const θ.2) ?_ hs0 (g := f θ.1 θ.2)
-        (hf.comp (by fun_prop : Measurable fun x : ℝ => (θ.1, θ.2, x))) (hC _ _)
-    exact ((tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_id.pow 2)).sqrt
-
-/-- Lower semicontinuity of the variational value for bounded activation functions. The density `α`
-is arbitrary. -/
-private theorem eventually_teacherParisiValue_sub_le
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hs : s ∈ Ioo (-1) 1) (α : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ t in 𝓝 s, teacherParisiValue ν f α s - ε ≤ teacherParisiValue ν f α t := by
-  have hFm (t : ℝ) := measurable_uncurry_overlap hf t
-  obtain ⟨ρ, hρ, -, h⟩ := exists_pos_forall_le_stepPathConjugate_magnetization
-    ((isPathContinuous_integral_monotonePathRecursion (ν := ν.prod (gaussianReal 0 1)) (hFm s)
-      fun θ y => hC θ.1 θ.2 _).const_mul α) (abs_lt.2 hs) (c := teacherParisiValue ν f α s)
-    (fun q hq => by
-      rw [EReal.coe_sub]
-      refine (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).2 ?_
-      rw [(coe_teacherParisiValue_and_mem_Icc (ν := ν) (α := α) hf hC hs).1, add_comm]
-      exact iInf₂_le q hq) (half_pos hε)
-  have h0 := ((tendsto_integral_abs_teacher_sub (ν := ν) hf hC hs).const_mul
-    (|α| * Real.exp (2 * C))).eventually_le_const (u := ε / 2) (by simpa using half_pos hε)
-  filter_upwards [Metric.closedBall_mem_nhds s hρ, h0, isOpen_Ioo.mem_nhds hs] with t ht hd ht1
-  rw [← EReal.coe_le_coe_iff, (coe_teacherParisiValue_and_mem_Icc (ν := ν) hf hC ht1).1]
-  refine le_iInf₂ fun q hq => ?_
-  have hq' := hq.max_sub_div ((sq_lt_one_iff_abs_lt_one t).2 (abs_lt.2 ht1))
-  have hrep := isActivationReplacement_of_abs_le (ν := ν.prod (gaussianReal 0 1)) (hFm t) (hFm s)
-    (fun p y => hC _ _ _) (fun p y => hC _ _ _)
-  have h1 := hrep.abs_integral_monotonePathRecursion_sub_le (.of_abs_le (hFm t) fun p y => hC _ _ _)
-    (.of_abs_le (hFm s) fun p y => hC _ _ _) hq'
-  rw [integral_prod _ hrep.integrable] at h1
-  simp only [uncurry_apply_pair, integral_const_mul] at h1
-  have h2 := (mul_le_mul_of_nonneg_left h1 (abs_nonneg α)).trans_eq (mul_assoc _ _ _).symm
-  rw [← abs_mul, mul_sub] at h2
-  rw [add_comm]
-  refine (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).1 ?_
-  rw [← EReal.coe_sub]
-  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (h t ht q hq)
-  linarith [(abs_le.1 (h2.trans hd)).2]
 
 /-- Upper semicontinuity of the variational value for bounded activation functions. If the values
 at overlaps `t → s` were larger than the value at `s`, then for a sequence `t N → s` the free energy
@@ -173,9 +108,12 @@ theorem IsTeacherActivation.continuousAt_teacherParisiValue
     refine (abs_teacherParisiValue_sub_le h2 (.of_abs_le (measurable_uncurry_overlap hg t)
       fun _ _ => hC _ _ _) h1.1 h1.2 ht hα.le).trans_eq ?_
     field_simp
-  filter_upwards [hP, eventually_teacherParisiValue_sub_le (ν := ν) hg hC hs α
-    (by positivity : 0 < ε / 4), eventually_teacherParisiValue_le_add (ν := ν) hg hC hs hα
-      (by positivity : 0 < ε / 4)] with t h1 h2 h3
+  have hl := lowerSemicontinuousWithinAt_iff.1 (lowerSemicontinuousWithinAt_teacherParisiValue
+    hf.measurable hf.eventually_isIntegrableActivation.self_of_nhds hs hα.le) _ (sub_lt_self _ hε)
+  filter_upwards [hP, eventually_nhdsWithin_iff.1 hl, hf.eventually_isIntegrableActivation,
+    eventually_teacherParisiValue_le_add (ν := ν) hg hC hs hα
+      (by positivity : 0 < ε / 4)] with t h1 h2 hi h3
+  replace h2 := h2 hi
   have h0 := hP.self_of_nhds
   rw [abs_le] at h0 h1
   rw [Real.dist_eq, abs_lt]

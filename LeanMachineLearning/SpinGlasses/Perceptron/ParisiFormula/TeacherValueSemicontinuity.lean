@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import TauCeti.MeasureTheory.Function.Monotone
 
@@ -280,10 +280,7 @@ private theorem stepPathConjugate_le_sub_of_tendsto {tn : ℕ → ℝ} {qn : ℕ
         rw [max_self]
         positivity)
     exact h3.trans_eq (by simp)
-  refine stepPathConjugate_le_of_ae_tendsto
-    (Ln := fun n k ζ h => magnetizationFieldFunctional k ζ h (tn n))
-    (fun {k ζ g} _ => ((continuousOn_magnetizationFieldFunctional k ζ g).continuousAt
-      (isOpen_Ioo.mem_nhds (abs_lt.1 hs))).tendsto.comp hlim)
+  refine stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto (abs_lt.1 hs) hlim
     hq ((ae_restrict_mem measurableSet_Ioo).mono hqlim)
     ((continuous_coe_real_ereal.tendsto _).comp
       (((h1.sub h2).const_mul α).const_sub c |>.trans_eq (by rw [sub_zero]))) ?_

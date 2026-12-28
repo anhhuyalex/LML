@@ -240,15 +240,11 @@ theorem integral_log_sum_exp_mem_mono {N M : ℕ} {τ : Fin N → ℤˣ} {I J : 
       ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have h := integral_log_sum_exp_le_add_of_injective (k := 0)
-    (E := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I}) =>
-      ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
+  exact integral_log_sum_exp_comp_le_of_injective
     (H := fun (x : Fin M → Θ × (Fin N → ℝ)) (σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ J}) =>
-      ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
-    (fun σ => hE _ (hIJ σ.property)) (fun σ => hE _ σ.property)
-    (ι := Subtype.map id fun _ => @hIJ _) (Subtype.map_injective _ injective_id)
-    fun _ _ => (add_zero _).ge
-  rwa [add_zero] at h
+      ∑ i, teacherEnergy[N, f, τ] σ.val (x i)) (fun σ => hE _ σ.property)
+    (ι := fun σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I} => ⟨σ.val, hIJ σ.property⟩)
+    fun _ _ h => Subtype.ext (Subtype.mk.inj h)
 
 /-- **The mean free energy near an overlap.** Let `f` be bounded, and Lipschitz in the field of the
 configuration with the constant `L`. Then the mean free energy of the configurations with
