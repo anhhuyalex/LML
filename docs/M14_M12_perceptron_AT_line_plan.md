@@ -6,7 +6,7 @@ Dec 26, 2026 · @Alex Nguyen
 
 ## Summary
 
-Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 and the overlap CLT followed on 23 December, so Route A of M12 is finished. Toninelli’s converse and the second reading followed the same evening. On 24 December a review of all statements found no headline theorem that is false, the results were written up in the blueprint, and step 11 was started: an upper bound for labels from a teacher is proved. On 25 December the team found that this bound may be larger than the limit, and on 26 December it proved a better upper bound and the main ingredients of the matching lower bound (item H). What is left is in section 4 of the to-do list: the write-up, a few extensions, and the half-space, whose numerical test has passed. From “What LML already has” on, this document is the original plan, kept as the design record.
+Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 and the overlap CLT followed on 23 December, so Route A of M12 is finished. Toninelli’s converse and the second reading followed the same evening. On 24 December a review of all statements found no headline theorem that is false, the results were written up in the blueprint, and step 11 was started: an upper bound for labels from a teacher is proved. On 25 December the team found that this bound may be larger than the limit, and on 26 December it proved a better upper bound and the main ingredients of the matching lower bound (item H). No new theorem for this plan came by 27 December, 02:15; the blueprint now has the counterexamples of item H. What is left is in section 4 of the to-do list: the write-up, a few extensions, and the half-space, whose numerical test has passed. From “What LML already has” on, this document is the original plan, kept as the design record.
 
 - **M14 (size XL): theorem proved.** The proof follows OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026), with a simpler lower bound. The Lean theorem covers more than the paper’s Theorem 2.3: every measurable f of linear growth, not only bounded ones. Theorems 8.3 (integrable f) and 8.5 (random-sign patterns) are in too.
 - **M12 (size M–L): the limit is proved by Route A.** It holds for all real β and h with α ≤ 1, so Lopatto’s hypothesis h > 0 is gone. The proof follows Kusuoka–Nakajima with a shorter, explicit coercivity argument. Their O(1/N) rate is proved on compact sets with h ≠ 0 and α < 1, and their overlap CLT for h ≠ 0 and α < 1. Route B, Lopatto’s own proof through the Parisi measure, stays deferred to full RSB (Phase 3b).
@@ -497,10 +497,46 @@ Found by the agents while they worked. This list has priority over new theorems.
   - **Duplicates searched** (Octo in LML and Mathlib, names in Tau Ceti). Reused: `gaussianReal_tilted_mul`, `Measure.map_tilted` and `hasDerivAt_integral_Ioi` from Tau Ceti; Chebyshev’s association inequality and `hasDerivAt_integral_tilted_moving` from LML. Nothing was found on convexity along exponential tilts or on the one-step inequality. `convexOn_parisiRecursion_weight` gives a nondecreasing slope for convex f and nonnegative weights; the new lemma gives a strictly increasing slope for all weights, so both stay. For the second part, Tau Ceti’s `StrictMono.range_eq_Ioo_of_tendsto` and `Measure.tilted_add_const` and Mathlib’s `hasDerivAt_of_tendstoUniformlyOnFilter` are used; nothing was found on the exchange of two derivatives when only one mixed derivative is continuous.
   - **Kept special, and why.** The kernel is the exponential one; a totally positive kernel of order 3 might be enough, but nothing needs it. The one-step inequality is proved for nonnegative weights only: the last step of the proof uses the sign. In 3000 random numerical cases with a negative weight it also held, so the condition may not be necessary. For the second part the terminal function has a positive and continuous second derivative, because the proof divides by it; log cosh has this property. The convex function is C¹, which includes the square.
   - **Definitions.** `isingFieldFunctionalWithField` (a version of the field functional with a starting point), `magnetizationField` and `magnetizationFieldFunctional` are new. `isingEntropy` and `fieldOverlapPath` are now instances of the general definitions `stepPathConjugate` and `stepPathVariation`, and `fieldDerivSecondMomentWithField` is the version of `fieldDerivSecondMoment` with a starting point. The three special names stay, because about 45 files use them.
+- [ ] **I. When are random RBMs replica symmetric? (part 1 S, part 2 M).** Added 27 December, on paper. Step 30 of the roadmap.
+
+  **Setting.** N visible units ±1, M ≈ αN hidden units that are independent copies of a bounded variable h, and Gaussian couplings β/√N. Summing out the hidden units gives the Ising perceptron with f(x) = log 𝔼 exp(βxh). Its derivatives are f′ = β⟨h⟩ₓ and f″ = β² Varₓ(h), where ⟨·⟩ₓ is the law of h tilted by exp(βxh). So f is convex, and it has linear growth, so M14 applies. “Replica symmetric” means here that a constant path attains the infimum.
+
+  **Part 1, a sufficient condition for every bounded unit.** *If h has values in an interval of length 2ℓ and αβ⁴ℓ⁴ ≤ 1, then a constant path is a minimizer. If αβ⁴ℓ⁴ < 1, every minimizer is constant.*
+  1. Let c be the midpoint of the interval and L = β²ℓ². At the start, f″ + (f′ − βc)² = β²⟨(h − c)²⟩ₓ ≤ L, and f″ ≥ 0.
+  2. One step of the recursion is V(x) = t⁻¹ log 𝔼 exp(t U(x + sG)) with t ≤ 1. With ⟨·⟩ for the tilted mean and W = U′ − βc, we have V″ = ⟨U″⟩ + t Var(U′) ≥ 0, and V″ + (V′ − βc)² = ⟨U″⟩ + t⟨W²⟩ + (1 − t)⟨W⟩² ≤ ⟨U″ + W²⟩ ≤ L.
+  3. So 0 ≤ U″ ≤ L for every function of the recursion, and `exists_const_minimizer_of_curvature` applies, because αL² ≤ 1. This is the proof for log cosh with one new idea: subtract the midpoint.
+
+  For 0/1 units ℓ = ½, so the condition is αβ⁴ ≤ 16. For ±1 units with a bias it is αβ⁴ ≤ 1, as before. The condition is exact for ±ℓ with equal weights, but not in general: it uses the largest value of h, and not its typical size.
+
+  **Part 2, the exact condition for a class of symmetric units.** Let h be symmetric, and let f′ be concave on \[0, ∞). This is the GHS property of [Ellis, Monroe and Newman](https://www.projecteuclid.org/journals/communications-in-mathematical-physics/volume-46/issue-2/The-GHS-and-other-correlation-inequalities-for-a-class-of/cmp/1103899588.full). It holds for ±1, for the uniform law on an interval, for equally spaced values with equal weights, and for the values −1, 0, 1 exactly if P(h = 0) ≤ 2/3. Put
+
+  m = 𝔼\[h² exp(β²h²/2)\] / 𝔼\[exp(β²h²/2)\].
+
+  *Then a constant path is a minimizer if and only if αβ⁴m² ≤ 1. In that case the limit of the free energy is α log 𝔼 exp(β²h²/2), the annealed value.*
+
+  The “only if” is in Lean for every even f: `perceptronParisiValue_lt_const_of_even`, since β²m = F″(0) for F(x) = log 𝔼 exp f(x + G). For the “if” it is enough that U″ ≤ β²m for every function U of a recursion with total variance at most 1:
+  1. **The class is preserved.** V is −x²/(2ts²) plus t⁻¹ times the log-Laplace transform, at x/s², of the density exp(−w) with w(z) = z²/(2s²) − tU(z). Here w is even and w′ is convex on \[0, ∞), so the third cumulant is at most 0 for x ≥ 0, and V′ is concave there. [Ellis and Newman](https://doi.org/10.1090/S0002-9947-1978-0492131-8) treat this kind of preservation. Hence U″(x) ≤ U″(0) for all x.
+  2. **Weight 1 is the worst case.** For x ≥ 0, folding at 0 gives V′(x) = ⟨U′(z) tanh(xz/s²)⟩, for the density proportional to exp(tU(z) − z²/(2s²)) cosh(xz/s²) on z > 0. The integrand increases in z. Raising t, or replacing U by a function with a larger derivative on \[0, ∞), multiplies the density by an increasing function. So V′(x) increases, by Chebyshev’s association inequality.
+  3. **Conclusion.** By induction V′ is at most the derivative of log 𝔼 exp f(x + √v G) on \[0, ∞), where v ≤ 1 is the total variance. Both derivatives are 0 at x = 0, so V″(0) ≤ β²m(v), where m(v) has β²v in place of β² in the exponents. It increases with v, so V″(0) ≤ β²m.
+
+  The argument uses only that f is even and convex and that f′ is bounded, has a bounded derivative and is concave on \[0, ∞). So it holds for every such activation, with β²m replaced by F″(0).
+
+  **The class cannot be dropped.** The counterexample to the AT condition (`thm:pp:almeida-thouless-counterexample`) is a unit with the values −1, 0, 1 that is almost always 0. There the constant path loses to a path that is far away, while αβ⁴m² is still small. The class is not necessary either: P(h = 0) = 0.9 passes the test below for β ≤ 3.
+
+  **Numerical test** (floating point, not a proof), with the exact one-variable criterion of `thm:pp:constant-criterion-necessary`, for β = 0.7, 1.5 and 3. For ±1, uniform, five equal values, and −1, 0, 1 with P(0) = 0.4 and 2/3, the threshold for α agrees with 1/(β⁴m²) to within 0.7%, the size of the grid error for ±1, where the answer is known. For the counterexample with ρ = 10⁻³ the threshold is α ≈ 25, and 1/(β⁴m²) ≈ 510. In random recursions U″ stayed below β²m inside the class, and exceeded it outside.
+
+  **What is new.** For ±1 visible units the line αβ⁴m² = 1 is the replica prediction of [Barra et al.](https://arxiv.org/abs/1702.05882), equations (2.3)–(2.5). We found no proof of it beyond ±1 units, and no source for part 1. The search was short, so look again before claiming novelty.
+
+  **For Lean**
+  - **Part 1 (S):** the lemma in ForMathlib for a function with 0 ≤ U″ and U″ + (U′ − a)² ≤ L, then one application.
+  - **Part 2 (M):** the hypothesis `hL` of the curvature theorems is for all variances. Restrict it to a total variance of at most 1, because m(v) grows with v. The proof for step paths should need no more.
+  - The GHS step for one variable is new in LML, whose GHS inequality is for Ising spins on a graph. The association inequality is there (`ChebyshevAssociation.lean`).
+
+  **Open.** The exact condition for units that are not symmetric, such as ±1 with a bias; and what replaces it outside the class, where the transition can be a jump.
 
 ## Progress, 23 December
 
-At LML commit `3e9c56282` (26 December, evening), the perceptron chapter has 293 statements and the AT-line chapter 48, all formalized. We read the main statements in Lean and found no `sorry` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. CI checks the axioms of the main theorems and of most extensions.
+At LML commit `16ffc0c6a` (27 December, 02:15), the perceptron chapter has 293 statements and the AT-line chapter 48, all formalized. We read the main statements in Lean and found no `sorry` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. CI checks the axioms of the main theorems and of most extensions.
 
 ### What is now proved
 
