@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVect
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -208,18 +209,14 @@ theorem FunctionClass.Shatters.ofReal_sum_integral_abs_le_expectedSup {I : Finse
     (h0 : ∀ x, ∫ ω, ξ x ω ∂μ = 0) :
     ENNReal.ofReal (ε / 2 * ∑ x, ∫ ω, |ξ x ω| ∂μ) ≤
       expectedSup (fun f ω ↦ ∑ x : I, ξ x ω * f x) μ F := by
-  classical
-  obtain ⟨h, hh⟩ := shatters_iff.1 hI
-  choose! φ hφF hφ₁ hφ₂ using hh
-  have hne : (I.powerset.image φ).Nonempty := (powerset_nonempty I).image φ
-  refine le_iSup₂_of_le _ hne (le_iSup_of_le (fun f hf ↦ ?_) (ENNReal.ofReal_le_ofReal ?_))
-  · obtain ⟨J, hJ, rfl⟩ := mem_image.1 (mem_coe.1 hf)
-    exact hφF J (mem_powerset.1 hJ)
+  obtain ⟨h, G, hGF, hG⟩ := hI.exists_finset_forall_sum_mul_add_le
+  have hne : G.Nonempty := (hG 0).imp fun _ hf ↦ hf.1
+  refine le_iSup₂_of_le G hne (le_iSup_of_le hGF (ENNReal.ofReal_le_ofReal ?_))
   have hlin (g : I → ℝ) : Integrable (fun ω ↦ ∑ x, ξ x ω * g x) μ :=
     integrable_finsetSum _ fun x _ ↦ (hξ x).mul_const _
   have habs : Integrable (fun ω ↦ ε / 2 * ∑ x, |ξ x ω|) μ :=
     (integrable_finsetSum _ fun x _ ↦ (hξ x).abs).const_mul _
-  have hval : ∫ ω, (∑ x : I, ξ x ω * (h x + ε / 2) + ε / 2 * ∑ x, |ξ x ω|) ∂μ =
+  have hval : ∫ ω, (∑ x : I, ξ x ω * h x + ε / 2 * ∑ x, |ξ x ω|) ∂μ =
       ε / 2 * ∑ x, ∫ ω, |ξ x ω| ∂μ := by
     rw [integral_add (hlin _) habs, integral_const_mul,
       integral_finsetSum _ fun x _ ↦ (hξ x).mul_const _,
@@ -228,21 +225,5 @@ theorem FunctionClass.Shatters.ofReal_sum_integral_abs_le_expectedSup {I : Finse
   rw [← hval]
   refine integral_mono ((hlin _).add habs)
     (integrable_finset_sup' hne fun f _ ↦ hlin fun x ↦ f x) fun ω ↦ ?_
-  -- the function of the class which is small exactly where the weight is negative
-  set J : Finset X := (univ.filter fun x : I ↦ ξ x ω < 0).map (Function.Embedding.subtype _)
-  have hJ : J ⊆ I := fun x hx ↦ by
-    obtain ⟨y, -, rfl⟩ := mem_map.1 hx
-    exact y.property
-  refine le_trans ?_ (le_sup' (fun f : X → ℝ ↦ ∑ x : I, ξ x ω * f x)
-    (mem_image_of_mem φ (mem_powerset.2 hJ)))
-  simp only [mul_sum, ← sum_add_distrib]
-  refine sum_le_sum fun x _ ↦ ?_
-  rcases lt_or_ge (ξ x ω) 0 with hneg | hpos
-  · have h1 := hφ₁ J hJ x (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ x, hneg⟩))
-    rw [abs_of_neg hneg]
-    linarith only [mul_le_mul_of_nonpos_left h1 hneg.le]
-  · have h1 := hφ₂ J hJ x x.property fun hx ↦ by
-      obtain ⟨y, hy, hyx⟩ := mem_map.1 hx
-      exact hpos.not_gt (Subtype.ext hyx ▸ (mem_filter.1 hy).2)
-    rw [abs_of_nonneg hpos]
-    linarith only [mul_le_mul_of_nonneg_left h1 hpos]
+  obtain ⟨f, hf, hle⟩ := hG fun x ↦ ξ x ω
+  exact hle.trans (le_sup' (fun f : X → ℝ ↦ ∑ x : I, ξ x ω * f x) hf)

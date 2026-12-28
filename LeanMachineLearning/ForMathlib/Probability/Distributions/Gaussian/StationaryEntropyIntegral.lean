@@ -7,8 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+public import TauCeti.Probability.RandomField.Stationary
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Fernique's theorem on stationary Gaussian processes
@@ -29,11 +31,13 @@ by a map which preserves distances.
   does not depend on the centre.
 * `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup`:
   Fernique's theorem, lower bound.
+* `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_of_stationary`:
+  the case of a stationary process on an abelian group.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, lecture notes, Princeton University, 2016,
-  Theorem 6.16.
+  Definition 6.13, Example 6.14 and Theorem 6.16.
 * X. Fernique, *Régularité des trajectoires des fonctions aléatoires gaussiennes*, Lecture Notes
   in Mathematics 480, Springer, 1975, 1–96.
 -/
@@ -83,6 +87,25 @@ theorem lintegral_sqrt_log_externalCoveringNumber_le_expectedSup (hX : IsGaussia
   gcongr
   refine ENNReal.ofReal_le_of_le_toReal ?_
   norm_num
+
+/-- **Fernique's theorem on a group:** the lower bound for a stationary Gaussian process which is
+indexed by an abelian group. Translations preserve the canonical distance. -/
+theorem lintegral_sqrt_log_externalCoveringNumber_le_of_stationary {G : Type*} [AddCommGroup G]
+    [PseudoMetricSpace G] {X : G → Ω → ℝ} (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0)
+    (hd : ∀ s t, dist s t = canonicalDist X P s t)
+    (hs : TauCeti.IsIntrinsicallyStationary X P) :
+    ∫⁻ ε in Ioi (0 : ℝ), (ENNReal.log (Metric.externalCoveringNumber ε.toNNReal
+        (univ : Set G) : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤ 256 * expectedSup X P univ := by
+  have hP := hX.isProbabilityMeasure
+  refine hX.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup h0 hd fun s t =>
+    ⟨(· + (t - s)), .of_dist_eq fun a b => ?_, by simp⟩
+  have h (a b : G) : dist a b ^ 2 = Var[X a - X b; P] := by
+    rw [hd, hX.isSecondOrderField.canonicalDist_sq_eq_variance_add, h0, h0]
+    ring
+  refine (sq_eq_sq₀ dist_nonneg dist_nonneg).1 ?_
+  rw [h, h]
+  refine (hs.variance_sub' _ _).trans ((hs.variance_sub' a b).trans ?_).symm
+  rw [add_sub_add_right_eq_sub]
 
 end ProbabilityTheory.IsGaussianProcess
 

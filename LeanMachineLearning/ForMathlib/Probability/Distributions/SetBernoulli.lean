@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.SetBernoulli
+import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
+import TauCeti.Probability.Distributions.SetBernoulli
 
 /-!
 # Images and traces of a random subset
@@ -16,6 +18,12 @@ public import Mathlib.Probability.Distributions.SetBernoulli
   injective map `f` is the random subset of `f '' u` with the same parameter.
 * `ProbabilityTheory.map_inter_setBernoulli`: the trace of a Bernoulli random set on a set `s`
   is a Bernoulli random set.
+* `ProbabilityTheory.setBernoulli_real_eq_sum_powerset`: the probability of a family of subsets of a
+  finite set as a polynomial in the parameter.
+* `ProbabilityTheory.iIndepSet_setBernoulli_setOf_subset`: for disjoint finite sets `F i`, the
+  events that the random set contains `F i` are independent.
+* `ProbabilityTheory.setBernoulli_real_setOf_exists_subset`: the probability that the random set
+  contains one of these sets.
 -/
 
 public section
@@ -106,5 +114,68 @@ theorem map_inter_setBernoulli (u s : Set ι) (p : I) :
   funext i
   rw [map_bernoulliMeasure' _ _ .of_discrete]
   simp [Set.mem_inter_iff]
+
+open scoped Classical in
+/-- The probability of a family of subsets of a finite set is a polynomial in the parameter. -/
+theorem setBernoulli_real_eq_sum_powerset [Countable ι] (u : Finset ι) (S : Set (Set ι)) (p : I) :
+    setBer((u : Set ι), p).real S =
+      ∑ t ∈ u.powerset.filter fun t : Finset ι => (t : Set ι) ∈ S,
+        (p : ℝ) ^ #t * (1 - p) ^ (#u - #t) := by
+  have hae : S =ᵐ[setBer((u : Set ι), p)]
+      (((u.powerset.filter fun t : Finset ι => (t : Set ι) ∈ S).image
+        fun t : Finset ι => (t : Set ι) : Finset (Set ι)) : Set (Set ι)) := by
+    filter_upwards [setBernoulli_ae_subset] with s hs
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · obtain ⟨t, rfl⟩ := (u.finite_toSet.subset hs).exists_finset_coe
+      exact mem_coe.2 (Finset.mem_image_of_mem _
+        (mem_filter.2 ⟨Finset.mem_powerset.2 (coe_subset.1 hs), h⟩))
+    · obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 (mem_coe.1 h)
+      exact (mem_filter.1 ht).2
+  rw [measureReal_congr hae, ← sum_measureReal_singleton,
+    Finset.sum_image Finset.coe_injective.injOn]
+  refine sum_congr rfl fun t ht => ?_
+  have hsub := Finset.mem_powerset.1 (mem_filter.1 ht).1
+  rw [setBernoulli_real_singleton p (coe_subset.2 hsub) u.finite_toSet, ← coe_sdiff]
+  simp only [Set.ncard_coe_finset, card_sdiff_of_subset hsub]
+
+/-- The event that a random set contains a given finite set is measurable. -/
+theorem measurableSet_setOf_coe_subset (F : Finset ι) :
+    MeasurableSet {s : Set ι | (F : Set ι) ⊆ s} := by
+  have h : {s : Set ι | (F : Set ι) ⊆ s} = ⋂ i ∈ F, {s | i ∈ s} := by
+    ext s
+    simp [Set.subset_def]
+  rw [h]
+  exact F.measurableSet_biInter fun i _ => measurableSet_setOfPred.2 (measurable_set_mem i)
+
+/-- **Disjoint blocks are independent**: for pairwise disjoint finite sets `F i ⊆ u`, the events
+that the Bernoulli random subset of `u` contains `F i` are independent. -/
+theorem iIndepSet_setBernoulli_setOf_subset {u : Set ι} {F : κ → Finset ι}
+    (hF : ∀ k, (F k : Set ι) ⊆ u) (hd : Pairwise (Disjoint on F)) (p : I) :
+    iIndepSet (fun k => {s : Set ι | (F k : Set ι) ⊆ s}) setBer(u, p) := by
+  classical
+  refine (iIndepSet_iff_meas_biInter fun k => measurableSet_setOf_coe_subset (F k)).2 fun K => ?_
+  have h : ⋂ k ∈ K, {s : Set ι | (F k : Set ι) ⊆ s} = {s | (K.biUnion F : Set ι) ⊆ s} := by
+    ext s
+    simp [Set.subset_def]
+    grind
+  rw [h, setBernoulli_setOf_subset p (by simpa using fun k _ => hF k),
+    card_biUnion fun i _ j _ hij => hd hij, ← prod_pow_eq_pow_sum]
+  exact prod_congr rfl fun k _ => (setBernoulli_setOf_subset p (hF k)).symm
+
+/-- **The probability to contain one of several disjoint blocks**: for pairwise disjoint finite sets
+`F i ⊆ u`, the Bernoulli random subset of `u` contains one of them with probability
+`1 - ∏ i, (1 - p ^ |F i|)`. -/
+theorem setBernoulli_real_setOf_exists_subset [Fintype κ] {u : Set ι} {F : κ → Finset ι}
+    (hF : ∀ k, (F k : Set ι) ⊆ u) (hd : Pairwise (Disjoint on F)) (p : I) :
+    setBer(u, p).real {s | ∃ k, (F k : Set ι) ⊆ s} = 1 - ∏ k, (1 - (p : ℝ) ^ #(F k)) := by
+  have h := iIndep.measureReal_biUnion_eq_one_sub_prod (s := Finset.univ)
+    (iIndepSet_setBernoulli_setOf_subset hF hd p)
+    (fun _ _ => MeasurableSpace.measurableSet_generateFrom rfl)
+    fun k _ => (measurableSet_setOf_coe_subset (F k)).nullMeasurableSet
+  simp only [setBernoulli_real_setOf_subset p (hF _), Finset.mem_univ, iUnion_true] at h
+  rw [← h]
+  congr 1
+  ext s
+  simp
 
 end ProbabilityTheory

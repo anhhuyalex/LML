@@ -6,19 +6,19 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
-import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
-public import Mathlib.Analysis.Complex.ExponentialBounds
-public import TauCeti.Combinatorics.SetFamily.VCDimSet
 public import TauCeti.InformationTheory.Hamming.VarshamovGilbert
+import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Covering numbers and the combinatorial dimension
 
 Let `F` be a class of functions bounded by `1`, `μ` a probability measure, `p ≥ 2` and
 `0 < ε ≤ 2`, and let `d` bound the size of the sets which `F` shatters at scale `ε / 34`. Every
-`G ⊆ F` which is `ε`-separated in `L^p(μ)` has `log #G ≤ 15 p² d log (4 / ε)`. The bound does not
+`G ⊆ F` which is `ε`-separated in `L^p(μ)` has `log #G ≤ 15 p² d log (4 / ε)`; a smaller scale of
+shattering improves `p²` to `p ^ (1 + 1 / m)`. The bound does not
 depend on the size of the domain: a random sample of about `(2 / ε) ^ (2 p) log #G` points keeps
 the functions separated, and the Sauer–Shelah analogue on the sample gives an inequality for
 `log #G` which can be solved. Conversely a shattered set of `n` points carries `2 ^ (n / 8)`
@@ -31,13 +31,13 @@ separated functions.
 * `FunctionClass.exists_finset_cover_sample_of_shatters_card_le`: the covering number bound on a
   finite sample, without measurability.
 * `FunctionClass.exists_finset_separated_of_shatters`: the lower bound.
-* `Set.exists_finset_cover_of_vcDimSet_le`: covering numbers of classes of sets of
-  finite VC dimension (Dudley).
+
+For classes of sets, `Set.exists_finset_cover_of_vcDimSet_le` gives a better exponent.
 
 ## References
 
-* R. van Handel, *Probability in High Dimension*, version of December 2016, Theorems 7.16, 7.30
-  and 7.45, Lemma 7.40.
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Theorem 7.30,
+  Lemma 7.40 and Problem 7.16(e).
 * S. Mendelson and R. Vershynin, *Entropy and the combinatorial dimension*, Invent. Math. 152
   (2003).
 -/
@@ -53,9 +53,9 @@ variable {X : Type*} {F : Set (X → ℝ)} {ε p : ℝ} {d : ℕ}
 
 /-- The logarithm of the sample size in the first case: the sample is no larger than the
 dimension. -/
-private lemma le_of_sample_le_dim {L : ℝ} {r : ℕ} (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
-    (hr0 : 0 < r) (hr : r ≤ d) (h : L ≤ p * d * log (68 * exp 1 * r / (ε * d))) :
-    L ≤ 15 * p ^ 2 * d * log (4 / ε) := by
+private lemma le_of_sample_le_dim {L s : ℝ} {r : ℕ} (hs : 0 ≤ s) (hp : 2 ≤ p) (hε : 0 < ε)
+    (hε2 : ε ≤ 2) (hr0 : 0 < r) (hr : r ≤ d) (h : L ≤ s * d * log (68 * exp 1 * r / (ε * d))) :
+    L ≤ 15 * s * p * d * log (4 / ε) := by
   have hd0 : (0 : ℝ) < d := by exact_mod_cast hr0.trans_le hr
   have h4 : (2 : ℝ) ≤ 4 / ε := by
     rw [le_div_iff₀ hε]
@@ -78,9 +78,9 @@ private lemma le_of_sample_le_dim {L : ℝ} {r : ℕ} (hp : 2 ≤ p) (hε : 0 < 
     norm_num
   have hΛ : 0 ≤ log (4 / ε) := log_nonneg (one_le_two.trans h4)
   refine h.trans ((mul_le_mul_of_nonneg_left hlog (by positivity)).trans ?_)
-  have h7 : p * 7 ≤ 15 * p ^ 2 := by
-    have := mul_le_mul_of_nonneg_left hp (by linarith : (0 : ℝ) ≤ p)
-    linarith only [this, hp]
+  have h7 : s * 7 ≤ 15 * s * p := by
+    have := mul_le_mul_of_nonneg_left hp hs
+    linarith only [this, hs]
   have := mul_le_mul_of_nonneg_right h7 (mul_nonneg hd0.le hΛ)
   linarith only [this]
 
@@ -108,11 +108,13 @@ private lemma log_const_add {ε p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
 
 /-- The second case: the sample has at most `4 (2 / ε) ^ (2 p) L` points, and the inequality for
 `L` can be solved. -/
-private lemma le_of_sample_le_log {L r : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
+private lemma le_of_sample_le_log {L r s : ℝ} (hs : 2 ≤ s) (hsp : s ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
     (hd : 0 < d) (hL : 0 < L) (hr0 : 0 < r) (hr : r ≤ 4 * (2 / ε) ^ (2 * p) * L)
-    (h : L ≤ p * d * log (68 * exp 1 * r / (ε * d))) :
-    L ≤ 15 * p ^ 2 * d * log (4 / ε) := by
+    (h : L ≤ s * d * log (68 * exp 1 * r / (ε * d))) :
+    L ≤ 15 * s * p * d * log (4 / ε) := by
   have hd0 : (0 : ℝ) < d := by exact_mod_cast hd
+  have hs0 : 0 < s := by linarith
+  have hp : 2 ≤ p := hs.trans hsp
   have hp0 : 0 < p := by linarith
   set u := L / d with hu
   have hu0 : 0 < u := div_pos hL hd0
@@ -126,7 +128,7 @@ private lemma le_of_sample_le_log {L r : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) (hε
     rw [log_rpow (div_pos two_pos hε)]
     exact mul_le_mul_of_nonneg_left (log_le_log (div_pos two_pos hε)
       (by gcongr; norm_num)) (by positivity)
-  have hstep : u ≤ p * (log (272 * exp 1 / ε) + log ((2 / ε) ^ (2 * p)) + log u) := by
+  have hstep : u ≤ s * (log (272 * exp 1 / ε) + log ((2 / ε) ^ (2 * p)) + log u) := by
     have hle : 68 * exp 1 * r / (ε * d) ≤ 272 * exp 1 / ε * (2 / ε) ^ (2 * p) * u := by
       rw [div_le_iff₀ (mul_pos hε hd0), show 272 * exp 1 / ε * (2 / ε) ^ (2 * p) * u * (ε * d) =
         68 * exp 1 * (4 * (2 / ε) ^ (2 * p) * L) by rw [hu]; field_simp; ring]
@@ -137,25 +139,26 @@ private lemma le_of_sample_le_log {L r : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) (hε
     refine h.trans (le_of_le_of_eq (mul_le_mul_of_nonneg_left hlog (by positivity)) ?_)
     rw [← hu]
     ring
-  have hlogu : log u ≤ u / (2 * p) - 1 + log (2 * p) := by
-    have h1 := log_le_sub_one_of_pos (div_pos hu0 (by positivity : (0 : ℝ) < 2 * p))
+  have hlogu : log u ≤ u / (2 * s) - 1 + log (2 * s) := by
+    have h1 := log_le_sub_one_of_pos (div_pos hu0 (by positivity : (0 : ℝ) < 2 * s))
     rw [log_div hu0.ne' (by positivity)] at h1
     linarith only [h1]
-  have hconst := log_const_add hε hp0
-  have h136 := log_136_mul_le hp h2Λ
+  have hconst := log_const_add hε hs0
+  have h136 := log_136_mul_le hs h2Λ
   have hΛ0 : 0 ≤ Λ := (log_nonneg one_le_two).trans h2Λ
-  have hhalf : p * (u / (2 * p)) = u / 2 := by field_simp
-  have hsolve : u ≤ 15 * p ^ 2 * Λ := by
+  have hhalf : s * (u / (2 * s)) = u / 2 := by field_simp
+  have hsolve : u ≤ 15 * s * p * Λ := by
     have h1 := hstep.trans
-      (mul_le_mul_of_nonneg_left (add_le_add (add_le_add le_rfl hX) hlogu) hp0.le)
-    have h2 : u ≤ p * (log (136 * p) + Λ + 2 * p * Λ) + u / 2 := by
+      (mul_le_mul_of_nonneg_left (add_le_add (add_le_add le_rfl hX) hlogu) hs0.le)
+    have h2 : u ≤ s * (log (136 * s) + Λ + 2 * p * Λ) + u / 2 := by
       rw [← hconst, ← hhalf]
       refine h1.trans_eq ?_
       ring
     have h3 := mul_le_mul_of_nonneg_left
-      (add_le_add_left (add_le_add_left h136 Λ) (2 * p * Λ)) hp0.le
-    have h4' : p * Λ * 2 ≤ p * Λ * p := mul_le_mul_of_nonneg_left hp (mul_nonneg hp0.le hΛ0)
-    linarith only [h2, h3, h4']
+      (add_le_add_left (add_le_add_left h136 Λ) (2 * p * Λ)) hs0.le
+    have h4' : s * Λ * 2 ≤ s * Λ * p := mul_le_mul_of_nonneg_left hp (mul_nonneg hs0.le hΛ0)
+    have h5 : s * Λ * s ≤ s * Λ * p := mul_le_mul_of_nonneg_left hsp (mul_nonneg hs0.le hΛ0)
+    linarith only [h2, h3, h4', h5]
   rw [hu, div_le_iff₀ hd0] at hsolve
   linarith only [hsolve]
 
@@ -229,31 +232,54 @@ private lemma exists_sample_separated {mX : MeasurableSpace X} {μ : Measure X}
     (fun a ha => (add_sub_cancel _ _).trans_le (hint a ha)) hsmall
   exact ⟨x, fun f hf g hg hfg => hx (f, g) (mem_offDiag.2 ⟨hf, hg, hfg⟩)⟩
 
-/-- Two functions which are `ε / 2`-separated on a sample differ by more than `ε / 34` at some
+/-- Two functions which are `ε / 2`-separated on a sample differ by more than `δ ≤ ε / 2` at some
 point, so the class shatters a point and the dimension is positive. -/
-private lemma pos_of_separated_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 0 < p) (hε : 0 < ε)
-    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) (ε / 34) I → #I ≤ d) {x : Fin r → X}
+private lemma pos_of_separated_sample {G : Finset (X → ℝ)} {r : ℕ} {δ : ℝ} (hp : 0 < p) (hε : 0 < ε)
+    (hδ : δ ≤ ε / 2) (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) δ I → #I ≤ d) {x : Fin r → X}
     {f g : X → ℝ} (hf : f ∈ G) (hg : g ∈ G)
     (h : (ε / 2) ^ p * r < ∑ k, |f (x k) - g (x k)| ^ p) : 0 < d := by
   obtain ⟨k, -, hk⟩ := exists_lt_of_sum_lt (s := univ) (f := fun _ : Fin r => (ε / 2) ^ p)
     (g := fun k => |f (x k) - g (x k)| ^ p) (by simpa [mul_comm] using h)
-  have hgap : ε / 34 ≤ |f (x k) - g (x k)| := by
+  have hgap : δ ≤ |f (x k) - g (x k)| := by
     have := (rpow_lt_rpow_iff (by positivity) (abs_nonneg _) hp).1 hk
-    linarith only [this, hε]
-  have hsh : Shatters (G : Set (X → ℝ)) (ε / 34) {x k} := by
+    linarith only [this, hδ]
+  have hsh : Shatters (G : Set (X → ℝ)) δ {x k} := by
     rcases le_abs.1 hgap with h | h
     · exact shatters_singleton_of_add_le hg hf (by linarith only [h])
     exact shatters_singleton_of_add_le hf hg (by linarith only [h])
   exact Nat.lt_of_lt_of_le Nat.one_pos ((card_singleton _).symm.trans_le (hd _ hsh))
 
+/-- A sample size which is large enough for `exists_sample_separated`, and not much larger. -/
+private lemma exists_sample_size {L : ℝ} (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
+    (hL2 : log 2 ≤ L) :
+    ∃ r : ℕ, 2 * L < r * (ε / 2) ^ (2 * p) ∧ (r : ℝ) ≤ 4 * (2 / ε) ^ (2 * p) * L := by
+  set Y := (2 / ε) ^ (2 * p) with hY
+  have hY1 : 1 ≤ Y := one_le_rpow ((one_le_div hε).2 hε2) (by linarith)
+  have hlog2 : (0.69 : ℝ) < log 2 := lt_trans (by norm_num) log_two_gt_d9
+  have hYL : L ≤ Y * L := le_mul_of_one_le_left (by linarith) hY1
+  refine ⟨⌊2 * Y * L⌋₊ + 1, ?_, ?_⟩
+  · have hinv : Y * (ε / 2) ^ (2 * p) = 1 := by
+      rw [hY, ← mul_rpow (by positivity) (by positivity),
+        show 2 / ε * (ε / 2) = 1 by field_simp, one_rpow]
+    have h := mul_lt_mul_of_pos_right (Nat.lt_floor_add_one (2 * Y * L))
+      (rpow_pos_of_pos (div_pos hε two_pos) (2 * p))
+    push_cast
+    exact lt_of_eq_of_lt (by linear_combination (-2 * L) * hinv) h
+  have h1 := Nat.floor_le (show (0 : ℝ) ≤ 2 * Y * L from
+    mul_nonneg (by positivity) (by linarith))
+  push_cast
+  linarith only [h1, hYL, hL2, hlog2]
+
 /-- On a sample of `r` points the Sauer–Shelah analogue bounds a separated class. -/
-private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 ≤ p) (hε : 0 < ε)
+private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {s : ℝ} {m r : ℕ}
+    (hs : 2 ≤ s) (hp : 2 ≤ p) (hps : p ≤ s ^ m) (hε : 0 < ε)
     (hε2 : ε ≤ 2) (hbound : ∀ f ∈ G, ∀ x, |f x| ≤ 1)
-    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) (ε / 34) I → #I ≤ d) {x : Fin r → X}
-    (hx : ∀ f ∈ G, ∀ g ∈ G, f ≠ g → (ε / 2) ^ p * r < ∑ k, |f (x k) - g (x k)| ^ p)
+    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) (ε / (17 * (m + 1))) I → #I ≤ d)
+    {x : Fin r → X} (hx : ∀ f ∈ G, ∀ g ∈ G, f ≠ g → (ε / 2) ^ p * r < ∑ k, |f (x k) - g (x k)| ^ p)
     (hr0 : 0 < r) (hdr : d ≤ r) (hd0 : 0 < d) (hG : 0 < #G) :
-    log #G ≤ p * d * log (68 * exp 1 * r / (ε * d)) := by
+    log #G ≤ s * d * log (68 * exp 1 * r / (2 * ε / (m + 1) * d)) := by
   have hp0 : 0 < p := by linarith
+  have hs0 : 0 < s := by linarith
   set G' := G.image (fun f => f ∘ x) with hG'
   have hinj : Set.InjOn (fun f : X → ℝ => f ∘ x) G := fun f hf g hg hfg => by
     by_contra hne
@@ -267,19 +293,20 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
     rw [lintegral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin]
     rfl
   have hsep' : ∀ f ∈ G', ∀ g ∈ G', f ≠ g →
-      ENNReal.ofReal ((17 * (ε / 34)) ^ p) ≤ ∫⁻ k, ENNReal.ofReal (|f k - g k| ^ p) ∂ν := by
+      ENNReal.ofReal ((17 / 2 * ((m + 1) * (ε / (17 * (m + 1))))) ^ p) ≤
+        ∫⁻ k, ENNReal.ofReal (|f k - g k| ^ p) ∂ν := by
     simp only [hG', mem_image]
     rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩ hne
     have h := (hx f hf g hg fun h => hne (by rw [h])).le
     have hrR : (0 : ℝ) < r := by exact_mod_cast hr0
-    rw [show 17 * (ε / 34) = ε / 2 by ring, hint,
+    rw [show 17 / 2 * ((m + 1) * (ε / (17 * (m + 1)))) = ε / 2 by field_simp, hint,
       ← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity]
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hrR,
       ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal ((le_inv_mul_iff₀ hrR).2 (by
       simpa only [mul_comm, Function.comp_apply] using h))
-  have hd' : ∀ I : Finset (Fin r), Shatters (G' : Set (Fin r → ℝ)) (ε / 34) I → #I ≤ d := by
-    intro I hI
+  have hd' (I : Finset (Fin r)) (hI : Shatters (G' : Set (Fin r → ℝ))
+      (ε / (17 * (m + 1))) I) : #I ≤ d := by
     obtain ⟨I', hI', h⟩ := hI.exists_of_comp (F := (G : Set (X → ℝ))) (x := x) (by positivity)
       fun g hg => by simpa [hG'] using hg
     exact hI' ▸ hd I' h
@@ -287,75 +314,71 @@ private lemma log_card_le_of_sample {G : Finset (X → ℝ)} {r : ℕ} (hp : 2 �
     simp only [hG', mem_image]
     rintro _ ⟨f, hf, rfl⟩ k
     exact hbound f hf (x k)
-  have h := card_rpow_le_exp_pow_of_separated (μ := ν) hp (by positivity : (0 : ℝ) < ε / 34)
-    (by linarith) (by rwa [Fintype.card_fin]) hbound' hsep' hd'
+  have hδ : ε / (17 * (m + 1)) ≤ ε :=
+    div_le_self hε.le (by linarith only [Nat.cast_nonneg (α := ℝ) m])
+  have h := card_rpow_le_exp_pow_of_separated (μ := ν) hs hp hps
+    (by positivity : (0 : ℝ) < ε / (17 * (m + 1))) (hδ.trans (by linarith))
+    (by rwa [Fintype.card_fin]) hbound' hsep' hd'
   rw [hcard, Fintype.card_fin] at h
   have hGR : (0 : ℝ) < #G := by exact_mod_cast hG
   have hlog := log_le_log (rpow_pos_of_pos hGR _) h
-  rw [log_rpow hGR, log_pow, show 2 * exp 1 * r / (ε / 34 * d) = 68 * exp 1 * r / (ε * d) by
-    field_simp; ring, inv_mul_le_iff₀ hp0] at hlog
+  rw [log_rpow hGR, log_pow, show 2 * exp 1 * r / (ε / (17 * (m + 1)) * d) =
+    68 * exp 1 * r / (2 * ε / (m + 1) * d) by field_simp; ring, inv_mul_le_iff₀ hs0] at hlog
   exact hlog.trans_eq (by ring)
 
-/-- **The packing number bound** ([van Handel], Theorems 7.30 and 7.45): let the functions of `G`
-be bounded by `1` and `ε`-separated in `L^p(μ)`, `p ≥ 2`, with `0 < ε ≤ 2`, and let every set
-which `G` shatters at scale `ε / 34` have at most `d` points. Then
-`log #G ≤ 15 p² d log (4 / ε)`. -/
+/-- **The packing number bound** ([van Handel], Theorem 7.30 and Problem 7.16(e)): let the functions
+of `G` be bounded by `1` and `ε`-separated in `L^p(μ)`, `0 < ε ≤ 2`, and let every set which `G`
+shatters at scale `ε / (17 (m + 1))` have at most `d` points, where `2 ≤ s ≤ p ≤ s ^ m`. Then
+`log #G ≤ 15 s p d log (2 (m + 1) / ε)`. For `s = p` and `m = 1` the bound grows like `p²`, and for
+`s = p ^ (1 / m)` it grows like `p ^ (1 + 1 / m)`. -/
 theorem log_card_le_of_separated {mX : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ]
-    {G : Finset (X → ℝ)} (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
-    (hm : ∀ f ∈ G, AEMeasurable f μ) (hbound : ∀ f ∈ G, ∀ x, |f x| ≤ 1)
+    {G : Finset (X → ℝ)} {s : ℝ} {m : ℕ} (hs : 2 ≤ s) (hsp : s ≤ p) (hps : p ≤ s ^ m) (hε : 0 < ε)
+    (hε2 : ε ≤ 2) (hm : ∀ f ∈ G, AEMeasurable f μ) (hbound : ∀ f ∈ G, ∀ x, |f x| ≤ 1)
     (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
       ENNReal.ofReal (ε ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ)
-    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) (ε / 34) I → #I ≤ d) :
-    log #G ≤ 15 * p ^ 2 * d * log (4 / ε) := by
-  have h4 : (2 : ℝ) ≤ 4 / ε := by
-    rw [le_div_iff₀ hε]
-    linarith only [hε2]
-  have hrhs : 0 ≤ 15 * p ^ 2 * d * log (4 / ε) := by
-    have := log_nonneg (one_le_two.trans h4)
-    positivity
+    (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) (ε / (17 * (m + 1))) I → #I ≤ d) :
+    log #G ≤ 15 * s * p * d * log (2 * (m + 1) / ε) := by
+  have hp : 2 ≤ p := hs.trans hsp
+  have hm1 : (1 : ℝ) ≤ m := by
+    refine Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 fun h0 => ?_)
+    rw [h0, pow_zero] at hps
+    linarith
+  set η := 2 * ε / (m + 1) with hη
+  have hη0 : 0 < η := by positivity
+  have hηε : η ≤ ε := (div_le_iff₀ (by positivity)).2 (by nlinarith only [hm1, hε])
+  have h4 : 2 * (m + 1) / ε = 4 / η := by
+    rw [hη]
+    field_simp
+    ring
+  rw [h4]
   rcases le_or_gt #G 1 with hG | hG
-  · refine le_trans ?_ hrhs
-    exact log_nonpos (Nat.cast_nonneg _) (by exact_mod_cast hG)
+  · have := log_nonneg ((one_le_div hη0).2 (by linarith : η ≤ 4))
+    exact (log_nonpos (Nat.cast_nonneg _) (by exact_mod_cast hG)).trans (by positivity)
   have hG0 : 0 < #G := by omega
-  set L := log #G with hL
-  have hL2 : log 2 ≤ L := log_le_log two_pos (by exact_mod_cast hG)
-  set Y := (2 / ε) ^ (2 * p) with hY
-  have hY1 : 1 ≤ Y := one_le_rpow ((one_le_div hε).2 hε2) (by linarith)
-  set r₀ := ⌊2 * Y * L⌋₊ + 1 with hr₀
-  have hlog2 : (0.69 : ℝ) < log 2 := lt_trans (by norm_num) log_two_gt_d9
-  have hr₀lo : 2 * Y * L < r₀ := by
-    rw [hr₀]
-    push_cast
-    exact Nat.lt_floor_add_one _
-  have hYL : L ≤ Y * L := le_mul_of_one_le_left (by linarith) hY1
-  have hr₀hi : (r₀ : ℝ) ≤ 4 * Y * L := by
-    have h1 := Nat.floor_le (show (0 : ℝ) ≤ 2 * Y * L from
-      mul_nonneg (by positivity) (by linarith))
-    rw [hr₀]
-    push_cast
-    linarith only [h1, hYL, hL2, hlog2]
+  have hL2 : log 2 ≤ log #G := log_le_log two_pos (by exact_mod_cast hG)
+  obtain ⟨r₀, hr₀lo, hr₀hi⟩ := exists_sample_size hp hε hε2 hL2
   set r := max d r₀ with hr
-  have hr0 : 0 < r := lt_of_lt_of_le (Nat.succ_pos _) (le_max_right _ _)
-  have hsample : 2 * L < r * (ε / 2) ^ (2 * p) := by
-    have hinv : Y * (ε / 2) ^ (2 * p) = 1 := by
-      rw [hY, ← mul_rpow (by positivity) (by positivity),
-        show 2 / ε * (ε / 2) = 1 by field_simp, one_rpow]
-    have hlt : 2 * Y * L < r := hr₀lo.trans_le (by exact_mod_cast le_max_right d r₀)
-    have h := mul_lt_mul_of_pos_right hlt (rpow_pos_of_pos (div_pos hε two_pos) (2 * p))
-    exact lt_of_eq_of_lt (by linear_combination (-2 * L) * hinv) h
-  obtain ⟨x, hx⟩ := exists_sample_separated (r := r) hp hε hm hbound hsep hG0 hsample
+  have hr₀r : (r₀ : ℝ) ≤ r := by exact_mod_cast le_max_right d r₀
+  have hr0 : 0 < r := by
+    have h : (0 : ℝ) < r₀ := pos_of_mul_pos_left
+      ((mul_nonneg two_pos.le ((log_nonneg one_le_two).trans hL2)).trans_lt hr₀lo) (by positivity)
+    exact_mod_cast h.trans_le hr₀r
+  obtain ⟨x, hx⟩ := exists_sample_separated (r := r) hp hε hm hbound hsep hG0
+    (hr₀lo.trans_le (mul_le_mul_of_nonneg_right hr₀r (by positivity)))
   have hd0 : 0 < d := by
     obtain ⟨f, hf, g, hg, hfg⟩ := one_lt_card.1 hG
-    exact pos_of_separated_sample (by linarith) hε hd hf hg (hx f hf g hg hfg)
-  have h := log_card_le_of_sample hp hε hε2 hbound hd hx hr0 (le_max_left _ _) hd0 hG0
+    exact pos_of_separated_sample (by linarith) hε
+      (div_le_div_of_nonneg_left hε.le two_pos (by linarith)) hd hf hg (hx f hf g hg hfg)
+  have h := log_card_le_of_sample hs hp hps hε hε2 hbound hd hx hr0 (le_max_left _ _) hd0 hG0
   rcases le_total r₀ d with hcase | hcase
   · have hrd : r = d := max_eq_left hcase
-    exact le_of_sample_le_dim hp hε hε2 hr0 hrd.le h
+    exact le_of_sample_le_dim (by linarith) hp hη0 (hηε.trans hε2) hr0 hrd.le h
   have hrr : r = r₀ := max_eq_right hcase
-  refine le_of_sample_le_log hp hε hε2 hd0 (lt_of_lt_of_le (log_pos one_lt_two) hL2)
-    (by exact_mod_cast hr0) ?_ h
+  refine le_of_sample_le_log hs hsp hη0 (hηε.trans hε2) hd0
+    ((log_pos one_lt_two).trans_le hL2) (by exact_mod_cast hr0) ?_ h
   rw [hrr]
-  exact hr₀hi
+  refine hr₀hi.trans (mul_le_mul_of_nonneg_right ?_ ((log_nonneg one_le_two).trans hL2))
+  gcongr
 
 /-- **The covering number bound** ([van Handel], Theorem 7.30): a class of functions bounded by
 `1`, shattering at scale `ε / 34` only sets of at most `d` points, has in `L^p(μ)`, `p ≥ 2`, an
@@ -373,9 +396,13 @@ theorem exists_finset_cover_of_shatters_card_le {mX : MeasurableSpace X} {μ : M
     simp [hR, zero_rpow (by linarith : p ≠ 0), rpow_pos_of_pos hε p]
   obtain ⟨G, hGF, hcard, hcov⟩ := exists_finset_cover_of_log_card_le (F := F) (R := R)
     (B := 15 * p ^ 2 * d * log (4 / ε)) hsymm hirr fun G hGF hG =>
-      log_card_le_of_separated hp hε hε2 (fun f hf => hm f (hGF hf))
-        (fun f hf => hbound f (hGF hf)) (fun f hf g hg h => hG hf hg h)
-        fun I hI => hd I (hI.mono hGF)
+      (log_card_le_of_separated (m := 1) hp le_rfl (pow_one p).ge hε hε2 (fun f hf => hm f (hGF hf))
+        (fun f hf => hbound f (hGF hf)) (fun f hf g hg h => hG hf hg h) fun I hI => hd I (by
+          rw [Nat.cast_one, one_add_one_eq_two] at hI
+          norm_num at hI
+          exact hI.mono hGF)).trans_eq (by
+          rw [Nat.cast_one, show (2 : ℝ) * (1 + 1) = 4 by norm_num]
+          ring)
   exact ⟨G, hGF, hcard, fun f hf => (hcov f hf).imp fun g hg => ⟨hg.1, not_le.1 hg.2⟩⟩
 
 /-- **A binary code of every length**: there are `2 ^ (n / 8)` words of length `n` which differ
@@ -499,55 +526,3 @@ theorem exists_finset_separated_of_shatters {I : Finset X} (hI : Shatters F ε I
   linarith only [this, hcount]
 
 end FunctionClass
-
-namespace Set
-
-open FunctionClass
-
-variable {X : Type*} {ε : ℝ} {d : ℕ}
-
-/-- **Covering numbers of VC classes** (Dudley; [van Handel], Theorem 7.16): a class of measurable
-sets of VC dimension at most `d` has, for every probability measure `μ` and `0 < ε ≤ 2`, a
-subfamily `G` with `log #G ≤ 60 d log (4 / ε)` such that every member of the class differs from
-one of `G` on a set of measure less than `ε²`. -/
-theorem exists_finset_cover_of_vcDimSet_le {mX : MeasurableSpace X} {μ : Measure X}
-    [IsProbabilityMeasure μ] {C : Set (Set X)} (hC : ∀ s ∈ C, MeasurableSet s)
-    (hvc : C.vcDimSet ≤ d) (hε : 0 < ε) (hε2 : ε ≤ 2) :
-    ∃ G : Finset (Set X), (G : Set (Set X)) ⊆ C ∧ log #G ≤ 60 * d * log (4 / ε) ∧
-      ∀ s ∈ C, ∃ t ∈ G, μ.real (symmDiff s t) < ε ^ 2 := by
-  set F : Set (X → ℝ) := (fun s => s.indicator 1) '' C with hF
-  have hbound : ∀ f ∈ F, ∀ x, |f x| ≤ 1 := by
-    rintro _ ⟨s, -, rfl⟩ x
-    by_cases hx : x ∈ s <;> simp [hx]
-  have hm : ∀ f ∈ F, AEMeasurable f μ := by
-    rintro _ ⟨s, hs, rfl⟩
-    exact (measurable_one.indicator (hC s hs)).aemeasurable
-  have hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ d := by
-    intro I hI
-    have h := (Set.vcDimSet_le_iff.1 hvc) I (hI.exists_mem_iff_of_indicator (by positivity))
-    exact_mod_cast h
-  obtain ⟨G, hGF, hcard, hcov⟩ := exists_finset_cover_of_shatters_card_le (μ := μ) le_rfl hε hε2
-    hm hbound hd
-  choose! set hsetC hseteq using fun g (hg : g ∈ G) => hGF hg
-  have hinj : Set.InjOn set G := fun a ha b hb hab => by
-    rw [← hseteq a ha, ← hseteq b hb, hab]
-  refine ⟨G.image set, ?_, ?_, fun s hs => ?_⟩
-  · rw [coe_image]
-    exact Set.image_subset_iff.2 fun g hg => hsetC g hg
-  · rw [card_image_of_injOn hinj]
-    exact hcard.trans_eq (by ring)
-  obtain ⟨g, hg, hlt⟩ := hcov _ ⟨s, hs, rfl⟩
-  refine ⟨set g, Finset.mem_image_of_mem set hg, ?_⟩
-  have hpt (x : X) :
-      ENNReal.ofReal (|s.indicator 1 x - (set g).indicator (1 : X → ℝ) x| ^ (2 : ℝ)) =
-        (symmDiff s (set g)).indicator 1 x := by
-    by_cases h1 : x ∈ s <;> by_cases h2 : x ∈ set g <;> simp [h1, h2, Set.mem_symmDiff]
-  replace hlt : ∫⁻ x, ENNReal.ofReal
-      (|s.indicator 1 x - (set g).indicator (1 : X → ℝ) x| ^ (2 : ℝ)) ∂μ <
-        ENNReal.ofReal (ε ^ (2 : ℝ)) := by
-    simpa only [hseteq g hg] using hlt
-  simp only [hpt] at hlt
-  rw [lintegral_indicator_one ((hC s hs).symmDiff (hC _ (hsetC g hg))), rpow_two] at hlt
-  exact (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top _ _)).1 hlt
-
-end Set
