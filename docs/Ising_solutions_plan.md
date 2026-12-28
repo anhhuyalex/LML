@@ -204,7 +204,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
 | C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
-| C69 (Thm 6.6) | differential transcendence, block supports | Criterion done (`PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth`); the isoperimetric degree bound, the identification with the pressure and the specialization of `y` are open |
+| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. Open: the density, `F(ξ,y)`, `B(ξ,y)` and the tree difference; block supports have not been checked against the source |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
