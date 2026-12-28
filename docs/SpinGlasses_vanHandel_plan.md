@@ -87,6 +87,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Potential of the Ornstein–Uhlenbeck semigroup: Definition 9.10 and Lemma 9.11, all four items, for every Lipschitz function | `ProbabilityTheory.ouPotential`, `…contDiff_ouPotential`, `…norm_fderiv_fderiv_ouPotential_le`, `…ouGenerator_ouPotential`, `…norm_iteratedFDeriv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Smoothing.lean`, `Potential.lean`, `PotentialDerivatives.lean` |
 | Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
 | The Gaussian law is the only law invariant under `P_t`, for one `t > 0` (Problem 9.6(a)) | `ProbabilityTheory.invariant_ouKernel_iff_eq_stdGaussian`, `…Kernel.Invariant.eq_of_forall_tendsto` | `ForMathlib/Probability/OrnsteinUhlenbeck/Stationary.lean` |
+| A measure is stationary iff `∫ L f dμ = 0` on the domain of the generator, for Feller semigroups (Problem 9.6(b)); invariant continuous linear maps of a semigroup | `ProbabilityTheory.Kernel.forall_invariant_iff_integral_generator_eq_zero`, `…StronglyContinuousSemigroup.comp_eq_iff_forall_generator` | `ForMathlib/Probability/Kernel/FellerStationary.lean`, `ForMathlib/Analysis/Semigroups/InvariantMap.lean` |
 | Nelson's theorem (Theorem 8.9 with Example 8.13) for every function, real or with values in a normed space | `ProbabilityTheory.eLpNorm_integral_ouKernel_le_eLpNorm`, `…eLpNorm_ouSemigroup_le_eLpNorm_of_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Hypercontractivity.lean` |
 | Derivative of an `Lᵖ` norm with a moving exponent, on any finite measure space; Gross's criterion; extension of kernel bounds from bounded functions to all functions | `MeasureTheory.hasDerivWithinAt_lpNorm_ofReal`, `…antitoneOn_lpNorm_ofReal`, `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc` | `ForMathlib/MeasureTheory/Function/LpNormDerivative.lean`, `ForMathlib/Probability/Kernel/HypercontractiveExtension.lean` |
 | Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
@@ -157,6 +158,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Problem 6.12: separated trees are equivalent to packing trees and to the chaining functional | `Metric.packingFunctional_le_separatedFunctional`, `Metric.separatedFunctional_le_chainingFunctional`, `Metric.separatedFunctional_le_packingFunctional` | `ForMathlib/Topology/MetricSpace/SeparatedTree.lean` |
 | Problem 6.13(a),(b): nested families of sets and ultrametrics | `PseudoMetric.exists_isUltra_of_nested`, `PseudoMetric.exists_isUltra_of_finite_nested`, `IsUltrametricDist.diam_closedBall_dist` | `ForMathlib/Topology/MetricSpace/UltrametricTree.lean` |
 | Problem 6.13(c): the size of a Gaussian process comes from a finite set close to an ultrametric space | `Metric.chainingFunctional_le_iSup_hasUltrametricDistortion`, `ProbabilityTheory.IsGaussianProcess.exists_hasUltrametricDistortion_le`, `ProbabilityTheory.iIndepFun.mul_expectedSup_finset_lt_expectedSup` | `ForMathlib/Topology/MetricSpace/UltrametricSubset.lean`, `ForMathlib/Probability/Distributions/Gaussian/UltrametricSubset.lean` |
+| Problem 5.12(e) is false with `o_P`; the empirical law of a uniform sample is far from the law with high probability | `ProbabilityTheory.exists_isCompact_rpow_le_integral_of_isMinOn_empiricalMean`, `ProbabilityTheory.one_sub_exp_le_measureReal_exists_le_frequency_sub` | `ForMathlib/Probability/{EmpiricalRiskRateSharp,UniformLawLowerTail}.lean` |
 | Problems 5.12, 5.13: empirical risk minimization, excess risk under a margin condition | `ProbabilityTheory.measure_exists_excess_lt_le`, `ProbabilityTheory.measure_exists_rpow_lt_excess_le`, `ProbabilityTheory.measure_pi_exists_rpow_lt_excessRisk_le`, `ProbabilityTheory.lintegral_excessRisk_le` | `ForMathlib/Probability/ExcessRisk.lean`, `ForMathlib/Probability/EmpiricalRiskMinimization.lean`, `ForMathlib/Probability/Moments/ContinuousProcessChaining.lean` |
 ## Available already (not redone)
 
@@ -573,7 +575,9 @@ LML: the mean form with the empirical Rademacher complexity
 
 * Problems 5.12, 5.13: the sample points have the same law and are indexed by `Fin n`, as in
   `TauCeti.empiricalMean`; different laws have no caller. Approximate minimizers are not treated.
-* Problem 5.12(e) has `o_P` in our copy of the notes; proved with `O_P` (explicit tail). Open: is `o_P` false?
+* Problem 5.12(e) has `o_P` in the notes (checked in the PDF); proved with `O_P` (explicit tail). The statement with `o_P` is
+  false: `exists_isCompact_rpow_le_integral_of_isMinOn_empiricalMean` has a compact class and a probability which tends to one.
+  Sample sizes along a sequence are enough for this; a lower bound for every large `n` would need scales which are not so sparse.
 
 ## To do
 
@@ -583,8 +587,8 @@ LML: the mean form with the empirical Rademacher complexity
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
    law, and the lower bound of Example 8.20. Example 8.21 (first passage
    percolation) is done too.
-3. Stein's method for a Gaussian law with any covariance, by an affine change of variables, and
-   Problem 9.6(b), which needs the domain of the generator. Proposition 9.25 is done. For the
+3. Stein's method for a Gaussian law with any covariance, by an affine change of variables.
+   Proposition 9.25 is done. For the
    rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
    limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`).
 4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is

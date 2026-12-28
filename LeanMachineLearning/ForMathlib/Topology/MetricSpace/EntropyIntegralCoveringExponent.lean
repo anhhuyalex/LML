@@ -10,21 +10,27 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Probability.Moments.Variance
 
 /-!
-# The entropy integral of a set with polynomial covering numbers
+# The entropy integral of a set with polynomial or exponential covering numbers
 
 If the covering numbers of a set satisfy `N(ε) ≤ C ε ^ (-p)` for `ε ≤ δ`, then
 `∫₀^δ √(log N(ε)) dε ≤ δ √(log (C δ ^ (-p)) + p)`. The logarithm is nonnegative if the set is not
 empty.
+
+If `log N(ε) ≤ C ε ^ (-p)` with `p < 2`, then the integral is at most
+`√C δ ^ (1 - p / 2) / (1 - p / 2)`.
 
 ## Main results
 
 * `lintegral_sqrt_add_mul_log_div_le`:
   `∫₀^δ √(a + b log (c / ε)) dε ≤ δ √(a + b (log (c / δ) + 1))`.
 * `Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow`: the entropy integral.
+* `Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_log_le_rpow`: the case of exponential
+  covering numbers.
 
 ## References
 
@@ -114,5 +120,38 @@ theorem setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow (hA : A.Nonem
     ring
   rw [Real.toNNReal_coe, ← hlog, ← ENNReal.sqrt_log_ofReal (h1 hε.1 hε.2)]
   exact ENNReal.monotone_sqrt_log (h ε hε.1 hε.2)
+
+/-- **The entropy integral of a set with exponential covering numbers:** if `log N(ε) ≤ C ε ^ (-p)`
+for `0 < ε ≤ δ`, where `p < 2`, then `∫₀^δ √(log N(ε)) dε ≤ √C δ ^ (1 - p / 2) / (1 - p / 2)`. The
+covering number is bounded by a natural number `m`. -/
+theorem setLIntegral_sqrt_log_externalCoveringNumber_le_of_log_le_rpow {C p : ℝ} (hp : p < 2)
+    (hC : 0 ≤ C) {δ : ℝ≥0} (h : ∀ ε : ℝ≥0, 0 < ε → ε ≤ δ → ∃ m : ℕ, 0 < m ∧
+      externalCoveringNumber ε A ≤ (m : ℕ∞) ∧ Real.log m ≤ C * (ε : ℝ) ^ (-p)) :
+    ∫⁻ ε in Ioc (0 : ℝ) δ,
+        (ENNReal.log (externalCoveringNumber ε.toNNReal A : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) ≤
+      ENNReal.ofReal (√C * (δ : ℝ) ^ (1 - p / 2) / (1 - p / 2)) := by
+  have hp1 : -1 < -(p / 2) := by linarith
+  have hint : IntegrableOn (fun ε : ℝ => √C * ε ^ (-(p / 2))) (Ioc 0 δ) :=
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le δ.coe_nonneg).1
+      (intervalIntegral.intervalIntegrable_rpow' hp1)).const_mul _
+  have hval : ∫ ε in Ioc (0 : ℝ) δ, √C * ε ^ (-(p / 2)) =
+      √C * (δ : ℝ) ^ (1 - p / 2) / (1 - p / 2) := by
+    have h1 : -(p / 2) + 1 = 1 - p / 2 := by ring
+    have h2 : (0 : ℝ) ^ (1 - p / 2) = 0 := Real.zero_rpow (by linarith)
+    rw [integral_const_mul, ← intervalIntegral.integral_of_le δ.coe_nonneg,
+      integral_rpow (.inl hp1)]
+    rw [h1, h2]
+    ring
+  rw [← hval, ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_mem measurableSet_Ioc).mono
+    fun ε hε => mul_nonneg (Real.sqrt_nonneg _) (Real.rpow_nonneg hε.1.le _))]
+  refine setLIntegral_mono' measurableSet_Ioc fun ε hε => ?_
+  lift ε to ℝ≥0 using hε.1.le
+  obtain ⟨m, hm0, hm, hlog⟩ := h ε hε.1 hε.2
+  have hsqrt : √C * (ε : ℝ) ^ (-(p / 2)) = √(C * (ε : ℝ) ^ (-p)) := by
+    rw [Real.sqrt_mul hC, Real.sqrt_eq_rpow ((ε : ℝ) ^ (-p)), ← Real.rpow_mul ε.coe_nonneg]
+    congr 2
+    ring
+  rw [Real.toNNReal_coe, hsqrt]
+  exact log_rpow_le_ofReal_sqrt hm hm0 hlog
 
 end Metric

@@ -4082,6 +4082,24 @@ bounded by $1$ with variance $v=\frac nN(1-\frac1N)\ge\frac n{2N}\ge\frac12$, so
 Lemma~\ref{lem:vanhandel:fourth-moment-sum}.
 \end{proof}
 
+\begin{theorem}[The empirical law of a uniform sample]\label{thm:vanhandel:uniform-sample-deviation}
+  \lean{ProbabilityTheory.one_sub_exp_le_measureReal_exists_le_frequency_sub}
+  \leanok
+\litsource{not stated in van Handel; Problem~7.9(d) with the bounded difference inequality, Theorem~3.11}
+Let $\nu$ be the uniform law on a set $I$ of $N$ points and $\nu_n$ the empirical measure of $n$ independent points with law $\nu$, where
+$2\le N\le n$. Then
+\[
+\mathbf P\Bigl[\max_{s\subseteq I}(\nu_n(s)-\nu(s))\ge\frac12\sqrt{\frac N{40\,n}}\Bigr]\ge1-e^{-N/80} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:uniform-law-lower, thm:vanhandel:mcdiarmid}
+The indicator functions shatter $I$ at scale $1$, so the mean of the maximum is at least $\sqrt{N/(40n)}$ by
+Theorem~\ref{thm:vanhandel:uniform-law-lower}. If one sample point changes, then the maximum changes by at most $1/n$. By the bounded difference
+inequality the maximum is less than half of the lower bound of its mean with probability at most $\exp(-2n\cdot\frac14\cdot\frac N{40n})=e^{-N/80}$.
+\end{proof}
+
 \begin{theorem}[Uniform Glivenko--Cantelli classes]\label{thm:vanhandel:vc-iff-uniform-gc}
   \lean{ProbabilityTheory.vcDimSet_ne_top_tfae, ProbabilityTheory.exists_isProbabilityMeasure_le_integral_iSup_abs_average, ProbabilityTheory.exists_isProbabilityMeasure_sqrt_le_integral_iSup_abs_average}
   \leanok
@@ -6051,18 +6069,21 @@ over the integers.
 \end{proof}
 
 \begin{lemma}[Entropy integral and covering exponent]\label{lem:vanhandel:entropy-covering-exponent}
-  \lean{lintegral_sqrt_add_mul_log_div_le, Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow}
+  \lean{lintegral_sqrt_add_mul_log_div_le, Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow,
+    Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_log_le_rpow}
   \leanok
 \litsource{van Handel, Example~5.37 (the estimate of $\omega$ there), for a general exponent}
 Let $a,b\ge0$ and $0<\delta\le c$. Then
 $\int_0^\delta\sqrt{a+b\log(c/\varepsilon)}\,d\varepsilon\le\delta\sqrt{a+b(\log(c/\delta)+1)}$. Consequently, if $A\ne\emptyset$ and
 $N(A,\varepsilon)\le K\varepsilon^{-p}$ for $0<\varepsilon\le\delta$, with $p\ge0$, then
-$\omega_A(\delta)\le\delta\sqrt{\log(K\delta^{-p})+p}$.
+$\omega_A(\delta)\le\delta\sqrt{\log(K\delta^{-p})+p}$. If instead $\log N(A,\varepsilon)\le K\varepsilon^{-p}$ with $p<2$, then
+$\omega_A(\delta)\le\sqrt K\,\delta^{1-p/2}/(1-p/2)$.
 \end{lemma}
 \begin{proof}
   \leanok
 The first bound is the Cauchy--Schwarz inequality with $\int_0^\delta\log(c/\varepsilon)\,d\varepsilon=\delta(\log(c/\delta)+1)$. For the second,
-$\log(K\varepsilon^{-p})=\log(K\delta^{-p})+p\log(\delta/\varepsilon)$, and both terms are nonnegative.
+$\log(K\varepsilon^{-p})=\log(K\delta^{-p})+p\log(\delta/\varepsilon)$, and both terms are nonnegative. The last bound is the integral of
+$\sqrt K\,\varepsilon^{-p/2}$.
 \end{proof}
 
 \begin{lemma}[Bounded sets in finite dimension]\label{lem:vanhandel:covering-exponent-ball}
@@ -6295,10 +6316,42 @@ $\sigma=n^{-1/2}$.
 The bounds hold for all $t$ with $\mu_nf_t\le\mu_nf_{t_0}$ at once. So no minimizer has to exist, a minimizer need not be a
 measurable function of the sample, and $t_0$ need not minimize $R$ in (a) and (b). The notes assume that the process is
 separable; here separability follows from the finite entropy integral. As in Problem~5.13(d) of the notes, part (c) uses the
-modulus of continuity and not the slicing inequality (Lemma~\ref{lem:vanhandel:slicing}) directly. In our copy of the notes
-Problem~5.12(e) is stated with $o_P$. Part (c) proves the bound with $O_P$, and this is also what the hint of the notes gives;
-we do not know whether $o_P$ holds under these hypotheses.
+modulus of continuity and not the slicing inequality (Lemma~\ref{lem:vanhandel:slicing}) directly. Problem~5.12(e) is stated
+with $o_P$ in the notes. Part (c) proves the bound with $O_P$, and this is also what the hint of the notes gives. The statement with $o_P$ is
+false by Theorem~\ref{thm:vanhandel:erm-sharp}.
 \end{remark}
+
+\begin{theorem}[The rate under the margin condition is sharp]\label{thm:vanhandel:erm-sharp}
+  \lean{ProbabilityTheory.exists_isCompact_rpow_le_integral_of_isMinOn_empiricalMean}
+  \leanok
+\litsource{counterexample to van Handel, Problem~5.12(e), as stated there with $o_P$}
+Let $\alpha>1$ and $0<\beta<1$. There are a topological space $\mathbb X$, a probability measure $\mu$ on its Borel sets, a compact set $K$ of bounded
+continuous functions on $\mathbb X$ with the uniform norm, and constants $c_2,c>0$ such that $0\in K$,
+\[
+\mu f\ge(\|f\|_\infty/2)^\alpha\quad(f\in K),\qquad\int_0^r\sqrt{\log N(K,\varepsilon)}\,d\varepsilon\le c_2\,r^\beta\quad(r\ge0),
+\]
+and for a sequence of sample sizes $n\to\infty$, with a probability which tends to one, every minimizer $\hat f$ of $\mu_nf$ over $K$ satisfies
+\[
+\mu\hat f\ge c\,n^{-\alpha/2(\alpha-\beta)} .
+\]
+So for $f_t=t$, $T=K$ and $t^*=0$ all hypotheses of Problem~5.12(e) hold, but the excess risk is not $o_P(n^{-\alpha/2(\alpha-\beta)})$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:uniform-sample-deviation, lem:vanhandel:entropy-covering-exponent}
+Let $\delta_j=\exp(-2(\alpha+1)^j)$, so that $4\delta_{j+1}\le\delta_j^\alpha$, and let $N_j=\lceil\delta_j^{2\beta-2}\rceil+j+1$. Let $\mathbb X$ be the product of sets
+$I_j$ with $N_j$ points and $\mu$ the product of the uniform laws $\nu_j$. The set $K$ consists of $0$ and the functions
+$h_{j,s}(x)=\delta_j^\alpha-\delta_j(1_s(x_j)-\nu_j(s))$ for $j\ge0$ and $s\subseteq I_j$. Then $\mu h_{j,s}=\delta_j^\alpha$ and
+$\|h_{j,s}\|_\infty\le2\delta_j$, which gives the margin condition. If $k$ is the least number with $2\delta_k\le\varepsilon$, then $0$ and the functions with
+$j<k$ form an $\varepsilon$-net with at most $2^{N_{k-1}+1}$ elements. So $\log N(K,\varepsilon)\le C\varepsilon^{2\beta-2}$, and the bound for the entropy
+integral is Lemma~\ref{lem:vanhandel:entropy-covering-exponent}.
+
+Let $n=\lfloor\delta_j^{2\beta-2\alpha}/640\rfloor$. For large $j$ we have $n\ge N_j$. By Theorem~\ref{thm:vanhandel:uniform-sample-deviation}, with probability at least
+$1-e^{-N_j/80}$ there is a set $s\subseteq I_j$ whose frequency exceeds $\nu_j(s)$ by at least $\frac12\sqrt{N_j/(40n)}\ge2\delta_j^{\alpha-1}$. Then
+$\mu_nh_{j,s}\le-\delta_j^\alpha$, so the minimum of $\mu_nf$ is at most $-\delta_j^\alpha$. It is not attained at $0$, and not at $h_{i,s'}$ with $i>j$, because
+$\|h_{i,s'}\|_\infty\le2\delta_{j+1}\le\frac12\delta_j^\alpha$. So $\mu\hat f=\delta_i^\alpha$ with $i\le j$, and this is at least
+$\delta_j^\alpha\ge1280^{-\alpha/2(\alpha-\beta)}\,n^{-\alpha/2(\alpha-\beta)}$.
+\end{proof}
 
 \section{Covering numbers (van Handel, Section~5.2)}\label{sec:vanhandel:covering}
 
@@ -9001,6 +9054,30 @@ If $\mu P_t=\mu$, then $\mu P_{nt}=\mu$ for every $n$. For a bounded continuous 
 $P_{nt}f(x)=\mathbf Ef(e^{-nt}x+\sqrt{1-e^{-2nt}}\,Z)\to\mathbf Ef(Z)$. Apply Lemma~\ref{lem:vanhandel:attracting-law}.
 \end{proof}
 
+\begin{theorem}[Stationary measures and the generator]\label{thm:vanhandel:stationary-generator}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.comp_eq_iff_forall_generator, LinearPMap.HasCore.forall_apply_eq_zero,
+    ProbabilityTheory.Kernel.forall_invariant_iff_integral_generator_eq_zero}
+  \leanok
+\litsource{van Handel, Problem~9.6(b), for Feller semigroups; part (a) is a generalization to semigroups of operators}
+\begin{enumerate}
+\item[(a)] Let $(S_t)$ be a strongly continuous semigroup on a real Banach space with generator $L$, and let $\varphi$ be a continuous linear map to a
+  normed space. Then $\varphi S_t=\varphi$ for every $t\ge0$ if and only if $\varphi(Lx)=0$ for every $x\in\operatorname{Dom}(L)$. It is enough to check the
+  last equation on a core of $L$.
+\item[(b)] Let $E$ be a locally compact Hausdorff space with a countable base. Let $\kappa_t$, $t\ge0$, be Markov kernels on $E$ which act as a strongly
+  continuous semigroup on the space $C_0(E)$ of continuous functions vanishing at infinity, with generator $L$. A finite measure $\mu$ is
+  invariant under every $\kappa_t$ if and only if $\int Lf\,d\mu=0$ for every $f\in\operatorname{Dom}(L)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(a) If $\varphi S_t=\varphi$, then the right derivative of the constant function $t\mapsto\varphi(S_tx)$ at $0$ is $\varphi(Lx)$. Conversely, if
+$x\in\operatorname{Dom}(L)$, then $S_tx\in\operatorname{Dom}(L)$ and $t\mapsto\varphi(S_tx)$ has the right derivative $\varphi(LS_tx)=0$, so it is constant. The
+domain is dense and both sides are continuous in $x$. If $\varphi(Lx)=0$ on a core, then the closed set of pairs $(x,y)$ with $\varphi(y)=0$ contains the graph
+of $L$ on the core, hence also its closure, the graph of $L$.
+
+(b) Apply (a) to $\varphi(f)=\int f\,d\mu$. A finite Borel measure on $E$ is regular, so the integrals of the functions in $C_0(E)$ determine it.
+\end{proof}
+
 \section{Nelson's theorem and the Gaussian $L^1$--$L^2$ inequality (van Handel, Sections~8.2 and~8.3)}\label{sec:vanhandel:nelson}
 
 As in Section~\ref{sec:vanhandel:stein}, $\gamma$ is the standard Gaussian law of $\mathbb R^n$, $P_t$ is the
@@ -10341,6 +10418,8 @@ locally compact spaces).
 \begin{itemize}
 \item Problem~3.9(c): the bound $e^{-nt^2/8C^2}$ is false for $t=Cn^{-1/2}$, $n=1$ and a random sign. It holds for
   $t\ge2Cn^{-1/2}$; see Theorem~\ref{thm:vanhandel:hilbert-hoeffding-false}.
+\item Problem~5.12(e): the excess risk is $O_P(n^{-\alpha/2(\alpha-\beta)})$, but it need not be $o_P(n^{-\alpha/2(\alpha-\beta)})$; see
+  Theorem~\ref{thm:vanhandel:erm-sharp}.
 \item Problem~5.15(b): the condition $b_n\gtrsim\sqrt{\log n}$ is not sufficient, since $b_n=\sqrt{\log n}$ is too small;
   $b_n\ge\sqrt{2\log n}-C$ is needed. See Theorems~\ref{thm:vanhandel:penalty-false}
   and~\ref{thm:vanhandel:penalty-additive}.

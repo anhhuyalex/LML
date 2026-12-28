@@ -59,7 +59,8 @@ private lemma integral_indicator_sub (hA : MeasurableSet A) (i : ι) :
     integral_sub h (integrable_const _), integral_indicator_one hA]
   simp
 
-private lemma abs_indicator_sub_le (A : Set Z) (x : Z) :
+/-- An indicator function differs from the probability of the set by at most `1`. -/
+theorem abs_indicator_sub_le (A : Set Z) (x : Z) :
     |A.indicator (1 : Z → ℝ) x - μ.real A| ≤ 1 := by
   have h0 : 0 ≤ μ.real A := measureReal_nonneg
   have h1 : μ.real A ≤ 1 := measureReal_le_one

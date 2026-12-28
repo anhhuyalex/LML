@@ -256,6 +256,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CovarianceIdentity
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
@@ -1266,6 +1267,7 @@ public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKer
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalDistributionDonsker
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalMeasureGrowth
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalRiskMinimization
+public import LeanMachineLearning.ForMathlib.Probability.EmpiricalRiskRateSharp
 public import LeanMachineLearning.ForMathlib.Probability.ExcessRisk
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
@@ -1582,6 +1584,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Meas
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.DensityRepresentation
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.FellerStationary
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.HypercontractiveExtension
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
@@ -1893,6 +1896,7 @@ public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.UniformDeviationConvergence
 public import LeanMachineLearning.ForMathlib.Probability.UniformGlivenkoCantelli
 public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerBound
+public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
