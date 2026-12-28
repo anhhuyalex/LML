@@ -191,6 +191,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Thickening
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
@@ -455,6 +457,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
@@ -481,6 +484,8 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
