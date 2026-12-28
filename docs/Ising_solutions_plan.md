@@ -201,7 +201,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
 | C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | Done for every `d ≥ 2` and every `a_N → ∞`, `a_N = o(√N)`: `Ising.tendsto_sInf_explicit_partialSum` |
-| C67 (§8.2) | error of second differences of the pressure | To do |
+| C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
 | C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
 | C69 (Thm 6.6) | differential transcendence, block supports | To do |
@@ -218,8 +218,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
   (`IsingLowTemperature.lean`).
 - [x] Calculus core of C110: the exponent from second differences
-  (`SecondDifferenceExponent.lean`). Applying it to the pressure needs the roots `y_N` of C65 and
-  the error bound C67.
+  (`SecondDifferenceExponent.lean`). Its two inputs for the pressure, the roots `y_N` of C65 and
+  the error bound C67, are proved.
+- [ ] C110: apply the calculus core to the pressure, under hypothesis (8.10).
+- [ ] C67: the Lipschitz bound in the couplings is proved for nearest neighbour bonds of the box;
+  it holds for any family of bonds with at most `C` bonds per site, with the constant `C`.
+- [ ] Compare `Module.End.wick_det` (`Wick.lean`) with Tau Ceti's Wick theorem on the full Fock space,
+  `FullFockSpace.vacuumState_prod_creation_add_annihilation`.
 - [ ] Second differences only: higher differences `Δⁿ` follow the same way from
   `TauCeti.exists_dividedDifference_eq_iteratedDeriv`; no caller.
 - [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`

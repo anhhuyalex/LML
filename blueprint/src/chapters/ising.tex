@@ -1973,6 +1973,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   at $\beta_0$, a contradiction.
 \end{proof}
 
+\begin{theorem}[The error of the truncated zero-field series; Li--Li--Qi--Sun, Theorem 5.3 and \S 8.2]
+  \label{thm:ising_series_truncation}
+  \lean{Ising.truncated_pressure_sub_mem_Icc, Ising.abs_secondDifference_truncated_pressure_sub_le,
+    summable_moment_series_one}
+  \leanok
+  \uses{thm:ising_explicit_series}
+  Let $p(K)$ be the zero-field pressure for couplings $K$, of either sign, and $T_N(K')$ the zero-field series for
+  couplings $K' \ge 0$ cut after $N \ge 1$ terms. Then
+  \[ -\|K' - K\|_1 \le T_N(K') - p(K) \le \frac{1}{\sqrt N} + \|K' - K\|_1 . \]
+  For three couplings $K_0, K_1, K_2$ and approximations $K'_0, K'_1, K'_2 \ge 0$,
+  \[ \Bigl| \Delta^2 T_N(K') - \Delta^2 p(K) \Bigr| \le \frac{2}{\sqrt N} + \|K'_0 - K_0\|_1
+    + 2 \|K'_1 - K_1\|_1 + \|K'_2 - K_2\|_1 , \]
+  where $\Delta^2 a = a_0 - 2 a_1 + a_2$.
+\end{theorem}
+\begin{proof}\leanok
+  Each truncation error $T_N(K') - p(K')$ lies in $[0, 1/\sqrt N]$: the omitted terms are nonnegative, and the tail
+  bound below $w = 1$ passes to $w = 1$. The pressure is $1$-Lipschitz for the norm $\|\cdot\|_1$ on the couplings,
+  since each direction has at most one bond per site. For the second difference, the errors have weights $1, -2, 1$
+  and are nonnegative, so their combination is at most $2 / \sqrt N$ in absolute value.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

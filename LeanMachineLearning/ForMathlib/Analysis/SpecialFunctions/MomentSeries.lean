@@ -400,6 +400,35 @@ theorem hasDerivAt_moment_series {a : ℕ → ℝ} (ha : ∀ k, a k ∈ Set.Icc 
       (pow_le_pow_left₀ (abs_nonneg _) (abs_lt.2 hy).le _)
   · exact summable_zero.congr fun k ↦ by simp
 
+/-- **The series converges at `w = 1`** as soon as its terms of order at least `2` are bounded
+uniformly for `w < 1`. -/
+theorem summable_moment_series_one {C : ℝ} (ha : ∀ k, a k ∈ Set.Icc (0 : ℝ) 1)
+    (htail : ∀ w ∈ Set.Ioo (0 : ℝ) 1, ∑' k : ℕ, a (k + 2) * w ^ (k + 2) / (2 * (k + 2)) ≤ C) :
+    Summable fun k : ℕ ↦ a (k + 1) / (2 * (k + 1)) := by
+  refine summable_of_sum_range_le (c := 1 / 2 + C)
+    (fun k ↦ div_nonneg (ha _).1 (by positivity)) fun m ↦ ?_
+  have hlim : Tendsto (fun w : ℝ ↦ ∑ k ∈ range m, a (k + 1) * w ^ (k + 1) / (2 * (k + 1)))
+      (𝓝[<] 1) (𝓝 (∑ k ∈ range m, a (k + 1) / (2 * (k + 1)))) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds ?_
+    refine (Continuous.tendsto' (by fun_prop) 1 _ ?_)
+    simp
+  refine le_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with w hw
+  have hw' : w ∈ Set.Icc (0 : ℝ) 1 := Set.Ioo_subset_Icc_self hw
+  have hs : Summable fun k : ℕ ↦ a (k + 1) * w ^ (k + 1) / (2 * (k + 1)) := by
+    refine .of_nonneg_of_le (term_nonneg ha hw') (fun k ↦ ?_)
+      ((summable_geometric_of_lt_one hw.1.le hw.2).comp_injective (add_left_injective 1))
+    refine (div_le_self (mul_nonneg (ha _).1 (pow_nonneg hw.1.le _)) ?_).trans
+      (mul_le_of_le_one_left (pow_nonneg hw.1.le _) (ha _).2)
+    exact_mod_cast (by omega : 1 ≤ 2 * (k + 1))
+  refine (hs.sum_le_tsum _ fun k _ ↦ term_nonneg ha hw' k).trans ?_
+  rw [hs.tsum_eq_zero_add]
+  refine add_le_add ?_ (le_of_eq_of_le (tsum_congr fun k ↦ ?_) (htail w hw))
+  · simpa using div_le_div_of_nonneg_right ((mul_le_of_le_one_left hw.1.le (ha
+      1).2).trans hw.2.le) zero_le_two
+  · push_cast
+    ring_nf
+
 end MomentSeries
 
 open MeasureTheory Finset Filter in

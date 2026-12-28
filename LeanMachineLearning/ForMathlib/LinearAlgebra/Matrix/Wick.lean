@@ -108,22 +108,14 @@ private lemma prod_ofFn_two_mul {α : Type*} [Monoid α] {N : ℕ} (f : Fin (2 *
     (g h : Fin N → α) (hg : ∀ j, f (finSumFinInterleaveEquiv N (.inl j)) = g j)
     (hh : ∀ j, f (finSumFinInterleaveEquiv N (.inr j)) = h j) :
     (List.ofFn f).prod = (List.ofFn fun j ↦ g j * h j).prod := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have h0 : f (0 : Fin (2 * N + 2)) = g 0 := (congrArg f (Fin.ext (by simp))).trans (hg 0)
-    have h1 : f (1 : Fin (2 * N + 2)) = h 0 := (congrArg f (Fin.ext (by simp
-      [Nat.one_mod_eq_one]))).trans (hh 0)
-    have hs : (List.ofFn fun i : Fin (2 * N) ↦ f (Fin.succ (n := 2 * N + 1) i.succ)).prod =
-        (List.ofFn fun j : Fin N ↦ g j.succ * h j.succ).prod := by
-      refine ih _ _ _ (fun j ↦ (congrArg f (Fin.ext ?_)).trans (hg j.succ))
-        fun j ↦ (congrArg f (Fin.ext ?_)).trans (hh j.succ)
-      · simp [Nat.mul_add]
-      · simp [Nat.mul_add]
-    refine (show (List.ofFn f).prod = (List.ofFn (n := 2 * N + 2) f).prod from rfl).trans ?_
-    rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_succ (f := fun j ↦ g j * h j)]
-    simp only [List.prod_cons, Fin.succ_zero_eq_one, h0, h1, mul_assoc]
-    exact congrArg (fun z ↦ g 0 * (h 0 * z)) hs
+  rw [List.ofFn_mul', List.prod_flatten, List.map_ofFn]
+  refine congrArg (fun a ↦ (List.ofFn a).prod) (funext fun j ↦ ?_)
+  have h0 (h' : 2 * (j : ℕ) + ((0 : Fin 2) : ℕ) < 2 * N) : f ⟨_, h'⟩ = g j :=
+    (congrArg f (Fin.ext (by simp))).trans (hg j)
+  have h1 (h' : 2 * (j : ℕ) + ((1 : Fin 2) : ℕ) < 2 * N) : f ⟨_, h'⟩ = h j :=
+    (congrArg f (Fin.ext (by simp))).trans (hh j)
+  simp only [Function.comp_apply, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil,
+    mul_one, Fin.succ_zero_eq_one, h0, h1]
 
 /-- **Wick's theorem, determinant form**: for two alternating families of operators whose
 contractions within each family vanish, the expectation of the product is the determinant of the

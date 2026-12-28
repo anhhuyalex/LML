@@ -28,6 +28,8 @@ equals this number.
 
 ## Main results
 
+* `Ising.truncated_pressure_sub_mem_Icc`: the error of the truncated zero-field series.
+* `Ising.abs_secondDifference_truncated_pressure_sub_le`: the error of the second differences.
 * `Ising.tendsto_sInf_explicit_partialSum`: partial sums of the coefficients locate the critical
   inverse temperature.
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
@@ -37,6 +39,11 @@ equals this number.
 
 ## References
 
+* J. Li, Y. Li, Y. Qi, H.-Y. Sun, *An exact solution to the three-dimensional Ising model: the
+  arithmetic construction*, arXiv:2612.31314 (2026). The truncation error of the zero-field
+  series is
+  its Theorem 5.3, equation (5.23), and the bound on second differences is in its §8.2; both are
+  stated there for isotropic coupling on the cubic lattice.
 * T. D. Lee and C. N. Yang, Phys. Rev. 87 (1952), 410–419.
 * For the cubic lattice with isotropic coupling and `y = exp (-4 K)`, the coefficient is
   `2 C_n(y) / 4ⁿ` for the polynomials `Cpoly` and `G m = -c m` defined in arXiv 2612.02396, and the
@@ -879,6 +886,93 @@ theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
   simp only [Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_sub,
     Polynomial.eval₂_one, Polynomial.eval₂_X]
   ring
+
+/-- The box pressures for the couplings `K` and `K'`, of either sign, differ by at most
+`∑ i, |K' i - K i|`. -/
+private lemma abs_pressure_coupling_sub_le (K' : ι → ℝ) (k : ℕ) :
+    |log Z[E□ k, nearestNeighbourCoupling K' ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k) - log Z[E□ k, J□ k, 0] / Fintype.card (Λ k)| ≤
+      ∑ i, |K' i - K i| := by
+  have hpos : (0 : ℝ) < Fintype.card (Λ k) := by
+    have : Nonempty (Λ k) := ⟨⟨0, Fintype.mem_piFinset.2 fun _ ↦ mem_Ico.2 ⟨le_rfl, by positivity⟩⟩⟩
+    exact Nat.cast_pos.2 Fintype.card_pos
+  have hbox (L : ι → ℝ) (σ : Λ k → ℤˣ) :
+      ∑ e ∈ E□ k, (nearestNeighbourCoupling L ∘ Sym2.map ((↑) : Λ k → ι → ℤ)) e *
+        Sym2.mul (Sym2.map (fun x ↦ ((σ x : ℤ) : ℝ)) e) =
+      ∑ i, L i * ∑ x : Λ k, ∑ y : Λ k,
+        (if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1
+          then ((σ x : ℤ) : ℝ) * ((σ y : ℤ) : ℝ) else 0) := by
+    have := hamiltonian_nearestNeighbourCoupling L (Λ k) fun x ↦ ((σ x : ℤ) : ℝ)
+    rwa [hamiltonian_def, neg_inj] at this
+  rw [← sub_div, abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
+  refine abs_log_sum_exp_sub_le_of_forall _ _ _ fun σ ↦ ?_
+  rw [hbox, hbox, ← sum_sub_distrib, sum_mul]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
+  rw [← sub_mul, abs_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  refine (sum_le_sum fun x _ ↦ ?_).trans_eq (by rw [sum_const, card_univ, nsmul_one])
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  have h1 : #{y : Λ k | (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1} ≤ 1 :=
+    card_le_one.2 fun a ha b hb ↦ Subtype.ext <|
+      (mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm
+  refine le_trans (sum_le_sum fun y _ ↦ ?_) ((sum_boole _ _).trans_le (by exact_mod_cast h1))
+  split_ifs
+  · rcases Int.units_eq_one_or (σ x) with hx | hx <;>
+      rcases Int.units_eq_one_or (σ y) with hy | hy <;> simp [hx, hy]
+  · simp
+
+/-- The zero-field series for the couplings `L`, cut after `N` terms. -/
+local notation "T[" L ", " N "]" => ∑ i, L i + log 2 -
+  ∑ n ∈ Finset.range N, M[L, n + 1] / (2 * (n + 1))
+
+/-- **The error of the truncated zero-field series.** Let `p` be the zero-field pressure for the
+couplings `K`, of either sign. The series for couplings `K' ≥ 0`, cut after `N` terms, differs
+from `p` by at least `-∑ i, |K' i - K i|` and at most `1 / √N + ∑ i, |K' i - K i|`. The interval
+is not symmetric because the truncated series lies above the pressure for `K'`. -/
+theorem truncated_pressure_sub_mem_Icc (K' : ι → ℝ) (hK' : ∀ i, 0 ≤ K' i) {p : ℝ}
+    (hp : Tendsto (fun k : ℕ ↦ log Z[E□ k, J□ k, 0] / Fintype.card (Λ k)) atTop (𝓝 p)) {N : ℕ}
+    (hN : 0 < N) :
+    T[K', N] - p ∈ Set.Icc (-∑ i, |K' i - K i|) (1 / √N + ∑ i, |K' i - K i|) := by
+  obtain ⟨hM, -, hq, htail⟩ := explicit_highField_series_nearestNeighbour K' hK'
+  -- the coefficients are only used through these three properties
+  obtain ⟨μ, hμ⟩ : ∃ μ : ℕ → ℝ, (fun n ↦ M[K', n]) = μ := ⟨_, rfl⟩
+  simp only [congrFun hμ] at hM hq htail ⊢
+  have hsum : Summable fun n : ℕ ↦ μ (n + 1) / (2 * (n + 1)) := by
+    refine summable_moment_series_one (C := 1) hM fun w hw ↦ ?_
+    have h := htail w (Set.Ioo_subset_Icc_self hw) 1 one_pos
+    rw [Nat.cast_one, sqrt_one, div_one] at h
+    refine le_trans (le_of_eq (tsum_congr fun n ↦ ?_)) (h.trans (pow_le_one₀ hw.1.le hw.2.le))
+    push_cast
+    ring_nf
+  have htail1 := htail 1 (Set.right_mem_Icc.2 zero_le_one) N hN
+  simp only [one_pow, mul_one] at htail1
+  have htail0 : 0 ≤ ∑' n : ℕ, μ (n + N + 1) / (2 * ((n + N : ℕ) + 1)) :=
+    tsum_nonneg fun n ↦ div_nonneg (hM _).1 (by positivity)
+  have hsplit := hsum.sum_add_tsum_nat_add N
+  have hlip := le_of_tendsto' ((hq 0).sub hp).abs (abs_pressure_coupling_sub_le K K')
+  simp only [cosh_zero, mul_one, one_pow, div_one] at hlip
+  rw [abs_le] at hlip
+  rw [Set.mem_Icc]
+  obtain ⟨h1, h2⟩ := hlip
+  constructor <;> linarith
+
+/-- **The error of the second differences of the pressure.** For `j = 0, 1, 2` let `p j` be the
+zero-field pressure for the couplings `L j`, of either sign. The second difference of the series
+for couplings `K' j ≥ 0`, cut after `N` terms, approximates that of `p`. The truncation costs
+`2 / √N`, not `4 / √N`, because every truncation error is nonnegative. -/
+theorem abs_secondDifference_truncated_pressure_sub_le (L K' : Fin 3 → ι → ℝ)
+    (hK' : ∀ j i, 0 ≤ K' j i) {p : Fin 3 → ℝ}
+    (hp : ∀ j, Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling (L j) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p j))) {N : ℕ} (hN : 0 < N) :
+    |(T[K' 0, N] - 2 * T[K' 1, N] + T[K' 2, N]) - (p 0 - 2 * p 1 + p 2)| ≤
+      2 / √N + (∑ i, |K' 0 i - L 0 i| + 2 * ∑ i, |K' 1 i - L 1 i| + ∑ i, |K' 2 i - L 2 i|) := by
+  have h (j : Fin 3) := truncated_pressure_sub_mem_Icc (L j) (K' j) (hK' j) (hp j) hN
+  obtain ⟨⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩⟩ := And.intro (h 0) (And.intro (h 1) (h 2))
+  have h2 : 2 / √N = 2 * (1 / √N) := by ring
+  rw [abs_le]
+  constructor <;> linarith
 
 end Lattice
 
