@@ -270,8 +270,7 @@ theorem eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails
     (integrable_log_sum_exp fun σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} =>
       (integrable_and_integral_sum_teacherEnergy (f := fun θ z y => max (h θ z y) (-J) + a (θ, z))
         (hg J).measurable hN (M N) τ σ.val (hIN σ.property).2.integrable).1) fun x =>
-    Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
-      (Finset.sum_le_sum fun i _ => hle _ _ _))
+    Finset.log_sum_exp_mono fun σ _ => Finset.sum_le_sum fun i _ => hle _ _ _
   linarith [h1 τ hτ, mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 (N.cast_nonneg (α := ℝ)))]
 
 /-! ### The limit for a set of overlaps -/

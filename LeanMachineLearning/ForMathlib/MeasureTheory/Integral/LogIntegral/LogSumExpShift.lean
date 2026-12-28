@@ -325,8 +325,7 @@ theorem integral_log_sum_exp_le_add_of_injective {ν : Measure α} [IsProbabilit
   have h1 := integral_mono (integrable_log_sum_exp hE) (hi.add (integrable_const k)) fun a => by
     simp only [Pi.add_apply]
     rw [← Finset.log_sum_exp_add_const _ Finset.univ_nonempty]
-    exact Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
-      (Finset.sum_le_sum fun t _ => Real.exp_le_exp.2 (h a t))
+    exact Finset.log_sum_exp_mono fun t _ => h a t
   rw [integral_add' hi (integrable_const k), integral_const, probReal_univ, one_smul] at h1
   exact h1.trans (add_le_add_left (integral_log_sum_exp_comp_le_of_injective hH hι) k)
 

@@ -166,7 +166,7 @@ private theorem log_sum_exp_add_log_configWeight_le {L : Finset (Fin r → ℕ)}
       Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (G x + (∑ i, e i * ((x.1 i : ℤ) : ℝ) +
         Real.log (truncatedCascadeWeight L u x.2)))) + c := by
   rw [← Finset.log_sum_exp_add_const _ Finset.univ_nonempty]
-  refine Real.log_le_log (by positivity) (Finset.sum_le_sum fun x _ => Real.exp_le_exp.2 ?_)
+  refine Finset.log_sum_exp_mono fun x _ => ?_
   have h1 := (Real.log_le_iff_le_exp (hm₀ x.1)).2 (hle x.1)
   rw [Real.log_mul (hm₀ _).ne' (truncatedCascadeWeight_pos hpos _).ne']
   linarith

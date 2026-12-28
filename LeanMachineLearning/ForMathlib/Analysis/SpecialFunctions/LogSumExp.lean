@@ -23,6 +23,7 @@ import Mathlib.Probability.Moments.Variance
 # Elementary bounds on the logarithm of a finite sum of exponentials
 
 This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
+* `Finset.log_sum_exp_mono`: `log ∑ exp u` is nondecreasing in `u`.
 * `abs_log_sum_exp_sub_le_of_forall`: `log ∑ exp (u + h)` is 1-Lipschitz for the supremum norm
   (the counting-measure case of `MeasureTheory.abs_log_integral_exp_sub_le`); in the `ℓ¹` form,
   `abs_log_sum_exp_sub_le`.
@@ -42,6 +43,16 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 @[expose] public section
 
 open Finset Real
+
+/-- **The logarithm of a sum of exponentials is nondecreasing in the exponents.** The finite set
+`s` may be empty; then both sides are `0`. -/
+theorem Finset.log_sum_exp_mono {ι : Type*} {s : Finset ι} {u v : ι → ℝ}
+    (h : ∀ a ∈ s, u a ≤ v a) :
+    Real.log (∑ a ∈ s, Real.exp (u a)) ≤ Real.log (∑ a ∈ s, Real.exp (v a)) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  · exact Real.log_le_log (sum_pos (fun _ _ => Real.exp_pos _) hs)
+      (sum_le_sum fun a ha => Real.exp_le_exp.2 (h a ha))
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 

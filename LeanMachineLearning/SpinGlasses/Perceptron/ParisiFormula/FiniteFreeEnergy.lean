@@ -112,8 +112,8 @@ theorem isingPatternFreeEnergy_mono {U V : (Fin N → ℤˣ) → 𝒳 → ℝ} {
     (h : ∀ σ a, U σ (x a) ≤ V σ (x a)) :
     isingPatternFreeEnergy U x ≤ isingPatternFreeEnergy V x := by
   simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-  exact Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
-    (add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _))
+  exact Finset.log_sum_exp_mono fun σ _ =>
+    add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _
 
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]
