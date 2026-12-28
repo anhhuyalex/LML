@@ -24,6 +24,8 @@ identity is the group commutator `L(ψ⁻¹) U(φ) L(ψ) U(φ⁻¹)`.
 ## Main results
 
 * `PowerSeries.tendsto_det_toeplitz_factorized_mul`: the limit is multiplicative.
+* `PowerSeries.tendsto_det_toeplitz_factorized_pow`, `PowerSeries.det_toeplitz_factorized_comm`:
+  powers, and the exchange of the factors.
 
 ## References
 
@@ -541,5 +543,38 @@ theorem tendsto_det_toeplitz_factorized_mul {φ' ψ₁ ψ₁' ψ₂ ψ₂' : Pow
   refine (hlim.comp (tendsto_finset_range.comp (tendsto_add_atTop_nat 1))).congr fun n ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, hd]
   exact det_one_add_range (fun i j ↦ M[X] i j) (n + 1)
+
+omit [CompleteSpace 𝕜] in
+/-- Transposing the Toeplitz matrix exchanges the two factors of the symbol. -/
+theorem det_toeplitz_factorized_comm (φ ψ : PowerSeries 𝕜) (n : ℕ) :
+    (T[φ, ψ, n]).det = (T[ψ, φ, n]).det := by
+  rw [← det_transpose]
+  congr 1
+  ext i j
+  exact tsum_congr fun m ↦ mul_comm _ _
+
+/-- **The limit of the Toeplitz determinants of a power**: if those of `ψ(1/z) φ(z)` tend to `e`,
+those of `ψ(1/z)^k φ(z)` tend to `e ^ k`. -/
+theorem tendsto_det_toeplitz_factorized_pow {φ' ψ ψ' : PowerSeries 𝕜} {C ρ : ℝ} {e : 𝕜} {k : ℕ}
+    (hφφ' : φ * φ' = 1) (hψψ' : ψ * ψ' = 1) (hφ0 : coeff 0 φ = 1) (hψ0 : coeff 0 ψ = 1)
+    (hφ : ∀ n, ‖coeff n φ‖ ≤ C * ρ ^ n) (hφ' : ∀ n, ‖coeff n φ'‖ ≤ C * ρ ^ n)
+    (hψ : ∀ j ≤ k + 1, ∀ n, ‖coeff n (ψ ^ j)‖ ≤ C * ρ ^ n)
+    (hψ' : ∀ j ≤ k + 1, ∀ n, ‖coeff n (ψ' ^ j)‖ ≤ C * ρ ^ n) (hρ : 0 ≤ ρ) (hρ1 : ρ < 1)
+    (ht : Tendsto (fun n ↦ (T[φ, ψ, n]).det) atTop (𝓝 e)) :
+    Tendsto (fun n ↦ (T[φ, ψ ^ (k + 1), n]).det) atTop (𝓝 (e ^ (k + 1))) := by
+  have h1 : ∀ n, ‖coeff n ψ‖ ≤ C * ρ ^ n := by simpa using hψ 1 (by omega)
+  have h1' : ∀ n, ‖coeff n ψ'‖ ≤ C * ρ ^ n := by simpa using hψ' 1 (by omega)
+  have key : ∀ j ≤ k, Tendsto (fun n ↦ (T[φ, ψ ^ (j + 1), n]).det) atTop (𝓝 (e ^ (j + 1))) := by
+    intro j hj
+    induction j with
+    | zero => simpa only [zero_add, pow_one] using ht
+    | succ j ih =>
+      have h := tendsto_det_toeplitz_factorized_mul (ψ₁ := ψ ^ (j + 1)) (ψ₁' := ψ' ^ (j + 1))
+        (ψ₂ := ψ) (ψ₂' := ψ') hφφ' (by rw [← mul_pow, hψψ', one_pow]) hψψ' hφ0
+        (by rw [coeff_zero_eq_constantCoeff_apply, map_pow,
+          ← coeff_zero_eq_constantCoeff_apply, hψ0, one_pow]) hψ0 hφ hφ' (hψ _ (by omega))
+        (hψ' _ (by omega)) h1 h1' hρ hρ1 (ih (by omega)) ht
+      simpa only [← pow_succ] using h
+  exact key k le_rfl
 
 end PowerSeries

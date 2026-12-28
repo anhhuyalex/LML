@@ -51,7 +51,7 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       `F(e^{iθ}) G(e^{-iθ})` with `F`, `G` holomorphic and nonvanishing on a disc of radius `> 1` and
       `F 0 = G 0 = 1` (the fork: only exponentials of a geometrically decaying series). `F 0 = G 0 = 1` loses
       nothing: constants scale the determinant by `(F 0 · G 0)^(n+1)`.
-    - [ ] Identify the limit (the Szegő constant `exp (∑ k c_k c_{-k})`). Yang's formula needs it. Steps:
+    - [x] Identify the limit (the Szegő constant `exp (∑ k c_k c_{-k})`). Yang's formula needs it. Steps:
       - [x] the infinite determinant is multiplicative (`Matrix.tendsto_det_one_add_mul`);
       - [x] `det (1 + X Y) = det (1 + Y X)` (`Matrix.tendsto_det_one_add_tsum_mul_comm`), hence conjugation
         invariance for any invertible `T` with summable rows and columns (the fork: unit triangular only);
@@ -68,17 +68,26 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
           (Krein algebra) instead of geometric bounds; no caller;
         - `ToeplitzMultiplicative` needs `𝕜` a field only for operator norms; a normed commutative ring version
           would need the algebra of row-bounded matrices; no caller.
-      - [ ] the same in `φ` (by transposition), so it is `exp (c s t)` along `F = exp (s f)`, `G = exp (t g)`;
-      - [ ] the second-order expansion at `s, t = 0` gives `c = ∑ k f_k g_k`.
-    - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
-      Mathlib's `fourierCoeffOn`).
-      The triangular Toeplitz matrices are Tau Ceti's `coeffToeplitzRingHom` (a search after writing the file
-      found it; my copy of the product rule was deleted). Tau Ceti also has Widom's formula for Hardy-space
-      finite sections (`zeroExtendedFiniteSection_toeplitz_mul`), over `ℂ`, without a determinant statement.
+      - [x] the same in `φ` by transposition (`det_toeplitz_factorized_comm`, `tendsto_det_toeplitz_factorized_pow`);
+      - [x] **the strong limit theorem** (`Complex.tendsto_det_toeplitz_fourierCoeffOn_exp`,
+        `Analysis/Fourier/StrongSzego.lean`), for `exp (f(e^{iθ}) + g(e^{-iθ}))` with `f`, `g` holomorphic on a disc
+        of radius `> 1` and `f 0 = g 0 = 0`. The `N`-th root replaces the fork's analytic continuation in two
+        parameters: the limit is `E_N ^ (N ^ 2)` and only the second-order term of `E_N` is needed.
+    - [ ] Matrix form of a symbol given by its Laurent coefficients `c_k` with geometric decay
+      (`f z = ∑_{k ≥ 1} c_k z^k`, `g z = ∑_{k ≥ 1} c_{-k} z^k`, factor `exp c₀`), if 6b produces the symbol
+      in that form. No caller yet.
     - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case):
       `coeffToeplitzRingHom` already takes any semiring, so only the determinant identity needs a block form;
-      (ii) replace the geometric bounds by weighted `ℓ¹` conditions (Krein algebra), no caller yet.
-    - [ ] Multiplicativity of the infinite determinant and the limit theorem.
+      (ii) replace the geometric bounds by weighted `ℓ¹` conditions (Krein algebra), no caller yet;
+      (iii) `norm_det_one_add_sub_one_sub_trace_le` is stated over `ℂ` (it uses the maximum principle): a
+      Leibniz-formula proof would give it over normed commutative rings; no caller;
+      (iv) `tsum_prod_add_eq_tsum_mul` (`∑_{i,r} h (i+r+1) = ∑_k k h k`) is private in `StrongSzego`; make it
+      public over Banach spaces when a second caller appears;
+      (v) `Real.tendsto_one_add_pow_exp_of_tendsto_mul` (LML `OneAddPow`) and Tau Ceti's
+      `Complex.tendsto_one_add_pow_exp_of_tendsto_mul` have overlapping statements: derive or delete the real one.
+    - Note: the triangular Toeplitz matrices are Tau Ceti's `coeffToeplitzRingHom`. Tau Ceti also has Widom's
+      formula for Hardy-space finite sections (`zeroExtendedFiniteSection_toeplitz_mul`), over `ℂ`, without a
+      determinant statement.
     The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
     on Mathlib's notions as it comes in.
   - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.

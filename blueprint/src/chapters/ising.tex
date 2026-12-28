@@ -1749,7 +1749,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
-  \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le}
+  \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,
+    Matrix.norm_det_one_add_sub_one_sub_trace_le}
   \leanok
   Over a normed commutative ring with $\|1\| = 1$, for finite square matrices,
   $\|\det(1+A) - \det(1+B)\| \le \|A-B\|_1 \exp(\|A\|_1 + \|B\|_1)$, where
@@ -1823,12 +1824,14 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Toeplitz determinants of a holomorphically factorized symbol converge]
   \label{thm:toeplitz_holomorphic_symbol}
-  \lean{Complex.exists_tendsto_det_toeplitz_fourierCoeffOn}
+  \lean{Complex.exists_tendsto_det_toeplitz_fourierCoeffOn,
+    Complex.det_toeplitz_fourierCoeffOn_eq_taylorSeries}
   \leanok
   Let $F, G$ be holomorphic and nonvanishing on a disc of radius $R > 1$ with $F(0) = G(0) = 1$, and let
   $a_k$ be the Fourier coefficients of $\theta \mapsto F(e^{i\theta}) G(e^{-i\theta})$. Then
   $\det (a_{i-j})_{0 \le i, j \le n}$ converges as $n \to \infty$. This is the existence part of the strong
-  Szegő limit theorem (B\"ottcher and Silbermann, Chapter~10). The limit is not identified here.
+  Szegő limit theorem (B\"ottcher and Silbermann, Chapter~10); the limit is identified in
+  Theorem~\ref{thm:strong_szego}.
 \end{theorem}
 \begin{proof}\leanok
   \uses{thm:toeplitz_wiener_hopf}
@@ -1838,7 +1841,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[The limit of the Toeplitz determinants is multiplicative]
   \label{thm:toeplitz_multiplicative}
-  \lean{PowerSeries.tendsto_det_toeplitz_factorized_mul}
+  \lean{PowerSeries.tendsto_det_toeplitz_factorized_mul, PowerSeries.det_toeplitz_factorized_comm,
+    PowerSeries.tendsto_det_toeplitz_factorized_pow}
   \leanok
   Under the hypotheses of the finite Wiener--Hopf identity, let $E(\varphi, \psi)$ be the limit of the
   Toeplitz determinants of $\psi(1/z)\varphi(z)$. Then
@@ -1851,6 +1855,32 @@ $\sigma \in \{-1, 1\}^\iota$.
   right and left shifts $R, S$. Then $1 + K = L(\psi^{-1}) U(\varphi) L(\psi) U(\varphi^{-1})$. This
   commutator for $\psi_1 \psi_2$ is the product of the one for $\psi_1$, conjugated by $L(\psi_2)$, and
   the one for $\psi_2$.
+\end{proof}
+
+\begin{theorem}[Szegő's strong limit theorem]
+  \label{thm:strong_szego}
+  \lean{Complex.tendsto_det_toeplitz_fourierCoeffOn_exp}
+  \leanok
+  Let $f, g$ be holomorphic on a disc of radius $R > 1$ with $f(0) = g(0) = 0$ and Taylor coefficients
+  $f_k, g_k$, and let $a_k$ be the Fourier coefficients of
+  $\theta \mapsto \exp\bigl(f(e^{i\theta}) + g(e^{-i\theta})\bigr)$. Then
+  \[ \det (a_{i-j})_{0 \le i, j \le n} \xrightarrow[n \to \infty]{} \exp\Bigl(\sum_k k f_k g_k\Bigr) \]
+  (Szegő 1952; Widom 1976; B\"ottcher and Silbermann, Chapter~10). The proof below by $N$-th roots
+  is not taken from these sources.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:toeplitz_holomorphic_symbol, thm:toeplitz_multiplicative, thm:det_one_add_infinite}
+  Let $E_N$ be the limit for $f/N, g/N$ and $E$ the limit for $f, g$. By multiplicativity in each factor,
+  $E = E_N^{N^2}$ for every $N \ge 1$. The finite Wiener--Hopf identity gives $E_N = \det(1 + K_N)$ with
+  $\|K_N\|_1 = O(N^{-2})$, hence
+  \begin{align*}
+    N^2 (E_N - 1) &= N^2 \operatorname{tr} K_N + O(N^{-2})
+      && \text{since } \det(1 + K) = 1 + \operatorname{tr} K + O(\|K\|_1^2) \\
+    &\longrightarrow \sum_{i, r \ge 0} g_{i + r + 1} f_{i + r + 1}
+      && \text{dominated convergence} \\
+    &= \sum_{k \ge 1} k f_k g_k && \text{there are $k$ pairs with } i + r + 1 = k.
+  \end{align*}
+  Therefore $E_N^{N^2} \to \exp(\sum_k k f_k g_k)$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

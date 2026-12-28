@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Polynomial
+public import Mathlib.Analysis.Complex.AbsMax
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Ring.Lemmas
@@ -26,6 +29,7 @@ exponential in the norm. Hence for an absolutely summable infinite matrix `K` th
 * `Matrix.norm_det_sub_det_le`: a column-wise bound for `‖det X - det Y‖`.
 * `Matrix.norm_det_one_add_sub_le`:
   `‖det (1 + A) - det (1 + B)‖ ≤ ‖A - B‖₁ exp (‖A‖₁ + ‖B‖₁)`.
+* `Matrix.norm_det_one_add_sub_one_sub_trace_le`: `det (1 + A) = 1 + tr A + O(‖A‖₁²)`.
 * `Matrix.exists_tendsto_det_one_add`: the determinants of the finite truncations converge.
 * `Matrix.tendsto_det_one_add_of_sum_norm_sub_le`: the limit is stable under `ℓ¹` perturbations.
 * `Matrix.tendsto_det_one_add_mul`: the determinant of the infinite matrix is multiplicative.
@@ -175,6 +179,58 @@ theorem det_one_add_ite_mem {R : Type*} [CommRing R] {s t : Finset κ} [Decidabl
   · intro i hi j hj
     have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
     simp [hij, hi]
+
+/-- **First order expansion of the determinant**: `det (1 + A) = 1 + tr A + O(‖A‖₁²)` for complex
+matrices of entrywise `ℓ¹` norm at most `1`. -/
+theorem norm_det_one_add_sub_one_sub_trace_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℂ) (hA : ∑ i, ∑ j, ‖A i j‖ ≤ 1) :
+    ‖(1 + A).det - 1 - A.trace‖ ≤ (Real.exp 1 + 2) * (∑ i, ∑ j, ‖A i j‖) ^ 2 := by
+  set x := ∑ i, ∑ j, ‖A i j‖ with hx
+  rcases (show 0 ≤ x from sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _).eq_or_lt
+    with h0 | h0
+  · have hz : A = 0 := by
+      ext i j
+      have h1 := (sum_eq_zero_iff_of_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _).1
+        h0.symm i (mem_univ _)
+      exact norm_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun _ _ ↦ norm_nonneg _).1 h1 j
+        (mem_univ _))
+    rw [← h0, hz]
+    simp
+  set q : Polynomial ℂ := (1 + (Polynomial.X : Polynomial ℂ) • A.map (Polynomial.C : ℂ →+*
+    Polynomial ℂ)).det.divX.divX with hq
+  have hp (t : ℂ) : q.eval t * t ^ 2 = (1 + t • A).det - 1 - A.trace * t := by
+    rw [det_one_add_smul t A, ← hq]
+    ring
+  have htr : ‖A.trace‖ ≤ x :=
+    (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦
+      single_le_sum (f := fun j ↦ ‖A i j‖) (fun _ _ ↦ norm_nonneg _) (mem_univ i))
+  have hsphere (t : ℂ) (ht : ‖t‖ = x⁻¹) : ‖q.eval t‖ ≤ (Real.exp 1 + 2) * x ^ 2 := by
+    have htx : ‖t‖ * x = 1 := by rw [ht, inv_mul_cancel₀ h0.ne']
+    have h1 : ‖(1 + t • A).det - 1‖ ≤ Real.exp 1 := by
+      have h := norm_det_one_add_sub_le (t • A) 0
+      simp only [add_zero, det_one, Matrix.zero_apply, sub_zero, norm_zero, Matrix.smul_apply,
+        smul_eq_mul, norm_mul, ← mul_sum, ← hx, htx, one_mul] at h
+      exact h
+    have h2 : ‖q.eval t‖ * ‖t‖ ^ 2 ≤ Real.exp 1 + 1 := by
+      rw [← norm_pow, ← norm_mul, hp]
+      refine (norm_sub_le _ _).trans (add_le_add h1 ?_)
+      rw [norm_mul]
+      exact (mul_le_mul_of_nonneg_right htr (norm_nonneg _)).trans_eq (by rw [mul_comm, htx])
+    have h3 : ‖q.eval t‖ = ‖q.eval t‖ * ‖t‖ ^ 2 * x ^ 2 := by
+      rw [mul_assoc, ← mul_pow, htx, one_pow, mul_one]
+    rw [h3]
+    exact mul_le_mul_of_nonneg_right (h2.trans (by linarith)) (sq_nonneg x)
+  have h1 : ‖q.eval 1‖ ≤ (Real.exp 1 + 2) * x ^ 2 := by
+    refine Complex.norm_le_of_forall_mem_frontier_norm_le (f := fun t ↦ q.eval t)
+      (U := Metric.ball 0 x⁻¹) Metric.isBounded_ball
+      (Polynomial.differentiable q).diffContOnCl (fun t ht ↦ ?_) ?_
+    · rw [frontier_ball _ (inv_ne_zero h0.ne'), mem_sphere_zero_iff_norm] at ht
+      exact hsphere t ht
+    · rw [closure_ball _ (inv_ne_zero h0.ne'), mem_closedBall_zero_iff, norm_one]
+      exact (one_le_inv₀ h0).2 hA
+  have h2 := hp 1
+  rw [one_pow, mul_one, mul_one, one_smul] at h2
+  rwa [← h2]
 
 /-- The determinant of `1 + K` on `range n` is that on `Fin n`. -/
 theorem det_one_add_range {R : Type*} [CommRing R] (K : ℕ → ℕ → R) (n : ℕ) :

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Analytic.TaylorSeries
+public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 
@@ -21,6 +21,7 @@ This is the existence part of the strong Szegő limit theorem. The limit is not 
 
 ## Main results
 
+* `Complex.det_toeplitz_fourierCoeffOn_eq_taylorSeries`: the Fourier matrix through Taylor series.
 * `Complex.exists_tendsto_det_toeplitz_fourierCoeffOn`: the determinants converge.
 
 ## References
@@ -174,6 +175,34 @@ private lemma fourierCoeffOn_mul_neg (hR : 1 < R) (hF : DifferentiableOn ℂ F (
   have hπ : (2 * π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
   rw [mul_left_comm (coeff q _), inv_mul_cancel_left₀ hπ]
 
+/-- The Toeplitz matrix of the Fourier coefficients of `θ ↦ F(e^{iθ}) G(e^{-iθ})` has the
+determinant of the matrix built from the Taylor series of `F` and `G`. -/
+theorem det_toeplitz_fourierCoeffOn_eq_taylorSeries (hR : 1 < R)
+    (hF : DifferentiableOn ℂ F (ball 0 R)) (hG : DifferentiableOn ℂ G (ball 0 R)) (n : ℕ) :
+    (Matrix.of fun i j : Fin (n + 1) ↦ AddCircle.fourierCoeffOn Real.two_pi_pos
+      (fun θ ↦ F (circleMap 0 1 θ) * G (circleMap 0 1 (-θ))) ((i : ℤ) - j)).det =
+    (Matrix.of fun i j : Fin (n + 1) ↦
+      ∑' m : ℕ, coeff m (X ^ (i : ℕ) * TauCeti.taylorSeries G 0) *
+        coeff m (X ^ (j : ℕ) * TauCeti.taylorSeries F 0)).det := by
+  refine (congrArg det ?_).symm
+  ext i j
+  rw [Matrix.of_apply, Matrix.of_apply, fourierCoeffOn_mul_neg hR hF hG]
+  have hsupp : Function.support (fun m ↦ coeff m (X ^ (i : ℕ) * TauCeti.taylorSeries G 0) *
+      coeff m (X ^ (j : ℕ) * TauCeti.taylorSeries F 0)) ⊆ Set.range fun q : ℕ ↦ q + (i : ℕ) := by
+    intro m hm
+    rw [Function.mem_support, coeff_X_pow_mul'] at hm
+    by_cases h : (i : ℕ) ≤ m
+    · exact ⟨m - i, Nat.sub_add_cancel h⟩
+    · exact absurd (by rw [ite_eq_right h, zero_mul]) hm
+  refine ((add_left_injective (i : ℕ)).tsum_eq hsupp).symm.trans (tsum_congr fun q ↦ ?_)
+  rw [coeff_X_pow_mul, coeff_X_pow_mul']
+  congr 1
+  by_cases h : (j : ℕ) ≤ q + i
+  · rw [ite_eq_left h, ite_eq_left (by omega)]
+    congr 2
+    omega
+  · rw [ite_eq_right h, ite_eq_right (by omega)]
+
 /-- **Toeplitz determinants of a holomorphically factorized symbol converge**: if `F` and `G` are
 holomorphic and nonvanishing on a disc of radius `R > 1` and equal to `1` at `0`, then the
 determinants of the Toeplitz matrices of `θ ↦ F(e^{iθ}) G(e^{-iθ})` converge. -/
@@ -209,23 +238,6 @@ theorem exists_tendsto_det_toeplitz_fourierCoeffOn (hR : 1 < R)
     (hmono h₃ (le_max_of_le_right (le_max_left _ _)) hC₃ (le_max_of_le_right (le_max_left _ _)) hρ₃)
     (hmono h₄ (le_max_of_le_right (le_max_right _ _)) hC₄ (le_max_of_le_right (le_max_right _ _))
       hρ₄) hρ0 (max_lt (max_lt hρ₁' hρ₂') (max_lt hρ₃' hρ₄'))
-  refine ⟨l, hl.congr fun n ↦ congrArg det ?_⟩
-  ext i j
-  rw [Matrix.of_apply, Matrix.of_apply, fourierCoeffOn_mul_neg hR hF hG]
-  have hsupp : Function.support (fun m ↦ coeff m (X ^ (i : ℕ) * TauCeti.taylorSeries G 0) *
-      coeff m (X ^ (j : ℕ) * TauCeti.taylorSeries F 0)) ⊆ Set.range fun q : ℕ ↦ q + (i : ℕ) := by
-    intro m hm
-    rw [Function.mem_support, coeff_X_pow_mul'] at hm
-    by_cases h : (i : ℕ) ≤ m
-    · exact ⟨m - i, Nat.sub_add_cancel h⟩
-    · exact absurd (by rw [ite_eq_right h, zero_mul]) hm
-  refine ((add_left_injective (i : ℕ)).tsum_eq hsupp).symm.trans (tsum_congr fun q ↦ ?_)
-  rw [coeff_X_pow_mul, coeff_X_pow_mul']
-  congr 1
-  by_cases h : (j : ℕ) ≤ q + i
-  · rw [ite_eq_left h, ite_eq_left (by omega)]
-    congr 2
-    omega
-  · rw [ite_eq_right h, ite_eq_right (by omega)]
+  exact ⟨l, hl.congr fun n ↦ (det_toeplitz_fourierCoeffOn_eq_taylorSeries hR hF hG n).symm⟩
 
 end Complex
