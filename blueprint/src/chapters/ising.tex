@@ -1883,6 +1883,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   Therefore $E_N^{N^2} \to \exp(\sum_k k f_k g_k)$.
 \end{proof}
 
+\begin{theorem}[Wick's theorem for fermions]
+  \label{thm:fermion_wick}
+  \lean{Module.End.apply_prod_ofFn_of_anticomm, Module.End.wick}
+  \leanok
+  Let $V$ be a module over a commutative ring, $\Omega \in V$, $\phi$ a linear form on $V$, and
+  $C_i, A_i$ ($i < n$) endomorphisms with $A_i \Omega = 0$ and $\phi \circ C_i = 0$. Suppose that for
+  $i < j$ one has $A_i A_j + A_j A_i = 0$ and $A_i C_j + C_j A_i = g_{ij}$, a scalar. Then
+  \[ \phi\bigl((C_0 + A_0) \cdots (C_{n-1} + A_{n-1}) \Omega\bigr)
+    = \operatorname{pf}(g)\, \phi(\Omega) \]
+  (Wick 1950; in Pfaffian form, Caianiello 1953).
+\end{theorem}
+\begin{proof}\leanok
+  Induction on $n$ in steps of two. The creator $C_0$ is killed by $\phi$, and moving $A_0$ to
+  $\Omega$ gives the alternating sum of $g_{0j}$ times the product without the factors $0$ and $j$.
+  This is the expansion of the Pfaffian along its first row.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

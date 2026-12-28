@@ -91,6 +91,16 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
     on Mathlib's notions as it comes in.
   - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
+    Route through fermions (Schultz, Mattis, Lieb 1964), which does not use the fork's Pfaffians of the torus:
+    - [x] Wick's theorem in Pfaffian form (`Module.End.wick`, `LinearAlgebra/Matrix/Wick.lean`), over any
+      commutative ring and any module, on Tau Ceti's `Matrix.pfaffian`.
+    - [ ] Its determinant form for two alternating families, through Tau Ceti's `bipartiteSkew`.
+    - [ ] The largest eigenvector of the symmetric transfer operator of the periodic row as a fermion
+      vacuum: a Bogoliubov rotation of the Jordan–Wigner modes (`FermionPairState` has the pair states).
+    - [ ] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes.
+    - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
+      with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical
+      temperature. Then `Complex.tendsto_det_toeplitz_fourierCoeffOn_exp` gives Yang's value.
   - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
     theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.

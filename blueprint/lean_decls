@@ -16127,3 +16127,5 @@ Complex.det_toeplitz_fourierCoeffOn_eq_taylorSeries
 PowerSeries.det_toeplitz_factorized_comm
 PowerSeries.tendsto_det_toeplitz_factorized_pow
 Complex.tendsto_det_toeplitz_fourierCoeffOn_exp
+Module.End.apply_prod_ofFn_of_anticomm
+Module.End.wick
