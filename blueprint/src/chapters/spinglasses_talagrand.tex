@@ -5055,9 +5055,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/GaussianProjecti
 \begin{lemma}[Gaussian averages of the two observables]
 \label{lem:sg-tal:exp-gauss-averages}
   \lean{integral_exp_mul_gaussianReal_zero_one,
-        integral_id_mul_exp_mul_gaussianReal_zero_one,
-        SpinGlasses.integral_exp_scaled_gaussianReal_zero_one,
-        SpinGlasses.integral_id_mul_exp_scaled_gaussianReal_zero_one}
+        integral_id_mul_exp_mul_gaussianReal_zero_one}
   \leanok
 \talsource{``(using Gaussian integration by parts and (A.6)) $\mathrm E_\xi U(\xi\sqrt{1-q})=\varepsilon\beta(1-q)\exp(\beta^2(1-q)/2)$''}
 For a standard Gaussian $\xi$ and $c,v\in\mathbb R$:
@@ -5070,7 +5068,7 @@ In particular, for $\varepsilon^2=1$ and $v^2=1-q$: $\mathbb E\,e^{\varepsilon\b
   \leanok
 The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
 $F'(x)=cv\,e^{cvx}$, followed by the first identity.  The integrability hypotheses of Stein's lemma are the domination $|x|e^{cvx}\le e^{(1+|cv|)|x|}$ and the integrability of $e^{w|x|}$ against a Gaussian.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} for $v=1$; the general case is this one with $cv$ in place of $c$.
 \end{proof}
 
 \begin{lemma}[Splitting off the thermal mean]
