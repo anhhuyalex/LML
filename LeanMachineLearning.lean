@@ -296,6 +296,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralL
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralSqrtSubSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
@@ -1662,6 +1663,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ModifiedLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFVarianceAntitone
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialExpectedSup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
@@ -2507,6 +2509,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetrySymmetricUnit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryThreeValuedUnit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryUniformUnit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovarianceImage
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment

@@ -7762,6 +7762,45 @@ The second derivative is $q\,g(\cosh x)$ with $g(c)=(pc+q)/(p+qc)^2$. For $1\le 
 This is nonnegative if $p\le2q$. If $p>2q$, then it is negative for $a=1$ and $b>1$ close to $1$. Statement (2) is Theorem~\ref{thm:pp:symmetric-unit-minimizer} for the measure with the masses $\frac q2$, $p$, $\frac q2$; its proof uses only that the measure is finite and not zero.
 \end{proof}
 
+\begin{lemma}[Laws with a decreasing variance]\label{lem:pp:variance-antitone-laws}
+  \lean{ProbabilityTheory.iIndepFun.antitoneOn_deriv_deriv_cgf_sum,
+        ProbabilityTheory.antitoneOn_deriv_deriv_cgf_const_mul,
+        Real.pow_three_mul_cosh_le_sinh_pow_three,
+        ProbabilityTheory.cgf_id_volume_restrict_Icc,
+        ProbabilityTheory.deriv_deriv_cgf_id_volume_restrict_Icc,
+        ProbabilityTheory.antitoneOn_deriv_deriv_cgf_id_volume_restrict_Icc}
+  \leanok
+\litsource{Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976), for the class of laws; no source found for this proof}
+For a random variable $X$ with finite exponential moments let $K_X(x)=\log\mathbb E\,e^{xX}$.
+\begin{enumerate}
+\item If $X_1,\dots,X_n$ are independent and every $K_{X_i}''$ decreases on $[0,\infty)$, then so does the second derivative for $X_1+\dots+X_n$. The same holds for $cX$ with $c\ge0$.
+\item $x^3\cosh x\le\sinh^3x$ for $x\ge0$ (Lazarevi\'c).
+\item If $X$ is uniform on $[-1,1]$, then $K_X''(x)=x^{-2}-(\sinh x)^{-2}$ for $x>0$, and $K_X''$ decreases on $[0,\infty)$.
+\end{enumerate}
+In particular the property holds for all weighted sums of independent random signs. For example $\sum_{k<n}2^k\varepsilon_k$ is uniform on $2^n$ equally spaced points.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $K_{X_1+\dots+X_n}=\sum_iK_{X_i}$ and $K_{cX}''(x)=c^2K_X''(cx)$. (2) Let $a=(\cosh x)^{1/3}$. The function $\sinh(x)/a-x$ is $0$ at $0$, and its derivative is $(a^2-1)^2(2a^2+1)/(3a^4)\ge0$. So $x\le\sinh(x)/a$, and we take the third power. (3) $K_X(x)=\log(\sinh(x)/x)$ gives the formula. The derivative of $x^{-2}-(\sinh x)^{-2}$ is $2\bigl(\cosh(x)/\sinh^3(x)-x^{-3}\bigr)$, which is at most $0$ by (2). Since $K_X''$ is continuous at $0$, it decreases on $[0,\infty)$.
+\end{proof}
+
+\begin{theorem}[Hidden units that are uniform on an interval]\label{thm:pp:uniform-unit}
+  \lean{SpinGlasses.exists_const_minimizer_cgf_volume_restrict_Icc_iff,
+        SpinGlasses.perceptronParisiValue_cgf_volume_restrict_Icc}
+  \leanok
+  \uses{thm:pp:symmetric-unit-minimizer, lem:pp:variance-antitone-laws}
+\litsource{No source found for this condition; the class of laws is in Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976)}
+Let $\alpha\ge0$, let $f(x)=\log\int_{-1}^1e^{\beta xy}\,dy$, which is $\log(2\sinh(\beta x)/(\beta x))$ for $\beta x\ne0$, and put
+\[
+ m=\frac{\int_{-1}^1y^2e^{\beta^2y^2/2}\,dy}{\int_{-1}^1e^{\beta^2y^2/2}\,dy} .
+\]
+A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$, and then $\mathscr P_f(\alpha)=\alpha\log\int_{-1}^1e^{\beta^2y^2/2}\,dy$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:variance-antitone-laws}(3), Theorem~\ref{thm:pp:symmetric-unit-minimizer} applies to Lebesgue measure on $[-1,1]$. The total mass $2$ only adds the constant $\log2$ to $f$.
+\end{proof}
+
 \begin{remark}[The hypothesis on $K''$]\label{rem:pp:symmetric-unit-class}
 The hypothesis cannot be dropped. The activation of Theorem~\ref{thm:pp:almeida-thouless-counterexample} is of the form $\log(p+q\cosh(\beta x))$ with $q$ small, and there no constant path is a minimizer although $\alpha\beta^4m^2$ is small. A numerical test indicates that the hypothesis is not necessary for every $\beta$; this is not proved. For random signs $X=\pm1$ we have $m=1$, and the condition is $\alpha\beta^4\le1$, as in Theorem~\ref{thm:pp:log-cosh-minimizer}.
 \end{remark}
