@@ -475,7 +475,7 @@ local notation "E□ " k:max => Finset.filter (fun e : Sym2 (Λ k) ↦ ¬Sym2.Is
 local notation "J□ " k:max => nearestNeighbourCoupling K ∘ Sym2.map ((↑) : Λ k → ι → ℤ)
 
 /-- A periodic lattice of side larger than `2 n` has no relation of size `2 n`. -/
-private lemma relation_periodic {k n : ℕ} (hk : 2 * n < k + 3) (v : ι → ℤ)
+lemma relation_periodic {k n : ℕ} (hk : 2 * n < k + 3) (v : ι → ℤ)
     (hv : ∀ i, |v i| ≤ 2 * n) (h : ∑ i, v i • e[k] i = 0) : v = 0 := by
   funext i
   have hi : ∑ j, (v j • e[k] j) i = 0 := by
@@ -631,7 +631,7 @@ theorem explicit_highField_series_nearestNeighbour (hK : ∀ i, 0 ≤ K i) :
 omit [DecidableEq ι] in
 /-- The number of bonds cut in one direction is even, so the cut weight with `a = exp (-2 K)` is a
 power of `exp (-4 K)`. -/
-private lemma prod_ite_eq_exp_pow {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
+lemma prod_ite_eq_exp_pow {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
     (g : ι → V) (K : ℝ) (S : Finset V) :
     ∏ i, ∏ x : V, ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (Real.exp (-2 * K)) =
       Real.exp (-4 * K) ^ ∑ i, #{x | x ∈ S ∧ x + g i ∉ S} := by
@@ -795,7 +795,7 @@ theorem exists_polynomial_highField_coefficient (n : ℕ) :
 
 /-- The cluster coefficient is an integer polynomial in `exp (-4 K)` of degree at most `d m`:
 `L ^ d` times it is one for every large side `L`, and consecutive sides are coprime. -/
-private lemma exists_intPolynomial_cluster {m : ℕ} (hm : 1 ≤ m) :
+lemma exists_intPolynomial_cluster {m : ℕ} (hm : 1 ≤ m) :
     ∃ R : Polynomial ℤ, R.natDegree ≤ Fintype.card ι * m ∧ ∀ K : ℝ,
       C[fun _ : ι ↦ Real.exp (-2 * K), m] =
         R.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) := by

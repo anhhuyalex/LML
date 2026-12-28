@@ -361,19 +361,20 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Lemma G.2, the degree growth criterion (`DifferentialTranscendence.lean`).
   - [x] Lemma G.1, isoperimetry: `Finset.pow_mul_card_pow_le_sum_card_exit_pow`, from Tau Ceti's
     Shearer lemma. Stated on `ℤ^ι`; it holds for steps in any linearly ordered group (no caller).
-  - [ ] The degrees of the coefficients of the low temperature series, with equality on cubes
-    (cluster coefficients with polynomial bond weights; `natDegree_coeff_mul_le` closes the bound
-    under products).
+  - [x] The degrees of the coefficients, with equality on cubes (`IsingDropletDegree.lean`, 27 December): the
+    cluster polynomials have no terms below `y^(d m^((d-1)/d))` and have `y^(d ℓ^(d-1))` at `m = ℓ^d`.
+    Isoperimetry now covers large tori, and `FilteredLogDeriv.lean` replaces
+    `Finset.natDegree_coeff_le_of_mul_eq`. Kept: isotropic coupling, because one variable `y` counts the
+    boundary.
   - [x] Lemma G.3, for any injective homomorphism of domains and any family of series
     (`ChangeOfConstants.lean`).
   - [ ] Transposition: the criterion G.2 treats `g` in `R[t][[y]]`, and G.3 treats it in
     `R[y][[t]]`. Exchange the variables when each power of `y` meets finitely many powers of `t`,
     and state the conclusion of G.2 as `AlgebraicIndependent`.
   - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
-  - [ ] `natDegree_coeff_mul_le` (private in `DifferentialTranscendence.lean`) bounds the growth of
-    degrees under products; make it public for the low temperature coefficients.
   - [x] The private `tendsto_const_mul_nhdsGT_zero` is replaced by Tau Ceti's theorem of the same name.
-  - [ ] Identify the low temperature series with the pressure.
+  - [ ] Identify the low temperature series with the pressure: the cluster polynomials are its
+    coefficients in the fugacity; transpose them into a series in `y` with coefficients in the fugacity.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
