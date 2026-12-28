@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 import TauCeti.Probability.OrnsteinUhlenbeck.Variance
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # The variance of a function of a Gaussian vector as an integral along the semigroup
