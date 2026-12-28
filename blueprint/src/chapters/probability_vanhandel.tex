@@ -4665,7 +4665,8 @@ values in $s$.
 \begin{enumerate}
 \item If $\kappa$ is a Markov kernel and $f$ and $\varphi\circ f$ are integrable for the measure $\mu\kappa$, then $\varphi(\kappa f)\le\kappa(\varphi\circ f)$
   $\mu$-almost everywhere.
-\item Let $\kappa_n$ be Markov kernels and $a_n\ge0$ numbers, with the integrability in (1) for every $\kappa_n$. Suppose that
+\item Let $\kappa_n$ be Markov kernels and $a_n\ge0$ numbers, with the integrability in (1) for every $\kappa_n$. The index $n$ runs through any set with
+  a countably generated filter, for example $n\to\infty$, or $n=t>0$ and $t\downarrow0$. Suppose that
   $a_n(\kappa_nf-f)\to F$ and $a_n(\kappa_n(\varphi\circ f)-\varphi\circ f)\to G$ in $\mu$-measure. Then for $\mu$-almost every $x$ we have $g(F(x))\le G(x)$
   for every subgradient $g$ of $\varphi$ at the point $f(x)$.
 \item If in addition $E=s=\mathbb R$ and $\varphi$ is differentiable, then $\varphi'(f)\,F\le G$ $\mu$-almost everywhere.
@@ -4682,7 +4683,7 @@ Let $n\to\infty$. For (3) take $g=\varphi'(f(x))$.
 \end{proof}
 
 \begin{remark}
-For a Markov semigroup $P_t$ with generator $\mathscr L$ on $L^p(\mu)$ take $\kappa_n=P_{t_n}$ and $a_n=1/t_n$ with $t_n\downarrow0$. If $f$ and $\varphi(f)$ are in
+For a Markov semigroup $P_t$ with generator $\mathscr L$ on $L^p(\mu)$ take the kernels $P_t$ and the numbers $1/t$ with $t\downarrow0$. If $f$ and $\varphi(f)$ are in
 the domain, then both limits exist in $L^p(\mu)$, hence in measure, and (3) is the inequality $\mathscr L\varphi(f)\ge\varphi'(f)\mathscr Lf$ of
 Problem~2.6(c). Problem~2.6(a), $\mu(\mathscr Lf)=0$, is part of Theorem~\ref{thm:vanhandel:stationary-generator}.
 \end{remark}
@@ -5537,6 +5538,59 @@ $\sup_F\mathbf E\max_{t\in F}Y_t\le1920\,\sup_F\mathbf E\max_{t\in F}X_t$.
   \uses{thm:vanhandel:majorizing, thm:vanhandel:labelled-chaining}
 Theorem~\ref{thm:vanhandel:labelled-chaining} for $Y$ and the lower bound of Theorem~\ref{thm:vanhandel:majorizing} for
 $X$, with $\alpha=\frac14$.
+\end{proof}
+
+\begin{lemma}[Products in a geometric sum]\label{lem:vanhandel:geometric-products}
+  \lean{ENNReal.one_sub_mul_tsum_pow_mul_sqrt_log_prod_le}
+  \leanok
+\litsource{van Handel, Lemma~6.25, with the sum starting at $k=0$}
+Let $r\in[0,\infty]$ and let $u_k\ge1$ for $k\ge0$. Then
+\[
+(1-r)\sum_{k\ge0}r^k\sqrt{\log(u_0u_1\cdots u_k)}\le\sum_{k\ge0}r^k\sqrt{\log u_k}\quad\text{in }[0,\infty],
+\]
+where $1-r$ is read as $0$ for $r\ge1$. The sum over $k>k_0$ in the notes is this one, with the index shifted and multiplied by $r^{k_0+1}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:riemann}
+The square root is subadditive, so $\sqrt{\log(u_0\cdots u_k)}\le\sum_{m\le k}\sqrt{\log u_m}$. By Lemma~\ref{lem:vanhandel:riemann} the geometric sum of
+these partial sums is $(1-r)^{-1}\sum_kr^k\sqrt{\log u_k}$. The proof in the notes subtracts a sum which could be infinite; here this does not occur.
+\end{proof}
+
+\begin{theorem}[The entropy integral and entropy numbers]\label{thm:vanhandel:entropy-layers}
+  \lean{Metric.tsum_mul_iInf_sub_iInf_le_lintegral, Metric.lintegral_le_tsum_mul_iInf_sub_iInf,
+    Metric.tsum_sqrt_log_mul_iInf_sub_iInf_le_lintegral, Metric.lintegral_sqrt_log_le_tsum_mul_iInf_sub_iInf}
+  \leanok
+\litsource{van Handel, Remark~6.28, with the condition $e_n\to0$ added for the upper bound; general functions $N$ and $\varphi$ are an extension}
+Let $N(\varepsilon)=N(T,d,\varepsilon)$ be the covering numbers of a set $T$, let $\beta_0\le\beta_1\le\cdots$ be numbers in $[0,\infty]$ and
+$e_n=\inf\{\varepsilon\ge0:N(\varepsilon)<\beta_n\}$. Then
+\[
+\sum_{n\ge0}\sqrt{\log\beta_n}\,(e_n-e_{n+1})\le\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon .
+\]
+If $\beta_0\le2$ and $\inf_ne_n=0$, then also
+\[
+\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon\le\sum_{n\ge0}\sqrt{\log\beta_{n+1}}\,(e_n-e_{n+1}).
+\]
+Differences $\infty-\infty$ are read as $0$. The same holds for every decreasing function $N$ and every increasing function $\varphi$ in place of
+$\sqrt{\log}$, if for the second bound $\varphi(N(\varepsilon))=0$ whenever $N(\varepsilon)<\beta_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set $A_n=\{\varepsilon>0:N(\varepsilon)\ge\beta_n\}$ is an interval of length $e_n$ that starts at $0$, and the sets $A_n$ decrease. So the layer
+$A_n\setminus A_{n+1}$ has the measure $e_n-e_{n+1}$, and on it $\varphi(\beta_n)\le\varphi(N(\varepsilon))\le\varphi(\beta_{n+1})$. The sum of the integrals over the
+layers is at most the whole integral. It is equal to it if $\varphi(N)$ vanishes outside $A_0$ and $\bigcap_nA_n$ is a null set, that is $\inf_ne_n=0$.
+\end{proof}
+
+\begin{theorem}[The upper bound needs total boundedness]\label{thm:vanhandel:entropy-layers-false}
+  \lean{Metric.exists_tsum_eq_zero_and_lintegral_sqrt_log_eq_top}
+  \leanok
+\litsource{a counterexample to van Handel, Remark~6.28, as printed}
+There is a metric space $T$ of diameter at most $1$ such that $\int_0^\infty\sqrt{\log N(T,d,\varepsilon)}\,d\varepsilon=\infty$, but
+$\sum_n\sqrt{\log\beta_{n+1}}\,(e_n-e_{n+1})=0$ for all numbers $1<\beta_n<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take a countably infinite set in which any two different points have distance $1$. Then $N(\varepsilon)=\infty$ for $\varepsilon<1$ and $N(1)=1$, so $e_n=1$ for every $n$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:majorizing}
@@ -10651,6 +10705,9 @@ locally compact spaces).
   and~\ref{thm:vanhandel:penalty-additive}.
 \item Problem~6.13(c): one finite set $U$ cannot be enough when the expected supremum is infinite, for example for
   infinitely many independent standard Gaussian variables; see Theorem~\ref{thm:vanhandel:ultrametric-infinite}.
+\item Remark~6.28: the upper bound for the entropy integral, and the first $\asymp$ in the display before the remark, fail if $T$ is not totally
+  bounded, since the differences $e_n-e_{n+1}$ do not see the limit of $e_n$. See Theorems~\ref{thm:vanhandel:entropy-layers}
+  and~\ref{thm:vanhandel:entropy-layers-false}.
 \item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single

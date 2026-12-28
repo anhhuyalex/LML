@@ -1923,6 +1923,7 @@ public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
 public import LeanMachineLearning.ForMathlib.Statistics.LassoStability
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.GeometricPartialSums
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
@@ -1945,6 +1946,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegra
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralDivergence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIteration
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumberIntegralBounds
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzEntropy

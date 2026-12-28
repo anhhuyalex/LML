@@ -9,13 +9,13 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationOscillation
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -416,15 +416,10 @@ private lemma tendsto_variance_clamp {Ω : Type*} [MeasurableSpace Ω] {P : Meas
   have hm (n : ℕ) : AEStronglyMeasurable (fun ω => max (-(n : ℝ)) (min n (X ω))) P :=
     (continuous_const.max (continuous_const.min continuous_id)).comp_aestronglyMeasurable
       hX.aestronglyMeasurable
-  have hle (n : ℕ) (ω : Ω) : |max (-(n : ℝ)) (min n (X ω))| ≤ |X ω| := by
-    have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-    rcases abs_cases (X ω) with h | h <;> rw [abs_le] <;> constructor <;>
-      simp only [le_max_iff, max_le_iff, le_min_iff, min_le_iff] <;> grind
-  have hlim (ω : Ω) : Tendsto (fun n : ℕ => max (-(n : ℝ)) (min n (X ω))) atTop (𝓝 (X ω)) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈|X ω|⌉₊] with n hn
-    have h := abs_le.1 ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))
-    rw [min_eq_right h.2, max_eq_right h.1]
+  have hle (n : ℕ) (ω : Ω) : |max (-(n : ℝ)) (min n (X ω))| ≤ |X ω| :=
+    TauCeti.abs_max_min_le_abs n.cast_nonneg _
+  have hlim (ω : Ω) : Tendsto (fun n : ℕ => max (-(n : ℝ)) (min n (X ω))) atTop (𝓝 (X ω)) :=
+    tendsto_max_neg_min_natCast (X ω)
   have hL (n : ℕ) : MemLp (fun ω => max (-(n : ℝ)) (min n (X ω))) 2 P :=
     hX.mono (hm n) (.of_forall (hle n))
   rw [variance_eq_sub hX]
@@ -451,7 +446,7 @@ theorem one_sub_mul_variance_le_sum_integral_variance
     (LipschitzWith.id.const_min _).const_max _
   refine le_of_tendsto ((tendsto_variance_clamp hL).const_mul (1 - r)) (.of_forall fun n => ?_)
   have hbound (x : ∀ j, S j) : |max (-(n : ℝ)) (min n (f x))| ≤ n :=
-    abs_le.2 ⟨le_max_left _ _, max_le (by linarith [n.cast_nonneg (α := ℝ)]) (min_le_left _ _)⟩
+    abs_max_neg_min_left_le n.cast_nonneg _
   refine (one_sub_mul_variance_le_of_abs_le hκ hμ hC hv hr
     ((hφ n).continuous.measurable.comp hf) hbound).trans (sum_le_sum fun i _ => ?_)
   have hm := measurable_update_prod (S := S) i

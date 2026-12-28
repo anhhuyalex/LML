@@ -93,6 +93,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Variance of the supremum of a Gaussian process (Problem 2.8(b)); variance at most the variance proxy (Problem 3.1(a)) | `ProbabilityTheory.IsGaussianProcess.variance_iSup_le`, `…HasSubgaussianMGF.variance_le` | `ForMathlib/Probability/Distributions/Gaussian/SupremumVariance.lean`, `…/Moments/SubGaussian/Variance.lean` |
 | Poincaré inequalities of the Gamma, exponential and Laplace laws and the Dirichlet forms (Problem 2.9), from a weighted inequality on the line and from a bound on the hazard rate | `ProbabilityTheory.evariance_le_setLIntegral_deriv_sq_mul`, `…evariance_le_lintegral_deriv_sq_of_tail_le` | `ForMathlib/Probability/Moments/{WeightedPoincareReal,HazardRatePoincare}.lean`, `…/Distributions/{GammaPoincare,LaplacePoincare}.lean` |
 | Poincaré inequality for weakly dependent variables (Problem 2.10), any measurable spaces | `ProbabilityTheory.one_sub_spectralRadius_mul_variance_le_sum_integral_variance` | `ForMathlib/Probability/DobrushinPoincare.lean` |
+| Products in a geometric sum (Lemma 6.25) | `ENNReal.one_sub_mul_tsum_pow_mul_sqrt_log_prod_le` | `ForMathlib/Topology/Algebra/InfiniteSum/GeometricPartialSums.lean` |
+| Entropy integral between two sums over entropy numbers (Remark 6.28), any decreasing `N`, with a counterexample to the printed upper bound | `Metric.tsum_mul_iInf_sub_iInf_le_lintegral`, `Metric.lintegral_le_tsum_mul_iInf_sub_iInf` | `ForMathlib/Topology/MetricSpace/EntropyNumberIntegralBounds.lean` |
 | Nelson's theorem (Theorem 8.9 with Example 8.13) for every function, real or with values in a normed space | `ProbabilityTheory.eLpNorm_integral_ouKernel_le_eLpNorm`, `…eLpNorm_ouSemigroup_le_eLpNorm_of_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Hypercontractivity.lean` |
 | Derivative of an `Lᵖ` norm with a moving exponent, on any finite measure space; Gross's criterion; extension of kernel bounds from bounded functions to all functions | `MeasureTheory.hasDerivWithinAt_lpNorm_ofReal`, `…antitoneOn_lpNorm_ofReal`, `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_of_forall_mem_Icc` | `ForMathlib/MeasureTheory/Function/LpNormDerivative.lean`, `ForMathlib/Probability/Kernel/HypercontractiveExtension.lean` |
 | Variance as an integral along the Ornstein–Uhlenbeck semigroup (Lemma 2.28 and Corollary 2.30), for Lipschitz functions | `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup` | `ForMathlib/Probability/OrnsteinUhlenbeck/VarianceRepresentation.lean` |
@@ -596,6 +598,20 @@ LML: the mean form with the empirical Rademacher complexity
 * Octo and Lean Explore searches on 2026-12-27 for the exponential Poincaré inequality, integration by parts for densities, the
   martingale of a generator, Jensen for kernels and the variance of a Gaussian maximum found no duplicates.
 
+* `ENNReal.tsum_pow_mul_sum_range_succ` moved from `MajorizingMeasure.lean` to `GeometricPartialSums.lean`, with a shorter proof
+  by the sum over antidiagonals.
+* `MeasureTheory.volume_ofReal_lt_inter_Ioi` (`NthLargestAtom.lean`) and an inline copy in `EntropyNumbers.lean` were deleted in favour
+  of Tau Ceti's `ENNReal.volume_restrict_Ioi_setOf_ofReal_lt`.
+* The generator inequality (Problem 2.6(c)) holds along any countably generated filter, not only for sequences.
+* `OneSidedEfronStein.lean`, `PositiveAssociation.lean`, `DobrushinPoincare.lean` and `Moments/HerbstIteration.lean` proved the
+  properties of the truncation `max (-n) (min n x)` again; they now use `Algebra/Order/Clamp.lean`.
+* The private `memLp_two_of_lipschitzWith` of `VarianceRepresentation.lean` is replaced by
+  `LipschitzWith.memLp_comp_of_isFiniteMeasure`.
+* Kept: the Hardy inequality from a hazard rate only for the exponent `2` and real functions (no caller for `L^p`); the integration by
+  parts `integral_Ioi_mul_deriv_mul_add_of_abs_le` only for bounded real functions (no caller); the weighted Poincaré inequality only for
+  the variance, not as a covariance identity.
+* Not formalized: Problem 4.11 (needs stochastic calculus).
+
 ## To do
 
 1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
@@ -616,7 +632,6 @@ LML: the mean form with the empirical Rademacher complexity
 
 * `tendsto_variance_clamp` (private, `DobrushinPoincare.lean`) overlaps `MeasureTheory.tendsto_integral_sq_sub_truncation` and a
   private lemma of `AMPCompressedSensingTruncation.lean` (the last file belongs to another project).
-* The private `memLp_two_of_lipschitzWith` of `VarianceRepresentation.lean` has a counterpart in the covariance potential file.
 
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.

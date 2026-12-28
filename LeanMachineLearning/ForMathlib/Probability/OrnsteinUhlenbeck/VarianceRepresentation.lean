@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
 import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 import TauCeti.Probability.OrnsteinUhlenbeck.Variance
-import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The variance of a function of a Gaussian vector as an integral along the semigroup
@@ -127,16 +127,11 @@ private theorem integrable_two_add_norm_sq (A : ℝ) :
   rw [Real.norm_of_nonneg (by positivity)]
   nlinarith [norm_nonneg x]
 
-/-- A Lipschitz function is square integrable for the Gaussian law. -/
-private theorem memLp_two_of_lipschitzWith (hf : LipschitzWith K f) :
-    MemLp f 2 (stdGaussian (EuclideanSpace ℝ ι)) :=
-  (IsGaussian.hasGaussianLaw_id (μ := stdGaussian (EuclideanSpace ℝ ι))).memLp_comp_of_norm_le
-    hf.continuous.aestronglyMeasurable (hf.norm_le_max_mul_one_add_norm_pow one_ne_zero) (by simp)
-
 /-- `P_t f` is square integrable for a Lipschitz function `f`. -/
 private theorem memLp_ouSemigroup_of_lipschitzWith (hf : LipschitzWith K f) (ht : 0 ≤ t) :
     MemLp (ouSemigroup t f) 2 (stdGaussian (EuclideanSpace ℝ ι)) :=
-  memLp_ouSemigroup ht one_le_two (memLp_two_of_lipschitzWith hf)
+  memLp_ouSemigroup ht one_le_two
+    (hf.memLp_comp_of_isFiniteMeasure IsGaussian.memLp_two_id)
 
 /-- **The variance decreases along the semigroup** at the rate `2 ∫ ‖D(P_t f)‖² dγ`, for a
 Lipschitz function `f` and `t > 0` (van Handel, Lemma 2.28). -/
@@ -218,7 +213,8 @@ private theorem tendsto_variance_ouSemigroup (hf : LipschitzWith K f) :
       (tendsto_id.const_mul_atTop_of_neg (by norm_num : (-2 : ℝ) < 0))).mul_const _
   refine squeeze_zero' (.of_forall fun s ↦ variance_nonneg _ _) ?_ h
   filter_upwards [eventually_ge_atTop 0] with s hs
-  exact variance_ouSemigroup_le hs (memLp_two_of_lipschitzWith hf)
+  exact variance_ouSemigroup_le hs
+    (hf.memLp_comp_of_isFiniteMeasure IsGaussian.memLp_two_id)
 
 /-- **The variance as an integral along the semigroup** (van Handel, Corollary 2.30 for the
 Ornstein–Uhlenbeck semigroup): for a Lipschitz function `f` and the standard Gaussian law `γ`,
