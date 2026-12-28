@@ -2034,6 +2034,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   $(x^2 - (x^2-1) r) / ((x+1) r - x)$, whose numerator tends to $\alpha$ and whose denominator tends to $1$.
 \end{proof}
 
+\begin{theorem}[Differential transcendence from degree growth; Li--Li--Qi--Sun, Lemma G.2]
+  \label{thm:differential_transcendence_growth}
+  \lean{PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth, MvPolynomial.aeval_add_sub_sum_pderiv_mem,
+    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative}
+  \leanok
+  Let $R$ be a domain of characteristic zero and $g = \sum_s C_s(t) y^s$ with $C_s \in R[t]$ and
+  $\deg C_s \le \varphi(s)$, where $\varphi(0) = 0$, the increments of $\varphi$ are nondecreasing and tend to
+  infinity, and $\deg C_s = \varphi(s)$ for infinitely many $s$. Then no nonzero polynomial in
+  $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $R[t][[y]]$ of bounded degree in $t$, vanishes.
+\end{theorem}
+\begin{proof}\leanok
+  Take such a relation $P(Jg) = 0$ of minimal total degree, so that some $S_j = \partial_{Y_j} P(Jg)$ is nonzero,
+  and let $h$ be the lowest order in $y$ of the $S_j$. Taylor's formula at the truncation $g_{<s}$ of $g$ gives, for
+  $s > h$,
+  \[ [y^{s+h}]\, P(J g_{<s}) = - \sum_j [y^h] S_j \cdot \partial_t^j C_s . \]
+  The right side is a fixed nonzero linear differential operator applied to $C_s$, so its degree is at least
+  $\deg C_s + e$ for a constant $e$ and large $\deg C_s$. By convexity the left side has degree at most
+  $D + \varphi(s-1) + \varphi(h+1)$. Hence $\varphi(s) - \varphi(s-1)$ is bounded along the equalities, a
+  contradiction.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

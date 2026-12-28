@@ -204,7 +204,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
 | C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
-| C69 (Thm 6.6) | differential transcendence, block supports | To do |
+| C69 (Thm 6.6) | differential transcendence, block supports | Criterion done (`PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth`); the isoperimetric degree bound, the identification with the pressure and the specialization of `y` are open |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
@@ -358,6 +358,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Sharpness for `isingCriticalBeta d`; the roots of C65 (`IsingCriticalSeries.lean`, 27 December). The source's
     analyticity near zero field and its magnetization bound are not needed.
 - [ ] C69, and Paper I (differential transcendence).
+  - [x] Lemma G.2, the degree growth criterion (`DifferentialTranscendence.lean`).
+  - [ ] Lemma G.1: `p(S) ≥ d |S|^((d-1)/d)` from the discrete Loomis–Whitney inequality, and the
+    degrees of the coefficients of the low temperature series, with equality on cubes.
+  - [ ] Lemma G.3: extension of constants and specialization of `y` to a transcendental number.
+  - [ ] Identify the low temperature series with the pressure.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).

@@ -1927,6 +1927,7 @@ public import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequ
 public import LeanMachineLearning.ForMathlib.Probability.WeakTransportCost
 public import LeanMachineLearning.ForMathlib.Probability.WeakTransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
 public import LeanMachineLearning.ForMathlib.Statistics.LassoStability
