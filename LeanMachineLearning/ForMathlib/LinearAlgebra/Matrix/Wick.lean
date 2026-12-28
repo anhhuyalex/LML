@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.End
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bipartite
+public import TauCeti.Data.Fin.Sum
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Wick's theorem for fermions
@@ -25,6 +28,7 @@ anticommutation relations and, by a change of the splitting `C + A`, to every Bo
 * `Module.End.apply_prod_ofFn_of_anticomm`: an operator that kills `Ω` and has scalar
   anticommutators with the factors, moved through a product.
 * `Module.End.wick`: Wick's theorem.
+* `Module.End.wick_det`: the determinant form, for two alternating families.
 
 ## References
 
@@ -35,7 +39,7 @@ anticommutation relations and, by a change of the splitting `C + A`, to every Bo
 
 public section
 
-open Finset Matrix
+open Finset Matrix TauCeti
 
 namespace Module.End
 
@@ -97,5 +101,76 @@ theorem wick (φ : V →ₗ[R] R) {Ω : V} {n : ℕ} (C A : Fin n → Module.End
       (g.submatrix (fun i ↦ (j.succAbove i).succ) fun i ↦ (j.succAbove i).succ)
       (fun i ↦ hA _) (fun i ↦ hC _) (fun k l hkl ↦ hAA _ _ (hlt hkl))
       fun k l hkl ↦ hAC _ _ (hlt hkl), smul_eq_mul, smul_eq_mul, mul_assoc, mul_assoc]
+
+/-- A product over `Fin (2 * N)` is the product over `Fin N` of the products of the factors at
+`2 j` and `2 j + 1`. -/
+private lemma prod_ofFn_two_mul {α : Type*} [Monoid α] {N : ℕ} (f : Fin (2 * N) → α)
+    (g h : Fin N → α) (hg : ∀ j, f (finSumFinInterleaveEquiv N (.inl j)) = g j)
+    (hh : ∀ j, f (finSumFinInterleaveEquiv N (.inr j)) = h j) :
+    (List.ofFn f).prod = (List.ofFn fun j ↦ g j * h j).prod := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    have h0 : f (0 : Fin (2 * N + 2)) = g 0 := (congrArg f (Fin.ext (by simp))).trans (hg 0)
+    have h1 : f (1 : Fin (2 * N + 2)) = h 0 := (congrArg f (Fin.ext (by simp
+      [Nat.one_mod_eq_one]))).trans (hh 0)
+    have hs : (List.ofFn fun i : Fin (2 * N) ↦ f (Fin.succ (n := 2 * N + 1) i.succ)).prod =
+        (List.ofFn fun j : Fin N ↦ g j.succ * h j.succ).prod := by
+      refine ih _ _ _ (fun j ↦ (congrArg f (Fin.ext ?_)).trans (hg j.succ))
+        fun j ↦ (congrArg f (Fin.ext ?_)).trans (hh j.succ)
+      · simp [Nat.mul_add]
+      · simp [Nat.mul_add]
+    refine (show (List.ofFn f).prod = (List.ofFn (n := 2 * N + 2) f).prod from rfl).trans ?_
+    rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_succ (f := fun j ↦ g j * h j)]
+    simp only [List.prod_cons, Fin.succ_zero_eq_one, h0, h1, mul_assoc]
+    exact congrArg (fun z ↦ g 0 * (h 0 * z)) hs
+
+/-- **Wick's theorem, determinant form**: for two alternating families of operators whose
+contractions within each family vanish, the expectation of the product is the determinant of the
+matrix of the contractions between the families. -/
+theorem wick_det (φ : V →ₗ[R] R) {Ω : V} {N : ℕ} (C A D B : Fin N → Module.End R V)
+    (M : Matrix (Fin N) (Fin N) R) (hA : ∀ i, A i Ω = 0) (hB : ∀ i, B i Ω = 0)
+    (hC : ∀ i x, φ (C i x) = 0) (hD : ∀ i x, φ (D i x) = 0)
+    (hAC : ∀ i j, i < j → A i * C j + C j * A i = 0)
+    (hAA : ∀ i j, i < j → A i * A j + A j * A i = 0)
+    (hBD : ∀ i j, i < j → B i * D j + D j * B i = 0)
+    (hBB : ∀ i j, i < j → B i * B j + B j * B i = 0)
+    (hAB : ∀ i j, A i * B j + B j * A i = 0)
+    (hAD : ∀ i j, i ≤ j → A i * D j + D j * A i = M i j • 1)
+    (hBC : ∀ i j, i < j → B i * C j + C j * B i = (-M j i) • 1) :
+    φ ((List.ofFn fun j ↦ (C j + A j) * (D j + B j)).prod Ω) = M.det * φ Ω := by
+  set e := finSumFinInterleaveEquiv N with he
+  set C' : Fin (2 * N) → Module.End R V := fun k ↦ Sum.elim C D (e.symm k) with hC'
+  set A' : Fin (2 * N) → Module.End R V := fun k ↦ Sum.elim A B (e.symm k) with hA'
+  have hprod : (List.ofFn fun k ↦ C' k + A' k).prod =
+      (List.ofFn fun j ↦ (C j + A j) * (D j + B j)).prod :=
+    prod_ofFn_two_mul _ _ _ (fun j ↦ by simp [hC', hA', ← he]) fun j ↦ by simp [hC', hA', ← he]
+  have hmain (k l : Fin (2 * N)) (hkl : k < l) :
+      A' k * A' l + A' l * A' k = 0 ∧
+        A' k * C' l + C' l * A' k = M.bipartiteSkew k l • 1 := by
+    obtain ⟨x, rfl⟩ := e.surjective k
+    obtain ⟨y, rfl⟩ := e.surjective l
+    have hlt : (e x : ℕ) < e y := hkl
+    rcases x with i | i <;> rcases y with j | j <;>
+      simp only [he, val_finSumFinInterleaveEquiv_inl,
+        val_finSumFinInterleaveEquiv_inr] at hlt <;>
+      simp only [hC', hA', Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr]
+    all_goals simp only [he, Matrix.bipartiteSkew_apply_inl_inl,
+      Matrix.bipartiteSkew_apply_inl_inr, Matrix.bipartiteSkew_apply_inr_inl,
+      Matrix.bipartiteSkew_apply_inr_inr, zero_smul]
+    · have h : i < j := by omega
+      exact ⟨hAA i j h, hAC i j h⟩
+    · exact ⟨hAB i j, hAD i j (by omega)⟩
+    · have h : i < j := by omega
+      exact ⟨(add_comm _ _).trans (hAB j i), hBC i j h⟩
+    · have h : i < j := by omega
+      exact ⟨hBB i j h, hBD i j h⟩
+  rw [← hprod, ← M.pfaffian_bipartiteSkew]
+  refine wick φ C' A' _ (fun k ↦ ?_) (fun k x ↦ ?_) (fun k l h ↦ (hmain k l h).1)
+    fun k l h ↦ (hmain k l h).2
+  · obtain ⟨y, rfl⟩ := e.surjective k
+    rcases y with i | i <;> simp [hA', hA, hB]
+  · obtain ⟨y, rfl⟩ := e.surjective k
+    rcases y with i | i <;> simp [hC', hC, hD]
 
 end Module.End

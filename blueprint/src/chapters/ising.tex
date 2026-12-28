@@ -1900,6 +1900,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   This is the expansion of the Pfaffian along its first row.
 \end{proof}
 
+\begin{corollary}[Wick's theorem, determinant form]
+  \label{cor:fermion_wick_det}
+  \lean{Module.End.wick_det}
+  \leanok
+  \uses{thm:fermion_wick}
+  For two alternating families of operators whose contractions within each family vanish, the vacuum
+  expectation of the product is the determinant of the matrix of contractions between the families.
+\end{corollary}
+\begin{proof}\leanok
+  Interleave the two families. The matrix of contractions is then the bipartite skew matrix of $M$, whose
+  Pfaffian is $\det M$.
+\end{proof}
+
 \begin{theorem}[The critical temperature from the high-field coefficients]
   \label{thm:ising_critical_series}
   \lean{TauCeti.tendsto_sInf_highField_partialSum, Ising.tendsto_sInf_explicit_partialSum,

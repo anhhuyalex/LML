@@ -16144,3 +16144,4 @@ MeasureTheory.integral_tilted_count_pin
 deriv_deriv_le_of_concaveOn_sub
 MeasureTheory.tendsto_deriv_deriv_integral_integral_log_atTop
 Ising.tendsto_deriv_deriv_onsager_integral_atTop
+Module.End.wick_det
