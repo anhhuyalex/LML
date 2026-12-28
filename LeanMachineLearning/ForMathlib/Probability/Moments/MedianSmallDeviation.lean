@@ -14,8 +14,9 @@ Let `ν` be a probability measure on `ℝ`, `p ≥ 2` and `ε > 0`, and suppose 
 `ε` splits `ν` efficiently: `ν(-∞, b] ^ (1 / p) + ν[b + ε, ∞) ^ (1 / p) ≤ 1` for every `b`. Then
 the tails of `ν` beyond `k ε` from a median are at most `2 * 2 ^ (-p ^ k)`, and the central
 moment of order `p` is at most `(3 ε) ^ p`. The moments of order at most `p ^ m` are still at most
-`(3 (m + 1) ε / 2) ^ (p ^ m)`. Contrapositively, a measure which spreads out at scale `ε` can be
-split at some level.
+`(3 (m + 1) ε / 2) ^ (p ^ m)`. For `1 < p < 2` the same holds with a larger constant, since `j`
+steps of width `ε` have the exponent `p ^ j`. Contrapositively, a measure which spreads out at scale
+`ε` can be split at some level.
 
 ## Main results
 
@@ -25,7 +26,7 @@ split at some level.
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Lemmas 7.37 and 7.51,
-  Problem 7.16(c).
+  Remark 7.39, Problem 7.16(c).
 -/
 
 public section
@@ -178,14 +179,12 @@ private lemma two_rpow_add_le (hp : 2 ≤ p) : (2 : ℝ) ^ p + 2 * (16 / 7) ≤ 
   have h5 := mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg two_pos.le p)
   linarith only [h2, h4, h5]
 
-/-- **The central moment when no gap splits** ([van Handel], Lemmas 7.37 and 7.51 and
-Problem 7.16(c)): let `s ≥ 2` and `2 ≤ p ≤ s ^ m`. If
-`ν(-∞, b] ^ (1 / s) + ν[b + ε, ∞) ^ (1 / s) ≤ 1` for every `b`, then
-`∫ |x - M| ^ p dν ≤ (3 (m + 1) ε / 2) ^ p` around any median `M`. For `s = p`, `m = 1` the bound is
-`(3 ε) ^ p`. -/
-theorem lintegral_abs_sub_rpow_le {s : ℝ} {m : ℕ} (hM : ν.IsMedian M) (hs : 2 ≤ s) (hp : 2 ≤ p)
+/-- **The central moment for doubly exponential tails**: let `s ≥ 2` and `2 ≤ p ≤ s ^ m`. If
+`ν {|x - M| > k ε} ≤ 2 * 2 ^ (-s ^ k)` for every `k`, then
+`∫ |x - M| ^ p dν ≤ (3 (m + 1) ε / 2) ^ p`. -/
+private lemma lintegral_abs_sub_rpow_le_of_tail {s : ℝ} {m : ℕ} (hs : 2 ≤ s) (hp : 2 ≤ p)
     (hps : p ≤ s ^ m) (hε : 0 < ε)
-    (h : ∀ b, ν.real (Iic b) ^ s⁻¹ + ν.real (Ici (b + ε)) ^ s⁻¹ ≤ 1) :
+    (h : ∀ k : ℕ, ν.real {x | k * ε < |x - M|} ≤ 2 * (2⁻¹ : ℝ) ^ s ^ k) :
     ∫⁻ x, ENNReal.ofReal (|x - M| ^ p) ∂ν ≤ ENNReal.ofReal ((3 * ((m + 1) / 2 * ε)) ^ p) := by
   have hp0 : 0 ≤ p := by linarith
   have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 fun h0 => by
@@ -202,7 +201,7 @@ theorem lintegral_abs_sub_rpow_le {s : ℝ} {m : ℕ} (hM : ν.IsMedian M) (hs :
     exact ofReal_rpow_le_add_tsum (abs_nonneg _) hp0 hε m
   have hterm (k : ℕ) : ENNReal.ofReal (((m + k + 1) * ε) ^ p) * ν (S k) ≤
       ENNReal.ofReal (2 * η ^ p * (9 / 16) ^ k) := by
-    have htail := measureReal_setOf_lt_abs_sub_le hM (by linarith) h (m + k)
+    have htail := h (m + k)
     rw [← ofReal_measureReal, ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_left htail (by positivity)).trans
       (moment_term_le hs hp hps hm hε.le k))
@@ -226,5 +225,25 @@ theorem lintegral_abs_sub_rpow_le {s : ℝ} {m : ℕ} (hM : ν.IsMedian M) (hs :
   rw [Real.mul_rpow (by norm_num) hη0.le]
   have h2 := mul_le_mul_of_nonneg_right (two_rpow_add_le hp) (Real.rpow_nonneg hη0.le p)
   linarith only [h1, h2]
+
+/-- **The central moment when no gap splits** ([van Handel], Lemmas 7.37 and 7.51, Remark 7.39 and
+Problem 7.16(c)): let `s ^ j ≥ 2` and `2 ≤ p ≤ s ^ (j m)`. If
+`ν(-∞, b] ^ (1 / s) + ν[b + ε, ∞) ^ (1 / s) ≤ 1` for every `b`, then
+`∫ |x - M| ^ p dν ≤ (3 (m + 1) j ε / 2) ^ p` around any median `M`. For `s = p` and `m = j = 1` the
+bound is `(3 ε) ^ p`. The parameter `j` allows every `s > 1`. -/
+theorem lintegral_abs_sub_rpow_le {s : ℝ} {m j : ℕ} (hM : ν.IsMedian M) (hs0 : 0 ≤ s)
+    (hs : 2 ≤ s ^ j) (hp : 2 ≤ p) (hps : p ≤ (s ^ j) ^ m) (hε : 0 < ε)
+    (h : ∀ b, ν.real (Iic b) ^ s⁻¹ + ν.real (Ici (b + ε)) ^ s⁻¹ ≤ 1) :
+    ∫⁻ x, ENNReal.ofReal (|x - M| ^ p) ∂ν ≤
+      ENNReal.ofReal ((3 * ((m + 1) / 2 * (j * ε))) ^ p) := by
+  have hj : 0 < j := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, pow_zero] at hs
+    linarith
+  have hs1 : 1 ≤ s := by
+    by_contra! hlt
+    linarith [pow_le_one₀ (n := j) hs0 hlt.le]
+  refine lintegral_abs_sub_rpow_le_of_tail hs hp hps (by positivity) fun k => ?_
+  have htail := measureReal_setOf_lt_abs_sub_le hM hs1 h (j * k)
+  rwa [pow_mul, show ((j * k : ℕ) : ℝ) * ε = k * (j * ε) by push_cast; ring] at htail
 
 end MeasureTheory.Measure.IsMedian

@@ -213,6 +213,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOneGram
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SquaredTour
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricSemigroup
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
@@ -918,6 +919,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTr
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TravellingSalesman
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TriangleCountNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Tribes
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TribesTransition
@@ -1585,6 +1587,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
+public import LeanMachineLearning.ForMathlib.Probability.Independence.SectionBound
 public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
 public import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
@@ -1653,6 +1656,7 @@ public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.BakryEmery
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
+public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.LogSobolevDegeneration
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.LogSobolevMoments
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.RelativeEntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.Martingale.ConvexFunction
@@ -1974,6 +1978,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewi
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedTree
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.ShortestTour
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.UltrametricSubset
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.UltrametricTree
 public import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable

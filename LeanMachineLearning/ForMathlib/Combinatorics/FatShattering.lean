@@ -34,6 +34,7 @@ number of cubes of size at most the combinatorial dimension.
 * `FunctionClass.exists_finset_shattersCube_of_split`: the counting principle.
 * `FunctionClass.exists_split_of_separated`: controlled splitting.
 * `FunctionClass.exists_finset_shattersCube_of_separated`: a separated class shatters many cubes.
+* `FunctionClass.exists_forall_card_rpow_le_card_shattersCube`: any power below one.
 * `FunctionClass.card_rpow_le_sum_choose_of_separated`: the Sauer–Shelah analogue.
 * `FunctionClass.shatters_image_indicator_iff`: classes of sets.
 * `FunctionClass.Shatters.exists_finset_forall_sum_mul_add_le`: a shattered set makes linear
@@ -256,14 +257,15 @@ private lemma exists_finset_shattersCube_union {G L U : Finset (X → ℝ)}
   rw [card_union_of_disjoint hdisj, card_image_of_injOn (by rwa [coe_inter]),
     card_union_add_card_inter]
 
-/-- If no level splits the values `v i` with the weight `n ^ (1 / s)`, `p ≤ s ^ m`, then their
-central moment of order `p` is at most `(3 (m + 1) ε) ^ p`. -/
+/-- If no level splits the values `v i` with the weight `n ^ (1 / s)`, `s ^ j ≥ 2` and
+`p ≤ s ^ (j m)`, then their central moment of order `p` is at most `(3 (m + 1) j ε) ^ p`. -/
 private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA : A.Nonempty)
-    (v : ι → ℝ) {p s : ℝ} {m : ℕ} (hs : 2 ≤ s) (hp : 2 ≤ p) (hps : p ≤ s ^ m) (hε : 0 < ε)
+    (v : ι → ℝ) {p s : ℝ} {m j : ℕ} (hs0 : 0 ≤ s) (hs : 2 ≤ s ^ j) (hp : 2 ≤ p)
+    (hps : p ≤ (s ^ j) ^ m) (hε : 0 < ε)
     (hcon : ∀ k : ℤ, (#(A.filter fun i => v i ≤ k * ε) : ℝ) ^ s⁻¹ +
       (#(A.filter fun i => (k + 1) * ε ≤ v i) : ℝ) ^ s⁻¹ ≤ (#A : ℝ) ^ s⁻¹) :
     ∃ M : ℝ, ∑ i ∈ A, ENNReal.ofReal (|v i - M| ^ p) ≤
-      #A * ENNReal.ofReal ((3 * ((m + 1) * ε)) ^ p) := by
+      #A * ENNReal.ofReal ((3 * ((m + 1) * (j * ε))) ^ p) := by
   have hn : (#A : ℝ≥0∞) ≠ 0 := by simpa using hA.ne_empty
   have hnR : (0 : ℝ) < #A := by exact_mod_cast hA.card_pos
   set ν : Measure ℝ := (#A : ℝ≥0∞)⁻¹ • ∑ i ∈ A, Measure.dirac (v i) with hν
@@ -291,27 +293,29 @@ private lemma exists_sum_le_of_forall_not_split {ι : Type*} {A : Finset ι} (hA
     rw [Real.div_rpow (Nat.cast_nonneg _) hnR.le, ← add_div,
       div_le_one (Real.rpow_pos_of_pos hnR _)]
     refine le_trans (add_le_add ?_ ?_) (hcon ⌈b / ε⌉)
-    · refine Real.rpow_le_rpow (Nat.cast_nonneg _) ?_ (inv_nonneg.2 (by linarith))
+    · refine Real.rpow_le_rpow (Nat.cast_nonneg _) ?_ (inv_nonneg.2 hs0)
       exact Nat.cast_le.2 (card_le_card (monotone_filter_right _ fun i _ hi => hi.trans hb))
-    refine Real.rpow_le_rpow (Nat.cast_nonneg _) ?_ (inv_nonneg.2 (by linarith))
+    refine Real.rpow_le_rpow (Nat.cast_nonneg _) ?_ (inv_nonneg.2 hs0)
     exact Nat.cast_le.2 (card_le_card (monotone_filter_right _ fun i _ hi => hb'.trans hi))
   refine ⟨ν.quantile 2⁻¹, ?_⟩
-  have h := (ν.isMedian_quantile_half).lintegral_abs_sub_rpow_le hs hp hps
+  have h := (ν.isMedian_quantile_half).lintegral_abs_sub_rpow_le hs0 hs hp hps
     (mul_pos two_pos hε) hgap
-  rw [show (m + 1 : ℝ) / 2 * (2 * ε) = (m + 1) * ε by ring, hν, lintegral_smul_measure] at h
+  rw [show (m + 1 : ℝ) / 2 * (j * (2 * ε)) = (m + 1) * (j * ε) by ring, hν,
+    lintegral_smul_measure] at h
   rw [lintegral_finsetSum_measure, smul_eq_mul] at h
   simp only [lintegral_dirac] at h
   rwa [ENNReal.inv_mul_le_iff hn (ENNReal.natCast_ne_top _), ← hν] at h
 
 /-- If no level splits the class at the point `x`, then the values at `x` are close on average. -/
-private lemma sum_sum_le_of_forall_not_split {G : Finset (X → ℝ)} {p s : ℝ} {m : ℕ}
-    (hs : 2 ≤ s) (hp : 2 ≤ p) (hps : p ≤ s ^ m) (hε : 0 < ε) (hG : G.Nonempty) (x : X)
+private lemma sum_sum_le_of_forall_not_split {G : Finset (X → ℝ)} {p s : ℝ} {m j : ℕ}
+    (hs0 : 0 ≤ s) (hs : 2 ≤ s ^ j) (hp : 2 ≤ p) (hps : p ≤ (s ^ j) ^ m) (hε : 0 < ε)
+    (hG : G.Nonempty) (x : X)
     (hcon : ∀ k : ℤ, (#(G.filter fun f => f x ≤ k * ε) : ℝ) ^ s⁻¹ +
       (#(G.filter fun f => (k + 1) * ε ≤ f x) : ℝ) ^ s⁻¹ ≤ (#G : ℝ) ^ s⁻¹) :
     ∑ f ∈ G, ∑ g ∈ G, ENNReal.ofReal (|f x - g x| ^ p) ≤
-      (#G : ℝ≥0∞) ^ 2 * ENNReal.ofReal ((6 * ((m + 1) * ε)) ^ p) := by
+      (#G : ℝ≥0∞) ^ 2 * ENNReal.ofReal ((6 * ((m + 1) * (j * ε))) ^ p) := by
   have hp0 : 0 ≤ p := by linarith
-  obtain ⟨M, hM⟩ := exists_sum_le_of_forall_not_split hG (fun f => f x) hs hp hps hε hcon
+  obtain ⟨M, hM⟩ := exists_sum_le_of_forall_not_split hG (fun f => f x) hs0 hs hp hps hε hcon
   have hpow (y : ℝ) : ENNReal.ofReal (|y| ^ p) = ENNReal.ofReal |y| ^ p :=
     (ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp0).symm
   set a : (X → ℝ) → ℝ≥0∞ := fun f => ENNReal.ofReal (|f x - M| ^ p) with ha
@@ -325,8 +329,8 @@ private lemma sum_sum_le_of_forall_not_split {G : Finset (X → ℝ)} {p s : ℝ
   have h2 : (2 : ℝ≥0∞) ^ (p - 1) * 2 = 2 ^ p := by
     nth_rewrite 2 [← ENNReal.rpow_one 2]
     rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, sub_add_cancel]
-  have h12 : (2 : ℝ≥0∞) ^ p * ENNReal.ofReal ((3 * ((m + 1) * ε)) ^ p) =
-      ENNReal.ofReal ((6 * ((m + 1) * ε)) ^ p) := by
+  have h12 : (2 : ℝ≥0∞) ^ p * ENNReal.ofReal ((3 * ((m + 1) * (j * ε))) ^ p) =
+      ENNReal.ofReal ((6 * ((m + 1) * (j * ε))) ^ p) := by
     rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_nonneg two_pos.le hp0,
       ← ENNReal.ofReal_mul (by positivity)]
     rw [← Real.mul_rpow two_pos.le (by positivity), ← mul_assoc]
@@ -418,23 +422,27 @@ theorem exists_finset_shattersCube_of_split {G : Finset (X → ℝ)} {w : ℕ �
     exact add_le_add hcL hcU
 
 /-- **Controlled splitting** ([van Handel], Proposition 7.36 and proof of Theorem 7.50): let
-`s ≥ 2` and `2 ≤ p ≤ s ^ m`. A finite class of at least two functions which are
-`17 (m + 1) ε / 2`-separated in `L^p(μ)` splits at some point and level with
-`#G ^ (1 / s) < #lower ^ (1 / s) + #upper ^ (1 / s)`. The notes have `s = p` and `m = 1`; a larger
-`m` allows `s = p ^ (1 / m)`. -/
+`s ^ j ≥ 2` and `2 ≤ p ≤ s ^ (j m)`. A finite class of at least two functions which are
+`17 (m + 1) j ε / 2`-separated in `L^p(μ)` splits at some point and level with
+`#G ^ (1 / s) < #lower ^ (1 / s) + #upper ^ (1 / s)`. The notes have `s = p` and `m = j = 1`; a
+larger `m` allows `s = p ^ (1 / m)`, and a larger `j` allows every `s > 1` (Remark 7.39). -/
 theorem exists_split_of_separated {mX : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ]
-    {G : Finset (X → ℝ)} {p s : ℝ} {m : ℕ} (hs : 2 ≤ s) (hp : 2 ≤ p) (hps : p ≤ s ^ m)
-    (hε : 0 < ε) (hG : 2 ≤ #G)
+    {G : Finset (X → ℝ)} {p s : ℝ} {m j : ℕ} (hs0 : 0 ≤ s) (hs : 2 ≤ s ^ j) (hp : 2 ≤ p)
+    (hps : p ≤ (s ^ j) ^ m) (hε : 0 < ε) (hG : 2 ≤ #G)
     (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
-      ENNReal.ofReal ((17 / 2 * ((m + 1) * ε)) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ) :
+      ENNReal.ofReal ((17 / 2 * ((m + 1) * (j * ε))) ^ p) ≤
+        ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ) :
     ∃ (x : X) (k : ℤ), (#G : ℝ) ^ s⁻¹ < (#(G.filter fun f => f x ≤ k * ε) : ℝ) ^ s⁻¹ +
       (#(G.filter fun f => (k + 1) * ε ≤ f x) : ℝ) ^ s⁻¹ := by
   classical
+  have hj : 0 < j := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, pow_zero] at hs
+    linarith
   by_contra! hcon
-  have hpairs (x : X) := sum_sum_le_of_forall_not_split hs hp hps hε
+  have hpairs (x : X) := sum_sum_le_of_forall_not_split hs0 hs hp hps hε
     (card_pos.1 (by omega : 0 < #G)) x (hcon x)
   have hint : ∑ f ∈ G, ∑ g ∈ G, ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ ≤
-      (#G : ℝ≥0∞) ^ 2 * ENNReal.ofReal ((6 * ((m + 1) * ε)) ^ p) := by
+      (#G : ℝ≥0∞) ^ 2 * ENNReal.ofReal ((6 * ((m + 1) * (j * ε))) ^ p) := by
     have hsum (t : Finset (X → ℝ)) (φ : (X → ℝ) → X → ℝ≥0∞) :
         ∑ f ∈ t, ∫⁻ x, φ f x ∂μ ≤ ∫⁻ x, ∑ f ∈ t, φ f x ∂μ := by
       induction t using Finset.induction_on with
@@ -445,7 +453,7 @@ theorem exists_split_of_separated {mX : MeasurableSpace X} {μ : Measure X} [IsP
     refine (sum_le_sum fun f _ => hsum G _).trans ((hsum G _).trans ?_)
     refine (lintegral_mono hpairs).trans_eq ?_
     rw [lintegral_const, measure_univ, mul_one]
-  have hlow : ∑ f ∈ G, ∑ g ∈ G.erase f, ENNReal.ofReal ((17 / 2 * ((m + 1) * ε)) ^ p) ≤
+  have hlow : ∑ f ∈ G, ∑ g ∈ G.erase f, ENNReal.ofReal ((17 / 2 * ((m + 1) * (j * ε))) ^ p) ≤
       ∑ f ∈ G, ∑ g ∈ G, ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ := by
     refine sum_le_sum fun f hf => (sum_le_sum fun g hg => ?_).trans
       (sum_le_sum_of_subset (erase_subset f G))
@@ -453,19 +461,23 @@ theorem exists_split_of_separated {mX : MeasurableSpace X} {μ : Measure X} [IsP
   exact false_of_separated_pairs hp (by positivity) hG (hlow.trans hint)
 
 /-- **A separated class shatters many cubes** ([van Handel], Theorems 7.32 and 7.50): let
-`s ≥ 2` and `2 ≤ p ≤ s ^ m`. A finite class of functions which are `17 (m + 1) ε / 2`-separated in
-`L^p(μ)` shatters at least `#G ^ (1 / s)` cubes. No measurability of the functions is needed. -/
+`s ^ j ≥ 2` and `2 ≤ p ≤ s ^ (j m)`. A finite class of functions which are
+`17 (m + 1) j ε / 2`-separated in `L^p(μ)` shatters at least `#G ^ (1 / s)` cubes. No measurability
+of the functions is needed. -/
 theorem exists_finset_shattersCube_of_separated {mX : MeasurableSpace X} {μ : Measure X}
-    [IsProbabilityMeasure μ] {G : Finset (X → ℝ)} {p s : ℝ} {m : ℕ} (hs : 2 ≤ s) (hp : 2 ≤ p)
-    (hps : p ≤ s ^ m) (hε : 0 < ε)
+    [IsProbabilityMeasure μ] {G : Finset (X → ℝ)} {p s : ℝ} {m j : ℕ} (hs0 : 0 ≤ s)
+    (hs : 2 ≤ s ^ j) (hp : 2 ≤ p) (hps : p ≤ (s ^ j) ^ m) (hε : 0 < ε)
     (hsep : ∀ f ∈ G, ∀ g ∈ G, f ≠ g →
-      ENNReal.ofReal ((17 / 2 * ((m + 1) * ε)) ^ p) ≤ ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ) :
+      ENNReal.ofReal ((17 / 2 * ((m + 1) * (j * ε))) ^ p) ≤
+        ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ) :
     ∃ S : Finset (Finset (X × ℤ)), (∀ s ∈ S, ShattersCube (G : Set (X → ℝ)) ε s) ∧
       (#G : ℝ) ^ s⁻¹ ≤ #S := by
-  have hp0 : s⁻¹ ≠ 0 := inv_ne_zero (by linarith)
+  have hp0 : s⁻¹ ≠ 0 := inv_ne_zero fun h0 => by
+    rw [h0] at hs
+    linarith [zero_pow_le_one (M₀ := ℝ) j]
   refine exists_finset_shattersCube_of_split (w := fun n => (n : ℝ) ^ s⁻¹) hε
     (by simp [Real.zero_rpow hp0]) (by simp) fun H hH hcard => ?_
-  obtain ⟨x, k, h⟩ := exists_split_of_separated hs hp hps hε hcard
+  obtain ⟨x, k, h⟩ := exists_split_of_separated hs0 hs hp hps hε hcard
     fun f hf g hg => hsep f (hH hf) g (hH hg)
   have hproper (P Q : (X → ℝ) → Prop) [DecidablePred P] [DecidablePred Q]
       (hPQ : ∀ f, P f → ¬ Q f) (hlt : (#H : ℝ) ^ s⁻¹ <
@@ -480,6 +492,30 @@ theorem exists_finset_shattersCube_of_separated {mX : MeasurableSpace X} {μ : M
   refine ⟨x, k, hproper _ _ (fun f h1 h2 => hdisj f h1 h2) h,
     hproper _ _ (fun f h2 h1 => hdisj f h1 h2) ?_, h.le⟩
   rwa [add_comm]
+
+/-- **Any power below one** ([van Handel], Remark 7.39): for every `t < 1` there is a constant `c`
+such that a finite class of functions which are `c ε`-separated in `L²(μ)` shatters at least
+`#G ^ t` cubes. The constant depends on `t` only. -/
+theorem exists_forall_card_rpow_le_card_shattersCube {t : ℝ} (ht0 : 0 < t) (ht : t < 1) :
+    ∃ c > 0, ∀ {X : Type*} {_ : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ]
+      {G : Finset (X → ℝ)} {ε : ℝ}, 0 < ε →
+      (∀ f ∈ G, ∀ g ∈ G, f ≠ g →
+        ENNReal.ofReal ((c * ε) ^ 2) ≤ ∫⁻ x, ENNReal.ofReal ((f x - g x) ^ 2) ∂μ) →
+      ∃ S : Finset (Finset (X × ℤ)), (∀ s ∈ S, ShattersCube (G : Set (X → ℝ)) ε s) ∧
+        (#G : ℝ) ^ t ≤ #S := by
+  obtain ⟨j, hj⟩ := pow_unbounded_of_one_lt 2 (one_lt_inv₀ ht0 |>.2 ht)
+  have hj0 : 0 < j := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, pow_zero] at hj
+    linarith
+  refine ⟨17 * j, by positivity, fun {X _ μ _ G ε} hε hsep => ?_⟩
+  have h := exists_finset_shattersCube_of_separated (μ := μ) (G := G) (p := 2) (m := 1)
+    (inv_nonneg.2 ht0.le) hj.le le_rfl (by rw [pow_one]; exact hj.le) hε fun f hf g hg hfg => by
+      convert hsep f hf g hg hfg using 3
+      · rw [Real.rpow_two]
+        push_cast
+        ring
+      · rw [Real.rpow_two, sq_abs]
+  rwa [inv_inv] at h
 
 /-- The level of a cube shattered by functions with values in `[-1, 1]` lies in
 `[-⌊1 / ε⌋, ⌊1 / ε⌋)`. -/
@@ -582,7 +618,8 @@ theorem card_rpow_le_sum_choose_of_separated [Fintype X] {mX : MeasurableSpace X
     (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) ε I → #I ≤ d) :
     (#G : ℝ) ^ s⁻¹ ≤ ∑ j ∈ range (d + 1), ((Fintype.card X).choose j : ℝ) * (2 / ε) ^ j := by
   classical
-  obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated hs hp hps hε hsep
+  obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated (s := s) (m := m) (j := 1)
+    (by linarith) (by rwa [pow_one]) hp (by rwa [pow_one]) hε (by simpa using hsep)
   set K : Finset ℤ := Finset.Ico (-⌊1 / ε⌋) ⌊1 / ε⌋ with hK
   have hlevels (s) (hs : s ∈ S) (q) (hq : q ∈ s) : q.2 ∈ K := by
     obtain ⟨⟨f, hf, hlow⟩, g, hg, hup⟩ := (hS s hs).exists_le_and_le hq
@@ -825,7 +862,8 @@ theorem card_rpow_le_of_separated_of_sum_abs_le [Fintype X] {mX : MeasurableSpac
     (hd : ∀ I : Finset X, Shatters (G : Set (X → ℝ)) ε I → #I ≤ d) :
     (#G : ℝ) ^ s⁻¹ ≤ (4 * Real.exp 1 ^ 2 * a * Fintype.card X / (ε * d)) ^ (2 * d) := by
   classical
-  obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated hs hp hps hε hsep
+  obtain ⟨S, hS, hcard⟩ := exists_finset_shattersCube_of_separated (s := s) (m := m) (j := 1)
+    (by linarith) (by rwa [pow_one]) hp (by rwa [pow_one]) hε (by simpa using hsep)
   refine hcard.trans (card_le_of_sum_natAbs_le hε hεa hdX (fun s hs => (hS s hs).injOn_fst hε)
     (fun s hs => ?_) fun s hs => sum_natAbs_le_of_shattersCube (hS s hs) hε hbound)
   rw [← card_image_of_injOn ((hS s hs).injOn_fst hε)]

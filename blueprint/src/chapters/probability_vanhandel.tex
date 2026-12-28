@@ -1361,6 +1361,115 @@ Problem~3.7, Theorem~\ref{thm:vanhandel:supremum-bounded-differences}(1) with $c
 $\sum_i\sup_tt_i^2$ for $\sup_{t\in T}\sum_i\varepsilon_it_i$, which can be much larger than $\sup_t\sum_it_i^2$.
 \end{remark}
 
+\section{The travelling salesman problem (van Handel, Problem~4.8)}\label{sec:vanhandel:travelling-salesman}
+
+For points $x=(x_i)_{i\in I}$ of a metric space, with $I$ finite, let $L(x)$ be the length of the shortest closed tour through all $x_i$: the minimum of
+$d(x_{\sigma(1)},x_{\sigma(2)})+\dots+d(x_{\sigma(n)},x_{\sigma(1)})$ over all orders $\sigma$ of the $n$ indices.
+
+\begin{definition}[Shortest tour]\label{def:vanhandel:shortest-tour}
+  \lean{minTourLength, minTourLength_def, List.tourLength_ofFn, exists_tourLength_eq_minTourLength, minTourLength_le,
+    minTourLength_nonneg, measurable_minTourLength}
+  \leanok
+\litsource{van Handel, definition of $L_n$ in Problem~4.8, for points of any pseudometric space}
+$L(x)$ is the minimum of the lengths of the closed tours $x_{\sigma(1)},\dots,x_{\sigma(n)},x_{\sigma(1)}$. The minimum is attained and nonnegative, and $L$ is a
+measurable function of $x$ on a separable space.
+\end{definition}
+
+\begin{theorem}[Comparison of two shortest tours]\label{thm:vanhandel:tour-comparison}
+  \lean{minTourLength_le_add_two_mul_sum, minTourLength_sub_le_sum_indicator, minTourLength_le_add_two_mul_dist,
+    List.tourLength_append_cons_cons_le, List.Nodup.exists_iterate_formPerm_eq, List.Nodup.sum_formPerm_eq_sum_zipWith}
+  \leanok
+  \uses{def:vanhandel:shortest-tour}
+\litsource{van Handel, Problem~4.8(f) and~(g), for points of any pseudometric space and a general map $\pi$}
+Let $x$ and $y$ be two families of points, let $A$ be a set of indices with $x_i=y_i$ for $i\in A$, and let $\pi:I\to I$ be a map such that the sequence
+$i,\pi(i),\pi^2(i),\dots$ meets $A$ for every $i$. Then
+\[
+L(x)\le L(y)+2\sum_{i\notin A}d(x_i,x_{\pi(i)}).
+\]
+In particular, if $\pi(i)$ is the neighbour of $i$ in a closed tour through all indices, then for all $x$ and $y$
+\[
+L(x)-L(y)\le\sum_i2\,d(x_i,x_{\pi(i)})\mathbf 1_{x_i\ne y_i}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Follow the shortest tour of $y$ through the points with indices in $A$ only, which is not longer than $L(y)$ and is a tour through points of $x$. While some index is
+missing, there is a missing index $i$ such that $\pi(i)$ has been visited. Visit $x_i$ directly after $x_{\pi(i)}$: this makes the tour longer by at most
+$2\,d(x_i,x_{\pi(i)})$. For the second bound take $A=\{i:x_i=y_i\}$. If $A$ is empty, then start with a tour that visits one point only, which has length $0\le L(y)$.
+\end{proof}
+
+\begin{theorem}[Tours with short squared steps]\label{thm:vanhandel:squared-tour}
+  \lean{exists_perm_sum_dist_sq_le_of_triangle, exists_perm_sum_dist_sq_le_of_rectangle, exists_successor_sum_dist_sq_le}
+  \leanok
+\litsource{van Handel, Problem~4.8(c), (d) and~(e), in any real inner product space}
+\begin{enumerate}
+\item Let $T$ be a triangle with the corners $o,v,w$, $v\ne o\ne w$, and a right angle in $o$. Finitely many points of $T$ can be ordered as $x_1,\dots,x_n$ such that
+$\|v-x_1\|^2+\sum_{i<n}\|x_i-x_{i+1}\|^2+\|x_n-w\|^2\le\|v-w\|^2$.
+\item Finitely many points of a rectangle with diagonal $\delta$ have a closed tour whose squared steps add up to at most $2\delta^2$. For the unit square this is $4$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) If $x=o+a(v-o)+b(w-o)$ with $a,b\ge0$ and $a+b\le1$, then $\|v-x\|^2+\|x-w\|^2=((1-a)^2+a^2)\|v-o\|^2+(b^2+(1-b)^2)\|w-o\|^2\le\|v-w\|^2$. So the claim holds if all
+points are equal. In general the altitude divides $T$ into two similar triangles with a common corner $f$ on the hypotenuse, a right angle in $f$, and the hypotenuses $vo$ and
+$ow$, whose squares add up to $\|v-w\|^2$. Take a route from $v$ to $o$ through the points of the first triangle and a route from $o$ to $w$ through the other points. Since the angle
+in $o$ is at most $90^\circ$, leaving out $o$ does not increase the sum of the squared steps. The triangles after $k$ divisions have a squared diameter of at most
+$\rho^k\|v-w\|^2$ with $\rho<1$, which is less than the square of the smallest distance of two different points for large $k$. So the induction is over $k$, and it ends with
+triangles in which all points are equal.
+
+(2) A diagonal divides the rectangle into two triangles as in (1). Join the two routes, and leave out the two end points of the diagonal, where the angles are at most $90^\circ$.
+\end{proof}
+
+\begin{theorem}[Concentration of the shortest tour]\label{thm:vanhandel:tour-concentration}
+  \lean{ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength,
+    ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength_of_rectangle,
+    ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength_of_dist_le}
+  \leanok
+  \uses{thm:vanhandel:talagrand, thm:vanhandel:mcdiarmid, thm:vanhandel:tour-comparison, thm:vanhandel:squared-tour}
+\litsource{van Handel, Problem~4.8(b) and~(h); the laws may be arbitrary and different, and rectangles and metric spaces are an extension}
+Let $X_1,\dots,X_n$ be independent.
+\begin{enumerate}
+\item If the $X_i$ take values in $[0,1]^2$ almost surely, then $L(X)$ is $16$-subgaussian for every $n$. In a rectangle with diagonal $\delta$ it is $8\delta^2$-subgaussian.
+\item If the $X_i$ take values in a separable metric space of diameter at most $D$, then $L(X)$ is $nD^2$-subgaussian. For the unit square this is $2n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $x$ in the rectangle let $\pi_x$ be the successor in the tour of Theorem~\ref{thm:vanhandel:squared-tour}(2), and let $c_i(x)=2\|x_i-x_{\pi_x(i)}\|$. By
+Theorem~\ref{thm:vanhandel:tour-comparison}, $L(x)-L(y)\le\sum_ic_i(x)\mathbf 1_{x_i\ne y_i}$, and $\sum_ic_i(x)^2\le8\delta^2$. This is the assumption of Talagrand's
+inequality, Theorem~\ref{thm:vanhandel:talagrand}. (2) A change of one point changes $L$ by at most $2D$. Apply Theorem~\ref{thm:vanhandel:mcdiarmid}.
+\end{proof}
+
+\begin{theorem}[The mean length of the shortest tour]\label{thm:vanhandel:tour-mean}
+  \lean{minTourLength_le_two_mul_sqrt_card, minTourLength_le_sqrt, ProbabilityTheory.integral_minTourLength_le,
+    ProbabilityTheory.sqrt_card_div_le_integral_minTourLength,
+    ProbabilityTheory.card_mul_div_two_le_lintegral_minTourLength,
+    ProbabilityTheory.mul_le_lintegral_minTourLength, sum_le_minTourLength}
+  \leanok
+  \uses{thm:vanhandel:squared-tour, def:vanhandel:shortest-tour, lem:ntkcond:sectionTransfer}
+\litsource{van Handel, Problem~4.8(a), for the uniform law on the unit square; the other statements are an extension}
+\begin{enumerate}
+\item Any $n$ points of the unit square satisfy $L(x)\le2\sqrt n$. So $\mathbf E L(X)\le2\sqrt n$ for all random points $X_i$ of the square, whatever their joint law is.
+\item Let $n\ge2$, and let the points $X_i$ of the unit square be pairwise independent with densities at most $M$. Then
+$\mathbf E L(X)\ge\sqrt n/(2\sqrt{2\pi M})$. For the uniform law $M=1$.
+\item Let $n\ge2$, and let the points $X_i$ of a metric space be pairwise independent. If every ball of radius $r$ contains $X_i$ with probability at most $q$, for every
+$i$, then $\mathbf E L(X)\ge nr(1-(n-1)q)$.
+\item Let $n\ge2$, and let the points $X_i$ of a $d$-dimensional normed space be pairwise independent with densities at most $M$. If the balls of radius $r$ have volume at most
+$1/(2nM)$, then $\mathbf E L(X)\ge nr/2$. The largest such $r$ is of order $n^{-1/d}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The $n$ steps of the tour in Theorem~\ref{thm:vanhandel:squared-tour}(2) have squares with the sum at most $4$. By the Cauchy--Schwarz inequality their sum is at most
+$\sqrt{4n}$. (3) Every tour has $L(x)\ge\sum_i\min_{j\ne i}d(x_i,x_j)$. The minimum is at least $r$ unless $d(X_i,X_j)\le r$ for some $j\ne i$, which has probability at most
+$(n-1)q$ by a union bound and Lemma~\ref{lem:ntkcond:sectionTransfer}. (4) is (3) with $q\le1/(2n)$, and (2) is (4) with $r=(2\pi Mn)^{-1/2}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:tour}
+For $n=1$ the tour has length $0$, so the lower bound $\mathbf E L_n\gtrsim\sqrt n$ in part~(a) needs $n\ge2$. The hint for the upper bound in part~(a), an induction over $n$,
+is not needed: part~(e) gives the bound $2\sqrt n$ for every choice of the points.
+\end{remark}
+
 \section{Concentration for Markov chains (van Handel, Problem~4.5)}\label{sec:vanhandel:markov-chains}
 
 \begin{lemma}[Sub-Gaussian variables under a mixture]\label{lem:vanhandel:subgaussian-mixture}
@@ -7811,19 +7920,20 @@ $f\le h$ on $J$ and $f\ge h+\varepsilon$ on $I\setminus J$.
 \begin{lemma}[Small deviations around the median]\label{lem:vanhandel:small-deviation}
   \lean{MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le, MeasureTheory.Measure.IsMedian.measureReal_setOf_lt_abs_sub_le}
   \leanok
-\litsource{van Handel, Lemmas~7.37 and~7.51, Problem~7.16(c)}
-Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $s\ge2$, $\varepsilon>0$, and suppose that
+\litsource{van Handel, Lemmas~7.37 and~7.51, Remark~7.39, Problem~7.16(c)}
+Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $s\ge1$, $\varepsilon>0$, and suppose that
 $\nu(-\infty,b]^{1/s}+\nu[b+\varepsilon,\infty)^{1/s}\le1$ for all $b$. Then
 $\nu\{|x-M|>k\varepsilon\}\le2\cdot2^{-s^k}$ for all $k$, and
-$\int|x-M|^p\,d\nu\le(\tfrac32(m+1)\varepsilon)^p$ whenever $2\le p\le s^m$. The lemmas of the notes are the case
-$s=p$, $m=1$, with $(3\varepsilon)^p$; for $\delta=1/m$ and $s=p^\delta$ this is Problem~7.16(c), with a constant
+$\int|x-M|^p\,d\nu\le(\tfrac32(m+1)j\varepsilon)^p$ whenever $s^j\ge2$ and $2\le p\le s^{jm}$. The lemmas of the notes are the case
+$s=p$, $m=j=1$, with $(3\varepsilon)^p$; for $\delta=1/m$ and $s=p^\delta$ this is Problem~7.16(c), with a constant
 of order $1/\delta$.
 \end{lemma}
 \begin{proof}
   \leanok
 With $q=\nu(M+k\varepsilon,\infty)$, the assumption at $b=M+k\varepsilon$ gives
 $\nu[b+\varepsilon,\infty)^{1/s}\le1-(1-q)^{1/s}\le q$, so $q$ is replaced by $q^s$ after a step of
-$\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. Then sum
+$\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. After $j$ steps $q$ is replaced by $q^{s^j}$, so with $s^j$ and $j\varepsilon$ in place of $s$ and
+$\varepsilon$ we may assume $s\ge2$ and $j=1$. Then sum
 $|x-M|^p\le(m\varepsilon)^p+\sum_{k\ge0}((m+k+1)\varepsilon)^p1_{|x-M|>(m+k)\varepsilon}$, where
 $s^{m+k}\ge p\,2^k$.
 \end{proof}
@@ -7848,16 +7958,16 @@ shattered by $G$ is at least the sum of the numbers for $G_-$ and $G_+$.
   \lean{FunctionClass.exists_split_of_separated}
   \leanok
 \litsource{van Handel, Proposition~7.36 and proof of Theorem~7.50}
-Let $\mu$ be a probability measure on $X$, $s\ge2$ and $2\le p\le s^m$ with $m\in\mathbb N$, $\varepsilon>0$, and $G$ a finite
-class with $|G|\ge2$ and $\int|f-g|^p\,d\mu\ge(\tfrac{17}2(m+1)\varepsilon)^p$ for distinct $f,g\in G$. Then there
-are $x$, $k$ with $|G|^{1/s}<|G_-|^{1/s}+|G_+|^{1/s}$. The notes have $s=p$, $m=1$, and then the separation is
+Let $\mu$ be a probability measure on $X$, $s^j\ge2$ and $2\le p\le s^{jm}$ with $j,m\in\mathbb N$, $\varepsilon>0$, and $G$ a finite
+class with $|G|\ge2$ and $\int|f-g|^p\,d\mu\ge(\tfrac{17}2(m+1)j\varepsilon)^p$ for distinct $f,g\in G$. Then there
+are $x$, $k$ with $|G|^{1/s}<|G_-|^{1/s}+|G_+|^{1/s}$. The notes have $s=p$, $m=j=1$, and then the separation is
 $17\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:small-deviation}
 Otherwise, for each $x$ the law of $f(x)$ for $f$ uniform in $G$ satisfies the hypothesis of
-Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that, with $\eta=(m+1)\varepsilon$,
+Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that, with $\eta=(m+1)j\varepsilon$,
 $\mathbf E|f(x)-M_x|^p\le(3\eta)^p$ and $\mathbf E|f(x)-g(x)|^p\le(6\eta)^p$ for independent $f,g$. Integrating
 over $x$ contradicts the separation, since $f\ne g$ with probability at least $\frac12$ and
 $(\frac{17}2)^p>2\cdot6^p$.
@@ -7876,11 +7986,24 @@ $\varepsilon$-cubes.
 Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/s}$.
 \end{proof}
 
+\begin{theorem}[Any power below one]\label{thm:vanhandel:cubes-any-power}
+  \lean{FunctionClass.exists_forall_card_rpow_le_card_shattersCube}
+  \leanok
+\litsource{van Handel, Remark~7.39}
+For every $t\in(0,1)$ there is a constant $c$ such that the following holds. If $\mu$ is a probability measure, $\varepsilon>0$, and $G$ a finite class of functions with
+$\|f-g\|_{L^2(\mu)}\ge c\varepsilon$ for distinct $f,g\in G$, then $G$ shatters at least $|G|^t$ $\varepsilon$-cubes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:separated-cubes}
+Take $s=1/t>1$ and $j$ with $s^j\ge2$. Theorem~\ref{thm:vanhandel:separated-cubes} with $p=2$ and $m=1$ gives the claim with $c=17j$.
+\end{proof}
+
 \begin{theorem}[Sauer--Shelah analogue]\label{thm:vanhandel:sauer-shelah-cubes}
   \lean{FunctionClass.card_rpow_le_sum_choose_of_separated, FunctionClass.card_rpow_le_exp_pow_of_separated}
   \leanok
 \litsource{van Handel, Corollary~7.33}
-In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting}, let $X$ be finite, $|f|\le1$ for $f\in G$,
+In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting} with $j=1$, let $X$ be finite, $|f|\le1$ for $f\in G$,
 and suppose every $\varepsilon$-shattered set has at most $d$ points. Then
 \[
 |G|^{1/s}\le\sum_{j=0}^d\binom{|X|}{j}\Big(\frac2\varepsilon\Big)^j,
@@ -10692,6 +10815,55 @@ log-partition function (Theorem~\ref{thm:mei:ground-state}, Problem~9.3(a)), and
 probability measure is weak convergence
 (\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_of\_forall\_integral\_tendsto\_of\_hasCompactSupport}, Problem~9.4(e), on
 locally compact spaces).
+
+\begin{theorem}[A rare state destroys the logarithmic Sobolev inequality]\label{thm:vanhandel:log-sobolev-rare}
+  \lean{ProbabilityTheory.Kernel.tendsto_logSobolevConstant_const, Real.tendsto_twoPointConstant_nhdsGT_zero}
+  \leanok
+\litsource{van Handel, Remark~8.16, for laws on any finite sets; the notes have the biased coin}
+For a law $\pi$ on a finite set let $\alpha(\pi)$ be the largest constant with $\alpha(\pi)\,\mathrm{Ent}_\pi(f^2)\le\mathrm{Var}_\pi f$ for all $f$. If the laws $\pi_n$ have states
+$x_n$ with $\pi_n(x_n)>0$ and $\pi_n(x_n)\to0$, then $\alpha(\pi_n)\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By a theorem in Tau~Ceti, $\alpha(\pi)\le c(\pi(x))$ for every state $x$ of positive mass, where $c(p)=(1-2p)/\log((1-p)/p)$ is the constant of the biased coin. As $p\downarrow0$, the
+numerator tends to $1$ and the denominator to $\infty$.
+\end{proof}
+
+The Poincar\'e inequality $\mathrm{Var}_\pi f\le\mathcal E(f,f)$ and the modified inequality $\mathrm{Ent}_\pi f\le\mathcal E(\log f,f)$ of Lemma~3.16 hold for the same Markov chains with the constant
+$1$, whatever $\pi$ is.
+
+\section{Definitions and remarks of the notes}\label{sec:vanhandel:definitions}
+
+This list says how the definitions of the notes are expressed here, and where statements made in remarks and examples can be found.
+
+\begin{itemize}
+\item Example~1.4 (a convex function is the supremum of its affine minorants): the Fenchel--Moreau theorem
+  \texttt{TauCeti.fenchelConjugate\_flip\_fenchelConjugate\_eq}.
+\item Definition~2.14 (reversibility): \texttt{ProbabilityTheory.Kernel.IsReversible} for a Markov kernel. For semigroups, the theorems of
+  Theorem~\ref{thm:vanhandel:semigroup-decay} and its section assume that each operator of the semigroup is symmetric. Example~2.15 (detailed balance):
+  \texttt{Matrix.HasDetailedBalance}; a semigroup of a finite reversible chain satisfies it by
+  \texttt{ProbabilityTheory.Kernel.IsReversible.hasDetailedBalance\_heatSemigroup}.
+\item Definition~2.16 (ergodicity): the convergence $P_tf\to\mu f$ is a hypothesis of the theorems that need it, for the function $f$ in question.
+\item Definition~2.17 (Dirichlet form): \texttt{ProbabilityTheory.Kernel.dirichletForm} for finite chains. For semigroups on a Hilbert space it is written as
+  $-\langle Ax,y\rangle$ with the generator $A$.
+\item Remark~2.34 (spectral gap of a finite reversible chain): \texttt{ProbabilityTheory.Kernel.spectralGap} is the best constant in the Poincar\'e inequality.
+  If the chain is irreducible, then $1$ minus this constant is the largest eigenvalue of the transition matrix other than $1$, by
+  \texttt{ProbabilityTheory.Kernel.IsReversible.isGreatest\_spectrum\_diff\_one}.
+\item Remark~4.11 (the relative entropy as a supremum): \texttt{MeasureTheory.Measure.isLUB\_entropy}, for the density of $\nu$.
+\item Definition~4.29 (quadratic Wasserstein metric): \texttt{TauCeti.wassersteinEDist} with the exponent $2$.
+\item Definition~5.20 (subgaussian process): the assumption that $X_t-X_s$ is $d(t,s)^2$-subgaussian for all $s,t$. The mean of $X_t$ need not vanish, since all bounds are for
+  increments. Definition~5.22 (separable process): not needed for bounds on the mean, because of Definition~\ref{def:vanhandel:expected-sup}. Pointwise statements are for
+  countable index sets or continuous processes.
+\item Remark~7.20 (sharpness): in Pajor's theorem $|\mathcal C|\le|\{I:I\text{ is shattered}\}|$ for a finite class of finite sets equality holds if $\mathcal C$ contains all subsets of its members,
+  since the shattered sets are then the members of $\mathcal C$ (\texttt{Finset.shatterer\_eq}). An example is the class of all sets with at most $d$ points, whose dimension is computed in
+  Theorem~\ref{thm:vanhandel:vc-covering-lower}.
+\item Definitions~7.21 and~7.34 (splitting trees): replaced by an induction over the size of the class, see Theorem~\ref{thm:vanhandel:pajor-split}.
+\item Definitions~7.25, 7.26 and~7.31 ($\varepsilon$-shattering, combinatorial dimension, $\varepsilon$-cubes): \texttt{FunctionClass.Shatters} and
+  \texttt{FunctionClass.ShattersCube}. A bound $\mathrm{vc}(\mathcal F,\varepsilon)\le d$ is written as: every $\varepsilon$-shattered set has at most $d$ points.
+\item Remark~7.39 (any power below $1$ in Theorem~7.32): Theorem~\ref{thm:vanhandel:cubes-any-power}.
+\item Definition~8.23 (transitive families of permutations): the assumption that some permutation in the family maps $i$ to $j$, for all $i,j$, in
+  Theorem~\ref{thm:vanhandel:invariant}.
+\end{itemize}
 
 \section{Errata of the source}\label{sec:vanhandel:errata}
 
