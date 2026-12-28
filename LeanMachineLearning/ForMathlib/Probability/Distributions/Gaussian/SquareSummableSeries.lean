@@ -53,7 +53,7 @@ theorem orthonormal_toLp [IsProbabilityMeasure P] {g : κ → Ω → ℝ} (h2 : 
   classical
   refine orthonormal_iff_ite.2 fun j k => ?_
   have h : ⟪(h2 j).toLp (g j), (h2 k).toLp (g k)⟫_ℝ = cov[g j, g k; P] := by
-    rw [L2.inner_def, covariance_eq_sub (h2 j) (h2 k), h0, zero_mul, sub_zero]
+    simp only [L2.inner_def, covariance_eq_sub (h2 j) (h2 k), h0, zero_mul, sub_zero]
     refine integral_congr_ae ?_
     filter_upwards [(h2 j).coeFn_toLp, (h2 k).coeFn_toLp] with ω h1 h2
     simp [h1, h2, mul_comm]
@@ -97,7 +97,9 @@ theorem exists_isGaussianProcess_tendsto_eLpNorm_sum {g : κ → Ω → ℝ} (hg
       rw [L2.inner_indicatorConstLp_one, setIntegral_univ]
     rw [← hint]
     refine ((hX' t).mapL (innerSL ℝ _)).unique (hasSum_zero.congr_fun fun k => ?_)
-    rw [innerSL_apply_apply, inner_smul_right, hint, integral_congr_ae (hae k), h0, mul_zero]
+    have hek : P[e k] = 0 := (integral_congr_ae (hae k)).trans (h0 k)
+    rw [innerSL_apply_apply, inner_smul_right, hint, hek]
+    exact mul_zero _
   refine ⟨fun t => X t, hXG, hX0, fun t => ?_, fun s t => ?_⟩
   · refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 (hX' t)).congr fun s =>
       eLpNorm_congr_ae ?_
@@ -108,7 +110,8 @@ theorem exists_isGaussianProcess_tendsto_eLpNorm_sum {g : κ → Ω → ℝ} (hg
     refine congrArg (· - _) (Finset.sum_congr rfl fun k hk => ?_)
     rw [h2 k hk, Pi.smul_apply, h3 k hk, smul_eq_mul]
   · have h1 : cov[X s, X t; P] = ⟪X s, X t⟫_ℝ := by
-      rw [covariance_eq_sub (Lp.memLp _) (Lp.memLp _), hX0, zero_mul, sub_zero, L2.inner_def]
+      simp only [covariance_eq_sub (Lp.memLp (X s)) (Lp.memLp (X t)), hX0, zero_mul, sub_zero,
+        L2.inner_def]
       exact integral_congr_ae (.of_forall fun ω => by simp [mul_comm])
     rw [h1]
     exact (he.orthogonalFamily.hasSum_inner (hX s) (hX t)).congr_fun fun k => by simp [mul_comm]

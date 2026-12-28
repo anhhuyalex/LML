@@ -90,8 +90,8 @@ theorem Measure.LogSobolevInequality.entropy_le_integral_sq_norm_fderiv_div {E :
   have hs : ContDiff ℝ ∞ fun x => √(f x) := hf.sqrt fun x => (hpos x).ne'
   have hderiv (x : E) : ‖fderiv ℝ (fun x => √(f x)) x‖ ^ 2 =
       1 / 4 * (‖fderiv ℝ f x‖ ^ 2 / f x) := by
-    rw [fderiv_sqrt (hf.differentiable (by simp) x) (hpos x).ne', norm_smul, mul_pow,
-      norm_eq_abs, sq_abs, div_pow, mul_pow, hsq]
+    rw [fderiv_sqrt (hf.differentiable (by simp) x) (hpos x).ne', norm_smul]
+    simp only [mul_pow, norm_eq_abs, sq_abs, div_pow, hsq]
     ring
   have hm : AEStronglyMeasurable (fun x => ‖fderiv ℝ (fun x => √(f x)) x‖) μ := by
     have e : (fun x => ‖fderiv ℝ (fun x => √(f x)) x‖) =

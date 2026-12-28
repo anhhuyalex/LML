@@ -95,7 +95,7 @@ theorem IsUpperSet.sub_mul_log_choose_le_of_binomialRandom_real_mem_Icc [Finite 
     have hs : v '' (τ.subtypeEquiv hτ '' s) = Sym2.map π '' (v '' s) := by
       simp only [Set.image_image]
       rfl
-    rw [hT, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hs, fromEdgeSet_image_map]
+    simp only [hT, Set.mem_ofPred_eq, hs, fromEdgeSet_image_map]
     refine ⟨fun h => ?_, hiso π _⟩
     simpa [SimpleGraph.map_map] using hiso π.symm _ h
   rw [hlaw] at hp hq

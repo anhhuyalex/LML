@@ -170,7 +170,8 @@ private lemma lintegral_abs_sub_truncate_rpow_le_of_moment_le (hp : 0 < p) (hβ 
     have hexp : 1 / (β - 1) * (1 - β) = -1 := by
       field_simp
       ring
-    rw [hs, ← rpow_mul (by positivity), hexp, rpow_neg_one, inv_div]
+    rw [hs, ← rpow_mul (by positivity), hexp]
+    simp only [rpow_neg_one, inv_div]
   rw [show p - β * p = (1 - β) * p by ring, rpow_mul hM0.le, rpow_mul ha.le,
     ← mul_rpow (by positivity) (by positivity)]
   congr 1

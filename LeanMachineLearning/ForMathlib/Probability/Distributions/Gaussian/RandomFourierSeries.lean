@@ -60,7 +60,7 @@ theorem exists_isGaussianProcess_randomFourierSeries {Ω κ G : Type*} {mΩ : Me
   have hz (s t : G) (k : κ) : ∑ i, ![(c k * χ k s).re, (c k * χ k s).im] i *
       ![(c k * χ k t).re, (c k * χ k t).im] i = ‖c k‖ ^ 2 * (χ k (s - t) : ℂ).re := by
     have h : (χ k (s - t) : ℂ) = χ k s * (starRingEnd ℂ) (χ k t : ℂ) := by
-      rw [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, Circle.coe_mul,
+      simp only [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, Circle.coe_mul,
         Circle.coe_inv_eq_conj]
     rw [h, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
     simp only [Fin.sum_univ_two, Matrix.cons_val, Complex.mul_re, Complex.mul_im, Complex.conj_re,
