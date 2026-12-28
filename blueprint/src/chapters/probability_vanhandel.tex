@@ -563,6 +563,26 @@ $\|H_{t/2}f\|_2\le\|f\|_{1+e^{-2ct}}$.
 
 The chain is as in the previous section.
 
+\begin{theorem}[Two modified logarithmic Sobolev inequalities]\label{thm:vanhandel:modified-lsi}
+  \lean{MeasureTheory.entropy_le_covariance_log,
+        MeasureTheory.Measure.LogSobolevInequality.entropy_le_integral_sq_norm_fderiv_div}
+  \leanok
+\litsource{van Handel, Examples~3.21 and~3.23, the second one for the Gaussian law in dimension one}
+\begin{enumerate}
+\item Let $\mu$ be any probability measure and $f>0$ such that $f$, $\log f$ and $f\log f$ are integrable. Then
+$\mathrm{Ent}_\mu f\le\mathrm{Cov}_\mu(\log f,f)$.
+\item Let $\mu$ satisfy the logarithmic Sobolev inequality $\mathrm{Ent}_\mu(g^2)\le2C\int\|\nabla g\|^2\,d\mu$ on a normed space.
+Then $\mathrm{Ent}_\mu f\le\frac C2\int\|\nabla f\|^2/f\,d\mu$ for every smooth $f>0$ for which $f$, $f\log f$ and $\|\nabla f\|^2/f$ are
+integrable. For the standard Gaussian law $C=1$, by Theorem~\ref{thm:vanhandel:gaussian-lsi}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The difference of the two sides of (1) is $\mu f\,(\log\mu f-\mu\log f)$, which is nonnegative by Jensen's inequality. For (2) take
+$g=\sqrt f$, so that $\|\nabla g\|^2=\|\nabla f\|^2/(4f)$. The notes prove both with the decay of the Dirichlet form along the
+semigroup.
+\end{proof}
+
 \begin{theorem}[Entropy decay]\label{thm:vanhandel:entropy-decay}
   \lean{ProbabilityTheory.Kernel.Invariant.hasDerivAt_entropy_heatSemigroup_mulVec,
         ProbabilityTheory.Kernel.Invariant.forall_mul_entropy_le_iff_entropy_heatSemigroup_mulVec_le,
@@ -2967,9 +2987,28 @@ Apply Theorem~\ref{thm:vanhandel:odds-growth} with $c=\log m$; its hypothesis is
 Theorem~\ref{thm:vanhandel:invariant}.
 \end{proof}
 
+\begin{theorem}[Monotone graph properties]\label{thm:vanhandel:graph-properties}
+  \lean{IsUpperSet.sub_mul_log_choose_le_of_binomialRandom_real_mem_Icc}
+  \leanok
+  \uses{thm:vanhandel:friedgut-kalai}
+\litsource{van Handel, Example~8.27, with an explicit constant}
+Let $S$ be an increasing set of graphs on a finite vertex set $V$ which is invariant under permutations of the vertices. If
+$p\le q$, $\varepsilon>0$, and the random graphs satisfy $\mathbf P[G(V,p)\in S]\ge\varepsilon$ and
+$\mathbf P[G(V,q)\in S]\le1-\varepsilon$, then
+\[
+(q-p)\log\binom{|V|}2\le2\log\frac{1-\varepsilon}\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:friedgut-kalai}
+The edge set of $G(V,p)$ is a random subset of the $\binom{|V|}2$ pairs of vertices. The permutations of $V$ act transitively on
+these pairs. Apply Theorem~\ref{thm:vanhandel:friedgut-kalai}.
+\end{proof}
+
 \begin{remark}\label{rem:vanhandel:orbits}
 For a group $\Gamma$ of permutations which preserve $S$, the points to which $i$ can be moved contain the orbit
-$\Gamma(i)$. So one can take $m=\min_i|\Gamma(i)|$, as in Problem~8.8. In a voting scheme with two levels (voters in
+$\Gamma(i)$. So one can take $m=\min_i|\Gamma(i)|$, as in Problem~8.8. In a voting scheme (Example~8.26) with two levels (voters in
 states of different sizes) $m$ is the number of voters which play the same role as the voter with the fewest equals: the
 transition is sharp if no voter has a special role shared with few others only.
 \end{remark}
@@ -6932,6 +6971,55 @@ Definition~6.13 of the notes asks for a group which acts transitively by isometr
 for each pair of points, are used; they need not be bijective.
 \end{remark}
 
+\begin{theorem}[Stationary processes on a group]\label{thm:vanhandel:fernique-group}
+  \lean{ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_of_stationary}
+  \leanok
+  \uses{def:vanhandel:expected-sup}
+\litsource{van Handel, Example~6.14 with Theorem~6.16, there for two-sided Brownian motion}
+Let $X$ be a centred Gaussian process on an abelian group $T$ such that the law of $X_{s+u}-X_{t+u}$ does not depend on $u$.
+Then $\int_0^\infty\sqrt{\log N(T,\varepsilon)}\,d\varepsilon\le256\,G(T)$ for the canonical distance.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:fernique}
+Translations preserve the canonical distance and act transitively. Apply Theorem~\ref{thm:vanhandel:fernique}.
+\end{proof}
+
+\begin{theorem}[Gaussian series with square-summable coefficients]\label{thm:vanhandel:gaussian-series}
+  \lean{ProbabilityTheory.orthonormal_toLp, OrthogonalFamily.hasSum_inner,
+        ProbabilityTheory.exists_isGaussianProcess_tendsto_eLpNorm_sum}
+  \leanok
+\litsource{not stated in van Handel; the construction behind Example~6.15}
+Let $(g_k)_{k\in K}$ be independent standard Gaussian variables on a probability space, where $K$ is any set, and let $a:T\times K\to\mathbf R$ satisfy
+$\sum_ka_{t,k}^2<\infty$ for every $t$. Then the sums $\sum_ka_{t,k}g_k$ converge in $L^2$ to a centred Gaussian process $X$ with
+$\mathrm{Cov}(X_s,X_t)=\sum_ka_{s,k}a_{t,k}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The variables $g_k$ are orthonormal in $L^2$, which gives the convergence and the covariance. An $L^2$ limit of centred Gaussian vectors
+is a centred Gaussian vector.
+\end{proof}
+
+\begin{theorem}[Random Fourier series]\label{thm:vanhandel:random-fourier}
+  \lean{ProbabilityTheory.exists_isGaussianProcess_randomFourierSeries}
+  \leanok
+\litsource{van Handel, Example~6.15, there for the circle}
+Let $T$ be an abelian group, let $\chi_k$, $k\in K$, be characters of $T$, let $c_k\in\mathbf C$ with $\sum_k|c_k|^2<\infty$, and let $g_k,g_k'$ be
+independent standard Gaussian variables. Then
+\[
+X_t=\sum_k\big(g_k\operatorname{Re}(c_k\chi_k(t))+g_k'\operatorname{Im}(c_k\chi_k(t))\big)
+\]
+converges in $L^2$ for every $t$, and $X$ is a centred stationary Gaussian process with
+$\mathrm{Cov}(X_s,X_t)=\sum_k|c_k|^2\operatorname{Re}\chi_k(s-t)$. So Theorem~\ref{thm:vanhandel:fernique-group} and
+Theorem~\ref{thm:vanhandel:dudley-expected-sup} apply to $X$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:gaussian-series}
+Apply Theorem~\ref{thm:vanhandel:gaussian-series} to the index set $K\times\{1,2\}$. The covariance is
+$\sum_k\operatorname{Re}\big(c_k\chi_k(s)\overline{c_k\chi_k(t)}\big)$.
+\end{proof}
+
 \section{The Gaussian width and convex hulls (van Handel, Theorem~6.33)}
 
 \begin{theorem}[Supremum along a convergent sequence]\label{thm:vanhandel:width-sequence}
@@ -7492,7 +7580,7 @@ $\varepsilon$-shattered.
 
 \begin{remark}
 The notes prove Theorems~7.32 and~7.50 with an unspecified constant in place of $17$, through $\varepsilon$-
-splitting trees; the induction of Theorem~\ref{thm:vanhandel:pajor-split} replaces the trees. No measurability
+splitting trees (Corollary~7.38 and Lemmas~7.22 and~7.23, the latter two for classes of sets); the induction of Theorem~\ref{thm:vanhandel:pajor-split} replaces the trees. No measurability
 of the functions is needed.
 \end{remark}
 
@@ -10212,6 +10300,10 @@ The following are also available. From Chapters~2 and~4: the variance of a bound
 $L^p$ of an invariant law (\texttt{ProbabilityTheory.Kernel.Invariant.eLpNorm\_integral\_le\_eLpNorm}, Lemma~2.7, which gives
 the decrease of the variance in Lemma~2.9), the semigroup property and the invariant law of the Ornstein--Uhlenbeck kernels
 (\texttt{TauCeti.Probability.ouKernel\_comp}, \texttt{TauCeti.Probability.invariant\_ouKernel}, compare Lemma~2.22), the
+Gaussian integration by parts formula (\texttt{ProbabilityTheory.integral\_dotProduct\_smul\_pi\_gaussianReal\_eq} in this
+library, Lemma~2.23), the nonnegativity of the Dirichlet form of a finite chain
+(\texttt{ProbabilityTheory.Kernel.dirichletForm\_nonneg}, Corollary~2.29), the tensorization of $T_1$ for weighted distances
+(\texttt{TauCeti.SatisfiesT1.pi}, Corollary~4.16), the
 Gaussian Poincar\'e inequality in one dimension (\texttt{TauCeti.Probability.poincareInequality\_gaussianReal\_zero\_one},
 Theorem~2.25), and the lower semicontinuity of the Wasserstein distances
 (\texttt{TauCeti.lowerSemicontinuous\_wassersteinEDist}, Lemma~4.35). From Chapters~5--7: the union bound for the maximum of
@@ -10235,7 +10327,7 @@ Theorem~\ref{thm:gordon-compact} for compact index sets), and the smallest singu
 $(1-2p)/\log((1-p)/p)$, and the one of Lemma~8.15 is weaker) and its tensorization
 (\texttt{ProbabilityTheory.Kernel.logSobolevConstant\_coordinateKernel}, Example~8.14), and the Khintchine inequalities with the constant $\sqrt{q-1}$
 (\texttt{TauCeti.rademacherMoment\_le\_sqrt\_mul}, Problem~8.7). From Chapter~9: the rate of the central limit theorem in $W_1$ for independent summands
-(\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le}, compare Example~9.16),
+(\texttt{TauCeti.Probability.wassersteinEDist\_map\_sum\_le}, compare Example~9.16; its proof contains the steps of Lemmas~9.18 and~9.19),
 the semicircle law for Wigner matrices whose diagonal entries have any mean and variance, as long as their mean squares are
 $o(n)$ on average
 (\texttt{TauCeti.Probability.wigner\_semicircle\_in\_probability\_of\_lindeberg}, Problem~9.1(b)), the comparison of the minimum with the

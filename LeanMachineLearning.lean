@@ -199,6 +199,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.KernelPr
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NearCoordinateAxis
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormPowSMul
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalFamilySum
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthonormalSubspace
@@ -902,6 +903,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FirstPass
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FixedCardinalityTransfer
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutJunta
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.GraphPropertyThreshold
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.IndependentEdgeMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
@@ -1115,6 +1117,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomFourierSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RectangleProcess
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RegressionDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
@@ -1162,6 +1165,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeWishartLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareIntegrableReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareSmallBall
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareSummableSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.AxisVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.DiagonalQuadraticForm
@@ -1632,6 +1636,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Martingale.ConvexFuncti
 public import LeanMachineLearning.ForMathlib.Probability.Martingale.SubGaussianMaximal
 public import LeanMachineLearning.ForMathlib.Probability.MartingaleLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Median
+public import LeanMachineLearning.ForMathlib.Probability.ModifiedLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition

@@ -72,6 +72,9 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Majorizing measure theorem (Theorem 6.21) and sub-Gaussian comparison (Corollary 6.26) | `ProbabilityTheory.IsGaussianProcess.chainingFunctional_le_expectedSup`, `…expectedSup_le_of_hasSubgaussianMGF` | `ForMathlib/Probability/Distributions/Gaussian/MajorizingMeasure.lean` |
 | Packing trees and the dual theorem (Theorem 6.36) | `Metric.packingFunctional`, `ProbabilityTheory.IsGaussianProcess.packingFunctional_le_expectedSup`, `ProbabilityTheory.expectedSup_le_packingFunctional` | `ForMathlib/Topology/MetricSpace/PackingTree.lean`, `MajorizingMeasure.lean`, `LabelledChaining.lean` |
 | Admissible partitions, both directions (Theorem 6.30, Problem 6.11 b) | `Metric.exists_admissible_partitions`, `Metric.chainingFunctional_le_of_admissible_partitions` | `ForMathlib/Topology/MetricSpace/AdmissiblePartitions.lean` |
+| Stationary Gaussian processes on an abelian group (Example 6.14) and random Fourier series for any characters (Example 6.15); Gaussian series with square-summable coefficients | `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_of_stationary`, `ProbabilityTheory.exists_isGaussianProcess_randomFourierSeries`, `ProbabilityTheory.exists_isGaussianProcess_tendsto_eLpNorm_sum` | `ForMathlib/Probability/Distributions/Gaussian/{StationaryEntropyIntegral,RandomFourierSeries,SquareSummableSeries}.lean`, `ForMathlib/Analysis/InnerProductSpace/OrthogonalFamilySum.lean` |
+| Sharp threshold of monotone graph properties (Example 8.27) | `IsUpperSet.sub_mul_log_choose_le_of_binomialRandom_real_mem_Icc` | `ForMathlib/Probability/Combinatorics/GraphPropertyThreshold.lean` |
+| Modified logarithmic Sobolev inequalities (Examples 3.21, 3.23) | `MeasureTheory.entropy_le_covariance_log`, `MeasureTheory.Measure.LogSobolevInequality.entropy_le_integral_sq_norm_fderiv_div` | `ForMathlib/Probability/ModifiedLogSobolev.lean` |
 | Fernique's theorem (Theorem 6.16) and Sudakov–Fernique for expected suprema | `ProbabilityTheory.IsGaussianProcess.lintegral_sqrt_log_externalCoveringNumber_le_expectedSup`, `…expectedSup_le_of_canonicalDist_le` | `ForMathlib/Probability/Distributions/Gaussian/StationaryEntropyIntegral.lean`, `ForMathlib/Topology/MetricSpace/EntropyIntegralLowerBound.lean` |
 | Width of convex hulls of sequences and the converse (Lemma 6.31, Corollary 6.32, Theorem 6.33) | `ProbabilityTheory.expectedSup_range_le_of_dist_mul_sqrt_log_le`, `…gaussianWidth_le_of_subset_closure_convexHull`, `…IsGaussianProcess.exists_seq_range_subset_closure_convexHull` | `ForMathlib/Probability/Distributions/Gaussian/WidthConvexHull.lean`, `ForMathlib/Analysis/Convex/AdmissiblePartitionsConvexHull.lean` |
 | Derivatives of `x ↦ τ (p (A x))` for a trace `τ` on any normed algebra (proof of Lemma 9.26) | `ContinuousLinearMap.norm_fderiv_map_aeval_le`, `…norm_iteratedFDeriv_two_map_aeval_le` | `ForMathlib/Analysis/Calculus/TracialPolynomial.lean` |
@@ -495,6 +498,10 @@ LML: the mean form with the empirical Rademacher complexity
   the cancellation lemma `Convex.mem_closure_of_ball_subset_thickening` is the case of balls of Rådström's law
   `Convex.subset_closure_of_add_subset_closure_add`, which holds in every locally convex space.
 
+* The sharp threshold of graph properties is stated for graphs. For `r`-uniform hypergraphs the same argument works,
+  because the permutations of the vertices act transitively on the sets with `r` elements; no caller.
+* Random Fourier series are a case of the general `L²` series of independent Gaussian variables. Only convergence in
+  `L²` for each `t` is claimed; Tau Ceti's `IsGaussianProcess.tsum_mul` is for series which converge almost surely.
 * Problem 7.5(d): the upper bound `2 k + 1` holds for intersections of `k` convex sets with convex complements. The
   matching lower bound is proved only for triangles (`k = 3`); for general `k` it is not formalized. The polygon lemmas
   are over `ℝ`, because one corner is separated from the others with the Hahn–Banach theorem.
