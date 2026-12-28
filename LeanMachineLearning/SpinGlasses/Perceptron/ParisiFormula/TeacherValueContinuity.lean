@@ -260,9 +260,9 @@ theorem IsTeacherActivation.tendsto_integral_log_gibbs_overlap_mem {I : Set ℝ}
       with N hFN hN ⟨hN1, hN2⟩
   obtain ⟨σ₀⟩ := hN2 (τ N)
   have : Nonempty {σ : Fin N → ℤˣ // overlap[N, τ N, σ] ∈ I} := ⟨⟨σ₀.val, hN1 σ₀.property⟩⟩
-  have hE (σ : Fin N → ℤˣ) := integrable_sum_teacherEnergy_of_integrable (ν := ν) hf.measurable hN
+  have hE (σ : Fin N → ℤˣ) := (integrable_and_integral_sum_teacherEnergy (ν := ν) hf.measurable hN
     (M N) (τ N) σ (hf.isIntegrableActivation _ (abs_le.1
-      (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) (τ N) σ))).integrable
+      (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) (τ N) σ))).integrable).1
   have h5 : ∫ x, Real.log (∑ σ, Real.exp (∑ i, teacherEnergy[N, f, τ N] σ (x i)))
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) =
         ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x

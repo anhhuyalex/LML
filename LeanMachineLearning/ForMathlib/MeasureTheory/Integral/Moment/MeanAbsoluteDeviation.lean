@@ -18,7 +18,8 @@ mean zero, its integral over a set is at most half of its mean absolute value. A
 at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
 `∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
 deviation is continuous under bounded almost-everywhere convergence. Convergence in mean to a
-constant is stable under approximation, also if the probability spaces vary. A shift of a symmetric
+constant is stable under approximation, also if the probability spaces vary, and it follows from an
+upper bound for the functions and a lower bound for their integrals. A shift of a symmetric
 law does not decrease the mean norm.
 -/
 
@@ -176,6 +177,39 @@ theorem tendsto_integral_norm_sub_of_forall_exists {ι E : Type*} {Ω : ι → T
     (integral_mono hX.norm (hD.norm.add hYq) fun ω =>
       norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_eq (integral_add hD.norm hYq)
   linarith [integral_norm_sub_le_add_norm_sub hX p]
+
+open Filter Topology in
+/-- **Convergence in mean to a constant from an upper bound for the functions and a lower bound for
+the integrals,** on probability spaces that may vary with `i`. Suppose that for every `ε > 0` there
+are functions `Y i ≥ X i` that converge in mean to a number `q ≤ p + ε`, and that the integral of
+`X i` is eventually at least `p - ε`. Then `X i` converges in mean to `p`. No lower bound for the
+functions `X i` is needed. -/
+theorem tendsto_integral_abs_sub_of_forall_exists_le {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+    {l : Filter ι} {X : ∀ i, Ω i → ℝ} {p : ℝ} (hX : ∀ᶠ i in l, Integrable (X i) (P i))
+    (hp : ∀ ε > 0, ∀ᶠ i in l, p - ε ≤ ∫ ω, X i ω ∂P i)
+    (h : ∀ ε > 0, ∃ (Y : ∀ i, Ω i → ℝ) (q : ℝ), q ≤ p + ε ∧
+      Tendsto (fun i => ∫ ω, |Y i ω - q| ∂P i) l (𝓝 0) ∧
+      ∀ᶠ i in l, Integrable (Y i) (P i) ∧ X i ≤ᵐ[P i] Y i) :
+    Tendsto (fun i => ∫ ω, |X i ω - p| ∂P i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  obtain ⟨Y, q, hq, hY, hXY⟩ := h (η / 8) (by positivity)
+  filter_upwards [hX, hp (η / 8) (by positivity), hXY,
+    hY.eventually_lt_const (by positivity : 0 < η / 8)] with i hXi h1 ⟨hYi, hle⟩ h2
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
+  have hYq : Integrable (fun ω => 2 * |Y i ω - q|) (P i) :=
+    (hYi.sub (integrable_const q)).abs.const_mul 2
+  have hXc : Integrable (fun ω => 2 * (η / 8) + p - X i ω) (P i) := (integrable_const _).sub hXi
+  -- the distance is at most `2 |Y - q| + 2 (q - p)⁺ + p - X`
+  have h3 : ∫ ω, |X i ω - p| ∂P i ≤ ∫ ω, (2 * |Y i ω - q| + (2 * (η / 8) + p - X i ω)) ∂P i := by
+    refine integral_mono_ae (hXi.sub (integrable_const p)).abs
+      (hYq.add hXc) (hle.mono fun ω hω => ?_)
+    have h4 := le_abs_self (Y i ω - q)
+    have h5 := abs_nonneg (Y i ω - q)
+    exact abs_le.2 ⟨by linarith, by linarith⟩
+  rw [integral_add hYq hXc, integral_const_mul, integral_sub (integrable_const _) hXi] at h3
+  simp only [integral_const, probReal_univ, one_smul] at h3
+  linarith
 
 open Filter Topology in
 /-- **The mean distance to a constant is continuous in `L¹`:** if `F i → G` in `L¹` and `c i → d`,

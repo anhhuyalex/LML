@@ -243,7 +243,7 @@ theorem abs_teacherParisiValue_sub_le
 omit [IsProbabilityMeasure ν] in
 /-- The error of the mean energy of the configurations `± τ` is at most `δ`: it is the mean energy
 at the overlap `t = ± 1`. -/
-private theorem abs_integral_mul_field_sub_le [SFinite ν] {t : ℝ} (ht : t ^ 2 = 1)
+theorem abs_integral_mul_field_sub_le [SFinite ν] {t : ℝ} (ht : t ^ 2 = 1)
     (hf : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, t])
     (hg : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, t])
     (h : IsActivationReplacement (ν.prod (gaussianReal 0 1))
@@ -398,6 +398,18 @@ theorem integrable_freeEnergy (hf : IsTeacherActivation ν f) {N : ℕ} (hN : N 
   have h2 := integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le hf.measurable hg hφ
     hr hN τ M
   exact (h1.sub h2.1).congr (.of_forall fun _ => sub_sub_cancel _ _)
+
+/-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
+theorem bddAbove_range_teacherParisiValue (hf : IsTeacherActivation ν f) (hα : 0 ≤ α) :
+    BddAbove (range fun s : Ioo (-1 : ℝ) 1 => teacherParisiValue ν f α s) := by
+  obtain ⟨g, φ, C, -, hg, hC, -, hr⟩ := hf.exists_replacement 1 one_pos
+  rw [eventually_principal] at hr
+  refine ⟨|α| * C + α * 1, forall_mem_range.2 fun s => ?_⟩
+  have hs := Ioo_subset_Icc_self s.property
+  linarith [(abs_le.1 (abs_teacherParisiValue_sub_le (hf.isIntegrableActivation s hs)
+    (.of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _) (hr s hs).1 (hr s hs).2
+      s.property hα)).1,
+    (coe_teacherParisiValue_and_mem_Icc (ν := ν) (α := α) hg hC s.property).2.2]
 
 /-- **The end conditions for a continuous activation function.** If `f θ z` is continuous at `t z`
 for almost all `(θ, z)`, where `t = ± 1`, then the value `α 𝔼 f θ z (t z) - log 2` of the

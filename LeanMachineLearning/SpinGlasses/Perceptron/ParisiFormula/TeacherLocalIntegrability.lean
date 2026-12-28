@@ -170,26 +170,6 @@ theorem IsTeacherActivation.tendsto_integral_log_sum_exp_overlap_mem_Icc
 
 /-! ### The lower bound for the free energy -/
 
-/-- The energy of a configuration is integrable, if `f` is integrable at its overlap with the
-teacher. -/
-theorem integrable_sum_teacherEnergy_of_integrable
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
-    (τ σ : Fin N → ℤˣ)
-    (h : Integrable (uncurry atOverlap[f, overlap[N, τ, σ]]) teacherLaw[ν]) :
-    Integrable (fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i))
-      (Measure.pi fun _ => typedPatternLaw[ν, N]) := by
-  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
-  have hm : Measurable fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i) :=
-    Finset.measurable_sum _ fun i _ =>
-      (measurable_teacherEnergy hf τ σ).comp (measurable_pi_apply i)
-  refine (hT.integrable_comp hm.aestronglyMeasurable).1 ?_
-  simp only [comp_def, hTr]
-  have h1 := (identDistrib_resampledEnergy (ν := ν) hf hN τ σ).integrable_iff.2 h
-  refine integrable_finsetSum _ fun i _ => ?_
-  have h2 := integrable_comp_eval
-    (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (i := i) h1
-  exact h2
-
 /-- **The variational value at one overlap is a lower bound for the free energy.** Let `f` satisfy
 the conditions of `IsTeacherActivation` near `s ∈ (-1, 1)`, and let `f` be integrable at every
 overlap in `[-1, 1]`. If `M N / N → α > 0`, then for every `ε > 0` the mean free energy per spin is
@@ -209,9 +189,9 @@ theorem IsTeacherActivation.eventually_le_integral_freeEnergy
   filter_upwards [h.eventually (lt_mem_nhds (sub_lt_self _ hε)), eventually_ne_atTop 0]
     with N h1 hN0
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  have hE (σ : Fin N → ℤˣ) := integrable_sum_teacherEnergy_of_integrable (ν := ν) hf.measurable hN0
+  have hE (σ : Fin N → ℤˣ) := (integrable_and_integral_sum_teacherEnergy (ν := ν) hf.measurable hN0
     (M N) (τ N) σ (hi _ (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp)
-      (τ N) σ)))
+      (τ N) σ)))).1
   obtain ⟨σ, hσ⟩ := exists_overlap_mem_Icc hN0 (τ N) (Ioo_subset_Icc_self hs)
   have : Nonempty overlapSlice[N, τ N, s, s + 2 / N] := ⟨⟨σ, hσ⟩⟩
   have h2 := integral_log_sum_exp_le_add_of_injective (k := N * Real.log 2)

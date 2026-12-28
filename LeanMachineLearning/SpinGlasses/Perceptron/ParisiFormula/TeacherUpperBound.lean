@@ -184,15 +184,17 @@ theorem abs_meanEnergy_le (hC : ∀ θ z y, |f θ z y| ≤ C) (s : ℝ) : |meanE
     (ae_of_all _ fun θ => norm_integral_comp_add_mul_le hC θ s)
 
 /-- The mean energy converges if the mean over the residual field converges for almost all types. -/
-private theorem tendsto_meanEnergy_of_ae (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
-    (hC : ∀ θ z y, |f θ z y| ≤ C) {s : ℕ → ℝ} {g : Θ × ℝ → ℝ}
-    (h : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), Tendsto (fun N => ∫ y, f θ.1 θ.2
-      (s N * θ.2 + √(1 - s N ^ 2) * y) ∂gaussianReal 0 1) atTop (𝓝 (g θ))) :
-    Tendsto (fun N => meanEnergy[ν, f, s N]) atTop (𝓝 (∫ θ, g θ ∂ν.prod (gaussianReal 0 1))) :=
-  tendsto_integral_of_dominated_convergence (fun _ => (C : ℝ))
-    (fun N => (measurable_uncurry_overlap hf (s N)).stronglyMeasurable
-      |>.integral_prod_right'.aestronglyMeasurable) (integrable_const _)
-    (fun N => ae_of_all _ fun θ => norm_integral_comp_add_mul_le hC θ (s N)) h
+private theorem tendsto_meanEnergy_of_ae {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hC : ∀ θ z y, |f θ z y| ≤ C) {s : ι → ℝ} {g : Θ × ℝ → ℝ}
+    (h : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), Tendsto (fun i => ∫ y, f θ.1 θ.2
+      (s i * θ.2 + √(1 - s i ^ 2) * y) ∂gaussianReal 0 1) l (𝓝 (g θ))) :
+    Tendsto (fun i => meanEnergy[ν, f, s i]) l (𝓝 (∫ θ, g θ ∂ν.prod (gaussianReal 0 1))) :=
+  tendsto_integral_filter_of_dominated_convergence (fun _ => (C : ℝ))
+    (.of_forall fun i => (measurable_uncurry_overlap hf (s i)).stronglyMeasurable
+      |>.integral_prod_right'.aestronglyMeasurable)
+    (.of_forall fun i => ae_of_all _ fun θ => norm_integral_comp_add_mul_le hC θ (s i))
+    (integrable_const _) h
 
 /-- The mean energy is a continuous function of the overlap in `(-1, 1)`. It need not be continuous
 at `1` and `-1`. -/
@@ -205,25 +207,35 @@ theorem tendsto_meanEnergy (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.
       (Real.sqrt_pos.2 (by linarith)).ne'
       (hf.comp (by fun_prop : Measurable fun x : ℝ => (θ.1, θ.2, x))) (hC _ _))
 
+/-- **The field at overlaps that converge to `1` or `-1`.** Let `g` be bounded and measurable, and
+let `g` be continuous at `s₀ z`, where `s₀ = ± 1`. Then the mean of `g (s z + √(1 - s²) y)` over a
+standard Gaussian variable `y` converges to `g (s₀ z)` as `s → s₀`. -/
+theorem tendsto_integral_comp_overlap_of_continuousAt {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {g : ℝ → ℝ} (hg : Measurable g) {B : ℝ} (hB : ∀ y, |g y| ≤ B)
+    {s : ι → ℝ} {s₀ : ℝ} (hs₀ : s₀ ^ 2 = 1) (hs : Tendsto s l (𝓝 s₀)) {z : ℝ}
+    (hc : ContinuousAt g (s₀ * z)) :
+    Tendsto (fun i => ∫ y, g (s i * z + √(1 - s i ^ 2) * y) ∂gaussianReal 0 1) l
+      (𝓝 (g (s₀ * z))) := by
+  have h (y : ℝ) : Tendsto (fun i => s i * z + √(1 - s i ^ 2) * y) l (𝓝 (s₀ * z)) := by
+    simpa [hs₀] using (hs.mul_const z).add
+      ((tendsto_const_nhds (x := (1 : ℝ)).sub (hs.pow 2)).sqrt.mul_const y)
+  simpa using tendsto_integral_filter_of_dominated_convergence (μ := gaussianReal 0 1) (l := l)
+    (F := fun i y => g (s i * z + √(1 - s i ^ 2) * y)) (f := fun _ => g (s₀ * z)) (fun _ => B)
+    (.of_forall fun i => (hg.comp (by fun_prop)).aestronglyMeasurable)
+    (.of_forall fun i => ae_of_all _ fun y => hB _) (integrable_const _)
+    (ae_of_all _ fun y => hc.tendsto.comp (h y))
+
 /-- **The mean energy at overlaps that converge to `1` or `-1`.** If `f θ z` is continuous at
 `s₀ z` for almost all `(θ, z)`, where `s₀ = ± 1`, then the mean energy converges to the mean of
 `f θ z (s₀ z)`. -/
-theorem tendsto_meanEnergy_of_continuousAt
+theorem tendsto_meanEnergy_of_continuousAt {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    {s : ℕ → ℝ} {s₀ : ℝ} (hs₀ : s₀ ^ 2 = 1) (hs : Tendsto s atTop (𝓝 s₀))
+    {s : ι → ℝ} {s₀ : ℝ} (hs₀ : s₀ ^ 2 = 1) (hs : Tendsto s l (𝓝 s₀))
     (hc : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) (s₀ * θ.2)) :
-    Tendsto (fun N => meanEnergy[ν, f, s N]) atTop
-      (𝓝 (∫ θ, f θ.1 θ.2 (s₀ * θ.2) ∂ν.prod (gaussianReal 0 1))) := by
-  refine tendsto_meanEnergy_of_ae hf hC (hc.mono fun θ hθ => ?_)
-  have h (y : ℝ) : Tendsto (fun N => s N * θ.2 + √(1 - s N ^ 2) * y) atTop (𝓝 (s₀ * θ.2)) := by
-    simpa [hs₀] using (hs.mul_const θ.2).add
-      ((tendsto_const_nhds (x := (1 : ℝ)).sub (hs.pow 2)).sqrt.mul_const y)
-  simpa using tendsto_integral_of_dominated_convergence (μ := gaussianReal 0 1)
-    (F := fun N y => f θ.1 θ.2 (s N * θ.2 + √(1 - s N ^ 2) * y))
-    (f := fun _ => f θ.1 θ.2 (s₀ * θ.2)) (fun _ => (C : ℝ))
-    (fun N => ((measurable_uncurry_overlap hf (s N)).of_uncurry_left (x := θ)).aestronglyMeasurable)
-    (integrable_const _) (fun N => ae_of_all _ fun y => hC _ _ _)
-    (ae_of_all _ fun y => hθ.tendsto.comp (h y))
+    Tendsto (fun i => meanEnergy[ν, f, s i]) l
+      (𝓝 (∫ θ, f θ.1 θ.2 (s₀ * θ.2) ∂ν.prod (gaussianReal 0 1))) :=
+  tendsto_meanEnergy_of_ae hf hC (hc.mono fun θ hθ => tendsto_integral_comp_overlap_of_continuousAt
+    (hf.comp (by fun_prop : Measurable fun x : ℝ => (θ.1, θ.2, x))) (hC _ _) hs₀ hs hθ)
 
 /-- **Bounds for the free energy at a fixed overlap by the mean energy.** The mean free energy of
 the `n` configurations with the overlap `s` lies between `-N log 2 + M m(s)` and

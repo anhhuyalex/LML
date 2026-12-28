@@ -5952,7 +5952,7 @@ Write the mean as an integral of $h(\theta,z,w)$ against the law of $(\theta,z)$
 \begin{theorem}[Activations that are integrable at every overlap]\label{thm:pp:teacher-most-overlaps}
   \lean{SpinGlasses.eventually_residual_isTeacherActivation_nhds,
         SpinGlasses.IsTeacherActivation.tendsto_integral_log_sum_exp_overlap_mem_Icc,
-        SpinGlasses.integrable_sum_teacherEnergy_of_integrable,
+        SpinGlasses.integrable_and_integral_sum_teacherEnergy,
         SpinGlasses.IsTeacherActivation.eventually_le_integral_freeEnergy,
         SpinGlasses.eventually_residual_eventually_le_integral_freeEnergy}
   \leanok
@@ -6197,6 +6197,78 @@ Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f
 \emph{(2).} By (3) the supremum of $P$ over $\overline I$ is finite, and it is the supremum over any dense subset of the interior of $I$. The upper bound is (1) with $B=\sup_IP$. For the lower bound, Theorem~\ref{thm:pp:teacher-most-overlaps}(1) holds for every open set of overlaps in place of $(-1,1)$. So there is an overlap $t$ in the interior of $I$ with $P(t)$ close to the supremum near which $f$ has bounded approximations. The configurations with an overlap in $[t,t+2/N]$ give the limit $\log2+P(t)$.
 \end{proof}
 
+\begin{theorem}[The variational value at the overlaps one and minus one]\label{thm:pp:teacher-endpoint-value}
+  \lean{SpinGlasses.card_overlapSlice_one_le_exp,
+        SpinGlasses.tendsto_inv_mul_log_card_overlapSlice_one,
+        SpinGlasses.teacherParisiValue_const,
+        SpinGlasses.teacherParisiValue_le_annealed,
+        SpinGlasses.tendsto_integral_comp_overlap_of_continuousAt,
+        SpinGlasses.IsTeacherActivation.tendsto_teacherParisiValue_of_sq_eq_one}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:teacher-unbounded, thm:pp:teacher-overlap-limit}
+\litsource{No source found for this statement}
+Let $\alpha>0$, let $P(s)$ be the variational value at the overlap $s\in(-1,1)$, and let $H(s)=-\frac{1+s}2\log\frac{1+s}2-\frac{1-s}2\log\frac{1-s}2$.
+\begin{enumerate}
+\item For $N\ge1$ and $\delta\in\mathbb R$, at most $\exp\bigl(N(H(s)+|\mathrm{artanh}\,s|\,\delta)\bigr)$ configurations have an overlap with the teacher $(1,\dots,1)$ in $[s,s+\delta]$. The number of configurations with an overlap in $[s,s+2/N]$ grows at the rate $H(s)$.
+\item If $f$ is a constant $c$, then $P(s)=\alpha c+H(s)-\log2$.
+\item If $f$ satisfies the integrability conditions~(\ref{eq:pp:random-conditions}) at the overlap $s$, then
+\[
+ P(s)\le\alpha\,\mathbb E_{\theta,z}\log\mathbb E_Ge^{f(\theta,z,sz+\sqrt{1-s^2}\,G)}+H(s)-\log2 .
+\]
+\item Let $t=\pm1$. Suppose that for every $\delta>0$ one bounded measurable function replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all overlaps in $[-1,1]$ near $t$ with a mean error of at most $\delta$, and that this function is continuous wherever $f(\theta,z,\cdot)$ is. If $f(\theta,z,\cdot)$ is continuous at $tz$ for almost all $(\theta,z)$, then
+\[
+ \lim_{s\to t}P(s)=\alpha\,\mathbb Ef(\theta,z,tz)-\log2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{(1).} Let $y=\mathrm{artanh}\,s$. Then $H(s)=-ys+\log(2\cosh y)$. If the overlap $R(\sigma)$ is in $[s,s+\delta]$, then $1\le e^{N(-ys+|y|\delta)}e^{y\sum_i\sigma_i}$. The sum of $e^{y\sum_i\sigma_i}$ over all $\sigma$ is $(2\cosh y)^N$. For the rate, the configurations with one fixed overlap that converges to $s$ give the lower bound.
+
+\emph{(2).} The free energy of the configurations with an overlap in $[s,s+2/N]$ is $M_Nc$ plus the logarithm of their number. By (1) and Theorem~\ref{thm:pp:teacher-overlap-limit}(2) its limit per spin is both $\alpha c+H(s)$ and $\log2+P(s)$.
+
+\emph{(3).} The value of $f$ at every path is at most the annealed value $\mathbb E_{\theta,z}\log\mathbb E_Ge^f$. So $P(s)$ is at most $\alpha$ times this number plus the variational value of the function $0$, which is $H(s)-\log2$ by (2).
+
+\emph{(4).} First let $f$ be bounded. The value $P(s)$ is at least $\alpha\,\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,G)-\log2$, and (3) is an upper bound. As $s\to t$, the argument $sz+\sqrt{1-s^2}\,G$ converges to $tz$ and $H(s)\to0$, so both bounds converge to the claimed limit by dominated convergence. In general, replace $f$ by a bounded function. This changes both sides by at most $\alpha\delta$.
+\end{proof}
+
+\begin{theorem}[The Parisi formula with a teacher without uniform lower tails]\label{thm:pp:teacher-upper-tails-formula}
+  \lean{MeasureTheory.tendsto_integral_abs_sub_of_forall_exists_le,
+        SpinGlasses.IsTeacherActivation.bddAbove_range_teacherParisiValue,
+        SpinGlasses.IsTeacherActivation.bddAbove_range_teacherParisiValue_of_le,
+        SpinGlasses.isingPatternFreeEnergy_mono,
+        SpinGlasses.exists_overlap_eq_of_sq_eq_one,
+        SpinGlasses.exists_forall_teacherParisiValue_max_lt,
+        SpinGlasses.tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails,
+        SpinGlasses.tendsto_integral_abs_freeEnergy_sub_of_le}
+  \leanok
+  \uses{thm:pp:teacher-endpoint-value, thm:pp:teacher-unbounded, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-integrable-upper-bound, thm:pp:teacher-most-overlaps}
+\litsource{No source found for this statement}
+Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, let $h=f-a$, and let $h_s=h(\theta,z,sz+\sqrt{1-s^2}\,G)$. Suppose that
+\begin{itemize}
+\item $h_s$ and $e^{h_s}$ are integrable for every $s\in[-1,1]$;
+\item for every $\delta>0$ there is $L$ with $\mathbb E(e^{h_s}-e^{\min(h_s,L)})\le\delta$ for all $s\in[-1,1]$;
+\item $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$.
+\end{itemize}
+Let $M_N/N\to\alpha>0$. Then, for every sequence of teachers, the free energy per spin $\frac1NF^{\tau_N}_{N,M_N}$ converges in $L^1$ to
+\[
+ \max\Big(\sup_{s\in(-1,1)}P(s),\;\alpha\,\mathbb Ef(\theta,z,z)-\log2,\;\alpha\,\mathbb Ef(\theta,z,-z)-\log2\Big).
+\]
+Nothing uniform in $s$ is assumed about the lower tails of $h_s$. In particular, let $f\le a$ for an integrable function $a(\theta,z)$, for example $f=-\ell$ for a loss function $\ell\ge0$. Then the first two conditions hold if $f(\theta,z,sz+\sqrt{1-s^2}\,G)$ is integrable for every $s\in[-1,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $L^*$ be the maximum in the statement.
+
+\emph{Lower bound.} By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the mean free energy per spin is eventually at least $\sup_sP(s)-\varepsilon$. The configurations $\pm\tau_N$ give the other two numbers: the mean free energy is at least the mean energy of one configuration minus $N\log2$.
+
+\emph{Upper bound.} Let $g_J=a+\max(h,-J)$. As in the proof of Theorem~\ref{thm:pp:teacher-integrable-upper-bound}, $g_J$ satisfies the uniform conditions of Theorem~\ref{thm:pp:teacher-unbounded}, the values $P_{g_J}$ are continuous on $(-1,1)$ and nonincreasing in $J$, and they converge to $P$. The function $g_J(\theta,z,\cdot)$ is continuous at $\pm z$ for almost all $(\theta,z)$. By Theorem~\ref{thm:pp:teacher-endpoint-value}(4), $P_{g_J}(s)$ converges to $\alpha\,\mathbb Eg_J(\theta,z,tz)-\log2$ as $s\to t=\pm1$. For $J\to\infty$ these numbers decrease to $\alpha\,\mathbb Ef(\theta,z,tz)-\log2\le L^*$. So every $s\in[-1,1]$ has a neighborhood on which $P_{g_J}<L^*+\varepsilon$ for all large $J$. Since $[-1,1]$ is compact, one $J$ gives $\sup_sP_{g_J}(s)\le L^*+\varepsilon$. By Theorem~\ref{thm:pp:teacher-unbounded}(2) the free energy per spin of $g_J$ converges in $L^1$ to $\sup_sP_{g_J}(s)$, and it is at least that of $f$ because $f\le g_J$.
+
+\emph{Convergence in $L^1$.} Let $X_N$ be the free energy per spin for $f$. By the upper bound $\mathbb E(X_N-L^*)^+$ tends to $0$. By the lower bound $\liminf_N\mathbb EX_N\ge L^*$. Hence $\mathbb E|X_N-L^*|=2\,\mathbb E(X_N-L^*)^+-\mathbb E(X_N-L^*)\to0$.
+
+\emph{The last claim.} If $h\le0$, then $e^{h_s}\le1$, and $e^{h_s}-e^{\min(h_s,0)}=0$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
@@ -6218,7 +6290,9 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 \]
 For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound}(3) the function $P$ is continuous at $0$. So the limit fails here for the sets $[0,2/N]$, although $P$ has no jump.
 
-\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. For overlaps close to $\pm1$ the upper bound is open: the truncation argument needs a compact set of overlaps in $(-1,1)$. A rate of convergence in $N$ is also open.
+\emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. Theorem~\ref{thm:pp:teacher-upper-tails-formula} gives the full formula if the upper tails are uniformly small on $[-1,1]$ and $f(\theta,z,\cdot)$ is continuous at $\pm z$. The functions in the two examples satisfy these conditions: they are at most $0$, and they vanish near $y=\pm z$ for almost every $z$.
+
+The proof uses the continuity at $\pm z$ for the limit of $P_{g_J}$ at $\pm1$. We do not know whether the formula holds without it, or whether the last two numbers in the maximum are always at most $\sup_sP(s)$ under the conditions of Theorem~\ref{thm:pp:teacher-upper-tails-formula}. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is also open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

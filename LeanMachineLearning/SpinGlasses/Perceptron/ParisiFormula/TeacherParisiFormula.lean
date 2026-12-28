@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Conjugate
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # The Parisi formula for the Ising perceptron with a teacher
@@ -284,28 +285,74 @@ theorem exists_cascadePartition_add_le_teacherParisiValue
     simp only [hrec]
     exact (EReal.coe_lt_coe_iff.1 (by rwa [EReal.coe_add])).le
 
-omit [IsProbabilityMeasure ν] in
-/-- **The free energy is at least the mean energy of one configuration** `σ₀`, for every teacher. -/
-theorem sub_log_two_le_integral_isingPatternFreeEnergy_teacher [IsProbabilityMeasure ν]
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+/-- The configurations `± τ` have the overlaps `± 1` with `τ`. -/
+theorem exists_overlap_eq_of_sq_eq_one {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) {t : ℝ}
+    (ht : t ^ 2 = 1) : ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] = t := by
+  have hself := inv_mul_units_dotProduct_self (c := (N : ℝ)) (by simp) (Nat.cast_ne_zero.2 hN) τ
+  rcases eq_or_eq_neg_of_sq_eq_sq t 1 (by rw [ht, one_pow]) with rfl | rfl
+  · exact ⟨τ, hself⟩
+  · refine ⟨fun i => -τ i, ?_⟩
+    rw [← hself, ← mul_neg, ← dotProduct_neg]
+    congr 2
+    funext i
+    simp
+
+/-- **The mean energy of a configuration.** If `f` is integrable at the overlap `t` of `σ` and the
+teacher `τ`, then the energy of `σ` for `M` patterns is integrable, and its mean is `M` times the
+mean of `f θ z (t z + √(1 - t²) y)`. -/
+theorem integrable_and_integral_sum_teacherEnergy
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
+    (τ σ : Fin N → ℤˣ) (h : Integrable (uncurry fun (θ : Θ × ℝ) y => f θ.1 θ.2
+      (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y))
+        ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1))) :
+    Integrable (fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i))
+      (Measure.pi fun _ => typedPatternLaw[ν, N]) ∧
+    ∫ x, ∑ i, teacherEnergy[N, f, τ] σ (x i) ∂Measure.pi (fun _ : Fin M => typedPatternLaw[ν, N]) =
+      M * ∫ θ, ∫ y, f θ.1 θ.2 (overlap[N, τ, σ] * θ.2 + √(1 - overlap[N, τ, σ] ^ 2) * y)
+        ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) := by
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  have hm : Measurable fun x : Fin M → Θ × (Fin N → ℝ) => ∑ i, teacherEnergy[N, f, τ] σ (x i) :=
+    Finset.measurable_sum _ fun i _ =>
+      (measurable_teacherEnergy hf τ σ).comp (measurable_pi_apply i)
+  have hid := identDistrib_resampledEnergy (ν := ν) hf hN τ σ
+  have h1 := hid.integrable_iff.2 h
+  constructor
+  · refine (hT.integrable_comp hm.aestronglyMeasurable).1 ?_
+    simp only [comp_def, hTr]
+    exact integrable_sum_comp_eval fun _ => h1
+  · rw [← hT.integral_comp_of_aestronglyMeasurable hm.aestronglyMeasurable]
+    simp only [hTr]
+    refine (integral_pi_sum_eval_eq_card_smul _ _ h1).trans ?_
+    rw [hid.integral_eq, Fintype.card_fin, smul_eq_mul]
+    exact congrArg _ (integral_prod _ h)
+
+/-- **The free energy is at least the value of one configuration** `σ`, which has the overlap `t`
+with the teacher `τ`. The function `f` is integrable at every overlap in `[-1, 1]`. -/
+theorem sub_log_two_le_integral_isingPatternFreeEnergy_teacher
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry fun (θ : Θ × ℝ) y =>
+      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) ((ν.prod (gaussianReal 0 1)).prod (gaussianReal 0 1)))
     {N : ℕ} (hN : N ≠ 0) (M : ℕ) (τ σ : Fin N → ℤˣ) {t : ℝ}
     (ht : (N : ℝ)⁻¹ * ((fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) :
     (M : ℝ) / N * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
         ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ] x
         ∂Measure.pi (fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have h := add_sum_integral_le_integral_log_sum_exp
-    (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (C := fun _ => (C : ℝ))
-    (fun _ σ => measurable_resampledEnergy hf τ σ) (fun _ _ _ => hC _ _ _)
-    (fun _ => -Real.log (2 ^ N)) σ
-  have hE := integral_resampledEnergy (ν := ν) hf hC hN τ σ
-  simp only [ht] at h hE
-  simp only [hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  rw [← (identDistrib_isingPatternFreeEnergy_resampled hN hf τ).integral_eq]
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  subst ht
+  have hE (σ' : Fin N → ℤˣ) := integrable_and_integral_sum_teacherEnergy (ν := ν) hf hN M τ σ'
+    (hi _ (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ')))
+  have h := integral_mono ((integrable_const (-Real.log (2 ^ N))).add (hE σ).1)
+    (integrable_log_sum_exp fun σ' => (integrable_const (-Real.log (2 ^ N))).add (hE σ').1)
+      fun x => (Real.log_exp _).symm.trans_le (Real.log_le_log (Real.exp_pos _)
+        (Finset.single_le_sum (f := fun σ' => Real.exp (-Real.log (2 ^ N) +
+          ∑ i, teacherEnergy[N, f, τ] σ' (x i))) (fun _ _ => (Real.exp_pos _).le)
+            (Finset.mem_univ σ)))
+  simp only [Pi.add_apply] at h
+  rw [integral_add (integrable_const _) (hE σ).1, (hE σ).2] at h
+  simp only [integral_const, probReal_univ, one_smul, Real.log_pow] at h
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp, Real.log_pow]
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (inv_pos.2 hN0).le)
-  rw [Real.log_pow]
   field_simp
   ring
 
@@ -322,18 +369,17 @@ private theorem tendsto_integral_isingPatternFreeEnergy_teacher_type_zero {Θ : 
           (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
             (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)))) := by
   have hbdd := bddAbove_range_teacherParisiValue (ν := ν) hf hC α
-  have hone (t : ℝ) (ht : ∀ N ≠ 0, ∃ σ : Fin N → ℤˣ, (N : ℝ)⁻¹ *
-      ((fun i => ((τ N i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) (a : ℝ)
+  have hone (t : ℝ) (ht : t ^ 2 = 1) (a : ℝ)
       (ha : a < α * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
         ∂ν.prod (gaussianReal 0 1) - Real.log 2) : ∀ᶠ N : ℕ in atTop, a < (N : ℝ)⁻¹ *
           ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
             ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
     filter_upwards [((hM.mul_const _).sub_const _).eventually (lt_mem_nhds ha),
       eventually_ne_atTop 0] with N hN hN0
-    obtain ⟨σ, hσ⟩ := ht N hN0
-    exact hN.trans_le (sub_log_two_le_integral_isingPatternFreeEnergy_teacher hf hC hN0 _ _ σ hσ)
-  have hself (N : ℕ) (hN : N ≠ 0) := inv_mul_units_dotProduct_self (c := (N : ℝ)) (by simp)
-    (Nat.cast_ne_zero.2 hN) (τ N)
+    obtain ⟨σ, hσ⟩ := exists_overlap_eq_of_sq_eq_one hN0 (τ N) ht
+    exact hN.trans_le (sub_log_two_le_integral_isingPatternFreeEnergy_teacher hf (fun s _ =>
+      .of_bound (measurable_uncurry_overlap hf s).aestronglyMeasurable C
+        (ae_of_all _ fun _ => hC _ _ _)) hN0 _ _ σ hσ)
   refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
   · rcases lt_max_iff.1 ha with ha | ha
     · have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
@@ -353,12 +399,8 @@ private theorem tendsto_integral_isingPatternFreeEnergy_teacher_type_zero {Θ : 
         rw [hc, add_comm]
         exact iInf₂_le q hq
     · rcases lt_max_iff.1 ha with ha | ha
-      · exact hone 1 (fun N hN => ⟨τ N, hself N hN⟩) a (by simpa using ha)
-      · refine hone (-1) (fun N hN => ⟨fun i => -τ N i, ?_⟩) a (by simpa using ha)
-        rw [← hself N hN, ← mul_neg, ← dotProduct_neg]
-        congr 2
-        funext i
-        simp
+      · exact hone 1 (one_pow 2) a (by simpa using ha)
+      · exact hone (-1) (by norm_num) a (by simpa using ha)
   · have h := eventually_integral_isingPatternFreeEnergy_teacher_le (ν := ν)
       (B := max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s) _) hf hC hα hM
       (fun s hs ε hε => ?_) ((le_max_left _ _).trans (le_max_right _ _))
