@@ -1747,6 +1747,34 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\beta_c(d) \le \beta$.
 \end{proof}
 
+\begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
+  \label{thm:det_one_add_lipschitz}
+  \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le}
+  \leanok
+  Over a normed field, for finite square matrices,
+  $\|\det(1+A) - \det(1+B)\| \le \|A-B\|_1 \exp(\|A\|_1 + \|B\|_1)$, where
+  $\|A\|_1 = \sum_{ij} \|A_{ij}\|$.
+\end{theorem}
+\begin{proof}\leanok
+  Expand over permutations, bound the difference of products factor by factor, and sum over all
+  maps.
+\end{proof}
+
+\begin{theorem}[The determinant of $1+K$ for a summable infinite matrix]
+  \label{thm:det_one_add_infinite}
+  \lean{Matrix.det_one_add_ite_mem, Matrix.cauchySeq_det_one_add,
+    Matrix.exists_tendsto_det_one_add}
+  \leanok
+  Let $K$ be an infinite matrix on any index set with $\sum_{ij}\|K_{ij}\| < \infty$, over a complete
+  normed field. The determinants of $1+K$ restricted to finite sets of indices converge along the
+  finite sets.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:det_one_add_lipschitz}
+  Padding by zeros does not change the determinant, so two truncations differ by at most the tail
+  of $K$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

@@ -43,6 +43,12 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     Toeplitz determinant and of the symbol from the Ising files. Destination `ForMathlib/Analysis/Toeplitz`.
     Ten declarations are over 50 lines. Compare the Fredholm determinant with Tau Ceti's trace-class ideal and
     finite sections.
+    - [x] `LinearAlgebra/Matrix/DetOneAdd.lean`: the `ℓ¹` continuity of `det (1 + A)` and the determinant of a
+      summable infinite matrix, over normed fields and any index set (the fork: `ℂ`, initial segments of `ℕ`).
+    - [ ] The finite Wiener–Hopf identity and the factors of an exponential symbol.
+    - [ ] Multiplicativity of the infinite determinant and the limit theorem.
+    The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
+    on Mathlib's notions as it comes in.
   - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
   - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
     theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
