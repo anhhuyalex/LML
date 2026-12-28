@@ -32,6 +32,7 @@ Sobolev inequality back.
 
 ## Main results
 
+* `MeasureTheory.Measure.continuous_entropy`: continuity of the entropy on a finite space.
 * `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le`:
   decay of the variance.
 * `ProbabilityTheory.Kernel.Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le`:
@@ -76,6 +77,19 @@ theorem variance_eq_sq_lpNorm_two_of_integral_eq_zero {Ω : Type*} {mΩ : Measur
     Var[g; μ] = lpNorm g 2 μ ^ 2 := by
   rw [sq_lpNorm_two_eq_integral_norm_sq hgm, variance_of_integral_eq_zero hgm.aemeasurable hg]
   simp only [Real.norm_eq_abs, sq_abs]
+
+/-- The entropy with respect to a finite measure is continuous on functions on a finite space. -/
+theorem _root_.MeasureTheory.Measure.continuous_entropy {S : Type*} [Finite S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] (π : Measure S) [IsFiniteMeasure π] :
+    Continuous (π.entropy : (S → ℝ) → ℝ) := by
+  have := Fintype.ofFinite S
+  have h (g : S → ℝ) : π.entropy g = ∑ x, π.real {x} * (g x * log (g x)) -
+      (∑ x, π.real {x} * g x) * log (∑ x, π.real {x} * g x) := by
+    simp only [Measure.entropy_def, integral_fintype Integrable.of_finite, smul_eq_mul]
+  simp only [funext h]
+  exact (continuous_finsetSum _ fun x _ =>
+    (Real.continuous_mul_log.comp (continuous_apply x)).const_mul _).sub
+    (Real.continuous_mul_log.comp (by fun_prop))
 
 namespace Kernel
 
@@ -506,16 +520,8 @@ theorem Invariant.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le [IsProbabi
       measureReal_nonneg
     rw [add_sub_add_right_eq_sub]
     exact sq_le_sq.2 (abs_abs_sub_abs_le_abs_sub _ _)
-  have hcont : Continuous fun ε : ℝ => c * π.entropy (fun x => (|g x| + ε) ^ 2) := by
-    have hsq (x : S) : Continuous fun ε : ℝ => (|g x| + ε) ^ 2 :=
-      (continuous_const.add continuous_id).pow 2
-    simp only [MeasureTheory.Measure.entropy_def, integral_fintype Integrable.of_finite,
-        smul_eq_mul]
-    refine continuous_const.mul (Continuous.sub ?_ ?_)
-    · exact continuous_finsetSum _ fun x _ =>
-        continuous_const.mul (Real.continuous_mul_log.comp (hsq x))
-    · exact Real.continuous_mul_log.comp
-        (continuous_finsetSum _ fun x _ => continuous_const.mul (hsq x))
+  have hcont : Continuous fun ε : ℝ => c * π.entropy (fun x => (|g x| + ε) ^ 2) :=
+    (π.continuous_entropy.comp (by fun_prop)).const_mul c
   have hlim : Tendsto (fun ε : ℝ => c * π.entropy (fun x => (|g x| + ε) ^ 2)) (𝓝[>] 0)
       (𝓝 (c * π.entropy (fun x => g x ^ 2))) := by
     have h0 := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))

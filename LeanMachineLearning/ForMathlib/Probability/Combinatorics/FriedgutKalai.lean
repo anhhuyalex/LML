@@ -7,11 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
 public import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogOdds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
+import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
 
 /-!
@@ -19,14 +20,15 @@ import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
 
 Let `S` be a family of subsets of a finite set of `n` points, `ℙ_p` the law of the random subset
 containing each point independently with probability `p`, and `Iᵢ = ℙ_p (i is pivotal)` the
-influence of `i`. Talagrand's `L¹`-`L²` inequality gives, with explicit constants independent of
-`p`:
+influence of `i`. Talagrand's `L¹`-`L²` inequality bounds the variance of a function by its
+influences. The logarithmic Sobolev inequality, applied to martingale increments, gives with
+explicit constants independent of `p`:
 
-* some influence satisfies `ℙ_p(S) (1 - ℙ_p(S)) log n ≤ 4 n Iᵢ`;
+* some influence satisfies `ℙ_p(S) (1 - ℙ_p(S)) log n ≤ n Iᵢ`;
 * if `S` is invariant under a transitive group of permutations, then
-  `ℙ_p(S) (1 - ℙ_p(S)) log n ≤ 4 ∑ Iᵢ`, a logarithmic improvement of the Poincaré inequality;
+  `ℙ_p(S) (1 - ℙ_p(S)) log n ≤ ∑ Iᵢ`, a logarithmic improvement of the Poincaré inequality;
 * if moreover `S` is increasing, the width of its critical window between the levels `ε` and
-  `1 - ε` is at most `8 log ((1 - ε) / ε) / log n` (Friedgut and Kalai).
+  `1 - ε` is at most `2 log ((1 - ε) / ε) / log n` (Friedgut and Kalai).
 
 ## Main results
 
@@ -40,15 +42,18 @@ influence of `i`. Talagrand's `L¹`-`L²` inequality gives, with explicit consta
   family, in terms of influences.
 * `ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le`: there is a point of large
   influence.
-* `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`: the inequality for
-  invariant families.
-* `IsUpperSet.setBernoulli_real_odds_mul_exp_le` and
+* `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le`: the logarithmic gain if every
+  influence is a small part of the total influence.
+* `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard`: the
+  inequality for families with many symmetries;
+  `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`: the transitive case.
+* `IsUpperSet.sub_mul_log_le_of_setBernoulli_real_mem_Icc`,
   `IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc`: the sharp threshold theorem.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 8.19,
-  Theorem 8.24 and Corollary 8.25, and Problem 8.10.
+  Theorem 8.24 and Corollary 8.25, and Problems 8.8, 8.10 and 8.12(e).
 * E. Friedgut and G. Kalai, *Every monotone graph property has a sharp threshold*, Proceedings of
   the American Mathematical Society 124 (1996), 2993-3002.
 -/
@@ -177,6 +182,19 @@ private theorem integral_abs_indicator_update_sub_pow [DecidableEq ι] (u : Fins
   by_cases h : Subtype.val '' {j | q j = true} ∈ pivotalSet S (i : ι) <;>
     simp [h, hr, -mem_pivotalSet]
 
+/-- The variance of the indicator of `S` on the biased cube. -/
+private theorem variance_indicator_image_val (u : Finset ι) (S : Set (Set ι)) (p : I) :
+    Var[fun q : u → Bool => S.indicator (1 : Set ι → ℝ) (Subtype.val '' {j | q j = true});
+        Measure.pi fun _ => Ber(true, false, p)] =
+      setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) := by
+  set f : (u → Bool) → ℝ := fun q => S.indicator 1 (Subtype.val '' {j | q j = true}) with hf
+  have hsq : f ^ 2 = f := by
+    funext q
+    by_cases hq : Subtype.val '' {j | q j = true} ∈ S <;> simp [hf, hq]
+  rw [variance_eq_sub MemLp.of_discrete, hsq, setBernoulli_real_eq_integral_pi u S p]
+  simp only [hf]
+  ring
+
 /-- **Talagrand's `L¹`-`L²` inequality for influences** (van Handel, Corollary 8.19): for
 `p ∈ (0, 1)`, with `c p` the two-point logarithmic Sobolev constant and `Iᵢ` the influence,
 `ℙ(S) (1 - ℙ(S)) ≤ (2 / c p) ∑ p (1 - p) Iᵢ / (1 - log (4 p (1 - p) Iᵢ) / 2)`. -/
@@ -188,16 +206,8 @@ theorem setBernoulli_real_mul_one_sub_le_sum_div_log (u : Finset ι) (S : Set (S
           (1 - Real.log (4 * p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i)) / 2) := by
   classical
   set f : (u → Bool) → ℝ := fun q => S.indicator 1 (Subtype.val '' {j | q j = true}) with hf
-  have hvar : Var[f; Measure.pi fun _ => Ber(true, false, p)] =
-      setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) := by
-    have hsq : f ^ 2 = f := by
-      funext q
-      by_cases hq : Subtype.val '' {j | q j = true} ∈ S <;> simp [hf, hq]
-    rw [variance_eq_sub MemLp.of_discrete, hsq, setBernoulli_real_eq_integral_pi u S p]
-    simp only [hf]
-    ring
   have h := variance_pi_bernoulli_le_sum_div_log hp f
-  rw [hvar] at h
+  rw [variance_indicator_image_val u S p] at h
   refine h.trans_eq (congrArg _ ?_)
   rw [← sum_coe_sort u]
   refine sum_congr rfl fun i _ => ?_
@@ -296,229 +306,181 @@ theorem variance_pi_bernoulli_le_sum_div_one_add_log {κ : Type*} [Fintype κ] [
           (div_nonneg hS (by linarith)) zero_le_one
     _ = _ := one_mul _
 
-/-- A small influence has a large logarithm: `n M < log n` forces `log n / 2 ≤ -log M`. -/
-private theorem half_log_le_neg_log_of_mul_lt_log {n M : ℝ} (hn : 1 ≤ n) (hM : 0 < M)
-    (h : n * M < Real.log n) : Real.log n / 2 ≤ -Real.log M := by
-  have hn0 : 0 < n := by linarith
-  have hlog : 0 < Real.log n := (mul_pos hn0 hM).trans h
-  have h1 : Real.log M ≤ Real.log (Real.log n) - Real.log n := by
-    rw [← Real.log_div hlog.ne' hn0.ne']
-    refine Real.log_le_log hM ?_
-    rw [le_div_iff₀ hn0, mul_comm]
-    exact h.le
-  have h2 : Real.log (Real.log n) ≤ Real.log n / 2 := by
-    have h3 := Real.log_le_sub_one_of_pos (half_pos hlog)
-    rw [Real.log_div hlog.ne' two_ne_zero] at h3
-    linarith [Real.log_le_sub_one_of_pos (zero_lt_two (α := ℝ))]
-  linarith
+/-- The two-point logarithmic Sobolev inequality with a constant `α ≥ 2 p (1 - p)`, for every
+`p ∈ [0, 1]`. -/
+theorem exists_mul_entropy_sq_bernoulli_le_variance (p : I) : ∃ α : ℝ, 0 < α ∧
+    2 * (p * (1 - p)) ≤ α ∧ ∀ g : Bool → ℝ,
+      α * (Ber(true, false, p)).entropy (fun x => g x ^ 2) ≤ Var[g; Ber(true, false, p)] := by
+  by_cases hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1
+  · have hc := Real.twoPointConstant_pos hp.1 hp.2
+    refine ⟨Real.twoPointConstant p, hc, ?_, fun g => ?_⟩
+    · have h := mul_one_sub_div_twoPointConstant_le hp.1 hp.2
+      rw [div_le_iff₀ hc] at h
+      linarith
+    · have hfalse : (Ber(true, false, p)).real {false} = 1 - p := by
+        rw [bernoulliMeasure_real_apply p (measurableSet_singleton false)]
+        simp
+      have h := (Ber(true, false, p)).twoPointConstant_mul_entropy_sq_le_variance g
+      rwa [hfalse, Real.twoPointConstant_one_sub] at h
+  · refine ⟨1, one_pos, ?_, fun g => ?_⟩
+    · nlinarith [sq_nonneg (2 * (p : ℝ) - 1)]
+    · refine le_of_eq_of_le ?_ (variance_nonneg _ _)
+      rw [Measure.entropy_def]
+      simp only [integral_bernoulliMeasure]
+      have h : (p : ℝ) = 0 ∨ (p : ℝ) = 1 :=
+        p.property.1.eq_or_lt.imp Eq.symm fun h0 => p.property.2.eq_of_not_lt fun h1 => hp ⟨h0, h1⟩
+      rcases h with h | h <;> simp [h]
 
-/-- The summands of the `L¹`-`L²` inequality increase with the influence. -/
-private theorem mul_div_one_sub_log_le {c J M : ℝ} (hc : 0 ≤ c) (hc4 : 4 * c ≤ 1) (hJ : 0 ≤ J)
-    (hJM : J ≤ M) (hM : M ≤ 1) :
-    c * J / (1 - Real.log (4 * c * J) / 2) ≤ c * M / (1 - Real.log M / 2) := by
-  have hM0 : 0 ≤ M := hJ.trans hJM
-  have hD : 0 < 1 - Real.log M / 2 := by linarith [Real.log_nonpos hM0 hM]
-  rcases (mul_nonneg hc hJ).eq_or_lt with h0 | h0
-  · rw [← h0, zero_div]
-    exact div_nonneg (mul_nonneg hc hM0) hD.le
-  have h4 : 0 < 4 * c * J := by linear_combination 4 * h0
-  have hle : Real.log (4 * c * J) ≤ Real.log M :=
-    Real.log_le_log h4 ((mul_le_of_le_one_left hJ hc4).trans hJM)
-  exact div_le_div₀ (mul_nonneg hc hM0) (mul_le_mul_of_nonneg_left hJM hc) hD (by linarith)
+/-- The influence of the point `i` on the event `S` of the biased cube, as a mean variance, is
+`p (1 - p) ℙ(i is pivotal)`. -/
+theorem integral_variance_indicator_update [DecidableEq ι] (u : Finset ι) (S : Set (Set ι))
+    (p : I) (i : u) :
+    ∫ q, Var[fun t => {q : u → Bool | Subtype.val '' {j | q j = true} ∈ S}.indicator
+        (fun _ => (1 : ℝ)) (update q i t); Ber(true, false, p)]
+          ∂Measure.pi (fun _ => Ber(true, false, p)) =
+      p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) := by
+  have h := integral_norm_sub_integral_update_pow_bernoulli p
+    (fun q : u → Bool => S.indicator (1 : Set ι → ℝ) (Subtype.val '' {j | q j = true})) i 2
+  simp only [Real.norm_eq_abs] at h
+  rw [integral_abs_indicator_update_sub_pow u S p i two_ne_zero] at h
+  rw [← integral_sub_coordAverage_sq (fun _ : u => Ber(true, false, p))]
+  simp only [coordAverage_apply]
+  simp only [sq_abs] at h
+  refine Eq.trans ?_ (h.trans (by ring))
+  rfl
+
+/-- **The logarithmic gain from many equal influences**: if `A` is at least the sum of the
+influences and each influence is at most `A / m`, then `ℙ(S) (1 - ℙ(S)) log m ≤ A`. -/
+theorem setBernoulli_real_mul_one_sub_mul_log_le (u : Finset ι) (S : Set (Set ι)) (p : I)
+    {m A : ℝ} (hm : 1 ≤ m) (hA : ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤ A)
+    (h : ∀ i ∈ u, m * setBer((u : Set ι), p).real (pivotalSet S i) ≤ A) :
+    setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) * Real.log m ≤ A := by
+  classical
+  obtain ⟨α, hα, hpα, hLS⟩ := exists_mul_entropy_sq_bernoulli_le_variance p
+  have hpq : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg p.property.1 (sub_nonneg.2 p.property.2)
+  have hA0 : 0 ≤ A := (sum_nonneg fun i _ => measureReal_nonneg).trans hA
+  have h1 := mul_integral_indicator_sub_sq_mul_log_le (fun _ : u => Ber(true, false, p)) hα.le
+    (fun _ => hLS) {q | Subtype.val '' {j | q j = true} ∈ S} (s := Finset.univ)
+    (a := p * (1 - p) * A) hm ?_ fun i _ => ?_
+  · have h2 : α * (setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) *
+        Real.log m) ≤ α * A := by
+      rw [← variance_indicator_image_val, variance_eq_integral Measurable.of_discrete.aemeasurable,
+        ← mul_assoc]
+      simp only [Finset.piecewise_univ] at h1
+      refine le_trans (le_of_eq ?_) (h1.trans ?_)
+      · rfl
+      · linear_combination mul_le_mul_of_nonneg_right hpα hA0
+    exact le_of_mul_le_mul_left h2 hα
+  · simp only [integral_variance_indicator_update]
+    rw [← mul_sum, sum_coe_sort u fun i => setBer((u : Set ι), p).real (pivotalSet S i)]
+    exact mul_le_mul_of_nonneg_left hA hpq
+  · rw [integral_variance_indicator_update, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (h i i.property) hpq
 
 /-- **Some point has a large influence** (van Handel, Problem 8.10; Bourgain, Kahn, Kalai,
 Katznelson and Linial): for every family `S` and every `p`,
-`ℙ(S) (1 - ℙ(S)) log n ≤ 4 n ℙ(i is pivotal)` for some `i`. -/
+`ℙ(S) (1 - ℙ(S)) log n ≤ n ℙ(i is pivotal)` for some `i`. -/
 theorem exists_setBernoulli_real_mul_log_card_le {u : Finset ι} (hu : u.Nonempty)
     (S : Set (Set ι)) (p : I) :
     ∃ i ∈ u, setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) *
-      Real.log #u ≤ 4 * #u * setBer((u : Set ι), p).real (pivotalSet S i) := by
+      Real.log #u ≤ #u * setBer((u : Set ι), p).real (pivotalSet S i) := by
   obtain ⟨i, hi, hmax⟩ :=
     u.exists_max_image (fun i => setBer((u : Set ι), p).real (pivotalSet S i)) hu
   refine ⟨i, hi, ?_⟩
-  set M := setBer((u : Set ι), p).real (pivotalSet S i) with hM
-  set V := setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) with hV
-  set n : ℝ := (#u : ℝ) with hn
-  have hn1 : 1 ≤ n := Nat.one_le_cast.2 hu.card_pos
-  have hM0 : 0 ≤ M := measureReal_nonneg
-  have hRHS : 0 ≤ 4 * n * M := mul_nonneg (mul_nonneg zero_le_four (by linarith)) hM0
-  have hlog : 0 ≤ Real.log n := Real.log_nonneg hn1
-  by_cases hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1
-  swap
-  · rw [hV, setBernoulli_real_mul_one_sub_eq_zero _ S hp, zero_mul]
-    exact hRHS
-  have hV0 : 0 ≤ V := mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)
-  have hV4 : V ≤ 1 / 4 := by nlinarith [sq_nonneg (2 * setBer((u : Set ι), p).real S - 1)]
-  rcases le_or_gt (Real.log n) (n * M) with h | h
-  · exact (mul_le_mul_of_nonneg_right hV4 hlog).trans (by linarith)
-  rcases hM0.eq_or_lt with hM0' | hMpos
-  · have hz (j : ι) (hj : j ∈ u) : setBer((u : Set ι), p).real (pivotalSet S j) = 0 :=
-      le_antisymm ((hmax j hj).trans_eq hM0'.symm) measureReal_nonneg
-    have hP := setBernoulli_real_mul_one_sub_le_sum_pivotalSet u S p
-    rw [sum_eq_zero hz, mul_zero] at hP
-    exact (mul_nonpos_of_nonpos_of_nonneg hP hlog).trans hRHS
-  have hpq : 0 < (p : ℝ) * (1 - p) := mul_pos hp.1 (sub_pos.2 hp.2)
-  have h4pq : 4 * ((p : ℝ) * (1 - p)) ≤ 1 := by nlinarith [sq_nonneg (2 * (p : ℝ) - 1)]
-  have hc := Real.twoPointConstant_pos hp.1 hp.2
-  have hlogM := half_log_le_neg_log_of_mul_lt_log hn1 hMpos h
-  set D := 1 - Real.log M / 2 with hD
-  have hD0 : 0 < D := by linarith
-  have hsum := (setBernoulli_real_mul_one_sub_le_sum_div_log u S hp).trans
-    (mul_le_mul_of_nonneg_left (sum_le_sum (g := fun _ => p * (1 - p) * M / D) fun j hj => by
-      have h := mul_div_one_sub_log_le hpq.le h4pq measureReal_nonneg (hmax j hj)
-        measureReal_le_one
-      simpa only [← mul_assoc] using h) (div_nonneg zero_le_two hc.le))
-  rw [sum_const, nsmul_eq_mul, ← hV, ← hn] at hsum
-  have hratio := mul_one_sub_div_twoPointConstant_le hp.1 hp.2
-  have hVD : V * D ≤ 2 * (p * (1 - p) / Real.twoPointConstant p) * (n * M) := by
-    refine (mul_le_mul_of_nonneg_right hsum hD0.le).trans_eq ?_
-    field_simp
-  have hVD' : V * D ≤ n * M := by
-    refine hVD.trans ?_
-    have := mul_le_mul_of_nonneg_right hratio (mul_nonneg (by linarith : 0 ≤ n) hM0)
-    linarith
-  have := mul_le_mul_of_nonneg_left (show Real.log n / 4 ≤ D by linarith) hV0
-  linarith
+  refine setBernoulli_real_mul_one_sub_mul_log_le u S p (Nat.one_le_cast.2 hu.card_pos) ?_
+    fun j hj => mul_le_mul_of_nonneg_left (hmax j hj) (Nat.cast_nonneg _)
+  exact (sum_le_card_nsmul u _ _ hmax).trans_eq (nsmul_eq_mul _ _)
 
 section Invariant
 
-variable [Fintype ι] {S : Set (Set ι)}
+variable {S : Set (Set ι)} {m : ℕ}
 
-/-- **Invariant families** (van Handel, Theorem 8.24): if `S` is invariant under a transitive
-family of permutations, then `ℙ(S) (1 - ℙ(S)) log n ≤ 4 ∑ ℙ(i is pivotal)`. -/
-theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet
-    (hS : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S) (p : I) :
-    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, p).real S) *
-      Real.log (Fintype.card ι) ≤
-        4 * ∑ i, setBer(Set.univ, p).real (pivotalSet S i) := by
-  rcases isEmpty_or_nonempty ι with h | h
-  · simp
-  have heq (i j : ι) : setBer(Set.univ, p).real (pivotalSet S j) =
-      setBer(Set.univ, p).real (pivotalSet S i) := by
-    obtain ⟨e, he, heS⟩ := hS i j
+/-- **Families with symmetries** (van Handel, Problem 8.8): if every point can be
+moved to at least `m` points by permutations which preserve `S`, then
+`ℙ(S) (1 - ℙ(S)) log m ≤ ∑ ℙ(i is pivotal)`. -/
+theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard [Fintype ι]
+    (hS : ∀ i : ι, m ≤ {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S}.ncard)
+    (p : I) :
+    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, p).real S) * Real.log m ≤
+      ∑ i, setBer(Set.univ, p).real (pivotalSet S i) := by
+  classical
+  have hJ0 (i : ι) : 0 ≤ setBer(Set.univ, p).real (pivotalSet S i) := measureReal_nonneg
+  rcases m.eq_zero_or_pos with rfl | hm
+  · simpa using sum_nonneg fun i _ => hJ0 i
+  have heq (i : ι) (e : Equiv.Perm ι) (heS : ∀ s, e '' s ∈ S ↔ s ∈ S) :
+      setBer(Set.univ, p).real (pivotalSet S (e i)) =
+        setBer(Set.univ, p).real (pivotalSet S i) := by
     have hmap := map_image_setBernoulli e.injective Set.univ p
-    rw [image_univ_of_surjective e.surjective] at hmap
+    rw [Set.image_univ_of_surjective e.surjective] at hmap
     conv_lhs => rw [← hmap]
     rw [map_measureReal_apply Measurable.of_discrete (Set.toFinite _).measurableSet]
     congr 1
     ext s
-    have h1 : insert j (e '' s) = e '' insert i s := by rw [image_insert_eq, he]
-    have h0 : e '' s \ {j} = e '' (s \ {i}) := by
-      rw [image_sdiff e.injective, image_singleton, he]
+    have h1 : insert (e i) (e '' s) = e '' insert i s := (image_insert_eq ..).symm
+    have h0 : e '' s \ {e i} = e '' (s \ {i}) := by
+      rw [image_sdiff e.injective, image_singleton]
     simp only [Set.mem_preimage, mem_pivotalSet, h1, h0, heS]
-  obtain ⟨i, -, hi⟩ := exists_setBernoulli_real_mul_log_card_le
-    (univ_nonempty (α := ι)) S p
-  rw [coe_univ, card_univ] at hi
-  refine hi.trans_eq ?_
-  rw [sum_congr rfl fun j _ => heq i j, sum_const, card_univ]
-  rw [nsmul_eq_mul, mul_assoc]
+  have h := setBernoulli_real_mul_one_sub_mul_log_le Finset.univ S p
+    (Nat.one_le_cast.2 hm) le_rfl fun i _ => ?_
+  · simpa only [coe_univ] using h
+  rw [coe_univ]
+  set O := {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S} with hO
+  calc (m : ℝ) * setBer(Set.univ, p).real (pivotalSet S i) ≤
+      #O.toFinset * setBer(Set.univ, p).real (pivotalSet S i) := by
+        refine mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) (hJ0 i)
+        exact (hS i).trans_eq (Set.ncard_eq_toFinset_card' O)
+    _ = ∑ j ∈ O.toFinset, setBer(Set.univ, p).real (pivotalSet S j) := by
+        rw [sum_congr rfl fun j hj => ?_, sum_const, nsmul_eq_mul]
+        obtain ⟨e, rfl, heS⟩ := Set.mem_toFinset.1 hj
+        exact heq i e heS
+    _ ≤ _ := sum_le_univ_sum_of_nonneg hJ0
 
-/-- Along the parameter, the log-odds of an invariant increasing family grow at least at rate
-`log n / 4`. -/
-private theorem monotoneOn_setBernoulli_log_odds_sub (hS : IsUpperSet S)
-    (hinv : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S)
-    (huS : Set.univ ∈ S) (h0 : ∅ ∉ S) :
-    MonotoneOn (fun t =>
-      Real.log (setBer(Set.univ, projIcc 0 1 zero_le_one t).real S) -
-        Real.log (1 - setBer(Set.univ, projIcc 0 1 zero_le_one t).real S) -
-        Real.log (Fintype.card ι) / 4 * t) (Ioo 0 1) := by
-  have hu : ((Finset.univ : Finset ι) : Set ι) = Set.univ := coe_univ
-  have hIcc {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht
-  refine monotoneOn_log_sub_log_one_sub_sub (convex_Ioo 0 1)
-    (g' := fun t => ∑ i, setBer(Set.univ, projIcc 0 1 zero_le_one t).real (pivotalSet S i))
-    (h' := fun _ => Real.log (Fintype.card ι) / 4)
-    (fun t ht => ?_) (fun t _ => ?_) (fun t ht => ?_) fun t ht => ?_
-  · have h := (hS.hasDerivWithinAt_setBernoulli_real Finset.univ ⟨t, hIcc ht⟩).hasDerivAt
-      (Icc_mem_nhds ht.1 ht.2)
-    rw [hu] at h
-    simpa only [projIcc_of_mem _ (hIcc ht)] using h
-  · simpa using (hasDerivAt_id t).const_mul (Real.log (Fintype.card ι) / 4)
-  · have h := setBernoulli_real_mem_Ioo (u := Finset.univ) (hu.symm ▸ huS) h0
-      (p := ⟨t, hIcc ht⟩) ht
-    rw [hu] at h
-    simpa only [projIcc_of_mem _ (hIcc ht)] using h
-  · have h := setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet hinv ⟨t, hIcc ht⟩
-    simp only [projIcc_of_mem _ (hIcc ht)]
-    linear_combination h / 4
+omit [Countable ι] in
+/-- For a transitive family of permutations, every point can be moved to all points. -/
+private theorem card_le_ncard_of_transitive [Fintype ι] {Q : Equiv.Perm ι → Prop}
+    (hS : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ Q e) (i : ι) :
+    Fintype.card ι ≤ {j | ∃ e : Equiv.Perm ι, e i = j ∧ Q e}.ncard := by
+  have h : {j | ∃ e : Equiv.Perm ι, e i = j ∧ Q e} = Set.univ := Set.eq_univ_of_forall (hS i)
+  rw [h, ncard_univ, Nat.card_eq_fintype_card]
 
-/-- **The sharp threshold theorem**, odds form: for an increasing family invariant under a
-transitive family of permutations, the odds grow at least like `exp ((q - p) log n / 4)`. -/
-theorem _root_.IsUpperSet.setBernoulli_real_odds_mul_exp_le (hS : IsUpperSet S)
-    (hinv : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S) {p q : I}
-    (hpq : p ≤ q) :
-    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, q).real S) *
-        Real.exp ((q - p) * Real.log (Fintype.card ι) / 4) ≤
-      setBer(Set.univ, q).real S * (1 - setBer(Set.univ, p).real S) := by
-  have hu : ((Finset.univ : Finset ι) : Set ι) = Set.univ := coe_univ
-  have hab : setBer(Set.univ, p).real S ≤ setBer(Set.univ, q).real S := by
-    have h := hS.monotone_setBernoulli_real Finset.univ hpq
-    simpa only [hu] using h
-  -- If `p ∈ {0, 1}`, the probability is `0` or `1`.
-  have hIoo (r : I) (hr : setBer(Set.univ, r).real S ∈ Ioo (0 : ℝ) 1) :
-      (r : ℝ) ∈ Ioo (0 : ℝ) 1 := by
-    by_contra h
-    exact (mul_pos hr.1 (sub_pos.2 hr.2)).ne'
-      (setBernoulli_real_mul_one_sub_eq_zero Set.univ S h)
-  rcases (measureReal_nonneg : 0 ≤ setBer(Set.univ, p).real S).eq_or_lt with ha | ha
-  · rw [← ha, zero_mul, zero_mul]
-    exact mul_nonneg measureReal_nonneg (by norm_num)
-  rcases (measureReal_le_one : setBer(Set.univ, q).real S ≤ 1).eq_or_lt with hb | hb
-  · rw [hb, sub_self, mul_zero]
-    rw [zero_mul, one_mul]
-    exact sub_nonneg.2 measureReal_le_one
-  have hPp : setBer(Set.univ, p).real S ∈ Ioo (0 : ℝ) 1 := ⟨ha, hab.trans_lt hb⟩
-  have hPq : setBer(Set.univ, q).real S ∈ Ioo (0 : ℝ) 1 := ⟨ha.trans_le hab, hb⟩
-  have huS : Set.univ ∈ S := by
-    by_contra h
-    have h' := setBernoulli_real_eq_zero hS (hu.symm ▸ h) p
-    rw [hu] at h'
-    exact ha.ne' h'
-  have h0 : ∅ ∉ S := fun h => by
-    have : S = Set.univ := eq_univ_of_forall fun s => hS (Set.empty_subset s) h
-    exact hPp.2.ne (by rw [this, probReal_univ])
-  have h := monotoneOn_setBernoulli_log_odds_sub hS hinv huS h0 (hIoo p hPp) (hIoo q hPq) hpq
-  simp only [projIcc_val] at h
-  set a := setBer(Set.univ, p).real S
-  set b := setBer(Set.univ, q).real S
-  have ha1 : 0 < 1 - a := sub_pos.2 hPp.2
-  have hb1 : 0 < 1 - b := sub_pos.2 hPq.2
-  refine (Real.log_le_log_iff (mul_pos (mul_pos hPp.1 hb1) (Real.exp_pos _))
-    (mul_pos hPq.1 ha1)).1 ?_
-  rw [Real.log_mul (mul_pos hPp.1 hb1).ne' (Real.exp_pos _).ne', Real.log_mul hPp.1.ne' hb1.ne',
-    Real.log_exp, Real.log_mul hPq.1.ne' ha1.ne']
-  linear_combination h
+/-- **Invariant families** (van Handel, Theorem 8.24): if `S` is invariant under a transitive
+family of permutations, then `ℙ(S) (1 - ℙ(S)) log n ≤ ∑ ℙ(i is pivotal)`. -/
+theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet [Fintype ι]
+    (hS : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S) (p : I) :
+    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, p).real S) *
+      Real.log (Fintype.card ι) ≤
+        ∑ i, setBer(Set.univ, p).real (pivotalSet S i) :=
+  setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard
+    (card_le_ncard_of_transitive hS) p
+
+/-- **Sharp thresholds from symmetries** (van Handel, Problem 8.8): for an increasing family such
+that every point can be moved to at least `m` points by permutations which preserve the family, if
+`ℙ_p(S) ≥ ε` and `ℙ_q(S) ≤ 1 - ε`, then `(q - p) log m ≤ 2 log ((1 - ε) / ε)`. -/
+theorem _root_.IsUpperSet.sub_mul_log_le_of_setBernoulli_real_mem_Icc [Finite ι]
+    (hS : IsUpperSet S)
+    (hinv : ∀ i : ι, m ≤ {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S}.ncard)
+    {p q : I} (hpq : p ≤ q) {ε : ℝ} (hε : 0 < ε) (hp : ε ≤ setBer(Set.univ, p).real S)
+    (hq : setBer(Set.univ, q).real S ≤ 1 - ε) :
+    ((q : ℝ) - p) * Real.log m ≤ 2 * Real.log ((1 - ε) / ε) := by
+  have := Fintype.ofFinite ι
+  rw [← coe_univ] at hp hq
+  have h := hS.sub_mul_le_of_le_sum_pivotalSet Finset.univ hpq (c := Real.log m)
+    (fun t _ _ => ?_) hε hp hq
+  · linarith only [h]
+  · rw [coe_univ]
+    linear_combination
+      setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard hinv t
 
 /-- **The Friedgut-Kalai sharp threshold theorem** (van Handel, Corollary 8.25): for an
 increasing family invariant under a transitive family of permutations, if `ℙ_p(S) ≥ ε` and
-`ℙ_q(S) ≤ 1 - ε`, then `(q - p) log n ≤ 8 log ((1 - ε) / ε)`. -/
-theorem _root_.IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc (hS : IsUpperSet S)
+`ℙ_q(S) ≤ 1 - ε`, then `(q - p) log n ≤ 2 log ((1 - ε) / ε)`. -/
+theorem _root_.IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc [Fintype ι]
+    (hS : IsUpperSet S)
     (hinv : ∀ i j : ι, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S) {p q : I}
     (hpq : p ≤ q) {ε : ℝ} (hε : 0 < ε) (hp : ε ≤ setBer(Set.univ, p).real S)
     (hq : setBer(Set.univ, q).real S ≤ 1 - ε) :
-    ((q : ℝ) - p) * Real.log (Fintype.card ι) ≤ 8 * Real.log ((1 - ε) / ε) := by
-  have h := hS.setBernoulli_real_odds_mul_exp_le hinv hpq
-  set a := setBer(Set.univ, p).real S
-  set b := setBer(Set.univ, q).real S
-  set E := Real.exp ((q - p) * Real.log (Fintype.card ι) / 4) with hE
-  have ha1 : a ≤ 1 := measureReal_le_one
-  have hb0 : 0 ≤ b := measureReal_nonneg
-  have hmono : a ≤ b := by
-    have h := hS.monotone_setBernoulli_real Finset.univ hpq
-    simpa only [coe_univ] using h
-  have hε1 : 0 < 1 - ε := hε.trans_le (hp.trans (hmono.trans hq))
-  have h1 : ε * ε * E ≤ (1 - ε) * (1 - ε) :=
-    calc ε * ε * E ≤ a * (1 - b) * E := by
-          refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
-          exact mul_le_mul hp (by linarith) hε.le (hε.le.trans hp)
-      _ ≤ b * (1 - a) := h
-      _ ≤ (1 - ε) * (1 - ε) := mul_le_mul hq (by linarith) (sub_nonneg.2 ha1) (hb0.trans hq)
-  have h2 : E ≤ ((1 - ε) / ε) ^ 2 := by
-    rw [div_pow, le_div_iff₀ (pow_pos hε 2)]
-    linear_combination h1
-  have h3 := Real.log_le_log (Real.exp_pos _) (hE ▸ h2)
-  rw [Real.log_exp, Real.log_pow] at h3
-  push_cast at h3
-  linarith
+    ((q : ℝ) - p) * Real.log (Fintype.card ι) ≤ 2 * Real.log ((1 - ε) / ε) :=
+  hS.sub_mul_log_le_of_setBernoulli_real_mem_Icc (card_le_ncard_of_transitive hinv) hpq hε hp hq
 
 end Invariant
 

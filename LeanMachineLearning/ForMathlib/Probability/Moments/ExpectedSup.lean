@@ -30,7 +30,10 @@ For a centred process with integrable increments it is bounded by the integrals 
 ## Main results
 
 * `ProbabilityTheory.expectedSup_mono`: it is monotone in `A`.
+* `ProbabilityTheory.expectedSup_ne_top_of_finite`: it is finite if `A` is finite.
 * `ProbabilityTheory.expectedSup_image`: the expected supremum over an image.
+* `ProbabilityTheory.expectedSup_congr`: almost surely equal processes.
+* `ProbabilityTheory.expectedSup_comp_measurePreserving`: it depends only on the law.
 * `ProbabilityTheory.expectedSup_const_mul`: a constant factor comes out.
 * `ProbabilityTheory.expectedSup_convexHull`: the convex hull has the same expected supremum.
 * `ProbabilityTheory.integral_sup'_sub_of_integral_eq_zero`: subtracting a centred variable does
@@ -77,6 +80,25 @@ theorem ofReal_integral_sup'_le_expectedSup {F : Finset T} (hF : F.Nonempty) {A 
 theorem expectedSup_mono : Monotone (expectedSup X μ) := fun _ _ hAB =>
   iSup₂_mono fun _ _ => iSup_mono' fun h => ⟨h.trans hAB, le_rfl⟩
 
+/-- The expected supremum over the empty set is `0`. -/
+@[simp]
+theorem expectedSup_empty : expectedSup X μ ∅ = 0 :=
+  nonpos_iff_eq_zero.1 <| iSup₂_le fun _ hF => iSup_le fun hFA =>
+    absurd (Finset.coe_eq_empty.1 (subset_empty_iff.1 hFA)) hF.ne_empty
+
+/-- The expected supremum over a finite set is finite. -/
+theorem expectedSup_ne_top_of_finite {A : Set T} (hA : A.Finite) : expectedSup X μ A ≠ ∞ := by
+  classical
+  refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun F _ => ?_ :
+    ∑ F ∈ hA.toFinset.powerset, (if hF : F.Nonempty then
+      ENNReal.ofReal (∫ ω, F.sup' hF (fun t => X t ω) ∂μ) else 0) ≠ ∞)
+    (iSup₂_le fun F hF => iSup_le fun hFA => ?_)
+  · split_ifs
+    exacts [ENNReal.ofReal_ne_top, ENNReal.zero_ne_top]
+  · refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le)
+      (Finset.mem_powerset.2 fun t ht => hA.mem_toFinset.2 (hFA ht)))
+    rw [dite_eq_left hF]
+
 /-- The expected supremum over the image of a map of index sets. -/
 theorem expectedSup_image {T' : Type*} (f : T' → T) (A : Set T') :
     expectedSup X μ (f '' A) = expectedSup (fun t => X (f t)) μ A := by
@@ -91,6 +113,40 @@ theorem expectedSup_image {T' : Type*} (f : T' → T) (A : Set T') :
     · rw [Finset.coe_image]
       exact image_mono hFA
     · simp only [Finset.sup'_image, Function.comp_def]
+
+/-- Processes with almost surely equal values have the same expected supremum. -/
+theorem expectedSup_congr {Y : T → Ω → ℝ} {A : Set T} (h : ∀ t ∈ A, X t =ᵐ[μ] Y t) :
+    expectedSup X μ A = expectedSup Y μ A := by
+  refine iSup_congr fun F => iSup_congr fun hF => iSup_congr fun hFA => congrArg ENNReal.ofReal
+    (integral_congr_ae ?_)
+  filter_upwards [(Finset.eventually_all F).2 fun t ht => h t (hFA ht)] with ω hω
+  exact Finset.sup'_congr hF rfl hω
+
+/-- A measure-preserving map does not change the expected supremum. -/
+theorem expectedSup_comp_measurePreserving {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
+    {ν : Measure Ω'} {φ : Ω' → Ω} (hφ : MeasurePreserving φ ν μ) {A : Set T}
+    (hX : ∀ t ∈ A, AEStronglyMeasurable (X t) μ) :
+    expectedSup (fun t ω => X t (φ ω)) ν A = expectedSup X μ A := by
+  refine iSup_congr fun F => iSup_congr fun hF => iSup_congr fun hFA => congrArg ENNReal.ofReal ?_
+  have h : AEStronglyMeasurable (F.sup' hF X) μ :=
+    F.sup'_induction hF X (p := (AEStronglyMeasurable · μ)) (fun _ h _ h' => h.sup h')
+      fun t ht => hX t (hFA ht)
+  have h' : F.sup' hF X = fun ω => F.sup' hF fun t => X t ω :=
+    funext fun ω => Finset.sup'_apply hF X ω
+  rw [h'] at h
+  rw [← hφ.map_eq, integral_map hφ.aemeasurable (hφ.map_eq.symm ▸ h)]
+
+/-- The expected supremum is at most the mean of the largest absolute value. -/
+theorem expectedSup_le_ofReal_integral_iSup_abs {A : Set T}
+    (hb : ∀ ω, BddAbove (range fun t : A => |X t ω|))
+    (hint : Integrable (fun ω => ⨆ t : A, |X t ω|) μ) :
+    expectedSup X μ A ≤ ENNReal.ofReal (∫ ω, ⨆ t : A, |X t ω| ∂μ) := by
+  refine iSup₂_le fun F hF => iSup_le fun hFA => ENNReal.ofReal_le_ofReal ?_
+  by_cases h : Integrable (fun ω => F.sup' hF fun t => X t ω) μ
+  · exact integral_mono h hint fun ω => Finset.sup'_le hF _ fun t ht =>
+      (le_abs_self _).trans (le_ciSup (hb ω) ⟨t, hFA ht⟩)
+  · rw [integral_undef h]
+    exact integral_nonneg fun ω => Real.iSup_nonneg fun t => abs_nonneg _
 
 /-- A nonnegative constant factor comes out of the expected supremum. -/
 theorem expectedSup_const_mul {c : ℝ} (hc : 0 ≤ c) (A : Set T) :
