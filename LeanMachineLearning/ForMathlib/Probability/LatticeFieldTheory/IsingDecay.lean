@@ -20,6 +20,8 @@ transitive.
 ## Main results
 
 * `SimpleGraph.integral_spin_mul_spin_le_pow_induce`: the decay.
+* `SimpleGraph.integral_spin_le_div_induce`: in a field `h` the magnetization is at most
+  `N h / (1 - q)`, where `N` bounds the number of sites of the sets and `q < 1`.
 
 ## References
 
@@ -180,5 +182,67 @@ theorem integral_spin_mul_spin_le_pow_induce [G.LocallyFinite] (Λ : Finset α) 
       exact (ENat.add_le_add_iff_right (ENat.natCast_ne_top L)).1 h2
     · rw [integral_spin_mul_spin_inside_eq G Λ S' J haS hx]
       exact (corr_bounds G (Subset.refl _) hJ _ _).1
+
+/-- **Small flux bounds the magnetization linearly in the field.** Around every site `a` let `S a`
+have at most `N` sites and flux at most `q < 1`. Then in every finite volume with a field `h ≥ 0`
+every magnetization is at most `N h / (1 - q)`. -/
+theorem integral_spin_le_div_induce [G.LocallyFinite] (Λ : Finset α) {J : Sym2 α → ℝ}
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) {h q : ℝ} (hh : 0 ≤ h) (hq1 : q < 1) {N : ℕ}
+    (S : α → Finset α) (hmem : ∀ a, a ∈ S a) (hcard : ∀ a, #(S a) ≤ N)
+    (hq : ∀ a, ∑ x : (SetLike.coe (S a) : Set α),
+      (∑ y ∈ G.neighborFinset x \ S a, J s(x.val, y)) * ⟪⟨a, hmem a⟩, x⟫[S a, J] ≤ q)
+    (a : Set.Elem (SetLike.coe Λ : Set α)) :
+    ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      ((G.induce (SetLike.coe Λ : Set α)).isingEnergy (fun _ ↦ h) fun e ↦ J (e.map Subtype.val)) ≤
+      N * h / (1 - q) := by
+  classical
+  set H := G.induce (SetLike.coe Λ : Set α) with hH
+  have hJH : ∀ e ∈ H.edgeSet, 0 ≤ J (e.map Subtype.val) := fun e he ↦ hJ _ <| by
+    induction e using Sym2.ind with
+    | _ u v => exact he
+  set M : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun y ↦ ∫ x, (((x y : ℤˣ) : ℤ) : ℝ)
+    ∂Measure.count.tilted (H.isingEnergy (fun _ ↦ h) fun e ↦ J (e.map Subtype.val)) with hM
+  have : Nonempty (SetLike.coe Λ : Set α) := ⟨a⟩
+  obtain ⟨b, -, hb⟩ := exists_max_image univ M univ_nonempty
+  have hMb0 : 0 ≤ M b := by
+    refine (abs_nonneg _).trans (H.abs_integral_tilted_isingEnergy_le le_rfl (h := fun _ ↦ h)
+      (h' := fun _ ↦ h) (J := fun e ↦ J (e.map Subtype.val))
+      (J' := fun e ↦ J (e.map Subtype.val)) (fun _ ↦ (abs_of_nonneg hh).le) hJH
+      (fun e he ↦ (abs_of_nonneg (hJH e he)).le) (Pi.evalMonoidHom (fun _ ↦ ℤˣ) b))
+  set S' : Finset (SetLike.coe Λ : Set α) := {x | x.val ∈ S b.val} with hS'
+  have hbS : b ∈ S' := mem_filter.2 ⟨mem_univ _, hmem _⟩
+  set T : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun x ↦ ∫ z,
+    (((z b : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      (H.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S' then J (e.map Subtype.val) else 0) with hT
+  have hT01 (x) (hx : x ∈ S') : 0 ≤ T x ∧ T x ≤ 1 := by
+    have h1 := corr_bounds G (Subset.refl (S'.map (Function.Embedding.subtype _))) hJ
+      ⟨b.val, mem_map_of_mem (Function.Embedding.subtype _) hbS⟩
+      ⟨x.val, mem_map_of_mem (Function.Embedding.subtype _) hx⟩
+    have e := integral_spin_mul_spin_inside_eq G Λ S' J hbS hx
+    exact ⟨h1.1.trans_eq e.symm, e.trans_le h1.2.1⟩
+  have key := H.integral_spin_le_sum_boundary_isingEnergy (h := fun _ ↦ h)
+    (J := fun e ↦ J (e.map Subtype.val)) (fun _ ↦ hh) hJH S' hbS
+  have hstep : M b ≤ N * h + q * M b := by
+    refine key.trans ?_
+    have hsplit (x : Set.Elem (SetLike.coe Λ : Set α)) (hx : x ∈ S') :
+        T x * (h + ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) * M y else 0) ≤
+          h + M b * (T x * ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) else 0) := by
+      rw [mul_add, mul_left_comm (M b), mul_sum S'ᶜ _ (M b)]
+      refine add_le_add (mul_le_of_le_one_left hh (hT01 x hx).2)
+        (mul_le_mul_of_nonneg_left (sum_le_sum fun y _ ↦ ?_) (hT01 x hx).1)
+      split_ifs with hxy
+      swap
+      · simp
+      rw [mul_comm (M b)]
+      exact mul_le_mul_of_nonneg_left (hb y (mem_univ _)) (hJH s(x, y) hxy)
+    refine (sum_le_sum hsplit).trans ?_
+    rw [sum_add_distrib, sum_const, nsmul_eq_mul, ← mul_sum, mul_comm q]
+    refine add_le_add (mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) hh)
+      (mul_le_mul_of_nonneg_left ((flux_le G Λ (S b.val) hJ b (hmem _)).trans (hq _)) hMb0)
+    exact (card_le_card_of_injOn Subtype.val (fun x hx ↦ (mem_filter.1 hx).2)
+      Subtype.val_injective.injOn).trans (hcard _)
+  refine (hb a (mem_univ _)).trans ?_
+  rw [le_div_iff₀ (sub_pos.2 hq1)]
+  linarith
 
 end SimpleGraph

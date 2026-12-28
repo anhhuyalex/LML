@@ -422,6 +422,24 @@ theorem isingEnergy_iso {W : Type*} [Fintype W] {H : SimpleGraph W} [Fintype H.e
   · rw [Sym2.map_map]
     rfl
 
+/-- **Relabelling the sites along an isomorphism of graphs** relabels the Gibbs averages. -/
+theorem integral_tilted_isingEnergy_iso {W E : Type*} [Fintype W] {H : SimpleGraph W}
+    [Fintype H.edgeSet] [NormedAddCommGroup E] [NormedSpace ℝ E] (φ : H ≃g G) (h : V → ℝ)
+    (J : Sym2 V → ℝ) (f : (V → ℤˣ) → E) :
+    ∫ x, f x ∂Measure.count.tilted (G.isingEnergy h J) =
+      ∫ y, f (fun v => y (φ.symm v)) ∂Measure.count.tilted
+        (H.isingEnergy (fun w => h (φ w)) fun e => J (e.map φ)) := by
+  classical
+  rw [integral_count_tilted_equiv (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ)) (G.isingEnergy h J) f]
+  have hE : ∀ y : W → ℤˣ, G.isingEnergy h J (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ) y) =
+      H.isingEnergy (fun w => h (φ w)) (fun e => J (e.map φ)) y := fun y => by
+    rw [G.isingEnergy_iso φ]
+    congr
+    funext w
+    exact congrArg y (φ.symm_apply_apply w)
+  simp only [hE]
+  rfl
+
 /-- **Boundary conditions are boundary fields.** Fixing the spins outside `S` to `z` gives, up to
 a constant factor, the Ising model on the graph induced on `S`, whose field at `i` is increased by
 `∑ J s(i, k) z k` over the neighbours `k` of `i` outside `S`. -/

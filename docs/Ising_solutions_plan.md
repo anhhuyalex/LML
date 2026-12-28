@@ -313,9 +313,16 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     sharpness for `isingCriticalBeta`.
   - [x] Lemma 2.6 for arbitrary couplings `J + t J'` and nonnegative fields, and volume monotonicity of
     correlations on any graph (`IsingVolume.lean`).
-  - [ ] Duplicate: `integral_tilted_isingEnergy_comap` (constant coupling, pairs of spins) is the case of a
-    relabelling of `isingEnergy_iso` with `integral_count_tilted_equiv`; `IsingVolume.lean` does it for any
-    couplings, fields and observables. State the general relabelling lemma and derive both.
+  - [x] Duplicate: `integral_tilted_isingEnergy_comap` now follows from the general relabelling lemma
+    `SimpleGraph.integral_tilted_isingEnergy_iso` (any couplings, fields and Banach-valued observables).
+  - [ ] `IsingVolume.lean` still relabels by hand where it could use that lemma.
+  - [x] Sharpness criterion on vertex-transitive graphs, both sides (`IsingSharpness.lean`). Kept: one constant
+    coupling and field (the flux and the differential inequality are stated for them), and vertex-transitivity
+    (quasi-transitive graphs need a flux at each orbit; no caller). `DecidableEq` on the sites is used for the
+    finite sets.
+  - [ ] Next, on `latticeGraph d`: translate the two bounds into the pressure (quadratic in `h` when some flux
+    is below `1`, at least `c h / 2` when all are at least `1`), and conclude sharpness for Tau Ceti's
+    `isingCriticalBeta`.
   - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with

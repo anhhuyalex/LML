@@ -1596,6 +1596,86 @@ $\sigma \in \{-1, 1\}^\iota$.
   dominated convergence the error vanishes.
 \end{proof}
 
+\begin{lemma}[Relabelling the Ising model]
+  \label{lem:ising_relabel}
+  \lean{SimpleGraph.integral_tilted_isingEnergy_iso}
+  \leanok
+  Let $\varphi : H \to G$ be an isomorphism of finite graphs. The Gibbs expectation of $f$ under the
+  Ising measure of $G$, with fields $h$ and couplings $J$, is the expectation of
+  $\tau \mapsto f(\tau \circ \varphi^{-1})$ under that of $H$ with fields $h \circ \varphi$ and
+  couplings $J \circ \varphi$.
+\end{lemma}
+\begin{proof}\leanok
+  The energy of $\sigma$ on $G$ is the energy of $\sigma \circ \varphi$ on $H$.
+\end{proof}
+
+\begin{theorem}[Simon--Lieb for the magnetization]
+  \label{thm:ising_simon_lieb_magnetization}
+  \lean{SimpleGraph.integral_spin_le_sum_boundary_isingEnergy}
+  \leanok
+  Let $h \ge 0$, $J \ge 0$, $S$ a finite set and $a \in S$. Then
+  \[
+    \langle\sigma_a\rangle \le \sum_{x \in S} \langle\sigma_a\sigma_x\rangle_{S,0}
+      \Big(h_x + \sum_{y \notin S,\, y \sim x} J_{xy}\langle\sigma_y\rangle\Big).
+  \]
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:current_simon_lieb}
+  As for the pair correlation, with the ghost site in place of the second spin.
+\end{proof}
+
+\begin{theorem}[Small flux bounds the magnetization]
+  \label{thm:ising_small_flux}
+  \lean{SimpleGraph.integral_spin_le_div_induce}
+  \leanok
+  Around every site $a$ let $S_a \ni a$ have at most $N$ sites and flux at most $q < 1$. Then in
+  every finite volume with a constant field $h \ge 0$, every magnetization is at most $Nh/(1-q)$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_simon_lieb_magnetization, lem:ising_correlation_inside}
+  Apply the inequality at a site of largest magnetization $M$: it gives $M \le Nh + qM$.
+\end{proof}
+
+\begin{lemma}[The flux under automorphisms]
+  \label{lem:ising_flux_invariant}
+  \lean{SimpleGraph.sum_flux_map_iso}
+  \leanok
+  For an automorphism $\psi$ of a locally finite graph, the flux of $\psi(S)$ around $\psi(o)$ is the
+  flux of $S$ around $o$.
+\end{lemma}
+\begin{proof}\leanok
+  \uses{lem:ising_relabel}
+  $\psi$ identifies the two induced models and their bonds leaving the set.
+\end{proof}
+
+\begin{theorem}[Small flux on a vertex-transitive graph]
+  \label{thm:ising_transitive_small_flux}
+  \lean{SimpleGraph.integral_spin_le_div_of_flux_lt_one}
+  \leanok
+  On a locally finite vertex-transitive graph, if one finite $S \ni o$ has
+  $\varphi_\beta(S) < 1$, then every finite-volume magnetization with field $h \ge 0$ is at most
+  $|S| h / (1 - \varphi_\beta(S))$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_small_flux, lem:ising_flux_invariant}
+  Take for $S_a$ a translate of $S$.
+\end{proof}
+
+\begin{theorem}[Large flux on a vertex-transitive graph]
+  \label{thm:ising_transitive_large_flux}
+  \lean{SimpleGraph.exists_lt_integral_spin_of_one_le_flux}
+  \leanok
+  On a countable, locally finite, vertex-transitive graph let $\varphi_\beta(S) \ge 1$ for every
+  finite $S \ni o$ and $\beta \in [\beta_1,\beta_2]$, with $\beta_1 > 0$, and let $h > 0$ and
+  $c^2 (1 + L) < L$, where $L = \log(\beta_2/\beta_1)$. Then some finite volume has magnetization at
+  $o$ greater than $c$ at $\beta_2$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_magnetization_lower, lem:ising_relabel}
+  Otherwise the supremum $m$ of the magnetizations at $o$ is at most $c$. By transitivity it bounds
+  the magnetizations at every site, and $(1-m^2)L \le m^2$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
