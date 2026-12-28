@@ -6,10 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Section 5.5, free energy: effective energy and marginalization

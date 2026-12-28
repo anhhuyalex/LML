@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonMinimizerDerivatives
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The upper bound for the Ising perceptron (Proposition 5.1)
@@ -438,47 +440,15 @@ theorem eventually_integral_isingPatternFreeEnergy_le_stepPath {k : ℕ} {ζ q :
         ∂patternSeqLaw[typedPatternLaw[ν, N]] ≤
         α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν + (isingEntropy (stepPath k ζ q)).toReal + η :=
           by
-  rcases Nat.exists_eq_succ_of_ne_zero (by have := hq.one_le; omega : k ≠ 0) with ⟨r, rfl⟩
-  let ζ' : ℕ → ℝ := fun p => ζ (p + 1)
-  let q' : Fin (r + 1) → ℝ := fun i => q (i.val + 1)
-  have hζ0 : ∀ p < r, 0 < ζ' p := fun p hp => by
-    rw [← hq.weight_zero]
-    exact hq.strictMonoOn_weight (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hζ1 : ∀ p < r, ζ' p < 1 := fun p hp => by
-    rw [← hq.weight_last]
-    exact hq.strictMonoOn_weight (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hmono : StrictMonoOn ζ' (Set.Iio r) := fun a ha b hb hab =>
-    hq.strictMonoOn_weight (mem_Iic.2 (by rw [Set.mem_Iio] at ha; omega))
-      (mem_Iic.2 (by rw [Set.mem_Iio] at hb; omega)) (by omega)
-  have hq0 : 0 ≤ q' 0 := hq.value_nonneg (by omega)
-  have hqm : Monotone q' := fun a b hab =>
-    hq.monotoneOn_value (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hql' : q' (Fin.last r) < 1 := hql
-  have hζ_eq : ∀ i ≤ r + 1, cascadePartition[r, ζ'] i = ζ i := fun i hi => by
-    rcases eq_or_ne i 0 with rfl | hi0
-    · simpa using hq.weight_zero.symm
-    · rcases hi.eq_or_lt with rfl | hilt
-      · simpa using hq.weight_last.symm
-      · simp [hi0, show i ≤ r by omega, ζ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
-  have hq_eq : ∀ i ≤ r + 1, extendFieldPath q' i = q i := fun i hi => by
-    rcases eq_or_ne i 0 with rfl | hi0
-    · simpa [extendFieldPath_zero] using hq.value_zero.symm
-    · simp only [extendFieldPath, hi0, ↓reduceIte, hi, ↓reduceDIte, q',
-        Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
-  have hpath : stepPath (r + 1) cascadePartition[r, ζ'] (extendFieldPath q') =
-      stepPath (r + 1) ζ q := by
-    funext u
-    simp only [stepPath_def]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_range.1 hi
-    rw [show (if i = 0 then (0 : ℝ) else if i ≤ r then ζ' (i - 1) else 1) = ζ i from hζ_eq i hi'.le,
-      hq_eq i hi'.le, hq_eq (i + 1) hi']
+  obtain ⟨r, ζ', q', hζ0, hζ1, hmono, hqm, hq0, hql', hpath⟩ := hq.exists_cascadePartition
+  have hq0 : 0 ≤ q' 0 := hq0 ▸ hq.value_nonneg hq.one_le
+  have hql' : q' (Fin.last r) < 1 := hql' ▸ hql
+  have hst := isStepPath_extendFieldPath hζ0 hζ1 hmono hq0 hqm
   have hrec (θ : Θ) : stepPathRecursion (f θ) 1 (r + 1) cascadePartition[r, ζ']
-      (extendFieldPath q') = stepPathRecursion (f θ) 1 (r + 1) ζ q := by
-    have hst := isStepPath_extendFieldPath hζ0 hζ1 hmono hq0 hqm
-    exact stepPathRecursion_eq_of_ae_eq hf.of_uncurry_left
-      (isBigO_one_add_abs_of_forall_abs_le (hC θ)) hst hq
-      (by rw [hq_eq (r + 1) le_rfl]; exact hql.le) hql.le (ae_of_all _ fun u => congrFun hpath u)
+      (extendFieldPath q') = stepPathRecursion (f θ) 1 k ζ q :=
+    stepPathRecursion_eq_of_ae_eq hf.of_uncurry_left (isBigO_one_add_abs_of_forall_abs_le (hC θ))
+      hst hq ((extendFieldPath_succ q' (Fin.last r)).trans_le hql'.le) hql.le
+        (ae_of_all _ fun u => congrFun hpath u)
   simp only [← hpath, ← hrec]
   exact eventually_integral_isingPatternFreeEnergy_le_cascade_stepPath hζ0 hζ1 hmono hq0 hqm hql'
     (hpath ▸ hS) hf hC hα hM hη
@@ -513,8 +483,8 @@ theorem eventually_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (
         ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
           isingEntropy (stepPath k ζ q)) <
         ((randomPerceptronParisiValue ν f α + ε / 2 : ℝ) : EReal) := by
-      rw [iInf_isStepPath_lt_one_eq_random hf hC α,
-        ← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hαpos.le]
+      rw [← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue_eq_iInf_lt_one
+        (ae_of_all _ fun θ => isBigO_one_add_abs_of_forall_abs_le (hC θ)) hαpos.le]
       exact EReal.coe_lt_coe_iff.2 (by linarith)
     simp only [iInf_lt_iff] at hlt
     obtain ⟨k, ζ, q, hq, hql, hval⟩ := hlt

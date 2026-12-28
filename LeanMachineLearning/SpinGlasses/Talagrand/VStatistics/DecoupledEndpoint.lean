@@ -7,10 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Section 5.5, free energy: the endpoint `t = 0` of the interpolating system

@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # The free energy of a perturbed Hamiltonian

@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # A potential with an averaged Gaussian variable in its argument

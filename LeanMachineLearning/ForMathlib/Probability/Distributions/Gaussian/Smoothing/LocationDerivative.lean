@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The derivative of a Gaussian average in its location

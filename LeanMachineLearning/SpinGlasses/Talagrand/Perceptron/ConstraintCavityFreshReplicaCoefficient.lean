@@ -6,10 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Count.Basic
 
 /-!
 # The coefficient of the fresh replica in Eq. (2.41)

@@ -10,6 +10,10 @@ import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)

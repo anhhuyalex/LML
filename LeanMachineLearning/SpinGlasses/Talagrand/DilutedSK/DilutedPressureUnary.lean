@@ -11,6 +11,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # Pressure of the diluted model with unary clauses

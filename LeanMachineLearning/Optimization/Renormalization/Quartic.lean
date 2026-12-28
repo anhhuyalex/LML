@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Perturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Symmetric quartic Gaussian perturbations

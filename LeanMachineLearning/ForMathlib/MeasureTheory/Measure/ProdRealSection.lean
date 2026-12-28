@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # The probability of an event of a product space from its sections

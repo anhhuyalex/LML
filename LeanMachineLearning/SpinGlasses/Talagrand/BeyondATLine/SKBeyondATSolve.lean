@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATRows
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 
 /-!
 # Solving the covariance system beyond the Almeida--Thouless line

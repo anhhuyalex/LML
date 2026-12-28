@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalSecondMomentBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The field functional at a fixed magnetization, for all partitions
@@ -236,11 +237,11 @@ theorem stepPathConjugate_magnetizationFieldFunctional_eq_of_tendsto {T' C c e' 
   obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2
   refine stepPathConjugate_eq_of_tendsto (T := 1 ^ 2)
-    (fun n => isStepPathVariation_magnetizationFieldFunctional (hmn n)) (fun {k ζ g} hg => ?_)
+    (fun n => isStepPathVariation_magnetizationFieldFunctional (hmn n))
+    (fun {k ζ g} _ => ((continuousOn_magnetizationFieldFunctional k ζ g).continuousAt
+      (isOpen_Ioo.mem_nhds hm)).tendsto.comp hslope)
     hh hC (fun n i => parisiDerivSecondMoment_le h1 h2 _ _ _ _ _) hp hpm hlim
     (fun D => (hD D).congr fun n => ?_) ha hH hc1 ?_
-  · exact tendsto_sub_nhds_zero_iff.1 (tendsto_magnetizationFieldFunctional_sub (fun _ => hg)
-      (fun _ => le_rfl) hm hmn hslope)
   · simp only [stepPathVariation_def, he']
   · simpa using hc1.sub (tendsto_magnetizationFieldFunctional_sub hh hC hm hmn hslope)
 

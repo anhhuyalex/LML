@@ -1761,6 +1761,8 @@ Theorem~\ref{thm:pp:partition-invariant-variation} applies.
         SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_zero,
         SpinGlasses.magnetizationFieldFunctional_sub_le,
         SpinGlasses.tendsto_magnetizationFieldFunctional_sub,
+        SpinGlasses.concaveOn_magnetizationFieldFunctional,
+        SpinGlasses.continuousOn_magnetizationFieldFunctional,
         SpinGlasses.sq_deriv_parisiRecursion_log_cosh_le}
   \leanok
   \uses{thm:pp:magnetization-functional, thm:pp:magnetization-concavity, thm:pp:overlap-partition, thm:pp:partition-invariant-variation}
@@ -1774,7 +1776,7 @@ $\rho_{i+1}(h,e_m(h))$ depend only on $h$ as a function almost everywhere. So th
 Theorem~\ref{thm:pp:partition-invariant-variation} hold for $L=G_m$ and $\rho_h=\rho_{h,m}$, and $S^m$ is its conjugate.
 \item $S^0=S$.
 \item $G_m(h)-G_{m'}(h)\le|e_{m'}(h)|\,|m'-m|$ for $m,m'\in(-1,1)$. So if $m_n\to m$ in $(-1,1)$ and the paths $h_n$ are
-uniformly bounded, then $G_{m_n}(h_n)-G_m(h_n)\to0$.
+uniformly bounded, then $G_{m_n}(h_n)-G_m(h_n)\to0$. For a fixed $h$ the function $m\mapsto G_m(h)$ is concave, and so continuous, on $(-1,1)$.
 \item If $h_k\le C$, then $\big((U_0^h)'(e)\big)^2\le1-e^{-C}(1-\tanh^2e)$ for every $e$.
 \end{enumerate}
 \end{theorem}
@@ -1784,7 +1786,7 @@ uniformly bounded, then $G_{m_n}(h_n)-G_m(h_n)\to0$.
 Theorem~\ref{thm:pp:field-functional}(2). So for two equal paths the functions $U_0^h$ differ by a constant and have the same
 slope, and $e_m$ is the same. The coefficients are equal by Theorem~\ref{thm:pp:overlap-partition}(2) for this terminal
 function. (2) $G_0=\ell$. (3) Insert the field $e_{m'}(h)$ in the infimum that defines $G_m(h)$. The fields are bounded by
-Theorem~\ref{thm:pp:magnetization-functional}. (4) By Jensen's inequality the square of the slope is at most the second
+Theorem~\ref{thm:pp:magnetization-functional}. The function $G_m(h)$ is an infimum of affine functions of $m$, so it is concave. (4) By Jensen's inequality the square of the slope is at most the second
 moment of $\tanh$ at the last level. This is at most $1-e^{-h_k}(1-\tanh^2e)$, because Gaussian smoothing with the total
 variance $h_k$ multiplies the mean of $1-\tanh^2$ by at least $e^{-h_k}$ (\texttt{parisiDerivSecondMoment\_log\_cosh\_le} in Lean).
 \end{proof}
@@ -1895,6 +1897,9 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
 
 \begin{theorem}[The variational formula over monotone paths]\label{thm:pp:monotone-formula}
   \lean{SpinGlasses.isingEntropy_eq_iSup_isMonotonePath,
+        SpinGlasses.IsPathContinuous.iInf_isStepPath_lt_one_eq_iInf_isMonotonePath,
+        SpinGlasses.IsPathContinuous.iInf_isStepPath_eq_iInf_isMonotonePath,
+        SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt,
         SpinGlasses.iInf_isMonotonePath_eq,
         SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath}
   \leanok
@@ -1905,6 +1910,7 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
 \item Let $q$ be integrable and bounded on $(0,1)$. Then $S(q)$ is also the supremum of $\ell(h)+\frac12\int_0^1h(u)q(u)\,du$ over all bounded monotone paths $h$.
 \item Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over all nondecreasing $q:(0,1)\to[0,1]$ is equal to the infimum over step paths. So
 $\mathscr P_f(\alpha)$ is the number in (2.9).
+\item The first term can be any function $W$ of the monotone paths with values in $[0,1]$ such that $W(q_n)\to W(q)$ if $q_n\to q$ almost everywhere, and $S$ can be the conjugate $\sup_h(L(h)+\frac12\int hq)$ of any functional $L$ of step paths. The infimum of $W+S$ is the same over all monotone paths, over step paths, and over step paths with values less than $1$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1912,6 +1918,32 @@ $\mathscr P_f(\alpha)$ is the number in (2.9).
 (1) Let $p_n\to h$ be step paths. Then $\ell(p_n)+\frac12\int p_nq\to\ell(h)+\frac12\int hq$, because $q$ is bounded. Each term is at most $S(q)$.
 (2) Let $q$ be a monotone path with values in $[0,1]$, and let $S(q)<\infty$. Let $p_n\le q$ be step paths with $p_n\to q$. Then $S(p_n)\le S(q)$ by Theorem~\ref{thm:pp:entropy}, and $V_f(p_n)\to V_f(q)$. So the infimum over step
 paths is at most $\lim_n(\alpha V_f(p_n)+S(q))$. The other inequality holds because step paths are monotone paths with the same value.
+(3) The argument for (2) uses only the continuity of the first term and that $S$ is nondecreasing. To get values less than $1$ replace $p_n$ by $c_np_n$ with $c_n<1$ and $c_n\to1$. The Lean proof of Theorem~\ref{thm:pp:below-one} uses (3).
+\end{proof}
+
+\begin{theorem}[The conjugate below a lower bound of the first variation]\label{thm:pp:conjugate-above-level}
+  \lean{SpinGlasses.IsStepPathVariation.stepPathConjugate_max_eq,
+        SpinGlasses.sq_le_fieldDerivSecondMomentWithField_magnetizationField,
+        SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_max_sq,
+        SpinGlasses.IsStepPath.mul,
+        SpinGlasses.IsStepPath.exists_eq_ite_le,
+        SpinGlasses.stepPathConjugate_ne_bot}
+  \leanok
+  \uses{thm:pp:partition-invariant-variation, thm:pp:magnetization-partitions, def:pp:monotone-path}
+\litsource{No source found for this form}
+Let $L$ be a functional of step paths with ordered first variation $\rho$ as in Theorem~\ref{thm:pp:partition-invariant-variation}, and let $S(q)=\sup_h(L(h)+\frac12\int_0^1hq)$ be its conjugate. Suppose that $\rho_h\ge c$ on $[0,1)$ for every step path $h$. Then $S(\max(q,c))=S(q)$ for every bounded monotone path $q$.
+
+For $L=G_m$ with $m\in(-1,1)$ the assumption holds with $c=m^2$. So $S^m(\max(q,m^2))=S^m(q)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The conjugate is nondecreasing, so only $S(\max(q,c))\le S(q)$ has to be proved. Let $h$ be a step path, and let $g=h$ where $q>c$ and $g=0$ elsewhere. Since $q$ is monotone, $g$ is again a step path, up to one point. The supporting inequality at $g$ gives
+\[
+ L(h)\le L(g)-\tfrac12\int_0^1(h-g)\rho_g\le L(g)-\tfrac12\,c\int_0^1(h-g),
+\]
+because $h\ge g$. The integral on the right is over the points with $q\le c$, and there $\max(q,c)=c$. So $L(h)+\frac12\int h\max(q,c)\le L(g)+\frac12\int gq\le S(q)$.
+
+For $G_m$ the values of $\rho_h$ are second moments that are nondecreasing in the level. The value at the level $0$ is the square of the slope of the recursion at the field $e_m(h)$, which is $m^2$.
 \end{proof}
 
 \section{The free energy with finitely many spins}\label{sec:pp:finite}
@@ -4284,7 +4316,7 @@ The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2
 \begin{theorem}[The limit for general patterns]\label{thm:pp:pattern-universality}
   \lean{SpinGlasses.tendsto_integral_perceptronFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments,
-        SpinGlasses.memLp_two_and_variance_perceptronFreeEnergy_le,
+        SpinGlasses.memLp_two_perceptronFreeEnergy_of_abs_le,
         MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance,
         SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments,
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_moments,
@@ -4416,8 +4448,6 @@ If $\nu$ is a point mass, or if $u_\theta$ does not depend on $\theta$, this is 
         SpinGlasses.randomPerceptronParisiValue_def,
         SpinGlasses.randomPerceptronParisiValue_const,
         SpinGlasses.randomPerceptronParisiValue_map,
-        SpinGlasses.randomPerceptronParisiValue_le_add_isingEntropy,
-        SpinGlasses.iInf_isStepPath_lt_one_eq_random,
         SpinGlasses.integral_monotonePathRecursion_le_of_forall_node}
   \leanok
   \uses{def:pp:functionals, thm:pp:monotone-formula}
@@ -4427,7 +4457,7 @@ Let
 \[
  \mathscr P_{\nu,u}(\alpha)=\inf_q\Big(\alpha\int V_{u_\theta}(q)\,\nu(d\theta)+S(q)\Big),
 \]
-over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $\mathscr P_{\nu,u}=\mathscr P_f$. For bounded $u$ the infimum over the paths with $q_k<1$ is the same, and $\mathscr P_{\nu,u}(\alpha)\le\alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)$ for every nondecreasing path $p$ with values in $[0,1]$ and $S(p)<\infty$, if $\alpha\ge0$.
+over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $\mathscr P_{\nu,u}=\mathscr P_f$.
 \end{definition}
 
 \begin{theorem}[The upper bound for random functions]\label{thm:pp:random-upper}
@@ -4518,7 +4548,6 @@ This holds for almost every sequence of independent types with the law $\nu$, by
 
 \begin{theorem}[Limiting overlaps for finitely many functions]\label{thm:pp:random-limiting-overlaps}
   \lean{SpinGlasses.tendsto_measureReal_familyOverlapLaw_mem_and_typedIncrement_le,
-        SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue,
         SpinGlasses.exists_sizes_forall_limiting_family_overlap_isMinimizer,
         SpinGlasses.exists_sizes_forall_tendsto_familyOverlapLaw_of_unique}
   \leanok
@@ -4559,6 +4588,29 @@ For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these
  \alpha\,\mathbb E\,u_\theta(G)\le\mathscr P_{\nu,u}(\alpha)\le\alpha\,\mathbb E_\theta\log\mathbb E_G\,e^{u_\theta(G)} .
 \]
 \end{definition}
+
+\begin{theorem}[The variational formula over monotone paths for random functions]\label{thm:pp:random-monotone}
+  \lean{SpinGlasses.IsIntegrableActivation.of_finite,
+        SpinGlasses.IsIntegrableActivation.isPathContinuous_integral_monotonePathRecursion,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_stepPath,
+        SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath,
+        SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue_eq_iInf_lt_one,
+        SpinGlasses.IsIntegrableActivation.randomPerceptronParisiValue_le_add_isingEntropy,
+        SpinGlasses.IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue}
+  \leanok
+  \uses{def:pp:random-integrable, thm:pp:monotone-formula, thm:pp:minimizer-exists}
+\litsource{No source found for random functions; for one function OpenAI 2026, Theorem~2.3, (2.9), and
+Corollary~3.3}
+Let $u$ satisfy~(\ref{eq:pp:random-conditions}), let almost every $u_\theta$ have linear growth, and let $\alpha\ge0$. The growth constants may depend on $\theta$. Then $\mathscr P_{\nu,u}(\alpha)$ is the infimum of
+\[
+ \alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)
+\]
+over all nondecreasing $p:(0,1)\to[0,1]$, and also over the step paths with values less than $1$. The infimum over the nondecreasing paths is attained. The conditions hold for finitely many measurable functions of linear growth.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p_n\to p$ almost everywhere. For almost every $\theta$ we have $V_{u_\theta}(p_n)\to V_{u_\theta}(p)$, because $u_\theta$ has linear growth. All these numbers lie between $\mathbb E_G\,u_\theta(G)$ and $\log\mathbb E_G\,e^{u_\theta(G)}$, which are integrable for $\nu$. So the integrals converge by dominated convergence, and Theorem~\ref{thm:pp:monotone-formula}(3) applies. A minimizer exists by Theorem~\ref{thm:pp:minimizer-exists}, which uses only the continuity of the first term.
+\end{proof}
 
 \begin{theorem}[Replacement of a random function]\label{thm:pp:random-replacement}
   \lean{SpinGlasses.IsActivationReplacement,
@@ -4603,15 +4655,16 @@ By Lemma~\ref{lem:pp:integrable-recursion}(1), $|V_{u_\theta}(q)|\le\mathbb E_G|
 \begin{lemma}[Approximation by finitely many functions]\label{lem:pp:finite-labels}
   \lean{MeasureTheory.exists_seq_forall_exists_integral_norm_sub_lt,
         MeasureTheory.exists_measurable_label_integral_integral_norm_sub_le,
-        SpinGlasses.exists_contDiff_abs_le_integral_abs_sub_lt}
+        MeasureTheory.exists_contDiff_norm_le_integral_norm_sub_lt,
+        MeasureTheory.exists_measurable_label_contDiff_integral_integral_norm_sub_le}
   \leanok
   \uses{lem:pp:smooth-approximation}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:random-limit}}
-Let $|u|\le B$ and $\varepsilon>0$. There are finitely many functions $\psi_0,\dots,\psi_K\in C^3_c(\mathbb R)$ with $|\psi_j|\le B$ and a measurable map $\tau:\Theta\to\{0,\dots,K\}$ such that $\mathbb E\,|u_\theta(G)-\psi_{\tau(\theta)}(G)|\le\varepsilon$.
+Let $|u|\le B$ and $\varepsilon>0$. There are finitely many functions $\psi_0,\dots,\psi_K\in C^\infty_c(\mathbb R)$ with $|\psi_j|\le B$ and a measurable map $\tau:\Theta\to\{0,\dots,K\}$ such that $\mathbb E\,|u_\theta(G)-\psi_{\tau(\theta)}(G)|\le\varepsilon$.
 \end{lemma}
 \begin{proof}
   \leanok
-The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\psi_j)$ in the set of all $\psi\in C_c^3$ with $|\psi|\le B$ that is dense in this set for the distance of $L^1$. Every bounded function $u_\theta$ is a limit in $L^1$ of functions of this set. Let $m(\theta)$ be the first index $j$ with $\mathbb E_G|u_\theta(G)-\psi_j(G)|<\varepsilon/2$. It is a measurable function of $\theta$. Put $\tau(\theta)=m(\theta)$ if $m(\theta)\le K$, and $\tau(\theta)=0$ otherwise. Then the mean in the claim is at most $\varepsilon/2+2B\,\nu(m>K)$, which is at most $\varepsilon$ for large $K$.
+The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\psi_j)$ in the set of all $\psi\in C_c^\infty$ with $|\psi|\le B$ that is dense in this set for the distance of $L^1$. Every bounded function $u_\theta$ is a limit in $L^1$ of functions of this set. Let $m(\theta)$ be the first index $j$ with $\mathbb E_G|u_\theta(G)-\psi_j(G)|<\varepsilon/2$. It is a measurable function of $\theta$. Put $\tau(\theta)=m(\theta)$ if $m(\theta)\le K$, and $\tau(\theta)=0$ otherwise. Then the mean in the claim is at most $\varepsilon/2+2B\,\nu(m>K)$, which is at most $\varepsilon$ for large $K$.
 \end{proof}
 
 \begin{theorem}[The Parisi formula for random activation functions]\label{thm:pp:random-limit}
@@ -4650,8 +4703,7 @@ Use this three times: for bounded $u$ with Lemma~\ref{lem:pp:finite-labels} and 
 \begin{lemma}[Linear growth with random constants]\label{lem:pp:random-linear-growth}
   \lean{SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs,
         SpinGlasses.IsIntegrableActivation.of_lipschitzWith,
-        SpinGlasses.integrable_exp_abs_uncurry_of_abs_le,
-        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le}
+        SpinGlasses.integrable_exp_abs_uncurry_of_abs_le}
   \leanok
   \uses{def:pp:random-integrable}
 \litsource{No source found; it compares the hypotheses of Theorem~\ref{thm:pp:random-limit} with those of Fu
@@ -4682,21 +4734,53 @@ and both bounds are integrable.
 This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which does not depend on $\theta$.
 \end{proof}
 
+\begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}
+  \lean{SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral,
+        SpinGlasses.memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le,
+        SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le,
+        SpinGlasses.min_loss_eq_neg_max,
+        SpinGlasses.isingPatternFreeEnergy_neg_mul,
+        SpinGlasses.inv_mul_log_card_configurations_le,
+        SpinGlasses.integrable_log_sum_exp_neg_loss,
+        SpinGlasses.tendsto_integral_abs_log_sum_exp_neg_loss_sub,
+        SpinGlasses.neg_inv_mul_sub_iInf_mem_Icc,
+        SpinGlasses.tendsto_integral_abs_min_sum_sub_iInf,
+        SpinGlasses.tendsto_integral_abs_min_sum_sub_iInf_of_abs_le}
+  \leanok
+  \uses{thm:pp:independent-terms, thm:sg:zerotemp-l1}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:independent-terms}
+and~\ref{thm:sg:zerotemp-l1}}
+For every $N$ let $x_1,\dots,x_{M_N}$ be independent random points with a common law on any space, and let a point $x$ give the loss $U_N(\sigma,x)$ to $\sigma\in\{-1,1\}^N$. For $\beta>0$ put
+\[
+ p_{N,\beta}=\frac1N\log\Big(2^{-N}\sum_\sigma\exp\Big(-\beta\sum_{a\le M_N}U_N(\sigma,x_a)\Big)\Big),\qquad
+ L_N=\frac1N\min_\sigma\sum_{a\le M_N}U_N(\sigma,x_a).
+\]
+\begin{enumerate}
+\item Let every $p_{N,\beta}$ be integrable for large $N$, and let $\mathbb E|p_{N,\beta}-P(\beta)|\to0$ for every $\beta>0$. Put $L=\inf_{\beta>0}(-P(\beta)/\beta)$. Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for every $\beta>0$.
+\item Let $U_N$ be measurable with $|U_N|\le B$ for all $N$, and let $M_N/N$ converge. Then it is enough that $\mathbb E\,p_{N,\beta}\to P(\beta)$ for every $\beta>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Put $H_N(\sigma)=-\sum_{a\le M_N}U_N(\sigma,x_a)$, so that $L_N=-N^{-1}\max_\sigma H_N(\sigma)$. By definition $N^{-1}\log\sum_\sigma e^{\beta H_N(\sigma)}=p_{N,\beta}+\log2$, and this converges in $L^1$ to $F(\beta)=P(\beta)+\log2$. Theorem~\ref{thm:sg:zerotemp-l1} with $c_N=1/N$ and $C=\log2$ shows that $L_N\to-E_0$ in $L^1$, and $0\le F(\beta)/\beta-E_0\le(\log2)/\beta$. The last bounds are the same as
+\[
+ 0\le-\frac{P(\beta)}\beta+E_0\le\frac{\log2}\beta .
+\]
+Let $\beta\to\infty$ to see that $-E_0=L$.
+
+(2) Leaving out one point changes $Np_{N,\beta}$ by at most $\beta B$. By the inequality of Efron and Stein the variance of $p_{N,\beta}$ is at most $M_NN^{-2}(\beta B)^2$, which tends to $0$. So the convergence of the means implies the convergence in mean square, and hence in $L^1$. Use (1).
+\end{proof}
+
 \begin{theorem}[The minimal training loss with random labels]\label{thm:pp:min-loss}
   \lean{SpinGlasses.tendsto_integral_abs_min_loss_sub,
         SpinGlasses.tendsto_measureReal_min_loss_sub,
         SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_iInf_mem_Icc,
-        SpinGlasses.min_loss_eq_neg_max,
-        SpinGlasses.isingPatternFreeEnergy_neg_mul_loss,
-        SpinGlasses.IsIntegrableActivation.integrable_log_sum_exp_neg_loss,
-        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_log_sum_exp_neg_loss_sub,
-        SpinGlasses.inv_mul_log_card_configurations_le,
-        SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_neg_iInf_mem_Icc,
         SpinGlasses.IsIntegrableActivation.neg_mul_of_le}
   \leanok
-  \uses{def:pp:random-value, def:pp:random-integrable, thm:pp:random-limit, thm:sg:zerotemp-l1}
+  \uses{def:pp:random-value, def:pp:random-integrable, thm:pp:random-limit, thm:pp:min-loss-general}
 \litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:random-limit}
-and~\ref{thm:sg:zerotemp-l1}}
+and~\ref{thm:pp:min-loss-general}}
 Let $\ell:\Theta\times\mathbb R\to\mathbb R$, $(\theta,y)\mapsto\ell_\theta(y)$ be a loss, not necessarily convex, such that for every $\beta>0$ the functions $u=-\beta\ell$ satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Put
 \[
  L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell_{\theta_a}\big(N^{-1/2}\sigma\cdot x_a\big),
@@ -4711,15 +4795,7 @@ The condition on $\ell$ holds if $\ell$ is jointly measurable, $\mathbb E|\ell_\
 \end{theorem}
 \begin{proof}
   \leanok
-Put $H_N(\sigma)=-\sum_{a\le M_N}\ell_{\theta_a}(N^{-1/2}\sigma\cdot x_a)$, so that $L_N=-N^{-1}\max_\sigma H_N(\sigma)$. By definition,
-\[
- \frac1N\log\sum_\sigma e^{\beta H_N(\sigma)}=p_N(-\beta\ell)+\log2 ,
-\]
-and this converges in $L^1$ to $F(\beta)=\mathscr P_{\nu,-\beta\ell}(\alpha)+\log2$ by Theorem~\ref{thm:pp:random-limit}. Theorem~\ref{thm:sg:zerotemp-l1} with $c_N=1/N$ and $C=\log2$ shows that $L_N\to-E_0$ in $L^1$, and $0\le F(\beta)/\beta-E_0\le(\log2)/\beta$. The last bounds are the same as
-\[
- 0\le-\frac1\beta\,\mathscr P_{\nu,-\beta\ell}(\alpha)+E_0\le\frac{\log2}\beta .
-\]
-Let $\beta\to\infty$ to see that $-E_0=L$.
+The loss of the example $(\theta,x)$ is $U_N(\sigma,(\theta,x))=\ell_\theta(N^{-1/2}\sigma\cdot x)$, and $p_{N,\beta}=p_N(-\beta\ell)$ converges in $L^1$ to $\mathscr P_{\nu,-\beta\ell}(\alpha)$ by Theorem~\ref{thm:pp:random-limit}. So Theorem~\ref{thm:pp:min-loss-general}(1) applies.
 
 For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jensen's inequality $-\beta\,\mathbb E_G\,\ell_\theta(G)\le\log\mathbb E_G\,e^{-\beta\ell_\theta(G)}\le-\beta k(\theta)$ for almost every $\theta$, and both bounds are integrable.
 \end{proof}
@@ -4853,6 +4929,8 @@ Keep one good $u=u(\sigma)$ for every $\sigma$. Jensen's inequality for the Gibb
 \begin{theorem}[One more spin at finite size in the presence of a teacher]\label{thm:pp:teacher-spin-rotation}
   \lean{SpinGlasses.exists_forall_integral_teacher_spin_rotation_le,
         SpinGlasses.exists_units_rotation_slope_sq_le,
+        SpinGlasses.integrable_and_integrable_exp_sum_rotation_sub,
+        SpinGlasses.exists_forall_teacher_rotation_energy_bounds,
         SpinGlasses.exists_forall_teacher_spin_increment_subtype_le,
         ProbabilityTheory.exists_forall_abs_integral_sum_rotation_sub_le}
   \leanok
@@ -4950,6 +5028,73 @@ with an absolute constant $K$. The mean averages of an observable $|F|\le A$ of 
 (3) The covariances of the two perturbations differ by at most $K(|s'^2-s^2|+s^2/(N+1))$, and the mean of $\log\sum\exp$ of a Gaussian field is Lipschitz in the covariance and in the bias. The new overlap $R'$ satisfies $R'-R=(\varepsilon-R)/(N+1)$, so $(N+1)\psi(R')-N\psi(R)-q=(N+1)\big(\psi(R')-\psi(R)-\psi'(R)(R'-R)\big)$. This is at most $L(\varepsilon-R)^2/(N+1)\le4L/(N+1)$. Averages of replicas are Lipschitz in the covariance too. If two energies differ by at most $c$, the averages of $F+A\ge0$ differ by a factor of at most $e^{2nc}$.
 
 (4) Remove the configurations whose first $N$ spins are not in $S'$ (Lemma~\ref{lem:pp:restricted-replicas}). The others are the configurations $(\sigma,\varepsilon)$ with $\sigma\in S'$. Change the variables as in (2), use the assumption on $U'$, and apply the estimate for replicas in Theorem~\ref{thm:pp:teacher-spin-rotation}(1).
+\end{proof}
+
+\begin{theorem}[One more spin changes the free energy by a bounded amount]\label{thm:pp:teacher-bounded-increment}
+  \lean{SpinGlasses.exists_forall_abs_teacher_spin_increment_le,
+        SpinGlasses.integral_comp_rotation_le_integral_comp_residualEnergy,
+        SpinGlasses.integrable_and_abs_integral_log_sum_exp_rotation_sub_le,
+        SpinGlasses.exists_forall_teacher_spin_increment_bounds}
+  \leanok
+  \uses{thm:pp:teacher-spin-rotation, thm:pp:teacher-residual, thm:pp:restricted-increment}
+\litsource{No source found for this form; a rough version of OpenAI 2026, Lemma~7.1, for a spin in the presence of a teacher}
+Let $\rho<1$ and $r\ge0$, and let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}. Let $S$ be any nonempty set of configurations of $N$ spins that are different from the teacher and from its opposite. Let $U$ and $U'$ be integrable random energies of the systems with $N$ and $N+1$ spins that are independent of the $M$ patterns. Let $q(\sigma,\varepsilon)$ be numbers with $|q|\le r$, and suppose that for every nonrandom $h$ the means of $\log\sum\exp(U'+h)$ and of $\log\sum\exp(U+q+h)$ over $S\times\{\pm1\}$ differ by at most $\eta$. Let $F_N(S)$ be the mean of $\log\sum_{\sigma\in S}\exp(\sum_af_{t_a}(g_a(\sigma))+U(\sigma))$, and let $F_{N+1}(S\times\{\pm1\})$ be the same quantity for the system with $N+1$ spins and $U'$. There is a constant $C$ that depends only on the functions $f_\theta$, on $r$ and on $\rho$, such that for $2\le(1-\rho)N$ and $M\le rN$
+\[
+ F_{N+1}(S\times\{\pm1\})-F_N(S)\ge-(C+\eta).
+\]
+If the overlap with the teacher is at most $\rho$ in absolute value on $S$, then also $F_{N+1}(S\times\{\pm1\})-F_N(S)\le C+\eta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the change of variables in the proof of Theorem~\ref{thm:pp:teacher-spin-lower}(2), applied to $\log\sum\exp$ and to $-\log\sum\exp$, the quantity $F_{N+1}(S\times\{\pm1\})$ is, up to $\eta$, the mean of $\log\sum\exp(H+q+A)$. Here $H$ is the energy of the system with $N$ spins, and $A$ is the change of the energy of the patterns under the rotation. Fix the patterns of the smaller system. By the proof of Theorem~\ref{thm:pp:teacher-spin-rotation}(2), for every $\sigma$ there is a spin $\varepsilon$ for which the mean of $A(\sigma,\varepsilon)$ is at least $-C$, and for $|m(\sigma)|\le\rho$ the mean of $e^{A(\sigma,\varepsilon)}$ is at most $e^C$ for both spins. The two bounds follow from Jensen's inequality, as in the proof of Theorem~\ref{thm:pp:restricted-increment}.
+\end{proof}
+
+\begin{theorem}[The free energies for $N$ and $N+1$ spins, with a teacher]\label{thm:pp:teacher-free-energy-succ}
+  \lean{SpinGlasses.exists_forall_abs_teacher_free_energy_succ_sub_le,
+        SpinGlasses.exists_forall_teacher_spin_increment_bounds_of_overlap,
+        SpinGlasses.log_sum_exp_nonTeacher_succ_le,
+        SpinGlasses.abs_succ_mul_overlap_addSpin_sub_le,
+        SpinGlasses.exists_overlap_mem_Icc,
+        log_sum_exp_le_log_two_add_of_notMem_range}
+  \leanok
+  \uses{thm:pp:teacher-bounded-increment}
+\litsource{No source found for this form; for the perceptron without a teacher see OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\rho<1$, $r\ge0$, $L$ and $B$ be given. Let $\psi$ be a function with $|\psi|\le B$ on $[-1,1]$ that is Lipschitz there with the constant $L$. Suppose that there is a number $s_0$ such that
+\[
+ \psi(x)+2Kr+\log2+1\le\psi(s_0)\qquad\text{for }\rho<|x|\le1 .
+\]
+Let $F_N$ be the mean of $\log\sum_\sigma\exp(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\psi(R(\sigma)))$, where $\sigma$ runs over the configurations of $N$ spins that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. There is a constant $C$ that depends only on the functions $f_\theta$ and on $K$, $\rho$, $r$, $L$ and $B$, such that
+\[
+ |F_{N+1}-F_N|\le C
+\]
+if $2\le(1-\rho)N$, $2\le(\rho-|s_0|)N$, $8L\le N$ and $M\le rN$. Both systems have the same number $M$ of patterns.
+\end{theorem}
+\begin{proof}
+  \leanok
+One more spin changes the overlap by at most $2/(N+1)$, so it changes $N\psi(R)$ by at most $B+2L$. Theorem~\ref{thm:pp:teacher-bounded-increment} with $S$ the set of all configurations different from $\pm$ the teacher gives the lower bound, because the configurations $(\sigma,\varepsilon)$ with $\sigma\in S$ are among those of the system with $N+1$ spins.
+
+For the upper bound let $S$ be the set of configurations with $|R|\le\rho$. There is a configuration $\sigma_0$ of $N$ spins with $s_0\le R(\sigma_0)\le s_0+2/N$, and it is in $S$. The energy of the patterns is at most $KrN$ in absolute value. So the energy of a configuration whose first $N$ spins have an overlap larger than $\rho$ in absolute value is smaller than the energy of $\sigma_0$, with one of the two new spins, by at least $(N+1)\log2$. There are at most $2^{N+1}$ configurations. Hence the configurations $(\sigma,\varepsilon)$ with $\sigma\in S$ carry at least one half of the partition function of the system with $N+1$ spins, and the upper bound follows from Theorem~\ref{thm:pp:teacher-bounded-increment}, with the additional constant $\log2$.
+\end{proof}
+
+\begin{theorem}[The overlap with the teacher concentrates]\label{thm:pp:teacher-overlap-concentration}
+  \lean{SpinGlasses.tendsto_integral_integral_sq_overlap_teacher_sub_deriv,
+        SpinGlasses.teacher_free_energy_perturbation_bounds,
+        MeasureTheory.integral_integral_sq_sub_count_tilted_le}
+  \leanok
+  \uses{thm:sg:observable-near-derivative, thm:pp:teacher-residual}
+\litsource{No source found for this form; the argument is that of Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:observable-near-derivative}(2)}
+Let $f_\theta$ be measurable with $|f_\theta|\le K$, and let $\psi$ be any function. Let $N\to\infty$ with $M\le rN$. For $x\in\mathbb R$ let $F_N(x)$ be the mean of
+\[
+ \log\sum_\sigma\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N\big(\psi(R(\sigma))+xR(\sigma)\big)\Big),
+\]
+where $\sigma$ runs over the configurations that are different from the teacher and from its opposite, and $R(\sigma)$ is the overlap with the teacher. Suppose that $F_N(x)/N\to p(x)$ for every $x$ near $t$, and that $p$ is differentiable at $t$. Add to the energy at $x=t$ the perturbation of the size $s_N\ge0$ with any parameters $|y_q|\le2$, where $s_N^2/N\to0$. Then for the Gibbs average of this perturbed energy
+\[
+ \mathbb E\big\langle(R-p'(t))^2\big\rangle\to0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix $x$ near $t$. By Jensen's inequality the perturbation increases the mean of $\log\sum\exp$ by a number between $0$ and $s_N^2$. So the perturbed free energies per spin also converge to $p(x)$. The mean distance of the perturbed $\log\sum\exp$ to its mean is at most $2s_N+\sqrt{Me^K}$, because the perturbation is a Gaussian field with variance at most $4s_N^2$ and the patterns are independent. This is $o(N)$. Theorem~\ref{thm:sg:observable-near-derivative}(2) with $b=NR$ and $n=N$ gives $\mathbb E\langle|R-p'(t)|\rangle\to0$. Since $|R|\le1$, we have $(R-p'(t))^2\le(1+|p'(t)|)\,|R-p'(t)|$.
 \end{proof}
 
 \begin{theorem}[The linear energy at a constant overlap with the teacher]\label{thm:pp:teacher-linear-energy}
@@ -5115,7 +5260,7 @@ This is the condition (c) of Theorem~\ref{thm:pp:teacher-added-spin}.
         SpinGlasses.identDistrib_teacherEnergy_comp_perm,
         SpinGlasses.tendsto_integral_teacher_replicas_snoc_sub,
         SpinGlasses.tendsto_teacher_new_spin_averages,
-        SpinGlasses.exists_overlap_mem_Icc_inv,
+        SpinGlasses.exists_overlap_mem_Icc,
         MeasureTheory.tendsto_integral_real_count_tilted_not_abs_le,
         MeasureTheory.Measure.tendsto_integral_integral_sq_sub_of_abs_sub_le,
         SpinGlasses.exists_stepPathConjugate_eq_and_forall_eventually_le_teacher_increment}
@@ -5154,11 +5299,11 @@ It remains to check the condition (d) of Theorem~\ref{thm:pp:teacher-added-spin}
 \]
 For $m_*=0.9$ the right side is larger than $1.67$, but the increment converges to a number below $1.53$. So the conclusion is false for $m=0$.
 
-\emph{The part of (a) for $N_i+1$ spins} should follow from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems differ by $O(1)$, so they have the same limit per spin, and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
+\emph{The part of (a) for $N_i+1$ spins} follows from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems have the same limit per spin (Theorem~\ref{thm:pp:teacher-free-energy-limit}), and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
 
 \emph{The Ghirlanda--Guerra identities (b).} We do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
 
-This remark is not formalized.
+The counterexample is not formalized.
 \end{remark}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
@@ -5277,6 +5422,8 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         SpinGlasses.integral_resampledEnergy,
         SpinGlasses.abs_meanEnergy_le,
         SpinGlasses.tendsto_meanEnergy,
+        SpinGlasses.tendsto_meanEnergy_of_continuousAt,
+        SpinGlasses.measurable_uncurry_overlap,
         SpinGlasses.sliceMean_mem_Icc,
         SpinGlasses.mul_meanEnergy_sub_log_two_le,
         SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
@@ -5316,28 +5463,236 @@ Let $s=\pm1$. Then the number of configurations with $R=r_N$ is $e^{o(N)}$, and 
 The values in (2) of Theorem~\ref{thm:pp:teacher-upper} do not follow from (1) by continuity. The mean energy $m(s)=\mathbb E f(\theta,z,sz+\sqrt{1-s^2}\,Y)$ is continuous in $(-1,1)$ for every bounded measurable $f$. It need not be continuous at $\pm1$: for $f(\theta,z,y)=\mathbf 1\{y=z\}$ we have $m(s)=0$ for $-1\le s<1$, but $m(1)=1$. For this function the teacher itself has the energy $M_N$, so for $\alpha>\log2$ the free energy per spin does not converge to the bound that only the overlaps in $(-1,1)$ would give.
 \end{remark}
 
-\begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
-Theorem~\ref{thm:pp:teacher-upper} is an upper bound. The matching lower bound at a fixed overlap $s$ with the teacher is not formalized. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are its main ingredients. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
-
-\emph{How to get the concentration.} Keep the number $s$ in the activation $f_{\theta,z,s}$ fixed. Give $\sigma$ the additional energy $-NK(R(\sigma)-s')^2$ with a large number $K$, and average over the centre $s'$ in a short interval around $s$. A separate linear energy is not needed, because
+\begin{theorem}[One limit for the systems with $N$ and with $N+1$ spins]\label{thm:pp:teacher-free-energy-limit}
+  \lean{SpinGlasses.exists_forall_abs_teacher_free_energy_succ_patterns_sub_le,
+        SpinGlasses.abs_integral_log_sum_exp_nonTeacher_le,
+        SpinGlasses.exists_subseq_tendsto_teacher_free_energy,
+        ProbabilityTheory.abs_integral_log_sum_exp_add_terms_sub_le,
+        Filter.Tendsto.div_add_const}
+  \leanok
+  \uses{thm:pp:teacher-free-energy-succ, thm:sg:observable-near-derivative}
+\litsource{No source found for this form; for the perceptron without a teacher see OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\rho<1$, $T$ and $r$ be real numbers, let $k\in\mathbb N$, and let $\psi$ be Lipschitz on $[-1,1]$. Suppose that there is a number $s_0$ with $|s_0|<\rho$ and
 \[
- tR-K(R-s)^2=-K(R-s')^2+ts+\frac{t^2}{4K},\qquad s'=s+\frac t{2K} .
+ \psi(x)+2Kr+\log2+1+2T\le\psi(s_0)\qquad\text{for }\rho<|x|\le1 .
 \]
-Let the activations be bounded and $M\le rN$. Then the free energies have fluctuations of the order $\sqrt N$, also with a perturbation of a size $s_N$ with $s_N^2=O(N)$. Theorem~\ref{thm:sg:observable-concentration}(2) for the observable $NR$ and $y=N^{-1/4}$ bounds the average of $\mathbb E\langle|R-\mathbb E\langle R\rangle|\rangle$ over $s'$ by $CN^{-1/4}$ for every $N$, where $C$ depends on $K$ and on the interval. So along a sufficiently sparse subsequence of sizes $R$ concentrates for almost every $s'$. The exceptional set depends on the subsequence, and the sizes at which the increment is smallest depend on $s'$. Therefore $s'$ cannot be chosen once. Instead, average the increments over $s'$, take a subsequence along which the average tends to its lower limit, and use Fatou's lemma. A version of the concentration for every value of the parameter is Remark~\ref{rem:sg:observable-every-parameter}.
+For $x\in\mathbb R$ let $F_{N,M}(x)$ be the mean of $\log\sum_\sigma\exp\big(\sum_{a\le M}f_{t_a}(g_a(\sigma))+N(\psi(R)+xR)\big)$ as in Theorem~\ref{thm:pp:teacher-overlap-concentration}. Let $N\to\infty$ along a sequence with $M\le rN$ eventually. Then there are a subsequence and a convex function $p:\mathbb R\to\mathbb R$ such that along the subsequence
+\[
+ \frac{F_{N,M}(x)}N\to p(x)\quad\text{for every }x,\qquad\frac{F_{N+1,M+k}(x)}{N+1}\to p(x)\quad\text{for }|x|\le T .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The energies of the patterns are at most $Kr N$, so $|F_{N,M}(0)|$ is at most a constant times $N$. Theorem~\ref{thm:sg:observable-near-derivative}(4) with $b=NR$ gives the subsequence and $p$. For $|x|\le T$ the function $\psi(u)+xu$ satisfies the hypotheses of Theorem~\ref{thm:pp:teacher-free-energy-succ}, because the term $xu$ changes the gap by at most $2T$. The $k$ additional patterns change the free energy by at most $kK$. So $|F_{N+1,M+k}(x)-F_{N,M}(x)|$ is bounded.
+\end{proof}
 
-\emph{What is left after that.}
+\begin{theorem}[The sum of the two increments in the presence of a teacher]\label{thm:pp:teacher-increment-sum}
+  \lean{SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_teacher,
+        SpinGlasses.tendsto_teacherMeanLogZ_succ_pattern_sub,
+        SpinGlasses.exists_forall_neg_le_teacher_spin_increment,
+        SpinGlasses.exists_stepPathConjugate_eq_and_forall_eventually_le_teacher_increments,
+        SpinGlasses.integrable_teacherMeanLogZ_and_integral_mem_Icc,
+        SpinGlasses.exists_good_parameters_forall_frequently_le_teacher_increments,
+        SpinGlasses.abs_teacherMeanLogZ_succ_pattern_sub_le,
+        SpinGlasses.eventually_le_integral_teacher_increments,
+        MeasureTheory.Measure.exists_subseq_tendsto_map_bind_infinitePi}
+  \leanok
+  \uses{thm:pp:teacher-spin-limit, thm:pp:teacher-pattern-increment, thm:pp:teacher-bounded-increment, thm:pp:magnetization-concavity}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}. Let $\psi$ and $\psi'$ satisfy $|\psi(x')-\psi(x)-\psi'(x)(x'-x)|\le L(x'-x)^2$ on $[-1,1]$. Let $N\to\infty$ and $M/N\to\alpha$. The additional energy is $N\psi(R)$ and the perturbation of the size $s_N\ge0$ for $N$ spins, and of the size $s_N'\ge0$ for $N+1$ spins, where $s_N\to\infty$, $M/s_N^4\to0$, $s_N'^2-s_N^2\to0$ and $s_N^2/N\to0$. All entries of the teacher with $N+1$ spins are equal. Let $Z_{M,N}(y)$ be the partition function over the configurations different from the teacher and from its opposite, for the parameters $y$ of the perturbation.
+
+Suppose that there is a number $m$ with $|m|<1$ such that $\mathbb E\langle(R-m)^2\rangle\to0$ in the systems with $(N,M)$ and with $(N+1,M+2)$ spins and patterns, along every sequence of these systems and for all parameters $|y_q|\le2$. For a path $p$ let $S^m(p)$ be the conjugate at $p$ of the field functional at the magnetization $m$ (Theorem~\ref{thm:pp:magnetization-concavity}). Let $c$ be a number with
+\[
+ c\le\log2+S^m(p)+\psi(m)+\alpha\,\mathbb E_\theta V_{f_\theta}\Big(\frac{(p-m^2)^+}{1-m^2}\Big)\qquad\text{for every path }p.
+\]
+Then for every $\varepsilon>0$ eventually
+\[
+ \mathbb E_y\Big[\mathbb E\log\frac{Z_{M+2,N+1}(y)}{Z_{M+2,N}(y)}+\alpha\,\mathbb E\log\frac{Z_{M+1,N}(y)}{Z_{M,N}(y)}\Big]\ge c-\varepsilon ,
+\]
+where the $y_q$ are independent and uniform on $[1,2]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The perturbation gives sets of good parameters whose probability tends to $1$, such that for good parameters every limit law of the overlaps satisfies the Ghirlanda--Guerra identities. Let $p$ be the quantile path of a limit law. By Theorem~\ref{thm:pp:teacher-pattern-increment} the increment for one more pattern converges to $\mathbb E_\theta V_{f_\theta}((p-m^2)^+/(1-m^2))$, and by Theorem~\ref{thm:pp:teacher-spin-limit} the increment for one more spin is asymptotically at least $\log2+S^m(p)+\psi(m)$. So the sum is at least $c-\varepsilon$ for infinitely many systems of every sequence with good parameters. Both increments are bounded from below uniformly in $y$ (Theorem~\ref{thm:pp:teacher-bounded-increment}), so the other parameters do not matter in the limit. If the claim were false, there would be a sequence of systems with good parameters for which the sum is smaller than $c-\varepsilon/2$, which is a contradiction.
+\end{proof}
+
+\begin{theorem}[The increments at a strength where the limit is differentiable]\label{thm:pp:teacher-increments-differentiable}
+  \lean{SpinGlasses.measureReal_lt_abs_overlap_teacher_sub_le,
+        SpinGlasses.abs_deriv_teacher_free_energy_sub_le,
+        SpinGlasses.abs_residualEnergy_le,
+        SpinGlasses.log_card_nonTeacher_le,
+        SpinGlasses.eventually_le_integral_teacher_increments_of_differentiableAt,
+        MeasureTheory.real_count_tilted_le_card_mul_exp_neg,
+        MeasureTheory.abs_le_of_tendsto_integral_sq_sub_count_tilted}
+  \leanok
+  \uses{thm:pp:teacher-increment-sum, thm:pp:teacher-free-energy-limit, thm:pp:teacher-overlap-concentration}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let the functions $f_\theta$ be as in Theorem~\ref{thm:pp:teacher-spin-rotation}, with $|f_\theta|\le K$. Let $\psi$ and $\psi'$ satisfy $|\psi(x')-\psi(x)-\psi'(x)(x'-x)|\le L(x'-x)^2$ on $[-1,1]$. Let $R$ be the overlap with the teacher, let $\rho>0$ and $|s_0|+\rho<1$, and let $t$ be a number with
+\[
+ \psi(x)+tx+2K(\alpha+1)+\log2+1\le\psi(s_0)+ts_0\qquad\text{for }x\in[-1,1]\text{ with }|x-s_0|>\rho .
+\]
+Consider systems with $N\to\infty$ and $M/N\to\alpha$. Suppose that for $x$ near $t$ the free energies per spin with the additional energy $N(\psi(R)+xR)$ converge to $p(x)$, both for $(N,M)$ and for $(N+1,M+2)$, and that $p$ is differentiable at $t$. Then $|p'(t)-s_0|\le\rho$. With $S^m$ as in Theorem~\ref{thm:pp:teacher-increment-sum}, let $c$ be a number with
+\[
+ c\le\log2+S^m(q)+\alpha\,\mathbb E_\theta V_{f_\theta}\Big(\frac{(q-m^2)^+}{1-m^2}\Big)\qquad\text{for every path }q\text{ and every }m\text{ with }|m-s_0|\le\rho .
+\]
+Then for the additional energy $N(\psi(R)+tR)$ the increment for one more spin plus $\alpha$ times the increment for one more pattern, averaged over the parameters of the perturbation, is at least $c+\psi(p'(t))-|t|-\varepsilon$ for all large systems, for every $\varepsilon>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:teacher-overlap-concentration}, $R$ concentrates at $m=p'(t)$ in both systems. The gap condition implies that the configurations with $|R-s_0|>\rho$ have at most the Gibbs mass $e^{2b-N}$, where $b$ is a Lipschitz constant of $\psi(x)+tx$: there are at most $2^N$ configurations, and there is one with $|R-s_0|\le2/N$. So $|m-s_0|\le\rho$, and in particular $|m|<1$. Now apply Theorem~\ref{thm:pp:teacher-increment-sum} to the function $\psi(x)+tx$, and use $tm\ge-|t|$.
+\end{proof}
+
+\begin{theorem}[The increments on average over dyadic penalties]\label{thm:pp:teacher-dyadic-penalty}
+  \lean{SpinGlasses.eventually_le_sum_integral_teacher_increments,
+        SpinGlasses.continuous_integral_teacherMeanLogZ_add_mul,
+        SpinGlasses.integral_teacher_increments_eq,
+        SpinGlasses.continuous_integral_teacher_increments,
+        SpinGlasses.exists_forall_neg_le_integral_teacher_increments,
+        SpinGlasses.exists_eventually_forall_neg_le_meanIncrement,
+        exists_strictMono_forall_of_finite}
+  \leanok
+  \uses{thm:pp:teacher-increments-differentiable, thm:sg:dyadic-penalty, thm:pp:teacher-free-energy-limit, thm:pp:teacher-bounded-increment}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-increments-differentiable}. Put $B=2K(\alpha+1)+\log2+3$, let $2K_0\rho^2\ge B$, and let $J\ge1$ and $0<\delta<1$. Give the configurations the additional energy
+\[
+ N\big(\delta uR-2^{j+1}K_0(R-s_0)^2\big),\qquad u\in[0,1],\quad j<J .
+\]
+Consider the increment for one more spin plus $\alpha$ times the increment for one more pattern. Its average over the parameters of the perturbation, over $u\in[0,1]$ and over $j<J$ is at least $c-4B/J-\delta-\varepsilon$ for all large systems, for every $\varepsilon>0$. No concentration of $R$ is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+If the claim were false, it would fail along a sequence. By Theorem~\ref{thm:pp:teacher-free-energy-limit}, used $J$ times, there are a subsequence and convex functions $p_j$ such that the free energies per spin with the penalty $2^{j+1}K_0(R-s_0)^2$ and the linear energy $NxR$ converge to $p_j(x)$. A convex function is differentiable except at countably many points. So for almost every $u$ all $p_j$ are differentiable at $t=\delta u$. By Theorem~\ref{thm:pp:teacher-increments-differentiable} the increments for the $j$-th penalty are at least $c-2^{j+1}K_0(p_j'(t)-s_0)^2-\delta-\varepsilon'$ asymptotically.
+
+The sum over $j$ of these penalties is at most $4B$. Indeed, $R$ concentrates at $p_j'(t)$, so $(p_j'(t)-s_0)^2$ is at most twice the limit of $\mathbb E\langle(R-s_0)^2\rangle_j$. By Theorem~\ref{thm:sg:dyadic-penalty} the sum of $2^{j+1}K_0\,\mathbb E\langle(R-s_0)^2\rangle_j$ is at most $2/N$ times the difference of the mean free energies with the strengths $K_0$ and $2^JK_0$. The first one is at most $N(K(\alpha+1)+1+\log2)$, because the penalty is not negative. The second one is at least $-N(K(\alpha+1)+2)$ for large $N$, because there is a configuration with $|R-s_0|\le2/N$. The difference is at most $NB$.
+
+The increments are bounded from below by a constant that does not depend on $u$ and $N$ (Theorem~\ref{thm:pp:teacher-bounded-increment}). So Fatou's lemma gives the bound for the average over $u$, which is a contradiction.
+\end{proof}
+
+\begin{theorem}[A lower bound for the free energy with a teacher]\label{thm:pp:teacher-averaged-lower-bound}
+  \lean{SpinGlasses.eventually_le_integral_log_sum_exp_nonTeacher,
+        SpinGlasses.exists_finset_eventually_exists_le_integral_log_sum_exp_penalty,
+        SpinGlasses.abs_integral_teacherMeanLogZ_add_mul_sub_le,
+        SpinGlasses.integrable_integral_teacherMeanLogZ_add_mul,
+        SpinGlasses.integral_integral_teacher_increments_eq,
+        SpinGlasses.abs_integral_integral_teacherMeanLogZ_succ_pattern_sub_le,
+        SpinGlasses.integral_integral_teacherMeanLogZ_le}
+  \leanok
+  \uses{thm:pp:teacher-dyadic-penalty, thm:pp:teacher-overlap-concentration}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let $f_\theta$, $K$, $\rho$, $s_0$ and $c$ be as in Theorem~\ref{thm:pp:teacher-increments-differentiable}. Let the teacher $\tau$ have all spins equal to $1$, and let $g_a$ be the residual field of Theorem~\ref{thm:pp:teacher-overlap-concentration}. Let $\varepsilon>0$.
 \begin{enumerate}
-\item Add up the increments for $M/N\to\alpha$. This gives a lower bound for the free energy with the additional energy. The additional energy is never positive, so the free energy without it is at least as large.
-\item Show that the free energy of the configurations with a given overlap is continuous in the overlap, uniformly in $N$. Then $K(m-s')^2\to0$ for $K\to\infty$, where $m$ is the limit of $R$.
-\item Replace the constant $s$ in the activation by $R(\sigma)$, by Jensen's inequality.
-\item Pass from smooth activations with compact support to the bounded measurable ones of the upper bound.
-\item Compare the infimum over all monotone paths with the infimum over the step paths of the upper bound, and use the semicontinuity of the bound in the overlap $s$.
+\item For all large $N$ and all $M$ with $M/N$ close to $\alpha$,
+\[
+ \frac1N\,\mathbb E\log\sum_{\sigma\ne\pm\tau}\exp\Big(\sum_{a\le M}f_{t_a}(g_a(\sigma))\Big)\ge c-\varepsilon .
+\]
+\item For every $K_1$ there is a finite set $A\subset[K_1,\infty)$ such that for all large $N$ and all $M$ with $M/N$ close to $\alpha$ there is an $a\in A$ for which (1) holds with the additional energy $-Na(R(\sigma)-s_0)^2$.
 \end{enumerate}
-This argument is not formalized.
+\end{theorem}
+\begin{proof}
+  \leanok
+Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:teacher-dyadic-penalty}, and sum the increments over $N$ along the line $M=\alpha N$. The averages over $u$ and $j$ of the free energies grow by at least $c-4B/J-\delta-\varepsilon'$ per spin. A change of $M$ by one changes them by at most $K$. The linear energy changes the free energy by at most $N\delta$, and the perturbation changes it by at most $s_N^2=o(N)$. So the average over $j$ of the free energies per spin with the penalties $2^{j+1}K_0(R-s_0)^2$ is at least $c-\varepsilon$, and one of the $J$ terms is at least as large as the average. This is (2). Since the penalty is not negative, the free energy without it is at least as large, which gives (1).
+\end{proof}
+
+\begin{theorem}[The lower bound at an overlap in $(-1,1)$ with the teacher]\label{thm:pp:teacher-lower}
+  \lean{SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.exists_pos_forall_le_stepPathConjugate_magnetization,
+        SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le,
+        exists_forall_abs_comp_correlation_sub_le,
+        MeasureTheory.integral_log_sum_exp_le_add_of_injective}
+  \leanok
+  \uses{thm:pp:teacher-averaged-lower-bound, thm:pp:teacher-reduction, thm:pp:teacher-upper, thm:pp:magnetization-partitions, thm:pp:entropy-semicontinuity, thm:pp:path-order, lem:pp:finite-labels}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Section~7}
+Let $f(\theta,z,y)$ be measurable with $|f|\le B$. Let $|s|<1$ and $f_{\theta,z,s}(y)=f(\theta,z,sz+\sqrt{1-s^2}\,y)$. Let $c$ be a real number such that for every nondecreasing path $q$ with values in $[0,1]$
+\[
+ c\le\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{(q-s^2)^+}{1-s^2}\Big)+S^s(q) .
+\]
+Then for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$, the free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction} satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{A smooth function.} By Lemma~\ref{lem:pp:finite-labels}, applied to the types $(\theta,z)$, there are smooth functions $u_{\theta,z}$ with $\mathbb E|f_{\theta,z,s}(Y)-u_{\theta,z}(Y)|<\delta$ for a standard Gaussian $Y$. They have the bound $B$, a common compact support and a common bound for the third derivatives, and $u_{\theta,z}=0$ for large $|z|$. The values of the recursions for $f_{\theta,z,s}$ and $u_{\theta,z}$ differ in the mean by at most $e^{2B}\delta$. So the assumption holds for $u$ with a number that is smaller by $|\alpha|e^{2B}\delta$.
+
+\emph{Overlaps near $s$.} For every $\varepsilon'>0$ the assumption for $u$ holds up to $\varepsilon'$ also for all $m$ close to $s$ in the place of $s$, with the same functions $u_{\theta,z}$. Otherwise there are $m_n\to s$ and paths $q_n$ for which it fails. By Helly's theorem a subsequence of $q_n$ converges to a path $q$. The values of the recursions converge (Theorem~\ref{thm:pp:path-order}), and $S^s(q)\le\liminf S^{m_n}(q_n)$ by Theorem~\ref{thm:pp:entropy-semicontinuity}, because $G_{m_n}(h)\to G_s(h)$ for every $h$. This contradicts the assumption for $q$. So Theorem~\ref{thm:pp:teacher-averaged-lower-bound}(2) applies to $u$. For one of finitely many arbitrarily large numbers $a$ it gives a lower bound for the free energy with the energy $u_{\theta,z}(x)$ of a pattern and the penalty $-Na(R-s)^2$. Here $R$ is the overlap of $\sigma$ with the teacher, and $x$ is the residual field of $\sigma$.
+
+\emph{The actual overlap.} By Theorem~\ref{thm:pp:teacher-reduction} the energy of a pattern has the law of $f(\theta,z,w)$ with $w=Rz+\sqrt{1-R^2}\,x$. Put $\tilde u(\theta,z,w)=u_{\theta,z}((w-sz)/\sqrt{1-s^2})$. The mean of $|f-\tilde u|(\theta,z,tz+\sqrt{1-t^2}\,Y)$ is a continuous function of $t\in(-1,1)$. It is less than $\delta$ at $t=s$, so it is at most $\delta$ for $|t-s|\le\rho$ with some $\rho>0$. Let $M\le rN$ with $r=|\alpha|+1$.
+
+If $|R-s|\le\rho$, then $|\tilde u(\theta,z,w)-u_{\theta,z}(x)|\le C|R-s|$ with a constant $C$ that depends neither on $x$ nor on $z$: if $R$ is close to $s$ and the function is not zero at both overlaps, then $x$ is bounded. The penalty compensates this change, because
+\[
+ rC\,|R-s|\le a(R-s)^2+\frac{r^2C^2}{4a} .
+\]
+If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM$ for large $a$, which is larger than any change of the energy. So the energy with the penalty is at most $Nr^2C^2/(4a)$ plus the energy with $\tilde u$ for the configurations with $|R-s|\le\rho$ and with $f$ for the others. In the first group, the replacement of $\tilde u$ by $f$ changes the mean free energy by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. The configurations $\pm\tau$ are missing in this sum, and they only make the free energy larger.
+
+\emph{All teachers.} The law of $F^\tau_{N,M}$ does not depend on $\tau$ (Theorem~\ref{thm:pp:teacher-reduction}).
+\end{proof}
+
+\begin{theorem}[The Parisi formula with a teacher]\label{thm:pp:teacher-formula}
+  \lean{SpinGlasses.teacherParisiValue,
+        SpinGlasses.teacherParisiValue_def,
+        SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
+        SpinGlasses.bddAbove_range_teacherParisiValue,
+        SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
+        SpinGlasses.IsStepPath.exists_cascadePartition,
+        SpinGlasses.IsStepPath.exists_cascadePartition_max,
+        SpinGlasses.exists_cascadePartition_add_le_teacherParisiValue,
+        SpinGlasses.sub_log_two_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
+  \leanok
+  \uses{thm:pp:teacher-upper, thm:pp:teacher-lower, thm:pp:conjugate-above-level, thm:pp:teacher-reduction, thm:pp:path-order}
+\litsource{No source found for this form; for the perceptron without a teacher OpenAI 2026, Theorem~2.3}
+Let $f(\theta,z,y)$ be measurable and bounded, and let $M_N/N\to\alpha>0$. For $s\in(-1,1)$ let
+\[
+ P(s)=\inf_q\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{(q-s^2)^+}{1-s^2}\Big)+S^s(q)\Big)
+\]
+be the infimum over all nondecreasing paths $q$ with values in $[0,1]$. It is a finite number.
+\begin{enumerate}
+\item For every sequence of teachers $\tau_N\in\{-1,1\}^N$,
+\[
+ \lim_{N\to\infty}\frac1N\mathbb EF^{\tau_N}_{N,M_N}=\max\Big(\sup_{s\in(-1,1)}P(s),\;\alpha\,\mathbb Ef(\theta,z,z)-\log2,\;\alpha\,\mathbb Ef(\theta,z,-z)-\log2\Big).
+\]
+\item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
+\end{enumerate}
+The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(\mathrm{sign}(z)\,y)$ with functions $g_\theta$ that are continuous away from $0$. It cannot be left out: if $f(\theta,z,y)=c$ for $y=z$ and $f=0$ otherwise, then $P(s)$ is the value for $f=0$, so $\sup_sP(s)=0$. But $\alpha\,\mathbb Ef(\theta,z,z)-\log2=\alpha c-\log2$ is positive for large $c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Lower bound.} For $s\in(-1,1)$ apply Theorem~\ref{thm:pp:teacher-lower} with $c=P(s)$. The free energy is also at least the mean energy of one configuration minus $N\log2$. For the configurations $\pm\tau$ this gives the other two numbers.
+
+\emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
+
+\emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
+\end{proof}
+
+\begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
+  \lean{SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub,
+        SpinGlasses.tendsto_integral_abs_min_loss_teacher_sub_of_continuousAt}
+  \leanok
+  \uses{thm:pp:teacher-formula, thm:pp:min-loss-general}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:teacher-formula}
+and~\ref{thm:pp:min-loss-general}}
+Let $\ell(\theta,z,y)$ be a bounded measurable loss, not necessarily convex, and let $M_N/N\to\alpha>0$. For $\beta>0$ let $P(\beta)$ be the limit in Theorem~\ref{thm:pp:teacher-formula}(1) for $f=-\beta\ell$. For any teachers $\tau_N\in\{-1,1\}^N$ put
+\[
+ L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell\big(\theta_a,N^{-1/2}\tau_N\cdot x_a,N^{-1/2}\sigma\cdot x_a\big),
+ \qquad L=\inf_{\beta>0}\Big(-\frac{P(\beta)}\beta\Big).
+\]
+Then $\mathbb E|L_N-L|\to0$, and $0\le-P(\beta)/\beta-L\le(\log2)/\beta$ for every $\beta>0$. If $\ell(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then $P(\beta)$ is the supremum over $s\in(-1,1)$ in Theorem~\ref{thm:pp:teacher-formula}(2).
+\end{theorem}
+\begin{proof}
+  \leanok
+The loss is bounded, so Theorem~\ref{thm:pp:min-loss-general}(2) applies. Its hypothesis is Theorem~\ref{thm:pp:teacher-formula} for the bounded function $-\beta\ell$.
+\end{proof}
+
+If the loss is $0$ whenever the weights agree with the teacher, that is, $\ell\ge0$ and $\ell(\theta,z,z)=0$, then $L_N=0$ and hence $L=0$. The theorem is useful for noisy labels, where the teacher itself makes errors.
+
+\begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
+Theorem~\ref{thm:pp:teacher-formula} is formalized for bounded measurable activations. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
+
+\emph{How the conditions are removed.} The perturbation gives the identities, and the average over the strength $t$ of a linear energy $NtR$ gives the concentration. The number $t$ cannot be chosen once, because the exceptional values of $t$ depend on a subsequence. The penalty $NK(R-s)^2$ forces the overlap to be close to $s$. For one large $K$ its value at the limiting overlap need not be small, but it is small on average over dyadic values of $K$. The bound of Theorem~\ref{thm:pp:teacher-averaged-lower-bound}(2) also holds with a penalty of arbitrarily large strength, and this penalty makes it possible to replace the constant $s$ in the activation by $R$.
 
 The order of the infimum over the field and the supremum over the path matters. The bound of Theorem~\ref{thm:pp:teacher-upper-fixed} contains $\sup_h\inf_\lambda$ of $\ell_\lambda(h)+\frac12\sum_i(\zeta_i-\zeta_{i-1})q_ih_i-\lambda s$. A bound with one field for all paths contains $\inf_\lambda\sup_h$ of the same expression, which is never smaller. For $s=0$ the two are equal to the entropy $S(q)$ of the model without a teacher: $\ell_\lambda(h)$ is even and convex in $\lambda$, so $\lambda=0$ is optimal for every $h$. For $s\ne0$ they can differ. The reason is that $\ell_\lambda$ is not concave in $h$ for large $|\lambda|$ (Remark~\ref{rem:pp:fixed-field-not-concave}). If $q$ is constant and only constant paths $h$ are allowed, a numerical computation (not a proof) for $s=0.9$ and $q=0.829$ gives $-0.437$ for $\inf_\lambda\sup_h$ and $-0.493$ for $\sup_h\inf_\lambda$. We computed such differences only for constant paths, and we do not know whether the two values still differ after the infimum over $q$.
 
-Without the lower bound the smallest training loss, which is Theorem~\ref{thm:pp:min-loss} for independent labels, is not known here for a teacher either.
+\emph{What is left.} Activations with linear growth and unbounded losses are open.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
@@ -7295,9 +7650,7 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
 \begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
   \lean{SpinGlasses.isPathContinuous_integral_comp,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
-        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div,
-        SpinGlasses.isPathContinuous_integral_monotonePathRecursion_of_finite,
-        SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite}
+        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div}
   \leanok
   \uses{thm:pp:minimizer-exists, def:pp:random-value, thm:pp:monotone-formula}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
@@ -8306,10 +8659,9 @@ This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the
   \lean{ProbabilityTheory.hasSubexponentialMGF_sub_integral_of_integral_exp_le,
         ProbabilityTheory.hasSubexponentialMGF_sub_integral_pi,
         ProbabilityTheory.exists_forall_measureReal_abs_sub_integral_pi_le_exp,
-        MeasureTheory.integral_sq_le_of_tail_le,
-        MeasureTheory.integral_exp_mul_le_of_tail_le}
+        MeasureTheory.integral_sq_le_of_tail_le}
   \leanok
-  \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln}
+  \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln, thm:vanhandel:tail-exponential-moment}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:truncated-concentration}}
 \begin{enumerate}
 \item Let $\theta>0$, $c\in\mathbb R$ and $\mathbb Ee^{\theta|X-c|}\le C$. Then $\mathbb Ee^{t(X-\mathbb EX)}\le\exp(4C^2\theta^{-2}t^2)$ for $|t|\le\theta/2$.
@@ -8318,7 +8670,7 @@ This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the
 \[
  \mathbb EV^2\le L^2+K\Big(C\frac r{r-1}L^{1-r}+K\,C\,T^{-r}\Big).
 \]
-If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, then $\mathbb Ee^{\theta V}\le3C$.
+If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, then $\mathbb Ee^{\theta V}\le1+C$. This is the case $c=\theta$, $b=2\theta$ of Theorem~\ref{thm:vanhandel:tail-exponential-moment}(1), and it does not need the bound $V\le K$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -8331,7 +8683,7 @@ If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, the
 \]
 The last claim is the exponential Markov inequality for both signs.
 
-(3) On $\{V<L\}$ the square is at most $L^2$, and on $\{V\ge L\}$ it is at most $KV$. Apply Lemma~\ref{lem:pp:truncated-tail-mean}. For the second claim $\mathbb Ee^{\theta V}\le1+\int_0^\infty\theta e^{\theta l}\,\mathbb P(V\ge l)\,dl\le1+C$, and $C\ge\mathbb P(V\ge0)=1$.
+(3) On $\{V<L\}$ the square is at most $L^2$, and on $\{V\ge L\}$ it is at most $KV$. Apply Lemma~\ref{lem:pp:truncated-tail-mean}. The second claim is $\mathbb Ee^{\theta V}\le1+\int_0^\infty\theta e^{\theta l}\,\mathbb P(V\ge l)\,dl\le1+C$.
 \end{proof}
 
 \begin{theorem}[Concentration of a truncated log-partition function]\label{thm:pp:truncated-concentration}

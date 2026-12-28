@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Integrals along measure preserving maps, and exchangeable families

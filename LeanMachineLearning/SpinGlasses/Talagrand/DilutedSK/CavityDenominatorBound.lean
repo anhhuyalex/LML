@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExpon
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The cavity denominator is not small (Talagrand, Lemma 6.7.10)

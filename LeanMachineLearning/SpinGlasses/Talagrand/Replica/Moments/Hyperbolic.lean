@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Hyperbolic moments of the replica fixed-point problem

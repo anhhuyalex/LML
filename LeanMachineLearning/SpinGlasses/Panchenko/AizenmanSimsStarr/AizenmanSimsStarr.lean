@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The Aizenman–Sims–Starr scheme
@@ -208,16 +210,6 @@ private theorem integral_coord_eq_zero {K : Type*} [Fintype K] (k : K) :
 private theorem measurable_log_sum_exp_pi {M : ℕ} (β : ℝ) :
     Measurable fun x : (Fin M → ℤˣ) → ℝ => Real.log (∑ σ, Real.exp (β * x σ)) :=
   measurable_log_sum_exp (H := fun x : (Fin M → ℤˣ) → ℝ => x) (fun a => measurable_pi_apply a) β
-
-/-- The SK Hamiltonian is a measurable function of the disorder with values in
-`(Fin M → ℤˣ) → ℝ`. -/
-private theorem measurable_skHamiltonian_pi
-    (H : ∀ N : ℕ, (Fin N → Fin N → ℝ) → (Fin N → ℤˣ) → ℝ)
-    (hH : ∀ N G σ, H N G σ = (Real.sqrt N)⁻¹ *
-      ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))) (M : ℕ) :
-    Measurable fun (G : Fin M → Fin M → ℝ) (σ : Fin M → ℤˣ) => H M G σ :=
-  measurable_pi_iff.2 fun σ => by
-    simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable (ι := Fin M) σ).1
 
 /-- The cavity field `c (√(N+1))⁻¹ ∑ᵢ (ζ (inl (i+1)) + ζ (inr i)) ρᵢ` is a linear form of `ζ`. -/
 theorem cavity_z_eq_dotProduct (N : ℕ) (c : ℝ) (ρ : Fin N → ℝ) (ζ : Fin (N + 1) ⊕ Fin N → ℝ) :

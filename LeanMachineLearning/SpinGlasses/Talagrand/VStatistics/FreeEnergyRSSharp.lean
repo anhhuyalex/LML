@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVari
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyMeanField
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairProduct
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Theorem 5.5.8 at rate `K/N` (Exercise 5.5.9)

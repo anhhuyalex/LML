@@ -6,7 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Overlap moments along the whole smart path (Talagrand, Eqs. (1.103) and (1.88))

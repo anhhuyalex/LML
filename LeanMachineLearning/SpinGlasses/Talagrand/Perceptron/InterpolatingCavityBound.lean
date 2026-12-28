@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Cavity-in-`M` bound for the `s`-interpolating constraint field (Talagrand Section 2.4)

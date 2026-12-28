@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproxima
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.SiteFieldReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Concentration of the overlap of the SK model near a point of the replica symmetric region

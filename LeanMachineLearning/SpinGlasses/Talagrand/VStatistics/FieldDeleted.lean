@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The deleted systems in the proof of Theorem 5.4.3

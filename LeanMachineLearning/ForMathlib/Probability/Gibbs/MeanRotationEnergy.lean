@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure

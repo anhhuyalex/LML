@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
@@ -14,6 +15,9 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedI
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The free energy of the Ising perceptron with finitely many spins
@@ -36,6 +40,12 @@ file has the estimates for fixed `N` and `M` that do not use any information on 
 * `SpinGlasses.variance_isingPatternFreeEnergy_le`,
   `SpinGlasses.variance_perceptronFreeEnergy_le`: `Var F ≤ M 𝔼 exp |f(G)|`. The function `f` need
   not be bounded. With `M = O(N)`, the variance of `F / N` is `O(1 / N)`.
+* `SpinGlasses.memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le`: `Var F ≤ K² M` if
+  `|U| ≤ K`.
+* `SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral`,
+  `SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le`: if the mean free energy
+  per spin converges, then the free energy per spin converges in mean square and in `L¹`. The law of
+  the patterns and the energies are arbitrary.
 * `SpinGlasses.exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le`: for every measurable `f` of
   linear growth and every `ε > 0` there is one smooth function `g` with compact support such that
   the mean free energies differ by at most `ε M` for all `N` and `M`, and such that the values of
@@ -270,6 +280,25 @@ theorem variance_isingPatternFreeEnergy_le [MeasurableSpace 𝒳] {ρ : Measure 
   rw [variance_eq_integral h1.aestronglyMeasurable.aemeasurable]
   simpa using h2
 
+/-- **The variance of the free energy for bounded energies.** If `|U σ y| ≤ K`, then the free energy
+of `m` independent patterns of any law is square integrable, and its variance is at most `K² m`. -/
+theorem memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le [MeasurableSpace 𝒳]
+    {ρ : Measure 𝒳} [IsProbabilityMeasure ρ] (hU : ∀ σ, Measurable (U σ)) {K : ℝ}
+    (hK : ∀ σ y, |U σ y| ≤ K) (m : ℕ) :
+    MemLp (fun x => isingPatternFreeEnergy U x) 2 (Measure.pi fun _ : Fin m => ρ) ∧
+      Var[fun x => isingPatternFreeEnergy U x; Measure.pi fun _ : Fin m => ρ] ≤ K ^ 2 * m := by
+  have hm (σ : Fin N → ℤˣ) (a : Fin m) : MemLp (fun x : Fin m → 𝒳 => U σ (x a)) 2
+      (Measure.pi fun _ : Fin m => ρ) :=
+    .of_bound ((hU σ).comp (measurable_pi_apply a)).aestronglyMeasurable K
+      (ae_of_all _ fun x => hK _ _)
+  have h1 := memLp_two_log_sum_exp (μ := Measure.pi fun _ : Fin m => ρ) fun σ : Fin N → ℤˣ =>
+    (memLp_const (-Real.log (2 ^ N))).add (memLp_finsetSum Finset.univ fun a _ => hm σ a)
+  have h2 := variance_log_sum_exp_add_sum_le_of_abs_le (μ := fun _ : Fin m => ρ)
+    (g := fun _ => U) (fun _ => hU) (fun _ => hK) fun _ => -Real.log (2 ^ N)
+  rw [Fintype.card_fin] at h2
+  have e := funext (isingPatternFreeEnergy_eq_log_sum_exp (M := m) U)
+  exact ⟨by rw [e]; exact h1, by rw [e]; exact h2⟩
+
 /-- **The variance of the free energy of the perceptron** is at most `M 𝔼 exp |f(G)|`. -/
 theorem variance_perceptronFreeEnergy_le (hN : N ≠ 0) (hf : Measurable f)
     (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) (M : ℕ) :
@@ -279,6 +308,61 @@ theorem variance_perceptronFreeEnergy_le (hN : N ≠ 0) (hf : Measurable f)
   variance_isingPatternFreeEnergy_le (U := fun σ y => f patternField[N, σ, y])
     (fun _ => hf.comp (by fun_prop)) (integrable_comp_patternField hN hfe)
     (fun σ => (integral_comp_patternField hN hfe.aestronglyMeasurable σ).le) M
+
+/-! ### Convergence of the free energy per spin -/
+
+section Convergence
+
+variable {𝒳 : ℕ → Type*} [∀ N, MeasurableSpace (𝒳 N)] {ρ : ∀ N, Measure (𝒳 N)}
+  [∀ N, IsProbabilityMeasure (ρ N)] {U : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ} {α B : ℝ} {M : ℕ → ℕ}
+
+/-- **Convergence of the mean free energy implies convergence in mean square,** if the variance of
+the free energy is at most `D` times the number of patterns. The pattern spaces and the energies
+`U N` may change with `N`, and `M N / N` converges. -/
+theorem tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral {D : ℝ}
+    (hV : ∀ᶠ N in atTop, MemLp (fun x => isingPatternFreeEnergy (U N) x) 2
+        (Measure.pi fun _ : Fin (M N) => ρ N) ∧
+      Var[fun x => isingPatternFreeEnergy (U N) x; Measure.pi fun _ : Fin (M N) => ρ N] ≤ M N * D)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P : ℝ}
+    (hP : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy (U N) x
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 P)) :
+    Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * isingPatternFreeEnergy (U N) x - P) ^ 2
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 0) := by
+  have hlim := (hM.mul tendsto_inv_atTop_nhds_zero_nat).mul_const D
+  rw [mul_zero, zero_mul] at hlim
+  refine tendsto_integral_sq_sub_of_tendsto_variance
+    (hV.mono fun N h => h.1.const_mul (N : ℝ)⁻¹) (by simpa only [integral_const_mul] using hP)
+    (squeeze_zero' (.of_forall fun N => variance_nonneg _ _) (hV.mono fun N h => ?_) hlim)
+  rw [variance_const_mul]
+  exact (mul_le_mul_of_nonneg_left h.2 (sq_nonneg _)).trans_eq (by ring)
+
+/-- For bounded energies, convergence of the mean free energy implies convergence in mean
+square. -/
+theorem tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le
+    (hU : ∀ N σ, Measurable (U N σ)) (hB : ∀ N σ y, |U N σ y| ≤ B)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P : ℝ}
+    (hP : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy (U N) x
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 P)) :
+    Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * isingPatternFreeEnergy (U N) x - P) ^ 2
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 0) :=
+  tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral (.of_forall fun N =>
+    (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le (hU N) (hB N) (M N)).imp_right
+      fun h => h.trans_eq (mul_comm _ _)) hM hP
+
+/-- For bounded energies, convergence of the mean free energy implies convergence in `L¹`. -/
+theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
+    (hU : ∀ N σ, Measurable (U N σ)) (hB : ∀ N σ y, |U N σ y| ≤ B)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P : ℝ}
+    (hP : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy (U N) x
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 P)) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy (U N) x - P|
+      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 0) :=
+  tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun N =>
+    ((memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le (hU N) (hB N) (M N)).1.const_mul
+      _).sub (memLp_const _))
+    (tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le hU hB hM hP)
+
+end Convergence
 
 /-! ### The number of patterns -/
 

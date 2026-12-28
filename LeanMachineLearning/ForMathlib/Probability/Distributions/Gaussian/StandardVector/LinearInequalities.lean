@@ -14,6 +14,9 @@ import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Moments.SubGaussian.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # Random systems of Gaussian linear inequalities
@@ -202,17 +205,6 @@ theorem integral_sqrt_sum_max_sq_stdGaussian (b : κ → ℝ) (R : ℝ) :
   rw [this] at h2
   linarith
 
-/-- The mean norm of a standard Gaussian vector lies between `√(d - 3)` and `√d`, where `d` is the
-dimension. -/
-theorem integral_norm_stdGaussian_bounds :
-    ∫ x : E, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) ∧
-      √(Module.finrank ℝ E - 3) ≤ ∫ x : E, ‖x‖ ∂stdGaussian E := by
-  obtain ⟨h1, h2⟩ := (lipschitzWith_one_norm (E := E)).integral_sq_stdGaussian_le
-  rw [TauCeti.Probability.integral_norm_sq_stdGaussian] at h1 h2
-  refine ⟨Real.le_sqrt_of_sq_le h1, Real.sqrt_le_iff.2 ⟨integral_nonneg fun _ => norm_nonneg _, ?_⟩⟩
-  simp only [NNReal.coe_one] at h2
-  linarith
-
 end PositivePart
 
 section Solvable
@@ -271,14 +263,14 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le
 
 /-- **Solvability of a random system of linear inequalities, uniformly in the right-hand side.**
 Let `A : E → ℝ^κ` be a standard Gaussian operator and `R > 0`. If
-`s + √(∑ k, E (b k + R z)₊²) + Δ ≤ R √(dim E - 3)`, then outside an event of probability at most
+`s + √(∑ k, E (b k + R z)₊²) + Δ ≤ R √(dim E - 1)`, then outside an event of probability at most
 `4 exp (-Δ² / (2 π² R²))`, for every `v` with `‖v‖ ≤ s` at once the system `b k + v k ≤ (A y) k`,
 `k ∈ κ`, has a solution `y` with `‖y‖ ≤ R`. -/
 theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp
     {A : Ω → E →L[ℝ] EuclideanSpace ℝ κ} (hA : IsStandardGaussianOperator A P) {R : ℝ}
     (hR : 0 < R) (b : κ → ℝ) {s Δ : ℝ} (hs : 0 ≤ s) (hΔ : 0 ≤ Δ)
     (h : s + √(∑ k, ∫ z, max (b k + R * z) 0 ^ 2 ∂gaussianReal 0 1) + Δ ≤
-      R * √(Module.finrank ℝ E - 3)) :
+      R * √(Module.finrank ℝ E - 1)) :
     P.real {ω | ¬∀ v : EuclideanSpace ℝ κ, ‖v‖ ≤ s → ∃ y, ‖y‖ ≤ R ∧ ∀ k, b k + v k ≤ A ω y k} ≤
       4 * Real.exp (-Δ ^ 2 / (2 * Real.pi ^ 2 * R ^ 2)) := by
   have hf : LipschitzWith ‖R‖₊ fun x : E => R * ‖x‖ := by
@@ -295,7 +287,11 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp
     simp only [integral_const, probReal_univ, one_smul]
     have h1 := (integral_sqrt_sum_max_sq_stdGaussian b (-R)).1
     simp only [integral_max_add_neg_mul_sq_gaussianReal] at h1
-    have h2 := mul_le_mul_of_nonneg_left (integral_norm_stdGaussian_bounds (E := E)).2 hR.le
+    have h2 : √(Module.finrank ℝ E - 1) ≤ ∫ x : E, ‖x‖ ∂stdGaussian E := by
+      rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with h0 | h0
+      · simpa [h0, Real.sqrt_eq_zero_of_nonpos] using integral_nonneg fun x : E => norm_nonneg x
+      · exact (TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo h0).1.le
+    have h3 := mul_le_mul_of_nonneg_left h2 hR.le
     linarith
   have h3 := hf.measureReal_prod_stdGaussian_le hf' hΔ hmean
   rw [coe_nnNorm, Real.norm_of_nonneg hR.le] at h3
@@ -334,7 +330,7 @@ theorem IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp_
     · have h1 : √(∑ k, ∫ z, max (b k + R * z) 0 ^ 2 ∂gaussianReal 0 1) ≤ (1 - η) * R * √N := by
         refine Real.sqrt_le_iff.2 ⟨by have := sub_nonneg.2 hη1; positivity, ?_⟩
         rwa [mul_pow, Real.sq_sqrt hN]
-      have h2 : √N - 2 ≤ √(N - 3) := by
+      have h2 : √N - 2 ≤ √(N - 1) := by
         have h6 : 6 ≤ √N := hlarge.le.trans (mul_le_of_le_one_left (Real.sqrt_nonneg _) hη1)
         refine Real.le_sqrt_of_sq_le ?_
         nlinarith [Real.sq_sqrt hN]
@@ -405,7 +401,7 @@ theorem IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le_exp
   simp only [one_mul, one_pow, mul_one] at h1
   have h2 := hf.measureReal_prod_stdGaussian_le (lipschitzWith_one_norm (E := E)) hΔ (by
     simp only [one_mul]
-    linarith [(integral_norm_stdGaussian_bounds (E := E)).1])
+    linarith [TauCeti.Probability.integral_norm_stdGaussian_le E])
   have h3 := hA.measureReal_exists_norm_eq_one_le b
   simp only [NNReal.coe_one, one_pow, mul_one] at h2
   linarith

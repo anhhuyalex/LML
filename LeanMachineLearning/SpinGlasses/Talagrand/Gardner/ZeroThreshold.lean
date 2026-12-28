@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The spherical perceptron with threshold zero: the exact count

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Halfspac
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.SecondMoment
 public import Mathlib.Analysis.Convex.Measure
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The mass of a random half-space for a uniformly log-concave measure

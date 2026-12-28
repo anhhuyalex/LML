@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Overlap moments under the spin Gibbs measure (Talagrand, Proposition 4.6.1)

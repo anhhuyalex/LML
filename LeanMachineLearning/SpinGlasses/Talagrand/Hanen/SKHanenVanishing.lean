@@ -11,16 +11,17 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDec
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateDifference
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Finset.Erase
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Vanishing of spin differences and cavity derivatives (Talagrand Lemmas 1.11.4, 1.11.5)

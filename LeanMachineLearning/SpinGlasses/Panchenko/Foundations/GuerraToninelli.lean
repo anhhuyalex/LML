@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The Guerra–Toninelli interpolation: superadditivity of the free energy

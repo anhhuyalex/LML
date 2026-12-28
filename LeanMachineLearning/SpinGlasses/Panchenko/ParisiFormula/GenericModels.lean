@@ -13,6 +13,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Generic mixed `p`-spin models
@@ -446,7 +449,7 @@ theorem tendsto_div_sqrt_integral_integral_abs_sub_mixed_pSpin {p : ℕ} (hp : p
   refine tendsto_div_sqrt_integral_integral_abs_sub_gaussian (n := fun N : ℕ => (N : ℝ))
     (κ := ∑' q, Function.update c p 0 q) (g := fun N σ ω => g N ω σ)
     (p := fun x => parisiInfimum[Function.update c p (x ^ 2)]) hX ?_ hg hg0 ?_
-    tendsto_natCast_atTop_atTop (fun x => ?_)
+    tendsto_natCast_atTop_atTop (.of_forall fun x => ?_)
     (differentiable_parisiInfimum_update_sq hc0 hc00 hc hp t) hm
   · filter_upwards [hXc, eventually_gt_atTop 0] with N h hN σ
     simp only [sq]

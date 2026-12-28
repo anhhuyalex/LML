@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The derivative of the fixed point of Lemma 5.4.2 (5.67)-(5.68)

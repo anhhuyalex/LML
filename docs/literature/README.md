@@ -201,6 +201,78 @@ Added 24 December 2026. Sources of the chapters on the neural tangent kernel, fe
 | Roberts_Yaida_2021_principles_of_deep_learning_theory_2106.10165.pdf | Source of the chapter on renormalization; equation numbers there are those of this version |
 | Berthier_2026_diagonal_linear_networks_lasso_path_2509.18766.pdf | Source of the Lasso chapter |
 
+## Restricted_Boltzmann_machines
+
+Added 27 December 2026 for Phase 5d of the roadmap. The statements of the results named below were read, and not the
+proofs. The rest are reviews and physics papers, read for their claims.
+
+| File | Why it is here |
+| --- | --- |
+| Alberici_Contucci_Mingione_2020_deep_Boltzmann_machines_arbitrary_depth_2004.04495.pdf | Bounds for deep Boltzmann machines of any depth |
+| Alberici_et_al_2021_deep_Boltzmann_machine_Nishimori_line_2012.13987.pdf | The formula for deep machines on the Nishimori line (Theorem 1), by adaptive interpolation |
+| Bachtis_et_al_2024_cascade_phase_transitions_training_EBM_2405.14689.pdf | Training as a cascade of phase transitions |
+| Barra_Genovese_Guerra_2011_bipartite_spin_systems_1012.1261.pdf | The annealed phase of the bipartite SK model (Theorem 3); step 30 |
+| Barra_et_al_2017_phase_transitions_RBM_generic_priors_1612.03132.pdf | Replica-symmetric phase diagram for general units and weights, short version |
+| Barra_et_al_2018_phase_diagram_RBM_Hopfield_arbitrary_priors_1702.05882.pdf | The same, long version, with the link to generalized Hopfield networks |
+| Boursier_Mourrat_2026_nonconvex_multispecies_Ising_external_fields_2610.18350.pdf | The formula for ±1 units of several species with external fields; preprint, unrefereed; step 36 |
+| Boursier_et_al_2026_free_energy_nonconvex_vector_spin_glasses_2610.18744.pdf | The formula for bounded units of several species (version of 23 December 2026); unrefereed; step 36 |
+| Bresler_Koehler_Moitra_Mossel_2018_learning_RBM_influence_maximization_1805.10262.pdf | Learning ferromagnetic machines from the GHS inequality; hardness in general; step 35 |
+| Feng_Guo_Yang_2026_rapid_mixing_positive_RBM_2604.00963.pdf | Rapid mixing for positive weights (Theorem 1); quotes Tosh’s contraction bound |
+| Franchini_2026_constructive_cavity_RBM_DBM_2610.36505.pdf | Formal cavity derivation for random restricted and deep machines |
+| Genovese_2022_minimax_RS_free_energy_deep_RBM_2005.09424.pdf | Min–max form of the replica-symmetric formula for deep machines; Conjecture 1.3 |
+| Goel_Klivans_Koehler_2020_Boltzmann_machines_to_neural_networks_2007.12815.pdf | Learning general machines, and the link to two-layer networks |
+| Hartnett_Parker_Geist_2018_RSB_bipartite_spin_glasses_1803.06442.pdf | Full replica symmetry breaking in the bipartite model, by the replica method |
+| Kwon_et_al_2024_phase_transition_sampling_RBM_2410.08423.pdf | Mixing time of the Gibbs sampler in a one-parameter machine |
+| Manzan_Tantari_2026_effect_of_priors_learning_RBM_2412.02623.pdf | Teacher and student machines with general priors; replica method |
+| Montufar_2018_RBM_introduction_review_1806.07066.pdf | Review; the best bounds for the number of hidden units, and open problems |
+| Montufar_Ay_2010_universal_approximation_RBM_DBN_1005.1593.pdf | Universal approximation with 2^(n-1) - 1 hidden units (Theorem 1) |
+| Montufar_Rauh_Ay_2014_expressive_power_RBM_1406.3140.pdf | Approximation error as a function of the number of hidden units |
+| Tubiana_Monasson_2017_compositional_representations_RBM_1611.06759.pdf | The compositional phase with sparse weights |
+| Xu_Krzakala_Zdeborova_2025_learning_with_RBM_AMP_GD_2505.18046.pdf | Likelihood with few hidden units (Theorem 1), message passing, gradient descent; step 34 |
+
+Related papers in other folders: Chen, Issa and Mourrat (2606.16636), Mourrat (2004.01679) and Fu and Sohn (Corollary
+1.3) in `M14_Ising_perceptron`.
+
+## Two_layer_networks
+
+Added 27 December 2026 for Phase 5e of the roadmap. The statements of the results named below were read, and not the
+proofs.
+
+| File | Why it is here |
+| --- | --- |
+| Abbe_BoixAdsera_Misiakiewicz_2023_leap_complexity_2302.11055.pdf | Leap complexity (Conjecture 1 and Theorem 1) |
+| Bach_Chizat_2021_infinitely_wide_networks_review_2110.08084.pdf | Review of global convergence at infinite width, with open problems |
+| Baldassi_Malatesta_Zecchina_2019_geometry_capacity_ReLU_committee_1907.07578.pdf | Replica capacity of wide networks with ReLU units |
+| Barbier_2020_overlap_matrix_concentration_1904.02808.pdf | Concentration of the overlap matrix; needed for step 33 |
+| Barbier_et_al_2025_extensive_width_Bayesian_networks_2505.24849.pdf | Effective theory for general units at extensive width |
+| BenArous_et_al_2025_quadratic_networks_SGD_scaling_laws_2508.03688.pdf | SGD and scaling laws for quadratic networks |
+| Bruna_Hsu_2025_survey_multi_index_models_2504.05426.pdf | Survey of algorithms for multi-index models |
+| Chizat_2022_mean_field_Langevin_annealing_2202.01009.pdf | Exponential convergence of mean-field Langevin dynamics (Theorem 3.2) |
+| Damian_Lee_Bruna_2025_generative_leap_2506.05500.pdf | The generative leap exponent |
+| Damian_Lee_Soltanolkotabi_2022_learn_representations_gradient_descent_2206.15144.pdf | Networks learn representations by gradient descent |
+| Du_Lee_2018_overparametrization_quadratic_activation_1803.01206.pdf | All local minima are global for wide quadratic networks (Theorem 3.1); step 32 |
+| Erba_et_al_2025_nuclear_route_quadratic_networks_2505.17958.pdf | Regularized empirical risk of wide quadratic networks |
+| Goel_et_al_2020_superpolynomial_lower_bounds_one_layer_2006.12011.pdf | Lower bounds for learning one-layer networks by gradient methods |
+| Goldt_et_al_2019_SGD_two_layer_teacher_student_1906.08632.pdf | Online SGD for a teacher and a student with two layers |
+| Maillard_et_al_2024_extensive_width_quadratic_samples_2408.03733.pdf | Prediction of the optimal error for quadratic units and order N² samples |
+| Martin_Biroli_Bach_2026_gradient_flow_extensive_width_quadratic_2601.10483.pdf | Gradient flow of quadratic networks at extensive width |
+| Mei_Misiakiewicz_Montanari_2019_dimension_free_mean_field_1902.06015.pdf | Dimension-free error of the mean-field limit (Theorem 1); step 10 |
+| Montanari_Urbani_2025_decoupling_generalization_overfitting_2502.21269.pdf | Dynamical mean-field theory of feature learning and overfitting |
+| Nitanda_Wu_Suzuki_2022_mean_field_Langevin_convex_analysis_2201.10469.pdf | The same, by convex analysis |
+| Safran_Shamir_2018_spurious_local_minima_ReLU_1712.08968.pdf | Computer-assisted proof of bad local minima for ReLU networks |
+| Soltanolkotabi_Javanmard_Lee_2018_landscape_shallow_networks_1707.04926.pdf | The same without a penalty, for output weights of both signs (Theorem 2.1) |
+| Stojnic_2023_treelike_sign_perceptrons_capacity_2312.08244.pdf | Upper bounds for the capacity of tree committee machines (Table 1); step 31 |
+| Stojnic_2023_treelike_sign_perceptrons_lifted_2312.08257.pdf | Sharper upper bounds for the same capacity (Table 1) |
+| Stojnic_2024_wide_treelike_networks_capacity_2402.05719.pdf | Capacity of wide trees for general units |
+| Suzuki_Wu_Nitanda_2023_mean_field_Langevin_discretization_2306.07221.pdf | Finite width and discrete time for mean-field Langevin dynamics |
+| Veiga_et_al_2022_phase_diagram_SGD_two_layer_2202.00293.pdf | Convergence rate to the Saad–Solla equations (Theorem 3.1); step 37 |
+| Venturi_Bandeira_Bruna_2018_spurious_valleys_1802.06384.pdf | Networks without spurious valleys |
+| Xu_et_al_2025_matrix_sensing_limits_2503.14121.pdf | Proof of that prediction (Theorem 2.10), through matrix sensing |
+| Zhang_et_al_2026_networks_learn_multi_index_near_optimal_2511.15120.pdf | Two-layer networks learn multi-index targets from nearly optimal samples |
+
+Related papers in other folders: Aubin et al., *The committee machine* (1806.05451), and Troiani et al. (2405.15480) in
+`Loureiro_HDR`; Mei, Montanari and Nguyen (1804.06561) and Chizat and Bach (1805.09545) in `Neural_networks`.
+
 ## Ridge_and_double_descent
 
 Added 24 December 2026. Sources of the chapters on double descent and on deterministic equivalents for ridge regression.
@@ -237,13 +309,29 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
 | Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
+| Timar_2007_boundary_connectivity_via_graph_theory_0711.1713.pdf | Added 26 December: connected boundaries without topology; source of `EdgeBoundaryConnected.lean` (Peierls) |
+| Clisby_Jensen_2011_enumeration_self_avoiding_polygons_square_lattice_1111.5877.pdf | Added 26 December: exact numbers of contours, and the growth rate 2.638 that limits Peierls' argument |
+| Couronne_2022_upper_bound_connective_constant_square_lattice_2211.16146.pdf | Added 26 December: numerical upper bound 2.6623 for the growth rate of self-avoiding walks, by automata |
 
 ## Cited but not stored
 
+- P. M. Long and R. A. Servedio, *Restricted Boltzmann machines are hard to approximately evaluate or simulate* (ICML
+  2010), and C. Tosh, *Mixing rates for the alternating Gibbs sampler over restricted Boltzmann machines and friends*
+  (ICML 2016): on the pages of the conference. Tosh's bound is quoted through Feng, Guo and Yang (2604.00963).
+- G. J. Mitchison and R. M. Durbin, *Bounds on the learning capacity of some multi-layer networks* (Biol. Cybern. 60,
+  1989): publisher copy; quoted through later papers. The bounds of step 31 were computed again.
+- Barbier et al., *Statistical physics of deep learning* (arXiv:2510.24616), 17 MB, and Ben Arous, Gheissari and
+  Jagannath, *High-dimensional limit theorems for SGD* (arXiv:2206.04030), 16 MB.
+- J. A. Zavatone-Veth and C. Pehlevan, *Activation function dependence of the storage capacity of treelike neural
+  networks* (arXiv:2007.11136), 7 MB.
 - Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217: the file has 16 MB.
 - T. M. Cover, *Geometrical and statistical properties of systems of linear inequalities* (IEEE Trans. Electronic
   Computers, 1965) and *The number of linearly inducible orderings of points in d-space* (SIAM J. Appl. Math., 1967):
   publisher copies.
+- S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, chapter 3 (Peierls' argument; Exercise 3.21 has
+  the bounds 0.88 and 0.493): on the web page of the authors, https://www.unige.ch/math/folks/velenik/smbook/
+- A. Pönitz and P. Tittmann, *Improved upper bounds for self-avoiding walks in Z^d* (Electron. J. Combin. 7, 2000, R21):
+  open access at the journal.
 - R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.
 
 ## STAT260_Mei2021

@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightRef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The capacity of the Ising perceptron for general patterns

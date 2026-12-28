@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LatalaGuerra
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # Lemma 1.9.3: the secondary denominator `1 - β²(1 - 4q + 3q̂)` is positive (Talagrand, Section 1.9)

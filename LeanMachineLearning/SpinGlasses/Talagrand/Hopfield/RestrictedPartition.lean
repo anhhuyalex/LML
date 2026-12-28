@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Restricted partition sums and the field comparison (Talagrand, Section 4.4, (4.119)--(4.124))

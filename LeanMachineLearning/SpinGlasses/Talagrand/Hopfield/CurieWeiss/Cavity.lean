@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The cavity method for the Curie--Weiss model

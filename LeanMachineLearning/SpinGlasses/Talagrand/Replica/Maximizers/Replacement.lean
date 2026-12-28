@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # The two-replica decomposition of `exp A(g)` (Talagrand, proof of Lemma 1.13.5)

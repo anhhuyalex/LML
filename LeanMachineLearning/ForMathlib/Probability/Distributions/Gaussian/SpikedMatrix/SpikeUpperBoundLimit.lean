@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeBins
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # The upper bound for the spike-Wigner free entropy (L5)

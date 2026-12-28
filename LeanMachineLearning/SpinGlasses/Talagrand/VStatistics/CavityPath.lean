@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The second interpolation of the cavity in `M`

@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedLocalization
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Transfer from `G*` to `Ḡ` (Talagrand (4.146))

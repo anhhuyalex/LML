@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio

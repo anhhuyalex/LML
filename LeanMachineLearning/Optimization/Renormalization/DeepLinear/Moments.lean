@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FinitePro
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Moments of the output of a deep linear network

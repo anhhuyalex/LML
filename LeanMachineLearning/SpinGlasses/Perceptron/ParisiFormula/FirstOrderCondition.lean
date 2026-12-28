@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
@@ -118,25 +117,6 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
   (h0 : Integrable (fun θ => f θ 0) ν)
 include hm hf hD h0
 
-/-- The mean value is a Lipschitz function of the path for the `L¹` distance. -/
-private theorem abs_integral_monotonePathRecursion_sub_le {T : ℝ} {p' : ℝ → ℝ}
-    (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') :
-    |∫ θ, monotonePathRecursion (f θ) T p' ∂ν - ∫ θ, monotonePathRecursion (f θ) T p ∂ν| ≤
-      D.toNNReal ^ 2 / 2 * ∫ u in (0 : ℝ)..1, |p' u - p u| := by
-  rw [← integral_sub (hp'.integrable_monotonePathRecursion hm hf hD h0)
-    (hp.integrable_monotonePathRecursion hm hf hD h0)]
-  simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := fun θ =>
-    monotonePathRecursion (f θ) T p' - monotonePathRecursion (f θ) T p) (ae_of_all _ fun θ =>
-      abs_monotonePathRecursion_sub_le ((hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hp hp')
-
-omit [IsProbabilityMeasure ν] hm h0 in
-private theorem integral_stepPathRecursion_eq {T : ℝ} (hq : IsStepPath k ζ q) (hqT : q k ≤ T) :
-    ∫ θ, stepPathRecursion (f θ) T k ζ q ∂ν =
-      ∫ θ, monotonePathRecursion (f θ) T (stepPath k ζ q) ∂ν := by
-  have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
-  simp only [monotonePathRecursion_stepPath (hL _).continuous.measurable
-    (hL _).isBigO_one_add_abs hq hqT]
-
 variable (hf' : ∀ θ, Differentiable ℝ (deriv (f θ))) (hD₂ : ∀ θ x, |deriv (deriv (f θ)) x| ≤ D₂)
   (hconv : ∀ θ, ConvexOn ℝ univ (f θ)) (hα : 0 ≤ α) (hp : IsMonotonePath 1 p)
   (hh : IsMonotonePath R h)
@@ -159,35 +139,21 @@ least `α ∫ V_{f θ}(p) ∂ν + ℓ(h) + ½ ∫ h p`. -/
 theorem le_randomPerceptronParisiValue_of_forall_exists_le :
     α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν + monotoneFieldFunctional h +
       (∫ u in (0 : ℝ)..1, h u * p u) / 2 ≤ randomPerceptronParisiValue ν f α := by
-  rw [← EReal.coe_le_coe_iff, (IsIntegrableActivation.of_lipschitzWith hm (fun θ =>
-    (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) h0).coe_randomPerceptronParisiValue hα,
-    ← iInf_isStepPath_lt_one_eq_of_tendsto fun k ζ q hq hq1 => ?_]
-  · refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
-    refine hq.le_add_isingEntropy_of_isMonotonePath hh (A := fun v => α *
-      (∫ θ, (∫ s in 0..v, parisiDerivSecondMomentOfWeight (f θ) 1 𝔽[p] s) ∂ν -
-        ∫ θ, (∫ u in (0 : ℝ)..1, ∫ s in 0..p u,
-          parisiDerivSecondMomentOfWeight (f θ) 1 𝔽[p] s) ∂ν)) ?_ fun i hi =>
-      hcond _ ⟨hq.value_nonneg hi, (hq.value_le_last hi).trans_lt hq1⟩
-    refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left
-      (hp.integral_sub_sum_mul_integral_le hm hf hD hf' hD₂ hq hq1.le h0 hconv) hα)
-    simp only [mul_left_comm _ α, ← Finset.mul_sum]
-    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq.sum_weight_sub, one_mul]
-    ring
-  · refine Tendsto.const_mul α (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero'
-      (.of_forall fun _ => norm_nonneg _) (g := fun c : ℝ => D.toNNReal ^ 2 / 2 *
-        (|c - 1| * ∫ u in (0 : ℝ)..1, |stepPath k ζ q u|)) ?_
-      (tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp)))))
-    filter_upwards [Ioo_mem_nhdsLT (zero_lt_one (α := ℝ))] with c hc
-    have hcq := hq.const_mul hc.1.le
-    have hc1 : c * q k ≤ 1 := (mul_le_of_le_one_left (hq.value_nonneg le_rfl) hc.2.le).trans hq1
-    rw [integral_stepPathRecursion_eq hf hD hq hq1,
-      integral_stepPathRecursion_eq hf hD hcq hc1]
-    have e (u : ℝ) : |stepPath k ζ (fun p => c * q p) u - stepPath k ζ q u| =
-        |c - 1| * |stepPath k ζ q u| := by rw [stepPath_const_mul, ← sub_one_mul, abs_mul]
-    have h := abs_integral_monotonePathRecursion_sub_le hm hf hD h0 (hq.isMonotonePath hq1)
-      (hcq.isMonotonePath hc1)
-    simp only [e, intervalIntegral.integral_const_mul] at h
-    exact h
+  have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
+  have hI := IsIntegrableActivation.of_lipschitzWith hm hL h0
+  rw [← EReal.coe_le_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_lt_one
+      (ae_of_all _ fun θ => (hL θ).isBigO_one_add_abs) hα]
+  refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
+  refine hq.le_add_isingEntropy_of_isMonotonePath hh (A := fun v => α *
+    (∫ θ, (∫ s in 0..v, parisiDerivSecondMomentOfWeight (f θ) 1 𝔽[p] s) ∂ν -
+      ∫ θ, (∫ u in (0 : ℝ)..1, ∫ s in 0..p u,
+        parisiDerivSecondMomentOfWeight (f θ) 1 𝔽[p] s) ∂ν)) ?_ fun i hi =>
+    hcond _ ⟨hq.value_nonneg hi, (hq.value_le_last hi).trans_lt hq1⟩
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left
+    (hp.integral_sub_sum_mul_integral_le hm hf hD hf' hD₂ hq hq1.le h0 hconv) hα)
+  simp only [mul_left_comm _ α, ← Finset.mul_sum]
+  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq.sum_weight_sub, one_mul]
+  ring
 
 /-- **The first-order condition for the Ising perceptron.** Under the condition of
 `SpinGlasses.le_randomPerceptronParisiValue_of_forall_exists_le`, let `h` also be an optimal field
@@ -199,18 +165,10 @@ theorem randomPerceptronParisiValue_eq_of_forall_exists_le
     (randomPerceptronParisiValue ν f α : EReal) =
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p := by
   refine le_antisymm ?_ ((add_le_add_right hS _).trans ?_)
-  · rw [(IsIntegrableActivation.of_lipschitzWith hm (fun θ =>
-      (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) h0).coe_randomPerceptronParisiValue hα,
-      ← iInf_isMonotonePath_eq_of_tendsto
-      (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν)
-      (fun k ζ q hq hq1 => by rw [integral_stepPathRecursion_eq hf hD hq hq1])
-      fun q hq k ζ r hr hr1 hlim => ?_]
-    · exact iInf₂_le p hp
-    refine Tendsto.const_mul α (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero
-      (fun _ => norm_nonneg _) (fun n => ?_)
-      (by simpa using hlim.const_mul ((D.toNNReal : ℝ) ^ 2 / 2))))
-    rw [integral_stepPathRecursion_eq hf hD (hr n) (hr1 n)]
-    exact abs_integral_monotonePathRecursion_sub_le hm hf hD h0 hq ((hr n).isMonotonePath (hr1 n))
+  · have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
+    exact (IsIntegrableActivation.of_lipschitzWith hm hL
+      h0).randomPerceptronParisiValue_le_add_isingEntropy
+        (ae_of_all _ fun θ => (hL θ).isBigO_one_add_abs) hα hp
   · rw [← EReal.coe_add]
     refine EReal.coe_le_coe_iff.2 (le_of_eq_of_le ?_
       (le_randomPerceptronParisiValue_of_forall_exists_le hm hf hD h0 hf' hD₂ hconv hα hp hh hcond))

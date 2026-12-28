@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The last spin of the perceptron is exchangeable with the others

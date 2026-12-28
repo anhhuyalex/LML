@@ -10,6 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiForm
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CascadeCavityCoordinates
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The limits of the spin distributions of mixed `p`-spin models

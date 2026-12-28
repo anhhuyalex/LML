@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # An upper bound for the number of solutions of the Ising perceptron

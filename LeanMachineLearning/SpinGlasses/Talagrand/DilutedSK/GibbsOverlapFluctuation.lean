@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaFreeEnergyVariance
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Lemma 6.7.7 and Proposition 6.7.5: fluctuations of the overlap

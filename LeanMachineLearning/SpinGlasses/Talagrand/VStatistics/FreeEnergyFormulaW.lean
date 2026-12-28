@@ -11,6 +11,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The formulas for `p*_{N,M}(q)` and `W(α, q)`, (5.102) and (5.93)

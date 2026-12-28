@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # Partial integrals of square-integrable functions

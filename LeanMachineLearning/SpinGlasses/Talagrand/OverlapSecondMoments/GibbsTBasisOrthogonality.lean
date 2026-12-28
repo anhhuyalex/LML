@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Cent
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # Orthogonality of the `T`-basis (Talagrand, Proposition 1.8.8 and Eq. (1.257))

@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.SpinGlasses.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Convex.Mul
@@ -23,6 +23,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Tactic.Ring
+public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Spin decorrelation from overlap concentration (Talagrand, Proposition 1.4.14)

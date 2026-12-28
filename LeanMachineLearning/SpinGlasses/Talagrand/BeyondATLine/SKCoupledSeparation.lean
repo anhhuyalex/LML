@@ -9,7 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitrary
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Instability of the overlap beyond the AT line (Talagrand, Proposition 1.9.7)

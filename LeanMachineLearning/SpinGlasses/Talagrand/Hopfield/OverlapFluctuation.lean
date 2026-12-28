@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Corollary 4.5.3 and Propositions 4.5.4–4.5.5: fluctuations of overlaps under `G*`

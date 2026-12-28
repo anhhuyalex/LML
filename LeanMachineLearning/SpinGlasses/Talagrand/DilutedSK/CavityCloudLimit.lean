@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # Theorem 6.7.8 averaged over the cloud of the cavity spin

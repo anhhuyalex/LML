@@ -19,6 +19,8 @@ of `h`.
 
 ## Main results
 
+* `MeasureTheory.ae_le_condExp_of_ae_le`, `MeasureTheory.ae_condExp_le_of_ae_le`: bounds of the
+  conditional expectation by functions that are measurable for the smaller `σ`-algebra.
 * `MeasureTheory.ae_condExp_le_of_forall_mem_le`, `MeasureTheory.ae_le_condExp_of_forall_mem_le`:
   bounds of the conditional expectation on a set of the smaller `σ`-algebra.
 * `MeasureTheory.exists_monotone_comp_ae_eq_condExp`: the conditional expectation is `H ∘ q` with a
@@ -33,6 +35,31 @@ open Set
 namespace MeasureTheory
 
 variable {α : Type*} {m mα : MeasurableSpace α} {μ : Measure α} {h : α → ℝ} {S : Set α} {b : ℝ}
+
+/-- A lower bound `A` of `h` is a lower bound of the conditional expectation, if `A` is measurable
+for the smaller `σ`-algebra. The function `A` need not be integrable. -/
+theorem ae_le_condExp_of_ae_le (hm : m ≤ mα) [SigmaFinite (μ.trim hm)] (hi : Integrable h μ)
+    {A : α → ℝ} (hA : StronglyMeasurable[m] A) (hle : A ≤ᵐ[μ] h) : A ≤ᵐ[μ] μ[h | m] := by
+  have hs : MeasurableSet[m] {x | (μ[h | m]) x < A x} :=
+    measurableSet_lt stronglyMeasurable_condExp.measurable hA.measurable
+  have h0 : ∫ x in {x | (μ[h | m]) x < A x}, (h - μ[h | m]) x ∂μ = 0 := by
+    rw [integral_sub' hi.integrableOn integrable_condExp.integrableOn, setIntegral_condExp hm hi hs,
+      sub_self]
+  rw [integral_eq_zero_iff_of_nonneg_ae _ (hi.sub integrable_condExp).integrableOn] at h0
+  · filter_upwards [(ae_restrict_iff' (hm _ hs)).1 h0, hle] with x h1 h2
+    by_contra h3
+    exact h3 (h2.trans (sub_eq_zero.1 (h1 (not_le.1 h3))).le)
+  · exact (ae_restrict_iff' (hm _ hs)).2
+      (hle.mono fun x h1 h2 => sub_nonneg.2 ((le_of_lt h2).trans h1))
+
+/-- An upper bound `A` of `h` is an upper bound of the conditional expectation, if `A` is measurable
+for the smaller `σ`-algebra. The function `A` need not be integrable. -/
+theorem ae_condExp_le_of_ae_le (hm : m ≤ mα) [SigmaFinite (μ.trim hm)] (hi : Integrable h μ)
+    {A : α → ℝ} (hA : StronglyMeasurable[m] A) (hle : h ≤ᵐ[μ] A) : μ[h | m] ≤ᵐ[μ] A := by
+  filter_upwards [ae_le_condExp_of_ae_le hm hi.neg hA.neg (hle.mono fun _ hx => neg_le_neg hx),
+    condExp_neg h m (μ := μ)] with x h1 h2
+  rw [h2] at h1
+  exact neg_le_neg_iff.1 h1
 
 /-- An upper bound of a function on a set of the smaller `σ`-algebra is a bound of the conditional
 expectation on this set. -/

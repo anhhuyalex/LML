@@ -139,10 +139,8 @@ jobs:
       # root, so that a review of any Statlib declaration filed in LeanMachineLearning/LML-evidence (the
       # library site, leanmachinelearning.org/library, sends them there) finds it in LML's dataset.
       #
-      # Allowed to fail for now: three Statlib modules that LML does not import (Bernoulli,
-      # EValues/Utility/Log, Inference/QMD) do not compile at the Mathlib commit LML pins. The fix
-      # is stat-lib/statlib#100; once it is merged and LML's Statlib pin includes it, remove
-      # `continue-on-error` here and put Statlib back as a root of the referee site below.
+      # Allowed to fail: LML imports only a few Statlib modules, which its own build checks, and
+      # Statlib is not a root of the referee site at the moment (see `root` below).
       - name: Build Statlib
         if: github.event_name != 'pull_request'
         continue-on-error: true
@@ -163,13 +161,15 @@ jobs:
         uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
           # Normally two roots, `LeanMachineLearning Statlib`: LML and Statlib extracted as one
-          # project (Statlib's reviews are filed in LML-evidence). Statlib is left out until it
-          # builds whole at LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
-          #
-          # No `args: --modules LeanMachineLearning`: with one root it selects the same declarations,
-          # but it marks the site as a slice, and "Add exposition statistics" below accepts only a
-          # full-library site. With Statlib as a second root the flag keeps the site LML's, and
-          # scripts/website_stats/reader.py must then accept that scope.
+          # project (Statlib's reviews are filed in LML-evidence). Statlib builds whole at LML's
+          # Mathlib commit since stat-lib/statlib#100, but it cannot be extracted together with Tau
+          # Ceti, because no environment can import two declarations of one name. On 2026-12-27 both
+          # defined `Real.mul_log_div`, `EReal.continuous_coe_mul` and
+          # `MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv`. Once no name clashes, use the
+          # two roots with
+          # `args: --modules LeanMachineLearning --full-graph`, which keeps the site LML's.
+          # scripts/website_stats/ accepts the resulting dataset. With one root, leave `args` out:
+          # it would mark the site as a slice.
           root: LeanMachineLearning
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.

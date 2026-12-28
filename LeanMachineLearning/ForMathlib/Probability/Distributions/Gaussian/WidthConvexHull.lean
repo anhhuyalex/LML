@@ -17,6 +17,9 @@ import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Probability.RandomField.GaussianField.Dudley
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Gaussian width and convex hulls of sequences

@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # Convergence of empirical measures with a growth

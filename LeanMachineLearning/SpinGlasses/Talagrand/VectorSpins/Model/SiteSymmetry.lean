@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.DecoupledOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 
 /-!
 # Symmetry between sites for vector spins (Talagrand, proof of Theorem 1.12.1)

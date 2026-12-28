@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAve
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Lemma 6.4.3: the magnetizations of the removed sites and the product-measure ratio

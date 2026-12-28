@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Halfspac
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # Hard constraints in the Ising perceptron

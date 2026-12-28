@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Bernstein
 
 /-!
 # The derivative of an `Lᵖ` norm along a path of functions and exponents

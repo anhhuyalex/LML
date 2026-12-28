@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCriterion
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The entropy when mass is moved away from a constant path

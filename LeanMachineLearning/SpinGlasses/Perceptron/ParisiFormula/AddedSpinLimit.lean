@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeightedIsingSpin
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The limit of the free energy when a spin with a linear Gaussian energy is added

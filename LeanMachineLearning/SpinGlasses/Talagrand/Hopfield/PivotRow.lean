@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The rows of the pattern matrix as independent copies of one random vector

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Limiting overlaps of the perceptron minimize the Parisi formula
@@ -327,8 +328,8 @@ theorem exists_pos_forall_eventually_measureReal_familyOverlapLaw_mem_lt {M : �
   have hfu : Measurable (uncurry f) :=
     measurable_from_prod_countable_right fun θ => (hf θ).continuous.measurable
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  obtain ⟨t, ht, hCt⟩ := ((isPathContinuous_integral_monotonePathRecursion (ν := ν) hfu hB
-    1).const_mul α).exists_pos_forall_lt_add_isingEntropy hC hmin
+  obtain ⟨t, ht, hCt⟩ := ((isPathContinuous_integral_monotonePathRecursion (ν := ν) hfu
+    hB).const_mul α).exists_pos_forall_lt_add_isingEntropy hC hmin
   refine ⟨t * δ / 8, by positivity, fun R => ?_⟩
   by_contra hcon
   obtain ⟨n, hn, h⟩ := exists_seq_forall_of_frequently
@@ -460,7 +461,10 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   have hfu : Measurable (uncurry f) := measurable_from_prod_countable_right hfm
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
-  have hV := (isPathContinuous_integral_monotonePathRecursion (ν := ν) hfu hB 1).const_mul α
+  have hfI := IsIntegrableActivation.of_abs_le (ν := ν) hfu hB
+  have hfO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x| :=
+    ae_of_all _ fun θ => isBigO_one_add_abs_of_forall_abs_le (hB θ)
+  have hV := (hfI.isPathContinuous_integral_monotonePathRecursion hfO).const_mul α
   obtain ⟨Λ₀, hΛ₀⟩ : ∃ Λ₀ : ℕ → (ℕ → Θ) × (ℕ → ℝ) → ProbabilityMeasure (ℕ → ℕ → ℝ), ∀ n ω,
       (Λ₀ n ω).toMeasure = familyOverlapLaw[n, M n, f, fun b : Fin (M n) => ω.1 b, s n, ω.2] :=
     ⟨fun n ω => ⟨_, (isProbabilityMeasure_familyOverlapLaw_and_ae_mem hfm _ _ _ _).1⟩,
@@ -474,7 +478,7 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
         ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p ≤
           randomPerceptronParisiValue ν f α} with hA
   have hne : A.Nonempty := by
-    obtain ⟨p, hp, hpP⟩ := exists_isMonotonePath_eq_randomPerceptronParisiValue (ν := ν) hfu hB hα
+    obtain ⟨p, hp, hpP⟩ := hfI.exists_isMonotonePath_eq_randomPerceptronParisiValue hfO hα
     obtain ⟨Γ, hΓ, hΓp⟩ := hp.exists_isGhirlandaGuerraOverlapLaw
     exact ⟨Γ, hΓ, fun p' hp' =>
       (hV.add_isingEntropy_eq_of_isQuantilePath hp' hΓp).trans_le hpP.le⟩
@@ -497,7 +501,7 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
         simpa only [comp_apply, hΛeq n] using hn.le)
   have hΓA : Γ ∈ A := (hcl.mem_iff_infDist_zero hne).2 (hdist.antisymm Metric.infDist_nonneg)
   exact ⟨hΓA.1, fun p hp => (hΓA.2 p hp).antisymm
-    (randomPerceptronParisiValue_le_add_isingEntropy hfu hB hα hp.isMonotonePath)⟩
+    (hfI.randomPerceptronParisiValue_le_add_isingEntropy hfO hα hp.isMonotonePath)⟩
 
 /-- Laws of overlap arrays converge along a filter if all their limits along ultrafilters are the
 Ghirlanda–Guerra law with the quantile path `p₀`. -/

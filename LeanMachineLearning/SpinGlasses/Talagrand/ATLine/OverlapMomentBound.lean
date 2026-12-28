@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATLowerBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKOverlapPowerRows
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # The moments of the overlap up to the de Almeida–Thouless line

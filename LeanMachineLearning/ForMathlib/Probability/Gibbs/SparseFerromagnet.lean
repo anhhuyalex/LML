@@ -14,6 +14,8 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 public import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 public import Mathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The ferromagnet on a sparse random graph

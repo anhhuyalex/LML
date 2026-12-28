@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # The Parisi recursion is convex in the weights and in the starting point

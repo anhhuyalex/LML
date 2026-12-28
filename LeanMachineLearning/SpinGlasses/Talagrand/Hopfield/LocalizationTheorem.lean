@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Exponenti
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Theorem 4.3.2: the smoothed Gibbs measure concentrates near the signed basis vectors

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The mean-field functional of the V-statistics model and its stationarity

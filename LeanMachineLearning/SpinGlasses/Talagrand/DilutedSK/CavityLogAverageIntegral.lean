@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAvera
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The cavity term of Lemma 6.4.9 integrated over the clauses meeting the removed site

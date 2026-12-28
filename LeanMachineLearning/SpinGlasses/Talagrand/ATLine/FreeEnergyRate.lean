@@ -14,6 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.S
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyCurve
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKAizenmanLebowitzRuelle
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 
 /-!
 # The replica symmetric formula with the error `O(1 / N)`

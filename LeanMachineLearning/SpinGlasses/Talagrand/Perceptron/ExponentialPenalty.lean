@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
 public import LeanMachineLearning.SpinGlasses.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Exponential penalties for the violated constraints of the binary perceptron

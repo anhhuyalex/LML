@@ -15,6 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.Artanh
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.AsanoContraction
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Lee–Yang circle theorem

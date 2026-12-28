@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import Mathlib.MeasureTheory.Group.Convolution
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Replica averages on a product space factorize

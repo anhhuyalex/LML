@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The free entropy of the ferromagnetic Potts ansatz and its first order transition

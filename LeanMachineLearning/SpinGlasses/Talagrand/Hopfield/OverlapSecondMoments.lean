@@ -11,6 +11,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Second moments of the overlaps of the Hopfield model with the rate `K / N`

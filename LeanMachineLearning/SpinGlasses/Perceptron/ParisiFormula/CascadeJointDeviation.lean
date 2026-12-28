@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanA
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeComparisonFunctional
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Deviation of the truncated model over the cascade and the other disorder

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
 public import Mathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The first pattern is deterministic after the change of signs

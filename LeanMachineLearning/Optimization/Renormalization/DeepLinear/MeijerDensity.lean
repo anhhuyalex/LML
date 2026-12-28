@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 
 /-!
 # The Meijer `G`-function density of the prior of a deep linear network

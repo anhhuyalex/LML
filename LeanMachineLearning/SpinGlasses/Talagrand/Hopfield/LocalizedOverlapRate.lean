@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Fluctuations of order `K / N` of the overlaps for the localized Gibbs measure

@@ -10,6 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The replica symmetric region of the SK model with a field that depends on the site

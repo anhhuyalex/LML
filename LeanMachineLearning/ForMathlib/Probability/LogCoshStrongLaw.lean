@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import Mathlib.Analysis.SpecialFunctions.Bernstein
 
 /-!
 # The strong law for `log (2 cosh)`, uniformly in the shift

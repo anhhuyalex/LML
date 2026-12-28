@@ -5,13 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Elementary bounds on the logarithm of a finite sum of exponentials
@@ -26,6 +32,8 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 * `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
   family of energies.
+* `log_sum_exp_le_log_two_add_of_notMem_range`: configurations of low energy can be left out at the
+  cost of `log 2`.
 * `log_sum_mem_Icc_sup'_log`: the logarithm of a sum of positive terms is within `log #terms` of
   the logarithm of its largest term; `log_sum_exp_comp_mem_Icc` applies it to the energy levels
   of a partition function.
@@ -124,6 +132,36 @@ theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty �
   calc log (∑ a, exp (E a)) ≤ log (exp ε * ∑ j, ∑ a, exp (T j a)) :=
         log_le_log (sum_pos (fun _ _ => exp_pos _) univ_nonempty) hle
     _ = _ := by rw [log_mul (exp_pos _).ne' hpos.ne', log_exp]
+
+omit [Nonempty α] in
+/-- **Configurations of low energy can be left out of `log ∑ exp`.** If the energy of every
+configuration outside the image of `ι` is below the energy of one configuration `ι t₀` by at least
+the logarithm of the number of configurations, then the configurations in the image of `ι` carry
+at least one half of the sum. -/
+theorem log_sum_exp_le_log_two_add_of_notMem_range {β : Type*} [Fintype β]
+    {ι : β → α} (hι : Function.Injective ι) (u : α → ℝ) {t₀ : β}
+    (h : ∀ a ∉ Set.range ι, u a + log (Fintype.card α) ≤ u (ι t₀)) :
+    log (∑ a, exp (u a)) ≤ log 2 + log (∑ t, exp (u (ι t))) := by
+  classical
+  have hα : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨ι t₀⟩)
+  have hβ : 0 < ∑ t, exp (u (ι t)) := sum_pos (fun _ _ => exp_pos _) ⟨t₀, by simp⟩
+  have h1 : ∑ s with s ∉ Set.range ι, exp (u s) ≤ ∑ t, exp (u (ι t)) := by
+    refine (sum_le_card_nsmul _ _ (exp (u (ι t₀)) / Fintype.card α) fun s hs => ?_).trans ?_
+    · rw [le_div_iff₀ hα]
+      calc _ = exp (u s + log (Fintype.card α)) := by rw [exp_add, exp_log hα]
+        _ ≤ _ := exp_le_exp.2 (h s (mem_filter.1 hs).2)
+    · refine le_trans ?_ (single_le_sum (f := fun t => exp (u (ι t)))
+        (fun _ _ => (exp_pos _).le) (mem_univ t₀))
+      rw [nsmul_eq_mul, mul_div_left_comm]
+      exact mul_le_of_le_one_right (exp_pos _).le ((div_le_one hα).2
+        (Nat.cast_le.2 (card_le_univ _)))
+  have h2 : ∑ s with s ∈ Set.range ι, exp (u s) = ∑ t, exp (u (ι t)) := by
+    rw [← sum_image (f := fun s => exp (u s)) (g := ι) hι.injOn]
+    exact sum_congr (by ext; simp) fun _ _ => rfl
+  rw [← log_mul two_ne_zero hβ.ne']
+  refine log_le_log (sum_pos (fun _ _ => exp_pos _) ⟨ι t₀, by simp⟩) ?_
+  rw [← sum_filter_add_sum_filter_not _ (· ∈ Set.range ι), h2, two_mul]
+  exact add_le_add_right h1 _
 
 /-- **The logarithm of a finite sum of positive terms** lies between the logarithm of its largest
 term and that plus the logarithm of the number of terms. -/

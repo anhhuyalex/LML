@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
 public import TauCeti.Probability.Distributions.Chi.Gaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The first gradient step for a multi-index target

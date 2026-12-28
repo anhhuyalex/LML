@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Marginals of the cavity density of the removed spins

@@ -11204,76 +11204,76 @@ Theorem~\ref{thm:sg:covariance-derivative-limit}, and $\eta$ is continuous on $[
 
 \subsection{Identities without a perturbation}
 
-\begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
-  \lean{HasDerivAt.tendsto_inv_smul_second_difference,
-        tendsto_zero_of_mul_le_second_difference,
-        ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
-        ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
-        SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt}
+\begin{theorem}[An observable lies between the one-sided derivatives of the limiting free energy]\label{thm:sg:observable-near-derivative}
+  \lean{ProbabilityTheory.mul_integral_max_zero_le_log_two_add_max_cgf,
+        ProbabilityTheory.mul_integral_integral_max_sub_count_tilted_le,
+        ProbabilityTheory.tendsto_integral_integral_max_div_sub_of_hasDerivWithinAt_Ioi,
+        ProbabilityTheory.tendsto_integral_integral_max_sub_div_of_hasDerivWithinAt_Iio,
+        ProbabilityTheory.tendsto_integral_integral_abs_div_sub_of_hasDerivAt,
+        ProbabilityTheory.exists_convexOn_tendsto_integral_log_sum_exp_div,
+        ProbabilityTheory.exists_subseq_convexOn_tendsto_integral_log_sum_exp_div,
+        ProbabilityTheory.abs_integral_log_sum_exp_add_mul_sub_le}
   \leanok
-  \uses{thm:sg:observable-concentration, thm:sg:gg-defect, thm:sg:feconc-general, thm:sg:covariance-path}
-\pansource{Theorem~3.8, (3.100), and Corollary~3.2, (3.101)}
-Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differentiable at $t$.
+  \uses{thm:sg-tal:coupled-calculus}
+\litsource{No source found for this form. The case of a differentiable limit and a Gaussian term of the energy is Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:concentration-differentiability}; (3) and (4) are standard compactness arguments. Prepared for the lower bound of Remark~\ref{rem:pp:teacher-labels}}
+Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$. Put $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$, and let $\langle\cdot\rangle$ be the Gibbs average with the energy $X_i+tb_i$.
 \begin{enumerate}
-\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x\in\mathbb R$
+\item For every $i$, every number $m$ and every $y\ge0$,
 \[
- \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
+ y\,\mathbb E\langle(b_i-m)^+\rangle\le\log2+\big(\mathbb E\varphi_{i,t+y}-\mathbb E\varphi_{i,t}-ym\big)^+
+ +\mathbb E|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+\mathbb E|\varphi_{i,t}-\mathbb E\varphi_{i,t}| .
 \]
-then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
-\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
+\item Let $n_i\to\infty$ along a filter, and let $p$ be a function on $\mathbb R$. Suppose that for every $x$ in a neighborhood of $t$
 \[
- \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
+ \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0 .
 \]
-\item Let $C_i$, $D_i$ be positive semidefinite matrices on $E_i$ with $C_i(a,a)=1$ and $D_i(a,a)\le\kappa n_i$. Let the mean free energies of the centered Gaussian fields with the covariances $D_i+x^2n_iC_i$, divided by $n_i$, converge to $p(x)$ for every $x$, and let $t>0$. Then for all centered Gaussian fields with the
-covariances $D_i+t^2n_iC_i$, all functions $\Phi_i$ of $n$ replicas with $|\Phi_i|\le1$, and all $j\le n$
+If $p$ has the left derivative $d_-$ and the right derivative $d_+$ at $t$, then
 \[
- \mathbb E\Big\langle\Phi_i\Big(\sum_{l\le n,\,l\ne j}C_i(\sigma^j,\sigma^l)-n\,C_i(\sigma^j,\sigma^{n+1})\Big)\Big\rangle+\mathbb E\langle\Phi_i\rangle\,\mathbb E\langle C_i(\sigma^1,\sigma^2)\rangle\to0 .
+ \mathbb E\Big\langle\Big(\frac{b_i}{n_i}-d_+\Big)^+\Big\rangle\to0,\qquad\mathbb E\Big\langle\Big(d_--\frac{b_i}{n_i}\Big)^+\Big\rangle\to0 .
 \]
+For the first limit the hypotheses are needed only for $x\ge t$, and for the second only for $x\le t$. If $p$ is differentiable at $t$, then $\mathbb E\langle|b_i/n_i-p'(t)|\rangle\to0$.
+\item Let the filter be an ultrafilter, and suppose that eventually $n_i>0$, $|b_i|\le Cn_i$ and $|\mathbb E\varphi_{i,0}|\le Kn_i$. Then there is a convex function $p:\mathbb R\to\mathbb R$ with $\mathbb E\varphi_{i,x}/n_i\to p(x)$ for every $x$.
+\item Under the same bounds for every $i\in\mathbb N$ there is a subsequence along which $\mathbb E\varphi_{i,x}/n_i$ converges for every $x$ to a convex function $p$. The subsequence does not depend on $x$.
 \end{enumerate}
+A convex function on $\mathbb R$ has one-sided derivatives everywhere, and it is differentiable at all but countably many points. The exceptional points depend on $p$ only. A change of $X_i$ by $o(n_i)$ does not change $p$, so the same $t$ can be used for all such changes.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $\Delta_i$ be the quantity in the conclusion and $F_i(x)=\mathbb E\varphi_{i,x}/n_i$. For every $y>0$ Theorem~\ref{thm:sg:observable-concentration}(1), divided by $n_i$, gives
+(1) Fix the randomness and put $x^+=\max(x,0)$. Since $e^{y(b-m)^+}\le1+e^{y(b-m)}$, Jensen's inequality gives
 \[
- y\,\Delta_i\le F_i(t+y)+F_i(t-y)-2F_i(t)+o(1),
+ y\langle(b_i-m)^+\rangle\le\log\big(1+\langle e^{y(b_i-m)}\rangle\big)\le\log2+\big(\log\langle e^{y(b_i-m)}\rangle\big)^+ ,
 \]
-where the error contains $\log2/n_i$ and the three fluctuations at $t-y,t,t+y$. Let $i$ go to the limit and divide by $y$:
+and $\log\langle e^{y(b_i-m)}\rangle=\varphi_{i,t+y}-\varphi_{i,t}-ym$. Replace the two free energies by their means and take the mean.
+
+(2) Take $m=n_id_+$ in (1), divide by $yn_i$, and let $i$ go to the limit:
 \[
- \limsup_i\Delta_i\le\frac{p(t+y)+p(t-y)-2p(t)}y .
+ \limsup_i\mathbb E\Big\langle\Big(\frac{b_i}{n_i}-d_+\Big)^+\Big\rangle\le\Big(\frac{p(t+y)-p(t)}y-d_+\Big)^+ .
 \]
-The right side tends to zero for $y\downarrow0$, because $p$ is differentiable at $t$.
+The right side tends to $0$ for $y\downarrow0$. The second limit is the first one for $-b_i$ and $-t$. The last claim is the sum of the two.
 
-(2) Take $b_i=\sqrt{n_i}\,g_i$ in (1). By Theorem~\ref{thm:sg:feconc-general} the fluctuations satisfy $\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|\le((\kappa+x^2)n_i)^{1/2}=o(n_i)$.
+(3) We have $|\mathbb E\varphi_{i,x}-\mathbb E\varphi_{i,x'}|\le Cn_i|x-x'|$, so $\mathbb E\varphi_{i,x}/n_i$ is eventually in the compact interval $[-(K+|x|C),K+|x|C]$ and converges along the ultrafilter. A pointwise limit of convex functions is convex (Theorem~\ref{thm:sg-tal:coupled-calculus}).
 
-(3) By Theorem~\ref{thm:sg:covariance-path}(1) the averages depend only on the covariance, so the field may be taken as $X_i+t\sqrt{n_i}\,g_i$ with independent fields of the covariances $D_i$ and $C_i$. By Theorem~\ref{thm:sg:gg-defect}(1) with $s=\sqrt{n_i}$ and $x=t$, the absolute value of the left side is at most
-$\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2).
+(4) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are Lipschitz with the constant $C$ and bounded at $0$. Use the theorem of Arzel\`a and Ascoli.
 \end{proof}
 
-\begin{theorem}[An observable is close to the derivative of the limiting free energy]\label{thm:sg:observable-near-derivative}
-  \lean{ProbabilityTheory.tendsto_integral_integral_abs_div_sub_deriv,
-        ProbabilityTheory.exists_convexOn_tendsto_integral_log_sum_exp_div}
+\begin{theorem}[A penalty is small on average over dyadic strengths]\label{thm:sg:dyadic-penalty}
+  \lean{ProbabilityTheory.sum_integral_integral_count_tilted_two_pow_mul_le,
+        ProbabilityTheory.sq_sub_le_two_mul_integral_integral_add}
   \leanok
-  \uses{thm:sg:concentration-differentiability, thm:sg:observable-concentration}
-\litsource{No source found for this form. (1) is Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:concentration-differentiability}(1), with the mean $\mathbb E\langle b_i\rangle$ replaced by its limit; (2) is a standard compactness argument. Prepared for the lower bound of Remark~\ref{rem:pp:teacher-labels}}
-Let $X_i,b_i,\varphi_{i,x}$ be as in Theorem~\ref{thm:sg:concentration-differentiability}(1).
-\begin{enumerate}
-\item Under the hypotheses of Theorem~\ref{thm:sg:concentration-differentiability}(1), for the Gibbs average with the energy $X_i+tb_i$,
+\litsource{No source found for this form; for each strength it is Jensen's inequality}
+Let $X$ be a random energy on a finite set $S$ such that $\log\sum_\sigma e^{X(\sigma)}$ is integrable, and let $D$ be a random function on $S$ with integrable values. Let $\langle\cdot\rangle_a$ be the Gibbs average for the energy $X-aD$, and let $\varphi(a)=\mathbb E\log\sum_\sigma e^{X(\sigma)-aD(\sigma)}$. Then for every $J\ge0$
 \[
- \mathbb E\Big\langle\Big|\frac{b_i}{n_i}-p'(t)\Big|\Big\rangle\to0 .
+ \sum_{j<J}\mathbb E\big\langle2^{j+1}D\big\rangle_{2^{j+1}}\le2\big(\varphi(1)-\varphi(2^J)\big) .
 \]
-\item Let the filter be an ultrafilter, and suppose that eventually $n_i>0$, $|b_i|\le Cn_i$ and $|\mathbb E\varphi_{i,0}|\le Kn_i$. Then there is a convex function $p:\mathbb R\to\mathbb R$ with $\mathbb E\varphi_{i,x}/n_i\to p(x)$ for every $x$.
-\end{enumerate}
-A convex function on $\mathbb R$ is differentiable at all but countably many points, so (1) applies to the function $p$ of (2) at all but countably many $t$. The exceptional points depend on $p$ only. A change of $X_i$ by $o(n_i)$ does not change $p$, so the same $t$ can be used for all such changes.
+For an observable $D$ and numbers $m$ and $x$, every random Gibbs average satisfies $(m-x)^2\le2\,\mathbb E\langle(D-m)^2\rangle+2\,\mathbb E\langle(D-x)^2\rangle$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are convex and have the derivative $m_i=\mathbb E\langle b_i\rangle/n_i$ at $t$. They converge to $p$, and $p$ is differentiable at $t$, so $m_i\to p'(t)$. By the triangle inequality the left side is at most $n_i^{-1}\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle+|m_i-p'(t)|$. Use Theorem~\ref{thm:sg:concentration-differentiability}(1).
-
-(2) We have $|\varphi_{i,x}-\varphi_{i,0}|\le|x|Cn_i$, so $\mathbb E\varphi_{i,x}/n_i$ is eventually in the compact interval $[-(K+|x|C),K+|x|C]$ and converges along the ultrafilter. A pointwise limit of convex functions is convex.
+By Jensen's inequality, $a'\,\mathbb E\langle D\rangle_{2a'}\le\varphi(a')-\varphi(2a')$ for every $a'$. Take $a'=2^j$, multiply by $2$ and sum over $j$: the right sides telescope. The second claim is the mean of the inequality $(m-x)^2\le2(D-m)^2+2(D-x)^2$.
 \end{proof}
 
 \begin{remark}[Every parameter, with an exponential rate]\label{rem:sg:observable-every-parameter}
-Theorem~\ref{thm:sg:observable-near-derivative}(1) has a stronger form, which also covers the points $t$ where $p$ is not differentiable. Let $n_i\to\infty$, and let $\varphi_{i,x}/n_i\to p(x)$ in probability for every $x$ in an open interval that contains $t$. This follows from the hypotheses of Theorem~\ref{thm:sg:observable-near-derivative}(1). The limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$. For every $\varepsilon>0$ there is a number $c>0$ such that, with a probability that tends to $1$,
+Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. It has a stronger form with an exponential rate. Let $n_i\to\infty$, and let $\varphi_{i,x}/n_i\to p(x)$ in probability for every $x$ in an open interval that contains $t$. This follows from the hypotheses of Theorem~\ref{thm:sg:observable-near-derivative}(2). The limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$. For every $\varepsilon>0$ there is a number $c>0$ such that, with a probability that tends to $1$,
 \[
  \Big\langle\mathbf 1\Big\{\frac{b_i}{n_i}\notin\big(p'(t-)-\varepsilon,\,p'(t+)+\varepsilon\big)\Big\}\Big\rangle_t\le 2e^{-cn_i} .
 \]
@@ -11289,8 +11289,48 @@ The exponent divided by $n_i$ converges in probability to $p(t+\eta)-p(t)-\eta\l
 
 \emph{The interval cannot be shortened in general.} Let $\sigma\in\{-1,1\}^N$ have the energy $N(\beta R^2/2+tR)$ with $R=N^{-1}\sum_i\sigma_i$ and $\beta>1$, let $b=NR$, and let $m_*>0$ solve $m_*=\tanh(\beta m_*)$. At $t=0$ the one-sided derivatives are $\pm m_*$. By symmetry, $R$ is close to $m_*$ and to $-m_*$ with Gibbs weights that tend to $\frac12$. If $p$ is not differentiable at $t$, the observable can still concentrate, because terms of the order $o(n_i)$ in the energy can select one of the end points.
 
-This remark is not formalized.
+The exponential rate and the example are not formalized.
 \end{remark}
+
+\begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
+  \lean{MeasureTheory.integral_integral_abs_sub_integral_count_tilted_le,
+        ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
+        ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
+        SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt}
+  \leanok
+  \uses{thm:sg:observable-near-derivative, thm:sg:gg-defect, thm:sg:feconc-general, thm:sg:covariance-path}
+\pansource{Theorem~3.8, (3.100), and Corollary~3.2, (3.101)}
+Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differentiable at $t$.
+\begin{enumerate}
+\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x$ in a neighborhood of $t$
+\[
+ \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
+\]
+then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
+\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$ near $t$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
+\[
+ \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
+\]
+\item Let $C_i$, $D_i$ be positive semidefinite matrices on $E_i$ with $C_i(a,a)=1$ and $D_i(a,a)\le\kappa n_i$. Let the mean free energies of the centered Gaussian fields with the covariances $D_i+x^2n_iC_i$, divided by $n_i$, converge to $p(x)$ for every $x$, and let $t>0$. Then for all centered Gaussian fields with the
+covariances $D_i+t^2n_iC_i$, all functions $\Phi_i$ of $n$ replicas with $|\Phi_i|\le1$, and all $j\le n$
+\[
+ \mathbb E\Big\langle\Phi_i\Big(\sum_{l\le n,\,l\ne j}C_i(\sigma^j,\sigma^l)-n\,C_i(\sigma^j,\sigma^{n+1})\Big)\Big\rangle+\mathbb E\langle\Phi_i\rangle\,\mathbb E\langle C_i(\sigma^1,\sigma^2)\rangle\to0 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The mean distance of a random variable to its mean is at most twice its mean distance to any number $c$. Take $c=n_ip'(t)$ and use Theorem~\ref{thm:sg:observable-near-derivative}(2):
+\[
+ n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\le2\,\mathbb E\Big\langle\Big|\frac{b_i}{n_i}-p'(t)\Big|\Big\rangle\to0 .
+\]
+The book bounds the fluctuations for the Gibbs measure by the second difference of the free energy, and then the fluctuations of the Gibbs mean by convexity.
+
+(2) Take $b_i=\sqrt{n_i}\,g_i$ in (1). By Theorem~\ref{thm:sg:feconc-general} the fluctuations satisfy $\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|\le((\kappa+x^2)n_i)^{1/2}=o(n_i)$.
+
+(3) By Theorem~\ref{thm:sg:covariance-path}(1) the averages depend only on the covariance, so the field may be taken as $X_i+t\sqrt{n_i}\,g_i$ with independent fields of the covariances $D_i$ and $C_i$. By Theorem~\ref{thm:sg:gg-defect}(1) with $s=\sqrt{n_i}$ and $x=t$, the absolute value of the left side is at most
+$\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2).
+\end{proof}
 
 \begin{lemma}[Convergence of overlap arrays from moments]\label{lem:sg:gg-moment-convergence}
   \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq,

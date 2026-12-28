@@ -11,6 +11,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The free energy of one more spin in the perceptron with a teacher, in the limit
@@ -492,19 +494,6 @@ private theorem tendsto_overlap_castSucc_teacher {l : Filter ι} (hN : Tendsto N
       rwa [show addSpin[fun j => σ.val j.castSucc, σ.val (Fin.last _)] = σ.val from
         Fin.snoc_init_self σ.val] at h) hconc
 
-/-- If `1 / 2 < ρ < 1` and `2 ≤ (1 - ρ) N`, some configurations have an overlap in `[-ρ, ρ]` with
-the teacher. -/
-private theorem nonempty_awayTeacher {N : ℕ} (hN : 2 ≤ (1 - ρ) * N) (hρ2 : 1 / 2 < ρ) (hρ : ρ < 1)
-    (τ : Fin N → ℤˣ) : Nonempty awayTeacher[N, τ, ρ] := by
-  obtain ⟨σ, h0, h1⟩ := exists_overlap_mem_Icc_inv N τ
-  have hN0 : (0 : ℝ) < N := pos_of_mul_pos_right (two_pos.trans_le hN) (sub_nonneg.2 hρ.le)
-  have h2 : ((N : ℝ))⁻¹ < 1 / 2 := by
-    rw [inv_lt_comm₀ hN0 (by norm_num)]
-    nlinarith
-  have h3 : |overlap[N, τ, σ]| ≤ ρ := by
-    rw [abs_of_nonneg h0]; exact h1.trans (h2.trans hρ2).le
-  exact ⟨⟨⟨σ, h3.trans_lt hρ⟩, h3⟩⟩
-
 /-- **One more spin in the perceptron with a teacher.** Let the number `N i` of spins tend to
 infinity and let `M i / N i → α`. The teachers `(τ i, z₀ i)` of the systems with `N i + 1` spins are
 invariant under the permutations of the sites, so they are constant. The energy of a configuration
@@ -575,7 +564,8 @@ theorem exists_stepPathConjugate_eq_and_forall_eventually_le_teacher_increment {
       rw [Ultrafilter.coe_comap]; exact map_comap_of_mem hJ
     have hV' : Tendsto ((↑) : J → ι) V l := hV.le.trans hU
     have hNJ (i : J) : N i ≠ 0 := fun h => by have := i.property.1; norm_num [h] at this
-    have hne (i : J) := nonempty_awayTeacher i.property.1 hρ2 hρ (τ i)
+    have hne (i : J) := nonempty_awayTeacher (i.property.1.trans
+      (mul_le_mul_of_nonneg_right (by linarith) (N i).cast_nonneg)) hρ (τ i)
     obtain ⟨S, hS, a, ha, hle⟩ := exists_tendsto_and_forall_le_teacher_increment (U := V)
       (N := fun i : J => N i) (M := fun i : J => M i) (τ := fun i : J => τ i)
       (z₀ := fun i : J => z₀ i) (s := fun i : J => s i) (s' := fun i : J => s' i)

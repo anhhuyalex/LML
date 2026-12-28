@@ -12,6 +12,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Unary clauses: the diluted model with `p = 1` is a product measure

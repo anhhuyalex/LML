@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Lemma 5.3.2: the bounds (5.35) and (5.37)

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The number of solutions of the Ising perceptron at a small density

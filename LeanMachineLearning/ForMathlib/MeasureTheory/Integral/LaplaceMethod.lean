@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Sharp asymptotic formula for Laplace's method

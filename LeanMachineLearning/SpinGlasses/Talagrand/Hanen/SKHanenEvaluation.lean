@@ -13,7 +13,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectEval
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectFull
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Evaluation of rectangular overlap products (Talagrand, Propositions 1.11.10, 1.11.11)

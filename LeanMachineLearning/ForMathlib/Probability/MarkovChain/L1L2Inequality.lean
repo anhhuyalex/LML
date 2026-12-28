@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.MarkovChain.HeatSemigroup
+public import TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
@@ -188,7 +189,7 @@ private theorem integral_sub_coordAverage_sq (i : ι) (g : (∀ i, T i) → ℝ)
 
 omit [∀ i, Fintype (T i)] in
 /-- The chain that redraws a coordinate from its law is reversible for the product measure. -/
-private theorem isReversible_coordinateKernel_const [∀ i, Countable (T i)] (w : ι → ℝ≥0) :
+theorem Kernel.isReversible_coordinateKernel_const [∀ i, Countable (T i)] (w : ι → ℝ≥0) :
     (Kernel.coordinateKernel w fun i => Kernel.const (T i) (π i)).IsReversible
       (Measure.pi π) := by
   classical
@@ -218,6 +219,21 @@ private theorem isReversible_coordinateKernel_const [∀ i, Countable (T i)] (w 
   · rw [ite_eq_right h, ite_eq_right fun h' => h fun j hj => (h' j hj).symm, mul_zero,
       mul_zero]
 
+omit [∀ i, Fintype (T i)] in
+/-- The mean of `g` after one step of the redraw chain: the coordinate `i` is redrawn at the
+rate `w i`. -/
+theorem Kernel.integral_coordinateKernel_const [∀ i, Finite (T i)] (w : ι → ℝ≥0)
+    (g : (∀ i, T i) → ℝ) (x : ∀ i, T i) :
+    ∫ y, g y ∂Kernel.coordinateKernel w (fun i => Kernel.const (T i) (π i)) x =
+      ∑ i, w i * ∫ y, g (update x i y) ∂π i := by
+  rw [Kernel.coordinateKernel_apply, integral_finsetSum_measure
+    fun i _ => Integrable.of_finite.smul_measure ENNReal.coe_ne_top]
+  refine sum_congr rfl fun i _ => ?_
+  rw [integral_smul_measure, Kernel.const_apply,
+    integral_map Measurable.of_discrete.aemeasurable
+      MeasureTheory.AEStronglyMeasurable.of_discrete]
+  rfl
+
 /-- The transition matrix of the redraw chain averages over a random coordinate. -/
 private theorem transitionMatrix_coordinateKernel_const_mulVec (w : ι → ℝ≥0)
     (g : (∀ i, T i) → ℝ) :
@@ -225,12 +241,7 @@ private theorem transitionMatrix_coordinateKernel_const_mulVec (w : ι → ℝ�
       ∑ i, (w i : ℝ) • coordAverage π i g := by
   rw [Kernel.transitionMatrix_mulVec]
   funext x
-  rw [Kernel.coordinateKernel_apply, integral_finsetSum_measure
-    fun i _ => Integrable.of_finite.smul_measure ENNReal.coe_ne_top, Finset.sum_apply]
-  refine sum_congr rfl fun i _ => ?_
-  rw [integral_smul_measure, Kernel.const_apply,
-    integral_map Measurable.of_discrete.aemeasurable
-      MeasureTheory.AEStronglyMeasurable.of_discrete]
+  rw [Kernel.integral_coordinateKernel_const, Finset.sum_apply]
   rfl
 
 /-- The redraw semigroup commutes with `g ↦ g - (average of g over the coordinate i)`. -/
@@ -302,7 +313,7 @@ private theorem variance_pi_eq_sum_integral [Nonempty ι] [DecidableEq (∀ i, T
   have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   set κ := Kernel.coordinateKernel w fun i => Kernel.const (T i) (π i) with hκ
   set P := Measure.pi π with hP
-  have hinv : κ.Invariant P := (isReversible_coordinateKernel_const π w).invariant
+  have hinv : κ.Invariant P := (Kernel.isReversible_coordinateKernel_const π w).invariant
   have hgap := mul_variance_le_dirichletForm_redraw π hw
   have hint (i : ι) : IntegrableOn (F i) (Ioi 0) := by
     have hdom : IntegrableOn (fun t => exp (-t) * lpNorm (f - coordAverage π i f) 2 P ^ 2)
@@ -372,7 +383,8 @@ private theorem variance_pi_le_sum_of_le_half [Nonempty ι] {α : ℝ} (hα : 0 
   have hmean : ∫ x, (f - coordAverage π i f) x ∂Measure.pi π = 0 := by
     simp only [Pi.sub_apply]
     rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_coordAverage, sub_self]
-  have hmain := (isReversible_coordinateKernel_const π w).sq_lpNorm_two_heatSemigroup_mulVec_le
+  have hmain :=
+    (Kernel.isReversible_coordinateKernel_const π w).sq_lpNorm_two_heatSemigroup_mulVec_le
     (mul_variance_le_dirichletForm_redraw π hwn) hLS hmean (mul_nonneg hn0.le ht.le)
   rwa [show n⁻¹ * (n * t) = t by field_simp,
     show 2 * (α / n) * (n * t) = 2 * α * t by field_simp] at hmain

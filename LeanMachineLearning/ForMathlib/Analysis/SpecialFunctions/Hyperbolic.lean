@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series

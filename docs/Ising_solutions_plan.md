@@ -241,7 +241,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   holds for any nearest-neighbour Ising potential on a locally finite graph and any boundary
   condition (fields `h + β ∑ ω_w`).
 - [ ] Critical temperature: compare `½ log (512 d²)` with the sharp asymptotics; only finiteness
-  is claimed.
+  is claimed. For `d = 2` see “A sharper Peierls bound in the plane” below.
 - [ ] C18 extra: `m ≤ 1`.
 - [ ] The edge set `{e | ¬(Sym2.map f e).IsDiag}` is a local notation in three files
   (`EdgeBoundaryConnected`, `Peierls`, `BoxContours`); a shared `SimpleGraph.edgeBoundary` upstream
@@ -375,12 +375,83 @@ To do:
   `0 < β₀`: the condition `|sinh (2 β₀ K₀) * sinh (2 β₀ K₁)| = 1` is enough. Checked numerically on
   26 December for mixed signs and for negative `β₀`.
 
-To do (details in the section "A sharper Peierls bound in the plane" of this plan, and in step 11
-of `Formalization_Roadmap.md`):
-- [ ] `β_c(2) ≤ ½ log (9/2)`: count planar contours as dual cycles (Tau Ceti's cycle count).
-- [ ] `β_c(2) ≤ ½ log 3`: flip the contour around a segment.
-- [ ] Optional: a better growth rate of self-avoiding walks.
-- [ ] Offer Peierls' argument to Tau Ceti (needs the user's approval to post anything upstream).
+## A sharper Peierls bound in the plane (planned, 2026-12-26)
+
+**Target.** `0 < β_c(2) ≤ 0.88`: targets 5.2 and 5.3 of Tau Ceti's roadmap GibbsMeasuresAndTheIsingModel, after
+Friedli and Velenik, (3.40) and Exercise 3.21. LML has `β_c(d) ≤ ½ log (512 d²)` for every `d ≥ 2`
+(`TauCeti.isingCriticalBeta_le_log`), which is `½ log 2048 ≈ 3.81` for `d = 2`. The loss is only in the count of contours:
+`card_contour_le` (`BoxContours.lean`) counts sets of edges that are connected through plaquettes, at most `k 256^(k-1)` for
+`d = 2`. In the plane a contour is a closed loop, with at most three choices per step. The argument below is on paper;
+nothing of it is in Lean yet.
+
+- [ ] **Step 1 (S): the count, and `β_c(2) ≤ ½ log (9/2) ≈ 0.752`.**
+  1. Let `R` be the region inside a contour around `x`. Move `x` to the origin and extend `R` to `ℤ²`. Let `G` be the
+     lattice without the edges that leave `R`. The component of the origin in `G` is `R`, which is finite. So
+     `SimpleGraph.exists_isCycle_surrounds_of_finite` (Tau Ceti, `LatticeGraph/Dual.lean`) gives a dual cycle around the
+     origin that crosses only edges of `∂R`.
+  2. The cycle crosses all of `∂R`. It meets every plaquette in an even number of edges, so the crossed edges are an edge
+     boundary (`exists_eq_boundary_of_even_plaquettes`). A nonempty edge boundary inside `∂R` is `∂R`
+     (`SimpleGraph.eq_edgeBoundary_of_subset`). So the cycle has the length `|∂R|` and determines `R`
+     (`SimpleGraph.injOn_edgeBoundary_contour`).
+  3. Turn the cycle so that it starts with the ray edge of index `j`. Its length `k` is at least `2j + 4`, and at most
+     `3^(k-2)` such cycles exist (`TauCeti.encard_surroundingCyclesAt_le`, `Percolation/Peierls.lean`). So there are at
+     most `(⌊k/2⌋ - 1) 3^(k-2)` contours of length `k` around a site.
+  4. With `q = 3 e^(-2β) < 1` the contour sum is at most `q⁴ / (9 (1 - q) (1 - q²))`. For `q ≤ 2/3` this is at most
+     `16/135 < 1/4`. This replaces `sum_contour_exp_le` for `d = 2`, and the later files use only the bound `1/4`
+     (their hypothesis on `β`, stated with the old constant, must be changed). If the bound `1/2` is enough, `q = 3/4` gives `9/28` and `β_c(2) ≤ log 2 ≈ 0.693`.
+  - Two lemmas are private and must be made public: `exists_eq_boundary_of_even_plaquettes` (LML) and
+    `exists_mem_surroundingCyclesAt` (Tau Ceti). The laborious parts are the translation to a general site and the parity
+    of a cycle at a plaquette.
+  - Tau Ceti's roadmap states the bound with `δ(β) = (2/3) ∑_{k ≥ 4} k 3^k e^(-2βk)`. This follows term by term.
+- [ ] **Step 2 (S–M): `β_c(2) ≤ ½ log 3 ≈ 0.549`** (Friedli and Velenik, hint to Exercise 3.21, with a segment instead of a
+  box). Let `A₋` and `A₊` be the events that the spins at `(0,0), …, (m,0)` are all minus and all plus.
+  1. On `A₋` one contour surrounds the whole segment, so it uses a ray edge of index at least `m`. Flip the spins inside it.
+     This gives `P⁺(A₋) ≤ ε P⁺(A₊)` with `ε = q^(2m+4) / (9 (1 - q) (1 - q²))`, in every finite volume and for the plus state.
+  2. If `q < 1`, then `ε < 1` for large `m`. If the Gibbs measure were unique, it would be invariant under the spin flip, so
+     `A₋` and `A₊` would have the same probability. Then `P⁺(A₊) = 0`, but this probability is positive.
+  - So the Gibbs measure is not unique for every `β` with `3 e^(-2β) < 1`. No numerical estimate is needed.
+- [ ] **Step 3 (optional, M):** replace `3` by a better growth rate `μ` of self-avoiding walks; the bound is `½ log μ`. An
+  automaton with three states that forbids unit squares gives `μ ≤ 2.8312` and `β_c(2) ≤ 0.521`. Couronné's `μ < 2.6623` gives
+  `0.490`, from a computation with 430 million states and without certified error bounds.
+- **Limit of the method.** The numbers of contours grow like `2.638^k` (numerical value of Clisby and Jensen), so the contour sum
+  diverges below `β ≈ 0.485`. Onsager's value `½ log (1 + √2) ≈ 0.4407` cannot be reached in this way.
+- **No dependence on the uniqueness criterion.** Tau Ceti's roadmap derives non-uniqueness from its target 4.3, which is in the open
+  pull request #70770. LML's `not_existsUnique_isIsingGibbs_of_le` uses the flipped plus state as a second Gibbs measure and does not
+  need 4.3.
+
+Checked by enumeration on 26 December: the number of contours of length `k` around a site is 1, 4, 22, 124, 726, 4352, 26614, 165204,
+1037672, 6580424 for `k = 4, 6, …, 22`. The bound of step 1 is 9 for `k = 4` and 34867844010 for `k = 22`.
+
+Sources in `docs/literature/Ising`: Timár (0711.1713), Clisby and Jensen (1111.5877), Couronné (2211.16146). Friedli and Velenik,
+chapter 3, is on the web page of the authors.
+
+- [ ] Offer Peierls' argument to Tau Ceti (step 11 of `Formalization_Roadmap.md`; needs the user's approval to post
+  anything upstream).
+
+## The critical point in the plane (planned, 2026-12-27)
+
+**Target.** `β_c(2) ≤ ½ log (1 + √2) ≈ 0.4407`, where `β_c` is `TauCeti.isingCriticalBeta 2`: half of the equality of the two
+critical points of LML in dimension 2. It needs sharpness for `isingCriticalBeta` first. The argument is on paper; nothing of it is in
+Lean yet. No source was looked up for this short form.
+
+- [ ] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
+  `⟨σ_u σ_v σ_o σ_w⟩ - ⟨σ_u σ_v⟩⟨σ_o σ_w⟩ ≤ ⟨σ_u σ_o⟩⟨σ_v σ_w⟩ + ⟨σ_v σ_o⟩⟨σ_u σ_w⟩`. It follows from
+  `SimpleGraph.ghs_inequality_isingEnergy`. Both sides of the GHS inequality are `0` without a field, so its right derivative in `h_w` at
+  `0` has the same sign, and this derivative is the inequality above. The sites need not be distinct.
+- [ ] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
+  `β > β₁`, and the flux is monotone in `β`. So `integral_spin_mul_spin_le_pow_induce` gives `⟨σ_a σ_z⟩ ≤ q^⌊d(a,z)/L⌋` for all `β ≤ β₁`
+  and all finite volumes with free boundary. Sum Lebowitz' inequality over pairs of edges: the second derivative in `β` of the
+  finite-volume pressure per site is at most a constant `C(β₁)`.
+- [ ] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
+  formula tends to `+∞` at `½ log (1 + √2)` (`tendsto_deriv_deriv_integral_log_atTop`, used in `IsingCriticality.lean`). So this
+  point is not in `(0, β_c)`.
+- The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
+- **It is sharper than every Peierls bound.** Steps 2 and 3 of the section above are then not needed in LML. Step 1 is still the short
+  route for Tau Ceti, which has neither Onsager's formula nor sharpness.
+- [ ] **The other half (longer): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
+  percolate at one temperature, or a direct computation with Onsager's method.
+
+Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
 
 ## Explicit coefficients of the nearest-neighbour series (done, 2026-12-26)
 

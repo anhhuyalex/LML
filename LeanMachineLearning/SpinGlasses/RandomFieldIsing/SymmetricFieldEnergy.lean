@@ -15,6 +15,8 @@ import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import Mathlib.Analysis.Convex.Deriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The energy of the random field Ising model with symmetric fields
