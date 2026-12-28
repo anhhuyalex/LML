@@ -77,7 +77,8 @@ private lemma cost_eq_of_forall_eq {q w : E} : ∀ {u : E} {l : List E}, l ≠ [
   | u, a :: b :: l, _, h => by
     have ih := cost_eq_of_forall_eq (u := a) (w := w) (List.cons_ne_nil b l)
       fun p hp => h p (List.mem_cons_of_mem a hp)
-    rw [List.cons_append, List.zipWith_cons_cons, List.sum_cons, ih, h a (by simp)]
+    rw [List.cons_append, List.zipWith_cons_cons, List.sum_cons]
+    rw [ih, h a (by simp)]
     simp
 
 /-- The points of the triangle with the corners `o`, `v` and `w`. -/
@@ -127,9 +128,10 @@ private lemma InTriangle.dist_sq_le (h : ⟪v - o, w - o⟫ = 0) {p q : E}
     (hp : InTriangle o v w p) (hq : InTriangle o v w q) : dist p q ^ 2 ≤ ‖v - w‖ ^ 2 := by
   obtain ⟨a, b, ha, hb, hab, rfl⟩ := hp
   obtain ⟨c, d, hc, hd, hcd, rfl⟩ := hq
-  rw [dist_eq_norm, norm_sub_sq_hypotenuse h, add_sub_add_left_eq_sub,
-    show a • (v - o) + b • (w - o) - (c • (v - o) + d • (w - o)) =
-      (a - c) • (v - o) + (b - d) • (w - o) by module, norm_sq_combination h]
+  rw [dist_eq_norm, norm_sub_sq_hypotenuse h, add_sub_add_left_eq_sub]
+  rw [show a • (v - o) + b • (w - o) - (c • (v - o) + d • (w - o))
+      = (a - c) • (v - o) + (b - d) • (w - o) by module,
+    norm_sq_combination h]
   have h1 : (a - c) ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one _).2 (abs_le.2 ⟨by linarith, by linarith⟩)
   have h2 : (b - d) ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one _).2 (abs_le.2 ⟨by linarith, by linarith⟩)
   exact add_le_add (mul_le_of_le_one_left (sq_nonneg _) h1)
@@ -140,8 +142,8 @@ private lemma InTriangle.dist_sq_add_dist_sq_le (h : ⟪v - o, w - o⟫ = 0) {p 
     (hp : InTriangle o v w p) : dist v p ^ 2 + dist p w ^ 2 ≤ ‖v - w‖ ^ 2 := by
   obtain ⟨a, b, ha, hb, hab, rfl⟩ := hp
   rw [dist_eq_norm, dist_eq_norm, norm_sub_sq_hypotenuse h,
-    show v - (o + (a • (v - o) + b • (w - o))) = (1 - a) • (v - o) + (-b) • (w - o) by module,
-    show o + (a • (v - o) + b • (w - o)) - w = a • (v - o) + (b - 1) • (w - o) by module,
+    show v - (o + (a • (v - o) + b • (w - o))) = (1 - a) • (v - o) + (-b) • (w - o) by module]
+  rw [show o + (a • (v - o) + b • (w - o)) - w = a • (v - o) + (b - 1) • (w - o) by module,
     norm_sq_combination h, norm_sq_combination h]
   have h1 : (1 - a) ^ 2 + a ^ 2 ≤ 1 := by nlinarith only [ha, hb, hab, mul_nonneg ha hb]
   have h2 : (-b) ^ 2 + (b - 1) ^ 2 ≤ 1 := by nlinarith only [ha, hb, hab, mul_nonneg ha hb]
@@ -246,7 +248,9 @@ private lemma exists_perm_cost_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s
       (List.forall_mem_map.2 fun i hi => ?_)).trans ?_
     · exact hl i (List.mem_filter.1 (hp₁.mem_iff.1 hi)).1
     · exact hl i (List.mem_filter.1 (hp₂.mem_iff.1 hi)).1
-    · exact (add_le_add hc₁ hc₂).trans_eq (by rw [hv, hw, ← add_mul, add_comm t, hst, one_mul])
+    · refine (add_le_add hc₁ hc₂).trans_eq ?_
+      rw [hv, hw, ← add_mul]
+      rw [add_comm t, hst, one_mul]
 
 /-- **A route through the points of a right-angled triangle.** Finitely many points of the triangle
 with the corners `o`, `v`, `w` and a right angle in `o` can be ordered such that the sum of the

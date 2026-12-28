@@ -250,7 +250,8 @@ theorem sum_le_minTourLength [Nontrivial ι] {f : ι → ℝ}
   classical
   obtain ⟨l, hl, hmem, h⟩ := exists_tourLength_eq_minTourLength x
   have hsum := hl.sum_formPerm_eq_sum_zipWith hmem fun i j => dist (x i) (x j)
-  rw [← h, List.tourLength_def, ← List.map_rotate, List.zipWith_map, ← hsum]
+  rw [← h, List.tourLength_def, ← List.map_rotate]
+  rw [List.zipWith_map, ← hsum]
   refine sum_le_sum fun i _ => hf i _ fun hi => ?_
   obtain ⟨j, hj⟩ := exists_ne i
   obtain ⟨k, hk⟩ := hl.exists_iterate_formPerm_eq (hmem i) (hmem j)

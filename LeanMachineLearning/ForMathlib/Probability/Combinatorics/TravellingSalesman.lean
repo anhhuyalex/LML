@@ -106,8 +106,8 @@ theorem minTourLength_le_two_mul_sqrt_card {x : ι → EuclideanSpace ℝ (Fin 2
   refine (minTourLength_le_sqrt (by simp) (by simp)
     (by simp [EuclideanSpace.inner_single_left])
     fun i => exists_eq_add_smul_single (hx i)).trans_eq ?_
-  rw [PiLp.norm_single, PiLp.norm_single, norm_one,
-    show (Fintype.card ι : ℝ) * (2 * (1 ^ 2 + 1 ^ 2)) = 2 ^ 2 * Fintype.card ι by ring,
+  rw [PiLp.norm_single, PiLp.norm_single, norm_one]
+  rw [show (Fintype.card ι : ℝ) * (2 * (1 ^ 2 + 1 ^ 2)) = 2 ^ 2 * Fintype.card ι by ring,
     Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
 
 end Rectangle
@@ -323,8 +323,8 @@ theorem sqrt_card_div_le_integral_minTourLength [Nontrivial ι] [IsProbabilityMe
     (card_mul_div_two_le_lintegral_minTourLength volume hm hX hM hr)
   rw [← hint] at h
   refine le_of_eq_of_le ?_ h
-  rw [ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.coe_toReal, hr0,
-    ENNReal.toReal_ofNat, Real.sqrt_mul (x := 2 * Real.pi * M) (by positivity)]
+  rw [ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.coe_toReal]
+  rw [hr0, ENNReal.toReal_ofNat, Real.sqrt_mul (x := 2 * Real.pi * M) (by positivity)]
   have h0 : √(2 * Real.pi * M) ≠ 0 := by positivity
   have h1 : √(Fintype.card ι : ℝ) ≠ 0 := by positivity
   nth_rw 2 [← Real.mul_self_sqrt hn.le]
