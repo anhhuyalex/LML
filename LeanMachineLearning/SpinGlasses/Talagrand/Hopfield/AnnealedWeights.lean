@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The weight of one pattern in the annealed Hopfield model

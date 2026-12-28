@@ -10,13 +10,13 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Prod
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!

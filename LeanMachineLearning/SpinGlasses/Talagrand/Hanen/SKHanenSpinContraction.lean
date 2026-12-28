@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Exact spin contractions for surviving Hanen terms

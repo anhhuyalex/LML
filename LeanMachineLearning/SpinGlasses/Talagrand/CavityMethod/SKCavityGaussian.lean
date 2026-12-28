@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # Gaussian inputs for the last-spin cavity interpolation

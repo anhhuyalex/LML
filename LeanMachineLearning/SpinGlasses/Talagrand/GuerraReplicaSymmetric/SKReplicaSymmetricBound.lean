@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
@@ -14,6 +14,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # Covariances and endpoint calculus for Guerra's replica-symmetric interpolation

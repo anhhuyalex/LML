@@ -15,6 +15,12 @@ public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Guerra's replica symmetry breaking bound

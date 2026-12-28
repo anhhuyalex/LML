@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!

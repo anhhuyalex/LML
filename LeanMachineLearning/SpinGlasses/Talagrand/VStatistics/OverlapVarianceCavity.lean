@@ -13,6 +13,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNota
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Section 5.5, second part: the cavity bound (5.35) integrated over the angle

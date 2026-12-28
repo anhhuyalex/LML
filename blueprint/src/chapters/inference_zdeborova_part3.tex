@@ -959,8 +959,8 @@ divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:gaussian-maximum-lower}
-The upper bound is the union bound. The lower bound is
+  \uses{lem:vanhandel:gaussian-maximum-lower, thm:vanhandel:subgaussian-maximum-tail}
+The upper bound is the case $c=1$ of Theorem~\ref{thm:vanhandel:subgaussian-maximum-tail}. The lower bound is
 Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}, which also gives a rate.
 \end{proof}
 

@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The log-mean-exponential of a function of a noisy point

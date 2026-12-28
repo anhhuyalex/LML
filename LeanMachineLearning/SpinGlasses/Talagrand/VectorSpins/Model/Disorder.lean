@@ -7,7 +7,10 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # The concrete probability space of Theorem 1.12.1

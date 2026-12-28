@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathLastConstraint
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The overlap estimate of the `s`-interpolating Hamiltonian (Talagrand Section 2.4, Eq. (2.80))

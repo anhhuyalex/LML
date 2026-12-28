@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRat
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # Lemma 6.7.12: the cavity ratios of the cavity spin and the operator `T`

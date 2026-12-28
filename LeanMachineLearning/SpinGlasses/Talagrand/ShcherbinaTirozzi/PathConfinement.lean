@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PrescribedSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound

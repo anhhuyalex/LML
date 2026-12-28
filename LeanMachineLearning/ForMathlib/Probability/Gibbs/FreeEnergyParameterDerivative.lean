@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # The mean free energy as a function of several parameters
@@ -20,6 +21,8 @@ partial derivatives are the mean Gibbs averages of the observables. The inverse 
 
 * `MeasureTheory.integrable_integral_count_tilted_of_integrable`: the Gibbs average of an integrable
   observable is integrable.
+* `MeasureTheory.integral_integral_sq_sub_count_tilted_le`: the mean square distance of a bounded
+  observable to a number is at most a constant times the mean distance.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_sum_mul`: the derivative along a curve.
 -/
 
@@ -47,6 +50,61 @@ theorem integrable_integral_count_tilted_of_integrable [Finite α] {E Y : Ω →
   rw [Real.norm_of_nonneg (div_nonneg (Real.exp_pos _).le h1)]
   exact div_le_one_of_le₀ (Finset.single_le_sum (f := fun c => Real.exp (E ω c))
     (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ a)) h1
+
+/-- The mean square distance to `m` of an observable with values in `[-1, 1]` is at most `1 + |m|`
+times its mean distance to `m`, for a random Gibbs measure on a finite set. -/
+theorem integral_integral_sq_sub_count_tilted_le [Finite α] [IsFiniteMeasure μ] {E : Ω → α → ℝ}
+    (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {R : α → ℝ} (hR : ∀ a, |R a| ≤ 1)
+    (m : ℝ) : ∫ ω, ∫ a, (R a - m) ^ 2 ∂(Measure.count.tilted (E ω)) ∂μ ≤
+      (1 + |m|) * ∫ ω, ∫ a, |R a - m| ∂(Measure.count.tilted (E ω)) ∂μ := by
+  have h1 : Integrable (fun ω => ∫ a, |R a - m| ∂(Measure.count.tilted (E ω))) μ :=
+    integrable_integral_count_tilted_of_integrable hE fun a => integrable_const |R a - m|
+  have h2 (ω : Ω) : ∫ a, (R a - m) ^ 2 ∂(Measure.count.tilted (E ω)) ≤
+      (1 + |m|) * ∫ a, |R a - m| ∂(Measure.count.tilted (E ω)) := by
+    rw [← integral_const_mul]
+    refine integral_mono .of_finite .of_finite fun a => ?_
+    simp only
+    rw [← sq_abs, sq]
+    exact mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (add_le_add_left (hR a) _)) (abs_nonneg _)
+  rw [← integral_const_mul]
+  exact integral_mono_of_nonneg (.of_forall fun ω => integral_nonneg fun a => sq_nonneg (R a - m))
+    (h1.const_mul _) (.of_forall h2)
+
+/-- The mean distance of a random observable to its mean is at most twice its mean distance to any
+number `c`, for a random Gibbs measure on a finite set. -/
+theorem integral_integral_abs_sub_integral_count_tilted_le [Finite α] [IsProbabilityMeasure μ]
+    {E Y : Ω → α → ℝ} (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ)
+    (hY : ∀ a, Integrable (fun ω => Y ω a) μ) (c : ℝ) :
+    ∫ ω, ∫ a, |Y ω a - ∫ ω', ∫ a', Y ω' a' ∂(Measure.count.tilted (E ω')) ∂μ|
+      ∂(Measure.count.tilted (E ω)) ∂μ ≤
+        2 * ∫ ω, ∫ a, |Y ω a - c| ∂(Measure.count.tilted (E ω)) ∂μ := by
+  rcases isEmpty_or_nonempty α with _ | _
+  · simp [integral_of_isEmpty]
+  have (ω : Ω) : IsProbabilityMeasure (Measure.count.tilted (E ω)) :=
+    isProbabilityMeasure_tilted .of_finite
+  set m := ∫ ω, ∫ a, Y ω a ∂(Measure.count.tilted (E ω)) ∂μ
+  have hi : Integrable (fun ω => ∫ a, |Y ω a - c| ∂(Measure.count.tilted (E ω))) μ :=
+    integrable_integral_count_tilted_of_integrable hE fun a =>
+      ((hY a).sub (integrable_const c)).abs
+  have hm : |c - m| ≤ ∫ ω, ∫ a, |Y ω a - c| ∂(Measure.count.tilted (E ω)) ∂μ := by
+    have h : m - c = ∫ ω, ∫ a, (Y ω a - c) ∂(Measure.count.tilted (E ω)) ∂μ := by
+      simp_rw [integral_sub Integrable.of_finite (integrable_const c)]
+      rw [integral_sub (integrable_integral_count_tilted_of_integrable hE hY) (by simp)]
+      simp [m]
+    rw [abs_sub_comm, h]
+    exact abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+      (.of_forall fun _ => abs_nonneg _) hi (.of_forall fun _ => abs_integral_le_integral_abs))
+  calc ∫ ω, ∫ a, |Y ω a - m| ∂(Measure.count.tilted (E ω)) ∂μ
+      ≤ ∫ ω, (∫ a, |Y ω a - c| ∂(Measure.count.tilted (E ω)) + |c - m|) ∂μ := by
+        refine integral_mono_of_nonneg (.of_forall fun _ => integral_nonneg fun _ => abs_nonneg _)
+          (hi.add (integrable_const _)) (.of_forall fun ω => ?_)
+        refine (integral_mono (g := fun a => |Y ω a - c| + |c - m|) .of_finite .of_finite
+          fun a => abs_sub_le _ _ _).trans_eq ?_
+        rw [integral_add .of_finite (integrable_const _)]
+        simp
+    _ ≤ 2 * ∫ ω, ∫ a, |Y ω a - c| ∂(Measure.count.tilted (E ω)) ∂μ := by
+        rw [integral_add hi (integrable_const _)]
+        simpa [two_mul] using hm
 
 /-- **The mean free energy along a curve of parameters.** Let `X k`, `k ∈ κ`, be finitely many
 random observables of a finite system with integrable values, and let the parameters `c r k` be

@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # Theorem 1.12.1 (Talagrand): the overlaps concentrate

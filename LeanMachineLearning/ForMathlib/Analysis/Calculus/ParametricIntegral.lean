@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
 # Differentiation under the integral, also with a constant bound and within a set

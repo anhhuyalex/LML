@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Lipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # Stability of the replica-symmetric equations of the Hopfield model

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Notation for the interpolating cavity (Propositions 5.5.1 and 5.5.2)

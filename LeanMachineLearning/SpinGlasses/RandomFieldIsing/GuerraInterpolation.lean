@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # Guerra's interpolation for the random field Ising model

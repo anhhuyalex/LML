@@ -11,6 +11,12 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNota
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Kernel of the interpolating system as an extended-system kernel, and (5.22) for it

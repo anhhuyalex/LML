@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Cavity interpolation bound (Talagrand's Proposition 1.6.5)

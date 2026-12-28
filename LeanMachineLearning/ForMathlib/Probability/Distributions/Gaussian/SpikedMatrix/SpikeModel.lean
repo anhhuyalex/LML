@@ -6,13 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 public import TauCeti.Probability.Kernel.Posterior
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # The spike-Wigner and spike-Wishart models, posteriors, and replica algebra

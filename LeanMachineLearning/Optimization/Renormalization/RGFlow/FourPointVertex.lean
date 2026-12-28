@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import TauCeti.MeasureTheory.Integral.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 
 /-!
 # The four-point vertex and the nearly-Gaussian action match

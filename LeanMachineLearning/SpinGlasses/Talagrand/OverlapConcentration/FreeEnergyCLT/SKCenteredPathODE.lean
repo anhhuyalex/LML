@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKCenteredPathMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKPathOverlapMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The differential equation of the centered moments (Talagrand, Eq. (1.120))

@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The endpoint `s = 0` of the interpolation of Proposition 5.5.1

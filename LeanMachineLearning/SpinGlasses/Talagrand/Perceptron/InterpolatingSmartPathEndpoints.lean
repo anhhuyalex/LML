@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathModel
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.MeasureTheory.Measure.Count.Basic
 
 /-!
 # Endpoints of the `(s, t)`-smart path

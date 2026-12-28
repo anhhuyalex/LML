@@ -1,0 +1,376 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
+
+/-!
+# The Parisi formula for the Ising perceptron with a teacher
+
+The energy of a configuration `σ` for the pattern `(θ, y)` is
+`f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher. This file proves that the upper
+bound of `TeacherUpperBound.lean` and the lower bound of `TeacherLowerBound.lean` agree.
+
+* The lower bound is an infimum over all monotone paths with values in `[0, 1]`. The upper bound
+  needs a step path on the partition of a cascade with values in `[s², 1)`. Step paths with values
+  less than `1` are enough, because the energy is continuous along monotone paths and the conjugate
+  is nondecreasing. A path `q` can be replaced by `max q s²`, because this changes neither the
+  energy nor the conjugate (`ConjugateAboveLevel.lean`).
+* The overlaps `1` and `-1` belong only to the configurations `τ` and `-τ`. The free energy is at
+  least the mean energy of one configuration, minus `log 2` per spin.
+
+## Main declarations
+
+* `SpinGlasses.teacherParisiValue`: the variational value at the overlap `s` with the teacher.
+* `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher`: the limit of the free energy, for
+  bounded measurable activation functions and all teachers.
+* `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt`: for activation
+  functions that are continuous at the two points `± z`, the limit is the supremum over `(-1, 1)`.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Theorem 2.3, is the case without
+  a teacher. The version with a teacher is not in that paper.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Filter Function Set Topology
+open scoped Matrix NNReal
+
+namespace SpinGlasses
+
+open scoped IsingPerturbation
+
+variable {Θ : Type} [MeasurableSpace Θ] {ν : Measure Θ} {f : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s : ℝ}
+
+/-- **The mean value of the recursion at the overlap** `s` **with the teacher,** for the path `q`:
+the pattern has the type `θ` and the field `z` of the teacher, and the residual overlaps are
+`(q - s²)⁺ / (1 - s²)`. -/
+local notation "teacherEnergyValue[" ν ", " f ", " s ", " q "]" =>
+  ∫ θ, monotonePathRecursion (fun y => f (Prod.fst θ) (Prod.snd θ)
+    (s * Prod.snd θ + √(1 - s ^ 2) * y)) 1 (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0)
+      ∂Measure.prod ν (gaussianReal 0 1)
+
+/-- The conjugate of the field functional at the magnetization `s`. -/
+local notation "conj[" s "]" =>
+  stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h s)
+
+/-- **The variational value at the overlap `s` with the teacher:** the infimum over the monotone
+paths `q` with values in `[0, 1]` of `α 𝔼 V_{θ, z}((q - s²)⁺ / (1 - s²)) + S^s(q)`. Here
+`V_{θ, z}` is the value of the recursion for the function `y ↦ f θ z (s z + √(1 - s²) y)`, and `S^s`
+is the conjugate of the field functional at the magnetization `s`. -/
+noncomputable def teacherParisiValue (ν : Measure Θ) (f : Θ → ℝ → ℝ → ℝ) (α s : ℝ) : ℝ :=
+  (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q), ((α * ∫ θ, monotonePathRecursion
+    (fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1
+      (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) : ℝ) : EReal) +
+        stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h s) q).toReal
+
+theorem teacherParisiValue_def (ν : Measure Θ) (f : Θ → ℝ → ℝ → ℝ) (α s : ℝ) :
+    teacherParisiValue ν f α s = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q).toReal := rfl
+
+variable [IsProbabilityMeasure ν]
+
+/-- The mean value of the recursion is bounded by the bound of the energy. -/
+private theorem abs_teacherEnergyValue_le
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
+    |teacherEnergyValue[ν, f, s, q]| ≤ C := by
+  simpa using norm_integral_le_of_norm_le_const (μ := ν.prod (gaussianReal 0 1)) (C := (C : ℝ))
+    (f := fun θ => monotonePathRecursion (fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1
+      fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) (ae_of_all _ fun θ =>
+        abs_monotonePathRecursion_le
+      (measurable_uncurry_overlap hf s).of_uncurry_left (fun y => hC θ.1 θ.2 _) (hq.max_sub_div hs))
+
+/-- The conjugate at a magnetization in `(-1, 1)` is at least `-log 2`, by the zero path. -/
+private theorem neg_log_two_le_stepPathConjugate_magnetization (hs : s ∈ Ioo (-1) 1) (q : ℝ → ℝ) :
+    ((-Real.log 2 : ℝ) : EReal) ≤ conj[s] q := by
+  refine (EReal.coe_le_coe_iff.2 ?_).trans (le_stepPathConjugate _ q isStepPath_zero)
+  set e := magnetizationField 1 (fun p => p) (fun _ => 0) s with he
+  have h1 := abs_sub_le_isingFieldFunctionalWithField isStepPath_zero e
+  have h2 := (le_abs_self _).trans ((abs_mul e s).trans_le
+    (mul_le_of_le_one_right (abs_nonneg _) (abs_lt.2 hs).le))
+  rw [magnetizationFieldFunctional_eq _ _ _ hs, ← he, stepPath_const_zero]
+  simp only [zero_mul, intervalIntegral.integral_zero, zero_div, sub_zero, add_zero] at h1 ⊢
+  linarith
+
+/-- **The variational value at an overlap in `(-1, 1)` is finite.** It is the infimum in `[-∞, ∞]`,
+and it lies between `-α C - log 2` and `α C`. -/
+theorem coe_teacherParisiValue_and_mem_Icc
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) :
+    (teacherParisiValue ν f α s : EReal) = (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q) ∧
+        teacherParisiValue ν f α s ∈ Icc (-(|α| * C) - Real.log 2) (|α| * C) := by
+  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
+  have hV {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) : |α * teacherEnergyValue[ν, f, s, q]| ≤ |α| * C :=
+    (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (abs_teacherEnergyValue_le hf hC hs2 hq)
+      (abs_nonneg α))
+  have hzero := isStepPath_zero.isMonotonePath (zero_le_one (α := ℝ))
+  have hup : conj[s] (stepPath 1 (fun p => p) fun _ => 0) ≤ 0 := by
+    refine iSup₂_le fun k ζ => iSup₂_le fun h hh => EReal.coe_nonpos.2 ?_
+    have h1 := magnetizationFieldFunctional_le k ζ h hs 0
+    rw [isingFieldFunctionalWithField_zero hh] at h1
+    have := isingFieldFunctional_nonpos hh
+    simp only [stepPath_const_zero, mul_zero, intervalIntegral.integral_zero, zero_div]
+    linarith
+  set I : EReal := ⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+    ((α * teacherEnergyValue[ν, f, s, q] : ℝ) : EReal) + conj[s] q with hI
+  have h1 : ((-(|α| * C) - Real.log 2 : ℝ) : EReal) ≤ I := le_iInf₂ fun q hq => by
+    rw [sub_eq_add_neg, EReal.coe_add]
+    exact add_le_add (EReal.coe_le_coe_iff.2 (neg_le_of_abs_le (hV hq)))
+      (neg_log_two_le_stepPathConjugate_magnetization hs q)
+  have h2 : I ≤ ((|α| * C : ℝ) : EReal) := (iInf₂_le _ hzero).trans
+    ((add_le_add (EReal.coe_le_coe_iff.2 (le_of_abs_le (hV hzero))) hup).trans_eq (add_zero _))
+  have h3 : (teacherParisiValue ν f α s : EReal) = I :=
+    EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne ((EReal.bot_lt_coe _).trans_le h1).ne'
+  exact ⟨h3, EReal.coe_le_coe_iff.1 (h1.trans_eq h3.symm),
+    EReal.coe_le_coe_iff.1 (h3.trans_le h2)⟩
+
+/-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
+theorem bddAbove_range_teacherParisiValue
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (α : ℝ) : BddAbove (range fun s : Ioo (-1 : ℝ) 1 => teacherParisiValue ν f α s) :=
+  ⟨|α| * C, forall_mem_range.2 fun s => (coe_teacherParisiValue_and_mem_Icc hf hC s.property).2.2⟩
+
+/-- **The variational value is at least the value of one configuration** with the overlap `s`: it is
+at least `α m(s) - log 2`, where `m(s)` is the mean energy of a pattern. -/
+theorem mul_meanEnergy_sub_log_two_le_teacherParisiValue
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) (hα : 0 ≤ α) :
+    α * ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1
+      ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤ teacherParisiValue ν f α s := by
+  have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
+  have hFm := measurable_uncurry_overlap hf s
+  rw [← EReal.coe_le_coe_iff, (coe_teacherParisiValue_and_mem_Icc hf hC hs).1, sub_eq_add_neg,
+    EReal.coe_add]
+  refine le_iInf₂ fun q hq => add_le_add (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα))
+    (neg_log_two_le_stepPathConjugate_magnetization hs q)
+  have hb (θ : Θ × ℝ) := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    (f := fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (ae_of_all _ fun y => hC _ _ _)
+  simp only [probReal_univ, mul_one] at hb
+  refine integral_mono (.of_bound hFm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable C
+    (ae_of_all _ hb))
+    (integrable_monotonePathRecursion_left hFm (fun θ y => hC θ.1 θ.2 _) (hq.max_sub_div hs2))
+    fun θ => ?_
+  simpa using (monotonePathRecursion_mem_Icc (hFm.of_uncurry_left (x := θ))
+    (isBigO_one_add_abs_of_forall_abs_le fun y => hC θ.1 θ.2 _) (hq.max_sub_div hs2)).1
+
+/-- The residual path `(q - c) / (1 - c)` of a path `q` with values in `[c, 1)` on the partition of
+a cascade is a step path. If `q` is the maximum of `p` and `c`, then it is `(p - c)⁺ / (1 - c)`. -/
+private theorem residual_stepPath {r : ℕ} {ζ : ℕ → ℝ} {q : Fin (r + 1) → ℝ} {c : ℝ} {p : ℝ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    (hc0 : 0 ≤ c) (hc1 : c < 1) (hq0 : c ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1)
+    (hpath : stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q)
+      =ᵐ[volume.restrict (Ioo 0 1)] fun u => max (p u) c) :
+    IsStepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath fun i => (q i - c) / (1 - c)) ∧
+      extendFieldPath (fun i => (q i - c) / (1 - c)) (r + 1) ≤ 1 ∧
+      stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath fun i => (q i - c) / (1 - c))
+        =ᵐ[volume.restrict (Ioo 0 1)] fun u => max ((p u - c) / (1 - c)) 0 := by
+  have hc : 0 < 1 - c := sub_pos.2 hc1
+  have hst := isStepPath_extendFieldPath hζ0 hζ1 hmono (h := fun i => (q i - c) / (1 - c))
+    (div_nonneg (sub_nonneg.2 hq0) hc.le)
+    fun a b hab => div_le_div_of_nonneg_right (sub_le_sub_right (hqm hab) _) hc.le
+  refine ⟨hst, (extendFieldPath_succ _ (Fin.last r)).trans_le ((div_le_one hc).2
+    (sub_le_sub_right hql.le _)), ?_⟩
+  filter_upwards [hpath, ae_restrict_mem measurableSet_Ioo] with u hu hu'
+  obtain ⟨i, hi, hui⟩ := hst.exists_mem_Ico ⟨hu'.1.le, hu'.2⟩
+  rw [(isStepPath_extendFieldPath hζ0 hζ1 hmono (hc0.trans hq0) hqm).stepPath_of_mem_Ico hi hui,
+    extendFieldPath_succ q ⟨i, hi⟩] at hu
+  calc _ = (q ⟨i, hi⟩ - c) / (1 - c) :=
+        (hst.stepPath_of_mem_Ico hi hui).trans (extendFieldPath_succ _ ⟨i, hi⟩)
+    _ = max (p u - c) 0 / (1 - c) := by rw [hu, ← max_sub_sub_right, sub_self]
+    _ = _ := by rw [← max_div_div_right hc.le, zero_div]
+
+/-- **The variational value is attained up to `ε` by the paths of the upper bound:** step paths on
+the partition of a cascade with values in `[s², 1)`. -/
+theorem exists_cascadePartition_add_le_teacherParisiValue
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ^ 2 < 1) (α : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (r : ℕ) (ζ : ℕ → ℝ) (q : Fin (r + 1) → ℝ) (S : ℝ),
+      (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧ StrictMonoOn ζ (Set.Iio r) ∧ s ^ 2 ≤ q 0 ∧
+      Monotone q ∧ q (Fin.last r) < 1 ∧
+      (∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+        magnetizationFieldFunctional (r + 1) cascadePartition[r, ζ] (extendFieldPath h) s +
+          (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+            (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S) ∧
+      α * ∫ θ, stepPathRecursion (fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1 (r + 1)
+          cascadePartition[r, ζ] (extendFieldPath fun i => (q i - s ^ 2) / (1 - s ^ 2))
+            ∂ν.prod (gaussianReal 0 1) + S ≤ teacherParisiValue ν f α s + ε := by
+  have hs1 := abs_lt.1 ((sq_lt_one_iff_abs_lt_one s).1 hs)
+  have hFm := measurable_uncurry_overlap hf s
+  have hlt := (coe_teacherParisiValue_and_mem_Icc (ν := ν) (α := α) hf hC hs1).1.symm.trans_lt
+    (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right _ hε))
+  obtain ⟨q₀, h⟩ := iInf_lt_iff.1 hlt
+  obtain ⟨hq₀, h⟩ := iInf_lt_iff.1 h
+  have hV : IsPathContinuous 1 fun q => α * teacherEnergyValue[ν, f, s, q] := by
+    refine .const_mul (V := fun q => teacherEnergyValue[ν, f, s, q]) (fun q p hq hp hlim => ?_) α
+    exact isPathContinuous_integral_monotonePathRecursion (ν := ν.prod (gaussianReal 0 1)) hFm
+      (fun θ y => hC θ.1 θ.2 _) (fun n => (hq n).max_sub_div hs) (hp.max_sub_div hs)
+        (hlim.mono fun u hu => ((hu.sub_const _).div_const _).max tendsto_const_nhds)
+  obtain ⟨k, ξ, p, hp, hp1, h⟩ := hV.exists_isStepPath_lt_one_add_lt _ hq₀ h
+  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq0, hqm, hql, hpath⟩ :=
+    hp.exists_cascadePartition_max hp1 (sq_nonneg s) hs
+  have hconj : conj[s] (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q)) =
+      conj[s] (stepPath k ξ p) := (stepPathConjugate_congr_ae _ hpath).trans
+    (stepPathConjugate_magnetizationFieldFunctional_max_sq hs1 (hp.isMonotonePath le_rfl))
+  have htop : conj[s] (stepPath k ξ p) ≠ ⊤ := fun ht => by
+    rw [ht, EReal.coe_add_top] at h
+    exact not_top_lt h
+  lift conj[s] (stepPath k ξ p) to ℝ using ⟨htop, stepPathConjugate_ne_bot _ _⟩ with S hS
+  refine ⟨r, ζ, q, S, hζ0, hζ1, hmono, hq0, hqm, hql, fun g hg0 hgm => ?_, ?_⟩
+  · have h1 := le_stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h s)
+      (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q))
+        (isStepPath_extendFieldPath hζ0 hζ1 hmono hg0 hgm)
+    rw [hconj, EReal.coe_le_coe_iff, integral_stepPath_extendFieldPath_mul hζ0 hζ1 hmono hg0 hgm
+      ((sq_nonneg s).trans hq0) hqm, div_eq_inv_mul] at h1
+    simpa using h1
+  · obtain ⟨hst, hst1, he⟩ := residual_stepPath hζ0 hζ1 hmono (sq_nonneg s) hs hq0 hqm hql hpath
+    have hrec (θ : Θ × ℝ) := (monotonePathRecursion_stepPath (hFm.of_uncurry_left (x := θ))
+      (isBigO_one_add_abs_of_forall_abs_le fun y => hC θ.1 θ.2 _) hst hst1).symm.trans
+        (monotonePathRecursion_congr_ae hFm.of_uncurry_left
+          (isBigO_one_add_abs_of_forall_abs_le fun y => hC θ.1 θ.2 _) (hst.isMonotonePath hst1)
+            ((hp.isMonotonePath hp1.le).max_sub_div hs) he)
+    simp only [hrec]
+    exact (EReal.coe_lt_coe_iff.1 (by rwa [EReal.coe_add])).le
+
+omit [IsProbabilityMeasure ν] in
+/-- **The free energy is at least the mean energy of one configuration** `σ₀`, for every teacher. -/
+theorem sub_log_two_le_integral_isingPatternFreeEnergy_teacher [IsProbabilityMeasure ν]
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    {N : ℕ} (hN : N ≠ 0) (M : ℕ) (τ σ : Fin N → ℤˣ) {t : ℝ}
+    (ht : (N : ℝ)⁻¹ * ((fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) :
+    (M : ℝ) / N * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
+        ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
+      (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ] x
+        ∂Measure.pi (fun _ : Fin M => typedPatternLaw[ν, N]) := by
+  have h := add_sum_integral_le_integral_log_sum_exp
+    (μ := fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) (C := fun _ => (C : ℝ))
+    (fun _ σ => measurable_resampledEnergy hf τ σ) (fun _ _ _ => hC _ _ _)
+    (fun _ => -Real.log (2 ^ N)) σ
+  have hE := integral_resampledEnergy (ν := ν) hf hC hN τ σ
+  simp only [ht] at h hE
+  simp only [hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+  rw [← (identDistrib_isingPatternFreeEnergy_resampled hN hf τ).integral_eq]
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (inv_pos.2 hN0).le)
+  rw [Real.log_pow]
+  field_simp
+  ring
+
+/-- **The Parisi formula for the Ising perceptron with labels given by a teacher.** The energy of
+`σ` for the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher,
+`f` is bounded and measurable, and `M N / N → α > 0`. Then the mean free energy per spin converges
+to the largest of three numbers: the supremum over the overlaps `s ∈ (-1, 1)` of the variational
+value `teacherParisiValue ν f α s`, and the values `α 𝔼 f θ z z - log 2` and
+`α 𝔼 f θ z (-z) - log 2` of the configurations `τ` and `-τ`. The teachers `τ N` are arbitrary. -/
+theorem tendsto_integral_isingPatternFreeEnergy_teacher
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
+      ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
+        (𝓝 (max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
+          (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
+            (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)))) := by
+  have hbdd := bddAbove_range_teacherParisiValue (ν := ν) hf hC α
+  have hone (t : ℝ) (ht : ∀ N ≠ 0, ∃ σ : Fin N → ℤˣ, (N : ℝ)⁻¹ *
+      ((fun i => ((τ N i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = t) (a : ℝ)
+      (ha : a < α * ∫ θ, ∫ y, f θ.1 θ.2 (t * θ.2 + √(1 - t ^ 2) * y) ∂gaussianReal 0 1
+        ∂ν.prod (gaussianReal 0 1) - Real.log 2) : ∀ᶠ N : ℕ in atTop, a < (N : ℝ)⁻¹ *
+          ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
+            ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
+    filter_upwards [((hM.mul_const _).sub_const _).eventually (lt_mem_nhds ha),
+      eventually_ne_atTop 0] with N hN hN0
+    obtain ⟨σ, hσ⟩ := ht N hN0
+    exact hN.trans_le (sub_log_two_le_integral_isingPatternFreeEnergy_teacher hf hC hN0 _ _ σ hσ)
+  have hself (N : ℕ) (hN : N ≠ 0) := inv_mul_units_dotProduct_self (c := (N : ℝ)) (by simp)
+    (Nat.cast_ne_zero.2 hN) (τ N)
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
+  · rcases lt_max_iff.1 ha with ha | ha
+    · have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
+      obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup ha
+      have hs1 := abs_lt.2 s.property
+      have hc := (coe_teacherParisiValue_and_mem_Icc (ν := ν) (α := α) hf hC s.property).1
+      have h := eventually_le_integral_isingPatternFreeEnergy_teacher (ν := ν) (α := α)
+        (c := teacherParisiValue ν f α s) hf hC hs1 (fun q hq => ?_) (half_pos (sub_pos.2 hs))
+      · have hlim : Tendsto (fun N : ℕ => (N, M N)) atTop
+            (comap (fun q : ℕ × ℕ => (q.1, (q.2 : ℝ) / q.1)) (atTop ×ˢ 𝓝 α)) :=
+          tendsto_comap_iff.2 (tendsto_id.prodMk hM)
+        filter_upwards [hlim.eventually h] with N hN
+        linarith [hN (τ N)]
+      · rw [EReal.coe_sub]
+        refine (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+          (.inl (EReal.coe_ne_top _))).2 ?_
+        rw [hc, add_comm]
+        exact iInf₂_le q hq
+    · rcases lt_max_iff.1 ha with ha | ha
+      · exact hone 1 (fun N hN => ⟨τ N, hself N hN⟩) a (by simpa using ha)
+      · refine hone (-1) (fun N hN => ⟨fun i => -τ N i, ?_⟩) a (by simpa using ha)
+        rw [← hself N hN, ← mul_neg, ← dotProduct_neg]
+        congr 2
+        funext i
+        simp
+  · have h := eventually_integral_isingPatternFreeEnergy_teacher_le (ν := ν)
+      (B := max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s) _) hf hC hα hM
+      (fun s hs ε hε => ?_) ((le_max_left _ _).trans (le_max_right _ _))
+        ((le_max_right _ _).trans (le_max_right _ _)) (half_pos (sub_pos.2 ha))
+    · filter_upwards [h] with N hN
+      linarith [hN (τ N)]
+    · obtain ⟨r, ζ, q, S, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
+        exists_cascadePartition_add_le_teacherParisiValue (ν := ν) hf hC hs α hε
+      refine ⟨r, ζ, q, S, h1, h2, h3, h4, h5, h6, h7, h8.trans (add_le_add_left ?_ _)⟩
+      exact (le_ciSup hbdd ⟨s, abs_lt.1 ((sq_lt_one_iff_abs_lt_one s).1 hs)⟩).trans
+        (le_max_left _ _)
+
+/-- **The end conditions for a continuous activation function.** If `f θ z` is continuous at `s₀ z`
+for almost all `(θ, z)`, where `s₀ = ± 1`, then the value `α 𝔼 f θ z (s₀ z) - log 2` of the
+configuration `s₀ τ` is at most the supremum of the variational values. -/
+theorem mul_integral_sub_log_two_le_iSup_teacherParisiValue
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 ≤ α) {s₀ : ℝ} (hs₀ : s₀ ^ 2 = 1)
+    (hc : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) (s₀ * θ.2)) :
+    α * ∫ θ, f θ.1 θ.2 (s₀ * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
+      ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s := by
+  have hlim : Tendsto (fun n : ℕ => s₀ * (1 - 1 / ((n : ℝ) + 1))) atTop (𝓝 s₀) := by
+    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1 |>.const_mul s₀
+  refine le_of_tendsto' (((tendsto_meanEnergy_of_continuousAt hf hC hs₀ hlim hc).const_mul
+    α).sub_const _) fun n => ?_
+  have hn : s₀ * (1 - 1 / ((n : ℝ) + 1)) ∈ Ioo (-1) 1 := by
+    have h1 : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+    have h2 : 1 / ((n : ℝ) + 1) ≤ 1 :=
+      (div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])
+    have h0 : |s₀| = 1 := by rwa [← abs_one, ← sq_eq_sq_iff_abs_eq_abs, one_pow]
+    refine abs_lt.1 ?_
+    rw [abs_mul, h0, one_mul]
+    exact abs_lt.2 ⟨by linarith, by linarith⟩
+  exact (mul_meanEnergy_sub_log_two_le_teacherParisiValue hf hC hn hα).trans
+    (le_ciSup (bddAbove_range_teacherParisiValue hf hC α) ⟨_, hn⟩)
+
+/-- **The Parisi formula with a teacher for continuous activation functions.** If `f θ z` is
+continuous at `z` and at `-z` for almost all `(θ, z)`, then the mean free energy per spin converges
+to the supremum over the overlaps `s ∈ (-1, 1)` of the variational value. -/
+theorem tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (τ : ∀ N, Fin N → ℤˣ)
+    (hc : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) θ.2 ∧
+      ContinuousAt (f θ.1 θ.2) (-θ.2)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
+      ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
+        (𝓝 (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)) := by
+  have h1 := mul_integral_sub_log_two_le_iSup_teacherParisiValue (ν := ν) hf hC hα.le (one_pow 2)
+    (hc.mono fun θ h => by simpa using h.1)
+  have h2 := mul_integral_sub_log_two_le_iSup_teacherParisiValue (ν := ν) hf hC hα.le
+    (s₀ := -1) (by norm_num) (hc.mono fun θ h => by simpa using h.2)
+  simp only [one_mul, neg_mul] at h1 h2
+  simpa only [max_eq_left (max_le h1 h2)] using
+    tendsto_integral_isingPatternFreeEnergy_teacher (ν := ν) hf hC hα hM τ
+
+end SpinGlasses

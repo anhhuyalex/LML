@@ -14,6 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunc
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The tangents of the path functionals at a monotone path
@@ -182,7 +183,7 @@ theorem IsMonotonePath.integrable_monotonePathRecursion (hp : IsMonotonePath T p
   have hL (θ : Θ) := (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)
   obtain ⟨B, hB⟩ := exists_forall_abs_monotonePathRecursion_le D.toNNReal T
   exact (h0.abs.add (integrable_const B)).mono' (aestronglyMeasurable_monotonePathRecursion_left hm
-    (fun θ => (hL θ).isBigO_one_add_abs) hp) (ae_of_all _ fun θ => hB (hL θ) hp)
+    (ae_of_all _ fun θ => (hL θ).isBigO_one_add_abs) hp) (ae_of_all _ fun θ => hB (hL θ) hp)
 
 /-- **The tangent of the mean value at a monotone path** `p`, for a random convex terminal function
 and step paths `q`. -/

@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Process.Basic
@@ -20,6 +21,9 @@ the marginal laws).
 `iIndepFun.integral_finset_prod_fiber`: for a mutually independent family grouped into the fibers
 of a map `b : ι → κ`, the expectation of a product of functions of distinct blocks is the product
 of the expectations. `iIndepFun.integral_finsetProd` is the case of single variables.
+
+`IndepFun.integral_comp_of_hasLaw_bernoulliMeasure`: the case of a Bernoulli variable `X`, where the
+outer integral is a sum of two terms.
 -/
 
 @[expose] public section
@@ -75,6 +79,29 @@ theorem IndepFun.integral_comp_pair_eq_integral_integral_map (hX : AEMeasurable 
     ∫ ω, H (X ω) (Y ω) ∂P = ∫ ω, ∫ y, H (X ω) y ∂(P.map Y) ∂P := by
   exact (hind.integral_comp_prod hX hY ((hind.integrable_comp_prod_iff hX hY hH).1 hint)).trans
     (integral_map hX hH.integral_prod_right')
+
+/-- **The mean of a function of a two-valued variable and an independent one.** If `U` takes the
+value `x` with probability `p` and the value `y` with probability `1 - p`, and `V` is independent
+of `U`, then `E h(U, V) = p E h(x, V) + (1 - p) E h(y, V)`. Only `h x` and `h y` have to be
+integrable, and no joint measurability of `h` is needed. -/
+theorem IndepFun.integral_comp_of_hasLaw_bernoulliMeasure [CompleteSpace E]
+    [MeasurableSingletonClass α] {x y : α} {p : unitInterval} (hUV : IndepFun X Y P)
+    (hX : HasLaw X Ber(x, y, p) P) (hY : AEMeasurable Y P) {h : α → β → E}
+    (hx : Integrable (h x) (P.map Y)) (hy : Integrable (h y) (P.map Y)) :
+    ∫ ω, h (X ω) (Y ω) ∂P =
+      (p : ℝ) • ∫ b, h x b ∂P.map Y + (1 - p : ℝ) • ∫ b, h y b ∂P.map Y := by
+  have hi {a : α} (ha : Integrable (h a) (P.map Y)) :
+      Integrable (Function.uncurry h) ((Measure.dirac a).prod (P.map Y)) := by
+    rw [Measure.dirac_prod]
+    exact (MeasurableEmbedding.id.prodMk_left a).integrable_map_iff.2 ha
+  have hint : Integrable (Function.uncurry h) ((P.map X).prod (P.map Y)) := by
+    rw [hX.map_eq, bernoulliMeasure_def, Measure.add_prod]
+    rw [Measure.prod_smul_left, Measure.prod_smul_left]
+    exact ((hi hx).smul_measure ENNReal.coe_ne_top).add_measure
+      ((hi hy).smul_measure ENNReal.coe_ne_top)
+  refine (hUV.integral_comp_prod hX.aemeasurable hY hint).trans ?_
+  rw [hX.map_eq, integral_bernoulliMeasure]
+  simp
 
 /-- **Expectation of a product of functions of disjoint blocks.** Let `(X i)` be mutually
 independent and group the indices into the fibers of `b : ι → κ`. For measurable functions

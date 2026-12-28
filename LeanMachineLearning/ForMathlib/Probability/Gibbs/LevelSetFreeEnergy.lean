@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # The free energies of the level sets of a statistic

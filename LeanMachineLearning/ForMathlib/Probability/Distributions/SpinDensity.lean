@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
 
 /-!
 # The density of the Ising spin law

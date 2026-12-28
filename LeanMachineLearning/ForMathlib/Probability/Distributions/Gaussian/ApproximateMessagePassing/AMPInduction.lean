@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # The state evolution induction along one realisation

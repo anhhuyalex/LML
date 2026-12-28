@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBou
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Replica averages as functions of the strength of a change of density

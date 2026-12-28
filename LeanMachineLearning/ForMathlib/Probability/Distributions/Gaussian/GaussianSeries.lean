@@ -7,8 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Statlib.ForMathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Series of Gaussian linear forms

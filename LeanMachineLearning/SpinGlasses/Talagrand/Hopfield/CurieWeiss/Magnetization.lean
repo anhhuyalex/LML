@@ -13,6 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTil
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The pressure of the Curie--Weiss model is differentiable in the field

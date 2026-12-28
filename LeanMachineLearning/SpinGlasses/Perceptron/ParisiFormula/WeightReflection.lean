@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Reflection of the weight of the Ising perceptron

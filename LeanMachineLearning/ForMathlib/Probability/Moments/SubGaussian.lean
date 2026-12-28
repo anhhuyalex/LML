@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Concentration.SubgaussianTail
 public import TauCeti.Probability.Moments.SubGaussian.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-! # Lemmas about sub-Gaussian random variables
 

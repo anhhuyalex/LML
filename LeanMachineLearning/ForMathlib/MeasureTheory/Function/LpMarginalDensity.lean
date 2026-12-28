@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # The marginal density of one coordinate of a density on a product

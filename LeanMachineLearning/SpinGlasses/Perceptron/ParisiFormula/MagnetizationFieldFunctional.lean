@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionC
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The field functional of the Ising perceptron at a fixed magnetization
@@ -31,6 +32,8 @@ increase by the same number. So the general concavity result for ordered second 
 * `SpinGlasses.isingFieldFunctionalWithField`: the field functional with an external field.
 * `SpinGlasses.magnetizationField`: the field with the magnetization `m`.
 * `SpinGlasses.magnetizationFieldFunctional`: the field functional at the magnetization `m`.
+* `SpinGlasses.concaveOn_magnetizationFieldFunctional`,
+  `SpinGlasses.continuousOn_magnetizationFieldFunctional`: concavity and continuity in `m`.
 * `SpinGlasses.isOrderedStepPathVariation_magnetizationFieldFunctional`: its first variation and
   the order of the second moments.
 * `SpinGlasses.magnetizationFieldFunctional_concave_segment`: concavity.
@@ -271,6 +274,25 @@ theorem magnetizationFieldFunctional_le (k : ℕ) (ζ h : ℕ → ℝ) (hm : m �
     magnetizationFieldFunctional k ζ h m ≤ isingFieldFunctionalWithField k ζ h e - e * m :=
   (magnetizationFieldFunctional_eq k ζ h hm).trans_le
     (isingFieldFunctionalWithField_magnetizationField_le k ζ h hm e)
+
+/-- **The field functional is concave in the magnetization** `m ∈ (-1, 1)`, at a fixed path, as an
+infimum of affine functions. -/
+theorem concaveOn_magnetizationFieldFunctional (k : ℕ) (ζ h : ℕ → ℝ) :
+    ConcaveOn ℝ (Ioo (-1) 1) (magnetizationFieldFunctional k ζ h) := by
+  refine ⟨convex_Ioo _ _, fun m hm m' hm' a b ha hb hab => ?_⟩
+  have hmem := convex_Ioo (-1 : ℝ) 1 hm hm' ha hb hab
+  set e := magnetizationField k ζ h (a • m + b • m') with he
+  rw [magnetizationFieldFunctional_eq k ζ h hmem, ← he]
+  have h1 := mul_le_mul_of_nonneg_left (magnetizationFieldFunctional_le k ζ h hm e) ha
+  have h2 := mul_le_mul_of_nonneg_left (magnetizationFieldFunctional_le k ζ h hm' e) hb
+  simp only [smul_eq_mul]
+  refine (add_le_add h1 h2).trans_eq ?_
+  linear_combination isingFieldFunctionalWithField k ζ h e * hab
+
+/-- The field functional is continuous in the magnetization `m ∈ (-1, 1)`, at a fixed path. -/
+theorem continuousOn_magnetizationFieldFunctional (k : ℕ) (ζ h : ℕ → ℝ) :
+    ContinuousOn (magnetizationFieldFunctional k ζ h) (Ioo (-1) 1) :=
+  (concaveOn_magnetizationFieldFunctional k ζ h).continuousOn isOpen_Ioo
 
 /-- Without magnetization this is the field functional. -/
 theorem magnetizationFieldFunctional_zero (hh : IsStepPath k ζ h) :

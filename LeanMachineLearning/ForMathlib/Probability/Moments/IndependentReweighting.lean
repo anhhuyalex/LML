@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Moments.Covariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 
 /-!
 # Reweighting a measure by an independent random density

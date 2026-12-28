@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionC
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalVariationAtFixedSlope
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # How the second moments of a field path depend on the path

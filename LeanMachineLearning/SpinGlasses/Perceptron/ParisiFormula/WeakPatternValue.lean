@@ -117,12 +117,16 @@ theorem exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
     field_simp
   have hs : Tendsto (fun ε : ℝ => ε ^ 2) (𝓝[≠] 0) (𝓝 0) :=
     tendsto_nhdsWithin_of_tendsto_nhds (by simpa using (continuous_pow 2).tendsto (0 : ℝ))
+  have hI {g : Θ → ℝ → ℝ} (hg : ∀ θ, g θ ∈ measurableLinearGrowth) :=
+    IsIntegrableActivation.of_finite (ν := ν) hg
+  have hO {g : Θ → ℝ → ℝ} (hg : ∀ θ, g θ ∈ measurableLinearGrowth) :
+      ∀ᵐ θ ∂ν, g θ =O[⊤] fun x => 1 + |x| := ae_of_all _ fun θ => (hg θ).2
   obtain ⟨p, hp, hpP, hmin, hlim⟩ :=
-    ((isPathContinuous_integral_monotonePathRecursion_of_finite (ν := ν) hf 1).const_mul
+    (((hI hf).isPathContinuous_integral_monotonePathRecursion (hO hf)).const_mul
       α).exists_isMinimizer_tendsto_sub_div hκ
-      (iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite hf hα.le)
-      (fun ε => iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite (ν := ν) (hfε ε)
-        hα.le)
+      ((hI hf).coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath (hO hf) hα.le).symm
+      (fun ε => ((hI (hfε ε)).coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath
+        (hO (hfε ε)) hα.le).symm)
       (c := fun ε => ε * (α * ∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν))
       (eventually_mem_nhdsWithin.mono fun ε hε => sq_pos_of_ne_zero hε) hs hr
       (.of_forall fun ε q hq => by

@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # Gaussian integration by parts on the smart path

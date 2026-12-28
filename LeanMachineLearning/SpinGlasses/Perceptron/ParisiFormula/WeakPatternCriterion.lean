@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # Weak patterns and the criterion for replica symmetry
@@ -58,7 +59,8 @@ activation function that is not zero, then the variational value is the one for 
 theorem randomPerceptronParisiValue_eq_of_forall_ne (hf : ∀ θ, f θ ∈ measurableLinearGrowth)
     {o : Θ} (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
     randomPerceptronParisiValue ν f α = perceptronParisiValue (f o) (α * ν.real {o}) := by
-  rw [← EReal.coe_eq_coe_iff, ← iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite hf hα,
+  rw [← EReal.coe_eq_coe_iff, (IsIntegrableActivation.of_finite
+    hf).coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath (ae_of_all _ fun θ => (hf θ).2) hα,
     coe_perceptronParisiValue (hf o).1 (hf o).2 (mul_nonneg hα measureReal_nonneg),
     ← iInf_isMonotonePath_eq (hf o).1 (hf o).2]
   exact iInf_congr fun p => iInf_congr fun hp => by

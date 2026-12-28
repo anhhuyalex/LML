@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The truncated second moment of the Hopfield partition function

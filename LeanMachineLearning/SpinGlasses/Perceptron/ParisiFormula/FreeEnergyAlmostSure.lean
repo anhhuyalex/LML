@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Almost sure convergence of the perceptron free energy for all activation functions at once

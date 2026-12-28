@@ -20,17 +20,11 @@ minimizers of the unperturbed problem, which need not be unique. For a jointly c
 on a compact set this is `hasDerivWithinAt_Ioi_sSup_image`. Here the entropy is only lower
 semicontinuous and can be infinite.
 
-The file also gives the continuity of the functional and the formula for the infimum over monotone
-paths for finitely many random activation functions of linear growth.
-
 ## Main results
 
 * `SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div`: the first-order change of the
   minimum.
 * `SpinGlasses.isPathContinuous_integral_comp`: the integral of a continuous function of the path.
-* `SpinGlasses.isPathContinuous_integral_monotonePathRecursion_of_finite`,
-  `SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite`: finitely many
-  activation functions of linear growth.
 -/
 
 @[expose] public section
@@ -176,42 +170,5 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
 end IsPathContinuous
 
 /-! ### Finitely many random activation functions of linear growth -/
-
-section Finite
-
-variable {Θ : Type*} [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
-  {f : Θ → ℝ → ℝ}
-
-/-- **The mean value over finitely many activation functions of linear growth is continuous** along
-monotone paths. -/
-theorem isPathContinuous_integral_monotonePathRecursion_of_finite [IsFiniteMeasure ν]
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (T : ℝ) :
-    IsPathContinuous T fun p => ∫ θ, monotonePathRecursion (f θ) T p ∂ν := by
-  have := Fintype.ofFinite Θ
-  simp only [integral_fintype .of_finite]
-  exact fun _ _ hq hp hlim => tendsto_finsetSum _ fun θ _ =>
-    (isPathContinuous_monotonePathRecursion (hf θ).1 (hf θ).2 T hq hp hlim).const_smul _
-
-/-- **The variational value is the infimum over monotone paths** for finitely many activation
-functions of linear growth. -/
-theorem iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite [IsFiniteMeasure ν]
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) {α : ℝ} (hα : 0 ≤ α) :
-    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν : ℝ) : EReal) + isingEntropy q) =
-    randomPerceptronParisiValue ν f α := by
-  have := Fintype.ofFinite Θ
-  rw [randomPerceptronParisiValue_def, coe_isingParisiValue
-    (c := α * ∫ θ, ∫ y, f θ (√1 * y) ∂gaussianReal 0 1 ∂ν) fun k ζ q hq hq1 =>
-      mul_le_mul_of_nonneg_left (integral_mono .of_finite .of_finite fun θ =>
-        integral_le_stepPathRecursion (hf θ).1 (hf θ).2 hq hq1) hα]
-  refine iInf_isMonotonePath_eq_of_tendsto
-    (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν) (fun k ζ p hp hp1 => by
-      simp only [monotonePathRecursion_stepPath (hf _).1 (hf _).2 hp hp1])
-    fun _ hq _ _ _ hp hp1 hlim => .const_mul α ?_
-  simp only [integral_fintype .of_finite]
-  exact tendsto_finsetSum _ fun θ _ => (tendsto_stepPathRecursion_monotonePathRecursion (hf θ).1
-    (hf θ).2 hq hp hp1 hlim).const_smul _
-
-end Finite
 
 end SpinGlasses

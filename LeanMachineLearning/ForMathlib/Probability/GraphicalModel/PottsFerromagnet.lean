@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsParamagnet
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The ferromagnetic fixed point of the Potts model

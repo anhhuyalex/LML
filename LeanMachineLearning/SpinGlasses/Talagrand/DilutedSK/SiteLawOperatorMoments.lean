@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExc
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # Theorem 6.7.9: the moments of `μ_N` are asymptotically invariant under `T`

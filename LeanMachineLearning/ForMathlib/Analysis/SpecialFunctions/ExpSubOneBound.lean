@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!

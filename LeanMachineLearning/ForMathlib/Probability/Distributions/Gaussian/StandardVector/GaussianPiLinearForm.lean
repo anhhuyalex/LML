@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import TauCeti.Probability.Distributions.Gaussian.Pi

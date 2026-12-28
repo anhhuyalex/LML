@@ -10,6 +10,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Adding a constraint to the auxiliary V-statistics pressure (Talagrand (5.95) and (5.99))

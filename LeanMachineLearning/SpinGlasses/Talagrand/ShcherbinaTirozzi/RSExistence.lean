@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMe
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The Shcherbina--Tirozzi model: continuity and existence for the soft RS equations

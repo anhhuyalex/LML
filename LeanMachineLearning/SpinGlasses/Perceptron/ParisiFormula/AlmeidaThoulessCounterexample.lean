@@ -9,6 +9,10 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The Almeida–Thouless condition at the best constant path does not imply replica symmetry

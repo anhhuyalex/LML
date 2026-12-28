@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The overlap of two replicas and the derivative of the free energy in weak patterns
@@ -262,14 +265,6 @@ theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
       (hf θ).add ((hu θ).const_mul ε)) (fun σ σ' => ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν) M)
         _ _ _ fun x =>
     abs_integral_integral_tilted_weak_typedEnergy_sub_le hN hf hfu hu hB hs hK _ ε
-
-/-- Finitely many activation functions of linear growth have the integrability conditions. -/
-theorem IsIntegrableActivation.of_finite
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) : IsIntegrableActivation ν f := by
-  choose C hC using fun θ => isBigO_top.1 (hf θ).2
-  refine .of_abs_le_add_mul_abs (measurable_from_prod_countable_right fun θ => (hf θ).1) (k := C)
-    (L := C) .of_finite .of_discrete fun θ y => (hC θ y).trans_eq ?_
-  rw [Real.norm_of_nonneg (by positivity), mul_add, mul_one]
 
 /-- The mean free energy as the mean of `log ∑ exp`. -/
 theorem integral_isingPatternFreeEnergy_eq_add {X : Type*} [MeasurableSpace X] {μ : Measure X}

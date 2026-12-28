@@ -11,6 +11,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # Ridge potentials with Gaussian disorder

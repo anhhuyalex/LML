@@ -10,6 +10,8 @@ public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # Products of bounded variables concentrate on the product of the means

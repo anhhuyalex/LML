@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Probability.Quantile
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # A lower bound for the variance of the maximum of independent Gaussian variables

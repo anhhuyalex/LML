@@ -11,6 +11,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoun
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The cavity coordinates of a Ruelle cascade

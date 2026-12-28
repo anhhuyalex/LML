@@ -13,6 +13,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCos
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbCavity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The pair-perturbation estimate (Talagrand Eq. 1.182)

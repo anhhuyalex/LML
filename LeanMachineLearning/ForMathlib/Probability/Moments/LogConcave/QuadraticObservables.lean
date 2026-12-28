@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PointwiseLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Variance of quadratic observables under a strongly log-concave measure

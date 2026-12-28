@@ -38,6 +38,7 @@ many replicas converge to the average of the observable in the limit.
   square of an observable that is uniformly close to a concentrated observable.
 * `MeasureTheory.Measure.exists_tendsto_ultrafilter_bind_map_infinitePi`: the laws of arrays with
   values in a compact set converge along every ultrafilter.
+* `MeasureTheory.Measure.exists_subseq_tendsto_map_bind_infinitePi`: the version for sequences.
 * `ProbabilityTheory.tendsto_integral_measureReal_le_abs_sub`: if a bounded observable concentrates
   in mean square, then the mean mass of the points far from the limit tends to zero.
 * `ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem`: if the mean mass of random sets
@@ -292,6 +293,29 @@ theorem exists_tendsto_ultrafilter_bind_map_infinitePi {ι κ Y : Type*} {U : Ul
       rw [hΛ i]
       exact (ae_bind_map_iff (measurable_infinitePi_const (hG i)) (hΦ i)
         hK.isClosed.measurableSet).2 (.of_forall fun ω => .of_forall (hi ω))
+
+/-- **The laws of arrays with values in a compact set have a convergent subsequence.** The array is
+computed only from a sample of a random probability measure. This is
+`exists_tendsto_ultrafilter_bind_map_infinitePi` for sequences, with the laws themselves as part of
+the conclusion. -/
+theorem exists_subseq_tendsto_map_bind_infinitePi {κ Y : Type*} {Ω S : ℕ → Type*}
+    [∀ n, MeasurableSpace (Ω n)] [∀ n, MeasurableSpace (S n)] [TopologicalSpace Y]
+    [TopologicalSpace.PseudoMetrizableSpace Y] [TopologicalSpace.SeparableSpace Y] [T2Space Y]
+    [MeasurableSpace Y] [BorelSpace Y] {P : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (P n)]
+    {G : ∀ n, Ω n → Measure (S n)} [∀ n ω, IsProbabilityMeasure (G n ω)]
+    (hG : ∀ n, Measurable (G n)) {Φ : ∀ n, (κ → S n) → Y} (hΦ : ∀ n, Measurable (Φ n)) {K : Set Y}
+    (hK : IsCompact K) (hΦK : ∀ n σ, Φ n σ ∈ K) :
+    ∃ (Λ : ℕ → ProbabilityMeasure Y) (φ : ℕ → ℕ) (Γ : ProbabilityMeasure Y),
+      (∀ n, (Λ n : Measure Y) =
+        ((P n).bind fun ω => infinitePi fun _ : κ => G n ω).map (Φ n)) ∧
+      StrictMono φ ∧ Tendsto (fun j => Λ (φ j)) atTop (𝓝 Γ) := by
+  let Λ (n) : ProbabilityMeasure Y :=
+    ⟨((P n).bind fun ω => infinitePi fun _ : κ => G n ω).map (Φ n),
+    isProbabilityMeasure_map_bind_infinitePi (hG n) (hΦ n)⟩
+  obtain ⟨φ, Γ, hφ, -, hlim⟩ := ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK Λ
+    fun n => (mem_ae_iff_prob_eq_one hK.isClosed.measurableSet).1 <|
+      (ae_map_iff (hΦ n).aemeasurable hK.isClosed.measurableSet).2 (ae_of_all _ (hΦK n))
+  exact ⟨Λ, φ, Γ, fun _ => rfl, hφ, hlim⟩
 
 /-- If a random set has a small mean mass, then a point of a sample is asymptotically not in it. -/
 theorem _root_.ProbabilityTheory.eventually_asymptoticallyLikely_eval_notMem {ι : Type*}

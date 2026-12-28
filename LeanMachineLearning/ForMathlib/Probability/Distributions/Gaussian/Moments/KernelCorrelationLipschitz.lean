@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Analysis.MeanInequalities
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Gaussian kernels are Lipschitz in the covariance, up to degenerate correlation

@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # Association of two convex functions of the slope in a tilted Gaussian step

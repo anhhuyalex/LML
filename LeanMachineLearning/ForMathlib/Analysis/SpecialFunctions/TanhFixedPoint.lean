@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.MeanValue
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Dynamics.FixedPoints.Topology
 

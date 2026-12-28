@@ -11,6 +11,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Integrat
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 
 /-!
 # Full-cascade invariance for the enriched model (Eq. (5.5))

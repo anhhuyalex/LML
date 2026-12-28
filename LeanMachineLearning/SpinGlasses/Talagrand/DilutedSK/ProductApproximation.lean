@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The diluted SK model: near-independence of the spins seen by one new site (Proposition 6.2.7)

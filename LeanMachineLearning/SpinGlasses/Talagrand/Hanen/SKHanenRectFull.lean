@@ -10,6 +10,8 @@ public import LeanMachineLearning.Optimization.Renormalization.PairingRestrict
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Full rectangles: truncation plus spin correction (Talagrand, Eq. (1.347)-(1.348))

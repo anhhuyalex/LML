@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFre
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The number of solutions of the Ising perceptron and its threshold

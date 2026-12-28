@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
@@ -17,6 +18,8 @@ import TauCeti.Analysis.Calculus.Taylor.Integral
 
 * `ContDiff.exists_sub_sum_iteratedFDeriv_eq` : Taylor's theorem with the Lagrange remainder for a
   real function on a normed space, at a point `v + t • y` with `0 < t ≤ 1`.
+* `ContDiff.norm_sub_sum_iteratedFDeriv_le` : the error of the Taylor polynomial of degree `r - 1`
+  for functions between normed spaces, for a bound of the derivative of order `r` on the segment.
 * `ContinuousMultilinearMap.apply_const_eq_sum_pi_single` : the value of a multilinear map on
   `ℝ ^ d` at `(y, …, y)` in terms of the values at the basis vectors.
 * `ContDiff.abs_sum_iteratedFDeriv_sub_le` : the error of the Taylor polynomial of degree `r - 1` on
@@ -60,6 +63,31 @@ theorem ContDiff.exists_sub_sum_iteratedFDeriv_eq {f : E → ℝ} {r : ℕ} (hf 
   rw [Finset.sum_congr rfl e] at ht
   simp only [one_smul, sub_zero, one_pow, mul_one] at ht
   rw [ht, div_eq_inv_mul]
+
+/-- **The error of the Taylor polynomial of degree `r - 1`** for a function between normed spaces.
+If the derivative of order `r` is at most `M` in norm on the segment from `v` to `v + y`, the error
+at `v + y` is at most `M ‖y‖ ^ r / r!`. The space of values need not be complete. -/
+theorem ContDiff.norm_sub_sum_iteratedFDeriv_le {f : E → F} {r : ℕ} (hf : ContDiff ℝ r f) {M : ℝ}
+    (v y : E) (hM : ∀ t ∈ Ioc (0 : ℝ) 1, ‖iteratedFDeriv ℝ r f (v + t • y)‖ ≤ M) :
+    ‖f (v + y) - ∑ n ∈ range r, (n ! : ℝ)⁻¹ • iteratedFDeriv ℝ n f v (fun _ => y)‖ ≤
+      M / r ! * ‖y‖ ^ r := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 1 (by norm_num))
+  refine NormedSpace.norm_le_dual_bound ℝ _ (by positivity) fun ℓ => ?_
+  obtain ⟨t, ht, h⟩ := (ℓ.contDiff.comp hf).exists_sub_sum_iteratedFDeriv_eq v y
+  have e : ∀ n ≤ r, ∀ x, iteratedFDeriv ℝ n (ℓ ∘ f) x (fun _ => y) =
+      ℓ (iteratedFDeriv ℝ n f x fun _ => y) := fun n hn x => by
+    rw [ℓ.iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hn)]
+    rfl
+  rw [Finset.sum_congr rfl fun n hn => by rw [e n (Finset.mem_range.1 hn).le], e r le_rfl] at h
+  have hb : ‖iteratedFDeriv ℝ r f (v + t • y) fun _ => y‖ ≤ M * ‖y‖ ^ r := by
+    simpa using (iteratedFDeriv ℝ r f (v + t • y)).le_of_opNorm_le (hM t ht) fun _ => y
+  calc _ = ‖(r ! : ℝ)⁻¹ * ℓ (iteratedFDeriv ℝ r f (v + t • y) fun _ => y)‖ := by
+        rw [← h]; simp [map_sum]
+    _ ≤ (r ! : ℝ)⁻¹ * (‖ℓ‖ * (M * ‖y‖ ^ r)) := by
+        rw [norm_mul, Real.norm_of_nonneg (by positivity)]
+        gcongr
+        exact ℓ.le_of_opNorm_le_of_le le_rfl hb
+    _ = M / r ! * ‖y‖ ^ r * ‖ℓ‖ := by ring
 
 /-- The value of a multilinear map on `ℝ ^ ι` at `(y, …, y)`, in terms of the values at the vectors
 of the standard basis. -/

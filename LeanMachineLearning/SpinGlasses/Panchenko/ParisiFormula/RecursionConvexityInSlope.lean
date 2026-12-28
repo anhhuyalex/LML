@@ -13,6 +13,8 @@ public import Mathlib.Analysis.Convex.Continuous
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
 import TauCeti.Topology.Order.IntermediateValue
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # Second moments along the Parisi recursion are convex functions of the slope

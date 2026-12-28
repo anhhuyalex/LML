@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The finite-volume differential inequality of Duminil-Copin and Tassion

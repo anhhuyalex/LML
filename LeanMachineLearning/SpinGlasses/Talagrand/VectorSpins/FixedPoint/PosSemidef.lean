@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Map
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import TauCeti.MeasureTheory.Integral.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 
 /-!
 # Invariance of the cone for the fixed-point map

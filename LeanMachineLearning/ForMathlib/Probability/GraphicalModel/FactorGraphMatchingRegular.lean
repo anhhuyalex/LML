@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFre
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Bethe free entropy of matchings on a regular graph

@@ -7,7 +7,8 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Two pairings of Gaussian linear forms with disjoint block supports

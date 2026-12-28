@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedFourthMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Fourth moments of the magnetizations of the Hopfield model

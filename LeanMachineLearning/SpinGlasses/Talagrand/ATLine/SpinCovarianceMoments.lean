@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSmoothness

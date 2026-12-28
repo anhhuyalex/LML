@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Moments of quadratic forms and norms of Gaussian vectors

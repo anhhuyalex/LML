@@ -15,6 +15,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 
 /-!
 # The prior of a deep linear network is a Gaussian scale mixture

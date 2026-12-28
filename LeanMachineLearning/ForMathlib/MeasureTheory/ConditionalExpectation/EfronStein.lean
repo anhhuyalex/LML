@@ -7,14 +7,15 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.ConditionalExpectation
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Concentration.EfronStein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # The Efron-Stein inequality
@@ -24,11 +25,11 @@ finite product of probability spaces and any square integrable `ψ i` not depend
 coordinate `i`, `Var φ ≤ ∑_i ∫ (φ - ψ i)²` (the usual choice of `ψ i` integrates out the
 coordinate `i`).
 
-`MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` is the bounded form: if `ψ i` does not depend on
-the coordinate `i` and `|φ - ψ i| ≤ c i`, then `Var φ ≤ ∑_i (c i)²`, with no integrability
-assumption. `MeasureTheory.integral_sq_sub_le_add_of_update` bounds one term `∫ (φ - ψ i)²` when the
-mean over the coordinate `i` is only controlled on an event which does not depend on this
-coordinate.
+`MeasureTheory.variance_pi_le_sum_integral_sq_of_abs_sub_le` is the form for upper bounds: if `ψ i`
+does not depend on the coordinate `i` and `|φ - ψ i| ≤ b i`, then `Var φ ≤ ∑_i 𝔼 (b i)²`.
+`MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` is the case of constants `b i`.
+`MeasureTheory.integral_sq_sub_le_add_of_update` bounds one term `∫ (φ - ψ i)²` when the mean over
+the coordinate `i` is only controlled on an event which does not depend on this coordinate.
 `MeasureTheory.integral_integral_sq_sub_mean_le_of_update` is the version for the averages of a
 random probability measure.
 
@@ -331,29 +332,38 @@ theorem integral_integral_sq_sub_mean_le_of_update {Y : Type*} [MeasurableSpace 
           simp [mul_comm]
 
 /-- **Efron-Stein with leave-one-out approximations.** If, for every coordinate `i`, a measurable
-`ψ i` that does not depend on the coordinate `i` is uniformly within `c i` of `φ`, then
-`Var φ ≤ ∑_i (c i)²` under the product measure. No integrability is assumed: when `φ` is not square
-integrable, its variance is `0` by convention. -/
+`ψ i` that does not depend on the coordinate `i` satisfies `|φ - ψ i| ≤ b i` almost everywhere with
+a square integrable `b i`, then `Var φ ≤ ∑_i 𝔼 (b i)²` under the product measure. When `φ` is not
+square integrable, its variance is `0` by convention. -/
+theorem variance_pi_le_sum_integral_sq_of_abs_sub_le {φ : (∀ i, Ω i) → ℝ} (hφ : Measurable φ)
+    {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) {b : ι → (∀ i, Ω i) → ℝ}
+    (hb : ∀ i, MemLp (b i) 2 (Measure.pi μ))
+    (hφb : ∀ i, ∀ᵐ ω ∂Measure.pi μ, |φ ω - ψ i ω| ≤ b i ω) :
+    Var[φ; Measure.pi μ] ≤ ∑ i, ∫ ω, b i ω ^ 2 ∂Measure.pi μ := by
+  by_cases hL : MemLp φ 2 (Measure.pi μ)
+  swap
+  · rw [variance_of_not_memLp hφ.aestronglyMeasurable hL]
+    exact Finset.sum_nonneg fun i _ => integral_nonneg fun ω => sq_nonneg _
+  have hd : ∀ i, MemLp (fun ω => φ ω - ψ i ω) 2 (Measure.pi μ) := fun i =>
+    (hb i).mono' (hφ.sub (hψ i)).aestronglyMeasurable (hφb i)
+  rw [variance_eq_integral hφ.aemeasurable]
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hL
+    (fun i => (hL.sub (hd i)).ae_eq (ae_of_all _ fun ω => by simp)) hψi).trans
+    (Finset.sum_le_sum fun i _ => ?_)
+  refine integral_mono_ae (hd i).integrable_sq (hb i).integrable_sq ?_
+  filter_upwards [hφb i] with ω hω
+  exact sq_le_sq.2 (hω.trans (le_abs_self _))
+
+/-- **Efron-Stein with uniform leave-one-out approximations.** The case of constant bounds in
+`variance_pi_le_sum_integral_sq_of_abs_sub_le`. -/
 theorem variance_pi_le_sum_sq_of_abs_sub_le {φ : (∀ i, Ω i) → ℝ} (hφ : Measurable φ)
     {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
     (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) {c : ι → ℝ}
     (hc : ∀ i ω, |φ ω - ψ i ω| ≤ c i) :
     Var[φ; Measure.pi μ] ≤ ∑ i, c i ^ 2 := by
-  by_cases hL : MemLp φ 2 (Measure.pi μ)
-  swap
-  · rw [variance_of_not_memLp hφ.aestronglyMeasurable hL]
-    positivity
-  have hb : ∀ i, MemLp (fun ω => φ ω - ψ i ω) 2 (Measure.pi μ) := fun i =>
-    MemLp.of_bound (hφ.sub (hψ i)).aestronglyMeasurable (c i)
-      (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hc i ω)
-  rw [variance_eq_integral hφ.aemeasurable]
-  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hL
-    (fun i => (hL.sub (hb i)).ae_eq (ae_of_all _ fun ω => by simp)) hψi).trans
-    (Finset.sum_le_sum fun i _ => ?_)
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const (c i ^ 2))
-    (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
-  rw [← sq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hc i ω) 2
+  simpa using variance_pi_le_sum_integral_sq_of_abs_sub_le μ hφ hψ hψi
+    (fun i => memLp_const (c i)) fun i => ae_of_all _ (hc i)
 
 /-- **Efron-Stein, coordinatewise form.** The variance of a bounded measurable `Φ` on a product of
 probability spaces is at most the sum over `i` of the average over the other coordinates of the

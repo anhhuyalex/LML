@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumTail
 
 /-!
 # Exponential sums and maxima of many independent Gaussians
@@ -250,28 +251,15 @@ theorem ae_tendsto_log_sum_exp_gaussian_div_log_card {Ω : Type*} [MeasurableSpa
       log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i)))
       (Measurable.aestronglyMeasurable (by fun_prop))).symm
 
-/-- **No Gaussian is much larger than `√(2 log |ι|)`** (Exercise 15.3, upper half). -/
+omit [∀ n, Nonempty (κ n)] in
+/-- **No Gaussian is much larger than `√(2 log |ι|)`** (Exercise 15.3, upper half). This is the
+Gaussian case of `tendsto_measureReal_exists_ge_of_hasSubgaussianMGF`. -/
 theorem tendsto_measureReal_exists_ge_gaussian
     (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs : 1 < s) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∃ i, s * √(2 * log (Fintype.card (κ n))) ≤ g i}) l (𝓝 0) := by
-  have hL : Tendsto (fun n => log (Fintype.card (κ n))) l atTop :=
-    tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hκ)
-  have h0 : Tendsto (fun n => exp (-((s ^ 2 - 1) * log (Fintype.card (κ n))))) l (𝓝 0) :=
-    tendsto_exp_neg_atTop_nhds_zero.comp (hL.const_mul_atTop (by nlinarith))
-  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h0
-  filter_upwards [hL.eventually_ge_atTop 0] with n hn
-  set L := log (Fintype.card (κ n)) with hLdef
-  set v := s * √(2 * L)
-  have hv : 0 ≤ v := mul_nonneg (by linarith) (sqrt_nonneg _)
-  refine (HasSubgaussianMGF.measureReal_exists_ge_le
-    (fun i => hasSubgaussianMGF_eval_pi_gaussianReal (ι := κ n) i 1) hv).trans_eq ?_
-  have hcard : (Fintype.card (κ n) : ℝ) = exp L :=
-    (exp_log (Nat.cast_pos.2 Fintype.card_pos)).symm
-  rw [hcard, ← exp_add]
-  congr 1
-  simp only [v, NNReal.coe_one, mul_pow, sq_sqrt (show 0 ≤ 2 * L by positivity)]
-  ring
+  simpa only [NNReal.coe_one, mul_one] using tendsto_measureReal_exists_ge_of_hasSubgaussianMGF
+    one_ne_zero (fun n i => hasSubgaussianMGF_eval_pi_gaussianReal (ι := κ n) i 1) hκ hs
 
 omit [∀ n, Nonempty (κ n)] in
 /-- **Some Gaussian is almost as large as `√(2 log |ι|)`** (Exercise 15.3, lower half). -/
@@ -305,6 +293,7 @@ private theorem tendsto_measureReal_abs_eval_ge
   rw [Function.comp_apply, NNReal.coe_one, mul_pow, sq_sqrt (by positivity)]
   ring_nf
 
+omit [∀ n, Nonempty (κ n)] in
 /-- **Denoising a spike by taking the maximum, success** (Exercise 15.3): a spike of height
 `t √(2 log |ι|)`, `t > 1`, in standard Gaussian noise is the strict maximum with probability
 tending to one. In the notes' normalisation the noise variance is `Δ / log |ι|` and the spike has

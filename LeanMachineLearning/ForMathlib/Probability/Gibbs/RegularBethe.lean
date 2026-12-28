@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
 

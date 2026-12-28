@@ -9,6 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFi
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Section 5.5: the three-site perturbation of the cavity energy (5.102)

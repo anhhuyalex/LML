@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathProfileComp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers

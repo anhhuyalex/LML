@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Bind
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 public import TauCeti.MeasureTheory.Measure.ProductKernel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # Chaos of conditionally almost independent particles

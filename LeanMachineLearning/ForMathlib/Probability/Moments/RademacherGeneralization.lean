@@ -5,7 +5,7 @@ Authors: LeanMachineLearning contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import TauCeti.Probability.McDiarmid.Independent

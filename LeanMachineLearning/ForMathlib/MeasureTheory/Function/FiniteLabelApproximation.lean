@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailSetIntegral
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
@@ -25,11 +26,16 @@ close enough, if this index is at most `K`.
 * `MeasureTheory.exists_seq_forall_exists_integral_norm_sub_lt`: a set of integrable functions
   contains a sequence that is dense in it with respect to the distance of `L¹(μ)`.
 * `MeasureTheory.exists_measurable_label_integral_integral_norm_sub_le`: the approximation.
+* `MeasureTheory.exists_contDiff_norm_le_integral_norm_sub_lt`: one bounded function is a limit in
+  `L¹(μ)` of smooth functions with compact support and the same bound.
+* `MeasureTheory.exists_measurable_label_contDiff_integral_integral_norm_sub_le`: a bounded random
+  function is approximated by finitely many smooth functions with compact support.
 -/
 
 @[expose] public section
 
 open Filter Function Topology
+open scoped ContDiff
 
 namespace MeasureTheory
 
@@ -103,4 +109,72 @@ theorem exists_measurable_label_integral_integral_norm_sub_le {Θ : Type*} [Meas
   simp only [integral_const, probReal_univ, one_smul]
   linarith
 
+/-! ### Smooth functions -/
+
+section Smooth
+
+variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {lam : Measure V} [lam.IsAddHaarMeasure] {μ : Measure V} [IsFiniteMeasure μ] {B ε : ℝ}
+
+/-- **A bounded function is a limit in `L¹(μ)` of smooth functions with compact support and the same
+bound,** if the finite measure `μ` is absolutely continuous. -/
+theorem exists_contDiff_norm_le_integral_norm_sub_lt (hμ : μ ≪ lam) {f : V → F}
+    (hf : StronglyMeasurable f) (hB : ∀ x, ‖f x‖ ≤ B) (hε : 0 < ε) :
+    ∃ ψ : V → F, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ (∀ x, ‖ψ x‖ ≤ B) ∧
+      ∫ x, ‖f x - ψ x‖ ∂μ < ε := by
+  have hfl : LocallyIntegrable f lam := (locallyIntegrable_const B).mono hf.aestronglyMeasurable
+    (ae_of_all _ fun x => (hB x).trans (le_abs_self B))
+  obtain ⟨g, hg, hgc, hgb, hlim⟩ := hfl.exists_seq_contDiff_tendsto_ae
+  have hgB (n : ℕ) (x : V) : ‖g n x‖ ≤ B := hgb n x B fun y _ => hB y
+  have h : Tendsto (fun n => ∫ x, ‖f x - g n x‖ ∂μ) atTop (𝓝 0) := by
+    have h := tendsto_integral_of_dominated_convergence (μ := μ)
+      (F := fun n x => ‖f x - g n x‖) (f := fun _ => (0 : ℝ)) (fun _ => B + B)
+      (fun n => (hf.aestronglyMeasurable.sub (hg n).continuous.aestronglyMeasurable).norm)
+      (integrable_const _) (fun n => ae_of_all _ fun x => by
+        rw [norm_norm]
+        exact (norm_sub_le _ _).trans (add_le_add (hB x) (hgB n x)))
+      (Eventually.mono (hμ.ae_le hlim) fun x hx => by simpa using (hx.const_sub (f x)).norm)
+    rwa [integral_zero] at h
+  obtain ⟨n, hn⟩ := (h.eventually_lt_const hε).exists
+  exact ⟨g n, hg n, hgc n, hgB n, hn⟩
+
+/-- **Approximation of a bounded random function by finitely many smooth functions.** Let `f θ` be a
+random function with the bound `B`, which is jointly measurable, and let `μ` be a finite absolutely
+continuous measure. For every `ε > 0` there are finitely many smooth functions `ψ k` with compact
+support and the bound `B`, and a measurable label `τ`, such that the mean over `θ` of the distance
+of `f θ` and `ψ (τ θ)` in `L¹(μ)` is at most `ε`. -/
+theorem exists_measurable_label_contDiff_integral_integral_norm_sub_le
+    [SecondCountableTopology F] {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+    [IsProbabilityMeasure ν] (hμ : μ ≪ lam) {f : Θ → V → F} (hf : StronglyMeasurable (uncurry f))
+    (hB : ∀ θ x, ‖f θ x‖ ≤ B) (hε : 0 < ε) :
+    ∃ (K : ℕ) (τ : Θ → Fin (K + 1)) (ψ : Fin (K + 1) → V → F), Measurable τ ∧
+      (∀ k, ContDiff ℝ ∞ (ψ k)) ∧ (∀ k, HasCompactSupport (ψ k)) ∧ (∀ k x, ‖ψ k x‖ ≤ B) ∧
+        ∫ θ, ∫ x, ‖f θ x - ψ (τ θ) x‖ ∂μ ∂ν ≤ ε := by
+  obtain ⟨θ₀⟩ := ν.nonempty_of_neZero
+  let 𝒮 : Set (V → F) := {ψ | ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ ∀ x, ‖ψ x‖ ≤ B}
+  have h𝒮 : 𝒮.Nonempty := ⟨fun _ => 0, contDiff_const, HasCompactSupport.zero, fun x => by
+    simpa using (norm_nonneg _).trans (hB θ₀ x)⟩
+  have hi {ψ : V → F} (hψ : ψ ∈ 𝒮) : Integrable ψ μ :=
+    .of_bound hψ.1.continuous.aestronglyMeasurable B (ae_of_all _ hψ.2.2)
+  have : Fact ((1 : ENNReal) ≠ ⊤) := ⟨ENNReal.one_ne_top⟩
+  obtain ⟨ψ, hψ, hdense⟩ := exists_seq_forall_exists_integral_norm_sub_lt (μ := μ) h𝒮 fun _ => hi
+  have happ (θ : Θ) (δ : ℝ) (hδ : δ > 0) : ∃ n, ∫ x, ‖f θ x - ψ n x‖ ∂μ < δ := by
+    have hm : StronglyMeasurable (f θ) := hf.comp_measurable measurable_prodMk_left
+    obtain ⟨g, hg1, hg2, hg3, hg⟩ := exists_contDiff_norm_le_integral_norm_sub_lt hμ hm (hB θ)
+      (half_pos hδ)
+    obtain ⟨n, hn⟩ := hdense g ⟨hg1, hg2, hg3⟩ _ (half_pos hδ)
+    have h1 : Integrable (f θ) μ := .of_bound hm.aestronglyMeasurable B (ae_of_all _ (hB θ))
+    have h2 := hi (show g ∈ 𝒮 from ⟨hg1, hg2, hg3⟩)
+    refine ⟨n, (integral_mono (h1.sub (hi (hψ n))).norm ((h1.sub h2).norm.add
+      (h2.sub (hi (hψ n))).norm) fun x => norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_lt ?_⟩
+    rw [integral_add' (h1.sub h2).norm (h2.sub (hi (hψ n))).norm]
+    simp only [Pi.sub_apply]
+    linarith
+  obtain ⟨K, τ, hτ, hle⟩ := exists_measurable_label_integral_integral_norm_sub_le (ν := ν) hf
+    (.of_bound hf.aestronglyMeasurable B (ae_of_all _ fun p => hB p.1 p.2))
+    (fun n => (hψ n).1.continuous.stronglyMeasurable) (fun n => hi (hψ n)) happ hε
+  exact ⟨K, τ, fun k => ψ k, hτ, fun k => (hψ k).1, fun k => (hψ k).2.1, fun k => (hψ k).2.2, hle⟩
+
+end Smooth
 end MeasureTheory

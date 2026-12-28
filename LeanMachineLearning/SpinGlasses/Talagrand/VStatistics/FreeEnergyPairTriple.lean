@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterp
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Section 5.5: one decoupled triple of the pair product (5.102)

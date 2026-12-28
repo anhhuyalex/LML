@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Means for the localized and for the smoothed Gibbs measure

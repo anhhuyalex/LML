@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!

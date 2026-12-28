@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Ising ferromagnet from the Potts ferromagnet (`q = 2`)

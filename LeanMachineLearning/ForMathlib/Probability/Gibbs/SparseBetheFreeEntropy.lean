@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSecon
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CompoundPoissonVariation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The Bethe free entropy of the sparse Ising ferromagnet

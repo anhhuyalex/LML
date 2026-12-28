@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Concentration of a truncated log-partition function with independent factors
@@ -394,7 +395,7 @@ theorem exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail {K κ 
   set θ : ℝ := 1 / (2 * (K + κ * K ^ 2)) with hθ
   have hK0 : 0 < K := one_pos.trans_le hK
   have hθ0 : 0 < θ := by positivity
-  obtain ⟨c, hc, h⟩ := exists_forall_measureReal_abs_sub_integral_pi_le_exp (3 * (3 * K)) α hθ0 hη
+  obtain ⟨c, hc, h⟩ := exists_forall_measureReal_abs_sub_integral_pi_le_exp (1 + 3 * K) α hθ0 hη
   refine ⟨c, hc, ?_⟩
   intro T _ ν _ J _ Ω _ P _ u b τ W w X n hJ hu hb hb1 hbκ htail hw hw0 hw1 hwτ hW hW0 hW1 hX
   classical
@@ -406,17 +407,17 @@ theorem exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail {K κ 
   obtain ⟨G, hG, hGν, hGle⟩ := exists_isProbabilityMeasure_log_max_erase_sub_le (ν := ν) hb hb1
     hW hW0 hW1 hu hw hw0 hw1 hwτ j x
   obtain ⟨hVm, hV0, hVb, hVt⟩ := neg_log_max_measureReal_properties (τ := τ) (hu j) hb hb1 G
-  refine le_trans (integral_mono_of_nonneg (.of_forall fun y => (Real.exp_pos _).le)
-    (.of_bound (hVm.const_mul θ).exp.aestronglyMeasurable (Real.exp (θ * -Real.log b))
-      (.of_forall fun y => ?_)) (.of_forall fun y => ?_))
-    (integral_exp_mul_le_of_tail_le (P := P j) hVm hV0 hVb hθ0 (by positivity) fun l hl => ?_)
-  · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hVb y) hθ0.le)
-  · exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hGle y) hθ0.le)
-  · refine (measureReal_le_mul_exp_of_tail hK hκ (fun y => (hVb y).trans hbκ) (fun l hl =>
-      (measureReal_mono (hVt l)).trans (htail j G hG hGν l hl)) hl).trans_eq ?_
-    rw [hθ]
-    congr 3
-    field_simp
+  obtain ⟨hint, hle⟩ := integral_exp_mul_le_of_measureReal_le (μ := P j) hVm.aemeasurable hθ0.le
+    (by linarith : θ < 2 * θ) (C := 3 * K) fun l hl =>
+      (measureReal_le_mul_exp_of_tail hK hκ (fun y => (hVb y).trans hbκ) (fun l hl =>
+        (measureReal_mono (hVt l)).trans (htail j G hG hGν l hl)) hl.le).trans_eq (by
+          rw [hθ]
+          congr 3
+          field_simp)
+  refine (integral_mono_of_nonneg (.of_forall fun y => (Real.exp_pos _).le) hint
+    (.of_forall fun y => Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hGle y) hθ0.le))).trans
+      (hle.trans_eq ?_)
+  rw [probReal_univ]
+  field
 
 end ProbabilityTheory

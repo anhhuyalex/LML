@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The mean of one spin for the localized Gibbs measure, with error `K / N`
