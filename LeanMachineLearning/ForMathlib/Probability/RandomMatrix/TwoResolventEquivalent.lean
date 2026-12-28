@@ -605,7 +605,7 @@ theorem integral_sq_trace_resolvent_add_sub_le [Nonempty ι] [Nonempty d]
     (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i))
     (hmean : ∀ i (C : Matrix d d ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ i = (C * S).trace)
     (hvar : ∀ i (C : Matrix d d ℝ), ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S).trace) ^ 2 ∂ρ i ≤ v * ‖C‖ ^ 2)
-    (hv : 0 ≤ v) (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {P : Matrix d d ℝ} (hP : P.PosSemidef) {κ : ℝ}
+    (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {P : Matrix d d ℝ} (hP : P.PosSemidef) {κ : ℝ}
     (hκ : 0 < κ)
     (hκeq : κ * (1 + (S * (κ • S + P + lam • 1)⁻¹).trace / Fintype.card ι) = 1)
     (A : Matrix d d ℝ) {a : ℝ} (ha : ‖A‖ ≤ a) :
@@ -613,6 +613,9 @@ theorem integral_sq_trace_resolvent_add_sub_le [Nonempty ι] [Nonempty d]
         (A * (κ • S + P + lam • 1)⁻¹).trace / Fintype.card d) ^ 2 ∂π ≤
       𝐄[a, v, s, lam, Fintype.card d, Fintype.card ι] := by
   classical
+  have hv : 0 ≤ v := by
+    simpa only [norm_one, one_pow, mul_one] using
+      (integral_nonneg fun w => sq_nonneg _).trans (hvar (Classical.arbitrary ι) 1)
   obtain ⟨L, hLT, hL, hLML, hLu⟩ := exists_rescaling hP hlam
   have hm : Continuous fun w : d → ℝ => L *ᵥ w := continuous_const.matrix_mulVec continuous_id
   have : ∀ i, IsProbabilityMeasure ((ρ i).map (L *ᵥ ·)) := fun i =>
@@ -730,7 +733,7 @@ theorem integral_abs_trace_two_resolvents_sub_le [Nonempty ι] [Nonempty d]
     (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i))
     (hmean : ∀ i (C : Matrix d d ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ i = (C * S).trace)
     (hvar : ∀ i (C : Matrix d d ℝ), ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S).trace) ^ 2 ∂ρ i ≤ v * ‖C‖ ^ 2)
-    (hv : 0 ≤ v) (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {B : Matrix d d ℝ} (hB : B.PosSemidef) {b : ℝ}
+    (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {B : Matrix d d ℝ} (hB : B.PosSemidef) {b : ℝ}
     (hb : ‖B‖ ≤ b) {κ : ℝ} (hκ : 0 < κ)
     (hκeq : κ * (1 + (S * (κ • S + lam • 1)⁻¹).trace / Fintype.card ι) = 1)
     (A : Matrix d d ℝ) {a : ℝ} (ha : ‖A‖ ≤ a) {c : ℝ}
@@ -777,12 +780,12 @@ theorem integral_abs_trace_two_resolvents_sub_le [Nonempty ι] [Nonempty d]
   have hE₀ : ∫ z, |D₀ z| ∂π ≤ √e := by
     refine integral_abs_le_sqrt_of_bound (htr hRc _).aestronglyMeasurable
       (fun z => hbd (hRn z) hTn) ?_
-    have key := integral_sq_trace_resolvent_add_sub_le h4 hmean hvar hv hs hlam PosSemidef.zero hκ
+    have key := integral_sq_trace_resolvent_add_sub_le h4 hmean hvar hs hlam PosSemidef.zero hκ
       (by rwa [add_zero]) A ha
     simpa only [add_zero] using key
   have hEh : ∫ z, |Dh z| ∂π ≤ √e :=
     integral_abs_le_sqrt_of_bound (htr hRhc _).aestronglyMeasurable (fun z => hbd (hRhn z) hThn)
-      (integral_sq_trace_resolvent_add_sub_le h4 hmean hvar hv hs hlam hP hκh hκheq A ha)
+      (integral_sq_trace_resolvent_add_sub_le h4 hmean hvar hs hlam hP hκh hκheq A ha)
   have hi {f : (ι → d → ℝ) → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ z, ‖f z‖ ≤ C) :
       Integrable (fun z => |f z|) π := (Integrable.of_bound hf.aestronglyMeasurable C
     (ae_of_all _ hC)).abs
@@ -807,7 +810,7 @@ theorem tendsto_integral_abs_trace_two_resolvents_sub {d ι : ℕ → Type*} [�
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hB : ∀ k, (B k).PosSemidef)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hB : ∀ k, (B k).PosSemidef)
     (hb : ∀ k, ‖B k‖ ≤ b) (ha : ∀ k, ‖A k‖ ≤ a) (hκ : ∀ k, 0 < κ k)
     (hκeq : ∀ k, κ k * (1 + (S k * (κ k • S k + lam • 1)⁻¹).trace / Fintype.card (ι k)) = 1)
     (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
@@ -828,7 +831,7 @@ theorem tendsto_integral_abs_trace_two_resolvents_sub {d ι : ℕ → Type*} [�
   refine tendsto_zero_of_forall_pos_le_mul_add (C := 𝐂[a, b, s, lam, α + 1]) herr
     (Eventually.of_forall fun k => integral_nonneg fun z => abs_nonneg _) fun h hh => ?_
   filter_upwards [hratio.eventually_le_const (lt_add_one α)] with k hk
-  refine (integral_abs_trace_two_resolvents_sub_le (h4 k) (hmean k) (hvar k) (hv k) (hs k) hlam
+  refine (integral_abs_trace_two_resolvents_sub_le (h4 k) (hmean k) (hvar k) (hs k) hlam
     (hB k) (hb k) (hκ k) (hκeq k) (A k) (ha k) hk hh).trans_eq ?_
   ring
 
