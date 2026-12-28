@@ -1777,15 +1777,14 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[The finite Wiener--Hopf identity]
   \label{thm:toeplitz_wiener_hopf}
-  \lean{PowerSeries.toeplitz_mul, PowerSeries.det_toeplitz_lower,
-    PowerSeries.toeplitz_mul_of_mul_eq_one, PowerSeries.summable_norm_wienerHopf,
+  \lean{PowerSeries.det_coeffToeplitzRingHom, PowerSeries.summable_norm_wienerHopf,
     PowerSeries.det_toeplitz_factorized, PowerSeries.exists_tendsto_det_toeplitz_factorized}
   \leanok
   Let $\varphi, \psi$ be power series over a complete normed commutative ring, with inverses,
   constant coefficient $1$ and geometrically decaying coefficients (also those of the inverses).
   Then the $N \times N$ Toeplitz determinant of the symbol $\psi(1/z)\varphi(z)$ is the determinant of
   $1 + K$ on $\{0, \dots, N-1\}$ for one summable infinite matrix $K$, and it converges as
-  $N \to \infty$. The lower triangular Toeplitz matrices of power series multiply as the series.
+  $N \to \infty$. A lower triangular Toeplitz matrix of order $n + 1$ has determinant $\varphi_0^{n+1}$.
 \end{theorem}
 \begin{proof}\leanok
   \uses{thm:det_one_add_infinite}

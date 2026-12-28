@@ -47,8 +47,8 @@ open scoped Topology
 /-- The difference of two products is at most the sum over the factors of the difference of the
 factor times the bounds of the others. -/
 theorem Finset.norm_prod_sub_prod_le {ι 𝕜 : Type*} [DecidableEq ι] [NormedCommRing 𝕜]
-    [NormOneClass 𝕜] (s : Finset ι) (x y : ι → 𝕜) (m : ι → ℝ) (hx : ∀ k, ‖x k‖ ≤ m k) (hy
-        : ∀ k, ‖y k‖ ≤ m k) :
+    [NormOneClass 𝕜] (s : Finset ι) (x y : ι → 𝕜) (m : ι → ℝ) (hx : ∀ k, ‖x k‖ ≤ m k)
+        (hy : ∀ k, ‖y k‖ ≤ m k) :
     ‖∏ k ∈ s, x k - ∏ k ∈ s, y k‖ ≤ ∑ j ∈ s, ‖x j - y j‖ * ∏ k ∈ s.erase j, m k := by
   induction s using Finset.induction_on with
   | empty => simp

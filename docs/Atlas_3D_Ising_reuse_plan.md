@@ -49,11 +49,12 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       power series over complete normed commutative rings (the fork: sequences in `ℂ` on `ℤ`).
     - [ ] The factors of an exponential symbol `exp (∑ c_k e^{ikθ})` and its Fourier coefficients (use
       Mathlib's `fourierCoeffOn`).
-    - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case): `toeplitz_mul`
-      needs only a semiring, so state it there, and keep commutativity for the determinant identity;
-      (ii) `PowerSeries.toeplitz_mul` over a semiring is a ring hom from `PowerSeries R ⧸ (X^N)`: check
-      against Mathlib's `AdjoinRoot` left multiplication matrix; (iii) `ρ < 1` geometric bounds could be
-      weighted `ℓ¹` conditions `∑ n ‖φ_n‖² < ∞` (Krein algebra), no caller yet.
+      The triangular Toeplitz matrices are Tau Ceti's `coeffToeplitzRingHom` (a search after writing the file
+      found it; my copy of the product rule was deleted). Tau Ceti also has Widom's formula for Hardy-space
+      finite sections (`zeroExtendedFiniteSection_toeplitz_mul`), over `ℂ`, without a determinant statement.
+    - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case):
+      `coeffToeplitzRingHom` already takes any semiring, so only the determinant identity needs a block form;
+      (ii) replace the geometric bounds by weighted `ℓ¹` conditions (Krein algebra), no caller yet.
     - [ ] Multiplicativity of the infinite determinant and the limit theorem.
     The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
     on Mathlib's notions as it comes in.
