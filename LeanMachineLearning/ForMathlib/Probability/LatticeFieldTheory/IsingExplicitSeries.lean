@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.SecondDifferenceExponent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
@@ -16,6 +17,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
 public import Mathlib.RingTheory.PowerSeries.WellKnown
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Explicit coefficients of the high-field series of the nearest-neighbour Ising model
@@ -30,6 +32,8 @@ equals this number.
 
 * `Ising.truncated_pressure_sub_mem_Icc`: the error of the truncated zero-field series.
 * `Ising.abs_secondDifference_truncated_pressure_sub_le`: the error of the second differences.
+* `Ising.exists_tendsto_logb_secondDifference_truncated_pressure`: the exponent of the second
+  derivative of the pressure, if there is one, from the series.
 * `Ising.tendsto_sInf_explicit_partialSum`: partial sums of the coefficients locate the critical
   inverse temperature.
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
@@ -973,6 +977,51 @@ theorem abs_secondDifference_truncated_pressure_sub_le (L K' : Fin 3 → ι → 
   have h2 : 2 / √N = 2 * (1 / √N) := by ring
   rw [abs_le]
   constructor <;> linarith
+
+/-- **The exponent of the second derivative of the pressure from the series.** Let `p d` be the
+zero-field pressure for the couplings `(1 - d) K`, and let `K' N → K` be nonnegative. Suppose that
+`d^α p'' d → A ≠ 0` as `d → 0⁺`. Then `α` is the iterated limit, first in the number `N` of terms
+and then in the step `d`, of `log₂ (H N d / H N (2 d))`, where `H N d` is the second difference
+quotient of the truncated series for the couplings `(1 - d) K' N`.
+
+For isotropic coupling at the critical point, `tendsto_sInf_explicit_partialSum` provides `K' N`
+from the coefficients, and the hypothesis on `p''` is the conjectured power law of the specific
+heat. -/
+theorem exists_tendsto_logb_secondDifference_truncated_pressure (K' : ℕ → ι → ℝ)
+    (hK' : ∀ N i, 0 ≤ K' N i) (hlim : Tendsto K' atTop (𝓝 K)) {p p' p'' : ℝ → ℝ} {α A : ℝ}
+    (hA0 : A ≠ 0)
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd1 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d)
+    (hd2 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p' (p'' d) d)
+    (hA : Tendsto (fun d ↦ d ^ α * p'' d) (𝓝[>] 0) (𝓝 A)) :
+    ∃ L : ℝ → ℝ, (∀ᶠ d in 𝓝[>] 0, Tendsto (fun N ↦ logb 2
+        (((T[(1 - d) • K' N, N] - 2 * T[(1 - 2 * d) • K' N, N] + T[(1 - 3 * d) • K' N, N]) /
+            d ^ 2) /
+          ((T[(1 - 2 * d) • K' N, N] - 2 * T[(1 - 2 * (2 * d)) • K' N, N] +
+            T[(1 - 3 * (2 * d)) • K' N, N]) / (2 * d) ^ 2)))
+        atTop (𝓝 (L d))) ∧ Tendsto L (𝓝[>] 0) (𝓝 α) := by
+  -- the truncated series is only used through its error bound
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  simp only [hS]
+  refine Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto
+    (G := fun N d ↦ S ((1 - d) • K' N) N) hA0 ?_ hd1 hd2 hA
+  filter_upwards [hp, Ioo_mem_nhdsGT zero_lt_one] with d hpd hd
+  have herr : Tendsto (fun N ↦ ∑ i, |((1 - d) • K' N) i - ((1 - d) • K) i|) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
+      (((tendsto_pi_nhds.1 hlim i).const_mul (1 - d)).sub_const ((1 - d) * K i)).abs
+    simpa only [Pi.smul_apply, smul_eq_mul, sub_self, abs_zero, sum_const_zero] using h
+  have hsqrt : Tendsto (fun N : ℕ ↦ 1 / √N) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hN := fun N (hN : 0 < N) ↦ truncated_pressure_sub_mem_Icc ((1 - d) • K) ((1 - d) • K' N)
+    (fun i ↦ mul_nonneg (sub_nonneg.2 hd.2.le) (hK' N i)) hpd hN
+  simp only [hS] at hN
+  have h0 := tendsto_of_tendsto_of_tendsto_of_le_of_le' (neg_zero (G := ℝ) ▸ herr.neg)
+    (add_zero (0 : ℝ) ▸ hsqrt.add herr)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).1)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).2)
+  exact tendsto_sub_nhds_zero_iff.1 h0
 
 end Lattice
 

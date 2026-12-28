@@ -24,6 +24,8 @@ second differences.
 
 * `Real.tendsto_rpow_mul_secondDifference`: the asymptotics of the second difference.
 * `Real.tendsto_logb_secondDifference_ratio`: recovery of the exponent.
+* `Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto`: recovery of the exponent from
+  pointwise approximations of `g`, as an iterated limit.
 
 ## References
 
@@ -174,5 +176,39 @@ theorem tendsto_logb_secondDifference_ratio {g g' g'' : ℝ → ℝ} {α A : ℝ
   rcases eq_or_ne (g (2 * d) - 2 * g (2 * (2 * d)) + g (3 * (2 * d))) 0 with h0 | h0
   · simp [h0]
   field_simp
+
+/-- **Recovery of the exponent from approximations.** Let `G i` converge to `g` pointwise on a right
+neighbourhood of `0`, where `x^α g'' x → A ≠ 0`. Then for small `d` the ratios
+`log₂ (H i d / H i (2 d))` of the approximations converge along `l`, and the limits tend to `α` as
+`d → 0⁺`. No rate of convergence in `d` is needed. -/
+theorem exists_tendsto_logb_secondDifference_ratio_of_tendsto {ι : Type*} {l : Filter ι}
+    {G : ι → ℝ → ℝ} {g g' g'' : ℝ → ℝ} {α A : ℝ} (hA0 : A ≠ 0)
+    (hG : ∀ᶠ x in 𝓝[>] 0, Tendsto (fun i ↦ G i x) l (𝓝 (g x)))
+    (hg : ∀ᶠ x in 𝓝[>] 0, HasDerivAt g (g' x) x)
+    (hg' : ∀ᶠ x in 𝓝[>] 0, HasDerivAt g' (g'' x) x)
+    (hA : Tendsto (fun x ↦ x ^ α * g'' x) (𝓝[>] 0) (𝓝 A)) :
+    ∃ L : ℝ → ℝ, (∀ᶠ d in 𝓝[>] 0, Tendsto (fun i ↦ logb 2
+        (((G i d - 2 * G i (2 * d) + G i (3 * d)) / d ^ 2) /
+          ((G i (2 * d) - 2 * G i (2 * (2 * d)) + G i (3 * (2 * d))) / (2 * d) ^ 2)))
+        l (𝓝 (L d))) ∧ Tendsto L (𝓝[>] 0) (𝓝 α) := by
+  refine ⟨_, ?_, tendsto_logb_secondDifference_ratio hA0 hg hg' hA⟩
+  have hscale (c : ℝ) (hc : 0 < c) : Tendsto (fun d : ℝ ↦ c * d) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun d hd ↦
+      mul_pos hc (show (0 : ℝ) < d from hd)⟩
+    exact ((continuous_const_mul c).tendsto' 0 0 (mul_zero _)).mono_left nhdsWithin_le_nhds
+  obtain ⟨c, hc, h⟩ := tendsto_rpow_mul_secondDifference hg hg' hA
+  have hne : ∀ᶠ d in 𝓝[>] (0 : ℝ), g d - 2 * g (2 * d) + g (3 * d) ≠ 0 :=
+    (h.eventually_ne (mul_ne_zero hA0 hc.ne')).mono fun d hd h0 ↦ hd (by rw [h0, mul_zero])
+  have h2 := hscale 2 two_pos
+  filter_upwards [hG, h2.eventually hG, (hscale 3 three_pos).eventually hG,
+    h2.eventually (h2.eventually hG), h2.eventually ((hscale 3 three_pos).eventually hG), hne,
+    h2.eventually hne, self_mem_nhdsWithin] with d h1d h2d h3d h4d h6d hn1 hn2 (hd : 0 < d)
+  have hq1 : (g d - 2 * g (2 * d) + g (3 * d)) / d ^ 2 ≠ 0 :=
+    div_ne_zero hn1 (pow_ne_zero 2 hd.ne')
+  have hq2 : (g (2 * d) - 2 * g (2 * (2 * d)) + g (3 * (2 * d))) / (2 * d) ^ 2 ≠ 0 :=
+    div_ne_zero hn2 (pow_ne_zero 2 (mul_ne_zero two_ne_zero hd.ne'))
+  refine ((continuousAt_logb (div_ne_zero hq1 hq2)).tendsto).comp (Tendsto.div ?_ ?_ hq2)
+  · exact ((h1d.sub (h2d.const_mul 2)).add h3d).div_const _
+  · exact ((h2d.sub (h4d.const_mul 2)).add h6d).div_const _
 
 end Real

@@ -203,7 +203,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | Done for every `d ≥ 2` and every `a_N → ∞`, `a_N = o(√N)`: `Ising.tendsto_sInf_explicit_partialSum` |
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
-| C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
+| C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
 | C69 (Thm 6.6) | differential transcendence, block supports | To do |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
@@ -220,7 +220,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [x] Calculus core of C110: the exponent from second differences
   (`SecondDifferenceExponent.lean`). Its two inputs for the pressure, the roots `y_N` of C65 and
   the error bound C67, are proved.
-- [ ] C110: apply the calculus core to the pressure, under hypothesis (8.10).
+- [x] C110, under hypothesis (8.10), for any couplings `K' N → K` (not only the roots of C65).
 - [ ] C67: the Lipschitz bound in the couplings is proved for nearest neighbour bonds of the box;
   it holds for any family of bonds with at most `C` bonds per site, with the constant `C`.
 - [ ] Compare `Module.End.wick_det` (`Wick.lean`) with Tau Ceti's Wick theorem on the full Fock space,

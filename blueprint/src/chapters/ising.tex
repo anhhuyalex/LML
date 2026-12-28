@@ -1994,6 +1994,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   and are nonnegative, so their combination is at most $2 / \sqrt N$ in absolute value.
 \end{proof}
 
+\begin{theorem}[The exponent from the series; Li--Li--Qi--Sun, equation (8.12)]
+  \label{thm:ising_series_exponent}
+  \lean{Ising.exists_tendsto_logb_secondDifference_truncated_pressure,
+    Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto}
+  \leanok
+  \uses{thm:ising_series_truncation}
+  Let $K \ge 0$ be couplings, $p(d)$ the zero-field pressure for $(1-d) K$, and $K'_N \to K$ with $K'_N \ge 0$. Suppose
+  that $d^\alpha p''(d) \to A \neq 0$ as $d \downarrow 0$. With
+  $H_N(d) = \bigl(T_N((1-d) K'_N) - 2 T_N((1-2d) K'_N) + T_N((1-3d) K'_N)\bigr) / d^2$,
+  \[ \alpha = \lim_{d \downarrow 0} \lim_{N \to \infty} \log_2 \frac{H_N(d)}{H_N(2d)} . \]
+  For isotropic coupling at the critical point, the roots of the coefficient equations give $K'_N$, and the hypothesis
+  is the power law of the specific heat, which is conjectured in three dimensions and not proved here.
+\end{theorem}
+\begin{proof}\leanok
+  By \cref{thm:ising_series_truncation}, $T_N((1-d) K'_N) \to p(d)$ for $d < 1$. So the inner limit is the ratio of
+  second difference quotients of $p$. Comparing $p$ with a function with second derivative $d^{-\alpha}$ by the mean
+  value theorem shows that $p(d) - 2 p(2d) + p(3d)$ is asymptotic to a nonzero multiple of $d^{2-\alpha}$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

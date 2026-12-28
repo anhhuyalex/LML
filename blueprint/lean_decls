@@ -16148,3 +16148,5 @@ Module.End.wick_det
 Ising.truncated_pressure_sub_mem_Icc
 Ising.abs_secondDifference_truncated_pressure_sub_le
 summable_moment_series_one
+Ising.exists_tendsto_logb_secondDifference_truncated_pressure
+Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto
