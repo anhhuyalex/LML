@@ -46,8 +46,7 @@ variable {d n m : ℕ}
 
 /-! ## Cho-Saul / Arc-Cosine Kernel for ReLU (Proposition 2.5) -/
 
-/-- Equation lemma for `NeuralNetwork.relu`. -/
-@[simp] lemma relu_apply (u : ℝ) : relu u = max u 0 := rfl
+attribute [simp] NeuralNetwork.relu_def
 
 /-! ### 2×2 Covariance and Correlation Geometry -/
 

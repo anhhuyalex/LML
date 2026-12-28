@@ -37,18 +37,6 @@ namespace Approximation.Sampling
 
 open Approximation.InfiniteWidth
 
-lemma thresholdActivation_meas : Measurable NeuralNetwork.threshold := by
-  simp only [funext NeuralNetwork.threshold_def]
-  apply Measurable.ite
-  · exact measurableSet_Ici
-  · exact measurable_const
-  · exact measurable_const
-
-lemma thresholdActivation_bound (x : ℝ) :
-    0 ≤ NeuralNetwork.threshold x ∧ NeuralNetwork.threshold x ≤ 1 := by
-  simp only [NeuralNetwork.threshold_def]
-  split_ifs <;> norm_num
-
 /-- Extract the first `d` coordinates of an augmented weight-bias vector as a weight vector. -/
 noncomputable def extractWeights {d : ℕ} (w : Fin (d + 1) → ℝ) : EuclideanSpace ℝ (Fin d) :=
   (EuclideanSpace.equiv (Fin d) ℝ).symm (fun j ↦ w j.castSucc)
@@ -73,7 +61,7 @@ lemma barronSamplingBound_measurability
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d)) (hx_meas : Measurable x_embed) :
     Measurable (fun (p : (Fin (d + 1) → ℝ) × Ω_x) =>
       NeuralNetwork.threshold (inner ℝ (extractWeights p.1) (x_embed p.2) - extractBias p.1)) := by
-  apply thresholdActivation_meas.comp
+  apply NeuralNetwork.measurable_threshold.comp
   have hc : Continuous
       (fun p : (EuclideanSpace ℝ (Fin d)) × (EuclideanSpace ℝ (Fin d)) =>
         inner ℝ p.1 p.2) :=
@@ -111,7 +99,7 @@ lemma barronSamplingBound_L2
         (fun x : EuclideanSpace ℝ (Fin d) =>
           inner ℝ (extractWeights w) x - extractBias w) := by
       exact (continuous_const.inner continuous_id).sub continuous_const
-    exact (thresholdActivation_meas).comp (h1.measurable.comp hx_meas)
+    exact NeuralNetwork.measurable_threshold.comp (h1.measurable.comp hx_meas)
   have h_ae : AEStronglyMeasurable
       (fun (x : Ω_x) =>
         NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)) P :=
@@ -119,9 +107,8 @@ lemma barronSamplingBound_L2
   have h_bound : ∀ᵐ (x : Ω_x) ∂P,
       ‖NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)‖ ≤ 1 := by
     filter_upwards [] with x
-    have h_ta := thresholdActivation_bound (inner ℝ (extractWeights w) (x_embed x) - extractBias w)
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith
+    exact (abs_of_nonneg (NeuralNetwork.threshold_nonneg _)).trans_le
+      (NeuralNetwork.threshold_le_one _)
   exact MemLp.of_bound
     (f := fun (x : Ω_x) =>
       NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w))
@@ -142,7 +129,7 @@ lemma barronSamplingBound_integrability_pos
         (fun wb : (Fin (d + 1) → ℝ) =>
           inner ℝ (extractWeights wb) (x_embed x) - extractBias wb) := by
       exact (continuous_extractWeights.inner continuous_const).sub continuous_extractBias
-    exact thresholdActivation_meas.comp h1.measurable
+    exact NeuralNetwork.measurable_threshold.comp h1.measurable
   have h_ae : AEStronglyMeasurable
       (fun (w : Fin (d + 1) → ℝ) =>
         NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)) μ :=
@@ -150,9 +137,8 @@ lemma barronSamplingBound_integrability_pos
   have h_bound : ∀ᵐ (w : Fin (d + 1) → ℝ) ∂μ,
       ‖NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)‖ ≤ 1 := by
     filter_upwards [] with w
-    have h_ta := thresholdActivation_bound (inner ℝ (extractWeights w) (x_embed x) - extractBias w)
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith
+    exact (abs_of_nonneg (NeuralNetwork.threshold_nonneg _)).trans_le
+      (NeuralNetwork.threshold_le_one _)
   have h_mem : MemLp
       (fun (w : Fin (d + 1) → ℝ) =>
         NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w))
@@ -180,9 +166,7 @@ lemma barronSamplingBound_hB
     · exact MemLp.integrable_sq h_L2
     · exact integrable_const 1
     · intro x
-      have h1 :=
-        thresholdActivation_bound (inner ℝ (extractWeights w) (x_embed x) - extractBias w)
-      nlinarith
+      exact pow_le_one₀ (NeuralNetwork.threshold_nonneg _) (NeuralNetwork.threshold_le_one _)
   have h_int_1 : ∫ (x : Ω_x), (1 : ℝ) ∂P = 1 := by simp
   linarith
 
@@ -252,16 +236,15 @@ theorem univariateSamplingBound {g g' : ℝ → ℝ} (hg_cont : ContinuousOn g (
     (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 hg'_int
   have hα := isFiniteMeasure_withDensity_ofReal hi.2
   have hβ := isFiniteMeasure_withDensity_ofReal hi.neg.2
-  have hth (b x : ℝ) : |NeuralNetwork.threshold (x - b)| ≤ 1 := by
-    have h := thresholdActivation_bound (x - b)
-    exact abs_le.2 ⟨by linarith, h.2⟩
+  have hth (b x : ℝ) : |NeuralNetwork.threshold (x - b)| ≤ 1 :=
+    (abs_of_nonneg (NeuralNetwork.threshold_nonneg _)).trans_le (NeuralNetwork.threshold_le_one _)
   have hm : Measurable
       (Function.uncurry fun (b : ℝ) ω => NeuralNetwork.threshold (x_embed ω - b)) :=
-    thresholdActivation_meas.comp ((hx_meas.comp measurable_snd).sub measurable_fst)
+    NeuralNetwork.measurable_threshold.comp ((hx_meas.comp measurable_snd).sub measurable_fst)
   have hmb (x : ℝ) : Measurable fun b => NeuralNetwork.threshold (x - b) :=
-    thresholdActivation_meas.comp (by fun_prop)
+    NeuralNetwork.measurable_threshold.comp (by fun_prop)
   have hmω (b : ℝ) : Measurable fun ω => NeuralNetwork.threshold (x_embed ω - b) :=
-    thresholdActivation_meas.comp (hx_meas.sub_const b)
+    NeuralNetwork.measurable_threshold.comp (hx_meas.sub_const b)
   have hrep (ω : Ω_x) : g (x_embed ω) =
       ∫ b in Set.Icc (0 : ℝ) 1, g' b * NeuralNetwork.threshold (x_embed ω - b) := by
     rw [univariateIntegralRep hg_cont hg_deriv hg0 hg'_int (hx_unit ω), univariateThresholdRep]

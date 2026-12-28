@@ -123,14 +123,9 @@ theorem isingFieldFunctional_le_sqrt_mul_add_sub (hh : IsStepPath k ζ h) :
   -- summation by parts
   have hint : ∫ u in (0 : ℝ)..1, stepPath (j + 1) ζ h u =
       h (j + 1) - ∑ p ∈ Finset.range j, ζ (p + 1) * (h (p + 2) - h (p + 1)) := by
-    have h1 := hh.integral_eq_sum (fun i hi u hu => hh.stepPath_of_mem_Ico hi hu) (Nat.zero_le _)
-    have h2 := Finset.sum_range_sub (fun p => ζ p * h p) (j + 1)
-    have h3 := Finset.sum_range_succ' (fun p => ζ p * (h (p + 1) - h p)) j
-    rw [hh.weight_zero, ← Finset.range_eq_Ico] at h1
-    simp only [hh.weight_zero, hh.weight_last, zero_mul, one_mul, sub_zero, add_zero] at h2 h3
-    rw [h1, ← h3, ← h2, eq_sub_iff_add_eq]
-    refine Finset.sum_add_distrib.symm.trans ?_
-    exact Finset.sum_congr rfl fun i _ => by ring
+    have h1 := hh.sum_weight_mul_sub
+    rw [Finset.sum_range_succ', hh.weight_zero, zero_mul, add_zero] at h1
+    rw [h1, sub_sub_cancel]
   have hrec : parisiRecursion (fun x => Real.log (Real.cosh x)) (j + 1) ζ
       (fun p => √(h (p + 1) - h p)) 0 ≤ √(h 1) * ∫ y, |y| ∂gaussianReal 0 1 +
         ∑ p ∈ Finset.range j, (ζ (p + 1) * (h (p + 2) - h (p + 1)) / 2 +

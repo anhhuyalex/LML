@@ -41,8 +41,8 @@ gives to the configuration `s` of a finite set. The free energy is
   correspond to these two numbers.
 * `MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le`: the mean of a Gibbs average
   of a function of `x a`, for weights that do not depend on `x a`.
-* `MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le`: the replacement of the energy terms one
-  at a time, for any bound of the effect of one term.
+* `MeasureTheory.integrable_and_integral_abs_log_sum_exp_sub_le`: the replacement of the energy
+  terms one at a time, for any bound of the effect of one term.
 * `MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le`: the mean free energy of
   bounded terms is continuous in `L¹`, with a constant that depends only on the bound.
 * `MeasureTheory.integral_log_sum_exp_comp_mem_Icc`: the same for terms `u (φ s x)`, where the law
@@ -325,26 +325,33 @@ theorem integral_log_sum_exp_mem_Icc (hgi : ∀ a s, Integrable (g a s) (μ a))
 replaced by `g' a`. Suppose that for every probability measure `P` on the configurations and every
 point `t` the values of `log ∫ exp (g a s t) dP(s)` and `log ∫ exp (g' a s t) dP(s)` differ by at
 most `∫ φ a s t dP(s)`, where `φ a s (x a)` has a mean of at most `δ a` for all `s`. Then the free
-energies differ by at most a function `Ψ` with a mean of at most `∑ δ a`. The number of
-configurations does not enter. -/
-theorem exists_integrable_abs_log_sum_exp_sub_le [MeasurableSpace S] [MeasurableSingletonClass S]
-    {g' : ∀ a, S → X a → ℝ} (hg : ∀ a s, Measurable (g a s)) (hg' : ∀ a s, Measurable (g' a s))
-    {φ : ∀ a, S → X a → ℝ} (hφ0 : ∀ a s t, 0 ≤ φ a s t) (hφ : ∀ a s, Integrable (φ a s) (μ a))
+energies differ in mean by at most `∑ δ a`. The number of configurations does not enter. -/
+theorem integrable_and_integral_abs_log_sum_exp_sub_le [MeasurableSpace S]
+    [MeasurableSingletonClass S] {g' : ∀ a, S → X a → ℝ} (hg : ∀ a s, Measurable (g a s))
+    (hg' : ∀ a s, Measurable (g' a s)) {φ : ∀ a, S → X a → ℝ} (hφ0 : ∀ a s t, 0 ≤ φ a s t)
+    (hφ : ∀ a s, Integrable (φ a s) (μ a))
     {δ : ι → ℝ} (hδ : ∀ a s, ∫ t, φ a s t ∂μ a ≤ δ a)
     (hrep : ∀ a t (P : Measure S) [IsProbabilityMeasure P],
       |Real.log (∫ s, Real.exp (g' a s t) ∂P) - Real.log (∫ s, Real.exp (g a s t) ∂P)| ≤
         ∫ s, φ a s t ∂P) (h : S → ℝ) :
-    ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
-      (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
-        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
-      ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a, δ a := by
+    Integrable (fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) (Measure.pi μ) ∧
+      ∫ x : ∀ a, X a, |Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ∂Measure.pi μ ≤ ∑ a, δ a := by
   classical
   -- the energy terms with an index in `A` are replaced
   suffices H : ∀ A : Finset ι, ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
       (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, A.piecewise g' g a s (x a))) -
         Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
       ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a ∈ A, δ a by
-    simpa only [piecewise_univ] using H univ
+    obtain ⟨Ψ, hΨ, h1, h2⟩ := H univ
+    simp only [piecewise_univ] at h1
+    have hm : Measurable fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) := by fun_prop
+    have hi := hΨ.mono' (f := fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a,
+      g' a s (x a))) - Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) hm.aestronglyMeasurable
+        (ae_of_all _ h1)
+    exact ⟨hi, (integral_mono hi.abs hΨ h1).trans h2⟩
   intro A
   induction A using Finset.induction_on with
   | empty => exact ⟨0, integrable_zero _ _ _, fun x => by simp, by simp⟩
@@ -399,7 +406,7 @@ theorem abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le {g' : ∀ a, S �
   have hφ (a : ι) (s : S) : Integrable (fun t => |g' a s t - g a s t|) (μ a) :=
     (Integrable.of_bound ((hg' a s).sub (hg a s)).aestronglyMeasurable (K + K)
       (ae_of_all _ fun t => (abs_sub _ _).trans (add_le_add (hK' a s t) (hK a s t)))).abs
-  obtain ⟨Ψ, hΨ, hΨ1, hΨ2⟩ := exists_integrable_abs_log_sum_exp_sub_le (μ := μ) hg' hg
+  have key := integrable_and_integral_abs_log_sum_exp_sub_le (μ := μ) hg' hg
     (φ := fun a s t => Real.exp (2 * K) * |g' a s t - g a s t|)
     (δ := fun a => Real.exp (2 * K) * δ a) (fun a s t => by positivity)
     (fun a s => (hφ a s).const_mul _) (fun a s => by
@@ -411,8 +418,7 @@ theorem abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le {g' : ∀ a, S �
         measurable_from_top.aemeasurable (ae_of_all _ fun s => hK' a s t)
         (ae_of_all _ fun s => hK a s t)) h
   rw [← integral_sub (hI hg hK) (hI hg' hK'), mul_sum]
-  exact (abs_integral_le_integral_abs).trans ((integral_mono ((hI hg hK).sub (hI hg' hK')).abs hΨ
-    hΨ1).trans hΨ2)
+  exact abs_integral_le_integral_abs.trans key.2
 
 /-- **The mean free energy is convex in the energy.** If every energy `H v s` is a convex function
 of a parameter `v`, then so is `𝔼 log ∑ s, exp (H v s)`. -/

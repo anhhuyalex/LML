@@ -378,7 +378,7 @@ theorem exists_integral_abs_apply_pow_three_tilted_pi_le {v : ℝ≥0} (hv : v �
   have hT : MeasurePreserving (fun q : ℝ × (I → ℝ) => Function.update q.2 i q.1)
       ((gaussianReal m v).prod (Measure.pi μ)) (Measure.pi μ) := by
     rw [← hi]
-    exact (measurePreserving_update_pi μ i).comp Measure.measurePreserving_swap
+    exact (TauCeti.measurePreserving_update_prod_pi μ i).comp Measure.measurePreserving_swap
   have hE : Measurable fun σ : I → ℝ => ∑ p, u p (a p ⬝ᵥ σ) := by
     simp only [dotProduct]; fun_prop
   have hconc : ConcaveOn ℝ univ fun q : ℝ × (I → ℝ) =>

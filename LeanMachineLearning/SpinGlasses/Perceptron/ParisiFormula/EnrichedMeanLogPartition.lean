@@ -95,7 +95,7 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
           (K ^ 2 * ∑' p, b p ^ 2) / 2) := by
     have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC w h0 hm hb hb0 hu0 n
     have hpert := integral_log_sum_exp_perturbation_mem_Icc_of_measurePreserving
-      (measurePreserving_prod_right_comm fieldLaw[N, L] perturbLaw[N, L] patternSeqLaw[ρ])
+      (measurePreserving_prodRightComm fieldLaw[N, L] perturbLaw[N, L] patternSeqLaw[ρ])
       (c := jointMonomialVec (N := N) (L := L)) (b := b) (y := u) (K := K)
       (H := fun ω₀ x => Real.log (w x) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω₀.1 + ∑ j ∈ Finset.range n, f x.1 (ω₀.2 j))

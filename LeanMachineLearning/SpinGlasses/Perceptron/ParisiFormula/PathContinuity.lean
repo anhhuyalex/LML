@@ -72,6 +72,24 @@ theorem tendsto_integral_abs_sub_of_ae_tendsto {T : ℝ} {q : ℕ → ℝ → �
     · simpa using (hu.sub_const (p u)).abs
   rwa [integral_zero] at h
 
+/-- Monotone paths that converge in `L¹(0, 1)` have a subsequence that converges almost
+everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_integral_abs_sub {T : ℝ} {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
+    (hq : ∀ n, IsMonotonePath T (q n)) (hp : IsMonotonePath T p)
+    (hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |q n u - p u|) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+      Tendsto (fun n => q (φ n) u) atTop (𝓝 (p u)) := by
+  have hd (n : ℕ) : eLpNorm (q n - p) 1 (volume.restrict (Ioo 0 1)) =
+      ENNReal.ofReal (∫ u in (0 : ℝ)..1, |q n u - p u|) := by
+    have hi := (hq n).integrableOn_Ioo.sub hp.integrableOn_Ioo
+    rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
+      ← ofReal_integral_norm_eq_lintegral_eNorm hi,
+      intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    rfl
+  exact (tendstoInMeasure_of_tendsto_eLpNorm (g := p) (f := q) (μ := volume.restrict (Ioo 0 1))
+    one_ne_zero (by
+      simpa only [hd, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal hlim)).exists_seq_tendsto_ae
+
 /-- A functional `V` of paths `(0, 1) → [0, T]` is **continuous along monotone paths** if
 `V (q n) → V p` whenever the monotone paths `q n` converge to the monotone path `p` almost
 everywhere. -/
@@ -85,16 +103,26 @@ theorem isPathContinuous_def (T : ℝ) (V : (ℝ → ℝ) → ℝ) : IsPathConti
       (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
         Tendsto (fun n => V (q n)) atTop (𝓝 (V p)) := Iff.rfl
 
+/-- **The value of the recursion is continuous** along monotone paths, if `f(√T G)` and
+`exp f(√T G)` are integrable. -/
+theorem isPathContinuous_monotonePathRecursion_of_integrable {f : ℝ → ℝ} {T : ℝ} (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1)) :
+    IsPathContinuous T fun p => monotonePathRecursion f T p := by
+  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_pos_forall_abs_monotonePathRecursion_sub_lt_of_integrable hf hfi hfe hε
+  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
+    with n hn
+  exact h hp (hq n) hn
+
 /-- **The value of the recursion is continuous** along monotone paths, for every measurable function
 of linear growth. -/
 theorem isPathContinuous_monotonePathRecursion {f : ℝ → ℝ} (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) (T : ℝ) :
-    IsPathContinuous T fun p => monotonePathRecursion f T p := by
-  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_monotonePathRecursion_sub_lt hf hO T hε
-  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
-    with n hn
-  exact h hp (hq n) hn
+    IsPathContinuous T fun p => monotonePathRecursion f T p :=
+  have hi := integrable_mul_and_integrable_exp_of_isBigO hf hO √T
+  isPathContinuous_monotonePathRecursion_of_integrable hf hi.1 hi.2
 
 namespace IsPathContinuous
 
@@ -124,16 +152,8 @@ theorem exists_isStepPath_lt_one_add_lt (hV : IsPathContinuous 1 V)
     exact not_top_lt h
   lift stepPathConjugate L q to ℝ using ⟨htop, stepPathConjugate_ne_bot L q⟩ with s hs
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
-  have hd (n : ℕ) : eLpNorm (stepPath (n + 1) (ξ n) (r n) - q) 1 (volume.restrict (Ioo 0 1)) =
-      ENNReal.ofReal (∫ u in (0 : ℝ)..1, |stepPath (n + 1) (ξ n) (r n) u - q u|) := by
-    have hi := ((hr n).1.isMonotonePath (hr n).2.1).integrableOn_Ioo.sub hq.integrableOn_Ioo
-    rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm hi,
-      intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-    rfl
-  obtain ⟨φ, hφ, hlim⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (g := q)
-    (f := fun n => stepPath (n + 1) (ξ n) (r n)) (μ := volume.restrict (Ioo 0 1)) one_ne_zero (by
-    simpa only [hd, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal hlr)).exists_seq_tendsto_ae
+  obtain ⟨φ, hφ, hlim⟩ := exists_subseq_ae_tendsto_of_tendsto_integral_abs_sub
+    (fun n => (hr n).1.isMonotonePath (hr n).2.1) hq hlr
   have hc (n : ℕ) : 1 - 1 / ((n : ℝ) + 2) ∈ Ioo (0 : ℝ) 1 :=
     ⟨sub_pos.2 ((div_lt_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])),
       sub_lt_self 1 (by positivity)⟩

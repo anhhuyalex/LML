@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmet
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)
@@ -170,7 +171,7 @@ private theorem mul_sqrt_mul_sqrt_le_div_rpow {c c' x y H A m : ℝ} (hc : 0 ≤
     (hm : 0 < m) (hH : 0 ≤ H) (hA : 0 ≤ A) {k j : ℕ} (hx : x ≤ H / m ^ k) (hy : y ≤ A / m ^ j) :
     c' * (√x * √y) ≤ c * √H * √A / m ^ (((k + j : ℕ) : ℝ) / 2) := by
   have hs {a : ℝ} (ha : 0 ≤ a) (i : ℕ) : √(a / m ^ i) = √a / √m ^ i := by
-    rw [Real.sqrt_div ha, Real.sqrt_pow_nat hm.le]
+    rw [Real.sqrt_div ha, Real.sqrt_pow hm.le]
   refine (mul_le_mul hcc (mul_le_mul (Real.sqrt_le_sqrt hx) (Real.sqrt_le_sqrt hy)
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (by positivity) hc).trans_eq ?_
   have hr : m ^ (((k + j : ℕ) : ℝ) / 2) = √m ^ k * √m ^ j := by

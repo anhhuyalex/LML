@@ -109,7 +109,7 @@ private theorem abs_exp_mul_sub_taylor_le {I P Φᵤ Φ Φ' K R a u q e₀ E S S
   have e4 : |(Real.exp a - 1) * (u * Φ')| ≤ |a| * E * (|u| * K) := by
     rw [abs_mul, abs_mul]
     gcongr
-    exact (Real.abs_exp_sub_one_le_abs_mul_exp_abs a).trans (by gcongr)
+    exact (TauCeti.abs_exp_sub_one_le_mul_exp_abs a).trans (by gcongr)
   have e5 : |(Real.exp a - 1 - a) * Φ| ≤ E / 2 * a ^ 2 * K := by
     rw [abs_mul]
     gcongr

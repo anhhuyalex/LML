@@ -83,7 +83,7 @@ theorem marginalDensity_cavityDensity_marginals_eq (hθm : ∀ t, Measurable (θ
 section Law
 
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- The densities `v` of the removed spins are measurable in the disorder of all clauses. -/
 theorem measurable_marginalDensity_cavityDensity_marginals (hθm : Measurable (Function.uncurry θ))
@@ -188,8 +188,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
       ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)],
+        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)],
       16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (A : Finset ι), A.card < Fintype.card ι →
         p < Fintype.card ι →
@@ -217,7 +216,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
             (Fintype.card ι - 1))) := by
   obtain ⟨K, hK0, hK⟩ := exists_integral_integral_abs_marginal_sub_le.{u, w₁, w₂} p hp γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam hlam
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 ι _ _ A hkN hpN _ lam hlam
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left

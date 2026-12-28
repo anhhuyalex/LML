@@ -150,7 +150,7 @@ theorem map_marks_densities_eq_pi (ν : Measure T) [IsProbabilityMeasure ν]
       (measurableSet_setOf_ae_nonneg_integral_eq_one η)).2 hμ) fun _ hx => clipDensity_of_mem hx)
     hϕ hβ
 
-variable [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+variable [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **The law of the densities `w` of the removed sites, given good counts (Proposition 6.4.6).**
 For counts `n` of the clauses meeting `A` with `glue n ∉ Ω`, the marks `τ ~ ν^{⊗}` and the cavity

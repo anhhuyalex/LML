@@ -8,7 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+public import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoEventuallyMem
 import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
@@ -101,7 +101,7 @@ private lemma tendsto_pi_measure_llr_gt (hac : ν ≪ μ) (hint : Integrable (ll
   refine h.congr fun m => ?_
   have hr : MeasurePreserving (fun (ω : ℕ → X) (i : Fin (m + 1)) => ω i) P
       (Measure.pi fun _ => ν) :=
-    measurePreserving_infinitePi_comp_injective (fun _ => ν) Fin.val_injective
+    TauCeti.measurePreserving_infinitePi_pi_comp_of_injective (fun _ => ν) Fin.val_injective
   have hllr := llr_pi fun _ : Fin (m + 1) => hac
   have hsm : MeasurableSet {x : Fin (m + 1) → X | (m + 1 : ℕ) * c < ∑ i, llr ν μ (x i)} :=
     measurableSet_lt measurable_const (Finset.measurable_sum _ fun i _ =>

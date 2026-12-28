@@ -26,6 +26,8 @@ the new coordinate for which the mean of `Q` is bounded below.
 
 ## Main results
 
+* `ProbabilityTheory.integral_log_real_count_tilted_setOf`: the mean logarithm of the Gibbs weight
+  of `p` is the difference of the free energies of the restricted and of the whole system.
 * `ProbabilityTheory.integral_log_sum_exp_subtype_sub_le`: the comparison of the two increments.
 -/
 
@@ -37,6 +39,23 @@ namespace ProbabilityTheory
 
 variable {S U T : Type*} [Fintype S] [Fintype U] [MeasurableSpace T] {γ : Measure T}
   [IsProbabilityMeasure γ] {H : S → ℝ} {Q : T → S × U → ℝ} {C C' : ℝ}
+
+/-- **The mean logarithm of a Gibbs weight.** For random integrable energies `E t s`, the mean
+logarithm of the Gibbs weight of the configurations with the property `p` is the mean free energy of
+these configurations minus the mean free energy of all configurations. -/
+theorem integral_log_real_count_tilted_setOf {γ : Measure T} [IsFiniteMeasure γ]
+    [MeasurableSpace S] [MeasurableSingletonClass S] {E : T → S → ℝ}
+    (hE : ∀ s, Integrable (fun t => E t s) γ) (p : S → Prop) [DecidablePred p]
+    [Nonempty {s // p s}] :
+    ∫ t, Real.log ((Measure.count.tilted (E t)).real {s | p s}) ∂γ =
+      ∫ t, Real.log (∑ s : {s // p s}, Real.exp (E t s)) ∂γ -
+        ∫ t, Real.log (∑ s, Real.exp (E t s)) ∂γ := by
+  have : Nonempty S := .map Subtype.val ‹Nonempty {s // p s}›
+  rw [← integral_sub (integrable_log_sum_exp fun s : {s // p s} => hE s)
+    (integrable_log_sum_exp hE)]
+  refine integral_congr_ae (.of_forall fun t => ?_)
+  beta_reduce
+  rw [real_count_tilted_setOf, Real.log_div (by positivity) (by positivity)]
 
 /-- A rough lower bound for the increment: every configuration has one good value of the new
 coordinate. -/
@@ -124,12 +143,9 @@ theorem integral_log_sum_exp_subtype_sub_le [Nonempty S] [Nonempty U] [Measurabl
   have hZ : 0 < ∑ σ, Real.exp (H σ) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have hq1 : (1 - q) = (∑ σ : {σ // p σ}, Real.exp (H σ)) / ∑ σ, Real.exp (H σ) := by
-    have h := real_count_tilted_finset H (Finset.univ.filter p)
-    rw [Finset.sum_subtype _ (p := p) (by simp)] at h
-    rw [← h, hq, ← probReal_compl_eq_one_sub .of_discrete]
-    congr 1
-    ext
-    simp
+    rw [← real_count_tilted_setOf, hq, ← probReal_compl_eq_one_sub .of_discrete,
+      Set.compl_ofPred]
+    simp only [not_not]
   have hq0 : 0 ≤ q := measureReal_nonneg
   rcases le_or_gt q (1 / 2) with hq2 | hq2
   · have hZp : 0 < ∑ σ : {σ // p σ}, Real.exp (H σ) := by

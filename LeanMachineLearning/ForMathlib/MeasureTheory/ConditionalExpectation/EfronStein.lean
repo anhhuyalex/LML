@@ -47,7 +47,7 @@ cost: if `(φ ω - φ (update ω i c))² ≤ D i (ω i) c`, then `Var φ ≤ ½ 
 
 `MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le` is the form with a reset to a
 fixed point: if `|φ ω - φ (update ω i (c i))| ≤ D i (ω i)`, then `Var φ ≤ ∑_i 𝔼 (D i)²`. The file
-`EfronSteinThirdMoment.lean` bounds the third moment under the same hypothesis.
+`EfronSteinMoments.lean` bounds the moments of all orders under the same hypothesis.
 
 The first inequality follows from Tau Ceti's `variance_pi_le_sum_integral_variance`, the case where
 `ψ i` integrates out the coordinate `i`: a variance is at most the mean square distance to any other

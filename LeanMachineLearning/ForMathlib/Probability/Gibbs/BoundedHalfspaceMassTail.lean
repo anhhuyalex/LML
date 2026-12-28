@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
@@ -114,7 +115,7 @@ private theorem mul_measureReal_le_integral_exp_le (ha : Measurable a)
   have hi : Integrable (fun p : (ι → ℝ) × T => Real.exp (s * a p.2 ⬝ᵥ p.1))
       ((Measure.pi κ).prod G) := by
     refine .of_bound hm.aestronglyMeasurable (Real.exp (|s| * (√d * (B * √(Fintype.card ι)))))
-      ((Measure.quasiMeasurePreserving_fst.ae (ae_forall_abs_le_of_pi hκB)).mono fun p hp => ?_)
+      ((Measure.quasiMeasurePreserving_fst.ae (Measure.ae_pi_of_ae hκB)).mono fun p hp => ?_)
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     refine Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_mul _ _).trans_le ?_))
     exact mul_le_mul_of_nonneg_left (abs_dotProduct_le_of_forall_abs_le (had _) hp) (abs_nonneg s)

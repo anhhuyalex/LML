@@ -105,15 +105,14 @@ theorem exists_isMonotonePath_eq_perceptronParisiValue {f : ℝ → ℝ} (hf : M
     ((iInf_isMonotonePath_eq hf hO α).trans (coe_perceptronParisiValue hf hO hα).symm)
 
 /-- **The variational problem for random activation functions has a minimizer,** under the
-integrability conditions, if almost all activation functions have linear growth and `α ≥ 0`. -/
+integrability conditions and for `α ≥ 0`. -/
 theorem IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*}
     [MeasurableSpace Θ] {ν : Measure Θ} [SFinite ν] {f : Θ → ℝ → ℝ}
-    (h : IsIntegrableActivation ν f) (hO : ∀ᵐ θ ∂ν, f θ =O[⊤] fun x => 1 + |x|) {α : ℝ}
-    (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
+    (h : IsIntegrableActivation ν f) {α : ℝ} (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α :=
-  ((h.isPathContinuous_integral_monotonePathRecursion hO).const_mul α).exists_isMonotonePath_eq
-    (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hO hα).symm
+  (h.isPathContinuous_integral_monotonePathRecursion.const_mul α).exists_isMonotonePath_eq
+    (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα).symm
 
 /-! ### The functional at the quantile path of an overlap law -/
 

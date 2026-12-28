@@ -19,6 +19,7 @@ Ising entropy is the conjugate of the field functional.
 
 * `SpinGlasses.stepPathConjugate`: the conjugate `S`.
 * `SpinGlasses.IsStepPath.integral_mul_eq_sum_tail`: `∫ h q` as a combination of tail integrals.
+* `SpinGlasses.IsStepPath.sum_weight_mul_sub`: the integral of a step path by summation by parts.
 * `SpinGlasses.stepPathConjugate_le_of_forall_integral_le`: monotonicity in the tail order.
 
 ## References
@@ -97,6 +98,18 @@ theorem IsStepPath.integral_mul_eq_sum_tail (hh : IsStepPath k ζ h) {q : ℝ �
   have h0 := hh.weight_nonneg hp.le
   exact (EventuallyEqSet.inter .rfl Ioi_ae_eq_Ici.symm).trans
     (.of_eq (by rw [Ioc_inter_Ioi, max_eq_right h0]))
+
+/-- **Summation by parts for a step path:** the sum of the increments with the weights `ζ p` is the
+distance of the integral of the path from its largest value. -/
+theorem IsStepPath.sum_weight_mul_sub (hh : IsStepPath k ζ h) :
+    ∑ p ∈ Finset.range k, ζ p * (h (p + 1) - h p) =
+      h k - ∫ u in (0 : ℝ)..1, stepPath k ζ h u := by
+  have key := hh.integral_mul_eq_sum_tail (q := fun _ => 1) (by simp)
+  have h1 := Finset.sum_range_sub h k
+  simp only [mul_one, intervalIntegral.integral_const, smul_eq_mul] at key
+  rw [hh.value_zero, sub_zero] at h1
+  rw [key, ← h1, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun p _ => by ring
 
 /-- **The conjugate is nondecreasing in the tail order:** if `∫ q ≤ ∫ q'` over `[s, 1]` for every
 `s ∈ [0, 1]`, then `S(q) ≤ S(q')`, because step paths are nonnegative and nondecreasing. -/

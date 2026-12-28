@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
@@ -55,7 +56,7 @@ theorem skCavityPathMean_taylor_coefficient_le {Θ : Set (ℝ × ℝ × ℝ)}
   have hL2 : Real.sqrt (skCavityPathMean N n β q h 1 (fun σ => f σ ^ 2)) ≤
       Real.sqrt C / t ^ ((k : ℝ) / 2) := by
     refine (Real.sqrt_le_sqrt hmoment).trans_eq ?_
-    rw [Real.sqrt_div hC, Real.sqrt_pow_eq_rpow_div_two ht.le k]
+    rw [Real.sqrt_div hC, Real.sqrt_pow_eq_rpow ht.le k]
   have hder (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
       |iteratedDerivWithin (m + 1) (fun u => skCavityPathMean N n β q h u f)
           (Set.Icc 0 1) u| ≤ D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2) := by
@@ -188,7 +189,7 @@ theorem sk_eta_trunc_overlap_spin_bound {Θ : Set (ℝ × ℝ × ℝ)}
       (fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
         (fun i : Fin N => (σ (y j) i.castSucc : ℝ))) - q')) * 1) ^ 2)) ≤
       √K2 / ((N : ℝ) + 1) ^ ((m : ℝ) / 2) := by
-    rw [← Real.sqrt_pow_eq_rpow_div_two hN.le, ← Real.sqrt_div hK2.le, skCavityPathMean_one]
+    rw [← Real.sqrt_pow_eq_rpow hN.le, ← Real.sqrt_div hK2.le, skCavityPathMean_one]
     refine Real.sqrt_le_sqrt ?_
     simpa only [one_mul, mul_one] using hK2b β h q q' hx N n x y hxy
       (hshift.trans (div_le_div_of_nonneg_right (le_abs_self L) hN.le)) (fun _ => 1)

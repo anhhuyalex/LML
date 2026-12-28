@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Mean absolute deviations
@@ -16,7 +17,10 @@ deviation for a fixed first variable plus the deviation of the conditional mean.
 mean zero, its integral over a set is at most half of its mean absolute value. A perturbation by
 at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
 `∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
-deviation is continuous under bounded almost-everywhere convergence.
+deviation is continuous under bounded almost-everywhere convergence. Convergence in mean to a
+constant is stable under approximation, also if the probability spaces vary, and it follows from an
+upper bound for the functions and a lower bound for their integrals. A shift of a symmetric
+law does not decrease the mean norm.
 -/
 
 @[expose] public section
@@ -149,6 +153,65 @@ theorem integral_norm_sub_le_add_norm_sub {A E : Type*} [MeasurableSpace A]
   simp
 
 open Filter Topology in
+/-- **Convergence in mean to a constant is stable under approximation,** on probability spaces that
+may vary with `i`. Suppose that for every `ε > 0` there are functions `Y i` that converge in mean to
+a point `q` with `‖q - p‖ ≤ ε`, and that `∫ ‖X i - Y i‖ ≤ ε` for almost all `i`. Then `X i`
+converges in mean to `p`. -/
+theorem tendsto_integral_norm_sub_of_forall_exists {ι E : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] [NormedAddCommGroup E] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {l : Filter ι} {X : ∀ i, Ω i → E} {p : E}
+    (h : ∀ ε > 0, ∃ (Y : ∀ i, Ω i → E) (q : E), ‖q - p‖ ≤ ε ∧
+      Tendsto (fun i => ∫ ω, ‖Y i ω - q‖ ∂P i) l (𝓝 0) ∧
+      ∀ᶠ i in l, Integrable (Y i) (P i) ∧ Integrable (fun ω => X i ω - Y i ω) (P i) ∧
+        ∫ ω, ‖X i ω - Y i ω‖ ∂P i ≤ ε) :
+    Tendsto (fun i => ∫ ω, ‖X i ω - p‖ ∂P i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  obtain ⟨Y, q, hq, hY, hXY⟩ := h (η / 4) (by positivity)
+  filter_upwards [hY.eventually_lt_const (by positivity : 0 < η / 4), hXY] with i h1 h2
+  obtain ⟨hYi, hD, h3⟩ := h2
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+  have hYq : Integrable (fun ω => ‖Y i ω - q‖) (P i) := (hYi.sub (integrable_const q)).norm
+  have hX : Integrable (fun ω => X i ω - q) (P i) :=
+    (hD.add (hYi.sub (integrable_const q))).congr (.of_forall fun ω => by simp)
+  have h4 : ∫ ω, ‖X i ω - q‖ ∂P i ≤ ∫ ω, ‖X i ω - Y i ω‖ ∂P i + ∫ ω, ‖Y i ω - q‖ ∂P i :=
+    (integral_mono hX.norm (hD.norm.add hYq) fun ω =>
+      norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_eq (integral_add hD.norm hYq)
+  linarith [integral_norm_sub_le_add_norm_sub hX p]
+
+open Filter Topology in
+/-- **Convergence in mean to a constant from an upper bound for the functions and a lower bound for
+the integrals,** on probability spaces that may vary with `i`. Suppose that for every `ε > 0` there
+are functions `Y i ≥ X i` that converge in mean to a number `q ≤ p + ε`, and that the integral of
+`X i` is eventually at least `p - ε`. Then `X i` converges in mean to `p`. No lower bound for the
+functions `X i` is needed. -/
+theorem tendsto_integral_abs_sub_of_forall_exists_le {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+    {l : Filter ι} {X : ∀ i, Ω i → ℝ} {p : ℝ} (hX : ∀ᶠ i in l, Integrable (X i) (P i))
+    (hp : ∀ ε > 0, ∀ᶠ i in l, p - ε ≤ ∫ ω, X i ω ∂P i)
+    (h : ∀ ε > 0, ∃ (Y : ∀ i, Ω i → ℝ) (q : ℝ), q ≤ p + ε ∧
+      Tendsto (fun i => ∫ ω, |Y i ω - q| ∂P i) l (𝓝 0) ∧
+      ∀ᶠ i in l, Integrable (Y i) (P i) ∧ X i ≤ᵐ[P i] Y i) :
+    Tendsto (fun i => ∫ ω, |X i ω - p| ∂P i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  obtain ⟨Y, q, hq, hY, hXY⟩ := h (η / 8) (by positivity)
+  filter_upwards [hX, hp (η / 8) (by positivity), hXY,
+    hY.eventually_lt_const (by positivity : 0 < η / 8)] with i hXi h1 ⟨hYi, hle⟩ h2
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
+  have hYq : Integrable (fun ω => 2 * |Y i ω - q|) (P i) :=
+    (hYi.sub (integrable_const q)).abs.const_mul 2
+  have hXc : Integrable (fun ω => 2 * (η / 8) + p - X i ω) (P i) := (integrable_const _).sub hXi
+  -- the distance is at most `2 |Y - q| + 2 (q - p)⁺ + p - X`
+  have h3 : ∫ ω, |X i ω - p| ∂P i ≤ ∫ ω, (2 * |Y i ω - q| + (2 * (η / 8) + p - X i ω)) ∂P i := by
+    refine integral_mono_ae (hXi.sub (integrable_const p)).abs
+      (hYq.add hXc) (hle.mono fun ω hω => ?_)
+    have h4 := le_abs_self (Y i ω - q)
+    have h5 := abs_nonneg (Y i ω - q)
+    exact abs_le.2 ⟨by linarith, by linarith⟩
+  rw [integral_add hYq hXc, integral_const_mul, integral_sub (integrable_const _) hXi] at h3
+  simp only [integral_const, probReal_univ, one_smul] at h3
+  linarith
+
+open Filter Topology in
 /-- **The mean distance to a constant is continuous in `L¹`:** if `F i → G` in `L¹` and `c i → d`,
 then `∫ ‖F i - c i‖ → ∫ ‖G - d‖`. -/
 theorem tendsto_integral_norm_sub_of_tendsto {Ω ι E : Type*} [MeasurableSpace Ω]
@@ -183,5 +246,20 @@ theorem tendsto_integral_norm_sub_integral_of_ae_tendsto {Ω ι E : Type*} [Meas
   filter_upwards [hi] with ω hω
   rw [norm_norm]
   exact (norm_sub_le _ _).trans (add_le_add hω hmi)
+
+/-- **A shift does not decrease the mean norm of a symmetric law:** `∫ ‖x‖ ≤ ∫ ‖c + x‖`. -/
+theorem integral_norm_le_integral_norm_const_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    [μ.IsNegInvariant] (hμ : Integrable (fun x => x) μ) (c : E) :
+    ∫ x, ‖x‖ ∂μ ≤ ∫ x, ‖c + x‖ ∂μ := by
+  have h1 : Integrable (fun x => ‖c + x‖) μ := ((integrable_const c).add hμ).norm
+  have h2 : Integrable (fun x => ‖c + -x‖) μ := ((integrable_const c).add hμ.neg).norm
+  have h3 : ∫ x, ‖c + -x‖ ∂μ = ∫ x, ‖c + x‖ ∂μ := integral_neg_eq_self (fun x => ‖c + x‖) μ
+  have h4 : ∫ x, 2 * ‖x‖ ∂μ ≤ ∫ x, (‖c + x‖ + ‖c + -x‖) ∂μ :=
+    integral_mono (hμ.norm.const_mul 2) (h1.add h2) fun x => by
+      have h5 := norm_sub_le (c + x) (c + -x)
+      rwa [add_sub_add_left_eq_sub, sub_neg_eq_add, ← two_smul ℝ x, norm_smul, Real.norm_two] at h5
+  rw [integral_const_mul, integral_add h1 h2, h3] at h4
+  linarith
 
 end MeasureTheory

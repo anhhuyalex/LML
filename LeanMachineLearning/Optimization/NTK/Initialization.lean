@@ -186,7 +186,7 @@ re-exported by this module.
     define the scalar random variables
     $$Y_i := \varphi(\mathbf{w}_i^\top \mathbf{x}^\alpha)
       \varphi(\mathbf{w}_i^\top \mathbf{x}^\beta)$$
-    for $i \in \{1, \dots, n\}$ (`NTK.measurable_cov_summand`).
+    for $i \in \{1, \dots, n\}$ (`NTK.measurable_ntkSummand`).
   * Step 2: Because $\{\mathbf{w}_i\}_{i=1}^n$ are i.i.d. across hidden units, the sequence
     $\{Y_i\}_{i=1}^n$ is independent and identically distributed.
   * Step 3: Under square-integrability of $\varphi$, the expectation exists and is finite by

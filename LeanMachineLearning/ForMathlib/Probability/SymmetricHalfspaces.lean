@@ -151,7 +151,7 @@ private theorem ae_pi_linearIndepOn_finset (μ : ι → Measure E) [∀ i, IsPro
       have h1 : Continuous fun (x : ι → E) (i : ((insert a s : Finset ι) : Set ι)) => x i := by
         fun_prop
       exact ((isOpen_setOfPred_linearIndependent (𝕜 := ℝ)).preimage h1).measurableSet
-    have h2 := measurePreserving_update_pi μ a
+    have h2 := TauCeti.measurePreserving_update_prod_pi μ a
     rw [← h2.map_eq, ae_map_iff h2.measurable.aemeasurable hm]
     refine (Measure.ae_prod_iff_ae_ae (h2.measurable hm)).2 ?_
     filter_upwards [ih (by omega)] with x hx

@@ -3347,7 +3347,8 @@ logarithm of its factor $2$.
 
 \begin{lemma}[Gaussian coefficient split (Proposition 1.6.8, Eq.~(1.174))]
 \label{lem:sg-tal:cavity-beta-plus-law}
-  \lean{ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
+  \lean{ProbabilityTheory.IsGaussian.map_smul_add_smul_prod,
+        ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
         SpinGlasses.map_pi_gaussianReal_sk_beta_plus}
   \leanok
 \talsource{Proposition~1.6.8, Eq.~(1.174)}
@@ -3355,15 +3356,16 @@ For independent standard Gaussian edge arrays $g,g'$, the edge field
 \[
   \frac\beta{\sqrt{N+1}}g+\frac\beta{\sqrt{N(N+1)}}g'
 \]
-has the same law as $(\beta/\sqrt N)g$.  The first Lean lemma proves the reusable statement
-for every finite coordinate type and coefficients $a,b,c$ with $c^2=a^2+b^2$; the second
-instantiates it for \texttt{FinPairs (N+1)}.
+has the same law as $(\beta/\sqrt N)g$.  More generally, let $X,X'$ be independent copies of a
+centered Gaussian variable in a separable Banach space, and let $c^2=a^2+b^2$. Then $aX+bX'$ has the
+law of $cX$. The first Lean lemma is this statement, the second is the case of a standard Gaussian
+vector, and the third is the edge field above.
 \end{lemma}
 \begin{proof}
   \leanok
-Use the existing two-block Gaussian Gram-transfer theorem.  The coefficient of coordinate $i$
-is represented by the Kronecker vector $c\,\mathbf1_{\{i\}}$; its covariance is diagonal and
-agrees with the two independent coefficient vectors precisely when $c^2=a^2+b^2$.
+If $c=0$, then $a=b=0$ and both sides are $0$. Otherwise $(a/c)^2+(b/c)^2=1$. The law of the pair
+$(X,X')$ is invariant under rotations, so $(a/c)X+(b/c)X'$ has the law of $X$. Multiply by $c$.
+For the edge field, $\frac{\beta^2}{N+1}+\frac{\beta^2}{N(N+1)}=\frac{\beta^2}N$.
 \end{proof}
 
 \begin{lemma}[Log-partition transport (Proposition 1.6.8, Eq.~(1.175))]
@@ -5053,9 +5055,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/GaussianProjecti
 \begin{lemma}[Gaussian averages of the two observables]
 \label{lem:sg-tal:exp-gauss-averages}
   \lean{integral_exp_mul_gaussianReal_zero_one,
-        integral_id_mul_exp_mul_gaussianReal_zero_one,
-        SpinGlasses.integral_exp_scaled_gaussianReal_zero_one,
-        SpinGlasses.integral_id_mul_exp_scaled_gaussianReal_zero_one}
+        integral_id_mul_exp_mul_gaussianReal_zero_one}
   \leanok
 \talsource{``(using Gaussian integration by parts and (A.6)) $\mathrm E_\xi U(\xi\sqrt{1-q})=\varepsilon\beta(1-q)\exp(\beta^2(1-q)/2)$''}
 For a standard Gaussian $\xi$ and $c,v\in\mathbb R$:
@@ -5068,7 +5068,7 @@ In particular, for $\varepsilon^2=1$ and $v^2=1-q$: $\mathbb E\,e^{\varepsilon\b
   \leanok
 The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
 $F'(x)=cv\,e^{cvx}$, followed by the first identity.  The integrability hypotheses of Stein's lemma are the domination $|x|e^{cvx}\le e^{(1+|cv|)|x|}$ and the integrability of $e^{w|x|}$ against a Gaussian.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} for $v=1$; the general case is this one with $cv$ in place of $c$.
 \end{proof}
 
 \begin{lemma}[Splitting off the thermal mean]
@@ -5279,7 +5279,7 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
 \label{lem:sg-tal:hyperbolic}
   \lean{Real.cosh_add_eq_exp,
         Real.sinh_add_eq_exp,
-        Real.exp_le_two_cosh,
+        Real.exp_le_two_mul_cosh,
         Real.exp_neg_le_two_cosh,
         Real.abs_exp_mul_add_exp_neg_mul_div_two_le,
         Real.abs_exp_mul_sub_exp_neg_mul_div_two_le,
@@ -7795,7 +7795,7 @@ cross terms. Distributing the finite product gives the product version.
 \begin{lemma}[Positive-functional estimates and square-root scaling]
 \label{lem:sg-tal:positive-functional-square}
 \lean{LinearMap.abs_apply_le_apply_abs, LinearMap.sq_apply_le_apply_sq,
-Real.sqrt_pow_nat}
+Real.sqrt_pow}
 \leanok
 \talsource{Elementary inequalities used in Eqs.~(1.297)--(1.299) and (1.310)}
 Let $L:\mathbb R^X\to\mathbb R$ be a monotone real linear functional. Then

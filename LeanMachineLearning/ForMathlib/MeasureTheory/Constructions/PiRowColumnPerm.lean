@@ -123,7 +123,7 @@ theorem measurePreserving_pi_pi_update_column [DecidableEq κ] (μ : Measure X)
   let P := Measure.pi fun _ : ι => μ
   have hT := measurePreserving_pi_pi_swap (fun (_ : ι) (_ : κ) => μ)
   have hT' := measurePreserving_pi_pi_swap (fun (_ : κ) (_ : ι) => μ)
-  have h := hT'.comp ((measurePreserving_update_pi (fun _ : κ => P) j).comp
+  have h := hT'.comp ((TauCeti.measurePreserving_update_prod_pi (fun _ : κ => P) j).comp
     (hT.prod (MeasurePreserving.id P)))
   convert h using 1
   funext z i l
