@@ -242,4 +242,21 @@ theorem integral_le_log_integral_exp [IsProbabilityMeasure μ] (hA : Integrable 
   simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
     ProbabilityTheory.mul_integral_le_cgf hA (t := 1) (by simpa only [one_mul] using hexp)
 
+/-- **The gradient inequality for the log-partition function.** The mean of `g - f` under the
+Gibbs measure of `f` is at most `log ∫ e^g - log ∫ e^f`. -/
+theorem integral_tilted_sub_le_log_integral_exp_sub [NeZero μ] {f g : α → ℝ}
+    (hf : Integrable (fun x => Real.exp (f x)) μ) (hg : Integrable (fun x => Real.exp (g x)) μ)
+    (hfg : Integrable (g - f) (μ.tilted f)) :
+    ∫ x, (g - f) x ∂μ.tilted f ≤
+      Real.log (∫ x, Real.exp (g x) ∂μ) - Real.log (∫ x, Real.exp (f x) ∂μ) := by
+  have : IsProbabilityMeasure (μ.tilted f) := isProbabilityMeasure_tilted hf
+  have hexp : Integrable (fun x => Real.exp ((g - f) x)) (μ.tilted f) := by
+    rw [integrable_tilted_iff hf]
+    refine hg.congr (.of_forall fun x => ?_)
+    simp only [smul_eq_mul, Pi.sub_apply, ← Real.exp_add, add_sub_cancel]
+  refine (integral_le_log_integral_exp hfg hexp).trans_eq ?_
+  have hg0 : μ ≠ 0 := NeZero.ne μ
+  rw [integral_exp_tilted, add_sub_cancel,
+    Real.log_div (integral_exp_pos hg).ne' (integral_exp_pos hf).ne']
+
 end MeasureTheory

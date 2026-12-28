@@ -81,7 +81,7 @@ private lemma card_filter_add_notMem_le (n : ℕ) (a : Site d) :
   simp [card_erase_of_mem (mem_univ i)]
 
 /-- The cubes are a Følner sequence. -/
-private lemma tendsto_card_filter_add_notMem_div (a : Site d) :
+theorem tendsto_card_filter_add_notMem_div (a : Site d) :
     Tendsto (fun n : ℕ ↦ (#{x ∈ C[n] | x + a ∉ C[n]} : ℝ) / #(C[n])) atTop (𝓝 0) := by
   refine squeeze_zero' (Eventually.of_forall fun n ↦ by positivity)
     ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)

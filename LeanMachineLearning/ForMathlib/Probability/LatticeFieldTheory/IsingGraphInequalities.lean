@@ -27,7 +27,9 @@ the edges to a ghost site. Here they are stated for the Ising energy
 * `SimpleGraph.mul_one_sub_sq_le_mul_deriv_isingEnergy`: the differential inequality of
   Duminil-Copin and Tassion, in which the correlations inside a set `S` are those of the model
   without field on the edges inside `S`.
-* `SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy`: the Simon–Lieb inequality.
+* `SimpleGraph.integral_spin_mul_spin_le_sum_boundary_isingEnergy`,
+  `integral_spin_le_sum_boundary_isingEnergy`: the Simon–Lieb inequality for correlations and for
+  the magnetization.
 
 ## References
 
@@ -370,27 +372,28 @@ private lemma exit_source (a z x y : (V → ℤˣ) →* ℤˣ) : a * z * (x * y)
   have h := MeasureTheory.Current.character_mul_self (M := V → ℤˣ)
   rw [show a * z * (x * y) * (a * x) = a * a * (x * x) * (y * z) by ac_rfl, h, h, one_mul, one_mul]
 
-/-- **The Simon–Lieb inequality** for the Ising model on a finite graph with nonnegative
-couplings and fields. A correlation of spins at `a ∈ S` and `z ∉ S` passes through the boundary of
-`S`: along a bond `xy` that leaves `S`, or along the field at a site `x ∈ S`. The correlations
-inside `S` are those of the model without field on the bonds inside `S`. -/
-theorem integral_spin_mul_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] {h : V → ℝ}
-    {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) {a z : V}
-    (ha : a ∈ S) (hz : z ∉ S) :
-    ⟪σσ a z⟫[h, J] ≤ ∑ x ∈ S, ⟪σσ a x⟫[0, fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0] *
-      (h x * ⟪σ z⟫[h, J] + ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) * ⟪σσ y z⟫[h, J] else 0) := by
+/-- The Simon–Lieb inequality for the graph with ghost, with `z` a site or the ghost. -/
+private lemma integral_ghost_le_sum_boundary [DecidableRel G.Adj] {h : V → ℝ}
+    {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) {a : V}
+    {z : Option V} (ha : a ∈ S) (hz : z ∉ S.image some) :
+    ∫ x, ((((χ₁ (some a)) * χ₁ z) x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) ≤
+      ∑ x ∈ S, ⟪σσ a x⟫[0, fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0] *
+        (h x * (∫ y, ((((χ₁ none) * χ₁ z) y : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J)) +
+          ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) *
+            (∫ w, ((((χ₁ (some y)) * χ₁ z) w : ℤ) : ℝ)
+              ∂Measure.count.tilted (G.isingEnergy h J)) else 0) := by
   classical
   have key := MeasureTheory.Current.integral_tilted_count_character_le_sum_boundary
     (fun e : ↥𝔉 ↦ χE e.val) (fun e : ↥𝔉 ↦ Φ[h, J] e.val) (coupling_nonneg G hh hJ)
     (A := {e : ↥𝔉 | e.val ∈ (S.image some).sym2})
     (B := (S.image some ×ˢ (S.image some)ᶜ).subtype (fun p ↦ s(p.1, p.2) ∈ 𝔉))
     (e := fun p ↦ ⟨s(p.val.1, p.val.2), p.property⟩) (fun p hp he ↦ ?_)
-    ((χ₁ (some a)) * χ₁ (some z)) (fun p ↦ (χ₁ (some a)) * χ₁ p.val.1) (fun n hn ↦ ?_)
+    ((χ₁ (some a)) * χ₁ z) (fun p ↦ (χ₁ (some a)) * χ₁ p.val.1) (fun n hn ↦ ?_)
   rotate_left
   · exact (mem_compl.1 (mem_product.1 (mem_subtype.1 hp)).2)
       (mk_mem_sym2_iff.1 (mem_filter.1 he).2).2
   · obtain ⟨x, hx, y, hy, ⟨e, he, hne⟩, k, hk, hk'⟩ := exists_current_exit G (S.image some)
-      (a := some a) (z := some z) (mem_image_of_mem _ ha) (by simpa using hz) n hn
+      (a := some a) (z := z) (mem_image_of_mem _ ha) hz n hn
     refine ⟨⟨(x, y), he ▸ e.property⟩, mem_subtype.2 (mem_product.2 ⟨hx, mem_compl.2 hy⟩), ?_, k,
       mem_Iic.2 fun e' ↦ (mem_Iic.1 hk e').trans_eq (by simp), hk'⟩
     rwa [show (⟨s(x, y), he ▸ e.property⟩ : ↥𝔉) = e from Subtype.ext he.symm]
@@ -405,17 +408,42 @@ theorem integral_spin_mul_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] 
     rw [← coupling_inside h]
     exact congrArg (· * _) (if_congr (by simp) rfl rfl)
   have hsrc (x y : Option V) :
-      (χ₁ (some a)) * (χ₁ (some z)) * (χE s(x, y)) * ((χ₁ (some a)) * χ₁ x) =
-        (χ₁ y) * χ₁ (some z) := by
+      (χ₁ (some a)) * (χ₁ z) * (χE s(x, y)) * ((χ₁ (some a)) * χ₁ x) = (χ₁ y) * χ₁ z := by
     rw [Sym2.lift_mk]
     exact exit_source _ _ _ _
   simp only [hE, hA, hsrc] at key
   rw [sum_ghost_exit G h J S (fun u ↦ ∫ x, ((((χ₁ (some a)) * χ₁ u) x : ℤ) : ℝ)
       ∂Measure.count.tilted (G.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0))
-    (fun u ↦ ∫ x, ((((χ₁ u) * χ₁ (some z)) x : ℤ) : ℝ)
+    (fun u ↦ ∫ x, ((((χ₁ u) * χ₁ z) x : ℤ) : ℝ)
       ∂Measure.count.tilted (G.isingEnergy h J))] at key
-  simp only [Option.elim_none, Option.elim_some, mul_apply, Pi.evalMonoidHom_apply,
-    Units.val_mul, Int.cast_mul, one_mul] at key
-  exact key
+  simpa only [Option.elim_some, mul_apply, Pi.evalMonoidHom_apply, Units.val_mul,
+    Int.cast_mul] using key
+
+/-- **The Simon–Lieb inequality** for the Ising model on a finite graph with nonnegative
+couplings and fields. A correlation of spins at `a ∈ S` and `z ∉ S` passes through the boundary of
+`S`: along a bond `xy` that leaves `S`, or along the field at a site `x ∈ S`. The correlations
+inside `S` are those of the model without field on the bonds inside `S`. -/
+theorem integral_spin_mul_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] {h : V → ℝ}
+    {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) {a z : V}
+    (ha : a ∈ S) (hz : z ∉ S) :
+    ⟪σσ a z⟫[h, J] ≤ ∑ x ∈ S, ⟪σσ a x⟫[0, fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0] *
+      (h x * ⟪σ z⟫[h, J] + ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) * ⟪σσ y z⟫[h, J] else 0) := by
+  have key := integral_ghost_le_sum_boundary G hh hJ S (z := some z) ha (by simpa using hz)
+  simpa only [Option.elim_none, Option.elim_some, mul_apply, one_apply, Pi.evalMonoidHom_apply,
+    Units.val_mul, Units.val_one, Int.cast_mul, Int.cast_one, one_mul] using key
+
+/-- **The Simon–Lieb inequality for the magnetization.** The magnetization at `a ∈ S` comes from
+the field at the sites of `S`, or passes through a bond that leaves `S`. -/
+theorem integral_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] {h : V → ℝ}
+    {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) {a : V}
+    (ha : a ∈ S) :
+    ⟪σ a⟫[h, J] ≤ ∑ x ∈ S, ⟪σσ a x⟫[0, fun e ↦ if ∀ v ∈ e, v ∈ S then J e else 0] *
+      (h x + ∑ y ∈ Sᶜ, if G.Adj x y then J s(x, y) * ⟪σ y⟫[h, J] else 0) := by
+  have key := integral_ghost_le_sum_boundary G hh hJ S (z := none) ha (by simp)
+  have : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy h J)) :=
+    isProbabilityMeasure_tilted .of_finite
+  simpa only [Option.elim_none, Option.elim_some, mul_one, one_mul, one_apply,
+    Pi.evalMonoidHom_apply, Units.val_one, Int.cast_one, integral_const, probReal_univ,
+    one_smul] using key
 
 end SimpleGraph
