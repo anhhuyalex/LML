@@ -274,6 +274,20 @@ jobs:
           path: book/typstverso/typst/lean.json
           key: talagrand-signatures-${{ hashFiles('LeanMachineLearning/**/*.lean', 'lean-toolchain', 'lake-manifest.json', 'blueprint/src/chapters/spinglasses_talagrand.tex', 'blueprint/src/chapters/spinglasses_talagrand_perceptron.tex', 'blueprint/src/chapters/spinglasses_talagrand_shcherbina_tirozzi.tex', 'blueprint/src/chapters/spinglasses_talagrand_hopfield.tex', 'blueprint/src/chapters/spinglasses_talagrand_vstatistics.tex', 'blueprint/src/chapters/spinglasses_talagrand_diluted.tex', 'blueprint/src/chapters/spinglasses_talagrand_assignment.tex', 'blueprint/src/chapters/inference_zdeborova.tex', 'book/typstverso/ExportLean.lean', 'book/typstverso/build.py') }}
 
+      # Finished pages of both books. An older cache is fine here: each page has a stamp with the
+      # contents of everything it was made from, and `build.py` keeps it only if all of it is unchanged.
+      - name: Cache the finished book pages
+        if: github.event_name == 'push'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            book/talagrand/build/s??.html
+            book/talagrand/build/.stamps
+            book/zdeborova/build/s??.html
+            book/zdeborova/build/.stamps
+          key: book-pages-${{ github.sha }}
+          restore-keys: book-pages-
+
       # Pull requests only check that the chapter still converts and compiles (no Lean needed).
       - name: Check the Talagrand book
         if: github.event_name != 'push'
