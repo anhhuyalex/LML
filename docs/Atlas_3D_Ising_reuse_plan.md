@@ -31,6 +31,21 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
 - [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
 - [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
 - [ ] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
+  - **Source read on 27 December** (not built), fork `ChironTheCentaur/atlas-lean` at `241a235c`, now under
+    `PhyslibExt/CondensedMatter/IsingModel`. `ising2D_magnetization_eq_yang_of_nonneg`
+    (`Onsager/YangCriticalPoint.lean`) states `magnetization 2 β = yangMagnetization β` for `β ≥ 0`, with the
+    mean spin at the origin in the plus state, which is LML's notion. A text scan of its 428-file, 163,000-line
+    import closure finds no `sorry`, axiom declaration, `native_decide`, `implemented_by` or `#eval`. This is a
+    scan, not `#print axioms`.
+  - [ ] **6a. Port the strong Szegő theorem (M).** `strongSzego_geomLog` (`Onsager/StrongSzegoFredholm.lean`):
+    `D_N(e^{∑ c_k e^{ikθ}}) / e^{N c₀} → exp (∑_{k ≥ 1} k c_k c_{-k})` for geometrically decaying `c`.
+    With `StrongSzegoKreinAlgebra.lean` it is 3,200 lines of analysis that takes only the definitions of the
+    Toeplitz determinant and of the symbol from the Ising files. Destination `ForMathlib/Analysis/Toeplitz`.
+    Ten declarations are over 50 lines. Compare the Fredholm determinant with Tau Ceti's trace-class ideal and
+    finite sections.
+  - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
+  - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
+    theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.
 - [x] **9. Uniqueness criterion and Peierls (M).** Done 26 December in LML, for every d ≥ 2 (`IsingUniqueness.lean`, `IsingCriticalBeta.lean`).
 
