@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Localization.Module
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.RingTheory.AlgebraTower
@@ -17,15 +17,17 @@ import Mathlib.RingTheory.Artinian.Module
 /-!
 # Algebraic independence of power series under a change of constants
 
-Let `f : R →+* S` be an injective homomorphism of domains. Vectors with coordinates in `R` that are
-linearly independent over `R` stay linearly independent over `S` after applying `f` to their
-coordinates. Hence power series over `R` that are algebraically independent over `R[x]` stay so over
-`S[x]`. Taking the family of the derivatives of one series shows that differential transcendence
-survives every extension of the constants, including the specialization of a parameter `y` to a
-transcendental number, `f : K[y] →+* L`.
+Let `f : R →+* S` be an injective homomorphism into a domain. Vectors of functions with values in
+`R` that are linearly independent over `R` stay linearly independent over `S` after applying `f` to
+their values. Hence power series over `R` that are algebraically independent over `R[x]` stay so
+over `S[x]`. Taking the family of the derivatives of one series shows that differential
+transcendence survives every extension of the constants, including the specialization of a parameter
+`y` to a transcendental number, `f : K[y] →+* L`.
 
 ## Main results
 
+* `LinearIndependent.exists_finset_restrict`: finitely many coordinates witness linear
+  independence.
 * `LinearIndependent.ringHom_comp`: linear independence under a change of the coefficients.
 * `AlgebraicIndependent.powerSeries_map`: algebraic independence of power series over the
   polynomials under a change of constants.
@@ -60,72 +62,42 @@ private lemma exists_finset_eq_zero_of_eq_zero {K κ : Type*} [Field K]
   · have hmem : (⟨x, hx⟩ : V) ∈ W (insert k T) := h ▸ (hW T _).2 h0
     exact hk ((hW _ _).1 hmem k (mem_insert_self _ _))
 
-/-- Finitely many linearly independent vectors of functions over a field have a dual system which
-reads finitely many coordinates. -/
-private lemma exists_dual_system {K κ ι : Type*} [Field K] [Finite ι] [DecidableEq ι]
-    {v : ι → κ → K} (hv : LinearIndependent K v) :
-    ∃ (T : Finset κ) (c : ι → κ → K), ∀ i j, ∑ k ∈ T, c j k * v i k = if i = j then 1 else 0 := by
-  classical
-  cases nonempty_fintype ι
-  have := FiniteDimensional.span_of_finite K (Set.finite_range v)
-  obtain ⟨T, hT⟩ := exists_finset_eq_zero_of_eq_zero (Submodule.span K (Set.range v))
-  have hres : LinearIndependent K fun i (k : T) ↦ v i k := by
-    refine hv.map_injOn (LinearMap.funLeft K K ((↑) : T → κ)) fun x hx y hy h ↦ ?_
-    exact sub_eq_zero.1 (hT _ (sub_mem hx hy) fun k hk ↦ sub_eq_zero.2 (congrFun h ⟨k, hk⟩))
-  -- a left inverse of the linear combination of the restricted vectors
-  obtain ⟨g, hg⟩ :=
-    (Fintype.linearCombination K fun i (k : T) ↦ v i k).exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.2 (linearIndependent_iff_injective_fintypeLinearCombination.1 hres))
-  refine ⟨T, fun j k ↦ if h : k ∈ T then g (Pi.single ⟨k, h⟩ 1) j else 0, fun i j ↦ ?_⟩
-  have h := congrFun (LinearMap.congr_fun hg (Pi.single i 1)) j
-  rw [LinearMap.comp_apply, Fintype.linearCombination_apply_single, one_smul, LinearMap.id_apply,
-    Pi.single_apply] at h
-  have hsum : g (fun k : T ↦ v i k) j = ∑ k : T, v i k * g (Pi.single k 1) j := by
-    conv_lhs => rw [pi_eq_sum_univ' fun k : T ↦ v i k]
-    simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [← sum_coe_sort T]
-  refine (sum_congr rfl fun k _ ↦ ?_).trans (hsum.symm.trans (h.trans ?_))
-  · simp only [Finset.coe_mem, dite_true, Subtype.coe_eta, mul_comm]
-  · simp only [eq_comm]
-
-/-- **Linear independence under a change of coefficients.** Vectors with coordinates in a domain `R`
-which are linearly independent over `R` stay linearly independent over `S` after applying an
-injective homomorphism `f : R →+* S` to all coordinates. -/
-theorem LinearIndependent.ringHom_comp {R S ι κ : Type*} [CommRing R] [IsDomain R] [CommRing S]
-    [IsDomain S] {v : ι → κ → R} (hv : LinearIndependent R v) {f : R →+* S}
-    (hf : Function.Injective f) : LinearIndependent S fun i k ↦ f (v i k) := by
-  classical
+/-- Finitely many linearly independent vectors of functions, with values in a domain, stay linearly
+independent after restriction to a suitable finite set of coordinates. -/
+theorem LinearIndependent.exists_finset_restrict {R ι κ : Type*} [CommRing R] [IsDomain R]
+    [Finite ι] {v : ι → κ → R} (hv : LinearIndependent R v) :
+    ∃ T : Finset κ, LinearIndependent R fun i (k : T) ↦ v i k := by
   set K := FractionRing R
-  set L := FractionRing S
-  set F : K →+* L := IsFractionRing.map hf
-  have hF (x : R) : F (algebraMap R K x) = algebraMap S L (f x) := IsLocalization.map_eq _ x
-  have hK : LinearIndependent K fun i k ↦ algebraMap R K (v i k) :=
+  set w : ι → κ → K := fun i k ↦ algebraMap R K (v i k)
+  have hw : LinearIndependent K w :=
     (LinearIndependent.iff_fractionRing R K).1
       (hv.map' (LinearMap.pi fun k ↦ (Algebra.linearMap R K).comp (LinearMap.proj k))
         (LinearMap.ker_eq_bot.2 fun x y h ↦ funext fun k ↦
           IsFractionRing.injective R K (congrFun h k)))
-  refine linearIndependent_iff'.2 fun s g hg i hi ↦ ?_
-  obtain ⟨T, c, hc⟩ := exists_dual_system (hK.comp _ (Subtype.val_injective (p := (· ∈ s))))
-  have h1 (a : s) : ∑ k ∈ T, F (c ⟨i, hi⟩ k) * algebraMap S L (f (v a k)) =
-      if a = ⟨i, hi⟩ then 1 else 0 := by
-    have := congrArg F (hc a ⟨i, hi⟩)
-    simpa only [map_sum, map_mul, Function.comp_apply, hF, apply_ite F, map_one, map_zero]
-      using this
-  have h2 (k : κ) : ∑ a : s, algebraMap S L (g a) * algebraMap S L (f (v a k)) = 0 := by
-    have := congrArg (algebraMap S L) (congrFun hg k)
-    rw [Finset.sum_apply, Pi.zero_apply, map_zero, map_sum] at this
-    rw [sum_coe_sort s fun a ↦ algebraMap S L (g a) * algebraMap S L (f (v a k)), ← this]
-    exact sum_congr rfl fun a _ ↦ by rw [Pi.smul_apply, smul_eq_mul, map_mul]
-  refine IsFractionRing.injective S L ?_
-  calc algebraMap S L (g i) = ∑ a : s, algebraMap S L (g a) *
-        ∑ k ∈ T, F (c ⟨i, hi⟩ k) * algebraMap S L (f (v a k)) := by
-        simp only [h1, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ite_true]
-    _ = ∑ k ∈ T, F (c ⟨i, hi⟩ k) *
-        ∑ a : s, algebraMap S L (g a) * algebraMap S L (f (v a k)) := by
-        simp only [mul_sum]
-        rw [sum_comm]
-        exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-    _ = algebraMap S L 0 := by simp only [h2, mul_zero, sum_const_zero, map_zero]
+  have := FiniteDimensional.span_of_finite K (Set.finite_range w)
+  obtain ⟨T, hT⟩ := exists_finset_eq_zero_of_eq_zero (Submodule.span K (Set.range w))
+  have hres : LinearIndependent K fun i (k : T) ↦ w i k := by
+    refine hw.map_injOn (LinearMap.funLeft K K ((↑) : T → κ)) fun x hx y hy h ↦ ?_
+    exact sub_eq_zero.1 (hT _ (sub_mem hx hy) fun k hk ↦ sub_eq_zero.2 (congrFun h ⟨k, hk⟩))
+  exact ⟨T, LinearIndependent.of_comp
+    (LinearMap.pi fun k : T ↦ (Algebra.linearMap R K).comp (LinearMap.proj k))
+    (hres.restrict_scalars' R)⟩
+
+/-- **Linear independence under a change of coefficients.** Vectors of functions with values in `R`
+which are linearly independent over `R` stay linearly independent over a domain `S` after applying
+an injective homomorphism `f : R →+* S` to all values. For finitely many coordinates this is
+Mathlib's `linearIndependent_algebraMap_comp_iff`. -/
+theorem LinearIndependent.ringHom_comp {R S ι κ : Type*} [CommRing R] [CommRing S] [IsDomain S]
+    {v : ι → κ → R} (hv : LinearIndependent R v) {f : R →+* S} (hf : Function.Injective f) :
+    LinearIndependent S fun i k ↦ f (v i k) := by
+  let := f.toAlgebra
+  have := (faithfulSMul_iff_algebraMap_injective R S).2 hf
+  have : IsDomain R := .of_faithfulSMul R S
+  refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
+  obtain ⟨T, hT⟩ :=
+    (hv.comp _ (Subtype.val_injective (p := (· ∈ s)))).exists_finset_restrict
+  exact LinearIndependent.of_comp (LinearMap.funLeft S S ((↑) : T → κ))
+    (linearIndependent_algebraMap_comp_iff.2 hT)
 
 namespace PowerSeries
 
@@ -154,9 +126,9 @@ private lemma algebraicIndependent_iff_linearIndependent_monomials {R σ : Type*
 end PowerSeries
 
 /-- **Algebraic independence under a change of constants.** If power series over `R` are
-algebraically independent over `R[x]`, then their images under an injective homomorphism of domains
-`f : R →+* S` are algebraically independent over `S[x]`. -/
-theorem AlgebraicIndependent.powerSeries_map {R S σ : Type*} [CommRing R] [IsDomain R]
+algebraically independent over `R[x]`, then their images under an injective homomorphism into a
+domain `f : R →+* S` are algebraically independent over `S[x]`. -/
+theorem AlgebraicIndependent.powerSeries_map {R S σ : Type*} [CommRing R]
     [CommRing S] [IsDomain S] {J : σ → PowerSeries R} (hJ : AlgebraicIndependent R[X] J)
     {f : R →+* S} (hf : Function.Injective f) :
     AlgebraicIndependent S[X] fun i ↦ PowerSeries.map f (J i) := by
@@ -179,8 +151,8 @@ namespace PowerSeries
 
 /-- **Differential transcendence under a change of constants.** If the derivatives of order at most
 `r` of a series over `R` are algebraically independent over `R[x]`, then so are those of its image
-under an injective homomorphism of domains. -/
-theorem algebraicIndependent_iterate_derivative_map {R S : Type*} [CommRing R] [IsDomain R]
+under an injective homomorphism into a domain. -/
+theorem algebraicIndependent_iterate_derivative_map {R S : Type*} [CommRing R]
     [CommRing S] [IsDomain S] {g : R⟦X⟧} {r : ℕ}
     (hg : AlgebraicIndependent R[X] fun j : Fin r ↦ (⇑(derivative (R := R)))^[j] g) {f : R →+* S}
     (hf : Function.Injective f) :

@@ -372,8 +372,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
   - [ ] `natDegree_coeff_mul_le` (private in `DifferentialTranscendence.lean`) bounds the growth of
     degrees under products; make it public for the low temperature coefficients.
-  - [ ] Look for the private `tendsto_const_mul_nhdsGT_zero` in Mathlib and Tau Ceti before adding
-    another copy.
+  - [x] The private `tendsto_const_mul_nhdsGT_zero` is replaced by Tau Ceti's theorem of the same name.
   - [ ] Identify the low temperature series with the pressure.
 
 To do:

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Topology.Algebra.Order.Field
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -155,12 +156,6 @@ theorem tendsto_rpow_mul_secondDifference {g g' g'' : ℝ → ℝ} {α A : ℝ}
   calc dist L A * c ≤ ε / c / 2 * c := mul_le_mul_of_nonneg_right hdist.le hc.le
     _ < ε := by rw [div_right_comm, div_mul_cancel₀ _ hc.ne']; exact half_lt_self hε
 
-private lemma tendsto_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun d : ℝ ↦ c * d) (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun d hd ↦
-    mul_pos hc (show (0 : ℝ) < d from hd)⟩
-  exact ((continuous_const_mul c).tendsto' 0 0 (mul_zero _)).mono_left nhdsWithin_le_nhds
-
 /-- `b x = x D x⁻¹`, the second difference of `g` with step `x⁻¹`, scaled. -/
 local notation "𝔟[" g "]" =>
   fun x : ℝ ↦ x * (g x⁻¹ - 2 * g (2 * x⁻¹) + g (3 * x⁻¹))
@@ -180,7 +175,7 @@ theorem tendsto_logb_secondDifference_ratio {g g' g'' : ℝ → ℝ} {α A : ℝ
       ((g (2 * d) - 2 * g (2 * (2 * d)) + g (3 * (2 * d))) / (2 * d) ^ 2))) (𝓝[>] 0) (𝓝 α) := by
   obtain ⟨c, hc, h⟩ := tendsto_rpow_mul_secondDifference hg hg' hA
   set F : ℝ → ℝ := fun d ↦ d ^ (α - 2) * (g d - 2 * g (2 * d) + g (3 * d)) with hF
-  have h2 := tendsto_const_mul_nhdsGT_zero two_pos
+  have h2 := TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)
   have hratio : Tendsto (fun d ↦ F d / F (2 * d) * 2 ^ α) (𝓝[>] 0) (𝓝 (2 ^ α)) := by
     simpa [div_self (mul_ne_zero hA0 hc.ne')] using
       (h.div (h.comp h2) (mul_ne_zero hA0 hc.ne')).mul_const (2 ^ α)
@@ -212,7 +207,7 @@ theorem exists_tendsto_logb_secondDifference_ratio_of_tendsto {ι : Type*} {l : 
           ((G i (2 * d) - 2 * G i (2 * (2 * d)) + G i (3 * (2 * d))) / (2 * d) ^ 2)))
         l (𝓝 (L d))) ∧ Tendsto L (𝓝[>] 0) (𝓝 α) := by
   refine ⟨_, ?_, tendsto_logb_secondDifference_ratio hA0 hg hg' hA⟩
-  have hscale (c : ℝ) (hc : 0 < c) := tendsto_const_mul_nhdsGT_zero hc
+  have hscale (c : ℝ) (hc : 0 < c) := TauCeti.tendsto_const_mul_nhdsGT_zero hc
   obtain ⟨c, hc, h⟩ := tendsto_rpow_mul_secondDifference hg hg' hA
   have hne : ∀ᶠ d in 𝓝[>] (0 : ℝ), g d - 2 * g (2 * d) + g (3 * d) ≠ 0 :=
     (h.eventually_ne (mul_ne_zero hA0 hc.ne')).mono fun d hd h0 ↦ hd (by rw [h0, mul_zero])
@@ -352,8 +347,8 @@ private lemma tendsto_secondDifference_nhds_zero {g g' g'' : ℝ → ℝ} {α A 
     (hA : Tendsto (fun x ↦ x ^ α * g'' x) (𝓝[>] 0) (𝓝 A)) :
     Tendsto (fun d ↦ g d - 2 * g (2 * d) + g (3 * d)) (𝓝[>] 0) (𝓝 0) ∧
       Tendsto (fun d ↦ g' d - 4 * g' (2 * d) + 3 * g' (3 * d)) (𝓝[>] 0) (𝓝 0) := by
-  have h2 := tendsto_const_mul_nhdsGT_zero two_pos
-  have h3 := tendsto_const_mul_nhdsGT_zero three_pos
+  have h2 := TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)
+  have h3 := TauCeti.tendsto_const_mul_nhdsGT_zero (three_pos : (0 : ℝ) < 3)
   have hbound : ∀ᶠ x in 𝓝[>] (0 : ℝ), |g'' x| ≤ (|A| + 1) * x ^ (-α) := by
     filter_upwards [hA.abs.eventually_lt_const (lt_add_one _), self_mem_nhdsWithin]
       with x hx (hx0 : 0 < x)
@@ -378,7 +373,7 @@ private lemma tendsto_rpow_mul_secondDifference_deriv {g'' : ℝ → ℝ} {α A 
       (𝓝 (A * (1 - 2 * 2 ^ (2 - α) + 3 ^ (2 - α)))) := by
   have hk (k : ℝ) (hk : 0 < k) : Tendsto (fun d ↦ d ^ α * g'' (k * d)) (𝓝[>] 0)
       (𝓝 (k ^ (-α) * A)) := by
-    refine ((hA.comp (tendsto_const_mul_nhdsGT_zero hk)).const_mul (k ^ (-α))).congr'
+    refine ((hA.comp (TauCeti.tendsto_const_mul_nhdsGT_zero hk)).const_mul (k ^ (-α))).congr'
       (eventually_nhdsWithin_of_forall fun d (hd : 0 < d) ↦ ?_)
     simp only [Function.comp_apply, mul_rpow hk.le hd.le]
     rw [← mul_assoc, ← mul_assoc, ← rpow_add hk, neg_add_cancel, rpow_zero, one_mul]
@@ -412,8 +407,8 @@ private lemma tendsto_secondDifference_logDeriv {g g' g'' : ℝ → ℝ} {α A :
       Tendsto (fun d ↦ D d / d ^ (2 - α)) (𝓝[>] 0) (𝓝 C) ∧
       Tendsto (fun d ↦ d ^ 2 * D'' d / D d - (1 - d * D' d / D d) ^ 2) (𝓝[>] 0)
         (𝓝 (1 - α)) := by
-  have h2 := tendsto_const_mul_nhdsGT_zero two_pos
-  have h3 := tendsto_const_mul_nhdsGT_zero three_pos
+  have h2 := TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)
+  have h3 := TauCeti.tendsto_const_mul_nhdsGT_zero (three_pos : (0 : ℝ) < 3)
   set D : ℝ → ℝ := fun d ↦ g d - 2 * g (2 * d) + g (3 * d) with hD
   set D' : ℝ → ℝ := fun d ↦ g' d - 4 * g' (2 * d) + 3 * g' (3 * d) with hD'
   set D'' : ℝ → ℝ := fun d ↦ g'' d - 8 * g'' (2 * d) + 9 * g'' (3 * d) with hD''
@@ -635,8 +630,11 @@ theorem exists_tendsto_threeTerm_secondDifference_of_tendsto {ι : Type*} {l : F
   have hinv : Tendsto (fun x : ℝ ↦ x⁻¹) atTop (𝓝[>] 0) := tendsto_inv_atTop_nhdsGT_zero
   have hb : ∀ᶠ x in atTop, Tendsto (fun i ↦ 𝔟[G i] x) l (𝓝 (𝔟[g] x)) := by
     filter_upwards [hinv.eventually hG,
-      hinv.eventually ((tendsto_const_mul_nhdsGT_zero two_pos).eventually hG),
-      hinv.eventually ((tendsto_const_mul_nhdsGT_zero three_pos).eventually hG)] with x h1 h2 h3
+      hinv.eventually
+        ((TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)).eventually hG),
+      hinv.eventually
+        ((TauCeti.tendsto_const_mul_nhdsGT_zero (three_pos : (0 : ℝ) < 3)).eventually hG)]
+      with x h1 h2 h3
     exact ((h1.sub (h2.const_mul 2)).add h3).const_mul x
   have hshift (s : ℝ) : Tendsto (fun x : ℝ ↦ x + s) atTop atTop :=
     tendsto_atTop_add_const_right _ s tendsto_id
