@@ -2185,6 +2185,37 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\mathbb{Q}[y] \to L$, $y \mapsto y$, is injective, and Theorem~\ref{thm:change_of_constants} applies.
 \end{proof}
 
+\begin{lemma}[Triangular substitutions]
+  \label{lem:triangular_independence}
+  \lean{AlgebraicIndependent.smul_add_aeval_of_wellFounded,
+    PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative}
+  \leanok
+  Let $A$ be a domain, $(x_i)$ algebraically independent over $A$, $a_i \ne 0$, and $g_i$ polynomials in the
+  variables preceding $i$ in a well-founded order. Then $(a_i x_i + g_i(x))_i$ is algebraically independent
+  over $A$. Consequently, if $f, f', \dots, f^{(r)}$ are algebraically independent over $R[x]$, $R$ a domain,
+  then so are the derivatives of order less than $r$ of $x f'$. For units $a_i$ the first statement is in
+  Tau Ceti; the rest is elementary and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  Over the fraction field of $A$ the $a_i$ are units, so $X_i \mapsto a_i X_i + g_i$ is injective there, hence
+  over $A$. For the second statement, $(x f')^{(j)} = x f^{(j+1)} + j f^{(j)}$ is triangular in
+  $f^{(1)}, \dots, f^{(r)}$ with leading coefficient $x$.
+\end{proof}
+
+\begin{theorem}[The density of reversed spins; Li--Li--Qi--Sun, Theorem 6.6]
+  \label{thm:ising_density_transcendence}
+  \lean{Ising.exists_algebraicIndependent_iterate_derivative_density}
+  \leanok
+  \uses{thm:ising_transcendental_temperature, lem:triangular_independence}
+  Under the hypotheses of Theorem~\ref{thm:ising_transcendental_temperature}, let $\rho_y(t) = t f_y'(t)$.
+  Then $\rho_y, \rho_y', \dots, \rho_y^{(r)}$ are algebraically independent over the polynomials in $t$,
+  for every $r$.
+\end{theorem}
+\begin{proof}\leanok
+  Apply Lemma~\ref{lem:triangular_independence} to Theorem~\ref{thm:ising_transcendental_temperature} with
+  $r + 1$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}

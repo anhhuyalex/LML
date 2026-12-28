@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
+import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
@@ -35,6 +36,8 @@ series `g` in `y` with polynomial coefficients in `t`, the degrees grow fast eno
   differentially transcendental in the fugacity.
 * `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`: the same at every
   temperature for which `y` is transcendental.
+* `Ising.exists_algebraicIndependent_iterate_derivative_density`: the same for the density
+  `t f'(t)` of reversed spins.
 
 ## References
 
@@ -553,5 +556,20 @@ theorem exists_algebraicIndependent_iterate_derivative_lowTemperature (hd : 2 �
       exact Subsingleton.elim _ _
   exact hmap ▸ PowerSeries.algebraicIndependent_iterate_derivative_map hind
     (transcendental_iff_injective.1 hy)
+
+/-- **The density of reversed spins is differentially transcendental** (Li, Li, Qi and Sun,
+Theorem 6.6). In dimension at least two, at every temperature with `y = exp (-4 K)`
+transcendental, the series `t f'(t)`, where `f` is the low temperature free energy per site in the
+fugacity `t`, and its derivatives are algebraically independent over the polynomials in `t`. -/
+theorem exists_algebraicIndependent_iterate_derivative_density (hd : 2 ≤ Fintype.card ι) :
+    ∃ c : ℕ → ℤ[X],
+      (∀ m, 1 ≤ m → ∀ K : ℝ, C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        (c m).eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K))) ∧
+      ∀ (L : Type*) [Field L] [CharZero L] (y : L), Transcendental ℚ y → ∀ r : ℕ,
+        AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j]
+          (X * d⁄dX (PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m)) := by
+  obtain ⟨c, hc, h⟩ := exists_algebraicIndependent_iterate_derivative_lowTemperature (ι := ι) hd
+  exact ⟨c, hc, fun L _ _ y hy r ↦
+    PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative (h L y hy (r + 1))⟩
 
 end Ising

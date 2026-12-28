@@ -1931,6 +1931,7 @@ public import LeanMachineLearning.ForMathlib.Probability.WeakTransportCost
 public import LeanMachineLearning.ForMathlib.Probability.WeakTransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
+public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
