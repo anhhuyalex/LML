@@ -540,6 +540,12 @@ Found by the agents while they worked. This list has priority over new theorems.
   - **Part 1: done.** The bound for one variable is `ProbabilityTheory.deriv_deriv_cgf_mem_Icc_of_ae_mem_Icc` in ForMathlib. The step of the recursion generalizes the existing lemma in `RecursionCurvature.lean` from a = 0 to every a. *Kept, and why:* X is bounded, because the condition contains the length of the interval, and M14 needs linear growth of f.
   - **Part 2 (M):** the hypothesis `hL` of the curvature theorems is for all variances. Restrict it to a total variance of at most 1, because m(v) grows with v. The proof for step paths should need no more.
   - The GHS step for one variable is new in LML, whose GHS inequality is for Ising spins on a graph. The association inequality is there (`ChebyshevAssociation.lean`).
+  - **Correction (27 December).** Step 3 of part 2 is wrong for a general even f: F″\_v(0) need not increase with the variance v. For f = ε log cosh x with small ε it decreases, because F″\_v(0) ≈ ε 𝔼 (1 − tanh²(√v G)). For the hidden units, F″\_v(0) = β²m(v) does increase. So the theorem for a general f in the class needs α F″\_v(0)² ≤ 1 for every v ∈ \[0, 1\], and the exact statement is for symmetric units.
+  - **A shorter proof of step 1 (27 December).** No third cumulant is needed. For two independent copies z, z′ with the sum p and the difference q (divided by √2), the second moment of q for given p decreases with |p|, and the field acts only on p. Both facts are cases of `integral_tilted_le_integral_tilted`.
+  - [x] ForMathlib files: `Integral/Tilted/SymmetricTilt.lean` (any symmetric measure on ℝ), `Gaussian/Tilted/EvenTiltVariance.lean` (the inequality), `Calculus/EvenRectangleInequality.lean` (the condition on u from u″).
+  - [ ] One step of the recursion, then the induction over the levels.
+  - [ ] The curvature theorems with a total variance of at most 1.
+  - [ ] *Generalize (S, no caller):* `SymmetricTilt.lean` for a real normed space, with a linear functional ℓ(z) in place of x z. The reduction to log cosh is the same. The monotonicity in |z| needs one dimension. *Kept, and why:* `EvenTiltVariance.lean` needs a Gaussian reference measure or Lebesgue measure, because the rotation of two copies has to preserve the product measure.
 
   **Open.** The exact condition for units that are not symmetric, such as ±1 with a bias; and what replaces it outside the class, where the transition can be a jump.
 
