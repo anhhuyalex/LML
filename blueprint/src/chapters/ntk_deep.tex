@@ -104,8 +104,8 @@ The network output $f(x;W,a)=n^{-1/2}\sum_ia_i\varphi(W_i\cdot x)$ is linear, he
   \leanok
 \litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}
 Let $\mathcal E_n(a)=\frac1n\sum_ia_i^2$ be the normalized readout energy. Then for $\delta>0$ and $n\ge1$,
-$\Pr[\mathcal E_n\le1/\delta]\ge1-\delta$. For every $\varepsilon\ge0$ and coordinate $i$, $\Pr[|a_i|\ge\varepsilon]\le2e^{-\varepsilon^2/2}$, and
-$\Pr[\exists i:|a_i|\ge\varepsilon]\le2n\,e^{-\varepsilon^2/2}$. Consequently (Gap~4b), for $\delta\in(0,1]$, with probability at least $1-\delta$ every readout weight satisfies
+$\Pr[\mathcal E_n\le1/\delta]\ge1-\delta$. For every $\varepsilon\ge0$ and coordinate $i$, $\Pr[|a_i|\ge\varepsilon]\le e^{-\varepsilon^2/2}$, and
+$\Pr[\exists i:|a_i|\ge\varepsilon]\le n\,e^{-\varepsilon^2/2}$. Consequently (Gap~4b), for $\delta\in(0,1]$, with probability at least $1-\delta$ every readout weight satisfies
 \[
   |a_i|\le\sqrt{2\log(2n/\delta)},
 \]
@@ -115,7 +115,7 @@ a bound growing only logarithmically in the width, also under the joint initiali
 \begin{proof}
   \uses{lem:ntkf:subGaussTail, lem:ntkf:markov}
   \leanok
-$\mathbb E[a_i^2]=1$ so $\mathbb E[\mathcal E_n]=1$ and Markov's inequality (Lemma~\ref{lem:ntkf:markov}) gives the first claim. The one-coordinate tail is Lemma~\ref{lem:ntkf:subGaussTail}; the union bound over $n$ coordinates gives the maximum. Taking $\varepsilon=\sqrt{2\log(2n/\delta)}$ gives $2ne^{-\varepsilon^2/2}=2n\cdot\frac{\delta}{2n}=\delta$.
+$\mathbb E[a_i^2]=1$ so $\mathbb E[\mathcal E_n]=1$ and Markov's inequality (Lemma~\ref{lem:ntkf:markov}) gives the first claim. The one-coordinate tail is Lemma~\ref{lem:ntkf:subGaussTail}, in the version without the factor $2$; the union bound over $n$ coordinates gives the maximum. Taking $\varepsilon=\sqrt{2\log(2n/\delta)}$ gives $ne^{-\varepsilon^2/2}=n\cdot\frac{\delta}{2n}\le\delta$.
 The lift to $\mu_{n,d}$ holds because the event depends only on the second factor.
 \end{proof}
 

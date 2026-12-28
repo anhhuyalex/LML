@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplic
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 /-!
 # Rademacher and symmetric multipliers give empirical processes the same rate
@@ -154,15 +155,15 @@ theorem integrableOn_measureReal_abs_ge_gaussianReal_rpow {α : ℝ} (hα : 0 < 
     IntegrableOn (fun x => (gaussianReal 0 1).real {y | x ≤ |y|} ^ α) (Ioi 0) := by
   have hanti : Antitone fun x => (gaussianReal 0 1).real {y | x ≤ |y|} ^ α := fun x y hxy =>
     Real.rpow_le_rpow measureReal_nonneg (measureReal_mono fun _ h => hxy.trans h) hα.le
-  refine Integrable.mono' (g := fun x => (2 : ℝ) ^ α * Real.exp (-(α / 2) * x ^ 2))
-    ((integrable_exp_neg_mul_sq (by positivity)).const_mul _).integrableOn
+  refine Integrable.mono' (g := fun x => Real.exp (-(α / 2) * x ^ 2))
+    (integrable_exp_neg_mul_sq (by positivity)).integrableOn
     hanti.measurable.aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-  have h : (gaussianReal 0 1).real {y | x ≤ |y|} ≤ 2 * Real.exp (-x ^ 2 / 2) := by
-    simpa using (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le (le_of_lt hx)
+  have h : (gaussianReal 0 1).real {y | x ≤ |y|} ≤ Real.exp (-x ^ 2 / 2) := by
+    simpa using TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le 0 1 (le_of_lt hx)
   rw [Real.norm_of_nonneg (by positivity)]
   refine (Real.rpow_le_rpow measureReal_nonneg h hα.le).trans_eq ?_
-  rw [Real.mul_rpow two_pos.le (Real.exp_pos _).le, ← Real.exp_mul]
+  rw [← Real.exp_mul]
   ring_nf
 
 end ProbabilityTheory

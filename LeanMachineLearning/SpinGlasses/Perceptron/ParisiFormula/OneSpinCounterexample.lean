@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # With one spin the empirical covariance does not concentrate
@@ -55,8 +56,6 @@ theorem not_ae_sum_mul_self_eq_const (hM : M ≠ 0) (hu'c : Continuous u')
     (hodd : ∀ x, u' (-x) = -u' x) (hne : ∃ x, u' x ≠ 0) (c : ℝ) :
     ¬ ∀ᵐ x ∂patternLaw[M, 1], ∑ a, u' (x a 0) * u' (x a 0) = c := by
   intro h
-  have : (gaussianReal 0 1).IsOpenPosMeasure :=
-    (gaussianReal_absolutelyContinuous' 0 one_ne_zero).isOpenPosMeasure
   have : (Measure.pi fun _ : Fin 1 => gaussianReal 0 1).IsOpenPosMeasure := inferInstance
   have hall := (Continuous.ae_eq_iff_eq (patternLaw[M, 1])
     (f := fun x => ∑ a, u' (x a 0) * u' (x a 0)) (g := fun _ => c) (by fun_prop)

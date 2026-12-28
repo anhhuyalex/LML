@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperTailsFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelatedAbsoluteValues
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherShellActivation
 
@@ -288,9 +289,8 @@ private theorem exists_shells_teacherParisiValue_le (hα : 0 < α) (K : ℝ) :
         teacherParisiValue ν shells[C, δ, L] α s ≤ -K - Real.log 2 := by
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   have hq : 0 < (gaussianReal 0 1).real (Icc (-1) 1) :=
-    ENNReal.toReal_pos (fun h => by
-      have h' := gaussianReal_absolutelyContinuous' 0 one_ne_zero h
-      norm_num [Real.volume_Icc] at h') (measure_ne_top _ _)
+    ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
+      (by rw [interior_Icc, nonempty_Ioo]; norm_num)).ne' (measure_ne_top _ _)
   set q := (gaussianReal 0 1).real (Icc (-1) 1)
   set C := Real.log 4 + 2 * (|K| + 1) / (α * q) with hC
   have hC4 : Real.log 4 ≤ C := le_add_of_nonneg_right (by positivity)
@@ -386,7 +386,8 @@ private theorem IsShellScale.measureReal_shells_ne_zero_le (h : IsShellScale C �
         rw [hT1.measureReal_preimage measurableSet_Ioi.nullMeasurableSet,
           hT2.measureReal_preimage hB.nullMeasurableSet]
     _ ≤ _ := add_le_add (h.measureReal_Ioi_le hν j)
-        (measureReal_prod_le_abs_abs_correlated_sub_abs_le hs.le ht hρ0 hst)
+        ((measureReal_prod_le_abs_abs_correlated_sub_abs_le hs.le ht hρ0 hst).trans
+          (by gcongr; norm_num))
 
 /-- **The free energy is probably not small.** For `N ≈ δ (j + 1) ^ (-9)` the free energy per spin
 is less than `-log 2` with a probability that is small for large `j`. -/

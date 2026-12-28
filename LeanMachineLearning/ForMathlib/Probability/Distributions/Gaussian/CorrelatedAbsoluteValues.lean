@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.SmallBall
 
 /-!
@@ -16,7 +16,7 @@ Let `z` and `G` be real numbers and `y = s z + √(1 - s ^ 2) G` with `s ^ 2 ≤
 independent standard Gaussian variables, then `(z, y)` is a Gaussian pair with the correlation `s`.
 This file bounds the distance `||y| - |z||` of the absolute values. It is of the order
 `√(1 - s ^ 2)`: it is smaller than `r` with probability at most `2 r / √(1 - s ^ 2)`, and it is
-larger than `2 √(1 - s ^ 2) t` with probability at most `4 exp (-t ^ 2 / 2)`.
+larger than `2 √(1 - s ^ 2) t` with probability at most `2 exp (-t ^ 2 / 2)`.
 
 ## Main results
 
@@ -96,13 +96,13 @@ theorem abs_abs_correlated_sub_abs_le (hs : s ^ 2 ≤ 1) (z y : ℝ) :
 
 /-- For a standard Gaussian variable `G`, `|z| ≤ 1` and `s ^ 2 ≤ 1` the absolute values
 `|s z + √(1 - s ^ 2) G|` and `|z|` differ by more than `1 - s ^ 2 + √(1 - s ^ 2) t` with probability
-at most `2 exp (-t ^ 2 / 2)`, for `t ≥ 0`. -/
+at most `exp (-t ^ 2 / 2)`, for `t ≥ 0`. -/
 theorem measureReal_lt_abs_abs_correlated_sub_abs_le (hs : s ^ 2 ≤ 1) (hz : |z| ≤ 1) (ht : 0 ≤ t)
     (hu : 1 - s ^ 2 + √(1 - s ^ 2) * t ≤ u) :
     (gaussianReal 0 1).real {y | u < |(|s * z + √(1 - s ^ 2) * y| - |z|)|} ≤
-      2 * Real.exp (-t ^ 2 / 2) := by
-  have htail := (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le ht
-  refine (measureReal_mono (s₂ := {y | t ≤ |id y|}) fun y hy => ?_).trans (by simpa using htail)
+      Real.exp (-t ^ 2 / 2) := by
+  have htail := TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le 0 1 ht
+  refine (measureReal_mono (s₂ := {y | t ≤ |y - 0|}) fun y hy => ?_).trans (by simpa using htail)
   rw [mem_ofPred_eq] at hy
   by_contra hty
   have hty' : |y| < t := by simpa using hty
@@ -112,16 +112,16 @@ theorem measureReal_lt_abs_abs_correlated_sub_abs_le (hs : s ^ 2 ≤ 1) (hz : |z
 
 /-- For independent standard Gaussian variables `z` and `G` and `s ^ 2 ≤ 1` the absolute values
 `|s z + √(1 - s ^ 2) G|` and `|z|` differ by at least `u ≥ 2 √(1 - s ^ 2) t` with probability at
-most `4 exp (-t ^ 2 / 2)`, for `t ≥ 0`, if `u > 0`. -/
+most `2 exp (-t ^ 2 / 2)`, for `t ≥ 0`, if `u > 0`. -/
 theorem measureReal_prod_le_abs_abs_correlated_sub_abs_le (hs : s ^ 2 ≤ 1) (ht : 0 ≤ t)
     (hu0 : 0 < u) (hu : 2 * √(1 - s ^ 2) * t ≤ u) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
-      {x | u ≤ |(|s * x.1 + √(1 - s ^ 2) * x.2| - |x.1|)|} ≤ 4 * Real.exp (-t ^ 2 / 2) := by
+      {x | u ≤ |(|s * x.1 + √(1 - s ^ 2) * x.2| - |x.1|)|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
   have h0 := Real.sqrt_nonneg (1 - s ^ 2)
   have h1 : 1 - s ^ 2 ≤ √(1 - s ^ 2) := Real.le_sqrt_of_sq_le
     (pow_le_of_le_one (sub_nonneg.2 hs) (sub_le_self 1 (sq_nonneg s)) two_ne_zero)
-  have htail : (gaussianReal 0 1).real {y | t ≤ |y|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
-    simpa using (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le ht
+  have htail : (gaussianReal 0 1).real {y | t ≤ |y|} ≤ Real.exp (-t ^ 2 / 2) := by
+    simpa using TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le 0 1 ht
   have hsub : {x : ℝ × ℝ | u ≤ |(|s * x.1 + √(1 - s ^ 2) * x.2| - |x.1|)|} ⊆
       {y | t ≤ |y|} ×ˢ univ ∪ univ ×ˢ {y | t ≤ |y|} := by
     intro x hx
@@ -137,10 +137,10 @@ theorem measureReal_prod_le_abs_abs_correlated_sub_abs_le (hs : s ^ 2 ≤ 1) (ht
     · linarith [mul_lt_mul_of_pos_left h.1 h4, mul_lt_mul_of_pos_left h.2 h4]
   calc _ ≤ _ := measureReal_mono hsub
     _ ≤ _ := measureReal_union_le _ _
-    _ ≤ 2 * Real.exp (-t ^ 2 / 2) + 2 * Real.exp (-t ^ 2 / 2) := by
+    _ ≤ Real.exp (-t ^ 2 / 2) + Real.exp (-t ^ 2 / 2) := by
         rw [measureReal_prod_prod, measureReal_prod_prod]
         simpa using add_le_add htail htail
-    _ = 4 * Real.exp (-t ^ 2 / 2) := by ring
+    _ = 2 * Real.exp (-t ^ 2 / 2) := by ring
 
 /-- For independent standard Gaussian variables `z` and `G` and `s ^ 2 < 1` the absolute values
 `|s z + √(1 - s ^ 2) G|` and `|z|` are almost surely different. -/

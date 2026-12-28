@@ -222,7 +222,7 @@ private theorem integral_exp_comp_dist_le {g : ℝ → ℝ} (hg0 : ∀ d, g d �
           integral_add (integrable_const _) hiA, integral_indicator_one hA,
           integral_indicator_one hB]
         simp
-    _ ≤ 4 * Real.exp (-b) := by linarith
+    _ ≤ 4 * Real.exp (-b) := by linarith [Real.exp_pos (-b)]
 
 /-- The mean of `log 𝔼 exp (t f)` for the shell activation `f`: only the patterns of type `j` with
 `|z| ≤ 1` are used. -/

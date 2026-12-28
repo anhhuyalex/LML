@@ -6331,13 +6331,13 @@ The conditions of that theorem hold for $f$ and for $tf$, because $f-a\le0$. The
 Let $s^2<1$, let $G$ be a standard Gaussian variable, $y=sz+\sqrt{1-s^2}\,G$ and $d=\bigl||y|-|z|\bigr|$. Let $r,t\ge0$.
 \begin{enumerate}
 \item For every number $z$ we have $\mathbb P(d<r)\le2r/\sqrt{1-s^2}$.
-\item If $|z|\le1$, then $\mathbb P\bigl(d>1-s^2+\sqrt{1-s^2}\,t\bigr)\le2e^{-t^2/2}$.
-\item If $z$ is a standard Gaussian variable that is independent of $G$, then $d>0$ almost surely, and $\mathbb P(d\ge u)\le4e^{-t^2/2}$ for every $u>0$ with $u\ge2\sqrt{1-s^2}\,t$.
+\item If $|z|\le1$, then $\mathbb P\bigl(d>1-s^2+\sqrt{1-s^2}\,t\bigr)\le e^{-t^2/2}$.
+\item If $z$ is a standard Gaussian variable that is independent of $G$, then $d>0$ almost surely, and $\mathbb P(d\ge u)\le2e^{-t^2/2}$ for every $u>0$ with $u\ge2\sqrt{1-s^2}\,t$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2\sqrt{1-s^2})$, so each of these two events has a probability of at most $r/\sqrt{1-s^2}$. (2) We have $d\le\bigl||y|-|sz|\bigr|+(1-|s|)|z|\le\sqrt{1-s^2}\,|G|+(1-s^2)|z|$, and $\mathbb P(|G|\ge t)\le2e^{-t^2/2}$. (3) Since $1-s^2\le\sqrt{1-s^2}$, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
+(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2\sqrt{1-s^2})$, so each of these two events has a probability of at most $r/\sqrt{1-s^2}$. (2) We have $d\le\bigl||y|-|sz|\bigr|+(1-|s|)|z|\le\sqrt{1-s^2}\,|G|+(1-s^2)|z|$, and $\mathbb P(|G|\ge t)\le e^{-t^2/2}$. (3) Since $1-s^2\le\sqrt{1-s^2}$, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
 \end{proof}
 
 \begin{lemma}[A square-root bound for the entropy]\label{lem:pp:entropy-sqrt}
@@ -7398,7 +7398,7 @@ The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp
 
 \begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
   \lean{SpinGlasses.le_deriv_deriv_parisiRecursion,
-        SpinGlasses.deriv_deriv_add_sq_deriv_parisiRecursion_le,
+        SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
         SpinGlasses.concaveOn_parisiRecursion,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le,
         SpinGlasses.abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_concaveOn,
@@ -7613,14 +7613,44 @@ Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ fo
 Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1), because paths with $\max q<1$ are sufficient for the infimum. The inequality in (2) passes to monotone paths by approximation with step paths. For even $f$, no constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}, and $S(0)=0$.
 \end{proof}
 
+\begin{theorem}[Bounded hidden units]\label{thm:pp:bounded-unit-minimizer}
+  \lean{ProbabilityTheory.deriv_deriv_cgf_mem_Icc_of_ae_mem_Icc,
+        SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_sq_sub,
+        SpinGlasses.curvature_cgf_mul_add,
+        SpinGlasses.exists_const_minimizer_cgf_mul_add,
+        SpinGlasses.IsMonotonePath.ae_eq_const_cgf_mul_add}
+  \leanok
+  \uses{thm:pp:curvature-minimizer, thm:pp:recursion-derivatives}
+\litsource{No source found for this condition; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882, equations~(2.3)--(2.5), for the replica prediction}
+Let $X$ be a random variable with values in $[A,B]$, let $\beta,b\in\mathbb R$ and $\alpha\ge0$, and let $f(x)=\log\mathbb E\,e^{(\beta x+b)X}$. Put $L=\beta^2(B-A)^2/4$.
+\begin{enumerate}
+\item Every function $U$ of the recursion of $f$ with weights in $[0,1]$ satisfies $|U''|\le L$.
+\item If $\alpha L^2\le1$, then a constant path attains the infimum for $f$.
+\item If $\alpha L^2<1$, then every monotone path that attains the infimum is constant up to a null set.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K(t)=\log\mathbb E\,e^{tX}$. Then $K'(t)=m$ is the mean of $X$ under the law with density proportional to $e^{tX}$, and $K''(t)$ is the variance under this law. A variable with values in $[A,B]$ and the mean $m$ has a variance of at most $(B-m)(m-A)=\frac{(B-A)^2}4-\bigl(m-\frac{A+B}2\bigr)^2$. For $f(x)=K(\beta x+b)$ and $a=\beta\frac{A+B}2$ this gives $f''\ge0$ and $f''+(f'-a)^2\le L$.
+
+One step of the recursion with a weight $t\in[0,1]$ preserves both inequalities. Let $\langle\cdot\rangle$ be the tilted mean, so that $V'=\langle U'\rangle$ and $V''=\langle U''\rangle+t\operatorname{Var}(U')\ge0$. With $W=U'-a$ we get
+\[
+ V''+(V'-a)^2=\langle U''\rangle+t\langle W^2\rangle+(1-t)\langle W\rangle^2\le\langle U''+W^2\rangle\le L .
+\]
+So $0\le U''\le L$ for every function of the recursion, and Theorem~\ref{thm:pp:curvature-minimizer} applies.
+\end{proof}
+
+\begin{remark}[Restricted Boltzmann machines]\label{rem:pp:bounded-unit-rbm}
+Consider $N$ visible units $\sigma_i=\pm1$, $M\approx\alpha N$ hidden units $h_a$ that are independent copies of $X$, and the weight $\exp\bigl(\sum_a(\frac\beta{\sqrt N}\sum_ig_{ai}\sigma_i+b)h_a\bigr)$ with independent standard Gaussian numbers $g_{ai}$. The mean over the hidden units is $\prod_a\exp f\bigl(\frac1{\sqrt N}\sum_ig_{ai}\sigma_i\bigr)$ with $f$ as in Theorem~\ref{thm:pp:bounded-unit-minimizer}. This is the Ising perceptron with the activation $f$. The condition $\alpha L^2\le1$ is $\alpha\beta^4\le1$ for the values $\pm1$ with any probabilities, and $\alpha\beta^4\le16$ for the values $0$ and $1$. It is sharp for $\pm1$ with equal probabilities and $b=0$, by Theorem~\ref{thm:pp:log-cosh-minimizer}(2). In general it is not necessary, because it uses the length of the interval and not the typical size of $X$.
+\end{remark}
+
 \begin{theorem}[The sharp condition for $\log\cosh(\beta x)$]\label{thm:pp:log-cosh-minimizer}
-  \lean{SpinGlasses.deriv_log_cosh_mul_add,
-        SpinGlasses.curvature_log_cosh_mul_add,
-        SpinGlasses.exists_const_minimizer_log_cosh_add,
+  \lean{SpinGlasses.exists_const_minimizer_log_cosh_add,
         SpinGlasses.perceptronParisiValue_log_cosh,
         SpinGlasses.exists_const_minimizer_log_cosh_iff}
   \leanok
-  \uses{thm:pp:curvature-minimizer, thm:pp:even-instability, thm:pp:recursion-derivatives}
+  \uses{thm:pp:bounded-unit-minimizer, thm:pp:curvature-minimizer, thm:pp:even-instability}
 \litsource{No source found for the perceptron}
 Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
 \begin{enumerate}
@@ -7630,7 +7660,7 @@ Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
 \end{theorem}
 \begin{proof}
   \leanok
-We have $f''\ge0$ and $f''+(f')^2=\beta^2$. One step of the recursion with a weight $t\in[0,1]$ preserves $U''\ge0$ and $U''+(U')^2\le\beta^2$, because $U''+t(U')^2$ is the tilted mean of the same expression one level later. So $0\le U''\le\beta^2$ and Theorem~\ref{thm:pp:curvature-minimizer} applies with $L=\beta^2$. For $b=0$ the value is $\alpha\log\mathbb E\cosh(\beta G)=\alpha\beta^2/2$. If $\alpha\beta^4>1$, then the constant path $0$ is not a minimizer and no other constant path is one, by Theorem~\ref{thm:pp:even-instability}.
+We have $\log\cosh(\beta x+b)=\log\mathbb E\,e^{(\beta x+b)X}$ for a random sign $X$, which has values in $[-1,1]$. So (1) is Theorem~\ref{thm:pp:bounded-unit-minimizer} with $A=-1$ and $B=1$, and the bound of the second derivatives in Theorem~\ref{thm:pp:curvature-minimizer} is $L=\beta^2$. For $b=0$ the value is $\alpha\log\mathbb E\cosh(\beta G)=\alpha\beta^2/2$. If $\alpha\beta^4>1$, then the constant path $0$ is not a minimizer and no other constant path is one, by Theorem~\ref{thm:pp:even-instability}.
 \end{proof}
 
 \begin{theorem}[The overlap for even activations]\label{thm:pp:even-overlap-curvature}
