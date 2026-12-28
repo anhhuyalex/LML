@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Negative moments of the mass of a random half-space

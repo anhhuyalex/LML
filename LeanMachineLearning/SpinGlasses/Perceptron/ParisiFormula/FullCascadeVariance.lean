@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeInvariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Variance of the full-cascade log-partition function (Lemma 5.2)

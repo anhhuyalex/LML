@@ -11,6 +11,11 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssoci
 import TauCeti.Probability.Distributions.Gaussian.Projection
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Adding a concave nondecreasing constraint to a log-concave Gibbs measure

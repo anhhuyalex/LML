@@ -12,6 +12,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Overlap moments and the last site of the rectangular overlap

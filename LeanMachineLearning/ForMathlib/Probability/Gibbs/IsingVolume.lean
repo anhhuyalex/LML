@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Ising model in growing volumes of a graph

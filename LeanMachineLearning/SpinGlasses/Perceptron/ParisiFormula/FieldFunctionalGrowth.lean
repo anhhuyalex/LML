@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The growth of the field functional

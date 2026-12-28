@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Calculus.MeanValue
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Elementary Lipschitz bounds for powers, roots, logarithms and hyperbolic functions

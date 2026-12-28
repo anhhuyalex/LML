@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The Ghirlanda–Guerra identities with the regularizing perturbation

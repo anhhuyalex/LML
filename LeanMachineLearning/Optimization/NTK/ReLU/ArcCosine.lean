@@ -14,6 +14,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Cho-Saul / Arc-Cosine Kernel for ReLU (Proposition 2.5)

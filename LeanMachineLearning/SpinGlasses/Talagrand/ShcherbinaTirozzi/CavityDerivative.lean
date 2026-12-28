@@ -11,6 +11,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePa
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The Shcherbina--Tirozzi model: the derivative along the cavity path

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 public import Mathlib.Algebra.Order.Group.CompleteLattice
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The saddle point of the Curie--Weiss action

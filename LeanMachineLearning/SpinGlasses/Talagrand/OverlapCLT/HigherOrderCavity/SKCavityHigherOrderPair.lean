@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderFinite
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # The higher-order pair expansion (Talagrand's Lemma 1.10.2)

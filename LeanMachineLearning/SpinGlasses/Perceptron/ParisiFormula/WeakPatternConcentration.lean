@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Concentration of the overlap for activation functions of linear growth

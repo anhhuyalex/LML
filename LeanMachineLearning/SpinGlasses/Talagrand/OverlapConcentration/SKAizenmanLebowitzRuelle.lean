@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKGuerraBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The Aizenman–Lebowitz–Ruelle formula (Talagrand, Theorem 1.4.10)

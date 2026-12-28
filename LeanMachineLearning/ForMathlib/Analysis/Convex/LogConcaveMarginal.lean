@@ -15,10 +15,10 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 

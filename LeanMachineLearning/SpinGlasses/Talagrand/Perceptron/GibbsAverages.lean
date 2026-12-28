@@ -8,9 +8,10 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.BoundedPotential
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 
 /-!
 # Bounded replica averages for the Gaussian binary perceptron

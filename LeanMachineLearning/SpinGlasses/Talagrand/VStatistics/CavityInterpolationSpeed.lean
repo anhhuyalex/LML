@@ -12,6 +12,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterp
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The second moment of the energy speed in Proposition 5.5.1

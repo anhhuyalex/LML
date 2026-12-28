@@ -9,6 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATProposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKZeroFieldOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Overlap bounds around an arbitrary center (Talagrand, Proposition 1.9.5(a))

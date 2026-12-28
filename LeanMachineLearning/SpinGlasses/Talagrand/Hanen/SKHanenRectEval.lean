@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsPolynomials
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsPolynomials
 

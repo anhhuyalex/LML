@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaG
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The joint Ghirlanda–Guerra identities at the minimizers (Lemma 5.5)

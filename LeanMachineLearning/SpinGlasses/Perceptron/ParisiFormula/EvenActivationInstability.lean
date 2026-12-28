@@ -13,6 +13,8 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEnt
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Poincare
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # Replica symmetry fails for even activations

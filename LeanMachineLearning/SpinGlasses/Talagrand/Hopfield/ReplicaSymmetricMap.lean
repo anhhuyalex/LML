@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import TauCeti.Analysis.Real.Sqrt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The map of the replica-symmetric equations of the Hopfield model

@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Lemma 5.3.2: the derivative of the second cavity interpolation for observables of the spins

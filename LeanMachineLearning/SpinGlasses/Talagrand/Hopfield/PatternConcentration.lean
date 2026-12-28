@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Concentration of the Gram operators of independent sign rows

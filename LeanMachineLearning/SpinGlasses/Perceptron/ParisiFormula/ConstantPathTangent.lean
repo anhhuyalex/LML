@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The tangent of the two path functionals at a constant path

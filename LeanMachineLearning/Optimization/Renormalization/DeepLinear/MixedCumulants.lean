@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 
 /-!
 # Third cumulants of the kernels of deep linear networks

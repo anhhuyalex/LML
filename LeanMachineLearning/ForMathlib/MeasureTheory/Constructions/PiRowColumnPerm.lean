@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTrans
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Row and column permutations of an i.i.d. matrix

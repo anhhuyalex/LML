@@ -10,6 +10,11 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpin
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PopulationFreeEntropy
 import TauCeti.Probability.Moments.CompactDeterminacy
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
 
 /-!
 # Stationary points of the Ising population free entropy solve the cavity recursion

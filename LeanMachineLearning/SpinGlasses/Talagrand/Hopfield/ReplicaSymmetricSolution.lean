@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricMap
 public import Mathlib.Topology.MetricSpace.Contracting
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The solution of the replica-symmetric equations of the Hopfield model

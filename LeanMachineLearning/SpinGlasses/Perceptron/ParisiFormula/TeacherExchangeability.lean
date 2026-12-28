@@ -10,6 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The spins of a model with a teacher are exchangeable

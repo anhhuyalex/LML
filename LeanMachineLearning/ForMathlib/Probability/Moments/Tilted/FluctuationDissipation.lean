@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

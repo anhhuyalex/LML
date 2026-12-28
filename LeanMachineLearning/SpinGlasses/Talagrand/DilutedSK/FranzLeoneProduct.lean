@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedFiniteCombination
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 

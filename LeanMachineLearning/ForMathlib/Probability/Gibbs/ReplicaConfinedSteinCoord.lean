@@ -10,6 +10,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsB
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Gaussian Stein integration by parts for confined extended replica Gibbs states

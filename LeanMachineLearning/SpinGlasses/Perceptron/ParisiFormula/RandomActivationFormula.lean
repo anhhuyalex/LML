@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPo
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # The Parisi formula for the Ising perceptron with random activation functions

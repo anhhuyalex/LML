@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentE
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The increment of the free energy in the number of patterns

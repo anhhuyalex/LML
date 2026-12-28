@@ -17,6 +17,7 @@ public import TauCeti.Probability.LargeDeviations.Varadhan
 public import TauCeti.Probability.Moments.SubGaussian.LinearForms
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Large deviations of the empirical distribution of the pattern fields

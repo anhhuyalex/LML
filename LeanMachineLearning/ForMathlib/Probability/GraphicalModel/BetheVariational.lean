@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Stationary points of the Bethe variational functional

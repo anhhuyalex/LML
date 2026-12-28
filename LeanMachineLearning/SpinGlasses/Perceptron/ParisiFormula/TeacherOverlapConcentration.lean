@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableExponentialConcentration
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The overlap with the teacher concentrates

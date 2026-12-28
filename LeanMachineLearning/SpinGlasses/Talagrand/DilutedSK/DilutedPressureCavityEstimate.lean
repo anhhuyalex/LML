@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAvera
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureIncrement
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
 # The increment of the free energy under the removal of one site (Talagrand's Lemma 6.4.9)

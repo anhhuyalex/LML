@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The limit of `-E log u` for the column ratios of nearby systems (Talagrand, Section 7.6)

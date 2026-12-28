@@ -7,10 +7,11 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.AbsSqSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 
 /-!
 # Section 5.5, second part: stability of `α r*` and the overlap inequality

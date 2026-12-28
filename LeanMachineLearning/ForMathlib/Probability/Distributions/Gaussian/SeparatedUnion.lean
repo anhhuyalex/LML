@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Indepen
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 import TauCeti.Probability.RandomField.GaussianField.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The maximum of a Gaussian process over separated pieces

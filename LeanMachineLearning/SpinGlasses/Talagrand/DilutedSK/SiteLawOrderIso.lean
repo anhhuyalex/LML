@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # Relabelling the sites of the diluted model by an order isomorphism

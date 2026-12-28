@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpKernelExtendedSystem
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairTerm
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The derivative of the interpolating average at a fixed external spin law

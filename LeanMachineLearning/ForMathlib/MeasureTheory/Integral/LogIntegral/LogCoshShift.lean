@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import Mathlib.MeasureTheory.Group.Integral
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.SpecialFunctions.Bernstein
 
 /-!
 # The mean of `log (2 cosh)` as a function of a shift

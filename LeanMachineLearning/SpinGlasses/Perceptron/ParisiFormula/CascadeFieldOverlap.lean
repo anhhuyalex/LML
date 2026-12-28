@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.Gaussi
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The second moments of a cascade field as a spin average

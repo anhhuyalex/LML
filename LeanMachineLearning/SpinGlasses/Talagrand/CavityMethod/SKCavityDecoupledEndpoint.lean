@@ -9,7 +9,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embed
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The decoupled endpoint of the cavity path (Talagrand's Lemma 1.6.2)

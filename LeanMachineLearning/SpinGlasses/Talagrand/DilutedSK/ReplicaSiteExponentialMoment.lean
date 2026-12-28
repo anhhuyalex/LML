@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # One-site moments of the replica Gibbs measure tilted by the overlap

@@ -14,6 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySt
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The first density at which a constant path ties with the zero path

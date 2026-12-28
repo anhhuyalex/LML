@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The normalized product average only sees the selected coordinates

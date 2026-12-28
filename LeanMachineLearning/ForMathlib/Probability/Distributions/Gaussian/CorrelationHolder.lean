@@ -224,7 +224,8 @@ theorem eventually_integrable_exp_and_exists_integral_exp_sub_exp_min_le [IsFini
         ENNReal.zero_rpow_of_pos hq0]
   refine ⟨hb.mono fun t ht => ?_, fun δ hδ => ?_⟩
   · refine ⟨Measurable.aestronglyMeasurable (by fun_prop),
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun x => (Real.exp_pos _).le)).2 ((ht (fun x => ENNReal.ofReal (Real.exp (h x)))
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun x => (Real.exp_pos _).le)).2
+        ((ht (fun x => ENNReal.ofReal (Real.exp (h x)))
         (by fun_prop)).trans_lt ?_)⟩
     simp only [hpow]
     exact ENNReal.mul_lt_top hC.lt_top

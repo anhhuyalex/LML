@@ -13,7 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!

@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuationCGF
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Fluctuations of the mean of a bounded observable under a random measure

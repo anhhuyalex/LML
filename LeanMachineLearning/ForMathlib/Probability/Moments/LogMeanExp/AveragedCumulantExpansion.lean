@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Second-order expansion of an averaged log-partition function

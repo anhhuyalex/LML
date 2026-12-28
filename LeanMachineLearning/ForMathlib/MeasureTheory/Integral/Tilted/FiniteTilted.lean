@@ -5,17 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Integral.Prod
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 
 /-!
 # Exponential tilts of counting measure on a finite space

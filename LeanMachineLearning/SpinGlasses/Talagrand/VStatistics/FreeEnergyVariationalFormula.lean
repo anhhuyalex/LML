@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # A direct proof of (5.93): the variational formula for `W` (Exercise 5.5.7)

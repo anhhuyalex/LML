@@ -7,7 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 
 /-!
 # The free energy with random constraints as a function of the variances

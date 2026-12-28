@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The minimal training loss of the Ising perceptron with random labels

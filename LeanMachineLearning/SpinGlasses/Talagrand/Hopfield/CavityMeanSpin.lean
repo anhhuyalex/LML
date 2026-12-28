@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The mean of one spin with an error of the order of the variance of the overlaps

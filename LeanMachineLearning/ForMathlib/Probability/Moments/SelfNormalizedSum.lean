@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.Produ
 import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Self-normalized sums

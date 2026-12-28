@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import Mathlib.Topology.Sion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Gordon's min-max comparison for a Gaussian matrix

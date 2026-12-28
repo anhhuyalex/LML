@@ -12,6 +12,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # Bounded perturbations of measures in functional inequalities

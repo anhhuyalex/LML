@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpin
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The limit of the free energy of a new spin in the presence of a teacher

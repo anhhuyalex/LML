@@ -10,6 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculu
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Lemma 1.11.3: size of the iterated cavity derivatives (Talagrand, Eq. (1.334))

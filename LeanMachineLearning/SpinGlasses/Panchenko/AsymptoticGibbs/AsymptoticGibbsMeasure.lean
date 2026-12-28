@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AsymptoticGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The asymptotic Gibbs measure of the SK model (Panchenko §1.3 and §1.5)

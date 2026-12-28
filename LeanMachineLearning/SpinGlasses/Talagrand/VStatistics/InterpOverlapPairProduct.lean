@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingConstraintSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPairTripleKernel
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The derivative term (5.105) of the interpolating pressure at rate `K/N`

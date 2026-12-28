@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.Linarith
@@ -16,6 +16,7 @@ public import Mathlib.Tactic.Ring
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Averages over the hypercube with prescribed means

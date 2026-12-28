@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Conc
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # Curvature-to-concentration consumers for Hopfield overlaps

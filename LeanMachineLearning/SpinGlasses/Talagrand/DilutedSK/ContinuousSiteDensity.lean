@@ -12,6 +12,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The Gibbs densities of the spins and the cost `D(N, γ, k)` of Theorem 6.6.8

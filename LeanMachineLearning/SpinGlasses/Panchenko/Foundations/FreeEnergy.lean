@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasur
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Free energy and the smooth approximation of the ground-state energy

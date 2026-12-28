@@ -12,6 +12,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Interpol
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Gibbs averages and free energies as functions of the covariance

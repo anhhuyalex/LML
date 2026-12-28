@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
 /-!
 # The logarithm of a Gaussian partition function over a finite measure space

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Limiting overlaps of the perceptron minimize the Parisi formula

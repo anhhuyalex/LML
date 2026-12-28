@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Replica differences under a confined energy

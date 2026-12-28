@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Gaussian means at the Almeida-Thouless line

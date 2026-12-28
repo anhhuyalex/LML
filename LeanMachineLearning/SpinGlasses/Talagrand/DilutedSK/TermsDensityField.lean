@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAve
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The field of a finite family of terms (continuous spins)

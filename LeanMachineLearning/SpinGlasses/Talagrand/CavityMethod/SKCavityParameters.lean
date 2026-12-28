@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Passing from the `N`-spin to the `(N+1)`-spin SK parameters

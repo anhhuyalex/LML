@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Lemma 2.3.4 and Proposition 2.3.5: decoupling the last constraint

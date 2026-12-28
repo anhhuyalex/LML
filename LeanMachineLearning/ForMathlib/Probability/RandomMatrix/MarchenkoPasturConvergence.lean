@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Marchenko
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Universality of the Marchenko–Pastur law

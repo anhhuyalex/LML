@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPLipschitz
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Stability of state evolution in the denoisers

@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The lower bound for the free energy of the perceptron with a teacher

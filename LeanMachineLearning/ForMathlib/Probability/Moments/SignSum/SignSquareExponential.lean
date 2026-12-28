@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Square-exponential moments of sums of independent signs

@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDom
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # A pointwise bound for the angle derivative of the cavity path

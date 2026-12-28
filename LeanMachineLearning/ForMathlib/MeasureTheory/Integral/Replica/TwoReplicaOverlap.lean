@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!

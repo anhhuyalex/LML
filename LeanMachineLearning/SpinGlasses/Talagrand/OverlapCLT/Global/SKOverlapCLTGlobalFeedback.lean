@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOver
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # The feedback term of the global recurrence (Talagrand, Eqs. (1.327)-(1.328))

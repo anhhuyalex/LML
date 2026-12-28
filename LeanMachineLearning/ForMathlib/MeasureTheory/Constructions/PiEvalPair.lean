@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Two coordinates of a product of equal probability measures

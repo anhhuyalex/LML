@@ -13,6 +13,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftConstrain
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 
 /-!
 # Violations of the constraints in the soft Shcherbina-Tirozzi model for typical disorder

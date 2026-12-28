@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Algebra.QuadraticDiscriminant
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 
 /-!
 # Extending bounds on monomials to products of linear combinations

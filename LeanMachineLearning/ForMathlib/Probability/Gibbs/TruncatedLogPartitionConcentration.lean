@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTai
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Concentration of a truncated log-partition function with independent factors

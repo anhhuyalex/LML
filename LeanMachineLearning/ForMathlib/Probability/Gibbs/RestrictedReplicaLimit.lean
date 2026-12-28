@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Removing unlikely configurations does not change the limit of the overlaps

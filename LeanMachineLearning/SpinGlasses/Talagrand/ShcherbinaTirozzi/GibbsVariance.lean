@@ -12,6 +12,10 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoin
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
 # A lower bound on the Shcherbina--Tirozzi spin variance
