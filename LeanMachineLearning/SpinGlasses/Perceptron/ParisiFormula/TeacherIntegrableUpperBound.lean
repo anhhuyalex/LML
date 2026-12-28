@@ -32,6 +32,9 @@ compact, one number `J` is enough for all overlaps in `K`.
 
 * `SpinGlasses.teacherParisiValue_le_teacherParisiValue`: the variational value is nondecreasing in
   the activation function.
+* `SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails`,
+  `SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul`: the variational value is a
+  continuous function of the overlap.
 * `SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le`: the upper bound
   for functions that are uniformly approximable near `K`.
 * `SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails`: the upper
@@ -165,30 +168,37 @@ private theorem exists_forall_teacherParisiValue_max_lt (hK : IsCompact K) (hK1 
   exact (teacherParisiValue_le_teacherParisiValue (hgi J t ht.1) (hgi J₀ t ht.1) (fun θ z y =>
     add_le_add_left (max_le_max_left _ (neg_le_neg hJ)) _) (hK1 ht.1) hα.le).trans_lt ht.2
 
-/-- The variational values on a closed set `K ⊆ (-1, 1)` are bounded above, if the upper tails are
-uniformly small near `K`: they are at most the values of the function `max h 0 + a`, which are
-continuous in the overlap. -/
-private theorem bddAbove_teacherParisiValue_of_uniform_upper_tails
+/-- **The variational value is continuous without uniform lower tails.** Let `a θ z` be integrable
+and `h = f - a`. Suppose that for all overlaps `t` near `s ∈ (-1, 1)` the functions `h` and `exp h`
+are integrable at `t`, and that the error of a truncation of `exp h` from above is small, uniformly
+in `t`. Then `t ↦ teacherParisiValue ν f α t` is continuous at `s`, for `α > 0`. Here `f` need not
+satisfy the conditions of `IsTeacherActivation` near `s`. -/
+theorem continuousAt_teacherParisiValue_of_uniform_upper_tails
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
     (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
-    (hK : IsClosed K) (hK1 : K ⊆ Ioo (-1) 1)
-    (hi : ∀ s ∈ K, Integrable (uncurry atOverlap[h, s]) teacherLaw[ν])
-    (he : ∀ᶠ s in 𝓝ˢ K,
-      Integrable (fun z => Real.exp (uncurry atOverlap[h, s] z)) teacherLaw[ν])
-    (hu : ∀ δ > 0, ∃ L, ∀ᶠ s in 𝓝ˢ K, ∫ z, (Real.exp (uncurry atOverlap[h, s] z) -
-      Real.exp (min (uncurry atOverlap[h, s] z) L)) ∂teacherLaw[ν] ≤ δ) (hα : 0 < α) :
-    BddAbove (teacherParisiValue ν f α '' K) := by
-  have hg := IsTeacherActivation.max_add_of_uniform_upper_tails hf hm ha hh he hu 0
-  obtain ⟨B, hB⟩ := (isCompact_Icc.of_isClosed_subset hK
-    (hK1.trans Ioo_subset_Icc_self)).bddAbove_image fun s hs =>
-      ((hg.mono (nhds_le_nhdsSet hs)).continuousAt_teacherParisiValue hα
-        (hK1 hs)).continuousWithinAt
-  refine ⟨B, forall_mem_image.2 fun s hs => (teacherParisiValue_le_teacherParisiValue
-    (isIntegrableActivation_atOverlap hf hm ha hh (hi s hs) (he.self_of_nhdsSet s hs))
-      (hg.eventually_isIntegrableActivation.self_of_nhdsSet s hs) (fun θ z y => ?_) (hK1 hs)
-        hα.le).trans (hB (mem_image_of_mem _ hs))⟩
-  rw [← sub_le_iff_le_add, ← hh]
-  exact le_max_left _ _
+    (hs : s ∈ Ioo (-1) 1) (hi : ∀ᶠ t in 𝓝 s, Integrable (uncurry atOverlap[h, t]) teacherLaw[ν])
+    (he : ∀ᶠ t in 𝓝 s,
+      Integrable (fun z => Real.exp (uncurry atOverlap[h, t] z)) teacherLaw[ν])
+    (hu : ∀ δ > 0, ∃ L, ∀ᶠ t in 𝓝 s, ∫ z, (Real.exp (uncurry atOverlap[h, t] z) -
+      Real.exp (min (uncurry atOverlap[h, t] z) L)) ∂teacherLaw[ν] ≤ δ) (hα : 0 < α) :
+    ContinuousAt (teacherParisiValue ν f α) s := by
+  have hfi : ∀ᶠ t in 𝓝 s, IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, t] :=
+    (hi.and he).mono fun t ht => isIntegrableActivation_atOverlap hf hm ha hh ht.1 ht.2
+  have hg := IsTeacherActivation.max_add_of_uniform_upper_tails hf hm ha hh he hu
+  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
+  · filter_upwards [hfi, eventually_nhdsWithin_iff.1 (lowerSemicontinuousWithinAt_iff.1
+      (lowerSemicontinuousWithinAt_teacherParisiValue hf hfi.self_of_nhds hs hα.le) c hc)]
+        with t h1 h2 using h2 h1
+  · obtain ⟨J, hJ⟩ := exists_forall_teacherParisiValue_max_lt (K := {s}) isCompact_singleton
+      (singleton_subset_iff.2 hs) hf hm ha hh (by simpa using hi.self_of_nhds)
+        (by simpa using he.self_of_nhds) (by simpa only [nhdsSet_singleton] using hg) hα
+          (by simpa using hc)
+    filter_upwards [hfi, (hg J).eventually_isIntegrableActivation, isOpen_Ioo.mem_nhds hs,
+      ((hg J).continuousAt_teacherParisiValue hα hs).eventually_lt_const (hJ s rfl)]
+        with t h1 h2 h3 h4
+    refine (teacherParisiValue_le_teacherParisiValue h1 h2 (fun θ z y => ?_) h3 hα.le).trans_lt h4
+    rw [← sub_le_iff_le_add, ← hh]
+    exact le_max_left _ _
 
 /-- **The upper bound for a closed set of overlaps without uniform lower tails.** Let
 `K ⊆ (-1, 1)` be closed. Let `a θ z` be integrable and `h = f - a`. Suppose that for all overlaps
@@ -303,14 +313,18 @@ theorem tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails {I : Set ℝ} [D
   have key {s : ℝ} (hs : s ∈ closure I) {c : ℝ} (hc : c < teacherParisiValue ν f α s) :=
     exists_mem_interior_isTeacherActivation_lt (subset_closure.trans hI) hf hm ha hh hi0 he0 hα.le
       (closure_minimal hI' isClosed_closure hs) (hI hs) hc
-  have hbdd := bddAbove_teacherParisiValue_of_uniform_upper_tails hf hm ha hh isClosed_closure hI
-    hi0 he hu hα
+  have hcont : ContinuousOn (teacherParisiValue ν f α) (closure I) := fun s hs =>
+    (continuousAt_teacherParisiValue_of_uniform_upper_tails hf hm ha hh (hI hs)
+      (hi.filter_mono (nhds_le_nhdsSet hs)) (he.filter_mono (nhds_le_nhdsSet hs))
+        (fun δ hδ => (hu δ hδ).imp fun _ h => h.filter_mono (nhds_le_nhdsSet hs))
+          hα).continuousWithinAt
+  have hbdd := (isCompact_Icc.of_isClosed_subset isClosed_closure
+    (hI.trans Ioo_subset_Icc_self)).bddAbove_image hcont
   have hbdd' : BddAbove (range fun s : I => teacherParisiValue ν f α s) :=
     hbdd.mono (range_subset_iff.2 fun s => mem_image_of_mem _ (subset_closure s.property))
   have hB : ∀ s ∈ closure I, teacherParisiValue ν f α s ≤ ⨆ s : I, teacherParisiValue ν f α s :=
-    fun s hs => le_of_forall_lt fun c hc => by
-      obtain ⟨t, ht, -, h⟩ := key hs hc
-      exact h.trans_le (le_ciSup hbdd' ⟨t, interior_subset ht⟩)
+    fun s hs => ((hcont s hs).mono subset_closure).closure_le hs continuousWithinAt_const
+      fun t ht => le_ciSup hbdd' ⟨t, ht⟩
   have : Nonempty I := hne.to_subtype
   refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
   · obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup (sub_lt_iff_lt_add'.2 hc)
@@ -414,5 +428,26 @@ theorem tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul {I : Set ℝ}
     (isCompact_Icc.of_isClosed_subset isClosed_closure (hI.trans Ioo_subset_Icc_self)) hI hq
   exact tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails hf hm ha hh hI hI' hne hi he hu hα
     hM τ
+
+/-- **The variational value is continuous at every overlap with a slightly larger exponential
+moment.** Let `a θ z` be integrable and `h = f - a`. Suppose that `h` is integrable at the overlaps
+near `s ∈ (-1, 1)`, and that `exp (q h)` is integrable at the overlap `s` for some `q > 1`. Then
+`t ↦ teacherParisiValue ν f α t` is continuous at `s`, for `α > 0`. -/
+theorem continuousAt_teacherParisiValue_of_integrable_exp_mul
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hm : Measurable a)
+    (ha : Integrable a (ν.prod (gaussianReal 0 1))) (hh : ∀ θ z y, h θ z y = f θ z y - a (θ, z))
+    (hs : s ∈ Ioo (-1) 1) (hi : ∀ᶠ t in 𝓝 s, Integrable (uncurry atOverlap[h, t]) teacherLaw[ν])
+    {q : ℝ} (hq1 : 1 < q)
+    (hq : Integrable (fun z => Real.exp (q * uncurry atOverlap[h, s] z)) teacherLaw[ν])
+    (hα : 0 < α) : ContinuousAt (teacherParisiValue ν f α) s := by
+  have hhm : Measurable fun x : Θ × ℝ × ℝ => h x.1 x.2.1 x.2.2 := by
+    simp only [hh]
+    fun_prop
+  obtain ⟨he, hu⟩ := eventually_nhdsSet_integrable_exp_and_uniform_upper_tails (ν := ν) (K := {s})
+    hhm isCompact_singleton (singleton_subset_iff.2 hs)
+      fun t ht => ⟨q, hq1, by rwa [mem_singleton_iff.1 ht]⟩
+  rw [nhdsSet_singleton] at he
+  simp only [nhdsSet_singleton] at hu
+  exact continuousAt_teacherParisiValue_of_uniform_upper_tails hf hm ha hh hs hi he hu hα
 
 end SpinGlasses

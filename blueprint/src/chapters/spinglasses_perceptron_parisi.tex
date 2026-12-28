@@ -6175,7 +6175,9 @@ Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:c
         SpinGlasses.IsTeacherActivation.eventually_integral_log_sum_exp_mem_teacher_le,
         SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails,
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
-        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul}
+        SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul,
+        SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails,
+        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul}
   \leanok
   \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
 \litsource{No source found for this statement}
@@ -6183,13 +6185,16 @@ Let $f(\theta,z,y)$ be measurable, let $a(\theta,z)$ be integrable, and let $h=f
 \begin{enumerate}
 \item Let $P(s)\le B$ for all $s\in K$, and let the sets $I_N$ be eventually in every neighborhood of $K$. Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb EF_{I_N}\le\log2+B+\eta$ for all teachers for which $I_N$ contains an overlap.
 \item Let $K$ be the closure of a nonempty set $I$ in which every point is a limit of interior points, for example an interval. Then $\frac1N\mathbb EF_I\to\log2+\sup_{s\in I}P(s)$ for all teachers.
+\item The function $P$ is continuous at every $s\in K$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 \emph{(1).} Let $g_J=a+\max(h,-J)$. There is no error from a further lower truncation, so $g_J$ satisfies the uniform conditions of Theorem~\ref{thm:pp:teacher-unbounded} near $K$. Its values $P_{g_J}$ are therefore continuous near $K$ (Theorem~\ref{thm:pp:teacher-value-continuous}). They decrease as $J$ increases, because the value of every path is nondecreasing in the activation. At each $s\in K$ they converge to $P(s)$, because $0\le P_{g_J}(s)-P(s)\le\alpha\,\mathbb E(-J-h_s)^+$. So each $s\in K$ has a neighborhood and a number $J_0$ with $P_{g_J}<B+\eta/2$ on this neighborhood for all $J\ge J_0$. Since $K$ is compact, one $J$ is enough for all of $K$. The upper bound of Theorem~\ref{thm:pp:teacher-overlap-limit} for bounded functions extends to $g_J$ by approximation. Finally $f\le g_J$, so $F_{I_N}$ for $f$ is at most $F_{I_N}$ for $g_J$.
 
-\emph{(2).} The function $P$ is lower semicontinuous (Theorem~\ref{thm:pp:teacher-integrable-lower-bound}). Hence its supremum over $\overline I$ is its supremum over any dense subset of the interior of $I$. The upper bound is (1) with $B=\sup_IP$, which is finite because $P\le P_{g_0}$ and $P_{g_0}$ is continuous on $\overline I$. For the lower bound, Theorem~\ref{thm:pp:teacher-most-overlaps}(1) holds for every open set of overlaps in place of $(-1,1)$. So there is an overlap $t$ in the interior of $I$ with $P(t)$ close to the supremum near which $f$ has bounded approximations. The configurations with an overlap in $[t,t+2/N]$ give the limit $\log2+P(t)$.
+\emph{(3).} The function $P$ is lower semicontinuous (Theorem~\ref{thm:pp:teacher-integrable-lower-bound}). It is also upper semicontinuous. By the proof of (1), for $s\in K$ and $c>P(s)$ there is $J$ with $P_{g_J}(s)<c$, and then $P(t)\le P_{g_J}(t)<c$ for all $t$ near $s$.
+
+\emph{(2).} By (3) the supremum of $P$ over $\overline I$ is finite, and it is the supremum over any dense subset of the interior of $I$. The upper bound is (1) with $B=\sup_IP$. For the lower bound, Theorem~\ref{thm:pp:teacher-most-overlaps}(1) holds for every open set of overlaps in place of $(-1,1)$. So there is an overlap $t$ in the interior of $I$ with $P(t)$ close to the supremum near which $f$ has bounded approximations. The configurations with an overlap in $[t,t+2/N]$ give the limit $\log2+P(t)$.
 \end{proof}
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
@@ -6211,7 +6216,7 @@ where $p_n(s)$ is the probability of $A_n$ for $y=sz+\sqrt{1-s^2}\,G$. For fixed
 \[
  B_n=\{(z,y):n^2\le z\le n^2+1,\ |y-z/n|\le4\sqrt n\},\qquad f=-\sum_{n\ge n_0}\frac{\mathbf 1_{B_n}}{p_n} .
 \]
-For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large.
+For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,G$ has a distance of order at least $n$ from $0$. So all conditions~(\ref{eq:pp:random-conditions}) hold at every overlap. Also $P(0)\ge\alpha\,\mathbb Ef_0$, and $\mathbb Ef_0\to0$ as $n_0\to\infty$. Let $N\ge n_0$ be odd. Then all overlaps in $[0,2/N]$ are equal to $1/N$. If $R(\sigma)=1/N$, then the fields $z$ of the teacher and $y$ of $\sigma$ satisfy $|y-z/N|\le\|x^\perp\|$, where $x^\perp$ is the part of the pattern orthogonal to the teacher. It is independent of $z$, and $\|x^\perp\|\le4\sqrt N$ with a probability close to $1$. So if $N^2\le z\le N^2+1$, then with this probability \emph{all} these configurations have an energy of at most $-1/p_N$ for this pattern. Since $f\le0$, this gives $\frac1N\mathbb EF_{[0,2/N]}\le\log2-\alpha+o(1)$, which is less than $\log2+P(0)$ if $n_0$ is large. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound}(3) the function $P$ is continuous at $0$. So the limit fails here for the sets $[0,2/N]$, although $P$ has no jump.
 
 \emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. For overlaps close to $\pm1$ the upper bound is open: the truncation argument needs a compact set of overlaps in $(-1,1)$. A rate of convergence in $N$ is also open.
 \end{remark}
