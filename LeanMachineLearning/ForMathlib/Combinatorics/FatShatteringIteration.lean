@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringMomentCovering
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!

@@ -8,10 +8,11 @@ module
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
-import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 
 /-!

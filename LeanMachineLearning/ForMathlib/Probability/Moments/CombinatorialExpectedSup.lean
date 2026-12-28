@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVect
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
