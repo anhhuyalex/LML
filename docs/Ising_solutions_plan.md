@@ -364,7 +364,16 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [ ] The degrees of the coefficients of the low temperature series, with equality on cubes
     (cluster coefficients with polynomial bond weights; `natDegree_coeff_mul_le` closes the bound
     under products).
-  - [ ] Lemma G.3: extension of constants and specialization of `y` to a transcendental number.
+  - [x] Lemma G.3, for any injective homomorphism of domains and any family of series
+    (`ChangeOfConstants.lean`).
+  - [ ] Transposition: the criterion G.2 treats `g` in `R[t][[y]]`, and G.3 treats it in
+    `R[y][[t]]`. Exchange the variables when each power of `y` meets finitely many powers of `t`,
+    and state the conclusion of G.2 as `AlgebraicIndependent`.
+  - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
+  - [ ] `natDegree_coeff_mul_le` (private in `DifferentialTranscendence.lean`) bounds the growth of
+    degrees under products; make it public for the low temperature coefficients.
+  - [ ] Look for the private `tendsto_const_mul_nhdsGT_zero` in Mathlib and Tau Ceti before adding
+    another copy.
   - [ ] Identify the low temperature series with the pressure.
 
 To do:

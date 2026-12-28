@@ -2069,6 +2069,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   one is the Loomis--Whitney inequality $|S|^{d-1} \le \prod_j a_j$, and $d^d \prod_j a_j \le (\sum_j a_j)^d$.
 \end{proof}
 
+\begin{theorem}[Differential transcendence under a change of constants; Li--Li--Qi--Sun, Lemma G.3]
+  \label{thm:change_of_constants}
+  \lean{LinearIndependent.ringHom_comp, AlgebraicIndependent.powerSeries_map,
+    PowerSeries.algebraicIndependent_iterate_derivative_map}
+  \leanok
+  Let $f : R \to S$ be an injective homomorphism of domains. Power series over $R$ that are algebraically
+  independent over $R[x]$ have images that are algebraically independent over $S[x]$. In particular a series
+  whose derivatives up to order $r$ are algebraically independent keeps this property. With $R = K[y]$ this
+  covers extensions of the constants and the specialization of $y$ to a transcendental number.
+\end{theorem}
+\begin{proof}\leanok
+  Algebraic independence over $R[x]$ is linear independence over $R$ of the series $x^j \prod_i g_i^{n_i}$, that
+  is, of their sequences of coefficients. Vectors with coordinates in $R$ that are independent over $R$ are
+  independent over $K = \mathrm{Frac}\, R$, so finitely many of them have a dual system reading finitely many
+  coordinates. Applying $f$ to the dual system shows that their images are independent over $S$.
+\end{proof}
+
 \begin{lemma}[A finite set from its parity]
   \label{lem:eq_of_erase_parity}
   \lean{Finset.eq_of_erase_eq_of_even_card_iff}
