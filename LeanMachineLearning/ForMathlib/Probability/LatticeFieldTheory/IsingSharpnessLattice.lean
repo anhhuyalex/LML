@@ -28,6 +28,8 @@ every smaller inverse temperature, this locates the critical point.
 * `TauCeti.existsUnique_isIsingGibbs_of_flux_lt_one`: a flux below `1` gives uniqueness.
 * `TauCeti.not_existsUnique_isIsingGibbs_of_one_le_flux`: fluxes at least `1` at `β₁` give
   non-uniqueness above `β₁`.
+* `TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le`: exponential decay of
+  the two-point function gives uniqueness, the converse of sharpness.
 * `TauCeti.exists_flux_lt_one_of_lt_criticalBeta`: below the critical point some flux is below `1`.
 * `TauCeti.exists_integral_spin_mul_spin_le_pow_of_lt_criticalBeta`: **sharpness**, exponential
   decay below the critical point.
@@ -335,5 +337,68 @@ theorem exists_sum_integral_spin_mul_spin_le_of_lt_criticalBeta (hβ : 0 ≤ β)
   obtain ⟨S, ho, hflux⟩ := exists_flux_lt_one_of_lt_criticalBeta hβ hc
   exact ⟨_, (latticeGraph d).sum_integral_spin_mul_spin_le_div_of_flux_lt_one (o := 0)
     exists_iso_apply_zero hβ S ho hflux⟩
+
+/-- **Decay of the two-point function gives uniqueness.** Suppose that in every finite volume with
+free boundary the correlation of the origin with `z` is at most `C q ^ |z i|`, for every coordinate
+`i`, with `q < 1`. Then the Gibbs measure without field is unique. -/
+theorem existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le (hβ : 0 ≤ β) {C q : ℝ}
+    (hq : 0 ≤ q) (hq1 : q < 1)
+    (h : ∀ (Λ : Finset (Fin d → ℤ)) (ho : 0 ∈ Λ) (z : Set.Elem (SetLike.coe Λ : Set (Fin d → ℤ)))
+      (i : Fin d), ∫ s, (((s ⟨0, ho⟩ : ℤˣ) : ℤ) : ℝ) * (((s z : ℤˣ) : ℤ) : ℝ)
+        ∂Measure.count.tilted
+        (SimpleGraph.isingEnergy
+          (SimpleGraph.induce (SetLike.coe Λ) (latticeGraph d)) 0 fun _ ↦ β) ≤
+      C * q ^ (z.val i).natAbs) :
+    ∃! ν, IsIsingGibbs d β 0 ν := by
+  have hlim : Tendsto (fun n : ℕ ↦ 2 * d * β * |C| * 3 ^ d * ((n : ℝ) ^ d * q ^ n))
+      atTop (𝓝 0) := by
+    simpa using (tendsto_pow_const_mul_const_pow_of_abs_lt_one d
+      (by rwa [abs_of_nonneg hq])).const_mul (2 * d * β * |C| * 3 ^ d)
+  obtain ⟨n, hn, hn1⟩
+      := ((hlim.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop 1)).exists
+  set S : Finset (Fin d → ℤ) := Fintype.piFinset fun _ ↦ Icc (-(n : ℤ)) n with hS
+  have ho : (0 : Fin d → ℤ) ∈ S := Fintype.mem_piFinset.2 fun _ ↦ by simp
+  refine existsUnique_isIsingGibbs_of_flux_lt_one hβ S ho (lt_of_le_of_lt ?_ hn)
+  have hterm (x : (SetLike.coe S : Set (Fin d → ℤ))) :
+      (∑ _y ∈ SimpleGraph.neighborFinset (latticeGraph d) x \ S, β) *
+        ∫ z, (((z ⟨0, ho⟩ : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+          (SimpleGraph.isingEnergy
+            (SimpleGraph.induce (SetLike.coe S) (latticeGraph d)) 0 fun _ ↦ β) ≤
+      2 * d * β * (|C| * q ^ n) := by
+    by_cases hx : ∃ i, (x.val i).natAbs = n
+    · obtain ⟨i, hi⟩ := hx
+      have hcorr := (h S ho x i).trans
+        (mul_le_mul_of_nonneg_right (le_abs_self C) (pow_nonneg hq _))
+      rw [hi] at hcorr
+      have hcard : #(SimpleGraph.neighborFinset (latticeGraph d) x.val \ S) ≤ 2 * d :=
+        (card_le_card sdiff_subset).trans (by
+          rw [SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree])
+      rw [sum_const, nsmul_eq_mul]
+      refine (mul_le_mul_of_nonneg_left hcorr (mul_nonneg (by positivity) hβ)).trans ?_
+      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hβ) (by positivity)
+      exact_mod_cast hcard
+    · have hsub : SimpleGraph.neighborFinset (latticeGraph d) x.val \ S = ∅ := by
+        refine sdiff_eq_empty_iff_subset.2 fun y hy ↦ Fintype.mem_piFinset.2 fun i ↦ ?_
+        have hxS := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 (Finset.mem_coe.1 x.property) i)
+        have hxi : (x.val i).natAbs ≠ n := fun h ↦ hx ⟨i, h⟩
+        have hstep := abs_le.1 <|
+          (single_le_sum (f := fun j ↦ |x.val j - y j|) (fun _ _ ↦ abs_nonneg _)
+              (mem_univ i)).trans_eq
+            (latticeGraph_adj.1 ((SimpleGraph.mem_neighborFinset _ _ _).1 hy))
+        exact Finset.mem_Icc.2 (by omega)
+      rw [hsub, sum_empty, zero_mul]
+      positivity
+  refine (sum_le_sum fun x _ ↦ hterm x).trans ?_
+  have hcardS : (Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) : ℝ) ≤ 3 ^ d * (n : ℝ) ^ d := by
+    have h1 : Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) = (2 * n + 1) ^ d := by
+      rw [show Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) = #S from Fintype.card_coe S, hS,
+        Fintype.card_piFinset_const, Int.card_Icc]
+      congr 1
+      omega
+    rw [h1, ← mul_pow]
+    exact_mod_cast Nat.pow_le_pow_left (by omega : 2 * n + 1 ≤ 3 * n) d
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  refine (mul_le_mul_of_nonneg_right hcardS (by positivity)).trans_eq ?_
+  ring
 
 end TauCeti
