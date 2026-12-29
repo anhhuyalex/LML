@@ -38,6 +38,8 @@ is in `LeanMachineLearning.ForMathlib.Probability.LogSobolevTransport`.
 
 * `TauCeti.Probability.exists_rnDeriv_ae_eq_stochasticExponential_iff`: the density is a stochastic
   exponential if and only if `N(0, T) ≪ ν`.
+* `TauCeti.Probability.not_exists_rnDeriv_cond_Ici_ae_eq_stochasticExponential`: it is not one for
+  `N(0, T)` conditioned on a half line.
 * `TauCeti.Probability.IsItoIntegral.wassersteinEDist_sq_map_gaussianReal_le`: the coupling.
 * `TauCeti.Probability.IsItoIntegral.klDiv_gaussianReal_eq`: the entropy.
 * `TauCeti.Probability.wassersteinEDist_two_sq_gaussianReal_le`: the `T₂` inequality.
@@ -134,6 +136,22 @@ theorem exists_rnDeriv_ae_eq_stochasticExponential_iff (hW : IsPreBrownianReal W
     filter_upwards [Measure.rnDeriv_pos' hν', Measure.rnDeriv_lt_top ν _] with x h1 h2
     exact ENNReal.toReal_pos h1.ne' h2.ne
 
+/-- **A law without such a representation.** The law `N(0, T)` conditioned on the half line `[0, ∞)`
+is absolutely continuous with respect to `N(0, T)`, but its density is not a stochastic exponential,
+because it vanishes on the negative half line. -/
+theorem not_exists_rnDeriv_cond_Ici_ae_eq_stochasticExponential (hW : IsPreBrownianReal W P)
+    (hmeas : ∀ t, StronglyMeasurable (W t)) (hT : T ≠ 0) :
+    ¬ ∃ H I : ℝ≥0 → Ω → ℝ, IsItoIntegral (Filtration.natural W hmeas) P W H I ∧
+      (fun ω ↦ (((gaussianReal 0 T)[|Ici 0]).rnDeriv (gaussianReal 0 T) (W T ω)).toReal) =ᵐ[P]
+        stochasticExponential I H T := by
+  have hac := gaussianReal_absolutelyContinuous' 0 hT
+  have h0 : gaussianReal 0 T (Ici 0) ≠ 0 := fun h ↦ by simpa using hac h
+  have := cond_isProbabilityMeasure h0
+  rw [exists_rnDeriv_ae_eq_stochasticExponential_iff hW hmeas cond_absolutelyContinuous]
+  intro h
+  have h1 : (gaussianReal 0 T)[|Ici 0] (Iio 0) = 0 := by
+    rw [cond_apply measurableSet_Ici, Ici_inter_Iio, Ico_self, measure_empty, mul_zero]
+  simpa using hac (h h1)
 namespace IsItoIntegral
 
 /-- If the density of `ν` at `W T` is a stochastic exponential, then the exponential has mean one,
