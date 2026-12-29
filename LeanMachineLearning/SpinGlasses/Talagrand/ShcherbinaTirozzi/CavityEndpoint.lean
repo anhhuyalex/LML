@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
@@ -376,8 +377,7 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
       (fun i _ => (hproj a i).integrable_mul (hproj b i))]
     congr 1
     exact Finset.sum_congr rfl fun i _ => by
-      rw [integral_pi_mul_of_ne (G d) hab (hm i).aestronglyMeasurable
-        (hm i).aestronglyMeasurable, sq]
+      rw [integral_pi_mul_of_ne (fun _ => G d) hab (fun x => x i) (fun x => x i), sq]
 
 /-- At time one, the cavity overlap has the physical diagonal or off-diagonal mean. -/
 theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one

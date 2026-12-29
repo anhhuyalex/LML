@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
@@ -138,8 +139,10 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_abs_le (N n : ℕ) (β q h : ℝ)
   rw [← integral_const_mul]
   refine integral_mono (hint _) ((hint _).const_mul M) fun g => ?_
   dsimp only
-  rw [← integral_pi_count_tilted_pair hab (Esk g) fun x y =>
-    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i => (y i : ℝ)) - q|,
+  rw [← integral_pi_pair_eq_of_aestronglyMeasurable (Measure.count.tilted (Esk g)) hab
+      (zero_ne_one' (Fin 2)) (fun x y =>
+        |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i => (y i : ℝ)) - q|)
+      (measurable_of_finite _).aestronglyMeasurable,
     ← integral_const_mul]
   exact integral_mono Integrable.of_finite Integrable.of_finite fun τ =>
     mul_le_mul_of_nonneg_right (hM _) (abs_nonneg _)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
@@ -128,14 +129,14 @@ theorem integral_three_replicas_cov (i j : ι) :
     fun u v => by
       simp_rw [integral_const_mul]
       rw [integral_mul_const]
-  rw [integral_pi_pair_eq_integral_integral μ (show (0 : Fin 3) ≠ 1 by decide)
-      (fun x _ => φ i x * φ j x),
-    integral_pi_pair_eq_integral_integral μ (show (0 : Fin 3) ≠ 2 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 3) ≠ 0 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 3) ≠ 2 by decide)
-      (fun x y => φ i x * φ j y)]
+  rw [integral_pi_two_coordinates (fun _ => μ) (show (0 : Fin 3) ≠ 1 by decide)
+      (g := fun x _ => φ i x * φ j x) .of_finite,
+    integral_pi_two_coordinates (fun _ => μ) (show (0 : Fin 3) ≠ 2 by decide)
+      (g := fun x y => φ i x * φ j y) .of_finite,
+    integral_pi_two_coordinates (fun _ => μ) (show (1 : Fin 3) ≠ 0 by decide)
+      (g := fun x y => φ i x * φ j y) .of_finite,
+    integral_pi_two_coordinates (fun _ => μ) (show (1 : Fin 3) ≠ 2 by decide)
+      (g := fun x y => φ i x * φ j y) .of_finite]
   simp only [hprod, ← hb, integral_const, probReal_univ, one_smul]
   ring
 

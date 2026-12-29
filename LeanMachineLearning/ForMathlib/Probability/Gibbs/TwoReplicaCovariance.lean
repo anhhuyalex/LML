@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
 public import Mathlib.Probability.Moments.Covariance
@@ -51,7 +53,7 @@ theorem integral_pi_mul_sub_eq_covariance (hxy : x ≠ y) (G : Measure α)
   · have : Nonempty J := ⟨x⟩
     simp [pi_const_zero_eq_zero]
   have hab : Integrable (fun x => a x * b x) G := ha.integrable_mul hb
-  rw [integral_pi_pair_eq_prod_of_aestronglyMeasurable (x := x) (y := y) G hxy
+  rw [integral_pi_pair_eq_prod (fun _ => G) hxy
     (fun x y => a x * (b x - b y))
     (ha.aestronglyMeasurable.comp_fst.mul
       (hb.aestronglyMeasurable.comp_fst.sub hb.aestronglyMeasurable.comp_snd)),

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDisorderEstimates
@@ -352,8 +353,8 @@ private lemma exists_integral_shcherbinaTirozziCavity_pair_overlap_sub_mean_pow_
   · have hlaw (φ : ℝ → ℝ) (hφ : Measurable φ) (d : CavDis[N, M]) :
         ∫ σ : J → ℝ^(N + 1), φ (((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫) ∂(Measure.pi fun _ : J => G d) =
           ∫ p, φ (((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫) ∂((G d).prod (G d)) :=
-      integral_pi_pair_eq_prod (G d) hab (fun x y => φ (((N : ℝ) + 1)⁻¹ * ⟪x, y⟫))
-        (hφ.comp (by fun_prop))
+      integral_pi_pair_eq_prod (fun _ => G d) hab (fun x y => φ (((N : ℝ) + 1)⁻¹ * ⟪x, y⟫))
+        (hφ.comp (by fun_prop)).aestronglyMeasurable
     obtain rfl := hc.trans (integral_congr_ae (ae_of_all _ (hlaw id measurable_id)))
     obtain ⟨hi, hb⟩ := hconc₂ N M k κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hk
       huc hu0 hgrow hu1 hD1 hD2 G fun _ => rfl

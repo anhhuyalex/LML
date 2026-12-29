@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
@@ -367,14 +368,15 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
     have hp : IsProbabilityMeasure
         ((gaussianReal 0 1).tilted fun ξ => u (√q * ω.2 + √(1 - q) * ξ)) :=
       isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hB q ω.2)
-    have hθ : Measurable fun ξ : ℝ => deriv u (√q * ω.2 + √(1 - q) * ξ) :=
-      (measurable_deriv u).comp (by fun_prop)
     have h := integral_pi_tilted_prod_add_mul (μ := G[ω.1.1]) (ν := gaussianReal 0 1)
       (ι := Fin 2) (fun _ => 0) (fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
       (fun τ => R[N, q](τ 0, τ 1))
       (fun η => deriv u (√q * ω.2 + √(1 - q) * η 0) * deriv u (√q * ω.2 + √(1 - q) * η 1))
-    rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ.aestronglyMeasurable
-      hθ.aestronglyMeasurable, ← sq] at h
+    rw [integral_pi_mul_of_ne
+      (fun _ => (gaussianReal 0 1).tilted fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
+      (zero_ne_one' (Fin 2))
+      (fun ξ => deriv u (√q * ω.2 + √(1 - q) * ξ)) (fun ξ => deriv u (√q * ω.2 + √(1 - q) * ξ)),
+      ← sq] at h
     simpa [mul_assoc] using h
   simp only [hpt]
   refine (integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>

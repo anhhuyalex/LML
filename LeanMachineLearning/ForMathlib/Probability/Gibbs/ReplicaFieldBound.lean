@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound

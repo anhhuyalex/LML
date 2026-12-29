@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted

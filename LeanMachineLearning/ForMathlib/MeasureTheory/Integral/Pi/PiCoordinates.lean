@@ -12,9 +12,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Integrals over a product measure of functions of two or three coordinates
 
-* `MeasureTheory.integral_pi_two_coordinates`: the Fubini formula for an integrable function of
-  two distinct coordinates (the factors may differ from coordinate to coordinate; the law of the
-  pair is `TauCeti.measurePreserving_eval_pair`);
+* `MeasureTheory.integral_pi_pair_eq_prod`, `MeasureTheory.integral_pi_two_coordinates`: the mean of
+  a function of two distinct coordinates, as an integral over a product and as an iterated integral
+  (the factors may differ from coordinate to coordinate; the law of the pair is
+  `TauCeti.measurePreserving_eval_pair`);
+* `MeasureTheory.integral_pi_pair_eq_of_aestronglyMeasurable`: for an i.i.d. family this mean is the
+  same for every pair of distinct coordinates;
 * `MeasureTheory.integral_pi_three_coordinates`: the same for three distinct coordinates of an
   i.i.d. vector.
 -/
@@ -25,16 +28,40 @@ open MeasureTheory Function
 
 namespace MeasureTheory
 
-/-- **Fubini for two distinct coordinates of a product measure** (non-identical factors): an
-integrable function of `(a i, a j)` integrates as the iterated integral against `ν i` and
-`ν j`. -/
-theorem integral_pi_two_coordinates {ι X E : Type*} [Fintype ι] [MeasurableSpace X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j)
-    {g : X → X → E} (hg : Integrable (fun p : X × X => g p.1 p.2) ((ν i).prod (ν j))) :
-    ∫ a, g (a i) (a j) ∂Measure.pi ν = ∫ x, ∫ y, g x y ∂ν j ∂ν i := by
-  rw [(TauCeti.measurePreserving_eval_pair ν hij).integral_comp_of_aestronglyMeasurable
-    hg.aestronglyMeasurable, integral_prod _ hg]
+/-- **Two distinct coordinates of a product measure have the product law.** The coordinates may have
+different laws and values in different spaces. -/
+theorem integral_pi_pair_eq_prod {ι E : Type*} {X : ι → Type*} [Fintype ι]
+    [∀ i, MeasurableSpace (X i)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ν : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j)
+    (g : X i → X j → E)
+    (hg : AEStronglyMeasurable (fun p : X i × X j => g p.1 p.2) ((ν i).prod (ν j))) :
+    ∫ a, g (a i) (a j) ∂Measure.pi ν = ∫ p, g p.1 p.2 ∂((ν i).prod (ν j)) :=
+  (TauCeti.measurePreserving_eval_pair ν hij).integral_comp_of_aestronglyMeasurable hg
+
+/-- **Fubini for two distinct coordinates of a product measure:** an integrable function of
+`(a i, a j)` integrates as the iterated integral against `ν i` and `ν j`. -/
+theorem integral_pi_two_coordinates {ι E : Type*} {X : ι → Type*} [Fintype ι]
+    [∀ i, MeasurableSpace (X i)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ν : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j)
+    {g : X i → X j → E} (hg : Integrable (fun p : X i × X j => g p.1 p.2) ((ν i).prod (ν j))) :
+    ∫ a, g (a i) (a j) ∂Measure.pi ν = ∫ x, ∫ y, g x y ∂ν j ∂ν i :=
+  (integral_pi_pair_eq_prod ν hij g hg.aestronglyMeasurable).trans (integral_prod _ hg)
+
+/-- **Exchangeability of pairs of coordinates.** A function of two distinct coordinates of an i.i.d.
+family has the same mean for every choice of the two coordinates. The second family may have another
+finite index set, for example `Fin 2`. The common law may be zero. -/
+theorem integral_pi_pair_eq_of_aestronglyMeasurable {α V J J' : Type*} [MeasurableSpace α]
+    [Fintype J] [Fintype J'] [NormedAddCommGroup V] [NormedSpace ℝ V] (ν : Measure α)
+    [IsZeroOrProbabilityMeasure ν] {x y : J} {x' y' : J'} (hxy : x ≠ y) (hxy' : x' ≠ y')
+    (φ : α → α → V) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
+    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
+      ∫ σ : J' → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J' => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨x⟩
+    have : Nonempty J' := ⟨x'⟩
+    simp [pi_const_zero_eq_zero]
+  · rw [integral_pi_pair_eq_prod (fun _ => ν) hxy φ hφ,
+      integral_pi_pair_eq_prod (fun _ => ν) hxy' φ hφ]
 
 /-- Integrating a two-coordinate observable summed over the ordered distinct pairs of a finite
 set gives the number of pairs times its integral under two independent draws. The observable

@@ -1891,3 +1891,12 @@ Earlier items:
 - **Kept.** `tendsto_sk_free_energy_of_lt` (β² < 1/4) is a special case of the new limit. It is kept because it has the rate K / N and is Talagrand's Theorem 1.4.10.
 - **Kept.** The statement of the limit is for the SK model with a constant field. A random field would need the coercivity estimate for a mixture of the fields. The case |h| ≤ w² of step II uses that the field is constant.
 
+Items from the duplicate search of 28 December (averages over two coordinates of a product measure):
+
+- **Done.** `integral_pi_pair_eq_prod` (`ForMathlib/MeasureTheory/Integral/Pi/PiCoordinates.lean`) gives the mean of a function of two distinct coordinates as an integral over the product of their two laws. The coordinates may have different laws and values in different spaces. It replaces four lemmas for replicas of one law: `integral_pi_pair_eq_prod_of_aestronglyMeasurable`, the old `integral_pi_pair_eq_prod`, `integral_pi_count_tilted_pair` and `integral_pi_pair_eq_integral_integral`. The iterated form `integral_pi_two_coordinates` also allows different laws.
+- **Done.** `integral_pi_mul_of_ne` (the mean of a product f(x i) g(x j)) now follows from Tau Ceti's `integral_comp_eval_mul_comp_eval`. It allows different laws and needs no measurability. So `integral_pi_tilted_prod_add_snd_mul_snd_mul` also lost its two measurability hypotheses.
+- **Done.** `integral_pi_pair_eq_of_aestronglyMeasurable` (every pair of distinct coordinates has the same mean) compares two different index sets, for example a general set of replicas and `Fin 2`.
+- **Kept.** `integral_pi_fin_two_mul_fun` allows σ-finite laws; `integral_pi_mul_of_ne` needs probability laws.
+- **Kept.** `integral_pi_comp_eval_pair_eq_ite` and `integrable_and_integral_pi_pair` both allow equal coordinates, but neither implies the other: the first allows the zero law, and the second has separate functions for the two cases and gives integrability.
+- **Kept.** The measurability hypotheses of `integral_infinitePi_mul_of_ne`. The proof transports the integral along a map that is not an equivalence. Both callers have measurable functions.
+- **To do.** `integral_pi_three_coordinates` and `integral_sum_sum_erase_pi_pair` are stated for equal laws. The first could allow different laws, like the lemma for two coordinates. Each has one caller, with equal laws.

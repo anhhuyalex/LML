@@ -134,6 +134,12 @@ theorem measurePreserving_curry_symm {ι κ X : Type*} [Fintype ι] [Fintype κ]
   simp_rw [Measure.pi_pi]
   rw [Fintype.prod_prod_type]
 
+/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
+theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
+    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
+  Measure.measure_univ_eq_zero.mp (by
+    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
+
 /-- Integrating a function of `(σ 0, σ 1)` against `Measure.pi (fun _ : Fin 2 => μ)` is the same as
 integrating against `μ.prod μ`. -/
 theorem integral_pi_fin_two_eq_integral_prod {α E : Type*} [MeasurableSpace α]

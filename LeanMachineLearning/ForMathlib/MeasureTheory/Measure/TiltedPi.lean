@@ -33,12 +33,6 @@ namespace MeasureTheory
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α}
 
-/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
-theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
-    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
-  Measure.measure_univ_eq_zero.mp (by
-    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
-
 /-- The partition function of a product of replicas is the product of partition functions. -/
 theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
     ∫ σ : ι → α, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ => μ) =

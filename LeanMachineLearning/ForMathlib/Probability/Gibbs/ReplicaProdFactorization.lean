@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
@@ -27,7 +28,6 @@ Replicas of a configuration `(a, b) ∈ A × B` split into replicas of `a` and o
 * `integral_pi_tilted_prod_add_comp_fst`, `integral_pi_tilted_prod_add_snd_mul`,
   `integral_pi_tilted_prod_add_snd_mul_snd_mul`: when the tilted second factor is a probability
   law, observables of the second coordinates of one or two replicas factor out;
-* `integral_pi_mul_of_ne`: two distinct replicas of a probability law are independent.
 
 These are the model-free steps behind the factorization (2.39) of Talagrand's Lemma 2.3.1.
 -/
@@ -247,18 +247,6 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
       rw [Real.exp_log (ha r)]
       exact (mul_inv_cancel_left₀ (ha r).ne' _).symm
 
-/-- **Two distinct replicas are independent**, for almost everywhere strongly measurable
-observables valued in an `RCLike` field. -/
-theorem integral_pi_mul_of_ne {𝕜 X R : Type*} [RCLike 𝕜]
-    [MeasurableSpace X] [Fintype R] (ν : Measure X) [IsProbabilityMeasure ν] {i j : R}
-    (hij : i ≠ j) {h h' : X → 𝕜} (hh : AEStronglyMeasurable h ν)
-    (hh' : AEStronglyMeasurable h' ν) :
-    ∫ τ : R → X, h (τ i) * h' (τ j) ∂(Measure.pi fun _ : R => ν) =
-      (∫ x, h x ∂ν) * ∫ x, h' x ∂ν := by
-  rw [(TauCeti.measurePreserving_eval_pair
-    (fun _ : R => ν) hij).integral_comp_of_aestronglyMeasurable
-      (g := fun p : X × X => h p.1 * h' p.2) (hh.comp_fst.mul hh'.comp_snd), integral_prod_mul]
-
 section TiltedProdSnd
 
 variable {A B ι 𝕜 : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype ι] [RCLike 𝕜]
@@ -297,8 +285,7 @@ theorem integral_pi_tilted_prod_add_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ
 /-- For an additively split energy, the second coordinates of two distinct replicas factor out of
 a replica average of an observable of the first coordinates, as independent factors. -/
 theorem integral_pi_tilted_prod_add_snd_mul_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ)
-    [IsProbabilityMeasure (ν.tilted E₂)] {i j : ι} (hij : i ≠ j) {h h' : B → 𝕜}
-    (hh : AEStronglyMeasurable h (ν.tilted E₂)) (hh' : AEStronglyMeasurable h' (ν.tilted E₂))
+    [IsProbabilityMeasure (ν.tilted E₂)] {i j : ι} (hij : i ≠ j) (h h' : B → 𝕜)
     (F : (ι → A) → 𝕜) :
     ∫ σ : ι → A × B, h (σ i).2 * h' (σ j).2 * F (fun i => (σ i).1)
         ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
@@ -306,7 +293,7 @@ theorem integral_pi_tilted_prod_add_snd_mul_snd_mul (E₁ : A → ℝ) (E₂ : B
         ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
   refine (integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _)).trans ?_
   rw [integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun τ => h (τ i) * h' (τ j)),
-    integral_pi_mul_of_ne _ hij hh hh', mul_comm]
+    integral_pi_mul_of_ne (fun _ => ν.tilted E₂) hij h h', mul_comm]
 
 end TiltedProdSnd
 

@@ -292,10 +292,9 @@ private theorem integral_infinitePi_pairValue (n : ℕ) :
       ∂(Measure.infinitePi fun _ => Measure.count.tilted fun _ => 0) = 50 := by
   have : IsProbabilityMeasure ((Measure.count : Measure Conf[n]).tilted fun _ => 0) :=
     isProbabilityMeasure_tilted .of_finite
-  have h := TauCeti.measurePreserving_infinitePi_comp_of_injective
+  have h := TauCeti.measurePreserving_infinitePi_pi_comp_of_injective
     (fun _ : ℕ => (Measure.count : Measure Conf[n]).tilted fun _ => 0)
     (Fin.val_injective (n := 2))
-  rw [Measure.infinitePi_eq_pi (ι := Fin 2)] at h
   calc _ = ∫ σ : Fin 2 → Conf[n], pairValue[100, 100, 0, σ 0, σ 1]
         ∂(Measure.pi fun _ => Measure.count.tilted fun _ => 0) := by
         rw [← h.map_eq, integral_map h.measurable.aemeasurable (by fun_prop)]

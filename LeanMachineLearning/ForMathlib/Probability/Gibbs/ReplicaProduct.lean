@@ -1006,33 +1006,6 @@ section Exchangeability
 
 variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
 
-/-- **Two distinct replicas have the product law.** The average of a function of two distinct
-replicas of an i.i.d. family is the integral against `ν ⊗ ν`; the replica law may be zero. -/
-theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · exact integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
-
-/-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
-is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
-an i.i.d. family has the same average for every choice of the two replicas. -/
-theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠ y)
-    (hxy' : x' ≠ y') (φ : α → α → V)
-    (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · rw [(TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
-      (TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
-
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/
 theorem integral_pi_diag_eq_of_aestronglyMeasurable {x x' : J} (φ : α → α → V)

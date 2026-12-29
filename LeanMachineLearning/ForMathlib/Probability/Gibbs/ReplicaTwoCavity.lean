@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
@@ -110,10 +111,9 @@ theorem integral_pi_tilted_sum_mul_two_coordinates {κ Ξ R : Type*} [Fintype κ
   have := isProbabilityMeasure_tilted hexp
   have hprob {j : κ} (hj : j ∈ J) := isProbabilityMeasure_tilted (he j hj)
   have := hprob hk; have := hprob hl; have := hprob hk'; have := hprob hl'
-  rw [integral_pi_mul_of_ne _ hr (h := fun a : κ → Ξ => g (a k) (a l))
-      (h' := fun a : κ → Ξ => g' (a k') (a l'))
-      (hg.comp (f := fun a : κ → Ξ => (a k, a l)) (by fun_prop)).aestronglyMeasurable
-      (hg'.comp (f := fun a : κ → Ξ => (a k', a l')) (by fun_prop)).aestronglyMeasurable,
+  rw [integral_pi_mul_of_ne
+      (fun _ => (Measure.pi ν).tilted fun b => ∑ j ∈ J, e j (b j)) hr
+      (fun a : κ → Ξ => g (a k) (a l)) (fun a : κ → Ξ => g' (a k') (a l')),
     integral_pi_tilted_sum_two_coordinates ν e he hk hl hkl
       (integrable_of_measurable_bound hg fun _ => hgb _ _),
     integral_pi_tilted_sum_two_coordinates ν e he hk' hl' hkl'

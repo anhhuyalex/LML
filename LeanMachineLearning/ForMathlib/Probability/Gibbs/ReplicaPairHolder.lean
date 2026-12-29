@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
@@ -135,7 +136,8 @@ theorem integral_integral_abs_mul_pair_le_Lp_mul_Lq
     fun τ => hD (τ a) (τ b)).trans_eq ?_
   have h1 (ω : Ω) := integral_pi_comp_injective (Measure.count.tilted (E ω)) hρ
     (fun σ => |f σ| ^ p) (measurable_of_finite _).aestronglyMeasurable
-  have h2 (ω : Ω) := integral_pi_count_tilted_pair hab (E ω) fun x y => D x y ^ r
+  have h2 (ω : Ω) := integral_pi_pair_eq_of_aestronglyMeasurable (Measure.count.tilted (E ω)) hab
+    (zero_ne_one' (Fin 2)) (fun x y => D x y ^ r) (measurable_of_finite _).aestronglyMeasurable
   simp only [h1, h2]
 
 /-- **Hölder's inequality for two pairs of replicas.** The exponent of `D` doubles, because `D`
@@ -156,7 +158,9 @@ theorem integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq
   have h1 (ω : Ω) := integral_pi_comp_injective (Measure.count.tilted (E ω)) hρ
     (fun σ => |f σ| ^ p) (measurable_of_finite _).aestronglyMeasurable
   have h2 {x y : R'} (hxy : x ≠ y) (ω : Ω) :=
-    integral_pi_count_tilted_pair hxy (E ω) fun u v => D u v ^ (2 * r)
+    integral_pi_pair_eq_of_aestronglyMeasurable (Measure.count.tilted (E ω)) hxy
+      (zero_ne_one' (Fin 2)) (fun u v => D u v ^ (2 * r))
+      (measurable_of_finite _).aestronglyMeasurable
   have hnn (τ : R' → α) : 0 ≤ (D (τ a) (τ b) * D (τ c) (τ d)) ^ r :=
     Real.rpow_nonneg (mul_nonneg (hD _ _) (hD _ _)) _
   simp only [h1]

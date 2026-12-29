@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
@@ -404,12 +405,8 @@ theorem integral_integral_cascade_pair_eq_sum {r : ℕ} {ζ : ℕ → ℝ} (hζ0
   have hpair (u) : ∫ σ : K → Fin r → ℕ, ψ (Fin.prefixOverlap (σ k) (σ l))
         ∂Measure.pi (fun _ => G u) =
       ∫ σ : Fin 2 → Fin r → ℕ, ψ (Fin.prefixOverlap (σ 0) (σ 1)) ∂Measure.pi (fun _ => G u) :=
-    (integral_pi_pair_eq_prod_of_aestronglyMeasurable (G u) hkl
-      (fun a b => ψ (Fin.prefixOverlap a b))
-      StronglyMeasurable.of_discrete.aestronglyMeasurable).trans
-      (integral_pi_pair_eq_prod_of_aestronglyMeasurable (G u) (zero_ne_one' (Fin 2))
-        (fun a b => ψ (Fin.prefixOverlap a b))
-        StronglyMeasurable.of_discrete.aestronglyMeasurable).symm
+    integral_pi_pair_eq_of_aestronglyMeasurable (G u) hkl (zero_ne_one' (Fin 2))
+      (fun a b => ψ (Fin.prefixOverlap a b)) StronglyMeasurable.of_discrete.aestronglyMeasurable
   have hΛp := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   have h1 := Measure.integral_bind_infinitePi_comp (P := P) hGm
     (e := (Fin.val : Fin 2 → ℕ)) Fin.val_injective
