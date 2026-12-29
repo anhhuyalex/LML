@@ -133,6 +133,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TracialPolynomial
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.RandomFeatureFixedPoint

@@ -141,9 +141,15 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
     `exp (-2 β J)`, bond dependent (`SimpleGraph.sum_prod_edgeBoundary_eq_sum_even` and
     `norm_sum_prod_edgeBoundary_bounds` for any connected graph with cycle checks;
     `TauCeti.norm_sum_prod_boundary_bounds` for boxes, `d ≥ 2`). This is zero field (`u = 1`) only;
-  - [ ] the field: contours weighted by the number of sites of each sign inside, needed for the variable `u`;
-  - [ ] analytic logarithm, locally uniform limit (Vitali), and identification with the formal series on the
-    periodic lattice (compare the coefficients of free and periodic boundary conditions).
+  - [x] analytic logarithm of each box, vanishing at zero, with `|Re ℓ| ≤ 8 t |E|`, for any classes of bonds
+    (`TauCeti.exists_analytic_log_sum_prod_boundary`). `q`, `u` are the two couplings, not a field (an earlier
+    entry here was wrong), and are covered in the variables `exp (-2 K)`;
+  - [ ] the variables `q = exp (-4 Kx)`, `u`: the partition polynomial is even in each class of bonds of one
+    direction (every line crosses a boundary evenly);
+  - [ ] convergence per site, locally uniform: Tau Ceti's `vitali` is in one variable, so restrict to complex
+    lines through `0`, use the pressure limit at real weights, and recover the coefficients;
+  - [ ] identification with the formal series on the periodic lattice (compare the coefficients of free and
+    periodic boundary conditions).
 - [ ] Dobrushin's criterion: soft-core interactions `W ∈ [0, 1]` (the full Theorem 5.1), and countably many
   polymers with `log Z`. No caller yet.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.

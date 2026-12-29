@@ -3099,6 +3099,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   parity check gas (Theorem~\ref{thm:parity_check_gas}); a bond shares a plaquette with at most $8 d$ others.
 \end{proof}
 
+\begin{theorem}[Analytic logarithm of the low temperature partition function]
+  \label{thm:low_temperature_analytic_log}
+  \lean{Complex.analyticAt_of_exp_comp_eventuallyEq, Complex.exists_analyticOnNhd_eqOn_exp_comp,
+    TauCeti.exists_analytic_log_sum_prod_boundary}
+  \leanok
+  \uses{thm:plus_boundary_zero_free}
+  Sort the bonds of the cube into classes, for instance by their direction, and give a bond of class $k$ the
+  weight $x_k$. On the polydisc $|x_k| < t$, with $16 (8 d + 1)^2 t \le 1$, the partition function $Z(x)$ with
+  plus boundary has an analytic logarithm $\ell$ with $\ell(0) = 0$ and $|\operatorname{Re} \ell| \le 8 t |E|$.
+  With two classes this is the finite volume part of the analytic statement of Li, Li, Qi and Sun (arXiv:2612.02396), Theorem 3.1,
+  in the variables $e^{-2 K_x}$, $e^{-2 K_\perp}$ and on another polydisc.
+\end{theorem}
+\begin{proof}\leanok
+  $Z$ is a polynomial without zeros on the polydisc, which is convex, and $Z(0) = 1$. A continuous logarithm
+  there is analytic, since near each point it is a branch of $\log$ composed with $Z$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

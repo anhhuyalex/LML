@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
 # Contours in a box of `ℤ^d`
@@ -25,6 +27,8 @@ plaquettes, as parity checks, give a zero-free region for the partition function
 * `TauCeti.sum_contour_exp_le`: the contour sum, uniformly in the size of the box.
 * `TauCeti.norm_sum_prod_boundary_bounds`: for complex, and bond dependent, low temperature weights
   the plus boundary partition function has no zeros, with bounds uniform per bond.
+* `TauCeti.exists_analytic_log_sum_prod_boundary`: hence its logarithm is analytic in a polydisc of
+  bond weights, with a bound uniform per bond.
 
 ## References
 
@@ -707,5 +711,58 @@ theorem norm_sum_prod_boundary_bounds {R : Type*} [NormedCommRing R] [NormOneCla
     (fun p hp g ↦ even_card_plaquette_inter_boundary (mem_filter.1 hp).2 g)
     (fun F hF h ↦ exists_eq_boundary_of_even_plaquettes hF
       fun p hp ↦ h p (mem_filter.2 ⟨mem_univ _, hp⟩)) hdeg q ht0 (by exact_mod_cast ht) hq
+
+open scoped Classical in
+/-- **The analytic logarithm of the low temperature partition function** with plus boundary
+(`d ≥ 2`). Sort the bonds into classes by `c`, for instance by their direction, and give a bond of
+class `k` the weight `x k`. On the polydisc `‖x k‖ < t`, `16 (8 d + 1)² t ≤ 1`, the partition
+function has an analytic logarithm `ℓ`, vanishing at `x = 0`, whose real part is at most `8 t` per
+bond. For two classes this is the first part of the analytic statement of Li, Li, Qi and Sun,
+arXiv:2612.02396, Theorem 3.1, in the variables `exp (-2 Kx)` and `exp (-2 Kp)` and with another
+radius. -/
+theorem exists_analytic_log_sum_prod_boundary {κ : Type*} [Fintype κ] (hn : 0 < n) (hd : 2 ≤ d)
+    (c : Sym2 Λ → κ) {t : ℝ} (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ ℓ : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ ℓ (Metric.ball 0 t) ∧ ℓ 0 = 0 ∧
+      ∀ x ∈ Metric.ball (0 : κ → ℂ) t,
+        Complex.exp (ℓ x) = ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e) ∧
+          |(ℓ x).re| ≤ 8 * t * #(SimpleGraph.edgeFinset 𝔾) := by
+  set Z : (κ → ℂ) → ℂ := fun x ↦ ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e)
+    with hZ
+  have h0 : (0 : κ → ℂ) ∈ Metric.ball (0 : κ → ℂ) t := Metric.mem_ball_self ht0
+  have hb (x : κ → ℂ) (hx : x ∈ Metric.ball (0 : κ → ℂ) t) :=
+    norm_sum_prod_boundary_bounds hn hd (fun e ↦ x (c e)) ht0.le ht fun e ↦
+      (norm_le_pi_norm x (c e)).trans (mem_ball_zero_iff.1 hx).le
+  have hZa : AnalyticOnNhd ℂ Z (Metric.ball 0 t) := fun x _ ↦
+    Finset.analyticAt_fun_sum _ fun f _ ↦ Finset.analyticAt_fun_prod _ fun e _ ↦
+      (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : κ ↦ ℂ) (c e)).analyticAt x
+  have hsc : IsSimplyConnected (Metric.ball (0 : κ → ℂ) t) :=
+    Convex.isSimplyConnected (convex_ball (0 : κ → ℂ) t) ⟨0, h0⟩
+  obtain ⟨L, hLa, hL⟩ := Complex.exists_analyticOnNhd_eqOn_exp_comp hsc Metric.isOpen_ball hZa
+    fun x hx ↦ norm_pos_iff.1 ((Real.exp_pos _).trans_le (hb x hx).1)
+  have hZ0 : Z 0 = 1 := by
+    have hempty : (∂ fun _ : Λ ↦ false) = ∅ := by
+      refine filter_eq_empty_iff.2 fun e _ ↦ not_not.2 ?_
+      induction e using Sym2.ind with
+      | _ a b => simp
+    refine (sum_eq_single_of_mem (fun _ ↦ false) (by simp) fun f hf hne ↦ ?_).trans
+      (by rw [hempty, prod_empty])
+    obtain ⟨e, he⟩ : (∂ f).Nonempty := by
+      refine ne_empty_iff_nonempty.1 fun h ↦ hne ?_
+      have hne : (𝔅).Nonempty := by
+        refine ⟨⟨0, mem_box.2 fun _ ↦ ⟨le_rfl, by simpa using hn⟩⟩, mem_filter.2 ⟨mem_univ _, ?_⟩⟩
+        exact ⟨⟨0, by omega⟩, .inl rfl⟩
+      exact (𝔾).injOn_edgeBoundary_contour 𝔅 (preconnected_box hn) hne (mem_filter.1 hf).2
+        (fun _ _ ↦ rfl) (h.trans hempty.symm)
+    exact prod_eq_zero he rfl
+  refine ⟨fun x ↦ L x - L 0, fun x hx ↦ (hLa x hx).sub analyticAt_const, sub_self _, fun x hx ↦ ?_⟩
+  have hexp : Complex.exp (L x - L 0) = Z x := by
+    rw [Complex.exp_sub, show Complex.exp (L x) = Z x from hL hx,
+      show Complex.exp (L 0) = Z 0 from hL h0, hZ0, div_one]
+  have hn' : Real.exp (L x - L 0).re = ‖Z x‖ := by rw [← Complex.norm_exp, hexp]
+  have h1 := (hb x hx).1.trans_eq hn'.symm
+  have h2 := hn'.trans_le (hb x hx).2
+  rw [Real.exp_le_exp] at h1 h2
+  have htE : (0 : ℝ) ≤ t * #(SimpleGraph.edgeFinset 𝔾) := by positivity
+  exact ⟨hexp, abs_le.2 ⟨h1, h2.trans (by linarith)⟩⟩
 
 end TauCeti
