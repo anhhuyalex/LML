@@ -814,6 +814,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberL
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapSMulThreshold
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MaximalDisjointFamily
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurableReplacement
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom

@@ -24,8 +24,7 @@ Let `μ` be a probability measure and `f` an energy. This file bounds the change
 * `MeasureTheory.log_integral_exp_sub_mem_Icc_of_le`: if `-J ≤ g ≤ f`, then
   `log ∫ exp f - log ∫ exp g` is between `0` and `exp J * ∫ (exp f - exp g)`.
 * `MeasureTheory.abs_log_integral_exp_truncation_sub_le`: the error of a truncation at two levels.
-* `MeasureTheory.integrable_and_integral_truncation_error_le`: a bound for this error by the means
-  of `exp (p f)` and `|f| ^ r`.
+* `max_neg_sub_le_rpow_mul`: the bound `(-J - a)⁺ ≤ J ^ (1 - r) |a| ^ r`.
 
 ## References
 
@@ -203,31 +202,6 @@ theorem abs_log_integral_exp_truncation_sub_le (hf : AEMeasurable f μ) {p J : �
   have h6 : 0 ≤ ∫ x, max (-J - f x) 0 ∂μ := integral_nonneg fun _ => le_max_right _ _
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
 
-/-- **A truncation of the energy at two levels, for an integrable `exp (p |f|)`.** Let `p > 1` and
-`J ≥ 0`. The truncation of `f` at the levels `-J` and `2 J / (p - 1)` changes `log ∫ exp f` by at
-most `2 exp (-J) ∫ exp (p |f|)`. -/
-theorem abs_log_integral_exp_truncation_sub_le_of_abs (hf : AEMeasurable f μ) {p J : ℝ}
-    (hp : 1 < p) (hJ : 0 ≤ J) (he : Integrable (fun x => Real.exp (p * |f x|)) μ) :
-    |Real.log (∫ x, Real.exp (min (max (f x) (-J)) (2 * J / (p - 1))) ∂μ) -
-      Real.log (∫ x, Real.exp (f x) ∂μ)| ≤
-        ∫ x, 2 * Real.exp (-J) * Real.exp (p * |f x|) ∂μ := by
-  have h1 (x : α) : max (-J - f x) 0 ≤ Real.exp (-J) * Real.exp (p * |f x|) := by
-    refine max_le ?_ (by positivity)
-    rw [← Real.exp_add]
-    linarith [Real.add_one_le_exp (-J + p * |f x|), neg_abs_le (f x),
-      le_mul_of_one_le_left (abs_nonneg (f x)) hp.le]
-  have h2 (x : α) : Real.exp (p * f x) ≤ Real.exp (p * |f x|) :=
-    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (le_abs_self _) (one_pos.trans hp).le)
-  have hi : Integrable (fun x => max (-J - f x) 0) μ := (he.const_mul (Real.exp (-J))).mono'
-    ((aemeasurable_const.sub hf).max aemeasurable_const).aestronglyMeasurable
-      (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (le_max_right _ _)]; exact h1 x)
-  have he' : Integrable (fun x => Real.exp (p * f x)) μ :=
-    he.mono' (hf.const_mul p).exp.aestronglyMeasurable
-      (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact h2 x)
-  refine (abs_log_integral_exp_truncation_sub_le hf hp hJ hi he').trans
-    (integral_mono (hi.add (he'.const_mul _)) (he.const_mul _) fun x => ?_)
-  linarith [h1 x, mul_le_mul_of_nonneg_left (h2 x) (Real.exp_pos (-J)).le]
-
 /-- For `J > 0` and `r ≥ 1` the number `(-J - a)⁺` is at most `J ^ (1 - r) |a| ^ r`. -/
 theorem _root_.max_neg_sub_le_rpow_mul (a : ℝ) {J r : ℝ} (hJ : 0 < J) (hr : 1 ≤ r) :
     max (-J - a) 0 ≤ J ^ (1 - r) * |a| ^ r := by
@@ -241,28 +215,6 @@ theorem _root_.max_neg_sub_le_rpow_mul (a : ℝ) {J r : ℝ} (hJ : 0 < J) (hr : 
       _ ≤ J ^ (1 - r) * |a| ^ r := by
         exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hJ h (sub_nonpos.2 hr))
           (by positivity)
-
-omit [IsProbabilityMeasure μ] in
-/-- **The error of the truncation at two levels tends to `0`.** If the means of `exp (p f)` and of
-`|f| ^ r` are at most `C`, where `r ≥ 1` and `J > 0`, then the mean of
-`(-J - f)⁺ + exp (-J) exp (p f)` is at most `(J ^ (1 - r) + exp (-J)) C`. For `r > 1` this is small
-for large `J`. -/
-theorem integrable_and_integral_truncation_error_le (hf : AEMeasurable f μ)
-    {p r J C : ℝ} (hJ : 0 < J) (hr : 1 ≤ r)
-    (he : Integrable (fun x => Real.exp (p * f x)) μ) (heC : ∫ x, Real.exp (p * f x) ∂μ ≤ C)
-    (hi : Integrable (fun x => |f x| ^ r) μ) (hiC : ∫ x, |f x| ^ r ∂μ ≤ C) :
-    Integrable (fun x => max (-J - f x) 0 + Real.exp (-J) * Real.exp (p * f x)) μ ∧
-      ∫ x, (max (-J - f x) 0 + Real.exp (-J) * Real.exp (p * f x)) ∂μ ≤
-        (J ^ (1 - r) + Real.exp (-J)) * C := by
-  have h1 : Integrable (fun x => max (-J - f x) 0) μ := (hi.const_mul (J ^ (1 - r))).mono'
-    (AEMeasurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (le_max_right _ _)]; exact max_neg_sub_le_rpow_mul _ hJ hr)
-  refine ⟨h1.add (he.const_mul _), ?_⟩
-  rw [integral_add h1 (he.const_mul _), integral_const_mul, add_mul]
-  refine add_le_add ((integral_mono h1 (hi.const_mul _) fun x =>
-    max_neg_sub_le_rpow_mul _ hJ hr).trans ?_) (by gcongr)
-  rw [integral_const_mul]
-  gcongr
 
 omit [IsProbabilityMeasure μ] in
 /-- The mean of `(-J - f)⁺` tends to `0` for `J → ∞`, for an integrable function `f`. -/

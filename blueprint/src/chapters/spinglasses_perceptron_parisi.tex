@@ -4379,41 +4379,30 @@ and $p^\mu_N(f)\to\mathscr P_f(\alpha)$ in probability. In particular this holds
 Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\delta$, where $K$ is a bound of $|f|$. By Theorem~\ref{thm:pp:field-clt}(2), applied to $|f-g|$, the mean of $|f-g|$ at the field is at most $2\delta$ for the law $\mu$ if $N$ is large. Theorem~\ref{thm:pp:free-energy-l1}(2) bounds the change of the free energies per spin when $f$ is replaced by $g$ by $3e^{2K}\delta M_N/N$ in total, and Theorem~\ref{thm:pp:field-clt}(1) compares the two laws for $g$. The limit for Gaussian patterns is Theorem~\ref{thm:pp:limit}. Replacing one pattern changes the free energy by a bounded amount, so the variance of $p^\mu_N(f)$ is at most $K^2M_N/N^2\to0$.
 \end{proof}
 
-\begin{lemma}[Truncation of the activation for any law of the patterns]\label{lem:pp:truncation-any-law}
+\begin{lemma}[Truncation of the activation at two levels]\label{lem:pp:truncation-any-law}
   \lean{MeasureTheory.abs_log_integral_exp_truncation_sub_le,
-        MeasureTheory.abs_log_integral_exp_truncation_sub_le_of_abs,
-        max_neg_sub_le_rpow_mul,
-        MeasureTheory.integrable_and_integral_truncation_error_le,
-        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le,
-        SpinGlasses.abs_perceptronParisiValue_truncation_sub_le}
+        max_neg_sub_le_rpow_mul}
   \leanok
-  \uses{thm:pp:limit-integrable}
 \litsource{No source found for this statement; OpenAI 2026, Section~8, truncates the activation for Gaussian patterns}
-Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$ and
-\[
- \varphi_J=(-J-f)^++e^{-J}e^{pf}.
-\]
+Let $p>1$, $J\ge0$ and $K=2J/(p-1)$.
 \begin{enumerate}
-\item If $\mu$ is a probability measure and $\varphi_J$ is $\mu$-integrable, then
+\item Let $\mu$ be a probability measure, and let $f$ be a measurable function such that $(-J-f)^+$ and $e^{pf}$ are $\mu$-integrable. Then
 \[
- \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le\int\varphi_J\,d\mu .
+ \Big|\log\int e^{\min(\max(f,-J),K)}\,d\mu-\log\int e^f\,d\mu\Big|\le\int\big((-J-f)^++e^{-J}e^{pf}\big)\,d\mu .
 \]
-If $e^{p|f|}$ is $\mu$-integrable, then the right side is at most $2e^{-J}\int e^{p|f|}\,d\mu$.
-\item Let $J>0$ and $r\ge1$, and let the integrals of $e^{pf}$ and of $|f|^r$ for a measure $\mu$ be at most $C$. Then $\int\varphi_J\,d\mu\le(J^{1-r}+e^{-J})\,C$.
-\item Let the $m$ patterns be independent with any laws $\nu_1,\dots,\nu_m$ on $\mathbb R^N$, and let $\mathbb E\,\varphi_J(N^{-1/2}\sigma\cdot x)\le\delta$ for every pattern $x$ and every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $m\delta$.
-\item If $\alpha\ge0$, and $f(G)$ and $e^{pf(G)}$ are integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le\alpha\,\mathbb E\,\varphi_J(G)$.
+\item If $J>0$ and $r\ge1$, then $(-J-a)^+\le J^{1-r}|a|^r$ for every real $a$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{pf}$, because $(p-1)K=2J$. The second claim follows from $(-J-f)^+\le e^{-J}e^{p|f|}$. For (2), if $-J-f>0$ then $|f|>J$, so $(-J-f)^+\le|f|\le J^{1-r}|f|^r$. For (3), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (4) is the limit of (3) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
+For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{pf}$, because $(p-1)K=2J$. For (2), if $-J-a>0$ then $|a|>J$, so $-J-a\le|a|\le J^{1-r}|a|^r$.
 \end{proof}
 
 \begin{theorem}[General patterns and unbounded activations]\label{thm:pp:pattern-universality-unbounded}
-  \lean{SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
+  \lean{SpinGlasses.tendsto_perceptronFreeEnergy_of_const,
         SpinGlasses.tendsto_perceptronFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
+  \uses{thm:pp:random-pattern-law}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
 The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$, one $r>1$ and one $C$, let
 \[
@@ -4423,7 +4412,7 @@ for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\t
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{pf},n)$ and $\min(|f|^r,n)$, and monotone convergence, the two bounds hold also for the Gaussian variable $G$ in the place of the field. Put $\delta_J=(J^{1-r}+e^{-J})\,C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $\delta_JM_N/N$, and the variational value by at most $\alpha\delta_J$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
+This is Theorem~\ref{thm:pp:random-pattern-law}(2) below for the function $u_\theta=f$, which does not depend on $\theta$, with $k=0$, $g=f$ and $w=|f|$.
 \end{proof}
 
 \begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
@@ -4432,7 +4421,6 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
         MeasureTheory.integrable_pow_of_integrable_exp_mul,
         Real.pow_le_factorial_div_pow_mul_exp,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
-        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
         SpinGlasses.tendsto_perceptronFreeEnergy_of_exp_moment}
   \leanok
   \uses{thm:pp:pattern-universality-unbounded}
@@ -4891,25 +4879,54 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments,
         SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
-        SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment}
+        MeasureTheory.exists_measurable_forall_and_ae_eq_id,
+        SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:random-limit, lem:pp:replacement-stability, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
+  \uses{thm:pp:random-limit, lem:pp:replacement-stability, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law}
 \litsource{No source found for this statement; it combines OpenAI 2026, Theorem~8.5, for one bounded function and random signs, with Fu and Sohn 2026, Theorem~1.1, for random Lipschitz functions and Gaussian patterns}
 Let the entries of the patterns be independent, where the entry $i$ of the pattern $a$ has a law $\mu_{N,a,i}$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
 \begin{enumerate}
 \item The function $u$ is bounded, and the third absolute moments of the laws $\mu_{N,a,i}$ are bounded.
-\item There are an integrable function $k$ and a constant $L$ with $|u_\theta(y)|\le k(\theta)+L|y|$ for almost every $\theta$ and all $y$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,a,i}(x)$ are bounded.
+\item The third absolute moments of the laws $\mu_{N,a,i}$ are bounded. There are an integrable function $k$ and measurable functions $g$ and $w$ on $\mathbb R$, continuous at almost every point for the law of $G$, with
+\[
+ u_\theta(y)\le k(\theta)+g(y),\qquad|u_\theta(y)|\le k(\theta)+w(y)
+\]
+for almost every $\theta$ and all $y$. For one $p>1$, one $r>1$ and one $C$, the means of $e^{pg}$ and of $|w|^r$ at the field $N^{-1/2}\sigma\cdot x$ are at most $C$ for all large $N$, all patterns $x$ and all configurations $\sigma$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) There are finitely many functions $\psi_1,\dots,\psi_n\in C_c^\infty(\mathbb R)$ and a measurable choice $j(\theta)$ such that $\mathbb E|u_\theta(G)-\psi_{j(\theta)}(G)|$ is small. By Theorem~\ref{thm:pp:field-clt}(3) this mean is also small at the fields for the law $\mu$, if $N$ is large. So by Theorem~\ref{thm:pp:free-energy-l1}(2) we may replace $u_\theta$ by $\psi_{j(\theta)}$ for both laws of the entries. For fixed types, Theorem~\ref{thm:pp:field-clt}(1) compares the two laws, and the bound does not depend on the types. This gives the convergence of the mean. Replacing one pattern changes the free energy by a bounded amount, so the variance of the free energy per spin tends to $0$, and the convergence holds in $L^1$.
 
-(2) We may assume that the bound holds for all $\theta$ and that $k$ is measurable. Let $J,K\ge0$. Replace $u_\theta$ by $0$ if $k(\theta)>J$, and otherwise truncate it at the levels $-K$ and $2K$. Consider one pattern, and let $P$ be the Gibbs measure of the other patterns. If $k(\theta)\le J$, then by Lemma~\ref{lem:pp:truncation-any-law}(1) with $p=2$ the logarithm for this pattern changes by at most the mean of $2e^{-K}e^{2|u_\theta|}\le2e^{-K+2J}e^{2L|y|}$ over $P$, where $y$ is the field. If $k(\theta)>J$, it changes by at most the mean of $2(k(\theta)+e^{L|y|})$. By Theorem~\ref{thm:pp:pattern-exponential-moment} there is a constant $C$ with $\mathbb E\,e^{2L|y|}\le C$ for all configurations and all large $N$. By Theorem~\ref{thm:pp:free-energy-l1}(1) the mean change of the free energy per spin is therefore at most
+(2) We may assume that the bounds hold for all $\theta$, that $k$ is nonnegative and measurable, and that $w\ge0$. By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{pg},n)$ and $\min(w^r,n)$, and monotone convergence, the two bounds by $C$ hold also for $G$ in the place of the field. Let $0\le J<K$. Replace $u_\theta$ by $0$ if $k(\theta)>J$, and otherwise truncate it at the levels $-K$ and $2K/(p-1)$. Consider one pattern, and let $P$ be the Gibbs measure of the other patterns. The logarithm for this pattern changes by at most the mean over $P$ of a function of its field $y$, which is as follows. If $k(\theta)\le J$, then by Lemma~\ref{lem:pp:truncation-any-law} it is at most
 \[
- \frac{M_N}N\Bigl(2e^{-K+2J}C+2\,\mathbb E\,(k(\theta)+C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
+ (-K-u_\theta(y))^++e^{-K}e^{pu_\theta(y)}\le(K-J)^{1-r}w(y)^r+e^{pJ-K}e^{pg(y)} .
+\]
+If $k(\theta)>J$, it is at most $2k(\theta)+w(y)+e^{g(y)}\le2k(\theta)+2+w(y)^r+e^{pg(y)}$. The measure $P$ does not depend on the pattern, so the mean over the pattern can be taken first, and the number of configurations does not enter. By Theorem~\ref{thm:pp:free-energy-l1}(1) the mean change of the free energy per spin is therefore at most
+\[
+ \frac{M_N}N\Bigl(\big((K-J)^{1-r}+e^{pJ-K}\big)C+\mathbb E\,(2k(\theta)+2+2C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
 \]
 This is small if first $J$ and then $K$ is large. The same bound for Gaussian patterns shows, in the limit $N\to\infty$, that the variational value changes by at most $\alpha$ times the same bracket. For the truncated functions we use (1), and Lemma~\ref{lem:pp:replacement-stability} gives the claim.
+\end{proof}
+
+\begin{theorem}[Random activation functions of linear or quadratic growth]\label{thm:pp:random-pattern-law-growth}
+  \lean{SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_abs_le_sq}
+  \leanok
+  \uses{thm:pp:random-pattern-law, thm:pp:pattern-exponential-moment, thm:pp:pattern-subgaussian}
+\litsource{No source found for this statement; Fu and Sohn 2026, Theorem~1.1, treat random Lipschitz functions and Gaussian patterns}
+Let the patterns, the types and the functions $u_\theta$ be as in Theorem~\ref{thm:pp:random-pattern-law}, and let $k$ be integrable. In each of the following cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns. The bounds are required for almost every $\theta$ and all $y$.
+\begin{enumerate}
+\item $|u_\theta(y)|\le k(\theta)+L|y|$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,a,i}(x)$ are bounded.
+\item $u_\theta(y)\le k(\theta)+by^2/2$ and $|u_\theta(y)|\le k(\theta)+Le^{sy^2}$, and $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{vt^2/2}$ for all $t$, where $vb<1$ and $2vs<1$.
+\item The laws are as in (2), $u_\theta(y)\le k(\theta)+by^2/2$ with $vb<1$, and $|u_\theta(y)|\le k(\theta)+Ly^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+In each case the third absolute moments are bounded, and we apply Theorem~\ref{thm:pp:random-pattern-law}(2). For (1) take $g(y)=w(y)=|L||y|$ and $p=r=2$. Then $e^{2g}$ and $w^2$ are at most $e^{2|L||y|}$, and the means of this function at the fields are bounded by the proof of Theorem~\ref{thm:pp:pattern-exponential-moment}. For (2) take $g(y)=by^2/2$ and $w(y)=Le^{sy^2}$. As in the proof of Theorem~\ref{thm:pp:pattern-subgaussian}, there is a $p>1$ such that the means of $e^{pg}$ and $|w|^p$ at the fields are bounded. For (3), $y^2\le e^{sy^2}/s$ for every $s>0$.
 \end{proof}
 
 \begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}
@@ -8326,19 +8343,27 @@ The function $K$ is convex, hence continuous, and $K(y)\ge2K(0)-K(-y)\ge2K(0)-A-
         SpinGlasses.ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy,
         SpinGlasses.integrable_and_cgf_withDensity_exp_mul,
         SpinGlasses.tendsto_bipartiteFreeEnergy_random_units_of_exp_moment,
-        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_exp_moment}
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_exp_moment,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_random_units_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_hasSubgaussianMGF}
   \leanok
-  \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law, thm:pp:rbm-random-units}
+  \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law-growth, thm:pp:rbm-random-units, thm:pp:rbm-subgaussian}
 \litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
-Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
+Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$ and variance $1$. In (1) and (2) let $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. In (3) and (4) let $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
 \begin{enumerate}
 \item Let a unit of the type $\theta$ have a finite law $\mu_\theta\ne0$. For almost every $\theta$ let $\mu_\theta$ be a measure on $[-B,B]$, with $B$ independent of $\theta$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy per visible unit converges in $L^1$ and in mean to the variational value for the random functions $f_\theta$, as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-random-units}.
 \item (Random biases.) Let the type be a real number $b$ with $\mathbb E|b|<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a finite measure $\mu\ne0$ on $[-B,B]$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
+\item (Unbounded units.) Let a unit of the type $\theta$ have a $\sigma$-finite law $\mu_\theta\ne0$ with
+\[
+ \log\int e^{yt}\,d\mu_\theta(t)\le k(\theta)+\frac{wy^2}2\qquad(y\in\mathbb R)
+\]
+for almost every $\theta$, where $k$ is integrable and $vw\beta^2<1$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the same limit holds as in (1).
+\item (Unbounded units with random biases.) Let the type be a real number $b$ with $\mathbb E\,b^2<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a $\sigma$-finite measure $\mu\ne0$ with $\log\int e^{yt}\,d\mu(t)\le A+wy^2/2$ for all $y$, where $w\ge0$ and $vw\beta^2<1$. Then the same limit holds as in (2).
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The function $f_\theta$ is continuous, and $|f_\theta(y)|\le|\log\mu_\theta(\mathbb R)|+|\beta|B|y|$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$, so Theorem~\ref{thm:pp:random-pattern-law}(2) applies. (2) The density $e^{bt}$ translates the argument of the cumulant generating function by $b$. The logarithm of the mass of $e^{bt}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $B|b|$, so (1) applies.
+(1) The function $f_\theta$ is continuous, and $|f_\theta(y)|\le|\log\mu_\theta(\mathbb R)|+|\beta|B|y|$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$, so Theorem~\ref{thm:pp:random-pattern-law-growth}(1) applies. (2) The density $e^{bt}$ translates the argument of the cumulant generating function by $b$. The logarithm of the mass of $e^{bt}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $B|b|$, so (1) applies. (3) As in Theorem~\ref{thm:pp:rbm-subgaussian}, convexity gives $|f_\theta(y)|\le2|\log\mu_\theta(\mathbb R)|+|k(\theta)|+|w|\beta^2y^2/2$, so Theorem~\ref{thm:pp:random-pattern-law-growth}(3) applies. (4) Choose $c>1$ with $vcw\beta^2<1$. Since $(b+y)^2\le\frac c{c-1}b^2+cy^2$, the assumption of (3) holds with $cw$ in the place of $w$ and $k(b)=A+\frac{wc}{2(c-1)}b^2$. The logarithm of the mass is $\log\int e^{bt}\,d\mu(t)$, which has quadratic growth in $b$ by convexity.
 \end{proof}
 
 \begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
