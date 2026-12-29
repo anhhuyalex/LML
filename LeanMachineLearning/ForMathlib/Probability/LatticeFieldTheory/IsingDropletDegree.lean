@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
+import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Derivation
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
@@ -41,8 +42,8 @@ series `g` in `y` with polynomial coefficients in `t`, the degrees grow fast eno
   temperature for which `y` is transcendental.
 * `Ising.exists_algebraicIndependent_iterate_derivative_density`: the same for the density
   `t f'(t)` of reversed spins.
-* `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`: the same for `ξ F'(ξ)`,
-  where `f (t) = log (1 + t) - F (ξ)` and `ξ = (1 - y) t / (1 + t)²`.
+* `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`: the same for `F (ξ)` and
+  `ξ F'(ξ)`, where `f (t) = log (1 + t) - F (ξ)` and `ξ = (1 - y) t / (1 + t)²`.
 
 ## References
 
@@ -593,7 +594,7 @@ private lemma isAlgebraic_adjoin_inv_one_add_X {L : Type*} [Field L] {u : L⟦X�
     Algebra.IsAlgebraic L[X] (Algebra.adjoin L[X] {u}) ∧
       (∀ j, (⇑(derivative (R := L)))^[j] u ∈ Algebra.adjoin L[X] {u}) ∧
       ∀ k, (⇑(derivative (R := L)))^[k] (C a * X * u ^ 2) ∈ Algebra.adjoin L[X] {u} := by
-  set M := Algebra.adjoin L[X] {u} with hM
+  set M := Algebra.adjoin L[X] {u}
   have huM : u ∈ M := Algebra.subset_adjoin rfl
   have hcoe (p : L[X]) : (p : L⟦X⟧) ∈ M := by
     simpa [algebraMap_apply', Algebra.algebraMap_self] using M.algebraMap_mem p
@@ -629,11 +630,12 @@ private lemma isAlgebraic_adjoin_inv_one_add_X {L : Type*} [Field L] {u : L⟦X�
   · simpa using hcoe (Polynomial.C a)
   · simpa using hcoe Polynomial.X
 
-/-- **The series `ξ F'(ξ)` is differentially transcendental** (Li, Li, Qi and Sun, Theorem 6.6).
+/-- **The series `F (ξ)` and `ξ F'(ξ)` are differentially transcendental** (Li, Li, Qi and Sun,
+Theorem 6.6).
 In dimension at least two, at every temperature with `y = exp (-4 K)` transcendental, let `f` be the
 low temperature free energy per site in the fugacity `t`, and let `F` be given by
-`f (t) = log (1 + t) - F (ξ)` with `ξ = (1 - y) t / (1 + t)²`. Then `ξ F'(ξ)` and its derivatives
-are algebraically independent over the polynomials in `ξ`. -/
+`f (t) = log (1 + t) - F (ξ)` with `ξ = (1 - y) t / (1 + t)²`. Then `F` and its derivatives, and
+`ξ F'(ξ)` and its derivatives, are algebraically independent over the polynomials in `ξ`. -/
 theorem exists_algebraicIndependent_iterate_derivative_galoisVariable
     (hd : 2 ≤ Fintype.card ι) :
     ∃ c : ℕ → ℤ[X],
@@ -642,32 +644,37 @@ theorem exists_algebraicIndependent_iterate_derivative_galoisVariable
       ∀ (L : Type*) [Field L] [CharZero L] (y : L), Transcendental ℚ y →
         ∃ F ξ : L⟦X⟧, (1 + X) ^ 2 * ξ = PowerSeries.C (1 - y) * X ∧
           F.subst ξ = log L - PowerSeries.mk (fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m) ∧
-          ∀ r : ℕ, AlgebraicIndependent L[X] fun j : Fin r ↦
-            (⇑(derivative (R := L)))^[j] (X * d⁄dX F) := by
+          ∀ r : ℕ, (AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] F) ∧
+            AlgebraicIndependent L[X] fun j : Fin r ↦
+              (⇑(derivative (R := L)))^[j] (X * d⁄dX F) := by
   obtain ⟨c, hc, h⟩ := exists_algebraicIndependent_iterate_derivative_lowTemperature (ι := ι) hd
   refine ⟨c, hc, fun L _ _ y hy ↦ ?_⟩
-  set f : L⟦X⟧ := PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m with hf
+  set f : L⟦X⟧ := PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m
   set u : L⟦X⟧ := invOfUnit (1 + X) 1 with hudef
   have hu : (1 + X) * u = 1 := mul_invOfUnit _ _ (by simp)
   have hy1 : (1 : L) - y ≠ 0 := sub_ne_zero.2 fun h1 ↦ hy (h1 ▸ isAlgebraic_one)
   set ξ : L⟦X⟧ := PowerSeries.C (1 - y) * X * u ^ 2 with hξ
   have hξ0 : constantCoeff ξ = 0 := by simp [hξ]
   have hξ1 : coeff 1 ξ = 1 - y := by
-    rw [hξ, mul_right_comm, coeff_succ_mul_X]
-    simp [hudef]
+    rw [hξ, mul_right_comm, coeff_succ_mul_X]; simp [hudef]
   have hξne : ξ ≠ 0 := fun h0 ↦ hy1 (by rw [← hξ1, h0, map_zero])
-  have hunit : IsUnit (coeff 1 ξ) := by rw [hξ1]; exact hy1.isUnit
+  have hunit : IsUnit (coeff 1 ξ) := hξ1 ▸ hy1.isUnit
+  have : CharZero L⟦X⟧ := charZero_of_injective_ringHom (f := PowerSeries.C) PowerSeries.C_injective
   set F : L⟦X⟧ := (log L - f).subst (ξ.substInvOfIsUnit hunit) with hF
   have hFξ : F.subst ξ = log L - f := by
     rw [hF, subst_comp_subst_apply (HasSubst.substInvOfIsUnit ξ hunit)
       (.of_constantCoeff_zero' hξ0), subst_substInvOfIsUnit_left ξ hξ0,
       ← map_algebraMap_eq_subst_X, Algebra.algebraMap_self, PowerSeries.map_id, id_eq]
-  refine ⟨F, ξ, ?_, hFξ, fun r ↦ ?_⟩
-  · linear_combination PowerSeries.C (1 - y) * X * ((1 + X) * u + 1) * hu
+  have hdef : (1 + X) ^ 2 * ξ = PowerSeries.C (1 - y) * X := by
+    linear_combination PowerSeries.C (1 - y) * X * ((1 + X) * u + 1) * hu
+  refine ⟨F, ξ, hdef, hFξ, fun r ↦ ?_⟩
   obtain ⟨halg, hmemu, hmemξ⟩ := isAlgebraic_adjoin_inv_one_add_X hu (1 - y)
-  set M := Algebra.adjoin L[X] {u} with hM
-  refine algebraicIndependent_iterate_derivative_X_mul_derivative
-    (algebraicIndependent_iterate_derivative_of_subst hξ0 hξne
+  set M := Algebra.adjoin L[X] {u}
+  suffices hF' : AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] F by
+    refine ⟨hF'.iterate_of_iterate_succ (derivative (R := L)) (fun p ↦ ⟨p.derivative, ?_⟩) F,
+      algebraicIndependent_iterate_derivative_X_mul_derivative hF'⟩
+    simp [algebraMap_apply', Algebra.algebraMap_self, derivative_coe]
+  refine (algebraicIndependent_iterate_derivative_of_subst hξ0 hξne
       (fun k ↦ (isAlgebraic_algHom_iff M.val Subtype.val_injective).2
         (halg.isAlgebraic ⟨_, hmemξ k⟩)) ?_)
   have hfind : AlgebraicIndependent M fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] f :=
@@ -679,9 +686,8 @@ theorem exists_algebraicIndependent_iterate_derivative_galoisVariable
   have hlog : d⁄dX (log L) = u := by
     have h1 := derivative_log_mul_one_add_X (A := L)
     linear_combination u * h1 - d⁄dX (log L) * hu
-  have hinj : Function.Injective (algebraMap L[X] M) := fun p q hpq ↦
-    Polynomial.coe_injective L (by
-      simpa [algebraMap_apply', Algebra.algebraMap_self] using congrArg Subtype.val hpq)
+  have hinj : Function.Injective (algebraMap L[X] M) := fun p q hpq ↦ Polynomial.coe_injective L
+    (by simpa [algebraMap_apply', Algebra.algebraMap_self] using congrArg Subtype.val hpq)
   have key (j : Fin r) : (⇑(derivative (R := L)))^[j + 1] (F.subst ξ) =
       (-1 : M) • (⇑(derivative (R := L)))^[j + 1] f + MvPolynomial.aeval
         (fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] f) (MvPolynomial.C

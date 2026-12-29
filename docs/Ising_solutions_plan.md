@@ -87,6 +87,13 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 
 ## To do: duplicates and generalisations
 
+- [ ] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) is a special case of a MacWilliams identity with a
+  weight `f_e` on each coordinate, for a linear code `C ≤ (E → F)`. Tau Ceti has the identity for weight
+  enumerators (`Submodule.natCard_mul_weightEnumerator_euclideanDual`). State the coordinate-weighted identity once,
+  derive the lemma, and check whether Tau Ceti's theorem follows from it.
+- `AlgebraicIndependent.iterate_of_iterate_succ` keeps `[CharZero B]`: in characteristic `p` it fails already for
+  `r = 1` (`A = 𝔽_p(x^p)`, `B = 𝔽_p(x, y)`, `D x = y`, `D y = 0`: `x` is algebraic over `A`, `D x` is not).
+  `[IsDomain B]` is kept because the proof divides by the derivative of a minimal relation.
 - Power method (`Matrix.PosSemidef.tendsto_log_dotProduct_pow_mulVec_div`): now for every vector not
   orthogonal to a top eigenvector. Kept for real matrices: a self-adjoint positive operator on a
   Hilbert space would give the same statement (no second caller, and the Loewner bound would need a
@@ -204,7 +211,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
 | C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
-| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. `B(ξ,y) = ξ ∂_ξ F` is done: `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`. Open: `F(ξ,y)` itself (its derivatives of orders `≥ 1` are independent; passing to order `0` needs that differential algebraicity passes from `F` to `F′`), and the tree difference; block supports have not been checked against the source |
+| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. `B(ξ,y) = ξ ∂_ξ F` is done: `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`. `F(ξ,y)` itself is done with the same theorem, by `AlgebraicIndependent.iterate_of_iterate_succ`. Open: the tree difference; block supports have not been checked against the source |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
@@ -393,7 +400,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Specialized to every `y` transcendental over `ℚ`
     (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
     the pressure at all but countably many temperatures.
-  - [ ] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`, and its Theorem 6.6 part
+  - [x] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`.
+  - [ ] Its Theorem 6.6 part
     on the difference with the regular tree of degree six.
 
 To do:

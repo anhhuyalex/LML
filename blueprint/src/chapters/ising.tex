@@ -2309,20 +2309,40 @@ $\sigma \in \{-1, 1\}^\iota$.
   that algebra, and substituting $\varphi$ is injective.
 \end{proof}
 
-\begin{theorem}[The series $\xi F'(\xi)$; Li--Li--Qi--Sun, Theorem 6.6]
+\begin{theorem}[Independence of derivatives descends one order]
+  \label{thm:iterate_of_iterate_succ}
+  \lean{AlgebraicIndependent.iterate_of_iterate_succ}
+  \leanok
+  Let $A$ be a ring, $B$ a domain of characteristic zero which is an $A$-algebra, and $D$ a derivation of $B$
+  which maps $A$ into $A$. If $Dx, D^2x, \dots, D^rx$ are algebraically independent over $A$, then so are
+  $x, Dx, \dots, D^{r-1}x$. This is a standard fact of differential algebra (compare Ritt, Differential
+  Algebra, 1950); the proof given here is not taken from a source.
+\end{theorem}
+\begin{proof}\leanok
+  Suppose that $x, \dots, D^{r-1}x$ are dependent over $A$, and take the least $n$ with $D^nx$ algebraic over
+  the algebra $C$ generated over $A$ by $x, \dots, D^{n-1}x$. A derivation preserves algebraicity over $C$
+  when the derivatives of the elements of $C$ are algebraic: differentiate a minimal relation $P(D^nx) = 0$
+  and divide by $P'(D^nx) \ne 0$. So every $D^jx$ with $j \ge n$ is algebraic over $C$. Then $r$ elements
+  are algebraic over an algebra with $n < r$ generators, so they are dependent.
+\end{proof}
+
+\begin{theorem}[The series $F$ and $\xi F'(\xi)$; Li--Li--Qi--Sun, Theorem 6.6]
   \label{thm:ising_galois_variable_transcendence}
   \lean{Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable}
   \leanok
   \uses{thm:ising_transcendental_temperature, thm:differential_transcendence_subst,
-    lem:triangular_independence}
+    thm:iterate_of_iterate_succ, lem:triangular_independence}
   Under the hypotheses of Theorem~\ref{thm:ising_transcendental_temperature}, define $F_y$ by
   $f_y(t) = \log(1 + t) - F_y(\xi)$, where $\xi = (1 - y) t / (1 + t)^2$, and let $B_y(\xi) = \xi F_y'(\xi)$.
-  Then $B_y, B_y', \dots, B_y^{(r)}$ are algebraically independent over the polynomials in $\xi$, for every $r$.
+  Then $F_y, F_y', \dots, F_y^{(r)}$ are algebraically independent over the polynomials in $\xi$, for every $r$,
+  and so are $B_y, B_y', \dots, B_y^{(r)}$.
 \end{theorem}
 \begin{proof}\leanok
   $\xi(t)$ has a compositional inverse since $y \ne 1$. The derivatives of $\log(1 + t)$ are rational, so those of
   $F_y \circ \xi = \log(1 + t) - f_y$ are independent. Apply
-  Theorem~\ref{thm:differential_transcendence_subst} and Lemma~\ref{lem:triangular_independence}.
+  Theorem~\ref{thm:differential_transcendence_subst} to get the independence of $F_y', \dots, F_y^{(r)}$.
+  Then Theorem~\ref{thm:iterate_of_iterate_succ} gives $F_y$, and Lemma~\ref{lem:triangular_independence}
+  gives $B_y$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]
