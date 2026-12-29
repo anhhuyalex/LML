@@ -692,8 +692,9 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## Duplicates and generalizations still open
 
-* `tendsto_variance_clamp` (private, `DobrushinPoincare.lean`) overlaps `MeasureTheory.tendsto_integral_sq_sub_truncation` and a
-  private lemma of `AMPCompressedSensingTruncation.lean` (the last file belongs to another project).
+* `tendsto_variance_clamp` is deleted (2026-12-29): the weak dependence Poincaré inequality needs only that a variance bound passes to
+  an almost everywhere limit, which is `memLp_two_and_variance_le_of_ae_tendsto`. A dominated convergence theorem for variances has no
+  other caller.
 
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.
