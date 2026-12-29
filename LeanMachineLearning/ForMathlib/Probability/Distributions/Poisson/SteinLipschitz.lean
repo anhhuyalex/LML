@@ -113,7 +113,7 @@ theorem wassersteinEDist_one_poissonMeasure_le {μ : Measure ℕ} [IsProbability
   have hν : TauCeti.HasFiniteMoment 1 (poissonMeasure r) := by
     refine TauCeti.hasFiniteMoment_def.2
       ⟨0, memLp_dist_iff_memLp_edist.1 (memLp_one_iff_integrable.2 ?_)⟩
-    simp [Nat.dist_eq]
+    simpa [Nat.dist_eq] using integrable_natCast_poissonMeasure r
   refine TauCeti.wassersteinEDist_one_le_of_forall_integrable_lipschitzWith hν fun f hf hfμ ↦
     ENNReal.ofReal_le_ofReal ?_
   have hf1 (n : ℕ) : ‖f (n + 1) - f n‖ ≤ (1 : ℝ≥0) := by

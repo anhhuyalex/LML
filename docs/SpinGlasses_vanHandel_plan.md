@@ -797,3 +797,6 @@ LML: the mean form with the empirical Rademacher complexity
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
+* Problems 2.12, 7.5(d) and Example 9.14 are on `main` with the pin `main-2026-12-26`. The version bump to `main-2026-12-29` (branch
+  `tauceti-2026-12-29`) deletes `LinearIndependent.exists_linearMap_forall_apply_eq` from `VCDimConvexSets.lean`, because Tau Ceti has it
+  in `LinearAlgebra/LinearIndependent/Extend.lean`; the proof here is Tau Ceti's.

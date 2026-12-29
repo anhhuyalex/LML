@@ -103,7 +103,7 @@ theorem integral_smul_poissonMeasure [CompleteSpace E] {r : ℝ≥0} {f : ℕ �
 
 theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
     Integrable (fun n : ℕ => (n : ℝ)) (poissonMeasure r) := by
-  simp
+  simpa using integrable_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
 
 /-- **The Poisson mean of a linearly bounded sequence:** if `‖g n‖ ≤ B + C n` for every `n`, then
 `‖∫ g dPo(r)‖ ≤ B + C r`. -/
@@ -118,7 +118,7 @@ theorem norm_integral_poissonMeasure_le_of_norm_le {g : ℕ → E} {B C : ℝ}
 theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) * (n - 1) ∂poissonMeasure r = (r : ℝ) ^ 2 := by
   have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) - 1)
-    (by simp)
+    (by simpa using integrable_natCast_poissonMeasure r)
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at this
   rw [this, TauCeti.Probability.integral_natCast_poissonMeasure]; ring
 
@@ -141,7 +141,7 @@ theorem integrable_pow_natCast_poissonMeasure (r : ℝ≥0) (k : ℕ) :
 theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 2 ∂poissonMeasure r = r + (r : ℝ) ^ 2 := by
   have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ))
-    (by simp)
+    (by simpa using (integrable_natCast_poissonMeasure r).add (integrable_const 1))
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
     integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1),
