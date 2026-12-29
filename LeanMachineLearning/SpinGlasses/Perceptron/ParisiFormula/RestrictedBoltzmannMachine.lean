@@ -34,7 +34,9 @@ limit.
 * `SpinGlasses.bipartiteFreeEnergy`: the free energy of two layers with the couplings `g`.
 * `SpinGlasses.bipartiteFreeEnergy_transpose`: the two layers can be exchanged.
 * `SpinGlasses.bipartiteFreeEnergy_eq_log_integral_cgf`: the integral over the hidden units.
-* `SpinGlasses.bipartiteFreeEnergy_rademacherMeasure`: the identity with the Ising perceptron.
+* `SpinGlasses.bipartiteFreeEnergy_rademacherMeasure`: the identity with the Ising perceptron, and
+  `SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_eq_isingPatternFreeEnergy`: the same if every
+  hidden unit has its own law.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy`,
   `SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub`: **the Parisi formula for random
   restricted Boltzmann machines**, for every law `μ` of the hidden units such that
@@ -129,6 +131,34 @@ theorem bipartiteFreeEnergy_eq_log_integral_cgf {ν : ι → Measure ℝ} {μ : 
 
 variable {N M : ℕ} {μ : Measure ℝ} {α β A B : ℝ}
 
+/-- **A restricted Boltzmann machine with visible signs is an Ising perceptron with one activation
+function for each hidden unit.** Let the visible units be `N` uniform signs. Let the hidden unit `a`
+have the type `(x a).1` and the σ-finite law `μ (x a).1 ≠ 0`, and let its couplings be
+`β N^{-1/2} (x a).2 i`. If `exp (β y t)` is integrable in `t` for the law of every hidden unit and
+for all `y`, then the free energy is that of the patterns `x a` with the activation
+`y ↦ log ∫ exp (β y t) dμ θ (t)` for the type `θ`. -/
+theorem bipartiteFreeEnergy_rademacherMeasure_eq_isingPatternFreeEnergy {Θ : Type*}
+    {μ : Θ → Measure ℝ} [∀ θ, SigmaFinite (μ θ)] [∀ θ, NeZero (μ θ)] {x : Fin M → Θ × (Fin N → ℝ)}
+    (hμ : ∀ a y, Integrable (fun t => Real.exp (β * y * t)) (μ (x a).1)) :
+    bipartiteFreeEnergy (fun _ => rademacherMeasure) (fun a => μ (x a).1)
+        ((β / √N) • Matrix.of fun a => (x a).2) =
+      isingPatternFreeEnergy (fun σ y => cgf id (μ y.1) (β * patternField[N, σ, y.2])) x := by
+  have e (s : Fin N → ℝ) (a : Fin M) : (((β / √N) • Matrix.of fun a => (x a).2) *ᵥ s) a =
+      β * ((fun i => (√(N : ℝ))⁻¹ * s i) ⬝ᵥ (x a).2) := by
+    simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    ring
+  have hc (θ : Θ) : Measurable (cgf id (μ θ)) := measurable_cgf aemeasurable_id
+  rw [bipartiteFreeEnergy_eq_log_integral_cgf
+      (.of_forall fun s a => by simpa only [e] using hμ a _),
+    isingPatternFreeEnergy_eq_log_integral_uniformOn,
+    ← measurePreserving_coe_uniformOn_pi_rademacherMeasure.map_eq, integral_map]
+  · simp only [e]
+  · exact measurePreserving_coe_uniformOn_pi_rademacherMeasure.measurable.aemeasurable
+  · exact (Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ =>
+      (hc _).comp (by fun_prop))).aestronglyMeasurable
+
 /-- **A restricted Boltzmann machine with visible signs is an Ising perceptron.** Let the visible
 units be `N` uniform signs, let the couplings be `β N^{-1/2} x a i`, and let `exp (β y t)` be
 integrable for the law `μ ≠ 0` of a hidden unit, for all `y`. Then the free energy is that of the
@@ -136,21 +166,10 @@ perceptron with the patterns `x a` and the activation `y ↦ log ∫ exp (β y t
 theorem bipartiteFreeEnergy_rademacherMeasure [SigmaFinite μ] [NeZero μ]
     (hμ : ∀ y, Integrable (fun h => Real.exp (β * y * h)) μ) (x : Fin M → Fin N → ℝ) :
     bipartiteFreeEnergy (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x) =
-      perceptronFreeEnergy (fun y => cgf id μ (β * y)) x := by
-  have e (s : Fin N → ℝ) (a : Fin M) : (((β / √N) • Matrix.of x) *ᵥ s) a =
-      β * ((fun i => (√(N : ℝ))⁻¹ * s i) ⬝ᵥ x a) := by
-    simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
-    ring
-  have hc : Measurable (cgf id μ) := measurable_cgf aemeasurable_id
-  rw [bipartiteFreeEnergy_eq_log_integral_cgf (.of_forall fun s a => by simpa only [e] using hμ _),
-    perceptronFreeEnergy_eq_log_integral_uniformOn,
-    ← measurePreserving_coe_uniformOn_pi_rademacherMeasure.map_eq, integral_map]
-  · simp only [e]
-  · exact measurePreserving_coe_uniformOn_pi_rademacherMeasure.measurable.aemeasurable
-  · exact (Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ =>
-      hc.comp (by fun_prop))).aestronglyMeasurable
+      perceptronFreeEnergy (fun y => cgf id μ (β * y)) x :=
+  bipartiteFreeEnergy_rademacherMeasure_eq_isingPatternFreeEnergy (Θ := Unit) (μ := fun _ => μ)
+    (x := fun a => ((), x a)) fun _ => hμ
+
 /-- If `exp (β² t² / 2)` is integrable, then so is `exp (β y t)` for all `y`, and the activation
 `y ↦ log ∫ exp (β y t) dμ(t)` satisfies the conditions of the Parisi formula. -/
 private theorem integrable_activation_of_integrable_exp_sq [NeZero μ]

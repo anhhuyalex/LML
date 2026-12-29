@@ -68,12 +68,20 @@ variable {f g : ℝ → ℝ} {α : ℝ} {N M : ℕ}
 
 /-! ### The free energy as a function of the activation -/
 
+/-- The free energy of a general energy as the logarithm of a mean over the uniform law on
+`{-1, 1}^N`. -/
+theorem isingPatternFreeEnergy_eq_log_integral_uniformOn {𝒳 : Type*} (U : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (x : Fin M → 𝒳) : isingPatternFreeEnergy U x =
+      Real.log (∫ σ, Real.exp (∑ a, U σ (x a)) ∂uniformOn (univ : Set (Fin N → ℤˣ))) := by
+  rw [TauCeti.Probability.integral_uniformOn_univ, isingPatternFreeEnergy_def]
+  simp
+
 /-- The free energy is the logarithm of a mean over uniformly distributed spins. -/
 theorem perceptronFreeEnergy_eq_log_integral_uniformOn (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
     perceptronFreeEnergy f x = Real.log (∫ σ, Real.exp (∑ a, f patternField[N, σ, x a])
       ∂uniformOn (univ : Set (Fin N → ℤˣ))) := by
-  rw [TauCeti.Probability.integral_uniformOn_univ, perceptronFreeEnergy_def]
-  simp
+  rw [perceptronFreeEnergy_eq_isingPatternFreeEnergy,
+    isingPatternFreeEnergy_eq_log_integral_uniformOn]
 
 /-- The free energy is convex in the activation, for fixed patterns. -/
 theorem convexOn_perceptronFreeEnergy (x : Fin M → Fin N → ℝ) :

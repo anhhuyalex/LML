@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 
@@ -161,32 +162,13 @@ end Cgf
 
 section Bounded
 
-/-- **The cumulant generating function of a bounded variable is bounded.** If `|X| ≤ C` and `μ` is
-a probability measure, then `|cgf X μ t| ≤ |t| C`. -/
+/-- **The cumulant generating function of a bounded variable is bounded.** If `|X| ≤ C` almost
+everywhere and `μ` is a probability measure, then `|cgf X μ t| ≤ |t| C`. -/
 theorem abs_cgf_le_mul_of_abs_le {μ : Measure α} [IsProbabilityMeasure μ] {X : α → ℝ} {C : ℝ}
-    (hX : AEMeasurable X μ) (hC : ∀ a, |X a| ≤ C) (t : ℝ) : |cgf X μ t| ≤ |t| * C := by
-  have hbd : ∀ a, |t * X a| ≤ |t| * C := fun a => by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hC a) (abs_nonneg _)
-  have hm : AEMeasurable (fun a => exp (t * X a)) μ := (hX.const_mul t).exp
-  have hint : Integrable (fun a => exp (t * X a)) μ :=
-    Integrable.of_bound hm.aestronglyMeasurable (exp (|t| * C)) (ae_of_all _ fun a => by
-      rw [Real.norm_of_nonneg (exp_pos _).le]
-      exact exp_le_exp.2 ((le_abs_self _).trans (hbd a)))
-  have hpos : 0 < mgf X μ t := mgf_pos' (NeZero.ne μ) hint
-  have hup : mgf X μ t ≤ exp (|t| * C) := by
-    have := integral_mono hint (integrable_const (exp (|t| * C))) fun a =>
-      exp_le_exp.2 ((le_abs_self _).trans (hbd a))
-    simpa [mgf] using this
-  have hlo : exp (-(|t| * C)) ≤ mgf X μ t := by
-    have := integral_mono (integrable_const (exp (-(|t| * C)))) hint fun a =>
-      exp_le_exp.2 (by linarith [neg_abs_le (t * X a), hbd a])
-    simpa [mgf] using this
-  rw [cgf, abs_le]
-  constructor
-  · calc -(|t| * C) = Real.log (exp (-(|t| * C))) := (Real.log_exp _).symm
-      _ ≤ _ := Real.log_le_log (exp_pos _) hlo
-  · calc Real.log (mgf X μ t) ≤ Real.log (exp (|t| * C)) := Real.log_le_log hpos hup
-      _ = _ := Real.log_exp _
+    (hX : AEMeasurable X μ) (hC : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) : |cgf X μ t| ≤ |t| * C := by
+  have hC0 : 0 ≤ C := hC.exists.elim fun a ha => (abs_nonneg _).trans ha
+  have h := (lipschitzWith_cgf_of_ae_abs_le (B := ⟨C, hC0⟩) hX hC).dist_le_mul t 0
+  rwa [cgf_zero, Real.dist_eq, Real.dist_eq, sub_zero, sub_zero, mul_comm] at h
 
 end Bounded
 

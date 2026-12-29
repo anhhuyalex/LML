@@ -73,7 +73,7 @@ theorem abs_replicaFreeEnergy_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} 
     isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm ω).aemeasurable
       (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
   have h := abs_cgf_le_mul_of_abs_le (X := fun σ : ι → κ → ℝ => ∑ i, ∏ l, f l (σ i l))
-    (Measurable.aemeasurable (by fun_prop)) hXb (μ := (Measure.pi fun _ : ι =>
+    (Measurable.aemeasurable (by fun_prop)) (ae_of_all _ hXb) (μ := (Measure.pi fun _ : ι =>
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted (replicaEnergy p θ ω)) x
   have hDn := pow_card_nonneg_of_abs_le hb
   rw [abs_of_nonneg hx] at h

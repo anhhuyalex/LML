@@ -5,138 +5,112 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import Mathlib.Algebra.BigOperators.Fin
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.Covariance
 
 /-!
-# Reindexing and marginals of replica Gibbs averages
+# Powers of a covariance through independent replicas
 
-An `R`-replica Gibbs average is an integral against the product `Measure.pi` of copies of
-`Measure.count.tilted f`. Relabelling the replicas leaves it unchanged, and a function of two
-distinct replicas integrates to the two-replica average.
+Let `a` and `b` be square-integrable functions for a probability measure `μ`, with the covariance
+`C = ⟨a b⟩ - ⟨a⟩⟨b⟩`. For two replicas the average of `(a(σ¹) - a(σ²))(b(σ¹) - b(σ²))` is `2 C`
+(`integral_pi_sub_mul_sub_eq_two_mul_covariance`). Independent pairs of replicas give the powers of
+the covariance.
 
-For any probability measure `μ` on a finite set and real coordinates `φ_i`, section `Coordinates`
-computes the replica averages of coordinate differences in terms of the covariance
-`C_ij = ⟨φ_iφ_j⟩ - ⟨φ_i⟩⟨φ_j⟩`: `integral_two_replicas_coord_cov` (two replicas, `2 C_ij`),
-`integral_four_replicas_cov_sq` (`4 C_ij²`) and `integral_two_mul_replicas_cov_pow` /
-`cov_pow_eq_two_inv_pow_mul_integral` (`2k` replicas, Talagrand Eq. (1.349)). The spin case is
-`μ = count.tilted A` on `Fin M → ℤˣ` and `φ i x = x i`.
+## Main results
+
+* `integral_four_replicas_cov_sq`: two pairs give `4 C²`.
+* `integral_two_mul_replicas_cov_pow`, `cov_pow_eq_two_inv_pow_mul_integral`: `k` pairs give
+  `(2 C)^k`, Talagrand Eq. (1.349).
+
+In the book `μ` is a Gibbs measure on `Fin M → ℤˣ`, and `a` and `b` are two spins.
 -/
 
 @[expose] public section
 
-open Finset
+open Finset ProbabilityTheory
 
 namespace MeasureTheory
 
-variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-
-section Coordinates
-
-/-! ### Replica averages of coordinate differences
-
-`μ` is a probability measure on a finite set `Ω` (in the book the Gibbs measure `count.tilted A`
-on `Fin M → ℤˣ`) and `φ_i : Ω → ℝ` are real coordinates (the spins `σ_i`). -/
-
-variable {Ω ι : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω] [Finite Ω]
-  (μ : Measure Ω) [IsProbabilityMeasure μ] (φ : ι → Ω → ℝ)
-
-/-- **Two replicas and a covariance:** `⟨(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ²))⟩ = 2 C_ij`, where
-`C_ij = ⟨φ_iφ_j⟩ - ⟨φ_i⟩⟨φ_j⟩`. -/
-theorem integral_two_replicas_coord_cov (i j : ι) :
-    ∫ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))
-        ∂(Measure.pi fun _ : Fin 2 => μ) =
-      2 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) := by
-  rw [integral_pi_fin_two μ fun x y => (φ i x - φ i y) * (φ j x - φ j y)]
-  simp only [sub_mul, mul_sub, integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_const_mul, integral_mul_const, integral_const, probReal_univ, one_smul]
-  ring
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] {a b : Ω → ℝ}
 
 /-- **Four replicas and a covariance:** the average over four independent replicas of
-`(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ²))(φ_i(σ³) - φ_i(σ⁴))(φ_j(σ³) - φ_j(σ⁴))` is `4 C_ij²` (the
-identity behind Corollary 1.8.6). -/
-theorem integral_four_replicas_cov_sq (i j : ι) :
-    ∫ τ : Fin 4 → Ω, ((φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))) *
-        ((φ i (τ 2) - φ i (τ 3)) * (φ j (τ 2) - φ j (τ 3))) ∂(Measure.pi fun _ : Fin 4 => μ) =
-      4 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) ^ 2 := by
+`(a(σ¹) - a(σ²))(b(σ¹) - b(σ²))(a(σ³) - a(σ⁴))(b(σ³) - b(σ⁴))` is `4 C²`, where `C` is the
+covariance of the square-integrable functions `a` and `b` (the identity behind Corollary 1.8.6). -/
+theorem integral_four_replicas_cov_sq (ha : MemLp a 2 μ) (hb : MemLp b 2 μ) :
+    ∫ τ : Fin 4 → Ω, ((a (τ 0) - a (τ 1)) * (b (τ 0) - b (τ 1))) *
+        ((a (τ 2) - a (τ 3)) * (b (τ 2) - b (τ 3))) ∂(Measure.pi fun _ : Fin 4 => μ) =
+      4 * ((∫ x, a x * b x ∂μ) - (∫ x, a x ∂μ) * ∫ x, b x ∂μ) ^ 2 := by
   have h4 := integral_pi_fin_add_mul μ 2 2
-    (fun ρ : Fin 2 → Ω => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1)))
-    (fun ρ : Fin 2 → Ω => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1)))
-  rw [integral_two_replicas_coord_cov μ φ i j] at h4
-  exact h4.trans (by ring)
+    (fun ρ : Fin 2 → Ω => (a (ρ 0) - a (ρ 1)) * (b (ρ 0) - b (ρ 1)))
+    (fun ρ : Fin 2 → Ω => (a (ρ 0) - a (ρ 1)) * (b (ρ 0) - b (ρ 1)))
+  rw [integral_pi_sub_mul_sub_eq_two_mul_covariance (by decide) μ ha hb,
+    covariance_eq_sub ha hb] at h4
+  exact h4.trans (by simp only [Pi.mul_apply]; ring)
 
-/-- **2k replicas and a covariance power (Talagrand Eq. (1.349)):** the average over $2k$
-independent replicas of
-$\prod_{w < k} (\varphi_i(\sigma^{2w}) - \varphi_i(\sigma^{2w+1}))
-(\varphi_j(\sigma^{2w}) - \varphi_j(\sigma^{2w+1}))$ is $(2 C_{ij})^k$. -/
-theorem integral_two_mul_replicas_cov_pow (k : ℕ) (i j : ι) :
+/-- **`2k` replicas and a covariance power (Talagrand Eq. (1.349)):** the average over `2k`
+independent replicas of `∏ w < k, (a(σ^{2w}) - a(σ^{2w+1})) (b(σ^{2w}) - b(σ^{2w+1}))` is `(2 C)^k`,
+where `C` is the covariance of the square-integrable functions `a` and `b`. -/
+theorem integral_two_mul_replicas_cov_pow (ha : MemLp a 2 μ) (hb : MemLp b 2 μ) (k : ℕ) :
     ∫ ρ : Fin (2 * k) → Ω,
         (∏ w : Fin k,
-          (φ i (ρ ⟨2 * w.val, by omega⟩) - φ i (ρ ⟨2 * w.val + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * w.val, by omega⟩) - φ j (ρ ⟨2 * w.val + 1, by omega⟩)))
+          (a (ρ ⟨2 * w.val, by omega⟩) - a (ρ ⟨2 * w.val + 1, by omega⟩)) *
+          (b (ρ ⟨2 * w.val, by omega⟩) - b (ρ ⟨2 * w.val + 1, by omega⟩)))
         ∂(Measure.pi fun _ : Fin (2 * k) => μ) =
-      (2 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ)) ^ k := by
+      (2 * ((∫ x, a x * b x ∂μ) - (∫ x, a x ∂μ) * ∫ x, b x ∂μ)) ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    let b : (Fin 2 → Ω) → ℝ := fun ρ => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1))
+    let B : (Fin 2 → Ω) → ℝ := fun ρ => (a (ρ 0) - a (ρ 1)) * (b (ρ 0) - b (ρ 1))
     let F : (Fin (2 * k) → Ω) → ℝ := fun ρ =>
       ∏ w : Fin k,
-        (φ i (ρ ⟨2 * w.val, by omega⟩) - φ i (ρ ⟨2 * w.val + 1, by omega⟩)) *
-        (φ j (ρ ⟨2 * w.val, by omega⟩) - φ j (ρ ⟨2 * w.val + 1, by omega⟩))
+        (a (ρ ⟨2 * w.val, by omega⟩) - a (ρ ⟨2 * w.val + 1, by omega⟩)) *
+        (b (ρ ⟨2 * w.val, by omega⟩) - b (ρ ⟨2 * w.val + 1, by omega⟩))
     have h_nat0 : (⟨2 * k, by omega⟩ : Fin (2 * k + 2)) = Fin.natAdd (2 * k) 0 := by
       ext; simp [Fin.natAdd]
     have h_nat1 : (⟨2 * k + 1, by omega⟩ : Fin (2 * k + 2)) = Fin.natAdd (2 * k) 1 := by
       ext; simp [Fin.natAdd]
     have hprod (ρ : Fin (2 * k + 2) → Ω) :
         (∏ w : Fin (k + 1),
-          (φ i (ρ ⟨2 * w.val, by omega⟩) - φ i (ρ ⟨2 * w.val + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * w.val, by omega⟩) - φ j (ρ ⟨2 * w.val + 1, by omega⟩))) =
-        F (fun a => ρ (Fin.castAdd 2 a)) * b (fun c => ρ (Fin.natAdd (2 * k) c)) := by
+          (a (ρ ⟨2 * w.val, by omega⟩) - a (ρ ⟨2 * w.val + 1, by omega⟩)) *
+          (b (ρ ⟨2 * w.val, by omega⟩) - b (ρ ⟨2 * w.val + 1, by omega⟩))) =
+        F (fun a => ρ (Fin.castAdd 2 a)) * B (fun c => ρ (Fin.natAdd (2 * k) c)) := by
       rw [Fin.prod_univ_castSucc]
-      have hb : (φ i (ρ ⟨2 * (Fin.last k).val, by omega⟩) -
-            φ i (ρ ⟨2 * (Fin.last k).val + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * (Fin.last k).val, by omega⟩) -
-            φ j (ρ ⟨2 * (Fin.last k).val + 1, by omega⟩)) =
-          b (fun c => ρ (Fin.natAdd (2 * k) c)) := by
-        simp only [Fin.val_last, b, h_nat0, h_nat1]
-      rw [hb]
+      have hB : (a (ρ ⟨2 * (Fin.last k).val, by omega⟩) -
+            a (ρ ⟨2 * (Fin.last k).val + 1, by omega⟩)) *
+          (b (ρ ⟨2 * (Fin.last k).val, by omega⟩) -
+            b (ρ ⟨2 * (Fin.last k).val + 1, by omega⟩)) =
+          B (fun c => ρ (Fin.natAdd (2 * k) c)) := by
+        simp only [Fin.val_last, B, h_nat0, h_nat1]
+      rw [hB]
       rfl
     change (∫ ρ : Fin (2 * k + 2) → Ω,
         (∏ w : Fin (k + 1),
-          (φ i (ρ ⟨2 * w.val, by omega⟩) - φ i (ρ ⟨2 * w.val + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * w.val, by omega⟩) - φ j (ρ ⟨2 * w.val + 1, by omega⟩)))
+          (a (ρ ⟨2 * w.val, by omega⟩) - a (ρ ⟨2 * w.val + 1, by omega⟩)) *
+          (b (ρ ⟨2 * w.val, by omega⟩) - b (ρ ⟨2 * w.val + 1, by omega⟩)))
         ∂(Measure.pi fun _ : Fin (2 * k + 2) => μ)) = _
     simp_rw [hprod]
-    rw [integral_pi_fin_add_mul μ (2 * k) 2 F b, ih]
-    simp only [b]
-    rw [integral_two_replicas_coord_cov μ φ i j]
+    rw [integral_pi_fin_add_mul μ (2 * k) 2 F B, ih]
+    simp only [B]
+    rw [integral_pi_sub_mul_sub_eq_two_mul_covariance (by decide) μ ha hb, covariance_eq_sub ha hb]
+    simp only [Pi.mul_apply]
     ring
 
-/-- **Covariance power as a 2k-replica average (Talagrand Eq. (1.349)):**
-$C_{ij}^k$ equals $2^{-k}$ times the average over $2k$ independent replicas of
-$\prod_{w < k} (\varphi_i(\sigma^{2w}) - \varphi_i(\sigma^{2w+1}))
-(\varphi_j(\sigma^{2w}) - \varphi_j(\sigma^{2w+1}))$. -/
-theorem cov_pow_eq_two_inv_pow_mul_integral (k : ℕ) (i j : ι) :
-    ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) ^ k =
+/-- **Covariance power as a `2k`-replica average (Talagrand Eq. (1.349)):** the `k`-th power of the
+covariance of the square-integrable functions `a` and `b` is `2^{-k}` times the average over `2k`
+independent replicas of `∏ w < k, (a(σ^{2w}) - a(σ^{2w+1})) (b(σ^{2w}) - b(σ^{2w+1}))`. -/
+theorem cov_pow_eq_two_inv_pow_mul_integral (ha : MemLp a 2 μ) (hb : MemLp b 2 μ) (k : ℕ) :
+    ((∫ x, a x * b x ∂μ) - (∫ x, a x ∂μ) * ∫ x, b x ∂μ) ^ k =
     (2 : ℝ)⁻¹ ^ k *
       ∫ ρ : Fin (2 * k) → Ω,
         (∏ w : Fin k,
-          (φ i (ρ ⟨2 * w.val, by omega⟩) - φ i (ρ ⟨2 * w.val + 1, by omega⟩)) *
-          (φ j (ρ ⟨2 * w.val, by omega⟩) - φ j (ρ ⟨2 * w.val + 1, by omega⟩)))
+          (a (ρ ⟨2 * w.val, by omega⟩) - a (ρ ⟨2 * w.val + 1, by omega⟩)) *
+          (b (ρ ⟨2 * w.val, by omega⟩) - b (ρ ⟨2 * w.val + 1, by omega⟩)))
         ∂(Measure.pi fun _ : Fin (2 * k) => μ) := by
-  rw [integral_two_mul_replicas_cov_pow μ φ k i j, mul_pow, ← mul_assoc, ← mul_pow]
+  rw [integral_two_mul_replicas_cov_pow μ ha hb k, mul_pow, ← mul_assoc, ← mul_pow]
   norm_num
-
-end Coordinates
 
 end MeasureTheory
