@@ -394,6 +394,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.MayerExpansion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion

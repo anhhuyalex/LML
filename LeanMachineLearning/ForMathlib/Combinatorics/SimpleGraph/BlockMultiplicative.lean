@@ -92,7 +92,7 @@ private lemma IsBlockMultiplicative.petals (hw : IsBlockMultiplicative w) {V ι 
     rw [hunion, h, ih, prod_insert hj, mul_assoc, mul_comm (W (B j))]
 
 /-- Two partitions into connected sets with no edge between different parts are equal. -/
-private lemma finpartition_eq_of_connected {V : Type*} [Fintype V] [DecidableEq V]
+theorem finpartition_eq_of_connected {V : Type*} [Fintype V] [DecidableEq V]
     {H : SimpleGraph V} {P Q : Finpartition (univ : Finset V)}
     (hP : ∀ a b, H.Adj a b → P.part a = P.part b) (hPc : ∀ B ∈ P.parts, (H.induce ↑B).Connected)
     (hQ : ∀ a b, H.Adj a b → Q.part a = Q.part b) (hQc : ∀ B ∈ Q.parts, (H.induce ↑B).Connected) :

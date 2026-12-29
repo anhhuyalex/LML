@@ -2803,3 +2803,20 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   the edges are the disjoint union of the edges of the sides.
 \end{proof}
 
+\begin{theorem}[The Mayer expansion of a finite gas]
+  \label{thm:mayer_expansion_gas}
+  \lean{SimpleGraph.sum_eq_sum_finpartition, SimpleGraph.sum_prod_edgeSet_eq_prod_one_add, SimpleGraph.egf_mayer_eq_exp}
+  \leanok
+  Let $\Lambda$ be a finite set, $u : \Lambda \to R$ activities and $f$ a weight of unordered pairs,
+  in a commutative $\mathbb{Q}$-algebra $R$, and put
+  $W(G) = \sum_{x : V \to \Lambda} \prod_{v \in V} u(x_v) \prod_{\{a, b\} \in G} f(x_a, x_b)$. Then
+  \[ \sum_{n \ge 0} \frac{z^n}{n!} \sum_{G \text{ on } [n]} W(G)
+     = \exp \Bigl( \sum_{n \ge 1} \frac{z^n}{n!} \sum_{G \text{ connected on } [n]} W(G) \Bigr), \]
+  and $\sum_{G \text{ on } V} \prod_{e \in G} f_e = \prod_{e \subset V, |e| = 2} (1 + f_e)$
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13).
+\end{theorem}
+\begin{proof}\leanok
+  A graph is a partition of its vertices, its components, with a connected graph on each part, and
+  $W$ is multiplicative over the parts. This is the exponential formula for set partitions.
+\end{proof}
+
