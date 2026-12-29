@@ -6,10 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Adding one spin to the random field Ising model

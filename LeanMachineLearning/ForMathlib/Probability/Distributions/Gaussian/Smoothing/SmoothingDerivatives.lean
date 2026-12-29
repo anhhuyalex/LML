@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Relative derivative bounds for Gaussian smoothing

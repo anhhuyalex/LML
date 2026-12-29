@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Concentration of the fit error of a Gaussian regression
@@ -37,7 +45,7 @@ public section
 
 namespace LinearRegression.DoubleDescent
 
-open MeasureTheory ProbabilityTheory Matrix NTK
+open MeasureTheory ProbabilityTheory Matrix
 open scoped Matrix
 
 /-- **Quadratic form of the inverse Gram matrix in a fixed direction.** For a unit vector `u`,

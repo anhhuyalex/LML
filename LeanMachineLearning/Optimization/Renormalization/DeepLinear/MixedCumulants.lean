@@ -5,9 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 
 /-!
 # Third cumulants of the kernels of deep linear networks

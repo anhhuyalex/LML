@@ -5,19 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
-public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
+import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
 /-!
 # Almost sure convergence of the perceptron free energy for all activation functions at once
 
-Let the patterns with index `N` be `M N` independent vectors with a law `ν N` on `ℝ^N`, for all `N`
+Let the patterns with index `N` be `M N` independent vectors with laws `ν N a` on `ℝ^N`, for all `N`
 on one probability space and with any dependence between different `N`. If `M N / N → α` and the
 mean free energy per spin converges to the variational value `𝒫 g α` for every bounded continuous
 `g`, then, on one event of probability one, the free energy per spin itself converges to `𝒫 g α` for
@@ -49,17 +51,17 @@ open scoped NNReal ENNReal
 namespace SpinGlasses
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {M : ℕ → ℕ} {α K : ℝ} {f : ℝ → ℝ}
-  {ν : ∀ N, Measure (Fin N → ℝ)} [∀ N, IsProbabilityMeasure (ν N)]
+  {ν : ∀ N, Fin (M N) → Measure (Fin N → ℝ)} [∀ N a, IsProbabilityMeasure (ν N a)]
   {X : ∀ N, Ω → Fin (M N) → Fin N → ℝ}
 
 /-- **The free energy per spin converges almost surely** if its mean converges, for a bounded
-activation function and independent patterns with any law. The patterns for different `N` may have
+activation function and independent patterns with any laws. The patterns for different `N` may have
 any joint law. -/
-theorem ae_tendsto_perceptronFreeEnergy (hX : ∀ N, HasLaw (X N) (Measure.pi fun _ => ν N) P)
+theorem ae_tendsto_perceptronFreeEnergy (hX : ∀ N, HasLaw (X N) (Measure.pi (ν N)) P)
     (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {L : ℝ}
     (hlim : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
-      ∂(Measure.pi fun _ : Fin (M N) => ν N)) atTop (𝓝 L)) :
+      ∂(Measure.pi (ν N))) atTop (𝓝 L)) :
     ∀ᵐ ω ∂P, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * perceptronFreeEnergy f (X N ω)) atTop (𝓝 L) := by
   have hα : 0 ≤ α := ge_of_tendsto' hM fun N => by positivity
   have hv0 (N : ℕ) : 0 ≤ (M N : ℝ) * K ^ 2 := by positivity
@@ -67,9 +69,9 @@ theorem ae_tendsto_perceptronFreeEnergy (hX : ∀ N, HasLaw (X N) (Measure.pi fu
   refine ae_tendsto_div_of_hasSubgaussianMGF_sub (C := (α + 1) * K ^ 2)
     (v := fun N => ((M N : ℝ) * K ^ 2).toNNReal) (.of_forall fun N => ?_) ?_ (fun c hc => ?_) hlim
   · refine .of_map (X := fun x => perceptronFreeEnergy f x - ∫ y, perceptronFreeEnergy f y
-      ∂Measure.pi fun _ : Fin (M N) => ν N) (hX N).aemeasurable ?_
+      ∂Measure.pi (ν N)) (hX N).aemeasurable ?_
     rw [(hX N).map_eq]
-    exact hasSubgaussianMGF_perceptronFreeEnergy_sub_integral (M N) (ν N) hf hK
+    exact hasSubgaussianMGF_perceptronFreeEnergy_sub_integral (ν N) hf hK
       (Real.coe_toNNReal _ (hv0 N)).ge
   · filter_upwards [hM.eventually_le_const (lt_add_one α), eventually_gt_atTop 0] with N hN hN0
     rw [div_le_iff₀ (Nat.cast_pos.2 hN0)] at hN
@@ -80,10 +82,10 @@ theorem ae_tendsto_perceptronFreeEnergy (hX : ∀ N, HasLaw (X N) (Measure.pi fu
 /-- **The free energy per spin converges for all bounded continuous activation functions on one
 event of probability one,** if its mean converges to the variational value for each of them. -/
 theorem ae_forall_tendsto_perceptronFreeEnergy
-    (hX : ∀ N, HasLaw (X N) (Measure.pi fun _ => ν N) P)
+    (hX : ∀ N, HasLaw (X N) (Measure.pi (ν N)) P)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     (hlim : ∀ g : ℝ →ᵇ ℝ, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy g x
-      ∂(Measure.pi fun _ : Fin (M N) => ν N)) atTop (𝓝 (perceptronParisiValue g α))) :
+      ∂(Measure.pi (ν N))) atTop (𝓝 (perceptronParisiValue g α))) :
     ∀ᵐ ω ∂P, ∀ g : ℝ →ᵇ ℝ, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * perceptronFreeEnergy g (X N ω)) atTop
       (𝓝 (perceptronParisiValue g α)) := by
   have hα : 0 ≤ α := ge_of_tendsto' hM fun N => by positivity
@@ -107,10 +109,11 @@ theorem ae_forall_tendsto_perceptronFreeEnergy
 /-- **The exponential moment of the free energy:** if the exponential moment of the activation
 function at the field of one pattern is at most `C` for every spin configuration, then the
 exponential of the free energy of `M` independent patterns has a mean of at most `C ^ M`. -/
-theorem lintegral_exp_perceptronFreeEnergy_le {N : ℕ} (M : ℕ) (ν : Measure (Fin N → ℝ))
-    [IsProbabilityMeasure ν] (hf : Measurable f) {C : ℝ≥0∞}
-    (hC : ∀ σ : Fin N → ℤˣ, ∫⁻ y, ENNReal.ofReal (Real.exp (f patternField[N, σ, y])) ∂ν ≤ C) :
-    ∫⁻ x, ENNReal.ofReal (Real.exp (perceptronFreeEnergy f x)) ∂(Measure.pi fun _ : Fin M => ν) ≤
+theorem lintegral_exp_perceptronFreeEnergy_le {N M : ℕ} (ν : Fin M → Measure (Fin N → ℝ))
+    [∀ a, IsProbabilityMeasure (ν a)] (hf : Measurable f) {C : ℝ≥0∞}
+    (hC : ∀ a (σ : Fin N → ℤˣ),
+      ∫⁻ y, ENNReal.ofReal (Real.exp (f patternField[N, σ, y])) ∂ν a ≤ C) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (perceptronFreeEnergy f x)) ∂Measure.pi ν ≤
       C ^ M := by
   have hm (σ : Fin N → ℤˣ) : Measurable fun y => ENNReal.ofReal (Real.exp
       (f patternField[N, σ, y])) :=
@@ -125,16 +128,16 @@ theorem lintegral_exp_perceptronFreeEnergy_le {N : ℕ} (M : ℕ) (ν : Measure 
   rw [lintegral_lintegral_swap (measurable_from_prod_countable_left fun σ =>
     Finset.measurable_prod _ fun a _ => (hm σ).comp (measurable_pi_apply a)).aemeasurable]
   refine (lintegral_mono (g := fun _ => C ^ M) fun σ => ?_).trans_eq (by simp)
-  rw [TauCeti.lintegral_fintype_prod_eq_prod (fun _ : Fin M => ν) fun _ => hm σ]
-  exact (Finset.prod_le_prod fun _ _ => hC σ).trans_eq (by simp)
+  rw [TauCeti.lintegral_fintype_prod_eq_prod ν fun _ => hm σ]
+  exact (Finset.prod_le_prod fun a _ => hC a σ).trans_eq (by simp)
 
 /-- **Almost surely the free energy is eventually at most `(c + 1) M`,** if the exponential moment
 of the activation function at the field of one pattern is at most `exp c`, uniformly in `N` and in
 the spin configuration. The activation function need not be bounded. -/
-theorem ae_eventually_perceptronFreeEnergy_le (hX : ∀ N, HasLaw (X N) (Measure.pi fun _ => ν N) P)
+theorem ae_eventually_perceptronFreeEnergy_le (hX : ∀ N, HasLaw (X N) (Measure.pi (ν N)) P)
     (hf : Measurable f) (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    {c : ℝ} (hc : ∀ᶠ N in atTop, ∀ σ : Fin N → ℤˣ,
-      ∫⁻ y, ENNReal.ofReal (Real.exp (f patternField[N, σ, y])) ∂ν N ≤
+    {c : ℝ} (hc : ∀ᶠ N in atTop, ∀ a (σ : Fin N → ℤˣ),
+      ∫⁻ y, ENNReal.ofReal (Real.exp (f patternField[N, σ, y])) ∂ν N a ≤
         ENNReal.ofReal (Real.exp c)) :
     ∀ᵐ ω ∂P, ∀ᶠ N in atTop, perceptronFreeEnergy f (X N ω) ≤ (c + 1) * M N := by
   have hprob : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure_iff.2 inferInstance
@@ -151,17 +154,17 @@ theorem ae_eventually_perceptronFreeEnergy_le (hX : ∀ N, HasLaw (X N) (Measure
     measurableSet_le measurable_const hF
   refine ENNReal.toReal_le_of_le_ofReal (Real.exp_pos _).le ?_
   calc P (X N ⁻¹' {x | (c + 1) * M N ≤ perceptronFreeEnergy f x})
-      = (Measure.pi fun _ : Fin (M N) => ν N) {x | (c + 1) * M N ≤ perceptronFreeEnergy f x} := by
+      = (Measure.pi (ν N)) {x | (c + 1) * M N ≤ perceptronFreeEnergy f x} := by
         rw [← (hX N).map_eq, Measure.map_apply_of_aemeasurable (hX N).aemeasurable hs]
-    _ ≤ (Measure.pi fun _ : Fin (M N) => ν N) {x | ENNReal.ofReal (Real.exp ((c + 1) * M N)) ≤
+    _ ≤ (Measure.pi (ν N)) {x | ENNReal.ofReal (Real.exp ((c + 1) * M N)) ≤
           ENNReal.ofReal (Real.exp (perceptronFreeEnergy f x))} := measure_mono fun x hx =>
         mem_ofPred.2 (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (mem_ofPred.1 hx)))
     _ ≤ (∫⁻ x, ENNReal.ofReal (Real.exp (perceptronFreeEnergy f x))
-          ∂(Measure.pi fun _ : Fin (M N) => ν N)) / ENNReal.ofReal (Real.exp ((c + 1) * M N)) :=
+          ∂(Measure.pi (ν N))) / ENNReal.ofReal (Real.exp ((c + 1) * M N)) :=
         meas_ge_le_lintegral_div (by fun_prop) (by simp [Real.exp_pos]) ENNReal.ofReal_ne_top
     _ ≤ ENNReal.ofReal (Real.exp c) ^ M N / ENNReal.ofReal (Real.exp ((c + 1) * M N)) := by
         gcongr
-        exact lintegral_exp_perceptronFreeEnergy_le (M N) (ν N) hf hN
+        exact lintegral_exp_perceptronFreeEnergy_le (ν N) hf hN
     _ = ENNReal.ofReal (Real.exp (-M N)) := by
         rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul,
           ← ENNReal.ofReal_div_of_pos (Real.exp_pos _), ← Real.exp_sub]

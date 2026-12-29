@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization
+import LeanMachineLearning.Optimization.NTK.Initialization
+public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
 
 /-!
 # Peripheral initialization API

@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionFluctuation
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionFluctuation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 
 /-!
 # The general Gibbs fluctuation principle (Talagrand, Theorem 1.7.11): the Taylor step

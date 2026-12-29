@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+public import Mathlib.Analysis.Complex.Trigonometric
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Dependence of the positive root of `m = tanh (β m + h)` on the field

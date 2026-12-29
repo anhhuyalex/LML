@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Guerra's interpolation at fixed magnetization

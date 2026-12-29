@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence

@@ -5,8 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The smoothed Gibbs mass of a region around a signed center

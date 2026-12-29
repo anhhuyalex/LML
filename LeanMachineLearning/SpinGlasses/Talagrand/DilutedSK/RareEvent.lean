@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The diluted SK model: the rare event of the cavity argument

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
 public import TauCeti.Analysis.Convex.ContinuousFDeriv
+public import Mathlib.Probability.Moments.Basic
 
 /-!
 # The random energy model with a general large deviation function
@@ -68,11 +70,9 @@ theorem measureReal_pi_le_log_sum_exp_le {ι : Type*} [Fintype ι] [Nonempty ι]
     intro x hx
     have hpos : 0 < ∑ i, exp (s * x i) := by positivity
     have h1 : (∑ i, exp (s * x i)) ^ (r / s) ≤ ∑ i, exp (r * x i) := by
-      refine (rpow_sum_le_sum_rpow univ (fun i _ => (exp_pos (s * x i)).le) (div_pos hr hs)
+      refine (Finset.univ.rpow_sum_exp_le_sum_exp_mul _ (div_pos hr hs)
         ((div_le_one hs).2 hrs)).trans_eq (Finset.sum_congr rfl fun i _ => ?_)
-      rw [← exp_mul]
-      congr 1
-      field_simp
+      rw [← mul_assoc, div_mul_cancel₀ r hs.ne']
     refine le_trans ?_ h1
     rw [rpow_def_of_pos hpos, mul_comm]
     exact exp_le_exp.2 (mul_le_mul_of_nonneg_right hx (div_pos hr hs).le)

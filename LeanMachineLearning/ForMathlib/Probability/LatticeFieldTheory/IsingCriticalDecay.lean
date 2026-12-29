@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingInfrared
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingTorusComparison
 import LeanMachineLearning.ForMathlib.Analysis.LatticeSum

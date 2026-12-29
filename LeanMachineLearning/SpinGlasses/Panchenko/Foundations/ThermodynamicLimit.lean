@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import Mathlib.Topology.Order.OrderClosed
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Monotonicity in the temperature and the zero-temperature limit

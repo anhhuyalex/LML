@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 
 /-!
 # The second moment of the auxiliary V-statistics field

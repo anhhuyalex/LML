@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDropletDegree
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv

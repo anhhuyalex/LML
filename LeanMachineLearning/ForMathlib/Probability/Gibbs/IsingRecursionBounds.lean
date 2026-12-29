@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Magnetizations of a ferromagnet between two tree recursions

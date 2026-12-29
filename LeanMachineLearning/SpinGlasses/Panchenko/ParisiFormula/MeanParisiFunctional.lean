@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # The mean Parisi functional for a random terminal function

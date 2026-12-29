@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Theorem 1: exact finite-width conditional normality

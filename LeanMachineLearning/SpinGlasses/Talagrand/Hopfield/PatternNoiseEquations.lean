@@ -8,6 +8,9 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternEntryIntegrationByParts
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
 
 /-!
 # The mean square magnetization along one pattern of the Hopfield model

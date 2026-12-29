@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
+import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
+import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # Exchangeability of the spins in the perceptron

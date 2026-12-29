@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The overlap array: positive semidefiniteness and exchangeability (Panchenko §1.3, Eq. (1.74))

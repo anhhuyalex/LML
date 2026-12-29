@@ -7,14 +7,20 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps as functions of the disorder

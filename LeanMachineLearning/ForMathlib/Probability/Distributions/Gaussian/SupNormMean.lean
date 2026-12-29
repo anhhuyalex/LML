@@ -10,6 +10,10 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.IidLogSumExp
 import TauCeti.Probability.Moments.SubGaussian.Maximum
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import Mathlib.CategoryTheory.Category.Basic
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The mean of the largest absolute value of independent Gaussians

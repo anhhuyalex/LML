@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
+public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 
 /-!
 # Moments of deep linear networks when the depth and the width grow

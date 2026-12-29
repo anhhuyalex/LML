@@ -5,13 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 
 /-!
 # Fluctuations of order `K / N` of the overlaps for the localized Gibbs measure

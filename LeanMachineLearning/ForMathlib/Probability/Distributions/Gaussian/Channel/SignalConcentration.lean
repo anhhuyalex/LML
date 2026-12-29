@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExpConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExpConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # Concentration for Gaussian signal channels

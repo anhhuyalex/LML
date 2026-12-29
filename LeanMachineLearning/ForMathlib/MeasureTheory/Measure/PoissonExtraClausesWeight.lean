@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # The expected weight of the extra clauses of a coupled Poisson number

@@ -5,17 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Prod
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 import TauCeti.MeasureTheory.Measure.Prod
 

@@ -6,10 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 
 /-!
 # The auxiliary V-statistics pressure against its limit (Talagrand (5.91) and (5.100))

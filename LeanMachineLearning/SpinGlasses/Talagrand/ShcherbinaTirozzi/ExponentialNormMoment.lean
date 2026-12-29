@@ -10,11 +10,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 
 /-!
 # Exponential moments of the self-overlap in the Shcherbina--Tirozzi model

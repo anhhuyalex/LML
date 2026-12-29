@@ -10,6 +10,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The external field of the Shcherbina-Tirozzi model as a shift

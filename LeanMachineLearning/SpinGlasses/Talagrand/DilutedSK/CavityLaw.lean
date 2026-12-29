@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # The cavity law `⟨Av ·⟩`: the Gibbs measure of the smaller system times free spins

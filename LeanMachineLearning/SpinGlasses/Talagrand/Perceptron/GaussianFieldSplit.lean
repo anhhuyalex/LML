@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Splitting off the last coordinate of a perceptron field

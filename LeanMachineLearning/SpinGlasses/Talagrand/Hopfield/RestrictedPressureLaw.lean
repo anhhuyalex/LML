@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The restricted pressures `S(k, τ)` have a common law

@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Calculus.FDeriv.Extend
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
@@ -18,6 +19,15 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 
 /-!
 # Gibbs averages and free energies as functions of the covariance
@@ -270,9 +280,9 @@ theorem concaveOn_integral_log_sum_exp_sub_of_covariance (hC : C.PosSemidef)
       ⟨_, fun _ => rfl⟩
   have hDle : ∀ t, |D t| ≤ 2 * κ := fun t => by
     have := (hZ t).isProbabilityMeasure
-    have h1 := norm_integral_le_of_norm_le_const (μ := P t) (ae_of_all _ fun ω =>
+    have h1 := norm_integral_le_of_ae_norm_le (μ := P t) (ae_of_all _ fun ω =>
       (Real.norm_eq_abs _).trans_le (abs_integral_pi_count_tilted_le (fun a => Z t a ω + h a) hΦ))
-    rwa [probReal_univ, mul_one, Real.norm_eq_abs, ← hD] at h1
+    rwa [Real.norm_eq_abs, ← hD] at h1
   have hDsub : ∀ s t, |D t - D s| ≤ 20 * κ ^ 2 * |t ^ 2 - s ^ 2| := fun s t => by
     rw [hD, hD]
     refine (abs_integral_pi_count_tilted_sub_le_of_covariance (hZ s) (hZ t) (hZ0 s) (hZ0 t)

@@ -5,10 +5,15 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.DensityRepresentation
-public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.DensityRepresentation
+import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafPermutation
 
 /-!
 # A change of density on the leaves of a Ruelle cascade with marks

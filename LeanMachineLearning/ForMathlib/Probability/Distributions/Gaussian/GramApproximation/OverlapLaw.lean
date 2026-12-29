@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.BoundedContinuous
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.BoundedContinuous
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The mean free energy as a continuous functional of the law of the overlap array

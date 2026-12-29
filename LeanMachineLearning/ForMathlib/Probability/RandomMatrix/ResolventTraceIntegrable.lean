@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Measurability and integrability of resolvent traces of random Hermitian matrices

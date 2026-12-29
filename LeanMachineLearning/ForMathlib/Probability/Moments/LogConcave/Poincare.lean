@@ -9,9 +9,12 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Topology.Semicontinuity.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 
 /-!
 # Brascamp--Lieb Poincaré inequality

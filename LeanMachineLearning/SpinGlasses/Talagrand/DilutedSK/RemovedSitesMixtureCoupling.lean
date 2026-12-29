@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Proposition 6.4.4: replacing the magnetizations of the smaller system by i.i.d. variables
@@ -235,7 +237,7 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     (fun z hz x hx y hy => hlip _ (by rwa [hS]) x y hx hy)
     (fun n hn i _ => (lintegral_ofReal_sum_sum_ite_mem_blocks_le p A d ν hg
       (fun t => mul_nonneg (mul_nonneg zero_le_two (hS0 t)) (exp_pos _).le) n hn i).trans_eq hW)
-    νY _ hνY (Measure.ae_forall_pi_of_ae μ' hμ') hD).trans_eq ?_
+    νY _ hνY (Measure.ae_pi_of_ae fun _ => hμ') hD).trans_eq ?_
   rw [← hcnt.lintegral_comp (measurable_of_countable _), ← hcnt.measure_preimage
     hSm'.nullMeasurableSet, dilutedDisorder,
     ← measure_glueDisorder_const_mem_removedSitesBad p A _ d]

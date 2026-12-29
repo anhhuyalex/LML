@@ -5,12 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDisorderConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDisorderConcentration
 import TauCeti.Analysis.Matrix.L2OpNorm
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The Shcherbina--Tirozzi model: uniform-in-`t` overlap concentration along `ν_t` (Eq. (3.111))

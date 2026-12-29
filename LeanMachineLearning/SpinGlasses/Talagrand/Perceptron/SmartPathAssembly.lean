@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Assembling the derivative of the smart path (Propositions 2.2.3 and 5.2.2)

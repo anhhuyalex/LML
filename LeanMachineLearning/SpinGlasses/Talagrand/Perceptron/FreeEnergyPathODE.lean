@@ -5,10 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureOfField
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The derivative of the centered moments of the free energy along `s`

@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The average `⟨Av ℰ⟩_X` for a finite set of terms, and its expected logarithm

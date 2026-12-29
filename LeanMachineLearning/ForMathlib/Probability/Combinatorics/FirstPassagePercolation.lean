@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+public import Mathlib.Probability.Distributions.Bernoulli
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
 # Fluctuations of first passage times

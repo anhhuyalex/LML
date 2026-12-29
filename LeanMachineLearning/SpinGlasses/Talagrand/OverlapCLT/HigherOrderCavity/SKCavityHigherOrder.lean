@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Analysis.Real.Sqrt
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityTaylor
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)
@@ -75,7 +83,9 @@ theorem sk_cavity_dev_even_moment_shift_le
   simp only [(even_two_mul k).pow_abs] at hpt
   have hm := hK β h q hx N
   rw [← integral_congr_ae (ae_of_all _ fun g =>
-    integral_pi_count_tilted_pair hxy (E g) fun a b => D a b ^ (2 * k))] at hm
+    integral_pi_pair_eq_of_aestronglyMeasurable (Measure.count.tilted (E g)) hxy
+      (zero_ne_one' (Fin 2)) (fun a b => D a b ^ (2 * k))
+      (measurable_of_finite _).aestronglyMeasurable)] at hm
   have hsum := integral_gibbs_finset_sum (R := R) _ E hE univ
     (fun _ : Bool => (2 : ℝ) ^ (2 * k - 1)) fun b σ =>
     if b then D (σ x) (σ y) ^ (2 * k) else ((L + 1) / ((N : ℝ) + 1)) ^ (2 * k)

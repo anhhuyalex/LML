@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import TauCeti.MeasureTheory.OptimalTransport.Chain
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Completeness of the transport cost and the Banach fixed-point theorem

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
+import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 

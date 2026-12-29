@@ -7,9 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import Mathlib.Algebra.Order.Ring.Star
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Hölder bounds for products with powers

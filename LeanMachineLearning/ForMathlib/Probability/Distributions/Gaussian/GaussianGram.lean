@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi

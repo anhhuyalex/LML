@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.BackwardAlgebra
-public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardAlgebra
+import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 
 /-!
 # Convergence-in-Measure Consequences of the Backward Algebra

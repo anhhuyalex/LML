@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 
 /-!
 # The Parisi formula of the Ising perceptron for integrable activation functions
@@ -51,7 +54,7 @@ theorem integrable_perceptronFreeEnergy_of_integrable {N : ℕ} (hN : N ≠ 0) (
     (hi : Integrable f (gaussianReal 0 1))
     (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (m : ℕ) :
     Integrable (fun x => perceptronFreeEnergy f x) patternLaw[m, N] :=
-  ((measurePreserving_snd_typedPatternLaw (ν := Measure.dirac ()) N m).integrable_comp
+  ((measurePreserving_snd_pi_prod (ν := Measure.dirac ()) fun _ : Fin m => _).integrable_comp
     (measurable_perceptronFreeEnergy hf).aestronglyMeasurable).1
       ((isIntegrableActivation_const hf hi he).integrable_isingPatternFreeEnergy hN m)
 
@@ -60,39 +63,39 @@ theorem integrable_perceptronFreeEnergy_of_integrable {N : ℕ} (hN : N ≠ 0) (
 value. -/
 theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable (hf : Measurable f)
     (hi : Integrable f (gaussianReal 0 1))
-    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy f x -
       perceptronParisiValue f α| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   have h := (isIntegrableActivation_const (ν := Measure.dirac ())
-    hf hi he).tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM
+    hf hi he).tendsto_integral_abs_isingPatternFreeEnergy_sub hM
   rw [randomPerceptronParisiValue_const] at h
-  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf N (M N)
+  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf _
     (F := fun t => |(N : ℝ)⁻¹ * t - perceptronParisiValue f α|) (by fun_prop)
 
 /-- The mean free energy per spin converges to the variational value if `f(G)` and `exp f(G)` are
 integrable. -/
 theorem tendsto_integral_perceptronFreeEnergy_of_integrable (hf : Measurable f)
     (hi : Integrable f (gaussianReal 0 1))
-    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N]) atTop
       (𝓝 (perceptronParisiValue f α)) := by
   simpa only [integral_isingPatternFreeEnergy_const_eq hf, randomPerceptronParisiValue_const] using
     (isIntegrableActivation_const (ν := Measure.dirac ())
-      hf hi he).tendsto_integral_isingPatternFreeEnergy hα hM
+      hf hi he).tendsto_integral_isingPatternFreeEnergy hM
 
 /-- The free energy per spin converges in probability to the variational value if `f(G)` and
 `exp f(G)` are integrable. -/
 theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_integrable (hf : Measurable f)
     (hi : Integrable f (gaussianReal 0 1))
-    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hε : 0 < ε) :
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | ε ≤ |(N : ℝ)⁻¹ * perceptronFreeEnergy f x -
       perceptronParisiValue f α|}) atTop (𝓝 0) :=
   tendsto_measureReal_le_abs_of_tendsto_integral_abs ((eventually_ne_atTop 0).mono fun N hN =>
     ((integrable_perceptronFreeEnergy_of_integrable hN hf hi he (M N)).const_mul _).sub
       (integrable_const _))
-    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable hf hi he hα hM) hε
+    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable hf hi he hM) hε
 
 end SpinGlasses

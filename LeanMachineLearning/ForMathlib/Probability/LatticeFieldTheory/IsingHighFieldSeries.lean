@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Hausdorff

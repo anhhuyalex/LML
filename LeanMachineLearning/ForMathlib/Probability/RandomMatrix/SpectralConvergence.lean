@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 
 /-!
 # From the trace of the resolvent to the distribution of the eigenvalues

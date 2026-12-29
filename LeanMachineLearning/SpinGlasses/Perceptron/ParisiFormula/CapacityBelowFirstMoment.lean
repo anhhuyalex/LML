@@ -6,12 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.NoisyLogMean
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.NoisyLogMean
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The capacity of the Ising perceptron is below the first moment threshold
@@ -212,20 +217,22 @@ theorem exists_lt_forall_measureReal_exists_patternField_mem_le (hC : Measurable
     (fun y hy => by simp [hy]) hα hr rfl hneg⟩
 
 /-- **The capacity is below the first moment threshold, for general patterns,** for example with
-random signs. The density `α` depends only on `C`, not on the law `μ` of the entries, which have
-mean `0`, variance `1` and a finite third moment. The boundary of `C` is a null set for the Gaussian
-law. -/
+random signs. The density `α` depends only on `C`, not on the laws `μ N a i` of the entries, which
+have mean `0`, variance `1` and bounded third absolute moments. The boundary of `C` is a null set
+for the Gaussian law. -/
 theorem exists_lt_forall_measureReal_exists_patternField_mem_le_of_moments (hC : MeasurableSet C)
     (hC' : gaussianReal 0 1 (frontier C) = 0) (h : ∫ x in C, x ∂gaussianReal 0 1 ≠ 0) :
     ∃ α, 0 ≤ α ∧ α < Real.log 2 / -Real.log ((gaussianReal 0 1).real C) ∧
-      ∀ (μ : Measure ℝ) [IsProbabilityMeasure μ], Integrable (fun x => |x| ^ 3) μ →
-        ∫ x, x ∂μ = 0 → ∫ x, x ^ 2 ∂μ = 1 → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-          (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      ∀ {m : ℝ} {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)],
+        (∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i)) → (∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m) →
+        (∀ N a i, ∫ x, x ∂μ N a i = 0) → (∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) →
+        ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
+          (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
             {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤
               A * Real.exp (-(N / A)) := by
   obtain ⟨α, β, r, hα, hα1, -, hr, hneg⟩ := exists_lt_perceptronRSFunctional_neg hC h
-  exact ⟨α, hα, hα1, fun μ _ h3 h1 h2 =>
-    exists_forall_measureReal_exists_patternField_mem_le_of_moments h3 h1 h2
+  exact ⟨α, hα, hα1, fun h3 hm h1 h2 =>
+    exists_forall_measureReal_exists_patternField_mem_le_of_moments h3 hm h1 h2
       (measurable_const.indicator hC.compl) (abs_indicator_compl_neg_le C β)
       (ae_continuousAt_indicator_compl hC' _) (fun y hy => by simp [hy]) hα hr rfl hneg⟩
 

@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic

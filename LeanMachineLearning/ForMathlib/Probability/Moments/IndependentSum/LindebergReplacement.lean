@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiReplacement
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Lindeberg replacement method

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionUniform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionUniform
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import Mathlib.MeasureTheory.Measure.TightNormed
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate

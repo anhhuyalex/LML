@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Analysis.Convex.Function.Topology
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The critical temperature from the coefficients of the high-field series

@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Separate.Representation -- shake: keep
 import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # Separately exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4, Theorem 1.4)

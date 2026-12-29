@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.BoundedPotential
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.BoundedPotential
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Bounded replica averages for the Gaussian binary perceptron

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.MLPInitialization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic

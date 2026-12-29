@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedUnits
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedUnits
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The regularizing perturbation of a Gaussian Hamiltonian

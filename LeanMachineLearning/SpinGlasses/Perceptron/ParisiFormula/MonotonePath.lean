@@ -6,11 +6,13 @@ Authors: LML Contributors
 module
 
 import TauCeti.Topology.Order.Monotone.Helly
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
-public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # The recursion at monotone paths
@@ -102,6 +104,10 @@ namespace IsMonotonePath
 
 variable (h : IsMonotonePath T q)
 include h
+
+/-- The upper bound of the values can be increased. -/
+theorem mono {S : ℝ} (hTS : T ≤ S) : IsMonotonePath S q :=
+  ⟨h.monotoneOn, fun u hu => Icc_subset_Icc_right hTS (h.mem_Icc u hu)⟩
 
 theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩

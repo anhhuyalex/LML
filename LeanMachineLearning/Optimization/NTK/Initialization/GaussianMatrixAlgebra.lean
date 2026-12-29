@@ -8,10 +8,13 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
-public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Gaussian Matrix Algebra: Moments, Joint Gaussianity and Independence of Linear Images

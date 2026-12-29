@@ -5,15 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
 
 /-!
 # Restoring finitely many patterns does not change a Ghirlanda–Guerra limit

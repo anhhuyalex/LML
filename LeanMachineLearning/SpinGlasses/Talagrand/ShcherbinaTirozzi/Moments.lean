@@ -8,11 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 
 /-!
 # The Shcherbina--Tirozzi model: the Gibbs measure lives on a ball of radius `√N`

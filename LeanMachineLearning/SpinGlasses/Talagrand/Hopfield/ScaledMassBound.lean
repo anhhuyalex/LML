@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.AxisVarianceIntegral
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.AxisVarianceIntegral
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 
 /-!
 # The mass of a region for rows scaled off the axis

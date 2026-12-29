@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # The empirical measures and the independent cavity laws for the assignment problem

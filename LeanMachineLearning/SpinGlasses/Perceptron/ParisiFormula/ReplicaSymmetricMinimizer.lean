@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import TauCeti.Analysis.Convex.Function.Uniform
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
 /-!
 # The minimizer of the variational formula at low density

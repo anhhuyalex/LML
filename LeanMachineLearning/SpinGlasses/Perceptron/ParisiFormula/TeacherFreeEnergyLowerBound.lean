@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherDyadicPenalty
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherDyadicPenalty
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # A lower bound for the free energy of the perceptron with a teacher
@@ -214,8 +218,7 @@ theorem eventually_le_integral_log_sum_exp_nonTeacher {R D K α ρ s₀ : ℝ}
   · exact integrable_log_sum_exp fun σ =>
       (integrable_residualEnergy hfm hK ν q.2 𝟙[q.1] σ.val).add (integrable_const _)
   · exact integrable_log_sum_exp fun σ => integrable_residualEnergy hfm hK ν q.2 𝟙[q.1] σ.val
-  · refine Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
-      (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2 (add_le_of_nonpos_right ?_))
+  · refine Finset.log_sum_exp_mono fun σ _ => add_le_of_nonpos_right ?_
     exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
       (neg_nonpos.2 (mul_nonneg (hA a ha) (sq_nonneg _)))
 

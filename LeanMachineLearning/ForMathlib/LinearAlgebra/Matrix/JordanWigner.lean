@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Data.Finset.Sort
-public import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
+import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Max
 public import Mathlib.LinearAlgebra.Matrix.ToLin

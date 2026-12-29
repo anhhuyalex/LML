@@ -166,6 +166,18 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
     in place of three). Left: `Ising.tendsto_coeff_logDeriv_box_div` is for nearest-neighbour bonds in the unit
     directions; a finite-range version needs `cut_image` for general generators.
 
+After `IsingTransversePressure.lean` (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib): no copy of the
+new general lemmas. To do:
+- [ ] `sum_boundary_config` (private): configurations with a fixed boundary value are subsets of the interior. State it
+  for any finite type `α` and set of pinned sites, from `Fintype.sum_pi_bool` (`BoolPi.lean`), with no box or lattice.
+- [ ] `prod_edgeFinset_box` and `card_bonds_box` (private) are for plus boundary boxes with two classes of bonds. The
+  product identity holds for any finite set of reversed spins inside a region whose bonds all lie in the region, in
+  any graph with a translation structure. No second caller.
+- [ ] `exists_tendsto_coeff_log_box_transverse` uses two classes (first direction against the rest). Any translation
+  invariant classes give convergence of the box coefficients; only differential transcendence needs the anisotropy.
+  Split the convergence from the transcendence when a second anisotropy needs it.
+- [ ] `tendsto_coeff_logDeriv_box_div` is for unit-vector bonds. Finite range needs `cut_image` for general generators.
+
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
 Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 

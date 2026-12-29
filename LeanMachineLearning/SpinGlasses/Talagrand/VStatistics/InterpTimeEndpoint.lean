@@ -5,18 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
 
 /-!
 # Section 5.5, free energy: the terminal endpoint `t = 1` of the interpolating smart path

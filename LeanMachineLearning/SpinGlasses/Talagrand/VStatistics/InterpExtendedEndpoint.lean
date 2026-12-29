@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.MeasureTheory.Measure.Count.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
 
 /-!
 # The extended cavity at the end of the smart path is the interpolating system

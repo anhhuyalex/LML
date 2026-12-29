@@ -7,10 +7,14 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Higher moments of the overlap (Talagrand's Proposition 1.6.7)

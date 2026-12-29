@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Sample covariance matrices with a random population covariance

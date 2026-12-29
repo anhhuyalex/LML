@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpinLimit
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpinLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLinearEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The limit of the free energy of a new spin in the presence of a teacher

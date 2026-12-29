@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # The Ising entropy of a path and of its mean
@@ -62,7 +70,7 @@ theorem isingFieldFunctional_integral_sub_le (hh : IsStepPath k ζ h)
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (h k / 2)
   have hcm : c ∈ Icc 0 (h k) := hc ▸ hh.integral_mem_Icc
   have hV := stepPathRecursion_integral_sub_le h1 h2 h3 h4
-    (abs_deriv_deriv_parisiRecursion_log_cosh_sub_le _) hh le_rfl hc
+    (fun r ζ δ hζ _ => abs_deriv_deriv_parisiRecursion_log_cosh_sub_le _ r ζ δ hζ) hh le_rfl hc
   rw [isingFieldFunctional_eq_stepPathRecursion (isStepPath_const hcm.1) (T := h k)
     (by simpa using hcm.2), isingFieldFunctional_eq_stepPathRecursion hh le_rfl]
   linarith

@@ -12,11 +12,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
 # The Shcherbina--Tirozzi model: the derivative along the auxiliary cavity path

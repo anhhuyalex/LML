@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
 # The Shcherbina--Tirozzi model: the auxiliary cavity path `ν_{t,v}` (Talagrand Section 3.2)
@@ -112,10 +117,9 @@ theorem integral_pi_tilted_prod_gaussian_zero_deriv_mul {μ : Measure α} [Sigma
     integrable_exp_comp_add_gaussianReal hu hu0 (Real.sqrt q * z) c
   have : IsProbabilityMeasure ((gaussianReal 0 1).tilted
       fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) := isProbabilityMeasure_tilted hZ
-  have hθ : Measurable fun ξ : ℝ => deriv u (Real.sqrt q * z + c * ξ) :=
-    (measurable_deriv u).comp (measurable_const.add (measurable_const.mul measurable_id))
   rw [integral_pi_tilted_prod_add_snd_mul_snd_mul E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ))
-    hne hθ.aestronglyMeasurable hθ.aestronglyMeasurable f, integral_tilted_eq_div, ← sq]
+    hne (fun ξ => deriv u (Real.sqrt q * z + c * ξ))
+    (fun ξ => deriv u (Real.sqrt q * z + c * ξ)) f, integral_tilted_eq_div, ← sq]
 
 /-- **General `v = 0` decoupling for `u'' + u'²` (model-free core of Eq. (3.94)):** for any replica
 `l₁ : R`, the extended replica average of `(u''(θ^{l₁}) + u'(θ^{l₁})²) f` at `v = 0` is `⟨f⟩_E`
@@ -375,12 +379,10 @@ theorem abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le (κ h : ℝ) (r
     have : IsProbabilityMeasure ((gaussianReal 0 1).tilted fun x =>
         u (Real.sqrt q * z + Real.sqrt (ρ - q) * x)) :=
       isProbabilityMeasure_tilted (integrable_exp_comp_add_gaussianReal hu hu0 _ _)
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ξ => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ξ => ?_))
     rw [norm_prod]
     exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun l _ => hψ l _
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ hle)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ hle))
 
 /-- **Talagrand, Lemma 3.2.7, Eq. (3.93):** for distinct replicas `l₁ ≠ l₂`, at `v = 0`,
 `α ν_{t,0}(u'(S_0^{l₁}) u'(S_0^{l₂}) f) = r 𝔼 ⟨f⟩_{t,∼}` where

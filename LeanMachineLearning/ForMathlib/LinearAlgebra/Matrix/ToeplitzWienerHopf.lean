@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse

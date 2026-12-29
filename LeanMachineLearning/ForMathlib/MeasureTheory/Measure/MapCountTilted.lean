@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 

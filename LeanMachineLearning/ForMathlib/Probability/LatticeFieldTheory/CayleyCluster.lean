@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.RingTheory.PowerSeries.Derivative
 
 /-!
 # Cluster coefficients of a translation invariant Ising model are independent of the volume

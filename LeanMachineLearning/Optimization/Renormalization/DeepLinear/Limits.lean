@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiLevyConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiLevyConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # The infinite-width limit of deep linear networks

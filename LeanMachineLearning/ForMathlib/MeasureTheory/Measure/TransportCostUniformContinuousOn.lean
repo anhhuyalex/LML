@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Uniformly continuous test functions and the transport cost
@@ -170,8 +172,7 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
   filter_upwards [hμ, hν, ENNReal.tendsto_nhds_zero.1 hKlim ε hε] with i hμi hνi hi
   have hnorm : ∀ (ρ : Measure α) [IsProbabilityMeasure ρ], (∀ᵐ x ∂ρ, x ∈ s) →
       ‖∫ x, f x ∂ρ‖ₑ ≤ C := fun ρ _ hρ => by
-    have := norm_integral_le_of_norm_le_const (hρ.mono fun x hx => (hC x hx : ‖f x‖ ≤ C))
-    rw [probReal_univ, mul_one] at this
+    have := norm_integral_le_of_ae_norm_le (hρ.mono fun x hx => (hC x hx : ‖f x‖ ≤ C))
     exact ENNReal.coe_le_coe.2 this
   calc ∫⁻ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ν i ω‖ₑ ^ 2 ∂P i
       ≤ ∫⁻ ω,

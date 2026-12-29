@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Lemma 4.1.2: the one-pattern partition function

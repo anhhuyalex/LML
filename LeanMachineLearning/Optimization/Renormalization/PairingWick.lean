@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.Ring
 public import Aesop
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
 
 /-!
 # Weighted Wick sums as finite pairing algebra

@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
-public import LeanMachineLearning.SpinGlasses.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Labels given by a teacher: reduction to a fixed overlap
@@ -26,7 +29,8 @@ that are independent of the patterns, at a fixed overlap of `σ` and `τ`.
 * The free energy is the largest of the free energies restricted to one value of the overlap, up to
   an error `log (N + 1)`.
 
-The limit of the restricted free energies is not proved here.
+The limit of the free energy, the Parisi formula with a teacher, is proved in
+`TeacherParisiFormula.lean`.
 
 ## Main results
 

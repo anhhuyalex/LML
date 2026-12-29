@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units

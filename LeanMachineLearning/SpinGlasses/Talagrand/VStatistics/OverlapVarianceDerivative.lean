@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 
 /-!
 # Section 5.5, second part: the derivative of the smart path at the pair-combination level

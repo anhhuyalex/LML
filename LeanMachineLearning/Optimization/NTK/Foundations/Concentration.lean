@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 
 /-!
 # Generic Gaussian and probability-measure lemmas
@@ -18,8 +18,6 @@ Network-independent facts used by the NTK initialization development:
 
 * moments of a real Gaussian `gaussianReal m v` (`x ↦ x²` and `x ↦ x⁴` integrable, `x ↦ x²` in
   `MemLp 2`);
-* sub-Gaussian moment-generating-function bounds for `gaussianReal 0 1` and the resulting
-  two-sided Chernoff tail `P(|X| ≥ ε) ≤ 2 exp(-ε²/2)`;
 * complement/union-bound algebra for `μ.real` on a probability measure
   (`measureReal_inter_ge_of_ge`, `measureReal_compl_inter_le`,
   `one_sub_le_measureReal_of_measureReal_compl_le`).
@@ -67,11 +65,6 @@ lemma memLp_sq_gaussianReal_two {m : ℝ} {v : NNReal} :
     ext x; ring
   rw [heq]
   exact integrable_pow_four_gaussianReal
-
-/-- Two-sided Chernoff tail bound for a standard Gaussian: `P(|X| ≥ ε) ≤ 2 exp(-ε²/2)`. -/
-lemma prob_abs_gaussianReal_ge_le (ε : ℝ) (hε : 0 ≤ ε) :
-    (gaussianReal 0 1).real {x : ℝ | ε ≤ |x|} ≤ 2 * Real.exp (-ε ^ 2 / 2) := by
-  simpa using (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le hε
 
 /-- **Generic, reusable union-bound-for-complements.** Two events each of probability `≥ 1 - δ`
 on the same probability measure intersect in an event of probability `≥ 1 - δ₁ - δ₂`. Used by

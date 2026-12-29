@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelEndpoints
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelEndpoints
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 
 /-!
 # The free entropy of a separable channel: transport and independent parts

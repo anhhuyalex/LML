@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import Mathlib.Analysis.Matrix.Normed

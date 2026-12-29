@@ -6,12 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 
 /-!
 # The diluted SK model: Property `C` and the induction step (Proposition 6.2.6)

@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import Mathlib.Basic.Real.Sign
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Associative memories with an interaction function
@@ -304,7 +305,7 @@ theorem measureReal_exists_sign_interactionField_ne_le (F : ℝ → ℝ) (R : Me
   have h : ∀ᵐ q ∂(R.prod (Measure.pi fun _ : κ => Measure.pi fun _ : ι => rademacherMeasure)),
       ∀ ν j, q.2 ν j = 1 ∨ q.2 ν j = -1 :=
     Measure.quasiMeasurePreserving_snd.ae
-      (Measure.ae_forall_pi_of_ae _ ae_eq_one_or_eq_neg_one_pi_rademacherMeasure)
+      (Measure.ae_pi_of_ae fun _ => ae_eq_one_or_eq_neg_one_pi_rademacherMeasure)
   filter_upwards [h] with q hq
   rintro ⟨p, hp, hne⟩
   refine ⟨p, hp, not_lt.1 fun hpos => hne ?_⟩

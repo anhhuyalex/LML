@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
-public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.Convex.Jensen

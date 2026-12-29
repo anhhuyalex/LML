@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic

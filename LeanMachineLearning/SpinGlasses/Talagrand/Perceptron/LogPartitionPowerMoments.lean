@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingFieldStein
 
 /-!
 # Moments of the centered free energy along the `s`-interpolation

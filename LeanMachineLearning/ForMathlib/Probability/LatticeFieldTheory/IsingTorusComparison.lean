@@ -5,6 +5,15 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.CategoryTheory.Category.Init
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.InducedImage

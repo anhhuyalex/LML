@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 
 /-!
 # Gaussian integration by parts for a product of functions of a field

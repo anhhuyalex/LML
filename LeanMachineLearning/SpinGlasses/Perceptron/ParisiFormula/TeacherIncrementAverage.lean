@@ -5,14 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementSum
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementSum
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrementLimit
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The increments of the free energy with a teacher and a linear energy

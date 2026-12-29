@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 

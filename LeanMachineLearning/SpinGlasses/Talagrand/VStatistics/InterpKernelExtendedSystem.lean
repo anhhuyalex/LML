@@ -5,18 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedFiber
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedFiber
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Kernel of the interpolating system as an extended-system kernel, and (5.22) for it

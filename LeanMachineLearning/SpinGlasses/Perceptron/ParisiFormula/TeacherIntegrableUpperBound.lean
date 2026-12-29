@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherEndpointValues
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationHolder
 import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
 import Mathlib.Topology.Baire.CompleteMetrizable
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableFormula
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 
 /-!
 # The upper bound at a closed set of overlaps without uniform lower tails
@@ -45,6 +53,8 @@ compact, one number `J` is enough for all overlaps in `K`.
   energy for a set of overlaps, for example an interval.
 * `SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul`: the same limit if
   `exp (q h)` is integrable for some `q > 1` at every single overlap.
+* `SpinGlasses.eventually_integrable_sub_and_upper_tails_of_le`: the conditions on `h` for
+  activation functions `f ≤ a`.
 
 ## References
 
@@ -84,7 +94,7 @@ theorem teacherParisiValue_le_teacherParisiValue
     (fun q hq => hg.abs_integral_monotonePathRecursion_le (hq.max_sub_div hs2)) fun q hq => by
       rw [add_zero]
       exact mul_le_mul_of_nonneg_left (hf.integral_monotonePathRecursion_mono hg
-        (fun _ _ => hle _ _ _) (hq.max_sub_div hs2)) hα
+        (ae_of_all _ fun _ _ => hle _ _ _) (hq.max_sub_div hs2)) hα
 
 /-- **The upper bound for a closed set of overlaps,** for activation functions that can be
 approximated by bounded functions near `K`. This extends
@@ -270,8 +280,7 @@ theorem eventually_integral_log_sum_exp_mem_teacher_le_of_uniform_upper_tails
     (integrable_log_sum_exp fun σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I N} =>
       (integrable_and_integral_sum_teacherEnergy (f := fun θ z y => max (h θ z y) (-J) + a (θ, z))
         (hg J).measurable hN (M N) τ σ.val (hIN σ.property).2.integrable).1) fun x =>
-    Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
-      (Finset.sum_le_sum fun i _ => hle _ _ _))
+    Finset.log_sum_exp_mono fun σ _ => Finset.sum_le_sum fun i _ => hle _ _ _
   linarith [h1 τ hτ, mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 (N.cast_nonneg (α := ℝ)))]
 
 /-! ### The limit for a set of overlaps -/
@@ -475,5 +484,34 @@ theorem continuousAt_teacherParisiValue_of_integrable_exp_mul
   rw [nhdsSet_singleton] at he
   simp only [nhdsSet_singleton] at hu
   exact continuousAt_teacherParisiValue_of_uniform_upper_tails hf hm ha hh hs hi he hu hα
+
+/-! ### Activation functions with an integrable upper bound -/
+
+/-- **The conditions of the limit theorems for `f ≤ a`.** Let `f θ z y ≤ a θ z` for an integrable
+function `a`, and let `f` be integrable at the overlaps in a set of the filter `l`. Then `f - a` and
+its exponential are integrable at these overlaps, and the errors of the truncations of `exp (f - a)`
+from above are small, uniformly in the overlap. In fact they are zero at the level `0`. -/
+theorem eventually_integrable_sub_and_upper_tails_of_le
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
+    (hm : Measurable a) (ha : Integrable a (ν.prod (gaussianReal 0 1)))
+    (hle : ∀ θ z y, f θ z y ≤ a (θ, z)) {l : Filter ℝ}
+    (hi : ∀ᶠ s in l, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν]) :
+    (∀ᶠ s in l, Integrable (uncurry atOverlap[fun θ z y => f θ z y - a (θ, z), s])
+      teacherLaw[ν]) ∧
+    (∀ᶠ s in l, Integrable (fun x => Real.exp (uncurry
+      atOverlap[fun θ z y => f θ z y - a (θ, z), s] x)) teacherLaw[ν]) ∧
+    ∀ δ > 0, ∃ L, ∀ᶠ s in l, ∫ x, (Real.exp (uncurry
+      atOverlap[fun θ z y => f θ z y - a (θ, z), s] x) - Real.exp (min (uncurry
+        atOverlap[fun θ z y => f θ z y - a (θ, z), s] x) L)) ∂teacherLaw[ν] ≤ δ := by
+  have hn (s : ℝ) (x : (Θ × ℝ) × ℝ) :
+      uncurry atOverlap[fun θ z y => f θ z y - a (θ, z), s] x ≤ 0 := sub_nonpos.2 (hle _ _ _)
+  refine ⟨hi.mono fun s hs => hs.sub (ha.comp_fst _), .of_forall fun s => ?_, fun δ hδ =>
+    ⟨0, .of_forall fun s => ?_⟩⟩
+  · refine .of_bound (measurable_uncurry_overlap (f := fun θ z y => f θ z y - a (θ, z))
+      (by fun_prop) s).exp.aestronglyMeasurable 1 (ae_of_all _ fun x => ?_)
+    rw [Real.norm_eq_abs, Real.abs_exp]
+    exact Real.exp_le_one_iff.2 (hn s x)
+  · simp only [min_eq_left (hn s _), sub_self, integral_zero]
+    exact hδ.le
 
 end SpinGlasses

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Algebra.Order.Chebyshev
@@ -13,7 +14,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 
 /-!
@@ -380,8 +381,8 @@ theorem integral_pow_sub_le_four_mul_sq [IsProbabilityMeasure μ]
       have := (abs_sub _ _).trans (add_le_add (h.abs_deriv_le ω 0 h0) (h.abs_mean_deriv_le h0))
       calc _ ≤ (C₀ + C₀) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
         _ = 4 * C₀ ^ 2 := by ring
-  have hI := norm_integral_le_of_norm_le_const (μ := μ) (Filter.Eventually.of_forall hpt)
-  rw [probReal_univ, mul_one, Real.norm_eq_abs] at hI
+  have hI := norm_integral_le_of_ae_norm_le (μ := μ) (Filter.Eventually.of_forall hpt)
+  rw [Real.norm_eq_abs] at hI
   exact (le_abs_self _).trans hI
 
 /-- **Lemma 4.5.2 in the form `(K k / N) ^ (k / 2)`, for every `k ≥ 1`** (the argument of

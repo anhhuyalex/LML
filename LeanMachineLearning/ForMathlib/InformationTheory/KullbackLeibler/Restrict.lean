@@ -5,7 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 
 import Statlib.Divergence.KullbackLeibler.Basic

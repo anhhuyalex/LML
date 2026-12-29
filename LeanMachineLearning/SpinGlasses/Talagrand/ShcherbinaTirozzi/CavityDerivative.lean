@@ -7,13 +7,18 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 
 /-!
 # The Shcherbina--Tirozzi model: the derivative along the cavity path

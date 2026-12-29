@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
 
 /-!
 # The large deviation limit of one fibre of the Curie--Weiss model

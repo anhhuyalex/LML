@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Combinatorics.Enumerative.Inversion

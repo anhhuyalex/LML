@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeanSquareDeriv
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistentDeriv
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeanSquareDeriv
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistentDeriv
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistent
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Deterministic equivalents obtained by differentiation

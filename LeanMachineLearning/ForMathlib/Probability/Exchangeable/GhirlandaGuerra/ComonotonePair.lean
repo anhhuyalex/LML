@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum
+import Mathlib.Analysis.Matrix.MeasurableSpace
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Two comonotone overlap arrays as functions of one array

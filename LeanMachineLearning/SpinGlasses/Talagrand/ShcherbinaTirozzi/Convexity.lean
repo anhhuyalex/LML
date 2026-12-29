@@ -5,17 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+public import Mathlib.MeasureTheory.Measure.Tilted
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The Shcherbina--Tirozzi model: convexity and normalization (Talagrand Section 3.1)

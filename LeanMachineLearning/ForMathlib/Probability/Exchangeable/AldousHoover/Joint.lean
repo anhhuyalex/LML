@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Joint.Representation -- shake: keep
 import Mathlib.Order.Sym2
 import Mathlib.Probability.Kernel.Representation
 import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # The Aldous–Hoover representation of jointly exchangeable arrays without symmetry

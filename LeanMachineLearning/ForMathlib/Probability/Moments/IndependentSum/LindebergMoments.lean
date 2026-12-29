@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeparateGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.SeparatelyContinuous
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiReplacement
 import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Lindeberg replacement method with any number of moments

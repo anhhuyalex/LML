@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import Mathlib.Analysis.Convex.Approximation
 public import Mathlib.Topology.Semicontinuity.Basic
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 
 /-!
 # Legendre--Fenchel transforms, biconjugates, and convex envelopes

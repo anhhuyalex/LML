@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue

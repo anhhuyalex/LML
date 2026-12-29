@@ -5,15 +5,27 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
+import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoupledSpins
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TruncatedCascadeWeight
 
 /-!
 # Guerra's bound for two replicas with a fixed overlap
@@ -419,10 +431,10 @@ theorem lipschitzWith_pairGuerraBound_field (c q u e d s₁ s₂ lam m v : ℝ) 
         simp only [add_sub_add_right_eq_sub, sub_sub_sub_cancel_right, two_mul] :
           _ = 2 * |h - h'|)
   simp only [← Real.norm_eq_abs (logMeanExp _ _ _ - _)] at hb
-  have key := norm_integral_le_of_norm_le_const (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
+  have key := norm_integral_le_of_ae_norm_le (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
     (.of_forall hb)
-  rw [integral_sub (integrable_logMeanExp_pairLogCosh ..) (integrable_logMeanExp_pairLogCosh ..),
-    probReal_univ, mul_one] at key
+  rw [integral_sub (integrable_logMeanExp_pairLogCosh ..) (integrable_logMeanExp_pairLogCosh ..)]
+    at key
   rw [Real.dist_eq, Real.dist_eq, pairGuerraBound_def, pairGuerraBound_def]
   refine (congrArg _ (by ring)).trans_le key
 

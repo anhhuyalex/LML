@@ -5,6 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.SimpleGraph
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation

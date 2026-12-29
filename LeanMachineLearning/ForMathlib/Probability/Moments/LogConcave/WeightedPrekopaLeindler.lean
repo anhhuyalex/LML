@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 
 /-!
 # The Prékopa--Leindler inequality for a density `exp (-H)` on a convex set

@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTension
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomCluster

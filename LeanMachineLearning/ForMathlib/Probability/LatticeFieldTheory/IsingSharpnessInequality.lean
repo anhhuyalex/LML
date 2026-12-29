@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # The differential inequality of Duminil-Copin and Tassion in a finite volume of a graph

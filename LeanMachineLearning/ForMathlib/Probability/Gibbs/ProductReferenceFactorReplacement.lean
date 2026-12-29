@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductHalfspaceMassLowerTail
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
 /-!
 # Replacement of the factors of a partition function over a product measure

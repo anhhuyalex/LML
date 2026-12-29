@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialExpectedSup
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
+public import Mathlib.Analysis.Convex.Hull
 
 /-!
 # The combinatorial dimension of a convex hull

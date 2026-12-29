@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import Mathlib.Probability.Moments.Tilted
@@ -63,6 +63,33 @@ theorem abs_deriv_cgf_le_of_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : ℝ}
     (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) (t : ℝ) :
     |deriv (cgf X μ) t| ≤ B :=
   abs_le.2 (deriv_cgf_mem_Icc_of_ae_mem_Icc hX (hb.mono fun _ hω => abs_le.1 hω) t)
+
+/-- **The cumulant generating function of a variable bounded by `B` is `B`-Lipschitz**, for every
+finite measure `μ ≠ 0`. -/
+theorem lipschitzWith_cgf_of_ae_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : NNReal}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) : LipschitzWith B (cgf X μ) :=
+  lipschitzWith_of_nnNorm_deriv_le (fun t => by
+    have ht : t ∈ interior (integrableExpSet X μ) := by
+      simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
+    exact (analyticAt_cgf ht).differentiableAt) fun t => abs_deriv_cgf_le_of_abs_le hX hb t
+
+/-- **The second derivative of the cumulant generating function of a bounded variable.** For a
+variable with values in `[A, B]` and `m = (cgf X μ)'(t)`, the second derivative at `t` is
+nonnegative and at most `(B - m) (m - A)`. It is the variance under the tilted measure, whose mean
+is `m`. -/
+theorem deriv_deriv_cgf_mem_Icc_of_ae_mem_Icc [IsFiniteMeasure μ] [NeZero μ] {A B : ℝ}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc A B) (t : ℝ) :
+    deriv (deriv (cgf X μ)) t ∈
+      Set.Icc 0 ((B - deriv (cgf X μ) t) * (deriv (cgf X μ) t - A)) := by
+  have hset := integrableExpSet_eq_univ_of_ae_abs_le hX
+    (hb.mono fun ω hω => abs_le_max_abs_abs hω.1 hω.2)
+  have ht : t ∈ interior (integrableExpSet X μ) := by simp [hset]
+  have := isProbabilityMeasure_tilted (interior_subset ht)
+  have hac := tilted_absolutelyContinuous μ fun ω => t * X ω
+  have h : deriv (deriv (cgf X μ)) t = Var[X; μ.tilted fun ω => t * X ω] := by
+    rw [variance_tilted_mul ht, iteratedDeriv_succ, iteratedDeriv_one]
+  rw [h, ← integral_tilted_mul_self ht]
+  exact ⟨variance_nonneg _ _, variance_le_sub_mul_sub (hac.ae_le hb) (hX.mono_ac hac)⟩
 
 section Derivatives
 

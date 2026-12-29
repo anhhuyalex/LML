@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The site density of a random Gibbs measure as a random element of `L¹`

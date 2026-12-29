@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
-public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 
 /-!
 # The free-entropy limit for fixed fields, and almost sure convergence

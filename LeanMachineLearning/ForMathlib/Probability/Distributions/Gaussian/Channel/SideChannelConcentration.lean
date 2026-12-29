@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 import all LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 
 /-!
 # Overlap concentration from a Gaussian side channel
@@ -503,9 +505,8 @@ private theorem integral_convexLogZDeriv_sub_mem_Icc
           ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))| ≤
         Fintype.card ι * (3 * B ^ 2 / 2 + B / √r) := by
       rw [← Real.norm_eq_abs, integral_prod _ (hi (hr.trans_le ht))]
-      exact (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω =>
-        abs_integral_convexLogZDeriv_le (hw ω) hv hB hvb hr ht)).trans_eq
-          (by rw [probReal_univ, mul_one])
+      exact (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ω =>
+        abs_integral_convexLogZDeriv_le (hw ω) hv hB hvb hr ht))
     have h1 := (abs_le.1 (hbd hrx)).1
     have h2 := (abs_le.1 (hbd (hrx.trans hxy))).2
     have e : Fintype.card ι * (3 * B ^ 2 + 2 * B / √r) = Fintype.card ι *

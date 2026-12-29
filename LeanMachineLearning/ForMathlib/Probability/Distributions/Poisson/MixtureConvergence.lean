@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Bounded convergence for mixtures over a tight family of laws on `ℕ`

@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The replica-symmetric functional and its critical points (Talagrand, Proposition 1.3.8)
@@ -254,13 +259,13 @@ theorem deriv_fixedPointMap_sqrt_le (β h x : ℝ) :
         (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) ≤ β ^ 2 := by
   have hle : ∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
       (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) ≤ 1 := by
-    have hb := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 2)
+    have hb := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (C := 2)
       (f := fun z : ℝ => 2 * (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
         (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2))
       (ae_of_all _ fun z => by
         rw [Real.norm_eq_abs]
         exact Real.abs_tanh_sq_second_deriv_le _)
-    rw [integral_two_mul_tanh_sq_second_deriv, probReal_univ, mul_one] at hb
+    rw [integral_two_mul_tanh_sq_second_deriv] at hb
     linarith [(Real.le_norm_self _).trans hb]
   nlinarith [sq_nonneg β]
 

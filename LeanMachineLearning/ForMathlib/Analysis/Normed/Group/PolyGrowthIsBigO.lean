@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 public import Mathlib.Analysis.Asymptotics.Lemmas
 
 /-!

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
-public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
 
 /-!
 # Tails of the prior of a network with homogeneous activation

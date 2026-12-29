@@ -5,9 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
-public import LeanMachineLearning.Optimization.Renormalization.Quartic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
+import LeanMachineLearning.Optimization.Renormalization.Quartic
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The average hidden kernel of a depth two linear network

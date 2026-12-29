@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RandomMeasureNoiseEquations
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RandomMeasureNoiseEquations
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
 
 /-!
 # The equations for the noise overlaps of the Hopfield model, with error `K / N`

@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVarianceLowerBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import TauCeti.MeasureTheory.Constructions.Pi
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # The distance of random signs to a half cube

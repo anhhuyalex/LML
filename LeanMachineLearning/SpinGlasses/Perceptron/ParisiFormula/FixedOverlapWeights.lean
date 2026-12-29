@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Weights and paths for a fixed overlap with a teacher

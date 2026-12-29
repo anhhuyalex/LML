@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -87,7 +88,7 @@ theorem memLp_integral_of_norm_le {Ω α E : Type*} [MeasurableSpace Ω] [Measur
     (hbound : ∀ᵐ ω ∂μ, ∀ᵐ x ∂κ ω, ‖Φ ω x‖ ≤ B ω) :
     MemLp (fun ω => ∫ x, Φ ω x ∂κ ω) p μ :=
   hB.mono' hm <| hbound.mono fun ω h => by
-    simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const (μ := κ ω) h
+    exact norm_integral_le_of_ae_norm_le (μ := κ ω) h
 
 /-- A finite sum of functions depending on both the outer and inner variables can be moved
 through an inner integral against a measure depending on the outer variable, then through the

@@ -5,8 +5,9 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
 
 /-!
 # Concavity of a functional of step paths with ordered second moments

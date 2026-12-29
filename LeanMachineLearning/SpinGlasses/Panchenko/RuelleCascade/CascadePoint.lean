@@ -5,9 +5,14 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # The points of a Ruelle cascade in a Hilbert space

@@ -5,7 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
 public import Mathlib.Probability.Kernel.Basic
 
 /-! # Basic lemmas about kernels

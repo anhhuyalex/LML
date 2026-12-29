@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Covariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEquations
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Covariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEquations
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternEntryIntegrationByParts
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
 
 /-!
 # The equations for the noise overlaps of a random measure on spin configurations

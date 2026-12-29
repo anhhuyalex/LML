@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetric
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetric
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Algebra.Order.Field

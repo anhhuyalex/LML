@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The number of solutions of the Ising perceptron at a small density
@@ -57,29 +63,31 @@ theorem coe_toReal_perceptronWeightParisiValue (hC : MeasurableSet C) (hCτ : Ic
 `6144 (3 + τ² / 2) α < 1 / 112`, and let `M N / N → α`. Then
 `N⁻¹ log (max (exp (-N / 112)) (|solutions| / 2 ^ N))` converges in mean to `𝒫_C(α)`. -/
 theorem tendsto_integral_abs_log_max_ncard_sub_toReal (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (hα : 0 ≤ α) (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112)
+    (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
         (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
       (perceptronWeightParisiValue (C.indicator 1) α).toReal| ∂patternLaw[M N, N])
         atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   obtain ⟨h1, h2, -⟩ := coe_toReal_perceptronWeightParisiValue hC hCτ hα hατ
   have h := tendsto_integral_abs_log_max_ncard_sub (κ := 1 / 112) hC hCτ (by norm_num)
-    (by linarith [Real.log_two_gt_d9]) hα hM
+    (by linarith [Real.log_two_gt_d9]) hM
   rw [max_eq_right (by rw [← h1]; exact EReal.coe_le_coe_iff.2 (by linarith))] at h
   simpa only [one_div_mul_eq_div] using h
 
 /-- **The number of solutions at a small density, without truncation:** `N⁻¹ log |solutions|`
 converges in mean to `log 2 + 𝒫_C(α)`, where `log 0 = 0`. -/
 theorem tendsto_integral_abs_log_ncard_sub_toReal (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (hα : 0 ≤ α) (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112)
+    (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (Real.log 2 + (perceptronWeightParisiValue (C.indicator 1) α).toReal)| ∂patternLaw[M N, N])
         atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   obtain ⟨h1, h2, -⟩ := coe_toReal_perceptronWeightParisiValue hC hCτ hα hατ
-  have h := tendsto_integral_abs_log_ncard_sub hC hCτ hα hM
+  have h := tendsto_integral_abs_log_ncard_sub hC hCτ hM
   rwa [← h1, ← EReal.coe_add, max_eq_right (EReal.coe_nonneg.2 (by
     linarith [Real.log_two_gt_d9])), EReal.toReal_coe] at h
 
@@ -110,8 +118,8 @@ theorem perceptronParisiValue_sub_toReal_mem_Icc (hf : Measurable f)
   have hM := tendsto_natCeil_mul_natCast_div hα
   have h3 := eventually_integral_abs_log_max_weight_sub_le (M := fun N => ⌈α * N⌉₊) (κ := 1 / 112)
     (κ' := 1 / 8) (c := 1 / 2) (m := 1 / 12288) hv hvτ hf hfO hvf hf0 (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (fun N hN σ => ?_) hα hM (half_pos hδ)
-  · obtain ⟨N, h3, h4⟩ := (h3.and ((tendsto_integral_abs_log_max_ncard_sub_toReal hC hCτ hα hατ
+    (by norm_num) (by norm_num) (by norm_num) (fun N hN σ => ?_) hM (half_pos hδ)
+  · obtain ⟨N, h3, h4⟩ := (h3.and ((tendsto_integral_abs_log_max_ncard_sub_toReal hC hCτ hατ
       hM).eventually_lt_const (half_pos hδ))).exists
     simp only [← ncard_patternField_mem_div_eq_integral, one_div_mul_eq_div] at h3
     rw [max_eq_right (by linarith), show (1 / 12288 : ℝ)⁻¹ = 12288 by norm_num] at h3

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.MeasureTheory.Group.Arithmetic
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # Recursions along the self-avoiding paths of a graph

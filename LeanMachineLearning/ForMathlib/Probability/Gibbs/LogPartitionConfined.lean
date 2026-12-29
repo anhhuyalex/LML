@@ -13,10 +13,20 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBoun
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
 
 /-!
 # Log-partition differentiation along a square-root cavity path under quadratic confinement

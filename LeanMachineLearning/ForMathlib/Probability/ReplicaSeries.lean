@@ -5,9 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
-public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 

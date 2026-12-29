@@ -35,7 +35,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   `A 0 = 0`; `Filter.Tendsto.inv_mul_sum_Icc_one` is the Cesàro limit over `1, …, N`.
 * `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
   uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
-* `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`.
+* `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`;
+  `Filter.tendsto_natCast_div_of_le_add` is the version for natural numbers.
 * `Filter.tendsto_of_abs_natCast_mul_sub_le_add_mul_sqrt`: if `|n u n - n l| ≤ B + C √n`, then
   `u n → l`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
@@ -214,6 +215,17 @@ theorem Tendsto.div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b n : ι → �
     rw [Real.norm_eq_abs, abs_div, abs_of_pos hi]
     exact div_le_div_of_nonneg_right (hab i) hi.le
   simpa [sub_div] using h0.add h
+
+/-- A bounded change of the natural number `m i` does not change the limit of `m i / d i` if
+`d i → ∞`. -/
+theorem tendsto_natCast_div_of_le_add {ι : Type*} {l : Filter ι} {m m' : ι → ℕ} {d : ι → ℝ}
+    {a : ℝ} {R : ℕ} (hd : Tendsto d l atTop) (hm : Tendsto (fun i => (m i : ℝ) / d i) l (𝓝 a))
+    (h : ∀ i, m' i ≤ m i + R) (h' : ∀ i, m i ≤ m' i + R) :
+    Tendsto (fun i => (m' i : ℝ) / d i) l (𝓝 a) := by
+  refine hm.div_of_abs_sub_le hd (R := R) fun i => ?_
+  have h1 : (m' i : ℝ) ≤ m i + R := by exact_mod_cast h i
+  have h2 : (m i : ℝ) ≤ m' i + R := by exact_mod_cast h' i
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- A constant added to a denominator that tends to infinity does not change the limit of the
 quotient. -/

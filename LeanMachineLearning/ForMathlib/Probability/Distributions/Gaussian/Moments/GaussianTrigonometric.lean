@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Moments.Covariance
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Sines and cosines of Gaussian variables
@@ -20,6 +22,11 @@ variables: they are `exp (- v) cosh c` for the cosines and `exp (- v) sinh c` fo
 
 * `ProbabilityTheory.HasGaussianLaw.integral_cos_and_integral_sin`
 * `ProbabilityTheory.HasGaussianLaw.integral_cos_mul_cos_and_integral_sin_mul_sin`
+* `ProbabilityTheory.integral_cos_and_integral_sin_add_mul_gaussianReal` and
+  `ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal`: the case of
+  multiples of one standard Gaussian variable.
+* `ProbabilityTheory.integral_sq_sin_add_cos_add_cos_gaussianReal`: the second moment of a sum of
+  a sine and two cosines.
 -/
 
 @[expose] public section
@@ -92,5 +99,84 @@ theorem HasGaussianLaw.integral_cos_mul_cos_and_integral_sin_mul_sin
   rw [integral_add (hi hsub) (hi hadd), integral_sub (hi hsub) (hi hadd)]
   simp only [h1, h2, e1, e2, Real.cosh_eq, Real.sinh_eq]
   constructor <;> ring
+
+/-- **Means of the cosine and the sine of `a + b Z`** for a standard Gaussian variable `Z`. -/
+theorem integral_cos_and_integral_sin_add_mul_gaussianReal (a b : ℝ) :
+    ∫ z, Real.cos (a + b * z) ∂gaussianReal 0 1 = Real.exp (-b ^ 2 / 2) * Real.cos a ∧
+      ∫ z, Real.sin (a + b * z) ∂gaussianReal 0 1 = Real.exp (-b ^ 2 / 2) * Real.sin a := by
+  have h := gaussianReal_const_add (gaussianReal_const_mul (.id (μ := gaussianReal 0 1)) b) a
+  have h1 := h.hasGaussianLaw.integral_cos_and_integral_sin
+  rw [h.integral_eq, h.variance_eq] at h1
+  simpa using h1
+
+/-- **Products of sines and cosines of two multiples of a standard Gaussian variable** `Z`:
+`𝔼 cos (a Z) cos (b Z) = exp (-(a² + b²) / 2) cosh (a b)`,
+`𝔼 sin (a Z) sin (b Z) = exp (-(a² + b²) / 2) sinh (a b)` and `𝔼 sin (a Z) cos (b Z) = 0`. -/
+theorem integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal (a b : ℝ) :
+    ∫ z, Real.cos (a * z) * Real.cos (b * z) ∂gaussianReal 0 1 =
+        Real.exp (-(a ^ 2 + b ^ 2) / 2) * Real.cosh (a * b) ∧
+      ∫ z, Real.sin (a * z) * Real.sin (b * z) ∂gaussianReal 0 1 =
+        Real.exp (-(a ^ 2 + b ^ 2) / 2) * Real.sinh (a * b) ∧
+      ∫ z, Real.sin (a * z) * Real.cos (b * z) ∂gaussianReal 0 1 = 0 := by
+  have hp : HasGaussianLaw (fun z : ℝ => (a * z, b * z)) (gaussianReal 0 1) := by
+    have h : HasGaussianLaw (fun z : ℝ => z) (gaussianReal 0 1) :=
+      (HasLaw.id (μ := gaussianReal 0 1)).hasGaussianLaw
+    exact h.map_fun ((ContinuousLinearMap.lsmul ℝ ℝ a).prod (ContinuousLinearMap.lsmul ℝ ℝ b))
+  have hm (c : ℝ) : ∫ z, c * z ∂gaussianReal 0 1 = 0 := by
+    rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
+  have h := hp.integral_cos_mul_cos_and_integral_sin_mul_sin (hm a) (hm b)
+  have hv : Var[fun z : ℝ => z; gaussianReal 0 1] = 1 := by simp
+  have hva (c : ℝ) : Var[fun z => c * z; gaussianReal 0 1] = c ^ 2 := by
+    rw [variance_const_mul, hv, mul_one]
+  have hc : cov[fun z => a * z, fun z => b * z; gaussianReal 0 1] = a * b := by
+    rw [covariance_const_mul_left, covariance_const_mul_right, covariance_self (by fun_prop)]
+    rw [hv, mul_one]
+  rw [hva, hva, hc] at h
+  exact ⟨h.1, h.2, integral_eq_zero_of_odd (ae_of_all _ fun z => by
+    simp only [mul_neg, Real.sin_neg, Real.cos_neg, neg_mul])⟩
+
+/-- **The second moment of a trigonometric sum** `p sin (a Z) + q cos (a Z) + r cos (b Z)` of a
+standard Gaussian variable `Z`. -/
+theorem integral_sq_sin_add_cos_add_cos_gaussianReal (p q r a b : ℝ) :
+    ∫ z, (p * Real.sin (a * z) + q * Real.cos (a * z) + r * Real.cos (b * z)) ^ 2
+        ∂gaussianReal 0 1 =
+      Real.exp (-a ^ 2) * (p ^ 2 * Real.sinh (a ^ 2) + q ^ 2 * Real.cosh (a ^ 2)) +
+        2 * q * r * (Real.exp (-(a ^ 2 + b ^ 2) / 2) * Real.cosh (a * b)) +
+        r ^ 2 * (Real.exp (-b ^ 2) * Real.cosh (b ^ 2)) := by
+  obtain ⟨h1, h2, h3⟩ := integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal a a
+  obtain ⟨h4, -, h5⟩ := integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal a b
+  have h6 := (integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal b b).1
+  have e (c : ℝ) : -(c ^ 2 + c ^ 2) / 2 = -c ^ 2 := by ring
+  rw [e, ← sq] at h1 h2 h6
+  have hi {g h : ℝ → ℝ} (hg : Measurable g) (hh : Measurable h) (hg1 : ∀ z, |g z| ≤ 1)
+      (hh1 : ∀ z, |h z| ≤ 1) (c : ℝ) : Integrable (fun z => c * (g z * h z)) (gaussianReal 0 1) :=
+    .const_mul (.of_bound (hg.mul hh).aestronglyMeasurable 1 (ae_of_all _ fun z => by
+      rw [Pi.mul_apply, norm_mul]
+      exact (mul_le_mul (hg1 z) (hh1 z) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1))) c
+  have hs1 (c : ℝ) (z : ℝ) := Real.abs_sin_le_one (c * z)
+  have hc1 (c : ℝ) (z : ℝ) := Real.abs_cos_le_one (c * z)
+  have hsm (c : ℝ) : Measurable fun z => Real.sin (c * z) := by fun_prop
+  have hcm (c : ℝ) : Measurable fun z => Real.cos (c * z) := by fun_prop
+  have j1 := hi (hsm a) (hsm a) (hs1 a) (hs1 a) (p ^ 2)
+  have j2 := hi (hcm a) (hcm a) (hc1 a) (hc1 a) (q ^ 2)
+  have j3 := hi (hcm b) (hcm b) (hc1 b) (hc1 b) (r ^ 2)
+  have j4 := hi (hsm a) (hcm a) (hs1 a) (hc1 a) (2 * p * q)
+  have j5 := hi (hsm a) (hcm b) (hs1 a) (hc1 b) (2 * p * r)
+  have j6 := hi (hcm a) (hcm b) (hc1 a) (hc1 b) (2 * q * r)
+  have hsum : ∀ z, (p * Real.sin (a * z) + q * Real.cos (a * z) + r * Real.cos (b * z)) ^ 2 =
+      p ^ 2 * (Real.sin (a * z) * Real.sin (a * z)) +
+      (q ^ 2 * (Real.cos (a * z) * Real.cos (a * z)) +
+      (r ^ 2 * (Real.cos (b * z) * Real.cos (b * z)) +
+      (2 * p * q * (Real.sin (a * z) * Real.cos (a * z)) +
+      (2 * p * r * (Real.sin (a * z) * Real.cos (b * z)) +
+      2 * q * r * (Real.cos (a * z) * Real.cos (b * z)))))) := fun z => by ring
+  simp only [hsum]
+  have k5 := j5.fun_add j6
+  have k4 := j4.fun_add k5
+  have k3 := j3.fun_add k4
+  simp only [integral_add j1 (j2.fun_add k3), integral_add j2 k3, integral_add j3 k4,
+    integral_add j4 k5, integral_add j5 j6]
+  simp only [integral_const_mul, h1, h2, h3, h4, h5, h6]
+  ring
 
 end ProbabilityTheory

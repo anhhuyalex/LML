@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
-public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 
 /-!
 # The law of the terms of the removed sites: marks, cavity means and counts

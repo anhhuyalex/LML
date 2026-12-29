@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
-public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
+import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.ProductMeasure
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
+import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 
 /-!
 # Measurable reconstruction of the Dovbysh–Sudakov measure (Panchenko §1.5, Lemma 1.7)

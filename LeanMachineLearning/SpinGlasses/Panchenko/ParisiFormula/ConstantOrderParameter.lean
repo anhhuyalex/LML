@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 
 /-!
 # The Parisi functional near a constant order parameter

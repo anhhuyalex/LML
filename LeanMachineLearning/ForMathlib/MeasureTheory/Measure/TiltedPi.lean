@@ -7,10 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Exponential tilts of finite product measures
@@ -32,12 +33,6 @@ open MeasureTheory Finset
 namespace MeasureTheory
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α}
-
-/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
-theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
-    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
-  Measure.measure_univ_eq_zero.mp (by
-    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
 
 /-- The partition function of a product of replicas is the product of partition functions. -/
 theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :

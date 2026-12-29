@@ -5,16 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
-public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 
 /-!
 # The first density at which a constant path ties with the zero path
@@ -51,17 +58,8 @@ variable {f : ℝ → ℝ} {C D D₂ α₀ ε T : ℝ}
 /-- For an even function the second moment of the derivative at the level `0` is zero. -/
 private theorem stepPathDerivSecondMoment_zero_of_even (heven : ∀ x, f (-x) = f x) (T : ℝ) (k : ℕ)
     (ζ q : ℕ → ℝ) : stepPathDerivSecondMoment f T k ζ q 0 = 0 := by
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_zero]
-  set U := parisiRecursion f (k + 1) ζ fun p => √(Function.update q (k + 1) T (p + 1) - q p)
-  have h (x : ℝ) : U (-x) = U x := by
-    have h1 := parisiRecursion_comp_neg f (k + 1) ζ
-      (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) x
-    rw [funext heven] at h1
-    exact h1.symm
-  have h2 := deriv_comp_neg (f := U) (x := 0)
-  rw [funext h, neg_zero] at h2
-  rw [show deriv U 0 = 0 by linarith]
-  norm_num
+  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_zero,
+    (parisiRecursion_neg heven _ _ _).deriv.map_zero, zero_pow two_ne_zero]
 
 /-- **A lower bound of the recursion at small constant paths,** for an even function with bounded
 derivatives: the value at the constant path `s` is at least the value at the zero path minus

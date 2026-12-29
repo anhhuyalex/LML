@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -103,9 +104,9 @@ theorem integral_abs_sub_integral_le_of_ae_abs_sub_le {Ω : Type*} [MeasurableSp
     (hY : Integrable Y μ) {c : ℝ} (hXY : ∀ᵐ ω ∂μ, |X ω - Y ω| ≤ c) :
     ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ∂μ ≤ ∫ ω, |Y ω - ∫ ω', Y ω' ∂μ| ∂μ + 2 * c := by
   have hmean : |∫ ω, X ω ∂μ - ∫ ω, Y ω ∂μ| ≤ c := by
-    have h := norm_integral_le_of_norm_le_const (μ := μ) (f := fun ω => X ω - Y ω)
+    have h := norm_integral_le_of_ae_norm_le (μ := μ) (f := fun ω => X ω - Y ω)
       (hXY.mono fun ω h => (Real.norm_eq_abs _).trans_le h)
-    rwa [probReal_univ, mul_one, integral_sub hX hY, Real.norm_eq_abs] at h
+    rwa [integral_sub hX hY, Real.norm_eq_abs] at h
   have hdev : Integrable (fun ω => |Y ω - ∫ ω', Y ω' ∂μ|) μ :=
     (hY.sub (integrable_const _)).abs
   calc ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ∂μ

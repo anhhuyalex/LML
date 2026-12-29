@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogSingularity
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # The phase transition of the square-lattice Ising model

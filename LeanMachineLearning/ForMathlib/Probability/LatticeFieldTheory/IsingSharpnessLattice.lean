@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
+public import TauCeti.Probability.Gibbs.Ising.PlusState
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenKink
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 
 /-!
 # Sharpness of the phase transition of the Ising model on `ℤ^d`

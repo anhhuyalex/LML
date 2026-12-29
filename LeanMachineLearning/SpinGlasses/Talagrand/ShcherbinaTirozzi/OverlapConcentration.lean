@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The Shcherbina--Tirozzi model: concentration of the overlaps under the Gibbs measure

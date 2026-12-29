@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Semicontinuity.Basic
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 public import TauCeti.Probability.LargeDeviations.Varadhan
 public import TauCeti.Data.EReal.Operations
 

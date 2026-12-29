@@ -3089,7 +3089,7 @@ no rate).  \emph{Status:} fully proved.
   \lean{MeasureTheory.integral_pi_comp_injective,
         MeasureTheory.integral_pi_comp_injective_prod,
         MeasureTheory.integral_pi_comp_equiv,
-        MeasureTheory.integral_pi_count_tilted_pair}
+        MeasureTheory.integral_pi_pair_eq_of_aestronglyMeasurable}
   \leanok
 \litsource{Elementary symmetry among replicas; used implicitly in Talagrand, Volume~I, proof of
 Proposition~1.6.5}
@@ -4742,7 +4742,7 @@ For $\xi_i^2=1$ put $R(a,b)=N^{-1}\sum_i\xi_i(a)\xi_i(b)$ and $J_k=\int(R(\sigma
 \begin{lemma}[Jensen for even powers, pair marginals and the overlap moment]
 \label{lem:sg-tal:gibbs-jensen}
   \lean{MeasureTheory.pow_integral_le_integral_pow_of_even,
-        MeasureTheory.integral_pi_pair_eq_integral_integral,
+        MeasureTheory.integral_pi_two_coordinates,
         SpinGlasses.overlapMoment_eq,
         SpinGlasses.integral_overlap_right}
   \leanok
@@ -6284,7 +6284,7 @@ Eq.~(1.215) with $\tau_1=\infty$ and $a_N^2\le16$, and Lemma~\ref{lem:sg-tal:rec
   \uses{thm:sg-tal:lemma-194, lem:sg-tal:uniformly-rs, def:sg-tal:limit-variances}
   \lean{SpinGlasses.IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le,
         SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
-        MeasureTheory.integral_two_replicas_coord_cov,
+        MeasureTheory.integral_pi_sub_mul_sub_eq_two_mul_covariance,
         SpinGlasses.sk_rect_second_moment}
   \leanok
 \talsource{Proposition~1.8.5, Eq.~(1.238)}
@@ -6625,7 +6625,7 @@ Both sides reduce, after expanding the squares of the sums over sites, to $M^{-2
 \end{proof}
 
 \begin{remark}[Generality of the Lean statements]
-The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a finite set $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub} and is stated for any probability measure and square-integrable $\varphi_i,\varphi_j$.  Finiteness of $\Omega$ is kept elsewhere because it makes every integral a finite sum; the identities hold for any probability measure with fourth moments, but all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
+The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a space $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub}.  It and the identities over two, three and six replicas for one pair $i,j$ hold for square-integrable $\varphi_i,\varphi_j$ on any $\Omega$.  In the identities for sums over the sites $\Omega$ is finite, so that all products are integrable; all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
 \end{remark}
 
 \begin{theorem}[The overlap covariances in the $T$-basis, exact form]
@@ -10139,7 +10139,7 @@ so $U_J=U_J^-+(N+1)^{-1}\eta_J$.
 \end{proof}
 
 \begin{lemma}[Multi-replica representation of covariance powers]\label{lem:sg-tal:hanen-cov-powers}
-\lean{MeasureTheory.integral_two_replicas_coord_cov, MeasureTheory.integral_two_mul_replicas_cov_pow, MeasureTheory.cov_pow_eq_two_inv_pow_mul_integral}
+\lean{MeasureTheory.integral_pi_sub_mul_sub_eq_two_mul_covariance, MeasureTheory.integral_two_mul_replicas_cov_pow, MeasureTheory.cov_pow_eq_two_inv_pow_mul_integral}
 \leanok
 \talsource{Eq.~(1.349)}
 For any Gibbs measure $\mu$ on $\{-1, 1\}^M$ and any two sites $i, j$, the covariance is
@@ -10155,8 +10155,8 @@ $2k$ independent replicas of the product of spin differences:
 2^{-k} \int \prod_{w < k} (\rho_{2w}(i) - \rho_{2w+1}(i))(\rho_{2w}(j) - \rho_{2w+1}(j))
 \, d\mu^{\otimes 2k}(\rho).
 \]
-In Lean these identities hold for any probability measure $\mu$ on a finite set and any real
-coordinates $\varphi_i$ in place of the spins $\sigma_i$.
+In Lean these identities hold for any probability measure $\mu$ and any two square-integrable
+functions in place of the spins $\sigma_i$ and $\sigma_j$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -11748,7 +11748,7 @@ This is Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(b)=b$ and no det
 \end{proof}
 
 \begin{theorem}[$\partial p_{N+1}/\partial\beta$ through the overlaps]\label{thm:sg-tal:vector-free-energy-derivative}
-\lean{SpinGlasses.skVectorFreeEnergy, SpinGlasses.skVectorPairFeature, SpinGlasses.skVectorEnergy_eq_sum_features, SpinGlasses.hasDerivAt_skVectorLogPartition, SpinGlasses.sum_skVectorPairFeature_mul, SpinGlasses.variance_eq_integral_pi_two, SpinGlasses.sum_skVectorPairFeature_gibbsVariance_eq, SpinGlasses.hasDerivAt_skVectorFreeEnergy}
+\lean{SpinGlasses.skVectorFreeEnergy, SpinGlasses.skVectorPairFeature, SpinGlasses.skVectorEnergy_eq_sum_features, SpinGlasses.hasDerivAt_skVectorLogPartition, SpinGlasses.sum_skVectorPairFeature_mul, MeasureTheory.integral_pi_fin_two_mul_sub_eq_covariance, SpinGlasses.sum_skVectorPairFeature_gibbsVariance_eq, SpinGlasses.hasDerivAt_skVectorFreeEnergy}
 \leanok
 \uses{lem:sg-tal:gibbs-temperature-derivative}
 \talsource{Proof of Theorem~1.12.3: the first display, $\partial p_N/\partial\beta$ in terms of $\nu((R^{u,v})^2)-\nu((R^{u,v}_{1,2})^2)$}

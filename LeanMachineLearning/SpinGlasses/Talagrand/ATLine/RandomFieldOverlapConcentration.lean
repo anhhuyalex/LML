@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 
 /-!
 # Concentration of the overlap for random fields below the de Almeida–Thouless line

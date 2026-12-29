@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry

@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.MeanValue
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Approximate integration by parts for a random sign

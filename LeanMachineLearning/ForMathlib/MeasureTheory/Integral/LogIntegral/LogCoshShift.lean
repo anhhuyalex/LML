@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsolute
 import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Bernstein
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The mean of `log (2 cosh)` as a function of a shift
@@ -130,10 +131,7 @@ theorem mul_add_integral_abs_sub_log_two_le_integral_log_cosh {μ : Measure ℝ}
   -- the mean of `|x + y|` is at least `|y|` and at least the mean of `|x|`
   have h1 : |y| ≤ ∫ x, |x + y| ∂μ := by
     have h := abs_integral_le_integral_abs (f := fun x => x + y) (μ := μ)
-    have h0 : ∫ x, x ∂μ = 0 := by
-      have := integral_neg_eq_self (fun x : ℝ => x) μ
-      rw [integral_neg] at this
-      linarith
+    have h0 : ∫ x, x ∂μ = 0 := integral_eq_zero_of_odd (ae_of_all _ fun _ => rfl)
     rwa [integral_add hμ (integrable_const y), h0, zero_add, integral_const, probReal_univ,
       one_smul] at h
   have h2 : ∫ x, |x| ∂μ ≤ ∫ x, |x + y| ∂μ := by

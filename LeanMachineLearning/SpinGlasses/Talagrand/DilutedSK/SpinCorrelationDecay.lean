@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
 
 /-!
 # The diluted SK model: spin correlations vanish (the corollary (6.7))

@@ -5,16 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Stationarity
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Stationarity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.LogPartition
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Temperature
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Temperature
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.PosSemidef
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 
 /-!
 # The replica-symmetric pressure (Talagrand Eq. (1.387))

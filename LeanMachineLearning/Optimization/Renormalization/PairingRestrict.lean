@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
+import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # Restricting a pairing to a subset of its blocks

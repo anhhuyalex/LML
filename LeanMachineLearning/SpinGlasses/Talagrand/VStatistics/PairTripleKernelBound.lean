@@ -6,11 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 
 /-!
 # Proposition 5.5.2: the pair-triple kernel against `r* ν_t(ε_a ε_b F)`

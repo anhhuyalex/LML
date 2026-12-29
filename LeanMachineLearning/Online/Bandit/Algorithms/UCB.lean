@@ -5,10 +5,11 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.Online.Bandit.Regret
+import LeanMachineLearning.Online.Bandit.Regret
 public import LeanMachineLearning.SequentialLearning.Algorithms.RoundRobin
 public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import LeanMachineLearning.SequentialLearning.StationaryEnv
 
 /-!
 # UCB algorithm

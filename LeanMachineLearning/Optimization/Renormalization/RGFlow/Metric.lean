@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.Optimization.Renormalization.Basic
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # The stochastic metric at an arbitrary layer

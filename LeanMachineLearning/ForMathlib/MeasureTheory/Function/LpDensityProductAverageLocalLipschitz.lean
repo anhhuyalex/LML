@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 
 /-!
 # Local Lipschitz continuity of the normalized product average

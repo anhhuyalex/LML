@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!

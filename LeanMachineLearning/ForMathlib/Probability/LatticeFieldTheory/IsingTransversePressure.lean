@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxPressure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingBoxCoefficients
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingTransverseSeries

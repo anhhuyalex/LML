@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
-public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 
 /-!
 # The rare event of the cavity method with `k` removed sites

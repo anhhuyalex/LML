@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Corollary 4.5.3 and Propositions 4.5.4–4.5.5: fluctuations of overlaps under `G*`

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units

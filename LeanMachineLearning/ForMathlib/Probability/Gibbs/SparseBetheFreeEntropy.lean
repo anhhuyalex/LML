@@ -6,13 +6,14 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSecondDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSecondDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CompoundPoissonVariation
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # The Bethe free entropy of the sparse Ising ferromagnet

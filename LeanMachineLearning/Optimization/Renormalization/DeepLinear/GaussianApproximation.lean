@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+public import Aesop.BuiltinRules
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
 
 /-!
 # Gaussian approximation of a deep linear network at finite width

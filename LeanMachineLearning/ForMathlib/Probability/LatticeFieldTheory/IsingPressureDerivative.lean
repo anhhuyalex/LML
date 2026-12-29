@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Probability.Gibbs.Ising.PlusState
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
 # The magnetization of the plus state is the derivative of the pressure
@@ -40,7 +48,7 @@ the boundary they are at most that of a fixed volume.
 
 public section
 
-open Filter Real Finset SimpleGraph MeasureTheory Function TauCeti.LatticeFieldTheory
+open Filter Real Finset SimpleGraph MeasureTheory Function
 open scoped Topology Pointwise
 
 namespace TauCeti

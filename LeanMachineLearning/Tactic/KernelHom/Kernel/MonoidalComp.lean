@@ -5,7 +5,7 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.KernelHom.ForMathlib.LIntegral
+import LeanMachineLearning.Tactic.KernelHom.ForMathlib.LIntegral
 public import LeanMachineLearning.Tactic.KernelHom.Kernel.Hom
 
 /-!

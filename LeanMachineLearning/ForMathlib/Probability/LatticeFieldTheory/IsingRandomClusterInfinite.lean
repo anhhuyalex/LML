@@ -5,6 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.CategoryTheory.Category.Init
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedFibers
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomCluster

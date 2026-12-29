@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import TauCeti.Statistics.Learning.Risk.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 
 /-!
 # Desymmetrization

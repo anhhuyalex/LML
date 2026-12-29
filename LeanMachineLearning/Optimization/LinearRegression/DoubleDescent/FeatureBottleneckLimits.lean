@@ -6,10 +6,20 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Probabilistic limits in the feature-bottleneck regime (Milestone 7f)
@@ -45,7 +55,7 @@ public section
 
 namespace LinearRegression.DoubleDescent
 
-open MeasureTheory ProbabilityTheory Matrix NTK Filter Topology
+open MeasureTheory ProbabilityTheory Matrix Filter Topology
 open scoped Matrix
 
 private theorem measurable_trace_inv_gram {p q : ℕ} :

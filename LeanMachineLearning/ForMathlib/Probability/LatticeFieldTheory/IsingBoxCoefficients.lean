@@ -5,6 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Matroid.Init
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.CategoryTheory.Category.Init
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 
 /-!

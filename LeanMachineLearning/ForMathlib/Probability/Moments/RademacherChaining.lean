@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
+import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
 public import TauCeti.Probability.Moments.SubGaussian.LinearForms
 public import TauCeti.Statistics.Learning.Risk.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # Dudley's entropy integral for Rademacher sums

@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # Concavity of the Hopfield smoothed log-weight

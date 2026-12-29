@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Higher moments of the empirical variance of `u'` (Talagrand Section 2.5, Theorem 2.5.2)

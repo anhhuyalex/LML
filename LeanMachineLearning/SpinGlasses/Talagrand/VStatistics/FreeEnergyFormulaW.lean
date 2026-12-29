@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormula
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormula
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDerivativeQ
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
 
 /-!
 # The formulas for `p*_{N,M}(q)` and `W(α, q)`, (5.102) and (5.93)

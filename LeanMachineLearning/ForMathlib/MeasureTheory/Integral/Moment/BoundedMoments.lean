@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 
 /-!
@@ -60,9 +61,9 @@ theorem ae_norm_sub_integral_pow_le_of_ae_mem_Icc (hf : AEStronglyMeasurable f �
 theorem integral_sub_integral_pow_le_of_ae_mem_Icc (hf : AEStronglyMeasurable f ν)
     (hab : ∀ᵐ x ∂ν, f x ∈ Icc a b) (k : ℕ) :
     ∫ x, (f x - ∫ y, f y ∂ν) ^ (2 * k) ∂ν ≤ ((b - a) ^ 2) ^ k := by
-  have := norm_integral_le_of_norm_le_const (μ := ν)
+  have := norm_integral_le_of_ae_norm_le (μ := ν)
     (ae_norm_sub_integral_pow_le_of_ae_mem_Icc hf hab k)
-  rw [probReal_univ, mul_one, Real.norm_eq_abs] at this
+  rw [Real.norm_eq_abs] at this
   exact (le_abs_self _).trans this
 
 /-- **Splitting a moment around a constant** into the centred moment and the distance of the mean:

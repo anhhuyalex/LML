@@ -5,17 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
 public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
-public import LeanMachineLearning.Optimization.Renormalization.Activation
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+import LeanMachineLearning.Optimization.Renormalization.Activation
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import TauCeti.Probability.Distributions.Chi.Gaussian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 
 /-!
 # The prior of a deep linear network is a Gaussian scale mixture

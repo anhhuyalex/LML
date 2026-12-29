@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The posterior of a Bayesian network with a linear Gaussian readout, to first order

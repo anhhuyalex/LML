@@ -5,13 +5,28 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeInvariance
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The joint Ghirlanda–Guerra identities at the minimizers (Lemma 5.5)
@@ -220,9 +235,7 @@ theorem abs_integral_gibbs_replica_sub_hu_le {N : ℕ} (hN : N ≠ 0) {V : Type*
       (ae_of_all _ fun ω => by
         have hP : IsProbabilityMeasure (Measure.pi fun _ : R =>
             enrichedGibbs[N, f, w, h, b, u, n, ω]) := inferInstance
-        refine (norm_integral_le_of_norm_le_const (C := M) (ae_of_all _ fun σ =>
-          (Real.norm_eq_abs _).trans_le (hΦ σ))).trans_eq ?_
-        rw [probReal_univ, mul_one])
+        exact norm_integral_le_of_ae_norm_le (ae_of_all _ hΦ))
   rw [integral_prod_symm _ (hF h₁ u₁), integral_prod_symm _ (hF h₂ u₂),
     ← integral_sub (hF h₁ u₁).integral_prod_right (hF h₂ u₂).integral_prod_right]
   refine abs_integral_le_integral_abs.trans ((integral_mono_of_nonneg
@@ -268,8 +281,8 @@ theorem abs_integral_poisson_gibbs_replica_sub_le {N : ℕ} (hN : N ≠ 0) {V : 
   have hC : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (c : Ω) (n : ℕ),
       ‖∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, n, ω])
         ∂enrichedLaw[N, L, ρ]‖ ≤ M := fun h u c n =>
-    (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le
-      (abs_integral_pi_count_tilted_le _ hΦ))).trans_eq (by rw [probReal_univ, mul_one])
+    (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le
+      (abs_integral_pi_count_tilted_le _ hΦ)))
   have h := norm_integral_integral_poissonMeasure_sub_le (P := P) (hg h₁ u₁) (hg h₂ u₂)
     (hC h₁ u₁) (hC h₂ u₂) (fun c n => (Real.norm_eq_abs _).trans_le
       (abs_integral_gibbs_replica_sub_hu_le hN hf (w c) h₁0 hm₁ h₂0 hm₂ hb hb0 hu₁ hu₂ hδh hδu
