@@ -1795,6 +1795,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   cycles survive, and they are the cuts of the first.
 \end{proof}
 
+\begin{theorem}[A seam of the cylinder is dual to the pole correlation]
+  \label{thm:cylinder_seam_duality}
+  \lean{Ising.sum_exp_seam_cylinder_mul_sum_exp_eq}
+  \leanok
+  \uses{thm:kramers_wannier_disorder}
+  Consider the cylinder with $m + 1$ periodic rows of $n$ sites and free ends, and its dual, with one site in
+  each square and a pole at each end. If $\tanh K'_e = e^{-2 K_e}$, then
+  \[ \frac{Z(K \text{ reversed on the horizontal bonds of one column})}{Z(K)} =
+    \langle \sigma_N \sigma_S \rangle_{\mathrm{dual}, K'}. \]
+  This is the duality of Kramers and Wannier with the disorder variables of Kadanoff and Ceva.
+\end{theorem}
+\begin{proof}\leanok
+  The coboundaries are orthogonal, both incidences are connected, and Euler's formula holds, so
+  Theorem~\ref{thm:kramers_wannier_disorder} applies. The product of the dual bond spins along the seam
+  telescopes to $\sigma_N \sigma_S$.
+\end{proof}
+
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,
