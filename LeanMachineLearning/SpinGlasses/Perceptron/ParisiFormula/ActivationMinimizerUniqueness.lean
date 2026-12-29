@@ -69,7 +69,7 @@ private theorem monotonePathRecursion_le_half_add {f : ℝ → ℝ} {K : ℝ≥0
 /-- The minimizer is unique if the functional is the sum of the entropy and of a nonincreasing
 affine function of the mean of the path. It is the functional of an affine activation, up to a
 constant. The second derivatives in the recursion are zero, so every minimizer is constant. -/
-private theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
+theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
     (hV : ∀ p, IsMonotonePath 1 p → V p = A - b * ∫ u in (0 : ℝ)..1, p u)
     (hP : ∀ q, IsMonotonePath 1 q → (P : EReal) ≤ (V q : EReal) + isingEntropy q) {p p' : ℝ → ℝ}
     (hp : IsMonotonePath 1 p) (hp' : IsMonotonePath 1 p')

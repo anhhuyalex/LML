@@ -39,7 +39,9 @@ The same holds for patterns with independent sub-Gaussian entries of variance `1
 the sub-Gaussian parameter `v`. For random signs `v = 1`, so the limit and the exact
 high-temperature phase are the same as for Gaussian entries, for all `b < 1`. The annealed limit for
 random signs and `b (1 + √α) < 1` is also proved with the second moment method, see
-`SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. The case `b ≥ 1` is not covered.
+`SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. For Gaussian patterns the file
+`QuadraticFreeEnergyLimit.lean` treats all `b ≥ 0`. For random signs the case `b ≥ 1` is
+not covered.
 
 ## Main results
 

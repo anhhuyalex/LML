@@ -8313,8 +8313,132 @@ The hidden units may be unbounded. For the standard Gaussian law, $v=1$.
 Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)=\beta^2K''(\beta x+b)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f_b''\le\beta^2v<1$, and Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) gives (1). In particular $\mathbb E\,e^{f_b(G)}<\infty$. By Tonelli's theorem, $\mathbb E\,e^{f_b(G)}=\int\mathbb E\,e^{(\beta G+b)t}\,d\mu(t)=\int e^{bt+\beta^2t^2/2}\,d\mu(t)$, which gives (2). For (3), the limit is $\mathscr P_{f_0}(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. The function $f_0$ is even, because $\mu$ is symmetric, and Theorem~\ref{thm:pp:curvature-minimizer}(3) gives the value and the uniqueness. For (4), the tilt of $\mu$ by $e^{yt}$ has the potential $H(t)-yt$, and $H(t)-yt-mt^2/2$ is also convex. By the Brascamp--Lieb inequality the variance of the tilted measure is at most $1/m$ for every $y$, and the exponential moments are finite. The measure is symmetric, because $C$ is symmetric and $H$ is even.
 \end{proof}
 
+\begin{lemma}[Fourth moments and orthogonal combinations]\label{lem:pp:orthogonal-fourth-moments}
+  \lean{ProbabilityTheory.IsGaussian.measurePreserving_sum_smul_pi,
+        Matrix.exists_mul_transpose_eq_one_mulVec_pair,
+        MeasureTheory.card_add_two_mul_integral_sum_pow_four,
+        ProbabilityTheory.IsGaussian.card_add_two_mul_integral_mul_sum_pow_four,
+        ProbabilityTheory.IsGaussian.card_add_two_mul_integral_gibbs_sum_pow_four_le}
+  \leanok
+\litsource{No source found for this form; the ratio of the fourth moments is the one of the uniform law on a sphere}
+\begin{enumerate}
+\item Let $\nu$ be a measure on $\mathbb R^n$ that is invariant under all orthogonal matrices. Then
+\[
+ (n+2)\int\sum_{a=1}^ny_a^4\,d\nu(y)=3\int\Bigl(\sum_{a=1}^ny_a^2\Bigr)^2d\nu(y).
+\]
+\item Let $\mu$ be a Gaussian measure with mean $0$ on a separable Banach space, let $x_1,\dots,x_n$ be independent with the law $\mu$, and let $AA^{\mathsf T}=1$ for a real matrix $A$ with $n$ columns. Then the points $\sum_iA_{ki}x_i$ are independent with the law $\mu$.
+\item Let $L_\sigma$ be continuous linear functionals for $\sigma$ in a finite set. Consider the Gibbs measure on this set for which the weight of $\sigma$ is a function of $\sum_aL_\sigma(x_a)^2$. If $\sum_aL_\sigma(x_a)^2\le B(x)$ for all $\sigma$ and $\mathbb E\,B^2<\infty$, then the Gibbs average satisfies
+\[
+ (n+2)\,\mathbb E\Bigl\langle\sum_{a=1}^nL_\sigma(x_a)^4\Bigr\rangle\le3\,\mathbb E\,B^2 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), if the left integral is infinite, then so is the right one. Otherwise the rotation of the coordinates $a\ne b$ by $45$ degrees gives
+\[
+ \int(y_a^4+y_b^4)\,d\nu=\int\bigl(\tfrac12(y_a^4+y_b^4)+3y_a^2y_b^2\bigr)d\nu,
+\]
+so $\int(y_a^4+y_b^4)\,d\nu=6\int y_a^2y_b^2\,d\nu$. The sum over all pairs $(a,b)$ gives the claim. For (2) compare the characteristic functions. For (3), an orthogonal combination of the points does not change $\sum_aL_\sigma(x_a)^2$, so it does not change the weight $w_\sigma(x)$ of $\sigma$. By (2), the image of the measure $w_\sigma\,d\mu^{\otimes n}$ under $x\mapsto(L_\sigma(x_a))_a$ is invariant under orthogonal matrices, and (1) applies to it. Sum over $\sigma$ and use $\sum_\sigma w_\sigma=1$.
+\end{proof}
+
+\begin{lemma}[Truncation of a quadratic activation]\label{lem:pp:quadratic-truncation}
+  \lean{SpinGlasses.sum_sq_patternField_le,
+        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le,
+        SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq}
+  \leanok
+  \uses{lem:pp:orthogonal-fourth-moments, thm:pp:gaussian-hopfield}
+\litsource{No source found for this statement}
+Let the patterns $x_a$ have independent standard Gaussian entries, let $f_b(y)=by^2/2$ with $b\in\mathbb R$, and let $g$ be measurable with $f_b(y)-Dy^4\le g(y)\le f_b(y)$. Let $F_f(x)$ be the free energy of the Ising perceptron with $N$ spins, $M$ patterns and the activation $f$. Then $F_{f_b}$ is integrable, and
+\[
+ \mathbb E\,|F_{f_b}-F_g|\le49152\,D\,\frac{4+(1+2(N+M))^2}{M+2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $h_a(\sigma)=N^{-1/2}\sum_i\sigma_ix_{ai}$. The vector $N^{-1/2}\sigma$ has norm at most $1$, so $\sum_ah_a(\sigma)^2\le\|x\|^2$ for the operator norm of $x$. This gives $|F_{f_b}|\le|b|\,\|x\|^2/2$, which is integrable. By the Gibbs variational principle $0\le F_{f_b}-F_g\le D\langle\sum_ah_a^4\rangle$, where $\langle\cdot\rangle$ is the Gibbs measure for $f_b$. The weight of $\sigma$ is a function of $\sum_ah_a(\sigma)^2$. So Lemma~\ref{lem:pp:orthogonal-fourth-moments}(3) gives $(M+2)\,\mathbb E\langle\sum_ah_a^4\rangle\le3\,\mathbb E\|x\|^4$. A bound of the moments of the operator norm finishes the proof.
+\end{proof}
+
+\begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
+  \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
+        ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,
+        SpinGlasses.IsMonotonePath.quadraticPathDenom_zero,
+        SpinGlasses.IsStepPath.quadraticPathDenom_eq,
+        SpinGlasses.quadraticPathValue_const,
+        SpinGlasses.IsMonotonePath.tendsto_quadraticPathValue,
+        SpinGlasses.IsStepPath.tendsto_stepPathRecursion_half_mul_sq,
+        SpinGlasses.IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq,
+        SpinGlasses.IsMonotonePath.half_log_le_quadraticPathValue,
+        SpinGlasses.IsMonotonePath.exists_le_lt_quadraticPathValue,
+        SpinGlasses.IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq_atTop}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield}
+\litsource{No source found for this statement; for constant paths the value is the pattern term of the replica-symmetric formula of Amit, Gutfreund and Sompolinsky 1985}
+Let $b\ge0$. For a monotone path $q\colon(0,1)\to[0,1]$ put
+\[
+ D_q(t)=1-b\int_0^1\bigl(1-\max(q(u),t)\bigr)du,\qquad W_b(q)=\frac b2\int_0^1\frac{dt}{D_q(t)}\quad\text{if }D_q(0)>0 .
+\]
+Here $D_q(0)=1-b\bigl(1-\int_0^1q\bigr)$. Let $g_n$ be bounded measurable functions with $0\le g_n\le f_b$ and $g_n\to f_b$ pointwise, where $f_b(y)=by^2/2$. Let $V_g(q)$ be the value of the recursion of the path $q$ for the function $g$.
+\begin{enumerate}
+\item If $D_q(0)>0$, then $V_{g_n}(q)\le W_b(q)$ for all $n$, and $V_{g_n}(q)\to W_b(q)$.
+\item If $D_q(0)\le0$, then $V_{g_n}(q)\to\infty$.
+\item For a constant path $c$ with $b(1-c)<1$,
+\[
+ W_b(c)=\frac{bc}{2(1-b(1-c))}-\frac12\log(1-b(1-c)).
+\]
+\item $W_b$ is continuous for the convergence of monotone paths in $L^1$, at every $q$ with $D_q(0)>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For a step path the recursion consists of finitely many Gaussian integrals of the form
+\[
+ \frac1z\log\mathbb E\exp\Bigl(z\,\frac B2(x+sG)^2\Bigr)=\frac{B}{1-Bzs^2}\,\frac{x^2}2-\frac1{2z}\log(1-Bzs^2)\qquad(Bzs^2<1).
+\]
+On an interval of the path with the weight $z$, the function $D_q$ is affine with the slope $bz$, and the coefficient $B$ at the level $t$ is $b/D_q(t)$. The logarithms are the integrals of $\frac b2D_q^{-1}$. The convergence for $g_n$ follows by dominated convergence in every step, because $D_q\ge D_q(0)>0$. A monotone path is the $L^1$ limit of step paths below it, and $W_b$ is continuous there, which gives (1). For (2), the convex combinations $p$ of $q$ and the constant path $1$ satisfy $p\ge q$, and $D_p(0)$ takes every small positive value. Since $D_p(t)\le D_p(0)+bt$, we get $W_b(p)\ge\frac12\log(1+b/D_p(0))$, which is unbounded. The recursion is nonincreasing in the path, so $V_{g_n}(q)\ge V_{g_n}(p)\to W_b(p)$.
+\end{proof}
+
+\begin{lemma}[Strict convexity for a quadratic activation]\label{lem:pp:quadratic-strict-convexity}
+  \lean{MeasureTheory.Measure.ext_of_forall_integral_max,
+        SpinGlasses.IsMonotonePath.quadraticPathDenom_eq_integral_map,
+        SpinGlasses.quadraticPathDenom_eq_of_map_eq,
+        SpinGlasses.quadraticPathValue_lt_of_map_eq,
+        SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_map_eq,
+        SpinGlasses.ae_eq_of_quadraticPathValue_add_isingEntropy_le}
+  \leanok
+  \uses{lem:pp:quadratic-path-value}
+\litsource{No source found for this statement; that a law is determined by $t\mapsto\int\max(x,t)\,d\nu(x)$ is standard, see Shaked and Shanthikumar 2007}
+Let $b>0$, and let $p\ne p'$ be monotone paths with $D_p(0)>0$ and $D_{p'}(0)>0$ that differ on a set of positive measure. Let $q$ be the monotone path whose law under the Lebesgue measure on $(0,1)$ is the average of the laws of $p$ and $p'$. Then $W_b(q)<\frac12W_b(p)+\frac12W_b(p')$. So for $b\ge0$ and $\alpha>0$ the functional $\alpha W_b+S$, where $S$ is the Ising entropy, has at most one minimizer on the monotone paths with $D_q(0)>0$, up to a null set.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\nu_q$ be the law of $q$. Then $D_q(t)=1-b\bigl(1-\int\max(x,t)\,d\nu_q(x)\bigr)$ is affine in $\nu_q$. The function $x\mapsto1/x$ is strictly convex on $(0,\infty)$, and $D_p$, $D_{p'}$ are continuous. So the inequality is strict unless $D_p=D_{p'}$ on $[0,1]$. In that case $\int\max(x,t)\,d\nu_p=\int\max(x,t)\,d\nu_{p'}$ for all $t\in[0,1]$, and hence for all $t$. The right derivative in $t$ of this integral is $\nu_p(-\infty,t]$, so $\nu_p=\nu_{p'}$, and monotone paths with the same law are equal almost everywhere. The entropy is convex in the law, so two minimizers would give a smaller value at their average. For $b=0$ the functional is $S$, and its only minimizer is the path $0$.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with Gaussian patterns at every temperature]\label{thm:pp:gaussian-hopfield-low-temperature}
+  \lean{SpinGlasses.exists_quadraticPathValue_add_isingEntropy_eq,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_isMinimizer,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_isMinimizer,
+        SpinGlasses.perceptronParisiValue_half_mul_sq_eq_of_isMinimizer,
+        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_gaussianReal_of_isMinimizer}
+  \leanok
+  \uses{lem:pp:quadratic-truncation, lem:pp:quadratic-path-value, lem:pp:quadratic-strict-convexity, thm:pp:gaussian-hopfield}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, equation~(3), state the limit for all $b>0$ with a different formula; no source found for the formula below}
+Let $F_b$ be as in Theorem~\ref{thm:pp:gaussian-hopfield}, with independent standard Gaussian entries $x_{ai}$. Let $b\ge0$ and $M_N/N\to\alpha$ with $\alpha>0$. Then $F_b(x)/N$ converges in $L^1$, and in mean, to
+\[
+ P_b(\alpha)=\min\Bigl\{\frac{\alpha b}2\int_0^1\frac{dt}{D_q(t)}+S(q)\;:\;q\text{ monotone},\ b\Bigl(1-\int_0^1q\Bigr)<1\Bigr\},
+\]
+where $D_q$ is as in Lemma~\ref{lem:pp:quadratic-path-value} and $S$ is the Ising entropy. The minimum is attained at one path, up to a null set. For $b<1$ it is $\mathscr P_{f_b}(\alpha)$. The same limit holds for the free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, standard Gaussian hidden units and the couplings $\beta N^{-1/2}x_{ai}$, for every real $\beta$, with $b=\beta^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $g_n=\min(f_b,n+1)$. Then $f_b(y)-g_n(y)\le b^2y^4/(16(n+1))$. By Lemma~\ref{lem:pp:quadratic-truncation} the mean difference of the free energies per spin is at most a constant times $1/n$ for large $N$, because $\alpha>0$. The function $g_n$ is bounded, so for each $n$ the free energy per spin converges in $L^1$ to $\mathscr P_{g_n}(\alpha)$. It remains to show that $\mathscr P_{g_n}(\alpha)\to P_b(\alpha)$.
+
+These numbers are nondecreasing in $n$. By Lemma~\ref{lem:pp:quadratic-path-value}(1) they are at most $\alpha W_b(q)+S(q)$ for every $q$ with $D_q(0)>0$. A constant path $c<1$ close to $1$ shows that they are bounded. Let $P$ be their limit, let $q_n$ be a minimizer for $g_n$, and let $q$ be the limit almost everywhere of a subsequence. For fixed $m$ and $n\ge m$ we have $\alpha V_{g_m}(q_n)+S(q_n)\le\mathscr P_{g_n}(\alpha)\le P$. Since $V_{g_m}$ is continuous and $S$ is lower semicontinuous, $\alpha V_{g_m}(q)+S(q)\le P$ for all $m$. So $V_{g_m}(q)$ is bounded in $m$, and Lemma~\ref{lem:pp:quadratic-path-value}(2) gives $D_q(0)>0$. Then $m\to\infty$ gives $\alpha W_b(q)+S(q)\le P$. The uniqueness is Lemma~\ref{lem:pp:quadratic-strict-convexity}. For $b<1$ the limit is also given by Theorem~\ref{thm:pp:gaussian-hopfield}, and so is the identity for the machine.
+\end{proof}
+
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
-The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. The restriction $b<1$ remains for patterns of random signs in Theorem~\ref{thm:pp:subgaussian-hopfield}.
+For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the annealed value is infinite. Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature} uses the invariance of the Gaussian law under orthogonal combinations of the patterns. This argument fails for random signs, so Theorem~\ref{thm:pp:subgaussian-hopfield} remains restricted to $vb<1$. The condition $\alpha>0$ is needed for $b>1$: if $M_N=0$, the free energy is $0$, and for $M_N=1$ its limit per spin is positive, although $M_N/N\to0$ in both cases. We do not compare our formula with the one of the source for $b\ge1$, except that both describe the same limit.
 \end{remark}
 
 \begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}

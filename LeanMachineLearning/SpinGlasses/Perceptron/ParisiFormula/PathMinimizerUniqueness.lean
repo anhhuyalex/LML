@@ -32,7 +32,8 @@ The file `ActivationMinimizerUniqueness.lean` applies this to the perceptron.
 
 ## Main results
 
-* `SpinGlasses.ae_eq_of_add_isingEntropy_le`: two minimizers are equal almost everywhere.
+* `SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_map_eq`,
+  `SpinGlasses.ae_eq_of_add_isingEntropy_le`: two minimizers are equal almost everywhere.
 * `SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_lt_one`: strict convexity on the paths below
   every `v < 1` is enough.
 * `SpinGlasses.ae_eq_of_forall_ae_eq_const`: if `V` is convex and all minimizers are constant, then
@@ -82,6 +83,27 @@ private theorem isingEntropy_le_of_map_eq_half_add {q p p' : ℝ → ℝ} (hq : 
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
+/-- **Two minimizers are equal almost everywhere.** Let `V + S` be at most `P` at the monotone paths
+`p` and `p'`. Let `q` be a monotone path whose law is the average of the two laws. If the laws are
+different, assume that `V(q)` is below the average of `V(p)` and `V(p')`, and that `P` is at most
+`V(q) + S(q)`. Then `p = p'` almost everywhere. The condition is only about `q`, so `V` can be a
+functional with a meaning on a part of the paths only. -/
+theorem ae_eq_of_add_isingEntropy_le_of_forall_map_eq {p p' : ℝ → ℝ}
+    (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p')
+    (hV : ∀ q, IsMonotonePath T q →
+      𝓛[q] = ENNReal.ofReal (1 / 2) • 𝓛[p] + ENNReal.ofReal (1 / 2) • 𝓛[p'] → 𝓛[p] ≠ 𝓛[p'] →
+        V q < 1 / 2 * V p + 1 / 2 * V p' ∧ (P : EReal) ≤ (V q : EReal) + isingEntropy q)
+    (h : (V p : EReal) + isingEntropy p ≤ P) (h' : (V p' : EReal) + isingEntropy p' ≤ P) :
+    p =ᵐ[volume.restrict (Ioo 0 1)] p' := by
+  refine ae_eq_of_monotoneOn_of_map_eq hp.aemeasurable hp'.aemeasurable
+    (ae_restrict_mem measurableSet_Ioo) hp.monotoneOn hp'.monotoneOn (of_not_not fun hne => ?_)
+  obtain ⟨q, hq, hlaw⟩ := hp.exists_map_eq_add hp' (a := 1 / 2) (b := 1 / 2) (by norm_num)
+    (by norm_num) (by norm_num)
+  obtain ⟨h1, hP⟩ := hV q hq hlaw hne
+  have h2 := hP.trans (add_le_add_right (isingEntropy_le_of_map_eq_half_add hq hp hp' hlaw h h') _)
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h2
+  linarith
+
 /-- **Two minimizers are equal almost everywhere.** Let `V` be strictly convex at the midpoint of
 two different laws of monotone paths, and let `P` be a lower bound of `V + S`. If `V + S` is at most
 `P` at the monotone paths `p` and `p'`, then `p = p'` almost everywhere. -/
@@ -92,15 +114,9 @@ theorem ae_eq_of_add_isingEntropy_le
     (hP : ∀ q, IsMonotonePath T q → (P : EReal) ≤ (V q : EReal) + isingEntropy q) {p p' : ℝ → ℝ}
     (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p')
     (h : (V p : EReal) + isingEntropy p ≤ P) (h' : (V p' : EReal) + isingEntropy p' ≤ P) :
-    p =ᵐ[volume.restrict (Ioo 0 1)] p' := by
-  refine ae_eq_of_monotoneOn_of_map_eq hp.aemeasurable hp'.aemeasurable
-    (ae_restrict_mem measurableSet_Ioo) hp.monotoneOn hp'.monotoneOn (of_not_not fun hne => ?_)
-  obtain ⟨q, hq, hlaw⟩ := hp.exists_map_eq_add hp' (a := 1 / 2) (b := 1 / 2) (by norm_num)
-    (by norm_num) (by norm_num)
-  have h2 := (hP q hq).trans
-    (add_le_add_right (isingEntropy_le_of_map_eq_half_add hq hp hp' hlaw h h') _)
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h2
-  linarith [hV q p p' hq hp hp' hlaw hne]
+    p =ᵐ[volume.restrict (Ioo 0 1)] p' :=
+  ae_eq_of_add_isingEntropy_le_of_forall_map_eq hp hp'
+    (fun q hq hlaw hne => ⟨hV q p p' hq hp hp' hlaw hne, hP q hq⟩) h h'
 
 /-- **Uniqueness from strict convexity below the end point.** Let `V` be Lipschitz in `L¹` on the
 monotone paths with values in `[0, 1]`. For every `v < 1` let `V` be strictly convex at the midpoint

@@ -791,6 +791,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalVari
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExpandingMap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfFiniteBlocks
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIntegralMax
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIoi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
@@ -1159,6 +1160,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.IidLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.IidParticipation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.LogMeanExpQuadratic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogarithmicSequence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MajorizingMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
@@ -1191,6 +1193,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MultivariateGaussianTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlappingProductsNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PenalizedMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -2657,6 +2660,10 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternMeanMoments
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternRestoration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticFreeEnergyLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticMinimizerUniqueness
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticPathValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
