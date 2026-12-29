@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
@@ -27,6 +28,22 @@ open MeasureTheory Filter
 open scoped Topology ENNReal NNReal
 
 namespace ProbabilityTheory
+
+/-- The extended variance is at most the second moment around any point. The random variable need
+not be square-integrable. For the variance of a square-integrable random variable see
+`variance_le_integral_sub_const_sq`. -/
+theorem evariance_le_lintegral_eNorm_sub_sq
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {f : Ω → ℝ}
+    (hf : AEStronglyMeasurable f μ) (a : ℝ) :
+    evariance f μ ≤ ∫⁻ x, ‖f x - a‖ₑ ^ 2 ∂μ := by
+  rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add]
+  refine le_add_right (le_of_eq ?_)
+  change evariance f μ = evariance (f - fun _ => a) μ
+  by_cases h : MemLp f 2 μ
+  · rw [← h.ofReal_variance_eq, ← (h.sub (memLp_const a)).ofReal_variance_eq]
+    exact congrArg _ (variance_sub_const hf a).symm
+  · rw [evariance_eq_top hf h, evariance_eq_top (hf.sub aestronglyMeasurable_const) fun h' => h ?_]
+    exact (h'.add (memLp_const a)).congr_norm hf (.of_forall fun x => by simp)
 
 /-- Twice the variance of a square-integrable random variable equals the integral of the
 squared difference of two independent copies. -/

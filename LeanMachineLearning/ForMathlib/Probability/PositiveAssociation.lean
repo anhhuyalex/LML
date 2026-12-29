@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteCoordinateApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoMul
@@ -264,23 +265,13 @@ theorem integral_mul_integral_le (h : IsPositivelyAssociated μ) {f g : α → �
     (hgi : Integrable g μ) (hfgi : Integrable (fun x ↦ f x * g x) μ) :
     (∫ x, f x ∂μ) * ∫ x, g x ∂μ ≤ ∫ x, f x * g x ∂μ := by
   -- Truncate both functions at the level `n`, and let `n` tend to infinity.
-  let c (n : ℕ) (x : ℝ) : ℝ := max (-n) (min x n)
+  let c (n : ℕ) (x : ℝ) : ℝ := max (-n) (min n x)
   have hcm (n : ℕ) : Measurable (c n) := by fun_prop
   have hcmono (n : ℕ) : Monotone (c n) := fun x y hxy ↦
-    max_le_max le_rfl (min_le_min hxy le_rfl)
-  have hcb (n : ℕ) (x : ℝ) : |c n x| ≤ n := by
-    have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-    exact abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
-  have hcx (n : ℕ) (x : ℝ) : |c n x| ≤ |x| := by
-    have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-    have hx := abs_nonneg x
-    exact abs_le.2 ⟨le_max_of_le_right (le_min (neg_abs_le x) (by linarith)),
-      max_le (by linarith) ((min_le_left _ _).trans (le_abs_self x))⟩
-  have hclim (x : ℝ) : Tendsto (fun n ↦ c n x) atTop (𝓝 x) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈|x|⌉₊] with n hn
-    obtain ⟨h1, h2⟩ := abs_le.1 (Nat.ceil_le.1 hn)
-    simp only [c, min_eq_left h2, max_eq_right h1]
+    max_le_max le_rfl (min_le_min le_rfl hxy)
+  have hcb (n : ℕ) (x : ℝ) : |c n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg x
+  have hcx (n : ℕ) (x : ℝ) : |c n x| ≤ |x| := TauCeti.abs_max_min_le_abs n.cast_nonneg x
+  have hclim (x : ℝ) : Tendsto (fun n ↦ c n x) atTop (𝓝 x) := tendsto_max_neg_min_natCast x
   have h1 {f : α → ℝ} (hfm : Measurable f) (hfi : Integrable f μ) :
       Tendsto (fun n ↦ ∫ x, c n (f x) ∂μ) atTop (𝓝 (∫ x, f x ∂μ)) :=
     tendsto_integral_of_dominated_convergence (fun x ↦ |f x|)

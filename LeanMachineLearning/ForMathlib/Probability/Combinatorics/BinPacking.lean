@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
-import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Concentration for the bin packing problem
@@ -165,10 +165,7 @@ theorem hasSubgaussianMGF_binPackingNumber (hP : ∀ i, ∀ᵐ x ∂P i, x ∈ S
 /-- The variance of the least number of bins is at most `n / 4`. -/
 theorem variance_binPackingNumber_le (hP : ∀ i, ∀ᵐ x ∂P i, x ∈ Set.Icc 0 1) :
     Var[fun x ↦ (binPackingNumber x : ℝ); Measure.pi P] ≤ Fintype.card ι / 4 := by
-  have hm : Measurable fun x : ι → ℝ ↦ (binPackingNumber x : ℝ) :=
-    measurable_from_top.comp measurable_binPackingNumber
-  rw [variance_eq_integral hm.aemeasurable]
-  exact (hasSubgaussianMGF_binPackingNumber P hP).integral_sq_le.trans_eq (by simp)
+  exact (hasSubgaussianMGF_binPackingNumber P hP).variance_le.trans_eq (by simp)
 
 /-- **The mean number of bins** is at least the mean total size of the items. -/
 theorem sum_integral_le_integral_binPackingNumber (hP : ∀ i, ∀ᵐ x ∂P i, x ∈ Set.Icc 0 1) :

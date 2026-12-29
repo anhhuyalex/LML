@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringMomentCovering
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
@@ -267,12 +268,6 @@ local notation "packingEntropy" F:max ε:max =>
       ENNReal.ofReal (ε ^ (2 : ℝ)) < ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ (2 : ℝ)) ∂μ),
     ENNReal.ofReal (√(log #G))
 
-private lemma sqrt_sum_le_sum_sqrt {ι : Type*} (s : Finset ι) {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i) :
-    √(∑ i ∈ s, x i) ≤ ∑ i ∈ s, √(x i) := by
-  refine (sqrt_le_left (sum_nonneg fun i _ => sqrt_nonneg _)).2 ?_
-  refine le_of_eq_of_le (sum_congr rfl fun i _ => (sq_sqrt (hx i)).symm)
-    (sum_sq_le_sq_sum_of_nonneg fun i _ => sqrt_nonneg _)
-
 /-- The substitution `t = c ε` in an integral over `(0, ∞)`. -/
 private lemma setLIntegral_Ioi_comp_mul (g : ℝ → ℝ≥0∞) {c : ℝ} (hc : 0 < c) :
     ∫⁻ ε in Set.Ioi (0 : ℝ), g (c * ε) = ENNReal.ofReal c⁻¹ * ∫⁻ t in Set.Ioi (0 : ℝ), g t := by
@@ -306,7 +301,10 @@ private lemma ofReal_sqrt_log_card_le [IsProbabilityMeasure μ] (hm : ∀ f ∈ 
     refine (sqrt_le_sqrt h).trans ?_
     rw [sqrt_mul (by positivity)]
     refine mul_le_mul_of_nonneg_left ?_ (sqrt_nonneg _)
-    refine (sqrt_sum_le_sum_sqrt _ fun k => by positivity).trans_eq (sum_congr rfl fun k _ => ?_)
+    simp only [sqrt_eq_rpow]
+    refine (rpow_sum_le_sum_rpow _ (fun k _ => by positivity) one_half_pos
+      one_half_lt_one.le).trans_eq (sum_congr rfl fun k _ => ?_)
+    simp only [← sqrt_eq_rpow]
     rw [sqrt_mul (by positivity), show (4 : ℝ) ^ k = (2 ^ k) ^ 2 by
       rw [← pow_mul, mul_comm, pow_mul]; norm_num, sqrt_sq (by positivity)]
   refine (ENNReal.ofReal_le_ofReal hsqrt).trans ?_

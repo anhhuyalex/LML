@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.GeometricPartialSums
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Combinatorics.Hall.Basic
 import Mathlib.MeasureTheory.Measure.Real
@@ -512,26 +513,6 @@ theorem exists_isProbabilityMeasure_sqrt_log_inv_measure_le {T : Type*} [Measura
   beta_reduce
   rw [ENNReal.sqrt_log_ofReal (Real.one_le_exp (sq_nonneg _)), Real.log_exp, Real.sqrt_sq hS]
   rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_sum_of_nonneg fun m _ => by positivity]
-
-/-- **Summation by parts for a geometric series** (van Handel, Problem 6.10(b)):
-`∑ n, α ^ n ∑ m ≤ n, b m = (1 - α)⁻¹ ∑ n, α ^ n b n` in `[0, ∞]`. -/
-theorem _root_.ENNReal.tsum_pow_mul_sum_range_succ (α : ℝ≥0∞) (b : ℕ → ℝ≥0∞) :
-    ∑' n, α ^ n * ∑ m ∈ Finset.range (n + 1), b m = (1 - α)⁻¹ * ∑' n, α ^ n * b n := by
-  have h1 (n : ℕ) : α ^ n * ∑ m ∈ Finset.range (n + 1), b m =
-      ∑' m, if m ≤ n then α ^ n * b m else 0 := by
-    rw [tsum_eq_sum (s := Finset.range (n + 1)) fun m hm => ite_eq_right (by simpa using hm),
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun m hm => (ite_eq_left (by simpa [Nat.lt_succ_iff] using hm)).symm
-  simp only [h1]
-  rw [tsum_comm, ← ENNReal.tsum_mul_left]
-  refine tsum_congr fun m => ?_
-  rw [← (add_left_injective m).tsum_eq fun n hn => ?_]
-  · simp only [le_add_iff_nonneg_left, zero_le, ite_true, pow_add, mul_assoc]
-    rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
-  · have h2 : m ≤ n := by
-      by_contra h
-      simp [h] at hn
-    exact ⟨n - m, Nat.sub_add_cancel h2⟩
 
 /-- **The integral form is at most the discrete form** (van Handel, Problem 6.10(g)): for numbered
 partitions whose pieces have diameter at most `2 r α ^ n` there is a probability measure `μ` with
