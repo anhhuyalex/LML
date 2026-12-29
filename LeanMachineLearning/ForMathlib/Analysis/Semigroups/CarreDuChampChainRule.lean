@@ -50,8 +50,8 @@ theorem carreDuChamp_mul_right_of_mul_self {L : A →ₗ[ℝ] A}
     congr 1
     ring
   have h1 := h f (g + k)
-  rw [show (g + k) * (g + k) = g * g + (g * k + g * k) + k * k by ring, hadd, hadd, hadd, hadd,
-    h f g, h f k] at h1
+  have hsq : (g + k) * (g + k) = g * g + (g * k + g * k) + k * k := by ring
+  simp only [hsq, hadd, h f g, h f k] at h1
   refine smul_right_injective A (two_ne_zero (α := ℝ)) ?_
   simp only [two_smul] at h1 ⊢
   linear_combination h1
