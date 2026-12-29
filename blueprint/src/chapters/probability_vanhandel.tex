@@ -1705,11 +1705,65 @@ Theorem~\ref{thm:vanhandel:markov-bounded-differences} bounds every function wit
 Theorem~\ref{thm:vanhandel:hamming-transport} with $v=\frac14\sum_nd_n^2$, and with $v=N/(4\alpha^2)$.
 \end{proof}
 
+\begin{theorem}[Measurable maximal couplings]\label{thm:vanhandel:maximal-coupling-kernel}
+  \lean{ProbabilityTheory.Kernel.exists_add_eq_add_eq_univ_eq_etvDist_div_two,
+    ProbabilityTheory.Kernel.exists_isCoupling_measure_ne_eq,
+    ProbabilityTheory.Kernel.exists_isMarkovKernel_isCoupling_isCoupling}
+  \leanok
+\litsource{van Handel, Problem~4.5(a), which is (2) for three laws; the measurable dependence on a parameter, needed in Problem~4.5(b),
+is not stated in the notes}
+Let $\|\cdot\|_{\mathrm{TV}}$ be the largest difference of the probabilities of an event.
+\begin{enumerate}
+\item Let $\kappa$ and $\eta$ be Markov kernels from $A$ to a countably generated measurable space with a measurable diagonal. There is
+a Markov kernel $\gamma$ such that, for every $a$, $\gamma_a$ is a coupling of $\kappa_a$ and $\eta_a$ with
+$\gamma_a[X\ne Y]=\|\kappa_a-\eta_a\|_{\mathrm{TV}}$.
+\item Let $\kappa^1$, $\kappa^2$, $\kappa^3$ be Markov kernels from $A$ to a standard Borel space. There is a Markov kernel $\mathbf M$ such
+that under $\mathbf M_a$ the variables $X$, $Y$, $Z$ have the laws $\kappa^1_a$, $\kappa^2_a$, $\kappa^3_a$, and
+\[
+\mathbf M_a[X\ne Y]=\|\kappa^1_a-\kappa^2_a\|_{\mathrm{TV}},\qquad\mathbf M_a[Y\ne Z]=\|\kappa^2_a-\kappa^3_a\|_{\mathrm{TV}}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $f$ be a jointly measurable density of $\kappa$ with respect to $\eta$, and let $\kappa^s$ be the singular part. The common part is
+$m_a=(f_a\wedge1)\,\eta_a$. The excesses are $\kappa'_a=(f_a-1)_+\eta_a+\kappa^s_a$ and $\eta'_a=(1-f_a)_+\eta_a$, so $\kappa=m+\kappa'$ and
+$\eta=m+\eta'$. The mass of $m_a$ is the mass of the minimum of $\kappa_a$ and $\eta_a$. So $\kappa'_a$ and $\eta'_a$ both have the mass
+$\theta_a=\|\kappa_a-\eta_a\|_{\mathrm{TV}}$. Let $\gamma_a$ be the image of $m_a$ on the diagonal plus
+$\theta_a^{-1}\kappa'_a\otimes\eta'_a$. All of these are kernels. The coordinates differ with probability at most $\theta_a$, and no coupling
+has a smaller value.
+
+(2) Take the kernels of (1) for $\kappa^1,\kappa^2$ and for $\kappa^2,\kappa^3$, and glue them along the second variable: given $a$ and
+$(X,Y)$, choose $Z$ with the conditional law given $Y$ of the second coupling.
+\end{proof}
+
+\begin{theorem}[Coupling of a Markov chain with an arbitrary process]\label{thm:vanhandel:doeblin-coupling-step}
+  \lean{ProbabilityTheory.Kernel.exists_isMarkovKernel_measureReal_ne_le_of_doeblin}
+  \leanok
+  \uses{thm:vanhandel:maximal-coupling-kernel}
+\litsource{van Handel, Problem~4.5(b)}
+Let $P$ be a transition probability on a standard Borel space with $\|P(x,\cdot)-P(x',\cdot)\|_{\mathrm{TV}}\le1-\alpha$ for all $x$, $x'$.
+Let $a$ be the common past of two processes, $x_a$ and $y_a$ their last states, and $\nu_a$ the conditional law of the next state of the
+second process. The next states $X$, $\tilde X$, $Y$ can be chosen by a Markov kernel $\mathbf M_a$, with the laws $P(x_a,\cdot)$,
+$P(y_a,\cdot)$ and $\nu_a$, such that $\mathbf M_a[X\ne\tilde X]=\|P(x_a,\cdot)-P(y_a,\cdot)\|_{\mathrm{TV}}$ and
+$\mathbf M_a[\tilde X\ne Y]=\|P(y_a,\cdot)-\nu_a\|_{\mathrm{TV}}$. If $D(\nu_a\|P(y_a,\cdot))<\infty$, then
+\[
+\mathbf M_a[X\ne Y]\le\sqrt{\tfrac12D\bigl(\nu_a\big\|P(y_a,\cdot)\bigr)}+(1-\alpha)\mathbf 1_{x_a\ne y_a}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:maximal-coupling-kernel}
+Apply part~(2) of Theorem~\ref{thm:vanhandel:maximal-coupling-kernel} to the three kernels. If $X\ne Y$, then $X\ne\tilde X$ or
+$\tilde X\ne Y$. The first event has probability zero if $x_a=y_a$, and at most $1-\alpha$ otherwise. The second one is bounded by Pinsker's
+inequality.
+\end{proof}
+
 \begin{remark}\label{rem:vanhandel:markov-coupling}
-The notes go in the other direction. They construct a coupling of the chain with an arbitrary law $\nu$ in parts~(a) and~(b), prove
-the transportation inequality with it, and deduce the extension of McDiarmid's inequality. The martingale method gives the same
-constant without a coupling, on every measurable state space. The couplings of parts~(a) and~(b) themselves are not formalized. The
-duality is needed for the return to the transportation inequality, and it uses that the state space is standard Borel.
+The notes prove the transportation inequality with the coupling of Theorem~\ref{thm:vanhandel:doeblin-coupling-step} at every step, and
+deduce the extension of McDiarmid's inequality. The proofs above go in the other direction. The martingale method gives the same constant
+without a coupling, on every measurable state space. The return to the transportation inequality needs the duality, and it uses that the
+state space is standard Borel.
 \end{remark}
 
 \section{Isoperimetric inequalities and concentration (van Handel, Problem~4.2)}\label{sec:vanhandel:isoperimetry}

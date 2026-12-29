@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
@@ -18,16 +19,16 @@ Let `(S, P)` and `(α, μ)` be probability spaces, and let `p : S → F` and `a 
 functions, for example the labels of the cells of two partitions. For every coupling of the laws of
 `p` and `a` there is a measure preserving map from `S × [0, 1]` to `α` that realizes the coupling.
 So if corresponding cells of two partitions have the same measures, then there is a measure
-preserving map that maps each cell into the corresponding cell. If `F` is finite and the measures of
-the cells are only close, then there is still a measure preserving map that respects the cells
-outside a small set. The additional variable in `[0, 1]` makes the atoms of `P` irrelevant.
+preserving map that maps each cell into the corresponding cell. If the measures of the cells are
+only close, then there is still a measure preserving map that respects the cells outside a small
+set. The additional variable in `[0, 1]` makes the atoms of `P` irrelevant.
 
 ## Main results
 
 * `MeasureTheory.exists_measurePreserving_map_eq_coupling`: the map that realizes a coupling.
 * `MeasureTheory.exists_measurePreserving_ae_eq`: the map for labels with equal laws.
-* `MeasureTheory.exists_measurePreserving_measure_ne_lt`: the map for labels in a finite set with
-  close laws.
+* `MeasureTheory.exists_measurePreserving_measure_ne_eq`: the map for labels with different
+  laws. The probability of an error is half of the total variation distance of the laws.
 
 ## References
 
@@ -111,54 +112,21 @@ theorem exists_measurePreserving_ae_eq [MeasurableEq F] (hp : Measurable p) (ha 
     exact .of_forall fun _ => rfl
   exact ae_of_ae_map (by fun_prop) h2
 
-section Finite
-
-variable [Fintype F] [MeasurableSingletonClass F]
-
-/-- Two probability measures on a finite set have a coupling under which the two coordinates are
-different with a probability close to the distance of the measures in total variation. -/
-theorem exists_coupling_measure_ne_lt {P Q : Measure F} [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] {ε : ℝ≥0∞} (h : ∑ f, (P {f} - min (P {f}) (Q {f})) < ε) :
-    ∃ γ : Measure (F × F), γ.fst = P ∧ γ.snd = Q ∧ γ {x | x.1 ≠ x.2} < ε := by
-  classical
-  let _ : PseudoEMetricSpace F :=
-    { edist := fun x y => if x = y then 0 else 1
-      edist_self := fun x => ite_eq_left rfl
-      edist_comm := fun x y => by simp only [eq_comm]
-      edist_triangle := fun x y z => by
-        by_cases h1 : x = y
-        · simp [h1]
-        · rw [ite_eq_right h1]
-          exact (by split_ifs <;> simp : (if x = z then (0 : ℝ≥0∞) else 1) ≤ 1).trans le_self_add }
-  have hd : ∀ x y : F, edist x y = if x = y then 0 else 1 := fun _ _ => rfl
-  have h1 := transportCost_edist_le_mixture_weights (fun f : F => Measure.dirac f)
-    (fun f => P {f}) (fun f => Q {f}) (fun f => measure_ne_top _ _)
-    (by rw [sum_measure_singleton, sum_measure_singleton]; simp) (D := 1) fun x y => by
-      rw [hd]
-      split_ifs <;> simp
-  simp only [← Measure.sum_fintype, Measure.sum_smul_dirac, one_mul] at h1
-  obtain ⟨γ, ⟨hγ₁, hγ₂⟩, h2⟩ := transportCost_lt_iff.1 (h1.trans_lt h)
-  refine ⟨γ, hγ₁, hγ₂, lt_of_le_of_lt ?_ h2⟩
-  rw [← lintegral_indicator_one (Set.toFinite _).measurableSet]
-  refine lintegral_mono fun x => ?_
-  by_cases hx : x.1 = x.2 <;> simp [hd, hx]
-
-/-- **Partitions with close measures can be matched by a measure preserving map.** Let `p` and `a`
-be the labels of two finite partitions of `S` and `α`, and let `ε` be larger than the distance in
-total variation of the laws of the labels. There is a measure preserving map `T` from `S × [0, 1]`
-to `α` such that the labels of `s` and `T (s, u)` are different with a probability less than `ε`. -/
-theorem exists_measurePreserving_measure_ne_lt (hp : Measurable p) (ha : Measurable a) {ε : ℝ≥0∞}
-    (h : ∑ f, (P (p ⁻¹' {f}) - min (P (p ⁻¹' {f})) (μ (a ⁻¹' {f}))) < ε) :
+/-- **Partitions can be matched up to the total variation distance.** Let `p` and `a` be labels of
+the points of `S` and `α`, for example the cells of two partitions. There is a measure preserving
+map `T` from `S × [0, 1]` to `α` for which the labels of `s` and `T (s, u)` are different with the
+least possible probability, half of the distance in total variation of the laws of the labels. -/
+theorem exists_measurePreserving_measure_ne_eq [MeasurableEq F] (hp : Measurable p)
+    (ha : Measurable a) :
     ∃ T : S × I → α, MeasurePreserving T (P.prod volume) μ ∧
-      P.prod volume {q | p q.1 ≠ a (T q)} < ε := by
-  obtain ⟨γ, h1, h2, h3⟩ := exists_coupling_measure_ne_lt (P := P.map p) (Q := μ.map a) (ε := ε)
-    (by simpa only [Measure.map_apply hp (measurableSet_singleton _),
-      Measure.map_apply ha (measurableSet_singleton _)] using h)
+      P.prod volume {q | p q.1 ≠ a (T q)} = etvDist (P.map p) (μ.map a) / 2 := by
+  obtain ⟨γ, ⟨h1, h2⟩, h3⟩ := (exists_isCoupling_measure_ne_eq (μ := P.map p) (ν := μ.map a)
+    (by simp [Measure.map_apply hp .univ, Measure.map_apply ha .univ])).1
   obtain ⟨T, hT, h4⟩ := exists_measurePreserving_map_eq_coupling hp ha h1 h2
   have hTm := hT.measurable
   refine ⟨T, hT, ?_⟩
-  rwa [← h4, Measure.map_apply (by fun_prop) (Set.toFinite _).measurableSet] at h3
-
-end Finite
+  have hD : MeasurableSet {z : F × F | z.1 ≠ z.2} :=
+    (measurableSet_eq_fun measurable_fst measurable_snd).compl
+  rwa [← h4, Measure.map_apply (by fun_prop) hD] at h3
 
 end MeasureTheory

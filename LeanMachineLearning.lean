@@ -1686,6 +1686,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Hypercontractive
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.LpOperator
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MaximalCoupling
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.PosteriorDensity

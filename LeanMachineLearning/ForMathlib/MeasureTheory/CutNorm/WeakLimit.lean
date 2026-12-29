@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.ContinuousTestFunctions
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Basic
@@ -63,22 +64,27 @@ theorem eventually_exists_measurePreserving_measure_ne_lt {ι S F : Type*} {l : 
   have : MeasurableSingletonClass F := ⟨fun _ => trivial⟩
   have hc : ∀ f, IsClopen (r ⁻¹' {f}) := fun f => (isClopen_discrete _).preimage hr
   have hrm : Measurable r := measurable_to_countable' fun f => (hc f).isOpen.measurableSet
-  have h1 : Tendsto (fun i => ∑ f, ((P : Measure S) (r ⁻¹' {f}) -
-      min ((P : Measure S) (r ⁻¹' {f})) ((μ i) ((r ∘ A i) ⁻¹' {f})))) l (𝓝 0) := by
+  have h1 : Tendsto (fun i => etvDist ((P : Measure S).map r) ((μ i).map (r ∘ A i)) / 2) l
+      (𝓝 0) := by
+    have hsum (i) : etvDist ((P : Measure S).map r) ((μ i).map (r ∘ A i)) / 2 =
+        ∑ f, ((P : Measure S) (r ⁻¹' {f}) - (Q i : Measure S) (r ⁻¹' {f})) := by
+      rw [← Measure.map_map hrm (hA i), ← hQ, etvDist_eq_two_mul_sum_singleton (by
+        simp [Measure.map_apply hrm .univ]), mul_comm,
+          ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
+      simp only [Measure.map_apply hrm (measurableSet_singleton _)]
+    simp_rw [hsum]
     rw [← Finset.sum_const_zero (s := Finset.univ (α := F))]
     refine tendsto_finsetSum _ fun f _ => ?_
     have h2 : Tendsto (fun i => (Q i : Measure S) (r ⁻¹' {f})) l
         (𝓝 ((P : Measure S) (r ⁻¹' {f}))) :=
       ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' hlim (by
         rw [(hc f).frontier_eq, measure_empty])
-    have h3 := ENNReal.Tendsto.sub (tendsto_const_nhds (x := (P : Measure S) (r ⁻¹' {f})))
-      ((tendsto_const_nhds (x := (P : Measure S) (r ⁻¹' {f}))).min h2) (.inl (measure_ne_top _ _))
-    rw [min_self, tsub_self] at h3
-    refine h3.congr fun i => ?_
-    rw [hQ, Measure.map_apply (hA i) (hc f).isOpen.measurableSet]
-    rfl
+    simpa using ENNReal.Tendsto.sub (tendsto_const_nhds (x := (P : Measure S) (r ⁻¹' {f}))) h2
+      (.inl (measure_ne_top _ _))
   filter_upwards [h1.eventually_lt_const hε] with i hi
-  exact exists_measurePreserving_measure_ne_lt hrm (hrm.comp (hA i)) hi
+  obtain ⟨T, hT, h⟩ := exists_measurePreserving_measure_ne_eq (P := (P : Measure S)) (μ := μ i)
+    hrm (hrm.comp (hA i))
+  exact ⟨T, hT, h.trans_lt hi⟩
 
 /-- The averages of a measurable function with values in `[0, 1]` over the measures of a Markov
 kernel are integrable for every finite measure. -/
