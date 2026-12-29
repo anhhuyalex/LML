@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.InducedImage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingDoubleCurrent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
@@ -46,24 +47,6 @@ public section
 
 open MeasureTheory Filter Finset SimpleGraph Function TauCeti.LatticeFieldTheory
 open scoped Topology ENNReal
-
-namespace SimpleGraph
-
-/-- A vertex reachable from a vertex of `H` in the graph mapped along an embedding is the image of
-a vertex reachable in `H`. -/
-theorem reachable_map_iff {V W : Type*} (H : SimpleGraph V) (f : V ↪ W) (u : V) (w : W) :
-    (H.map f).Reachable (f u) w ↔ ∃ v, f v = w ∧ H.Reachable u v := by
-  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hr⟩ ↦ hv ▸ hr.map (Embedding.map f H).toHom⟩
-  rw [reachable_iff_reflTransGen] at h
-  induction h with
-  | refl => exact ⟨u, rfl, .rfl⟩
-  | tail _ hadj ih =>
-    obtain ⟨v, rfl, hr⟩ := ih
-    rw [map_adj] at hadj
-    obtain ⟨a, b, hab, ha, rfl⟩ := hadj
-    exact ⟨b, rfl, hr.trans (f.injective ha ▸ hab.reachable)⟩
-
-end SimpleGraph
 
 namespace TauCeti
 

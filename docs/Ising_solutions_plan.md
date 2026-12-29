@@ -866,13 +866,22 @@ in its own generality, in steps.
   large tori (`IsingTorusComparison.lean`).
 - [x] **The critical free two-point function decays on average for every `d ≥ 3`**
   (`IsingCriticalDecay.lean`, `integral_sq_sum_spin_criticalBeta_le`), with explicit constants.
-- [ ] Free and plus states agree at `β_c` given that decay (random currents). Parts:
+- [x] **The spontaneous magnetization vanishes and the Gibbs measure is unique at `β_c` for every `d ≥ 3`**
+  (`IsingContinuity.lean`, 29 December). Parts:
   - [x] Trifurcation points of a finite graph are at most its boundary points (`Trifurcation.lean`).
   - [x] No three infinite clusters for a translation-invariant, insertion-tolerant bond percolation on `ℤ^d`, without
     ergodicity (`BurtonKeane.lean`).
   - [x] At most one infinite cluster under ergodicity (`measure_two_infinite_clusters_eq_zero`).
-  - [ ] Infinite-volume sourceless currents with free and with plus boundary: existence, invariance, ergodicity.
-  - [ ] Switching identity for the difference of the plus and free two-point functions, and its limit.
+  - [x] The double current of a finite graph with fields (`Gibbs/IsingDoubleCurrent.lean`).
+  - [x] No percolation from vanishing average connections, for a sequence of percolations
+    (`Percolation/NoPercolation.lean`).
+  - [x] Application (`IsingContinuity.lean`): average the double currents of the boxes of radius `2k` over the
+    translations by the box of radius `k`.
+  - This route replaces the two steps planned before (infinite-volume sourceless currents with their existence and
+    ergodicity, and the limit of the switching identity). Averaging over translations gives invariance in the limit,
+    Burton–Keane needs no ergodicity to exclude three clusters, and two clusters are harmless for the second moment.
+    Not proved, because not needed: existence and ergodicity of the infinite-volume currents, and uniqueness of the
+    infinite cluster for them.
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
   Long-range couplings (for which reflection positivity also holds) are not treated.
 - Duplicates and generalizations found (29 December):
@@ -895,6 +904,16 @@ in its own generality, in steps.
     would cover both.
   - [ ] `measure_three_infinite_clusters_eq_zero` uses `ℤ^d` only through the cube and shell counts; it holds on any
     amenable transitive graph with a Følner sequence. No caller yet, so kept on `ℤ^d`.
+  - [ ] `NoPercolation.lean` and `IsingContinuity.lean` use `ℤ^d` through boxes: translation almost preserves a
+    box, a finite set sits in a box, and the box is connected. The natural generality is an amenable transitive graph
+    with a Følner sequence (Tau Ceti `HasFoelnerSets`, Mathlib `IsFoelner`). No caller yet, so kept on `ℤ^d`.
+  - [ ] `BurtonKeane.lean` has private `measurable_adj`, `measurable_reachable`, `measurable_infinite`; Mathlib's
+    `SimpleGraph.measurable_adj` and Tau Ceti's `measurableSet_setOf_reachable`,
+    `measurableSet_setOf_supp_infinite` cover them.
+  - [ ] `sq_sum_measureReal_le` and `limit_map_le` (private, `NoPercolation.lean`) are model-independent; make them
+    public when a second caller appears.
+  - [ ] The free two-point function is nonnegative (`integral_spin_mul_spin_nonneg`, private in
+    `IsingContinuity.lean`); make it a public lemma of `IsingEnergy.lean` for any field `h ≥ 0`.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 

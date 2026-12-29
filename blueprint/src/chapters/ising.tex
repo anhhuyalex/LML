@@ -2342,6 +2342,83 @@ $\sigma \in \{-1, 1\}^\iota$.
   image has positive probability, a contradiction.
 \end{proof}
 
+\begin{theorem}[The percolation of a double current]
+  \label{thm:double_current_percolation}
+  \lean{SimpleGraph.doubleCurrentPercolation,
+    SimpleGraph.real_reachable_doubleCurrentPercolation,
+    SimpleGraph.integral_spin_mul_spin_sub_le_sqrt,
+    SimpleGraph.real_sup_doubleCurrentPercolation_le}
+  \leanok
+  Let $G$ be a finite graph with couplings $J \ge 0$ and fields $h \ge 0$, and let $\mathsf P$ be the
+  law of the graph of positive edges of a sum of two independent currents, one with fields $h$ and
+  one without, both without sources. Then
+  \[ \mathsf P(x \leftrightarrow y) = \langle \sigma_x \sigma_y \rangle_h
+    \langle \sigma_x \sigma_y \rangle_0. \]
+  If $p$ is a path from $x$ to $y$ with positive couplings, then
+  \[ \langle \sigma_x \sigma_y \rangle_h - \langle \sigma_x \sigma_y \rangle_0 \le
+    \Bigl( \prod_{e \in p} (1 + J_e^{-1}) \Bigr)^{1/2}
+    \mathsf P(x \leftrightarrow \{h \ne 0\})^{1/2}, \]
+  and opening a finite set $S$ of edges with $J_e > 0$ satisfies
+  $\mathsf P(\omega \cup S \in A) \le \prod_{e \in S} (1 + 2 J_e^{-2}) \, \mathsf P(A)$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:random_current_switching}
+  The fields are treated as further current variables. The first identity is the switching lemma.
+  For the inequality one compares the currents after removing a path, and for the last one adds two
+  units to the current on each edge of $S$.
+\end{proof}
+
+\begin{theorem}[No percolation from vanishing average connections]
+  \label{thm:no_percolation_average}
+  \lean{TauCeti.eventually_real_reachable_outside_le}
+  \leanok
+  Let $\mu_k$ be bond percolations on $\mathbb Z^d$ which are insertion tolerant uniformly in $k$
+  and asymptotically translation invariant, and suppose that for every $\varepsilon > 0$ there is a
+  finite $Q \ne \emptyset$ with $\sum_{x, y \in Q} \mu_k(x \leftrightarrow y) \le
+  \varepsilon |Q|^2$ for all large $k$. Then for every $\varepsilon > 0$ there is $n$ with
+  $\mu_k(0 \leftrightarrow \Lambda_n^c) \le \varepsilon$ for all large $k$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:burton_keane_three}
+  A subsequence converges weakly to a translation-invariant, insertion-tolerant percolation, which
+  has no three infinite clusters by Burton--Keane. With at most two infinite clusters, the square of
+  the number of points of $Q$ in infinite clusters is at most twice the number of connected pairs.
+  Hence the limit does not percolate, and connection to the boundary of a box is a clopen event.
+\end{proof}
+
+\begin{theorem}[Decay of the free two-point function kills the magnetization]
+  \label{thm:ising_continuity_decay}
+  \lean{TauCeti.IsPlusState.integral_spin_eq_zero_of_free_decay}
+  \leanok
+  Let $\beta > 0$, $d \ge 0$. Suppose that for every $\varepsilon > 0$ there is a box $B$ with
+  $\mathbb E_{\Delta}^{\mathrm{free}} (\sum_{x \in B + a} \sigma_x)^2 \le \varepsilon |B|^2$ for all
+  $a$ and all finite $\Delta \supset B + a$. Then the plus state at zero field has
+  $\langle \sigma_0 \rangle^+ = 0$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:double_current_percolation, thm:no_percolation_average}
+  Take the double current percolations of the boxes of radius $2k$, with plus and free boundary
+  conditions, averaged over the translations by the box of radius $k$. They satisfy the hypotheses of
+  Theorem~\ref{thm:no_percolation_average}, so a site of $B + a$ is rarely connected to the boundary.
+  By Griffiths' second inequality $(\langle \sigma_0 \rangle^+)^2$ is at most the plus two-point
+  function of two such sites, which is close to the free one. Average over the sites and the
+  translations.
+\end{proof}
+
+\begin{theorem}[Continuity of the spontaneous magnetization]
+  \label{thm:ising_continuity}
+  \lean{TauCeti.IsPlusState.integral_spin_criticalBeta_eq_zero,
+    TauCeti.existsUnique_isIsingGibbs_criticalBeta}
+  \leanok
+  For $d \ge 3$ the spontaneous magnetization vanishes at $\beta_c(d)$, and there the Gibbs measure
+  at zero field is unique. (M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015. The average over
+  translations replaces their infinite-volume currents.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_continuity_decay, thm:ising_critical_decay}
+  Combine the decay at $\beta_c$ with the previous theorem.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}

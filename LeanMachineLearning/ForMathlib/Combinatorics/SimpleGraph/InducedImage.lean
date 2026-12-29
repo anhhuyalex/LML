@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Finset.Image
 
@@ -14,6 +15,8 @@ public import Mathlib.Data.Finset.Image
 Mathlib's `SimpleGraph.Iso.induce` transports induced graphs along an isomorphism of the whole
 graphs. Here the map only needs to be injective on the set and to preserve and reflect adjacency
 there.
+
+`SimpleGraph.reachable_map_iff` describes reachability in the image of a graph under an embedding.
 -/
 
 public section
@@ -21,6 +24,20 @@ public section
 open Finset
 
 namespace SimpleGraph
+
+/-- A vertex reachable from a vertex of `H` in the graph mapped along an embedding is the image of
+a vertex reachable in `H`. -/
+theorem reachable_map_iff {V W : Type*} (H : SimpleGraph V) (f : V ↪ W) (u : V) (w : W) :
+    (H.map f).Reachable (f u) w ↔ ∃ v, f v = w ∧ H.Reachable u v := by
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hr⟩ ↦ hv ▸ hr.map (Embedding.map f H).toHom⟩
+  rw [reachable_iff_reflTransGen] at h
+  induction h with
+  | refl => exact ⟨u, rfl, .rfl⟩
+  | tail _ hadj ih =>
+    obtain ⟨v, rfl, hr⟩ := ih
+    rw [map_adj] at hadj
+    obtain ⟨a, b, hab, ha, rfl⟩ := hadj
+    exact ⟨b, rfl, hr.trans (f.injective ha ▸ hab.reachable)⟩
 
 variable {V W : Type*} [DecidableEq W]
 
