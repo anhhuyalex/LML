@@ -20,6 +20,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Replica symmetry fails for even activations
@@ -67,10 +69,6 @@ theorem integral_deriv_sq_le_of_even {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F) {
     (s : ℝ) : ∫ z, deriv F (s * z) ^ 2 ∂gaussianReal 0 1 ≤
       s ^ 2 * ∫ z, deriv (deriv F) (s * z) ^ 2 ∂gaussianReal 0 1 := by
   obtain ⟨-, -, h1⟩ := (contDiff_succ_iff_deriv (n := 1)).1 hF
-  have hodd (x : ℝ) : deriv F (-x) = -deriv F x := by
-    have h := deriv_comp_neg (f := F) (x := x)
-    rw [funext he] at h
-    rw [h, neg_neg]
   have hd (z : ℝ) : deriv (fun z => deriv F (s * z)) z = s * deriv (deriv F) (s * z) := by
     have h := ((h1.differentiable one_ne_zero (s * z)).hasDerivAt.comp z
       ((hasDerivAt_id z).const_mul s)).deriv
@@ -80,10 +78,8 @@ theorem integral_deriv_sq_le_of_even {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F) {
     (f := fun z => deriv F (s * z)) (h1.comp (contDiff_const.mul contDiff_id))
     ⟨D, fun z => hD _⟩ ⟨|s| * D₂, fun z => by
       rw [hd, abs_mul]; exact mul_le_mul_of_nonneg_left (hD₂ _) (abs_nonneg s)⟩
-  have h0 : ∫ z, deriv F (s * z) ∂gaussianReal 0 1 = 0 := by
-    have h2 := integral_neg_eq_self (fun z => deriv F (s * z)) (gaussianReal 0 1)
-    simp only [mul_neg, hodd, integral_neg] at h2
-    linarith
+  have h0 : ∫ z, deriv F (s * z) ∂gaussianReal 0 1 = 0 :=
+    integral_eq_zero_of_odd (ae_of_all _ fun z => by rw [mul_neg, Function.Even.deriv he])
   have hm : Continuous fun z => deriv F (s * z) := h1.continuous.comp (continuous_const_mul s)
   rw [variance_of_integral_eq_zero hm.aemeasurable h0] at h
   simpa only [hd, mul_pow, integral_const_mul] using h

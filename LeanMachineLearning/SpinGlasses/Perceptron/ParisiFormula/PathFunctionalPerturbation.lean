@@ -171,6 +171,4 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
 
 end IsPathContinuous
 
-/-! ### Finitely many random activation functions of linear growth -/
-
 end SpinGlasses

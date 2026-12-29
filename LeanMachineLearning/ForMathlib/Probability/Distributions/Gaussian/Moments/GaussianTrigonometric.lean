@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Sines and cosines of Gaussian variables
@@ -131,10 +132,8 @@ theorem integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal (a b :
     rw [covariance_const_mul_left, covariance_const_mul_right, covariance_self (by fun_prop)]
     rw [hv, mul_one]
   rw [hva, hva, hc] at h
-  refine ⟨h.1, h.2, ?_⟩
-  have h1 := integral_neg_eq_self (fun z => Real.sin (a * z) * Real.cos (b * z)) (gaussianReal 0 1)
-  simp only [mul_neg, Real.sin_neg, Real.cos_neg, neg_mul, integral_neg] at h1
-  linarith
+  exact ⟨h.1, h.2, integral_eq_zero_of_odd (ae_of_all _ fun z => by
+    rw [mul_neg, mul_neg, Real.sin_neg, Real.cos_neg, neg_mul])⟩
 
 /-- **The second moment of a trigonometric sum** `p sin (a Z) + q cos (a Z) + r cos (b Z)` of a
 standard Gaussian variable `Z`. -/
