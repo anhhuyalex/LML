@@ -463,10 +463,17 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
       each term counts the placements with a given image.
       - [ ] Generalize: an arbitrary finite-range translation invariant pair interaction has the same
         Möbius form; only `cut_weight_eq` is specific to nearest neighbours (no caller).
-    - [ ] Then `Φ_ℤ`, the two-connected (virial) series of `ℤ^d`, is differentially transcendental:
-      `R' = G(R)/z` with `G(r) = r/(1 - r Φ'(r))`, so a differentially algebraic `Φ` makes `R`
-      differentially algebraic (`AlgebraicIndependent.of_forall_mem_adjoin`,
-      `SubstTranscendence.lean`). This needs no tree.
+    - [x] The virial series of `ℤ^ι`, `card ι ≥ 2`, is differentially transcendental (2026-12-29):
+      `Ising.algebraicIndependent_iterate_derivative_virialSeries` (`IsingVirialSeries.lean`), from
+      `PowerSeries.algebraicIndependent_iterate_derivative_of_eq_X_mul_exp`
+      (`InversionTranscendence.lean`). Kept: isotropic couplings (the density theorem it uses is
+      isotropic).
+      - [ ] Generalize: anisotropic couplings with algebraically independent `q_i`, once the density
+        theorem covers them.
+      - [ ] Generalize: the transfer through `F = X exp (Φ F)` to any `F = G (X, Φ (F))` with `G`
+        differentially algebraic (Ritt's closure under composition and inversion). No caller.
+      - [ ] Unify: the pair weights `φ[a]` (`IsingClusterSeries.lean`) and `ψ[q]`
+        (`IsingVirialSeries.lean`) are both local notations for a nearest neighbour weight on `ℤ^ι`.
     - [ ] Tree: `R_T` is algebraic over `z`. Rooted densities on finite trees satisfy
       `u_n = z B(u_{n-1})^5`; by locality the cluster series of the regular tree is their limit. Then
       `Φ_T(r) = log (r / z(r))` is differentially algebraic and `I = Φ_ℤ - Φ_T` is not.

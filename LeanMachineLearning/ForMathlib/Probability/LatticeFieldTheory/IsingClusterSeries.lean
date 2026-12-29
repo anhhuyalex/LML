@@ -109,15 +109,19 @@ private lemma abs_sub_lt_of_prod_ne_zero {m : ℕ} {x : Fin m → ι → ℤ} {G
   obtain ⟨p, hp⟩ := (hG.preconnected u v).exists_isPath
   exact (hwalk p).trans_lt (by exact_mod_cast hp.length_lt.trans_eq (Fintype.card_fin m))
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- Being a bond with a given step is invariant under translation. -/
+lemma exists_eq_bond_map_add_iff {G : Type*} [AddCommGroup G] (v t : G) (e : Sym2 G) :
+    (∃ x, e.map (v + ·) = s(x, x + t)) ↔ ∃ x, e = s(x, x + t) := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨-v + x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨v + x, ?_⟩⟩
+  · have := congrArg (Sym2.map (-v + ·)) hx
+    simpa [Sym2.map_map, Function.comp_def, add_assoc] using this
+  · simp [hx, add_assoc]
+
 /-- The pair weight is invariant under translation. -/
 private lemma weight_add (v : ι → ℤ) (e : Sym2 (ι → ℤ)) : φ[a] (e.map (v + ·)) = φ[a] e := by
   classical
-  have h (i : ι) : (∃ x, e.map (v + ·) = s(x, x + Pi.single i 1)) ↔
-      ∃ x, e = s(x, x + Pi.single i 1) := by
-    refine ⟨fun ⟨x, hx⟩ ↦ ⟨-v + x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨v + x, ?_⟩⟩
-    · have := congrArg (Sym2.map (-v + ·)) hx
-      simpa [Sym2.map_map, Function.comp_def, add_assoc] using this
-    · simp [hx, add_assoc]
+  have h (i : ι) := exists_eq_bond_map_add_iff v (Pi.single i 1 : ι → ℤ) e
   simp only [Sym2.isDiag_map (add_right_injective v)]
   refine ite_congr rfl (fun _ ↦ rfl) fun _ ↦ congrArg (· - (1 : ℝ)) ?_
   exact prod_congr rfl fun i _ ↦ ite_congr (propext (h i)) (fun _ ↦ rfl) fun _ ↦ rfl

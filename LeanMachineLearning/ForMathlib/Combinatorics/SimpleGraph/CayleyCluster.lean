@@ -159,6 +159,22 @@ private lemma clusterWeight_of_unique (hinv : ∀ (g : Γ) e, f (e.map (g * ·))
     exact Subsingleton.elim _ _
   rw [clusterWeight_eq hinv hG default, h1, finsum_mem_singleton, h2, finprod_mem_empty]
 
+/-- Cluster sums commute with ring homomorphisms. -/
+theorem clusterWeight_map {S : Type*} [CommSemiring S] (φ : R →+* S)
+    (hinv : ∀ (g : Γ) e, f (e.map (g * ·)) = f e) (hfin : {h : Γ | f s(1, h) ≠ 0}.Finite) :
+    clusterWeight (φ ∘ f) V G = φ (clusterWeight f V G) := by
+  by_cases hG : G.Connected
+  swap
+  · rw [clusterWeight_of_not_connected hG, clusterWeight_of_not_connected hG, map_zero]
+  obtain ⟨r⟩ := hG.nonempty
+  have hinv' (g : Γ) (e) : (φ ∘ f) (e.map (g * ·)) = (φ ∘ f) e := congrArg φ (hinv g e)
+  rw [clusterWeight_eq hinv' hG r, clusterWeight_eq hinv hG r]
+  have h := φ.toAddMonoidHom.map_finsum_mem' (finite_placements hinv hfin hG r)
+  refine (finsum_mem_congr rfl fun x _ ↦ ?_).trans h.symm
+  rw [finprod_mem_eq_finite_toFinset_prod _ G.edgeSet.toFinite,
+    finprod_mem_eq_finite_toFinset_prod _ G.edgeSet.toFinite]
+  exact (map_prod φ _ _).symm
+
 /-- A walk inside a one-point join that ends at the join point stays on its side. -/
 private lemma reachable_induce_of_join {α : Type*} {H : SimpleGraph α} {A B : Set α} {v : α}
     (hadj : ∀ a ∈ A, ∀ b ∈ B, a ≠ v → b ≠ v → ¬H.Adj a b) (hv : v ∈ A)

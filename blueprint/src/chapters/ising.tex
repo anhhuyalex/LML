@@ -2872,3 +2872,25 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   all derivatives of $F$.
 \end{proof}
 
+\begin{theorem}[The virial series of the Ising lattice gas is differentially transcendental]
+  \label{thm:ising_virial_transcendence}
+  \lean{Ising.algebraicIndependent_iterate_derivative_virialSeries}
+  \leanok
+  \uses{thm:husimi_mayer, thm:cayley_cluster_sums, thm:fugacity_cluster_integrals,
+    thm:inversion_transcendence}
+  Let $d \ge 2$, let $L$ be a field of characteristic zero and $q \in L$ transcendental over
+  $\mathbb{Q}$. Take the pair weight on $\mathbb{Z}^d$ equal to $-1$ on equal points, to $q - 1$ on
+  neighbours and to $0$ otherwise, and let $S_k$ be the sum of the cluster sums of the two-connected
+  graphs on $k + 1$ vertices. Then $\Phi = \sum_{k \ge 1} S_k z^k / k!$ and all its derivatives are
+  algebraically independent over $L[z]$. This is deduced from the differential transcendence of the
+  density (J. Li, Y. Li, Y. Qi, H.-Y. Sun, arXiv:2612.31314, 2026, Theorem 6.6); the source states
+  its result for the difference of $\Phi$ on $\mathbb{Z}^3$ and on the tree of degree six.
+\end{theorem}
+\begin{proof}\leanok
+  By Theorem~\ref{thm:husimi_mayer} the rooted series $R$ satisfies $R = z e^{\Phi(R)}$.
+  Theorem~\ref{thm:fugacity_cluster_integrals} identifies its coefficients with the fugacity
+  coefficients for real $q > 0$, and both sides are polynomial in $q$ up to a power of $q$, so the
+  identity holds in $L$. Hence $R(y^d z)$, $y = q^{-1}$, is the density series, which is
+  differentially transcendental. Apply Theorem~\ref{thm:inversion_transcendence}.
+\end{proof}
+
