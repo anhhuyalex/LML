@@ -438,7 +438,18 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     the pressure at all but countably many temperatures.
   - [x] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`.
   - [ ] Its Theorem 6.6 part
-    on the difference with the regular tree of degree six.
+    on the difference with the regular tree of degree six. The difference is `I_y = Φ_{ℤ³} − Φ_{T₆}`, where
+    `Φ` is the series of two-connected Mayer sums (arXiv:2612.31314, (6.21)–(6.22)). Design (2026-12-29):
+    - [ ] Husimi–Mayer: for a graph weight that is invariant under isomorphism and multiplicative over
+      one-point joins, the rooted connected sums `R` and the two-connected sums `S_j` satisfy
+      `R = z exp (∑ S_{k+1} R^k / k!)`. Reuse Tau Ceti `SimpleGraph.IsBlock`, `IsCutVertex`, the block–cut
+      forest, and `TauCeti.egf_blockProductSum` with the compositional formula
+      `egf_sum_finpartition_eq_subst`. No block theory is missing; the work is the two bijections.
+    - [ ] Identify `R` for the lattice-gas weight with the density `t f′(t)` of the fugacity series.
+    - [ ] Differential algebraicity under compositional inverse and `exp`: from `ρ' = 1 / σ'(ρ)` and
+      `X = σ(ρ)`, and `AlgebraicIndependent.of_forall_mem_adjoin` as in `SubstTranscendence.lean`.
+    - Do not take `Φ := log (φ (τ r) / a)` (the source's (6.26)) as the definition: the content of the
+      theorem is that `Φ` is the two-connected series.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
