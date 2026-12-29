@@ -134,6 +134,9 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   Loomis–Whitney on the torus. Not in the source, no caller.
 - [ ] Theorem 3.1, the analytic statement, and Corollary 3.2. Route (contour gas):
   - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
+  - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
+    volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
+    Kept: finitely many points (the statements concern one finite volume);
   - [ ] the plus-boundary partition function of a box as the independent-set polynomial of its contours (contours
     are the connected even-plaquette bond sets of `BoxContours.lean`; at zero field a compatible family is a
     configuration);

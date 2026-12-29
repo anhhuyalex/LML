@@ -3058,6 +3058,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   \|Z_{\Lambda - v}\|$.
 \end{proof}
 
+\begin{theorem}[The polymer gas of parity checks]
+  \label{thm:parity_check_gas}
+  \lean{Finset.parityPolymers, Finset.mem_parityPolymers, Finset.sum_prod_even_eq_sum_prod_isIndepSet,
+    Finset.norm_sum_prod_even_bounds}
+  \leanok
+  \uses{thm:dobrushin_criterion}
+  Let $Q$ be a family of checks $q \subseteq \alpha$ on a finite set, call $F \subseteq \alpha$ closed if every
+  $|q \cap F|$ is even, and link two points which share a check. The sum of $\prod_{e \in F} z_e$ over the closed
+  sets is the independence polynomial of the graph of nonempty connected closed sets, two of them being
+  incompatible if they share or link a point. If every point is linked to at most $\Delta$ others,
+  $\|z_e\| \le t$ and $16 (\Delta + 1)^2 t \le 1$, then
+  $e^{-8 t |\alpha|} \le \|\sum_F \prod_{e \in F} z_e\| \le e^{4 t |\alpha|}$. With bonds as points and plaquettes
+  as checks this is the contour representation of the Ising model. The statements are taken from no particular
+  source.
+\end{theorem}
+\begin{proof}\leanok
+  A closed set is the disjoint union of its connected components, which are closed and do not touch. There are at
+  most $\Delta^{2(k-1)}$ connected sets of $k$ points through a given point, so the polymers through a point have
+  total weight at most $4t$ at the weights $(2t)^{|\gamma|}$. These weights satisfy Dobrushin's criterion
+  (Theorem~\ref{thm:dobrushin_criterion}).
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

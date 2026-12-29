@@ -16409,3 +16409,7 @@ SimpleGraph.norm_sum_prod_isIndepSet_sub_le
 SimpleGraph.sum_prod_isIndepSet_ne_zero
 SimpleGraph.prod_one_sub_le_norm_sum_prod_isIndepSet
 SimpleGraph.norm_sum_prod_isIndepSet_le_prod_one_add
+Finset.parityPolymers
+Finset.mem_parityPolymers
+Finset.sum_prod_even_eq_sum_prod_isIndepSet
+Finset.norm_sum_prod_even_bounds
