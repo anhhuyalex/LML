@@ -631,16 +631,6 @@ private lemma dotProduct_planeWave {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q
   (hz.sum_pow_odd_mul_pow_odd k l).trans
     (if_congr ⟨fun h ↦ by rw [h, Fin.rev_rev], fun h ↦ by rw [h, Fin.rev_rev]⟩ rfl rfl)
 
-/-- The plane waves of the momenta are linearly independent. -/
-private lemma linearIndependent_planeWave {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q))) :
-    LinearIndependent ℂ fun k : Fin (q + q) ↦ W z k := by
-  refine Fintype.linearIndependent_iff.2 fun g hg k ↦ ?_
-  have h : (∑ i, g i • W z i) ⬝ᵥ W z k.rev = 0 := by rw [hg, zero_dotProduct]
-  simp only [sum_dotProduct, smul_dotProduct, dotProduct_planeWave hz, Fin.rev_rev, smul_eq_mul,
-    mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true] at h
-  have := k.pos
-  exact (mul_eq_zero.1 h).resolve_right (Nat.cast_ne_zero.2 (by omega))
-
 /-- The annihilator of the pair state at the reflected momentum of a pair. -/
 private lemma annihilator_reflected_momentum {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
     (c : Fin q → Fin 2 → ℂ) (p : Fin q) :
@@ -727,7 +717,7 @@ theorem exists_annihilators_pairState {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q 
     rw [mul_pow, mul_pow, div_pow, inv_pow, hzq p] at h
     field_simp at h
     exact hc p (by linear_combination -h)
-  have hwave := (linearIndependent_planeWave hz).comp k hkinj
+  have hwave := hz.linearIndependent_pow_odd.comp k hkinj
   have hind := (linearIndependent_inl_union_inr' hwave hwave).sum_elim_smul_add_smul
     (a := α) (b := β) (c := β) (d := α) fun i ↦ by simpa only [sq] using hdet i
   refine ⟨l ∘ e.symm, ?_, fun i ↦ ?_⟩

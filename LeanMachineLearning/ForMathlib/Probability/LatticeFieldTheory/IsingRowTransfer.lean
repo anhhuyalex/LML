@@ -481,15 +481,6 @@ private lemma planeWave_pair_apply {q : ℕ} (hq : q ≠ 0) (p : Fin q) (c : Fin
     omega
   rw [this, pow_mul, hz, one_pow]
 
-/-- A sum over the momenta is a sum over the pairs of opposite momenta. -/
-private lemma sum_eq_sum_pairs {M : Type*} [AddCommMonoid M] {q : ℕ} (f : Fin (q + q) → M) :
-    ∑ k, f k = ∑ p : Fin q, (f (p.castAdd q) + f (p.castAdd q).rev) := by
-  rw [Fin.sum_univ_add, sum_add_distrib]
-  congr 1
-  refine (Fintype.sum_equiv Fin.revPerm (fun p ↦ f (p.castAdd q).rev) _ fun p ↦ ?_).symm
-  rw [Fin.revPerm_apply, Fin.rev_castAdd]
-  exact congrArg f (Fin.ext (by simp [add_comm]))
-
 /-- **A circulant of the antiperiodic momenta.** A matrix diagonal on the plane waves of the `2 q`
 antiperiodic momenta, with conjugate eigenvalues `α ± β i` at `± θ`, is real, with the entry
 `q⁻¹ ∑ (α cos (θ (a - b)) - β sin (θ (a - b)))` over the momenta `θ ∈ (0, π)`. -/
@@ -515,7 +506,7 @@ private lemma planeWave_mul_diagonal_mul_apply {q : ℕ} (hq : q ≠ 0) {h : Fin
     (planeWave_pair_apply hq p c).2
   rw [Matrix.mul_apply]
   simp only [mul_diagonal, of_apply]
-  rw [sum_eq_sum_pairs, Complex.ofReal_mul, Complex.ofReal_sum, mul_sum]
+  rw [Fin.sum_univ_eq_sum_add_rev, Complex.ofReal_mul, Complex.ofReal_sum, mul_sum]
   refine sum_congr rfl fun p _ ↦ ?_
   set x : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (a : ℕ) with hx
   set y : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (b : ℕ) with hy
@@ -629,24 +620,6 @@ private lemma cayley_neg_mul_I (ρ : ℝ) :
   field_simp
   linear_combination (-2 * (ρ : ℂ) ^ 2) * Complex.I_sq
 
-/-- The plane waves of the antiperiodic momenta and their reflections are inverse bases. -/
-private lemma inv_planeWave_mul_planeWave {q : ℕ} (hq : q ≠ 0) :
-    let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
-    (of fun (k a : Fin (q + q)) ↦
-        ((q + q : ℕ) : ℂ)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * a)) *
-      (of fun (a k : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * a)) = 1 := by
-  intro z
-  have hz : IsPrimitiveRoot z (2 * (q + q)) := Complex.isPrimitiveRoot_exp _ (by omega)
-  have hn : ((q + q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  ext k m
-  simp only [Matrix.mul_apply, of_apply, mul_assoc, ← mul_sum]
-  rw [hz.sum_pow_odd_mul_pow_odd, Matrix.one_apply]
-  by_cases h : k = m
-  · subst h
-    rw [ite_eq_left (by rw [Fin.rev_rev]), ite_eq_left rfl, inv_mul_cancel₀ hn]
-  · rw [ite_eq_right, ite_eq_right h, mul_zero]
-    exact fun h' ↦ h (by simpa using (congrArg Fin.rev h').symm)
-
 /-- The momentum relations of a state, mode by mode: the annihilation of the plane wave `k` is
 `g k` times its creation, with `g = ∓ρ i` at the two momenta of a pair. -/
 private lemma exists_mode_ratios {q : ℕ} {y : Finset (Fin (q + q)) → ℂ} {ρ : Fin q → ℝ}
@@ -709,7 +682,8 @@ private lemma majorana_div_eq_sum {q : ℕ} (hq : q ≠ 0) {x : Finset (Fin (q +
     of fun (a k : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * a) with hP
   set Q : Matrix (Fin (q + q)) (Fin (q + q)) ℂ := of fun (k a : Fin (q + q)) ↦
     ((q + q : ℕ) : ℂ)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * a) with hQ
-  have hQP : Q * P = 1 := inv_planeWave_mul_planeWave hq
+  have hQP : Q * P = 1 :=
+    (Complex.isPrimitiveRoot_exp (2 * (q + q)) (by omega)).inv_smul_pow_odd_rev_mul_pow_odd
   have hP' (k : Fin (q + q)) : (fun a ↦ P a k) = fun j : Fin (q + q) ↦
       z ^ ((2 * (k : ℕ) + 1) * j) := rfl
   obtain ⟨g, g₁, g₂, hg1, hann'⟩ :=

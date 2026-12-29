@@ -767,3 +767,24 @@ declarations was found.
 - [ ] `Matrix.sum_symmDiff_mul_div_eq_det` takes a real state with complex annihilators; any field
   embedding in place of `ℝ → ℂ` would do.
 
+## Duplicate and generalization pass, momentum determinant (2026-12-29)
+
+Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Mathlib) and `grep`.
+
+- [x] The inverse plane-wave basis partly repeated `AntiperiodicMomenta.lean`, which already has the
+  completeness relation. The inverse, the linear independence and the sum over pairs of momenta are
+  now there, over any field; two private proofs in the Ising files are gone.
+- [ ] `Matrix.of_dotProduct_majorana_eq_of_annihilate`: the matrix is `-cayley (i G)` for Tau Ceti's
+  `Matrix.cayley` (`Analysis/Matrix/Cayley.lean`). Its unitarity gives that the two-point matrix is
+  orthogonal. Not rewritten: Tau Ceti's transform is over `ℂ` and this statement is real.
+- [ ] Mathlib's `skewAdjoint.isUnit_one_add_of_mem` needs `IsSymmetricStarRing`, which has no instance
+  for real matrices. Offer that instance upstream and drop the private `det_one_add_ne_zero`.
+- [ ] `planeWave_mul_diagonal_mul_apply` (an antiperiodic circulant with conjugate eigenvalues) is
+  general; move it to `AntiperiodicMomenta.lean` when a second caller appears.
+- [ ] `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
+  partition function.
+- [ ] `IsingCylinder.lean` and `IsingRowTransfer.lean` repeat the entries `a`, `b`, `c` of the momentum
+  matrix in `let` chains. Share one notation or a structure for the pair coefficients.
+- [ ] Higher dimensions: the determinant rests on the Jordan-Wigner transform of a one-dimensional
+  row. For layers that are tori there is no quadratic form in fermions; kept two-dimensional.
+

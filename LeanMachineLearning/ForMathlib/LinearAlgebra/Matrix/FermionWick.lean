@@ -379,7 +379,8 @@ theorem sum_symmDiff_mul_div_eq_det {x : Finset ι → ℝ} (hx : x ⬝ᵥ x ≠
   simp only [RingHom.mapMatrix_apply, map_apply, of_apply, map_div₀, hdot, hmv, hA, hB, ← hy]
 
 /-- One plus a real antisymmetric matrix is invertible. -/
-private lemma det_one_add_ne_zero {G : Matrix ι ι ℝ} (hG : Gᵀ = -G) : (1 + G).det ≠ 0 := by
+private lemma det_one_add_ne_zero {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {G : Matrix ι ι K} (hG : Gᵀ = -G) : (1 + G).det ≠ 0 := by
   intro h
   obtain ⟨v, hv, hGv⟩ := exists_mulVec_eq_zero_iff.2 h
   have h0 : v ⬝ᵥ (G *ᵥ v) = 0 := by
