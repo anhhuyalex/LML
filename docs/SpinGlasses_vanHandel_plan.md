@@ -803,3 +803,6 @@ LML: the mean form with the empirical Rademacher complexity
 * The other results for Problem 2.12, Problem 7.5(d) and Example 9.14 are on `main` with the pin `main-2026-12-26`. The version bump to `main-2026-12-29` (branch
   `tauceti-2026-12-29`) deletes `LinearIndependent.exists_linearMap_forall_apply_eq` from `VCDimConvexSets.lean`, because Tau Ceti has it
   in `LinearAlgebra/LinearIndependent/Extend.lean`; the proof here is Tau Ceti's.
+* Tau Ceti pull request 75006 (open, 2026-12-29) proves the bounds `20 √(d/n)` for the Rademacher complexity of a family of sets of VC
+  dimension at most `d`, and `40 √(d/n)` for the expected uniform deviation of countable families. When it is merged and in the pinned
+  version, compare it with `ShatteringCoveringNumber.lean` and `CombinatorialUniformLaw.lean`, and drop what it covers.
