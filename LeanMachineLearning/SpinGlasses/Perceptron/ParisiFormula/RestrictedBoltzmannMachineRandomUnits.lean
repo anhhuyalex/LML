@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
@@ -65,15 +66,16 @@ section General
 
 variable {μ : Θ → Measure ℝ} [∀ θ, SigmaFinite (μ θ)] [∀ θ, NeZero (μ θ)]
 
-/-- For almost all types, the free energy of the restricted Boltzmann machine is that of patterns
-with random activation functions. -/
-private theorem ae_bipartiteFreeEnergy_eq
-    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) (N m : ℕ) :
-    ∀ᵐ x ∂Measure.pi fun _ : Fin m => typedPatternLaw[ν, N],
+/-- For almost all types and any law `ρ` of the rows of the couplings, the free energy of the
+restricted Boltzmann machine is that of patterns with random activation functions. -/
+theorem ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy
+    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) {N : ℕ}
+    (ρ : Measure (Fin N → ℝ)) [IsProbabilityMeasure ρ] (m : ℕ) :
+    ∀ᵐ x ∂Measure.pi fun _ : Fin m => ν.prod ρ,
       bipartiteFreeEnergy (fun _ => rademacherMeasure) (fun a => μ (x a).1)
         ((β / √N) • Matrix.of fun a => (x a).2) =
       isingPatternFreeEnergy typedEnergy[N, fun θ y => cgf id (μ θ) (β * y)] x := by
-  have h : ∀ᵐ x ∂Measure.pi fun _ : Fin m => typedPatternLaw[ν, N], ∀ a,
+  have h : ∀ᵐ x ∂Measure.pi fun _ : Fin m => ν.prod ρ, ∀ a,
       ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ (x a).1) :=
     ae_all_iff.2 fun a => (Measure.quasiMeasurePreserving_fst.comp
       (Measure.quasiMeasurePreserving_eval _ a)).ae hμ
@@ -98,7 +100,8 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub
           randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
   (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM).congr fun N =>
-    integral_congr_ae ((ae_bipartiteFreeEnergy_eq hμ N (M N)).mono fun x hx => by simp only [hx])
+    integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _ (M N)).mono
+      fun x hx => by simp only [hx])
 
 /-- **The mean free energy of a random restricted Boltzmann machine whose hidden units have random
 laws converges** to the variational value, under the conditions of
@@ -112,7 +115,8 @@ theorem tendsto_integral_bipartiteFreeEnergy
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α)) :=
   (hf.tendsto_integral_isingPatternFreeEnergy hα hM).congr fun N => congrArg _
-    (integral_congr_ae ((ae_bipartiteFreeEnergy_eq hμ N (M N)).mono fun _ hx => hx.symm))
+    (integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _ (M N)).mono
+      fun _ hx => hx.symm))
 
 end IsIntegrableActivation
 
@@ -179,29 +183,16 @@ section Bias
 variable {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {μ : Measure ℝ} {B : ℝ}
 
 /-- A bias `b` translates the integrals of `exp (y t)`. -/
-private theorem integrable_and_cgf_withDensity_exp_mul (b y : ℝ) :
+theorem integrable_and_cgf_withDensity_exp_mul (b y : ℝ) :
     (Integrable (fun t => Real.exp (y * t))
       (μ.withDensity fun t => ENNReal.ofReal (Real.exp (b * t))) ↔
         Integrable (fun t => Real.exp ((b + y) * t)) μ) ∧
     cgf id (μ.withDensity fun t => ENNReal.ofReal (Real.exp (b * t))) y = cgf id μ (b + y) := by
-  have hm : Measurable fun t : ℝ => ENNReal.ofReal (Real.exp (b * t)) := by fun_prop
-  have hfin : ∀ᵐ t ∂μ, ENNReal.ofReal (Real.exp (b * t)) < ⊤ := .of_forall fun _ => by simp
-  have e (t : ℝ) : Real.exp (b * t) * Real.exp (y * t) = Real.exp ((b + y) * t) := by
-    rw [← Real.exp_add, add_mul]
-  constructor
-  · rw [integrable_withDensity_iff_integrable_smul' hm hfin]
-    simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_eq_mul, e]
-  · simp only [cgf, mgf, id_eq]
-    rw [integral_withDensity_eq_integral_toReal_smul hm hfin]
-    simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_eq_mul, e]
-
-/-- The mass of a biased measure is not zero. -/
-private theorem neZero_withDensity_exp_mul [NeZero μ] (b : ℝ) :
-    NeZero (μ.withDensity fun t => ENNReal.ofReal (Real.exp (b * t))) := by
-  refine ⟨fun h => NeZero.ne μ ?_⟩
-  rw [withDensity_eq_zero_iff (by fun_prop)] at h
-  refine ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 (h.mono fun t ht => ?_))
-  simp [(Real.exp_pos (b * t)).not_ge] at ht
+  have hm : Measurable fun t : ℝ => b * t := measurable_const_mul b
+  have h1 := integrable_exp_mul_withDensity_exp_iff (μ := μ) hm id y
+  have h2 := cgf_withDensity_exp (μ := μ) hm id y
+  simp only [id_eq, ← add_mul] at h1 h2
+  exact ⟨h1, h2⟩
 
 /-- **The Parisi formula for random restricted Boltzmann machines with random biases.** The visible
 units are `N` uniform signs. Let `μ ≠ 0` be a σ-finite measure. The hidden units have independent
@@ -230,7 +221,7 @@ theorem tendsto_bipartiteFreeEnergy_bias [SigmaFinite μ] [NeZero μ]
   have hf := isIntegrableActivation_cgf_kernel_add_mul (κ := Kernel.const ℝ μ) (h := id)
     measurable_id hi hl hc
   simp only [Kernel.const_apply, id_eq] at hf
-  have _ (b : ℝ) := neZero_withDensity_exp_mul (μ := μ) b
+  have _ (b : ℝ) := neZero_withDensity_exp (μ := μ) (measurable_const_mul b)
   have e := fun b y => (integrable_and_cgf_withDensity_exp_mul (μ := μ) b y).2
   have hμ : ∀ᵐ b ∂ρ, ∀ y, Integrable (fun t => Real.exp (β * y * t))
       (μ.withDensity fun t => ENNReal.ofReal (Real.exp (b * t))) := hi.mono fun b h y =>

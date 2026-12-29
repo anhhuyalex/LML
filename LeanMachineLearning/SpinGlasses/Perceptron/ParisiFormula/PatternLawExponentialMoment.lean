@@ -265,7 +265,7 @@ theorem tendsto_integral_perceptronFreeEnergy_of_integral_exp_le
 
 omit [IsProbabilityMeasure μ] in
 /-- The third absolute moment is finite if `exp (θ |x|)` is integrable for one `θ > 0`. -/
-private theorem integrable_abs_pow_three_of_exp {θ : ℝ} (hθ : 0 < θ)
+theorem integrable_abs_pow_three_of_exp {θ : ℝ} (hθ : 0 < θ)
     (he : Integrable (fun x => Real.exp (θ * |x|)) μ) : Integrable (fun x => |x| ^ 3) μ :=
   integrable_pow_abs_of_mem_interior_integrableExpSet (X := id)
     (TauCeti.Ioo_subset_interior_integrableExpSet_of_integrable_exp_mul_abs aemeasurable_id he

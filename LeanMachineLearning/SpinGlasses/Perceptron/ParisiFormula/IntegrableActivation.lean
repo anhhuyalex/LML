@@ -54,7 +54,7 @@ theorem integrable_perceptronFreeEnergy_of_integrable {N : ℕ} (hN : N ≠ 0) (
     (hi : Integrable f (gaussianReal 0 1))
     (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (m : ℕ) :
     Integrable (fun x => perceptronFreeEnergy f x) patternLaw[m, N] :=
-  ((measurePreserving_snd_typedPatternLaw (ν := Measure.dirac ()) N m).integrable_comp
+  ((measurePreserving_snd_pi_prod (ν := Measure.dirac ()) _ m).integrable_comp
     (measurable_perceptronFreeEnergy hf).aestronglyMeasurable).1
       ((isIntegrableActivation_const hf hi he).integrable_isingPatternFreeEnergy hN m)
 
@@ -70,7 +70,7 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable (hf : Measur
   have h := (isIntegrableActivation_const (ν := Measure.dirac ())
     hf hi he).tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM
   rw [randomPerceptronParisiValue_const] at h
-  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf N (M N)
+  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf _ (M N)
     (F := fun t => |(N : ℝ)⁻¹ * t - perceptronParisiValue f α|) (by fun_prop)
 
 /-- The mean free energy per spin converges to the variational value if `f(G)` and `exp f(G)` are
